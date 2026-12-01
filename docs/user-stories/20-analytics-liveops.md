@@ -6,6 +6,7 @@ As the owner, I want key events tracked so that I can see what players enjoy.
 - AC:
   - Install, tutorial steps, match start/end, extraction, connections sent/accepted, dates, purchases.
   - Only with analytics consent; no chat content; pseudonymous IDs.
+  - *(Agent B, B-10: server side done — `track` with consent (the analytics tick on the consent screen, default off), whitelisted events, daily counters; `analytics_day` for admins (D-117).)*
 
 ### LIVE-002 — Retention dashboard
 As the owner, I want D1/D7/D30 retention and funnel views so that I know if the game works.
@@ -24,6 +25,7 @@ As the owner, I want to change tuning and events without an app update so that l
 - Priority: P1 · Stage: 4
 - AC:
   - Server-driven config with versioning and rollback.
+  - *(Agent B, B-10: server side done — `config_get`, admin `config_set` / `config_rollback`, last 10 versions (D-118).)*
 
 ### LIVE-005 — Limited-time events
 As a player, I want special weekend events so that there's always something new.
@@ -42,3 +44,4 @@ As the developer, I want feature flags so that risky features roll out gradually
 - Priority: P1 · Stage: 3
 - AC:
   - Per-user/percentage flags; kill switch for calls and dating features.
+  - *(Agent B, B-10: server side done — flags with percentage, named users and kill switch; `socFeatureOn()` for server code (D-118).)*

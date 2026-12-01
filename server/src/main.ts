@@ -65,6 +65,12 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("party_ready", rpcPartyReady);
   initializer.registerRpc("party_get", rpcPartyGet);
   initializer.registerRpc("play_again", rpcPlayAgain);
+  // B-10: analytics counters, remote config, feature flags (social/liveops.ts)
+  initializer.registerRpc("track", rpcTrack);
+  initializer.registerRpc("config_get", rpcConfigGet);
+  initializer.registerRpc("config_set", rpcConfigSet);
+  initializer.registerRpc("config_rollback", rpcConfigRollback);
+  initializer.registerRpc("analytics_day", rpcAnalyticsDay);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
