@@ -93,6 +93,7 @@ module.exports = function (sandbox, registered, logger) {
     store["parties/" + SYSTEM + "/pp"].ready[U.p2] = true;
     const r1 = find(U.p1);
     assert.strictEqual(r1.host, "h-gs-b", "a party is a full duo: no waiting");
+    store["parties/" + SYSTEM + "/pp"].ready = {};   // p1's app resets Ready after getting the match
     const r2 = find(U.p2);
     assert.strictEqual(r2.duo, r1.duo);
     assert.notStrictEqual(r1.duo, "");
