@@ -101,8 +101,9 @@ function test(name, fn) { fn(); passed++; console.log("ok   ", name); }
 // A has a full social life: a connection (B), a waiting request each way (C), a duo partner with Chemistry and
 // vouches (B), recently played (B, C, D), blocks/mutes, a report filed and a report against them.
 [A, B, C, D].forEach((id, i) => call("username_set", id, { name: "gone" + i }));
-server({ match_id: "m1", players: [{ user_id: A, team: 0, extracted: true }, { user_id: B, team: 0, extracted: true },
-  { user_id: C, team: 1 }, { user_id: D, team: 2 }], events: [{ type: "revive", by: A, for: B }] });
+server({ match_id: "m1", teams: 6, duration_s: 960, players: [
+  { user_id: A, team: 0, placement: 1, extracted: true, cash: 3000 }, { user_id: B, team: 0, placement: 1, extracted: true },
+  { user_id: C, team: 1, placement: 2 }, { user_id: D, team: 2, placement: 3 }], events: [{ type: "revive", by: A, for: B }] });
 call("privacy_set", B, { connection_requests: "everyone" });
 call("connection_request", A, { target: B });
 call("connection_respond", B, { request_id: call("connection_requests_incoming", B).requests[0].request_id, accept: true });
