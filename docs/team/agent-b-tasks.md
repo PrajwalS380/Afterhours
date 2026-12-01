@@ -404,6 +404,7 @@ Same rules as before: ₹0 (free tools only), 18+ safety first, never sell advan
 - Write the owner's setup steps (Google Cloud OAuth client, free) in `docs/ops/google-signin.md`.
 
 ## B-28 · Data retention and clean-up (DPDP, privacy policy)
+**Status:** Done — PR #113
 - One admin RPC `maintenance_run` deletes old data on fixed rules, done in batches so it never times out:
   - chats older than N days;
   - read notifications older than 30 days;
