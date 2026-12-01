@@ -149,6 +149,9 @@ msgstr "मोड चुनें"
 msgid "Claim"
 msgstr "लें"
 
+msgid "Claimed"
+msgstr ""
+
 msgid "Claimed: "
 msgstr "लिया गया: "
 
@@ -472,6 +475,9 @@ msgstr "अगला बदलाव %s को"
 
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
 msgstr "आगे: बॉट्स के ख़िलाफ़ पूरा LAST CALL मैच। कैश उठाओ, ब्लैकआउट से बचो, सुबह 4:00 से पहले निकलो।"
+
+msgid "Night Pass"
+msgstr ""
 
 msgid "No"
 msgstr "नहीं"
@@ -916,6 +922,9 @@ msgstr "आपका भरोसा"
 
 msgid "Your trust, account notices and your data"
 msgstr "आपका भरोसा, अकाउंट सूचनाएँ और आपका डेटा"
+
+msgid "Yours now: "
+msgstr ""
 
 msgid "a bot partner"
 msgstr "एक बॉट पार्टनर"

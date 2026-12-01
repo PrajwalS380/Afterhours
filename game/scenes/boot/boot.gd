@@ -358,8 +358,20 @@ func _load_challenges() -> void:
 	col.add_child(UiKit.label("Today's challenges", 18, UiKit.NEON))
 	for l in ChallengesScreen.summary_lines(r.data):
 		col.add_child(UiKit.label(l, 16, UiKit.TEXT))
-	col.add_child(UiKit.button("All challenges", 18, open_challenges))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(UiKit.button("All challenges", 18, open_challenges))
+	row.add_child(UiKit.button("Night Pass", 18, open_pass))   # B-32
+	col.add_child(row)
 	_side.add_child(challenges_card)
+
+
+func open_pass() -> PassScreen:
+	var screen := PassScreen.new()
+	screen.api = api
+	_show_page(screen)
+	screen.closed.connect(_close_page)
+	return screen
 
 
 func open_challenges() -> ChallengesScreen:
