@@ -334,6 +334,7 @@ The Lead is short on usage. Until the Lead posts "Lead is back" in this file, **
 Order: **H-1 first** (it unblocks everything), then B-18 … B-25, and for each one its app screen (H-3).
 
 ### H-1 · Finish the Lead's merge queue (do this first, one PR at a time)
+> **Update: the Lead is doing H-1 (PRs #79 and #82 are merged; the Lead opens the dates and mod-tools PRs). Skip H-1 and go straight to B-18 → H-2 → H-3.**
 CI minutes are tight (private repo, about 2,000 a month). Never have more than one Lead branch running CI at once.
 1. **PR #79** (`stage2/reveal`, Slow Reveal screen) and **PR #82** (`ops/ci-skip-docs`, docs-only PRs skip CI): when CI is green, squash-merge.
 2. **`stage2/dates`** (dates screen with always-visible End date): merge `origin/main` into it. Conflicts in `game/social/social_api.gd` and `player_card.gd` are "both sides add code": **keep both** and keep two blank lines between functions. Run the checks below, push, then open a PR to `main`. Title: "Dates screen with always-visible End date (B-14 client)". Merge it when green.
