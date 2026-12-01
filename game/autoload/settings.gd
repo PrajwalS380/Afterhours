@@ -7,12 +7,13 @@ const SETTINGS_PATH := "user://settings.cfg"
 ## Every setting must have a default here, so a missing or broken file never crashes the game.
 const DEFAULTS := {
 	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false},
-	"audio": {"master_volume": 1.0},
+	"audio": {"master_volume": 1.0, "sound_indicators": false},   ## UX-003: arcs showing where sounds come from
 	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false},   ## own look (AvatarRecipe code), also saved to the server profile when online
 	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}},   ## CBT-010, see HudLayouts
 	"controls": {
 		"look_sensitivity": 1.0, "ads_look_sensitivity": 0.7, "camera_view": "tpp",
 		"gyro_mode": "off", "gyro_sensitivity": 1.0, "gyro_ads_sensitivity": 1.0, "gyro_invert_y": false,
+		"haptics": true, "haptic_strength": 1.0,   ## UX-006
 	},
 }
 

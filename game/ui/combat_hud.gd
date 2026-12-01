@@ -47,6 +47,10 @@ func _ready() -> void:
 func attach(new_body: PlayerBody, rig: CameraRig) -> void:
 	body = new_body
 	camera_rig = rig
+	var ind := SoundIndicators.new()
+	ind.camera_rig = rig
+	ind.listener = new_body
+	add_child(ind)
 	body.shot_fired.connect(_on_shot)
 	body.picked_up.connect(func(item_id: String, amount: int) -> void:
 		var info := ItemTable.item(item_id)
@@ -54,7 +58,8 @@ func attach(new_body: PlayerBody, rig: CameraRig) -> void:
 		var text := "+%d %s" % [amount, info.get("name", item_id)] if kind in ["ammo", "med", "cash"] else "Picked up %s" % info.get("name", item_id)
 		_toasts.append([_now(), text]))
 	body.healed.connect(func(kind: String) -> void: _toasts.append([_now(), "%s used" % kind.capitalize()]))
-	body.damaged.connect(func(_amount: float, from: Node) -> void:
+	body.damaged.connect(func(amount: float, from: Node) -> void:
+		Haptics.buzz(60 if amount < 30.0 else 110, 0.7)   # UX-006: a harder hit, a longer buzz
 		if from is Node3D:
 			_arcs.append([_now(), (from as Node3D).global_position]))
 
@@ -72,6 +77,7 @@ func center_message(text: String) -> void:
 
 func _on_shot(result: Dictionary) -> void:
 	if result.damage > 0.0:
+		Haptics.buzz(40 if result.killed else 15, 0.35)
 		hit_marker.flash(result.zone, result.killed)
 		_recent_damage.append([_now(), result.damage])
 		_hit_label.text = "%d dmg · %s · %.0f m%s" % [roundi(result.damage), str(result.zone).to_upper(),

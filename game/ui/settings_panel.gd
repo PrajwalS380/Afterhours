@@ -82,6 +82,27 @@ func _ready() -> void:
 	invert.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "gyro_invert_y", on))
 	box.add_child(invert)
 
+	var vib := CheckButton.new()
+	vib.text = "Vibrate when you hit or get hit"
+	vib.add_theme_font_size_override("font_size", 22)
+	vib.button_pressed = bool(Settings.get_value("controls", "haptics"))
+	vib.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "haptics", on))
+	box.add_child(vib)
+	var vib_strength := HSlider.new()
+	vib_strength.min_value = 0.2
+	vib_strength.max_value = 1.0
+	vib_strength.step = 0.1
+	vib_strength.custom_minimum_size = Vector2(0, 48)
+	vib_strength.value = float(Settings.get_value("controls", "haptic_strength"))
+	vib_strength.value_changed.connect(func(v: float) -> void: Settings.set_value("controls", "haptic_strength", v))
+	box.add_child(vib_strength)
+	var sounds := CheckButton.new()
+	sounds.text = "Show sound directions (gunshots red, footsteps white)"
+	sounds.add_theme_font_size_override("font_size", 22)
+	sounds.button_pressed = bool(Settings.get_value("audio", "sound_indicators"))
+	sounds.toggled.connect(func(on: bool) -> void: Settings.set_value("audio", "sound_indicators", on))
+	box.add_child(sounds)
+
 	if touch:
 		var customize := Button.new()
 		customize.text = "Customize buttons (move, size, opacity, 3 layouts)"

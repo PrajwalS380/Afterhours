@@ -52,6 +52,7 @@ func watch_weather(weather: Weather) -> void:
 
 
 func _on_shot(body: PlayerBody, r: Dictionary) -> void:
+	_announce(body, "gunshot", GUNSHOT_RANGE)
 	var pitch: float = WEAPON_PITCH.get(r.weapon, 1.0)
 	var far := listener_body != null and listener_body.global_position.distance_to(body.global_position) > 60.0
 	_play(SoundBank.gunshot_far if far else SoundBank.gunshot, body.global_position + Vector3(0, 1.4, 0),
@@ -59,8 +60,18 @@ func _on_shot(body: PlayerBody, r: Dictionary) -> void:
 
 
 func _on_step(body: PlayerBody, surface: String, loud: float) -> void:
+	_announce(body, "step", FOOTSTEP_RANGE * loud)
 	var stream := SoundBank.footstep_metal if surface == "metal" else SoundBank.footstep_hard
 	_play(stream, body.global_position, randf_range(0.9, 1.1), linear_to_db(loud) - 4.0, FOOTSTEP_RANGE * loud)
+
+
+## Tells the HUD about a sound someone else made within hearing range (visual sound indicators, UX-003).
+func _announce(body: PlayerBody, kind: String, reach: float) -> void:
+	if listener_body == null or body == listener_body or not listener_body.is_inside_tree():
+		return
+	var d := listener_body.global_position.distance_to(body.global_position)
+	if d <= reach:
+		EventBus.sound_heard.emit(body.global_position, kind, 1.0 - d / maxf(reach, 0.01))
 
 
 func _play(stream: AudioStream, at: Vector3, pitch: float, volume_db: float, max_distance: float) -> void:
