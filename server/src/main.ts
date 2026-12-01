@@ -134,6 +134,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("discovery_browse", rpcDiscoveryBrowse);
   // B-21: Memory Book / shared history.
   initializer.registerRpc("memory_book", rpcMemoryBook);
+  // B-22: daily and weekly challenges.
+  initializer.registerRpc("challenges_get", rpcChallengesGet);
+  initializer.registerRpc("challenge_claim", rpcChallengeClaim);
+  initializer.registerRpc("challenge_reroll", rpcChallengeReroll);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.

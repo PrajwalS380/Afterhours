@@ -268,6 +268,7 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
     if (freshIds[parsed.results[i].user_id]) {
       socMatchCoins(nk, parsed.results[i], matchId, now);   // B-15: free coins, once per match, daily cap
       socLeaverMatch(nk, parsed.results[i], matchId, now);   // B-18: leaver / AFK strike, or a clean match
+      socChallengesFromMatch(nk, parsed.results[i], events, now);   // B-22: daily / weekly challenges
     }
   }
   return fresh;   // false when every player already had this match (a retried report)
