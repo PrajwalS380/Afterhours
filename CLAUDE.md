@@ -7,6 +7,11 @@ Product owner: Prajwal (works from an Android phone via Claude Code; no PC assum
 2. Never silently make an important product or technical decision. Propose it, add it to `docs/decisions.md` as **Open** or **Recommended**, and ask.
 3. Explain technical choices in simple English.
 
+## Two agents work on this repo
+Read `docs/team/README.md` first. **Lead (Agent A)** owns the game client, CI and shared files. **Agent B** owns
+server-side social features in `server/src/social/` and follows `docs/team/agent-b-tasks.md`, reporting in
+`docs/team/status-agent-b.md`. Agent B's decision IDs start at D-100 / T-100.
+
 ## Constraints that always apply
 - Budget (D-02, Confirmed): month 1 ₹2,000; from month 2 **₹1,000/month maximum**. Stage 0–1 infrastructure must be **₹0**. Google Play Console is bought only near Stage 2 with approval. Flag any change that adds recurring cost.
 - Repo is private (D-21): keep CI lean — cache downloads, arm64 only, APK builds only on PRs to `main`.
@@ -27,7 +32,7 @@ Product owner: Prajwal (works from an Android phone via Claude Code; no PC assum
 - Gameplay rules (T-19): intent = `InputCommand`; movement = `PlayerBody.apply_command()` only. Don't add movement logic anywhere else.
 - Screenshots without a phone: `xvfb-run -a godot --path . --resolution 1280x720 res://tests/tools/screenshot.tscn -- --out <dir> --view tpp|fpp` (Mesa software Vulkan: `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`).
 - Run a game server from source: `GAME_SERVER_TOKEN=dev godot --headless --path . -- --server --port 7777`. Same project, two roles: `NetService.is_server_mode()` (OPS-004, T-13).
-- Nakama server logic: TypeScript in `server/src/` (`cd server && npm test`). Registered functions must be top-level named functions (Nakama finds them by name).
+- Nakama server logic: TypeScript in `server/src/` (`cd server && npm test`; every `src/**/*.ts` is compiled and every `test/*.test.js` runs automatically). Social RPCs register in `server/src/social/register.ts`. Registered functions must be top-level named functions (Nakama finds them by name).
 - Whole stack locally: `cd server && npm run build`, export the server, then `tools/ci/stack_smoke.sh` (needs Docker). Stack lives in `infra/docker-compose.yml`.
 - Dev server: owner guide `docs/ops/oracle-setup.md`; `infra/setup.sh` must stay idempotent and must never print or overwrite existing secrets.
 - Deploy/rollback: `.github/workflows/deploy-dev.yml` / `rollback-dev.yml` use `tools/deploy/remote.sh`. Test locally against an SSH server with `DEPLOY_HOST/DEPLOY_PORT/DEPLOY_USER/SSH_KEY_FILE`.

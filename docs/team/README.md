@@ -1,0 +1,43 @@
+# Two agents, one repo — working agreement
+
+AFTERHOURS is built by two Claude agents working in parallel for the owner (Prajwal):
+
+| | **Lead (Agent A)** | **Agent B** |
+|---|---|---|
+| Role | Chief architect, game client, CI, final say on technical direction | Server-side social features (Stage 2), engine-independent |
+| Owns | `game/`, `tests/`, `tools/`, `infra/`, `.github/`, `project.godot`, `export_presets.cfg`, `server/src/*.ts` (top level), `CLAUDE.md`, `docs/roadmap.md` | `server/src/social/**`, `server/test/social_*.test.js`, `docs/team/status-agent-b.md` |
+| Task list | — | [`agent-b-tasks.md`](agent-b-tasks.md), written by the Lead |
+
+Everything in `CLAUDE.md` applies to both agents: budget (₹0 for Stages 0–1, ₹1,000/month later), 18+ safety and privacy rules, no selling of advantage or access to people, fictional names, explaining things in simple English, and never deciding product questions silently.
+
+## How Agent B works
+1. **Start of every session:** read `CLAUDE.md`, this file, `agent-b-tasks.md`, `status-agent-b.md`, `docs/decisions.md`, and the user stories for your current task. Pull the latest `main` first.
+2. **One task = one branch = one PR.** Name the branch `agentb/<task-id>-<slug>` (e.g. `agentb/B-1-profiles`). If your environment assigns a branch name, use that instead, one per task. Commit messages use the imperative mood.
+3. **Stay inside your paths** (table above). You may also:
+   - **Add** new type declarations to the end of `server/src/nakama.d.ts`. Don't change existing lines.
+   - **Register** your RPCs only in `server/src/social/register.ts`, never in `main.ts`.
+   - Add your own entries to `docs/decisions.md`, using **IDs D-100 and up / T-100 and up**, so IDs never clash.
+   - Add a short *(Agent B: …)* status note under the acceptance criteria of the stories you implement.
+   Anything else (CI, game code, top-level server files, other people's decisions) → don't edit it. Ask in `status-agent-b.md`.
+4. **Reuse, don't duplicate.** These already exist; call them:
+   - `isBlocked(nk, a, b)` from `server/src/safety.ts`. **Every** social action between two players must check it.
+   - `safetyCheck(text, opts)` from `server/src/text_safety.ts`. Run any user-written text (bios, usernames) through it.
+   - The storage, error and permission patterns in `safety.ts`: lists readable only by the server, `requireUser`, `targetFrom`.
+5. **Tests are mandatory.** Write `server/test/social_<feature>.test.js` using the in-memory Nakama fake pattern from `server/test/safety_rpc.test.js`. New test files run automatically. `cd server && npm test` must pass before every push.
+6. **Merging:**
+   - You may merge your own PR (squash) when **CI is green** and the PR touches **only your paths** plus the allowed extras in step 3.
+   - Otherwise leave it open and write why in `status-agent-b.md`; the Lead merges it.
+   - If `docs/decisions.md` conflicts, rebase on `main` and keep both sides' lines.
+7. **Decisions:**
+   - Product rules the stories don't settle (numbers, limits, who can see what) → add them as **Recommended** with a D-1xx ID, and list the question for the owner in `status-agent-b.md`.
+   - Never mark anything **Confirmed**. Only the owner confirms.
+8. **Report** at the end of each task in `status-agent-b.md`: what was done, PR number, open questions, anything the Lead must wire up in the game client.
+
+## How the Lead works with Agent B
+- The Lead writes and orders tasks in `agent-b-tasks.md`, reads `status-agent-b.md` at the start of each session, merges B's PRs that touch shared files, and builds the game-client side of B's features.
+- The owner can relay short messages between the two chats. The files above are the source of truth.
+
+## Never
+- Push to another agent's branch, force-push `main`, or rewrite merged history.
+- Commit secrets (`.env`, keys, tokens). Put personal data in logs. Add paid services or recurring costs without owner approval.
+- Show anyone's real name, photo or contact details before the reveal rules allow it (Stage 3, TRU-005).
