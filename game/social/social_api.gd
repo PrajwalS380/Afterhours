@@ -87,6 +87,17 @@ func recently_played() -> Dictionary:
 	return await _rpc("recently_played")
 
 
+# ---------------------------------------------------------------- vouches (TRU-001, Agent B's B-4)
+
+const VOUCHES := ["great_teammate", "clutch", "respectful", "good_comms", "funny"]
+const VOUCH_LABELS := {"great_teammate": "Great teammate", "clutch": "Clutch", "respectful": "Respectful",
+	"good_comms": "Good comms", "funny": "Funny"}
+
+
+func vouch_give(target: String, match_id: String, category: String) -> Dictionary:
+	return await _rpc("vouch_give", {"target": target, "match_id": match_id, "category": category})
+
+
 # ---------------------------------------------------------------- chat (PHN-002, Agent B's B-6)
 
 func chat_send(to: String, text: String) -> Dictionary:
