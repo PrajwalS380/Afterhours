@@ -318,6 +318,7 @@ A short post-match room (2–3 minutes) for the real players of a lobby who opt 
 "Just Play" (default) / "Open to meet": an opt-in list of people open to meeting, filtered by blocks, privacy, Trust Level and dating preferences (PRO-004: who you want to meet, age range — adults only). No photos or real names. Rate-limited browsing.
 
 ## B-21 · Shared history / Memory Book (PRO-006, DATE-009 basics)
+**Status:** Done — PR #95
 Matches and dates two connections had together, plus Chemistry milestones. Only the pair can see it. Removing the connection or blocking deletes it.
 
 ## B-22 · Daily and weekly challenges (PRG-003)

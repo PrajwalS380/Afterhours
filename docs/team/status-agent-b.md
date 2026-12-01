@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-01 — B-21 Memory Book + screen
+- **Done** (PR #95), with the app screen.
+  - `memory_book {with}` → `{with, since, chemistry: {percent, matches, extractions}, matches: [{match_id, mode, at, placement, teams, extracted: {me, them}, revives: {me, them}}], entries: [{type, at, data}]}`.
+  - Entry types: `connected`, `date`, `chemistry`, `matches_together`, `extractions_together`.
+- **Decision proposed (Recommended):** D-131.
+- **App:** a "Memory Book" button on a connection's player card.
+- **For the Lead:** if the match report ever sends per-match highlights (a clutch revive, a vault), the book can show them.
+
 ## 2026-12-01 — B-20 Discovery modes + Discover screen
 - **Done** (PR #94), with the app screen.
   - `discovery_get` → `{mode, prefs}`.
