@@ -30,6 +30,20 @@ For a budget phone (D-20), aim for Low at ≥ 30 FPS with 1 % low ≥ 24.
 - **Readability:** can you see a person on the street at 20 m?
 - **Tier difference:** is Low still acceptable to play? Is High clearly nicer?
 
-Honest note: this is still **greybox** (plain blocks, capsule people). The test shows whether the lighting,
-rain and performance are good. It **can't** show final realism. The realism half of G1 needs an art test corner
-(one street with proper materials and a character), which is proposed as the next step (D-43).
+Honest note: the harbour is still **greybox** (plain blocks, capsule people). The look test shows whether the
+lighting, rain and performance are good. It **can't** show final realism. That's what the art corner is for.
+
+## Art corner (the realism half, D-43)
+On the results screen, tap **Art corner →** (about 1 minute). It's one harbour street made with realistic
+materials: wet asphalt with puddles and rain ripples, brick fronts with lit windows, concrete pavements,
+sodium street lamps, neon signs, a parked car, and four stand-in people (two walking).
+It shows 4 camera shots at Low, Medium and High: take a screenshot at each. Then it gives a results table
+(**Copy results**) and slowly circles the street so you can look around.
+
+What to judge: put the screenshots next to 2–3 reference photos of the look we want (a rainy Mumbai or
+Kolkata street at night, a neon side street). Is this direction good enough to build on, with proper 3D
+models and characters replacing the simple shapes? The materials, lighting and rain are what Godot
+gives us. The people and objects are deliberately simple stand-ins.
+
+Everything is made from code and shader text (no downloads, ₹0). Shaders: `game/art/shaders/`.
+The stand-in person: `game/art/characters/stand_in_human.gd`.

@@ -230,6 +230,12 @@ func _show_results() -> void:
 		DisplayServer.clipboard_set(text)
 		copy.text = "Copied ✓")
 	row.add_child(copy)
+	var art := Button.new()
+	art.text = "Art corner →"
+	art.custom_minimum_size = Vector2(260, 72)
+	art.add_theme_font_size_override("font_size", 24)
+	art.pressed.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/scenes/art_corner/art_corner.tscn"))
+	row.add_child(art)
 	var back := Button.new()
 	back.text = "Back to menu"
 	back.custom_minimum_size = Vector2(260, 72)

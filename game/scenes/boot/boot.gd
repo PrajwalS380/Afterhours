@@ -69,7 +69,7 @@ func _build_ui() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn"))
 	_menu_button(grid, "Bot Practice", 28, func() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn"))
-	_menu_button(grid, "Look test (G1): speed + screenshots", 20, func() -> void:
+	_menu_button(grid, "G1 tests: look test + art corner", 20, func() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://game/scenes/look_test/look_test.tscn"))
 	_connect_button = _menu_button(grid, "Connect to dev server", 22, _on_connect_pressed)
 
