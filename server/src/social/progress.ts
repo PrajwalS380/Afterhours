@@ -278,6 +278,7 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
       socChallengesFromMatch(nk, parsed.results[i], events, now);   // B-22: daily / weekly challenges
       socEventsFromMatch(nk, parsed.results[i], events, now);       // B-25: event challenges
       socRankFromMatch(nk, parsed.results[i], parsed.teams);        // B-31: visible rank points
+      socPassFromMatch(nk, parsed.results[i].user_id, socMatchXp(parsed.results[i], parsed.teams, events, xpTable).total);   // B-32
     }
   }
   return fresh;   // false when every player already had this match (a retried report)
