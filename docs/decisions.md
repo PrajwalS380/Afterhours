@@ -158,11 +158,8 @@ Status key:
 | G4 | Monetization on | After retention data from closed beta | Price points, membership, store live. |
 
 ## Change history
-<<<<<<< HEAD
 - 2026-12-01 — Agent B round 2 assigned (B-18 … B-25: leaver penalties, Afterparty, discovery, shared history, challenges, grievances, DND, events).
-=======
 - 2026-12-01 — T-38 recommended (matchmaking queue with fair duos, 20 s solo wait).
->>>>>>> a6293e9 (Queue matchmaking with fair duos and seat partners together)
 - 2026-12-01 — T-37 delegated (end-to-end online match in CI).
 - 2026-12-01 — Step 2.5: D-47 recommended (quick avatar v1).
 - 2026-12-01 — Agent B: T-101 (fuzz tests, speed tests with 10,000 users, storage budget) recommended.
