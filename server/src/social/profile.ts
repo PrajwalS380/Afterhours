@@ -149,7 +149,7 @@ function rpcUsernameSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const name = String(parseJson(payload).name || "").trim();
   const problem = socUsernameProblem(name);
   if (problem.reason !== "") {
-    throw Error(problem.message);
+    throw socError(problem.message, 3);
   }
   const now = socNow();
   const lower = name.toLowerCase();
@@ -165,7 +165,7 @@ function rpcUsernameSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     const last = Number(profile.lastNameChangeAt || 0);
     if (changes >= NAME_FREE_CHANGES && now - last < NAME_CHANGE_GAP_MS) {
       const next = last + NAME_CHANGE_GAP_MS;
-      throw Error("You can change your username again on " + new Date(next).toISOString().substring(0, 10) + ".");
+      throw socError("You can change your username again on " + new Date(next).toISOString().substring(0, 10) + ".", 8);
     }
   }
   socRateLimit(nk, me, "name_set", NAME_SETS_PER_DAY, SOC_DAY_MS, "Too many tries today. Try again tomorrow.");
@@ -175,13 +175,13 @@ function rpcUsernameSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     // makes two players picking the same name at the same moment safe: one of the writes fails.
     const entry = socNameOwner(nk, lower);
     if (!socNameFreeFor(entry, me, now)) {
-      throw Error("Someone already has that name.");
+      throw socError("Someone already has that name.", 7);
     }
     try {
       nk.storageWrite([{ collection: USERNAMES, key: lower, userId: SYSTEM_USER, value: { userId: me },
         version: entry ? entry.version : "*", permissionRead: 0, permissionWrite: 0 }]);
     } catch (e) {
-      throw Error("Someone already has that name.");
+      throw socError("Someone already has that name.", 7);
     }
     if (current !== "") {
       // Keep the old name reserved for its owner for a while, so nobody can pretend to be them right away.
@@ -229,7 +229,7 @@ function beforeUpdateAccountSocial(ctx: nkruntime.Context, logger: nkruntime.Log
   const blocked = [data.username, data.displayName, data.avatarUrl, data.location];
   for (let i = 0; i < blocked.length; i++) {
     if (blocked[i] !== undefined && blocked[i] !== null && String(blocked[i]) !== "") {
-      throw Error("Change your username in the game.");
+      throw socError("Change your username in the game.", 7);
     }
   }
   return data;
@@ -269,6 +269,7 @@ function rpcProfileGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
     }
     return JSON.stringify(out);
   }
+  socRequireReady(nk, me);   // B-0: other people's profiles need the account gate
   // Blocked either way: exactly the same answer as a player who doesn't exist.
   if (isBlocked(nk, me, target)) {
     return JSON.stringify({ found: false });
@@ -298,30 +299,30 @@ function rpcProfileUpdate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   const req = parseJson(payload);
   const profile = socRead(nk, me, "profile");
   if (String(profile.username || "") === "") {
-    throw Error("Pick a username first.");
+    throw socError("Pick a username first.", 7);
   }
   for (const field in req) {
     if (field !== "avatar_id" && field !== "vibe" && field !== "favorite_mode") {
       // Real name, photo, age, city, bio … are not part of a Stage 2 profile (Slow Reveal, Stage 3).
-      throw Error("Unknown profile field: " + String(field).substring(0, 32));
+      throw socError("Unknown profile field: " + String(field).substring(0, 32), 3);
     }
   }
   if (req.avatar_id !== undefined) {
     const avatar = String(req.avatar_id);
     if (!/^[a-z0-9_\-]{0,32}$/.test(avatar)) {
-      throw Error("Unknown avatar.");
+      throw socError("Unknown avatar.", 3);
     }
     profile.avatarId = avatar;
   }
   if (req.vibe !== undefined) {
     if (!socIsArray(req.vibe) || req.vibe.length > 3) {
-      throw Error("Pick up to 3 vibe tags.");
+      throw socError("Pick up to 3 vibe tags.", 3);
     }
     const vibe: string[] = [];
     for (let i = 0; i < req.vibe.length; i++) {
       const tag = String(req.vibe[i]);
       if (VIBES.indexOf(tag) < 0) {
-        throw Error("Unknown vibe tag.");
+        throw socError("Unknown vibe tag.", 3);
       }
       if (vibe.indexOf(tag) < 0) {
         vibe.push(tag);
@@ -332,7 +333,7 @@ function rpcProfileUpdate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   if (req.favorite_mode !== undefined) {
     const mode = String(req.favorite_mode);
     if (mode !== "" && MODES.indexOf(mode) < 0) {
-      throw Error("Unknown mode.");
+      throw socError("Unknown mode.", 3);
     }
     profile.favoriteMode = mode;
   }
@@ -394,12 +395,12 @@ function rpcPrivacySet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   const privacy = socPrivacy(nk, me);
   for (const field in req) {
     if (PRIVACY_DEFAULTS[field] === undefined) {
-      throw Error("Unknown privacy setting.");
+      throw socError("Unknown privacy setting.", 3);
     }
     const value = String(req[field]);
     const allowed = field === "connection_requests" ? REQUESTS_FROM : field === "chat_filter" ? CHAT_FILTERS : VISIBILITY;
     if (allowed.indexOf(value) < 0) {
-      throw Error("Unknown choice for " + field + ".");
+      throw socError("Unknown choice for " + field + ".", 3);
     }
     privacy[field] = value;
   }
@@ -414,7 +415,7 @@ function rpcPresenceUpdate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
   const me = requireUser(ctx);
   const status = String(parseJson(payload).status || "online");
   if (PRESENCE.indexOf(status) < 0) {
-    throw Error("Unknown status.");
+    throw socError("Unknown status.", 3);
   }
   const now = socNow();
   const presence = socRead(nk, me, "presence");

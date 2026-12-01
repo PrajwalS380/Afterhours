@@ -51,18 +51,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("chat_history", rpcChatHistory);
   initializer.registerRpc("chat_threads", rpcChatThreads);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
-  // In a top-level try (Nakama still finds it there) because older test fakes have no such hook.
-  try {
-    initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
-  } catch (e) {
-    logger.error("Social: before-update-account hook not registered: %s", String(e));
-  }
+  initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
-  try {
-    initializer.registerBeforeDeleteAccount(beforeDeleteAccountSocial);
-  } catch (e) {
-    logger.error("Social: before-delete-account hook not registered: %s", String(e));
-  }
+  initializer.registerBeforeDeleteAccount(beforeDeleteAccountSocial);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   logger.info("AFTERHOURS module %s loaded (device sign-in allowed: %s)", MODULE_VERSION, String(deviceAuthAllowed(ctx)));

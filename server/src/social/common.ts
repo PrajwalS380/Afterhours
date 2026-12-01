@@ -14,6 +14,14 @@ function socError(message: string, code: number): any {
   return { message: message, code: code, toString: function () { return message; } };
 }
 
+// B-0: the account gate (Lead, account.ts, D-46). Anything that shows another person or lets players contact each
+// other needs a confirmed adult who accepted the current terms.
+function socRequireReady(nk: nkruntime.Nakama, userId: string): void {
+  if (!accountReady(nk, userId)) {
+    throw socError("Confirm your age and accept the terms first.", 7);
+  }
+}
+
 function socNow(): number {
   return Date.now();
 }
@@ -30,7 +38,7 @@ function socUserIdFrom(req: { [key: string]: any }, field: string): string {
   }
   const id = String(v);
   if (!SOC_UUID.test(id)) {
-    throw Error("Unknown player.");
+    throw socError("Unknown player.", 3);
   }
   return id;
 }
@@ -87,7 +95,7 @@ function socUpdate(nk: nkruntime.Nakama, edits: SocEdit[]): void {
       // Someone changed one of these objects meanwhile: read again and retry.
     }
   }
-  throw Error("Busy right now. Try again.");
+  throw socError("Busy right now. Try again.", 8);
 }
 
 // Sliding-window rate limit per user and action. Throws `message` when more than `max` calls happened in
@@ -99,7 +107,7 @@ function socRateLimit(nk: nkruntime.Nakama, userId: string, action: string, max:
     return now - Number(t) < windowMs;
   });
   if (recent.length >= max) {
-    throw Error(message);
+    throw socError(message, 8);
   }
   recent.push(now);
   limits[action] = recent;

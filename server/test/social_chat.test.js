@@ -11,7 +11,7 @@ vm.runInContext("Date.now = function () { return __now; };", sandbox);
 vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "build", "index.js"), "utf8"), sandbox);
 const rpc = {};
 sandbox.InitModule({ env: {}, node: "t" }, { info() {}, warn() {}, error() {} }, {}, {
-  registerRpc: (id, fn) => { rpc[id] = fn; }, registerBeforeAuthenticateDevice: () => {}, registerBeforeUpdateAccount: () => {},
+  registerRpc: (id, fn) => { rpc[id] = fn; }, registerBeforeAuthenticateDevice: () => {}, registerBeforeUpdateAccount: () => {}, registerBeforeDeleteAccount: () => {},
 });
 
 const clone = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
@@ -43,6 +43,20 @@ const nk = {
   accountDeleteId: () => {},
 };
 const logs = [];
+// B-0: players have passed the account gate (adult + current terms) unless a test stores a different gate.
+const _realRead = nk.storageRead;
+nk.storageRead = (keys) => {
+  const found = _realRead(keys);
+  const versions = vm.runInContext("CONSENT_VERSIONS", sandbox);
+  for (const x of keys) {
+    if (x.collection === "account" && x.key === "gate" && !found.some((f) => f.collection === "account" && f.userId === x.userId)) {
+      const consent = {};
+      for (const d in versions) consent[d] = { version: versions[d], at: 1 };
+      found.push({ collection: "account", key: "gate", userId: x.userId, version: "ready", value: { adult: true, consent } });
+    }
+  }
+  return found;
+};
 const logger = { info: (...a) => logs.push(a), warn: (...a) => logs.push(a), error: (...a) => logs.push(a) };
 const u = (i) => "eeeeeeee-5555-5555-5555-" + String(i).padStart(12, "0");
 const [A, B, C, D] = [1, 2, 3, 4].map(u);

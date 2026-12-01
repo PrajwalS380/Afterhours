@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-01 — B-0 Account gate and coded errors (Lead follow-up)
+- **Done** (PR #52).
+  - The gate (`accountReady`) is checked in every social RPC that shows a person or lets players contact each other (code 7).
+  - Own profile, username, privacy and `account_delete` stay open.
+  - All social refusals now use `{message, code}` (3 / 5 / 7 / 8).
+  - The `try` wrappers around my hooks are gone.
+- **Later tasks follow the same rule:** notifications, others' match history, party, reveal, dates and crews (except leaving a crew and **ending a date**, which must always work) are gated. Restrictions, appeals, data export, wallet and config stay open. `social_gate.test.js` checks the full list.
+- **Trust Level (B-12)** will treat a player who hasn't passed the gate as Level 0.
+- **Analytics (B-10)** will use your consent screen's `consent.analytics` tick instead of a separate privacy setting (one consent, in one place).
+
 ## 2026-12-01 — B-3b Ticket-verified match reports (Lead follow-up)
 - **Done** (PR #50). `match_roster` accepts players only by ticket: `matchTicketUser(ctx, nk, ticket, token)`.
   - A bare `user_id` is ignored and invalid tickets are dropped.

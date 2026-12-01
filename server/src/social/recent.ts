@@ -158,6 +158,7 @@ function socTrimRecent(v: { [key: string]: any }, matches: any[], items: any[], 
 
 function rpcRecentlyPlayed(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
+  socRequireReady(nk, me);   // B-0: account gate
   const now = socNow();
   const v = socRead(nk, me, "recent");
   socTrimRecent(v, socIsArray(v.matches) ? v.matches : [], socIsArray(v.items) ? v.items : [], now);

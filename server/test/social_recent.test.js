@@ -11,7 +11,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "build", "index.js"),
 const rpc = {};
 sandbox.InitModule({ env: {}, node: "t" }, { info() {}, warn() {}, error() {} }, {}, {
   registerRpc: (id, fn) => { rpc[id] = fn; }, registerBeforeAuthenticateDevice: () => {},
-  registerBeforeUpdateAccount: () => {},
+  registerBeforeUpdateAccount: () => {}, registerBeforeDeleteAccount: () => {},
 });
 
 // Like Nakama: a stored value reaches JavaScript as a wrapped Go object. Reading a field gives a copy and
@@ -46,6 +46,20 @@ const nk = {
   accountUpdateId: () => {},
 };
 const logs = [];
+// B-0: players have passed the account gate (adult + current terms) unless a test stores a different gate.
+const _realRead = nk.storageRead;
+nk.storageRead = (keys) => {
+  const found = _realRead(keys);
+  const versions = vm.runInContext("CONSENT_VERSIONS", sandbox);
+  for (const x of keys) {
+    if (x.collection === "account" && x.key === "gate" && !found.some((f) => f.collection === "account" && f.userId === x.userId)) {
+      const consent = {};
+      for (const d in versions) consent[d] = { version: versions[d], at: 1 };
+      found.push({ collection: "account", key: "gate", userId: x.userId, version: "ready", value: { adult: true, consent } });
+    }
+  }
+  return found;
+};
 const logger = { info: (...a) => logs.push(a), warn: (...a) => logs.push(a), error: (...a) => logs.push(a) };
 const u = (i) => "bbbbbbbb-2222-2222-2222-" + String(i).padStart(12, "0");
 const [A, B, C, D] = [1, 2, 3, 4].map(u);
