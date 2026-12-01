@@ -1,17 +1,26 @@
 extends RefCounted
-## Stage 0 "connect to the dev server" flow (OPS-005), shared by the boot screen and CI tests:
-## 1. sign in to Nakama with the dev device ID  2. ask Nakama where the game server is
-## 3. connect to the game server over UDP and start pinging.
-## Stage 1 replaces step 2 with matchmaking + the allocator (OPS-008).
+## "Connect to the dev server" flow (OPS-005/008), shared by the boot screen and CI tests:
+## 1. sign in to Nakama with the dev device ID  2. ask the match allocator for a game server (find_match)
+## 3. connect over UDP. The allocator gives every match a fresh token; the game server learns it on its next
+## check-in (≤1 s), so the first attempt may be refused — we retry a few times.
+
+const ATTEMPTS := 4
+const RETRY_WAIT := 1.5
 
 ## Returns "" on success (game server connection started), otherwise a short reason.
 static func run() -> String:
 	if not await BackendService.sign_in_dev():
 		return BackendService.status_message
-	var info: Variant = await BackendService.call_rpc("dev_game_server")
+	var info: Variant = await BackendService.call_rpc("find_match")
 	if typeof(info) != TYPE_DICTIONARY or not info.has("host"):
-		return "Signed in, but could not get the game server address."
-	var err := NetService.connect_to_server(str(info["host"]), int(info.get("port", 7777)), str(info.get("token", "")))
-	if err != OK:
-		return NetService.status_message
-	return ""
+		return "No game server is free right now — try again in a moment."
+	for attempt in ATTEMPTS:
+		var err := NetService.connect_to_server(str(info["host"]), int(info.get("port", 7777)), str(info.get("token", "")))
+		if err != OK:
+			return NetService.status_message
+		while NetService.status == NetService.Status.CONNECTING:
+			await Engine.get_main_loop().process_frame
+		if NetService.status == NetService.Status.CONNECTED:
+			return ""
+		await Engine.get_main_loop().create_timer(RETRY_WAIT).timeout
+	return NetService.status_message

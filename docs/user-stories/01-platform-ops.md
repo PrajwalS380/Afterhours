@@ -71,7 +71,7 @@ As the backend, I want to start a game server process per match so that each mat
 - AC:
   - Nakama module requests a server; allocator returns host/port/token.
   - Processes cleaned up after match end or 25 min max.
-  - Allocation failure returns players to queue with message.
+  - Allocation failure returns players to queue with message. *(Done — T-28: Nakama check-ins + `find_match`, per-match tokens, one match per process, 25-min watchdog, two servers in the dev stack.)*
 
 ### OPS-009 — BackendService abstraction
 As the developer, I want all backend calls behind one client interface so that we can swap providers later.

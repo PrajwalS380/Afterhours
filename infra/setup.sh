@@ -71,7 +71,8 @@ open_port() {
 if command -v iptables >/dev/null 2>&1; then
   open_port tcp 80     # HTTP (Caddy; needed for the free HTTPS certificate)
   open_port tcp 443    # HTTPS (Caddy → Nakama)
-  open_port udp 7777   # game server
+  open_port udp 7777   # game server 1
+  open_port udp 7778   # game server 2
   if command -v netfilter-persistent >/dev/null 2>&1; then
     netfilter-persistent save >/dev/null 2>&1 || true
   fi

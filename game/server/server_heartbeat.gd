@@ -1,0 +1,83 @@
+class_name ServerHeartbeat
+extends Node
+## Checks this game server in with Nakama's match allocator every second (OPS-008) and receives the match
+## assignment (token, seed, players to wait for). Configured from the environment:
+##   NAKAMA_URL (e.g. http://nakama:7350), NAKAMA_HTTP_KEY, SERVER_ID, GAME_SERVER_PUBLIC_HOST, port.
+## Without NAKAMA_URL the server keeps the fixed GAME_SERVER_TOKEN (dev/tests).
+
+const INTERVAL := 1.0
+const MAX_LIFETIME := 25.0 * 60.0     ## OPS-008: a server process never outlives 25 minutes
+
+var host_match: ServerMatch
+var url := ""
+var http_key := ""
+var server_id := ""
+var public_host := ""
+var port := 7777
+var token := ""
+var _timer := 0.0
+var _busy := false
+var _lifetime := 0.0
+
+
+static func from_environment(match_host: ServerMatch, game_port: int) -> ServerHeartbeat:
+	var hb := ServerHeartbeat.new()
+	hb.host_match = match_host
+	hb.url = OS.get_environment("NAKAMA_URL").trim_suffix("/")
+	hb.http_key = OS.get_environment("NAKAMA_HTTP_KEY")
+	hb.server_id = OS.get_environment("SERVER_ID")
+	hb.public_host = OS.get_environment("GAME_SERVER_PUBLIC_HOST")
+	hb.port = game_port
+	return hb
+
+
+func active() -> bool:
+	return url != "" and http_key != "" and server_id != ""
+
+
+func state() -> String:
+	if host_match.started:
+		return "ended" if host_match._ended else "in_match"
+	return "lobby" if not host_match._lobby.is_empty() else "idle"
+
+
+func _process(delta: float) -> void:
+	_lifetime += delta
+	if _lifetime > MAX_LIFETIME:
+		print("SERVER watchdog: 25 minutes reached, exiting")
+		get_tree().quit(0)
+	if not active():
+		return
+	_timer -= delta
+	if _timer > 0.0 or _busy:
+		return
+	_timer = INTERVAL
+	_beat()
+
+
+func _beat() -> void:
+	_busy = true
+	var players := host_match._seat_of.size() if host_match.started else host_match._lobby.size()
+	var payload := JSON.stringify({"id": server_id, "host": public_host, "port": port, "state": state(), "players": players})
+	var http := HTTPRequest.new()
+	http.timeout = 5.0
+	add_child(http)
+	var err := http.request("%s/v2/rpc/server_heartbeat?http_key=%s&unwrap" % [url, http_key.uri_encode()],
+		PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, payload)
+	if err != OK:
+		http.queue_free()
+		_busy = false
+		return
+	var result: Array = await http.request_completed
+	http.queue_free()
+	_busy = false
+	if result[1] != 200:
+		return
+	var reply: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8())
+	if typeof(reply) == TYPE_DICTIONARY and reply.has("token") and str(reply.token) != token:
+		token = str(reply.token)
+		NetService.set_match_token(token)
+		if not host_match.started:
+			host_match.match_seed = int(reply.get("seed", host_match.match_seed))
+			host_match.humans_expected = int(reply.get("humans", host_match.humans_expected))
+		print("SERVER assigned a match by the allocator (seed %d, %d players)" % [host_match.match_seed, host_match.humans_expected])

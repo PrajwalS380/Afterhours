@@ -50,7 +50,7 @@ On the instance page: **Primary VNIC** → click the **subnet** → **Security**
 |---|---|---|---|
 | `0.0.0.0/0` | TCP | `80` | free HTTPS certificate |
 | `0.0.0.0/0` | TCP | `443` | the app ↔ backend (HTTPS) |
-| `0.0.0.0/0` | UDP | `7777` | the app ↔ game server |
+| `0.0.0.0/0` | UDP | `7777-7778` | the app ↔ game servers (two matches at once) |
 
 SSH (port 22) is already open by default. Don't open anything else.
 

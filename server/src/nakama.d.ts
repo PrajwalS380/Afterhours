@@ -13,7 +13,16 @@ declare namespace nkruntime {
     warn(format: string, ...params: any[]): void;
     error(format: string, ...params: any[]): void;
   }
-  interface Nakama {}
+  interface StorageReadRequest { collection: string; key: string; userId: string; }
+  interface StorageObject { collection: string; key: string; userId: string; value: { [key: string]: any }; version: string; }
+  interface StorageWriteRequest { collection: string; key: string; userId: string; value: { [key: string]: any };
+    version?: string; permissionRead?: number; permissionWrite?: number; }
+  interface Nakama {
+    storageRead(keys: StorageReadRequest[]): StorageObject[];
+    storageWrite(objects: StorageWriteRequest[]): any[];
+    storageList(userId: string | void, collection: string, limit?: number, cursor?: string): { objects?: StorageObject[]; cursor?: string };
+    uuidv4(): string;
+  }
   interface AuthenticateDeviceRequest {
     account?: { id?: string; vars?: { [key: string]: string } };
     create?: boolean;
