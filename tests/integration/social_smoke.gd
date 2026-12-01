@@ -83,6 +83,22 @@ func _run() -> String:
 	var bp := await api.profile_get(b_id)
 	if not bp.ok or not bp.data.get("found", false) or str(bp.data.username) != bravo:
 		return "bravo's profile: %s" % bp
+	# 4b. Chat (Agent B's B-6): alpha writes, bravo reads; a money request carries a scam warning.
+	if not (await api.chat_send(b_id, "gg! rematch later?")).ok:
+		return "chat_send"
+	if not (await api.chat_send(b_id, "send me 500 rs on gpay pls urgent")).ok:
+		return "chat_send scam"
+	await _as("b")
+	var hist := await api.chat_history(a_id)
+	var msgs: Array = hist.data.get("messages", []) if hist.ok else []
+	if msgs.size() != 2 or str(msgs[0].text) != "gg! rematch later?":
+		return "bravo should read alpha's messages: %s" % hist
+	if str(msgs[1].get("warning", "")) != "scam":
+		return "the money request should carry a scam warning: %s" % msgs[1]
+	var threads := await api.chat_threads()
+	if not threads.ok or threads.data.threads.size() != 1:
+		return "bravo should have one chat thread: %s" % threads
+	await _as("a")
 	# 5. Alpha blocks bravo: bravo can no longer see alpha, and the connection is gone for both.
 	if not (await api.block(b_id)).ok:
 		return "block"

@@ -13,6 +13,7 @@ As a connected player, I want private text chat so that we can talk between matc
 - AC:
   - 1:1 chats with connections; delivery/read status; filters (SAF-004/005/006) applied.
   - *(Agent B, B-6: server side done — `chat_send`, `chat_history`, `chat_threads`; reader's filter, contact shield, scam warning, automatic evidence reports, read status (D-110). Screens: Lead.)*
+  - *(Step 2.6: chat in the app — People → Chats / Message: bubbles, "Seen", older pages, refresh every 4 s; scam warning banner with one-tap report (SAF-006); my chat filter in Profile. Moves into the in-game phone shell in Stage 3.)*
 
 ### PHN-003 — Team & match chat
 As a player, I want team text chat in matches so that we coordinate.

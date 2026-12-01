@@ -51,7 +51,7 @@ static func page(title_text: String) -> Dictionary:
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 14)
 	scroll.add_child(body)
-	return {"root": root, "body": body, "back": back}
+	return {"root": root, "body": body, "back": back, "column": col, "scroll": scroll}
 
 
 static func label(text: String, size := 20, color := TEXT) -> Label:
