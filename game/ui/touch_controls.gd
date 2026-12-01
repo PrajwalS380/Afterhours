@@ -1,0 +1,141 @@
+class_name TouchControls
+extends Control
+## On-screen controls for phones (CBT-010, first version).
+## - Left side: a floating joystick appears where the thumb lands. Push it far forward to
+##   lock sprint (the usual mobile-shooter habit).
+## - Right side: drag anywhere to look around.
+## - Buttons: Jump, Crouch, View (TPP/FPP), Menu.
+## Supports several fingers at once. Positions come from a layout table (normalised 0..1),
+## so the customisable layout of CBT-010 (drag/resize/opacity, 3 saved layouts) can build on it.
+## Desktop: mouse acts as a single finger (project setting emulate_touch_from_mouse).
+
+signal view_pressed
+signal menu_pressed
+
+const JOYSTICK_ZONE := 0.42          ## left part of the screen that starts the joystick
+const JOYSTICK_RADIUS := 0.11        ## × screen height
+const SPRINT_LOCK_PULL := 1.35       ## pull past this × radius, mostly forward, to lock sprint
+const BUTTON_RADIUS := 0.075         ## × screen height
+
+## id → [normalised centre, size factor, label]
+const DEFAULT_LAYOUT := {
+	"jump": [Vector2(0.91, 0.60), 1.0, "JUMP"],
+	"crouch": [Vector2(0.91, 0.83), 1.0, "CROUCH"],
+	"view": [Vector2(0.80, 0.10), 0.7, "VIEW"],
+	"menu": [Vector2(0.05, 0.09), 0.6, "MENU"],
+}
+
+var layout := DEFAULT_LAYOUT.duplicate(true)
+var move := Vector2.ZERO      ## x right, y forward, length ≤ 1
+var sprint_locked := false
+
+var _joy_finger := -1
+var _joy_origin := Vector2.ZERO
+var _joy_pos := Vector2.ZERO
+var _look_finger := -1
+var _look_delta := Vector2.ZERO
+var _button_fingers := {}     ## finger index → button id
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func is_held(button_id: String) -> bool:
+	return _button_fingers.values().has(button_id)
+
+
+## Look movement since the last call, in pixels. LocalInput turns it into rotation.
+func consume_look() -> Vector2:
+	var d := _look_delta
+	_look_delta = Vector2.ZERO
+	return d
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		_on_touch(event.index, event.position, event.pressed)
+	elif event is InputEventScreenDrag:
+		_on_drag(event.index, event.position, event.relative)
+
+
+func _on_touch(finger: int, pos: Vector2, pressed: bool) -> void:
+	if pressed:
+		var button := _button_at(pos)
+		if not button.is_empty():
+			_button_fingers[finger] = button
+			if button == "view":
+				view_pressed.emit()
+			elif button == "menu":
+				menu_pressed.emit()
+		elif pos.x < _screen().x * JOYSTICK_ZONE and _joy_finger == -1:
+			_joy_finger = finger
+			_joy_origin = pos
+			_joy_pos = pos
+			_update_move()
+		elif _look_finger == -1:
+			_look_finger = finger
+	else:
+		_button_fingers.erase(finger)
+		if finger == _joy_finger:
+			_joy_finger = -1
+			move = Vector2.ZERO
+			sprint_locked = false
+		if finger == _look_finger:
+			_look_finger = -1
+	queue_redraw()
+
+
+func _on_drag(finger: int, pos: Vector2, relative: Vector2) -> void:
+	if finger == _joy_finger:
+		_joy_pos = pos
+		_update_move()
+		queue_redraw()
+	elif finger == _look_finger:
+		_look_delta += relative
+
+
+func _update_move() -> void:
+	var radius := _screen().y * JOYSTICK_RADIUS
+	var offset := _joy_pos - _joy_origin
+	var v := offset / radius
+	sprint_locked = v.length() > SPRINT_LOCK_PULL and -v.y > 0.8 * v.length()
+	if v.length() > 1.0:
+		v = v.normalized()
+	move = Vector2(v.x, -v.y)   # screen up = forward
+
+
+func _button_at(pos: Vector2) -> String:
+	for id in layout:
+		var centre: Vector2 = layout[id][0] * _screen()
+		if pos.distance_to(centre) <= _button_radius(id):
+			return id
+	return ""
+
+
+func _button_radius(id: String) -> float:
+	return _screen().y * BUTTON_RADIUS * float(layout[id][1])
+
+
+func _screen() -> Vector2:
+	return get_viewport_rect().size
+
+
+func _draw() -> void:
+	var font := ThemeDB.fallback_font
+	for id in layout:
+		var centre: Vector2 = layout[id][0] * _screen()
+		var r := _button_radius(id)
+		var held := is_held(id)
+		draw_circle(centre, r, Color(1, 1, 1, 0.28 if held else 0.14))
+		draw_arc(centre, r, 0, TAU, 40, Color(1, 1, 1, 0.5), 2.0)
+		var label: String = layout[id][2]
+		var size := int(r * 0.42)
+		draw_string(font, centre + Vector2(-r, size * 0.35), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, size, Color(1, 1, 1, 0.85))
+	if _joy_finger != -1:
+		var radius := _screen().y * JOYSTICK_RADIUS
+		draw_circle(_joy_origin, radius, Color(1, 1, 1, 0.10))
+		draw_arc(_joy_origin, radius, 0, TAU, 48, Color(1, 1, 1, 0.4), 2.0)
+		var knob := _joy_origin + Vector2(move.x, -move.y) * radius
+		draw_circle(knob, radius * 0.4, Color(1.0, 0.24, 0.5, 0.75) if sprint_locked else Color(1, 1, 1, 0.5))

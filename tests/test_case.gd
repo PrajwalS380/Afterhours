@@ -16,6 +16,16 @@ func assert_false(condition: bool, message: String = "") -> void:
 		failures.append("expected false. " + message)
 
 
+func assert_near(actual: float, expected: float, tolerance: float, message: String = "") -> void:
+	if absf(actual - expected) > tolerance:
+		failures.append("expected %.4f ± %.4f but got %.4f. %s" % [expected, tolerance, actual, message])
+
+
+func assert_between(actual: float, low: float, high: float, message: String = "") -> void:
+	if actual < low or actual > high:
+		failures.append("expected between %.4f and %.4f but got %.4f. %s" % [low, high, actual, message])
+
+
 ## Values must have the same type: 1 and 1.0 are NOT equal here, on purpose.
 func assert_eq(actual: Variant, expected: Variant, message: String = "") -> void:
 	if typeof(actual) != typeof(expected) or actual != expected:

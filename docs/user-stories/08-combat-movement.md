@@ -4,7 +4,7 @@
 As a player, I want smooth realistic movement so that I can navigate the city tactically.
 - Priority: P0 · Stage: 1
 - AC:
-  - Walk, sprint, crouch, prone, jump, slide, vault/mantle, ladders.
+  - Walk, sprint, crouch, prone, jump, slide, vault/mantle, ladders. *(Step 1.1: walk, sprint, crouch, jump done; prone, slide, vault/mantle, ladders and animations follow.)*
   - Animation blending without foot sliding at 30 fps.
 
 ### CBT-002 — Client prediction & reconciliation
@@ -61,7 +61,7 @@ As a player, I want flashes, smokes, frags and breach charges so that I can outp
 As a mobile player, I want to rearrange and resize buttons so that controls fit my hands.
 - Priority: P0 · Stage: 1
 - AC:
-  - Drag/resize/opacity per button; 3 saved layouts; reset to default.
+  - Drag/resize/opacity per button; 3 saved layouts; reset to default. *(Step 1.1: multitouch joystick with sprint lock, drag-to-look, Jump/Crouch/View/Menu buttons from a layout table; editing and saved layouts follow.)*
 
 ### CBT-011 — Gyroscope aiming
 As a player, I want gyro aim so that I can aim precisely like in other mobile shooters.

@@ -1,0 +1,54 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://game/actors/player_body.gd" id="1_body"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_body"]
+radius = 0.32
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="Mesh_body"]
+radius = 0.32
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_body"]
+albedo_color = Color(0.42, 0.46, 0.56, 1)
+roughness = 0.6
+
+[sub_resource type="BoxMesh" id="Mesh_visor"]
+size = Vector3(0.42, 0.12, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_visor"]
+albedo_color = Color(0.24, 0.88, 1, 1)
+emission_enabled = true
+emission = Color(0.24, 0.88, 1, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="BoxMesh" id="Mesh_pack"]
+size = Vector3(0.36, 0.45, 0.16)
+
+[node name="Player" type="CharacterBody3D"]
+script = ExtResource("1_body")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("Shape_body")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+layers = 2
+mesh = SubResource("Mesh_body")
+surface_material_override/0 = SubResource("Mat_body")
+
+[node name="Visor" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.58, -0.24)
+layers = 2
+mesh = SubResource("Mesh_visor")
+surface_material_override/0 = SubResource("Mat_visor")
+
+[node name="Pack" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0.3)
+layers = 2
+mesh = SubResource("Mesh_pack")
+surface_material_override/0 = SubResource("Mat_body")

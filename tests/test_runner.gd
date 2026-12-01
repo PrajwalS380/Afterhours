@@ -1,13 +1,19 @@
 extends Node
 ## Minimal headless test runner (decision T-12). No plugins needed.
-## Run: godot --headless --path . res://tests/test_runner.tscn
+## Run: godot --headless --fixed-fps 30 --path . res://tests/test_runner.tscn
+## (--fixed-fps makes each frame exactly one 30 Hz physics tick, so physics tests run fast and repeatably.)
+## Tests may be async: a test can `await get_tree().physics_frame` to step the game.
 ## Exit code 0 = all tests passed, 1 = at least one failure.
 ## CI also fails the build if the log contains "SCRIPT ERROR" (a crash inside a test).
 
 const TEST_DIR := "res://tests/unit"
+const WATCHDOG_S := 240.0   ## a stuck (never-finishing) test fails the run instead of hanging CI
 
 
 func _ready() -> void:
+	get_tree().create_timer(WATCHDOG_S, true, false, true).timeout.connect(func() -> void:
+		printerr("TESTS: watchdog — a test did not finish within %d s" % WATCHDOG_S)
+		get_tree().quit(1))
 	var passed := 0
 	var failed := 0
 	var files := _find_test_files()
@@ -18,7 +24,7 @@ func _ready() -> void:
 
 	for path in files:
 		var script = load(path)
-		if script == null:
+		if script == null or not script.can_instantiate():
 			printerr("FAIL  ", path, " (could not load — check for a parse error)")
 			failed += 1
 			continue
@@ -29,7 +35,7 @@ func _ready() -> void:
 			if not method_name.begins_with("test_"):
 				continue
 			case.failures.clear()
-			case.call(method_name)
+			await case.call(method_name)   # works for normal and async (await-ing) tests
 			if case.failures.is_empty():
 				passed += 1
 				print("ok    ", path.get_file(), " :: ", method_name)
