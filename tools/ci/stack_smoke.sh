@@ -22,6 +22,7 @@ NAKAMA_CONSOLE_SIGNING_KEY=$(rnd)
 GAME_SERVER_TOKEN=$(rnd)
 AH_ALLOW_DEVICE_AUTH=true
 MATCH_SECONDS=45
+MM_SOLO_WAIT_S=3
 EOF
 COMPOSE=(docker compose -f infra/docker-compose.yml --env-file "$ENV_FILE" -p afterhours-ci)
 

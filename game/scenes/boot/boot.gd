@@ -503,7 +503,9 @@ func _on_connect_pressed() -> void:
 func _on_online_pressed() -> void:
 	_error_label.text = ""
 	NetService.player_name = _username if _username != "" else "Player-" + BackendService.get_device_id().right(4)
-	var problem: String = await DevConnect.run()
+	var problem: String = await DevConnect.run(func(text: String) -> void:
+		if is_instance_valid(_error_label):
+			_error_label.text = text)
 	if not problem.is_empty():
 		_error_label.text = problem
 		return

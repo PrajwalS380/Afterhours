@@ -114,7 +114,7 @@ for (const name of Object.keys(rpc).sort()) {
 }
 assert.ok(!Object.prototype.polluted && !({}).polluted, "no prototype pollution");
 // RPCs in main.ts / safety.ts belong to the Lead: their findings are printed as a note, not failed here.
-const LEAD_RPCS = ["healthcheck", "dev_game_server", "server_heartbeat", "find_match", "account_status", "age_confirm", "consent_set", "block_player", "unblock_player",
+const LEAD_RPCS = ["healthcheck", "dev_game_server", "server_heartbeat", "find_match", "mm_cancel", "account_status", "age_confirm", "consent_set", "block_player", "unblock_player",
   "list_blocks", "mute_player", "unmute_player", "list_mutes", "report_player"];
 const isLead = (f) => LEAD_RPCS.indexOf(f.split(" ")[0]) >= 0;
 const lead = failures.filter(isLead);

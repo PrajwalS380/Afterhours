@@ -54,6 +54,26 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- lobby
 
+## Lobby order → seat order: pairs that share a duo key first (two seats each), then everyone else in arrival
+## order. A key whose partner never came counts as solo. Returns indices into `duo_keys`.
+static func seat_order(duo_keys: Array) -> Array:
+	var pairs := []
+	var solos := []
+	var first_of := {}
+	for i in duo_keys.size():
+		var k := str(duo_keys[i])
+		if k == "":
+			solos.append(i)
+		elif first_of.has(k):
+			pairs.append_array([first_of[k], i])
+			first_of.erase(k)
+		else:
+			first_of[k] = i
+	solos.append_array(first_of.values())
+	solos.sort()
+	return pairs + solos
+
+
 func _on_peer_joined(peer: int) -> void:
 	var player_name := str(NetService.peer_hello.get(peer, {}).get("name", "Player"))
 	if started:
@@ -82,6 +102,10 @@ func _broadcast_lobby() -> void:
 
 func _start() -> void:
 	started = true
+	# Partners from the same find_match (same duo key, T-38) take seats 2k and 2k+1 — the same team.
+	var keys := _lobby.map(func(p: int) -> String: return str(NetService.peer_hello.get(p, {}).get("duo", "")))
+	var before := _lobby.duplicate()
+	_lobby.assign(seat_order(keys).map(func(i: int) -> int: return before[i]))
 	var humans := {}
 	for i in mini(_lobby.size(), LastCallConfig.TEAMS * LastCallConfig.TEAM_SIZE):
 		var player_name := str(NetService.peer_hello.get(_lobby[i], {}).get("name", "Player %d" % (i + 1)))
