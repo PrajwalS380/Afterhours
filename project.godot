@@ -21,6 +21,7 @@ BackendService="*res://game/autoload/backend_service.gd"
 NetService="*res://game/autoload/net_service.gd"
 Graphics="*res://game/autoload/graphics.gd"
 SoundBank="*res://game/audio/sound_bank.gd"
+ErrorReporter="*res://game/autoload/error_reporter.gd"
 
 [display]
 

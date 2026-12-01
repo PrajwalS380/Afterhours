@@ -85,7 +85,7 @@ As the owner, I want crashes and errors reported automatically so that I can fix
 - Priority: P1 · Stage: 1
 - AC:
   - Sentry integrated in client and server with release tags.
-  - No personal data (names, chat text) in error payloads.
+  - No personal data (names, chat text) in error payloads. *(Done in code (T-27); switched on when the owner adds `SENTRY_DSN` — `docs/ops/sentry-setup.md`. Native crash capture later.)*
 
 ### OPS-011 — Automated tests
 As the developer, I want unit and simulation tests in CI so that changes don't break the game.
