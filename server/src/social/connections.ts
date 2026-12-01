@@ -89,6 +89,7 @@ function rpcConnectionRequest(ctx: nkruntime.Context, logger: nkruntime.Logger, 
   const theirs = socOpenIncoming(nk, me, now).filter(function (r: any) { return r.from === target; });
   if (theirs.length > 0 && !isBlocked(nk, me, target) && !socAreConnected(nk, me, target)) {
     socConnect(nk, me, target, theirs[0], now);
+    socNotify(nk, target, "connection_accepted", me, {});   // B-7
     return JSON.stringify({ ok: true, connected: true });
   }
 
@@ -118,6 +119,7 @@ function rpcConnectionRequest(ctx: nkruntime.Context, logger: nkruntime.Logger, 
       v.items.push({ id: id, from: me, kind: kind, match: match, at: now });
     } },
   ]);
+  socNotify(nk, target, "connection_request", me, {});   // B-7
   return JSON.stringify({ ok: true, request_id: id });
 }
 
@@ -163,6 +165,7 @@ function rpcConnectionRespond(ctx: nkruntime.Context, logger: nkruntime.Logger, 
   const request = found[0];
   if (req.accept === true && !isBlocked(nk, me, request.from) && !socAreConnected(nk, me, request.from)) {
     socConnect(nk, me, request.from, request, now);
+    socNotify(nk, request.from, "connection_accepted", me, {});   // B-7 (a "no" is never notified)
     return JSON.stringify({ ok: true, connected: true });
   }
   // Decline (or blocked meanwhile): only my own list changes. The sender is never told; their request
@@ -266,6 +269,8 @@ function socUnlink(nk: nkruntime.Nakama, a: string, b: string): void {
     { userId: a, key: "requests_out", edit: dropOut(b) },
     { userId: b, key: "requests_out", edit: dropOut(a) },
   ]);
+  socScrubNotifications(nk, a, b);   // B-7: nothing left that points at each other
+  socScrubNotifications(nk, b, a);
 }
 
 // Call when `blocker` blocks `blocked` (from rpcBlockPlayer, see docs/team/status-agent-b.md): removes their

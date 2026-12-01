@@ -82,6 +82,7 @@ function rpcVouchGive(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
       v.by[category] = givers;
     } },
   ]);
+  socNotify(nk, target, "vouch_received", "", { category: category });   // B-7: anonymous
   return JSON.stringify({ ok: true });
 }
 

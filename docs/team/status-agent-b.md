@@ -13,6 +13,15 @@ Template:
 
 ---
 
+## 2026-12-01 — B-7 Notifications center
+- **Done** (PR #54).
+  - `notifications_list` → `{items: [{id, type, at, read, from?: {user_id, username, avatar_id}, data}], unread, groups: {type: n}}`.
+  - `notifications_read {ids: [...]}` or `{all: true}` → `{ok, unread}`.
+  - Types: `connection_request`, `connection_accepted`, `message` (`data.count`), `vouch_received` (`data.category`, no `from`), `report_outcome` (`data.outcome`). Later tasks add `party_invite`, `reveal_request`, `numbers_request`, `date_invite`, `date_accepted`, `date_ended`, `crew_invite`.
+- **Decision proposed (Recommended):** D-112.
+- **Question for the owner:** push notifications need a push service. Firebase Cloud Messaging is free but needs a Firebase project. Do we want that before the closed beta?
+- **For the Lead:** a notifications screen (or a bell with `unread`); poll `notifications_list` when the app opens and every minute or so while it's open.
+
 ## 2026-12-01 — B-0 Account gate and coded errors (Lead follow-up)
 - **Done** (PR #52).
   - The gate (`accountReady`) is checked in every social RPC that shows a person or lets players contact each other (code 7).

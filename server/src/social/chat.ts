@@ -89,6 +89,7 @@ function rpcChatSend(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
     } },
   ]);
   socAutoReport(nk, logger, me, to, check.review, text, now);
+  socNotify(nk, to, "message", me, { count: 1 });   // B-7: one per sender, grouped; never for muted senders
   return JSON.stringify({ ok: true, message: { id: id, at: now } });
 }
 

@@ -79,6 +79,24 @@ function socDeleteSocialData(nk: nkruntime.Nakama, me: string): void {
 
 // Removes `me` from other players' social objects (step 1). Only objects that exist are touched.
 function socRemoveFromOthers(nk: nkruntime.Nakama, me: string): void {
+  // Notifications I caused: everyone I could have notified is in one of my lists (requests are remembered longer
+  // than the 30 days notifications live; removed connections were already scrubbed at removal).
+  const contacts: string[] = [];
+  const addContact = function (id: any) {
+    const s = String(id || "");
+    if (s !== "" && contacts.indexOf(s) < 0) {
+      contacts.push(s);
+    }
+  };
+  (socRead(nk, me, "connections").ids || []).forEach(addContact);
+  socItems(socRead(nk, me, "requests_in")).forEach(function (r: any) { addContact(r.from); });
+  socItems(socRead(nk, me, "requests_out")).forEach(function (r: any) { addContact(r.to); });
+  socItems(socRead(nk, me, "recent")).forEach(function (r: any) { addContact(r.user); });
+  for (const id in (socRead(nk, me, "threads").items || {})) { addContact(id); }
+  for (const id in (socRead(nk, me, "chemistry").pairs || {})) { addContact(id); }
+  for (let i = 0; i < contacts.length; i++) {
+    socScrubNotifications(nk, contacts[i], me);
+  }
   const threads = socRead(nk, me, "threads").items || {};
   for (const other in threads) {
     socDeleteChat(nk, me, other);   // chats live only while both accounts exist (B-6)
