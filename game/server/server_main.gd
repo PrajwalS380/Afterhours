@@ -12,10 +12,13 @@ func _ready() -> void:
 	var port := int(args.get("port", NetService.DEFAULT_PORT))
 	var match_id := str(args.get("match-id", "dev"))
 	var token := str(args.get("token", OS.get_environment("GAME_SERVER_TOKEN")))
-	if token.is_empty() or token == "true":
-		printerr("SERVER FAILED: no token. Pass --token or set GAME_SERVER_TOKEN.")
+	var allocated := OS.get_environment("NAKAMA_URL") != ""
+	if (token.is_empty() or token == "true") and not allocated:
+		printerr("SERVER FAILED: no token. Pass --token, set GAME_SERVER_TOKEN, or configure the allocator (NAKAMA_URL).")
 		get_tree().quit(2)
 		return
+	if token == "true":
+		token = ""
 	var err := NetService.start_server(port, match_id, token)
 	if err != OK:
 		printerr("SERVER FAILED: ", NetService.status_message)
@@ -28,3 +31,7 @@ func _ready() -> void:
 	host.lobby_wait = float(args.get("lobby-wait", 20.0))
 	host.match_seed = int(args.get("seed", 0))
 	add_child(host)
+	var heartbeat := ServerHeartbeat.from_environment(host, port)
+	add_child(heartbeat)
+	if heartbeat.active():
+		print("SERVER using the match allocator as %s" % heartbeat.server_id)

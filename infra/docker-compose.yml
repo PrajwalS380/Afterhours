@@ -58,16 +58,34 @@ services:
       retries: 30
     mem_limit: 1g
 
-  game-server:
+  # Game servers (OPS-008): each checks in with Nakama's allocator, hosts ONE match, then exits and is
+  # restarted clean. Two of them = two matches at once on the free VM. UDP 7777 and 7778.
+  game-server-1: &game_server
     build: ./game-server        # build context holds the CI-exported binary (D-30)
     image: afterhours-game-server:local
-    restart: unless-stopped
-    environment:
-      GAME_SERVER_TOKEN: ${GAME_SERVER_TOKEN}
-    command: ["--", "--port", "7777", "--match-id", "dev"]
+    restart: always
+    environment: &game_server_env
+      NAKAMA_URL: http://nakama:7350
+      NAKAMA_HTTP_KEY: ${NAKAMA_HTTP_KEY}
+      GAME_SERVER_PUBLIC_HOST: ${GAME_SERVER_PUBLIC_HOST}
+      SERVER_ID: gs-1
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    command: ["--", "--port", "7777"]
     ports:
       - "7777:7777/udp"
-    mem_limit: 512m
+    depends_on:
+      nakama:
+        condition: service_healthy
+    mem_limit: 768m
+
+  game-server-2:
+    <<: *game_server
+    environment:
+      <<: *game_server_env
+      SERVER_ID: gs-2
+    command: ["--", "--port", "7778"]
+    ports:
+      - "7778:7778/udp"
 
   caddy:
     image: public.ecr.aws/docker/library/caddy:2.11.8-alpine

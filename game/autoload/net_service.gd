@@ -127,6 +127,11 @@ func _on_server_peer_disconnected(peer_id: int) -> void:
 	peer_left.emit(peer_id)
 
 
+## Server: the allocator hands each match a fresh token (OPS-008); new players must present it.
+func set_match_token(new_token: String) -> void:
+	_token = new_token
+
+
 # ---------------------------------------------------------------- client side
 
 func connect_to_server(host: String, port: int, token: String) -> Error:

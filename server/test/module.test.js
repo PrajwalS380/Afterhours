@@ -45,3 +45,44 @@ test("device sign-in rejected otherwise (D-27)", () => {
   assert.throws(() => registered.beforeDevice({ env: {}, node: "t" }, logger, {}, {}));
 });
 console.log(`MODULE TESTS: ${passed} passed`);
+
+// ---------------------------------------------------------------- allocator (OPS-008)
+(function allocatorTests() {
+  const store = {};
+  const nk = {
+    storageRead: (keys) => keys.filter((k) => store[k.key]).map((k) => ({ value: JSON.parse(JSON.stringify(store[k.key])) })),
+    storageWrite: (objs) => { objs.forEach((o) => { store[o.key] = JSON.parse(JSON.stringify(o.value)); }); return []; },
+    storageList: () => ({ objects: Object.keys(store).map((k) => ({ value: JSON.parse(JSON.stringify(store[k])) })) }),
+    uuidv4: () => "11111111-2222-3333-4444-" + String(Object.keys(store).length).padStart(12, "0"),
+  };
+  const server = (extra) => ({ env: { MATCH_HUMANS: "2" }, node: "t" });
+  const player = (uid) => ({ env: { MATCH_HUMANS: "2" }, node: "t", userId: uid });
+  const hb = (id, state, players) => JSON.parse(registered.rpc.server_heartbeat(server(), logger, nk,
+    JSON.stringify({ id: id, host: "dev.example", port: 7777, state: state, players: players || 0 })));
+
+  test("heartbeat registers a server with no match yet", () => assert.deepStrictEqual(hb("gs-1", "idle"), {}));
+  test("players can't call the server heartbeat", () => {
+    assert.throws(() => registered.rpc.server_heartbeat(player("u"), logger, nk, JSON.stringify({ id: "x" })));
+  });
+  test("find_match needs sign-in", () => assert.throws(() => registered.rpc.find_match(server(), logger, nk, "")));
+  let first;
+  test("find_match assigns an idle server a fresh match token", () => {
+    first = JSON.parse(registered.rpc.find_match(player("u1"), logger, nk, ""));
+    assert.strictEqual(first.host, "dev.example");
+    assert.ok(first.token.length >= 16);
+  });
+  test("the server learns its token on the next heartbeat", () => {
+    const r = hb("gs-1", "lobby", 1);
+    assert.strictEqual(r.token, first.token);
+    assert.strictEqual(r.humans, 2);
+  });
+  test("a second player joins the same lobby (strangers pair up)", () => {
+    const second = JSON.parse(registered.rpc.find_match(player("u2"), logger, nk, ""));
+    assert.strictEqual(second.token, first.token);
+  });
+  test("no free server → a clear error", () => {
+    hb("gs-1", "in_match", 2);
+    assert.throws(() => registered.rpc.find_match(player("u3"), logger, nk, ""), /No game server is free/);
+  });
+  console.log(`ALLOCATOR TESTS done`);
+})();

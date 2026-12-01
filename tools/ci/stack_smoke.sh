@@ -42,7 +42,11 @@ fi
 echo "Stack is up and healthy."
 
 # Caddy → Nakama must answer (healthcheck endpoint is public on Nakama's API port).
-curl -fsS -o /dev/null -w "Caddy → Nakama HTTP %{http_code}\n" http://127.0.0.1:80/healthcheck
+for i in 1 2 3 4 5 6; do
+  curl -fsS -o /dev/null -w "Caddy → Nakama HTTP %{http_code}\n" http://127.0.0.1:80/healthcheck && break
+  [[ $i == 6 ]] && { echo "::error::Caddy did not answer"; exit 1; }
+  sleep 2
+done
 
 godot --headless --path . res://tests/integration/backend_smoke.tscn -- --backend http://127.0.0.1:80 2>&1 | tee backend-smoke.log
 grep -q "BACKEND SMOKE PASS" backend-smoke.log

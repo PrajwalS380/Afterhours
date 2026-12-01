@@ -17,4 +17,5 @@ exec /nakama/nakama --config /nakama/data/config.yml \
   --runtime.env "AH_ALLOW_DEVICE_AUTH=$AH_ALLOW_DEVICE_AUTH" \
   --runtime.env "GAME_SERVER_PUBLIC_HOST=$GAME_SERVER_PUBLIC_HOST" \
   --runtime.env "GAME_SERVER_PORT=7777" \
-  --runtime.env "GAME_SERVER_TOKEN=$GAME_SERVER_TOKEN"
+  --runtime.env "GAME_SERVER_TOKEN=$GAME_SERVER_TOKEN" \
+  --runtime.env "MATCH_HUMANS=${MATCH_HUMANS:-2}"

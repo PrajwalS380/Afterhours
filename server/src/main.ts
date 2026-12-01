@@ -6,6 +6,8 @@ const MODULE_VERSION = "0.1.0";
 function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, initializer: nkruntime.Initializer): void {
   initializer.registerRpc("healthcheck", rpcHealthcheck);
   initializer.registerRpc("dev_game_server", rpcDevGameServer);
+  initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
+  initializer.registerRpc("find_match", rpcFindMatch);
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   logger.info("AFTERHOURS module %s loaded (device sign-in allowed: %s)", MODULE_VERSION, String(deviceAuthAllowed(ctx)));
 }
@@ -43,4 +45,87 @@ function beforeAuthenticateDevice(ctx: nkruntime.Context, logger: nkruntime.Logg
 
 function deviceAuthAllowed(ctx: nkruntime.Context): boolean {
   return ctx.env["AH_ALLOW_DEVICE_AUTH"] === "true";
+}
+
+// ---------------------------------------------------------------- match allocator (OPS-008)
+// Game servers check in every few seconds (server_heartbeat, called with the runtime HTTP key).
+// Players call find_match: we pick a server already in its lobby (strangers fill duos together) or an idle
+// one, give that match a fresh token, and return host/port/token. The server learns the token on its next
+// heartbeat. Each server process hosts one match and exits; Docker starts it again, clean.
+
+const SYSTEM_USER = "00000000-0000-0000-0000-000000000000";
+const SERVERS = "game_servers";
+const STALE_MS = 10000;          // a server that hasn't checked in for 10 s is ignored
+const MAX_HUMANS = 12;
+
+interface GameServer {
+  id: string; host: string; port: number; state: string; players: number; lastSeen: number;
+  token?: string; seed?: number; assigned?: number; humansExpected?: number;
+}
+
+function readServer(nk: nkruntime.Nakama, id: string): GameServer | null {
+  const found = nk.storageRead([{ collection: SERVERS, key: id, userId: SYSTEM_USER }]);
+  return found.length > 0 ? (found[0].value as GameServer) : null;
+}
+
+function writeServer(nk: nkruntime.Nakama, s: GameServer): void {
+  nk.storageWrite([{ collection: SERVERS, key: s.id, userId: SYSTEM_USER, value: s, permissionRead: 0, permissionWrite: 0 }]);
+}
+
+// Called by game servers (HTTP key only — never by players).
+function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  if (ctx.userId) {
+    throw Error("Servers only.");
+  }
+  const hb = JSON.parse(payload || "{}");
+  if (!hb.id || !/^[a-z0-9-]{1,40}$/.test(hb.id)) {
+    throw Error("Bad server id.");
+  }
+  const now = Date.now();
+  const prev = readServer(nk, hb.id);
+  const s: GameServer = {
+    id: hb.id, host: String(hb.host || ""), port: Number(hb.port || 7777), state: String(hb.state || "idle"),
+    players: Number(hb.players || 0), lastSeen: now,
+  };
+  // A fresh process (state idle, 0 players) forgets any old assignment.
+  if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
+    s.token = prev.token; s.seed = prev.seed; s.assigned = prev.assigned; s.humansExpected = prev.humansExpected;
+  }
+  writeServer(nk, s);
+  return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected } : {});
+}
+
+// Called by players (signed in).
+function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  if (!ctx.userId) {
+    throw Error("Sign in first.");
+  }
+  const now = Date.now();
+  const listing = nk.storageList(SYSTEM_USER, SERVERS, 100);
+  const servers: GameServer[] = (listing.objects || []).map(function (o) { return o.value as GameServer; })
+    .filter(function (s) { return now - s.lastSeen < STALE_MS; });
+  // 1) a server already gathering players for a match with room left
+  let pick: GameServer | null = null;
+  for (const s of servers) {
+    if (s.token && s.state !== "in_match" && s.state !== "ended" && s.players < MAX_HUMANS) { pick = s; break; }
+  }
+  // 2) otherwise an idle server, with a brand-new match token
+  if (!pick) {
+    for (const s of servers) {
+      if (!s.token && s.state === "idle") {
+        s.token = nk.uuidv4().replace(/-/g, "");
+        s.seed = Math.floor(Math.random() * 1000000) + 1;
+        s.assigned = now;
+        s.humansExpected = Number(ctx.env["MATCH_HUMANS"] || "2");
+        writeServer(nk, s);
+        pick = s;
+        break;
+      }
+    }
+  }
+  if (!pick) {
+    logger.warn("find_match: no game server free (%s known)", String(servers.length));
+    throw Error("No game server is free right now — try again in a moment.");
+  }
+  return JSON.stringify({ host: pick.host, port: pick.port, token: pick.token });
 }
