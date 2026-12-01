@@ -23,6 +23,7 @@ var _greybox: Greybox
 
 
 func _ready() -> void:
+	EventBus.back_requested.connect(_on_back)
 	_greybox = Greybox.new(self)
 	_greybox.night_environment()
 	_build_world()
@@ -190,6 +191,14 @@ func _on_view_pressed() -> void:
 
 func _on_menu_pressed() -> void:
 	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")
+
+
+## Android back / edge swipe: open the settings panel instead of quitting; back again closes it.
+func _on_back() -> void:
+	if _settings == null:
+		_open_settings()
+	elif _settings.visible:
+		_settings.closed.emit()
 
 
 func _open_settings() -> void:

@@ -14,9 +14,11 @@ const COLOR_STATUS := Color("3de0ff")
 var _status_label: Label
 var _connect_button: Button
 var _error_label: Label
+var _last_back_ms := -10000
 
 
 func _ready() -> void:
+	EventBus.back_requested.connect(_on_back)
 	if NetService.is_server_mode():
 		# Same project, two roles (OPS-004): the server build skips all UI.
 		get_tree().change_scene_to_file.call_deferred("res://game/server/server_main.tscn")
@@ -75,6 +77,16 @@ func _build_ui() -> void:
 
 	_error_label = _make_label("", 16, COLOR_NEON)
 	box.add_child(_error_label)
+
+
+## Android back on the start menu: a second press within 2 s closes the app (no accidental exits).
+func _on_back() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_back_ms < 2000:
+		get_tree().quit()
+		return
+	_last_back_ms = now
+	_error_label.text = "Press back again to exit"
 
 
 func _menu_button(parent: Control, text: String, font_size: int, on_press: Callable) -> Button:

@@ -44,6 +44,7 @@ var partner_brain: BotBrain
 
 
 func _ready() -> void:
+	EventBus.back_requested.connect(_on_back)
 	if online_next:
 		online_next = false
 		online = true
@@ -283,6 +284,14 @@ func _name(n: Node) -> String:
 
 func _to_menu() -> void:
 	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")
+
+
+## Android back / edge swipe: open the settings panel instead of quitting; back again closes it.
+func _on_back() -> void:
+	if _settings == null:
+		_open_settings()
+	elif _settings.visible:
+		_settings.closed.emit()
 
 
 func _open_settings() -> void:

@@ -12,6 +12,7 @@ run/main_scene="res://game/scenes/boot/boot.tscn"
 config/features=PackedStringArray("4.5", "Mobile")
 config/icon="res://icon.svg"
 run/flush_stdout_on_print=true
+config/quit_on_go_back=false
 
 [autoload]
 
