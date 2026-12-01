@@ -132,6 +132,9 @@ function rpcDateInvite(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   if (problem !== "") {
     throw socError(problem, 7);
   }
+  if (socDndActive(nk, to)) {
+    throw socError("They're not taking invites right now. Try again later.", 7);   // B-24: do-not-disturb
+  }
   const waiting = socItems(socRead(nk, to, "date_invites")).filter(function (i: any) {
     return i.from === me && now - Number(i.sent) < DATE_INVITE_MS;
   });
