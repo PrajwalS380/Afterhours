@@ -288,6 +288,7 @@ the game-server and client side; tell the Lead the payload formats in the status
 **Tests:** `social_crews.test.js`.
 
 ## B-17 · Data export
+**Status:** Done — PR #69
 **Story:** ACC-010 (`02-onboarding-account.md`).
 
 **Build:**

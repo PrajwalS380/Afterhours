@@ -13,6 +13,13 @@ Template:
 
 ---
 
+## 2026-12-01 — B-17 Data export
+- **Done** (PR #69).
+  - `account_export` (once a day) → one JSON with everything that is the player's own data;
+  - other people appear only as id and username.
+- **Decision proposed (Recommended):** D-126.
+- **For the Lead:** a "Download my data" button in settings that saves the JSON to the phone.
+
 ## 2026-12-01 — B-16 Crews v1
 - **Done** (PR #68).
   - `crew_create {name, join: open|request|invite, emblem}`, `crew_get {crew_id?}`, `crew_join {crew_id}`;
