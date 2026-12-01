@@ -195,7 +195,8 @@ test("no-pay-to-win guard: only cosmetic types and fields are ever sellable (ECO
 });
 
 test("no gifting, trading or transfer endpoints exist (ECO-007)", () => {
-  assert.deepStrictEqual(Object.keys(rpc).filter((id) => /gift|trade|transfer|send_coins|redeem|cash_out/.test(id)), []);
+  // beta_redeem (B-26) takes a closed-beta invite code; it never gives or moves coins or items.
+  assert.deepStrictEqual(Object.keys(rpc).filter((id) => /gift|trade|transfer|send_coins|redeem|cash_out/.test(id) && id !== "beta_redeem"), []);
 });
 
 test("featured items can be set from remote config", () => {
