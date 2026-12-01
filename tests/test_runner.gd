@@ -1,0 +1,52 @@
+extends Node
+## Minimal headless test runner (decision T-12). No plugins needed.
+## Run: godot --headless --path . res://tests/test_runner.tscn
+## Exit code 0 = all tests passed, 1 = at least one failure.
+## CI also fails the build if the log contains "SCRIPT ERROR" (a crash inside a test).
+
+const TEST_DIR := "res://tests/unit"
+
+
+func _ready() -> void:
+	var passed := 0
+	var failed := 0
+	var files := _find_test_files()
+	if files.is_empty():
+		printerr("TESTS: no test files found in ", TEST_DIR)
+		get_tree().quit(1)
+		return
+
+	for path in files:
+		var script = load(path)
+		if script == null:
+			printerr("FAIL  ", path, " (could not load — check for a parse error)")
+			failed += 1
+			continue
+		var case = script.new()
+		add_child(case)
+		for method in script.get_script_method_list():
+			var method_name: String = method["name"]
+			if not method_name.begins_with("test_"):
+				continue
+			case.failures.clear()
+			case.call(method_name)
+			if case.failures.is_empty():
+				passed += 1
+				print("ok    ", path.get_file(), " :: ", method_name)
+			else:
+				failed += 1
+				for reason in case.failures:
+					printerr("FAIL  ", path.get_file(), " :: ", method_name, " — ", reason)
+		case.queue_free()
+
+	print("TESTS: %d passed, %d failed" % [passed, failed])
+	get_tree().quit(0 if failed == 0 and passed > 0 else 1)
+
+
+func _find_test_files() -> PackedStringArray:
+	var result := PackedStringArray()
+	for file in DirAccess.get_files_at(TEST_DIR):
+		if file.begins_with("test_") and file.ends_with(".gd"):
+			result.append(TEST_DIR.path_join(file))
+	result.sort()
+	return result

@@ -1,0 +1,18 @@
+# Godot
+.godot/
+*.import
+export_credentials.cfg
+# Build output
+build/
+*.apk
+*.aab
+# Secrets (templates like .env.example are committed, real files are not)
+.env
+*.jks
+# The ONLY keystore allowed in git is the debug key (D-23).
+*.keystore
+!tools/android/afterhours-debug.keystore
+# OS / editor noise
+.DS_Store
+*.tmp
+node_modules/

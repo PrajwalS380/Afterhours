@@ -98,16 +98,19 @@ All infra is defined as Docker Compose + scripts in `infra/` so it can be rebuil
 
 ## 6. Cost projection (₹/month, approximate)
 
+Budget (D-02, Confirmed): **month 1 ₹2,000; from month 2 ₹1,000/month maximum.** Stage 0–1 infra must be ₹0.
+
 | Stage | Infra | Notes |
 |---|---|---|
-| 0–2 (prototype, playtests) | **₹0** | Oracle free, R2 free, GitHub free, Sentry free |
-| One-time | ~₹2,200 | Google Play Console ($25) |
-| One-time (optional) | ~₹800/yr | Domain |
-| Closed beta (~50–200 CCU) | ₹1,000–3,000 | Paid VPS Mumbai for latency; within ceiling |
+| 0–1 (foundation, vertical slice) | **₹0 (required)** | Oracle Always Free only (D-25), DuckDNS (D-24), GitHub free private repo (D-21), Sentry free |
+| 2 (social prototype, playtests) | ₹0 target | Same stack |
+| One-time, near Stage 2 | ~₹2,200 | Google Play Console ($25) — **only with owner approval** |
+| One-time (optional) | ~₹800/yr | Own domain — not needed while DuckDNS works |
+| Closed beta (~50–200 CCU) | ≤ ₹1,000/month | Paid VPS Mumbai for latency. A small VPS may fit ₹1,000; if not, needs explicit approval (gate G2) |
 | Public launch (1k+ CCU) | ₹15,000–60,000+ | Game servers, video calls, moderation. Requires revenue or funding (gate G2/G4) |
 | iOS | $99/yr + Mac CI minutes | Later stage |
 
-Within ₹2–3k/month, spending priority: (1) Mumbai VPS for latency, (2) paid asset packs for realistic weapons/characters, (3) AI 3D generation credits.
+Within the ₹1,000/month cap, spending priority: (1) Mumbai VPS for latency (only once real players need it), (2) paid asset packs for realistic weapons/characters (one-off purchases, each approved), (3) AI 3D generation credits.
 
 ## 7. What happens as players grow
 - **1k CCU:** several game-server VMs, Nakama + Postgres on separate machine, CDN packs.

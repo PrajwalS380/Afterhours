@@ -13,7 +13,8 @@ As the developer, I want a clean Godot 4 project structure so that all future wo
 As the owner, I want every PR to produce an installable APK so that I can test on my phone.
 - Priority: P0 · Stage: 0
 - AC:
-  - GitHub Actions exports a debug APK headless using a pinned Godot version.
+  - GitHub Actions exports a debug APK headless using a pinned Godot version (T-11), on every PR to `main` (D-21).
+  - APK is arm64-only (D-26) and signed with the shared debug key (D-23), so new builds install over old ones.
   - APK attached as a workflow artifact and downloadable from the phone.
   - Build fails visibly if export fails.
 
@@ -37,7 +38,7 @@ As the developer, I want the same project exported as a Linux headless server so
 As the developer, I want Nakama and Postgres running via Docker Compose so that the backend can be rebuilt anywhere.
 - Priority: P0 · Stage: 0
 - AC:
-  - `infra/docker-compose.yml` runs Nakama, Postgres, game-server allocator.
+  - `infra/docker-compose.yml` runs Nakama, Postgres and one always-running game server (the allocator itself is OPS-008, Stage 1 — D-27).
   - Secrets via `.env` (template committed, real file not).
   - Health endpoint checked by CI deploy.
 
@@ -46,7 +47,9 @@ As the owner, I want scripted setup of the dev server so that I can recreate it 
 - Priority: P0 · Stage: 0
 - AC:
   - Script installs Docker, firewall rules (Nakama ports, UDP range for game servers), and the stack.
-  - Stays within Always Free limits (2 OCPU / 12 GB total A1).
+  - Stays within Always Free limits (2 OCPU / 12 GB total A1); no Pay-As-You-Go upgrade (D-25).
+  - Server can be destroyed and fully rebuilt from scripts alone (Oracle may reclaim idle free VMs).
+  - HTTPS name via DuckDNS (D-24).
   - README step-by-step doable from phone (OCI web console + Termux/Actions).
 
 ### OPS-007 — Deploy workflow
@@ -54,7 +57,7 @@ As the owner, I want merging to `main` to deploy to the dev server so that I nev
 - Priority: P0 · Stage: 0
 - AC:
   - Actions deploys via SSH with a deploy key secret.
-  - Rolling restart without killing in-progress matches.
+  - Rolling restart without killing in-progress matches. *(Delivered with OPS-008 in Stage 1 — no matches exist in Stage 0, D-27.)*
   - Manual "rollback to previous" workflow button.
 
 ### OPS-008 — Match allocator

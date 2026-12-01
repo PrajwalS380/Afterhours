@@ -1,0 +1,37 @@
+; Engine configuration file.
+; Hand-authored as text so it can be edited from a phone (see docs/dev-workflow.md).
+; Godot version is pinned in tools/ci/godot-version.env (T-11).
+
+config_version=5
+
+[application]
+
+config/name="AFTERHOURS"
+config/description="Realistic multiplayer city after dark. 18+."
+run/main_scene="res://game/scenes/boot/boot.tscn"
+config/features=PackedStringArray("4.5", "Mobile")
+config/icon="res://icon.svg"
+
+[autoload]
+
+EventBus="*res://game/autoload/event_bus.gd"
+Settings="*res://game/autoload/settings.gd"
+BackendService="*res://game/autoload/backend_service.gd"
+NetService="*res://game/autoload/net_service.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true

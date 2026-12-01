@@ -1,0 +1,46 @@
+extends Node
+## Player settings stored on the device (autoload "Settings").
+## Saved to user://settings.cfg. Nothing personal is stored here.
+
+const SETTINGS_PATH := "user://settings.cfg"
+
+## Every setting must have a default here, so a missing or broken file never crashes the game.
+const DEFAULTS := {
+	"graphics": {"quality_tier": "auto"},
+	"audio": {"master_volume": 1.0},
+	"controls": {"gyro_enabled": false},
+}
+
+var _config := ConfigFile.new()
+var _path := SETTINGS_PATH
+
+
+func _ready() -> void:
+	load_from_disk()
+
+
+## Loads settings from `path`. A missing file is normal on first launch.
+func load_from_disk(path: String = SETTINGS_PATH) -> void:
+	_path = path
+	_config = ConfigFile.new()
+	if not FileAccess.file_exists(_path):
+		return
+	var err := _config.load(_path)
+	if err != OK:
+		push_warning("Settings: could not read %s (error %d). Using defaults." % [_path, err])
+		_config = ConfigFile.new()
+
+
+func get_value(section: String, key: String) -> Variant:
+	var fallback: Variant = null
+	if DEFAULTS.has(section) and DEFAULTS[section].has(key):
+		fallback = DEFAULTS[section][key]
+	return _config.get_value(section, key, fallback)
+
+
+func set_value(section: String, key: String, value: Variant) -> void:
+	_config.set_value(section, key, value)
+	var err := _config.save(_path)
+	if err != OK:
+		push_warning("Settings: could not save %s (error %d)." % [_path, err])
+	EventBus.settings_changed.emit("%s/%s" % [section, key], value)
