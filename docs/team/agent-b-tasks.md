@@ -262,6 +262,7 @@ the game-server and client side; tell the Lead the payload formats in the status
 **Tests:** `social_dates.test.js`.
 
 ## B-15 · Wallet and cosmetic store (test mode only, no real money)
+**Status:** Done — PR #67
 **Stories:** ECO-001, ECO-002, ECO-005, ECO-006, ECO-007 (`16-economy-store.md`).
 
 **Build:**

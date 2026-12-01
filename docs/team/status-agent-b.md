@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-01 — B-15 Wallet and store (test mode)
+- **Done** (PR #67).
+  - `wallet_get` → `{coins, ledger}`, `coins_claim_daily`;
+  - `store_list` → items (cosmetic only), `store_buy {item_id}`.
+  - Coins come from matches (once per match, 150 a day) and a daily claim. No real money.
+- **Not built:** real-money packs. They need Google Play Console (Stage 2, needs your approval).
+- **Decision proposed (Recommended):** D-124.
+- **Questions for the owner:** are the prices and the free coins per match right? Should there be a membership later?
+- **For the Lead:** a store screen and a coin counter in the hub.
+
 ## 2026-12-01 — B-14 Date invites
 - **Done** (PR #66).
   - `date_invite {to, spot, at}`, `date_respond {invite_id, accept}`, `date_list`;
