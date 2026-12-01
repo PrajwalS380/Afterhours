@@ -324,7 +324,7 @@ Matches and dates two connections had together, plus Chemistry milestones. Only 
 $## B-22 · Daily and weekly challenges (PRG-003)\n**Status:** Done — PR #96
 Goals paid in soft coins through the B-15 ledger, with daily caps. Never social goals (no "send 5 requests"; CON-009). Challenges live in server data and remote config (B-10).
 
-## B-23 · Grievance tracking (SAF-012)
+$## B-23 · Grievance tracking (SAF-012)\n**Status:** Done — PR #97
 Reference numbers, the categories the law needs, response deadlines (IT Rules 2021: acknowledge within 24 h, resolve within 15 days; propose exactly), status for the player, and an overdue list for admins.
 
 ## B-24 · Do-not-disturb and quiet hours (PHN-008)

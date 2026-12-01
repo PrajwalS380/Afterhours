@@ -5,6 +5,8 @@ extends Control
 ##     Only you can see it.
 ##   • Account notices (SAF-011, B-11): active restrictions and warnings, with an appeal for each restriction.
 ##   • Playing online (MM-009, B-18): a short wait after leaving matches early, or a warning after the first time.
+##   • My reports and grievances (SAF-012, B-23): complaints to our grievance officer, with a reference number,
+##     the deadline we work to, and our reply.
 ##   • Your data (ACC-010, B-17): download everything that's yours (once a day). Phones can't save files for apps
 ##     without extra permissions, so the copy goes to the clipboard (paste it into notes or an e-mail) and into the
 ##     app's own folder (T-39).
@@ -17,10 +19,18 @@ const GATE_NAMES := {"message_strangers": "Message people you aren't connected t
 const FEATURE_NAMES := {"chat": "Chat", "matchmaking": "Playing online", "connections": "Connection requests",
 	"dates": "Dates", "voice": "Voice", "profile": "Profile changes", "all": "Your account"}
 const EXPORT_PATH := "user://exports/afterhours-my-data.json"
+const GRIEVANCE_CATEGORIES := ["account_action", "unlawful_content", "impersonation", "intimate_imagery", "child_safety",
+	"privacy_data", "payments", "other"]
+const GRIEVANCE_LABELS := {"account_action": "A decision about my account", "unlawful_content": "Illegal or harmful content",
+	"impersonation": "Someone pretending to be me", "intimate_imagery": "Private images shared without consent",
+	"child_safety": "A child's safety", "privacy_data": "My data and privacy", "payments": "Coins or purchases", "other": "Something else"}
+const STATUS_LABELS := {"acknowledged": "Received", "in_review": "Being reviewed", "resolved": "Resolved", "rejected": "Closed"}
 
 var api = SocialApi.new()
 var trust := {}
 var restrictions := {}
+var grievances: Array = []
+var grievance_category := "account_action"
 var exported_text := ""              ## the last export, as text (tests read it)
 var _body: VBoxContainer
 var _message: Label
@@ -43,6 +53,9 @@ func _ready() -> void:
 func reload() -> void:
 	var t: Dictionary = await api.trust_get()
 	var r: Dictionary = await api.my_restrictions()
+	if api.has_method("grievance_list"):
+		var g: Dictionary = await api.grievance_list()
+		grievances = g.data.get("grievances", []) if g.ok and typeof(g.data) == TYPE_DICTIONARY else []
 	trust = t.data if t.ok and typeof(t.data) == TYPE_DICTIONARY else {}
 	restrictions = r.data if r.ok and typeof(r.data) == TYPE_DICTIONARY else {}
 	UiKit.set_message(_message, "" if t.ok and r.ok else str(t.get("error", r.get("error", ""))), UiKit.BAD)
@@ -76,6 +89,26 @@ func _render() -> void:
 		_body.add_child(UiKit.label("Warning: %s" % str(w.get("reason", "")), 18, UiKit.WARN))
 	for line in leaver_lines(restrictions):
 		_body.add_child(UiKit.label(line, 18, UiKit.WARN))
+	# My reports and grievances (B-23)
+	_body.add_child(UiKit.section("My reports and grievances"))
+	_body.add_child(UiKit.label("Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown.", 17, UiKit.MUTED))
+	for g in grievances:
+		_body.add_child(UiKit.label(grievance_text(g), 18, UiKit.TEXT))
+		if str(g.get("reply", "")) != "":
+			_body.add_child(UiKit.label("Our reply: " + str(g.reply), 17, UiKit.OK))
+	var pick := OptionButton.new()
+	pick.custom_minimum_size = Vector2(0, 56)
+	for i in GRIEVANCE_CATEGORIES.size():
+		pick.add_item(GRIEVANCE_LABELS[GRIEVANCE_CATEGORIES[i]], i)
+	pick.select(GRIEVANCE_CATEGORIES.find(grievance_category))
+	pick.item_selected.connect(func(i: int) -> void: grievance_category = GRIEVANCE_CATEGORIES[i])
+	_body.add_child(pick)
+	var text := TextEdit.new()
+	text.placeholder_text = "What happened? (10 to 2,000 characters)"
+	text.custom_minimum_size = Vector2(0, 110)
+	text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_body.add_child(text)
+	_body.add_child(UiKit.button("Send to the grievance officer", 19, func() -> void: await submit_grievance(grievance_category, text.text)))
 	# Your data
 	_body.add_child(UiKit.section("Your data"))
 	_body.add_child(UiKit.label("Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day.", 17, UiKit.MUTED))
@@ -137,6 +170,25 @@ func _ban_card(b: Dictionary) -> Control:
 		row.add_child(input)
 		row.add_child(UiKit.button("Appeal", 19, func() -> void: await submit_appeal(id, input.text)))
 	return card
+
+
+## "AHG-2026-000001 · A decision about my account · Received · reply by 2026-12-16"
+static func grievance_text(g: Dictionary) -> String:
+	var status := str(g.get("status", ""))
+	var t := "%s · %s · %s" % [str(g.get("ref", "")), str(GRIEVANCE_LABELS.get(str(g.get("category", "")), "Complaint")),
+		str(STATUS_LABELS.get(status, status.capitalize()))]
+	if int(g.get("closed_at", 0)) == 0 and int(g.get("due_at", 0)) > 0:
+		t += " · reply by " + Time.get_date_string_from_unix_time(int(g.due_at) / 1000)
+	return t
+
+
+func submit_grievance(category: String, text: String) -> void:
+	var r: Dictionary = await api.grievance_submit(category, text)
+	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+		return
+	await reload()
+	UiKit.set_message(_message, "Sent. Your reference is %s." % str(r.data.get("ref", "")), UiKit.OK)
 
 
 func submit_appeal(ban_id: String, text: String) -> void:

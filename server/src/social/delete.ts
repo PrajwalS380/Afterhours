@@ -47,6 +47,7 @@ function socDeleteSocialData(nk: nkruntime.Nakama, me: string): void {
   socRemoveFromOthers(nk, me);
   socAfterpartyForget(nk, me);   // B-19: short-lived rooms
   socDiscoveryForget(nk, me);    // B-20: discovery lists
+  socGrievancesForget(nk, me);   // B-23: keep complaint records, drop the link to the player
 
   // 2. Release the username without keeping the link to this player.
   const name = String(socRead(nk, me, "profile").username || "");

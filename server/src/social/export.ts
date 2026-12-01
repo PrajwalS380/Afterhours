@@ -97,6 +97,10 @@ function rpcAccountExport(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
     discovery: { mode: socDiscovery(nk, me).mode, prefs: socDiscovery(nk, me).prefs },
     memory_books: socExportMemories(nk, me),   // B-21
     challenges: { daily: read("challenges").daily || [], weekly: read("challenges").weekly || [] },   // B-22
+    grievances: (read("grievances").refs || []).map(function (ref: string) {   // B-23: complaints you sent
+      const g = socGrievanceRead(nk, String(ref));
+      return g && g.by === me ? { ref: g.ref, category: g.category, text: g.text, status: g.status, created_at: g.created_at, reply: g.reply || "" } : null;
+    }).filter(function (g: any) { return g !== null; }),
     matchmaking_strikes: socItems({ items: read("leaver").strikes }).map(function (s: any) { return { at: s.at, kind: s.kind, match_id: s.match_id }; }),
     notifications: socItems(read("notifications")).map(function (x: any) { return { type: x.type, at: x.at, read: x.read }; }),
     wallet: wallet,

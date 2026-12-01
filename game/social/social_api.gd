@@ -417,5 +417,15 @@ func challenge_reroll(id: String) -> Dictionary:
 	return await _rpc("challenge_reroll", {"id": id})
 
 
+# ---------------------------------------------------------------- Grievances (Agent B's B-23)
+
+func grievance_submit(category: String, text: String) -> Dictionary:
+	return await _rpc("grievance_submit", {"category": category, "text": text})
+
+
+func grievance_list() -> Dictionary:
+	return await _rpc("grievance_list")
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)

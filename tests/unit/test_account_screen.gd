@@ -23,6 +23,19 @@ class FakeApi:
 		appealed = true
 		return {"ok": true, "data": {"ok": true, "appeal_id": "a1"}}
 
+	var grievances: Array = []
+
+	func grievance_list() -> Dictionary:
+		return {"ok": true, "data": {"grievances": grievances}}
+
+	func grievance_submit(category: String, text: String) -> Dictionary:
+		calls.append(["grievance", category, text])
+		if text.length() < 10:
+			return {"ok": false, "error": "Describe the problem in 10 to 2,000 characters."}
+		grievances.append({"ref": "AHG-2026-000001", "category": category, "status": "acknowledged", "created_at": 1,
+			"ack_at": 1, "due_at": 1796256000000, "reply": "", "closed_at": 0})
+		return {"ok": true, "data": {"ref": "AHG-2026-000001"}}
+
 	func account_export() -> Dictionary:
 		calls.append(["export"])
 		return {"ok": true, "data": {"exported_at": 1, "account": {"username": "nova"}}}
@@ -48,6 +61,29 @@ func test_leaver_lines() -> void:
 		["Playing online: You left recent matches early, so you can queue again in 5 minutes."])
 	assert_eq(AccountScreen.leaver_lines({"matchmaking": {"blocked": true, "reason": "ban", "message": "x"}}), [],
 		"moderator bans show with the other restrictions")
+
+
+func test_grievance_text() -> void:
+	assert_eq(AccountScreen.grievance_text({"ref": "AHG-2026-000001", "category": "account_action", "status": "acknowledged",
+		"due_at": 1796256000000, "closed_at": 0}), "AHG-2026-000001 · A decision about my account · Received · reply by 2026-12-03")
+	assert_eq(AccountScreen.grievance_text({"ref": "AHG-2026-000002", "category": "payments", "status": "resolved",
+		"due_at": 1796256000000, "closed_at": 5}), "AHG-2026-000002 · Coins or purchases · Resolved")
+
+
+func test_submit_grievance() -> void:
+	var api := FakeApi.new()
+	var s := AccountScreen.new()
+	s.api = api
+	add_child(s)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await s.submit_grievance("privacy_data", "short")
+	assert_eq(s._message.text, "Describe the problem in 10 to 2,000 characters.")
+	await s.submit_grievance("privacy_data", "Please delete my old chat with a removed connection.")
+	await get_tree().process_frame
+	assert_eq(s._message.text, "Sent. Your reference is AHG-2026-000001.")
+	assert_true(_labels(s).any(func(l: String) -> bool: return l.begins_with("AHG-2026-000001 · My data and privacy · Received")))
+	s.queue_free()
 
 
 func test_gate_lines() -> void:
