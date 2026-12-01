@@ -330,7 +330,7 @@ Reference numbers, the categories the law needs, response deadlines (IT Rules 20
 $## B-24 · Do-not-disturb and quiet hours (PHN-008)\n**Status:** Done — PR #98
 Per-player quiet hours and DND. Notifications are still stored but marked silent. Date and call invites are refused while DND is on, with a polite message.
 
-## B-25 · Events and seasons framework (LIVE-005/006)
+$## B-25 · Events and seasons framework (LIVE-005/006)\n**Status:** Done — PR #99
 Time-boxed events through remote config: start, end, which challenges, cosmetic rewards. A season id stamped on match results. Nothing pay-to-win.
 
 ## Round 3 (Lead, 2026-12-01) — Lead hand-off while the Lead is away

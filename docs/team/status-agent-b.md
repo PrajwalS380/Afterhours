@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-01 — B-25 Events and seasons + lobby banner
+- **Done** (PR #99), with the app screen.
+  - `events_get` → `{season: {id, name, start, end} | null, events: [{id, name, start, end, active, modifiers, challenges: [{id, title, stat, target, progress, done, claimed, reward: {coins, item}}]}]}`.
+  - `event_claim {event_id, id}` → `{ok, coins, item, balance}`.
+  - Match history entries now carry `season`, and `progress_get` returns `season: {id, matches, xp} | null`.
+- **Remote config:**
+  - `season: {id, name, start, end}`;
+  - `events: [{id, name, start, end, modifiers?, challenges: [{id, title, stat, target, coins?, item?}]}]`.
+- **Decision proposed (Recommended):** D-135.
+- **For the Lead (game):** an event's `modifiers` (e.g. `rain_night`) are names for the game to read, if you want event looks.
+- **App:** an event banner in the lobby while an event runs, and the Events screen.
+- **Round 2 (B-18 … B-25) is done.** Next: Round 4 (B-26 … B-33), in order.
+
 ## 2026-12-01 — B-24 Do-not-disturb + profile settings
 - **Done** (PR #98), with the app screen.
   - `dnd_get` → `{dnd, until, quiet: {start, end} | null, tz_offset_min, calls_off, active}`.
