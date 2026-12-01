@@ -1,0 +1,100 @@
+name: Android dev APK
+
+# Every PR to main produces an installable debug APK (OPS-002).
+# Builds only on PRs to main (and by hand) to save private-repo build minutes (D-21).
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GODOT_CACHE: /home/runner/.godot-ci
+  DEBUG_KEYSTORE: ${{ github.workspace }}/tools/android/afterhours-debug.keystore
+  # Godot reads these for debug signing (shared debug key, D-23).
+  GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/tools/android/afterhours-debug.keystore
+  GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+  GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+
+jobs:
+  build:
+    name: Test + build APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Godot + Android templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.godot-ci
+          key: godot-${{ hashFiles('tools/ci/godot-version.env', 'tools/ci/install_godot.sh') }}
+
+      - name: Install Godot
+        run: |
+          tools/ci/install_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Configure Android export
+        run: tools/ci/write_editor_settings.sh "$ANDROID_HOME" "$JAVA_HOME" "$DEBUG_KEYSTORE"
+
+      - name: Stamp build number
+        run: tools/ci/write_build_info.sh "${{ github.run_number }}" "${{ github.event.pull_request.head.sha || github.sha }}"
+
+      - name: Import project
+        run: |
+          godot --headless --path . --import 2>&1 | tee import.log
+          tools/ci/check_log.sh import.log
+
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          godot --headless --path . res://tests/test_runner.tscn 2>&1 | tee tests.log
+          tools/ci/check_log.sh tests.log
+
+      - name: Boot smoke test (runs the real first screen for 120 frames)
+        run: |
+          godot --headless --path . --quit-after 120 2>&1 | tee boot.log
+          tools/ci/check_log.sh boot.log
+          grep -q "AFTERHOURS boot:" boot.log || { echo "::error::Boot screen did not start"; exit 1; }
+
+      - name: Export debug APK
+        run: |
+          mkdir -p build/android
+          godot --headless --path . --export-debug "Android Dev" build/android/afterhours-dev.apk 2>&1 | tee export.log
+          tools/ci/check_log.sh export.log
+
+      - name: Verify APK (arm64 only, shared debug key)
+        run: tools/ci/verify_apk.sh build/android/afterhours-dev.apk "$ANDROID_HOME" "$DEBUG_KEYSTORE"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: afterhours-dev-build-${{ github.run_number }}
+          path: build/android/afterhours-dev.apk
+          retention-days: 7       # keeps us inside the free 500 MB artifact storage (private repo)
+          compression-level: 0    # APKs are already compressed
+          if-no-files-found: error
+
+      - name: How to install
+        run: |
+          {
+            echo "## 📱 AFTERHOURS dev build ${{ github.run_number }}"
+            echo ""
+            echo "1. Scroll to **Artifacts** at the bottom of this page → tap **afterhours-dev-build-${{ github.run_number }}** (downloads a .zip)."
+            echo "2. Open the .zip in your Files app → tap **afterhours-dev.apk** → Install."
+            echo "3. App name on your phone: **AFTERHOURS Dev**. The boot screen shows build ${{ github.run_number }}."
+            echo ""
+            echo "Newer builds install over older ones. Installing an *older* build over a newer one needs an uninstall first."
+          } >> "$GITHUB_STEP_SUMMARY"

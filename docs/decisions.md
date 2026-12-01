@@ -12,7 +12,7 @@ Status key:
 | ID | Decision | Status | Notes |
 |---|---|---|---|
 | D-01 | Project name: AFTERHOURS. Do not rename unless asked. | Confirmed | |
-| D-02 | Budget: ₹2,000/month baseline; owner can approve an extra ₹1,000/month (ceiling ₹3,000/month). | Assumed | Owner said "Yes" to ₹2,000/month and "I can approve 1000/month". Read as ₹1,000 extra on top. Confirm. |
+| D-02 | Budget: **Month 1 = ₹2,000. From month 2 onward = ₹1,000/month maximum.** Stage 0–1 infrastructure must cost **₹0**. Google Play Console ($25 ≈ ₹2,200 one-time) is **not** bought now — only as Stage 2 approaches, with owner approval. | Confirmed | Confirmed 2026-12-01. Replaces the earlier "₹2,000 + ₹1,000 = ₹3,000 ceiling" assumption. Any recurring cost must be flagged first. |
 | D-03 | Timeline is flexible. Quality and the game come first; stages extend if needed. | Confirmed | |
 | D-04 | Positioning: social & dating-focused gaming platform for Gen Z adults (18+); gameplay is how people meet. Game must be complete without dating. | Confirmed | |
 | D-05 | Visual target: **realistic**, aiming beyond BGMI over time. | Confirmed (target) | Not achievable on day one at this budget/team. Achieved progressively; engine re-checked at gate G1. |
@@ -31,6 +31,15 @@ Status key:
 | D-18 | Name of the in-game phone app. | Open | Suggestions: **Nightline**, **AH Phone**, **Signal Flare**. |
 | D-19 | Languages at launch: English first, Hindi next, regional later. | Assumed | |
 | D-20 | Playtest group: owner's friends with Android phones (4–12 people). | Open | Needed from Stage 1. |
+| D-21 | Repository is **private** (safety logic, anti-cheat and dating design stay non-public). Builds kept lean to fit GitHub's 2,000 free private-repo minutes/month: cached Godot templates, arm64 only, APK built only on PRs to `main`. | Confirmed | Repo switched to private by the owner on 2026-12-01 (verified via GitHub API). |
+| D-22 | Android application ID: **`com.afterhoursgame.app`** (release); dev builds **`com.afterhoursgame.app.dev`**. | Confirmed | Permanent once published on Google Play. Checked 2026-12-01: Google Play returns "not found" (404) for both IDs (control `com.whatsapp` returned 200). Re-check just before the first Play upload (Stage 2). |
+| D-23 | A **debug-only** signing key is committed (`tools/android/afterhours-debug.keystore`) so every CI APK installs over the previous one. The release key will only ever be a GitHub secret. | Confirmed | Debug keys cannot publish to Google Play. `.gitignore` blocks all other keystores. CI checks every APK is signed with this key. |
+| D-24 | Dev server HTTPS name via **DuckDNS** (free). The name stays the same if the server IP changes. | Confirmed | ₹0. Owner creates a free DuckDNS account (sign in with GitHub/Google) in OPS-006. |
+| D-25 | Oracle Cloud: **Always Free tier only**, no Pay-As-You-Go upgrade, no live card charges. Accept that Oracle may reclaim an idle VM; therefore the server must be **fully rebuildable from scripts** (OPS-006) and get nightly backups once there is data worth keeping (OPS-013). | Confirmed | Revisit when playtests start. |
+| D-26 | Android builds are **64-bit (arm64-v8a) only**. | Confirmed | Smaller APK; Google Play requires 64-bit anyway. Excludes rare 32-bit-only Android Go phones. CI enforces it. |
+| D-27 | Stage 0 scope: device-ID sign-in (**dev builds only**; Google sign-in stays Stage 2, ACC-002); one always-running game server instead of an allocator; **allocator (OPS-008) and Sentry (OPS-010) in Stage 1**. | Confirmed | OPS-007's "restart without killing matches" is delivered with OPS-008, since no matches exist in Stage 0. |
+| D-28 | One branch per story (e.g. `stage0/ops-001-skeleton`), one PR each, tests in CI, every PR produces an installable APK. | Confirmed | Exception: OPS-001 + OPS-002 share one PR because the first APK needs both the project and the build pipeline. |
+| D-29 | Main test device: owner's phone — model, Android version and RAM **not yet provided**. | Open | Needed to set quality-tier targets (GFX-001) and for the Stage 0 exit test. |
 
 ## Technology (delegated to Claude: "Tech stack you decide")
 
@@ -39,12 +48,14 @@ Status key:
 | T-01 | Engine: **Godot 4 (latest stable 4.x)**, GDScript, Mobile (Vulkan) renderer for mid/high tier, Compatibility renderer for low tier. | Delegated | Only engine that can be fully developed, edited and packaged from an Android phone + CI at ₹0. See architecture.md §2. |
 | T-02 | Backend platform: **Nakama** (open source) + PostgreSQL. | Delegated | Auth, matchmaking, friends, groups, chat, wallet, purchase validation, leaderboards. |
 | T-03 | Game servers: **authoritative Godot headless dedicated servers**, one process per match. | Delegated | Server decides hits, damage, loot, extraction. |
-| T-04 | Hosting: **Oracle Cloud Always Free** (Ampere A1, 2 OCPU / 12 GB) at Stage 0–2; paid VPS in Mumbai region when real players arrive. | Delegated | Free tier was halved in June 2026; it may change again — keep infra reproducible (Docker Compose). |
+| T-04 | Hosting: **Oracle Cloud Always Free** (Ampere A1, 2 OCPU / 12 GB) at Stage 0–2; paid VPS in Mumbai region when real players arrive. | Delegated | Free tier was halved in June 2026; it may change again — keep infra reproducible (Docker Compose). Free tier only (D-25). A paid VPS must fit the ₹1,000/month cap (D-02) or get explicit approval. |
 | T-05 | Voice & video: **LiveKit** (open source, self-hosted). | Delegated | Needs an Android plugin for Godot. Video ships last. |
 | T-06 | Asset delivery: **Cloudflare R2** (10 GB free, no egress fees) for downloadable content packs. | Delegated | |
 | T-07 | CI/CD: **GitHub Actions** — tests, headless Android export (APK/AAB), Linux server build, Docker images. | Delegated | |
 | T-08 | Error tracking: **Sentry** (free tier) for client and server. | Delegated | |
 | T-09 | Admin & moderation console: **Spring Boot (Java)** service talking to Nakama + Postgres. | Recommended | Stage 3+. Optional; aligns with owner's Java goals. |
+| T-11 | Godot version pinned to **4.5.1-stable** in `tools/ci/godot-version.env`. | Delegated | Full pipeline (import → tests → boot → export → verify) verified locally with 4.5.1 on 2026-12-01. Upgrading to a newer stable 4.x is its own PR. |
+| T-12 | Unit tests use a **small built-in test runner** (`tests/test_runner.gd`, no plugin) instead of GUT for now. | Delegated | Fewer moving parts in Stage 0. Re-evaluate GUT at OPS-011 (Stage 1). Tests are written in a GUT-like style so switching is easy. |
 | T-10 | Asset processing: **Blender run headless in CI** via Python scripts (Claude writes scripts, CI runs them). | Delegated | Lets us generate LODs, rigs, atlases without a desktop. |
 
 ## Gates (re-check points)
@@ -52,9 +63,11 @@ Status key:
 | ID | Gate | When | Question |
 |---|---|---|---|
 | G1 | Engine & realism review | End of Stage 1 (vertical slice) | Does Godot deliver the realistic look on target phones? If not, evaluate Unreal Engine with a funded PC/cloud setup before content scales. Switching later is very costly. |
-| G2 | Infra upgrade | First 200 concurrent players or Oracle free limits hit | Move to paid Mumbai VPS; budget approval. |
+| G2 | Infra upgrade | First 200 concurrent players or Oracle free limits hit | Move to paid Mumbai VPS; must fit ₹1,000/month (D-02) or needs explicit budget approval. |
 | G3 | Public launch readiness | Before any public release | Safety, age assurance, privacy policy, grievance officer, legal review done. |
 | G4 | Monetization on | After retention data from closed beta | Price points, membership, store live. |
 
 ## Change history
 - 2026-12-01 — Initial log created from discovery conversation.
+- 2026-12-01 — Owner answers to Stage 0 questions: D-02 confirmed (new budget), D-21 to D-28 added as Confirmed, D-29 Open; T-11, T-12 added; T-04 and G2 notes updated for the ₹1,000/month cap.
+- 2026-12-01 — D-22 availability verified on Google Play. Claude cloud sessions use the personal environment `afterhours` (adds github.com release downloads, dl.google.com, play.google.com) so builds can be verified before pushing.

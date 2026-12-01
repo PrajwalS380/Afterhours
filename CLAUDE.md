@@ -8,7 +8,8 @@ Product owner: Prajwal (works from an Android phone via Claude Code; no PC assum
 3. Explain technical choices in simple English.
 
 ## Constraints that always apply
-- Budget: ₹2,000/month baseline, up to ₹3,000/month with approval (see D-02). Flag any change that adds recurring cost.
+- Budget (D-02, Confirmed): month 1 ₹2,000; from month 2 **₹1,000/month maximum**. Stage 0–1 infrastructure must be **₹0**. Google Play Console is bought only near Stage 2 with approval. Flag any change that adds recurring cost.
+- Repo is private (D-21): keep CI lean — cache downloads, arm64 only, APK builds only on PRs to `main`.
 - Development happens from a phone: prefer text-authored assets (GDScript, `.tscn`, `.tres`, scripts) and CI builds over anything that needs a desktop editor.
 - 18+ product. Safety, consent and privacy rules in `docs/safety-and-compliance.md` are non-negotiable.
 - Never sell competitive advantage, ranks, or access to other people.
@@ -16,4 +17,6 @@ Product owner: Prajwal (works from an Android phone via Claude Code; no PC assum
 
 ## Repo conventions
 - Docs in `docs/`, user stories in `docs/user-stories/` with IDs like `LC-012`.
-- Branch per change, PR for review. Commit messages in imperative mood.
+- One branch per story (`stage0/ops-001-skeleton`), one PR each (D-28). Every PR must produce an installable APK. Commit messages in imperative mood.
+- Project layout: Godot project at repo root; game code in `game/`, tests in `tests/` (runner: `tests/test_runner.tscn`, T-12). `docs/`, `infra/`, `server/`, `tools/` have `.gdignore` so Godot skips them.
+- Run tests locally: `godot --headless --path . --import` then `godot --headless --path . res://tests/test_runner.tscn`.
