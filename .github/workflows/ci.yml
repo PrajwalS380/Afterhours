@@ -201,11 +201,13 @@ jobs:
       - name: Run setup.sh twice on a fresh Ubuntu 24.04 (like the Oracle VM)
         run: |
           sudo AH_DOMAIN=ci-test.duckdns.org AH_USER=runner AH_DIR=/opt/afterhours infra/setup.sh
-          first="$(sudo grep -v '^#' /opt/afterhours/.env | sha256sum)"
+          first="$(sudo grep -v '^#' /opt/afterhours/.env | sha256sum)$(sudo sha256sum /etc/afterhours/backup.key)"
           sudo AH_DOMAIN=ci-test.duckdns.org AH_USER=runner AH_DIR=/opt/afterhours infra/setup.sh
-          second="$(sudo grep -v '^#' /opt/afterhours/.env | sha256sum)"
+          second="$(sudo grep -v '^#' /opt/afterhours/.env | sha256sum)$(sudo sha256sum /etc/afterhours/backup.key)"
           [[ "$first" == "$second" ]] || { echo "::error::setup.sh changed existing secrets on re-run"; exit 1; }
           [[ "$(stat -c '%a %U' /opt/afterhours/.env)" == "600 runner" ]] || { echo "::error::.env must be mode 600"; exit 1; }
+          [[ "$(sudo stat -c '%a' /etc/afterhours/backup.key)" == "600" ]] || { echo "::error::backup key must be mode 600"; exit 1; }
+          test -x /usr/local/bin/afterhours-backup && test -x /usr/local/bin/afterhours-restore && test -f /etc/cron.d/afterhours-backup
           sudo iptables -C INPUT -p udp --dport 7777 -j ACCEPT
           sudo iptables -C INPUT -p tcp --dport 443 -j ACCEPT
           docker compose version
