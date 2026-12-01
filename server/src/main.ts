@@ -172,6 +172,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // B-31: visible season ranks and the leaderboard.
   initializer.registerRpc("rank_get", rpcRankGet);
   initializer.registerRpc("leaderboard_get", rpcLeaderboardGet);
+  // B-36: "I feel unsafe" (end, block, urgent report in one step) and help info.
+  initializer.registerRpc("i_feel_unsafe", rpcIFeelUnsafe);
+  initializer.registerRpc("help_info", rpcHelpInfo);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
