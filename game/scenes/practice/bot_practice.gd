@@ -101,6 +101,7 @@ func _build_yard(g: Greybox) -> void:
 
 func _spawn_teams() -> void:
 	player = _spawn_body("You", 0)
+	player.set_avatar(str(Settings.get_value("profile", "avatar")))   # my look (AVA-002)
 	player.add_to_group("local_player")
 	partner = _spawn_body(BOT_NAMES[0] + " (partner bot)", 0)
 	_add_brain(partner, 0.55).leader = player

@@ -83,6 +83,7 @@ var _hitboxes: Array[Hitbox] = []
 @onready var _visual: Node3D = $Visual
 var _squash: Node3D                  ## the capsule look (squashed for crouch/downed); far-away stand-in
 var human: StandInHuman              ## animated stand-in person (not on servers / headless runs)
+var avatar_code := ""                ## AvatarRecipe code (AVA-010); "" = default look
 
 
 func _ready() -> void:
@@ -117,8 +118,26 @@ func _setup_visuals() -> void:
 			part.reparent(_squash, false)
 	if DisplayServer.get_name() == "headless":
 		return
+	_build_human()
+
+
+## Puts this body's look on (AVA-010). Rebuilds the stand-in person; visuals only, hitboxes never change.
+func set_avatar(code: String) -> void:
+	avatar_code = code
+	if human == null:
+		return   # servers / headless: no visuals
+	var accent := human.accent
+	human.queue_free()
+	human = null
+	_build_human()
+	human.set_accent(accent)
+
+
+func _build_human() -> void:
 	human = StandInHuman.new()
 	human.driven = true
+	if avatar_code != "":
+		AvatarRecipe.from_code(avatar_code).apply_to(human)
 	_visual.add_child(human)
 	human.set_layers(1 << (OWN_BODY_RENDER_LAYER - 1))
 	human.set_far_range(HUMAN_RANGE)

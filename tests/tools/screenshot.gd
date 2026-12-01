@@ -170,6 +170,13 @@ func _social(out: String) -> void:
 	await _frames(4)
 	_save(out.path_join("social_consent.png"))
 	consent.free()
+	var creator := AvatarCreator.new()
+	creator.api = load("res://tests/unit/test_avatar.gd").FakeApi.new()
+	add_child(creator)
+	creator.set_recipe(AvatarRecipe.presets()[2])
+	await _frames(8)
+	_save(out.path_join("social_avatar.png"))
+	creator.free()
 	var fake = load("res://tests/unit/test_social_screens.gd").FakeApi.new()
 	var s := ProfileScreen.new()
 	s.api = fake

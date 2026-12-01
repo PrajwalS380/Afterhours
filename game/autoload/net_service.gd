@@ -130,7 +130,9 @@ func _server_auth(peer_id: int, data: PackedByteArray) -> void:
 		return
 	hello["name"] = clean_name(hello.get("name"))
 	var ticket: Variant = hello.get("ticket", "")   # opaque; only Nakama can check it (T-35)
-	hello["ticket"] = ticket if typeof(ticket) == TYPE_STRING and (ticket as String).length() <= 200 else ""   # other players see it: keep it short and plain
+	hello["ticket"] = ticket if typeof(ticket) == TYPE_STRING and (ticket as String).length() <= 200 else ""
+	var look: Variant = hello.get("avatar", "")
+	hello["avatar"] = look if typeof(look) == TYPE_STRING and (look as String).length() <= 32 else ""   # other players see it: keep it short and plain
 	peer_hello[peer_id] = hello
 	_scene_multiplayer().complete_auth(peer_id)
 
@@ -238,7 +240,7 @@ func _on_peer_authenticating(peer_id: int) -> void:
 	if is_server:
 		return  # Server waits for the client's hello in _server_auth.
 	var hello := {"proto": PROTOCOL_VERSION, "token": _token, "version": BuildInfo.VERSION, "name": player_name,
-		"ticket": match_ticket}
+		"ticket": match_ticket, "avatar": str(Settings.get_value("profile", "avatar"))}
 	_scene_multiplayer().send_auth(peer_id, JSON.stringify(hello).to_utf8_buffer())
 	_scene_multiplayer().complete_auth(peer_id)
 

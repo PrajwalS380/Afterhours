@@ -33,6 +33,9 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var skin := Color("a8785a")
 @export var hair := Color("16110e")
 @export var accent := Color("ff3d7f")    ## scarf/strap colour (team colour in matches)
+@export var hair_style := "short"        ## AvatarRecipe.HAIR_STYLES
+@export var facial_hair := "none"        ## AvatarRecipe.FACIAL
+@export var build := "regular"           ## slim | regular | broad (looks only: hitboxes never change)
 
 var driven := false
 var pose: Pose = Pose.STAND
@@ -71,22 +74,25 @@ func _ready() -> void:
 	var shoe := Color("0d0d0f")
 	var gun := Color("1a1b1e")
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
+	var w: float = {"slim": 0.88, "regular": 1.0, "broad": 1.14}.get(build, 1.0)   # body width (AVA-006 visuals)
+	var wide := Vector3(w, 1.0, w)
+	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
 	var parts := [
-		["torso", _capsule(0.17, 0.62), Vector3(0, 0.3, 0), jacket, Vector3(1.0, 1.0, 0.62), 0],
-		["hips", _capsule(0.16, 0.34), Vector3.ZERO, trousers, Vector3(1.05, 1.0, 0.7), 0],
-		["torso", _box(Vector3(0.05, 0.42, 0.02)), Vector3(0.07, 0.36, -0.105), Color.WHITE, Vector3.ONE, 1],
+		["torso", _capsule(0.17, 0.62), Vector3(0, 0.3, 0), jacket, Vector3(1.0, 1.0, 0.62) * wide, 0],
+		["hips", _capsule(0.16, 0.34), Vector3.ZERO, trousers, Vector3(1.05, 1.0, 0.7) * wide, 0],
+		["torso", _box(Vector3(0.05, 0.42, 0.02)), Vector3(0.07, 0.36, -0.105 * w), Color.WHITE, Vector3.ONE, 1],
 		["neck", _capsule(0.05, 0.14), Vector3(0, 0.04, 0), skin, Vector3.ONE, 0],
 		["head", _sphere(0.105), Vector3(0, 0.1, -0.005), skin, Vector3(0.88, 1.08, 1.0), 0],
-		["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.92, 0.75, 1.0), 0],
 		["gun", _box(Vector3(0.06, 0.11, 0.72)), Vector3(0, 0, -0.28), gun, Vector3.ONE, 0],
 		["gun", _box(Vector3(0.05, 0.16, 0.06)), Vector3(0, -0.11, -0.12), gun, Vector3.ONE, 0],
 	]
+	_add_hair(parts)
 	for s in ["l", "r"]:
-		parts.append(["shoulder_" + s, _capsule(0.055, 0.32), Vector3(0, -0.15, 0), jacket, Vector3.ONE, 0])
-		parts.append(["elbow_" + s, _capsule(0.045, 0.28), Vector3(0, -0.13, 0), jacket, Vector3.ONE, 0])
+		parts.append(["shoulder_" + s, _capsule(0.055, 0.32), Vector3(0, -0.15, 0), jacket, wide, 0])
+		parts.append(["elbow_" + s, _capsule(0.045, 0.28), Vector3(0, -0.13, 0), jacket, wide, 0])
 		parts.append(["elbow_" + s, _sphere(0.045), Vector3(0, -0.29, 0), skin, Vector3(0.8, 1.1, 0.6), 0])
-		parts.append(["hip_" + s, _capsule(0.075, 0.46), Vector3(0, -0.21, 0), trousers, Vector3.ONE, 0])
-		parts.append(["knee_" + s, _capsule(0.06, 0.44), Vector3(0, -0.2, 0), trousers, Vector3.ONE, 0])
+		parts.append(["hip_" + s, _capsule(0.075, 0.46), Vector3(0, -0.21, 0), trousers, wide, 0])
+		parts.append(["knee_" + s, _capsule(0.06, 0.44), Vector3(0, -0.2, 0), trousers, wide, 0])
 		parts.append(["knee_" + s, _box(Vector3(0.1, 0.08, 0.26)), Vector3(0, -0.43, -0.04), shoe, Vector3.ONE, 0])
 
 	var mesh := ArrayMesh.new()
@@ -117,6 +123,25 @@ func _ready() -> void:
 	_mesh.skin = _skel.create_skin_from_rest_transforms()
 	_mesh.extra_cull_margin = 1.0   # poses (prone, aiming) reach outside the rest-pose bounds
 	_show_gun(false)
+
+
+## Hair style and facial hair (AVA-005 basics) as simple shapes on the head bone.
+func _add_hair(parts: Array) -> void:
+	match hair_style:
+		"short": parts.append(["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.92, 0.75, 1.0), 0])
+		"buzz": parts.append(["head", _sphere(0.107), Vector3(0, 0.135, 0.015), hair, Vector3(0.9, 0.62, 0.96), 0])
+		"long":
+			parts.append(["head", _sphere(0.11), Vector3(0, 0.15, 0.02), hair, Vector3(0.94, 0.78, 1.02), 0])
+			parts.append(["head", _box(Vector3(0.19, 0.28, 0.06)), Vector3(0, -0.01, 0.085), hair, Vector3.ONE, 0])
+		"bun":
+			parts.append(["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.92, 0.75, 1.0), 0])
+			parts.append(["head", _sphere(0.05), Vector3(0, 0.215, 0.09), hair, Vector3.ONE, 0])
+		"curly": parts.append(["head", _sphere(0.125), Vector3(0, 0.155, 0.02), hair, Vector3(1.0, 0.85, 1.05), 0])
+		_: pass   # bald
+	match facial_hair:
+		"stubble": parts.append(["head", _sphere(0.085), Vector3(0, 0.035, -0.045), skin.lerp(hair, 0.4), Vector3(1.0, 0.62, 0.78), 0])
+		"beard": parts.append(["head", _sphere(0.088), Vector3(0, 0.03, -0.05), hair, Vector3(1.0, 0.75, 0.82), 0])
+		"moustache": parts.append(["head", _box(Vector3(0.07, 0.016, 0.02)), Vector3(0, 0.06, -0.108), hair, Vector3.ONE, 0])
 
 
 ## Adds one body part's triangles, placed at its bone and fully weighted to it.

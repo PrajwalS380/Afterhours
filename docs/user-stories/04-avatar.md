@@ -14,6 +14,7 @@ As a new player, I want to pick a ready-made look in seconds so that I can start
 - AC:
   - 12+ presets, diverse skin tones and body types; randomize button.
   - Editable later in the full creator.
+  - *(Step 2.5: done on the stand-in body — 12 presets, Randomize, live 3D preview; D-47.)*
 
 ### AVA-003 — Face customization
 As a player, I want to shape my face so that my avatar feels like mine.
@@ -35,6 +36,7 @@ As a player, I want realistic hairstyles and colors so that my look is distincti
   - At least 10 hairstyles at Stage 2, 30+ at Stage 4; dye colors.
   - Hair cards render correctly on all tiers (no square/blocky look).
   - Facial hair options.
+  - *(Step 2.5: 6 simple hair styles, 8 colours, facial hair on the stand-in body; real hair cards come with the art phase.)*
 
 ### AVA-006 — Body proportions
 As a player, I want to adjust height and build within limits so that my avatar fits me.
@@ -69,6 +71,7 @@ As the platform, I want avatars sent as tiny recipes so that matches load fast.
 - AC:
   - Recipe JSON ≤ 2 KB, versioned; server validates owned items only.
   - Unknown items fall back gracefully.
+  - *(Step 2.5: recipe code in the profile avatar id, versioned, safe fallbacks; shared in online matches; D-47.)*
 
 ### AVA-011 — Avatar performance budget
 As a player on a cheap phone, I want avatars not to lag my game so that I can play smoothly.
