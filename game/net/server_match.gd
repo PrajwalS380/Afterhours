@@ -37,6 +37,9 @@ var _loot_by_id := {}
 var _next_loot_id := 1
 var _state_timer := 0.0
 var _ended := false
+var report := MatchReport.new()      ## end-of-match report for Nakama (T-35)
+## Where the finished report goes (ServerHeartbeat.send_report when the allocator is used); unset = not sent.
+var report_sink: Callable
 
 
 func _ready() -> void:
@@ -105,6 +108,7 @@ func _start() -> void:
 	game.rules.rescued.connect(func(who: PlayerBody, _by: PlayerBody) -> void:
 		NetService.send_event(0, {"type": "rescued", "seat": game.bodies.find(who)}))
 	game.rules.match_ended.connect(_on_match_ended)
+	_setup_report(humans)
 	for i in humans:
 		_send_join(_lobby[i])
 	_lobby.clear()
@@ -162,6 +166,7 @@ func _physics_process(dt: float) -> void:
 	if _ended:
 		return
 	tick += 1
+	report.tick(dt)
 	_lagcomp.record(tick, game.bodies)
 	for seat in _peer_of.keys() + _orphaned.keys():
 		_apply_next(seat, dt)
@@ -234,6 +239,8 @@ func _on_event(peer: int, raw: Dictionary) -> void:
 	var me: PlayerBody = game.bodies[seat]
 	var mate: PlayerBody = game.bodies[mate_seat]
 	var kind: String = ev.type
+	if kind == "ping":
+		report.on_ping(me, ev.pos)
 	if _peer_of.has(mate_seat):
 		var fwd := ev.duplicate()
 		fwd["from"] = me.display_name
@@ -305,8 +312,30 @@ func _hand_to_bot(seat: int) -> void:
 	print("SERVER seat %d handed to a bot" % seat)
 
 
+## Tickets come from each human's hello (find_match gave them one); the report only covers ticket holders.
+func _setup_report(humans: Dictionary) -> void:
+	var ticket_of := {}
+	for seat in humans:
+		var peer: int = _peer_of.get(seat, -1)
+		ticket_of[game.bodies[seat]] = str(NetService.peer_hello.get(peer, {}).get("ticket", ""))
+	report.setup(game.bodies, ticket_of)
+	for b in game.bodies:
+		var body: PlayerBody = b
+		body.revived.connect(func(by: PlayerBody) -> void: report.on_revived(body, by))
+		body.died.connect(func(by: Node) -> void: report.on_died(body, by))
+	game.rules.rescued.connect(report.on_rescued)
+	game.rules.vault_opened.connect(func(_v: Dictionary, team: int) -> void: report.on_vault_opened(team))
+
+
 func _on_match_ended(results: Dictionary) -> void:
 	_ended = true
 	NetService.send_event(0, {"type": "results", "results": results})
+	var token := NetService.match_token()
+	var cash_out := {}
+	for b in game.bodies:
+		cash_out[b] = (b as PlayerBody).inventory.cash if game.rules.extraction_of.has(b) else 0
+	var payload := report.build(results, "lc-%d-%s" % [match_seed, token.substr(0, 8)], token, game.rules.stats, cash_out)
+	if not payload.is_empty() and report_sink.is_valid():
+		report_sink.call(payload)
 	print("SERVER match %d ended" % match_seed)
 	get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))

@@ -1,0 +1,184 @@
+class_name ConnectionsScreen
+extends Control
+## Connections (CON-004…008), incoming requests (CON-005) and recently played (CON-007), with block and
+## report on every person (SAF-001/003). No rewards anywhere (CON-009). Emits `closed`.
+
+signal closed
+
+enum Tab { CONNECTIONS, REQUESTS, RECENT }
+
+var api = SocialApi.new()
+var tab: Tab = Tab.CONNECTIONS
+var rows: Array = []                 ## data shown in the current tab (tests read it)
+var _list: VBoxContainer
+var _message: Label
+var _tab_buttons: Array[Button] = []
+var _dialog: ReportDialog
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var p := UiKit.page("People")
+	add_child(p.root)
+	(p.back as Button).pressed.connect(func() -> void: closed.emit())
+	var body: VBoxContainer = p.body
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	var group := ButtonGroup.new()
+	for t in [[Tab.CONNECTIONS, "Connections"], [Tab.REQUESTS, "Requests"], [Tab.RECENT, "Recently played"]]:
+		var b := UiKit.button(t[1], 21)
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = t[0] == tab
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var which: Tab = t[0]
+		b.pressed.connect(func() -> void: show_tab(which))
+		tabs.add_child(b)
+		_tab_buttons.append(b)
+	body.add_child(tabs)
+	_message = UiKit.label("", 19, UiKit.MUTED)
+	body.add_child(_message)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 10)
+	body.add_child(_list)
+	await show_tab(tab)
+
+
+func show_tab(t: Tab) -> void:
+	tab = t
+	for i in _tab_buttons.size():
+		_tab_buttons[i].set_pressed_no_signal(i == t)
+	for c in _list.get_children():
+		c.queue_free()
+	rows = []
+	UiKit.set_message(_message, "Loading…")
+	var r: Dictionary
+	match t:
+		Tab.CONNECTIONS: r = await api.connection_list()
+		Tab.REQUESTS: r = await api.connection_requests_incoming()
+		Tab.RECENT: r = await api.recently_played()
+	if tab != t:
+		return
+	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+		return
+	match t:
+		Tab.CONNECTIONS: rows = r.data.get("connections", [])
+		Tab.REQUESTS: rows = r.data.get("requests", [])
+		Tab.RECENT: rows = r.data.get("players", [])
+	UiKit.set_message(_message, _empty_text(t) if rows.is_empty() else "")
+	for row in rows:
+		_list.add_child(_row(row))
+
+
+func _empty_text(t: Tab) -> String:
+	match t:
+		Tab.CONNECTIONS: return "No connections yet. Play LAST CALL, then connect with people you liked playing with."
+		Tab.REQUESTS: return "No requests waiting."
+	return "Nobody yet — people you play with online show up here for 7 days."
+
+
+func _row(d: Dictionary) -> Control:
+	var card := UiKit.card()
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 10)
+	card.add_child(line)
+	var who: Dictionary = d.get("from", d)   # requests carry the sender under "from"
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_child(UiKit.label(str(who.get("username", "?")), 24, UiKit.TEXT))
+	info.add_child(UiKit.label(_detail(d), 17, UiKit.MUTED))
+	line.add_child(info)
+	var uid := str(who.get("user_id", ""))
+	var name := str(who.get("username", ""))
+	match tab:
+		Tab.CONNECTIONS:
+			line.add_child(_small("Remove", func() -> void: await remove(uid)))
+		Tab.REQUESTS:
+			line.add_child(_small("Accept", func() -> void: await respond(str(d.request_id), true)))
+			line.add_child(_small("Decline", func() -> void: await respond(str(d.request_id), false)))
+		Tab.RECENT:
+			if d.get("can_request", false) and not d.get("connected", false):
+				line.add_child(_small("Connect", func() -> void: await connect_to(uid, str(d.get("match_id", "")))))
+	line.add_child(_small("Block", func() -> void: open_dialog(uid, name, "", true)))
+	line.add_child(_small("Report", func() -> void: open_dialog(uid, name, str(d.get("match_id", "")), false)))
+	return card
+
+
+func _detail(d: Dictionary) -> String:
+	match tab:
+		Tab.CONNECTIONS:
+			var parts := []
+			if d.has("chemistry"):
+				parts.append("Chemistry %d%%" % int(d.chemistry))
+			if d.has("status"):
+				parts.append(str(d.status).replace("_", " "))
+			return " · ".join(parts) if not parts.is_empty() else "Connected"
+		Tab.REQUESTS:
+			return "Wants to connect"
+		Tab.RECENT:
+			var role := "Teammate" if str(d.get("role", "")) == "teammate" else "Opponent"
+			return "%s · %s" % [role, "connected" if d.get("connected", false) else _ago(int(d.get("at", 0)))]
+	return ""
+
+
+static func _ago(ms: int) -> String:
+	if ms <= 0:
+		return "recently"
+	var mins := int((Time.get_unix_time_from_system() * 1000.0 - ms) / 60000.0)
+	if mins < 60:
+		return "%d min ago" % maxi(mins, 1)
+	if mins < 48 * 60:
+		return "%d h ago" % (mins / 60)
+	return "%d days ago" % (mins / 1440)
+
+
+func _small(text: String, action: Callable) -> Button:
+	var b := UiKit.button(text, 18, action)
+	b.custom_minimum_size = Vector2(120, 56)
+	return b
+
+
+# ---------------------------------------------------------------- actions (also called by tests)
+
+func respond(request_id: String, accept: bool) -> void:
+	var r: Dictionary = await api.connection_respond(request_id, accept)
+	await show_tab(tab)
+	if r.ok and accept and r.data.get("connected", false):
+		UiKit.set_message(_message, "Connected!", UiKit.OK)
+	elif not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+
+
+func connect_to(user_id: String, match_id := "") -> void:
+	var r: Dictionary = await api.connection_request(user_id, match_id)
+	await show_tab(tab)
+	if r.ok:
+		UiKit.set_message(_message, "Connected!" if r.data.get("connected", false) else "Request sent.", UiKit.OK)
+	else:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+
+
+func remove(user_id: String) -> void:
+	var r: Dictionary = await api.connection_remove(user_id)
+	await show_tab(tab)
+	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+
+
+func open_dialog(user_id: String, name: String, match_id: String, block_only: bool) -> ReportDialog:
+	if _dialog and is_instance_valid(_dialog):
+		_dialog.queue_free()
+	_dialog = ReportDialog.new()
+	_dialog.api = api
+	_dialog.target_id = user_id
+	_dialog.target_name = name
+	_dialog.match_id = match_id
+	_dialog.block_only = block_only
+	add_child(_dialog)
+	_dialog.closed.connect(_dialog.queue_free)
+	_dialog.done.connect(func(blocked: bool) -> void:
+		_dialog.queue_free()
+		await show_tab(tab)
+		UiKit.set_message(_message, ("Blocked. " if blocked else "") + ("" if block_only else "Thanks — our team will review your report."), UiKit.OK))
+	return _dialog

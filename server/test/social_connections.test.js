@@ -207,8 +207,9 @@ test("accepting after a block doesn't connect", () => {
   const req = incoming(C).filter((r) => r.from.user_id === E)[0];
   call("block_player", E, { target: C });
   assert.strictEqual(incoming(C).filter((r) => r.from.user_id === E).length, 0);
-  // Answering anyway (an old screen) counts as a quiet "no", which also says nothing about the block.
-  assert.deepStrictEqual(call("connection_respond", C, { request_id: req.request_id, accept: true }), { ok: true, connected: false });
+  // block_player now calls socOnBlock (Lead, safety.ts): the request is gone, so answering an old screen
+  // just says it expired — which also says nothing about the block.
+  assert.throws(() => call("connection_respond", C, { request_id: req.request_id, accept: true }), /expired/);
   assert.strictEqual(ids(C).indexOf(E), -1);
   call("unblock_player", E, { target: C });
   assert.throws(() => call("connection_respond", C, { request_id: req.request_id, accept: true }), /expired/, "gone for good");

@@ -1,0 +1,121 @@
+class_name MatchReport
+extends RefCounted
+## End-of-match report a game server sends to Nakama (`match_roster` / `match_result`), the format Agent B
+## defined (docs/team/status-agent-b.md, B-3) with players identified by **match tickets** (T-35), never by
+## a user id the game server made up. It feeds Recently played, Chemistry and (later) XP and match history.
+## Only humans with a ticket are reported; bots and events involving bots are left out.
+
+const NEAR_PARTNER_M := 15.0
+const TRADE_WINDOW_S := 8.0          ## avenging your partner counts within this many seconds
+const PING_FOLLOW_M := 10.0          ## reaching a teammate's ping within …
+const PING_FOLLOW_S := 30.0          ## … this many seconds
+
+var tickets := {}                    ## PlayerBody → ticket (humans only)
+var alive_s := {}                    ## PlayerBody → seconds alive in the match
+var near_partner_s := {}             ## PlayerBody → seconds within NEAR_PARTNER_M of the partner, both up
+var events: Array = []               ## [{type, by, for}] with tickets
+var _bodies: Array = []
+var _time := 0.0
+var _last_death := {}                ## killer PlayerBody → [{victim, at}]
+var _pings: Array = []               ## [{from, pos, until}]
+
+
+func setup(bodies: Array, ticket_of: Dictionary) -> void:
+	_bodies = bodies
+	for b in bodies:
+		var t := str(ticket_of.get(b, ""))
+		if t != "":
+			tickets[b] = t
+			alive_s[b] = 0.0
+			near_partner_s[b] = 0.0
+
+
+## Call every server tick.
+func tick(dt: float) -> void:
+	_time += dt
+	for b in tickets:
+		var p: PlayerBody = b
+		if not p.is_alive():
+			continue
+		alive_s[p] += dt
+		var mate := partner_of(p)
+		if mate and mate.is_alive() and mate.global_position.distance_to(p.global_position) <= NEAR_PARTNER_M:
+			near_partner_s[p] += dt
+	for i in range(_pings.size() - 1, -1, -1):
+		var ping: Dictionary = _pings[i]
+		var mate := partner_of(ping.from)
+		if _time > ping.until or mate == null:
+			_pings.remove_at(i)
+		elif mate.is_alive() and mate.global_position.distance_to(ping.pos) <= PING_FOLLOW_M:
+			_event("ping_followed", mate, ping.from)
+			_pings.remove_at(i)
+
+
+func partner_of(b: PlayerBody) -> PlayerBody:
+	for o in _bodies:
+		if o != b and (o as PlayerBody).team == b.team:
+			return o
+	return null
+
+
+# ---------------------------------------------------------------- moments (connected to game signals)
+
+func on_revived(who: PlayerBody, by: PlayerBody) -> void:
+	_event("revive", by, who)
+
+
+func on_rescued(who: PlayerBody, by: PlayerBody) -> void:
+	_event("rescue", by, who)
+
+
+## A vault opened by a team: one event between the two partners.
+func on_vault_opened(team: int) -> void:
+	var members := _bodies.filter(func(b: PlayerBody) -> bool: return b.team == team)
+	if members.size() == 2:
+		_event("vault", members[0], members[1])
+
+
+## `victim` went down for good / was eliminated by `killer`. If the killer was taking out someone whose
+## partner had just been killed by this victim, that's avenging the partner ("trade").
+func on_died(victim: PlayerBody, killer: Node) -> void:
+	for entry in _last_death.get(victim, []):
+		var avenged: PlayerBody = entry.victim
+		if killer is PlayerBody and _time - float(entry.at) <= TRADE_WINDOW_S and avenged.team == (killer as PlayerBody).team \
+				and killer != avenged:
+			_event("trade_kill", killer, avenged)
+	if killer is PlayerBody:
+		var list: Array = _last_death.get(killer, [])
+		list.append({"victim": victim, "at": _time})
+		_last_death[killer] = list
+
+
+## A team ping from `from` at `pos` (server already checked it is a real map position).
+func on_ping(from: PlayerBody, pos: Vector3) -> void:
+	_pings.append({"from": from, "pos": pos, "until": _time + PING_FOLLOW_S})
+
+
+func _event(kind: String, by: Node, for_body: Node) -> void:
+	if tickets.has(by) and tickets.has(for_body) and by != for_body:
+		events.append({"type": kind, "by": tickets[by], "for": tickets[for_body]})
+
+
+# ---------------------------------------------------------------- the report
+
+## Builds the payload from the rules' results. Empty if no human had a ticket (dev/test servers).
+## `stats_of`: PlayerBody → {kills, downs, revives}; `cash_out`: PlayerBody → Cash carried out (0 if not extracted).
+func build(results: Dictionary, match_id: String, match_token: String, stats_of: Dictionary, cash_out: Dictionary) -> Dictionary:
+	if tickets.is_empty():
+		return {}
+	var place_of_team := {}
+	for row in results.get("teams", []):
+		place_of_team[int(row.team)] = int(row.place)
+	var players := []
+	for b in tickets:
+		var p: PlayerBody = b
+		var st: Dictionary = stats_of.get(p, {})
+		players.append({"ticket": tickets[p], "team": p.team, "placement": int(place_of_team.get(p.team, 0)),
+			"extracted": p.extracted, "eliminations": int(st.get("kills", 0)), "downs": int(st.get("downs", 0)),
+			"revives": int(st.get("revives", 0)), "cash": int(cash_out.get(p, 0)),
+			"alive_s": roundi(alive_s[p]), "near_partner_s": roundi(near_partner_s[p])})
+	return {"match_id": match_id, "token": match_token, "mode": "last_call", "teams": LastCallConfig.TEAMS,
+		"duration_s": roundi(float(results.get("time", _time))), "players": players, "events": events}

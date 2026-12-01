@@ -18,6 +18,10 @@ func _ready() -> void:
 		await _last_call(out, view)
 		get_tree().quit()
 		return
+	if str(args.get("scene", "")) == "social":
+		await _social(out)
+		get_tree().quit()
+		return
 	if str(args.get("scene", "")) == "practice":
 		await _practice(out, view)
 		get_tree().quit()
@@ -150,3 +154,47 @@ func _last_call(out: String, view: String) -> void:
 	lc.add_child(sun)
 	await _frames(3)
 	_save(out.path_join("lastcall_map.png"))
+
+
+## Social screens (Stage 2) with a fake server: profile + privacy, then the first-time username picker.
+func _social(out: String) -> void:
+	var gate := AgeGate.new()
+	gate.api = load("res://tests/unit/test_onboarding_screens.gd").FakeApi.new()
+	add_child(gate)
+	gate.pick(5, 4, "1995")
+	await _frames(4)
+	_save(out.path_join("social_age.png"))
+	gate.free()
+	var consent := ConsentScreen.new()
+	add_child(consent)
+	await _frames(4)
+	_save(out.path_join("social_consent.png"))
+	consent.free()
+	var fake = load("res://tests/unit/test_social_screens.gd").FakeApi.new()
+	var s := ProfileScreen.new()
+	s.api = fake
+	add_child(s)
+	await _frames(8)
+	_save(out.path_join("social_profile.png"))
+	s.free()
+	var p := UsernamePicker.new()
+	p.api = fake
+	p.first_time = true
+	add_child(p)
+	await _frames(2)
+	p.type_name("moth_99")
+	await p.check_now()
+	await _frames(4)
+	_save(out.path_join("social_picker.png"))
+	p.free()
+	var people_api = load("res://tests/unit/test_people_screens.gd").FakeApi.new()
+	var c := ConnectionsScreen.new()
+	c.api = people_api
+	add_child(c)
+	await _frames(4)
+	await c.show_tab(ConnectionsScreen.Tab.RECENT)
+	await _frames(4)
+	_save(out.path_join("social_people.png"))
+	c.open_dialog("22222222-2222-2222-2222-222222222222", "moth", "lc-1", false)
+	await _frames(4)
+	_save(out.path_join("social_report.png"))

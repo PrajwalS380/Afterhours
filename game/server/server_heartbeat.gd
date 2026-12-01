@@ -82,3 +82,25 @@ func _beat() -> void:
 			host_match.match_seed = int(reply.get("seed", host_match.match_seed))
 			host_match.humans_expected = int(reply.get("humans", host_match.humans_expected))
 		print("SERVER assigned a match by the allocator (seed %d, %d players)" % [host_match.match_seed, host_match.humans_expected])
+
+
+## Sends the end-of-match report to Nakama (Agent B's match_roster RPC, T-35). Retries a few times: Nakama
+## counts the same match_id only once, so repeating is safe.
+func send_report(payload: Dictionary) -> void:
+	var body := JSON.stringify(payload)
+	for attempt in 4:
+		var http := HTTPRequest.new()
+		http.timeout = 8.0
+		add_child(http)
+		var err := http.request("%s/v2/rpc/match_roster?http_key=%s&unwrap" % [url, http_key.uri_encode()],
+			PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, body)
+		var code := 0
+		if err == OK:
+			var result: Array = await http.request_completed
+			code = int(result[1])
+		http.queue_free()
+		if code == 200:
+			print("SERVER match report sent (%d players, %d events)" % [payload.players.size(), payload.events.size()])
+			return
+		print("SERVER match report attempt %d failed (HTTP %d)" % [attempt + 1, code])
+		await get_tree().create_timer(2.0 * (attempt + 1)).timeout

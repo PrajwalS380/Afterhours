@@ -18,6 +18,9 @@ var base_url := BackendConfig.BASE_URL
 var server_key := BackendConfig.SERVER_KEY
 var session_token := ""
 var user_id := ""
+var presence := "online"            ## PRO-007: "online", or "in_match" while playing online (sent every minute)
+var _presence_timer: Timer
+var device_id_override := ""         ## tests: play as a specific (fake) device
 
 
 func status_name() -> String:
@@ -57,7 +60,48 @@ func sign_in_dev() -> bool:
 		_set_status(Status.FAILED, "Signed in, but the health check failed.")
 		return false
 	_set_status(Status.CONNECTED, "Signed in · server module %s" % health.get("module", "?"))
+	_start_presence()
 	return true
+
+
+## Forgets the session (after deleting the account, or to switch users in tests).
+func sign_out() -> void:
+	session_token = ""
+	user_id = ""
+	if _presence_timer:
+		_presence_timer.stop()
+	_set_status(Status.NOT_CONFIGURED if not is_configured() else Status.FAILED, "Signed out.")
+
+
+## Tells the server we're here now and then once a minute while the app is open (online status, PRO-007).
+func _start_presence() -> void:
+	if _presence_timer == null:
+		_presence_timer = Timer.new()
+		_presence_timer.wait_time = 60.0
+		add_child(_presence_timer)
+		_presence_timer.timeout.connect(send_presence)
+	_presence_timer.start()
+	send_presence()
+
+
+func send_presence() -> void:
+	if status == Status.CONNECTED:
+		call_rpc_ex("presence_update", {"status": presence})
+
+
+## Calls a server function and keeps the reason when it fails, for screens:
+## {ok: true, data: <reply>} or {ok: false, error: "<readable message>", code: <HTTP code>}.
+func call_rpc_ex(rpc_id: String, payload: Dictionary = {}) -> Dictionary:
+	if session_token.is_empty():
+		return {"ok": false, "error": "Not connected to the AFTERHOURS server.", "code": 0}
+	var body := JSON.stringify(JSON.stringify(payload))
+	var res := await _request(HTTPClient.METHOD_POST, "/v2/rpc/" + rpc_id.uri_encode(), "Bearer " + session_token, body)
+	if res.code == 200 and typeof(res.json) == TYPE_DICTIONARY:
+		return {"ok": true, "data": JSON.parse_string(str(res.json.get("payload", "null")))}
+	var message := "Couldn't reach the server. Check your internet and try again."
+	if typeof(res.json) == TYPE_DICTIONARY and str(res.json.get("message", "")) != "":
+		message = str(res.json.message)
+	return {"ok": false, "error": message, "code": res.code}
 
 
 ## Calls a server function (Nakama RPC). Returns the parsed JSON reply, or null on failure.
@@ -75,6 +119,8 @@ func call_rpc(rpc_id: String, payload: Dictionary = {}) -> Variant:
 
 ## Random ID created on first launch and kept on the phone. Not linked to the hardware (minimal data).
 func get_device_id() -> String:
+	if device_id_override != "":
+		return device_id_override
 	var cfg := ConfigFile.new()
 	if FileAccess.file_exists(DEVICE_ID_PATH) and cfg.load(DEVICE_ID_PATH) == OK:
 		var existing := str(cfg.get_value("device", "id", ""))

@@ -29,6 +29,7 @@ As the platform, I want every new account to confirm adult age so that minors ca
   - Date of birth required; under 18 blocked with a clear message.
   - DOB cannot be changed by the user afterwards.
   - Blocked device cannot immediately retry with another DOB (cooldown).
+  - *(Step 2.4: done — server `age_confirm` (can't change, 30-day block, minors' dates not kept), app date pickers, "Adults only" screen; matchmaking refuses ungated accounts (D-46).)*
 
 ### ACC-005 — Consent & terms
 As a player, I want clear terms, privacy notice and community rules so that I know how my data is used.
@@ -37,6 +38,7 @@ As a player, I want clear terms, privacy notice and community rules so that I kn
   - Plain-language summary + full text links.
   - Separate optional consents (analytics, marketing).
   - Consent version stored with timestamp.
+  - *(Step 2.4: done — summary + full draft texts, one required agreement, optional statistics/news off by default and changeable in Profile, versions + time stored (D-46). Texts need legal review before launch.)*
 
 ### ACC-006 — Username
 As a player, I want to pick a unique username so that people can recognize me without my real name.
@@ -46,6 +48,7 @@ As a player, I want to pick a unique username so that people can recognize me wi
   - Real names discouraged with a hint; first name only revealed via Slow Reveal.
   - One free change, later changes cost coins.
   - *(Agent B, B-1: server side done — `username_check` / `username_set`; unique ignoring capitals, filtered, contact details refused; one free change, then once per 30 days until coins exist (D-100). The real-name hint is in the app: Lead.)*
+  - *(Step 2.2: username picker in the app: live check while typing, "don't use your real name" hint, shown on first sign-in.)*
 
 ### ACC-007 — Onboarding flow
 As a new player, I want a guided first session so that I learn the basics and play a match quickly.
@@ -54,6 +57,7 @@ As a new player, I want a guided first session so that I learn the basics and pl
   - Order: intro → sign in → age → username → quick avatar → tutorial → first bot match → first real match.
   - First real match reachable in under 10 minutes.
   - Discovery mode defaults to **Just Play**; dating explained but off.
+  - *(Step 2.4: age → consent → username order in place; avatar, tutorial and first-match steps come later.)*
 
 ### ACC-008 — Account security
 As a player, I want my account protected so that nobody can take it over.

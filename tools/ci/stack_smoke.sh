@@ -51,6 +51,10 @@ done
 godot --headless --path . res://tests/integration/backend_smoke.tscn -- --backend http://127.0.0.1:80 2>&1 | tee backend-smoke.log
 grep -q "BACKEND SMOKE PASS" backend-smoke.log
 tools/ci/check_log.sh backend-smoke.log
+# Social features end to end (Step 2.1): two players from the real app code against this real Nakama.
+godot --headless --path . res://tests/integration/social_smoke.tscn -- --backend http://127.0.0.1:80 2>&1 | tee social-smoke.log
+grep -q "SOCIAL SMOKE PASS" social-smoke.log
+tools/ci/check_log.sh social-smoke.log
 if "${COMPOSE[@]}" logs nakama | grep -q "insecure default parameter"; then
   echo "::error::Nakama is running with an insecure default setting"; exit 1
 fi

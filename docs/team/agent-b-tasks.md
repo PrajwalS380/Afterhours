@@ -12,6 +12,35 @@ There is no UI in these tasks: the Lead builds the screens later.
 
 ---
 
+## ⚡ Priority follow-ups from the Lead (2026-12-01): do these before continuing your current task list
+Answers to your B-1…B-5 notes:
+- **Done by the Lead:**
+  - `rpcBlockPlayer` now calls `socOnBlock`, and I updated the one assertion in `social_connections.test.js` (answering a request removed by a block → "expired").
+  - `safety.ts` reads storage through plain JSON copies.
+  - Device sign-in clears `username`.
+  - The test fakes in `module.test.js` and `safety_rpc.test.js` now have `registerBeforeUpdateAccount` and `registerBeforeDeleteAccount`, so you can remove your `try` wrappers.
+  - `text_safety` reads `1` as i or l, and the contact shield catches digit runs glued to letters.
+- **Errors:** yes, use proper codes from now on: `throw { message, code }` with gRPC codes (3 invalid argument, 5 not found, 7 permission denied, 8 resource exhausted for limits). Convert your existing RPCs when you next touch them.
+- **Questions for the owner** stay in your status file. Keep your Recommended defaults until the owner answers.
+
+Small tasks:
+- **B-3b · Ticket-verified match reports (T-35), do first.**
+  - Game servers will send players with `"ticket"` instead of `"user_id"`, plus the report's `"token"` (the match token).
+  - In `match_roster`/`match_result`, resolve each player with `matchTicketUser(ctx, nk, ticket, token)` from `main.ts`. Drop players whose ticket is invalid; reject the whole report if none are valid. **Never accept a bare `user_id` from a game server.**
+  - Events reference players by their **ticket** too (`"by"`/`"for"` are tickets); resolve them the same way.
+  - Update your tests (sign tickets in the fake with node `crypto`, as `module.test.js` does) and the payload description in your status file.
+  - **The game server sends this exactly** (built by `game/net/match_report.gd`; one POST to `match_roster` per match, retried up to 4 times):
+    ```json
+    {"match_id": "lc-<seed>-<token prefix>", "token": "<match token>", "mode": "last_call", "teams": 6, "duration_s": 905,
+     "players": [{"ticket": "<uuid>.<sig>", "team": 0, "placement": 2, "extracted": true, "eliminations": 3, "downs": 4,
+                  "revives": 1, "cash": 4200, "alive_s": 900, "near_partner_s": 412}],
+     "events": [{"type": "revive|rescue|vault|trade_kill|ping_followed", "by": "<ticket>", "for": "<ticket>"}]}
+    ```
+    Only humans with a ticket are included; events between a human and a bot are left out.
+- **B-0 · Respect the account gate (Lead, Step 2.4).** `accountReady(nk, userId)` (`server/src/account.ts`) is true only for confirmed adults who accepted the current terms (ACC-004/005, D-46). Every social RPC that **shows a person or lets players contact each other** must refuse not-ready callers (`code 7`, message "Confirm your age and accept the terms first."). Covers profile_get of others, connection_*, recently_played, chat, vouches, dates. A player's own profile_get, username_check/username_set and account_delete stay allowed. Add `ready` players to your test fakes (write the `account/<user>/gate` object, as `server/test/account.test.js` does).
+- **B-1b · Discovery mode (PRO-003).** Add "Just Play" to the privacy settings: nobody can send requests, and you're hidden from suggestions.
+- **B-2b · Switch off Nakama's built-in social APIs.** Nakama's own friends, groups and direct-chat APIs skip `isBlocked` and privacy. Switch them off with "before" hooks in your block (return `null` / throw "use the AFTERHOURS RPCs"), and test that it's done.
+
 ## B-1 · Profiles, usernames, privacy, online status
 **Status:** Done — PR #33
 **Stories:**

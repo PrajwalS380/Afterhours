@@ -15,6 +15,11 @@ var _status_label: Label
 var _connect_button: Button
 var _error_label: Label
 var _last_back_ms := -10000
+var _me_button: Button
+var _people_button: Button
+var _username := ""
+var _page: Control                   ## a social page open over the menu (profile, connections…)
+var api = SocialApi.new()
 
 
 func _ready() -> void:
@@ -29,6 +34,7 @@ func _ready() -> void:
 	EventBus.net_latency_changed.connect(func(_ms: int) -> void: _refresh_status())
 	_refresh_status()
 	print("AFTERHOURS boot: ", build_summary())
+	_sign_in_and_load.call_deferred()
 
 
 static func build_summary() -> String:
@@ -78,15 +84,153 @@ func _build_ui() -> void:
 	_error_label = _make_label("", 16, COLOR_NEON)
 	box.add_child(_error_label)
 
+	# Top-right: who I am → my profile (PRO-001). Social pages open over the menu.
+	var top := HBoxContainer.new()
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	top.offset_left = -600
+	top.offset_top = 16
+	top.offset_right = -20
+	top.alignment = BoxContainer.ALIGNMENT_END
+	add_child(top)
+	_me_button = Button.new()
+	_me_button.text = "…"
+	_me_button.custom_minimum_size = Vector2(200, 60)
+	_me_button.add_theme_font_size_override("font_size", 20)
+	_me_button.add_theme_color_override("font_color", COLOR_NEON)
+	_me_button.pressed.connect(_open_profile)
+	_people_button = Button.new()
+	_people_button.text = "People"
+	_people_button.custom_minimum_size = Vector2(150, 60)
+	_people_button.add_theme_font_size_override("font_size", 20)
+	_people_button.disabled = true
+	_people_button.pressed.connect(_open_people)
+	top.add_child(_people_button)
+	top.add_child(_me_button)
+
 
 ## Android back on the start menu: a second press within 2 s closes the app (no accidental exits).
 func _on_back() -> void:
+	if _page and is_instance_valid(_page):
+		if (_page is UsernamePicker and (_page as UsernamePicker).first_time) or _page is AgeGate or _page is ConsentScreen:
+			return   # onboarding steps must be finished; back does nothing here
+		if _page.name == "AdultsOnly":
+			return
+		_close_page()
+		return
 	var now := Time.get_ticks_msec()
 	if now - _last_back_ms < 2000:
 		get_tree().quit()
 		return
 	_last_back_ms = now
 	_error_label.text = "Press back again to exit"
+
+
+# ---------------------------------------------------------------- social entry (Stage 2)
+
+## Signs in when a server is configured, then walks a new player through onboarding in the order of
+## ACC-007: age (ACC-004) → terms & consent (ACC-005) → username (ACC-006). Each step only shows if needed.
+func _sign_in_and_load() -> void:
+	if not BackendService.is_configured():
+		_set_me("Offline")
+		return
+	if BackendService.status != BackendService.Status.CONNECTED and not await BackendService.sign_in_dev():
+		_set_me("Offline")
+		return
+	var st: Dictionary = await api.account_status()
+	if not st.ok:
+		_set_me("Offline")
+		return
+	if int(st.data.get("blocked_until", 0)) > 0:
+		_show_adults_only()
+		return
+	if not st.data.get("adult", false):
+		var gate := AgeGate.new()
+		gate.api = api
+		_show_page(gate)
+		gate.passed.connect(func() -> void:
+			_close_page()
+			_sign_in_and_load())
+		gate.blocked.connect(func(_until: int) -> void: _show_adults_only())
+		return
+	if not st.data.get("consent_ok", false):
+		var consent := ConsentScreen.new()
+		consent.api = api
+		consent.versions = st.data.get("versions", {})
+		_show_page(consent)
+		consent.accepted.connect(func() -> void:
+			_close_page()
+			_sign_in_and_load())
+		return
+	var r: Dictionary = await api.profile_get()
+	if not r.ok:
+		_set_me("Offline")
+		return
+	if not r.data.get("has_username", false):
+		_open_username_picker()
+	else:
+		_set_me(str(r.data.username))
+
+
+## Under 18: the whole app stays closed (it's an 18+ product), with a clear, kind message.
+func _show_adults_only() -> void:
+	var p := UiKit.page("Adults only")
+	(p.back as Button).visible = false
+	var body: VBoxContainer = p.body
+	body.add_child(UiKit.label("AFTERHOURS is only for people aged 18 and over.", 28, UiKit.TEXT))
+	body.add_child(UiKit.label("Thanks for being honest. You can't use the app with this account.", 20, UiKit.MUTED))
+	p.root.name = "AdultsOnly"
+	_show_page(p.root)
+	_set_me("Offline")
+
+
+func _set_me(name: String) -> void:
+	_username = "" if name == "Offline" else name
+	_me_button.text = name if _username != "" else "Offline · profile needs the server"
+	_me_button.disabled = _username == ""
+	_people_button.disabled = _username == ""
+	if _username != "":
+		NetService.player_name = _username
+
+
+func _open_username_picker() -> void:
+	var picker := UsernamePicker.new()
+	picker.api = api
+	picker.first_time = true
+	_show_page(picker)
+	picker.saved.connect(func(name: String) -> void:
+		_close_page()
+		_set_me(name))
+
+
+func _open_profile() -> void:
+	var screen := ProfileScreen.new()
+	screen.api = api
+	_show_page(screen)
+	screen.closed.connect(func() -> void:
+		_close_page()
+		_sign_in_and_load())
+	screen.account_deleted.connect(func() -> void:
+		_close_page()
+		_set_me("Offline"))
+
+
+func _open_people() -> void:
+	var screen := ConnectionsScreen.new()
+	screen.api = api
+	_show_page(screen)
+	screen.closed.connect(_close_page)
+
+
+func _show_page(page: Control) -> void:
+	_close_page()
+	_page = page
+	add_child(page)
+
+
+func _close_page() -> void:
+	if _page and is_instance_valid(_page):
+		_page.queue_free()
+	_page = null
 
 
 func _menu_button(parent: Control, text: String, font_size: int, on_press: Callable) -> Button:
@@ -121,7 +265,7 @@ func _on_connect_pressed() -> void:
 ## Online LAST CALL (Step 1.7): sign in, get the game server from Nakama, connect, then open the match.
 func _on_online_pressed() -> void:
 	_error_label.text = ""
-	NetService.player_name = "Player-" + BackendService.get_device_id().right(4)
+	NetService.player_name = _username if _username != "" else "Player-" + BackendService.get_device_id().right(4)
 	var problem: String = await DevConnect.run()
 	if not problem.is_empty():
 		_error_label.text = problem
