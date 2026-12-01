@@ -163,6 +163,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerBeforeAuthenticateGoogle(beforeAuthenticateGoogleSocial);
   // B-28: data retention clean-up (admins).
   initializer.registerRpc("maintenance_run", rpcMaintenanceRun);
+  // B-29: vouch and Chemistry abuse checks (moderator list).
+  initializer.registerRpc("mod_trust_flags", rpcModTrustFlags);
+  initializer.registerRpc("mod_trust_flag_clear", rpcModTrustFlagClear);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.

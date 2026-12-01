@@ -87,6 +87,7 @@ function rpcVouchGive(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     } },
   ]);
   socNotify(nk, target, "vouch_received", "", { category: category });   // B-7: anonymous
+  socCheckVouch(nk, me, target);   // B-29: rings and same-device vouches stop counting toward Trust Level
   return JSON.stringify({ ok: true });
 }
 
@@ -184,6 +185,9 @@ function socChemistryFromMatch(nk: nkruntime.Nakama, players: SocRosterPlayer[],
       const b = players[j];
       if (a.team !== b.team) {
         continue;   // Chemistry is about playing together, not against each other
+      }
+      if (socSameDevice(nk, a.user_id, b.user_id)) {
+        continue;   // B-29: two accounts on one phone earn no Chemistry
       }
       const pts = socChemPoints(a, b, events);
       const both = a.extracted && b.extracted;

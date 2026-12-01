@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-01 — B-29 Vouch and Chemistry abuse checks
+- **Done** (PR #115).
+  - Admins: `mod_trust_flags` → `{flags: [{giver, receiver, reasons, at}]}`, and `mod_trust_flag_clear {giver, receiver}`.
+  - Reasons: `same_device`, `ring`, `fresh_alt`.
+- **Decision proposed (Recommended):** D-139.
+- **For the Lead:** a "Trust flags" tab in Moderator tools, with a Clear button.
+- **Note:** a family sharing one phone looks like the same device. Moderators can clear those.
+
 ## 2026-12-01 — B-28 Data retention clean-up
 - **Done** (PR #113).
   - `maintenance_run {step?, cursor?, pages?: 1…20}` → `{step, cursor, done, checked, changed, deleted}` (admins). Call it again with the returned step and cursor until `done`.
