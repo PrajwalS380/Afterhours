@@ -70,14 +70,16 @@ func _build() -> void:
 		col.add_child(UiKit.section("Vouched by other players"))
 		for line in badges:
 			col.add_child(UiKit.label(line, 18, UiKit.OK))
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
+	var actions := HFlowContainer.new()   # many actions: wrap onto a second row on narrow screens
+	actions.add_theme_constant_override("h_separation", 8)
+	actions.add_theme_constant_override("v_separation", 8)
 	col.add_child(actions)
 	actions.child_entered_tree.connect(func(n: Node) -> void: (n as Control).custom_minimum_size.x = 150)
 	var uid := user_id
 	var name := str(profile.get("username", ""))
 	if profile.get("connected", false):
 		actions.add_child(UiKit.button("Message", 20, func() -> void: chat_requested.emit(uid, name)))
+		actions.add_child(UiKit.button("Reveal", 20, func() -> void: open_reveal()))
 		actions.add_child(UiKit.button("Invite to crew", 20, func() -> void: await invite_to_crew()))
 	elif profile.get("can_request", false):
 		actions.add_child(UiKit.button("Connect", 20, func() -> void: await connect_to()))
@@ -99,6 +101,17 @@ static func vouch_lines(v: Dictionary) -> Array:
 			rows.append([int(v[k]), SocialApi.VOUCH_LABELS[k]])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	return rows.map(func(r: Array) -> String: return "%d %s: %s" % [r[0], "person" if r[0] == 1 else "people", r[1]])
+
+
+## Slow Reveal with this connection (B-13).
+func open_reveal() -> RevealScreen:
+	var r := RevealScreen.new()
+	r.api = api
+	r.other_id = user_id
+	r.other_name = str(profile.get("username", ""))
+	add_child(r)
+	r.closed.connect(r.queue_free)
+	return r
 
 
 func invite_to_crew() -> void:
