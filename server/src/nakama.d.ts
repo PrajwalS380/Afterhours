@@ -75,3 +75,17 @@ declare namespace nkruntime {
     accountGetId(userId: string): { wallet: { [currency: string]: number } | string; [key: string]: any };
   }
 }
+
+// Lead: switch off Nakama's built-in client APIs that would skip our block/privacy/safety checks (T-40).
+declare namespace nkruntime {
+  type RtBeforeHookFunction = (ctx: Context, logger: Logger, nk: Nakama, envelope: any) => any;
+  interface Initializer {
+    registerBeforeWriteStorageObjects(fn: BeforeHookFunction<any>): void;
+    registerBeforeDeleteStorageObjects(fn: BeforeHookFunction<any>): void;
+    registerBeforeAddFriends(fn: BeforeHookFunction<any>): void;
+    registerBeforeCreateGroup(fn: BeforeHookFunction<any>): void;
+    registerBeforeJoinGroup(fn: BeforeHookFunction<any>): void;
+    registerBeforeAddGroupUsers(fn: BeforeHookFunction<any>): void;
+    registerRtBefore(id: string, fn: RtBeforeHookFunction): void;
+  }
+}
