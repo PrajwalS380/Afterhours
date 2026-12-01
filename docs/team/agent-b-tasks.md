@@ -179,6 +179,7 @@ the game-server and client side; tell the Lead the payload formats in the status
 **Tests:** `social_progress.test.js`.
 
 ## B-9 · Party up and play again (server side)
+**Status:** Done — PR #59
 **Stories:** MM-004, MM-005, MM-001 (`07-matchmaking-party.md`).
 
 **Build:**
