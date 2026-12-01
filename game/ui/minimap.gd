@@ -1,0 +1,67 @@
+class_name Minimap
+extends Control
+## LAST CALL minimap (north up): sectors (dark = power cut, amber = about to go dark), roads,
+## extraction points (green = open, white = opening soon) with seats, you (arrow) and your partner (dot).
+
+const SIZE := 170.0
+
+var rules: LastCallRules
+var player: PlayerBody
+var partner: PlayerBody
+var _pulse := 0.0
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	custom_minimum_size = Vector2(SIZE, SIZE)
+	size = Vector2(SIZE, SIZE)
+
+
+func _process(delta: float) -> void:
+	_pulse += delta
+	queue_redraw()
+
+
+func _to_map(p: Vector3) -> Vector2:
+	return Vector2((p.x + HarbourMap.HALF) / (HarbourMap.HALF * 2.0), (p.z + HarbourMap.HALF) / (HarbourMap.HALF * 2.0)) * SIZE
+
+
+func _draw() -> void:
+	if rules == null:
+		return
+	draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)), Color(0.02, 0.03, 0.06, 0.75))
+	var cell := SIZE / 3.0
+	var warn: Dictionary = rules.next_cut()
+	for row in 3:
+		for col in 3:
+			var id: String = HarbourMap.SECTOR_IDS[row][col]
+			var r := Rect2(Vector2(col, row) * cell, Vector2(cell, cell))
+			if rules.cut_sectors.has(id):
+				draw_rect(r, Color(0.0, 0.0, 0.0, 0.75))
+				draw_line(r.position, r.end, Color(1, 0.2, 0.3, 0.5), 1.5)
+			elif not warn.is_empty() and warn.sector == id and warn.seconds <= LastCallConfig.POWER_CUT_WARNING:
+				draw_rect(r, Color(1.0, 0.65, 0.1, 0.18 + 0.12 * sin(_pulse * 6.0)))
+			draw_rect(r, Color(1, 1, 1, 0.12), false, 1.0)
+	# Shoreline.
+	var shore := (LastCallConfig.DURATION * 0.0) + (HarbourMap.WATER_Z + HarbourMap.HALF) / (HarbourMap.HALF * 2.0) * SIZE
+	draw_rect(Rect2(0, shore, SIZE, SIZE - shore), Color(0.1, 0.2, 0.35, 0.6))
+	# Extractions.
+	var font := ThemeDB.fallback_font
+	var drawn := {}
+	for e in rules.extraction_status():
+		if drawn.has(e.at) and not e.open:
+			continue
+		drawn[e.at] = true
+		var p := _to_map(e.pos)
+		var c := Color("7dff9a") if e.open else Color(1, 1, 1, 0.75 if e.opens_in < 90.0 else 0.35)
+		draw_circle(p, 6.0, c)
+		draw_string(font, p + Vector2(8, 5), "%s %d" % [str(e.name).substr(0, 1), e.seats], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, c)
+	# Partner and player.
+	if partner and not partner.is_out():
+		draw_circle(_to_map(partner.global_position), 4.0, Color("3de0ff"))
+	if player and not player.is_out():
+		var p := _to_map(player.global_position)
+		var fwd := Vector2(-sin(player.rotation.y), -cos(player.rotation.y))
+		var side := Vector2(-fwd.y, fwd.x)
+		draw_colored_polygon(PackedVector2Array([p + fwd * 8.0, p - fwd * 5.0 + side * 5.0, p - fwd * 5.0 - side * 5.0]), Color.WHITE)
+	draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)), Color(1, 1, 1, 0.35), false, 1.5)

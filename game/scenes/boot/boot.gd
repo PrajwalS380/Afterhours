@@ -54,6 +54,15 @@ func _build_ui() -> void:
 	_status_label = _make_label("", 18, COLOR_STATUS)
 	box.add_child(_status_label)
 
+	var last_call := Button.new()
+	last_call.text = "LAST CALL  (vs bots)"
+	last_call.custom_minimum_size = Vector2(460, 104)
+	last_call.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	last_call.add_theme_font_size_override("font_size", 38)
+	last_call.add_theme_color_override("font_color", COLOR_NEON)
+	last_call.pressed.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
+	box.add_child(last_call)
+
 	var training := Button.new()
 	training.text = "Training Range"
 	training.custom_minimum_size = Vector2(420, 96)

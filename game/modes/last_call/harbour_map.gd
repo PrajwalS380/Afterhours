@@ -1,0 +1,368 @@
+class_name HarbourMap
+extends NavigationRegion3D
+## Harbour District greybox for LAST CALL (LC-001). Built entirely from code (phone-editable), merged
+## into ~50 draw calls (GreyboxBatch), and baked into a navigation mesh so bots can find their way.
+##
+## 600 × 600 m, north = -Z. Nine 200 m sectors separated by 14 m roads:
+##   Warehouses | Metro       | Rooftops
+##   Apartments | Market Sq.  | Nightclub
+##   Containers | Fish Market | Docks      ← water and the pier to the south
+## Buildings have doors, windows and switchback ramps between floors; some have roof access.
+
+const HALF := 300.0
+const SECTOR := 200.0
+const FLOOR_H := 3.0
+const WALL := 0.3
+const RAMP_RUN := 4.8          ## horizontal length of a ramp between floors (≈32°)
+const RAMP_W := 2.4
+const WATER_Z := 270.0         ## the shoreline (south)
+
+const SECTOR_IDS := [["warehouses", "metro", "rooftops"], ["apartments", "market", "nightclub"],
+	["containers", "fish_market", "docks"]]
+const SECTOR_NAMES := {"warehouses": "Warehouses", "metro": "Metro", "rooftops": "Rooftops",
+	"apartments": "Apartments", "market": "Market Square", "nightclub": "Nightclub",
+	"containers": "Container Yard", "fish_market": "Fish Market", "docks": "Docks"}
+## Loot risk tier per sector (LC-004): the centre and extraction areas are riskier and richer.
+const RISK := {"warehouses": "low", "metro": "high", "rooftops": "medium", "apartments": "medium",
+	"market": "high", "nightclub": "high", "containers": "low", "fish_market": "medium", "docks": "medium"}
+
+## Duo insertion points on the roads, spread around the map (LC-003).
+const INSERTIONS := [Vector3(-100, 0, -250), Vector3(100, 0, -250), Vector3(-262, 0, 100),
+	Vector3(262, 0, -100), Vector3(-100, 0, 240), Vector3(100, 0, 200)]
+
+var loot_points: Array = []          ## {pos: Vector3, tier: String, kind: "floor"|"register"|"safe"}
+var extraction_points := {}          ## "boat" | "heli" | "metro" → Vector3
+var sector_lights := {}              ## sector id → Array[Light3D]
+var sector_neon := {}                ## sector id → StandardMaterial3D (switched off by power cuts)
+var metro_train: Node3D              ## shown when a metro window is open
+var palette: Greybox
+
+var _batch: GreyboxBatch
+var _rng := RandomNumberGenerator.new()
+
+
+static func sector_at(pos: Vector3) -> String:
+	var col := clampi(int(floor((pos.x + HALF) / SECTOR)), 0, 2)
+	var row := clampi(int(floor((pos.z + HALF) / SECTOR)), 0, 2)
+	return SECTOR_IDS[row][col]
+
+
+static func sector_center(id: String) -> Vector3:
+	for row in 3:
+		for col in 3:
+			if SECTOR_IDS[row][col] == id:
+				return Vector3(-SECTOR + col * SECTOR, 0, -SECTOR + row * SECTOR)
+	return Vector3.ZERO
+
+
+## Builds the whole district and bakes the navigation mesh. Same seed → same map.
+func build(seed_value: int) -> void:
+	_rng.seed = seed_value
+	palette = Greybox.new(self)
+	_batch = GreyboxBatch.new(self, palette)
+	for id in RISK:
+		sector_neon[id] = _batch.chunk_material(id, "neon_pink")
+		sector_lights[id] = []
+	_ground_and_bounds()
+	_roads()
+	_warehouses(sector_center("warehouses"))
+	_metro(sector_center("metro"))
+	_rooftops(sector_center("rooftops"))
+	_apartments(sector_center("apartments"))
+	_market(sector_center("market"))
+	_nightclub(sector_center("nightclub"))
+	_containers(sector_center("containers"))
+	_fish_market(sector_center("fish_market"))
+	_docks(sector_center("docks"))
+	var t0 := Time.get_ticks_msec()
+	_batch.finish()
+	var t1 := Time.get_ticks_msec()
+	_bake()
+	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--map-timing"):
+		print("MAP timing: merge %d ms, bake %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
+
+
+func _bake() -> void:
+	var nm := NavigationMesh.new()
+	nm.cell_size = 0.5
+	nm.cell_height = 0.25
+	nm.agent_radius = 0.5
+	nm.agent_height = 2.0
+	nm.agent_max_climb = 0.5
+	nm.agent_max_slope = 46.0
+	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	navigation_mesh = nm
+	bake_navigation_mesh(false)
+
+
+# ---------------------------------------------------------------- ground, water, roads
+
+func _ground_and_bounds() -> void:
+	var land_depth := WATER_Z + HALF
+	_batch.box("ground", Vector3(0, -0.5, (WATER_Z - HALF) * 0.5), Vector3(HALF * 2, 1, land_depth), "floor")
+	_batch.box("ground", Vector3(0, -1.4, WATER_Z + 30), Vector3(HALF * 2, 0.2, 60), "water", Vector3.ZERO, false)
+	# Fences around the land; the shoreline is blocked except for the pier.
+	_batch.box("ground", Vector3(0, 3, -HALF - 0.5), Vector3(HALF * 2, 6, 1), "wall")
+	_batch.box("ground", Vector3(-HALF - 0.5, 3, 0), Vector3(1, 6, HALF * 2), "wall")
+	_batch.box("ground", Vector3(HALF + 0.5, 3, 0), Vector3(1, 6, HALF * 2), "wall")
+	_batch.box("ground", Vector3(-35, 0.6, WATER_Z + 0.3), Vector3(530, 1.2, 0.6), "wall")   # sea wall
+	_batch.box("ground", Vector3(268, 0.6, WATER_Z + 0.3), Vector3(56, 1.2, 0.6), "wall")
+
+
+func _roads() -> void:
+	for x in [-100.0, 100.0]:
+		_batch.box("ground", Vector3(x, 0.01, -15), Vector3(14, 0.02, 570), "road", Vector3.ZERO, false)
+	for z in [-100.0, 100.0]:
+		_batch.box("ground", Vector3(0, 0.01, z), Vector3(600, 0.02, 14), "road", Vector3.ZERO, false)
+	for x in [-100.0, 100.0]:
+		for z in [-100.0, 100.0]:
+			_lamp(Vector3(x + 9, 0, z + 9), Color("ffd27a"), sector_at(Vector3(x + 9, 0, z + 9)))
+
+
+func _lamp(pos: Vector3, color: Color, sector: String) -> void:
+	_batch.box(sector, pos + Vector3(0, 3, 0), Vector3(0.25, 6, 0.25), "wall")
+	var l := OmniLight3D.new()
+	l.position = pos + Vector3(0, 6, 0)
+	l.light_color = color
+	l.light_energy = 2.5
+	l.omni_range = 22.0
+	add_child(l)
+	sector_lights[sector].append(l)
+
+
+func _neon_strip(sector: String, pos: Vector3, size: Vector3) -> void:
+	_batch.box(sector, pos, size, "neon_pink", Vector3.ZERO, false)
+
+
+# ---------------------------------------------------------------- building generator
+
+## A building with doors, windows, floors linked by switchback ramps, optional roof access.
+## Returns the roof height. Adds loot points on every floor (and a safe on the top floor if asked).
+func _building(sector: String, c: Vector3, w: float, d: float, floors: int, doors: Array,
+		roof_access := false, safe := false, material := "wall") -> float:
+	var height := floors * FLOOR_H
+	var tier: String = RISK[sector]
+	for side in ["n", "s", "e", "w"]:
+		_facade(sector, c, w, d, floors, side, doors.has(side), material)
+	# Floors: slab at each level, with a hole where the ramp from below arrives.
+	for level in range(1, floors + 1):
+		var arriving_side := 1.0 if (level - 1) % 2 == 0 else -1.0
+		var top_floor := level == floors
+		var has_hole := not top_floor or roof_access
+		_slab(sector, c, w, d, level * FLOOR_H, arriving_side if has_hole else 0.0)
+	# Ramps: from level k to k+1, alternating sides (switchback).
+	for k in floors:
+		if k + 1 == floors and not roof_access:
+			break
+		var side := 1.0 if k % 2 == 0 else -1.0
+		var x := c.x + side * (w * 0.5 - WALL - RAMP_W * 0.5 - 0.1)
+		var z_low := c.z + d * 0.5 - WALL - 0.3
+		var length := sqrt(RAMP_RUN * RAMP_RUN + FLOOR_H * FLOOR_H)
+		var angle := rad_to_deg(atan2(FLOOR_H, RAMP_RUN))
+		var centre := Vector3(x, k * FLOOR_H + FLOOR_H * 0.5 - 0.106, z_low - RAMP_RUN * 0.5)
+		_batch.box(sector, centre, Vector3(RAMP_W, 0.25, length), "crate", Vector3(angle, 0, 0))
+	if roof_access:
+		for s in [[Vector3(0, 0.5, -d * 0.5), Vector3(w, 1, 0.3)], [Vector3(0, 0.5, d * 0.5), Vector3(w, 1, 0.3)],
+				[Vector3(-w * 0.5, 0.5, 0), Vector3(0.3, 1, d)], [Vector3(w * 0.5, 0.5, 0), Vector3(0.3, 1, d)]]:
+			_batch.box(sector, c + Vector3(0, height, 0) + s[0], s[1], material)
+	# Loot on each floor (away from the ramp holes), plus the roof when reachable.
+	var levels := floors + (1 if roof_access else 0)
+	for level in levels:
+		for i in 2:
+			var p := c + Vector3(_rng.randf_range(-w * 0.3, w * 0.15), level * FLOOR_H, _rng.randf_range(-d * 0.35, d * 0.05))
+			loot_points.append({"pos": p, "tier": tier, "kind": "floor"})
+	if safe:
+		var top := (floors - 1) * FLOOR_H
+		var safe_pos := c + Vector3(-w * 0.5 + 1.2, top, -d * 0.5 + 1.2)
+		_batch.box(sector, safe_pos + Vector3(0, 0.6, 0), Vector3(0.9, 1.2, 0.7), "safe")
+		loot_points.append({"pos": safe_pos + Vector3(0.9, 0, 0.6), "tier": tier, "kind": "safe"})
+	return height
+
+
+## One outside wall, with a door on the ground floor (if asked) and a window on every floor.
+func _facade(sector: String, c: Vector3, w: float, d: float, floors: int, side: String, door: bool, material: String) -> void:
+	var along_x := side == "n" or side == "s"
+	var length := w if along_x else d
+	var offset := Vector3(0, 0, (-d if side == "n" else d) * 0.5) if along_x else Vector3((-w if side == "w" else w) * 0.5, 0, 0)
+	for f in floors:
+		var y0 := f * FLOOR_H
+		var gap := 2.2 if (door and f == 0) else 1.6          # door or window width
+		var gap_bottom := 0.0 if (door and f == 0) else 1.0
+		var gap_top := 2.4 if (door and f == 0) else 2.2
+		var seg := (length - gap) * 0.5
+		for sgn in [-1.0, 1.0]:
+			var along: float = sgn * (gap * 0.5 + seg * 0.5)
+			var pos := c + offset + (Vector3(along, 0, 0) if along_x else Vector3(0, 0, along)) + Vector3(0, y0 + FLOOR_H * 0.5, 0)
+			var size := Vector3(seg, FLOOR_H, WALL) if along_x else Vector3(WALL, FLOOR_H, seg)
+			_batch.box(sector, pos, size, material)
+		if gap_bottom > 0.0:
+			var sill := c + offset + Vector3(0, y0 + gap_bottom * 0.5, 0)
+			_batch.box(sector, sill, Vector3(gap, gap_bottom, WALL) if along_x else Vector3(WALL, gap_bottom, gap), material)
+		var lintel_h := FLOOR_H - gap_top
+		var lintel := c + offset + Vector3(0, y0 + gap_top + lintel_h * 0.5, 0)
+		_batch.box(sector, lintel, Vector3(gap, lintel_h, WALL) if along_x else Vector3(WALL, lintel_h, gap), material)
+
+
+## Floor slab at height y. hole_side ±1 = leave a ramp hole near the +Z wall on that x side; 0 = solid.
+func _slab(sector: String, c: Vector3, w: float, d: float, y: float, hole_side: float) -> void:
+	var t := 0.25
+	if hole_side == 0.0:
+		_batch.box(sector, c + Vector3(0, y - t * 0.5, 0), Vector3(w, t, d), "floor")
+		return
+	var hole_d := RAMP_RUN + 0.6
+	var hole_w := RAMP_W + 0.6
+	var main_d := d - hole_d - WALL
+	_batch.box(sector, c + Vector3(0, y - t * 0.5, -d * 0.5 + main_d * 0.5), Vector3(w, t, main_d), "floor")
+	var strip_w := w - hole_w - WALL
+	var strip_x := -hole_side * (w * 0.5 - strip_w * 0.5)
+	_batch.box(sector, c + Vector3(strip_x, y - t * 0.5, d * 0.5 - (hole_d + WALL) * 0.5), Vector3(strip_w, t, hole_d + WALL), "floor")
+
+
+func _props(sector: String, c: Vector3, count: int, area: float, material := "crate") -> void:
+	for i in count:
+		var p := c + Vector3(_rng.randf_range(-area, area), 0, _rng.randf_range(-area, area))
+		var s := Vector3(_rng.randf_range(1, 2.5), _rng.randf_range(0.8, 1.6), _rng.randf_range(1, 2.5))
+		_batch.box(sector, p + Vector3(0, s.y * 0.5, 0), s, material)
+		if i % 3 == 0:
+			loot_points.append({"pos": p + Vector3(s.x * 0.5 + 0.8, 0, 0), "tier": RISK[sector], "kind": "floor"})
+
+
+func _car(sector: String, p: Vector3, rot := 0.0) -> void:
+	_batch.box(sector, p + Vector3(0, 0.6, 0), Vector3(1.9, 1.2, 4.4), "car", Vector3(0, rot, 0))
+	_batch.box(sector, p + Vector3(0, 1.45, 0), Vector3(1.7, 0.6, 2.4), "car", Vector3(0, rot, 0))
+
+
+# ---------------------------------------------------------------- sectors
+
+func _warehouses(c: Vector3) -> void:
+	for p in [Vector3(-45, 0, -40), Vector3(40, 0, -45), Vector3(-40, 0, 45), Vector3(45, 0, 40)]:
+		_building("warehouses", c + p, 34, 18, 2, ["s", "n", "e"], false, p.x > 0 and p.z > 0, "warehouse")
+	_props("warehouses", c, 14, 80)
+	_lamp(c + Vector3(0, 0, 0), Color("9fb4ff"), "warehouses")
+
+
+func _metro(c: Vector3) -> void:
+	# Station hall (open to the south) with the platform and tracks along its north side.
+	var hall := c + Vector3(0, 0, -45)
+	_building("metro", hall, 64, 34, 2, ["s", "e", "w"], false, false, "station")
+	_batch.box("metro", hall + Vector3(0, -0.4, -13), Vector3(60, 0.2, 4), "rail", Vector3.ZERO, false)
+	extraction_points["metro"] = hall + Vector3(0, 0, -8)
+	metro_train = Node3D.new()
+	var train := MeshInstance3D.new()
+	var tm := BoxMesh.new()
+	tm.size = Vector3(56, 3.2, 3.2)
+	train.mesh = tm
+	train.material_override = palette.material_for("train")
+	train.position = hall + Vector3(0, 1.6, -13.5)
+	metro_train.add_child(train)
+	metro_train.visible = false
+	add_child(metro_train)
+	_neon_strip("metro", hall + Vector3(0, 5.6, 17.2), Vector3(30, 0.3, 0.1))
+	for x in [-20.0, 0.0, 20.0]:
+		_batch.box("metro", hall + Vector3(x, 1.0, 4), Vector3(4, 2, 1.2), "crate")   # kiosks / benches
+		loot_points.append({"pos": hall + Vector3(x + 3, 0, 4), "tier": "high", "kind": "register"})
+	_props("metro", c + Vector3(0, 0, 45), 8, 60)
+	_lamp(hall + Vector3(0, 0, 25), Color("3de0ff"), "metro")
+
+
+func _rooftops(c: Vector3) -> void:
+	var roof := _building("rooftops", c + Vector3(0, 0, -10), 22, 22, 4, ["s", "w"], true, true, "tower")
+	extraction_points["heli"] = c + Vector3(-3, roof, -14)
+	_batch.box("rooftops", c + Vector3(-3, roof + 0.03, -14), Vector3(10, 0.06, 10), "neon_cyan", Vector3.ZERO, false)
+	_building("rooftops", c + Vector3(-55, 0, 40), 18, 20, 3, ["e", "s"], true)
+	_building("rooftops", c + Vector3(55, 0, 45), 20, 16, 2, ["w", "n"], true)
+	_building("rooftops", c + Vector3(50, 0, -55), 16, 16, 3, ["s"], false, true)
+	_props("rooftops", c, 8, 80)
+	_lamp(c + Vector3(-20, 0, 20), Color("ff3d7f"), "rooftops")
+
+
+func _apartments(c: Vector3) -> void:
+	var i := 0
+	for x in [-50.0, 0.0, 50.0]:
+		for z in [-45.0, 40.0]:
+			_building("apartments", c + Vector3(x, 0, z), 20, 18, 2 + (i % 2), ["s", "n"], i % 3 == 0, i == 1 or i == 4)
+			i += 1
+	for p in [Vector3(-25, 0, 0), Vector3(25, 0, -5), Vector3(-75, 0, 80)]:
+		_car("apartments", c + p, _rng.randf_range(0, 180))
+	_lamp(c + Vector3(0, 0, 0), Color("ffd27a"), "apartments")
+
+
+func _market(c: Vector3) -> void:
+	_batch.box("market", c + Vector3(0, 0.6, 0), Vector3(8, 1.2, 8), "wall")   # fountain block in the square
+	_neon_strip("market", c + Vector3(0, 1.25, 0), Vector3(8.2, 0.06, 8.2))
+	for i in 12:   # stalls in a ring: counter + roof
+		var a := i * TAU / 12.0
+		var p := c + Vector3(cos(a) * 32, 0, sin(a) * 32)
+		_batch.box("market", p + Vector3(0, 0.55, 0), Vector3(3, 1.1, 1.2), "stall", Vector3(0, -rad_to_deg(a), 0))
+		_batch.box("market", p + Vector3(0, 2.6, 0), Vector3(3.6, 0.15, 2.6), "awning", Vector3(0, -rad_to_deg(a), 0), false)
+		if i % 2 == 0:
+			loot_points.append({"pos": p + Vector3(cos(a) * -1.6, 0, sin(a) * -1.6), "tier": "high", "kind": "register"})
+	_building("market", c + Vector3(-60, 0, -60), 24, 18, 3, ["s", "e"], true, true)
+	_building("market", c + Vector3(62, 0, 58), 22, 18, 2, ["n", "w"])
+	_props("market", c + Vector3(0, 0, 60), 6, 40)
+	_lamp(c + Vector3(20, 0, -20), Color("ff3d7f"), "market")
+	_lamp(c + Vector3(-20, 0, 20), Color("3de0ff"), "market")
+
+
+func _nightclub(c: Vector3) -> void:
+	_building("nightclub", c + Vector3(0, 0, -15), 40, 30, 2, ["w", "s"], true, true, "club")
+	_neon_strip("nightclub", c + Vector3(-20.2, 4.0, -15), Vector3(0.1, 0.4, 26))
+	_neon_strip("nightclub", c + Vector3(0, 6.2, 0.2), Vector3(36, 0.3, 0.1))
+	_batch.box("nightclub", c + Vector3(10, 0.6, -24), Vector3(12, 1.2, 1.5), "stall")   # bar counter
+	loot_points.append({"pos": c + Vector3(10, 0, -22.5), "tier": "high", "kind": "register"})
+	for i in 8:   # parking lot
+		_car("nightclub", c + Vector3(-40 + (i % 4) * 7, 0, 45 + int(i / 4) * 10), 90.0)
+	_props("nightclub", c + Vector3(50, 0, 40), 6, 30)
+	_lamp(c + Vector3(-30, 0, 10), Color("ff3d7f"), "nightclub")
+	_lamp(c + Vector3(30, 0, 30), Color("3de0ff"), "nightclub")
+
+
+func _containers(c: Vector3) -> void:
+	var colors := ["container_red", "container_blue", "container_green"]
+	var k := 0
+	for row in range(-70, 71, 20):
+		for col in range(-75, 76, 15):
+			if _rng.randf() < 0.3:
+				continue
+			var turned := _rng.randf() < 0.3
+			var size := Vector3(2.4, 2.6, 6.0) if turned else Vector3(6.0, 2.6, 2.4)
+			var p := c + Vector3(col, 1.3, row)
+			_batch.box("containers", p, size, colors[k % 3])
+			if _rng.randf() < 0.25:
+				_batch.box("containers", p + Vector3(0, 2.6, 0), size, colors[(k + 1) % 3])
+			if k % 4 == 0:
+				loot_points.append({"pos": p + Vector3(0, -1.3, 2.5), "tier": "low", "kind": "floor"})
+			k += 1
+	for leg in [Vector3(-6, 0, -4), Vector3(6, 0, -4), Vector3(-6, 0, 4), Vector3(6, 0, 4)]:   # crane
+		_batch.box("containers", c + Vector3(40, 9, -80) + leg, Vector3(0.8, 18, 0.8), "crane")
+	_batch.box("containers", c + Vector3(40, 18.5, -80), Vector3(30, 1.2, 10), "crane")
+	_lamp(c + Vector3(0, 0, 0), Color("ffd27a"), "containers")
+
+
+func _fish_market(c: Vector3) -> void:
+	_building("fish_market", c + Vector3(0, 0, -10), 70, 26, 1, ["n", "s", "e", "w"], false, false, "market_hall")
+	_batch.box("fish_market", c + Vector3(0, 3.1, -10), Vector3(70, 0.25, 26), "floor")   # hall roof
+	for i in 6:   # fish counters
+		var p := c + Vector3(-28 + i * 11, 0, -10)
+		_batch.box("fish_market", p + Vector3(0, 0.5, 0), Vector3(6, 1.0, 2), "stall")
+		loot_points.append({"pos": p + Vector3(0, 0, 2.2), "tier": "medium", "kind": "register" if i % 2 == 0 else "floor"})
+	for i in 3:
+		_car("fish_market", c + Vector3(-30 + i * 25, 0, 40), 0.0)   # delivery trucks
+	_props("fish_market", c + Vector3(0, 0, 45), 8, 50)
+	_lamp(c + Vector3(0, 0, 25), Color("9fb4ff"), "fish_market")
+
+
+func _docks(c: Vector3) -> void:
+	_building("docks", c + Vector3(-45, 0, -40), 30, 16, 2, ["s", "e"], false, true, "warehouse")
+	_building("docks", c + Vector3(40, 0, -50), 26, 16, 1, ["s", "w"])
+	_props("docks", c + Vector3(0, 0, 30), 14, 60)
+	# Pier into the water at the east end; the boat extraction waits at its tip.
+	var pier := Vector3(c.x + 30, 0, WATER_Z + 15)
+	_batch.box("docks", pier + Vector3(0, -0.15, 0), Vector3(8, 0.3, 30), "pier")
+	_batch.box("docks", pier + Vector3(-4.2, 0.5, 0), Vector3(0.3, 1.0, 30), "wall")
+	_batch.box("docks", pier + Vector3(4.2, 0.5, 0), Vector3(0.3, 1.0, 30), "wall")
+	_batch.box("docks", pier + Vector3(0, 0.5, 15.2), Vector3(8, 1.0, 0.3), "wall")
+	_batch.box("docks", pier + Vector3(0, -0.3, 22), Vector3(4, 1.2, 9), "boat", Vector3.ZERO, false)
+	extraction_points["boat"] = pier + Vector3(0, 0, 10)
+	# The pier opening in the sea wall.
+	_lamp(pier + Vector3(3, 0, -10), Color("3de0ff"), "docks")

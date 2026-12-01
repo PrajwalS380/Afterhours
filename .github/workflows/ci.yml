@@ -60,6 +60,9 @@ jobs:
           godot --headless --path . --import 2>&1 | tee import.log
           tools/ci/check_log.sh import.log
 
+      - name: Compile every script (catches errors in scripts no scene loads yet)
+        run: godot --headless --path . --script res://tests/tools/compile_all.gd 2>&1 | tee compile.log; grep -q "0 failed" compile.log
+
       - name: Unit tests
         run: |
           set -o pipefail
@@ -84,6 +87,14 @@ jobs:
           godot --headless --fixed-fps 30 --path . res://tests/integration/bot_sim.tscn -- --seconds 120 2>&1 | tee botsim.log
           tools/ci/check_log.sh botsim.log
           grep -q "BOT SIM PASS" botsim.log
+
+      - name: LAST CALL smoke test + full 16-minute all-bot match simulation
+        run: |
+          godot --headless --path . res://game/modes/last_call/last_call.tscn --quit-after 150 2>&1 | tee lastcall.log
+          tools/ci/check_log.sh lastcall.log
+          godot --headless --fixed-fps 30 --path . res://tests/integration/last_call_sim.tscn -- --seed 11 2>&1 | tee lcsim.log
+          tools/ci/check_log.sh lcsim.log
+          grep -q "LC SIM PASS" lcsim.log
 
       - name: Export debug APK
         run: |
