@@ -30,7 +30,7 @@ Status key:
 | D-17 | Real-world meetups: app prepares and protects (checklists, check-ins); never auto-shares location. Partner venues later. | Recommended | |
 | D-18 | Name of the in-game phone app. | Open | Suggestions: **Nightline**, **AH Phone**, **Signal Flare**. |
 | D-19 | Languages at launch: English first, Hindi next, regional later. | Assumed | |
-| D-20 | Playtest group: owner's friends with Android phones (4–12 people). | Open | Needed from Stage 1. |
+| D-20 | Playtest group: owner's friends with Android phones (4–12 people). | Open | Needed from Stage 1. **Recommended addition:** the group must include at least one **mid-range** phone (≈6 GB RAM, Snapdragon 6/7-series or Dimensity 7000-class) and one **budget** phone (≈4 GB RAM), because the owner's phone is flagship-class (D-29) and gate G1 must judge performance on phones players actually own. |
 | D-21 | Repository is **private** (safety logic, anti-cheat and dating design stay non-public). Builds kept lean to fit GitHub's 2,000 free private-repo minutes/month: cached Godot templates, arm64 only, APK built only on PRs to `main`. | Confirmed | Repo switched to private by the owner on 2026-12-01 (verified via GitHub API). |
 | D-22 | Android application ID: **`com.afterhoursgame.app`** (release); dev builds **`com.afterhoursgame.app.dev`**. | Confirmed | Permanent once published on Google Play. Checked 2026-12-01: Google Play returns "not found" (404) for both IDs (control `com.whatsapp` returned 200). Re-check just before the first Play upload (Stage 2). |
 | D-23 | A **debug-only** signing key is committed (`tools/android/afterhours-debug.keystore`) so every CI APK installs over the previous one. The release key will only ever be a GitHub secret. | Confirmed | Debug keys cannot publish to Google Play. `.gitignore` blocks all other keystores. CI checks every APK is signed with this key. |
@@ -39,8 +39,8 @@ Status key:
 | D-26 | Android builds are **64-bit (arm64-v8a) only**. | Confirmed | Smaller APK; Google Play requires 64-bit anyway. Excludes rare 32-bit-only Android Go phones. CI enforces it. |
 | D-27 | Stage 0 scope: device-ID sign-in (**dev builds only**; Google sign-in stays Stage 2, ACC-002); one always-running game server instead of an allocator; **allocator (OPS-008) and Sentry (OPS-010) in Stage 1**. | Confirmed | OPS-007's "restart without killing matches" is delivered with OPS-008, since no matches exist in Stage 0. |
 | D-28 | One branch per story (e.g. `stage0/ops-001-skeleton`), one PR each, tests in CI, every PR produces an installable APK. | Confirmed | Exception: OPS-001 + OPS-002 share one PR because the first APK needs both the project and the build pipeline. |
-| D-30 | Game-server Docker images are **not pushed to GitHub Container Registry**. CI builds and tests the images on every PR; the deploy (OPS-007) copies the CI-built arm64 server binary to the VM and builds the image there. | Recommended | Changes OPS-004's "publish to GHCR" criterion. Why: private repos get 500 MB free package/artifact storage; each server version adds ~140 MB (two architectures), so GHCR would fill up after ~3 merges and then either fail or need a paid plan. Building on the VM costs ₹0 and takes seconds (the image has no build steps). |
-| D-29 | Main test device: owner's phone — model, Android version and RAM **not yet provided**. | Open | Needed to set quality-tier targets (GFX-001) and for the Stage 0 exit test. |
+| D-30 | Game-server Docker images are **not pushed to GitHub Container Registry** (revisit when the game runs on several servers — allocator fleet / gate G2). CI builds and tests the images on every PR; the deploy (OPS-007) copies the CI-built arm64 server binary to the VM and builds the image there. | Recommended | Changes OPS-004's "publish to GHCR" criterion. Why: private repos get 500 MB free package/artifact storage; each server version adds ~140 MB (two architectures), so GHCR would fill up after ~3 merges and then either fail or need a paid plan. Building on the VM costs ₹0 and takes seconds (the image has no build steps). |
+| D-29 | Main test device: owner's **iQOO Neo9 Pro** (model I2304) — Snapdragon 8 Gen 2, 8 GB RAM (+8 GB virtual), 256 GB, OriginOS 6 / **Android 16** (software PD2338CF_EX_A_16.2.16, security patch 2026-10-01). Reference device for the **High** quality tier. | Confirmed | Flagship-class: good for building the realistic look, but NOT representative of most Indian players — see D-20. |
 
 ## Technology (delegated to Claude: "Tech stack you decide")
 
@@ -82,3 +82,4 @@ Status key:
 - 2026-12-01 — OPS-005: T-14, T-15, T-16 (Delegated) added.
 - 2026-12-01 — OPS-006: T-17 (Delegated) added.
 - 2026-12-01 — OPS-007: T-18 (Delegated) added.
+- 2026-12-01 — D-29 confirmed (owner's iQOO Neo9 Pro, Android 16). D-20 mid-range/budget phone requirement recommended. D-30 revisit point noted.
