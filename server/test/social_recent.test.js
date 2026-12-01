@@ -39,6 +39,7 @@ const nk = {
     objs.forEach((o) => { store[k(o)] = { ...JSON.parse(JSON.stringify(o)), version: "v" + (++ver) }; });
   },
   storageList: () => ({ objects: [] }),
+  storageDelete: (keys) => keys.forEach((x) => { delete store[k(x)]; }),
   uuidv4: () => "aaaaaaaa-0000-0000-0000-" + String(++n).padStart(12, "0"),
   accountUpdateId: () => {},
 };

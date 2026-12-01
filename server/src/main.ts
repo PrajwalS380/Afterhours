@@ -42,6 +42,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("chemistry_get", rpcChemistryGet);
   // B-5: delete account (social/delete.ts)
   initializer.registerRpc("account_delete", rpcAccountDelete);
+  // B-6: chat between connections (social/chat.ts)
+  initializer.registerRpc("chat_send", rpcChatSend);
+  initializer.registerRpc("chat_history", rpcChatHistory);
+  initializer.registerRpc("chat_threads", rpcChatThreads);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   // In a top-level try (Nakama still finds it there) because older test fakes have no such hook.
   try {
