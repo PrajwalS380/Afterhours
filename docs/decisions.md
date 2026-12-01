@@ -106,6 +106,7 @@ Status key:
 | G4 | Monetization on | After retention data from closed beta | Price points, membership, store live. |
 
 ## Change history
+- 2026-12-01 — Agent B task board extended (B-6 … B-17: chat, notifications, progression, party, live-ops, moderation, Trust Level, reveal, dates, wallet, crews, export).
 - 2026-12-01 — T-34 delegated (two-agent working agreement, docs/team/).
 - 2026-12-01 — D-33 recommendation added (b: LAST CALL TPP-only for now); still Open for the owner. Roadmap Stage 1 status updated.
 - 2026-12-01 — T-33 delegated (server-side cleaning of team events and names, spam limit).
