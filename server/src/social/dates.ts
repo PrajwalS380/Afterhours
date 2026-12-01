@@ -175,6 +175,7 @@ function rpcDateRespond(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const addId = function (v: { [key: string]: any }) { v.ids = (socIsArray(v.ids) ? v.ids : []).concat([date.id]).slice(-50); };
   socUpdate(nk, [{ userId: me, key: "dates", edit: addId }, { userId: inv.from, key: "dates", edit: addId }]);
   socNotify(nk, inv.from, "date_accepted", me, { date_id: date.id, at: date.at });
+  socMemoryDate(nk, inv.from, me, String(inv.spot), Number(inv.at));   // B-21
   return JSON.stringify({ ok: true, date: socDateView(nk, date, me) });
 }
 

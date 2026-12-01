@@ -56,6 +56,7 @@ As a pair, we want a shared album of our moments so that our story is kept.
 - Priority: P1 · Stage: 4
 - AC:
   - Auto entries: first match, first date, milestones; deleted if connection removed.
+  - *(B-21, server: entries for connecting, agreed dates (first marked), Chemistry / matches / extractions milestones; deleted on removal, block or account deletion (D-131).)*
 
 ### DATE-010 — Relationship status
 As a pair, we want to set Dating or Exclusive together so that it reflects our relationship.

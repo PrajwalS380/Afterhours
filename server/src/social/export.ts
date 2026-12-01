@@ -95,6 +95,7 @@ function rpcAccountExport(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
     restrictions: socItems(read("bans")).map(function (b: any) { return { feature: b.feature, until: b.until, reason: b.reason, at: b.at }; }),
     warnings: socItems(read("warnings")),
     discovery: { mode: socDiscovery(nk, me).mode, prefs: socDiscovery(nk, me).prefs },
+    memory_books: socExportMemories(nk, me),   // B-21
     matchmaking_strikes: socItems({ items: read("leaver").strikes }).map(function (s: any) { return { at: s.at, kind: s.kind, match_id: s.match_id }; }),
     notifications: socItems(read("notifications")).map(function (x: any) { return { type: x.type, at: x.at, read: x.read }; }),
     wallet: wallet,
