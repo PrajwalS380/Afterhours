@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-01 — B-5 Delete account
+- **Done** (PR #39). `account_delete {confirm: "DELETE"}` → `{ok}`. After it, the app should sign out (the session stops working).
+- **Decision proposed (Recommended):** D-109 — what is removed, what stays anonymous, and what is kept 180 days by law (reports), with a tombstone.
+- **Questions for the owner:**
+  1. Is **immediate** deletion right, or do you want a grace period (e.g. 7 days to change your mind)?
+  2. A lawyer should confirm the 180-day report retention (IT Rules 2021, Rule 3(1)(h)) before launch.
+- **For the Lead:**
+  1. The confirmation screen ("type DELETE") and the **web deletion page** Google Play requires (ACC-009).
+  2. (Done myself, no action needed:) Nakama's own `DELETE /v2/account` now runs the same cleanup first. It's a before-delete hook in my block, checked against a local Nakama 3.42.0: deletion works and no orphaned storage is left.
+
 ## 2026-12-01 — B-4 Vouches and Chemistry v1
 - **Done** (PR #38). New RPCs:
   - `vouch_give {target, match_id, category}`;

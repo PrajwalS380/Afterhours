@@ -81,7 +81,7 @@ There is no UI in these tasks: the Lead builds the screens later.
 **Tests:** `server/test/social_trust.test.js`.
 
 ## B-5 · Delete account (privacy)
-**Status:** To do (after B-4)
+**Status:** Done — PR #39
 **Story:** ACC-009: `docs/user-stories/02-onboarding-account.md`. Also read `docs/safety-and-compliance.md` (data retention).
 
 **Build:**

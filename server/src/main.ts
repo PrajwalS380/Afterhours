@@ -40,12 +40,20 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("vouch_give", rpcVouchGive);
   initializer.registerRpc("vouch_summary", rpcVouchSummary);
   initializer.registerRpc("chemistry_get", rpcChemistryGet);
+  // B-5: delete account (social/delete.ts)
+  initializer.registerRpc("account_delete", rpcAccountDelete);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   // In a top-level try (Nakama still finds it there) because older test fakes have no such hook.
   try {
     initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   } catch (e) {
     logger.error("Social: before-update-account hook not registered: %s", String(e));
+  }
+  // B-5: Nakama's own account deletion runs the social cleanup first.
+  try {
+    initializer.registerBeforeDeleteAccount(beforeDeleteAccountSocial);
+  } catch (e) {
+    logger.error("Social: before-delete-account hook not registered: %s", String(e));
   }
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
