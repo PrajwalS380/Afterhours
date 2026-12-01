@@ -63,6 +63,14 @@ func _build_ui() -> void:
 	last_call.pressed.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
 	box.add_child(last_call)
 
+	var online := Button.new()
+	online.text = "LAST CALL online (dev server)"
+	online.custom_minimum_size = Vector2(460, 80)
+	online.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	online.add_theme_font_size_override("font_size", 26)
+	online.pressed.connect(_on_online_pressed)
+	box.add_child(online)
+
 	var training := Button.new()
 	training.text = "Training Range"
 	training.custom_minimum_size = Vector2(420, 96)
@@ -108,6 +116,19 @@ func _on_connect_pressed() -> void:
 	_error_label.text = problem
 	_connect_button.disabled = false
 	_connect_button.text = "Reconnect"
+
+
+## Online LAST CALL (Step 1.7): sign in, get the game server from Nakama, connect, then open the match.
+func _on_online_pressed() -> void:
+	_error_label.text = ""
+	NetService.player_name = "Player-" + BackendService.get_device_id().right(4)
+	var problem: String = await DevConnect.run()
+	if not problem.is_empty():
+		_error_label.text = problem
+		return
+	var LastCallScene := load("res://game/modes/last_call/last_call.gd")
+	LastCallScene.online_next = true
+	get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
 
 
 func _on_status_changed(_status: int, _message: String) -> void:

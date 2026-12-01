@@ -1,0 +1,320 @@
+class_name ClientMatch
+extends Node3D
+## The phone's side of an online LAST CALL match (Step 1.7, CBT-002/003, T-26).
+##   • Your body is PREDICTED: your commands apply instantly, and are sent to the server. When the server's
+##     answer for an older tick disagrees, the body snaps to the server and the unanswered commands are
+##     replayed on top — invisible on good networks, no rubber-banding on bad ones.
+##   • Everyone else is a PUPPET drawn ~100 ms in the past, smoothly between two snapshots.
+##   • Damage, pickups, meds, extraction and results come only from the server.
+
+signal joined
+signal announced(text: String, kind: String)
+signal team_message(from: String, text: String, kind: String, pos: Vector3)
+signal results(results: Dictionary)
+signal lobby(players: int, needed: int, starts_in: float)
+signal hit_confirmed(shot: Dictionary)
+signal rescued_seat(seat: int)
+signal rejected(text: String)
+
+const PlayerScene := preload("res://game/actors/player.tscn")
+const INTERP_TICKS := 3.0              ## draw others 100 ms behind the newest snapshot
+const CORRECT_THRESHOLD := 0.08        ## m of disagreement before we correct
+const SEND_REDUNDANCY := 3             ## each packet repeats the last 3 commands (survives packet loss)
+const DT := 1.0 / 30.0
+
+var input_source: Callable             ## returns this tick's InputCommand (LocalInput.build_command / a bot)
+var with_environment := true
+var seat := -1
+var map: HarbourMap
+var rules: LastCallRules               ## a mirror: fields set from the server, never stepped here
+var bodies: Array[PlayerBody] = []
+var me: PlayerBody
+var joined_ok := false
+var latest_tick := 0
+var snapshots_received := 0
+var corrections := 0
+var correction_total := 0.0
+
+var _loot := {}                        ## net id → LootItem
+var _snaps: Array = []                 ## recent snapshots, oldest first
+var _history: Array = []               ## [{tick, cmd, pos}] commands not yet confirmed
+var _sent: Array[InputCommand] = []
+var _client_tick := 0
+var _placed := false                   ## first snapshot places your body (not counted as a correction)
+var _render_tick := 0.0
+
+
+func _ready() -> void:
+	NetService.packet_received.connect(_on_packet)
+	NetService.event_received.connect(_on_event)
+
+
+# ---------------------------------------------------------------- reliable events
+
+func _on_event(_peer: int, ev: Dictionary) -> void:
+	match str(ev.get("type", "")):
+		"join": _on_join(ev)
+		"lobby": lobby.emit(int(ev.players), int(ev.needed), float(ev.starts_in))
+		"full": rejected.emit(str(ev.get("text", "")))
+		"announce": announced.emit(str(ev.text), str(ev.kind))
+		"loot": _spawn_loot(int(ev.id), str(ev.item), ev.pos, int(ev.amount))
+		"loot_gone":
+			var l: LootItem = _loot.get(int(ev.id))
+			if l and is_instance_valid(l):
+				l.queue_free()
+			_loot.erase(int(ev.id))
+		"state":
+			if rules:
+				rules.alerts = ev.get("alerts", [])
+				for id in ev.get("vaults_open", []):
+					_open_vault(str(id))
+				for team in ev.get("payphone_used", []):
+					rules.payphone_used[team] = true
+		"results": results.emit(ev.results)
+		"rescued": rescued_seat.emit(int(ev.seat))
+		"chat", "ping":
+			team_message.emit(str(ev.get("from", "")), str(ev.get("text", "")), str(ev.type), ev.get("pos", Vector3.INF))
+
+
+func _on_join(ev: Dictionary) -> void:
+	if joined_ok:
+		return   # a reconnect: keep the world we already have
+	seat = int(ev.seat)
+	map = HarbourMap.new()
+	add_child(map)
+	map.build(2026)
+	if with_environment:
+		map.palette.night_environment()
+	var names: Array = ev.names
+	for i in names.size():
+		var b: PlayerBody = PlayerScene.instantiate()
+		b.display_name = "You" if i == seat else str(names[i])
+		b.team = i / LastCallConfig.TEAM_SIZE
+		b.shooter_id = i + 1
+		b.authority = false
+		b.puppet = i != seat
+		add_child(b)
+		b.global_position = HarbourMap.INSERTIONS[0]
+		b.set_visor_color(LastCallMatch.TEAM_COLORS[b.team])
+		bodies.append(b)
+	me = bodies[seat]
+	me.give_weapon(load(LastCallConfig.START_WEAPON))
+	rules = LastCallRules.new()
+	rules.set_physics_process(false)
+	add_child(rules)
+	rules.map = map
+	rules.bodies = bodies
+	rules.cut_order.assign(ev.cut_order)
+	for e in LastCallConfig.EXTRACTIONS:
+		rules.seats[e.id] = int(e.seats)
+		rules.open_now[e.id] = false
+	rules.time = float(ev.time)
+	for item in ev.loot:
+		_spawn_loot(int(item[0]), str(item[1]), item[2], int(item[3]))
+	for id in ev.get("vaults_open", []):
+		_open_vault(str(id))
+	_render_tick = float(ev.tick)
+	joined_ok = true
+	joined.emit()
+
+
+func _spawn_loot(id: int, item: String, pos: Vector3, amount: int) -> void:
+	if _loot.has(id) and is_instance_valid(_loot[id]):
+		return
+	var l := LootItem.spawn(self, item, pos, amount)
+	l.net_id = id
+	_loot[id] = l
+
+
+func _open_vault(id: String) -> void:
+	if rules.vault_open.has(id):
+		return
+	rules.vault_open[id] = true
+	for v in map.vaults:
+		if v.id == id:
+			(v.door as Node3D).visible = false
+			(v.door as StaticBody3D).collision_layer = 0
+
+
+# ---------------------------------------------------------------- your commands (prediction)
+
+func _physics_process(_dt: float) -> void:
+	if not joined_ok:
+		return
+	_client_tick += 1
+	_advance_render_clock()
+	if input_source.is_valid() and not me.is_out():
+		var cmd: InputCommand = input_source.call()
+		cmd.tick = _client_tick
+		cmd.view_tick = int(_render_tick)
+		me.apply_command(cmd, DT)
+		_history.append({"tick": cmd.tick, "cmd": cmd, "pos": me.global_position})
+		_sent.append(cmd)
+		while _sent.size() > SEND_REDUNDANCY:
+			_sent.pop_front()
+		NetService.send_packet(1, NetProtocol.encode_commands(_sent))
+	_update_puppets()
+
+
+func _advance_render_clock() -> void:
+	var target := float(latest_tick) - INTERP_TICKS
+	if absf(target - _render_tick) > 8.0:
+		_render_tick = target
+	else:
+		_render_tick += 1.0 + clampf((target - _render_tick) * 0.1, -0.3, 0.3)
+
+
+# ---------------------------------------------------------------- snapshots
+
+func _on_packet(_peer: int, data: PackedByteArray) -> void:
+	if not joined_ok or data.is_empty() or data[0] != NetProtocol.SNAP:
+		return
+	var snap := NetProtocol.decode_snapshot(data)
+	if snap.is_empty() or snap.tick <= latest_tick:
+		return
+	latest_tick = snap.tick
+	snapshots_received += 1
+	_snaps.append(snap)
+	while _snaps.size() > 20:
+		_snaps.pop_front()
+	_apply_match_state(snap)
+	if snap.has("self"):
+		_apply_self(snap)
+	_apply_shots(snap)
+
+
+func _apply_match_state(snap: Dictionary) -> void:
+	rules.time = snap.time
+	var ids: Array = HarbourMap.RISK.keys()
+	for i in ids.size():
+		if snap.cuts & (1 << i) and not rules.cut_sectors.has(ids[i]):
+			rules.apply_cut(ids[i])
+	for i in LastCallConfig.EXTRACTIONS.size():
+		var e: Dictionary = LastCallConfig.EXTRACTIONS[i]
+		rules.open_now[e.id] = snap.open & (1 << i) != 0
+		rules.seats[e.id] = snap.seats[i]
+	if map.metro_train:
+		map.metro_train.visible = rules.open_now["metro"] or rules.open_now["last_call"]
+
+
+## Server-confirmed state of your own body: reconcile position, copy health/inventory.
+func _apply_self(snap: Dictionary) -> void:
+	var s: Dictionary = snap.self
+	var server: Dictionary = snap.bodies[seat]
+	me.set_net_state(server.crouch, server.life, server.extracted)
+	# Position: compare with what we predicted for the same command.
+	var ack: int = snap.ack
+	if not _placed:
+		_placed = true
+		me.global_position = server.pos
+		me.rotation.y = server.yaw
+		me.reset_physics_interpolation()
+		_history.clear()
+		return _apply_self_state(s)
+	var predicted = null
+	while not _history.is_empty() and _history[0].tick <= ack:
+		var h: Dictionary = _history.pop_front()
+		if h.tick == ack:
+			predicted = h.pos
+	if predicted != null and me.is_alive():
+		var err: float = (predicted as Vector3).distance_to(server.pos)
+		if err > CORRECT_THRESHOLD:
+			corrections += 1
+			correction_total += err
+			me.global_position = server.pos
+			me.velocity = s.vel
+			me.replaying = true
+			for h in _history:   # replay what the server hasn't seen yet
+				me.apply_command(h.cmd, DT)
+				h.pos = me.global_position
+			me.replaying = false
+	elif not me.is_alive():
+		me.global_position = server.pos
+	_apply_self_state(s)
+
+
+## Health, weapons and inventory: the server's word.
+func _apply_self_state(s: Dictionary) -> void:
+	me.vitals.health = s.health
+	me.vitals.down_health = s.down_health
+	me.vitals.bleed_left = s.bleed
+	me.vitals.revive_progress = s.revive
+	var ids := []
+	for w in me.weapons:
+		ids.append(w.data.id)
+	var server_ids := (s.weapons as Array).map(func(w: Dictionary) -> String: return w.id)
+	if ids != server_ids:
+		me.weapons.clear()
+		for id in server_ids:
+			me.give_weapon(load(NetProtocol.WEAPON_PATHS[id]))
+	for i in mini(me.weapons.size(), s.weapons.size()):
+		me.weapons[i].ammo = s.weapons[i].ammo
+	me.current_slot = clampi(s.slot, 0, maxi(me.weapons.size() - 1, 0))
+	var w := me.current_weapon()
+	if w:
+		w.reload_left = s.reload_left
+	me.inventory.infinite_ammo = s.infinite
+	me.inventory.ammo = s.ammo
+	me.inventory.vest_level = s.vest
+	me.inventory.helmet_level = s.helmet
+	me.inventory.cash = s.cash
+	me.inventory.meds = s.meds
+	me.using_med = s.using_med
+	me.use_left = s.use_left
+	me.carried_tags.clear()
+	for i in s.tags:
+		me.carried_tags.append(bodies[seat ^ 1])
+	if s.extract_progress > 0.0:
+		rules.extract_progress[me] = s.extract_progress
+	else:
+		rules.extract_progress.erase(me)
+
+
+func _apply_shots(snap: Dictionary) -> void:
+	for shot in snap.shots:
+		if shot.seat == seat:
+			if shot.damage > 0:
+				hit_confirmed.emit({"position": shot.pos, "zone": shot.zone, "damage": float(shot.damage),
+					"killed": shot.killed, "distance": me.global_position.distance_to(shot.pos), "hit": true})
+			continue   # your own shots were already heard and seen when you fired
+		var b: PlayerBody = bodies[shot.seat]
+		var w := b.current_weapon()
+		b.shot_fired.emit({"position": shot.pos, "zone": shot.zone, "damage": float(shot.damage), "killed": shot.killed,
+			"weapon": w.data.id if w else "kestrel_ar", "hit": true, "distance": b.global_position.distance_to(shot.pos)})
+
+
+## Others: drawn between the two snapshots around our (slightly delayed) render time.
+func _update_puppets() -> void:
+	if _snaps.size() < 2:
+		return
+	var a: Dictionary = _snaps[0]
+	var b: Dictionary = _snaps[-1]
+	for i in range(_snaps.size() - 1):
+		if _snaps[i].tick <= _render_tick and _snaps[i + 1].tick >= _render_tick:
+			a = _snaps[i]
+			b = _snaps[i + 1]
+			break
+	var span := maxf(float(b.tick - a.tick), 1.0)
+	var t := clampf((_render_tick - a.tick) / span, 0.0, 1.0)
+	for i in bodies.size():
+		if i == seat or i >= a.bodies.size():
+			continue
+		var p := bodies[i]
+		var sa: Dictionary = a.bodies[i]
+		var sb: Dictionary = b.bodies[i]
+		p.set_net_state(sb.crouch, sb.life, sb.extracted)
+		p.global_position = (sa.pos as Vector3).lerp(sb.pos, t)
+		p.rotation.y = lerp_angle(sa.yaw, sb.yaw, t)
+		p.pitch = lerpf(sa.pitch, sb.pitch, t)
+		p.is_ads = sb.ads
+		p.is_sprinting = sb.sprint
+		p.sync_hitboxes()
+		if sb.weapon != "" and (p.weapons.is_empty() or p.current_weapon().data.id != sb.weapon):
+			p.weapons.clear()
+			p.current_slot = 0
+			p.give_weapon(load(NetProtocol.WEAPON_PATHS[sb.weapon]))
+
+
+## Average size of server corrections so far (m) — for tests and the performance overlay.
+func average_correction() -> float:
+	return correction_total / maxf(corrections, 1)

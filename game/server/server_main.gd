@@ -22,3 +22,9 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	print("SERVER READY port=%d match=%s" % [port, match_id])
+	# Host an online LAST CALL match (Step 1.7). --humans: players to wait for; --lobby-wait: seconds.
+	var host := ServerMatch.new()
+	host.humans_expected = int(args.get("humans", 2))
+	host.lobby_wait = float(args.get("lobby-wait", 20.0))
+	host.match_seed = int(args.get("seed", 0))
+	add_child(host)

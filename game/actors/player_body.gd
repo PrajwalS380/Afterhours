@@ -59,6 +59,12 @@ var ads_amount := 0.0                ## 0 = hip, 1 = fully aiming down sights
 var is_ads := false
 var reviving: PlayerBody = null      ## teammate this body is reviving right now (for HUD)
 var extracted := false               ## left the match safely (LAST CALL extraction)
+## Online roles (Step 1.7). authority = this copy decides damage, pickups, meds and revives (offline or
+## the server). A predicted body (your own, on your phone) only moves/aims/shoots for feel; a puppet
+## (everyone else on your phone) is placed from server snapshots and never simulated.
+var authority := true
+var puppet := false
+var replaying := false               ## re-simulating old commands after a server correction: no effects
 var interact_held := false           ## INTERACT held this tick (vault terminals, payphones)
 var carried_tags: Array[PlayerBody] = []   ## eliminated teammates' tags (Payphone Rescue)
 var _step_distance := 0.0
@@ -94,7 +100,7 @@ func _ready() -> void:
 # ---------------------------------------------------------------- the per-tick rule
 
 func apply_command(cmd: InputCommand, dt: float) -> void:
-	if vitals.life == Vitals.Life.DEAD or extracted:
+	if vitals.life == Vitals.Life.DEAD or extracted or puppet:
 		return
 	var pressed := cmd.buttons & ~_prev_buttons   # buttons that went down this tick
 	_prev_buttons = cmd.buttons
@@ -105,7 +111,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	rotation.y = cmd.yaw
 	pitch = clampf(cmd.pitch, -Tuning.MAX_PITCH, Tuning.MAX_PITCH)
 
-	if downed_now:
+	if downed_now and authority:
 		var being_revived := Engine.get_physics_frames() - _revive_frame <= 1
 		if vitals.tick(dt, being_revived) == Vitals.Life.DEAD:
 			_die(null)
@@ -120,7 +126,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 
 	# Reviving: hold Interact next to a downed teammate, standing still and not shooting.
 	reviving = null
-	if not downed_now and cmd.is_held(InputCommand.Flag.INTERACT) and not cmd.is_held(InputCommand.Flag.FIRE):
+	if authority and not downed_now and cmd.is_held(InputCommand.Flag.INTERACT) and not cmd.is_held(InputCommand.Flag.FIRE):
 		var target := downed_teammate_in_reach()
 		if target:
 			reviving = target
@@ -128,7 +134,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 			if target.receive_revive(dt, self):
 				reviving = null
 
-	if not downed_now:
+	if not downed_now and authority:
 		_item_tick(cmd, pressed, dt)
 
 	var weapon := current_weapon()
@@ -164,8 +170,10 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 
 	var before := global_position
 	move_and_slide()
-	_footsteps(before, downed_now)
-	if not downed_now and using_med == "":
+	sync_hitboxes()
+	if not replaying:
+		_footsteps(before, downed_now)
+	if not downed_now and using_med == "" and not replaying:
 		_weapon_tick(cmd, pressed, dt)
 
 
@@ -269,6 +277,42 @@ func receive_revive(dt: float, by: PlayerBody) -> bool:
 		revived.emit(by)
 		return true
 	return false
+
+
+## Pushes the hit zones' current positions into the physics engine right now. Godot otherwise updates
+## them at the end of the frame, so a shot in the same tick would test where the body USED to be —
+## and lag compensation (which moves bodies back and forth inside one tick) would not work at all.
+func sync_hitboxes() -> void:
+	for hb in _hitboxes:
+		PhysicsServer3D.body_set_state(hb.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, hb.global_transform)
+
+
+## Online: apply the server's stance/life to a predicted or puppet body (Step 1.7).
+func set_net_state(crouch: bool, life: int, now_extracted: bool) -> void:
+	if now_extracted and not extracted:
+		extract()
+		return
+	var old_life := vitals.life
+	vitals.life = life
+	if life == Vitals.Life.DEAD:
+		visible = false
+		collision_layer = 0
+		for hb in _hitboxes:
+			hb.collision_layer = 0
+		return
+	if old_life == Vitals.Life.DEAD:
+		visible = true
+		collision_layer = 1 << (PLAYER_LAYER - 1)
+		for hb in _hitboxes:
+			hb.collision_layer = 1 << (Hitbox.LAYER - 1)
+	if life == Vitals.Life.DOWNED:
+		if old_life != Vitals.Life.DOWNED:
+			_apply_height(Tuning.DOWNED_HEIGHT)
+		return
+	var want := Stance.CROUCH if crouch else Stance.STAND
+	if want != stance or old_life != Vitals.Life.ALIVE:
+		stance = want
+		_apply_height(Tuning.CROUCH_HEIGHT if crouch else Tuning.STAND_HEIGHT)
 
 
 ## Team colour on the visor so friends and enemies are easy to tell apart.
@@ -409,7 +453,7 @@ func _fire_bullet(space: PhysicsDirectSpaceState3D, dir: Vector3, w: WeaponState
 		var hb := result.collider as Hitbox
 		var target := hb.target
 		var friendly := target is PlayerBody and (target as PlayerBody).team == team
-		if not friendly:   # friendly fire is off in LAST CALL (combat.md)
+		if not friendly and authority:   # friendly fire is off in LAST CALL; only the authority deals damage
 			var vest := 0
 			var helmet := 0
 			if target is PlayerBody:

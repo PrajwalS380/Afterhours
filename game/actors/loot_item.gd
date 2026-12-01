@@ -11,6 +11,11 @@ var item_id := ""
 var amount := -1                  ## -1 = the item table's default
 var respawn_after := 0.0          ## > 0: reappears this many seconds after being taken (ranges, practice)
 var owner_body: Node              ## tags: whose tag this is (only their team can carry it)
+var net_id := 0                   ## online: the server's id for this item (Step 1.7)
+
+## Online sync: the server tells phones when items disappear (taken) and come back (respawned).
+signal taken_away
+signal came_back
 var _spin := 0.0
 
 
@@ -72,10 +77,12 @@ func take() -> void:
 	if not is_in_group("loot"):
 		return
 	remove_from_group("loot")
+	taken_away.emit()
 	if respawn_after > 0.0:
 		visible = false
 		get_tree().create_timer(respawn_after, true, true).timeout.connect(func() -> void:
 			visible = true
-			add_to_group("loot"))
+			add_to_group("loot")
+			came_back.emit())
 	else:
 		queue_free()

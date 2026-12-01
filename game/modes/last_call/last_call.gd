@@ -3,11 +3,7 @@ extends Node3D
 ## 6 duos (you + a partner bot, and five bot duos) insert at separate points of the Harbour District.
 ## Scavenge Cash and gear, avoid the power cuts, take a seat on an extraction before 4:00 AM.
 
-const PlayerScene := preload("res://game/actors/player.tscn")
 const RigScene := preload("res://game/camera/camera_rig.tscn")
-const BOT_NAMES := ["Raven", "Kite", "Nova", "Echo", "Vandal", "Moth", "Juno", "Rook", "Sable", "Ash", "Wren"]
-const TEAM_COLORS := [Color("3de0ff"), Color("ff3d4f"), Color("ff9f1c"), Color("b16cff"), Color("7dff9a"), Color("ffe14d")]
-const LOOT_FILL := 0.75             ## share of floor loot spots that get an item
 const QUICK_CHAT := ["Need meds", "On my way", "Enemy here!", "Go extract!"]
 const PING_TIME := 12.0
 
@@ -16,6 +12,12 @@ const PING_TIME := 12.0
 @export var bot_difficulty_min := 0.3
 @export var bot_difficulty_max := 0.5
 
+## Set by the menu just before opening this scene for an online match (connection already open).
+static var online_next := false
+var online := false
+var client: ClientMatch
+var _waiting: Label
+var game: LastCallMatch
 var map: HarbourMap
 var rules: LastCallRules
 var player: PlayerBody
@@ -36,62 +38,31 @@ var _banner_timer := 0.0
 var _dark: ColorRect
 var _settings: SettingsPanel
 var _results: ResultsScreen
-var _rng := RandomNumberGenerator.new()
 var _chat_row: HBoxContainer
 var _pings: Array = []              ## {pos, until, node}
 var partner_brain: BotBrain
 
 
 func _ready() -> void:
+	if online_next:
+		online_next = false
+		online = true
+		_start_online()
+		return
 	if match_seed == 0:
 		match_seed = randi() % 1000000 + 1
-	_rng.seed = match_seed
-	map = HarbourMap.new()
-	add_child(map)
-	map.build(2026)   # the district layout is fixed; the match seed varies loot, insertions and cuts
-	map.palette.night_environment()
-	_spawn_teams()
-	_spawn_loot()
-	rules = LastCallRules.new()
-	add_child(rules)
-	rules.announced.connect(_on_announced)
-	rules.rescued.connect(func(who: PlayerBody, _by: PlayerBody) -> void:
-		if who == player:
-			rig.target = player
-			controller.body = player)
-	rules.match_ended.connect(_on_match_ended)
-	rules.start(match_seed, bodies, map)
-	_build_ui()
-	SceneFx.install(self, rig, player, bodies)
-
-
-# ---------------------------------------------------------------- setup (LC-003, LC-004)
-
-func _spawn_teams() -> void:
-	var insertions := HarbourMap.INSERTIONS.duplicate()
-	for i in range(insertions.size() - 1, 0, -1):
-		var j := _rng.randi_range(0, i)
-		var tmp: Vector3 = insertions[i]
-		insertions[i] = insertions[j]
-		insertions[j] = tmp
-	var n := 0
-	for team in LastCallConfig.TEAMS:
-		for seat in LastCallConfig.TEAM_SIZE:
-			var is_player := team == 0 and seat == 0
-			var body_name := "You" if is_player else ("%s (%sbot)" % [BOT_NAMES[n % BOT_NAMES.size()], "partner " if team == 0 else ""])
-			if not is_player:
-				n += 1
-			var b := _spawn_body(body_name, team, insertions[team] + Vector3(seat * 2.0 - 1.0, 0, 0))
-			if is_player:
-				player = b
-			elif team == 0:
-				partner = b
-				partner_brain = _add_brain(b, 0.55)
-				partner_brain.leader = player
-			else:
-				var brain := _add_brain(b, _rng.randf_range(bot_difficulty_min, bot_difficulty_max))
-				if seat == 1:
-					brain.leader = bodies[bodies.size() - 2]   # bot duos stick together
+	game = LastCallMatch.new()
+	game.bot_difficulty_min = bot_difficulty_min
+	game.bot_difficulty_max = bot_difficulty_max
+	add_child(game)
+	game.setup(match_seed)
+	map = game.map
+	rules = game.rules
+	bodies = game.bodies
+	brains = game.brains
+	player = game.seat_body(0)
+	partner = game.seat_body(1)
+	partner_brain = game.brain_of.get(partner)
 	rig = RigScene.instantiate()
 	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
 	add_child(rig)
@@ -101,104 +72,75 @@ func _spawn_teams() -> void:
 	controller.rig = rig
 	controller.yaw = player.rotation.y
 	add_child(controller)
+	rules.announced.connect(_on_announced)
+	rules.rescued.connect(func(who: PlayerBody, _by: PlayerBody) -> void:
+		if who == player:
+			rig.target = player
+			controller.body = player)
+	rules.match_ended.connect(_on_match_ended)
+	_build_ui()
+	SceneFx.install(self, rig, player, bodies)
 
 
-func _spawn_body(body_name: String, team: int, at: Vector3) -> PlayerBody:
-	var b: PlayerBody = PlayerScene.instantiate()
-	b.display_name = body_name
-	b.team = team
-	b.shooter_id = bodies.size() + 1
-	add_child(b)
-	b.global_position = at
-	b.rotation.y = atan2(at.x, at.z)   # face roughly towards the centre
-	b.reset_physics_interpolation()
-	b.set_visor_color(TEAM_COLORS[team])
-	b.give_weapon(load(LastCallConfig.START_WEAPON))
-	b.inventory.vest_level = LastCallConfig.START_VEST
-	for t in LastCallConfig.START_AMMO:
-		b.inventory.add_ammo(t, LastCallConfig.START_AMMO[t])
-	for m in LastCallConfig.START_MEDS:
-		b.inventory.add_med(m, LastCallConfig.START_MEDS[m])
-	bodies.append(b)
-	return b
+# ---------------------------------------------------------------- online (Step 1.7)
+
+func _start_online() -> void:
+	client = ClientMatch.new()
+	add_child(client)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_waiting = Label.new()
+	_waiting.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_waiting.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_waiting.add_theme_font_size_override("font_size", 30)
+	_waiting.text = "Connecting to LAST CALL…"
+	layer.add_child(_waiting)
+	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
+		_waiting.text = "Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)" % [players, needed, ceili(starts_in)])
+	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
+	client.joined.connect(_on_online_joined.bind(layer))
+	client.announced.connect(_on_announced)
+	client.results.connect(_on_match_ended)
+	client.team_message.connect(_on_team_message)
+	client.rescued_seat.connect(func(seat: int) -> void:
+		if seat == client.seat:
+			rig.target = player)
 
 
-func _add_brain(b: PlayerBody, difficulty: float) -> BotBrain:
-	b.inventory.infinite_ammo = true   # bots can't plan ammo yet (noted in D-38)
-	var brain := BotBrain.new()
-	brain.difficulty = difficulty
-	brain.use_navigation = true
-	brain.loot_hunting = true
-	brain.waypoints.assign(map.loot_points.map(func(p: Dictionary) -> Vector3: return p.pos).filter(func(v: Vector3) -> bool: return v.y < 1.0))
-	brain.objective_provider = _bot_objective
-	brain.view_range = LastCallConfig.BOT_VIEW_RANGE
-	brain.fov_deg = LastCallConfig.BOT_FOV_DEG
-	brain.reaction_bonus = LastCallConfig.BOT_REACTION_BONUS
-	add_child(brain)
-	brain.setup(b, b.shooter_id * 7919 + match_seed)
-	brains.append(brain)
-	return brain
+func _on_online_joined(waiting_layer: CanvasLayer) -> void:
+	waiting_layer.queue_free()
+	map = client.map
+	rules = client.rules
+	bodies = client.bodies
+	player = client.me
+	partner = client.bodies[client.seat ^ 1]
+	rig = RigScene.instantiate()
+	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
+	add_child(rig)
+	rig.target = player
+	controller = LocalInput.new()
+	controller.body = player
+	controller.drive = false          # ClientMatch predicts and sends the commands
+	controller.rig = rig
+	add_child(controller)
+	client.input_source = controller.build_command
+	_build_ui()
+	client.hit_confirmed.connect(func(shot: Dictionary) -> void: hud._on_shot(shot))
+	SceneFx.install(self, rig, player, bodies)
 
 
-func _spawn_loot() -> void:
-	for spot in map.loot_points:
-		match str(spot.kind):
-			"register":
-				LootItem.spawn(self, LastCallConfig.REGISTER_CASH, spot.pos, _rng.randi_range(300, 700))
-			"safe":
-				LootItem.spawn(self, LastCallConfig.SAFE_CASH, spot.pos, LastCallConfig.SAFE_CASH_AMOUNT)
-			_:
-				if _rng.randf() < LOOT_FILL:
-					LootItem.spawn(self, _weighted(LastCallConfig.LOOT_TABLES[spot.tier]), spot.pos)
+func _on_team_message(from: String, text: String, kind: String, pos: Vector3) -> void:
+	if kind == "ping" and pos != Vector3.INF:
+		_add_ping_marker(pos, false)
+		hud.feed("%s pinged a spot" % from)
+	else:
+		hud.feed("%s: %s" % [from, text])
 
 
-func _weighted(table: Dictionary) -> String:
-	var total := 0
-	for k in table:
-		total += int(table[k])
-	var roll := _rng.randi_range(1, total)
-	for k in table:
-		roll -= int(table[k])
-		if roll <= 0:
-			return k
-	return table.keys()[0]
-
-
-## Where the match wants a bot to go: an open extraction it can still reach, or out of the dark.
+## Kept for tools/tests: the match's bot objective logic.
 func _bot_objective(b: PlayerBody) -> Dictionary:
-	if rules == null:
-		return {}
-	var best := {}
-	var best_d := INF
-	for e in rules.extraction_status():
-		if e.seats <= 0:
-			continue
-		var d: float = b.global_position.distance_to(e.pos)
-		var travel := d / 5.0
-		var usable: bool = (e.open and travel + LastCallConfig.EXTRACT_HOLD < e.closes_in) or (not e.open and e.opens_in < 45.0 and travel < e.opens_in + 60.0)
-		if usable and d < best_d and (rules.time > 420.0 or d < 120.0):
-			best_d = d
-			best = {"pos": e.pos}
-	if not best.is_empty():
-		return best
-	var sector := HarbourMap.sector_at(b.global_position)
-	var warn := rules.next_cut()
-	var doomed := func(id: String) -> bool:
-		return rules.cut_sectors.has(id) or (not warn.is_empty() and warn.sector == id and warn.seconds < LastCallConfig.POWER_CUT_WARNING)
-	if doomed.call(sector):
-		# Run for the nearest sector that still has power and isn't next.
-		var safest := Vector3.ZERO
-		var nearest := INF
-		for id in HarbourMap.RISK:
-			if doomed.call(id):
-				continue
-			var centre := HarbourMap.sector_center(id)
-			var d := b.global_position.distance_to(centre)
-			if d < nearest:
-				nearest = d
-				safest = centre
-		return {"pos": safest}
-	return {}
+	return game.bot_objective(b) if game else {}
 
 
 # ---------------------------------------------------------------- UI
@@ -327,7 +269,11 @@ func _on_match_ended(results: Dictionary) -> void:
 	_results = ResultsScreen.new()
 	_layer.add_child(_results)
 	_results.show_results(results, "You")
-	_results.play_again.connect(func() -> void: get_tree().reload_current_scene.call_deferred())
+	_results.play_again.connect(func() -> void:
+		if online:
+			_to_menu()
+		else:
+			get_tree().reload_current_scene.call_deferred())
 	_results.back_to_menu.connect(_to_menu)
 
 
@@ -386,6 +332,18 @@ func _ping_at_crosshair() -> void:
 	var pos: Vector3 = hit.position if not hit.is_empty() else to
 	var enemy := not hit.is_empty() and hit.collider is Hitbox and (hit.collider as Hitbox).target is PlayerBody \
 		and ((hit.collider as Hitbox).target as PlayerBody).team != player.team
+	_add_ping_marker(pos, enemy)
+	hud.feed("You pinged %s" % ("an enemy" if enemy else "a spot"))
+	if online:
+		NetService.send_event_to_server({"type": "ping", "pos": pos, "enemy": enemy})
+		return
+	if partner_brain and not partner.is_out():
+		if not enemy:
+			partner_brain.order_move(pos)
+		_partner_says("On it!")
+
+
+func _add_ping_marker(pos: Vector3, enemy: bool) -> void:
 	var marker := Label3D.new()
 	marker.text = "▼ ENEMY" if enemy else "▼ PING"
 	marker.modulate = Color("ff3d4f") if enemy else Color("3de0ff")
@@ -396,11 +354,6 @@ func _ping_at_crosshair() -> void:
 	add_child(marker)
 	marker.global_position = pos + Vector3(0, 1.2, 0)
 	_pings.append({"pos": pos, "until": rules.time + PING_TIME, "node": marker})
-	hud.feed("You pinged %s" % ("an enemy" if enemy else "a spot"))
-	if partner_brain and not partner.is_out():
-		if not enemy:
-			partner_brain.order_move(pos)
-		_partner_says("On it!")
 
 
 func _build_chat_row() -> void:
@@ -426,7 +379,13 @@ func _build_chat_row() -> void:
 func _quick_chat(phrase: String) -> void:
 	_chat_row.visible = false
 	hud.feed("You: %s" % phrase)
-	if partner == null or partner.is_out():
+	if online:
+		if phrase == "Enemy here!":
+			_ping_at_crosshair()
+		else:
+			NetService.send_event_to_server({"type": "chat", "text": phrase})
+		return
+	if partner == null or partner.is_out() or partner_brain == null:
 		return
 	match phrase:
 		"Go extract!":
