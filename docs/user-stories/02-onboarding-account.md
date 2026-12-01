@@ -45,6 +45,7 @@ As a player, I want to pick a unique username so that people can recognize me wi
   - 3–16 chars, profanity filtered, unique.
   - Real names discouraged with a hint; first name only revealed via Slow Reveal.
   - One free change, later changes cost coins.
+  - *(Agent B, B-1: server side done — `username_check` / `username_set`; unique ignoring capitals, filtered, contact details refused; one free change, then once per 30 days until coins exist (D-100). The real-name hint is in the app: Lead.)*
 
 ### ACC-007 — Onboarding flow
 As a new player, I want a guided first session so that I learn the basics and play a match quickly.

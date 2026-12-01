@@ -1,0 +1,436 @@
+// Profiles, usernames, privacy and online status (Agent B task B-1: PRO-001, PRO-005, PRO-007, ACC-006).
+// Decisions: D-100 (usernames), D-101 (privacy defaults), D-102 (online status), T-100 (storage & Nakama account).
+//
+// RPCs (signed-in players):
+//   username_check {name}           → {available, reason?, message?}
+//   username_set {name}             → {ok, username, next_change_at?}
+//   profile_get {user_id?}          → own profile (no user_id), or {found: false} / another player's public profile
+//   profile_update {avatar_id?, vibe?, favorite_mode?} → {ok, profile}
+//   privacy_get                     → {online_status, crew, match_history, connection_requests}
+//   privacy_set {…same fields…}     → {ok, privacy}
+//   presence_update {status}        → {ok}   status: online | in_match | away | invisible
+//
+// Stage 2 profiles hold no real name, photo, age or city: those come with the Slow Reveal rules (Stage 3).
+
+const USERNAMES = "usernames";                 // index: key = lower-case name, owned by the system user
+const NAME_MIN = 3;
+const NAME_MAX = 16;
+const NAME_FREE_CHANGES = 1;                   // D-100: one free change after the first pick
+const NAME_CHANGE_GAP_MS = 30 * SOC_DAY_MS;    // D-100: then at most one change per 30 days
+const NAME_HOLD_MS = 30 * SOC_DAY_MS;          // D-100: an old name stays reserved for its owner this long
+const NAME_CHECKS_PER_HOUR = 120;
+const NAME_SETS_PER_DAY = 10;
+const ONLINE_WINDOW_MS = 3 * 60 * 1000;        // D-102: no presence update for 3 minutes = offline
+const HOUR_MS = 60 * 60 * 1000;
+
+// Names that could pretend to be staff or the game. "contains" = blocked anywhere in the name.
+const RESERVED_CONTAINS = ["admin", "moderator", "afterhours", "official", "support", "staff", "system"];
+const RESERVED_EXACT = ["mod", "gm", "dev", "developer", "help", "safety", "team", "root", "null", "undefined",
+  "you", "partner", "bot", "player", "anonymous"];
+
+const VIBES = ["chill", "tryhard", "night owl", "talker"];   // PRO-002 examples; fixed list, no free text
+const MODES = ["last_call"];
+const VISIBILITY = ["everyone", "connections", "nobody"];
+const REQUESTS_FROM = ["everyone", "played_with", "nobody"];
+const PRESENCE = ["online", "in_match", "away", "invisible"];
+
+// D-101 defaults: private-leaning, so nobody is exposed before they choose.
+const PRIVACY_DEFAULTS: { [key: string]: string } = {
+  online_status: "connections",
+  crew: "everyone",
+  match_history: "connections",
+  connection_requests: "played_with",
+};
+
+// ---------------------------------------------------------------- usernames (ACC-006)
+
+// Why a name can't be used, as {reason, message}; reason "" = fine (ignores whether it is taken).
+function socUsernameProblem(name: string): { reason: string; message: string } {
+  if (name.length < NAME_MIN || name.length > NAME_MAX) {
+    return { reason: "length", message: "Use 3 to 16 characters." };
+  }
+  if (!/^[A-Za-z0-9_.]+$/.test(name)) {
+    return { reason: "characters", message: "Use only letters, numbers, _ and ." };
+  }
+  if (!/^[A-Za-z0-9]/.test(name) || /\.$/.test(name) || name.indexOf("..") >= 0) {
+    return { reason: "characters", message: "Start with a letter or number, and don't end with a dot or use two dots." };
+  }
+  if (!/[A-Za-z]/.test(name)) {
+    return { reason: "characters", message: "Use at least one letter." };
+  }
+  const lower = name.toLowerCase();
+  const letters = lower.replace(/[^a-z]/g, "");
+  if (RESERVED_EXACT.indexOf(lower) >= 0 || RESERVED_EXACT.indexOf(letters) >= 0) {
+    return { reason: "not_allowed", message: "That name isn't available." };
+  }
+  for (let i = 0; i < RESERVED_CONTAINS.length; i++) {
+    if (letters.indexOf(RESERVED_CONTAINS[i]) >= 0) {
+      return { reason: "not_allowed", message: "That name isn't available." };
+    }
+  }
+  if (!socNameIsClean(name)) {
+    // Don't say which word: that would teach people how to get around the filter.
+    return { reason: "not_allowed", message: "That name isn't allowed. Pick another one." };
+  }
+  return { reason: "", message: "" };
+}
+
+// The shared text safety check (D-44) on the name, with _ and . treated as spaces so "bad_word" is two
+// words; plus a squeezed check so words hidden inside a name ("xbadwordx") are caught too.
+function socNameIsClean(name: string): boolean {
+  // 8+ digits in a row (ignoring _ and .) could be a phone number, even glued to letters ("call98765…"),
+  // which the shared contact shield doesn't look for inside a word.
+  if (/[0-9]{8,}/.test(name.replace(/[_.]/g, ""))) {
+    return false;
+  }
+  const spaced = name.replace(/[_.]/g, " ");
+  // The shared filter reads "1" as "i"; in names it is just as often an "l" ("s1ut"), so check both.
+  const asL = spaced.replace(/1/g, "l");
+  const checks = [safetyCheck(name, { shieldContacts: true, filter: "strict" }),
+    safetyCheck(spaced, { shieldContacts: true, filter: "strict" }),
+    safetyCheck(asL, { shieldContacts: false, filter: "strict" })];
+  for (let i = 0; i < checks.length; i++) {
+    const r = checks[i];
+    if (r.contactHidden || r.masked.length > 0 || r.review.length > 0 || r.scam.length > 0) {
+      return false;
+    }
+  }
+  // Squeezed: look-alikes mapped back (s3x → sex), repeated letters folded, only letters kept.
+  // Only words of 5+ letters (plus "fuck") are searched inside names: short ones hide in normal words
+  // ("rape" in "grape"), so they are only caught as whole words above.
+  const squeezed = collapse(normalise(name).replace(/[^a-z]/g, ""));
+  for (const cat in SAFETY_WORDS) {
+    const list = SAFETY_WORDS[cat];
+    for (let i = 0; i < list.length; i++) {
+      const w = collapse(list[i]);
+      if ((w.length >= 5 || w === "fuck") && squeezed.indexOf(w) >= 0) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function socNameOwner(nk: nkruntime.Nakama, lower: string): nkruntime.StorageObject | null {
+  const found = nk.storageRead([{ collection: USERNAMES, key: lower, userId: SYSTEM_USER }]);
+  return found.length > 0 ? found[0] : null;
+}
+
+// True if `me` may take this name: nobody has it, it's their own (reserved) old name, or its hold expired.
+function socNameFreeFor(entry: nkruntime.StorageObject | null, me: string, now: number): boolean {
+  if (!entry || !entry.value) {
+    return true;
+  }
+  if (entry.value.userId === me) {
+    return true;
+  }
+  const released = Number(entry.value.releasedAt || 0);
+  return released > 0 && now - released >= NAME_HOLD_MS;
+}
+
+function rpcUsernameCheck(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  socRateLimit(nk, me, "name_check", NAME_CHECKS_PER_HOUR, HOUR_MS, "Too many checks. Wait a little and try again.");
+  const name = String(parseJson(payload).name || "").trim();
+  const problem = socUsernameProblem(name);
+  if (problem.reason !== "") {
+    return JSON.stringify({ available: false, reason: problem.reason, message: problem.message });
+  }
+  if (!socNameFreeFor(socNameOwner(nk, name.toLowerCase()), me, socNow())) {
+    return JSON.stringify({ available: false, reason: "taken", message: "Someone already has that name." });
+  }
+  return JSON.stringify({ available: true });
+}
+
+function rpcUsernameSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  const name = String(parseJson(payload).name || "").trim();
+  const problem = socUsernameProblem(name);
+  if (problem.reason !== "") {
+    throw Error(problem.message);
+  }
+  const now = socNow();
+  const lower = name.toLowerCase();
+  const profile = socRead(nk, me, "profile");
+  const current = String(profile.username || "");
+  if (current === name) {
+    return JSON.stringify({ ok: true, username: name });
+  }
+  const caseOnly = current !== "" && current.toLowerCase() === lower;   // "ravi" → "Ravi": free, same name
+  const isChange = current !== "" && !caseOnly;
+  if (isChange) {
+    const changes = Number(profile.nameChanges || 0);
+    const last = Number(profile.lastNameChangeAt || 0);
+    if (changes >= NAME_FREE_CHANGES && now - last < NAME_CHANGE_GAP_MS) {
+      const next = last + NAME_CHANGE_GAP_MS;
+      throw Error("You can change your username again on " + new Date(next).toISOString().substring(0, 10) + ".");
+    }
+  }
+  socRateLimit(nk, me, "name_set", NAME_SETS_PER_DAY, SOC_DAY_MS, "Too many tries today. Try again tomorrow.");
+
+  if (!caseOnly) {
+    // Claim the new name. The conditional write ("*" = only if nobody has it; or the exact version we read)
+    // makes two players picking the same name at the same moment safe: one of the writes fails.
+    const entry = socNameOwner(nk, lower);
+    if (!socNameFreeFor(entry, me, now)) {
+      throw Error("Someone already has that name.");
+    }
+    try {
+      nk.storageWrite([{ collection: USERNAMES, key: lower, userId: SYSTEM_USER, value: { userId: me },
+        version: entry ? entry.version : "*", permissionRead: 0, permissionWrite: 0 }]);
+    } catch (e) {
+      throw Error("Someone already has that name.");
+    }
+    if (current !== "") {
+      // Keep the old name reserved for its owner for a while, so nobody can pretend to be them right away.
+      nk.storageWrite([{ collection: USERNAMES, key: current.toLowerCase(), userId: SYSTEM_USER,
+        value: { userId: me, releasedAt: now }, permissionRead: 0, permissionWrite: 0 }]);
+    }
+  }
+
+  if (current === "") {
+    profile.joinedAt = profile.joinedAt || now;
+    profile.level = profile.level || 1;
+  }
+  if (isChange) {
+    profile.nameChanges = Number(profile.nameChanges || 0) + 1;
+    profile.lastNameChangeAt = now;
+  }
+  profile.username = name;
+  socWrite(nk, me, "profile", profile);
+  socSyncNakamaUsername(nk, logger, me, name);
+
+  const reply: { [key: string]: any } = { ok: true, username: name };
+  if (Number(profile.nameChanges || 0) >= NAME_FREE_CHANGES) {
+    reply.next_change_at = Number(profile.lastNameChangeAt) + NAME_CHANGE_GAP_MS;
+  }
+  return JSON.stringify(reply);
+}
+
+// Keeps Nakama's own account username (used by its built-in chat/friends screens) the same as ours.
+// Best effort: our index is the source of truth. Never logs the name (no personal data in logs).
+function socSyncNakamaUsername(nk: nkruntime.Nakama, logger: nkruntime.Logger, me: string, name: string): void {
+  if (typeof nk.accountUpdateId !== "function") {
+    return;
+  }
+  try {
+    nk.accountUpdateId(me, name, null, null, null, null, null, null);
+  } catch (e) {
+    logger.warn("username_set: Nakama account username not updated for one player");
+  }
+}
+
+// Players may not change username, display name, avatar URL or location through Nakama's own account API:
+// that would skip every rule above (and a display name could be a real name). Only language and time zone.
+function beforeUpdateAccountSocial(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama,
+                                   data: nkruntime.UserUpdateAccount): nkruntime.UserUpdateAccount {
+  const blocked = [data.username, data.displayName, data.avatarUrl, data.location];
+  for (let i = 0; i < blocked.length; i++) {
+    if (blocked[i] !== undefined && blocked[i] !== null && String(blocked[i]) !== "") {
+      throw Error("Change your username in the game.");
+    }
+  }
+  return data;
+}
+
+// ---------------------------------------------------------------- profiles (PRO-001)
+
+function socFormatDay(ms: number): string {
+  return ms > 0 ? new Date(ms).toISOString().substring(0, 10) : "";
+}
+
+// What anyone allowed to see the profile gets. Never real name, photo, age, city or contact details.
+function socPublicProfile(userId: string, p: { [key: string]: any }): { [key: string]: any } {
+  return {
+    user_id: userId,
+    username: String(p.username || ""),
+    avatar_id: String(p.avatarId || ""),
+    vibe: socIsArray(p.vibe) ? p.vibe : [],
+    favorite_mode: String(p.favoriteMode || ""),
+    level: Number(p.level || 1),
+    joined: socFormatDay(Number(p.joinedAt || 0)),
+  };
+}
+
+function rpcProfileGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  const target = socUserIdFrom(parseJson(payload), "user_id");
+  if (target === "" || target === me) {
+    const own = socRead(nk, me, "profile");
+    const out = socPublicProfile(me, own);
+    out.found = true;
+    out.has_username = String(own.username || "") !== "";
+    out.privacy = socPrivacy(nk, me);
+    out.status = socPresenceFor(nk, me).status;
+    if (Number(own.nameChanges || 0) >= NAME_FREE_CHANGES) {
+      out.next_name_change_at = Number(own.lastNameChangeAt) + NAME_CHANGE_GAP_MS;
+    }
+    return JSON.stringify(out);
+  }
+  // Blocked either way: exactly the same answer as a player who doesn't exist.
+  if (isBlocked(nk, me, target)) {
+    return JSON.stringify({ found: false });
+  }
+  const p = socRead(nk, target, "profile");
+  if (String(p.username || "") === "") {
+    return JSON.stringify({ found: false });
+  }
+  const out = socPublicProfile(target, p);
+  out.found = true;
+  const privacy = socPrivacy(nk, target);
+  if (socCanSee(nk, me, target, privacy.online_status)) {
+    const presence = socPresenceFor(nk, target);
+    out.status = presence.status;
+    if (presence.last_seen > 0) {
+      out.last_seen = presence.last_seen;
+    }
+  }
+  out.can_request = socCanSendRequest(nk, me, target);
+  return JSON.stringify(out);
+}
+
+function rpcProfileUpdate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  const req = parseJson(payload);
+  const profile = socRead(nk, me, "profile");
+  if (String(profile.username || "") === "") {
+    throw Error("Pick a username first.");
+  }
+  for (const field in req) {
+    if (field !== "avatar_id" && field !== "vibe" && field !== "favorite_mode") {
+      // Real name, photo, age, city, bio … are not part of a Stage 2 profile (Slow Reveal, Stage 3).
+      throw Error("Unknown profile field: " + String(field).substring(0, 32));
+    }
+  }
+  if (req.avatar_id !== undefined) {
+    const avatar = String(req.avatar_id);
+    if (!/^[a-z0-9_\-]{0,32}$/.test(avatar)) {
+      throw Error("Unknown avatar.");
+    }
+    profile.avatarId = avatar;
+  }
+  if (req.vibe !== undefined) {
+    if (!socIsArray(req.vibe) || req.vibe.length > 3) {
+      throw Error("Pick up to 3 vibe tags.");
+    }
+    const vibe: string[] = [];
+    for (let i = 0; i < req.vibe.length; i++) {
+      const tag = String(req.vibe[i]);
+      if (VIBES.indexOf(tag) < 0) {
+        throw Error("Unknown vibe tag.");
+      }
+      if (vibe.indexOf(tag) < 0) {
+        vibe.push(tag);
+      }
+    }
+    profile.vibe = vibe;
+  }
+  if (req.favorite_mode !== undefined) {
+    const mode = String(req.favorite_mode);
+    if (mode !== "" && MODES.indexOf(mode) < 0) {
+      throw Error("Unknown mode.");
+    }
+    profile.favoriteMode = mode;
+  }
+  socWrite(nk, me, "profile", profile);
+  return JSON.stringify({ ok: true, profile: socPublicProfile(me, profile) });
+}
+
+// ---------------------------------------------------------------- privacy (PRO-005)
+
+function socPrivacy(nk: nkruntime.Nakama, userId: string): { [key: string]: string } {
+  const saved = socRead(nk, userId, "privacy");
+  const out: { [key: string]: string } = {};
+  for (const key in PRIVACY_DEFAULTS) {
+    out[key] = saved[key] !== undefined ? String(saved[key]) : PRIVACY_DEFAULTS[key];
+  }
+  return out;
+}
+
+// Can `viewer` see something of `owner` that is set to `level` (everyone / connections / nobody)?
+function socCanSee(nk: nkruntime.Nakama, viewer: string, owner: string, level: string): boolean {
+  if (viewer === owner) {
+    return true;
+  }
+  if (isBlocked(nk, viewer, owner)) {
+    return false;
+  }
+  if (level === "everyone") {
+    return true;
+  }
+  if (level === "connections") {
+    return socAreConnected(nk, owner, viewer);
+  }
+  return false;
+}
+
+// Does `to`'s privacy setting let `from` send them a connection request? (Rate limits and cooldowns are
+// checked by connections, B-2.)
+function socCanSendRequest(nk: nkruntime.Nakama, from: string, to: string): boolean {
+  if (from === to || isBlocked(nk, from, to)) {
+    return false;
+  }
+  const setting = socPrivacy(nk, to).connection_requests;
+  if (setting === "everyone") {
+    return true;
+  }
+  if (setting === "played_with") {
+    return socPlayedTogether(nk, to, from);
+  }
+  return false;
+}
+
+function rpcPrivacyGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  return JSON.stringify(socPrivacy(nk, requireUser(ctx)));
+}
+
+function rpcPrivacySet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  const req = parseJson(payload);
+  const privacy = socPrivacy(nk, me);
+  for (const field in req) {
+    if (PRIVACY_DEFAULTS[field] === undefined) {
+      throw Error("Unknown privacy setting.");
+    }
+    const value = String(req[field]);
+    const allowed = field === "connection_requests" ? REQUESTS_FROM : VISIBILITY;
+    if (allowed.indexOf(value) < 0) {
+      throw Error("Unknown choice for " + field + ".");
+    }
+    privacy[field] = value;
+  }
+  socWrite(nk, me, "privacy", privacy);
+  return JSON.stringify({ ok: true, privacy: privacy });
+}
+
+// ---------------------------------------------------------------- online status (PRO-007)
+
+// The app calls this when it opens, about once a minute while open, and whenever the status changes.
+function rpcPresenceUpdate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  const status = String(parseJson(payload).status || "online");
+  if (PRESENCE.indexOf(status) < 0) {
+    throw Error("Unknown status.");
+  }
+  const now = socNow();
+  const presence = socRead(nk, me, "presence");
+  presence.status = status;
+  presence.lastSeen = now;
+  if (status !== "invisible") {
+    presence.lastVisible = now;   // invisible players look offline, "last seen" when they went invisible
+  }
+  socWrite(nk, me, "presence", presence);
+  return JSON.stringify({ ok: true });
+}
+
+// What others see: online / in_match / away / offline, and a last-seen time rounded down to the hour.
+function socPresenceFor(nk: nkruntime.Nakama, userId: string): { status: string; last_seen: number } {
+  const p = socRead(nk, userId, "presence");
+  const now = socNow();
+  const lastVisible = Number(p.lastVisible || 0);
+  const rounded = lastVisible > 0 ? lastVisible - (lastVisible % HOUR_MS) : 0;
+  if (p.status === "invisible" || now - Number(p.lastSeen || 0) > ONLINE_WINDOW_MS) {
+    return { status: "offline", last_seen: rounded };
+  }
+  return { status: String(p.status || "online"), last_seen: rounded };
+}

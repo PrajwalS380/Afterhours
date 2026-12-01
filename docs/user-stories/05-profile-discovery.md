@@ -6,6 +6,7 @@ As a player, I want a profile with my avatar, level, rank, favorite modes and Vo
 - AC:
   - Shows: avatar, username, level/rank, Vouch badges, favorite mode, crew.
   - No real name/photo unless revealed to that viewer.
+  - *(Agent B, B-1: server side done — `profile_get` / `profile_update`; username, avatar id, vibe tags, favourite mode, level, joined date; no real name/photo/age/city; blocked = not found (D-102). Vouch badges and crew come later. Screens: Lead.)*
 
 ### PRO-002 — Bio & vibe tags
 As a player, I want a short bio and vibe tags so that others get a feel for me.
@@ -33,6 +34,7 @@ As a player, I want to control who sees my profile details so that I stay comfor
 - Priority: P0 · Stage: 2
 - AC:
   - Options: online status, crew, match history visibility (everyone / connections / nobody).
+  - *(Agent B, B-1: server side done — `privacy_get` / `privacy_set`, plus who can send me connection requests (everyone / people I played with / nobody); defaults in D-101.)*
 
 ### PRO-006 — Shared mission history
 As a player, I want to see matches I played with a connection so that we remember our story.
@@ -45,6 +47,7 @@ As a player, I want to appear offline when I want so that I'm not disturbed.
 - Priority: P1 · Stage: 2
 - AC:
   - Online / In match / Away / Invisible.
+  - *(Agent B, B-1: server side done — `presence_update`; invisible looks offline; shown only as privacy allows (D-102). The app must call it ~once a minute: Lead.)*
 
 ### PRO-008 — Profile frames & badges
 As a player, I want frames and badges so that my profile shows my achievements.
