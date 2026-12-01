@@ -217,6 +217,13 @@ func _physics_process(dt: float) -> void:
 			"payphone_used": game.rules.payphone_used.keys()})
 
 
+## Did the player do anything this tick: move, turn, look, or press a button? (AFK check, B-18)
+static func is_active(cmd: InputCommand, prev: InputCommand) -> bool:
+	if cmd.move != Vector2.ZERO or cmd.buttons != 0 or cmd.action != 0:
+		return true
+	return prev != null and (absf(cmd.yaw - prev.yaw) > 0.001 or absf(cmd.pitch - prev.pitch) > 0.001)
+
+
 func _apply_next(seat: int, dt: float) -> void:
 	var body: PlayerBody = game.bodies[seat]
 	var queue: Array = _queues.get(seat, [])
@@ -231,7 +238,10 @@ func _apply_next(seat: int, dt: float) -> void:
 	else:
 		cmd = queue.pop_front()
 		_acks[seat] = cmd.tick
+	var prev: InputCommand = _last.get(seat)
 	_last[seat] = cmd
+	if not _orphaned.has(seat):
+		report.on_command(body, is_active(cmd, prev), dt)
 	if _orphaned.has(seat):
 		cmd = InputCommand.new()   # disconnected: stand still
 		cmd.yaw = body.rotation.y
@@ -338,6 +348,7 @@ func _hand_to_bot(seat: int) -> void:
 	var body: PlayerBody = game.bodies[seat]
 	if body.is_out():
 		return
+	report.on_left(body)   # B-18: quit in play, not back within the reconnect window
 	var brain := game._add_brain(body, 0.4)
 	brain.leader = game.bodies[seat ^ 1]
 	print("SERVER seat %d handed to a bot" % seat)
