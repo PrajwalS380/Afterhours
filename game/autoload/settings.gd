@@ -35,6 +35,8 @@ func get_value(section: String, key: String) -> Variant:
 	var fallback: Variant = null
 	if DEFAULTS.has(section) and DEFAULTS[section].has(key):
 		fallback = DEFAULTS[section][key]
+	if not _config.has_section_key(section, key):
+		return fallback
 	return _config.get_value(section, key, fallback)
 
 

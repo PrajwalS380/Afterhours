@@ -32,7 +32,7 @@ Status key:
 | D-19 | Languages at launch: English first, Hindi next, regional later. | Assumed | |
 | D-20 | Playtest group: owner's friends with Android phones (4–12 people). | Open | Needed from Stage 1. |
 | D-21 | Repository is **private** (safety logic, anti-cheat and dating design stay non-public). Builds kept lean to fit GitHub's 2,000 free private-repo minutes/month: cached Godot templates, arm64 only, APK built only on PRs to `main`. | Confirmed | Owner must flip the setting (GitHub → Settings → General → Danger Zone → Change visibility). Claude's session cannot change repo settings. |
-| D-22 | Android application ID: **`com.afterhoursgame.app`** (release); dev builds **`com.afterhoursgame.app.dev`**. | Confirmed (availability check pending) | Permanent once published on Google Play. Owner checks `play.google.com/store/apps/details?id=com.afterhoursgame.app` shows "not found" before Stage 2. Claude's session cannot reach Google Play. |
+| D-22 | Android application ID: **`com.afterhoursgame.app`** (release); dev builds **`com.afterhoursgame.app.dev`**. | Confirmed | Permanent once published on Google Play. Checked 2026-12-01: Google Play returns "not found" (404) for both IDs (control `com.whatsapp` returned 200). Re-check just before the first Play upload (Stage 2). |
 | D-23 | A **debug-only** signing key is committed (`tools/android/afterhours-debug.keystore`) so every CI APK installs over the previous one. The release key will only ever be a GitHub secret. | Confirmed | Debug keys cannot publish to Google Play. `.gitignore` blocks all other keystores. CI checks every APK is signed with this key. |
 | D-24 | Dev server HTTPS name via **DuckDNS** (free). The name stays the same if the server IP changes. | Confirmed | ₹0. Owner creates a free DuckDNS account (sign in with GitHub/Google) in OPS-006. |
 | D-25 | Oracle Cloud: **Always Free tier only**, no Pay-As-You-Go upgrade, no live card charges. Accept that Oracle may reclaim an idle VM; therefore the server must be **fully rebuildable from scripts** (OPS-006) and get nightly backups once there is data worth keeping (OPS-013). | Confirmed | Revisit when playtests start. |
@@ -54,8 +54,8 @@ Status key:
 | T-07 | CI/CD: **GitHub Actions** — tests, headless Android export (APK/AAB), Linux server build, Docker images. | Delegated | |
 | T-08 | Error tracking: **Sentry** (free tier) for client and server. | Delegated | |
 | T-09 | Admin & moderation console: **Spring Boot (Java)** service talking to Nakama + Postgres. | Recommended | Stage 3+. Optional; aligns with owner's Java goals. |
-| T-11 | Godot version pinned to **4.5.1-stable** in `tools/ci/godot-version.env`. | Delegated | Picked because it is a stable release Claude can name with certainty. Upgrade to the newest stable 4.x in a dedicated PR once a build can be verified (this session cannot download Godot to test locally). |
-| T-12 | Unit tests use a **small built-in test runner** (`tests/test_runner.gd`, no plugin) instead of GUT for now. | Delegated | Fewer moving parts while builds can only be verified in CI. Re-evaluate GUT at OPS-011 (Stage 1). Tests are written in a GUT-like style so switching is easy. |
+| T-11 | Godot version pinned to **4.5.1-stable** in `tools/ci/godot-version.env`. | Delegated | Full pipeline (import → tests → boot → export → verify) verified locally with 4.5.1 on 2026-12-01. Upgrading to a newer stable 4.x is its own PR. |
+| T-12 | Unit tests use a **small built-in test runner** (`tests/test_runner.gd`, no plugin) instead of GUT for now. | Delegated | Fewer moving parts in Stage 0. Re-evaluate GUT at OPS-011 (Stage 1). Tests are written in a GUT-like style so switching is easy. |
 | T-10 | Asset processing: **Blender run headless in CI** via Python scripts (Claude writes scripts, CI runs them). | Delegated | Lets us generate LODs, rigs, atlases without a desktop. |
 
 ## Gates (re-check points)
@@ -70,3 +70,4 @@ Status key:
 ## Change history
 - 2026-12-01 — Initial log created from discovery conversation.
 - 2026-12-01 — Owner answers to Stage 0 questions: D-02 confirmed (new budget), D-21 to D-28 added as Confirmed, D-29 Open; T-11, T-12 added; T-04 and G2 notes updated for the ₹1,000/month cap.
+- 2026-12-01 — D-22 availability verified on Google Play. Claude cloud sessions use the personal environment `afterhours` (adds github.com release downloads, dl.google.com, play.google.com) so builds can be verified before pushing.
