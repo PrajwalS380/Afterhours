@@ -51,4 +51,10 @@ declare namespace nkruntime {
   interface Initializer {
     registerBeforeUpdateAccount(fn: BeforeHookFunction<UserUpdateAccount>): void;
   }
+  interface StorageDeleteRequest { collection: string; key: string; userId: string; version?: string; }
+  interface Nakama {
+    storageDelete(keys: StorageDeleteRequest[]): void;
+    // recorded = keep a small "this id was deleted" record in Nakama's own tables.
+    accountDeleteId(userId: string, recorded?: boolean): void;
+  }
 }

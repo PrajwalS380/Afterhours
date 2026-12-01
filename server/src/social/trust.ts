@@ -9,7 +9,8 @@
 //
 // Storage (collection "social", server-only, per player):
 //   vouches        {by: {category: [giver ids]}}            who vouched (private; only counts are shown)
-//   vouches_given  {items: [{to, match, at}]}               for "one per person per match" and the daily cap
+//   vouches_given  {items: [{to, match, at}], ever: [ids]}  "one per person per match", the daily cap, and who I
+//                                                            ever vouched for (anonymised if I delete my account)
 //   chemistry      {pairs: {otherId: {pts, at, matches, extractions, since, seen: [match ids]}}}  same on both sides
 
 const VOUCH_CATEGORIES = ["great_teammate", "clutch", "respectful", "good_comms", "funny"];
@@ -61,6 +62,12 @@ function rpcVouchGive(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   socUpdate(nk, [
     { userId: me, key: "vouches_given", edit: function (v) {
       v.items = given.concat([{ to: target, match: matchId, at: now }]);
+      // Everyone I ever vouched for (so deleting my account can make those vouches anonymous, B-5).
+      const ever: string[] = socIsArray(v.ever) ? v.ever : [];
+      if (ever.indexOf(target) < 0) {
+        ever.push(target);
+      }
+      v.ever = ever.slice(-VOUCH_GIVERS_KEPT);
     } },
     { userId: target, key: "vouches", edit: function (v) {
       v.by = v.by || {};

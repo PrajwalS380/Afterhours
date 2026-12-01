@@ -69,6 +69,7 @@ As a player, I want to delete my account and data so that I control my informati
   - In-app delete with confirmation; completes within the stated period.
   - Personal data removed; only legally required records kept.
   - Web deletion page link for store compliance.
+  - *(Agent B, B-5: server side done — `account_delete {confirm: "DELETE"}` removes all social data both sides, keeps reports 180 days by law, deletes the Nakama account (D-109). Confirmation screen and web deletion page: Lead.)*
 
 ### ACC-010 — Data export
 As a player, I want to download my data so that I can see what AFTERHOURS stores.

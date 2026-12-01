@@ -1,0 +1,156 @@
+// Delete account (Agent B task B-5: ACC-009). Decision D-109 (what is removed, what is kept and for how long).
+//
+//   account_delete {confirm: "DELETE"} → {ok}
+//
+// What happens, in order (safe to run again if something fails halfway):
+//   1. The player is removed from other people's social data: connections, waiting requests, "recently played",
+//      Chemistry, other people's "who I vouched for". Vouches they gave stay counted on the receivers' badges but
+//      become anonymous. (A reporter's 24-hour anti-spam log in safety.ts storage counts as report data: kept.)
+//   2. Their username is released (still held 30 days against impersonation, no longer linked to them).
+//   3. All their own social objects are deleted (profile, privacy, status, connections, requests, recently played,
+//      vouches, Chemistry, limits …), plus their own block / mute / report-log lists.
+//   4. Reports BY or ABOUT them are kept, as the law asks (D-109: IT Rules 2021, Rule 3(1)(h), 180 days). A small
+//      tombstone {deletedAt, purgeAfter} records when that period ends; moderation tools purge them later (B-11).
+//   5. The Nakama account itself is deleted; the app is signed out.
+
+const DELETE_CONFIRM = "DELETE";
+const DELETED_ACCOUNTS = "deleted_accounts";            // system-owned tombstones (no personal data besides the id)
+const REPORT_RETENTION_MS = 180 * SOC_DAY_MS;            // D-109: IT Rules 2021, Rule 3(1)(h)
+const SAFETY_KEYS = ["blocks", "mutes", "report_log"];  // the player's own lists in safety.ts storage
+
+function rpcAccountDelete(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  if (String(parseJson(payload).confirm || "") !== DELETE_CONFIRM) {
+    throw Error("To delete your account, confirm with DELETE.");
+  }
+  const now = socNow();
+  socRemoveFromOthers(nk, me);
+
+  // 2. Release the username without keeping the link to this player.
+  const name = String(socRead(nk, me, "profile").username || "");
+  if (name !== "") {
+    nk.storageWrite([{ collection: USERNAMES, key: name.toLowerCase(), userId: SYSTEM_USER,
+      value: { userId: "deleted", releasedAt: now }, permissionRead: 0, permissionWrite: 0 }]);
+  }
+
+  // 3. Every social object of this player, whatever its key (also ones added by later tasks).
+  const mine: nkruntime.StorageDeleteRequest[] = [];
+  let cursor: string | undefined = undefined;
+  for (let page = 0; page < 50; page++) {
+    const listed: { objects?: nkruntime.StorageObject[]; cursor?: string } = nk.storageList(me, SOC, 100, cursor);
+    const objects = listed.objects || [];
+    for (let i = 0; i < objects.length; i++) {
+      mine.push({ collection: SOC, key: objects[i].key, userId: me });
+    }
+    cursor = listed.cursor;
+    if (!cursor || objects.length === 0) {
+      break;
+    }
+  }
+  for (let i = 0; i < SAFETY_KEYS.length; i++) {
+    mine.push({ collection: SAFETY, key: SAFETY_KEYS[i], userId: me });
+  }
+  nk.storageDelete(mine);
+
+  // 4. Tombstone for the legal retention period of reports (no name, no other data).
+  nk.storageWrite([{ collection: DELETED_ACCOUNTS, key: me, userId: SYSTEM_USER,
+    value: { deletedAt: now, purgeAfter: now + REPORT_RETENTION_MS }, permissionRead: 0, permissionWrite: 0 }]);
+
+  // 5. The account itself.
+  nk.accountDeleteId(me, false);
+  logger.info("account_delete: one account deleted");
+  return JSON.stringify({ ok: true });
+}
+
+// Removes `me` from other players' social objects (step 1). Only objects that exist are touched.
+function socRemoveFromOthers(nk: nkruntime.Nakama, me: string): void {
+  const conns = socRead(nk, me, "connections");
+  const connIds: string[] = socIsArray(conns.ids) ? conns.ids : [];
+  for (let i = 0; i < connIds.length; i++) {
+    socEditIfExists(nk, connIds[i], "connections", function (v) {
+      v.ids = (socIsArray(v.ids) ? v.ids : []).filter(function (id: string) { return id !== me; });
+      if (v.meta) {
+        delete v.meta[me];
+      }
+    });
+  }
+  const incoming = socItems(socRead(nk, me, "requests_in"));
+  for (let i = 0; i < incoming.length; i++) {
+    socEditIfExists(nk, String(incoming[i].from), "requests_out", function (v) {
+      v.items = socItems(v).filter(function (r: any) { return r.to !== me; });
+    });
+  }
+  const outgoing = socItems(socRead(nk, me, "requests_out"));
+  for (let i = 0; i < outgoing.length; i++) {
+    socEditIfExists(nk, String(outgoing[i].to), "requests_in", function (v) {
+      v.items = socItems(v).filter(function (r: any) { return r.from !== me; });
+    });
+  }
+  const recent = socItems(socRead(nk, me, "recent"));
+  for (let i = 0; i < recent.length; i++) {
+    socEditIfExists(nk, String(recent[i].user), "recent", function (v) {
+      v.items = socItems(v).filter(function (it: any) { return it.user !== me; });
+    });
+  }
+  const pairs = socRead(nk, me, "chemistry").pairs || {};
+  for (const other in pairs) {
+    socEditIfExists(nk, other, "chemistry", function (v) {
+      if (v.pairs) {
+        delete v.pairs[me];
+      }
+    });
+  }
+  // People who vouched for me: their own "who I vouched for" record forgets me.
+  const by = socRead(nk, me, "vouches").by || {};
+  const givers: string[] = [];
+  for (const cat in by) {
+    const ids: string[] = socIsArray(by[cat]) ? by[cat] : [];
+    for (let i = 0; i < ids.length; i++) {
+      if (givers.indexOf(ids[i]) < 0) {
+        givers.push(ids[i]);
+      }
+    }
+  }
+  for (let i = 0; i < givers.length; i++) {
+    socEditIfExists(nk, givers[i], "vouches_given", function (v) {
+      v.items = socItems(v).filter(function (it: any) { return it.to !== me; });
+      v.ever = (socIsArray(v.ever) ? v.ever : []).filter(function (id: string) { return id !== me; });
+    });
+  }
+  // Vouches I gave stay on the receiver's badge, but nothing points back to me any more.
+  const ever: string[] = socRead(nk, me, "vouches_given").ever || [];
+  const anon = "deleted-" + nk.uuidv4();
+  for (let i = 0; i < ever.length; i++) {
+    socEditIfExists(nk, ever[i], "vouches", function (v) {
+      const by = v.by || {};
+      for (const cat in by) {
+        by[cat] = (socIsArray(by[cat]) ? by[cat] : []).map(function (id: string) { return id === me ? anon : id; });
+      }
+      v.by = by;
+    });
+  }
+}
+
+// Edits another player's object only if it exists (a partner may already have deleted their account),
+// with the same conditional-write retry as socUpdate.
+function socEditIfExists(nk: nkruntime.Nakama, userId: string, key: string, edit: (v: { [key: string]: any }) => void): void {
+  if (!SOC_UUID.test(userId)) {
+    return;
+  }
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const found = nk.storageRead([{ collection: SOC, key: key, userId: userId }]);
+    if (found.length === 0) {
+      return;
+    }
+    const value = socPlain(found[0].value);
+    edit(value);
+    try {
+      nk.storageWrite([{ collection: SOC, key: key, userId: userId, value: value, version: found[0].version,
+        permissionRead: 0, permissionWrite: 0 }]);
+      return;
+    } catch (e) {
+      // changed meanwhile: read again
+    }
+  }
+  throw Error("Busy right now. Try again.");
+}
