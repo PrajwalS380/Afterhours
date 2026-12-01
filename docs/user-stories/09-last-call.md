@@ -75,7 +75,7 @@ As the platform, I want duo teamwork events recorded so that Chemistry can be ca
 As a player, I want bots that play believably so that matches feel alive.
 - Priority: P0 · Stage: 1
 - AC:
-  - Loot, fight, retreat, extract; difficulty by MMR; never perfect aim.
+  - Loot, fight, retreat, extract; difficulty by MMR; never perfect aim. *(Step 1.3: fight, retreat, search, revive, follow partner; difficulty dial; never-perfect aim (T-21). Loot/extract with the map in Step 1.5.)*
 
 ### LC-013 — Quick chat & pings
 As a duo with strangers, I want pings and quick messages so that we coordinate without voice.

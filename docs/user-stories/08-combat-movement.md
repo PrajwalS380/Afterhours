@@ -30,7 +30,7 @@ As a player, I want realistic damage so that fights are lethal and skill-based.
 As a duo, I want to revive my partner so that we rely on each other.
 - Priority: P0 · Stage: 1
 - AC:
-  - 0 HP → downed (crawl), revive 5 s, bleed out 30 s; finishing blow possible.
+  - 0 HP → downed (crawl), revive 5 s, bleed out 30 s; finishing blow possible. *(Step 1.3: done — `Vitals` + PlayerBody; contextual REVIVE button; team wipe rule.)*
 
 ### CBT-006 — Weapons set v1
 As a player, I want distinct weapons so that I can choose my playstyle.
@@ -91,7 +91,7 @@ As a player, I want a quick inventory so that I can manage loot fast on a phone.
 As a player, I want clear feedback so that I understand fights.
 - Priority: P0 · Stage: 1
 - AC:
-  - Directional damage indicators, kill feed, death recap (who, weapon, distance).
+  - Directional damage indicators, kill feed, death recap (who, weapon, distance). *(Step 1.3: damage arcs + kill feed in CombatHud; death recap later.)*
 
 ### CBT-016 — Spectate after death
 As an eliminated player, I want to spectate my partner so that I stay involved.

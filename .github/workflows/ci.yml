@@ -77,6 +77,14 @@ jobs:
           godot --headless --path . res://game/scenes/training/training_range.tscn --quit-after 150 2>&1 | tee range.log
           tools/ci/check_log.sh range.log
 
+      - name: Bot Practice smoke test + all-bot match simulation (2 simulated minutes)
+        run: |
+          godot --headless --path . res://game/scenes/practice/bot_practice.tscn --quit-after 150 2>&1 | tee practice.log
+          tools/ci/check_log.sh practice.log
+          godot --headless --fixed-fps 30 --path . res://tests/integration/bot_sim.tscn -- --seconds 120 2>&1 | tee botsim.log
+          tools/ci/check_log.sh botsim.log
+          grep -q "BOT SIM PASS" botsim.log
+
       - name: Export debug APK
         run: |
           mkdir -p build/android

@@ -1,0 +1,150 @@
+class_name CombatHud
+extends Control
+## The in-match HUD shared by Training Range, Bot Practice and (later) LAST CALL (CBT-015).
+## Health bar, weapon + ammo, hit info, hit marker, damage-direction arcs, kill feed,
+## downed/revive banner and a centre message. Reads the local PlayerBody every frame.
+
+const FEED_LINES := 4
+const FEED_TIME := 6.0
+const DAMAGE_ARC_TIME := 1.2
+
+var body: PlayerBody
+var camera_rig: CameraRig
+var show_dps := false
+
+var hit_marker: HitMarker
+var _weapon_label: Label
+var _hit_label: Label
+var _status_label: Label
+var _center_label: Label
+var _feed_label: Label
+var _feed: Array = []            ## [time, text]
+var _arcs: Array = []            ## [time, world position of attacker]
+var _recent_damage: Array = []   ## [time, damage] for DPS
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hit_marker = HitMarker.new()
+	add_child(hit_marker)
+	_weapon_label = _text(Vector2(0.17, 0.86), 26)
+	_hit_label = _text(Vector2(0.5, 0.20), 24)
+	_status_label = _text(Vector2(0.5, 0.33), 30)
+	_center_label = _text(Vector2(0.5, 0.42), 44)
+	_feed_label = _text(Vector2(0.80, 0.20), 20)
+	_feed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+
+func attach(new_body: PlayerBody, rig: CameraRig) -> void:
+	body = new_body
+	camera_rig = rig
+	body.shot_fired.connect(_on_shot)
+	body.damaged.connect(func(_amount: float, from: Node) -> void:
+		if from is Node3D:
+			_arcs.append([_now(), (from as Node3D).global_position]))
+
+
+## Adds a line to the kill feed, e.g. "Raven ▸ You (Kestrel AR)".
+func feed(text: String) -> void:
+	_feed.append([_now(), text])
+	while _feed.size() > FEED_LINES:
+		_feed.pop_front()
+
+
+func center_message(text: String) -> void:
+	_center_label.text = text
+
+
+func _on_shot(result: Dictionary) -> void:
+	if result.damage > 0.0:
+		hit_marker.flash(result.zone, result.killed)
+		_recent_damage.append([_now(), result.damage])
+		_hit_label.text = "%d dmg · %s · %.0f m%s" % [roundi(result.damage), str(result.zone).to_upper(),
+			result.distance, " · DOWN" if result.killed else ""]
+
+
+func _process(_delta: float) -> void:
+	if body == null:
+		return
+	var now := _now()
+	_feed = _feed.filter(func(e: Array) -> bool: return now - e[0] < FEED_TIME)
+	_feed_label.text = "\n".join(_feed.map(func(e: Array) -> String: return e[1]))
+	_arcs = _arcs.filter(func(e: Array) -> bool: return now - e[0] < DAMAGE_ARC_TIME)
+	_recent_damage = _recent_damage.filter(func(e: Array) -> bool: return now - e[0] < 3.0)
+
+	var w := body.current_weapon()
+	if w:
+		var status := "  RELOADING" if w.is_reloading() else ("  — tap RELOAD" if w.ammo == 0 else "")
+		var dps := ""
+		if show_dps:
+			var total := 0.0
+			for e in _recent_damage:
+				total += e[1]
+			dps = "   ·   DPS %d" % roundi(total / 3.0)
+		_weapon_label.text = "%s   %d / %d%s%s" % [w.data.display_name, w.ammo, w.data.mag_size, status, dps]
+
+	if body.is_downed():
+		_status_label.text = "DOWNED — bleeding out in %d s%s" % [ceili(body.vitals.bleed_left),
+			"\nReviving… %d%%" % roundi(100.0 * body.vitals.revive_progress / Vitals.REVIVE_TIME) if body.vitals.revive_progress > 0.0 else "\nCrawl to your partner"]
+		_status_label.add_theme_color_override("font_color", Color("ff3d7f"))
+	elif body.reviving:
+		_status_label.text = "Reviving %s… %d%%" % [body.reviving.display_name,
+			roundi(100.0 * body.reviving.vitals.revive_progress / Vitals.REVIVE_TIME)]
+		_status_label.add_theme_color_override("font_color", Color("3de0ff"))
+	elif body.downed_teammate_in_reach():
+		_status_label.text = "Hold REVIVE to help %s" % body.downed_teammate_in_reach().display_name
+		_status_label.add_theme_color_override("font_color", Color("3de0ff"))
+	else:
+		_status_label.text = ""
+	queue_redraw()
+
+
+func _draw() -> void:
+	if body == null:
+		return
+	var screen := size
+	# Health bar, bottom-left above the joystick area.
+	var bar := Rect2(screen.x * 0.03, screen.y * 0.93, screen.x * 0.22, 14)
+	draw_rect(bar, Color(0, 0, 0, 0.5))
+	var frac := clampf(body.vitals.health / Vitals.MAX_HEALTH, 0.0, 1.0)
+	var col := Color("e8eef7") if frac > 0.35 else Color("ff3d7f")
+	if body.is_downed():
+		frac = clampf(body.vitals.down_health / Vitals.DOWN_HEALTH, 0.0, 1.0)
+		col = Color("ff3d7f")
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), col)
+	draw_string(ThemeDB.fallback_font, bar.position + Vector2(0, -6), "%d" % ceili(body.vitals.health),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.8))
+
+	# Damage-direction arcs around the crosshair, pointing at whoever hit us.
+	if camera_rig:
+		var centre := screen * 0.5
+		var cam_yaw := camera_rig.yaw
+		for e in _arcs:
+			var to: Vector3 = e[1] - body.global_position
+			var world_angle := atan2(-to.x, -to.z)
+			var rel := angle_difference(cam_yaw, world_angle)   # 0 = in front, + = to the left
+			var screen_angle := -PI * 0.5 - rel
+			var alpha: float = 1.0 - (_now() - float(e[0])) / DAMAGE_ARC_TIME
+			draw_arc(centre, 90.0, screen_angle - 0.35, screen_angle + 0.35, 16, Color(1, 0.15, 0.3, 0.8 * alpha), 8.0)
+
+
+func _text(anchor: Vector2, font_size: int) -> Label:
+	var l := Label.new()
+	l.anchor_left = anchor.x
+	l.anchor_right = anchor.x
+	l.anchor_top = anchor.y
+	l.anchor_bottom = anchor.y
+	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", 6)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(l)
+	return l
+
+
+static func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0

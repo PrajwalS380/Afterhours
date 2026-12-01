@@ -16,7 +16,7 @@ As a player, I want a range to practice weapons and sensitivity so that I improv
 As a player, I want to practice the real mode against bots so that I learn the map without pressure.
 - Priority: P1 · Stage: 2
 - AC:
-  - AI partner and AI duos; XP capped daily; no economy rewards beyond cap.
+  - AI partner and AI duos; XP capped daily; no economy rewards beyond cap. *(Step 1.3: Bot Practice mode with AI partner and two AI duos (D-36); XP caps with progression.)*
 
 ### SP-004 — Solo Contracts
 As a player, I want solo challenges on the map so that I have goals when friends are offline.

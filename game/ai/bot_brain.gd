@@ -1,0 +1,345 @@
+class_name BotBrain
+extends Node
+## Drives one PlayerBody by producing an InputCommand every physics tick — exactly what a human's
+## thumbs would produce — so bots follow the same movement, weapon and damage rules (T-19, LC-012).
+##
+## Behaviour (Step 1.3): patrol → spot an enemy (real line of sight, field of view, hearing range)
+## → react after a human-like delay → aim with an error that shrinks but never reaches zero →
+## fire in bursts, strafe, aim down sights at range → retreat when badly hurt → search the last
+## seen position → revive a downed teammate when it is safe → (partner bots) stay near their leader.
+## Looting and extracting arrive with the LAST CALL map (Step 1.5).
+## Bots never take part in social features (MM-003): PlayerBody.is_bot = true.
+
+enum Mode { PATROL, ENGAGE, SEARCH, RETREAT, REVIVE, FOLLOW }
+
+const VIEW_RANGE := 75.0
+const FOV_DEG := 130.0
+const HEARING_RANGE := 12.0       ## m: notices enemies this close even behind it
+const SENSE_INTERVAL := 0.2       ## s between line-of-sight checks (saves CPU)
+const SEARCH_TIME := 5.0
+const RETREAT_HEALTH := 35.0
+
+@export_range(0.0, 1.0) var difficulty := 0.5
+
+var body: PlayerBody
+var leader: PlayerBody             ## partner bots stay close to this player
+var waypoints: Array[Vector3] = []
+var mode: Mode = Mode.PATROL
+var target: PlayerBody
+var rng := RandomNumberGenerator.new()
+
+var _yaw := 0.0
+var _pitch := 0.0
+var _tick := 0
+var _sense_timer := 0.0
+var _visible := false
+var _seen_for := 0.0
+var _last_seen := Vector3.ZERO
+var _lost_for := 999.0
+var _aim_error := Vector2.ZERO     ## rad (yaw, pitch) offset from a perfect aim
+var _aim_error_goal := Vector2.ZERO
+var _jitter_timer := 0.0
+var _burst_left := 0
+var _burst_pause := 0.0
+var _strafe := 1.0
+var _strafe_timer := 0.0
+var _waypoint := Vector3.ZERO
+var _has_waypoint := false
+var _stuck_timer := 0.0
+var _stuck_from := Vector3.ZERO
+var _crouch_wanted := false
+
+
+func setup(new_body: PlayerBody, seed_value: int) -> void:
+	body = new_body
+	body.is_bot = true
+	rng.seed = seed_value
+	_yaw = body.rotation.y
+	body.damaged.connect(_on_damaged)
+
+
+# ---------------------------------------------------------------- difficulty → numbers
+
+func reaction_time() -> float:
+	return lerpf(0.75, 0.25, difficulty)
+
+func base_error_deg() -> float:
+	return lerpf(2.4, 0.7, difficulty)     ## aim wobbles inside this cone; never 0 — bots are never perfect (LC-012)
+
+func error_decay() -> float:
+	return lerpf(0.8, 2.5, difficulty)
+
+func turn_rate_deg() -> float:
+	return lerpf(200.0, 460.0, difficulty)
+
+func recoil_control() -> float:
+	return lerpf(0.35, 0.8, difficulty)
+
+
+# ---------------------------------------------------------------- tick
+
+func _physics_process(dt: float) -> void:
+	if body == null or body.is_dead():
+		return
+	body.apply_command(think(dt), dt)
+
+
+## Decides this tick's command. Public so tests can drive bots step by step.
+func think(dt: float) -> InputCommand:
+	_tick += 1
+	var cmd := InputCommand.new()
+	cmd.tick = _tick
+	_sense(dt)
+
+	if body.is_downed():
+		_think_downed(cmd)
+	else:
+		_choose_mode()
+		match mode:
+			Mode.ENGAGE, Mode.RETREAT: _think_fight(cmd, dt)
+			Mode.REVIVE: _think_revive(cmd)
+			Mode.SEARCH: _move_towards(cmd, _last_seen, 1.5, false)
+			Mode.FOLLOW: _think_follow(cmd)
+			_: _think_patrol(cmd, dt)
+	_apply_crouch(cmd)
+	cmd.yaw = _yaw
+	cmd.pitch = _pitch
+	cmd.quantize()
+	return cmd
+
+
+func _choose_mode() -> void:
+	var downed_mate := _downed_teammate()
+	var low := body.vitals.health < RETREAT_HEALTH
+	if _visible and target:
+		mode = Mode.RETREAT if (low and body.global_position.distance_to(target.global_position) < 25.0) else Mode.ENGAGE
+	elif downed_mate:
+		mode = Mode.REVIVE
+	elif _lost_for < SEARCH_TIME and target:
+		mode = Mode.SEARCH
+	elif leader and not leader.is_dead():
+		mode = Mode.FOLLOW
+	else:
+		mode = Mode.PATROL
+
+
+# ---------------------------------------------------------------- senses
+
+func _sense(dt: float) -> void:
+	_sense_timer -= dt
+	if _visible:
+		_seen_for += dt
+	else:
+		_lost_for += dt
+	if _sense_timer > 0.0:
+		return
+	_sense_timer = SENSE_INTERVAL
+	var best: PlayerBody = null
+	var best_d := INF
+	for n in body.get_tree().get_nodes_in_group("players"):
+		var p := n as PlayerBody
+		if p == null or p.team == body.team or p.is_dead():
+			continue
+		var d := body.global_position.distance_to(p.global_position)
+		if d > VIEW_RANGE or d >= best_d:
+			continue
+		if not (d <= HEARING_RANGE or p == target or _in_fov(p)):
+			continue
+		if _can_see(p):
+			best = p
+			best_d = d
+	if best:
+		if best != target or not _visible:
+			_seen_for = 0.0
+			_reset_aim_error()
+		target = best
+		_visible = true
+		_lost_for = 0.0
+		_last_seen = best.global_position
+	else:
+		if _visible:
+			_lost_for = 0.0
+		_visible = false
+
+
+func _in_fov(p: PlayerBody) -> bool:
+	var to := p.global_position - body.global_position
+	to.y = 0.0
+	var fwd := -Basis(Vector3.UP, _yaw).z
+	return rad_to_deg(fwd.angle_to(to)) <= FOV_DEG * 0.5
+
+
+func _can_see(p: PlayerBody) -> bool:
+	var from := body.eye_position()
+	var to := p.global_position + Vector3(0, p.eye_height() * 0.8, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, to, ShotResolver.WORLD_MASK)
+	return body.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func _on_damaged(_amount: float, from: Node) -> void:
+	# Getting shot reveals the shooter's direction, even from behind.
+	if from is PlayerBody and (from as PlayerBody).team != body.team:
+		if target != from:
+			_reset_aim_error()
+		target = from
+		_last_seen = (from as PlayerBody).global_position
+		_lost_for = 0.0
+		_sense_timer = 0.0
+
+
+# ---------------------------------------------------------------- fighting
+
+func _think_fight(cmd: InputCommand, dt: float) -> void:
+	var w := body.current_weapon()
+	var to_target := target.global_position - body.global_position
+	var dist := to_target.length()
+
+	# Aim: perfect direction + an error that shrinks over time (but never to zero) + recoil control.
+	var aim_point := target.global_position + Vector3(0, target.eye_height() * 0.72, 0)
+	var d := (aim_point - body.eye_position()).normalized()
+	var want_yaw := atan2(-d.x, -d.z)
+	var want_pitch := asin(clampf(d.y, -1.0, 1.0))
+	# The error drifts towards a random point inside the "wobble" cone, re-picked every few tenths of a
+	# second: some bullets land, some don't — like a person tracking a moving target.
+	var floor_err := deg_to_rad(base_error_deg())
+	_jitter_timer -= dt
+	if _jitter_timer <= 0.0:
+		_jitter_timer = rng.randf_range(0.2, 0.45)
+		_aim_error_goal = Vector2(floor_err * sqrt(rng.randf()), 0).rotated(rng.randf() * TAU)
+	_aim_error = _aim_error.move_toward(_aim_error_goal, error_decay() * floor_err * 2.0 * dt)
+	var kick := w.recoil if w else Vector2.ZERO
+	var comp := recoil_control()
+	_turn_towards(want_yaw + _aim_error.x + deg_to_rad(kick.y) * comp,
+		want_pitch + _aim_error.y - deg_to_rad(kick.x) * comp, dt)
+
+	# Shoot in bursts once the reaction time has passed and the aim is roughly on target.
+	var on_target := absf(angle_difference(_yaw, want_yaw)) < deg_to_rad(8.0)
+	if w and _seen_for >= reaction_time() and on_target:
+		if w.ammo == 0:
+			cmd.buttons |= InputCommand.Flag.RELOAD
+		elif _burst_pause > 0.0:
+			_burst_pause -= dt
+		else:
+			cmd.buttons |= InputCommand.Flag.FIRE
+			if w.data.fire_mode == WeaponData.FireMode.SEMI and _tick % 4 != 0:
+				cmd.buttons &= ~InputCommand.Flag.FIRE   # tap, don't hold
+			_burst_left -= 1
+			if _burst_left <= 0:
+				# Short controlled bursts at range, longer sprays up close.
+				_burst_left = rng.randi_range(3, 6) if dist > 25.0 else rng.randi_range(6, 12)
+				_burst_pause = rng.randf_range(0.25, 0.6)
+	if dist > 18.0 and mode == Mode.ENGAGE:
+		cmd.buttons |= InputCommand.Flag.ADS
+
+	# Move: keep a fighting distance, strafe side to side; retreat backs away.
+	_strafe_timer -= dt
+	if _strafe_timer <= 0.0:
+		_strafe_timer = rng.randf_range(0.6, 1.4)
+		_strafe = -_strafe if rng.randf() < 0.7 else _strafe
+		_crouch_wanted = dist > 30.0 and rng.randf() < 0.35
+	var forward := 0.0
+	if mode == Mode.RETREAT:
+		forward = -1.0
+		_crouch_wanted = false
+	elif dist > 35.0:
+		forward = 0.6
+	elif dist < 8.0:
+		forward = -0.6
+	cmd.move = Vector2(_strafe * 0.8, forward)
+
+
+func _reset_aim_error() -> void:
+	# First sight of a target: aim starts well off and settles in (no instant snap-aim).
+	var start := deg_to_rad(base_error_deg() * 4.0)
+	_aim_error = Vector2(start, 0).rotated(rng.randf() * TAU)
+	_aim_error_goal = Vector2.ZERO
+	_jitter_timer = reaction_time()
+
+
+# ---------------------------------------------------------------- other modes
+
+func _think_patrol(cmd: InputCommand, dt: float) -> void:
+	if not _has_waypoint or body.global_position.distance_to(_waypoint) < 1.5:
+		_pick_waypoint()
+	_move_towards(cmd, _waypoint, 1.0, false)
+	_stuck_timer += dt
+	if _stuck_timer > 1.5:
+		if body.global_position.distance_to(_stuck_from) < 0.6:
+			_pick_waypoint()
+		_stuck_timer = 0.0
+		_stuck_from = body.global_position
+
+
+func _think_follow(cmd: InputCommand) -> void:
+	var d := body.global_position.distance_to(leader.global_position)
+	if d > 6.0:
+		_move_towards(cmd, leader.global_position, 3.0, d > 15.0)
+
+
+func _think_revive(cmd: InputCommand) -> void:
+	var mate := _downed_teammate()
+	if mate == null:
+		return
+	if body.global_position.distance_to(mate.global_position) > PlayerBody.REVIVE_RANGE * 0.8:
+		_move_towards(cmd, mate.global_position, 0.5, true)
+	else:
+		cmd.buttons |= InputCommand.Flag.INTERACT
+		_crouch_wanted = false
+
+
+func _think_downed(cmd: InputCommand) -> void:
+	# Crawl away from the last threat, towards a teammate if one is up.
+	var mates := body.teammates().filter(func(p: PlayerBody) -> bool: return p.is_alive())
+	if not mates.is_empty():
+		_move_towards(cmd, mates[0].global_position, 1.5, false)
+	elif target:
+		_move_towards(cmd, body.global_position * 2.0 - target.global_position, 0.5, false)
+
+
+func _downed_teammate() -> PlayerBody:
+	if _visible and target and body.global_position.distance_to(target.global_position) < 30.0:
+		return null   # not safe to revive right now
+	for p in body.teammates():
+		if p.is_downed():
+			return p
+	return null
+
+
+func _pick_waypoint() -> void:
+	_has_waypoint = true
+	if waypoints.is_empty():
+		_waypoint = body.global_position + Vector3(rng.randf_range(-10, 10), 0, rng.randf_range(-10, 10))
+	else:
+		_waypoint = waypoints[rng.randi() % waypoints.size()]
+
+
+# ---------------------------------------------------------------- steering helpers
+
+## Faces and walks towards `point`. Movement is relative to where the bot is looking.
+func _move_towards(cmd: InputCommand, point: Vector3, stop_at: float, sprint: bool) -> void:
+	var to := point - body.global_position
+	to.y = 0.0
+	if to.length() <= stop_at:
+		return
+	var dir := to.normalized()
+	var want_yaw := atan2(-dir.x, -dir.z)
+	if mode != Mode.ENGAGE and mode != Mode.RETREAT:
+		_turn_towards(want_yaw, 0.0, 1.0 / 30.0)
+	var local := Basis(Vector3.UP, -_yaw) * dir
+	cmd.move = Vector2(local.x, -local.z)
+	if sprint and cmd.move.y > 0.7:
+		cmd.buttons |= InputCommand.Flag.SPRINT
+
+
+func _turn_towards(want_yaw: float, want_pitch: float, dt: float) -> void:
+	var max_step := deg_to_rad(turn_rate_deg()) * dt
+	_yaw += clampf(angle_difference(_yaw, want_yaw), -max_step, max_step)
+	_pitch += clampf(want_pitch - _pitch, -max_step, max_step)
+	_pitch = clampf(_pitch, -1.3, 1.3)
+
+
+func _apply_crouch(cmd: InputCommand) -> void:
+	# Crouch is a toggle in the rules, so press it only when the wanted state differs.
+	var crouched := body.stance == PlayerBody.Stance.CROUCH
+	if _crouch_wanted != crouched and not body.is_downed() and _tick % 6 == 0:
+		cmd.buttons |= InputCommand.Flag.CROUCH

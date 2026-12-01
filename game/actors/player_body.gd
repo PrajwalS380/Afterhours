@@ -1,9 +1,9 @@
 class_name PlayerBody
 extends CharacterBody3D
-## A player's body in the world (CBT-001).
-## apply_command() is THE movement rule (T-19): the local player, bots and — from Step 1.3 —
-## the authoritative server all call it with an InputCommand. It must only depend on the
-## command, dt and the world, so the same inputs always give the same result.
+## A player's body in the world — used for the local player, bots and (later) remote players.
+## apply_command() is THE gameplay rule (T-19): movement, weapons and reviving all happen here from an
+## InputCommand, so offline play, bots and the authoritative server behave identically.
+## Health and the downed state live in `vitals` (CBT-004/005).
 
 const Tuning := preload("res://game/sim/movement_tuning.gd")
 
@@ -12,10 +12,30 @@ enum Stance { STAND, CROUCH }
 const WORLD_LAYER := 1
 const PLAYER_LAYER := 2
 const OWN_BODY_RENDER_LAYER := 2   ## hidden from the first-person camera
+const REVIVE_RANGE := 1.8          ## m between reviver and downed teammate
 
-## Emitted for every bullet: where it went and what it hit (effects, hit markers, DPS readout).
+## Every bullet this body fires: where it went and what it hit (effects, hit markers, DPS readout).
 signal shot_fired(result: Dictionary)
+## This body was hit. `from` is the shooter (for damage-direction arrows).
+signal damaged(amount: float, from: Node)
+signal downed(by: Node)
+signal died(by: Node)
+signal revived(by: Node)
 
+## Hit zones while standing: zone, box size, centre (feet at origin). Scaled down for crouch/downed.
+const HITBOXES := [
+	["head", Vector3(0.26, 0.28, 0.26), Vector3(0, 1.66, 0)],
+	["torso", Vector3(0.48, 0.64, 0.30), Vector3(0, 1.20, 0)],
+	["limb", Vector3(0.18, 0.86, 0.20), Vector3(-0.13, 0.44, 0)],
+	["limb", Vector3(0.18, 0.86, 0.20), Vector3(0.13, 0.44, 0)],
+	["limb", Vector3(0.14, 0.62, 0.16), Vector3(-0.34, 1.18, 0)],
+	["limb", Vector3(0.14, 0.62, 0.16), Vector3(0.34, 1.18, 0)],
+]
+
+var display_name := "Player"
+var team := 0
+var is_bot := false                  ## bots never take part in social features (MM-003, LC rules)
+var vitals := Vitals.new()
 var stance: Stance = Stance.STAND
 var is_sprinting := false
 var pitch := 0.0
@@ -24,30 +44,55 @@ var weapons: Array[WeaponState] = []
 var current_slot := 0
 var ads_amount := 0.0                ## 0 = hip, 1 = fully aiming down sights
 var is_ads := false
+var reviving: PlayerBody = null      ## teammate this body is reviving right now (for HUD)
 var _prev_buttons := 0
 var _tick := 0
+var _revive_frame := -10             ## physics frame when a teammate last worked on reviving us
+var _hitboxes: Array[Hitbox] = []
 
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 @onready var _visual: Node3D = $Visual
 
 
 func _ready() -> void:
+	add_to_group("players")
 	collision_layer = 1 << (PLAYER_LAYER - 1)
 	collision_mask = 1 << (WORLD_LAYER - 1)
 	floor_max_angle = deg_to_rad(46.0)
 	_shape.shape = _shape.shape.duplicate()   # each body needs its own capsule (crouch resizes it)
+	for h in HITBOXES:
+		var hb := Hitbox.new()
+		hb.zone = h[0]
+		hb.target = self
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = h[1]
+		cs.shape = box
+		hb.add_child(cs)
+		add_child(hb)
+		_hitboxes.append(hb)
 	_apply_height(Tuning.STAND_HEIGHT)
 
 
+# ---------------------------------------------------------------- the per-tick rule
+
 func apply_command(cmd: InputCommand, dt: float) -> void:
+	if vitals.life == Vitals.Life.DEAD:
+		return
 	var pressed := cmd.buttons & ~_prev_buttons   # buttons that went down this tick
 	_prev_buttons = cmd.buttons
 	_tick = cmd.tick
+	var downed_now := vitals.life == Vitals.Life.DOWNED
 
 	rotation.y = cmd.yaw
 	pitch = clampf(cmd.pitch, -Tuning.MAX_PITCH, Tuning.MAX_PITCH)
 
-	if pressed & InputCommand.Flag.CROUCH:
+	if downed_now:
+		var being_revived := Engine.get_physics_frames() - _revive_frame <= 1
+		if vitals.tick(dt, being_revived) == Vitals.Life.DEAD:
+			_die(null)
+			return
+	elif pressed & InputCommand.Flag.CROUCH:
 		_toggle_crouch()
 
 	var wish := Vector3(cmd.move.x, 0.0, -cmd.move.y)
@@ -55,13 +100,25 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		wish = wish.normalized()
 	wish = Basis(Vector3.UP, cmd.yaw) * wish
 
+	# Reviving: hold Interact next to a downed teammate, standing still and not shooting.
+	reviving = null
+	if not downed_now and cmd.is_held(InputCommand.Flag.INTERACT) and not cmd.is_held(InputCommand.Flag.FIRE):
+		var target := downed_teammate_in_reach()
+		if target:
+			reviving = target
+			wish = Vector3.ZERO
+			if target.receive_revive(dt, self):
+				reviving = null
+
 	var weapon := current_weapon()
-	var firing := weapon != null and cmd.is_held(InputCommand.Flag.FIRE)
-	is_ads = weapon != null and cmd.is_held(InputCommand.Flag.ADS) and not (weapon and weapon.is_reloading())
-	is_sprinting = cmd.is_held(InputCommand.Flag.SPRINT) and stance == Stance.STAND \
+	var firing := weapon != null and cmd.is_held(InputCommand.Flag.FIRE) and not downed_now
+	is_ads = weapon != null and not downed_now and cmd.is_held(InputCommand.Flag.ADS) and not weapon.is_reloading()
+	is_sprinting = not downed_now and cmd.is_held(InputCommand.Flag.SPRINT) and stance == Stance.STAND \
 		and cmd.move.y >= Tuning.SPRINT_MIN_FORWARD and not firing and not is_ads
 	var speed := Tuning.WALK_SPEED
-	if is_sprinting:
+	if downed_now:
+		speed = Tuning.CRAWL_SPEED
+	elif is_sprinting:
 		speed = Tuning.SPRINT_SPEED
 	elif stance == Stance.CROUCH:
 		speed = Tuning.CROUCH_SPEED
@@ -74,7 +131,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 
-	if on_floor and (pressed & InputCommand.Flag.JUMP):
+	if on_floor and (pressed & InputCommand.Flag.JUMP) and not downed_now:
 		if stance == Stance.CROUCH:
 			_try_stand()   # jump while crouched = stand up first (common mobile-shooter habit)
 		else:
@@ -83,7 +140,119 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		velocity.y -= Tuning.GRAVITY * dt
 
 	move_and_slide()
-	_weapon_tick(cmd, pressed, dt)
+	if not downed_now:
+		_weapon_tick(cmd, pressed, dt)
+
+
+# ---------------------------------------------------------------- health (CBT-004/005)
+
+## Called by a bullet. Damage already includes armor. Returns true if this hit downed or killed us.
+func take_hit(damage: float, _zone: String, from: Node) -> bool:
+	if vitals.life == Vitals.Life.DEAD:
+		return false
+	var before := vitals.life
+	var after := vitals.take_damage(damage, has_standing_teammate())
+	damaged.emit(damage, from)
+	if after == before:
+		return false
+	if after == Vitals.Life.DOWNED:
+		_apply_height(Tuning.DOWNED_HEIGHT)
+		stance = Stance.STAND
+		ads_amount = 0.0
+		downed.emit(from)
+	elif after == Vitals.Life.DEAD:
+		_die(from)
+	return true
+
+
+func is_alive() -> bool:
+	return vitals.life == Vitals.Life.ALIVE
+
+
+func is_downed() -> bool:
+	return vitals.life == Vitals.Life.DOWNED
+
+
+func is_dead() -> bool:
+	return vitals.life == Vitals.Life.DEAD
+
+
+func teammates() -> Array[PlayerBody]:
+	var result: Array[PlayerBody] = []
+	if not is_inside_tree():
+		return result
+	for n in get_tree().get_nodes_in_group("players"):
+		var p := n as PlayerBody
+		if p and p != self and p.team == team:
+			result.append(p)
+	return result
+
+
+func has_standing_teammate() -> bool:
+	return teammates().any(func(p: PlayerBody) -> bool: return p.is_alive())
+
+
+func downed_teammate_in_reach() -> PlayerBody:
+	for p in teammates():
+		if p.is_downed() and p.global_position.distance_to(global_position) <= REVIVE_RANGE:
+			return p
+	return null
+
+
+## A teammate worked on reviving us for `dt`. Returns true when we're back up.
+func receive_revive(dt: float, by: PlayerBody) -> bool:
+	_revive_frame = Engine.get_physics_frames()
+	if vitals.add_revive(dt):
+		_apply_height(Tuning.STAND_HEIGHT)
+		revived.emit(by)
+		return true
+	return false
+
+
+## Team colour on the visor so friends and enemies are easy to tell apart.
+func set_visor_color(c: Color) -> void:
+	var visor := get_node_or_null("Visual/Visor") as MeshInstance3D
+	if visor == null:
+		return
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = 1.8
+	visor.material_override = m
+
+
+## Puts the body back in play with full health (practice modes, tests).
+func respawn(at: Vector3) -> void:
+	vitals.reset()
+	global_position = at
+	velocity = Vector3.ZERO
+	stance = Stance.STAND
+	_apply_height(Tuning.STAND_HEIGHT)
+	for w in weapons:
+		w.ammo = w.data.mag_size
+		w.cancel_reload()
+		w.recoil = Vector2.ZERO
+	collision_layer = 1 << (PLAYER_LAYER - 1)
+	for hb in _hitboxes:
+		hb.collision_layer = 1 << (Hitbox.LAYER - 1)
+	visible = true
+	reset_physics_interpolation()
+
+
+func _die(by: Node) -> void:
+	vitals.life = Vitals.Life.DEAD
+	collision_layer = 0
+	for hb in _hitboxes:
+		hb.collision_layer = 0
+	visible = false
+	velocity = Vector3.ZERO
+	died.emit(by)
+	# A team with nobody left standing is out: downed teammates can't be saved any more.
+	if not has_standing_teammate():
+		for p in teammates():
+			if p.is_downed():
+				p._die(null)
 
 
 # ---------------------------------------------------------------- weapons (CBT-003/006)
@@ -123,13 +292,13 @@ func _weapon_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 	var ads_rate := dt / maxf(w.data.ads_time, 0.01)
 	ads_amount = clampf(ads_amount + (ads_rate if is_ads else -ads_rate), 0.0, 1.0)
 
-	var shots := w.tick(cmd.is_held(InputCommand.Flag.FIRE) and not is_sprinting, dt)
+	var shots := w.tick(cmd.is_held(InputCommand.Flag.FIRE) and not is_sprinting and reviving == null, dt)
 	if shots == 0:
 		return
 	var space := get_world_3d().direct_space_state
 	var exclude: Array[RID] = [get_rid()]
-	for child in find_children("*", "Hitbox", true, false):
-		exclude.append((child as Hitbox).get_rid())
+	for hb in _hitboxes:
+		exclude.append(hb.get_rid())
 	var moving := horizontal_speed() > 0.5
 	for i in shots:
 		var spread := lerpf(w.data.hip_spread_deg + (w.data.move_spread_deg if moving else 0.0), w.data.ads_spread_deg, ads_amount)
@@ -142,16 +311,24 @@ func _weapon_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 		result["killed"] = false
 		if result.hit and result.collider is Hitbox:
 			var hb := result.collider as Hitbox
-			var dmg := DamageRules.damage_for(w.data, hb.zone, result.distance)
-			result["damage"] = dmg
-			if hb.target and hb.target.has_method("take_hit"):
-				result["killed"] = hb.target.take_hit(dmg, hb.zone, self)
+			var target := hb.target
+			var friendly := target is PlayerBody and (target as PlayerBody).team == team
+			if not friendly:   # friendly fire is off in LAST CALL (combat.md)
+				var armor := int(target.vitals.armor_level) if target is PlayerBody else 0
+				var dmg := DamageRules.damage_for(w.data, hb.zone, result.distance, armor)
+				result["damage"] = dmg
+				if target and target.has_method("take_hit"):
+					result["killed"] = target.take_hit(dmg, hb.zone, self)
 		w.add_shot_recoil()
 		shot_fired.emit(result)
 
 
-## Eye height above the feet for the current stance (cameras ease towards it).
+# ---------------------------------------------------------------- stance & shape
+
+## Eye height above the feet for the current state (cameras ease towards it).
 func eye_height() -> float:
+	if vitals.life == Vitals.Life.DOWNED:
+		return Tuning.DOWNED_EYE
 	return Tuning.CROUCH_EYE if stance == Stance.CROUCH else Tuning.STAND_EYE
 
 
@@ -189,7 +366,14 @@ func _has_headroom() -> bool:
 func _apply_height(height: float) -> void:
 	var capsule := _shape.shape as CapsuleShape3D
 	capsule.radius = Tuning.RADIUS
-	capsule.height = height
-	_shape.position = Vector3(0.0, height * 0.5, 0.0)   # origin stays at the feet
+	capsule.height = maxf(height, Tuning.RADIUS * 2.0)
+	_shape.position = Vector3(0.0, capsule.height * 0.5, 0.0)   # origin stays at the feet
+	var k := height / Tuning.STAND_HEIGHT
 	if _visual:
-		_visual.scale = Vector3(1.0, height / Tuning.STAND_HEIGHT, 1.0)
+		_visual.scale = Vector3(1.0, k, 1.0)
+	for i in _hitboxes.size():
+		var spec: Array = HITBOXES[i]
+		var size: Vector3 = spec[1]
+		var pos: Vector3 = spec[2]
+		((_hitboxes[i].get_child(0) as CollisionShape3D).shape as BoxShape3D).size = Vector3(size.x, size.y * k, size.z)
+		_hitboxes[i].position = Vector3(pos.x, pos.y * k, pos.z)
