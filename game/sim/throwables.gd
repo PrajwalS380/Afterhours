@@ -52,16 +52,10 @@ func step(dt: float) -> void:
 	var space := get_world_3d().direct_space_state if is_inside_tree() else null
 	for i in range(grenades.size() - 1, -1, -1):
 		var g: Dictionary = grenades[i]
-		g.vel.y -= GRAVITY * dt
-		var next: Vector3 = g.pos + g.vel * dt
-		if space:
-			var q := PhysicsRayQueryParameters3D.create(g.pos, next + g.vel.normalized() * RADIUS, ShotResolver.WORLD_MASK)
-			var hit := space.intersect_ray(q)
-			if not hit.is_empty():
-				var n: Vector3 = hit.normal
-				g.vel = (g.vel - 2.0 * g.vel.dot(n) * n) * BOUNCE
-				next = hit.position + n * RADIUS
-		g.pos = next
+		var moved := advance(space, g.pos, g.vel, dt)
+		g.pos = moved[0]
+		g.vel = moved[1]
+		var next: Vector3 = g.pos
 		if is_instance_valid(g.node):
 			(g.node as Node3D).global_position = next
 		g.fuse -= dt
@@ -76,6 +70,32 @@ func step(dt: float) -> void:
 			if is_instance_valid(clouds[i].node):
 				(clouds[i].node as Node).queue_free()
 			clouds.remove_at(i)
+
+
+## One step of a grenade's flight: gravity, then a bounce off anything solid. Shared by real grenades and the
+## aiming preview, so the arc you see is the path it takes. Returns [position, velocity].
+static func advance(space: PhysicsDirectSpaceState3D, pos: Vector3, vel: Vector3, dt: float) -> Array:
+	vel.y -= GRAVITY * dt
+	var next := pos + vel * dt
+	if space:
+		var q := PhysicsRayQueryParameters3D.create(pos, next + vel.normalized() * RADIUS, ShotResolver.WORLD_MASK)
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty():
+			var n: Vector3 = hit.normal
+			vel = (vel - 2.0 * vel.dot(n) * n) * BOUNCE
+			next = hit.position + n * RADIUS
+	return [next, vel]
+
+
+## The path a throw will take for `seconds` (aiming preview), one point per physics tick.
+static func predict(space: PhysicsDirectSpaceState3D, pos: Vector3, vel: Vector3, seconds: float, dt := 1.0 / 30.0) -> PackedVector3Array:
+	var points := PackedVector3Array([pos])
+	for i in int(seconds / dt):
+		var moved := advance(space, pos, vel, dt)
+		pos = moved[0]
+		vel = moved[1]
+		points.append(pos)
+	return points
 
 
 func _detonate(g: Dictionary) -> void:

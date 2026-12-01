@@ -137,3 +137,37 @@ func test_snapshot_carries_grenade_counts() -> void:
 	assert_eq(snap.self.throwables, {"frag": 2, "smoke": 0})
 	_world.free()
 	_world = null
+
+
+func test_preview_matches_the_real_flight() -> void:
+	var w := _setup()
+	var t: Throwables = w[0]
+	await get_tree().physics_frame
+	var l := Throwables.launch(Vector3(0, 1.6, 0), 0.3, -0.2)
+	var path := Throwables.predict(t.get_world_3d().direct_space_state, l.pos, l.vel, 2.0)
+	t.throw("smoke", l.pos, l.vel)
+	for i in 30:
+		t.step(1.0 / 30.0)
+	assert_true(t.grenades[0].pos.distance_to(path[30]) < 0.01, "the arc you see is the path it takes")
+	_world.free()
+	_world = null
+
+
+func test_releasing_the_button_throws() -> void:
+	_setup()
+	var b := _body(Vector3.ZERO, 0)
+	await get_tree().physics_frame
+	b.inventory.add_throwable("frag", 1)
+	var li := LocalInput.new()
+	li.body = b
+	li.drive = false
+	_world.add_child(li)
+	li.aiming_throw = "frag"   # the FRAG button was pressed; with no touch screen it counts as released
+	li._update_throw_aim()
+	assert_eq(li.build_command().action, InputCommand.Action.THROW_FRAG)
+	assert_eq(li.aiming_throw, "")
+	li.aiming_throw = "smoke"   # none carried: cancelled, nothing thrown
+	li._update_throw_aim()
+	assert_eq(li.build_command().action, 0)
+	_world.free()
+	_world = null
