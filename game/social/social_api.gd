@@ -427,5 +427,15 @@ func grievance_list() -> Dictionary:
 	return await _rpc("grievance_list")
 
 
+# ---------------------------------------------------------------- Do not disturb (Agent B's B-24)
+
+func dnd_get() -> Dictionary:
+	return await _rpc("dnd_get")
+
+
+func dnd_set(fields: Dictionary) -> Dictionary:
+	return await _rpc("dnd_set", fields)
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)
