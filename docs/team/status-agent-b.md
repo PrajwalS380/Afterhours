@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-01 — B-6 Chat between connections
+- **Done** (PR #40). New RPCs:
+  - `chat_send {to, text}` → `{ok, message: {id, at}}`;
+  - `chat_history {with, before?}` → `{messages: [{id, from_me, text, at, warning?}], their_read_at, more}`;
+  - `chat_threads` → `{threads: [{with, last_at, last_text, unread}]}`.
+  - New privacy setting `chat_filter` (off / standard / strict). Pure function `teamChatAllowed(text)` for in-match free chat.
+- **Decisions proposed (Recommended):** D-110 (chat rules), D-111 (team chat rule for strangers).
+- **Questions for the owner:**
+  1. **Read receipts:** the sender can see when the other person last opened the chat. Keep, or make it optional?
+- **For the Lead:**
+  1. Chat screens: show the `warning: "scam"` banner with a report shortcut (SAF-006).
+  2. Automatic evidence reports land in your `reports` collection with `reporter: "system"`, `source: "chat"` and an `evidence: {text, at}` field. The moderation tools (B-11) read them.
+  3. To allow free in-match team text later, run each message through `teamChatAllowed()` on the game server (or ask me for an RPC).
+
 ## 2026-12-01 — B-5 Delete account
 - **Done** (PR #39). `account_delete {confirm: "DELETE"}` → `{ok}`. After it, the app should sign out (the session stops working).
 - **Decision proposed (Recommended):** D-109 — what is removed, what stays anonymous, and what is kept 180 days by law (reports), with a tombstone.

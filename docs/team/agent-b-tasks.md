@@ -106,6 +106,7 @@ servers report to Nakama with the runtime HTTP key (no user id), like `server_he
 the game-server and client side; tell the Lead the payload formats in the status file.
 
 ## B-6 · Text chat between connections (+ team/match chat rules)
+**Status:** Done — PR #40
 **Stories:** PHN-002, PHN-003 (`13-phone.md`); SAF-004/005/006 wiring (`03-safety-moderation.md`); D-44.
 
 **Build:**
