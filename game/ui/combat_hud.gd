@@ -32,8 +32,9 @@ func _ready() -> void:
 	hit_marker = HitMarker.new()
 	add_child(hit_marker)
 	_weapon_label = _text(Vector2(0.17, 0.86), 26)
-	_hit_label = _text(Vector2(0.5, 0.20), 24)
-	_status_label = _text(Vector2(0.5, 0.33), 30)
+	# Vertical lanes (top → centre): clock 0.06 · events 0.17 · hit info 0.23 · banner 0.29 · status 0.36 · message 0.42
+	_hit_label = _text(Vector2(0.5, 0.23), 24)
+	_status_label = _text(Vector2(0.5, 0.36), 30)
 	_center_label = _text(Vector2(0.5, 0.42), 44)
 	_feed_label = _text(Vector2(0.80, 0.20), 20)
 	_feed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

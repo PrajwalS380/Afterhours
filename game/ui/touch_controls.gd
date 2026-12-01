@@ -22,16 +22,16 @@ const BUTTON_RADIUS := 0.075         ## × screen height
 ## id → [normalised centre, size factor, label]
 const DEFAULT_LAYOUT := {
 	"fire": [Vector2(0.80, 0.55), 1.2, "FIRE"],
-	"fire_left": [Vector2(0.10, 0.40), 0.9, "FIRE"],
+	"fire_left": [Vector2(0.10, 0.53), 0.9, "FIRE"],
 	"ads": [Vector2(0.93, 0.38), 0.85, "ADS"],
 	"jump": [Vector2(0.93, 0.64), 0.85, "JUMP"],
 	"crouch": [Vector2(0.92, 0.86), 0.85, "CROUCH"],
 	"reload": [Vector2(0.71, 0.86), 0.7, "RELOAD"],
 	"swap": [Vector2(0.60, 0.90), 0.65, "SWAP"],
-	"bandage": [Vector2(0.53, 0.12), 0.58, "BANDAGE"],   # meds: top row, clear of the joystick zone
-	"medkit": [Vector2(0.61, 0.12), 0.58, "MEDKIT"],
-	"adrenaline": [Vector2(0.69, 0.12), 0.58, "ADREN"],
-	"view": [Vector2(0.80, 0.10), 0.65, "VIEW"],
+	"bandage": [Vector2(0.62, 0.12), 0.58, "BANDAGE"],   # meds: top row, clear of the joystick zone and clock
+	"medkit": [Vector2(0.69, 0.12), 0.58, "MEDKIT"],
+	"adrenaline": [Vector2(0.76, 0.12), 0.58, "ADREN"],
+	"view": [Vector2(0.88, 0.10), 0.65, "VIEW"],
 	"settings": [Vector2(0.13, 0.09), 0.6, "SET"],
 	"interact": [Vector2(0.62, 0.62), 0.9, "REVIVE"],
 	"menu": [Vector2(0.05, 0.09), 0.6, "MENU"],

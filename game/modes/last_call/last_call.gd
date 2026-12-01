@@ -220,8 +220,8 @@ func _build_ui() -> void:
 	minimap.position = Vector2(20, 112)
 	_layer.add_child(minimap)
 	_clock_label = _top_label(0.06, 30)
-	_event_label = _top_label(0.115, 20)
-	_banner = _top_label(0.26, 30)
+	_event_label = _top_label(0.17, 20)
+	_banner = _top_label(0.29, 30)
 	for b in bodies:
 		b.downed.connect(func(by: Node) -> void: hud.feed("%s ▸ %s  (knocked)" % [_name(by), _name(b)]))
 		b.died.connect(func(by: Node) -> void: hud.feed("%s ▸ %s" % [_name(by) if by else "Bleed-out", _name(b)]))

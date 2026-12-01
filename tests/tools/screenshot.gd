@@ -115,6 +115,11 @@ func _last_call(out: String, view: String) -> void:
 		await get_tree().physics_frame
 	_save(out.path_join(view + "_lastcall.png"))
 	lc._layer.visible = false
+	for we in lc.find_children("*", "WorldEnvironment", true, false):   # daylight, for a readable layout shot
+		var env: Environment = we.environment
+		env.ambient_light_energy = 5.0
+		env.fog_enabled = false
+		env.background_color = Color("2a3140")
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 640.0
