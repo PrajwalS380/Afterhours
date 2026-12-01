@@ -103,6 +103,14 @@ which is fine in Stage 0. Nightly backups come with OPS-013 once there is data w
 | SSH private key, DuckDNS token | GitHub encrypted secrets (and your phone's download) | GitHub Actions only |
 | Nakama "server key" | inside every APK, on purpose | anyone (it is not a secret, see `game/core/backend_config.gd`) |
 
+## Make yourself a moderator (D-127)
+Moderator tools (in the app: **More → Moderator tools**) only work for user ids listed in `AH_ADMIN_IDS`. Ids are not secret.
+1. Open the app, sign in, and go to **More**. Copy "Your player id".
+2. On the server, add one line to `/opt/afterhours/.env`: `AH_ADMIN_IDS=<your id>`. For more than one person, separate the ids with commas.
+3. Run **Actions → Deploy dev → Run workflow** again. The new setting is used once the server restarts.
+
+Nobody else becomes a moderator unless you add them here.
+
 ## Optional: Nakama admin console
 The console is never exposed to the internet. To open it from your phone you need an SSH tunnel
 (e.g. with **Termux**: `ssh -i afterhours.key -L 7351:127.0.0.1:7351 ubuntu@<IP>`, then open `http://localhost:7351`).
