@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-01 — B-11 Moderation backend
+- **Done** (PR #63).
+  - **Moderator RPCs** (admins only):
+    - `mod_reports_list {status?, limit?}`, `mod_report_resolve {report_id, outcome, note?}`;
+    - `mod_warn {user, reason}`, `mod_ban {user, feature, days?, reason, report_id?}`, `mod_unban {ban_id}`;
+    - `mod_appeals_list`, `mod_appeal_decide {appeal_id, decision, note?}`;
+    - `mod_audit_list`, `mod_metrics`, `mod_purge_deleted`.
+  - **Players:** `my_restrictions` and `appeal_submit {ban_id, text}`.
+  - **Ban features:** chat, connections, dating, calls, voice, matchmaking, all.
+- **Decisions proposed (Recommended):** D-119 (bans, appeals, audit), D-120 (SAF-013 fast path).
+- **Questions for the owner:**
+  1. Who moderates during the closed beta? Probably only you, using the same admin list as B-10.
+  2. Do the default ban lengths look right (warning, then 1, 7 and 30 days, then permanent)?
+- **For the Lead:**
+  - a "My restrictions" screen with an appeal button;
+  - matchmaking should check `hasBan(nk, user, "matchmaking")` in `find_match`.
+
 ## 2026-12-01 — B-10 Analytics, remote config, feature flags
 - **Done** (PR #62).
   - `track {events: [{name, props}]}` → `{ok, stored, dropped}`;
