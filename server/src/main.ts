@@ -204,15 +204,15 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
   if (ctx.userId) {
     throw Error("Servers only.");
   }
-  const hb = JSON.parse(payload || "{}");
-  if (!hb.id || !/^[a-z0-9-]{1,40}$/.test(hb.id)) {
+  const hb = parseJson(payload);
+  if (typeof hb.id !== "string" || !/^[a-z0-9-]{1,40}$/.test(hb.id)) {
     throw Error("Bad server id.");
   }
   const now = Date.now();
   const prev = readServer(nk, hb.id);
   const s: GameServer = {
-    id: hb.id, host: String(hb.host || ""), port: Number(hb.port || 7777), state: String(hb.state || "idle"),
-    players: Number(hb.players || 0), lastSeen: now, cert: validCert(hb.cert),
+    id: hb.id, host: String(hb.host || ""), port: Math.floor(Number(hb.port)) || 7777, state: String(hb.state || "idle"),
+    players: Math.max(0, Math.floor(Number(hb.players)) || 0), lastSeen: now, cert: validCert(hb.cert),
   };
   // A fresh process (state idle, 0 players) forgets any old assignment.
   if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
