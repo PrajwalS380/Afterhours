@@ -23,4 +23,5 @@ Product owner: Prajwal (works from an Android phone via Claude Code; no PC assum
 - Run a game server from source: `GAME_SERVER_TOKEN=dev godot --headless --path . -- --server --port 7777`. Same project, two roles: `NetService.is_server_mode()` (OPS-004, T-13).
 - Nakama server logic: TypeScript in `server/src/` (`cd server && npm test`). Registered functions must be top-level named functions (Nakama finds them by name).
 - Whole stack locally: `cd server && npm run build`, export the server, then `tools/ci/stack_smoke.sh` (needs Docker). Stack lives in `infra/docker-compose.yml`.
+- Dev server: owner guide `docs/ops/oracle-setup.md`; `infra/setup.sh` must stay idempotent and must never print or overwrite existing secrets.
 - Godot output in release builds only appears in logs because `application/run/flush_stdout_on_print=true` — keep it.

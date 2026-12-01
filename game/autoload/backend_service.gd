@@ -13,7 +13,7 @@ const DEVICE_ID_PATH := "user://device_id.cfg"
 const REQUEST_TIMEOUT_S := 10.0
 
 var status: Status = Status.NOT_CONFIGURED
-var status_message := "Dev server not set up yet (OPS-006)."
+var status_message := "Not signed in." if not BackendConfig.BASE_URL.is_empty() else "Dev server not set up yet (OPS-006)."
 var base_url := BackendConfig.BASE_URL
 var server_key := BackendConfig.SERVER_KEY
 var session_token := ""

@@ -17,7 +17,8 @@ Goal: the owner builds AFTERHOURS from an Android phone. No PC assumed.
 | On-device builds when needed | Phone | Godot Android editor + **GABE** build companion |
 | Asset processing (LODs, retargeting, atlases) | Cloud | **Blender headless in CI**, Python scripts written by Claude |
 | Debugging crashes | Phone | Sentry dashboard + logs in Actions |
-| Server admin | Phone | Termux SSH or Actions workflows ("restart server" buttons) |
+| Server admin | Phone | Actions workflows (Deploy / Rollback buttons); Termux SSH only for rare cases |
+| Dev server setup (once) | Phone | Oracle console + GitHub settings: `docs/ops/oracle-setup.md` |
 
 ## What genuinely needs a bigger screen
 - Detailed level art and lighting passes are slow on a phone screen. Options in order of cost:
