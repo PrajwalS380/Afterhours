@@ -49,6 +49,7 @@ As the platform, I want limits on requests and messages so that spammers can't f
 - Priority: P0 · Stage: 2
 - AC:
   - Caps on connection requests/day, first messages/day, calls/hour, scaled by Trust Level.
+  - *(Agent B, B-2: connection request caps done (D-105), all in one place ready to scale with Trust Level. Messages and calls later.)*
 
 ### SAF-008 — Selfie liveness & age estimation
 As a player, I want others to be verified real adults before photos and video so that I feel safe.
