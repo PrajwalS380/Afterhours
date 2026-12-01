@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-01 — B-16 Crews v1
+- **Done** (PR #68).
+  - `crew_create {name, join: open|request|invite, emblem}`, `crew_get {crew_id?}`, `crew_join {crew_id}`;
+  - `crew_requests`, `crew_request_respond {user, accept}`;
+  - `crew_invite {user}`, `crew_invite_respond {crew_id, accept}`;
+  - `crew_leave`, `crew_kick {user}`, `crew_role {user, role}`, `crew_make_leader {user}`, `crew_edit {join?, emblem?}`;
+  - `crew_chat_send {text}`, `crew_chat_history`.
+- **Decision proposed (Recommended):** D-125 (max 30 members, roles).
+- **Question for the owner:** is 30 the right maximum crew size?
+- **For the Lead:** crew screens and the crew chat tab.
+
 ## 2026-12-01 — B-15 Wallet and store (test mode)
 - **Done** (PR #67).
   - `wallet_get` → `{coins, ledger}`, `coins_claim_daily`;
