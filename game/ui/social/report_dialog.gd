@@ -53,6 +53,7 @@ func _ready() -> void:
 			b.button_group = group
 			b.custom_minimum_size = Vector2(190, 56)
 			var k: String = key
+			b.button_pressed = key == category   # e.g. "scam" when opened from a chat warning
 			b.pressed.connect(func() -> void: category = k)
 			grid.add_child(b)
 		col.add_child(grid)

@@ -12,6 +12,7 @@ const PRIVACY_ROWS := [
 	["connection_requests", "Who can send me requests", SocialApi.REQUESTS_FROM, ["Everyone", "People I played with", "Nobody"]],
 	["match_history", "Who sees my match history", SocialApi.VISIBILITY, ["Everyone", "Connections", "Nobody"]],
 	["crew", "Who sees my crew", SocialApi.VISIBILITY, ["Everyone", "Connections", "Nobody"]],
+	["chat_filter", "Chat filter (what I see)", ["off", "standard", "strict"], ["Off", "Standard", "Strict"]],
 ]
 
 var api = SocialApi.new()

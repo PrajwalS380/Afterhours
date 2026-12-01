@@ -5,7 +5,7 @@ extends Control
 
 signal closed
 
-enum Tab { CONNECTIONS, REQUESTS, RECENT }
+enum Tab { CONNECTIONS, REQUESTS, RECENT, CHATS }
 
 var api = SocialApi.new()
 var tab: Tab = Tab.CONNECTIONS
@@ -25,7 +25,7 @@ func _ready() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	var group := ButtonGroup.new()
-	for t in [[Tab.CONNECTIONS, "Connections"], [Tab.REQUESTS, "Requests"], [Tab.RECENT, "Recently played"]]:
+	for t in [[Tab.CHATS, "Chats"], [Tab.CONNECTIONS, "Connections"], [Tab.REQUESTS, "Requests"], [Tab.RECENT, "Recently played"]]:
 		var b := UiKit.button(t[1], 21)
 		b.toggle_mode = true
 		b.button_group = group
@@ -46,8 +46,9 @@ func _ready() -> void:
 
 func show_tab(t: Tab) -> void:
 	tab = t
+	var order := [Tab.CHATS, Tab.CONNECTIONS, Tab.REQUESTS, Tab.RECENT]
 	for i in _tab_buttons.size():
-		_tab_buttons[i].set_pressed_no_signal(i == t)
+		_tab_buttons[i].set_pressed_no_signal(order[i] == t)
 	for c in _list.get_children():
 		c.queue_free()
 	rows = []
@@ -57,6 +58,7 @@ func show_tab(t: Tab) -> void:
 		Tab.CONNECTIONS: r = await api.connection_list()
 		Tab.REQUESTS: r = await api.connection_requests_incoming()
 		Tab.RECENT: r = await api.recently_played()
+		Tab.CHATS: r = await api.chat_threads()
 	if tab != t:
 		return
 	if not r.ok:
@@ -66,6 +68,7 @@ func show_tab(t: Tab) -> void:
 		Tab.CONNECTIONS: rows = r.data.get("connections", [])
 		Tab.REQUESTS: rows = r.data.get("requests", [])
 		Tab.RECENT: rows = r.data.get("players", [])
+		Tab.CHATS: rows = r.data.get("threads", [])
 	UiKit.set_message(_message, _empty_text(t) if rows.is_empty() else "")
 	for row in rows:
 		_list.add_child(_row(row))
@@ -75,6 +78,7 @@ func _empty_text(t: Tab) -> String:
 	match t:
 		Tab.CONNECTIONS: return "No connections yet. Play LAST CALL, then connect with people you liked playing with."
 		Tab.REQUESTS: return "No requests waiting."
+		Tab.CHATS: return "No chats yet. Message one of your connections."
 	return "Nobody yet — people you play with online show up here for 7 days."
 
 
@@ -83,7 +87,7 @@ func _row(d: Dictionary) -> Control:
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 10)
 	card.add_child(line)
-	var who: Dictionary = d.get("from", d)   # requests carry the sender under "from"
+	var who: Dictionary = d.get("from", d.get("with", d))   # requests: "from"; chat threads: "with"
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_child(UiKit.label(str(who.get("username", "?")), 24, UiKit.TEXT))
@@ -92,7 +96,10 @@ func _row(d: Dictionary) -> Control:
 	var uid := str(who.get("user_id", ""))
 	var name := str(who.get("username", ""))
 	match tab:
+		Tab.CHATS:
+			line.add_child(_small("Open", func() -> void: open_chat(uid, name)))
 		Tab.CONNECTIONS:
+			line.add_child(_small("Message", func() -> void: open_chat(uid, name)))
 			line.add_child(_small("Remove", func() -> void: await remove(uid)))
 		Tab.REQUESTS:
 			line.add_child(_small("Accept", func() -> void: await respond(str(d.request_id), true)))
@@ -116,6 +123,10 @@ func _detail(d: Dictionary) -> String:
 			return " · ".join(parts) if not parts.is_empty() else "Connected"
 		Tab.REQUESTS:
 			return "Wants to connect"
+		Tab.CHATS:
+			var unread := int(d.get("unread", 0))
+			var last := str(d.get("last_text", ""))
+			return ("%d new · " % unread if unread > 0 else "") + (last if last.length() <= 60 else last.substr(0, 57) + "…")
 		Tab.RECENT:
 			var role := "Teammate" if str(d.get("role", "")) == "teammate" else "Opponent"
 			return "%s · %s" % [role, "connected" if d.get("connected", false) else _ago(int(d.get("at", 0)))]
@@ -164,6 +175,18 @@ func remove(user_id: String) -> void:
 	await show_tab(tab)
 	if not r.ok:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
+
+
+func open_chat(user_id: String, name: String) -> ChatScreen:
+	var chat := ChatScreen.new()
+	chat.api = api
+	chat.other_id = user_id
+	chat.other_name = name
+	add_child(chat)
+	chat.closed.connect(func() -> void:
+		chat.queue_free()
+		await show_tab(tab))
+	return chat
 
 
 func open_dialog(user_id: String, name: String, match_id: String, block_only: bool) -> ReportDialog:

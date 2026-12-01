@@ -87,6 +87,21 @@ func recently_played() -> Dictionary:
 	return await _rpc("recently_played")
 
 
+# ---------------------------------------------------------------- chat (PHN-002, Agent B's B-6)
+
+func chat_send(to: String, text: String) -> Dictionary:
+	return await _rpc("chat_send", {"to": to, "text": text})
+
+
+## Newest last, 50 per page; `before` = id of the oldest message already shown (older page). Marks the thread read.
+func chat_history(with_user: String, before := "") -> Dictionary:
+	return await _rpc("chat_history", {"with": with_user} if before == "" else {"with": with_user, "before": before})
+
+
+func chat_threads() -> Dictionary:
+	return await _rpc("chat_threads")
+
+
 # ---------------------------------------------------------------- safety (SAF-001/002/003)
 
 func block(target: String) -> Dictionary:
