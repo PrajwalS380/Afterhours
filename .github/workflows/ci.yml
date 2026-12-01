@@ -98,6 +98,12 @@ jobs:
           tools/ci/check_log.sh lcsim.log
           grep -q "LC SIM PASS" lcsim.log
 
+      - name: G1 look test runs through all three tiers (quick, headless)
+        run: |
+          timeout 300 godot --headless --path . res://game/scenes/look_test/look_test.tscn -- --quick 2>&1 | tee looktest.log
+          tools/ci/check_log.sh looktest.log
+          grep -q "LOOK TEST DONE" looktest.log
+
       - name: Online LAST CALL over real UDP (server + 2 bot phones + the real online screen, 40 s)
         run: tools/ci/net_match_smoke.sh 40
 

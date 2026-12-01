@@ -20,6 +20,7 @@ const TIER_NAMES := {"low": Tier.LOW, "medium": Tier.MEDIUM, "high": Tier.HIGH}
 var tier: Tier = Tier.MEDIUM
 var detected: Tier = Tier.MEDIUM
 var detected_reason := ""
+var _forced := -1                    ## look test (G1): a tier forced for a moment, without saving it
 
 signal tier_changed(new_tier: Tier)
 
@@ -64,7 +65,7 @@ func profile() -> Dictionary:
 ## Re-reads the setting ("auto" / "low" / "medium" / "high") and applies it to the current scene.
 func refresh() -> void:
 	var choice := str(Settings.get_value("graphics", "quality_tier"))
-	tier = TIER_NAMES.get(choice, detected)
+	tier = TIER_NAMES.get(choice, detected) if _forced < 0 else _forced as Tier
 	var p := profile()
 	var vp := get_viewport()
 	vp.scaling_3d_scale = p.scale
@@ -76,6 +77,13 @@ func refresh() -> void:
 	if is_inside_tree() and get_tree().current_scene:
 		apply(get_tree().current_scene)
 	tier_changed.emit(tier)
+
+
+## Uses `t` until force_tier(-1) — for the G1 look test, which compares tiers on the same phone.
+## The player's saved choice is not changed.
+func force_tier(t: int) -> void:
+	_forced = t
+	refresh()
 
 
 ## Applies the tier to a scene: shadows, fog, light fade distances, far-mesh fade (GFX-005).
