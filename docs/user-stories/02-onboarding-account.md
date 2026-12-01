@@ -81,6 +81,7 @@ As a player, I want to download my data so that I can see what AFTERHOURS stores
 - Priority: P2 · Stage: 5
 - AC:
   - Request in settings; export delivered as a file link.
+  - *(Agent B, B-17: server side done — `account_export`, once a day; your data only, others as id + username; never who blocked you or reports about you (D-126). File download: Lead.)*
 
 ### ACC-011 — Language selection
 As a player, I want to choose my language so that I can play comfortably.
