@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-01 — B-23 Grievance tracking + "My reports and grievances"
+- **Done** (PR #97), with the app screen.
+  - Players:
+    - `grievance_submit {category, text, about_user?, about_ref?}` → `{ref, category, status, created_at, ack_at, due_at}`;
+    - `grievance_list` → `{grievances: [...]}`.
+  - Admins:
+    - `mod_grievances_list {status?: "open" | "closed"}` → `{grievances, overdue}`;
+    - `mod_grievance_update {ref, status: "in_review" | "resolved" | "rejected", reply?, note?}`.
+- **Decision proposed (Recommended):** D-133. The timelines must be checked by a lawyer (gate G3).
+- **Questions for the owner:**
+  1. Who is the grievance officer? The law needs their name and contact published in the app and on the website (SAF-012).
+  2. How long should closed complaints be kept? I propose 3 years after closing, pending the lawyer.
+- **App:** a "My reports and grievances" section in Trust & account, with a short form.
+- **For the Lead:** a grievance queue in Moderator tools (`mod_grievances_list`, overdue first).
+- **Note:** there's no server list of the reports a player filed (only complaints). I can add one if you want it in that section.
+
 ## 2026-12-01 — B-22 Daily and weekly challenges + lobby card
 - **Done** (PR #96), with the app screen.
   - `challenges_get` → `{daily: [C], weekly: [C], rerolls: {daily, weekly}, resets: {daily_at, weekly_at}, coins_today, coins_cap}`, where `C = {id, period, title, stat, target, progress, done, claimed, coins}`.
