@@ -41,7 +41,7 @@ As a player, I want a small download so that I don't waste data.
 As the owner, I want a realism review on real phones so that we decide the engine before content scales.
 - Priority: P0 · Stage: 1
 - AC:
-  - Captures from low/mid/high devices compared to target references; decision recorded in decisions.md.
+  - Captures from low/mid/high devices compared to target references; decision recorded in decisions.md. *(Step 1.9: the look test (boot menu) measures FPS / 1 % low / frame time / draw calls per tier on the phone, stops at 4 viewpoints for screenshots, and gives a "Copy results" report. Owner guide: `docs/ops/g1-look-test.md`. Realism half: art test corner (D-43).)*
 
 ### GFX-008 — Weather system
 As a player, I want rain intensity and lightning that change so that matches feel different.

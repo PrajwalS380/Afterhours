@@ -54,49 +54,37 @@ func _build_ui() -> void:
 	_status_label = _make_label("", 18, COLOR_STATUS)
 	box.add_child(_status_label)
 
-	var last_call := Button.new()
-	last_call.text = "LAST CALL  (vs bots)"
-	last_call.custom_minimum_size = Vector2(460, 104)
-	last_call.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	last_call.add_theme_font_size_override("font_size", 38)
+	# Buttons in a 2-column grid so everything fits a landscape phone screen (720 px high).
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 12)
+	box.add_child(grid)
+	var last_call := _menu_button(grid, "LAST CALL  (vs bots)", 32, func() -> void:
+		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
 	last_call.add_theme_color_override("font_color", COLOR_NEON)
-	last_call.pressed.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
-	box.add_child(last_call)
-
-	var online := Button.new()
-	online.text = "LAST CALL online (dev server)"
-	online.custom_minimum_size = Vector2(460, 80)
-	online.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	online.add_theme_font_size_override("font_size", 26)
-	online.pressed.connect(_on_online_pressed)
-	box.add_child(online)
-
-	var training := Button.new()
-	training.text = "Training Range"
-	training.custom_minimum_size = Vector2(420, 96)
-	training.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	training.add_theme_font_size_override("font_size", 34)
-	training.pressed.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn"))
-	box.add_child(training)
-
-	var practice := Button.new()
-	practice.text = "Bot Practice"
-	practice.custom_minimum_size = Vector2(420, 96)
-	practice.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	practice.add_theme_font_size_override("font_size", 34)
-	practice.pressed.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn"))
-	box.add_child(practice)
-
-	_connect_button = Button.new()
-	_connect_button.text = "Connect to dev server"
-	_connect_button.custom_minimum_size = Vector2(360, 72)   # big enough for a thumb
-	_connect_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_connect_button.add_theme_font_size_override("font_size", 24)
-	_connect_button.pressed.connect(_on_connect_pressed)
-	box.add_child(_connect_button)
+	_menu_button(grid, "LAST CALL online (dev server)", 24, _on_online_pressed)
+	_menu_button(grid, "Training Range", 28, func() -> void:
+		get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn"))
+	_menu_button(grid, "Bot Practice", 28, func() -> void:
+		get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn"))
+	_menu_button(grid, "Look test (G1): speed + screenshots", 20, func() -> void:
+		get_tree().change_scene_to_file.call_deferred("res://game/scenes/look_test/look_test.tscn"))
+	_connect_button = _menu_button(grid, "Connect to dev server", 22, _on_connect_pressed)
 
 	_error_label = _make_label("", 16, COLOR_NEON)
 	box.add_child(_error_label)
+
+
+func _menu_button(parent: Control, text: String, font_size: int, on_press: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(440, 84)   # big enough for a thumb
+	b.add_theme_font_size_override("font_size", font_size)
+	b.pressed.connect(on_press)
+	parent.add_child(b)
+	return b
 
 
 func _make_label(text: String, font_size: int, color: Color) -> Label:
