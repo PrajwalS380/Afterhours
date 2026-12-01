@@ -504,5 +504,20 @@ func mod_trust_flag_clear(giver: String, receiver: String) -> Dictionary:
 	return await _rpc("mod_trust_flag_clear", {"giver": giver, "receiver": receiver})
 
 
+# ---------------------------------------------------------------- "I feel unsafe" (Agent B's B-36)
+
+func i_feel_unsafe(with_user := "", context := "chat", note := "") -> Dictionary:
+	var p := {"context": context}
+	if with_user != "":
+		p["with"] = with_user
+	if note != "":
+		p["note"] = note
+	return await _rpc("i_feel_unsafe", p)
+
+
+func help_info() -> Dictionary:
+	return await _rpc("help_info")
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)

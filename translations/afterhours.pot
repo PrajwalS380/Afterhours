@@ -419,6 +419,10 @@ msgstr ""
 msgid "I understand my number can't be taken back once shared."
 msgstr ""
 
+#: game/ui/social/unsafe_button.gd
+msgid "If you are in danger, call 112 now."
+msgstr ""
+
 #: game/ui/social/after_match_screen.gd
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr ""

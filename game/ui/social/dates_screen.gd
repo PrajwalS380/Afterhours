@@ -145,6 +145,10 @@ func _render_room() -> void:
 	_end_bar.add_child(end)
 	_end_bar.add_child(UiKit.button("End & block", 18, func() -> void: await end_date({}, true)))
 	_end_bar.add_child(UiKit.button("End & report", 18, func() -> void: _show_report_choices()))
+	var unsafe := UnsafeButton.new(api, str(current.get("with", {}).get("user_id", "")), "date")   # B-36
+	unsafe.done.connect(func(_r: Dictionary) -> void:
+		current = {})
+	_end_bar.add_child(unsafe)
 	_body.add_child(UiKit.label(UiKit.t("On a date with %s") % who, 28, UiKit.NEON))
 	_body.add_child(UiKit.label("The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed.", 17, UiKit.MUTED))
 	if cards.is_empty():

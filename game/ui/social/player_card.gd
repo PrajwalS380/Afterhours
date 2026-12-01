@@ -96,6 +96,7 @@ func _build() -> void:
 		add_child(h)
 		h.closed.connect(h.queue_free)))
 	actions.add_child(UiKit.button("Block", 20, func() -> void: open_dialog(true)))
+	actions.add_child(UnsafeButton.new(api, uid, "card"))   # B-36: end, block and report in one step
 	actions.add_child(UiKit.button("Report", 20, func() -> void: open_dialog(false)))
 
 

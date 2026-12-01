@@ -41,6 +41,10 @@ func _ready() -> void:
 	_banner.visible = false
 	col.add_child(_banner)
 	col.move_child(_banner, 1)   # just under the top bar
+	var unsafe := UnsafeButton.new(api, other_id, "chat")   # B-36: always one tap away (two-tap confirm)
+	unsafe.done.connect(func(_r: Dictionary) -> void: _input.editable = false)
+	col.add_child(unsafe)
+	col.move_child(unsafe, 2)
 	_message = UiKit.label("", 17, UiKit.MUTED)
 	col.add_child(_message)
 	var row := HBoxContainer.new()
