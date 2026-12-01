@@ -153,6 +153,56 @@ func report(target: String, category: String, note := "", match_id := "") -> Dic
 	return await _rpc("report_player", {"target": target, "category": category, "note": note, "match_id": match_id})
 
 
+# ---------------------------------------------------------------- crews (Agent B's B-16)
+
+func crew_get(crew_id := "") -> Dictionary:
+	return await _rpc("crew_get", {"crew_id": crew_id} if crew_id != "" else {})
+
+
+func crew_create(name: String, join: String) -> Dictionary:
+	return await _rpc("crew_create", {"name": name, "join": join})
+
+
+func crew_join(crew_id: String) -> Dictionary:
+	return await _rpc("crew_join", {"crew_id": crew_id})
+
+
+func crew_leave() -> Dictionary:
+	return await _rpc("crew_leave")
+
+
+func crew_requests() -> Dictionary:
+	return await _rpc("crew_requests")
+
+
+func crew_request_respond(user_id: String, accept: bool) -> Dictionary:
+	return await _rpc("crew_request_respond", {"user": user_id, "accept": accept})
+
+
+func crew_invite(target: String) -> Dictionary:
+	return await _rpc("crew_invite", {"target": target})
+
+
+func crew_invite_respond(crew_id: String, accept: bool) -> Dictionary:
+	return await _rpc("crew_invite_respond", {"crew_id": crew_id, "accept": accept})
+
+
+func crew_kick(user_id: String) -> Dictionary:
+	return await _rpc("crew_kick", {"user": user_id})
+
+
+func crew_role(user_id: String, role: String) -> Dictionary:
+	return await _rpc("crew_role", {"user": user_id, "role": role})
+
+
+func crew_chat_send(text: String) -> Dictionary:
+	return await _rpc("crew_chat_send", {"text": text})
+
+
+func crew_chat_history(before := 0) -> Dictionary:
+	return await _rpc("crew_chat_history", {"before": before} if before > 0 else {})
+
+
 # ---------------------------------------------------------------- party (Agent B's B-9, MM-004/005)
 
 func party_get() -> Dictionary:
