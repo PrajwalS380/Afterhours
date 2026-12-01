@@ -91,6 +91,21 @@ static func button(text: String, size := 22, on_press := Callable()) -> Button:
 	return b
 
 
+## A name you can tap (opens a player card): looks like text, acts like a button.
+static func name_button(text: String, size := 24, on_press := Callable()) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.flat = true
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_color_override("font_color", TEXT)
+	b.add_theme_color_override("font_hover_color", NEON)
+	b.add_theme_color_override("font_pressed_color", NEON)
+	if on_press.is_valid():
+		b.pressed.connect(on_press)
+	return b
+
+
 ## Rounded card around some content.
 static func card() -> PanelContainer:
 	var p := PanelContainer.new()

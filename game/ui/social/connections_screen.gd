@@ -90,11 +90,11 @@ func _row(d: Dictionary) -> Control:
 	var who: Dictionary = d.get("from", d.get("with", d))   # requests: "from"; chat threads: "with"
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_child(UiKit.label(str(who.get("username", "?")), 24, UiKit.TEXT))
-	info.add_child(UiKit.label(_detail(d), 17, UiKit.MUTED))
-	line.add_child(info)
 	var uid := str(who.get("user_id", ""))
 	var name := str(who.get("username", ""))
+	info.add_child(UiKit.name_button(str(who.get("username", "?")), 24, func() -> void: open_card(uid, str(d.get("match_id", "")))))
+	info.add_child(UiKit.label(_detail(d), 17, UiKit.MUTED))
+	line.add_child(info)
 	match tab:
 		Tab.CHATS:
 			line.add_child(_small("Open", func() -> void: open_chat(uid, name)))
@@ -175,6 +175,21 @@ func remove(user_id: String) -> void:
 	await show_tab(tab)
 	if not r.ok:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
+
+
+func open_card(user_id: String, match_id := "") -> PlayerCard:
+	var card := PlayerCard.new()
+	card.api = api
+	card.user_id = user_id
+	card.match_id = match_id
+	add_child(card)
+	card.closed.connect(func() -> void:
+		card.queue_free()
+		await show_tab(tab))
+	card.chat_requested.connect(func(uid: String, name: String) -> void:
+		card.queue_free()
+		open_chat(uid, name))
+	return card
 
 
 func open_chat(user_id: String, name: String) -> ChatScreen:

@@ -158,6 +158,13 @@ func _last_call(out: String, view: String) -> void:
 
 ## Social screens (Stage 2) with a fake server: profile + privacy, then the first-time username picker.
 func _social(out: String) -> void:
+	var card := PlayerCard.new()
+	card.api = load("res://tests/unit/test_player_card.gd").FakeApi.new()
+	card.user_id = "11111111-1111-1111-1111-111111111111"
+	add_child(card)
+	await _frames(8)
+	_save(out.path_join("social_card.png"))
+	card.free()
 	var chat_api = load("res://tests/unit/test_chat_screen.gd").FakeApi.new()
 	chat_api.msgs.append({"id": "m3", "from_me": false, "text": "send 500 on gpay pls, urgent", "at": 2600, "warning": "scam"})
 	var chat := ChatScreen.new()

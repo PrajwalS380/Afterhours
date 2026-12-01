@@ -66,7 +66,8 @@ func _row(p: Dictionary) -> Control:
 	col.add_child(top)
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_child(UiKit.label(str(p.get("username", "?")), 24, UiKit.TEXT))
+	var card_uid := str(p.get("user_id", ""))
+	info.add_child(UiKit.name_button(str(p.get("username", "?")), 24, func() -> void: open_card(card_uid)))
 	info.add_child(UiKit.label("Teammate" if str(p.get("role", "")) == "teammate" else "Opponent", 17, UiKit.MUTED))
 	top.add_child(info)
 	var uid := str(p.get("user_id", ""))
@@ -119,6 +120,17 @@ func vouch(user_id: String, category: String) -> void:
 		_render()
 	else:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
+
+
+func open_card(user_id: String) -> PlayerCard:
+	var card := PlayerCard.new()
+	card.api = api
+	card.user_id = user_id
+	card.match_id = match_id
+	add_child(card)
+	card.closed.connect(card.queue_free)
+	card.chat_requested.connect(func(_u: String, _n: String) -> void: card.queue_free())
+	return card
 
 
 func open_report(user_id: String, name: String) -> ReportDialog:

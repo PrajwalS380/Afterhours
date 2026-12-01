@@ -1,0 +1,120 @@
+class_name PlayerCard
+extends Control
+## Someone else's profile (PRO-001): their look, username, level, vibe tags, vouch badges (how many different
+## people, never who — TRU-001), online status if their privacy allows, and actions: Connect / Message,
+## Block, Report. A blocked or unknown player shows as "not found" (same answer either way, SAF-001).
+## Emits `closed`, or `chat_requested(user_id, name)` when Message is tapped.
+
+signal closed
+signal chat_requested(user_id: String, name: String)
+
+var api = SocialApi.new()
+var user_id := ""
+var match_id := ""                   ## when opened after a match (connect/report carry it)
+var profile := {}
+var _body: VBoxContainer
+var _message: Label
+var _dialog: ReportDialog
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var p := UiKit.page("Player")
+	add_child(p.root)
+	(p.back as Button).pressed.connect(func() -> void: closed.emit())
+	_body = p.body
+	_message = UiKit.label("Loading…", 19, UiKit.MUTED)
+	_body.add_child(_message)
+	await reload()
+
+
+func reload() -> void:
+	var r: Dictionary = await api.profile_get(user_id)
+	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+		return
+	profile = r.data
+	_build()
+
+
+func _build() -> void:
+	for c in _body.get_children():
+		if c != _message:
+			c.queue_free()
+	if not profile.get("found", false):
+		UiKit.set_message(_message, "This player can't be found.")
+		return
+	UiKit.set_message(_message, "")
+	var split := HBoxContainer.new()
+	split.add_theme_constant_override("separation", 18)
+	_body.add_child(split)
+	var preview := AvatarPreview.new(Vector2i(300, 440))
+	preview.show_code(str(profile.get("avatar_id", "")))
+	split.add_child(preview)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 10)
+	split.add_child(col)
+	col.add_child(UiKit.label(str(profile.get("username", "?")), 36, UiKit.NEON))
+	var facts := ["Level %d" % int(profile.get("level", 1))]
+	if profile.has("status"):
+		facts.append(str(profile.status).replace("_", " ").capitalize())
+	if str(profile.get("joined", "")) != "":
+		facts.append("Joined %s" % profile.joined)
+	col.add_child(UiKit.label(" · ".join(facts), 18, UiKit.MUTED))
+	var vibes: Array = profile.get("vibe", [])
+	if not vibes.is_empty():
+		col.add_child(UiKit.label("Vibe: " + ", ".join(vibes.map(func(v: String) -> String: return v.capitalize())), 19, UiKit.TEXT))
+	var badges := vouch_lines(profile.get("vouches", {}))
+	if not badges.is_empty():
+		col.add_child(UiKit.section("Vouched by other players"))
+		for line in badges:
+			col.add_child(UiKit.label(line, 18, UiKit.OK))
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 8)
+	col.add_child(actions)
+	actions.child_entered_tree.connect(func(n: Node) -> void: (n as Control).custom_minimum_size.x = 150)
+	var uid := user_id
+	var name := str(profile.get("username", ""))
+	if profile.get("connected", false):
+		actions.add_child(UiKit.button("Message", 20, func() -> void: chat_requested.emit(uid, name)))
+	elif profile.get("can_request", false):
+		actions.add_child(UiKit.button("Connect", 20, func() -> void: await connect_to()))
+	actions.add_child(UiKit.button("Block", 20, func() -> void: open_dialog(true)))
+	actions.add_child(UiKit.button("Report", 20, func() -> void: open_dialog(false)))
+
+
+## "3 people: Great teammate" lines, most first. Counts only — never who.
+static func vouch_lines(v: Dictionary) -> Array:
+	var rows := []
+	for k in v:
+		if int(v[k]) > 0 and SocialApi.VOUCH_LABELS.has(k):
+			rows.append([int(v[k]), SocialApi.VOUCH_LABELS[k]])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	return rows.map(func(r: Array) -> String: return "%d %s: %s" % [r[0], "person" if r[0] == 1 else "people", r[1]])
+
+
+func connect_to() -> void:
+	var r: Dictionary = await api.connection_request(user_id, match_id)
+	UiKit.set_message(_message, ("Connected!" if r.data.get("connected", false) else "Request sent.") if r.ok else r.error,
+		UiKit.OK if r.ok else UiKit.BAD)
+	if r.ok:
+		await reload()
+
+
+func open_dialog(block_only: bool) -> ReportDialog:
+	_dialog = ReportDialog.new()
+	_dialog.api = api
+	_dialog.target_id = user_id
+	_dialog.target_name = str(profile.get("username", ""))
+	_dialog.match_id = match_id
+	_dialog.block_only = block_only
+	add_child(_dialog)
+	_dialog.closed.connect(_dialog.queue_free)
+	_dialog.done.connect(func(blocked: bool) -> void:
+		_dialog.queue_free()
+		if blocked:
+			closed.emit()
+		else:
+			UiKit.set_message(_message, "Thanks — our team will review your report.", UiKit.OK))
+	return _dialog
