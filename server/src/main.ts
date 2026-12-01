@@ -143,6 +143,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("grievance_list", rpcGrievanceList);
   initializer.registerRpc("mod_grievances_list", rpcModGrievancesList);
   initializer.registerRpc("mod_grievance_update", rpcModGrievanceUpdate);
+  // B-24: do-not-disturb and quiet hours.
+  initializer.registerRpc("dnd_get", rpcDndGet);
+  initializer.registerRpc("dnd_set", rpcDndSet);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
