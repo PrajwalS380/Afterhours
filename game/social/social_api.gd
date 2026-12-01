@@ -452,5 +452,19 @@ func event_claim(event_id: String, id: String) -> Dictionary:
 	return await _rpc("event_claim", {"event_id": event_id, "id": id})
 
 
+# ---------------------------------------------------------------- Closed beta (Agent B's B-26)
+
+func beta_status() -> Dictionary:
+	return await _rpc("beta_status")
+
+
+func beta_redeem(code: String) -> Dictionary:
+	return await _rpc("beta_redeem", {"code": code})
+
+
+func beta_my_codes() -> Dictionary:
+	return await _rpc("beta_my_codes")
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)
