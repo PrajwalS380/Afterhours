@@ -32,9 +32,12 @@ const SOC_LIMITS: { [name: string]: number } = {
   pending_in: 100,           // requests one player can have waiting (protects people from floods)
 };
 
-// The single place where limits will scale with Trust Level (TRU-002). Trust Levels don't exist yet: ×1.
+// The single place where limits scale with Trust Level (TRU-002, B-12, D-121): Level 0 = half, 1 = normal, 2 = ×1.5 …
 function socLimit(nk: nkruntime.Nakama, userId: string, name: string): number {
-  return SOC_LIMITS[name];
+  if (TRUST_SCALED_LIMITS.indexOf(name) < 0) {
+    return SOC_LIMITS[name];
+  }
+  return Math.max(1, Math.floor(SOC_LIMITS[name] * TRUST_LIMIT_SCALE[socTrustLevel(nk, userId)]));
 }
 
 const SOC_CANT_SEND = "You can't send a request to this player.";
