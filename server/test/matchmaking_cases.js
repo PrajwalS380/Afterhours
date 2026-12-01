@@ -108,5 +108,16 @@ module.exports = function (sandbox, registered, logger) {
     assert.strictEqual(r2.duo, r1.duo);
     assert.notStrictEqual(r1.duo, "");
   });
+  test("ops_status: admins only, and it counts servers, matches, players and the queue (OPS-014)", () => {
+    assert.throws(() => registered.rpc.ops_status(player(U.a1), logger, nk, ""), /Not allowed/);
+    const admin = { env: Object.assign({}, ENV, { AH_ADMIN_IDS: U.a1 }), node: "t", userId: U.a1 };
+    hb("gs-a", "in_match", 4);
+    const st = JSON.parse(registered.rpc.ops_status(admin, logger, nk, ""));
+    assert.strictEqual(st.up, 2);
+    assert.strictEqual(st.in_match, 1);
+    assert.strictEqual(st.players, 4);
+    assert.ok(st.servers.every((s) => !("token" in s) && !("cert" in s)), "no secrets");
+    assert.strictEqual(JSON.stringify(st).indexOf(U.a1), -1, "no user ids");
+  });
   console.log(`MATCHMAKING TESTS: ${passed} passed`);
 };

@@ -209,3 +209,26 @@ function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: Gam
   }
   return pick;
 }
+
+// ---------------------------------------------------------------- live status for admins (OPS-014)
+// ops_status → {servers: [{id, state, players, seen_s}], up, in_match, players, queue: {groups, players}}
+// Admins only (AH_ADMIN_IDS / admin list, Agent B's socRequireAdmin). Nothing personal: no user ids or names.
+function rpcOpsStatus(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  socRequireAdmin(ctx, nk);
+  const now = Date.now();
+  const listing = nk.storageList(SYSTEM_USER, SERVERS, 100);
+  const all: GameServer[] = (listing.objects || []).map(function (o) { return socPlain(o.value) as GameServer; });
+  const up = all.filter(function (s) { return now - s.lastSeen < STALE_MS; });
+  const found = nk.storageRead([{ collection: MM, key: MM_QUEUE, userId: SYSTEM_USER }]);
+  const q = found.length > 0 ? socPlain(found[0].value) : {};
+  const groups = ((q.groups || []) as MmGroup[]).filter(function (g) { return now - Number(g.seen) < MM_GONE_MS; });
+  return JSON.stringify({
+    servers: all.map(function (s) {
+      return { id: s.id, state: s.state, players: s.players, seen_s: Math.floor((now - s.lastSeen) / 1000) };
+    }),
+    up: up.length,
+    in_match: up.filter(function (s) { return s.state === "in_match"; }).length,
+    players: up.reduce(function (n, s) { return n + Number(s.players || 0); }, 0),
+    queue: { groups: groups.length, players: groups.reduce(function (n, g) { return n + g.members.length; }, 0) },
+  });
+}

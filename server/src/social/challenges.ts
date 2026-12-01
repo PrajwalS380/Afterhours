@@ -121,14 +121,19 @@ function socChView(v: { [key: string]: any }, pool: { [key: string]: any }[], co
   };
 }
 
-// Called by match_result for each player seeing this match for the first time (B-8).
-function socChallengesFromMatch(nk: nkruntime.Nakama, r: SocResult, events: any[], now: number): void {
-  const add: { [stat: string]: number } = {
+// What one match adds to each challenge stat for this player (also used by events, B-25).
+function socChStats(r: SocResult, events: any[]): { [stat: string]: number } {
+  return {
     matches: 1, extractions: r.extracted ? 1 : 0, wins: r.placement === 1 ? 1 : 0, top2: r.placement <= 2 ? 1 : 0,
     eliminations: r.eliminations, revives: r.revives, alive_min: Math.floor(r.alive_s / 60), cash: r.cash,
     vaults: events.filter(function (e: any) { return e && e.type === "vault" && e.by === r.user_id; }).length,
     rescues: events.filter(function (e: any) { return e && e.type === "rescue" && e.by === r.user_id; }).length,
   };
+}
+
+// Called by match_result for each player seeing this match for the first time (B-8).
+function socChallengesFromMatch(nk: nkruntime.Nakama, r: SocResult, events: any[], now: number): void {
+  const add = socChStats(r, events);
   const pool = socChallengePool(socTuning(nk));
   const stat: { [id: string]: string } = {};
   for (let i = 0; i < pool.length; i++) {

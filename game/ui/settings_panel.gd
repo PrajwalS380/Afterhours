@@ -127,6 +127,14 @@ func _ready() -> void:
 			Graphics.refresh())
 		fps_row.add_child(b)
 	box.add_child(fps_row)
+	var saver := CheckButton.new()
+	saver.text = "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
+	saver.add_theme_font_size_override("font_size", 22)
+	saver.button_pressed = bool(Settings.get_value("graphics", "battery_saver"))
+	saver.toggled.connect(func(on: bool) -> void:
+		Settings.set_value("graphics", "battery_saver", on)
+		Graphics.refresh())
+	box.add_child(saver)
 	var perf := CheckButton.new()
 	perf.text = "Show performance (FPS, draw calls)"
 	perf.add_theme_font_size_override("font_size", 22)

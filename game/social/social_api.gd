@@ -356,6 +356,11 @@ func mod_appeal_decide(appeal_id: String, decision: String, note := "") -> Dicti
 	return await _rpc("mod_appeal_decide", {"appeal_id": appeal_id, "decision": decision, "note": note})
 
 
+## Live server status for admins (OPS-014): servers up, matches running, players, queue.
+func ops_status() -> Dictionary:
+	return await _rpc("ops_status")
+
+
 # ---------------------------------------------------------------- Afterparty (Agent B's B-19)
 
 func afterparty_join(match_id: String) -> Dictionary:
@@ -435,6 +440,16 @@ func dnd_get() -> Dictionary:
 
 func dnd_set(fields: Dictionary) -> Dictionary:
 	return await _rpc("dnd_set", fields)
+
+
+# ---------------------------------------------------------------- Events and seasons (Agent B's B-25)
+
+func events_get() -> Dictionary:
+	return await _rpc("events_get")
+
+
+func event_claim(event_id: String, id: String) -> Dictionary:
+	return await _rpc("event_claim", {"event_id": event_id, "id": id})
 
 
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:

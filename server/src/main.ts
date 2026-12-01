@@ -9,6 +9,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
   initializer.registerRpc("find_match", rpcFindMatch);
   initializer.registerRpc("mm_cancel", rpcMmCancel);
+  initializer.registerRpc("ops_status", rpcOpsStatus);
   // Account gate (ACC-004/005): src/account.ts
   initializer.registerRpc("account_status", rpcAccountStatus);
   initializer.registerRpc("age_confirm", rpcAgeConfirm);
@@ -146,6 +147,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // B-24: do-not-disturb and quiet hours.
   initializer.registerRpc("dnd_get", rpcDndGet);
   initializer.registerRpc("dnd_set", rpcDndSet);
+  // B-25: events and seasons.
+  initializer.registerRpc("events_get", rpcEventsGet);
+  initializer.registerRpc("event_claim", rpcEventClaim);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
