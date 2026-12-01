@@ -1,0 +1,62 @@
+name: Rollback dev server
+
+# OPS-007: one tap to go back. Actions → Rollback dev server → Run workflow.
+# Leave "release" empty to go back to the release that ran before the current one,
+# or type a release name shown in the last deploy's summary (e.g. 1a2b3c4-17).
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Release to go back to (empty = the previous one)"
+        required: false
+        default: ""
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+  DEPLOY_USER: ${{ vars.DEPLOY_USER || 'ubuntu' }}
+  AH_DOMAIN: ${{ vars.AH_DOMAIN }}
+
+jobs:
+  rollback:
+    name: Rollback + verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          [[ -n "$DEPLOY_HOST" && -n "$DEPLOY_SSH_KEY" ]] || { echo "::error::Dev server not configured (docs/ops/oracle-setup.md)"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "SSH_KEY_FILE=$HOME/.ssh/deploy_key" >> "$GITHUB_ENV"
+          if [[ -n "$DEPLOY_KNOWN_HOSTS" ]]; then printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else ssh-keyscan -T 15 -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts; fi
+
+      - name: Before
+        run: tools/deploy/remote.sh status
+
+      - name: Roll back
+        env:
+          RELEASE: ${{ inputs.release }}
+        run: tools/deploy/remote.sh rollback "$RELEASE"
+
+      - name: Health check
+        run: |
+          curl -fsS --max-time 15 "https://${AH_DOMAIN}/healthcheck" && echo " ← https://${AH_DOMAIN} is healthy"
+
+      - name: After
+        if: always()
+        run: |
+          { echo "## ↩️ Rollback"; echo '```'; tools/deploy/remote.sh status 2>&1; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

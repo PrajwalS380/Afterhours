@@ -71,13 +71,18 @@ GitHub → this repo → **Settings** → **Secrets and variables** → **Action
 That's it. Tell Claude when this is done.
 
 ## F. First deploy and test
-1. GitHub → **Actions** → **Deploy dev server** → **Run workflow** (arrives with OPS-007).
+1. GitHub → **Actions** → **Deploy dev server** → **Run workflow**.
    It installs everything on the server, starts the stack and runs a real sign-in + game-server ping against it.
 2. From now on every PR's APK is built with `https://<AH_DOMAIN>` as its server.
    Install the newest APK → tap **Connect to dev server** → you should see *Signed in* and a **ping** in ms.
    That is the **Stage 0 exit test**.
 
 ---
+
+## Day to day
+- **Every merge to `main` deploys automatically.** The run's summary shows which release is live and the result of the outside test.
+- **Something broke?** Actions → **Rollback dev server** → **Run workflow** (empty = previous release).
+- A release that fails to start is rolled back automatically; you'll see a red deploy run.
 
 ## If the server is lost or you want a fresh one
 Oracle may reclaim an idle free server (D-25). Rebuilding takes about 10 minutes and needs no code changes:
