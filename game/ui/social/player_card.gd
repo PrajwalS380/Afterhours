@@ -57,6 +57,8 @@ func _build() -> void:
 	split.add_child(col)
 	col.add_child(UiKit.label(str(profile.get("username", "?")), 36, UiKit.NEON))
 	var facts := ["Level %d" % int(profile.get("level", 1))]
+	if str(profile.get("rank_tier", "")) != "":   # B-31: the season badge
+		facts.append("%s · %d RP" % [str(profile.rank_tier), int(profile.get("rank_points", 0))])
 	if profile.has("status"):
 		facts.append(str(profile.status).replace("_", " ").capitalize())
 	if str(profile.get("joined", "")) != "":

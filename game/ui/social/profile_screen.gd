@@ -13,6 +13,7 @@ const PRIVACY_ROWS := [
 	["match_history", "Who sees my match history", SocialApi.VISIBILITY, ["Everyone", "Connections", "Nobody"]],
 	["crew", "Who sees my crew", SocialApi.VISIBILITY, ["Everyone", "Connections", "Nobody"]],
 	["chat_filter", "Chat filter (what I see)", ["off", "standard", "strict"], ["Off", "Standard", "Strict"]],
+	["leaderboard", "Show me on the leaderboard", ["show", "hidden"], ["Show me", "Hide me"]],
 ]
 
 var api = SocialApi.new()
@@ -62,6 +63,13 @@ func _build() -> void:
 		change.disabled = true
 		change.text = UiKit.t("Next change on %s") % Time.get_date_string_from_unix_time(next / 1000)
 	name_row.add_child(change)
+	if str(profile.get("rank_tier", "")) != "":   # B-31: my season badge
+		name_row.add_child(UiKit.label("Season rank: %s · %d RP" % [str(profile.rank_tier), int(profile.get("rank_points", 0))], 19, UiKit.CYAN))
+	name_row.add_child(UiKit.button("Leaderboard", 20, func() -> void:
+		var lb := LeaderboardScreen.new()
+		lb.api = api
+		add_child(lb)
+		lb.closed.connect(lb.queue_free)))
 	name_row.add_child(UiKit.button("Match history", 20, func() -> void:
 		var h := MatchHistoryScreen.new()
 		h.api = api

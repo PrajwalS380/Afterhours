@@ -373,6 +373,9 @@ msgstr ""
 msgid "LOOK TEST · done"
 msgstr ""
 
+msgid "Leaderboard"
+msgstr ""
+
 msgid "Leave crew"
 msgstr ""
 
@@ -491,6 +494,9 @@ msgid "No recent matches as teammates."
 msgstr ""
 
 msgid "No thanks"
+msgstr ""
+
+msgid "Nobody has played this season yet."
 msgstr ""
 
 msgid "Nobody new to show right now. Check back later."
@@ -644,6 +650,9 @@ msgid "Saved."
 msgstr ""
 
 msgid "Say hi to %s. Be kind — and never share money, OTPs or passwords."
+msgstr ""
+
+msgid "Season rank: %s · %d RP"
 msgstr ""
 
 msgid "Seen"
@@ -850,10 +859,16 @@ msgstr ""
 msgid "You're in. Welcome!"
 msgstr ""
 
+msgid "You're not on the board yet (play a match, or check Privacy)."
+msgstr ""
+
 msgid "You're ready."
 msgstr ""
 
 msgid "You're teamed up! Head to the lobby for the ready check."
+msgstr ""
+
+msgid "You: #%d · %s · %d RP"
 msgstr ""
 
 msgid "Your age"
