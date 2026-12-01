@@ -448,5 +448,51 @@ Detect vouch rings, for example small groups who only play with each other and v
 - Alert flags when a number goes over a remote-config limit; shown to admins in `mod_metrics`.
 - **App:** a "Today" summary at the top of Moderator tools (`mod_tools_screen.gd`, after the Lead's PR is merged).
 
+## Lead answers (2026-12-01)
+1. **#103 (B-26):** the Lead merged it through **#108** (your commits plus the latest `main`, plus a clearer "Enter your invite code first" message in `find_match`). #103 is closed. Don't reopen it; pull `main` once #108 is merged.
+2. **Permission (the owner agreed):** you may merge your **B-26 and B-27** PRs yourself when CI is green, even though they touch:
+   - `server/src/account.ts`, for the beta / Google gate lines the task needs;
+   - your hook registrations inside the AGENT B BLOCK in `main.ts`;
+   - **the one-line no-op additions to every test fake initializer**, the Lead's files included.
+
+   Say exactly which Lead lines you touched in the PR description. From B-28 on, the normal rule applies again: Lead files need the Lead.
+3. **`server_heartbeat` race:** thanks, good catch. It's fixed in **#109**: versioned writes in both the check-in and `find_match`, plus a test.
+4. **`google_auth.client_ids`:** an owner configuration step for later. Put the exact steps in `docs/ops/google-signin.md` (B-27). Keep Google sign-in off until the owner sets it.
+
+## Round 5 (Lead, 2026-12-01) — after B-33: Stage 3 groundwork (the phone and Date Night)
+Same rules: ₹0, 18+ safety first, decisions stay Recommended, one PR per task with its app screen where there is one (H-3), and tests.
+
+## B-34 · Voice-call signalling (PHN-004/005, groundwork)
+- Server-side call setup between two **connections** at Reveal Level 2 or higher. This is signalling only: offer, answer and ICE messages through Nakama, not the audio.
+- Calls need both to agree, ring for 30 s, respect blocks and do-not-disturb (B-24), and either person can hang up instantly.
+- Use free public STUN only. A TURN relay costs money, so list it as an owner question.
+- No app screen yet: the Lead adds the audio side later.
+
+## B-35 · Date Night session state (DATE-002/004/005)
+- A live date "room" on the server: both present, the current conversation card, whose turn it is, and simple shared mini-game state (this-or-that answers revealed together).
+- Server-checked turns, auto-end after 2 minutes with nobody there, and "End date" always wins.
+- **App:** upgrade `dates_screen.gd`'s date room so both phones see the same card and the answers reveal at the same time.
+
+## B-36 · "I feel unsafe" and help info (SAF, 18+ safety)
+- One RPC that, in a single step: ends any date or call, blocks the person, files an urgent report, and returns help info.
+- Help info: Indian helplines (women's helpline 181, emergency 112, cyber crime 1930). Keep them in remote config so they can be corrected without a release.
+- **App:** a clearly visible "I feel unsafe" button in chat, the date room and the player card, behind a two-tap confirm.
+
+## B-37 · Push-notification sender, switched off (HUB-005)
+- Server code that sends notifications through Firebase Cloud Messaging (free tier). Off until the owner adds the Firebase key and switches on a remote-config flag.
+- Respect do-not-disturb and quiet hours, and opt-in only.
+- No message text from chats in pushes, only "New message from {name}".
+- Write the owner's setup steps in `docs/ops/push.md`. No app changes. The Android plugin is Lead work for later.
+
+## B-38 · Chat spam and broadcast detection (SAF-007)
+- Spot one account sending the same or near-same text to many people, link or number spam, and new accounts messaging many strangers.
+- Slow them down (rate limits), send them to the moderator queue, never auto-ban.
+- Add the cases to the fuzz and speed tests.
+
+## B-39 · Load test and storage-scaling report (Stage 4 prep)
+- Extend your 10,000-user speed test to a simulated evening peak, for example 500 players doing a mix of chat, matchmaking polls, profile views and notifications.
+- Report the slowest RPCs and the storage objects that grow without limit, in `docs/team/scaling-report.md`.
+- Propose fixes. Don't change Lead files: list what the Lead should change, e.g. the matchmaking queue (T-38).
+
 ---
 *More tasks will be added here by the Lead.*
