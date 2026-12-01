@@ -16,6 +16,8 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("unmute_player", rpcUnmutePlayer);
   initializer.registerRpc("list_mutes", rpcListMutes);
   initializer.registerRpc("report_player", rpcReportPlayer);
+  // Social features (profiles, connections, vouches …): owned by Agent B, see docs/team/.
+  registerSocialRpcs(initializer);
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   logger.info("AFTERHOURS module %s loaded (device sign-in allowed: %s)", MODULE_VERSION, String(deviceAuthAllowed(ctx)));
 }

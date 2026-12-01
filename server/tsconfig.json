@@ -8,5 +8,5 @@
     "removeComments": false,
     "typeRoots": []
   },
-  "files": ["src/nakama.d.ts", "src/safety_words.ts", "src/text_safety.ts", "src/safety.ts", "src/main.ts"]
+  "include": ["src/**/*.ts"]
 }
