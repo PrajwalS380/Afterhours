@@ -29,7 +29,7 @@ jobs:
   build:
     name: Test, build APK, server + stack
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
 
@@ -95,6 +95,9 @@ jobs:
           godot --headless --fixed-fps 30 --path . res://tests/integration/last_call_sim.tscn -- --seed 11 2>&1 | tee lcsim.log
           tools/ci/check_log.sh lcsim.log
           grep -q "LC SIM PASS" lcsim.log
+
+      - name: Online LAST CALL over real UDP (server + 2 bot phones + the real online screen, 40 s)
+        run: tools/ci/net_match_smoke.sh 40
 
       - name: Export debug APK
         run: |

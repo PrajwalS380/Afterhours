@@ -27,6 +27,14 @@ var match_id := ""
 var latency_ms := -1             # last measured round trip, -1 = unknown
 
 var _token := ""
+var player_name := "Player"       ## sent in the hello; the server uses it to give a reconnecting player their seat back
+var peer_hello := {}              ## server: peer id → hello dictionary (name, version)
+
+## Game packets (commands / snapshots) and reliable events (Step 1.7).
+signal packet_received(peer_id: int, data: PackedByteArray)
+signal event_received(peer_id: int, event: Dictionary)
+signal peer_joined(peer_id: int)
+signal peer_left(peer_id: int)
 var _ping_timer: Timer
 var _connect_timer: Timer
 
@@ -69,6 +77,8 @@ func start_server(port: int, new_match_id: String, token: String) -> Error:
 	scene_mp.peer_authenticating.connect(_on_peer_authenticating)
 	scene_mp.peer_connected.connect(_on_server_peer_connected)
 	scene_mp.peer_disconnected.connect(_on_server_peer_disconnected)
+	if not scene_mp.peer_packet.is_connected(_on_peer_packet):
+		scene_mp.peer_packet.connect(_on_peer_packet)
 	multiplayer.multiplayer_peer = peer
 	_set_status(Status.CONNECTED, "Serving match %s on UDP %d." % [match_id, port])
 	return OK
@@ -88,16 +98,20 @@ func _server_auth(peer_id: int, data: PackedByteArray) -> void:
 		print("NET reject peer=%d reason=token" % peer_id)
 		_scene_multiplayer().disconnect_peer(peer_id)
 		return
+	peer_hello[peer_id] = hello
 	_scene_multiplayer().complete_auth(peer_id)
 
 
 func _on_server_peer_connected(peer_id: int) -> void:
 	print("NET peer joined id=%d" % peer_id)
 	_s_welcome.rpc_id(peer_id, match_id, BuildInfo.VERSION)
+	peer_joined.emit(peer_id)
 
 
 func _on_server_peer_disconnected(peer_id: int) -> void:
 	print("NET peer left id=%d" % peer_id)
+	peer_hello.erase(peer_id)
+	peer_left.emit(peer_id)
 
 
 # ---------------------------------------------------------------- client side
@@ -120,6 +134,8 @@ func connect_to_server(host: String, port: int, token: String) -> Error:
 		scene_mp.server_disconnected.connect(_on_server_disconnected)
 	if not scene_mp.connection_failed.is_connected(_on_connection_failed):
 		scene_mp.connection_failed.connect(_on_connection_failed)
+	if not scene_mp.peer_packet.is_connected(_on_peer_packet):
+		scene_mp.peer_packet.connect(_on_peer_packet)
 	multiplayer.multiplayer_peer = peer
 	_connect_timer.start(CONNECT_TIMEOUT_S)
 	_set_status(Status.CONNECTING, "Connecting to %s:%d…" % [host, port])
@@ -142,7 +158,7 @@ func _client_auth(_peer_id: int, _data: PackedByteArray) -> void:
 func _on_peer_authenticating(peer_id: int) -> void:
 	if is_server:
 		return  # Server waits for the client's hello in _server_auth.
-	var hello := {"proto": PROTOCOL_VERSION, "token": _token, "version": BuildInfo.VERSION}
+	var hello := {"proto": PROTOCOL_VERSION, "token": _token, "version": BuildInfo.VERSION, "name": player_name}
 	_scene_multiplayer().send_auth(peer_id, JSON.stringify(hello).to_utf8_buffer())
 	_scene_multiplayer().complete_auth(peer_id)
 
@@ -188,6 +204,48 @@ func _c_ping(sent_ms: int) -> void:
 func _s_pong(sent_ms: int) -> void:
 	latency_ms = Time.get_ticks_msec() - sent_ms
 	EventBus.net_latency_changed.emit(latency_ms)
+
+
+# ---------------------------------------------------------------- game traffic (Step 1.7)
+
+## Fast, unreliable, ordered: commands and snapshots (late packets are useless, so never resend them).
+func send_packet(peer_id: int, data: PackedByteArray) -> void:
+	if multiplayer.has_multiplayer_peer():
+		_scene_multiplayer().send_bytes(data, peer_id, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED, 1)
+
+
+## Reliable one-off event from the server to one player (0 = everyone).
+func send_event(peer_id: int, event: Dictionary) -> void:
+	var data := var_to_bytes(event)
+	if peer_id == 0:
+		_s_event.rpc(data)
+	else:
+		_s_event.rpc_id(peer_id, data)
+
+
+## Reliable event from this player to the server (pings, quick chat).
+func send_event_to_server(event: Dictionary) -> void:
+	_c_event.rpc_id(1, var_to_bytes(event))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_event(data: PackedByteArray) -> void:
+	var event: Variant = bytes_to_var(data)   # plain data only; objects are never decoded
+	if typeof(event) == TYPE_DICTIONARY:
+		event_received.emit(1, event)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _c_event(data: PackedByteArray) -> void:
+	if not is_server:
+		return
+	var event: Variant = bytes_to_var(data)
+	if typeof(event) == TYPE_DICTIONARY and data.size() < 4096:
+		event_received.emit(multiplayer.get_remote_sender_id(), event)
+
+
+func _on_peer_packet(peer_id: int, data: PackedByteArray) -> void:
+	packet_received.emit(peer_id, data)
 
 
 # ---------------------------------------------------------------- helpers

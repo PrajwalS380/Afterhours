@@ -19,7 +19,7 @@ As a player, I want matches to start quickly even with few players online so tha
 - Priority: P0 · Stage: 1
 - AC:
   - Start within 60 s; empty slots filled with bot duos.
-  - Bots never in social flows (Afterparty, connections, Vouches).
+  - Bots never in social flows (Afterparty, connections, Vouches). *(Step 1.7: server fills empty seats with bots; `is_bot` marks them.)*
 
 ### MM-004 — Party up
 As a player, I want to invite friends to a party so that we can queue together.
@@ -62,7 +62,7 @@ As a player, I want leavers penalized so that matches are not ruined.
 As a player, I want to rejoin my match after a network drop so that I don't lose my run.
 - Priority: P0 · Stage: 1
 - AC:
-  - Character stays in-world (crouched) for up to 90 s; rejoin restores state.
+  - Character stays in-world (crouched) for up to 90 s; rejoin restores state. *(Step 1.7: done — same player name rejoins the seat; then a bot takes over.)*
 
 ### MM-011 — Ranked queue
 As a competitive player, I want a ranked queue so that I can prove my skill.

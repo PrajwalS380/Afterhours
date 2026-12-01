@@ -1,0 +1,280 @@
+class_name ServerMatch
+extends Node3D
+## Runs an online LAST CALL match on the dedicated game server (Step 1.7, T-26). Authoritative: the server
+## owns positions, hits, loot, extraction and results; phones only send InputCommands.
+##   Lobby → players join; the match starts when `humans_expected` have joined or the lobby timer runs out.
+##          Humans fill duo seats in order, so strangers are paired as duos (D-11); bots fill the rest.
+##   Tick  → apply each human's next command (lag-compensated shots), bots and rules run, then every phone
+##          gets a snapshot (NetProtocol.SNAP) 30 times a second.
+##   Reconnect (MM-010) → a dropped player's seat is held for RECONNECT_WINDOW; same name rejoins it.
+
+const MAX_QUEUE := 8                 ## commands waiting per player; more = drop the oldest (keeps latency low)
+const RECONNECT_WINDOW := 90.0       ## MM-010: the character waits crouched this long
+const END_LINGER := 15.0             ## seconds to keep serving results before the process exits
+
+var humans_expected := 2
+var lobby_wait := 20.0
+var match_seed := 0
+var game: LastCallMatch
+var started := false
+var tick := 0
+
+var _lobby: Array[int] = []          ## peers waiting, in join order
+var _lobby_timer := -1.0
+var _seat_of := {}                   ## peer → seat
+var _peer_of := {}                   ## seat → peer
+var _names := {}                     ## seat → player name (reconnects)
+var _orphaned := {}                  ## seat → seconds since the player dropped
+var _queues := {}                    ## seat → Array[InputCommand]
+var _last := {}                      ## seat → last InputCommand applied
+var _acks := {}                      ## seat → newest command tick applied
+var _lagcomp := LagCompensation.new()
+var _shots: Array = []
+var _loot_by_id := {}
+var _next_loot_id := 1
+var _state_timer := 0.0
+var _ended := false
+
+
+func _ready() -> void:
+	NetService.peer_joined.connect(_on_peer_joined)
+	NetService.peer_left.connect(_on_peer_left)
+	NetService.packet_received.connect(_on_packet)
+	NetService.event_received.connect(_on_event)
+	if match_seed == 0:
+		match_seed = randi() % 1000000 + 1
+
+
+# ---------------------------------------------------------------- lobby
+
+func _on_peer_joined(peer: int) -> void:
+	var player_name := str(NetService.peer_hello.get(peer, {}).get("name", "Player"))
+	if started:
+		for seat in _orphaned:
+			if _names.get(seat, "") == player_name:
+				_attach(peer, seat)
+				_orphaned.erase(seat)
+				_send_join(peer)
+				print("SERVER reconnect: %s back in seat %d" % [player_name, seat])
+				return
+		NetService.send_event(peer, {"type": "full", "text": "Match already running."})
+		return
+	_lobby.append(peer)
+	if _lobby_timer < 0.0:
+		_lobby_timer = lobby_wait
+	_broadcast_lobby()
+	if _lobby.size() >= humans_expected:
+		_start()
+
+
+func _broadcast_lobby() -> void:
+	for p in _lobby:
+		NetService.send_event(p, {"type": "lobby", "players": _lobby.size(), "needed": humans_expected,
+			"starts_in": maxf(_lobby_timer, 0.0)})
+
+
+func _start() -> void:
+	started = true
+	var humans := {}
+	for i in mini(_lobby.size(), LastCallConfig.TEAMS * LastCallConfig.TEAM_SIZE):
+		var player_name := str(NetService.peer_hello.get(_lobby[i], {}).get("name", "Player %d" % (i + 1)))
+		humans[i] = player_name
+		_names[i] = player_name
+	game = LastCallMatch.new()
+	game.with_environment = false
+	game.human_seats = humans
+	add_child(game)
+	game.setup(match_seed)
+	for i in humans:
+		_attach(_lobby[i], i)
+	for seat in game.bodies.size():
+		var b: PlayerBody = game.bodies[seat]
+		b.shot_fired.connect(func(r: Dictionary) -> void:
+			_shots.append({"seat": seat, "pos": r.position, "zone": r.zone, "damage": r.damage, "killed": r.killed}))
+	for l in get_tree().get_nodes_in_group("loot"):
+		_track_loot(l)
+	get_tree().node_added.connect(func(n: Node) -> void:
+		if n is LootItem and started:
+			_track_loot.call_deferred(n)
+			_broadcast_loot_spawn.call_deferred(n))
+	game.rules.announced.connect(func(text: String, kind: String) -> void:
+		NetService.send_event(0, {"type": "announce", "text": text, "kind": kind}))
+	game.rules.rescued.connect(func(who: PlayerBody, _by: PlayerBody) -> void:
+		NetService.send_event(0, {"type": "rescued", "seat": game.bodies.find(who)}))
+	game.rules.match_ended.connect(_on_match_ended)
+	for i in humans:
+		_send_join(_lobby[i])
+	_lobby.clear()
+	print("SERVER match %d started: %d humans, %d bots" % [match_seed, humans.size(), game.bodies.size() - humans.size()])
+
+
+func _attach(peer: int, seat: int) -> void:
+	_seat_of[peer] = seat
+	_peer_of[seat] = peer
+	_queues[seat] = []
+	_acks[seat] = 0
+	_last[seat] = InputCommand.new()
+
+
+func _send_join(peer: int) -> void:
+	var names := []
+	for b in game.bodies:
+		names.append(b.display_name)
+	var loot := []
+	for id in _loot_by_id:
+		var l: LootItem = _loot_by_id[id]
+		if is_instance_valid(l) and l.is_in_group("loot"):
+			loot.append([id, l.item_id, l.global_position, l.count()])
+	NetService.send_event(peer, {"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names,
+		"cut_order": game.rules.cut_order, "loot": loot, "tick": tick, "time": game.rules.time,
+		"vaults_open": game.rules.vault_open.keys()})
+
+
+# ---------------------------------------------------------------- loot sync
+
+func _track_loot(l: LootItem) -> void:
+	if not is_instance_valid(l) or l.net_id != 0:
+		return
+	l.net_id = _next_loot_id
+	_next_loot_id += 1
+	_loot_by_id[l.net_id] = l
+	l.taken_away.connect(func() -> void: NetService.send_event(0, {"type": "loot_gone", "id": l.net_id}))
+	l.came_back.connect(func() -> void: _broadcast_loot_spawn(l))
+
+
+func _broadcast_loot_spawn(l: LootItem) -> void:
+	if is_instance_valid(l) and l.net_id != 0:
+		NetService.send_event(0, {"type": "loot", "id": l.net_id, "item": l.item_id, "pos": l.global_position, "amount": l.count()})
+
+
+# ---------------------------------------------------------------- the tick
+
+func _physics_process(dt: float) -> void:
+	if not started:
+		if _lobby_timer >= 0.0 and not _lobby.is_empty():
+			_lobby_timer -= dt
+			if _lobby_timer <= 0.0:
+				_start()
+		return
+	if _ended:
+		return
+	tick += 1
+	_lagcomp.record(tick, game.bodies)
+	for seat in _peer_of.keys() + _orphaned.keys():
+		_apply_next(seat, dt)
+	for seat in _orphaned.keys():
+		_orphaned[seat] += dt
+		if _orphaned[seat] > RECONNECT_WINDOW:
+			_orphaned.erase(seat)
+			_hand_to_bot(seat)
+	for peer in _seat_of:
+		var seat: int = _seat_of[peer]
+		NetService.send_packet(peer, NetProtocol.encode_snapshot(tick, _acks[seat], game.bodies, seat, _shots, game.rules))
+	_shots.clear()
+	_state_timer -= dt
+	if _state_timer <= 0.0:
+		_state_timer = 1.0
+		NetService.send_event(0, {"type": "state", "alerts": game.rules.alerts, "vaults_open": game.rules.vault_open.keys(),
+			"payphone_used": game.rules.payphone_used.keys()})
+
+
+func _apply_next(seat: int, dt: float) -> void:
+	var body: PlayerBody = game.bodies[seat]
+	var queue: Array = _queues.get(seat, [])
+	var cmd: InputCommand
+	if queue.is_empty():
+		# Late packet: keep doing the same thing, and count it as that tick's command — when the real one
+		# arrives it is dropped, so the server never applies more commands than the phone did.
+		cmd = (_last[seat] as InputCommand).duplicate_command()
+		cmd.action = 0
+		cmd.tick += 1
+		_acks[seat] = cmd.tick
+	else:
+		cmd = queue.pop_front()
+		_acks[seat] = cmd.tick
+	_last[seat] = cmd
+	if _orphaned.has(seat):
+		cmd = InputCommand.new()   # disconnected: stand still
+		cmd.yaw = body.rotation.y
+	if cmd.is_held(InputCommand.Flag.FIRE):
+		_lagcomp.with_rewind(tick, cmd.view_tick, game.bodies, body, func() -> void: body.apply_command(cmd, dt))
+	else:
+		body.apply_command(cmd, dt)
+
+
+func _on_packet(peer: int, data: PackedByteArray) -> void:
+	if not started or not _seat_of.has(peer) or data.is_empty() or data[0] != NetProtocol.CMDS:
+		return
+	var seat: int = _seat_of[peer]
+	var queue: Array = _queues[seat]
+	var newest: int = _acks[seat]   # anything at or below this was applied (or stood in for)
+	if not queue.is_empty():
+		newest = (queue.back() as InputCommand).tick
+	for cmd in NetProtocol.decode_commands(data):
+		if cmd.tick > newest:
+			queue.append(cmd)
+			newest = cmd.tick
+	while queue.size() > MAX_QUEUE:
+		queue.pop_front()
+
+
+# ---------------------------------------------------------------- team messages (LC-013)
+
+func _on_event(peer: int, ev: Dictionary) -> void:
+	if not started or not _seat_of.has(peer):
+		return
+	var seat: int = _seat_of[peer]
+	var mate_seat := seat ^ 1
+	var me: PlayerBody = game.bodies[seat]
+	var mate: PlayerBody = game.bodies[mate_seat]
+	var kind := str(ev.get("type", ""))
+	if kind != "ping" and kind != "chat":
+		return
+	if _peer_of.has(mate_seat):
+		var fwd := ev.duplicate()
+		fwd["from"] = me.display_name
+		NetService.send_event(_peer_of[mate_seat], fwd)
+	elif game.brain_of.has(mate) and not mate.is_out():
+		var brain: BotBrain = game.brain_of[mate]
+		var reply := "Copy."
+		if kind == "ping" and ev.has("pos") and not ev.get("enemy", false):
+			brain.order_move(ev.pos)
+			reply = "On it!"
+		elif kind == "chat" and str(ev.get("text", "")) == "Go extract!":
+			var target := game.bot_objective(mate)
+			if not target.is_empty():
+				brain.order_move(target.pos, 90.0)
+				reply = "Heading to extraction!"
+		NetService.send_event(peer, {"type": "chat", "from": mate.display_name, "text": reply})
+
+
+# ---------------------------------------------------------------- disconnects & end
+
+func _on_peer_left(peer: int) -> void:
+	if not _seat_of.has(peer):
+		_lobby.erase(peer)
+		return
+	var seat: int = _seat_of[peer]
+	_seat_of.erase(peer)
+	_peer_of.erase(seat)
+	_orphaned[seat] = 0.0
+	var body: PlayerBody = game.bodies[seat]
+	if body.is_alive() and body.stance == PlayerBody.Stance.STAND:
+		body._toggle_crouch()   # stay in the world, crouched, while the player reconnects
+	print("SERVER %s dropped; seat %d held for %d s" % [_names.get(seat, "?"), seat, RECONNECT_WINDOW])
+
+
+func _hand_to_bot(seat: int) -> void:
+	var body: PlayerBody = game.bodies[seat]
+	if body.is_out():
+		return
+	var brain := game._add_brain(body, 0.4)
+	brain.leader = game.bodies[seat ^ 1]
+	print("SERVER seat %d handed to a bot" % seat)
+
+
+func _on_match_ended(results: Dictionary) -> void:
+	_ended = true
+	NetService.send_event(0, {"type": "results", "results": results})
+	print("SERVER match %d ended" % match_seed)
+	get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))

@@ -9,6 +9,8 @@ const MOUSE_DEG_PER_PIXEL := 0.15
 const AIM_PROBE_RANGE := 600.0
 
 var body: PlayerBody
+## false = don't apply commands here (online: ClientMatch builds, predicts and sends them).
+var drive := true
 var rig: CameraRig
 var touch: TouchControls
 var yaw := 0.0
@@ -112,7 +114,8 @@ func _physics_process(delta: float) -> void:
 		_update_contextual_buttons()
 	if not body.is_alive():
 		ads_toggled = false
-	body.apply_command(build_command(), delta)
+	if drive:
+		body.apply_command(build_command(), delta)
 
 
 func build_command() -> InputCommand:

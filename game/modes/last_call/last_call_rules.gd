@@ -104,16 +104,21 @@ func _power_cuts() -> void:
 			_warned[i] = true
 			announced.emit("Power cut in %s in %d s" % [HarbourMap.SECTOR_NAMES[sector], LastCallConfig.POWER_CUT_WARNING], "warning")
 		if time >= at and not cut_sectors.has(sector):
-			cut_sectors[sector] = true
-			if map:
-				for l in map.sector_lights.get(sector, []):
-					(l as Light3D).visible = false
-				var neon: StandardMaterial3D = map.sector_neon.get(sector)
-				if neon:
-					neon.emission_enabled = false
-					neon.albedo_color = Color("222222")
+			apply_cut(sector)
 			sector_cut.emit(sector)
 			announced.emit("%s has gone dark" % HarbourMap.SECTOR_NAMES[sector], "cut")
+
+
+## Marks a sector dark and switches its lights and neon off (also used by phones mirroring the server).
+func apply_cut(sector: String) -> void:
+	cut_sectors[sector] = true
+	if map:
+		for l in map.sector_lights.get(sector, []):
+			(l as Light3D).visible = false
+		var neon: StandardMaterial3D = map.sector_neon.get(sector)
+		if neon:
+			neon.emission_enabled = false
+			neon.albedo_color = Color("222222")
 
 
 ## The next power cut: {sector, seconds} or {} if none left.

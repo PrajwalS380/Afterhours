@@ -92,7 +92,7 @@ As the developer, I want unit and simulation tests in CI so that changes don't b
 - Priority: P0 · Stage: 1
 - AC:
   - GUT unit tests run headless on every PR.
-  - Simulation test: headless server + 12 bot clients complete a LAST CALL match. *(Step 1.5a: full 16-minute 12-bot LAST CALL simulation runs in CI, deterministic per seed; networked version later.)*
+  - Simulation test: headless server + 12 bot clients complete a LAST CALL match. *(Step 1.5a: full 16-minute 12-bot LAST CALL simulation in CI. Step 1.7: online version in CI — server + 3 headless phones over real UDP.)*
   - PR blocked if tests fail.
 
 ### OPS-012 — Content packs on R2

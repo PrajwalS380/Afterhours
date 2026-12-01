@@ -1,0 +1,174 @@
+class_name LastCallMatch
+extends Node3D
+## A LAST CALL match without any UI (Step 1.7): the Harbour map, the authoritative rules, 12 bodies,
+## bots for every seat that isn't a human, and the loot. Used by the offline scene (with HUD) and by the
+## dedicated server (with networking) — so offline and online matches are the same game (T-19).
+
+const PlayerScene := preload("res://game/actors/player.tscn")
+const BOT_NAMES := ["Raven", "Kite", "Nova", "Echo", "Vandal", "Moth", "Juno", "Rook", "Sable", "Ash", "Wren", "Lark"]
+const TEAM_COLORS := [Color("3de0ff"), Color("ff3d4f"), Color("ff9f1c"), Color("b16cff"), Color("7dff9a"), Color("ffe14d")]
+const LOOT_FILL := 0.75             ## share of floor loot spots that get an item
+
+var match_seed := 1
+var bot_difficulty_min := 0.3
+var bot_difficulty_max := 0.5
+var with_environment := true        ## night sky + moon (clients); a headless server doesn't need it
+## seat index (team * 2 + seat) → display name, for seats played by humans. Every other seat is a bot.
+var human_seats := {0: "You"}
+
+var map: HarbourMap
+var rules: LastCallRules
+var bodies: Array[PlayerBody] = []       ## index = seat
+var brains: Array[BotBrain] = []
+var brain_of := {}                        ## body → BotBrain
+var _rng := RandomNumberGenerator.new()
+
+
+func setup(seed_value: int) -> void:
+	match_seed = seed_value
+	_rng.seed = match_seed
+	map = HarbourMap.new()
+	add_child(map)
+	map.build(2026)   # the district layout is fixed; the match seed varies loot, insertions and cuts
+	if with_environment:
+		map.palette.night_environment()
+	_spawn_teams()
+	_spawn_loot()
+	rules = LastCallRules.new()
+	add_child(rules)
+	rules.start(match_seed, bodies, map)
+
+
+func seat_body(seat: int) -> PlayerBody:
+	return bodies[seat] if seat < bodies.size() else null
+
+
+# ---------------------------------------------------------------- setup (LC-003, LC-004)
+
+func _spawn_teams() -> void:
+	var insertions := HarbourMap.INSERTIONS.duplicate()
+	for i in range(insertions.size() - 1, 0, -1):
+		var j := _rng.randi_range(0, i)
+		var tmp: Vector3 = insertions[i]
+		insertions[i] = insertions[j]
+		insertions[j] = tmp
+	var n := 0
+	for team in LastCallConfig.TEAMS:
+		for seat in LastCallConfig.TEAM_SIZE:
+			var index := team * LastCallConfig.TEAM_SIZE + seat
+			var human := human_seats.has(index)
+			var mate_index := team * LastCallConfig.TEAM_SIZE + (1 - seat)
+			var body_name: String = human_seats[index] if human else "%s (%sbot)" % [BOT_NAMES[n % BOT_NAMES.size()],
+				"partner " if human_seats.has(mate_index) else ""]
+			if not human:
+				n += 1
+			_spawn_body(body_name, team, insertions[team] + Vector3(seat * 2.0 - 1.0, 0, 0))
+	# Bots: partner bots follow their human; bot duos stick together.
+	for index in bodies.size():
+		if human_seats.has(index):
+			continue
+		var b := bodies[index]
+		var mate := bodies[index ^ 1]
+		var partner_of_human := human_seats.has(index ^ 1)
+		var brain := _add_brain(b, 0.55 if partner_of_human else _rng.randf_range(bot_difficulty_min, bot_difficulty_max))
+		if partner_of_human or index % 2 == 1:
+			brain.leader = mate
+
+
+func _spawn_body(body_name: String, team: int, at: Vector3) -> PlayerBody:
+	var b: PlayerBody = PlayerScene.instantiate()
+	b.display_name = body_name
+	b.team = team
+	b.shooter_id = bodies.size() + 1
+	add_child(b)
+	b.global_position = at
+	b.rotation.y = atan2(at.x, at.z)   # face roughly towards the centre
+	b.reset_physics_interpolation()
+	b.set_visor_color(TEAM_COLORS[team])
+	b.give_weapon(load(LastCallConfig.START_WEAPON))
+	b.inventory.vest_level = LastCallConfig.START_VEST
+	for t in LastCallConfig.START_AMMO:
+		b.inventory.add_ammo(t, LastCallConfig.START_AMMO[t])
+	for m in LastCallConfig.START_MEDS:
+		b.inventory.add_med(m, LastCallConfig.START_MEDS[m])
+	bodies.append(b)
+	return b
+
+
+func _add_brain(b: PlayerBody, difficulty: float) -> BotBrain:
+	b.inventory.infinite_ammo = true   # bots can't plan ammo yet (noted in D-38)
+	var brain := BotBrain.new()
+	brain.difficulty = difficulty
+	brain.use_navigation = true
+	brain.loot_hunting = true
+	brain.waypoints.assign(map.loot_points.map(func(p: Dictionary) -> Vector3: return p.pos).filter(func(v: Vector3) -> bool: return v.y < 1.0))
+	brain.objective_provider = bot_objective
+	brain.view_range = LastCallConfig.BOT_VIEW_RANGE
+	brain.fov_deg = LastCallConfig.BOT_FOV_DEG
+	brain.reaction_bonus = LastCallConfig.BOT_REACTION_BONUS
+	add_child(brain)
+	brain.setup(b, b.shooter_id * 7919 + match_seed)
+	brains.append(brain)
+	brain_of[b] = brain
+	return brain
+
+
+func _spawn_loot() -> void:
+	for spot in map.loot_points:
+		match str(spot.kind):
+			"register":
+				LootItem.spawn(self, LastCallConfig.REGISTER_CASH, spot.pos, _rng.randi_range(300, 700))
+			"safe":
+				LootItem.spawn(self, LastCallConfig.SAFE_CASH, spot.pos, LastCallConfig.SAFE_CASH_AMOUNT)
+			_:
+				if _rng.randf() < LOOT_FILL:
+					LootItem.spawn(self, _weighted(LastCallConfig.LOOT_TABLES[spot.tier]), spot.pos)
+
+
+func _weighted(table: Dictionary) -> String:
+	var total := 0
+	for k in table:
+		total += int(table[k])
+	var roll := _rng.randi_range(1, total)
+	for k in table:
+		roll -= int(table[k])
+		if roll <= 0:
+			return k
+	return table.keys()[0]
+
+
+## Where the match wants a bot to go: an open extraction it can still reach, or out of the dark.
+func bot_objective(b: PlayerBody) -> Dictionary:
+	if rules == null:
+		return {}
+	var best := {}
+	var best_d := INF
+	for e in rules.extraction_status():
+		if e.seats <= 0:
+			continue
+		var d: float = b.global_position.distance_to(e.pos)
+		var travel := d / 5.0
+		var usable: bool = (e.open and travel + LastCallConfig.EXTRACT_HOLD < e.closes_in) or (not e.open and e.opens_in < 45.0 and travel < e.opens_in + 60.0)
+		if usable and d < best_d and (rules.time > 420.0 or d < 120.0):
+			best_d = d
+			best = {"pos": e.pos}
+	if not best.is_empty():
+		return best
+	var sector := HarbourMap.sector_at(b.global_position)
+	var warn := rules.next_cut()
+	var doomed := func(id: String) -> bool:
+		return rules.cut_sectors.has(id) or (not warn.is_empty() and warn.sector == id and warn.seconds < LastCallConfig.POWER_CUT_WARNING)
+	if doomed.call(sector):
+		# Run for the nearest sector that still has power and isn't next.
+		var safest := Vector3.ZERO
+		var nearest := INF
+		for id in HarbourMap.RISK:
+			if doomed.call(id):
+				continue
+			var centre := HarbourMap.sector_center(id)
+			var d := b.global_position.distance_to(centre)
+			if d < nearest:
+				nearest = d
+				safest = centre
+		return {"pos": safest}
+	return {}

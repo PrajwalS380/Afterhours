@@ -11,7 +11,7 @@ func test_bytes_round_trip() -> void:
 	cmd.action = InputCommand.Action.USE_MEDKIT
 	cmd.quantize()
 	var bytes := cmd.to_bytes()
-	assert_eq(bytes.size(), 16, "command must stay tiny (sent 30×/s)")
+	assert_eq(bytes.size(), 20, "command must stay tiny (sent 30×/s)")
 	var back := InputCommand.from_bytes(bytes)
 	assert_eq(back.tick, 123456)
 	assert_eq(back.move, cmd.move, "quantized move survives the trip exactly")

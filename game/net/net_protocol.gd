@@ -1,0 +1,197 @@
+class_name NetProtocol
+extends RefCounted
+## Binary messages between phone and game server (Step 1.7, T-26). Small on purpose: 30 per second.
+##   CMDS  (phone → server, unreliable): the last few InputCommands (repeats cover lost packets)
+##   SNAP  (server → phone, unreliable): every player's position/look/state, your own private state,
+##          match state and the shots fired this tick
+## Reliable one-off events (join info, loot appearing/disappearing, announcements, results) travel as
+## Godot variants through NetService RPCs.
+
+const CMDS := 1
+const SNAP := 2
+
+## Weapon ids by index (snapshots send a byte, not a string).
+const WEAPONS := ["vesper9", "mamba", "kestrel_ar", "longshot", "breaker"]
+const WEAPON_PATHS := {"vesper9": "res://game/data/weapons/vesper9.tres", "mamba": "res://game/data/weapons/mamba.tres",
+	"kestrel_ar": "res://game/data/weapons/kestrel_ar.tres", "longshot": "res://game/data/weapons/longshot.tres",
+	"breaker": "res://game/data/weapons/breaker.tres"}
+const MEDS := ["bandage", "medkit", "adrenaline"]
+const ZONES := ["", "head", "torso", "limb"]
+
+
+# ---------------------------------------------------------------- commands
+
+static func encode_commands(cmds: Array) -> PackedByteArray:
+	var b := StreamPeerBuffer.new()
+	b.put_u8(CMDS)
+	b.put_u8(cmds.size())
+	for c in cmds:
+		b.put_data((c as InputCommand).to_bytes())
+	return b.data_array
+
+
+static func decode_commands(data: PackedByteArray) -> Array[InputCommand]:
+	var out: Array[InputCommand] = []
+	if data.size() < 2 or data[0] != CMDS:
+		return out
+	var n := data[1]
+	for i in n:
+		var start := 2 + i * 20
+		if start + 20 > data.size():
+			break
+		out.append(InputCommand.from_bytes(data.slice(start, start + 20)))
+	return out
+
+
+# ---------------------------------------------------------------- snapshots
+
+## bodies: every PlayerBody by seat. me: the receiving player's seat (-1 = spectator).
+## shots: [{seat, pos, zone, damage, killed}] fired this tick. rules: LastCallRules (or null).
+static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: Array, rules: LastCallRules) -> PackedByteArray:
+	var b := StreamPeerBuffer.new()
+	b.put_u8(SNAP)
+	b.put_u32(tick)
+	b.put_u32(ack)
+	b.put_u8(bodies.size())
+	for seat in bodies.size():
+		var p: PlayerBody = bodies[seat]
+		b.put_float(p.global_position.x)
+		b.put_float(p.global_position.y)
+		b.put_float(p.global_position.z)
+		b.put_u16(int(fposmod(p.rotation.y, TAU) / TAU * 65535.0))
+		b.put_16(int(clampf(p.pitch / 1.5, -1.0, 1.0) * 32767.0))
+		var flags := int(p.vitals.life) & 3
+		if p.stance == PlayerBody.Stance.CROUCH: flags |= 4
+		if p.is_ads: flags |= 8
+		if p.is_sprinting: flags |= 16
+		if p.extracted: flags |= 32
+		b.put_u8(flags)
+		var w := p.current_weapon()
+		b.put_u8(WEAPONS.find(w.data.id) if w else 255)
+	# Your own private state.
+	b.put_u8(me if me >= 0 else 255)
+	if me >= 0 and me < bodies.size():
+		_put_self(b, bodies[me], rules)
+	# Match state.
+	b.put_float(rules.time if rules else 0.0)
+	var cuts := 0
+	var open_bits := 0
+	if rules:
+		var ids: Array = HarbourMap.RISK.keys()
+		for i in ids.size():
+			if rules.cut_sectors.has(ids[i]):
+				cuts |= 1 << i
+		for i in LastCallConfig.EXTRACTIONS.size():
+			var e: Dictionary = LastCallConfig.EXTRACTIONS[i]
+			if rules.open_now.get(e.id, false):
+				open_bits |= 1 << i
+	b.put_u16(cuts)
+	b.put_u8(open_bits)
+	for e in LastCallConfig.EXTRACTIONS:
+		b.put_u8(int(rules.seats.get(e.id, 0)) if rules else 0)
+	# Shots this tick (sound + impacts for everyone, hit confirmation for the shooter).
+	b.put_u8(mini(shots.size(), 255))
+	for i in mini(shots.size(), 255):
+		var s: Dictionary = shots[i]
+		b.put_u8(s.seat)
+		b.put_float(s.pos.x)
+		b.put_float(s.pos.y)
+		b.put_float(s.pos.z)
+		b.put_u8(maxi(ZONES.find(str(s.zone)), 0) | (16 if s.killed else 0))
+		b.put_u8(clampi(roundi(float(s.damage)), 0, 255))
+	return b.data_array
+
+
+static func _put_self(b: StreamPeerBuffer, p: PlayerBody, rules: LastCallRules) -> void:
+	b.put_float(p.velocity.x)
+	b.put_float(p.velocity.y)
+	b.put_float(p.velocity.z)
+	b.put_u8(clampi(ceili(p.vitals.health), 0, 255))
+	b.put_u8(clampi(ceili(p.vitals.down_health), 0, 255))
+	b.put_u8(clampi(ceili(p.vitals.bleed_left), 0, 255))
+	b.put_u8(clampi(roundi(p.vitals.revive_progress * 40.0), 0, 255))
+	b.put_u8(p.current_slot)
+	for i in 3:
+		b.put_u8(WEAPONS.find(p.weapons[i].data.id) if i < p.weapons.size() else 255)
+		b.put_u8(p.weapons[i].ammo if i < p.weapons.size() else 0)
+	for t in ["9mm", "rifle", "marksman", "shell"]:
+		b.put_u16(clampi(p.inventory.ammo_count(t), 0, 65535))
+	b.put_u8(p.inventory.vest_level | (p.inventory.helmet_level << 4))
+	b.put_u32(p.inventory.cash)
+	for m in MEDS:
+		b.put_u8(p.inventory.med_count(m))
+	b.put_u8(MEDS.find(p.using_med) + 1)
+	b.put_u8(clampi(roundi(p.use_left * 10.0), 0, 255))
+	var w := p.current_weapon()
+	b.put_u8(clampi(roundi(w.reload_left * 10.0), 0, 255) if w else 0)
+	b.put_u8(p.carried_tags.size())
+	b.put_u8(clampi(roundi(float(rules.extract_progress.get(p, 0.0)) * 10.0), 0, 255) if rules else 0)
+	b.put_u8(1 if p.inventory.infinite_ammo else 0)
+
+
+static func decode_snapshot(data: PackedByteArray) -> Dictionary:
+	var b := StreamPeerBuffer.new()
+	b.data_array = data
+	if b.get_u8() != SNAP:
+		return {}
+	var snap := {"tick": b.get_u32(), "ack": b.get_u32(), "bodies": []}
+	var n := b.get_u8()
+	for i in n:
+		var pos := Vector3(b.get_float(), b.get_float(), b.get_float())
+		var yaw := b.get_u16() / 65535.0 * TAU
+		var pitch := b.get_16() / 32767.0 * 1.5
+		var flags := b.get_u8()
+		var weapon := b.get_u8()
+		snap.bodies.append({"pos": pos, "yaw": yaw, "pitch": pitch, "life": flags & 3, "crouch": flags & 4 != 0,
+			"ads": flags & 8 != 0, "sprint": flags & 16 != 0, "extracted": flags & 32 != 0,
+			"weapon": WEAPONS[weapon] if weapon < WEAPONS.size() else ""})
+	var me := b.get_u8()
+	snap["me"] = -1 if me == 255 else me
+	if me != 255:
+		var s := {}
+		s.vel = Vector3(b.get_float(), b.get_float(), b.get_float())
+		s.health = b.get_u8()
+		s.down_health = b.get_u8()
+		s.bleed = b.get_u8()
+		s.revive = b.get_u8() / 40.0
+		s.slot = b.get_u8()
+		s.weapons = []
+		for i in 3:
+			var wid := b.get_u8()
+			var ammo := b.get_u8()
+			if wid < WEAPONS.size():
+				s.weapons.append({"id": WEAPONS[wid], "ammo": ammo})
+		s.ammo = {}
+		for t in ["9mm", "rifle", "marksman", "shell"]:
+			s.ammo[t] = b.get_u16()
+		var armor := b.get_u8()
+		s.vest = armor & 15
+		s.helmet = armor >> 4
+		s.cash = b.get_u32()
+		s.meds = {}
+		for m in MEDS:
+			s.meds[m] = b.get_u8()
+		var med := b.get_u8()
+		s.using_med = MEDS[med - 1] if med > 0 and med <= MEDS.size() else ""
+		s.use_left = b.get_u8() / 10.0
+		s.reload_left = b.get_u8() / 10.0
+		s.tags = b.get_u8()
+		s.extract_progress = b.get_u8() / 10.0
+		s.infinite = b.get_u8() == 1
+		snap["self"] = s
+	snap["time"] = b.get_float()
+	snap["cuts"] = b.get_u16()
+	snap["open"] = b.get_u8()
+	snap["seats"] = []
+	for e in LastCallConfig.EXTRACTIONS:
+		snap.seats.append(b.get_u8())
+	snap["shots"] = []
+	var shots := b.get_u8()
+	for i in shots:
+		var seat := b.get_u8()
+		var pos := Vector3(b.get_float(), b.get_float(), b.get_float())
+		var zk := b.get_u8()
+		var dmg := b.get_u8()
+		snap.shots.append({"seat": seat, "pos": pos, "zone": ZONES[zk & 15] if (zk & 15) < ZONES.size() else "",
+			"killed": zk & 16 != 0, "damage": dmg})
+	return snap

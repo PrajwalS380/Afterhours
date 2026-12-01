@@ -11,13 +11,13 @@ As a player, I want smooth realistic movement so that I can navigate the city ta
 As a player, I want my movement to feel instant on mobile networks so that I'm in control.
 - Priority: P0 · Stage: 1
 - AC:
-  - Local prediction; server corrections smoothed; no visible rubber-banding below 150 ms / 2% loss.
+  - Local prediction; server corrections smoothed; no visible rubber-banding below 150 ms / 2% loss. *(Step 1.7: prediction + reconciliation done (T-26); 0 corrections on LAN in CI. Testing with simulated 150 ms / 2 % loss is next.)*
 
 ### CBT-003 — Server-authoritative shooting
 As a player, I want hits decided fairly by the server so that cheaters can't fake kills.
 - Priority: P0 · Stage: 1
 - AC:
-  - Server validates shots with lag compensation (rewind ≤ 200 ms). *(Step 1.2: shots resolved by the shared rules with seeded, reproducible spread (T-20); server validation + rewind come with networked play.)*
+  - Server validates shots with lag compensation (rewind ≤ 200 ms). *(Step 1.7: done — server-authoritative hits, rewind ≤ 200 ms, hit markers only after server confirmation.)*
   - Hit markers after server confirmation.
 
 ### CBT-004 — Damage, armor & hit zones

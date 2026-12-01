@@ -3,7 +3,7 @@ extends RefCounted
 ## One physics tick of player intent (T-19).
 ## Offline, the local player applies it directly. From Step 1.3 the same bytes go to the
 ## authoritative server, which applies the SAME rule (PlayerBody.apply_command) — so offline
-## and online movement can never drift apart. Sent 30×/s, so it stays tiny (16 bytes).
+## and online movement can never drift apart. Sent 30×/s, so it stays tiny (20 bytes).
 
 enum Flag { JUMP = 1, CROUCH = 2, SPRINT = 4, FIRE = 8, ADS = 16, RELOAD = 32, SWITCH = 64, INTERACT = 128 }
 
@@ -13,6 +13,7 @@ var yaw := 0.0             ## body facing, radians
 var pitch := 0.0           ## look up/down, radians
 var buttons := 0
 var action := 0            ## one-shot item action this tick (Action enum)
+var view_tick := 0         ## online: the server tick the player was looking at (lag compensation, CBT-003)
 
 enum Action { NONE = 0, USE_BANDAGE = 1, USE_MEDKIT = 2, USE_ADRENALINE = 3 }
 
@@ -36,6 +37,7 @@ func to_bytes() -> PackedByteArray:
 	b.put_float(pitch)
 	b.put_u8(buttons)
 	b.put_u8(action)
+	b.put_u32(view_tick)
 	return b.data_array
 
 
@@ -51,7 +53,13 @@ static func from_bytes(data: PackedByteArray) -> InputCommand:
 	cmd.pitch = b.get_float()
 	cmd.buttons = b.get_u8()
 	cmd.action = b.get_u8()
+	cmd.view_tick = b.get_u32()
 	return cmd
+
+
+## A copy (used when the server repeats a player's last command because a packet was late).
+func duplicate_command() -> InputCommand:
+	return InputCommand.from_bytes(to_bytes())
 
 
 static func _q(v: float) -> int:
