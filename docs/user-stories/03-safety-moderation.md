@@ -27,14 +27,14 @@ As a player, I want offensive messages filtered so that chat stays safe.
 - Priority: P0 · Stage: 2
 - AC:
   - Slurs, threats, sexual harassment terms filtered (English + Hinglish lists, then Hindi).
-  - Filter strength setting for the receiver.
+  - Filter strength setting for the receiver. *(Early groundwork: filter library + tests in `server/src/text_safety.ts`, D-44; wired into chat in Stage 2.)*
 
 ### SAF-005 — Contact-detail shield
 As a player, I want phone numbers, emails and social handles hidden in chat before Level 5 so that nobody pulls me off-platform early.
 - Priority: P0 · Stage: 3
 - AC:
   - Detects digits patterns, spaced/obfuscated numbers, emails, common handle formats.
-  - Hidden text shown as "contact info hidden".
+  - Hidden text shown as "contact info hidden". *(Early groundwork: done in `server/src/text_safety.ts`, D-44.)*
 
 ### SAF-006 — Scam warning
 As a player, I want a warning when someone asks me for money so that I don't get scammed.
@@ -42,7 +42,7 @@ As a player, I want a warning when someone asks me for money so that I don't get
 - AC:
   - Detects money/UPI/gift/crypto/loan requests.
   - Receiver sees a warning banner with "report" shortcut.
-  - Repeat senders auto-flagged for review.
+  - Repeat senders auto-flagged for review. *(Early groundwork: detection done in `server/src/text_safety.ts`, D-44; banner, report shortcut and repeat-sender flags come with chat.)*
 
 ### SAF-007 — Rate limits
 As the platform, I want limits on requests and messages so that spammers can't flood people.
