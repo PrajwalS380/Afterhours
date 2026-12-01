@@ -20,3 +20,5 @@ Product owner: Prajwal (works from an Android phone via Claude Code; no PC assum
 - One branch per story (`stage0/ops-001-skeleton`), one PR each (D-28). Every PR must produce an installable APK. Commit messages in imperative mood.
 - Project layout: Godot project at repo root; game code in `game/`, tests in `tests/` (runner: `tests/test_runner.tscn`, T-12). `docs/`, `infra/`, `server/`, `tools/` have `.gdignore` so Godot skips them.
 - Run tests locally: `godot --headless --path . --import` then `godot --headless --path . res://tests/test_runner.tscn`.
+- Run a game server from source: `GAME_SERVER_TOKEN=dev godot --headless --path . -- --server --port 7777`. Same project, two roles: `NetService.is_server_mode()` (OPS-004, T-13).
+- Godot output in release builds only appears in logs because `application/run/flush_stdout_on_print=true` — keep it.

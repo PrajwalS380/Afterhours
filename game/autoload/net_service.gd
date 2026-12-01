@@ -1,18 +1,199 @@
 extends Node
-## Connection to the authoritative game server (autoload "NetService").
+## Connection between the game client and the authoritative game server (autoload "NetService").
 ## The server decides hits, damage, loot and extraction; the client only predicts and displays.
 ##
-## Stage 0 / OPS-001: there is no game server yet, so the status is NOT_CONFIGURED.
-## The UDP (ENet) connection test is wired in OPS-004 / OPS-005.
+## Transport: Godot ENet (UDP) through SceneMultiplayer.
+## Security in Stage 0 (OPS-004):
+##   - Peers must authenticate with the match token within AUTH_TIMEOUT_S or they are dropped.
+##   - Protocol version must match, so old APKs get a clear "update" message instead of weird bugs.
+##   - server_relay is off: clients can never message each other directly.
+## In Stage 1 the match allocator (OPS-008) hands out a fresh token per match via Nakama.
 
 enum Status { NOT_CONFIGURED, CONNECTING, CONNECTED, FAILED }
 
+const PROTOCOL_VERSION := 1
+const DEFAULT_PORT := 7777
+const MAX_CLIENTS := 16          # 12 players + spare slots for reconnects
+const AUTH_TIMEOUT_S := 5.0
+const CONNECT_TIMEOUT_S := 8.0
+const PING_INTERVAL_S := 1.0
+
+const BuildInfo := preload("res://game/core/build_info.gd")
+
 var status: Status = Status.NOT_CONFIGURED
-var status_message := "Not set up yet (arrives in OPS-004)."
+var status_message := "Not connected."
+var is_server := false
+var match_id := ""
+var latency_ms := -1             # last measured round trip, -1 = unknown
+
+var _token := ""
+var _ping_timer: Timer
+var _connect_timer: Timer
+
+
+func _ready() -> void:
+	_ping_timer = Timer.new()
+	_ping_timer.wait_time = PING_INTERVAL_S
+	_ping_timer.timeout.connect(_send_ping)
+	add_child(_ping_timer)
+	_connect_timer = Timer.new()
+	_connect_timer.one_shot = true
+	_connect_timer.timeout.connect(_on_connect_timeout)
+	add_child(_connect_timer)
 
 
 func status_name() -> String:
 	return Status.keys()[status]
+
+
+## True when this process should run as a dedicated server (exported server build, or "-- --server").
+static func is_server_mode() -> bool:
+	return OS.has_feature("dedicated_server") or OS.get_cmdline_user_args().has("--server")
+
+
+# ---------------------------------------------------------------- server side
+
+func start_server(port: int, new_match_id: String, token: String) -> Error:
+	is_server = true
+	match_id = new_match_id
+	_token = token
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_server(port, MAX_CLIENTS)
+	if err != OK:
+		_set_status(Status.FAILED, "Could not open UDP port %d (error %d)." % [port, err])
+		return err
+	var scene_mp := _scene_multiplayer()
+	scene_mp.server_relay = false
+	scene_mp.auth_timeout = AUTH_TIMEOUT_S
+	scene_mp.auth_callback = _server_auth
+	scene_mp.peer_authenticating.connect(_on_peer_authenticating)
+	scene_mp.peer_connected.connect(_on_server_peer_connected)
+	scene_mp.peer_disconnected.connect(_on_server_peer_disconnected)
+	multiplayer.multiplayer_peer = peer
+	_set_status(Status.CONNECTED, "Serving match %s on UDP %d." % [match_id, port])
+	return OK
+
+
+func _server_auth(peer_id: int, data: PackedByteArray) -> void:
+	var hello: Variant = JSON.parse_string(data.get_string_from_utf8())
+	if typeof(hello) != TYPE_DICTIONARY:
+		print("NET reject peer=%d reason=bad_hello" % peer_id)
+		_scene_multiplayer().disconnect_peer(peer_id)
+		return
+	if int(hello.get("proto", -1)) != PROTOCOL_VERSION:
+		print("NET reject peer=%d reason=protocol" % peer_id)
+		_scene_multiplayer().disconnect_peer(peer_id)
+		return
+	if str(hello.get("token", "")) != _token or _token.is_empty():
+		print("NET reject peer=%d reason=token" % peer_id)
+		_scene_multiplayer().disconnect_peer(peer_id)
+		return
+	_scene_multiplayer().complete_auth(peer_id)
+
+
+func _on_server_peer_connected(peer_id: int) -> void:
+	print("NET peer joined id=%d" % peer_id)
+	_s_welcome.rpc_id(peer_id, match_id, BuildInfo.VERSION)
+
+
+func _on_server_peer_disconnected(peer_id: int) -> void:
+	print("NET peer left id=%d" % peer_id)
+
+
+# ---------------------------------------------------------------- client side
+
+func connect_to_server(host: String, port: int, token: String) -> Error:
+	disconnect_from_server()
+	is_server = false
+	_token = token
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_client(host, port)
+	if err != OK:
+		_set_status(Status.FAILED, "Could not start connection (error %d)." % err)
+		return err
+	var scene_mp := _scene_multiplayer()
+	scene_mp.auth_timeout = AUTH_TIMEOUT_S
+	scene_mp.auth_callback = _client_auth
+	if not scene_mp.peer_authenticating.is_connected(_on_peer_authenticating):
+		scene_mp.peer_authenticating.connect(_on_peer_authenticating)
+	if not scene_mp.server_disconnected.is_connected(_on_server_disconnected):
+		scene_mp.server_disconnected.connect(_on_server_disconnected)
+	if not scene_mp.connection_failed.is_connected(_on_connection_failed):
+		scene_mp.connection_failed.connect(_on_connection_failed)
+	multiplayer.multiplayer_peer = peer
+	_connect_timer.start(CONNECT_TIMEOUT_S)
+	_set_status(Status.CONNECTING, "Connecting to %s:%d…" % [host, port])
+	return OK
+
+
+func disconnect_from_server() -> void:
+	_ping_timer.stop()
+	_connect_timer.stop()
+	latency_ms = -1
+	if multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
+		multiplayer.multiplayer_peer.close()
+		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+
+
+func _client_auth(_peer_id: int, _data: PackedByteArray) -> void:
+	pass  # The server sends no auth data; we only send ours.
+
+
+func _on_peer_authenticating(peer_id: int) -> void:
+	if is_server:
+		return  # Server waits for the client's hello in _server_auth.
+	var hello := {"proto": PROTOCOL_VERSION, "token": _token, "version": BuildInfo.VERSION}
+	_scene_multiplayer().send_auth(peer_id, JSON.stringify(hello).to_utf8_buffer())
+	_scene_multiplayer().complete_auth(peer_id)
+
+
+func _on_connection_failed() -> void:
+	_connect_timer.stop()
+	_set_status(Status.FAILED, "Could not reach the game server.")
+
+
+func _on_server_disconnected() -> void:
+	_ping_timer.stop()
+	_connect_timer.stop()
+	_set_status(Status.FAILED, "Disconnected by the game server.")
+
+
+func _on_connect_timeout() -> void:
+	if status == Status.CONNECTING:
+		disconnect_from_server()
+		_set_status(Status.FAILED, "Game server did not answer (rejected or unreachable).")
+
+
+@rpc("authority", "call_remote", "reliable")
+func _s_welcome(server_match_id: String, server_version: String) -> void:
+	_connect_timer.stop()
+	match_id = server_match_id
+	_set_status(Status.CONNECTED, "Match %s · server %s" % [match_id, server_version])
+	_ping_timer.start()
+	_send_ping()
+
+
+func _send_ping() -> void:
+	if not is_server and multiplayer.has_multiplayer_peer():
+		_c_ping.rpc_id(1, Time.get_ticks_msec())
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _c_ping(sent_ms: int) -> void:
+	if is_server:
+		_s_pong.rpc_id(multiplayer.get_remote_sender_id(), sent_ms)
+
+
+@rpc("authority", "call_remote", "unreliable")
+func _s_pong(sent_ms: int) -> void:
+	latency_ms = Time.get_ticks_msec() - sent_ms
+	EventBus.net_latency_changed.emit(latency_ms)
+
+
+# ---------------------------------------------------------------- helpers
+
+func _scene_multiplayer() -> SceneMultiplayer:
+	return multiplayer as SceneMultiplayer
 
 
 func _set_status(new_status: Status, message: String) -> void:

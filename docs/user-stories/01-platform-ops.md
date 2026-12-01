@@ -31,7 +31,8 @@ As the developer, I want the same project exported as a Linux headless server so
 - Priority: P0 · Stage: 0
 - AC:
   - CI exports linux arm64 and x86_64 headless server binaries.
-  - Docker image published to GitHub Container Registry.
+  - Docker image published to GitHub Container Registry. *(Proposed change D-30, Recommended: images are built and tested in CI on every PR but not pushed; the VM builds the image from the CI-built binary during deploy, to stay inside the free 500 MB private storage.)*
+  - CI test: a client connects with the right token and gets a ping; a wrong token is rejected (binary and Docker container).
   - Server starts with `--port`, `--match-id`, `--token` arguments.
 
 ### OPS-005 — Nakama + Postgres stack

@@ -1,0 +1,24 @@
+extends Node
+## Entry point of the dedicated game server (OPS-004).
+## Usage: afterhours_server --headless -- --port 7777 --match-id dev --token <secret>
+## The token can also come from the GAME_SERVER_TOKEN environment variable (preferred in Docker,
+## because command-line arguments are visible to other processes on the machine).
+
+const Cmdline := preload("res://game/core/cmdline.gd")
+
+
+func _ready() -> void:
+	var args := Cmdline.current()
+	var port := int(args.get("port", NetService.DEFAULT_PORT))
+	var match_id := str(args.get("match-id", "dev"))
+	var token := str(args.get("token", OS.get_environment("GAME_SERVER_TOKEN")))
+	if token.is_empty() or token == "true":
+		printerr("SERVER FAILED: no token. Pass --token or set GAME_SERVER_TOKEN.")
+		get_tree().quit(2)
+		return
+	var err := NetService.start_server(port, match_id, token)
+	if err != OK:
+		printerr("SERVER FAILED: ", NetService.status_message)
+		get_tree().quit(1)
+		return
+	print("SERVER READY port=%d match=%s" % [port, match_id])

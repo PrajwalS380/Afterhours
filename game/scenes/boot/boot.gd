@@ -14,9 +14,14 @@ var _status_label: Label
 
 
 func _ready() -> void:
+	if NetService.is_server_mode():
+		# Same project, two roles (OPS-004): the server build skips all UI.
+		get_tree().change_scene_to_file.call_deferred("res://game/server/server_main.tscn")
+		return
 	_build_ui()
 	EventBus.backend_status_changed.connect(_on_status_changed)
 	EventBus.net_status_changed.connect(_on_status_changed)
+	EventBus.net_latency_changed.connect(func(_ms: int) -> void: _refresh_status())
 	_refresh_status()
 	print("AFTERHOURS boot: ", build_summary())
 
@@ -66,3 +71,5 @@ func _refresh_status() -> void:
 		BackendService.status_name(), BackendService.status_message,
 		NetService.status_name(), NetService.status_message,
 	]
+	if NetService.latency_ms >= 0:
+		_status_label.text += " · ping %d ms" % NetService.latency_ms
