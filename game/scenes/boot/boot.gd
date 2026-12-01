@@ -16,6 +16,7 @@ var _connect_button: Button
 var _error_label: Label
 var _last_back_ms := -10000
 var _me_button: Button
+var _people_button: Button
 var _username := ""
 var _page: Control                   ## a social page open over the menu (profile, connections…)
 var api = SocialApi.new()
@@ -86,7 +87,7 @@ func _build_ui() -> void:
 	# Top-right: who I am → my profile (PRO-001). Social pages open over the menu.
 	var top := HBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	top.offset_left = -420
+	top.offset_left = -600
 	top.offset_top = 16
 	top.offset_right = -20
 	top.alignment = BoxContainer.ALIGNMENT_END
@@ -97,6 +98,13 @@ func _build_ui() -> void:
 	_me_button.add_theme_font_size_override("font_size", 20)
 	_me_button.add_theme_color_override("font_color", COLOR_NEON)
 	_me_button.pressed.connect(_open_profile)
+	_people_button = Button.new()
+	_people_button.text = "People"
+	_people_button.custom_minimum_size = Vector2(150, 60)
+	_people_button.add_theme_font_size_override("font_size", 20)
+	_people_button.disabled = true
+	_people_button.pressed.connect(_open_people)
+	top.add_child(_people_button)
 	top.add_child(_me_button)
 
 
@@ -139,6 +147,7 @@ func _set_me(name: String) -> void:
 	_username = "" if name == "Offline" else name
 	_me_button.text = name if _username != "" else "Offline · profile needs the server"
 	_me_button.disabled = _username == ""
+	_people_button.disabled = _username == ""
 	if _username != "":
 		NetService.player_name = _username
 
@@ -163,6 +172,13 @@ func _open_profile() -> void:
 	screen.account_deleted.connect(func() -> void:
 		_close_page()
 		_set_me("Offline"))
+
+
+func _open_people() -> void:
+	var screen := ConnectionsScreen.new()
+	screen.api = api
+	_show_page(screen)
+	screen.closed.connect(_close_page)
 
 
 func _show_page(page: Control) -> void:

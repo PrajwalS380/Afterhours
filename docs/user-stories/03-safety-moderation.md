@@ -7,6 +7,7 @@ As a player, I want to block anyone instantly so that they can never contact or 
   - Block from profile, chat, call, Afterparty, in-match scoreboard.
   - Blocked user can't message, call, request, see my profile or be shown in my Afterparty.
   - Blocked users are not notified. *(Early groundwork: server side done — RPCs + `isBlocked`, D-45; buttons come with profiles/chat.)*
+  - *(Step 2.3: Block button on every person in the People screen, with a "they are not told" confirmation.)*
 
 ### SAF-002 — Mute
 As a player, I want to mute someone's text/voice so that I can keep playing without them.
@@ -21,6 +22,7 @@ As a player, I want to report bad behavior with evidence so that moderators can 
   - Categories: harassment, sexual content, hate, scam, underage, cheating, impersonation, other.
   - Evidence auto-attached: chat log, match ID, call metadata.
   - Reporter receives an outcome notice (without details about the other person). *(Server side: report_player with categories, limits and urgent underage flag, D-45; evidence and outcome notices come with chat and the admin console.)*
+  - *(Step 2.3: Report dialog in the app — reason, optional note, match id attached, "Also block" on by default.)*
 
 ### SAF-004 — Chat filter
 As a player, I want offensive messages filtered so that chat stays safe.
