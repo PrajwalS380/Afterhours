@@ -6,12 +6,14 @@ As a player, I want an attractive lobby with my avatar and party on a rooftop at
 - AC:
   - Shows avatar(s) of party, Play button, mode select, phone, store, profile.
   - Loads in under 5 s on mid-range phones after first launch.
+  - *(Step 2.8: lobby on a night rooftop in the rain with my avatar, city skyline, PLAY with the chosen mode, People/Look/Profile; dev tools under More. Party avatars, phone and store come later.)*
 
 ### HUB-002 — Mode select
 As a player, I want to choose a mode and queue type so that I play what I like.
 - Priority: P0 · Stage: 2
 - AC:
   - Shows available modes, player counts, estimated wait.
+  - *(Step 2.8: mode picker — LAST CALL online / vs bots, Bot Practice, Training Range; remembered. Player counts and wait times need server data (later).)*
 
 ### HUB-003 — Social hub district
 As a player, I want a walkable hub (Night Market) where I can see other players so that the world feels alive between matches.

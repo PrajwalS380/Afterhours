@@ -41,48 +41,98 @@ static func build_summary() -> String:
 	return "v%s · build %d · %s" % [BuildInfo.VERSION, BuildInfo.BUILD_NUMBER, BuildInfo.COMMIT]
 
 
+## Modes for the Play button (HUB-002): id, name, details. Player counts and wait times come from the server later.
+const MODES := [
+	["online", "LAST CALL · Online", "Duos with real players · 12 players · extract before 4:00 AM"],
+	["bots", "LAST CALL · vs bots", "The full match against bots — no server needed"],
+	["practice", "Bot Practice", "Short fights against bots to warm up"],
+	["training", "Training Range", "Try weapons, movement and controls"],
+]
+
+var _mode := "bots"
+var _play_button: Button
+var _mode_label: Label
+var backdrop: LobbyBackdrop
+
+
+## The lobby (HUB-001): a rooftop at night with your avatar, a big Play button with the chosen mode,
+## people and profile top-right, and developer tools under "More".
 func _build_ui() -> void:
 	var bg := ColorRect.new()
 	bg.color = COLOR_BG
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop = LobbyBackdrop.new()
+	add_child(backdrop)
 
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 14)
-	add_child(box)
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var brand := VBoxContainer.new()
+	brand.position = Vector2(32, 20)
+	add_child(brand)
+	var logo := _make_label("AFTERHOURS", 54, COLOR_NEON)
+	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	logo.autowrap_mode = TextServer.AUTOWRAP_OFF
+	brand.add_child(logo)
+	var tag := _make_label("The city wakes up at night.", 20, COLOR_TEXT)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tag.autowrap_mode = TextServer.AUTOWRAP_OFF
+	brand.add_child(tag)
 
-	box.add_child(_make_label("AFTERHOURS", 72, COLOR_NEON))
-	box.add_child(_make_label("The city wakes up at night.", 26, COLOR_TEXT))
-	box.add_child(_make_label("Dev build  " + build_summary(), 18, COLOR_MUTED))
-	box.add_child(_make_label("Built: %s · Channel: %s" % [BuildInfo.BUILT_AT, BuildInfo.CHANNEL], 16, COLOR_MUTED))
-	box.add_child(_make_label("Device: %s · %s" % [OS.get_model_name(), OS.get_name()], 16, COLOR_MUTED))
-	_status_label = _make_label("", 18, COLOR_STATUS)
-	box.add_child(_status_label)
+	# Bottom-right: PLAY + mode.
+	var play_box := VBoxContainer.new()
+	play_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	play_box.offset_left = -440
+	play_box.offset_top = -230
+	play_box.offset_right = -32
+	play_box.offset_bottom = -28
+	play_box.alignment = BoxContainer.ALIGNMENT_END
+	play_box.add_theme_constant_override("separation", 8)
+	add_child(play_box)
+	_play_button = Button.new()
+	_play_button.text = "PLAY"
+	_play_button.custom_minimum_size = Vector2(0, 104)
+	_play_button.add_theme_font_size_override("font_size", 44)
+	_play_button.add_theme_color_override("font_color", COLOR_NEON)
+	_play_button.pressed.connect(play)
+	play_box.add_child(_play_button)
+	var mode_row := HBoxContainer.new()
+	mode_row.add_theme_constant_override("separation", 8)
+	play_box.add_child(mode_row)
+	_mode_label = _make_label("", 19, COLOR_TEXT)
+	_mode_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	mode_row.add_child(_mode_label)
+	var change := Button.new()
+	change.text = "Mode"
+	change.custom_minimum_size = Vector2(120, 56)
+	change.add_theme_font_size_override("font_size", 20)
+	change.pressed.connect(open_mode_select)
+	mode_row.add_child(change)
 
-	# Buttons in a 2-column grid so everything fits a landscape phone screen (720 px high).
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 12)
-	box.add_child(grid)
-	var last_call := _menu_button(grid, "LAST CALL  (vs bots)", 32, func() -> void:
-		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
-	last_call.add_theme_color_override("font_color", COLOR_NEON)
-	_menu_button(grid, "LAST CALL online (dev server)", 24, _on_online_pressed)
-	_menu_button(grid, "Training Range", 28, func() -> void:
-		get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn"))
-	_menu_button(grid, "Bot Practice", 28, func() -> void:
-		get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn"))
-	_menu_button(grid, "G1 tests: look test + art corner", 20, func() -> void:
-		get_tree().change_scene_to_file.call_deferred("res://game/scenes/look_test/look_test.tscn"))
-	_connect_button = _menu_button(grid, "Connect to dev server", 22, _on_connect_pressed)
-
-	_error_label = _make_label("", 16, COLOR_NEON)
-	box.add_child(_error_label)
+	# Bottom-left: status, messages, More (dev tools).
+	var info := VBoxContainer.new()
+	info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	info.offset_left = 32
+	info.offset_top = -170
+	info.offset_right = 620
+	info.offset_bottom = -28
+	info.alignment = BoxContainer.ALIGNMENT_END
+	add_child(info)
+	_error_label = _make_label("", 17, COLOR_NEON)
+	_error_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	info.add_child(_error_label)
+	_status_label = _make_label("", 15, COLOR_MUTED)
+	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	info.add_child(_status_label)
+	var more := Button.new()
+	more.text = "More"
+	more.custom_minimum_size = Vector2(130, 52)
+	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	more.add_theme_font_size_override("font_size", 18)
+	more.pressed.connect(open_more)
+	info.add_child(more)
+	_mode = str(Settings.get_value("profile", "mode"))
+	_show_mode()
 
 	# Top-right: who I am → my profile (PRO-001). Social pages open over the menu.
 	var top := HBoxContainer.new()
@@ -176,6 +226,7 @@ func _sign_in_and_load() -> void:
 	var server_look := str(r.data.get("avatar_id", ""))
 	if server_look.begins_with("v") and str(Settings.get_value("profile", "avatar")) == "":
 		Settings.set_value("profile", "avatar", server_look)
+		backdrop.show_avatar(server_look)
 	if not r.data.get("has_username", false):
 		_open_username_picker()
 	elif server_look == "" and str(Settings.get_value("profile", "avatar")) == "":
@@ -222,7 +273,9 @@ func _open_avatar_creator(first_time := false) -> void:
 	creator.first_time = first_time
 	_show_page(creator)
 	creator.closed.connect(_close_page)
-	creator.saved.connect(func(_code: String) -> void: _close_page())
+	creator.saved.connect(func(code: String) -> void:
+		_close_page()
+		backdrop.show_avatar(code))
 
 
 func _open_profile() -> void:
@@ -256,6 +309,64 @@ func _close_page() -> void:
 	_page = null
 
 
+# ---------------------------------------------------------------- play & modes (HUB-002)
+
+func play() -> void:
+	match _mode:
+		"online": _on_online_pressed()
+		"practice": get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn")
+		"training": get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
+		_: get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
+
+
+func set_mode(id: String) -> void:
+	_mode = id
+	Settings.set_value("profile", "mode", id)
+	_show_mode()
+
+
+func _show_mode() -> void:
+	for m in MODES:
+		if m[0] == _mode:
+			_mode_label.text = m[1]
+			return
+	_mode = "bots"
+	_mode_label.text = MODES[1][1]
+
+
+func open_mode_select() -> Control:
+	var p := UiKit.page("Choose a mode")
+	for m in MODES:
+		var card := UiKit.button("%s\n%s" % [m[1], m[2]], 20)
+		card.custom_minimum_size = Vector2(0, 96)
+		card.toggle_mode = true
+		card.button_pressed = m[0] == _mode
+		var id: String = m[0]
+		card.pressed.connect(func() -> void:
+			set_mode(id)
+			_close_page())
+		(p.body as VBoxContainer).add_child(card)
+	(p.back as Button).pressed.connect(_close_page)
+	_show_page(p.root)
+	return p.root
+
+
+## Developer and test tools, out of the way of players.
+func open_more() -> Control:
+	var p := UiKit.page("More")
+	var body: VBoxContainer = p.body
+	body.add_child(UiKit.label("Dev build  " + build_summary(), 18, UiKit.MUTED))
+	body.add_child(UiKit.label("Built: %s · Channel: %s · Device: %s · %s" % [BuildInfo.BUILT_AT, BuildInfo.CHANNEL,
+		OS.get_model_name(), OS.get_name()], 16, UiKit.MUTED))
+	body.add_child(UiKit.button("G1 tests: look test + art corner", 20, func() -> void:
+		get_tree().change_scene_to_file.call_deferred("res://game/scenes/look_test/look_test.tscn")))
+	_connect_button = UiKit.button("Connect to dev server", 20, _on_connect_pressed)
+	body.add_child(_connect_button)
+	(p.back as Button).pressed.connect(_close_page)
+	_show_page(p.root)
+	return p.root
+
+
 func _menu_button(parent: Control, text: String, font_size: int, on_press: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -277,6 +388,8 @@ func _make_label(text: String, font_size: int, color: Color) -> Label:
 
 
 func _on_connect_pressed() -> void:
+	if not is_instance_valid(_connect_button):
+		return
 	_connect_button.disabled = true
 	_error_label.text = ""
 	var problem: String = await DevConnect.run()
