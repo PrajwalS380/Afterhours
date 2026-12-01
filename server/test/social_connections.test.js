@@ -233,6 +233,8 @@ test("accepting after a block doesn't connect", () => {
 
 test("at most 20 requests a day, 30 waiting, and 100 waiting for one receiver", () => {
   later(31 * DAY);
+  // These are the Level 1 numbers (B-12: a brand-new Level 0 account gets half). A has played 3 matches.
+  nk.storageWrite([{ collection: "social", key: "progress", userId: A, value: { matches: 3 }, permissionRead: 0, permissionWrite: 0 }]);
   const many = [];
   for (let i = 10; i < 160; i++) {
     const p = u(i);

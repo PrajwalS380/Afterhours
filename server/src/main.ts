@@ -84,6 +84,8 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("mod_purge_deleted", rpcModPurgeDeleted);
   initializer.registerRpc("my_restrictions", rpcMyRestrictions);
   initializer.registerRpc("appeal_submit", rpcAppealSubmit);
+  // B-12: Trust Level (social/trust_level.ts)
+  initializer.registerRpc("trust_get", rpcTrustGet);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.

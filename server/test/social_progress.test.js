@@ -152,6 +152,8 @@ test("levels: 400 XP for level 2, +150 each level; rank titles; the MMR is never
   assert.strictEqual(sandbox.socRankTitle(6), "Pro");
   assert.strictEqual(sandbox.socRankTitle(80), "Afterhours");
   assert.ok(JSON.stringify(progress(A)).toLowerCase().indexOf("mmr") < 0);
+  const shown = call("profile_get", B, { user_id: A });
+  assert.deepStrictEqual([shown.level, shown.rank], [2, "Rookie"], "profiles show the real level and rank (PRO-001)");
 });
 
 test("hidden MMR: winners go up, losers go down, new players move faster (D-114)", () => {

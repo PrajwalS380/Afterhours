@@ -180,6 +180,9 @@ function rpcModReportResolve(ctx: nkruntime.Context, logger: nkruntime.Logger, n
     });
   }
   socAudit(nk, me, "report_resolve", { report: id, outcome: outcome });
+  if (outcome === "action_taken" && report.status === "open") {
+    socTrustMark(nk, String(report.target), id);   // an upheld report lowers the Trust Level for 90 days (B-12)
+  }
   if (SOC_UUID.test(String(report.reporter))) {
     socNotify(nk, String(report.reporter), "report_outcome", "", { outcome: outcome });   // never who or what
   }

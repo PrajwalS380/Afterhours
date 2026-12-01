@@ -16,6 +16,7 @@ As the platform, I want a Trust Level per player so that risky features are earn
   - Inputs: account age, matches played, Vouches, verification, report outcomes.
   - Gates: messaging strangers (TL2), Date Night (TL2), real video (TL3 + verified).
   - Players see their own level and how to raise it.
+  - *(Agent B, B-12: server side done — `trust_get` (level, gates, what's missing); request limits scale with it; contact shield needs Level 5 + consent (D-121). Selfie verification (Stage 3) still to come.)*
 
 ### TRU-003 — Chemistry score
 As two players, we want to see how in sync we are so that we know we play well together.

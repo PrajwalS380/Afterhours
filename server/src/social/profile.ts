@@ -254,12 +254,20 @@ function socPublicProfile(userId: string, p: { [key: string]: any }): { [key: st
   };
 }
 
+// The real level and rank title from XP (B-8), for profiles (PRO-001).
+function socWithLevel(nk: nkruntime.Nakama, userId: string, out: { [key: string]: any }): { [key: string]: any } {
+  const lv = socLevelFromXp(Number(socRead(nk, userId, "progress").xp || 0)).level;
+  out.level = lv;
+  out.rank = socRankTitle(lv);
+  return out;
+}
+
 function rpcProfileGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
   const target = socUserIdFrom(parseJson(payload), "user_id");
   if (target === "" || target === me) {
     const own = socRead(nk, me, "profile");
-    const out = socPublicProfile(me, own);
+    const out = socWithLevel(nk, me, socPublicProfile(me, own));
     out.found = true;
     out.has_username = String(own.username || "") !== "";
     out.privacy = socPrivacy(nk, me);
@@ -278,7 +286,7 @@ function rpcProfileGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   if (String(p.username || "") === "") {
     return JSON.stringify({ found: false });
   }
-  const out = socPublicProfile(target, p);
+  const out = socWithLevel(nk, target, socPublicProfile(target, p));
   out.found = true;
   const privacy = socPrivacy(nk, target);
   if (socCanSee(nk, me, target, privacy.online_status)) {

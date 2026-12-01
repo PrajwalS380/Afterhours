@@ -225,6 +225,7 @@ the game-server and client side; tell the Lead the payload formats in the status
 **Tests:** `social_moderation.test.js`.
 
 ## B-12 · Trust Level and limits that scale with it
+**Status:** Done — PR #64
 **Stories:** TRU-002 (`12-trust-chemistry-reveal.md`); SAF-007.
 
 **Build:**

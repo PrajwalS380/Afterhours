@@ -11,8 +11,9 @@
 // Rules in plain words:
 // - Only mutual connections can chat; blocked pairs can't send or read; banned features come with B-11.
 // - The server keeps the original text privately (moderator evidence) and filters it for each READER at read time,
-//   with the reader's own filter (privacy setting chat_filter: off / standard / strict). Contact details are always
-//   hidden for now (until Trust Level 5 + both agree, B-12/B-13). The sender sees their own words.
+//   with the reader's own filter (privacy setting chat_filter: off / standard / strict). Contact details stay hidden
+//   unless both are Trust Level 5 and both agreed to share numbers (socContactsAllowed, B-12/B-13).
+//   The sender sees their own words.
 // - Money-request messages carry warning "scam" for the receiver (the app shows a banner with a report shortcut).
 // - Threats, sexual harassment, underage hints and scams are copied to the moderator queue as evidence.
 // - If the receiver muted the sender, messages still arrive but don't count as unread (no nagging).
@@ -134,15 +135,16 @@ function socAutoReport(nk: nkruntime.Nakama, logger: nkruntime.Logger, from: str
   }
 }
 
-// One message as `viewer` sees it: own messages as written; others' through the viewer's filter + contact shield.
-function socShowMessage(m: any, viewer: string, filter: string): { [key: string]: any } {
+// One message as `viewer` sees it: own messages as written; others' through the viewer's filter, and the contact
+// shield unless `contactsOk` (both Level 5 and both agreed to share numbers, B-12/B-13).
+function socShowMessage(m: any, viewer: string, filter: string, contactsOk?: boolean): { [key: string]: any } {
   const mine = m.from === viewer;
   const out: { [key: string]: any } = { id: m.id, from_me: mine, at: m.at };
   if (mine) {
     out.text = m.text;
     return out;
   }
-  const shown = safetyCheck(String(m.text), { shieldContacts: true, filter: filter });
+  const shown = safetyCheck(String(m.text), { shieldContacts: contactsOk !== true, filter: filter });
   out.text = shown.text;
   if (socIsArray(m.scam) && m.scam.length > 0) {
     out.warning = "scam";    // the app shows a "careful: money request" banner with a report shortcut (SAF-006)
@@ -169,6 +171,7 @@ function rpcChatHistory(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const older = before > 0 ? all.filter(function (m: any) { return Number(m.at) < before; }) : all;
   const page = older.slice(-CHAT_PAGE);
   const filter = socPrivacy(nk, me).chat_filter;
+  const contactsOk = socContactsAllowed(nk, me, other);
   const now = socNow();
   if (all.length > 0 && before === 0) {
     socUpdate(nk, [
@@ -182,7 +185,7 @@ function rpcChatHistory(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     ]);
   }
   return JSON.stringify({
-    messages: page.map(function (m: any) { return socShowMessage(m, me, filter); }),
+    messages: page.map(function (m: any) { return socShowMessage(m, me, filter, contactsOk); }),
     their_read_at: Number((thread.read || {})[other] || 0),
     more: older.length > page.length,
   });
@@ -213,7 +216,7 @@ function rpcChatThreads(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   }
   const threads = ids.map(function (id) {
     const m = last[socPairKey(me, id)];
-    const shown = m ? socShowMessage(m, me, filter) : null;
+    const shown = m ? socShowMessage(m, me, filter, socContactsAllowed(nk, me, id)) : null;
     return { with: socPerson(id, profiles[id]), last_at: Number(items[id].at || 0),
       last_text: shown ? String(shown.text).substring(0, 60) : "", unread: Number(items[id].unread || 0) };
   });
