@@ -45,6 +45,7 @@ As a player, I want to see matches I played with a connection so that we remembe
 - Priority: P1 · Stage: 3
 - AC:
   - List of shared matches with result and highlights; visible only to the two players.
+  - *(B-21, server: `memory_book {with}` — shared matches from both histories, only the connected pair (D-131).)*
 
 ### PRO-007 — Online status
 As a player, I want to appear offline when I want so that I'm not disturbed.
