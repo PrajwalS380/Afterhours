@@ -18,6 +18,13 @@ sandbox.InitModule({ env: {}, node: "t" }, { info() {}, warn() {}, error() {} },
   registerBeforeUpdateAccount: (fn) => { hooks.updateAccount = fn; },
 });
 
+// Like Nakama: a stored value reaches JavaScript as a wrapped Go object. Reading a field gives a copy and
+// assigning one stores a copy, so editing a nested array in place (`v.items.push(x)`) is silently lost.
+const clone = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
+const goValue = (stored) => new Proxy(clone(stored), {
+  get: (t, key) => (typeof key === "string" && t[key] !== null && typeof t[key] === "object" ? clone(t[key]) : t[key]),
+  set: (t, key, v) => { t[key] = clone(v); return true; },
+});
 const store = {};
 const k = (o) => o.collection + "/" + o.userId + "/" + o.key;
 let n = 0;
@@ -26,7 +33,7 @@ const accountNames = {};
 const nk = {
   storageRead: (keys) => keys.filter((x) => store[k(x)]).map((x) => ({
     collection: x.collection, key: x.key, userId: x.userId, version: store[k(x)].version,
-    value: JSON.parse(JSON.stringify(store[k(x)].value)),
+    value: goValue(store[k(x)].value),
   })),
   storageWrite: (objs) => {
     for (const o of objs) {   // check every version first, like one database transaction

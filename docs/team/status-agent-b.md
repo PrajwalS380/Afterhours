@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-01 — B-2 Connections and request limits
+- **Done** (PR #36). New RPCs:
+  - `connection_request {target, kind?, match_id?}` → `{ok, request_id}`, or `{ok, connected: true}` when they had already asked you;
+  - `connection_respond {request_id, accept}` → `{ok, connected}`;
+  - `connection_requests_incoming` → `{requests: [{request_id, kind, at, expires_at, from: {user_id, username, avatar_id}}]}`;
+  - `connection_list` → `{connections: [{user_id, username, avatar_id, kind, since, status?}]}`;
+  - `connection_remove {target}` → `{ok}`.
+  - `profile_get` now also returns `connected`, and `can_request` includes waiting requests and cooldowns.
+- **Real-Nakama finding (fixed):** Nakama gives stored values to JavaScript as wrapped Go objects. `obj.items.push(x)` on one is silently lost. All social code now edits plain copies (`socPlain`), and my test fakes imitate Nakama. **Your `safety.ts` doesn't have this problem today** (it always builds new objects), but keep it in mind for new server code.
+- **Decisions proposed (Recommended):** D-103 request rules (72 h, silent decline, 30-day wait, quiet removal), D-104 friend connections only for now, D-105 limits (20 a day / 30 waiting / 100 incoming).
+- **Questions for the owner:**
+  1. **Silent decline (D-103):** the sender keeps seeing "sent" for up to 72 hours even after a "no", then must wait 30 days. OK?
+  2. **Limits (D-105):** 20 connection requests a day for new players. Too many, too few?
+- **For the Lead:**
+  1. **Call `socOnBlock(nk, me, target)` from `rpcBlockPlayer`** (`safety.ts`), after the block is saved. It deletes the connection and waiting requests between them. Until then everything is already hidden when read, so nothing leaks; this only keeps storage clean.
+  2. **Discovery modes (PRO-003):** in "Just Play", nobody may send you requests (social-systems.md). That isn't on my board. Should I add it to B-1's privacy settings, or is it yours?
+  3. **Errors** come back as HTTP 500 with a readable message (like `safety.ts`). If you'd prefer proper codes (400 / 403 / 404), tell me and I'll throw `{message, code}` instead.
+
 ## 2026-12-01 — B-1 Profiles, usernames, privacy, online status
 - **Done** (PR #33). Server side only, no screens. New RPCs:
   - `username_check {name}` → `{available, reason?, message?}`. Reasons: `length`, `characters`, `not_allowed`, `taken`.

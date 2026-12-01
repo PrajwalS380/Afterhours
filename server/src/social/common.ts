@@ -28,15 +28,58 @@ function socUserIdFrom(req: { [key: string]: any }, field: string): string {
   return id;
 }
 
-// Reads one of a user's social objects. Returns {} if missing.
+// A plain JavaScript copy of a stored value. Nakama hands stored values to JavaScript as wrapped Go objects:
+// assigning an array into one stores a COPY, so a later `obj.items.push(x)` is silently lost. Always edit a
+// plain copy (found with a local Nakama 3.42; the tests' fake now behaves the same way).
+function socPlain(value: any): { [key: string]: any } {
+  return value ? JSON.parse(JSON.stringify(value)) : {};
+}
+
+// Reads one of a user's social objects (a plain copy, safe to edit). Returns {} if missing.
 function socRead(nk: nkruntime.Nakama, userId: string, key: string): { [key: string]: any } {
   const found = nk.storageRead([{ collection: SOC, key: key, userId: userId }]);
-  return found.length > 0 && found[0].value ? found[0].value : {};
+  return found.length > 0 ? socPlain(found[0].value) : {};
 }
 
 function socWrite(nk: nkruntime.Nakama, userId: string, key: string, value: { [key: string]: any }): void {
   // permissionRead 0: clients can't read these directly; they only see what the RPCs choose to show.
   nk.storageWrite([{ collection: SOC, key: key, userId: userId, value: value, permissionRead: 0, permissionWrite: 0 }]);
+}
+
+interface SocEdit {
+  userId: string;
+  key: string;
+  edit: (value: { [key: string]: any }) => void;   // changes the object in place
+}
+
+// Changes several users' social objects together, safely when two requests touch the same object at the
+// same time: all objects are written in ONE storage call (all or nothing) with the versions we read, so a
+// concurrent change makes the write fail; then we read again and retry (at most 4 times).
+function socUpdate(nk: nkruntime.Nakama, edits: SocEdit[]): void {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const found = nk.storageRead(edits.map(function (e) { return { collection: SOC, key: e.key, userId: e.userId }; }));
+    const writes: nkruntime.StorageWriteRequest[] = [];
+    for (let i = 0; i < edits.length; i++) {
+      const e = edits[i];
+      let current: nkruntime.StorageObject | null = null;
+      for (let j = 0; j < found.length; j++) {
+        if (found[j].userId === e.userId && found[j].key === e.key) {
+          current = found[j];
+        }
+      }
+      const value = socPlain(current ? current.value : null);
+      e.edit(value);
+      writes.push({ collection: SOC, key: e.key, userId: e.userId, value: value, version: current ? current.version : "*",
+        permissionRead: 0, permissionWrite: 0 });
+    }
+    try {
+      nk.storageWrite(writes);
+      return;
+    } catch (err) {
+      // Someone changed one of these objects meanwhile: read again and retry.
+    }
+  }
+  throw Error("Busy right now. Try again.");
 }
 
 // Sliding-window rate limit per user and action. Throws `message` when more than `max` calls happened in

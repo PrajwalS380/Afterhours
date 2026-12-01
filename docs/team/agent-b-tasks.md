@@ -36,7 +36,7 @@ There is no UI in these tasks: the Lead builds the screens later.
 **Decisions to propose:** username change limit and the privacy defaults (D-100+).
 
 ## B-2 · Connections and request limits
-**Status:** To do (after B-1)
+**Status:** Done — PR #36
 **Stories:**
 - CON-004, CON-005, CON-006, CON-008, CON-009: `docs/user-stories/11-afterparty-connections.md`
 - SAF-007 rate limits: `docs/user-stories/03-safety-moderation.md`

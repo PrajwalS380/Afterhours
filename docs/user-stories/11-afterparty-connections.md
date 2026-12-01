@@ -25,18 +25,21 @@ As a player, I want to send a friend or date connection to someone I just played
 - AC:
   - Respects receiver's discovery mode and two-way dating preferences.
   - One request per person per match.
+  - *(Agent B, B-2: server side done — `connection_request`; privacy setting and blocks respected; one waiting request per person; friend only until discovery modes exist (D-103, D-104).)*
 
 ### CON-005 — Receive & respond
 As a player, I want to accept or ignore requests privately so that I'm never pressured.
 - Priority: P0 · Stage: 2
 - AC:
   - Silent decline; expires after 72 h; 30-day re-request cooldown.
+  - *(Agent B, B-2: server side done — `connection_respond`, `connection_requests_incoming`; decline looks exactly like no answer to the sender (D-103).)*
 
 ### CON-006 — Friends list
 As a player, I want a friends list showing status so that I can play with people I like.
 - Priority: P0 · Stage: 2
 - AC:
   - Status, Chemistry, Reveal Level; invite to party; remove/block.
+  - *(Agent B, B-2: server side done — `connection_list` with status (as each friend's privacy allows). Chemistry, Reveal Level and party invites come later.)*
 
 ### CON-007 — Recently played
 As a player, I want a list of recent real players so that I can connect later.
@@ -49,9 +52,11 @@ As a player, I want to remove a connection quietly so that I can move on without
 - Priority: P0 · Stage: 2
 - AC:
   - Removal resets Reveal Level and chat; no notification sent.
+  - *(Agent B, B-2: server side done — `connection_remove`, quiet and mutual, 30-day wait for the removed player (D-103). Reveal/chat reset when those exist.)*
 
 ### CON-009 — No rewards for requests
 As the platform, I want no rewards tied to sending requests so that spam isn't incentivized.
 - Priority: P0 · Stage: 2
 - AC:
   - Achievements/challenges never count requests sent.
+  - *(Agent B, B-2: nothing is rewarded for requests; a test checks that only social data is ever written.)*

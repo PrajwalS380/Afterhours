@@ -27,6 +27,12 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("privacy_get", rpcPrivacyGet);
   initializer.registerRpc("privacy_set", rpcPrivacySet);
   initializer.registerRpc("presence_update", rpcPresenceUpdate);
+  // B-2: connections and request limits (social/connections.ts)
+  initializer.registerRpc("connection_request", rpcConnectionRequest);
+  initializer.registerRpc("connection_respond", rpcConnectionRespond);
+  initializer.registerRpc("connection_requests_incoming", rpcConnectionRequestsIncoming);
+  initializer.registerRpc("connection_list", rpcConnectionList);
+  initializer.registerRpc("connection_remove", rpcConnectionRemove);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   // In a top-level try (Nakama still finds it there) because older test fakes have no such hook.
   try {
