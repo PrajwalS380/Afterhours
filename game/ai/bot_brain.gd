@@ -450,6 +450,7 @@ func _wants(info: Dictionary) -> bool:
 		"vest": return int(info.level) > inv.vest_level
 		"helmet": return int(info.level) > inv.helmet_level
 		"med": return inv.med_count(info.med) < int(ItemTable.MEDS[info.med].limit)
+		"attachment": return body.weapons.any(func(w: WeaponState) -> bool: return w.can_attach(info.attachment))
 		"throwable": return inv.throwable_count(info.throwable) < int(ItemTable.THROWABLES[info.throwable].limit)
 		"weapon": return body.weapons.filter(func(w: WeaponState) -> bool: return w.data.slot == "primary").size() < 2
 		"ammo": return not inv.infinite_ammo and body.weapons.any(func(w: WeaponState) -> bool: return w.data.ammo_type == info.ammo)

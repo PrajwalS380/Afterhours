@@ -132,6 +132,8 @@ static func _put_self(b: StreamPeerBuffer, p: PlayerBody, rules: LastCallRules) 
 	for t in THROWABLES:
 		b.put_u8(p.inventory.throwable_count(t))
 	b.put_u8(clampi(roundi(p.blind_left * 10.0), 0, 255))
+	for i in 3:
+		b.put_u8(attachment_mask(p.weapons[i].attachments) if i < p.weapons.size() else 0)
 
 
 static func decode_snapshot(data: PackedByteArray) -> Dictionary:
@@ -188,6 +190,9 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		for t in THROWABLES:
 			s.throwables[t] = b.get_u8()
 		s.blind = b.get_u8() / 10.0
+		s.attachments = []
+		for i in 3:
+			s.attachments.append(attachments_from_mask(b.get_u8()))
 		snap["self"] = s
 	snap["time"] = b.get_float()
 	snap["cuts"] = b.get_u16()
@@ -205,3 +210,23 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		snap.shots.append({"seat": seat, "pos": pos, "zone": ZONES[zk & 15] if (zk & 15) < ZONES.size() else "",
 			"killed": zk & 16 != 0, "damage": dmg})
 	return snap
+
+
+## Attachments on one weapon as bits, in ItemTable.ATTACHMENTS order (CBT-008).
+static func attachment_mask(attached: Dictionary) -> int:
+	var ids := ItemTable.ATTACHMENTS.keys()
+	var mask := 0
+	for id in attached.values():
+		var i := ids.find(id)
+		if i >= 0:
+			mask |= 1 << i
+	return mask
+
+
+static func attachments_from_mask(mask: int) -> Array:
+	var out := []
+	var ids := ItemTable.ATTACHMENTS.keys()
+	for i in ids.size():
+		if mask & (1 << i):
+			out.append(ids[i])
+	return out

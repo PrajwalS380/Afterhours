@@ -30,6 +30,13 @@ const ITEMS := {
 	"frag": {"kind": "throwable", "name": "Frag grenade", "throwable": "frag", "amount": 1},
 	"smoke": {"kind": "throwable", "name": "Smoke grenade", "throwable": "smoke", "amount": 1},
 	"flash": {"kind": "throwable", "name": "Flashbang", "throwable": "flash", "amount": 1},
+	# Attachments (CBT-008): found only in matches; they snap onto a fitting weapon automatically.
+	"optic_reddot": {"kind": "attachment", "name": "Red dot", "attachment": "optic_reddot"},
+	"optic_2x": {"kind": "attachment", "name": "2× scope", "attachment": "optic_2x"},
+	"optic_4x": {"kind": "attachment", "name": "4× scope", "attachment": "optic_4x"},
+	"muzzle_comp": {"kind": "attachment", "name": "Compensator", "attachment": "muzzle_comp"},
+	"grip_vertical": {"kind": "attachment", "name": "Vertical grip", "attachment": "grip_vertical"},
+	"mag_ext": {"kind": "attachment", "name": "Extended mag", "attachment": "mag_ext"},
 	# LAST CALL score
 	"cash_small": {"kind": "cash", "name": "Cash", "amount": 250},
 	"cash_bundle": {"kind": "cash", "name": "Cash bundle", "amount": 1000},
@@ -50,6 +57,17 @@ const THROWABLES := {
 	"frag": {"fuse": 3.0, "radius": 7.0, "damage": 110.0, "limit": 3},
 	"smoke": {"fuse": 1.5, "radius": 5.0, "duration": 18.0, "limit": 3},
 	"flash": {"fuse": 1.8, "radius": 14.0, "blind": 3.0, "limit": 2},   ## blind: most seconds of white-out
+}
+
+## Attachments: slot, which weapon slots it fits, and what it changes (× = multiply, = = set).
+## Order matters: it is the network bit order (NetProtocol).
+const ATTACHMENTS := {
+	"optic_reddot": {"slot": "optic", "fits": ["primary", "sidearm"], "mul": {"ads_spread_deg": 0.8}},
+	"optic_2x": {"slot": "optic", "fits": ["primary"], "set": {"ads_fov": 36.0}, "add": {"ads_time": 0.05}},
+	"optic_4x": {"slot": "optic", "fits": ["primary"], "set": {"ads_fov": 20.0}, "add": {"ads_time": 0.1}, "mul": {"ads_move_factor": 0.85}},
+	"muzzle_comp": {"slot": "muzzle", "fits": ["primary", "sidearm"], "mul": {"recoil_vertical_deg": 0.8, "recoil_horizontal_deg": 0.75}},
+	"grip_vertical": {"slot": "grip", "fits": ["primary"], "mul": {"recoil_vertical_deg": 0.85, "recoil_recovery_deg_s": 1.25, "hip_spread_deg": 0.9}},
+	"mag_ext": {"slot": "mag", "fits": ["primary", "sidearm"], "mul": {"mag_size": 1.5}},
 }
 
 ## Most rounds you can carry of each ammo type (outside the gun).

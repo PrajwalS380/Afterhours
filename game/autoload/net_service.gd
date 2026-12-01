@@ -11,7 +11,7 @@ extends Node
 
 enum Status { NOT_CONFIGURED, CONNECTING, CONNECTED, FAILED }
 
-const PROTOCOL_VERSION := 3   ## 3: flashbangs (blind time in the self snapshot); 2: grenades (CBT-009)
+const PROTOCOL_VERSION := 4   ## 4: weapon attachments; 3: flashbangs; 2: grenades
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 16          # 12 players + spare slots for reconnects
 const AUTH_TIMEOUT_S := 5.0
