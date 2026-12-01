@@ -90,13 +90,20 @@ jobs:
           tools/ci/check_log.sh botsim.log
           grep -q "BOT SIM PASS" botsim.log
 
-      - name: LAST CALL smoke test + full 16-minute all-bot match simulation
+      - name: LAST CALL smoke test + two full all-bot match simulations
         run: |
           godot --headless --path . res://game/modes/last_call/last_call.tscn --quit-after 150 2>&1 | tee lastcall.log
           tools/ci/check_log.sh lastcall.log
-          godot --headless --fixed-fps 30 --path . res://tests/integration/last_call_sim.tscn -- --seed 11 2>&1 | tee lcsim.log
-          tools/ci/check_log.sh lcsim.log
-          grep -q "LC SIM PASS" lcsim.log
+          # Two seeds; each must run fights, power cuts and stay in the frame budget. A total team wipe is a
+          # real outcome, but across both matches someone must extract.
+          for seed in 11 7; do
+            godot --headless --fixed-fps 30 --path . res://tests/integration/last_call_sim.tscn -- --seed $seed --allow-wipe 2>&1 | tee lcsim-$seed.log
+            tools/ci/check_log.sh lcsim-$seed.log
+            grep -q "LC SIM PASS" lcsim-$seed.log
+          done
+          total=$(cat lcsim-11.log lcsim-7.log | sed -n 's/^LC SIM EXTRACTED //p' | awk '{s+=$1} END {print s+0}')
+          echo "Extractions across both matches: $total"
+          if [ "$total" -lt 1 ]; then echo "::error::nobody extracted in either match"; exit 1; fi
 
       - name: G1 look test + art corner run through all three tiers (quick, headless)
         run: |

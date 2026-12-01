@@ -2,6 +2,8 @@ extends Node
 ## Full LAST CALL match with all 12 seats played by bots (OPS-011 simulation test).
 ## godot --headless --fixed-fps 30 --path . res://tests/integration/last_call_sim.tscn -- --seed 7
 ## Exit 0 if the match ran to its end with fights, power cuts and at least one extraction.
+## --allow-wipe: a match where every team is eliminated also passes (a real outcome). CI runs two seeds
+## this way and requires an extraction across them, so one unlucky seed can't hide or fake a problem.
 
 const Cmdline := preload("res://game/core/cmdline.gd")
 
@@ -72,6 +74,8 @@ func _report(lc: Node, results: Dictionary) -> void:
 		print("  #%d  $%d  %s" % [row.place, row.cash, " | ".join(row.members.map(func(m: Dictionary) -> String: return "%s: %s" % [m.name, m.status]))])
 	var avg_ms := _physics_ms_total / maxf(_physics_samples, 1.0)
 	print("LC SIM performance: %.2f ms per physics tick on average (budget %.0f ms)" % [avg_ms, PHYSICS_BUDGET_MS])
-	var ok: bool = extracted > 0 and _counts.hits > 0 and lc.rules.cut_sectors.size() > 0 and avg_ms < PHYSICS_BUDGET_MS
+	print("LC SIM EXTRACTED %d" % extracted)
+	var allow_wipe := Cmdline.current().has("allow-wipe")
+	var ok: bool = (extracted > 0 or allow_wipe) and _counts.hits > 0 and lc.rules.cut_sectors.size() > 0 and avg_ms < PHYSICS_BUDGET_MS
 	print("LC SIM %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)

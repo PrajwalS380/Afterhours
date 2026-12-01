@@ -55,6 +55,7 @@ var _strafe_timer := 0.0
 var _waypoint := Vector3.ZERO
 var _has_waypoint := false
 var _stuck_timer := 0.0
+var _blocked_ticks := 0              ## trying to walk but not moving: a low wall or crate in the way
 var _stuck_from := Vector3.ZERO
 var _crouch_wanted := false
 var _objective := {}
@@ -449,6 +450,21 @@ func _move_towards(cmd: InputCommand, point: Vector3, stop_at: float, sprint: bo
 	cmd.move = Vector2(local.x, -local.z)
 	if sprint and cmd.move.y > 0.7:
 		cmd.buttons |= InputCommand.Flag.SPRINT
+	_unblock(cmd)
+
+
+## Walking into something for 0.4 s: press JUMP once. PlayerBody vaults or climbs it if it's low enough
+## (Step 1.8), otherwise it's a normal jump. Tries again every second while still blocked.
+func _unblock(cmd: InputCommand) -> void:
+	# Only while travelling, standing: in a fight a bot backed against a wall should stay put, and JUMP
+	# would stand a crouched bot up.
+	var travelling := mode != Mode.ENGAGE and mode != Mode.RETREAT and body.stance == PlayerBody.Stance.STAND
+	if travelling and cmd.move.length() > 0.5 and body.horizontal_speed() < 0.4 and body.is_on_floor() and not body.is_mantling():
+		_blocked_ticks += 1
+		if _blocked_ticks % 30 == 12:
+			cmd.buttons |= InputCommand.Flag.JUMP
+	else:
+		_blocked_ticks = 0
 
 
 ## Follows the navigation mesh towards `goal`; returns the next corner to walk to.
