@@ -21,6 +21,12 @@ var tier: Tier = Tier.MEDIUM
 var detected: Tier = Tier.MEDIUM
 var detected_reason := ""
 var _forced := -1                    ## look test (G1): a tier forced for a moment, without saving it
+var menu_mode := false               ## GFX-004: lobby and menus run cooler (30 FPS, lower resolution)
+var _scene: Node
+
+const MENU_SCENES := ["res://game/scenes/boot/boot.tscn"]
+const MENU_FPS := 30
+const MENU_SCALE := 0.75             ## × the tier's resolution scale
 
 signal tier_changed(new_tier: Tier)
 
@@ -28,6 +34,17 @@ signal tier_changed(new_tier: Tier)
 func _ready() -> void:
 	detected = detect()
 	refresh()
+
+
+## Notices scene changes (lobby ↔ match) so menus can run cooler. A pointer compare per frame: free.
+func _process(_dt: float) -> void:
+	var cur := get_tree().current_scene
+	if cur != _scene:
+		_scene = cur
+		var menu := cur != null and cur.scene_file_path in MENU_SCENES
+		if menu != menu_mode:
+			menu_mode = menu
+			refresh()
 
 
 ## Best guess for this phone. 64-bit Android phones with ≤4 GB RAM or entry GPUs → Low;
@@ -66,17 +83,31 @@ func profile() -> Dictionary:
 func refresh() -> void:
 	var choice := str(Settings.get_value("graphics", "quality_tier"))
 	tier = TIER_NAMES.get(choice, detected) if _forced < 0 else _forced as Tier
+	if battery_saver() and _forced < 0:
+		tier = Tier.LOW
 	var p := profile()
 	var vp := get_viewport()
-	vp.scaling_3d_scale = p.scale
+	vp.scaling_3d_scale = float(p.scale) * (MENU_SCALE if menu_mode else 1.0)
 	vp.msaa_3d = p.msaa
-	var cap := int(Settings.get_value("graphics", "fps_cap"))
-	Engine.max_fps = cap if cap > 0 else int(p.fps)
+	Engine.max_fps = fps_for(int(Settings.get_value("graphics", "fps_cap")), int(p.fps), menu_mode, battery_saver())
 	RenderingServer.directional_shadow_atlas_set_size(int(p.shadow_size), true)
 	get_viewport().mesh_lod_threshold = float(p.lod_threshold)
 	if is_inside_tree() and get_tree().current_scene:
 		apply(get_tree().current_scene)
 	tier_changed.emit(tier)
+
+
+## Battery saver (GFX-004): Low effects and 30 FPS whatever the tier, for long sessions and hot phones.
+func battery_saver() -> bool:
+	return bool(Settings.get_value("graphics", "battery_saver"))
+
+
+## The frame cap: the player's choice (0 = the tier's), never above 30 in menus or with battery saver on.
+static func fps_for(cap: int, tier_fps: int, menu: bool, saver: bool) -> int:
+	var fps := cap if cap > 0 else tier_fps
+	if menu or saver:
+		fps = mini(fps, MENU_FPS)
+	return fps
 
 
 ## Uses `t` until force_tier(-1) — for the G1 look test, which compares tiers on the same phone.
