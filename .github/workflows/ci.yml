@@ -112,7 +112,7 @@ jobs:
 
       - name: Server connection test (Docker container)
         run: |
-          GAME_SERVER_TOKEN="ci-${{ github.run_id }}" tools/ci/server_smoke.sh \
+          SMOKE_CONTAINER=ah-smoke GAME_SERVER_TOKEN="ci-${{ github.run_id }}" tools/ci/server_smoke.sh \
             docker run --rm --name ah-smoke -p 7777:7777/udp -e GAME_SERVER_TOKEN afterhours-game-server:ci
 
       - name: Nakama module tests (TypeScript)
