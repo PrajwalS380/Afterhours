@@ -14,7 +14,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "build", "index.js"),
 const rpc = {};
 sandbox.InitModule({ env: {}, node: "t" }, { info() {}, warn() {}, error() {} }, {}, {
   registerRpc: (id, fn) => { rpc[id] = fn; }, registerBeforeAuthenticateDevice: () => {}, registerBeforeUpdateAccount: () => {},
-  registerBeforeDeleteAccount: () => {},
+  registerBeforeDeleteAccount: () => {}, registerBeforeWriteStorageObjects: () => {}, registerBeforeDeleteStorageObjects: () => {}, registerBeforeAddFriends: () => {}, registerBeforeCreateGroup: () => {}, registerBeforeJoinGroup: () => {}, registerBeforeAddGroupUsers: () => {}, registerRtBefore: () => {},
 });
 
 const clone = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));

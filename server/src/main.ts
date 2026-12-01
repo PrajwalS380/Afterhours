@@ -129,6 +129,21 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerBeforeDeleteAccount(beforeDeleteAccountSocial);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
+  // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
+  // would skip our block / privacy / safety rules (and let a client write records our code trusts). The app uses
+  // only our RPCs, so they are all switched off.
+  initializer.registerBeforeWriteStorageObjects(beforeWriteStorageObjects);
+  initializer.registerBeforeDeleteStorageObjects(beforeDeleteStorageObjects);
+  initializer.registerBeforeAddFriends(beforeAddFriends);
+  initializer.registerBeforeCreateGroup(beforeCreateGroup);
+  initializer.registerBeforeJoinGroup(beforeJoinGroup);
+  initializer.registerBeforeAddGroupUsers(beforeAddGroupUsers);
+  initializer.registerRtBefore("ChannelJoin", rtBeforeChannelJoin);
+  initializer.registerRtBefore("ChannelMessageSend", rtBeforeChannelMessageSend);
+  initializer.registerRtBefore("MatchmakerAdd", rtBeforeMatchmakerAdd);
+  initializer.registerRtBefore("MatchCreate", rtBeforeMatchCreate);
+  initializer.registerRtBefore("PartyCreate", rtBeforePartyCreate);
+  initializer.registerRtBefore("StatusFollow", rtBeforeStatusFollow);
   logger.info("AFTERHOURS module %s loaded (device sign-in allowed: %s)", MODULE_VERSION, String(deviceAuthAllowed(ctx)));
 }
 
@@ -164,6 +179,25 @@ function beforeAuthenticateDevice(ctx: nkruntime.Context, logger: nkruntime.Logg
   data.username = undefined;
   return data;
 }
+
+// ---------------------------------------------------------------- built-in client APIs are off (T-40)
+// One small named function per hook: Nakama finds registered functions by name.
+
+function builtInApiOff(feature: string): any {
+  return socError(feature + " isn't available. Please update the app.", 12);   // 12 = gRPC UNIMPLEMENTED; no stack
+}
+function beforeWriteStorageObjects(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, data: any): any { throw builtInApiOff("Storage"); }
+function beforeDeleteStorageObjects(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, data: any): any { throw builtInApiOff("Storage"); }
+function beforeAddFriends(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, data: any): any { throw builtInApiOff("Friends"); }
+function beforeCreateGroup(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, data: any): any { throw builtInApiOff("Groups"); }
+function beforeJoinGroup(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, data: any): any { throw builtInApiOff("Groups"); }
+function beforeAddGroupUsers(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, data: any): any { throw builtInApiOff("Groups"); }
+function rtBeforeChannelJoin(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, envelope: any): any { throw builtInApiOff("Chat channels"); }
+function rtBeforeChannelMessageSend(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, envelope: any): any { throw builtInApiOff("Chat channels"); }
+function rtBeforeMatchmakerAdd(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, envelope: any): any { throw builtInApiOff("Matchmaker"); }
+function rtBeforeMatchCreate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, envelope: any): any { throw builtInApiOff("Matches"); }
+function rtBeforePartyCreate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, envelope: any): any { throw builtInApiOff("Parties"); }
+function rtBeforeStatusFollow(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, envelope: any): any { throw builtInApiOff("Status"); }
 
 function deviceAuthAllowed(ctx: nkruntime.Context): boolean {
   return ctx.env["AH_ALLOW_DEVICE_AUTH"] === "true";
