@@ -330,5 +330,31 @@ func store_buy(item_id: String) -> Dictionary:
 	return await _rpc("store_buy", {"item_id": item_id})
 
 
+# ---------------------------------------------------------------- moderator tools (Agent B's B-11; admins only)
+
+func mod_reports_list(status := "open") -> Dictionary:
+	return await _rpc("mod_reports_list", {"status": status})
+
+
+func mod_report_resolve(report_id: String, outcome: String, note := "") -> Dictionary:
+	return await _rpc("mod_report_resolve", {"report_id": report_id, "outcome": outcome, "note": note})
+
+
+func mod_warn(user_id: String, reason: String) -> Dictionary:
+	return await _rpc("mod_warn", {"user": user_id, "reason": reason})
+
+
+func mod_ban(user_id: String, feature: String, days: int, reason: String, report_id := "") -> Dictionary:
+	return await _rpc("mod_ban", {"user": user_id, "feature": feature, "days": days, "reason": reason, "report_id": report_id})
+
+
+func mod_appeals_list() -> Dictionary:
+	return await _rpc("mod_appeals_list")
+
+
+func mod_appeal_decide(appeal_id: String, decision: String, note := "") -> Dictionary:
+	return await _rpc("mod_appeal_decide", {"appeal_id": appeal_id, "decision": decision, "note": note})
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)

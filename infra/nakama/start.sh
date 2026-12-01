@@ -19,4 +19,5 @@ exec /nakama/nakama --config /nakama/data/config.yml \
   --runtime.env "GAME_SERVER_PORT=7777" \
   --runtime.env "GAME_SERVER_TOKEN=$GAME_SERVER_TOKEN" \
   --runtime.env "MATCH_HUMANS=${MATCH_HUMANS:-2}" \
+  --runtime.env "AH_ADMIN_IDS=${AH_ADMIN_IDS:-}" \
   --runtime.env "MM_SOLO_WAIT_S=${MM_SOLO_WAIT_S:-20}"

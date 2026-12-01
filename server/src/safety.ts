@@ -78,6 +78,8 @@ function rpcReportPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
   writeObj(nk, me, "report_log", { items: recent });
   if (urgent) {
     logger.warn("URGENT report %s (underage) — review within the fast-path time limit", id);
+    // SAF-013 (D-120): reports from 2 different players within 7 days restrict social features at once, pending review.
+    socUnderageSignal(nk, target, me, id);
   }
   return JSON.stringify({ ok: true, id: id });
 }
