@@ -88,6 +88,8 @@ function beforeAuthenticateDevice(ctx: nkruntime.Context, logger: nkruntime.Logg
     logger.warn("Rejected device sign-in: AH_ALLOW_DEVICE_AUTH is not true on this server.");
     throw Error("Device sign-in is disabled on this server.");
   }
+  // Usernames are chosen only through username_set (D-100 rules: unique, filtered, rate-limited).
+  data.username = undefined;
   return data;
 }
 
@@ -181,5 +183,36 @@ function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     logger.warn("find_match: no game server free (%s known)", String(servers.length));
     throw Error("No game server is free right now — try again in a moment.");
   }
-  return JSON.stringify({ host: pick.host, port: pick.port, token: pick.token, cert: pick.cert || "" });
+  return JSON.stringify({ host: pick.host, port: pick.port, token: pick.token, cert: pick.cert || "",
+    ticket: matchTicket(ctx, nk, ctx.userId, pick.token || "") });
+}
+
+// ---------------------------------------------------------------- match tickets (T-35)
+// find_match gives each player a ticket: "<user id>.<signature>", signed for that one match token. The app passes
+// it to the game server in its hello; the game server puts it in the match report; matchTicketUser() turns it
+// back into the user id, so a game server can't credit (or blame) anyone who wasn't really in that match.
+
+function matchTicket(ctx: nkruntime.Context, nk: nkruntime.Nakama, userId: string, matchToken: string): string {
+  return userId + "." + matchTicketSig(ctx, nk, userId, matchToken);
+}
+
+// The user id of a valid ticket for this match token, or "" if the ticket is fake, for another match, or the
+// server has no secret configured.
+function matchTicketUser(ctx: nkruntime.Context, nk: nkruntime.Nakama, ticket: string, matchToken: string): string {
+  const t = String(ticket || "");
+  const dot = t.indexOf(".");
+  if (dot <= 0 || !matchToken) {
+    return "";
+  }
+  const userId = t.substring(0, dot);
+  const sig = matchTicketSig(ctx, nk, userId, matchToken);
+  return sig !== "" && t.substring(dot + 1) === sig ? userId : "";
+}
+
+function matchTicketSig(ctx: nkruntime.Context, nk: nkruntime.Nakama, userId: string, matchToken: string): string {
+  const secret = ctx.env["GAME_SERVER_TOKEN"] || "";
+  if (!secret || !userId || !matchToken) {
+    return "";
+  }
+  return nk.base64UrlEncode(nk.hmacSha256Hash("ticket|" + userId + "|" + matchToken, secret), false);
 }

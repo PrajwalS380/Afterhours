@@ -14,6 +14,7 @@ static func run() -> String:
 	var info: Variant = await BackendService.call_rpc("find_match")
 	if typeof(info) != TYPE_DICTIONARY or not info.has("host"):
 		return "No game server is free right now — try again in a moment."
+	NetService.match_ticket = str(info.get("ticket", ""))
 	for attempt in ATTEMPTS:
 		var err := NetService.connect_to_server(str(info["host"]), int(info.get("port", 7777)), str(info.get("token", "")),
 			str(info.get("cert", "")))

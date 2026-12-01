@@ -22,6 +22,10 @@ test("phone numbers in many disguises are hidden", () => {
     "nine eight seven six five four three two one zero", "nau aath saat chhe paanch chaar teen do",
     "my no is 98765 four three two one zero", "९८७६५४३२१०"].forEach(hides);
 });
+test("digit runs glued to letters are hidden", () => {
+  ["call9876543210", "9876543210pls", "no.9876543210"].forEach(hides);
+  keeps("gg 1v1 me");
+});
 test("emails, also written out, are hidden", () => {
   ["mail me at rahul.k@gmail.com", "rahul (at) gmail (dot) com", "priya at yahoo dot co dot in"].forEach(hides);
 });
@@ -58,6 +62,10 @@ test("slurs masked at standard, with tricks", () => {
   const r = check("you are a b1tch and a chutiyaaa", "standard");
   assert.ok(r.text.indexOf("b1tch") < 0 && r.text.indexOf("chutiyaaa") < 0, r.text);
   assert.ok(r.masked.indexOf("slur") >= 0);
+});
+test("1 read as l too", () => {
+  const r = check("you s1ut", "standard");
+  assert.ok(r.text.indexOf("s1ut") < 0, r.text);
 });
 test("spelled-out words are caught", () => {
   const r = check("f u c k off", "strict");
