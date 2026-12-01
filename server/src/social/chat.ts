@@ -42,20 +42,21 @@ function socPairKey(a: string, b: string): string {
 
 function rpcChatSend(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
+  socRequireReady(nk, me);   // B-0: account gate
   const req = parseJson(payload);
   const to = socUserIdFrom(req, "to");
   if (to === "" || to === me) {
-    throw Error("Unknown player.");
+    throw socError("Unknown player.", 3);
   }
   const text = String(req.text === undefined || req.text === null ? "" : req.text).replace(/^\s+|\s+$/g, "");
   if (text === "") {
-    throw Error("Type a message.");
+    throw socError("Type a message.", 3);
   }
   if (text.length > CHAT_MAX_LEN) {
-    throw Error("Messages can be up to " + CHAT_MAX_LEN + " characters.");
+    throw socError("Messages can be up to " + CHAT_MAX_LEN + " characters.", 3);
   }
   if (isBlocked(nk, me, to) || !socAreConnected(nk, me, to)) {
-    throw Error("You can only message your connections.");   // same answer when blocked: nothing to learn
+    throw socError("You can only message your connections.", 7);   // same answer when blocked: nothing to learn
   }
   socRateLimit(nk, me, "chat_minute", CHAT_PER_MINUTE, 60 * 1000, "Slow down a little.");
   socRateLimit(nk, me, "chat_day", CHAT_PER_DAY, SOC_DAY_MS, "You've sent a lot of messages today.");
@@ -148,10 +149,11 @@ function socShowMessage(m: any, viewer: string, filter: string): { [key: string]
 
 function rpcChatHistory(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
+  socRequireReady(nk, me);   // B-0: account gate
   const req = parseJson(payload);
   const other = socUserIdFrom(req, "with");
   if (other === "" || other === me) {
-    throw Error("Unknown player.");
+    throw socError("Unknown player.", 3);
   }
   if (isBlocked(nk, me, other)) {
     return JSON.stringify({ messages: [], their_read_at: 0, more: false });
@@ -185,6 +187,7 @@ function rpcChatHistory(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
 
 function rpcChatThreads(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
+  socRequireReady(nk, me);   // B-0: account gate
   const items = socRead(nk, me, "threads").items || {};
   const ids: string[] = [];
   for (const id in items) {

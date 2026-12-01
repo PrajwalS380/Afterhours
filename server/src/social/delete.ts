@@ -22,7 +22,7 @@ const SAFETY_KEYS = ["blocks", "mutes", "report_log"];  // the player's own list
 function rpcAccountDelete(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
   if (String(parseJson(payload).confirm || "") !== DELETE_CONFIRM) {
-    throw Error("To delete your account, confirm with DELETE.");
+    throw socError("To delete your account, confirm with DELETE.", 3);
   }
   socDeleteSocialData(nk, me);
   // 5. The account itself.
@@ -171,5 +171,5 @@ function socEditIfExists(nk: nkruntime.Nakama, userId: string, key: string, edit
       // changed meanwhile: read again
     }
   }
-  throw Error("Busy right now. Try again.");
+  throw socError("Busy right now. Try again.", 8);
 }

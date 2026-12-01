@@ -72,16 +72,17 @@ function socRequestProblem(nk: nkruntime.Nakama, from: string, to: string, now: 
 
 function rpcConnectionRequest(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
+  socRequireReady(nk, me);   // B-0: account gate
   const req = parseJson(payload);
   const target = targetFrom(payload, me);
   const kind = String(req.kind || "friend");
   if (CONNECTION_KINDS.indexOf(kind) < 0) {
-    throw Error(kind === "date" ? "Date connections come later." : "Unknown connection type.");
+    throw kind === "date" ? socError("Date connections come later.", 7) : socError("Unknown connection type.", 3);
   }
   const match = String(req.match_id || "").substring(0, 64);
   const now = socNow();
   if (String(socRead(nk, me, "profile").username || "") === "") {
-    throw Error("Pick a username first.");
+    throw socError("Pick a username first.", 7);
   }
 
   // They already asked us: both want it, so connect now.
@@ -93,14 +94,14 @@ function rpcConnectionRequest(ctx: nkruntime.Context, logger: nkruntime.Logger, 
 
   const problem = socRequestProblem(nk, me, target, now);
   if (problem !== "") {
-    throw Error(problem);
+    throw socError(problem, problem.indexOf("yet") >= 0 ? 8 : 7);
   }
   const pendingOut = socItems(socRead(nk, me, "requests_out")).filter(function (r: any) { return now < Number(r.endsAt); });
   if (pendingOut.length >= socLimit(nk, me, "pending_out")) {
-    throw Error("You have a lot of requests waiting. Wait for some answers first.");
+    throw socError("You have a lot of requests waiting. Wait for some answers first.", 8);
   }
   if (socOpenIncoming(nk, target, now).length >= socLimit(nk, target, "pending_in")) {
-    throw Error("This player can't get new requests right now.");
+    throw socError("This player can't get new requests right now.", 8);
   }
   socRateLimit(nk, me, "connection_request", socLimit(nk, me, "requests_per_day"), SOC_DAY_MS,
     "You've sent a lot of requests today. Try again tomorrow.");
@@ -128,7 +129,7 @@ function socConnect(nk: nkruntime.Nakama, me: string, other: string, request: an
       const ids: string[] = socIsArray(v.ids) ? v.ids : [];
       if (ids.indexOf(who) < 0) {
         if (ids.length >= MAX_CONNECTIONS) {
-          throw Error("Connection list is full.");
+          throw socError("Connection list is full.", 8);
         }
         ids.push(who);
       }
@@ -151,12 +152,13 @@ function socConnect(nk: nkruntime.Nakama, me: string, other: string, request: an
 
 function rpcConnectionRespond(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
+  socRequireReady(nk, me);   // B-0: account gate
   const req = parseJson(payload);
   const id = String(req.request_id || "");
   const now = socNow();
   const found = socOpenIncoming(nk, me, now).filter(function (r: any) { return r.id === id; });
   if (found.length === 0) {
-    throw Error("This request has expired.");
+    throw socError("This request has expired.", 5);
   }
   const request = found[0];
   if (req.accept === true && !isBlocked(nk, me, request.from) && !socAreConnected(nk, me, request.from)) {
@@ -190,6 +192,7 @@ function socPerson(id: string, p: { [key: string]: any } | undefined): { [key: s
 
 function rpcConnectionRequestsIncoming(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
+  socRequireReady(nk, me);   // B-0: account gate
   const now = socNow();
   const open = socOpenIncoming(nk, me, now).filter(function (r: any) { return !isBlocked(nk, me, r.from); });
   const profiles = socProfiles(nk, open.map(function (r: any) { return String(r.from); }));
@@ -202,6 +205,7 @@ function rpcConnectionRequestsIncoming(ctx: nkruntime.Context, logger: nkruntime
 
 function rpcConnectionList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
+  socRequireReady(nk, me);   // B-0: account gate
   const conns = socRead(nk, me, "connections");
   const ids: string[] = (socIsArray(conns.ids) ? conns.ids : []).filter(function (id: string) { return !isBlocked(nk, me, id); });
   const profiles = socProfiles(nk, ids);
@@ -226,6 +230,7 @@ function rpcConnectionList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
 // can't send the remover a new request for 30 days. (Reveal level reset comes with that feature.)
 function rpcConnectionRemove(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
+  socRequireReady(nk, me);   // B-0: account gate
   const target = targetFrom(payload, me);
   const now = socNow();
   socUnlink(nk, me, target);

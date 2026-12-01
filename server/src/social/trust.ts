@@ -38,26 +38,27 @@ const CHEM_EVENT_TYPES = ["revive", "rescue", "vault", "trade_kill", "ping_follo
 
 function rpcVouchGive(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
+  socRequireReady(nk, me);   // B-0: account gate
   const req = parseJson(payload);
   const target = targetFrom(payload, me);
   const matchId = String(req.match_id || "");
   const category = String(req.category || "");
   if (VOUCH_CATEGORIES.indexOf(category) < 0) {
-    throw Error("Pick a vouch.");
+    throw socError("Pick a vouch.", 3);
   }
   const now = socNow();
   if (isBlocked(nk, me, target) || !socPlayedMatch(nk, me, target, matchId, now)) {
     // Same answer whether blocked, never played together, or too late: nothing to learn from it.
-    throw Error("You can only vouch for players from a recent match.");
+    throw socError("You can only vouch for players from a recent match.", 7);
   }
   const given = socItems(socRead(nk, me, "vouches_given")).filter(function (v: any) { return now - Number(v.at) < SOC_DAY_MS * 2; });
   for (let i = 0; i < given.length; i++) {
     if (given[i].to === target && given[i].match === matchId) {
-      throw Error("You already vouched for this player in this match.");
+      throw socError("You already vouched for this player in this match.", 7);
     }
   }
   if (given.filter(function (v: any) { return now - Number(v.at) < SOC_DAY_MS; }).length >= VOUCHES_PER_DAY) {
-    throw Error("You've given a lot of vouches today. Try again tomorrow.");
+    throw socError("You've given a lot of vouches today. Try again tomorrow.", 8);
   }
   socUpdate(nk, [
     { userId: me, key: "vouches_given", edit: function (v) {
@@ -112,6 +113,9 @@ function socVouchCounts(nk: nkruntime.Nakama, userId: string): { [category: stri
 function rpcVouchSummary(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
   const target = socUserIdFrom(parseJson(payload), "user_id") || me;
+  if (target !== me) {
+    socRequireReady(nk, me);   // B-0
+  }
   if (target !== me && isBlocked(nk, me, target)) {
     return JSON.stringify({ found: false });
   }
@@ -232,9 +236,10 @@ function socChemistryWith(nk: nkruntime.Nakama, me: string, other: string): { [k
 
 function rpcChemistryGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
+  socRequireReady(nk, me);   // B-0: account gate
   const other = socUserIdFrom(parseJson(payload), "with");
   if (other === "" || other === me) {
-    throw Error("Unknown player.");
+    throw socError("Unknown player.", 3);
   }
   // Only the two players themselves can ask (it's read from the caller's own data), and never across a block.
   const chem = isBlocked(nk, me, other) ? null : socChemistryWith(nk, me, other);
