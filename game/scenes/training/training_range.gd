@@ -10,6 +10,9 @@ const WEAPONS := ["res://game/data/weapons/kestrel_ar.tres", "res://game/data/we
 
 const SPAWN := Vector3(0.0, 0.0, 40.0)   ## facing -Z, down the distance lane
 
+## Set by the lobby before opening this scene: run the first-time tutorial (ACC-007).
+static var tutorial_next := false
+
 var player: PlayerBody
 var rig: CameraRig
 var controller: LocalInput
@@ -32,6 +35,20 @@ func _ready() -> void:
 	_spawn_player()
 	_build_ui()
 	SceneFx.install(self, rig, player, [player])
+	if tutorial_next:
+		tutorial_next = false
+		start_tutorial()
+
+
+func start_tutorial() -> TutorialGuide:
+	var guide := TutorialGuide.new()
+	guide.player = player
+	_layer.add_child(guide)
+	guide.finished.connect(func(play_now: bool) -> void:
+		guide.queue_free()
+		if play_now:
+			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
+	return guide
 
 
 func _process(_delta: float) -> void:

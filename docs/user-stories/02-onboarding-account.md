@@ -58,6 +58,7 @@ As a new player, I want a guided first session so that I learn the basics and pl
   - First real match reachable in under 10 minutes.
   - Discovery mode defaults to **Just Play**; dating explained but off.
   - *(Step 2.4: age → consent → username order in place; avatar, tutorial and first-match steps come later.)*
+  - *(Step 2.10: tutorial offered once in the lobby → 8 guided steps in the Training Range (each ticks when done) → "Play LAST CALL vs bots". Intro cinematic and first real match prompt come later.)*
 
 ### ACC-008 — Account security
 As a player, I want my account protected so that nobody can take it over.
