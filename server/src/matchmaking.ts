@@ -31,11 +31,10 @@ function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     throw Error("Confirm your age and accept the terms first.");
   }
   socRequireNoBan(nk, me, "matchmaking");   // B-11
-  const group = mmGroupOf(nk, me);
   for (let attempt = 0; ; attempt++) {
     const found = nk.storageRead([{ collection: MM, key: MM_QUEUE, userId: SYSTEM_USER }]);
     const q = found.length > 0 ? socPlain(found[0].value) : {};
-    const reply = mmStep(ctx, logger, nk, q, me, group, Date.now());
+    const reply = mmStep(ctx, logger, nk, q, me, Date.now());
     try {
       nk.storageWrite([{ collection: MM, key: MM_QUEUE, userId: SYSTEM_USER, value: q, permissionRead: 0, permissionWrite: 0,
         version: found.length > 0 ? found[0].version : "*" }]);
@@ -95,7 +94,7 @@ function mmGroupOf(nk: nkruntime.Nakama, me: string): { id: string; members: str
 
 // One poll: tidy the queue, add/refresh my group, form duos, hand out servers. Changes `q` in place.
 function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, q: { [key: string]: any },
-                me: string, group: { id: string; members: string[] }, now: number): { [key: string]: any } {
+                me: string, now: number): { [key: string]: any } {
   q.groups = ((q.groups || []) as MmGroup[]).filter(function (g) { return now - Number(g.seen) < MM_GONE_MS; });
   q.assigned = q.assigned || {};
   for (const uid in q.assigned) {
@@ -104,8 +103,9 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
     }
   }
   if (q.assigned[me]) {
-    return mmPickUp(ctx, nk, q, me);
+    return mmPickUp(ctx, nk, q, me);   // my partner already found us a match (even if Ready was reset since)
   }
+  const group = mmGroupOf(nk, me);
   // Join (or refresh). Anyone in my group leaves any other group first (e.g. was solo, then partied up).
   q.groups = (q.groups as MmGroup[]).filter(function (g) {
     return g.id === group.id || g.members.every(function (m) { return group.members.indexOf(m) < 0; });

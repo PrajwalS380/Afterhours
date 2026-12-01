@@ -17,6 +17,7 @@ var _error_label: Label
 var _last_back_ms := -10000
 var _me_button: Button
 var _people_button: Button
+var _party_button: Button
 var _store_button: Button
 var _alerts_button: Button
 var _alerts_timer: Timer
@@ -175,6 +176,13 @@ func _build_ui() -> void:
 	_store_button.pressed.connect(open_store)
 	top.add_child(_store_button)
 	top.add_child(_alerts_button)
+	_party_button = Button.new()
+	_party_button.text = "Party"
+	_party_button.custom_minimum_size = Vector2(130, 60)
+	_party_button.add_theme_font_size_override("font_size", 20)
+	_party_button.disabled = true
+	_party_button.pressed.connect(open_party)
+	top.add_child(_party_button)
 	top.add_child(_people_button)
 	var look_button := Button.new()
 	look_button.text = "Look"
@@ -278,7 +286,11 @@ func _set_me(name: String) -> void:
 	_me_button.disabled = _username == ""
 	_people_button.disabled = _username == ""
 	_alerts_button.disabled = _username == ""
+	_party_button.disabled = _username == ""
 	_store_button.disabled = _username == ""
+	if _username != "" and PartyScreen.open_on_menu:   # "Play again" just formed a party
+		PartyScreen.open_on_menu = false
+		open_party()
 	if _username != "":
 		_start_alerts()
 		_load_level()
@@ -389,6 +401,18 @@ func _open_profile() -> void:
 	screen.account_deleted.connect(func() -> void:
 		_close_page()
 		_set_me("Offline"))
+
+
+## Party + ready check (MM-004). When everyone is ready, every member's app starts matchmaking.
+func open_party() -> PartyScreen:
+	var screen := PartyScreen.new()
+	screen.api = api
+	_show_page(screen)
+	screen.closed.connect(_close_page)
+	screen.start.connect(func() -> void:
+		_close_page()
+		await _on_online_pressed(true))
+	return screen
 
 
 func _open_people() -> void:
@@ -535,7 +559,7 @@ func _on_connect_pressed() -> void:
 
 
 ## Online LAST CALL (Step 1.7): sign in, get the game server from Nakama, connect, then open the match.
-func _on_online_pressed() -> void:
+func _on_online_pressed(from_party := false) -> void:
 	_error_label.text = ""
 	NetService.player_name = _username if _username != "" else "Player-" + BackendService.get_device_id().right(4)
 	var problem: String = await DevConnect.run(func(text: String) -> void:
@@ -544,6 +568,8 @@ func _on_online_pressed() -> void:
 	if not problem.is_empty():
 		_error_label.text = problem
 		return
+	if from_party:
+		await api.party_ready(false)   # next match needs a fresh ready check
 	var LastCallScene := load("res://game/modes/last_call/last_call.gd")
 	LastCallScene.online_next = true
 	get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")

@@ -153,6 +153,37 @@ func report(target: String, category: String, note := "", match_id := "") -> Dic
 	return await _rpc("report_player", {"target": target, "category": category, "note": note, "match_id": match_id})
 
 
+# ---------------------------------------------------------------- party (Agent B's B-9, MM-004/005)
+
+func party_get() -> Dictionary:
+	return await _rpc("party_get")
+
+
+func party_invite(target: String) -> Dictionary:
+	return await _rpc("party_invite", {"target": target})
+
+
+func party_accept(invite_id: String) -> Dictionary:
+	return await _rpc("party_accept", {"invite_id": invite_id})
+
+
+func party_decline(invite_id: String) -> Dictionary:
+	return await _rpc("party_decline", {"invite_id": invite_id})
+
+
+func party_leave() -> Dictionary:
+	return await _rpc("party_leave")
+
+
+func party_ready(ready: bool) -> Dictionary:
+	return await _rpc("party_ready", {"ready": ready})
+
+
+## Both partners tap within 2 minutes → a party. Nothing is sent to the other player.
+func play_again(target: String) -> Dictionary:
+	return await _rpc("play_again", {"target": target})
+
+
 # ---------------------------------------------------------------- trust, account notices, my data (B-12, B-11, B-17)
 
 func trust_get() -> Dictionary:

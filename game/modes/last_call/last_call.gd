@@ -288,7 +288,8 @@ func _on_match_ended(results: Dictionary) -> void:
 		var people := AfterMatchScreen.new()
 		people.match_id = client.match_id()
 		_layer.add_child(people)
-		people.closed.connect(people.queue_free))
+		people.closed.connect(people.queue_free)
+		people.party_formed.connect(_to_menu))
 	_results.play_again.connect(func() -> void:
 		if online:
 			_to_menu()
