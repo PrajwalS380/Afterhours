@@ -13,6 +13,36 @@ Template:
 
 ---
 
+## 2026-12-01 — Hardening: fuzz, 10,000-user speed tests, storage caps
+- **Done** (PR #70).
+  - **Fuzz test:** 3,680 junk calls. Every social RPC answers with JSON or a plain message, never an internal error.
+  - **Speed:** 10,000 users. Duo forming for 10,000 players dropped from ~10 s to ~30 ms. A popular player's vouch object is now capped at ~40 KB.
+- **Decision proposed (Recommended):** T-101.
+- **For the Lead:** `server_heartbeat` (yours) crashes on a null or malformed payload. The fuzz test prints the three cases as a note. A `parseJson` + type check at the top would fix it.
+- **For the Lead (CI timing):** on PR #59 the full-stack test failed once. The game server refused the test client with "token" 4 times, `game/core/dev_connect.gd` gave up after its 4 tries ~1.5 s apart, and a re-run passed. On a slow CI runner the game server's check-in seems to take longer than ~6 s. More tries or a longer wait there would make it reliable.
+- **Task board B-0…B-17 is done.** Proposed next server tasks (server side only; none started; the owner or Lead picks):
+  1. **Discovery modes** (PRO-003/004): opt-in "open to meet" lists, filtered by block, privacy and Trust Level.
+  2. **Shared history / Memory Book** (PRO-006): matches and dates two connections had together, plus Chemistry milestones.
+  3. **Afterparty** (CON-001/002): a short post-match room for the lobby's players who opt in.
+  4. **Challenges** (PRG-003): daily and weekly goals that pay soft coins (no pay-to-win).
+  5. **AFK and leaver penalties** (MM-009): match reports already carry `alive_s`; queue cool-downs for repeat leavers.
+  6. **Grievance tracking** (SAF-012): reference numbers and response deadlines for the grievance officer (Indian IT Rules).
+  7. **Call do-not-disturb** (PHN-008) and quiet hours for notifications.
+  8. **Events and seasons:** time-boxed config through remote config (B-10).
+  9. **Selfie verification** (SAF-008): needs a provider. That is a cost decision for the owner, so it's blocked until then.
+- **Open questions for the owner, all in one place:**
+  1. Trust Level thresholds (D-121).
+  2. Chemistry weights (D-108).
+  3. The XP table and level speed (D-113).
+  4. What each reveal level shows (D-122).
+  5. The date conversation cards (D-123).
+  6. Store prices and coins per match (D-124).
+  7. Maximum crew size (D-125).
+  8. Who moderates and who the admins are (D-118, D-119).
+  9. Push notifications through Firebase (B-7).
+  10. Photo storage (B-13).
+- All D-1xx and T-101 entries are **Recommended**; none is Confirmed.
+
 ## 2026-12-01 — B-17 Data export
 - **Done** (PR #69).
   - `account_export` (once a day) → one JSON with everything that is the player's own data;

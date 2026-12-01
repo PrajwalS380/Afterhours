@@ -244,7 +244,8 @@ test("online status: shown only as the owner's privacy allows", () => {
   call("privacy_set", A, { online_status: "connections" });
   assert.strictEqual(call("profile_get", B, { user_id: A }).status, undefined, "B isn't a connection");
   // Connections come with B-2; this is the storage format it will write.
-  nk.storageWrite([{ collection: "social", key: "connections", userId: A, value: { ids: [B] }, permissionRead: 0, permissionWrite: 0 }]);
+  nk.storageWrite([{ collection: "social", key: "connections", userId: A, value: { ids: [B] }, permissionRead: 0, permissionWrite: 0 },
+    { collection: "social", key: "connections", userId: B, value: { ids: [A] }, permissionRead: 0, permissionWrite: 0 }]);   // always mutual
   assert.strictEqual(call("profile_get", B, { user_id: A }).status, "in_match");
   call("privacy_set", A, { online_status: "nobody" });
   const p = call("profile_get", B, { user_id: A });
@@ -278,7 +279,7 @@ test("can_request follows the 'who can send me requests' setting and blocks", ()
   call("privacy_set", A, { connection_requests: "nobody" });
   assert.strictEqual(call("profile_get", C, { user_id: A }).can_request, false);
   call("privacy_set", A, { connection_requests: "everyone" });
-  assert.strictEqual(call("profile_get", B, { user_id: A }).can_request, true);
+  assert.strictEqual(call("profile_get", D, { user_id: A }).can_request, true, "a stranger may ask");
   call("block_player", B, { target: A });
   assert.strictEqual(sandbox.socCanSendRequest(nk, B, A), false, "blocked either way");
   call("unblock_player", B, { target: A });

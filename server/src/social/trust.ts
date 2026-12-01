@@ -8,7 +8,7 @@
 //   Computed by the server from the end-of-match report (match_roster, see recent.ts). Never sold, never ranked.
 //
 // Storage (collection "social", server-only, per player):
-//   vouches        {by: {category: [giver ids]}}            who vouched (private; only counts are shown)
+//   vouches        {by: {category: [last 200 giver ids]}, count: {category: n}}   who vouched (private) and the badge count
 //   vouches_given  {items: [{to, match, at}], ever: [ids]}  "one per person per match", the daily cap, and who I
 //                                                            ever vouched for (anonymised if I delete my account)
 //   chemistry      {pairs: {otherId: {pts, at, matches, extractions, since, seen: [match ids]}}}  same on both sides
@@ -16,7 +16,8 @@
 const VOUCH_CATEGORIES = ["great_teammate", "clutch", "respectful", "good_comms", "funny"];
 const VOUCH_WINDOW_MS = 24 * 60 * 60 * 1000;     // D-107: vouch within 24 hours of the match
 const VOUCHES_PER_DAY = 20;
-const VOUCH_GIVERS_KEPT = 1000;                   // per category; oldest dropped
+const VOUCH_GIVERS_KEPT = 200;                    // per category, for "same person can't count twice"; oldest dropped
+// The badge number itself is a running count (vouches.count), so a popular player's object stays small (~40 KB max).
 
 // D-108: Chemistry points for one match as teammates (per-event caps stop farming one action).
 const CHEM_POINTS: { [what: string]: number[] } = {   // [points each, max times per match]
@@ -75,6 +76,8 @@ function rpcVouchGive(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
       v.by = v.by || {};
       const givers: string[] = socIsArray(v.by[category]) ? v.by[category] : [];
       if (givers.indexOf(me) < 0) {            // a badge counts different people, so friends can't farm it
+        v.count = v.count || {};
+        v.count[category] = Number(v.count[category] === undefined ? givers.length : v.count[category]) + 1;
         givers.push(me);
         while (givers.length > VOUCH_GIVERS_KEPT) {
           givers.shift();
@@ -103,11 +106,13 @@ function socPlayedMatch(nk: nkruntime.Nakama, me: string, other: string, matchId
 
 // Vouch badges: how many different people gave each category. Never who.
 function socVouchCounts(nk: nkruntime.Nakama, userId: string): { [category: string]: number } {
-  const by = socRead(nk, userId, "vouches").by || {};
+  const v = socRead(nk, userId, "vouches");
+  const by = v.by || {};
+  const count = v.count || {};
   const out: { [category: string]: number } = {};
   for (let i = 0; i < VOUCH_CATEGORIES.length; i++) {
     const c = VOUCH_CATEGORIES[i];
-    out[c] = socIsArray(by[c]) ? by[c].length : 0;
+    out[c] = count[c] !== undefined ? Number(count[c]) : socIsArray(by[c]) ? by[c].length : 0;
   }
   return out;
 }

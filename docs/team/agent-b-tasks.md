@@ -130,6 +130,8 @@ After B-5, continue straight into B-6 … B-17 **in order** without waiting for 
   - storage-size limits;
   - simple speed tests with 10,000 fake users.
 
+**Status (board + hardening):** Done — B-0…B-17 merged; hardening PR #70; proposed next tasks in `status-agent-b.md`.
+
 Everything below is server-side TypeScript in `server/src/social/`, tested in `server/test/social_*.test.js`. Game
 servers report to Nakama with the runtime HTTP key (no user id), like `server_heartbeat` in `main.ts`. The Lead wires
 the game-server and client side; tell the Lead the payload formats in the status file.
