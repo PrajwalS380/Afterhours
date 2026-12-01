@@ -16,8 +16,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("unmute_player", rpcUnmutePlayer);
   initializer.registerRpc("list_mutes", rpcListMutes);
   initializer.registerRpc("report_player", rpcReportPlayer);
-  // Social features (profiles, connections, vouches …): owned by Agent B, see docs/team/.
-  registerSocialRpcs(initializer);
+  // ---- AGENT B BLOCK (begin): social RPCs and hooks (server/src/social/). Agent B owns the lines between
+  // these markers. Nakama finds functions only when they are registered directly inside InitModule —
+  // never from a helper function — so every registration must be written here.
+  // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   logger.info("AFTERHOURS module %s loaded (device sign-in allowed: %s)", MODULE_VERSION, String(deviceAuthAllowed(ctx)));
 }

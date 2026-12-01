@@ -5,7 +5,7 @@ AFTERHOURS is built by two Claude agents working in parallel for the owner (Praj
 | | **Lead (Agent A)** | **Agent B** |
 |---|---|---|
 | Role | Chief architect, game client, CI, final say on technical direction | Server-side social features (Stage 2), engine-independent |
-| Owns | `game/`, `tests/`, `tools/`, `infra/`, `.github/`, `project.godot`, `export_presets.cfg`, `server/src/*.ts` (top level), `CLAUDE.md`, `docs/roadmap.md` | `server/src/social/**`, `server/test/social_*.test.js`, `docs/team/status-agent-b.md` |
+| Owns | `game/`, `tests/`, `tools/`, `infra/`, `.github/`, `project.godot`, `export_presets.cfg`, `server/src/*.ts` (top level), `CLAUDE.md`, `docs/roadmap.md` | `server/src/social/**`, the `AGENT B BLOCK` inside `InitModule` in `server/src/main.ts`, `server/test/social_*.test.js`, `docs/team/status-agent-b.md` |
 | Task list | — | [`agent-b-tasks.md`](agent-b-tasks.md), written by the Lead |
 
 Everything in `CLAUDE.md` applies to both agents: budget (₹0 for Stages 0–1, ₹1,000/month later), 18+ safety and privacy rules, no selling of advantage or access to people, fictional names, explaining things in simple English, and never deciding product questions silently.
@@ -15,7 +15,7 @@ Everything in `CLAUDE.md` applies to both agents: budget (₹0 for Stages 0–1,
 2. **One task = one branch = one PR.** Name the branch `agentb/<task-id>-<slug>` (e.g. `agentb/B-1-profiles`). If your environment assigns a branch name, use that instead, one per task. Commit messages use the imperative mood.
 3. **Stay inside your paths** (table above). You may also:
    - **Add** new type declarations to the end of `server/src/nakama.d.ts`. Don't change existing lines.
-   - **Register** your RPCs only in `server/src/social/register.ts`, never in `main.ts`.
+   - **Register** your RPCs and hooks only between the `AGENT B BLOCK (begin/end)` markers in `InitModule` (`server/src/main.ts`). Nakama finds functions **only** when they are registered directly in `InitModule`, never from a helper function. `test/module.test.js` fails otherwise. Don't touch other lines of `main.ts`.
    - Add your own entries to `docs/decisions.md`, using **IDs D-100 and up / T-100 and up**, so IDs never clash.
    - Add a short *(Agent B: …)* status note under the acceptance criteria of the stories you implement.
    Anything else (CI, game code, top-level server files, other people's decisions) → don't edit it. Ask in `status-agent-b.md`.
