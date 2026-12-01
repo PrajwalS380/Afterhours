@@ -442,5 +442,15 @@ func dnd_set(fields: Dictionary) -> Dictionary:
 	return await _rpc("dnd_set", fields)
 
 
+# ---------------------------------------------------------------- Events and seasons (Agent B's B-25)
+
+func events_get() -> Dictionary:
+	return await _rpc("events_get")
+
+
+func event_claim(event_id: String, id: String) -> Dictionary:
+	return await _rpc("event_claim", {"event_id": event_id, "id": id})
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)

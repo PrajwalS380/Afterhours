@@ -302,6 +302,7 @@ func _set_me(name: String) -> void:
 		_load_level()
 		_load_coins()
 		_load_challenges()
+		_load_event()
 
 
 ## Coin counter on the Store button (ECO-001).
@@ -354,6 +355,36 @@ func open_challenges() -> ChallengesScreen:
 	screen.closed.connect(func() -> void:
 		_close_page()
 		_load_challenges())
+	screen.balance_changed.connect(_show_coins)
+	return screen
+
+
+## Event banner (LIVE-005, Agent B's B-25): shown only while an event runs; tap for its challenges.
+var event_banner: Button
+
+
+func _load_event() -> void:
+	if not api.has_method("events_get"):
+		return
+	var r: Dictionary = await api.events_get()
+	if not r.ok or not is_inside_tree():
+		return
+	var e := EventsScreen.running(r.data)
+	if is_instance_valid(event_banner):
+		event_banner.queue_free()
+	if e.is_empty():
+		return
+	event_banner = UiKit.button(EventsScreen.banner_text(e, int(Time.get_unix_time_from_system() * 1000.0)), 19, open_events)
+	event_banner.add_theme_color_override("font_color", UiKit.CYAN)
+	_side.add_child(event_banner)
+	_side.move_child(event_banner, 0)
+
+
+func open_events() -> EventsScreen:
+	var screen := EventsScreen.new()
+	screen.api = api
+	_show_page(screen)
+	screen.closed.connect(_close_page)
 	screen.balance_changed.connect(_show_coins)
 	return screen
 

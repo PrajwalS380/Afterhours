@@ -33,12 +33,14 @@ As a player, I want special weekend events so that there's always something new.
 - Priority: P2 · Stage: 5
 - AC:
   - Event framework: modifiers, rewards, schedule.
+  - *(B-25, server: events in remote config with schedule, modifiers, event challenges and cosmetic rewards (D-135).)*
 
 ### LIVE-006 — Seasons framework
 As the owner, I want seasons with a start/end, pass and rank reset so that the game refreshes regularly.
 - Priority: P1 · Stage: 5
 - AC:
   - Season config, pass track, soft rank reset job.
+  - *(B-25, server: season config, season id on every match, soft hidden-rating reset at the first match of a new season; pass track later (G4) (D-135).)*
 
 ### LIVE-007 — Feature flags
 As the developer, I want feature flags so that risky features roll out gradually.
