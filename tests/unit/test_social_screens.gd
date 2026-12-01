@@ -7,7 +7,7 @@ class FakeApi:
 	var calls: Array = []
 	var taken := ["nova"]
 	var profile := {"found": true, "has_username": true, "username": "night_owl", "vibe": ["chill"],
-		"joined": 1764547200000, "privacy": {"online_status": "connections", "connection_requests": "played_with",
+		"joined": "2025-12-01", "privacy": {"online_status": "connections", "connection_requests": "played_with",
 		"match_history": "connections", "crew": "everyone"}}
 
 	func username_check(name: String) -> Dictionary:

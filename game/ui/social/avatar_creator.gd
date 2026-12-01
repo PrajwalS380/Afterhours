@@ -11,9 +11,8 @@ signal closed
 var api = SocialApi.new()
 var first_time := false
 var recipe := AvatarRecipe.new()
-var _viewport: SubViewport
-var _person: StandInHuman
-var _pivot: Node3D
+var _preview: AvatarPreview
+var _person: StandInHuman            ## the person shown in the preview (tests read it)
 var _message: Label
 var _rows := {}                      ## part → Array[Button] (to show the current choice)
 
@@ -64,48 +63,8 @@ func _ready() -> void:
 
 
 func _build_preview() -> Control:
-	var box := SubViewportContainer.new()
-	box.stretch = false
-	box.custom_minimum_size = Vector2(380, 560)
-	box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_viewport = SubViewport.new()
-	_viewport.size = Vector2i(380, 560)
-	_viewport.own_world_3d = true
-	_viewport.transparent_bg = false
-	box.add_child(_viewport)
-	var env := WorldEnvironment.new()
-	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color("141826")
-	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color("8a94b8")
-	env.environment.ambient_light_energy = 0.7
-	_viewport.add_child(env)
-	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-30, 35, 0)
-	key.light_energy = 1.2
-	_viewport.add_child(key)
-	var rim := OmniLight3D.new()
-	rim.position = Vector3(-1.2, 1.8, 1.0)
-	rim.light_color = Color("ff3d7f")
-	rim.light_energy = 1.5
-	rim.omni_range = 4.0
-	_viewport.add_child(rim)
-	var cam := Camera3D.new()
-	cam.fov = 32.0
-	cam.keep_aspect = Camera3D.KEEP_HEIGHT
-	var eye := Vector3(0, 1.0, 3.3)
-	cam.transform = Transform3D(Basis.looking_at(Vector3(0, 0.9, 0) - eye), eye)   # works before it's in the tree
-	_viewport.add_child(cam)
-	_pivot = Node3D.new()
-	_pivot.rotation.y = PI   # people face -Z; turn them towards the camera to start
-	_viewport.add_child(_pivot)
-	return box
-
-
-func _process(delta: float) -> void:
-	if _pivot:
-		_pivot.rotation.y += delta * 0.6   # slowly turns so you see all sides
+	_preview = AvatarPreview.new()
+	return _preview
 
 
 func _row(parent: Control, title: String, part: String, colors: Array, names: Array) -> void:
@@ -169,11 +128,8 @@ func _refresh() -> void:
 		var buttons: Array = _rows[part]
 		for i in buttons.size():
 			(buttons[i] as Button).set_pressed_no_signal(i == current)
-	if _person:
-		_person.queue_free()
-	_person = StandInHuman.new()
-	recipe.apply_to(_person)
-	_pivot.add_child(_person)
+	_preview.show_recipe(recipe)
+	_person = _preview.person
 
 
 func save() -> void:
