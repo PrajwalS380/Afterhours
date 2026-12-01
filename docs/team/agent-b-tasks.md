@@ -310,6 +310,7 @@ Use proper error codes, `accountReady`, `isBlocked`, `hasBan` and the Trust Leve
 Use the match report (`alive_s`, and players who left early). Light, fair rules: a warning first, then short matchmaking cool-downs for repeat leavers, which fade over time. Expose `my_restrictions`. Never punish disconnects that come back within the reconnect window (D-40). **The Lead calls your check from `find_match`:** export a pure `socMatchmakingBlock(nk, userId)` → `{blocked, until, reason}`.
 
 ## B-19 · Afterparty room (CON-001/002)
+**Status:** Done — PR #93
 A short post-match room (2–3 minutes) for the real players of a lobby who opt in: who's there, quick reactions (fixed emotes, no free text), Connect and vouch from the room. Respect blocks; bots never join. Timing and size: propose them.
 
 ## B-20 · Discovery modes (PRO-003/004)

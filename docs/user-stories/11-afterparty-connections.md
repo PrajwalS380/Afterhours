@@ -7,6 +7,7 @@ As a player, I want to gather with both teams after the match so that rivals and
   - 2-minute lounge, real players only; highlights, MVP, stats.
   - Leave any time; blocked players excluded.
   - *(Step 2.7: first piece — "People from this match" after online matches: real players only, connect/vouch/report. The Afterparty lounge as a place comes later.)*
+  - *(B-19, server: opt-in room for the match's real players, 3 minutes, up to 12, fixed emotes, blocks both ways (D-129). RPCs `afterparty_join/get/react/leave`.)*
 
 ### CON-002 — Afterparty interactions
 As a player, I want to toast, wave and high-five so that I can be friendly without typing.

@@ -123,6 +123,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("crew_chat_history", rpcCrewChatHistory);
   // B-17: data export (social/export.ts)
   initializer.registerRpc("account_export", rpcAccountExport);
+  // B-19: Afterparty room after a match (opt-in, fixed emotes only).
+  initializer.registerRpc("afterparty_join", rpcAfterpartyJoin);
+  initializer.registerRpc("afterparty_get", rpcAfterpartyGet);
+  initializer.registerRpc("afterparty_react", rpcAfterpartyReact);
+  initializer.registerRpc("afterparty_leave", rpcAfterpartyLeave);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.

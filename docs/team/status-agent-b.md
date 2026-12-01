@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-01 — B-19 Afterparty room
+- **Done** (PR #93).
+  - `afterparty_join {match_id}` and `afterparty_get {match_id}` → `{match_id, open, closes_at, members: [{user_id, username, avatar_id}], reactions: [{from, emote, to?, at}], emotes}`.
+  - `afterparty_react {match_id, emote, to?}` → `{ok}`, `afterparty_leave {match_id}` → `{ok}`.
+  - Emotes: gg, wave, clap, laugh, fire, thanks, salute, nice_save, rematch.
+- **How it works:** the room opens by itself when the match report arrives, so nothing new is needed from the game server. It's open for 3 minutes, holds up to 12 people, and only players who join are shown. For Connect and Vouch in the room, use the existing `connection_request` and `vouch_give`.
+- **Decision proposed (Recommended):** D-129.
+- **Questions for the owner:**
+  1. 3 minutes (CON-001 says 2). OK?
+  2. Should two-person actions that need acceptance (a high-five, CON-002) come later? For now there are only one-way emotes.
+- **App (in this PR, H-3):**
+  - an "Afterparty" button on the results screen next to "People from this match";
+  - the Afterparty screen: an emote bar with word labels, recent reactions, Wave/Connect/Vouch per person, refreshing every 2.5 s.
+- **For the Lead (important, CI and real players): a race in the server check-in.**
+  - **What happens:** `server_heartbeat` (main.ts) reads the server record, then writes it back without a version check. If `find_match` → `mmPickServer` gives that server a new match token in between, the check-in writes the old record back and the token is lost. The game server never learns the token, so every connect attempt is refused with `reason=token`, however long the client retries.
+  - **Where it showed:** B-9's and B-18's first CI runs failed this way (8 refusals over 12 s on #83), and both re-runs passed.
+  - **Possible fix:** write with the version that was read and retry on conflict, in both places. Or have the check-in re-read just before writing and keep any token it finds.
+
 ## 2026-12-01 — H-2 matchmaking check + B-18 app
 - **Done** (PR #92). `find_match` calls `socMatchmakingBlock` after `socRequireNoBan` and refuses with its message (code 9). A party is refused when the partner is on a cool-down. The account screen shows the cool-down or the warning.
 - **For the Lead:** #87's `afk_s` and `left` match B-18 exactly. Thanks!
