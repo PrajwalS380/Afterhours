@@ -4,7 +4,7 @@
 
 AFTERHOURS is a mobile-first (Android first, iOS later) 3D multiplayer game set in a city that comes alive after dark. Players squad up with strangers, fight through lethal, realistic missions, and — if both want to — turn the people they played well with into friends, dates, and maybe more.
 
-**Status:** Stage 0 (Foundation) in progress. Done: Godot skeleton + CI dev APK (OPS-001/002). Done: dedicated game server (OPS-004). Done: backend stack (OPS-005). In review: Oracle dev server setup (OPS-006) and deploy/rollback (OPS-007). Owner guide: [docs/ops/oracle-setup.md](docs/ops/oracle-setup.md).
+**Status:** Stage 0 (Foundation) in progress. Done: Godot skeleton + CI dev APK (OPS-001/002). Done: dedicated game server (OPS-004). Stage 0 stories all merged (OPS-001…007); the live dev server is postponed until playtests (D-31). Next: Stage 1 — combat vertical slice.
 
 ## Documents
 
