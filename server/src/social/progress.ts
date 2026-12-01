@@ -230,7 +230,9 @@ function socMmrOf(nk: nkruntime.Nakama, userId: string): { mmr: number; matches:
 function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results: SocResult[] }, rawEvents: any,
                          matchId: string, mode: string, now: number): boolean {
   const events = socIsArray(rawEvents) ? rawEvents.slice(0, 500) : [];
-  const xpTable = socXpTable(socTuning(nk));   // D-127: tunable through remote config
+  const tuning = socTuning(nk);
+  const xpTable = socXpTable(tuning);   // D-127: tunable through remote config
+  const season = socSeason(tuning, now);   // B-25: the running season, if any
   const mmrOf: { [id: string]: { mmr: number; matches: number } } = {};
   for (let i = 0; i < parsed.results.length; i++) {
     mmrOf[parsed.results[i].user_id] = socMmrOf(nk, parsed.results[i].user_id);
@@ -253,13 +255,18 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
       }
       fresh = true;
       freshIds[r.user_id] = true;
+      const seasonId = socSeasonOnMatch(v, season, xp.total);   // B-25: soft MMR reset at a new season
       v.xp = Number(v.xp || 0) + xp.total;
       v.mmr = (v.mmr === undefined ? MMR_START : Number(v.mmr)) + deltas[r.user_id];
       v.mmrMatches = Number(v.mmrMatches || 0) + 1;
       v.matches = Number(v.matches || 0) + 1;
-      history.push({ match_id: matchId, mode: mode, at: now, placement: r.placement, teams: parsed.teams,
+      const entry: { [key: string]: any } = { match_id: matchId, mode: mode, at: now, placement: r.placement, teams: parsed.teams,
         extracted: r.extracted, eliminations: r.eliminations, downs: r.downs, revives: r.revives, cash: r.cash,
-        xp: xp.total, teammates: mates });
+        xp: xp.total, teammates: mates };
+      if (seasonId !== "") {
+        entry.season = seasonId;                 // B-25: season id stamped on the match
+      }
+      history.push(entry);
       v.history = history.slice(-HISTORY_KEEP);
     } });
   }
@@ -269,6 +276,7 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
       socMatchCoins(nk, parsed.results[i], matchId, now);   // B-15: free coins, once per match, daily cap
       socLeaverMatch(nk, parsed.results[i], matchId, now);   // B-18: leaver / AFK strike, or a clean match
       socChallengesFromMatch(nk, parsed.results[i], events, now);   // B-22: daily / weekly challenges
+      socEventsFromMatch(nk, parsed.results[i], events, now);       // B-25: event challenges
     }
   }
   return fresh;   // false when every player already had this match (a retried report)
@@ -281,7 +289,8 @@ function rpcProgressGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const lv = socLevelFromXp(xp, socXpCurve(socTuning(nk)));
   // The hidden MMR is never returned (PRG-006).
   return JSON.stringify({ xp: xp, level: lv.level, rank: socRankTitle(lv.level), level_xp: lv.levelXp,
-    next_level_xp: lv.next, matches: Number(p.matches || 0) });
+    next_level_xp: lv.next, matches: Number(p.matches || 0),
+    season: p.season ? { id: String(p.season), matches: Number(p.season_matches || 0), xp: Number(p.season_xp || 0) } : null });
 }
 
 function rpcMatchHistory(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {

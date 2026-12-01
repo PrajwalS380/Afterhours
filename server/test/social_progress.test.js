@@ -140,7 +140,7 @@ test("XP rewards getting out, placing well and helping, not only kills (D-113)",
 });
 
 test("levels: 400 XP for level 2, +150 each level; rank titles; the MMR is never shown", () => {
-  assert.deepStrictEqual(progress(A), { xp: 708, level: 2, rank: "Rookie", level_xp: 308, next_level_xp: 550, matches: 1 });
+  assert.deepStrictEqual(progress(A), { xp: 708, level: 2, rank: "Rookie", level_xp: 308, next_level_xp: 550, matches: 1, season: null });
   const lv = (xp) => sandbox.socLevelFromXp(xp).level;
   assert.strictEqual(lv(0), 1);
   assert.strictEqual(lv(399), 1);
