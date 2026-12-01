@@ -50,6 +50,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("chat_send", rpcChatSend);
   initializer.registerRpc("chat_history", rpcChatHistory);
   initializer.registerRpc("chat_threads", rpcChatThreads);
+  // B-7: notifications center (social/notifications.ts)
+  initializer.registerRpc("notifications_list", rpcNotificationsList);
+  initializer.registerRpc("notifications_read", rpcNotificationsRead);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
