@@ -78,6 +78,9 @@ func _build() -> void:
 	var name := str(profile.get("username", ""))
 	if profile.get("connected", false):
 		actions.add_child(UiKit.button("Message", 20, func() -> void: chat_requested.emit(uid, name)))
+		actions.add_child(UiKit.button("Date: now", 20, func() -> void: await invite_date(0)))
+		actions.add_child(UiKit.button("Date: 9 PM", 20, func() -> void:
+			await invite_date(DatesScreen.next_evening_ms(int(Time.get_unix_time_from_system() * 1000), DatesScreen._bias()))))
 	elif profile.get("can_request", false):
 		actions.add_child(UiKit.button("Connect", 20, func() -> void: await connect_to()))
 	actions.add_child(UiKit.button("History", 20, func() -> void:
@@ -98,6 +101,12 @@ static func vouch_lines(v: Dictionary) -> Array:
 			rows.append([int(v[k]), SocialApi.VOUCH_LABELS[k]])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	return rows.map(func(r: Array) -> String: return "%d %s: %s" % [r[0], "person" if r[0] == 1 else "people", r[1]])
+
+
+## Date invite to the rooftop (B-14). Needs both at Trust Level 2 and some chemistry; the server explains if not.
+func invite_date(at_ms: int) -> void:
+	var r: Dictionary = await api.date_invite(user_id, "rooftop", at_ms)
+	UiKit.set_message(_message, "Date invite sent. It lasts 24 hours." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
 
 
 func connect_to() -> void:

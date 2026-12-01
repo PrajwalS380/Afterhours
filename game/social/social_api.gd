@@ -153,5 +153,34 @@ func report(target: String, category: String, note := "", match_id := "") -> Dic
 	return await _rpc("report_player", {"target": target, "category": category, "note": note, "match_id": match_id})
 
 
+# ---------------------------------------------------------------- dates (Agent B's B-14)
+
+## `at` = when, in ms since 1970 (0 = now); up to 7 days ahead.
+func date_invite(to: String, spot: String, at := 0) -> Dictionary:
+	return await _rpc("date_invite", {"to": to, "spot": spot, "at": at} if at > 0 else {"to": to, "spot": spot})
+
+
+func date_respond(invite_id: String, accept: bool) -> Dictionary:
+	return await _rpc("date_respond", {"invite_id": invite_id, "accept": accept})
+
+
+func date_list() -> Dictionary:
+	return await _rpc("date_list")
+
+
+## Either person, any time, no reason needed. Optional report {category, note} and block.
+func date_end(date_id: String, report := {}, block := false) -> Dictionary:
+	var payload := {"date_id": date_id}
+	if not report.is_empty():
+		payload.report = report
+	if block:
+		payload.block = true
+	return await _rpc("date_end", payload)
+
+
+func date_prompts(date_id: String) -> Dictionary:
+	return await _rpc("date_prompts", {"date_id": date_id})
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)

@@ -35,6 +35,9 @@ func _ready() -> void:
 		b.pressed.connect(func() -> void: show_tab(which))
 		tabs.add_child(b)
 		_tab_buttons.append(b)
+	var dates_button := UiKit.button("Dates", 21, func() -> void: open_dates())
+	dates_button.add_theme_color_override("font_color", UiKit.NEON)
+	tabs.add_child(dates_button)
 	body.add_child(tabs)
 	_message = UiKit.label("", 19, UiKit.MUTED)
 	body.add_child(_message)
@@ -175,6 +178,15 @@ func remove(user_id: String) -> void:
 	await show_tab(tab)
 	if not r.ok:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
+
+
+## Date invites and upcoming dates (B-14) open over this page.
+func open_dates() -> DatesScreen:
+	var d := DatesScreen.new()
+	d.api = api
+	add_child(d)
+	d.closed.connect(d.queue_free)
+	return d
 
 
 func open_card(user_id: String, match_id := "") -> PlayerCard:
