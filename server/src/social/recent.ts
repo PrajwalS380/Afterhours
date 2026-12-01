@@ -1,7 +1,7 @@
 // Recently played (Agent B task B-3: CON-007). Decision D-106.
 //
-// match_roster: called by GAME SERVERS ONLY when a match ends (runtime HTTP key, no player session), ONE report per
-// match. Players are identified ONLY by the signed ticket find_match gave them (T-35, B-3b):
+// match_result (alias match_roster): called by GAME SERVERS ONLY when a match ends (runtime HTTP key, no player
+// session), ONE report per match. Players are identified ONLY by the signed ticket find_match gave them (T-35, B-3b):
 //   {
 //     "match_id": "lc-<seed>-<token prefix>",  // letters, digits, - and _, max 64; the same id twice counts once
 //     "token": "<match token>",               // ticket signatures are checked against it
@@ -42,6 +42,16 @@ function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   socResolveTickets(ctx, nk, req);   // B-3b (T-35): players and events are identified by signed tickets only
   const players = socRosterPlayers(req.players);
   const now = socNow();
+  let parsed: { teams: number; results: SocResult[] } | null = null;
+  try {
+    parsed = socParseResults(req, players);   // B-8: check everything BEFORE storing anything
+  } catch (e) {
+    logger.warn("match_result refused: %s", String((e as any).message || e));
+    throw e;
+  }
+  if (parsed) {
+    socApplyResults(nk, parsed, req.events, matchId, mode, now);   // XP, MMR, match history (one human is enough)
+  }
   if (players.length < 2) {
     return JSON.stringify({ ok: true, stored: 0 });   // nobody to remember
   }

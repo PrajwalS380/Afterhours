@@ -5,7 +5,7 @@
 //
 // What happens, in order (safe to run again if something fails halfway):
 //   1. The player is removed from other people's social data: connections, waiting requests, "recently played",
-//      Chemistry, other people's "who I vouched for", chats (both sides). Vouches they gave stay counted on the receivers' badges but
+//      Chemistry, other people's "who I vouched for", chats (both sides), teammates' match histories. Vouches they gave stay counted on the receivers' badges but
 //      become anonymous. (A reporter's 24-hour anti-spam log in safety.ts storage counts as report data: kept.)
 //   2. Their username is released (still held 30 days against impersonation, no longer linked to them).
 //   3. All their own social objects are deleted (profile, privacy, status, connections, requests, recently played,
@@ -135,6 +135,25 @@ function socRemoveFromOthers(nk: nkruntime.Nakama, me: string): void {
       if (v.pairs) {
         delete v.pairs[me];
       }
+    });
+  }
+  // Teammates' match histories (B-8) forget me: my own history lists the same matches and teammates.
+  const history: any[] = socRead(nk, me, "progress").history || [];
+  const mates: string[] = [];
+  for (let i = 0; i < history.length; i++) {
+    const ids: string[] = socIsArray(history[i].teammates) ? history[i].teammates : [];
+    for (let j = 0; j < ids.length; j++) {
+      if (mates.indexOf(ids[j]) < 0) {
+        mates.push(ids[j]);
+      }
+    }
+  }
+  for (let i = 0; i < mates.length; i++) {
+    socEditIfExists(nk, mates[i], "progress", function (v) {
+      v.history = (socIsArray(v.history) ? v.history : []).map(function (h: any) {
+        h.teammates = (socIsArray(h.teammates) ? h.teammates : []).filter(function (id: string) { return id !== me; });
+        return h;
+      });
     });
   }
   // People who vouched for me: their own "who I vouched for" record forgets me.

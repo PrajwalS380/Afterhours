@@ -53,6 +53,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // B-7: notifications center (social/notifications.ts)
   initializer.registerRpc("notifications_list", rpcNotificationsList);
   initializer.registerRpc("notifications_read", rpcNotificationsRead);
+  // B-8: one match report → XP, levels, hidden MMR, match history (social/progress.ts). Game servers only.
+  initializer.registerRpc("match_result", rpcMatchRoster);
+  initializer.registerRpc("progress_get", rpcProgressGet);
+  initializer.registerRpc("match_history", rpcMatchHistory);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
