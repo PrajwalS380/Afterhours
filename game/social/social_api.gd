@@ -36,6 +36,11 @@ func privacy_set(fields: Dictionary) -> Dictionary:
 	return await _rpc("privacy_set", fields)
 
 
+## ACC-009: removes the account and its social data for good. Needs the exact word DELETE.
+func account_delete() -> Dictionary:
+	return await _rpc("account_delete", {"confirm": "DELETE"})
+
+
 func presence_update(status: String) -> Dictionary:
 	return await _rpc("presence_update", {"status": status})
 

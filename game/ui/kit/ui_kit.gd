@@ -1,0 +1,125 @@
+class_name UiKit
+extends RefCounted
+## Shared look for menu screens (Stage 2): night colours, big thumb-sized controls, plain words.
+## Everything is built in code so screens stay editable from a phone.
+
+const BG := Color("0b0d14")
+const PANEL := Color(0.08, 0.09, 0.14, 0.96)
+const NEON := Color("ff3d7f")
+const CYAN := Color("3dd6ff")
+const TEXT := Color("e2e6f2")
+const MUTED := Color("8a92ab")
+const OK := Color("5dff9a")
+const WARN := Color("ffb03d")
+const BAD := Color("ff5d5d")
+const ROW_H := 64.0
+
+
+## A full-screen page: dark background, a top bar with Back and a title, and a scrolling column.
+## Returns {"root": Control, "body": VBoxContainer, "back": Button}.
+static func page(title_text: String) -> Dictionary:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = BG
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(bg)
+	var outer := MarginContainer.new()
+	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		outer.add_theme_constant_override("margin_" + side, 24 if side != "top" else 16)
+	root.add_child(outer)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	outer.add_child(col)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 16)
+	col.add_child(bar)
+	var back := button("‹ Back", 22)
+	back.custom_minimum_size = Vector2(150, 60)
+	bar.add_child(back)
+	var title := label(title_text, 32, TEXT)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF   # one line; wrapping inside a row squeezes it to letters
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	bar.add_child(title)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 14)
+	scroll.add_child(body)
+	return {"root": root, "body": body, "back": back}
+
+
+static func label(text: String, size := 20, color := TEXT) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.custom_minimum_size = Vector2(120, 0)   # never squeezed to one letter per line
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+static func section(text: String) -> Label:
+	var l := label(text.to_upper(), 17, MUTED)
+	l.add_theme_constant_override("line_spacing", 2)
+	return l
+
+
+static func button(text: String, size := 22, on_press := Callable()) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, ROW_H)
+	b.add_theme_font_size_override("font_size", size)
+	# Chosen options (toggle buttons) get a clear pink outline and pink text.
+	var picked := StyleBoxFlat.new()
+	picked.bg_color = Color(NEON, 0.14)
+	picked.border_color = NEON
+	picked.set_border_width_all(2)
+	picked.set_corner_radius_all(6)
+	b.add_theme_stylebox_override("pressed", picked)
+	b.add_theme_stylebox_override("hover_pressed", picked)
+	b.add_theme_color_override("font_pressed_color", NEON)
+	b.add_theme_color_override("font_hover_pressed_color", NEON)
+	if on_press.is_valid():
+		b.pressed.connect(on_press)
+	return b
+
+
+## Rounded card around some content.
+static func card() -> PanelContainer:
+	var p := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL
+	style.set_corner_radius_all(16)
+	style.set_content_margin_all(16)
+	p.add_theme_stylebox_override("panel", style)
+	return p
+
+
+## One choice out of several (privacy settings). `on_change(value)` runs when the player picks another.
+static func choice(options: Array, labels: Array, current: String, on_change: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var group := ButtonGroup.new()
+	for i in options.size():
+		var b := button(str(labels[i]), 19)
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = options[i] == current
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var value: String = options[i]
+		b.pressed.connect(func() -> void: on_change.call(value))
+		row.add_child(b)
+	return row
+
+
+## A short message line that screens reuse for errors and confirmations.
+static func set_message(l: Label, text: String, color := MUTED) -> void:
+	l.text = text
+	l.add_theme_color_override("font_color", color)
