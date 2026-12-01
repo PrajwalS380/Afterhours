@@ -57,4 +57,7 @@ declare namespace nkruntime {
     // recorded = keep a small "this id was deleted" record in Nakama's own tables.
     accountDeleteId(userId: string, recorded?: boolean): void;
   }
+  interface Initializer {
+    registerBeforeDeleteAccount(fn: BeforeHookFunction<any>): void;
+  }
 }

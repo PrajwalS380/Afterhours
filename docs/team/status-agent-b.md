@@ -21,7 +21,7 @@ Template:
   2. A lawyer should confirm the 180-day report retention (IT Rules 2021, Rule 3(1)(h)) before launch.
 - **For the Lead:**
   1. The confirmation screen ("type DELETE") and the **web deletion page** Google Play requires (ACC-009).
-  2. Nakama's own `DELETE /v2/account` would skip all of this cleanup. Please block it with a before-hook in `main.ts`, or let me add `registerBeforeDeleteAccount` in my block.
+  2. (Done myself, no action needed:) Nakama's own `DELETE /v2/account` now runs the same cleanup first. It's a before-delete hook in my block, checked against a local Nakama 3.42.0: deletion works and no orphaned storage is left.
 
 ## 2026-12-01 — B-4 Vouches and Chemistry v1
 - **Done** (PR #38). New RPCs:

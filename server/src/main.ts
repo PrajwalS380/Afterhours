@@ -49,6 +49,12 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   } catch (e) {
     logger.error("Social: before-update-account hook not registered: %s", String(e));
   }
+  // B-5: Nakama's own account deletion runs the social cleanup first.
+  try {
+    initializer.registerBeforeDeleteAccount(beforeDeleteAccountSocial);
+  } catch (e) {
+    logger.error("Social: before-delete-account hook not registered: %s", String(e));
+  }
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   logger.info("AFTERHOURS module %s loaded (device sign-in allowed: %s)", MODULE_VERSION, String(deviceAuthAllowed(ctx)));

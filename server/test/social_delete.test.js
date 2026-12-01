@@ -138,6 +138,18 @@ test("other players' own data is untouched, and deleting twice is harmless", () 
   assert.deepStrictEqual(call("account_delete", A, { confirm: "DELETE" }), { ok: true }, "a retry after a failure is fine");
 });
 
+test("Nakama's own account deletion (DELETE /v2/account) runs the same cleanup first", () => {
+  const F = "dddddddd-4444-4444-4444-000000000099";
+  call("username_set", F, { name: "viaNakama" });
+  call("privacy_set", F, { connection_requests: "everyone" });
+  call("connection_request", D, { target: F });
+  call("connection_respond", F, { request_id: call("connection_requests_incoming", F).requests[0].request_id, accept: true });
+  const data = {};
+  assert.strictEqual(sandbox.beforeDeleteAccountSocial(as(F), logger, nk, data), data, "lets Nakama go on deleting");
+  assert.deepStrictEqual(mentions(F), []);
+  assert.deepStrictEqual(call("connection_list", D).connections.filter((c) => c.user_id === F), []);
+});
+
 test("logs never contain ids or names", () => {
   const text = JSON.stringify(logs);
   assert.ok(text.indexOf("dddddddd") < 0);

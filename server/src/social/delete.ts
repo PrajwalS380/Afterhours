@@ -1,6 +1,7 @@
 // Delete account (Agent B task B-5: ACC-009). Decision D-109 (what is removed, what is kept and for how long).
 //
 //   account_delete {confirm: "DELETE"} → {ok}
+//   Nakama's own DELETE /v2/account runs the same cleanup first (before-delete-account hook).
 //
 // What happens, in order (safe to run again if something fails halfway):
 //   1. The player is removed from other people's social data: connections, waiting requests, "recently played",
@@ -23,6 +24,25 @@ function rpcAccountDelete(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   if (String(parseJson(payload).confirm || "") !== DELETE_CONFIRM) {
     throw Error("To delete your account, confirm with DELETE.");
   }
+  socDeleteSocialData(nk, me);
+  // 5. The account itself.
+  nk.accountDeleteId(me, false);
+  logger.info("account_delete: one account deleted");
+  return JSON.stringify({ ok: true });
+}
+
+// Nakama's own "delete my account" API (DELETE /v2/account) would skip all of the above: run the same cleanup
+// first, then let Nakama delete the account.
+function beforeDeleteAccountSocial(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, data: any): any {
+  if (ctx.userId) {
+    socDeleteSocialData(nk, ctx.userId);
+    logger.info("account_delete (Nakama API): social data removed first");
+  }
+  return data;
+}
+
+// Steps 1–4 (everything except deleting the Nakama account itself).
+function socDeleteSocialData(nk: nkruntime.Nakama, me: string): void {
   const now = socNow();
   socRemoveFromOthers(nk, me);
 
@@ -55,11 +75,6 @@ function rpcAccountDelete(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   // 4. Tombstone for the legal retention period of reports (no name, no other data).
   nk.storageWrite([{ collection: DELETED_ACCOUNTS, key: me, userId: SYSTEM_USER,
     value: { deletedAt: now, purgeAfter: now + REPORT_RETENTION_MS }, permissionRead: 0, permissionWrite: 0 }]);
-
-  // 5. The account itself.
-  nk.accountDeleteId(me, false);
-  logger.info("account_delete: one account deleted");
-  return JSON.stringify({ ok: true });
 }
 
 // Removes `me` from other players' social objects (step 1). Only objects that exist are touched.
