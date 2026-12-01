@@ -397,5 +397,11 @@ func discovery_browse(mode: String, cursor: Variant = null) -> Dictionary:
 	return await _rpc("discovery_browse", p)
 
 
+# ---------------------------------------------------------------- Memory Book (Agent B's B-21)
+
+func memory_book(with_user: String) -> Dictionary:
+	return await _rpc("memory_book", {"with": with_user})
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)
