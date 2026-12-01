@@ -9,6 +9,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
   initializer.registerRpc("find_match", rpcFindMatch);
   initializer.registerRpc("mm_cancel", rpcMmCancel);
+  initializer.registerRpc("ops_status", rpcOpsStatus);
   // Account gate (ACC-004/005): src/account.ts
   initializer.registerRpc("account_status", rpcAccountStatus);
   initializer.registerRpc("age_confirm", rpcAgeConfirm);

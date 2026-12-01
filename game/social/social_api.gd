@@ -356,5 +356,10 @@ func mod_appeal_decide(appeal_id: String, decision: String, note := "") -> Dicti
 	return await _rpc("mod_appeal_decide", {"appeal_id": appeal_id, "decision": decision, "note": note})
 
 
+## Live server status for admins (OPS-014): servers up, matches running, players, queue.
+func ops_status() -> Dictionary:
+	return await _rpc("ops_status")
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)
