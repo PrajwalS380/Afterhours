@@ -1,0 +1,77 @@
+class_name WeaponState
+extends RefCounted
+## The live state of one carried weapon: ammo, fire timing, reload and recoil (CBT-006).
+## Pure logic — no nodes — so the same rules run offline and on the server (T-19).
+
+var data: WeaponData
+var ammo := 0
+var reload_left := 0.0           ## s; > 0 while reloading
+var shots_fired := 0             ## total, used for the recoil pattern and deterministic spread
+var recoil := Vector2.ZERO       ## current view kick in degrees: x = up, y = right
+var _cooldown := 0.0             ## s until the next shot is allowed (can go negative to carry over)
+var _streak := 0                 ## shots in the current burst (recoil pattern position)
+var _fire_was_held := false
+
+
+func _init(weapon: WeaponData) -> void:
+	data = weapon
+	ammo = weapon.mag_size
+
+
+func is_reloading() -> bool:
+	return reload_left > 0.0
+
+
+func start_reload() -> void:
+	if not is_reloading() and ammo < data.mag_size:
+		reload_left = data.reload_time
+
+
+func cancel_reload() -> void:
+	reload_left = 0.0
+
+
+## Advances one tick. Returns how many shots go off this tick (0, 1, or more for fast weapons).
+func tick(fire_held: bool, dt: float) -> int:
+	var fire_pressed := fire_held and not _fire_was_held
+	_fire_was_held = fire_held
+
+	if is_reloading():
+		reload_left -= dt
+		if reload_left <= 0.0:
+			reload_left = 0.0
+			ammo = data.mag_size
+		_recover(dt)
+		return 0
+
+	_cooldown -= dt
+	var wants := fire_pressed if data.fire_mode == WeaponData.FireMode.SEMI else fire_held
+	var shots := 0
+	if wants:
+		if ammo == 0:
+			start_reload()   # auto-reload on empty trigger pull
+			return 0
+		# A shot can go off whenever the cooldown has run out; fast weapons may fire twice in one tick.
+		while _cooldown <= 0.0 and ammo > 0 and (shots == 0 or data.fire_mode == WeaponData.FireMode.AUTO):
+			shots += 1
+			ammo -= 1
+			_cooldown += data.shot_interval()
+		if _cooldown < -data.shot_interval():
+			_cooldown = 0.0
+	else:
+		_cooldown = maxf(_cooldown, 0.0)
+		_streak = 0
+		_recover(dt)
+	return shots
+
+
+## Adds the recoil of one shot. Same pattern every burst, so players can learn to control it.
+func add_shot_recoil() -> void:
+	shots_fired += 1
+	_streak += 1
+	var side := sin(_streak * 1.7) * data.recoil_horizontal_deg + sin(_streak * 0.45) * data.recoil_horizontal_deg * 0.6
+	recoil += Vector2(data.recoil_vertical_deg, side)
+
+
+func _recover(dt: float) -> void:
+	recoil = recoil.move_toward(Vector2.ZERO, data.recoil_recovery_deg_s * dt)

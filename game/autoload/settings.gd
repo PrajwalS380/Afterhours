@@ -8,7 +8,10 @@ const SETTINGS_PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"graphics": {"quality_tier": "auto"},
 	"audio": {"master_volume": 1.0},
-	"controls": {"gyro_enabled": false, "look_sensitivity": 1.0, "camera_view": "tpp"},
+	"controls": {
+		"look_sensitivity": 1.0, "ads_look_sensitivity": 0.7, "camera_view": "tpp",
+		"gyro_mode": "off", "gyro_sensitivity": 1.0, "gyro_ads_sensitivity": 1.0, "gyro_invert_y": false,
+	},
 }
 
 var _config := ConfigFile.new()

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/sim/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+id = "kestrel_ar"
+display_name = "Kestrel AR"
+fire_mode = 1
+rpm = 600.0
+damage = 30.0
+falloff_start = 40.0
+falloff_end = 120.0
+falloff_min = 0.7
+mag_size = 30
+reload_time = 2.3
+muzzle_velocity = 880.0
+max_range = 600.0
+hip_spread_deg = 2.6
+ads_spread_deg = 0.12
+move_spread_deg = 1.6
+recoil_vertical_deg = 0.55
+recoil_horizontal_deg = 0.35
+recoil_recovery_deg_s = 5.0
+ads_fov = 50.0
+ads_time = 0.2
+ads_move_factor = 0.65

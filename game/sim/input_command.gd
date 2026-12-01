@@ -5,7 +5,7 @@ extends RefCounted
 ## authoritative server, which applies the SAME rule (PlayerBody.apply_command) — so offline
 ## and online movement can never drift apart. Sent 30×/s, so it stays tiny (15 bytes).
 
-enum Flag { JUMP = 1, CROUCH = 2, SPRINT = 4 }
+enum Flag { JUMP = 1, CROUCH = 2, SPRINT = 4, FIRE = 8, ADS = 16, RELOAD = 32, SWITCH = 64 }
 
 var tick := 0
 var move := Vector2.ZERO   ## x = right, y = forward, each -1..1

@@ -33,7 +33,40 @@ func _ready() -> void:
 		range_scene.player.apply_command(c, 1.0 / 30.0)
 	await _frames(10)
 	_save(out.path_join(view + "_walked.png"))
+	if str(args.get("scenario", "")) == "shoot":
+		await _shoot(range_scene, out, view)
 	get_tree().quit()
+
+
+## Shoots the 25 m dummy: once from the hip (TPP/FPP), once aiming down sights mid-burst.
+func _shoot(range_scene: Node, out: String, view: String) -> void:
+	var body: PlayerBody = range_scene.player
+	body.global_position = range_scene.SPAWN
+	body.reset_physics_interpolation()
+	var target: Vector3 = range_scene.SPAWN + Vector3(2.0, 1.25, -25.0)
+	var d: Vector3 = (target - body.eye_position()).normalized()
+	var aim := Vector2(atan2(-d.x, -d.z), asin(d.y))
+	range_scene.controller.yaw = aim.x
+	range_scene.controller.pitch = aim.y
+	for phase in [["hip", 0], ["ads", InputCommand.Flag.ADS]]:
+		for i in 14:
+			await get_tree().physics_frame
+			var c := InputCommand.new()
+			c.tick = 1000 + i
+			c.yaw = aim.x
+			c.pitch = aim.y
+			c.buttons = phase[1] | (InputCommand.Flag.FIRE if i >= 8 else 0)
+			body.apply_command(c, 1.0 / 30.0)
+			range_scene.controller.yaw = aim.x
+			range_scene.controller.pitch = aim.y
+		await _frames(2)
+		_save(out.path_join("%s_shoot_%s.png" % [view, phase[0]]))
+		for i in 30:   # let go, recover, reload
+			await get_tree().physics_frame
+			var c := InputCommand.new()
+			c.yaw = aim.x
+			c.pitch = aim.y
+			body.apply_command(c, 1.0 / 30.0)
 
 
 func _frames(n: int) -> void:
