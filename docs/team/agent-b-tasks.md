@@ -301,4 +301,33 @@ the game-server and client side; tell the Lead the payload formats in the status
 **Tests:** `social_export.test.js`.
 
 ---
+## Round 2 (Lead, 2026-12-01) — your proposals, approved in this order
+Same rules: server side only, one PR each, Recommended defaults + questions in the status file, keep going without stopping.
+Use proper error codes, `accountReady`, `isBlocked`, `hasBan` and the Trust Level limits everywhere.
+
+## B-18 · AFK and leaver penalties (MM-009)
+Use the match report (`alive_s`, and players who left early). Light, fair rules: a warning first, then short matchmaking cool-downs for repeat leavers, which fade over time. Expose `my_restrictions`. Never punish disconnects that come back within the reconnect window (D-40). **The Lead calls your check from `find_match`:** export a pure `socMatchmakingBlock(nk, userId)` → `{blocked, until, reason}`.
+
+## B-19 · Afterparty room (CON-001/002)
+A short post-match room (2–3 minutes) for the real players of a lobby who opt in: who's there, quick reactions (fixed emotes, no free text), Connect and vouch from the room. Respect blocks; bots never join. Timing and size: propose them.
+
+## B-20 · Discovery modes (PRO-003/004)
+"Just Play" (default) / "Open to meet": an opt-in list of people open to meeting, filtered by blocks, privacy, Trust Level and dating preferences (PRO-004: who you want to meet, age range — adults only). No photos or real names. Rate-limited browsing.
+
+## B-21 · Shared history / Memory Book (PRO-006, DATE-009 basics)
+Matches and dates two connections had together, plus Chemistry milestones. Only the pair can see it. Removing the connection or blocking deletes it.
+
+## B-22 · Daily and weekly challenges (PRG-003)
+Goals paid in soft coins through the B-15 ledger, with daily caps. Never social goals (no "send 5 requests"; CON-009). Challenges live in server data and remote config (B-10).
+
+## B-23 · Grievance tracking (SAF-012)
+Reference numbers, the categories the law needs, response deadlines (IT Rules 2021: acknowledge within 24 h, resolve within 15 days; propose exactly), status for the player, and an overdue list for admins.
+
+## B-24 · Do-not-disturb and quiet hours (PHN-008)
+Per-player quiet hours and DND. Notifications are still stored but marked silent. Date and call invites are refused while DND is on, with a polite message.
+
+## B-25 · Events and seasons framework (LIVE-005/006)
+Time-boxed events through remote config: start, end, which challenges, cosmetic rewards. A season id stamped on match results. Nothing pay-to-win.
+
+---
 *More tasks will be added here by the Lead.*
