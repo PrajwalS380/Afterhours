@@ -1,0 +1,161 @@
+// Wallet and cosmetic store, TEST MODE: soft coins only, no real money (Agent B task B-15: ECO-001, ECO-002, ECO-005,
+// ECO-006, ECO-007). Decision D-124.
+//
+//   wallet_get            → {balance, ledger: [{at, change, reason}]}     your own only
+//   coins_claim_daily     → {ok, added, balance}                          once a day
+//   store_list            → {items, featured, owned, balance}
+//   store_buy {item_id}   → {ok, balance, owned}
+// Coins from matches are added by match_result (B-8), once per match, with a daily cap.
+//
+// Money rules (D-10, ECO-006/007): cosmetics only; no item can change gameplay, matchmaking, visibility, connections
+// or reveal levels; no random rewards; NO gifting, trading or transfer endpoints exist; coins are never redeemable.
+// Buying coins with real money (ECO-003) needs Google Play Console (owner buys it later): not here.
+//
+// The wallet is Nakama's own: only server code can change it, it refuses a negative balance, and Nakama keeps a
+// ledger row (with our reason and source) for every change (ECO-001).
+
+const COIN = "after_coins";
+const DAILY_CLAIM = 10;
+const MATCH_COINS_PER_DAY = 150;           // D-124: cap on coins from matches per day
+const COIN_TYPES = ["outfit", "hair", "accessory", "weapon_skin", "emote", "frame", "pass"];
+const CATALOG_FIELDS = ["id", "type", "name", "price"];    // ECO-006: the ONLY fields an item may have (no stats)
+
+// Fictional, cosmetic-only items (D-16). Prices are placeholders until playtest data (gate G4).
+const CATALOG: { [key: string]: any }[] = [
+  { id: "outfit_rain_jacket_pink", type: "outfit", name: "Rain Jacket — Neon Pink", price: 300 },
+  { id: "outfit_harbour_hoodie", type: "outfit", name: "Harbour Hoodie", price: 250 },
+  { id: "outfit_night_market_tee", type: "outfit", name: "Night Market Tee", price: 120 },
+  { id: "hair_undercut_teal", type: "hair", name: "Undercut — Teal Dye", price: 150 },
+  { id: "hair_braid_silver", type: "hair", name: "Silver Braid", price: 150 },
+  { id: "acc_round_glasses", type: "accessory", name: "Round Glasses", price: 80 },
+  { id: "acc_sodium_cap", type: "accessory", name: "Sodium-Light Cap", price: 90 },
+  { id: "skin_vesper_chrome", type: "weapon_skin", name: "Vesper 9 — Chrome", price: 200 },
+  { id: "skin_kestrel_rainwash", type: "weapon_skin", name: "Kestrel AR — Rainwash", price: 220 },
+  { id: "emote_slow_clap", type: "emote", name: "Slow Clap", price: 60 },
+  { id: "emote_umbrella_twirl", type: "emote", name: "Umbrella Twirl", price: 90 },
+  { id: "frame_neon_border", type: "frame", name: "Neon Border", price: 100 },
+];
+
+// ECO-006 guard: an item is sellable only if it has exactly the cosmetic fields and a cosmetic type.
+function socItemIsCosmetic(item: { [key: string]: any }): boolean {
+  for (const field in item) {
+    if (CATALOG_FIELDS.indexOf(field) < 0) {
+      return false;
+    }
+  }
+  return COIN_TYPES.indexOf(String(item.type)) >= 0 && Number(item.price) > 0 && Math.floor(Number(item.price)) === Number(item.price);
+}
+
+function socCatalog(): { [key: string]: any }[] {
+  return CATALOG.filter(socItemIsCosmetic);
+}
+
+function socBalance(nk: nkruntime.Nakama, userId: string): number {
+  let w: any = nk.accountGetId(userId).wallet;
+  if (typeof w === "string") {
+    w = JSON.parse(w || "{}");
+  }
+  return Number((w || {})[COIN] || 0);
+}
+
+// Adds (or removes, if negative) coins with a reason. Nakama refuses a negative balance: returns false then.
+function socCoins(nk: nkruntime.Nakama, userId: string, change: number, reason: string, source: string): boolean {
+  try {
+    const changes: { [currency: string]: number } = {};
+    changes[COIN] = change;
+    nk.walletUpdate(userId, changes, { reason: reason, source: source }, true);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// ECO-002: coins for a finished match (called by match_result for players seeing this match for the first time).
+// D-124: 10 for playing, +15 for extracting, +10 / +5 for 1st / 2nd place; at most 150 a day from matches.
+function socMatchCoins(nk: nkruntime.Nakama, r: SocResult, matchId: string, now: number): void {
+  let coins = 10 + (r.extracted ? 15 : 0) + (r.placement === 1 ? 10 : r.placement === 2 ? 5 : 0);
+  const day = socDay(now);
+  let allowed = 0;
+  socUpdate(nk, [{ userId: r.user_id, key: "earned", edit: function (v) {
+    const used = v.day === day ? Number(v.matches || 0) : 0;
+    allowed = Math.max(0, Math.min(coins, MATCH_COINS_PER_DAY - used));
+    v.day = day;
+    v.matches = used + allowed;
+  } }]);
+  if (allowed > 0) {
+    socCoins(nk, r.user_id, allowed, "match", matchId);
+  }
+}
+
+function rpcWalletGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  const listed = nk.walletLedgerList(me, 20);
+  const ledger = (listed.items || []).map(function (it) {
+    return { at: Number(it.createTime) * 1000, change: Number((it.changeset || {})[COIN] || 0),
+      reason: String((it.metadata || {}).reason || "") };
+  });
+  return JSON.stringify({ balance: socBalance(nk, me), ledger: ledger });
+}
+
+function rpcCoinsClaimDaily(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  const day = socDay(socNow());
+  let fresh = false;
+  socUpdate(nk, [{ userId: me, key: "earned", edit: function (v) {
+    fresh = v.claimed !== day;
+    v.claimed = day;
+  } }]);
+  if (!fresh) {
+    throw socError("Already claimed today. Come back tomorrow.", 8);
+  }
+  socCoins(nk, me, DAILY_CLAIM, "daily", day);
+  return JSON.stringify({ ok: true, added: DAILY_CLAIM, balance: socBalance(nk, me) });
+}
+
+// Featured items: server-driven (remote config value store_featured, B-10), else a daily rotation of 3.
+function socFeatured(nk: nkruntime.Nakama): string[] {
+  const items = socCatalog();
+  const fromConfig = (socConfig(nk).values || {}).store_featured;
+  if (socIsArray(fromConfig)) {
+    return fromConfig.map(function (x: any) { return String(x); }).filter(function (id: string) {
+      return items.some(function (it) { return it.id === id; });
+    });
+  }
+  const start = socHash(socDay(socNow()), items.length);
+  return [0, 1, 2].map(function (i) { return items[(start + i * 4) % items.length].id; });
+}
+
+function rpcStoreList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  return JSON.stringify({ items: socCatalog(), featured: socFeatured(nk), owned: socRead(nk, me, "cosmetics").owned || [],
+    balance: socBalance(nk, me), test_mode: true });
+}
+
+function rpcStoreBuy(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  const id = String(parseJson(payload).item_id || "");
+  const item = socCatalog().filter(function (it) { return it.id === id; })[0];
+  if (!item) {
+    throw socError("That item isn't in the store.", 5);
+  }
+  const owned: string[] = socRead(nk, me, "cosmetics").owned || [];
+  if (owned.indexOf(id) >= 0) {
+    throw socError("You already own this.", 7);
+  }
+  if (!socCoins(nk, me, -Number(item.price), "buy", id)) {
+    throw socError("Not enough coins.", 8);
+  }
+  try {
+    socUpdate(nk, [{ userId: me, key: "cosmetics", edit: function (v) {
+      const list: string[] = socIsArray(v.owned) ? v.owned : [];
+      if (list.indexOf(id) < 0) {
+        list.push(id);
+      }
+      v.owned = list;
+    } }]);
+  } catch (e) {
+    socCoins(nk, me, Number(item.price), "refund", id);   // never take coins without giving the item
+    throw socError("Couldn't finish the purchase. Your coins were returned.", 3);
+  }
+  return JSON.stringify({ ok: true, balance: socBalance(nk, me), owned: socRead(nk, me, "cosmetics").owned || [] });
+}

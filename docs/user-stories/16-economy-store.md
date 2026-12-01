@@ -5,12 +5,14 @@ As the platform, I want every coin change recorded in an append-only ledger so t
 - Priority: P0 · Stage: 4
 - AC:
   - Nakama wallet + ledger entries with reason, source, timestamp; no client-side balance changes.
+  - *(Agent B, B-15: server side done — Nakama wallet with reason/source on every change, `wallet_get` (D-124).)*
 
 ### ECO-002 — Earn free coins
 As a player, I want to earn AFTER COINS from play, logins and events so that I can get cosmetics without paying.
 - Priority: P0 · Stage: 4
 - AC:
   - Sources and caps defined in data; single-player caps enforced (SP-005).
+  - *(Agent B, B-15: match coins (daily cap 150) + daily claim (D-124). Single-player caps when Bot Practice reports results.)*
 
 ### ECO-003 — Buy coins
 As a player, I want to buy coin packs through Google Play so that purchases are safe.
@@ -31,6 +33,7 @@ As a player, I want a store with outfits, hair, weapon skins and emotes so that 
 - AC:
   - Exact item shown with preview on my avatar; price in coins; no random rewards.
   - Rotating featured items, server-driven.
+  - *(Agent B, B-15: server side done — `store_list`, `store_buy` (test mode, soft coins), featured from remote config (D-124).)*
 
 ### ECO-006 — No pay-to-win guard
 As a player, I want guarantees that money never buys power or people so that the game stays fair.
@@ -38,12 +41,14 @@ As a player, I want guarantees that money never buys power or people so that the
 - AC:
   - Store catalog schema has no stat fields; review checklist for every new item.
   - No items affecting matchmaking, visibility, connections or Reveal Levels.
+  - *(Agent B, B-15: enforced in code + test: only id/type/name/price and cosmetic types are sellable (D-124).)*
 
 ### ECO-007 — No gifting or trading at launch
 As the platform, I want coins and items non-transferable so that scams and money-game risks are avoided.
 - Priority: P0 · Stage: 4
 - AC:
   - No trade/gift endpoints exist; coins never redeemable for money.
+  - *(Agent B, B-15: a test checks no such endpoint exists (D-124).)*
 
 ### ECO-008 — Date spot & couple cosmetics
 As a pair, we want optional themes and couple outfits so that we can personalize dates.
