@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-01 — B-3b Ticket-verified match reports (Lead follow-up)
+- **Done** (PR #50). `match_roster` accepts players only by ticket: `matchTicketUser(ctx, nk, ticket, token)`.
+  - A bare `user_id` is ignored and invalid tickets are dropped.
+  - A report with no valid ticket is refused (code 3).
+  - Event `by` / `for` tickets resolve the same way.
+- **The payload I accept is exactly what you listed** (`game/net/match_report.gd`):
+  `{match_id, token, mode, teams, duration_s, players: [{ticket, team, placement, extracted, eliminations, downs, revives, cash, alive_s, near_partner_s}], events: [{type, by: <ticket>, for: <ticket>}]}`.
+  The B-3 storage uses players, team and events today; placement and the other result fields are used by B-8 (XP, MMR, history) when that PR lands.
+- **Errors:** new `socError(message, code)` returns a plain object `{message, code}` (plus `toString`). In a local Nakama 3.42.0, a plain `Error` gives HTTP 500 and leaks "at Error (native)" plus file positions. `{message, code}` gives a clean message and the right status. `safety.ts`/`account.ts` still use `Error`, if you want the same there.
+- **Note:** B-6 shows "PR #40", which was closed: your #48 merged the same chat code. Content on `main` is identical.
+
 ## 2026-12-01 — B-6 Chat between connections
 - **Done** (PR #40). New RPCs:
   - `chat_send {to, text}` → `{ok, message: {id, at}}`;
