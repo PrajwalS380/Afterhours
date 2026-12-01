@@ -236,6 +236,7 @@ the game-server and client side; tell the Lead the payload formats in the status
 **Tests:** `social_trust_level.test.js`.
 
 ## B-13 · Reveal levels engine + number sharing (server rules only)
+**Status:** Done — PR #65
 **Stories:** TRU-005, TRU-006, TRU-008 (`12-trust-chemistry-reveal.md`); PHN-007 (`13-phone.md`).
 
 **Build:**
