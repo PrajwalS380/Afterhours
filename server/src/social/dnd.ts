@@ -65,11 +65,11 @@ function socParseHhmm(v: any): number {
 }
 
 function rpcDndGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  return JSON.stringify(socDndView(socDndSettings(nk, requireUser(ctx))));
+  return JSON.stringify(socDndView(socDndSettings(nk, socMe(ctx, nk))));
 }
 
 function rpcDndSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const req = parseJson(payload);
   const now = socNow();
   const changes: { [key: string]: any } = {};

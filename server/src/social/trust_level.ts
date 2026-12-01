@@ -115,7 +115,7 @@ function socTrustNeeds(f: SocTrustFacts, level: number): { level: number; needs:
 }
 
 function rpcTrustGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const f = socTrustFacts(nk, me);
   const level = socLevelFromFacts(f);
   const gates: { [gate: string]: boolean } = {};

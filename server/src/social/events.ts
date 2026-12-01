@@ -104,7 +104,7 @@ function socEventsFromMatch(nk: nkruntime.Nakama, r: SocResult, matchEvents: any
 }
 
 function rpcEventsGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const now = socNow();
   const tuning = socTuning(nk);
   const mine = socRead(nk, me, "events");
@@ -123,7 +123,7 @@ function rpcEventsGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
 }
 
 function rpcEventClaim(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const req = parseJson(payload);
   const now = socNow();
   const e = socEvents(nk, socTuning(nk), now).filter(function (x) { return x.active && x.id === String(req.event_id || ""); })[0];

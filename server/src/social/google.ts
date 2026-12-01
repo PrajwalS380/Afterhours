@@ -24,7 +24,7 @@ function beforeAuthenticateGoogleSocial(ctx: nkruntime.Context, logger: nkruntim
 }
 
 function rpcAccountLinkGoogle(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   if (!socGoogleAllowed(ctx)) {
     throw socError("Google sign-in isn't switched on yet.", 9);
   }

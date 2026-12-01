@@ -90,7 +90,7 @@ function socEventKey(ev: any): string {
 }
 
 function rpcTrack(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const events: any[] = parseJson(payload).events;
   if (!socIsArray(events)) {
     throw socError("No events.", 3);
@@ -142,7 +142,7 @@ function socIsAdmin(nk: nkruntime.Nakama, userId: string, ctx?: nkruntime.Contex
 }
 
 function socRequireAdmin(ctx: nkruntime.Context, nk: nkruntime.Nakama): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   if (!socIsAdmin(nk, me, ctx)) {
     throw socError("Not allowed.", 7);
   }
@@ -200,7 +200,7 @@ function socFeatureOn(nk: nkruntime.Nakama, userId: string, name: string): boole
 }
 
 function rpcConfigGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const c = socConfig(nk);
   const flags: { [name: string]: boolean } = {};
   for (const name in c.flags || {}) {

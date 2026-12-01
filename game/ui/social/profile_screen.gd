@@ -93,6 +93,7 @@ func _build() -> void:
 			func(value: String) -> void: set_privacy(key, value)))
 
 	await _build_dnd()
+	await _build_language()
 
 	_body.add_child(UiKit.section("Optional (ACC-005)"))
 	var st: Dictionary = await api.account_status() if api.has_method("account_status") else {"ok": false}
@@ -187,6 +188,28 @@ func set_dnd(fields: Dictionary) -> void:
 		dnd = r.data
 	UiKit.set_message(_message, ("Saved. Do not disturb is on right now." if r.data.get("active", false) else "Saved.") if r.ok else r.error,
 		UiKit.OK if r.ok else UiKit.BAD)
+
+
+# ---------------------------------------------------------------- language (Agent B's B-30)
+
+const LANGS := ["en", "hi", "hinglish"]
+const LANG_LABELS := ["English", "Hindi", "Hinglish"]
+
+
+func _build_language() -> void:
+	if not api.has_method("language_get"):
+		return
+	var r: Dictionary = await api.language_get()
+	if not r.ok:
+		return
+	_body.add_child(UiKit.section("Language"))
+	_body.add_child(UiKit.label("Messages from our server (for example why something can't be done). The rest of the app stays in English for now.", 17, UiKit.MUTED))
+	_body.add_child(UiKit.choice(LANGS, LANG_LABELS, str(r.data.get("lang", "en")), func(value: String) -> void: await set_language(value)))
+
+
+func set_language(lang: String) -> void:
+	var r: Dictionary = await api.language_set(lang)
+	UiKit.set_message(_message, "Saved." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
 
 
 func set_privacy(key: String, value: String) -> void:

@@ -99,7 +99,7 @@ function socAfterpartyView(nk: nkruntime.Nakama, room: { [key: string]: any }, m
 }
 
 function socAfterpartyMe(ctx: nkruntime.Context, nk: nkruntime.Nakama): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);                       // B-0: shows other people
   socRequireNoBan(nk, me, "connections");        // B-11: a social restriction keeps you out of rooms
   return me;
@@ -185,7 +185,7 @@ function rpcAfterpartyReact(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
 }
 
 function rpcAfterpartyLeave(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);                   // leaving is always allowed
+  const me = socMe(ctx, nk);                   // leaving is always allowed
   const room = socAfterpartyRoom(nk, payload);
   socUpdate(nk, [{ collection: AFTERPARTY, userId: SYSTEM_USER, key: String(room.match_id), edit: function (v) {
     v.members = (socIsArray(v.members) ? v.members : []).filter(function (m: any) { return m.user !== me; });

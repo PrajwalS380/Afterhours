@@ -166,6 +166,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // B-29: vouch and Chemistry abuse checks (moderator list).
   initializer.registerRpc("mod_trust_flags", rpcModTrustFlags);
   initializer.registerRpc("mod_trust_flag_clear", rpcModTrustFlagClear);
+  // B-30: server messages in English, Hindi and Hinglish.
+  initializer.registerRpc("language_get", rpcLanguageGet);
+  initializer.registerRpc("language_set", rpcLanguageSet);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.

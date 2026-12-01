@@ -466,5 +466,15 @@ func beta_my_codes() -> Dictionary:
 	return await _rpc("beta_my_codes")
 
 
+# ---------------------------------------------------------------- Language (Agent B's B-30)
+
+func language_get() -> Dictionary:
+	return await _rpc("language_get")
+
+
+func language_set(lang: String) -> Dictionary:
+	return await _rpc("language_set", {"lang": lang})
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)

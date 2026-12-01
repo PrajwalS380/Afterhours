@@ -71,12 +71,12 @@ function socBetaCreate(nk: nkruntime.Nakama, by: string, kind: string, uses: num
 }
 
 function rpcBetaStatus(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   return JSON.stringify({ gate_on: socBetaGateOn(nk), redeemed: Number(socRead(nk, me, "beta").redeemed_at || 0) > 0 });
 }
 
 function rpcBetaRedeem(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);                    // before accountReady: this is how a new account gets in
+  const me = socMe(ctx, nk);                    // before accountReady: this is how a new account gets in
   if (Number(socRead(nk, me, "beta").redeemed_at || 0) > 0) {
     return JSON.stringify({ ok: true });
   }
@@ -127,7 +127,7 @@ function rpcBetaRedeem(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
 }
 
 function rpcBetaMyCodes(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   if (!accountReady(nk, me)) {
     throw socError("Confirm your age and accept the terms first.", 7);
   }

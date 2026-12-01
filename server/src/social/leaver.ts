@@ -93,14 +93,14 @@ function socMatchmakingBlock(nk: nkruntime.Nakama, userId: string): { blocked: b
       }
     }
     return { blocked: true, until: Math.max(until, 0), reason: "ban",
-      message: "Matchmaking is paused on your account. See your account notices." };
+      message: socT("Matchmaking is paused on your account. See your account notices.") };
   }
   const rules = socLeaverRules(socTuning(nk));
   const until = socLeaverCooldown(socActiveStrikes(socRead(nk, userId, "leaver"), now, rules), rules);
   if (until > now) {
     const minutes = Math.ceil((until - now) / 60000);
     return { blocked: true, until: until, reason: "leaver",
-      message: "You left recent matches early, so you can queue again in " + minutes + " minute" + (minutes === 1 ? "" : "s") + "." };
+      message: socT("You left recent matches early, so you can queue again in " + minutes + " minute" + (minutes === 1 ? "" : "s") + ".") };
   }
   return { blocked: false, until: 0, reason: "", message: "" };
 }

@@ -20,7 +20,7 @@ const REPORT_RETENTION_MS = 180 * SOC_DAY_MS;            // D-109: IT Rules 2021
 const SAFETY_KEYS = ["blocks", "mutes", "report_log"];  // the player's own lists in safety.ts storage
 
 function rpcAccountDelete(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   if (String(parseJson(payload).confirm || "") !== DELETE_CONFIRM) {
     throw socError("To delete your account, confirm with DELETE.", 3);
   }

@@ -79,7 +79,7 @@ function socCrewView(nk: nkruntime.Nakama, c: { [key: string]: any }, viewer: st
 }
 
 function rpcCrewCreate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   const req = parseJson(payload);
   socRequireNoBan(nk, me, "connections");
@@ -112,7 +112,7 @@ function rpcCrewCreate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
 }
 
 function rpcCrewGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   const id = String(parseJson(payload).crew_id || "");
   const c = id === "" ? socMyCrew(nk, me) : socCrew(nk, id);
@@ -135,7 +135,7 @@ function socCrewAdd(nk: nkruntime.Nakama, crewId: string, user: string): void {
 }
 
 function rpcCrewJoin(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   socRequireNoBan(nk, me, "connections");
   const c = socCrew(nk, String(parseJson(payload).crew_id || ""));
@@ -169,7 +169,7 @@ function socCrewManager(nk: nkruntime.Nakama, me: string): { [key: string]: any 
 }
 
 function rpcCrewRequests(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   const c = socCrewManager(nk, me);
   const reqs = (c.requests || []).filter(function (r: any) { return !isBlocked(nk, me, r.user); });
@@ -179,7 +179,7 @@ function rpcCrewRequests(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
 }
 
 function rpcCrewRequestRespond(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   const req = parseJson(payload);
   const c = socCrewManager(nk, me);
@@ -196,7 +196,7 @@ function rpcCrewRequestRespond(ctx: nkruntime.Context, logger: nkruntime.Logger,
 }
 
 function rpcCrewInvite(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   const target = targetFrom(payload, me);
   const c = socCrewManager(nk, me);
@@ -217,7 +217,7 @@ function rpcCrewInvite(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
 }
 
 function rpcCrewInviteRespond(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   const req = parseJson(payload);
   const crewId = String(req.crew_id || "");
@@ -265,7 +265,7 @@ function socCrewRemove(nk: nkruntime.Nakama, c: { [key: string]: any }, user: st
 }
 
 function rpcCrewLeave(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const c = socMyCrew(nk, me);
   if (!c) {
     throw socError("You're not in a crew.", 7);
@@ -275,7 +275,7 @@ function rpcCrewLeave(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
 }
 
 function rpcCrewKick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   const user = targetFrom(JSON.stringify({ target: parseJson(payload).user }), me);
   const c = socCrewManager(nk, me);
@@ -289,7 +289,7 @@ function rpcCrewKick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
 }
 
 function rpcCrewRole(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   const req = parseJson(payload);
   const user = targetFrom(JSON.stringify({ target: req.user }), me);
@@ -312,7 +312,7 @@ function rpcCrewRole(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
 }
 
 function rpcCrewMakeLeader(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   const user = targetFrom(JSON.stringify({ target: parseJson(payload).user }), me);
   const c = socMyCrew(nk, me);
@@ -330,7 +330,7 @@ function rpcCrewMakeLeader(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
 }
 
 function rpcCrewEdit(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   const req = parseJson(payload);
   const c = socCrewManager(nk, me);
@@ -350,7 +350,7 @@ function rpcCrewEdit(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
 // ---------------------------------------------------------------- crew chat (CRW-003, same rules as B-6)
 
 function rpcCrewChatSend(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   const c = socMyCrew(nk, me);
   if (!c) {
@@ -373,7 +373,7 @@ function rpcCrewChatSend(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
 }
 
 function rpcCrewChatHistory(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   const c = socMyCrew(nk, me);
   if (!c) {

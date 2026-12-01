@@ -1,0 +1,248 @@
+// Server messages in English, Hindi and Hinglish (Agent B task B-30, Stage 5 groundwork). Decision D-140.
+//
+//   language_get              → {lang}
+//   language_set {lang}       → {ok, lang}        "en" (default) | "hi" (Hindi) | "hinglish"
+//
+// Every player-facing refusal goes through socError (common.ts), which looks the English text up here and answers in
+// the player's language. The language comes from the session variable `lang` (if the app sends one at sign-in), else
+// from language_set. Anything not in the table, and every admin-only message, stays in English (the fallback).
+// Messages with a number keep it: their templates use {n}. Native-speaker review is an owner question.
+//
+// How the language is known: player RPCs start with socMe(ctx, nk) (instead of requireUser) which notes who is
+// asking for this request. The note is used for 5 seconds at most, so a reused runtime never applies one player's
+// language to another request for long; an unknown language falls back to English.
+
+const SOC_LANGS = ["en", "hi", "hinglish"];
+
+let socLangNow: { nk: nkruntime.Nakama; user: string; vars: { [key: string]: string }; at: number; lang?: string } | null = null;
+
+function socMe(ctx: nkruntime.Context, nk: nkruntime.Nakama): string {
+  socLangNow = { nk: nk, user: String(ctx.userId || ""), vars: (ctx as any).vars || {}, at: Date.now() };
+  return requireUser(ctx);
+}
+
+function socLang(): string {
+  const n = socLangNow;
+  if (!n || Date.now() - n.at > 5000) {
+    return "en";
+  }
+  if (n.lang) {
+    return n.lang;
+  }
+  let lang = String(n.vars.lang || "");
+  if (SOC_LANGS.indexOf(lang) < 0 && n.user !== "") {
+    try {
+      lang = String(socRead(n.nk, n.user, "settings").lang || "");
+    } catch (e) {
+      lang = "";
+    }
+  }
+  n.lang = SOC_LANGS.indexOf(lang) >= 0 ? lang : "en";
+  return n.lang;
+}
+
+// [English, Hindi, Hinglish]. {n} = a number or date kept from the English text.
+const SOC_MESSAGES: string[][] = [
+  ["A crew already has that name.", "इस नाम की क्रू पहले से है।", "Is naam ki crew pehle se hai."],
+  ["Already claimed today. Come back tomorrow.", "आज का इनाम ले चुके हो। कल फिर आना।", "Aaj ka reward le liya. Kal phir aana."],
+  ["Already claimed.", "पहले ही ले चुके हो।", "Pehle hi le liya hai."],
+  ["Already in your crew.", "पहले से तुम्हारी क्रू में है।", "Pehle se tumhari crew mein hai."],
+  ["Already in your party.", "पहले से तुम्हारी पार्टी में है।", "Pehle se tumhari party mein hai."],
+  ["Busy right now. Try again.", "अभी व्यस्त है। फिर से कोशिश करो।", "Abhi busy hai. Phir try karo."],
+  ["Change your username in the game.", "यूज़रनेम गेम के अंदर ही बदलो।", "Username game ke andar hi badlo."],
+  ["Confirm your age and accept the terms first.", "पहले अपनी उम्र कन्फ़र्म करो और शर्तें मानो।", "Pehle apni age confirm karo aur terms accept karo."],
+  ["Connection list is full.", "कनेक्शन लिस्ट भर गई है।", "Connection list full ho gayi hai."],
+  ["Couldn't finish the purchase. Your coins were returned.", "ख़रीदारी पूरी नहीं हुई। तुम्हारे कॉइन वापस कर दिए गए।", "Purchase poori nahi hui. Tumhare coins wapas kar diye."],
+  ["Date connections come later.", "डेट कनेक्शन बाद में आएँगे।", "Date connections baad mein aayenge."],
+  ["Date not found.", "डेट नहीं मिली।", "Date nahi mili."],
+  ["Dates aren't available for you right now.", "अभी तुम्हारे लिए डेट्स उपलब्ध नहीं हैं।", "Abhi tumhare liye dates available nahi hain."],
+  ["Dates open at Trust Level {n}. Check Trust in your profile to see how.", "डेट्स ट्रस्ट लेवल {n} पर खुलती हैं। कैसे, ये प्रोफ़ाइल में ट्रस्ट में देखो।", "Dates Trust Level {n} pe khulti hain. Kaise, ye profile mein Trust mein dekho."],
+  ["Dating isn't available for you right now.", "अभी तुम्हारे लिए डेटिंग उपलब्ध नहीं है।", "Abhi tumhare liye dating available nahi hai."],
+  ["Describe it in 1 to 30 characters.", "1 से 30 अक्षरों में बताओ।", "1 se 30 characters mein batao."],
+  ["Describe the problem in 10 to 2,000 characters.", "समस्या 10 से 2,000 अक्षरों में बताओ।", "Problem 10 se 2,000 characters mein batao."],
+  ["Enter a phone number with 10 to 15 digits.", "10 से 15 अंकों का फ़ोन नंबर डालो।", "10 se 15 digits ka phone number daalo."],
+  ["Google sign-in isn't switched on yet.", "Google साइन-इन अभी चालू नहीं है।", "Google sign-in abhi on nahi hai."],
+  ["Leave your crew first.", "पहले अपनी क्रू छोड़ो।", "Pehle apni crew chhodo."],
+  ["Matchmaking is paused on your account. See your account notices.", "तुम्हारे अकाउंट पर मैचमेकिंग रुकी है। अकाउंट नोटिस देखो।", "Tumhare account pe matchmaking ruki hai. Account notices dekho."],
+  ["Meeting new people isn't available for you right now.", "अभी तुम्हारे लिए नए लोगों से मिलना उपलब्ध नहीं है।", "Abhi tumhare liye naye logon se milna available nahi hai."],
+  ["Messages can be 1 to {n} characters.", "मैसेज 1 से {n} अक्षरों का हो सकता है।", "Message 1 se {n} characters ka ho sakta hai."],
+  ["Messages can be up to {n} characters.", "मैसेज ज़्यादा से ज़्यादा {n} अक्षरों का हो सकता है।", "Message zyada se zyada {n} characters ka ho sakta hai."],
+  ["No other challenge is available.", "कोई और चैलेंज उपलब्ध नहीं है।", "Koi aur challenge available nahi hai."],
+  ["Not allowed.", "इसकी अनुमति नहीं है।", "Iski permission nahi hai."],
+  ["Not enough coins.", "कॉइन कम हैं।", "Coins kam hain."],
+  ["Not finished yet.", "अभी पूरा नहीं हुआ।", "Abhi poora nahi hua."],
+  ["Not found.", "नहीं मिला।", "Nahi mila."],
+  ["Nothing to mark as read.", "पढ़ा हुआ करने के लिए कुछ नहीं है।", "Read mark karne ke liye kuch nahi hai."],
+  ["Numbers can be shared only at reveal level 5.", "नंबर सिर्फ़ रिवील लेवल 5 पर शेयर हो सकते हैं।", "Number sirf reveal level 5 pe share ho sakte hain."],
+  ["Once shared, your number can't be taken back. Confirm to continue.", "एक बार शेयर करने के बाद नंबर वापस नहीं लिया जा सकता। आगे बढ़ने के लिए कन्फ़र्म करो।", "Ek baar share karne ke baad number wapas nahi liya ja sakta. Aage badhne ke liye confirm karo."],
+  ["Only the crew leader and officers can do that.", "ये सिर्फ़ क्रू लीडर और ऑफ़िसर कर सकते हैं।", "Ye sirf crew leader aur officers kar sakte hain."],
+  ["Only the crew leader can do that.", "ये सिर्फ़ क्रू लीडर कर सकता है।", "Ye sirf crew leader kar sakta hai."],
+  ["Only your connections.", "सिर्फ़ तुम्हारे कनेक्शन।", "Sirf tumhare connections."],
+  ["Open to dating needs selfie verification, which is coming soon.", "डेटिंग के लिए सेल्फ़ी वेरिफ़िकेशन चाहिए, जो जल्द आ रहा है।", "Dating ke liye selfie verification chahiye, jo jaldi aa raha hai."],
+  ["Open to dating opens at Trust Level {n}.", "डेटिंग ट्रस्ट लेवल {n} पर खुलती है।", "Dating Trust Level {n} pe khulti hai."],
+  ["Open to meet new friends opens at Trust Level {n}.", "नए दोस्तों से मिलना ट्रस्ट लेवल {n} पर खुलता है।", "Naye doston se milna Trust Level {n} pe khulta hai."],
+  ["Pick Friends or Dating.", "Friends या Dating चुनो।", "Friends ya Dating choose karo."],
+  ["Pick Just Play, Friends or Dating.", "Just Play, Friends या Dating चुनो।", "Just Play, Friends ya Dating choose karo."],
+  ["Pick a level from 1 to 5.", "1 से 5 तक लेवल चुनो।", "1 se 5 tak level choose karo."],
+  ["Pick a member and a role (officer or member).", "एक सदस्य और रोल (officer या member) चुनो।", "Ek member aur role (officer ya member) choose karo."],
+  ["Pick a member of your crew.", "अपनी क्रू का कोई सदस्य चुनो।", "Apni crew ka koi member choose karo."],
+  ["Pick a region.", "एक इलाका चुनो।", "Ek region choose karo."],
+  ["Pick a report reason.", "रिपोर्ट की वजह चुनो।", "Report ki wajah choose karo."],
+  ["Pick a time within the next 30 days, or 0 for until you turn it off.", "अगले 30 दिनों में कोई समय चुनो, या 0 जब तक तुम बंद न करो।", "Agle 30 din mein koi time choose karo, ya 0 jab tak tum off na karo."],
+  ["Pick a time within the next 7 days.", "अगले 7 दिनों में कोई समय चुनो।", "Agle 7 din mein koi time choose karo."],
+  ["Pick a username first.", "पहले यूज़रनेम चुनो।", "Pehle username choose karo."],
+  ["Pick a vouch.", "एक वाउच चुनो।", "Ek vouch choose karo."],
+  ["Pick one of the emotes.", "कोई एक इमोट चुनो।", "Koi ek emote choose karo."],
+  ["Pick one of the options for gender.", "जेंडर के लिए कोई एक विकल्प चुनो।", "Gender ke liye koi ek option choose karo."],
+  ["Pick up to 3 vibe tags.", "ज़्यादा से ज़्यादा 3 वाइब टैग चुनो।", "Zyada se zyada 3 vibe tags choose karo."],
+  ["Pick what your complaint is about.", "बताओ शिकायत किस बारे में है।", "Batao complaint kis baare mein hai."],
+  ["Pick who you're interested in.", "चुनो तुम्हारी दिलचस्पी किसमें है।", "Choose karo tumhara interest kis mein hai."],
+  ["Please describe it another way.", "कृपया इसे किसी और तरह से लिखो।", "Please ise kisi aur tarah se likho."],
+  ["Quiet hours need a start and an end that differ.", "क्वाइट आवर्स का शुरू और ख़त्म होने का समय अलग होना चाहिए।", "Quiet hours ka start aur end time alag hona chahiye."],
+  ["Room not found.", "रूम नहीं मिला।", "Room nahi mila."],
+  ["Slow down a little.", "थोड़ा धीरे।", "Thoda dheere."],
+  ["Someone already has that name.", "ये नाम पहले से किसी का है।", "Ye naam pehle se kisi ka hai."],
+  ["Start with a letter or number, and don't end with a dot or use two dots.", "अक्षर या नंबर से शुरू करो, और आख़िर में डॉट या दो डॉट साथ में मत लगाओ।", "Letter ya number se shuru karo, aur end mein dot ya do dots saath mein mat lagao."],
+  ["Tell us why in a few words.", "कुछ शब्दों में वजह बताओ।", "Kuch words mein wajah batao."],
+  ["That Google account is already used by another player.", "ये Google अकाउंट पहले से किसी और खिलाड़ी का है।", "Ye Google account pehle se kisi aur player ka hai."],
+  ["That Google sign-in didn't work. Try again.", "Google साइन-इन नहीं हुआ। फिर से कोशिश करो।", "Google sign-in nahi hua. Phir try karo."],
+  ["That challenge isn't yours right now.", "ये चैलेंज अभी तुम्हारा नहीं है।", "Ye challenge abhi tumhara nahi hai."],
+  ["That code doesn't work. Check it with the friend who sent it.", "ये कोड काम नहीं कर रहा। जिस दोस्त ने भेजा, उससे चेक करो।", "Ye code kaam nahi kar raha. Jis dost ne bheja, usse check karo."],
+  ["That date spot isn't open yet.", "ये डेट वाली जगह अभी खुली नहीं है।", "Ye date spot abhi khula nahi hai."],
+  ["That event challenge isn't running.", "ये इवेंट चैलेंज अभी नहीं चल रहा।", "Ye event challenge abhi nahi chal raha."],
+  ["That item isn't in the store.", "ये आइटम स्टोर में नहीं है।", "Ye item store mein nahi hai."],
+  ["That name isn't allowed.", "ये नाम इस्तेमाल नहीं हो सकता।", "Ye naam allowed nahi hai."],
+  ["That name isn't allowed. Pick another one.", "ये नाम इस्तेमाल नहीं हो सकता। कोई और चुनो।", "Ye naam allowed nahi hai. Koi aur choose karo."],
+  ["That name isn't available.", "ये नाम उपलब्ध नहीं है।", "Ye naam available nahi hai."],
+  ["That party is full now.", "वो पार्टी अब भर गई है।", "Wo party ab full ho gayi hai."],
+  ["That player isn't here.", "वो खिलाड़ी यहाँ नहीं है।", "Wo player yahan nahi hai."],
+  ["That's enough reactions for this room.", "इस रूम के लिए इतने रिएक्शन काफ़ी हैं।", "Is room ke liye itne reactions kaafi hain."],
+  ["That's one of your own codes. Send it to a friend.", "ये तुम्हारा अपना कोड है। इसे किसी दोस्त को भेजो।", "Ye tumhara apna code hai. Ise kisi dost ko bhejo."],
+  ["The age range doesn't work.", "ये उम्र की रेंज सही नहीं है।", "Ye age range sahi nahi hai."],
+  ["They're not taking invites right now. Try again later.", "वो अभी इनवाइट नहीं ले रहे। बाद में कोशिश करो।", "Wo abhi invites nahi le rahe. Baad mein try karo."],
+  ["This afterparty has ended.", "ये आफ़्टरपार्टी ख़त्म हो गई।", "Ye afterparty khatam ho gayi."],
+  ["This afterparty is full.", "ये आफ़्टरपार्टी भर गई है।", "Ye afterparty full hai."],
+  ["This crew doesn't exist any more.", "ये क्रू अब नहीं है।", "Ye crew ab nahi hai."],
+  ["This crew is full.", "ये क्रू भर गई है।", "Ye crew full hai."],
+  ["This invite has expired.", "ये इनवाइट ख़त्म हो गया।", "Ye invite expire ho gaya."],
+  ["This player can't get new requests right now.", "ये खिलाड़ी अभी नई रिक्वेस्ट नहीं ले सकता।", "Ye player abhi nayi requests nahi le sakta."],
+  ["This request has expired.", "ये रिक्वेस्ट ख़त्म हो गई।", "Ye request expire ho gayi."],
+  ["To delete your account, confirm with DELETE.", "अकाउंट डिलीट करने के लिए DELETE लिखकर कन्फ़र्म करो।", "Account delete karne ke liye DELETE likh kar confirm karo."],
+  ["Too many checks. Wait a little and try again.", "बहुत बार चेक किया। थोड़ा रुककर फिर कोशिश करो।", "Bahut baar check kiya. Thoda ruk kar phir try karo."],
+  ["Too many invites. Wait a little.", "बहुत सारे इनवाइट। थोड़ा रुको।", "Bahut saare invites. Thoda ruko."],
+  ["Too many tries today. Try again tomorrow.", "आज बहुत बार कोशिश हो गई। कल फिर करना।", "Aaj bahut baar try ho gaya. Kal phir karna."],
+  ["Too many tries. Wait an hour and check the code with your friend.", "बहुत बार कोशिश हो गई। एक घंटा रुको और दोस्त से कोड चेक करो।", "Bahut baar try ho gaya. Ek ghanta ruko aur dost se code check karo."],
+  ["Too many tries. Wait an hour and try again.", "बहुत बार कोशिश हो गई। एक घंटा रुककर फिर करो।", "Bahut baar try ho gaya. Ek ghanta ruk kar phir karo."],
+  ["Turn on Open to dating first.", "पहले Open to dating चालू करो।", "Pehle Open to dating on karo."],
+  ["Turn on Open to meet new friends to see who else is.", "और कौन है ये देखने के लिए Open to meet चालू करो।", "Aur kaun hai ye dekhne ke liye Open to meet on karo."],
+  ["Type a message.", "मैसेज लिखो।", "Message likho."],
+  ["Unknown avatar.", "ये अवतार नहीं मिला।", "Ye avatar nahi mila."],
+  ["Unknown player.", "ये खिलाड़ी नहीं मिला।", "Ye player nahi mila."],
+  ["Use 3 to 16 characters.", "3 से 16 अक्षर इस्तेमाल करो।", "3 se 16 characters use karo."],
+  ["Use 3 to 24 letters, numbers and single spaces.", "3 से 24 अक्षर, नंबर और एक-एक स्पेस इस्तेमाल करो।", "3 se 24 letters, numbers aur single spaces use karo."],
+  ["Use a time like 22:00.", "22:00 जैसा समय लिखो।", "22:00 jaisa time likho."],
+  ["Use at least one letter.", "कम से कम एक अक्षर इस्तेमाल करो।", "Kam se kam ek letter use karo."],
+  ["Use only letters, numbers, _ and .", "सिर्फ़ अक्षर, नंबर, _ और . इस्तेमाल करो।", "Sirf letters, numbers, _ aur . use karo."],
+  ["Use up to 20 letters.", "ज़्यादा से ज़्यादा 20 अक्षर इस्तेमाल करो।", "Zyada se zyada 20 letters use karo."],
+  ["You already appealed this restriction.", "तुम इस रोक पर पहले ही अपील कर चुके हो।", "Tum is restriction pe pehle hi appeal kar chuke ho."],
+  ["You already own this.", "ये पहले से तुम्हारा है।", "Ye pehle se tumhara hai."],
+  ["You already vouched for this player in this match.", "इस मैच में तुम इस खिलाड़ी को पहले ही वाउच कर चुके हो।", "Is match mein tum is player ko pehle hi vouch kar chuke ho."],
+  ["You both agreed already.", "तुम दोनों पहले ही मान चुके हो।", "Tum dono pehle hi agree kar chuke ho."],
+  ["You both need to agree first.", "पहले तुम दोनों का मानना ज़रूरी है।", "Pehle tum dono ka agree karna zaroori hai."],
+  ["You can change your username again on {n}.", "तुम {n} को फिर से यूज़रनेम बदल सकते हो।", "Tum {n} ko phir se username badal sakte ho."],
+  ["You can download your data once a day.", "अपना डेटा दिन में एक बार डाउनलोड कर सकते हो।", "Apna data din mein ek baar download kar sakte ho."],
+  ["You can invite your connections and recent teammates.", "तुम अपने कनेक्शन और हाल के टीममेट्स को इनवाइट कर सकते हो।", "Tum apne connections aur recent teammates ko invite kar sakte ho."],
+  ["You can invite your connections.", "तुम अपने कनेक्शन को इनवाइट कर सकते हो।", "Tum apne connections ko invite kar sakte ho."],
+  ["You can only message your connections.", "तुम सिर्फ़ अपने कनेक्शन को मैसेज कर सकते हो।", "Tum sirf apne connections ko message kar sakte ho."],
+  ["You can only play again with your last partner.", "दोबारा सिर्फ़ अपने पिछले पार्टनर के साथ खेल सकते हो।", "Dobara sirf apne pichhle partner ke saath khel sakte ho."],
+  ["You can only swap a challenge you haven't started.", "सिर्फ़ वही चैलेंज बदल सकते हो जो शुरू नहीं किया।", "Sirf wahi challenge badal sakte ho jo shuru nahi kiya."],
+  ["You can only vouch for players from a recent match.", "सिर्फ़ हाल के मैच के खिलाड़ियों को वाउच कर सकते हो।", "Sirf recent match ke players ko vouch kar sakte ho."],
+  ["You can't ask again yet.", "अभी दोबारा नहीं पूछ सकते।", "Abhi dobara nahi pooch sakte."],
+  ["You can't do this right now because of an account restriction. See your account notices.", "अकाउंट पर रोक की वजह से अभी ये नहीं कर सकते। अकाउंट नोटिस देखो।", "Account restriction ki wajah se abhi ye nahi kar sakte. Account notices dekho."],
+  ["You can't invite this player to a date yet. Play a few more matches together.", "इस खिलाड़ी को अभी डेट पर इनवाइट नहीं कर सकते। साथ में कुछ और मैच खेलो।", "Is player ko abhi date pe invite nahi kar sakte. Saath mein kuch aur matches khelo."],
+  ["You can't join this crew.", "तुम इस क्रू में नहीं जुड़ सकते।", "Tum is crew mein join nahi kar sakte."],
+  ["You can't remove this member.", "तुम इस सदस्य को नहीं हटा सकते।", "Tum is member ko remove nahi kar sakte."],
+  ["You can't send a request to this player.", "तुम इस खिलाड़ी को रिक्वेस्ट नहीं भेज सकते।", "Tum is player ko request nahi bhej sakte."],
+  ["You can't send another request to this player yet.", "इस खिलाड़ी को अभी दूसरी रिक्वेस्ट नहीं भेज सकते।", "Is player ko abhi doosri request nahi bhej sakte."],
+  ["You have a lot of requests waiting. Wait for some answers first.", "तुम्हारी बहुत सारी रिक्वेस्ट इंतज़ार में हैं। पहले कुछ जवाब आने दो।", "Tumhari bahut saari requests wait mein hain. Pehle kuch jawab aane do."],
+  ["You left recent matches early, so you can queue again in {n} minute.", "तुमने हाल के मैच बीच में छोड़े, इसलिए {n} मिनट में फिर से क्यू कर सकते हो।", "Tumne recent matches beech mein chhode, isliye {n} minute mein phir se queue kar sakte ho."],
+  ["You left recent matches early, so you can queue again in {n} minutes.", "तुमने हाल के मैच बीच में छोड़े, इसलिए {n} मिनट में फिर से क्यू कर सकते हो।", "Tumne recent matches beech mein chhode, isliye {n} minute mein phir se queue kar sakte ho."],
+  ["You're already connected.", "तुम पहले से कनेक्टेड हो।", "Tum pehle se connected ho."],
+  ["You're not in a crew.", "तुम किसी क्रू में नहीं हो।", "Tum kisi crew mein nahi ho."],
+  ["You're not in a party.", "तुम किसी पार्टी में नहीं हो।", "Tum kisi party mein nahi ho."],
+  ["You've already asked.", "तुम पहले ही पूछ चुके हो।", "Tum pehle hi pooch chuke ho."],
+  ["You've already invited them. Wait for an answer.", "तुम उन्हें पहले ही इनवाइट कर चुके हो। जवाब का इंतज़ार करो।", "Tum unhe pehle hi invite kar chuke ho. Jawab ka wait karo."],
+  ["You've already sent a request.", "तुम पहले ही रिक्वेस्ट भेज चुके हो।", "Tum pehle hi request bhej chuke ho."],
+  ["You've given a lot of vouches today. Try again tomorrow.", "आज तुमने बहुत वाउच दिए। कल फिर करना।", "Aaj tumne bahut vouches diye. Kal phir karna."],
+  ["You've looked at a lot of people this hour. Take a break and play a match.", "इस घंटे तुमने बहुत लोगों को देखा। थोड़ा ब्रेक लो और एक मैच खेलो।", "Is ghante tumne bahut logon ko dekha. Thoda break lo aur ek match khelo."],
+  ["You've made a lot of crews today.", "आज तुमने बहुत क्रू बनाईं।", "Aaj tumne bahut crews banayi."],
+  ["You've reached today's coin limit from challenges. Claim this one tomorrow.", "चैलेंज से आज की कॉइन लिमिट पूरी हो गई। ये वाला कल लेना।", "Challenges se aaj ki coin limit poori ho gayi. Ye wala kal lena."],
+  ["You've sent 5 complaints today. We'll answer those first.", "आज तुमने 5 शिकायतें भेजीं। पहले हम उनका जवाब देंगे।", "Aaj tumne 5 complaints bheji. Pehle hum unka jawab denge."],
+  ["You've sent a lot of crew invites today.", "आज तुमने बहुत क्रू इनवाइट भेजे।", "Aaj tumne bahut crew invites bheje."],
+  ["You've sent a lot of invites today.", "आज तुमने बहुत इनवाइट भेजे।", "Aaj tumne bahut invites bheje."],
+  ["You've sent a lot of messages today.", "आज तुमने बहुत मैसेज भेजे।", "Aaj tumne bahut messages bheje."],
+  ["You've sent a lot of requests today. Try again tomorrow.", "आज तुमने बहुत रिक्वेस्ट भेजीं। कल फिर करना।", "Aaj tumne bahut requests bheji. Kal phir karna."],
+  ["You've used this week's reroll.", "इस हफ़्ते का बदलाव इस्तेमाल हो चुका।", "Is hafte ka swap use ho chuka."],
+  ["You've used today's reroll.", "आज का बदलाव इस्तेमाल हो चुका।", "Aaj ka swap use ho chuka."],
+  ["Your party is full.", "तुम्हारी पार्टी भर गई है।", "Tumhari party full hai."],
+];
+
+let socMessageIndex: { exact: { [en: string]: string[] }; templates: { re: RegExp; row: string[] }[] } | null = null;
+
+function socMessageTable(): { exact: { [en: string]: string[] }; templates: { re: RegExp; row: string[] }[] } {
+  if (socMessageIndex) {
+    return socMessageIndex;
+  }
+  const exact: { [en: string]: string[] } = {};
+  const templates: { re: RegExp; row: string[] }[] = [];
+  for (let i = 0; i < SOC_MESSAGES.length; i++) {
+    const row = SOC_MESSAGES[i];
+    if (row[0].indexOf("{n}") >= 0) {
+      const pattern = row[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace("\\{n\\}", "(.+?)");
+      templates.push({ re: new RegExp("^" + pattern + "$"), row: row });
+    } else {
+      exact[row[0]] = row;
+    }
+  }
+  socMessageIndex = { exact: exact, templates: templates };
+  return socMessageIndex;
+}
+
+// `en` in the player's language (English when unknown).
+function socT(en: string): string {
+  const lang = socLang();
+  if (lang === "en") {
+    return en;
+  }
+  const col = lang === "hi" ? 1 : 2;
+  const t = socMessageTable();
+  if (t.exact[en]) {
+    return t.exact[en][col];
+  }
+  for (let i = 0; i < t.templates.length; i++) {
+    const m = t.templates[i].re.exec(en);
+    if (m) {
+      return t.templates[i].row[col].replace("{n}", m[1]);
+    }
+  }
+  return en;
+}
+
+function rpcLanguageGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socMe(ctx, nk);
+  const lang = String(socRead(nk, me, "settings").lang || "en");
+  return JSON.stringify({ lang: SOC_LANGS.indexOf(lang) >= 0 ? lang : "en" });
+}
+
+function rpcLanguageSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socMe(ctx, nk);
+  const lang = String(parseJson(payload).lang || "");
+  if (SOC_LANGS.indexOf(lang) < 0) {
+    throw socError("Pick English, Hindi or Hinglish.", 3);
+  }
+  socUpdate(nk, [{ userId: me, key: "settings", edit: function (v) { v.lang = lang; } }]);
+  if (socLangNow) {
+    socLangNow.lang = lang;                         // the answer to this call is already in the new language
+  }
+  return JSON.stringify({ ok: true, lang: lang });
+}

@@ -86,7 +86,7 @@ function socMemoryForget(nk: nkruntime.Nakama, a: string, b: string): void {
 }
 
 function rpcMemoryBook(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0
   const other = socUserIdFrom(parseJson(payload), "with");
   if (other === "" || other === me || isBlocked(nk, me, other) || !socAreConnected(nk, me, other)) {
