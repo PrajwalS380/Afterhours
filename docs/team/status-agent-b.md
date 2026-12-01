@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-01 — B-13 Slow Reveal and number sharing
+- **Done** (PR #65).
+  - `identity_set {first_name}`;
+  - `reveal_set {with, level}` and `reveal_get {with}`: the lower of the two choices applies;
+  - `numbers_request {with}`, `numbers_respond {with, accept}`, `numbers_share {with, number, confirm: true}`, `numbers_hide {with}`.
+- **Not built:** photo reveal. It needs file storage, which is an owner decision about cost and safety.
+- **Decision proposed (Recommended):** D-122.
+- **Question for the owner:** what should each reveal level show? My default:
+  - 1 = avatar;
+  - 2 = first name;
+  - 3 = voice note / selfie-verified badge;
+  - 4 = photo (later);
+  - 5 = numbers.
+- **For the Lead:** a reveal slider on a connection's profile, and the "can't be taken back" confirm screen before sharing a number.
+
 ## 2026-12-01 — B-12 Trust Level 0–5
 - **Done** (PR #64).
   - `trust_get` → your own level, what it opens, and what's still missing, in plain words. Never shown to others.

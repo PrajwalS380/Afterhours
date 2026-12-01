@@ -38,21 +38,25 @@ As a connected pair, we want each reveal step to require both our consent so tha
 - AC:
   - Levels 1–5 per docs; request/accept flow; either can lower any time.
   - Server enforces what each viewer can see.
+  - *(Agent B, B-13: server side done — `reveal_set` / `reveal_get`; the lower of the two choices applies; verification and Trust Level caps (D-122).)*
 
 ### TRU-006 — First name reveal
 As a player, I want to share my first name only with a connection who also agrees so that I control my identity.
 - Priority: P0 · Stage: 3
 - AC:
   - Level 2; name field separate from username.
+  - *(Agent B, B-13: done — `identity_set`, first name shown only at Level 2+ (D-122).)*
 
 ### TRU-007 — Photo reveal
 As a verified player, I want to share a real photo at Level 3 so that we see each other after trust is built.
 - Priority: P1 · Stage: 3
 - AC:
   - Both verified; photo moderated; screenshot blocked in viewer.
+  - *(Agent B, B-13: NOT built — needs file storage and moderation, may cost money; owner decision (D-122).)*
 
 ### TRU-008 — Hide again
 As a player, I want to take back a reveal so that I'm never stuck with a choice.
 - Priority: P0 · Stage: 3
 - AC:
   - Lowering removes access immediately on the other device.
+  - *(Agent B, B-13: done — lowering applies at once for both, silently (D-122).)*
