@@ -239,6 +239,9 @@ func _sign_in_and_load() -> void:
 			_close_page()
 			_sign_in_and_load())
 		return
+	LiveOps.apply_status(st.data)
+	LiveOps.track("app_open")
+	LiveOps.fetch_config()
 	var r: Dictionary = await api.profile_get()
 	if not r.ok:
 		_set_me("Offline")
