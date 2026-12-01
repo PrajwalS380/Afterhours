@@ -8,6 +8,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("dev_game_server", rpcDevGameServer);
   initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
   initializer.registerRpc("find_match", rpcFindMatch);
+  // Account gate (ACC-004/005): src/account.ts
+  initializer.registerRpc("account_status", rpcAccountStatus);
+  initializer.registerRpc("age_confirm", rpcAgeConfirm);
+  initializer.registerRpc("consent_set", rpcConsentSet);
   // Safety (SAF-001/002/003): src/safety.ts
   initializer.registerRpc("block_player", rpcBlockPlayer);
   initializer.registerRpc("unblock_player", rpcUnblockPlayer);
@@ -155,6 +159,9 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
 function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   if (!ctx.userId) {
     throw Error("Sign in first.");
+  }
+  if (!accountReady(nk, ctx.userId)) {
+    throw Error("Confirm your age and accept the terms first.");
   }
   const now = Date.now();
   const listing = nk.storageList(SYSTEM_USER, SERVERS, 100);

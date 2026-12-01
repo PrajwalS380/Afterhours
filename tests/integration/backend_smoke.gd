@@ -18,6 +18,15 @@ func _ready() -> void:
 	EventBus.net_latency_changed.connect(func(ms: int) -> void: _finish(NetService.encrypted,
 		"signed in as %s, game server ping %d ms, encrypted=%s" % [BackendService.user_id, ms, NetService.encrypted]))
 	BackendService.configure(str(args.get("backend", "http://127.0.0.1:80")))
+	# Matchmaking needs a confirmed adult who accepted the terms (ACC-004/005); check it's enforced first.
+	if not await BackendService.sign_in_dev():
+		return _finish(false, "sign-in: " + BackendService.status_message)
+	var early: Dictionary = await BackendService.call_rpc_ex("find_match")
+	if early.ok:
+		return _finish(false, "find_match must refuse players who haven't passed the age/consent gate")
+	var gate: String = await load("res://tests/integration/gate_helper.gd").pass_gate(SocialApi.new())
+	if gate != "":
+		return _finish(false, gate)
 	var problem: String = await DevConnect.run()
 	if not problem.is_empty():
 		_finish(false, problem)

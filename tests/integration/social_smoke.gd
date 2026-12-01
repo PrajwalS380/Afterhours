@@ -30,7 +30,9 @@ func _fail(why: String) -> void:
 
 func _as(device: String) -> bool:
 	BackendService.device_id_override = "ci-social-%s-%s" % [device, _tag]
-	return await BackendService.sign_in_dev()
+	if not await BackendService.sign_in_dev():
+		return false
+	return await load("res://tests/integration/gate_helper.gd").pass_gate(api) == ""
 
 
 func _run() -> String:

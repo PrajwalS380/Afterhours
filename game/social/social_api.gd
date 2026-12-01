@@ -14,6 +14,22 @@ func signed_in() -> bool:
 	return BackendService.status == BackendService.Status.CONNECTED and BackendService.session_token != ""
 
 
+# ---------------------------------------------------------------- account gate (ACC-004/005)
+
+func account_status() -> Dictionary:
+	return await _rpc("account_status")
+
+
+func age_confirm(dob: String) -> Dictionary:
+	return await _rpc("age_confirm", {"dob": dob})
+
+
+## `versions` comes from account_status (the documents shown to the player).
+func consent_set(versions: Dictionary, analytics: bool, marketing: bool) -> Dictionary:
+	return await _rpc("consent_set", {"terms": versions.get("terms", ""), "privacy": versions.get("privacy", ""),
+		"guidelines": versions.get("guidelines", ""), "analytics": analytics, "marketing": marketing})
+
+
 # ---------------------------------------------------------------- profile (PRO-001/005/007, ACC-006)
 
 func profile_get(user_id := "") -> Dictionary:

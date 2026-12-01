@@ -86,6 +86,25 @@ func _build() -> void:
 		_body.add_child(UiKit.choice(row[2], row[3], str(privacy.get(key, "")),
 			func(value: String) -> void: set_privacy(key, value)))
 
+	_body.add_child(UiKit.section("Optional (ACC-005)"))
+	var st: Dictionary = await api.account_status() if api.has_method("account_status") else {"ok": false}
+	if st.ok:
+		var opt: Dictionary = st.data.get("optional", {})
+		var versions: Dictionary = st.data.get("versions", {})
+		var stats := CheckButton.new()
+		stats.text = "Share anonymous usage statistics"
+		stats.button_pressed = bool(opt.get("analytics", false))
+		var news := CheckButton.new()
+		news.text = "Send me news about AFTERHOURS"
+		news.button_pressed = bool(opt.get("marketing", false))
+		for c in [stats, news]:
+			c.custom_minimum_size = Vector2(0, 56)
+			c.add_theme_font_size_override("font_size", 19)
+			c.toggled.connect(func(_on: bool) -> void:
+				var r: Dictionary = await api.consent_set(versions, stats.button_pressed, news.button_pressed)
+				UiKit.set_message(_message, "Saved." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD))
+			_body.add_child(c)
+
 	_body.add_child(UiKit.section("Delete account"))
 	_body.add_child(UiKit.label("Removes your profile, connections and chats for good. Type DELETE to confirm.", 18, UiKit.MUTED))
 	_delete_input = LineEdit.new()
