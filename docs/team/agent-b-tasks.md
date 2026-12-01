@@ -13,7 +13,7 @@ There is no UI in these tasks: the Lead builds the screens later.
 ---
 
 ## B-1 · Profiles, usernames, privacy, online status
-**Status:** To do
+**Status:** Done — PR #33
 **Stories:**
 - PRO-001 (profile), PRO-005 (privacy controls), PRO-007 (online status): `docs/user-stories/05-profile-discovery.md`
 - ACC-006 (username): `docs/user-stories/02-onboarding-account.md`

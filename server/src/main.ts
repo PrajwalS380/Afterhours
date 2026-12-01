@@ -19,6 +19,21 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // ---- AGENT B BLOCK (begin): social RPCs and hooks (server/src/social/). Agent B owns the lines between
   // these markers. Nakama finds functions only when they are registered directly inside InitModule —
   // never from a helper function — so every registration must be written here.
+  // B-1: profiles, usernames, privacy, online status (social/profile.ts)
+  initializer.registerRpc("username_check", rpcUsernameCheck);
+  initializer.registerRpc("username_set", rpcUsernameSet);
+  initializer.registerRpc("profile_get", rpcProfileGet);
+  initializer.registerRpc("profile_update", rpcProfileUpdate);
+  initializer.registerRpc("privacy_get", rpcPrivacyGet);
+  initializer.registerRpc("privacy_set", rpcPrivacySet);
+  initializer.registerRpc("presence_update", rpcPresenceUpdate);
+  // Players can't change username / display name / avatar URL / location through Nakama's own account API.
+  // In a top-level try (Nakama still finds it there) because older test fakes have no such hook.
+  try {
+    initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
+  } catch (e) {
+    logger.error("Social: before-update-account hook not registered: %s", String(e));
+  }
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   logger.info("AFTERHOURS module %s loaded (device sign-in allowed: %s)", MODULE_VERSION, String(deviceAuthAllowed(ctx)));

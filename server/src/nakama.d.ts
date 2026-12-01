@@ -36,3 +36,19 @@ declare namespace nkruntime {
   }
   type InitModule = (ctx: Context, logger: Logger, nk: Nakama, initializer: Initializer) => void;
 }
+
+// ---- Added by Agent B (social features). Interfaces merge with the ones above.
+declare namespace nkruntime {
+  // Fields a client may send to Nakama's own "update account" API (blocked for most fields, see social/profile.ts).
+  interface UserUpdateAccount {
+    username?: string | null; displayName?: string | null; avatarUrl?: string | null;
+    langTag?: string | null; location?: string | null; timezone?: string | null;
+  }
+  interface Nakama {
+    accountUpdateId(userId: string, username?: string | null, displayName?: string | null, timezone?: string | null,
+      location?: string | null, langTag?: string | null, avatarUrl?: string | null, metadata?: { [key: string]: any } | null): void;
+  }
+  interface Initializer {
+    registerBeforeUpdateAccount(fn: BeforeHookFunction<UserUpdateAccount>): void;
+  }
+}
