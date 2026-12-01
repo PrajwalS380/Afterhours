@@ -278,6 +278,7 @@ function socUnlink(nk: nkruntime.Nakama, a: string, b: string): void {
   ]);
   socScrubNotifications(nk, a, b);   // B-7: nothing left that points at each other
   socScrubNotifications(nk, b, a);
+  socRevealForget(nk, a, b);          // CON-008: removal resets the reveal level and shared numbers (B-13)
 }
 
 // Call when `blocker` blocks `blocked` (from rpcBlockPlayer, see docs/team/status-agent-b.md): removes their

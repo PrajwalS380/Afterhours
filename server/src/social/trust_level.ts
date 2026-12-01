@@ -142,8 +142,3 @@ function socContactsAllowed(nk: nkruntime.Nakama, a: string, b: string): boolean
   }
   return socNumbersShared(nk, a, b);
 }
-
-// Did a and b both agree to share numbers? Replaced by the reveal engine (B-13); nobody has agreed before it exists.
-function socNumbersShared(nk: nkruntime.Nakama, a: string, b: string): boolean {
-  return false;
-}

@@ -86,6 +86,14 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("appeal_submit", rpcAppealSubmit);
   // B-12: Trust Level (social/trust_level.ts)
   initializer.registerRpc("trust_get", rpcTrustGet);
+  // B-13: Slow Reveal and number sharing (social/reveal.ts)
+  initializer.registerRpc("identity_set", rpcIdentitySet);
+  initializer.registerRpc("reveal_set", rpcRevealSet);
+  initializer.registerRpc("reveal_get", rpcRevealGet);
+  initializer.registerRpc("numbers_request", rpcNumbersRequest);
+  initializer.registerRpc("numbers_respond", rpcNumbersRespond);
+  initializer.registerRpc("numbers_share", rpcNumbersShare);
+  initializer.registerRpc("numbers_hide", rpcNumbersHide);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.

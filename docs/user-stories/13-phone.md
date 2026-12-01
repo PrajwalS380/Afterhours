@@ -48,6 +48,7 @@ As a Level 5 pair, we want to exchange phone numbers only if both accept so that
   - Request → accept/decline (silent, 30-day cooldown) → each types number → shown to the other.
   - Irreversibility warning shown before sharing.
   - Number not stored beyond the share record needed to display it; removable from view.
+  - *(Agent B, B-13: server side done — `numbers_request/respond/share/hide`; silent decline + 30-day wait; confirm warning; only the other person sees it (D-122).)*
 
 ### PHN-008 — Call controls & DND
 As a player, I want to block all calls or set quiet hours so that I'm never disturbed.
