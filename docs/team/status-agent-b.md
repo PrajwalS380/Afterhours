@@ -13,6 +13,20 @@ Template:
 
 ---
 
+## 2026-12-01 — B-26 Closed-beta invite codes + app
+- **Done** (PR #103), with the app screens.
+  - Players: `beta_status` → `{gate_on, redeemed}`, `beta_redeem {code}` → `{ok}`, `beta_my_codes` → `{codes: [{code, used, expires_at, expired}], left}`.
+  - Admins: `beta_code_create {uses, days}` → `{code, uses, expires_at}`, `beta_codes_list`, `beta_code_revoke {code}`, `beta_grant {user_id}`.
+- **How the gate works:** while remote config `beta_gate` is true, `accountReady` also needs a redeemed code. That's a one-line change in `account.ts` (the task asked for it). Unset means open, so dev and CI are unchanged.
+- **Decision proposed (Recommended):** D-136.
+- **Questions for the owner:**
+  1. Turn `beta_gate` on before the closed playtest? It's one `config_set`.
+  2. Are 3 personal codes per tester right?
+- **App:**
+  - a "Got an invite code?" step after age and consent, while the gate is on;
+  - "My invite codes" in More.
+- **For the Lead:** the gate leaves existing accounts out too, so use `beta_grant` for current testers (or give them a code) before switching it on.
+
 ## 2026-12-01 — B-25 Events and seasons + lobby banner
 - **Done** (PR #100), with the app screen.
   - `events_get` → `{season: {id, name, start, end} | null, events: [{id, name, start, end, active, modifiers, challenges: [{id, title, stat, target, progress, done, claimed, reward: {coins, item}}]}]}`.

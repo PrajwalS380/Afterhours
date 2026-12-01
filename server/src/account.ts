@@ -34,7 +34,7 @@ function consentCurrent(gate: { [key: string]: any }): boolean {
 // True when the player is a confirmed adult and has agreed to the current terms, privacy notice and rules.
 function accountReady(nk: nkruntime.Nakama, userId: string): boolean {
   const gate = accountGate(nk, userId);
-  return gate.adult === true && consentCurrent(gate);
+  return gate.adult === true && consentCurrent(gate) && socBetaOk(nk, userId);   // B-26: closed-beta invite code
 }
 
 function rpcAccountStatus(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {

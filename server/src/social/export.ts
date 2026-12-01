@@ -98,6 +98,7 @@ function rpcAccountExport(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
     memory_books: socExportMemories(nk, me),   // B-21
     challenges: { daily: read("challenges").daily || [], weekly: read("challenges").weekly || [] },   // B-22
     events: read("events"),   // B-25: your event challenge progress
+    beta: { redeemed_at: Number(read("beta").redeemed_at || 0), my_codes: read("beta_codes").codes || [] },   // B-26
     grievances: (read("grievances").refs || []).map(function (ref: string) {   // B-23: complaints you sent
       const g = socGrievanceRead(nk, String(ref));
       return g && g.by === me ? { ref: g.ref, category: g.category, text: g.text, status: g.status, created_at: g.created_at, reply: g.reply || "" } : null;

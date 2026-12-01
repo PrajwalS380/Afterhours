@@ -150,6 +150,14 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // B-25: events and seasons.
   initializer.registerRpc("events_get", rpcEventsGet);
   initializer.registerRpc("event_claim", rpcEventClaim);
+  // B-26: closed-beta invite codes (beta_gate in remote config).
+  initializer.registerRpc("beta_status", rpcBetaStatus);
+  initializer.registerRpc("beta_redeem", rpcBetaRedeem);
+  initializer.registerRpc("beta_my_codes", rpcBetaMyCodes);
+  initializer.registerRpc("beta_code_create", rpcBetaCodeCreate);
+  initializer.registerRpc("beta_codes_list", rpcBetaCodesList);
+  initializer.registerRpc("beta_code_revoke", rpcBetaCodeRevoke);
+  initializer.registerRpc("beta_grant", rpcBetaGrant);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.

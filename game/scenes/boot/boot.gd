@@ -253,6 +253,19 @@ func _sign_in_and_load() -> void:
 			_close_page()
 			_sign_in_and_load())
 		return
+	# Closed beta (B-26): after age and consent, a new tester enters an invite code while the playtest is closed.
+	if api.has_method("beta_status"):
+		var beta: Dictionary = await api.beta_status()
+		if beta.ok and beta.data.get("gate_on", false) and not beta.data.get("redeemed", false):
+			var code := InviteCodeScreen.new()
+			code.api = api
+			code.mode = "redeem"
+			_show_page(code)
+			code.redeemed.connect(func() -> void:
+				_close_page()
+				_sign_in_and_load())
+			code.closed.connect(_close_page)
+			return
 	LiveOps.apply_status(st.data)
 	LiveOps.track("app_open")
 	LiveOps.fetch_config()
@@ -599,6 +612,12 @@ func open_more() -> Control:
 		id_row.add_child(UiKit.label("Your player id: " + BackendService.user_id, 16, UiKit.MUTED))
 		id_row.add_child(UiKit.button("Copy", 16, func() -> void: DisplayServer.clipboard_set(BackendService.user_id)))
 		body.add_child(id_row)
+		body.add_child(UiKit.button("My invite codes", 20, func() -> void:   # B-26: invite friends to the playtest
+			var c := InviteCodeScreen.new()
+			c.api = api
+			c.mode = "mine"
+			add_child(c)
+			c.closed.connect(c.queue_free)))
 		body.add_child(UiKit.button("Moderator tools (team only)", 20, func() -> void:
 			var m := ModToolsScreen.new()
 			m.api = api
