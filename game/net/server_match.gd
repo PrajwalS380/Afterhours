@@ -8,6 +8,8 @@ extends Node3D
 ##          gets a snapshot (NetProtocol.SNAP) 30 times a second.
 ##   Reconnect (MM-010) → a dropped player's seat is held for RECONNECT_WINDOW; same name rejoins it.
 
+const EVENT_BURST := 5               ## team pings/chat per player within EVENT_WINDOW_MS; more are dropped
+const EVENT_WINDOW_MS := 3000
 const MAX_QUEUE := 8                 ## commands waiting per player; more = drop the oldest (keeps latency low)
 const RECONNECT_WINDOW := 90.0       ## MM-010: the character waits crouched this long
 const END_LINGER := 15.0             ## seconds to keep serving results before the process exits
@@ -25,6 +27,7 @@ var _seat_of := {}                   ## peer → seat
 var _peer_of := {}                   ## seat → peer
 var _names := {}                     ## seat → player name (reconnects)
 var _orphaned := {}                  ## seat → seconds since the player dropped
+var _event_times := {}               ## seat → recent event times (ms), for the spam limit
 var _queues := {}                    ## seat → Array[InputCommand]
 var _last := {}                      ## seat → last InputCommand applied
 var _acks := {}                      ## seat → newest command tick applied
@@ -220,16 +223,17 @@ func _on_packet(peer: int, data: PackedByteArray) -> void:
 
 # ---------------------------------------------------------------- team messages (LC-013)
 
-func _on_event(peer: int, ev: Dictionary) -> void:
+func _on_event(peer: int, raw: Dictionary) -> void:
 	if not started or not _seat_of.has(peer):
 		return
 	var seat: int = _seat_of[peer]
+	var ev := clean_team_event(raw)
+	if ev.is_empty() or not allow_event(seat, Time.get_ticks_msec()):
+		return
 	var mate_seat := seat ^ 1
 	var me: PlayerBody = game.bodies[seat]
 	var mate: PlayerBody = game.bodies[mate_seat]
-	var kind := str(ev.get("type", ""))
-	if kind != "ping" and kind != "chat":
-		return
+	var kind: String = ev.type
 	if _peer_of.has(mate_seat):
 		var fwd := ev.duplicate()
 		fwd["from"] = me.display_name
@@ -237,7 +241,7 @@ func _on_event(peer: int, ev: Dictionary) -> void:
 	elif game.brain_of.has(mate) and not mate.is_out():
 		var brain: BotBrain = game.brain_of[mate]
 		var reply := "Copy."
-		if kind == "ping" and ev.has("pos") and not ev.get("enemy", false):
+		if kind == "ping" and not ev.enemy:
 			brain.order_move(ev.pos)
 			reply = "On it!"
 		elif kind == "chat" and str(ev.get("text", "")) == "Go extract!":
@@ -246,6 +250,34 @@ func _on_event(peer: int, ev: Dictionary) -> void:
 				brain.order_move(target.pos, 90.0)
 				reply = "Heading to extraction!"
 		NetService.send_event(peer, {"type": "chat", "from": mate.display_name, "text": reply})
+
+
+## Only what the real app can send, rebuilt field by field: a preset phrase, or a ping at a spot on the map.
+## Anything else (free text, odd types, extra fields, positions off the map) → {} and it is dropped.
+static func clean_team_event(ev: Dictionary) -> Dictionary:
+	match str(ev.get("type", "")):
+		"chat":
+			var text: Variant = ev.get("text")
+			if typeof(text) == TYPE_STRING and LastCallConfig.QUICK_CHAT.has(text):
+				return {"type": "chat", "text": text}
+		"ping":
+			var pos: Variant = ev.get("pos")
+			if typeof(pos) == TYPE_VECTOR3 and (pos as Vector3).is_finite() and absf(pos.x) <= HarbourMap.HALF + 20.0 \
+					and absf(pos.z) <= HarbourMap.HALF + 20.0 and pos.y > -10.0 and pos.y < 80.0:
+				return {"type": "ping", "pos": pos, "enemy": ev.get("enemy") == true}
+	return {}
+
+
+## Spam limit: at most EVENT_BURST team events per EVENT_WINDOW_MS for each player.
+func allow_event(seat: int, now_ms: int) -> bool:
+	var times: Array = _event_times.get(seat, [])
+	while not times.is_empty() and now_ms - int(times[0]) >= EVENT_WINDOW_MS:
+		times.pop_front()
+	if times.size() >= EVENT_BURST:
+		return false
+	times.append(now_ms)
+	_event_times[seat] = times
+	return true
 
 
 # ---------------------------------------------------------------- disconnects & end

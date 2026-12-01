@@ -86,3 +86,7 @@ const XP := {"extracted": 300, "per_cash": 0.1, "elimination": 100, "revive": 50
 static func clock_text(t: float) -> String:
 	var minutes := START_CLOCK_MINUTES + int(t / 60.0)
 	return "%d:%02d AM" % [minutes / 60, minutes % 60]
+
+## Team quick chat (LC-013). Online, the server relays ONLY these exact phrases: no free text between
+## strangers until chat moderation exists (safety-and-compliance.md).
+const QUICK_CHAT := ["Need meds", "On my way", "Enemy here!", "Go extract!"]

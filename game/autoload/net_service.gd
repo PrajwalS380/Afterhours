@@ -127,8 +127,23 @@ func _server_auth(peer_id: int, data: PackedByteArray) -> void:
 		print("NET reject peer=%d reason=token" % peer_id)
 		_scene_multiplayer().disconnect_peer(peer_id)
 		return
+	hello["name"] = clean_name(hello.get("name"))   # other players see it: keep it short and plain
 	peer_hello[peer_id] = hello
 	_scene_multiplayer().complete_auth(peer_id)
+
+
+## Player names shown to strangers: letters, digits, space, _ - . only; at most 16 characters.
+## (Word filtering comes with accounts and moderation in Stage 2.)
+static func clean_name(raw: Variant) -> String:
+	var out := ""
+	for ch in str(raw if raw != null else "").strip_edges():
+		var ok := (ch >= "a" and ch <= "z") or (ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9") or " _-.".contains(ch)
+		if ok and not (ch == " " and out.ends_with(" ")):
+			out += ch
+		if out.length() >= 16:
+			break
+	out = out.strip_edges()
+	return out if out != "" else "Player"
 
 
 func _on_server_peer_connected(peer_id: int) -> void:
