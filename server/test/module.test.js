@@ -84,7 +84,7 @@ console.log(`MODULE TESTS: ${passed} passed`);
     hmacSha256Hash: (input, key) => require("crypto").createHmac("sha256", key).update(input).digest(),
     base64UrlEncode: (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
   };
-  const ENV = { MATCH_HUMANS: "2", GAME_SERVER_TOKEN: "s3cret" };
+  const ENV = { MATCH_HUMANS: "2", GAME_SERVER_TOKEN: "s3cret", MM_SOLO_WAIT_S: "0" };   // 0: solos are matched at once
   const server = (extra) => ({ env: ENV, node: "t" });
   const player = (uid) => ({ env: ENV, node: "t", userId: uid });
   const hb = (id, state, players) => JSON.parse(registered.rpc.server_heartbeat(server(), logger, nk,
@@ -138,9 +138,13 @@ console.log(`MODULE TESTS: ${passed} passed`);
     const second = JSON.parse(registered.rpc.find_match(player("u2"), logger, nk, ""));
     assert.strictEqual(second.token, first.token);
   });
-  test("no free server → a clear error", () => {
+  test("no free server → still queued, with a clear message", () => {
     hb("gs-1", "in_match", 2);
-    assert.throws(() => registered.rpc.find_match(player("u3"), logger, nk, ""), /No game server is free/);
+    const r = JSON.parse(registered.rpc.find_match(player("u3"), logger, nk, ""));
+    assert.strictEqual(r.queued, true);
+    assert.match(r.message, /No game server is free/);
+    registered.rpc.mm_cancel(player("u3"), logger, nk, "");
   });
   console.log(`ALLOCATOR TESTS done`);
 })();
+require("./matchmaking_cases.js")(sandbox, registered, logger);

@@ -1,20 +1,38 @@
 extends RefCounted
 ## "Connect to the dev server" flow (OPS-005/008), shared by the boot screen and CI tests:
 ## 1. sign in to Nakama with the dev device ID  2. ask the match allocator for a game server (find_match)
-## 3. connect over UDP. The allocator gives every match a fresh token; the game server learns it on its next
+## 3. connect over UDP. find_match is a queue (T-38): we poll it until it hands us a server.
+## The allocator gives every match a fresh token; the game server learns it on its next
 ## check-in (≤1 s), so the first attempt may be refused — we retry for ~12 s.
 
 const ATTEMPTS := 8
 const RETRY_WAIT := 1.5               ## 8 × 1.5 s covers a slow first check-in on busy CI machines
 
+const POLL_WAIT := 2.0                ## matchmaking queue (T-38): ask again every 2 s…
+const QUEUE_MAX_S := 120.0            ## …for up to 2 minutes
+
 ## Returns "" on success (game server connection started), otherwise a short reason.
-static func run() -> String:
+## `on_status` (optional) gets queue messages like "Finding players… 6 s" to show while waiting.
+static func run(on_status := Callable()) -> String:
 	if not await BackendService.sign_in_dev():
 		return BackendService.status_message
-	var info: Variant = await BackendService.call_rpc("find_match")
-	if typeof(info) != TYPE_DICTIONARY or not info.has("host"):
-		return "No game server is free right now — try again in a moment."
+	var info := {}
+	var started := Time.get_ticks_msec()
+	while true:
+		var r: Dictionary = await BackendService.call_rpc_ex("find_match")
+		if not r.ok:
+			return str(r.error)
+		info = r.data if typeof(r.data) == TYPE_DICTIONARY else {}
+		if info.has("host"):
+			break
+		if not info.get("queued", false) or Time.get_ticks_msec() - started > QUEUE_MAX_S * 1000.0:
+			await BackendService.call_rpc_ex("mm_cancel")
+			return "No match found right now — try again in a moment."
+		if on_status.is_valid():
+			on_status.call("%s %d s" % [str(info.get("message", "Finding players…")), int(info.get("waited_s", 0))])
+		await Engine.get_main_loop().create_timer(POLL_WAIT).timeout
 	NetService.match_ticket = str(info.get("ticket", ""))
+	NetService.match_duo = str(info.get("duo", ""))
 	for attempt in ATTEMPTS:
 		var err := NetService.connect_to_server(str(info["host"]), int(info.get("port", 7777)), str(info.get("token", "")),
 			str(info.get("cert", "")))
