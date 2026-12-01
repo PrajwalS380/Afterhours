@@ -1,0 +1,106 @@
+# Epic 08 — Combat & Movement (CBT)
+
+### CBT-001 — Character movement
+As a player, I want smooth realistic movement so that I can navigate the city tactically.
+- Priority: P0 · Stage: 1
+- AC:
+  - Walk, sprint, crouch, prone, jump, slide, vault/mantle, ladders.
+  - Animation blending without foot sliding at 30 fps.
+
+### CBT-002 — Client prediction & reconciliation
+As a player, I want my movement to feel instant on mobile networks so that I'm in control.
+- Priority: P0 · Stage: 1
+- AC:
+  - Local prediction; server corrections smoothed; no visible rubber-banding below 150 ms / 2% loss.
+
+### CBT-003 — Server-authoritative shooting
+As a player, I want hits decided fairly by the server so that cheaters can't fake kills.
+- Priority: P0 · Stage: 1
+- AC:
+  - Server validates shots with lag compensation (rewind ≤ 200 ms).
+  - Hit markers after server confirmation.
+
+### CBT-004 — Damage, armor & hit zones
+As a player, I want realistic damage so that fights are lethal and skill-based.
+- Priority: P0 · Stage: 1
+- AC:
+  - Head/torso/limb multipliers; armor levels; tunable via data files.
+
+### CBT-005 — Downed, revive & bleed out
+As a duo, I want to revive my partner so that we rely on each other.
+- Priority: P0 · Stage: 1
+- AC:
+  - 0 HP → downed (crawl), revive 5 s, bleed out 30 s; finishing blow possible.
+
+### CBT-006 — Weapons set v1
+As a player, I want distinct weapons so that I can choose my playstyle.
+- Priority: P0 · Stage: 1
+- AC:
+  - Vesper 9, Mamba, Kestrel AR, Longshot, Breaker (fictional).
+  - Each with recoil pattern, fire rate, damage falloff, reload, ADS behaviour.
+
+### CBT-007 — Ballistics
+As a player, I want bullet travel and drop at range so that long shots require skill.
+- Priority: P1 · Stage: 1
+- AC:
+  - Projectile simulation server-side for DMR/AR at range.
+
+### CBT-008 — Attachments
+As a player, I want to find optics and attachments so that I can improve weapons during the match.
+- Priority: P1 · Stage: 2
+- AC:
+  - Red dot, 2×, 4×, muzzle, grip, extended mag; found only in matches.
+
+### CBT-009 — Gadgets & throwables
+As a player, I want flashes, smokes, frags and breach charges so that I can outplay opponents.
+- Priority: P1 · Stage: 2
+- AC:
+  - Throw arc preview; server-authoritative effects.
+
+### CBT-010 — Customizable HUD controls
+As a mobile player, I want to rearrange and resize buttons so that controls fit my hands.
+- Priority: P0 · Stage: 1
+- AC:
+  - Drag/resize/opacity per button; 3 saved layouts; reset to default.
+
+### CBT-011 — Gyroscope aiming
+As a player, I want gyro aim so that I can aim precisely like in other mobile shooters.
+- Priority: P0 · Stage: 1
+- AC:
+  - On/off/ADS-only; sensitivity per scope.
+
+### CBT-012 — Sensitivity settings
+As a player, I want camera and ADS sensitivity per scope so that aim feels right.
+- Priority: P0 · Stage: 1
+- AC:
+  - Separate sliders; test in Training Range.
+
+### CBT-013 — Healing & meds
+As a player, I want bandages, medkits and adrenaline so that I can recover between fights.
+- Priority: P0 · Stage: 1
+- AC:
+  - Use times interruptible; carry limits.
+
+### CBT-014 — Inventory in match
+As a player, I want a quick inventory so that I can manage loot fast on a phone.
+- Priority: P0 · Stage: 1
+- AC:
+  - Auto-pickup rules, swipe-to-drop, weight/slot limits.
+
+### CBT-015 — Kill feed & damage feedback
+As a player, I want clear feedback so that I understand fights.
+- Priority: P0 · Stage: 1
+- AC:
+  - Directional damage indicators, kill feed, death recap (who, weapon, distance).
+
+### CBT-016 — Spectate after death
+As an eliminated player, I want to spectate my partner so that I stay involved.
+- Priority: P1 · Stage: 2
+- AC:
+  - Spectate partner then killer; option to leave to Afterparty.
+
+### CBT-017 — Blood settings
+As a player, I want to reduce blood effects so that I'm comfortable.
+- Priority: P2 · Stage: 2
+- AC:
+  - Normal / reduced; no dismemberment at any setting.
