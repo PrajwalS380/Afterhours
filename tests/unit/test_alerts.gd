@@ -20,6 +20,9 @@ class FakeApi:
 		unread = 0
 		return {"ok": true, "data": {"ok": true, "unread": 0}}
 
+	func wallet_get() -> Dictionary:
+		return {"ok": true, "data": {"balance": 120, "ledger": []}}
+
 	func progress_get() -> Dictionary:
 		calls.append(["progress"])
 		return {"ok": true, "data": {"xp": 2400, "level": 5, "rank": "", "level_xp": 100, "next_level_xp": 600, "matches": 7}}
