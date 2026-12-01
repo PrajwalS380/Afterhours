@@ -362,6 +362,9 @@ func _open_alerts() -> void:
 		people.closed.connect(func() -> void:
 			_close_page()
 			refresh_alerts())
+		if kind in ["date_invite", "date_accepted"]:
+			await get_tree().process_frame
+			people.open_dates()
 		if kind == "message" or kind == "connection_accepted":
 			var who: Dictionary = it.get("from", {})
 			await get_tree().process_frame

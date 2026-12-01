@@ -35,6 +35,9 @@ func _ready() -> void:
 		b.pressed.connect(func() -> void: show_tab(which))
 		tabs.add_child(b)
 		_tab_buttons.append(b)
+	var dates_button := UiKit.button("Dates", 21, func() -> void: open_dates())
+	dates_button.add_theme_color_override("font_color", UiKit.NEON)
+	tabs.add_child(dates_button)
 	var crew_button := UiKit.button("Crew", 21, func() -> void: open_crew())
 	crew_button.add_theme_color_override("font_color", UiKit.CYAN)
 	tabs.add_child(crew_button)
@@ -178,6 +181,15 @@ func remove(user_id: String) -> void:
 	await show_tab(tab)
 	if not r.ok:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
+
+
+## Date invites and upcoming dates (B-14) open over this page.
+func open_dates() -> DatesScreen:
+	var d := DatesScreen.new()
+	d.api = api
+	add_child(d)
+	d.closed.connect(d.queue_free)
+	return d
 
 
 ## Crews (B-16) open over this page.
