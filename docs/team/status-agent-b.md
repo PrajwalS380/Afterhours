@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-01 — B-12 Trust Level 0–5
+- **Done** (PR #64).
+  - `trust_get` → your own level, what it opens, and what's still missing, in plain words. Never shown to others.
+  - Connection limits scale with the level; contact details show in chat only at Level 5 with agreed number sharing.
+- **Decision proposed (Recommended):** D-121 (level rules).
+- **Questions for the owner:**
+  1. Are the thresholds right (days since joining, matches, vouches from different people)?
+  2. Level 3+ needs selfie verification (Stage 3, a provider and a cost decision), so nobody passes Level 3 for now. OK?
+- **For the Lead:** a "Your trust" card on your own profile.
+
 ## 2026-12-01 — B-11 Moderation backend
 - **Done** (PR #63).
   - **Moderator RPCs** (admins only):
