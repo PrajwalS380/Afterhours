@@ -27,6 +27,7 @@ var input_source: Callable             ## returns this tick's InputCommand (Loca
 var with_environment := true
 var seat := -1
 var map: HarbourMap
+var throwables := Throwables.new()   ## grenades from the server's "throw" events (CBT-009)
 var rules: LastCallRules               ## a mirror: fields set from the server, never stepped here
 var bodies: Array[PlayerBody] = []
 var me: PlayerBody
@@ -73,6 +74,9 @@ func _on_event(_peer: int, ev: Dictionary) -> void:
 					rules.payphone_used[team] = true
 		"results": results.emit(ev.results)
 		"rescued": rescued_seat.emit(int(ev.seat))
+		"throw":
+			if joined_ok and ItemTable.THROWABLES.has(str(ev.get("kind", ""))) and ev.get("pos") is Vector3 and ev.get("vel") is Vector3:
+				throwables.throw(str(ev.kind), ev.pos, ev.vel)
 		"chat", "ping":
 			team_message.emit(str(ev.get("from", "")), str(ev.get("text", "")), str(ev.type), ev.get("pos", Vector3.INF))
 
@@ -90,6 +94,8 @@ func _on_join(ev: Dictionary) -> void:
 	map = HarbourMap.new()
 	add_child(map)
 	map.build(2026)
+	throwables.visual_only = true   # the server deals the damage; we only show the same arc and blast
+	add_child(throwables)
 	if with_environment:
 		map.palette.night_environment()
 	var names: Array = ev.names
@@ -276,6 +282,7 @@ func _apply_self_state(s: Dictionary) -> void:
 	me.inventory.helmet_level = s.helmet
 	me.inventory.cash = s.cash
 	me.inventory.meds = s.meds
+	me.inventory.throwables = s.get("throwables", {})
 	me.using_med = s.using_med
 	me.use_left = s.use_left
 	me.carried_tags.clear()

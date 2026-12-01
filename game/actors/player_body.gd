@@ -26,6 +26,8 @@ signal revived(by: Node)
 signal picked_up(item_id: String, amount: int)
 ## A med finished (for the HUD).
 signal healed(kind: String)
+## Threw a grenade (CBT-009): the match's Throwables simulates it. Only the authority throws for real.
+signal threw(kind: String, pos: Vector3, vel: Vector3)
 ## Left the match safely through an extraction (LAST CALL).
 signal extracted_out
 ## A footstep (UX-001): surface "hard"/"metal", loudness 0–1 (sprint loud, crouch quiet).
@@ -572,6 +574,11 @@ func _fire_bullet(space: PhysicsDirectSpaceState3D, dir: Vector3, w: WeaponState
 
 # ---------------------------------------------------------------- items (CBT-013/014)
 
+const THROW_FOR_ACTION := {
+	InputCommand.Action.THROW_FRAG: "frag",
+	InputCommand.Action.THROW_SMOKE: "smoke",
+}
+
 const MED_FOR_ACTION := {
 	InputCommand.Action.USE_BANDAGE: "bandage",
 	InputCommand.Action.USE_MEDKIT: "medkit",
@@ -597,6 +604,12 @@ func _item_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 	if _regen_left > 0.0:
 		_regen_left -= dt
 		vitals.health = minf(vitals.health + _regen_rate * dt, Vitals.MAX_HEALTH)
+
+	# Throw a grenade (one-shot action). Not while healing; only the authority spends it and throws.
+	var throw_kind: String = THROW_FOR_ACTION.get(cmd.action, "")
+	if throw_kind != "" and authority and is_alive() and using_med == "" and inventory.consume_throwable(throw_kind):
+		var l := Throwables.launch(eye_position(), cmd.yaw, cmd.pitch)
+		threw.emit(throw_kind, l.pos, l.vel)
 
 	# Start a med (one-shot action), if it would help.
 	if cmd.action != InputCommand.Action.NONE and using_med == "":
@@ -659,6 +672,8 @@ func _auto_pickup(pressed: int) -> void:
 					got = inventory.add_ammo(info.ammo, l.count())
 			"med":
 				got = inventory.add_med(info.med, l.count())
+			"throwable":
+				got = inventory.add_throwable(info.throwable, l.count())
 			"vest":
 				if int(info.level) > inventory.vest_level:
 					if inventory.vest_level > 0:

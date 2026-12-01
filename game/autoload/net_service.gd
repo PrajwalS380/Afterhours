@@ -11,7 +11,7 @@ extends Node
 
 enum Status { NOT_CONFIGURED, CONNECTING, CONNECTED, FAILED }
 
-const PROTOCOL_VERSION := 1
+const PROTOCOL_VERSION := 2   ## 2: grenade counts in the self snapshot, "throw" events (CBT-009)
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 16          # 12 players + spare slots for reconnects
 const AUTH_TIMEOUT_S := 5.0

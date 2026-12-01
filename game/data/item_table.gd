@@ -26,6 +26,9 @@ const ITEMS := {
 	"bandage": {"kind": "med", "name": "Bandage", "med": "bandage", "amount": 2},
 	"medkit": {"kind": "med", "name": "Medkit", "med": "medkit", "amount": 1},
 	"adrenaline": {"kind": "med", "name": "Adrenaline", "med": "adrenaline", "amount": 1},
+	# Throwables (CBT-009 v1)
+	"frag": {"kind": "throwable", "name": "Frag grenade", "throwable": "frag", "amount": 1},
+	"smoke": {"kind": "throwable", "name": "Smoke grenade", "throwable": "smoke", "amount": 1},
 	# LAST CALL score
 	"cash_small": {"kind": "cash", "name": "Cash", "amount": 250},
 	"cash_bundle": {"kind": "cash", "name": "Cash bundle", "amount": 1000},
@@ -39,6 +42,12 @@ const MEDS := {
 	"bandage": {"heal": 15.0, "time": 3.0, "limit": 10, "cap": 75.0},
 	"medkit": {"heal": 100.0, "time": 6.0, "limit": 2, "cap": 100.0},
 	"adrenaline": {"heal": 40.0, "time": 4.0, "limit": 2, "cap": 100.0, "over": 15.0},
+}
+
+## Throwables: fuse (s), radius (m), carry limit; frag damage at the centre; how long a smoke cloud lasts (s).
+const THROWABLES := {
+	"frag": {"fuse": 3.0, "radius": 7.0, "damage": 110.0, "limit": 3},
+	"smoke": {"fuse": 1.5, "radius": 5.0, "duration": 18.0, "limit": 3},
 }
 
 ## Most rounds you can carry of each ammo type (outside the gun).
