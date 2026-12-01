@@ -161,6 +161,8 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // B-27: Google sign-in (off until AH_ALLOW_GOOGLE_AUTH=true) and linking it to an existing account.
   initializer.registerRpc("account_link_google", rpcAccountLinkGoogle);
   initializer.registerBeforeAuthenticateGoogle(beforeAuthenticateGoogleSocial);
+  // B-28: data retention clean-up (admins).
+  initializer.registerRpc("maintenance_run", rpcMaintenanceRun);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.

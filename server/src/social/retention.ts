@@ -1,0 +1,171 @@
+// Data retention and clean-up (Agent B task B-28, DPDP / privacy notice). Decision D-138.
+//
+//   maintenance_run {step?, cursor?, pages?: 1…20} → {step, cursor, done, checked, changed, deleted}   (admins)
+//   Each call handles up to `pages` pages of 100 objects, then returns where to continue: call again with the
+//   returned {step, cursor} until done is true. A full run never times out, and running it twice is harmless.
+//
+// Rules (defaults; tunable with remote config `retention`, clamped):
+//   1. social:     per-player objects: read notifications older than 30 days (any notification after 30 days),
+//                  expired connection requests (after their cooldown), party/date/crew invites that ran out,
+//                  old rate-limit stamps, leaver strikes older than 30 days.
+//   2. chat:       chat messages older than 180 days (chat_days, 30…730); an empty chat is deleted.
+//   3. dates:      ended dates 7 days after they ended (and scheduled ones 7 days after their time), from both lists.
+//   4. analytics:  daily totals older than 400 days (analytics_days, 90…800). They hold no personal data.
+//   5. servers:    game-server records not seen for a day (stale matchmaking entries).
+//   6. afterparty: rooms left behind (normally cleaned within minutes).
+// Never touched here: reports, bans, appeals, the audit log, grievances, safety metrics, account deletion
+// tombstones — they follow their own periods (D-109, D-119, D-133).
+
+const RET_STEPS = ["social", "chat", "dates", "analytics", "servers", "afterparty"];
+const RET_PAGE = 100;
+
+function socRetentionRules(tuning: { [key: string]: any }): { chatMs: number; notifyMs: number; analyticsMs: number } {
+  const o = socTuneObj(tuning.retention);
+  return { chatMs: socTuneNum(o.chat_days, 180, 30, 730) * SOC_DAY_MS, notifyMs: socTuneNum(o.notification_days, 30, 7, 90) * SOC_DAY_MS,
+    analyticsMs: socTuneNum(o.analytics_days, 400, 90, 800) * SOC_DAY_MS };
+}
+
+// Cleans one per-player social object in place. Returns true if it changed.
+function socRetainSocial(key: string, v: { [key: string]: any }, now: number, rules: { [key: string]: number }): boolean {
+  const before = JSON.stringify(v);
+  const keep = function (pred: (it: any) => boolean) { v.items = socItems(v).filter(pred); };
+  switch (key) {
+    case "notifications":
+      keep(function (it: any) { return now - Number(it.at) < rules.notifyMs && !(it.read === true && now - Number(it.at) >= rules.notifyMs); });
+      break;
+    case "requests_in":
+      keep(function (r: any) { return now < Number(r.at) + REQUEST_LIFETIME_MS; });
+      break;
+    case "requests_out":
+      keep(function (r: any) { return now < Number(r.coolUntil); });
+      break;
+    case "party_invites":
+      keep(function (it: any) { return now - Number(it.at) < PARTY_INVITE_MS; });
+      break;
+    case "date_invites":
+      keep(function (it: any) { return now - Number(it.sent) < DATE_INVITE_MS; });
+      break;
+    case "crew_invites":
+      keep(function (it: any) { return now - Number(it.at) < CREW_INVITE_MS; });
+      break;
+    case "limits":
+      for (const action in v) {
+        if (socIsArray(v[action])) {
+          v[action] = v[action].filter(function (t: number) { return now - Number(t) < 2 * SOC_DAY_MS; });   // longest window is a day
+          if (v[action].length === 0) {
+            delete v[action];
+          }
+        }
+      }
+      break;
+    case "leaver":
+      v.strikes = socItems({ items: v.strikes }).filter(function (s: any) { return now - Number(s.at) < 30 * SOC_DAY_MS; });
+      break;
+    default:
+      return false;
+  }
+  return JSON.stringify(v) !== before;
+}
+
+// One page of one step. Returns counts and the next cursor ("" = this step is finished).
+function socRetainPage(nk: nkruntime.Nakama, step: string, cursor: string, now: number,
+                       rules: { [key: string]: number }): { cursor: string; checked: number; changed: number; deleted: number } {
+  const coll = step === "social" ? SOC : step === "chat" ? CHAT : step === "dates" ? DATES : step === "analytics" ? ANALYTICS :
+    step === "servers" ? SERVERS : AFTERPARTY;
+  const owner = step === "social" ? undefined : SYSTEM_USER;   // social: every player's objects
+  const listed: { objects?: nkruntime.StorageObject[]; cursor?: string } = nk.storageList(owner, coll, RET_PAGE, cursor || undefined);
+  const objects = listed.objects || [];
+  let changed = 0;
+  const drop: nkruntime.StorageDeleteRequest[] = [];
+  const writes: nkruntime.StorageWriteRequest[] = [];
+  for (let i = 0; i < objects.length; i++) {
+    const o = objects[i];
+    const v = socPlain(o.value);
+    const del = function () { drop.push({ collection: coll, key: o.key, userId: o.userId, version: o.version }); };
+    if (step === "social") {
+      if (socRetainSocial(o.key, v, now, rules)) {
+        writes.push({ collection: coll, key: o.key, userId: o.userId, value: v, version: o.version, permissionRead: 0, permissionWrite: 0 });
+      }
+    } else if (step === "chat") {
+      const msgs = socIsArray(v.msgs) ? v.msgs : [];
+      const kept = msgs.filter(function (m: any) { return now - Number(m.at) < rules.chatMs; });
+      if (kept.length === 0 && msgs.length > 0) {
+        del();
+      } else if (kept.length !== msgs.length) {
+        v.msgs = kept;
+        writes.push({ collection: coll, key: o.key, userId: o.userId, value: v, version: o.version, permissionRead: 0, permissionWrite: 0 });
+      }
+    } else if (step === "dates") {
+      const old = v.status === "ended" ? now - Number(v.endedAt || 0) > DATE_KEEP_ENDED_MS : now - Number(v.at || 0) > DATE_KEEP_ENDED_MS;
+      if (old && v.a && v.b) {
+        del();
+        const id = String(v.id || o.key);
+        const dropId = function (x: { [key: string]: any }) { x.ids = (socIsArray(x.ids) ? x.ids : []).filter(function (d: string) { return d !== id; }); };
+        socEditIfExists(nk, String(v.a), "dates", dropId);
+        socEditIfExists(nk, String(v.b), "dates", dropId);
+      }
+    } else if (step === "analytics") {
+      const m = /^day_(\d{4}-\d{2}-\d{2})_/.exec(o.key);
+      if (m && now - Date.parse(m[1] + "T00:00:00Z") > rules.analyticsMs) {
+        del();
+      }
+    } else if (step === "servers") {
+      if (now - Number(v.lastSeen || 0) > SOC_DAY_MS) {
+        del();
+      }
+    } else if (o.key !== "index" && now - Number(v.closes_at || 0) > AFTERPARTY_KEEP_MS) {
+      del();
+    }
+  }
+  for (let i = 0; i < writes.length; i++) {
+    try {
+      nk.storageWrite([writes[i]]);
+      changed++;
+    } catch (e) {
+      // changed by its owner meanwhile: it's fresh, the next run checks it again
+    }
+  }
+  let deleted = 0;
+  for (let i = 0; i < drop.length; i++) {
+    try {
+      nk.storageDelete([drop[i]]);
+      deleted++;
+    } catch (e) {
+      // changed meanwhile: skip
+    }
+  }
+  return { cursor: listed.cursor && objects.length > 0 ? String(listed.cursor) : "", checked: objects.length, changed: changed, deleted: deleted };
+}
+
+function rpcMaintenanceRun(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const admin = socRequireAdmin(ctx, nk);
+  const req = parseJson(payload);
+  let step = RET_STEPS.indexOf(String(req.step || "")) >= 0 ? String(req.step) : RET_STEPS[0];
+  let cursor = String(req.cursor || "");
+  const pages = socTuneNum(req.pages, 5, 1, 20);
+  const rules = socRetentionRules(socTuning(nk));
+  const now = socNow();
+  const total = { checked: 0, changed: 0, deleted: 0 };
+  let done = false;
+  for (let p = 0; p < pages; p++) {
+    const r = socRetainPage(nk, step, cursor, now, rules);
+    total.checked += r.checked;
+    total.changed += r.changed;
+    total.deleted += r.deleted;
+    cursor = r.cursor;
+    if (cursor === "") {
+      const next = RET_STEPS.indexOf(step) + 1;
+      if (next >= RET_STEPS.length) {
+        done = true;
+        break;
+      }
+      step = RET_STEPS[next];
+    }
+  }
+  if (done || total.changed + total.deleted > 0) {
+    socAudit(nk, admin, "maintenance_run", { checked: total.checked, changed: total.changed, deleted: total.deleted, done: done });
+  }
+  logger.info("maintenance_run: %s checked, %s changed, %s deleted", String(total.checked), String(total.changed), String(total.deleted));
+  return JSON.stringify({ step: done ? "" : step, cursor: done ? "" : cursor, done: done,
+    checked: total.checked, changed: total.changed, deleted: total.deleted });
+}
