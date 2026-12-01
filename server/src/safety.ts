@@ -1,0 +1,142 @@
+// Block, mute and report (SAF-001, SAF-002, SAF-003, SAF-013). Engine-independent server logic.
+// Every social feature must call isBlocked() before showing, matching, messaging or calling someone.
+//
+// RPCs (signed-in players only):
+//   block_player {target}     unblock_player {target}    list_blocks → {ids}
+//   mute_player {target}      unmute_player {target}     list_mutes  → {ids}
+//   report_player {target, category, match_id?, note?} → {ok, id}
+
+const SAFETY = "safety";               // per-user lists (blocks, mutes, report log), readable only by the server
+const REPORTS = "reports";             // moderator queue, owned by the system user
+const MAX_LIST = 500;
+const REPORTS_PER_DAY = 10;
+const SAME_TARGET_GAP_MS = 60 * 60 * 1000;
+const REPORT_CATEGORIES = ["harassment", "sexual_content", "hate", "scam", "underage", "cheating", "impersonation", "other"];
+
+function rpcBlockPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  const target = targetFrom(payload, me);
+  editList(nk, me, "blocks", target, true);
+  editList(nk, me, "mutes", target, true);   // blocking also silences them in matches
+  return JSON.stringify({ ok: true });
+}
+
+function rpcUnblockPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  editList(nk, me, "blocks", targetFrom(payload, me), false);
+  return JSON.stringify({ ok: true });
+}
+
+function rpcListBlocks(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  return JSON.stringify({ ids: readList(nk, requireUser(ctx), "blocks") });
+}
+
+function rpcMutePlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  editList(nk, me, "mutes", targetFrom(payload, me), true);
+  return JSON.stringify({ ok: true });
+}
+
+function rpcUnmutePlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  editList(nk, me, "mutes", targetFrom(payload, me), false);
+  return JSON.stringify({ ok: true });
+}
+
+function rpcListMutes(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  return JSON.stringify({ ids: readList(nk, requireUser(ctx), "mutes") });
+}
+
+function rpcReportPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = requireUser(ctx);
+  const req = parseJson(payload);
+  const target = targetFrom(payload, me);
+  const category = String(req.category || "");
+  if (REPORT_CATEGORIES.indexOf(category) < 0) {
+    throw Error("Pick a report reason.");
+  }
+  const now = Date.now();
+  const logObj = readObj(nk, me, "report_log");
+  const recent: any[] = (logObj.items || []).filter(function (r: any) { return now - Number(r.at) < 24 * 60 * 60 * 1000; });
+  for (let i = 0; i < recent.length; i++) {
+    if (recent[i].target === target && now - Number(recent[i].at) < SAME_TARGET_GAP_MS) {
+      return JSON.stringify({ ok: true, id: recent[i].id, duplicate: true });   // already reported; don't double-count
+    }
+  }
+  if (recent.length >= REPORTS_PER_DAY) {
+    throw Error("You've sent a lot of reports today. Our team is on it — try again tomorrow.");
+  }
+  const id = nk.uuidv4();
+  const urgent = category === "underage";   // SAF-013 fast path
+  nk.storageWrite([{ collection: REPORTS, key: id, userId: SYSTEM_USER, permissionRead: 0, permissionWrite: 0, value: {
+    id: id, reporter: me, target: target, category: category, priority: urgent ? "urgent" : "normal",
+    matchId: String(req.match_id || "").substring(0, 64), note: String(req.note || "").substring(0, 500),
+    createdAt: now, status: "open",
+  } }]);
+  recent.push({ id: id, target: target, at: now });
+  writeObj(nk, me, "report_log", { items: recent });
+  if (urgent) {
+    logger.warn("URGENT report %s (underage) — review within the fast-path time limit", id);
+  }
+  return JSON.stringify({ ok: true, id: id });
+}
+
+// True if either player has blocked the other. Use before any social contact between two players.
+function isBlocked(nk: nkruntime.Nakama, a: string, b: string): boolean {
+  return readList(nk, a, "blocks").indexOf(b) >= 0 || readList(nk, b, "blocks").indexOf(a) >= 0;
+}
+
+// ---------------------------------------------------------------- helpers
+
+function requireUser(ctx: nkruntime.Context): string {
+  if (!ctx.userId) {
+    throw Error("Sign in first.");
+  }
+  return ctx.userId;
+}
+
+function parseJson(payload: string): { [key: string]: any } {
+  try {
+    const v = JSON.parse(payload || "{}");
+    return v && typeof v === "object" ? v : {};
+  } catch (e) {
+    throw Error("Bad request.");
+  }
+}
+
+function targetFrom(payload: string, me: string): string {
+  const target = String(parseJson(payload).target || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(target)) {
+    throw Error("Unknown player.");
+  }
+  if (target === me) {
+    throw Error("That's you.");
+  }
+  return target;
+}
+
+function readObj(nk: nkruntime.Nakama, userId: string, key: string): { [key: string]: any } {
+  const found = nk.storageRead([{ collection: SAFETY, key: key, userId: userId }]);
+  return found.length > 0 ? found[0].value : {};
+}
+
+function writeObj(nk: nkruntime.Nakama, userId: string, key: string, value: { [key: string]: any }): void {
+  // permissionRead 0: only the server reads these (nobody can see who blocked or reported them).
+  nk.storageWrite([{ collection: SAFETY, key: key, userId: userId, value: value, permissionRead: 0, permissionWrite: 0 }]);
+}
+
+function readList(nk: nkruntime.Nakama, userId: string, key: string): string[] {
+  const ids = readObj(nk, userId, key).ids;
+  return Object.prototype.toString.call(ids) === "[object Array]" ? ids : [];
+}
+
+function editList(nk: nkruntime.Nakama, userId: string, key: string, target: string, add: boolean): void {
+  const ids = readList(nk, userId, key).filter(function (x) { return x !== target; });
+  if (add) {
+    ids.push(target);
+    while (ids.length > MAX_LIST) {
+      ids.shift();
+    }
+  }
+  writeObj(nk, userId, key, { ids: ids });
+}

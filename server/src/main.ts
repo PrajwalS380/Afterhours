@@ -8,6 +8,14 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("dev_game_server", rpcDevGameServer);
   initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
   initializer.registerRpc("find_match", rpcFindMatch);
+  // Safety (SAF-001/002/003): src/safety.ts
+  initializer.registerRpc("block_player", rpcBlockPlayer);
+  initializer.registerRpc("unblock_player", rpcUnblockPlayer);
+  initializer.registerRpc("list_blocks", rpcListBlocks);
+  initializer.registerRpc("mute_player", rpcMutePlayer);
+  initializer.registerRpc("unmute_player", rpcUnmutePlayer);
+  initializer.registerRpc("list_mutes", rpcListMutes);
+  initializer.registerRpc("report_player", rpcReportPlayer);
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   logger.info("AFTERHOURS module %s loaded (device sign-in allowed: %s)", MODULE_VERSION, String(deviceAuthAllowed(ctx)));
 }
