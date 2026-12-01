@@ -1,15 +1,18 @@
 // Recently played (Agent B task B-3: CON-007). Decision D-106.
 //
-// match_roster: called by GAME SERVERS ONLY when a match ends (runtime HTTP key, no player session),
-// like server_heartbeat in main.ts. Payload (JSON), humans only — bots are never sent and never stored:
+// match_roster: called by GAME SERVERS ONLY when a match ends (runtime HTTP key, no player session), ONE report per
+// match. Players are identified ONLY by the signed ticket find_match gave them (T-35, B-3b):
 //   {
-//     "match_id": "lc-8f3a…",                // unique per match: letters, digits, - and _, max 64
-//     "mode": "last_call",
-//     "players": [ {"user_id": "<uuid>", "team": 0, "extracted": true, "near_partner_s": 412}, … ],
-//     "events":  [ {"type": "revive", "by": "<uuid>", "for": "<uuid>"}, … ]     // optional (Chemistry, B-4)
+//     "match_id": "lc-<seed>-<token prefix>",  // letters, digits, - and _, max 64; the same id twice counts once
+//     "token": "<match token>",               // ticket signatures are checked against it
+//     "mode": "last_call", "teams": 6, "duration_s": 905,
+//     "players": [ {"ticket": "<uuid>.<sig>", "team": 0, "placement": 2, "extracted": true, "eliminations": 3,
+//                   "downs": 4, "revives": 1, "cash": 4200, "alive_s": 900, "near_partner_s": 412}, … ],
+//     "events":  [ {"type": "revive", "by": "<ticket>", "for": "<ticket>"}, … ]     // optional (Chemistry, B-4)
 //   }
-//   event types: revive, rescue (payphone), vault (opened together), trade_kill (avenged), ping_followed.
-//   Sending the same match twice is harmless (each player's list remembers the match ids it already has).
+//   Humans only (bots have no ticket). Event types: revive, rescue (payphone), vault (opened together), trade_kill
+//   (avenged), ping_followed. A bare "user_id" is ignored, invalid tickets are dropped, and a report without a single
+//   valid ticket is refused. Placement and the other result fields are used by XP and MMR (B-8).
 //
 // recently_played (players) → {players: [{user_id, username, avatar_id, role, match_id, mode, at, connected, can_request}]}
 //   role: "teammate" | "opponent". Newest first. Blocked players are hidden.
@@ -25,17 +28,18 @@ const ROSTER_MODES = ["last_call"];
 
 function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   if (ctx.userId) {
-    throw Error("Servers only.");
+    throw socError("Servers only.", 7);
   }
   const req = parseJson(payload);
   const matchId = String(req.match_id || "");
   if (!/^[A-Za-z0-9_\-]{1,64}$/.test(matchId)) {
-    throw Error("Bad match id.");
+    throw socError("Bad match id.", 3);
   }
   const mode = String(req.mode || "last_call");
   if (ROSTER_MODES.indexOf(mode) < 0) {
-    throw Error("Unknown mode.");
+    throw socError("Unknown mode.", 3);
   }
+  socResolveTickets(ctx, nk, req);   // B-3b (T-35): players and events are identified by signed tickets only
   const players = socRosterPlayers(req.players);
   const now = socNow();
   if (players.length < 2) {
@@ -55,12 +59,50 @@ function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
 }
 
 // The humans in a roster: valid ids only, each once. Anything else is dropped (bots have no user id).
+// B-3b (T-35): the game server identifies players only by the ticket find_match gave them, signed for this match's
+// token. Each ticket is turned back into a user id with matchTicketUser (main.ts); a bare user_id is NEVER trusted,
+// a player with an invalid ticket is dropped, and a report without one valid player is refused. Events name players
+// by ticket too ("by"/"for"); an event whose tickets don't resolve is dropped.
+function socResolveTickets(ctx: nkruntime.Context, nk: nkruntime.Nakama, req: { [key: string]: any }): void {
+  const token = String(req.token || "");
+  const raw: any[] = socIsArray(req.players) ? req.players : [];
+  if (raw.length > ROSTER_MAX_PLAYERS) {
+    throw socError("Too many players.", 3);
+  }
+  const byTicket: { [ticket: string]: string } = {};
+  const players: any[] = [];
+  for (let i = 0; i < raw.length; i++) {
+    const p = raw[i] && typeof raw[i] === "object" ? raw[i] : {};
+    const ticket = String(p.ticket || "").substring(0, 200);
+    const user = token !== "" && ticket !== "" ? matchTicketUser(ctx, nk, ticket, token) : "";
+    if (user === "") {
+      continue;
+    }
+    byTicket[ticket] = user;
+    const copy: { [key: string]: any } = {};
+    for (const field in p) {
+      if (field !== "ticket" && field !== "user_id") { copy[field] = p[field]; }
+    }
+    copy.user_id = user;
+    players.push(copy);
+  }
+  if (players.length === 0) {
+    throw socError("No valid players in this report.", 3);
+  }
+  req.players = players;
+  req.events = (socIsArray(req.events) ? req.events : []).slice(0, 500).filter(function (e: any) {
+    return e && byTicket[String(e.by)] !== undefined && byTicket[String(e.for)] !== undefined;
+  }).map(function (e: any) {
+    return { type: String(e.type), by: byTicket[String(e.by)], for: byTicket[String(e.for)] };
+  });
+}
+
 function socRosterPlayers(raw: any): SocRosterPlayer[] {
   if (!socIsArray(raw)) {
-    throw Error("No players.");
+    throw socError("No players.", 3);
   }
   if (raw.length > ROSTER_MAX_PLAYERS) {
-    throw Error("Too many players.");
+    throw socError("Too many players.", 3);
   }
   const out: SocRosterPlayer[] = [];
   const seen: string[] = [];

@@ -8,6 +8,12 @@ const SOC_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 const SOC_DAY_MS = 24 * 60 * 60 * 1000;
 const SOC_RECENT_MS = 7 * SOC_DAY_MS;      // CON-007 / D-106: "recently played" (and "people I played with") lasts 7 days
 
+// A refusal with a gRPC code (3 invalid argument, 5 not found, 7 permission denied, 8 limit reached). Nakama turns it
+// into a clean message and the right HTTP status (checked with Nakama 3.42); toString() keeps tests readable.
+function socError(message: string, code: number): any {
+  return { message: message, code: code, toString: function () { return message; } };
+}
+
 function socNow(): number {
   return Date.now();
 }

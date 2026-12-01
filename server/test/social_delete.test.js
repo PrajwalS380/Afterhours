@@ -45,6 +45,8 @@ const nk = {
     return { objects: page, cursor: from + 2 < all.length ? String(from + 2) : "" };
   },
   storageDelete: (keys) => keys.forEach((x) => { delete store[k(x)]; }),
+  hmacSha256Hash: (input, key) => require("crypto").createHmac("sha256", key).update(input).digest(),
+  base64UrlEncode: (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
   uuidv4: () => "aaaaaaaa-0000-0000-0000-" + String(++n).padStart(12, "0"),
   accountUpdateId: () => {},
   accountDeleteId: (id) => { deletedAccounts.push(id); },
@@ -55,7 +57,25 @@ const u = (i) => "dddddddd-4444-4444-4444-" + String(i).padStart(12, "0");
 const [A, B, C, D] = [1, 2, 3, 4].map(u);
 const as = (uid) => ({ env: {}, node: "t", userId: uid });
 const call = (name, uid, body) => JSON.parse(rpc[name](as(uid), logger, nk, JSON.stringify(body || {})));
-const server = (body) => JSON.parse(rpc.match_roster({ env: {}, node: "t" }, logger, nk, JSON.stringify(body)));
+// Match reports identify players by signed tickets (T-35). Tests describe players by user id; like find_match and
+// the game server, this signs each one's ticket for the match token before sending.
+const TICKET_SECRET = "test-game-server-secret";
+const SERVER_CTX = { env: { GAME_SERVER_TOKEN: TICKET_SECRET }, node: "t" };
+const ticketFor = (uid, token) => uid + "." + require("crypto").createHmac("sha256", TICKET_SECRET)
+  .update("ticket|" + uid + "|" + token).digest("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const withTickets = (body) => {
+  const token = body.token || "tok-" + body.match_id;
+  const t = (id) => ticketFor(String(id), token);
+  const players = Array.isArray(body.players) ? body.players.map((p) => {
+    if (!p || typeof p !== "object" || p.user_id === undefined) return p;
+    const copy = { ...p, ticket: t(p.user_id) };
+    delete copy.user_id;
+    return copy;
+  }) : body.players;
+  const events = Array.isArray(body.events) ? body.events.map((e) => ({ ...e, by: t(e.by), for: t(e.for) })) : body.events;
+  return { ...body, token, players, events };
+};
+const server = (body) => JSON.parse(rpc.match_roster(SERVER_CTX, logger, nk, JSON.stringify(withTickets(body))));
 // Reports, their tombstone and a reporter's own 24-hour anti-spam log are report data, kept by law (D-109).
 const mentions = (id) => Object.keys(store).filter((key) => key.indexOf("reports/") !== 0 && key.indexOf("deleted_accounts/") !== 0 &&
   !/^safety\/[^/]+\/report_log$/.test(key) &&
