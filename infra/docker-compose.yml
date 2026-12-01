@@ -70,6 +70,7 @@ services:
       GAME_SERVER_PUBLIC_HOST: ${GAME_SERVER_PUBLIC_HOST}
       SERVER_ID: gs-1
       SENTRY_DSN: ${SENTRY_DSN:-}
+      MATCH_SECONDS: ${MATCH_SECONDS:-}   # CI only: shorten matches; leave unset on real servers
     command: ["--", "--port", "7777"]
     ports:
       - "7777:7777/udp"

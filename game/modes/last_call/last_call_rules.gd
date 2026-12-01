@@ -13,6 +13,7 @@ signal match_ended(results: Dictionary)
 signal vault_opened(vault: Dictionary, team: int)
 signal rescued(body: PlayerBody, by: PlayerBody)
 
+var duration := LastCallConfig.DURATION   ## seconds; test servers may shorten it (MATCH_SECONDS)
 var map: HarbourMap
 var time := 0.0
 var running := false
@@ -90,7 +91,7 @@ func step(dt: float) -> void:
 	_payphones(dt)
 	_couriers()
 	alerts = alerts.filter(func(a: Dictionary) -> bool: return a.until > time)
-	if time >= LastCallConfig.DURATION or bodies.all(func(b: PlayerBody) -> bool: return b.is_out()):
+	if time >= duration or bodies.all(func(b: PlayerBody) -> bool: return b.is_out()):
 		_end()
 
 

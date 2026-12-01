@@ -33,6 +33,8 @@ func _ready() -> void:
 	var host := ServerMatch.new()
 	host.humans_expected = int(args.get("humans", 2))
 	host.lobby_wait = float(args.get("lobby-wait", 20.0))
+	# Test stacks only: short matches so CI can play one to the end (never set in real deployments).
+	host.match_seconds = float(args.get("match-seconds", OS.get_environment("MATCH_SECONDS")))
 	host.match_seed = int(args.get("seed", 0))
 	add_child(host)
 	var heartbeat := ServerHeartbeat.from_environment(host, port)
