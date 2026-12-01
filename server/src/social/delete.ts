@@ -45,6 +45,9 @@ function beforeDeleteAccountSocial(ctx: nkruntime.Context, logger: nkruntime.Log
 function socDeleteSocialData(nk: nkruntime.Nakama, me: string): void {
   const now = socNow();
   socRemoveFromOthers(nk, me);
+  socAfterpartyForget(nk, me);   // B-19: short-lived rooms
+  socDiscoveryForget(nk, me);    // B-20: discovery lists
+  socGrievancesForget(nk, me);   // B-23: keep complaint records, drop the link to the player
 
   // 2. Release the username without keeping the link to this player.
   const name = String(socRead(nk, me, "profile").username || "");
@@ -98,6 +101,7 @@ function socRemoveFromOthers(nk: nkruntime.Nakama, me: string): void {
     socScrubNotifications(nk, contacts[i], me);
     socRevealForget(nk, me, contacts[i]);   // B-13
     socDatesForget(nk, me, contacts[i]);    // B-14
+    socMemoryForget(nk, me, contacts[i]);   // B-21
     socEditIfExists(nk, contacts[i], "party_invites", function (v) {   // B-9: invites I sent
       v.items = socItems(v).filter(function (it: any) { return it.from !== me; });
     });

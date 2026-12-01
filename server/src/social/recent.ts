@@ -55,6 +55,7 @@ function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   if (players.length < 2) {
     return JSON.stringify({ ok: true, stored: 0 });   // nobody to remember
   }
+  socAfterpartyOpen(nk, matchId, players.map(function (p) { return p.user_id; }), now);   // B-19: opt-in room
   const edits: SocEdit[] = [];
   for (let i = 0; i < players.length; i++) {
     const me = players[i];

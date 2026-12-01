@@ -306,24 +306,28 @@ Same rules: server side only, one PR each, Recommended defaults + questions in t
 Use proper error codes, `accountReady`, `isBlocked`, `hasBan` and the Trust Level limits everywhere.
 
 ## B-18 · AFK and leaver penalties (MM-009)
+**Status:** Done — PR #83
 Use the match report (`alive_s`, and players who left early). Light, fair rules: a warning first, then short matchmaking cool-downs for repeat leavers, which fade over time. Expose `my_restrictions`. Never punish disconnects that come back within the reconnect window (D-40). **The Lead calls your check from `find_match`:** export a pure `socMatchmakingBlock(nk, userId)` → `{blocked, until, reason}`.
 
 ## B-19 · Afterparty room (CON-001/002)
+**Status:** Done — PR #93
 A short post-match room (2–3 minutes) for the real players of a lobby who opt in: who's there, quick reactions (fixed emotes, no free text), Connect and vouch from the room. Respect blocks; bots never join. Timing and size: propose them.
 
 ## B-20 · Discovery modes (PRO-003/004)
+**Status:** Done — PR #94
 "Just Play" (default) / "Open to meet": an opt-in list of people open to meeting, filtered by blocks, privacy, Trust Level and dating preferences (PRO-004: who you want to meet, age range — adults only). No photos or real names. Rate-limited browsing.
 
 ## B-21 · Shared history / Memory Book (PRO-006, DATE-009 basics)
+**Status:** Done — PR #95
 Matches and dates two connections had together, plus Chemistry milestones. Only the pair can see it. Removing the connection or blocking deletes it.
 
-## B-22 · Daily and weekly challenges (PRG-003)
+$## B-22 · Daily and weekly challenges (PRG-003)\n**Status:** Done — PR #96
 Goals paid in soft coins through the B-15 ledger, with daily caps. Never social goals (no "send 5 requests"; CON-009). Challenges live in server data and remote config (B-10).
 
-## B-23 · Grievance tracking (SAF-012)
+$## B-23 · Grievance tracking (SAF-012)\n**Status:** Done — PR #97
 Reference numbers, the categories the law needs, response deadlines (IT Rules 2021: acknowledge within 24 h, resolve within 15 days; propose exactly), status for the player, and an overdue list for admins.
 
-## B-24 · Do-not-disturb and quiet hours (PHN-008)
+$## B-24 · Do-not-disturb and quiet hours (PHN-008)\n**Status:** Done — PR #98
 Per-player quiet hours and DND. Notifications are still stored but marked silent. Date and call invites are refused while DND is on, with a polite message.
 
 ## B-25 · Events and seasons framework (LIVE-005/006)
@@ -344,6 +348,7 @@ CI minutes are tight (private repo, about 2,000 a month). Never have more than o
 5. If anything fails and the fix isn't obvious, leave the PR open and write it in your status file.
 
 ### H-2 · Call your B-18 check from matchmaking
+**Status:** Done — PR #92
 After B-18, add your `socMatchmakingBlock` check to `rpcFindMatch` in `server/src/matchmaking.ts` (the Lead allows this edit). Put it right after `socRequireNoBan`. If it says blocked, refuse with a clear message that includes when it ends. Add a test to `server/test/matchmaking_cases.js`.
 
 ### H-3 · Build the app screens for your own round-2 features

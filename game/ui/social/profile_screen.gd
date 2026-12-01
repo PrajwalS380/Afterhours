@@ -92,6 +92,8 @@ func _build() -> void:
 		_body.add_child(UiKit.choice(row[2], row[3], str(privacy.get(key, "")),
 			func(value: String) -> void: set_privacy(key, value)))
 
+	await _build_dnd()
+
 	_body.add_child(UiKit.section("Optional (ACC-005)"))
 	var st: Dictionary = await api.account_status() if api.has_method("account_status") else {"ok": false}
 	if st.ok:
@@ -130,6 +132,61 @@ func _build() -> void:
 	var del := UiKit.button("Delete my account", 20, delete_account)
 	del.add_theme_color_override("font_color", UiKit.BAD)
 	_body.add_child(del)
+
+
+# ---------------------------------------------------------------- do-not-disturb (PHN-008, Agent B's B-24)
+
+## Quiet-hour presets (your phone's time zone): simpler than a time picker on a phone.
+const QUIET_PRESETS := ["off", "22:00-08:00", "23:00-07:00", "00:00-09:00"]
+const QUIET_LABELS := ["Off", "10 PM – 8 AM", "11 PM – 7 AM", "12 AM – 9 AM"]
+
+var dnd := {}
+
+
+static func quiet_value(q: Variant) -> String:
+	if typeof(q) != TYPE_DICTIONARY:
+		return "off"
+	return "%s-%s" % [str(q.get("start", "")), str(q.get("end", ""))]
+
+
+func _build_dnd() -> void:
+	if not api.has_method("dnd_get"):
+		return
+	var r: Dictionary = await api.dnd_get()
+	if not r.ok:
+		return
+	dnd = r.data
+	_body.add_child(UiKit.section("Do not disturb"))
+	_body.add_child(UiKit.label("While it's on, alerts arrive silently and date invites wait. Nobody else can see this.", 17, UiKit.MUTED))
+	var sw := CheckButton.new()
+	sw.text = "Do not disturb"
+	sw.button_pressed = bool(dnd.get("dnd", false))
+	sw.custom_minimum_size = Vector2(0, 56)
+	sw.add_theme_font_size_override("font_size", 19)
+	sw.toggled.connect(func(on: bool) -> void: await set_dnd({"dnd": on, "until": 0}))
+	_body.add_child(sw)
+	_body.add_child(UiKit.label("Quiet hours every day", 20))
+	var current := quiet_value(dnd.get("quiet"))
+	_body.add_child(UiKit.choice(QUIET_PRESETS, QUIET_LABELS, current if QUIET_PRESETS.has(current) else "off",
+		func(value: String) -> void: await set_quiet(value)))
+
+
+func set_quiet(value: String) -> void:
+	if value == "off":
+		await set_dnd({"quiet": null})
+		return
+	var parts := value.split("-")
+	# The phone's offset from UTC, so quiet hours follow the player's own clock.
+	var tz := int(Time.get_time_zone_from_system().get("bias", 330))
+	await set_dnd({"quiet": {"start": parts[0], "end": parts[1]}, "tz_offset_min": tz})
+
+
+func set_dnd(fields: Dictionary) -> void:
+	var r: Dictionary = await api.dnd_set(fields)
+	if r.ok:
+		dnd = r.data
+	UiKit.set_message(_message, ("Saved. Do not disturb is on right now." if r.data.get("active", false) else "Saved.") if r.ok else r.error,
+		UiKit.OK if r.ok else UiKit.BAD)
 
 
 func set_privacy(key: String, value: String) -> void:

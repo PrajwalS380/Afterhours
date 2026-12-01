@@ -13,6 +13,105 @@ Template:
 
 ---
 
+## 2026-12-01 — B-24 Do-not-disturb + profile settings
+- **Done** (PR #98), with the app screen.
+  - `dnd_get` → `{dnd, until, quiet: {start, end} | null, tz_offset_min, calls_off, active}`.
+  - `dnd_set {dnd?, until?, quiet?: {start: "22:00", end: "08:00"} | null, tz_offset_min?, calls_off_add?, calls_off_remove?}`.
+  - Notifications now carry `silent: true` while do-not-disturb is on.
+- **Decision proposed (Recommended):** D-134.
+- **For the Lead (app):** play no sound or vibration for `silent` notifications.
+- **For later (calls, PHN):** any call invite must check `socCallAllowed(nk, from, to)`.
+- **App:** a "Do not disturb" section in My profile, with an on/off switch and quiet-hour presets.
+
+## 2026-12-01 — B-23 Grievance tracking + "My reports and grievances"
+- **Done** (PR #97), with the app screen.
+  - Players:
+    - `grievance_submit {category, text, about_user?, about_ref?}` → `{ref, category, status, created_at, ack_at, due_at}`;
+    - `grievance_list` → `{grievances: [...]}`.
+  - Admins:
+    - `mod_grievances_list {status?: "open" | "closed"}` → `{grievances, overdue}`;
+    - `mod_grievance_update {ref, status: "in_review" | "resolved" | "rejected", reply?, note?}`.
+- **Decision proposed (Recommended):** D-133. The timelines must be checked by a lawyer (gate G3).
+- **Questions for the owner:**
+  1. Who is the grievance officer? The law needs their name and contact published in the app and on the website (SAF-012).
+  2. How long should closed complaints be kept? I propose 3 years after closing, pending the lawyer.
+- **App:** a "My reports and grievances" section in Trust & account, with a short form.
+- **For the Lead:** a grievance queue in Moderator tools (`mod_grievances_list`, overdue first).
+- **Note:** there's no server list of the reports a player filed (only complaints). I can add one if you want it in that section.
+
+## 2026-12-01 — B-22 Daily and weekly challenges + lobby card
+- **Done** (PR #96), with the app screen.
+  - `challenges_get` → `{daily: [C], weekly: [C], rerolls: {daily, weekly}, resets: {daily_at, weekly_at}, coins_today, coins_cap}`, where `C = {id, period, title, stat, target, progress, done, claimed, coins}`.
+  - `challenge_claim {id}` → `{ok, added, balance}`.
+  - `challenge_reroll {id}` → same as `challenges_get`.
+- **Remote config:** `challenges` (a list) and `challenge_coins_per_day`.
+- **Decision proposed (Recommended):** D-132.
+- **Question for the owner:** are the rewards OK as placeholders until playtests (20–30 coins daily, 60–100 weekly, at most 200 a day)?
+- **App:** a "Today's challenges" card in the lobby, and the Challenges screen.
+
+## 2026-12-01 — B-21 Memory Book + screen
+- **Done** (PR #95), with the app screen.
+  - `memory_book {with}` → `{with, since, chemistry: {percent, matches, extractions}, matches: [{match_id, mode, at, placement, teams, extracted: {me, them}, revives: {me, them}}], entries: [{type, at, data}]}`.
+  - Entry types: `connected`, `date`, `chemistry`, `matches_together`, `extractions_together`.
+- **Decision proposed (Recommended):** D-131.
+- **App:** a "Memory Book" button on a connection's player card.
+- **For the Lead:** if the match report ever sends per-match highlights (a clutch revive, a vault), the book can show them.
+
+## 2026-12-01 — B-20 Discovery modes + Discover screen
+- **Done** (PR #94), with the app screen.
+  - `discovery_get` → `{mode, prefs}`.
+  - `discovery_set {mode: "just_play" | "friends" | "dating", prefs?}` → `{ok, mode, prefs}`.
+    - `prefs` (dating only): `{gender, gender_text?, interested_in: ["women" | "men" | "non_binary" | "everyone"], age_min, age_max, region}`.
+  - `discovery_browse {mode, cursor?}` → `{people: [{user_id, username, avatar_id, vibe, favorite_mode, level, rank}], cursor}`.
+- **Decision proposed (Recommended):** D-130.
+- **Questions for the owner:**
+  1. "Open to dating" stays closed until selfie checks (Stage 3, needs a provider and a cost decision). OK?
+  2. Is the region list right: any / north / south / east / west / central / northeast?
+- **App:** a "Discover" button in People. The dating preferences form comes with Stage 3, together with selfie checks.
+
+## 2026-12-01 — B-19 Afterparty room
+- **Done** (PR #93).
+  - `afterparty_join {match_id}` and `afterparty_get {match_id}` → `{match_id, open, closes_at, members: [{user_id, username, avatar_id}], reactions: [{from, emote, to?, at}], emotes}`.
+  - `afterparty_react {match_id, emote, to?}` → `{ok}`, `afterparty_leave {match_id}` → `{ok}`.
+  - Emotes: gg, wave, clap, laugh, fire, thanks, salute, nice_save, rematch.
+- **How it works:** the room opens by itself when the match report arrives, so nothing new is needed from the game server. It's open for 3 minutes, holds up to 12 people, and only players who join are shown. For Connect and Vouch in the room, use the existing `connection_request` and `vouch_give`.
+- **Decision proposed (Recommended):** D-129.
+- **Questions for the owner:**
+  1. 3 minutes (CON-001 says 2). OK?
+  2. Should two-person actions that need acceptance (a high-five, CON-002) come later? For now there are only one-way emotes.
+- **App (in this PR, H-3):**
+  - an "Afterparty" button on the results screen next to "People from this match";
+  - the Afterparty screen: an emote bar with word labels, recent reactions, Wave/Connect/Vouch per person, refreshing every 2.5 s.
+- **For the Lead (important, CI and real players): a race in the server check-in.**
+  - **What happens:** `server_heartbeat` (main.ts) reads the server record, then writes it back without a version check. If `find_match` → `mmPickServer` gives that server a new match token in between, the check-in writes the old record back and the token is lost. The game server never learns the token, so every connect attempt is refused with `reason=token`, however long the client retries.
+  - **Where it showed:** B-9's and B-18's first CI runs failed this way (8 refusals over 12 s on #83), and both re-runs passed.
+  - **Possible fix:** write with the version that was read and retry on conflict, in both places. Or have the check-in re-read just before writing and keep any token it finds.
+
+## 2026-12-01 — H-2 matchmaking check + B-18 app
+- **Done** (PR #92). `find_match` calls `socMatchmakingBlock` after `socRequireNoBan` and refuses with its message (code 9). A party is refused when the partner is on a cool-down. The account screen shows the cool-down or the warning.
+- **For the Lead:** #87's `afk_s` and `left` match B-18 exactly. Thanks!
+- **Note:** I'm now running the Godot checks locally (import, unit tests, compile_all) before every push, to save CI minutes.
+
+## 2026-12-01 — B-18 AFK and leaver penalties
+- **Done** (PR #83).
+- **For the Lead (game server, match report):** two optional fields per player in `match_result`:
+  - `left: true`: the player quit while still in play (alive or downed, not after being eliminated or extracting) **and** did not come back within the 90 s reconnect hold (D-40). Never set it for a reconnect in time.
+  - `afk_s`: whole seconds alive with no input. Must be ≤ `alive_s`.
+  - `left` together with `extracted` is refused (code 3).
+- **For the Lead (find_match in `matchmaking.ts`):** `socMatchmakingBlock(nk, userId)` → `{blocked, until, reason: "" | "ban" | "leaver", message}`.
+  - It's a pure read; `until` is in ms, and 0 means a permanent ban.
+  - It also covers moderator `matchmaking` bans, so one call can replace the `hasBan(..., "matchmaking")` check.
+  - Show `message` to the player.
+- **For the Lead (app):**
+  - `my_restrictions` now also returns `matchmaking: {blocked, until, reason, message}` and `leaver: {strikes, warning}`.
+  - A new notification type, `matchmaking_notice`, carries `{kind: "left" | "afk", strikes, until, warning}` and has no sender.
+- **Rules:**
+  - A strike counts for 7 days, and every 5 clean matches forgive the oldest one.
+  - 1 strike: a warning only. 2: 5 min. 3: 15 min. 4: 30 min. 5 or more: 60 min.
+  - All tunable in remote config `leaver`.
+- **Decision proposed (Recommended):** D-128.
+- **Question for the owner:** is a 60-minute maximum right for a small beta? It's light on purpose.
+
 ## 2026-12-01 — Round-2 extras: tuning in remote config, AH_ADMIN_IDS
 - **Done** (PR #81).
 - **Remote config keys** (admins: `config_set {values: {...}}`; defaults apply when a key is missing):

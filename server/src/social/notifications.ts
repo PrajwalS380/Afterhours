@@ -24,7 +24,7 @@
 const NOTIFY_KEEP = 200;
 const NOTIFY_DAYS_MS = 30 * SOC_DAY_MS;
 const NOTIFY_TYPES = ["connection_request", "connection_accepted", "message", "vouch_received", "report_outcome", "party_invite", "reveal_request",
-  "numbers_request", "date_invite", "date_accepted", "date_ended", "crew_invite"];
+  "numbers_request", "date_invite", "date_accepted", "date_ended", "crew_invite", "matchmaking_notice", "grievance_update"];
 
 // Adds a notification for `to`. Best effort: a failure here never breaks the action that caused it.
 function socNotify(nk: nkruntime.Nakama, to: string, type: string, from: string, data: { [key: string]: any }): void {
@@ -36,6 +36,7 @@ function socNotify(nk: nkruntime.Nakama, to: string, type: string, from: string,
       return;
     }
     const now = socNow();
+    const silent = socDndActive(nk, to);
     socUpdate(nk, [{ userId: to, key: "notifications", edit: function (v) {
       let items: any[] = socItems(v).filter(function (it: any) { return now - Number(it.at) < NOTIFY_DAYS_MS; });
       if (type === "message") {
@@ -49,7 +50,11 @@ function socNotify(nk: nkruntime.Nakama, to: string, type: string, from: string,
           }
         }
       }
-      items.push({ id: nk.uuidv4(), type: type, from: from, at: now, read: false, data: data });
+      const item: { [key: string]: any } = { id: nk.uuidv4(), type: type, from: from, at: now, read: false, data: data };
+      if (silent) {
+        item.silent = true;                 // B-24: do-not-disturb / quiet hours: shown without sound
+      }
+      items.push(item);
       while (items.length > NOTIFY_KEEP) {
         items.shift();
       }
@@ -91,7 +96,8 @@ function rpcNotificationsList(ctx: nkruntime.Context, logger: nkruntime.Logger, 
       unread++;
       groups[it.type] = (groups[it.type] || 0) + 1;
     }
-    const n: { [key: string]: any } = { id: it.id, type: it.type, at: it.at, read: it.read === true, data: it.data || {} };
+    const n: { [key: string]: any } = { id: it.id, type: it.type, at: it.at, read: it.read === true, data: it.data || {},
+      silent: it.silent === true };
     if (it.from) {
       n.from = socPerson(it.from, seen.profiles[it.from]);
     }

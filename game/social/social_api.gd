@@ -361,5 +361,86 @@ func ops_status() -> Dictionary:
 	return await _rpc("ops_status")
 
 
+# ---------------------------------------------------------------- Afterparty (Agent B's B-19)
+
+func afterparty_join(match_id: String) -> Dictionary:
+	return await _rpc("afterparty_join", {"match_id": match_id})
+
+
+func afterparty_get(match_id: String) -> Dictionary:
+	return await _rpc("afterparty_get", {"match_id": match_id})
+
+
+func afterparty_react(match_id: String, emote: String, to := "") -> Dictionary:
+	var p := {"match_id": match_id, "emote": emote}
+	if to != "":
+		p["to"] = to
+	return await _rpc("afterparty_react", p)
+
+
+func afterparty_leave(match_id: String) -> Dictionary:
+	return await _rpc("afterparty_leave", {"match_id": match_id})
+
+
+# ---------------------------------------------------------------- Discovery (Agent B's B-20)
+
+func discovery_get() -> Dictionary:
+	return await _rpc("discovery_get")
+
+
+func discovery_set(mode: String, prefs := {}) -> Dictionary:
+	var p := {"mode": mode}
+	if not prefs.is_empty():
+		p["prefs"] = prefs
+	return await _rpc("discovery_set", p)
+
+
+func discovery_browse(mode: String, cursor: Variant = null) -> Dictionary:
+	var p := {"mode": mode}
+	if cursor != null:
+		p["cursor"] = cursor
+	return await _rpc("discovery_browse", p)
+
+
+# ---------------------------------------------------------------- Memory Book (Agent B's B-21)
+
+func memory_book(with_user: String) -> Dictionary:
+	return await _rpc("memory_book", {"with": with_user})
+
+
+# ---------------------------------------------------------------- Challenges (Agent B's B-22)
+
+func challenges_get() -> Dictionary:
+	return await _rpc("challenges_get")
+
+
+func challenge_claim(id: String) -> Dictionary:
+	return await _rpc("challenge_claim", {"id": id})
+
+
+func challenge_reroll(id: String) -> Dictionary:
+	return await _rpc("challenge_reroll", {"id": id})
+
+
+# ---------------------------------------------------------------- Grievances (Agent B's B-23)
+
+func grievance_submit(category: String, text: String) -> Dictionary:
+	return await _rpc("grievance_submit", {"category": category, "text": text})
+
+
+func grievance_list() -> Dictionary:
+	return await _rpc("grievance_list")
+
+
+# ---------------------------------------------------------------- Do not disturb (Agent B's B-24)
+
+func dnd_get() -> Dictionary:
+	return await _rpc("dnd_get")
+
+
+func dnd_set(fields: Dictionary) -> Dictionary:
+	return await _rpc("dnd_set", fields)
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)
