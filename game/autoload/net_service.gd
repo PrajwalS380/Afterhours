@@ -32,6 +32,7 @@ var match_id := ""
 var latency_ms := -1             # last measured round trip, -1 = unknown
 
 var _token := ""
+var match_ticket := ""            ## from find_match (T-35): proves to Nakama who we are in the match report
 var player_name := "Player"       ## sent in the hello; the server uses it to give a reconnecting player their seat back
 var peer_hello := {}              ## server: peer id → hello dictionary (name, version)
 
@@ -127,7 +128,9 @@ func _server_auth(peer_id: int, data: PackedByteArray) -> void:
 		print("NET reject peer=%d reason=token" % peer_id)
 		_scene_multiplayer().disconnect_peer(peer_id)
 		return
-	hello["name"] = clean_name(hello.get("name"))   # other players see it: keep it short and plain
+	hello["name"] = clean_name(hello.get("name"))
+	var ticket: Variant = hello.get("ticket", "")   # opaque; only Nakama can check it (T-35)
+	hello["ticket"] = ticket if typeof(ticket) == TYPE_STRING and (ticket as String).length() <= 200 else ""   # other players see it: keep it short and plain
 	peer_hello[peer_id] = hello
 	_scene_multiplayer().complete_auth(peer_id)
 
@@ -229,7 +232,8 @@ func _client_auth(_peer_id: int, _data: PackedByteArray) -> void:
 func _on_peer_authenticating(peer_id: int) -> void:
 	if is_server:
 		return  # Server waits for the client's hello in _server_auth.
-	var hello := {"proto": PROTOCOL_VERSION, "token": _token, "version": BuildInfo.VERSION, "name": player_name}
+	var hello := {"proto": PROTOCOL_VERSION, "token": _token, "version": BuildInfo.VERSION, "name": player_name,
+		"ticket": match_ticket}
 	_scene_multiplayer().send_auth(peer_id, JSON.stringify(hello).to_utf8_buffer())
 	_scene_multiplayer().complete_auth(peer_id)
 

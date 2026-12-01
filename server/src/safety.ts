@@ -18,6 +18,7 @@ function rpcBlockPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const target = targetFrom(payload, me);
   editList(nk, me, "blocks", target, true);
   editList(nk, me, "mutes", target, true);   // blocking also silences them in matches
+  socOnBlock(nk, me, target);                 // and ends any connection or waiting request (social/connections.ts)
   return JSON.stringify({ ok: true });
 }
 
@@ -117,7 +118,9 @@ function targetFrom(payload: string, me: string): string {
 
 function readObj(nk: nkruntime.Nakama, userId: string, key: string): { [key: string]: any } {
   const found = nk.storageRead([{ collection: SAFETY, key: key, userId: userId }]);
-  return found.length > 0 ? found[0].value : {};
+  // Plain JSON copy: real Nakama hands stored values over as wrapped Go objects, where array checks and
+  // in-place edits don't behave like normal JavaScript (found by Agent B, T-100).
+  return found.length > 0 && found[0].value ? JSON.parse(JSON.stringify(found[0].value)) : {};
 }
 
 function writeObj(nk: nkruntime.Nakama, userId: string, key: string, value: { [key: string]: any }): void {

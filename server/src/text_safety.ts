@@ -45,8 +45,8 @@ function safetyCheck(raw: string, opts: SafetyOptions): SafetyResult {
 // ---------------------------------------------------------------- normalising
 
 // Lower case, common look-alike characters mapped back to letters, Devanagari digits to 0-9.
-function normalise(s: string): string {
-  const map: { [c: string]: string } = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "!": "i" };
+function normalise(s: string, oneAs?: string): string {
+  const map: { [c: string]: string } = { "0": "o", "1": oneAs || "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "!": "i" };
   let out = "";
   const lower = s.toLowerCase();
   for (let i = 0; i < lower.length; i++) {
@@ -100,6 +100,8 @@ function shieldContacts(text: string): string {
 // Finds runs of 8 or more digits, even split up by spaces, dots, dashes or brackets, or written as words
 // ("nine eight seven …", "nau aath saat …"), and hides each run.
 function hidePhoneNumbers(text: string): string {
+  // Long digit runs glued to letters ("call9876543210", "9876543210pls") are split off first.
+  text = text.replace(/([a-z][.:=#\-]*)(?=[0-9][0-9\s().\-\/_+]{6,}[0-9])/gi, "$1 ").replace(/([0-9]{8,})(?=[a-z])/gi, "$1 ");
   const tokens = text.split(/(\s+)/);   // keeps the spaces as their own tokens
   const digitOf = function (tok: string): string {
     const w = tok.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -202,6 +204,8 @@ function filterWords(text: string, level: string): { text: string; masked: strin
   const parts = text.split(/(\s+)/);
   // Join spelled-out words ("f u c k") back together for matching.
   const keys = parts.map(function (p) { return collapse(normalise(p).replace(/[^a-z]/g, "")); });
+  // "1" can stand for i or l ("s1ut"): single words are also checked with the l reading.
+  const keysL = parts.map(function (p) { return collapse(normalise(p, "l").replace(/[^a-z]/g, "")); });
   for (let i = 0; i < parts.length; i++) {
     if (keys[i] === "") { continue; }
     let joined = keys[i];
@@ -213,7 +217,8 @@ function filterWords(text: string, level: string): { text: string; masked: strin
         j++;
       }
     }
-    const cat = wordCategory(joined);
+    let cat = wordCategory(joined);
+    if (cat === "" && end === i) { cat = wordCategory(keysL[i]); }
     if (cat === "") { continue; }
     if (reviewCats.indexOf(cat) >= 0 && review.indexOf(cat) < 0) { review.push(cat); }
     if (cats.indexOf(cat) >= 0) {

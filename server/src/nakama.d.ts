@@ -60,4 +60,9 @@ declare namespace nkruntime {
   interface Initializer {
     registerBeforeDeleteAccount(fn: BeforeHookFunction<any>): void;
   }
+  // Lead: match tickets (T-35).
+  interface Nakama {
+    hmacSha256Hash(input: string, key: string): ArrayBuffer;
+    base64UrlEncode(input: string | ArrayBuffer, padding?: boolean): string;
+  }
 }
