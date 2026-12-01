@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-01 — B-30 Server messages in Hindi and Hinglish
+- **Done** (PR #116), with the profile setting.
+  - `language_get` → `{lang}`, `language_set {lang: "en" | "hi" | "hinglish"}`.
+  - A `lang` session variable at sign-in also works.
+- **Decision proposed (Recommended):** D-140.
+- **Questions for the owner:**
+  1. Can a native speaker check the Hindi and Hinglish in `server/src/social/messages.ts`?
+  2. Please check on your phone that the Hindi letters show. No Devanagari font is bundled; Godot uses the phone's fonts.
+- **For the Lead:**
+  - Your RPCs (`find_match`, `account.ts`, `safety.ts`) still answer in English. Using `socError` for refusals, and `socMe(ctx, nk)` instead of `requireUser(ctx)`, would translate them too.
+  - Nakama 3.42 adds a `stackTrace` (our function names and line numbers) to every error a client receives. It's minor (no secrets or player data), but worth checking whether a Nakama setting turns it off.
+
 ## 2026-12-01 — B-29 Vouch and Chemistry abuse checks
 - **Done** (PR #115).
   - Admins: `mod_trust_flags` → `{flags: [{giver, receiver, reasons, at}]}`, and `mod_trust_flag_clear {giver, receiver}`.
