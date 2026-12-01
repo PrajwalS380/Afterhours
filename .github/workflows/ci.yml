@@ -53,7 +53,7 @@ jobs:
         run: tools/ci/write_editor_settings.sh "$ANDROID_HOME" "$JAVA_HOME" "$DEBUG_KEYSTORE"
 
       - name: Stamp build number
-        run: tools/ci/write_build_info.sh "${{ github.run_number }}" "${{ github.event.pull_request.head.sha || github.sha }}"
+        run: tools/ci/write_build_info.sh "${{ github.run_number }}" "${{ github.event.pull_request.head.sha || github.sha }}" "${{ vars.AH_DOMAIN }}"
 
       - name: Import project
         run: |
@@ -106,8 +106,8 @@ jobs:
       - name: Build server Docker images (amd64 + arm64, not pushed — D-30)
         run: |
           cp infra/game-server/Dockerfile infra/game-server/.dockerignore build/server/
-          docker build -t afterhours-game-server:ci build/server
-          docker buildx build --platform linux/arm64 -t afterhours-game-server:ci-arm64 --load build/server
+          tools/ci/retry.sh docker build -t afterhours-game-server:ci build/server
+          tools/ci/retry.sh docker buildx build --platform linux/arm64 -t afterhours-game-server:ci-arm64 --load build/server
           docker image inspect afterhours-game-server:ci-arm64 --format 'arm64 image: {{.Architecture}}'
 
       - name: Server connection test (Docker container)
@@ -135,3 +135,29 @@ jobs:
             echo ""
             echo "Newer builds install over older ones. Installing an *older* build over a newer one needs an uninstall first."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  infra:
+    name: Server setup script (setup.sh)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Lint shell scripts
+        run: shellcheck -S warning infra/setup.sh tools/ci/*.sh
+
+      - name: Run setup.sh twice on a fresh Ubuntu 24.04 (like the Oracle VM)
+        run: |
+          sudo AH_DOMAIN=ci-test.duckdns.org AH_USER=runner AH_DIR=/opt/afterhours infra/setup.sh
+          first="$(sudo grep -v '^#' /opt/afterhours/.env | sha256sum)"
+          sudo AH_DOMAIN=ci-test.duckdns.org AH_USER=runner AH_DIR=/opt/afterhours infra/setup.sh
+          second="$(sudo grep -v '^#' /opt/afterhours/.env | sha256sum)"
+          [[ "$first" == "$second" ]] || { echo "::error::setup.sh changed existing secrets on re-run"; exit 1; }
+          [[ "$(stat -c '%a %U' /opt/afterhours/.env)" == "600 runner" ]] || { echo "::error::.env must be mode 600"; exit 1; }
+          sudo iptables -C INPUT -p udp --dport 7777 -j ACCEPT
+          sudo iptables -C INPUT -p tcp --dport 443 -j ACCEPT
+          docker compose version
+          echo "setup.sh is repeatable and keeps secrets."
+
+      - name: Compose file is valid with a generated .env
+        run: sudo docker compose -f infra/docker-compose.yml --env-file /opt/afterhours/.env config --quiet

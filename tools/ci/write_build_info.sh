@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Stamps build identity into the game and the Android version fields.
-# Usage: write_build_info.sh <build_number> <commit_sha>
+# Usage: write_build_info.sh <build_number> <commit_sha> [dev_server_domain]
+# If dev_server_domain is given (GitHub variable AH_DOMAIN, OPS-006), the app's dev backend URL is set to it.
 # versionCode = build number (always increases, so a newer APK installs over an older one).
 set -euo pipefail
 BUILD_NUMBER="$1"; COMMIT="${2:0:7}"
@@ -17,6 +18,15 @@ const COMMIT := "${COMMIT}"
 const BUILT_AT := "${BUILT_AT}"
 const CHANNEL := "dev"
 GD
+
+DOMAIN="${3:-}"
+if [[ -n "$DOMAIN" ]]; then
+  [[ "$DOMAIN" =~ ^[a-z0-9.-]+$ ]] || { echo "::error::AH_DOMAIN '$DOMAIN' is not a valid host name"; exit 1; }
+  sed -i -E "s#^const BASE_URL := .*#const BASE_URL := \"https://${DOMAIN}\"#" game/core/backend_config.gd
+  echo "Dev backend: https://${DOMAIN}"
+else
+  echo "Dev backend: not set (GitHub variable AH_DOMAIN is empty) — the app will say the server is not set up."
+fi
 
 sed -i -E "s/^version\/code=.*/version\/code=${BUILD_NUMBER}/; s/^version\/name=.*/version\/name=\"${VERSION}\"/" export_presets.cfg
 echo "Build info: ${VERSION} (${COMMIT}), versionCode ${BUILD_NUMBER}"

@@ -52,7 +52,8 @@ As the owner, I want scripted setup of the dev server so that I can recreate it 
   - Stays within Always Free limits (2 OCPU / 12 GB total A1); no Pay-As-You-Go upgrade (D-25).
   - Server can be destroyed and fully rebuilt from scripts alone (Oracle may reclaim idle free VMs).
   - HTTPS name via DuckDNS (D-24).
-  - README step-by-step doable from phone (OCI web console + Termux/Actions).
+  - README step-by-step doable from phone (OCI web console + Termux/Actions). → `docs/ops/oracle-setup.md` (no Termux needed, T-17).
+  - `infra/setup.sh` is idempotent: re-running keeps existing secrets; CI runs it twice on Ubuntu 24.04.
 
 ### OPS-007 — Deploy workflow
 As the owner, I want merging to `main` to deploy to the dev server so that I never deploy by hand.
