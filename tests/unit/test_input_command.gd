@@ -8,9 +8,10 @@ func test_bytes_round_trip() -> void:
 	cmd.yaw = 1.25
 	cmd.pitch = -0.4
 	cmd.buttons = InputCommand.Flag.JUMP | InputCommand.Flag.SPRINT
+	cmd.action = InputCommand.Action.USE_MEDKIT
 	cmd.quantize()
 	var bytes := cmd.to_bytes()
-	assert_eq(bytes.size(), 15, "command must stay tiny (sent 30×/s)")
+	assert_eq(bytes.size(), 16, "command must stay tiny (sent 30×/s)")
 	var back := InputCommand.from_bytes(bytes)
 	assert_eq(back.tick, 123456)
 	assert_eq(back.move, cmd.move, "quantized move survives the trip exactly")
@@ -19,6 +20,7 @@ func test_bytes_round_trip() -> void:
 	assert_true(back.is_held(InputCommand.Flag.JUMP))
 	assert_true(back.is_held(InputCommand.Flag.SPRINT))
 	assert_false(back.is_held(InputCommand.Flag.CROUCH))
+	assert_eq(back.action, InputCommand.Action.USE_MEDKIT)
 
 
 func test_move_is_clamped() -> void:

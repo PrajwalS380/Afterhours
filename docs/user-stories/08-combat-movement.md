@@ -37,7 +37,7 @@ As a player, I want distinct weapons so that I can choose my playstyle.
 - Priority: P0 · Stage: 1
 - AC:
   - Vesper 9, Mamba, Kestrel AR, Longshot, Breaker (fictional).
-  - Each with recoil pattern, fire rate, damage falloff, reload, ADS behaviour. *(Step 1.2: Vesper 9 and Kestrel AR done; Mamba, Longshot, Breaker in Step 1.4.)*
+  - Each with recoil pattern, fire rate, damage falloff, reload, ADS behaviour. *(Step 1.4: all five done — Vesper 9, Mamba, Kestrel AR, Longshot, Breaker.)*
 
 ### CBT-007 — Ballistics
 As a player, I want bullet travel and drop at range so that long shots require skill.
@@ -79,13 +79,13 @@ As a player, I want camera and ADS sensitivity per scope so that aim feels right
 As a player, I want bandages, medkits and adrenaline so that I can recover between fights.
 - Priority: P0 · Stage: 1
 - AC:
-  - Use times interruptible; carry limits.
+  - Use times interruptible; carry limits. *(Step 1.4: done — bandage, medkit, adrenaline; D-37.)*
 
 ### CBT-014 — Inventory in match
 As a player, I want a quick inventory so that I can manage loot fast on a phone.
 - Priority: P0 · Stage: 1
 - AC:
-  - Auto-pickup rules, swipe-to-drop, weight/slot limits.
+  - Auto-pickup rules, swipe-to-drop, weight/slot limits. *(Step 1.4: auto-pickup + slot/carry limits + PICK UP button; swipe-to-drop and inventory screen later.)*
 
 ### CBT-015 — Kill feed & damage feedback
 As a player, I want clear feedback so that I understand fights.

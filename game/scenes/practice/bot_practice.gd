@@ -38,6 +38,7 @@ func _ready() -> void:
 	g.night_environment()
 	_build_yard(g)
 	_spawn_teams()
+	_spawn_loot()
 	_build_ui()
 
 
@@ -49,6 +50,7 @@ func _physics_process(delta: float) -> void:
 	for r in due:
 		var body: PlayerBody = r[1]
 		body.respawn(_spawn_point(body.team))
+		_starting_gear(body)
 	if player.is_dead():
 		var left := _respawn_left(player)
 		hud.center_message("ELIMINATED — back in %d" % ceili(left) if left > 0.0 else "")
@@ -130,10 +132,34 @@ func _spawn_body(body_name: String, team: int) -> PlayerBody:
 	b.set_visor_color(TEAM_COLORS[team])
 	for path in WEAPONS:
 		b.give_weapon(load(path))
+	_starting_gear(b)
 	b.downed.connect(func(by: Node) -> void: _on_downed(b, by))
 	b.died.connect(func(by: Node) -> void: _on_died(b, by))
 	b.revived.connect(func(by: Node) -> void: hud.feed("%s revived %s" % [_name(by), _name(b)]))
 	return b
+
+
+## Everyone starts light: two guns, a little ammo, three bandages. The rest is loot.
+func _starting_gear(b: PlayerBody) -> void:
+	b.inventory = Inventory.new()
+	for w in b.weapons:
+		w.inventory = b.inventory
+	b.inventory.add_ammo("rifle", 90)
+	b.inventory.add_ammo("9mm", 45)
+	b.inventory.add_med("bandage", 3)
+	b.inventory.infinite_ammo = b != player   # bots don't run dry (they can't plan ammo yet)
+
+
+func _spawn_loot() -> void:
+	# Loot around the yard (respawns 45 s after being taken).
+	var table := ["ammo_rifle", "ammo_9mm", "ammo_rifle", "bandage", "medkit", "vest_1", "vest_2",
+		"helmet_1", "helmet_2", "adrenaline", "mamba", "longshot", "breaker", "ammo_marksman", "ammo_shell",
+		"cash_small", "cash_bundle", "vest_3"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026
+	for i in table.size():
+		var p: Vector3 = waypoints[(i * 7) % waypoints.size()] + Vector3(rng.randf_range(-2, 2), 0, rng.randf_range(-1.5, 1.5))
+		LootItem.spawn(self, table[i], p, -1, 45.0)
 
 
 func _add_brain(b: PlayerBody, difficulty: float) -> BotBrain:

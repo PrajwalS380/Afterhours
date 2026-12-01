@@ -70,7 +70,9 @@ func test_damage_zones_and_falloff() -> void:
 	assert_near(DamageRules.damage_for(KESTREL, "limb", 10.0), 22.5, 0.001)
 	assert_near(DamageRules.damage_for(VESPER, "torso", 100.0), 26.0 * 0.55, 0.001, "beyond falloff end")
 	assert_near(DamageRules.damage_for(KESTREL, "torso", 10.0, 2), 18.0, 0.001, "level-2 vest absorbs 40%")
-	assert_near(DamageRules.damage_for(KESTREL, "limb", 10.0, 3), 22.5, 0.001, "armor doesn't cover limbs")
+	assert_near(DamageRules.damage_for(KESTREL, "limb", 10.0, 3, 3), 22.5, 0.001, "armor doesn't cover limbs")
+	assert_near(DamageRules.damage_for(KESTREL, "head", 10.0, 3, 0), 66.0, 0.001, "a vest doesn't protect the head")
+	assert_near(DamageRules.damage_for(KESTREL, "head", 10.0, 0, 1), 66.0 * 0.7, 0.001, "helmet L1 absorbs 30%")
 
 
 func test_kestrel_kills_unarmored_torso_in_four_hits() -> void:

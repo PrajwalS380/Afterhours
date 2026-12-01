@@ -21,6 +21,10 @@ signal damaged(amount: float, from: Node)
 signal downed(by: Node)
 signal died(by: Node)
 signal revived(by: Node)
+## Something was picked up (for the HUD), e.g. ("ammo_rifle", 30).
+signal picked_up(item_id: String, amount: int)
+## A med finished (for the HUD).
+signal healed(kind: String)
 
 ## Hit zones while standing: zone, box size, centre (feet at origin). Scaled down for crouch/downed.
 const HITBOXES := [
@@ -36,6 +40,11 @@ var display_name := "Player"
 var team := 0
 var is_bot := false                  ## bots never take part in social features (MM-003, LC rules)
 var vitals := Vitals.new()
+var inventory := Inventory.new()
+var using_med := ""                  ## med being applied right now ("" = none)
+var use_left := 0.0                  ## s left on the current med
+var _regen_left := 0.0               ## adrenaline: s of healing left
+var _regen_rate := 0.0               ## HP per second
 var stance: Stance = Stance.STAND
 var is_sprinting := false
 var pitch := 0.0
@@ -110,6 +119,9 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 			if target.receive_revive(dt, self):
 				reviving = null
 
+	if not downed_now:
+		_item_tick(cmd, pressed, dt)
+
 	var weapon := current_weapon()
 	var firing := weapon != null and cmd.is_held(InputCommand.Flag.FIRE) and not downed_now
 	is_ads = weapon != null and not downed_now and cmd.is_held(InputCommand.Flag.ADS) and not weapon.is_reloading()
@@ -124,6 +136,8 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		speed = Tuning.CROUCH_SPEED
 	if weapon and ads_amount > 0.0:
 		speed *= lerpf(1.0, weapon.data.ads_move_factor, ads_amount)
+	if using_med != "":
+		speed *= 0.5   # walk slowly while patching up
 
 	var on_floor := is_on_floor()
 	var accel := Tuning.GROUND_ACCEL if on_floor else Tuning.AIR_ACCEL
@@ -140,7 +154,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		velocity.y -= Tuning.GRAVITY * dt
 
 	move_and_slide()
-	if not downed_now:
+	if not downed_now and using_med == "":
 		_weapon_tick(cmd, pressed, dt)
 
 
@@ -155,6 +169,9 @@ func take_hit(damage: float, _zone: String, from: Node) -> bool:
 	damaged.emit(damage, from)
 	if after == before:
 		return false
+	if after != Vitals.Life.ALIVE:
+		using_med = ""
+		_regen_left = 0.0
 	if after == Vitals.Life.DOWNED:
 		_apply_height(Tuning.DOWNED_HEIGHT)
 		stance = Stance.STAND
@@ -233,6 +250,8 @@ func respawn(at: Vector3) -> void:
 		w.ammo = w.data.mag_size
 		w.cancel_reload()
 		w.recoil = Vector2.ZERO
+	using_med = ""
+	_regen_left = 0.0
 	collision_layer = 1 << (PLAYER_LAYER - 1)
 	for hb in _hitboxes:
 		hb.collision_layer = 1 << (Hitbox.LAYER - 1)
@@ -257,8 +276,31 @@ func _die(by: Node) -> void:
 
 # ---------------------------------------------------------------- weapons (CBT-003/006)
 
-func give_weapon(data: WeaponData) -> void:
-	weapons.append(WeaponState.new(data))
+## Adds a weapon respecting the slots (2 primary + 1 sidearm). If the slot is full, the weapon in
+## hand (or the first primary) is replaced and returned so it can be dropped. Otherwise returns null.
+func give_weapon(data: WeaponData) -> WeaponData:
+	var ws := WeaponState.new(data)
+	ws.inventory = inventory
+	var dropped: WeaponData = null
+	if data.slot == "sidearm":
+		for i in weapons.size():
+			if weapons[i].data.slot == "sidearm":
+				dropped = weapons[i].data
+				weapons[i] = ws
+				return dropped
+		weapons.append(ws)
+	else:
+		var primaries := weapons.filter(func(w: WeaponState) -> bool: return w.data.slot == "primary")
+		if primaries.size() < 2:
+			weapons.insert(primaries.size(), ws)   # primaries first, sidearm last
+		else:
+			var idx := current_slot if weapons[current_slot].data.slot == "primary" else 0
+			dropped = weapons[idx].data
+			weapons[idx] = ws
+			current_slot = idx
+	if current_slot >= weapons.size():
+		current_slot = 0
+	return dropped
 
 
 func current_weapon() -> WeaponState:
@@ -303,24 +345,150 @@ func _weapon_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 	for i in shots:
 		var spread := lerpf(w.data.hip_spread_deg + (w.data.move_spread_deg if moving else 0.0), w.data.ads_spread_deg, ads_amount)
 		var seed := ShotResolver.shot_seed(shooter_id, _tick, w.shots_fired)
-		var dir := ShotResolver.spread_direction(aim_direction(), spread, seed)
-		var result := ShotResolver.trace(space, eye_position(), dir, w.data, exclude)
-		result["origin"] = eye_position()
-		result["weapon"] = w.data.id
-		result["damage"] = 0.0
-		result["killed"] = false
-		if result.hit and result.collider is Hitbox:
-			var hb := result.collider as Hitbox
-			var target := hb.target
-			var friendly := target is PlayerBody and (target as PlayerBody).team == team
-			if not friendly:   # friendly fire is off in LAST CALL (combat.md)
-				var armor := int(target.vitals.armor_level) if target is PlayerBody else 0
-				var dmg := DamageRules.damage_for(w.data, hb.zone, result.distance, armor)
-				result["damage"] = dmg
-				if target and target.has_method("take_hit"):
-					result["killed"] = target.take_hit(dmg, hb.zone, self)
+		var aim := ShotResolver.spread_direction(aim_direction(), spread, seed)
+		for pellet in w.data.pellets:   # shotguns fire several pellets per shot
+			var dir := aim if w.data.pellets == 1 else ShotResolver.spread_direction(aim, w.data.pellet_spread_deg, seed + pellet + 1)
+			_fire_bullet(space, dir, w, exclude)
 		w.add_shot_recoil()
-		shot_fired.emit(result)
+
+
+func _fire_bullet(space: PhysicsDirectSpaceState3D, dir: Vector3, w: WeaponState, exclude: Array[RID]) -> void:
+	var result := ShotResolver.trace(space, eye_position(), dir, w.data, exclude)
+	result["origin"] = eye_position()
+	result["weapon"] = w.data.id
+	result["damage"] = 0.0
+	result["killed"] = false
+	if result.hit and result.collider is Hitbox:
+		var hb := result.collider as Hitbox
+		var target := hb.target
+		var friendly := target is PlayerBody and (target as PlayerBody).team == team
+		if not friendly:   # friendly fire is off in LAST CALL (combat.md)
+			var vest := 0
+			var helmet := 0
+			if target is PlayerBody:
+				vest = (target as PlayerBody).inventory.vest_level
+				helmet = (target as PlayerBody).inventory.helmet_level
+			var dmg := DamageRules.damage_for(w.data, hb.zone, result.distance, vest, helmet)
+			result["damage"] = dmg
+			if target and target.has_method("take_hit"):
+				result["killed"] = target.take_hit(dmg, hb.zone, self)
+	shot_fired.emit(result)
+
+
+# ---------------------------------------------------------------- items (CBT-013/014)
+
+const MED_FOR_ACTION := {
+	InputCommand.Action.USE_BANDAGE: "bandage",
+	InputCommand.Action.USE_MEDKIT: "medkit",
+	InputCommand.Action.USE_ADRENALINE: "adrenaline",
+}
+
+
+## True if using this med now would do anything (you have one and it can still heal you).
+func can_use_med(kind: String) -> bool:
+	return is_alive() and inventory.med_count(kind) > 0 and vitals.health < float(ItemTable.MEDS[kind].cap)
+
+
+## The weapon lying within reach, if any (for the PICK UP button).
+func weapon_loot_in_reach() -> LootItem:
+	for l in _loot_in_reach():
+		if str(l.info().get("kind", "")) == "weapon":
+			return l
+	return null
+
+
+func _item_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
+	# Adrenaline keeps healing in the background.
+	if _regen_left > 0.0:
+		_regen_left -= dt
+		vitals.health = minf(vitals.health + _regen_rate * dt, Vitals.MAX_HEALTH)
+
+	# Start a med (one-shot action), if it would help.
+	if cmd.action != InputCommand.Action.NONE and using_med == "":
+		var kind: String = MED_FOR_ACTION.get(cmd.action, "")
+		if kind != "" and can_use_med(kind):
+			using_med = kind
+			use_left = float(ItemTable.MEDS[kind].time)
+			is_ads = false
+			ads_amount = 0.0
+			var w := current_weapon()
+			if w:
+				w.cancel_reload()
+
+	# Using a med: interrupted by shooting or sprinting (CBT-013).
+	if using_med != "":
+		if (pressed & InputCommand.Flag.FIRE) or cmd.is_held(InputCommand.Flag.SPRINT):
+			using_med = ""
+		else:
+			use_left -= dt
+			if use_left <= 0.0:
+				_finish_med(using_med)
+				using_med = ""
+
+	_auto_pickup(pressed)
+
+
+func _finish_med(kind: String) -> void:
+	if not inventory.consume_med(kind):
+		return
+	var spec: Dictionary = ItemTable.MEDS[kind]
+	if spec.has("over"):
+		_regen_left = float(spec.over)
+		_regen_rate = float(spec.heal) / float(spec.over)
+	else:
+		vitals.health = maxf(vitals.health, minf(vitals.health + float(spec.heal), float(spec.cap)))
+	healed.emit(kind)
+
+
+func _loot_in_reach() -> Array[LootItem]:
+	var result: Array[LootItem] = []
+	if not is_inside_tree():
+		return result
+	for n in get_tree().get_nodes_in_group("loot"):
+		var l := n as LootItem
+		if l and l.global_position.distance_to(global_position) <= LootItem.PICKUP_RANGE:
+			result.append(l)
+	return result
+
+
+## Pickup rules (CBT-014): ammo for your guns, meds you have room for, better armor and Cash are taken
+## automatically; a weapon only when you press PICK UP (INTERACT) and no teammate needs reviving.
+func _auto_pickup(pressed: int) -> void:
+	var interact := (pressed & InputCommand.Flag.INTERACT) != 0 and downed_teammate_in_reach() == null
+	for l in _loot_in_reach():
+		var info := l.info()
+		var got := 0
+		match str(info.get("kind", "")):
+			"ammo":
+				if weapons.any(func(w: WeaponState) -> bool: return w.data.ammo_type == info.ammo):
+					got = inventory.add_ammo(info.ammo, l.count())
+			"med":
+				got = inventory.add_med(info.med, l.count())
+			"vest":
+				if int(info.level) > inventory.vest_level:
+					if inventory.vest_level > 0:
+						LootItem.spawn(get_parent(), "vest_%d" % inventory.vest_level, global_position)
+					inventory.vest_level = int(info.level)
+					got = 1
+			"helmet":
+				if int(info.level) > inventory.helmet_level:
+					if inventory.helmet_level > 0:
+						LootItem.spawn(get_parent(), "helmet_%d" % inventory.helmet_level, global_position)
+					inventory.helmet_level = int(info.level)
+					got = 1
+			"cash":
+				inventory.cash += l.count()
+				got = l.count()
+			"weapon":
+				if interact:
+					interact = false   # one weapon per press
+					var dropped := give_weapon(load(info.weapon))
+					if dropped:
+						LootItem.spawn(get_parent(), dropped.id, global_position + Vector3(0.4, 0, 0))
+					got = 1
+		if got > 0:
+			l.take()
+			picked_up.emit(l.item_id, got)
 
 
 # ---------------------------------------------------------------- stance & shape

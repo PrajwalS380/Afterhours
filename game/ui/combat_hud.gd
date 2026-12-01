@@ -18,6 +18,9 @@ var _hit_label: Label
 var _status_label: Label
 var _center_label: Label
 var _feed_label: Label
+var _gear_label: Label
+var _toast_label: Label
+var _toasts: Array = []          ## [time, text]
 var _feed: Array = []            ## [time, text]
 var _arcs: Array = []            ## [time, world position of attacker]
 var _recent_damage: Array = []   ## [time, damage] for DPS
@@ -34,12 +37,20 @@ func _ready() -> void:
 	_center_label = _text(Vector2(0.5, 0.42), 44)
 	_feed_label = _text(Vector2(0.80, 0.20), 20)
 	_feed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_gear_label = _text(Vector2(0.17, 0.80), 20)
+	_toast_label = _text(Vector2(0.5, 0.62), 22)
 
 
 func attach(new_body: PlayerBody, rig: CameraRig) -> void:
 	body = new_body
 	camera_rig = rig
 	body.shot_fired.connect(_on_shot)
+	body.picked_up.connect(func(item_id: String, amount: int) -> void:
+		var info := ItemTable.item(item_id)
+		var kind := str(info.get("kind", ""))
+		var text := "+%d %s" % [amount, info.get("name", item_id)] if kind in ["ammo", "med", "cash"] else "Picked up %s" % info.get("name", item_id)
+		_toasts.append([_now(), text]))
+	body.healed.connect(func(kind: String) -> void: _toasts.append([_now(), "%s used" % kind.capitalize()]))
 	body.damaged.connect(func(_amount: float, from: Node) -> void:
 		if from is Node3D:
 			_arcs.append([_now(), (from as Node3D).global_position]))
@@ -82,12 +93,21 @@ func _process(_delta: float) -> void:
 			for e in _recent_damage:
 				total += e[1]
 			dps = "   ·   DPS %d" % roundi(total / 3.0)
-		_weapon_label.text = "%s   %d / %d%s%s" % [w.data.display_name, w.ammo, w.data.mag_size, status, dps]
+		var reserve := "∞" if body.inventory.infinite_ammo else str(body.inventory.ammo_count(w.data.ammo_type))
+		_weapon_label.text = "%s   %d / %d  ·  %s%s%s" % [w.data.display_name, w.ammo, w.data.mag_size, reserve, status, dps]
+	var inv := body.inventory
+	_gear_label.text = "Vest %s · Helmet %s · Cash %d" % [
+		("L%d" % inv.vest_level) if inv.vest_level > 0 else "—", ("L%d" % inv.helmet_level) if inv.helmet_level > 0 else "—", inv.cash]
+	_toasts = _toasts.filter(func(e: Array) -> bool: return now - e[0] < 2.0)
+	_toast_label.text = "\n".join(_toasts.map(func(e: Array) -> String: return e[1]))
 
 	if body.is_downed():
 		_status_label.text = "DOWNED — bleeding out in %d s%s" % [ceili(body.vitals.bleed_left),
 			"\nReviving… %d%%" % roundi(100.0 * body.vitals.revive_progress / Vitals.REVIVE_TIME) if body.vitals.revive_progress > 0.0 else "\nCrawl to your partner"]
 		_status_label.add_theme_color_override("font_color", Color("ff3d7f"))
+	elif body.using_med != "":
+		_status_label.text = "Using %s… %.1f s" % [body.using_med.capitalize(), body.use_left]
+		_status_label.add_theme_color_override("font_color", Color("7dff9a"))
 	elif body.reviving:
 		_status_label.text = "Reviving %s… %d%%" % [body.reviving.display_name,
 			roundi(100.0 * body.reviving.vitals.revive_progress / Vitals.REVIVE_TIME)]

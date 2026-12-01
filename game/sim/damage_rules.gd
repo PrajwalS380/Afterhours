@@ -9,17 +9,21 @@ const ZONE_MULTIPLIER := {
 	"limb": 0.75,
 }
 
-## Share of damage each armor level absorbs (0 = no armor).
+## Share of damage each armor level absorbs (0 = no armor). Vest → torso, helmet → head.
 const ARMOR_ABSORB := [0.0, 0.3, 0.4, 0.55]
 
 
-static func damage_for(weapon: WeaponData, zone: String, distance: float, armor_level: int = 0) -> float:
+## `vest_level` protects the torso, `helmet_level` the head; limbs are never protected.
+static func damage_for(weapon: WeaponData, zone: String, distance: float, vest_level: int = 0, helmet_level: int = 0) -> float:
 	var falloff := 1.0
 	if distance > weapon.falloff_start:
 		var t := clampf((distance - weapon.falloff_start) / maxf(weapon.falloff_end - weapon.falloff_start, 0.001), 0.0, 1.0)
 		falloff = lerpf(1.0, weapon.falloff_min, t)
 	var zone_mult: float = ZONE_MULTIPLIER.get(zone, 1.0)
-	var absorb: float = ARMOR_ABSORB[clampi(armor_level, 0, ARMOR_ABSORB.size() - 1)]
-	if zone == "limb":
-		absorb = 0.0   # armor covers head (helmet) and torso (vest), not arms and legs
+	var level := 0
+	if zone == "torso":
+		level = vest_level
+	elif zone == "head":
+		level = helmet_level
+	var absorb: float = ARMOR_ABSORB[clampi(level, 0, ARMOR_ABSORB.size() - 1)]
 	return weapon.damage * falloff * zone_mult * (1.0 - absorb)

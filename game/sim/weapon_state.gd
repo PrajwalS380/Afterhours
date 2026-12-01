@@ -4,6 +4,7 @@ extends RefCounted
 ## Pure logic — no nodes — so the same rules run offline and on the server (T-19).
 
 var data: WeaponData
+var inventory: Inventory          ## where reloads take rounds from; null = unlimited
 var ammo := 0
 var reload_left := 0.0           ## s; > 0 while reloading
 var shots_fired := 0             ## total, used for the recoil pattern and deterministic spread
@@ -22,8 +23,12 @@ func is_reloading() -> bool:
 	return reload_left > 0.0
 
 
+func reserve() -> int:
+	return 999 if inventory == null else inventory.ammo_count(data.ammo_type)
+
+
 func start_reload() -> void:
-	if not is_reloading() and ammo < data.mag_size:
+	if not is_reloading() and ammo < data.mag_size and reserve() > 0:
 		reload_left = data.reload_time
 
 
@@ -40,7 +45,8 @@ func tick(fire_held: bool, dt: float) -> int:
 		reload_left -= dt
 		if reload_left <= 0.0:
 			reload_left = 0.0
-			ammo = data.mag_size
+			var needed := data.mag_size - ammo
+			ammo += needed if inventory == null else inventory.take_ammo(data.ammo_type, needed)
 		_recover(dt)
 		return 0
 

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/sim/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+id = "longshot"
+display_name = "Longshot"
+fire_mode = 0
+slot = "primary"
+ammo_type = "marksman"
+rpm = 240.0
+damage = 52.0
+falloff_start = 80.0
+falloff_end = 250.0
+falloff_min = 0.8
+mag_size = 10
+reload_time = 2.6
+muzzle_velocity = 920.0
+max_range = 700.0
+hip_spread_deg = 3.5
+ads_spread_deg = 0.03
+move_spread_deg = 2.0
+recoil_vertical_deg = 2.2
+recoil_horizontal_deg = 0.4
+recoil_recovery_deg_s = 8.0
+ads_fov = 30.0
+ads_time = 0.28
+ads_move_factor = 0.55

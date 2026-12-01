@@ -14,7 +14,6 @@ const REVIVE_TIME := 5.0
 const REVIVED_HEALTH := 30.0
 
 var health := MAX_HEALTH
-var armor_level := 0           ## 0–3 (vest + helmet come with loot, Step 1.4)
 var life: Life = Life.ALIVE
 var down_health := DOWN_HEALTH
 var bleed_left := BLEED_OUT_TIME

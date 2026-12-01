@@ -8,6 +8,10 @@ enum FireMode { SEMI, AUTO }
 @export var id := ""
 @export var display_name := ""
 @export var fire_mode: FireMode = FireMode.SEMI
+@export var slot := "primary"               ## "primary" (2 slots) or "sidearm" (1 slot)
+@export var ammo_type := "9mm"              ## 9mm, rifle, marksman, shell
+@export var pellets := 1                    ## > 1 for shotguns: each pellet does `damage`
+@export var pellet_spread_deg := 0.0        ## extra cone for each pellet (shotguns)
 @export var rpm := 400.0                    ## shots per minute (semi: fastest possible tapping)
 @export var damage := 25.0                  ## torso damage at close range, no armor
 @export var falloff_start := 20.0           ## m: full damage up to here
