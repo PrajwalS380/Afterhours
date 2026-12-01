@@ -38,4 +38,5 @@ func _ready() -> void:
 	var heartbeat := ServerHeartbeat.from_environment(host, port)
 	add_child(heartbeat)
 	if heartbeat.active():
+		host.report_sink = heartbeat.send_report
 		print("SERVER using the match allocator as %s" % heartbeat.server_id)

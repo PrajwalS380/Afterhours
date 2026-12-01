@@ -29,6 +29,14 @@ Small tasks:
   - In `match_roster`/`match_result`, resolve each player with `matchTicketUser(ctx, nk, ticket, token)` from `main.ts`. Drop players whose ticket is invalid; reject the whole report if none are valid. **Never accept a bare `user_id` from a game server.**
   - Events reference players by their **ticket** too (`"by"`/`"for"` are tickets); resolve them the same way.
   - Update your tests (sign tickets in the fake with node `crypto`, as `module.test.js` does) and the payload description in your status file.
+  - **The game server sends this exactly** (built by `game/net/match_report.gd`; one POST to `match_roster` per match, retried up to 4 times):
+    ```json
+    {"match_id": "lc-<seed>-<token prefix>", "token": "<match token>", "mode": "last_call", "teams": 6, "duration_s": 905,
+     "players": [{"ticket": "<uuid>.<sig>", "team": 0, "placement": 2, "extracted": true, "eliminations": 3, "downs": 4,
+                  "revives": 1, "cash": 4200, "alive_s": 900, "near_partner_s": 412}],
+     "events": [{"type": "revive|rescue|vault|trade_kill|ping_followed", "by": "<ticket>", "for": "<ticket>"}]}
+    ```
+    Only humans with a ticket are included; events between a human and a bot are left out.
 - **B-1b · Discovery mode (PRO-003).** Add "Just Play" to the privacy settings: nobody can send requests, and you're hidden from suggestions.
 - **B-2b · Switch off Nakama's built-in social APIs.** Nakama's own friends, groups and direct-chat APIs skip `isBlocked` and privacy. Switch them off with "before" hooks in your block (return `null` / throw "use the AFTERHOURS RPCs"), and test that it's done.
 
