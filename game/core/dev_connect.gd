@@ -2,10 +2,10 @@ extends RefCounted
 ## "Connect to the dev server" flow (OPS-005/008), shared by the boot screen and CI tests:
 ## 1. sign in to Nakama with the dev device ID  2. ask the match allocator for a game server (find_match)
 ## 3. connect over UDP. The allocator gives every match a fresh token; the game server learns it on its next
-## check-in (≤1 s), so the first attempt may be refused — we retry a few times.
+## check-in (≤1 s), so the first attempt may be refused — we retry for ~12 s.
 
-const ATTEMPTS := 4
-const RETRY_WAIT := 1.5
+const ATTEMPTS := 8
+const RETRY_WAIT := 1.5               ## 8 × 1.5 s covers a slow first check-in on busy CI machines
 
 ## Returns "" on success (game server connection started), otherwise a short reason.
 static func run() -> String:

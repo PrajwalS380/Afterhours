@@ -95,6 +95,11 @@ console.log(`MODULE TESTS: ${passed} passed`);
   test("players can't call the server heartbeat", () => {
     assert.throws(() => registered.rpc.server_heartbeat(player("u"), logger, nk, JSON.stringify({ id: "x" })));
   });
+  test("bad heartbeat payloads get a clean error", () => {
+    for (const bad of ["null", "[]", "{", "42", JSON.stringify({ id: 5 }), JSON.stringify({ id: ["gs-1"] })]) {
+      assert.throws(() => registered.rpc.server_heartbeat(server(), logger, nk, bad), /Bad (request|server id)/, bad);
+    }
+  });
   // Players pass the account gate (18+ and consent, ACC-004/005) before matchmaking.
   const ready = (uid) => {
     registered.rpc.age_confirm(player(uid), logger, nk, JSON.stringify({ dob: "1999-04-02" }));
