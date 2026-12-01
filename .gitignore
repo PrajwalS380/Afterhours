@@ -16,3 +16,6 @@ build/
 .DS_Store
 *.tmp
 node_modules/
+# Infra: real secrets and CI-exported server binaries
+infra/.env
+infra/game-server/afterhours_server.*

@@ -21,4 +21,6 @@ Product owner: Prajwal (works from an Android phone via Claude Code; no PC assum
 - Project layout: Godot project at repo root; game code in `game/`, tests in `tests/` (runner: `tests/test_runner.tscn`, T-12). `docs/`, `infra/`, `server/`, `tools/` have `.gdignore` so Godot skips them.
 - Run tests locally: `godot --headless --path . --import` then `godot --headless --path . res://tests/test_runner.tscn`.
 - Run a game server from source: `GAME_SERVER_TOKEN=dev godot --headless --path . -- --server --port 7777`. Same project, two roles: `NetService.is_server_mode()` (OPS-004, T-13).
+- Nakama server logic: TypeScript in `server/src/` (`cd server && npm test`). Registered functions must be top-level named functions (Nakama finds them by name).
+- Whole stack locally: `cd server && npm run build`, export the server, then `tools/ci/stack_smoke.sh` (needs Docker). Stack lives in `infra/docker-compose.yml`.
 - Godot output in release builds only appears in logs because `application/run/flush_stdout_on_print=true` — keep it.

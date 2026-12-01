@@ -1,0 +1,7 @@
+# Public entry point (OPS-005). AH_SITE_ADDRESS is:
+#   on the VM: your DuckDNS name, e.g. afterhours-dev.duckdns.org → automatic free HTTPS (Let's Encrypt)
+#   in CI/local: :80 → plain HTTP, no certificate
+{$AH_SITE_ADDRESS} {
+	encode gzip
+	reverse_proxy nakama:7350
+}

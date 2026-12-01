@@ -1,7 +1,8 @@
 name: CI
 
-# Every PR to main: unit tests, an installable debug APK (OPS-002) and the dedicated
-# game server build + Docker image + connection test (OPS-004).
+# Every PR to main: unit tests, an installable debug APK (OPS-002), the dedicated
+# game server build + Docker image + connection test (OPS-004), and an end-to-end test of
+# the whole backend stack: Postgres + Nakama + game server + Caddy (OPS-005).
 # Runs only on PRs to main (and by hand) to save private-repo build minutes (D-21).
 # Everything is one job so Godot is installed once.
 on:
@@ -26,9 +27,9 @@ env:
 
 jobs:
   build:
-    name: Test, build APK + server
+    name: Test, build APK, server + stack
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
 
@@ -113,6 +114,15 @@ jobs:
         run: |
           GAME_SERVER_TOKEN="ci-${{ github.run_id }}" tools/ci/server_smoke.sh \
             docker run --rm --name ah-smoke -p 7777:7777/udp -e GAME_SERVER_TOKEN afterhours-game-server:ci
+
+      - name: Nakama module tests (TypeScript)
+        working-directory: server
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+
+      - name: Full stack end-to-end test (sign in → game server → ping)
+        run: tools/ci/stack_smoke.sh
 
       - name: How to install
         run: |

@@ -3,6 +3,7 @@ extends Control
 ## Stage 0: proves the APK installs and runs, and shows exactly which build is on the phone.
 
 const BuildInfo := preload("res://game/core/build_info.gd")
+const DevConnect := preload("res://game/core/dev_connect.gd")
 
 const COLOR_BG := Color("0b0d14")
 const COLOR_NEON := Color("ff3d7f")
@@ -11,6 +12,8 @@ const COLOR_MUTED := Color("7f8aa8")
 const COLOR_STATUS := Color("3de0ff")
 
 var _status_label: Label
+var _connect_button: Button
+var _error_label: Label
 
 
 func _ready() -> void:
@@ -51,6 +54,17 @@ func _build_ui() -> void:
 	_status_label = _make_label("", 18, COLOR_STATUS)
 	box.add_child(_status_label)
 
+	_connect_button = Button.new()
+	_connect_button.text = "Connect to dev server"
+	_connect_button.custom_minimum_size = Vector2(360, 72)   # big enough for a thumb
+	_connect_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_connect_button.add_theme_font_size_override("font_size", 24)
+	_connect_button.pressed.connect(_on_connect_pressed)
+	box.add_child(_connect_button)
+
+	_error_label = _make_label("", 16, COLOR_NEON)
+	box.add_child(_error_label)
+
 
 func _make_label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()
@@ -60,6 +74,15 @@ func _make_label(text: String, font_size: int, color: Color) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label
+
+
+func _on_connect_pressed() -> void:
+	_connect_button.disabled = true
+	_error_label.text = ""
+	var problem: String = await DevConnect.run()
+	_error_label.text = problem
+	_connect_button.disabled = false
+	_connect_button.text = "Reconnect"
 
 
 func _on_status_changed(_status: int, _message: String) -> void:

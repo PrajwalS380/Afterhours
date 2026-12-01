@@ -1,7 +1,15 @@
 # infra/
 
+The dev server stack (OPS-005). Same files run on the Oracle VM and in CI.
+
 | Path | What |
 |---|---|
-| `game-server/Dockerfile` | Wraps the CI-exported Godot dedicated server (OPS-004). Build context = folder holding `afterhours_server.amd64` / `.arm64`. Token via `GAME_SERVER_TOKEN`. |
+| `docker-compose.yml` | Postgres, Nakama, the game server and Caddy. |
+| `.env.example` | Every setting the stack needs. Copy to `.env` (never committed). On the VM `setup.sh` generates it (OPS-006). |
+| `nakama/config.yml`, `nakama/start.sh` | Nakama settings (non-secret) and start script (reads secrets from env). |
+| `caddy/Caddyfile` | Public HTTPS entry → Nakama. Free certificate for the DuckDNS name (D-24). |
+| `game-server/Dockerfile` | Wraps the CI-exported Godot dedicated server (OPS-004, D-30). |
 
-Docker Compose stack (Nakama, Postgres, game server, Caddy) arrives in OPS-005; server setup scripts in OPS-006.
+Ports open to the internet: **80/443 TCP** (Caddy) and **7777 UDP** (game server). Nakama's admin console listens on the VM only (`127.0.0.1:7351`).
+
+Run locally (needs Docker): `cd server && npm run build`, export the Linux server, then `tools/ci/stack_smoke.sh`.
