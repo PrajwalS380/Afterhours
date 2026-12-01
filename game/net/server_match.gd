@@ -132,6 +132,10 @@ func _start() -> void:
 			_broadcast_loot_spawn.call_deferred(n))
 	game.rules.announced.connect(func(text: String, kind: String) -> void:
 		NetService.send_event(0, {"type": "announce", "text": text, "kind": kind}))
+	# Grenades (CBT-009): the server simulates them for real; clients replay the same arc from this event.
+	for b in game.bodies:
+		b.threw.connect(func(kind: String, pos: Vector3, vel: Vector3) -> void:
+			NetService.send_event(0, {"type": "throw", "kind": kind, "pos": pos, "vel": vel}))
 	game.rules.rescued.connect(func(who: PlayerBody, _by: PlayerBody) -> void:
 		NetService.send_event(0, {"type": "rescued", "seat": game.bodies.find(who)}))
 	game.rules.match_ended.connect(_on_match_ended)

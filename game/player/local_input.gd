@@ -42,6 +42,8 @@ func _on_touch_button(id: String) -> void:
 		"bandage": _pending_action = InputCommand.Action.USE_BANDAGE
 		"medkit": _pending_action = InputCommand.Action.USE_MEDKIT
 		"adrenaline": _pending_action = InputCommand.Action.USE_ADRENALINE
+		"frag": _pending_action = InputCommand.Action.THROW_FRAG
+		"smoke": _pending_action = InputCommand.Action.THROW_SMOKE
 		"prone": _pending_action = InputCommand.Action.PRONE
 		"swap":
 			_pressed_once |= InputCommand.Flag.SWITCH
@@ -166,6 +168,10 @@ func _update_contextual_buttons() -> void:
 		var n := body.inventory.med_count(kind)
 		touch.set_button_visible(kind, n > 0 and body.is_alive())
 		touch.set_button_label(kind, "%s\n%d" % [{"bandage": "BANDAGE", "medkit": "MEDKIT", "adrenaline": "ADREN"}[kind], n])
+	for kind in ["frag", "smoke"]:
+		var n := body.inventory.throwable_count(kind)
+		touch.set_button_visible(kind, n > 0 and body.is_alive())
+		touch.set_button_label(kind, "%s\n%d" % [kind.to_upper(), n])
 
 
 ## The body aims from its eyes. In third person the camera sits beside the head, so we find what the

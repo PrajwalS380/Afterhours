@@ -21,6 +21,7 @@ var rules: LastCallRules
 var bodies: Array[PlayerBody] = []       ## index = seat
 var brains: Array[BotBrain] = []
 var brain_of := {}                        ## body → BotBrain
+var throwables := Throwables.new()       ## grenades in flight and smoke clouds (CBT-009)
 var _rng := RandomNumberGenerator.new()
 
 
@@ -32,7 +33,11 @@ func setup(seed_value: int) -> void:
 	map.build(2026)   # the district layout is fixed; the match seed varies loot, insertions and cuts
 	if with_environment:
 		map.palette.night_environment()
+	add_child(throwables)
 	_spawn_teams()
+	for b in bodies:
+		var thrower := b
+		b.threw.connect(func(kind: String, pos: Vector3, vel: Vector3) -> void: throwables.throw(kind, pos, vel, thrower))
 	_spawn_loot()
 	rules = LastCallRules.new()
 	add_child(rules)

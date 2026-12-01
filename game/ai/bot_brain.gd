@@ -214,7 +214,7 @@ func _can_see(p: PlayerBody) -> bool:
 	var from := body.eye_position()
 	var to := p.global_position + Vector3(0, p.eye_height() * 0.8, 0)
 	var q := PhysicsRayQueryParameters3D.create(from, to, ShotResolver.WORLD_MASK)
-	return body.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	return body.get_world_3d().direct_space_state.intersect_ray(q).is_empty() and not Throwables.blocks_sight(body.get_tree(), from, to)
 
 
 func _on_damaged(_amount: float, from: Node) -> void:
