@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-01 — B-10 Analytics, remote config, feature flags
+- **Done** (PR #62).
+  - `track {events: [{name, props}]}` → `{ok, stored, dropped}`;
+  - `config_get` → `{version, values, flags: {name: true/false}}`;
+  - admin `config_set {values?, flags?}`, `config_rollback {version}`, `analytics_day {day}`.
+- **Consent:** uses your consent screen's `consent.analytics` (no separate privacy setting).
+- **Decisions proposed (Recommended):** D-117 (event list, daily totals), D-118 (config, flags, admins).
+- **Questions for the owner:**
+  1. Is the event list right? (app_open, tutorial_step, match_start/end, extraction, connections, chat_opened, dates, store, purchase, quality_tier, settings_changed)
+  2. Who are the first admins? Probably only you: your Nakama user id goes into the `admin/admins` storage object (Nakama console).
+- **For the Lead:** call `track` in batches (at most 50 events, e.g. once a minute or when the app goes to the background); read `config_get` at start-up.
+
 ## 2026-12-01 — B-9 Party up, play again, duo forming
 - **Done** (PR #59).
   - `party_invite {target}`, `party_accept {invite_id}`, `party_decline {invite_id}`, `party_leave`, `party_ready {ready}`;
