@@ -152,6 +152,7 @@ the game-server and client side; tell the Lead the payload formats in the status
 **Tests:** `social_chat.test.js`.
 
 ## B-7 · Notifications center
+**Status:** Done — PR #54
 **Story:** HUB-005 (`06-hub-lobby.md`).
 
 **Build:**
