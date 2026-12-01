@@ -89,3 +89,18 @@ declare namespace nkruntime {
     registerRtBefore(id: string, fn: RtBeforeHookFunction): void;
   }
 }
+
+// Agent B (B-27): Google sign-in and linking.
+declare namespace nkruntime {
+  interface AuthenticateGoogleRequest {
+    account?: { token?: string; vars?: { [key: string]: string } };
+    create?: boolean;
+    username?: string;
+  }
+  interface Initializer {
+    registerBeforeAuthenticateGoogle(fn: BeforeHookFunction<AuthenticateGoogleRequest>): void;
+  }
+  interface Nakama {
+    linkGoogle(userId: string, token: string): void;
+  }
+}
