@@ -5,6 +5,9 @@ extends PanelContainer
 
 signal closed
 
+## On-screen controls of the current scene; when set, "Customize buttons" opens the layout editor.
+var touch: TouchControls
+
 const SLIDERS := [
 	["look_sensitivity", "Look sensitivity", 0.2, 3.0],
 	["ads_look_sensitivity", "Aiming (ADS) look sensitivity", 0.2, 3.0],
@@ -79,6 +82,14 @@ func _ready() -> void:
 	invert.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "gyro_invert_y", on))
 	box.add_child(invert)
 
+	if touch:
+		var customize := Button.new()
+		customize.text = "Customize buttons (move, size, opacity, 3 layouts)"
+		customize.custom_minimum_size = Vector2(0, 64)
+		customize.add_theme_font_size_override("font_size", 20)
+		customize.pressed.connect(open_hud_editor)
+		box.add_child(customize)
+
 	box.add_child(_label("Graphics", 30))
 	var tiers := HBoxContainer.new()
 	tiers.add_theme_constant_override("separation", 10)
@@ -130,6 +141,18 @@ func _ready() -> void:
 	close.add_theme_font_size_override("font_size", 26)
 	close.pressed.connect(func() -> void: closed.emit())
 	box.add_child(close)
+
+
+## Hides this panel and opens the button layout editor over the live controls; comes back when it closes.
+func open_hud_editor() -> HudEditor:
+	var editor := HudEditor.new()
+	editor.setup(touch)
+	visible = false
+	get_parent().add_child(editor)
+	editor.closed.connect(func() -> void:
+		editor.queue_free()
+		visible = true)
+	return editor
 
 
 func _label(text: String, size: int) -> Label:

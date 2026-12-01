@@ -44,6 +44,9 @@ const DEFAULT_LAYOUT := {
 const AIM_WHILE_HELD := ["fire", "fire_left"]
 
 var layout := DEFAULT_LAYOUT.duplicate(true)
+var opacity := {}             ## button id → 0.15..1 (CBT-010); missing = 1
+var edit_mode := false        ## layout editor open: draw every button, contextual ones dimmed
+var highlight := ""           ## layout editor: the selected button gets a coloured ring
 var enabled := true           ## false while a menu/panel is open
 var hidden_buttons := {"interact": true, "bandage": true, "medkit": true, "adrenaline": true, "ping": true, "chat": true}   ## contextual buttons only appear when usable
 var move := Vector2.ZERO      ## x right, y forward, length ≤ 1
@@ -60,6 +63,26 @@ var _button_fingers := {}     ## finger index → button id
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	apply_layout(HudLayouts.active())
+	EventBus.settings_changed.connect(func(key: String, _v: Variant) -> void:
+		if key.begins_with("hud/") and not edit_mode:
+			apply_layout(HudLayouts.active()))
+
+
+## Places buttons from a saved layout (only changed buttons are listed; the rest use the default).
+## Labels stay as they are (they change during play: med counts, REVIVE/PICK UP…).
+func apply_layout(overrides: Dictionary) -> void:
+	opacity.clear()
+	for id in DEFAULT_LAYOUT:
+		var d: Array = DEFAULT_LAYOUT[id]
+		var label: String = layout[id][2] if layout.has(id) else d[2]
+		if overrides.has(id):
+			var o: Array = overrides[id]
+			layout[id] = [Vector2(o[0], o[1]), float(o[2]), label]
+			opacity[id] = float(o[3])
+		else:
+			layout[id] = [d[0], d[1], label]
+	queue_redraw()
 
 
 func is_held(button_id: String) -> bool:
@@ -161,13 +184,27 @@ func set_button_visible(id: String, shown: bool) -> void:
 
 
 func _button_at(pos: Vector2) -> String:
+	return button_at(pos, false)
+
+
+## The button under `pos` ("" if none). The layout editor also finds hidden contextual buttons.
+## Smaller buttons win when they overlap a bigger one.
+func button_at(pos: Vector2, include_hidden: bool) -> String:
+	var best := ""
+	var best_r := INF
 	for id in layout:
-		if hidden_buttons.has(id):
+		if hidden_buttons.has(id) and not include_hidden:
 			continue
 		var centre: Vector2 = layout[id][0] * _screen()
-		if pos.distance_to(centre) <= _button_radius(id):
-			return id
-	return ""
+		var r := _button_radius(id)
+		if pos.distance_to(centre) <= r and r < best_r:
+			best = id
+			best_r = r
+	return best
+
+
+func button_radius(id: String) -> float:
+	return _button_radius(id)
 
 
 func _button_radius(id: String) -> float:
@@ -181,19 +218,24 @@ func _screen() -> Vector2:
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	for id in layout:
+		var a: float = opacity.get(id, 1.0)
 		if hidden_buttons.has(id):
-			continue
+			if not edit_mode:
+				continue
+			a *= 0.5   # contextual: only shows up in play when usable
 		var centre: Vector2 = layout[id][0] * _screen()
 		var r := _button_radius(id)
 		var held := is_held(id)
-		draw_circle(centre, r, Color(1, 1, 1, 0.28 if held else 0.14))
-		draw_arc(centre, r, 0, TAU, 40, Color(1, 1, 1, 0.5), 2.0)
+		draw_circle(centre, r, Color(1, 1, 1, (0.28 if held else 0.14) * a))
+		draw_arc(centre, r, 0, TAU, 40, Color(1, 1, 1, 0.5 * a), 2.0)
+		if edit_mode and id == highlight:
+			draw_arc(centre, r + 4.0, 0, TAU, 48, Color(1.0, 0.24, 0.5, 0.95), 4.0)
 		var lines: PackedStringArray = str(layout[id][2]).split("\n")
 		var size := int(r * (0.42 if lines.size() == 1 else 0.3))
 		var top := -0.5 * (lines.size() - 1) * size * 1.1
 		for i in lines.size():
 			draw_string(font, centre + Vector2(-r, top + i * size * 1.1 + size * 0.35), lines[i],
-				HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, size, Color(1, 1, 1, 0.85))
+				HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, size, Color(1, 1, 1, 0.85 * a))
 	if _joy_finger != -1:
 		var radius := _screen().y * JOYSTICK_RADIUS
 		draw_circle(_joy_origin, radius, Color(1, 1, 1, 0.10))

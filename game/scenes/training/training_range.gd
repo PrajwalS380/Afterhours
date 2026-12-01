@@ -198,6 +198,7 @@ func _open_settings() -> void:
 	touch.enabled = false
 	touch.release_all()
 	_settings = SettingsPanel.new()
+	_settings.touch = touch
 	_layer.add_child(_settings)
 	_settings.closed.connect(func() -> void:
 		_settings.queue_free()
