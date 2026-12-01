@@ -356,5 +356,26 @@ func mod_appeal_decide(appeal_id: String, decision: String, note := "") -> Dicti
 	return await _rpc("mod_appeal_decide", {"appeal_id": appeal_id, "decision": decision, "note": note})
 
 
+# ---------------------------------------------------------------- Afterparty (Agent B's B-19)
+
+func afterparty_join(match_id: String) -> Dictionary:
+	return await _rpc("afterparty_join", {"match_id": match_id})
+
+
+func afterparty_get(match_id: String) -> Dictionary:
+	return await _rpc("afterparty_get", {"match_id": match_id})
+
+
+func afterparty_react(match_id: String, emote: String, to := "") -> Dictionary:
+	var p := {"match_id": match_id, "emote": emote}
+	if to != "":
+		p["to"] = to
+	return await _rpc("afterparty_react", p)
+
+
+func afterparty_leave(match_id: String) -> Dictionary:
+	return await _rpc("afterparty_leave", {"match_id": match_id})
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)
