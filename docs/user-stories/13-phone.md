@@ -12,12 +12,14 @@ As a connected player, I want private text chat so that we can talk between matc
 - Priority: P0 · Stage: 2
 - AC:
   - 1:1 chats with connections; delivery/read status; filters (SAF-004/005/006) applied.
+  - *(Agent B, B-6: server side done — `chat_send`, `chat_history`, `chat_threads`; reader's filter, contact shield, scam warning, automatic evidence reports, read status (D-110). Screens: Lead.)*
 
 ### PHN-003 — Team & match chat
 As a player, I want team text chat in matches so that we coordinate.
 - Priority: P1 · Stage: 2
 - AC:
   - Team channel; mutable; filtered.
+  - *(Agent B, B-6: the filtering rule for free team chat is ready as `teamChatAllowed(text)` (D-111); in-match chat stays preset-only (T-33) until switched on.)*
 
 ### PHN-004 — Voice calls
 As a Level 2 pair, we want voice calls so that we can talk naturally.

@@ -5,7 +5,7 @@
 //
 // What happens, in order (safe to run again if something fails halfway):
 //   1. The player is removed from other people's social data: connections, waiting requests, "recently played",
-//      Chemistry, other people's "who I vouched for". Vouches they gave stay counted on the receivers' badges but
+//      Chemistry, other people's "who I vouched for", chats (both sides). Vouches they gave stay counted on the receivers' badges but
 //      become anonymous. (A reporter's 24-hour anti-spam log in safety.ts storage counts as report data: kept.)
 //   2. Their username is released (still held 30 days against impersonation, no longer linked to them).
 //   3. All their own social objects are deleted (profile, privacy, status, connections, requests, recently played,
@@ -79,6 +79,10 @@ function socDeleteSocialData(nk: nkruntime.Nakama, me: string): void {
 
 // Removes `me` from other players' social objects (step 1). Only objects that exist are touched.
 function socRemoveFromOthers(nk: nkruntime.Nakama, me: string): void {
+  const threads = socRead(nk, me, "threads").items || {};
+  for (const other in threads) {
+    socDeleteChat(nk, me, other);   // chats live only while both accounts exist (B-6)
+  }
   const conns = socRead(nk, me, "connections");
   const connIds: string[] = socIsArray(conns.ids) ? conns.ids : [];
   for (let i = 0; i < connIds.length; i++) {
