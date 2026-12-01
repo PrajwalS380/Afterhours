@@ -64,6 +64,15 @@ func sign_in_dev() -> bool:
 	return true
 
 
+## Forgets the session (after deleting the account, or to switch users in tests).
+func sign_out() -> void:
+	session_token = ""
+	user_id = ""
+	if _presence_timer:
+		_presence_timer.stop()
+	_set_status(Status.NOT_CONFIGURED if not is_configured() else Status.FAILED, "Signed out.")
+
+
 ## Tells the server we're here now and then once a minute while the app is open (online status, PRO-007).
 func _start_presence() -> void:
 	if _presence_timer == null:
