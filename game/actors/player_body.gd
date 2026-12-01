@@ -13,6 +13,7 @@ const WORLD_LAYER := 1
 const PLAYER_LAYER := 2
 const OWN_BODY_RENDER_LAYER := 2   ## hidden from the first-person camera
 const REVIVE_RANGE := 1.8          ## m between reviver and downed teammate
+const HUMAN_RANGE := 40.0          ## m: closer than this you see the animated stand-in person, further the capsule
 
 ## Every bullet this body fires: where it went and what it hit (effects, hit markers, DPS readout).
 signal shot_fired(result: Dictionary)
@@ -80,6 +81,8 @@ var _hitboxes: Array[Hitbox] = []
 
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 @onready var _visual: Node3D = $Visual
+var _squash: Node3D                  ## the capsule look (squashed for crouch/downed); far-away stand-in
+var human: StandInHuman              ## animated stand-in person (not on servers / headless runs)
 
 
 func _ready() -> void:
@@ -99,7 +102,42 @@ func _ready() -> void:
 		hb.add_child(cs)
 		add_child(hb)
 		_hitboxes.append(hb)
+	_setup_visuals()
 	_apply_height(Tuning.STAND_HEIGHT)
+
+
+## Capsule parts go under one node that crouch/downed squash; a stand-in person (Step 1.11) is shown up close.
+## Servers and headless tests never render, so they skip the person entirely.
+func _setup_visuals() -> void:
+	_squash = Node3D.new()
+	_squash.name = "Squash"
+	_visual.add_child(_squash)
+	for part in _visual.get_children():
+		if part != _squash and part is MeshInstance3D:
+			part.reparent(_squash, false)
+	if DisplayServer.get_name() == "headless":
+		return
+	human = StandInHuman.new()
+	human.driven = true
+	_visual.add_child(human)
+	human.set_layers(1 << (OWN_BODY_RENDER_LAYER - 1))
+	human.set_far_range(HUMAN_RANGE)
+	for part in _squash.get_children():
+		(part as MeshInstance3D).visibility_range_begin = HUMAN_RANGE
+		(part as MeshInstance3D).visibility_range_begin_margin = 2.0
+
+
+func _process(_delta: float) -> void:
+	if human == null or not visible:
+		return
+	human.pose = StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
+		StandInHuman.Pose.PRONE if stance == Stance.PRONE else (
+		StandInHuman.Pose.CROUCH if stance == Stance.CROUCH else StandInHuman.Pose.STAND))
+	human.armed = current_weapon() != null and using_med == ""
+	human.aim_pitch = -0.7 if is_sprinting else pitch   # sprinting: gun held low
+	human.sprinting = is_sprinting
+	var cam := get_viewport().get_camera_3d()
+	human.animate = cam != null and cam.global_position.distance_to(global_position) < HUMAN_RANGE + 5.0
 
 
 # ---------------------------------------------------------------- the per-tick rule
@@ -360,7 +398,7 @@ func set_net_state(net_stance: int, life: int, now_extracted: bool, apply_stance
 
 ## Team colour on the visor so friends and enemies are easy to tell apart.
 func set_visor_color(c: Color) -> void:
-	var visor := get_node_or_null("Visual/Visor") as MeshInstance3D
+	var visor := get_node_or_null("Visual/Squash/Visor") as MeshInstance3D
 	if visor == null:
 		return
 	var m := StandardMaterial3D.new()
@@ -369,6 +407,8 @@ func set_visor_color(c: Color) -> void:
 	m.emission = c
 	m.emission_energy_multiplier = 1.8
 	visor.material_override = m
+	if human:
+		human.set_accent(c)
 
 
 ## Puts the body back in play with full health (practice modes, tests).
@@ -837,8 +877,8 @@ func _apply_height(height: float) -> void:
 	capsule.height = maxf(height, Tuning.RADIUS * 2.0)
 	_shape.position = Vector3(0.0, capsule.height * 0.5, 0.0)   # origin stays at the feet
 	var k := height / Tuning.STAND_HEIGHT
-	if _visual:
-		_visual.scale = Vector3(1.0, k, 1.0)
+	if _squash:
+		_squash.scale = Vector3(1.0, k, 1.0)
 	for i in _hitboxes.size():
 		var spec: Array = HITBOXES[i]
 		var size: Vector3 = spec[1]
