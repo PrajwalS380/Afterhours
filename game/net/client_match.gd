@@ -22,6 +22,7 @@ const CORRECT_THRESHOLD := 0.08        ## m of disagreement before we correct
 const SEND_REDUNDANCY := 3             ## each packet repeats the last 3 commands (survives packet loss)
 const DT := 1.0 / 30.0
 
+var match_seed := 0                  ## from the join message (for match_id())
 var input_source: Callable             ## returns this tick's InputCommand (LocalInput.build_command / a bot)
 var with_environment := true
 var seat := -1
@@ -76,10 +77,16 @@ func _on_event(_peer: int, ev: Dictionary) -> void:
 			team_message.emit(str(ev.get("from", "")), str(ev.get("text", "")), str(ev.type), ev.get("pos", Vector3.INF))
 
 
+## The id the game server uses for this match in its report to Nakama (same formula as ServerMatch).
+func match_id() -> String:
+	return "lc-%d-%s" % [match_seed, NetService.match_token().substr(0, 8)]
+
+
 func _on_join(ev: Dictionary) -> void:
 	if joined_ok:
 		return   # a reconnect: keep the world we already have
 	seat = int(ev.seat)
+	match_seed = int(ev.get("seed", 0))
 	map = HarbourMap.new()
 	add_child(map)
 	map.build(2026)

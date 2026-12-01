@@ -5,6 +5,10 @@ extends PanelContainer
 
 signal play_again
 signal back_to_menu
+signal people_requested
+
+## Online matches: show "People from this match" (connect, vouch, report — Step 2.7).
+var show_people := false
 
 
 func show_results(results: Dictionary, you: String) -> void:
@@ -42,10 +46,13 @@ func show_results(results: Dictionary, you: String) -> void:
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 16)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	for b in [["Play again", play_again], ["Menu", back_to_menu]]:
+	var choices := [["Play again", play_again], ["Menu", back_to_menu]]
+	if show_people:
+		choices.push_front(["People from this match", people_requested])
+	for b in choices:
 		var btn := Button.new()
 		btn.text = b[0]
-		btn.custom_minimum_size = Vector2(260, 76)
+		btn.custom_minimum_size = Vector2(300 if b[0].length() > 12 else 240, 76)
 		btn.add_theme_font_size_override("font_size", 26)
 		var sig: Signal = b[1]
 		btn.pressed.connect(func() -> void: sig.emit())

@@ -1,0 +1,135 @@
+class_name AfterMatchScreen
+extends Control
+## "People from this match" (CON-001/002 lite, TRU-001): the real players you just played with, from the
+## server's ticket-verified match report. Connect, vouch for good teammates (one tag each) or report.
+## No rewards for any of it (CON-009). The report reaches the server a few seconds after the match, so the
+## list retries for a short while. Emits `closed`.
+
+signal closed
+
+const RETRIES := 6
+const RETRY_WAIT := 2.5
+
+var api = SocialApi.new()
+var match_id := ""
+var players: Array = []
+var vouched := {}                    ## user id → category given in this session
+var _list: VBoxContainer
+var _message: Label
+var _dialog: ReportDialog
+var retry_wait := RETRY_WAIT         ## tests set 0
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var p := UiKit.page("People from this match")
+	add_child(p.root)
+	(p.back as Button).pressed.connect(func() -> void: closed.emit())
+	_message = UiKit.label("Loading…", 19, UiKit.MUTED)
+	p.body.add_child(_message)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 10)
+	p.body.add_child(_list)
+	await load_players()
+
+
+func load_players() -> void:
+	for attempt in RETRIES:
+		var r: Dictionary = await api.recently_played()
+		if not r.ok:
+			UiKit.set_message(_message, r.error, UiKit.BAD)
+			return
+		players = (r.data.get("players", []) as Array).filter(func(p: Dictionary) -> bool: return str(p.get("match_id", "")) == match_id)
+		if not players.is_empty():
+			break
+		UiKit.set_message(_message, "Waiting for the match report…")
+		if retry_wait > 0.0 and attempt < RETRIES - 1:
+			await get_tree().create_timer(retry_wait).timeout
+	_render()
+
+
+func _render() -> void:
+	for c in _list.get_children():
+		c.queue_free()
+	UiKit.set_message(_message, "Only real players are shown — bots aren't." if not players.is_empty()
+		else "No other real players in this match (everyone else was a bot).")
+	for p in players:
+		_list.add_child(_row(p))
+
+
+func _row(p: Dictionary) -> Control:
+	var card := UiKit.card()
+	var col := VBoxContainer.new()
+	card.add_child(col)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	col.add_child(top)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_child(UiKit.label(str(p.get("username", "?")), 24, UiKit.TEXT))
+	info.add_child(UiKit.label("Teammate" if str(p.get("role", "")) == "teammate" else "Opponent", 17, UiKit.MUTED))
+	top.add_child(info)
+	var uid := str(p.get("user_id", ""))
+	if p.get("connected", false):
+		top.add_child(UiKit.label("Connected", 18, UiKit.OK))
+	elif p.get("can_request", false):
+		top.add_child(_small("Connect", func() -> void: await connect_to(uid)))
+	top.add_child(_small("Report", func() -> void: open_report(uid, str(p.get("username", "")))))
+	# Vouch: one tag per person (TRU-001); shows what you gave.
+	var tags := HBoxContainer.new()
+	tags.add_theme_constant_override("separation", 6)
+	if vouched.has(uid):
+		tags.add_child(UiKit.label("You vouched: %s ✓" % SocialApi.VOUCH_LABELS[vouched[uid]], 17, UiKit.OK))
+	else:
+		tags.add_child(UiKit.label("Vouch:", 17, UiKit.MUTED))
+		for v in SocialApi.VOUCHES:
+			var b := _small(SocialApi.VOUCH_LABELS[v], func() -> void: await vouch(uid, v))
+			b.custom_minimum_size = Vector2(0, 48)
+			b.add_theme_font_size_override("font_size", 15)
+			tags.add_child(b)
+	col.add_child(tags)
+	return card
+
+
+func _small(text: String, action: Callable) -> Button:
+	var b := UiKit.button(text, 18, action)
+	b.custom_minimum_size = Vector2(120, 54)
+	return b
+
+
+# ---------------------------------------------------------------- actions (also called by tests)
+
+func connect_to(user_id: String) -> void:
+	var r: Dictionary = await api.connection_request(user_id, match_id)
+	if r.ok:
+		for p in players:
+			if p.user_id == user_id:
+				p["can_request"] = false
+				p["connected"] = r.data.get("connected", false)
+		_render()
+		UiKit.set_message(_message, "Connected!" if r.data.get("connected", false) else "Request sent.", UiKit.OK)
+	else:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+
+
+func vouch(user_id: String, category: String) -> void:
+	var r: Dictionary = await api.vouch_give(user_id, match_id, category)
+	if r.ok:
+		vouched[user_id] = category
+		_render()
+	else:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+
+
+func open_report(user_id: String, name: String) -> ReportDialog:
+	_dialog = ReportDialog.new()
+	_dialog.api = api
+	_dialog.target_id = user_id
+	_dialog.target_name = name
+	_dialog.match_id = match_id
+	add_child(_dialog)
+	_dialog.closed.connect(_dialog.queue_free)
+	_dialog.done.connect(func(_blocked: bool) -> void:
+		_dialog.queue_free()
+		await load_players())
+	return _dialog

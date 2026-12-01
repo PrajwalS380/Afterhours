@@ -7,6 +7,7 @@ As a player, I want to vouch for great teammates and opponents so that good beha
   - Categories: Great teammate, Clutch, Respectful, Good comms, Funny.
   - One vouch per person per match; positive only; real players only.
   - *(Agent B, B-4: server side done — `vouch_give`, `vouch_summary`; only people from that match, within 24 h, badges count different people (D-107). Vouch badges also on `profile_get`.)*
+  - *(Step 2.7: vouch buttons in the app after online matches (one tag per person).)*
 
 ### TRU-002 — Trust Level
 As the platform, I want a Trust Level per player so that risky features are earned.

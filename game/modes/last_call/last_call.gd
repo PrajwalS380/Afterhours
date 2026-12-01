@@ -274,8 +274,14 @@ func _on_match_ended(results: Dictionary) -> void:
 	touch.release_all()
 	controller.body = null
 	_results = ResultsScreen.new()
+	_results.show_people = online and BackendService.status == BackendService.Status.CONNECTED
 	_layer.add_child(_results)
 	_results.show_results(results, "You")
+	_results.people_requested.connect(func() -> void:
+		var people := AfterMatchScreen.new()
+		people.match_id = client.match_id()
+		_layer.add_child(people)
+		people.closed.connect(people.queue_free))
 	_results.play_again.connect(func() -> void:
 		if online:
 			_to_menu()
