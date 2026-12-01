@@ -87,6 +87,32 @@ func recently_played() -> Dictionary:
 	return await _rpc("recently_played")
 
 
+# ---------------------------------------------------------------- notifications (HUB-005, Agent B's B-7)
+
+func notifications_list() -> Dictionary:
+	return await _rpc("notifications_list")
+
+
+func notifications_read_all() -> Dictionary:
+	return await _rpc("notifications_read", {"all": true})
+
+
+# ---------------------------------------------------------------- progress (PRG-001/008, Agent B's B-8)
+
+## {xp, level, rank, level_xp, next_level_xp, matches} — the hidden skill rating is never sent.
+func progress_get() -> Dictionary:
+	return await _rpc("progress_get")
+
+
+func match_history(user_id := "", before := "") -> Dictionary:
+	var payload := {}
+	if user_id != "":
+		payload["user_id"] = user_id
+	if before != "":
+		payload["before"] = before
+	return await _rpc("match_history", payload)
+
+
 # ---------------------------------------------------------------- vouches (TRU-001, Agent B's B-4)
 
 const VOUCHES := ["great_teammate", "clutch", "respectful", "good_comms", "funny"]

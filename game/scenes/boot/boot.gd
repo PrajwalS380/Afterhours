@@ -17,6 +17,9 @@ var _error_label: Label
 var _last_back_ms := -10000
 var _me_button: Button
 var _people_button: Button
+var _alerts_button: Button
+var _alerts_timer: Timer
+var _level := 0
 var _username := ""
 var _page: Control                   ## a social page open over the menu (profile, connections…)
 var api = SocialApi.new()
@@ -137,7 +140,7 @@ func _build_ui() -> void:
 	# Top-right: who I am → my profile (PRO-001). Social pages open over the menu.
 	var top := HBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	top.offset_left = -740
+	top.offset_left = -900
 	top.offset_top = 16
 	top.offset_right = -20
 	top.alignment = BoxContainer.ALIGNMENT_END
@@ -154,6 +157,13 @@ func _build_ui() -> void:
 	_people_button.add_theme_font_size_override("font_size", 20)
 	_people_button.disabled = true
 	_people_button.pressed.connect(_open_people)
+	_alerts_button = Button.new()
+	_alerts_button.text = "Alerts"
+	_alerts_button.custom_minimum_size = Vector2(130, 60)
+	_alerts_button.add_theme_font_size_override("font_size", 20)
+	_alerts_button.disabled = true
+	_alerts_button.pressed.connect(_open_alerts)
+	top.add_child(_alerts_button)
 	top.add_child(_people_button)
 	var look_button := Button.new()
 	look_button.text = "Look"
@@ -250,9 +260,63 @@ func _show_adults_only() -> void:
 
 func _set_me(name: String) -> void:
 	_username = "" if name == "Offline" else name
-	_me_button.text = name if _username != "" else "Offline · profile needs the server"
+	_me_button.text = (name + (" · Lv %d" % _level if _level > 0 else "")) if _username != "" else "Offline · profile needs the server"
 	_me_button.disabled = _username == ""
 	_people_button.disabled = _username == ""
+	_alerts_button.disabled = _username == ""
+	if _username != "":
+		_start_alerts()
+		_load_level()
+
+
+## My level next to my name (PRG-001, Agent B's B-8).
+func _load_level() -> void:
+	var r: Dictionary = await api.progress_get()
+	if r.ok and int(r.data.get("level", 0)) != _level:
+		_level = int(r.data.get("level", 0))
+		_me_button.text = _username + " · Lv %d" % _level
+
+
+## Unread count on the Alerts button, checked now and every minute (HUB-005).
+func _start_alerts() -> void:
+	if _alerts_timer == null:
+		_alerts_timer = Timer.new()
+		_alerts_timer.wait_time = 60.0
+		add_child(_alerts_timer)
+		_alerts_timer.timeout.connect(refresh_alerts)
+		_alerts_timer.start()
+	refresh_alerts()
+
+
+func refresh_alerts() -> void:
+	if _username == "":
+		return
+	var r: Dictionary = await api.notifications_list()
+	if r.ok:
+		var unread := int(r.data.get("unread", 0))
+		_alerts_button.text = "Alerts (%d)" % unread if unread > 0 else "Alerts"
+		_alerts_button.add_theme_color_override("font_color", COLOR_NEON if unread > 0 else COLOR_TEXT)
+
+
+func _open_alerts() -> void:
+	var screen := NotificationsScreen.new()
+	screen.api = api
+	_show_page(screen)
+	screen.closed.connect(func() -> void:
+		_close_page()
+		refresh_alerts())
+	screen.open_requested.connect(func(kind: String, it: Dictionary) -> void:
+		var people := ConnectionsScreen.new()
+		people.api = api
+		people.tab = ConnectionsScreen.Tab.REQUESTS if kind == "connection_request" else ConnectionsScreen.Tab.CHATS
+		_show_page(people)
+		people.closed.connect(func() -> void:
+			_close_page()
+			refresh_alerts())
+		if kind == "message" or kind == "connection_accepted":
+			var who: Dictionary = it.get("from", {})
+			await get_tree().process_frame
+			people.open_chat(str(who.get("user_id", "")), str(who.get("username", ""))))
 	if _username != "":
 		NetService.player_name = _username
 

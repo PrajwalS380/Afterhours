@@ -72,6 +72,12 @@ func _run() -> String:
 	var reqs: Array = incoming.data.get("requests", []) if incoming.ok else []
 	if reqs.size() != 1 or str(reqs[0].from.username) != alpha:
 		return "bravo should see alpha's request: %s" % incoming
+	var alerts := await api.notifications_list()
+	if not alerts.ok or not (alerts.data.get("items", []) as Array).any(func(it: Dictionary) -> bool: return it.type == "connection_request"):
+		return "bravo should have a connection_request alert: %s" % alerts
+	var prog := await api.progress_get()
+	if not prog.ok or int(prog.data.get("level", 0)) < 1:
+		return "progress_get: %s" % prog
 	var answer := await api.connection_respond(str(reqs[0].request_id), true)
 	if not answer.ok or not answer.data.get("connected", false):
 		return "accept: %s" % answer
