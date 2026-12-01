@@ -258,7 +258,7 @@ test("invisible looks like offline; offline after 3 quiet minutes; last seen rou
 test("can_request follows the 'who can send me requests' setting and blocks", () => {
   assert.strictEqual(call("profile_get", C, { user_id: A }).can_request, false, "default: only people A played with");
   // Recently played comes with B-3; this is the storage format it will write.
-  nk.storageWrite([{ collection: "social", key: "recent", userId: A, value: { items: [{ user: C, match: "m1" }] }, permissionRead: 0, permissionWrite: 0 }]);
+  nk.storageWrite([{ collection: "social", key: "recent", userId: A, value: { items: [{ user: C, match: "m1", at: sandbox.__now }] }, permissionRead: 0, permissionWrite: 0 }]);
   assert.strictEqual(call("profile_get", C, { user_id: A }).can_request, true);
   call("privacy_set", A, { connection_requests: "nobody" });
   assert.strictEqual(call("profile_get", C, { user_id: A }).can_request, false);

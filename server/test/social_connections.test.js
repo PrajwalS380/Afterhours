@@ -85,7 +85,7 @@ test("only friend connections for now; date ones come with discovery modes", () 
 
 test("the receiver's privacy setting decides who may ask (default: people they played with)", () => {
   assert.throws(() => call("connection_request", A, { target: C }), /can't send a request/);
-  nk.storageWrite([{ collection: "social", key: "recent", userId: C, value: { items: [{ user: A, match: "m1" }] }, permissionRead: 0, permissionWrite: 0 }]);
+  nk.storageWrite([{ collection: "social", key: "recent", userId: C, value: { items: [{ user: A, match: "m1", at: sandbox.__now }] }, permissionRead: 0, permissionWrite: 0 }]);
   assert.strictEqual(call("profile_get", A, { user_id: C }).can_request, true);
   call("privacy_set", C, { connection_requests: "nobody" });
   assert.throws(() => call("connection_request", A, { target: C }), /can't send a request/);
