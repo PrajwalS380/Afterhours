@@ -35,6 +35,9 @@ func _ready() -> void:
 		b.pressed.connect(func() -> void: show_tab(which))
 		tabs.add_child(b)
 		_tab_buttons.append(b)
+	var crew_button := UiKit.button("Crew", 21, func() -> void: open_crew())
+	crew_button.add_theme_color_override("font_color", UiKit.CYAN)
+	tabs.add_child(crew_button)
 	body.add_child(tabs)
 	_message = UiKit.label("", 19, UiKit.MUTED)
 	body.add_child(_message)
@@ -175,6 +178,15 @@ func remove(user_id: String) -> void:
 	await show_tab(tab)
 	if not r.ok:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
+
+
+## Crews (B-16) open over this page.
+func open_crew() -> CrewScreen:
+	var c := CrewScreen.new()
+	c.api = api
+	add_child(c)
+	c.closed.connect(c.queue_free)
+	return c
 
 
 func open_card(user_id: String, match_id := "") -> PlayerCard:
