@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-01 — B-28 Data retention clean-up
+- **Done** (PR #113).
+  - `maintenance_run {step?, cursor?, pages?: 1…20}` → `{step, cursor, done, checked, changed, deleted}` (admins). Call it again with the returned step and cursor until `done`.
+- **Decision proposed (Recommended):** D-138.
+- **Mismatches with the texts (for the Lead):**
+  1. `game/data/legal_texts.gd` says "we keep data while your account exists". It should also say that chat messages are deleted after 180 days and notifications after 30.
+  2. `docs/safety-and-compliance.md` says "chats kept while the connection exists". Add "and at most 180 days".
+  3. Both should give a number for "reports and evidence kept for a defined period": D-109 says 180 days after an account is deleted.
+- **For the Lead:** a free way to run it daily, for example a scheduled GitHub Action calling the RPC with an admin session (watch CI minutes), or a cron on the dev server.
+- **Question for the owner:** is 180 days the right chat limit? It's tunable (30–730).
+
 ## 2026-12-01 — B-27 Google sign-in, server side
 - **Done** (PR #111).
   - Nakama's Google sign-in is refused unless `AH_ALLOW_GOOGLE_AUTH=true`. The username a client sends is cleared.
