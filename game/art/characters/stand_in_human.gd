@@ -14,6 +14,18 @@ enum Pose { STAND, CROUCH, PRONE, DOWNED }
 
 const STRIDE := 1.5            ## m per full walk cycle (two steps)
 
+## Skeleton: [bone, parent, position relative to the parent at rest]. Feet at the origin.
+const BONES := [
+	["hips", "", Vector3(0, 0.95, 0)], ["torso", "hips", Vector3.ZERO], ["neck", "torso", Vector3(0, 0.6, 0)],
+	["head", "neck", Vector3(0, 0.1, 0)],
+	["shoulder_l", "torso", Vector3(-0.2, 0.52, 0)], ["elbow_l", "shoulder_l", Vector3(0, -0.29, 0)],
+	["shoulder_r", "torso", Vector3(0.2, 0.52, 0)], ["elbow_r", "shoulder_r", Vector3(0, -0.29, 0)],
+	["hip_l", "hips", Vector3(-0.095, -0.05, 0)], ["knee_l", "hip_l", Vector3(0, -0.43, 0)],
+	["hip_r", "hips", Vector3(0.095, -0.05, 0)], ["knee_r", "hip_r", Vector3(0, -0.43, 0)],
+	["gun", "torso", Vector3(0.1, 0.4, -0.18)],
+]
+const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r"]
+
 @export var walking := false
 @export var speed := 1.35                 ## m/s when walking by itself
 @export var jacket := Color("1d2230")
@@ -33,54 +45,96 @@ var _phase := 0.0
 var _idle := 0.0
 var _speed := 0.0
 var _last_pos := Vector3.INF
-var _joints := {}   ## name → Node3D pivot
-var _torso: Node3D
-var _hips: Node3D
-var _gun: Node3D
+var _skel: Skeleton3D
+var _mesh: MeshInstance3D
+var _bone := {}                           ## bone name → index
+var _cur := {}                            ## current value of every animated channel
+var _gun_shown := false
 var _accent_mat: StandardMaterial3D
-var _meshes: Array[MeshInstance3D] = []
 
 
+## Builds the whole person as ONE skinned mesh on a small skeleton: 2 draw calls (body + glowing strap)
+## instead of one per body part — matters on phones when several people are close.
 func _ready() -> void:
-	var cloth := _mat(jacket, 0.55)     # slightly shiny rain jacket
-	var denim := _mat(trousers, 0.9)
-	var skin_m := _mat(skin, 0.6)
-	var hair_m := _mat(hair, 0.8)
-	var shoe := _mat(Color("0d0d0f"), 0.35)
-	_accent_mat = _mat(accent, 0.5)
+	_skel = Skeleton3D.new()
+	add_child(_skel)
+	var global_rest := {}
+	for b in BONES:
+		var idx := _skel.add_bone(b[0])
+		_bone[b[0]] = idx
+		if b[1] != "":
+			_skel.set_bone_parent(idx, _bone[b[1]])
+		_skel.set_bone_rest(idx, Transform3D(Basis(), b[2]))
+		global_rest[b[0]] = (global_rest.get(b[1], Vector3.ZERO) as Vector3) + (b[2] as Vector3)
+	_skel.reset_bone_poses()
+
+	var shoe := Color("0d0d0f")
+	var gun := Color("1a1b1e")
+	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
+	var parts := [
+		["torso", _capsule(0.17, 0.62), Vector3(0, 0.3, 0), jacket, Vector3(1.0, 1.0, 0.62), 0],
+		["hips", _capsule(0.16, 0.34), Vector3.ZERO, trousers, Vector3(1.05, 1.0, 0.7), 0],
+		["torso", _box(Vector3(0.05, 0.42, 0.02)), Vector3(0.07, 0.36, -0.105), Color.WHITE, Vector3.ONE, 1],
+		["neck", _capsule(0.05, 0.14), Vector3(0, 0.04, 0), skin, Vector3.ONE, 0],
+		["head", _sphere(0.105), Vector3(0, 0.1, -0.005), skin, Vector3(0.88, 1.08, 1.0), 0],
+		["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.92, 0.75, 1.0), 0],
+		["gun", _box(Vector3(0.06, 0.11, 0.72)), Vector3(0, 0, -0.28), gun, Vector3.ONE, 0],
+		["gun", _box(Vector3(0.05, 0.16, 0.06)), Vector3(0, -0.11, -0.12), gun, Vector3.ONE, 0],
+	]
+	for s in ["l", "r"]:
+		parts.append(["shoulder_" + s, _capsule(0.055, 0.32), Vector3(0, -0.15, 0), jacket, Vector3.ONE, 0])
+		parts.append(["elbow_" + s, _capsule(0.045, 0.28), Vector3(0, -0.13, 0), jacket, Vector3.ONE, 0])
+		parts.append(["elbow_" + s, _sphere(0.045), Vector3(0, -0.29, 0), skin, Vector3(0.8, 1.1, 0.6), 0])
+		parts.append(["hip_" + s, _capsule(0.075, 0.46), Vector3(0, -0.21, 0), trousers, Vector3.ONE, 0])
+		parts.append(["knee_" + s, _capsule(0.06, 0.44), Vector3(0, -0.2, 0), trousers, Vector3.ONE, 0])
+		parts.append(["knee_" + s, _box(Vector3(0.1, 0.08, 0.26)), Vector3(0, -0.43, -0.04), shoe, Vector3.ONE, 0])
+
+	var mesh := ArrayMesh.new()
+	for surface in 2:
+		var st := SurfaceTool.new()
+		st.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for part in parts:
+			if part[5] == surface:
+				_add_part(st, part, global_rest[part[0]])
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
+	var body := StandardMaterial3D.new()
+	body.vertex_color_use_as_albedo = true
+	body.vertex_color_is_srgb = true   # our colours are normal (sRGB) colours
+	body.roughness = 0.65
+	mesh.surface_set_material(0, body)
+	_accent_mat = StandardMaterial3D.new()
+	_accent_mat.albedo_color = accent
+	_accent_mat.roughness = 0.5
 	_accent_mat.emission_enabled = true
 	_accent_mat.emission = accent
 	_accent_mat.emission_energy_multiplier = 0.6
+	mesh.surface_set_material(1, _accent_mat)
+	_mesh = MeshInstance3D.new()
+	_mesh.mesh = mesh
+	_skel.add_child(_mesh)
+	_mesh.skeleton = NodePath("..")
+	_mesh.skin = _skel.create_skin_from_rest_transforms()
+	_mesh.extra_cull_margin = 1.0   # poses (prone, aiming) reach outside the rest-pose bounds
+	_show_gun(false)
 
-	_hips = _pivot("hips", self, Vector3(0, 0.95, 0))
-	_torso = _pivot("torso", _hips, Vector3.ZERO)
-	_part(_torso, _capsule(0.17, 0.62), Vector3(0, 0.3, 0), cloth, Vector3(1.0, 1.0, 0.62))   # chest + belly
-	_part(_hips, _capsule(0.16, 0.34), Vector3(0, 0.0, 0), denim, Vector3(1.05, 1.0, 0.7))     # pelvis
-	_part(_torso, _box(Vector3(0.05, 0.42, 0.02)), Vector3(0.07, 0.36, -0.105), _accent_mat)    # strap
-	var neck := _pivot("neck", _torso, Vector3(0, 0.6, 0))
-	_part(neck, _capsule(0.05, 0.14), Vector3(0, 0.04, 0), skin_m)
-	var head := _pivot("head", neck, Vector3(0, 0.1, 0))
-	_part(head, _sphere(0.105), Vector3(0, 0.1, -0.005), skin_m, Vector3(0.88, 1.08, 1.0))
-	_part(head, _sphere(0.108), Vector3(0, 0.15, 0.02), hair_m, Vector3(0.92, 0.75, 1.0))     # hair cap
 
-	for side in [-1.0, 1.0]:
-		var s := "l" if side < 0 else "r"
-		var shoulder := _pivot("shoulder_" + s, _torso, Vector3(0.2 * side, 0.52, 0))
-		_part(shoulder, _capsule(0.055, 0.32), Vector3(0, -0.15, 0), cloth)
-		var elbow := _pivot("elbow_" + s, shoulder, Vector3(0, -0.29, 0))
-		_part(elbow, _capsule(0.045, 0.28), Vector3(0, -0.13, 0), cloth)
-		_part(elbow, _sphere(0.045), Vector3(0, -0.29, 0), skin_m, Vector3(0.8, 1.1, 0.6))     # hand
-		var hip := _pivot("hip_" + s, _hips, Vector3(0.095 * side, -0.05, 0))
-		_part(hip, _capsule(0.075, 0.46), Vector3(0, -0.21, 0), denim)
-		var knee := _pivot("knee_" + s, hip, Vector3(0, -0.43, 0))
-		_part(knee, _capsule(0.06, 0.44), Vector3(0, -0.2, 0), denim)
-		_part(knee, _box(Vector3(0.1, 0.08, 0.26)), Vector3(0, -0.43, -0.04), shoe)
-
-	# A generic long gun held at the chest (fictional; the real weapon models come with the art pass).
-	_gun = _pivot("gun", _torso, Vector3(0.1, 0.4, -0.18))
-	_part(_gun, _box(Vector3(0.06, 0.11, 0.72)), Vector3(0, 0, -0.28), _mat(Color("1a1b1e"), 0.4))
-	_part(_gun, _box(Vector3(0.05, 0.16, 0.06)), Vector3(0, -0.11, -0.12), _mat(Color("1a1b1e"), 0.4))
-	_gun.visible = false
+## Adds one body part's triangles, placed at its bone and fully weighted to it.
+func _add_part(st: SurfaceTool, part: Array, bone_pos: Vector3) -> void:
+	var arrays: Array = (part[1] as PrimitiveMesh).get_mesh_arrays()
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var scale_by: Vector3 = part[4]
+	var at: Vector3 = bone_pos + (part[2] as Vector3)
+	var bones := PackedInt32Array([_bone[part[0]], 0, 0, 0])
+	var weights := PackedFloat32Array([1.0, 0.0, 0.0, 0.0])
+	for i in indices:
+		st.set_color(part[3])
+		st.set_normal((normals[i] / scale_by).normalized())
+		st.set_bones(bones)
+		st.set_weights(weights)
+		st.add_vertex(at + verts[i] * scale_by)
 
 
 ## Team colour on the strap (like the visor on the capsule).
@@ -91,22 +145,36 @@ func set_accent(c: Color) -> void:
 		_accent_mat.emission = c
 
 
-## Render layers for every part (the owner's own body is hidden from the first-person camera).
+## Render layers (the owner's own body is hidden from the first-person camera).
 func set_layers(mask: int) -> void:
-	for m in _meshes:
-		m.layers = mask
+	_mesh.layers = mask
 
 
 ## Hidden beyond `d` metres from the camera (a simpler stand-in takes over there).
 func set_far_range(d: float) -> void:
-	for m in _meshes:
-		m.visibility_range_end = d
-		m.visibility_range_end_margin = 2.0
+	_mesh.visibility_range_end = d
+	_mesh.visibility_range_end_margin = 2.0
 
 
 func set_shadows(on: bool) -> void:
-	for m in _meshes:
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func mesh_instance() -> MeshInstance3D:
+	return _mesh
+
+
+## For tests and debugging: current hips height (m) and forward tilt (rad), and whether the gun shows.
+func hips_height() -> float:
+	return _skel.get_bone_pose_position(_bone.hips).y
+
+
+func hips_pitch() -> float:
+	return _skel.get_bone_pose_rotation(_bone.hips).get_euler().x
+
+
+func gun_shown() -> bool:
+	return _gun_shown
 
 
 func current_speed() -> float:
@@ -197,42 +265,27 @@ func _pose(delta: float) -> void:
 	# Head keeps looking forward (and follows the aim a little) whatever the body is doing.
 	var aim_look := clampf(aim_pitch, -0.8, 0.8) * 0.5 if arm_aim else 0.0
 	t.head_x = clampf(aim_look - (t.hips_x + t.torso_x), -0.7, 1.4)
-	_gun.visible = arm_aim
+	_show_gun(arm_aim)
+	t.gun_x = clampf(aim_pitch, -1.2, 1.2) - t.hips_x - t.torso_x if arm_aim else 0.0
 
 	var k := 1.0 - exp(-14.0 * delta)
-	_hips.position.y = lerpf(_hips.position.y, t.hips_y, k)
-	_hips.rotation.x = lerp_angle(_hips.rotation.x, t.hips_x, k)
-	_hips.rotation.y = lerp_angle(_hips.rotation.y, t.hips_yaw, k)
-	_torso.rotation.x = lerp_angle(_torso.rotation.x, t.torso_x, k)
-	_torso.rotation.y = lerp_angle(_torso.rotation.y, t.torso_yaw, k)
-	var head := _joints["head"] as Node3D
-	head.rotation.y = lerp_angle(head.rotation.y, t.head_yaw, k)
-	head.rotation.x = lerp_angle(head.rotation.x, t.head_x, k)
-	for j in ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r"]:
-		var n := _joints[j] as Node3D
-		n.rotation.x = lerp_angle(n.rotation.x, t[j], k)
-	if arm_aim:
-		_gun.rotation.x = lerp_angle(_gun.rotation.x, clampf(aim_pitch, -1.2, 1.2) - t.hips_x - t.torso_x, k)
+	if _cur.is_empty():
+		_cur = t.duplicate()
+	for key in t:
+		_cur[key] = lerpf(_cur.get(key, t[key]), t[key], k)
+	_skel.set_bone_pose_position(_bone.hips, Vector3(0, _cur.hips_y, 0))
+	_skel.set_bone_pose_rotation(_bone.hips, Quaternion.from_euler(Vector3(_cur.hips_x, _cur.hips_yaw, 0)))
+	_skel.set_bone_pose_rotation(_bone.torso, Quaternion.from_euler(Vector3(_cur.torso_x, _cur.torso_yaw, 0)))
+	_skel.set_bone_pose_rotation(_bone.head, Quaternion.from_euler(Vector3(_cur.head_x, _cur.head_yaw, 0)))
+	for j in LIMB_JOINTS:
+		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], 0, 0)))
+	_skel.set_bone_pose_rotation(_bone.gun, Quaternion.from_euler(Vector3(_cur.gun_x, 0, 0)))
 
 
-func _pivot(id: String, parent: Node3D, at: Vector3) -> Node3D:
-	var n := Node3D.new()
-	n.name = id
-	n.position = at
-	parent.add_child(n)
-	_joints[id] = n
-	return n
-
-
-func _part(parent: Node3D, mesh: Mesh, at: Vector3, m: Material, scale_by := Vector3.ONE) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = m
-	mi.position = at
-	mi.scale = scale_by
-	parent.add_child(mi)
-	_meshes.append(mi)
-	return mi
+func _show_gun(on: bool) -> void:
+	if on != _gun_shown or _cur.is_empty():
+		_gun_shown = on
+		_skel.set_bone_pose_scale(_bone.gun, Vector3.ONE if on else Vector3.ONE * 0.001)
 
 
 func _capsule(r: float, h: float) -> CapsuleMesh:
@@ -257,10 +310,3 @@ func _box(size: Vector3) -> BoxMesh:
 	var b := BoxMesh.new()
 	b.size = size
 	return b
-
-
-func _mat(c: Color, rough: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = rough
-	return m

@@ -28,29 +28,27 @@ func test_poses_move_the_hips() -> void:
 	var h := _make()
 	h.pose = StandInHuman.Pose.PRONE
 	_frames(h, 30)
-	var hips := h.get_node("hips") as Node3D
-	assert_true(hips.position.y < 0.3, "lying down (hips %.2f m)" % hips.position.y)
-	assert_near(hips.rotation.x, -PI * 0.5 + 0.06, 0.1, "face down")
+	assert_true(h.hips_height() < 0.3, "lying down (hips %.2f m)" % h.hips_height())
+	assert_near(h.hips_pitch(), -PI * 0.5 + 0.06, 0.1, "face down")
 	h.pose = StandInHuman.Pose.CROUCH
 	_frames(h, 30)
-	assert_between(hips.position.y, 0.55, 0.7, "crouched hips")
+	assert_between(h.hips_height(), 0.55, 0.7, "crouched hips")
 	h.pose = StandInHuman.Pose.STAND
 	_frames(h, 30)
-	assert_near(hips.position.y, 0.95, 0.05)
+	assert_near(h.hips_height(), 0.95, 0.05)
 	h.free()
 
 
 func test_weapon_shows_only_when_armed() -> void:
 	var h := _make()
 	_frames(h, 2)
-	var gun := h.get_node("hips/torso/gun") as Node3D
-	assert_false(gun.visible)
+	assert_false(h.gun_shown())
 	h.armed = true
 	_frames(h, 2)
-	assert_true(gun.visible)
+	assert_true(h.gun_shown())
 	h.pose = StandInHuman.Pose.DOWNED
 	_frames(h, 2)
-	assert_false(gun.visible, "downed players don't aim")
+	assert_false(h.gun_shown(), "downed players don't aim")
 	h.free()
 
 
@@ -58,9 +56,12 @@ func test_layers_and_far_range_apply_to_every_part() -> void:
 	var h := _make()
 	h.set_layers(2)
 	h.set_far_range(40.0)
-	for m in h.find_children("*", "MeshInstance3D", true, false):
-		assert_eq((m as MeshInstance3D).layers, 2)
-		assert_near((m as MeshInstance3D).visibility_range_end, 40.0, 0.001)
+	var meshes := h.find_children("*", "MeshInstance3D", true, false)
+	assert_eq(meshes.size(), 1, "one skinned mesh for the whole person")
+	var m := meshes[0] as MeshInstance3D
+	assert_eq(m.layers, 2)
+	assert_near(m.visibility_range_end, 40.0, 0.001)
+	assert_eq(m.mesh.get_surface_count(), 2, "2 draw calls: body + strap")
 	h.free()
 
 
