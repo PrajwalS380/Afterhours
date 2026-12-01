@@ -327,7 +327,7 @@ Goals paid in soft coins through the B-15 ledger, with daily caps. Never social 
 $## B-23 · Grievance tracking (SAF-012)\n**Status:** Done — PR #97
 Reference numbers, the categories the law needs, response deadlines (IT Rules 2021: acknowledge within 24 h, resolve within 15 days; propose exactly), status for the player, and an overdue list for admins.
 
-## B-24 · Do-not-disturb and quiet hours (PHN-008)
+$## B-24 · Do-not-disturb and quiet hours (PHN-008)\n**Status:** Done — PR #98
 Per-player quiet hours and DND. Notifications are still stored but marked silent. Date and call invites are refused while DND is on, with a polite message.
 
 ## B-25 · Events and seasons framework (LIVE-005/006)

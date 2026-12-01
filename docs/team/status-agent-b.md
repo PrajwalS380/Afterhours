@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-01 — B-24 Do-not-disturb + profile settings
+- **Done** (PR #98), with the app screen.
+  - `dnd_get` → `{dnd, until, quiet: {start, end} | null, tz_offset_min, calls_off, active}`.
+  - `dnd_set {dnd?, until?, quiet?: {start: "22:00", end: "08:00"} | null, tz_offset_min?, calls_off_add?, calls_off_remove?}`.
+  - Notifications now carry `silent: true` while do-not-disturb is on.
+- **Decision proposed (Recommended):** D-134.
+- **For the Lead (app):** play no sound or vibration for `silent` notifications.
+- **For later (calls, PHN):** any call invite must check `socCallAllowed(nk, from, to)`.
+- **App:** a "Do not disturb" section in My profile, with an on/off switch and quiet-hour presets.
+
 ## 2026-12-01 — B-23 Grievance tracking + "My reports and grievances"
 - **Done** (PR #97), with the app screen.
   - Players:
