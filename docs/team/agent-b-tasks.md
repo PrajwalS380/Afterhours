@@ -321,7 +321,7 @@ A short post-match room (2–3 minutes) for the real players of a lobby who opt 
 **Status:** Done — PR #95
 Matches and dates two connections had together, plus Chemistry milestones. Only the pair can see it. Removing the connection or blocking deletes it.
 
-## B-22 · Daily and weekly challenges (PRG-003)
+$## B-22 · Daily and weekly challenges (PRG-003)\n**Status:** Done — PR #96
 Goals paid in soft coins through the B-15 ledger, with daily caps. Never social goals (no "send 5 requests"; CON-009). Challenges live in server data and remote config (B-10).
 
 ## B-23 · Grievance tracking (SAF-012)

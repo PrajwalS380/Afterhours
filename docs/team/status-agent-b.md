@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-01 — B-22 Daily and weekly challenges + lobby card
+- **Done** (PR #96), with the app screen.
+  - `challenges_get` → `{daily: [C], weekly: [C], rerolls: {daily, weekly}, resets: {daily_at, weekly_at}, coins_today, coins_cap}`, where `C = {id, period, title, stat, target, progress, done, claimed, coins}`.
+  - `challenge_claim {id}` → `{ok, added, balance}`.
+  - `challenge_reroll {id}` → same as `challenges_get`.
+- **Remote config:** `challenges` (a list) and `challenge_coins_per_day`.
+- **Decision proposed (Recommended):** D-132.
+- **Question for the owner:** are the rewards OK as placeholders until playtests (20–30 coins daily, 60–100 weekly, at most 200 a day)?
+- **App:** a "Today's challenges" card in the lobby, and the Challenges screen.
+
 ## 2026-12-01 — B-21 Memory Book + screen
 - **Done** (PR #95), with the app screen.
   - `memory_book {with}` → `{with, since, chemistry: {percent, matches, extractions}, matches: [{match_id, mode, at, placement, teams, extracted: {me, them}, revives: {me, them}}], entries: [{type, at, data}]}`.
