@@ -15,6 +15,7 @@
 //   date_invite         {from, spot, at}    a Date Night invite (B-14)
 //   date_accepted       {from, date_id, at} your invite was accepted (declines are silent)
 //   date_ended          {date_id}           the other person ended the date: never who or why
+//   crew_invite         {from, crew_id, name}  an invite to join a crew (B-16)
 // Never for: declines, removals, blocks (those stay silent), or anything from blocked / deleted / muted players.
 // Stored in Nakama storage (no push service: that would need paid or extra setup). Push opt-in later (HUB-005).
 //
@@ -23,7 +24,7 @@
 const NOTIFY_KEEP = 200;
 const NOTIFY_DAYS_MS = 30 * SOC_DAY_MS;
 const NOTIFY_TYPES = ["connection_request", "connection_accepted", "message", "vouch_received", "report_outcome", "party_invite", "reveal_request",
-  "numbers_request", "date_invite", "date_accepted", "date_ended"];
+  "numbers_request", "date_invite", "date_accepted", "date_ended", "crew_invite"];
 
 // Adds a notification for `to`. Best effort: a failure here never breaks the action that caused it.
 function socNotify(nk: nkruntime.Nakama, to: string, type: string, from: string, data: { [key: string]: any }): void {

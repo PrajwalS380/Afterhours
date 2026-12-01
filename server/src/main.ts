@@ -105,6 +105,21 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("coins_claim_daily", rpcCoinsClaimDaily);
   initializer.registerRpc("store_list", rpcStoreList);
   initializer.registerRpc("store_buy", rpcStoreBuy);
+  // B-16: crews (social/crews.ts)
+  initializer.registerRpc("crew_create", rpcCrewCreate);
+  initializer.registerRpc("crew_get", rpcCrewGet);
+  initializer.registerRpc("crew_join", rpcCrewJoin);
+  initializer.registerRpc("crew_requests", rpcCrewRequests);
+  initializer.registerRpc("crew_request_respond", rpcCrewRequestRespond);
+  initializer.registerRpc("crew_invite", rpcCrewInvite);
+  initializer.registerRpc("crew_invite_respond", rpcCrewInviteRespond);
+  initializer.registerRpc("crew_leave", rpcCrewLeave);
+  initializer.registerRpc("crew_kick", rpcCrewKick);
+  initializer.registerRpc("crew_role", rpcCrewRole);
+  initializer.registerRpc("crew_make_leader", rpcCrewMakeLeader);
+  initializer.registerRpc("crew_edit", rpcCrewEdit);
+  initializer.registerRpc("crew_chat_send", rpcCrewChatSend);
+  initializer.registerRpc("crew_chat_history", rpcCrewChatHistory);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
