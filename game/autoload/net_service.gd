@@ -30,6 +30,14 @@ var _token := ""
 var player_name := "Player"       ## sent in the hello; the server uses it to give a reconnecting player their seat back
 var peer_hello := {}              ## server: peer id → hello dictionary (name, version)
 
+## Test-only network simulator (CBT-002 checks): delays and drops OUTGOING game packets on purpose.
+## Set with --net-latency <ms one-way> --net-jitter <ms> --net-loss <0..1>. Off (0) in real play.
+var sim_latency_ms := 0.0
+var sim_jitter_ms := 0.0
+var sim_loss := 0.0
+var _sim_queue: Array = []        ## [send_at_msec, peer, data]
+var _sim_rng := RandomNumberGenerator.new()
+
 ## Game packets (commands / snapshots) and reliable events (Step 1.7).
 signal packet_received(peer_id: int, data: PackedByteArray)
 signal event_received(peer_id: int, event: Dictionary)
@@ -40,6 +48,11 @@ var _connect_timer: Timer
 
 
 func _ready() -> void:
+	var args := preload("res://game/core/cmdline.gd").current()
+	sim_latency_ms = float(args.get("net-latency", 0))
+	sim_jitter_ms = float(args.get("net-jitter", 0))
+	sim_loss = float(args.get("net-loss", 0))
+	_sim_rng.seed = 12345
 	_ping_timer = Timer.new()
 	_ping_timer.wait_time = PING_INTERVAL_S
 	_ping_timer.timeout.connect(_send_ping)
@@ -210,8 +223,29 @@ func _s_pong(sent_ms: int) -> void:
 
 ## Fast, unreliable, ordered: commands and snapshots (late packets are useless, so never resend them).
 func send_packet(peer_id: int, data: PackedByteArray) -> void:
-	if multiplayer.has_multiplayer_peer():
-		_scene_multiplayer().send_bytes(data, peer_id, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED, 1)
+	if not multiplayer.has_multiplayer_peer():
+		return
+	if sim_latency_ms > 0.0 or sim_loss > 0.0:
+		if _sim_rng.randf() < sim_loss:
+			return   # dropped on purpose
+		var delay := sim_latency_ms + _sim_rng.randf_range(-sim_jitter_ms, sim_jitter_ms)
+		_sim_queue.append([Time.get_ticks_msec() + maxf(delay, 0.0), peer_id, data])
+		return
+	_scene_multiplayer().send_bytes(data, peer_id, MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED, 1)
+
+
+func _process(_delta: float) -> void:
+	if _sim_queue.is_empty():
+		return
+	var now := Time.get_ticks_msec()
+	var keep: Array = []
+	var peers := multiplayer.get_peers() if multiplayer.has_multiplayer_peer() else PackedInt32Array()
+	for p in _sim_queue:
+		if p[0] > now:
+			keep.append(p)
+		elif peers.has(p[1]):   # skip players who left while the packet was "in flight"
+			_scene_multiplayer().send_bytes(p[2], p[1], MultiplayerPeer.TRANSFER_MODE_UNRELIABLE, 1)
+	_sim_queue = keep
 
 
 ## Reliable one-off event from the server to one player (0 = everyone).

@@ -29,7 +29,7 @@ jobs:
   build:
     name: Test, build APK, server + stack
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
 
@@ -98,6 +98,9 @@ jobs:
 
       - name: Online LAST CALL over real UDP (server + 2 bot phones + the real online screen, 40 s)
         run: tools/ci/net_match_smoke.sh 40
+
+      - name: Online LAST CALL on a bad mobile network (150 ms round trip, ±10 ms jitter, 2 % loss)
+        run: tools/ci/net_match_smoke.sh 40 --net-latency 75 --net-jitter 10 --net-loss 0.02
 
       - name: Export debug APK
         run: |
