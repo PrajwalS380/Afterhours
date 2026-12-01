@@ -1,0 +1,13 @@
+{
+  "name": "afterhours-nakama-modules",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AFTERHOURS server-side logic for Nakama (TypeScript, compiled to one JS file).",
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node test/module.test.js"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,92 @@
+# AFTERHOURS dev stack (OPS-005). Runs the same on the Oracle VM and in CI.
+#   cp .env.example .env   (then fill it; on the VM, setup.sh generates it — OPS-006)
+#   docker compose up -d --build
+# Public ports: 80/443 (Caddy → Nakama, HTTPS via the DuckDNS name, D-24) and 7777/udp (game server).
+# Nakama's API (7350) is only reachable through Caddy; its admin console (7351) only from the VM itself.
+# Official images come from public.ecr.aws (AWS mirror of Docker official images) to avoid Docker Hub's
+# anonymous pull limits on shared CI machines (T-15). Nakama is only published on Docker Hub.
+name: afterhours
+
+services:
+  postgres:
+    image: public.ecr.aws/docker/library/postgres:16.16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nakama
+      POSTGRES_USER: nakama
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nakama -d nakama"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 1g
+
+  nakama:
+    image: heroiclabs/nakama:3.42.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # The start script reads secrets from environment variables, so they never appear in this file.
+    entrypoint: ["/bin/sh", "/nakama/data/start.sh"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Not secret: it is inside every APK (game/core/backend_config.gd). Real protection = sessions + server checks.
+      NAKAMA_SERVER_KEY: ${NAKAMA_SERVER_KEY:-ahdev-5ed1e343e57ece3c622e1c7f}
+      NAKAMA_SESSION_KEY: ${NAKAMA_SESSION_KEY:?set NAKAMA_SESSION_KEY}
+      NAKAMA_REFRESH_KEY: ${NAKAMA_REFRESH_KEY:?set NAKAMA_REFRESH_KEY}
+      NAKAMA_HTTP_KEY: ${NAKAMA_HTTP_KEY:?set NAKAMA_HTTP_KEY}
+      NAKAMA_CONSOLE_USER: ${NAKAMA_CONSOLE_USER:?set NAKAMA_CONSOLE_USER}
+      NAKAMA_CONSOLE_PASSWORD: ${NAKAMA_CONSOLE_PASSWORD:?set NAKAMA_CONSOLE_PASSWORD}
+      NAKAMA_CONSOLE_SIGNING_KEY: ${NAKAMA_CONSOLE_SIGNING_KEY:?set NAKAMA_CONSOLE_SIGNING_KEY}
+      AH_ALLOW_DEVICE_AUTH: ${AH_ALLOW_DEVICE_AUTH:-false}
+      GAME_SERVER_PUBLIC_HOST: ${GAME_SERVER_PUBLIC_HOST:?set GAME_SERVER_PUBLIC_HOST}
+      GAME_SERVER_TOKEN: ${GAME_SERVER_TOKEN:?set GAME_SERVER_TOKEN}
+    volumes:
+      - ./nakama/config.yml:/nakama/data/config.yml:ro
+      - ./nakama/start.sh:/nakama/data/start.sh:ro
+      - ../server/build:/nakama/data/modules:ro
+    ports:
+      - "127.0.0.1:7351:7351"   # admin console: VM only (open it through an SSH tunnel)
+    healthcheck:
+      test: ["CMD", "/nakama/nakama", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 1g
+
+  game-server:
+    build: ./game-server        # build context holds the CI-exported binary (D-30)
+    image: afterhours-game-server:local
+    restart: unless-stopped
+    environment:
+      GAME_SERVER_TOKEN: ${GAME_SERVER_TOKEN}
+    command: ["--", "--port", "7777", "--match-id", "dev"]
+    ports:
+      - "7777:7777/udp"
+    mem_limit: 512m
+
+  caddy:
+    image: public.ecr.aws/docker/library/caddy:2.11.8-alpine
+    restart: unless-stopped
+    depends_on:
+      nakama:
+        condition: service_healthy
+    environment:
+      AH_SITE_ADDRESS: ${AH_SITE_ADDRESS:?set AH_SITE_ADDRESS}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+    mem_limit: 256m
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

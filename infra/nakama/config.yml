@@ -1,0 +1,11 @@
+# Nakama settings that are not secret. Secrets come from .env via nakama/start.sh.
+name: afterhours-dev
+logger:
+  level: "INFO"
+session:
+  token_expiry_sec: 7200            # 2 hours
+  refresh_token_expiry_sec: 604800  # 7 days
+socket:
+  max_message_size_bytes: 4096
+runtime:
+  js_entrypoint: "index.js"

@@ -4,6 +4,8 @@
 #   e.g. server_smoke.sh build/server/afterhours_server.amd64 --headless
 #   e.g. server_smoke.sh docker run --rm -p 7777:7777/udp -e GAME_SERVER_TOKEN=... afterhours-game-server:ci
 # Expects GAME_SERVER_TOKEN in the environment; the server gets it via env (not the command line).
+# Set SMOKE_CONTAINER=<name> when the server runs in Docker, so the container is always removed afterwards
+# (killing the "docker run" client does not reliably stop the container, and its port would stay taken).
 set -euo pipefail
 PORT="${PORT:-7777}"
 : "${GAME_SERVER_TOKEN:?set GAME_SERVER_TOKEN}"
@@ -12,7 +14,12 @@ LOG="$(mktemp)"
 
 "$@" -- --port "$PORT" --match-id ci-smoke > "$LOG" 2>&1 &
 SERVER_PID=$!
-trap 'kill $SERVER_PID 2>/dev/null || true; echo "--- server log ---"; cat "$LOG"' EXIT
+cleanup() {
+  kill "$SERVER_PID" 2>/dev/null || true
+  if [[ -n "${SMOKE_CONTAINER:-}" ]]; then docker rm -f "$SMOKE_CONTAINER" >/dev/null 2>&1 || true; fi
+  echo "--- server log ---"; cat "$LOG"
+}
+trap cleanup EXIT
 
 for _ in $(seq 1 60); do
   grep -q "SERVER READY" "$LOG" && break

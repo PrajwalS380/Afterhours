@@ -42,6 +42,7 @@ As the developer, I want Nakama and Postgres running via Docker Compose so that 
   - `infra/docker-compose.yml` runs Nakama, Postgres and one always-running game server (the allocator itself is OPS-008, Stage 1 — D-27).
   - Secrets via `.env` (template committed, real file not).
   - Health endpoint checked by CI deploy.
+  - CI end-to-end test: the headless app signs in (device ID, dev only), passes the health check, gets the game server address from Nakama and pings it over UDP (`tools/ci/stack_smoke.sh`).
 
 ### OPS-006 — Oracle free VM provisioning
 As the owner, I want scripted setup of the dev server so that I can recreate it from my phone.
