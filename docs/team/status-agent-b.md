@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-01 — B-4 Vouches and Chemistry v1
+- **Done** (PR #38). New RPCs:
+  - `vouch_give {target, match_id, category}`;
+  - `vouch_summary {user_id?}` → `{found, vouches: {great_teammate, clutch, respectful, good_comms, funny}}` (counts of different people);
+  - `chemistry_get {with}` → `{found, percent, matches, extractions, since}`;
+  - `profile_get` now includes `vouches`, and `connection_list` includes `chemistry` (the pair only).
+- **Decisions proposed (Recommended):** D-107 (vouches: same match, 24 h, 20 a day, badges count people), D-108 (Chemistry points and the % curve).
+- **Questions for the owner:**
+  1. **Chemistry (D-108):** one great match together ≈ 55 %, two ≈ 80 %. Does that feel right, or should it build more slowly?
+  2. Should losing together (no extraction) still build Chemistry? Today yes: playing together, revives and so on count even without extracting.
+- **For the Lead:** Chemistry comes entirely from the match report's `events` and `near_partner_s` (see the B-3 entry). Please send them from the start.
+
 ## 2026-12-01 — B-3 Recently played
 - **Done** (PR #37).
   - `match_roster` (game servers only, HTTP key) stores who each human played with;
