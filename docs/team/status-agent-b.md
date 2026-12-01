@@ -13,6 +13,28 @@ Template:
 
 ---
 
+## 2026-12-01 — Round-2 extras: tuning in remote config, AH_ADMIN_IDS
+- **Done** (PR #81).
+- **Remote config keys** (admins: `config_set {values: {...}}`; defaults apply when a key is missing):
+
+  | Key | Format and limits |
+  |---|---|
+  | `xp` | `{played, extracted, placement_step, per_100_cash, elimination, down, revive, rescue, vault, per_10s_alive}`, each 0–500 |
+  | `xp_level` | `{first, step}`. Default 400 / 150. first 50–5000, step 0–2000 |
+  | `trust_levels` | `{"1": {days, matches, vouchers}, …, "5": …}`. days 0–365, matches 0–1000, vouches 0–100. A level never needs less than the one below it; selfie for 4–5 stays required |
+  | `trust_gates` | `{dates, message_strangers}`, each 1–5. Video (3) and numbers (5) stay fixed |
+  | `date_cards_off` | `[card ids]` |
+  | `prices` | `{item_id: coins}`, 1–100,000 |
+  | `match_coins` | `{play, extract, first, second}`, each 0–100. The 150/day cap stays fixed |
+
+  Example of beta-friendly Trust Level numbers: `{"trust_levels": {"2": {"days": 2, "matches": 3, "vouchers": 1}}}`.
+- **`AH_ADMIN_IDS`:** a Nakama runtime variable, a comma-separated list of user ids. It is read together with the `admin/admins` storage list, and nobody becomes an admin automatically.
+- **Decision proposed (Recommended):** D-127 (records the Lead's working answers; only the owner confirms).
+- **For the Lead:**
+  - add `AH_ADMIN_IDS` (empty by default) to the Nakama runtime env in `infra/` and the owner's setup guide. It's not a secret, but it's yours to wire.
+  - The owner then puts their own user id there.
+- **Question for the owner:** please read the Hinglish date cards in `server/src/social/dates.ts`. Any card can now be switched off without a deploy with `date_cards_off`.
+
 ## 2026-12-01 — Hardening: fuzz, 10,000-user speed tests, storage caps
 - **Done** (PR #70).
   - **Fuzz test:** 3,680 junk calls. Every social RPC answers with JSON or a plain message, never an internal error.

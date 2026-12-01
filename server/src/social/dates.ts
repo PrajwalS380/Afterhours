@@ -17,7 +17,6 @@
 const DATES = "dates";
 const DATE_SPOTS = ["rooftop"];              // DATE-002 first; more spots later (DATE-006)
 const DATE_MIN_CHEMISTRY = 20;               // % (D-123)
-const DATE_MIN_TRUST = 2;                    // DATE-001
 const DATE_INVITE_MS = 24 * 60 * 60 * 1000;
 const DATE_AHEAD_MS = 7 * SOC_DAY_MS;
 const DATE_INVITES_PER_DAY = 10;
@@ -100,12 +99,13 @@ function socDateProblem(nk: nkruntime.Nakama, me: string, other: string): string
   if (hasBan(nk, me, "dating") || !socDatesAllowed(nk, me)) {
     return "Dates aren't available for you right now.";
   }
-  if (socTrustLevel(nk, me) < DATE_MIN_TRUST) {
-    return "Dates open at Trust Level 2. Check Trust in your profile to see how.";
+  const minTrust = socTrustGates(socTuning(nk)).dates;   // DATE-001: Level 2 by default; tunable (D-127)
+  if (socTrustLevel(nk, me) < minTrust) {
+    return "Dates open at Trust Level " + minTrust + ". Check Trust in your profile to see how.";
   }
   const chem = socChemistryWith(nk, me, other);
   if (isBlocked(nk, me, other) || !socAreConnected(nk, me, other) || hasBan(nk, other, "dating") ||
-      !socDatesAllowed(nk, other) || socTrustLevel(nk, other) < DATE_MIN_TRUST || !chem || chem.percent < DATE_MIN_CHEMISTRY) {
+      !socDatesAllowed(nk, other) || socTrustLevel(nk, other) < minTrust || !chem || chem.percent < DATE_MIN_CHEMISTRY) {
     return "You can't invite this player to a date yet. Play a few more matches together.";
   }
   return "";
@@ -268,7 +268,8 @@ function rpcDatePrompts(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   }
   const other = d.a === me ? d.b : d.a;
   const level = Math.max(1, socRevealLevel(nk, me, other).level);
-  const cards = DATE_CARDS.filter(function (c) { return Number(c[1]) <= level; })
+  const off = socDateCardsOff(socTuning(nk));   // D-127: a bad card can be switched off without a deploy
+  const cards = DATE_CARDS.filter(function (c) { return Number(c[1]) <= level && off.indexOf(String(c[0])) < 0; })
     .map(function (c) { return { id: c[0], deck: c[1], type: c[2], text: c[3] }; });
   cards.sort(function (x, y) { return socHash(id + ":" + x.id, 1000003) - socHash(id + ":" + y.id, 1000003); });
   return JSON.stringify({ cards: cards });
