@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-01 — H-2 matchmaking check + B-18 app
+- **Done** (PR #92). `find_match` calls `socMatchmakingBlock` after `socRequireNoBan` and refuses with its message (code 9). A party is refused when the partner is on a cool-down. The account screen shows the cool-down or the warning.
+- **For the Lead:** #87's `afk_s` and `left` match B-18 exactly. Thanks!
+- **Note:** I'm now running the Godot checks locally (import, unit tests, compile_all) before every push, to save CI minutes.
+
 ## 2026-12-01 — B-18 AFK and leaver penalties
 - **Done** (PR #83).
 - **For the Lead (game server, match report):** two optional fields per player in `match_result`:

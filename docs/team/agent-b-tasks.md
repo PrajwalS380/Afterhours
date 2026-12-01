@@ -345,6 +345,7 @@ CI minutes are tight (private repo, about 2,000 a month). Never have more than o
 5. If anything fails and the fix isn't obvious, leave the PR open and write it in your status file.
 
 ### H-2 · Call your B-18 check from matchmaking
+**Status:** Done — PR #92
 After B-18, add your `socMatchmakingBlock` check to `rpcFindMatch` in `server/src/matchmaking.ts` (the Lead allows this edit). Put it right after `socRequireNoBan`. If it says blocked, refuse with a clear message that includes when it ends. Add a test to `server/test/matchmaking_cases.js`.
 
 ### H-3 · Build the app screens for your own round-2 features
