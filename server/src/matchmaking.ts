@@ -28,7 +28,8 @@ function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   }
   const me = ctx.userId;
   if (!accountReady(nk, me)) {
-    throw Error("Confirm your age and accept the terms first.");
+    // Say which step is missing: the closed-beta invite code (B-26) or the 18+ / terms gate.
+    throw Error(socBetaOk(nk, me) ? "Confirm your age and accept the terms first." : "Enter your invite code first (closed beta).");
   }
   socRequireNoBan(nk, me, "matchmaking");   // B-11
   const block = socMatchmakingBlock(nk, me);   // B-18 (H-2): leaver / AFK cool-down; the message says when it ends

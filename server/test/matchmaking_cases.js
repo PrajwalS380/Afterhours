@@ -119,5 +119,10 @@ module.exports = function (sandbox, registered, logger) {
     assert.ok(st.servers.every((s) => !("token" in s) && !("cert" in s)), "no secrets");
     assert.strictEqual(JSON.stringify(st).indexOf(U.a1), -1, "no user ids");
   });
+  test("with the closed-beta gate on, a tester without a code is told to enter one (B-26)", () => {
+    store["liveops/" + SYSTEM + "/config"] = { version: 1, values: { beta_gate: true }, flags: {} };
+    assert.throws(() => find(U.c1), /invite code/);
+    delete store["liveops/" + SYSTEM + "/config"];
+  });
   console.log(`MATCHMAKING TESTS: ${passed} passed`);
 };

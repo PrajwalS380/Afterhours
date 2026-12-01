@@ -412,3 +412,13 @@ func _extraction_name(id: String) -> String:
 		if e.id == id:
 			return e.name
 	return id
+
+
+## Who to watch once I'm out (CBT-016): my partner while they're in, then whoever eliminated me, else whoever
+## I'm already watching.
+static func spectate_target(me: PlayerBody, mate: PlayerBody, killer: PlayerBody, current: PlayerBody) -> PlayerBody:
+	if mate and not mate.is_out():
+		return mate
+	if killer and is_instance_valid(killer) and killer != me and not killer.is_out():
+		return killer
+	return current

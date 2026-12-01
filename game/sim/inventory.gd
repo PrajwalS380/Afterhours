@@ -5,6 +5,7 @@ extends RefCounted
 
 var ammo := {}            ## type → rounds in reserve
 var meds := {}            ## "bandage"/"medkit"/"adrenaline" → count
+var throwables := {}      ## "frag"/"smoke" → count (CBT-009)
 var vest_level := 0
 var helmet_level := 0
 var cash := 0
@@ -50,4 +51,23 @@ func consume_med(kind: String) -> bool:
 	if med_count(kind) <= 0:
 		return false
 	meds[kind] = med_count(kind) - 1
+	return true
+
+
+func throwable_count(kind: String) -> int:
+	return int(throwables.get(kind, 0))
+
+
+func add_throwable(kind: String, amount: int) -> int:
+	var limit := int(ItemTable.THROWABLES[kind].limit)
+	var have := throwable_count(kind)
+	var accepted := clampi(amount, 0, maxi(limit - have, 0))
+	throwables[kind] = have + accepted
+	return accepted
+
+
+func consume_throwable(kind: String) -> bool:
+	if throwable_count(kind) <= 0:
+		return false
+	throwables[kind] = throwable_count(kind) - 1
 	return true

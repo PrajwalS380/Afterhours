@@ -26,6 +26,8 @@ signal revived(by: Node)
 signal picked_up(item_id: String, amount: int)
 ## A med finished (for the HUD).
 signal healed(kind: String)
+## Threw a grenade (CBT-009): the match's Throwables simulates it. Only the authority throws for real.
+signal threw(kind: String, pos: Vector3, vel: Vector3)
 ## Left the match safely through an extraction (LAST CALL).
 signal extracted_out
 ## A footstep (UX-001): surface "hard"/"metal", loudness 0–1 (sprint loud, crouch quiet).
@@ -164,6 +166,7 @@ func _process(_delta: float) -> void:
 func apply_command(cmd: InputCommand, dt: float) -> void:
 	if vitals.life == Vitals.Life.DEAD or extracted or puppet:
 		return
+	blind_left = maxf(blind_left - dt, 0.0)
 	var pressed := cmd.buttons & ~_prev_buttons   # buttons that went down this tick
 	_prev_buttons = cmd.buttons
 	_tick = cmd.tick
@@ -473,14 +476,20 @@ func _die(by: Node) -> void:
 
 ## Adds a weapon respecting the slots (2 primary + 1 sidearm). If the slot is full, the weapon in
 ## hand (or the first primary) is replaced and returned so it can be dropped. Otherwise returns null.
+## Attachments that came off the weapon the last give_weapon() replaced (they drop as loot).
+var dropped_attachments: Array = []
+
+
 func give_weapon(data: WeaponData) -> WeaponData:
+	dropped_attachments = []
 	var ws := WeaponState.new(data)
 	ws.inventory = inventory
 	var dropped: WeaponData = null
 	if data.slot == "sidearm":
 		for i in weapons.size():
 			if weapons[i].data.slot == "sidearm":
-				dropped = weapons[i].data
+				dropped = weapons[i].base
+				dropped_attachments = weapons[i].attachments.values()
 				weapons[i] = ws
 				return dropped
 		weapons.append(ws)
@@ -490,7 +499,8 @@ func give_weapon(data: WeaponData) -> WeaponData:
 			weapons.insert(primaries.size(), ws)   # primaries first, sidearm last
 		else:
 			var idx := current_slot if weapons[current_slot].data.slot == "primary" else 0
-			dropped = weapons[idx].data
+			dropped = weapons[idx].base
+			dropped_attachments = weapons[idx].attachments.values()
 			weapons[idx] = ws
 			current_slot = idx
 	if current_slot >= weapons.size():
@@ -572,6 +582,20 @@ func _fire_bullet(space: PhysicsDirectSpaceState3D, dir: Vector3, w: WeaponState
 
 # ---------------------------------------------------------------- items (CBT-013/014)
 
+const THROW_FOR_ACTION := {
+	InputCommand.Action.THROW_FRAG: "frag",
+	InputCommand.Action.THROW_SMOKE: "smoke",
+	InputCommand.Action.THROW_FLASH: "flash",
+}
+
+## Seconds of flashbang white-out left (CBT-009). Bots can't see; the HUD goes white.
+var blind_left := 0.0
+
+
+## Blinded by a flashbang: keeps the longer of the current and the new white-out.
+func blind(seconds: float) -> void:
+	blind_left = maxf(blind_left, seconds)
+
 const MED_FOR_ACTION := {
 	InputCommand.Action.USE_BANDAGE: "bandage",
 	InputCommand.Action.USE_MEDKIT: "medkit",
@@ -597,6 +621,12 @@ func _item_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 	if _regen_left > 0.0:
 		_regen_left -= dt
 		vitals.health = minf(vitals.health + _regen_rate * dt, Vitals.MAX_HEALTH)
+
+	# Throw a grenade (one-shot action). Not while healing; only the authority spends it and throws.
+	var throw_kind: String = THROW_FOR_ACTION.get(cmd.action, "")
+	if throw_kind != "" and authority and is_alive() and using_med == "" and inventory.consume_throwable(throw_kind):
+		var l := Throwables.launch(eye_position(), cmd.yaw, cmd.pitch)
+		threw.emit(throw_kind, l.pos, l.vel)
 
 	# Start a med (one-shot action), if it would help.
 	if cmd.action != InputCommand.Action.NONE and using_med == "":
@@ -659,6 +689,19 @@ func _auto_pickup(pressed: int) -> void:
 					got = inventory.add_ammo(info.ammo, l.count())
 			"med":
 				got = inventory.add_med(info.med, l.count())
+			"throwable":
+				got = inventory.add_throwable(info.throwable, l.count())
+			"attachment":
+				# Snaps onto the weapon in hand if it fits an empty slot, else onto another carried weapon.
+				var order := weapons.duplicate()
+				if current_weapon():
+					order.erase(current_weapon())
+					order.push_front(current_weapon())
+				for w in order:
+					if (w as WeaponState).can_attach(info.attachment):
+						(w as WeaponState).attach(info.attachment)
+						got = 1
+						break
 			"vest":
 				if int(info.level) > inventory.vest_level:
 					if inventory.vest_level > 0:
@@ -685,6 +728,8 @@ func _auto_pickup(pressed: int) -> void:
 					var dropped := give_weapon(load(info.weapon))
 					if dropped:
 						LootItem.spawn(get_parent(), dropped.id, global_position + Vector3(0.4, 0, 0))
+						for a in dropped_attachments:   # its attachments fall with it
+							LootItem.spawn(get_parent(), a, global_position + Vector3(0.4, 0, 0.4))
 					got = 1
 		if got > 0:
 			l.take()

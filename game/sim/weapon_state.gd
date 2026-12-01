@@ -3,7 +3,9 @@ extends RefCounted
 ## The live state of one carried weapon: ammo, fire timing, reload and recoil (CBT-006).
 ## Pure logic — no nodes — so the same rules run offline and on the server (T-19).
 
-var data: WeaponData
+var data: WeaponData              ## the numbers in use: `base` with attachments applied (CBT-008)
+var base: WeaponData              ## the weapon as found
+var attachments := {}             ## slot ("optic", "muzzle", "grip", "mag") → attachment id
 var inventory: Inventory          ## where reloads take rounds from; null = unlimited
 var ammo := 0
 var reload_left := 0.0           ## s; > 0 while reloading
@@ -15,8 +17,43 @@ var _fire_was_held := false
 
 
 func _init(weapon: WeaponData) -> void:
+	base = weapon
 	data = weapon
 	ammo = weapon.mag_size
+
+
+## True if this attachment fits this weapon and is better than nothing in its slot (an empty slot).
+func can_attach(id: String) -> bool:
+	var spec: Dictionary = ItemTable.ATTACHMENTS.get(id, {})
+	return not spec.is_empty() and base.slot in spec.fits and not attachments.has(spec.slot)
+
+
+## Puts an attachment on (or replaces the one in that slot when `replace`). Returns the one taken off, or "".
+func attach(id: String, replace := false) -> String:
+	var spec: Dictionary = ItemTable.ATTACHMENTS.get(id, {})
+	if spec.is_empty() or not base.slot in spec.fits or (attachments.has(spec.slot) and not replace):
+		return ""
+	var old := str(attachments.get(spec.slot, ""))
+	attachments[spec.slot] = id
+	refresh_stats()
+	return old
+
+
+## Recomputes `data` from `base` and the attachments. Rounds above a bigger mag's size are kept in the mag.
+func refresh_stats() -> void:
+	if attachments.is_empty():
+		data = base
+		return
+	var d: WeaponData = base.duplicate()
+	for slot in attachments:
+		var spec: Dictionary = ItemTable.ATTACHMENTS[attachments[slot]]
+		for k in spec.get("mul", {}):
+			d.set(k, d.get(k) * spec.mul[k] if k != "mag_size" else roundi(d.get(k) * spec.mul[k]))
+		for k in spec.get("add", {}):
+			d.set(k, d.get(k) + spec.add[k])
+		for k in spec.get("set", {}):
+			d.set(k, spec.set[k])
+	data = d
 
 
 func is_reloading() -> bool:

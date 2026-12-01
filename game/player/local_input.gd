@@ -19,6 +19,8 @@ var tick := 0
 var ads_toggled := false          ## ADS button is a toggle (tap to aim, tap again to stop)
 var _pressed_once := 0            ## one-shot buttons (reload, swap) for the next tick
 var _pending_action := 0          ## one-shot item action (InputCommand.Action) for the next tick
+var aiming_throw := ""            ## holding FRAG / SMOKE: show the arc; releasing throws (CBT-009)
+var _arc: MeshInstance3D
 ## Optional: returns a label ("VAULT KEY", "CALL") when the mode offers an Interact action here, else "".
 var extra_interact: Callable
 
@@ -42,6 +44,7 @@ func _on_touch_button(id: String) -> void:
 		"bandage": _pending_action = InputCommand.Action.USE_BANDAGE
 		"medkit": _pending_action = InputCommand.Action.USE_MEDKIT
 		"adrenaline": _pending_action = InputCommand.Action.USE_ADRENALINE
+		"frag", "smoke", "flash": aiming_throw = id   # hold to aim (arc shown), release to throw
 		"prone": _pending_action = InputCommand.Action.PRONE
 		"swap":
 			_pressed_once |= InputCommand.Flag.SWITCH
@@ -115,6 +118,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if touch:
 		_update_contextual_buttons()
+	_update_throw_aim()
 	if not body.is_alive():
 		ads_toggled = false
 	if drive:
@@ -150,6 +154,58 @@ func build_command() -> InputCommand:
 	return cmd
 
 
+## Hold FRAG/SMOKE: draw where it will go. Let go: throw it. Dying or running out cancels.
+func _update_throw_aim() -> void:
+	if aiming_throw == "":
+		return
+	var still_held := touch != null and touch.is_held(aiming_throw)
+	if not body.is_alive() or body.inventory.throwable_count(aiming_throw) <= 0:
+		aiming_throw = ""
+		_show_arc(PackedVector3Array())
+		return
+	if still_held:
+		var aim := aim_angles()
+		var l := Throwables.launch(body.eye_position(), aim.x, aim.y)
+		var space := body.get_world_3d().direct_space_state
+		_show_arc(Throwables.predict(space, l.pos, l.vel, float(ItemTable.THROWABLES[aiming_throw].fuse)))
+		return
+	_pending_action = {"frag": InputCommand.Action.THROW_FRAG, "smoke": InputCommand.Action.THROW_SMOKE,
+		"flash": InputCommand.Action.THROW_FLASH}[aiming_throw]
+	aiming_throw = ""
+	_show_arc(PackedVector3Array())
+
+
+func _show_arc(points: PackedVector3Array) -> void:
+	if _arc == null:
+		if points.is_empty() or body.get_parent() == null:
+			return
+		_arc = MeshInstance3D.new()
+		_arc.mesh = ImmediateMesh.new()
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color("ffb35c")
+		mat.no_depth_test = true   # visible through the wall it will bounce off
+		_arc.material_override = mat
+		_arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.get_parent().add_child(_arc)
+	var m := _arc.mesh as ImmediateMesh
+	m.clear_surfaces()
+	_arc.visible = points.size() >= 2
+	if points.size() < 2:
+		return
+	m.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+	for p in points:
+		m.surface_add_vertex(p)
+	m.surface_end()
+	# A small cross where it ends up.
+	var end := points[points.size() - 1]
+	m.surface_begin(Mesh.PRIMITIVE_LINES)
+	for d in [Vector3(0.5, 0, 0), Vector3(0, 0, 0.5)]:
+		m.surface_add_vertex(end - d)
+		m.surface_add_vertex(end + d)
+	m.surface_end()
+
+
 ## REVIVE / PICK UP and med buttons only show when they would do something.
 func _update_contextual_buttons() -> void:
 	var mate := body.downed_teammate_in_reach() if body.is_alive() else null
@@ -166,6 +222,10 @@ func _update_contextual_buttons() -> void:
 		var n := body.inventory.med_count(kind)
 		touch.set_button_visible(kind, n > 0 and body.is_alive())
 		touch.set_button_label(kind, "%s\n%d" % [{"bandage": "BANDAGE", "medkit": "MEDKIT", "adrenaline": "ADREN"}[kind], n])
+	for kind in ["frag", "smoke", "flash"]:
+		var n := body.inventory.throwable_count(kind)
+		touch.set_button_visible(kind, n > 0 and body.is_alive())
+		touch.set_button_label(kind, "%s\n%d" % [kind.to_upper(), n])
 
 
 ## The body aims from its eyes. In third person the camera sits beside the head, so we find what the
