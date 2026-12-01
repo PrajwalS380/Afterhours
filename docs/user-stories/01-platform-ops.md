@@ -59,9 +59,11 @@ As the owner, I want scripted setup of the dev server so that I can recreate it 
 As the owner, I want merging to `main` to deploy to the dev server so that I never deploy by hand.
 - Priority: P0 · Stage: 0
 - AC:
-  - Actions deploys via SSH with a deploy key secret.
+  - Actions deploys via SSH with a deploy key secret. (`.github/workflows/deploy-dev.yml`, T-18; skips cleanly until the server is configured.)
+  - After deploying, CI verifies the live server from outside: HTTPS sign-in → game server address → UDP ping.
+  - A release that does not become healthy is replaced by the previous one automatically; database data survives releases.
   - Rolling restart without killing in-progress matches. *(Delivered with OPS-008 in Stage 1 — no matches exist in Stage 0, D-27.)*
-  - Manual "rollback to previous" workflow button.
+  - Manual "rollback to previous" workflow button. (`.github/workflows/rollback-dev.yml`; can also target a named release.)
 
 ### OPS-008 — Match allocator
 As the backend, I want to start a game server process per match so that each match is isolated.

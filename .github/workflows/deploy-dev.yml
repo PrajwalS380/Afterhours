@@ -1,0 +1,126 @@
+name: Deploy dev server
+
+# OPS-007: every merge to main deploys to the Oracle dev server, then tests it from the outside
+# exactly like a phone would (HTTPS sign-in → game server → UDP ping).
+# Also runnable by hand: Actions → Deploy dev server → Run workflow.
+# Skips cleanly (green, with a note) until the dev server is configured — see docs/ops/oracle-setup.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false   # never interrupt a deploy halfway
+
+permissions:
+  contents: read
+
+env:
+  DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+  DEPLOY_USER: ${{ vars.DEPLOY_USER || 'ubuntu' }}
+  AH_DOMAIN: ${{ vars.AH_DOMAIN }}
+  GODOT_CACHE: /home/runner/.godot-ci
+
+jobs:
+  deploy:
+    name: Deploy + verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Is the dev server configured?
+        id: cfg
+        env:
+          HAS_KEY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+        run: |
+          if [[ -n "$DEPLOY_HOST" && -n "$AH_DOMAIN" && "$HAS_KEY" == "true" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## ⏭️ Deploy skipped — dev server not configured yet"
+              echo "Needs secrets **DEPLOY_HOST**, **DEPLOY_SSH_KEY** (+ **DUCKDNS_TOKEN**) and variable **AH_DOMAIN**."
+              echo "Follow docs/ops/oracle-setup.md, then run this workflow again."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/checkout@v6
+        if: steps.cfg.outputs.ready == 'true'
+
+      - name: SSH key
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "SSH_KEY_FILE=$HOME/.ssh/deploy_key" >> "$GITHUB_ENV"
+          if [[ -n "$DEPLOY_KNOWN_HOSTS" ]]; then
+            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            # Trust on first use (dev server). Pin it later by saving this output as secret DEPLOY_KNOWN_HOSTS.
+            ssh-keyscan -T 15 -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts
+            echo "Server SSH fingerprint:"; ssh-keygen -lf ~/.ssh/known_hosts
+          fi
+
+      - name: Server CPU type
+        if: steps.cfg.outputs.ready == 'true'
+        id: arch
+        run: echo "arch=$(tools/deploy/remote.sh arch)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Godot
+        if: steps.cfg.outputs.ready == 'true'
+        uses: actions/cache@v5
+        with:
+          path: ~/.godot-ci
+          key: godot-${{ hashFiles('tools/ci/godot-version.env', 'tools/ci/install_godot.sh') }}
+
+      - name: Install Godot
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          tools/ci/install_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build release (game server + Nakama module)
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          ARCH: ${{ steps.arch.outputs.arch }}
+        run: |
+          tools/ci/write_build_info.sh "${{ github.run_number }}" "${{ github.sha }}" "$AH_DOMAIN"
+          godot --headless --path . --import > import.log 2>&1 || true
+          tools/ci/check_log.sh import.log
+          mkdir -p build/server
+          if [[ "$ARCH" == "arm64" ]]; then preset="Linux Server arm64"; else preset="Linux Server x86_64"; fi
+          godot --headless --path . --export-release "$preset" 2>&1 | tee export.log
+          tools/ci/check_log.sh export.log
+          (cd server && npm ci --no-audit --no-fund && npm test)
+          tools/deploy/make_bundle.sh "$ARCH" build/release
+
+      - name: Prepare server (setup.sh)
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          DUCKDNS_TOKEN: ${{ secrets.DUCKDNS_TOKEN }}
+        run: tools/deploy/remote.sh setup
+
+      - name: Deploy release
+        if: steps.cfg.outputs.ready == 'true'
+        run: tools/deploy/remote.sh deploy build/release "${GITHUB_SHA::7}-${{ github.run_number }}"
+
+      - name: Verify from outside (HTTPS sign-in → game server → ping)
+        if: steps.cfg.outputs.ready == 'true'
+        run: tools/deploy/verify.sh "$AH_DOMAIN"
+
+      - name: Summary
+        if: always() && steps.cfg.outputs.ready == 'true'
+        run: |
+          {
+            echo "## 🚀 Dev server: https://${AH_DOMAIN}"
+            echo '```'
+            tools/deploy/remote.sh status 2>&1 || echo "(could not reach the server)"
+            echo '```'
+            if [[ -f verify.log ]]; then echo; grep "BACKEND SMOKE" verify.log || true; fi
+            echo
+            echo "Something wrong? Actions → **Rollback dev server** → Run workflow."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -62,6 +62,7 @@ Status key:
 | T-15 | Pinned server images: Nakama **3.42.0**, Postgres **16.16**, Caddy **2.11.8**. Official images pulled from **public.ecr.aws** (AWS mirror of Docker official images); Nakama from Docker Hub. | Delegated | Docker Hub limits anonymous downloads and returned "429 Too Many Requests" during development; shared CI machines hit the same limit. Version bumps get their own PR. |
 | T-16 | Nakama admin console is bound to the VM only (`127.0.0.1:7351`), opened through an SSH tunnel; console login and signing key are generated per server; device sign-in is refused unless `AH_ALLOW_DEVICE_AUTH=true` (dev only, D-27). | Delegated | CI fails if Nakama logs an "insecure default parameter" warning. |
 | T-17 | Server provisioning without cloud-init or manual SSH: the owner only creates a plain Ubuntu 24.04 VM, adds 3 firewall rules and 4 GitHub settings (`DEPLOY_HOST`, `DEPLOY_SSH_KEY`, `DUCKDNS_TOKEN` secrets; `AH_DOMAIN` variable). The deploy workflow runs the idempotent `infra/setup.sh` before every deploy; server secrets are generated on the server and never leave it. APKs get the server URL from `AH_DOMAIN` at build time. | Delegated | Fewest phone steps, and a lost VM is rebuilt by re-running the deploy (D-25). Guide: `docs/ops/oracle-setup.md`. |
+| T-18 | Deploys: on every merge to `main` (and by hand) the **Deploy dev server** workflow builds the release for the server's CPU, runs `infra/setup.sh`, uploads the release to `/opt/afterhours/releases/<id>` over SSH and activates it; if it does not become healthy the previous release is started again automatically. Then it verifies from outside (HTTPS sign-in → game server → UDP ping). **Rollback dev server** button goes back to the previous (or a named) release. Database volumes survive every release. Skips (green) until the server is configured. | Delegated | SSH host key is trusted on first use unless secret `DEPLOY_KNOWN_HOSTS` is set. Restarting the game server ends any running match — acceptable until OPS-008 (D-27). |
 | T-10 | Asset processing: **Blender run headless in CI** via Python scripts (Claude writes scripts, CI runs them). | Delegated | Lets us generate LODs, rigs, atlases without a desktop. |
 
 ## Gates (re-check points)
@@ -80,3 +81,4 @@ Status key:
 - 2026-12-01 — OPS-004: D-30 (Recommended) and T-13 (Delegated) added.
 - 2026-12-01 — OPS-005: T-14, T-15, T-16 (Delegated) added.
 - 2026-12-01 — OPS-006: T-17 (Delegated) added.
+- 2026-12-01 — OPS-007: T-18 (Delegated) added.

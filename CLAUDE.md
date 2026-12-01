@@ -24,4 +24,5 @@ Product owner: Prajwal (works from an Android phone via Claude Code; no PC assum
 - Nakama server logic: TypeScript in `server/src/` (`cd server && npm test`). Registered functions must be top-level named functions (Nakama finds them by name).
 - Whole stack locally: `cd server && npm run build`, export the server, then `tools/ci/stack_smoke.sh` (needs Docker). Stack lives in `infra/docker-compose.yml`.
 - Dev server: owner guide `docs/ops/oracle-setup.md`; `infra/setup.sh` must stay idempotent and must never print or overwrite existing secrets.
+- Deploy/rollback: `.github/workflows/deploy-dev.yml` / `rollback-dev.yml` use `tools/deploy/remote.sh`. Test locally against an SSH server with `DEPLOY_HOST/DEPLOY_PORT/DEPLOY_USER/SSH_KEY_FILE`.
 - Godot output in release builds only appears in logs because `application/run/flush_stdout_on_print=true` — keep it.

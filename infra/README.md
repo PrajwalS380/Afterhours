@@ -9,6 +9,7 @@ The dev server stack (OPS-005). Same files run on the Oracle VM and in CI.
 | `nakama/config.yml`, `nakama/start.sh` | Nakama settings (non-secret) and start script (reads secrets from env). |
 | `caddy/Caddyfile` | Public HTTPS entry → Nakama. Free certificate for the DuckDNS name (D-24). |
 | `setup.sh` | Turns a plain Ubuntu 24.04 VM into a stack host: Docker, firewall, DuckDNS updater, generated secrets in `/opt/afterhours/.env`. Idempotent; run by the deploy workflow (OPS-006/007, T-17). |
+| `activate_release.sh` | Runs on the server: starts a release, keeps the previous one for rollback, auto-reverts if unhealthy, prunes old releases (OPS-007, T-18). |
 | `game-server/Dockerfile` | Wraps the CI-exported Godot dedicated server (OPS-004, D-30). |
 
 Ports open to the internet: **80/443 TCP** (Caddy) and **7777 UDP** (game server). Nakama's admin console listens on the VM only (`127.0.0.1:7351`).
