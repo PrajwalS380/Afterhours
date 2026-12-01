@@ -25,7 +25,8 @@ const TRUST_LIMIT_SCALE = [0.5, 1, 1.5, 2, 3, 3];
 const TRUST_SCALED_LIMITS = ["requests_per_day", "pending_out"];   // pending_in protects the receiver: never scaled
 
 interface SocTrustFacts { days: number; matches: number; vouchers: number; verified: boolean; upheld: number;
-  banned: boolean; restricted: boolean; ready: boolean; }
+  banned: boolean; restricted: boolean; ready: boolean;
+  levels?: { [level: number]: { days: number; matches: number; vouchers: number; verified: boolean } }; }
 
 function socTrustFacts(nk: nkruntime.Nakama, userId: string): SocTrustFacts {
   const now = socNow();
@@ -51,6 +52,7 @@ function socTrustFacts(nk: nkruntime.Nakama, userId: string): SocTrustFacts {
     banned: bans.some(function (b: any) { return b.pending !== true; }),
     restricted: bans.some(function (b: any) { return b.pending === true; }),
     ready: accountReady(nk, userId),   // B-0: not past the 18+ / terms gate → Level 0
+    levels: socTrustLevels(socTuning(nk)),   // D-127: thresholds from remote config (defaults in TRUST_LEVELS)
   };
 }
 
@@ -60,7 +62,7 @@ function socLevelFromFacts(f: SocTrustFacts): number {
   }
   let level = 0;
   for (let l = 1; l <= 5; l++) {
-    const need = TRUST_LEVELS[l];
+    const need = (f.levels || TRUST_LEVELS)[l];
     if (f.days >= need.days && f.matches >= need.matches && f.vouchers >= need.vouchers && (!need.verified || f.verified)) {
       level = l;
     }
@@ -82,7 +84,7 @@ function socTrustNeeds(f: SocTrustFacts, level: number): { level: number; needs:
     return null;
   }
   const next = level + 1;
-  const need = TRUST_LEVELS[next];
+  const need = (f.levels || TRUST_LEVELS)[next];
   const needs: string[] = [];
   if (!f.ready) {
     needs.push("Confirm your age and accept the terms");
@@ -116,8 +118,9 @@ function rpcTrustGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
   const f = socTrustFacts(nk, me);
   const level = socLevelFromFacts(f);
   const gates: { [gate: string]: boolean } = {};
-  for (const g in TRUST_GATES) {
-    gates[g] = level >= TRUST_GATES[g];
+  const need = socTrustGates(socTuning(nk));
+  for (const g in need) {
+    gates[g] = level >= need[g];
   }
   return JSON.stringify({ level: level, gates: gates, next: socTrustNeeds(f, level) });
 }

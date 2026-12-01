@@ -256,7 +256,7 @@ function socPublicProfile(userId: string, p: { [key: string]: any }): { [key: st
 
 // The real level and rank title from XP (B-8), for profiles (PRO-001).
 function socWithLevel(nk: nkruntime.Nakama, userId: string, out: { [key: string]: any }): { [key: string]: any } {
-  const lv = socLevelFromXp(Number(socRead(nk, userId, "progress").xp || 0)).level;
+  const lv = socLevelFromXp(Number(socRead(nk, userId, "progress").xp || 0), socXpCurve(socTuning(nk))).level;
   out.level = lv;
   out.rank = socRankTitle(lv);
   return out;

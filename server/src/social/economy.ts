@@ -46,8 +46,12 @@ function socItemIsCosmetic(item: { [key: string]: any }): boolean {
   return COIN_TYPES.indexOf(String(item.type)) >= 0 && Number(item.price) > 0 && Math.floor(Number(item.price)) === Number(item.price);
 }
 
-function socCatalog(): { [key: string]: any }[] {
-  return CATALOG.filter(socItemIsCosmetic);
+// Prices can be tuned in remote config (D-127, test mode). The cosmetic-only guard still runs on the result.
+function socCatalog(nk?: nkruntime.Nakama): { [key: string]: any }[] {
+  const tuning = nk ? socTuning(nk) : {};
+  return CATALOG.filter(socItemIsCosmetic).map(function (it) {
+    return { id: it.id, type: it.type, name: it.name, price: socPrice(tuning, String(it.id), Number(it.price)) };
+  }).filter(socItemIsCosmetic);
 }
 
 function socBalance(nk: nkruntime.Nakama, userId: string): number {
@@ -71,9 +75,11 @@ function socCoins(nk: nkruntime.Nakama, userId: string, change: number, reason: 
 }
 
 // ECO-002: coins for a finished match (called by match_result for players seeing this match for the first time).
-// D-124: 10 for playing, +15 for extracting, +10 / +5 for 1st / 2nd place; at most 150 a day from matches.
+// D-124: 10 for playing, +15 for extracting, +10 / +5 for 1st / 2nd place (tunable, D-127); at most 150 a day
+// from matches (fixed).
 function socMatchCoins(nk: nkruntime.Nakama, r: SocResult, matchId: string, now: number): void {
-  let coins = 10 + (r.extracted ? 15 : 0) + (r.placement === 1 ? 10 : r.placement === 2 ? 5 : 0);
+  const t = socMatchCoinTable(socTuning(nk));
+  const coins = t.play + (r.extracted ? t.extract : 0) + (r.placement === 1 ? t.first : r.placement === 2 ? t.second : 0);
   const day = socDay(now);
   let allowed = 0;
   socUpdate(nk, [{ userId: r.user_id, key: "earned", edit: function (v) {
@@ -114,7 +120,7 @@ function rpcCoinsClaimDaily(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
 
 // Featured items: server-driven (remote config value store_featured, B-10), else a daily rotation of 3.
 function socFeatured(nk: nkruntime.Nakama): string[] {
-  const items = socCatalog();
+  const items = socCatalog(nk);
   const fromConfig = (socConfig(nk).values || {}).store_featured;
   if (socIsArray(fromConfig)) {
     return fromConfig.map(function (x: any) { return String(x); }).filter(function (id: string) {
@@ -127,14 +133,14 @@ function socFeatured(nk: nkruntime.Nakama): string[] {
 
 function rpcStoreList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
-  return JSON.stringify({ items: socCatalog(), featured: socFeatured(nk), owned: socRead(nk, me, "cosmetics").owned || [],
+  return JSON.stringify({ items: socCatalog(nk), featured: socFeatured(nk), owned: socRead(nk, me, "cosmetics").owned || [],
     balance: socBalance(nk, me), test_mode: true });
 }
 
 function rpcStoreBuy(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
   const id = String(parseJson(payload).item_id || "");
-  const item = socCatalog().filter(function (it) { return it.id === id; })[0];
+  const item = socCatalog(nk).filter(function (it) { return it.id === id; })[0];
   if (!item) {
     throw socError("That item isn't in the store.", 5);
   }

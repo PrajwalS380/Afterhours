@@ -184,5 +184,122 @@ func numbers_hide(with_user: String) -> Dictionary:
 	return await _rpc("numbers_hide", {"with": with_user})
 
 
+# ---------------------------------------------------------------- crews (Agent B's B-16)
+
+func crew_get(crew_id := "") -> Dictionary:
+	return await _rpc("crew_get", {"crew_id": crew_id} if crew_id != "" else {})
+
+
+func crew_create(name: String, join: String) -> Dictionary:
+	return await _rpc("crew_create", {"name": name, "join": join})
+
+
+func crew_join(crew_id: String) -> Dictionary:
+	return await _rpc("crew_join", {"crew_id": crew_id})
+
+
+func crew_leave() -> Dictionary:
+	return await _rpc("crew_leave")
+
+
+func crew_requests() -> Dictionary:
+	return await _rpc("crew_requests")
+
+
+func crew_request_respond(user_id: String, accept: bool) -> Dictionary:
+	return await _rpc("crew_request_respond", {"user": user_id, "accept": accept})
+
+
+func crew_invite(target: String) -> Dictionary:
+	return await _rpc("crew_invite", {"target": target})
+
+
+func crew_invite_respond(crew_id: String, accept: bool) -> Dictionary:
+	return await _rpc("crew_invite_respond", {"crew_id": crew_id, "accept": accept})
+
+
+func crew_kick(user_id: String) -> Dictionary:
+	return await _rpc("crew_kick", {"user": user_id})
+
+
+func crew_role(user_id: String, role: String) -> Dictionary:
+	return await _rpc("crew_role", {"user": user_id, "role": role})
+
+
+func crew_chat_send(text: String) -> Dictionary:
+	return await _rpc("crew_chat_send", {"text": text})
+
+
+func crew_chat_history(before := 0) -> Dictionary:
+	return await _rpc("crew_chat_history", {"before": before} if before > 0 else {})
+
+
+# ---------------------------------------------------------------- party (Agent B's B-9, MM-004/005)
+
+func party_get() -> Dictionary:
+	return await _rpc("party_get")
+
+
+func party_invite(target: String) -> Dictionary:
+	return await _rpc("party_invite", {"target": target})
+
+
+func party_accept(invite_id: String) -> Dictionary:
+	return await _rpc("party_accept", {"invite_id": invite_id})
+
+
+func party_decline(invite_id: String) -> Dictionary:
+	return await _rpc("party_decline", {"invite_id": invite_id})
+
+
+func party_leave() -> Dictionary:
+	return await _rpc("party_leave")
+
+
+func party_ready(ready: bool) -> Dictionary:
+	return await _rpc("party_ready", {"ready": ready})
+
+
+## Both partners tap within 2 minutes → a party. Nothing is sent to the other player.
+func play_again(target: String) -> Dictionary:
+	return await _rpc("play_again", {"target": target})
+
+
+# ---------------------------------------------------------------- trust, account notices, my data (B-12, B-11, B-17)
+
+func trust_get() -> Dictionary:
+	return await _rpc("trust_get")
+
+
+func my_restrictions() -> Dictionary:
+	return await _rpc("my_restrictions")
+
+
+func appeal_submit(ban_id: String, text: String) -> Dictionary:
+	return await _rpc("appeal_submit", {"ban_id": ban_id, "text": text})
+
+
+func account_export() -> Dictionary:
+	return await _rpc("account_export")
+
+
+# ---------------------------------------------------------------- coins and store (Agent B's B-15, test mode)
+
+func wallet_get() -> Dictionary:
+	return await _rpc("wallet_get")
+
+
+func coins_claim_daily() -> Dictionary:
+	return await _rpc("coins_claim_daily")
+
+
+func store_list() -> Dictionary:
+	return await _rpc("store_list")
+
+
+func store_buy(item_id: String) -> Dictionary:
+	return await _rpc("store_buy", {"item_id": item_id})
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)

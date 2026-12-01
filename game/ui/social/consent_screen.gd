@@ -58,6 +58,7 @@ func submit() -> void:
 		return
 	var r: Dictionary = await api.consent_set(versions, _analytics.button_pressed, _marketing.button_pressed)
 	if r.ok:
+		LiveOps.set_analytics_allowed(_analytics.button_pressed)
 		accepted.emit()
 	else:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
