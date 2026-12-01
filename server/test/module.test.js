@@ -14,7 +14,7 @@ const logger = { info: (...a) => logs.push(a), warn: (...a) => logs.push(a), err
 const registered = { rpc: {}, beforeDevice: null, before: {}, rt: {} };
 const initializer = {
   registerRpc: (id, fn) => { registered.rpc[id] = fn; },
-  registerBeforeAuthenticateDevice: (fn) => { registered.beforeDevice = fn; },
+  registerBeforeAuthenticateDevice: (fn) => { registered.beforeDevice = fn; }, registerBeforeAuthenticateGoogle: (fn) => { registered.beforeGoogle = fn; },
   registerBeforeUpdateAccount: () => {}, registerBeforeDeleteAccount: () => {}, registerBeforeWriteStorageObjects: (fn) => { registered.before.write = fn; },
   registerBeforeDeleteStorageObjects: (fn) => { registered.before.del = fn; }, registerBeforeAddFriends: (fn) => { registered.before.friends = fn; },
   registerBeforeCreateGroup: (fn) => { registered.before.group = fn; }, registerBeforeJoinGroup: (fn) => { registered.before.join = fn; },

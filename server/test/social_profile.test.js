@@ -15,7 +15,7 @@ const hooks = {};
 sandbox.InitModule({ env: {}, node: "t" }, { info() {}, warn() {}, error() {} }, {}, {
   registerRpc: (id, fn) => { rpc[id] = fn; },
   registerBeforeAuthenticateDevice: () => {},
-  registerBeforeUpdateAccount: (fn) => { hooks.updateAccount = fn; }, registerBeforeDeleteAccount: () => {}, registerBeforeWriteStorageObjects: () => {}, registerBeforeDeleteStorageObjects: () => {}, registerBeforeAddFriends: () => {}, registerBeforeCreateGroup: () => {}, registerBeforeJoinGroup: () => {}, registerBeforeAddGroupUsers: () => {}, registerRtBefore: () => {},
+  registerBeforeUpdateAccount: (fn) => { hooks.updateAccount = fn; }, registerBeforeDeleteAccount: () => {}, registerBeforeWriteStorageObjects: () => {}, registerBeforeDeleteStorageObjects: () => {}, registerBeforeAddFriends: () => {}, registerBeforeCreateGroup: () => {}, registerBeforeJoinGroup: () => {}, registerBeforeAddGroupUsers: () => {}, registerRtBefore: () => {}, registerBeforeAuthenticateGoogle: () => {},
 });
 
 // Like Nakama: a stored value reaches JavaScript as a wrapped Go object. Reading a field gives a copy and

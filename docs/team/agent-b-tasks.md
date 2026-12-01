@@ -397,6 +397,7 @@ Same rules as before: ₹0 (free tools only), 18+ safety first, never sell advan
 - **App:** a "Got an invite code?" step in onboarding, after age and consent, plus "My invite codes" in More.
 
 ## B-27 · Google sign-in, server side (Stage 2)
+**Status:** Done — PR #111
 - `beforeAuthenticateGoogle`: clear the username like the device hook does, and refuse when sign-in is switched off.
 - `account_link_google`: links Google to an existing device account, so a tester keeps their progress.
 - No client plugin yet. The Android Google sign-in plugin and the OAuth setup come later; that's the owner's configuration step.

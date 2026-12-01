@@ -1,0 +1,60 @@
+# Google sign-in — owner setup (free)
+
+This guide is for the owner (Prajwal). It works from a phone browser. It costs **₹0**: a Google Cloud project with
+an OAuth client is free. Don't turn on billing; it isn't needed.
+
+**What the server already does (B-27, D-137):**
+- Google sign-in is **off** until the server variable `AH_ALLOW_GOOGLE_AUTH` is `true`.
+- When it's on, a player's username is still chosen only inside the app, by the usual rules.
+- `account_link_google` adds Google to a tester's existing account, so they keep their name, progress, connections
+  and coins.
+- Our code stores nothing from the Google account (no email, name or photo).
+
+**What still needs the Lead:** the Android Google sign-in plugin in the app, and passing the variable to Nakama in
+`infra/`. Do steps 1–4 below first; then tell the Lead the **Web client ID** from step 3.
+
+## 1. Make a Google Cloud project
+1. Open <https://console.cloud.google.com/> and sign in with the Google account that will own AFTERHOURS.
+2. Top bar → project picker → **New project**. Name: `afterhours`. Create.
+3. Make sure the new project is selected in the top bar.
+
+## 2. The consent screen (what players see when they tap "Sign in with Google")
+1. Menu → **APIs & Services** → **OAuth consent screen** (it may be called **Google Auth Platform → Branding**).
+2. User type: **External**.
+3. App name: `AFTERHOURS`. Support email: your email. Developer contact: your email.
+4. Scopes: only the basic ones (`openid`, `email`, `profile`). Don't add any others.
+5. Publishing status: leave it in **Testing** for the closed beta. Under **Test users**, add the Google accounts of
+   your testers (up to 100). Everyone else can only sign in after you publish the app.
+
+## 3. The OAuth clients
+Menu → **APIs & Services** → **Credentials** → **Create credentials** → **OAuth client ID**. Make two clients:
+
+1. **Web application.** Name `afterhours-server`. No URLs are needed. Copy the **Client ID**
+   (it ends in `.apps.googleusercontent.com`). This is the ID the app asks Google for, and the one the Lead needs.
+2. **Android.** Name `afterhours-android`.
+   - Package name: the app's package name (ask the Lead; it's in the Android export settings).
+   - SHA-1: the fingerprint of the key the APK is signed with. The Lead can print it from CI. A debug key and a
+     release key have different fingerprints, so add one Android client for each key you use.
+
+Never share a **client secret**. The app and server don't need one for this; if Google shows one, leave it there.
+
+## 4. Switch it on for the dev server
+Ask the Lead to make two changes to the Nakama settings in `infra/`, then redeploy:
+1. **`google_auth.client_ids`**: set it to the client IDs from step 3 (the Web one and the Android ones).
+   **This is important.** Without it, Nakama accepts sign-in tokens that Google issued to *any* app, not only ours
+   (Nakama 3.42 warns: "aud and azp token claims check skipped").
+2. **`AH_ALLOW_GOOGLE_AUTH=true`** in the runtime variables (next to `AH_ADMIN_IDS`).
+
+To switch Google sign-in off again, set the variable to `false` or remove it.
+
+## 5. Checks
+- With the variable off, Google sign-in is refused with "Google sign-in isn't switched on yet."
+- A tester signs in on their phone as before (device sign-in), then taps "Link Google" (the Lead's app work). After
+  that, signing in with Google on a new phone opens the same account.
+- A Google account that's already linked to another player is refused: "That Google account is already used by
+  another player."
+
+## Questions for the owner
+- When should device sign-in be switched off, so only Google accounts can play? My recommendation: at the public
+  launch, not during the closed beta.
+- Do testers need a way to unlink Google? It's not built yet.
