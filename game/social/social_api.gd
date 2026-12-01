@@ -184,5 +184,41 @@ func play_again(target: String) -> Dictionary:
 	return await _rpc("play_again", {"target": target})
 
 
+# ---------------------------------------------------------------- trust, account notices, my data (B-12, B-11, B-17)
+
+func trust_get() -> Dictionary:
+	return await _rpc("trust_get")
+
+
+func my_restrictions() -> Dictionary:
+	return await _rpc("my_restrictions")
+
+
+func appeal_submit(ban_id: String, text: String) -> Dictionary:
+	return await _rpc("appeal_submit", {"ban_id": ban_id, "text": text})
+
+
+func account_export() -> Dictionary:
+	return await _rpc("account_export")
+
+
+# ---------------------------------------------------------------- coins and store (Agent B's B-15, test mode)
+
+func wallet_get() -> Dictionary:
+	return await _rpc("wallet_get")
+
+
+func coins_claim_daily() -> Dictionary:
+	return await _rpc("coins_claim_daily")
+
+
+func store_list() -> Dictionary:
+	return await _rpc("store_list")
+
+
+func store_buy(item_id: String) -> Dictionary:
+	return await _rpc("store_buy", {"item_id": item_id})
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)

@@ -18,6 +18,7 @@ var _last_back_ms := -10000
 var _me_button: Button
 var _people_button: Button
 var _party_button: Button
+var _store_button: Button
 var _alerts_button: Button
 var _alerts_timer: Timer
 var _level := 0
@@ -143,7 +144,7 @@ func _build_ui() -> void:
 	# Top-right: who I am → my profile (PRO-001). Social pages open over the menu.
 	var top := HBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	top.offset_left = -900
+	top.offset_left = -1100
 	top.offset_top = 16
 	top.offset_right = -20
 	top.alignment = BoxContainer.ALIGNMENT_END
@@ -166,6 +167,14 @@ func _build_ui() -> void:
 	_alerts_button.add_theme_font_size_override("font_size", 20)
 	_alerts_button.disabled = true
 	_alerts_button.pressed.connect(_open_alerts)
+	_store_button = Button.new()
+	_store_button.text = "Store"
+	_store_button.custom_minimum_size = Vector2(150, 60)
+	_store_button.add_theme_font_size_override("font_size", 20)
+	_store_button.add_theme_color_override("font_color", UiKit.WARN)
+	_store_button.disabled = true
+	_store_button.pressed.connect(open_store)
+	top.add_child(_store_button)
 	top.add_child(_alerts_button)
 	_party_button = Button.new()
 	_party_button.text = "Party"
@@ -238,6 +247,9 @@ func _sign_in_and_load() -> void:
 			_close_page()
 			_sign_in_and_load())
 		return
+	LiveOps.apply_status(st.data)
+	LiveOps.track("app_open")
+	LiveOps.fetch_config()
 	var r: Dictionary = await api.profile_get()
 	if not r.ok:
 		_set_me("Offline")
@@ -275,12 +287,35 @@ func _set_me(name: String) -> void:
 	_people_button.disabled = _username == ""
 	_alerts_button.disabled = _username == ""
 	_party_button.disabled = _username == ""
+	_store_button.disabled = _username == ""
 	if _username != "" and PartyScreen.open_on_menu:   # "Play again" just formed a party
 		PartyScreen.open_on_menu = false
 		open_party()
 	if _username != "":
 		_start_alerts()
 		_load_level()
+		_load_coins()
+
+
+## Coin counter on the Store button (ECO-001).
+func _load_coins() -> void:
+	var r: Dictionary = await api.wallet_get()
+	if r.ok:
+		_show_coins(int(r.data.get("balance", 0)))
+
+
+func _show_coins(coins: int) -> void:
+	if is_instance_valid(_store_button):
+		_store_button.text = "Store · %d" % coins
+
+
+func open_store() -> StoreScreen:
+	var screen := StoreScreen.new()
+	screen.api = api
+	_show_page(screen)
+	screen.closed.connect(_close_page)
+	screen.balance_changed.connect(_show_coins)
+	return screen
 
 
 ## My level next to my name (PRG-001, Agent B's B-8).
