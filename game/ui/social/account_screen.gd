@@ -104,7 +104,7 @@ func _render() -> void:
 	pick.item_selected.connect(func(i: int) -> void: grievance_category = GRIEVANCE_CATEGORIES[i])
 	_body.add_child(pick)
 	var text := TextEdit.new()
-	text.placeholder_text = "What happened? (10 to 2,000 characters)"
+	text.placeholder_text = UiKit.t("What happened? (10 to 2,000 characters)")
 	text.custom_minimum_size = Vector2(0, 110)
 	text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_body.add_child(text)
@@ -163,7 +163,7 @@ func _ban_card(b: Dictionary) -> Control:
 		var row := HBoxContainer.new()
 		col.add_child(row)
 		var input := LineEdit.new()
-		input.placeholder_text = "Why should we take another look?"
+		input.placeholder_text = UiKit.t("Why should we take another look?")
 		input.max_length = 500
 		input.custom_minimum_size = Vector2(0, 56)
 		input.size_flags_horizontal = Control.SIZE_EXPAND_FILL

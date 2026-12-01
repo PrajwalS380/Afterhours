@@ -76,14 +76,37 @@ func _ready() -> void:
 	box.add_child(modes)
 
 	var invert := CheckButton.new()
-	invert.text = "Invert gyro up/down"
+	invert.text = UiKit.t("Invert gyro up/down")
 	invert.add_theme_font_size_override("font_size", 22)
 	invert.button_pressed = bool(Settings.get_value("controls", "gyro_invert_y"))
 	invert.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "gyro_invert_y", on))
 	box.add_child(invert)
 
+	var lang_row := HBoxContainer.new()
+	lang_row.add_theme_constant_override("separation", 10)
+	var lang_group := ButtonGroup.new()
+	for l in [["en", "English"], ["hi", "हिन्दी (beta)"]]:
+		var lb := Button.new()
+		lb.text = l[1]
+		lb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED   # language names stay in their own script
+		lb.toggle_mode = true
+		lb.button_group = lang_group
+		lb.button_pressed = str(Settings.get_value("profile", "language")) == l[0]
+		lb.custom_minimum_size = Vector2(0, 60)
+		lb.add_theme_font_size_override("font_size", 20)
+		var code: String = l[0]
+		lb.pressed.connect(func() -> void:
+			Settings.set_value("profile", "language", code)
+			Settings.apply_language()
+			# Screens translate when they're built: rebuild the lobby now; in a match it applies from the next screen.
+			var scene := get_tree().current_scene
+			if scene and scene.scene_file_path in Graphics.MENU_SCENES:
+				get_tree().reload_current_scene.call_deferred())
+		lang_row.add_child(lb)
+	box.add_child(lang_row)
+
 	var vib := CheckButton.new()
-	vib.text = "Vibrate when you hit or get hit"
+	vib.text = UiKit.t("Vibrate when you hit or get hit")
 	vib.add_theme_font_size_override("font_size", 22)
 	vib.button_pressed = bool(Settings.get_value("controls", "haptics"))
 	vib.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "haptics", on))
@@ -97,7 +120,7 @@ func _ready() -> void:
 	vib_strength.value_changed.connect(func(v: float) -> void: Settings.set_value("controls", "haptic_strength", v))
 	box.add_child(vib_strength)
 	var sounds := CheckButton.new()
-	sounds.text = "Show sound directions (gunshots red, footsteps white)"
+	sounds.text = UiKit.t("Show sound directions (gunshots red, footsteps white)")
 	sounds.add_theme_font_size_override("font_size", 22)
 	sounds.button_pressed = bool(Settings.get_value("audio", "sound_indicators"))
 	sounds.toggled.connect(func(on: bool) -> void: Settings.set_value("audio", "sound_indicators", on))
@@ -105,7 +128,7 @@ func _ready() -> void:
 
 	if touch:
 		var customize := Button.new()
-		customize.text = "Customize buttons (move, size, opacity, 3 layouts)"
+		customize.text = UiKit.t("Customize buttons (move, size, opacity, 3 layouts)")
 		customize.custom_minimum_size = Vector2(0, 64)
 		customize.add_theme_font_size_override("font_size", 20)
 		customize.pressed.connect(open_hud_editor)
@@ -149,7 +172,7 @@ func _ready() -> void:
 		fps_row.add_child(b)
 	box.add_child(fps_row)
 	var saver := CheckButton.new()
-	saver.text = "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
+	saver.text = UiKit.t("Battery saver (30 FPS, simpler effects — cooler phone, longer battery)")
 	saver.add_theme_font_size_override("font_size", 22)
 	saver.button_pressed = bool(Settings.get_value("graphics", "battery_saver"))
 	saver.toggled.connect(func(on: bool) -> void:
@@ -157,7 +180,7 @@ func _ready() -> void:
 		Graphics.refresh())
 	box.add_child(saver)
 	var perf := CheckButton.new()
-	perf.text = "Show performance (FPS, draw calls)"
+	perf.text = UiKit.t("Show performance (FPS, draw calls)")
 	perf.add_theme_font_size_override("font_size", 22)
 	perf.button_pressed = bool(Settings.get_value("graphics", "show_performance"))
 	perf.toggled.connect(func(on: bool) -> void: Settings.set_value("graphics", "show_performance", on))
@@ -165,7 +188,7 @@ func _ready() -> void:
 	box.add_child(_label("Detected: %s" % Graphics.detected_reason, 16))
 
 	var close := Button.new()
-	close.text = "Done"
+	close.text = UiKit.t("Done")
 	close.custom_minimum_size = Vector2(0, 72)
 	close.add_theme_font_size_override("font_size", 26)
 	close.pressed.connect(func() -> void: closed.emit())

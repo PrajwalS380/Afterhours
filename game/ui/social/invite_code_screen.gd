@@ -36,7 +36,7 @@ func _ready() -> void:
 func _build_redeem() -> void:
 	_body.add_child(UiKit.label("AFTERHOURS is in a closed playtest. Enter the code a friend or the team sent you.", 20, UiKit.TEXT))
 	_input = LineEdit.new()
-	_input.placeholder_text = "AH-XXXX-XXXX"
+	_input.placeholder_text = UiKit.t("AH-XXXX-XXXX")
 	_input.max_length = 20
 	_input.custom_minimum_size = Vector2(0, 64)
 	_input.add_theme_font_size_override("font_size", 26)

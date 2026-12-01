@@ -73,7 +73,7 @@ func _render() -> void:
 	row.add_theme_constant_override("separation", 8)
 	_body.add_child(row)
 	_first = LineEdit.new()
-	_first.placeholder_text = "Only shown from Level 2"
+	_first.placeholder_text = UiKit.t("Only shown from Level 2")
 	_first.max_length = 30
 	_first.custom_minimum_size = Vector2(0, 56)
 	_first.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -105,7 +105,7 @@ func _render_numbers() -> void:
 	_number.custom_minimum_size = Vector2(0, 56)
 	_body.add_child(_number)
 	_confirm = CheckBox.new()
-	_confirm.text = "I understand my number can't be taken back once shared."
+	_confirm.text = UiKit.t("I understand my number can't be taken back once shared.")
 	_confirm.add_theme_font_size_override("font_size", 18)
 	_body.add_child(_confirm)
 	_body.add_child(UiKit.button("Share my number", 19, func() -> void: await share_number(_number.text, _confirm.button_pressed)))

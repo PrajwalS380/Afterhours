@@ -72,7 +72,7 @@ func feed(text: String) -> void:
 
 
 func center_message(text: String) -> void:
-	_center_label.text = text
+	_center_label.text = UiKit.t(text)
 
 
 func _on_shot(result: Dictionary) -> void:

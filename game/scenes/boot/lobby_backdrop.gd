@@ -93,7 +93,7 @@ func _build() -> void:
 
 	# Neon sign on the hut + its glow on the wet roof.
 	var neon := Label3D.new()
-	neon.text = "AFTERHOURS"
+	neon.text = UiKit.t("AFTERHOURS")
 	neon.font_size = 96
 	neon.pixel_size = 0.0032
 	neon.modulate = Color("ff3d7f") * 2.4

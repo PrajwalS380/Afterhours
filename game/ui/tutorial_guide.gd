@@ -106,13 +106,13 @@ func is_done(id: String) -> bool:
 
 func _show() -> void:
 	if step >= STEPS.size():
-		_progress.text = "Tutorial done"
-		_title.text = "You're ready."
-		_text.text = "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
+		_progress.text = UiKit.t("Tutorial done")
+		_title.text = UiKit.t("You're ready.")
+		_text.text = UiKit.t("Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM.")
 		_done_row.visible = true
 		return
 	_progress.text = "Step %d of %d" % [step + 1, STEPS.size()]
-	_title.text = "Tutorial"
+	_title.text = UiKit.t("Tutorial")
 	_text.text = STEPS[step][0]
 
 
