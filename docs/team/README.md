@@ -10,6 +10,8 @@ AFTERHOURS is built by two Claude agents working in parallel for the owner (Praj
 
 Everything in `CLAUDE.md` applies to both agents: budget (₹0 for Stages 0–1, ₹1,000/month later), 18+ safety and privacy rules, no selling of advantage or access to people, fictional names, explaining things in simple English, and never deciding product questions silently.
 
+> **Temporary (2026-12-01):** while the Lead is away, Agent B also finishes the Lead's merge queue and builds the app screens for its own features. See "Round 3" in `agent-b-tasks.md` for exactly which files it may touch.
+
 ## How Agent B works
 1. **Start of every session:** read `CLAUDE.md`, this file, `agent-b-tasks.md`, `status-agent-b.md`, `docs/decisions.md`, and the user stories for your current task. Pull the latest `main` first.
 2. **One task = one branch = one PR.** Name the branch `agentb/<task-id>-<slug>` (e.g. `agentb/B-1-profiles`). If your environment assigns a branch name, use that instead, one per task. Commit messages use the imperative mood.
