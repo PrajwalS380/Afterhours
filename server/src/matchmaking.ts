@@ -176,8 +176,11 @@ function mmSoloWait(ctx: nkruntime.Context): number {
 
 function mmServers(nk: nkruntime.Nakama, now: number): GameServer[] {
   const listing = nk.storageList(SYSTEM_USER, SERVERS, 100);
-  return (listing.objects || []).map(function (o) { return socPlain(o.value) as GameServer; })
-    .filter(function (s) { return now - s.lastSeen < STALE_MS; });
+  return (listing.objects || []).map(function (o) {
+    const s = socPlain(o.value) as GameServer;
+    s._v = o.version;
+    return s;
+  }).filter(function (s) { return now - s.lastSeen < STALE_MS; });
 }
 
 // A server already gathering players with room for this group, else an idle one with a brand-new match token.
@@ -206,7 +209,11 @@ function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: Gam
   }
   if (pick) {
     pick.reserved = Number(pick.reserved || 0) + size;
-    writeServer(nk, pick);
+    // Only if the server didn't check in meanwhile; otherwise skip it this time (the next poll sees fresh data).
+    if (!writeServerIf(nk, pick, pick._v || "*")) {
+      servers.splice(servers.indexOf(pick), 1);
+      return null;
+    }
   }
   return pick;
 }
