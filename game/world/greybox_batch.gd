@@ -10,6 +10,10 @@ var _chunks := {}                 ## chunk → {material → SurfaceTool}
 var _bodies := {}                 ## chunk → StaticBody3D
 var _parent: Node3D
 var _material_overrides := {}     ## "chunk/material" → StandardMaterial3D (e.g. per-sector neon)
+## > 0: split every chunk into a grid of this many metres, so the camera only draws nearby pieces and far
+## pieces fade out (GFX-005). Collision and materials still follow the chunk name.
+var cell_size := 0.0
+var no_fade_chunks := ["ground"]
 
 
 func _init(parent: Node3D, palette: Greybox) -> void:
@@ -22,9 +26,12 @@ func box(chunk: String, pos: Vector3, size: Vector3, material: String, rot_deg :
 	var xform := Transform3D(Basis.from_euler(rot_deg * (PI / 180.0)), pos)
 	var mesh := BoxMesh.new()
 	mesh.size = size
-	if not _chunks.has(chunk):
-		_chunks[chunk] = {}
-	var tools: Dictionary = _chunks[chunk]
+	var draw_chunk := chunk
+	if cell_size > 0.0 and not no_fade_chunks.has(chunk):
+		draw_chunk = "%s@%d,%d" % [chunk, floori(pos.x / cell_size), floori(pos.z / cell_size)]
+	if not _chunks.has(draw_chunk):
+		_chunks[draw_chunk] = {}
+	var tools: Dictionary = _chunks[draw_chunk]
 	if not tools.has(material):
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -56,8 +63,11 @@ func finish() -> void:
 			var mi := MeshInstance3D.new()
 			mi.name = "%s_%s" % [chunk, material]
 			mi.mesh = st.commit()
-			var key: String = chunk + "/" + material
+			var base_chunk: String = chunk.get_slice("@", 0)
+			var key: String = base_chunk + "/" + material
 			mi.material_override = _material_overrides[key] if _material_overrides.has(key) else _greybox.material_for(material)
+			if not no_fade_chunks.has(base_chunk) and cell_size > 0.0:
+				mi.set_meta("far_fade", true)   # Graphics sets the fade distance per tier
 			_parent.add_child(mi)
 	_chunks.clear()
 

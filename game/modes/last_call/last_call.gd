@@ -62,6 +62,7 @@ func _ready() -> void:
 	rules.match_ended.connect(_on_match_ended)
 	rules.start(match_seed, bodies, map)
 	_build_ui()
+	SceneFx.install(self, rig, player, bodies)
 
 
 # ---------------------------------------------------------------- setup (LC-003, LC-004)

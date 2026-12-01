@@ -1,0 +1,87 @@
+extends "res://tests/test_case.gd"
+## Quality tiers (GFX-001/003/005), generated audio and footsteps (UX-001).
+
+const PlayerScene := preload("res://game/actors/player.tscn")
+
+
+func test_tier_detection() -> void:
+	assert_eq(Graphics.classify(3.8, "adreno (tm) 730"), Graphics.Tier.LOW, "4 GB phones get Low whatever the GPU")
+	assert_eq(Graphics.classify(6.0, "mali-g57 mc2"), Graphics.Tier.LOW, "entry GPU → Low")
+	assert_eq(Graphics.classify(8.0, "adreno (tm) 740"), Graphics.Tier.HIGH, "owner's Neo9 Pro class → High (D-29)")
+	assert_eq(Graphics.classify(6.0, "adreno (tm) 710"), Graphics.Tier.MEDIUM, "mid-range → Medium")
+	assert_eq(Graphics.classify(12.0, "llvmpipe"), Graphics.Tier.MEDIUM, "unknown GPU → Medium")
+
+
+func test_manual_override_and_profiles() -> void:
+	var old := str(Settings.get_value("graphics", "quality_tier"))
+	Settings.set_value("graphics", "quality_tier", "low")
+	Graphics.refresh()
+	assert_eq(Graphics.tier, Graphics.Tier.LOW)
+	assert_near(get_viewport().scaling_3d_scale, 0.7, 0.001, "Low renders at 70 % resolution")
+	assert_false(Graphics.profile().shadows)
+	Settings.set_value("graphics", "quality_tier", "high")
+	Graphics.refresh()
+	assert_true(Graphics.profile().shadows)
+	assert_true(int(Graphics.profile().rain) > int(Graphics.PROFILES[Graphics.Tier.LOW].rain))
+	Settings.set_value("graphics", "quality_tier", old)
+	Graphics.refresh()
+
+
+func test_apply_sets_shadows_and_far_fade() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var sun := DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	root.add_child(sun)
+	var mi := MeshInstance3D.new()
+	mi.set_meta("far_fade", true)
+	root.add_child(mi)
+	var old := str(Settings.get_value("graphics", "quality_tier"))
+	Settings.set_value("graphics", "quality_tier", "low")
+	Graphics.refresh()
+	Graphics.apply(root)
+	assert_false(sun.shadow_enabled, "no shadows on Low")
+	assert_near(mi.visibility_range_end, float(Graphics.PROFILES[Graphics.Tier.LOW].far_fade), 0.01)
+	Settings.set_value("graphics", "quality_tier", old)
+	Graphics.refresh()
+	root.free()
+
+
+func test_sounds_are_generated() -> void:
+	for s in [SoundBank.gunshot, SoundBank.gunshot_far, SoundBank.footstep_hard, SoundBank.footstep_metal, SoundBank.thunder, SoundBank.rain_loop]:
+		assert_true(s != null and s.data.size() > 1000, "sound synthesised")
+	assert_eq(SoundBank.rain_loop.loop_mode, AudioStreamWAV.LOOP_FORWARD, "rain loops")
+
+
+func test_footsteps_follow_the_stride() -> void:
+	var world := Node3D.new()
+	add_child(world)
+	var floor_body := StaticBody3D.new()
+	floor_body.position = Vector3(0, -0.5, 0)
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(100, 1, 100)
+	cs.shape = box
+	floor_body.add_child(cs)
+	world.add_child(floor_body)
+	var p: PlayerBody = PlayerScene.instantiate()
+	world.add_child(p)
+	var steps := []
+	p.footstep.connect(func(surface: String, loud: float) -> void: steps.append(loud))
+	for i in 60:   # 2 s of walking ≈ 7.5 m
+		await get_tree().physics_frame
+		var c := InputCommand.new()
+		c.move = Vector2(0, 1)
+		p.apply_command(c, 1.0 / 30.0)
+	assert_between(steps.size(), 8, 13, "about one step per 0.7 m")
+	assert_near(float(steps[-1]), 0.6, 0.001, "walking volume")
+	world.free()
+
+
+func test_map_is_drawn_in_fading_pieces() -> void:
+	var map := HarbourMap.new()
+	add_child(map)
+	map.build(2026)
+	var fading := map.find_children("*", "MeshInstance3D", true, false).filter(func(n): return n.has_meta("far_fade"))
+	assert_true(fading.size() > 60, "map split into 100 m pieces that can fade (%d)" % fading.size())
+	map.free()

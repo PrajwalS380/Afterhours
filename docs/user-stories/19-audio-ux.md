@@ -4,7 +4,7 @@
 As a player, I want accurate directional footsteps and gunshots so that I can locate enemies.
 - Priority: P0 · Stage: 1
 - AC:
-  - 3D audio with surface-based footsteps, distance falloff, indoor/outdoor reverb.
+  - 3D audio with surface-based footsteps, distance falloff, indoor/outdoor reverb. *(Step 1.6: done with synthesised sounds (T-25); recorded sounds later.)*
 
 ### UX-002 — City ambience
 As a player, I want rain, traffic, distant music and neon hum so that the city feels alive.

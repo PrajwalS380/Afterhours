@@ -69,7 +69,7 @@ func material_for(kind: String) -> StandardMaterial3D:
 		return _materials[kind]
 	var m := StandardMaterial3D.new()
 	match kind:
-		"floor": m.albedo_color = Color("4a505e"); m.roughness = 0.35
+		"floor": m.albedo_color = Color("4a505e"); m.roughness = 0.22; m.metallic = 0.15   # rain-wet sheen (GFX-002)
 		"wall": m.albedo_color = Color("5c6476")
 		"crate": m.albedo_color = Color("8a7253")
 		"container_red": m.albedo_color = Color("8c3b35")
@@ -86,7 +86,7 @@ func material_for(kind: String) -> StandardMaterial3D:
 		"tower": m.albedo_color = Color("545b6b")
 		"club": m.albedo_color = Color("2a2236")
 		"market_hall": m.albedo_color = Color("6b6457")
-		"road": m.albedo_color = Color("26292f"); m.roughness = 0.25
+		"road": m.albedo_color = Color("26292f"); m.roughness = 0.12; m.metallic = 0.25
 		"water": m.albedo_color = Color("0a1424"); m.roughness = 0.05; m.metallic = 0.3
 		"rail": m.albedo_color = Color("3a3a3a")
 		"train": m.albedo_color = Color("9aa3b5"); m.emission_enabled = true; m.emission = Color("3de0ff"); m.emission_energy_multiplier = 0.3

@@ -40,6 +40,8 @@ func _ready() -> void:
 	_spawn_teams()
 	_spawn_loot()
 	_build_ui()
+	var all: Array = get_tree().get_nodes_in_group("players")
+	SceneFx.install(self, rig, player, all)
 
 
 func _physics_process(delta: float) -> void:

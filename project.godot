@@ -19,6 +19,8 @@ EventBus="*res://game/autoload/event_bus.gd"
 Settings="*res://game/autoload/settings.gd"
 BackendService="*res://game/autoload/backend_service.gd"
 NetService="*res://game/autoload/net_service.gd"
+Graphics="*res://game/autoload/graphics.gd"
+SoundBank="*res://game/audio/sound_bank.gd"
 
 [display]
 

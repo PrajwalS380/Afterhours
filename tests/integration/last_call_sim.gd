@@ -7,6 +7,9 @@ const Cmdline := preload("res://game/core/cmdline.gd")
 
 var _counts := {"downed": 0, "died": 0, "revived": 0, "picked": 0, "shots": 0, "hits": 0}
 var _causes := {}
+var _physics_ms_total := 0.0
+var _physics_samples := 0
+const PHYSICS_BUDGET_MS := 16.0   ## GFX-003: 12 bots + rules must fit well inside a 60 fps frame on CI
 var _ended := false
 
 
@@ -46,6 +49,8 @@ func _ready() -> void:
 	var limit := int((LastCallConfig.DURATION + 10.0) * 30.0)
 	for i in limit:
 		await get_tree().physics_frame
+		_physics_ms_total += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		_physics_samples += 1
 		if _ended:
 			return
 	print("LC SIM FAIL: match never ended")
@@ -65,6 +70,8 @@ func _report(lc: Node, results: Dictionary) -> void:
 	print("  causes: %s" % _causes)
 	for row in results.teams:
 		print("  #%d  $%d  %s" % [row.place, row.cash, " | ".join(row.members.map(func(m: Dictionary) -> String: return "%s: %s" % [m.name, m.status]))])
-	var ok: bool = extracted > 0 and _counts.hits > 0 and lc.rules.cut_sectors.size() > 0
+	var avg_ms := _physics_ms_total / maxf(_physics_samples, 1.0)
+	print("LC SIM performance: %.2f ms per physics tick on average (budget %.0f ms)" % [avg_ms, PHYSICS_BUDGET_MS])
+	var ok: bool = extracted > 0 and _counts.hits > 0 and lc.rules.cut_sectors.size() > 0 and avg_ms < PHYSICS_BUDGET_MS
 	print("LC SIM %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)
