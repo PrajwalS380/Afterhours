@@ -388,6 +388,7 @@ T-38 (20 s solo wait), T-39 (data export via clipboard), T-41 (docs-only PRs ski
 Same rules as before: ₹0 (free tools only), 18+ safety first, never sell advantage or access to people, decisions stay **Recommended**, one PR per task, and the app screen in the same PR (H-3 rules). Each task needs tests. Report each one in your status file.
 
 ## B-26 · Closed-beta invite codes (Stage 2 exit: "closed playtest with friends")
+**Status:** Done — PR #103
 - Admins create codes (`beta_code_create {uses, expires}`) and list or revoke them.
 - A new account must redeem a valid code (`beta_redeem {code}`) before `accountReady` is true.
 - Each tester can get a few personal codes to invite friends (propose how many).
