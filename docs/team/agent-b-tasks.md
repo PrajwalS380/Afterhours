@@ -306,6 +306,7 @@ Same rules: server side only, one PR each, Recommended defaults + questions in t
 Use proper error codes, `accountReady`, `isBlocked`, `hasBan` and the Trust Level limits everywhere.
 
 ## B-18 · AFK and leaver penalties (MM-009)
+**Status:** Done — PR #83
 Use the match report (`alive_s`, and players who left early). Light, fair rules: a warning first, then short matchmaking cool-downs for repeat leavers, which fade over time. Expose `my_restrictions`. Never punish disconnects that come back within the reconnect window (D-40). **The Lead calls your check from `find_match`:** export a pure `socMatchmakingBlock(nk, userId)` → `{blocked, until, reason}`.
 
 ## B-19 · Afterparty room (CON-001/002)

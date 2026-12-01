@@ -11,6 +11,7 @@
 //   date_cards_off: ["card_id", …]                  cards nobody is shown (D-123)
 //   prices:         {"item_id": 1…100000}            store prices in coins (test mode, D-124)
 //   match_coins:    {play, extract, first, second}  each 0…100; the 150-a-day cap from matches stays in code
+//   leaver:         {fade_days: 1…30, forgive_after: 1…20, cooldowns_min: [0…240, …] (1–8 steps)}  (B-18, D-128)
 //
 // Levels (XP) only show progress and unlock looks: nothing here can unlock social features or matchmaking advantages.
 
