@@ -64,6 +64,7 @@ func build(seed_value: int) -> void:
 	_rng.seed = seed_value
 	palette = Greybox.new(self)
 	_batch = GreyboxBatch.new(self, palette)
+	_batch.cell_size = 100.0   # draw in 100 m pieces so far pieces can be skipped/faded (GFX-005)
 	for id in RISK:
 		sector_neon[id] = _batch.chunk_material(id, "neon_pink")
 		sector_lights[id] = []

@@ -27,6 +27,8 @@ signal picked_up(item_id: String, amount: int)
 signal healed(kind: String)
 ## Left the match safely through an extraction (LAST CALL).
 signal extracted_out
+## A footstep (UX-001): surface "hard"/"metal", loudness 0–1 (sprint loud, crouch quiet).
+signal footstep(surface: String, loudness: float)
 
 ## Hit zones while standing: zone, box size, centre (feet at origin). Scaled down for crouch/downed.
 const HITBOXES := [
@@ -59,6 +61,7 @@ var reviving: PlayerBody = null      ## teammate this body is reviving right now
 var extracted := false               ## left the match safely (LAST CALL extraction)
 var interact_held := false           ## INTERACT held this tick (vault terminals, payphones)
 var carried_tags: Array[PlayerBody] = []   ## eliminated teammates' tags (Payphone Rescue)
+var _step_distance := 0.0
 var _prev_buttons := 0
 var _tick := 0
 var _revive_frame := -10             ## physics frame when a teammate last worked on reviving us
@@ -159,9 +162,28 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	elif not on_floor:
 		velocity.y -= Tuning.GRAVITY * dt
 
+	var before := global_position
 	move_and_slide()
+	_footsteps(before, downed_now)
 	if not downed_now and using_med == "":
 		_weapon_tick(cmd, pressed, dt)
+
+
+## One footstep every ~0.7 m on the ground (0.55 m sprinting). Containers ring like metal.
+func _footsteps(before: Vector3, downed_now: bool) -> void:
+	if not is_on_floor():
+		return
+	_step_distance += Vector2(global_position.x - before.x, global_position.z - before.z).length()
+	var stride := 0.55 if is_sprinting else 0.7
+	if _step_distance < stride:
+		return
+	_step_distance = 0.0
+	var loud := 1.0 if is_sprinting else (0.35 if stance == Stance.CROUCH or downed_now else 0.6)
+	var surface := "hard"
+	var floor_col := get_last_slide_collision()
+	if floor_col and floor_col.get_collider() is Node and str((floor_col.get_collider() as Node).name).contains("containers") and global_position.y > 2.0:
+		surface = "metal"
+	footstep.emit(surface, loud)
 
 
 # ---------------------------------------------------------------- health (CBT-004/005)

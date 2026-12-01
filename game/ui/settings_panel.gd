@@ -23,10 +23,15 @@ func _ready() -> void:
 	style.set_content_margin_all(28)
 	add_theme_stylebox_override("panel", style)
 
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(760, 600)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
-	add_child(box)
-	box.add_child(_label("Aim settings", 34))
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
+	box.add_child(_label("Aim settings", 30))
 
 	for s in SLIDERS:
 		var row := HBoxContainer.new()
@@ -73,6 +78,51 @@ func _ready() -> void:
 	invert.button_pressed = bool(Settings.get_value("controls", "gyro_invert_y"))
 	invert.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "gyro_invert_y", on))
 	box.add_child(invert)
+
+	box.add_child(_label("Graphics", 30))
+	var tiers := HBoxContainer.new()
+	tiers.add_theme_constant_override("separation", 10)
+	var tier_group := ButtonGroup.new()
+	var current_tier := str(Settings.get_value("graphics", "quality_tier"))
+	for t in [["auto", "Auto (%s)" % Graphics.tier_name(Graphics.detected)], ["low", "Low"], ["medium", "Medium"], ["high", "High"]]:
+		var b := Button.new()
+		b.text = t[1]
+		b.toggle_mode = true
+		b.button_group = tier_group
+		b.button_pressed = current_tier == t[0]
+		b.custom_minimum_size = Vector2(0, 60)
+		b.add_theme_font_size_override("font_size", 20)
+		var value: String = t[0]
+		b.pressed.connect(func() -> void:
+			Settings.set_value("graphics", "quality_tier", value)
+			Graphics.refresh())
+		tiers.add_child(b)
+	box.add_child(tiers)
+	var fps_row := HBoxContainer.new()
+	fps_row.add_theme_constant_override("separation", 10)
+	var fps_group := ButtonGroup.new()
+	var cap := int(Settings.get_value("graphics", "fps_cap"))
+	for f in [[0, "FPS: tier default"], [30, "30 FPS (cooler phone)"], [60, "60 FPS"]]:
+		var b := Button.new()
+		b.text = f[1]
+		b.toggle_mode = true
+		b.button_group = fps_group
+		b.button_pressed = cap == f[0]
+		b.custom_minimum_size = Vector2(0, 60)
+		b.add_theme_font_size_override("font_size", 20)
+		var v: int = f[0]
+		b.pressed.connect(func() -> void:
+			Settings.set_value("graphics", "fps_cap", v)
+			Graphics.refresh())
+		fps_row.add_child(b)
+	box.add_child(fps_row)
+	var perf := CheckButton.new()
+	perf.text = "Show performance (FPS, draw calls)"
+	perf.add_theme_font_size_override("font_size", 22)
+	perf.button_pressed = bool(Settings.get_value("graphics", "show_performance"))
+	perf.toggled.connect(func(on: bool) -> void: Settings.set_value("graphics", "show_performance", on))
+	box.add_child(perf)
+	box.add_child(_label("Detected: %s" % Graphics.detected_reason, 16))
 
 	var close := Button.new()
 	close.text = "Done"

@@ -6,7 +6,7 @@ const SETTINGS_PATH := "user://settings.cfg"
 
 ## Every setting must have a default here, so a missing or broken file never crashes the game.
 const DEFAULTS := {
-	"graphics": {"quality_tier": "auto"},
+	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false},
 	"audio": {"master_volume": 1.0},
 	"controls": {
 		"look_sensitivity": 1.0, "ads_look_sensitivity": 0.7, "camera_view": "tpp",

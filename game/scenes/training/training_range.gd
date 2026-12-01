@@ -30,6 +30,7 @@ func _ready() -> void:
 	_spawn_rack()
 	_spawn_player()
 	_build_ui()
+	SceneFx.install(self, rig, player, [player])
 
 
 func _process(_delta: float) -> void:

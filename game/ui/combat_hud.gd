@@ -31,6 +31,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hit_marker = HitMarker.new()
 	add_child(hit_marker)
+	add_child(PerfOverlay.new())
 	_weapon_label = _text(Vector2(0.17, 0.86), 26)
 	# Vertical lanes (top → centre): clock 0.06 · events 0.17 · hit info 0.23 · banner 0.29 · status 0.36 · message 0.42
 	_hit_label = _text(Vector2(0.5, 0.23), 24)

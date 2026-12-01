@@ -4,20 +4,20 @@
 As a player, I want the game to pick the right quality for my phone so that it runs smoothly.
 - Priority: P0 · Stage: 1
 - AC:
-  - Low (Compatibility renderer), Medium, High (Mobile renderer); auto-detect by GPU/RAM; manual override.
+  - Low (Compatibility renderer), Medium, High (Mobile renderer); auto-detect by GPU/RAM; manual override. *(Step 1.6: done with the T-24 deviation for Low.)*
 
 ### GFX-002 — Rain-night lighting
 As a player, I want realistic night lighting so that the city looks cinematic.
 - Priority: P0 · Stage: 1
 - AC:
-  - Baked GI/lightmaps, neon emissives, reflection probes for wet ground, fog; lightning flashes.
+  - Baked GI/lightmaps, neon emissives, reflection probes for wet ground, fog; lightning flashes. *(Step 1.6: neon, fog, rain, wet materials, lightning + thunder. Lightmaps/probes in the art pass, T-25.)*
 
 ### GFX-003 — Frame budgets
 As a player, I want stable frame rates so that combat is fair.
 - Priority: P0 · Stage: 1
 - AC:
   - Low 30 fps on reference low-end device; Medium 30/60; High 60.
-  - Performance test scene in CI captures frame time on headless where possible; device checks each release.
+  - Performance test scene in CI captures frame time on headless where possible; device checks each release. *(Step 1.6: CI checks simulation ms/tick in the full-match sim; in-game performance overlay for device checks.)*
 
 ### GFX-004 — Battery & heat
 As a player, I want the game not to overheat my phone so that I can play longer.
@@ -29,7 +29,7 @@ As a player, I want the game not to overheat my phone so that I can play longer.
 As the developer, I want LODs and occlusion culling so that big scenes run on phones.
 - Priority: P0 · Stage: 1
 - AC:
-  - LODs auto-generated in CI; occluders in map; draw calls budgeted per tier.
+  - LODs auto-generated in CI; occluders in map; draw calls budgeted per tier. *(Step 1.6: 100 m map pieces with tiered fade distances; LODs/occluders arrive with real meshes.)*
 
 ### GFX-006 — Texture compression & size
 As a player, I want a small download so that I don't waste data.
