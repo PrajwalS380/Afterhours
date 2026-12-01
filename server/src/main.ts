@@ -128,6 +128,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("afterparty_get", rpcAfterpartyGet);
   initializer.registerRpc("afterparty_react", rpcAfterpartyReact);
   initializer.registerRpc("afterparty_leave", rpcAfterpartyLeave);
+  // B-20: discovery modes and dating preferences.
+  initializer.registerRpc("discovery_get", rpcDiscoveryGet);
+  initializer.registerRpc("discovery_set", rpcDiscoverySet);
+  initializer.registerRpc("discovery_browse", rpcDiscoveryBrowse);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
