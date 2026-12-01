@@ -41,6 +41,8 @@ func _ready() -> void:
 	var crew_button := UiKit.button("Crew", 21, func() -> void: open_crew())
 	crew_button.add_theme_color_override("font_color", UiKit.CYAN)
 	tabs.add_child(crew_button)
+	var discover_button := UiKit.button("Discover", 21, func() -> void: open_discovery())   # B-20
+	tabs.add_child(discover_button)
 	body.add_child(tabs)
 	_message = UiKit.label("", 19, UiKit.MUTED)
 	body.add_child(_message)
@@ -186,6 +188,15 @@ func remove(user_id: String) -> void:
 ## Date invites and upcoming dates (B-14) open over this page.
 func open_dates() -> DatesScreen:
 	var d := DatesScreen.new()
+	d.api = api
+	add_child(d)
+	d.closed.connect(d.queue_free)
+	return d
+
+
+## Discovery (B-20) opens over this page.
+func open_discovery() -> DiscoveryScreen:
+	var d := DiscoveryScreen.new()
 	d.api = api
 	add_child(d)
 	d.closed.connect(d.queue_free)

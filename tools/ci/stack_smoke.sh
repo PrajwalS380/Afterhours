@@ -57,6 +57,11 @@ tools/ci/check_log.sh backend-smoke.log
 godot --headless --path . res://tests/integration/social_smoke.tscn -- --backend http://127.0.0.1:80 2>&1 | tee social-smoke.log
 grep -q "SOCIAL SMOKE PASS" social-smoke.log
 tools/ci/check_log.sh social-smoke.log
+# Every Stage 2 screen against the real server (store, trust, party, crews, reveal, dates, moderation, history):
+# catches a renamed field or changed reply shape that the unit tests' fake servers can't.
+godot --headless --path . res://tests/integration/contract_smoke.tscn -- --backend http://127.0.0.1:80 2>&1 | tee contract-smoke.log
+grep -q "CONTRACT SMOKE PASS" contract-smoke.log
+tools/ci/check_log.sh contract-smoke.log
 # A whole (short) online match through the real allocator and game server: both players must then see each
 # other in "recently played" — tickets → match report → Nakama → app (T-35, Agent B's B-3).
 TAG=$RANDOM

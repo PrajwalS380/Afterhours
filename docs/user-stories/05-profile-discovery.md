@@ -21,6 +21,7 @@ As a player, I want to choose Just Play, Friends or Open to Dating so that I con
 - AC:
   - Default Just Play; change any time; takes effect immediately.
   - Open to Dating requires selfie liveness (SAF-008) and accepting guidelines.
+  - *(B-20, server: modes, opt-in lists both ways, filters; Dating waits for selfie verification (D-130).)*
 
 ### PRO-004 — Dating preferences
 As an adult, I want to set my own gender identity, who I'm interested in, age range and region so that date connections only come from people who match both ways.
@@ -29,6 +30,7 @@ As an adult, I want to set my own gender identity, who I'm interested in, age ra
   - Inclusive options + self-describe; all fields private.
   - Two-way match required for date connections.
   - Preferences never shown to other players.
+  - *(B-20, server: private preferences, two-way match on gender, age range from the date of birth, region (D-130).)*
 
 ### PRO-005 — Privacy controls
 As a player, I want to control who sees my profile details so that I stay comfortable.
@@ -43,6 +45,7 @@ As a player, I want to see matches I played with a connection so that we remembe
 - Priority: P1 · Stage: 3
 - AC:
   - List of shared matches with result and highlights; visible only to the two players.
+  - *(B-21, server: `memory_book {with}` — shared matches from both histories, only the connected pair (D-131).)*
 
 ### PRO-007 — Online status
 As a player, I want to appear offline when I want so that I'm not disturbed.

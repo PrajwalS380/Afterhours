@@ -389,7 +389,7 @@ function socCanSendRequest(nk: nkruntime.Nakama, from: string, to: string): bool
     return true;
   }
   if (setting === "played_with") {
-    return socPlayedTogether(nk, to, from);
+    return socPlayedTogether(nk, to, from) || socDiscoveryAllowsRequest(nk, from, to);   // B-20: found in discovery
   }
   return false;
 }

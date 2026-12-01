@@ -55,6 +55,7 @@ As a player, I want to block all calls or set quiet hours so that I'm never dist
 - Priority: P0 · Stage: 3
 - AC:
   - Global off, per-contact off, quiet hours.
+  - *(B-24, server: `dnd_get/dnd_set`; silent notifications, date invites refused, `socCallAllowed` for future calls (D-134).)*
 
 ### PHN-009 — Push notifications for messages
 As a player, I want message and call notifications when the app is closed so that I don't miss my connections.

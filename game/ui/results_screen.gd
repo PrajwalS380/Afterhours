@@ -6,6 +6,7 @@ extends PanelContainer
 signal play_again
 signal back_to_menu
 signal people_requested
+signal afterparty_requested
 
 ## Online matches: show "People from this match" (connect, vouch, report — Step 2.7).
 var show_people := false
@@ -64,6 +65,7 @@ func show_results(results: Dictionary, you: String) -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	var choices := [["Play again", play_again], ["Menu", back_to_menu]]
 	if show_people:
+		choices.push_front(["Afterparty", afterparty_requested])   # B-19: a short room for the real players
 		choices.push_front(["People from this match", people_requested])
 	for b in choices:
 		var btn := Button.new()

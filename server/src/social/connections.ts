@@ -154,6 +154,7 @@ function socConnect(nk: nkruntime.Nakama, me: string, other: string, request: an
       v.items = socItems(v).filter(function (r: any) { return r.to !== me; });
     } },
   ]);
+  socMemoryConnected(nk, me, other);   // B-21: the Memory Book starts here
 }
 
 function rpcConnectionRespond(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
@@ -279,6 +280,7 @@ function socUnlink(nk: nkruntime.Nakama, a: string, b: string): void {
   socScrubNotifications(nk, a, b);   // B-7: nothing left that points at each other
   socScrubNotifications(nk, b, a);
   socRevealForget(nk, a, b);          // CON-008: removal resets the reveal level and shared numbers (B-13)
+  socMemoryForget(nk, a, b);          // B-21: the Memory Book goes too
   socDatesForget(nk, a, b);           // and ends any dates and invites between them (B-14)
 }
 

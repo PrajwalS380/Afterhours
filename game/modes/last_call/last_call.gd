@@ -290,6 +290,11 @@ func _on_match_ended(results: Dictionary) -> void:
 		_layer.add_child(people)
 		people.closed.connect(people.queue_free)
 		people.party_formed.connect(_to_menu))
+	_results.afterparty_requested.connect(func() -> void:
+		var room := AfterpartyScreen.new()
+		room.match_id = client.match_id()
+		_layer.add_child(room)
+		room.closed.connect(room.queue_free))
 	_results.play_again.connect(func() -> void:
 		if online:
 			_to_menu()

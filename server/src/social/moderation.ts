@@ -343,6 +343,8 @@ function rpcMyRestrictions(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
         appeal: b.appeal ? appeals[b.appeal] || "open" : "" };
     }),
     warnings: socItems(socRead(nk, me, "warnings")),
+    matchmaking: socMatchmakingBlock(nk, me),   // B-18: ban or leaver cool-down
+    leaver: socLeaverSummary(nk, me),
   });
 }
 

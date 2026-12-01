@@ -25,6 +25,7 @@ var _level := 0
 var _username := ""
 var _page: Control                   ## a social page open over the menu (profile, connections…)
 var api = SocialApi.new()
+var _side: VBoxContainer             ## top-left under the logo: event banner (B-25) and challenges (B-22)
 
 
 func _ready() -> void:
@@ -82,6 +83,11 @@ func _build_ui() -> void:
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	tag.autowrap_mode = TextServer.AUTOWRAP_OFF
 	brand.add_child(tag)
+	_side = VBoxContainer.new()
+	_side.position = Vector2(32, 118)
+	_side.custom_minimum_size = Vector2(440, 0)
+	_side.add_theme_constant_override("separation", 8)
+	add_child(_side)
 
 	# Bottom-right: PLAY + mode.
 	var play_box := VBoxContainer.new()
@@ -295,6 +301,7 @@ func _set_me(name: String) -> void:
 		_start_alerts()
 		_load_level()
 		_load_coins()
+		_load_challenges()
 
 
 ## Coin counter on the Store button (ECO-001).
@@ -314,6 +321,39 @@ func open_store() -> StoreScreen:
 	screen.api = api
 	_show_page(screen)
 	screen.closed.connect(_close_page)
+	screen.balance_changed.connect(_show_coins)
+	return screen
+
+
+## Today's challenges (PRG-003, Agent B's B-22): a small card with up to 3 daily goals; tap for all of them.
+var challenges_card: PanelContainer
+
+
+func _load_challenges() -> void:
+	if not api.has_method("challenges_get"):   # test fakes of older lobby tests
+		return
+	var r: Dictionary = await api.challenges_get()
+	if not r.ok or not is_inside_tree():
+		return
+	if is_instance_valid(challenges_card):
+		challenges_card.queue_free()
+	challenges_card = UiKit.card()
+	var col := VBoxContainer.new()
+	challenges_card.add_child(col)
+	col.add_child(UiKit.label("Today's challenges", 18, UiKit.NEON))
+	for l in ChallengesScreen.summary_lines(r.data):
+		col.add_child(UiKit.label(l, 16, UiKit.TEXT))
+	col.add_child(UiKit.button("All challenges", 18, open_challenges))
+	_side.add_child(challenges_card)
+
+
+func open_challenges() -> ChallengesScreen:
+	var screen := ChallengesScreen.new()
+	screen.api = api
+	_show_page(screen)
+	screen.closed.connect(func() -> void:
+		_close_page()
+		_load_challenges())
 	screen.balance_changed.connect(_show_coins)
 	return screen
 

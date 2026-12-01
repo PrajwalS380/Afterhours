@@ -187,13 +187,18 @@ function socChemistryFromMatch(nk: nkruntime.Nakama, players: SocRosterPlayer[],
       }
       const pts = socChemPoints(a, b, events);
       const both = a.extracted && b.extracted;
-      const edit = function (other: string) {
+      let before: { [key: string]: number } | null = null;   // B-21: milestones for the Memory Book
+      let after: { [key: string]: number } | null = null;
+      const edit = function (other: string, record: boolean) {
         return function (v: { [key: string]: any }) {
           v.pairs = v.pairs || {};
           const p = v.pairs[other] || { pts: 0, at: now, matches: 0, extractions: 0, since: now, seen: [] };
           const seen: string[] = socIsArray(p.seen) ? p.seen : [];
           if (seen.indexOf(matchId) >= 0) {
             return;   // already counted (the game server retried)
+          }
+          if (record) {
+            before = { percent: socChemPercent(socChemDecayed(p, now)), matches: Number(p.matches || 0), extractions: Number(p.extractions || 0) };
           }
           p.pts = socChemDecayed(p, now) + pts;
           p.at = now;
@@ -203,12 +208,18 @@ function socChemistryFromMatch(nk: nkruntime.Nakama, players: SocRosterPlayer[],
           p.seen = seen.slice(-5);
           v.pairs[other] = p;
           socTrimPairs(v);
+          if (record) {
+            after = { percent: socChemPercent(p.pts), matches: p.matches, extractions: p.extractions };
+          }
         };
       };
       socUpdate(nk, [
-        { userId: a.user_id, key: "chemistry", edit: edit(b.user_id) },
-        { userId: b.user_id, key: "chemistry", edit: edit(a.user_id) },
+        { userId: a.user_id, key: "chemistry", edit: edit(b.user_id, true) },
+        { userId: b.user_id, key: "chemistry", edit: edit(a.user_id, false) },
       ]);
+      if (before && after) {
+        socMemoryMilestones(nk, a.user_id, b.user_id, before, after);
+      }
       pairs++;
     }
   }

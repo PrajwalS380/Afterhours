@@ -123,6 +123,29 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("crew_chat_history", rpcCrewChatHistory);
   // B-17: data export (social/export.ts)
   initializer.registerRpc("account_export", rpcAccountExport);
+  // B-19: Afterparty room after a match (opt-in, fixed emotes only).
+  initializer.registerRpc("afterparty_join", rpcAfterpartyJoin);
+  initializer.registerRpc("afterparty_get", rpcAfterpartyGet);
+  initializer.registerRpc("afterparty_react", rpcAfterpartyReact);
+  initializer.registerRpc("afterparty_leave", rpcAfterpartyLeave);
+  // B-20: discovery modes and dating preferences.
+  initializer.registerRpc("discovery_get", rpcDiscoveryGet);
+  initializer.registerRpc("discovery_set", rpcDiscoverySet);
+  initializer.registerRpc("discovery_browse", rpcDiscoveryBrowse);
+  // B-21: Memory Book / shared history.
+  initializer.registerRpc("memory_book", rpcMemoryBook);
+  // B-22: daily and weekly challenges.
+  initializer.registerRpc("challenges_get", rpcChallengesGet);
+  initializer.registerRpc("challenge_claim", rpcChallengeClaim);
+  initializer.registerRpc("challenge_reroll", rpcChallengeReroll);
+  // B-23: grievance tracking (IT Rules 2021).
+  initializer.registerRpc("grievance_submit", rpcGrievanceSubmit);
+  initializer.registerRpc("grievance_list", rpcGrievanceList);
+  initializer.registerRpc("mod_grievances_list", rpcModGrievancesList);
+  initializer.registerRpc("mod_grievance_update", rpcModGrievanceUpdate);
+  // B-24: do-not-disturb and quiet hours.
+  initializer.registerRpc("dnd_get", rpcDndGet);
+  initializer.registerRpc("dnd_set", rpcDndSet);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.

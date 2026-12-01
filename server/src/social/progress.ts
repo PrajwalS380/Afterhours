@@ -50,12 +50,13 @@ const RANK_TITLES: any[][] = [[1, "Rookie"], [6, "Pro"], [11, "Elite"], [21, "Ma
 
 // D-115: numbers a real LAST CALL match can't produce (12 players, 16 minutes, watchdog 25 minutes).
 const SANE: { [field: string]: number } = {
-  eliminations: 11, downs: 30, revives: 30, cash: 100000, alive_s: 1500, duration_s: 1500, teams: 50,
+  eliminations: 11, downs: 30, revives: 30, cash: 100000, alive_s: 1500, duration_s: 1500, teams: 50, afk_s: 1500,
 };
 
 interface SocResult {
   user_id: string; team: number; placement: number; extracted: boolean; eliminations: number; downs: number;
   revives: number; cash: number; alive_s: number;
+  left?: boolean; afk_s?: number;   // B-18: optional, from the game server (see leaver.ts)
 }
 
 // XP needed to go from `level` to the next one (D-113): 400, 550, 700, … (+150 each level). Tunable (D-127).
@@ -132,9 +133,15 @@ function socParseResults(req: { [key: string]: any }, players: SocRosterPlayer[]
     if (!extracted && cash > 0) {
       throw socError("Impossible value: cash", 3);          // Cash only counts when carried out
     }
+    const aliveS = socWholeNumber(p.alive_s, "alive_s");
+    const left = p.left === true;
+    const afkS = p.afk_s === undefined || p.afk_s === null ? 0 : socWholeNumber(p.afk_s, "afk_s");
+    if (afkS > aliveS || (left && extracted)) {
+      throw socError("Impossible value: " + (left && extracted ? "left" : "afk_s"), 3);   // B-18
+    }
     results.push({ user_id: players[i].user_id, team: players[i].team, placement: placement, extracted: extracted,
       eliminations: socWholeNumber(p.eliminations, "eliminations"), downs: socWholeNumber(p.downs, "downs"),
-      revives: socWholeNumber(p.revives, "revives"), cash: cash, alive_s: socWholeNumber(p.alive_s, "alive_s") });
+      revives: socWholeNumber(p.revives, "revives"), cash: cash, alive_s: aliveS, left: left, afk_s: afkS });
   }
   // Two teams can't share a place.
   const used: { [place: string]: string } = {};
@@ -260,6 +267,8 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
   for (let i = 0; i < parsed.results.length; i++) {
     if (freshIds[parsed.results[i].user_id]) {
       socMatchCoins(nk, parsed.results[i], matchId, now);   // B-15: free coins, once per match, daily cap
+      socLeaverMatch(nk, parsed.results[i], matchId, now);   // B-18: leaver / AFK strike, or a clean match
+      socChallengesFromMatch(nk, parsed.results[i], events, now);   // B-22: daily / weekly challenges
     }
   }
   return fresh;   // false when every player already had this match (a retried report)

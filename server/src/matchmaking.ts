@@ -31,6 +31,10 @@ function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     throw Error("Confirm your age and accept the terms first.");
   }
   socRequireNoBan(nk, me, "matchmaking");   // B-11
+  const block = socMatchmakingBlock(nk, me);   // B-18 (H-2): leaver / AFK cool-down; the message says when it ends
+  if (block.blocked) {
+    throw socError(block.message, 9);
+  }
   for (let attempt = 0; ; attempt++) {
     const found = nk.storageRead([{ collection: MM, key: MM_QUEUE, userId: SYSTEM_USER }]);
     const q = found.length > 0 ? socPlain(found[0].value) : {};
@@ -85,7 +89,8 @@ function mmGroupOf(nk: nkruntime.Nakama, me: string): { id: string; members: str
     if ((p.ready || {})[members[i]] !== true) {
       throw socError("Everyone in your party must tap Ready first.", 9);
     }
-    if (members[i] !== me && (!accountReady(nk, members[i]) || hasBan(nk, members[i], "matchmaking"))) {
+    if (members[i] !== me && (!accountReady(nk, members[i]) || hasBan(nk, members[i], "matchmaking") ||
+        socMatchmakingBlock(nk, members[i]).blocked)) {
       throw socError("Your partner can't play right now.", 9);
     }
   }
