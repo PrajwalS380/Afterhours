@@ -140,8 +140,11 @@ function socAddMatch(v: { [key: string]: any }, me: { user_id: string; team: num
     }
   }
   matches.push({ id: matchId, at: now });
-  for (let i = 0; i < players.length; i++) {
-    const other = players[i];
+  // Opponents first, teammates last: when a big match (more than 50 people) is trimmed, your teammates stay.
+  const ordered = players.filter(function (p) { return p.team !== me.team; })
+    .concat(players.filter(function (p) { return p.team === me.team; }));
+  for (let i = 0; i < ordered.length; i++) {
+    const other = ordered[i];
     if (other.user_id === me.user_id) {
       continue;
     }

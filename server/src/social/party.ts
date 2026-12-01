@@ -247,31 +247,56 @@ function formDuos(entries: SocQueueEntry[], options?: { [key: string]: any }): {
     }
   }
   // Longest-waiting first, so nobody waits forever; each takes the closest allowed partner.
-  solos.sort(function (a, b) { return b.waited_s - a.waited_s || a.mmr - b.mmr; });
+  // Fast for big queues (10,000 players): solos are sorted by rating once and kept in a linked list, so each search
+  // only walks outward from the player's own place, over players still waiting, until the allowed gap is passed.
+  const order = solos.slice().sort(function (a, b) { return b.waited_s - a.waited_s || a.mmr - b.mmr; });
+  const byMmr = solos.slice().sort(function (a, b) { return a.mmr - b.mmr; });
+  const pos: { [id: string]: number } = {};
+  const prev: number[] = [];
+  const next: number[] = [];
+  for (let i = 0; i < byMmr.length; i++) {
+    pos[byMmr[i].id] = i;
+    prev.push(i - 1);
+    next.push(i + 1 < byMmr.length ? i + 1 : -1);
+  }
+  const unlink = function (i: number) {
+    if (prev[i] >= 0) { next[prev[i]] = next[i]; }
+    if (next[i] >= 0) { prev[next[i]] = prev[i]; }
+  };
   const used: { [id: string]: boolean } = {};
-  for (let i = 0; i < solos.length; i++) {
-    const a = solos[i];
+  const fits = function (a: SocQueueEntry, b: SocQueueEntry): boolean {
+    return Math.abs(a.mmr - b.mmr) <= Math.min(gapFor(a.waited_s), gapFor(b.waited_s)) &&
+      a.blocked.indexOf(b.members[0]) < 0 && b.blocked.indexOf(a.members[0]) < 0;
+  };
+  for (let i = 0; i < order.length; i++) {
+    const a = order[i];
     if (used[a.id]) {
       continue;
     }
+    const me = pos[a.id];
+    const limit = gapFor(a.waited_s);
+    let left = prev[me];
+    let right = next[me];
     let best: SocQueueEntry | null = null;
-    for (let j = 0; j < solos.length; j++) {
-      const b = solos[j];
-      if (j === i || used[b.id]) {
-        continue;
+    // Walk outward, always taking the nearer side first, so the first fitting player is the closest one.
+    while (left >= 0 || right >= 0) {
+      const gl = left >= 0 ? a.mmr - byMmr[left].mmr : Infinity;
+      const gr = right >= 0 ? byMmr[right].mmr - a.mmr : Infinity;
+      if (Math.min(gl, gr) > limit) {
+        break;
       }
-      const gap = Math.abs(a.mmr - b.mmr);
-      const allowed = Math.min(gapFor(a.waited_s), gapFor(b.waited_s));
-      if (gap > allowed || a.blocked.indexOf(b.members[0]) >= 0 || b.blocked.indexOf(a.members[0]) >= 0) {
-        continue;
+      const pick = gl <= gr ? left : right;
+      if (fits(a, byMmr[pick])) {
+        best = byMmr[pick];
+        break;
       }
-      if (!best || gap < Math.abs(a.mmr - best.mmr)) {
-        best = b;
-      }
+      if (pick === left) { left = prev[left]; } else { right = next[right]; }
     }
     if (best) {
       used[a.id] = true;
       used[best.id] = true;
+      unlink(me);
+      unlink(pos[best.id]);
       duos.push({ members: [a.members[0], best.members[0]], mmr: (a.mmr + best.mmr) / 2 });
     }
   }

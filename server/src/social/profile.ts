@@ -372,7 +372,8 @@ function socCanSee(nk: nkruntime.Nakama, viewer: string, owner: string, level: s
     return true;
   }
   if (level === "connections") {
-    return socAreConnected(nk, owner, viewer);
+    // Connections are always mutual, so read the VIEWER's list: a popular player's long list isn't read on every view.
+    return socAreConnected(nk, viewer, owner);
   }
   return false;
 }
