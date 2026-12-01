@@ -164,6 +164,7 @@ the game-server and client side; tell the Lead the payload formats in the status
 **Tests:** `social_notifications.test.js`.
 
 ## B-8 · Match results → XP, levels, hidden MMR, match history
+**Status:** Done — PR #56
 **Stories:** PRG-001, PRG-006, PRG-008 (`15-progression.md`); MM-002 fair matches (`07-matchmaking-party.md`).
 
 **Build:**

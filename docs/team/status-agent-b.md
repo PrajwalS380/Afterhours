@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-01 — B-8 Match results, XP, levels, hidden MMR, history
+- **Done** (PR #56).
+  - `progress_get` → `{xp, level, rank, level_xp, next_level_xp, matches}` (never the MMR);
+  - `match_history {user_id?, before?}` → `{matches: [{match_id, mode, at, placement, teams, extracted, eliminations, downs, revives, cash, xp, teammates: [{user_id, username}]}], more}`;
+  - `profile_get` now shows the real `level` and `rank`.
+- **Payload for the Lead:** nothing new. `game/net/match_report.gd` already sends everything B-8 needs: `teams`, `duration_s`, and per player `placement`, `extracted`, `eliminations`, `downs`, `revives`, `cash`, `alive_s`, `near_partner_s`. Rules the report must follow:
+  - teammates share one `placement`, and two teams never share one;
+  - `cash` > 0 only when `extracted` is true;
+  - whole numbers; eliminations ≤ 11; `alive_s` and `duration_s` ≤ 1500.
+  - A report breaking any rule is refused whole (code 3).
+- **Decisions proposed (Recommended):** D-113 (XP table and level curve), D-114 (hidden MMR), D-115 (report checks, last 50 matches).
+- **Questions for the owner:**
+  1. Does the XP table feel right? A good extraction with 2 kills and 2 revives ≈ 700 XP; 5 kills but last place ≈ 235.
+  2. Level 5 after ~7 good matches (~2–3 hours of play). OK?
+- **For the Lead:** a level-up screen (compare `level` before and after the match).
+
 ## 2026-12-01 — B-7 Notifications center
 - **Done** (PR #54).
   - `notifications_list` → `{items: [{id, type, at, read, from?: {user_id, username, avatar_id}, data}], unread, groups: {type: n}}`.
