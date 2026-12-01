@@ -14,3 +14,12 @@ signal net_latency_changed(latency_ms: int)
 
 ## A player setting changed. `key` is "section/key", e.g. "graphics/quality_tier".
 signal settings_changed(key: String, value: Variant)
+
+## Android back (button or edge-swipe gesture). The app never quits on its own: scenes decide (a match
+## opens its settings, the start menu asks for a second press).
+signal back_requested
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		back_requested.emit()

@@ -34,6 +34,7 @@ var _next_shooter_id := 1
 
 
 func _ready() -> void:
+	EventBus.back_requested.connect(_on_back)
 	var g := Greybox.new(self)
 	g.night_environment()
 	_build_yard(g)
@@ -249,6 +250,14 @@ func _build_ui() -> void:
 	_score_label.position.y = 14
 	_score_label.add_theme_font_size_override("font_size", 22)
 	_layer.add_child(_score_label)
+
+
+## Android back / edge swipe: open the settings panel instead of quitting; back again closes it.
+func _on_back() -> void:
+	if _settings == null:
+		_open_settings()
+	elif _settings.visible:
+		_settings.closed.emit()
 
 
 func _open_settings() -> void:

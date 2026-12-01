@@ -36,6 +36,8 @@ var _grain: NoiseTexture2D
 
 
 func _ready() -> void:
+	EventBus.back_requested.connect(func() -> void:   # Android back: leave the test
+		get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn"))
 	var args := Cmdline.current()
 	quick = args.has("quick")
 	_shots = not quick or args.has("shots")
