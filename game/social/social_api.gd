@@ -153,6 +153,24 @@ func report(target: String, category: String, note := "", match_id := "") -> Dic
 	return await _rpc("report_player", {"target": target, "category": category, "note": note, "match_id": match_id})
 
 
+# ---------------------------------------------------------------- trust, account notices, my data (B-12, B-11, B-17)
+
+func trust_get() -> Dictionary:
+	return await _rpc("trust_get")
+
+
+func my_restrictions() -> Dictionary:
+	return await _rpc("my_restrictions")
+
+
+func appeal_submit(ban_id: String, text: String) -> Dictionary:
+	return await _rpc("appeal_submit", {"ban_id": ban_id, "text": text})
+
+
+func account_export() -> Dictionary:
+	return await _rpc("account_export")
+
+
 # ---------------------------------------------------------------- coins and store (Agent B's B-15, test mode)
 
 func wallet_get() -> Dictionary:
