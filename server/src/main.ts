@@ -120,6 +120,8 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("crew_edit", rpcCrewEdit);
   initializer.registerRpc("crew_chat_send", rpcCrewChatSend);
   initializer.registerRpc("crew_chat_history", rpcCrewChatHistory);
+  // B-17: data export (social/export.ts)
+  initializer.registerRpc("account_export", rpcAccountExport);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
