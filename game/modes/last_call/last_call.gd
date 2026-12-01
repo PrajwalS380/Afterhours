@@ -86,6 +86,11 @@ func _ready() -> void:
 # ---------------------------------------------------------------- online (Step 1.7)
 
 func _start_online() -> void:
+	BackendService.presence = "in_match"
+	BackendService.send_presence()
+	tree_exiting.connect(func() -> void:
+		BackendService.presence = "online"
+		BackendService.send_presence())
 	client = ClientMatch.new()
 	add_child(client)
 	var layer := CanvasLayer.new()

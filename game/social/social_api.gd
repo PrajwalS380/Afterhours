@@ -1,0 +1,84 @@
+class_name SocialApi
+extends RefCounted
+## The app's door to the social server functions Agent B built (server/src/social/, docs/team/).
+## Every call returns {ok: true, data: …} or {ok: false, error: "readable message"}; screens show the error.
+## Screens take an object with these same methods, so tests can pass a fake instead.
+
+const VIBES := ["chill", "tryhard", "night owl", "talker"]
+const VISIBILITY := ["everyone", "connections", "nobody"]
+const REQUESTS_FROM := ["everyone", "played_with", "nobody"]
+const REPORT_CATEGORIES := ["harassment", "sexual_content", "hate", "scam", "underage", "cheating", "impersonation", "other"]
+
+
+func signed_in() -> bool:
+	return BackendService.status == BackendService.Status.CONNECTED and BackendService.session_token != ""
+
+
+# ---------------------------------------------------------------- profile (PRO-001/005/007, ACC-006)
+
+func profile_get(user_id := "") -> Dictionary:
+	return await _rpc("profile_get", {} if user_id == "" else {"user_id": user_id})
+
+
+func profile_update(fields: Dictionary) -> Dictionary:
+	return await _rpc("profile_update", fields)
+
+
+func username_check(name: String) -> Dictionary:
+	return await _rpc("username_check", {"name": name})
+
+
+func username_set(name: String) -> Dictionary:
+	return await _rpc("username_set", {"name": name})
+
+
+func privacy_set(fields: Dictionary) -> Dictionary:
+	return await _rpc("privacy_set", fields)
+
+
+func presence_update(status: String) -> Dictionary:
+	return await _rpc("presence_update", {"status": status})
+
+
+# ---------------------------------------------------------------- connections (CON-004…008) and recent (CON-007)
+
+func connection_request(target: String, match_id := "") -> Dictionary:
+	return await _rpc("connection_request", {"target": target} if match_id == "" else {"target": target, "match_id": match_id})
+
+
+func connection_respond(request_id: String, accept: bool) -> Dictionary:
+	return await _rpc("connection_respond", {"request_id": request_id, "accept": accept})
+
+
+func connection_list() -> Dictionary:
+	return await _rpc("connection_list")
+
+
+func connection_requests_incoming() -> Dictionary:
+	return await _rpc("connection_requests_incoming")
+
+
+func connection_remove(target: String) -> Dictionary:
+	return await _rpc("connection_remove", {"target": target})
+
+
+func recently_played() -> Dictionary:
+	return await _rpc("recently_played")
+
+
+# ---------------------------------------------------------------- safety (SAF-001/002/003)
+
+func block(target: String) -> Dictionary:
+	return await _rpc("block_player", {"target": target})
+
+
+func unblock(target: String) -> Dictionary:
+	return await _rpc("unblock_player", {"target": target})
+
+
+func report(target: String, category: String, note := "", match_id := "") -> Dictionary:
+	return await _rpc("report_player", {"target": target, "category": category, "note": note, "match_id": match_id})
+
+
+func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
+	return await BackendService.call_rpc_ex(name, payload)
