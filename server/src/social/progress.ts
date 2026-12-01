@@ -218,7 +218,7 @@ function socMmrOf(nk: nkruntime.Nakama, userId: string): { mmr: number; matches:
 
 // Applies a checked report to every human's progress (called from match_result). Safe to repeat.
 function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results: SocResult[] }, rawEvents: any,
-                         matchId: string, mode: string, now: number): void {
+                         matchId: string, mode: string, now: number): boolean {
   const events = socIsArray(rawEvents) ? rawEvents.slice(0, 500) : [];
   const mmrOf: { [id: string]: { mmr: number; matches: number } } = {};
   for (let i = 0; i < parsed.results.length; i++) {
@@ -226,6 +226,7 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
   }
   const deltas = socMmrChanges(parsed.results, parsed.teams, mmrOf);
   const edits: SocEdit[] = [];
+  let fresh = false;
   for (let i = 0; i < parsed.results.length; i++) {
     const r = parsed.results[i];
     const xp = socMatchXp(r, parsed.teams, events);
@@ -238,6 +239,7 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
           return;   // already counted (the game server retried)
         }
       }
+      fresh = true;
       v.xp = Number(v.xp || 0) + xp.total;
       v.mmr = (v.mmr === undefined ? MMR_START : Number(v.mmr)) + deltas[r.user_id];
       v.mmrMatches = Number(v.mmrMatches || 0) + 1;
@@ -249,6 +251,7 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
     } });
   }
   socUpdate(nk, edits);
+  return fresh;   // false when every player already had this match (a retried report)
 }
 
 function rpcProgressGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {

@@ -154,6 +154,12 @@ test("threats and underage hints are reported (underage is urgent); 'how old are
   assert.strictEqual(urgent.length, 1);
   assert.strictEqual(urgent[0].priority, "urgent");
   assert.ok(logs.some((l) => String(l[0]).indexOf("URGENT") >= 0));
+  // SAF-013 fast path (B-11): saying it themselves pauses their social features until a moderator decides.
+  assert.throws(() => send(D, A, "hello"), /account restriction/);
+  const r = call("my_restrictions", D).bans[0];
+  assert.strictEqual(r.feature, "social");
+  assert.strictEqual(r.pending_review, true);
+  sandbox.socRemoveBan(nk, D, r.ban_id);   // a moderator lifts it (here: directly)
   send(D, A, "i know where you live");
   assert.strictEqual(reports().filter((r) => r.target === D && r.category === "harassment").length, 1);
   assert.ok(JSON.stringify(logs).indexOf("i am 16") < 0, "message text never logged");

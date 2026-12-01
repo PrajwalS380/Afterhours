@@ -71,6 +71,19 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("config_set", rpcConfigSet);
   initializer.registerRpc("config_rollback", rpcConfigRollback);
   initializer.registerRpc("analytics_day", rpcAnalyticsDay);
+  // B-11: moderation backend (social/moderation.ts). mod_* need an admin (liveops.ts).
+  initializer.registerRpc("mod_reports_list", rpcModReportsList);
+  initializer.registerRpc("mod_report_resolve", rpcModReportResolve);
+  initializer.registerRpc("mod_warn", rpcModWarn);
+  initializer.registerRpc("mod_ban", rpcModBan);
+  initializer.registerRpc("mod_unban", rpcModUnban);
+  initializer.registerRpc("mod_appeals_list", rpcModAppealsList);
+  initializer.registerRpc("mod_appeal_decide", rpcModAppealDecide);
+  initializer.registerRpc("mod_audit_list", rpcModAuditList);
+  initializer.registerRpc("mod_metrics", rpcModMetrics);
+  initializer.registerRpc("mod_purge_deleted", rpcModPurgeDeleted);
+  initializer.registerRpc("my_restrictions", rpcMyRestrictions);
+  initializer.registerRpc("appeal_submit", rpcAppealSubmit);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.

@@ -58,6 +58,7 @@ function rpcChatSend(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
   if (isBlocked(nk, me, to) || !socAreConnected(nk, me, to)) {
     throw socError("You can only message your connections.", 7);   // same answer when blocked: nothing to learn
   }
+  socRequireNoBan(nk, me, "chat");   // B-11
   socRateLimit(nk, me, "chat_minute", CHAT_PER_MINUTE, 60 * 1000, "Slow down a little.");
   socRateLimit(nk, me, "chat_day", CHAT_PER_DAY, SOC_DAY_MS, "You've sent a lot of messages today.");
 
@@ -124,6 +125,7 @@ function socAutoReport(nk: nkruntime.Nakama, logger: nkruntime.Logger, from: str
     recent.push({ cat: cat, at: now });
     if (cat === "underage") {
       logger.warn("URGENT automatic report (underage hint in chat) — review within the fast-path time limit");
+      socUnderageSignal(nk, from, "system", id);   // SAF-013: they said it themselves → social features paused (B-11)
     }
   }
   if (writes.length > 0) {

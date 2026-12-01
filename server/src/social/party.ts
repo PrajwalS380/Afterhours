@@ -62,6 +62,7 @@ function rpcPartyInvite(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const me = requireUser(ctx);
   socRequireReady(nk, me);   // B-0: account gate
   const target = targetFrom(payload, me);
+  socRequireNoBan(nk, me, "matchmaking");   // B-11
   if (isBlocked(nk, me, target) || !(socAreConnected(nk, me, target) || socRecentTeammate(nk, me, target))) {
     throw socError("You can invite your connections and recent teammates.", 7);
   }
@@ -125,6 +126,7 @@ function rpcPartyAccept(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const me = requireUser(ctx);
   socRequireReady(nk, me);   // B-0: account gate
   const id = String(parseJson(payload).invite_id || "");
+  socRequireNoBan(nk, me, "matchmaking");   // B-11
   const now = socNow();
   const inv = socItems(socRead(nk, me, "party_invites")).filter(function (it: any) {
     return it.id === id && now - Number(it.at) < PARTY_INVITE_MS;
@@ -191,6 +193,7 @@ function rpcPlayAgain(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   const me = requireUser(ctx);
   socRequireReady(nk, me);   // B-0: account gate
   const target = targetFrom(payload, me);
+  socRequireNoBan(nk, me, "matchmaking");   // B-11
   const history: any[] = socRead(nk, me, "progress").history || [];
   const last = history.length > 0 ? history[history.length - 1] : null;
   const lastMates: string[] = last && socIsArray(last.teammates) ? last.teammates : [];

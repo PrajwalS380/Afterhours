@@ -206,6 +206,7 @@ the game-server and client side; tell the Lead the payload formats in the status
 **Tests:** `social_liveops.test.js`.
 
 ## B-11 · Moderation backend: admin actions, feature bans, appeals, safety metrics
+**Status:** Done — PR #63
 **Stories:** SAF-009, SAF-010, SAF-011, SAF-013, LIVE-003.
 
 **Build:**

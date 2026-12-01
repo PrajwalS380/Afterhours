@@ -49,8 +49,8 @@ function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     logger.warn("match_result refused: %s", String((e as any).message || e));
     throw e;
   }
-  if (parsed) {
-    socApplyResults(nk, parsed, req.events, matchId, mode, now);   // XP, MMR, match history (one human is enough)
+  if (parsed && socApplyResults(nk, parsed, req.events, matchId, mode, now)) {   // XP, MMR, match history (B-8)
+    socMetric(nk, now, function (v) { v.matches = Number(v.matches || 0) + 1; });   // reports per 1,000 matches (B-11)
   }
   if (players.length < 2) {
     return JSON.stringify({ ok: true, stored: 0 });   // nobody to remember

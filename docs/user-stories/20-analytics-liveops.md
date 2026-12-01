@@ -19,6 +19,7 @@ As the owner, I want reports per 1,000 matches and response times so that I know
 - Priority: P0 · Stage: 3
 - AC:
   - Dashboard in admin console.
+  - *(Agent B, B-11: numbers ready — `mod_metrics {day}` (reports per 1,000 matches, by reason, hours to first action, actions, appeals) (D-119).)*
 
 ### LIVE-004 — Remote config
 As the owner, I want to change tuning and events without an app update so that live ops are fast.
