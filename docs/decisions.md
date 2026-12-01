@@ -99,6 +99,7 @@ Status key:
 | G4 | Monetization on | After retention data from closed beta | Price points, membership, store live. |
 
 ## Change history
+- 2026-12-01 — Step 1.10: art test corner built for the realism half of G1 (D-43).
 - 2026-12-01 — Step 1.9: D-43 recommended (how gate G1 is judged: speed bars + art test corner). Look test added (GFX-007).
 - 2026-12-01 — Step 1.8b: D-42 recommended (3 on-device button layouts, editor in Settings).
 - 2026-12-01 — Step 1.8a: D-41 recommended (prone, slide, vault/mantle numbers; ladders postponed), T-29 delegated (movement state in prediction).
