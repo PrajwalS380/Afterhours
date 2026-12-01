@@ -10,7 +10,7 @@ As a new player, I want a short guided tutorial so that I learn movement, shooti
 As a player, I want a range to practice weapons and sensitivity so that I improve.
 - Priority: P0 · Stage: 1
 - AC:
-  - All weapons and attachments, moving targets, distance markers, DPS readout.
+  - All weapons and attachments, moving targets, distance markers, DPS readout. *(Step 1.1: greybox range with distance markers, cover, ramp and crouch tunnel; targets/weapons in Step 1.2.)*
 
 ### SP-003 — LAST CALL vs Bots
 As a player, I want to practice the real mode against bots so that I learn the map without pressure.

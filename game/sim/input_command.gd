@@ -1,0 +1,57 @@
+class_name InputCommand
+extends RefCounted
+## One physics tick of player intent (T-19).
+## Offline, the local player applies it directly. From Step 1.3 the same bytes go to the
+## authoritative server, which applies the SAME rule (PlayerBody.apply_command) — so offline
+## and online movement can never drift apart. Sent 30×/s, so it stays tiny (15 bytes).
+
+enum Flag { JUMP = 1, CROUCH = 2, SPRINT = 4 }
+
+var tick := 0
+var move := Vector2.ZERO   ## x = right, y = forward, each -1..1
+var yaw := 0.0             ## body facing, radians
+var pitch := 0.0           ## look up/down, radians
+var buttons := 0
+
+
+func is_held(button: int) -> bool:
+	return buttons & button != 0
+
+
+## Rounds `move` to what the network can carry, so the local prediction uses exactly
+## the values the server will see.
+func quantize() -> void:
+	move = Vector2(_dq(_q(move.x)), _dq(_q(move.y)))
+
+
+func to_bytes() -> PackedByteArray:
+	var b := StreamPeerBuffer.new()
+	b.put_u32(tick)
+	b.put_8(_q(move.x))
+	b.put_8(_q(move.y))
+	b.put_float(yaw)
+	b.put_float(pitch)
+	b.put_u8(buttons)
+	return b.data_array
+
+
+static func from_bytes(data: PackedByteArray) -> InputCommand:
+	var b := StreamPeerBuffer.new()
+	b.data_array = data
+	var cmd := InputCommand.new()
+	cmd.tick = b.get_u32()
+	var mx := b.get_8()
+	var my := b.get_8()
+	cmd.move = Vector2(_dq(mx), _dq(my))
+	cmd.yaw = b.get_float()
+	cmd.pitch = b.get_float()
+	cmd.buttons = b.get_u8()
+	return cmd
+
+
+static func _q(v: float) -> int:
+	return clampi(roundi(clampf(v, -1.0, 1.0) * 127.0), -127, 127)
+
+
+static func _dq(v: int) -> float:
+	return float(v) / 127.0

@@ -54,6 +54,14 @@ func _build_ui() -> void:
 	_status_label = _make_label("", 18, COLOR_STATUS)
 	box.add_child(_status_label)
 
+	var training := Button.new()
+	training.text = "Training Range"
+	training.custom_minimum_size = Vector2(420, 96)
+	training.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	training.add_theme_font_size_override("font_size", 34)
+	training.pressed.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn"))
+	box.add_child(training)
+
 	_connect_button = Button.new()
 	_connect_button.text = "Connect to dev server"
 	_connect_button.custom_minimum_size = Vector2(360, 72)   # big enough for a thumb

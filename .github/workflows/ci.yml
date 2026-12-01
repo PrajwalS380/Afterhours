@@ -63,7 +63,7 @@ jobs:
       - name: Unit tests
         run: |
           set -o pipefail
-          godot --headless --path . res://tests/test_runner.tscn 2>&1 | tee tests.log
+          godot --headless --fixed-fps 30 --path . res://tests/test_runner.tscn 2>&1 | tee tests.log
           tools/ci/check_log.sh tests.log
 
       - name: Boot smoke test (runs the real first screen for 120 frames)
@@ -71,6 +71,11 @@ jobs:
           godot --headless --path . --quit-after 120 2>&1 | tee boot.log
           tools/ci/check_log.sh boot.log
           grep -q "AFTERHOURS boot:" boot.log || { echo "::error::Boot screen did not start"; exit 1; }
+
+      - name: Training Range smoke test (150 frames)
+        run: |
+          godot --headless --path . res://game/scenes/training/training_range.tscn --quit-after 150 2>&1 | tee range.log
+          tools/ci/check_log.sh range.log
 
       - name: Export debug APK
         run: |

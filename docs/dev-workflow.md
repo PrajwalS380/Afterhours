@@ -45,6 +45,8 @@ Goal: the owner builds AFTERHOURS from an Android phone. No PC assumed.
 
 ## Testing strategy
 - **Unit tests:** a small built-in runner (`tests/test_runner.tscn`, T-12) runs headless in CI; GUT re-evaluated in Stage 1.
+- **Training Range smoke test:** CI runs the Training Range scene for 150 frames and fails on any error.
+- **Screenshots:** Claude renders scenes on a virtual screen (software Vulkan) to check the look before you install (`tests/tools/screenshot.tscn`).
 - **Boot smoke test:** CI runs the real first screen for 120 frames and fails on any script error.
 - **Nakama module tests:** the TypeScript server module is compiled and its functions run against fake Nakama objects (`server/test/`).
 - **Full stack test:** CI starts Postgres + Nakama + game server + Caddy with throwaway secrets and runs the real Stage 0 path end to end (`tools/ci/stack_smoke.sh`).

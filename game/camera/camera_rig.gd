@@ -1,0 +1,72 @@
+class_name CameraRig
+extends Node3D
+## Player camera with two views, chosen by the player (D-32):
+##   TPP — over the right shoulder, pulled in by walls so it never goes through them.
+##   FPP — at the eyes; the player's own body is hidden.
+## The rig follows the body's *interpolated* transform, so it is smooth at any frame rate
+## even though the game simulates at 30 ticks per second.
+
+enum View { TPP, FPP }
+
+const TPP_DISTANCE := 3.0
+const TPP_SHOULDER := Vector3(0.65, 0.5, 0.0)   ## right of and above the eyes: keeps the screen centre clear
+const EYE_EASE := 12.0           ## how fast the camera follows crouch/stand height changes
+const OWN_BODY_RENDER_LAYER := 2
+
+var view: View = View.TPP
+var yaw := 0.0
+var pitch := 0.0
+var target: PlayerBody:
+	set(value):
+		target = value
+		if is_node_ready() and target:
+			_arm.clear_excluded_objects()
+			_arm.add_excluded_object(target.get_rid())
+			_eye = target.eye_height()
+
+var _eye := 1.62
+
+@onready var _pivot: Node3D = $Pivot
+@onready var _arm: SpringArm3D = $Pivot/SpringArm3D
+@onready var camera: Camera3D = $Pivot/SpringArm3D/Camera3D
+
+
+func _ready() -> void:
+	top_level = true
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_arm.collision_mask = 1   # world only; players never push the camera
+	if target:
+		target = target   # run the setter now that children exist
+	set_view(view)
+
+
+func set_view(new_view: View) -> void:
+	view = new_view
+	if not is_node_ready():
+		return
+	if view == View.TPP:
+		_arm.spring_length = TPP_DISTANCE
+		_arm.position = TPP_SHOULDER
+		camera.cull_mask = 0xFFFFF
+	else:
+		_arm.spring_length = 0.0
+		_arm.position = Vector3(0.0, 0.0, -0.08)
+		camera.cull_mask = 0xFFFFF & ~(1 << (OWN_BODY_RENDER_LAYER - 1))
+
+
+func toggle_view() -> void:
+	set_view(View.FPP if view == View.TPP else View.TPP)
+
+
+func view_name() -> String:
+	return View.keys()[view]
+
+
+func _process(delta: float) -> void:
+	if target == null:
+		return
+	_eye = lerpf(_eye, target.eye_height(), clampf(EYE_EASE * delta, 0.0, 1.0))
+	var feet := target.get_global_transform_interpolated().origin
+	global_position = feet + Vector3(0.0, _eye, 0.0)
+	rotation = Vector3(0.0, yaw, 0.0)
+	_pivot.rotation = Vector3(pitch, 0.0, 0.0)
