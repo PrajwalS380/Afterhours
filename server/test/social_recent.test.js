@@ -40,6 +40,8 @@ const nk = {
   },
   storageList: () => ({ objects: [] }),
   storageDelete: (keys) => keys.forEach((x) => { delete store[k(x)]; }),
+  hmacSha256Hash: (input, key) => require("crypto").createHmac("sha256", key).update(input).digest(),
+  base64UrlEncode: (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
   uuidv4: () => "aaaaaaaa-0000-0000-0000-" + String(++n).padStart(12, "0"),
   accountUpdateId: () => {},
 };
@@ -51,7 +53,25 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const as = (uid) => ({ env: {}, node: "t", userId: uid });
 const call = (name, uid, body) => JSON.parse(rpc[name](as(uid), logger, nk, JSON.stringify(body || {})));
-const server = (body) => JSON.parse(rpc.match_roster({ env: {}, node: "t" }, logger, nk, JSON.stringify(body)));
+// Match reports identify players by signed tickets (T-35). Tests describe players by user id; like find_match and
+// the game server, this signs each one's ticket for the match token before sending.
+const TICKET_SECRET = "test-game-server-secret";
+const SERVER_CTX = { env: { GAME_SERVER_TOKEN: TICKET_SECRET }, node: "t" };
+const ticketFor = (uid, token) => uid + "." + require("crypto").createHmac("sha256", TICKET_SECRET)
+  .update("ticket|" + uid + "|" + token).digest("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const withTickets = (body) => {
+  const token = body.token || "tok-" + body.match_id;
+  const t = (id) => ticketFor(String(id), token);
+  const players = Array.isArray(body.players) ? body.players.map((p) => {
+    if (!p || typeof p !== "object" || p.user_id === undefined) return p;
+    const copy = { ...p, ticket: t(p.user_id) };
+    delete copy.user_id;
+    return copy;
+  }) : body.players;
+  const events = Array.isArray(body.events) ? body.events.map((e) => ({ ...e, by: t(e.by), for: t(e.for) })) : body.events;
+  return { ...body, token, players, events };
+};
+const server = (body) => JSON.parse(rpc.match_roster(SERVER_CTX, logger, nk, JSON.stringify(withTickets(body))));
 const later = (ms) => { sandbox.__now += ms; };
 const recent = (uid) => call("recently_played", uid).players;
 const who = (uid) => recent(uid).map((p) => p.user_id);
@@ -67,9 +87,32 @@ test("match_roster is for game servers only and checks its input", () => {
   assert.throws(() => server({ match_id: "m 1", players: [] }), /Bad match id/);
   assert.throws(() => server({ match_id: "x".repeat(65), players: [] }), /Bad match id/);
   assert.throws(() => server({ match_id: "m1", mode: "dating", players: [] }), /Unknown mode/);
-  assert.throws(() => server({ match_id: "m1" }), /No players/);
+  assert.throws(() => server({ match_id: "m1" }), /No valid players/);
   assert.throws(() => server({ match_id: "m1", players: new Array(101).fill({ user_id: A }) }), /Too many/);
   assert.throws(() => rpc.recently_played({ env: {}, node: "t" }, logger, nk, "{}"), /Sign in/);
+});
+
+test("players are identified only by signed tickets (T-35): bare ids, forged or other-match tickets are ignored", () => {
+  const send = (body) => JSON.parse(rpc.match_roster(SERVER_CTX, logger, nk, JSON.stringify(body)));
+  // A bare user_id is never trusted, even with a valid token.
+  assert.throws(() => send({ match_id: "t1", token: "tok", players: [{ user_id: A, team: 0 }, { user_id: B, team: 1 }] }), /No valid players/);
+  // A forged signature, a ticket for another match, or a swapped user are all dropped.
+  const forged = A + ".not-a-real-signature";
+  const otherMatch = ticketFor(B, "another-token");
+  const swapped = C + ticketFor(A, "tok").slice(A.length);
+  assert.throws(() => send({ match_id: "t1", token: "tok", players: [{ ticket: forged, team: 0 }, { ticket: otherMatch, team: 1 },
+    { ticket: swapped, team: 2 }] }), /No valid players/);
+  // Without the game-server secret, no ticket is valid.
+  assert.throws(() => JSON.parse(rpc.match_roster({ env: {}, node: "t" }, logger, nk, JSON.stringify({ match_id: "t1", token: "tok",
+    players: [{ ticket: ticketFor(A, "tok"), team: 0 }] }))), /No valid players/);
+  // Valid tickets count; a mixed report keeps only the valid players; events with unknown tickets are dropped.
+  const r = send({ match_id: "t2", token: "tok2", players: [{ ticket: ticketFor(A, "tok2"), team: 0 }, { ticket: ticketFor(C, "tok2"), team: 0 },
+    { ticket: forged, team: 1 }, { user_id: D, team: 1 }], events: [{ type: "revive", by: ticketFor(A, "tok2"), for: forged }] });
+  assert.deepStrictEqual(r, { ok: true, stored: 2 });
+  assert.deepStrictEqual(recent(A).map((p) => p.user_id), [C]);
+  assert.deepStrictEqual(recent(D), [], "D was only named by a bare id");
+  for (const key of Object.keys(store)) delete store[key];   // start the remaining tests clean
+  [A, B, C, D].forEach((id, i) => call("username_set", id, { name: "recent" + i }));
 });
 
 test("each human remembers teammates and opponents; bots are never stored", () => {

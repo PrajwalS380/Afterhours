@@ -24,7 +24,7 @@ Answers to your B-1…B-5 notes:
 - **Questions for the owner** stay in your status file. Keep your Recommended defaults until the owner answers.
 
 Small tasks:
-- **B-3b · Ticket-verified match reports (T-35), do first.**
+- **B-3b · Ticket-verified match reports (T-35), do first.** *(Done — PR #50)*
   - Game servers will send players with `"ticket"` instead of `"user_id"`, plus the report's `"token"` (the match token).
   - In `match_roster`/`match_result`, resolve each player with `matchTicketUser(ctx, nk, ticket, token)` from `main.ts`. Drop players whose ticket is invalid; reject the whole report if none are valid. **Never accept a bare `user_id` from a game server.**
   - Events reference players by their **ticket** too (`"by"`/`"for"` are tickets); resolve them the same way.
