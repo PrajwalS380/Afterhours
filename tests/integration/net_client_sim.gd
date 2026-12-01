@@ -24,7 +24,7 @@ func _ready() -> void:
 	add_child(_client)
 	_client.joined.connect(_on_joined)
 	_client.hit_confirmed.connect(func(_s: Dictionary) -> void: _hits += 1)
-	NetService.connect_to_server(str(args.get("host", "127.0.0.1")), int(args.get("port", 7792)), str(args.get("token", "")))
+	NetService.connect_to_server(str(args.get("host", "127.0.0.1")), int(args.get("port", 7792)), str(args.get("token", "")), NetService.cert_from_args(args))
 	get_tree().create_timer(_seconds).timeout.connect(_finish)
 
 

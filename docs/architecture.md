@@ -82,6 +82,7 @@ Status: **Delegated** (owner: "Tech stack you decide"). Re-checked at gate G1. S
 - Google Play Billing via Godot's official Android billing plugin → Nakama validates receipts server-side → wallet ledger credit. Refunds via Play Real-time Developer Notifications revoke coins.
 
 ### 4.8 Anti-cheat
+- Game traffic encrypted with DTLS; phones pin each server's certificate from `find_match` (T-32).
 - Server authority (biggest win), movement/rate sanity checks, damage only from server, encrypted session tokens, **Play Integrity API** check at login, replay/telemetry flags, report-driven review.
 
 ### 4.9 Observability

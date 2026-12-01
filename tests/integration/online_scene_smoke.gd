@@ -13,7 +13,7 @@ func _ready() -> void:
 	var args := Cmdline.current()
 	var seconds := float(args.get("seconds", 30))
 	NetService.player_name = str(args.get("name", "Charlie"))
-	NetService.connect_to_server("127.0.0.1", int(args.get("port", 7792)), str(args.get("token", "")))
+	NetService.connect_to_server("127.0.0.1", int(args.get("port", 7792)), str(args.get("token", "")), NetService.cert_from_args(args))
 	LastCallScript.online_next = true
 	_lc = LastCallScene.instantiate()
 	add_child(_lc)

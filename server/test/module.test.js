@@ -58,7 +58,8 @@ console.log(`MODULE TESTS: ${passed} passed`);
   const server = (extra) => ({ env: { MATCH_HUMANS: "2" }, node: "t" });
   const player = (uid) => ({ env: { MATCH_HUMANS: "2" }, node: "t", userId: uid });
   const hb = (id, state, players) => JSON.parse(registered.rpc.server_heartbeat(server(), logger, nk,
-    JSON.stringify({ id: id, host: "dev.example", port: 7777, state: state, players: players || 0 })));
+    JSON.stringify({ id: id, host: "dev.example", port: 7777, state: state, players: players || 0, cert: CERT })));
+  const CERT = "-----BEGIN CERTIFICATE-----\nMIIBfake\n-----END CERTIFICATE-----\n";
 
   test("heartbeat registers a server with no match yet", () => assert.deepStrictEqual(hb("gs-1", "idle"), {}));
   test("players can't call the server heartbeat", () => {
@@ -70,6 +71,11 @@ console.log(`MODULE TESTS: ${passed} passed`);
     first = JSON.parse(registered.rpc.find_match(player("u1"), logger, nk, ""));
     assert.strictEqual(first.host, "dev.example");
     assert.ok(first.token.length >= 16);
+    assert.strictEqual(first.cert, CERT, "phones get the server's certificate to pin (DTLS, T-32)");
+  });
+  test("junk instead of a certificate is dropped", () => {
+    registered.rpc.server_heartbeat(server(), logger, nk, JSON.stringify({ id: "gs-9", host: "h", state: "in_match", cert: "<script>" }));
+    assert.strictEqual(nk.storageRead([{ collection: "game_servers", key: "gs-9" }])[0].value.cert, "");
   });
   test("the server learns its token on the next heartbeat", () => {
     const r = hb("gs-1", "lobby", 1);

@@ -27,13 +27,18 @@ for _ in $(seq 1 60); do
   sleep 0.5
 done
 grep -q "SERVER READY" "$LOG" || { echo "::error::server never became ready"; exit 1; }
+CERT="$(sed -n 's/^SERVER CERT //p' "$LOG")"
+[[ -n "$CERT" ]] || { echo "::error::server printed no certificate (DTLS, T-32)"; exit 1; }
 
 run_client() {
   godot --headless --path . res://tests/integration/net_smoke.tscn -- \
-    --host 127.0.0.1 --port "$PORT" --token "$1" --expect "$2" 2>&1 | tee -a client.log | grep -E "NET SMOKE|ERROR"
+    --host 127.0.0.1 --port "$PORT" --token "$1" --expect "$2" "${@:3}" 2>&1 | tee -a client.log | grep -E "NET SMOKE|ERROR"
 }
-run_client "$GAME_SERVER_TOKEN" ok
-run_client "wrong-token" reject
+run_client "$GAME_SERVER_TOKEN" ok --cert-b64 "$CERT"
+run_client "wrong-token" reject --cert-b64 "$CERT"
+run_client "$GAME_SERVER_TOKEN" reject --wrong-cert        # a fake server's certificate is refused
+run_client "$GAME_SERVER_TOKEN" reject                     # unencrypted clients can't talk to it
 grep -q "reason=token" "$LOG" || { echo "::error::server did not log the token rejection"; exit 1; }
-tools/ci/check_log.sh "$LOG"
+grep -q "TLS handshake error" "$LOG" || { echo "::error::server did not refuse the unencrypted client"; exit 1; }
+ALLOW_TLS_ERRORS=1 tools/ci/check_log.sh "$LOG"
 echo "Server smoke test passed."

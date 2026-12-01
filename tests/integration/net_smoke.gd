@@ -17,7 +17,7 @@ func _ready() -> void:
 	EventBus.net_latency_changed.connect(_on_latency)
 	EventBus.net_status_changed.connect(_on_status)
 	get_tree().create_timer(TIMEOUT_S).timeout.connect(_on_timeout)
-	NetService.connect_to_server(str(args.get("host", "127.0.0.1")), int(args.get("port", 7777)), str(args.get("token", "")))
+	NetService.connect_to_server(str(args.get("host", "127.0.0.1")), int(args.get("port", 7777)), str(args.get("token", "")), NetService.cert_from_args(args))
 
 
 func _on_latency(ms: int) -> void:

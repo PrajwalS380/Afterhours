@@ -122,3 +122,11 @@ func test_lag_compensation_hits_where_the_shooter_saw_the_target() -> void:
 		shooter.apply_command(late, DT))
 	assert_near(target.vitals.health, hp, 0.001, "older than 200 ms: no rewind, the shot misses the moved target")
 	world.free()
+
+
+func test_certificate_helpers_for_test_tools() -> void:
+	var made := NetService.cert_from_args({"wrong-cert": true})
+	assert_true(made.begins_with("-----BEGIN CERTIFICATE-----"), "a fresh (wrong) certificate for rejection tests")
+	var b64 := Marshalls.utf8_to_base64(made)
+	assert_eq(NetService.cert_from_args({"cert-b64": b64}), made, "the printed certificate round-trips")
+	assert_eq(NetService.cert_from_args({}), "", "no certificate = unencrypted (local tests only)")

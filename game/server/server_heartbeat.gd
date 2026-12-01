@@ -58,7 +58,8 @@ func _process(delta: float) -> void:
 func _beat() -> void:
 	_busy = true
 	var players := host_match._seat_of.size() if host_match.started else host_match._lobby.size()
-	var payload := JSON.stringify({"id": server_id, "host": public_host, "port": port, "state": state(), "players": players})
+	var payload := JSON.stringify({"id": server_id, "host": public_host, "port": port, "state": state(), "players": players,
+		"cert": NetService.server_cert_pem})
 	var http := HTTPRequest.new()
 	http.timeout = 5.0
 	add_child(http)
