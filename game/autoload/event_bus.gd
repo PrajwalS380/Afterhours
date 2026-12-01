@@ -19,6 +19,9 @@ signal settings_changed(key: String, value: Variant)
 ## opens its settings, the start menu asks for a second press).
 signal back_requested
 
+## A gunshot or footsteps the local player can hear (UX-003): where, "gunshot" or "step", 0..1 loudness.
+signal sound_heard(pos: Vector3, kind: String, loudness: float)
+
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
