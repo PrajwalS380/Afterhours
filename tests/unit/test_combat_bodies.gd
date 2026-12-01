@@ -168,3 +168,19 @@ func test_bots_are_marked_as_bots() -> void:
 	brain.setup(bot, 1)
 	assert_true(bot.is_bot, "bots never enter social features (MM-003)")
 	brain.queue_free()
+
+
+func test_bot_vaults_a_low_wall_in_its_way() -> void:
+	await _world_reset()
+	_box(Vector3(0, 0.5, -4), Vector3(30, 1.0, 0.3))   # 1 m wall across the way, no gap
+	var bot := _body(1, Vector3(0, 0, 0), 31)
+	var brain := BotBrain.new()
+	_world.add_child(brain)
+	brain.setup(bot, 5)
+	brain.order_move(Vector3(0, 0, -12))
+	for i in 8 * 30:
+		await get_tree().physics_frame
+		if bot.global_position.z < -6.0:
+			break
+	brain.queue_free()
+	assert_true(bot.global_position.z < -6.0, "bot got past the wall (z %.2f)" % bot.global_position.z)
