@@ -80,6 +80,12 @@ func _build() -> void:
 		actions.add_child(UiKit.button("Message", 20, func() -> void: chat_requested.emit(uid, name)))
 	elif profile.get("can_request", false):
 		actions.add_child(UiKit.button("Connect", 20, func() -> void: await connect_to()))
+	actions.add_child(UiKit.button("History", 20, func() -> void:
+		var h := MatchHistoryScreen.new()
+		h.api = api
+		h.user_id = uid
+		add_child(h)
+		h.closed.connect(h.queue_free)))
 	actions.add_child(UiKit.button("Block", 20, func() -> void: open_dialog(true)))
 	actions.add_child(UiKit.button("Report", 20, func() -> void: open_dialog(false)))
 

@@ -62,6 +62,11 @@ func _build() -> void:
 		change.disabled = true
 		change.text = "Next change on %s" % Time.get_date_string_from_unix_time(next / 1000)
 	name_row.add_child(change)
+	name_row.add_child(UiKit.button("Match history", 20, func() -> void:
+		var h := MatchHistoryScreen.new()
+		h.api = api
+		add_child(h)
+		h.closed.connect(h.queue_free)))
 	_body.add_child(name_card)
 
 	_body.add_child(UiKit.section("My vibe (up to 3)"))

@@ -87,6 +87,8 @@ func _ready() -> void:
 # ---------------------------------------------------------------- online (Step 1.7)
 
 func _start_online() -> void:
+	_progress_before = {}
+	_remember_progress()   # to show XP earned / level-up after the match
 	BackendService.presence = "in_match"
 	BackendService.send_presence()
 	tree_exiting.connect(func() -> void:
@@ -277,6 +279,8 @@ func _on_match_ended(results: Dictionary) -> void:
 	_results.show_people = online and BackendService.status == BackendService.Status.CONNECTED
 	_layer.add_child(_results)
 	_results.show_results(results, "You")
+	if online:
+		_show_match_progress()
 	_results.people_requested.connect(func() -> void:
 		var people := AfterMatchScreen.new()
 		people.match_id = client.match_id()
@@ -288,6 +292,38 @@ func _on_match_ended(results: Dictionary) -> void:
 		else:
 			get_tree().reload_current_scene.call_deferred())
 	_results.back_to_menu.connect(_to_menu)
+
+
+var _progress_before := {}
+
+
+func _remember_progress() -> void:
+	var r: Dictionary = await SocialApi.new().progress_get()
+	if r.ok:
+		_progress_before = r.data
+
+
+## After an online match: wait for the server to count it, then show the XP earned and any level-up.
+func _show_match_progress() -> void:
+	if _progress_before.is_empty():
+		return
+	var api := SocialApi.new()
+	for attempt in 8:
+		await get_tree().create_timer(2.0).timeout
+		if not is_inside_tree() or _results == null:
+			return
+		var r: Dictionary = await api.progress_get()
+		if r.ok and int(r.data.get("matches", 0)) > int(_progress_before.get("matches", 0)):
+			_results.show_progress(progress_text(_progress_before, r.data))
+			return
+
+
+static func progress_text(before: Dictionary, after: Dictionary) -> String:
+	var gained := int(after.get("xp", 0)) - int(before.get("xp", 0))
+	var text := "+%d XP" % gained
+	if int(after.get("level", 0)) > int(before.get("level", 0)):
+		text += " · Level up! Lv %d" % int(after.level)
+	return text
 
 
 func _name(n: Node) -> String:
