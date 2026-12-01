@@ -92,4 +92,170 @@ There is no UI in these tasks: the Lead builds the screens later.
 **Tests:** `server/test/social_delete.test.js`.
 
 ---
-*Next tasks will be added here by the Lead.*
+## Working non-stop
+After B-5, continue straight into B-6 … B-17 **in order** without waiting for the owner:
+- If a task needs an owner decision, build it with your proposed **Recommended** default and list the question in `status-agent-b.md`. Don't stop.
+- If a task truly can't proceed (needs the Lead or a paid service), write why in the status file, skip it, and take the next one.
+- If the whole board is done, propose new tasks in `status-agent-b.md` (from `docs/user-stories/`, server side only), then harden your work:
+  - fuzz tests of every RPC with bad or oversized payloads;
+  - storage-size limits;
+  - simple speed tests with 10,000 fake users.
+
+Everything below is server-side TypeScript in `server/src/social/`, tested in `server/test/social_*.test.js`. Game
+servers report to Nakama with the runtime HTTP key (no user id), like `server_heartbeat` in `main.ts`. The Lead wires
+the game-server and client side; tell the Lead the payload formats in the status file.
+
+## B-6 · Text chat between connections (+ team/match chat rules)
+**Stories:** PHN-002, PHN-003 (`13-phone.md`); SAF-004/005/006 wiring (`03-safety-moderation.md`); D-44.
+
+**Build:**
+- 1-to-1 chat only between **connections**: `chat_send {to, text}`, `chat_history {with, before?}`, `chat_threads`.
+- Messages are stored by the server, capped in length, and the history is capped per pair.
+- Every message runs through `safetyCheck`:
+  - contact shield ON for now (Trust Levels come in B-12);
+  - the receiver's filter setting applies (store it with the B-1 privacy settings);
+  - scam warning flag shown to the receiver;
+  - threats, sexual harassment, underage hints and scams are copied into the moderator queue as evidence.
+- Blocks and mutes are respected, plus a per-sender rate limit.
+- Write a pure function `teamChatAllowed(text)` the Lead can reuse for in-match free chat later.
+
+**Tests:** `social_chat.test.js`.
+
+## B-7 · Notifications center
+**Story:** HUB-005 (`06-hub-lobby.md`).
+
+**Build:**
+- Server-created notifications: connection request/accepted, new message, report outcome ("we took action"), vouch received.
+- `notifications_list`, `notifications_read`.
+- Kept 30 days, at most 200 per player; nothing from blocked users.
+- Use Nakama storage; don't depend on push services, which need paid or extra setup.
+
+**Tests:** `social_notifications.test.js`.
+
+## B-8 · Match results → XP, levels, hidden MMR, match history
+**Stories:** PRG-001, PRG-006, PRG-008 (`15-progression.md`); MM-002 fair matches (`07-matchmaking-party.md`).
+
+**Build:**
+- `match_result` RPC for game servers. Extend or merge with B-3's roster payload so the game server sends **one** report per match.
+- Per-player data: placement, extraction, eliminations, downs, revives, cash, time.
+- **XP** from playing well and helping teammates, not only from kills. No XP or reward ever comes from social actions (CON-009).
+- **Hidden MMR** (simple Elo/Glicko-style; propose the maths), never shown to players.
+- **Match history:** last 30 matches per player.
+- Bots never get data. The anti-cheat sanity checks are yours (impossible numbers → reject and log).
+
+**Decisions:** propose the XP table and level curve as Recommended.
+**Tests:** `social_progress.test.js`.
+
+## B-9 · Party up and play again (server side)
+**Stories:** MM-004, MM-005, MM-001 (`07-matchmaking-party.md`).
+
+**Build:**
+- Party of up to 2 for LAST CALL duos: `party_invite`, `party_accept`, `party_leave`, `party_get`. Only connections or recent teammates may invite; blocks respected; invites expire.
+- "Play again" offer to your last teammate (both must accept).
+- A **pure function** that, given parties plus solo players, forms duos: parties stay together; solos are paired with strangers; MMR is roughly balanced (B-8).
+- The Lead plugs that function into `find_match`, so don't edit `main.ts`. Describe it in the status file.
+
+**Tests:** `social_party.test.js`.
+
+## B-10 · Analytics events, remote config, feature flags
+**Stories:** LIVE-001, LIVE-004, LIVE-007 (`20-analytics-liveops.md`).
+
+**Build:**
+- `track {events: [...]}`:
+  - whitelisted event names and fields only;
+  - no personal data and no free text;
+  - batches capped;
+  - stored as **daily counters** (aggregates), not raw rows, so the free database stays small.
+- `config_get`: remote config and feature flags for the client, from a storage object only the server can write. Include a percentage rollout by user id hash.
+
+**Decisions:** propose the event list as Recommended.
+**Tests:** `social_liveops.test.js`.
+
+## B-11 · Moderation backend: admin actions, feature bans, appeals, safety metrics
+**Stories:** SAF-009, SAF-010, SAF-011, SAF-013, LIVE-003.
+
+**Build:**
+- **Admins** = user ids listed in a server-only storage object (the owner adds them later). There's no UI here; RPCs only:
+  - `mod_reports_list` (urgent first)
+  - `mod_report_resolve`
+  - `mod_ban {user, feature: chat|connections|voice|matchmaking|all, days}`
+  - `mod_unban`
+  - `mod_appeals_list`
+  - `mod_appeal_decide`
+- **Players:** `appeal_submit` (one per ban). Report outcome notices go through B-7 (no details about the other person).
+- **Enforcement:** add a `hasBan(nk, user, feature)` check to every social RPC you own. The Lead adds it to block/report and matchmaking.
+- **Audit log** of every moderator action.
+- **Safety metrics:** daily counters (reports by category, time to first action, bans).
+
+**Tests:** `social_moderation.test.js`.
+
+## B-12 · Trust Level and limits that scale with it
+**Stories:** TRU-002 (`12-trust-chemistry-reveal.md`); SAF-007.
+
+**Build:**
+- Trust Level 0–5, computed on the server from account age, matches played, vouches received (B-4), reports **upheld** (not just filed) and bans.
+- Plug it into B-2's limits and B-6's contact shield. The shield turns off only at Level 5 **and** with mutual consent (PHN-007 rules come in B-13).
+
+**Decisions:** propose the formula as Recommended, explained simply.
+**Tests:** `social_trust_level.test.js`.
+
+## B-13 · Reveal levels engine + number sharing (server rules only)
+**Stories:** TRU-005, TRU-006, TRU-008 (`12-trust-chemistry-reveal.md`); PHN-007 (`13-phone.md`).
+
+**Build:**
+- **Per-pair reveal state:**
+  - each level needs **both** people to opt in;
+  - either can "hide again" at any time, which takes effect instantly for both;
+  - first name only from level 1 (the real name is stored server-side, readable only through this engine).
+- **Number sharing:** both opt in, both Trust Level 5, and a cooling-off time. Until then numbers stay shielded.
+- **Not here:** photos (TRU-007) need file storage, which may add cost. Skip it and list it for the owner.
+
+**Tests:** `social_reveal.test.js`.
+
+## B-14 · Date invites (server side)
+**Stories:** DATE-001, DATE-003, DATE-004 (`14-date-night.md`).
+
+**Build:**
+- `date_invite {to, spot}` only between connections with Chemistry above a threshold you propose (B-4). Blocks, bans and rate limits apply.
+- Accept, decline and expiry.
+- `date_end` — either person, instantly, no reason needed, no penalty, with an optional report shortcut.
+- Conversation-game prompts as data (a server-owned list, served by RPC): 18+ but respectful, nothing explicit. Write 60 starter prompts in English and Hinglish.
+
+**Tests:** `social_dates.test.js`.
+
+## B-15 · Wallet and cosmetic store (test mode only, no real money)
+**Stories:** ECO-001, ECO-002, ECO-005, ECO-006, ECO-007 (`16-economy-store.md`).
+
+**Build:**
+- Append-only **ledger** (every coin change is a row; the balance is the sum, cached).
+- Free coins from B-8 match results, with daily caps.
+- Cosmetic catalogue as server data (fictional items); `store_buy` with soft coins only.
+- **No-pay-to-win guard:** the catalogue may contain only cosmetic item types; anything that changes gameplay is rejected by a test.
+- No gifting or trading.
+- **Real-money purchases (ECO-003) are out of scope:** they need Google Play Console, which the owner buys later with approval.
+
+**Tests:** `social_economy.test.js`.
+
+## B-16 · Crews v1
+**Stories:** CRW-001, CRW-002 (`17-crews.md`).
+
+**Build:**
+- Create, join and leave a crew. Roles: leader, officer, member.
+- Invites go only to connections. Crew names pass `safetyCheck` and are unique.
+- Max size: propose it.
+- Crew chat reuses B-6 with the same safety rules.
+
+**Tests:** `social_crews.test.js`.
+
+## B-17 · Data export
+**Story:** ACC-010 (`02-onboarding-account.md`).
+
+**Build:**
+- `account_export` returns a JSON of everything stored about the player: profile, connections (ids and usernames only), messages they sent, history, ledger, settings.
+- It must **not** include other people's private data, who blocked them, or reports filed about them (per safety-and-compliance.md; propose the exact rule).
+- Rate-limited to 1 per day.
+
+**Tests:** `social_export.test.js`.
+
+---
+*More tasks will be added here by the Lead.*

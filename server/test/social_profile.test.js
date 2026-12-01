@@ -15,10 +15,8 @@ const hooks = {};
 sandbox.InitModule({ env: {}, node: "t" }, { info() {}, warn() {}, error() {} }, {}, {
   registerRpc: (id, fn) => { rpc[id] = fn; },
   registerBeforeAuthenticateDevice: () => {},
+  registerBeforeUpdateAccount: (fn) => { hooks.updateAccount = fn; },
 });
-// Social RPCs are wired in main.ts from the list in src/social/register.ts (see social_wiring.test.js).
-for (const [id, fn] of sandbox.socialRpcList()) rpc[id] = sandbox[fn];
-hooks.updateAccount = sandbox.beforeUpdateAccountSocial;
 
 const store = {};
 const k = (o) => o.collection + "/" + o.userId + "/" + o.key;

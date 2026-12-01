@@ -20,6 +20,26 @@ const env = { AH_ALLOW_DEVICE_AUTH: "true", GAME_SERVER_PUBLIC_HOST: "dev.exampl
 const ctx = (extra) => Object.assign({ env: env, node: "test" }, extra || {});
 
 let passed = 0;
+
+// Nakama resolves registered functions by reading InitModule's own body: every initializer.register…()
+// call must be inside InitModule, not in a helper. (The real server refuses to start otherwise.)
+(function registrationsInsideInitModule() {
+  const start = code.indexOf("function InitModule(");
+  let depth = 0, end = -1;
+  for (let i = code.indexOf("{", start); i < code.length; i++) {
+    if (code[i] === "{") depth++;
+    else if (code[i] === "}") { depth--; if (depth === 0) { end = i; break; } }
+  }
+  const re = /initializer\.register\w*\(/g;
+  let m;
+  while ((m = re.exec(code)) !== null) {
+    if (m.index < start || m.index > end) {
+      throw new Error("initializer.register…() found outside InitModule at build/index.js offset " + m.index +
+        " — move the registration into the AGENT B BLOCK in src/main.ts");
+    }
+  }
+  console.log("ok    every registration is inside InitModule");
+})();
 function test(name, fn) { fn(); passed++; console.log("ok   ", name); }
 
 test("InitModule is a global function", () => assert.strictEqual(typeof sandbox.InitModule, "function"));
