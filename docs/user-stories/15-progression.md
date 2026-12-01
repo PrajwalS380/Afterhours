@@ -20,6 +20,7 @@ As a player, I want daily and weekly challenges so that I have reasons to return
 - Priority: P1 · Stage: 4
 - AC:
   - 3 daily, 5 weekly; rerolls; never require social actions like sending requests.
+  - *(B-22, server: `challenges_get`, `challenge_claim`, `challenge_reroll`; match-report stats only; 200 coins/day cap; reset at midnight IST (D-132).)*
 
 ### PRG-004 — Achievements
 As a player, I want achievements so that I'm rewarded for milestones.

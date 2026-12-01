@@ -403,5 +403,19 @@ func memory_book(with_user: String) -> Dictionary:
 	return await _rpc("memory_book", {"with": with_user})
 
 
+# ---------------------------------------------------------------- Challenges (Agent B's B-22)
+
+func challenges_get() -> Dictionary:
+	return await _rpc("challenges_get")
+
+
+func challenge_claim(id: String) -> Dictionary:
+	return await _rpc("challenge_claim", {"id": id})
+
+
+func challenge_reroll(id: String) -> Dictionary:
+	return await _rpc("challenge_reroll", {"id": id})
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)
