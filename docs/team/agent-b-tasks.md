@@ -276,6 +276,7 @@ the game-server and client side; tell the Lead the payload formats in the status
 **Tests:** `social_economy.test.js`.
 
 ## B-16 · Crews v1
+**Status:** Done — PR #68
 **Stories:** CRW-001, CRW-002 (`17-crews.md`).
 
 **Build:**

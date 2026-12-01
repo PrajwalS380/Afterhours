@@ -103,6 +103,12 @@ function socRemoveFromOthers(nk: nkruntime.Nakama, me: string): void {
     });
   }
   socLeaveParty(nk, me);   // B-9
+  socCrewForget(nk, me);   // B-16: leave the crew, take my messages out of its chat
+  for (let i = 0; i < contacts.length; i++) {
+    socEditIfExists(nk, contacts[i], "crew_invites", function (v) {   // crew invites I sent
+      v.items = socItems(v).filter(function (it: any) { return it.from !== me; });
+    });
+  }
   const threads = socRead(nk, me, "threads").items || {};
   for (const other in threads) {
     socDeleteChat(nk, me, other);   // chats live only while both accounts exist (B-6)
@@ -199,15 +205,21 @@ function socEditIfExists(nk: nkruntime.Nakama, userId: string, key: string, edit
   if (!SOC_UUID.test(userId)) {
     return;
   }
+  socEditIfExistsIn(nk, SOC, userId, key, edit);
+}
+
+// The same for any collection (e.g. a crew chat owned by the system user).
+function socEditIfExistsIn(nk: nkruntime.Nakama, collection: string, userId: string, key: string,
+                           edit: (v: { [key: string]: any }) => void): void {
   for (let attempt = 0; attempt < 4; attempt++) {
-    const found = nk.storageRead([{ collection: SOC, key: key, userId: userId }]);
+    const found = nk.storageRead([{ collection: collection, key: key, userId: userId }]);
     if (found.length === 0) {
       return;
     }
     const value = socPlain(found[0].value);
     edit(value);
     try {
-      nk.storageWrite([{ collection: SOC, key: key, userId: userId, value: value, version: found[0].version,
+      nk.storageWrite([{ collection: collection, key: key, userId: userId, value: value, version: found[0].version,
         permissionRead: 0, permissionWrite: 0 }]);
       return;
     } catch (e) {
