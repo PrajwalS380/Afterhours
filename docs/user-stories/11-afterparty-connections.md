@@ -26,6 +26,7 @@ As a player, I want to send a friend or date connection to someone I just played
   - Respects receiver's discovery mode and two-way dating preferences.
   - One request per person per match.
   - *(Agent B, B-2: server side done — `connection_request`; privacy setting and blocks respected; one waiting request per person; friend only until discovery modes exist (D-103, D-104).)*
+  - *(Step 2.3: in the app — People screen: Connections (with Chemistry %), Requests (accept/decline), Recently played (connect).)*
 
 ### CON-005 — Receive & respond
 As a player, I want to accept or ignore requests privately so that I'm never pressured.
@@ -33,6 +34,7 @@ As a player, I want to accept or ignore requests privately so that I'm never pre
 - AC:
   - Silent decline; expires after 72 h; 30-day re-request cooldown.
   - *(Agent B, B-2: server side done — `connection_respond`, `connection_requests_incoming`; decline looks exactly like no answer to the sender (D-103).)*
+  - *(Step 2.3: in the app — People screen: Connections (with Chemistry %), Requests (accept/decline), Recently played (connect).)*
 
 ### CON-006 — Friends list
 As a player, I want a friends list showing status so that I can play with people I like.
@@ -40,6 +42,7 @@ As a player, I want a friends list showing status so that I can play with people
 - AC:
   - Status, Chemistry, Reveal Level; invite to party; remove/block.
   - *(Agent B, B-2: server side done — `connection_list` with status (as each friend's privacy allows). Chemistry, Reveal Level and party invites come later.)*
+  - *(Step 2.3: in the app — People screen: Connections (with Chemistry %), Requests (accept/decline), Recently played (connect).)*
 
 ### CON-007 — Recently played
 As a player, I want a list of recent real players so that I can connect later.
@@ -47,6 +50,7 @@ As a player, I want a list of recent real players so that I can connect later.
 - AC:
   - Last 20 matches; connection rules still apply; disappears after 7 days.
   - *(Agent B, B-3: server side done — `match_roster` (game servers) + `recently_played`; humans only, blocked hidden, last 20 matches / 50 people / 7 days (D-106). Game server must send the report at match end: Lead.)*
+  - *(Step 2.3: in the app — People screen: Connections (with Chemistry %), Requests (accept/decline), Recently played (connect).)*
 
 ### CON-008 — Remove connection
 As a player, I want to remove a connection quietly so that I can move on without drama.
@@ -54,6 +58,7 @@ As a player, I want to remove a connection quietly so that I can move on without
 - AC:
   - Removal resets Reveal Level and chat; no notification sent.
   - *(Agent B, B-2: server side done — `connection_remove`, quiet and mutual, 30-day wait for the removed player (D-103). Reveal/chat reset when those exist.)*
+  - *(Step 2.3: in the app — People screen: Connections (with Chemistry %), Requests (accept/decline), Recently played (connect).)*
 
 ### CON-009 — No rewards for requests
 As the platform, I want no rewards tied to sending requests so that spam isn't incentivized.
