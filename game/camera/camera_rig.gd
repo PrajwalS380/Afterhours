@@ -25,6 +25,8 @@ var target: PlayerBody:
 			_eye = target.eye_height()
 
 var _eye := 1.62
+var _effective_view: View = View.TPP
+const BASE_FOV := 70.0
 
 @onready var _pivot: Node3D = $Pivot
 @onready var _arm: SpringArm3D = $Pivot/SpringArm3D
@@ -42,9 +44,16 @@ func _ready() -> void:
 
 func set_view(new_view: View) -> void:
 	view = new_view
+	_apply_view(view)
+
+
+## Aiming down sights always looks through the sights (first person), even in TPP — like most
+## mobile shooters. `view` stays the player's choice; this only changes what is shown.
+func _apply_view(shown: View) -> void:
+	_effective_view = shown
 	if not is_node_ready():
 		return
-	if view == View.TPP:
+	if shown == View.TPP:
 		_arm.spring_length = TPP_DISTANCE
 		_arm.position = TPP_SHOULDER
 		camera.cull_mask = 0xFFFFF
@@ -70,3 +79,9 @@ func _process(delta: float) -> void:
 	global_position = feet + Vector3(0.0, _eye, 0.0)
 	rotation = Vector3(0.0, yaw, 0.0)
 	_pivot.rotation = Vector3(pitch, 0.0, 0.0)
+	var ads := target.ads_amount
+	var w := target.current_weapon()
+	camera.fov = lerpf(BASE_FOV, w.data.ads_fov if w else BASE_FOV, ads)
+	var shown := View.FPP if (view == View.FPP or ads > 0.5) else View.TPP
+	if shown != _effective_view:
+		_apply_view(shown)

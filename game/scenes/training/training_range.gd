@@ -3,10 +3,13 @@ extends Node3D
 ## Built in code from simple boxes so it is easy to read and change from a phone.
 ## Contents: open floor, distance lane with markers every 10 m, cover crates and low walls,
 ## a ramp up to a 2 m platform, and a low tunnel to practise crouching.
-## Targets, weapons and DPS readout come in Step 1.2.
+## Step 1.2: Vesper 9 + Kestrel AR, dummy targets at 10/25/50/75 m (some moving), hit markers,
+## damage numbers, DPS readout and the aim settings panel.
 
 const PlayerScene := preload("res://game/actors/player.tscn")
 const RigScene := preload("res://game/camera/camera_rig.tscn")
+const WEAPONS := ["res://game/data/weapons/kestrel_ar.tres", "res://game/data/weapons/vesper9.tres"]
+const DPS_WINDOW := 3.0
 
 const SPAWN := Vector3(0.0, 0.0, 40.0)   ## facing -Z, down the distance lane
 
@@ -16,17 +19,25 @@ var controller: LocalInput
 var touch: TouchControls
 
 var _hud_label: Label
+var _weapon_label: Label
+var _hit_label: Label
+var _hit_marker: HitMarker
+var _settings: SettingsPanel
+var _layer: CanvasLayer
 var _materials := {}
+var _recent_damage: Array = []   ## [time, damage] for the DPS readout
 
 
 func _ready() -> void:
 	_build_environment()
 	_build_world()
+	_spawn_targets()
 	_spawn_player()
 	_build_ui()
 
 
 func _process(_delta: float) -> void:
+	_update_weapon_hud()
 	if _hud_label:
 		_hud_label.text = "%d FPS · %.1f m/s · %s%s · %s" % [
 			Engine.get_frames_per_second(), player.horizontal_speed(),
@@ -162,6 +173,9 @@ func _spawn_player() -> void:
 	player.position = SPAWN
 	add_child(player)
 	player.reset_physics_interpolation()
+	for path in WEAPONS:
+		player.give_weapon(load(path))
+	player.shot_fired.connect(_on_shot)
 
 	rig = RigScene.instantiate()
 	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
@@ -177,19 +191,23 @@ func _spawn_player() -> void:
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	_layer = layer
 	touch = TouchControls.new()
 	layer.add_child(touch)
-	controller.touch = touch
+	controller.connect_touch(touch)
 	touch.view_pressed.connect(_on_view_pressed)
 	touch.menu_pressed.connect(_on_menu_pressed)
+	touch.button_pressed.connect(func(id: String) -> void:
+		if id == "settings":
+			_open_settings())
 
-	var crosshair := ColorRect.new()   # centre dot; aiming arrives in Step 1.2
-	crosshair.color = Color(1, 1, 1, 0.85)
-	crosshair.size = Vector2(6, 6)
-	crosshair.set_anchors_preset(Control.PRESET_CENTER)
-	crosshair.position -= crosshair.size * 0.5
-	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(crosshair)
+	_hit_marker = HitMarker.new()
+	layer.add_child(_hit_marker)
+
+	_weapon_label = _hud_text(Vector2(0.45, 0.71), 28)
+	_hit_label = _hud_text(Vector2(0.5, 0.20), 24)
+	layer.add_child(_weapon_label)
+	layer.add_child(_hit_label)
 
 	_hud_label = Label.new()
 	_hud_label.position = Vector2(140, 16)
@@ -205,3 +223,84 @@ func _on_view_pressed() -> void:
 
 func _on_menu_pressed() -> void:
 	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")
+
+
+# ---------------------------------------------------------------- shooting (Step 1.2)
+
+func _spawn_targets() -> void:
+	# distance from spawn, sideways offset, moving distance
+	var setup := [[10.0, 0.0, 0.0], [25.0, 2.0, 0.0], [25.0, -2.5, 2.5], [50.0, 0.0, 0.0],
+		[50.0, 3.0, 4.0], [75.0, 0.5, 0.0]]
+	for t in setup:
+		var dummy := TargetDummy.new()
+		dummy.position = SPAWN + Vector3(t[1], 0.0, -t[0])
+		dummy.move_distance = t[2]
+		add_child(dummy)
+
+
+func _on_shot(result: Dictionary) -> void:
+	_impact(result.position, result.zone != "")
+	if result.damage > 0.0:
+		_hit_marker.flash(result.zone, result.killed)
+		_recent_damage.append([Time.get_ticks_msec() / 1000.0, result.damage])
+		_hit_label.text = "%d dmg · %s · %.0f m%s" % [roundi(result.damage), result.zone.to_upper(),
+			result.distance, " · DOWN" if result.killed else ""]
+
+
+func _impact(pos: Vector3, on_target: bool) -> void:
+	var spark := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.04
+	sphere.height = 0.08
+	spark.mesh = sphere
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color("ff3d7f") if on_target else Color("ffd27a")
+	spark.material_override = m
+	spark.position = pos
+	add_child(spark)
+	get_tree().create_timer(0.35).timeout.connect(spark.queue_free)
+
+
+func _update_weapon_hud() -> void:
+	if _weapon_label == null:
+		return
+	var w := player.current_weapon()
+	if w == null:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	while not _recent_damage.is_empty() and now - _recent_damage[0][0] > DPS_WINDOW:
+		_recent_damage.pop_front()
+	var total := 0.0
+	for e in _recent_damage:
+		total += e[1]
+	var status := "  RELOADING" if w.is_reloading() else ("  — tap RELOAD" if w.ammo == 0 else "")
+	_weapon_label.text = "%s   %d / %d%s   ·   DPS %d" % [w.data.display_name, w.ammo, w.data.mag_size, status, roundi(total / DPS_WINDOW)]
+
+
+func _hud_text(anchor: Vector2, font_size: int) -> Label:
+	var l := Label.new()
+	l.anchor_left = anchor.x
+	l.anchor_right = anchor.x
+	l.anchor_top = anchor.y
+	l.anchor_bottom = anchor.y
+	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	l.add_theme_constant_override("outline_size", 6)
+	return l
+
+
+func _open_settings() -> void:
+	if _settings:
+		return
+	touch.enabled = false
+	touch.release_all()
+	_settings = SettingsPanel.new()
+	_layer.add_child(_settings)
+	_settings.closed.connect(func() -> void:
+		_settings.queue_free()
+		_settings = null
+		touch.enabled = true)

@@ -11,6 +11,8 @@ extends Control
 
 signal view_pressed
 signal menu_pressed
+## Any button that went down (id), e.g. "ads", "reload", "swap", "settings".
+signal button_pressed(id: String)
 
 const JOYSTICK_ZONE := 0.42          ## left part of the screen that starts the joystick
 const JOYSTICK_RADIUS := 0.11        ## × screen height
@@ -19,13 +21,23 @@ const BUTTON_RADIUS := 0.075         ## × screen height
 
 ## id → [normalised centre, size factor, label]
 const DEFAULT_LAYOUT := {
-	"jump": [Vector2(0.91, 0.60), 1.0, "JUMP"],
-	"crouch": [Vector2(0.91, 0.83), 1.0, "CROUCH"],
-	"view": [Vector2(0.80, 0.10), 0.7, "VIEW"],
+	"fire": [Vector2(0.80, 0.55), 1.2, "FIRE"],
+	"fire_left": [Vector2(0.10, 0.40), 0.9, "FIRE"],
+	"ads": [Vector2(0.93, 0.38), 0.85, "ADS"],
+	"jump": [Vector2(0.93, 0.64), 0.85, "JUMP"],
+	"crouch": [Vector2(0.92, 0.86), 0.85, "CROUCH"],
+	"reload": [Vector2(0.71, 0.86), 0.7, "RELOAD"],
+	"swap": [Vector2(0.55, 0.89), 0.7, "SWAP"],
+	"view": [Vector2(0.80, 0.10), 0.65, "VIEW"],
+	"settings": [Vector2(0.13, 0.09), 0.6, "SET"],
 	"menu": [Vector2(0.05, 0.09), 0.6, "MENU"],
 }
 
+## Buttons you can also drag to aim while holding them (fire while tracking a target).
+const AIM_WHILE_HELD := ["fire", "fire_left"]
+
 var layout := DEFAULT_LAYOUT.duplicate(true)
+var enabled := true           ## false while a menu/panel is open
 var move := Vector2.ZERO      ## x right, y forward, length ≤ 1
 var sprint_locked := false
 
@@ -46,6 +58,16 @@ func is_held(button_id: String) -> bool:
 	return _button_fingers.values().has(button_id)
 
 
+## Releases every finger (used when a panel opens over the controls).
+func release_all() -> void:
+	_button_fingers.clear()
+	_joy_finger = -1
+	_look_finger = -1
+	move = Vector2.ZERO
+	sprint_locked = false
+	queue_redraw()
+
+
 ## Look movement since the last call, in pixels. LocalInput turns it into rotation.
 func consume_look() -> Vector2:
 	var d := _look_delta
@@ -54,6 +76,8 @@ func consume_look() -> Vector2:
 
 
 func _input(event: InputEvent) -> void:
+	if not enabled:
+		return
 	if event is InputEventScreenTouch:
 		_on_touch(event.index, event.position, event.pressed)
 	elif event is InputEventScreenDrag:
@@ -65,6 +89,7 @@ func _on_touch(finger: int, pos: Vector2, pressed: bool) -> void:
 		var button := _button_at(pos)
 		if not button.is_empty():
 			_button_fingers[finger] = button
+			button_pressed.emit(button)
 			if button == "view":
 				view_pressed.emit()
 			elif button == "menu":
@@ -92,7 +117,7 @@ func _on_drag(finger: int, pos: Vector2, relative: Vector2) -> void:
 		_joy_pos = pos
 		_update_move()
 		queue_redraw()
-	elif finger == _look_finger:
+	elif finger == _look_finger or AIM_WHILE_HELD.has(_button_fingers.get(finger, "")):
 		_look_delta += relative
 
 

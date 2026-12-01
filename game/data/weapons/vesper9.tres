@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/sim/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+id = "vesper9"
+display_name = "Vesper 9"
+fire_mode = 0
+rpm = 400.0
+damage = 26.0
+falloff_start = 15.0
+falloff_end = 45.0
+falloff_min = 0.55
+mag_size = 15
+reload_time = 1.6
+muzzle_velocity = 360.0
+max_range = 200.0
+hip_spread_deg = 1.6
+ads_spread_deg = 0.25
+move_spread_deg = 1.0
+recoil_vertical_deg = 1.4
+recoil_horizontal_deg = 0.3
+recoil_recovery_deg_s = 9.0
+ads_fov = 58.0
+ads_time = 0.14
+ads_move_factor = 0.8

@@ -1,11 +1,12 @@
 class_name LocalInput
 extends Node
-## Turns this phone's touches (or keyboard/mouse on desktop) into one InputCommand per physics tick
-## and applies it to the local PlayerBody (T-19). Looking is applied every frame to the camera for
-## smoothness; the body takes the latest yaw/pitch on each tick.
+## Turns this phone's touches, gyroscope (or keyboard/mouse on desktop) into one InputCommand per
+## physics tick and applies it to the local PlayerBody (T-19).
+## Looking is applied every frame to the camera for smoothness; the body takes the latest aim each tick.
 
 const DEG_PER_SCREEN := 180.0     ## look: dragging across the full screen height turns this many degrees
 const MOUSE_DEG_PER_PIXEL := 0.15
+const AIM_PROBE_RANGE := 600.0
 
 var body: PlayerBody
 var rig: CameraRig
@@ -13,23 +14,66 @@ var touch: TouchControls
 var yaw := 0.0
 var pitch := 0.0
 var tick := 0
+var ads_toggled := false          ## ADS button is a toggle (tap to aim, tap again to stop)
+var _pressed_once := 0            ## one-shot buttons (reload, swap) for the next tick
 
 
 func _ready() -> void:
 	_ensure_keyboard_actions()
+	if touch:
+		connect_touch(touch)
 
 
-func _process(_delta: float) -> void:
-	var sens := float(Settings.get_value("controls", "look_sensitivity"))
+func connect_touch(t: TouchControls) -> void:
+	touch = t
+	if not touch.button_pressed.is_connected(_on_touch_button):
+		touch.button_pressed.connect(_on_touch_button)
+
+
+func _on_touch_button(id: String) -> void:
+	match id:
+		"ads": ads_toggled = not ads_toggled
+		"reload": _pressed_once |= InputCommand.Flag.RELOAD
+		"swap":
+			_pressed_once |= InputCommand.Flag.SWITCH
+			ads_toggled = false
+
+
+func _process(delta: float) -> void:
+	var aiming := body != null and body.is_ads
+	var sens := float(Settings.get_value("controls", "ads_look_sensitivity" if aiming else "look_sensitivity"))
 	if touch:
 		var d := touch.consume_look()
 		var rad_per_px := deg_to_rad(DEG_PER_SCREEN) / maxf(get_viewport().get_visible_rect().size.y, 1.0)
 		yaw -= d.x * rad_per_px * sens
 		pitch -= d.y * rad_per_px * sens
+	_apply_gyro(delta, aiming)
 	pitch = clampf(pitch, -PlayerBody.Tuning.MAX_PITCH, PlayerBody.Tuning.MAX_PITCH)
 	if rig:
-		rig.yaw = yaw
-		rig.pitch = pitch
+		var kick := Vector2.ZERO
+		if body and body.current_weapon():
+			kick = body.current_weapon().recoil
+		rig.yaw = yaw - deg_to_rad(kick.y)
+		rig.pitch = pitch + deg_to_rad(kick.x)
+
+
+## Gyroscope aiming (CBT-011). Mode: "off", "always" or "ads" (only while aiming).
+func _apply_gyro(delta: float, aiming: bool) -> void:
+	var mode := str(Settings.get_value("controls", "gyro_mode"))
+	if mode == "off" or (mode == "ads" and not aiming):
+		return
+	var sens := float(Settings.get_value("controls", "gyro_ads_sensitivity" if aiming else "gyro_sensitivity"))
+	var look := gyro_to_look(Input.get_gyroscope(), delta, sens, bool(Settings.get_value("controls", "gyro_invert_y")))
+	yaw += look.x
+	pitch += look.y
+
+
+## Phone rotation (rad/s, screen axes: x right, y up, z towards you) → (yaw change, pitch change).
+## Turning the phone left turns the view left; tilting its top towards you looks up.
+static func gyro_to_look(gyro: Vector3, delta: float, sensitivity: float, invert_y: bool) -> Vector2:
+	var dyaw := gyro.y * delta * sensitivity
+	var dpitch := gyro.x * delta * sensitivity * (-1.0 if invert_y else 1.0)
+	return Vector2(dyaw, dpitch)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -40,6 +84,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		pitch -= deg_to_rad(event.relative.y * MOUSE_DEG_PER_PIXEL) * sens
 	elif event.is_action_pressed("ah_view") and rig:
 		rig.toggle_view()
+	elif event.is_action_pressed("ah_ads"):
+		ads_toggled = not ads_toggled
+	elif event.is_action_pressed("ah_reload"):
+		_pressed_once |= InputCommand.Flag.RELOAD
+	elif event.is_action_pressed("ah_swap"):
+		_pressed_once |= InputCommand.Flag.SWITCH
+		ads_toggled = false
 
 
 func _physics_process(delta: float) -> void:
@@ -54,16 +105,42 @@ func build_command() -> InputCommand:
 	cmd.tick = tick
 	var keys := Input.get_vector("ah_left", "ah_right", "ah_back", "ah_forward")
 	cmd.move = keys if keys != Vector2.ZERO else (touch.move if touch else Vector2.ZERO)
-	cmd.yaw = yaw
-	cmd.pitch = pitch
+	var aim := aim_angles()
+	cmd.yaw = aim.x
+	cmd.pitch = aim.y
 	if Input.is_action_pressed("ah_jump") or (touch and touch.is_held("jump")):
 		cmd.buttons |= InputCommand.Flag.JUMP
 	if Input.is_action_pressed("ah_crouch") or (touch and touch.is_held("crouch")):
 		cmd.buttons |= InputCommand.Flag.CROUCH
 	if Input.is_action_pressed("ah_sprint") or (touch and touch.sprint_locked):
 		cmd.buttons |= InputCommand.Flag.SPRINT
+	if Input.is_action_pressed("ah_fire") or (touch and (touch.is_held("fire") or touch.is_held("fire_left"))):
+		cmd.buttons |= InputCommand.Flag.FIRE
+	if ads_toggled:
+		cmd.buttons |= InputCommand.Flag.ADS
+	cmd.buttons |= _pressed_once
+	_pressed_once = 0
 	cmd.quantize()
 	return cmd
+
+
+## The body aims from its eyes. In third person the camera sits beside the head, so we find what the
+## crosshair is pointing at and aim from the eyes at that same point — bullets land on the crosshair.
+func aim_angles() -> Vector2:
+	if rig == null or body == null or rig.view == CameraRig.View.FPP or not body.is_inside_tree():
+		return Vector2(yaw, pitch)
+	var cam := rig.camera
+	var from := cam.global_position
+	var forward := -(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)).z
+	var to := from + forward * AIM_PROBE_RANGE
+	var query := PhysicsRayQueryParameters3D.create(from, to, ShotResolver.WORLD_MASK | ShotResolver.HITBOX_MASK, [body.get_rid()])
+	var hit := body.get_world_3d().direct_space_state.intersect_ray(query)
+	var point: Vector3 = hit.position if not hit.is_empty() else to
+	var dir := (point - body.eye_position())
+	if dir.length() < 1.0:   # target right next to us: trust the camera direction
+		return Vector2(yaw, pitch)
+	dir = dir.normalized()
+	return Vector2(atan2(-dir.x, -dir.z), asin(clampf(dir.y, -1.0, 1.0)))
 
 
 ## Keyboard actions are created in code (easier to read and edit on a phone than project.godot).
@@ -72,6 +149,7 @@ static func _ensure_keyboard_actions() -> void:
 		"ah_forward": [KEY_W, KEY_UP], "ah_back": [KEY_S, KEY_DOWN],
 		"ah_left": [KEY_A, KEY_LEFT], "ah_right": [KEY_D, KEY_RIGHT],
 		"ah_jump": [KEY_SPACE], "ah_crouch": [KEY_C], "ah_sprint": [KEY_SHIFT], "ah_view": [KEY_V],
+		"ah_fire": [KEY_F], "ah_ads": [KEY_E], "ah_reload": [KEY_R], "ah_swap": [KEY_X],
 	}
 	for action in keys:
 		if InputMap.has_action(action):

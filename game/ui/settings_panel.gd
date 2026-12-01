@@ -1,0 +1,89 @@
+class_name SettingsPanel
+extends PanelContainer
+## In-match settings for aim feel (CBT-011, CBT-012; first part of HUB-007).
+## Everything is saved on the phone immediately.
+
+signal closed
+
+const SLIDERS := [
+	["look_sensitivity", "Look sensitivity", 0.2, 3.0],
+	["ads_look_sensitivity", "Aiming (ADS) look sensitivity", 0.2, 3.0],
+	["gyro_sensitivity", "Gyro sensitivity", 0.2, 4.0],
+	["gyro_ads_sensitivity", "Gyro sensitivity while aiming", 0.2, 4.0],
+]
+const GYRO_MODES := [["off", "Gyro off"], ["always", "Gyro always"], ["ads", "Gyro only when aiming"]]
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	custom_minimum_size = Vector2(760, 0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.05, 0.09, 0.94)
+	style.set_corner_radius_all(18)
+	style.set_content_margin_all(28)
+	add_theme_stylebox_override("panel", style)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	add_child(box)
+	box.add_child(_label("Aim settings", 34))
+
+	for s in SLIDERS:
+		var row := HBoxContainer.new()
+		var name_label := _label(s[1], 22)
+		name_label.custom_minimum_size = Vector2(380, 0)
+		row.add_child(name_label)
+		var slider := HSlider.new()
+		slider.min_value = s[2]
+		slider.max_value = s[3]
+		slider.step = 0.05
+		slider.value = float(Settings.get_value("controls", s[0]))
+		slider.custom_minimum_size = Vector2(240, 56)
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var value_label := _label("%.2f" % slider.value, 22)
+		value_label.custom_minimum_size = Vector2(70, 0)
+		var key: String = s[0]
+		slider.value_changed.connect(func(v: float) -> void:
+			value_label.text = "%.2f" % v
+			Settings.set_value("controls", key, v))
+		row.add_child(slider)
+		row.add_child(value_label)
+		box.add_child(row)
+
+	var modes := HBoxContainer.new()
+	modes.add_theme_constant_override("separation", 10)
+	var group := ButtonGroup.new()
+	var current := str(Settings.get_value("controls", "gyro_mode"))
+	for m in GYRO_MODES:
+		var b := Button.new()
+		b.text = m[1]
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = current == m[0]
+		b.custom_minimum_size = Vector2(0, 64)
+		b.add_theme_font_size_override("font_size", 20)
+		var mode: String = m[0]
+		b.pressed.connect(func() -> void: Settings.set_value("controls", "gyro_mode", mode))
+		modes.add_child(b)
+	box.add_child(modes)
+
+	var invert := CheckButton.new()
+	invert.text = "Invert gyro up/down"
+	invert.add_theme_font_size_override("font_size", 22)
+	invert.button_pressed = bool(Settings.get_value("controls", "gyro_invert_y"))
+	invert.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "gyro_invert_y", on))
+	box.add_child(invert)
+
+	var close := Button.new()
+	close.text = "Done"
+	close.custom_minimum_size = Vector2(0, 72)
+	close.add_theme_font_size_override("font_size", 26)
+	close.pressed.connect(func() -> void: closed.emit())
+	box.add_child(close)
+
+
+func _label(text: String, size: int) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	return l

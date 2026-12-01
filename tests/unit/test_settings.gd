@@ -15,7 +15,7 @@ func _fresh_settings():
 func test_defaults_used_when_no_file() -> void:
 	var settings = _fresh_settings()
 	assert_eq(settings.get_value("graphics", "quality_tier"), "auto")
-	assert_eq(settings.get_value("controls", "gyro_enabled"), false)
+	assert_eq(settings.get_value("controls", "gyro_mode"), "off")
 	settings.free()
 
 

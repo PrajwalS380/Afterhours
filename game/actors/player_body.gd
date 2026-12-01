@@ -13,10 +13,19 @@ const WORLD_LAYER := 1
 const PLAYER_LAYER := 2
 const OWN_BODY_RENDER_LAYER := 2   ## hidden from the first-person camera
 
+## Emitted for every bullet: where it went and what it hit (effects, hit markers, DPS readout).
+signal shot_fired(result: Dictionary)
+
 var stance: Stance = Stance.STAND
 var is_sprinting := false
 var pitch := 0.0
+var shooter_id := 1                  ## seeds bullet spread; unique per player in a match
+var weapons: Array[WeaponState] = []
+var current_slot := 0
+var ads_amount := 0.0                ## 0 = hip, 1 = fully aiming down sights
+var is_ads := false
 var _prev_buttons := 0
+var _tick := 0
 
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 @onready var _visual: Node3D = $Visual
@@ -33,6 +42,7 @@ func _ready() -> void:
 func apply_command(cmd: InputCommand, dt: float) -> void:
 	var pressed := cmd.buttons & ~_prev_buttons   # buttons that went down this tick
 	_prev_buttons = cmd.buttons
+	_tick = cmd.tick
 
 	rotation.y = cmd.yaw
 	pitch = clampf(cmd.pitch, -Tuning.MAX_PITCH, Tuning.MAX_PITCH)
@@ -45,13 +55,18 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		wish = wish.normalized()
 	wish = Basis(Vector3.UP, cmd.yaw) * wish
 
+	var weapon := current_weapon()
+	var firing := weapon != null and cmd.is_held(InputCommand.Flag.FIRE)
+	is_ads = weapon != null and cmd.is_held(InputCommand.Flag.ADS) and not (weapon and weapon.is_reloading())
 	is_sprinting = cmd.is_held(InputCommand.Flag.SPRINT) and stance == Stance.STAND \
-		and cmd.move.y >= Tuning.SPRINT_MIN_FORWARD
+		and cmd.move.y >= Tuning.SPRINT_MIN_FORWARD and not firing and not is_ads
 	var speed := Tuning.WALK_SPEED
 	if is_sprinting:
 		speed = Tuning.SPRINT_SPEED
 	elif stance == Stance.CROUCH:
 		speed = Tuning.CROUCH_SPEED
+	if weapon and ads_amount > 0.0:
+		speed *= lerpf(1.0, weapon.data.ads_move_factor, ads_amount)
 
 	var on_floor := is_on_floor()
 	var accel := Tuning.GROUND_ACCEL if on_floor else Tuning.AIR_ACCEL
@@ -68,6 +83,71 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		velocity.y -= Tuning.GRAVITY * dt
 
 	move_and_slide()
+	_weapon_tick(cmd, pressed, dt)
+
+
+# ---------------------------------------------------------------- weapons (CBT-003/006)
+
+func give_weapon(data: WeaponData) -> void:
+	weapons.append(WeaponState.new(data))
+
+
+func current_weapon() -> WeaponState:
+	return weapons[current_slot] if current_slot < weapons.size() else null
+
+
+## Where the bullet starts: the eyes (the crosshair is aligned to this point, see LocalInput).
+func eye_position() -> Vector3:
+	return global_position + Vector3(0.0, eye_height(), 0.0)
+
+
+## Aim direction from body yaw + look pitch + current recoil kick.
+func aim_direction() -> Vector3:
+	var w := current_weapon()
+	var kick := w.recoil if w else Vector2.ZERO
+	var b := Basis(Vector3.UP, rotation.y + deg_to_rad(-kick.y)) * Basis(Vector3.RIGHT, pitch + deg_to_rad(kick.x))
+	return -b.z
+
+
+func _weapon_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
+	var w := current_weapon()
+	if w == null:
+		return
+	if pressed & InputCommand.Flag.SWITCH and weapons.size() > 1:
+		w.cancel_reload()
+		current_slot = (current_slot + 1) % weapons.size()
+		w = current_weapon()
+		ads_amount = 0.0
+	if pressed & InputCommand.Flag.RELOAD:
+		w.start_reload()
+	var ads_rate := dt / maxf(w.data.ads_time, 0.01)
+	ads_amount = clampf(ads_amount + (ads_rate if is_ads else -ads_rate), 0.0, 1.0)
+
+	var shots := w.tick(cmd.is_held(InputCommand.Flag.FIRE) and not is_sprinting, dt)
+	if shots == 0:
+		return
+	var space := get_world_3d().direct_space_state
+	var exclude: Array[RID] = [get_rid()]
+	for child in find_children("*", "Hitbox", true, false):
+		exclude.append((child as Hitbox).get_rid())
+	var moving := horizontal_speed() > 0.5
+	for i in shots:
+		var spread := lerpf(w.data.hip_spread_deg + (w.data.move_spread_deg if moving else 0.0), w.data.ads_spread_deg, ads_amount)
+		var seed := ShotResolver.shot_seed(shooter_id, _tick, w.shots_fired)
+		var dir := ShotResolver.spread_direction(aim_direction(), spread, seed)
+		var result := ShotResolver.trace(space, eye_position(), dir, w.data, exclude)
+		result["origin"] = eye_position()
+		result["weapon"] = w.data.id
+		result["damage"] = 0.0
+		result["killed"] = false
+		if result.hit and result.collider is Hitbox:
+			var hb := result.collider as Hitbox
+			var dmg := DamageRules.damage_for(w.data, hb.zone, result.distance)
+			result["damage"] = dmg
+			if hb.target and hb.target.has_method("take_hit"):
+				result["killed"] = hb.target.take_hit(dmg, hb.zone, self)
+		w.add_shot_recoil()
+		shot_fired.emit(result)
 
 
 ## Eye height above the feet for the current stance (cameras ease towards it).

@@ -17,14 +17,14 @@ As a player, I want my movement to feel instant on mobile networks so that I'm i
 As a player, I want hits decided fairly by the server so that cheaters can't fake kills.
 - Priority: P0 · Stage: 1
 - AC:
-  - Server validates shots with lag compensation (rewind ≤ 200 ms).
+  - Server validates shots with lag compensation (rewind ≤ 200 ms). *(Step 1.2: shots resolved by the shared rules with seeded, reproducible spread (T-20); server validation + rewind come with networked play.)*
   - Hit markers after server confirmation.
 
 ### CBT-004 — Damage, armor & hit zones
 As a player, I want realistic damage so that fights are lethal and skill-based.
 - Priority: P0 · Stage: 1
 - AC:
-  - Head/torso/limb multipliers; armor levels; tunable via data files.
+  - Head/torso/limb multipliers; armor levels; tunable via data files. *(Step 1.2: done in `DamageRules` + weapon `.tres` files; armor items arrive with loot.)*
 
 ### CBT-005 — Downed, revive & bleed out
 As a duo, I want to revive my partner so that we rely on each other.
@@ -37,13 +37,13 @@ As a player, I want distinct weapons so that I can choose my playstyle.
 - Priority: P0 · Stage: 1
 - AC:
   - Vesper 9, Mamba, Kestrel AR, Longshot, Breaker (fictional).
-  - Each with recoil pattern, fire rate, damage falloff, reload, ADS behaviour.
+  - Each with recoil pattern, fire rate, damage falloff, reload, ADS behaviour. *(Step 1.2: Vesper 9 and Kestrel AR done; Mamba, Longshot, Breaker in Step 1.4.)*
 
 ### CBT-007 — Ballistics
 As a player, I want bullet travel and drop at range so that long shots require skill.
 - Priority: P1 · Stage: 1
 - AC:
-  - Projectile simulation server-side for DMR/AR at range.
+  - Projectile simulation server-side for DMR/AR at range. *(Step 1.2: ballistic path with drop in the shared rules; flight time later, T-20.)*
 
 ### CBT-008 — Attachments
 As a player, I want to find optics and attachments so that I can improve weapons during the match.
@@ -67,13 +67,13 @@ As a mobile player, I want to rearrange and resize buttons so that controls fit 
 As a player, I want gyro aim so that I can aim precisely like in other mobile shooters.
 - Priority: P0 · Stage: 1
 - AC:
-  - On/off/ADS-only; sensitivity per scope.
+  - On/off/ADS-only; sensitivity per scope. *(Step 1.2: modes + hip/ADS sensitivity + invert; per-scope values when scopes exist.)*
 
 ### CBT-012 — Sensitivity settings
 As a player, I want camera and ADS sensitivity per scope so that aim feels right.
 - Priority: P0 · Stage: 1
 - AC:
-  - Separate sliders; test in Training Range.
+  - Separate sliders; test in Training Range. *(Step 1.2: SET panel in the Training Range.)*
 
 ### CBT-013 — Healing & meds
 As a player, I want bandages, medkits and adrenaline so that I can recover between fights.
