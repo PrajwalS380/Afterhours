@@ -130,3 +130,37 @@ func test_certificate_helpers_for_test_tools() -> void:
 	var b64 := Marshalls.utf8_to_base64(made)
 	assert_eq(NetService.cert_from_args({"cert-b64": b64}), made, "the printed certificate round-trips")
 	assert_eq(NetService.cert_from_args({}), "", "no certificate = unencrypted (local tests only)")
+
+
+func test_team_events_only_presets_and_real_pings() -> void:
+	assert_eq(ServerMatch.clean_team_event({"type": "chat", "text": "On my way"}), {"type": "chat", "text": "On my way"})
+	assert_true(ServerMatch.clean_team_event({"type": "chat", "text": "call me 98xxxxxx"}).is_empty(), "no free text to strangers")
+	assert_true(ServerMatch.clean_team_event({"type": "chat", "text": 5}).is_empty())
+	var ping := ServerMatch.clean_team_event({"type": "ping", "pos": Vector3(10, 0, -40), "enemy": true, "spam": "x".repeat(5000)})
+	assert_eq(ping, {"type": "ping", "pos": Vector3(10, 0, -40), "enemy": true}, "extra fields dropped")
+	assert_true(ServerMatch.clean_team_event({"type": "ping", "pos": "here"}).is_empty(), "a position that isn't one")
+	assert_true(ServerMatch.clean_team_event({"type": "ping", "pos": Vector3(9000, 0, 0)}).is_empty(), "off the map")
+	assert_true(ServerMatch.clean_team_event({"type": "ping", "pos": Vector3(NAN, 0, 0)}).is_empty())
+	assert_true(ServerMatch.clean_team_event({"type": "results"}).is_empty(), "players can't send server events")
+
+
+func test_team_event_spam_limit() -> void:
+	var sm := ServerMatch.new()
+	var allowed := 0
+	for i in 10:
+		if sm.allow_event(0, 1000 + i * 50):
+			allowed += 1
+	assert_eq(allowed, ServerMatch.EVENT_BURST, "a burst is cut off")
+	assert_true(sm.allow_event(0, 1000 + ServerMatch.EVENT_WINDOW_MS + 10), "allowed again after the window")
+	assert_true(sm.allow_event(1, 1000), "other players unaffected")
+	sm.free()
+
+
+func test_player_names_are_cleaned() -> void:
+	assert_eq(NetService.clean_name("  Nova  "), "Nova")
+	assert_eq(NetService.clean_name("<b>Big</b>\n\nName!!"), "bBigbName")
+	assert_eq(NetService.clean_name("A    B"), "A B")
+	assert_eq(NetService.clean_name("x".repeat(40)).length(), 16)
+	assert_eq(NetService.clean_name(""), "Player")
+	assert_eq(NetService.clean_name(null), "Player")
+	assert_eq(NetService.clean_name("😀😀"), "Player")

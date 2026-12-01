@@ -4,7 +4,7 @@ extends Node3D
 ## Scavenge Cash and gear, avoid the power cuts, take a seat on an extraction before 4:00 AM.
 
 const RigScene := preload("res://game/camera/camera_rig.tscn")
-const QUICK_CHAT := ["Need meds", "On my way", "Enemy here!", "Go extract!"]
+const QUICK_CHAT := LastCallConfig.QUICK_CHAT
 const PING_TIME := 12.0
 
 ## Set before adding to the tree to play a specific match (tests, replays). 0 = random.
