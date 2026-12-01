@@ -13,7 +13,7 @@ BIN="build/server/afterhours_server.${ARCH}"
 
 mkdir -p "$OUT/infra/game-server" "$OUT/server/build"
 cp -r infra/nakama infra/caddy "$OUT/infra/"
-cp infra/docker-compose.yml infra/setup.sh infra/activate_release.sh "$OUT/infra/"
+cp infra/docker-compose.yml infra/setup.sh infra/activate_release.sh infra/backup.sh infra/restore.sh "$OUT/infra/"
 cp infra/game-server/Dockerfile infra/game-server/.dockerignore "$OUT/infra/game-server/"
 cp "$BIN" "$OUT/infra/game-server/"
 cp server/build/index.js "$OUT/server/build/"
