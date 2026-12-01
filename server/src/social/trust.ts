@@ -46,6 +46,7 @@ function rpcVouchGive(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   if (VOUCH_CATEGORIES.indexOf(category) < 0) {
     throw socError("Pick a vouch.", 3);
   }
+  socRequireNoBan(nk, me, "connections");   // B-11
   const now = socNow();
   if (isBlocked(nk, me, target) || !socPlayedMatch(nk, me, target, matchId, now)) {
     // Same answer whether blocked, never played together, or too late: nothing to learn from it.

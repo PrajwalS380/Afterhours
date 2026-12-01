@@ -81,6 +81,7 @@ function rpcConnectionRequest(ctx: nkruntime.Context, logger: nkruntime.Logger, 
   }
   const match = String(req.match_id || "").substring(0, 64);
   const now = socNow();
+  socRequireNoBan(nk, me, "connections");   // B-11
   if (String(socRead(nk, me, "profile").username || "") === "") {
     throw socError("Pick a username first.", 7);
   }
@@ -163,6 +164,9 @@ function rpcConnectionRespond(ctx: nkruntime.Context, logger: nkruntime.Logger, 
     throw socError("This request has expired.", 5);
   }
   const request = found[0];
+  if (req.accept === true) {
+    socRequireNoBan(nk, me, "connections");   // B-11
+  }
   if (req.accept === true && !isBlocked(nk, me, request.from) && !socAreConnected(nk, me, request.from)) {
     socConnect(nk, me, request.from, request, now);
     socNotify(nk, request.from, "connection_accepted", me, {});   // B-7 (a "no" is never notified)

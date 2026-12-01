@@ -70,18 +70,21 @@ As a moderator, I want a console to review reports and take action so that we en
   - Queue sorted by severity; evidence view; action buttons (warn, mute, feature ban, temp ban, perm ban).
   - Every action logged with moderator and reason.
   - Built per T-09 (Spring Boot) or Nakama console extension — decided at Stage 3.
+  - *(Agent B, B-11: server side done — `mod_reports_list` (urgent first), `mod_report_resolve`, `mod_warn`, `mod_ban`, `mod_unban`, `mod_audit_list` (D-119). Console UI: later.)*
 
 ### SAF-010 — Feature bans
 As a moderator, I want to remove dating/calls access without banning gameplay so that punishments fit the behavior.
 - Priority: P1 · Stage: 3
 - AC:
   - Separate bans: chat, connections, dating, calls, ranked.
+  - *(Agent B, B-11: done — per-feature bans incl. voice, matchmaking, all; `hasBan()` checked in every social RPC (D-119).)*
 
 ### SAF-011 — Appeals
 As a banned player, I want to appeal so that mistakes can be fixed.
 - Priority: P1 · Stage: 4
 - AC:
   - One appeal per action; status visible in app.
+  - *(Agent B, B-11: done — `appeal_submit`, `my_restrictions`, `mod_appeals_list`, `mod_appeal_decide` (D-119).)*
 
 ### SAF-012 — Grievance officer & timelines
 As the platform, I want a published grievance contact and response timelines so that we meet Indian IT Rules.
@@ -94,6 +97,7 @@ As the platform, I want underage reports prioritized so that minors are removed 
 - Priority: P0 · Stage: 3
 - AC:
   - Account restricted from social features immediately pending review.
+  - *(Agent B, B-11: done — self-statement in chat pauses social features at once; player reports need 2 different reporters (D-120). `report_player` must call `socUnderageSignal()`: Lead.)*
 
 ### SAF-014 — Community guidelines
 As a player, I want clear rules so that I know what's allowed.
