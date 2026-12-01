@@ -4,7 +4,7 @@
 As a player, I want smooth realistic movement so that I can navigate the city tactically.
 - Priority: P0 · Stage: 1
 - AC:
-  - Walk, sprint, crouch, prone, jump, slide, vault/mantle, ladders. *(Step 1.1: walk, sprint, crouch, jump done; prone, slide, vault/mantle, ladders and animations follow.)*
+  - Walk, sprint, crouch, prone, jump, slide, vault/mantle, ladders. *(Step 1.1: walk, sprint, crouch, jump done. Step 1.8: prone, slide, vault and mantle done (D-41). Ladders wait until a map has ladders; animations wait for the character art pass.)*
   - Animation blending without foot sliding at 30 fps.
 
 ### CBT-002 — Client prediction & reconciliation

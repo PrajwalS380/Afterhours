@@ -25,7 +25,8 @@ const DEFAULT_LAYOUT := {
 	"fire_left": [Vector2(0.10, 0.53), 0.9, "FIRE"],
 	"ads": [Vector2(0.93, 0.38), 0.85, "ADS"],
 	"jump": [Vector2(0.93, 0.64), 0.85, "JUMP"],
-	"crouch": [Vector2(0.92, 0.86), 0.85, "CROUCH"],
+	"crouch": [Vector2(0.92, 0.86), 0.85, "CROUCH"],   # while sprinting: SLIDE
+	"prone": [Vector2(0.82, 0.94), 0.6, "PRONE"],
 	"reload": [Vector2(0.71, 0.86), 0.7, "RELOAD"],
 	"swap": [Vector2(0.60, 0.90), 0.65, "SWAP"],
 	"bandage": [Vector2(0.62, 0.12), 0.58, "BANDAGE"],   # meds: top row, clear of the joystick zone and clock

@@ -21,3 +21,22 @@ const DOWNED_EYE := 0.45       ## m
 const MAX_PITCH := 1.4         ## rad (~80°) up/down look limit
 
 const SPRINT_MIN_FORWARD := 0.5  ## stick must point mostly forward to sprint
+
+# Prone (Step 1.8): lie flat, crawl slowly, steadier aim.
+const PRONE_HEIGHT := 0.66     ## m (body capsule can't be shorter than 2 × RADIUS)
+const PRONE_EYE := 0.38        ## m above the feet
+const PRONE_SPEED := 0.9       ## m/s crawl
+const PRONE_SPREAD := 0.6      ## × bullet spread while prone
+const CROUCH_SPREAD := 0.85    ## × bullet spread while crouched
+
+# Slide (Step 1.8): press CROUCH while sprinting.
+const SLIDE_SPEED := 7.4       ## m/s at the start of a slide
+const SLIDE_TIME := 0.75       ## s, speed fades to crouch speed over this time
+const SLIDE_MIN_SPEED := 5.0   ## m/s you must already be moving to start one
+
+# Vault / mantle (Step 1.8): press JUMP facing a low wall, crate or ledge.
+const MANTLE_MIN := 0.45       ## m, lower than this you just step or jump
+const MANTLE_MAX := 1.35       ## m, highest ledge you can climb
+const MANTLE_REACH := 0.75     ## m, how far ahead of your body the ledge may be
+const MANTLE_SPEED := 3.2      ## m/s along the climb path (a 1 m crate ≈ 0.5 s)
+const VAULT_DEPTH := 1.3       ## m past the near face where you land after vaulting a thin wall

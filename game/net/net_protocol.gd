@@ -62,6 +62,7 @@ static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: 
 		b.put_16(int(clampf(p.pitch / 1.5, -1.0, 1.0) * 32767.0))
 		var flags := int(p.vitals.life) & 3
 		if p.stance == PlayerBody.Stance.CROUCH: flags |= 4
+		if p.stance == PlayerBody.Stance.PRONE: flags |= 64
 		if p.is_ads: flags |= 8
 		if p.is_sprinting: flags |= 16
 		if p.extracted: flags |= 32
@@ -143,6 +144,7 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		var flags := b.get_u8()
 		var weapon := b.get_u8()
 		snap.bodies.append({"pos": pos, "yaw": yaw, "pitch": pitch, "life": flags & 3, "crouch": flags & 4 != 0,
+			"stance": PlayerBody.Stance.PRONE if flags & 64 else (PlayerBody.Stance.CROUCH if flags & 4 else PlayerBody.Stance.STAND),
 			"ads": flags & 8 != 0, "sprint": flags & 16 != 0, "extracted": flags & 32 != 0,
 			"weapon": WEAPONS[weapon] if weapon < WEAPONS.size() else ""})
 	var me := b.get_u8()
