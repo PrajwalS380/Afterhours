@@ -153,5 +153,23 @@ func report(target: String, category: String, note := "", match_id := "") -> Dic
 	return await _rpc("report_player", {"target": target, "category": category, "note": note, "match_id": match_id})
 
 
+# ---------------------------------------------------------------- coins and store (Agent B's B-15, test mode)
+
+func wallet_get() -> Dictionary:
+	return await _rpc("wallet_get")
+
+
+func coins_claim_daily() -> Dictionary:
+	return await _rpc("coins_claim_daily")
+
+
+func store_list() -> Dictionary:
+	return await _rpc("store_list")
+
+
+func store_buy(item_id: String) -> Dictionary:
+	return await _rpc("store_buy", {"item_id": item_id})
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)
