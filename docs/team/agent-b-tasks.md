@@ -191,6 +191,7 @@ the game-server and client side; tell the Lead the payload formats in the status
 **Tests:** `social_party.test.js`.
 
 ## B-10 · Analytics events, remote config, feature flags
+**Status:** Done — PR #62
 **Stories:** LIVE-001, LIVE-004, LIVE-007 (`20-analytics-liveops.md`).
 
 **Build:**
