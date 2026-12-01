@@ -6,6 +6,7 @@
 const SOC = "social";                 // per-user social objects (profile, privacy, presence, limits, …): server-read only
 const SOC_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SOC_DAY_MS = 24 * 60 * 60 * 1000;
+const SOC_RECENT_MS = 7 * SOC_DAY_MS;      // CON-007 / D-106: "recently played" (and "people I played with") lasts 7 days
 
 function socNow(): number {
   return Date.now();
@@ -107,15 +108,15 @@ function socAreConnected(nk: nkruntime.Nakama, a: string, b: string): boolean {
   return socIsArray(ids) && ids.indexOf(b) >= 0;
 }
 
-// True if a and b were in a finished match together. The list is written by recently played (B-3):
-// social/<user>/recent = {items: [{user, ...}]}.
+// True if a and b were in a finished match together in the last 7 days. Written by recently played (B-3):
+// social/<user>/recent = {items: [{user, at, ...}]}.
 function socPlayedTogether(nk: nkruntime.Nakama, a: string, b: string): boolean {
   const items = socRead(nk, a, "recent").items;
   if (!socIsArray(items)) {
     return false;
   }
   for (let i = 0; i < items.length; i++) {
-    if (items[i] && items[i].user === b) {
+    if (items[i] && items[i].user === b && socNow() - Number(items[i].at || 0) < SOC_RECENT_MS) {
       return true;
     }
   }

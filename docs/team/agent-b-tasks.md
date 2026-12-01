@@ -54,7 +54,7 @@ There is no UI in these tasks: the Lead builds the screens later.
 **Tests:** `server/test/social_connections.test.js`.
 
 ## B-3 · Recently played (server side)
-**Status:** To do (after B-2)
+**Status:** Done — PR #37
 **Story:** CON-007.
 
 **Build:**

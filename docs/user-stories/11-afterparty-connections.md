@@ -46,6 +46,7 @@ As a player, I want a list of recent real players so that I can connect later.
 - Priority: P1 · Stage: 2
 - AC:
   - Last 20 matches; connection rules still apply; disappears after 7 days.
+  - *(Agent B, B-3: server side done — `match_roster` (game servers) + `recently_played`; humans only, blocked hidden, last 20 matches / 50 people / 7 days (D-106). Game server must send the report at match end: Lead.)*
 
 ### CON-008 — Remove connection
 As a player, I want to remove a connection quietly so that I can move on without drama.
