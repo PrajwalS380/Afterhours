@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-01 — B-27 Google sign-in, server side
+- **Done** (PR #111).
+  - Nakama's Google sign-in is refused unless `AH_ALLOW_GOOGLE_AUTH=true`. The username a client sends is cleared.
+  - `account_link_google {token}` → `{ok}`.
+  - The owner's guide is `docs/ops/google-signin.md`.
+- **Decision proposed (Recommended):** D-137.
+- **Important for the Lead:** before switching Google sign-in on, set Nakama's `google_auth.client_ids` to our OAuth client IDs. Without it, Nakama 3.42 accepts Google tokens issued to any app. I saw its warning on a local server.
+- **For the Lead (infra):** pass `AH_ALLOW_GOOGLE_AUTH` (off by default) next to `AH_ADMIN_IDS`.
+- **For the Lead (app):** the Android Google sign-in plugin and a "Link Google" button that calls `account_link_google`.
+- **Lead lines touched (allowed for B-27 in "Lead answers" #2):**
+  - one hook line added to the no-op list in every test fake initializer: `registerBeforeAuthenticateGoogle: () => {}`. That includes `account.test.js` and `safety_rpc.test.js`; in `module.test.js` it records the hook.
+  - `main.ts`: only the AGENT B BLOCK (the Google hook and the RPC registration).
+  - No changes to `account.ts`.
+- **Note:** B-26 was merged by the Lead as #108 (it replaced #103).
+
 ## 2026-12-01 — B-26 Closed-beta invite codes + app
 - **Done** (PR #103), with the app screens.
   - Players: `beta_status` → `{gate_on, redeemed}`, `beta_redeem {code}` → `{ok}`, `beta_my_codes` → `{codes: [{code, used, expires_at, expired}], left}`.
