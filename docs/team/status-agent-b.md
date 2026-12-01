@@ -13,6 +13,17 @@ Template:
 
 ---
 
+## 2026-12-01 — B-14 Date invites
+- **Done** (PR #66).
+  - `date_invite {to, spot, at}`, `date_respond {invite_id, accept}`, `date_list`;
+  - `date_end {date_id, report?, block?}`;
+  - `date_prompts {date_id}` → conversation cards (same order for both people).
+- **Decision proposed (Recommended):** D-123.
+- **Questions for the owner:**
+  1. Chemistry at least 20 % and Trust Level 2+ to invite. OK?
+  2. Are the 60 cards (English + Hinglish) fine? The list is in `server/src/social/dates.ts`. Please read it.
+- **For the Lead:** the Date Night scene, plus an always-visible "End date" button with report/block next to it.
+
 ## 2026-12-01 — B-13 Slow Reveal and number sharing
 - **Done** (PR #65).
   - `identity_set {first_name}`;

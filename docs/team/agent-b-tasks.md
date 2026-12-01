@@ -250,6 +250,7 @@ the game-server and client side; tell the Lead the payload formats in the status
 **Tests:** `social_reveal.test.js`.
 
 ## B-14 · Date invites (server side)
+**Status:** Done — PR #66
 **Stories:** DATE-001, DATE-003, DATE-004 (`14-date-night.md`).
 
 **Build:**
