@@ -5,6 +5,7 @@ As a connected player, I want to invite my connection to a Date Night so that we
 - Priority: P0 · Stage: 3
 - AC:
   - Invite via phone; accept/decline/schedule; Trust Level ≥ 2 for both.
+  - *(Agent B, B-14: server side done — `date_invite`, `date_respond`, `date_list`; Trust Level 2, Chemistry 20 %, up to 7 days ahead (D-123). Phone screens: Lead.)*
 
 ### DATE-002 — Rooftop date spot
 As a pair, we want a private rooftop at midnight so that our first date feels special.
@@ -17,12 +18,14 @@ As a player, I want to leave a date anytime so that I always feel safe.
 - Priority: P0 · Stage: 3
 - AC:
   - Leave/block/report always visible; other person sees "date ended".
+  - *(Agent B, B-14: server side done — `date_end` with report/block shortcuts; the other gets "date ended" only (D-123).)*
 
 ### DATE-004 — Conversation games
 As a pair, we want This or That, Two Truths and question cards so that conversation flows.
 - Priority: P0 · Stage: 3
 - AC:
   - Card decks deepen by Reveal Level; either can skip a card.
+  - *(Agent B, B-14: server side done — `date_prompts`, 60 cards in 3 decks by reveal level; skipping is in the app (D-123).)*
 
 ### DATE-005 — Duo date challenges
 As a pair, we want co-op mini challenges so that dates are fun, not awkward.

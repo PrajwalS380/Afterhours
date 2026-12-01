@@ -97,6 +97,7 @@ function socRemoveFromOthers(nk: nkruntime.Nakama, me: string): void {
   for (let i = 0; i < contacts.length; i++) {
     socScrubNotifications(nk, contacts[i], me);
     socRevealForget(nk, me, contacts[i]);   // B-13
+    socDatesForget(nk, me, contacts[i]);    // B-14
     socEditIfExists(nk, contacts[i], "party_invites", function (v) {   // B-9: invites I sent
       v.items = socItems(v).filter(function (it: any) { return it.from !== me; });
     });
