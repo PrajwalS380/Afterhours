@@ -5,6 +5,7 @@ Timeline is flexible (D-03). Each stage ends when its exit criteria are met, not
 ## Stage 0 — Foundation
 Repo, CI, Godot project skeleton, headless Android export, Nakama + Postgres on Oracle free VM (Docker Compose), dedicated server build, one always-running game server, deploy workflow. Device-ID sign-in for dev builds only (D-27). Sentry and the match allocator move to Stage 1 (D-27).
 **Exit:** an APK built by CI installs on the owner's phone and connects to the dev server (Nakama signed in + game server reachable over UDP).
+**Status (2026-12-01):** all Stage 0 stories merged. APK installs and runs on the owner's phone. The connect path is verified end to end in CI on every PR; the live dev server is postponed until playtests (D-31).
 
 ## Stage 1 — Combat vertical slice (LAST CALL core)
 Match allocator (OPS-008), Sentry (OPS-010), one part of Harbour District, movement, 4–5 weapons, damage/downed/revive, server-authoritative netcode, bots, extraction, basic HUD and controls, rain-night lighting at 3 quality tiers.

@@ -10,6 +10,9 @@ Tip: in Chrome, tick **⋮ → Desktop site** for the Oracle console; it is much
 
 ---
 
+> **Status (D-31):** postponed — Oracle declined the owner's debit card (Oracle effectively needs a credit card in India; RuPay never works).
+> Revisit before Stage 1 playtests. The scripts work on any Ubuntu 24.04 server, so a different provider only changes steps B–D.
+
 ## A. DuckDNS name (about 2 minutes)
 1. Open **duckdns.org** → sign in with **GitHub** or **Google**.
 2. Under *sub domain*, type a name (e.g. `afterhours-dev`) → **add domain**. Your address is now `afterhours-dev.duckdns.org`.
