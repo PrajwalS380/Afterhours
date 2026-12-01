@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-01 — B-18 AFK and leaver penalties
+- **Done** (PR #83).
+- **For the Lead (game server, match report):** two optional fields per player in `match_result`:
+  - `left: true`: the player quit while still in play (alive or downed, not after being eliminated or extracting) **and** did not come back within the 90 s reconnect hold (D-40). Never set it for a reconnect in time.
+  - `afk_s`: whole seconds alive with no input. Must be ≤ `alive_s`.
+  - `left` together with `extracted` is refused (code 3).
+- **For the Lead (find_match in `matchmaking.ts`):** `socMatchmakingBlock(nk, userId)` → `{blocked, until, reason: "" | "ban" | "leaver", message}`.
+  - It's a pure read; `until` is in ms, and 0 means a permanent ban.
+  - It also covers moderator `matchmaking` bans, so one call can replace the `hasBan(..., "matchmaking")` check.
+  - Show `message` to the player.
+- **For the Lead (app):**
+  - `my_restrictions` now also returns `matchmaking: {blocked, until, reason, message}` and `leaver: {strikes, warning}`.
+  - A new notification type, `matchmaking_notice`, carries `{kind: "left" | "afk", strikes, until, warning}` and has no sender.
+- **Rules:**
+  - A strike counts for 7 days, and every 5 clean matches forgive the oldest one.
+  - 1 strike: a warning only. 2: 5 min. 3: 15 min. 4: 30 min. 5 or more: 60 min.
+  - All tunable in remote config `leaver`.
+- **Decision proposed (Recommended):** D-128.
+- **Question for the owner:** is a 60-minute maximum right for a small beta? It's light on purpose.
+
 ## 2026-12-01 — Round-2 extras: tuning in remote config, AH_ADMIN_IDS
 - **Done** (PR #81).
 - **Remote config keys** (admins: `config_set {values: {...}}`; defaults apply when a key is missing):
