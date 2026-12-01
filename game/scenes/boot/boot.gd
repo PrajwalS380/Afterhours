@@ -87,7 +87,7 @@ func _build_ui() -> void:
 	# Top-right: who I am → my profile (PRO-001). Social pages open over the menu.
 	var top := HBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	top.offset_left = -600
+	top.offset_left = -740
 	top.offset_top = 16
 	top.offset_right = -20
 	top.alignment = BoxContainer.ALIGNMENT_END
@@ -105,13 +105,20 @@ func _build_ui() -> void:
 	_people_button.disabled = true
 	_people_button.pressed.connect(_open_people)
 	top.add_child(_people_button)
+	var look_button := Button.new()
+	look_button.text = "Look"
+	look_button.custom_minimum_size = Vector2(120, 60)
+	look_button.add_theme_font_size_override("font_size", 20)
+	look_button.pressed.connect(_open_avatar_creator)
+	top.add_child(look_button)
 	top.add_child(_me_button)
 
 
 ## Android back on the start menu: a second press within 2 s closes the app (no accidental exits).
 func _on_back() -> void:
 	if _page and is_instance_valid(_page):
-		if (_page is UsernamePicker and (_page as UsernamePicker).first_time) or _page is AgeGate or _page is ConsentScreen:
+		if (_page is UsernamePicker and (_page as UsernamePicker).first_time) or _page is AgeGate or _page is ConsentScreen \
+				or (_page is AvatarCreator and (_page as AvatarCreator).first_time):
 			return   # onboarding steps must be finished; back does nothing here
 		if _page.name == "AdultsOnly":
 			return
@@ -165,8 +172,15 @@ func _sign_in_and_load() -> void:
 	if not r.ok:
 		_set_me("Offline")
 		return
+	# The look follows the account: a new phone gets it from the profile (AVA-010).
+	var server_look := str(r.data.get("avatar_id", ""))
+	if server_look.begins_with("v") and str(Settings.get_value("profile", "avatar")) == "":
+		Settings.set_value("profile", "avatar", server_look)
 	if not r.data.get("has_username", false):
 		_open_username_picker()
+	elif server_look == "" and str(Settings.get_value("profile", "avatar")) == "":
+		_set_me(str(r.data.username))
+		_open_avatar_creator(true)   # onboarding: quick avatar right after the name (ACC-007)
 	else:
 		_set_me(str(r.data.username))
 
@@ -197,9 +211,18 @@ func _open_username_picker() -> void:
 	picker.api = api
 	picker.first_time = true
 	_show_page(picker)
-	picker.saved.connect(func(name: String) -> void:
+	picker.saved.connect(func(_name: String) -> void:
 		_close_page()
-		_set_me(name))
+		_sign_in_and_load())
+
+
+func _open_avatar_creator(first_time := false) -> void:
+	var creator := AvatarCreator.new()
+	creator.api = api
+	creator.first_time = first_time
+	_show_page(creator)
+	creator.closed.connect(_close_page)
+	creator.saved.connect(func(_code: String) -> void: _close_page())
 
 
 func _open_profile() -> void:

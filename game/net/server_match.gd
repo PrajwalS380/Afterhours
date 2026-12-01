@@ -93,6 +93,8 @@ func _start() -> void:
 	game.setup(match_seed)
 	for i in humans:
 		_attach(_lobby[i], i)
+		var look := str(NetService.peer_hello.get(_lobby[i], {}).get("avatar", ""))
+		game.bodies[i].avatar_code = AvatarRecipe.from_code(look).to_code() if look != "" else ""   # cleaned
 	for seat in game.bodies.size():
 		var b: PlayerBody = game.bodies[seat]
 		b.shot_fired.connect(func(r: Dictionary) -> void:
@@ -125,14 +127,16 @@ func _attach(peer: int, seat: int) -> void:
 
 func _send_join(peer: int) -> void:
 	var names := []
+	var avatars := []
 	for b in game.bodies:
 		names.append(b.display_name)
+		avatars.append((b as PlayerBody).avatar_code)
 	var loot := []
 	for id in _loot_by_id:
 		var l: LootItem = _loot_by_id[id]
 		if is_instance_valid(l) and l.is_in_group("loot"):
 			loot.append([id, l.item_id, l.global_position, l.count()])
-	NetService.send_event(peer, {"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names,
+	NetService.send_event(peer, {"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"cut_order": game.rules.cut_order, "loot": loot, "tick": tick, "time": game.rules.time,
 		"vaults_open": game.rules.vault_open.keys()})
 

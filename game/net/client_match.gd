@@ -86,8 +86,11 @@ func _on_join(ev: Dictionary) -> void:
 	if with_environment:
 		map.palette.night_environment()
 	var names: Array = ev.names
+	var avatars: Array = ev.get("avatars", [])
 	for i in names.size():
 		var b: PlayerBody = PlayerScene.instantiate()
+		if i < avatars.size() and typeof(avatars[i]) == TYPE_STRING:
+			b.avatar_code = AvatarRecipe.from_code(avatars[i]).to_code() if avatars[i] != "" else ""
 		b.display_name = "You" if i == seat else str(names[i])
 		b.team = i / LastCallConfig.TEAM_SIZE
 		b.shooter_id = i + 1

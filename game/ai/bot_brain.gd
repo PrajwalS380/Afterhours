@@ -74,6 +74,10 @@ func setup(new_body: PlayerBody, seed_value: int) -> void:
 	body = new_body
 	body.is_bot = true
 	rng.seed = seed_value
+	# Bots get varied looks (own generator, so their decisions stay exactly the same as before).
+	var look := RandomNumberGenerator.new()
+	look.seed = seed_value * 7919 + 17
+	body.set_avatar(AvatarRecipe.random(look).to_code())
 	_yaw = body.rotation.y
 	body.damaged.connect(_on_damaged)
 

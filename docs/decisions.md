@@ -57,6 +57,14 @@ Status key:
 | D-44 | **Text safety rules (SAF-004/005/006), built early because they are engine-independent:** (1) **Contact shield** before Trust Level 5: phone numbers (also spaced, mixed or written as English/Hindi number words), emails (also written "at … dot"), UPI ids, links and social handles are replaced with "[contact info hidden]". (2) **Scam warning:** money, UPI, gift card, crypto or loan words *together with* an ask ("send", "bhej do", "need", "urgent" …) show the receiver a warning and queue the message for review. Money talk without an ask is left alone. (3) **Filter**, chosen by the receiver: Off / Standard (default: slurs, threats, sexual harassment masked) / Strict (also profanity). Threats, sexual harassment, underage hints and scams **always** go to moderator review, whatever the filter. Gaming words ("kill", "shoot") never count as threats on their own. | Recommended | Library + 17 tests in `server/src/text_safety.ts`. Word lists (`safety_words.ts`) are a small start that moderators must grow (English/Hinglish, then Hindi). It gets wired into chat when chat exists (Stage 2). |
 | D-45 | **Block, mute, report (SAF-001/002/003/013) on the server.** Blocking someone also mutes them, works both ways (`isBlocked`, which every social feature must check), and is invisible to the blocked person (lists readable only by the server). Up to 500 entries per list. Report reasons: harassment, sexual content, hate, scam, underage, cheating, impersonation, other. Note ≤ 500 characters, with the match id attached. Each reporter has max 10 reports per day; reporting the same person again within an hour isn't double-counted. **Underage reports are marked urgent** and logged as a warning for the fast path. Reports go to a moderator queue (collection `reports`), handled in the admin console (SAF-009, later). | Recommended | Evidence auto-attached from chat logs and call metadata comes when chat and calls exist. RPCs: block/unblock/list_blocks, mute/unmute/list_mutes, report_player. |
 | D-46 | **18+ gate and consent (ACC-004/005/007).**
+| D-47 | **Quick avatar v1 (AVA-002/005/010) on the stand-in body.**
+- **Recipe:** a short versioned code in the profile's avatar id (`v1-s3-h2-c5-f0-t4-p1-b0`: skin, hair style, hair colour, facial hair, top, trousers, build). Unknown or broken parts fall back to defaults.
+- **Options:** 8 skin tones, 6 hair styles (short, buzz, long, bun, curly, bald), 8 hair colours, facial hair (none, stubble, beard, moustache), 8 top colours, 6 trouser colours, 3 builds. 12 ready-made looks and Randomize.
+- **Looks only:** hitboxes never change (fairness, AVA-006).
+- **Where it lives:** saved on the phone and in the profile; a new phone gets it back.
+- **Onboarding:** shown right after the username the first time (ACC-007).
+- **In matches:** your look travels in the hello; the server cleans it and shares everyone's at match start. Bots get random looks from their own random generator, so their play is unchanged.
+- **All free:** no paid items. | Recommended | The realistic body pipeline (MPFB meshes, LODs, outfits; AVA-001/003/007) comes with the art phase, after G1. |
 **Order:** sign in → date of birth → terms and consent → username. Each step shows only when needed.
 **Date of birth:**
 - picked with day/month/year pickers; the year list starts at 13 years ago;
@@ -130,6 +138,7 @@ Status key:
 | G4 | Monetization on | After retention data from closed beta | Price points, membership, store live. |
 
 ## Change history
+- 2026-12-01 — Step 2.5: D-47 recommended (quick avatar v1).
 - 2026-12-01 — Step 2.4: D-46 recommended (18+ gate, consent, onboarding order).
 - 2026-12-01 — Step 2.1: T-36 delegated (client social layer, end-to-end social test).
 - 2026-12-01 — T-35 delegated (match tickets). Lead hand-offs from Agent B done: safety.ts reads plain copies + calls socOnBlock, device sign-in can't set a username, test fakes have the account hooks, filter reads 1 as i/l, shield catches glued digit runs.

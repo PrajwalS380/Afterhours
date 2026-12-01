@@ -62,6 +62,7 @@ func _ready() -> void:
 	bodies = game.bodies
 	brains = game.brains
 	player = game.seat_body(0)
+	player.set_avatar(str(Settings.get_value("profile", "avatar")))   # my look (AVA-002)
 	partner = game.seat_body(1)
 	partner_brain = game.brain_of.get(partner)
 	rig = RigScene.instantiate()
