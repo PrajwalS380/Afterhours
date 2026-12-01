@@ -91,6 +91,7 @@ As the platform, I want a published grievance contact and response timelines so 
 - Priority: P0 · Stage: 5
 - AC:
   - Contact in app and website; complaint tracking; timelines per counsel.
+  - *(B-23, server: complaint tracking with reference numbers, deadlines by category, overdue list for admins (D-133). Timelines to be confirmed by counsel; the contact itself is the owner's.)*
 
 ### SAF-013 — Underage report fast path
 As the platform, I want underage reports prioritized so that minors are removed fast.

@@ -138,6 +138,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("challenges_get", rpcChallengesGet);
   initializer.registerRpc("challenge_claim", rpcChallengeClaim);
   initializer.registerRpc("challenge_reroll", rpcChallengeReroll);
+  // B-23: grievance tracking (IT Rules 2021).
+  initializer.registerRpc("grievance_submit", rpcGrievanceSubmit);
+  initializer.registerRpc("grievance_list", rpcGrievanceList);
+  initializer.registerRpc("mod_grievances_list", rpcModGrievancesList);
+  initializer.registerRpc("mod_grievance_update", rpcModGrievanceUpdate);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
