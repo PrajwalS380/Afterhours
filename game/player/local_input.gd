@@ -44,7 +44,7 @@ func _on_touch_button(id: String) -> void:
 		"bandage": _pending_action = InputCommand.Action.USE_BANDAGE
 		"medkit": _pending_action = InputCommand.Action.USE_MEDKIT
 		"adrenaline": _pending_action = InputCommand.Action.USE_ADRENALINE
-		"frag", "smoke": aiming_throw = id   # hold to aim (arc shown), release to throw
+		"frag", "smoke", "flash": aiming_throw = id   # hold to aim (arc shown), release to throw
 		"prone": _pending_action = InputCommand.Action.PRONE
 		"swap":
 			_pressed_once |= InputCommand.Flag.SWITCH
@@ -169,7 +169,8 @@ func _update_throw_aim() -> void:
 		var space := body.get_world_3d().direct_space_state
 		_show_arc(Throwables.predict(space, l.pos, l.vel, float(ItemTable.THROWABLES[aiming_throw].fuse)))
 		return
-	_pending_action = InputCommand.Action.THROW_FRAG if aiming_throw == "frag" else InputCommand.Action.THROW_SMOKE
+	_pending_action = {"frag": InputCommand.Action.THROW_FRAG, "smoke": InputCommand.Action.THROW_SMOKE,
+		"flash": InputCommand.Action.THROW_FLASH}[aiming_throw]
 	aiming_throw = ""
 	_show_arc(PackedVector3Array())
 
@@ -221,7 +222,7 @@ func _update_contextual_buttons() -> void:
 		var n := body.inventory.med_count(kind)
 		touch.set_button_visible(kind, n > 0 and body.is_alive())
 		touch.set_button_label(kind, "%s\n%d" % [{"bandage": "BANDAGE", "medkit": "MEDKIT", "adrenaline": "ADREN"}[kind], n])
-	for kind in ["frag", "smoke"]:
+	for kind in ["frag", "smoke", "flash"]:
 		var n := body.inventory.throwable_count(kind)
 		touch.set_button_visible(kind, n > 0 and body.is_alive())
 		touch.set_button_label(kind, "%s\n%d" % [kind.to_upper(), n])

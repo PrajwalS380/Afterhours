@@ -41,9 +41,9 @@ const LOOT_TABLES := {
 		"kestrel_ar": 1, "breaker": 2, "ammo_shell": 3, "cash_small": 4, "smoke": 2},
 	"medium": {"ammo_rifle": 6, "ammo_9mm": 4, "bandage": 4, "medkit": 2, "vest_2": 3, "helmet_2": 3,
 		"kestrel_ar": 3, "mamba": 2, "breaker": 2, "longshot": 1, "ammo_marksman": 2, "ammo_shell": 2,
-		"cash_small": 5, "adrenaline": 1, "frag": 2, "smoke": 2},
+		"cash_small": 5, "adrenaline": 1, "frag": 2, "smoke": 2, "flash": 1},
 	"high": {"ammo_rifle": 5, "ammo_marksman": 3, "medkit": 3, "adrenaline": 2, "vest_3": 2, "helmet_3": 2,
-		"vest_2": 2, "kestrel_ar": 3, "longshot": 2, "cash_small": 5, "cash_bundle": 2, "frag": 3, "smoke": 1},
+		"vest_2": 2, "kestrel_ar": 3, "longshot": 2, "cash_small": 5, "cash_bundle": 2, "frag": 3, "smoke": 1, "flash": 2},
 }
 ## Fixed Cash spots: registers (market, nightclub) and safes (top floors).
 const REGISTER_CASH := "cash_small"

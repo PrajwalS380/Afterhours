@@ -24,6 +24,7 @@ var _toasts: Array = []          ## [time, text]
 var _feed: Array = []            ## [time, text]
 var _arcs: Array = []            ## [time, world position of attacker]
 var _recent_damage: Array = []   ## [time, damage] for DPS
+var _whiteout: ColorRect            ## flashbang (CBT-009)
 
 
 func _ready() -> void:
@@ -80,6 +81,13 @@ func _on_shot(result: Dictionary) -> void:
 func _process(_delta: float) -> void:
 	if body == null:
 		return
+	if _whiteout == null:
+		_whiteout = ColorRect.new()
+		_whiteout.color = Color(1, 1, 1, 0)
+		_whiteout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_whiteout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(_whiteout)
+	_whiteout.color.a = clampf(body.blind_left / 1.2, 0.0, 0.97)
 	var now := _now()
 	_feed = _feed.filter(func(e: Array) -> bool: return now - e[0] < FEED_TIME)
 	_feed_label.text = "\n".join(_feed.map(func(e: Array) -> String: return e[1]))

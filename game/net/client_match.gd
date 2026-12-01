@@ -283,6 +283,7 @@ func _apply_self_state(s: Dictionary) -> void:
 	me.inventory.cash = s.cash
 	me.inventory.meds = s.meds
 	me.inventory.throwables = s.get("throwables", {})
+	me.blind_left = float(s.get("blind", 0.0))
 	me.using_med = s.using_med
 	me.use_left = s.use_left
 	me.carried_tags.clear()

@@ -36,7 +36,7 @@ func throw(kind: String, pos: Vector3, vel: Vector3, by: PlayerBody = null) -> v
 	sphere.height = 0.14
 	mesh.mesh = sphere
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("3d5a3d") if kind == "frag" else Color("9aa4b5")
+	mat.albedo_color = {"frag": Color("3d5a3d"), "smoke": Color("9aa4b5"), "flash": Color("d8d8d8")}.get(kind, Color.GRAY)
 	mesh.material_override = mat
 	add_child(mesh)
 	mesh.global_position = pos
@@ -114,6 +114,18 @@ func _detonate(g: Dictionary) -> void:
 						p.take_hit(dmg, "torso", g.by)
 		"smoke":
 			_cloud(pos, float(spec.radius), float(spec.duration))
+		"flash":
+			_flash(pos, 14.0, Color("e8f1ff"))
+			if not visual_only:
+				for b in get_tree().get_nodes_in_group("players"):
+					var p := b as PlayerBody
+					if p == null or p.is_out() or not _sees(pos, p):
+						continue
+					var to_blast := pos - p.eye_position()
+					var facing := -(Basis(Vector3.UP, p.rotation.y)).z.dot(to_blast.normalized())
+					var secs := flash_seconds(to_blast.length(), facing, float(spec.radius), float(spec.blind))
+					if secs > 0.0:
+						p.blind(secs)
 	exploded.emit(str(g.kind), pos, g.by)
 
 
@@ -124,16 +136,30 @@ static func frag_damage(distance: float, radius: float, max_damage: float) -> fl
 	return max_damage * clampf(1.0 - (distance - 1.0) / (radius - 1.0), 0.0, 1.0)
 
 
+## White-out seconds: worst up close and looking at it; looking away still leaves a short flash.
+static func flash_seconds(distance: float, facing: float, radius: float, max_seconds: float) -> float:
+	if distance >= radius:
+		return 0.0
+	var near := 1.0 - distance / radius
+	var look := lerpf(0.25, 1.0, clampf((facing + 1.0) / 2.0, 0.0, 1.0))
+	return max_seconds * near * look
+
+
+func _sees(pos: Vector3, p: PlayerBody) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.2, p.eye_position(), ShotResolver.WORLD_MASK)
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
 func _shielded(pos: Vector3, p: PlayerBody) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.2, p.global_position + Vector3(0, 0.9, 0), ShotResolver.WORLD_MASK)
 	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
-func _flash(pos: Vector3) -> void:
+func _flash(pos: Vector3, reach := 9.0, color := Color("ffb35c")) -> void:
 	var light := OmniLight3D.new()
-	light.light_color = Color("ffb35c")
+	light.light_color = color
 	light.light_energy = 6.0
-	light.omni_range = 9.0
+	light.omni_range = reach
 	light.set_meta("flash", true)
 	add_child(light)
 	light.global_position = pos + Vector3.UP * 0.5

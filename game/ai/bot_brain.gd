@@ -44,6 +44,7 @@ var _sense_timer := 0.0
 var _visible := false
 var _seen_for := 0.0
 var _last_seen := Vector3.ZERO
+var _throw_cooldown := 0.0           ## seconds until this bot may throw another grenade
 var _lost_for := 999.0
 var _aim_error := Vector2.ZERO     ## rad (yaw, pitch) offset from a perfect aim
 var _aim_error_goal := Vector2.ZERO
@@ -131,6 +132,9 @@ func think(dt: float) -> InputCommand:
 			Mode.OBJECTIVE: _move_towards(cmd, _objective.pos, 1.0, true)
 			Mode.LOOT: _think_loot(cmd)
 			_: _think_patrol(cmd, dt)
+	_throw_cooldown -= dt
+	if mode == Mode.SEARCH:
+		_maybe_throw(cmd)
 	_maybe_heal(cmd)
 	_apply_crouch(cmd)
 	cmd.yaw = _yaw
@@ -211,6 +215,8 @@ func _in_fov(p: PlayerBody) -> bool:
 
 
 func _can_see(p: PlayerBody) -> bool:
+	if body.blind_left > 0.0:
+		return false   # flashbanged
 	var from := body.eye_position()
 	var to := p.global_position + Vector3(0, p.eye_height() * 0.8, 0)
 	var q := PhysicsRayQueryParameters3D.create(from, to, ShotResolver.WORLD_MASK)
@@ -338,6 +344,49 @@ func _think_downed(cmd: InputCommand) -> void:
 
 
 ## Patch up when no enemy is in sight (CBT-013): medkit when badly hurt, otherwise bandages.
+## An enemy just ducked out of sight nearby: lob a frag where they were (CBT-009). Picks the throw angle whose
+## predicted landing is closest to that spot; only throws if it lands within LOB_ACCURACY m. Rare by design.
+const LOB_MIN := 6.0
+const LOB_MAX := 26.0
+const LOB_ACCURACY := 3.0
+const LOB_COOLDOWN := 12.0
+
+
+func _maybe_throw(cmd: InputCommand) -> void:
+	if _throw_cooldown > 0.0 or body.inventory.throwable_count("frag") <= 0 or _lost_for < 0.8 or _lost_for > 5.0:
+		return
+	var dist := body.global_position.distance_to(_last_seen)
+	if dist < LOB_MIN or dist > LOB_MAX:
+		return
+	_throw_cooldown = LOB_COOLDOWN * rng.randf_range(0.8, 1.4)
+	if rng.randf() > 0.6:
+		return   # not every bot lobs every time
+	var aim := lob_angles(body.get_world_3d().direct_space_state, body.eye_position(), _last_seen)
+	if aim == Vector2.INF:
+		return
+	_yaw = aim.x
+	_pitch = aim.y
+	cmd.action = InputCommand.Action.THROW_FRAG
+
+
+## Yaw and pitch that land a frag closest to `goal` (within LOB_ACCURACY), or Vector2.INF if no angle does.
+static func lob_angles(space: PhysicsDirectSpaceState3D, eye: Vector3, goal: Vector3) -> Vector2:
+	var flat := goal - eye
+	var yaw := atan2(-flat.x, -flat.z)
+	var fuse := float(ItemTable.THROWABLES.frag.fuse)
+	var best := Vector2.INF
+	var best_miss := LOB_ACCURACY
+	for i in 13:
+		var pitch := lerpf(-0.3, 0.9, i / 12.0)
+		var l := Throwables.launch(eye, yaw, pitch)
+		var path := Throwables.predict(space, l.pos, l.vel, fuse)
+		var miss := path[path.size() - 1].distance_to(goal)
+		if miss < best_miss:
+			best_miss = miss
+			best = Vector2(yaw, pitch)
+	return best
+
+
 func _maybe_heal(cmd: InputCommand) -> void:
 	if _visible or body.using_med != "" or not body.is_alive():
 		return
@@ -401,6 +450,7 @@ func _wants(info: Dictionary) -> bool:
 		"vest": return int(info.level) > inv.vest_level
 		"helmet": return int(info.level) > inv.helmet_level
 		"med": return inv.med_count(info.med) < int(ItemTable.MEDS[info.med].limit)
+		"throwable": return inv.throwable_count(info.throwable) < int(ItemTable.THROWABLES[info.throwable].limit)
 		"weapon": return body.weapons.filter(func(w: WeaponState) -> bool: return w.data.slot == "primary").size() < 2
 		"ammo": return not inv.infinite_ammo and body.weapons.any(func(w: WeaponState) -> bool: return w.data.ammo_type == info.ammo)
 	return false

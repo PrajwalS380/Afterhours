@@ -166,6 +166,7 @@ func _process(_delta: float) -> void:
 func apply_command(cmd: InputCommand, dt: float) -> void:
 	if vitals.life == Vitals.Life.DEAD or extracted or puppet:
 		return
+	blind_left = maxf(blind_left - dt, 0.0)
 	var pressed := cmd.buttons & ~_prev_buttons   # buttons that went down this tick
 	_prev_buttons = cmd.buttons
 	_tick = cmd.tick
@@ -577,7 +578,16 @@ func _fire_bullet(space: PhysicsDirectSpaceState3D, dir: Vector3, w: WeaponState
 const THROW_FOR_ACTION := {
 	InputCommand.Action.THROW_FRAG: "frag",
 	InputCommand.Action.THROW_SMOKE: "smoke",
+	InputCommand.Action.THROW_FLASH: "flash",
 }
+
+## Seconds of flashbang white-out left (CBT-009). Bots can't see; the HUD goes white.
+var blind_left := 0.0
+
+
+## Blinded by a flashbang: keeps the longer of the current and the new white-out.
+func blind(seconds: float) -> void:
+	blind_left = maxf(blind_left, seconds)
 
 const MED_FOR_ACTION := {
 	InputCommand.Action.USE_BANDAGE: "bandage",

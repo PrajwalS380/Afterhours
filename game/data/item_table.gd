@@ -29,6 +29,7 @@ const ITEMS := {
 	# Throwables (CBT-009 v1)
 	"frag": {"kind": "throwable", "name": "Frag grenade", "throwable": "frag", "amount": 1},
 	"smoke": {"kind": "throwable", "name": "Smoke grenade", "throwable": "smoke", "amount": 1},
+	"flash": {"kind": "throwable", "name": "Flashbang", "throwable": "flash", "amount": 1},
 	# LAST CALL score
 	"cash_small": {"kind": "cash", "name": "Cash", "amount": 250},
 	"cash_bundle": {"kind": "cash", "name": "Cash bundle", "amount": 1000},
@@ -48,6 +49,7 @@ const MEDS := {
 const THROWABLES := {
 	"frag": {"fuse": 3.0, "radius": 7.0, "damage": 110.0, "limit": 3},
 	"smoke": {"fuse": 1.5, "radius": 5.0, "duration": 18.0, "limit": 3},
+	"flash": {"fuse": 1.8, "radius": 14.0, "blind": 3.0, "limit": 2},   ## blind: most seconds of white-out
 }
 
 ## Most rounds you can carry of each ammo type (outside the gun).
