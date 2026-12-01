@@ -37,6 +37,7 @@ Small tasks:
      "events": [{"type": "revive|rescue|vault|trade_kill|ping_followed", "by": "<ticket>", "for": "<ticket>"}]}
     ```
     Only humans with a ticket are included; events between a human and a bot are left out.
+- **B-0 · Respect the account gate (Lead, Step 2.4).** `accountReady(nk, userId)` (`server/src/account.ts`) is true only for confirmed adults who accepted the current terms (ACC-004/005, D-46). Every social RPC that **shows a person or lets players contact each other** must refuse not-ready callers (`code 7`, message "Confirm your age and accept the terms first."). Covers profile_get of others, connection_*, recently_played, chat, vouches, dates. A player's own profile_get, username_check/username_set and account_delete stay allowed. Add `ready` players to your test fakes (write the `account/<user>/gate` object, as `server/test/account.test.js` does).
 - **B-1b · Discovery mode (PRO-003).** Add "Just Play" to the privacy settings: nobody can send requests, and you're hidden from suggestions.
 - **B-2b · Switch off Nakama's built-in social APIs.** Nakama's own friends, groups and direct-chat APIs skip `isBlocked` and privacy. Switch them off with "before" hooks in your block (return `null` / throw "use the AFTERHOURS RPCs"), and test that it's done.
 

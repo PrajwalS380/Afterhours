@@ -74,10 +74,12 @@ console.log(`MODULE TESTS: ${passed} passed`);
 // ---------------------------------------------------------------- allocator (OPS-008)
 (function allocatorTests() {
   const store = {};
+  const sk = (o) => o.collection + "/" + (o.userId || "") + "/" + o.key;
   const nk = {
-    storageRead: (keys) => keys.filter((k) => store[k.key]).map((k) => ({ value: JSON.parse(JSON.stringify(store[k.key])) })),
-    storageWrite: (objs) => { objs.forEach((o) => { store[o.key] = JSON.parse(JSON.stringify(o.value)); }); return []; },
-    storageList: () => ({ objects: Object.keys(store).map((k) => ({ value: JSON.parse(JSON.stringify(store[k])) })) }),
+    storageRead: (keys) => keys.filter((k) => store[sk(k)]).map((k) => ({ value: JSON.parse(JSON.stringify(store[sk(k)])) })),
+    storageWrite: (objs) => { objs.forEach((o) => { store[sk(o)] = JSON.parse(JSON.stringify(o.value)); }); return []; },
+    storageList: (_u, collection) => ({ objects: Object.keys(store).filter((k) => k.startsWith(collection + "/"))
+      .map((k) => ({ value: JSON.parse(JSON.stringify(store[k])) })) }),
     uuidv4: () => "11111111-2222-3333-4444-" + String(Object.keys(store).length).padStart(12, "0"),
     hmacSha256Hash: (input, key) => require("crypto").createHmac("sha256", key).update(input).digest(),
     base64UrlEncode: (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
@@ -93,6 +95,16 @@ console.log(`MODULE TESTS: ${passed} passed`);
   test("players can't call the server heartbeat", () => {
     assert.throws(() => registered.rpc.server_heartbeat(player("u"), logger, nk, JSON.stringify({ id: "x" })));
   });
+  // Players pass the account gate (18+ and consent, ACC-004/005) before matchmaking.
+  const ready = (uid) => {
+    registered.rpc.age_confirm(player(uid), logger, nk, JSON.stringify({ dob: "1999-04-02" }));
+    const v = JSON.parse(registered.rpc.account_status(player(uid), logger, nk, "")).versions;
+    registered.rpc.consent_set(player(uid), logger, nk, JSON.stringify({ terms: v.terms, privacy: v.privacy, guidelines: v.guidelines }));
+  };
+  test("find_match refuses players who haven't passed the age and consent gate", () => {
+    assert.throws(() => registered.rpc.find_match(player("u0"), logger, nk, ""), /age/);
+  });
+  ["u1", "u2", "u3"].forEach(ready);
   test("find_match needs sign-in", () => assert.throws(() => registered.rpc.find_match(server(), logger, nk, "")));
   let first;
   test("find_match assigns an idle server a fresh match token", () => {
@@ -110,7 +122,7 @@ console.log(`MODULE TESTS: ${passed} passed`);
   });
   test("junk instead of a certificate is dropped", () => {
     registered.rpc.server_heartbeat(server(), logger, nk, JSON.stringify({ id: "gs-9", host: "h", state: "in_match", cert: "<script>" }));
-    assert.strictEqual(nk.storageRead([{ collection: "game_servers", key: "gs-9" }])[0].value.cert, "");
+    assert.strictEqual(nk.storageRead([{ collection: "game_servers", key: "gs-9", userId: "00000000-0000-0000-0000-000000000000" }])[0].value.cert, "");
   });
   test("the server learns its token on the next heartbeat", () => {
     const r = hb("gs-1", "lobby", 1);

@@ -111,8 +111,10 @@ func _build_ui() -> void:
 ## Android back on the start menu: a second press within 2 s closes the app (no accidental exits).
 func _on_back() -> void:
 	if _page and is_instance_valid(_page):
-		if _page is UsernamePicker and (_page as UsernamePicker).first_time:
-			return   # a name is needed before playing online; back does nothing here
+		if (_page is UsernamePicker and (_page as UsernamePicker).first_time) or _page is AgeGate or _page is ConsentScreen:
+			return   # onboarding steps must be finished; back does nothing here
+		if _page.name == "AdultsOnly":
+			return
 		_close_page()
 		return
 	var now := Time.get_ticks_msec()
@@ -125,13 +127,39 @@ func _on_back() -> void:
 
 # ---------------------------------------------------------------- social entry (Stage 2)
 
-## Signs in when a server is configured, then loads "me". New players pick a username first (ACC-006).
+## Signs in when a server is configured, then walks a new player through onboarding in the order of
+## ACC-007: age (ACC-004) → terms & consent (ACC-005) → username (ACC-006). Each step only shows if needed.
 func _sign_in_and_load() -> void:
 	if not BackendService.is_configured():
 		_set_me("Offline")
 		return
 	if BackendService.status != BackendService.Status.CONNECTED and not await BackendService.sign_in_dev():
 		_set_me("Offline")
+		return
+	var st: Dictionary = await api.account_status()
+	if not st.ok:
+		_set_me("Offline")
+		return
+	if int(st.data.get("blocked_until", 0)) > 0:
+		_show_adults_only()
+		return
+	if not st.data.get("adult", false):
+		var gate := AgeGate.new()
+		gate.api = api
+		_show_page(gate)
+		gate.passed.connect(func() -> void:
+			_close_page()
+			_sign_in_and_load())
+		gate.blocked.connect(func(_until: int) -> void: _show_adults_only())
+		return
+	if not st.data.get("consent_ok", false):
+		var consent := ConsentScreen.new()
+		consent.api = api
+		consent.versions = st.data.get("versions", {})
+		_show_page(consent)
+		consent.accepted.connect(func() -> void:
+			_close_page()
+			_sign_in_and_load())
 		return
 	var r: Dictionary = await api.profile_get()
 	if not r.ok:
@@ -141,6 +169,18 @@ func _sign_in_and_load() -> void:
 		_open_username_picker()
 	else:
 		_set_me(str(r.data.username))
+
+
+## Under 18: the whole app stays closed (it's an 18+ product), with a clear, kind message.
+func _show_adults_only() -> void:
+	var p := UiKit.page("Adults only")
+	(p.back as Button).visible = false
+	var body: VBoxContainer = p.body
+	body.add_child(UiKit.label("AFTERHOURS is only for people aged 18 and over.", 28, UiKit.TEXT))
+	body.add_child(UiKit.label("Thanks for being honest. You can't use the app with this account.", 20, UiKit.MUTED))
+	p.root.name = "AdultsOnly"
+	_show_page(p.root)
+	_set_me("Offline")
 
 
 func _set_me(name: String) -> void:

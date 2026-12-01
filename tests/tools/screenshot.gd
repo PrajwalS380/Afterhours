@@ -158,6 +158,18 @@ func _last_call(out: String, view: String) -> void:
 
 ## Social screens (Stage 2) with a fake server: profile + privacy, then the first-time username picker.
 func _social(out: String) -> void:
+	var gate := AgeGate.new()
+	gate.api = load("res://tests/unit/test_onboarding_screens.gd").FakeApi.new()
+	add_child(gate)
+	gate.pick(5, 4, "1995")
+	await _frames(4)
+	_save(out.path_join("social_age.png"))
+	gate.free()
+	var consent := ConsentScreen.new()
+	add_child(consent)
+	await _frames(4)
+	_save(out.path_join("social_consent.png"))
+	consent.free()
 	var fake = load("res://tests/unit/test_social_screens.gd").FakeApi.new()
 	var s := ProfileScreen.new()
 	s.api = fake
