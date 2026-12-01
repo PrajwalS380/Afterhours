@@ -100,6 +100,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("date_list", rpcDateList);
   initializer.registerRpc("date_end", rpcDateEnd);
   initializer.registerRpc("date_prompts", rpcDatePrompts);
+  // B-15: wallet and cosmetic store, test mode (social/economy.ts)
+  initializer.registerRpc("wallet_get", rpcWalletGet);
+  initializer.registerRpc("coins_claim_daily", rpcCoinsClaimDaily);
+  initializer.registerRpc("store_list", rpcStoreList);
+  initializer.registerRpc("store_buy", rpcStoreBuy);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.

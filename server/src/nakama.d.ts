@@ -65,4 +65,13 @@ declare namespace nkruntime {
     hmacSha256Hash(input: string, key: string): ArrayBuffer;
     base64UrlEncode(input: string | ArrayBuffer, padding?: boolean): string;
   }
+  // Wallet (B-15): only server code can change it; Nakama keeps a ledger row for every change.
+  interface WalletLedgerItem { id: string; userId: string; createTime: number; updateTime: number;
+    changeset: { [currency: string]: number }; metadata: { [key: string]: any }; }
+  interface Nakama {
+    walletUpdate(userId: string, changeset: { [currency: string]: number }, metadata?: { [key: string]: any },
+      updateLedger?: boolean): { updated: { [currency: string]: number }; previous: { [currency: string]: number } };
+    walletLedgerList(userId: string, limit?: number, cursor?: string): { items: WalletLedgerItem[]; cursor?: string };
+    accountGetId(userId: string): { wallet: { [currency: string]: number } | string; [key: string]: any };
+  }
 }

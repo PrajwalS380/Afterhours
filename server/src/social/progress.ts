@@ -227,6 +227,7 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
   const deltas = socMmrChanges(parsed.results, parsed.teams, mmrOf);
   const edits: SocEdit[] = [];
   let fresh = false;
+  const freshIds: { [id: string]: boolean } = {};
   for (let i = 0; i < parsed.results.length; i++) {
     const r = parsed.results[i];
     const xp = socMatchXp(r, parsed.teams, events);
@@ -240,6 +241,7 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
         }
       }
       fresh = true;
+      freshIds[r.user_id] = true;
       v.xp = Number(v.xp || 0) + xp.total;
       v.mmr = (v.mmr === undefined ? MMR_START : Number(v.mmr)) + deltas[r.user_id];
       v.mmrMatches = Number(v.mmrMatches || 0) + 1;
@@ -251,6 +253,11 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
     } });
   }
   socUpdate(nk, edits);
+  for (let i = 0; i < parsed.results.length; i++) {
+    if (freshIds[parsed.results[i].user_id]) {
+      socMatchCoins(nk, parsed.results[i], matchId, now);   // B-15: free coins, once per match, daily cap
+    }
+  }
   return fresh;   // false when every player already had this match (a retried report)
 }
 
