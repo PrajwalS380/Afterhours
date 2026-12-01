@@ -7,6 +7,7 @@ As a player, I want to earn XP and level up so that I feel progress every sessio
   - XP from match actions (see last-call.md); level curve in data; level-up screen.
   - *(Agent B, B-8: server side done — XP from the match report, level curve and rank titles in `social/progress.ts`, `progress_get` (D-113). Level-up screen: Lead.)*
   - *(Step 2.11: level shown next to my name in the lobby.)*
+  - *(Step 2.12: after online matches the results show the XP earned and "Level up!".)*
 
 ### PRG-002 — Rank titles
 As a player, I want rank titles (Rookie → Afterhours) so that my progress is visible.
@@ -51,3 +52,5 @@ As a player, I want my match history so that I can track my performance.
 - AC:
   - Last 50 matches with stats; partner name shown per reveal rules.
   - *(Agent B, B-8: server side done — `match_history`, last 50, partner by username, privacy-aware (D-115).)*
+  - *(Step 2.12: Match history screen — from My profile and player cards (privacy permitting); teammates tappable; older pages.)*
+

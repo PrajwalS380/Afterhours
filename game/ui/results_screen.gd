@@ -9,6 +9,22 @@ signal people_requested
 
 ## Online matches: show "People from this match" (connect, vouch, report — Step 2.7).
 var show_people := false
+var _progress: Label
+
+
+## "+700 XP · Level up! Lv 6" from the progress before and after the match.
+static func progress_text(before: Dictionary, after: Dictionary) -> String:
+	var gained := int(after.get("xp", 0)) - int(before.get("xp", 0))
+	var text := "+%d XP" % gained
+	if int(after.get("level", 0)) > int(before.get("level", 0)):
+		text += " · Level up! Lv %d" % int(after.level)
+	return text
+
+
+## Online: what the server credited for this match, e.g. "+700 XP · Level up! Lv 6" (PRG-001, Agent B's B-8).
+func show_progress(text: String) -> void:
+	if _progress:
+		_progress.text = text
 
 
 func show_results(results: Dictionary, you: String) -> void:
@@ -58,6 +74,9 @@ func show_results(results: Dictionary, you: String) -> void:
 		btn.pressed.connect(func() -> void: sig.emit())
 		buttons.add_child(btn)
 	box.add_child(buttons)
+	_progress = _label("", 24, Color("7dff9a"))
+	box.add_child(_progress)
+	box.move_child(_progress, box.get_child_count() - 2)   # just above the buttons
 
 
 func _label(text: String, font_size: int, color: Color) -> Label:
