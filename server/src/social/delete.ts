@@ -96,7 +96,11 @@ function socRemoveFromOthers(nk: nkruntime.Nakama, me: string): void {
   for (const id in (socRead(nk, me, "chemistry").pairs || {})) { addContact(id); }
   for (let i = 0; i < contacts.length; i++) {
     socScrubNotifications(nk, contacts[i], me);
+    socEditIfExists(nk, contacts[i], "party_invites", function (v) {   // B-9: invites I sent
+      v.items = socItems(v).filter(function (it: any) { return it.from !== me; });
+    });
   }
+  socLeaveParty(nk, me);   // B-9
   const threads = socRead(nk, me, "threads").items || {};
   for (const other in threads) {
     socDeleteChat(nk, me, other);   // chats live only while both accounts exist (B-6)

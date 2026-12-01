@@ -13,6 +13,19 @@ Template:
 
 ---
 
+## 2026-12-01 — B-9 Party up, play again, duo forming
+- **Done** (PR #59).
+  - `party_invite {target}`, `party_accept {invite_id}`, `party_decline {invite_id}`, `party_leave`, `party_ready {ready}`;
+  - `party_get` → `{party: {id, leader, max, members: [{user_id, username, avatar_id, ready}]} | null, invites: [{invite_id, from, at, expires_at}]}`;
+  - `play_again {target}` → `{waiting: true}` or `{ok, party}`.
+- **Decision proposed (Recommended):** D-116.
+- **For the Lead: plugging duo forming into `find_match`** (main.ts is yours):
+  1. Keep a queue of waiting groups `[{id, members: [user ids], waited_s}]`: a party's id and both members, or a solo player's user id.
+  2. `const entries = socDuoEntries(nk, groups)` adds each group's MMR (B-8) and everyone they blocked **or were blocked by**.
+  3. `const r = formDuos(entries)` → `{duos: [{members: [a, b], mmr}], waiting: [ids]}`. `duos` is sorted by rating, so neighbours in the list make fair lobbies (6 duos per LAST CALL match). `waiting` = solos with no fitting partner yet: keep them queued, or give them a bot partner after a while.
+  4. Optional `options.band_s: [[seconds, max gap], …]` changes the widening; the default is `[[0,150],[30,300],[60,500],[90,100000]]`.
+- **For the Lead (app):** party screen with a ready check, and a "play again" button for the last duo partner in the results / Afterparty.
+
 ## 2026-12-01 — B-8 Match results, XP, levels, hidden MMR, history
 - **Done** (PR #56).
   - `progress_get` → `{xp, level, rank, level_xp, next_level_xp, matches}` (never the MMR);

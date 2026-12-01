@@ -6,6 +6,7 @@ As a solo player, I want to be paired with a stranger as my duo partner so that 
 - AC:
   - Pairing considers MMR, level band, region/ping, language, discovery-mode compatibility (soft).
   - Blocked users never paired.
+  - *(Agent B, B-9: pairing rule ready as the pure function `formDuos()` + `socDuoEntries()` (MMR band widening with waiting time, blocks never paired, D-116). Plugging it into `find_match`: Lead.)*
 
 ### MM-002 — Fair matches
 As a player, I want opponents near my skill so that matches are fair and fun.
@@ -26,12 +27,14 @@ As a player, I want to invite friends to a party so that we can queue together.
 - Priority: P0 · Stage: 2
 - AC:
   - Invite from friends list, Afterparty, crew; leader queues; ready check.
+  - *(Agent B, B-9: server side done — `party_invite/accept/decline/leave/ready/get`; connections and recent teammates; crews later (D-116).)*
 
 ### MM-005 — Play again
 As a player, I want a one-tap "play again" with my last duo partner so that good chemistry continues.
 - Priority: P0 · Stage: 2
 - AC:
   - Both must tap; no notification spam if declined.
+  - *(Agent B, B-9: server side done — `play_again`, both within 2 minutes, nobody notified (D-116).)*
 
 ### MM-006 — Ping-based region
 As a player, I want to connect to the closest server so that combat feels responsive.

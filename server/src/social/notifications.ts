@@ -9,6 +9,7 @@
 //   message             {from, count}       new messages: ONE per sender, counting up until you read it
 //   vouch_received      {category}          ANONYMOUS: never says who vouched
 //   report_outcome      {outcome}           "we took action" on your report (no details about the other person; B-11)
+//   party_invite        {from}              someone invited you to their party (B-9)
 // Never for: declines, removals, blocks (those stay silent), or anything from blocked / deleted / muted players.
 // Stored in Nakama storage (no push service: that would need paid or extra setup). Push opt-in later (HUB-005).
 //
@@ -16,7 +17,7 @@
 
 const NOTIFY_KEEP = 200;
 const NOTIFY_DAYS_MS = 30 * SOC_DAY_MS;
-const NOTIFY_TYPES = ["connection_request", "connection_accepted", "message", "vouch_received", "report_outcome"];
+const NOTIFY_TYPES = ["connection_request", "connection_accepted", "message", "vouch_received", "report_outcome", "party_invite"];
 
 // Adds a notification for `to`. Best effort: a failure here never breaks the action that caused it.
 function socNotify(nk: nkruntime.Nakama, to: string, type: string, from: string, data: { [key: string]: any }): void {
