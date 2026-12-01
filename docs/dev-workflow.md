@@ -45,6 +45,7 @@ Goal: the owner builds AFTERHOURS from an Android phone. No PC assumed.
 
 ## Testing strategy
 - **Unit tests:** a small built-in runner (`tests/test_runner.tscn`, T-12) runs headless in CI; GUT re-evaluated in Stage 1.
+- **Bot simulation:** CI runs Bot Practice with every seat played by a bot for 2 simulated minutes (≈3 s real) and checks that fights, downs and eliminations happen without errors.
 - **Training Range smoke test:** CI runs the Training Range scene for 150 frames and fails on any error.
 - **Screenshots:** Claude renders scenes on a virtual screen (software Vulkan) to check the look before you install (`tests/tools/screenshot.tscn`).
 - **Boot smoke test:** CI runs the real first screen for 120 frames and fails on any script error.

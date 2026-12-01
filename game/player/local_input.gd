@@ -96,6 +96,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if body == null:
 		return
+	if touch:
+		touch.set_button_visible("revive", body.is_alive() and body.downed_teammate_in_reach() != null)
+	if not body.is_alive():
+		ads_toggled = false
 	body.apply_command(build_command(), delta)
 
 
@@ -118,6 +122,8 @@ func build_command() -> InputCommand:
 		cmd.buttons |= InputCommand.Flag.FIRE
 	if ads_toggled:
 		cmd.buttons |= InputCommand.Flag.ADS
+	if Input.is_action_pressed("ah_interact") or (touch and touch.is_held("revive")):
+		cmd.buttons |= InputCommand.Flag.INTERACT
 	cmd.buttons |= _pressed_once
 	_pressed_once = 0
 	cmd.quantize()
@@ -149,7 +155,7 @@ static func _ensure_keyboard_actions() -> void:
 		"ah_forward": [KEY_W, KEY_UP], "ah_back": [KEY_S, KEY_DOWN],
 		"ah_left": [KEY_A, KEY_LEFT], "ah_right": [KEY_D, KEY_RIGHT],
 		"ah_jump": [KEY_SPACE], "ah_crouch": [KEY_C], "ah_sprint": [KEY_SHIFT], "ah_view": [KEY_V],
-		"ah_fire": [KEY_F], "ah_ads": [KEY_E], "ah_reload": [KEY_R], "ah_swap": [KEY_X],
+		"ah_fire": [KEY_F], "ah_ads": [KEY_E], "ah_reload": [KEY_R], "ah_swap": [KEY_X], "ah_interact": [KEY_G],
 	}
 	for action in keys:
 		if InputMap.has_action(action):

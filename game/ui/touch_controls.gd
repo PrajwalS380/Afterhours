@@ -30,6 +30,7 @@ const DEFAULT_LAYOUT := {
 	"swap": [Vector2(0.55, 0.89), 0.7, "SWAP"],
 	"view": [Vector2(0.80, 0.10), 0.65, "VIEW"],
 	"settings": [Vector2(0.13, 0.09), 0.6, "SET"],
+	"revive": [Vector2(0.62, 0.62), 0.9, "REVIVE"],
 	"menu": [Vector2(0.05, 0.09), 0.6, "MENU"],
 }
 
@@ -38,6 +39,7 @@ const AIM_WHILE_HELD := ["fire", "fire_left"]
 
 var layout := DEFAULT_LAYOUT.duplicate(true)
 var enabled := true           ## false while a menu/panel is open
+var hidden_buttons := {"revive": true}   ## contextual buttons only appear when usable
 var move := Vector2.ZERO      ## x right, y forward, length ≤ 1
 var sprint_locked := false
 
@@ -131,8 +133,24 @@ func _update_move() -> void:
 	move = Vector2(v.x, -v.y)   # screen up = forward
 
 
+## Shows or hides a contextual button (e.g. REVIVE next to a downed teammate).
+func set_button_visible(id: String, shown: bool) -> void:
+	var was_hidden := hidden_buttons.has(id)
+	if shown:
+		hidden_buttons.erase(id)
+	else:
+		hidden_buttons[id] = true
+		for f in _button_fingers.keys():
+			if _button_fingers[f] == id:
+				_button_fingers.erase(f)
+	if was_hidden == shown:
+		queue_redraw()
+
+
 func _button_at(pos: Vector2) -> String:
 	for id in layout:
+		if hidden_buttons.has(id):
+			continue
 		var centre: Vector2 = layout[id][0] * _screen()
 		if pos.distance_to(centre) <= _button_radius(id):
 			return id
@@ -150,6 +168,8 @@ func _screen() -> Vector2:
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	for id in layout:
+		if hidden_buttons.has(id):
+			continue
 		var centre: Vector2 = layout[id][0] * _screen()
 		var r := _button_radius(id)
 		var held := is_held(id)

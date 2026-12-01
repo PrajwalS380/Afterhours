@@ -14,6 +14,10 @@ func _ready() -> void:
 	var view := str(args.get("view", "tpp"))
 	DirAccess.make_dir_recursive_absolute(out)
 	Settings.set_value("controls", "camera_view", view)
+	if str(args.get("scene", "")) == "practice":
+		await _practice(out, view)
+		get_tree().quit()
+		return
 	var range_scene: Node = load("res://game/scenes/training/training_range.tscn").instantiate()
 	add_child(range_scene)
 	await _frames(20)
@@ -78,3 +82,14 @@ func _save(path: String) -> void:
 	var img := get_viewport().get_texture().get_image()
 	img.save_png(path)
 	print("saved ", path)
+
+
+## Bot Practice: let the match run for a few seconds (the human seat stands still), then capture.
+func _practice(out: String, view: String) -> void:
+	var practice: Node = load("res://game/scenes/practice/bot_practice.tscn").instantiate()
+	add_child(practice)
+	practice.controller.yaw = 0.25
+	practice.controller.pitch = -0.08
+	for i in 210:
+		await get_tree().physics_frame
+	_save(out.path_join(view + "_practice.png"))
