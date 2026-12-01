@@ -53,6 +53,8 @@ jobs:
         run: tools/ci/write_editor_settings.sh "$ANDROID_HOME" "$JAVA_HOME" "$DEBUG_KEYSTORE"
 
       - name: Stamp build number
+        env:
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
         run: tools/ci/write_build_info.sh "${{ github.run_number }}" "${{ github.event.pull_request.head.sha || github.sha }}" "${{ vars.AH_DOMAIN }}"
 
       - name: Import project
