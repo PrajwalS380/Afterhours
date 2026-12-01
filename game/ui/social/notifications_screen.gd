@@ -54,6 +54,12 @@ static func describe(it: Dictionary) -> String:
 		"vouch_received": return "Someone vouched for you: %s" % SocialApi.VOUCH_LABELS.get(str(data.get("category", "")), "a good player")
 		"report_outcome": return "Update on your report: %s" % str(data.get("outcome", "our team reviewed it")).replace("_", " ")
 		"party_invite": return "%s invited you to play" % who
+		"reveal_request": return "%s would like to share more (Level %d)" % [who, int(data.get("level", 2))]
+		"numbers_request": return "%s asked to swap phone numbers" % who
+		"date_invite": return "%s invited you on a date" % who
+		"date_accepted": return "%s said yes to your date" % who
+		"date_ended": return "Your date has ended"   # never who or why
+		"crew_invite": return "%s invited you to the crew %s" % [who, str(data.get("name", ""))]
 	return "%s · %s" % [str(it.get("type", "")).replace("_", " ").capitalize(), who]
 
 

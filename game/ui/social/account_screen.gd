@@ -1,0 +1,147 @@
+class_name AccountScreen
+extends Control
+## "Your trust, account notices and your data":
+##   • Your trust (TRU-002, Agent B's B-12): your Trust Level 0–5, what it unlocks and what gets you to the next one.
+##     Only you can see it.
+##   • Account notices (SAF-011, B-11): active restrictions and warnings, with an appeal for each restriction.
+##   • Your data (ACC-010, B-17): download everything that's yours (once a day). Phones can't save files for apps
+##     without extra permissions, so the copy goes to the clipboard (paste it into notes or an e-mail) and into the
+##     app's own folder (T-39).
+## Emits `closed`.
+
+signal closed
+
+const GATE_NAMES := {"message_strangers": "Message people you aren't connected to", "dates": "Invite connections on dates",
+	"real_video": "Real-face video calls", "share_numbers": "Share phone numbers (both must agree)"}
+const FEATURE_NAMES := {"chat": "Chat", "matchmaking": "Playing online", "connections": "Connection requests",
+	"dates": "Dates", "voice": "Voice", "profile": "Profile changes", "all": "Your account"}
+const EXPORT_PATH := "user://exports/afterhours-my-data.json"
+
+var api = SocialApi.new()
+var trust := {}
+var restrictions := {}
+var exported_text := ""              ## the last export, as text (tests read it)
+var _body: VBoxContainer
+var _message: Label
+var _appeal_input: LineEdit
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var p := UiKit.page("Trust & account")
+	add_child(p.root)
+	(p.back as Button).pressed.connect(func() -> void: closed.emit())
+	_message = UiKit.label("Loading…", 19, UiKit.MUTED)
+	p.body.add_child(_message)
+	_body = VBoxContainer.new()
+	_body.add_theme_constant_override("separation", 10)
+	p.body.add_child(_body)
+	await reload()
+
+
+func reload() -> void:
+	var t: Dictionary = await api.trust_get()
+	var r: Dictionary = await api.my_restrictions()
+	trust = t.data if t.ok and typeof(t.data) == TYPE_DICTIONARY else {}
+	restrictions = r.data if r.ok and typeof(r.data) == TYPE_DICTIONARY else {}
+	UiKit.set_message(_message, "" if t.ok and r.ok else str(t.get("error", r.get("error", ""))), UiKit.BAD)
+	_render()
+
+
+func _render() -> void:
+	for c in _body.get_children():
+		c.queue_free()
+	# Your trust
+	_body.add_child(UiKit.section("Your trust"))
+	if not trust.is_empty():
+		_body.add_child(UiKit.label("Trust Level %d of 5" % int(trust.get("level", 0)), 30, UiKit.NEON))
+		_body.add_child(UiKit.label("Only you can see this. It grows as you play fairly and people vouch for you.", 17, UiKit.MUTED))
+		for line in gate_lines(trust.get("gates", {})):
+			_body.add_child(UiKit.label(line, 18, UiKit.OK if line.begins_with("✓") else UiKit.MUTED))
+		var next: Variant = trust.get("next")
+		if typeof(next) == TYPE_DICTIONARY:
+			_body.add_child(UiKit.label("To reach Level %d:" % int(next.get("level", 0)), 19, UiKit.TEXT))
+			for need in next.get("needs", []):
+				_body.add_child(UiKit.label("• " + str(need), 18, UiKit.TEXT))
+	# Account notices
+	_body.add_child(UiKit.section("Account notices"))
+	var bans: Array = restrictions.get("bans", [])
+	var warnings: Array = restrictions.get("warnings", [])
+	if bans.is_empty() and warnings.is_empty():
+		_body.add_child(UiKit.label("Nothing here — your account is in good standing.", 18, UiKit.OK))
+	for b in bans:
+		_body.add_child(_ban_card(b))
+	for w in warnings:
+		_body.add_child(UiKit.label("Warning: %s" % str(w.get("reason", "")), 18, UiKit.WARN))
+	# Your data
+	_body.add_child(UiKit.section("Your data"))
+	_body.add_child(UiKit.label("Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day.", 17, UiKit.MUTED))
+	_body.add_child(UiKit.button("Download my data", 20, func() -> void: await download()))
+
+
+## "✓ Dates" for unlocked features, "Level 2: Dates" style hints for the rest.
+static func gate_lines(gates: Dictionary) -> Array:
+	var out := []
+	for g in GATE_NAMES:
+		if gates.has(g):
+			out.append(("✓ " if gates[g] else "Locked: ") + GATE_NAMES[g])
+	return out
+
+
+## "Chat restricted until 3 Dec 2026 · Reason: spam" — plain words.
+static func ban_text(b: Dictionary) -> String:
+	var what := str(FEATURE_NAMES.get(str(b.get("feature", "")), str(b.get("feature", "")).capitalize()))
+	var until := int(b.get("until", 0))
+	var when := "until further notice" if until == 0 else "until " + Time.get_date_string_from_unix_time(until / 1000)
+	var text := "%s restricted %s" % [what, when]
+	if str(b.get("reason", "")) != "":
+		text += " · Reason: %s" % str(b.reason)
+	if b.get("pending_review", false):
+		text += " · Under review"
+	return text
+
+
+func _ban_card(b: Dictionary) -> Control:
+	var card := UiKit.card()
+	var col := VBoxContainer.new()
+	card.add_child(col)
+	col.add_child(UiKit.label(ban_text(b), 19, UiKit.WARN))
+	var appeal := str(b.get("appeal", ""))
+	var id := str(b.get("ban_id", ""))
+	if appeal != "":
+		col.add_child(UiKit.label("Your appeal: %s" % appeal.replace("_", " "), 17, UiKit.MUTED))
+	else:
+		var row := HBoxContainer.new()
+		col.add_child(row)
+		var input := LineEdit.new()
+		input.placeholder_text = "Why should we take another look?"
+		input.max_length = 500
+		input.custom_minimum_size = Vector2(0, 56)
+		input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(input)
+		row.add_child(UiKit.button("Appeal", 19, func() -> void: await submit_appeal(id, input.text)))
+	return card
+
+
+func submit_appeal(ban_id: String, text: String) -> void:
+	var r: Dictionary = await api.appeal_submit(ban_id, text)
+	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+		return
+	UiKit.set_message(_message, "Appeal sent. A person on our team will look at it.", UiKit.OK)
+	await reload()
+
+
+func download() -> void:
+	var r: Dictionary = await api.account_export()
+	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+		return
+	exported_text = JSON.stringify(r.data, "  ")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(EXPORT_PATH.get_base_dir()))
+	var f := FileAccess.open(EXPORT_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(exported_text)
+		f.close()
+	DisplayServer.clipboard_set(exported_text)
+	UiKit.set_message(_message, "Your data (%d KB) is copied — paste it into notes or an e-mail to keep it." % ceili(exported_text.length() / 1024.0), UiKit.OK)

@@ -131,7 +131,11 @@ function rpcTrack(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntim
 
 // ---------------------------------------------------------------- admins
 
-function socIsAdmin(nk: nkruntime.Nakama, userId: string): boolean {
+// Admins: the AH_ADMIN_IDS runtime variable (D-127, set by the owner) plus the admin/admins storage list.
+function socIsAdmin(nk: nkruntime.Nakama, userId: string, ctx?: nkruntime.Context): boolean {
+  if (ctx && socEnvAdmins(ctx).indexOf(String(userId).toLowerCase()) >= 0) {
+    return true;
+  }
   const found = nk.storageRead([{ collection: ADMIN, key: "admins", userId: SYSTEM_USER }]);
   const ids = found.length > 0 ? socPlain(found[0].value).ids : [];
   return socIsArray(ids) && ids.indexOf(userId) >= 0;
@@ -139,7 +143,7 @@ function socIsAdmin(nk: nkruntime.Nakama, userId: string): boolean {
 
 function socRequireAdmin(ctx: nkruntime.Context, nk: nkruntime.Nakama): string {
   const me = requireUser(ctx);
-  if (!socIsAdmin(nk, me)) {
+  if (!socIsAdmin(nk, me, ctx)) {
     throw socError("Not allowed.", 7);
   }
   return me;

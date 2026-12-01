@@ -98,7 +98,42 @@ func test_report_matches_agent_b_format() -> void:
 	assert_eq(p.players.size(), 2)
 	var me: Dictionary = p.players.filter(func(x: Dictionary) -> bool: return x.ticket == "t0")[0]
 	assert_eq(me, {"ticket": "t0", "team": 0, "placement": 2, "extracted": true, "eliminations": 3, "downs": 4,
-		"revives": 1, "cash": 4200, "alive_s": 3, "near_partner_s": 3})
+		"revives": 1, "cash": 4200, "alive_s": 3, "near_partner_s": 3, "afk_s": 0, "left": false})
 	assert_false(p.players.any(func(x: Dictionary) -> bool: return x.has("user_id")), "never a user id from the game server")
 	_world.free()
 	_world = null
+
+
+func test_afk_and_leaver_fields() -> void:
+	var b := _bodies()
+	var r := MatchReport.new()
+	r.setup(b, {b[0]: "t0", b[1]: "t1"})
+	for i in 60:
+		r.tick(1.0 / 30.0)
+		r.on_command(b[0], false, 1.0 / 30.0)   # idle
+		r.on_command(b[1], i % 2 == 0, 1.0 / 30.0)
+	assert_near(r.afk_s[b[0]], 2.0, 0.01)
+	assert_near(r.afk_s[b[1]], 1.0, 0.01)
+	r.on_left(b[1])
+	b[0].extracted = true
+	r.on_left(b[0])   # already out (extracted): never a leaver
+	var p := r.build({"time": 2.0, "teams": []}, "m", "tok", {}, {})
+	var by := {}
+	for x in p.players:
+		by[x.ticket] = x
+	assert_eq(by.t0.afk_s, 2)
+	assert_false(by.t0.left)
+	assert_true(by.t1.left)
+	_world.free()
+	_world = null
+
+
+func test_activity_check() -> void:
+	var a := InputCommand.new()
+	var prev := InputCommand.new()
+	assert_false(ServerMatch.is_active(a, prev), "standing still, not looking around")
+	a.yaw = 0.5
+	assert_true(ServerMatch.is_active(a, prev), "turning counts")
+	var m := InputCommand.new()
+	m.move = Vector2(0, 1)
+	assert_true(ServerMatch.is_active(m, null))

@@ -6,6 +6,10 @@ extends Control
 ## list retries for a short while. Emits `closed`.
 
 signal closed
+signal party_formed                   ## "Play again": both tapped, you're now in a party together
+
+const PLAY_AGAIN_POLL := 3.0
+const PLAY_AGAIN_MAX_S := 120.0       ## the server's 2-minute window (MM-005)
 
 const RETRIES := 6
 const RETRY_WAIT := 2.5
@@ -18,6 +22,8 @@ var _list: VBoxContainer
 var _message: Label
 var _dialog: ReportDialog
 var retry_wait := RETRY_WAIT         ## tests set 0
+var play_again_poll := PLAY_AGAIN_POLL   ## tests set 0
+var waiting_for := ""                ## user id I tapped "Play again" for
 
 
 func _ready() -> void:
@@ -75,6 +81,11 @@ func _row(p: Dictionary) -> Control:
 		top.add_child(UiKit.label("Connected", 18, UiKit.OK))
 	elif p.get("can_request", false):
 		top.add_child(_small("Connect", func() -> void: await connect_to(uid)))
+	if str(p.get("role", "")) == "teammate":
+		if waiting_for == uid:
+			top.add_child(UiKit.label("Waiting for them…", 17, UiKit.WARN))
+		else:
+			top.add_child(_small("Play again", func() -> void: await play_again(uid)))
 	top.add_child(_small("Report", func() -> void: open_report(uid, str(p.get("username", "")))))
 	# Vouch: one tag per person (TRU-001); shows what you gave.
 	var tags := HBoxContainer.new()
@@ -99,6 +110,31 @@ func _small(text: String, action: Callable) -> Button:
 
 
 # ---------------------------------------------------------------- actions (also called by tests)
+
+## MM-005: ask to play again with my partner. Nothing is sent to them: if they tap too within 2 minutes we're put
+## in a party (then the lobby opens the party screen for the ready check). Keeps asking while this screen is open.
+func play_again(user_id: String) -> void:
+	waiting_for = user_id
+	_render()
+	UiKit.set_message(_message, "If your partner taps Play again too, you'll be teamed up.", UiKit.MUTED)
+	var started := Time.get_ticks_msec()
+	while is_inside_tree() and waiting_for == user_id:
+		var r: Dictionary = await api.play_again(user_id)
+		if not r.ok:
+			waiting_for = ""
+			UiKit.set_message(_message, r.error, UiKit.BAD)
+			_render()
+			return
+		if r.data.get("ok", false):
+			waiting_for = ""
+			PartyScreen.open_on_menu = true
+			UiKit.set_message(_message, "You're teamed up! Head to the lobby for the ready check.", UiKit.OK)
+			party_formed.emit()
+			return
+		if play_again_poll <= 0.0 or Time.get_ticks_msec() - started > PLAY_AGAIN_MAX_S * 1000.0:
+			return
+		await get_tree().create_timer(play_again_poll).timeout
+
 
 func connect_to(user_id: String) -> void:
 	var r: Dictionary = await api.connection_request(user_id, match_id)

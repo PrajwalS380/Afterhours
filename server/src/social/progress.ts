@@ -58,20 +58,23 @@ interface SocResult {
   revives: number; cash: number; alive_s: number;
 }
 
-// XP needed to go from `level` to the next one (D-113): 400, 550, 700, … (+150 each level).
-function socLevelCost(level: number): number {
-  return 400 + 150 * (level - 1);
+// XP needed to go from `level` to the next one (D-113): 400, 550, 700, … (+150 each level). Tunable (D-127).
+const XP_LEVEL_FIRST = 400;
+const XP_LEVEL_STEP = 150;
+function socLevelCost(level: number, curve?: { first: number; step: number }): number {
+  const c = curve || { first: XP_LEVEL_FIRST, step: XP_LEVEL_STEP };
+  return c.first + c.step * (level - 1);
 }
 
-// Level and progress inside it, from total XP.
-function socLevelFromXp(xp: number): { level: number; levelXp: number; next: number } {
+// Level and progress inside it, from total XP. `curve` comes from remote config (socXpCurve); default otherwise.
+function socLevelFromXp(xp: number, curve?: { first: number; step: number }): { level: number; levelXp: number; next: number } {
   let level = 1;
   let left = xp;
-  while (level < MAX_LEVEL && left >= socLevelCost(level)) {
-    left -= socLevelCost(level);
+  while (level < MAX_LEVEL && left >= socLevelCost(level, curve)) {
+    left -= socLevelCost(level, curve);
     level++;
   }
-  return { level: level, levelXp: left, next: level < MAX_LEVEL ? socLevelCost(level) : 0 };
+  return { level: level, levelXp: left, next: level < MAX_LEVEL ? socLevelCost(level, curve) : 0 };
 }
 
 function socRankTitle(level: number): string {
@@ -146,14 +149,14 @@ function socParseResults(req: { [key: string]: any }, players: SocRosterPlayer[]
 }
 
 // XP for one player in one match, with each part (D-113).
-function socMatchXp(r: SocResult, teams: number, events: any[]): { [part: string]: number } {
+function socMatchXp(r: SocResult, teams: number, events: any[], table?: { [what: string]: number }): { [part: string]: number } {
   let rescues = 0;
   let vaults = 0;
   for (let i = 0; i < events.length; i++) {
     if (events[i].by === r.user_id && events[i].type === "rescue") { rescues++; }
     if (events[i].by === r.user_id && events[i].type === "vault") { vaults++; }
   }
-  const x = XP_TABLE;
+  const x = table || XP_TABLE;
   const parts: { [part: string]: number } = {
     played: x.played,
     extracted: r.extracted ? x.extracted : 0,
@@ -220,6 +223,7 @@ function socMmrOf(nk: nkruntime.Nakama, userId: string): { mmr: number; matches:
 function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results: SocResult[] }, rawEvents: any,
                          matchId: string, mode: string, now: number): boolean {
   const events = socIsArray(rawEvents) ? rawEvents.slice(0, 500) : [];
+  const xpTable = socXpTable(socTuning(nk));   // D-127: tunable through remote config
   const mmrOf: { [id: string]: { mmr: number; matches: number } } = {};
   for (let i = 0; i < parsed.results.length; i++) {
     mmrOf[parsed.results[i].user_id] = socMmrOf(nk, parsed.results[i].user_id);
@@ -230,7 +234,7 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
   const freshIds: { [id: string]: boolean } = {};
   for (let i = 0; i < parsed.results.length; i++) {
     const r = parsed.results[i];
-    const xp = socMatchXp(r, parsed.teams, events);
+    const xp = socMatchXp(r, parsed.teams, events, xpTable);
     const mates = parsed.results.filter(function (o) { return o.team === r.team && o.user_id !== r.user_id; })
       .map(function (o) { return o.user_id; });
     edits.push({ userId: r.user_id, key: "progress", edit: function (v) {
@@ -265,7 +269,7 @@ function rpcProgressGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const me = requireUser(ctx);
   const p = socRead(nk, me, "progress");
   const xp = Number(p.xp || 0);
-  const lv = socLevelFromXp(xp);
+  const lv = socLevelFromXp(xp, socXpCurve(socTuning(nk)));
   // The hidden MMR is never returned (PRG-006).
   return JSON.stringify({ xp: xp, level: lv.level, rank: socRankTitle(lv.level), level_xp: lv.levelXp,
     next_level_xp: lv.next, matches: Number(p.matches || 0) });

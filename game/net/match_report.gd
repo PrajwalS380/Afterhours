@@ -13,6 +13,8 @@ const PING_FOLLOW_S := 30.0          ## … this many seconds
 var tickets := {}                    ## PlayerBody → ticket (humans only)
 var alive_s := {}                    ## PlayerBody → seconds alive in the match
 var near_partner_s := {}             ## PlayerBody → seconds within NEAR_PARTNER_M of the partner, both up
+var afk_s := {}                      ## PlayerBody → seconds alive and connected but sending no input (B-18)
+var left := {}                       ## PlayerBody → true: quit in play and missed the reconnect window (B-18)
 var events: Array = []               ## [{type, by, for}] with tickets
 var _bodies: Array = []
 var _time := 0.0
@@ -28,6 +30,7 @@ func setup(bodies: Array, ticket_of: Dictionary) -> void:
 			tickets[b] = t
 			alive_s[b] = 0.0
 			near_partner_s[b] = 0.0
+			afk_s[b] = 0.0
 
 
 ## Call every server tick.
@@ -49,6 +52,19 @@ func tick(dt: float) -> void:
 		elif mate.is_alive() and mate.global_position.distance_to(ping.pos) <= PING_FOLLOW_M:
 			_event("ping_followed", mate, ping.from)
 			_pings.remove_at(i)
+
+
+## Server: one connected player's command this tick. `active` = they moved, looked around or pressed something.
+## Time while disconnected is never counted (a drop that comes back in time is never punished, D-40).
+func on_command(b: PlayerBody, active: bool, dt: float) -> void:
+	if tickets.has(b) and b.is_alive() and not active:
+		afk_s[b] += dt
+
+
+## Server: a player quit while still in play and didn't come back within the reconnect window.
+func on_left(b: PlayerBody) -> void:
+	if tickets.has(b) and not b.is_out():
+		left[b] = true
 
 
 func partner_of(b: PlayerBody) -> PlayerBody:
@@ -116,6 +132,7 @@ func build(results: Dictionary, match_id: String, match_token: String, stats_of:
 		players.append({"ticket": tickets[p], "team": p.team, "placement": int(place_of_team.get(p.team, 0)),
 			"extracted": p.extracted, "eliminations": int(st.get("kills", 0)), "downs": int(st.get("downs", 0)),
 			"revives": int(st.get("revives", 0)), "cash": int(cash_out.get(p, 0)),
-			"alive_s": roundi(alive_s[p]), "near_partner_s": roundi(near_partner_s[p])})
+			"alive_s": roundi(alive_s[p]), "near_partner_s": roundi(near_partner_s[p]),
+			"afk_s": mini(roundi(afk_s[p]), roundi(alive_s[p])), "left": left.has(p) and not p.extracted})
 	return {"match_id": match_id, "token": match_token, "mode": "last_call", "teams": LastCallConfig.TEAMS,
 		"duration_s": roundi(float(results.get("time", _time))), "players": players, "events": events}

@@ -12,7 +12,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "build", "index.js"),
 const rpc = {};
 sandbox.InitModule({ env: {}, node: "t" }, { info() {}, warn() {}, error() {} }, {}, {
   registerRpc: (id, fn) => { rpc[id] = fn; }, registerBeforeAuthenticateDevice: () => {},
-  registerBeforeUpdateAccount: () => {}, registerBeforeDeleteAccount: () => {},
+  registerBeforeUpdateAccount: () => {}, registerBeforeDeleteAccount: () => {}, registerBeforeWriteStorageObjects: () => {}, registerBeforeDeleteStorageObjects: () => {}, registerBeforeAddFriends: () => {}, registerBeforeCreateGroup: () => {}, registerBeforeJoinGroup: () => {}, registerBeforeAddGroupUsers: () => {}, registerRtBefore: () => {},
 });
 
 // Like Nakama: a stored value reaches JavaScript as a wrapped Go object. Reading a field gives a copy and

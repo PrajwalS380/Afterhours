@@ -108,8 +108,17 @@ func _build() -> void:
 			c.add_theme_font_size_override("font_size", 19)
 			c.toggled.connect(func(_on: bool) -> void:
 				var r: Dictionary = await api.consent_set(versions, stats.button_pressed, news.button_pressed)
+				if r.ok:
+					LiveOps.set_analytics_allowed(stats.button_pressed)
 				UiKit.set_message(_message, "Saved." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD))
 			_body.add_child(c)
+
+	_body.add_child(UiKit.section("Trust and your data"))
+	_body.add_child(UiKit.button("Your trust, account notices and your data", 20, func() -> void:
+		var a := AccountScreen.new()
+		a.api = api
+		add_child(a)
+		a.closed.connect(a.queue_free)))
 
 	_body.add_child(UiKit.section("Delete account"))
 	_body.add_child(UiKit.label("Removes your profile, connections and chats for good. Type DELETE to confirm.", 18, UiKit.MUTED))

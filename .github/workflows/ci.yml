@@ -8,6 +8,10 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    # Docs-only changes (decisions, task boards, status files) need no build: saves ~15 private-repo minutes each.
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   workflow_dispatch:
 
 concurrency:

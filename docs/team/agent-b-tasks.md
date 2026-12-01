@@ -329,5 +329,115 @@ Per-player quiet hours and DND. Notifications are still stored but marked silent
 ## B-25 · Events and seasons framework (LIVE-005/006)
 Time-boxed events through remote config: start, end, which challenges, cosmetic rewards. A season id stamped on match results. Nothing pay-to-win.
 
+## Round 3 (Lead, 2026-12-01) — Lead hand-off while the Lead is away
+The Lead is short on usage. Until the Lead posts "Lead is back" in this file, **you also do the jobs below**.
+Order: **H-1 first** (it unblocks everything), then B-18 … B-25, and for each one its app screen (H-3).
+
+### H-1 · Finish the Lead's merge queue (do this first, one PR at a time)
+> **Update: the Lead is doing H-1 (PRs #79 and #82 are merged; the Lead opens the dates and mod-tools PRs). Skip H-1 and go straight to B-18 → H-2 → H-3.**
+CI minutes are tight (private repo, about 2,000 a month). Never have more than one Lead branch running CI at once.
+1. **PR #79** (`stage2/reveal`, Slow Reveal screen) and **PR #82** (`ops/ci-skip-docs`, docs-only PRs skip CI): when CI is green, squash-merge.
+2. **`stage2/dates`** (dates screen with always-visible End date): merge `origin/main` into it. Conflicts in `game/social/social_api.gd` and `player_card.gd` are "both sides add code": **keep both** and keep two blank lines between functions. Run the checks below, push, then open a PR to `main`. Title: "Dates screen with always-visible End date (B-14 client)". Merge it when green.
+3. **`stage2/mod-tools`** (moderator tools; `report_player` now calls `socUnderageSignal`; `AH_ADMIN_IDS` passed to Nakama; "Your player id" in More): same steps. Title: "Moderator tools + underage fast path + AH_ADMIN_IDS".
+4. **Checks before every push of a game branch:**
+   `godot --headless --path . --import`, then `godot --headless --fixed-fps 30 --path . res://tests/test_runner.tscn` (all pass, and no "SCRIPT ERROR" in the output), then `godot --headless --path . --script res://tests/tools/compile_all.gd` (0 failed), and `cd server && npm test`.
+5. If anything fails and the fix isn't obvious, leave the PR open and write it in your status file.
+
+### H-2 · Call your B-18 check from matchmaking
+After B-18, add your `socMatchmakingBlock` check to `rpcFindMatch` in `server/src/matchmaking.ts` (the Lead allows this edit). Put it right after `socRequireNoBan`. If it says blocked, refuse with a clear message that includes when it ends. Add a test to `server/test/matchmaking_cases.js`.
+
+### H-3 · Build the app screens for your own round-2 features
+You may now edit game code **for your own features only**:
+- **New files:** `game/ui/social/<feature>_screen.gd` and `tests/unit/test_<feature>.gd`.
+- **Additions:** methods in `game/social/social_api.gd`, added before `func _rpc`.
+- **Entry points:** small entry buttons in `connections_screen.gd` (People), `boot.gd` (lobby) or `player_card.gd`.
+
+Follow the existing screens exactly. `party_screen.gd`, `crew_screen.gd` and `dates_screen.gd` are good examples:
+- `UiKit.page/label/button/card/choice/set_message`;
+- `var api = SocialApi.new()`, so tests can inject a fake API class;
+- the server's error text shown with `UiKit.set_message(..., UiKit.BAD)`;
+- touch targets at least 54 px tall;
+- plain English;
+- no emoji (the font can't show them).
+
+Each feature's server work and its screen can share one PR. Screens to build:
+- B-18: show cool-downs in the trust/account screen (`account_screen.gd`), plus the matchmaking refusal message.
+- B-19: the Afterparty room, opened from the results screen after online matches (`last_call.gd` → `_on_match_ended`, next to "People from this match").
+- B-20: a Discovery tab: "Just play" / "Open to meet" toggle, and a list of people.
+- B-21: a "Memory Book" button on a connection's player card.
+- B-22: a challenges card in the lobby.
+- B-23: the "My reports and grievances" list in the account screen.
+- B-24: do-not-disturb and quiet hours in the profile screen.
+- B-25: an event banner in the lobby, if an event is running.
+
+Don't change gameplay, netcode, CI, `infra/` or `project.godot`. If a feature needs that, write it in the status file for the Lead.
+
+### Owner decisions still open (don't block on them; keep using the Recommended defaults)
+T-38 (20 s solo wait), T-39 (data export via clipboard), T-41 (docs-only PRs skip CI), D-113 … D-127. The owner answers; never mark anything Confirmed.
+
+## Round 4 (Lead, 2026-12-01) — after B-25
+Same rules as before: ₹0 (free tools only), 18+ safety first, never sell advantage or access to people, decisions stay **Recommended**, one PR per task, and the app screen in the same PR (H-3 rules). Each task needs tests. Report each one in your status file.
+
+## B-26 · Closed-beta invite codes (Stage 2 exit: "closed playtest with friends")
+- Admins create codes (`beta_code_create {uses, expires}`) and list or revoke them.
+- A new account must redeem a valid code (`beta_redeem {code}`) before `accountReady` is true.
+- Each tester can get a few personal codes to invite friends (propose how many).
+- A remote-config switch `beta_gate` turns all of this off for public launch.
+- Codes are random, can't be guessed, and are rate-limited against brute force.
+- **App:** a "Got an invite code?" step in onboarding, after age and consent, plus "My invite codes" in More.
+
+## B-27 · Google sign-in, server side (Stage 2)
+- `beforeAuthenticateGoogle`: clear the username like the device hook does, and refuse when sign-in is switched off.
+- `account_link_google`: links Google to an existing device account, so a tester keeps their progress.
+- No client plugin yet. The Android Google sign-in plugin and the OAuth setup come later; that's the owner's configuration step.
+- Write the owner's setup steps (Google Cloud OAuth client, free) in `docs/ops/google-signin.md`.
+
+## B-28 · Data retention and clean-up (DPDP, privacy policy)
+- One admin RPC `maintenance_run` deletes old data on fixed rules, done in batches so it never times out:
+  - chats older than N days;
+  - read notifications older than 30 days;
+  - expired invites and requests;
+  - ended dates;
+  - old analytics shards;
+  - stale matchmaking entries.
+- Propose N as Recommended. The rules must match `docs/safety-and-compliance.md` and the draft privacy text in `game/data/legal_texts.gd`. List any mismatch for the Lead.
+- Keep what safety needs: reports, bans and the audit log, for their stated periods.
+
+## B-29 · Vouch and Chemistry abuse checks (trust integrity)
+Detect vouch rings, for example small groups who only play with each other and vouch for each other, and alt-account farming. Same-device accounts can be seen from Nakama device ids, server-side only.
+- Suspicious vouches stop counting toward Trust Level. Nobody is told who or why.
+- Moderators get a list.
+- No automatic bans.
+
+## B-30 · Server messages in Hindi and Hinglish (Stage 5 groundwork)
+- Every player-facing server message gets a key, with English, Hindi and Hinglish text.
+- The app sends its language (`lang` in the session vars or the RPC payload).
+- Keep English as the fallback.
+- Native-speaker review is an owner question.
+- **App:** a language choice in the profile screen. Only server messages change for now.
+
+## B-31 · Seasons and visible ranks (Stage 4)
+- Visible rank points per season, separate from the hidden skill rating (D-114).
+- Gains and losses come only from match results. Rank points can never be bought.
+- Soft reset each season.
+- A leaderboard of the top 100, plus your own position.
+- Players can hide themselves from it (privacy setting).
+- **App:** a rank badge on the profile and player card, and a leaderboard page.
+
+## B-32 · Night Pass — free track only (Stage 4)
+- A season reward track of cosmetics, earned with XP or challenges (B-22).
+- **No paid track.** That needs gate G4 and owner approval.
+- Rewards come from the cosmetic store catalogue. No random rewards.
+- **App:** a Night Pass page from the lobby.
+
+## B-33 · Safety dashboard data and alerts (LIVE-003)
+- Daily safety numbers for moderators:
+  - reports per 1,000 players;
+  - how long urgent reports waited;
+  - restrictions and appeals overturned;
+  - scam-warning rate.
+- Alert flags when a number goes over a remote-config limit; shown to admins in `mod_metrics`.
+- **App:** a "Today" summary at the top of Moderator tools (`mod_tools_screen.gd`, after the Lead's PR is merged).
+
 ---
 *More tasks will be added here by the Lead.*
