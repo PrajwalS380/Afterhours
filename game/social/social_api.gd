@@ -153,5 +153,36 @@ func report(target: String, category: String, note := "", match_id := "") -> Dic
 	return await _rpc("report_player", {"target": target, "category": category, "note": note, "match_id": match_id})
 
 
+# ---------------------------------------------------------------- Slow Reveal + numbers (Agent B's B-13)
+
+func identity_set(first_name: String) -> Dictionary:
+	return await _rpc("identity_set", {"first_name": first_name})
+
+
+func reveal_get(with_user: String) -> Dictionary:
+	return await _rpc("reveal_get", {"with": with_user})
+
+
+func reveal_set(with_user: String, level: int) -> Dictionary:
+	return await _rpc("reveal_set", {"with": with_user, "level": level})
+
+
+func numbers_request(with_user: String) -> Dictionary:
+	return await _rpc("numbers_request", {"with": with_user})
+
+
+func numbers_respond(with_user: String, accept: bool) -> Dictionary:
+	return await _rpc("numbers_respond", {"with": with_user, "accept": accept})
+
+
+## `confirm` must be true: the player ticked "I understand this can't be taken back".
+func numbers_share(with_user: String, number: String, confirm: bool) -> Dictionary:
+	return await _rpc("numbers_share", {"with": with_user, "number": number, "confirm": confirm})
+
+
+func numbers_hide(with_user: String) -> Dictionary:
+	return await _rpc("numbers_hide", {"with": with_user})
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)

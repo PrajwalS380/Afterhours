@@ -78,6 +78,7 @@ func _build() -> void:
 	var name := str(profile.get("username", ""))
 	if profile.get("connected", false):
 		actions.add_child(UiKit.button("Message", 20, func() -> void: chat_requested.emit(uid, name)))
+		actions.add_child(UiKit.button("Reveal", 20, func() -> void: open_reveal()))
 	elif profile.get("can_request", false):
 		actions.add_child(UiKit.button("Connect", 20, func() -> void: await connect_to()))
 	actions.add_child(UiKit.button("History", 20, func() -> void:
@@ -98,6 +99,17 @@ static func vouch_lines(v: Dictionary) -> Array:
 			rows.append([int(v[k]), SocialApi.VOUCH_LABELS[k]])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	return rows.map(func(r: Array) -> String: return "%d %s: %s" % [r[0], "person" if r[0] == 1 else "people", r[1]])
+
+
+## Slow Reveal with this connection (B-13).
+func open_reveal() -> RevealScreen:
+	var r := RevealScreen.new()
+	r.api = api
+	r.other_id = user_id
+	r.other_name = str(profile.get("username", ""))
+	add_child(r)
+	r.closed.connect(r.queue_free)
+	return r
 
 
 func connect_to() -> void:
