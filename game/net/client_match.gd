@@ -148,7 +148,7 @@ func _physics_process(_dt: float) -> void:
 		cmd.tick = _client_tick
 		cmd.view_tick = int(_render_tick)
 		me.apply_command(cmd, DT)
-		_history.append({"tick": cmd.tick, "cmd": cmd, "pos": me.global_position})
+		_history.append({"tick": cmd.tick, "cmd": cmd, "pos": me.global_position, "move": me.get_move_state()})
 		_sent.append(cmd)
 		while _sent.size() > SEND_REDUNDANCY:
 			_sent.pop_front()
@@ -201,7 +201,7 @@ func _apply_match_state(snap: Dictionary) -> void:
 func _apply_self(snap: Dictionary) -> void:
 	var s: Dictionary = snap.self
 	var server: Dictionary = snap.bodies[seat]
-	me.set_net_state(server.crouch, server.life, server.extracted)
+	me.set_net_state(server.stance, server.life, server.extracted, false)
 	# Position: compare with what we predicted for the same command.
 	var ack: int = snap.ack
 	if not _placed:
@@ -212,15 +212,22 @@ func _apply_self(snap: Dictionary) -> void:
 		_history.clear()
 		return _apply_self_state(s)
 	var predicted = null
+	var predicted_move: Array = []
 	while not _history.is_empty() and _history[0].tick <= ack:
 		var h: Dictionary = _history.pop_front()
 		if h.tick == ack:
 			predicted = h.pos
+			predicted_move = h.move
 	if predicted != null and me.is_alive():
 		var err: float = (predicted as Vector3).distance_to(server.pos)
-		if err > CORRECT_THRESHOLD:
+		var stance_wrong: bool = predicted_move[0] != server.stance
+		if err > CORRECT_THRESHOLD or stance_wrong:
 			corrections += 1
 			correction_total += err
+			# Rewind to the confirmed tick: our slide/climb timers as they were then, the server's stance,
+			# position and velocity — then re-run every command the server hasn't confirmed yet.
+			me.set_move_state(predicted_move)
+			me.set_net_state(server.stance, server.life, server.extracted)
 			me.global_position = server.pos
 			me.velocity = s.vel
 			me.replaying = true
@@ -302,7 +309,7 @@ func _update_puppets() -> void:
 		var p := bodies[i]
 		var sa: Dictionary = a.bodies[i]
 		var sb: Dictionary = b.bodies[i]
-		p.set_net_state(sb.crouch, sb.life, sb.extracted)
+		p.set_net_state(sb.stance, sb.life, sb.extracted)
 		p.global_position = (sa.pos as Vector3).lerp(sb.pos, t)
 		p.rotation.y = lerp_angle(sa.yaw, sb.yaw, t)
 		p.pitch = lerpf(sa.pitch, sb.pitch, t)

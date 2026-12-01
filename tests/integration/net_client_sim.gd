@@ -10,6 +10,8 @@ var _brain: BotBrain
 var _hits := 0
 var _seconds := 40.0
 var _name := "Bot"
+var _ticks := 0
+var _prone_ticks := 0
 
 
 func _ready() -> void:
@@ -33,8 +35,23 @@ func _on_joined() -> void:
 	add_child(_brain)
 	_brain.setup(_client.me, 99)
 	_brain.set_physics_process(false)   # ClientMatch asks it for commands instead
-	_client.input_source = func() -> InputCommand: return _brain.think(1.0 / 30.0)
+	_client.input_source = _next_command
 	print("NET CLIENT %s joined seat %d (%s)" % [_name, _client.seat, ", ".join(_client.bodies.map(func(b): return b.display_name).slice(0, 4))])
+
+
+## The bot's command, plus Step 1.8 moves now and then so prediction is tested with them too:
+## lie down for 2 s every 9 s, and press JUMP every 4 s (vaults when a crate is ahead).
+func _next_command() -> InputCommand:
+	var cmd := _brain.think(1.0 / 30.0)
+	_ticks += 1
+	var phase := _ticks % 270
+	if phase == 100 or phase == 160:
+		cmd.action = InputCommand.Action.PRONE
+	if _ticks % 120 == 60:
+		cmd.buttons |= InputCommand.Flag.JUMP
+	if _client.me.stance == PlayerBody.Stance.PRONE:
+		_prone_ticks += 1
+	return cmd
 
 
 func _finish() -> void:
@@ -43,5 +60,6 @@ func _finish() -> void:
 	print("NET CLIENT %s: seat %d, %d snapshots, %d corrections (avg %.2f m), %d confirmed hits, at %s" % [
 		_name, _client.seat, _client.snapshots_received, _client.corrections, _client.average_correction(), _hits,
 		_client.me.global_position if _client.me else Vector3.ZERO])
+	print("NET CLIENT %s: %d ticks lying prone" % [_name, _prone_ticks])
 	print("NET CLIENT %s %s" % [_name, "PASS" if ok else "FAIL"])
 	get_tree().quit(0 if ok else 1)

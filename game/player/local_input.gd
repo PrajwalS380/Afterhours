@@ -42,6 +42,7 @@ func _on_touch_button(id: String) -> void:
 		"bandage": _pending_action = InputCommand.Action.USE_BANDAGE
 		"medkit": _pending_action = InputCommand.Action.USE_MEDKIT
 		"adrenaline": _pending_action = InputCommand.Action.USE_ADRENALINE
+		"prone": _pending_action = InputCommand.Action.PRONE
 		"swap":
 			_pressed_once |= InputCommand.Flag.SWITCH
 			ads_toggled = false
@@ -102,6 +103,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pending_action = InputCommand.Action.USE_MEDKIT
 	elif event.is_action_pressed("ah_adrenaline"):
 		_pending_action = InputCommand.Action.USE_ADRENALINE
+	elif event.is_action_pressed("ah_prone"):
+		_pending_action = InputCommand.Action.PRONE
 	elif event.is_action_pressed("ah_swap"):
 		_pressed_once |= InputCommand.Flag.SWITCH
 		ads_toggled = false
@@ -189,7 +192,7 @@ static func _ensure_keyboard_actions() -> void:
 	var keys := {
 		"ah_forward": [KEY_W, KEY_UP], "ah_back": [KEY_S, KEY_DOWN],
 		"ah_left": [KEY_A, KEY_LEFT], "ah_right": [KEY_D, KEY_RIGHT],
-		"ah_jump": [KEY_SPACE], "ah_crouch": [KEY_C], "ah_sprint": [KEY_SHIFT], "ah_view": [KEY_V],
+		"ah_jump": [KEY_SPACE], "ah_crouch": [KEY_C], "ah_prone": [KEY_Z], "ah_sprint": [KEY_SHIFT], "ah_view": [KEY_V],
 		"ah_fire": [KEY_F], "ah_ads": [KEY_E], "ah_reload": [KEY_R], "ah_swap": [KEY_X], "ah_interact": [KEY_G],
 		"ah_bandage": [KEY_1], "ah_medkit": [KEY_2], "ah_adrenaline": [KEY_3],
 	}
