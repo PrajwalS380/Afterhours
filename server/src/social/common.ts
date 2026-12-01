@@ -50,6 +50,7 @@ function socWrite(nk: nkruntime.Nakama, userId: string, key: string, value: { [k
 interface SocEdit {
   userId: string;
   key: string;
+  collection?: string;                              // default "social"
   edit: (value: { [key: string]: any }) => void;   // changes the object in place
 }
 
@@ -58,19 +59,19 @@ interface SocEdit {
 // concurrent change makes the write fail; then we read again and retry (at most 4 times).
 function socUpdate(nk: nkruntime.Nakama, edits: SocEdit[]): void {
   for (let attempt = 0; attempt < 4; attempt++) {
-    const found = nk.storageRead(edits.map(function (e) { return { collection: SOC, key: e.key, userId: e.userId }; }));
+    const found = nk.storageRead(edits.map(function (e) { return { collection: e.collection || SOC, key: e.key, userId: e.userId }; }));
     const writes: nkruntime.StorageWriteRequest[] = [];
     for (let i = 0; i < edits.length; i++) {
       const e = edits[i];
       let current: nkruntime.StorageObject | null = null;
       for (let j = 0; j < found.length; j++) {
-        if (found[j].userId === e.userId && found[j].key === e.key) {
+        if (found[j].userId === e.userId && found[j].key === e.key && found[j].collection === (e.collection || SOC)) {
           current = found[j];
         }
       }
       const value = socPlain(current ? current.value : null);
       e.edit(value);
-      writes.push({ collection: SOC, key: e.key, userId: e.userId, value: value, version: current ? current.version : "*",
+      writes.push({ collection: e.collection || SOC, key: e.key, userId: e.userId, value: value, version: current ? current.version : "*",
         permissionRead: 0, permissionWrite: 0 });
     }
     try {

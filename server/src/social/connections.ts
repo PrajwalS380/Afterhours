@@ -222,13 +222,14 @@ function rpcConnectionList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
   return JSON.stringify({ connections: list });
 }
 
-// Quiet removal (CON-008): both sides lose the connection, nobody is notified. The removed player can't send
-// the remover a new request for 30 days. (Reveal level and chat reset come with those features, Stage 3.)
+// Quiet removal (CON-008): both sides lose the connection and their chat, nobody is notified. The removed player
+// can't send the remover a new request for 30 days. (Reveal level reset comes with that feature.)
 function rpcConnectionRemove(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = requireUser(ctx);
   const target = targetFrom(payload, me);
   const now = socNow();
   socUnlink(nk, me, target);
+  socDeleteChat(nk, me, target);   // CON-008: removal resets the chat (B-6)
   socUpdate(nk, [{ userId: target, key: "requests_out", edit: function (v) {
     v.items = socItems(v).filter(function (r: any) { return r.to !== me; });
     v.items.push({ id: "", to: me, kind: "", match: "", at: now, endsAt: now, coolUntil: now + REQUEST_COOLDOWN_MS });

@@ -44,6 +44,7 @@ const nk = {
     objs.forEach((o) => { store[k(o)] = { ...JSON.parse(JSON.stringify(o)), version: "v" + (++ver) }; });
   },
   storageList: () => ({ objects: [] }),
+  storageDelete: (keys) => keys.forEach((x) => { delete store[k(x)]; }),
   uuidv4: () => "aaaaaaaa-0000-0000-0000-" + String(++n).padStart(12, "0"),
   accountUpdateId: (id, username) => { accountNames[id] = username; },
 };
@@ -193,7 +194,7 @@ test("profile_get on yourself includes your privacy settings", () => {
   const me = call("profile_get", A);
   assert.strictEqual(me.found, true);
   assert.strictEqual(me.has_username, true);
-  assert.deepStrictEqual(me.privacy, { online_status: "connections", crew: "everyone", match_history: "connections", connection_requests: "played_with" });
+  assert.deepStrictEqual(me.privacy, { online_status: "connections", crew: "everyone", match_history: "connections", connection_requests: "played_with", chat_filter: "standard" });
 });
 
 test("a player without a username, or who doesn't exist, isn't found", () => {

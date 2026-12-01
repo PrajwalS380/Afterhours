@@ -33,6 +33,7 @@ const MODES = ["last_call"];
 const VISIBILITY = ["everyone", "connections", "nobody"];
 const REQUESTS_FROM = ["everyone", "played_with", "nobody"];
 const PRESENCE = ["online", "in_match", "away", "invisible"];
+const CHAT_FILTERS = ["off", "standard", "strict"];
 
 // D-101 defaults: private-leaning, so nobody is exposed before they choose.
 const PRIVACY_DEFAULTS: { [key: string]: string } = {
@@ -40,6 +41,7 @@ const PRIVACY_DEFAULTS: { [key: string]: string } = {
   crew: "everyone",
   match_history: "connections",
   connection_requests: "played_with",
+  chat_filter: "standard",              // SAF-004 / D-44: off | standard | strict, the RECEIVER's choice (B-6)
 };
 
 // ---------------------------------------------------------------- usernames (ACC-006)
@@ -395,7 +397,7 @@ function rpcPrivacySet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
       throw Error("Unknown privacy setting.");
     }
     const value = String(req[field]);
-    const allowed = field === "connection_requests" ? REQUESTS_FROM : VISIBILITY;
+    const allowed = field === "connection_requests" ? REQUESTS_FROM : field === "chat_filter" ? CHAT_FILTERS : VISIBILITY;
     if (allowed.indexOf(value) < 0) {
       throw Error("Unknown choice for " + field + ".");
     }
