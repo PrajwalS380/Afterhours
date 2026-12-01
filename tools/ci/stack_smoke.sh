@@ -21,6 +21,7 @@ NAKAMA_CONSOLE_PASSWORD=$(rnd)
 NAKAMA_CONSOLE_SIGNING_KEY=$(rnd)
 GAME_SERVER_TOKEN=$(rnd)
 AH_ALLOW_DEVICE_AUTH=true
+MATCH_SECONDS=45
 EOF
 COMPOSE=(docker compose -f infra/docker-compose.yml --env-file "$ENV_FILE" -p afterhours-ci)
 
@@ -55,6 +56,21 @@ tools/ci/check_log.sh backend-smoke.log
 godot --headless --path . res://tests/integration/social_smoke.tscn -- --backend http://127.0.0.1:80 2>&1 | tee social-smoke.log
 grep -q "SOCIAL SMOKE PASS" social-smoke.log
 tools/ci/check_log.sh social-smoke.log
+# A whole (short) online match through the real allocator and game server: both players must then see each
+# other in "recently played" — tickets → match report → Nakama → app (T-35, Agent B's B-3).
+TAG=$RANDOM
+godot --headless --path . res://tests/integration/report_client.tscn -- --backend http://127.0.0.1:80 \
+  --device "a$TAG" --name "alpha$TAG" --expect "bravo$TAG" > report-a.log 2>&1 &
+RA=$!
+godot --headless --path . res://tests/integration/report_client.tscn -- --backend http://127.0.0.1:80 \
+  --device "b$TAG" --name "bravo$TAG" --expect "alpha$TAG" > report-b.log 2>&1 &
+RB=$!
+wait $RA || true
+wait $RB || true
+grep -h "REPORT CLIENT" report-a.log report-b.log
+grep -q "REPORT CLIENT alpha$TAG PASS" report-a.log || { echo "::error::alpha's match report test failed"; tail -n 20 report-a.log; exit 1; }
+grep -q "REPORT CLIENT bravo$TAG PASS" report-b.log || { echo "::error::bravo's match report test failed"; tail -n 20 report-b.log; exit 1; }
+"${COMPOSE[@]}" logs game-server-1 game-server-2 | grep -h "match report sent" || true
 if "${COMPOSE[@]}" logs nakama | grep -q "insecure default parameter"; then
   echo "::error::Nakama is running with an insecure default setting"; exit 1
 fi

@@ -37,6 +37,7 @@ var _loot_by_id := {}
 var _next_loot_id := 1
 var _state_timer := 0.0
 var _ended := false
+var match_seconds := 0.0             ## > 0: end matches early (CI only, env MATCH_SECONDS)
 var report := MatchReport.new()      ## end-of-match report for Nakama (T-35)
 ## Where the finished report goes (ServerHeartbeat.send_report when the allocator is used); unset = not sent.
 var report_sink: Callable
@@ -110,6 +111,8 @@ func _start() -> void:
 	game.rules.rescued.connect(func(who: PlayerBody, _by: PlayerBody) -> void:
 		NetService.send_event(0, {"type": "rescued", "seat": game.bodies.find(who)}))
 	game.rules.match_ended.connect(_on_match_ended)
+	if match_seconds > 0.0:
+		game.rules.duration = match_seconds
 	_setup_report(humans)
 	for i in humans:
 		_send_join(_lobby[i])
