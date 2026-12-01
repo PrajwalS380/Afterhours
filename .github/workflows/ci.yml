@@ -1,7 +1,9 @@
-name: Android dev APK
+name: CI
 
-# Every PR to main produces an installable debug APK (OPS-002).
-# Builds only on PRs to main (and by hand) to save private-repo build minutes (D-21).
+# Every PR to main: unit tests, an installable debug APK (OPS-002) and the dedicated
+# game server build + Docker image + connection test (OPS-004).
+# Runs only on PRs to main (and by hand) to save private-repo build minutes (D-21).
+# Everything is one job so Godot is installed once.
 on:
   pull_request:
     branches: [main]
@@ -24,19 +26,19 @@ env:
 
 jobs:
   build:
-    name: Test + build APK
+    name: Test, build APK + server
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Cache Godot + Android templates
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.godot-ci
           key: godot-${{ hashFiles('tools/ci/godot-version.env', 'tools/ci/install_godot.sh') }}
@@ -79,13 +81,38 @@ jobs:
         run: tools/ci/verify_apk.sh build/android/afterhours-dev.apk "$ANDROID_HOME" "$DEBUG_KEYSTORE"
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: afterhours-dev-build-${{ github.run_number }}
           path: build/android/afterhours-dev.apk
           retention-days: 7       # keeps us inside the free 500 MB artifact storage (private repo)
           compression-level: 0    # APKs are already compressed
           if-no-files-found: error
+
+      - name: Export dedicated servers (x86_64 + arm64)
+        run: |
+          mkdir -p build/server
+          for preset in "Linux Server x86_64" "Linux Server arm64"; do
+            godot --headless --path . --export-release "$preset" 2>&1 | tee -a server-export.log
+          done
+          tools/ci/check_log.sh server-export.log
+          file build/server/*
+          [[ -s build/server/afterhours_server.amd64 && -s build/server/afterhours_server.arm64 ]]
+
+      - name: Server connection test (binary)
+        run: GAME_SERVER_TOKEN="ci-${{ github.run_id }}" tools/ci/server_smoke.sh build/server/afterhours_server.amd64
+
+      - name: Build server Docker images (amd64 + arm64, not pushed — D-30)
+        run: |
+          cp infra/game-server/Dockerfile infra/game-server/.dockerignore build/server/
+          docker build -t afterhours-game-server:ci build/server
+          docker buildx build --platform linux/arm64 -t afterhours-game-server:ci-arm64 --load build/server
+          docker image inspect afterhours-game-server:ci-arm64 --format 'arm64 image: {{.Architecture}}'
+
+      - name: Server connection test (Docker container)
+        run: |
+          GAME_SERVER_TOKEN="ci-${{ github.run_id }}" tools/ci/server_smoke.sh \
+            docker run --rm --name ah-smoke -p 7777:7777/udp -e GAME_SERVER_TOKEN afterhours-game-server:ci
 
       - name: How to install
         run: |

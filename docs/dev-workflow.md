@@ -34,7 +34,7 @@ Goal: the owner builds AFTERHOURS from an Android phone. No PC assumed.
 5. Merge → auto-deploy to dev server.
 
 ## Installing a build on your phone
-1. Open the PR on github.com in your phone browser (signed in) → **Checks** → **Android dev APK** → **Summary**.
+1. Open the PR on github.com in your phone browser (signed in) → **Checks** → **CI** → **Summary** (or the direct run link Claude posts).
 2. Under **Artifacts**, tap `afterhours-dev-build-<number>` — it downloads a `.zip`.
 3. Open the `.zip` in your Files app → tap `afterhours-dev.apk` → **Install** (allow "install unknown apps" once for your Files app or browser).
 4. The app is called **AFTERHOURS Dev**. Its boot screen shows the build number, so you always know which build you are testing.
@@ -45,5 +45,6 @@ Goal: the owner builds AFTERHOURS from an Android phone. No PC assumed.
 ## Testing strategy
 - **Unit tests:** a small built-in runner (`tests/test_runner.tscn`, T-12) runs headless in CI; GUT re-evaluated in Stage 1.
 - **Boot smoke test:** CI runs the real first screen for 120 frames and fails on any script error.
+- **Server connection test:** CI exports the dedicated server, starts it (as a binary and as a Docker container) and checks that a client with the right token connects and gets a ping, and a wrong token is rejected (`tools/ci/server_smoke.sh`).
 - **Simulation tests:** headless server + bot clients play full matches in CI (catches netcode and rules bugs without people).
 - **Device tests:** owner's phone + playtest group; later Firebase Test Lab free quota for device coverage.

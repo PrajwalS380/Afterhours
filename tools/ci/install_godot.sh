@@ -19,11 +19,16 @@ if [[ ! -x "$BIN" ]]; then
   chmod +x "$BIN"
 fi
 
-if [[ ! -f "$TPL_SRC/android_debug.apk" ]]; then
-  echo "Downloading Godot ${TAG} export templates (keeping Android only)..."
+# Only the templates we use: Android (client APK) and Linux release x86_64/arm64 (dedicated server, OPS-004).
+NEEDED=(android_debug.apk android_release.apk linux_release.x86_64 linux_release.arm64 version.txt)
+missing=0
+for f in "${NEEDED[@]}"; do [[ -f "$TPL_SRC/$f" ]] || missing=1; done
+if [[ $missing == 1 ]]; then
+  echo "Downloading Godot ${TAG} export templates (keeping Android + Linux server only)..."
   curl -fsSL --retry 4 -o "$GODOT_CACHE/templates.tpz" "$BASE_URL/Godot_v${TAG}_export_templates.tpz"
   mkdir -p "$TPL_SRC"
-  unzip -q -o -j "$GODOT_CACHE/templates.tpz" 'templates/android_*' 'templates/version.txt' -d "$TPL_SRC"
+  unzip -q -o -j "$GODOT_CACHE/templates.tpz" 'templates/android_debug.apk' 'templates/android_release.apk' 'templates/linux_release.x86_64' \
+    'templates/linux_release.arm64' 'templates/version.txt' -d "$TPL_SRC"
   rm "$GODOT_CACHE/templates.tpz"
 fi
 

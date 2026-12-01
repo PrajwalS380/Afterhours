@@ -39,6 +39,7 @@ Status key:
 | D-26 | Android builds are **64-bit (arm64-v8a) only**. | Confirmed | Smaller APK; Google Play requires 64-bit anyway. Excludes rare 32-bit-only Android Go phones. CI enforces it. |
 | D-27 | Stage 0 scope: device-ID sign-in (**dev builds only**; Google sign-in stays Stage 2, ACC-002); one always-running game server instead of an allocator; **allocator (OPS-008) and Sentry (OPS-010) in Stage 1**. | Confirmed | OPS-007's "restart without killing matches" is delivered with OPS-008, since no matches exist in Stage 0. |
 | D-28 | One branch per story (e.g. `stage0/ops-001-skeleton`), one PR each, tests in CI, every PR produces an installable APK. | Confirmed | Exception: OPS-001 + OPS-002 share one PR because the first APK needs both the project and the build pipeline. |
+| D-30 | Game-server Docker images are **not pushed to GitHub Container Registry**. CI builds and tests the images on every PR; the deploy (OPS-007) copies the CI-built arm64 server binary to the VM and builds the image there. | Recommended | Changes OPS-004's "publish to GHCR" criterion. Why: private repos get 500 MB free package/artifact storage; each server version adds ~140 MB (two architectures), so GHCR would fill up after ~3 merges and then either fail or need a paid plan. Building on the VM costs ₹0 and takes seconds (the image has no build steps). |
 | D-29 | Main test device: owner's phone — model, Android version and RAM **not yet provided**. | Open | Needed to set quality-tier targets (GFX-001) and for the Stage 0 exit test. |
 
 ## Technology (delegated to Claude: "Tech stack you decide")
@@ -56,6 +57,7 @@ Status key:
 | T-09 | Admin & moderation console: **Spring Boot (Java)** service talking to Nakama + Postgres. | Recommended | Stage 3+. Optional; aligns with owner's Java goals. |
 | T-11 | Godot version pinned to **4.5.1-stable** in `tools/ci/godot-version.env`. | Delegated | Full pipeline (import → tests → boot → export → verify) verified locally with 4.5.1 on 2026-12-01. Upgrading to a newer stable 4.x is its own PR. |
 | T-12 | Unit tests use a **small built-in test runner** (`tests/test_runner.gd`, no plugin) instead of GUT for now. | Delegated | Fewer moving parts in Stage 0. Re-evaluate GUT at OPS-011 (Stage 1). Tests are written in a GUT-like style so switching is easy. |
+| T-13 | Game-server networking: Godot **ENet (UDP)** via SceneMultiplayer. Peers must authenticate within 5 s with a JSON hello (protocol version + match token) or are dropped; `server_relay` off so clients can never message each other; token passed via `GAME_SERVER_TOKEN` env var (not the command line). Docker image on `debian:bookworm-slim`, runs as user `nobody`. | Delegated | Stage 0 uses one shared dev token; the allocator (OPS-008, Stage 1) issues a fresh token per match through Nakama. Encrypted transport (DTLS) to be evaluated in Stage 1. |
 | T-10 | Asset processing: **Blender run headless in CI** via Python scripts (Claude writes scripts, CI runs them). | Delegated | Lets us generate LODs, rigs, atlases without a desktop. |
 
 ## Gates (re-check points)
@@ -71,3 +73,4 @@ Status key:
 - 2026-12-01 — Initial log created from discovery conversation.
 - 2026-12-01 — Owner answers to Stage 0 questions: D-02 confirmed (new budget), D-21 to D-28 added as Confirmed, D-29 Open; T-11, T-12 added; T-04 and G2 notes updated for the ₹1,000/month cap.
 - 2026-12-01 — D-22 availability verified on Google Play. Claude cloud sessions use the personal environment `afterhours` (adds github.com release downloads, dl.google.com, play.google.com) so builds can be verified before pushing.
+- 2026-12-01 — OPS-004: D-30 (Recommended) and T-13 (Delegated) added.
