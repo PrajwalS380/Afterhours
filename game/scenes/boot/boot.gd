@@ -133,6 +133,8 @@ func _build_ui() -> void:
 	info.add_child(more)
 	_mode = str(Settings.get_value("profile", "mode"))
 	_show_mode()
+	if not bool(Settings.get_value("profile", "tutorial_done")):
+		_build_tutorial_card()
 
 	# Top-right: who I am → my profile (PRO-001). Social pages open over the menu.
 	var top := HBoxContainer.new()
@@ -307,6 +309,41 @@ func _close_page() -> void:
 	if _page and is_instance_valid(_page):
 		_page.queue_free()
 	_page = null
+
+
+# ---------------------------------------------------------------- first-time tutorial (ACC-007)
+
+var tutorial_card: PanelContainer
+
+
+func _build_tutorial_card() -> void:
+	tutorial_card = UiKit.card()
+	tutorial_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	tutorial_card.offset_left = 32
+	tutorial_card.offset_right = 470
+	tutorial_card.offset_top = -40
+	tutorial_card.offset_bottom = 110
+	var col := VBoxContainer.new()
+	tutorial_card.add_child(col)
+	col.add_child(UiKit.label("New here? A 2-minute tutorial teaches moving, vaulting and shooting.", 19, UiKit.TEXT))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	col.add_child(row)
+	row.add_child(UiKit.button("Start tutorial", 20, start_tutorial))
+	row.add_child(UiKit.button("Skip", 20, skip_tutorial))
+	add_child(tutorial_card)
+
+
+func start_tutorial() -> void:
+	load("res://game/scenes/training/training_range.gd").tutorial_next = true
+	get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
+
+
+func skip_tutorial() -> void:
+	Settings.set_value("profile", "tutorial_done", true)
+	if tutorial_card:
+		tutorial_card.queue_free()
+		tutorial_card = null
 
 
 # ---------------------------------------------------------------- play & modes (HUB-002)

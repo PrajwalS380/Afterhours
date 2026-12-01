@@ -1,0 +1,121 @@
+class_name TutorialGuide
+extends Control
+## First-time tutorial (ACC-007) shown over the Training Range: one short step at a time, each ticked off when
+## the player really does it (moving, looking, sprinting, crouching, prone, vaulting, shooting, reloading).
+## Ends with "Play LAST CALL vs bots" (the first bot match). Skippable. Emits `finished(play_now)`.
+
+signal finished(play_now: bool)
+
+## [instruction, check id]
+const STEPS := [
+	["Move: drag on the left side of the screen (keys: WASD)", "move"],
+	["Look around: drag on the right side", "look"],
+	["Sprint: push the stick far up — it locks", "sprint"],
+	["Crouch: tap CROUCH (key C)", "crouch"],
+	["Go prone: tap PRONE (key Z). Tap it again to stand", "prone"],
+	["Vault: run at the low wall on your left and tap JUMP", "vault"],
+	["Shoot a target down the lane: hold FIRE", "hit"],
+	["Reload: tap RELOAD (key R)", "reload"],
+]
+
+var player: PlayerBody
+var step := 0
+var _start_pos := Vector3.ZERO
+var _start_yaw := 0.0
+var _hit := false
+var _vaulted := false
+var _card: PanelContainer
+var _title: Label
+var _text: Label
+var _progress: Label
+var _done_row: HBoxContainer
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card = UiKit.card()
+	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_card.offset_left = -360
+	_card.offset_right = 360
+	_card.offset_top = 90
+	add_child(_card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	_card.add_child(col)
+	var top := HBoxContainer.new()
+	col.add_child(top)
+	_progress = UiKit.label("", 16, UiKit.MUTED)
+	top.add_child(_progress)
+	var skip := UiKit.button("Skip", 16, func() -> void: _finish(false))
+	skip.custom_minimum_size = Vector2(90, 44)
+	top.add_child(skip)
+	_title = UiKit.label("", 24, UiKit.NEON)
+	col.add_child(_title)
+	_text = UiKit.label("", 20, UiKit.TEXT)
+	col.add_child(_text)
+	_done_row = HBoxContainer.new()
+	_done_row.add_theme_constant_override("separation", 8)
+	_done_row.visible = false
+	_done_row.add_child(UiKit.button("Play LAST CALL vs bots", 20, func() -> void: _finish(true)))
+	_done_row.add_child(UiKit.button("Stay here", 20, func() -> void: _finish(false)))
+	col.add_child(_done_row)
+	if player:
+		attach(player)
+	_show()
+
+
+func attach(p: PlayerBody) -> void:
+	player = p
+	_start_pos = p.global_position
+	_start_yaw = p.rotation.y
+	if not p.shot_fired.is_connected(_on_shot):
+		p.shot_fired.connect(_on_shot)
+
+
+func _on_shot(result: Dictionary) -> void:
+	if str(result.get("zone", "")) != "" or float(result.get("damage", 0.0)) > 0.0:
+		_hit = true
+
+
+func _process(_dt: float) -> void:
+	if player == null or step >= STEPS.size():
+		return
+	if player.is_mantling():
+		_vaulted = true
+	if is_done(STEPS[step][1]):
+		step += 1
+		_show()
+
+
+## True once the player has done what step `id` asks (also used by tests).
+func is_done(id: String) -> bool:
+	match id:
+		"move": return Vector2(player.global_position.x - _start_pos.x, player.global_position.z - _start_pos.z).length() > 3.0
+		"look": return absf(angle_difference(_start_yaw, player.rotation.y)) > deg_to_rad(60.0)
+		"sprint": return player.is_sprinting
+		"crouch": return player.stance == PlayerBody.Stance.CROUCH
+		"prone": return player.stance == PlayerBody.Stance.PRONE
+		"vault": return _vaulted
+		"hit": return _hit
+		"reload":
+			var w := player.current_weapon()
+			return w != null and w.is_reloading()
+	return false
+
+
+func _show() -> void:
+	if step >= STEPS.size():
+		_progress.text = "Tutorial done"
+		_title.text = "You're ready."
+		_text.text = "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
+		_done_row.visible = true
+		return
+	_progress.text = "Step %d of %d" % [step + 1, STEPS.size()]
+	_title.text = "Tutorial"
+	_text.text = STEPS[step][0]
+
+
+func _finish(play_now: bool) -> void:
+	Settings.set_value("profile", "tutorial_done", true)
+	finished.emit(play_now)
