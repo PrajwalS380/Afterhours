@@ -98,9 +98,11 @@ As an eliminated player, I want to spectate my partner so that I stay involved.
 - Priority: P1 · Stage: 2
 - AC:
   - Spectate partner then killer; option to leave to Afterparty.
+  - *(Lead, 2026-12-01: done — partner first, then whoever eliminated you; a "Leave match" button once you're out. The Afterparty opens from the results screen at the end of an online match.)*
 
 ### CBT-017 — Blood settings
 As a player, I want to reduce blood effects so that I'm comfortable.
 - Priority: P2 · Stage: 2
 - AC:
   - Normal / reduced; no dismemberment at any setting.
+  - *(Lead, 2026-12-01: the game currently shows no blood or gore at all — hits are shown with a marker and a red damage arc — so there is nothing to reduce yet. Add the Normal / Reduced setting together with any blood effect in the art pass; dismemberment is never allowed.)*

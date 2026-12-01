@@ -36,6 +36,8 @@ var _event_label: Label
 var _banner: Label
 var _banner_timer := 0.0
 var _dark: ColorRect
+var _killer: PlayerBody              ## who eliminated me: spectated once my partner is out too (CBT-016)
+var _leave_button: Button
 var _settings: SettingsPanel
 var _results: ResultsScreen
 var _chat_row: HBoxContainer
@@ -173,6 +175,23 @@ func _build_ui() -> void:
 		rig.toggle_view()
 		Settings.set_value("controls", "camera_view", "fpp" if rig.view == CameraRig.View.FPP else "tpp"))
 	touch.menu_pressed.connect(_to_menu)
+	player.died.connect(func(by: Node) -> void:
+		if by is PlayerBody and by != player:
+			_killer = by)
+	# Out of the match: leave whenever you like (the match and your result go on without you).
+	_leave_button = Button.new()
+	_leave_button.text = "Leave match"
+	_leave_button.custom_minimum_size = Vector2(220, 64)
+	_leave_button.add_theme_font_size_override("font_size", 22)
+	_leave_button.anchor_left = 0.5
+	_leave_button.anchor_right = 0.5
+	_leave_button.anchor_top = 0.82
+	_leave_button.anchor_bottom = 0.82
+	_leave_button.offset_left = -110
+	_leave_button.offset_right = 110
+	_leave_button.visible = false
+	_leave_button.pressed.connect(_to_menu)
+	_layer.add_child(_leave_button)
 	touch.button_pressed.connect(_on_touch_button)
 	touch.set_button_visible("ping", true)
 	touch.set_button_visible("chat", true)
@@ -219,9 +238,9 @@ func _process(delta: float) -> void:
 	var dark := rules.is_dark(rig.target.global_position) if rig.target else false
 	_dark.color.a = lerpf(_dark.color.a, 0.6 if dark else 0.0, clampf(delta * 3.0, 0.0, 1.0))
 	if player.extracted:
-		hud.center_message("EXTRACTED — $%d carried out%s" % [player.inventory.cash, "\nSpectating your partner" if rig.target == partner else ""])
+		hud.center_message("EXTRACTED — $%d carried out%s" % [player.inventory.cash, _spectating_text()])
 	elif player.is_dead():
-		hud.center_message("ELIMINATED%s" % ("\nSpectating your partner" if rig.target == partner else ""))
+		hud.center_message("ELIMINATED%s" % _spectating_text())
 	elif dark and player.is_alive():
 		hud.center_message("NO POWER — get out of this sector")
 	elif rules.extract_progress.has(player):
@@ -235,13 +254,25 @@ func _process(delta: float) -> void:
 			LastCallConfig.PAYPHONE_HOLD - float(rules.payphone_progress[player])])
 	else:
 		hud.center_message("")
-	if player.is_out() and rig.target == player and partner and not partner.is_out():
-		rig.target = partner   # spectate partner (LAST CALL rules)
+	if player.is_out():
+		var watch := LastCallRules.spectate_target(player, partner, _killer, rig.target)
+		if watch and watch != rig.target:
+			rig.target = watch
+	if _leave_button:
+		_leave_button.visible = player.is_out() and _results == null
 	var now := rules.time
 	for pg in _pings.filter(func(p: Dictionary) -> bool: return p.until <= now):
 		(pg.node as Node).queue_free()
 	_pings = _pings.filter(func(p: Dictionary) -> bool: return p.until > now)
 	minimap.pings = _pings
+
+
+func _spectating_text() -> String:
+	if rig.target == partner and rig.target != player:
+		return "\nSpectating your partner"
+	if rig.target and rig.target == _killer:
+		return "\nSpectating %s" % _killer.display_name
+	return ""
 
 
 func _next_event_text() -> String:
