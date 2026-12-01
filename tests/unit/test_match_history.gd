@@ -1,8 +1,6 @@
 extends "res://tests/test_case.gd"
 ## Match history and post-match progress (Step 2.12).
 
-const LastCall := preload("res://game/modes/last_call/last_call.gd")
-
 
 class FakeApi:
 	extends RefCounted
@@ -43,8 +41,8 @@ func test_list_older_pages_and_someone_else() -> void:
 
 
 func test_post_match_progress_text() -> void:
-	assert_eq(LastCall.progress_text({"xp": 2000, "level": 4}, {"xp": 2700, "level": 5}), "+700 XP · Level up! Lv 5")
-	assert_eq(LastCall.progress_text({"xp": 2000, "level": 4}, {"xp": 2235, "level": 4}), "+235 XP")
+	assert_eq(ResultsScreen.progress_text({"xp": 2000, "level": 4}, {"xp": 2700, "level": 5}), "+700 XP · Level up! Lv 5")
+	assert_eq(ResultsScreen.progress_text({"xp": 2000, "level": 4}, {"xp": 2235, "level": 4}), "+235 XP")
 
 
 func test_results_screen_shows_progress() -> void:

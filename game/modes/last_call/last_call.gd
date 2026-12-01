@@ -314,16 +314,8 @@ func _show_match_progress() -> void:
 			return
 		var r: Dictionary = await api.progress_get()
 		if r.ok and int(r.data.get("matches", 0)) > int(_progress_before.get("matches", 0)):
-			_results.show_progress(progress_text(_progress_before, r.data))
+			_results.show_progress(ResultsScreen.progress_text(_progress_before, r.data))
 			return
-
-
-static func progress_text(before: Dictionary, after: Dictionary) -> String:
-	var gained := int(after.get("xp", 0)) - int(before.get("xp", 0))
-	var text := "+%d XP" % gained
-	if int(after.get("level", 0)) > int(before.get("level", 0)):
-		text += " · Level up! Lv %d" % int(after.level)
-	return text
 
 
 func _name(n: Node) -> String:
