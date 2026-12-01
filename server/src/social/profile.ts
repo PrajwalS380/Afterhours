@@ -285,6 +285,7 @@ function rpcProfileGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
       out.last_seen = presence.last_seen;
     }
   }
+  out.vouches = socVouchCounts(nk, target);   // PRO-001 badges: how many different people, never who (B-4)
   out.connected = socAreConnected(nk, me, target);
   out.can_request = socRequestProblem(nk, me, target, socNow()) === "";   // privacy, blocks, pending, cooldown (B-2)
   return JSON.stringify(out);
