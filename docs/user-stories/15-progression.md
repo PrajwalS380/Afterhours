@@ -6,6 +6,7 @@ As a player, I want to earn XP and level up so that I feel progress every sessio
 - AC:
   - XP from match actions (see last-call.md); level curve in data; level-up screen.
   - *(Agent B, B-8: server side done — XP from the match report, level curve and rank titles in `social/progress.ts`, `progress_get` (D-113). Level-up screen: Lead.)*
+  - *(Step 2.11: level shown next to my name in the lobby.)*
 
 ### PRG-002 — Rank titles
 As a player, I want rank titles (Rookie → Afterhours) so that my progress is visible.

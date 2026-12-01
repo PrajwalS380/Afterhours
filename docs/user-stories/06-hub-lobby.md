@@ -34,6 +34,7 @@ As a player, I want one place for invites, requests and rewards so that I don't 
 - AC:
   - Grouped notifications; push notifications opt-in and per category.
   - *(Agent B, B-7: server side done — `notifications_list` (with unread counts per group), `notifications_read`; requests, accepts, messages (grouped), anonymous vouches, report outcomes (D-112). Push later. Screens: Lead.)*
+  - *(Step 2.11: Alerts in the lobby — unread count checked every minute, list newest first, opening marks read, tap → Requests or the chat. Push notifications need a push service (owner decision).)*
 
 ### HUB-006 — News & events board
 As a player, I want to see current events and season info so that I know what's new.
