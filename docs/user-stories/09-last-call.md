@@ -26,7 +26,7 @@ As a player, I want 6 duos inserted at separate points so that the start is fair
 As a player, I want loot and Cash across the map so that exploring is rewarding.
 - Priority: P0 · Stage: 1
 - AC:
-  - Data-driven spawn tables by zone risk; Cash in safes, registers, couriers.
+  - Data-driven spawn tables by zone risk; Cash in safes, registers, couriers. *(Step 1.4: item table, ground loot, Cash pickups; spawn tables by zone risk with the map in Step 1.5.)*
 
 ### LC-005 — Two-Key Vaults
 As a duo, I want vaults that need both of us so that teamwork pays off.

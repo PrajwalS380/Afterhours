@@ -27,10 +27,13 @@ const DEFAULT_LAYOUT := {
 	"jump": [Vector2(0.93, 0.64), 0.85, "JUMP"],
 	"crouch": [Vector2(0.92, 0.86), 0.85, "CROUCH"],
 	"reload": [Vector2(0.71, 0.86), 0.7, "RELOAD"],
-	"swap": [Vector2(0.55, 0.89), 0.7, "SWAP"],
+	"swap": [Vector2(0.60, 0.90), 0.65, "SWAP"],
+	"bandage": [Vector2(0.53, 0.12), 0.58, "BANDAGE"],   # meds: top row, clear of the joystick zone
+	"medkit": [Vector2(0.61, 0.12), 0.58, "MEDKIT"],
+	"adrenaline": [Vector2(0.69, 0.12), 0.58, "ADREN"],
 	"view": [Vector2(0.80, 0.10), 0.65, "VIEW"],
 	"settings": [Vector2(0.13, 0.09), 0.6, "SET"],
-	"revive": [Vector2(0.62, 0.62), 0.9, "REVIVE"],
+	"interact": [Vector2(0.62, 0.62), 0.9, "REVIVE"],
 	"menu": [Vector2(0.05, 0.09), 0.6, "MENU"],
 }
 
@@ -39,7 +42,7 @@ const AIM_WHILE_HELD := ["fire", "fire_left"]
 
 var layout := DEFAULT_LAYOUT.duplicate(true)
 var enabled := true           ## false while a menu/panel is open
-var hidden_buttons := {"revive": true}   ## contextual buttons only appear when usable
+var hidden_buttons := {"interact": true, "bandage": true, "medkit": true, "adrenaline": true}   ## contextual buttons only appear when usable
 var move := Vector2.ZERO      ## x right, y forward, length ≤ 1
 var sprint_locked := false
 
@@ -133,6 +136,13 @@ func _update_move() -> void:
 	move = Vector2(v.x, -v.y)   # screen up = forward
 
 
+## Changes a button's label (e.g. "REVIVE" ↔ "PICK UP", or a med count).
+func set_button_label(id: String, text: String) -> void:
+	if layout.has(id) and layout[id][2] != text:
+		layout[id][2] = text
+		queue_redraw()
+
+
 ## Shows or hides a contextual button (e.g. REVIVE next to a downed teammate).
 func set_button_visible(id: String, shown: bool) -> void:
 	var was_hidden := hidden_buttons.has(id)
@@ -175,9 +185,12 @@ func _draw() -> void:
 		var held := is_held(id)
 		draw_circle(centre, r, Color(1, 1, 1, 0.28 if held else 0.14))
 		draw_arc(centre, r, 0, TAU, 40, Color(1, 1, 1, 0.5), 2.0)
-		var label: String = layout[id][2]
-		var size := int(r * 0.42)
-		draw_string(font, centre + Vector2(-r, size * 0.35), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, size, Color(1, 1, 1, 0.85))
+		var lines: PackedStringArray = str(layout[id][2]).split("\n")
+		var size := int(r * (0.42 if lines.size() == 1 else 0.3))
+		var top := -0.5 * (lines.size() - 1) * size * 1.1
+		for i in lines.size():
+			draw_string(font, centre + Vector2(-r, top + i * size * 1.1 + size * 0.35), lines[i],
+				HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, size, Color(1, 1, 1, 0.85))
 	if _joy_finger != -1:
 		var radius := _screen().y * JOYSTICK_RADIUS
 		draw_circle(_joy_origin, radius, Color(1, 1, 1, 0.10))

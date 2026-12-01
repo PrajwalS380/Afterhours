@@ -101,6 +101,7 @@ func think(dt: float) -> InputCommand:
 			Mode.SEARCH: _move_towards(cmd, _last_seen, 1.5, false)
 			Mode.FOLLOW: _think_follow(cmd)
 			_: _think_patrol(cmd, dt)
+	_maybe_heal(cmd)
 	_apply_crouch(cmd)
 	cmd.yaw = _yaw
 	cmd.pitch = _pitch
@@ -294,6 +295,22 @@ func _think_downed(cmd: InputCommand) -> void:
 		_move_towards(cmd, mates[0].global_position, 1.5, false)
 	elif target:
 		_move_towards(cmd, body.global_position * 2.0 - target.global_position, 0.5, false)
+
+
+## Patch up when no enemy is in sight (CBT-013): medkit when badly hurt, otherwise bandages.
+func _maybe_heal(cmd: InputCommand) -> void:
+	if _visible or body.using_med != "" or not body.is_alive():
+		return
+	var hp := body.vitals.health
+	if hp < 45.0 and body.can_use_med("medkit"):
+		cmd.action = InputCommand.Action.USE_MEDKIT
+	elif hp < 70.0 and body.can_use_med("bandage"):
+		cmd.action = InputCommand.Action.USE_BANDAGE
+	elif hp < 70.0 and body.can_use_med("adrenaline"):
+		cmd.action = InputCommand.Action.USE_ADRENALINE
+	if cmd.action != InputCommand.Action.NONE:
+		cmd.move = Vector2.ZERO
+		cmd.buttons &= ~InputCommand.Flag.SPRINT
 
 
 func _downed_teammate() -> PlayerBody:

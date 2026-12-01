@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/sim/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+id = "mamba"
+display_name = "Mamba"
+fire_mode = 1
+slot = "primary"
+ammo_type = "9mm"
+rpm = 900.0
+damage = 19.0
+falloff_start = 12.0
+falloff_end = 35.0
+falloff_min = 0.6
+mag_size = 32
+reload_time = 2.0
+muzzle_velocity = 400.0
+max_range = 200.0
+hip_spread_deg = 2.0
+ads_spread_deg = 0.35
+move_spread_deg = 0.8
+recoil_vertical_deg = 0.45
+recoil_horizontal_deg = 0.4
+recoil_recovery_deg_s = 7.0
+ads_fov = 58.0
+ads_time = 0.14
+ads_move_factor = 0.8

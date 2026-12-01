@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/sim/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+id = "breaker"
+display_name = "Breaker"
+fire_mode = 0
+slot = "primary"
+ammo_type = "shell"
+pellets = 9
+pellet_spread_deg = 3.2
+rpm = 70.0
+damage = 11.0
+falloff_start = 6.0
+falloff_end = 20.0
+falloff_min = 0.3
+mag_size = 6
+reload_time = 3.0
+muzzle_velocity = 400.0
+max_range = 80.0
+hip_spread_deg = 1.0
+ads_spread_deg = 0.5
+move_spread_deg = 0.5
+recoil_vertical_deg = 3.5
+recoil_horizontal_deg = 0.6
+recoil_recovery_deg_s = 10.0
+ads_fov = 60.0
+ads_time = 0.16
+ads_move_factor = 0.75

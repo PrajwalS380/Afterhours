@@ -16,6 +16,7 @@ var pitch := 0.0
 var tick := 0
 var ads_toggled := false          ## ADS button is a toggle (tap to aim, tap again to stop)
 var _pressed_once := 0            ## one-shot buttons (reload, swap) for the next tick
+var _pending_action := 0          ## one-shot item action (InputCommand.Action) for the next tick
 
 
 func _ready() -> void:
@@ -34,6 +35,9 @@ func _on_touch_button(id: String) -> void:
 	match id:
 		"ads": ads_toggled = not ads_toggled
 		"reload": _pressed_once |= InputCommand.Flag.RELOAD
+		"bandage": _pending_action = InputCommand.Action.USE_BANDAGE
+		"medkit": _pending_action = InputCommand.Action.USE_MEDKIT
+		"adrenaline": _pending_action = InputCommand.Action.USE_ADRENALINE
 		"swap":
 			_pressed_once |= InputCommand.Flag.SWITCH
 			ads_toggled = false
@@ -88,6 +92,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		ads_toggled = not ads_toggled
 	elif event.is_action_pressed("ah_reload"):
 		_pressed_once |= InputCommand.Flag.RELOAD
+	elif event.is_action_pressed("ah_bandage"):
+		_pending_action = InputCommand.Action.USE_BANDAGE
+	elif event.is_action_pressed("ah_medkit"):
+		_pending_action = InputCommand.Action.USE_MEDKIT
+	elif event.is_action_pressed("ah_adrenaline"):
+		_pending_action = InputCommand.Action.USE_ADRENALINE
 	elif event.is_action_pressed("ah_swap"):
 		_pressed_once |= InputCommand.Flag.SWITCH
 		ads_toggled = false
@@ -97,7 +107,7 @@ func _physics_process(delta: float) -> void:
 	if body == null:
 		return
 	if touch:
-		touch.set_button_visible("revive", body.is_alive() and body.downed_teammate_in_reach() != null)
+		_update_contextual_buttons()
 	if not body.is_alive():
 		ads_toggled = false
 	body.apply_command(build_command(), delta)
@@ -122,12 +132,29 @@ func build_command() -> InputCommand:
 		cmd.buttons |= InputCommand.Flag.FIRE
 	if ads_toggled:
 		cmd.buttons |= InputCommand.Flag.ADS
-	if Input.is_action_pressed("ah_interact") or (touch and touch.is_held("revive")):
+	if Input.is_action_pressed("ah_interact") or (touch and touch.is_held("interact")):
 		cmd.buttons |= InputCommand.Flag.INTERACT
+	cmd.action = _pending_action
+	_pending_action = 0
 	cmd.buttons |= _pressed_once
 	_pressed_once = 0
 	cmd.quantize()
 	return cmd
+
+
+## REVIVE / PICK UP and med buttons only show when they would do something.
+func _update_contextual_buttons() -> void:
+	var mate := body.downed_teammate_in_reach() if body.is_alive() else null
+	var weapon_loot := body.weapon_loot_in_reach() if body.is_alive() else null
+	if mate:
+		touch.set_button_label("interact", "REVIVE")
+	elif weapon_loot:
+		touch.set_button_label("interact", "PICK UP\n" + str(weapon_loot.info().get("name", "")))
+	touch.set_button_visible("interact", mate != null or weapon_loot != null)
+	for kind in ["bandage", "medkit", "adrenaline"]:
+		var n := body.inventory.med_count(kind)
+		touch.set_button_visible(kind, n > 0 and body.is_alive())
+		touch.set_button_label(kind, "%s\n%d" % [{"bandage": "BANDAGE", "medkit": "MEDKIT", "adrenaline": "ADREN"}[kind], n])
 
 
 ## The body aims from its eyes. In third person the camera sits beside the head, so we find what the
@@ -156,6 +183,7 @@ static func _ensure_keyboard_actions() -> void:
 		"ah_left": [KEY_A, KEY_LEFT], "ah_right": [KEY_D, KEY_RIGHT],
 		"ah_jump": [KEY_SPACE], "ah_crouch": [KEY_C], "ah_sprint": [KEY_SHIFT], "ah_view": [KEY_V],
 		"ah_fire": [KEY_F], "ah_ads": [KEY_E], "ah_reload": [KEY_R], "ah_swap": [KEY_X], "ah_interact": [KEY_G],
+		"ah_bandage": [KEY_1], "ah_medkit": [KEY_2], "ah_adrenaline": [KEY_3],
 	}
 	for action in keys:
 		if InputMap.has_action(action):

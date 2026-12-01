@@ -20,8 +20,14 @@ func _ready() -> void:
 		return
 	var range_scene: Node = load("res://game/scenes/training/training_range.tscn").instantiate()
 	add_child(range_scene)
+	range_scene.player.inventory.add_med("bandage", 3)
+	range_scene.player.inventory.add_med("medkit", 1)
+	range_scene.controller.yaw = -0.9   # look right, towards the weapon rack
+	range_scene.player.global_position = range_scene.SPAWN + Vector3(3.5, 0, 1)
+	range_scene.player.reset_physics_interpolation()
 	await _frames(20)
 	_save(out.path_join(view + "_start.png"))
+	range_scene.controller.yaw = 0.0
 	# Walk forward-left, look slightly right and down, crouch: shows movement, camera and HUD.
 	range_scene.controller.body = null   # the tool drives the body itself
 	range_scene.controller.yaw = -0.35

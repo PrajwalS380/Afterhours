@@ -27,6 +27,7 @@ func _ready() -> void:
 	_greybox.night_environment()
 	_build_world()
 	_spawn_targets()
+	_spawn_rack()
 	_spawn_player()
 	_build_ui()
 
@@ -88,6 +89,25 @@ func _build_world() -> void:
 	g.light(Vector3(15, 4, 6), Color("3de0ff"))
 
 
+## Weapon rack + armor + meds next to the spawn: walk over to try everything (items reappear).
+func _spawn_rack() -> void:
+	var g := _greybox
+	g.box("rack_table", SPAWN + Vector3(6, 0.4, 2), Vector3(1.2, 0.8, 9), "crate")
+	var items := ["vesper9", "mamba", "kestrel_ar", "longshot", "breaker"]
+	for i in items.size():
+		LootItem.spawn(self, items[i], SPAWN + Vector3(6, 0.82, -1.5 + i * 1.6), -1, 2.0)
+	var gear := ["vest_1", "vest_2", "vest_3", "helmet_1", "helmet_2", "helmet_3", "bandage", "medkit", "adrenaline"]
+	for i in gear.size():
+		LootItem.spawn(self, gear[i], SPAWN + Vector3(-7 + (i % 3) * 1.4, 0.0, -1 + int(i / 3) * 1.4), -1, 3.0)
+	var sign := Label3D.new()
+	sign.text = "WEAPON RACK — stand close and tap PICK UP"
+	sign.font_size = 40
+	sign.pixel_size = 0.004
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.position = SPAWN + Vector3(6, 1.8, 2)
+	add_child(sign)
+
+
 func _spawn_targets() -> void:
 	# distance from spawn, sideways offset, moving distance
 	var setup := [[10.0, 0.0, 0.0], [25.0, 2.0, 0.0], [25.0, -2.5, 2.5], [50.0, 0.0, 0.0],
@@ -107,6 +127,7 @@ func _spawn_player() -> void:
 	player.display_name = "You"
 	add_child(player)
 	player.reset_physics_interpolation()
+	player.inventory.infinite_ammo = true
 	for path in WEAPONS:
 		player.give_weapon(load(path))
 	player.shot_fired.connect(_on_shot)
