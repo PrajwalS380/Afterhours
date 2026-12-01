@@ -11,7 +11,7 @@ As a player, I want smooth realistic movement so that I can navigate the city ta
 As a player, I want my movement to feel instant on mobile networks so that I'm in control.
 - Priority: P0 · Stage: 1
 - AC:
-  - Local prediction; server corrections smoothed; no visible rubber-banding below 150 ms / 2% loss. *(Step 1.7: prediction + reconciliation done (T-26); 0 corrections on LAN in CI. Testing with simulated 150 ms / 2 % loss is next.)*
+  - Local prediction; server corrections smoothed; no visible rubber-banding below 150 ms / 2% loss. *(Step 1.7: done (T-26). CI runs a match at 150 ms round trip, ±10 ms jitter, 2 % loss: 0 position corrections, i.e. no rubber-banding.)*
 
 ### CBT-003 — Server-authoritative shooting
 As a player, I want hits decided fairly by the server so that cheaters can't fake kills.
