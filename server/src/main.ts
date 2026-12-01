@@ -36,6 +36,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // B-3: recently played (social/recent.ts). match_roster is for game servers only (HTTP key, no user).
   initializer.registerRpc("match_roster", rpcMatchRoster);
   initializer.registerRpc("recently_played", rpcRecentlyPlayed);
+  // B-4: vouches and Chemistry (social/trust.ts)
+  initializer.registerRpc("vouch_give", rpcVouchGive);
+  initializer.registerRpc("vouch_summary", rpcVouchSummary);
+  initializer.registerRpc("chemistry_get", rpcChemistryGet);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   // In a top-level try (Nakama still finds it there) because older test fakes have no such hook.
   try {

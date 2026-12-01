@@ -49,19 +49,20 @@ function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     } });
   }
   socUpdate(nk, edits);
-  logger.info("match_roster: match stored for %s players", String(players.length));
+  const pairs = socChemistryFromMatch(nk, players, req.events, matchId, now);   // B-4
+  logger.info("match_roster: match stored for %s players, %s teammate pairs", String(players.length), String(pairs));
   return JSON.stringify({ ok: true, stored: players.length });
 }
 
 // The humans in a roster: valid ids only, each once. Anything else is dropped (bots have no user id).
-function socRosterPlayers(raw: any): { user_id: string; team: number }[] {
+function socRosterPlayers(raw: any): SocRosterPlayer[] {
   if (!socIsArray(raw)) {
     throw Error("No players.");
   }
   if (raw.length > ROSTER_MAX_PLAYERS) {
     throw Error("Too many players.");
   }
-  const out: { user_id: string; team: number }[] = [];
+  const out: SocRosterPlayer[] = [];
   const seen: string[] = [];
   for (let i = 0; i < raw.length; i++) {
     const p = raw[i] || {};
@@ -70,7 +71,8 @@ function socRosterPlayers(raw: any): { user_id: string; team: number }[] {
       continue;
     }
     seen.push(id);
-    out.push({ user_id: id, team: Number(p.team) });
+    out.push({ user_id: id, team: Number(p.team), extracted: p.extracted === true,
+      near_s: Math.max(0, Math.min(Number(p.near_partner_s) || 0, 24 * 60 * 60)) });
   }
   return out;
 }

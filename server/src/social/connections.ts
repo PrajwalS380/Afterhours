@@ -213,6 +213,10 @@ function rpcConnectionList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
     if (socCanSee(nk, me, id, socPrivacy(nk, id).online_status)) {
       person.status = socPresenceFor(nk, id).status;
     }
+    const chem = socChemistryWith(nk, me, id);   // CON-006: only the pair sees it (B-4)
+    if (chem) {
+      person.chemistry = chem.percent;
+    }
     return person;
   });
   return JSON.stringify({ connections: list });

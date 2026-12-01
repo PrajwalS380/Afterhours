@@ -69,7 +69,7 @@ There is no UI in these tasks: the Lead builds the screens later.
 **Tests:** `server/test/social_recent.test.js`.
 
 ## B-4 · Vouches and Chemistry v1
-**Status:** To do (after B-3)
+**Status:** Done — PR #38
 **Stories:** TRU-001 (vouches), TRU-003 (Chemistry score): `docs/user-stories/12-trust-chemistry-reveal.md`. Also read `docs/vision.md` for what Chemistry is meant to feel like.
 
 **Build:**
