@@ -18,6 +18,11 @@ class FakeApi:
 			{"id": "r2", "category": "scam", "priority": "normal", "reporter": "a", "reporter_name": "",
 				"target": MOTH, "target_name": "moth", "note": ""}]}}
 
+	func ops_status() -> Dictionary:
+		if not admin:
+			return {"ok": false, "error": "Not allowed."}
+		return {"ok": true, "data": {"up": 2, "in_match": 1, "players": 4, "queue": {"groups": 1, "players": 2}, "servers": []}}
+
 	func mod_appeals_list() -> Dictionary:
 		return {"ok": true, "data": {"appeals": [{"id": "ap1", "feature": "chat", "text": "it was a joke"}]}}
 
@@ -72,3 +77,8 @@ func test_non_admins_see_the_server_answer() -> void:
 	await get_tree().process_frame
 	assert_eq(s._message.text, "Admins only.")
 	s.free()
+
+
+func test_status_line() -> void:
+	assert_eq(ModToolsScreen.status_line({"up": 2, "in_match": 1, "players": 1, "queue": {"players": 0}}),
+		"Servers: 2 up · 1 in a match · 1 player · 0 waiting")

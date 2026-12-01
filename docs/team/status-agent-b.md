@@ -14,7 +14,7 @@ Template:
 ---
 
 ## 2026-12-01 — B-25 Events and seasons + lobby banner
-- **Done** (PR #99), with the app screen.
+- **Done** (PR #100), with the app screen.
   - `events_get` → `{season: {id, name, start, end} | null, events: [{id, name, start, end, active, modifiers, challenges: [{id, title, stat, target, progress, done, claimed, reward: {coins, item}}]}]}`.
   - `event_claim {event_id, id}` → `{ok, coins, item, balance}`.
   - Match history entries now carry `season`, and `progress_get` returns `season: {id, matches, xp} | null`.

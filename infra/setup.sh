@@ -140,4 +140,22 @@ else
   log "No DUCKDNS_TOKEN given; skipping the DuckDNS updater."
 fi
 
+# ---------------------------------------------------------------- 6. nightly backups (OPS-013)
+# Encrypted pg_dump every night at 03:17 server time; 14 daily + 8 weekly kept on this disk. The key is made here
+# once and never printed or replaced (the owner copies it somewhere safe: docs/ops/backups.md).
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+mkdir -p /etc/afterhours "$AH_DIR/backups"
+chmod 700 /etc/afterhours "$AH_DIR/backups"
+if [[ ! -s /etc/afterhours/backup.key ]]; then
+  (umask 077; openssl rand -base64 48 > /etc/afterhours/backup.key)
+  log "Created the backup key (kept on this server only)."
+fi
+chmod 600 /etc/afterhours/backup.key
+install -m 755 "$HERE/backup.sh" /usr/local/bin/afterhours-backup
+install -m 755 "$HERE/restore.sh" /usr/local/bin/afterhours-restore
+printf '17 3 * * * root AH_DIR=%s /usr/local/bin/afterhours-backup >> /var/log/afterhours-backup.log 2>&1\n' "$AH_DIR" \
+  > /etc/cron.d/afterhours-backup
+chmod 644 /etc/cron.d/afterhours-backup
+log "Nightly backups: 03:17 → $AH_DIR/backups (test one with: sudo afterhours-restore test)."
+
 log "Done. Stack folder: $AH_DIR (owner $AH_USER). Next: the deploy workflow copies a release and starts it."

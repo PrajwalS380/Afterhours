@@ -321,16 +321,20 @@ A short post-match room (2–3 minutes) for the real players of a lobby who opt 
 **Status:** Done — PR #95
 Matches and dates two connections had together, plus Chemistry milestones. Only the pair can see it. Removing the connection or blocking deletes it.
 
-$## B-22 · Daily and weekly challenges (PRG-003)\n**Status:** Done — PR #96
+## B-22 · Daily and weekly challenges (PRG-003)
+**Status:** Done — PR #96
 Goals paid in soft coins through the B-15 ledger, with daily caps. Never social goals (no "send 5 requests"; CON-009). Challenges live in server data and remote config (B-10).
 
-$## B-23 · Grievance tracking (SAF-012)\n**Status:** Done — PR #97
+## B-23 · Grievance tracking (SAF-012)
+**Status:** Done — PR #97
 Reference numbers, the categories the law needs, response deadlines (IT Rules 2021: acknowledge within 24 h, resolve within 15 days; propose exactly), status for the player, and an overdue list for admins.
 
-$## B-24 · Do-not-disturb and quiet hours (PHN-008)\n**Status:** Done — PR #98
+## B-24 · Do-not-disturb and quiet hours (PHN-008)
+**Status:** Done — PR #98
 Per-player quiet hours and DND. Notifications are still stored but marked silent. Date and call invites are refused while DND is on, with a polite message.
 
-$## B-25 · Events and seasons framework (LIVE-005/006)\n**Status:** Done — PR #99
+## B-25 · Events and seasons framework (LIVE-005/006)
+**Status:** Done — PR #100
 Time-boxed events through remote config: start, end, which challenges, cosmetic rewards. A season id stamped on match results. Nothing pay-to-win.
 
 ## Round 3 (Lead, 2026-12-01) — Lead hand-off while the Lead is away

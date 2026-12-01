@@ -18,6 +18,7 @@ var reports: Array = []
 var appeals: Array = []
 var _body: VBoxContainer
 var _message: Label
+var _status: Label
 
 
 func _ready() -> void:
@@ -25,6 +26,8 @@ func _ready() -> void:
 	var p := UiKit.page("Moderator tools")
 	add_child(p.root)
 	(p.back as Button).pressed.connect(func() -> void: closed.emit())
+	_status = UiKit.label("", 18, UiKit.CYAN)
+	p.body.add_child(_status)
 	p.body.add_child(UiKit.choice(["reports", "appeals"], ["Reports", "Appeals"], "reports", func(v: String) -> void:
 		tab = Tab.REPORTS if v == "reports" else Tab.APPEALS
 		await reload()))
@@ -37,6 +40,9 @@ func _ready() -> void:
 
 
 func reload() -> void:
+	var st: Dictionary = await api.ops_status()
+	if st.ok and is_instance_valid(_status):
+		_status.text = status_line(st.data)
 	var r: Dictionary
 	if tab == Tab.REPORTS:
 		r = await api.mod_reports_list()
@@ -61,6 +67,13 @@ func _render() -> void:
 		_body.add_child(UiKit.label("Nothing waiting.", 19, UiKit.OK))
 	for row in rows:
 		_body.add_child(_report_card(row) if tab == Tab.REPORTS else _appeal_card(row))
+
+
+## "Servers: 2 up · 1 in a match · 4 players · 0 waiting"
+static func status_line(d: Dictionary) -> String:
+	var q: Dictionary = d.get("queue", {})
+	return "Servers: %d up · %d in a match · %d player%s · %d waiting" % [int(d.get("up", 0)), int(d.get("in_match", 0)),
+		int(d.get("players", 0)), "" if int(d.get("players", 0)) == 1 else "s", int(q.get("players", 0))]
 
 
 ## "URGENT · Under 18 · nova reported moth · 'said they're 15'"
