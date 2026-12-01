@@ -33,8 +33,12 @@ cleanup() {
 trap cleanup EXIT
 
 # STACK_NO_BUILD=1 reuses an existing afterhours-game-server:local image (local runs without registry access).
-BUILD_FLAG="--build"; [[ "${STACK_NO_BUILD:-0}" == "1" ]] && BUILD_FLAG="--no-build"
-"${COMPOSE[@]}" up -d "$BUILD_FLAG" --wait --wait-timeout 180
+# Download and build first, with retries (registries rate-limit shared CI machines), then start.
+tools/ci/retry.sh "${COMPOSE[@]}" pull --ignore-buildable --quiet
+if [[ "${STACK_NO_BUILD:-0}" != "1" ]]; then
+  tools/ci/retry.sh "${COMPOSE[@]}" build --quiet
+fi
+"${COMPOSE[@]}" up -d --no-build --wait --wait-timeout 180
 echo "Stack is up and healthy."
 
 # Caddy → Nakama must answer (healthcheck endpoint is public on Nakama's API port).

@@ -106,8 +106,8 @@ jobs:
       - name: Build server Docker images (amd64 + arm64, not pushed — D-30)
         run: |
           cp infra/game-server/Dockerfile infra/game-server/.dockerignore build/server/
-          docker build -t afterhours-game-server:ci build/server
-          docker buildx build --platform linux/arm64 -t afterhours-game-server:ci-arm64 --load build/server
+          tools/ci/retry.sh docker build -t afterhours-game-server:ci build/server
+          tools/ci/retry.sh docker buildx build --platform linux/arm64 -t afterhours-game-server:ci-arm64 --load build/server
           docker image inspect afterhours-game-server:ci-arm64 --format 'arm64 image: {{.Architecture}}'
 
       - name: Server connection test (Docker container)
