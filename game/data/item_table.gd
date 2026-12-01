@@ -29,6 +29,8 @@ const ITEMS := {
 	# LAST CALL score
 	"cash_small": {"kind": "cash", "name": "Cash", "amount": 250},
 	"cash_bundle": {"kind": "cash", "name": "Cash bundle", "amount": 1000},
+	# LAST CALL: an eliminated player's tag — take it to a payphone to bring them back (LC-009)
+	"tag": {"kind": "tag", "name": "Partner tag", "amount": 1},
 }
 
 ## Meds: heal amount, use time (s), carry limit, and the most HP it can heal you up to.

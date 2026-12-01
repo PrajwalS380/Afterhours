@@ -10,6 +10,8 @@ signal announced(text: String, kind: String)     ## "warning", "cut", "extract_o
 signal sector_cut(sector: String)
 signal player_extracted(body: PlayerBody, extraction_id: String)
 signal match_ended(results: Dictionary)
+signal vault_opened(vault: Dictionary, team: int)
+signal rescued(body: PlayerBody, by: PlayerBody)
 
 var map: HarbourMap
 var time := 0.0
@@ -23,6 +25,14 @@ var extract_progress := {}       ## body → seconds held in a zone
 var extraction_of := {}          ## body → extraction id it left through
 var stats := {}                  ## body → {kills, downs, revives, damage}
 var results := {}
+var vault_progress := {}         ## vault id → seconds both keys held
+var vault_open := {}             ## vault id → true once opened
+var payphone_used := {}          ## team → true (one rescue per team per match)
+var payphone_progress := {}      ## body → seconds held at a payphone
+var alerts: Array = []           ## {pos, until, kind: "vault"|"bounty", text} — shown on everyone's map
+var loot_parent: Node            ## where dropped tags, vault loot and couriers go (defaults to the map's parent)
+var _next_bounty := LastCallConfig.BOUNTY_FROM
+var _couriers_sent := 0
 
 var _warned := {}
 var _rng := RandomNumberGenerator.new()
@@ -54,10 +64,13 @@ func start(seed_value: int, players: Array[PlayerBody], harbour: HarbourMap) -> 
 				stats[by].downs += 1)
 		b.died.connect(func(by: Node) -> void:
 			if by is PlayerBody and stats.has(by) and (by as PlayerBody).team != b.team:
-				stats[by].kills += 1)
+				stats[by].kills += 1
+			_drop_tag(b))
 		b.revived.connect(func(by: Node) -> void:
 			if stats.has(by):
 				stats[by].revives += 1)
+	if loot_parent == null and map:
+		loot_parent = map.get_parent()
 	running = true
 
 
@@ -72,6 +85,11 @@ func step(dt: float) -> void:
 	_power_cuts()
 	_extractions(dt)
 	_blackout_drain(dt)
+	_vaults(dt)
+	_bounty()
+	_payphones(dt)
+	_couriers()
+	alerts = alerts.filter(func(a: Dictionary) -> bool: return a.until > time)
 	if time >= LastCallConfig.DURATION or bodies.all(func(b: PlayerBody) -> bool: return b.is_out()):
 		_end()
 
@@ -170,6 +188,167 @@ func extraction_status() -> Array:
 		out.append({"id": e.id, "name": e.name, "at": e.at, "pos": map.extraction_points.get(e.at, Vector3.ZERO) if map else Vector3.ZERO,
 			"open": open_now[e.id], "opens_in": maxf(float(e.open) - time, 0.0), "closes_in": float(e.close) - time, "seats": seats[e.id]})
 	return out
+
+
+# ---------------------------------------------------------------- Two-Key Vaults (LC-005)
+
+func _vaults(dt: float) -> void:
+	if map == null:
+		return
+	for v in map.vaults:
+		if vault_open.has(v.id):
+			continue
+		var team := _team_holding_both(v.terminals)
+		if team < 0:
+			vault_progress[v.id] = 0.0
+			continue
+		vault_progress[v.id] = float(vault_progress.get(v.id, 0.0)) + dt
+		if vault_progress[v.id] >= LastCallConfig.VAULT_HOLD:
+			vault_open[v.id] = true
+			var door: Node3D = v.door
+			door.visible = false
+			(door as StaticBody3D).collision_layer = 0
+			if loot_parent:
+				var i := 0
+				for amount in LastCallConfig.VAULT_CASH:
+					LootItem.spawn(loot_parent, "cash_bundle", v.front + Vector3(-1.5 + i, 0, 0), amount)
+					i += 1
+				for id in LastCallConfig.VAULT_LOOT:
+					LootItem.spawn(loot_parent, id, v.front + Vector3(-1.5 + i, 0, -0.8), -1)
+					i += 1
+			alerts.append({"pos": v.front, "until": time + LastCallConfig.VAULT_ALARM_TIME, "kind": "vault", "text": "VAULT"})
+			vault_opened.emit(v, team)
+			announced.emit("ALARM — the %s vault is open!" % v.name, "warning")
+
+
+## The team that has one standing member holding Interact at EACH terminal, or -1.
+func _team_holding_both(terminals: Array) -> int:
+	var at := [{}, {}]
+	for b in bodies:
+		if not b.is_alive() or not b.interact_held:
+			continue
+		for i in 2:
+			if b.global_position.distance_to(terminals[i]) <= LastCallConfig.VAULT_TERMINAL_RANGE:
+				at[i][b.team] = b
+	for team in at[0]:
+		if at[1].has(team) and at[0][team] != at[1][team]:
+			return team
+	return -1
+
+
+## For the HUD: the vault terminal this body stands at, with progress — or {}.
+func terminal_at(b: PlayerBody) -> Dictionary:
+	if map == null:
+		return {}
+	for v in map.vaults:
+		if vault_open.has(v.id):
+			continue
+		for t in v.terminals:
+			if b.global_position.distance_to(t) <= LastCallConfig.VAULT_TERMINAL_RANGE:
+				return {"vault": v, "progress": float(vault_progress.get(v.id, 0.0))}
+	return {}
+
+
+# ---------------------------------------------------------------- bounty (LC-007)
+
+func _bounty() -> void:
+	if time < _next_bounty:
+		return
+	_next_bounty += LastCallConfig.BOUNTY_EVERY
+	var cash_by_team := {}
+	for b in bodies:
+		if not b.is_out():
+			cash_by_team[b.team] = int(cash_by_team.get(b.team, 0)) + b.inventory.cash
+	var richest := -1
+	var most := 0
+	for team in cash_by_team:
+		if cash_by_team[team] > most:
+			most = cash_by_team[team]
+			richest = team
+	if richest < 0:
+		return
+	var names := []
+	for b in bodies:
+		if b.team == richest and not b.is_out():
+			names.append(b.display_name)
+			alerts.append({"pos": b.global_position, "until": time + LastCallConfig.BOUNTY_SHOW, "kind": "bounty", "text": "$"})
+	announced.emit("BOUNTY — %s carry $%d" % [" & ".join(names), most], "warning")
+
+
+# ---------------------------------------------------------------- Payphone Rescue (LC-009)
+
+func _drop_tag(b: PlayerBody) -> void:
+	if loot_parent == null or payphone_used.has(b.team) or b.extracted:
+		return
+	var mates := b.teammates().filter(func(p: PlayerBody) -> bool: return p.is_alive())
+	if mates.is_empty():
+		return
+	var tag := LootItem.spawn(loot_parent, "tag", b.global_position)
+	tag.owner_body = b
+
+
+func _payphones(dt: float) -> void:
+	if map == null:
+		return
+	for b in bodies:
+		if not b.is_alive() or b.carried_tags.is_empty() or payphone_used.has(b.team) or not b.interact_held:
+			payphone_progress.erase(b)
+			continue
+		var phone := _payphone_near(b.global_position)
+		if phone == Vector3.INF:
+			payphone_progress.erase(b)
+			continue
+		payphone_progress[b] = float(payphone_progress.get(b, 0.0)) + dt
+		if payphone_progress[b] >= LastCallConfig.PAYPHONE_HOLD:
+			payphone_progress.erase(b)
+			var who: PlayerBody = b.carried_tags.pop_front()
+			if who == null or not who.is_dead():
+				continue
+			payphone_used[b.team] = true
+			_bring_back(who, phone + Vector3(1.5, 0, 0))
+			rescued.emit(who, b)
+			announced.emit("PAYPHONE RESCUE — %s is back!" % who.display_name, "info")
+
+
+func _payphone_near(pos: Vector3) -> Vector3:
+	for p in map.payphones:
+		if pos.distance_to(p) <= LastCallConfig.PAYPHONE_RANGE:
+			return p
+	return Vector3.INF
+
+
+## Back in the match with only a sidearm and a few rounds (LC-009).
+func _bring_back(who: PlayerBody, at: Vector3) -> void:
+	who.respawn(at)
+	who.inventory = Inventory.new()
+	who.inventory.infinite_ammo = who.is_bot
+	var sidearm: WeaponData = load(LastCallConfig.START_WEAPON)
+	who.weapons.clear()
+	who.current_slot = 0
+	who.give_weapon(sidearm)
+	for t in LastCallConfig.RESCUE_AMMO:
+		who.inventory.add_ammo(t, LastCallConfig.RESCUE_AMMO[t])
+
+
+# ---------------------------------------------------------------- couriers (LC-004)
+
+func _couriers() -> void:
+	if _couriers_sent >= LastCallConfig.COURIER_TIMES.size() or loot_parent == null or map == null:
+		return
+	if time < LastCallConfig.COURIER_TIMES[_couriers_sent]:
+		return
+	var c := Courier.new()
+	c.route = map.courier_route.duplicate()
+	var start := _couriers_sent % c.route.size() * 2 % c.route.size()
+	c.route = c.route.slice(start) + c.route.slice(0, start)
+	c.speed = LastCallConfig.COURIER_SPEED
+	loot_parent.add_child(c)
+	c.global_position = c.route[0]
+	c.dropped_cash.connect(func(at: Vector3) -> void:
+		LootItem.spawn(loot_parent, "cash_bundle", at, LastCallConfig.COURIER_CASH)
+		announced.emit("A cash courier is down — $%d on the road" % LastCallConfig.COURIER_CASH, "info"))
+	_couriers_sent += 1
+	announced.emit("A cash courier is on the move", "info")
 
 
 # ---------------------------------------------------------------- results (LC-010)

@@ -8,6 +8,7 @@ const SIZE := 170.0
 var rules: LastCallRules
 var player: PlayerBody
 var partner: PlayerBody
+var pings: Array = []          ## {pos: Vector3, until: float} — your team's pings (scene keeps them)
 var _pulse := 0.0
 
 
@@ -56,6 +57,16 @@ func _draw() -> void:
 		var c := Color("7dff9a") if e.open else Color(1, 1, 1, 0.75 if e.opens_in < 90.0 else 0.35)
 		draw_circle(p, 6.0, c)
 		draw_string(font, p + Vector2(8, 5), "%s %d" % [str(e.name).substr(0, 1), e.seats], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, c)
+	# Alarms and bounties seen by everyone, and your team's pings.
+	for a in rules.alerts:
+		var p := _to_map(a.pos)
+		var c := Color("ffcc33") if a.kind == "bounty" else Color("ff3d4f")
+		draw_arc(p, 6.0 + 3.0 * sin(_pulse * 8.0), 0, TAU, 16, c, 2.0)
+		draw_string(font, p + Vector2(-4, -9), str(a.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, c)
+	for pg in pings:
+		var p := _to_map(pg.pos)
+		draw_line(p + Vector2(-4, -4), p + Vector2(4, 4), Color("3de0ff"), 2.0)
+		draw_line(p + Vector2(-4, 4), p + Vector2(4, -4), Color("3de0ff"), 2.0)
 	# Partner and player.
 	if partner and not partner.is_out():
 		draw_circle(_to_map(partner.global_position), 4.0, Color("3de0ff"))

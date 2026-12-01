@@ -57,6 +57,8 @@ var ads_amount := 0.0                ## 0 = hip, 1 = fully aiming down sights
 var is_ads := false
 var reviving: PlayerBody = null      ## teammate this body is reviving right now (for HUD)
 var extracted := false               ## left the match safely (LAST CALL extraction)
+var interact_held := false           ## INTERACT held this tick (vault terminals, payphones)
+var carried_tags: Array[PlayerBody] = []   ## eliminated teammates' tags (Payphone Rescue)
 var _prev_buttons := 0
 var _tick := 0
 var _revive_frame := -10             ## physics frame when a teammate last worked on reviving us
@@ -94,6 +96,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	var pressed := cmd.buttons & ~_prev_buttons   # buttons that went down this tick
 	_prev_buttons = cmd.buttons
 	_tick = cmd.tick
+	interact_held = cmd.is_held(InputCommand.Flag.INTERACT)
 	var downed_now := vitals.life == Vitals.Life.DOWNED
 
 	rotation.y = cmd.yaw
@@ -263,6 +266,7 @@ func set_visor_color(c: Color) -> void:
 func respawn(at: Vector3) -> void:
 	vitals.reset()
 	extracted = false
+	carried_tags.clear()
 	global_position = at
 	velocity = Vector3.ZERO
 	stance = Stance.STAND
@@ -500,6 +504,11 @@ func _auto_pickup(pressed: int) -> void:
 			"cash":
 				inventory.cash += l.count()
 				got = l.count()
+			"tag":
+				var owner := l.owner_body as PlayerBody
+				if owner and owner.team == team and owner != self and owner.is_dead() and not carried_tags.has(owner):
+					carried_tags.append(owner)
+					got = 1
 			"weapon":
 				if interact:
 					interact = false   # one weapon per press

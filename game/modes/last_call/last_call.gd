@@ -8,6 +8,8 @@ const RigScene := preload("res://game/camera/camera_rig.tscn")
 const BOT_NAMES := ["Raven", "Kite", "Nova", "Echo", "Vandal", "Moth", "Juno", "Rook", "Sable", "Ash", "Wren"]
 const TEAM_COLORS := [Color("3de0ff"), Color("ff3d4f"), Color("ff9f1c"), Color("b16cff"), Color("7dff9a"), Color("ffe14d")]
 const LOOT_FILL := 0.75             ## share of floor loot spots that get an item
+const QUICK_CHAT := ["Need meds", "On my way", "Enemy here!", "Go extract!"]
+const PING_TIME := 12.0
 
 ## Set before adding to the tree to play a specific match (tests, replays). 0 = random.
 @export var match_seed := 0
@@ -35,6 +37,9 @@ var _dark: ColorRect
 var _settings: SettingsPanel
 var _results: ResultsScreen
 var _rng := RandomNumberGenerator.new()
+var _chat_row: HBoxContainer
+var _pings: Array = []              ## {pos, until, node}
+var partner_brain: BotBrain
 
 
 func _ready() -> void:
@@ -50,6 +55,10 @@ func _ready() -> void:
 	rules = LastCallRules.new()
 	add_child(rules)
 	rules.announced.connect(_on_announced)
+	rules.rescued.connect(func(who: PlayerBody, _by: PlayerBody) -> void:
+		if who == player:
+			rig.target = player
+			controller.body = player)
 	rules.match_ended.connect(_on_match_ended)
 	rules.start(match_seed, bodies, map)
 	_build_ui()
@@ -76,7 +85,8 @@ func _spawn_teams() -> void:
 				player = b
 			elif team == 0:
 				partner = b
-				_add_brain(b, 0.55).leader = player
+				partner_brain = _add_brain(b, 0.55)
+				partner_brain.leader = player
 			else:
 				var brain := _add_brain(b, _rng.randf_range(bot_difficulty_min, bot_difficulty_max))
 				if seat == 1:
@@ -210,9 +220,11 @@ func _build_ui() -> void:
 		rig.toggle_view()
 		Settings.set_value("controls", "camera_view", "fpp" if rig.view == CameraRig.View.FPP else "tpp"))
 	touch.menu_pressed.connect(_to_menu)
-	touch.button_pressed.connect(func(id: String) -> void:
-		if id == "settings":
-			_open_settings())
+	touch.button_pressed.connect(_on_touch_button)
+	touch.set_button_visible("ping", true)
+	touch.set_button_visible("chat", true)
+	controller.extra_interact = _interact_label
+	_build_chat_row()
 	minimap = Minimap.new()
 	minimap.rules = rules
 	minimap.player = player
@@ -261,10 +273,22 @@ func _process(delta: float) -> void:
 		hud.center_message("NO POWER — get out of this sector")
 	elif rules.extract_progress.has(player):
 		hud.center_message("Boarding… %.1f s" % (LastCallConfig.EXTRACT_HOLD - float(rules.extract_progress[player])))
+	elif not rules.terminal_at(player).is_empty() and player.interact_held:
+		var t: Dictionary = rules.terminal_at(player)
+		hud.center_message("Vault key… %.1f / %.0f s%s" % [t.progress, LastCallConfig.VAULT_HOLD,
+			"" if t.progress > 0.0 else "\nYour partner must hold the other terminal"])
+	elif rules.payphone_progress.has(player):
+		hud.center_message("Calling %s back… %.1f s" % [player.carried_tags[0].display_name if not player.carried_tags.is_empty() else "",
+			LastCallConfig.PAYPHONE_HOLD - float(rules.payphone_progress[player])])
 	else:
 		hud.center_message("")
 	if player.is_out() and rig.target == player and partner and not partner.is_out():
 		rig.target = partner   # spectate partner (LAST CALL rules)
+	var now := rules.time
+	for pg in _pings.filter(func(p: Dictionary) -> bool: return p.until <= now):
+		(pg.node as Node).queue_free()
+	_pings = _pings.filter(func(p: Dictionary) -> bool: return p.until > now)
+	minimap.pings = _pings
 
 
 func _next_event_text() -> String:
@@ -325,3 +349,105 @@ func _open_settings() -> void:
 		_settings.queue_free()
 		_settings = null
 		touch.enabled = true)
+
+
+# ---------------------------------------------------------------- team interaction (LC-005, LC-009, LC-013)
+
+func _on_touch_button(id: String) -> void:
+	if id == "settings":
+		_open_settings()
+	elif id == "ping":
+		_ping_at_crosshair()
+	elif id == "chat":
+		_chat_row.visible = not _chat_row.visible
+
+
+## Label for the Interact button when standing at a vault terminal or a payphone (with a tag).
+func _interact_label() -> String:
+	if rules == null:
+		return ""
+	if not rules.terminal_at(player).is_empty():
+		return "VAULT\nKEY"
+	if not player.carried_tags.is_empty() and not rules.payphone_used.has(player.team):
+		for p in map.payphones:
+			if player.global_position.distance_to(p) <= LastCallConfig.PAYPHONE_RANGE:
+				return "CALL\n" + player.carried_tags[0].display_name.get_slice(" ", 0)
+	return ""
+
+
+## Marks what the crosshair points at, for your partner (and the minimap).
+func _ping_at_crosshair() -> void:
+	var cam := rig.camera
+	var from := cam.global_position
+	var to := from - cam.global_transform.basis.z * 300.0
+	var q := PhysicsRayQueryParameters3D.create(from, to, ShotResolver.WORLD_MASK | ShotResolver.HITBOX_MASK, [player.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var pos: Vector3 = hit.position if not hit.is_empty() else to
+	var enemy := not hit.is_empty() and hit.collider is Hitbox and (hit.collider as Hitbox).target is PlayerBody \
+		and ((hit.collider as Hitbox).target as PlayerBody).team != player.team
+	var marker := Label3D.new()
+	marker.text = "▼ ENEMY" if enemy else "▼ PING"
+	marker.modulate = Color("ff3d4f") if enemy else Color("3de0ff")
+	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	marker.no_depth_test = true
+	marker.font_size = 64
+	marker.pixel_size = 0.01
+	add_child(marker)
+	marker.global_position = pos + Vector3(0, 1.2, 0)
+	_pings.append({"pos": pos, "until": rules.time + PING_TIME, "node": marker})
+	hud.feed("You pinged %s" % ("an enemy" if enemy else "a spot"))
+	if partner_brain and not partner.is_out():
+		if not enemy:
+			partner_brain.order_move(pos)
+		_partner_says("On it!")
+
+
+func _build_chat_row() -> void:
+	_chat_row = HBoxContainer.new()
+	_chat_row.anchor_left = 0.5
+	_chat_row.anchor_right = 0.5
+	_chat_row.anchor_top = 0.40
+	_chat_row.anchor_bottom = 0.40
+	_chat_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_chat_row.add_theme_constant_override("separation", 10)
+	for phrase in QUICK_CHAT:
+		var b := Button.new()
+		b.text = phrase
+		b.custom_minimum_size = Vector2(170, 64)
+		b.add_theme_font_size_override("font_size", 20)
+		b.pressed.connect(func() -> void: _quick_chat(phrase))
+		_chat_row.add_child(b)
+	_chat_row.visible = false
+	_layer.add_child(_chat_row)
+
+
+## Quick chat (LC-013). Team-only; your partner bot answers and acts on "Go extract!".
+func _quick_chat(phrase: String) -> void:
+	_chat_row.visible = false
+	hud.feed("You: %s" % phrase)
+	if partner == null or partner.is_out():
+		return
+	match phrase:
+		"Go extract!":
+			var best := Vector3.INF
+			for e in rules.extraction_status():
+				if e.seats > 0 and (e.open or e.opens_in < 60.0) and player.global_position.distance_to(e.pos) < player.global_position.distance_to(best):
+					best = e.pos
+			if best != Vector3.INF:
+				partner_brain.order_move(best, 90.0)
+				_partner_says("Heading to extraction!")
+			else:
+				_partner_says("Nothing open yet.")
+		"Enemy here!":
+			_ping_at_crosshair()
+		"Need meds":
+			_partner_says("Hold on, coming to you." if partner.inventory.med_count("bandage") > 0 else "I'm out of meds.")
+			partner_brain.order_move(player.global_position, 15.0)
+		_:
+			_partner_says("Copy.")
+
+
+func _partner_says(text: String) -> void:
+	get_tree().create_timer(0.8).timeout.connect(func() -> void:
+		if hud:
+			hud.feed("%s: %s" % [partner.display_name.get_slice(" ", 0), text]))

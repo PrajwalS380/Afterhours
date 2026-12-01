@@ -58,6 +58,8 @@ var _stuck_timer := 0.0
 var _stuck_from := Vector3.ZERO
 var _crouch_wanted := false
 var _objective := {}
+var _order_pos := Vector3.INF      ## where a human teammate asked us to go (ping / quick chat)
+var _order_ticks := 0
 var _objective_timer := 0.0
 var _loot_target: LootItem
 var _loot_timer := 0.0
@@ -348,12 +350,22 @@ func _maybe_heal(cmd: InputCommand) -> void:
 
 # ---------------------------------------------------------------- LAST CALL: objectives & loot
 
+## A teammate pinged a spot or asked us to go somewhere (LC-013). Followed for `seconds` when not fighting.
+func order_move(pos: Vector3, seconds := 20.0) -> void:
+	_order_pos = pos
+	_order_ticks = int(seconds * 30.0)
+	_objective_timer = 0.0
+
+
 func _update_objective(dt: float) -> void:
+	_order_ticks -= 1
 	_objective_timer -= dt
-	if _objective_timer > 0.0 or not objective_provider.is_valid():
+	if _objective_timer > 0.0:
 		return
 	_objective_timer = 0.5
-	_objective = objective_provider.call(body)
+	_objective = objective_provider.call(body) if objective_provider.is_valid() else {}
+	if _order_ticks > 0 and _objective.is_empty() and body.global_position.distance_to(_order_pos) > 3.0:
+		_objective = {"pos": _order_pos}
 
 
 func _want_loot() -> bool:
