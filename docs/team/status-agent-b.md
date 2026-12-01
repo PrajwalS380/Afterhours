@@ -13,6 +13,18 @@ Template:
 
 ---
 
+## 2026-12-01 — B-20 Discovery modes + Discover screen
+- **Done** (PR #94), with the app screen.
+  - `discovery_get` → `{mode, prefs}`.
+  - `discovery_set {mode: "just_play" | "friends" | "dating", prefs?}` → `{ok, mode, prefs}`.
+    - `prefs` (dating only): `{gender, gender_text?, interested_in: ["women" | "men" | "non_binary" | "everyone"], age_min, age_max, region}`.
+  - `discovery_browse {mode, cursor?}` → `{people: [{user_id, username, avatar_id, vibe, favorite_mode, level, rank}], cursor}`.
+- **Decision proposed (Recommended):** D-130.
+- **Questions for the owner:**
+  1. "Open to dating" stays closed until selfie checks (Stage 3, needs a provider and a cost decision). OK?
+  2. Is the region list right: any / north / south / east / west / central / northeast?
+- **App:** a "Discover" button in People. The dating preferences form comes with Stage 3, together with selfie checks.
+
 ## 2026-12-01 — B-19 Afterparty room
 - **Done** (PR #93).
   - `afterparty_join {match_id}` and `afterparty_get {match_id}` → `{match_id, open, closes_at, members: [{user_id, username, avatar_id}], reactions: [{from, emote, to?, at}], emotes}`.

@@ -314,6 +314,7 @@ Use the match report (`alive_s`, and players who left early). Light, fair rules:
 A short post-match room (2–3 minutes) for the real players of a lobby who opt in: who's there, quick reactions (fixed emotes, no free text), Connect and vouch from the room. Respect blocks; bots never join. Timing and size: propose them.
 
 ## B-20 · Discovery modes (PRO-003/004)
+**Status:** Done — PR #94
 "Just Play" (default) / "Open to meet": an opt-in list of people open to meeting, filtered by blocks, privacy, Trust Level and dating preferences (PRO-004: who you want to meet, age range — adults only). No photos or real names. Rate-limited browsing.
 
 ## B-21 · Shared history / Memory Book (PRO-006, DATE-009 basics)
