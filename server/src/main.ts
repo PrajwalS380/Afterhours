@@ -8,6 +8,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("dev_game_server", rpcDevGameServer);
   initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
   initializer.registerRpc("find_match", rpcFindMatch);
+  initializer.registerRpc("mm_cancel", rpcMmCancel);
   // Account gate (ACC-004/005): src/account.ts
   initializer.registerRpc("account_status", rpcAccountStatus);
   initializer.registerRpc("age_confirm", rpcAgeConfirm);
@@ -182,6 +183,7 @@ const MAX_HUMANS = 12;
 interface GameServer {
   id: string; host: string; port: number; state: string; players: number; lastSeen: number;
   token?: string; seed?: number; assigned?: number; humansExpected?: number;
+  reserved?: number;   // seats handed out by find_match for the current token (T-38)
   cert?: string;   // the server's DTLS certificate (public); phones accept only this one (T-32)
 }
 
@@ -216,50 +218,13 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
   };
   // A fresh process (state idle, 0 players) forgets any old assignment.
   if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
-    s.token = prev.token; s.seed = prev.seed; s.assigned = prev.assigned; s.humansExpected = prev.humansExpected;
+    s.token = prev.token; s.seed = prev.seed; s.assigned = prev.assigned; s.humansExpected = prev.humansExpected; s.reserved = prev.reserved;
   }
   writeServer(nk, s);
   return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected } : {});
 }
 
-// Called by players (signed in).
-function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  if (!ctx.userId) {
-    throw Error("Sign in first.");
-  }
-  if (!accountReady(nk, ctx.userId)) {
-    throw Error("Confirm your age and accept the terms first.");
-  }
-  const now = Date.now();
-  const listing = nk.storageList(SYSTEM_USER, SERVERS, 100);
-  const servers: GameServer[] = (listing.objects || []).map(function (o) { return o.value as GameServer; })
-    .filter(function (s) { return now - s.lastSeen < STALE_MS; });
-  // 1) a server already gathering players for a match with room left
-  let pick: GameServer | null = null;
-  for (const s of servers) {
-    if (s.token && s.state !== "in_match" && s.state !== "ended" && s.players < MAX_HUMANS) { pick = s; break; }
-  }
-  // 2) otherwise an idle server, with a brand-new match token
-  if (!pick) {
-    for (const s of servers) {
-      if (!s.token && s.state === "idle") {
-        s.token = nk.uuidv4().replace(/-/g, "");
-        s.seed = Math.floor(Math.random() * 1000000) + 1;
-        s.assigned = now;
-        s.humansExpected = Number(ctx.env["MATCH_HUMANS"] || "2");
-        writeServer(nk, s);
-        pick = s;
-        break;
-      }
-    }
-  }
-  if (!pick) {
-    logger.warn("find_match: no game server free (%s known)", String(servers.length));
-    throw Error("No game server is free right now — try again in a moment.");
-  }
-  return JSON.stringify({ host: pick.host, port: pick.port, token: pick.token, cert: pick.cert || "",
-    ticket: matchTicket(ctx, nk, ctx.userId, pick.token || "") });
-}
+// find_match and mm_cancel live in matchmaking.ts (queue + duo forming, T-38).
 
 // ---------------------------------------------------------------- match tickets (T-35)
 // find_match gives each player a ticket: "<user id>.<signature>", signed for that one match token. The app passes
