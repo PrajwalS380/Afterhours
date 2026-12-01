@@ -60,6 +60,7 @@ As a player, I want leavers penalized so that matches are not ruined.
 - Priority: P1 · Stage: 4
 - AC:
   - Escalating queue cooldowns; reconnect window of 90 s.
+  - *(B-18, server: warning first, then 5/15/30/60 min cool-downs that fade after 7 days; 5 clean matches forgive a strike; reconnects within 90 s never count (D-128). Game server sends `left` / `afk_s` in the match report.)*
 
 ### MM-010 — Reconnect
 As a player, I want to rejoin my match after a network drop so that I don't lose my run.
