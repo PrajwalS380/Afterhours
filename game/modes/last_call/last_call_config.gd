@@ -38,12 +38,12 @@ const EXTRACT_RADIUS := 5.0
 ## Weighted tables per risk tier. Riskier sectors (centre, by extractions) hold better loot.
 const LOOT_TABLES := {
 	"low": {"ammo_9mm": 6, "ammo_rifle": 5, "bandage": 6, "vest_1": 3, "helmet_1": 3, "mamba": 2,
-		"kestrel_ar": 1, "breaker": 2, "ammo_shell": 3, "cash_small": 4, "smoke": 2},
+		"kestrel_ar": 1, "breaker": 2, "ammo_shell": 3, "cash_small": 4, "smoke": 2, "optic_reddot": 2, "mag_ext": 1},
 	"medium": {"ammo_rifle": 6, "ammo_9mm": 4, "bandage": 4, "medkit": 2, "vest_2": 3, "helmet_2": 3,
 		"kestrel_ar": 3, "mamba": 2, "breaker": 2, "longshot": 1, "ammo_marksman": 2, "ammo_shell": 2,
-		"cash_small": 5, "adrenaline": 1, "frag": 2, "smoke": 2, "flash": 1},
+		"cash_small": 5, "adrenaline": 1, "frag": 2, "smoke": 2, "flash": 1, "optic_reddot": 2, "optic_2x": 2, "muzzle_comp": 2, "grip_vertical": 2, "mag_ext": 2},
 	"high": {"ammo_rifle": 5, "ammo_marksman": 3, "medkit": 3, "adrenaline": 2, "vest_3": 2, "helmet_3": 2,
-		"vest_2": 2, "kestrel_ar": 3, "longshot": 2, "cash_small": 5, "cash_bundle": 2, "frag": 3, "smoke": 1, "flash": 2},
+		"vest_2": 2, "kestrel_ar": 3, "longshot": 2, "cash_small": 5, "cash_bundle": 2, "frag": 3, "smoke": 1, "flash": 2, "optic_2x": 2, "optic_4x": 2, "muzzle_comp": 1, "grip_vertical": 1, "mag_ext": 2},
 }
 ## Fixed Cash spots: registers (market, nightclub) and safes (top floors).
 const REGISTER_CASH := "cash_small"

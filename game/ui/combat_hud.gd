@@ -104,7 +104,9 @@ func _process(_delta: float) -> void:
 				total += e[1]
 			dps = "   ·   DPS %d" % roundi(total / 3.0)
 		var reserve := "∞" if body.inventory.infinite_ammo else str(body.inventory.ammo_count(w.data.ammo_type))
-		_weapon_label.text = "%s   %d / %d  ·  %s%s%s" % [w.data.display_name, w.ammo, w.data.mag_size, reserve, status, dps]
+		var extras := w.attachments.values().map(func(a: String) -> String: return str(ItemTable.item(a).get("name", a)))
+		var name := w.data.display_name + (" [%s]" % ", ".join(extras) if not extras.is_empty() else "")
+		_weapon_label.text = "%s   %d / %d  ·  %s%s%s" % [name, w.ammo, w.data.mag_size, reserve, status, dps]
 	var inv := body.inventory
 	_gear_label.text = "Vest %s · Helmet %s · Cash %d" % [
 		("L%d" % inv.vest_level) if inv.vest_level > 0 else "—", ("L%d" % inv.helmet_level) if inv.helmet_level > 0 else "—", inv.cash]

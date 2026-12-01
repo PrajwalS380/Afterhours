@@ -271,6 +271,15 @@ func _apply_self_state(s: Dictionary) -> void:
 		for id in server_ids:
 			me.give_weapon(load(NetProtocol.WEAPON_PATHS[id]))
 	for i in mini(me.weapons.size(), s.weapons.size()):
+		var want: Array = s.get("attachments", [[], [], []])[i]
+		var have: Array = me.weapons[i].attachments.values()
+		have.sort()
+		want = want.duplicate()
+		want.sort()
+		if want != have:
+			me.weapons[i].attachments = {}
+			for a in want:
+				me.weapons[i].attach(a)
 		me.weapons[i].ammo = s.weapons[i].ammo
 	me.current_slot = clampi(s.slot, 0, maxi(me.weapons.size() - 1, 0))
 	var w := me.current_weapon()

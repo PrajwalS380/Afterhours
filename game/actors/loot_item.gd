@@ -5,7 +5,7 @@ extends Node3D
 
 const PICKUP_RANGE := 1.5
 const COLORS := {"weapon": Color("e8eef7"), "ammo": Color("ffd27a"), "vest": Color("3de0ff"),
-	"helmet": Color("3de0ff"), "med": Color("7dff9a"), "cash": Color("ffcc33"), "tag": Color("ff3d7f"), "throwable": Color("ff8a3d")}
+	"helmet": Color("3de0ff"), "med": Color("7dff9a"), "cash": Color("ffcc33"), "tag": Color("ff3d7f"), "throwable": Color("ff8a3d"), "attachment": Color("c7a6ff")}
 
 var item_id := ""
 var amount := -1                  ## -1 = the item table's default
