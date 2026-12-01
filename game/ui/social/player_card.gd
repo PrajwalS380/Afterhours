@@ -70,8 +70,9 @@ func _build() -> void:
 		col.add_child(UiKit.section("Vouched by other players"))
 		for line in badges:
 			col.add_child(UiKit.label(line, 18, UiKit.OK))
-	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 8)
+	var actions := HFlowContainer.new()   # many actions: wrap onto a second row on narrow screens
+	actions.add_theme_constant_override("h_separation", 8)
+	actions.add_theme_constant_override("v_separation", 8)
 	col.add_child(actions)
 	actions.child_entered_tree.connect(func(n: Node) -> void: (n as Control).custom_minimum_size.x = 150)
 	var uid := user_id
@@ -81,6 +82,8 @@ func _build() -> void:
 		actions.add_child(UiKit.button("Date: now", 20, func() -> void: await invite_date(0)))
 		actions.add_child(UiKit.button("Date: 9 PM", 20, func() -> void:
 			await invite_date(DatesScreen.next_evening_ms(int(Time.get_unix_time_from_system() * 1000), DatesScreen._bias()))))
+		actions.add_child(UiKit.button("Reveal", 20, func() -> void: open_reveal()))
+		actions.add_child(UiKit.button("Invite to crew", 20, func() -> void: await invite_to_crew()))
 	elif profile.get("can_request", false):
 		actions.add_child(UiKit.button("Connect", 20, func() -> void: await connect_to()))
 	actions.add_child(UiKit.button("History", 20, func() -> void:
@@ -107,6 +110,22 @@ static func vouch_lines(v: Dictionary) -> Array:
 func invite_date(at_ms: int) -> void:
 	var r: Dictionary = await api.date_invite(user_id, "rooftop", at_ms)
 	UiKit.set_message(_message, "Date invite sent. It lasts 24 hours." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
+
+
+## Slow Reveal with this connection (B-13).
+func open_reveal() -> RevealScreen:
+	var r := RevealScreen.new()
+	r.api = api
+	r.other_id = user_id
+	r.other_name = str(profile.get("username", ""))
+	add_child(r)
+	r.closed.connect(r.queue_free)
+	return r
+
+
+func invite_to_crew() -> void:
+	var r: Dictionary = await api.crew_invite(user_id)
+	UiKit.set_message(_message, "Crew invite sent." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
 
 
 func connect_to() -> void:

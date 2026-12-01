@@ -11,11 +11,14 @@ vm.runInContext(code, sandbox);
 
 const logs = [];
 const logger = { info: (...a) => logs.push(a), warn: (...a) => logs.push(a), error: (...a) => logs.push(a) };
-const registered = { rpc: {}, beforeDevice: null };
+const registered = { rpc: {}, beforeDevice: null, before: {}, rt: {} };
 const initializer = {
   registerRpc: (id, fn) => { registered.rpc[id] = fn; },
   registerBeforeAuthenticateDevice: (fn) => { registered.beforeDevice = fn; },
-  registerBeforeUpdateAccount: () => {}, registerBeforeDeleteAccount: () => {},
+  registerBeforeUpdateAccount: () => {}, registerBeforeDeleteAccount: () => {}, registerBeforeWriteStorageObjects: (fn) => { registered.before.write = fn; },
+  registerBeforeDeleteStorageObjects: (fn) => { registered.before.del = fn; }, registerBeforeAddFriends: (fn) => { registered.before.friends = fn; },
+  registerBeforeCreateGroup: (fn) => { registered.before.group = fn; }, registerBeforeJoinGroup: (fn) => { registered.before.join = fn; },
+  registerBeforeAddGroupUsers: (fn) => { registered.before.addUsers = fn; }, registerRtBefore: (id, fn) => { registered.rt[id] = fn; },
 };
 const env = { AH_ALLOW_DEVICE_AUTH: "true", GAME_SERVER_PUBLIC_HOST: "dev.example", GAME_SERVER_PORT: "7777", GAME_SERVER_TOKEN: "t0k" };
 const ctx = (extra) => Object.assign({ env: env, node: "test" }, extra || {});
@@ -68,6 +71,15 @@ test("device sign-in can't pick a username (D-100: only username_set)", () => {
 });
 test("device sign-in rejected otherwise (D-27)", () => {
   assert.throws(() => registered.beforeDevice({ env: {}, node: "t" }, logger, {}, {}));
+});
+test("Nakama's own storage, friends, groups, channels, matchmaker, parties and status APIs are off (T-40)", () => {
+  assert.deepStrictEqual(Object.keys(registered.before).sort(), ["addUsers", "del", "friends", "group", "join", "write"]);
+  assert.deepStrictEqual(Object.keys(registered.rt).sort(),
+    ["ChannelJoin", "ChannelMessageSend", "MatchCreate", "MatchmakerAdd", "PartyCreate", "StatusFollow"]);
+  const all = Object.values(registered.before).concat(Object.values(registered.rt));
+  for (const fn of all) {
+    assert.throws(() => fn(ctx({ userId: "u1" }), logger, {}, { objects: [{ collection: "social", key: "verification" }] }), (e) => e.code === 12);
+  }
 });
 console.log(`MODULE TESTS: ${passed} passed`);
 

@@ -45,6 +45,7 @@ var partner_brain: BotBrain
 
 func _ready() -> void:
 	EventBus.back_requested.connect(_on_back)
+	LiveOps.track("match_start", {"mode": "last_call" if online_next else "bot_practice"})
 	if online_next:
 		online_next = false
 		online = true
@@ -272,6 +273,8 @@ func _on_announced(text: String, kind: String) -> void:
 
 
 func _on_match_ended(results: Dictionary) -> void:
+	LiveOps.track("match_end", {"mode": "last_call" if online else "bot_practice",
+		"extracted": is_instance_valid(player) and player.extracted})
 	touch.enabled = false
 	touch.release_all()
 	controller.body = null
@@ -285,7 +288,8 @@ func _on_match_ended(results: Dictionary) -> void:
 		var people := AfterMatchScreen.new()
 		people.match_id = client.match_id()
 		_layer.add_child(people)
-		people.closed.connect(people.queue_free))
+		people.closed.connect(people.queue_free)
+		people.party_formed.connect(_to_menu))
 	_results.play_again.connect(func() -> void:
 		if online:
 			_to_menu()

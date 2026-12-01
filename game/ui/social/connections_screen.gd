@@ -38,6 +38,9 @@ func _ready() -> void:
 	var dates_button := UiKit.button("Dates", 21, func() -> void: open_dates())
 	dates_button.add_theme_color_override("font_color", UiKit.NEON)
 	tabs.add_child(dates_button)
+	var crew_button := UiKit.button("Crew", 21, func() -> void: open_crew())
+	crew_button.add_theme_color_override("font_color", UiKit.CYAN)
+	tabs.add_child(crew_button)
 	body.add_child(tabs)
 	_message = UiKit.label("", 19, UiKit.MUTED)
 	body.add_child(_message)
@@ -187,6 +190,15 @@ func open_dates() -> DatesScreen:
 	add_child(d)
 	d.closed.connect(d.queue_free)
 	return d
+
+
+## Crews (B-16) open over this page.
+func open_crew() -> CrewScreen:
+	var c := CrewScreen.new()
+	c.api = api
+	add_child(c)
+	c.closed.connect(c.queue_free)
+	return c
 
 
 func open_card(user_id: String, match_id := "") -> PlayerCard:
