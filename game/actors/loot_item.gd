@@ -5,11 +5,12 @@ extends Node3D
 
 const PICKUP_RANGE := 1.5
 const COLORS := {"weapon": Color("e8eef7"), "ammo": Color("ffd27a"), "vest": Color("3de0ff"),
-	"helmet": Color("3de0ff"), "med": Color("7dff9a"), "cash": Color("ffcc33")}
+	"helmet": Color("3de0ff"), "med": Color("7dff9a"), "cash": Color("ffcc33"), "tag": Color("ff3d7f")}
 
 var item_id := ""
 var amount := -1                  ## -1 = the item table's default
 var respawn_after := 0.0          ## > 0: reappears this many seconds after being taken (ranges, practice)
+var owner_body: Node              ## tags: whose tag this is (only their team can carry it)
 var _spin := 0.0
 
 

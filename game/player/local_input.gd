@@ -17,6 +17,8 @@ var tick := 0
 var ads_toggled := false          ## ADS button is a toggle (tap to aim, tap again to stop)
 var _pressed_once := 0            ## one-shot buttons (reload, swap) for the next tick
 var _pending_action := 0          ## one-shot item action (InputCommand.Action) for the next tick
+## Optional: returns a label ("VAULT KEY", "CALL") when the mode offers an Interact action here, else "".
+var extra_interact: Callable
 
 
 func _ready() -> void:
@@ -146,11 +148,14 @@ func build_command() -> InputCommand:
 func _update_contextual_buttons() -> void:
 	var mate := body.downed_teammate_in_reach() if body.is_alive() else null
 	var weapon_loot := body.weapon_loot_in_reach() if body.is_alive() else null
+	var extra := str(extra_interact.call()) if extra_interact.is_valid() and body.is_alive() else ""
 	if mate:
 		touch.set_button_label("interact", "REVIVE")
 	elif weapon_loot:
 		touch.set_button_label("interact", "PICK UP\n" + str(weapon_loot.info().get("name", "")))
-	touch.set_button_visible("interact", mate != null or weapon_loot != null)
+	elif extra != "":
+		touch.set_button_label("interact", extra)
+	touch.set_button_visible("interact", mate != null or weapon_loot != null or extra != "")
 	for kind in ["bandage", "medkit", "adrenaline"]:
 		var n := body.inventory.med_count(kind)
 		touch.set_button_visible(kind, n > 0 and body.is_alive())

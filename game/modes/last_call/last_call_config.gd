@@ -50,6 +50,28 @@ const REGISTER_CASH := "cash_small"
 const SAFE_CASH := "cash_bundle"
 const SAFE_CASH_AMOUNT := 2500
 
+# ---------------------------------------------------------------- Two-Key Vaults (LC-005)
+const VAULT_HOLD := 6.0                  ## both partners hold their terminal this long
+const VAULT_TERMINAL_RANGE := 1.6
+const VAULT_ALARM_TIME := 30.0           ## the vault shows on everyone's map this long
+const VAULT_CASH := [1500, 1500]         ## two Cash bundles
+const VAULT_LOOT := ["vest_3", "helmet_3", "medkit", "adrenaline"]
+
+# ---------------------------------------------------------------- bounty (LC-007)
+const BOUNTY_FROM := 360.0
+const BOUNTY_EVERY := 90.0
+const BOUNTY_SHOW := 6.0
+
+# ---------------------------------------------------------------- Payphone Rescue (LC-009)
+const PAYPHONE_HOLD := 10.0
+const PAYPHONE_RANGE := 2.0
+const RESCUE_AMMO := {"9mm": 15}
+
+# ---------------------------------------------------------------- cash couriers (LC-004)
+const COURIER_TIMES := [120.0, 420.0]
+const COURIER_CASH := 1500
+const COURIER_SPEED := 3.0
+
 # ---------------------------------------------------------------- bots (LC-012)
 ## It is night: bots notice enemies at shorter range and react a little slower than in Bot Practice.
 const BOT_VIEW_RANGE := 50.0

@@ -35,6 +35,10 @@ var extraction_points := {}          ## "boat" | "heli" | "metro" → Vector3
 var sector_lights := {}              ## sector id → Array[Light3D]
 var sector_neon := {}                ## sector id → StandardMaterial3D (switched off by power cuts)
 var metro_train: Node3D              ## shown when a metro window is open
+var vaults: Array = []               ## {id, sector, name, door: StaticBody3D, front: Vector3, terminals: [Vector3, Vector3]}
+var payphones: Array[Vector3] = []
+## Cash courier loop along the inner roads (LC-004).
+var courier_route: Array[Vector3] = [Vector3(-100, 0, -100), Vector3(100, 0, -100), Vector3(100, 0, 100), Vector3(-100, 0, 100)]
 var palette: Greybox
 
 var _batch: GreyboxBatch
@@ -74,6 +78,12 @@ func build(seed_value: int) -> void:
 	_containers(sector_center("containers"))
 	_fish_market(sector_center("fish_market"))
 	_docks(sector_center("docks"))
+	_vault("market", sector_center("market") + Vector3(30, 0, 66), "Market Square")
+	_vault("nightclub", sector_center("nightclub") + Vector3(10, 0, 28), "Nightclub")
+	_vault("metro", sector_center("metro") + Vector3(0, 0, 25), "Metro")
+	for p in [Vector3(-92, 0, -160), Vector3(108, 0, -40), Vector3(-160, 0, 108), Vector3(40, 0, -92),
+			Vector3(92, 0, 160), Vector3(-108, 0, 40)]:
+		_payphone(p)
 	var t0 := Time.get_ticks_msec()
 	_batch.finish()
 	var t1 := Time.get_ticks_msec()
@@ -366,3 +376,39 @@ func _docks(c: Vector3) -> void:
 	extraction_points["boat"] = pier + Vector3(0, 0, 10)
 	# The pier opening in the sea wall.
 	_lamp(pier + Vector3(3, 0, -10), Color("3de0ff"), "docks")
+
+
+# ---------------------------------------------------------------- vaults & payphones (LC-005, LC-009)
+
+## A Two-Key Vault: a steel door with two terminals 15 m apart (both partners must hold them).
+func _vault(sector: String, door_pos: Vector3, title: String) -> void:
+	var door := StaticBody3D.new()
+	door.collision_layer = 1
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(4, 3, 1)
+	cs.shape = shape
+	door.add_child(cs)
+	var mesh := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = shape.size
+	mesh.mesh = bm
+	mesh.material_override = palette.material_for("safe")
+	door.add_child(mesh)
+	door.position = door_pos + Vector3(0, 1.5, 0)
+	add_child(door)
+	_batch.box(sector, door_pos + Vector3(0, 3.2, 0), Vector3(4.4, 0.2, 1.2), "neon_cyan", Vector3.ZERO, false)
+	var t1 := door_pos + Vector3(-7.5, 0, -6)
+	var t2 := door_pos + Vector3(7.5, 0, -6)
+	for t in [t1, t2]:
+		_batch.box(sector, t + Vector3(0, 0.6, 0), Vector3(0.6, 1.2, 0.4), "safe")
+		_batch.box(sector, t + Vector3(0, 1.25, 0), Vector3(0.6, 0.1, 0.4), "neon_cyan", Vector3.ZERO, false)
+	vaults.append({"id": sector, "sector": sector, "name": title, "door": door,
+		"front": door_pos + Vector3(0, 0, -2.0), "terminals": [t1, t2]})
+
+
+func _payphone(pos: Vector3) -> void:
+	var sector := sector_at(pos)
+	_batch.box(sector, pos + Vector3(0, 1.0, 0), Vector3(0.8, 2.0, 0.6), "station")
+	_batch.box(sector, pos + Vector3(0, 2.05, 0), Vector3(0.9, 0.1, 0.7), "neon_cyan", Vector3.ZERO, false)
+	payphones.append(pos + Vector3(0, 0, -1.0))

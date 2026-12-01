@@ -34,6 +34,8 @@ const DEFAULT_LAYOUT := {
 	"view": [Vector2(0.88, 0.10), 0.65, "VIEW"],
 	"settings": [Vector2(0.13, 0.09), 0.6, "SET"],
 	"interact": [Vector2(0.62, 0.62), 0.9, "REVIVE"],
+	"ping": [Vector2(0.87, 0.26), 0.6, "PING"],
+	"chat": [Vector2(0.78, 0.26), 0.6, "CHAT"],
 	"menu": [Vector2(0.05, 0.09), 0.6, "MENU"],
 }
 
@@ -42,7 +44,7 @@ const AIM_WHILE_HELD := ["fire", "fire_left"]
 
 var layout := DEFAULT_LAYOUT.duplicate(true)
 var enabled := true           ## false while a menu/panel is open
-var hidden_buttons := {"interact": true, "bandage": true, "medkit": true, "adrenaline": true}   ## contextual buttons only appear when usable
+var hidden_buttons := {"interact": true, "bandage": true, "medkit": true, "adrenaline": true, "ping": true, "chat": true}   ## contextual buttons only appear when usable
 var move := Vector2.ZERO      ## x right, y forward, length ≤ 1
 var sprint_locked := false
 

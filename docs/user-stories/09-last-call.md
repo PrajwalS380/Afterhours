@@ -26,13 +26,13 @@ As a player, I want 6 duos inserted at separate points so that the start is fair
 As a player, I want loot and Cash across the map so that exploring is rewarding.
 - Priority: P0 · Stage: 1
 - AC:
-  - Data-driven spawn tables by zone risk; Cash in safes, registers, couriers. *(Step 1.4: item table, ground loot, Cash pickups; Step 1.5a: risk-tier tables per sector, registers and safes; couriers in 1.5b.)*
+  - Data-driven spawn tables by zone risk; Cash in safes, registers, couriers. *(Step 1.4: item table, ground loot, Cash pickups; Step 1.5a: risk-tier tables per sector, registers and safes. Step 1.5b: cash couriers.)*
 
 ### LC-005 — Two-Key Vaults
 As a duo, I want vaults that need both of us so that teamwork pays off.
 - Priority: P0 · Stage: 1
 - AC:
-  - Two terminals ~15 m apart held together for 6 s; loud alarm reveals position.
+  - Two terminals ~15 m apart held together for 6 s; loud alarm reveals position. *(Step 1.5b: done — 3 vaults; bots don't use them yet.)*
 
 ### LC-006 — Power cuts (zone)
 As a player, I want sectors to black out over time so that the match tightens.
@@ -44,7 +44,7 @@ As a player, I want sectors to black out over time so that the match tightens.
 As a player, I want the richest duo revealed periodically so that leaders are hunted.
 - Priority: P1 · Stage: 1
 - AC:
-  - Every 90 s from minute 6; brief map ping.
+  - Every 90 s from minute 6; brief map ping. *(Step 1.5b: done.)*
 
 ### LC-008 — Extraction windows
 As a player, I want limited-seat extractions so that escaping is a contested climax.
@@ -57,7 +57,7 @@ As a player, I want limited-seat extractions so that escaping is a contested cli
 As a duo, I want to bring my partner back once so that heroic comebacks are possible.
 - Priority: P1 · Stage: 1
 - AC:
-  - Pick up partner tag; 10 s call at payphone; partner returns with sidearm; once per match.
+  - Pick up partner tag; 10 s call at payphone; partner returns with sidearm; once per match. *(Step 1.5b: done — 6 payphones.)*
 
 ### LC-010 — End of match & results
 As a player, I want a clear results screen so that I know how we did.
@@ -82,7 +82,7 @@ As a duo with strangers, I want pings and quick messages so that we coordinate w
 - Priority: P0 · Stage: 1
 - AC:
   - Ping enemy/loot/location; quick chat wheel (e.g., "Need meds", "On my way", "Nice shot").
-  - Quick chat translated to each player's language.
+  - Quick chat translated to each player's language. *(Step 1.5b: pings + 4 quick-chat phrases, partner bot reacts; translation with localisation.)*
 
 ### LC-014 — Spawn & loot tuning data
 As the designer, I want all tuning values in data files so that balance changes need no code.
