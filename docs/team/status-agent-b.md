@@ -13,6 +13,30 @@ Template:
 
 ---
 
+## 2026-12-01 — B-3 Recently played
+- **Done** (PR #37).
+  - `match_roster` (game servers only, HTTP key) stores who each human played with;
+  - `recently_played` → `{players: [{user_id, username, avatar_id, role, match_id, mode, at, connected, can_request}]}`;
+  - limits: last 20 matches, 50 people, 7 days; blocked players hidden; bots never stored.
+- **Decision proposed (Recommended):** D-106 (7-day window, also used by "people I played with").
+- **Question for the owner:** is 7 days long enough to connect after playing together?
+- **For the Lead: the match report the game server should send.** One report per finished match, from the game server to Nakama, like your heartbeat:
+  `POST /v2/rpc/match_roster?http_key=<NAKAMA_HTTP_KEY>&unwrap` (from B-8 on, the same RPC is also called `match_result`):
+  ```json
+  {"match_id": "lc-8f3a…", "mode": "last_call", "teams": 6, "duration_s": 960,
+   "players": [{"user_id": "<uuid>", "team": 0, "placement": 2, "extracted": true, "eliminations": 3,
+                "downs": 4, "revives": 1, "cash": 4200, "alive_s": 930, "near_partner_s": 412}],
+   "events": [{"type": "revive", "by": "<uuid>", "for": "<uuid>"}]}
+  ```
+  - `players`: **humans only**, with their Nakama user id. Bots are left out.
+  - `match_id`: letters, digits, `-`, `_`, up to 64 characters.
+  - `event.type`: `revive` | `rescue` (payphone) | `vault` (opened together; one event, by → for) | `trade_kill` (avenged: by = avenger, for = the one avenged) | `ping_followed`.
+  - `near_partner_s`: seconds spent within ~15 m of the partner.
+  - `cash`: Cash this player carried **out** (0 if they didn't extract). `placement`: the team's final place (1 = most Cash extracted).
+  - The B-3 PR stores only the roster part. B-4 (Chemistry) and B-8 (XP, MMR, history) use the rest, so please send all the fields from the start. A report with impossible numbers will be refused whole (B-8).
+  - Retrying is safe: the same `match_id` is counted once.
+  - **Players' Nakama user ids:** the game server doesn't know them yet (players connect with only a name). Suggestion: the app puts its user id (or a short signed ticket from `find_match`) in the hello, and the game server includes it in the report.
+
 ## 2026-12-01 — B-2 Connections and request limits
 - **Done** (PR #36). New RPCs:
   - `connection_request {target, kind?, match_id?}` → `{ok, request_id}`, or `{ok, connected: true}` when they had already asked you;
