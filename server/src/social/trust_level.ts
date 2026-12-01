@@ -32,11 +32,12 @@ function socTrustFacts(nk: nkruntime.Nakama, userId: string): SocTrustFacts {
   const now = socNow();
   const joined = Number(socRead(nk, userId, "profile").joinedAt || now);
   const by = socRead(nk, userId, "vouches").by || {};
+  const flagged = socFlaggedGivers(nk, userId);   // B-29: suspicious vouches don't count
   const people: string[] = [];
   for (const cat in by) {
     const ids: string[] = socIsArray(by[cat]) ? by[cat] : [];
     for (let i = 0; i < ids.length; i++) {
-      if (people.indexOf(ids[i]) < 0) {
+      if (people.indexOf(ids[i]) < 0 && flagged.indexOf(ids[i]) < 0) {
         people.push(ids[i]);
       }
     }

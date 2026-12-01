@@ -416,6 +416,7 @@ Same rules as before: ₹0 (free tools only), 18+ safety first, never sell advan
 - Keep what safety needs: reports, bans and the audit log, for their stated periods.
 
 ## B-29 · Vouch and Chemistry abuse checks (trust integrity)
+**Status:** Done — PR #115
 Detect vouch rings, for example small groups who only play with each other and vouch for each other, and alt-account farming. Same-device accounts can be seen from Nakama device ids, server-side only.
 - Suspicious vouches stop counting toward Trust Level. Nobody is told who or why.
 - Moderators get a list.
