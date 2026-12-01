@@ -78,6 +78,7 @@ func _build() -> void:
 	var name := str(profile.get("username", ""))
 	if profile.get("connected", false):
 		actions.add_child(UiKit.button("Message", 20, func() -> void: chat_requested.emit(uid, name)))
+		actions.add_child(UiKit.button("Invite to crew", 20, func() -> void: await invite_to_crew()))
 	elif profile.get("can_request", false):
 		actions.add_child(UiKit.button("Connect", 20, func() -> void: await connect_to()))
 	actions.add_child(UiKit.button("History", 20, func() -> void:
@@ -98,6 +99,11 @@ static func vouch_lines(v: Dictionary) -> Array:
 			rows.append([int(v[k]), SocialApi.VOUCH_LABELS[k]])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	return rows.map(func(r: Array) -> String: return "%d %s: %s" % [r[0], "person" if r[0] == 1 else "people", r[1]])
+
+
+func invite_to_crew() -> void:
+	var r: Dictionary = await api.crew_invite(user_id)
+	UiKit.set_message(_message, "Crew invite sent." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
 
 
 func connect_to() -> void:
