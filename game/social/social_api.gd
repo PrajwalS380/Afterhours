@@ -377,5 +377,25 @@ func afterparty_leave(match_id: String) -> Dictionary:
 	return await _rpc("afterparty_leave", {"match_id": match_id})
 
 
+# ---------------------------------------------------------------- Discovery (Agent B's B-20)
+
+func discovery_get() -> Dictionary:
+	return await _rpc("discovery_get")
+
+
+func discovery_set(mode: String, prefs := {}) -> Dictionary:
+	var p := {"mode": mode}
+	if not prefs.is_empty():
+		p["prefs"] = prefs
+	return await _rpc("discovery_set", p)
+
+
+func discovery_browse(mode: String, cursor: Variant = null) -> Dictionary:
+	var p := {"mode": mode}
+	if cursor != null:
+		p["cursor"] = cursor
+	return await _rpc("discovery_browse", p)
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)
