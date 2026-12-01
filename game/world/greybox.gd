@@ -81,6 +81,22 @@ func material_for(kind: String) -> StandardMaterial3D:
 			m.emission_enabled = true
 			m.emission = c
 			m.emission_energy_multiplier = 2.0
+		"warehouse": m.albedo_color = Color("5a5248")
+		"station": m.albedo_color = Color("6a6f7a")
+		"tower": m.albedo_color = Color("545b6b")
+		"club": m.albedo_color = Color("2a2236")
+		"market_hall": m.albedo_color = Color("6b6457")
+		"road": m.albedo_color = Color("26292f"); m.roughness = 0.25
+		"water": m.albedo_color = Color("0a1424"); m.roughness = 0.05; m.metallic = 0.3
+		"rail": m.albedo_color = Color("3a3a3a")
+		"train": m.albedo_color = Color("9aa3b5"); m.emission_enabled = true; m.emission = Color("3de0ff"); m.emission_energy_multiplier = 0.3
+		"car": m.albedo_color = Color("3b4252")
+		"stall": m.albedo_color = Color("7a5a3a")
+		"awning": m.albedo_color = Color("8c3b35")
+		"crane": m.albedo_color = Color("b8862b")
+		"pier": m.albedo_color = Color("5e4a36")
+		"boat": m.albedo_color = Color("d8dde6")
+		"safe": m.albedo_color = Color("2b2f36"); m.metallic = 0.6
 		_: m.albedo_color = Color("777777")
 	_materials[kind] = m
 	return m

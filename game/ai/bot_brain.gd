@@ -7,10 +7,11 @@ extends Node
 ## → react after a human-like delay → aim with an error that shrinks but never reaches zero →
 ## fire in bursts, strafe, aim down sights at range → retreat when badly hurt → search the last
 ## seen position → revive a downed teammate when it is safe → (partner bots) stay near their leader.
-## Looting and extracting arrive with the LAST CALL map (Step 1.5).
+## LAST CALL (Step 1.5): follows the navigation mesh for long trips, loots items it wants, and heads for
+## objectives the match gives it (an open extraction it can reach, or out of a sector about to go dark).
 ## Bots never take part in social features (MM-003): PlayerBody.is_bot = true.
 
-enum Mode { PATROL, ENGAGE, SEARCH, RETREAT, REVIVE, FOLLOW }
+enum Mode { PATROL, ENGAGE, SEARCH, RETREAT, REVIVE, FOLLOW, OBJECTIVE, LOOT }
 
 const VIEW_RANGE := 75.0
 const FOV_DEG := 130.0
@@ -20,9 +21,17 @@ const SEARCH_TIME := 5.0
 const RETREAT_HEALTH := 35.0
 
 @export_range(0.0, 1.0) var difficulty := 0.5
+## Map/mode tuning: how far and wide bots notice enemies, and extra reaction time (night maps).
+var view_range := VIEW_RANGE
+var fov_deg := FOV_DEG
+var reaction_bonus := 0.0
 
 var body: PlayerBody
 var leader: PlayerBody             ## partner bots stay close to this player
+var use_navigation := false        ## follow the navigation mesh (maps with buildings)
+var loot_hunting := false          ## walk to wanted loot when nothing better to do
+## Optional: returns {"pos": Vector3} when the match wants this bot somewhere (extraction, safety), else {}.
+var objective_provider: Callable
 var waypoints: Array[Vector3] = []
 var mode: Mode = Mode.PATROL
 var target: PlayerBody
@@ -48,6 +57,14 @@ var _has_waypoint := false
 var _stuck_timer := 0.0
 var _stuck_from := Vector3.ZERO
 var _crouch_wanted := false
+var _objective := {}
+var _objective_timer := 0.0
+var _loot_target: LootItem
+var _loot_timer := 0.0
+var _path := PackedVector3Array()
+var _path_goal := Vector3.INF
+var _path_index := 0
+var _path_timer := 0.0
 
 
 func setup(new_body: PlayerBody, seed_value: int) -> void:
@@ -61,7 +78,10 @@ func setup(new_body: PlayerBody, seed_value: int) -> void:
 # ---------------------------------------------------------------- difficulty → numbers
 
 func reaction_time() -> float:
-	return lerpf(0.75, 0.25, difficulty)
+	var at_range := 0.0
+	if target:
+		at_range = body.global_position.distance_to(target.global_position) / 100.0   # +0.1 s per 10 m
+	return lerpf(0.75, 0.25, difficulty) + reaction_bonus + at_range
 
 func base_error_deg() -> float:
 	return lerpf(2.4, 0.7, difficulty)     ## aim wobbles inside this cone; never 0 — bots are never perfect (LC-012)
@@ -79,7 +99,7 @@ func recoil_control() -> float:
 # ---------------------------------------------------------------- tick
 
 func _physics_process(dt: float) -> void:
-	if body == null or body.is_dead():
+	if body == null or body.is_out():
 		return
 	body.apply_command(think(dt), dt)
 
@@ -90,6 +110,7 @@ func think(dt: float) -> InputCommand:
 	var cmd := InputCommand.new()
 	cmd.tick = _tick
 	_sense(dt)
+	_update_objective(dt)
 
 	if body.is_downed():
 		_think_downed(cmd)
@@ -100,6 +121,8 @@ func think(dt: float) -> InputCommand:
 			Mode.REVIVE: _think_revive(cmd)
 			Mode.SEARCH: _move_towards(cmd, _last_seen, 1.5, false)
 			Mode.FOLLOW: _think_follow(cmd)
+			Mode.OBJECTIVE: _move_towards(cmd, _objective.pos, 1.0, true)
+			Mode.LOOT: _think_loot(cmd)
 			_: _think_patrol(cmd, dt)
 	_maybe_heal(cmd)
 	_apply_crouch(cmd)
@@ -116,9 +139,15 @@ func _choose_mode() -> void:
 		mode = Mode.RETREAT if (low and body.global_position.distance_to(target.global_position) < 25.0) else Mode.ENGAGE
 	elif downed_mate:
 		mode = Mode.REVIVE
+	elif not _objective.is_empty():
+		mode = Mode.OBJECTIVE
 	elif _lost_for < SEARCH_TIME and target:
 		mode = Mode.SEARCH
-	elif leader and not leader.is_dead():
+	elif leader and not leader.is_out() and body.global_position.distance_to(leader.global_position) > 14.0:
+		mode = Mode.FOLLOW
+	elif loot_hunting and _want_loot():
+		mode = Mode.LOOT
+	elif leader and not leader.is_out():
 		mode = Mode.FOLLOW
 	else:
 		mode = Mode.PATROL
@@ -135,20 +164,24 @@ func _sense(dt: float) -> void:
 	if _sense_timer > 0.0:
 		return
 	_sense_timer = SENSE_INTERVAL
+	# Prefer standing enemies: a downed player is only finished off when nobody else is a threat.
 	var best: PlayerBody = null
 	var best_d := INF
+	var best_standing := false
 	for n in body.get_tree().get_nodes_in_group("players"):
 		var p := n as PlayerBody
-		if p == null or p.team == body.team or p.is_dead():
+		if p == null or p.team == body.team or p.is_out():
 			continue
 		var d := body.global_position.distance_to(p.global_position)
-		if d > VIEW_RANGE or d >= best_d:
+		var standing := p.is_alive()
+		if d > view_range or (best_standing and not standing) or (standing == best_standing and d >= best_d):
 			continue
 		if not (d <= HEARING_RANGE or p == target or _in_fov(p)):
 			continue
 		if _can_see(p):
 			best = p
 			best_d = d
+			best_standing = standing
 	if best:
 		if best != target or not _visible:
 			_seen_for = 0.0
@@ -167,7 +200,7 @@ func _in_fov(p: PlayerBody) -> bool:
 	var to := p.global_position - body.global_position
 	to.y = 0.0
 	var fwd := -Basis(Vector3.UP, _yaw).z
-	return rad_to_deg(fwd.angle_to(to)) <= FOV_DEG * 0.5
+	return rad_to_deg(fwd.angle_to(to)) <= fov_deg * 0.5
 
 
 func _can_see(p: PlayerBody) -> bool:
@@ -313,6 +346,60 @@ func _maybe_heal(cmd: InputCommand) -> void:
 		cmd.buttons &= ~InputCommand.Flag.SPRINT
 
 
+# ---------------------------------------------------------------- LAST CALL: objectives & loot
+
+func _update_objective(dt: float) -> void:
+	_objective_timer -= dt
+	if _objective_timer > 0.0 or not objective_provider.is_valid():
+		return
+	_objective_timer = 0.5
+	_objective = objective_provider.call(body)
+
+
+func _want_loot() -> bool:
+	_loot_timer -= 1.0 / 30.0
+	if _loot_target and is_instance_valid(_loot_target) and _loot_target.is_in_group("loot"):
+		return true
+	if _loot_timer > 0.0:
+		return false
+	_loot_timer = 1.0
+	_loot_target = null
+	var best_d := 35.0
+	for n in body.get_tree().get_nodes_in_group("loot"):
+		var l := n as LootItem
+		if l == null or absf(l.global_position.y - body.global_position.y) > 2.5:
+			continue   # other floors: skip for now
+		var d := l.global_position.distance_to(body.global_position)
+		if d < best_d and _wants(l.info()):
+			best_d = d
+			_loot_target = l
+	return _loot_target != null
+
+
+## What a bot cares about: Cash, armor upgrades, meds it has room for, a primary if it lacks one.
+func _wants(info: Dictionary) -> bool:
+	var inv := body.inventory
+	match str(info.get("kind", "")):
+		"cash": return true
+		"vest": return int(info.level) > inv.vest_level
+		"helmet": return int(info.level) > inv.helmet_level
+		"med": return inv.med_count(info.med) < int(ItemTable.MEDS[info.med].limit)
+		"weapon": return body.weapons.filter(func(w: WeaponState) -> bool: return w.data.slot == "primary").size() < 2
+		"ammo": return not inv.infinite_ammo and body.weapons.any(func(w: WeaponState) -> bool: return w.data.ammo_type == info.ammo)
+	return false
+
+
+func _think_loot(cmd: InputCommand) -> void:
+	if _loot_target == null or not is_instance_valid(_loot_target):
+		return
+	var d := _loot_target.global_position.distance_to(body.global_position)
+	if d > 0.9:
+		_move_towards(cmd, _loot_target.global_position, 0.6, d > 12.0)
+	if d < LootItem.PICKUP_RANGE and str(_loot_target.info().get("kind", "")) == "weapon" and _tick % 10 == 0:
+		cmd.buttons |= InputCommand.Flag.INTERACT
+		_loot_target = null
+
+
 func _downed_teammate() -> PlayerBody:
 	if _visible and target and body.global_position.distance_to(target.global_position) < 30.0:
 		return null   # not safe to revive right now
@@ -334,6 +421,10 @@ func _pick_waypoint() -> void:
 
 ## Faces and walks towards `point`. Movement is relative to where the bot is looking.
 func _move_towards(cmd: InputCommand, point: Vector3, stop_at: float, sprint: bool) -> void:
+	if body.global_position.distance_to(point) <= stop_at:
+		return
+	if use_navigation:
+		point = _next_path_point(point)
 	var to := point - body.global_position
 	to.y = 0.0
 	if to.length() <= stop_at:
@@ -346,6 +437,28 @@ func _move_towards(cmd: InputCommand, point: Vector3, stop_at: float, sprint: bo
 	cmd.move = Vector2(local.x, -local.z)
 	if sprint and cmd.move.y > 0.7:
 		cmd.buttons |= InputCommand.Flag.SPRINT
+
+
+## Follows the navigation mesh towards `goal`; returns the next corner to walk to.
+func _next_path_point(goal: Vector3) -> Vector3:
+	_path_timer -= 1.0 / 30.0
+	var nav := body.get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(nav) < 2:
+		return goal   # navigation not ready yet: walk straight
+	if _path_goal.distance_to(goal) > 3.0 or _path_timer <= 0.0 or _path.is_empty():
+		_path_goal = goal
+		_path_timer = 2.0
+		var from := NavigationServer3D.map_get_closest_point(nav, body.global_position)
+		var to := NavigationServer3D.map_get_closest_point(nav, goal)
+		_path = NavigationServer3D.map_get_path(nav, from, to, true) if from.distance_to(to) > 0.5 else PackedVector3Array()
+		_path_index = 1
+	while _path_index < _path.size():
+		var corner := _path[_path_index]
+		var flat := Vector2(corner.x - body.global_position.x, corner.z - body.global_position.z)
+		if flat.length() > 1.2:
+			return corner
+		_path_index += 1
+	return goal
 
 
 func _turn_towards(want_yaw: float, want_pitch: float, dt: float) -> void:

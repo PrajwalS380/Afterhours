@@ -14,6 +14,10 @@ func _ready() -> void:
 	var view := str(args.get("view", "tpp"))
 	DirAccess.make_dir_recursive_absolute(out)
 	Settings.set_value("controls", "camera_view", view)
+	if str(args.get("scene", "")) == "lastcall":
+		await _last_call(out, view)
+		get_tree().quit()
+		return
 	if str(args.get("scene", "")) == "practice":
 		await _practice(out, view)
 		get_tree().quit()
@@ -99,3 +103,29 @@ func _practice(out: String, view: String) -> void:
 	for i in 210:
 		await get_tree().physics_frame
 	_save(out.path_join(view + "_practice.png"))
+
+
+## LAST CALL: the view at insertion, then an overhead shot of the whole district.
+func _last_call(out: String, view: String) -> void:
+	var lc: Node = load("res://game/modes/last_call/last_call.tscn").instantiate()
+	lc.match_seed = 11
+	add_child(lc)
+	lc.controller.yaw = lc.player.rotation.y
+	for i in 12:
+		await get_tree().physics_frame
+	_save(out.path_join(view + "_lastcall.png"))
+	lc._layer.visible = false
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 640.0
+	cam.far = 2000.0
+	cam.position = Vector3(0, 500, 0)
+	cam.rotation_degrees = Vector3(-90, 0, 0)
+	lc.add_child(cam)
+	cam.current = true
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-60, 20, 0)
+	sun.light_energy = 1.2
+	lc.add_child(sun)
+	await _frames(3)
+	_save(out.path_join("lastcall_map.png"))

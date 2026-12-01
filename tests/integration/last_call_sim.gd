@@ -1,0 +1,70 @@
+extends Node
+## Full LAST CALL match with all 12 seats played by bots (OPS-011 simulation test).
+## godot --headless --fixed-fps 30 --path . res://tests/integration/last_call_sim.tscn -- --seed 7
+## Exit 0 if the match ran to its end with fights, power cuts and at least one extraction.
+
+const Cmdline := preload("res://game/core/cmdline.gd")
+
+var _counts := {"downed": 0, "died": 0, "revived": 0, "picked": 0, "shots": 0, "hits": 0}
+var _causes := {}
+var _ended := false
+
+
+func _ready() -> void:
+	var args := Cmdline.current()
+	var lc: Node = load("res://game/modes/last_call/last_call.tscn").instantiate()
+	lc.match_seed = int(args.get("seed", 7))
+	add_child(lc)
+	# The human seat is played by a bot too.
+	lc.controller.body = null
+	var brain := BotBrain.new()
+	brain.difficulty = 0.5
+	brain.use_navigation = true
+	brain.loot_hunting = true
+	brain.objective_provider = lc._bot_objective
+	brain.view_range = LastCallConfig.BOT_VIEW_RANGE
+	brain.fov_deg = LastCallConfig.BOT_FOV_DEG
+	brain.reaction_bonus = LastCallConfig.BOT_REACTION_BONUS
+	brain.waypoints = lc.brains[0].waypoints
+	lc.add_child(brain)
+	brain.setup(lc.player, 4242)
+	for b in lc.bodies:
+		var p: PlayerBody = b
+		p.downed.connect(func(_by: Node) -> void: _counts.downed += 1)
+		p.died.connect(func(by: Node) -> void:
+			_counts.died += 1
+			var cause := "gunfire" if by is PlayerBody else ("darkness" if lc.rules.is_dark(p.global_position) else "bleed-out/team wipe")
+			_causes[cause] = int(_causes.get(cause, 0)) + 1
+			print("  death %s at %.0f s in %s (%s)" % [p.display_name, lc.rules.time, HarbourMap.sector_at(p.global_position), cause]))
+		p.revived.connect(func(_by: Node) -> void: _counts.revived += 1)
+		p.picked_up.connect(func(_id: String, _n: int) -> void: _counts.picked += 1)
+		p.shot_fired.connect(func(r: Dictionary) -> void:
+			_counts.shots += 1
+			if r.damage > 0.0:
+				_counts.hits += 1)
+	lc.rules.match_ended.connect(func(results: Dictionary) -> void: _report(lc, results))
+	var limit := int((LastCallConfig.DURATION + 10.0) * 30.0)
+	for i in limit:
+		await get_tree().physics_frame
+		if _ended:
+			return
+	print("LC SIM FAIL: match never ended")
+	get_tree().quit(1)
+
+
+func _report(lc: Node, results: Dictionary) -> void:
+	_ended = true
+	var extracted := 0
+	for row in results.teams:
+		for m in row.members:
+			if m.extracted:
+				extracted += 1
+	print("LC SIM ended at %s (%.0f s): %d extracted, %d eliminated, %d downed, %d revived, %d pickups, %d shots / %d hits, cut: %s" % [
+		LastCallConfig.clock_text(results.time), results.time, extracted, _counts.died, _counts.downed, _counts.revived,
+		_counts.picked, _counts.shots, _counts.hits, ", ".join(lc.rules.cut_sectors.keys())])
+	print("  causes: %s" % _causes)
+	for row in results.teams:
+		print("  #%d  $%d  %s" % [row.place, row.cash, " | ".join(row.members.map(func(m: Dictionary) -> String: return "%s: %s" % [m.name, m.status]))])
+	var ok: bool = extracted > 0 and _counts.hits > 0 and lc.rules.cut_sectors.size() > 0
+	print("LC SIM %s" % ("PASS" if ok else "FAIL"))
+	get_tree().quit(0 if ok else 1)

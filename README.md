@@ -4,7 +4,7 @@
 
 AFTERHOURS is a mobile-first (Android first, iOS later) 3D multiplayer game set in a city that comes alive after dark. Players squad up with strangers, fight through lethal, realistic missions, and — if both want to — turn the people they played well with into friends, dates, and maybe more.
 
-**Status:** Stage 0 (Foundation) complete — all stories OPS-001…007 merged; connect path verified in CI. Live dev server postponed until playtests (D-31). Stage 1 (combat vertical slice) in progress: Steps 1.1 (movement, camera, touch controls), 1.2 (shooting, gyro, sensitivity) 1.3 (health, downed/revive, bots, Bot Practice) and 1.4 (loot, inventory, meds, armor, all five weapons) done.
+**Status:** Stage 0 (Foundation) complete — all stories OPS-001…007 merged; connect path verified in CI. Live dev server postponed until playtests (D-31). Stage 1 (combat vertical slice) in progress: Steps 1.1 (movement, camera, touch controls), 1.2 (shooting, gyro, sensitivity) 1.3 (health, downed/revive, bots, Bot Practice) 1.4 (loot, inventory, meds, armor, all five weapons) and 1.5a (**LAST CALL** vs bots on the Harbour District greybox) done.
 
 ## Documents
 

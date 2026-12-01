@@ -1,0 +1,62 @@
+class_name ResultsScreen
+extends PanelContainer
+## LAST CALL results (LC-010): placement by Cash carried out, every duo's outcome, and your own
+## stats with the XP breakdown. "Continue" leads to the Afterparty in Stage 2; for now: play again / menu.
+
+signal play_again
+signal back_to_menu
+
+
+func show_results(results: Dictionary, you: String) -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	custom_minimum_size = Vector2(980, 0)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.03, 0.04, 0.08, 0.95)
+	style.set_corner_radius_all(18)
+	style.set_content_margin_all(26)
+	add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	add_child(box)
+	box.add_child(_label("LAST CALL — 4:00 AM", 36, Color("ff3d7f")))
+
+	var mine := {}
+	for row in results.teams:
+		var names := ", ".join(row.members.map(func(m: Dictionary) -> String: return m.name))
+		var outcome := ", ".join(row.members.map(func(m: Dictionary) -> String: return m.status))
+		var is_you: bool = row.members.any(func(m: Dictionary) -> bool: return m.name == you)
+		var line := "#%d   %s   —   $%d   ·   %s" % [row.place, names, row.cash, outcome]
+		box.add_child(_label(line, 19, Color("3de0ff") if is_you else Color(1, 1, 1, 0.85)))
+		for m in row.members:
+			if m.name == you:
+				mine = m
+
+	if not mine.is_empty():
+		box.add_child(_label(" ", 8, Color.WHITE))
+		box.add_child(_label("You: %d eliminations · %d knocks · %d revives · %d damage · $%d carried out" % [
+			mine.kills, mine.downs, mine.revives, mine.damage, mine.cash], 22, Color.WHITE))
+		var xp: Dictionary = mine.xp
+		box.add_child(_label("XP  %d   (extraction %d · Cash %d · eliminations %d · revives %d · damage %d)" % [
+			xp.total, xp.extracted, xp.cash, xp.eliminations, xp.revives, xp.damage], 20, Color("7dff9a")))
+
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 16)
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	for b in [["Play again", play_again], ["Menu", back_to_menu]]:
+		var btn := Button.new()
+		btn.text = b[0]
+		btn.custom_minimum_size = Vector2(260, 76)
+		btn.add_theme_font_size_override("font_size", 26)
+		var sig: Signal = b[1]
+		btn.pressed.connect(func() -> void: sig.emit())
+		buttons.add_child(btn)
+	box.add_child(buttons)
+
+
+func _label(text: String, font_size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	return l

@@ -20,6 +20,8 @@ Product owner: Prajwal (works from an Android phone via Claude Code; no PC assum
 - One branch per story (`stage0/ops-001-skeleton`), one PR each (D-28). Every PR must produce an installable APK. Commit messages in imperative mood.
 - Project layout: Godot project at repo root; game code in `game/`, tests in `tests/` (runner: `tests/test_runner.tscn`, T-12). `docs/`, `infra/`, `server/`, `tools/` have `.gdignore` so Godot skips them.
 - Run tests locally: `godot --headless --path . --import` then `godot --headless --fixed-fps 30 --path . res://tests/test_runner.tscn` (tests may `await get_tree().physics_frame`).
+- LAST CALL (D-38, T-23): tuning in `game/modes/last_call/last_call_config.gd`; full-match sim `godot --headless --fixed-fps 30 --path . res://tests/integration/last_call_sim.tscn -- --seed 11` (deterministic). Map check: `res://tests/tools/map_check.tscn`.
+- Compile check: `godot --headless --path . --script res://tests/tools/compile_all.gd`.
 - Bots (T-21): `BotBrain` only produces InputCommands; tune with `godot --headless --fixed-fps 30 --path . res://tests/integration/bot_sim.tscn -- --seconds 120`.
 - Gameplay rules (T-19): intent = `InputCommand`; movement = `PlayerBody.apply_command()` only. Don't add movement logic anywhere else.
 - Screenshots without a phone: `xvfb-run -a godot --path . --resolution 1280x720 res://tests/tools/screenshot.tscn -- --out <dir> --view tpp|fpp` (Mesa software Vulkan: `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`).

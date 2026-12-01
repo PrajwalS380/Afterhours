@@ -25,6 +25,8 @@ signal revived(by: Node)
 signal picked_up(item_id: String, amount: int)
 ## A med finished (for the HUD).
 signal healed(kind: String)
+## Left the match safely through an extraction (LAST CALL).
+signal extracted_out
 
 ## Hit zones while standing: zone, box size, centre (feet at origin). Scaled down for crouch/downed.
 const HITBOXES := [
@@ -54,6 +56,7 @@ var current_slot := 0
 var ads_amount := 0.0                ## 0 = hip, 1 = fully aiming down sights
 var is_ads := false
 var reviving: PlayerBody = null      ## teammate this body is reviving right now (for HUD)
+var extracted := false               ## left the match safely (LAST CALL extraction)
 var _prev_buttons := 0
 var _tick := 0
 var _revive_frame := -10             ## physics frame when a teammate last worked on reviving us
@@ -86,7 +89,7 @@ func _ready() -> void:
 # ---------------------------------------------------------------- the per-tick rule
 
 func apply_command(cmd: InputCommand, dt: float) -> void:
-	if vitals.life == Vitals.Life.DEAD:
+	if vitals.life == Vitals.Life.DEAD or extracted:
 		return
 	var pressed := cmd.buttons & ~_prev_buttons   # buttons that went down this tick
 	_prev_buttons = cmd.buttons
@@ -183,7 +186,24 @@ func take_hit(damage: float, _zone: String, from: Node) -> bool:
 
 
 func is_alive() -> bool:
-	return vitals.life == Vitals.Life.ALIVE
+	return vitals.life == Vitals.Life.ALIVE and not extracted
+
+
+## Dead or extracted: no longer in the fight.
+func is_out() -> bool:
+	return vitals.life == Vitals.Life.DEAD or extracted
+
+
+## Leaves the match safely (LAST CALL extraction): hidden, untouchable, still counted for results.
+func extract() -> void:
+	extracted = true
+	collision_layer = 0
+	for hb in _hitboxes:
+		hb.collision_layer = 0
+	visible = false
+	velocity = Vector3.ZERO
+	using_med = ""
+	extracted_out.emit()
 
 
 func is_downed() -> bool:
@@ -242,6 +262,7 @@ func set_visor_color(c: Color) -> void:
 ## Puts the body back in play with full health (practice modes, tests).
 func respawn(at: Vector3) -> void:
 	vitals.reset()
+	extracted = false
 	global_position = at
 	velocity = Vector3.ZERO
 	stance = Stance.STAND

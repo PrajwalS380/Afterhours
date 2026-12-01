@@ -7,7 +7,7 @@ As the developer, I want a playable blockout of the map so that we test layout b
 - Priority: P0 · Stage: 1
 - AC:
   - Docks, container yard, fish market, apartments, nightclub, rooftops, metro.
-  - Built from text-authored modular pieces; navmesh baked for bots.
+  - Built from text-authored modular pieces; navmesh baked for bots. *(Step 1.5a: done — `HarbourMap`, 9 sectors, enterable buildings with ramps/roof access, navmesh at load, ~60 draw calls.)*
 
 ### LC-002 — Harbour District art pass
 As a player, I want the district to look like a realistic rainy night city so that it feels premium.
@@ -20,13 +20,13 @@ As a player, I want the district to look like a realistic rainy night city so th
 As a player, I want 6 duos inserted at separate points so that the start is fair.
 - Priority: P0 · Stage: 1
 - AC:
-  - 12 slots, 6 insertion points spaced; starting kit sidearm + level-1 armor.
+  - 12 slots, 6 insertion points spaced; starting kit sidearm + level-1 armor. *(Step 1.5a: done offline — you + partner bot + 5 bot duos.)*
 
 ### LC-004 — Loot & Cash spawns
 As a player, I want loot and Cash across the map so that exploring is rewarding.
 - Priority: P0 · Stage: 1
 - AC:
-  - Data-driven spawn tables by zone risk; Cash in safes, registers, couriers. *(Step 1.4: item table, ground loot, Cash pickups; spawn tables by zone risk with the map in Step 1.5.)*
+  - Data-driven spawn tables by zone risk; Cash in safes, registers, couriers. *(Step 1.4: item table, ground loot, Cash pickups; Step 1.5a: risk-tier tables per sector, registers and safes; couriers in 1.5b.)*
 
 ### LC-005 — Two-Key Vaults
 As a duo, I want vaults that need both of us so that teamwork pays off.
@@ -38,7 +38,7 @@ As a duo, I want vaults that need both of us so that teamwork pays off.
 As a player, I want sectors to black out over time so that the match tightens.
 - Priority: P0 · Stage: 1
 - AC:
-  - Warning 60 s before; blacked-out sectors dark and draining health slowly.
+  - Warning 60 s before; blacked-out sectors dark and draining health slowly. *(Step 1.5a: done.)*
 
 ### LC-007 — Bounty ping
 As a player, I want the richest duo revealed periodically so that leaders are hunted.
@@ -51,7 +51,7 @@ As a player, I want limited-seat extractions so that escaping is a contested cli
 - Priority: P0 · Stage: 1
 - AC:
   - Boat (2), helicopter (2), metro (4) with timed windows from minute 8; final metro at Last Call.
-  - Server checks seats; extracted players leave the map safely.
+  - Server checks seats; extracted players leave the map safely. *(Step 1.5a: done in `LastCallRules` (authoritative logic).)*
 
 ### LC-009 — Payphone Rescue
 As a duo, I want to bring my partner back once so that heroic comebacks are possible.
@@ -63,7 +63,7 @@ As a duo, I want to bring my partner back once so that heroic comebacks are poss
 As a player, I want a clear results screen so that I know how we did.
 - Priority: P0 · Stage: 1
 - AC:
-  - Placement by extracted Cash; personal and partner stats; XP breakdown; continue to Afterparty.
+  - Placement by extracted Cash; personal and partner stats; XP breakdown; continue to Afterparty. *(Step 1.5a: results screen; Afterparty in Stage 2.)*
 
 ### LC-011 — Chemistry event logging
 As the platform, I want duo teamwork events recorded so that Chemistry can be calculated.
@@ -75,7 +75,7 @@ As the platform, I want duo teamwork events recorded so that Chemistry can be ca
 As a player, I want bots that play believably so that matches feel alive.
 - Priority: P0 · Stage: 1
 - AC:
-  - Loot, fight, retreat, extract; difficulty by MMR; never perfect aim. *(Step 1.3: fight, retreat, search, revive, follow partner; difficulty dial; never-perfect aim (T-21). Loot/extract with the map in Step 1.5.)*
+  - Loot, fight, retreat, extract; difficulty by MMR; never perfect aim. *(Step 1.3: fight, retreat, search, revive, follow partner, never-perfect aim (T-21). Step 1.5a: navmesh travel, loot what they want, flee power cuts, extract.)*
 
 ### LC-013 — Quick chat & pings
 As a duo with strangers, I want pings and quick messages so that we coordinate without voice.
