@@ -15,7 +15,7 @@ var buttons := 0
 var action := 0            ## one-shot item action this tick (Action enum)
 var view_tick := 0         ## online: the server tick the player was looking at (lag compensation, CBT-003)
 
-enum Action { NONE = 0, USE_BANDAGE = 1, USE_MEDKIT = 2, USE_ADRENALINE = 3, PRONE = 4, THROW_FRAG = 5, THROW_SMOKE = 6 }   ## PRONE toggles lying flat
+enum Action { NONE = 0, USE_BANDAGE = 1, USE_MEDKIT = 2, USE_ADRENALINE = 3, PRONE = 4, THROW_FRAG = 5, THROW_SMOKE = 6, THROW_FLASH = 7 }   ## PRONE toggles lying flat
 
 
 func is_held(button: int) -> bool:

@@ -34,6 +34,7 @@ const DEFAULT_LAYOUT := {
 	"adrenaline": [Vector2(0.76, 0.12), 0.58, "ADREN"],
 	"frag": [Vector2(0.62, 0.74), 0.58, "FRAG"],   # throwables: above SWAP/RELOAD, clear of the fire button
 	"smoke": [Vector2(0.69, 0.74), 0.58, "SMOKE"],
+	"flash": [Vector2(0.55, 0.74), 0.58, "FLASH"],
 	"view": [Vector2(0.88, 0.10), 0.65, "VIEW"],
 	"settings": [Vector2(0.13, 0.09), 0.6, "SET"],
 	"interact": [Vector2(0.62, 0.62), 0.9, "REVIVE"],
@@ -50,7 +51,7 @@ var opacity := {}             ## button id → 0.15..1 (CBT-010); missing = 1
 var edit_mode := false        ## layout editor open: draw every button, contextual ones dimmed
 var highlight := ""           ## layout editor: the selected button gets a coloured ring
 var enabled := true           ## false while a menu/panel is open
-var hidden_buttons := {"interact": true, "bandage": true, "medkit": true, "adrenaline": true, "frag": true, "smoke": true, "ping": true, "chat": true}   ## contextual buttons only appear when usable
+var hidden_buttons := {"interact": true, "bandage": true, "medkit": true, "adrenaline": true, "frag": true, "smoke": true, "flash": true, "ping": true, "chat": true}   ## contextual buttons only appear when usable
 var move := Vector2.ZERO      ## x right, y forward, length ≤ 1
 var sprint_locked := false
 

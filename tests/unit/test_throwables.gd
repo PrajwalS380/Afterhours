@@ -134,7 +134,7 @@ func test_snapshot_carries_grenade_counts() -> void:
 	b.inventory.add_throwable("frag", 2)
 	var data := NetProtocol.encode_snapshot(1, 1, [b], 0, [], null)
 	var snap := NetProtocol.decode_snapshot(data)
-	assert_eq(snap.self.throwables, {"frag": 2, "smoke": 0})
+	assert_eq(snap.self.throwables, {"frag": 2, "smoke": 0, "flash": 0})
 	_world.free()
 	_world = null
 
@@ -169,5 +169,53 @@ func test_releasing_the_button_throws() -> void:
 	li.aiming_throw = "smoke"   # none carried: cancelled, nothing thrown
 	li._update_throw_aim()
 	assert_eq(li.build_command().action, 0)
+	_world.free()
+	_world = null
+
+
+func test_flash_blinds_by_distance_and_facing() -> void:
+	assert_eq(Throwables.flash_seconds(20.0, 1.0, 14.0, 3.0), 0.0, "out of range")
+	var facing := Throwables.flash_seconds(2.0, 1.0, 14.0, 3.0)
+	var away := Throwables.flash_seconds(2.0, -1.0, 14.0, 3.0)
+	assert_true(facing > 2.0 and away < facing * 0.4, "looking away helps a lot")
+	var w := _setup()
+	var t: Throwables = w[0]
+	await get_tree().physics_frame
+	var b := _body(Vector3(0, 0, -3), 1)
+	await get_tree().physics_frame
+	t.throw("flash", Vector3(0, 0.3, 0), Vector3.ZERO)
+	for i in 60:
+		t.step(1.0 / 30.0)
+	assert_true(b.blind_left > 0.5, "a player 3 m away is blinded")
+	var cmd := InputCommand.new()
+	for i in 120:
+		b.apply_command(cmd, 1.0 / 30.0)
+	assert_eq(b.blind_left, 0.0, "and it wears off")
+	_world.free()
+	_world = null
+
+
+func test_bot_lob_lands_near_the_spot() -> void:
+	var w := _setup()
+	await get_tree().physics_frame
+	var space: PhysicsDirectSpaceState3D = (w[0] as Node3D).get_world_3d().direct_space_state
+	var goal := Vector3(0, 0, -15)
+	var aim := BotBrain.lob_angles(space, Vector3(0, 1.6, 0), goal)
+	assert_true(aim != Vector2.INF, "an angle exists for 15 m")
+	var l := Throwables.launch(Vector3(0, 1.6, 0), aim.x, aim.y)
+	var path := Throwables.predict(space, l.pos, l.vel, 3.0)
+	assert_true(path[path.size() - 1].distance_to(goal) < BotBrain.LOB_ACCURACY)
+	assert_eq(BotBrain.lob_angles(space, Vector3(0, 1.6, 0), Vector3(0, 0, -200)), Vector2.INF, "too far: no throw")
+	_world.free()
+	_world = null
+
+
+func test_snapshot_carries_blind_time() -> void:
+	_setup()
+	var b := _body(Vector3.ZERO, 0)
+	b.give_weapon(load(LastCallConfig.START_WEAPON))
+	b.blind(2.4)
+	var snap := NetProtocol.decode_snapshot(NetProtocol.encode_snapshot(1, 1, [b], 0, [], null))
+	assert_near(snap.self.blind, 2.4, 0.05)
 	_world.free()
 	_world = null

@@ -16,7 +16,7 @@ const WEAPON_PATHS := {"vesper9": "res://game/data/weapons/vesper9.tres", "mamba
 	"kestrel_ar": "res://game/data/weapons/kestrel_ar.tres", "longshot": "res://game/data/weapons/longshot.tres",
 	"breaker": "res://game/data/weapons/breaker.tres"}
 const MEDS := ["bandage", "medkit", "adrenaline"]
-const THROWABLES := ["frag", "smoke"]
+const THROWABLES := ["frag", "smoke", "flash"]
 const ZONES := ["", "head", "torso", "limb"]
 
 
@@ -131,6 +131,7 @@ static func _put_self(b: StreamPeerBuffer, p: PlayerBody, rules: LastCallRules) 
 	b.put_u8(1 if p.inventory.infinite_ammo else 0)
 	for t in THROWABLES:
 		b.put_u8(p.inventory.throwable_count(t))
+	b.put_u8(clampi(roundi(p.blind_left * 10.0), 0, 255))
 
 
 static func decode_snapshot(data: PackedByteArray) -> Dictionary:
@@ -186,6 +187,7 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		s.throwables = {}
 		for t in THROWABLES:
 			s.throwables[t] = b.get_u8()
+		s.blind = b.get_u8() / 10.0
 		snap["self"] = s
 	snap["time"] = b.get_float()
 	snap["cuts"] = b.get_u16()
