@@ -69,7 +69,7 @@ function rpcAccountExport(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
     settings: { privacy: socPrivacy(nk, me), online_status: read("presence").status || "", crew: read("crew").id || "" },
     age_and_consent: accountGate(nk, me),   // your 18+ confirmation and what you agreed to (account.ts)
     trust_level: socTrustLevel(nk, me),
-    progress: { xp: Number(progress.xp || 0), level: socLevelFromXp(Number(progress.xp || 0)).level, matches: Number(progress.matches || 0),
+    progress: { xp: Number(progress.xp || 0), level: socLevelFromXp(Number(progress.xp || 0), socXpCurve(socTuning(nk))).level, matches: Number(progress.matches || 0),
       history: (progress.history || []).map(function (h: any) {
         return { match_id: h.match_id, mode: h.mode, at: h.at, placement: h.placement, extracted: h.extracted,
           eliminations: h.eliminations, downs: h.downs, revives: h.revives, cash: h.cash, xp: h.xp,
