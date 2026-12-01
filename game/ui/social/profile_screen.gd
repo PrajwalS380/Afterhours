@@ -100,10 +100,10 @@ func _build() -> void:
 		var opt: Dictionary = st.data.get("optional", {})
 		var versions: Dictionary = st.data.get("versions", {})
 		var stats := CheckButton.new()
-		stats.text = "Share anonymous usage statistics"
+		stats.text = UiKit.t("Share anonymous usage statistics")
 		stats.button_pressed = bool(opt.get("analytics", false))
 		var news := CheckButton.new()
-		news.text = "Send me news about AFTERHOURS"
+		news.text = UiKit.t("Send me news about AFTERHOURS")
 		news.button_pressed = bool(opt.get("marketing", false))
 		for c in [stats, news]:
 			c.custom_minimum_size = Vector2(0, 56)
@@ -125,7 +125,7 @@ func _build() -> void:
 	_body.add_child(UiKit.section("Delete account"))
 	_body.add_child(UiKit.label("Removes your profile, connections and chats for good. Type DELETE to confirm.", 18, UiKit.MUTED))
 	_delete_input = LineEdit.new()
-	_delete_input.placeholder_text = "DELETE"
+	_delete_input.placeholder_text = UiKit.t("DELETE")
 	_delete_input.custom_minimum_size = Vector2(0, 60)
 	_delete_input.add_theme_font_size_override("font_size", 22)
 	_body.add_child(_delete_input)
@@ -159,7 +159,7 @@ func _build_dnd() -> void:
 	_body.add_child(UiKit.section("Do not disturb"))
 	_body.add_child(UiKit.label("While it's on, alerts arrive silently and date invites wait. Nobody else can see this.", 17, UiKit.MUTED))
 	var sw := CheckButton.new()
-	sw.text = "Do not disturb"
+	sw.text = UiKit.t("Do not disturb")
 	sw.button_pressed = bool(dnd.get("dnd", false))
 	sw.custom_minimum_size = Vector2(0, 56)
 	sw.add_theme_font_size_override("font_size", 19)

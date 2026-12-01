@@ -58,13 +58,13 @@ func _ready() -> void:
 			grid.add_child(b)
 		col.add_child(grid)
 		_note = LineEdit.new()
-		_note.placeholder_text = "Anything else we should know? (optional)"
+		_note.placeholder_text = UiKit.t("Anything else we should know? (optional)")
 		_note.max_length = 300
 		_note.custom_minimum_size = Vector2(0, 56)
 		_note.add_theme_font_size_override("font_size", 19)
 		col.add_child(_note)
 		_also_block = CheckButton.new()
-		_also_block.text = "Also block them"
+		_also_block.text = UiKit.t("Also block them")
 		_also_block.button_pressed = true
 		_also_block.add_theme_font_size_override("font_size", 20)
 		col.add_child(_also_block)

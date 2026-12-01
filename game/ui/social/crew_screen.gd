@@ -139,7 +139,7 @@ func _render_no_crew() -> void:
 	_body.add_child(UiKit.section("Start a crew"))
 	_body.add_child(UiKit.label("Up to 30 players. Pick a name (3–20 letters or numbers) and how people join.", 18, UiKit.MUTED))
 	_name_input = LineEdit.new()
-	_name_input.placeholder_text = "Crew name"
+	_name_input.placeholder_text = UiKit.t("Crew name")
 	_name_input.max_length = 20
 	_name_input.custom_minimum_size = Vector2(0, 60)
 	_name_input.add_theme_font_size_override("font_size", 22)
@@ -195,7 +195,7 @@ func _render_chat() -> void:
 	row.add_theme_constant_override("separation", 8)
 	_body.add_child(row)
 	_chat_input = LineEdit.new()
-	_chat_input.placeholder_text = "Message your crew"
+	_chat_input.placeholder_text = UiKit.t("Message your crew")
 	_chat_input.max_length = 500
 	_chat_input.custom_minimum_size = Vector2(0, 60)
 	_chat_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL

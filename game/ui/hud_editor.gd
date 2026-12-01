@@ -104,7 +104,7 @@ func select(id: String) -> void:
 	for c in _sel_bar.get_child(0).get_children():
 		c.visible = id != "" or c == _sel_label
 	if id == "":
-		_sel_label.text = "Drag a button to move it · tap one to change its size and opacity"
+		_sel_label.text = UiKit.t("Drag a button to move it · tap one to change its size and opacity")
 		return
 	var e := _entry(id)
 	_syncing = true

@@ -131,7 +131,7 @@ func _finish() -> void:
 	if quick:
 		get_tree().quit(0 if results.size() == 3 else 1)
 		return
-	_label.text = "ART CORNER · done — free look: the camera slowly circles the street"
+	_label.text = UiKit.t("ART CORNER · done — free look: the camera slowly circles the street")
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.04, 0.05, 0.09, 0.9)
@@ -149,14 +149,14 @@ func _finish() -> void:
 	row.add_theme_constant_override("separation", 10)
 	box.add_child(row)
 	var copy := Button.new()
-	copy.text = "Copy results"
+	copy.text = UiKit.t("Copy results")
 	copy.custom_minimum_size = Vector2(220, 64)
 	copy.pressed.connect(func() -> void:
 		DisplayServer.clipboard_set(text)
-		copy.text = "Copied ✓")
+		copy.text = UiKit.t("Copied ✓"))
 	row.add_child(copy)
 	var back := Button.new()
-	back.text = "Back to menu"
+	back.text = UiKit.t("Back to menu")
 	back.custom_minimum_size = Vector2(220, 64)
 	back.pressed.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn"))
 	row.add_child(back)

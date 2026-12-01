@@ -119,7 +119,7 @@ func _spawn_rack() -> void:
 	for i in gear.size():
 		LootItem.spawn(self, gear[i], SPAWN + Vector3(-7 + (i % 3) * 1.4, 0.0, -1 + int(i / 3) * 1.4), -1, 3.0)
 	var sign := Label3D.new()
-	sign.text = "WEAPON RACK — stand close and tap PICK UP"
+	sign.text = UiKit.t("WEAPON RACK — stand close and tap PICK UP")
 	sign.font_size = 40
 	sign.pixel_size = 0.004
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED

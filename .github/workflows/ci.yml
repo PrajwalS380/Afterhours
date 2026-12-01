@@ -66,6 +66,9 @@ jobs:
           godot --headless --path . --import 2>&1 | tee import.log
           tools/ci/check_log.sh import.log
 
+      - name: Every on-screen string is registered for translation (UX-007)
+        run: python3 tools/i18n/extract.py --check
+
       - name: Compile every script (catches errors in scripts no scene loads yet)
         run: godot --headless --path . --script res://tests/tools/compile_all.gd 2>&1 | tee compile.log; grep -q "0 failed" compile.log
 
