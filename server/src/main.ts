@@ -244,7 +244,8 @@ const MAX_HUMANS = 12;
 interface GameServer {
   id: string; host: string; port: number; state: string; players: number; lastSeen: number;
   token?: string; seed?: number; assigned?: number; humansExpected?: number;
-  reserved?: number;   // seats handed out by find_match for the current token (T-38)
+  reserved?: number;
+  _v?: string;     // storage version when read (not stored): lets find_match write only if unchanged   // seats handed out by find_match for the current token (T-38)
   cert?: string;   // the server's DTLS certificate (public); phones accept only this one (T-32)
 }
 
@@ -262,6 +263,22 @@ function writeServer(nk: nkruntime.Nakama, s: GameServer): void {
   nk.storageWrite([{ collection: SERVERS, key: s.id, userId: SYSTEM_USER, value: s, permissionRead: 0, permissionWrite: 0 }]);
 }
 
+// Writes only if nobody changed the record since we read `version` ("*" = only if it doesn't exist yet).
+// false = someone else wrote first (e.g. find_match handed out a token): read again. Agent B found the race.
+function writeServerIf(nk: nkruntime.Nakama, s: GameServer, version: string): boolean {
+  const clean: { [key: string]: any } = {};
+  for (const k in s) {
+    if (k !== "_v") { clean[k] = (s as any)[k]; }
+  }
+  try {
+    nk.storageWrite([{ collection: SERVERS, key: s.id, userId: SYSTEM_USER, value: clean, permissionRead: 0, permissionWrite: 0,
+      version: version }]);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 // Called by game servers (HTTP key only — never by players).
 function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   if (ctx.userId) {
@@ -272,17 +289,22 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     throw Error("Bad server id.");
   }
   const now = Date.now();
-  const prev = readServer(nk, hb.id);
-  const s: GameServer = {
-    id: hb.id, host: String(hb.host || ""), port: Math.floor(Number(hb.port)) || 7777, state: String(hb.state || "idle"),
-    players: Math.max(0, Math.floor(Number(hb.players)) || 0), lastSeen: now, cert: validCert(hb.cert),
-  };
-  // A fresh process (state idle, 0 players) forgets any old assignment.
-  if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
-    s.token = prev.token; s.seed = prev.seed; s.assigned = prev.assigned; s.humansExpected = prev.humansExpected; s.reserved = prev.reserved;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const found = nk.storageRead([{ collection: SERVERS, key: hb.id, userId: SYSTEM_USER }]);
+    const prev: GameServer | null = found.length > 0 ? (socPlain(found[0].value) as GameServer) : null;
+    const s: GameServer = {
+      id: hb.id, host: String(hb.host || ""), port: Math.floor(Number(hb.port)) || 7777, state: String(hb.state || "idle"),
+      players: Math.max(0, Math.floor(Number(hb.players)) || 0), lastSeen: now, cert: validCert(hb.cert),
+    };
+    // A fresh process (state idle, 0 players) forgets any old assignment.
+    if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
+      s.token = prev.token; s.seed = prev.seed; s.assigned = prev.assigned; s.humansExpected = prev.humansExpected; s.reserved = prev.reserved;
+    }
+    if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
+      return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected } : {});
+    }
   }
-  writeServer(nk, s);
-  return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected } : {});
+  throw Error("Busy, check in again.");
 }
 
 // find_match and mm_cancel live in matchmaking.ts (queue + duo forming, T-38).
