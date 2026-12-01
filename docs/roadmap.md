@@ -10,6 +10,21 @@ Repo, CI, Godot project skeleton, headless Android export, Nakama + Postgres on 
 ## Stage 1 — Combat vertical slice (LAST CALL core)
 Match allocator (OPS-008), Sentry (OPS-010), one part of Harbour District, movement, 4–5 weapons, damage/downed/revive, server-authoritative netcode, bots, extraction, basic HUD and controls, rain-night lighting at 3 quality tiers.
 **Exit:** 12-player match (humans + bots) is fun and fair on mid-range phones. **Gate G1** (engine & realism review).
+**Status (2026-12-01):** all Stage 1 features are built and merged:
+- allocator, error reporting and encrypted (DTLS) game traffic;
+- the Harbour District LAST CALL match vs bots and online;
+- full movement (prone, slide, vault);
+- 5 weapons, downed/revive, loot and meds;
+- customizable buttons;
+- stand-in people;
+- night look at 3 quality tiers.
+
+Still open for the exit:
+- playtests on real mid-range phones (D-20) once the dev server is live (D-31);
+- the owner running the **G1 tests** (start menu) and the G1 decision (D-43);
+- D-33 (TPP/FPP in matches).
+
+Engine-independent Stage 2 safety groundwork has started early: text safety (D-44), block/mute/report (D-45).
 
 ## Stage 2 — Social prototype
 Google login, 18+ gate, basic avatar creator, profile, lobby/city hub room, duo matchmaking, full LAST CALL map, Afterparty, Vouches, connections, friends, text chat, Chemistry v1.
