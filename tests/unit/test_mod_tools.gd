@@ -1,0 +1,74 @@
+extends "res://tests/test_case.gd"
+## Moderator tools (B-11 client) against a fake server.
+
+const MOTH := "22222222-2222-2222-2222-222222222222"
+
+
+class FakeApi:
+	extends RefCounted
+	var calls: Array = []
+	var admin := true
+
+	func mod_reports_list(_s := "open") -> Dictionary:
+		if not admin:
+			return {"ok": false, "error": "Admins only."}
+		return {"ok": true, "data": {"reports": [
+			{"id": "r1", "category": "underage", "priority": "urgent", "reporter": "a", "reporter_name": "nova",
+				"target": MOTH, "target_name": "moth", "note": "said 15"},
+			{"id": "r2", "category": "scam", "priority": "normal", "reporter": "a", "reporter_name": "",
+				"target": MOTH, "target_name": "moth", "note": ""}]}}
+
+	func mod_appeals_list() -> Dictionary:
+		return {"ok": true, "data": {"appeals": [{"id": "ap1", "feature": "chat", "text": "it was a joke"}]}}
+
+	func mod_report_resolve(id: String, outcome: String, _n := "") -> Dictionary:
+		calls.append(["resolve", id, outcome])
+		return {"ok": true, "data": {"ok": true}}
+
+	func mod_warn(u: String, reason: String) -> Dictionary:
+		calls.append(["warn", u, reason])
+		return {"ok": true, "data": {"ok": true}}
+
+	func mod_ban(u: String, f: String, d: int, reason: String, rid := "") -> Dictionary:
+		calls.append(["ban", u, f, d, reason, rid])
+		return {"ok": true, "data": {"ok": true}}
+
+	func mod_appeal_decide(id: String, decision: String, _n := "") -> Dictionary:
+		calls.append(["appeal", id, decision])
+		return {"ok": true, "data": {"ok": true}}
+
+
+func test_report_line() -> void:
+	assert_eq(ModToolsScreen.report_line({"priority": "urgent", "category": "underage", "reporter_name": "nova",
+		"target_name": "moth", "note": "said 15"}), "URGENT · Under 18 · nova reported moth · “said 15”")
+	assert_eq(ModToolsScreen.report_line({"category": "scam", "reporter": "abcdefgh-1", "target_name": "moth"}),
+		"Scam / money · (deleted) abcdefgh reported moth")
+
+
+func test_actions_close_the_report() -> void:
+	var api := FakeApi.new()
+	var s := ModToolsScreen.new()
+	s.api = api
+	add_child(s)
+	await get_tree().process_frame
+	assert_eq(s.reports.size(), 2)
+	await s.restrict("r1", MOTH, "all", 0, "underage")
+	await s.warn("r2", MOTH, "scam")
+	assert_eq(api.calls, [["ban", MOTH, "all", 0, "underage", "r1"], ["resolve", "r1", "action_taken"],
+		["warn", MOTH, "scam"], ["resolve", "r2", "action_taken"]])
+	s.tab = ModToolsScreen.Tab.APPEALS
+	await s.reload()
+	await s.decide("ap1", "overturn")
+	assert_eq(api.calls.back(), ["appeal", "ap1", "overturn"])
+	s.free()
+
+
+func test_non_admins_see_the_server_answer() -> void:
+	var api := FakeApi.new()
+	api.admin = false
+	var s := ModToolsScreen.new()
+	s.api = api
+	add_child(s)
+	await get_tree().process_frame
+	assert_eq(s._message.text, "Admins only.")
+	s.free()

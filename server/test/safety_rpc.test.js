@@ -17,7 +17,8 @@ const store = {};
 const k = (o) => o.collection + "/" + o.userId + "/" + o.key;
 let n = 0;
 const nk = {
-  storageRead: (keys) => keys.filter((x) => store[k(x)]).map((x) => ({ value: JSON.parse(JSON.stringify(store[k(x)].value)) })),
+  storageRead: (keys) => keys.filter((x) => store[k(x)]).map((x) => ({ collection: x.collection, key: x.key, userId: x.userId,
+    value: JSON.parse(JSON.stringify(store[k(x)].value)) })),
   storageWrite: (objs) => objs.forEach((o) => { store[k(o)] = JSON.parse(JSON.stringify(o)); }),
   storageList: () => ({ objects: [] }),
   uuidv4: () => "aaaaaaaa-0000-0000-0000-" + String(++n).padStart(12, "0"),
@@ -79,6 +80,12 @@ test("underage reports are urgent (SAF-013)", () => {
   const r = call("report_player", C, { target: B, category: "underage" });
   assert.strictEqual(store["reports/00000000-0000-0000-0000-000000000000/" + r.id].value.priority, "urgent");
   assert.ok(warnings.some((w) => String(w[0]).indexOf("URGENT") >= 0));
+});
+test("a second player's underage report pauses social features at once, not gameplay (SAF-013, D-120)", () => {
+  assert.strictEqual(sandbox.hasBan(nk, B, "chat"), false, "one report alone doesn't");
+  call("report_player", "66666666-6666-6666-6666-666666666666", { target: B, category: "underage" });   // a different player
+  assert.strictEqual(sandbox.hasBan(nk, B, "chat"), true);
+  assert.strictEqual(sandbox.hasBan(nk, B, "matchmaking"), false);
 });
 test("report spam is limited per day", () => {
   const D = "44444444-4444-4444-4444-4444444444";

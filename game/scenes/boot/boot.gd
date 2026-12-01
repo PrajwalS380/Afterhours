@@ -493,6 +493,12 @@ func open_more() -> Control:
 		OS.get_model_name(), OS.get_name()], 16, UiKit.MUTED))
 	body.add_child(UiKit.button("G1 tests: look test + art corner", 20, func() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://game/scenes/look_test/look_test.tscn")))
+	if _username != "":
+		body.add_child(UiKit.button("Moderator tools (team only)", 20, func() -> void:
+			var m := ModToolsScreen.new()
+			m.api = api
+			add_child(m)
+			m.closed.connect(m.queue_free)))
 	_connect_button = UiKit.button("Connect to dev server", 20, _on_connect_pressed)
 	body.add_child(_connect_button)
 	(p.back as Button).pressed.connect(_close_page)
