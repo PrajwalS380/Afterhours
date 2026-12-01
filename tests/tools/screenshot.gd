@@ -49,7 +49,23 @@ func _ready() -> void:
 	_save(out.path_join(view + "_walked.png"))
 	if str(args.get("scenario", "")) == "shoot":
 		await _shoot(range_scene, out, view)
+	if str(args.get("scenario", "")) == "hud":
+		await _hud_editor(range_scene, out)
 	get_tree().quit()
+
+
+## The button layout editor (CBT-010) with CROUCH selected and moved.
+func _hud_editor(range_scene: Node, out: String) -> void:
+	range_scene._open_settings()
+	await _frames(5)
+	var editor: HudEditor = range_scene._settings.open_hud_editor()
+	await _frames(2)
+	editor.select("crouch")
+	editor.move_selected_to(get_viewport().get_visible_rect().size * Vector2(0.75, 0.75))
+	editor._size_slider.value = 1.3
+	await _frames(5)
+	_save(out.path_join("hud_editor.png"))
+	editor.cancel()
 
 
 ## Shoots the 25 m dummy: once from the hip (TPP/FPP), once aiming down sights mid-burst.

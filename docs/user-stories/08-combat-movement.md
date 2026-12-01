@@ -61,7 +61,7 @@ As a player, I want flashes, smokes, frags and breach charges so that I can outp
 As a mobile player, I want to rearrange and resize buttons so that controls fit my hands.
 - Priority: P0 · Stage: 1
 - AC:
-  - Drag/resize/opacity per button; 3 saved layouts; reset to default. *(Step 1.1: multitouch joystick with sprint lock, drag-to-look, Jump/Crouch/View/Menu buttons from a layout table; editing and saved layouts follow.)*
+  - Drag/resize/opacity per button; 3 saved layouts; reset to default. *(Step 1.1: multitouch joystick with sprint lock, drag-to-look, Jump/Crouch/View/Menu buttons from a layout table; editing and saved layouts follow. Step 1.8b: done — Settings → "Customize buttons": drag any button (contextual ones too), Size and Opacity sliders, Layout 1/2/3, Reset, Save/Cancel (D-42).)*
 
 ### CBT-011 — Gyroscope aiming
 As a player, I want gyro aim so that I can aim precisely like in other mobile shooters.
