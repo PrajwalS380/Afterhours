@@ -38,6 +38,18 @@ func test_ban_text_in_plain_words() -> void:
 		"Playing online restricted until 2026-12-03 · Under review")
 
 
+func test_leaver_lines() -> void:
+	assert_eq(AccountScreen.leaver_lines({}), [])
+	assert_eq(AccountScreen.leaver_lines({"leaver": {"strikes": 0, "warning": false}}), [])
+	assert_eq(AccountScreen.leaver_lines({"leaver": {"strikes": 1, "warning": true}}),
+		["Heads up: you left 1 recent match early. Leaving again means a short wait before you can play online."])
+	assert_eq(AccountScreen.leaver_lines({"matchmaking": {"blocked": true, "reason": "leaver",
+		"message": "You left recent matches early, so you can queue again in 5 minutes."}, "leaver": {"strikes": 2}}),
+		["Playing online: You left recent matches early, so you can queue again in 5 minutes."])
+	assert_eq(AccountScreen.leaver_lines({"matchmaking": {"blocked": true, "reason": "ban", "message": "x"}}), [],
+		"moderator bans show with the other restrictions")
+
+
 func test_gate_lines() -> void:
 	assert_eq(AccountScreen.gate_lines({"dates": true, "share_numbers": false}),
 		["✓ Invite connections on dates", "Locked: Share phone numbers (both must agree)"])

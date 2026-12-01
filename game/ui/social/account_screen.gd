@@ -4,6 +4,7 @@ extends Control
 ##   • Your trust (TRU-002, Agent B's B-12): your Trust Level 0–5, what it unlocks and what gets you to the next one.
 ##     Only you can see it.
 ##   • Account notices (SAF-011, B-11): active restrictions and warnings, with an appeal for each restriction.
+##   • Playing online (MM-009, B-18): a short wait after leaving matches early, or a warning after the first time.
 ##   • Your data (ACC-010, B-17): download everything that's yours (once a day). Phones can't save files for apps
 ##     without extra permissions, so the copy goes to the clipboard (paste it into notes or an e-mail) and into the
 ##     app's own folder (T-39).
@@ -73,6 +74,8 @@ func _render() -> void:
 		_body.add_child(_ban_card(b))
 	for w in warnings:
 		_body.add_child(UiKit.label("Warning: %s" % str(w.get("reason", "")), 18, UiKit.WARN))
+	for line in leaver_lines(restrictions):
+		_body.add_child(UiKit.label(line, 18, UiKit.WARN))
 	# Your data
 	_body.add_child(UiKit.section("Your data"))
 	_body.add_child(UiKit.label("Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day.", 17, UiKit.MUTED))
@@ -86,6 +89,19 @@ static func gate_lines(gates: Dictionary) -> Array:
 		if gates.has(g):
 			out.append(("✓ " if gates[g] else "Locked: ") + GATE_NAMES[g])
 	return out
+
+
+## B-18: leaving matches early. A cool-down shows the server's message (it says when it ends); otherwise one
+## strike is a friendly warning. Moderator bans are shown with the other restrictions, so they're skipped here.
+static func leaver_lines(r: Dictionary) -> Array:
+	var mm: Dictionary = r.get("matchmaking", {}) if typeof(r.get("matchmaking")) == TYPE_DICTIONARY else {}
+	if mm.get("blocked", false) and str(mm.get("reason", "")) == "leaver":
+		return ["Playing online: " + str(mm.get("message", "a short wait"))]
+	var lv: Dictionary = r.get("leaver", {}) if typeof(r.get("leaver")) == TYPE_DICTIONARY else {}
+	var n := int(lv.get("strikes", 0))
+	if n > 0:
+		return ["Heads up: you left %d recent match%s early. Leaving again means a short wait before you can play online." % [n, "" if n == 1 else "es"]]
+	return []
 
 
 ## "Chat restricted until 3 Dec 2026 · Reason: spam" — plain words.

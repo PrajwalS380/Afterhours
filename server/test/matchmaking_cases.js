@@ -37,6 +37,16 @@ module.exports = function (sandbox, registered, logger) {
   [U.a1, U.a2, U.b1, U.b2, U.c1, U.c2, U.p1, U.p2].forEach(ready);
   hb("gs-a", "idle");
 
+  test("a player on a leaver cool-down is refused with when it ends (B-18, H-2)", () => {
+    const key = "social/" + U.c1 + "/leaver";
+    store[key] = { strikes: [{ at: Date.now() - 60000, kind: "left" }, { at: Date.now() - 60000, kind: "left" }] };
+    assert.throws(() => find(U.c1), /queue again in 4 minutes/);
+    store[key] = { strikes: [{ at: Date.now() - 60000, kind: "left" }] };
+    assert.strictEqual(typeof find(U.c1), "object", "one strike is only a warning");
+    registered.rpc.mm_cancel(player(U.c1), logger, nk, "");
+    delete store[key];
+  });
+
   test("a solo player waits in the queue while nobody fits", () => {
     const r = find(U.a1);
     assert.strictEqual(r.queued, true);
