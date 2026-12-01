@@ -53,7 +53,7 @@ func start_tutorial() -> TutorialGuide:
 
 func _process(_delta: float) -> void:
 	if _hud_label:
-		_hud_label.text = "%d FPS · %.1f m/s · %s%s · %s" % [
+		_hud_label.text = UiKit.t("%d FPS · %.1f m/s · %s%s · %s") % [
 			Engine.get_frames_per_second(), player.horizontal_speed(),
 			PlayerBody.Stance.keys()[player.stance], " · SPRINT" if player.is_sprinting else "",
 			rig.view_name()]

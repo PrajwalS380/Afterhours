@@ -7,6 +7,34 @@ msgstr ""
 msgid "$ COURIER"
 msgstr ""
 
+#: game/scenes/training/training_range.gd
+msgid "%d FPS · %.1f m/s · %s%s · %s"
+msgstr ""
+
+#: game/ui/combat_hud.gd
+msgid "%d dmg · %s · %.0f m%s"
+msgstr ""
+
+#: game/ui/social/reveal_screen.gd
+msgid "%s asked to swap numbers."
+msgstr ""
+
+#: game/ui/social/reveal_screen.gd
+msgid "%s would like to share more. Pick a higher level below if you're comfortable."
+msgstr ""
+
+#: game/ui/social/match_history_screen.gd
+msgid "%s · with:"
+msgstr ""
+
+#: game/ui/social/challenges_screen.gd
+msgid "+%d coins"
+msgstr ""
+
+#: game/ui/social/store_screen.gd
+msgid "+%d coins. Come back tomorrow for more."
+msgstr ""
+
 #: game/scenes/boot/lobby_backdrop.gd
 msgid "AFTERHOURS"
 msgstr ""
@@ -25,6 +53,10 @@ msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
 msgid "AH-XXXX-XXXX"
+msgstr ""
+
+#: game/scenes/art_corner/art_corner.gd
+msgid "ART CORNER · %s · shot %d/%d: %s — take a screenshot now"
 msgstr ""
 
 #: game/scenes/art_corner/art_corner.gd
@@ -56,6 +88,10 @@ msgid "Alerts"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
+msgid "Alerts (%d)"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
 msgid "All challenges"
 msgstr ""
 
@@ -69,6 +105,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Appeal"
+msgstr ""
+
+#: game/ui/social/mod_tools_screen.gd
+msgid "Appeal against a %s restriction: “%s”"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -91,6 +131,10 @@ msgstr ""
 msgid "Back to menu"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Backend: %s — %s\nGame server: %s — %s"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
 msgstr ""
@@ -103,8 +147,28 @@ msgstr ""
 msgid "Block"
 msgstr ""
 
+#: game/ui/social/report_dialog.gd
+msgid "Block %s?"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "Boarding… %.1f s"
+msgstr ""
+
 #: game/ui/social/store_screen.gd
 msgid "Bought! It's yours to keep."
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Built: %s · Channel: %s · Device: %s · %s"
+msgstr ""
+
+#: game/ui/social/store_screen.gd
+msgid "Buy · %d"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "Calling %s back… %.1f s"
 msgstr ""
 
 #: game/ui/social/report_dialog.gd game/ui/social/store_screen.gd
@@ -119,6 +183,10 @@ msgstr ""
 msgid "Change username"
 msgstr ""
 
+#: game/ui/social/memory_book_screen.gd
+msgid "Chemistry %d%% · %d matches · %d extractions together"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Choose a mode"
 msgstr ""
@@ -129,6 +197,14 @@ msgstr ""
 
 #: game/ui/social/events_screen.gd
 msgid "Claimed: "
+msgstr ""
+
+#: game/ui/social/challenges_screen.gd
+msgid "Coins from challenges today: %d of %d"
+msgstr ""
+
+#: game/ui/social/store_screen.gd
+msgid "Confirm %d"
 msgstr ""
 
 #: game/ui/social/discovery_screen.gd game/ui/social/player_card.gd
@@ -199,8 +275,16 @@ msgstr ""
 msgid "DELETE"
 msgstr ""
 
+#: game/ui/combat_hud.gd
+msgid "DOWNED — bleeding out in %d s%s"
+msgstr ""
+
 #: game/ui/social/store_screen.gd
 msgid "Daily coins"
+msgstr ""
+
+#: game/ui/social/dates_screen.gd
+msgid "Date ended%s. Take care."
 msgstr ""
 
 #: game/ui/social/player_card.gd
@@ -259,8 +343,24 @@ msgstr ""
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr ""
 
+#: game/scenes/practice/bot_practice.gd
+msgid "ELIMINATED — back in %d"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "ELIMINATED%s"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "EXTRACTED — $%d carried out%s"
+msgstr ""
+
 #: game/ui/social/invite_code_screen.gd
 msgid "Each code lets one friend in. Codes last 30 days."
+msgstr ""
+
+#: game/scenes/practice/bot_practice.gd
+msgid "Eliminations %d   ·   Deaths %d"
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
@@ -305,6 +405,10 @@ msgstr ""
 
 #: game/ui/social/player_card.gd
 msgid "History"
+msgstr ""
+
+#: game/ui/combat_hud.gd
+msgid "Hold REVIVE to help %s"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -363,6 +467,10 @@ msgstr ""
 msgid "Join the playtest"
 msgstr ""
 
+#: game/ui/social/profile_screen.gd
+msgid "Joined %s"
+msgstr ""
+
 #: game/ui/social/afterparty_screen.gd
 msgid "Joining…"
 msgstr ""
@@ -373,6 +481,14 @@ msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
 msgid "Keep restriction"
+msgstr ""
+
+#: game/scenes/look_test/look_test.gd
+msgid "LOOK TEST · %s · driving %d / %d m · %d FPS"
+msgstr ""
+
+#: game/scenes/look_test/look_test.gd
+msgid "LOOK TEST · %s · viewpoint %d/%d: %s — take a screenshot now"
 msgstr ""
 
 #: game/scenes/look_test/look_test.gd
@@ -419,6 +535,10 @@ msgstr ""
 msgid "Looks only — your hitbox and abilities are the same for everyone."
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "Make %s"
+msgstr ""
+
 #: game/ui/social/match_history_screen.gd game/ui/social/profile_screen.gd
 msgid "Match history"
 msgstr ""
@@ -433,6 +553,10 @@ msgstr ""
 
 #: game/ui/social/player_card.gd
 msgid "Message"
+msgstr ""
+
+#: game/ui/social/chat_screen.gd
+msgid "Message %s"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -481,6 +605,14 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
+msgstr ""
+
+#: game/ui/social/dates_screen.gd
+msgid "Next card (%d/%d)"
+msgstr ""
+
+#: game/ui/social/profile_screen.gd
+msgid "Next change on %s"
 msgstr ""
 
 #: game/ui/tutorial_guide.gd
@@ -547,6 +679,10 @@ msgstr ""
 msgid "Older matches"
 msgstr ""
 
+#: game/ui/social/dates_screen.gd
+msgid "On a date with %s"
+msgstr ""
+
 #: game/ui/social/after_match_screen.gd
 msgid "Only real players are shown — bots aren't."
 msgstr ""
@@ -565,6 +701,10 @@ msgstr ""
 
 #: game/ui/social/dates_screen.gd game/ui/social/notifications_screen.gd
 msgid "Open"
+msgstr ""
+
+#: game/ui/social/afterparty_screen.gd
+msgid "Open for %d:%02d more. Only real players who joined are here."
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -687,12 +827,20 @@ msgstr ""
 msgid "Report"
 msgstr ""
 
+#: game/ui/social/report_dialog.gd
+msgid "Report %s"
+msgstr ""
+
 #: game/ui/social/player_card.gd
 msgid "Reveal"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "Reveal · "
+msgstr ""
+
+#: game/ui/combat_hud.gd
+msgid "Reviving %s… %d%%"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
@@ -705,6 +853,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Saved."
+msgstr ""
+
+#: game/ui/social/chat_screen.gd
+msgid "Say hi to %s. Be kind — and never share money, OTPs or passwords."
 msgstr ""
 
 #: game/ui/social/chat_screen.gd
@@ -721,6 +873,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Send to the grievance officer"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Sent. Your reference is %s."
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -763,8 +919,16 @@ msgstr ""
 msgid "Stay here"
 msgstr ""
 
+#: game/ui/tutorial_guide.gd
+msgid "Step %d of %d"
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/ui/social/store_screen.gd
 msgid "Store"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Store · %d"
 msgstr ""
 
 #: game/ui/social/challenges_screen.gd
@@ -791,6 +955,14 @@ msgstr ""
 msgid "The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed."
 msgstr ""
 
+#: game/ui/social/reveal_screen.gd
+msgid "Their first name: %s"
+msgstr ""
+
+#: game/ui/social/reveal_screen.gd
+msgid "Their number: %s"
+msgstr ""
+
 #: game/ui/social/report_dialog.gd
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
 msgstr ""
@@ -811,6 +983,10 @@ msgstr ""
 msgid "Tick the box first: once shared, your number can't be taken back."
 msgstr ""
 
+#: game/ui/social/account_screen.gd
+msgid "To reach Level %d:"
+msgstr ""
+
 #: game/ui/social/challenges_screen.gd
 msgid "Today"
 msgstr ""
@@ -821,6 +997,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Trust & account"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Trust Level %d of 5"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -843,6 +1023,18 @@ msgstr ""
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
 msgstr ""
 
+#: game/ui/combat_hud.gd
+msgid "Using %s… %.1f s"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "Vault key… %.1f / %.0f s%s"
+msgstr ""
+
+#: game/ui/combat_hud.gd
+msgid "Vest %s · Helmet %s · Cash %d"
+msgstr ""
+
 #: game/ui/social/player_card.gd
 msgid "Vibe: "
 msgstr ""
@@ -863,6 +1055,10 @@ msgstr ""
 msgid "WEAPON RACK — stand close and tap PICK UP"
 msgstr ""
 
+#: game/modes/last_call/last_call.gd
+msgid "Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)"
+msgstr ""
+
 #: game/ui/social/after_match_screen.gd
 msgid "Waiting for the match report…"
 msgstr ""
@@ -877,6 +1073,10 @@ msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
 msgid "Warn"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Warning: %s"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -907,8 +1107,24 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
+#: game/ui/social/reveal_screen.gd
+msgid "You asked for Level %d — waiting for %s."
+msgstr ""
+
 #: game/ui/social/party_screen.gd
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
+msgstr ""
+
+#: game/ui/social/reveal_screen.gd
+msgid "You share Level %d: %s"
+msgstr ""
+
+#: game/ui/social/afterparty_screen.gd
+msgid "You vouched: %s"
+msgstr ""
+
+#: game/ui/social/after_match_screen.gd
+msgid "You vouched: %s ✓"
 msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
@@ -928,7 +1144,15 @@ msgid "Your age"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
+msgid "Your appeal: %s"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
 msgid "Your data"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Your data (%d KB) is copied — paste it into notes or an e-mail to keep it."
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
@@ -981,5 +1205,9 @@ msgstr ""
 
 #: game/ui/social/chat_screen.gd
 msgid "⚠ This looks like a request for money or payments. Never send money to people you met in the game."
+msgstr ""
+
+#: game/ui/social/username_picker.gd
+msgid "✓ %s is free"
 msgstr ""
 

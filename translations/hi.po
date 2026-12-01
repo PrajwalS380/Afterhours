@@ -7,6 +7,27 @@ msgstr ""
 msgid "$ COURIER"
 msgstr ""
 
+msgid "%d FPS · %.1f m/s · %s%s · %s"
+msgstr ""
+
+msgid "%d dmg · %s · %.0f m%s"
+msgstr ""
+
+msgid "%s asked to swap numbers."
+msgstr ""
+
+msgid "%s would like to share more. Pick a higher level below if you're comfortable."
+msgstr ""
+
+msgid "%s · with:"
+msgstr ""
+
+msgid "+%d coins"
+msgstr ""
+
+msgid "+%d coins. Come back tomorrow for more."
+msgstr ""
+
 msgid "AFTERHOURS"
 msgstr ""
 
@@ -20,6 +41,9 @@ msgid "AFTERHOURS is only for people aged 18 and over."
 msgstr ""
 
 msgid "AH-XXXX-XXXX"
+msgstr ""
+
+msgid "ART CORNER · %s · shot %d/%d: %s — take a screenshot now"
 msgstr ""
 
 msgid "ART CORNER · done — free look: the camera slowly circles the street"
@@ -43,6 +67,9 @@ msgstr ""
 msgid "Alerts"
 msgstr "अलर्ट"
 
+msgid "Alerts (%d)"
+msgstr ""
+
 msgid "All challenges"
 msgstr ""
 
@@ -53,6 +80,9 @@ msgid "Anything else we should know? (optional)"
 msgstr ""
 
 msgid "Appeal"
+msgstr ""
+
+msgid "Appeal against a %s restriction: “%s”"
 msgstr ""
 
 msgid "Appeal sent. A person on our team will look at it."
@@ -70,6 +100,9 @@ msgstr ""
 msgid "Back to menu"
 msgstr ""
 
+msgid "Backend: %s — %s\nGame server: %s — %s"
+msgstr ""
+
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
 msgstr ""
 
@@ -79,7 +112,22 @@ msgstr ""
 msgid "Block"
 msgstr ""
 
+msgid "Block %s?"
+msgstr ""
+
+msgid "Boarding… %.1f s"
+msgstr ""
+
 msgid "Bought! It's yours to keep."
+msgstr ""
+
+msgid "Built: %s · Channel: %s · Device: %s · %s"
+msgstr ""
+
+msgid "Buy · %d"
+msgstr ""
+
+msgid "Calling %s back… %.1f s"
 msgstr ""
 
 msgid "Cancel"
@@ -91,6 +139,9 @@ msgstr ""
 msgid "Change username"
 msgstr ""
 
+msgid "Chemistry %d%% · %d matches · %d extractions together"
+msgstr ""
+
 msgid "Choose a mode"
 msgstr ""
 
@@ -98,6 +149,12 @@ msgid "Claim"
 msgstr ""
 
 msgid "Claimed: "
+msgstr ""
+
+msgid "Coins from challenges today: %d of %d"
+msgstr ""
+
+msgid "Confirm %d"
 msgstr ""
 
 msgid "Connect"
@@ -151,7 +208,13 @@ msgstr ""
 msgid "DELETE"
 msgstr ""
 
+msgid "DOWNED — bleeding out in %d s%s"
+msgstr ""
+
 msgid "Daily coins"
+msgstr ""
+
+msgid "Date ended%s. Take care."
 msgstr ""
 
 msgid "Date invite sent. It lasts 24 hours."
@@ -196,7 +259,19 @@ msgstr ""
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr ""
 
+msgid "ELIMINATED — back in %d"
+msgstr ""
+
+msgid "ELIMINATED%s"
+msgstr ""
+
+msgid "EXTRACTED — $%d carried out%s"
+msgstr ""
+
 msgid "Each code lets one friend in. Codes last 30 days."
+msgstr ""
+
+msgid "Eliminations %d   ·   Deaths %d"
 msgstr ""
 
 msgid "End & block"
@@ -230,6 +305,9 @@ msgid "Hide it"
 msgstr ""
 
 msgid "History"
+msgstr ""
+
+msgid "Hold REVIVE to help %s"
 msgstr ""
 
 msgid "How much do you want to share?"
@@ -274,6 +352,9 @@ msgstr ""
 msgid "Join the playtest"
 msgstr ""
 
+msgid "Joined %s"
+msgstr ""
+
 msgid "Joining…"
 msgstr ""
 
@@ -281,6 +362,12 @@ msgid "Just you so far. Others from the match can still join."
 msgstr ""
 
 msgid "Keep restriction"
+msgstr ""
+
+msgid "LOOK TEST · %s · driving %d / %d m · %d FPS"
+msgstr ""
+
+msgid "LOOK TEST · %s · viewpoint %d/%d: %s — take a screenshot now"
 msgstr ""
 
 msgid "LOOK TEST · done"
@@ -316,6 +403,9 @@ msgstr ""
 msgid "Looks only — your hitbox and abilities are the same for everyone."
 msgstr ""
 
+msgid "Make %s"
+msgstr ""
+
 msgid "Match history"
 msgstr ""
 
@@ -326,6 +416,9 @@ msgid "Memory Book"
 msgstr ""
 
 msgid "Message"
+msgstr ""
+
+msgid "Message %s"
 msgstr ""
 
 msgid "Message your crew"
@@ -362,6 +455,12 @@ msgid "NO POWER — get out of this sector"
 msgstr ""
 
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
+msgstr ""
+
+msgid "Next card (%d/%d)"
+msgstr ""
+
+msgid "Next change on %s"
 msgstr ""
 
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
@@ -412,6 +511,9 @@ msgstr ""
 msgid "Older matches"
 msgstr ""
 
+msgid "On a date with %s"
+msgstr ""
+
 msgid "Only real players are shown — bots aren't."
 msgstr ""
 
@@ -425,6 +527,9 @@ msgid "Only you can see this. It grows as you play fairly and people vouch for y
 msgstr ""
 
 msgid "Open"
+msgstr ""
+
+msgid "Open for %d:%02d more. Only real players who joined are here."
 msgstr ""
 
 msgid "Optional (ACC-005)"
@@ -517,10 +622,16 @@ msgstr ""
 msgid "Report"
 msgstr ""
 
+msgid "Report %s"
+msgstr ""
+
 msgid "Reveal"
 msgstr ""
 
 msgid "Reveal · "
+msgstr ""
+
+msgid "Reviving %s… %d%%"
 msgstr ""
 
 msgid "Save"
@@ -530,6 +641,9 @@ msgid "Save look"
 msgstr ""
 
 msgid "Saved."
+msgstr ""
+
+msgid "Say hi to %s. Be kind — and never share money, OTPs or passwords."
 msgstr ""
 
 msgid "Seen"
@@ -542,6 +656,9 @@ msgid "Send me news about AFTERHOURS"
 msgstr ""
 
 msgid "Send to the grievance officer"
+msgstr ""
+
+msgid "Sent. Your reference is %s."
 msgstr ""
 
 msgid "Share anonymous usage statistics"
@@ -574,8 +691,14 @@ msgstr ""
 msgid "Stay here"
 msgstr ""
 
+msgid "Step %d of %d"
+msgstr ""
+
 msgid "Store"
 msgstr "स्टोर"
+
+msgid "Store · %d"
+msgstr ""
 
 msgid "Swap"
 msgstr ""
@@ -595,6 +718,12 @@ msgstr ""
 msgid "The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed."
 msgstr ""
 
+msgid "Their first name: %s"
+msgstr ""
+
+msgid "Their number: %s"
+msgstr ""
+
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
 msgstr ""
 
@@ -610,6 +739,9 @@ msgstr ""
 msgid "Tick the box first: once shared, your number can't be taken back."
 msgstr ""
 
+msgid "To reach Level %d:"
+msgstr ""
+
 msgid "Today"
 msgstr ""
 
@@ -617,6 +749,9 @@ msgid "Today's challenges"
 msgstr ""
 
 msgid "Trust & account"
+msgstr ""
+
+msgid "Trust Level %d of 5"
 msgstr ""
 
 msgid "Trust and your data"
@@ -634,6 +769,15 @@ msgstr ""
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
 msgstr ""
 
+msgid "Using %s… %.1f s"
+msgstr ""
+
+msgid "Vault key… %.1f / %.0f s%s"
+msgstr ""
+
+msgid "Vest %s · Helmet %s · Cash %d"
+msgstr ""
+
 msgid "Vibe: "
 msgstr ""
 
@@ -649,6 +793,9 @@ msgstr ""
 msgid "WEAPON RACK — stand close and tap PICK UP"
 msgstr ""
 
+msgid "Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)"
+msgstr ""
+
 msgid "Waiting for the match report…"
 msgstr ""
 
@@ -659,6 +806,9 @@ msgid "Waiting for your partner to join…"
 msgstr ""
 
 msgid "Warn"
+msgstr ""
+
+msgid "Warning: %s"
 msgstr ""
 
 msgid "What happened? (10 to 2,000 characters)"
@@ -682,7 +832,19 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
+msgid "You asked for Level %d — waiting for %s."
+msgstr ""
+
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
+msgstr ""
+
+msgid "You share Level %d: %s"
+msgstr ""
+
+msgid "You vouched: %s"
+msgstr ""
+
+msgid "You vouched: %s ✓"
 msgstr ""
 
 msgid "You're in. Welcome!"
@@ -697,7 +859,13 @@ msgstr ""
 msgid "Your age"
 msgstr ""
 
+msgid "Your appeal: %s"
+msgstr ""
+
 msgid "Your data"
+msgstr ""
+
+msgid "Your data (%d KB) is copied — paste it into notes or an e-mail to keep it."
 msgstr ""
 
 msgid "Your dates"
@@ -737,5 +905,8 @@ msgid "⚠ Looks like a request for money. Never send money to people you met in
 msgstr ""
 
 msgid "⚠ This looks like a request for money or payments. Never send money to people you met in the game."
+msgstr ""
+
+msgid "✓ %s is free"
 msgstr ""
 

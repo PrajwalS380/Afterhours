@@ -327,7 +327,7 @@ func _load_coins() -> void:
 
 func _show_coins(coins: int) -> void:
 	if is_instance_valid(_store_button):
-		_store_button.text = "Store · %d" % coins
+		_store_button.text = UiKit.t("Store · %d") % coins
 
 
 func open_store() -> StoreScreen:
@@ -427,7 +427,7 @@ func refresh_alerts() -> void:
 	var r: Dictionary = await api.notifications_list()
 	if r.ok:
 		var unread := int(r.data.get("unread", 0))
-		_alerts_button.text = "Alerts (%d)" % unread if unread > 0 else "Alerts"
+		_alerts_button.text = UiKit.t("Alerts (%d)") % unread if unread > 0 else "Alerts"
 		_alerts_button.add_theme_color_override("font_color", COLOR_NEON if unread > 0 else COLOR_TEXT)
 
 
@@ -603,7 +603,7 @@ func open_more() -> Control:
 	var p := UiKit.page("More")
 	var body: VBoxContainer = p.body
 	body.add_child(UiKit.label("Dev build  " + build_summary(), 18, UiKit.MUTED))
-	body.add_child(UiKit.label("Built: %s · Channel: %s · Device: %s · %s" % [BuildInfo.BUILT_AT, BuildInfo.CHANNEL,
+	body.add_child(UiKit.label(UiKit.t("Built: %s · Channel: %s · Device: %s · %s") % [BuildInfo.BUILT_AT, BuildInfo.CHANNEL,
 		OS.get_model_name(), OS.get_name()], 16, UiKit.MUTED))
 	body.add_child(UiKit.button("G1 tests: look test + art corner", 20, func() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://game/scenes/look_test/look_test.tscn")))
@@ -683,7 +683,7 @@ func _on_status_changed(_status: int, _message: String) -> void:
 
 
 func _refresh_status() -> void:
-	_status_label.text = "Backend: %s — %s\nGame server: %s — %s" % [
+	_status_label.text = UiKit.t("Backend: %s — %s\nGame server: %s — %s") % [
 		BackendService.status_name(), BackendService.status_message,
 		NetService.status_name(), NetService.status_message,
 	]

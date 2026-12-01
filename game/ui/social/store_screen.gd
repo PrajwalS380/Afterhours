@@ -95,12 +95,12 @@ func _row(it: Dictionary) -> Control:
 	if owned.has(id):
 		row.add_child(UiKit.label("Owned ✓", 19, UiKit.OK))
 	elif confirming == id:
-		row.add_child(UiKit.button("Confirm %d" % price, 19, func() -> void: await buy(id)))
+		row.add_child(UiKit.button(UiKit.t("Confirm %d") % price, 19, func() -> void: await buy(id)))
 		row.add_child(UiKit.button("Cancel", 19, func() -> void:
 			confirming = ""
 			_render()))
 	else:
-		var b := UiKit.button("Buy · %d" % price, 19, func() -> void:
+		var b := UiKit.button(UiKit.t("Buy · %d") % price, 19, func() -> void:
 			confirming = id
 			_render())
 		b.disabled = price > balance
@@ -127,5 +127,5 @@ func claim_daily() -> void:
 		UiKit.set_message(_message, r.error, UiKit.WARN)
 		return
 	_set_balance(int(r.data.get("balance", balance)))
-	UiKit.set_message(_message, "+%d coins. Come back tomorrow for more." % int(r.data.get("added", 0)), UiKit.OK)
+	UiKit.set_message(_message, UiKit.t("+%d coins. Come back tomorrow for more.") % int(r.data.get("added", 0)), UiKit.OK)
 	_render()

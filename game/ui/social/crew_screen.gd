@@ -160,7 +160,7 @@ func _render_members() -> void:
 			continue
 		if str(crew.my_role) == "leader":
 			var to := "member" if role == "officer" else "officer"
-			row.add_child(UiKit.button("Make %s" % to, 16, func() -> void: await set_role(uid, to)))
+			row.add_child(UiKit.button(UiKit.t("Make %s") % to, 16, func() -> void: await set_role(uid, to)))
 		if str(crew.my_role) == "leader" or role == "member":
 			row.add_child(UiKit.button("Remove", 16, func() -> void: await kick(uid)))
 	if is_officer():

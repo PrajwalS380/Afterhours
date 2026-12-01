@@ -69,7 +69,7 @@ func check_now() -> void:
 	elif r.data.get("available", false):
 		_available = true
 		_save.disabled = false
-		UiKit.set_message(_status, "✓ %s is free" % name, UiKit.OK)
+		UiKit.set_message(_status, UiKit.t("✓ %s is free") % name, UiKit.OK)
 	else:
 		UiKit.set_message(_status, str(r.data.get("message", "That name can't be used.")), UiKit.BAD)
 

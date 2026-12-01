@@ -47,6 +47,10 @@ def collect():
                 for p in PATTERNS:
                     for m in p.finditer(line):
                         s = m.group(1)
+                        explicit = p.pattern.startswith("UiKit") or p.pattern.startswith("\\btr")
+                        if explicit and re.search(r"[A-Za-z]{2}", s):
+                            found.setdefault(s, []).append("%s:%d" % (rel, n))   # tr()/UiKit.t(): translated even with %
+                            continue
                         target = found if wanted(s) else (formatted if "%" in s and re.search(r"[A-Za-z]{2}", s) else None)
                         if target is not None:
                             target.setdefault(s, []).append("%s:%d" % (rel, n))

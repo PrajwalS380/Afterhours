@@ -115,7 +115,7 @@ func _appeal_card(a: Dictionary) -> Control:
 	var card := UiKit.card()
 	var col := VBoxContainer.new()
 	card.add_child(col)
-	col.add_child(UiKit.label("Appeal against a %s restriction: “%s”" % [str(a.get("feature", "")), str(a.get("text", ""))], 19, UiKit.TEXT))
+	col.add_child(UiKit.label(UiKit.t("Appeal against a %s restriction: “%s”") % [str(a.get("feature", "")), str(a.get("text", ""))], 19, UiKit.TEXT))
 	var id := str(a.get("id", ""))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)

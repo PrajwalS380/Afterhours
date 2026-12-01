@@ -67,7 +67,7 @@ func _row(m: Dictionary) -> Control:
 	var mates: Array = m.get("teammates", [])
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 6)
-	line.add_child(UiKit.label("%s · with:" % ConnectionsScreen._ago(int(m.get("at", 0))), 16, UiKit.MUTED))
+	line.add_child(UiKit.label(UiKit.t("%s · with:") % ConnectionsScreen._ago(int(m.get("at", 0))), 16, UiKit.MUTED))
 	if mates.is_empty():
 		line.add_child(UiKit.label("a bot partner", 16, UiKit.MUTED))
 	for t in mates:

@@ -97,12 +97,12 @@ func _measure_tier(t: int) -> Dictionary:
 		if elapsed > WARMUP * (0.25 if quick else 1.0):
 			frames.append(get_process_delta_time() * 1000.0)
 			draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
-		_label.text = "LOOK TEST · %s · driving %d / %d m · %d FPS" % [name, int(dist), int(route_len), Engine.get_frames_per_second()]
+		_label.text = UiKit.t("LOOK TEST · %s · driving %d / %d m · %d FPS") % [name, int(dist), int(route_len), Engine.get_frames_per_second()]
 	for i in VIEWS.size():
 		var v: Array = VIEWS[i]
 		_cam.global_position = v[0]
 		_cam.look_at(v[1])
-		_label.text = "LOOK TEST · %s · viewpoint %d/%d: %s — take a screenshot now" % [name, i + 1, VIEWS.size(), v[2]]
+		_label.text = UiKit.t("LOOK TEST · %s · viewpoint %d/%d: %s — take a screenshot now") % [name, i + 1, VIEWS.size(), v[2]]
 		var hold := 0.0
 		while hold < HOLD * (0.1 if quick else 1.0):
 			await tree.process_frame
