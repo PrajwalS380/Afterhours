@@ -19,12 +19,16 @@ func _ready() -> void:
 		return
 	if token == "true":
 		token = ""
-	var err := NetService.start_server(port, match_id, token)
+	var dtls := not args.has("no-dtls")   # --no-dtls: unencrypted, for local experiments only
+	var err := NetService.start_server(port, match_id, token, dtls)
 	if err != OK:
 		printerr("SERVER FAILED: ", NetService.status_message)
 		get_tree().quit(1)
 		return
-	print("SERVER READY port=%d match=%s" % [port, match_id])
+	# The certificate is public (it's what phones check the server against); tests read it from this line.
+	if dtls:
+		print("SERVER CERT ", Marshalls.utf8_to_base64(NetService.server_cert_pem))
+	print("SERVER READY port=%d match=%s encrypted=%s" % [port, match_id, dtls])
 	# Host an online LAST CALL match (Step 1.7). --humans: players to wait for; --lobby-wait: seconds.
 	var host := ServerMatch.new()
 	host.humans_expected = int(args.get("humans", 2))

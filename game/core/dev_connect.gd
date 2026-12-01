@@ -15,7 +15,8 @@ static func run() -> String:
 	if typeof(info) != TYPE_DICTIONARY or not info.has("host"):
 		return "No game server is free right now — try again in a moment."
 	for attempt in ATTEMPTS:
-		var err := NetService.connect_to_server(str(info["host"]), int(info.get("port", 7777)), str(info.get("token", "")))
+		var err := NetService.connect_to_server(str(info["host"]), int(info.get("port", 7777)), str(info.get("token", "")),
+			str(info.get("cert", "")))
 		if err != OK:
 			return NetService.status_message
 		while NetService.status == NetService.Status.CONNECTING:

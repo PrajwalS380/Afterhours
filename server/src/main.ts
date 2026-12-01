@@ -61,6 +61,12 @@ const MAX_HUMANS = 12;
 interface GameServer {
   id: string; host: string; port: number; state: string; players: number; lastSeen: number;
   token?: string; seed?: number; assigned?: number; humansExpected?: number;
+  cert?: string;   // the server's DTLS certificate (public); phones accept only this one (T-32)
+}
+
+function validCert(c: unknown): string {
+  const pem = String(c || "");
+  return pem.indexOf("-----BEGIN CERTIFICATE-----") === 0 && pem.length < 4096 ? pem : "";
 }
 
 function readServer(nk: nkruntime.Nakama, id: string): GameServer | null {
@@ -85,7 +91,7 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
   const prev = readServer(nk, hb.id);
   const s: GameServer = {
     id: hb.id, host: String(hb.host || ""), port: Number(hb.port || 7777), state: String(hb.state || "idle"),
-    players: Number(hb.players || 0), lastSeen: now,
+    players: Number(hb.players || 0), lastSeen: now, cert: validCert(hb.cert),
   };
   // A fresh process (state idle, 0 players) forgets any old assignment.
   if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
@@ -127,5 +133,5 @@ function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     logger.warn("find_match: no game server free (%s known)", String(servers.length));
     throw Error("No game server is free right now — try again in a moment.");
   }
-  return JSON.stringify({ host: pick.host, port: pick.port, token: pick.token });
+  return JSON.stringify({ host: pick.host, port: pick.port, token: pick.token, cert: pick.cert || "" });
 }

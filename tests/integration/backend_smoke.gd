@@ -14,7 +14,9 @@ var _done := false
 func _ready() -> void:
 	var args := Cmdline.current()
 	get_tree().create_timer(TIMEOUT_S).timeout.connect(func() -> void: _finish(false, "timed out (backend: %s / net: %s)" % [BackendService.status_message, NetService.status_message]))
-	EventBus.net_latency_changed.connect(func(ms: int) -> void: _finish(true, "signed in as %s, game server ping %d ms" % [BackendService.user_id, ms]))
+	# Must be encrypted: find_match hands over the server's certificate (DTLS, T-32).
+	EventBus.net_latency_changed.connect(func(ms: int) -> void: _finish(NetService.encrypted,
+		"signed in as %s, game server ping %d ms, encrypted=%s" % [BackendService.user_id, ms, NetService.encrypted]))
 	BackendService.configure(str(args.get("backend", "http://127.0.0.1:80")))
 	var problem: String = await DevConnect.run()
 	if not problem.is_empty():

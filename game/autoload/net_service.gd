@@ -16,10 +16,15 @@ const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 16          # 12 players + spare slots for reconnects
 const AUTH_TIMEOUT_S := 5.0
 const CONNECT_TIMEOUT_S := 8.0
+## Game traffic is encrypted with DTLS (T-32). Each server process makes its own certificate; phones get it
+## from find_match over HTTPS and accept only that exact one, so nobody can read or fake the traffic.
+const CERT_NAME := "afterhours-gs"
 const PING_INTERVAL_S := 1.0
 
 const BuildInfo := preload("res://game/core/build_info.gd")
 
+var server_cert_pem := ""            ## server: this process's DTLS certificate (public; sent to the allocator)
+var encrypted := false               ## client: this connection uses DTLS
 var status: Status = Status.NOT_CONFIGURED
 var status_message := "Not connected."
 var is_server := false
@@ -74,7 +79,7 @@ static func is_server_mode() -> bool:
 
 # ---------------------------------------------------------------- server side
 
-func start_server(port: int, new_match_id: String, token: String) -> Error:
+func start_server(port: int, new_match_id: String, token: String, dtls := true) -> Error:
 	is_server = true
 	match_id = new_match_id
 	_token = token
@@ -83,6 +88,17 @@ func start_server(port: int, new_match_id: String, token: String) -> Error:
 	if err != OK:
 		_set_status(Status.FAILED, "Could not open UDP port %d (error %d)." % [port, err])
 		return err
+	server_cert_pem = ""
+	if dtls:
+		var crypto := Crypto.new()
+		var key := crypto.generate_rsa(2048)
+		var cert := crypto.generate_self_signed_certificate(key, "CN=%s,O=AFTERHOURS,C=IN" % CERT_NAME,
+			"20260101000000", "20360101000000")
+		err = peer.host.dtls_server_setup(TLSOptions.server(key, cert))
+		if err != OK:
+			_set_status(Status.FAILED, "Could not start encryption (error %d)." % err)
+			return err
+		server_cert_pem = cert.save_to_string()
 	var scene_mp := _scene_multiplayer()
 	scene_mp.server_relay = false
 	scene_mp.auth_timeout = AUTH_TIMEOUT_S
@@ -134,7 +150,19 @@ func set_match_token(new_token: String) -> void:
 
 # ---------------------------------------------------------------- client side
 
-func connect_to_server(host: String, port: int, token: String) -> Error:
+## Test tools: the server certificate from `--cert-b64` (as printed by the server), or a freshly made
+## unrelated one with `--wrong-cert` (must be refused).
+static func cert_from_args(args: Dictionary) -> String:
+	if args.has("wrong-cert"):
+		var crypto := Crypto.new()
+		var key := crypto.generate_rsa(2048)
+		return crypto.generate_self_signed_certificate(key, "CN=%s,O=AFTERHOURS,C=IN" % CERT_NAME).save_to_string()
+	var b64 := str(args.get("cert-b64", ""))
+	return Marshalls.base64_to_utf8(b64) if b64 != "" and b64 != "true" else ""
+
+
+## `cert_pem`: the server's certificate from find_match. Empty = unencrypted (old servers, local tests only).
+func connect_to_server(host: String, port: int, token: String, cert_pem := "") -> Error:
 	disconnect_from_server()
 	is_server = false
 	_token = token
@@ -143,6 +171,16 @@ func connect_to_server(host: String, port: int, token: String) -> Error:
 	if err != OK:
 		_set_status(Status.FAILED, "Could not start connection (error %d)." % err)
 		return err
+	encrypted = cert_pem != ""
+	if encrypted:
+		var cert := X509Certificate.new()
+		err = cert.load_from_string(cert_pem)
+		if err == OK:
+			err = peer.host.dtls_client_setup(CERT_NAME, TLSOptions.client(cert, CERT_NAME))
+		if err != OK:
+			peer.close()
+			_set_status(Status.FAILED, "The game server's certificate is not valid (error %d)." % err)
+			return err
 	var scene_mp := _scene_multiplayer()
 	scene_mp.auth_timeout = AUTH_TIMEOUT_S
 	scene_mp.auth_callback = _client_auth

@@ -7,8 +7,12 @@ set -euo pipefail
 #  - "not expect to not find the most reachable polygons": Godot's navigation prints this when a bot asks
 #    for a path to a spot on a disconnected island of the nav mesh (e.g. a container roof); the bot then
 #    walks straight instead. Timing-dependent, so it appears on some machines only.
+#  - ALLOW_TLS_ERRORS=1 (only the server test that deliberately connects with a fake certificate or without
+#    encryption): the engine logs each refused DTLS handshake. Everywhere else they still fail the build.
 ALLOW="It's not expect to not find the most reachable polygons"
-if grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Cannot open file|^ERROR:" "$1" | grep -vF "$ALLOW"; then
+TLS_ALLOW="^$"
+if [[ "${ALLOW_TLS_ERRORS:-0}" == "1" ]]; then TLS_ALLOW="TLS handshake error|mbedtls error"; fi
+if grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Cannot open file|^ERROR:" "$1" | grep -vF "$ALLOW" | grep -vE "$TLS_ALLOW"; then
   echo "::error::Godot reported script errors (see lines above)."
   exit 1
 fi

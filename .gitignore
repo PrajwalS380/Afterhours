@@ -20,3 +20,4 @@ node_modules/
 infra/.env
 infra/game-server/afterhours_server.*
 *-smoke.log
+client.log
