@@ -98,7 +98,7 @@ func _shoot_tier(t: int) -> Dictionary:
 		var s: Array = SHOTS[i]
 		_cam.global_position = s[0]
 		_cam.look_at(s[1])
-		_label.text = "ART CORNER · %s · shot %d/%d: %s — take a screenshot now" % [name, i + 1, SHOTS.size(), s[2]]
+		_label.text = UiKit.t("ART CORNER · %s · shot %d/%d: %s — take a screenshot now") % [name, i + 1, SHOTS.size(), s[2]]
 		var held := 0.0
 		while held < HOLD * (0.1 if quick else 1.0):
 			await get_tree().process_frame

@@ -68,13 +68,13 @@ func _render() -> void:
 	# Your trust
 	_body.add_child(UiKit.section("Your trust"))
 	if not trust.is_empty():
-		_body.add_child(UiKit.label("Trust Level %d of 5" % int(trust.get("level", 0)), 30, UiKit.NEON))
+		_body.add_child(UiKit.label(UiKit.t("Trust Level %d of 5") % int(trust.get("level", 0)), 30, UiKit.NEON))
 		_body.add_child(UiKit.label("Only you can see this. It grows as you play fairly and people vouch for you.", 17, UiKit.MUTED))
 		for line in gate_lines(trust.get("gates", {})):
 			_body.add_child(UiKit.label(line, 18, UiKit.OK if line.begins_with("✓") else UiKit.MUTED))
 		var next: Variant = trust.get("next")
 		if typeof(next) == TYPE_DICTIONARY:
-			_body.add_child(UiKit.label("To reach Level %d:" % int(next.get("level", 0)), 19, UiKit.TEXT))
+			_body.add_child(UiKit.label(UiKit.t("To reach Level %d:") % int(next.get("level", 0)), 19, UiKit.TEXT))
 			for need in next.get("needs", []):
 				_body.add_child(UiKit.label("• " + str(need), 18, UiKit.TEXT))
 	# Account notices
@@ -86,7 +86,7 @@ func _render() -> void:
 	for b in bans:
 		_body.add_child(_ban_card(b))
 	for w in warnings:
-		_body.add_child(UiKit.label("Warning: %s" % str(w.get("reason", "")), 18, UiKit.WARN))
+		_body.add_child(UiKit.label(UiKit.t("Warning: %s") % str(w.get("reason", "")), 18, UiKit.WARN))
 	for line in leaver_lines(restrictions):
 		_body.add_child(UiKit.label(line, 18, UiKit.WARN))
 	# My reports and grievances (B-23)
@@ -158,7 +158,7 @@ func _ban_card(b: Dictionary) -> Control:
 	var appeal := str(b.get("appeal", ""))
 	var id := str(b.get("ban_id", ""))
 	if appeal != "":
-		col.add_child(UiKit.label("Your appeal: %s" % appeal.replace("_", " "), 17, UiKit.MUTED))
+		col.add_child(UiKit.label(UiKit.t("Your appeal: %s") % appeal.replace("_", " "), 17, UiKit.MUTED))
 	else:
 		var row := HBoxContainer.new()
 		col.add_child(row)
@@ -188,7 +188,7 @@ func submit_grievance(category: String, text: String) -> void:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		return
 	await reload()
-	UiKit.set_message(_message, "Sent. Your reference is %s." % str(r.data.get("ref", "")), UiKit.OK)
+	UiKit.set_message(_message, UiKit.t("Sent. Your reference is %s.") % str(r.data.get("ref", "")), UiKit.OK)
 
 
 func submit_appeal(ban_id: String, text: String) -> void:
@@ -212,4 +212,4 @@ func download() -> void:
 		f.store_string(exported_text)
 		f.close()
 	DisplayServer.clipboard_set(exported_text)
-	UiKit.set_message(_message, "Your data (%d KB) is copied — paste it into notes or an e-mail to keep it." % ceili(exported_text.length() / 1024.0), UiKit.OK)
+	UiKit.set_message(_message, UiKit.t("Your data (%d KB) is copied — paste it into notes or an e-mail to keep it.") % ceili(exported_text.length() / 1024.0), UiKit.OK)

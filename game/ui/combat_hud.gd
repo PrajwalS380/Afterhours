@@ -80,7 +80,7 @@ func _on_shot(result: Dictionary) -> void:
 		Haptics.buzz(40 if result.killed else 15, 0.35)
 		hit_marker.flash(result.zone, result.killed)
 		_recent_damage.append([_now(), result.damage])
-		_hit_label.text = "%d dmg · %s · %.0f m%s" % [roundi(result.damage), str(result.zone).to_upper(),
+		_hit_label.text = UiKit.t("%d dmg · %s · %.0f m%s") % [roundi(result.damage), str(result.zone).to_upper(),
 			result.distance, " · DOWN" if result.killed else ""]
 
 
@@ -114,24 +114,24 @@ func _process(_delta: float) -> void:
 		var name := w.data.display_name + (" [%s]" % ", ".join(extras) if not extras.is_empty() else "")
 		_weapon_label.text = "%s   %d / %d  ·  %s%s%s" % [name, w.ammo, w.data.mag_size, reserve, status, dps]
 	var inv := body.inventory
-	_gear_label.text = "Vest %s · Helmet %s · Cash %d" % [
+	_gear_label.text = UiKit.t("Vest %s · Helmet %s · Cash %d") % [
 		("L%d" % inv.vest_level) if inv.vest_level > 0 else "—", ("L%d" % inv.helmet_level) if inv.helmet_level > 0 else "—", inv.cash]
 	_toasts = _toasts.filter(func(e: Array) -> bool: return now - e[0] < 2.0)
 	_toast_label.text = "\n".join(_toasts.map(func(e: Array) -> String: return e[1]))
 
 	if body.is_downed():
-		_status_label.text = "DOWNED — bleeding out in %d s%s" % [ceili(body.vitals.bleed_left),
+		_status_label.text = UiKit.t("DOWNED — bleeding out in %d s%s") % [ceili(body.vitals.bleed_left),
 			"\nReviving… %d%%" % roundi(100.0 * body.vitals.revive_progress / Vitals.REVIVE_TIME) if body.vitals.revive_progress > 0.0 else "\nCrawl to your partner"]
 		_status_label.add_theme_color_override("font_color", Color("ff3d7f"))
 	elif body.using_med != "":
-		_status_label.text = "Using %s… %.1f s" % [body.using_med.capitalize(), body.use_left]
+		_status_label.text = UiKit.t("Using %s… %.1f s") % [body.using_med.capitalize(), body.use_left]
 		_status_label.add_theme_color_override("font_color", Color("7dff9a"))
 	elif body.reviving:
-		_status_label.text = "Reviving %s… %d%%" % [body.reviving.display_name,
+		_status_label.text = UiKit.t("Reviving %s… %d%%") % [body.reviving.display_name,
 			roundi(100.0 * body.reviving.vitals.revive_progress / Vitals.REVIVE_TIME)]
 		_status_label.add_theme_color_override("font_color", Color("3de0ff"))
 	elif body.downed_teammate_in_reach():
-		_status_label.text = "Hold REVIVE to help %s" % body.downed_teammate_in_reach().display_name
+		_status_label.text = UiKit.t("Hold REVIVE to help %s") % body.downed_teammate_in_reach().display_name
 		_status_label.add_theme_color_override("font_color", Color("3de0ff"))
 	else:
 		_status_label.text = ""

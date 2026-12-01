@@ -91,7 +91,7 @@ func _row(p: Dictionary) -> Control:
 	var tags := HBoxContainer.new()
 	tags.add_theme_constant_override("separation", 6)
 	if vouched.has(uid):
-		tags.add_child(UiKit.label("You vouched: %s ✓" % SocialApi.VOUCH_LABELS[vouched[uid]], 17, UiKit.OK))
+		tags.add_child(UiKit.label(UiKit.t("You vouched: %s ✓") % SocialApi.VOUCH_LABELS[vouched[uid]], 17, UiKit.OK))
 	else:
 		tags.add_child(UiKit.label("Vouch:", 17, UiKit.MUTED))
 		for v in SocialApi.VOUCHES:

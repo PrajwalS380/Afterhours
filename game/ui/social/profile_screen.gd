@@ -55,12 +55,12 @@ func _build() -> void:
 	name_row.add_child(UiKit.label(str(profile.get("username", "")) if profile.get("has_username", false) else "No username yet", 34, UiKit.NEON))
 	var joined := str(profile.get("joined", ""))   # the server sends "YYYY-MM-DD"
 	if joined != "" and joined != "0":
-		name_row.add_child(UiKit.label("Joined %s" % joined, 17, UiKit.MUTED))
+		name_row.add_child(UiKit.label(UiKit.t("Joined %s") % joined, 17, UiKit.MUTED))
 	var change := UiKit.button("Change username", 20, _open_picker)
 	var next := int(profile.get("next_name_change_at", 0))
 	if next > int(Time.get_unix_time_from_system() * 1000.0):
 		change.disabled = true
-		change.text = "Next change on %s" % Time.get_date_string_from_unix_time(next / 1000)
+		change.text = UiKit.t("Next change on %s") % Time.get_date_string_from_unix_time(next / 1000)
 	name_row.add_child(change)
 	name_row.add_child(UiKit.button("Match history", 20, func() -> void:
 		var h := MatchHistoryScreen.new()

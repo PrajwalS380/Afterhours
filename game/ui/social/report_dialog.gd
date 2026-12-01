@@ -37,10 +37,10 @@ func _ready() -> void:
 	col.add_theme_constant_override("separation", 12)
 	card.add_child(col)
 	if block_only:
-		col.add_child(UiKit.label("Block %s?" % target_name, 28, UiKit.TEXT))
+		col.add_child(UiKit.label(UiKit.t("Block %s?") % target_name, 28, UiKit.TEXT))
 		col.add_child(UiKit.label("They won't be able to find you, message you, call you or send requests. They are not told.", 19, UiKit.MUTED))
 	else:
-		col.add_child(UiKit.label("Report %s" % target_name, 28, UiKit.TEXT))
+		col.add_child(UiKit.label(UiKit.t("Report %s") % target_name, 28, UiKit.TEXT))
 		col.add_child(UiKit.label("What happened? Our team reviews every report. They are not told who reported them.", 18, UiKit.MUTED))
 		var grid := GridContainer.new()
 		grid.columns = 4

@@ -109,7 +109,7 @@ func _start_online() -> void:
 	_waiting.text = UiKit.t("Connecting to LAST CALL…")
 	layer.add_child(_waiting)
 	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
-		_waiting.text = "Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)" % [players, needed, ceili(starts_in)])
+		_waiting.text = UiKit.t("Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)") % [players, needed, ceili(starts_in)])
 	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
 	client.joined.connect(_on_online_joined.bind(layer))
 	client.announced.connect(_on_announced)
@@ -238,19 +238,19 @@ func _process(delta: float) -> void:
 	var dark := rules.is_dark(rig.target.global_position) if rig.target else false
 	_dark.color.a = lerpf(_dark.color.a, 0.6 if dark else 0.0, clampf(delta * 3.0, 0.0, 1.0))
 	if player.extracted:
-		hud.center_message("EXTRACTED — $%d carried out%s" % [player.inventory.cash, _spectating_text()])
+		hud.center_message(UiKit.t("EXTRACTED — $%d carried out%s") % [player.inventory.cash, _spectating_text()])
 	elif player.is_dead():
-		hud.center_message("ELIMINATED%s" % _spectating_text())
+		hud.center_message(UiKit.t("ELIMINATED%s") % _spectating_text())
 	elif dark and player.is_alive():
 		hud.center_message("NO POWER — get out of this sector")
 	elif rules.extract_progress.has(player):
-		hud.center_message("Boarding… %.1f s" % (LastCallConfig.EXTRACT_HOLD - float(rules.extract_progress[player])))
+		hud.center_message(UiKit.t("Boarding… %.1f s") % (LastCallConfig.EXTRACT_HOLD - float(rules.extract_progress[player])))
 	elif not rules.terminal_at(player).is_empty() and player.interact_held:
 		var t: Dictionary = rules.terminal_at(player)
-		hud.center_message("Vault key… %.1f / %.0f s%s" % [t.progress, LastCallConfig.VAULT_HOLD,
+		hud.center_message(UiKit.t("Vault key… %.1f / %.0f s%s") % [t.progress, LastCallConfig.VAULT_HOLD,
 			"" if t.progress > 0.0 else "\nYour partner must hold the other terminal"])
 	elif rules.payphone_progress.has(player):
-		hud.center_message("Calling %s back… %.1f s" % [player.carried_tags[0].display_name if not player.carried_tags.is_empty() else "",
+		hud.center_message(UiKit.t("Calling %s back… %.1f s") % [player.carried_tags[0].display_name if not player.carried_tags.is_empty() else "",
 			LastCallConfig.PAYPHONE_HOLD - float(rules.payphone_progress[player])])
 	else:
 		hud.center_message("")
