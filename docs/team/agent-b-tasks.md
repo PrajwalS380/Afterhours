@@ -671,5 +671,11 @@ Write a priced plan input for the Lead in `docs/team/scaling-report.md` (from B-
 - The report now has `mode: "clue_hunt"`. Make sure LAST CALL-only reward code (Cash XP etc.) still handles it, and
   that SYS-M4 AC7 holds: no coins for clue counts.
 
+## Round 11c · Small server asks from the Lead's app work (PRs #239, #240)
+- **`mystery_my_cases {}` → `{cases: [{case_id, group_id, mode, title, status, secured, of, at}]}`** from
+  `social/<user>/mystery_cases` (newest first, max 50), so the app can list every case, not only the latest Clue Hunt.
+- **Board-note reports:** a "Report" on a board note files a normal report with `source: "board_note"`, the note
+  text and the case id (SYS-M5 safety row). The mod screen already tags these.
+
 ---
 *More tasks will be added here by the Lead.*

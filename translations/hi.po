@@ -8,6 +8,12 @@ msgstr ""
 msgid "   ·   %d clue(s) secured"
 msgstr ""
 
+msgid " · get out to secure them"
+msgstr ""
+
+msgid " · you're on everyone's map"
+msgstr ""
+
 msgid "$ COURIER"
 msgstr ""
 
@@ -189,6 +195,9 @@ msgid "Clues secured this match: %d of 5 · taken from rivals: %d"
 msgstr ""
 
 msgid "Clues you never found"
+msgstr ""
+
+msgid "Clues: you %d · partner %d"
 msgstr ""
 
 msgid "Coins from challenges today: %d of %d"
