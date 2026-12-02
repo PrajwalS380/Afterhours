@@ -7,11 +7,13 @@
 //   world_state/<system>/<worldId>_districts {lastSeq, districts: {id: {owner: crewId | "", control: 0…100}}}
 //   world_state/<system>/<worldId>_clues     {lastSeq, clues: {clueId: {holder: crewId | "", at}}}
 //   world_state/<system>/<worldId>_crews     {lastSeq, crews: {crewId: {heat: 0…100, bank: n}}}
+//   world_state/<system>/<worldId>_points    {lastSeq, points: {pointId: {owner, since, held, …}}}   SYS-W7 turf
 // Writes are versioned (socUpdate): two matches reporting at once never overwrite each other (AC2). Events are written
 // in one versioned step with the World's sequence number; then each state object applies the events above its own
 // `lastSeq`, so applying twice changes nothing and a crash between the two steps is replayed later (AC4, step 7).
 //
-//   match_result {…, world: {world_id, at, turf: [{district, crew, delta}], clues: [{clue_id, crew}], heat: [{crew, delta}]}}
+//   match_result {…, world: {world_id, at, turf: [{district, crew, delta}], clues: [{clue_id, crew}], heat: [{crew, delta}],
+//                 points: [{point, crew}]}}
 //                                           (game servers; the block is optional; a match's events are stamped with the
 //                                            night of `at`, never the next one: edge case "late report")
 //   world_tick {world_id}                  game servers / cron only (http key): hourly slow rules (Heat −5, control
@@ -28,7 +30,7 @@ const WORLDS = "worlds";
 const WORLD_EVENTS = "world_events";
 const WORLD_STATE = "world_state";
 const WORLD_EVENTS_PER_REPORT = 100;
-const WORLD_PARTS = ["districts", "clues", "crews"];
+const WORLD_PARTS = ["districts", "clues", "crews", "points"];   // points: SYS-W7 turf (turf.ts)
 
 function wldIdOk(id: string): boolean {
   return /^[a-z0-9_-]{1,40}$/.test(String(id));
@@ -96,6 +98,9 @@ function wldClamp(n: number, lo: number, hi: number): number {
 // Applies one event to one part of the state; returns the undo info (the values before) or null if it doesn't touch it.
 function wldApplyOne(part: string, s: { [key: string]: any }, e: { [key: string]: any }): any {
   const d = e.data || {};
+  if (part === "points") {
+    return turfApplyOne(s, e);
+  }
   if (part === "districts" && e.type === "turf") {
     s.districts = s.districts || {};
     const cur = s.districts[d.district] || { owner: "", control: 0 };
@@ -228,6 +233,7 @@ function wldFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, req: { [ke
         data: { crew: String(h.crew), delta: wldClamp(Math.round(Number(h.delta) || 0), -50, 50) } });
     }
   });
+  turfEventsFromMatch(nk, b, at, by).forEach(function (e) { events.push(e); });   // SYS-W7 turf points
   // Who did it, for rollbacks of a cheater's events (AC7): the players of the report.
   const players: string[] = (socIsArray(req.players) ? req.players : []).map(function (p: any) { return String(p.user_id || ""); })
     .filter(function (u: string) { return SOC_UUID.test(u); });
@@ -251,6 +257,8 @@ function rpcWorldTick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   const now = socNow();
   const t0 = Date.now();
   const o = socTuneObj(socTuning(nk).world_tick);
+  wldApplyPending(nk, worldId);
+  turfTick(nk, worldId, now);                      // SYS-W7: disbanded crews and upkeep, before the hold timer
   wldAppend(nk, worldId, [{ type: "tick", at: now, by: "tick", visibility: "staff", actors: [], data: { heat_decay: socTuneNum(o.heat_decay, 5, 0, 50),
     control_drift: socTuneNum(o.control_drift, 2, 0, 50) } }]);
   const applied = wldApplyPending(nk, worldId);
@@ -373,6 +381,8 @@ function rpcWorldRollback(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
           s.crews[u.crew] = { heat: Number(u.before.heat || 0), bank: Number(u.before.bank || 0) };
         } else if (part === "crews" && u.crews) {
           for (const c in u.crews) { s.crews[c] = u.crews[c]; }
+        } else if (part === "points") {
+          turfUndo(s, u);
         }
         delete s.undo[String(done[i])];
       }

@@ -25,9 +25,11 @@ const RECAP_TEXTS: { [type: string]: { [lang: string]: string } } = {
   clue: { en: "{crew} secured a clue.", hi: "{crew} ने एक सुराग हासिल किया।", hinglish: "{crew} ne ek clue secure kiya." },
   clue_lost: { en: "A clue changed hands.", hi: "एक सुराग किसी और के हाथ गया।", hinglish: "Ek clue kisi aur ke haath gaya." },
   heat_up: { en: "{crew}'s Heat went up.", hi: "{crew} की हीट बढ़ी।", hinglish: "{crew} ki Heat badhi." },
+  point_taken: { en: "{crew} took {point}.", hi: "{crew} ने {point} पर कब्ज़ा किया।", hinglish: "{crew} ne {point} par kabza kiya." },
+  point_lost: { en: "{point} is nobody's now.", hi: "{point} अब किसी का नहीं है।", hinglish: "{point} ab kisi ka nahi hai." },
   heat_down: { en: "{crew}'s Heat cooled down.", hi: "{crew} की हीट कम हुई।", hinglish: "{crew} ki Heat kam hui." },
 };
-const RECAP_WEIGHT: { [type: string]: number } = { turf: 3, clue: 2, heat: 1 };
+const RECAP_WEIGHT: { [type: string]: number } = { turf: 3, turf_take: 3, turf_lost: 2, clue: 2, heat: 1 };
 
 // Who may see an event (AC2).
 function wldVisible(e: { [key: string]: any }, me: string, myCrew: string, admin: boolean): boolean {
@@ -58,13 +60,15 @@ function wldEventText(nk: nkruntime.Nakama, e: { [key: string]: any }, lang: str
   let key = "";
   if (e.type === "turf") { key = Number(d.delta) >= 0 ? "turf_gain" : "turf_loss"; }
   else if (e.type === "clue") { key = d.crew ? "clue" : "clue_lost"; }
+  else if (e.type === "turf_take") { key = "point_taken"; }
+  else if (e.type === "turf_lost") { key = "point_lost"; }
   else if (e.type === "heat") { key = Number(d.delta) >= 0 ? "heat_up" : "heat_down"; }
   if (key === "") {
     return { key: "", text: "" };
   }
   const l = MYS_LANGS.indexOf(lang) >= 0 ? lang : "en";
   const text = RECAP_TEXTS[key][l].replace("{crew}", d.crew ? wldCrewName(nk, String(d.crew), names) : "")
-    .replace("{district}", String(d.district || ""));
+    .replace("{district}", String(d.district || "")).replace("{point}", String(d.name || d.point || ""));
   return { key: key, text: text };
 }
 
