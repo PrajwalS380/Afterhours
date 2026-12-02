@@ -859,6 +859,14 @@ msgstr ""
 msgid "Reviving %s… %d%%"
 msgstr ""
 
+#: game/scenes/hero_docks/hero_docks.gd
+msgid "SAGAR TEA"
+msgstr ""
+
+#: game/scenes/hero_docks/hero_docks.gd
+msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
 msgid "Save"
 msgstr ""

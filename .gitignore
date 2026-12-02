@@ -21,3 +21,6 @@ infra/.env
 infra/game-server/afterhours_server.*
 *-smoke.log
 client.log
+
+# Downloaded CC0 assets (re-download with tools/assets/polyhaven_fetch.py)
+game/art/third_party/

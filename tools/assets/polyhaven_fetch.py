@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Downloads the CC0 Poly Haven assets listed in tools/assets/polyhaven.manifest.json (Realism Book Ch 6, 7).
+
+Everything lands in game/art/third_party/polyhaven/<kind>/<id>/ (git-ignored for now; re-download any time).
+Poly Haven assets are CC0 (https://polyhaven.com/license). A licence record is written next to each asset.
+
+Usage:  python3 tools/assets/polyhaven_fetch.py            # fetch everything missing
+        python3 tools/assets/polyhaven_fetch.py --force    # re-download
+"""
+import json, os, sys, urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+MANIFEST = os.path.join(ROOT, "tools", "assets", "polyhaven.manifest.json")
+OUT = os.path.join(ROOT, "game", "art", "third_party", "polyhaven")
+API = "https://api.polyhaven.com/files/"
+UA = {"User-Agent": "afterhours-asset-fetch/1.0"}
+TEX_MAPS = {"Diffuse": "diff", "nor_gl": "nor_gl", "Rough": "rough", "AO": "ao", "Metal": "metal", "Displacement": "disp"}
+
+
+def get(url):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read()
+
+
+def save(url, path, force):
+    if os.path.exists(path) and not force:
+        return 0
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    data = get(url)
+    with open(path, "wb") as f:
+        f.write(data)
+    return len(data)
+
+
+def fetch(kind, asset_id, res, force):
+    files = json.loads(get(API + asset_id))
+    base = os.path.join(OUT, kind, asset_id)
+    total = 0
+    if kind == "models":
+        g = files["gltf"][res]["gltf"]
+        total += save(g["url"], os.path.join(base, os.path.basename(g["url"])), force)
+        for rel, inc in g.get("include", {}).items():
+            total += save(inc["url"], os.path.join(base, rel), force)
+    elif kind == "textures":
+        for key, short in TEX_MAPS.items():
+            if key in files and res in files[key]:
+                fmt = "jpg" if "jpg" in files[key][res] else "png"
+                total += save(files[key][res][fmt]["url"], os.path.join(base, f"{asset_id}_{short}.{fmt}"), force)
+    elif kind == "hdris":
+        h = files["hdri"][res]["hdr"]
+        total += save(h["url"], os.path.join(base, f"{asset_id}.hdr"), force)
+    os.makedirs(base, exist_ok=True)
+    with open(os.path.join(base, "LICENSE.txt"), "w") as f:
+        f.write(f"{asset_id} from Poly Haven (https://polyhaven.com/a/{asset_id}) - CC0 1.0 Universal.\n")
+    return total
+
+
+def main():
+    force = "--force" in sys.argv
+    manifest = json.load(open(MANIFEST))
+    grand = 0
+    for kind in ("textures", "models", "hdris"):
+        for item in manifest.get(kind, []):
+            asset_id, res = item["id"], item.get("res", manifest["default_res"][kind])
+            try:
+                n = fetch(kind, asset_id, res, force)
+                grand += n
+                print(f"{kind:9} {asset_id:32} {res:3} {n / 1e6:6.1f} MB")
+            except Exception as e:  # keep going; report at the end
+                print(f"{kind:9} {asset_id:32} FAILED: {e}")
+    print(f"downloaded {grand / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()
