@@ -7,8 +7,16 @@
 //   afterparty_join  {match_id}                  → room (below)          opt-in; only players in the match report
 //   afterparty_get   {match_id}                  → {open, closes_at, members: [{user_id, username, avatar_id}],
 //                                                    reactions: [{from, emote, to?, at}], emotes: [...]}
-//   afterparty_react {match_id, emote, to?}      → {ok}                  fixed emotes only; `to` must be in the room
+//   afterparty_react {match_id, emote, to?}      → {ok, reaction_id?}    fixed emotes only; `to` must be in the room
+//   afterparty_accept {match_id, reaction_id}    → {ok}                  CON-002: accept a paired emote sent to you
+//   afterparty_rematch {match_id, yes}           → {ok, rematch}         CON-003: the rematch vote
 //   afterparty_leave {match_id}                  → {ok}
+// CON-002: "toast" and "high_five" are PAIRED: they need a `to` and only happen when that person accepts within
+// 30 s; until then only the two of them see it, and an ignored one just expires. One reaction every 1.5 s at most.
+// CON-003: a rematch needs MORE than half of the match's real players (bots have no ticket, so they never vote)
+// voting yes within 60 s of the first vote; a tie or the time running out means no rematch. The yes-voters become
+// one lobby for find_match (socRematchFor, Lead), never two players who blocked each other (the later voter is
+// left out).
 //
 // Rules: the room opens when the game server's match report arrives (2+ real players) and closes 3 minutes later.
 // Bots never join (they have no ticket, so they're never in the report). Blocks work both ways: you never see a
@@ -22,7 +30,12 @@ const AFTERPARTY_MAX = 12;
 const AFTERPARTY_INDEX_MAX = 500;
 const AFTERPARTY_REACTIONS = 200;
 const AFTERPARTY_REACTS_EACH = 30;              // per player and room
-const AFTERPARTY_EMOTES = ["gg", "wave", "clap", "laugh", "fire", "thanks", "salute", "nice_save", "rematch"];
+const AFTERPARTY_EMOTES = ["gg", "wave", "clap", "laugh", "fire", "thanks", "salute", "nice_save", "rematch", "toast", "high_five"];
+const AFTERPARTY_PAIRED = ["toast", "high_five"];
+const AFTERPARTY_PAIRED_MS = 30 * 1000;
+const AFTERPARTY_GAP_MS = 1500;
+const AFTERPARTY_REMATCH_MS = 60 * 1000;
+const AFTERPARTY_REMATCH_KEEP_MS = 5 * 60 * 1000;
 
 // Called by match_roster / match_result with the ticket-verified humans of a match. Creates the room once.
 function socAfterpartyOpen(nk: nkruntime.Nakama, matchId: string, playerIds: string[], now: number): void {
@@ -83,18 +96,25 @@ function socAfterpartyView(nk: nkruntime.Nakama, room: { [key: string]: any }, m
     profiles[found[i].userId] = socPlain(found[i].value);
   }
   const reactions = (socIsArray(room.reactions) ? room.reactions : []).filter(function (r: any) {
+    if (r.pending === true && (now - Number(r.at) >= AFTERPARTY_PAIRED_MS || (r.from !== me && r.to !== me))) {
+      return false;                              // CON-002: a paired emote shows to the room only once accepted
+    }
     return !hidden[r.from] && !(r.to && hidden[r.to]) && (r.from === me || muted.indexOf(r.from) < 0);
   }).map(function (r: any) {
     const out: { [key: string]: any } = { from: r.from, emote: r.emote, at: r.at };
     if (r.to) {
       out.to = r.to;
     }
+    if (r.id) {
+      out.reaction_id = r.id;
+      out.pending = r.pending === true;
+    }
     return out;
   });
   return {
     match_id: room.match_id, open: now < Number(room.closes_at), closes_at: Number(room.closes_at),
     members: visible.map(function (id) { return socPerson(id, profiles[id]); }),
-    reactions: reactions, emotes: AFTERPARTY_EMOTES,
+    reactions: reactions, emotes: AFTERPARTY_EMOTES, paired: AFTERPARTY_PAIRED, rematch: socRematchView(room, me, now),
   };
 }
 
@@ -164,24 +184,158 @@ function rpcAfterpartyReact(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
   if (to !== "" && (to === me || !socAfterpartyMember(room, to) || isBlocked(nk, me, to))) {
     throw socError("That player isn't here.", 5);
   }
-  let tooMany = false;
+  const paired = AFTERPARTY_PAIRED.indexOf(emote) >= 0;
+  if (paired && to === "") {
+    throw socError("Pick who to send it to.", 3);
+  }
+  let problem = "";
+  const id = paired ? nk.uuidv4() : "";
+  const now = socNow();
   socUpdate(nk, [{ collection: AFTERPARTY, userId: SYSTEM_USER, key: String(room.match_id), edit: function (v) {
+    problem = "";
     const list: any[] = socIsArray(v.reactions) ? v.reactions : [];
-    if (list.filter(function (r: any) { return r.from === me; }).length >= AFTERPARTY_REACTS_EACH) {
-      tooMany = true;
+    const mine = list.filter(function (r: any) { return r.from === me; });
+    if (mine.length >= AFTERPARTY_REACTS_EACH) {
+      problem = "That's enough reactions for this room.";
       return;
     }
-    const r: { [key: string]: any } = { from: me, emote: emote, at: socNow() };
+    if (mine.length > 0 && now - Number(mine[mine.length - 1].at) < AFTERPARTY_GAP_MS) {
+      problem = "Slow down a little.";            // CON-002: spam cooldown
+      return;
+    }
+    const r: { [key: string]: any } = { from: me, emote: emote, at: now };
     if (to !== "") {
       r.to = to;
+    }
+    if (paired) {
+      r.id = id;
+      r.pending = true;
     }
     list.push(r);
     v.reactions = list.slice(-AFTERPARTY_REACTIONS);
   } }]);
-  if (tooMany) {
-    throw socError("That's enough reactions for this room.", 8);
+  if (problem !== "") {
+    throw socError(problem, 8);
+  }
+  return JSON.stringify(paired ? { ok: true, reaction_id: id } : { ok: true });
+}
+
+// CON-002: the person a paired emote was sent to accepts it (within 30 s); then everyone sees it.
+function rpcAfterpartyAccept(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socAfterpartyMe(ctx, nk);
+  const req = parseJson(payload);
+  const room = socAfterpartyRoom(nk, payload);
+  if (!socAfterpartyMember(room, me)) {
+    throw socError("Room not found.", 5);
+  }
+  const id = String(req.reaction_id || "");
+  const now = socNow();
+  let ok = false;
+  socUpdate(nk, [{ collection: AFTERPARTY, userId: SYSTEM_USER, key: String(room.match_id), edit: function (v) {
+    ok = false;
+    (socIsArray(v.reactions) ? v.reactions : []).forEach(function (r: any) {
+      if (r.id === id && r.to === me && r.pending === true && now - Number(r.at) < AFTERPARTY_PAIRED_MS && !isBlocked(nk, me, r.from)) {
+        r.pending = false;
+        r.accepted_at = now;
+        ok = true;
+      }
+    });
+  } }]);
+  if (!ok) {
+    throw socError("That's no longer waiting for you.", 5);
   }
   return JSON.stringify({ ok: true });
+}
+
+// ---------------------------------------------------------------- CON-003: rematch vote
+
+function socRematchView(room: { [key: string]: any }, me: string, now: number): { [key: string]: any } | null {
+  const r = room.rematch;
+  if (!r) {
+    return null;
+  }
+  const players: string[] = socIsArray(room.players) ? room.players : [];
+  const yes = Object.keys(r.votes || {}).filter(function (u) { return r.votes[u] === true && players.indexOf(u) >= 0; }).length;
+  const result = r.result ? r.result : (now >= Number(r.ends_at) ? "failed" : "");
+  return { yes: yes, needed: Math.floor(players.length / 2) + 1, ends_at: Number(r.ends_at), my_vote: (r.votes || {})[me] === undefined ? null : r.votes[me],
+    result: result };
+}
+
+function rpcAfterpartyRematch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socAfterpartyMe(ctx, nk);
+  const req = parseJson(payload);
+  const room = socAfterpartyRoom(nk, payload);
+  if (!socAfterpartyMember(room, me)) {
+    throw socError("Room not found.", 5);
+  }
+  const now = socNow();
+  let problem = "";
+  let lobby: string[] = [];
+  let saved: { [key: string]: any } = {};
+  socUpdate(nk, [{ collection: AFTERPARTY, userId: SYSTEM_USER, key: String(room.match_id), edit: function (v) {
+    problem = "";
+    lobby = [];
+    const players: string[] = socIsArray(v.players) ? v.players : [];
+    const r = v.rematch || { started: now, ends_at: Math.min(now + AFTERPARTY_REMATCH_MS, Number(v.closes_at)), votes: {}, order: [] };
+    if (r.result || now >= Number(r.ends_at)) {
+      problem = "The rematch vote has ended.";
+      return;
+    }
+    if (r.votes[me] === undefined) {
+      r.order.push(me);
+    }
+    r.votes[me] = req.yes === true;
+    const yesVoters: string[] = r.order.filter(function (u: string) { return r.votes[u] === true && players.indexOf(u) >= 0; });
+    if (yesVoters.length * 2 > players.length) {    // CON-003 AC1: MORE than half of the real players
+      // AC3: never two players who blocked each other in the lobby; the earlier voter keeps their place.
+      for (let i = 0; i < yesVoters.length; i++) {
+        if (!lobby.some(function (x) { return isBlocked(nk, x, yesVoters[i]); })) {
+          lobby.push(yesVoters[i]);
+        }
+      }
+      r.result = "requeued";
+      r.lobby = lobby;
+    }
+    v.rematch = r;
+    saved = v;
+  } }]);
+  if (problem !== "") {
+    throw socError(problem, 9);
+  }
+  if (lobby.length > 0) {
+    socUpdate(nk, lobby.map(function (u) {
+      return { userId: u, key: "rematch", edit: function (v: { [key: string]: any }) {
+        v.match = room.match_id;
+        v.lobby = lobby;
+        v.at = now;
+      } };
+    }));
+    logger.info("rematch agreed players=" + lobby.length);   // telemetry, no ids
+  }
+  return JSON.stringify({ ok: true, rematch: socRematchView(saved, me, now) });
+}
+
+// For find_match (Lead): the players a rematch put in one lobby with this player, if it was agreed in the last
+// 5 minutes; [] otherwise. Blocks are checked again at queue time.
+function socRematchFor(nk: nkruntime.Nakama, userId: string): string[] {
+  const r = socRead(nk, userId, "rematch");
+  if (!r.lobby || socNow() - Number(r.at || 0) > AFTERPARTY_REMATCH_KEEP_MS) {
+    return [];
+  }
+  return (r.lobby as string[]).filter(function (u) { return u === userId || !isBlocked(nk, userId, u); });
+}
+
+// MM-004: are both players members of this Afterparty room right now?
+function socAfterpartyTogether(nk: nkruntime.Nakama, matchId: string, a: string, b: string): boolean {
+  if (!/^[A-Za-z0-9_\-]{1,64}$/.test(matchId) || matchId === "index") {
+    return false;
+  }
+  const found = nk.storageRead([{ collection: AFTERPARTY, key: matchId, userId: SYSTEM_USER }]);
+  if (found.length === 0) {
+    return false;
+  }
+  const room = socPlain(found[0].value);
+  return socNow() < Number(room.closes_at) + AFTERPARTY_REMATCH_KEEP_MS && socAfterpartyMember(room, a) && socAfterpartyMember(room, b);
 }
 
 function rpcAfterpartyLeave(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {

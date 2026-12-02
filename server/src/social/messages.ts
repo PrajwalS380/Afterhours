@@ -151,7 +151,6 @@ const SOC_MESSAGES: string[][] = [
   ["You both need to agree first.", "पहले तुम दोनों का मानना ज़रूरी है।", "Pehle tum dono ka agree karna zaroori hai."],
   ["You can change your username again on {n}.", "तुम {n} को फिर से यूज़रनेम बदल सकते हो।", "Tum {n} ko phir se username badal sakte ho."],
   ["You can download your data once a day.", "अपना डेटा दिन में एक बार डाउनलोड कर सकते हो।", "Apna data din mein ek baar download kar sakte ho."],
-  ["You can invite your connections and recent teammates.", "तुम अपने कनेक्शन और हाल के टीममेट्स को इनवाइट कर सकते हो।", "Tum apne connections aur recent teammates ko invite kar sakte ho."],
   ["You can invite your connections.", "तुम अपने कनेक्शन को इनवाइट कर सकते हो।", "Tum apne connections ko invite kar sakte ho."],
   ["You can only message your connections.", "तुम सिर्फ़ अपने कनेक्शन को मैसेज कर सकते हो।", "Tum sirf apne connections ko message kar sakte ho."],
   ["You can only play again with your last partner.", "दोबारा सिर्फ़ अपने पिछले पार्टनर के साथ खेल सकते हो।", "Dobara sirf apne pichhle partner ke saath khel sakte ho."],
@@ -231,6 +230,11 @@ const SOC_MESSAGES: string[][] = [
   ["Finish your current trial first.", "पहले अपना मौजूदा ट्रायल पूरा करें।", "Pehle apna current trial poora karo."],
   ["There's no trial to decide.", "फ़ैसला करने के लिए कोई ट्रायल नहीं है।", "Decide karne ke liye koi trial nahi hai."],
   ["Decide after the trial job.", "ट्रायल जॉब के बाद फ़ैसला करें।", "Trial job ke baad decide karo."],
+  // MM-004 / CON-002 / CON-003
+  ["You can invite your connections, recent teammates, crewmates and people from your Afterparty.", "आप अपने कनेक्शन, हाल के साथियों, क्रू के साथियों और आफ़्टरपार्टी के लोगों को बुला सकते हैं।", "Aap apne connections, recent teammates, crewmates aur Afterparty ke logon ko invite kar sakte ho."],
+  ["Pick who to send it to.", "चुनें कि किसे भेजना है।", "Choose karo kisko bhejna hai."],
+  ["That's no longer waiting for you.", "यह अब आपका इंतज़ार नहीं कर रहा।", "Yeh ab aapka intezaar nahi kar raha."],
+  ["The rematch vote has ended.", "रीमैच वोट खत्म हो गया है।", "Rematch vote khatam ho gaya hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
