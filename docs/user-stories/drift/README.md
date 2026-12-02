@@ -52,9 +52,9 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 4 Live city | DR-010 | The hideout, the first life and the first live job | Lead | ✅ |
 | | DR-011 | Choosing a World: recommended, friends, new | Agent B | ⏳ |
 | | DR-012 | The Kalapur Times nightly recap and the 8 PM wake-up | Agent B | ⏳ |
-| 5 Crew | DR-013 | The crew HQ: a real place we upgrade and defend | Lead | ⏳ |
+| 5 Crew | DR-013 | The crew HQ: a real place we upgrade and defend | Lead | ✅ |
 | | DR-014 | Crew offers and the trial job | Agent B | ⏳ |
-| | DR-015 | Tonight's plan and the role call | Lead | ⏳ |
+| | DR-015 | Tonight's plan and the role call | Lead | ✅ |
 | 6 First big night | DR-016 | The multi-stage heist match: approach, breach, hold, escape | Lead | ⏳ |
 | | DR-017 | Heat, the wanted board and bounties | Agent B | ⏳ |
 | | DR-018 | Crew bank, loot payout and HQ upgrades | Agent B | ⏳ |
