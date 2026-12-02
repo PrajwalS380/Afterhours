@@ -209,6 +209,13 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // DR-008: tutorial progress, rewards and Meera's state (social/tutorial.ts)
   initializer.registerRpc("tutorial_checkpoint", rpcTutorialCheckpoint);
   initializer.registerRpc("tutorial_state", rpcTutorialState);
+  // DR-014: crew offers and the trial job (social/crew_offers.ts)
+  initializer.registerRpc("crew_offers_pref", rpcCrewOffersPref);
+  initializer.registerRpc("crew_recruit_list", rpcCrewRecruitList);
+  initializer.registerRpc("crew_offer_send", rpcCrewOfferSend);
+  initializer.registerRpc("crew_offers_list", rpcCrewOffersList);
+  initializer.registerRpc("crew_offer_respond", rpcCrewOfferRespond);
+  initializer.registerRpc("crew_trial_decide", rpcCrewTrialDecide);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
