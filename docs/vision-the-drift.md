@@ -825,5 +825,134 @@ veterans feel cheated.
 
 **Measure:** day-30 retention for late joiners, returning-player 7-day retention, mentor programme satisfaction, rank distribution after soft resets.
 
-### Step 13 — The second Drift and beyond (next)
-Al Sahra's mystery solved → the Ashfall Rift rises → Port Verona. *(To be designed with the owner.)*
+### Step 13 — The second Drift and the Ashfall Rift (D-77, Open)
+
+**Goal:** the second Drift must feel **different and bigger** than the first — fire instead of ice — and the
+Crossing harder, because players are stronger now.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **Al Sahra's endgame** | The gold-reserve mystery ends with a courtroom accusation (Step 8 rules). The answer reveals the Syndicate's **"engine"** — the thing moving the islands. |
+| ② | **The second Drift** | Not a quake this time: **the desert splits open**. Fire rises from the cracks, the sky goes red with ash, Al Sahra slides towards a volcanic island chain. Everyone online sees it together. |
+| ③ | **The Ashfall Rift** | A crossing of **active volcanoes**: lava rivers that move, toxic gas pockets, ash storms that kill visibility, collapsing lava tubes, geysers. **Heat replaces cold**; masks replace oxygen tanks. |
+| ④ | **Underground routes** | Lava tubes form a maze under the rift — the fastest way across, and the deadliest (no sky, no escape, perfect ambush tunnels). |
+| ⑤ | **The Syndicate fights back** | For the first time the Syndicate sends **its own forces** (elite AI squads) to stop players — all crews, even rivals, sometimes have to fight together. |
+| ⑥ | **First sight of Port Verona** | From the last volcano: canals of light, palaces on the water, fog over old bridges. |
+
+#### Step 13 — deeper design
+
+**Systems**
+- **Lava & gas simulation (gameplay-level):** lava flows follow seeded paths that change every few hours; gas pockets shown by heat shimmer and sound; gas masks have filters that run out.
+- **Eruption events:** scheduled and random; reshape routes; destroy camps; uncover rare minerals (crafting).
+- **Syndicate AI forces:** squads with real tactics (flanking, suppression, snipers), scaled to the number of players nearby; their drops include **Syndicate tech** (cosmetic variants + clue items, never pay-to-win power).
+- **Temporary truces:** when a Syndicate squad attacks, crews in range get an optional **truce window** (friendly fire off between crews for that fight); breaking a truce gives big Heat and a reputation hit.
+- **Difficulty that scales:** the Rift reads the World's average skill and gear and tunes threats, so veterans are challenged and newcomers in convoys survive.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Players exploit truces to backstab | Truce-breakers marked publicly; bounty; reputation loss |
+| Lava traps feel unfair | Visual + audio warnings before flows change; forecasts at camps |
+| Underground maze too hard | Guides/scouts can map tunnels; maps can be shared or sold |
+| Players burned out by survival | Shorter Crossing for convoys; the Rift's length is seeded per World (3–7 days) |
+
+**Measure:** Rift completion, truce use and betrayal rate, Syndicate fights won, route split (surface vs tunnels).
+
+### Step 14 — Port Verona: power, politics and the inner Syndicate (D-78, Open)
+
+**Goal:** the third island is about **power** — old families, secret societies, deals in palaces — with the deepest
+mystery yet and the first chance to **join the Syndicate**.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **Arrival by water** | Port Verona has few roads: **canals and boats** are the main way to move, fight and escape. Bridges are choke points; rooftops connect palaces. |
+| ② | **The great families** | Five powerful (fictional) families run the city. Crews ally with them for money, safehouses and secrets — or bring them down. |
+| ③ | **Masked balls & secret meetings** | Social-stealth missions: get into a palace ball in disguise, find a person by their behaviour, steal a document without being noticed — then fight your way out if it goes wrong. |
+| ④ | **The third Great Mystery** | Seeded: *"Every family received the same letter on the same night — signed by someone who died 30 years ago."* Clues in paintings, music, family trees, canal tides. |
+| ⑤ | **The choice** | For the first time, players can **join the Syndicate** secretly (a hidden faction with its own goals) — or swear to destroy it. This choice shapes the rest of the Chain. |
+
+#### Step 14 — deeper design
+
+**Systems**
+- **Boat combat & chases:** speedboats, gondola-style boats, canal locks that open/close on timers, tide levels changing routes.
+- **Disguise & social stealth:** outfits as disguises (an actual use for fashion), behaviour detection by NPC guards (running, staring, carrying weapons), "blending" in crowds; failure turns into a firefight.
+- **Family reputation system:** each family has favour/fear values per crew; quests, betrayals and gifts change them; families give access to districts, safehouses and clues.
+- **The hidden faction:** Syndicate membership is secret (only the player and the server know); members get hidden objectives, a separate rank, and Syndicate tech looks; exposure has consequences (bounties, family enmity) but never account punishment.
+- **Clue types:** art clues (find a detail in a painting), music clues (a melody played in a certain order), genealogy (family trees), tide clues.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Hidden Syndicate players harass others under cover | Normal rules apply — harassment is reported and moderated regardless of faction |
+| Disguise systems abused to impersonate real players | Disguises can't copy another player's name or face; impersonation rules (D-100) |
+| Boat fights too hard on small phones | HUD editor (built), assisted steering option |
+| Families favour big crews | Favour caps and diminishing returns; small crews get unique family jobs |
+
+**Measure:** % joining the hidden faction, family alliance spread, stealth vs loud mission success, boat combat use.
+
+### Step 15 — The Drowned Shelf and Shinrai: the world turns global (D-79, Open)
+
+**Goal:** the fourth Crossing (the sea floor) and the fourth island make the game feel **global** — with world-scale
+events, esports and creators.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **The third Drift** | The sea itself drains: **the ocean floor rises** between Port Verona and Shinrai — the Drowned Shelf. |
+| ② | **The Drowned Shelf** | Shipwrecks from every century, tidal caves that flood twice a night, coral cliffs, stranded sea creatures (fictional), a sunken city. Tides are the main danger: **get caught below the line and you drown**. |
+| ③ | **Shinrai** | A huge rain-and-neon city: bullet trains, arcades, vertical streets, rooftop gardens, an underground market levels deep. Fast vertical combat; grappling/parkour lives. |
+| ④ | **World events** | Shinrai's season brings the first **cross-World events**: the best crews from many Worlds meet in special arenas (sieges, races, mystery races) — fair, skill-matched, broadcast. |
+| ⑤ | **Esports & creators** | Official leagues (Siege of the Fort, Crossing races, mystery races); creator tools to make Case Files and events; journalists and streamers as in-game press. |
+
+#### Step 15 — deeper design
+
+**Systems**
+- **Tide engine:** two high tides per night (seeded times); water rises realistically; caves flood; boats float up; players must time routes.
+- **Diving:** breath meter, diving gear, underwater wrecks with clues and loot; fights in shallow water (slower movement, muffled sound).
+- **Vertical city:** grappling hooks, wall-runs, rooftop zip-lines (movement stays in `PlayerBody.apply_command`, T-19).
+- **Cross-World arenas:** separate from Worlds (no economy impact), rewards are cosmetic/titles; fair matchmaking by skill rating.
+- **Creator tools (later):** a safe, moderated editor for Case Files using the same mystery builder (D-51); creators earn reputation and cosmetic revenue share only after legal/owner approval.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Players drown repeatedly | Tide warnings (sound, sky, HUD); rescue by teammates; respawn at the last dry camp |
+| Cross-World events favour big Worlds | Teams qualify per World; fixed slots per World |
+| Creator content unsafe | Review queue before publishing; reports; 18+ rules; no real people or brands |
+| Esports cheating | Server-authoritative play, observers, anti-cheat, bans |
+
+**Measure:** Shelf completion, drowning causes, cross-World event participation, creator Case File plays.
+
+### Step 16 — The end of the Chain and what comes after (D-80, Open)
+
+**Goal:** a real ending to a multi-year story — and a reason to start again that doesn't feel like a reset.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **The last island** | At the end of the Chain lies **the Syndicate's own island** — unseen until now, hidden in permanent storm. The final Crossing is through the storm itself. |
+| ② | **The truth** | The final Great Mystery reveals **why the world drifts** and what the Syndicate wants (written as a season-long story; the details stay secret until then, and differ per World in the specifics). |
+| ③ | **The World's choice** | Every World decides **together** — by the factions players chose (Syndicate members vs the Resistance), by a final siege, and by a vote — whether to **stop the Drift, take control of it, or let it run**. |
+| ④ | **The Final Night** | The biggest event in the game: every player of the World online, the last siege, LAST CALL across every island at once. |
+| ⑤ | **After** | The World becomes a **Legend World** (visitable, its history kept forever). Its players get permanent legacy titles and looks. A **new Chain** opens — new islands, new Crossings, a new mystery — and veterans carry their name, looks and legacy (never power). |
+
+#### Step 16 — deeper design
+
+**Systems**
+- **Story branches per World:** the three endings (stop / control / let it run) each unlock a different next Chain — so Worlds that chose differently play different futures.
+- **Legend Worlds:** read-only history, a museum of the World (statues, recap films, the hall of fame), open to visit; small events on anniversaries.
+- **New Chain:** new island types (e.g. jungle canyons, frozen seas, storm cliffs), new lives, new mystery styles; the builder reuses everything learned.
+- **Legacy:** titles, looks, a "Chain Veteran" mark, mentoring status — no power carries over.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| A World never reaches the end | Its pace is its own; the Syndicate's escalation (§15) keeps the story moving; quiet Worlds merge at chapter breaks |
+| Players disagree about the ending | The ending is decided by gameplay (factions, siege) and a vote; every side gets a meaningful future |
+| Players leave after the ending | The new Chain opens the same night; Legend status and anniversary events bring them back |
+| Story spoilers across Worlds | The big truth is the same lore (it's fine to know the *why*), but the specifics and the ending each World reaches differ |
+
+**Measure:** % of Worlds reaching each chapter, ending choice split, retention into the new Chain, Legend World visits.
+
+### Next: the systems map
+With the full journey drafted (Steps 1–16), the next planning pass lists **every system** the journey needs (World
+service, mystery builder, lives, crews/HQ, economy, vehicles, survival, weather, tides, elections, events, esports…),
+their dependencies, and which stage (A–D) builds each one.
