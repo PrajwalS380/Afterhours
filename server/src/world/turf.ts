@@ -62,7 +62,7 @@ function turfApplyOne(s: { [key: string]: any }, e: { [key: string]: any }): any
     }
     return Object.keys(before).length > 0 ? { points: before } : null;   // nothing changed: nothing to undo
   }
-  if (["turf_take", "turf_lost", "turf_upkeep"].indexOf(e.type) < 0) {
+  if (["turf_take", "turf_lost", "turf_upkeep", "turf_transfer"].indexOf(e.type) < 0) {
     return null;
   }
   const id = String(d.point || "");
@@ -93,6 +93,14 @@ function turfApplyOne(s: { [key: string]: any }, e: { [key: string]: any }): any
       if (p.owner) { p.lost[p.owner] = Number(e.night); }
       p.owner = crew; p.since = Number(e.at); p.held = false; p.takenSec = sec; p.changedAt = Number(e.at);
       delete p.tie;
+    }
+  } else if (e.type === "turf_transfer") {
+    // DR-053: a war treaty hands a point over as it is (held stays held), if it still fits the taker's limits.
+    const crew = String(d.crew || "");
+    const owned = Object.keys(s.points).filter(function (k) { return k !== id && s.points[k].owner === crew; });
+    if (p.owner === String(d.from || "") && crew !== "" && owned.length < 3 && !owned.some(function (k) { return s.points[k].district === p.district; })) {
+      p.owner = crew; p.changedAt = Number(e.at);
+      delete p.prev;
     }
   } else if (e.type === "turf_lost") {
     if (p.owner) { p.lost[p.owner] = Number(e.night); }

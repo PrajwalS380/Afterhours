@@ -235,6 +235,7 @@ function wldFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, req: { [ke
     }
   });
   turfEventsFromMatch(nk, b, at, by).forEach(function (e) { events.push(e); });   // SYS-W7 turf points
+  warFromMatch(nk, worldId, b, by);                 // DR-053: war objectives
   // Who did it, for rollbacks of a cheater's events (AC7): the players of the report.
   const players: string[] = (socIsArray(req.players) ? req.players : []).map(function (p: any) { return String(p.user_id || ""); })
     .filter(function (u: string) { return SOC_UUID.test(u); });
@@ -264,6 +265,7 @@ function rpcWorldTick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   wldApplyPending(nk, worldId);
   turfTick(nk, worldId, now);                      // SYS-W7: disbanded crews and upkeep, before the hold timer
   mysSeasonTick(nk, logger, worldId, now);          // SYS-W13: clues of inactive or disbanded crews drop back
+  wldWarsTick(nk, worldId, now);                    // DR-053: war timers, upkeep, endings
   wldAppend(nk, worldId, [{ type: "tick", at: now, by: "tick", visibility: "staff", actors: [], data: { heat_decay: socTuneNum(o.heat_decay, 5, 0, 50),
     control_drift: socTuneNum(o.control_drift, 2, 0, 50) } }]);
   const applied = wldApplyPending(nk, worldId);

@@ -350,6 +350,14 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("history_optin", rpcHistoryOptin);
   initializer.registerRpc("history_street_name", rpcHistoryStreetName);
   initializer.registerRpc("history_chapter_build", rpcHistoryChapterBuild);
+  // DR-053: crew wars (world/wars.ts)
+  initializer.registerRpc("war_declare", rpcWarDeclare);
+  initializer.registerRpc("war_vote", rpcWarVote);
+  initializer.registerRpc("war_board", rpcWarBoard);
+  initializer.registerRpc("war_score_event", rpcWarScoreEvent);
+  initializer.registerRpc("war_treaty_propose", rpcWarTreatyPropose);
+  initializer.registerRpc("war_treaty_accept", rpcWarTreatyAccept);
+  initializer.registerRpc("war_protection", rpcWarProtection);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

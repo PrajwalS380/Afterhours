@@ -13,6 +13,36 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-053 War board, declarations, scores and treaties (Round 12, ₹0 code)
+- **Done** (PR #{n}): `server/src/world/wars.ts`.
+  - RPCs: `war_declare`, `war_vote`, `war_board`, `war_score_event` (servers only; match reports can also carry
+    `world.war`), `war_treaty_propose`, `war_treaty_accept`, `war_protection`.
+  - Hooks: the hourly World tick runs the war timers and upkeep; SYS-W7 gets a `turf_transfer` event for treaties;
+    World log texts for war changes. DR-011's `world_move` now checks for an open war of the player's crew instead
+    of a `war_until` field.
+- **ACs:**
+  - AC1: leaders and officers declare. Cause is one of theft, border, betrayal, bounty or insult; theft and border need
+    a World event with the target crew in the last 7 days. Crews over 20 members need a majority vote within 24 h.
+    The fee is 2,000 from the crew bank.
+  - AC2: states declared → preparing (24 h) → active → talks (after 7 days) → ended. Each change goes into the war's
+    log and a public World event.
+  - AC3: objectives come only from servers or match reports (once per `ref`): vault 30, leader capture 20,
+    supply line 15, control point 10 (once per point a night); kills 0; first to 100 wins.
+  - AC4: upkeep per completed war day from both banks: 1,000, then +10 % a day. A crew that can't pay loses.
+  - AC5: treaty terms are structured (money from the proposer's bank, the proposer's SYS-W7 points, a short apology
+    checked by `safetyCheck` strict). On accept, both banks change in one versioned write and points move through
+    World events, or nothing happens.
+  - AC6: the same two crews wait 7 days after a war. A crew at least twice its target's size pays double and scores
+    half. A much smaller defender can call city protection once per season: the war ends, and
+    `socWarProtected()` is ready for SYS-W7's "repeated targeting" rule.
+  - Edge cases: 7 days with no objective ends a war with no winner; a crew that disbands loses.
+- **Tests:** `server/test/world_wars.test.js` (11).
+- **Decision proposed (Recommended):** D-183.
+- **For the Lead:** match servers report objectives with the war id and crew. Siege gameplay is DR-052. Doxxing →
+  permanent ban stays a moderation action (there is no free text in wars besides the checked apology).
+- **Questions:** (1) "Talks forced after 7 real days": I stop scoring in talks and, with no treaty in 48 h, the higher
+  score wins. OK? (2) "Much smaller" = the attacker has at least twice the members. OK?
+
 ## 2026-12-02 — DR-024 World history and the hall of fame (Round 12, ₹0 code)
 - **Done** (PR #{n}): `server/src/world/history.ts`.
   - RPCs: `history_get`, `history_optin {statue?, couple?}`, `history_street_name` (the solving crew's leader, once),
