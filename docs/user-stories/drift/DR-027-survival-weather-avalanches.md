@@ -40,7 +40,7 @@ matter, and one loud shot can bury a pass. It gives medics, cooks, radio operato
   for 10 s in a radius.
 - **AC8:** Avalanches only happen on marked slopes, follow precomputed channels, warn with a rumble 3 s before, and
   bury rather than instantly kill; dig-out works solo (30 s) or faster with a teammate.
-- **AC9:** Respawn after death: at the last camp with carried gear left in a stash at the death spot for 1 night.
+- **AC9:** Respawn after death: at the last camp with carried gear left in a stash at the death spot for 24 real hours.
 - **AC10:** Offline mid-Crossing: the character rests safely in the last camp.
 - **AC11:** Full realism (blowing snow, frost on lenses, breath, volumetric storms) on strong phones; automatic
   fallback (D-65) with the same gameplay rules.
@@ -52,7 +52,7 @@ matter, and one loud shot can bury a pass. It gives medics, cooks, radio operato
 | Avalanche griefing (burying other crews on purpose) | Allowed as a tactic on marked slopes; never on safe camp areas or the summit window |
 | Storms make fights impossible | Whiteouts last minutes, not hours; storms are forecast |
 | Battery and heat on phones in big storms | Particle caps; battery saver |
-| A medic farms healing | Healing XP capped per patient per night |
+| A medic farms healing | Healing XP capped per patient per real day |
 
 ## Safety, privacy & owner rules
 - Survival is challenging but fair: warnings and forecasts always exist.

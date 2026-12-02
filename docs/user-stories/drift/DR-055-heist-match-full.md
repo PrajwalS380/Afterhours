@@ -5,7 +5,7 @@
 | 19 — The Heist | Lead | B | P0 | DR-016 (Job engine), DR-056 (heist generator + checker), DR-057 (hacking), DR-059 (evidence), DR-071 (laundering), DR-017 (Heat) | D-85, D-65, D-93, D-94 |
 
 ## Story
-As a **crew planning a big job**, I want **to scout a target over 1–3 nights, choose a quiet, smart or loud plan, handle
+As a **crew planning a big job**, I want **to scout a target over 1–3 city nights (they can be spread over several days), choose a quiet, smart or loud plan, handle
 surprise twists during the job and escape with heavy loot while police and rival crews chase us**, so that **a heist
 feels like a film we planned and pulled off together, where every role matters**.
 
@@ -44,7 +44,7 @@ equally. It builds on the first big night (DR-016) with real preparation and con
 - **AC7:** Loot bag weight affects movement via the carried-weight modifier in `apply_command()`.
 - **AC8:** Evidence objects are created by actions (shots fired, cameras seeing faces, dropped items) and stored for DR-059.
 - **AC9:** Payouts require ≥ 3 humans; bot slots earn nothing; payouts follow DR-056 caps; all in-game money (D-93).
-- **AC10:** Target cooldown (7 nights) and security +1 after each robbery (DR-056) are shown on the target's info card.
+- **AC10:** Target cooldown (3 real days) and security +1 after each robbery (DR-056) are shown on the target's info card.
 - **AC11:** Full realism (interiors, lighting, rain, sirens) on strong phones; automatic fallback with room streaming (D-65).
 
 ## Edge cases

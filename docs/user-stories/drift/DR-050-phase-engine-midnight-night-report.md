@@ -14,11 +14,11 @@ As **the World**, I want **a server night clock with phases defined as data, a m
 The night rhythm (D-83) is the backbone of live play. It must be authoritative, resumable and data-driven.
 
 ## Detailed flow
-1. Night clock per World: city time from a real-time mapping (default 120 real minutes per night; seed 90–150) plus a daily Prime Night at 8–10 PM IST. **Open (owner, before Stage B):** the vision says both "live 8 PM–4 AM every real night" (§3) and "a night lasts 2 real hours" (§18 Step 17). This story follows Step 17; see `../REVIEW-2026-12.md` §6.
+1. Night clock per World (D-201, Confirmed): city nights (8 PM → 4 AM city time) last about 2 real hours (default 120 min, seeded 90–150) and run back to back all day; the night that covers 8–10 PM IST is the **Prime Night** with the biggest events. Big scheduled events (Fort siege, Drift, Final Night) are booked on Prime Nights.
 2. Phase table (data): times, price modifiers, police strength, reward and Heat multipliers, event odds.
 3. Midnight event pool (30+ types) with seeded location; no repeat within 5 nights; never inside an HQ; announced 2 min ahead, location 30 s ahead.
 4. Last Run: 6–10 cache locations seeded at 3:00; max 2 per crew; key requirement.
-5. Contracts generation for DR-051 (3 per player per night scaled by level/life).
+5. Contracts generation for DR-051 (3 per player per city night, scaled by level/life; pay drops after 6 contracts in one real day).
 6. Dawn: the night report per player from the event log; stored for 7 days.
 
 ## Acceptance criteria

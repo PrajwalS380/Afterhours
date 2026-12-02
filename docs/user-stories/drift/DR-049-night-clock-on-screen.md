@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|
 | 17 — One night, hour by hour | Lead | B | P0 | DR-050 (phase engine), night look (built), World service W1/W2, DR-012 (Times), notifications rules | D-83, D-65, D-94, D-48 |
 
-> **Open (owner, before Stage B):** how long a night lasts in real time (every real evening 8 PM–4 AM, or repeating 2-hour nights with a daily Prime Night) — see `../REVIEW-2026-12.md` §6, D-55/D-83. This story uses city time, so it works either way; only the schedule changes.
+> **Decided (owner, D-201):** a city night lasts about 2 real hours and nights repeat all day; the daily Prime Night is 8–10 PM IST. Limits that should not repeat 12 times a day are counted per real day.
 
 ## Story
 As a **player in a live World**, I want **to always see the city time, the current phase and what's coming next, with
@@ -44,7 +44,7 @@ a living city: light, sound, HUD cues, and a satisfying summary at dawn.
 - **AC7:** The night report appears at dawn (or next login) with only the player's own and public data; sharing
   exports an image with no names of other players unless public.
 - **AC8:** The join-mid-night card appears when joining after 8:30 PM city time and is ≤ 10 s.
-- **AC9:** Healthy play: after 3 nights in a row, the report includes a gentle "The city will still be here tomorrow";
+- **AC9:** Healthy play: after about 3 hours of play in one real day, the report includes a gentle "The city will still be here tomorrow";
   no streak counters or loss warnings (D-48).
 - **AC10:** Full realism (sky gradients, wet reflections of the changing light) on strong phones; automatic fallback (D-65).
 

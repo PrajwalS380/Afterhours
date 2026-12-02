@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|
 | 17 — One night, hour by hour | Lead | B | P0 | DR-049, DR-050 (phase engine, caches data), DR-020 (lives), match servers (built), DR-017 (Heat) | D-83, D-94 |
 
-> **Open (owner, before Stage B):** how long a night lasts in real time (every real evening 8 PM–4 AM, or repeating 2-hour nights with a daily Prime Night) — see `../REVIEW-2026-12.md` §6, D-55/D-83. This story uses city time, so it works either way; only the schedule changes.
+> **Decided (owner, D-201):** a city night lasts about 2 real hours and nights repeat all day; the daily Prime Night is 8–10 PM IST. Limits that should not repeat 12 times a day are counted per real day.
 
 ## Story
 As a **player with or without a crew**, I want **a board of short, solo-friendly contracts during the night and a
@@ -17,7 +17,7 @@ that pulls everyone into the streets before the siren.
 
 ## Detailed flow
 **Contracts board**
-1. On the hideout phone and at job-givers: up to **3 contracts per player per night** (5–15 min each), scaled to the
+1. On the hideout phone and at job-givers: up to **3 contracts per player per city night** (5–15 min each), scaled to the
    player's level and life: escort a hacker, recover a stolen car, photograph a deal, arrest a suspect (police),
    deliver a package through rival turf.
 2. Each contract is a small mission on the live city servers (or a short instanced job), solo or with a duo.
@@ -34,7 +34,7 @@ that pulls everyone into the streets before the siren.
 ## Acceptance criteria
 - **AC1:** The board shows exactly the contracts offered by the server (DR-050) with type, time, risk, reward and life fit.
 - **AC2:** A contract starts in ≤ 2 taps and completes within its stated time ±30%.
-- **AC3:** After 3 contracts, further contracts show reduced pay (from data); crew jobs show their higher pay.
+- **AC3:** After 6 contracts in one real day, further contracts show reduced pay (from data); crew jobs show their higher pay.
 - **AC4:** Contract objectives run on authoritative servers; only authority bodies complete pick-ups and damage.
 - **AC5:** At 3:00 the caches appear for everyone in the World at once; a cache opens only with that night's key.
 - **AC6:** Max 2 caches per crew per night (DR-050 cap) is enforced server-side and shown on the map ("2/2 taken").

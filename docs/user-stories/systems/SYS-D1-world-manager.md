@@ -12,7 +12,7 @@ finished ones**, and as a **player**, I want **my World never to feel empty**, s
 Many Worlds (Stage D) need a safe way to start, combine and end them.
 
 ## Detailed flow
-1. **World health:** players active per night, crews, mystery progress, economy health → a score on the admin dashboard.
+1. **World health:** players active per day, crews, mystery progress, economy health → a score on the admin dashboard.
 2. **Open** a World: new seed, empty state, announced in World cards (DR-011).
 3. **Merge**: two low-health Worlds at the same Chain point; characters move, crews keep names (clash → suffix),
    turf and the mystery reset to the healthier World's state; players warned 7 days ahead.

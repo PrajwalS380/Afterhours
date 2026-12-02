@@ -17,7 +17,7 @@ Wars are the biggest crew activity and the biggest abuse risk. Clear rules (caus
 1. Declare: choose a cause (from game events: theft, border, betrayal, bounty, insult) and a target crew; big crews need a member vote.
 2. 24 h preparation; the war appears on the public war board.
 3. Scoring (data): vault 30, leader capture 20, supply line 15, control point 10/night; kills 0; target 100.
-4. Upkeep +10% per war night; talks forced after 7 nights; treaties with terms (money, turf, a public apology text through safety).
+4. Upkeep +10% per war day (real day); talks forced after 7 real days; treaties with terms (money, turf, a public apology text through safety).
 5. Revenge cooldown 7 days; declaring on a much smaller crew costs more and gives less; small crews can call city protection once per season.
 
 ## Acceptance criteria
@@ -31,7 +31,7 @@ Wars are the biggest crew activity and the biggest abuse risk. Clear rules (caus
 ## Edge cases
 | Case | Handling |
 |---|---|
-| Both crews stop playing | War ends after 7 nights with no activity |
+| Both crews stop playing | War ends after 7 real days with no activity |
 | A crew disbands during war | War ends; the other side wins |
 
 ## Safety, privacy & owner rules

@@ -18,7 +18,7 @@ Player courts are unique but risky (bias, harassment). Timers, random unconnecte
 2. Roles: judge (eligible player or NPC rules), prosecutor (the detective), defence (lawyer player or the suspect), 5 jurors.
 3. Jury selection: random eligible players online **who switched on "available for jury duty"** (opt-in, off by default, can be turned off any time), Trust Level ≥ 2, no crew/friend/recent-match link to either side, not blocked by/with either side; names hidden.
 4. Phases with timers: opening (2 min), evidence (5 min), questions (3 min), closing (2 min), vote (1 min).
-5. Verdict by majority; sentence from DR-062 rules; one appeal with new evidence within 3 nights.
+5. Verdict by majority; sentence from DR-062 rules; one appeal with new evidence within 3 real days.
 6. Text-only option for every role; the judge can mute.
 
 ## Acceptance criteria

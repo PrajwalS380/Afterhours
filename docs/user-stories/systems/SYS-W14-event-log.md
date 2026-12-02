@@ -16,7 +16,7 @@ The Kalapur Times (DR-012), hall of fame (DR-024), tip feed (DR-074), dossiers (
 1. Every World change is an **event**: `{eventId, worldId, night, time, type, actors[], data, visibility}`.
    Visibility: public, crew, private, staff.
 2. Events are append-only; corrections are new events.
-3. **Recaps:** after ≥ 2 nights away, a short recap card (max 6 items, public + own crew events, most important first);
+3. **Recaps:** after ≥ 2 real days away, a short recap card (max 6 items, public + own crew events, most important first);
    after ≥ 14 days away, the full "While you were gone" sequence (DR-034) built from the same events.
 4. Retention: detailed events 90 days; daily summaries forever (small); Legend snapshots at season end (DR-048).
 
