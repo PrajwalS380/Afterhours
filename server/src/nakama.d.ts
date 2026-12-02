@@ -104,15 +104,3 @@ declare namespace nkruntime {
     linkGoogle(userId: string, token: string): void;
   }
 }
-
-// Agent B (B-31): season leaderboards.
-declare namespace nkruntime {
-  interface Nakama {
-    leaderboardCreate(id: string, authoritative: boolean, sortOrder?: string, operator?: string, resetSchedule?: string | null,
-      metadata?: { [key: string]: any } | null, enableRanks?: boolean): void;
-    leaderboardRecordWrite(id: string, ownerId: string, username?: string, score?: number, subscore?: number,
-      metadata?: { [key: string]: any }): any;
-    leaderboardRecordDelete(id: string, ownerId: string): void;
-    leaderboardRecordsList(id: string, ownerIds?: string[], limit?: number, cursor?: string, overrideExpiry?: number): any;
-  }
-}

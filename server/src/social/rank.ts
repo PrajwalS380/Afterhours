@@ -14,6 +14,18 @@
 //     hide themselves (privacy "leaderboard": "hidden"); blocked players don't appear for each other.
 //   • Numbers are tunable in remote config `rank` {placement_max, placement_min, extract, per_elim}.
 
+// Nakama's leaderboard functions (kept here so the shared nakama.d.ts stays the Lead's).
+declare namespace nkruntime {
+  interface Nakama {
+    leaderboardCreate(id: string, authoritative: boolean, sortOrder?: string, operator?: string, resetSchedule?: string | null,
+      metadata?: { [key: string]: any } | null, enableRanks?: boolean): void;
+    leaderboardRecordWrite(id: string, ownerId: string, username?: string, score?: number, subscore?: number,
+      metadata?: { [key: string]: any }): any;
+    leaderboardRecordDelete(id: string, ownerId: string): void;
+    leaderboardRecordsList(id: string, ownerIds?: string[], limit?: number, cursor?: string, overrideExpiry?: number): any;
+  }
+}
+
 const RANK_TIERS: any[][] = [[0, "Bronze"], [300, "Silver"], [700, "Gold"], [1200, "Platinum"], [1800, "Diamond"], [2600, "Night Legend"]];
 const RANK_TOP = 100;
 

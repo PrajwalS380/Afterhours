@@ -14,7 +14,7 @@ Template:
 ---
 
 ## 2026-12-01 — B-31 Seasons and visible ranks + app
-- **Done** (PR #119), with the app screens.
+- **Done** (PR #120), with the app screens.
   - `rank_get {user_id?}` → `{season, rp, tier, matches?}`.
   - `leaderboard_get` → `{season, top: [{position, user_id, username, rp, tier}], me}`.
   - Profiles and cards now include `rank_tier` and `rank_points`.
