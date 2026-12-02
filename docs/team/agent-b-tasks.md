@@ -559,7 +559,11 @@ status file; the Lead changes the story.
 - **Hand-off to the Lead:** the match server needs `mystery_clue_drops {caseId}` → `[{clueId, kind, spawnTag}]` and
   accepts `clue_secured {clueId, groupId}` in the match report. Agree the shape in your status file before coding.
 - **Later (when their stage is approved):** SYS-W1, W5, W10, W14, C10, D1 and the server parts of W7, W13, C1, C4, M5, M7.
-- **Order:** this round comes **before** B-34 … B-39 and after Round 6.
+- **Story order:** (1) **SYS-M1** mystery builder, (2) **SYS-M2** solvability checker, (3) **SYS-M6** answer checking
+  (including AC8, the own-evidence rule). One story per PR: `agentb/sys-m1-mystery-builder`, `agentb/sys-m2-checker`,
+  `agentb/sys-m6-answer-checking`.
+- **Order:** this round is your **next work now** (Round 6 is superseded: the Lead approved all stories). It comes
+  **before** B-34 … B-39.
 
 ---
 *More tasks will be added here by the Lead.*
