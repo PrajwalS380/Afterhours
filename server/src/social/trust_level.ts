@@ -144,8 +144,8 @@ function socTrustMark(nk: nkruntime.Nakama, userId: string, reportId: string): v
 // share numbers (B-13, PHN-007). Everyone else sees "[contact info hidden]".
 function socContactsAllowed(nk: nkruntime.Nakama, a: string, b: string): boolean {
   // Cheapest test first (B-39): number sharing is rarely agreed, and the Trust Levels cost ~10 reads each.
-  if (!socNumbersShared(nk, a, b) || isBlocked(nk, a, b)) {
-    return false;
+  if (!socNumbersShared(nk, a, b) || isBlocked(nk, a, b) || socMentorPair(nk, a, b)) {
+    return false;                                  // DR-036 AC5: never between a mentor and mentee
   }
   return socTrustLevel(nk, a) >= 5 && socTrustLevel(nk, b) >= 5;
 }

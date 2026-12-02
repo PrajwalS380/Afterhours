@@ -424,6 +424,16 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("regear_claim", rpcRegearClaim);
   initializer.registerRpc("return_recap", rpcReturnRecap);
   initializer.registerRpc("catchup_pvp", rpcCatchupPvp);
+  // DR-036: mentorship (social/mentors.ts)
+  initializer.registerRpc("mentor_optin", rpcMentorOptin);
+  initializer.registerRpc("mentee_optin", rpcMenteeOptin);
+  initializer.registerRpc("mentor_matches", rpcMentorMatches);
+  initializer.registerRpc("mentor_request", rpcMentorRequest);
+  initializer.registerRpc("mentor_accept", rpcMentorAccept);
+  initializer.registerRpc("mentorship_end", rpcMentorshipEnd);
+  initializer.registerRpc("mentorship_report", rpcMentorshipReport);
+  initializer.registerRpc("mentor_review", rpcMentorReview);
+  initializer.registerRpc("mentor_status", rpcMentorStatus);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
