@@ -13,6 +13,32 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-059 Evidence, warrants and case files (Round 12, ₹0 code)
+- **Done** (PR #{n}): `server/src/world/evidence.ts`.
+  - RPCs: `evidence_collect` (servers only), `warrant_request`, `warrant_decide`, `police_case_get`, `case_submit`,
+    and `judge_appoint` (admins).
+  - The story names `case_file_get`, but that RPC already exists (SYS-M7 Case Files), so the police file is
+    `police_case_get`.
+- **ACs:**
+  - AC1: evidence is created only by `evidence_collect` from servers, for a detective whose active life is police or
+    detective. There is no RPC that adds or edits evidence, so it can't be planted.
+  - AC2: quality = reported quality − decay per hour since the crime (casing 3, print 5, camera 1, item 2,
+    witness 4, phone records 0) × weather (rain 1.5, storm 2), frozen once bagged. Remote config `world_evidence`.
+  - AC3: a warrant needs case score ≥ 40. An online judge player (appointed by admins, not the suspect, not blocked)
+    decides it; with none online, the NPC rule decides at once and always the same way (score ≥ 40 and at most 2
+    warrants a day on that case).
+  - AC4: score = Σ quality × type weight (casing 15, print 25, camera 30, item 15, witness 20, phone 35) / 100, capped
+    at 100. Phone records need a phone warrant and items marked private need a search warrant; items bagged before
+    such a warrant are struck and don't count. Trial at ≥ 60.
+  - AC5: items hold only type, quality, times and custody; no free text.
+  - AC6: every action goes into the case log and the moderation audit.
+  - Each item keeps a chain of custody: bagged → submitted (DR-060 adds presented).
+  - Step 5: the suspect sees only items presented at trial.
+- **Tests:** `server/test/world_evidence.test.js` (6).
+- **Decision proposed (Recommended):** D-186.
+- **For the Lead:** police gameplay (DR-058) calls `evidence_collect` with the crime ref and time when a detective bags
+  something.
+
 ## 2026-12-02 — DR-056 Heist generator and checker (Round 12, ₹0 code)
 - **Done** (PR #{n}): `server/src/world/heists.ts`.
   - Five fictional targets (bank, Syndicate warehouse, jewellery exchange, cargo ship, museum), each a room graph with

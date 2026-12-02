@@ -308,6 +308,9 @@ const SOC_MESSAGES: string[][] = [
   ["This contract is full.", "यह कॉन्ट्रैक्ट भर गया है।", "Yeh contract bhar gaya hai."],
   ["You can't switch sides during a match.", "मैच के दौरान आप तरफ़ नहीं बदल सकते।", "Match ke dauraan aap side nahi badal sakte."],
   ["You've already switched sides in this war.", "आप इस जंग में पहले ही तरफ़ बदल चुके हैं।", "Aap is jung mein pehle hi side badal chuke ho."],
+  ["That case isn't yours.", "यह केस आपका नहीं है।", "Yeh case aapka nahi hai."],
+  ["Only a judge can do that.", "यह सिर्फ़ जज कर सकता है।", "Yeh sirf judge kar sakta hai."],
+  ["This case isn't strong enough for a trial yet.", "यह केस अभी मुक़दमे के लिए काफ़ी मज़बूत नहीं है।", "Yeh case abhi trial ke liye kaafi mazboot nahi hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
