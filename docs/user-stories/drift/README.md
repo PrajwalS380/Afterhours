@@ -64,9 +64,9 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 8 Drift | DR-022 | The Drift night: the cataclysm set piece | Lead | ✅ |
 | | DR-023 | The final accusation: seeded truth, time-locks, escalating hints | Agent B | ⏳ |
 | | DR-024 | World history: hall of fame, statues, street names | Agent B | ⏳ |
-| 9 Crossing | DR-025 | Climbing and ropes | Lead | ⏳ |
+| 9 Crossing | DR-025 | Climbing and ropes | Lead | ✅ |
 | | DR-026 | Crossing state: routes, camps, convoys, guides | Agent B | ⏳ |
-| | DR-027 | Survival: cold, oxygen, injuries, weather and avalanches | Lead | ⏳ |
+| | DR-027 | Survival: cold, oxygen, injuries, weather and avalanches | Lead | ✅ |
 | 10 Al Sahra | DR-028 | Arrival in Al Sahra: desert, sandstorms, highways | Lead | ⏳ |
 | | DR-029 | The land rush: claims, holding and limits | Agent B | ⏳ |
 | | DR-030 | What carries over, and caravans between islands | Agent B | ⏳ |
