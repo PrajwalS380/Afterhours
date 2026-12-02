@@ -13,6 +13,14 @@ Template:
 
 ---
 
+## 2026-12-01 — B-32 Night Pass (free track) + app
+- **Done** (PR #127), with the app screen.
+  - `pass_get` → `{season, points, paid_track: false, levels: [{level, at, item, unlocked, claimed}]}`.
+  - `pass_claim {level}` → `{ok, item}`.
+- **Remote config:** `night_pass: [{at, item}]`.
+- **Decision proposed (Recommended):** D-142. There's no paid track (gate G4).
+- **App:** a "Night Pass" button next to "All challenges" in the lobby.
+
 ## 2026-12-02 — H-5 Nightly clean-up by the server's cron
 - **Done** (PR #126). `maintenance_run` now also accepts a caller with no user (the runtime http key), audited as `cron`; admins are unchanged and players are still refused.
 - **Cron call:** `POST /v2/rpc/maintenance_run?http_key=<key>&unwrap` with body `{"step": "", "cursor": "", "pages": 20}`, then repeat with the returned `step`/`cursor` until `done` is true. Each answer is `{step, cursor, done, checked, changed, deleted}`.
