@@ -82,9 +82,9 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 14 Port Verona | DR-040 | Port Verona: boats, canals and masked-ball infiltration | Lead | ✅ |
 | | DR-041 | Family reputation and the hidden faction choice | Agent B | ⏳ |
 | | DR-042 | New clue types: art, music, family trees, tides | Agent B | ⏳ |
-| 15 Shelf / Shinrai | DR-043 | Tides, diving and fights in water | Lead | ⏳ |
+| 15 Shelf / Shinrai | DR-043 | Tides, diving and fights in water: the Drowned Shelf | Lead | ✅ |
 | | DR-044 | Cross-World arenas: registry, slots and results | Agent B | ⏳ |
-| | DR-045 | The vertical city: grapple and wall-run | Lead | ⏳ |
+| | DR-045 | Shinrai, the vertical city: grapple, wall-run and zip-lines | Lead | ✅ |
 | 16 End of Chain | DR-046 | The Final Night | Lead | ⏳ |
 | | DR-047 | The World's choice: the ending vote and outcome | Agent B | ⏳ |
 | | DR-048 | Legend Worlds and the new Chain carry-over | Agent B | ⏳ |
