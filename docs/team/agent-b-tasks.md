@@ -545,5 +545,8 @@ the template and **a brief for each of your 45 stories** are in `docs/user-stori
 - **Merging:** docs-only PRs skip CI. You may merge your own when they touch only your story files and your status file.
 - **Order:** this round comes **before** B-34 … B-39 (the owner's priority), except a bug fix in your own code.
 
+## Read: the Realism Book (2026-12-02)
+`docs/realism-plan.md` and `docs/realism-book/` (100 chapters, written part by part). Read the chapters that touch your systems: 5, 6, 7, 81, 93–97. Each chapter names the server or simulation parts you own.
+
 ---
 *More tasks will be added here by the Lead.*
