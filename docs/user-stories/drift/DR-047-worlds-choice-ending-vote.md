@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 16 — The end of the Chain | Agent B | D | P0 | DR-046, DR-080 (faction strength), DR-032 (voting patterns), integrity.ts | D-80 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a player at the end of a Chain**, I want **my vote, my faction's strength and the final siege to decide together whether we stop the Drift, take control of it or let it run**, so that **the ending is earned by the whole World and can't be rigged**.
@@ -38,13 +38,13 @@ The ending decides the next Chain (DR-083). It must combine democracy (vote), ga
 - Secret ballot; anti-fraud.
 
 ## Tech notes
-- `server/src/social/ending.ts`: `ending_vote`, `ending_compute` (admin/maintenance), `ending_get`.
+- `server/src/world/ending.ts`: `ending_vote`, `ending_compute` (admin/maintenance), `ending_get`.
 
 ## Telemetry
 Turnout, outcome margins, voided votes.
 
 ## Test plan
-- `social_ending.test.js`: eligibility, weighting, ties, immutability, fraud voiding.
+- `world_ending.test.js`: eligibility, weighting, ties, immutability, fraud voiding.
 
 ## Out of scope
 The Final Night event (DR-046).

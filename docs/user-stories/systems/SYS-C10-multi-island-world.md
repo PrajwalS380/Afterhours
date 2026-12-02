@@ -2,7 +2,7 @@
 
 | System | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| C10 (vision §19.4) | Agent B (Lead drafted, B refines) | C | P0 | SYS-W1, SYS-W10, DR-030 caravans | D-75, D-02 |
+| C10 (vision §19.4) | Agent B (builds; Lead approved) | C | P0 | SYS-W1, SYS-W10, DR-030 caravans | D-75, D-02 |
 
 ## Story
 As a **player whose World now has Kalapur and Al Sahra**, I want **to travel between them and have both islands keep

@@ -6,8 +6,8 @@
 
 > **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Moved to Stage B:** World cards need the World service (W1), which is the first recurring cost. Nothing in Stage A depends on this story.
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a player entering the live city**, I want **three clear World choices (recommended for me, where my friends are, a new World opening soon) with mystery progress and how busy each is**, so that **I start where I'll have the best time**.
@@ -44,13 +44,13 @@ Worlds are persistent shards. A good first pick (right population, language, lev
 - All user text through `safetyCheck`; every action between two players checks `isBlocked`.
 
 ## Tech notes
-- `server/src/social/worlds.ts`: `world_cards`, `world_join`, `world_move`; per-World storage keys; capacity counters with versioned writes.
+- `server/src/world/worlds.ts`: `world_cards`, `world_join`, `world_move`; per-World storage keys; capacity counters with versioned writes.
 
 ## Telemetry
 Card choice split, join failures, 7-day retention by card type.
 
 ## Test plan
-- `social_worlds.test.js`: recommendations, privacy, capacity race, move cooldown, blocked players excluded.
+- `world_worlds.test.js`: recommendations, privacy, capacity race, move cooldown, blocked players excluded.
 
 ## Out of scope
 The hideout UI (DR-010); opening/merging Worlds (D1).

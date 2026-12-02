@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 3 — First night | Agent B | A | P0 | DR-007, DR-009, progress.ts, economy.ts, memories.ts (built) | D-67 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a new player in my first night**, I want **my tutorial checkpoints, rewards and my story with Meera saved on the server**, so that **a crash never sends me back to the start, rewards come exactly once, and Meera remembers what we went through**.
@@ -18,7 +18,7 @@ The first night is long (10–12 min) on phones that crash or lose signal. Savin
 2. The client calls `tutorial_checkpoint` with the checkpoint id and a small payload (time taken, deaths, noticed number).
 3. Rewards are attached to checkpoints (starter pistol skin, a little in-game money, the first Memory Book entry at `dawn`) and granted once.
 4. Meera state: trust lines unlocked (e.g. revived her quickly, noticed the number), stored as flags used by later dialogue.
-5. The tutorial seed (container number, ledger name and time) is stored so the first Case File later reuses the same truth.
+5. The tutorial truth is a real case: `buildCase("mehra_ledger", seed)` from the mystery builder (SYS-M1), checked by SYS-M2. The seed (which also gives the container number) is stored so "Night zero" replays and the first Case File reuse the same truth.
 6. Returning accounts (already finished) skip the tutorial; a replay ('Night zero') gives no rewards.
 
 ## Acceptance criteria

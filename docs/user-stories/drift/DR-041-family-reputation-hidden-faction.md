@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 14 — Port Verona | Agent B | D | P1 | World service W1, crews, DR-040, DR-079/080 (Syndicate) | D-78 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a crew in Port Verona**, we want **favour and fear with five powerful families that open districts, safehouses and secrets**; and as **a player**, I want **a secret choice to join the Syndicate or swear against it**, so that **politics and secrets drive the island**.
@@ -37,13 +37,13 @@ Families give small and big crews different paths; the hidden faction choice sta
 - Secret data protected; moderators can see all.
 
 ## Tech notes
-- `server/src/social/families.ts`; faction flag in character storage (server-only read).
+- `server/src/world/families.ts`; faction flag in character storage (server-only read).
 
 ## Telemetry
 Favour distribution; faction choice split; exposure events.
 
 ## Test plan
-- `social_families.test.js`: value updates, caps, gating, faction secrecy in payloads.
+- `world_families.test.js`: value updates, caps, gating, faction secrecy in payloads.
 
 ## Out of scope
 Boats and infiltration gameplay (DR-040).

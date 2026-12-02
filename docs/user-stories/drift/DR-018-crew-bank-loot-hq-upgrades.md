@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 6 — The crew's first big night | Agent B | A–B | P0 | crews.ts, economy.ts (coin ledger, built), DR-013, DR-016 | D-70, D-93 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a crew**, we want **a crew bank with a clear ledger, loot split rules we choose, two-key withdrawals for big sums and HQ upgrades paid from it**, so that **we share rewards fairly and nobody can empty the bank alone**.

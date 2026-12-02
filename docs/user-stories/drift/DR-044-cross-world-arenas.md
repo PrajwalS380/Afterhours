@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 15 — Drowned Shelf and Shinrai | Agent B | D | P2 | World service W1, matchmaking.ts, DR-086 (League) | D-79 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **one of the best crews in my World**, I want **to qualify for cross-World arena events against crews from other Worlds, with fixed slots per World and fair matchmaking**, so that **we can prove ourselves beyond our World without affecting its economy**.
@@ -37,13 +37,13 @@ Cross-World events make the game feel global and are a step toward the League, w
 - Same moderation; event bans.
 
 ## Tech notes
-- `server/src/social/arenas.ts`; reuses matchmaking primitives.
+- `server/src/world/arenas.ts`; reuses matchmaking primitives.
 
 ## Telemetry
 Participation per World; results; bans.
 
 ## Test plan
-- `social_arenas.test.js`: slots, rosters, isolation from economies.
+- `world_arenas.test.js`: slots, rosters, isolation from economies.
 
 ## Out of scope
 League (DR-085–087).

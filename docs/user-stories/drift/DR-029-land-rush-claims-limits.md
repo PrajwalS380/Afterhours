@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 10 — Al Sahra | Agent B | C | P0 | World service W1, crews, DR-028 | D-74 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a crew arriving in Al Sahra**, we want **control points we can claim, hold for several nights to make permanent, and build on, with limits so no mega-crew takes everything**, so that **the land rush is exciting and fair for crews of every size**.
@@ -39,13 +39,13 @@ Claims are the core of the new island's economy and politics. They need atomic o
 - No real money; fair limits.
 
 ## Tech notes
-- `server/src/social/claims.ts`: `claim_plant` (server-to-server from match), `claim_status`, upkeep in maintenance.
+- `server/src/world/claims.ts`: `claim_plant` (server-to-server from match), `claim_status`, upkeep in maintenance.
 
 ## Telemetry
 Claims per crew; concentration index; expiries; waves.
 
 ## Test plan
-- `social_claims.test.js`: race of two plants, holding rules, upkeep, limits, waves.
+- `world_claims.test.js`: race of two plants, holding rules, upkeep, limits, waves.
 
 ## Out of scope
 Arrival and desert gameplay (DR-028).

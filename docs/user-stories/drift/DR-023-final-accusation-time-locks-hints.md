@@ -6,8 +6,8 @@
 
 > **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** this story builds the accusation and scheduling the Drift night (DR-022, Stage C) will use; DR-022 is a consumer, not a prerequisite.
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a crew holding most of the Great Mystery's clues**, I want **to make a final accusation the server checks against my World's seeded truth, with time-locked final clues and hints if the World is stuck**, so that **the season's climax is fair, can't be spoiled from other Worlds, and always ends**.
@@ -44,13 +44,13 @@ The Great Mystery is the season's spine. Its answer must be secret (server-only)
 - Accusation results don't reveal private data.
 
 ## Tech notes
-- `server/src/social/mystery.ts` (the mystery builder's server side): `mystery_accuse`, `mystery_progress`, hint scheduler in maintenance; storage per World.
+- `server/src/mystery/` (extends SYS-M1/M2/M6 and SYS-W13): `mystery_final_accuse` (a separate RPC from the case-level `mystery_accuse` in SYS-M6), `mystery_progress`, hint scheduler in the World tick; storage per World. The accusation slots are the template's slots (SYS-M1), not a fixed list.
 
 ## Telemetry
 Attempts, wrong-answer rate, time to solve, hint levels reached.
 
 ## Test plan
-- `social_mystery_accuse.test.js`: truth secrecy, structured compare, limits, time-locks, hint escalation, race of two correct answers.
+- `mystery_accuse.test.js`: truth secrecy, structured compare, limits, time-locks, hint escalation, race of two correct answers.
 
 ## Out of scope
 The Drift set piece (DR-022); history (DR-024).

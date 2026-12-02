@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 28 — The second Chain | Agent B | D | P1 | DR-048, mystery builder M1/M2 | D-96 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a veteran entering a new Chain**, I want **my name, looks, titles, Memory Book, skill rating and reputation tier to come with me, with money capped**, and as **a detective**, I want **a seeded cipher language per World**, so that **the new Chain is fair and its mystery can't be solved from guides**.
@@ -32,7 +32,7 @@ Fair carry-over and per-World ciphers keep new Chains fresh and fair.
 - Fictional script; no real languages mocked.
 
 ## Tech notes
-- `chain.ts` carry-over; `mystery.ts` cipher generator.
+- `chain.ts` carry-over; `server/src/mystery/cipher.ts` (uses the SYS-M1 builder and SYS-M2 checker).
 
 ## Telemetry
 Carry-over amounts; cipher solve time.

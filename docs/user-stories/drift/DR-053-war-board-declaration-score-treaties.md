@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 18 — Crew wars | Agent B | B | P0 | crews.ts, crew bank DR-018, DR-052, DR-054 | D-84 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a crew leader**, I want **to declare war with a cause, prepare for 24 hours, score by objectives, and end with a treaty or forced talks**, so that **wars are stories with rules, not endless griefing**.
@@ -39,13 +39,13 @@ Wars are the biggest crew activity and the biggest abuse risk. Clear rules (caus
 - War insults removed; doxxing = permanent ban.
 
 ## Tech notes
-- `server/src/social/wars.ts`: `war_declare`, `war_board`, `war_score_event`, `war_treaty_propose/accept`.
+- `server/src/world/wars.ts`: `war_declare`, `war_board`, `war_score_event`, `war_treaty_propose/accept`.
 
 ## Telemetry
 Wars per week, lengths, treaty rate, small-crew protections used.
 
 ## Test plan
-- `social_wars.test.js`: state machine, scoring, upkeep, treaties, cooldowns, protections.
+- `world_wars.test.js`: state machine, scoring, upkeep, treaties, cooldowns, protections.
 
 ## Out of scope
 Siege gameplay (DR-052).

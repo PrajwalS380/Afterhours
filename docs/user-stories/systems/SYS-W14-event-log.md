@@ -2,7 +2,7 @@
 
 | System | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| W14 (vision §19.3) | Agent B (Lead drafted, B refines) | B | P0 | SYS-W1 | D-56, D-76 |
+| W14 (vision §19.3) | Agent B (builds; Lead approved) | B | P0 | SYS-W1 | D-56, D-76 |
 
 ## Story
 As a **player coming back after a few nights**, I want **a short story of what happened in my World while I was

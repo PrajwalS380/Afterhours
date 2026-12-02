@@ -6,8 +6,8 @@
 
 > **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** cells and influence work in Stage C without family reputation; DR-041 (Stage D) adds it later.
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **the Syndicate system**, I want **secret ranks, cell-blind membership, operations with a beatability check, district influence and a Board of the top 5**, so that **the villain career is deep, secret and always beatable**.
@@ -39,13 +39,13 @@ This is the server engine for DR-079/081; secrecy and fairness are critical.
 - Fictional society; no real extremist imagery.
 
 ## Tech notes
-- `server/src/social/syndicate.ts`.
+- `server/src/world/syndicate.ts`.
 
 ## Telemetry
 Ranks, operations, influence, exposures.
 
 ## Test plan
-- `social_syndicate.test.js`: secrecy, limits, influence, board, exposure.
+- `world_syndicate.test.js`: secrecy, limits, influence, board, exposure.
 
 ## Out of scope
 Client planner (DR-079).

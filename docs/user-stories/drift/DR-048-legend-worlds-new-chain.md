@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 16 — The end of the Chain | Agent B | D | P1 | DR-024 (history), DR-047, DR-084, World manager D1 | D-80 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a player whose World finished its Chain**, I want **the World kept as a visitable Legend World with its history, and my name, looks and legacy carried into the new Chain**, so that **nothing we did is lost and I can start the next story proudly**.
@@ -36,13 +36,13 @@ Endings must not feel like deletion. Legend Worlds preserve history cheaply; car
 - Privacy and opt-ins.
 
 ## Tech notes
-- `server/src/social/legend.ts`: snapshot builder, `legend_get`, carry-over in `chain.ts` (DR-084).
+- `server/src/world/legend.ts`: snapshot builder, `legend_get`, carry-over in `chain.ts` (DR-084).
 
 ## Telemetry
 Legend visits; carry-over completion; anniversary participation.
 
 ## Test plan
-- `social_legend.test.js`: snapshot read-only, idempotent carry-over, opt-in displays.
+- `world_legend.test.js`: snapshot read-only, idempotent carry-over, opt-in displays.
 
 ## Out of scope
 Chain rules (DR-083).

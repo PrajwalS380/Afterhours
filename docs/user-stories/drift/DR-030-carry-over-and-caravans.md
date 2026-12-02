@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 10 — Al Sahra | Agent B | C | P0 | DR-026, DR-029, economy.ts, crews | D-74 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a player moving to a new island**, I want **clear rules on what comes with me (character, looks, skills, reputation, crew, Memory Book) and what doesn't (turf, most loot, money above a cap), and caravans to move goods between islands**, so that **the new island is a fair fresh start but trade connects the islands**.
@@ -37,13 +37,13 @@ Without carry-over limits, rich crews would buy the new island on day one. Carav
 - In-game money only.
 
 ## Tech notes
-- `server/src/social/caravans.ts`; carry-over in `crossing.ts`.
+- `server/src/world/caravans.ts`; carry-over in `crossing.ts`.
 
 ## Telemetry
 Carry-over amounts; caravan routes, losses, taxes.
 
 ## Test plan
-- `social_caravans.test.js`: carry-over math, caps, cargo, taxes, ambush drops.
+- `world_caravans.test.js`: carry-over math, caps, cargo, taxes, ambush drops.
 
 ## Out of scope
 Travel and forts gameplay (DR-031).

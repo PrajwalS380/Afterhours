@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 1 — Intro "3:17" | Agent B | A | P0 | DR-001, DR-003, account.ts (built), Settings language (built) | D-64, D-65, D-46 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As a **new player opening the app**, I want **the game to start instantly with the right language and quality for my phone and to remember where I was in the intro**, so that **my first minute is smooth even on a weak phone or a bad connection, and nothing personal is asked before I agree to anything**.

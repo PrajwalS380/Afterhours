@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 5 — Finding your crew | Agent B | A | P0 | crews.ts (built), recent.ts, connections.ts, DR-015 | D-69 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a player without a crew**, I want **offers only from crews that actually played with me or saw my stats, and a trial job where both sides decide afterwards**, so that **I find a crew that fits without spam or being stuck**.

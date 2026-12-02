@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 22 — The Insider | Agent B | C | P1 | DR-064, DR-015, DR-055, World event log W14 | D-88 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **the game**, I want **handler offers, information items with trace chances, weekly leak caps and per-member marked plans**, so that **the spy game is exciting, catchable and never touches dating or real-world data**.
@@ -40,13 +40,13 @@ This is the engine behind DR-064. It must keep secrets, leave fair evidence and 
 - No real-world data.
 
 ## Tech notes
-- `server/src/social/insider.ts`: `insider_offer`, `insider_accept`, `info_copy`, `plan_variant_get`, `trust_score`.
+- `server/src/world/insider.ts`: `insider_offer`, `insider_accept`, `info_copy`, `plan_variant_get`, `trust_score`.
 
 ## Telemetry
 Offers, accepts, traces, catches.
 
 ## Test plan
-- `social_insider.test.js`: rates, caps, traces, variant uniqueness, wall checks.
+- `world_insider.test.js`: rates, caps, traces, variant uniqueness, wall checks.
 
 ## Out of scope
 Client UI (DR-064); votes (DR-066).

@@ -6,8 +6,8 @@
 
 > **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** Houses and dossiers can ship in Stage B; the Last Job (DR-088) and Iron Worlds (DR-090) build on them in Stage C.
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a long-time player**, I want **a House (family name and crest) across my characters, a dossier of each character's life that I control, and apprentices who inherit contacts and story but not power**, so that **my legacy lasts beyond one character**.

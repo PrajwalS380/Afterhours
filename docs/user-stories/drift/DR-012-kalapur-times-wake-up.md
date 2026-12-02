@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 4 — The live city | Agent B | B | P0 | World event log W14, notifications.ts, push sender B-37, translations | D-68, D-48 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a player opening the game in the evening**, I want **a short front page of what happened last night in my World and an optional 8 PM 'Kalapur is awake' notification**, so that **I feel the World lived while I was away and I know what's happening tonight**.
@@ -42,13 +42,13 @@ The Times shows that real people changed the city, which is the core promise of 
 - Healthy engagement: one push max, consent, quiet hours.
 
 ## Tech notes
-- `server/src/social/times.ts`: `times_get`, a builder run by the nightly maintenance; templates in `SOC_MESSAGES` style tables.
+- `server/src/world/times.ts`: `times_get`, a builder run by the nightly maintenance; templates in `SOC_MESSAGES` style tables.
 
 ## Telemetry
 Times opens, time on page, push opt-in and open rates, opt-outs from naming.
 
 ## Test plan
-- `social_times.test.js`: privacy filters, personal highlights, template rendering in 3 languages, push limits and quiet hours, retention.
+- `world_times.test.js`: privacy filters, personal highlights, template rendering in 3 languages, push limits and quiet hours, retention.
 
 ## Out of scope
 The front-page UI (DR-010); the night phase engine (DR-050).

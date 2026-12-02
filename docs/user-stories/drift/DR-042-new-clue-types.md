@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 14 — Port Verona | Agent B | D | P1 | Mystery builder M1, solvability checker M2, DR-040, DR-043 | D-78, D-51 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a detective in Port Verona**, I want **new kinds of clues (a detail in a painting, a melody played in order, a family tree, tide tables) seeded per World**, so that **the third Great Mystery feels fresh and rewards different kinds of thinking**.
@@ -38,7 +38,7 @@ New clue types keep mysteries from feeling repetitive and invite different playe
 - Fictional art and music only (no copyrighted works).
 
 ## Tech notes
-- Extends `server/src/social/mystery.ts` generators and checker.
+- Extends the SYS-M1 builder (`server/src/mystery/`) with one generator per clue type and the SYS-M2 checker with one rule per type.
 
 ## Telemetry
 Solve times per clue type; hint usage.

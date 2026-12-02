@@ -6,8 +6,8 @@
 
 > **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** district states work in Stage B without land claims; DR-029 (Stage C) adds claim-related states later.
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **the World**, I want **a yearly event calendar, seeded disasters and Purges, district states and rebuild rights that crews fight for**, so that **event nights happen reliably and change the city in lasting ways**.
@@ -39,13 +39,13 @@ Events and disasters need scheduling, safety switches and persistent consequence
 - Sensitivity pause.
 
 ## Tech notes
-- `server/src/social/calendar.ts`, `districts.ts`.
+- `server/src/world/calendar.ts`, `districts.ts`.
 
 ## Telemetry
 Events run, participation, states over time.
 
 ## Test plan
-- `social_calendar.test.js`: scheduling, pause switch, state machine, rights expiry.
+- `world_calendar.test.js`: scheduling, pause switch, state machine, rights expiry.
 
 ## Out of scope
 Event gameplay (DR-067, DR-069).

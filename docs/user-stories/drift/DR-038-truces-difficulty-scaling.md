@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 13 — The Ashfall Rift | Agent B | D | P1 | DR-039, World service W1, crews, DR-017 | D-77 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **crews in the Rift**, we want **an optional truce window when Syndicate squads attack us all, and threats that scale to our World's skill**, so that **veterans are challenged, newcomers can survive, and rivals sometimes fight side by side**.
@@ -37,13 +37,13 @@ Shared enemies create memorable alliances and betrayals; adaptive difficulty kee
 - Marks are in-game only; harassment rules.
 
 ## Tech notes
-- `server/src/social/truces.ts`; difficulty in `server/src/social/difficulty.ts`; match server reads both.
+- `server/src/world/truces.ts`; difficulty in `server/src/world/difficulty.ts`; match server reads both.
 
 ## Telemetry
 Truce offers/accepts/breaks; encounter win rates by difficulty.
 
 ## Test plan
-- `social_truces.test.js`: truce lifecycle, break detection thresholds, difficulty bounds, stall reinforcement.
+- `world_truces.test.js`: truce lifecycle, break detection thresholds, difficulty bounds, stall reinforcement.
 
 ## Out of scope
 Squad AI (DR-039).

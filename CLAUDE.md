@@ -8,9 +8,10 @@ Product owner: Prajwal (works from an Android phone via Claude Code; no PC assum
 3. Explain technical choices in simple English.
 
 ## Two agents work on this repo
-Read `docs/team/README.md` first. **Lead (Agent A)** owns the game client, CI and shared files. **Agent B** owns
-server-side social features in `server/src/social/` and follows `docs/team/agent-b-tasks.md`, reporting in
-`docs/team/status-agent-b.md`. Agent B's decision IDs start at D-100 / T-100.
+Read `docs/team/README.md` first. **Lead (Agent A)** is tech lead: it owns the game client, CI, shared files and
+**all user stories** (writes, reviews, approves) and reviews all code. **Agent B** is a developer: it builds server code
+in `server/src/social/`, `server/src/mystery/` and `server/src/world/` from Lead-approved stories, follows
+`docs/team/agent-b-tasks.md` and reports in `docs/team/status-agent-b.md`. Agent B's decision IDs start at D-100 / T-100.
 
 ## Constraints that always apply
 - Budget (D-02, Confirmed): month 1 ₹2,000; from month 2 **₹1,000/month maximum**. Stage 0–1 infrastructure must be **₹0**. Google Play Console is bought only near Stage 2 with approval. Flag any change that adds recurring cost.

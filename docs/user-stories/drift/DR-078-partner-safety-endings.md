@@ -6,8 +6,8 @@
 
 > **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Safety first:** this P0 safety story does **not** wait for mentors (DR-036, Stage C). Its rules stand alone; it only reuses DR-036 patterns once they exist.
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a partner who wants out or feels unsafe**, I want **to end it instantly, split everything cleanly, block in one tap, and report controlling behaviour**, so that **leaving is always easy and safe**.

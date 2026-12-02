@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 22 — The Insider | Agent B | C | P1 | DR-065, crews.ts | D-88 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a crew that suspects a spy**, we want **a vote that needs evidence and two-thirds of active members, with clear outcomes (kick and a season mark, or an apology and a trust cost)**, so that **accusations are serious and false ones hurt the accuser**.
@@ -37,13 +37,13 @@ Without rules, accusations become bullying. Evidence requirements and costs make
 - All user text through `safetyCheck`; every action between two players checks `isBlocked`.
 
 ## Tech notes
-- `server/src/social/accuse.ts`: `accuse_open`, `accuse_vote`, `accuse_result`.
+- `server/src/world/accuse.ts`: `accuse_open`, `accuse_vote`, `accuse_result`.
 
 ## Telemetry
 Accusations, guilty rate, false-accusation costs.
 
 ## Test plan
-- `social_accuse.test.js`: requirements, thresholds, outcomes, cooldowns.
+- `world_accuse.test.js`: requirements, thresholds, outcomes, cooldowns.
 
 ## Out of scope
 Handlers and traces (DR-065).

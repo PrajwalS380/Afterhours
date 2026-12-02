@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 21 — Jail, escape and redemption | Agent B | B | P1 | DR-060, DR-061, DR-017, economy.ts | D-87 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a convicted player**, I want **a short sentence that counts even when I'm offline, the option to pay a fine instead, bail before trial, and a redemption path if I want to change**, so that **losing hurts in the story but never ruins my evening**.
@@ -39,13 +39,13 @@ Sentences must be meaningful but capped. Money sinks (fines, bail) help the econ
 - No harmful prison content (DR-061).
 
 ## Tech notes
-- `server/src/social/justice.ts`: `sentence_get`, `fine_pay`, `bail_post`, `redemption_status`.
+- `server/src/world/justice.ts`: `sentence_get`, `fine_pay`, `bail_post`, `redemption_status`.
 
 ## Telemetry
 Serve vs pay rates, average sentences, redemption completions.
 
 ## Test plan
-- `social_justice.test.js`: math, caps, offline time, bail refunds, redemption reset.
+- `world_justice.test.js`: math, caps, offline time, bail refunds, redemption reset.
 
 ## Out of scope
 Prison life (DR-061).

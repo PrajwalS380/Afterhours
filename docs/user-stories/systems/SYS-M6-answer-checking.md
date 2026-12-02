@@ -2,7 +2,7 @@
 
 | System | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| M6 (vision §19.2) | Agent B (Lead drafted, B refines) | A | P0 | SYS-M1, SYS-M2, parties/crews (built) | D-51, D-52 (Confirmed), D-93 |
+| M6 (vision §19.2) | Agent B (builds; Lead approved) | A | P0 | SYS-M1, SYS-M2, parties/crews (built) | D-51, D-52 (Confirmed), D-93 |
 
 ## Story
 As a **squad that thinks it has cracked the case**, I want **to make an accusation and hear if we're right**, with a

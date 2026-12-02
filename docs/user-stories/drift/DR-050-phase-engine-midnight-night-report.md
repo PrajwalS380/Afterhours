@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 17 — One night, hour by hour | Agent B | B | P0 | World service W1, World event log W14, DR-049, DR-051 | D-83 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **the World**, I want **a server night clock with phases defined as data, a midnight event chosen from a pool, Last Run caches, and a night report per player at dawn**, so that **every night has the same reliable rhythm for everyone and can be tuned without code changes**.
@@ -14,7 +14,7 @@ As **the World**, I want **a server night clock with phases defined as data, a m
 The night rhythm (D-83) is the backbone of live play. It must be authoritative, resumable and data-driven.
 
 ## Detailed flow
-1. Night clock per World: city time from a real-time mapping (default 120 real minutes per night; seed 90–150) plus a daily Prime Night at 8–10 PM IST.
+1. Night clock per World: city time from a real-time mapping (default 120 real minutes per night; seed 90–150) plus a daily Prime Night at 8–10 PM IST. **Open (owner, before Stage B):** the vision says both "live 8 PM–4 AM every real night" (§3) and "a night lasts 2 real hours" (§18 Step 17). This story follows Step 17; see `../REVIEW-2026-12.md` §6.
 2. Phase table (data): times, price modifiers, police strength, reward and Heat multipliers, event odds.
 3. Midnight event pool (30+ types) with seeded location; no repeat within 5 nights; never inside an HQ; announced 2 min ahead, location 30 s ahead.
 4. Last Run: 6–10 cache locations seeded at 3:00; max 2 per crew; key requirement.
@@ -39,13 +39,13 @@ The night rhythm (D-83) is the backbone of live play. It must be authoritative, 
 - Privacy in reports.
 
 ## Tech notes
-- `server/src/social/night.ts`: `night_state`, `night_contracts`, `night_report`, event selection in maintenance or a scheduled tick.
+- `server/src/world/night.ts`: `night_state`, `night_contracts`, `night_report`, event selection in maintenance or a scheduled tick.
 
 ## Telemetry
 Event participation, contract completion, report views.
 
 ## Test plan
-- `social_night.test.js`: time mapping, phase table validation, event rules over many nights, caps, report privacy.
+- `world_night.test.js`: time mapping, phase table validation, event rules over many nights, caps, report privacy.
 
 ## Out of scope
 On-screen clock (DR-049); contracts board and Last Run gameplay (DR-051).

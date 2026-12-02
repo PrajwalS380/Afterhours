@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 29 — The League of Worlds | Agent B | C–D | P1 | DR-085, DR-087, matchmaking.ts | D-97, D-02 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a competitive crew**, we want **a World ladder, a League rating, city leagues by region (India first), college leagues for verified 18+ students and fair qualifier slots**, so that **there is a clear, fair path from our World to the national final**.

@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 12 — Joining late, coming back | Agent B | C | P1 | trust_level.ts, connections.ts, DR-035 | D-76 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a veteran who wants to help** or **a newcomer who wants a guide**, I want **an opt-in mentorship programme matched by language and play times, with rewards for the mentor and full control for the mentee**, so that **new players learn fast and safely from real people**.
@@ -37,7 +37,7 @@ Mentors are the best onboarding, but also a risk (grooming, scams, bullying). Ve
 ## Safety, privacy & owner rules
 - All user text through `safetyCheck`; every action between two players checks `isBlocked`.
 - Contact shield always on in mentor chats.
-- Women-only mentor option.
+- Women-only mentor option. Uses the **optional, self-declared** gender on the profile; players who don't set it simply don't see the filter. Gender is never shown to others or used for anything else.
 
 ## Tech notes
 - `server/src/social/mentors.ts`: opt-in, match, end, rewards.

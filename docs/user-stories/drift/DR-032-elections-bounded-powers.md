@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 11 — Two islands | Agent B | C | P1 | World service W1, trust_level.ts, DR-029, DR-030 | D-75 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a player on an island**, I want **to vote for (or run as) the Mayor and Police Commissioner, whose powers are real but limited and logged**, so that **players run the city without anyone being able to abuse power over other people**.
@@ -29,6 +29,7 @@ Elections make the World player-run. Abuse risk is high (alts, bullying, griefin
 - **AC6:** Recall: a petition by X% of voters triggers a recall vote.
 - **AC7:** Results apply at the next night's start atomically.
 - **AC8:** All campaign text through `safetyCheck`; hate or harassment removes the campaign item.
+- **AC9:** No real-world politics: real parties, politicians, slogans, religions or castes in campaign text or posters are blocked (word list + reports) and removed by moderators.
 
 ## Edge cases
 | Case | Handling |
@@ -42,13 +43,13 @@ Elections make the World player-run. Abuse risk is high (alts, bullying, griefin
 - No access to private data for officials.
 
 ## Tech notes
-- `server/src/social/elections.ts`: nominations, campaigns, `vote_cast`, tally in maintenance, `official_action`, `recall_petition`.
+- `server/src/world/elections.ts`: nominations, campaigns, `vote_cast`, tally in maintenance, `official_action`, `recall_petition`.
 
 ## Telemetry
 Turnout, candidates, voided votes, recalls, official actions.
 
 ## Test plan
-- `social_elections.test.js`: eligibility, secret ballot, tie/runoff, bounded powers, recall, deputy takeover.
+- `world_elections.test.js`: eligibility, secret ballot, tie/runoff, bounded powers, recall, deputy takeover.
 
 ## Out of scope
 Two-island travel (DR-031).

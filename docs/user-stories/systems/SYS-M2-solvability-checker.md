@@ -2,7 +2,7 @@
 
 | System | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| M2 (vision §19.2) | Agent B (Lead drafted, B refines) | A | P0 | SYS-M1 | D-51 (Confirmed) |
+| M2 (vision §19.2) | Agent B (builds; Lead approved) | A | P0 | SYS-M1 | D-51 (Confirmed) |
 
 ## Story
 As a **crew investigating a case**, I want **to be sure the case is fair**: one answer, reachable from the clues, with
