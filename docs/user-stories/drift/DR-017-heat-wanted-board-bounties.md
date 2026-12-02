@@ -2,7 +2,7 @@
 
 | Step | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| 6 — The crew's first big night | Agent B | B | P0 | DR-016, World service W1, economy.ts, DR-058 (police) | D-70, D-93 |
+| 6 — The crew's first big night | Agent B | B | P0 | DR-016, World service W1, economy.ts, DR-058 (police) | D-70, D-93, D-200 |
 
 > **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
 > only the Lead changes the story.
@@ -25,7 +25,7 @@ Heat ties together crime, police play and rivalry. It must be readable, fair and
 - **AC1:** Heat values per crime and phase multipliers are data; the server is the only writer.
 - **AC2:** Stars, decay and lowering actions follow the data; the player sees their stars and the reason for changes.
 - **AC3:** The wanted board shows only street names, crew and stars; no location beyond the district for 4★+.
-- **AC4:** Bounties are in-game money only, escrowed on placement, refunded if unclaimed after 3 nights; no odds, no wagers, no betting (D-93).
+- **AC4:** Bounties are in-game money only, escrowed on placement, refunded if unclaimed after 3 nights; no odds, no wagers, no betting (D-93, D-200).
 - **AC5:** A player can't place a bounty on themselves or their crew; alts are detected by B-29 signals.
 - **AC6:** Bounty placement limits per player per day and per target (anti-harassment).
 - **AC7:** Blocked pairs: a player can't place a bounty on someone who blocked them, and vice versa.

@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 17 — One night, hour by hour | Lead | B | P0 | DR-050 (phase engine), night look (built), World service W1/W2, DR-012 (Times), notifications rules | D-83, D-65, D-94, D-48 |
 
+> **Open (owner, before Stage B):** how long a night lasts in real time (every real evening 8 PM–4 AM, or repeating 2-hour nights with a daily Prime Night) — see `../REVIEW-2026-12.md` §6, D-55/D-83. This story uses city time, so it works either way; only the schedule changes.
+
 ## Story
 As a **player in a live World**, I want **to always see the city time, the current phase and what's coming next, with
 the sky, the radio and the clock-tower bell changing through the night, and a night report at dawn**, so that

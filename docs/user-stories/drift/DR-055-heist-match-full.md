@@ -20,7 +20,7 @@ equally. It builds on the first big night (DR-016) with real preparation and con
    - watch and record **guard routes** (a photo/timeline tool);
    - photograph **keycards** and **cameras**;
    - steal **blueprints** from an office (a mini-mission);
-   - **bribe** an NPC worker (in-game money) or plant a crew member as staff;
+   - **bribe** an NPC worker (in-game money; what the bribe buys is shown before paying, no random result, D-200) or plant a crew member as staff;
    - **test the alarm** (risk: raises the target's security).
    Each finding pins to the **heist plan board** (the evidence board, M5) and unlocks options.
 3. **The plan:** choose **quiet** (stealth, hacks, no alarm), **smart** (disguise, an inside person, a fake delivery) or

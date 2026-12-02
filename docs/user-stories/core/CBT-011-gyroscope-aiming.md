@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 08 Combat & movement | Lead | 1 | P0 | 🟡 Partly built | — | — |
+| 08 Combat & movement | Lead | 1 | P0 | 🟡 Partly built | — | D-200 |
 
 ## Story
 As **a player**, I want **gyro aiming**, so that **I can aim precisely like in other mobile shooters**.
@@ -27,7 +27,7 @@ Standard in Indian mobile shooters.
 | Phone on table | Recentre |
 
 ## Safety, privacy & owner rules
-- No aim assist in any match with other players; gyro and touch follow the same shooting rules (fairness). The only exception is the offline story tutorial (DR-007).
+- No aim assist in any match with other players; gyro and touch follow the same shooting rules (fairness). The only exception is the offline story tutorial (DR-007). (D-200)
 - No motion data leaves the phone.
 
 ## Tech notes

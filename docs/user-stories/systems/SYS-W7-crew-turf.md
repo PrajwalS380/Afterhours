@@ -2,7 +2,7 @@
 
 | System | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| W7 (vision §19.3) | Agent B (rules) + Lead (match side, map) | B | P0 | SYS-W1, crews (built), DR-013 HQ, Clue Hunt/heist matches | D-58, D-59 |
+| W7 (vision §19.3) | Agent B (rules) + Lead (match side, map) | B | P0 | SYS-W1, crews (built), DR-013 HQ, Clue Hunt/heist matches | D-58, D-59, D-200 |
 
 ## Story
 As a **crew**, I want **to take control points in Kalapur, hold them over several nights and earn from them**, so that
@@ -17,7 +17,7 @@ this story is the Kalapur version in Stage B.
 2. A point is taken in a **turf match** (a Clue Hunt variant: hold the point instead of a clue) or as a heist bonus.
 3. **Held for 3 nights** (defended or unchallenged) → the point becomes the crew's: a map colour, access perks and
    **turf jobs** at the point (deliveries, guard shifts) that pay World money when members play them. Holding alone
-   pays nothing (D-94).
+   pays nothing (D-94, D-200).
 4. **Upkeep:** each held point costs a little per night from the crew bank (DR-018); unpaid → it goes neutral.
 5. **Limits:** max 3 points per crew, max 1 per district; a crew can't attack the same point again for 2 nights after
    losing it (no grinding).

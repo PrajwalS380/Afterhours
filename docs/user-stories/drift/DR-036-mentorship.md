@@ -37,7 +37,7 @@ Mentors are the best onboarding, but also a risk (grooming, scams, bullying). Ve
 ## Safety, privacy & owner rules
 - All user text through `safetyCheck`; every action between two players checks `isBlocked`.
 - Contact shield always on in mentor chats.
-- Women-only mentor option. Uses the **optional, self-declared** gender on the profile; players who don't set it simply don't see the filter. Gender is never shown to others or used for anything else.
+- Women-only mentor option. Uses the gender identity the player already set privately for dating preferences (PRO-004), which is optional; players who don't set it simply don't see the filter. Gender is never shown to others or used for anything else.
 
 ## Tech notes
 - `server/src/social/mentors.ts`: opt-in, match, end, rewards.

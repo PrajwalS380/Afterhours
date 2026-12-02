@@ -19,7 +19,7 @@ These systems drive the press and fame features while protecting privacy and sto
 1. Tip feed: World-log events filtered by region and type, never private data.
 2. Rumours: started at bars for in-game money; objects with source, target (crew or topic), spread 1 district per in-game hour, server-only truth; proving false (with evidence) costs the source reputation.
 3. Fame score: 5 tiers, from verified events (famous heists, trial wins, escapes, event wins), decays 5%/week.
-4. Public-figure mode: hide online status, limit messages from strangers, filter fan messages, quiet mode; default on for League players and fame tier ≥ 4; players who self-declare as women (optional profile field) get stricter stranger limits by default; anyone can choose the stricter limits.
+4. Public-figure mode: hide online status, limit messages from strangers, filter fan messages, quiet mode; default on for League players and fame tier ≥ 4; players whose private identity (PRO-004) is woman get stricter stranger limits by default; anyone can choose the stricter limits.
 
 ## Acceptance criteria
 - **AC1:** Tip feed privacy filters tested.

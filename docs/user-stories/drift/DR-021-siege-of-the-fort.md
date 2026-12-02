@@ -2,7 +2,7 @@
 
 | Step | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| 7 — Life in the city deepens | Lead | B | P1 | Match servers (built), crews (built), DR-013 (HQ defences), DR-020, sieges at scale (DR-052, later) | D-71, D-94, D-65 |
+| 7 — Life in the city deepens | Lead | B | P1 | Match servers (built), crews (built), DR-013 (HQ defences), DR-020, sieges at scale (DR-052, later) | D-71, D-94, D-65, D-200 |
 
 ## Story
 As a **crew that wants to prove itself**, I want **a weekly Siege of the Fort where one crew defends the old Fort and up
@@ -24,7 +24,7 @@ large-scale battle, the stepping stone to 100-player sieges (DR-052).
    - **Phase 3: Clock tower.** The final objective: hold the tower's top for 3 minutes.
    Attacking crews compete with **each other** too: the crew holding the tower when the timer ends wins.
 4. **Result:** the winner owns the Fort for the week: perks (a safe route through the Old City, Fort jobs for the
-   week that pay in-game money when played (no income just for holding, D-94), a visible flag on the skyline). Titles and Memory Book moments for everyone who fought.
+   week that pay in-game money when played (no income just for holding, D-94, D-200), a visible flag on the skyline). Titles and Memory Book moments for everyone who fought.
 5. **After:** replays and highlights are available afterwards (for players who fought or missed it); there is no live
    spectator mode inside the game (D-94).
 

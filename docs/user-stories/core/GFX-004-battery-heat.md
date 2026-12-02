@@ -13,7 +13,8 @@ Heat ends sessions.
 ## Detailed flow
 1. Frame cap options; cooler menus.
 2. Battery saver lowers effects.
-3. Thermal state reduces effects.
+3. When the phone reports a thermal warning, the game takes one step down the GFX-001 fallback ladder; it steps back
+   up with the same 60-second rule once the warning clears.
 
 ## Acceptance criteria
 - **AC1:** The player can cap the frame rate.

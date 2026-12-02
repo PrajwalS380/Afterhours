@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 17 — One night, hour by hour | Lead | B | P0 | DR-049, DR-050 (phase engine, caches data), DR-020 (lives), match servers (built), DR-017 (Heat) | D-83, D-94 |
 
+> **Open (owner, before Stage B):** how long a night lasts in real time (every real evening 8 PM–4 AM, or repeating 2-hour nights with a daily Prime Night) — see `../REVIEW-2026-12.md` §6, D-55/D-83. This story uses city time, so it works either way; only the schedule changes.
+
 ## Story
 As a **player with or without a crew**, I want **a board of short, solo-friendly contracts during the night and a
 17-minute Last Run before LAST CALL with hidden cash caches and a Syndicate courier to chase**, so that **every hour of

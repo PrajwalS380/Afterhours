@@ -7,6 +7,8 @@
 > **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
 > only the Lead changes the story.
 
+> **Open (owner, before Stage B):** how long a night lasts in real time (every real evening 8 PM–4 AM, or repeating 2-hour nights with a daily Prime Night) — see `../REVIEW-2026-12.md` §6, D-55/D-83. This story uses city time, so it works either way; only the schedule changes.
+
 ## Story
 As **a player opening the game in the evening**, I want **a short front page of what happened last night in my World and an optional 8 PM 'Kalapur is awake' notification**, so that **I feel the World lived while I was away and I know what's happening tonight**.
 
