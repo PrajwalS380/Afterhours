@@ -7,6 +7,12 @@ Each story: **ID — Title**, the story ("As a… I want… so that…"), **Prio
 - **Stage:** see [../roadmap.md](../roadmap.md) (0 Foundation → 6+ Growth).
 - Stories reference decisions (D-xx, T-xx) in [../decisions.md](../decisions.md). If a story conflicts with a Confirmed decision, the decision wins.
 
+## Where everything is
+- **Original epics** (219 stories, below). Current status: [STATUS.md](STATUS.md).
+- **The Drift journey** (90 stories): [drift/](drift/README.md).
+- **Systems** (all 45 systems of vision §19; 26 stories, the rest covered by Drift stories): [systems/](systems/README.md).
+- **Review** of everything (2026-12-02): [REVIEW-2026-12.md](REVIEW-2026-12.md).
+
 ## Epics
 
 | # | Epic | Prefix | File |

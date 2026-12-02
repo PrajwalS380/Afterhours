@@ -1,0 +1,52 @@
+# SYS-W15 — Realistic avatar v1: believable people
+
+| System | Owner | Stage | Priority | Depends on | Decisions |
+|---|---|---|---|---|---|
+| W15 (vision §19.3) | Lead (+ paid art only if approved) | A → B | P0 | AVA-001/002/010 (quick avatar built), realism plan P5 | D-60, D-65, D-02, T-46 |
+
+## Story
+As a **player**, I want **my character and everyone else to look like real people (skin, hair, clothes, faces,
+natural animation)**, not blocky stand-ins, so that **the game matches the realism of the city and dates and crews
+feel human**.
+
+## Why it matters
+The review found people are the biggest gap to BGMI-level realism. Every social feature depends on avatars looking good.
+
+## Detailed flow
+1. **Base bodies:** 2 base meshes (female, male) with shape keys for height/build, from a CC0/CC-BY base (e.g.
+   MakeHuman CC0 exports) so we pay nothing; one shared skeleton.
+2. **Faces:** shape keys for 20–30 face controls; skin materials (subsurface on high tier); 8–12 skin tones.
+3. **Hair:** card-based hair with alpha; 10 styles v1; facial hair.
+4. **Clothes:** fitted to the base body; Indian street fashion and night wear; fictional brands.
+5. **Animation:** locomotion set (walk, run, crouch, prone, slide, vault), weapon holds, revive, emotes; free
+   mocap libraries with permissive licences (licence recorded) or retargeted CC0 sets.
+6. **Recipe sync** (AVA-010 built) carries the new parameters; old recipes map to the nearest new look.
+7. Quality tiers: LODs; budget phones get simpler skin and hair.
+
+## Acceptance criteria
+- **AC1:** In-engine hero renders of 6 different characters pass the owner's realism review on the phone.
+- **AC2:** 12 visible characters stay within the mid-range frame budget (AVA-011).
+- **AC3:** Every asset has a licence record; any paid art is priced first (D-02).
+- **AC4:** No real celebrities' likeness; moderation rules from DR-006.
+- **AC5:** The animation set covers every movement state in `apply_command` (no T-pose anywhere).
+
+## Edge cases
+| Case | Handling |
+|---|---|
+| A free asset's licence is unclear | Not used |
+| Old quick-avatar recipe | Mapped to the closest look; player prompted to update |
+
+## Safety, privacy & owner rules
+18+ game but no nudity; underwear layer always on. Selfie processing stays on the phone (DR-004/006).
+
+## Tech notes
+`game/actors/avatar/`; build scripts that assemble characters from text-described parts (phone-only workflow).
+
+## Telemetry
+Creator completion time, look changes, frame time with N characters.
+
+## Test plan
+Hero renders in CI (artifacts), perf capture with 12 avatars, recipe migration test.
+
+## Out of scope
+"Use my face" (DR-004, P1 per review §4.5).
