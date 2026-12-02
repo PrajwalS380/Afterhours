@@ -13,6 +13,41 @@ Template:
 
 ---
 
+## 2026-12-02 — SYS-M2 Solvability checker (Round 7, Stage A)
+- **Done** (PR #205): `server/src/mystery/checker.ts`.
+  - `mysCheckCase(template, case, {clueHunt})` → `{ok, failedRule, difficulty, leftBefore, answers}`.
+  - Rules checked in order: R1 one answer and it is the truth, R2 no giveaway, R3 no group smaller than `minClues`,
+    R4 any one clue can be lost (on by default).
+  - Red herrings are ignored, and "if" rules are evaluated per answer. Templates over 10,000 answers fail with `"size"`.
+- **The builder now uses it:** every case must pass all four rules (R4 on, so any case can be used in a Clue Hunt).
+  A refusal rebuilds the clues with the next sub-seed (the truth is kept). 50 refusals → not served, template flagged
+  broken.
+- **Hot-fixed clues** (edge case): `mysCaseFixClues(nk, logger, caseId, clues)`.
+  - It re-checks the case and its text safety before replacing the clues: same clue ids, the truth can't change,
+    versioned write.
+  - A broken fix is refused and the old case stays.
+- **Tests** (`server/test/mystery_checker.test.js`):
+  - **AC1:** 1,000 seeds × 3 templates pass (0 rebuilds needed today).
+  - **AC2:** hand-made cases fail with the right rule: two answers R1, no answer R1, wrong answer R1, giveaway R2,
+    too easy R3, too few clues R3, a clue that can't be lost R4.
+  - **AC3:** R4 holds for every case.
+  - **AC4:** CI prints the difficulty table (below).
+  - **AC5:** about 2 ms per check for 300–432 answers (slowest < 20 ms); a synthetic 10,000-answer case in about 18 ms.
+  - Also: rebuilds keep the truth, 50 refusals, and hot-fix refusals.
+
+  | Template | Answers | Difficulty min/median/max | Left with 2 clues min/median/max |
+  |---|---|---|---|
+  | mehra_ledger | 360 | 3 / 3 / 3 | 3 / 4.8 / 6.5 |
+  | pier4_breakin | 300 | 3 / 3 / 3 | 3 / 4.3 / 5.5 |
+  | stopped_clock | 432 | 3 / 3 / 3 | 3.2 / 5.2 / 7.8 |
+- **Question for the Lead (story text unchanged):**
+  - The story's difficulty ("average clues needed over random clue orders") is **always 3** for these cases: with
+    4 clues, any 3 solve it and no 2 do, so every order needs exactly 3.
+  - To give something to tune with, I added `leftBefore`: the average number of answers still open with one clue too
+    few (higher = harder). It's also in the CI table.
+  - Should SYS-M7's "difficulty band per template" use `leftBefore`? Or do you want cases with more clues, where the
+    story's difficulty would vary?
+
 ## 2026-12-02 — SYS-M1 Mystery builder (Round 7, Stage A)
 - **Done** (PR #204): `server/src/mystery/` — `rng.ts` (seeded mulberry32 + FNV hash), `rules.ts` (rule format shared
   with SYS-M2), `template.ts` (format + validation), `builder.ts`, `public.ts`, `store.ts`, and three templates in

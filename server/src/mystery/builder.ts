@@ -14,7 +14,8 @@
 //      always in the template's order, so the order never hints at the answer.
 //   3. 0–`maxHerrings` red herrings: true facts that name no candidate and carry no rules.
 //   4. Every clue gets a kind (the object it is found in), a spawn tag and player text in en/hi/hinglish.
-//   5. `check` (the solvability checker, SYS-M2) must accept the case; otherwise the next sub-seed is tried (max 50).
+//   5. The solvability checker (SYS-M2, checker.ts) must accept the case with all four rules; otherwise the next
+//      sub-seed is tried (max 50). If all 50 fail, the template is flagged broken and nothing is served.
 // The truth and the rules never leave the server: clients get only mysPublicClue() (public.ts).
 
 interface MysCase {
@@ -31,6 +32,7 @@ interface MysBuildResult {
   problem: string;
   tries: number;
   case: MysCase | null;
+  difficulty: number;                // from the solvability checker (SYS-M2)
 }
 
 const MYS_MAX_SUBSEEDS = 50;
@@ -218,24 +220,17 @@ function mysTryRules(rng: () => number, t: MysTemplate, truth: { [slot: string]:
   return null;
 }
 
-// The builder's own acceptance (used until the solvability checker is passed in): one answer, equal to the truth.
-function mysOneAnswer(t: MysTemplate, c: MysCase): boolean {
-  const combos = mysAllCombos(t.slots);
-  const real = c.clues.filter(function (x) { return !x.herring; });
-  const left = combos.filter(function (combo) { return real.every(function (x) { return mysClueHolds(x, combo); }); });
-  return left.length === 1 && t.slots.every(function (s) { return left[0][s.id] === c.truth[s.id]; });
-}
-
-function mysBuildCase(templateId: string, seed: number, check?: (t: MysTemplate, c: MysCase) => boolean): MysBuildResult {
+function mysBuildCase(templateId: string, seed: number, check?: (t: MysTemplate, c: MysCase) => MysCheck): MysBuildResult {
   const t = mysTemplateById(templateId);
   if (!t) {
-    return { ok: false, problem: "unknown template", tries: 0, case: null };
+    return { ok: false, problem: "unknown template", tries: 0, case: null, difficulty: 0 };
   }
   const problems = mysValidateTemplate(t);
   if (problems.length > 0) {
-    return { ok: false, problem: "template broken: " + problems.join("; "), tries: 0, case: null };
+    return { ok: false, problem: "template broken: " + problems.join("; "), tries: 0, case: null, difficulty: 0 };
   }
-  const accept = check || mysOneAnswer;
+  // Every case is checked with all four rules (R4 on), so any case can be used in a Clue Hunt.
+  const accept = check || function (tt: MysTemplate, cc: MysCase) { return mysCheckCase(tt, cc, { clueHunt: true }); };
   const s0 = seed >>> 0;
   const truthRng = mysRng(mysHash("truth|" + t.id + "|" + s0));
   const truth: { [slot: string]: string } = {};
@@ -275,9 +270,10 @@ function mysBuildCase(templateId: string, seed: number, check?: (t: MysTemplate,
       shuffled[i].clueId = "c" + (i + 1);
     }
     const built: MysCase = { templateId: t.id, templateVersion: t.version, seed: s0, subSeed: sub, truth: truth, clues: shuffled };
-    if (accept(t, built)) {
-      return { ok: true, problem: "", tries: sub + 1, case: built };
+    const verdict = accept(t, built);
+    if (verdict.ok) {
+      return { ok: true, problem: "", tries: sub + 1, case: built, difficulty: verdict.difficulty };
     }
   }
-  return { ok: false, problem: "no solvable case in " + MYS_MAX_SUBSEEDS + " sub-seeds", tries: MYS_MAX_SUBSEEDS, case: null };
+  return { ok: false, problem: "no solvable case in " + MYS_MAX_SUBSEEDS + " sub-seeds", tries: MYS_MAX_SUBSEEDS, case: null, difficulty: 0 };
 }
