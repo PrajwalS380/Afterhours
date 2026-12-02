@@ -1,37 +1,12 @@
 # Epic 10 — Single-Player (SP)
 
-### SP-001 — Interactive tutorial
-As a new player, I want a short guided tutorial so that I learn movement, shooting, healing, reviving and extracting.
-- Priority: P0 · Stage: 2
-- AC:
-  - Under 6 minutes; skippable for returning players; teaches revive with an AI partner.
+Each story is a full file in [core/](core/) (same template as the Drift stories: flow, acceptance criteria, edge cases, safety, tech notes, telemetry, tests, status). Status checked on 2026-12-02; see [STATUS.md](STATUS.md).
 
-### SP-002 — Training Range
-As a player, I want a range to practice weapons and sensitivity so that I improve.
-- Priority: P0 · Stage: 1
-- AC:
-  - All weapons and attachments, moving targets, distance markers, DPS readout. *(Step 1.1: greybox range with distance markers, cover, ramp and crouch tunnel; Step 1.2: 6 dummy targets at 10–75 m, two moving, damage numbers, hit markers, DPS readout.)*
-
-### SP-003 — LAST CALL vs Bots
-As a player, I want to practice the real mode against bots so that I learn the map without pressure.
-- Priority: P1 · Stage: 2
-- AC:
-  - AI partner and AI duos; XP capped daily; no economy rewards beyond cap. *(Step 1.3: Bot Practice mode with AI partner and two AI duos (D-36); XP caps with progression.)*
-
-### SP-004 — Solo Contracts
-As a player, I want solo challenges on the map so that I have goals when friends are offline.
-- Priority: P1 · Stage: 4
-- AC:
-  - E.g., time trials, stealth vault, sharpshooter; star ratings; weekly rotation.
-
-### SP-005 — Offline reward caps
-As the platform, I want single-player rewards capped so that the multiplayer economy stays healthy.
-- Priority: P0 · Stage: 2
-- AC:
-  - Daily XP cap and weekly coin cap enforced server-side.
-
-### SP-006 — Offline play
-As a player with bad internet, I want Training Range offline so that I can still practice.
-- Priority: P2 · Stage: 4
-- AC:
-  - Works without network; no rewards granted offline.
+| ID | Title | P | Stage | Status |
+|---|---|---|---|---|
+| [SP-001](core/SP-001-interactive-tutorial.md) | Interactive tutorial | P0 | 2 | ✅ |
+| [SP-002](core/SP-002-training-range.md) | Training Range | P0 | 1 | ✅ |
+| [SP-003](core/SP-003-last-call-vs-bots.md) | LAST CALL vs Bots | P1 | 2 | ✅ |
+| [SP-004](core/SP-004-solo-contracts.md) | Solo Contracts | P1 | 4 | ➡️ |
+| [SP-005](core/SP-005-offline-reward-caps.md) | Offline reward caps | P0 | 2 | ⬜ |
+| [SP-006](core/SP-006-offline-play.md) | Offline play | P2 | 4 | 🟡 |

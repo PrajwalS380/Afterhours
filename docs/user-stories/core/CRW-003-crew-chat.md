@@ -1,0 +1,45 @@
+# CRW-003 — Crew chat
+
+| Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
+|---|---|---|---|---|---|---|
+| 17 Crews | Lead (app) + Agent B (server) | 4 | P1 | ✅ Built | — | D-110, D-125 |
+
+## Story
+As **a crew member**, I want **a crew chat**, so that **we can plan sessions**.
+
+## Why it matters
+Coordination.
+
+## Detailed flow
+1. Crew screen → Chat: group chat for members only.
+2. The same filters, contact shield and scam warning as 1:1 chat; mute and report per member.
+
+## Acceptance criteria
+- **AC1:** Chat safety rules.
+- **AC2:** Mute.
+- **AC3:** Report.
+- **AC4:** History.
+
+## Edge cases
+| Case | Handling |
+|---|---|
+| Kicked member | Loses access |
+| Spam | Rate limits |
+
+## Safety, privacy & owner rules
+- 18+ only; all user text through `safetyCheck`; every action between two players checks `isBlocked`.
+
+## Tech notes
+- `crews.ts` (`crew_chat_*`).
+
+## Telemetry
+—
+
+## Test plan
+- Server tests.
+
+## Out of scope
+—
+
+## Status
+✅ Built — #68, #78

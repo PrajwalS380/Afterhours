@@ -1,0 +1,47 @@
+# AVA-004 — Skin
+
+| Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
+|---|---|---|---|---|---|---|
+| 04 Avatar | Lead | 4 | P1 | 🟡 Partly built | AVA-001 | — |
+
+## Story
+As **a player**, I want **realistic skin tones and details**, so that **my avatar looks real**.
+
+## Why it matters
+Indian players need a wide, accurate range of skin tones.
+
+## Detailed flow
+1. Skin tab: 12+ tones with undertones.
+2. Toggles: freckles, moles, scars, age detail.
+3. Skin shader uses subsurface on high tier, simpler on low.
+
+## Acceptance criteria
+- **AC1:** Wide tone range including deep tones rendered correctly at night.
+- **AC2:** Detail toggles.
+- **AC3:** Realistic at all tiers.
+- **AC4:** No "fairness" framing in UI text.
+
+## Edge cases
+| Case | Handling |
+|---|---|
+| Low tier lighting washes skin | Tier-specific tuning |
+| Tone mismatch face/body | Single tone parameter for both |
+
+## Safety, privacy & owner rules
+- No real celebrities' likeness; no hate symbols; fictional brands only.
+- Cosmetic only: no look ever changes hitboxes or gameplay.
+
+## Tech notes
+- Skin material in `game/art/characters/`; tones in the recipe.
+
+## Telemetry
+Tone distribution.
+
+## Test plan
+- Hero renders of all tones.
+
+## Out of scope
+Tattoos (later cosmetics).
+
+## Status
+🟡 Partly built — skin tones in quick avatar #47. Quick avatar has skin tones; realistic skin comes with SYS-W15.

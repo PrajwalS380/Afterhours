@@ -1,0 +1,45 @@
+# CBT-013 — Healing & meds
+
+| Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
+|---|---|---|---|---|---|---|
+| 08 Combat & movement | Lead | 1 | P0 | ✅ Built | — | D-37 |
+
+## Story
+As **a player**, I want **bandages, medkits and adrenaline**, so that **I can recover between fights**.
+
+## Why it matters
+Pacing and decisions.
+
+## Detailed flow
+1. Use times interruptible by moving/firing.
+2. Carry limits.
+
+## Acceptance criteria
+- **AC1:** Three meds.
+- **AC2:** Interruptible.
+- **AC3:** Carry limits.
+- **AC4:** Server-authoritative.
+
+## Edge cases
+| Case | Handling |
+|---|---|
+| Use while downed | Not allowed |
+| Full HP | Blocked |
+
+## Safety, privacy & owner rules
+- Server-authoritative (T-26); fictional weapons only; never pay-to-win.
+
+## Tech notes
+- `game/sim/inventory.gd`, `vitals.gd`.
+
+## Telemetry
+Med use.
+
+## Test plan
+- `test_items.gd`.
+
+## Out of scope
+—
+
+## Status
+✅ Built — #11
