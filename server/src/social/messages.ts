@@ -253,6 +253,13 @@ const SOC_MESSAGES: string[][] = [
   ["You don't own that frame.", "यह फ़्रेम आपके पास नहीं है।", "Yeh frame aapke paas nahi hai."],
   ["Pick up to 3 badges.", "ज़्यादा से ज़्यादा 3 बैज चुनें।", "Zyada se zyada 3 badges chuno."],
   ["You haven't earned that badge.", "आपने यह बैज नहीं कमाया है।", "Aapne yeh badge nahi kamaya hai."],
+  // DR-077 / DR-078: partners
+  ["You can't ask this player to be your partner yet.", "आप अभी इस खिलाड़ी को पार्टनर बनने के लिए नहीं कह सकते।", "Aap abhi is player ko partner banne ke liye nahi keh sakte."],
+  ["You've sent a lot of partner requests today.", "आपने आज बहुत सारी पार्टनर रिक्वेस्ट भेजी हैं।", "Aapne aaj bahut saari partner requests bheji hain."],
+  ["This request has expired.", "यह रिक्वेस्ट खत्म हो गई है।", "Yeh request khatam ho gayi hai."],
+  ["You don't have a partner.", "आपका कोई पार्टनर नहीं है।", "Aapka koi partner nahi hai."],
+  ["Only the owner can take an item out.", "सिर्फ़ मालिक ही आइटम निकाल सकता है।", "Sirf owner hi item nikaal sakta hai."],
+  ["That request has expired.", "वह रिक्वेस्ट खत्म हो गई है।", "Woh request khatam ho gayi hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

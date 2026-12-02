@@ -13,6 +13,38 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-078 Partner safety + DR-077 Partner status, vault, shared memories (Round 12, P0 safety)
+- **Done** (PR #234): `server/src/social/partners.ts` (the story's path), plus hooks in `profile.ts` (public partner) and
+  `delete.ts`.
+- **RPCs:** `partner_request`, `partner_requests`, `partner_respond`, `partner_get`, `partner_public`,
+  `partner_vault_deposit` / `_withdraw` / `_approve`, `partner_memory_add` / `_keep`, `partner_memories_restore`,
+  `partner_location`, `partner_end {block?}`, `partner_report`. Shapes are at the top of the file.
+- **DR-077:**
+  - AC1: mutual confirmation, rate-limited, never across a block (one plain refusal).
+  - AC2: public only when both chose it (`profile_get.partner`).
+  - AC3: two-key vault on the server: big withdrawals need the other's approval within 10 minutes; only the owner
+    takes an item out.
+  - AC4: two-key memories; restoring after a reunion needs both.
+  - AC5: only the two partners can read anything; nothing else exposes it.
+  - A banned partner ends it with a neutral message.
+- **DR-078:**
+  - AC1: instant end by either, no confirmation.
+  - AC2: one atomic `nk.multiUpdate` (storage + wallets) and a split log; a forced failure changes nothing (tested).
+  - AC3: the block covers everything built so far: presence, connection requests, chat, party invites, partner
+    requests, matchmaking, crews, case groups (so no accusations together), and location. World systems still to
+    come (posts, venues, safehouse, bounties) must use `isBlocked` and `socPartnerSeesLocation`.
+  - AC4: location sharing off by default, changes at once.
+  - AC5: `controlling_behaviour` reports are urgent.
+  - Deleting an account splits cleanly for the other person.
+- **Tests:** `social_partners.test.js` (6) and `social_partner_safety.test.js` (6).
+- **Decision proposed (Recommended):** D-168.
+- **Questions:**
+  1. "Slow Reveal stage": every connection is at Level 1, so I require **Level 2** (both agreed to first names). OK?
+  2. Edge case "ex makes a new account to follow": that needs device signals (DR-005's device hash, SAF-016's device
+     ban list). Should a block made with `partner_end {block}` also extend to the ex's devices? Lawful basis is an
+     owner/counsel question.
+- **For the Lead:** the partner screens (request, vault, memories, end + block, location toggle, report).
+
 ## 2026-12-02 — Round 11 follow-ups (the Lead's answers applied)
 - **Done** (PR #233):
   - **SYS-M6 AC8:** only rule clues count as a group's own evidence (`mysRuleCluesSecured`), never the herring.
