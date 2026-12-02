@@ -322,6 +322,33 @@ haptics (UX-006), translations (UX-007). **New:** the intro sequence itself (sto
 **Open questions for the owner:** the caller's voice (woman / man / later); Hinglish as the Indian default with
 Hindi/English by phone language; length (~55 s first time, 5 s after).
 
+
+#### Step 1 — deeper design
+
+**Systems**
+- **Personalised night:** the intro uses the phone's real time and the player's city weather (if location is allowed; otherwise IST and a seeded monsoon). Opening at 7 AM shows a pre-dawn Kalapur; at 11 PM, deep night. The clock tower always reads 3:17.
+- **Caller variants:** 3 voices × 3 languages (Hinglish / Hindi / English) × 2 scripts (warm-mysterious, urgent). The choice is stored and **the same voice becomes Meera** later, so the call pays off in Step 3.
+- **Seeded details:** the SUV's colour, the vendor, the train's destination board and the blackout order are seeded per player, so friends comparing videos see different details (first hint of "same story, different truth").
+- **Hidden first clue:** a number scratched on the window frame (e.g. "3-17" or a seeded variant) — the container number Meera sends them to in Step 3. Observant players notice it; it's a small reward for looking around.
+- **Adaptive pacing:** if the player doesn't swipe the call within 8 s, the ringing grows louder and the screen pulses; if they never touch, the intro continues as a film. In "Look outside", lingering on the clock tower adds a quiet line from the caller.
+
+**Branches**
+- Swipe to answer → full intro. Decline the call → it rings once more, then a text: *"Fine. Look outside anyway."* (the intro continues — the player still can't avoid the mystery).
+- Phone tilted all the way down → the player sees the SUV earlier; up → a lightning flash reveals the Fort earlier.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| No gyroscope / gyro off | Drag to look; same content |
+| Vibration off / Haptics off (UX-006) | Visual pulse instead |
+| Screen reader / reduced motion | Shorter cuts, captions, no shaking |
+| Very slow phone | Automatic fallback (D-65); intro still finishes |
+| App closed mid-intro | Next launch resumes at the title; full intro available later from Settings → Replay intro |
+| No internet on first launch | Intro runs fully offline (all assets in the APK); sign-up waits for the network |
+| Headphones vs speaker | Binaural rain/heartbeat with headphones; mono-safe mix on speaker |
+
+**Measure:** % who finish the intro, % who skip and when, time to "Enter the Night", % who notice the window number.
+
 ### Step 2 — "Enter the Night": age check, consent, character, name (D-66, Open)
 
 The mood must not break: no white forms. Every step happens **inside the world**, while the legally required parts stay
@@ -346,6 +373,37 @@ system (Stage A, avatar v1). **Already built:** the logic underneath every step 
 
 **Open questions for the owner:** the bouncer's door for the age check (right, or too club-like?); signing with a
 finger (fun, or one tap too many?); selfie first or ready-made characters first?
+
+
+#### Step 2 — deeper design
+
+**Systems**
+- **Age check that holds up:** date of birth on the flip-board wheel; the server decides (D-46). Under-18 → locked 30 days, DOB never stored for minors. Later (Stage C+): optional ID / selfie age estimation for features like real-face video (owner decision, may cost money).
+- **Consent that's real:** each paper shows a **one-line summary on top** ("We never sell your data") and the full text below; scrolling to the end isn't forced, but the tick is per document. Versions are recorded (already built); a later change brings back **only** that paper.
+- **Character from a selfie (realistic avatar v1):**
+  - on-device face analysis (skin tone + undertone, face shape, eye/nose/mouth shape, hair colour/length, beard) — no photo leaves the phone;
+  - generates **3–5 looks** (different hair, outfits) to pick from, then the mirror editor;
+  - editor layers: face (sliders), skin (tone, marks, freckles), hair (style, colour, gradient), makeup, body (height, build — game hitbox identical for everyone), outfit (top, bottom, shoes, outer, accessories), tattoos/piercings (opt-in);
+  - **lighting presets** at the mirror (neon, rain, sodium streetlight, dawn) because realism depends on light.
+- **Street name:** checked live (rules D-100: length, characters, slurs, impersonation, taken); the wall shows the spray style the player picks (5 graffiti styles, cosmetic).
+- **Identity separation:** street name ≠ real name; first name is a separate private field only shown through Slow Reveal (D-122).
+
+**Branches**
+- "Use my face" → camera → looks → mirror. Camera denied → "Start from a stranger".
+- "Start from a stranger" → 12 realistic presets across skin tones, body types and styles (Indian street, college, office, party, traditional).
+- Returning on a new phone → sign in → character restored from the server (AVA-010).
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Lies about age | Server rules + reports (SAF-013 underage fast path) + moderators; never auto-trust a single report |
+| Tries a second DOB after a block | Device-level 30-day block (built) |
+| Name taken while typing | Live suggestion of 3 free variants |
+| Selfie in bad light | "Too dark — move to light" guide; fallback to presets |
+| Wants to change face later | Free at the hideout wardrobe; street name changes follow D-100 limits |
+| Terms updated mid-season | Only the new paper appears on next launch; play continues after signing |
+
+**Measure:** completion rate per scene, time spent at the mirror, selfie vs preset ratio, name collisions, age-block rate.
 
 ### Step 3 — Your first night: the tutorial inside the story (D-67, Open)
 
@@ -373,6 +431,34 @@ clue, the boat ending, the Memory Book entry.
 **Open questions for the owner:** Meera as the first partner, someone else, or a choice (Meera or **Kabir**)?
 Length 10–12 min, or shorter? Keep the "skip if experienced" option?
 
+
+#### Step 3 — deeper design
+
+**Systems**
+- **Adaptive tutor:** the game watches how the player does (accuracy, time to vault, damage taken) and adjusts: easier enemies, more cover, Meera taking more fights — or harder ones for skilled players. Nobody is bored or crushed.
+- **Meera's AI:** a scripted personality on top of our bot brain (follow, cover, revive, ping). Context lines for ~60 situations (low health, good shot, missed clue, idle). She remembers 3 choices from this night (e.g. you saved her first, you looted her share) and references them later.
+- **Partner choice (if the owner approves):** Meera or **Kabir** — same mission, different personality and lines; the choice is remembered.
+- **First seeded clue:** the container number, the ledger wording and the rival crew's route come from the player's personal tutorial seed (D-51), so tutorial videos online don't spoil it.
+- **Evidence board v1:** pin, connect, annotate; the board persists and becomes the crew board later.
+- **Rewards with meaning:** the first pistol and vest are kept, but **can't be sold or traded** (no smurf farming); XP; a Memory Book entry; a **title** for first-time skill feats ("Clean Escape" if not knocked once).
+
+**Branches**
+- Stealth path (avoid the garage fight via the rooftop) vs fight path — both teach shooting later.
+- Saving Meera first vs grabbing the clue first — changes her line at dawn.
+- The "skip" path (experienced) starts at the clue fight with Meera; movement hints appear only if needed.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Player keeps dying | After 2 downs in one section, enemies get slower/fewer; Meera tanks more; never a fail screen |
+| Player goes off-route | Soft boundaries (police cordon, flooded road) and Meera calling them back |
+| Leaves mid-tutorial | Resumes at the last scene start |
+| Plays without sound | Subtitles on by default in the tutorial |
+| Left-handed / custom HUD | HUD editor (built) reachable from the pause menu |
+| Wants to replay | Menu → "Night 1" replay with a fresh seed, no rewards twice |
+
+**Measure:** tutorial completion, deaths per section, skip rate, time per section, day-2 return rate.
+
 ### Step 4 — The next night: entering the live city (D-68, Open)
 
 **Goal:** from a guided story to the **live Kalapur** with real people — a World, a life, a partner and a first real
@@ -394,6 +480,33 @@ the menu, job-givers and the first three lives, clues counting toward the World'
 **Open questions:** hideout-as-menu (plus a quick menu for fast players?); the three starting lives; the 8 PM
 notification on or off by default.
 
+
+#### Step 4 — deeper design
+
+**Systems**
+- **World service:** each World has its own seed, mystery progress, district control, economy and history; player count target per World (start ~500–2,000, tuned by load tests, B-39). Matches are spawned by our matchmaking queue and **report results back to the World** (clues held, turf changes, Heat).
+- **Kalapur Times:** auto-written from last night's events (top 5 by impact) plus crew-related headlines for *this* player ("Your crew lost the Chawl Lanes"); 20 s, skippable, translated.
+- **Hideout:** a real room in the World (address in the Chawl Lanes). Upgradable (bed, wardrobe, posters, trophies, pets later); visible to friends you invite. The **window = live map** (heat map of fights, clue hunts, events, police presence).
+- **Lives system:** each life has its own XP, rank (1–20), unlocks, and daily jobs. The first three unlock at once; others unlock by playing (e.g. win 3 car chases → racer).
+- **Job board:** job-givers rotate; each job has a type (Clue Hunt, delivery, protection, investigation, arrest), a risk level, a reward, and a recommended team size.
+- **Matchmaking for jobs:** the existing queue (T-38) + skill rating (D-114) + party/crew support + safety filters (blocks, cool-downs B-18).
+
+**Branches**
+- No friends yet → Recommended World; friends present → their World; a new World about to open → a countdown and a "join at launch" option.
+- Life choice changes the first week's jobs, the Kalapur Times angle, and who offers you crew invites (police vs crews).
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Player opens the app at 2 PM (day) | The hideout and city are in "day" — daytime activities (training, Case Files, style, planning, chat); live World events wait for 8 PM; a countdown shows |
+| A World is full | Queue + "join a sister World" option; friends can request a transfer at chapter breaks |
+| Player wants another World | A second character there (one per World) |
+| Night-shift players | Case Files and daytime activities always available; later, Worlds in other time zones |
+| The player's first live match has no human partner | Meera partners after 20 s (built) |
+| Toxic player in the Afterparty | Block/report/mute (built), emotes only — no free text there (built) |
+
+**Measure:** World choice split, life choice split, first live match completion, connections made on day 2, day-7 return.
+
 ### Step 5 — Finding your crew (D-69, Open)
 
 **Goal:** within the first week every player belongs somewhere — a crew is the main reason to come back.
@@ -410,6 +523,34 @@ notification on or off by default.
 **Rules:** crews up to 30 (D-125); no pay-to-join, no selling places in a crew; leaving is one tap; harassment rules
 apply inside crews; women-only crews optional. **Already built:** crews, roles, crew chat, invites, requests,
 Trust Levels. **New:** offers, trial jobs, the HQ, the nightly plan.
+
+
+#### Step 5 — deeper design
+
+**Systems**
+- **Crew discovery:** offers come from crews you played with or against, filtered by Trust Level, blocks and your privacy; a crew directory with filters (life focus, language, play times, women-only).
+- **Trial jobs:** a 1-job trial with up to 3 crew members; both sides rate the fit privately; no hard feelings shown.
+- **Crew HQ:** a real building per crew in the World, from a garage to a warehouse to a tower floor. Rooms: armoury (shared weapons with permissions), workbench (crafting attachments), evidence wall (shared mystery board with edit rights), planning table (nightly plan, roles, routes), garage (vehicles), defences (alarms, barricades, cameras, tunnels). Upgrades cost crew money (in-game) and materials from jobs.
+- **Crew economy:** a crew bank with a ledger; payouts after jobs by the leader's rule (equal / by role / by contribution); full history visible to members (anti-scam).
+- **Roles and permissions:** leader, officers, members, recruits; per-room permissions; a recruit can't take shared weapons out.
+- **Nightly plan:** the leader pins tonight's targets and roles; members RSVP; the plan is visible at 8 PM in the notification (if allowed); unfilled roles show "the crew needs you: driver".
+- **Crew reputation:** wins, turf held, mysteries contributed, sieges, conduct (reports upheld lower it).
+
+**Branches**
+- Join an existing crew (offer or directory) · found one · stay solo (a valid path: freelancers get solo jobs and can be hired per job).
+- Crew styles: combat crews, detective crews, racing crews, mixed.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Leader quits / inactive 14 days | Leadership passes to the most active officer; members vote if contested |
+| Someone drains the crew bank | Withdraw limits per role, leader approval above a limit, full ledger, moderators for scams |
+| Crew harasses a member | Leaving is one tap; reports go to moderators; crew reputation drops |
+| Crew dies out | HQ goes dormant 30 days, then is released to the World; history stays in the hall of fame |
+| Two crews merge | Merge vote by both leaders + officers; banks and HQs combine; names chosen |
+| Spy recruits (join to steal) | Recruits have no access to the armoury/bank/evidence wall until promoted |
+
+**Measure:** % in a crew by day 7, trial → join rate, crew churn, nightly plan RSVP rate.
 
 ### Step 6 — The crew's first big night (D-70, Open)
 
@@ -430,6 +571,33 @@ the job; fake money only, never real-money betting. **Already built:** matches, 
 attachments, crew bank-like coin ledger. **New:** heists, the planning table, vehicles, police faction, the Insider,
 Heat.
 
+
+#### Step 6 — deeper design
+
+**Systems**
+- **Heist design:** each heist = target × approach × complications, seeded per World. Targets: bank vault, gold souk shop, film-set safe, cargo ship, police evidence room, a rival's HQ. Approaches: stealth, loud, inside-man, distraction. Complications: alarm upgrades, guard shift changes, a storm, police on alert (Heat), a rival crew tipped off.
+- **Planning table:** recon (scout the target for real before the job — guard routes, camera positions), assign roles, choose entry/escape routes and vehicles, buy equipment from the black market. Better planning = better odds, not guaranteed wins.
+- **The job as a multi-stage match:** approach → breach (hacker mini-games under fire: wiring, codes, timing) → hold (defend the vault while drilling) → escape (cars, boats, rooftops; police helicopters) → stash (hide loot at the HQ before rivals intercept).
+- **Police faction:** real players on duty earn rewards for arrests and recovered loot; AI police fill in. A heist triggers dispatch; police can set roadblocks, call a helicopter, and use non-lethal arrest tools.
+- **The Insider:** given by the game to at most one member per job (seeded, rare, opt-in setting "Allow me to be chosen as the Insider"). Secret objective (plant a tracker, delay the drill, leak the route). If exposed in the post-job vote → their Insider reward is lost; no punishment outside the game. Crews can also hire their own spies on rivals.
+- **Heat:** per player and per crew; decays over nights; raised by crimes, lowered by lying low, bribes, or changing looks. High Heat = police patrols on your turf, bounties, entry checks at districts.
+- **Loot:** in-game money, materials, rare attachments, **clues**. Fenced through black-market dealers; prices move with supply (player economy).
+
+**Branches**
+- Success / partial (some loot lost) / failure (arrested → jail until the next night unless bailed or broken out) / hijacked (a rival took it during the escape).
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Member disconnects mid-heist | Reconnect window (built, 90 s); after that a bot takes their role (built) |
+| Police player griefs (arrests without cause) | Arrests only on players with Heat in an active crime; reports + moderators |
+| Insider abuse | Opt-in only; the role can't affect anything outside that one job; rate-limited |
+| One crew farms the same heist | Targets reset with new seeds; diminishing rewards on repeats |
+| Big crew stomps small crews | Heist matchmaking by crew rating; small-crew bonuses |
+| Real-money trading of loot | Forbidden; trading only in-game; detection + bans |
+
+**Measure:** heists per crew per week, success rate by approach, Insider exposure rate, police participation, Heat distribution.
+
 ### Step 7 — Life in the city deepens (the first month) (D-71, Open)
 
 **Goal:** the player's world gets wider and more personal — more lives, rivals, and maybe someone special.
@@ -447,6 +615,33 @@ Heat.
 events, challenges, crews. **New:** more lives and their missions, Cops vs Crews, sieges, reputation titles, the
 "Most Wanted" board.
 
+
+#### Step 7 — deeper design
+
+**Systems**
+- **Lives in depth:** each life has a skill tree (e.g. racer: handling, nitro, evasion; detective: forensics, interrogation, informants; fighter: strikes, grappling, stamina; hacker: speed, stealth, counter-hacking; medic: revive speed, field surgery; driver: pursuit, ramming, boats). Skill points come from that life's play only — no buying.
+- **Vehicles:** cars, bikes, autos, vans, boats; damage, fuel, garages, customisation (looks only); police vs racer chases with real handling.
+- **Fight clubs:** a melee combat system (strikes, blocks, dodges, grapples, stamina); tournaments with brackets; spectators bet **in-game cash only**.
+- **Rivals & turf:** districts have control points; holding them gives the crew income and perks (cheaper equipment, safer routes); turf attacks are scheduled windows so defenders can show up.
+- **Cops vs Crews:** police ranks (constable → inspector → commissioner); warrants, roadblocks, interrogations of downed suspects, informers (paid tips); crews counter with lawyers (reduced jail time), safehouses, and bribes (Heat cost).
+- **Relationships:** Chemistry grows from matches together (built); connect → chat → Slow Reveal (built) → **dates** (built: invite, cards, End date) → **Two Keys missions** unlocked only for pairs at Reveal Level 2+ and Trust Level 2+. Breakups are just "lower the reveal level" or remove — silent, instant (built).
+- **Reputation:** titles from achievements; graffiti tags on won walls; the Kalapur Times features; the "Most Wanted" and "Most Decorated" boards.
+- **Siege of the Fort:** weekly; one defender crew + up to 10 attackers; phases (outer walls → courtyard → clock tower); spectator mode for the World; results change the Fort's owner and perks.
+
+**Branches**
+- A player can be a criminal one night and a police officer another (separate reputations); switching too often costs trust within factions.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Dating a rival crew member | Allowed; Two Keys only works between allies that night; no info leaks between crews through the date |
+| A date turns unsafe | End date always visible + "I feel unsafe" (B-36) + block/report |
+| Siege overload (too many attackers) | Attacker slots capped; queue for the next wave |
+| Turf held forever by one crew | Upkeep costs, rebel bonuses, alliance caps |
+| Racing near a mystery event | Events have priority zones; races reroute |
+
+**Measure:** lives tried per player, skill tree progress, sieges attended, connections → dates conversion, safety reports per date.
+
 ### Step 8 — The Great Mystery's endgame and the first Drift (D-72, Open)
 
 **Goal:** the season's climax — the whole World together for the night everything changes.
@@ -461,6 +656,35 @@ events, challenges, crews. **New:** more lives and their missions, Cops vs Crews
 
 **Rules:** the Drift is crash-safe and step-by-step (§15); players offline that night are placed safely at a base
 camp and get a recap; Kalapur stays alive afterwards for new players and side content.
+
+
+#### Step 8 — deeper design
+
+**Systems**
+- **Season structure (e.g. 8–10 weeks):** week 1–2 opening clues; 3–5 mid-game (factions hold pieces); 6–7 the final pieces unlock; 8 accusation window; 9 the Drift; 10 the Crossing opens.
+- **Mystery progress per World:** a public progress bar (clues found / total), faction-held pieces shown as silhouettes, a "theory wall" where players post (moderated) theories.
+- **The accusation:** a ritual — the crew presents suspect + motive + method + location at the Fort's courtroom; other crews can **object** with counter-evidence (a short courtroom phase); the server checks against the seeded truth. Wrong → Heat, a 3-night cool-down for that crew, and a public hint for others.
+- **Escalation if stuck (§15):** week by week the city gives bigger hints; at the deadline the Syndicate forces the Drift with a worse outcome (e.g. the Fort is lost; the story continues but darker).
+- **The Drift night:** a scheduled world event:
+  1. a city-wide LAST CALL with special extractions;
+  2. the quake (screens shake, buildings crack, the sea pulls back);
+  3. the island moves; the Himavat Range rises in real time between Kalapur and the next island;
+  4. everyone online is placed at the foot of the mountains at dawn;
+  5. a season recap film made from the World's real history.
+- **History & legacy:** the solving crew's statue, a street named after them, a permanent title; every participant gets a "I was there" Memory Book entry; the season's stats archived in the World's hall of fame.
+- **Ripple effects:** districts change after the Drift (some flooded, some cracked open revealing tunnels — new content); property damage is repaired by player jobs (an economy boost).
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| The solving crew leaks the answer | Answers only fit this World; other Worlds have different truths |
+| Drift night server load | Capacity planned and tested; the event is step-by-step, crash-safe, and resumes |
+| Players offline during the Drift | Placed at a safe base camp; recap film |
+| A crew that held key pieces quits | Their pieces return to the city (re-hidden) after 3 nights |
+| Players in a match at the moment of the Drift | The match finishes first; the Drift waits for active matches (max 10 min) |
+| Disagreement over who "solved it" | The server records the exact accusation and contributing crews; credit is shared by contribution |
+
+**Measure:** accusation attempts, time to solve per World, Drift-night attendance, retention into the Crossing, theory-wall activity.
 
 ### Step 9 — The Crossing and Al Sahra (next)
 Survival across the Himavat Range, base camps, mountain mysteries, and the land rush on Al Sahra. *(To be designed with
