@@ -1,5 +1,8 @@
 # AFTERHOURS — Product Vision
 
+> **Long-term direction (Open, 2026-12-02):** see [`vision-the-drift.md`](vision-the-drift.md) — *AFTERHOURS: The Drift*.
+> This page stays valid for the promise to players, safety and money rules.
+
 ## One line
 **A realistic, lethal multiplayer city that wakes up at night — where the people you survive with can become the people you date.**
 
