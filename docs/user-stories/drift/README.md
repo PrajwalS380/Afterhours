@@ -67,7 +67,7 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 9 Crossing | DR-025 | Climbing and ropes | Lead | ✅ |
 | | DR-026 | Crossing state: routes, camps, convoys, guides | Agent B | ⏳ |
 | | DR-027 | Survival: cold, oxygen, injuries, weather and avalanches | Lead | ✅ |
-| 10 Al Sahra | DR-028 | Arrival in Al Sahra: desert, sandstorms, highways | Lead | ⏳ |
+| 10 Al Sahra | DR-028 | Arrival in Al Sahra: desert, sandstorms, highways and the land rush on the ground | Lead | ✅ |
 | | DR-029 | The land rush: claims, holding and limits | Agent B | ⏳ |
 | | DR-030 | What carries over, and caravans between islands | Agent B | ⏳ |
 | 11 Two islands | DR-031 | Two islands, one World: travel and streaming regions | Lead | ⏳ |
