@@ -206,6 +206,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("appearance_get", rpcAppearanceGet);
   initializer.registerRpc("appearance_report", rpcAppearanceReport);
   initializer.registerRpc("appearance_reset", rpcAppearanceReset);
+  // DR-008: tutorial progress, rewards and Meera's state (social/tutorial.ts)
+  initializer.registerRpc("tutorial_checkpoint", rpcTutorialCheckpoint);
+  initializer.registerRpc("tutorial_state", rpcTutorialState);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
