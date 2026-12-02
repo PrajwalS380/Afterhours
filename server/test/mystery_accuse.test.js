@@ -100,6 +100,10 @@ const [A, B, C, D, E, F] = [1, 2, 3, 4, 5, 6].map(u);
 const as = (uid) => ({ env: {}, node: "t", userId: uid });
 const call = (name, uid, body) => JSON.parse(rpc[name](as(uid), logger, nk, JSON.stringify(body || {})));
 const fails = (name, uid, body, re) => assert.throws(() => call(name, uid, body), re);
+// Groups of 2+ agree on the board first (SYS-M5); these tests drive the accusation itself (SYS-M6) directly.
+const acc = (uid, body) => plain(sandbox.mysAccuse(nk, logger, uid, sandbox.mysLoadForMember(nk, uid, body.case_id),
+  sandbox.mysCheckAnswer(sandbox.mysTemplateById(sandbox.mysCaseLoad(nk, body.case_id).templateId), body.answer)));
+const accFails = (uid, body, re) => assert.throws(() => acc(uid, body), re);
 const server = (name, body) => JSON.parse(rpc[name]({ env: {}, node: "t" }, logger, nk, JSON.stringify(body || {})));
 const later = (ms) => { sandbox.__now += ms; };
 const SYS = "00000000-0000-0000-0000-000000000000";
@@ -182,24 +186,24 @@ test("match report: groups from group_id, clues secured only by members of that 
   // E's pair id doesn't match a two-player group (F wasn't there): refused, so E has no group.
   fails("mystery_status", E, { case_id: caseId }, /not in a group/);
   assert.ok(logs.some((l) => l.includes("pair group does not match")));
-  fails("mystery_accuse", F, { case_id: caseId, answer: wrongAnswer(hunt, 0) }, /not in a group/);
+  accFails(F, { case_id: caseId, answer: wrongAnswer(hunt, 0) }, /not in a group/);
 });
 
 // ---------------------------------------------------------------- attempts, feedback, cooldown (Clue Hunt)
 test("wrong answer: only how many are right (AC3); Clue Hunt waits for the next match", () => {
-  fails("mystery_accuse", A, { case_id: caseId, answer: { WHO: "farhan" } }, /one answer for every question/);
-  fails("mystery_accuse", A, { case_id: caseId, answer: Object.assign(wrongAnswer(hunt, 0), { WHO: "nobody" }) }, /one answer for every question/);
-  const r = call("mystery_accuse", A, { case_id: caseId, answer: wrongAnswer(hunt, 2) });
+  accFails(A, { case_id: caseId, answer: { WHO: "farhan" } }, /one answer for every question/);
+  accFails(A, { case_id: caseId, answer: Object.assign(wrongAnswer(hunt, 0), { WHO: "nobody" }) }, /one answer for every question/);
+  const r = acc(A, { case_id: caseId, answer: wrongAnswer(hunt, 2) });
   assert.deepStrictEqual([r.status, r.right, r.of, r.attempts_left, r.wait_for_match], ["open", 2, 4, 2, true]);
   noSecrets("wrong answer", r);
   assert.ok(!("reward" in r));
-  fails("mystery_accuse", B, { case_id: caseId, answer: wrongAnswer(hunt, 1) }, /Someone in your group just answered/);
+  accFails(B, { case_id: caseId, answer: wrongAnswer(hunt, 1) }, /Someone in your group just answered/);
   later(10000);
-  fails("mystery_accuse", B, { case_id: caseId, answer: wrongAnswer(hunt, 1) }, /Play another match/);
+  accFails(B, { case_id: caseId, answer: wrongAnswer(hunt, 1) }, /Play another match/);
   assert.strictEqual(call("mystery_status", B, { case_id: caseId }).wait_for_match, true);
   lastCall([P(B, 0), P(E, 1)]);
   assert.strictEqual(call("mystery_status", B, { case_id: caseId }).wait_for_match, false, "B played another match");
-  const r2 = call("mystery_accuse", B, { case_id: caseId, answer: wrongAnswer(hunt, 3) });
+  const r2 = acc(B, { case_id: caseId, answer: wrongAnswer(hunt, 3) });
   assert.deepStrictEqual([r2.right, r2.attempts_left], [3, 1]);
 });
 
@@ -207,7 +211,7 @@ test("right answer: solved once, answer shown, rewards once (AC4), Memory Book o
   later(10000);
   lastCall([P(A, 0), P(E, 1)]);
   const before = { a: coins(A), b: coins(B), ax: xp(A), bx: xp(B) };
-  const r = call("mystery_accuse", A, { case_id: caseId, answer: hunt.truth });
+  const r = acc(A, { case_id: caseId, answer: hunt.truth });
   assert.strictEqual(r.status, "solved");
   assert.ok(!("right" in r));
   assert.deepStrictEqual(Object.keys(r.answer), ["WHO", "WHERE", "WHEN", "HOW"]);
@@ -216,10 +220,10 @@ test("right answer: solved once, answer shown, rewards once (AC4), Memory Book o
   assert.strictEqual(r.memory_offer, true);
   assert.deepStrictEqual([coins(A) - before.a, coins(B) - before.b, xp(A) - before.ax, xp(B) - before.bx], [40, 40, 200, 200], "both members paid");
   // Retried RPC, and the partner answering after it's solved: same result, no second payment.
-  const again = call("mystery_accuse", A, { case_id: caseId, answer: hunt.truth });
+  const again = acc(A, { case_id: caseId, answer: hunt.truth });
   assert.deepStrictEqual([again.status, again.already], ["solved", true]);
   later(10000);
-  const partner = call("mystery_accuse", B, { case_id: caseId, answer: wrongAnswer(hunt, 0) });
+  const partner = acc(B, { case_id: caseId, answer: wrongAnswer(hunt, 0) });
   assert.deepStrictEqual([partner.status, partner.already, partner.attempts_left], ["solved", true, 0]);
   assert.deepStrictEqual([coins(A) - before.a, coins(B) - before.b, xp(A) - before.ax], [40, 40, 200], "paid exactly once");
   assert.strictEqual(nk.storageRead([{ collection: "mystery_attempts", key: caseId + "_" + AB, userId: SYS }])[0].value.used, 3);
@@ -235,7 +239,7 @@ test("right answer: solved once, answer shown, rewards once (AC4), Memory Book o
 
 test("AC8: a group that secured fewer than minClues clues solves but earns nothing (answers passed on in chat)", () => {
   const before = { c: coins(C), x: xp(C) };
-  const r = call("mystery_accuse", C, { case_id: caseId, answer: hunt.truth });
+  const r = acc(C, { case_id: caseId, answer: hunt.truth });
   assert.strictEqual(r.status, "solved");
   assert.deepStrictEqual(r.reward, { xp: 0, coins: 0, reason: "not_enough_evidence" });
   assert.deepStrictEqual([coins(C) - before.c, xp(C) - before.x], [0, 0]);
@@ -250,7 +254,7 @@ test("out of attempts: closed, answer and the missed clues shown, no reward", ()
   for (let i = 0; i < 3; i++) {
     later(10000);
     if (i > 0) lastCall([P(E, 0), P(A, 1)]);
-    const r = call("mystery_accuse", E, { case_id: id, answer: wrongAnswer(c, i) });
+    const r = acc(E, { case_id: id, answer: wrongAnswer(c, i) });
     if (i < 2) noSecrets("wrong " + i, r);
     if (i === 2) {
       assert.deepStrictEqual([r.status, r.right, r.attempts_left], ["closed", 2, 0]);
@@ -261,7 +265,7 @@ test("out of attempts: closed, answer and the missed clues shown, no reward", ()
     }
   }
   later(10000);
-  const after = call("mystery_accuse", F, { case_id: id, answer: c.truth });
+  const after = acc(F, { case_id: id, answer: c.truth });
   assert.deepStrictEqual([after.status, after.already], ["closed", true], "a closed case can't be solved later");
   fails("mystery_memory_keep", E, { case_id: id }, /Only a case your group solved/);
 });
@@ -309,7 +313,7 @@ test("first-night ledger: no cooldown; attempts can never exceed 3 (AC2)", () =>
   sandbox.mysGroupJoin(nk, c, "solo_5", [B], "", sandbox.__now);
   for (let i = 0; i < 6; i++) {
     later(6000);
-    try { call("mystery_accuse", i % 2 ? B : A, { case_id: c.caseId, answer: wrongAnswer(c, 0) }); } catch (e) { /* refused */ }
+    try { acc(i % 2 ? B : A, { case_id: c.caseId, answer: wrongAnswer(c, 0) }); } catch (e) { /* refused */ }
   }
   const a = nk.storageRead([{ collection: "mystery_attempts", key: c.caseId + "_solo_5", userId: SYS }])[0].value;
   assert.deepStrictEqual([a.used, a.status], [3, "closed"]);
@@ -326,14 +330,21 @@ test("AC2: two members at the same moment: the first write wins, the second gets
     if (!raced && objs.some((o) => o.collection === "mystery_attempts")) {
       raced = true;
       nk.storageWrite = realWrite;
-      call("mystery_accuse", B, { case_id: c.caseId, answer: wrongAnswer(c, 1) });
+      acc(B, { case_id: c.caseId, answer: wrongAnswer(c, 1) });
     }
     return realWrite(objs);
   };
-  fails("mystery_accuse", A, { case_id: c.caseId, answer: c.truth }, /Someone in your group just answered/);
+  accFails(A, { case_id: c.caseId, answer: c.truth }, /Someone in your group just answered/);
   nk.storageWrite = realWrite;
   const a = nk.storageRead([{ collection: "mystery_attempts", key: c.caseId + "_solo_6", userId: SYS }])[0].value;
   assert.deepStrictEqual([a.used, a.status, a.attempts[0].by], [1, "open", B]);
+});
+
+test("a group of two can't skip the board: mystery_accuse refuses until they agree", () => {
+  const id = sandbox.mysCaseForMatch(nk, "match-0400", "mehra_ledger");
+  sandbox.mysGroupJoin(nk, caseOf(id), "duo_x", [A, B], "", sandbox.__now);
+  later(10000);
+  fails("mystery_accuse", A, { case_id: id, answer: caseOf(id).truth }, /Agree on the answer on your board first/);
 });
 
 test("AC5: at most 10 accusation calls a minute per player; abuse is logged", () => {
@@ -360,13 +371,13 @@ test("AC7: blocked players are never in the same group; a removed member can't a
   fails("mystery_status", E, { case_id: id }, /not in a group/);
   // F leaves the party: attempts stay with the group, F can't act for it any more.
   later(10000);
-  call("mystery_accuse", D, { case_id: id, answer: wrongAnswer(c, 0) });
+  acc(D, { case_id: id, answer: wrongAnswer(c, 0) });
   sandbox.mysPartyLeft(nk, F, party);
   later(10000);
-  fails("mystery_accuse", F, { case_id: id, answer: c.truth }, /not in a group/);
+  accFails(F, { case_id: id, answer: c.truth }, /not in a group/);
   sandbox.mysGroupJoin(nk, c, party, [F], "", sandbox.__now);
   later(10000);
-  fails("mystery_accuse", F, { case_id: id, answer: c.truth }, /not in a group/, "a removed member never comes back");
+  accFails(F, { case_id: id, answer: c.truth }, /not in a group/, "a removed member never comes back");
   const left = nk.storageRead([{ collection: "mystery_attempts", key: id + "_" + party, userId: SYS }])[0].value;
   assert.deepStrictEqual([left.used, plain(left.removed)], [1, [F]], "attempts stay with the group");
   assert.ok(fs.readFileSync(path.join(__dirname, "..", "src", "social", "party.ts"), "utf8").includes("mysPartyLeft(nk, me, p.id)"), "leaving a party calls it");
@@ -376,7 +387,7 @@ test("AC7: blocked players are never in the same group; a removed member can't a
 test("a case hot-fixed while open: attempts used so far are refunded", () => {
   const c = solo("case_file", 8);
   later(10000);
-  call("mystery_accuse", A, { case_id: c.caseId, answer: wrongAnswer(c, 0) });
+  acc(A, { case_id: c.caseId, answer: wrongAnswer(c, 0) });
   const clues = plain(c.clues);
   sandbox.mysCaseFixClues(nk, null, c.caseId, clues);
   const r = call("mystery_status", A, { case_id: c.caseId });
@@ -390,7 +401,7 @@ test("payload scan: nothing a player or match server got before solving held the
   huntMatch(id, [P(A, 0, { group_id: g }), P(C, 0, { group_id: g })], c.clues.map((x) => ({ type: "clue_secured", clue_id: x.clueId, group_id: g, by: A })));
   const seen = [server("mystery_clue_drops", { case_id: id }), call("mystery_status", A, { case_id: id }), call("mystery_status", C, { case_id: id })];
   later(10000);
-  seen.push(call("mystery_accuse", C, { case_id: id, answer: wrongAnswer(c, 3) }));
+  seen.push(acc(C, { case_id: id, answer: wrongAnswer(c, 3) }));
   seen.forEach((p, i) => noSecrets("payload " + i, p));
   const json = JSON.stringify(seen);
   assert.ok(!json.includes(String(c.seed)), "no seed");

@@ -181,6 +181,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("mystery_status", rpcMysteryStatus);
   initializer.registerRpc("mystery_memory_keep", rpcMysteryMemoryKeep);
   initializer.registerRpc("mystery_clue_drops", rpcMysteryClueDrops);
+  // SYS-M5: evidence board storage and votes (mystery/board.ts)
+  initializer.registerRpc("board_get", rpcBoardGet);
+  initializer.registerRpc("board_update", rpcBoardUpdate);
+  initializer.registerRpc("board_propose", rpcBoardPropose);
+  initializer.registerRpc("board_vote", rpcBoardVote);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

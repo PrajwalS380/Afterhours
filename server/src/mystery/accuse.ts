@@ -204,6 +204,8 @@ function mysFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, req: { [ke
       }
       if (v.secured.indexOf(String(e.clue_id)) < 0) {
         v.secured.push(String(e.clue_id));
+        v.securedBy = v.securedBy || {};
+        v.securedBy[String(e.clue_id)] = { by: e.by, match: matchId, at: now };   // the board card shows it (SYS-M5)
       }
     } }]);
   }
@@ -328,6 +330,24 @@ function mysLoadForMember(nk: nkruntime.Nakama, me: string, caseId: string): { c
   return { c: c, t: t, gid: gid };
 }
 
+// A whole answer with one valid candidate per slot, or throws.
+function mysCheckAnswer(t: MysTemplate, raw: any): { [slot: string]: string } {
+  const answer = raw && typeof raw === "object" ? raw : {};
+  const out: { [slot: string]: string } = {};
+  for (let i = 0; i < t.slots.length; i++) {
+    const v = String(answer[t.slots[i].id] || "");
+    if (!t.slots[i].candidates.some(function (x) { return x.id === v; })) {
+      throw socError("Pick one answer for every question.", 3);
+    }
+    out[t.slots[i].id] = v;
+  }
+  return out;
+}
+
+function mysActiveMembers(a: { [key: string]: any } | null): string[] {
+  return a ? (a.members || []).filter(function (m: string) { return (a.removed || []).indexOf(m) < 0; }) : [];
+}
+
 function rpcMysteryAccuse(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);
   try {
@@ -338,15 +358,21 @@ function rpcMysteryAccuse(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   }
   const req = parseJson(payload);
   const found = mysLoadForMember(nk, me, String(req.case_id || ""));
+  const answer = mysCheckAnswer(found.t, req.answer);
+  // SYS-M5 AC4: a group of two or more agrees on the board first (board_propose / board_vote). Solo players accuse
+  // directly. A solved or closed case still answers with its result.
+  const a = mysReadAttempts(nk, found.c.caseId, found.gid);
+  if (a && a.status === "open" && mysActiveMembers(a).length > 1) {
+    throw socError("Agree on the answer on your board first.", 9);
+  }
+  return JSON.stringify(mysAccuse(nk, logger, me, found, answer));
+}
+
+// The accusation itself (SYS-M6), used by mystery_accuse (solo) and by board_vote once the group agreed (SYS-M5).
+function mysAccuse(nk: nkruntime.Nakama, logger: nkruntime.Logger, me: string, found: { c: any; t: MysTemplate; gid: string },
+  answer: { [slot: string]: string }): { [key: string]: any } {
   const c = found.c;
   const t = found.t;
-  const answer = req.answer && typeof req.answer === "object" ? req.answer : {};
-  for (let i = 0; i < t.slots.length; i++) {
-    const v = String(answer[t.slots[i].id] || "");
-    if (!t.slots[i].candidates.some(function (x) { return x.id === v; })) {
-      throw socError("Pick one answer for every question.", 3);
-    }
-  }
   const now = socNow();
   let problem = "";
   let wait = 0;
@@ -429,7 +455,7 @@ function rpcMysteryAccuse(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
     logger.info("mystery " + (solvedNow ? "solved" : "closed") + " template=" + t.id + " mode=" + state.mode +
       " attempts=" + state.used + " seconds=" + took);   // telemetry, no ids
   }
-  return JSON.stringify(out);
+  return out;
 }
 
 function rpcMysteryStatus(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {

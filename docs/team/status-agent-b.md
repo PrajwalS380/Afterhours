@@ -13,6 +13,42 @@ Template:
 
 ---
 
+## 2026-12-02 — SYS-M5 Evidence board, server part (Round 7, Stage A)
+- **Done** (PR #208): `server/src/mystery/board.ts`.
+  - `board_get {case_id}`: the full board for the caller's group — sheet, cards, lines, notes, strikes, proposal,
+    members (online), and answer/missed once the case is solved or closed.
+  - `board_update {case_id, ops}`: ops `move`, `line_add`, `line_remove`, `note_add`, `note_remove`, `strike`. At most
+    20 ops per call and 60 calls a minute; the call is all or nothing.
+  - `board_propose {case_id, answer}` and `board_vote {case_id, proposal_id, yes}`. The full shapes are at the top of
+    `board.ts`.
+- **Rules as built:**
+  - AC1: one board per case and group; only current members. Another group on the same case only ever gets its own board.
+  - AC2: cards are only secured clues, with text from this server, plus who secured it and the match id. The board
+    shows these (I now store `securedBy`).
+  - AC3: notes ≤ 140 and line texts ≤ 40 go through `safetyCheck`. Contacts are hidden and slurs masked; anything the
+    filter would queue for review is refused. 60 notes, 40 lines.
+  - AC4: one pending proposal, open for 2 minutes. A duo needs both (a "no" cancels; the proposer can always cancel);
+    a squad or crew needs a majority of members online now. Then SYS-M6 runs. `mystery_accuse` now refuses groups of
+    2+ ("Agree on the answer on your board first."); solo players still accuse directly. No proposal during a cooldown,
+    so an agreed answer is never lost.
+  - AC7: blocking a group member removes the blocked player from the blocker's case groups at once (`socOnBlock` calls
+    `mysOnBlock`); leaving a party already removes you (SYS-M6). Their notes stay as "former member" (no name);
+    `mysBoardHideNote` hides a note for moderation.
+  - Closed or solved cases: the board is read-only and shows the answer (+ missed clues when closed).
+  - Live: every change sends the other members a Nakama notification, code 120, not stored, `{case_id, rev}`.
+- **Tests** (`server/test/mystery_board.test.js`, 10 tests): AC1, AC2, AC3, AC4 for duo and squad, AC7, moves/lines/
+  strikes, rate limit, notifications, read-only closed boards. The SYS-M6 tests now drive groups of two through the
+  accusation core, plus a test that they can't skip the board.
+- **Decision proposed (Recommended):** D-153 (board limits, refusing review-flagged notes, vote details, notification
+  code 120).
+- **For the Lead (game client):**
+  - `game/ui/social/evidence_board_screen.gd`. Refresh on notification code 120.
+  - AC5/AC6: the phone layout, translations and the colour-blind palette.
+  - The note report button: please send it to `report_player` with `source: "board_note"` and the note id, and let
+    moderation call `mysBoardHideNote(nk, caseId, groupId, noteId)`. Reports are your file, so I didn't change them.
+- **Question:** a duo with one member offline: I let the proposal wait its 2 minutes, or the proposer cancels ("wait or
+  cancel"). OK?
+
 ## 2026-12-02 — SYS-M6 Accusation and answer checking (Round 7, Stage A)
 - **Done** (PR #207): `server/src/mystery/accuse.ts`, the agreed hand-off and `mysCaseForMatch`.
 - **RPCs** (registered in the AGENT B BLOCK):
