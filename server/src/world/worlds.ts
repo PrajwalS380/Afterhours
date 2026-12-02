@@ -230,7 +230,8 @@ function rpcWorldMove(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   }
   const ch = wldChar(nk, me, from);
   const trial = socRead(nk, me, "crew_trial");
-  if ((ch && Number(ch.busy_until || 0) > now) || Number(trial.expires || 0) > now || (ch && Number(ch.war_until || 0) > now)) {
+  const crew = socMyCrew(nk, me);
+  if ((ch && Number(ch.busy_until || 0) > now) || Number(trial.expires || 0) > now || (crew !== null && socCrewInWar(nk, from, crew.id))) {
     throw socError("You can't move during a job, a crew trial or a war.", 7);
   }
   if (!worldsTakeSlot(nk, worldId, worldsCap(w), worldsOfFriends(nk, me)[worldId] !== undefined)) {
