@@ -9,7 +9,7 @@ enum Tier { LOW, MEDIUM, HIGH }
 ## What each tier does. Tuned for the reference phones in D-20 / D-29.
 const PROFILES := {
 	Tier.LOW: {"scale": 0.7, "msaa": Viewport.MSAA_DISABLED, "fps": 30, "shadows": false, "shadow_size": 1024,
-		"fog": false, "rain": 250, "light_fade": 40.0, "far_fade": 180.0, "lod_threshold": 4.0, "probes": false},
+		"fog": true, "rain": 250, "light_fade": 40.0, "far_fade": 180.0, "lod_threshold": 4.0, "probes": false},
 	Tier.MEDIUM: {"scale": 0.85, "msaa": Viewport.MSAA_DISABLED, "fps": 60, "shadows": true, "shadow_size": 2048,
 		"fog": true, "rain": 700, "light_fade": 70.0, "far_fade": 260.0, "lod_threshold": 2.0, "probes": false},
 	Tier.HIGH: {"scale": 1.0, "msaa": Viewport.MSAA_2X, "fps": 60, "shadows": true, "shadow_size": 4096,
@@ -29,15 +29,28 @@ const MENU_FPS := 30
 const MENU_SCALE := 0.75             ## × the tier's resolution scale
 
 signal tier_changed(new_tier: Tier)
+## The automatic fallback lowered quality below what the player picked by hand (shown once, GFX-001).
+signal auto_lowered(text: String)
+
+## Automatic fallback (GFX-001, D-65): one ladder for the whole session. Each tier has EFFECT_STEPS cuts
+## (volumetric fog, SSR, shadow size, rain, resolution); after the last one the next lower tier starts.
+const EFFECT_STEPS := 5
+const MIN_SCALE := 0.6
+var ladder := FallbackLadder.new()
+var chosen: Tier = Tier.MEDIUM       ## the tier before any automatic step
+var _told_lowered := false
 
 
 func _ready() -> void:
 	detected = detect()
 	refresh()
+	EventBus.sound_heard.connect(func(_p: Vector3, kind: String, _l: float) -> void:
+		if kind == "gunshot":
+			ladder.note_combat(_now()))
 
 
 ## Notices scene changes (lobby ↔ match) so menus can run cooler. A pointer compare per frame: free.
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	var cur := get_tree().current_scene
 	if cur != _scene:
 		_scene = cur
@@ -45,6 +58,45 @@ func _process(_dt: float) -> void:
 		if menu != menu_mode:
 			menu_mode = menu
 			refresh()
+	if auto_fallback_active():
+		var change := ladder.feed(_now(), dt * 1000.0)
+		if change != 0:
+			_on_ladder_changed()
+
+
+## The fallback watches only real play: not in menus, not while the look test forces a tier, not on battery saver.
+func auto_fallback_active() -> bool:
+	return not menu_mode and _forced < 0 and not battery_saver() and not Engine.is_editor_hint()
+
+
+## The phone reported a thermal warning (GFX-004): one step down at once. Called by the Android thermal hook.
+func thermal_warning() -> void:
+	if ladder.thermal_warning(_now()) != 0:
+		_on_ladder_changed()
+
+
+## Which tier and how many cuts the ladder step means: step 0..EFFECT_STEPS cuts the chosen tier; after that
+## the next lower tier starts again with no cuts.
+static func effective(chosen_tier: int, step: int) -> Dictionary:
+	var drop := mini(step / (EFFECT_STEPS + 1), chosen_tier)
+	var cuts := step - drop * (EFFECT_STEPS + 1)
+	return {"tier": chosen_tier - drop, "cuts": mini(cuts, EFFECT_STEPS)}
+
+
+static func max_step_for(chosen_tier: int) -> int:
+	return chosen_tier * (EFFECT_STEPS + 1) + EFFECT_STEPS
+
+
+func _on_ladder_changed() -> void:
+	refresh()
+	var choice := str(Settings.get_value("graphics", "quality_tier"))
+	if not _told_lowered and choice in TIER_NAMES and tier < chosen:
+		_told_lowered = true
+		auto_lowered.emit(UiKit.t("Lowered some effects to keep the game smooth"))
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
 
 
 ## Best guess for this phone. 64-bit Android phones with ≤4 GB RAM or entry GPUs → Low;
@@ -75,16 +127,44 @@ func tier_name(t: Tier = tier) -> String:
 	return ["Low", "Medium", "High"][t]
 
 
+## The current tier's settings with the fallback's cuts applied (ladder order: most costly, least visible first).
 func profile() -> Dictionary:
-	return PROFILES[tier]
+	return cut_profile(tier, cuts())
+
+
+func cuts() -> int:
+	if not auto_fallback_active():
+		return 0
+	return int(effective(chosen, ladder.step).cuts)
+
+
+static func cut_profile(t: int, n: int) -> Dictionary:
+	var p: Dictionary = PROFILES[t].duplicate()
+	p["volumetric"] = n < 1          # 1: volumetric fog → plain distance fog with the same reach (fairness)
+	p["ssr"] = n < 2                 # 2: screen-space reflections off
+	if n >= 3:                       # 3: half-size shadows
+		p["shadow_size"] = int(p.shadow_size) / 2
+	if n >= 4:                       # 4: half the rain
+		p["rain"] = int(p.rain) / 2
+	if n >= 5:                       # 5: lower resolution
+		p["scale"] = maxf(MIN_SCALE, float(p.scale) * 0.85)
+	return p
 
 
 ## Re-reads the setting ("auto" / "low" / "medium" / "high") and applies it to the current scene.
 func refresh() -> void:
 	var choice := str(Settings.get_value("graphics", "quality_tier"))
-	tier = TIER_NAMES.get(choice, detected) if _forced < 0 else _forced as Tier
+	var picked: Tier = TIER_NAMES.get(choice, detected) if _forced < 0 else _forced as Tier
 	if battery_saver() and _forced < 0:
-		tier = Tier.LOW
+		picked = Tier.LOW
+	if picked != chosen:
+		chosen = picked
+		ladder.step = 0
+		_told_lowered = false
+	ladder.max_step = max_step_for(chosen)
+	var e := effective(chosen, ladder.step if auto_fallback_active() else 0)
+	tier = e.tier as Tier
+	ladder.budget_ms = 1000.0 / float(fps_for(int(Settings.get_value("graphics", "fps_cap")), int(PROFILES[tier].fps), false, false))
 	var p := profile()
 	var vp := get_viewport()
 	vp.scaling_3d_scale = float(p.scale) * (MENU_SCALE if menu_mode else 1.0)
@@ -126,6 +206,16 @@ func apply(root: Node) -> void:
 		var env: Environment = (n as WorldEnvironment).environment
 		if env:
 			env.fog_enabled = p.fog
+			if not env.has_meta("vol_orig"):
+				env.set_meta("vol_orig", env.volumetric_fog_enabled)
+				env.set_meta("ssr_orig", env.ssr_enabled)
+			var vol := bool(env.get_meta("vol_orig")) and bool(p.volumetric)
+			if bool(env.get_meta("vol_orig")) and not vol:
+				# Fairness: replace volumetric fog with distance fog that hides as much, so nobody sees further.
+				env.fog_enabled = true
+				env.fog_density = maxf(env.fog_density, env.volumetric_fog_density * 0.6)
+			env.volumetric_fog_enabled = vol
+			env.ssr_enabled = bool(env.get_meta("ssr_orig")) and bool(p.ssr)
 	for n in root.find_children("*", "OmniLight3D", true, false):
 		var l := n as OmniLight3D
 		if l.has_meta("flash"):

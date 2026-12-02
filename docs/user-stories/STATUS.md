@@ -280,10 +280,10 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| GFX-001 | Quality tiers | P0 | 1 | 🟡 | Built: Low/Medium/High picked from RAM/GPU, manual override, Compatibility renderer without Vulkan (#14, T-24). Missing: automatic fallback when frames drop during play (AC4), which D-65 (Confirmed) requires. |
+| GFX-001 | Quality tiers | P0 | 1 | 🟡 | Built: tiers from RAM/GPU, manual override, Compatibility fallback (#14) and the automatic fallback ladder (frame watch, 5 cuts per tier then the next tier, 60 s hysteresis, combat lock, fair fog, distance fog on every tier). Missing: the one-time "lowered some effects" note on screen (signal ready) and a phone-side thermal source (GFX-004). |
 | GFX-002 | Rain-night lighting | P0 | 1 | ✅ | #14, improved by #193 |
 | GFX-003 | Frame budgets | P0 | 1 | 🟡 | Built: performance overlay (#14) and sim timing in CI. Missing: checks on real mid-range phones (D-20). |
-| GFX-004 | Battery & heat | P1 | 2 | 🟡 | Built: frame cap, cooler menus and battery saver (#101). Missing: reacting to the phone's thermal state (AC3). |
+| GFX-004 | Battery & heat | P1 | 2 | 🟡 | Built: frame cap, cooler menus, battery saver (#101), and `Graphics.thermal_warning()` that steps the GFX-001 ladder. Missing: the Android thermal-status hook that calls it. |
 | GFX-005 | LOD & culling | P0 | 1 | 🟡 | Built: tiered fade distances and batching on map pieces (#14). Missing: auto-generated LODs, occluders and per-tier draw-call budgets for real meshes; streaming is SYS-W3. |
 | GFX-006 | Texture compression & size | P1 | 2 | 🟡 | Built: VRAM compression + mipmaps for CC0 textures (#193). Missing: per-tier texture sizes and a CI check of import settings and APK size. |
 | GFX-007 | Realism review (gate G1) | P0 | 1 | 🟡 | Built: look test and art corner (#21, #22). Missing: the owner's G1 decision (D-43). |
