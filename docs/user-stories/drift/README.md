@@ -112,9 +112,9 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 24 Businesses | DR-070 | Owning a property: fortify it, run it, defend it in a raid | Lead | ✅ |
 | | DR-071 | Business service: staff, upkeep, laundering, audits | Agent B | ⏳ |
 | | DR-072 | Economy monitor: caps, sinks, bankruptcy, market events | Agent B | ⏳ |
-| 25 Press & fame | DR-073 | The newspaper: write, publish, read | Lead | ⏳ |
+| 25 Press & fame | DR-073 | The newspaper: investigate, write, publish | Lead | ✅ |
 | | DR-074 | Tip feed, rumours and the fame score | Agent B | ⏳ |
-| | DR-075 | Pirate radio and triangulation | Lead | ⏳ |
+| | DR-075 | Pirate radio and triangulation | Lead | ✅ |
 | 26 Partners | DR-076 | The shared safehouse and duo missions | Lead | ⏳ |
 | | DR-077 | Partner status, two-key vault and shared Memory Book | Agent B | ⏳ |
 | | DR-078 | Partner safety: clean endings, blocks, controlling behaviour | Agent B | ⏳ |
