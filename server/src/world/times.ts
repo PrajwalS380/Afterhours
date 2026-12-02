@@ -99,6 +99,8 @@ function wldTimesBuild(nk: nkruntime.Nakama, worldId: string, now: number): bool
     if (e.type === "turf" || e.type === "turf_take" || e.type === "turf_lost") {
       h = { type: e.type, crew: String(d.crew || ""), district: String(d.district || ""), point: String(d.name || d.point || ""),
         delta: Number(d.delta || 0), weight: e.type === "turf_take" ? 5 : e.type === "turf_lost" ? 3 : 2 };
+    } else if (e.type === "final_accusation" || e.type === "drift_scheduled") {
+      h = { type: e.type, crew: String(d.crew || ""), correct: d.correct === true, first: d.first === true, weight: e.type === "drift_scheduled" ? 9 : d.correct ? 10 : 3 };
     } else if (e.type === "bounty_placed" && (e.actors || []).length > 0) {
       h = { type: "bounty_on", player: String(e.actors[0]), weight: 2 };
     } else if (e.type === "bounty_claimed" && (e.actors || []).length > 0) {
@@ -168,7 +170,7 @@ function rpcTimesGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
     if (h.player !== undefined) {
       return timesFill(h.type, lang, { player: isBlocked(nk, me, h.player) ? timesFill("crew_member", lang, {}) : timesPlayerName(nk, h.player, lang) });
     }
-    return wldEventText(nk, { type: h.type, data: { crew: h.crew, district: h.district, name: h.point, delta: h.delta } }, lang, names).text;
+    return wldEventText(nk, { type: h.type, data: { crew: h.crew, district: h.district, name: h.point, delta: h.delta, correct: h.correct, first: h.first } }, lang, names).text;
   }).filter(function (t: string) { return t !== ""; });
   const rumours = (ed.rumours || []).map(function (i: number) { return (TIMES_RUMOURS[i] || TIMES_RUMOURS[0])[timesLang(lang)]; });
   // Personal highlights, for this reader only (AC3).
