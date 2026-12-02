@@ -73,7 +73,7 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 11 Two islands | DR-031 | Two islands, one World: travel, the mountain forts and streaming regions | Lead | ✅ |
 | | DR-032 | Elections and bounded powers | Agent B | ⏳ |
 | | DR-033 | Kalapur after the Drift: changed districts and legends | Lead | ✅ |
-| 12 Late / return | DR-034 | "While you were gone" and the guided Crossing | Lead | ⏳ |
+| 12 Late / return | DR-034 | "While you were gone" and the guided Crossing | Lead | ✅ |
 | | DR-035 | Catch-up XP, newcomer protection and re-gear | Agent B | ⏳ |
 | | DR-036 | Mentorship | Agent B | ⏳ |
 | 13 Ashfall Rift | DR-037 | Lava, gas and eruptions | Lead | ⏳ |
