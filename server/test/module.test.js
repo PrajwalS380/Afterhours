@@ -61,12 +61,26 @@ test("dev_game_server returns host/port/token", () => {
   const r = JSON.parse(registered.rpc.dev_game_server(ctx({ userId: "u1" }), logger, {}, ""));
   assert.deepStrictEqual(r, { host: "dev.example", port: 7777, token: "t0k" });
 });
+// A tiny in-memory Nakama for the sign-in hook (it checks device bans, SAF-016).
+const memStore = {};
+const memNk = {
+  storageRead: (keys) => keys.filter((k) => memStore[k.collection + "/" + k.key]).map((k) => ({ key: k.key, value: memStore[k.collection + "/" + k.key] })),
+  storageWrite: (objs) => objs.forEach((o) => { memStore[o.collection + "/" + o.key] = o.value; }),
+  uuidv4: () => "salt-1",
+  hmacSha256Hash: (input, key) => require("crypto").createHmac("sha256", key).update(input).digest("hex"),
+  base64UrlEncode: (x) => Buffer.from(String(x)).toString("base64url"),
+};
 test("device sign-in allowed when AH_ALLOW_DEVICE_AUTH=true", () => {
   const data = { account: { id: "abc" } };
-  assert.strictEqual(registered.beforeDevice(ctx(), logger, {}, data), data);
+  assert.strictEqual(registered.beforeDevice(ctx(), logger, memNk, data), data);
+});
+test("SAF-016: a banned device can't sign in", () => {
+  memStore["device_bans/" + Buffer.from(require("crypto").createHmac("sha256", "salt-1").update("ban|bad-phone").digest("hex")).toString("base64url")] = { at: 1 };
+  assert.throws(() => registered.beforeDevice(ctx(), logger, memNk, { account: { id: "bad-phone" } }), /can't use AFTERHOURS/);
+  assert.ok(registered.beforeDevice(ctx(), logger, memNk, { account: { id: "good-phone" } }));
 });
 test("device sign-in can't pick a username (D-100: only username_set)", () => {
-  const out = registered.beforeDevice(ctx(), logger, {}, { account: { id: "abc" }, username: "admin" });
+  const out = registered.beforeDevice(ctx(), logger, memNk, { account: { id: "abc" }, username: "admin" });
   assert.strictEqual(out.username, undefined);
 });
 test("device sign-in rejected otherwise (D-27)", () => {
