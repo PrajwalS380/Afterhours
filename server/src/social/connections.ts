@@ -288,4 +288,5 @@ function socUnlink(nk: nkruntime.Nakama, a: string, b: string): void {
 // connection and any waiting requests. Reads already hide blocked players, so this keeps storage clean.
 function socOnBlock(nk: nkruntime.Nakama, blocker: string, blocked: string): void {
   socUnlink(nk, blocker, blocked);
+  mysOnBlock(nk, blocker, blocked);   // SYS-M5 AC7: the blocked player leaves the blocker's case groups
 }
