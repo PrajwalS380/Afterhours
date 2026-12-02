@@ -1224,7 +1224,151 @@ events, esports and creators.
 | Players who joined late feel left out of the ending | Everyone in the World takes part; newcomers get roles (defence, support) and the full "I was there" legacy |
 | A World refuses to end (players want more) | Legend content and anniversary events; the next Chain is optional to join |
 
-### Next: the systems map
-With the full journey drafted (Steps 1–16), the next planning pass lists **every system** the journey needs (World
-service, mystery builder, lives, crews/HQ, economy, vehicles, survival, weather, tides, elections, events, esports…),
-their dependencies, and which stage (A–D) builds each one.
+## 19. The systems map — what we must build, in what order (D-81, Open)
+
+The journey in §18 needs about **45 systems**. This section lists each one, what it **depends on**, **who** builds it,
+its **status today**, which **stage (A–D, §16)** builds it, and whether it **adds cost**.
+
+**How to read it**
+- **Status:** ✅ built · 🟡 partly built (a base exists) · ⬜ new.
+- **Who:** **L** = Lead (game client, match servers, CI) · **B** = Agent B (Nakama server, social) · **L+B** = both.
+- **Cost:** ₹0 = runs on what we have · **₹** = needs an always-on server or paid work → priced first, owner approves (D-02).
+
+### 19.1 Layer 0 — Foundation (mostly built)
+
+| # | System | Depends on | Who | Status | Stage | Cost |
+|---|---|---|---|---|---|---|
+| F1 | Accounts, 18+ gate, consent, sessions | — | B | ✅ | done | ₹0 |
+| F2 | Server-authoritative match servers (DTLS, prediction, lag compensation) | — | L | ✅ | done | ₹0 |
+| F3 | Movement model (`PlayerBody.apply_command`, T-19) | F2 | L | ✅ (walk, sprint, prone, slide, vault) | done → extended in C (climb), D (swim, grapple) | ₹0 |
+| F4 | Weapons, attachments, throwables, damage | F2 | L | ✅ | done | ₹0 |
+| F5 | Bots (`BotBrain`) | F3, F4 | L | ✅ | done → Syndicate squads in C | ₹0 |
+| F6 | Matchmaking queue, parties, duos | F1, F2 | B+L | ✅ | done | ₹0 |
+| F7 | Social: connections, chat (180 days), dates, Slow Reveal, Memory Book | F1 | B+L | ✅ | done | ₹0 |
+| F8 | Trust & safety: block, report, moderation tools, appeals, Trust Level | F1 | B+L | ✅ | done → extended every stage | ₹0 |
+| F9 | Localisation (English, Hindi, Hinglish) | — | L | ✅ | done | ₹0 |
+| F10 | Ops: deploy, rollback, backups, monitoring | — | L | ✅ | done | ₹0 |
+| F11 | Quality tiers + automatic fallback (D-65) | — | L | ✅ | done → grows with every new map | ₹0 |
+
+### 19.2 Layer 1 — The mystery core (Stage A: proves the unique idea)
+
+| # | System | Depends on | Who | Status | Stage | Cost |
+|---|---|---|---|---|---|---|
+| M1 | **Mystery builder** — a case template + a seed → one true answer + a clue set | — | B | ⬜ | A | ₹0 |
+| M2 | **Solvability checker** — proves every seeded case can be solved from its clues, has one answer, and no clue gives it away alone | M1 | B | ⬜ | A | ₹0 |
+| M3 | **Clue items in the world** — physical clues (documents, phones, keys, footage) placed by the seed; picked up only by `authority` bodies | M1, F2 | L | ⬜ | A | ₹0 |
+| M4 | **Clue Hunt match type** (Find → Fight → Hold → Decode) | M3, F4, F6 | L | ⬜ | A | ₹0 |
+| M5 | **Crew evidence board** — shared board: pin clues, link them, notes | M3, F7 | L+B | ⬜ | A | ₹0 |
+| M6 | **Accusation & answer checking** — limited guesses, cooldowns, server-only answers | M1 | B | ⬜ | A | ₹0 |
+| M7 | **Case Files v1** — short, replayable seeded cases in the Docks | M1–M6 | L+B | ⬜ | A | ₹0 |
+| M8 | **Escalating hints** — if a World is stuck, clues get louder over time | M1, W1 | B | ⬜ | B | ₹0 |
+
+### 19.3 Layer 2 — The living World (Stage B: one persistent World)
+
+| # | System | Depends on | Who | Status | Stage | Cost |
+|---|---|---|---|---|---|---|
+| W1 | **World service** — persistent state per World (crews, turf, clues found, history), versioned writes | F1, B-39 report | B | ⬜ | B | **₹** (always-on) |
+| W2 | **Night clock** — 8 PM–4 AM city time, LAST CALL as the night's finale | W1 | L+B | 🟡 (LAST CALL exists) | B | ₹0 |
+| W3 | **World streaming** — load districts around the player, LOD/impostors | F11 | L | ⬜ | B | ₹0 |
+| W4 | **Kalapur districts** — the city itself (Docks first, then more) | W3 | L (+ art) | 🟡 (Harbour greybox) | A (Docks) → B | **₹** for art later |
+| W5 | **Character persistence** — lives, skills, reputation, gear carried between nights | W1, F1 | B | 🟡 (ranks, profile) | B | ₹0 |
+| W6 | **Lives (roles)** — detective, medic, driver, cop, smuggler… with their own actions | W5 | L+B | ⬜ | B (first 5) → C, D (more) | ₹0 |
+| W7 | **Crews & HQ / turf** — control points, held-for-N-nights rule, upkeep | W1, F7 | B+L | 🟡 (crews) | B | ₹0 |
+| W8 | **Heat & bounties** | W1, W5 | B | ⬜ | B | ₹0 |
+| W9 | **Cops vs Crews** — police life, arrests, jail, evidence rules | W6, W8 | L+B | ⬜ | B | ₹0 |
+| W10 | **Economy v1** — money, shops, prices, caps, sinks | W1, W5 | B | 🟡 (store, cosmetics) | B | ₹0 |
+| W11 | **City life** — NPC crowds, traffic, trains | W3 | L | ⬜ | B | ₹0 |
+| W12 | **Vehicles** — cars, bikes (later boats) | F3, W3 | L | ⬜ | B (cars) → D (boats) | ₹0 |
+| W13 | **Great Mystery v1** — a season-long seeded mystery for a whole World | M1–M8, W1 | L+B | ⬜ | B | ₹0 |
+| W14 | **World event log + "While you were gone"** | W1 | B | ⬜ | B | ₹0 |
+| W15 | **Realistic avatar v1** | — | L (+ art) | 🟡 (quick avatar) | A → B | **₹** if paid art |
+
+### 19.4 Layer 3 — The first Drift (Stage C)
+
+| # | System | Depends on | Who | Status | Stage | Cost |
+|---|---|---|---|---|---|---|
+| C1 | **Crash-safe Drift event** — step-by-step, resumable, everyone online sees it | W1, W2, W14 | L+B | ⬜ | C | ₹0 |
+| C2 | **Survival model** — cold, oxygen, stamina, injuries | F3, W5 | L | ⬜ | C | ₹0 |
+| C3 | **Climbing & ropes** (movement states in `apply_command`) | F3 | L | ⬜ | C | ₹0 |
+| C4 | **Weather engine** — storms, whiteouts, forecasts (server events) | W1 | L+B | ⬜ | C | ₹0 |
+| C5 | **Avalanches / terrain events** | C4, F4 | L | ⬜ | C | ₹0 |
+| C6 | **Base camps** — respawn, storage, raids | W7, C2 | L+B | ⬜ | C | ₹0 |
+| C7 | **Himavat Range map** | W3 | L (+ art) | ⬜ | C | **₹** art |
+| C8 | **Convoys & guides** | W6, C6 | B+L | ⬜ | C | ₹0 |
+| C9 | **Al Sahra map + land rush claims** | W3, W7 | L+B (+ art) | ⬜ | C | **₹** art |
+| C10 | **Multi-island World** — two regions, caravans, trade | W1, W10 | B | ⬜ | C | **₹** more servers |
+| C11 | **Elections & governance** | W1, F8 | B | ⬜ | C | ₹0 |
+| C12 | **Catch-up, mentors, newcomer protection** | W5, F8 | B | ⬜ | C | ₹0 |
+| C13 | **Syndicate squads (smarter bots)** | F5 | L | 🟡 (bots) | C | ₹0 |
+
+### 19.5 Layer 4 — Many Worlds and the full Chain (Stage D)
+
+| # | System | Depends on | Who | Status | Stage | Cost |
+|---|---|---|---|---|---|---|
+| D1 | **World manager** — open, merge, archive Worlds; World health dashboard | W1 | B | ⬜ | D | **₹** |
+| D2 | **Lava/gas, tides, water, diving** | C4, F3 | L | ⬜ | D | ₹0 |
+| D3 | **Boats & canals** | W12 | L | ⬜ | D | ₹0 |
+| D4 | **Disguise & social stealth, NPC suspicion** | W11 | L | ⬜ | D | ₹0 |
+| D5 | **Family reputation & the hidden faction** | W1, W5 | B | ⬜ | D | ₹0 |
+| D6 | **Vertical city: grapple, wall-run** | F3 | L | ⬜ | D | ₹0 |
+| D7 | **Cross-World arenas & esports** | F6, D1 | L+B | ⬜ | D | **₹** |
+| D8 | **Creator tools for Case Files** (moderated) | M1, M2, F8 | L+B | ⬜ | D | **₹** review cost |
+| D9 | **The ending, Legend Worlds, new Chain** | D1, W14 | L+B | ⬜ | D | ₹0 (read-only snapshots) |
+
+### 19.6 The critical path (what blocks what)
+
+```
+Foundation (built)
+   │
+   ├─► M1 Mystery builder ─► M2 Solvability checker ─► M6 Answer checking ─┐
+   │                     └─► M3 Clue items ─► M4 Clue Hunt ─► M5 Evidence board ─┴─► M7 Case Files v1  ══ STAGE A DONE
+   │
+   └─► W1 World service ─► W2 Night clock, W5 Persistence, W7 Turf, W8 Heat ─► W9 Cops vs Crews
+              │                                                  └─► W13 Great Mystery v1  ══ STAGE B DONE
+              └─► W14 Event log ─► C1 Drift ─► C2–C6 Crossing ─► C9–C10 Al Sahra  ══ STAGE C DONE
+                                                                       └─► D1 World manager ─► the rest of the Chain  ══ STAGE D
+```
+
+**Three things everything else waits for:**
+1. **The mystery builder + solvability checker (M1, M2).** "Same story, different truth" is the whole uniqueness. If a
+   seed can produce an unsolvable or a 2-answer case, players lose trust. Built and stress-tested first (thousands of
+   seeds in CI, like the LAST CALL sim).
+2. **The World service (W1).** Every persistent thing sits on it. Its storage design comes from Agent B's scaling
+   report (B-39). It is also the **first recurring cost**, so it starts only after you approve the price.
+3. **World streaming (W3).** Big realistic maps on phones are impossible without it. It must work on the Docks before
+   any new district is built.
+
+### 19.7 Stage A in detail — the next real build (₹0)
+
+Stage A proves the unique idea inside what already exists — **no new servers, no money**.
+
+| Milestone | What you can do at the end | Systems | Who |
+|---|---|---|---|
+| **A1 — Case engine** | Server generates a seeded case and checks answers; CI proves 1,000+ seeds are solvable with exactly one answer | M1, M2, M6 | B (Lead reviews) |
+| **A2 — Clues in the world** | Clues appear as real objects in the Docks; picking one up reveals its content to your squad | M3 | L |
+| **A3 — Clue Hunt match** | A full match: find clues, fight for them, hold the drop point, decode; bots play it in the sim | M4 | L |
+| **A4 — Evidence board** | A crew board on the phone: pin clues, connect them, make one accusation | M5 | L+B |
+| **A5 — Case Files v1** | 3 case templates × endless seeds, playable with friends; results in the Memory Book | M7 | L+B |
+| **A6 — Realistic avatar v1 + Docks realism pass** | The art direction test for Stage B (no paid art yet) | W15, W4 | L |
+
+Tests for every milestone run in CI like today (sims, contract smoke, compile check, translations).
+
+### 19.8 Cost gates (where money enters)
+
+| Gate | When | What we'd pay for | Rule |
+|---|---|---|---|
+| G-B | Before Stage B | An always-on World server (and bigger DB) | Priced first; owner approves; must fit ₹1,000/month or the owner raises the budget |
+| G-Art | Stage B–C | Realistic city, mountain and desert art | Use free CC0 assets first; paid art only with approval |
+| G-C | Stage C | More servers for two islands + Drift night load | Owner approves |
+| G-D | Stage D | Many Worlds, esports, creator review | Investment decision |
+| G-Play | Near Stage 2 launch | Google Play Console (one-time) | Already planned (CLAUDE.md) |
+
+### 19.9 Biggest risks and how we reduce them
+
+| Risk | Reduction |
+|---|---|
+| Seeded mysteries feel random or unfair | Solvability checker in CI; hand-written templates; playtests with friends before Stage B |
+| Big maps too heavy for Indian mid-range phones | Streaming + quality tiers + automatic fallback (D-65); frame-budget tests on every map |
+| World server cost breaks the budget | Stage A needs none; B-39 sizing; one World first; price shown before approval |
+| Two agents building in parallel collide | Clear ownership above (L / B); shared contracts written first; one PR at a time |
+| Scope is huge | Each stage ends with something playable and testable; no stage starts until the previous one is fun |
