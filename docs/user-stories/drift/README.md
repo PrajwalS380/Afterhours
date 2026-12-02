@@ -43,7 +43,7 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 1 Intro "3:17" | DR-001 | The incoming call and the window | Lead | ✅ |
 | | DR-002 | First-launch bootstrap: guest session, device profile, language, intro progress | Agent B | ⏳ |
 | | DR-003 | Run, the reveal and ENTER THE NIGHT | Lead | ✅ |
-| 2 Enter the Night | DR-004 | The door and the table: age check and consent inside the scene | Lead | ⏳ |
+| 2 Enter the Night | DR-004 | Enter the Night: the door, the table, the mirror, the wall and the jacket | Lead | ✅ |
 | | DR-005 | Age, consent and street-name records with live checks | Agent B | ⏳ |
 | | DR-006 | Character record: appearance storage, selfie privacy and moderation | Agent B | ⏳ |
 | 3 First night | DR-007 | The lane and the garage: learning to move and fight inside the story | Lead | ⏳ |
