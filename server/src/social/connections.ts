@@ -64,6 +64,10 @@ function socRequestProblem(nk: nkruntime.Nakama, from: string, to: string, now: 
   if (socAreConnected(nk, from, to)) {
     return "You're already connected.";
   }
+  // DR-074 AC5: public figures take at most 10 connection requests a day from people they don't know.
+  if (socPublicFigure(nk, to) && socOpenIncoming(nk, to, now).filter(function (r: any) { return now - Number(r.at) < SOC_DAY_MS; }).length >= 10) {
+    return SOC_CANT_SEND;
+  }
   const out = socItems(socRead(nk, from, "requests_out"));
   for (let i = 0; i < out.length; i++) {
     if (out[i].to === to && now < Number(out[i].coolUntil)) {
