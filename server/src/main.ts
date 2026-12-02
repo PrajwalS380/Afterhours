@@ -278,6 +278,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("world_create", rpcWorldCreate);
   initializer.registerRpc("world_freeze", rpcWorldFreeze);
   initializer.registerRpc("world_rollback", rpcWorldRollback);
+  // SYS-W14: World event log and recaps (world/events.ts)
+  initializer.registerRpc("world_events", rpcWorldEvents);
+  initializer.registerRpc("world_recap", rpcWorldRecap);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
@@ -325,6 +328,12 @@ function beforeAuthenticateDevice(ctx: nkruntime.Context, logger: nkruntime.Logg
   if (!deviceAuthAllowed(ctx)) {
     logger.warn("Rejected device sign-in: AH_ALLOW_DEVICE_AUTH is not true on this server.");
     throw Error("Device sign-in is disabled on this server.");
+  }
+  // A device banned for cheating (L-8/B cheat flags) can't make or use any account (SAF-016).
+  const deviceId = String((data && data.account && data.account.id) || "");
+  if (socDeviceBanned(nk, deviceId)) {
+    logger.warn("Rejected device sign-in: banned device.");   // no id in the log
+    throw socError("This device can't use AFTERHOURS.", 7);
   }
   // Usernames are chosen only through username_set (D-100 rules: unique, filtered, rate-limited).
   data.username = undefined;
