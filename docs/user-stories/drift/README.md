@@ -49,7 +49,7 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 3 First night | DR-007 | The lane and the garage: learning to move and fight inside the story | Lead | ✅ |
 | | DR-008 | Tutorial progress, rewards and Meera's state on the server | Agent B | ⏳ |
 | | DR-009 | Meera, Container 3-17, the blackout and the last boat | Lead | ✅ |
-| 4 Live city | DR-010 | The hideout is the menu | Lead | ⏳ |
+| 4 Live city | DR-010 | The hideout, the first life and the first live job | Lead | ✅ |
 | | DR-011 | Choosing a World: recommended, friends, new | Agent B | ⏳ |
 | | DR-012 | The Kalapur Times nightly recap and the 8 PM wake-up | Agent B | ⏳ |
 | 5 Crew | DR-013 | The crew HQ: a real place we upgrade and defend | Lead | ⏳ |
