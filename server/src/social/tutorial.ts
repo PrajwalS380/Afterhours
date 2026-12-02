@@ -151,6 +151,7 @@ function rpcTutorialCheckpoint(ctx: nkruntime.Context, logger: nkruntime.Logger,
         continue;
       }
       if (r.type === "memory") {
+        socAchAdd(nk, me, { tutorial_done: 1 });   // PRG-004: single-player
         socUpdate(nk, [{ userId: me, key: "mystery_book", edit: function (v) {
           const items: any[] = socIsArray(v.items) ? v.items : [];
           if (!items.some(function (it: any) { return it.type === "first_night"; })) {

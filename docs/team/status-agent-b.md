@@ -13,6 +13,27 @@ Template:
 
 ---
 
+## 2026-12-02 — PRG-004 Achievements (Round 9)
+- **Done** (PR #221): `server/src/social/achievements.ts` (+ `socBadgeRevoke` in `badges.ts`).
+  - `achievements_get` → `{achievements: [{id, category, title, target, progress, unlocked, at}]}`.
+  - `achievement_revoke {user_id, id, reason}` (moderators).
+- **Rules:**
+  - AC1: 13 achievements in combat, exploration, teamwork and single-player (data).
+  - AC2: only verified stats.
+    - From the signed match report (B-8): takedowns, downs, revives, extractions, wins, vault and rescue events, and
+      `clue_secured` events (SYS-M6).
+    - Checked solves: group cases = teamwork, Case Files = single-player, replays don't count.
+    - The tutorial's dawn checkpoint (DR-008).
+    - No client RPC adds stats.
+  - AC3: each unlock grants `badge_ach_<id>` (PRO-008), which can be shown on the profile.
+  - AC4: nothing social is counted.
+  - Edge cases: counters are filled once from existing progress on first read; moderators can revoke (logged), and a
+    revoked achievement doesn't unlock again by itself.
+- **Tests** (`server/test/social_achievements.test.js`, 6 tests).
+- **Decision proposed (Recommended):** D-164 (the first 13 achievements).
+- **For the Lead:** an achievements screen (progress bars per category). Titles are in English for now; they need
+  translation entries in the app.
+
 ## 2026-12-02 — PRO-002 / PRO-006 / TRU-004 / PRO-008 Profile expression (Round 9)
 - **Done** (PR #220): `profile.ts`, `memories.ts`, new `badges.ts`, plus `rank.ts`, `recent.ts` and `discovery.ts`.
   - PRO-002: `profile_update {bio}` takes up to 150 characters through the strict filter. Contact details, slurs or
