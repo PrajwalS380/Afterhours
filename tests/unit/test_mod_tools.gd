@@ -23,6 +23,21 @@ class FakeApi:
 			return {"ok": false, "error": "Not allowed."}
 		return {"ok": true, "data": {"up": 2, "in_match": 1, "players": 4, "queue": {"groups": 1, "players": 2}, "servers": []}}
 
+	func mod_grievances_list(_s := "open") -> Dictionary:
+		return {"ok": true, "data": {"grievances": [{"ref": "AHG-2026-000001", "category": "privacy_data", "status": "open",
+			"due_at": 1796256000000, "overdue": true, "text": "delete my data please"}]}}
+
+	func mod_grievance_update(ref: String, status: String, reply := "") -> Dictionary:
+		calls.append(["grievance", ref, status, reply])
+		return {"ok": true, "data": {"ok": true}}
+
+	func mod_trust_flags() -> Dictionary:
+		return {"ok": true, "data": {"flags": [{"giver": "aaaaaaaa-1", "receiver": "bbbbbbbb-2", "reasons": ["same_device"], "at": 0}]}}
+
+	func mod_trust_flag_clear(g: String, r: String) -> Dictionary:
+		calls.append(["clear", g, r])
+		return {"ok": true, "data": {"ok": true}}
+
 	func mod_appeals_list() -> Dictionary:
 		return {"ok": true, "data": {"appeals": [{"id": "ap1", "feature": "chat", "text": "it was a joke"}]}}
 
@@ -82,3 +97,24 @@ func test_non_admins_see_the_server_answer() -> void:
 func test_status_line() -> void:
 	assert_eq(ModToolsScreen.status_line({"up": 2, "in_match": 1, "players": 1, "queue": {"players": 0}}),
 		"Servers: 2 up · 1 in a match · 1 player · 0 waiting")
+
+
+func test_grievances_and_trust_flags() -> void:
+	assert_eq(ModToolsScreen.grievance_line({"ref": "AHG-2026-000001", "category": "privacy_data", "overdue": true,
+		"due_at": 1796256000000}), "AHG-2026-000001 · Privacy Data · OVERDUE · due 2026-12-03")
+	var api := FakeApi.new()
+	var s := ModToolsScreen.new()
+	s.api = api
+	add_child(s)
+	await get_tree().process_frame
+	s.tab = ModToolsScreen.Tab.GRIEVANCES
+	await s.reload()
+	assert_eq(s.grievances.size(), 1)
+	await s.update_grievance("AHG-2026-000001", "resolved", "  Done, your data is deleted. ")
+	assert_eq(api.calls.back(), ["grievance", "AHG-2026-000001", "resolved", "Done, your data is deleted."])
+	s.tab = ModToolsScreen.Tab.TRUST
+	await s.reload()
+	assert_eq(s.flags.size(), 1)
+	await s.clear_flag("aaaaaaaa-1", "bbbbbbbb-2")
+	assert_eq(api.calls.back(), ["clear", "aaaaaaaa-1", "bbbbbbbb-2"])
+	s.free()

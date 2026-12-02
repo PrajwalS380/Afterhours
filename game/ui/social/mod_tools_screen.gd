@@ -7,7 +7,8 @@ extends Control
 
 signal closed
 
-enum Tab { REPORTS, APPEALS }
+enum Tab { REPORTS, APPEALS, GRIEVANCES, TRUST }
+const TAB_IDS := ["reports", "appeals", "grievances", "trust"]
 
 const BANS := [["chat", 7, "Chat 7 days"], ["connections", 30, "Connections 30 days"], ["dating", 30, "Dating 30 days"],
 	["all", 0, "Whole account (permanent)"]]
@@ -16,6 +17,8 @@ var api = SocialApi.new()
 var tab := Tab.REPORTS
 var reports: Array = []
 var appeals: Array = []
+var grievances: Array = []           ## B-23: complaints, overdue first
+var flags: Array = []                ## B-29: suspicious vouches
 var _body: VBoxContainer
 var _message: Label
 var _status: Label
@@ -28,8 +31,8 @@ func _ready() -> void:
 	(p.back as Button).pressed.connect(func() -> void: closed.emit())
 	_status = UiKit.label("", 18, UiKit.CYAN)
 	p.body.add_child(_status)
-	p.body.add_child(UiKit.choice(["reports", "appeals"], ["Reports", "Appeals"], "reports", func(v: String) -> void:
-		tab = Tab.REPORTS if v == "reports" else Tab.APPEALS
+	p.body.add_child(UiKit.choice(TAB_IDS, ["Reports", "Appeals", "Grievances", "Trust flags"], "reports", func(v: String) -> void:
+		tab = TAB_IDS.find(v) as Tab
 		await reload()))
 	_message = UiKit.label("Loading…", 19, UiKit.MUTED)
 	p.body.add_child(_message)
@@ -44,17 +47,19 @@ func reload() -> void:
 	if st.ok and is_instance_valid(_status):
 		_status.text = status_line(st.data)
 	var r: Dictionary
-	if tab == Tab.REPORTS:
-		r = await api.mod_reports_list()
-	else:
-		r = await api.mod_appeals_list()
+	match tab:
+		Tab.REPORTS: r = await api.mod_reports_list()
+		Tab.APPEALS: r = await api.mod_appeals_list()
+		Tab.GRIEVANCES: r = await api.mod_grievances_list()
+		Tab.TRUST: r = await api.mod_trust_flags()
 	if not r.ok:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		return
-	if tab == Tab.REPORTS:
-		reports = r.data.get("reports", [])
-	else:
-		appeals = r.data.get("appeals", [])
+	match tab:
+		Tab.REPORTS: reports = r.data.get("reports", [])
+		Tab.APPEALS: appeals = r.data.get("appeals", [])
+		Tab.GRIEVANCES: grievances = r.data.get("grievances", [])
+		Tab.TRUST: flags = r.data.get("flags", [])
 	UiKit.set_message(_message, "")
 	_render()
 
@@ -62,11 +67,15 @@ func reload() -> void:
 func _render() -> void:
 	for c in _body.get_children():
 		c.queue_free()
-	var rows := reports if tab == Tab.REPORTS else appeals
+	var rows: Array = [reports, appeals, grievances, flags][tab]
 	if rows.is_empty():
 		_body.add_child(UiKit.label("Nothing waiting.", 19, UiKit.OK))
 	for row in rows:
-		_body.add_child(_report_card(row) if tab == Tab.REPORTS else _appeal_card(row))
+		match tab:
+			Tab.REPORTS: _body.add_child(_report_card(row))
+			Tab.APPEALS: _body.add_child(_appeal_card(row))
+			Tab.GRIEVANCES: _body.add_child(_grievance_card(row))
+			Tab.TRUST: _body.add_child(_flag_card(row))
 
 
 ## "Servers: 2 up · 1 in a match · 4 players · 0 waiting"
@@ -147,4 +156,60 @@ func restrict(report_id: String, user_id: String, feature: String, days: int, re
 
 func decide(appeal_id: String, decision: String) -> void:
 	if await _done(await api.mod_appeal_decide(appeal_id, decision), "Decided."):
+		await reload()
+
+
+# ---------------------------------------------------------------- grievances (B-23) and trust flags (B-29)
+
+## "AHG-2026-000123 · Privacy / data · OVERDUE · due 2026-12-03"
+static func grievance_line(g: Dictionary) -> String:
+	var parts := [str(g.get("ref", "")), str(g.get("category", "")).replace("_", " ").capitalize()]
+	if g.get("overdue", false):
+		parts.append("OVERDUE")
+	parts.append(UiKit.t("due %s") % Time.get_date_string_from_unix_time(int(g.get("due_at", 0)) / 1000))
+	return " · ".join(parts)
+
+
+func _grievance_card(g: Dictionary) -> Control:
+	var card := UiKit.card()
+	var col := VBoxContainer.new()
+	card.add_child(col)
+	col.add_child(UiKit.label(grievance_line(g), 19, UiKit.BAD if g.get("overdue", false) else UiKit.TEXT))
+	var text := UiKit.label("“%s”" % str(g.get("text", "")), 17, UiKit.MUTED)
+	text.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED   # the complaint is shown exactly as written
+	col.add_child(text)
+	var ref := str(g.get("ref", ""))
+	var reply := LineEdit.new()
+	reply.placeholder_text = UiKit.t("Reply to the player (they see this)")
+	reply.custom_minimum_size = Vector2(0, 54)
+	col.add_child(reply)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 8)
+	col.add_child(row)
+	for s in [["in_review", "In review"], ["resolved", "Resolved"], ["rejected", "Rejected"]]:
+		var status: String = s[0]
+		row.add_child(UiKit.button(s[1], 17, func() -> void: await update_grievance(ref, status, reply.text)))
+	return card
+
+
+func _flag_card(f: Dictionary) -> Control:
+	var card := UiKit.card()
+	var col := VBoxContainer.new()
+	card.add_child(col)
+	var reasons: Array = f.get("reasons", [])
+	col.add_child(UiKit.label(UiKit.t("Vouch from %s to %s") % [str(f.get("giver", "")).left(8), str(f.get("receiver", "")).left(8)], 19, UiKit.WARN))
+	col.add_child(UiKit.label(", ".join(reasons.map(func(x: Variant) -> String: return str(x).replace("_", " "))), 17, UiKit.MUTED))
+	var giver := str(f.get("giver", ""))
+	var receiver := str(f.get("receiver", ""))
+	col.add_child(UiKit.button("Looks fine — clear it", 17, func() -> void: await clear_flag(giver, receiver)))
+	return card
+
+
+func update_grievance(ref: String, status: String, reply: String) -> void:
+	if await _done(await api.mod_grievance_update(ref, status, reply.strip_edges()), "Updated. The player was told."):
+		await reload()
+
+
+func clear_flag(giver: String, receiver: String) -> void:
+	if await _done(await api.mod_trust_flag_clear(giver, receiver), "Cleared."):
 		await reload()

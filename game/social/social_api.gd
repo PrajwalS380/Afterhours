@@ -476,5 +476,23 @@ func language_set(lang: String) -> Dictionary:
 	return await _rpc("language_set", {"lang": lang})
 
 
+# ---------------------------------------------------------------- moderators: grievances (B-23), trust flags (B-29)
+
+func mod_grievances_list(status := "open") -> Dictionary:
+	return await _rpc("mod_grievances_list", {"status": status})
+
+
+func mod_grievance_update(ref: String, status: String, reply := "") -> Dictionary:
+	return await _rpc("mod_grievance_update", {"ref": ref, "status": status, "reply": reply})
+
+
+func mod_trust_flags() -> Dictionary:
+	return await _rpc("mod_trust_flags")
+
+
+func mod_trust_flag_clear(giver: String, receiver: String) -> Dictionary:
+	return await _rpc("mod_trust_flag_clear", {"giver": giver, "receiver": receiver})
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)
