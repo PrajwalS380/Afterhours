@@ -75,6 +75,8 @@ var puppet := false
 var replaying := false               ## re-simulating old commands after a server correction: no effects
 var interact_held := false           ## INTERACT held this tick (vault terminals, payphones)
 var carried_tags: Array[PlayerBody] = []   ## eliminated teammates' tags (Payphone Rescue)
+var carried_clues: Array = []              ## Clue Hunt (SYS-M3): [{id, kind, from_team}] picked up, not yet secured
+const MAX_CLUES := 5
 var _step_distance := 0.0
 var _prev_buttons := 0
 var _tick := 0
@@ -438,6 +440,7 @@ func respawn(at: Vector3) -> void:
 	vitals.reset()
 	extracted = false
 	carried_tags.clear()
+	carried_clues.clear()
 	global_position = at
 	velocity = Vector3.ZERO
 	stance = Stance.STAND
@@ -721,6 +724,11 @@ func _auto_pickup(pressed: int) -> void:
 				var owner := l.owner_body as PlayerBody
 				if owner and owner.team == team and owner != self and owner.is_dead() and not carried_tags.has(owner):
 					carried_tags.append(owner)
+					got = 1
+			"clue":
+				# Only the authority picks up (CLAUDE.md net rule; _auto_pickup runs on the authority only).
+				if carried_clues.size() < MAX_CLUES and l.clue_id != "":
+					carried_clues.append({"id": l.clue_id, "kind": l.clue_kind, "from_team": int(l.get_meta("dropped_by_team", -1))})
 					got = 1
 			"weapon":
 				if interact:

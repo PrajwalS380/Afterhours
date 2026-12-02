@@ -15,6 +15,10 @@ var bot_difficulty_max := 0.5
 var with_environment := true        ## night sky + moon (clients); a headless server doesn't need it
 ## seat index (team * 2 + seat) → display name, for seats played by humans. Every other seat is a bot.
 var human_seats := {0: "You"}
+## "last_call" or "clue_hunt" (SYS-M4). Clue Hunt is LAST CALL plus evidence: same map, cuts and extractions.
+var mode := "last_call"
+## Clue Hunt: the case's clue drops from Nakama ([{clueId, kind, spawnTag}]); empty = offline stand-ins.
+var clue_drops: Array = []
 
 var map: HarbourMap
 var rules: LastCallRules
@@ -39,7 +43,12 @@ func setup(seed_value: int) -> void:
 		var thrower := b
 		b.threw.connect(func(kind: String, pos: Vector3, vel: Vector3) -> void: throwables.throw(kind, pos, vel, thrower))
 	_spawn_loot()
-	rules = LastCallRules.new()
+	if mode == "clue_hunt":
+		var ch := ClueHuntRules.new()
+		ch.drops = clue_drops
+		rules = ch
+	else:
+		rules = LastCallRules.new()
 	add_child(rules)
 	rules.start(match_seed, bodies, map)
 
@@ -146,6 +155,9 @@ func _weighted(table: Dictionary) -> String:
 func bot_objective(b: PlayerBody) -> Dictionary:
 	if rules == null:
 		return {}
+	var clue := _clue_objective(b)
+	if not clue.is_empty():
+		return clue
 	var best := {}
 	var best_d := INF
 	for e in rules.extraction_status():
@@ -154,7 +166,8 @@ func bot_objective(b: PlayerBody) -> Dictionary:
 		var d: float = b.global_position.distance_to(e.pos)
 		var travel := d / 5.0
 		var usable: bool = (e.open and travel + LastCallConfig.EXTRACT_HOLD < e.closes_in) or (not e.open and e.opens_in < 45.0 and travel < e.opens_in + 60.0)
-		if usable and d < best_d and (rules.time > 420.0 or d < 120.0):
+		var carrying := not b.carried_clues.is_empty()   # Clue Hunt: evidence is only safe once out
+		if usable and d < best_d and (rules.time > 420.0 or d < 120.0 or carrying):
 			best_d = d
 			best = {"pos": e.pos}
 	if not best.is_empty():
@@ -177,3 +190,25 @@ func bot_objective(b: PlayerBody) -> Dictionary:
 				safest = centre
 		return {"pos": safest}
 	return {}
+
+
+## Clue Hunt (SYS-M4 AC4): bots that carry nothing go for clues — the nearest one they "know" from the
+## search circles (a bot walks to the circle; its loot search picks up the item once it's in sight).
+## Bots never get exact positions phones don't have.
+func _clue_objective(b: PlayerBody) -> Dictionary:
+	var ch := rules as ClueHuntRules
+	if ch == null or not b.carried_clues.is_empty() or ch.time >= ClueHuntConfig.BOT_HUNT_UNTIL:
+		return {}
+	var best := {}
+	var best_d := INF
+	for a in ch.open_search_areas():
+		if ch.is_dark(a.pos):
+			continue
+		var d: float = b.global_position.distance_to(a.pos)
+		if d < ClueHuntConfig.BOT_SEARCH_NEAR:
+			return {}                   # inside a circle: stop and look around (the loot search finds it)
+		if d < best_d:
+			best_d = d
+			best = {"pos": a.pos}
+	# Dropped clues (after a down) are seen by whoever is close — the bot's own loot search handles those.
+	return best
