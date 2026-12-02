@@ -160,3 +160,26 @@ One line per change, in the order they were made. Summary in `REVIEW-2026-12.md`
 - DR-089: Only one edge case.
 - SYS-D1: Only three ACs.
 - SYS-D8: Only one edge case.
+
+## Gap updates after the review
+
+- GFX-004: Thermal response now uses the GFX-001 ladder (D-65 design).
+- SAF-014: Gap: flow promised a settings link but no AC checked it.
+- DR-036: Gender source aligned with PRO-004 (the only place gender is stored, privately).
+- DR-074: gender source aligned with PRO-004.
+- DR-049: night-length open question flagged (depends on it).
+- DR-012: night-length open question flagged (depends on it).
+- DR-051: night-length open question flagged (depends on it).
+- D-200 added to decisions.md (Recommended) and to the Drift story rules; Lead decision IDs now D-200+.
+- DR-017: linked to D-200.
+- DR-063: linked to D-200.
+- DR-071: linked to D-200.
+- SYS-W7: linked to D-200.
+- DR-021: linked to D-200.
+- DR-007: linked to D-200.
+- CBT-011: linked to D-200.
+- DR-055: Bribe outcome was unspecified; aligned with D-200.
+- DR-070: Audit wording aligned with DR-071 thresholds.
+- GFX-001: Fairness: dropping volumetric fog must not let lower steps see enemies further away.
+- GFX-001: AC6 made explicit about fog and visibility.
+- GFX-001: full design of the D-65 automatic fallback written (frame watch, step ladder, thermal input, hysteresis, combat lock, fairness).

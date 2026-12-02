@@ -2,7 +2,7 @@
 
 | Step | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| 21 — Jail, escape and redemption | Lead | B | P1 | DR-061, DR-062, Job engine DR-016, DR-017 (Heat, bounties), DR-058 (police) | D-87, D-94 |
+| 21 — Jail, escape and redemption | Lead | B | P1 | DR-061, DR-062, Job engine DR-016, DR-017 (Heat, bounties), DR-058 (police) | D-87, D-94, D-200 |
 
 ## Story
 As a **prisoner and my crew outside**, I want **to plan and pull off a breakout (tunnels, disguises, a fake ambulance,
@@ -32,7 +32,7 @@ varied, and must not become a nightly routine.
 - **AC4:** The breakout runs on the Job engine with inside and outside teams in one match.
 - **AC5:** Escaped prisoners get the manhunt Heat level and a bounty (DR-017); the manhunt event appears for on-duty police.
 - **AC6:** A failed escape adds 10 min but never exceeds the sentence cap (DR-062).
-- **AC7:** Guard bribery uses in-game money; whether the guard reports it is decided by visible rules (guard type, prison alert level) shown before paying, never by a random roll (D-93, same rule as DR-017).
+- **AC7:** Guard bribery uses in-game money; whether the guard reports it is decided by visible rules (guard type, prison alert level) shown before paying, never by a random roll (D-93, same rule as DR-017, D-200).
 - **AC8:** Jail time and escape don't pause war score (DR-053).
 - **AC9:** Full realism on strong phones; automatic fallback (D-65).
 

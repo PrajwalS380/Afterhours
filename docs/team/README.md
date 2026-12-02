@@ -22,7 +22,7 @@ Everything in `CLAUDE.md` applies to both agents: budget (₹0 for Stages 0–1,
 3. **Stay inside your paths** (table above). You may also:
    - **Add** new type declarations to the end of `server/src/nakama.d.ts`. Don't change existing lines.
    - **Register** your RPCs and hooks only between the `AGENT B BLOCK (begin/end)` markers in `InitModule` (`server/src/main.ts`). Nakama finds functions **only** when they are registered directly in `InitModule`, never from a helper function. `test/module.test.js` fails otherwise. Don't touch other lines of `main.ts`.
-   - Add your own entries to `docs/decisions.md`, using **IDs D-100 and up / T-100 and up**, so IDs never clash.
+   - Add your own entries to `docs/decisions.md`, using **IDs D-100 and up / T-100 and up**, so IDs never clash. (The Lead uses D-200 and up for new product decisions.)
    - Add a short *(Agent B: …)* status note under the acceptance criteria of the stories you implement.
    Anything else (CI, game code, top-level server files, other people's decisions) → don't edit it. Ask in `status-agent-b.md`.
 4. **Reuse, don't duplicate.** These already exist; call them:

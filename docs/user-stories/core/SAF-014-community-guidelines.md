@@ -20,6 +20,7 @@ Clear rules make enforcement fair and set the tone.
 - **AC2:** Shown at onboarding and before dating.
 - **AC3:** Translated.
 - **AC4:** Versioned like other papers.
+- **AC5:** Settings has a "Community rules" link that opens the current guidelines.
 
 ## Edge cases
 | Case | Handling |

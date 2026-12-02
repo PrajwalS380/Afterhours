@@ -11,6 +11,8 @@ step, written in 30 phases (one phase = one step).
 - Owner rules that every story must follow: 18+ safety (`docs/safety-and-compliance.md`), **D-93 no casino or gambling**,
   **D-94 no passive content**, D-65 full realism with automatic fallback, D-02 budget (any new recurring cost is flagged),
   fictional names only, never pay-to-win or selling access to people, T-19 movement only in `PlayerBody.apply_command()`.
+  Plus the review rules in **D-200**: no random outcome when spending money, money only from played actions, no aim
+  assist in matches with other players.
 - Process approval: the owner pre-approved writing all 90 stories without per-phase approval (D-99). The vision
   decisions behind each step (D-64 … D-98) keep their own status in `docs/decisions.md`.
 

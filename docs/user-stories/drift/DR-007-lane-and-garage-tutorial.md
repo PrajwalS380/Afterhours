@@ -2,7 +2,7 @@
 
 | Step | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| 3 — First night | Lead | A | P0 | DR-004, movement CBT-001 (built), weapons/cover (built), bots (BotBrain, built), DR-008 (progress) | D-67, D-65, D-94, T-19, T-21 |
+| 3 — First night | Lead | A | P0 | DR-004, movement CBT-001 (built), weapons/cover (built), bots (BotBrain, built), DR-008 (progress) | D-67, D-65, D-94, T-19, T-21, D-200 |
 
 ## Story
 As a **new player stepping out into the wet lane**, I want **to learn moving, sneaking, vaulting, shooting, reloading
@@ -29,7 +29,7 @@ or overwhelmed.
    - Two men arrive looking for "the one from the chawl". They're real bots (BotBrain) tuned for the tutorial: they
      shoot back, but slowly, and they announce themselves.
    - The player learns cover (crouch behind a car; the cover hint appears when shots hit near them), aim (light aim assist, only in this offline
-     tutorial fight; never in matches with other players), fire and reload (the gun runs dry on purpose in the first fight).
+     tutorial fight; never in matches with other players, D-200), fire and reload (the gun runs dry on purpose in the first fight).
    - If the player goes down: no game over. Meera's voice on the phone: *"Get up. Now."* The player recovers at 30%
      health and the bots back off for 5 s.
 3. **The adaptive tutor runs throughout:** it measures accuracy, time to vault, damage taken and hesitation, and adjusts:

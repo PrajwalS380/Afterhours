@@ -26,7 +26,7 @@ business loop must be active: you earn by doing things and defending what you ha
    - **Clothing shop:** disguises and gear looks (used in infiltration, DR-040);
    - **Newspaper:** see DR-073.
 4. **Staff:** hire players on contracts (DR-071) for active shifts (mechanic, driver, guard).
-5. **The back room:** laundering heist money (DR-071) through the business, with audit risk.
+5. **The back room:** laundering heist money (DR-071) through the business; audits happen at volume thresholds shown on the business screen (D-200).
 6. **Raids and attacks:** police raids (with warrants, DR-059) or rival attacks become a Job-engine match on the property
    map: defenders hold for a timer while evidence is moved, or fight off attackers.
 
