@@ -122,11 +122,28 @@ test("every English text in the table still exists in the server code (no silent
   const code = fs.readdirSync(path.join(__dirname, "..", "src", "social")).map((f) => fs.readFileSync(path.join(__dirname, "..", "src", "social", f), "utf8")).join("\n")
     .split("\n").filter((l) => !/messages\.ts/.test(l)).join("\n");
   const own = fs.readFileSync(path.join(__dirname, "..", "src", "social", "messages.ts"), "utf8");
-  const rest = code.replace(own, "");
+  const top = fs.readdirSync(path.join(__dirname, "..", "src")).filter((f) => /\.ts$/.test(f))
+    .map((f) => fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8")).join("\n");   // H-4: the Lead's files too
+  const rest = code.replace(own, "") + "\n" + top;
   for (const r of rows) {
     const probe = r[0].split("{n}")[0].slice(0, 40);
     assert.ok(rest.indexOf(probe) >= 0, "not used anywhere: " + r[0]);
   }
+});
+
+test("H-4: the Lead's 13 messages have Hindi and Hinglish", () => {
+  const lead = ["AFTERHOURS is for adults (18+). You can't try again for a while.", "Bad request.",
+    "Enter your invite code first (closed beta).", "Everyone in your party must tap Ready first.",
+    "Matchmaking is busy. Try again in a moment.", "No game server is free right now — still trying…",
+    "Please accept the current terms, privacy notice and community rules to continue.", "Please enter a real date of birth.",
+    "Sign in first.", "That's you.", "You've sent a lot of reports today. Our team is on it — try again tomorrow.",
+    "Your date of birth is already set and can't be changed.", "Your partner can't play right now."];
+  lead.forEach((en) => {
+    const r = rows.filter((x) => x[0] === en)[0];
+    assert.ok(r && r[1] && r[2] && r[1] !== en, "missing: " + en);
+  });
+  call("language_set", A, { lang: "hinglish" });
+  assert.strictEqual(vm.runInContext('socT("Sign in first.")', sandbox), "Pehle sign in karo.");
 });
 
 console.log("SOCIAL MESSAGES TESTS done (" + passed + ")");
