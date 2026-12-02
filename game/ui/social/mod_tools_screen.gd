@@ -13,6 +13,13 @@ const TAB_IDS := ["reports", "appeals", "grievances", "trust"]
 const BANS := [["chat", 7, "Chat 7 days"], ["connections", 30, "Connections 30 days"], ["dating", 30, "Dating 30 days"],
 	["all", 0, "Whole account (permanent)"]]
 
+## Report kinds moderators see that players can't pick themselves (L-6): spam is detected by the server (B-38, D-148),
+## "unsafe" comes from the "I feel unsafe" button (B-36, D-146), cheat from game-server flags (D-167).
+const SYSTEM_LABELS := {"spam": "Spam (automatic)", "unsafe": "Feels unsafe", "cheat": "Cheat flags (game server)"}
+## Where a report came from, when it isn't a player's report form.
+const SOURCE_LABELS := {"board_note": "from an evidence-board note", "game_server": "automatic"}
+const CHEAT_KIND_NAMES := {"movement": "Movement", "fire_rate": "Fire rate", "aim_snap": "Aim snap"}
+
 var api = SocialApi.new()
 var tab := Tab.REPORTS
 var reports: Array = []
@@ -90,11 +97,33 @@ static func report_line(r: Dictionary) -> String:
 	var parts := []
 	if str(r.get("priority", "")) == "urgent":
 		parts.append("URGENT")
-	parts.append(str(ReportDialog.LABELS.get(str(r.get("category", "")), str(r.get("category", "")))))
-	parts.append("%s reported %s" % [_who(r, "reporter"), _who(r, "target")])
+	parts.append(category_label(str(r.get("category", ""))))
+	if str(r.get("reporter", "")) == "system":
+		parts.append(UiKit.t("about %s") % _who(r, "target"))
+	else:
+		parts.append("%s reported %s" % [_who(r, "reporter"), _who(r, "target")])
+	if SOURCE_LABELS.has(str(r.get("source", ""))) and str(r.get("reporter", "")) != "system":
+		parts.append(str(SOURCE_LABELS[str(r.source)]))
 	if str(r.get("note", "")) != "":
 		parts.append("“%s”" % str(r.note))
 	return " · ".join(parts)
+
+
+static func category_label(c: String) -> String:
+	return str(ReportDialog.LABELS.get(c, SYSTEM_LABELS.get(c, c)))
+
+
+## One line per game-server flag: "Aim snap 210 (limit 120) · ping 80 ms · 3:12 into the match".
+static func cheat_lines(r: Dictionary) -> Array:
+	var out := []
+	var data: Dictionary = r.get("match_data", {}) if r.get("match_data") is Dictionary else {}
+	for f in data.get("flags", []):
+		if not f is Dictionary:
+			continue
+		var at := int(f.get("at_s", 0))
+		out.append(UiKit.t("%s %s (limit %s) · ping %d ms · %d:%02d into the match") % [str(CHEAT_KIND_NAMES.get(str(f.get("kind", "")), f.get("kind", ""))),
+			str(snappedf(float(f.get("value", 0)), 0.1)), str(snappedf(float(f.get("limit", 0)), 0.1)), int(f.get("ping_ms", 0)), at / 60, at % 60])
+	return out
 
 
 static func _who(r: Dictionary, field: String) -> String:
@@ -112,6 +141,15 @@ func _report_card(r: Dictionary) -> Control:
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 8)
 	col.add_child(row)
+	if str(r.get("category", "")) == "cheat":
+		# Game-server flags (D-167): judge them with the ping in mind; lag can look like cheating. Never automatic.
+		for line in cheat_lines(r).slice(0, 12):
+			col.add_child(UiKit.label(line, 16, UiKit.MUTED))
+		col.move_child(row, -1)   # buttons under the flag list
+		row.add_child(UiKit.button("False flag (no action)", 17, func() -> void: await resolve(id, "no_action")))
+		row.add_child(UiKit.button("Confirm cheat: permanent match ban + device ban", 17, func() -> void:
+			await confirm_cheat(id)))
+		return card
 	row.add_child(UiKit.button("No action", 17, func() -> void: await resolve(id, "no_action")))
 	row.add_child(UiKit.button("Warn", 17, func() -> void: await warn(id, target, str(r.get("category", "")))))
 	for b in BANS:
@@ -152,6 +190,14 @@ func warn(report_id: String, user_id: String, reason: String) -> void:
 func restrict(report_id: String, user_id: String, feature: String, days: int, reason: String) -> void:
 	if await _done(await api.mod_ban(user_id, feature, days, reason, report_id), "Restricted."):
 		await resolve(report_id, "action_taken")
+
+
+## Confirmed cheating (D-167): the server bans matchmaking for good, bans the account's devices and closes the report.
+func confirm_cheat(report_id: String) -> void:
+	var r: Dictionary = await api.mod_cheat_confirm(report_id, "Confirmed from game-server flags")
+	var devices := int((r.get("data", {}) as Dictionary).get("devices", 0)) if r.get("data") is Dictionary else 0
+	if await _done(r, UiKit.t("Confirmed. %d device(s) banned.") % devices):
+		await reload()
 
 
 func decide(appeal_id: String, decision: String) -> void:
