@@ -180,4 +180,20 @@ test("the chat period is tunable within limits", () => {
   assert.strictEqual(rules({}).analyticsMs, 400 * DAY);
 });
 
+test("H-5: the server's own cron (http key, no user) can run it to the end; players still can't", () => {
+  put("social", A, "notifications", { items: [{ id: "old", type: "message", at: NOW - 400 * DAY }] });
+  const server = { env: {}, node: "t" };                            // http key: no userId in the context
+  let r = { step: "", cursor: "" };
+  let calls = 0;
+  do {
+    r = JSON.parse(rpc.maintenance_run(server, logger, nk, JSON.stringify({ step: r.step, cursor: r.cursor, pages: 20 })));
+    calls++;
+  } while (!r.done && calls < 500);
+  assert.ok(r.done, "loops over step/cursor until done");
+  assert.deepStrictEqual(get("social", A, "notifications").items, [], "old notification removed");
+  const audit = Object.keys(store).filter((key) => key.indexOf("mod_audit/") === 0).map((key) => store[key].value);
+  assert.ok(audit.some((a) => a.action === "maintenance_run" && a.by === "cron"), "audited as the cron");
+  assert.throws(() => call("maintenance_run", A, {}), /Not allowed/);
+});
+
 console.log("SOCIAL RETENTION TESTS done (" + passed + ")");
