@@ -1586,12 +1586,346 @@ Jail is a short, interesting place with its own play: the yard, deals, escapes, 
 | Real-time sentence long and the player logs off | Time counts offline; they wake up released at the next login |
 | Two crews plan rescues at once | Both can try; chaos is gameplay; the prison goes into lockdown after the first breach |
 
-### Steps 22–30 — next (to be designed with the owner)
-- **22 — The Insider:** spies inside crews, double agents, trust and betrayal.
-- **23 — Festivals and disasters:** fictional festival nights, monsoon floods, blackouts, a city-changing event.
-- **24 — Businesses:** owning clubs, garages, shops and newspapers; employing players; market crashes.
-- **25 — Press, rumours and fame:** in-game journalists and radio, fame and infamy, safety for famous players.
-- **26 — Relationships over months:** partners, a shared home, a shared Memory Book, and safe, clean breakups.
+### Step 22 — The Insider: spies, double agents and betrayal (D-88, Open)
+
+**Goal:** trust becomes **the most valuable thing in the game**. Any crew might have a spy. Finding one is a mystery;
+being one is a thrilling secret life. Betrayal is part of the story, never a way to hurt a real person.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **Recruitment** | A player is approached (by an NPC handler, the police, a rival crew or the Syndicate) with a secret offer: report on your crew for money, protection or a clue. Accept, refuse or **report the offer to your crew** (and become a double agent). |
+| ② | **The secret life** | The Insider gets hidden objectives: copy the heist plan, leak the war target, plant a tracker, open a door at the right moment. Their handler pays per task. |
+| ③ | **Suspicion** | Crews notice things: a plan leaked, a vault opened, police waiting at a getaway. The game gives crews **counter-intelligence tools**: fake plans, marked documents, vault logs, secret tests. |
+| ④ | **The hunt** | Finding the Insider is a mystery inside the crew: who saw the plan, who was where, whose story doesn't fit. Evidence comes from game logs shown as clues. |
+| ⑤ | **Exposure** | A crew vote to accuse. Right: the Insider is exposed, kicked, and gets a public "traitor" mark for the season. Wrong: the accused gets an apology reward and the crew loses trust points. |
+| ⑥ | **Double and triple agents** | An Insider can turn: feed false information to their handler. Legendary double-agent stories become hall-of-fame entries. |
+
+#### Step 22 — deeper design
+
+**Systems**
+- **Handler system:** NPC handlers (police, rival crew, Syndicate) offer contracts; player handlers are possible for
+  police detectives and crew leaders (one active asset each).
+- **Information items:** plans, war targets and vault codes exist as server objects. Copying one leaves a trace with a
+  chance based on skill and care.
+- **Counter-intelligence:** marked plans (each member sees a slightly different version, so a leak points to its
+  source), a vault log, a "canary" fake meeting.
+- **Trust score inside a crew:** rises with time and shared risk; high-trust members see more; new members see less.
+- **Traitor mark:** seasonal, visible on profile, fades; never permanent.
+
+**Branches**
+- A crew can decide to **use** a known Insider by feeding them lies.
+- A whole crew can be a front for the police (an undercover operation) if its leader is a police detective.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Paranoia ruins crews (accusing everyone) | Accusation needs evidence items + a vote; false accusations cost crew trust points |
+| Insiders ruin a crew's whole season | An Insider can leak only a limited number of items per week; the crew vault needs 2 keys for big withdrawals |
+| A player is bullied as "the traitor" | Traitor mark is in-game only; harassment rules apply; the mark can't be used in chat titles |
+| Real-world spying (screenshots of crew chat posted outside) | Out-of-game leaks don't count as in-game evidence; doxxing rules apply |
+
+**Measure:** offers made vs accepted, Insider exposure rate, false accusation rate, crews dissolved after betrayal.
+
+#### Step 22 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | In the spy game |
+|---|---|
+| Fighter | Executing the trap set by the leak |
+| Detective | Hunting the Insider in their own crew |
+| Social | The best Insiders and the best handlers |
+| Police | Running undercover assets, building cases |
+| Leader | Counter-intelligence, managing trust |
+
+**Social & safety (strict lines)**
+- **Dating and relationships are never a spy tool.** Dates, Slow Reveal, chats with a match and the partner features
+  (Step 26) are walled off from Insider tasks. No "honey trap" missions, ever, because that would teach romance scams.
+- Insider tasks never ask a player to collect anything outside the game (phone numbers, social media, real names).
+- Opting out: players can turn off recruitment offers entirely.
+
+**Tech notes**
+- Marked plans: the server renders a per-member variant of a plan (a tiny detail differs) and remembers who saw which.
+- All Insider actions are server events in the World log (W14), so the hunt has real evidence and moderators can audit.
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Alts joining crews as spies | New members have low trust; alt detection (B-29) |
+| A whole crew betrays its leader | Crew vote to replace a leader is normal politics; vault rules protect founders' personal items |
+| A real friendship breaks over a betrayal | The game shows a clear "it's a game" frame in the reveal; players can pause the friendship's in-game rivalry |
+
+### Step 23 — Festivals, disasters and city-changing nights (D-89, Open)
+
+**Goal:** the city itself becomes the main character for a night. Festivals bring people together; disasters force
+rivals to cooperate; some events **change the map forever**.
+
+| # | Event type | What happens |
+|---|---|---|
+| ① | **Festival nights** | Fictional city festivals, e.g. **the Night of Ten Thousand Lamps** (Kalapur's founding night: lanterns, street food, rooftop music, fireworks). Safe zones grow, PvP is limited, crews compete in contests (decorating, races, the lantern hunt). |
+| ② | **The City Cup** | A fictional city sport final: the whole city watches in bars and plazas; bets in in-game money only; riots in the losing district (optional fights). |
+| ③ | **Monsoon flood night** | Water rises in low districts; boats appear; people must be rescued; looters, police and rescuers all play; some routes change for a week. |
+| ④ | **Blackout** | The power grid fails: no cameras, no streetlights, flashlights only; perfect for heists, terrifying for patrols. |
+| ⑤ | **The big fire / quake / collapse** | Rare disasters that **permanently change a district**: a burnt market rebuilt by players, a collapsed bridge replaced by ferries. |
+| ⑥ | **Wedding-season and night-market weeks** | Gentle social weeks: music, dances, photo spots, couples' events (opt-in). |
+
+#### Step 23 — deeper design
+
+**Systems**
+- **Event calendar:** a yearly calendar per World (festivals) + a seeded chance of disasters; announced in advance
+  except surprise disasters (which get a 5-minute warning).
+- **Map state changes:** districts have states (normal, flooded, burnt, rebuilding, rebuilt); rebuilding is a
+  community project (players donate money and materials; their names go on a plaque).
+- **Rescue gameplay:** carrying people, boats, medics; rewards are reputation and titles.
+- **Festival economy:** stalls, temporary shops, festival cosmetics (earned, plus some for sale; never power).
+- **Ceasefire rule:** festivals pause wars (Step 18) in the festival zone.
+
+**Branches**
+- During a disaster, crews choose: **rescue** (reputation), **loot** (money, Heat), or **exploit** (attack weakened rivals).
+- A disaster can uncover a **legend** (a sealed room revealed by the quake).
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Players miss the yearly festival | It repeats over several nights; recaps and photo galleries |
+| Disaster destroys a crew's HQ | HQs take damage, not deletion; rebuild help + insurance (bought with in-game money) |
+| Real-world sensitivity (real floods, real tragedies) | Disaster events pause when a real disaster hits India; event text is reviewed for sensitivity |
+| Festival spam (fireworks lag) | Effects scale with quality tiers (D-65) |
+
+**Measure:** festival attendance, rebuild projects finished, rescue vs loot split, new social connections made during festivals.
+
+#### Step 23 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | On event nights |
+|---|---|
+| Fighter | Festival contests (target shooting, races), riot fights, looter battles |
+| Detective | Legends uncovered by disasters, the lantern hunt riddles |
+| Social | Music, dances, photo spots, hosting at the festival |
+| Builder | Rebuild projects, decorating contests |
+| Police | Crowd control, rescues, anti-looting |
+
+**Social & safety**
+- **Fictional festivals only.** We don't turn real religious festivals into game events (respect + no offence risk).
+  The Lamps festival is Kalapur's own founding story. (Owner decides if any real cultural event is ever used.)
+- Couples' events and dances are opt-in, and pair actions need a yes from both every time (like Step 14).
+- Crowds are where harassment hides: festival zones get extra moderators and quick report buttons.
+
+**Tech notes**
+- District states are World-service data; clients load the matching map variant (a flooded and a dry version of
+  low districts, built from the same kit).
+- Fireworks and lanterns are GPU particles with tier caps; the night-look system handles the lighting.
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Disaster happens during a siege | Sieges in the affected district are postponed |
+| Players block rebuild progress | Donations can't be withdrawn; griefing a rebuild site = Heat and reports |
+| A festival clashes with a big war | Ceasefire zone only; the war continues outside |
+
+### Step 24 — Businesses and the player economy (D-90, Open)
+
+**Goal:** players can build something that **lasts**: a club, a garage, a restaurant, a newspaper, a security
+company. Businesses give jobs to other players and make the city feel owned by its people.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **Starting up** | Rent or buy a property (limited per district), choose a business type, decorate it, set prices and hours. |
+| ② | **Running it** | Supply comes by caravan or crafting; customers are NPCs and players; staff are players hired on contracts (bartender, mechanic, DJ, bouncer, reporter). |
+| ③ | **Competition** | Rival businesses, price wars, reviews in the city newspaper, sabotage (it's a crime city), protection deals with crews or the police. |
+| ④ | **Legal and illegal** | Every business can have a **back room**: legal fronts launder heist money (Step 19), but the police can audit and raid. |
+| ⑤ | **Market events** | Shortages, booms, crashes (caused by disasters, wars and the Drift); smart owners get rich, careless ones go bankrupt. |
+| ⑥ | **Legacy** | A business that survives a season gets a plaque; a famous club becomes part of the World's history. |
+
+#### Step 24 — deeper design
+
+**Systems**
+- **Business types (start):** club/bar, restaurant/food stall, garage/mechanic, clothing shop, security company,
+  newspaper/radio (Step 25), gym/training ground. Each has its own mini-loop.
+- **Staff contracts:** pay per shift, rating system for both sides, contract rules enforced by the game (no unpaid work).
+- **Supply chain:** goods have origin islands (spice from Al Sahra, glass from Port Verona) → trade matters.
+- **Economy health:** a server-side economy monitor tracks money supply, prices and inflation; sinks (taxes, upkeep,
+  insurance, fines) balance sources (jobs, heists, sales).
+- **Bankruptcy:** a business that can't pay upkeep closes; the property returns to the market.
+
+**Branches**
+- A crew can own a business chain; a solo player can become a rich business owner without fighting.
+- Fronts vs honest businesses: honest ones get city grants and police protection.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| One player buys every property | Ownership caps per player and per crew; rising prices for extra properties |
+| Businesses abandoned by inactive players | Upkeep stops after 30 days → the property returns to the market (owners get notice) |
+| Staff exploited | Minimum pay per shift; staff can quit any time; ratings visible |
+| Real-money trading of businesses | Banned; trades only through the game; RMT detection |
+
+**Measure:** businesses opened/surviving, jobs created, price stability, share of non-fighters earning well.
+
+#### Step 24 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | In the economy |
+|---|---|
+| Fighter | Bouncer, security company, protection rackets (crime), escort jobs |
+| Detective | Market investigations, finding fronts, auditing |
+| Social | Running a club, hosting nights, DJ |
+| Builder / creative | Decorating, fashion design (clothing shop), menus |
+| Police | Audits, raids on fronts, protecting honest businesses |
+
+**Social & safety**
+- **No real-money gambling, ever, and no gambling with purchasable currency.** Any casino-style or betting feature uses
+  only earned in-game money that can't be bought (Google Play and Indian law). Owner decision: whether casino features exist at all.
+- Clubs are big social places: the owner gets host tools (mute, remove from venue) and the same report and block tools apply.
+- No real brands: all business names and products are fictional.
+
+**Tech notes**
+- Businesses are World-service objects (W1) with an hourly economic tick run by Agent B's server code.
+- Interiors are decorated from a modular kit (text-authored scenes, like today's `.tscn` files).
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Price-fixing between big businesses | Allowed as economics; the newspaper can expose it; antitrust event if it lasts long |
+| A business used to host harassment | Venue owners are responsible for host tools; repeat venues lose their licence |
+| Economy crash caused by a bug | Admins can roll back the economy tick (backups, T-42) |
+
+### Step 25 — Press, rumours and fame (D-91, Open)
+
+**Goal:** the World **talks about itself**. Players run newspapers and radio stations, rumours spread, and some players
+become famous (or infamous), with fame that is fun but **safe**.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **The press** | Players start a newspaper or a radio station (a business, Step 24). Reporters cover wars, trials, heists, elections and festivals. |
+| ② | **Stories from data** | The game gives reporters **tips from the World log**: "a siege ended at the bridge", "the Mayor raised taxes", "a famous thief escaped". They write the story; the facts are checkable. |
+| ③ | **Rumours** | Anyone can start a rumour at a bar ("the Lotus crew is broke"). Rumours spread NPC to NPC and change prices, alliances and reputations — until someone proves or disproves them. |
+| ④ | **Fame and infamy** | A fame score grows from big moments (a famous heist, a trial win, a legendary escape, a festival contest). Famous players get recognised by NPCs, interviews, posters. |
+| ⑤ | **The radio** | Live in-game radio shows hosted by players (text + optional voice) with music from the game's licensed library only. |
+| ⑥ | **The hall of fame** | Each season's best stories become the World's history (Step 11), voted by readers. |
+
+#### Step 25 — deeper design
+
+**Systems**
+- **Newspaper editor:** a simple phone editor (headline, photo from the Memory Book camera, text); articles go through
+  text safety and a review queue for big outlets.
+- **Tip feed:** filtered World events per region; private data never appears (no chats, no dates, no reports).
+- **Rumour engine:** rumours are objects with a source, a spread rate and a truth value known only to the server;
+  proving one false hurts the source's reputation.
+- **Fame score:** separate from rank; decays slowly; fame tiers unlock cosmetic perks (a portrait in the city, a title).
+- **Interviews:** a structured Q&A format (reporter asks, player answers) that becomes an article.
+
+**Branches**
+- A newspaper can be honest or a crew's propaganda tool; readers rate trust.
+- Fame can be good (hero) or bad (wanted): infamy raises bounties and police attention.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Articles used to harass players | Text safety + reviews + reports; harassment removes the article and penalises the outlet |
+| Fake news wars between crews | Allowed as gameplay, but provably false rumours cost reputation |
+| Famous players get swarmed | Fame comes with privacy tools (Step 25 safety) |
+| Copyrighted music on the radio | Only the game's own licensed library; no streaming from outside |
+
+**Measure:** articles published and read, radio listeners, rumours started/proven, fame distribution.
+
+#### Step 25 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | In the press |
+|---|---|
+| Fighter | Becoming famous for a siege; war correspondents follow them |
+| Detective | Investigative journalism, disproving rumours |
+| Social | Radio host, gossip columnist, interviews |
+| Creative | Photo journalism with the Memory Book camera |
+| Police | Press conferences, wanted posters |
+
+**Social & safety (fame must be safe)**
+- Famous players get a **"public figure" mode**: hide online status, limit who can message them, auto-filter fan
+  messages, and a quiet mode for venues.
+- Articles can never include: real names, photos of real people, dating or relationship info without both players'
+  consent, or anything from reports and moderation.
+- Women players get extra protection by default on fame-related features (message limits from strangers on).
+
+**Tech notes**
+- Articles are Nakama storage objects with the same moderation pipeline as profiles and chat (B's text safety).
+- The rumour engine is a small server simulation run each in-game hour.
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| A reporter leaks a crew's secret (from the Insider) | It's gameplay if it came from in-game evidence; out-of-game screenshots are not usable |
+| Fame farming (fake big moments with friends) | Fame comes from verified World events; repeated staged events get detected and discounted |
+| A famous player wants to disappear | Fame mode off → the city forgets their face after a few nights |
+
+### Step 26 — Relationships over months (D-92, Open)
+
+**Goal:** for players who find someone special, the game supports a **long, real, respectful relationship** with
+shared memories, shared places and adventures, and makes leaving it **easy and safe**.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **Becoming partners** | After dates and Slow Reveal (built), both players can choose **"Partners"**. It's always mutual and can be undone by either one at any time. |
+| ② | **A shared place** | Partners can rent a shared apartment in the city: decorate together, a photo wall from the Memory Book, a balcony at 3 AM. |
+| ③ | **Shared adventures** | Partner-only content: two-person Case Files, a road trip across the Crossing, cooking at the night market, the Lamps festival on a boat. **Two Keys** moments (both must act). |
+| ④ | **Milestones** | 1 month, 3 months, a year: the Memory Book makes a story of their best moments (only things both chose to keep). |
+| ⑤ | **Meeting each other's world** | Introducing a partner to your crew, friends and city contacts — optional. |
+| ⑥ | **Endings** | Either partner can end it with one tap. A **clean separation**: the apartment is split or kept by one, shared photos go to a private archive for each, and an optional block. No revenge mechanics. |
+
+#### Step 26 — deeper design
+
+**Systems**
+- **Partner status:** a mutual flag on the server (both must confirm); one tap to end; no confirmation needed from the
+  other person to end it.
+- **Shared space:** an instanced apartment (only invited players can enter); decoration items owned per person.
+- **Shared Memory Book:** each memory needs both players' "keep" to be in the shared book.
+- **Partner content:** a set of two-player Case Files and events (reuses the mystery builder, M1).
+- **Privacy:** partner status is private by default; public only if both choose.
+
+**Branches**
+- Partners who are in rival crews: allowed (a classic story), with no penalty; wars don't force them to fight.
+- Partners who meet across islands: travel together on the Crossing.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| A partner becomes controlling (checking location, demanding) | Location sharing is off by default and can be turned off any time; controlling behaviour can be reported; "I feel unsafe" works with partners too |
+| Breakup harassment | Block after ending is one tap; a blocked ex can't see your city presence, posts or venues you're in |
+| Fake relationships for rewards | Partner rewards are cosmetic and memory-based; nothing farmable |
+| One partner quits the game | The other keeps the apartment and their copy of memories |
+
+**Measure:** partnerships formed, average length, shared content played, breakups that use block (safety signal), safety reports involving partners.
+
+#### Step 26 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | As partners |
+|---|---|
+| Fighter | Duo matches, protecting each other in wars, a duo LAST CALL |
+| Detective | Two-person Case Files with split clues (each sees half) |
+| Social | Hosting friends at their place, festival nights |
+| Builder | Decorating the apartment |
+| Explorer | Road trips across the islands |
+
+**Social & safety (non-negotiable)**
+- **18+ only, consent at every step.** No sexual content in the game (owner rules + store policy). Romance is shown with
+  dates, photos, music, holding hands and dances, with consent prompts.
+- Partner features never pressure (no "your partner misses you" notifications, no streak punishment).
+- Safety tools are always one tap away inside shared spaces; the shared apartment can be left instantly.
+- Off-platform: the game never prompts sharing phone numbers or social media; warnings when someone asks (safety docs).
+
+**Tech notes**
+- The apartment is an instanced scene with only the two partners and their invitees (a small match server or a client-side
+  scene with server-checked state).
+- Shared memories use the existing Memory Book store with a two-key flag.
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Partners break up and get back together | Allowed; past shared memories return only if both choose to restore them |
+| A partner is banned | Partnership ends automatically; the other is told only "the partnership has ended" (no moderation details) |
+| Age or identity deception discovered | Report → safety team; partnership ends; account checked |
+
+### Steps 27–30 — next (to be designed with the owner)
 - **27 — The Syndicate career:** rising inside the villains; players become the bosses later Chains fight.
 - **28 — The second Chain:** new island types, new Crossings and new mysteries.
 - **29 — The League of Worlds:** World vs World seasons and an India-first championship.
