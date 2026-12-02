@@ -74,3 +74,6 @@ Deaths by cause; time in danger states; forecast use; avalanche triggers and bur
 
 ## Out of scope
 Climbing and ropes (DR-025); routes, camps, convoys, guides (DR-026).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P2/P6: blowing snow, real snow accumulation on characters, avalanches with baked snow-slide motion and particles; P8: wind, muffled hearing in storms.

@@ -67,3 +67,6 @@ Last Jobs started and finished; template use; success vs failure; apprentice cre
 
 ## Out of scope
 Houses, dossiers, apprentices (DR-089); retirement, Iron Worlds and mentors (DR-090).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P5: the retired character's NPC uses their realistic look.

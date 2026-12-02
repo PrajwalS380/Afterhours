@@ -105,3 +105,6 @@ gyro vs drag use; fallback tier used; fps p5 by device class.
 
 ## Out of scope
 The run, the reveal and the title (DR-003); server storage of progress and the seed (DR-002); Meera's later scenes (DR-009).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P2 light: real rain-on-glass shader with drops sliding along the pane and a refraction pass; P8 sound: real phone ring recorded through a phone speaker, binaural rain. The chawl room built from photoscanned CC0 materials (peeling paint, rusted grille) with baked lightmaps and a flickering tube light that casts real shadows.

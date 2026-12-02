@@ -65,3 +65,6 @@ Articles per night; reads; tips followed; interviews accepted; reports per artic
 
 ## Out of scope
 Tip feed, rumours and fame (DR-074); pirate radio (DR-075).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** Press photos use the real in-game camera with lens effects (depth of field, grain) on high tier.

@@ -61,3 +61,6 @@ Race times; score distributions; accusation accuracy; contested vs parallel outc
 
 ## Out of scope
 League ruleset and referees (DR-085); ladders (DR-086).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** None directly (uses heist and mystery realism).

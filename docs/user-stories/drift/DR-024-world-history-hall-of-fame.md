@@ -48,3 +48,6 @@ Hall-of-fame views; opt-in rates.
 
 ## Out of scope
 Legend Worlds (DR-048).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P3: statues and street signs rendered with real stone and painted metal materials.

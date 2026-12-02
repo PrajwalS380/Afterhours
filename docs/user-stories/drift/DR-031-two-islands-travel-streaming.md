@@ -71,3 +71,6 @@ Travel counts by method; hand-over failures; fort captures; toll revenue; island
 
 ## Out of scope
 Caravans (DR-030), elections (DR-032), Kalapur's changed districts (DR-033).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P10: seamless streaming so travel never breaks the illusion with long loading screens.

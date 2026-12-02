@@ -81,3 +81,6 @@ Run completion time; idle-help trigger rate; reveal frame time; ENTER THE NIGHT 
 
 ## Out of scope
 The call and window (DR-001); age check and consent (DR-004); character creation (DR-006, Step 2).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P4 animation: the run uses foot IK on wet tin and stairs, a breath and stumble layer, and the rain soaks into clothes (a wetness shader parameter). P2 light: the island shot uses baked far-city impostors lit by real emissive windows, not flat cards.

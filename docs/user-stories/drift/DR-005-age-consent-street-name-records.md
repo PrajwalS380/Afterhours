@@ -59,3 +59,6 @@ Age-gate lock rate; consent re-acceptance rate; name collisions; blocked-name ca
 
 ## Out of scope
 The scenes (DR-004); appearance (DR-006).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** Indirect: plain, real legal text and real-looking props (paper texture, ink signature) keep the scene believable.

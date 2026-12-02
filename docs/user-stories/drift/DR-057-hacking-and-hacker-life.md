@@ -66,3 +66,6 @@ Puzzle times by type and level; failure rates; damage pauses; hacker rank distri
 
 ## Out of scope
 The heist match (DR-055); evidence and warrants (DR-059).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** Real-looking (fictional) hardware props: wiring, LEDs, screens with scanlines.

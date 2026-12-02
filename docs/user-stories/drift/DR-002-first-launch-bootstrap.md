@@ -61,3 +61,6 @@ Bootstrap latency; tier distribution; language distribution; resume-after-crash 
 
 ## Out of scope
 The intro scenes (DR-001, DR-003); age and consent records (DR-005).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P10 performance: the device-class table also chooses the realism tier (texture size, shadow distance, rain density) so every phone gets the most realism it can run without stutter.

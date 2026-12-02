@@ -65,3 +65,6 @@ Encounter win rates by crew skill; squad type effectiveness; truces triggered by
 
 ## Out of scope
 Truces and difficulty service (DR-038); villain bosses from real players (DR-081).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P7 AI: real squad tactics (cover, suppression, flanking, callouts in Hinglish) are the biggest realism gain for bots.

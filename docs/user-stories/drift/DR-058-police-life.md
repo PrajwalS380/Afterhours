@@ -69,3 +69,6 @@ Police population; calls answered; arrests; violations; evidence quality average
 
 ## Out of scope
 Evidence rules, warrants (DR-059); trials (DR-060); sentences (DR-062).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P7/P4: real arrest poses, cuffing animation, police radio chatter (recorded lines in Hinglish).

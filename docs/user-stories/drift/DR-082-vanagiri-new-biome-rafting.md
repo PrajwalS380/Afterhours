@@ -64,3 +64,6 @@ Gorge completion; capsizes; bridge cuts; tracker and pilot use; fps in jungle by
 
 ## Out of scope
 Chain rules and the Drift vote (DR-083); carry-over and the cipher's generation (DR-084).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P2/P3: dense jungle with real foliage cards, light shafts, river foam; P10: foliage density by tier.

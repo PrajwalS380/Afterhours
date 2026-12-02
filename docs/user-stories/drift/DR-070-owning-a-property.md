@@ -69,3 +69,6 @@ Businesses opened; active loops per day; raids and outcomes; staff shifts played
 
 ## Out of scope
 Business rules and laundering (DR-071); economy balance (DR-072); the newspaper (DR-073).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P3: interiors built from real Indian shop references (garage tools, kitchen, tailor shop).

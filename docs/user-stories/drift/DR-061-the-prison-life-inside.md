@@ -69,3 +69,6 @@ Time served vs fines paid; workshop use; yard fights; skills learned; safe-cell 
 
 ## Out of scope
 Sentence rules (DR-062); escapes and the manhunt (DR-063).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P3: real concrete, fluorescent tubes, ventilation sounds; no harmful content.

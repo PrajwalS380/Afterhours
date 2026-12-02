@@ -1,0 +1,138 @@
+# Realism plan — how AFTERHOURS gets close to BGMI, and beats it where it can
+
+**Status:** Recommended (T-45, T-46). Owner request, 2026-12-02: *"with these 90 user stories we cannot match BGMI — what can we do now to bring more realism?"*
+
+## 1. The honest truth first
+
+**Where we are today**
+- Maps are greyboxes with procedural shaders (`brick`, `concrete`, `wet_asphalt`).
+- People are procedural stand-ins (`stand_in_human.gd`, `avatar_recipe.gd`).
+- Sounds are generated in code (`sound_bank.gd`).
+- The renderer is Godot's **Mobile** renderer.
+
+The game *plays* well: online, bots, LAST CALL, grenades, attachments. It doesn't *look* or *sound* real yet.
+
+**Why BGMI looks the way it does**
+- Unreal Engine 4.
+- A studio of hundreds of artists and audio designers.
+- Photoscanned materials, motion-captured animation and recorded weapon sounds.
+- Years of tuning for Indian phones.
+
+**What that means for us**
+- **We can't out-produce BGMI's art volume with ₹0 and no artists.** Nobody can.
+- We **can** get very close in the things players actually *feel*, with free scanned assets, strong lighting and real sound.
+- We can **beat** BGMI where it is weak:
+  - **simulation realism:** real ballistics, real sound travel, real damage, a living city, weather, night;
+  - **Indian authenticity:** chawls, local trains, monsoon, Hinglish.
+
+Night is our big advantage. It hides missing detail and rewards light, rain and reflections, which are cheap to do well.
+
+**The realism formula we follow**
+
+> **Feel** (gunplay, sound, movement) → **light** (night, rain, wet surfaces) → **materials** (scanned, dirty, worn) →
+> **density** (props, signs, wires, people) → **humans** (the hardest, last to reach full quality).
+
+## 2. Engine decision (T-45, Recommended): stay on Godot
+
+| Option | For | Against |
+|---|---|---|
+| **Godot 4.5 (stay)** | Everything built so far works; text-authored scenes and CI builds work from a phone; free, no royalty; small APKs | Fewer built-in realism features on the Mobile renderer; we build some ourselves |
+| Unreal Engine 5 | The best realism tools (Lumen, Nanite, MetaHuman); the engine BGMI's family uses | Needs a powerful desktop to edit (impossible from a phone); engine builds are 100+ GB and can't run in our free CI; a royalty after revenue; a full rewrite (months) |
+| Unity 6 | Good mobile tools, many assets | Rewrite; licence costs at scale; still needs the desktop editor |
+
+**Recommendation:** stay on Godot and add our own realism layer:
+- **two render paths:**
+  - **Mobile** for most phones;
+  - a **Forward+ "Ultra" build** tested on flagship Vulkan phones, with volumetric fog, SSR and SSAO;
+- **baked lightmaps** and reflection probes for all static city lighting;
+- **custom shaders** for wet surfaces, rain on glass, skin and hair.
+
+Godot's Mobile renderer has no screen-space reflections, SSAO or volumetric fog. So we fake them where it matters: planar-style wet-road reflections, baked AO and fog cards.
+
+## 3. The ten realism pillars
+
+Each pillar shows:
+- what BGMI does;
+- what we do **now at ₹0**;
+- what money could add **later** (always priced first, owner approval, D-02).
+
+| # | Pillar | BGMI | Our ₹0 plan (now) | Later, with approval |
+|---|---|---|---|---|
+| **P1** | **Gunplay & ballistics** | Bullet drop, recoil patterns, attachments | Real projectile flight (drop, travel time, wind on long range), per-weapon recoil patterns that players can learn, weapon sway and breath hold, penetration by material (glass, wood, drywall, car doors), ricochets off metal and concrete, real reload steps (tactical vs empty), weapon inertia when turning | A weapon-feel consultant session |
+| **P2** | **Light, weather, atmosphere** | Day/night maps, good lighting | Night-first lighting: sodium streetlights, neon, emissive windows, light cookies; **baked lightmaps**; wet-surface shader with real puddle reflections; rain streaks and splashes; lightning; fog cards; monsoon; real sky gradient by city time | Forward+ Ultra tier tuned on more flagships |
+| **P3** | **World materials & density** | Photoscanned materials, many props | CC0 **photoscanned** materials and models (Poly Haven, ambientCG); a scripted **Indian street generator** (chawls, shop shutters, Hindi/English signboards, overhead wires, laundry, water tanks, scooters, posters); decals (dirt, cracks, damp, paan stains, puddles); 3-level LODs | An environment artist for hero locations |
+| **P4** | **Animation & movement** | Motion capture | Free mocap: the CMU motion-capture library (free to use), plus Mixamo animations (free in commercial games, but downloaded by hand from an Adobe account, with the owner's OK). Retargeted with Blender in CI. Procedural layers on top: foot IK on stairs and slopes, hand IK on cover and guns, look-at, lean, breathing, hit reactions on the hit bone | A mocap session with a local studio |
+| **P5** | **Realistic humans** | High-quality character models | **MPFB/MakeHuman** (CC0 output) generated by Blender scripts in CI: real body proportions, Indian skin tones and faces; a skin shader (subsurface approximation, pore normals, specular breakup); hair cards with anisotropic highlights; clothes with wrinkles and wetness | A paid realistic-human base pack or a character artist (the biggest single upgrade money can buy) |
+| **P6** | **Physics & destruction** | Limited | **Jolt physics** (built into Godot 4.4+): breakable glass, doors that open from explosions, props that fall, cover that chips away, bullet-hole and blood-free impact decals, vehicle damage | — |
+| **P7** | **AI & NPC behaviour** | Simple bots | Squad tactics (DR-039), police that search the last known position, civilians who flee and remember faces (witnesses feed Heat, DR-017), guards with suspicion (DR-040), Hinglish callouts | Voice actors for callouts |
+| **P8** | **Sound** | Very good gun audio | Recorded sounds from the **Sonniss GDC bundles** (royalty-free, commercial use allowed) and CC0 Freesound; layered gun sounds (mechanics + shot + tail); supersonic crack vs muzzle thump with real delay by distance; reverb zones (rooms, lanes, open docks); occlusion through walls; Indian city ambience (horns, local train, vendors, dogs, rain on tin) | A paid weapon sound library, a field-recording day in Mumbai |
+| **P9** | **A living, consistent world** | A static map each match | Persistent World state: damage, fires, flood lines and claims stay; traffic and crowds; events from real World history; witnesses and evidence from real simulation | — |
+| **P10** | **Performance: realism that runs** | Excellent tuning for Indian phones | Realism tiers chosen per device (DR-002); texture streaming; impostors for far city; shadow cascades by tier; thermal monitoring that lowers effects *before* fps drops; automatic fallback only (D-65) | Device lab testing |
+
+## 4. The asset pipeline that works from a phone (T-46, Recommended)
+
+The owner works from a phone, so every realism asset must come from **scripts and CI**, never from a desktop editor:
+
+1. **Sources (free for commercial games):**
+   - Poly Haven (CC0 models, textures, HDRIs);
+   - ambientCG (CC0 PBR materials);
+   - Sonniss GDC sound bundles (royalty-free);
+   - Freesound (CC0 sounds only);
+   - CMU mocap;
+   - MakeHuman/MPFB (CC0 output).
+
+   Not usable:
+   - Quixel Megascans: we can't use them for free outside Unreal, so skip.
+   - BBC sound effects: non-commercial licence, so skip.
+2. **`tools/assets/` manifest:** a text file listing every asset with its URL, licence, checksum and how we process it.
+   CI downloads and verifies it, so nothing unlicensed sneaks in.
+3. **Blender in CI, headless:** retarget mocap, generate MPFB humans, bake LODs and impostors, compress textures (ASTC/ETC2).
+4. **Godot headless import and lightmap bake** in CI where possible. If baking needs a GPU we don't have, we use a pre-baked fallback and bake on a free GPU runner later.
+5. **Size control:**
+   - the base APK stays small;
+   - big textures and sounds go to downloadable packs (Play Asset Delivery, once Play Console exists).
+6. **Licence check in CI:** a build fails if an asset has no licence entry.
+
+## 5. The realism roadmap: what we do now (all ₹0)
+
+Realism grows on **one small place first**: one block of the Docks at night in the rain. Everything there is made to
+the highest standard, and then the same pipeline is repeated across the city.
+
+| Milestone | What you'll see | Main pillars | Stories it upgrades first |
+|---|---|---|---|
+| **R0 — Pipeline & renderer test** | Asset manifest + licence check; Blender CI job; a Forward+ Ultra test build on a flagship; a lightmap bake test | P10 | — |
+| **R1 — Gunplay feel** | Ballistics, recoil patterns, penetration, ricochet, real reload steps, weapon inertia; tuned in the Training Range | P1 | DR-007, DR-016, DR-055, DR-085 |
+| **R2 — Sound** | Recorded guns with layers and distance delay, reverb zones, occlusion, city ambience | P8 | DR-001, DR-016, DR-021 |
+| **R3 — The hero block** | One Docks block: scanned materials, lightmaps, wet reflections, rain, decals, dense Indian street props via the generator | P2, P3 | DR-001, DR-009, DR-010 |
+| **R4 — Realistic human v1** | An MPFB-based character with the skin and hair shaders, retargeted mocap, foot/hand IK, hit reactions | P4, P5 | DR-003, DR-004, DR-006 |
+| **R5 — Destruction** | Jolt-based glass, doors, falling props, chipping cover, impact decals | P6 | DR-016, DR-052 |
+| **R6 — Living street** | Crowds and traffic with LODs; civilians who react and remember (witnesses) | P7, P9 | DR-017, DR-051 |
+| **R7 — Look test** | Side-by-side screenshots of the hero block (day-equivalent and night) against reference shots; a frame-budget report on the reference phones; later a blind test with friends | All | — |
+
+Every milestone keeps CI checks:
+- **screenshot tests** at full and fallback tiers;
+- **frame-budget tests** on the reference device classes;
+- **APK size** report;
+- **licence check**.
+
+## 6. Realism in every user story
+
+Each of the 90 stories in `docs/user-stories/drift/` now ends with a **Realism bar** section. It names the pillars that
+apply and the concrete realism the story must reach before it counts as done. Server-only stories say so, and their
+realism comes from simulation: real World events, real witnesses, real evidence.
+
+## 7. Where money buys the most realism later (owner approval, priced first)
+
+| Rank | Spend | Why |
+|---|---|---|
+| 1 | Realistic human base pack or a character artist | Humans are where free assets fall shortest |
+| 2 | Weapon sound library or a field-recording day | Sound sells realism more than polygons |
+| 3 | A mocap session | Movement makes characters feel alive |
+| 4 | An environment artist for hero locations (the Fort, the Docks) | Landmarks people screenshot and share |
+
+Nothing here starts without a price and the owner's approval. Stage 0–1 stays ₹0 (D-02).
+
+## 8. Decisions
+
+- **T-45 (Recommended):** stay on Godot 4.5. Add a Forward+ Ultra test build for flagships; Mobile stays the default.
+- **T-46 (Recommended):** the scripted asset pipeline: manifest, licence check, Blender and Godot in CI, free commercial sources only.

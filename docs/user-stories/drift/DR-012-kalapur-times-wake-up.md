@@ -52,3 +52,6 @@ Times opens, time on page, push opt-in and open rates, opt-outs from naming.
 
 ## Out of scope
 The front-page UI (DR-010); the night phase engine (DR-050).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P9 living city: headlines come from real World events, so the city's story is real, not scripted.

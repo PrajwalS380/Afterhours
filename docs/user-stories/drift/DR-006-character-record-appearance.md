@@ -54,3 +54,6 @@ Selfie vs preset ratio (client-reported flag only), re-edit rate, rejected value
 
 ## Out of scope
 The mirror UI and on-device analysis (DR-004).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P5 humans: the record stores enough parameters for realism (skin undertone, wrinkle level, scars, freckles, hair density, body fat/muscle) rather than cartoon sliders.

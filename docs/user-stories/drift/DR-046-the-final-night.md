@@ -69,3 +69,6 @@ Attendance; objective participation by player type; fps; crashes; ending outcome
 
 ## Out of scope
 The vote and outcome logic (DR-047); Legend Worlds and carry-over (DR-048).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P2/P6: storm, rain and the engine set piece using every realism system at once.

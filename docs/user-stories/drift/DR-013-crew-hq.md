@@ -77,3 +77,6 @@ HQ visits per member per week; station use; upgrade purchases; raids and outcome
 
 ## Out of scope
 Crew offers and trials (DR-014); the nightly plan (DR-015); the crew bank (DR-018); full wars (Step 18).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P3 world: HQ upgrades change materials and props realistically (rusted shutter → steel shutter, bare bulbs → work lights); damage leaves real decals and broken props after raids.

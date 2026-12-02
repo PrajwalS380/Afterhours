@@ -74,3 +74,6 @@ Phase-time logins; report views and shares; join-mid-night card views; HUD clock
 
 ## Out of scope
 Phase rules, events and report data (DR-050); contracts and the Last Run (DR-051).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P2 light: the sky and city lighting follow the real night phases (dusk blue → sodium night → pre-dawn); wet surfaces reflect it.

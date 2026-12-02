@@ -60,3 +60,6 @@ Consent rate; boss fights and win rates; live boss nights attendance; reports du
 
 ## Out of scope
 Ranks and Board (DR-080); Chain rules (DR-083/084).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P5/P7: bosses use the realistic human pipeline and real squad AI.

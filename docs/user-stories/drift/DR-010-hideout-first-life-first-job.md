@@ -90,3 +90,6 @@ Time from open to first job; life choice split; queue wait and Meera-partner use
 
 ## Out of scope
 World selection rules and capacity (DR-011); the recap generator (DR-012); life ranks (DR-020).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P3 world: the hideout room is dense with real Indian details (steel almirah, calendar, tiffin, phone charger, damp patches); everything is a scanned or carefully modelled CC0-based prop.

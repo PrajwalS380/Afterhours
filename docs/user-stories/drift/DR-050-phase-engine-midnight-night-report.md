@@ -49,3 +49,6 @@ Event participation, contract completion, report views.
 
 ## Out of scope
 On-screen clock (DR-049); contracts board and Last Run gameplay (DR-051).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P9: events come from real World state, not fixed scripts.

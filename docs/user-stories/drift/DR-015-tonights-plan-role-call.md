@@ -72,3 +72,6 @@ Plans pinned per crew per week; slot fill rate; time to fill; no-show rate; plan
 
 ## Out of scope
 Crew offers/trials (DR-014), HQ (DR-013), mercenaries (DR-054), push sender switch-on (owner/B-37).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** None directly (planning UI).

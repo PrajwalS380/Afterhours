@@ -46,3 +46,6 @@ Iron participation, falls, retirements, undo rate.
 
 ## Out of scope
 Houses and dossiers (DR-089).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P3: statues in real materials.
