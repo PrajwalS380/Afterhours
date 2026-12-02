@@ -17,6 +17,9 @@ const END_LINGER := 15.0             ## seconds to keep serving results before t
 var humans_expected := 2
 var lobby_wait := 20.0
 var match_seed := 0
+var mode := "last_call"              ## "clue_hunt" from the allocator (L-2) or --mode (tests)
+var case_id := ""                    ## Clue Hunt: the case (from the allocator)
+var clue_drops: Array = []           ## Clue Hunt: [{clueId, kind, spawnTag}] from mystery_clue_drops; empty = stand-ins
 var game: LastCallMatch
 var started := false
 var tick := 0
@@ -114,6 +117,8 @@ func _start() -> void:
 	game = LastCallMatch.new()
 	game.with_environment = false
 	game.human_seats = humans
+	game.mode = mode
+	game.clue_drops = clue_drops
 	add_child(game)
 	game.setup(match_seed)
 	for i in humans:
@@ -145,7 +150,7 @@ func _start() -> void:
 	for i in humans:
 		_send_join(_lobby[i])
 	_lobby.clear()
-	print("SERVER match %d started: %d humans, %d bots" % [match_seed, humans.size(), game.bodies.size() - humans.size()])
+	print("SERVER match %d started (%s): %d humans, %d bots" % [match_seed, mode, humans.size(), game.bodies.size() - humans.size()])
 
 
 func _attach(peer: int, seat: int) -> void:
@@ -166,10 +171,21 @@ func _send_join(peer: int) -> void:
 	for id in _loot_by_id:
 		var l: LootItem = _loot_by_id[id]
 		if is_instance_valid(l) and l.is_in_group("loot"):
-			loot.append([id, l.item_id, l.global_position, l.count()])
-	NetService.send_event(peer, {"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
+			loot.append([id, l.item_id, l.global_position, l.count()] + _clue_info(l))
+	var ev := {"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"cut_order": game.rules.cut_order, "loot": loot, "tick": tick, "time": game.rules.time,
-		"vaults_open": game.rules.vault_open.keys()})
+		"vaults_open": game.rules.vault_open.keys(), "mode": mode}
+	if game.rules is ClueHuntRules:
+		# Phones get the rough circles only, never the exact spots (SYS-M4 step 2). Clue items themselves are
+		# synced as loot (they have to be seen to be picked up), with their kind for the label.
+		ev["search_areas"] = (game.rules as ClueHuntRules).search_areas.map(func(a: Dictionary) -> Array:
+			return [str(a.clue_id), a.pos, float(a.radius)])
+	NetService.send_event(peer, ev)
+
+
+## Extra loot fields for clue items: [kind, dropped_by_team]. Never the clue's text (SYS-M3: that stays on Nakama).
+func _clue_info(l: LootItem) -> Array:
+	return [l.clue_kind, int(l.get_meta("dropped_by_team", -1))] if l.item_id == "clue" else []
 
 
 # ---------------------------------------------------------------- loot sync
@@ -186,7 +202,10 @@ func _track_loot(l: LootItem) -> void:
 
 func _broadcast_loot_spawn(l: LootItem) -> void:
 	if is_instance_valid(l) and l.net_id != 0:
-		NetService.send_event(0, {"type": "loot", "id": l.net_id, "item": l.item_id, "pos": l.global_position, "amount": l.count()})
+		var ev := {"type": "loot", "id": l.net_id, "item": l.item_id, "pos": l.global_position, "amount": l.count()}
+		if l.item_id == "clue":
+			ev["clue"] = _clue_info(l)
+		NetService.send_event(0, ev)
 
 
 # ---------------------------------------------------------------- the tick
@@ -361,10 +380,17 @@ func _hand_to_bot(seat: int) -> void:
 ## Tickets come from each human's hello (find_match gave them one); the report only covers ticket holders.
 func _setup_report(humans: Dictionary) -> void:
 	var ticket_of := {}
+	var group_of := {}
 	for seat in humans:
 		var peer: int = _peer_of.get(seat, -1)
 		ticket_of[game.bodies[seat]] = str(NetService.peer_hello.get(peer, {}).get("ticket", ""))
-	report.setup(game.bodies, ticket_of)
+		group_of[game.bodies[seat]] = str(NetService.peer_hello.get(peer, {}).get("group", ""))
+	report.mode = mode
+	report.case_id = case_id if mode == "clue_hunt" else ""
+	report.setup(game.bodies, ticket_of, group_of if mode == "clue_hunt" else {})
+	if game.rules is ClueHuntRules:
+		(game.rules as ClueHuntRules).clue_secured.connect(func(b: PlayerBody, c: Dictionary) -> void:
+			report.on_clue_secured(b, str(c.id)))
 	for b in game.bodies:
 		var body: PlayerBody = b
 		body.revived.connect(func(by: PlayerBody) -> void: report.on_revived(body, by))
