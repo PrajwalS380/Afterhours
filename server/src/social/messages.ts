@@ -278,6 +278,11 @@ const SOC_MESSAGES: string[][] = [
   ["That's not enough for this officer.", "इस अफ़सर के लिए यह काफ़ी नहीं है।", "Is officer ke liye yeh kaafi nahi hai."],
   ["You can't place a bounty on this player.", "आप इस खिलाड़ी पर इनाम नहीं रख सकते।", "Aap is player par bounty nahi rakh sakte."],
   ["You've placed a lot of bounties today.", "आपने आज बहुत सारे इनाम रखे हैं।", "Aapne aaj bahut saari bounties rakhi hain."],
+  ["The crew bank doesn't have that much.", "क्रू बैंक में इतना पैसा नहीं है।", "Crew bank mein itna paisa nahi hai."],
+  ["Your withdrawals from the crew bank are frozen by your officers.", "आपके ऑफ़िसरों ने क्रू बैंक से आपकी निकासी रोक दी है।", "Aapke officers ne crew bank se aapki nikaasi rok di hai."],
+  ["That's over your daily limit for the crew bank.", "यह क्रू बैंक की आपकी रोज़ की सीमा से ज़्यादा है।", "Yeh crew bank ki aapki roz ki limit se zyada hai."],
+  ["A second officer has to approve this.", "इसे किसी दूसरे ऑफ़िसर को मंज़ूर करना होगा।", "Ise kisi doosre officer ko manzoor karna hoga."],
+  ["Your crew already has this.", "आपके क्रू के पास यह पहले से है।", "Aapke crew ke paas yeh pehle se hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

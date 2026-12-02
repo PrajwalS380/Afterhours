@@ -315,6 +315,16 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("bounty_city", rpcBountyCity);
   initializer.registerRpc("bounty_claim", rpcBountyClaim);
   initializer.registerRpc("heat_reset", rpcHeatReset);
+  // DR-018: crew banks (world/crew_bank.ts)
+  initializer.registerRpc("crew_bank_get", rpcCrewBankGet);
+  initializer.registerRpc("crew_bank_loot", rpcCrewBankLoot);
+  initializer.registerRpc("crew_split_set", rpcCrewSplitSet);
+  initializer.registerRpc("crew_bank_withdraw", rpcCrewBankWithdraw);
+  initializer.registerRpc("crew_bank_approve", rpcCrewBankApprove);
+  initializer.registerRpc("crew_bank_freeze", rpcCrewBankFreeze);
+  initializer.registerRpc("crew_upgrade_buy", rpcCrewUpgradeBuy);
+  initializer.registerRpc("crew_bank_held", rpcCrewBankHeld);
+  initializer.registerRpc("crew_leader_vote", rpcCrewLeaderVote);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
