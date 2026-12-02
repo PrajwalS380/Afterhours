@@ -23,17 +23,19 @@ function mysWorldOk(worldId: string): boolean {
 
 // Verdicts of the strict filter per sentence, remembered (B-39: checking whole texts took ~20 ms per case; case texts
 // are built from a few template sentences, so most are seen before). Pure: the word lists only change with a deploy.
-let mysSafeMemo: { [text: string]: boolean } = {};
+// Created on first use, never at load time: Nakama freezes objects made while the module loads, so a cache built
+// then can't be written during an RPC ("object is not extensible", found by the stack test in L-5).
+let mysSafeMemo: { [text: string]: boolean } | null = null;
 let mysSafeMemoSize = 0;
 
 function mysSentenceSafe(text: string): boolean {
-  const known = mysSafeMemo[text];
+  const known = mysSafeMemo ? mysSafeMemo[text] : undefined;
   if (known !== undefined) {
     return known;
   }
   const r = safetyCheck(text, { shieldContacts: true, filter: "strict" });
   const ok = !(r.contactHidden || r.masked.length > 0 || r.review.length > 0 || r.text !== text);
-  if (mysSafeMemoSize >= 20000) {
+  if (mysSafeMemo === null || mysSafeMemoSize >= 20000) {
     mysSafeMemo = {};
     mysSafeMemoSize = 0;
   }
