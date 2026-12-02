@@ -1,0 +1,49 @@
+# DR-068 — Event calendar, district states and rebuild rights
+
+| Step | Owner | Stage | Priority | Depends on | Decisions |
+|---|---|---|---|---|---|
+| 23 — City-wide war nights | Agent B | B–C | P1 | World service W1, DR-067, DR-069, DR-029 | D-89 |
+
+> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
+> it reviews and refines it (Round 6), then builds it.
+
+## Story
+As **the World**, I want **a yearly event calendar, seeded disasters and Purges, district states and rebuild rights that crews fight for**, so that **event nights happen reliably and change the city in lasting ways**.
+
+## Why it matters
+Events and disasters need scheduling, safety switches and persistent consequences.
+
+## Detailed flow
+1. Calendar per World: Lamps nights, Grand Run season, Blackouts; seeded disasters (about 1 per month) and Purges.
+2. Warnings: announced events days ahead; surprise disasters 5 min ahead.
+3. District states: normal, flooded, burnt, contested, rebuilding, rebuilt.
+4. Rebuild rights: a contested district's rights go to the crew winning a control-point contest; rights expire if not built within 7 days.
+5. Admin pause switch for real-world disasters.
+
+## Acceptance criteria
+- **AC1:** Calendar and seeds per World; deterministic.
+- **AC2:** District state changes are versioned and logged; clients get the state from the World service.
+- **AC3:** Rebuild rights contest uses claim rules (DR-029).
+- **AC4:** Pause switch stops new disaster events immediately.
+- **AC5:** Event outcomes (perks, penalties) applied atomically.
+
+## Edge cases
+| Case | Handling |
+|---|---|
+| Two events overlap | Calendar prevents overlaps except designed combos |
+| Crew wins rights and disbands | Rights return to contest |
+
+## Safety, privacy & owner rules
+- Sensitivity pause.
+
+## Tech notes
+- `server/src/social/calendar.ts`, `districts.ts`.
+
+## Telemetry
+Events run, participation, states over time.
+
+## Test plan
+- `social_calendar.test.js`: scheduling, pause switch, state machine, rights expiry.
+
+## Out of scope
+Event gameplay (DR-067, DR-069).
