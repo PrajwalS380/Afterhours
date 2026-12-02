@@ -14,7 +14,7 @@ Template:
 ---
 
 ## 2026-12-02 — DR-020 Lives, ranks and missions (Round 12, ₹0 code)
-- **Done** (PR #247): `server/src/world/lives.ts`.
+- **Done** (PR #248): `server/src/world/lives.ts`.
   - `lives_catalogue`, `life_get`, `life_set_active`.
   - `life_xp_event` (servers only).
   - `life_missions`, `life_check`.
