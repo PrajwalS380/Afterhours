@@ -447,6 +447,7 @@ func _wants(info: Dictionary) -> bool:
 	var inv := body.inventory
 	match str(info.get("kind", "")):
 		"cash": return true
+		"clue": return body.carried_clues.size() < PlayerBody.MAX_CLUES   # Clue Hunt: evidence first (SYS-M4)
 		"vest": return int(info.level) > inv.vest_level
 		"helmet": return int(info.level) > inv.helmet_level
 		"med": return inv.med_count(info.med) < int(ItemTable.MEDS[info.med].limit)

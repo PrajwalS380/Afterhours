@@ -112,6 +112,20 @@ jobs:
           echo "Extractions across both matches: $total"
           if [ "$total" -lt 1 ]; then echo "::error::nobody extracted in either match"; exit 1; fi
 
+      - name: Clue Hunt — two full all-bot match simulations (SYS-M4 AC3)
+        run: |
+          # Across seeds 11 and 7: at least one clue secured by extracting, and at least one taken from a rival.
+          for seed in 11 7; do
+            godot --headless --fixed-fps 30 --path . res://tests/integration/clue_hunt_sim.tscn -- --seed $seed --allow-wipe 2>&1 | tee chsim-$seed.log
+            tools/ci/check_log.sh chsim-$seed.log
+            grep -q "LC SIM PASS" chsim-$seed.log
+          done
+          secured=$(cat chsim-11.log chsim-7.log | sed -n 's/^CH SIM SECURED //p' | awk '{s+=$1} END {print s+0}')
+          stolen=$(cat chsim-11.log chsim-7.log | sed -n 's/^CH SIM STOLEN //p' | awk '{s+=$1} END {print s+0}')
+          echo "Clues secured: $secured, taken from rivals: $stolen"
+          if [ "$secured" -lt 1 ]; then echo "::error::no clue was secured in either match"; exit 1; fi
+          if [ "$stolen" -lt 1 ]; then echo "::error::no clue changed hands in either match"; exit 1; fi
+
       - name: G1 look test + art corner run through all three tiers (quick, headless)
         run: |
           timeout 300 godot --headless --path . res://game/scenes/look_test/look_test.tscn -- --quick 2>&1 | tee looktest.log

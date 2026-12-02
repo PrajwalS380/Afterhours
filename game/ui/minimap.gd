@@ -57,10 +57,14 @@ func _draw() -> void:
 		var c := Color("7dff9a") if e.open else Color(1, 1, 1, 0.75 if e.opens_in < 90.0 else 0.35)
 		draw_circle(p, 6.0, c)
 		draw_string(font, p + Vector2(8, 5), "%s %d" % [str(e.name).substr(0, 1), e.seats], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, c)
+	# Clue Hunt (SYS-M4): rough search circles for clues nobody has touched yet — never the exact spot.
+	if rules is ClueHuntRules:
+		for a in (rules as ClueHuntRules).open_search_areas():
+			draw_arc(_to_map(a.pos), float(a.radius) / (HarbourMap.HALF * 2.0) * SIZE, 0, TAU, 24, Color(1.0, 0.95, 0.79, 0.55), 1.5)
 	# Alarms and bounties seen by everyone, and your team's pings.
 	for a in rules.alerts:
 		var p := _to_map(a.pos)
-		var c := Color("ffcc33") if a.kind == "bounty" else Color("ff3d4f")
+		var c := Color("ffcc33") if a.kind == "bounty" else (Color("fff1c9") if a.kind == "clue" else Color("ff3d4f"))
 		draw_arc(p, 6.0 + 3.0 * sin(_pulse * 8.0), 0, TAU, 16, c, 2.0)
 		draw_string(font, p + Vector2(-4, -9), str(a.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, c)
 	for pg in pings:

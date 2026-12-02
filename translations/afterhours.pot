@@ -3,6 +3,10 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
+#: game/ui/results_screen.gd
+msgid "   ·   %d clue(s) secured"
+msgstr ""
+
 #: game/actors/courier.gd
 msgid "$ COURIER"
 msgstr ""
@@ -197,6 +201,10 @@ msgstr ""
 
 #: game/ui/social/events_screen.gd
 msgid "Claimed: "
+msgstr ""
+
+#: game/ui/results_screen.gd
+msgid "Clues secured this match: %d of 5 · taken from rivals: %d"
 msgstr ""
 
 #: game/ui/social/challenges_screen.gd

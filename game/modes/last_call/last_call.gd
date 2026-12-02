@@ -11,6 +11,9 @@ const PING_TIME := 12.0
 @export var match_seed := 0
 @export var bot_difficulty_min := 0.3
 @export var bot_difficulty_max := 0.5
+## "last_call" or "clue_hunt" (SYS-M4). Set before adding to the tree; the menu sets mode_next.
+@export var mode := "last_call"
+static var mode_next := ""
 
 ## Set by the menu just before opening this scene for an online match (connection already open).
 static var online_next := false
@@ -47,7 +50,7 @@ var partner_brain: BotBrain
 
 func _ready() -> void:
 	EventBus.back_requested.connect(_on_back)
-	LiveOps.track("match_start", {"mode": "last_call" if online_next else "bot_practice"})
+	LiveOps.track("match_start", {"mode": "last_call" if online_next else ("clue_hunt_bots" if mode_next == "clue_hunt" else "bot_practice")})
 	if online_next:
 		online_next = false
 		online = true
@@ -55,7 +58,11 @@ func _ready() -> void:
 		return
 	if match_seed == 0:
 		match_seed = randi() % 1000000 + 1
+	if mode_next != "":
+		mode = mode_next
+		mode_next = ""
 	game = LastCallMatch.new()
+	game.mode = mode
 	game.bot_difficulty_min = bot_difficulty_min
 	game.bot_difficulty_max = bot_difficulty_max
 	add_child(game)
@@ -330,6 +337,7 @@ func _on_match_ended(results: Dictionary) -> void:
 		if online:
 			_to_menu()
 		else:
+			mode_next = mode   # same mode again (Clue Hunt stays Clue Hunt)
 			get_tree().reload_current_scene.call_deferred())
 	_results.back_to_menu.connect(_to_menu)
 
