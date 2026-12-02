@@ -55,7 +55,7 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 5 Crew | DR-013 | The crew HQ: a real place we upgrade and defend | Lead | ✅ |
 | | DR-014 | Crew offers and the trial job | Agent B | ⏳ |
 | | DR-015 | Tonight's plan and the role call | Lead | ✅ |
-| 6 First big night | DR-016 | The multi-stage heist match: approach, breach, hold, escape | Lead | ⏳ |
+| 6 First big night | DR-016 | The crew's first big night: the multi-stage heist match | Lead | ✅ |
 | | DR-017 | Heat, the wanted board and bounties | Agent B | ⏳ |
 | | DR-018 | Crew bank, loot payout and HQ upgrades | Agent B | ⏳ |
 | 7 City deepens | DR-019 | Fight clubs and street races | Lead | ⏳ |
