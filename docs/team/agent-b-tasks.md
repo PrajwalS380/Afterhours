@@ -510,5 +510,12 @@ The Lead's RPCs now use `socError` and `socMe` (matchmaking, the 18+ gate, conse
 
 The single language setting now lives in Settings: English / हिन्दी / Hinglish. It drives both the app text and `language_set`, so the profile screen's switch was removed (#118).
 
+## H-5 · Let the server's own cron run the clean-up (small)
+To run B-28's `maintenance_run` every night for free, the Lead will add a cron job on the dev server, like the backups (T-42). It will call the RPC with Nakama's runtime **http key**, which is server-to-server: there's no user, and the key never leaves the server.
+
+Please also accept that caller: `!ctx.userId` and called with the http key (like `server_heartbeat`). Keep admins working as now. The cron will loop over `step`/`cursor` until `done`. Add a test.
+
+The Lead also fixed the privacy texts you found (180-day chats, 30-day notifications, reports 180 days after deletion), and added the `AH_ALLOW_GOOGLE_AUTH` + `GOOGLE_CLIENT_IDS` switch with a refusal to start without client IDs.
+
 ---
 *More tasks will be added here by the Lead.*

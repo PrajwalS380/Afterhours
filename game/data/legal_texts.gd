@@ -32,7 +32,7 @@ Why: to run the game, match you with players, keep everyone safe, and fix proble
 What we don't do: sell your data, show your real name, photos or contact details before you choose to, or use your chats for advertising.
 Optional: anonymous usage statistics and news about AFTERHOURS. Both are off unless you turn them on, and you can change them later.
 Who can see what: you control who sees when you're online, your match history and who can send you requests (Profile → Privacy). Blocked players can't see you at all.
-How long: we keep data while your account exists. When you delete it, your profile, connections and chats are removed; safety reports are kept only as long as the law requires, without your personal details.
+How long: we keep your account data while your account exists. Chat messages are deleted after 180 days and read notifications after 30 days. When you delete your account, your profile, connections and chats are removed; safety reports are kept for up to 180 days after that (or longer only if the law requires it), without your personal details.
 Your rights: you can see, correct or delete your data. Data is processed under India's Digital Personal Data Protection Act, 2023."""
 
 const GUIDELINES := """Community rules (draft)

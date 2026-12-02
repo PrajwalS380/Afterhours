@@ -10,8 +10,12 @@ an OAuth client is free. Don't turn on billing; it isn't needed.
   and coins.
 - Our code stores nothing from the Google account (no email, name or photo).
 
-**What still needs the Lead:** the Android Google sign-in plugin in the app, and passing the variable to Nakama in
-`infra/`. Do steps 1–4 below first; then tell the Lead the **Web client ID** from step 3.
+**Server switch (done by the Lead):** on the server, add two lines to `/opt/afterhours/.env`:
+`GOOGLE_CLIENT_IDS=<the Web client ID from step 3>` and `AH_ALLOW_GOOGLE_AUTH=true`, then run the Deploy workflow
+again. The server refuses to start with the switch on but no client ID, because otherwise it would accept Google
+sign-ins made for other apps.
+
+**What still needs the Lead:** the Android Google sign-in plugin in the app. Do steps 1–4 below first; then tell the Lead the **Web client ID** from step 3.
 
 ## 1. Make a Google Cloud project
 1. Open <https://console.cloud.google.com/> and sign in with the Google account that will own AFTERHOURS.
