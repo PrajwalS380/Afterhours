@@ -279,6 +279,9 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
       socEventsFromMatch(nk, parsed.results[i], events, now);       // B-25: event challenges
       socRankFromMatch(nk, parsed.results[i], parsed.teams);        // B-31: visible rank points
       socAchFromMatch(nk, parsed.results[i], events);               // PRG-004: achievements from verified stats
+      const played = Number(socRead(nk, parsed.results[i].user_id, "progress").matches || 0);
+      if (played === 1) { socFunnelStep(nk, parsed.results[i].user_id, "first_match"); }   // LIVE-002 funnel
+      if (played === 5) { socFunnelStep(nk, parsed.results[i].user_id, "fifth_match"); }
     }
   }
   return fresh;   // false when every player already had this match (a retried report)

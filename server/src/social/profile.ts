@@ -220,6 +220,7 @@ function rpcUsernameSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   if (current === "") {
     profile.joinedAt = profile.joinedAt || now;
     profile.level = profile.level || 1;
+    socFunnelStep(nk, me, "street_name");         // LIVE-002 funnel
   }
   if (isChange) {
     profile.nameChanges = Number(profile.nameChanges || 0) + 1;

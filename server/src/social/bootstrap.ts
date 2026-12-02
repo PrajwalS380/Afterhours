@@ -96,7 +96,7 @@ function rpcIntroBootstrap(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
   const chosen = String(socRead(nk, me, "settings").lang || "");
   let out: { [key: string]: any } = {};
   socUpdate(nk, [{ collection: INTRO, userId: me, key: INTRO_KEY, edit: function (v) {
-    const first = !v.seed;
+    const first = !v.seed || Number(v.launches || 0) === 0;
     if (first) {
       v.seed = local !== "" ? local : socNewSeed(nk);
       v.firstAt = now;
@@ -115,8 +115,13 @@ function rpcIntroBootstrap(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
       resume_at: earlier && v.finished !== true && p.beat ? "title" : "",
       progress: { beat: String(p.beat || ""), answered: p.answered === true, noticed_number: p.noticed_number === true,
         skipped_at: String(p.skipped_at || "") },
+      firstLaunch: !earlier,
     };
   } }]);
+  if (out.firstLaunch) {
+    socFunnelStep(nk, me, "install");             // LIVE-002 funnel
+  }
+  delete out.firstLaunch;
   logger.info("intro_bootstrap tier=" + out.tier + " lang=" + out.lang + (out.short_intro ? " short" : "") +
     (out.resume_at ? " resume" : ""));   // telemetry: tier / language / resume counts, no ids
   return JSON.stringify(out);
@@ -144,6 +149,7 @@ function rpcIntroProgressSet(ctx: nkruntime.Context, logger: nkruntime.Logger, n
     v.progress = { beat: beat, answered: req.answered === true, noticed_number: req.noticed_number === true, skipped_at: skipped, ts: ts };
     if (beat === "title" || skipped !== "") {
       v.finished = true;
+      v.funnelDone = true;
     }
     if (!v.seed) {
       v.seed = socNewSeed(nk);
@@ -152,5 +158,8 @@ function rpcIntroProgressSet(ctx: nkruntime.Context, logger: nkruntime.Logger, n
     }
     v.updatedAt = now;
   } }]);
+  if (kept && (beat === "title" || skipped !== "")) {
+    socFunnelStep(nk, me, "intro_done");          // LIVE-002 funnel (once per player)
+  }
   return JSON.stringify({ ok: true, kept: kept });
 }

@@ -125,6 +125,9 @@ function rpcTrack(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntim
       edits.push({ userId: me, key: "analytics", edit: function (v) { v.day = day; } });
     }
     socUpdate(nk, edits);
+    if (firstToday) {
+      socRetentionSeen(nk, me, now);              // LIVE-002: D1 / D7 / D30 (consenting players only)
+    }
   }
   return JSON.stringify({ ok: true, stored: keys.length, dropped: events.length - keys.length });
 }
