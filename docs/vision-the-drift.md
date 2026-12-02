@@ -1224,9 +1224,382 @@ events, esports and creators.
 | Players who joined late feel left out of the ending | Everyone in the World takes part; newcomers get roles (defence, support) and the full "I was there" legacy |
 | A World refuses to end (players want more) | Legend content and anniversary events; the next Chain is optional to join |
 
+### The 30-step journey (D-82, Recommended)
+
+Steps 1–16 follow **the story of the Chain**: first launch, then Kalapur, then each island, then the ending. Steps 17–30 add the
+**depth of life inside a World**. These are the things that can happen on any night, on any island, and they make the game
+feel endless. The last steps cover what grows **beyond one character and one Chain**.
+
+| Part | Steps | Theme |
+|---|---|---|
+| **I — Arrival** | 1–4 | Intro, character, first night, the live city |
+| **II — Kalapur** | 5–8 | Crew, big nights, city life, the Great Mystery and the first Drift |
+| **III — The Chain** | 9–16 | The Crossings, new islands, two-island life, joining late, the ending |
+| **IV — Life inside a World** | 17–23 | One night hour by hour · crew wars and sieges · the heist · law and courts · jail and escape · the Insider · festivals and disasters |
+| **V — Bigger than one life** | 24–30 | Businesses · press and fame · relationships over months · the Syndicate career · the second Chain · the League of Worlds · your legend |
+
+### Step 17 — One night, hour by hour (D-83, Open)
+
+**Goal:** every night has a **rhythm** with rising tension, like a film. A player who logs in at any hour knows what is
+happening, and every hour has a reason to stay or to come back.
+
+| City time | Phase | What happens |
+|---|---|---|
+| **8:00 PM** | **Wake-up** | The city lights come on. Meera's (or Kabir's) radio sums up the night: weather, Heat map, open bounties, crew messages, tonight's event. Shops open; the police shift starts. |
+| **8:30 PM** | **Briefings** | Crews meet at their HQ: they pick tonight's plan (a job, a defence, a clue run, a date night), split roles and check the evidence board. Solo players get **contracts** on the job board. |
+| **9:00 PM–11:59 PM** | **The working night** | Jobs, trade, deliveries, investigations, dates, small turf fights. Police patrol. Heat builds slowly. |
+| **Midnight** | **The midnight event** | One city-wide event, seeded per night: a clue drop, a Syndicate shipment, a blackout, a VIP arrival, a storm. Everyone hears the bell from the clock tower. |
+| **12:00–2:59 AM** | **Peak hours** | The biggest fights, heists and sieges. Rewards ×1.5, risk too: Heat counts double and the police get reinforcements. |
+| **3:00 AM** | **The calm** | A 15-minute quiet window: bars, rooftops, the night market. The best time for talking, dates and Memory Book photos. |
+| **3:17 AM** | **LAST CALL** | The siren. The night's finale match starts for those queued (LAST CALL, the mode we already have), and the city locks down. |
+| **4:00 AM** | **Dawn** | The night ends. A **night report**: money earned, Heat change, turf held, clues found, who you met. Turf counts are saved. Characters sleep safely. |
+
+#### Step 17 — deeper design
+
+**Systems**
+- **Night clock:** server-driven city time. A real "night" lasts **2 real hours** by default (seeded per World between
+  90 and 150 minutes). It repeats several times per real day, so every time zone and schedule finds nights. A World can
+  also run **one "Prime Night" per real evening** (8 PM–10 PM IST) with the biggest events.
+- **Phase engine:** each phase changes rules: prices, police strength, reward multipliers and event odds.
+- **Midnight event pool:** 30+ event types × seeded locations; the same event never repeats in a World within 5 nights.
+- **Night report:** a server summary from the World event log (W14), with a shareable card (no private data).
+- **Contracts board:** solo-friendly short jobs (5–15 min) for players without a crew, scaled to their level.
+
+**Branches**
+- A player can spend a whole night on **one thing**: a long investigation, a 3-hour siege, or just a date and the
+  night market. Every path earns something; no path is "wrong".
+- Joining mid-night: you drop into the current phase with a 10-second "what's happening now" card.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Player only has 20 minutes | Contracts, Case Files and LAST CALL fit in 20 minutes; the night report still counts |
+| Everyone fights only in peak hours | The quiet hours carry unique rewards (night market items, calm-window bonds) |
+| A player's time zone always misses Prime Night | Prime Night rotates on weekends; normal nights run all day |
+| The midnight event lands where one crew sits | Events never spawn inside an HQ; the crew holding the nearest turf is announced 2 minutes ahead |
+
+**Measure:** session length by phase, logins by hour, midnight event participation, the share of nights that end with the night report seen.
+
+#### Step 17 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | Their night |
+|---|---|
+| Fighter | Contracts → peak-hour turf war → LAST CALL |
+| Detective | Briefing → clue runs → midnight clue drop → evidence board in the calm |
+| Social | Night market → a date at 3 AM on a rooftop → photos for the Memory Book |
+| Police | Shift start → patrols → peak-hour raids → arrest reports at dawn |
+| Business owner | Opening the shop → restocking caravans → counting the take at dawn |
+
+**Social & safety**
+- The quiet window at 3 AM is a **no-PvP window in public social spots** (bars, rooftops, the night market). You can
+  meet people without being shot mid-conversation.
+- "Healthy play": after 3 nights in a row, the night report gently says *"The city will still be here tomorrow"*. We
+  never punish rest. Rested-XP for a returning player (D-48 healthy engagement).
+
+**Tech notes**
+- The night clock is a World-service object (W1/W2). Match servers receive the phase in the hello and
+  re-check it each minute. Clients render the sky from city time (the same night-look system we built, GFX).
+- Phase rules are **data** (a table per phase), so tuning needs no code change, like `last_call_config.gd` today.
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| A server restart mid-night | The clock resumes from the saved city time; events in progress are resumable (like the Drift, C1) |
+| Players farm the calm window | Its rewards are social (photos, bond points), with a daily cap |
+| A night's event breaks (bug) | Moderators/admins can cancel an event; affected players get the night's base reward |
+
+### Step 18 — Crew wars: from street fight to 100-player siege (D-84, Open)
+
+**Goal:** real, planned team warfare with **causes, rules and endings**, not only random shooting. A war is a
+story with a beginning, a middle and a peace treaty.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **The cause** | A war needs a reason the game understands: a stolen shipment, a turf border, a betrayal, a bounty, an insult in a crew chat that got leaked. The game shows the **cause** on the war board. |
+| ② | **Declaration** | A crew leader declares war (with crew votes for big crews). The target gets **24 real hours** to prepare: allies, mercenaries, defences. Surprise attacks are allowed only at "street fight" scale. |
+| ③ | **War objectives** | Not just kills: take their HQ's control points, steal their vault, capture their leader (arrest-style capture, not real harm), destroy their supply line, hold the bridge for 3 nights. |
+| ④ | **Scale** | **Street fight** (2–8), **gang fight** (8–24), **battle** (24–60), **siege** (60–100+, a fort or HQ). Each scale runs as one or more match servers joined to the World. |
+| ⑤ | **Siege engineering** | Attackers build ladders, breach charges and smoke screens; defenders build walls, barricades and mounted lights; medics run field hospitals. Preparation days matter. |
+| ⑥ | **Ending a war** | Surrender, a **peace treaty** (terms: money, turf, an apology posted on the city board), a ceasefire for a festival, or a war-weariness timer that forces talks after 7 nights. |
+
+#### Step 18 — deeper design
+
+**Systems**
+- **War board:** public list of wars, causes, score and terms. Journalists (Step 25) report on it.
+- **War score:** objectives give points. The war ends when one side reaches the target or the timer runs out.
+- **Mercenaries:** solo players can sign war contracts with either side (paid; reputation as reliable or not).
+- **Alliances:** max 3 crews per side, so mega-alliances can't flatten everyone.
+- **Siege servers:** a siege is a planned match (scheduled at a city time) with up to 100+ players. Bots fill empty
+  defender slots only if the defenders choose. Spectators can watch.
+- **War fatigue:** every night of war costs upkeep (ammo, repairs, medic bills). Long wars hurt both sides.
+
+**Branches**
+- A small crew can win by **cleverness**: steal the vault while the big crew defends the walls.
+- A war can turn into a **mystery**: who leaked the chat that started it? (The Insider, Step 22.)
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| A big crew bullies small crews with constant wars | Declaring on a much smaller crew costs more and gives less; the small crew can call **city protection** (police) or mercenaries for free once per season |
+| Spawn camping at a siege | Protected spawns and several spawn points; camping a spawn = penalty points |
+| Defenders don't show up | Bots or mercenaries hold the line; the war score counts what the attackers take, not what they kill |
+| Endless war | War fatigue + the 7-night talks rule |
+
+**Measure:** wars per week, average war length, share ending in a treaty, siege attendance, mercenary contracts.
+
+#### Step 18 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | In a war |
+|---|---|
+| Fighter | Front line, breaching, sniping, holding points |
+| Detective | Finding the enemy's vault, their supply routes, the leaker |
+| Social / diplomat | Alliances, treaty terms, recruiting mercenaries |
+| Builder | Walls, barricades, field hospitals |
+| Medic / support | Field hospital, revives, carrying the downed out |
+| Police | Keeping civilians and the city centre safe; arresting war crimes (shooting in safe zones) |
+
+**Social & safety**
+- War chats are where abuse spikes. Text safety applies to war boards and treaties. Racist, sexist or personal
+  insults in a "cause" are removed and reported.
+- A war never follows a player outside the game: no real names, no real locations. Doxxing = permanent ban.
+- Players can mark themselves **non-combatant for the night** (a medic or a trader), which ends their war rewards.
+
+**Tech notes**
+- A siege uses several match servers stitched by area (or one server with a big player cap, tested first with bots in
+  the sim like `bot_sim.tscn`). Capacity planning uses B-39.
+- War state = World-service objects with versioned writes (like the matchmaking queue).
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| A siege server crashes | The siege pauses and resumes at the next scheduled slot with the saved score |
+| Players switch sides mid-war | Allowed once, with a reputation hit; never during a siege match |
+| A crew splits during a war | Its war score splits by members; the war continues with the larger part |
+
+### Step 19 — The Heist: a multi-night job (D-85, Open)
+
+**Goal:** the biggest crew teamwork moment in the game: **plan for nights, execute in 20 minutes, and live with the
+consequences**. Every role matters, including non-fighters.
+
+| # | Phase | What happens |
+|---|---|---|
+| ① | **The tip** | A target appears: a bank vault, a Syndicate warehouse, a casino, a ship, a museum. Tips come from clues, contacts or the black market. |
+| ② | **Scouting (1–3 nights)** | Watch guard routes, photograph keycards, find blueprints, bribe a worker, test the alarm. Each finding adds to the **heist plan board**. |
+| ③ | **The plan** | The crew picks an approach: **quiet** (stealth, hacks, no alarm), **smart** (disguise, an inside person, a fake delivery), or **loud** (breach, hold the vault, fight the police). Roles: planner, hacker, driver, inside person, muscle, lookout. |
+| ④ | **The job (15–25 min)** | One match, with live **twists** seeded per heist: a guard changes shift, a safe has a second lock, a rival crew is robbing the same place, the police were tipped off. |
+| ⑤ | **The getaway** | Car chase, boat, rooftops or underground. The loot is heavy and slows you down. |
+| ⑥ | **After** | Launder the money (fronts, businesses, Step 24) before it can be spent. Police investigate the heist for days (Step 20); witnesses and evidence can lead back to you. |
+
+#### Step 19 — deeper design
+
+**Systems**
+- **Heist generator:** a target template + a seed gives the building layout variant, guard routes, security systems, the vault
+  type and twists. Like the mystery builder, a **solvability checker** proves every heist has at least one quiet path,
+  one smart path and one loud path.
+- **Alarm & police response model:** silent alarm → police arrive in X minutes, scaled by the police strength set by
+  the Commissioner (Step 11) and the night phase (Step 17).
+- **Dirty money:** heist cash is "dirty" until laundered; dirty money can be stolen back or seized by the police.
+- **Evidence trail:** fingerprints, cameras, dropped items and witnesses create evidence objects that police players
+  can collect.
+
+**Branches**
+- A failed quiet approach can switch to loud. A perfect quiet job leaves **no evidence** and earns a reputation title.
+- Rival crews can **heist the heisters** at the getaway.
+- Police players can learn about a heist early through informants and set an ambush.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| One player leaves mid-heist | A bot or the crew covers; their share is held until the end |
+| A crew repeats the same easy heist | Targets get harder after each robbery; vaults restock slowly |
+| The loot is too much money (economy) | Payouts are capped by the World's economy settings and laundering takes time |
+| A crew member steals the whole loot | Possible (it's a crime game), but the crew vault log shows it; reputation hit; crew rules can lock the vault |
+
+**Measure:** heists planned vs executed, approach split, success rate, police intercepts, laundering time.
+
+#### Step 19 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | In a heist |
+|---|---|
+| Fighter | Muscle, breach, holding the vault, the getaway shoot-out |
+| Detective / planner | Scouting, blueprints, the plan board |
+| Hacker (new life) | Cameras, alarms, keycards (a short puzzle on the phone) |
+| Driver | The getaway |
+| Social / infiltrator | The inside person, the disguise, bribes |
+| Police | Investigating, ambushes, recovering the loot |
+
+**Social & safety**
+- Heists are **crew-only or with invited friends**. Nobody is forced into a crime role; police and civilian lives are
+  just as rewarding.
+- Bribing and "inside person" work only with NPCs or willing players; no real-money deals between players (scam
+  risk). Trades go through the game's protected trade window.
+
+**Tech notes**
+- A heist match is a special match type on the same server stack (like LAST CALL and Clue Hunt).
+- Hacking puzzles are small touch mini-games built in GDScript, with no extra cost.
+- The plan board reuses the evidence board (M5).
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| The heist building is very heavy on low-end phones | Interiors stream by room; automatic quality fallback (D-65) |
+| Players leak plans to the police for money | That's gameplay (the Insider, Step 22); leaks are logged for the story |
+| Bot-filled heists farm money | Bot shares are zero; payouts need a minimum number of humans |
+
+### Step 20 — Law and order: police careers, investigations and courts (D-86, Open)
+
+**Goal:** being a cop is a **full, respected game**, not "the other team". Crimes leave evidence, police solve cases, and
+a **real trial** decides the result. Players are judges, lawyers and juries.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **Joining the force** | Pass the academy (a training night: shooting, driving, arrest rules, evidence rules). Start as a **Constable**, rise to Inspector, Detective, Commissioner (elected, Step 11). |
+| ② | **Patrol & response** | Calls come in from the city (NPCs and players): robberies, fights, a heist alarm. Police have radios, cars, armour, non-lethal tools (taser, cuffs). |
+| ③ | **Investigation** | Collect evidence (prints, cameras, bullet casings, witness statements, phone records with a warrant). Build a **case file** that links a suspect to a crime. |
+| ④ | **Arrest** | Down and cuff a suspect, or get them to surrender. The suspect can **ask for a lawyer**. |
+| ⑤ | **The trial** | A short courtroom session (10–15 min): a player judge (or an NPC judge), a prosecutor (a police detective), a defence lawyer (a player or the suspect), a jury of 5 random eligible players. Evidence is shown on screen. |
+| ⑥ | **Verdict** | Guilty → fine, Heat reset, jail time (Step 21), crew reputation hit. Not guilty → released; the police lose reputation for a weak case. |
+
+#### Step 20 — deeper design
+
+**Systems**
+- **Police ranks & duties:** each rank unlocks tools (warrants, raids, roadblocks, helicopter). Ranks need case
+  results, conduct and Trust Level. They are not bought.
+- **Evidence model:** evidence objects with a quality score; a case needs enough quality to go to trial.
+- **Warrants:** searching a crew HQ or reading phone records needs a warrant from a judge player (or an NPC, if none
+  is online), so power is checked.
+- **Courtroom:** a dedicated scene; the trial is a scripted flow (opening, evidence, questions, closing, vote);
+  each part has a timer.
+- **Lawyers:** a new life. They earn fees, build a win record and can find holes in the evidence (a contaminated
+  item, a missing warrant).
+- **Corrupt cops:** possible (bribes from crews), but internal affairs (player detectives) can investigate them.
+
+**Branches**
+- Plea deal: confess for a lighter sentence and give up a bigger name (a link to the Insider, Step 22).
+- Bail: pay to leave jail until trial (money sink).
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Juries vote by friendship, not evidence | Random jury from eligible players with no connection to either side (no crew link, not friends); jurors who vote against strong evidence too often lose jury eligibility |
+| Police abuse power (arresting the same player endlessly) | Arrest cooldowns per target; complaints go to internal affairs and moderators; abusive cops lose the badge |
+| No players online for court | An NPC judge with a rules-based verdict from the evidence score |
+| A trial is used to harass someone | Judges can end a trial; moderators review; harassment rules apply in court like everywhere |
+
+**Measure:** police population, cases opened vs solved, conviction rate, jury fairness score, lawyer wins.
+
+#### Step 20 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | In law and order |
+|---|---|
+| Fighter | Tactical unit: raids, sieges with the police side |
+| Detective | Crime scenes, evidence, the case file |
+| Social / talker | Lawyer, judge, negotiator in a hostage situation |
+| Criminal | Avoiding evidence, hiring a lawyer, bribing |
+| Explorer | Finding hidden stashes for police or crews |
+
+**Social & safety**
+- The courtroom is a speaking space: **voice is optional**, text works for everything, and the judge can mute.
+- Trials are about **in-game crimes only**. Real-world accusations are never allowed in court: those go to the
+  report system and moderators.
+- Jurors' names are hidden from the accused and their crew, so nobody is threatened for their vote.
+
+**Tech notes**
+- Evidence is server data (like clues): clients see only what their side has found.
+- A trial is a small session on Nakama (a timed state machine run by Agent B), with a courtroom scene on the client.
+- The NPC judge uses rules, not paid AI (D-45: no per-conversation AI cost without approval).
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| A suspect logs out to avoid arrest | Logging out with Heat leaves your character in the city for 2 minutes; a cuffed player stays cuffed |
+| Fake witness statements | Players can lie (it's a game); lawyers can challenge them; perjury found → reputation hit |
+| Language barrier in court | Hinglish/Hindi/English quick phrases for every trial step |
+
+### Step 21 — Jail, escape and redemption (D-87, Open)
+
+**Goal:** losing in court must **hurt in the story** but **never lock a real person out** of their evening.
+Jail is a short, interesting place with its own play: the yard, deals, escapes, and a chance to change.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **Sentence** | Jail time is in **city nights, not real days**, and short: 15–40 real minutes, or 1 night for big crimes. |
+| ② | **Inside** | A prison map: the yard, the mess hall, cells, the workshop, the library. Other prisoners are players and NPCs. |
+| ③ | **What you can do** | Work for early release, trade contraband, learn skills (the library teaches lock-picking and law), make contacts (gang leaders inside), play yard games. |
+| ④ | **Escape** | A planned breakout: a team inside and a team outside (a crew can stage a rescue), tunnels, disguises, bribed guards. Hard, risky, legendary if it works. |
+| ⑤ | **Getting out** | Walk out at the gate (Memory Book moment). Your crew can wait for you outside. |
+| ⑥ | **Redemption** | A player with many convictions can choose the **redemption path**: community work, informing, joining the police later. It changes how NPCs and the city treat them. |
+
+#### Step 21 — deeper design
+
+**Systems**
+- **Sentence model:** sentence length = crime severity × repeat offences, capped so jail is always under an hour
+  of real time (or skippable by bail, good behaviour or the lawyer's appeal).
+- **Prison economy:** cigarettes are replaced by fictional prison tokens; contraband trade; the workshop makes items.
+- **Escape planner:** like a heist (Step 19): escape routes are seeded per World and change after every successful escape.
+- **Guards:** NPC guards plus player guards (a police duty); bribable guards exist but carry risk.
+- **Prison reputation:** a separate reputation inside; respected inmates get protection and contacts.
+
+**Branches**
+- You can **skip jail** entirely by paying the fine (a money sink) if you just want to play something else, but you
+  lose the prison contacts.
+- Escaped prisoners get high Heat and a bounty, and the police get a manhunt event.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Jail feels like a punishment that stops play | Short sentences, skip option, real gameplay inside |
+| Prisoners bully others in jail | Same safety tools; solitary rules for NPC; moderators; a "safe cell" option |
+| Crews break out members every night | Escape routes harden after each escape; a cooldown on rescues per prison |
+| A player chooses jail to farm prison rewards | Rewards are contacts and skills, capped per week |
+
+**Measure:** average jail time, skip rate, escape attempts and success, redemption path takers.
+
+#### Step 21 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | In jail |
+|---|---|
+| Fighter | The yard fights (fists only), protection for others |
+| Detective | Finding the prison's own mystery (a missing inmate, an old tunnel) |
+| Social | Contacts, deals, the library club |
+| Planner | The escape |
+| Police | Guard duty, preventing escapes, interrogations |
+
+**Social & safety**
+- No real-world prison content that harms (no torture, no sexual violence, ever). The prison is a **crime-drama setting**,
+  not a punishment simulator.
+- Players can block and leave conversations in jail like anywhere else; a blocked player can't share your cell.
+
+**Tech notes**
+- One prison map per island (shared art kit), streamed like any district.
+- Sentences are timers in the World service; going offline pauses nothing: time served counts while offline.
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Server restart while jailed | The timer is saved; you resume in your cell |
+| Real-time sentence long and the player logs off | Time counts offline; they wake up released at the next login |
+| Two crews plan rescues at once | Both can try; chaos is gameplay; the prison goes into lockdown after the first breach |
+
+### Steps 22–30 — next (to be designed with the owner)
+- **22 — The Insider:** spies inside crews, double agents, trust and betrayal.
+- **23 — Festivals and disasters:** fictional festival nights, monsoon floods, blackouts, a city-changing event.
+- **24 — Businesses:** owning clubs, garages, shops and newspapers; employing players; market crashes.
+- **25 — Press, rumours and fame:** in-game journalists and radio, fame and infamy, safety for famous players.
+- **26 — Relationships over months:** partners, a shared home, a shared Memory Book, and safe, clean breakups.
+- **27 — The Syndicate career:** rising inside the villains; players become the bosses later Chains fight.
+- **28 — The second Chain:** new island types, new Crossings and new mysteries.
+- **29 — The League of Worlds:** World vs World seasons and an India-first championship.
+- **30 — Your legend:** a character's whole life: retirement, an apprentice, statues, and the 10-year plan.
+
 ## 19. The systems map — what we must build, in what order (D-81, Open)
 
-The journey in §18 needs about **45 systems**. This section lists each one, what it **depends on**, **who** builds it,
+The journey in §18 needs about **45 systems** for Steps 1–16; Steps 17–30 add more, and this map will be refreshed once Step 30 is drafted. This section lists each one, what it **depends on**, **who** builds it,
 its **status today**, which **stage (A–D, §16)** builds it, and whether it **adds cost**.
 
 **How to read it**
