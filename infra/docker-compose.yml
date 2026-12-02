@@ -46,7 +46,9 @@ services:
       GAME_SERVER_PUBLIC_HOST: ${GAME_SERVER_PUBLIC_HOST:?set GAME_SERVER_PUBLIC_HOST}
       GAME_SERVER_TOKEN: ${GAME_SERVER_TOKEN:?set GAME_SERVER_TOKEN}
       MM_SOLO_WAIT_S: ${MM_SOLO_WAIT_S:-20}   # seconds a solo waits for a human partner before a bot partner (T-38)
-      AH_ADMIN_IDS: ${AH_ADMIN_IDS:-}   # moderator/admin user ids, comma-separated (D-127); not secret
+      AH_ADMIN_IDS: ${AH_ADMIN_IDS:-}
+      AH_ALLOW_GOOGLE_AUTH: ${AH_ALLOW_GOOGLE_AUTH:-false}   # Google sign-in (D-137); needs GOOGLE_CLIENT_IDS
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}              # our OAuth Web client ID(s), comma-separated; not secret   # moderator/admin user ids, comma-separated (D-127); not secret
     volumes:
       - ./nakama/config.yml:/nakama/data/config.yml:ro
       - ./nakama/start.sh:/nakama/data/start.sh:ro
