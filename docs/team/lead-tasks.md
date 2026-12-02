@@ -7,7 +7,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 |---|---|---|---|
 | L-1 | Automatic quality fallback (frame watch, step ladder, thermal input, hysteresis, combat lock, fair fog) | GFX-001, GFX-004, D-65 | done (PR below); left: on-screen note + Android thermal hook |
 | L-2 | `find_match`: Clue Hunt mode, `mysCaseForMatch` + `case_id` in the allocation, group ids (party / `mysPairGroupId`), rematch lobby (`socRematchFor`), bot fill under 60 s | SYS-M4, SYS-M6, MM-002, CON-003 | done (bot fill already ≤ 40 s: 20 s solo wait + 20 s lobby) |
-| L-3 | `account.ts`: year+month of birth only (D-202), device lock on reinstall (`socDeviceLockSet/Until`), consent history log, DOB tries per device per day; `beforeAuthenticateDevice` refuses `socDeviceBanned` | DR-005, SAF-016 | todo |
+| L-3 | `account.ts`: year+month of birth only (D-202), device lock on reinstall (`socDeviceLockSet/Until`), consent history log, DOB tries per device per day; `beforeAuthenticateDevice` refuses `socDeviceBanned` | DR-005, SAF-016 | **done** (PR below): birthYm + ageRule only, device lock on all linked devices, 3 date answers per phone per day, consentLog, banned devices refused at sign-in |
 | L-4 | Clue items in the Docks + Clue Hunt match + match report (`case_id`, `group_id`, `clue_secured`), clue drops at match start, sims in CI | SYS-M3, SYS-M4 | todo |
 | L-5 | `stack_smoke.sh`: one accusation end to end | SYS-M6 | todo |
 | L-6 | Moderation tools: labels `spam` and `unsafe`, "confirm cheat" button, board-note reports (`source: board_note`) | B-38, B-36, SAF-016, SYS-M5 | todo |
