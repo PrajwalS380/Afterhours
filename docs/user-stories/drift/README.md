@@ -106,9 +106,9 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 22 Insider | DR-064 | Living as an Insider, and catching one | Lead | ✅ |
 | | DR-065 | Handlers, information items, traces and marked plans | Agent B | ⏳ |
 | | DR-066 | The accusation vote and the traitor mark | Agent B | ⏳ |
-| 23 War nights | DR-067 | The Night of Ten Thousand Lamps | Lead | ⏳ |
+| 23 War nights | DR-067 | The Night of Ten Thousand Lamps | Lead | ✅ |
 | | DR-068 | Event calendar, district states and rebuild rights | Agent B | ⏳ |
-| | DR-069 | Grand Run, Blackout, Flood and Purge | Lead | ⏳ |
+| | DR-069 | The Grand Run, the Blackout, the Flood and the Purge | Lead | ✅ |
 | 24 Businesses | DR-070 | Owning a property: fortify, run, defend a raid | Lead | ⏳ |
 | | DR-071 | Business service: staff, upkeep, laundering, audits | Agent B | ⏳ |
 | | DR-072 | Economy monitor: caps, sinks, bankruptcy, market events | Agent B | ⏳ |
