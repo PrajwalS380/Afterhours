@@ -142,7 +142,7 @@ shops, boats, labs; prices and smuggling routes made by players), crew HQs to fo
 ## 10. People, bonds and safety (non-negotiable)
 
 - Partners and crews you trust with your life; strangers → duo → friends → maybe more.
-- **Slow Reveal, dates, Memory Book, Chemistry** (built) live in the calm moments between battles.
+- **Slow Reveal, dates, Memory Book, Chemistry** (built) grow out of what people do together: missions, fights, mysteries. **No passive content** (D-94): nobody sits, watches, dances or listens to a DJ as an activity.
 - **Two Keys / Last Train** missions need two people who truly trust each other.
 - **18+ only. Women decide who can contact them** (option: only I message first; women-only crews/lobbies). One-tap
   block/report/"I feel unsafe" everywhere, even mid-fight. Zero tolerance for harassment. Masks first, faces later,
@@ -621,12 +621,12 @@ events, challenges, crews. **New:** more lives and their missions, Cops vs Crews
 **Systems**
 - **Lives in depth:** each life has a skill tree (e.g. racer: handling, nitro, evasion; detective: forensics, interrogation, informants; fighter: strikes, grappling, stamina; hacker: speed, stealth, counter-hacking; medic: revive speed, field surgery; driver: pursuit, ramming, boats). Skill points come from that life's play only — no buying.
 - **Vehicles:** cars, bikes, autos, vans, boats; damage, fuel, garages, customisation (looks only); police vs racer chases with real handling.
-- **Fight clubs:** a melee combat system (strikes, blocks, dodges, grapples, stamina); tournaments with brackets; spectators cheer and predict winners for bragging rights only (**no betting of any kind**, D-93).
+- **Fight clubs:** a melee combat system (strikes, blocks, dodges, grapples, stamina); tournaments with brackets; **no betting of any kind** (D-93).
 - **Rivals & turf:** districts have control points; holding them gives the crew income and perks (cheaper equipment, safer routes); turf attacks are scheduled windows so defenders can show up.
 - **Cops vs Crews:** police ranks (constable → inspector → commissioner); warrants, roadblocks, interrogations of downed suspects, informers (paid tips); crews counter with lawyers (reduced jail time), safehouses, and bribes (Heat cost).
 - **Relationships:** Chemistry grows from matches together (built); connect → chat → Slow Reveal (built) → **dates** (built: invite, cards, End date) → **Two Keys missions** unlocked only for pairs at Reveal Level 2+ and Trust Level 2+. Breakups are just "lower the reveal level" or remove — silent, instant (built).
 - **Reputation:** titles from achievements; graffiti tags on won walls; the Kalapur Times features; the "Most Wanted" and "Most Decorated" boards.
-- **Siege of the Fort:** weekly; one defender crew + up to 10 attackers; phases (outer walls → courtyard → clock tower); spectator mode for the World; results change the Fort's owner and perks.
+- **Siege of the Fort:** weekly; one defender crew + up to 10 attackers; phases (outer walls → courtyard → clock tower); replays and highlights afterwards; results change the Fort's owner and perks.
 
 **Branches**
 - A player can be a criminal one night and a police officer another (separate reputations); switching too often costs trust within factions.
@@ -1080,8 +1080,8 @@ mystery yet and the first chance to **join the Syndicate**.
 | Police | Protecting families, cracking secret societies, arresting Syndicate agents |
 
 **Social & safety**
-- Masked balls are a big social space: emotes, dances (with consent prompts for pair actions), conversations — all
-  safety tools active; masks never hide the reporting/blocking identity.
+- Masked balls are **infiltration missions**, not parties: get in, find the target, steal the document, get out (or
+  shoot your way out). All safety tools stay active; masks never hide the reporting/blocking identity.
 - Secret faction identity is hidden from players, never from moderators.
 
 **Tech notes**
@@ -1092,8 +1092,7 @@ mystery yet and the first chance to **join the Syndicate**.
 | Case | Handling |
 |---|---|
 | Players unmask others' secret faction via outside chat | Allowed (it's a social game) but faction secrets only reveal through in-game evidence; doxxing rules apply |
-| Ball griefing (blocking doors, spam emotes) | Host tools, guards remove troublemakers, reports |
-| Pair dances unwanted | Pair actions need a yes from both, every time |
+| Ball griefing (blocking doors, spam emotes) | Guards remove troublemakers, reports |
 
 ### Step 15 — The Drowned Shelf and Shinrai: the world turns global (D-79, Open)
 
@@ -1235,7 +1234,7 @@ feel endless. The last steps cover what grows **beyond one character and one Cha
 | **I — Arrival** | 1–4 | Intro, character, first night, the live city |
 | **II — Kalapur** | 5–8 | Crew, big nights, city life, the Great Mystery and the first Drift |
 | **III — The Chain** | 9–16 | The Crossings, new islands, two-island life, joining late, the ending |
-| **IV — Life inside a World** | 17–23 | One night hour by hour · crew wars and sieges · the heist · law and courts · jail and escape · the Insider · festivals and disasters |
+| **IV — Life inside a World** | 17–23 | One night hour by hour · crew wars and sieges · the heist · law and courts · jail and escape · the Insider · city-wide war nights and disasters |
 | **V — Bigger than one life** | 24–30 | Businesses · press and fame · relationships over months · the Syndicate career · the second Chain · the League of Worlds · your legend |
 
 ### Step 17 — One night, hour by hour (D-83, Open)
@@ -1250,7 +1249,7 @@ happening, and every hour has a reason to stay or to come back.
 | **9:00 PM–11:59 PM** | **The working night** | Jobs, trade, deliveries, investigations, dates, small turf fights. Police patrol. Heat builds slowly. |
 | **Midnight** | **The midnight event** | One city-wide event, seeded per night: a clue drop, a Syndicate shipment, a blackout, a VIP arrival, a storm. Everyone hears the bell from the clock tower. |
 | **12:00–2:59 AM** | **Peak hours** | The biggest fights, heists and sieges. Rewards ×1.5, risk too: Heat counts double and the police get reinforcements. |
-| **3:00 AM** | **The calm** | A 15-minute quiet window: bars, rooftops, the night market. The best time for talking, dates and Memory Book photos. |
+| **3:00 AM** | **The Last Run** | 17 minutes of scramble before the siren: hidden cash caches appear, a Syndicate courier tries to escape the city, bounties double. Crews grab what they can before LAST CALL. |
 | **3:17 AM** | **LAST CALL** | The siren. The night's finale match starts for those queued (LAST CALL, the mode we already have), and the city locks down. |
 | **4:00 AM** | **Dawn** | The night ends. A **night report**: money earned, Heat change, turf held, clues found, who you met. Turf counts are saved. Characters sleep safely. |
 
@@ -1266,15 +1265,15 @@ happening, and every hour has a reason to stay or to come back.
 - **Contracts board:** solo-friendly short jobs (5–15 min) for players without a crew, scaled to their level.
 
 **Branches**
-- A player can spend a whole night on **one thing**: a long investigation, a 3-hour siege, or just a date and the
-  night market. Every path earns something; no path is "wrong".
+- A player can spend a whole night on **one thing**: a long investigation, a 3-hour siege, a heist, a manhunt or a
+  date mission with a partner. Every path earns something, and every path has action and stakes.
 - Joining mid-night: you drop into the current phase with a 10-second "what's happening now" card.
 
 **Edge cases**
 | Case | Handling |
 |---|---|
 | Player only has 20 minutes | Contracts, Case Files and LAST CALL fit in 20 minutes; the night report still counts |
-| Everyone fights only in peak hours | The quiet hours carry unique rewards (night market items, calm-window bonds) |
+| Everyone fights only in peak hours | Every phase has its own prize (early contracts, the midnight event, the Last Run caches) |
 | A player's time zone always misses Prime Night | Prime Night rotates on weekends; normal nights run all day |
 | The midnight event lands where one crew sits | Events never spawn inside an HQ; the crew holding the nearest turf is announced 2 minutes ahead |
 
@@ -1286,14 +1285,14 @@ happening, and every hour has a reason to stay or to come back.
 | Player type | Their night |
 |---|---|
 | Fighter | Contracts → peak-hour turf war → LAST CALL |
-| Detective | Briefing → clue runs → midnight clue drop → evidence board in the calm |
-| Social | Night market → a date at 3 AM on a rooftop → photos for the Memory Book |
+| Detective | Briefing → clue runs → midnight clue drop → chasing the courier in the Last Run |
+| Social / partners | A duo contract → the midnight event together → the Last Run → LAST CALL as a duo |
 | Police | Shift start → patrols → peak-hour raids → arrest reports at dawn |
 | Business owner | Opening the shop → restocking caravans → counting the take at dawn |
 
 **Social & safety**
-- The quiet window at 3 AM is a **no-PvP window in public social spots** (bars, rooftops, the night market). You can
-  meet people without being shot mid-conversation.
+- Safety never depends on quiet zones: block, report, "I feel unsafe" and the hideout (a private safe space to regroup)
+  work at every hour. New players keep their first-week protection (Step 12).
 - "Healthy play": after 3 nights in a row, the night report gently says *"The city will still be here tomorrow"*. We
   never punish rest. Rested-XP for a returning player (D-48 healthy engagement).
 
@@ -1306,7 +1305,7 @@ happening, and every hour has a reason to stay or to come back.
 | Case | Handling |
 |---|---|
 | A server restart mid-night | The clock resumes from the saved city time; events in progress are resumable (like the Drift, C1) |
-| Players farm the calm window | Its rewards are social (photos, bond points), with a daily cap |
+| Players farm the Last Run caches | Cache locations are seeded and capped per crew per night |
 | A night's event breaks (bug) | Moderators/admins can cancel an event; affected players get the night's base reward |
 
 ### Step 18 — Crew wars: from street fight to 100-player siege (D-84, Open)
@@ -1321,7 +1320,7 @@ story with a beginning, a middle and a peace treaty.
 | ③ | **War objectives** | Not just kills: take their HQ's control points, steal their vault, capture their leader (arrest-style capture, not real harm), destroy their supply line, hold the bridge for 3 nights. |
 | ④ | **Scale** | **Street fight** (2–8), **gang fight** (8–24), **battle** (24–60), **siege** (60–100+, a fort or HQ). Each scale runs as one or more match servers joined to the World. |
 | ⑤ | **Siege engineering** | Attackers build ladders, breach charges and smoke screens; defenders build walls, barricades and mounted lights; medics run field hospitals. Preparation days matter. |
-| ⑥ | **Ending a war** | Surrender, a **peace treaty** (terms: money, turf, an apology posted on the city board), a ceasefire for a festival, or a war-weariness timer that forces talks after 7 nights. |
+| ⑥ | **Ending a war** | Surrender, a **peace treaty** (terms: money, turf, an apology posted on the city board), or a war-weariness timer that forces talks after 7 nights. |
 
 #### Step 18 — deeper design
 
@@ -1331,7 +1330,7 @@ story with a beginning, a middle and a peace treaty.
 - **Mercenaries:** solo players can sign war contracts with either side (paid; reputation as reliable or not).
 - **Alliances:** max 3 crews per side, so mega-alliances can't flatten everyone.
 - **Siege servers:** a siege is a planned match (scheduled at a city time) with up to 100+ players. Bots fill empty
-  defender slots only if the defenders choose. Spectators can watch.
+  defender slots only if the defenders choose.
 - **War fatigue:** every night of war costs upkeep (ammo, repairs, medic bills). Long wars hurt both sides.
 
 **Branches**
@@ -1654,73 +1653,78 @@ being one is a thrilling secret life. Betrayal is part of the story, never a way
 | A whole crew betrays its leader | Crew vote to replace a leader is normal politics; vault rules protect founders' personal items |
 | A real friendship breaks over a betrayal | The game shows a clear "it's a game" frame in the reveal; players can pause the friendship's in-game rivalry |
 
-### Step 23 — Festivals, disasters and city-changing nights (D-89, Open)
+### Step 23 — City-wide war nights and disasters (D-89, Open)
 
-**Goal:** the city itself becomes the main character for a night. Festivals bring people together; disasters force
-rivals to cooperate; some events **change the map forever**.
+**Goal:** on some nights the whole city turns into **one giant battlefield with a mystery and a prize**. Nobody
+watches from the side: every event is a race, a fight or a rescue under fire, and some events **change the map forever**.
+(Owner rule D-94: no passive content: no sitting, watching, DJ nights or dancing as an activity.)
 
-| # | Event type | What happens |
+| # | Event | What happens |
 |---|---|---|
-| ① | **Festival nights** | Fictional city festivals, e.g. **the Night of Ten Thousand Lamps** (Kalapur's founding night: lanterns, street food, rooftop music, fireworks). Safe zones grow, PvP is limited, crews compete in contests (decorating, races, the lantern hunt). |
-| ② | **The City Cup** | A fictional city sport final: the whole city watches in bars and plazas; fans predict the winner for a free badge (no betting, D-93); riots in the losing district (optional fights). |
-| ③ | **Monsoon flood night** | Water rises in low districts; boats appear; people must be rescued; looters, police and rescuers all play; some routes change for a week. |
-| ④ | **Blackout** | The power grid fails: no cameras, no streetlights, flashlights only; perfect for heists, terrifying for patrols. |
-| ⑤ | **The big fire / quake / collapse** | Rare disasters that **permanently change a district**: a burnt market rebuilt by players, a collapsed bridge replaced by ferries. |
-| ⑥ | **Wedding-season and night-market weeks** | Gentle social weeks: music, dances, photo spots, couples' events (opt-in). |
+| ① | **The Night of Ten Thousand Lamps** | Kalapur's fictional founding night. 10,000 lanterns rise over the city, and **seven of them carry pieces of an old founder's map** to a buried vault. Lanterns drift with the wind (seeded): crews chase them across rooftops, by bike and by boat, shoot them down, and fight over the pieces. The Syndicate uses the chaos to move a shipment through the crowds, so police and crews hunt that too. Full PvP. |
+| ② | **The Kalapur Grand Run** | A city-wide illegal street race through every district with live traffic: cars and bikes, shortcuts through markets and tunnels, rival crews allowed to ram and shoot, police roadblocks and helicopters. Checkpoints hide clues; the winning crew gets a district perk for a week. |
+| ③ | **Monsoon flood night** | Water rises in the low districts: boat chases, people trapped on roofs, looters raiding flooded shops, police and rescue crews fighting looters, a Syndicate vault floating loose in the current. Some routes change for a week. |
+| ④ | **Blackout** | The power grid fails: no cameras, no streetlights, flashlights and night vision only. Every vault in the city is open to attack for 40 minutes; the police go to full alert. |
+| ⑤ | **The big fire / quake / collapse** | Rare disasters that **permanently change a district**: survivors to pull out under fire, a collapsed bridge (now ferries and a new choke point), a burnt market that crews **fight to claim and rebuild**. |
+| ⑥ | **The Syndicate Purge** | A seeded night when the Syndicate attacks the city itself: armed squads take districts, crews and police must push them out together or lose the district's perks for a week. |
 
 #### Step 23 — deeper design
 
 **Systems**
-- **Event calendar:** a yearly calendar per World (festivals) + a seeded chance of disasters; announced in advance
-  except surprise disasters (which get a 5-minute warning).
-- **Map state changes:** districts have states (normal, flooded, burnt, rebuilding, rebuilt); rebuilding is a
-  community project (players donate money and materials; their names go on a plaque).
-- **Rescue gameplay:** carrying people, boats, medics; rewards are reputation and titles.
-- **Festival economy:** stalls, temporary shops, festival cosmetics (earned, plus some for sale; never power).
-- **Ceasefire rule:** festivals pause wars (Step 18) in the festival zone.
+- **Event calendar:** a yearly calendar per World (Lamps night, Grand Run season) + seeded disasters and Purges;
+  big events are announced in advance, surprise disasters get a 5-minute warning.
+- **Lantern physics:** lanterns follow server-seeded wind paths, visible to everyone; clue lanterns look the same as
+  normal ones until shot down and searched, so crews must race, shoot and search, not guess.
+- **Map state changes:** districts have states (normal, flooded, burnt, contested, rebuilt). A destroyed district
+  becomes **contested ground**: crews fight to claim the rebuild rights, and the winner's name is on the new district.
+- **Rescue under fire:** carrying survivors to boats and medics while looters and Syndicate squads attack; rewards are
+  reputation, titles and money.
+- **No ceasefires on event nights:** wars (Step 18) continue; event zones are the hottest fights of the season.
 
 **Branches**
-- During a disaster, crews choose: **rescue** (reputation), **loot** (money, Heat), or **exploit** (attack weakened rivals).
-- A disaster can uncover a **legend** (a sealed room revealed by the quake).
+- During any event, crews choose: **chase the prize** (map pieces, the vault, the race), **rescue** (reputation),
+  **loot** (money, Heat), or **hunt rivals** while they are busy.
+- A disaster can uncover a **legend** (a sealed room revealed by the quake), which starts a race to it.
 
 **Edge cases**
 | Case | Handling |
 |---|---|
-| Players miss the yearly festival | It repeats over several nights; recaps and photo galleries |
-| Disaster destroys a crew's HQ | HQs take damage, not deletion; rebuild help + insurance (bought with in-game money) |
-| Real-world sensitivity (real floods, real tragedies) | Disaster events pause when a real disaster hits India; event text is reviewed for sensitivity |
-| Festival spam (fireworks lag) | Effects scale with quality tiers (D-65) |
+| Players miss the yearly Lamps night | It runs over three nights with new map pieces each night; recaps |
+| One crew grabs all seven map pieces early | Pieces can be stolen back until the vault opens; carrying a piece shows you on the map |
+| Disaster destroys a crew's HQ | HQs take damage, not deletion; insurance (in-game money) and rebuild help |
+| Real-world sensitivity (real floods, real tragedies) | Disaster events pause when a real disaster hits India; event text is reviewed |
+| Lag from thousands of lanterns | Only nearby lanterns are simulated; others are impostors; quality tiers (D-65) |
 
-**Measure:** festival attendance, rebuild projects finished, rescue vs loot split, new social connections made during festivals.
+**Measure:** event participation, prize races won per crew, rescue vs loot split, contested districts claimed, Purge outcomes.
 
 #### Step 23 — even deeper: branches, player types, safety, tech
 
 **What each type of player does**
 | Player type | On event nights |
 |---|---|
-| Fighter | Festival contests (target shooting, races), riot fights, looter battles |
-| Detective | Legends uncovered by disasters, the lantern hunt riddles |
-| Social | Music, dances, photo spots, hosting at the festival |
-| Builder | Rebuild projects, decorating contests |
-| Police | Crowd control, rescues, anti-looting |
+| Fighter | Lantern fights, Purge defence, looter battles, ramming in the Grand Run |
+| Detective | Reading the founder's map, finding the vault, the legend under the quake |
+| Driver / racer | The Grand Run, flood boat chases, getaway runs with map pieces |
+| Medic / rescuer | Survivors under fire, field hospitals |
+| Builder | Claiming and rebuilding contested districts (after winning them) |
+| Police | Roadblocks in the Grand Run, anti-looting, leading the Purge defence |
 
 **Social & safety**
-- **Fictional festivals only.** We don't turn real religious festivals into game events (respect + no offence risk).
-  The Lamps festival is Kalapur's own founding story. (Owner decides if any real cultural event is ever used.)
-- Couples' events and dances are opt-in, and pair actions need a yes from both every time (like Step 14).
-- Crowds are where harassment hides: festival zones get extra moderators and quick report buttons.
+- **Fictional events only.** We don't turn real religious festivals into game events (respect + no offence risk).
+  The Lamps night is Kalapur's own founding story.
+- Big chaotic events are where harassment hides: extra moderators on duty and quick report buttons.
 
 **Tech notes**
-- District states are World-service data; clients load the matching map variant (a flooded and a dry version of
-  low districts, built from the same kit).
-- Fireworks and lanterns are GPU particles with tier caps; the night-look system handles the lighting.
+- District states are World-service data; clients load the matching map variant (flooded/dry, burnt/rebuilt).
+- Lanterns and fires are GPU particles with tier caps; the night-look system handles the lighting.
+- The Grand Run needs vehicles (W12) and traffic (W11) first.
 
 **More edge cases**
 | Case | Handling |
 |---|---|
-| Disaster happens during a siege | Sieges in the affected district are postponed |
-| Players block rebuild progress | Donations can't be withdrawn; griefing a rebuild site = Heat and reports |
-| A festival clashes with a big war | Ceasefire zone only; the war continues outside |
+| Disaster happens during a siege | The siege continues inside the disaster: harder, legendary |
+| Players grief a rebuild site | Only the crew that won the rights can build; attackers raise Heat |
+| A crew only farms events and ignores the story | Event prizes include story clues, so the story moves anyway |
 
 ### Step 24 — Businesses and the player economy (D-90, Open)
 
@@ -1729,8 +1733,8 @@ company. Businesses give jobs to other players and make the city feel owned by i
 
 | # | Moment | What happens |
 |---|---|---|
-| ① | **Starting up** | Rent or buy a property (limited per district), choose a business type, decorate it, set prices and hours. |
-| ② | **Running it** | Supply comes by caravan or crafting; customers are NPCs and players; staff are players hired on contracts (bartender, mechanic, DJ, bouncer, reporter). |
+| ① | **Starting up** | Rent or buy a property (limited per district), choose a business type, fortify it, set prices and hours. |
+| ② | **Running it** | Supply comes by caravan or crafting; customers are NPCs and players; staff are players hired on contracts (mechanic, armourer, driver, bouncer, reporter). |
 | ③ | **Competition** | Rival businesses, price wars, reviews in the city newspaper, sabotage (it's a crime city), protection deals with crews or the police. |
 | ④ | **Legal and illegal** | Every business can have a **back room**: legal fronts launder heist money (Step 19), but the police can audit and raid. |
 | ⑤ | **Market events** | Shortages, booms, crashes (caused by disasters, wars and the Drift); smart owners get rich, careless ones go bankrupt. |
@@ -1768,8 +1772,8 @@ company. Businesses give jobs to other players and make the city feel owned by i
 |---|---|
 | Fighter | Bouncer, security company, protection rackets (crime), escort jobs |
 | Detective | Market investigations, finding fronts, auditing |
-| Social | Running a club, hosting nights, DJ |
-| Builder / creative | Decorating, fashion design (clothing shop), menus |
+| Social | Running a club as a front, deals, recruiting staff and informants |
+| Builder / creative | Fortifying the property, fashion design (clothing shop: disguises and gear looks) |
 | Police | Audits, raids on fronts, protecting honest businesses |
 
 **Social & safety**
@@ -1800,7 +1804,7 @@ become famous (or infamous), with fame that is fun but **safe**.
 | ② | **Stories from data** | The game gives reporters **tips from the World log**: "a siege ended at the bridge", "the Mayor raised taxes", "a famous thief escaped". They write the story; the facts are checkable. |
 | ③ | **Rumours** | Anyone can start a rumour at a bar ("the Lotus crew is broke"). Rumours spread NPC to NPC and change prices, alliances and reputations — until someone proves or disproves them. |
 | ④ | **Fame and infamy** | A fame score grows from big moments (a famous heist, a trial win, a legendary escape, a festival contest). Famous players get recognised by NPCs, interviews, posters. |
-| ⑤ | **The radio** | Live in-game radio shows hosted by players (text + optional voice) with music from the game's licensed library only. |
+| ⑤ | **Pirate radio** | Players run hidden radio transmitters that broadcast intel: police movements, bounty tips, rumours. The police **triangulate the signal** and raid the transmitter; crews defend it or move it every night. |
 | ⑥ | **The hall of fame** | Each season's best stories become the World's history (Step 11), voted by readers. |
 
 #### Step 25 — deeper design
@@ -1824,7 +1828,7 @@ become famous (or infamous), with fame that is fun but **safe**.
 | Articles used to harass players | Text safety + reviews + reports; harassment removes the article and penalises the outlet |
 | Fake news wars between crews | Allowed as gameplay, but provably false rumours cost reputation |
 | Famous players get swarmed | Fame comes with privacy tools (Step 25 safety) |
-| Copyrighted music on the radio | Only the game's own licensed library; no streaming from outside |
+| Pirate radio leaks real-world info | Broadcasts go through text safety; only in-game information |
 
 **Measure:** articles published and read, radio listeners, rumours started/proven, fame distribution.
 
@@ -1835,7 +1839,7 @@ become famous (or infamous), with fame that is fun but **safe**.
 |---|---|
 | Fighter | Becoming famous for a siege; war correspondents follow them |
 | Detective | Investigative journalism, disproving rumours |
-| Social | Radio host, gossip columnist, interviews |
+| Social | Pirate radio operator, informant networks, interviews |
 | Creative | Photo journalism with the Memory Book camera |
 | Police | Press conferences, wanted posters |
 
@@ -1865,20 +1869,20 @@ shared memories, shared places and adventures, and makes leaving it **easy and s
 | # | Moment | What happens |
 |---|---|---|
 | ① | **Becoming partners** | After dates and Slow Reveal (built), both players can choose **"Partners"**. It's always mutual and can be undone by either one at any time. |
-| ② | **A shared place** | Partners can rent a shared apartment in the city: decorate together, a photo wall from the Memory Book, a balcony at 3 AM. |
-| ③ | **Shared adventures** | Partner-only content: two-person Case Files, a road trip across the Crossing, cooking at the night market, the Lamps festival on a boat. **Two Keys** moments (both must act). |
+| ② | **A shared safehouse** | Partners share a safehouse: a hidden base with an armoury, a stash, an escape route and a two-key vault. Rivals can find and raid it, so partners defend it together. |
+| ③ | **Shared missions** | Partner-only content: **duo heists**, two-person Case Files with split clues, back-to-back last stands, a getaway where one drives and one shoots, the Crossing roped together, the lantern chase on one bike. **Two Keys** moments (both must act). |
 | ④ | **Milestones** | 1 month, 3 months, a year: the Memory Book makes a story of their best moments (only things both chose to keep). |
 | ⑤ | **Meeting each other's world** | Introducing a partner to your crew, friends and city contacts — optional. |
-| ⑥ | **Endings** | Either partner can end it with one tap. A **clean separation**: the apartment is split or kept by one, shared photos go to a private archive for each, and an optional block. No revenge mechanics. |
+| ⑥ | **Endings** | Either partner can end it with one tap. A **clean separation**: the safehouse is split or kept by one, shared photos go to a private archive for each, and an optional block. No revenge mechanics. |
 
 #### Step 26 — deeper design
 
 **Systems**
 - **Partner status:** a mutual flag on the server (both must confirm); one tap to end; no confirmation needed from the
   other person to end it.
-- **Shared space:** an instanced apartment (only invited players can enter); decoration items owned per person.
+- **Shared safehouse:** a hidden base on the city map (only partners and invitees can enter unless raiders find it); items owned per person.
 - **Shared Memory Book:** each memory needs both players' "keep" to be in the shared book.
-- **Partner content:** a set of two-player Case Files and events (reuses the mystery builder, M1).
+- **Partner content:** duo heists, two-player Case Files and duo events (reuses the heist generator and the mystery builder, M1).
 - **Privacy:** partner status is private by default; public only if both choose.
 
 **Branches**
@@ -1891,7 +1895,7 @@ shared memories, shared places and adventures, and makes leaving it **easy and s
 | A partner becomes controlling (checking location, demanding) | Location sharing is off by default and can be turned off any time; controlling behaviour can be reported; "I feel unsafe" works with partners too |
 | Breakup harassment | Block after ending is one tap; a blocked ex can't see your city presence, posts or venues you're in |
 | Fake relationships for rewards | Partner rewards are cosmetic and memory-based; nothing farmable |
-| One partner quits the game | The other keeps the apartment and their copy of memories |
+| One partner quits the game | The other keeps the safehouse and their copy of memories |
 
 **Measure:** partnerships formed, average length, shared content played, breakups that use block (safety signal), safety reports involving partners.
 
@@ -1902,19 +1906,19 @@ shared memories, shared places and adventures, and makes leaving it **easy and s
 |---|---|
 | Fighter | Duo matches, protecting each other in wars, a duo LAST CALL |
 | Detective | Two-person Case Files with split clues (each sees half) |
-| Social | Hosting friends at their place, festival nights |
-| Builder | Decorating the apartment |
+| Fighter + detective pair | Duo heists: one plans and hacks, one fights |
+| Builder | Fortifying the safehouse, traps and escape routes |
 | Explorer | Road trips across the islands |
 
 **Social & safety (non-negotiable)**
-- **18+ only, consent at every step.** No sexual content in the game (owner rules + store policy). Romance is shown with
-  dates, photos, music, holding hands and dances, with consent prompts.
+- **18+ only, consent at every step.** No sexual content in the game (owner rules + store policy). Romance grows through
+  missions, trust, risk taken for each other, and dates (built), with consent prompts for any pair action.
 - Partner features never pressure (no "your partner misses you" notifications, no streak punishment).
-- Safety tools are always one tap away inside shared spaces; the shared apartment can be left instantly.
+- Safety tools are always one tap away inside shared spaces; the shared safehouse can be left instantly.
 - Off-platform: the game never prompts sharing phone numbers or social media; warnings when someone asks (safety docs).
 
 **Tech notes**
-- The apartment is an instanced scene with only the two partners and their invitees (a small match server or a client-side
+- The safehouse is an instanced scene with only the two partners and their invitees (a small match server or a client-side
   scene with server-checked state).
 - Shared memories use the existing Memory Book store with a two-key flag.
 
