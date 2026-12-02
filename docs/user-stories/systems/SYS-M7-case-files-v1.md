@@ -31,12 +31,16 @@ needing 12 real players. They are also the tutorial format (vision §12) and the
   if never reconnected, no rewards.
 - **AC7:** Sim `res://tests/integration/case_file_sim.tscn -- --seed 11` (bots play and secure clues) runs in CI.
 
+## Trust note (Lead, 2026-12-02)
+The offline bot match runs on the phone, so the server trusts the app's list of secured clues. Accepted: the worst case
+is the capped single-player reward (SP-005). Case Files that give more than capped rewards must run on a game server.
+
 ## Edge cases
 | Case | Handling |
 |---|---|
 | Offline mid-case | Case continues; accusation queued until online (AC6) |
 | Duo partner quits | Continue solo; bot partner (Meera companion profile from DR-009) optional |
-| Player tries to farm easy seeds | Rewarded solves capped; difficulty is drawn from a band per template |
+| Player tries to farm easy seeds | Rewarded solves capped; each case is drawn from a `leftBefore` difficulty band per template (SYS-M2) |
 
 ## Safety, privacy & owner rules
 D-94: active play only, no idle progress. Fictional cases only. Duo uses the normal blocking rules.

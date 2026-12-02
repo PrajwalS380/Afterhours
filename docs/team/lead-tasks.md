@@ -1,0 +1,19 @@
+# Lead (Agent A) — task queue
+
+The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks.md`. Both agents work continuously.
+
+## Round L1 (2026-12-02) · hand-offs from Agent B + Stage A client, in order
+| # | Task | Stories | Status |
+|---|---|---|---|
+| L-1 | Automatic quality fallback (frame watch, step ladder, thermal input, hysteresis, combat lock, fair fog) | GFX-001, GFX-004, D-65 | in progress |
+| L-2 | `find_match`: Clue Hunt mode, `mysCaseForMatch` + `case_id` in the allocation, group ids (party / `mysPairGroupId`), rematch lobby (`socRematchFor`), bot fill under 60 s | SYS-M4, SYS-M6, MM-002, CON-003 | todo |
+| L-3 | `account.ts`: year+month of birth only (D-202), device lock on reinstall (`socDeviceLockSet/Until`), consent history log, DOB tries per device per day; `beforeAuthenticateDevice` refuses `socDeviceBanned` | DR-005, SAF-016 | todo |
+| L-4 | Clue items in the Docks + Clue Hunt match + match report (`case_id`, `group_id`, `clue_secured`), clue drops at match start, sims in CI | SYS-M3, SYS-M4 | todo |
+| L-5 | `stack_smoke.sh`: one accusation end to end | SYS-M6 | todo |
+| L-6 | Moderation tools: labels `spam` and `unsafe`, "confirm cheat" button, board-note reports (`source: board_note`) | B-38, B-36, SAF-016, SYS-M5 | todo |
+| L-7 | Evidence board screen; Case Files mode (offline cache, `case_file_secure`, reward caps on the card) | SYS-M5, SYS-M7, SP-005 | todo |
+| L-8 | Cheat-flag detection in `server_match.gd` (movement, fire rate, aim snaps) + sim with injected cheats | SAF-016 | todo |
+| L-9 | App screens for Agent B's server features: review/merge the B-36 button, achievements, bio/badges/frames, session list + sign out everywhere, retention admin screen, Afterparty invite + paired-emote accept, Date room (B-35) | many | todo |
+| L-10 | First launch on the client: intro 3:17, Enter the Night scenes, first night (bootstrap, intro progress, tutorial state, container number formula) | DR-001, DR-003, DR-004, DR-007, DR-009 | todo |
+| L-11 | Review gaps on the client: mute buttons, per-scope sensitivity, tutorial heal/revive/extract + replay, bots use vaults + MMR difficulty, death recap, swipe-to-drop + inventory screen, store preview on avatar, safety center, community-rules link, web deletion page | SAF-002, CBT-011/012, SP-001, LC-005, LC-012, CBT-014/015, ECO-005, SAF-015, SAF-014, ACC-009 | todo |
+| L-12 | Push: Android FCM plugin + `push_register` + opt-in switch (when the owner adds Firebase) | B-37, PHN-009 | waits for owner setup |

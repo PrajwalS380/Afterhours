@@ -27,8 +27,9 @@ the **first recurring cost** in the project: an always-on server big enough for 
 7. Crash safety: every change is an event first, then applied. On restart, unapplied events are replayed.
 
 ## Acceptance criteria
-- **AC1:** Price first: before any build starts, the Lead posts a priced plan (server size, ₹/month, what happens at
-  500 and 2,000 players) and the owner approves it (D-02). Without approval this story stays parked.
+- **AC1:** Price first: before anything **runs always-on**, the Lead posts a priced plan (server size, ₹/month, what
+  happens at 500 and 2,000 players) and the owner approves it (D-02). Building and testing the code in CI and the local
+  Docker stack costs ₹0 and may start now (D-203).
 - **AC2:** All World writes are versioned; a test with 50 parallel match reports loses no update.
 - **AC3:** `world_get` never returns truths, hidden factions or private boards (payload scan test).
 - **AC4:** Restart during a write replays cleanly: kill-test in CI (stop Nakama mid-report, restart, state matches).
