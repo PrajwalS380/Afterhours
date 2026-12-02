@@ -235,6 +235,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("session_seen", rpcSessionSeen);
   initializer.registerRpc("sessions_list", rpcSessionsList);
   initializer.registerRpc("sign_out_everywhere", rpcSignOutEverywhere);
+  // SAF-016: cheat flags from game servers and confirming them (social/cheat_flags.ts)
+  initializer.registerRpc("cheat_flag", rpcCheatFlag);
+  initializer.registerRpc("mod_cheat_confirm", rpcModCheatConfirm);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
