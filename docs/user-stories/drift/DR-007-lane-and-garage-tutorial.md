@@ -28,8 +28,8 @@ or overwhelmed.
      equip / reload on the HUD.
    - Two men arrive looking for "the one from the chawl". They're real bots (BotBrain) tuned for the tutorial: they
      shoot back, but slowly, and they announce themselves.
-   - The player learns cover (crouch behind a car; the cover hint appears when shots hit near them), aim (aim assist
-     on), fire and reload (the gun runs dry on purpose in the first fight).
+   - The player learns cover (crouch behind a car; the cover hint appears when shots hit near them), aim (light aim assist, only in this offline
+     tutorial fight; never in matches with other players), fire and reload (the gun runs dry on purpose in the first fight).
    - If the player goes down: no game over. Meera's voice on the phone: *"Get up. Now."* The player recovers at 30%
      health and the bots back off for 5 s.
 3. **The adaptive tutor runs throughout:** it measures accuracy, time to vault, damage taken and hesitation, and adjusts:

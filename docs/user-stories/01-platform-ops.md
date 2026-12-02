@@ -10,7 +10,7 @@ Each story is a full file in [core/](core/) (same template as the Drift stories:
 | [OPS-004](core/OPS-004-dedicated-server-build.md) | Dedicated server build | P0 | 0 | ✅ |
 | [OPS-005](core/OPS-005-nakama-postgres-stack.md) | Nakama + Postgres stack | P0 | 0 | ✅ |
 | [OPS-006](core/OPS-006-oracle-free-vm-provisioning.md) | Oracle free VM provisioning | P0 | 0 | 🟡 |
-| [OPS-007](core/OPS-007-deploy-workflow.md) | Deploy workflow | P0 | 0 | ✅ |
+| [OPS-007](core/OPS-007-deploy-workflow.md) | Deploy workflow | P0 | 0 | 🟡 |
 | [OPS-008](core/OPS-008-match-allocator.md) | Match allocator | P0 | 1 | ✅ |
 | [OPS-009](core/OPS-009-backendservice-abstraction.md) | BackendService abstraction | P1 | 1 | ✅ |
 | [OPS-010](core/OPS-010-error-tracking.md) | Error tracking | P1 | 1 | ✅ |

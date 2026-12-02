@@ -16,10 +16,10 @@ Revenue (Stage 5).
 3. Prices final at G4.
 
 ## Acceptance criteria
-- **AC1:** Play Billing.
-- **AC2:** Server receipt validation.
-- **AC3:** Idempotent credit.
-- **AC4:** Prices approved at G4.
+- **AC1:** Coin packs are bought through Google Play Billing.
+- **AC2:** The server checks every receipt before crediting.
+- **AC3:** The same receipt never credits coins twice.
+- **AC4:** Prices are set only after G4 approval.
 
 ## Edge cases
 | Case | Handling |
@@ -35,13 +35,13 @@ Revenue (Stage 5).
 - Billing plugin; server validation RPC.
 
 ## Telemetry
-—
+Purchases per pack (counts and totals for the owner); failed or pending purchases.
 
 ## Test plan
 - Sandbox purchases.
 
 ## Out of scope
-—
+Regional prices (ECO-009); membership (ECO-010).
 
 ## Status
 ⬜ Not started — Stage 5, store goes live with owner approval (G4)

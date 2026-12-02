@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 09 LAST CALL | Lead | 1 | P0 | ✅ Built | — | T-21 |
+| 09 LAST CALL | Lead | 1 | P0 | 🟡 Partly built | — | T-21 |
 
 ## Story
 As **a player**, I want **bots that play believably**, so that **matches feel alive**.
@@ -16,10 +16,10 @@ Bots fill early matches.
 3. Never perfect aim.
 
 ## Acceptance criteria
-- **AC1:** All behaviours.
-- **AC2:** Difficulty by MMR.
-- **AC3:** Aim wobble never 0.
-- **AC4:** Same InputCommand rules.
+- **AC1:** Bots loot, fight, retreat, search, revive, follow their partner, vault obstacles and extract.
+- **AC2:** Bot difficulty comes from the match's MMR.
+- **AC3:** Bot aim always has some wobble (never perfect).
+- **AC4:** Bots only act through InputCommands, like players.
 
 ## Edge cases
 | Case | Handling |
@@ -43,4 +43,4 @@ Bot accuracy.
 Syndicate squads (DR-039).
 
 ## Status
-✅ Built — #10, #23
+🟡 Partly built — Built: loot, fight, retreat, search, revive, follow, vault obstacles, extract; aim wobble never 0 (#10, #23). Missing: difficulty from MMR (today a random 0.3–0.5 dial, partner bots 0.55).

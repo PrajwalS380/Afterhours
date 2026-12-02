@@ -16,10 +16,10 @@ Season goals and later revenue (cosmetic only).
 3. XP from play fills the track.
 
 ## Acceptance criteria
-- **AC1:** Free + premium tracks.
-- **AC2:** Cosmetics only.
-- **AC3:** All rewards visible.
-- **AC4:** Premium only after store goes live (G4).
+- **AC1:** There is a free track and a premium track.
+- **AC2:** All rewards are cosmetic.
+- **AC3:** Every reward is visible before buying.
+- **AC4:** The premium track only goes on sale after G4.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ Track progress.
 - Server tests.
 
 ## Out of scope
-—
+Pricing (G4).
 
 ## Status
 ⬜ Not started — Night Pass not built

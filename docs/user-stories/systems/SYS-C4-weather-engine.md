@@ -14,7 +14,7 @@ Survival (DR-027), avalanches, the Crossing (DR-026) and later sandstorms/tides 
 
 ## Detailed flow
 1. Weather per region is a **seeded schedule** on the server: rain, heavy rain, fog, wind, snow, whiteout, sandstorm.
-2. A **forecast** (next 2 in-game nights) is visible in-game (radio, phone app); it is right ~80 % of the time.
+2. **Forecasts:** a short one at camps by radio (next 2 in-game hours, DR-027) and a long one in the phone app (next 2 in-game nights); both are right about 80 % of the time.
 3. Match servers receive the current weather; effects that change gameplay (visibility, grip, wind on ropes, cold)
    are server rules; looks are client-side.
 4. Quality tiers scale visuals; gameplay effects are the same on every phone (fairness).

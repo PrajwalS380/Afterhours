@@ -12,18 +12,18 @@ Prevents camping with Cash.
 
 ## Detailed flow
 1. From minute 6, every 90 s, the server finds the duo carrying the most Cash.
-2. That duo is pinged on everyone's map for 6 s and sees a warning.
+2. That duo is pinged on everyone's map for 6 s and everyone gets a "BOUNTY" message with their names and Cash.
 
 ## Acceptance criteria
-- **AC1:** Timing as config.
-- **AC2:** Brief ping only.
-- **AC3:** Based on carried Cash.
-- **AC4:** Works for bots.
+- **AC1:** The bounty ping starts at minute 6 and repeats every 90 s (from config).
+- **AC2:** The ping shows on the map for 6 s only.
+- **AC3:** The pinged duo is the one carrying the most Cash.
+- **AC4:** Bot duos can be the bounty duo.
 
 ## Edge cases
 | Case | Handling |
 |---|---|
-| Tie | Both pinged |
+| Tie | Only one duo is pinged (the first found with the most Cash) |
 | Richest extracted | Next richest |
 
 ## Safety, privacy & owner rules
@@ -39,7 +39,7 @@ Bounty duo survival.
 - Rules tests.
 
 ## Out of scope
-—
+Player bounties in the World (DR-017).
 
 ## Status
 ✅ Built — #13

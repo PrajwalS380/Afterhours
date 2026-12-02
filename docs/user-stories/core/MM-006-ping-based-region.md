@@ -27,7 +27,7 @@ Needed once there is more than one region.
 | VPN | Measured ping used |
 
 ## Safety, privacy & owner rules
-- —
+- Ping measurements stay on the phone; only the chosen region is sent.
 
 ## Tech notes
 - Matchmaking region field.
@@ -39,7 +39,7 @@ Ping by region.
 - Region choice unit test.
 
 ## Out of scope
-—
+Cross-region play rules.
 
 ## Status
-⬜ Not started — one server region until Stage 4. One region until Stage 4.
+⬜ Not started — One server region until Stage 4.

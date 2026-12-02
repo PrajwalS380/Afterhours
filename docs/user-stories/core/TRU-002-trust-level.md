@@ -24,7 +24,7 @@ Limits harm from new or bad accounts.
 ## Edge cases
 | Case | Handling |
 |---|---|
-| Sudden report wave | Level drops pending review |
+| Reports against the player | Only upheld reports lower the level, for 90 days (`trust_level.ts`); unreviewed reports change nothing |
 | Long absence | Slight decay (DR-035) |
 
 ## Safety, privacy & owner rules

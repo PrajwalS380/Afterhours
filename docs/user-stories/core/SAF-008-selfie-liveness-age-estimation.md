@@ -44,4 +44,4 @@ Pass/fail/review rates.
 ID document checks.
 
 ## Status
-⬜ Not started — owner decision; may cost money. Waiting for owner choice of provider (cost).
+⬜ Not started — Waiting for the owner's choice of provider (may cost money).

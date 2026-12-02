@@ -15,10 +15,10 @@ Real-world safety.
 2. No location sharing.
 
 ## Acceptance criteria
-- **AC1:** Checklist shown before "we're meeting".
-- **AC2:** Links to safety center.
-- **AC3:** No location data.
-- **AC4:** Translated.
+- **AC1:** The checklist appears before a pair marks that they plan to meet.
+- **AC2:** It links to the safety center.
+- **AC3:** It never asks for or shares a location.
+- **AC4:** It is translated.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ Checklist completion.
 - Screen test.
 
 ## Out of scope
-—
+Location sharing (never); verified venues (FUT-012).
 
 ## Status
 ⬜ Not started — Stage 5

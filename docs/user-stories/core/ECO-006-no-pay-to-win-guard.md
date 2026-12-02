@@ -16,10 +16,10 @@ Core promise.
 3. No items affecting matchmaking, visibility, connections or Reveal.
 
 ## Acceptance criteria
-- **AC1:** Schema test.
-- **AC2:** Checklist in PR template for store items.
-- **AC3:** No power items.
-- **AC4:** No people/access items.
+- **AC1:** A server test fails if a store item has any stat field.
+- **AC2:** New store items go through a written review checklist.
+- **AC3:** No item changes gameplay power.
+- **AC4:** No item changes matchmaking, visibility, connections or reveal levels.
 
 ## Edge cases
 | Case | Handling |
@@ -34,13 +34,13 @@ Core promise.
 - `economy.ts` sellable types test.
 
 ## Telemetry
-—
+Store items reviewed vs rejected by the checklist.
 
 ## Test plan
 - Server test.
 
 ## Out of scope
-—
+World economy rules (SYS-W10).
 
 ## Status
-🟡 Partly built — cosmetic-only store; checks in every story. Code guard done; review checklist to add.
+🟡 Partly built — Built: code guard + test that only cosmetics are sellable. Missing: the review checklist for new store items.

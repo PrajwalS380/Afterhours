@@ -39,7 +39,7 @@ Early deaths by spawn.
 - `test_last_call_rules.gd`.
 
 ## Out of scope
-—
+Spawning for other modes (Clue Hunt reuses this, SYS-M4).
 
 ## Status
 ✅ Built — #12

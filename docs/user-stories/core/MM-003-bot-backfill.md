@@ -16,10 +16,10 @@ Early game has few players; waits kill retention.
 3. Bots never appear in social flows.
 
 ## Acceptance criteria
-- **AC1:** Start within 60 s.
-- **AC2:** Bots fill empty seats.
-- **AC3:** Bots excluded from Afterparty, connections, vouches.
-- **AC4:** Bots play by the same InputCommand rules.
+- **AC1:** A match starts within 60 s of the queue filling or timing out.
+- **AC2:** Empty seats are filled with bot duos.
+- **AC3:** Bots never appear in the Afterparty, connections or vouches.
+- **AC4:** Bots act only through InputCommands.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ Bot share per match.
 - Online smoke; `bot_sim.tscn`.
 
 ## Out of scope
-—
+Bot behaviour itself (LC-012).
 
 ## Status
 ✅ Built — #12, #73

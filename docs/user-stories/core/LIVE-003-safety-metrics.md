@@ -15,16 +15,16 @@ Safety is the product.
 2. Shown in mod tools.
 
 ## Acceptance criteria
-- **AC1:** Metrics.
-- **AC2:** Admin only.
-- **AC3:** Daily.
-- **AC4:** Trends.
+- **AC1:** The metrics show reports per 1,000 matches, by reason, hours to first action and appeals.
+- **AC2:** Only admins can see them.
+- **AC3:** They are computed per day.
+- **AC4:** Days can be compared to see trends.
 
 ## Edge cases
 | Case | Handling |
 |---|---|
 | Few matches | Counts |
-| Spike | Alert |
+| Spike in reports | Visible in the daily numbers; automatic alerts are not built yet |
 
 ## Safety, privacy & owner rules
 - Aggregates.
@@ -33,13 +33,13 @@ Safety is the product.
 - `moderation.ts` (`mod_metrics`).
 
 ## Telemetry
-—
+This story is the dashboard.
 
 ## Test plan
 - Server tests.
 
 ## Out of scope
-—
+Public transparency report (later, legal review).
 
 ## Status
 ✅ Built — #63

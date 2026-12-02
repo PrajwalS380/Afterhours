@@ -46,7 +46,7 @@ to feel enormous, work for thousands of players at once, and never break, becaus
 - **AC8:** After the event the World service switches Kalapur to its "after the Drift" map state (DR-033) and opens
   the Crossing (DR-026).
 - **AC9:** Full realism (volumetric dust, water receding, lighting) on strong phones; the automatic fallback (D-65)
-  keeps the same beats with lighter effects; no phone drops below 25 fps during the cataclysm.
+  keeps the same beats with lighter effects; budget phones hold the normal 30 fps target (GFX-003) and never drop below 25 fps even at the peak moments.
 - **AC10:** Load: the event is tested with the expected peak (from B-39) of concurrent players per World.
 
 ## Edge cases

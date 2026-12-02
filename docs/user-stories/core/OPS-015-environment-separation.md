@@ -34,7 +34,7 @@ Before public players arrive, tests and real data must be apart.
 - `game/core/backend_config.gd` flavours; `deploy-prod.yml` (new).
 
 ## Telemetry
-—
+Which environment each build points to (build info).
 
 ## Test plan
 - Build flavour test.

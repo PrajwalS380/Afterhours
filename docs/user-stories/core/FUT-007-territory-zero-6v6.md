@@ -16,10 +16,10 @@ Crew practice and esports.
 3. Respawns with waves.
 
 ## Acceptance criteria
-- **AC1:** 6v6.
-- **AC2:** Capture rules.
-- **AC3:** Waves.
-- **AC4:** Private rooms support.
+- **AC1:** Two teams of 6 play capture-and-hold.
+- **AC2:** Holding a point scores points over time; the higher score wins.
+- **AC3:** Eliminated players respawn in waves.
+- **AC4:** The mode can be played in private rooms.
 
 ## Edge cases
 | Case | Handling |
@@ -35,13 +35,13 @@ Crew practice and esports.
 - New mode on the shared rules; turf match code (SYS-W7).
 
 ## Telemetry
-—
+Matches played; average capture time; crew participation.
 
 ## Test plan
 - Mode sim.
 
 ## Out of scope
-—
+Crew wars (DR-052/053).
 
 ## Status
 ⬜ Not started — Stage 6

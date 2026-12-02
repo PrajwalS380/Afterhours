@@ -15,10 +15,10 @@ Small screens.
 2. Minimum touch target sizes; safe-area aware.
 
 ## Acceptance criteria
-- **AC1:** Scale setting.
-- **AC2:** 48 dp targets.
-- **AC3:** Notch-safe.
-- **AC4:** Screens tested at phone sizes.
+- **AC1:** A UI scale setting exists.
+- **AC2:** Touch targets are at least 48 dp.
+- **AC3:** UI stays clear of notches and rounded corners.
+- **AC4:** Every screen is tested at phone sizes.
 
 ## Edge cases
 | Case | Handling |
@@ -27,19 +27,19 @@ Small screens.
 | Tablet | Scales up |
 
 ## Safety, privacy & owner rules
-- —
+- No personal data involved; settings stay on the phone or in the player's own account.
 
 ## Tech notes
 - `game/ui/kit/ui_kit.gd`.
 
 ## Telemetry
-—
+UI scale distribution.
 
 ## Test plan
 - Screenshot tests.
 
 ## Out of scope
-—
+Tablet-specific layouts.
 
 ## Status
-🟡 Partly built — screens tested at phone sizes #21, #90. Screens tested at phone sizes; scale setting not yet.
+🟡 Partly built — Built: screens tested at phone sizes (#21, #90). Missing: the UI scale setting.

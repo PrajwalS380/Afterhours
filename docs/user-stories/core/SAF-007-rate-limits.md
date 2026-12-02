@@ -43,4 +43,4 @@ Caps hit per day.
 Device-level bans.
 
 ## Status
-🟡 Partly built — request limits #36, chat spam limit #26; spam/broadcast detection B-38 open. Broadcast detection (B-38) still open.
+🟡 Partly built — Built: request limits (#36), chat spam limit (#26). Missing: broadcast detection (B-38).

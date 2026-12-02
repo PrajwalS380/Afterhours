@@ -16,10 +16,10 @@ Groups, practice and creators.
 3. No MMR change, limited XP.
 
 ## Acceptance criteria
-- **AC1:** Code join works.
-- **AC2:** Custom rules.
-- **AC3:** No MMR changes, limited XP.
-- **AC4:** Blocked players can't join each other's room.
+- **AC1:** Friends join a room with a code.
+- **AC2:** The room owner can switch bots on or off.
+- **AC3:** Room matches don't change MMR and give limited XP.
+- **AC4:** Players who blocked each other can't be in the same room.
 
 ## Edge cases
 | Case | Handling |

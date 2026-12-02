@@ -35,7 +35,7 @@ Expressive and private.
 - On-device face tracking plugin.
 
 ## Telemetry
-—
+Avatar call starts and length (counts only).
 
 ## Test plan
 - Privacy test (no frames sent).

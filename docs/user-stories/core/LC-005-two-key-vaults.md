@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 09 LAST CALL | Lead | 1 | P0 | ✅ Built | — | D-39 |
+| 09 LAST CALL | Lead | 1 | P0 | 🟡 Partly built | — | D-39 |
 
 ## Story
 As **a duo**, I want **vaults that need both of us**, so that **teamwork pays off**.
@@ -16,10 +16,10 @@ Two Keys is the duo identity of LAST CALL.
 3. Vault gives Cash bundles and top loot.
 
 ## Acceptance criteria
-- **AC1:** Both terminals held together.
-- **AC2:** Alarm reveal.
-- **AC3:** Rewards as config.
-- **AC4:** Bots use vaults.
+- **AC1:** A vault opens only after both partners hold their terminals together for 6 s.
+- **AC2:** Opening starts an alarm that shows the vault on everyone's map for 30 s.
+- **AC3:** Vault rewards come from the config file.
+- **AC4:** Bots attempt vaults.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ Vault opens.
 - `test_last_call_rules.gd`.
 
 ## Out of scope
-—
+Heist vaults (DR-016, DR-055).
 
 ## Status
-✅ Built — #13
+🟡 Partly built — Built: 3 two-terminal vaults, 6 s hold, 30 s map alarm, Cash + top loot (#13). Missing: bots using vaults (AC4).

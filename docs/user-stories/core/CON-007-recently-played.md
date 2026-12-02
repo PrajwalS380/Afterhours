@@ -15,10 +15,10 @@ Second chance to connect.
 2. Last 20 matches / 50 people / 7 days; blocked hidden.
 
 ## Acceptance criteria
-- **AC1:** Humans only.
-- **AC2:** Limits as listed.
-- **AC3:** Connection rules apply.
-- **AC4:** Blocked hidden.
+- **AC1:** Only real players appear; bots never do.
+- **AC2:** The list keeps the last 20 matches, up to 50 people, for 7 days.
+- **AC3:** Sending a request from this list follows the normal connection rules.
+- **AC4:** Blocked players never appear.
 
 ## Edge cases
 | Case | Handling |
@@ -39,7 +39,7 @@ Connects from recent.
 - `test_match_report.gd`.
 
 ## Out of scope
-—
+Matches older than 7 days; bots.
 
 ## Status
 ✅ Built — #37, #45

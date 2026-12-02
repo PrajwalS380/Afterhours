@@ -28,7 +28,7 @@ India-first game; many players prefer Hindi or Hinglish.
 | Server message without translation | English fallback |
 
 ## Safety, privacy & owner rules
-- —
+- Language choice is a setting, not personal data; server messages never include other players' text.
 
 ## Tech notes
 - `translations/`, `game/autoload/settings.gd`, `tools/i18n/extract.py`.

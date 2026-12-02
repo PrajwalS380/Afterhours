@@ -40,7 +40,7 @@ Hit registration complaints.
 - `test_shooting.gd`, `test_netcode.gd`.
 
 ## Out of scope
-—
+Bullet travel time and drop (CBT-007); cheat flagging (SAF-016).
 
 ## Status
 ✅ Built — #15

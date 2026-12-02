@@ -15,10 +15,10 @@ Hair is the most visible part of a look.
 2. Hair uses alpha cards that render well on every tier.
 
 ## Acceptance criteria
-- **AC1:** 10+ styles at Stage 2, 30+ at Stage 4.
-- **AC2:** Dye colours.
-- **AC3:** No blocky/square look on any tier.
-- **AC4:** Facial hair options.
+- **AC1:** At least 10 hair styles at Stage 2 and 30 at Stage 4.
+- **AC2:** Every style can be dyed in at least 8 colours.
+- **AC3:** Hair edges look smooth (no square cards) in screenshots at every tier.
+- **AC4:** Facial hair styles can be chosen separately from head hair.
 
 ## Edge cases
 | Case | Handling |
@@ -43,4 +43,4 @@ Style use.
 Hair physics.
 
 ## Status
-🟡 Partly built — hair in quick avatar #47. 6 simple styles on the stand-in; real hair cards with SYS-W15.
+🟡 Partly built — Built: 6 simple hair styles, 8 colours and facial hair on the stand-in (#47). Missing: 10+ real hair-card styles (SYS-W15).

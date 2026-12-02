@@ -16,10 +16,10 @@ Competitive players need a goal.
 3. No bots in ranked.
 
 ## Acceptance criteria
-- **AC1:** Level gate.
-- **AC2:** Tiers and season reset.
-- **AC3:** No bots.
-- **AC4:** Leaver penalties stricter.
+- **AC1:** Only players above a level requirement can queue ranked.
+- **AC2:** Ranked tiers reset softly each season.
+- **AC3:** Ranked matches have no bots.
+- **AC4:** Leaving a ranked match gives a longer cooldown.
 
 ## Edge cases
 | Case | Handling |
@@ -28,7 +28,7 @@ Competitive players need a goal.
 | Party skill gap | Max gap rule |
 
 ## Safety, privacy & owner rules
-- —
+- No bots; never purchasable; leaver penalties stricter than normal queue.
 
 ## Tech notes
 - `rank.ts`, matchmaking.
@@ -43,4 +43,4 @@ Ranked participation.
 League (DR-085/086).
 
 ## Status
-🟡 Partly built — visible season ranks #120; no ranked queue. Season ranks visible; no ranked queue yet.
+🟡 Partly built — Built: visible season ranks (#120). Missing: the ranked queue.

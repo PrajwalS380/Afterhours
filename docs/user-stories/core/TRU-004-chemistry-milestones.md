@@ -15,9 +15,9 @@ Celebrating shared history.
 2. Logged to the Memory Book; cosmetic duo badges.
 
 ## Acceptance criteria
-- **AC1:** Milestone list as data.
-- **AC2:** Memory Book entries.
-- **AC3:** Cosmetic badges only.
+- **AC1:** Milestones are defined as data.
+- **AC2:** Each reached milestone adds a Memory Book entry.
+- **AC3:** Milestones give cosmetic duo badges only.
 - **AC4:** Only the pair sees them.
 
 ## Edge cases
@@ -39,7 +39,7 @@ Milestones reached.
 - Server tests.
 
 ## Out of scope
-—
+Partner status (DR-077).
 
 ## Status
-🟡 Partly built — trust/memory milestones on the server. Milestones tracked on the server; badges not yet.
+🟡 Partly built — Built: milestones tracked on the server. Missing: duo badges.

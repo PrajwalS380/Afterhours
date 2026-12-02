@@ -15,10 +15,10 @@ Keeps good groups together.
 2. Majority of real players → same lobby requeued.
 
 ## Acceptance criteria
-- **AC1:** Majority rule.
-- **AC2:** Real players only.
-- **AC3:** Blocked never requeued together.
-- **AC4:** Timeout.
+- **AC1:** A rematch starts only if more than half of the real players vote yes.
+- **AC2:** Bots don't vote.
+- **AC3:** Players who blocked each other are never put back in the same lobby.
+- **AC4:** The vote ends after a time limit with no rematch if the majority isn't reached.
 
 ## Edge cases
 | Case | Handling |
@@ -39,7 +39,7 @@ Rematch rate.
 - Server tests.
 
 ## Out of scope
-—
+Rematch for bots-only matches; private rooms (MM-007).
 
 ## Status
-🟡 Partly built — rematch in the Afterparty #93. Rematch exists in the Afterparty; full requeue not yet.
+🟡 Partly built — Built: rematch option in the Afterparty (#93). Missing: requeueing the same lobby.

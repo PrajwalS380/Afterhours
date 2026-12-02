@@ -15,10 +15,10 @@ Real-world safety.
 2. Quick help screen with helplines and trusted contact.
 
 ## Acceptance criteria
-- **AC1:** Scheduled check-in.
-- **AC2:** Help screen.
-- **AC3:** No location tracking.
-- **AC4:** Works offline.
+- **AC1:** A player can schedule an "are you okay?" check-in.
+- **AC2:** The help screen shows helplines and a trusted contact.
+- **AC3:** No location is tracked.
+- **AC4:** The help screen works offline.
 
 ## Edge cases
 | Case | Handling |
@@ -34,13 +34,13 @@ Real-world safety.
 - Local notification scheduler.
 
 ## Telemetry
-—
+Check-ins scheduled and answered (counts only).
 
 ## Test plan
-- —
+- Local notification test; help screen works offline.
 
 ## Out of scope
-—
+Contacting authorities on the player's behalf.
 
 ## Status
 ⬜ Not started — Stage 6

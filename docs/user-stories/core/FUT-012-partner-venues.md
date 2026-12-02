@@ -16,10 +16,10 @@ Real-world safety.
 3. No location tracking.
 
 ## Acceptance criteria
-- **AC1:** Verified venues.
-- **AC2:** Linked from checklist.
-- **AC3:** No tracking.
-- **AC4:** Legal review.
+- **AC1:** Only venues we have checked are listed.
+- **AC2:** The list is linked from the meeting checklist (DATE-011).
+- **AC3:** No location is requested or tracked.
+- **AC4:** Legal review happens before launch.
 
 ## Edge cases
 | Case | Handling |
@@ -35,13 +35,13 @@ Real-world safety.
 - Venue list as data.
 
 ## Telemetry
-—
+Venue list views from the meeting checklist (counts only).
 
 ## Test plan
-- —
+- Venue data loads and shows in the checklist; no location is requested.
 
 ## Out of scope
-—
+Booking or payments at venues.
 
 ## Status
 ⬜ Not started — Stage 7+

@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 06 Hub & lobby | Lead | 2 | P0 | ✅ Built | — | — |
+| 06 Hub & lobby | Lead | 2 | P0 | 🟡 Partly built | — | — |
 
 ## Story
 As **a player**, I want **to choose a mode and queue type**, so that **I play what I like**.
@@ -28,7 +28,7 @@ Clear choice and expectations (wait times).
 | No server | Offline modes only |
 
 ## Safety, privacy & owner rules
-- —
+- Modes that need the 18+ gate (all online modes) stay locked until it is done.
 
 ## Tech notes
 - `boot.gd` mode picker; matchmaking stats RPC.
@@ -40,7 +40,7 @@ Mode picks.
 - `test_lobby.gd`.
 
 ## Out of scope
-—
+Private rooms (MM-007); ranked (MM-011).
 
 ## Status
-✅ Built — #53. Counts and wait times need server data.
+🟡 Partly built — Built: mode picker, remembered choice (#53). Missing: player counts and wait times (need server data).

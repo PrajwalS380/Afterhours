@@ -16,10 +16,10 @@ Speed-meeting through play.
 3. Mutual picks become connection suggestions.
 
 ## Acceptance criteria
-- **AC1:** New partner each round.
-- **AC2:** Private picks; mutual only revealed.
-- **AC3:** Blocks respected.
-- **AC4:** Bots never in picks.
+- **AC1:** Each session has 4–6 rounds of about 4 minutes, with a new random partner every round.
+- **AC2:** After each round a player can privately pick "play again with them"; only mutual picks are shown.
+- **AC3:** Players who blocked each other are never paired.
+- **AC4:** Bots never appear in picks.
 
 ## Edge cases
 | Case | Handling |
@@ -41,7 +41,7 @@ Mutual picks per session.
 - Mode sim.
 
 ## Out of scope
-—
+Dating features inside the mode (normal connection rules apply after the session).
 
 ## Status
 ⬜ Not started — Stage 4; a social speed-meeting mode (not replaced)

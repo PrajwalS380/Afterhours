@@ -15,10 +15,10 @@ Brand consistency.
 2. Name used across UI and translations.
 
 ## Acceptance criteria
-- **AC1:** D-18 confirmed.
-- **AC2:** Name used everywhere.
-- **AC3:** Translated.
-- **AC4:** Fictional (no real brand).
+- **AC1:** D-18 is confirmed by the owner.
+- **AC2:** The name is used on every phone screen.
+- **AC3:** The name is translated where needed.
+- **AC4:** The name is fictional and not a real brand.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Brand consistency.
 - Translation keys.
 
 ## Telemetry
-—
+None needed (naming decision).
 
 ## Test plan
-- —
+- Translation check: the chosen name appears in every phone screen string.
 
 ## Out of scope
-—
+Changing the game's own name.
 
 ## Status
 ⬜ Not started — Stage 3

@@ -15,10 +15,10 @@ Recognition for play.
 2. Cosmetic frames from events or store.
 
 ## Acceptance criteria
-- **AC1:** Earned badges shown.
-- **AC2:** Frames cosmetic only.
-- **AC3:** Player picks which to show.
-- **AC4:** No paid badge that looks earned.
+- **AC1:** Earned badges show on the profile.
+- **AC2:** Frames are cosmetic only.
+- **AC3:** The player picks which badges and frame to show.
+- **AC4:** No paid frame looks like an earned badge.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Recognition for play.
 - `rank.ts` badges; profile screen.
 
 ## Telemetry
-—
+Badge and frame choices shown.
 
 ## Test plan
-- —
+- Server test: paid frames can't copy earned badge looks; badge hidden after moderation.
 
 ## Out of scope
 Achievements (PRG-004).
 
 ## Status
-🟡 Partly built — badges #57, #120. Badges exist; frames not yet.
+🟡 Partly built — Built: badges (#57, #120). Missing: frames.

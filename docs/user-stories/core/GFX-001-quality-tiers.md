@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 18 Graphics & performance | Lead | 1 | P0 | ✅ Built | — | T-24, D-65 |
+| 18 Graphics & performance | Lead | 1 | P0 | 🟡 Partly built | — | T-24, D-65 |
 
 ## Story
 As **a player**, I want **the game to pick the right quality for my phone**, so that **it runs smoothly**.
@@ -16,16 +16,16 @@ Indian phones range from budget to flagship.
 3. Automatic fallback if frames drop (D-65).
 
 ## Acceptance criteria
-- **AC1:** Three tiers.
-- **AC2:** Auto-detect.
-- **AC3:** Manual override.
-- **AC4:** Automatic fallback.
+- **AC1:** The game has Low, Medium and High tiers.
+- **AC2:** The tier is picked from RAM and GPU at first launch.
+- **AC3:** The player can override the tier in settings.
+- **AC4:** If frames stay below target, the game lowers detail by itself (D-65).
 
 ## Edge cases
 | Case | Handling |
 |---|---|
 | Unknown GPU | Middle tier |
-| Overheating | Drops a tier |
+| Overheating | Drops a tier (together with GFX-004 thermal response) |
 
 ## Safety, privacy & owner rules
 - D-65: full realism first, automatic fallback; same gameplay on every tier (fairness).
@@ -40,7 +40,7 @@ Tier distribution.
 - `test_graphics_audio.gd`.
 
 ## Out of scope
-—
+Per-setting graphics menus beyond the tier and a few toggles.
 
 ## Status
-✅ Built — #14
+🟡 Partly built — Built: Low/Medium/High picked from RAM/GPU, manual override, Compatibility renderer without Vulkan (#14, T-24). Missing: automatic fallback when frames drop during play (AC4), which D-65 (Confirmed) requires.

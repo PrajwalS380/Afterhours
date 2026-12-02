@@ -18,10 +18,10 @@ Faces are what people remember in dates and crews.
 3. Preview zooms to the face.
 
 ## Acceptance criteria
-- **AC1:** All listed sliders.
-- **AC2:** Stored compactly in the recipe (≤ 2 KB total).
-- **AC3:** Symmetric by default; small asymmetry allowed.
-- **AC4:** Works on every tier.
+- **AC1:** Every slider listed in the flow exists and changes the preview face.
+- **AC2:** The face part of the recipe keeps the whole recipe ≤ 2 KB.
+- **AC3:** Faces are symmetric unless the player moves an asymmetry slider.
+- **AC4:** The same recipe renders the same face on Low, Medium and High.
 
 ## Edge cases
 | Case | Handling |

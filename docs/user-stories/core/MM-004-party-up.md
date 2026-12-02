@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 07 Matchmaking & parties | Lead (app/game server) + Agent B (server) | 2 | P0 | ✅ Built | — | D-116 |
+| 07 Matchmaking & parties | Lead (app/game server) + Agent B (server) | 2 | P0 | 🟡 Partly built | — | D-116 |
 
 ## Story
 As **a player**, I want **to invite friends to a party**, so that **we can queue together**.
@@ -40,7 +40,7 @@ Party share of matches.
 - `test_party.gd`.
 
 ## Out of scope
-—
+Crew-wide queues (DR-015).
 
 ## Status
-✅ Built — #59, #77
+🟡 Partly built — Built: party invites from connections and recent teammates, ready check, leader queues (#59, #77). Missing: invites from the Afterparty and crew screens.

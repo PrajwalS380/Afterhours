@@ -18,10 +18,10 @@ Flagship.
 3. Paid infrastructure approved first.
 
 ## Acceptance criteria
-- **AC1:** Scales in steps.
-- **AC2:** Interest management.
-- **AC3:** Costs approved.
-- **AC4:** Frame budgets met.
+- **AC1:** Matches run at 32 players first, then 60, then 100, each step only after load tests pass.
+- **AC2:** Players only receive updates about things near them (interest management).
+- **AC3:** Each step's server cost is priced and approved first (D-02).
+- **AC4:** Frame budgets on mid-range phones are met at each size.
 
 ## Edge cases
 | Case | Handling |
@@ -37,13 +37,13 @@ Flagship.
 - Replaced by the Blackout event story DR-069 and sieges DR-052.
 
 ## Telemetry
-—
+See DR-069 and DR-052.
 
 ## Test plan
-- —
+- See the DR-069 and DR-052 test plan.
 
 ## Out of scope
-—
+Everything in DR-069 and DR-052, which replaces this story.
 
 ## Status
 ➡️ Replaced — DR-069 Blackout

@@ -15,19 +15,20 @@ Every hand and phone differs.
 2. 3 saved layouts; reset.
 
 ## Acceptance criteria
-- **AC1:** Drag/resize/opacity.
-- **AC2:** 3 layouts.
-- **AC3:** Reset.
-- **AC4:** Layouts sync across phones.
+- **AC1:** Every combat button can be dragged, resized and given its own opacity.
+- **AC2:** Three layouts can be saved and switched.
+- **AC3:** Reset puts every button back to the default layout.
+- **AC4:** Layouts are saved on the phone and survive app updates.
 
 ## Edge cases
 | Case | Handling |
 |---|---|
 | Button off screen | Clamped |
-| Overlap | Warning |
+| Overlap | Allowed; the player decides where buttons go |
 
 ## Safety, privacy & owner rules
-- —
+- Accessibility: every button can be resized and moved, which helps players with smaller or larger hands.
+- Layouts store no personal data.
 
 ## Tech notes
 - `game/ui/hud_editor.gd`, `hud_layouts.gd`, `touch_controls.gd`.
@@ -39,7 +40,7 @@ Custom layout share.
 - `test_hud_layouts.gd`, `test_touch_controls.gd`.
 
 ## Out of scope
-—
+Syncing layouts across phones; controller support; vehicle controls (added with SYS-W12).
 
 ## Status
 ✅ Built — #20

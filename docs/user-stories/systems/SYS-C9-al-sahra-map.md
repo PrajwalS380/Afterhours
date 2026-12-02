@@ -27,6 +27,7 @@ Al Sahra is the second island (DR-028…030). Its districts are what crews claim
 | Case | Handling |
 |---|---|
 | Vehicles stuck in dunes | Soft-sand zones are marked and recoverable |
+| Long sightlines across the desert hurt budget phones | View distance by tier; far players shown as markers (same rule as SYS-W3) |
 
 ## Safety, privacy & owner rules
 Respectful, fictional culture; no real religious sites as combat areas.

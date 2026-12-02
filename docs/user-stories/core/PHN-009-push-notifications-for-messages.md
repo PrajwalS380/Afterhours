@@ -16,10 +16,10 @@ Social apps need push.
 3. Per-category opt-in; quiet hours respected.
 
 ## Acceptance criteria
-- **AC1:** Push works with the app closed.
-- **AC2:** Lock-screen content hidden by default.
-- **AC3:** Per category.
-- **AC4:** Quiet hours.
+- **AC1:** Pushes arrive when the app is closed.
+- **AC2:** Message text is hidden on the lock screen by default.
+- **AC3:** Players choose which kinds of push they get.
+- **AC4:** No pushes are sent in quiet hours.
 
 ## Edge cases
 | Case | Handling |
@@ -41,7 +41,7 @@ Push opens.
 - Sender tests.
 
 ## Out of scope
-—
+Marketing pushes (only with the optional news consent, ACC-005).
 
 ## Status
-🟡 Partly built — push sender built switched off (B-37). Sender built and switched off; needs Firebase setup (owner).
+🟡 Partly built — Built: push sender, switched off (B-37). Missing: Firebase setup (owner) and switching it on.

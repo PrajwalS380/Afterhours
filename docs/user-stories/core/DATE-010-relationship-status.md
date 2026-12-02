@@ -17,10 +17,10 @@ Shared status.
 2. Private unless both choose to show.
 
 ## Acceptance criteria
-- **AC1:** Mutual only.
-- **AC2:** Private by default.
-- **AC3:** Either ends it.
-- **AC4:** Blocked ends it.
+- **AC1:** A status is set only when both agree.
+- **AC2:** The status is private unless both choose to show it.
+- **AC3:** Either can end the status at any time.
+- **AC4:** A block ends it.
 
 ## Edge cases
 | Case | Handling |
@@ -36,13 +36,13 @@ Shared status.
 - Replaced by DR-077 partner status.
 
 ## Telemetry
-—
+See DR-077.
 
 ## Test plan
-- —
+- See DR-077 test plan.
 
 ## Out of scope
-—
+Everything in DR-077, which replaces this story.
 
 ## Status
 ➡️ Replaced — DR-077 partner status

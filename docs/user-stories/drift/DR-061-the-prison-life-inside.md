@@ -56,7 +56,7 @@ setting with its own goals (time off, skills, contacts, the escape).
 - D-65: full realism first; automatic fallback.
 
 ## Tech notes
-- **Game (Lead):** `game/maps/prison_kalapur/`, prison interactables, guard bots (BotBrain profile), prison-token items.
+- **Game (Lead):** `game/scenes/prison_kalapur/`, prison interactables, guard bots (BotBrain profile), prison-token items.
 - **Server:** sentence timers (DR-062), skills (DR-020), reputation counters.
 
 ## Telemetry

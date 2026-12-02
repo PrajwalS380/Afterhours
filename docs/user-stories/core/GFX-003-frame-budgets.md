@@ -16,10 +16,10 @@ Frame drops lose fights.
 3. Device checks each release on real phones.
 
 ## Acceptance criteria
-- **AC1:** Targets met on reference devices.
-- **AC2:** CI perf check.
-- **AC3:** Overlay.
-- **AC4:** Release device check.
+- **AC1:** Low holds 30 fps, Medium 30 or 60, High 60 on the reference phones.
+- **AC2:** CI checks the simulation time per tick.
+- **AC3:** The in-game overlay shows FPS and frame time.
+- **AC4:** Each release is checked on at least one real phone per tier.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ FPS by tier/device.
 - Sim timing in CI.
 
 ## Out of scope
-—
+Device farm automation.
 
 ## Status
-🟡 Partly built — perf overlay #14; real-phone checks pending (D-20). Real mid-range phone checks pending.
+🟡 Partly built — Built: performance overlay (#14) and sim timing in CI. Missing: checks on real mid-range phones (D-20).

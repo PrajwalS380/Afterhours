@@ -17,10 +17,10 @@ Leavers ruin duos.
 4. The app shows the cooldown.
 
 ## Acceptance criteria
-- **AC1:** Escalating cooldowns.
-- **AC2:** Reconnect window 90 s.
-- **AC3:** Forgiveness rules.
-- **AC4:** Cooldown shown in the app.
+- **AC1:** Leaving or going AFK gives a warning, then cooldowns of 5, 15, 30 and 60 minutes.
+- **AC2:** Disconnects that reconnect within 90 s never count.
+- **AC3:** Strikes fade after 7 days and 5 clean matches forgive one.
+- **AC4:** The app shows how long a cooldown lasts.
 
 ## Edge cases
 | Case | Handling |
@@ -29,7 +29,7 @@ Leavers ruin duos.
 | Crash | Same as reconnect |
 
 ## Safety, privacy & owner rules
-- —
+- Penalties never apply to disconnects inside the 90 s window (mobile networks).
 
 ## Tech notes
 - `server/src/social/leaver.ts`, `game/net/match_report.gd`.
@@ -41,7 +41,7 @@ Leave rates.
 - Server tests; `test_match_report.gd`.
 
 ## Out of scope
-—
+Bans for toxic behaviour (SAF-010).
 
 ## Status
 ✅ Built — #83, #87, #92

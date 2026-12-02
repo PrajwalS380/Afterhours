@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 03 Safety & moderation | Lead | 2 | P0 | ✅ Built | — | — |
+| 03 Safety & moderation | Lead | 2 | P0 | 🟡 Partly built | — | — |
 
 ## Story
 As **a player**, I want **short, clear community rules**, so that **I know what's allowed**.
@@ -43,4 +43,4 @@ Rule views.
 Safety center (SAF-015).
 
 ## Status
-✅ Built — guidelines in `game/data/legal_texts.gd`, accepted at consent
+🟡 Partly built — Built: guidelines in `game/data/legal_texts.gd`, shown and accepted at consent (#46). Missing: a link in settings and showing them again before Open to Dating.

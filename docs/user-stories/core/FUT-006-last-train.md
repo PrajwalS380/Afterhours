@@ -35,13 +35,13 @@ Signature set piece.
 - Uses SYS-W11 train.
 
 ## Telemetry
-—
+Train match plays, falls off the train, extraction by station.
 
 ## Test plan
 - Moving-platform netcode test.
 
 ## Out of scope
-—
+Train traffic in the open city (SYS-W11).
 
 ## Status
 ⬜ Not started — Stage 6

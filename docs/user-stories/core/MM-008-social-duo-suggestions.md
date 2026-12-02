@@ -15,10 +15,10 @@ Soft social matchmaking without forcing it.
 2. Never longer waits than normal bands.
 
 ## Acceptance criteria
-- **AC1:** Soft preference only.
-- **AC2:** Never increases wait.
-- **AC3:** Two-way preference match required.
-- **AC4:** Partners seated together (done).
+- **AC1:** The preference only applies when both are Open to Dating and match each other's preferences.
+- **AC2:** It never makes the wait longer than normal.
+- **AC3:** It is a soft preference, never a guarantee.
+- **AC4:** Blocked players are never paired.
 
 ## Edge cases
 | Case | Handling |
@@ -39,7 +39,7 @@ Pairs from suggestions → connections.
 - Pairing tests.
 
 ## Out of scope
-—
+Matching on looks or photos (never).
 
 ## Status
-🟡 Partly built — partners seated together #73. Partners seated together done; Chemistry preference not yet.
+🟡 Partly built — Built: partners seated together (#73). Missing: the Chemistry-based soft preference.

@@ -16,10 +16,10 @@ Realism and skill.
 3. All numbers in data files.
 
 ## Acceptance criteria
-- **AC1:** Multipliers per zone.
-- **AC2:** Armour levels 1–3.
-- **AC3:** Tunable via `.tres`.
-- **AC4:** Same on server and offline.
+- **AC1:** Head, torso and limb hits use separate damage multipliers.
+- **AC2:** Armour levels 1, 2 and 3 each reduce damage by their configured amount.
+- **AC3:** Changing a weapon `.tres` value changes damage without code changes.
+- **AC4:** The same shot deals the same damage offline and on the server.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ TTK per weapon.
 - `test_weapons.gd`.
 
 ## Out of scope
-—
+Vehicle damage (SYS-W12); environmental damage such as falls, fire and lava (DR-027, DR-037).
 
 ## Status
 ✅ Built — #9, #11

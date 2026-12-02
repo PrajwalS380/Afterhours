@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 08 Combat & movement | Lead | 1 | P0 | ✅ Built | — | — |
+| 08 Combat & movement | Lead | 1 | P0 | 🟡 Partly built | — | — |
 
 ## Story
 As **a player**, I want **a quick inventory**, so that **I can manage loot fast on a phone**.
@@ -16,10 +16,10 @@ Phone screens and time pressure.
 3. Swipe-to-drop and inventory screen.
 
 ## Acceptance criteria
-- **AC1:** Auto-pickup.
-- **AC2:** Limits.
-- **AC3:** Swipe-to-drop.
-- **AC4:** Inventory screen.
+- **AC1:** Walking over ammo and meds picks them up when there is room.
+- **AC2:** Slot and carry limits from data are enforced.
+- **AC3:** Swiping an item off the inventory drops it on the ground.
+- **AC4:** An inventory screen shows every carried item and can be opened in one tap.
 
 ## Edge cases
 | Case | Handling |
@@ -34,13 +34,13 @@ Phone screens and time pressure.
 - `inventory.gd`, `combat_hud.gd`.
 
 ## Telemetry
-—
+Time with the inventory open per match; drop/swap actions; full-inventory moments.
 
 ## Test plan
 - `test_items.gd`.
 
 ## Out of scope
-—
+Crafting; camp storage (DR-026).
 
 ## Status
-✅ Built — #11. Swipe-to-drop and full inventory screen remain.
+🟡 Partly built — Built: auto-pickup, slot/carry limits, PICK UP button (#11). Missing: swipe-to-drop and the inventory screen.

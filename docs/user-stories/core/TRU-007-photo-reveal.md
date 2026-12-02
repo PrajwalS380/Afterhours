@@ -16,10 +16,10 @@ Natural next step before meeting.
 3. Viewer blocks screenshots (FLAG_SECURE).
 
 ## Acceptance criteria
-- **AC1:** Both verified.
-- **AC2:** Photo moderated.
-- **AC3:** Screenshot blocked in viewer.
-- **AC4:** Removed on lowering/block/deletion.
+- **AC1:** Both players must be verified.
+- **AC2:** Every photo is moderated before it is shown.
+- **AC3:** Screenshots are blocked in the photo viewer.
+- **AC4:** Photos are removed when the level is lowered, on block and on account deletion.
 
 ## Edge cases
 | Case | Handling |
@@ -36,13 +36,13 @@ Natural next step before meeting.
 - File storage + moderation (new); `reveal_screen.gd`.
 
 ## Telemetry
-—
+Photo reveals and moderation rejections (counts only).
 
 ## Test plan
 - Moderation pipeline tests.
 
 ## Out of scope
-—
+Video (PHN-006).
 
 ## Status
-🟡 Partly built — photo reveal screen; photo checks pending SAF-008. Reveal screen exists; photo storage/moderation not built (owner decision, may cost).
+🟡 Partly built — Built: reveal screen. Missing: photo storage and moderation (owner decision, may cost).

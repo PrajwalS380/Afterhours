@@ -15,10 +15,10 @@ Cosmetic revenue.
 2. Free spots stay fully usable.
 
 ## Acceptance criteria
-- **AC1:** Cosmetic only.
-- **AC2:** Free spots usable.
-- **AC3:** Both see each other's cosmetics.
-- **AC4:** No pressure prompts.
+- **AC1:** Themes and couple outfits are cosmetic only.
+- **AC2:** Every date spot works fully without buying anything.
+- **AC3:** Both partners see each other's cosmetics.
+- **AC4:** The game never pushes the other partner to buy.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,14 @@ Cosmetic revenue.
 - Store items.
 
 ## Telemetry
-—
+Theme and couple-outfit purchases; dates using free vs paid themes.
 
 ## Test plan
-- —
+- Free spots fully usable without any purchase (test).
+- Each partner keeps own items after a breakup.
 
 ## Out of scope
-—
+Date spots themselves (DATE-002, DATE-006).
 
 ## Status
 ⬜ Not started — Stage 5

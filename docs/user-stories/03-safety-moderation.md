@@ -5,7 +5,7 @@ Each story is a full file in [core/](core/) (same template as the Drift stories:
 | ID | Title | P | Stage | Status |
 |---|---|---|---|---|
 | [SAF-001](core/SAF-001-block.md) | Block | P0 | 2 | ✅ |
-| [SAF-002](core/SAF-002-mute.md) | Mute | P0 | 2 | ✅ |
+| [SAF-002](core/SAF-002-mute.md) | Mute | P0 | 2 | 🟡 |
 | [SAF-003](core/SAF-003-report.md) | Report | P0 | 2 | ✅ |
 | [SAF-004](core/SAF-004-chat-filter.md) | Chat filter | P0 | 2 | ✅ |
 | [SAF-005](core/SAF-005-contact-detail-shield.md) | Contact-detail shield | P0 | 3 | ✅ |
@@ -17,6 +17,6 @@ Each story is a full file in [core/](core/) (same template as the Drift stories:
 | [SAF-011](core/SAF-011-appeals.md) | Appeals | P1 | 4 | ✅ |
 | [SAF-012](core/SAF-012-grievance-officer-timelines.md) | Grievance officer & timelines | P0 | 5 | 🟡 |
 | [SAF-013](core/SAF-013-underage-report-fast-path.md) | Underage report fast path | P0 | 3 | ✅ |
-| [SAF-014](core/SAF-014-community-guidelines.md) | Community guidelines | P0 | 2 | ✅ |
+| [SAF-014](core/SAF-014-community-guidelines.md) | Community guidelines | P0 | 2 | 🟡 |
 | [SAF-015](core/SAF-015-safety-center.md) | Safety center | P1 | 3 | ⬜ |
 | [SAF-016](core/SAF-016-cheat-detection.md) | Cheat detection | P1 | 4 | 🟡 |

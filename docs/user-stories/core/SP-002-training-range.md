@@ -16,10 +16,10 @@ Skill practice.
 3. All weapons and attachments; SET panel.
 
 ## Acceptance criteria
-- **AC1:** All weapons and attachments.
-- **AC2:** Moving targets.
-- **AC3:** Distance markers.
-- **AC4:** DPS readout.
+- **AC1:** Every weapon and attachment can be tried.
+- **AC2:** Some targets move.
+- **AC3:** Distance markers are visible.
+- **AC4:** The HUD shows damage per second.
 
 ## Edge cases
 | Case | Handling |
@@ -28,7 +28,7 @@ Skill practice.
 | Weak phone | Low tier |
 
 ## Safety, privacy & owner rules
-- —
+- No personal data involved; settings stay on the phone or in the player's own account.
 
 ## Tech notes
 - `game/scenes/training/training_range.gd`, `game/actors/target_dummy.gd`.
@@ -40,7 +40,7 @@ Range time.
 - `test_shooting.gd`.
 
 ## Out of scope
-—
+Moving-target courses with scores (Case Files cover timed play).
 
 ## Status
 ✅ Built — #8

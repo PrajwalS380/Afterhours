@@ -15,10 +15,10 @@ Global expansion.
 2. The server only ever stores coin amounts, never prices, so nothing changes on our side.
 
 ## Acceptance criteria
-- **AC1:** Templates.
-- **AC2:** Server stores coin amounts, not prices.
-- **AC3:** Tested in sandbox.
-- **AC4:** Owner approves.
+- **AC1:** Prices per country come from Play Console templates.
+- **AC2:** The server stores coin amounts, never prices.
+- **AC3:** Sandbox purchases in two countries credit the same coins.
+- **AC4:** The owner approves the templates.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Global expansion.
 - Play Console.
 
 ## Telemetry
-—
+Purchases by country (when outside India).
 
 ## Test plan
-- —
+- Sandbox purchases in two countries credit the same coins.
 
 ## Out of scope
-—
+Prices for India (set at G4).
 
 ## Status
 ⬜ Not started — Stage 6

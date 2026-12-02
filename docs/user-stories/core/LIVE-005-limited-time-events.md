@@ -15,10 +15,10 @@ Variety.
 2. Lobby banner.
 
 ## Acceptance criteria
-- **AC1:** Schedule.
-- **AC2:** Modifiers.
-- **AC3:** Cosmetic rewards.
-- **AC4:** Banner.
+- **AC1:** Events start and end on their scheduled times.
+- **AC2:** Events can change match modifiers.
+- **AC3:** Event rewards are cosmetic.
+- **AC4:** A lobby banner shows running events.
 
 ## Edge cases
 | Case | Handling |
@@ -39,7 +39,7 @@ Participation.
 - `test_events.gd`.
 
 ## Out of scope
-—
+World event calendar (DR-068).
 
 ## Status
 ✅ Built — #100

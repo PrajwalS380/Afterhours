@@ -15,10 +15,10 @@ Names are personal data.
 2. Shown only at Level 2+.
 
 ## Acceptance criteria
-- **AC1:** Separate field.
-- **AC2:** Level 2+ only.
-- **AC3:** Hidden again on lowering.
-- **AC4:** Text safety on the name.
+- **AC1:** The first name is a separate field from the username.
+- **AC2:** It shows only at reveal level 2 or higher.
+- **AC3:** Lowering the level hides it again.
+- **AC4:** The name passes text safety.
 
 ## Edge cases
 | Case | Handling |
@@ -34,13 +34,13 @@ Names are personal data.
 - `reveal.ts` (`identity_set`).
 
 ## Telemetry
-—
+Share of Level 2 pairs that set a first name.
 
 ## Test plan
 - Server tests.
 
 ## Out of scope
-—
+Surnames (never asked).
 
 ## Status
 ✅ Built — #65

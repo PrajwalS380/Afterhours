@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 07 Matchmaking & parties | Lead (app/game server) + Agent B (server) | 2 | P0 | ✅ Built | — | T-38 |
+| 07 Matchmaking & parties | Lead (app/game server) + Agent B (server) | 2 | P0 | 🟡 Partly built | — | T-38 |
 
 ## Story
 As **a player**, I want **opponents near my skill**, so that **matches are fair and fun**.
@@ -28,7 +28,7 @@ Stomps make new players quit.
 | Few players online | Bots fill |
 
 ## Safety, privacy & owner rules
-- —
+- MMR is hidden and never shown or sold (PRG-006).
 
 ## Tech notes
 - `matchmaking.ts`, `server/src/social/progress.ts`.
@@ -43,4 +43,4 @@ MMR spread per match, wait times.
 Ranked (MM-011).
 
 ## Status
-✅ Built — hidden MMR #56 + fair queue #73
+🟡 Partly built — Built: hidden MMR (#56) and widening bands 0/30/60/90 s (#73). Missing: the newcomer pool for the first ~10 matches.

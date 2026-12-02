@@ -15,10 +15,10 @@ Product health.
 2. Simple dashboard viewable on the phone (admin screen).
 
 ## Acceptance criteria
-- **AC1:** D1/D7/D30.
-- **AC2:** Funnels.
-- **AC3:** Free/self-hosted.
-- **AC4:** Phone-viewable.
+- **AC1:** The dashboard shows D1, D7 and D30 retention.
+- **AC2:** It shows the onboarding funnel.
+- **AC3:** It runs on free or our own tools.
+- **AC4:** The owner can read it on a phone.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Product health.
 - `server/src/social/retention.ts`; admin screen.
 
 ## Telemetry
-—
+This story is the dashboard.
 
 ## Test plan
 - Server tests.
 
 ## Out of scope
-—
+Third-party analytics SDKs.
 
 ## Status
-🟡 Partly built — retention counters on the server. Counters exist; dashboard not yet.
+🟡 Partly built — Built: retention counters on the server. Missing: the dashboard.

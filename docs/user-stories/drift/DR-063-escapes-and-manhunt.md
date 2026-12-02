@@ -32,7 +32,7 @@ varied, and must not become a nightly routine.
 - **AC4:** The breakout runs on the Job engine with inside and outside teams in one match.
 - **AC5:** Escaped prisoners get the manhunt Heat level and a bounty (DR-017); the manhunt event appears for on-duty police.
 - **AC6:** A failed escape adds 10 min but never exceeds the sentence cap (DR-062).
-- **AC7:** Guard bribery uses in-game money with a chance of being reported.
+- **AC7:** Guard bribery uses in-game money; whether the guard reports it is decided by visible rules (guard type, prison alert level) shown before paying, never by a random roll (D-93, same rule as DR-017).
 - **AC8:** Jail time and escape don't pause war score (DR-053).
 - **AC9:** Full realism on strong phones; automatic fallback (D-65).
 

@@ -15,10 +15,10 @@ Reversible consent.
 2. Access removed at once on the other device, silently.
 
 ## Acceptance criteria
-- **AC1:** Immediate.
-- **AC2:** Silent.
-- **AC3:** Cached data cleared.
-- **AC4:** Works offline-first.
+- **AC1:** Lowering a reveal takes effect at once.
+- **AC2:** The other person is not told.
+- **AC3:** Cached revealed data is cleared on the other phone.
+- **AC4:** If the other phone is offline, access is removed on its next sync.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ Lowering events.
 - Server tests.
 
 ## Out of scope
-—
+Undoing screenshots taken by the other person (impossible; warned before reveals).
 
 ## Status
 ✅ Built — #65

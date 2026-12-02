@@ -16,10 +16,10 @@ Draw calls and triangles are the phone bottleneck.
 3. Occluders in maps; draw-call budgets per tier.
 
 ## Acceptance criteria
-- **AC1:** LODs auto-generated.
-- **AC2:** Occluders.
-- **AC3:** Draw-call budgets.
-- **AC4:** Streaming (SYS-W3).
+- **AC1:** Real meshes get LODs automatically during import or CI.
+- **AC2:** Maps have occluders that hide what can't be seen.
+- **AC3:** Each tier has a draw-call budget checked by a test.
+- **AC4:** Big maps load in parts (SYS-W3).
 
 ## Edge cases
 | Case | Handling |
@@ -43,4 +43,4 @@ Draw calls.
 Streaming (SYS-W3).
 
 ## Status
-🟡 Partly built — culling #14; streaming in SYS-W3
+🟡 Partly built — Built: tiered fade distances and batching on map pieces (#14). Missing: auto-generated LODs, occluders and per-tier draw-call budgets for real meshes; streaming is SYS-W3.

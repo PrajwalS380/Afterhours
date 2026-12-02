@@ -17,10 +17,10 @@ Big maps and chases.
 2. Same command model (T-19).
 
 ## Acceptance criteria
-- **AC1:** Cars, bikes, boats.
-- **AC2:** T-19.
-- **AC3:** Server-authoritative.
-- **AC4:** Fictional models.
+- **AC1:** Players can drive cars and bikes; boats follow.
+- **AC2:** Vehicles use the same InputCommand path (T-19).
+- **AC3:** Vehicle state is decided by the server.
+- **AC4:** All vehicles use fictional names and shapes.
 
 ## Edge cases
 | Case | Handling |
@@ -36,13 +36,13 @@ Big maps and chases.
 - Replaced by SYS-W12 vehicles and SYS-D3 boats.
 
 ## Telemetry
-—
+See SYS-W12 and SYS-D3.
 
 ## Test plan
-- —
+- See the SYS-W12 and SYS-D3 test plan.
 
 ## Out of scope
-—
+Everything in SYS-W12 and SYS-D3, which replaces this story.
 
 ## Status
 ➡️ Replaced — SYS-W12 vehicles

@@ -16,10 +16,10 @@ Tactical depth.
 3. Bots lob frags.
 
 ## Acceptance criteria
-- **AC1:** Frag, smoke, flash (done); breach charge.
-- **AC2:** Arc preview.
-- **AC3:** Server effects.
-- **AC4:** Bots use them.
+- **AC1:** Frag, smoke and flash grenades can be found and thrown.
+- **AC2:** Holding the throw button shows the arc; releasing throws along it.
+- **AC3:** Explosion damage, smoke cover and flash blinding are decided by the server.
+- **AC4:** Bots throw frags in fights.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ Throwable use.
 - `test_throwables.gd`.
 
 ## Out of scope
-—
+Breach charges, which are added with the heist match (DR-016 loud entry); drones (DR-028).
 
 ## Status
 ✅ Built — #102, #104, #105

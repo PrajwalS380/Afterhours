@@ -16,19 +16,19 @@ Fair matchmaking.
 3. Used by matchmaking (`socMmrOf`).
 
 ## Acceptance criteria
-- **AC1:** Separate from XP.
-- **AC2:** Hidden.
-- **AC3:** Updates each match.
-- **AC4:** Used by MM-002.
+- **AC1:** MMR is separate from XP.
+- **AC2:** MMR is never shown to players.
+- **AC3:** MMR updates after every match.
+- **AC4:** Matchmaking uses it (MM-002).
 
 ## Edge cases
 | Case | Handling |
 |---|---|
-| New player | Starting MMR + newcomer pool |
+| New player | Starting MMR; the newcomer pool comes with MM-002 |
 | Party | Weighted |
 
 ## Safety, privacy & owner rules
-- —
+- Never shown to players, never sold, never affected by purchases.
 
 ## Tech notes
 - `progress.ts`.
@@ -40,7 +40,7 @@ MMR distribution.
 - Server tests.
 
 ## Out of scope
-—
+Visible ranks (PRG-007).
 
 ## Status
 ✅ Built — #56

@@ -16,10 +16,10 @@ Missed requests break social loops.
 3. Push notifications opt-in per category (sender built, off).
 
 ## Acceptance criteria
-- **AC1:** Grouped notifications.
-- **AC2:** Unread counts.
-- **AC3:** Tap → target screen.
-- **AC4:** Push per category, opt-in.
+- **AC1:** Notifications are grouped by kind.
+- **AC2:** The lobby shows the unread count.
+- **AC3:** Tapping a notification opens the right screen.
+- **AC4:** Push notifications can be switched on per category.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ Open rates.
 - `test_alerts.gd`.
 
 ## Out of scope
-—
+Push delivery (PHN-009).
 
 ## Status
 ✅ Built — #54, #60

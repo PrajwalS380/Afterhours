@@ -40,7 +40,7 @@ Extraction rate.
 - `last_call_sim` with `--allow-wipe`.
 
 ## Out of scope
-—
+Clue securing on extraction (SYS-M3).
 
 ## Status
 ✅ Built — #12

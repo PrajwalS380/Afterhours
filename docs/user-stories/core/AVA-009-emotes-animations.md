@@ -43,4 +43,4 @@ Emote use.
 Paired date emotes (DATE-007).
 
 ## Status
-🟡 Partly built — afterparty emotes #93. Afterparty emotes exist; full set and animations with SYS-W15.
+🟡 Partly built — Built: Afterparty emotes (#93). Missing: the full emote set with animations (SYS-W15).

@@ -29,7 +29,7 @@ agree to.
    - **Sign** by drawing a short stroke with a finger on the signature line (or one tap on "Sign" for accessibility).
 3. **The mirror: your character.** A cracked bathroom mirror, a flickering bulb; the caller: *"They know your face.
    Change it."* Two choices:
-   - **Use my face:** the camera opens; on-device analysis creates **3–5 realistic looks**; the player picks one and
+   - **Use my face** (P1: Stage A can ship with presets only, review §4.5): the camera opens; on-device analysis creates **3–5 realistic looks**; the player picks one and
      edits it. The photo never leaves the phone (DR-006).
    - **Start from a stranger:** 12 realistic presets across skin tones, body types and styles (Indian street, college,
      office, traditional, workwear…).

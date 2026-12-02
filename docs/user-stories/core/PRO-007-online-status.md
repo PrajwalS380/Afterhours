@@ -34,13 +34,13 @@ Control over presence.
 - `profile.ts` presence; lobby.
 
 ## Telemetry
-—
+Status split (online/away/invisible).
 
 ## Test plan
 - Server tests.
 
 ## Out of scope
-—
+Location of any kind (never).
 
 ## Status
 ✅ Built — #33, #44

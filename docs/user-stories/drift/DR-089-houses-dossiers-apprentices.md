@@ -32,6 +32,7 @@ Legacy keeps veterans engaged and gives the Last Job its data.
 | Case | Handling |
 |---|---|
 | Player wants to hide a character's past | Dossier private |
+| Two players want the same House name | First claim wins; text safety and suggestions like usernames |
 
 ## Safety, privacy & owner rules
 - Privacy controls.

@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 02 Onboarding & account | Lead | 2 | P0 | ✅ Built | — | D-46, D-66 |
+| 02 Onboarding & account | Lead | 2 | P0 | 🟡 Partly built | — | D-46, D-66 |
 
 ## Story
 As **a new player**, I want **a guided first session**, so that **I learn the basics and play a real match quickly**.
@@ -44,4 +44,4 @@ Funnel per step, time to first real match.
 The Drift onboarding (DR-004, DR-007 … DR-009) replaces this flow later.
 
 ## Status
-✅ Built — #46, #58; becomes DR-004
+🟡 Partly built — Built: age → consent → username order (#46) and the 8-step tutorial with "Play vs bots" (#58). Missing: the intro step, tutorial replay from settings, and the first-online-match prompt.

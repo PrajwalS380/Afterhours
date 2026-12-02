@@ -43,4 +43,4 @@ Integrity failures, sign-out-everywhere use.
 Two-step verification.
 
 ## Status
-🟡 Partly built — Google account linking #111; no 2-step yet. Google linking done; integrity and session list not yet.
+🟡 Partly built — Built: Google account linking (#111). Missing: Play Integrity check and the session list with "sign out everywhere".

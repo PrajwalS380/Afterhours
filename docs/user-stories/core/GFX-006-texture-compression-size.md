@@ -16,10 +16,10 @@ Data costs.
 3. Base APK < 150 MB (OPS-012 packs).
 
 ## Acceptance criteria
-- **AC1:** Compression on all textures.
-- **AC2:** Per-tier sizes.
-- **AC3:** APK < 150 MB.
-- **AC4:** Import settings checked in CI.
+- **AC1:** Every texture uses VRAM compression with mipmaps.
+- **AC2:** Each tier loads textures at its own size.
+- **AC3:** The base APK is under 150 MB.
+- **AC4:** CI checks import settings.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ APK size.
 - APK size check; import-settings check.
 
 ## Out of scope
-—
+Download packs (OPS-012).
 
 ## Status
-🟡 Partly built — VRAM compression + mipmaps fixed for CC0 textures (#193)
+🟡 Partly built — Built: VRAM compression + mipmaps for CC0 textures (#193). Missing: per-tier texture sizes and a CI check of import settings and APK size.

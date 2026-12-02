@@ -33,6 +33,7 @@ tries with honest, small feedback keep it fair.
 - **AC6:** Rewards are XP and cosmetics/coins from the existing ledger only; never real money; capped per day for
   Case Files (SP-005 style caps).
 - **AC7:** Blocked players are never placed in the same group; a removed member can't accuse for the group.
+- **AC8:** Anti-copying: when several groups share a case (Clue Hunt, SYS-M4), a group earns solve rewards only if its own board holds at least `minClues` secured clues, so an answer passed on in chat gives nothing.
 
 ## Edge cases
 | Case | Handling |

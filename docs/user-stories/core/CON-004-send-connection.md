@@ -40,7 +40,7 @@ Requests, accept rate.
 - `test_people_screens.gd`.
 
 ## Out of scope
-—
+Crew invites (DR-014); date invites (DATE-001).
 
 ## Status
 ✅ Built — #45, #51

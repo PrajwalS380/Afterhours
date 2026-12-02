@@ -44,4 +44,4 @@ Complaints, time to resolve.
 Legal advice itself.
 
 ## Status
-🟡 Partly built — grievance tracking #97; officer appointment is an owner/legal task. The officer and timelines are owner/legal tasks.
+🟡 Partly built — Built: grievance tracking (#97). Missing: appointing the officer and confirming timelines (owner/legal).

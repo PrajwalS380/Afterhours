@@ -15,10 +15,10 @@ Trust and audit.
 2. No client-side balance changes.
 
 ## Acceptance criteria
-- **AC1:** Reason, source, time on every entry.
-- **AC2:** Server-only writes.
-- **AC3:** `wallet_get`.
-- **AC4:** Integer amounts.
+- **AC1:** Every coin change records reason, source and time.
+- **AC2:** Only server code can change balances.
+- **AC3:** `wallet_get` returns the balance.
+- **AC4:** All amounts are whole numbers.
 
 ## Edge cases
 | Case | Handling |

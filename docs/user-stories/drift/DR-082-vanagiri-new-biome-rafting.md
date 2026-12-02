@@ -51,7 +51,7 @@ vertical canyons, water), and new lives give veterans fresh mastery goals.
 
 ## Tech notes
 - **Game (Lead):** river current field, raft vehicle, jungle kit and regions, tracking view, light aircraft
-  (`game/vehicles/plane.gd`), rope bridge props.
+  (`game/actors/vehicles/plane.gd`), rope bridge props.
 - **Server:** Chain type and carry-over (DR-083/084).
 
 ## Telemetry

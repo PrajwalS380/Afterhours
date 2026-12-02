@@ -15,10 +15,10 @@ Live game needs a news surface.
 2. No app update needed.
 
 ## Acceptance criteria
-- **AC1:** Server-driven content.
-- **AC2:** Banner in lobby.
-- **AC3:** Translated.
-- **AC4:** Dismissable.
+- **AC1:** Event cards come from the server; no app update is needed.
+- **AC2:** A banner in the lobby shows the current event.
+- **AC3:** All text is translated.
+- **AC4:** The player can dismiss a card.
 
 ## Edge cases
 | Case | Handling |
@@ -27,7 +27,7 @@ Live game needs a news surface.
 | Expired event | Removed automatically |
 
 ## Safety, privacy & owner rules
-- —
+- Event text is ours (templates), never player text.
 
 ## Tech notes
 - `server/src/social/events.ts`, `events_screen.gd`.
@@ -42,4 +42,4 @@ Card taps.
 Kalapur Times (DR-012).
 
 ## Status
-🟡 Partly built — events banner #100. Events banner done; full board not yet.
+🟡 Partly built — Built: events banner (#100). Missing: the full news board.

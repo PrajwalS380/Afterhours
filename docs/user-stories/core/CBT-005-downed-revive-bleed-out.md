@@ -17,10 +17,10 @@ Duo bond is the social core.
 4. Team wipe when both are down.
 
 ## Acceptance criteria
-- **AC1:** Timings as listed.
-- **AC2:** Contextual REVIVE button.
-- **AC3:** Team wipe rule.
-- **AC4:** Same rules for bots.
+- **AC1:** At 0 HP a player is downed and can crawl; after 30 s without revive they are out.
+- **AC2:** Holding REVIVE next to a downed partner for 5 s brings them back.
+- **AC3:** When both duo members are down or out, the duo is wiped.
+- **AC4:** Bots follow the same downed, revive and bleed-out rules.
 
 ## Edge cases
 | Case | Handling |
@@ -41,7 +41,7 @@ Revives per match.
 - `test_vitals.gd`.
 
 ## Out of scope
-—
+Payphone Rescue after a wipe (LC-009); medic life abilities (DR-020).
 
 ## Status
 ✅ Built — #10

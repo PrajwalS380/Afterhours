@@ -15,16 +15,16 @@ Removes awkwardness.
 2. Either can skip a card.
 
 ## Acceptance criteria
-- **AC1:** Decks by reveal level.
-- **AC2:** Skip any card.
-- **AC3:** Translated.
-- **AC4:** No sexual content.
+- **AC1:** Cards come from 3 decks that open with the pair's reveal level.
+- **AC2:** Either person can skip any card.
+- **AC3:** All cards are translated.
+- **AC4:** No card has sexual content.
 
 ## Edge cases
 | Case | Handling |
 |---|---|
 | Card repeats | Rotation |
-| Uncomfortable card | Skip + feedback |
+| Uncomfortable card | Either person skips it; no reason is asked |
 
 ## Safety, privacy & owner rules
 - 18+ only; all user text through `safetyCheck`; every action between two players checks `isBlocked`.
@@ -40,7 +40,7 @@ Skip rate per card.
 - Server tests.
 
 ## Out of scope
-—
+Player-written cards.
 
 ## Status
 ✅ Built — #66

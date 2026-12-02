@@ -17,10 +17,10 @@ Communication-based co-op for pairs.
 2. Both must act together at key moments (two keys).
 
 ## Acceptance criteria
-- **AC1:** Asymmetric roles.
-- **AC2:** Two-key moments.
-- **AC3:** Either can quit.
-- **AC4:** Pair-only.
+- **AC1:** One partner sees information (maps, codes) the other can't; the other acts in the world.
+- **AC2:** Key moments need both partners to act within a few seconds of each other.
+- **AC3:** Either partner can quit at any time without penalty.
+- **AC4:** Only connected pairs can start these missions.
 
 ## Edge cases
 | Case | Handling |
@@ -36,13 +36,13 @@ Communication-based co-op for pairs.
 - Replaced by duo missions and the two-key vault (DR-076, DR-077).
 
 ## Telemetry
-—
+See DR-076 and DR-077.
 
 ## Test plan
-- —
+- See the DR-076 and DR-077 test plan.
 
 ## Out of scope
-—
+Everything in DR-076 and DR-077, which replaces this story.
 
 ## Status
 ➡️ Replaced — DR-076/077 duo missions, two-key vault

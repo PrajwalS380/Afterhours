@@ -15,10 +15,10 @@ Convenience for players who dress for the moment.
 2. Switch from the lobby or hideout wardrobe.
 
 ## Acceptance criteria
-- **AC1:** 3 free slots.
-- **AC2:** More slots only as cosmetic convenience (never power).
-- **AC3:** Switching is instant.
-- **AC4:** Slots sync across phones.
+- **AC1:** Players have 3 outfit slots for free.
+- **AC2:** Extra slots, if offered, are cosmetic convenience only.
+- **AC3:** Switching to a saved outfit takes one tap and applies at once.
+- **AC4:** Saved outfits are kept on the account and appear on a new phone after sign-in.
 
 ## Edge cases
 | Case | Handling |

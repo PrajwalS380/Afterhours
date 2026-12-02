@@ -15,10 +15,10 @@ Consent and comfort.
 2. Decline looks like no answer; expires after 72 h; 30-day re-request cooldown.
 
 ## Acceptance criteria
-- **AC1:** Silent decline.
-- **AC2:** 72 h expiry.
-- **AC3:** 30-day cooldown.
-- **AC4:** No notification on decline.
+- **AC1:** Declining looks exactly like not answering to the sender.
+- **AC2:** Unanswered requests expire after 72 hours.
+- **AC3:** A declined sender can't ask again for 30 days.
+- **AC4:** No notification is ever sent about a decline.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Consent and comfort.
 - `connections.ts`.
 
 ## Telemetry
-—
+Accept / decline / expire split; time to answer.
 
 ## Test plan
 - Server tests.
 
 ## Out of scope
-—
+Notifications for declined requests (never).
 
 ## Status
 ✅ Built — #36, #45

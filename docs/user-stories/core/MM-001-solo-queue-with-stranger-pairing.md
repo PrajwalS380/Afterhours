@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 07 Matchmaking & parties | Lead (app/game server) + Agent B (server) | 2 | P0 | ✅ Built | — | D-116, T-38 |
+| 07 Matchmaking & parties | Lead (app/game server) + Agent B (server) | 2 | P0 | 🟡 Partly built | — | D-116, T-38 |
 
 ## Story
 As **a solo player**, I want **to be paired with a stranger as my duo partner**, so that **I can meet new people through play**.
@@ -43,4 +43,4 @@ Pair wait time, pair quality (play again rate).
 Social suggestions (MM-008).
 
 ## Status
-✅ Built — #73
+🟡 Partly built — Built: `formDuos()` pairs solos by MMR band widening with wait, never pairing blocked players; pairs seated together (#59, #73). Missing: level band, ping/region, language and discovery-mode preferences.

@@ -39,7 +39,7 @@ Corrections per minute.
 - `test_netcode.gd`; `net_match_smoke.sh`.
 
 ## Out of scope
-—
+Vehicle prediction (SYS-W12) and server-side hit decisions (CBT-003).
 
 ## Status
 ✅ Built — #15, #16

@@ -28,7 +28,7 @@ As **a player on a cheap phone**, I want **avatars not to slow my game**, so tha
 | Very cheap phone | Impostor characters far away |
 
 ## Safety, privacy & owner rules
-- —
+- No effect on gameplay: LODs change looks only, never hitboxes or visibility rules (fairness).
 
 ## Tech notes
 - `game/art/characters/stand_in_human.gd` (2 draw calls now).
@@ -43,4 +43,4 @@ Frame time with N characters.
 Realistic avatars (SYS-W15) must keep this budget.
 
 ## Status
-🟡 Partly built — stand-in people 2 draw calls #28; real avatars in SYS-W15. Stand-ins meet it; realistic avatars must too.
+🟡 Partly built — Built: stand-in people at 2 draw calls (#28). Missing: the same budget for realistic avatars (SYS-W15).

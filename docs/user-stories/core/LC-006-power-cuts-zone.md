@@ -16,10 +16,10 @@ The "zone" of LAST CALL.
 3. Docks, metro and rooftops never cut.
 
 ## Acceptance criteria
-- **AC1:** Warning 60 s before.
-- **AC2:** Drain in dark sectors.
-- **AC3:** Never-cut list.
-- **AC4:** Lighting goes dark visibly.
+- **AC1:** Each power cut is announced 60 s before it happens.
+- **AC2:** Players in a dark sector lose 1.5 HP per second.
+- **AC3:** The docks, metro and rooftops are never cut.
+- **AC4:** Cut sectors go visibly dark.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ Deaths by blackout.
 - Rules tests; sim.
 
 ## Out of scope
-—
+Weather (SYS-C4).
 
 ## Status
 ✅ Built — #12

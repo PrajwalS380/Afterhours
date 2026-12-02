@@ -15,10 +15,10 @@ Warmth without sexual content.
 2. Can be turned off any time.
 
 ## Acceptance criteria
-- **AC1:** Both must enable.
-- **AC2:** Off any time.
-- **AC3:** No sexual animations.
-- **AC4:** Not in public spaces without both enabled.
+- **AC1:** Gentle interactions only start when both partners have switched them on.
+- **AC2:** Either partner can switch them off at any time and they stop at once.
+- **AC3:** There are no sexual animations.
+- **AC4:** They never play in public spaces unless both switched them on.
 
 ## Edge cases
 | Case | Handling |
@@ -34,13 +34,13 @@ Warmth without sexual content.
 - Paired animations.
 
 ## Telemetry
-—
+Share of dates where both enable gentle interactions; how often it is switched off mid-date.
 
 ## Test plan
 - Consent test.
 
 ## Out of scope
-—
+Any sexual content (never).
 
 ## Status
 ⬜ Not started — Stage 4

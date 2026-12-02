@@ -17,10 +17,10 @@ Variety and realism.
 2. Tier-appropriate effects.
 
 ## Acceptance criteria
-- **AC1:** Synced.
-- **AC2:** Tiered.
-- **AC3:** Same gameplay on all tiers.
-- **AC4:** Seeded per match.
+- **AC1:** Weather is the same for every player in a match.
+- **AC2:** Each tier shows effects it can afford.
+- **AC3:** Gameplay effects are the same on every tier.
+- **AC4:** The weather is picked from the match seed.
 
 ## Edge cases
 | Case | Handling |
@@ -35,13 +35,13 @@ Variety and realism.
 - Replaced by SYS-C4 weather engine.
 
 ## Telemetry
-—
+See SYS-C4.
 
 ## Test plan
-- —
+- See the SYS-C4 test plan.
 
 ## Out of scope
-—
+Everything in SYS-C4, which replaces this story.
 
 ## Status
 ➡️ Replaced — SYS-C4 weather engine

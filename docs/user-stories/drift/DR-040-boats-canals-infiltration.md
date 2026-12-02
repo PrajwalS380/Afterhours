@@ -61,7 +61,7 @@ Port Verona's identity is water and intrigue. Boats change chases and fights; di
 - D-65: full realism first; automatic fallback.
 
 ## Tech notes
-- **Game (Lead):** boat vehicles (`game/vehicles/boat.gd`), lock and tide objects, `SuspicionSystem` on the server,
+- **Game (Lead):** boat vehicles (`game/actors/vehicles/boat.gd`), lock and tide objects, `SuspicionSystem` on the server,
   palace maps with restricted zones, NPC guest crowd using the crowd system (W11).
 - **Server:** family and faction links (DR-041), clue content (DR-042).
 

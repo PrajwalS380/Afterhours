@@ -70,7 +70,7 @@ as the match goes on.
 
 ## Tech notes
 - **Server/game (Lead):** `game/modes/job/` with `job_rules.gd` (stage machine), `job_config.gd` (tuning as data, like
-  `last_call_config.gd`), map `game/maps/glass_towers/` (Stage A greybox, later realism pass).
+  `last_call_config.gd`), map `game/scenes/glass_towers/` (same layout rule as SYS-W4) (Stage A greybox, later realism pass).
 - **Protocol:** stage changes and objective states in the snapshot; loot bag ownership server-side.
 - **Bots:** BotBrain profiles for guards and AI police.
 - **Reports:** match report extended with per-role stats → Nakama (built report path).

@@ -16,10 +16,10 @@ Gate G1.
 3. Owner decides; recorded in decisions.md.
 
 ## Acceptance criteria
-- **AC1:** Captures from low/mid/high.
-- **AC2:** References compared.
-- **AC3:** Decision recorded.
-- **AC4:** Repeatable test.
+- **AC1:** Look-test captures exist for low, mid and high phones.
+- **AC2:** Captures are compared with the target references.
+- **AC3:** The owner's decision is recorded in decisions.md.
+- **AC4:** The test can be run again on any build.
 
 ## Edge cases
 | Case | Handling |
@@ -34,13 +34,13 @@ Gate G1.
 - `game/scenes/look_test/`, `art_corner/`, `hero_docks/`.
 
 ## Telemetry
-—
+Look-test results per tier (FPS, 1 % low, draw calls) recorded with the decision.
 
 ## Test plan
 - `test_look_test.gd`.
 
 ## Out of scope
-—
+Engine change (only if G1 fails).
 
 ## Status
-🟡 Partly built — look test #21, #22; owner G1 decision pending (D-43). Owner G1 decision pending.
+🟡 Partly built — Built: look test and art corner (#21, #22). Missing: the owner's G1 decision (D-43).

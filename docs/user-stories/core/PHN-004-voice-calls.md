@@ -16,10 +16,10 @@ Voice deepens connection.
 3. Do Not Disturb and in-match status respected.
 
 ## Acceptance criteria
-- **AC1:** Works on 4G.
-- **AC2:** Controls as listed.
-- **AC3:** DND respected.
-- **AC4:** Cost approved (self-host on our server).
+- **AC1:** Calls work on a normal 4G connection.
+- **AC2:** Mute, speaker, hang up, report and block are on the call screen.
+- **AC3:** Calls are refused during do-not-disturb or quiet hours.
+- **AC4:** The voice server cost is approved first.
 
 ## Edge cases
 | Case | Handling |

@@ -15,10 +15,10 @@ Keeps the duo together.
 2. Leave match button.
 
 ## Acceptance criteria
-- **AC1:** Partner then killer.
-- **AC2:** Leave button.
-- **AC3:** Afterparty from results.
-- **AC4:** No info leaks to the living.
+- **AC1:** After elimination the camera follows the partner; if the partner is out, the killer.
+- **AC2:** A Leave match button is shown once the player is out.
+- **AC3:** At the end of an online match the results lead to the Afterparty.
+- **AC4:** A spectator's actions never send any information to living players.
 
 ## Edge cases
 | Case | Handling |
@@ -27,7 +27,7 @@ Keeps the duo together.
 | Match ends | Results |
 
 ## Safety, privacy & owner rules
-- —
+- Spectators see only their squad's and killer's view; no information is sent back to living players (no ghosting).
 
 ## Tech notes
 - `camera_rig.gd`, `combat_hud.gd`.
@@ -39,7 +39,7 @@ Spectate time.
 - `test_spectate.gd`.
 
 ## Out of scope
-—
+Watching other people's matches as a show (D-94: no passive content).
 
 ## Status
 ✅ Built — #107

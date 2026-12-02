@@ -15,10 +15,10 @@ Loot depth.
 2. Auto-attach to compatible weapons.
 
 ## Acceptance criteria
-- **AC1:** Listed attachments.
-- **AC2:** Found only in matches.
-- **AC3:** Compatibility rules.
-- **AC4:** Server-authoritative.
+- **AC1:** Red dot, 2×, 4×, compensator, grip and extended mag exist as loot.
+- **AC2:** Attachments are only found during matches (never sold).
+- **AC3:** An attachment only fits weapons that list it as compatible.
+- **AC4:** Attaching and detaching is decided by the server.
 
 ## Edge cases
 | Case | Handling |
@@ -39,7 +39,7 @@ Attachment use.
 - `test_attachments.gd`.
 
 ## Out of scope
-—
+Weapon skins (cosmetic store, ECO-005); attachment crafting.
 
 ## Status
 ✅ Built — #106

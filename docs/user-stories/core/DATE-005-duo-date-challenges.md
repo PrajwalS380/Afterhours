@@ -15,10 +15,10 @@ Play-first dating.
 2. Shared score.
 
 ## Acceptance criteria
-- **AC1:** Three challenges.
-- **AC2:** Shared score.
-- **AC3:** Either can quit.
-- **AC4:** No gambling.
+- **AC1:** An escape room for two, a range duel and a co-op puzzle are available on dates.
+- **AC2:** Both partners share one score.
+- **AC3:** Either partner can quit a challenge at any time.
+- **AC4:** No challenge involves betting or chance rewards.
 
 ## Edge cases
 | Case | Handling |
@@ -34,7 +34,7 @@ Play-first dating.
 - Date challenge scenes.
 
 ## Telemetry
-—
+Challenge plays per date; completion; quits.
 
 ## Test plan
 - Scene tests.

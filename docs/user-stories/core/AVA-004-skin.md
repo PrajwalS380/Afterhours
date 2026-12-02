@@ -44,4 +44,4 @@ Tone distribution.
 Tattoos (later cosmetics).
 
 ## Status
-🟡 Partly built — skin tones in quick avatar #47. Quick avatar has skin tones; realistic skin comes with SYS-W15.
+🟡 Partly built — Built: skin tones in the quick avatar (#47). Missing: realistic skin and detail toggles (SYS-W15).

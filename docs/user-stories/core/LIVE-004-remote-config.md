@@ -15,10 +15,10 @@ Speed.
 2. Admins change it with `config_set` and undo with `config_rollback`; the last 10 versions are kept.
 
 ## Acceptance criteria
-- **AC1:** Versioned.
-- **AC2:** Rollback.
-- **AC3:** Admin only.
-- **AC4:** Client caches safely.
+- **AC1:** Each config change gets a version number.
+- **AC2:** Admins can roll back to any of the last 10 versions.
+- **AC3:** Only admins can change config.
+- **AC4:** The app keeps the last good config when offline.
 
 ## Edge cases
 | Case | Handling |
@@ -27,19 +27,19 @@ Speed.
 | Client offline | Last good config |
 
 ## Safety, privacy & owner rules
-- —
+- Only admins (AH_ADMIN_IDS) can change config; every change is logged.
 
 ## Tech notes
 - `liveops.ts`, `live_ops.gd`.
 
 ## Telemetry
-—
+Config changes and rollbacks (audit log).
 
 ## Test plan
 - `test_live_ops.gd`.
 
 ## Out of scope
-—
+Feature flags (LIVE-007).
 
 ## Status
 ✅ Built — #62, #76

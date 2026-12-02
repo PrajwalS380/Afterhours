@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 02 Onboarding & account | Lead (app) + Agent B (server) | 3 | P0 | ✅ Built | — | D-109 |
+| 02 Onboarding & account | Lead (app) + Agent B (server) | 3 | P0 | 🟡 Partly built | — | D-109 |
 
 ## Story
 As **a player**, I want **to delete my account and data**, so that **I control my information**.
@@ -44,4 +44,4 @@ Deletions per week (count only).
 Data export (ACC-010).
 
 ## Status
-✅ Built — #39
+🟡 Partly built — Built: in-app deletion, server side (#39) and confirmation screen. Missing: the web deletion page for the store listing (AC3).

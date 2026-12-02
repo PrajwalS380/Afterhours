@@ -15,10 +15,10 @@ Chemistry (TRU-003) needs evidence.
 2. The match report sends them to Nakama for ticket-verified players.
 
 ## Acceptance criteria
-- **AC1:** All listed events counted.
-- **AC2:** Only for real players.
-- **AC3:** Sent in the match report.
-- **AC4:** No chat content.
+- **AC1:** The match report counts revives, rescues, shared vaults, trade kills, pings followed, time near each other and joint extraction for each duo.
+- **AC2:** Only real, ticket-verified players get these counts.
+- **AC3:** The counts reach Nakama in the end-of-match report.
+- **AC4:** The report never includes chat text.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Chemistry (TRU-003) needs evidence.
 - `game/net/match_report.gd`, `server/src/social/trust.ts`.
 
 ## Telemetry
-—
+Events per match by type (to tune Chemistry).
 
 ## Test plan
 - `test_match_report.gd`.
 
 ## Out of scope
-—
+The Chemistry formula itself (TRU-003).
 
 ## Status
 ✅ Built — match report + Chemistry #38, #42

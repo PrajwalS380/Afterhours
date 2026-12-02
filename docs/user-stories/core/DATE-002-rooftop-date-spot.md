@@ -17,10 +17,10 @@ First date spot; realism showcase.
 4. End date always visible.
 
 ## Acceptance criteria
-- **AC1:** Private for two.
-- **AC2:** Listed interactions.
-- **AC3:** End date visible at all times.
-- **AC4:** Realistic at all tiers.
+- **AC1:** Only the two invited players can enter the rooftop instance.
+- **AC2:** They can sit, walk, use emotes and text chat; voice if both are Level 2.
+- **AC3:** "End date" is visible on screen at every moment.
+- **AC4:** The rooftop meets the realism bar on every tier.
 
 ## Edge cases
 | Case | Handling |

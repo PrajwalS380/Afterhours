@@ -43,4 +43,4 @@ Guest → account conversion.
 Guest online play.
 
 ## Status
-🟡 Partly built — Training Range and Bot Practice work before sign-in; no guest account. Training works before sign-in; a formal guest account arrives with DR-002.
+🟡 Partly built — Built: Training Range and Bot Practice work before sign-in. Missing: a guest account that carries progress over (DR-002).

@@ -13,7 +13,7 @@ Moving victims off-platform is the first step in most scams and harassment.
 ## Detailed flow
 1. `text_safety.ts` detects digit patterns, spaced numbers, emails and handle formats.
 2. Detected parts show as "contact info hidden" until Trust/Reveal allows sharing (PHN-007).
-3. The sender sees a short note that contact details are hidden for safety.
+3. The sender sees their own words; only readers get the hidden version (`server/src/social/chat.ts`).
 
 ## Acceptance criteria
 - **AC1:** Detects obfuscated numbers, emails and handles.
