@@ -204,6 +204,7 @@ Status key:
 | G4 | Monetization on | After retention data from closed beta | Price points, membership, store live. |
 
 ## Change history
+- 2026-12-02 — Vision §18 Steps 1–8 deepened (systems, branches, edge cases, measures) at the owner's request; D-64 … D-72 stay Open.
 - 2026-12-02 — D-68 … D-72 opened: player experience Steps 4–8 (vision §18).
 - 2026-12-02 — D-67 opened: the first night as the tutorial inside the story (vision §18, Step 3).
 - 2026-12-02 — D-66 opened: "Enter the Night" onboarding inside the world (vision §18, Step 2).
