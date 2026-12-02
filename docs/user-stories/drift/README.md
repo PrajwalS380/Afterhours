@@ -124,9 +124,9 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 28 Second Chain | DR-082 | Vanagiri: a new biome, rafting the gorge and new lives | Lead | ✅ |
 | | DR-083 | Chain types and the Drift vote | Agent B | ⏳ |
 | | DR-084 | Chain carry-over and the seeded cipher language | Agent B | ⏳ |
-| 29 League | DR-085 | League ruleset matches and referee tools | Lead | ⏳ |
+| 29 League | DR-085 | League ruleset matches and referee tools | Lead | ✅ |
 | | DR-086 | Ladders, ratings and qualifiers | Agent B | ⏳ |
-| | DR-087 | Heist Race and Mystery Race | Lead | ⏳ |
+| | DR-087 | Heist Race and Mystery Race | Lead | ✅ |
 | 30 Legend | DR-088 | The Last Job | Lead | ⏳ |
 | | DR-089 | Houses, dossiers and apprentices | Agent B | ⏳ |
 | | DR-090 | Iron Worlds and retired legends as mentors | Agent B | ⏳ |
