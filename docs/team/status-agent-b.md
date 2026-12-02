@@ -13,6 +13,32 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-008 Tutorial progress, rewards and Meera's state (Round 8, Stage A)
+- **Done** (PR #{n}): `server/src/social/tutorial.ts`.
+  - `tutorial_checkpoint {id, data?: {time_s, deaths, revive_s, noticed_number}, replay?, device_id?}`
+    → `{checkpoint, done, rewards | "none", meera: {flags}, seed, case_id, container, finished, device_limited?}`.
+  - `tutorial_state` → the same, plus `clues: [{clueId, kind, spawnTag, text}]` for DR-009 (no answer, no rules).
+  - Storage `tutorial/state` (player-owned, server-only) and `tutorial_devices/<hash>`.
+- **Rules as built:**
+  - AC1: idempotent. AC2: forward-only order; a later checkpoint implies the earlier ones.
+  - AC3: rewards once per account, with ledger reason `tutorial`. AC4: private Memory Book entry at dawn.
+  - AC5: Meera flags, server-only. AC6: the seed comes from the install seed (DR-002); the first-night case is
+    `mehra_ledger` in mode `first_night` (SYS-M1/M2), and SYS-M6 accusations work on it.
+  - AC7: resume. AC8: replay → `rewards: "none"`, nothing changes. AC9: per-device limit for 24 h (keyed hash of the
+    device id).
+  - Account deletion removes `tutorial/state`.
+- **Tests** (`server/test/social_tutorial.test.js`, 8 tests): every AC plus telemetry.
+- **Decision proposed (Recommended):** D-159.
+- **For the Lead (game client):**
+  1. DR-001 window number and DR-009 container number: please use the same formula, `"3-" + (10 + seed mod 90)`,
+     where seed = the first 8 hex digits of the install seed. `tutorial_state.container` gives it.
+  2. Send `device_id` with checkpoints (AC9). The decode puzzle reads the clue texts from `tutorial_state.clues`.
+- **Questions:**
+  1. AC9 says "cosmetic rewards only once per device". I also hold back the tutorial **coins** for a second account,
+     since coins farm more easily than a skin. OK?
+  2. AC6 returns the seed to the app, as the story asks. The builder never ships in the app, so the answer stays on the
+     server. OK?
+
 ## 2026-12-02 — DR-006 Character record (Round 8, Stage A)
 - **Done** (PR #{n}): `server/src/social/appearance.ts`.
   - `appearance_set {record}` → `{ok, version, next_face_edit_at, migrated?}`.
