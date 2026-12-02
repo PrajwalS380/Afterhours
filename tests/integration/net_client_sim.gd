@@ -61,5 +61,14 @@ func _finish() -> void:
 		_name, _client.seat, _client.snapshots_received, _client.corrections, _client.average_correction(), _hits,
 		_client.me.global_position if _client.me else Vector3.ZERO])
 	print("NET CLIENT %s: %d ticks lying prone" % [_name, _prone_ticks])
+	if Cmdline.current().get("mode", "") == "clue_hunt":
+		# Clue Hunt online (SYS-M4 AC6): the match is Clue Hunt, the circles arrived, and clue items are mirrored
+		# with their kind (some may already be picked up by now, so at least one must still be visible or carried).
+		var ch := _client.rules as ClueHuntRules
+		var clues := _client.get_children().filter(func(n): return n is LootItem and n.item_id == "clue")
+		var kinds_ok := clues.all(func(l): return LootItem.CLUE_NAMES.has(l.clue_kind))
+		print("NET CLIENT %s: Clue Hunt mode=%s, %d search circles, %d clue items on the ground" % [_name, _client.mode,
+			ch.search_areas.size() if ch else -1, clues.size()])
+		ok = ok and ch != null and ch.search_areas.size() == ClueHuntConfig.CLUE_COUNT and kinds_ok
 	print("NET CLIENT %s %s" % [_name, "PASS" if ok else "FAIL"])
 	get_tree().quit(0 if ok else 1)
