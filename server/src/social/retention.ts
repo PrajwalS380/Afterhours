@@ -1,6 +1,6 @@
 // Data retention and clean-up (Agent B task B-28, DPDP / privacy notice). Decision D-138.
 //
-//   maintenance_run {step?, cursor?, pages?: 1…20} → {step, cursor, done, checked, changed, deleted}   (admins)
+//   maintenance_run {step?, cursor?, pages?: 1…20} → {step, cursor, done, checked, changed, deleted}   (admins, or the dev server's nightly cron with the http key: H-5)
 //   Each call handles up to `pages` pages of 100 objects, then returns where to continue: call again with the
 //   returned {step, cursor} until done is true. A full run never times out, and running it twice is harmless.
 //
@@ -138,7 +138,9 @@ function socRetainPage(nk: nkruntime.Nakama, step: string, cursor: string, now: 
 }
 
 function rpcMaintenanceRun(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const admin = socRequireAdmin(ctx, nk);
+  // H-5: the dev server's nightly cron calls this with Nakama's runtime http key (server to server: no user, and the
+  // key never leaves the server). Players can't call an RPC without a session, so no user id means the http key.
+  const admin = ctx.userId ? socRequireAdmin(ctx, nk) : "cron";
   const req = parseJson(payload);
   let step = RET_STEPS.indexOf(String(req.step || "")) >= 0 ? String(req.step) : RET_STEPS[0];
   let cursor = String(req.cursor || "");

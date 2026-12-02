@@ -13,6 +13,10 @@ Template:
 
 ---
 
+## 2026-12-02 — H-5 Nightly clean-up by the server's cron
+- **Done** (PR #126). `maintenance_run` now also accepts a caller with no user (the runtime http key), audited as `cron`; admins are unchanged and players are still refused.
+- **Cron call:** `POST /v2/rpc/maintenance_run?http_key=<key>&unwrap` with body `{"step": "", "cursor": "", "pages": 20}`, then repeat with the returned `step`/`cursor` until `done` is true. Each answer is `{step, cursor, done, checked, changed, deleted}`.
+
 ## 2026-12-02 — H-4 Lead messages in Hindi and Hinglish
 - **Done** (PR #125). All 13 listed messages now have Hindi and Hinglish in `SOC_MESSAGES`.
 - The drift test now also scans the Lead's `server/src/*.ts`.
