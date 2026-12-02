@@ -36,7 +36,7 @@ Priority: **P0** must-have for its stage · **P1** should-have · **P2** later i
 
 ## Index
 
-Status: ✅ written. **All 90 are written** (2026-12-02). The Lead wrote its 45 and also drafted Agent B's 45 from the briefs so the set is complete; Agent B owns its 45: it reviews, refines and builds them (Round 6).
+Status: ✅ written. Review: [../REVIEW-2026-12.md](../REVIEW-2026-12.md). **All 90 are written** (2026-12-02). The Lead wrote its 45 and also drafted Agent B's 45 from the briefs so the set is complete; Agent B owns its 45: it reviews, refines and builds them (Round 6).
 
 | Step | ID | Title | Owner | Status |
 |---|---|---|---|---|
