@@ -5,7 +5,9 @@
 //   username_check {name}           → {available, reason?, message?}
 //   username_set {name}             → {ok, username, next_change_at?}
 //   profile_get {user_id?}          → own profile (no user_id), or {found: false} / another player's public profile
-//   profile_update {avatar_id?, vibe?, favorite_mode?} → {ok, profile}
+//   profile_update {avatar_id?, vibe?, favorite_mode?, bio?, frame?, badges?} → {ok, profile}
+//       bio: ≤ 150 characters through text safety; contact details, slurs or anything flagged are refused (PRO-002).
+//       vibe: up to 5 tags. frame: a frame you own (store / events) or "". badges: up to 3 badges you EARNED (PRO-008).
 //   privacy_get                     → {online_status, crew, match_history, connection_requests}
 //   privacy_set {…same fields…}     → {ok, privacy}
 //   presence_update {status}        → {ok}   status: online | in_match | away | invisible
@@ -28,7 +30,12 @@ const RESERVED_CONTAINS = ["admin", "moderator", "afterhours", "official", "supp
 const RESERVED_EXACT = ["mod", "gm", "dev", "developer", "help", "safety", "team", "root", "null", "undefined",
   "you", "partner", "bot", "player", "anonymous"];
 
-const VIBES = ["chill", "tryhard", "night owl", "talker"];   // PRO-002 examples; fixed list, no free text
+// PRO-002: up to 5 tags from a fixed list (no free text).
+const VIBES = ["chill", "tryhard", "night owl", "talker", "quiet", "strategist", "medic", "driver", "sniper", "funny",
+  "competitive", "casual", "explorer", "early bird", "story lover", "mic on", "mic off"];
+const VIBES_MAX = 5;
+const BIO_MAX = 150;
+const PROFILE_EDITS_PER_DAY = 30;
 const MODES = ["last_call"];
 const VISIBILITY = ["everyone", "connections", "nobody"];
 const REQUESTS_FROM = ["everyone", "played_with", "nobody"];
@@ -271,6 +278,9 @@ function socPublicProfile(userId: string, p: { [key: string]: any }): { [key: st
     favorite_mode: String(p.favoriteMode || ""),
     level: Number(p.level || 1),
     joined: socFormatDay(Number(p.joinedAt || 0)),
+    bio: String(p.bio || ""),
+    frame: String(p.frame || ""),
+    badges: socIsArray(p.badges) ? p.badges : [],
   };
 }
 
@@ -332,11 +342,35 @@ function rpcProfileUpdate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   if (String(profile.username || "") === "") {
     throw socError("Pick a username first.", 7);
   }
+  const allowed = ["avatar_id", "vibe", "favorite_mode", "bio", "frame", "badges"];
   for (const field in req) {
-    if (field !== "avatar_id" && field !== "vibe" && field !== "favorite_mode") {
-      // Real name, photo, age, city, bio … are not part of a Stage 2 profile (Slow Reveal, Stage 3).
+    if (allowed.indexOf(field) < 0) {
+      // Real name, photo, age, city … are not part of the profile (Slow Reveal, Stage 3).
       throw socError("Unknown profile field: " + String(field).substring(0, 32), 3);
     }
+  }
+  socRateLimit(nk, me, "profile_update", PROFILE_EDITS_PER_DAY, SOC_DAY_MS, "Too many changes today. Try again tomorrow.");   // PRO-002 AC4
+  if (req.bio !== undefined) {
+    const bio = String(req.bio).replace(/\s+/g, " ").trim();
+    if (bio.length > BIO_MAX) {
+      throw socError("Keep your bio to 150 characters.", 3);
+    }
+    if (bio !== "") {
+      const r = safetyCheck(bio, { shieldContacts: true, filter: "strict" });
+      if (r.contactHidden) {
+        throw socError("No phone numbers, links or handles in your bio.", 3);
+      }
+      if (r.masked.length > 0 || r.review.length > 0 || r.scam.length > 0) {
+        throw socError("That bio isn't allowed. Try different words.", 3);
+      }
+    }
+    profile.bio = bio;
+  }
+  if (req.frame !== undefined) {
+    profile.frame = socFrameCheck(nk, me, String(req.frame));
+  }
+  if (req.badges !== undefined) {
+    profile.badges = socBadgesCheck(nk, me, req.badges);
   }
   if (req.avatar_id !== undefined) {
     const avatar = String(req.avatar_id);
@@ -346,8 +380,8 @@ function rpcProfileUpdate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
     profile.avatarId = avatar;
   }
   if (req.vibe !== undefined) {
-    if (!socIsArray(req.vibe) || req.vibe.length > 3) {
-      throw socError("Pick up to 3 vibe tags.", 3);
+    if (!socIsArray(req.vibe) || req.vibe.length > VIBES_MAX) {
+      throw socError("Pick up to 5 vibe tags.", 3);
     }
     const vibe: string[] = [];
     for (let i = 0; i < req.vibe.length; i++) {

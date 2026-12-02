@@ -222,6 +222,8 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // CON-002 / CON-003: paired emotes and the rematch vote in the Afterparty (social/afterparty.ts)
   initializer.registerRpc("afterparty_accept", rpcAfterpartyAccept);
   initializer.registerRpc("afterparty_rematch", rpcAfterpartyRematch);
+  // PRO-008: earned badges and frames (social/badges.ts)
+  initializer.registerRpc("badges_list", rpcBadgesList);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

@@ -13,6 +13,29 @@ Template:
 
 ---
 
+## 2026-12-02 — PRO-002 / PRO-006 / TRU-004 / PRO-008 Profile expression (Round 9)
+- **Done** (PR #220): `profile.ts`, `memories.ts`, new `badges.ts`, plus `rank.ts`, `recent.ts` and `discovery.ts`.
+  - PRO-002: `profile_update {bio}` takes up to 150 characters through the strict filter. Contact details, slurs or
+    anything flagged are refused. Vibe tags go up to 5 (list of 17). 30 edits a day. Bio is shown on `profile_get`
+    and Discover.
+  - PRO-006: each shared match in `memory_book` has a `highlight`. The book still needs the connection, so it
+    disappears when the connection is removed.
+  - TRU-004:
+    - milestone steps come from remote config `milestones: {chemistry, matches, extractions, wins}`;
+    - new: wins together (1st place as teammates), counted once per match;
+    - each milestone adds a Memory Book entry and a cosmetic duo badge `duo_<kind>_<step>`; `memory_book.badges`
+      shows them to the pair only.
+  - PRO-008: `badges_list`; `profile_update {badges, frame}`.
+    - Badges must be earned (`socBadgeGrant`), at most 3 shown; season rank Silver and up grants `badge_<season>_<tier>`.
+    - Frames must be owned. A frame id or name with badge-like words is refused, and a test checks the store catalog.
+- **Tests** (`server/test/social_profile_expression.test.js`, 6 tests). The profile and discovery tests were updated:
+  bio is now allowed, up to 5 tags, and Discover shows bio/frame/badges.
+- **Decision proposed (Recommended):** D-163.
+- **For the Lead:** profile and Discover cards: show the bio, up to 3 badges and the frame (drawn differently from
+  badges). Memory Book: the highlight per shared match and the duo badges.
+- **Question:** PRG-004 achievements (next task) will grant `badge_…` ids through `socBadgeGrant`. Should every
+  achievement give a badge, or only some?
+
 ## 2026-12-02 — MM-004 / CON-002 / CON-003 Invites, paired emotes, rematch (Round 9)
 - **Done** (PR #219): `server/src/social/party.ts` and `afterparty.ts`.
   - MM-004: `party_invite {target, match_id?}` also accepts crewmates, and people in the same Afterparty room (pass

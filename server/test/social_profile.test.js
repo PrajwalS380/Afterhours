@@ -179,11 +179,11 @@ test("Nakama's own account API can't change username, display name, avatar URL o
 
 test("profile_update needs a username and only takes Stage 2-safe fields", () => {
   assert.throws(() => call("profile_update", D, { avatar_id: "mask_01" }), /username first/);
-  for (const field of ["real_name", "photo", "age", "city", "phone", "bio", "level"]) {
+  for (const field of ["real_name", "photo", "age", "city", "phone", "level"]) {
     assert.throws(() => call("profile_update", A, { [field]: "x" }), /Unknown profile field/, field);
   }
   assert.throws(() => call("profile_update", A, { avatar_id: "https://x.com/me.jpg" }), /Unknown avatar/);
-  assert.throws(() => call("profile_update", A, { vibe: ["chill", "tryhard", "talker", "night owl"] }), /up to 3/);
+  assert.throws(() => call("profile_update", A, { vibe: ["chill", "tryhard", "talker", "night owl", "quiet", "medic"] }), /up to 5/);
   assert.throws(() => call("profile_update", A, { vibe: ["my insta is x"] }), /Unknown vibe/);
   assert.throws(() => call("profile_update", A, { favorite_mode: "dating" }), /Unknown mode/);
   const r = call("profile_update", A, { avatar_id: "mask_01", vibe: ["chill", "chill", "night owl"], favorite_mode: "last_call" });
