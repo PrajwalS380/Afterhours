@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 25 — Press, rumours and fame | Agent B | B–C | P1 | World event log W14, DR-073, DR-075 | D-91 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** the tip feed and fame work without pirate radio; DR-075 (Stage C) plugs in later.
+
 > Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
 > it reviews and refines it (Round 6), then builds it.
 

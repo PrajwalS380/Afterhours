@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 23 — City-wide war nights | Agent B | B–C | P1 | World service W1, DR-067, DR-069, DR-029 | D-89 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** district states work in Stage B without land claims; DR-029 (Stage C) adds claim-related states later.
+
 > Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
 > it reviews and refines it (Round 6), then builds it.
 

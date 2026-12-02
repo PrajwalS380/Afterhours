@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 5 — Finding your crew | Lead | A (HQ scene) → B (persistent, raidable) | P0 | Crews (built), DR-014 (offers/trial), DR-018 (crew bank), W1 World service (Stage B), evidence board M5 | D-69, D-65, D-94 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Stage A cut:** the crew HQ is a scene used for planning and practice; nothing is persisted between nights except what crews.ts already stores. Upgrades and defence (W1, DR-018 bank) come in Stage B.
+
 ## Story
 As a **crew member**, I want **our HQ to be a real place in Kalapur with an armoury, a workbench, an evidence wall and a
 planning table that we upgrade together and must defend**, so that **the crew feels like a home base with stakes, not

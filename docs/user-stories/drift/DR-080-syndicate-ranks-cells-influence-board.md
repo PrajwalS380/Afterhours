@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 27 — The Syndicate career | Agent B | C–D | P1 | DR-041, DR-079, DR-039, World service W1 | D-95 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** cells and influence work in Stage C without family reputation; DR-041 (Stage D) adds it later.
+
 > Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
 > it reviews and refines it (Round 6), then builds it.
 

@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 27 — The Syndicate career | Lead | C (ranks 1–3) → D (Board) | P1 | DR-080 (ranks, cells, influence, Board), DR-041 (hidden faction), DR-064 (Insider UI patterns), Job engine DR-016, DR-039 (squads) | D-95, D-94 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** ranks 1–3 (Stage C) work without the hidden faction; DR-041 (Stage D) adds it later.
+
 ## Story
 As a **player who secretly joined the Syndicate**, I want **a codename, test missions, a hidden cell of agents and a
 city-scale operation planner where I send agents and Syndicate squads against the World**, so that **playing the

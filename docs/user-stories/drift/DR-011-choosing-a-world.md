@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 4 — The live city | Agent B | B (Worlds); A uses one World | P0 | World service W1, connections (built), DR-010 | D-68, D-53 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Moved to Stage B:** World cards need the World service (W1), which is the first recurring cost. Nothing in Stage A depends on this story.
+
 > Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
 > it reviews and refines it (Round 6), then builds it.
 

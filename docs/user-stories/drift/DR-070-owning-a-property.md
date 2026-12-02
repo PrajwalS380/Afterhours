@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 24 — Businesses | Lead | B | P1 | DR-071 (business service), DR-072 (economy monitor), DR-058 (police raids), Job engine DR-016, caravans DR-030 | D-90, D-93, D-94, D-65 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** properties work on one island in Stage B; carry-over between islands (DR-030) is added in Stage C.
+
 ## Story
 As a **player who buys a garage, a restaurant or a security firm**, I want **to fortify the property, run its daily loop
 through action (supply runs, repairs, protection jobs) and defend it when the police raid the back room or rivals attack**,

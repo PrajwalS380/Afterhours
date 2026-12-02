@@ -548,5 +548,17 @@ the template and **a brief for each of your 45 stories** are in `docs/user-stori
 ## Read: the Realism Book (2026-12-02)
 `docs/realism-plan.md` and `docs/realism-book/` (100 chapters, written part by part). Read the chapters that touch your systems: 5, 6, 7, 81, 93–97. Each chapter names the server or simulation parts you own.
 
+## Round 7 · Stage A A1: the case engine (owner confirmed D-50, D-51, D-52, D-63 on 2026-12-02)
+Build **SYS-M1, SYS-M2, SYS-M6** (`docs/user-stories/systems/`). The Lead drafted them; refine them in place first
+if something is wrong (say so in your status file), then build.
+- **Paths:** new folder `server/src/mystery/` (yours), tests in `server/test/mystery_*.test.js`. RPCs go in the
+  AGENT B BLOCK of `InitModule` as top-level named functions.
+- **Done means:** 1,000+ seeds × 3 templates pass the checker in CI; payload-scan test proves the truth never leaves
+  the server; accusation attempts/cooldowns/idempotent rewards tested.
+- **Then:** SYS-M5 board storage (`server/src/mystery/board.ts`) and SYS-M7 case serving + caps.
+- **Hand-off to the Lead:** the match server needs `mystery_clue_drops {caseId}` → `[{clueId, kind, spawnTag}]` and
+  accepts `clue_secured {clueId, groupId}` in the match report. Agree the shape in your status file before coding.
+- **Order:** this round comes **before** B-34 … B-39 and after Round 6.
+
 ---
 *More tasks will be added here by the Lead.*

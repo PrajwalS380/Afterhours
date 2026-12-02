@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 23 — City-wide war nights | Lead | B (Blackout) → C (Grand Run, Purge) → D (Flood) | P1 | DR-068 (calendar, district states), DR-019 (races), DR-039 (Syndicate squads), water D2, power cuts (built) | D-89, D-94, D-65 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** the Blackout (Stage B) uses current bots; Syndicate squads (DR-039, Stage C) are added later.
+
 ## Story
 As a **player in a living city**, I want **city-wide event nights (an illegal race through every district, a 40-minute
 blackout when every vault is vulnerable, a monsoon flood, and a Syndicate Purge that takes districts)**, so that
