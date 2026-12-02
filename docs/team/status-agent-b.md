@@ -13,6 +13,35 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-014 Crew offers and the trial job (Round 8; also CRW-001 AC4 from Round 9)
+- **Done** (PR #215): `server/src/social/crew_offers.ts` + `crews.ts`.
+  - `crew_offers_pref {offers: off | played_with | open}`.
+  - `crew_recruit_list`.
+  - `crew_offer_send {target, pitch}`.
+  - `crew_offers_list`.
+  - `crew_offer_respond {offer_id, accept}`.
+  - `crew_trial_decide {keep, user?}`.
+  - `crew_get` shows `my_role: "trial"` for a trial member, and `trials` for leaders/officers.
+- **Rules as built:**
+  - AC1: played with a member in the last 14 days, or opted in.
+  - AC2: caps from config.
+  - AC3: blocks with any member. This also sits in `socCrewAdd`, so join, invite, request and trial all refuse
+    ("This crew isn't available."). That covers Round 9 item 12 (CRW-001 AC4).
+  - AC4: "off" clears pending offers at once.
+  - AC5: `socCrewCan(nk, crewId, user, action)`: a trial member may only `plan_read`.
+  - AC6: 72 h without a job ends the trial; `socCrewTrialJob(nk, crewId, user)` marks the job (for DR-015's job system).
+  - AC7: mutual decision; parting leaves no record or notification.
+  - AC8: the pitch through `safetyCheck` (contacts hidden, review/scam refused).
+- **Tests** (`server/test/social_crew_offers.test.js`, 10 tests): eligibility, recruit list, offers off, pitch safety,
+  caps, blocks on every way in, trial start and permissions, one trial at a time, keep → member, parting, expiry.
+- **Decision proposed (Recommended):** D-160.
+- **For the Lead:** the hideout phone UI. When crew jobs exist (DR-015), call `socCrewTrialJob` for each trial member
+  in a finished job.
+- **Questions:**
+  1. AC1 says "recent list (last 14 days)", but recent lists keep only 7 days (D-106, CON-007). So offers effectively
+     work within 7 days. Keep 7, or should recent lists keep 14 days?
+  2. Can a trial member read and write crew chat during the trial? I left chat to members, as before.
+
 ## 2026-12-02 — DR-008 Tutorial progress, rewards and Meera's state (Round 8, Stage A)
 - **Done** (PR #214): `server/src/social/tutorial.ts`.
   - `tutorial_checkpoint {id, data?: {time_s, deaths, revive_s, noticed_number}, replay?, device_id?}`
