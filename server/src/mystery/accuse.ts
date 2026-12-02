@@ -11,7 +11,8 @@
 //     • Wrong: only how many slots are right ("2 of 4"), never which.
 //     • Right: solved; rewards once per case and group (idempotent); the answer is shown; a private Memory Book entry
 //       is offered. Out of attempts: closed; the answer and the clues the group never secured are shown.
-//     • Clue Hunt (shared case, AC8): a group earns solve rewards only if it secured at least minClues clues itself.
+//     • Clue Hunt (shared case, AC8): a group earns solve rewards only if it secured at least minClues RULE clues itself
+//       (the red herring doesn't count). A wrong Clue Hunt answer waits for the group's next Clue Hunt match.
 //     • 10 calls a minute per player (more is refused and logged).
 //   mystery_status {case_id}           → the same shape without making an attempt (plus secured clues as text)
 //   mystery_memory_keep {case_id}      → {ok}   keep the solved case in your own Memory Book (private)
@@ -241,14 +242,21 @@ function mysAnswerView(t: MysTemplate, truth: { [slot: string]: string }, lang: 
 }
 
 // Has any member played a match since `after`? (Clue Hunt cooldown: "until the next match".)
+// Lead answer (Round 11): the Clue Hunt cooldown lasts until the group's next CLUE HUNT match; other modes don't count.
 function mysPlayedSince(nk: nkruntime.Nakama, members: string[], after: number): boolean {
   for (let i = 0; i < members.length; i++) {
     const h: any[] = socRead(nk, members[i], "progress").history || [];
-    if (h.length > 0 && Number(h[h.length - 1].at) > after) {
+    if (h.some(function (x: any) { return x.mode === "clue_hunt" && Number(x.at) > after; })) {
       return true;
     }
   }
   return false;
+}
+
+// AC8 (Lead answer, Round 11): only RULE clues count as own evidence, never the red herring.
+function mysRuleCluesSecured(c: { [key: string]: any }, a: { [key: string]: any }): number {
+  const real = (c.clues || []).filter(function (x: any) { return !x.herring; }).map(function (x: any) { return x.clueId; });
+  return (a.secured || []).filter(function (id: string) { return real.indexOf(id) >= 0; }).length;
 }
 
 // What a member may see about their group's case. The answer only once solved or closed (AC1).
@@ -274,12 +282,12 @@ function mysView(nk: nkruntime.Nakama, t: MysTemplate, c: { [key: string]: any }
 // AC6: XP and soft coins only; Case Files at most `daily` rewarded solves per player per day.
 // Returns what `me` gets: {xp, coins, reason} with reason "" | "not_enough_evidence" | "daily_cap" | "replay" |
 // "sp_cap" (SP-005: single-player caps cut the reward, maybe to 0).
-function mysPayRewards(nk: nkruntime.Nakama, t: MysTemplate, a: { [key: string]: any }, me: string, now: number, logger?: nkruntime.Logger): { xp: number; coins: number; reason: string } {
+function mysPayRewards(nk: nkruntime.Nakama, t: MysTemplate, c: { [key: string]: any }, a: { [key: string]: any }, me: string, now: number, logger?: nkruntime.Logger): { xp: number; coins: number; reason: string } {
   const r = mysRewardsFor(nk, String(a.mode));
   if (a.replay === true) {
     return { xp: 0, coins: 0, reason: "replay" };
   }
-  if (a.mode === "clue_hunt" && (a.secured || []).length < t.minClues) {
+  if (a.mode === "clue_hunt" && mysRuleCluesSecured(c, a) < t.minClues) {
     return { xp: 0, coins: 0, reason: "not_enough_evidence" };
   }
   const key = a.caseId + ":" + a.groupId;
@@ -463,7 +471,7 @@ function mysAccuse(nk: nkruntime.Nakama, logger: nkruntime.Logger, me: string, f
   }
   out.memory_offer = state.status === "solved" && (state.solvers || []).indexOf(me) >= 0;
   if (state.status === "solved") {
-    out.reward = mysPayRewards(nk, t, state, me, now, logger);
+    out.reward = mysPayRewards(nk, t, c, state, me, now, logger);
   }
   if (solvedNow && state.mode === "case_file" && state.replay !== true) {
     out.personal_best = mysCaseFileBest(nk, state.solvers || [], me, t.id, now - Number(c.createdAt || now));

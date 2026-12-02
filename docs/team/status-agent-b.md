@@ -13,6 +13,89 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-078 Partner safety + DR-077 Partner status, vault, shared memories (Round 12, P0 safety)
+- **Done** (PR #235): `server/src/social/partners.ts` (the story's path), plus hooks in `profile.ts` (public partner) and
+  `delete.ts`.
+- **RPCs:** `partner_request`, `partner_requests`, `partner_respond`, `partner_get`, `partner_public`,
+  `partner_vault_deposit` / `_withdraw` / `_approve`, `partner_memory_add` / `_keep`, `partner_memories_restore`,
+  `partner_location`, `partner_end {block?}`, `partner_report`. Shapes are at the top of the file.
+- **DR-077:**
+  - AC1: mutual confirmation, rate-limited, never across a block (one plain refusal).
+  - AC2: public only when both chose it (`profile_get.partner`).
+  - AC3: two-key vault on the server: big withdrawals need the other's approval within 10 minutes; only the owner
+    takes an item out.
+  - AC4: two-key memories; restoring after a reunion needs both.
+  - AC5: only the two partners can read anything; nothing else exposes it.
+  - A banned partner ends it with a neutral message.
+- **DR-078:**
+  - AC1: instant end by either, no confirmation.
+  - AC2: one atomic `nk.multiUpdate` (storage + wallets) and a split log; a forced failure changes nothing (tested).
+  - AC3: the block covers everything built so far: presence, connection requests, chat, party invites, partner
+    requests, matchmaking, crews, case groups (so no accusations together), and location. World systems still to
+    come (posts, venues, safehouse, bounties) must use `isBlocked` and `socPartnerSeesLocation`.
+  - AC4: location sharing off by default, changes at once.
+  - AC5: `controlling_behaviour` reports are urgent.
+  - Deleting an account splits cleanly for the other person.
+- **Tests:** `social_partners.test.js` (6) and `social_partner_safety.test.js` (6).
+- **Decision proposed (Recommended):** D-168.
+- **Questions:**
+  1. "Slow Reveal stage": every connection is at Level 1, so I require **Level 2** (both agreed to first names). OK?
+  2. Edge case "ex makes a new account to follow": that needs device signals (DR-005's device hash, SAF-016's device
+     ban list). Should a block made with `partner_end {block}` also extend to the ex's devices? Lawful basis is an
+     owner/counsel question.
+- **For the Lead:** the partner screens (request, vault, memories, end + block, location toggle, report).
+
+## 2026-12-02 — Round 11 follow-ups (the Lead's answers applied)
+- **Done** (PR #233):
+  - **SYS-M6 AC8:** only rule clues count as a group's own evidence (`mysRuleCluesSecured`), never the herring.
+  - **SYS-M6 cooldown:** a wrong Clue Hunt answer waits for the group's next **Clue Hunt** match; LAST CALL doesn't
+    count. This also applies to board proposals.
+  - **DR-006:** no public-read copy any more. Looks come only through `appearance_get` (blocks respected); an older
+    copy is deleted on the next save.
+  - **DR-002:** the `guests` maintenance step now also deletes the guest's Nakama account (`accountDeleteId`) after
+    30 days without upgrading.
+  - **DR-014:** trial members may read and write crew chat during a live trial.
+  - **ECO-005 edge case:** `store_item_retire {item_id, cursor?}` (admins).
+    - The item leaves the store.
+    - Every owner gets the price back in coins once (ledger reason `refund`), and a shown frame is cleared. Looks that
+      used it are drawn with the default (DR-006).
+    - Paged; call again with `cursor` until `done`. Logged.
+- **Tests:** `server/test/social_round11.test.js` (trial chat, guest account deletion, retire + refund). The SYS-M6,
+  board and appearance tests are updated (herring doesn't count, LAST CALL doesn't clear a Clue Hunt cooldown, no
+  public copy).
+- The B-36 app button PR follows separately (it touches `game/`, so it waits for your review).
+
+## 2026-12-02 — Round 10 done (B-37, B-35, B-34, B-39). Next: Stage B waits for the owner's price approval
+- **B-37** push sender (switched off), **B-35** Date Night room state, **B-34** call signalling, and **B-39** load test
+  and scaling report are built and queued as PRs. With Rounds 7–9 that's the whole queue. Every PR passes
+  `cd server && npm test`, and each status entry lists its questions and Lead items.
+- Per the board, the next rounds (Stage B World service) wait for the owner's price approval (D-02). I'm not
+  starting them.
+- **Open asks for the Lead, in one place** (details in each entry below):
+  1. `find_match`: call `mysCaseForMatch` + `mysPairGroupId` for Clue Hunt, and `socRematchFor` for rematch lobbies.
+  2. The game server: Clue Hunt reports (`case_id`, `group_id`, `clue_secured`), `mystery_clue_drops`, and
+     `cheat_flag`.
+  3. `account.ts`: the DR-005 items (no full date of birth, device locks, consent history).
+  4. Sign-in hook: `socDeviceLockUntil` + `socDeviceBanned`.
+  5. App screens: evidence board, Case Files, achievements, Account sessions, bio/badges/frames, Afterparty accept and
+     rematch, push opt-in. Plus my two ready app commits (B-36 button, B-35 date room), if you want them as PRs.
+  6. `stack_smoke.sh`: one accusation.
+- **B-33** (safety dashboard data and alerts) isn't in the new queue. Is it still wanted? I have it ready if so.
+
+## 2026-12-02 — B-39 Load test and storage-scaling report (Round 10)
+- **Done** (PR #232): `server/test/social_load.test.js`, `docs/team/scaling-report.md`, `docs/team/scaling-numbers.json`.
+- **The evening peak:** 500 players, 20,000 mixed requests.
+- **New phases:** a launch wave of 500 `intro_bootstrap` calls in a minute (DR-002 AC3: p95 well under 300 ms) and
+  Stage A play.
+- **Fixes in my code:**
+  - `chat_threads` 76 → 26 reads (contact check order);
+  - `connection_list` 75 → 7 reads (one batched read);
+  - case text safety ~20 ms → ~3 ms per case (per-sentence verdicts remembered);
+  - spam broadcast false positive (B-38).
+- **For the Lead (your files):** the matchmaking queue is the first thing to strain (51 reads and one shared write per
+  poll); ideas are in the report.
+- **Decision proposed (Recommended):** D-149.
+
 ## 2026-12-02 — B-34 Voice-call signalling, groundwork (Round 10)
 - **Done** (PR #231), server only: `server/src/social/calls.ts`. The audio side is Lead work.
   - `call_start {to, offer}` → `{call_id, ice_servers: [{urls}], ring_s: 30}`.

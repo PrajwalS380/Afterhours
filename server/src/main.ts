@@ -255,6 +255,23 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // SAF-016: cheat flags from game servers and confirming them (social/cheat_flags.ts)
   initializer.registerRpc("cheat_flag", rpcCheatFlag);
   initializer.registerRpc("mod_cheat_confirm", rpcModCheatConfirm);
+  // ECO-005 edge case: retire a store item and refund its owners (social/economy.ts)
+  initializer.registerRpc("store_item_retire", rpcStoreItemRetire);
+  // DR-077 / DR-078: partners, two-key vault, shared memories, safe endings (social/partners.ts)
+  initializer.registerRpc("partner_request", rpcPartnerRequest);
+  initializer.registerRpc("partner_requests", rpcPartnerRequests);
+  initializer.registerRpc("partner_respond", rpcPartnerRespond);
+  initializer.registerRpc("partner_get", rpcPartnerGet);
+  initializer.registerRpc("partner_public", rpcPartnerPublic);
+  initializer.registerRpc("partner_vault_deposit", rpcPartnerVaultDeposit);
+  initializer.registerRpc("partner_vault_withdraw", rpcPartnerVaultWithdraw);
+  initializer.registerRpc("partner_vault_approve", rpcPartnerVaultApprove);
+  initializer.registerRpc("partner_memory_add", rpcPartnerMemoryAdd);
+  initializer.registerRpc("partner_memory_keep", rpcPartnerMemoryKeep);
+  initializer.registerRpc("partner_memories_restore", rpcPartnerMemoriesRestore);
+  initializer.registerRpc("partner_location", rpcPartnerLocation);
+  initializer.registerRpc("partner_end", rpcPartnerEnd);
+  initializer.registerRpc("partner_report", rpcPartnerReport);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

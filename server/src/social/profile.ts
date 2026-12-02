@@ -333,6 +333,11 @@ function rpcProfileGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   out.vouches = socVouchCounts(nk, target);   // PRO-001 badges: how many different people, never who (B-4)
   out.connected = socAreConnected(nk, me, target);
   out.can_request = socRequestProblem(nk, me, target, socNow()) === "";   // privacy, blocks, pending, cooldown (B-2)
+  const partner = socPartnerShown(nk, target);   // DR-077 AC2: only when BOTH partners chose to show it
+  if (partner !== "" && !isBlocked(nk, me, partner)) {
+    const pp = socProfiles(nk, [partner]);
+    out.partner = { user_id: partner, username: pp[partner] ? String(pp[partner].username || "") : "" };
+  }
   return JSON.stringify(out);
 }
 
@@ -502,8 +507,11 @@ function rpcPresenceUpdate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
 
 // What others see: online / in_match / away / offline, and a last-seen time rounded down to the hour.
 function socPresenceFor(nk: nkruntime.Nakama, userId: string): { status: string; last_seen: number } {
-  const p = socRead(nk, userId, "presence");
-  const now = socNow();
+  return socPresenceFrom(socRead(nk, userId, "presence"), socNow());
+}
+
+// The same, from an already-read presence object (B-39: batched reads).
+function socPresenceFrom(p: { [key: string]: any }, now: number): { status: string; last_seen: number } {
   const lastVisible = Number(p.lastVisible || 0);
   const rounded = lastVisible > 0 ? lastVisible - (lastVisible % HOUR_MS) : 0;
   if (p.status === "invisible" || now - Number(p.lastSeen || 0) > ONLINE_WINDOW_MS) {

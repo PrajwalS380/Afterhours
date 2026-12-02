@@ -15,8 +15,8 @@
 //   record must be under 4 KB (AC1). Every number in range and every id known (AC2); store items must be owned,
 //   or come from the free set. Banned ids (remote config `appearance_banned`) can't be saved (AC3).
 // • Face and hair: one free change every 7 days. Outfits change any time. NOTHING here costs coins (AC4).
-// • Other players get only the render fields (no source flag, no edit times) from appearance/render, which is
-//   public-read so the game can draw characters quickly (AC6). The full record is server-only.
+// • Other players get only the render fields (no source flag, no edit times), and only through appearance_get, which
+//   respects blocks (AC6; Lead answer, Round 11: no public-read copy). The record is server-only.
 // Realism bar (P5): skin undertone, wrinkles, freckles, scars, hair density, body fat and muscle are stored.
 
 const APPEARANCE = "appearance";
@@ -176,10 +176,9 @@ function socAppearanceSave(nk: nkruntime.Nakama, me: string, record: { [key: str
   for (const k in meta) {
     full[k] = meta[k];
   }
-  nk.storageWrite([
-    { collection: APPEARANCE, key: "current", userId: me, value: full, permissionRead: 0, permissionWrite: 0 },
-    { collection: APPEARANCE, key: "render", userId: me, value: socAppearanceRender(record), permissionRead: 2, permissionWrite: 0 },
-  ]);
+  // Lead answer (Round 11): no public-read copy; other players get looks only through appearance_get (blocks respected).
+  nk.storageWrite([{ collection: APPEARANCE, key: "current", userId: me, value: full, permissionRead: 0, permissionWrite: 0 }]);
+  nk.storageDelete([{ collection: APPEARANCE, key: "render", userId: me }]);   // an older public copy, if any
 }
 
 function socAppearanceRead(nk: nkruntime.Nakama, userId: string): { [key: string]: any } | null {

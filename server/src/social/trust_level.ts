@@ -141,8 +141,9 @@ function socTrustMark(nk: nkruntime.Nakama, userId: string, reportId: string): v
 // Contact details (numbers, handles, emails) are shown in chat only between two Level-5 players who BOTH agreed to
 // share numbers (B-13, PHN-007). Everyone else sees "[contact info hidden]".
 function socContactsAllowed(nk: nkruntime.Nakama, a: string, b: string): boolean {
-  if (isBlocked(nk, a, b) || socTrustLevel(nk, a) < 5 || socTrustLevel(nk, b) < 5) {
+  // Cheapest test first (B-39): number sharing is rarely agreed, and the Trust Levels cost ~10 reads each.
+  if (!socNumbersShared(nk, a, b) || isBlocked(nk, a, b)) {
     return false;
   }
-  return socNumbersShared(nk, a, b);
+  return socTrustLevel(nk, a) >= 5 && socTrustLevel(nk, b) >= 5;
 }
