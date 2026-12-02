@@ -47,6 +47,14 @@ tries with honest, small feedback keep it fair.
 D-93: no bets on answers. No personal data in answers. Text in notes goes through text safety (SYS-M5).
 
 ## Tech notes
+- **Agreed hand-off (Lead, 2026-12-02):**
+  - `mystery_clue_drops {case_id}` (match server only, runtime http key) → `{drops: [{clueId, kind, spawnTag}]}`, herrings
+    included and not marked, no text.
+  - Match report (`match_result`): top-level `case_id`; events `{type: "clue_secured", clue_id, group_id, by: <ticket>}`.
+  - `group_id` comes from the Lead's matchmaking (`find_match`): the **party id** when players queued as a party, otherwise
+    `pair_<hash of the two sorted user ids>` for a stranger duo (stable if they play again); crew cases (later) use the crew id.
+  - Case per Clue Hunt match: `find_match` calls Agent B's helper `mysCaseForMatch(nk, matchId, templateId)` (returns
+    `case_id`, built with `mysCaseCreate`) and puts `case_id` in the allocation, so the game server can ask for drops.
 `server/src/mystery/accuse.ts`; RPC registered as a top-level named function in `InitModule` (CLAUDE.md rule).
 Storage: collection `mystery_case` (server-owned, no client read), `mystery_attempts` per group.
 

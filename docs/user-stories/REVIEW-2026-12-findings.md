@@ -234,3 +234,20 @@ One line per change, in the order they were made. Summary in `REVIEW-2026-12.md`
 - DR-051: open night-length note replaced by D-201.
 - drift/README briefs: durations aligned with D-201.
 - DR-012: title now "daily recap and the Prime Night wake-up".
+
+## Lead follow-up after Agent B's SYS-M1/M2 PRs
+
+- PHN-009: status → ⬜ Not started. Correction: the review wrongly said B-37 was built; no push code exists in `server/src/`.
+- HUB-005: status → 🟡 Partly built. AC4 (push) depends on B-37, which is not built.
+- PHN-009: Text said the push sender was built; it is not.
+- HUB-005: Text said the push sender was built; it is not.
+- PHN-009: status → ⬜ Not started. wording
+- SYS-M1: Lead answer to Agent B Q1: templates are .ts data files.
+- SYS-M1: Lead answer to Agent B Q2: a clue holds 1–3 rules.
+- SYS-M1: Lead answer to Agent B Q4: retries keep the truth.
+- SYS-M2: Lead answer to Agent B Q5: one clue may settle one slot.
+- SYS-M2: Lead answer to Agent B's M2 note: leftBefore added as the tuning number.
+- SYS-M4: Lead answer to Agent B Q3: Clue Hunt always has 5 objects (4 rules + 1 herring).
+- SYS-M4: Aligned with 4 rule clues + 1 herring.
+- SYS-M7: Lead answer to Agent B Q3: 3 clues can't meet R4.
+- SYS-M6: agreed match-server hand-off (names, group_id source, case per match) written into the story.

@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 13 Phone | Lead (app) + Agent B (server) | 3 | P1 | 🟡 Partly built | — | D-02 |
+| 13 Phone | Lead (app) + Agent B (server) | 3 | P1 | ⬜ Not started | — | D-02 |
 
 ## Story
 As **a player**, I want **message and call notifications when the app is closed**, so that **I don't miss my connections**.
@@ -32,7 +32,7 @@ Social apps need push.
 - No message text in push by default.
 
 ## Tech notes
-- Push sender (B-37, built, off).
+- Push sender (Agent B task B-37, not built yet; it ships switched off until the owner adds Firebase).
 
 ## Telemetry
 Push opens.
@@ -44,4 +44,4 @@ Push opens.
 Marketing pushes (only with the optional news consent, ACC-005).
 
 ## Status
-🟡 Partly built — Built: push sender, switched off (B-37). Missing: Firebase setup (owner) and switching it on.
+⬜ Not started — The push sender (B-37) is not built yet; it needs Firebase setup by the owner once built.

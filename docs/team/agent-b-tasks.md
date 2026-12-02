@@ -565,5 +565,65 @@ status file; the Lead changes the story.
 - **Order:** this round is your **next work now** (Round 6 is superseded: the Lead approved all stories). It comes
   **before** B-34 … B-39.
 
+## Lead answers to your SYS-M1/M2 questions (2026-12-02)
+All five accepted; the stories are updated (only the Lead edits stories):
+1. Templates as `.ts` data files: **yes** (SYS-M1 step 1, D-151).
+2. A clue holds 1–3 rules: **yes** (SYS-M1 step 3, D-150).
+3. Clue count: **Clue Hunt = exactly 5 objects (4 rule clues + 1 herring)**; Case Files = 4–5 (4 rules + 0–1 herring).
+   SYS-M4 and SYS-M7 updated.
+4. Retries keep the truth and rebuild only the clues: **yes** (SYS-M1 step 5).
+5. One clue may settle one slot, never the whole answer: **yes** (SYS-M2 R2).
+- `leftBefore` as the tuning number: **accepted** (SYS-M2 step 4).
+- **Hand-off shape for SYS-M6: agreed** as you proposed (snake_case). `group_id` = party id when queued as a party,
+  otherwise `pair_<hash of the two sorted user ids>`; crew id for crew cases later. Please also add a helper
+  `mysCaseForMatch(nk, matchId, templateId)` → `case_id`; the Lead calls it from `find_match` and passes `case_id` in the
+  allocation. Written into SYS-M6 → Tech notes. **SYS-M6 is unblocked.**
+
+## How you work from now on (continuous)
+- Work through the rounds below **in order without waiting** for the Lead. One story per PR, branch `agentb/<story-id>-<slug>`.
+- **You may merge your own PR when CI is green and it touches only your paths** (`server/src/social|mystery|world/`,
+  `server/test/`, your status file). The Lead reviews merged PRs afterwards and files fixes as new tasks here.
+- PRs that touch Lead files (`server/src/main.ts` outside the AGENT B BLOCK, `server/src/matchmaking.ts`, `game/`,
+  CI) wait for the Lead: describe what you need in your status file and continue with the next task.
+- A story line that looks wrong: ask in your status file, build the clear parts, move on. Never edit stories.
+- Every PR: all acceptance criteria tested, `cd server && npm test` green, entry in `status-agent-b.md`.
+
+## Round 7 (continue) · Stage A case engine
+1. **SYS-M6** answer checking (with AC8 own-evidence rule) + `mystery_clue_drops` + `mysCaseForMatch`.
+2. **SYS-M5** server part: board storage and votes (`server/src/mystery/board.ts`: `board_get`, `board_update`,
+   `board_propose`, `board_vote`).
+3. **SYS-M7** server part: case serving for Case Files (signed offline case without the answer), reward caps.
+4. **SP-005** single-player reward caps (daily XP, weekly coins), which SYS-M7 AC4 and ECO-002 need.
+
+## Round 8 · Stage A first launch (server side)
+5. **DR-002** first-launch bootstrap (guest session, device class → tier, language, intro progress).
+6. **DR-005** age, consent and street-name records with live checks.
+7. **DR-006** character record (parameters only; one free face edit per 7 days; no paid edits).
+8. **DR-008** tutorial progress, rewards and Meera's state (the tutorial truth is `buildCase("mehra_ledger", seed)`).
+9. **DR-014** crew offers and the trial job.
+
+## Round 9 · Safety first, then gaps found in the story review (server side of each story)
+10. **B-36** "I feel unsafe" (one RPC: end date/call, block, urgent report, help info).
+11. **B-38** chat spam and broadcast detection (SAF-007).
+12. **CRW-001 AC4**: refuse a crew join when the player and any member have blocked each other.
+13. **MM-001 / MM-002 / MM-008** in `formDuos()`: level band, language and discovery mode (soft), a newcomer pool for
+    the first ~10 matches, and the Chemistry soft preference (never longer waits). Ping/region waits for MM-006.
+14. **MM-004** party invites from the Afterparty and crew; **CON-002** paired Afterparty emotes need the other to
+    accept; **CON-003** rematch vote requeues the same real players.
+15. **PRO-002** 150-character bio (filtered); **PRO-006** highlights for shared matches; **TRU-004** cosmetic duo
+    badges; **PRO-008** frames (cosmetic, never look like earned badges).
+16. **PRG-004** achievements (combat, exploration, teamwork, single-player; verified stats only).
+17. **LIVE-002** retention numbers RPC for an admin dashboard (D1/D7/D30 + onboarding funnel, aggregates only).
+18. **ACC-008** server side: Play Integrity verdict check (flag only) and a session list with "sign out everywhere".
+19. **SAF-016** server side: an RPC for game servers to file cheat flags (movement, fire rate, aim snaps) into the
+    moderation queue with match data; never auto-ban.
+
+## Round 10 · Round 5 tasks still open (none started yet)
+20. **B-37** push sender, switched off (needed by HUB-005, PHN-009, DR-012, DR-015).
+21. **B-35** Date Night session state. 22. **B-34** voice-call signalling. 23. **B-39** load test and scaling report.
+
+After Round 10, tell the Lead in your status file; the next rounds (Stage B World service) wait for the owner's price
+approval (D-02).
+
 ---
 *More tasks will be added here by the Lead.*

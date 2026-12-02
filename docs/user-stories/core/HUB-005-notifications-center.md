@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 06 Hub & lobby | Lead (app) + Agent B (server) | 2 | P1 | ✅ Built | — | D-112 |
+| 06 Hub & lobby | Lead (app) + Agent B (server) | 2 | P1 | 🟡 Partly built | — | D-112 |
 
 ## Story
 As **a player**, I want **one place for invites, requests and rewards**, so that **I don't miss anything**.
@@ -13,7 +13,7 @@ Missed requests break social loops.
 ## Detailed flow
 1. Alerts in the lobby: unread count every minute; list newest first.
 2. Opening marks read; tap goes to the right screen.
-3. Push notifications opt-in per category (sender built, off).
+3. Push notifications opt-in per category (sender B-37, not built yet).
 
 ## Acceptance criteria
 - **AC1:** Notifications are grouped by kind.
@@ -43,4 +43,4 @@ Open rates.
 Push delivery (PHN-009).
 
 ## Status
-✅ Built — #54, #60
+🟡 Partly built — Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Missing: push notifications (needs B-37).
