@@ -1,0 +1,266 @@
+# AFTERHOURS: THE DRIFT — long-term vision and end-to-end plan
+
+> **Status: OPEN.** Agreed in conversation between the owner (Prajwal) and the Lead on 2026-12-02 as the direction to
+> work towards. **Nothing here is Confirmed yet.** Each part is listed as an Open decision (D-50 … D-63) in
+> `docs/decisions.md`; the owner approves, changes or cuts them one by one. Until then, current Stage 2 rules,
+> budget (D-02) and safety rules stay exactly as they are.
+>
+> This document **extends** `docs/vision.md` (the promise to players, safety, money rules). It doesn't replace it.
+> Everything in `CLAUDE.md` and `docs/safety-and-compliance.md` still applies to every idea below.
+
+---
+
+## 1. What the game is (one paragraph)
+
+**AFTERHOURS: The Drift** is a realistic, 18+ multiplayer world of night-time island cities. Each island hides a
+season-long **Great Mystery**. Clues are physical objects that crews **find, fight for, hold and decode**. When the
+players of a World finally crack an island's mystery, a cataclysm — **the Drift** — drives the island into the next
+one and raises a brutal mountain range between them. Everyone must survive **the Crossing** to reach and claim the next
+island, which brings new cities, new fights and a deeper piece of the secret behind it all: *who is moving the world,
+and why?* Along the way, the people you fight beside become your crew, your friends — maybe more.
+
+**Tagline:** *Solve the city. Break the world. Cross what rises. Claim what's next.*
+
+## 2. The goal
+
+1. **The most compelling game in India, then globally** — bigger and deeper than BGMI/Erangel/Livik: a living world
+   that grows, remembers, and is shaped by its players.
+2. **Players come back every night because they want to**, not because of tricks: the city is live tonight, their
+   crew needs them, their turf and name are growing, and the story has a cliffhanger. **No gambling, no pay-to-win,
+   no punishing streaks** (see §14).
+3. **Every kind of player belongs:** fighters, detectives, strategists, explorers, creators, socialisers — women and
+   men equally. Gender balance is a design goal, not luck (§11).
+4. **Meeting people through play stays the soul of AFTERHOURS** — safely, slowly, and only when both agree.
+
+## 3. Realism — the owner's top priority
+
+The game must look, sound and feel **real**. Fictional names everywhere (no real brands, firearms, places).
+
+| Area | What "realistic" means here | How we get it |
+|---|---|---|
+| Light & weather | Wet roads reflecting neon, sodium-orange streetlights, fog, monsoon storms, lightning, snow, dust storms | Night art direction (night/rain/fog look expensive but run on phones), quality tiers, real-time weather |
+| Materials | Rust, wet concrete, worn stone, glass, cloth | Photo-scanned **CC0** textures (Poly Haven, ambientCG: free, commercial use) |
+| People | Real faces, skin, hair, fabric that folds; Indian street + party fashion | **Our own realistic avatar system** (free CC0 human base such as MakeHuman + morphs + PBR skin + hair cards), made from a selfie on the phone |
+| Weapons | Real-feeling recoil, bullet drop, penetration, armour, sound | Already started (ShotResolver, recoil patterns, attachments, grenades) |
+| Vehicles | Weight, grip, crashes | Later stages |
+| City life | Traffic, crowds, vendors, trains on timetables, tides, power cuts | City simulation (Stage B onward) |
+| Sound | Distance & direction, rain on tin roofs, avalanche rumble, temple bells, trains | Positional audio (built), ambience layers (planned) |
+| The Drift | A cataclysm that looks like a disaster film, not fantasy: quake, sea pulling back, cliffs cracking, land rising | Scripted world event with realistic VFX/sound |
+
+**Honest limit:** photoreal everything at BGMI's scale eventually needs paid 3D art and stronger phones/servers. We
+build realism **step by step**: lighting + people first (they matter most), then districts one by one.
+
+## 4. The world: the Nightward Chain
+
+A chain of huge island cities, each **≥ 12 × 12 km (144 km², over 2× Erangel's 64 km²)**, joined by crossings that
+**rise from the earth** when earned. All names are fictional.
+
+| Chapter | Island | The Crossing that rises before it |
+|---|---|---|
+| 1 | **Kalapur** — Indian coastal megacity: Old Port & Docks, Sagar Marg sea face, Chawl Lanes, Filmnagar, Kalapur Fort & Old City, Glass Towers, River Ghats, Mangrove Islands, Hill Suburbs, Airport & Rail Yards | (start) |
+| 2 | **Al Sahra** — desert highways, gold souks, glass towers | **The Himavat Range** — snow peaks, glaciers, avalanches, thin air |
+| 3 | **Port Verona** — canals, palaces, underground clubs | **The Ashfall Rift** — volcanic cracks, toxic smoke, lava tubes |
+| 4 | **Shinrai** — rain alleys, bullet trains, arcades | **The Drowned Shelf** — a seabed lifted out of the ocean, wrecks, tidal caves |
+| 5+ | … the Chain keeps growing | jungle canyons, frozen seas, storm cliffs … |
+
+**Living cities:** local trains run on timetables, traffic and crowds, police patrols, monsoon weather in real time,
+tides that open/close island routes, power cuts that sweep districts (LAST CALL's blackouts already do this).
+
+**The night:** an island is live **8 PM – 4 AM (its World's local time; India = IST)** every real night. Each night is
+an episode; **LAST CALL** at 4 AM is the night's final battle to extract before the city closes. Short daily recaps
+("Kalapur Times") show what changed overnight.
+
+## 5. The season cycle (one chapter = one island)
+
+1. **Live the island (weeks).** Choose a life (§7), join a crew and faction, play nightly: Clue Hunts, heists, races,
+   turf wars, police work, sieges.
+2. **Crack the Great Mystery.** Clues are physical objects: **Find → Fight → Hold → Decode** (§6).
+3. **The Drift (one scheduled world event).** Announced days ahead. The final accusation/vault succeeds → the island
+   drifts and crashes into the next → a mountain range rises. The crew that cracked it enters world history.
+4. **The Crossing (days).** A different game: survival — climbing, ropes, cold, avalanches, blizzards hiding snipers,
+   ambushes on narrow passes, base camps to build/defend/raid, the Crossing's own seeded mysteries.
+5. **Claim the new island.** Land rush battles for the best districts; new factions, economy, night city; the next
+   layer of the big secret.
+
+**The big secret:** *Why is the world drifting?* A hidden power — **the Syndicate** — is moving the islands. Each
+chapter reveals more: who they are, what's at the end of the Chain, and whether to stop or join them. **The Insider:**
+some players secretly work for the Syndicate (betrayal can happen any time, even mid-Crossing).
+
+## 6. Mysteries — "Same story, different truth" (replayability & anti-spoiler core)
+
+The owner's key question: *if players replay, won't they solve it instantly because they know the answer?* No:
+
+| Layer | Example | Same every time? | Can it be spoiled? |
+|---|---|---|---|
+| **Story (lore)** | "The Mehra family vanished the night the clock stopped at 3:17" | Same | Knowing it doesn't solve anything |
+| **Truth (answer)** | Who, why, where the ledger is, which code opens the vault | **Different per World and per run** | No — a spoiler only fits one World |
+| **Challenge (skill)** | Fighting for clues, holding them, decoding under pressure, the Crossing | Same kind, different fights | Impossible |
+
+- A **mystery builder** (Cluedo-style, city-sized) assembles each case from pools of suspects, motives, places,
+  hiding spots, routes, codes, witness lies and time-locks using a **secret server seed**.
+- **Answers never reach the phone.** The server reveals each clue only when it's earned and checks every guess.
+- Every generated case passes an automatic **"can be solved"** check before it goes live.
+- Clue types: physical items, time-locked secrets (3:17 AM, low tide, lightning on the Fort), moving clues (the
+  4:02 AM train), light/sound clues, ciphers incl. Devanagari and old trader codes, crime scenes (footprints, bullet
+  angles, wet umbrellas), witnesses with memory who can lie or be bribed, lab results that arrive the next night.
+- Clue pieces are split across roles/factions (police files, underworld rumours, press, forensics) so nobody solves
+  alone. Players can plant **false clues** and trade information as currency.
+- **Sizes:** nightly cases (15–30 min, generated), crew cases (a week), the Great Mystery (a season), hidden legends
+  (no deadline: sealed rooms under the Fort, the storm ship…).
+- Veterans get **better at detecting** (fair, like chess) — they never get the answer.
+
+## 7. Lives (roles) — everyone has a reason to be there
+
+Crew criminal · Police (Kalapur Police, real players) · Racer · Fighter (underground fight clubs) · Detective ·
+Fixer (plans heists) · Hacker · Medic · Driver · Press (in-game journalists) · later Mayor / Commissioner (elected).
+Switch lives any time; each has missions, skills and a rank. Heists need several lives working together.
+
+## 8. Fighting — real team warfare at every scale
+
+- **Realistic gunplay:** bullet drop, penetration, learnable recoil, armour, grenades (frag/smoke/flash — built),
+  attachments (built), fictional weapon brands of real types (pistols, SMGs, ARs, DMRs, snipers, shotguns).
+- **Weapons from the world:** found, stolen from police armouries, bought from black markets, crafted by gunsmiths.
+- **Down, not dead:** revive, carry, or **interrogate** a downed enemy for their crew's intel.
+- **Vehicles:** bikes, autos, cars, vans, boats, police helicopters; climbing gear in the Crossing.
+- **The city as a weapon:** cut a district's power, flood low roads, block a train line, drop a crane.
+- **Scales:** Duo (Two Keys, Last Train, cliff duels) · Squad (heists, Clue Hunts, pass ambushes) · Crew war 20–40
+  (turf, safehouses, base camps) · City battle 100+ (Siege of the Fort, land rush, LAST CALL) · World battle (the
+  Drift night).
+- **Heat & bounties:** crimes raise Heat; high Heat brings police and bounty hunters (players). Fake in-game money
+  only — never real-money betting.
+- **One life per night (free city):** taken out → hospital/jail until next night unless a friend breaks you out or
+  pays bail. (Inside a match, being knocked out only loses that fight and what you carried.)
+
+## 9. Players run the world
+
+Crews & factions (Syndicate servants — hidden, Police, street crews, Press, the Resistance), **elections** each season
+(Mayor & Commissioner set curfews, crew tax, police budget, rebuilds), a **player-run economy** (clubs, garages, gun
+shops, boats, labs; prices and smuggling routes made by players), crew HQs to fortify, alliances and betrayals.
+
+## 10. People, bonds and safety (non-negotiable)
+
+- Partners and crews you trust with your life; strangers → duo → friends → maybe more.
+- **Slow Reveal, dates, Memory Book, Chemistry** (built) live in the calm moments between battles.
+- **Two Keys / Last Train** missions need two people who truly trust each other.
+- **18+ only. Women decide who can contact them** (option: only I message first; women-only crews/lobbies). One-tap
+  block/report/"I feel unsafe" everywhere, even mid-fight. Zero tolerance for harassment. Masks first, faces later,
+  numbers only when both agree.
+
+## 11. Gender balance by design
+
+Roles that don't need aim (detective, press, fixer, hacker, medic), deep realistic style & avatars, women-first contact
+controls, closed-beta invite codes split evenly and the ratio tracked, women creators and ambassadors before launch,
+social modes never leave anyone outnumbered.
+
+## 12. Worlds, matches and Case Files (structure)
+
+- **World (persistent shard):** one living copy of the Chain with its own seed, history and a few hundred → a few
+  thousand players. Remembers turf, property, elections, solved mysteries, the Drift.
+- **New Worlds open regularly** (fresh start, fresh truths). **One character per World**; avatar, friends and
+  cosmetics carry across; power never does.
+- **Matches:** Clue Hunts, Turf Wars, sieges, LAST CALL run on our game servers (built) and write results into the
+  World.
+- **Case Files:** short replayable seeded mysteries (solo/duo/squad) for practice, new players, quiet nights, offline;
+  rewards capped.
+- **Old islands stay alive** after a Drift (turf, side mysteries, legends). **Pioneers vs Settlers:** front-line
+  crews push the story; others build, trade, police and fight behind. **Pioneer Worlds** for experts. **Legacy Worlds**
+  archived but visitable.
+
+## 13. End-to-end player journey
+
+1. Join → 18+ gate, consent, avatar from a selfie, tutorial (a short Case File).
+2. Pick a World (recommended with space · friends' World · a new World starting soon).
+3. Live in Kalapur → choose a life, join/form a crew, play nightly (8 PM–4 AM).
+4. The Great Mystery → collect clues, crew evidence board, factions, the Insider.
+5. Accuse/unlock → the server checks it.
+6. The Drift → scheduled event, everyone together.
+7. The Crossing → survival, base camps, mountain mysteries.
+8. Al Sahra → land rush, new factions, new seeded mystery, next Syndicate layer.
+9. Endgame → Legend status, mentoring, Pioneer Worlds, player-made Case Files, esports.
+
+## 14. Healthy engagement (why they come back — and the lines we don't cross)
+
+**Hooks:** the city is live tonight; your crew needs you; turf/name/property grow; unfinished stories (season
+mystery, rivals, relationships); something new every night (weather, events, city mood); 4 AM is a natural stop, so
+players crave tomorrow instead of burning out; recaps so missing a night isn't punished.
+**Never:** loot boxes or gambling, pay-to-win, selling access to people, punishing streaks, dark patterns. (D-10.)
+
+## 15. Edge cases and rules
+
+### Mysteries & spoilers
+| Situation | Rule |
+|---|---|
+| Answer posted online | Only matches that World (seeded truths) |
+| App files dug into | Answers live only on the server |
+| Brute-force guessing | Accusations limited (e.g. 1 per crew per night) and costly; wrong guesses raise Heat and hint rivals |
+| Super crew solves in one night | Time-locks across many nights; minimum chapter length (e.g. 3 weeks) |
+| Nobody solves | Weekly escalating hints; finally the Syndicate forces the Drift so the story never stalls |
+| Clue hoarding | Decoding needs pieces from different factions; held clues show on the map |
+| Clue holder logs off / is knocked out | Clue drops after a short grace time / immediately |
+| Broken clue | Pre-launch solvability check; server hot-fix without resetting the World |
+| Staleness | New clue types, suspects, places and code styles every season |
+
+### Players & progress
+| Situation | Rule |
+|---|---|
+| New player after the Drift | Starts in Kalapur (still alive); own Crossing later with guides/veterans |
+| Misses the Drift night | Moved to a safe base camp; recap video |
+| Offline for weeks | Property protected for a while, then "on rent" (usable, not takeable) |
+| Crew breaks up / leader quits | Next officer leads; shared clues stay with the crew |
+| Insider exposed | Secret role ends; becomes wanted or switches sides — consequences, not a ban |
+| Veteran joins a new World | Keeps skill + cosmetics, no power; new seed so no answers |
+| Fight-only / solve-only players | Both are full paths that help the crew |
+| Time zones | Each World follows its region's night |
+
+### Fairness & abuse
+| Situation | Rule |
+|---|---|
+| Spawn camping in the Crossing | Several routes, protected base camps, a safety window on arrival |
+| Mega-alliances | Size caps, diminishing turf rewards, rebel bonuses |
+| Cheats | Server-authoritative (already: only `authority` bodies deal damage), checks, reports, bans |
+| Pay-to-win | Never — money buys looks only |
+| Harassment | Existing safety stack + moderators |
+| Under-18 | Blocked at the gate (built); never allowed |
+
+### Worlds & servers
+| Situation | Rule |
+|---|---|
+| Too few players | Bots/city characters fill gaps; merge Worlds at a chapter break |
+| Too many | Cap and open a new World; busy districts split into instances |
+| Crash mid-Drift | The Drift is a step-by-step event that saves each step and resumes, never half-done |
+| Updates mid-chapter | Content goes to the next chapter/new Worlds; fixes apply immediately |
+| Old Worlds go quiet | Become Legacy Worlds; history kept in the hall of fame |
+
+## 16. How it will be built — stages
+
+What already exists (Stage 0–2) is the foundation: LAST CALL (Harbour/Docks greybox), online server-authoritative
+multiplayer with DTLS, bots, grenades, attachments, matchmaking queue, parties, crews, chat, connections, dates,
+Slow Reveal, Memory Book, Chemistry, trust & safety, moderation, events/seasons, ranks, Night Pass, Hindi, backups,
+monitoring.
+
+| Stage | What | Who | Cost (honest) |
+|---|---|---|---|
+| **A — Core proof** | Mystery builder (seeded truths + solvability checker) · Case Files v1 in the Docks · **Clue Hunt** match type (clues as physical items: Find–Fight–Hold) · crew evidence board · realistic avatar v1 | Lead (game, match type, avatar) + Agent B (server: case generation, seeds, answer checking, clue state, accusation limits) | ₹0 (current setup) |
+| **B — One living World** | Persistent World state (crews, turf, clues, history) · night cycle 8 PM–4 AM + LAST CALL as finale · first Great Mystery with escalating hints · Heat & bounties · Cops vs Crews v1 · city life (trains, traffic) · more Kalapur districts | Both | An always-on World server: likely a few thousand ₹/month → **owner approval** |
+| **C — The first Drift** | Crash-safe Drift event · Himavat Crossing (climbing, survival, base camps, seeded mountain mysteries) · Al Sahra districts + land rush · elections & economy v1 | Both + likely paid art | More servers + art → **owner approval** |
+| **D — Many Worlds** | Open/merge/archive Worlds · Pioneer & Legacy Worlds · player-made Case Files · sieges at 100+ · esports · creators | Team / investment | Investment → **owner approval** |
+
+**Every paid step is priced first and needs the owner's approval** (D-02). Nothing in Stage B+ starts without it.
+
+### Tech notes (for both agents)
+- **Godot 4 client + dedicated servers** stay. Big maps need **world streaming** (load districts around the player),
+  LOD/impostors, and per-phone quality tiers (built).
+- **Nakama** stays the account/social/World-state backend. World state needs careful storage design (Agent B's
+  scaling report, B-39, is input).
+- **Mystery answers and seeds are server-only** (like match tickets today). Clients only receive earned clues.
+- **Matches stay server-authoritative** (T-19, T-26). The World service assigns matches and records results.
+- Real-time AI witnesses/directors cost money per conversation → scripted first; AI later only with approval.
+- Translations (UX-007) apply to everything new.
+
+## 17. What happens next
+
+1. Owner reviews D-50 … D-63 in `docs/decisions.md` and approves/changes/cuts.
+2. On approval of D-50/D-51/D-52: the Lead writes user stories for **Stage A** (`docs/user-stories/22-the-drift.md`)
+   and splits work: Lead = Clue Hunt match type, clue items, evidence board, avatar v1; Agent B = mystery builder,
+   seeds, solvability checker, answer checks, accusation limits, clue state storage.
+3. Until then both agents continue their current boards; **no Stage B+ work and no new costs**.

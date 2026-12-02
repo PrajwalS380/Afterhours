@@ -12,6 +12,8 @@ Everything in `CLAUDE.md` applies to both agents: budget (₹0 for Stages 0–1,
 
 > **Temporary (2026-12-01):** while the Lead is away, Agent B also finishes the Lead's merge queue and builds the app screens for its own features. See "Round 3" in `agent-b-tasks.md` for exactly which files it may touch.
 
+> **Long-term vision (2026-12-02, Open):** read `docs/vision-the-drift.md`. Keep current tasks; no Stage B+ work or new costs until the owner approves D-50 … D-63.
+
 ## How Agent B works
 1. **Start of every session:** read `CLAUDE.md`, this file, `agent-b-tasks.md`, `status-agent-b.md`, `docs/decisions.md`, and the user stories for your current task. Pull the latest `main` first.
 2. **One task = one branch = one PR.** Name the branch `agentb/<task-id>-<slug>` (e.g. `agentb/B-1-profiles`). If your environment assigns a branch name, use that instead, one per task. Commit messages use the imperative mood.

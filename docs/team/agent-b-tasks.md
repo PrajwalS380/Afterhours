@@ -519,5 +519,11 @@ Please also accept that caller: `!ctx.userId` and called with the http key (like
 
 The Lead also fixed the privacy texts you found (180-day chats, 30-day notifications, reports 180 days after deletion), and added the `AH_ALLOW_GOOGLE_AUTH` + `GOOGLE_CLIENT_IDS` switch with a refusal to start without client IDs.
 
+## Read: the long-term vision (2026-12-02)
+`docs/vision-the-drift.md` — **AFTERHOURS: The Drift** (Open, D-50 … D-63). Read it fully. Don't start any of it yet: finish your board first.
+When the owner approves Stage A, your part will be the **server side of the mystery builder** (seeded truths, solvability checker, answer
+checks, accusation limits, clue state). Useful now: keep new server code generic enough for "Worlds" (per-World data, not one global city),
+and note in your status file anything in B-34 … B-39 that should change because of this vision.
+
 ---
 *More tasks will be added here by the Lead.*
