@@ -85,7 +85,7 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 15 Shelf / Shinrai | DR-043 | Tides, diving and fights in water: the Drowned Shelf | Lead | ✅ |
 | | DR-044 | Cross-World arenas: registry, slots and results | Agent B | ⏳ |
 | | DR-045 | Shinrai, the vertical city: grapple, wall-run and zip-lines | Lead | ✅ |
-| 16 End of Chain | DR-046 | The Final Night | Lead | ⏳ |
+| 16 End of Chain | DR-046 | The Final Night | Lead | ✅ |
 | | DR-047 | The World's choice: the ending vote and outcome | Agent B | ⏳ |
 | | DR-048 | Legend Worlds and the new Chain carry-over | Agent B | ⏳ |
 | 17 One night | DR-049 | The night clock on screen: sky, phases, the bell | Lead | ⏳ |
