@@ -13,6 +13,31 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-072 Economy monitor (Round 12, ₹0 code)
+- **Done** (PR #265): `server/src/world/econ_monitor.ts`.
+  - RPCs: `econ_dashboard`, `econ_dials_set`, `econ_event`, `econ_rollback` (admins; `econ_event` also servers).
+  - Hooks: the hourly World tick; SYS-W10's `wldEarn` applies the source multipliers and per-World frozen sources;
+    `wldPriceNow` applies market events and the price floor / ceiling; DR-056's heist cap and DR-071's minimum pay
+    read the dials.
+- **ACs:**
+  - AC1: once per hour per World: supply (clean money of characters + crew banks), dirty money, players, the hour's
+    sources and sinks, velocity and an inflation index (current shop prices vs the base table). Running the same hour
+    again changes nothing.
+  - AC2: the dashboard (admins) shows the last 48 ticks, alerts, dials and events: aggregates only, no ids.
+  - AC3: dials (source multipliers 0–2, frozen sources, minimum pay per role, heist cap, price floor / ceiling, supply
+    alert level) are stored per World. Every change needs a reason and is audited with the before-values.
+  - AC4: market events (shortage / boom up, crash down) multiply prices. Events within any 7 days are kept within
+    ±20 % per item, and an event that would go further is trimmed. They end after a week.
+  - AC5: each tick keeps a snapshot of every balance + dials + events (6 rolling hours). A rollback (admins, with a
+    reason, last 6 hours only) restores them, writes ledger rows and announces it in the World log.
+  - Edge case: a supply jump above the alert dial (20 %) raises an alert; admins can freeze the source.
+  - Not built: goods decay and storage costs. There is no goods inventory yet (characters hold gear ids only), so they
+    come when goods exist.
+- **Tests:** `server/test/world_econ_monitor.test.js` (6).
+- **Decision proposed (Recommended):** D-190.
+- **Note on cost:** the tick lists the World's characters once an hour. That's fine at Stage B scale; for large Worlds
+  a per-World money index would replace the listing (noted in `scaling-report.md` later if needed).
+
 ## 2026-12-02 — DR-071 Business service (Round 12, ₹0 code)
 - **Done** (PR #264): `server/src/world/business.ts`.
   - 8 fictional properties in 4 districts (tea stall, garage, shops, couriers, cafe, workshops, cold storage; no casino

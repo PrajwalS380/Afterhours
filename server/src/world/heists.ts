@@ -429,7 +429,8 @@ function rpcHeistResult(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   // Payout: dirty money, scaled by the security level it was robbed at and the path, capped by the economy monitor
   // (remote config world_economy.heist_cap, DR-072 tunes it).
   const pathFactor: { [p: string]: number } = { quiet: 1.2, smart: 1.1, loud: 0.8 };
-  const cap = socTuneNum(socTuneObj(socTuning(nk).world_economy).heist_cap, 20000, 0, 200000);
+  const dialCap = econDials(nk, worldId).heist_cap;      // DR-072's dial first, then remote config
+  const cap = dialCap !== undefined ? Number(dialCap) : socTuneNum(socTuneObj(socTuning(nk).world_economy).heist_cap, 20000, 0, 200000);
   const dirty = Math.min(cap, Math.round(t.payout * (1 + 0.15 * Math.max(0, security - 1)) * pathFactor[String(req.path)] * (mode === "duo" ? 0.5 : 1)));
   bankDistribute(nk, worldId, crew, 0, dirty, {}, "heist", false);
   wldAppend(nk, worldId, [{ type: "heist_done", at: now, by: "heist", visibility: "public", actors: [crew.id],
