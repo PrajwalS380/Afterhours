@@ -64,6 +64,7 @@ function rpcChatSend(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
   socRateLimit(nk, me, "chat_day", CHAT_PER_DAY, SOC_DAY_MS, "You've sent a lot of messages today.");
 
   const now = socNow();
+  socSpamCheck(nk, logger, me, to, text, now);   // B-38: broadcasts, link/number spam, new accounts writing to many
   const check = safetyCheck(text, { shieldContacts: true, filter: "standard" });
   const id = nk.uuidv4();
   const muted = readList(nk, to, "mutes").indexOf(me) >= 0;
