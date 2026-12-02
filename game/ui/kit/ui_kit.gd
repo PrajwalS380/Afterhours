@@ -54,9 +54,14 @@ static func page(title_text: String) -> Dictionary:
 	return {"root": root, "body": body, "back": back, "column": col, "scroll": scroll}
 
 
+## Translates on-screen text into the chosen language (UX-007); untranslated text stays English.
+static func t(text: String) -> String:
+	return String(TranslationServer.translate(text))
+
+
 static func label(text: String, size := 20, color := TEXT) -> Label:
 	var l := Label.new()
-	l.text = text
+	l.text = t(text)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.custom_minimum_size = Vector2(120, 0)   # never squeezed to one letter per line
@@ -66,14 +71,14 @@ static func label(text: String, size := 20, color := TEXT) -> Label:
 
 
 static func section(text: String) -> Label:
-	var l := label(text.to_upper(), 17, MUTED)
+	var l := label(t(text).to_upper(), 17, MUTED)
 	l.add_theme_constant_override("line_spacing", 2)
 	return l
 
 
 static func button(text: String, size := 22, on_press := Callable()) -> Button:
 	var b := Button.new()
-	b.text = text
+	b.text = t(text)
 	b.custom_minimum_size = Vector2(0, ROW_H)
 	b.add_theme_font_size_override("font_size", size)
 	# Chosen options (toggle buttons) get a clear pink outline and pink text.
@@ -136,5 +141,5 @@ static func choice(options: Array, labels: Array, current: String, on_change: Ca
 
 ## A short message line that screens reuse for errors and confirmations.
 static func set_message(l: Label, text: String, color := MUTED) -> void:
-	l.text = text
+	l.text = t(text)
 	l.add_theme_color_override("font_color", color)

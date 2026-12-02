@@ -106,10 +106,10 @@ func _start_online() -> void:
 	_waiting.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_waiting.add_theme_font_size_override("font_size", 30)
-	_waiting.text = "Connecting to LAST CALL…"
+	_waiting.text = UiKit.t("Connecting to LAST CALL…")
 	layer.add_child(_waiting)
 	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
-		_waiting.text = "Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)" % [players, needed, ceili(starts_in)])
+		_waiting.text = UiKit.t("Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)") % [players, needed, ceili(starts_in)])
 	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
 	client.joined.connect(_on_online_joined.bind(layer))
 	client.announced.connect(_on_announced)
@@ -180,7 +180,7 @@ func _build_ui() -> void:
 			_killer = by)
 	# Out of the match: leave whenever you like (the match and your result go on without you).
 	_leave_button = Button.new()
-	_leave_button.text = "Leave match"
+	_leave_button.text = UiKit.t("Leave match")
 	_leave_button.custom_minimum_size = Vector2(220, 64)
 	_leave_button.add_theme_font_size_override("font_size", 22)
 	_leave_button.anchor_left = 0.5
@@ -238,19 +238,19 @@ func _process(delta: float) -> void:
 	var dark := rules.is_dark(rig.target.global_position) if rig.target else false
 	_dark.color.a = lerpf(_dark.color.a, 0.6 if dark else 0.0, clampf(delta * 3.0, 0.0, 1.0))
 	if player.extracted:
-		hud.center_message("EXTRACTED — $%d carried out%s" % [player.inventory.cash, _spectating_text()])
+		hud.center_message(UiKit.t("EXTRACTED — $%d carried out%s") % [player.inventory.cash, _spectating_text()])
 	elif player.is_dead():
-		hud.center_message("ELIMINATED%s" % _spectating_text())
+		hud.center_message(UiKit.t("ELIMINATED%s") % _spectating_text())
 	elif dark and player.is_alive():
 		hud.center_message("NO POWER — get out of this sector")
 	elif rules.extract_progress.has(player):
-		hud.center_message("Boarding… %.1f s" % (LastCallConfig.EXTRACT_HOLD - float(rules.extract_progress[player])))
+		hud.center_message(UiKit.t("Boarding… %.1f s") % (LastCallConfig.EXTRACT_HOLD - float(rules.extract_progress[player])))
 	elif not rules.terminal_at(player).is_empty() and player.interact_held:
 		var t: Dictionary = rules.terminal_at(player)
-		hud.center_message("Vault key… %.1f / %.0f s%s" % [t.progress, LastCallConfig.VAULT_HOLD,
+		hud.center_message(UiKit.t("Vault key… %.1f / %.0f s%s") % [t.progress, LastCallConfig.VAULT_HOLD,
 			"" if t.progress > 0.0 else "\nYour partner must hold the other terminal"])
 	elif rules.payphone_progress.has(player):
-		hud.center_message("Calling %s back… %.1f s" % [player.carried_tags[0].display_name if not player.carried_tags.is_empty() else "",
+		hud.center_message(UiKit.t("Calling %s back… %.1f s") % [player.carried_tags[0].display_name if not player.carried_tags.is_empty() else "",
 			LastCallConfig.PAYPHONE_HOLD - float(rules.payphone_progress[player])])
 	else:
 		hud.center_message("")
@@ -435,7 +435,7 @@ func _ping_at_crosshair() -> void:
 
 func _add_ping_marker(pos: Vector3, enemy: bool) -> void:
 	var marker := Label3D.new()
-	marker.text = "▼ ENEMY" if enemy else "▼ PING"
+	marker.text = UiKit.t("▼ ENEMY") if enemy else "▼ PING"
 	marker.modulate = Color("ff3d4f") if enemy else Color("3de0ff")
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	marker.no_depth_test = true

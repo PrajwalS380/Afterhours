@@ -40,7 +40,7 @@ func _ready() -> void:
 		hb.add_child(mi)
 		_figure.add_child(hb)
 	var label := Label3D.new()
-	label.text = "$ COURIER"
+	label.text = UiKit.t("$ COURIER")
 	label.position.y = 2.1
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.font_size = 48

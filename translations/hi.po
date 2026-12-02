@@ -1,0 +1,912 @@
+# AFTERHOURS — hi. Fill msgstr; an empty one shows the English text. Needs native-speaker review.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: hi\n"
+
+msgid "$ COURIER"
+msgstr ""
+
+msgid "%d FPS · %.1f m/s · %s%s · %s"
+msgstr ""
+
+msgid "%d dmg · %s · %.0f m%s"
+msgstr ""
+
+msgid "%s asked to swap numbers."
+msgstr ""
+
+msgid "%s would like to share more. Pick a higher level below if you're comfortable."
+msgstr ""
+
+msgid "%s · with:"
+msgstr ""
+
+msgid "+%d coins"
+msgstr ""
+
+msgid "+%d coins. Come back tomorrow for more."
+msgstr ""
+
+msgid "AFTERHOURS"
+msgstr ""
+
+msgid "AFTERHOURS is for adults (18+). Enter your date of birth."
+msgstr ""
+
+msgid "AFTERHOURS is in a closed playtest. Enter the code a friend or the team sent you."
+msgstr ""
+
+msgid "AFTERHOURS is only for people aged 18 and over."
+msgstr ""
+
+msgid "AH-XXXX-XXXX"
+msgstr ""
+
+msgid "ART CORNER · %s · shot %d/%d: %s — take a screenshot now"
+msgstr ""
+
+msgid "ART CORNER · done — free look: the camera slowly circles the street"
+msgstr ""
+
+msgid "Accept"
+msgstr ""
+
+msgid "Account notices"
+msgstr ""
+
+msgid "Adults only"
+msgstr ""
+
+msgid "After you've both said yes, you can share yours:"
+msgstr ""
+
+msgid "Afterparty"
+msgstr ""
+
+msgid "Alerts"
+msgstr "अलर्ट"
+
+msgid "Alerts (%d)"
+msgstr ""
+
+msgid "All challenges"
+msgstr ""
+
+msgid "Also block them"
+msgstr ""
+
+msgid "Anything else we should know? (optional)"
+msgstr ""
+
+msgid "Appeal"
+msgstr ""
+
+msgid "Appeal against a %s restriction: “%s”"
+msgstr ""
+
+msgid "Appeal sent. A person on our team will look at it."
+msgstr ""
+
+msgid "Art corner →"
+msgstr ""
+
+msgid "Ask to swap numbers"
+msgstr ""
+
+msgid "At least 3 characters."
+msgstr ""
+
+msgid "Back to menu"
+msgstr ""
+
+msgid "Backend: %s — %s\nGame server: %s — %s"
+msgstr ""
+
+msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
+msgstr ""
+
+msgid "Before you play"
+msgstr ""
+
+msgid "Block"
+msgstr ""
+
+msgid "Block %s?"
+msgstr ""
+
+msgid "Boarding… %.1f s"
+msgstr ""
+
+msgid "Bought! It's yours to keep."
+msgstr ""
+
+msgid "Built: %s · Channel: %s · Device: %s · %s"
+msgstr ""
+
+msgid "Buy · %d"
+msgstr ""
+
+msgid "Calling %s back… %.1f s"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Challenges"
+msgstr ""
+
+msgid "Change username"
+msgstr ""
+
+msgid "Chemistry %d%% · %d matches · %d extractions together"
+msgstr ""
+
+msgid "Choose a mode"
+msgstr ""
+
+msgid "Claim"
+msgstr ""
+
+msgid "Claimed: "
+msgstr ""
+
+msgid "Coins from challenges today: %d of %d"
+msgstr ""
+
+msgid "Confirm %d"
+msgstr ""
+
+msgid "Connect"
+msgstr ""
+
+msgid "Connect to dev server"
+msgstr ""
+
+msgid "Connected"
+msgstr ""
+
+msgid "Connected since "
+msgstr ""
+
+msgid "Connected!"
+msgstr ""
+
+msgid "Connecting to LAST CALL…"
+msgstr ""
+
+msgid "Continue"
+msgstr ""
+
+msgid "Copied ✓"
+msgstr ""
+
+msgid "Copied. Send it to one friend."
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Copy results"
+msgstr ""
+
+msgid "Create crew"
+msgstr ""
+
+msgid "Crew"
+msgstr ""
+
+msgid "Crew invite sent."
+msgstr ""
+
+msgid "Crew name"
+msgstr ""
+
+msgid "Customize buttons (move, size, opacity, 3 layouts)"
+msgstr ""
+
+msgid "DELETE"
+msgstr ""
+
+msgid "DOWNED — bleeding out in %d s%s"
+msgstr ""
+
+msgid "Daily coins"
+msgstr ""
+
+msgid "Date ended%s. Take care."
+msgstr ""
+
+msgid "Date invite sent. It lasts 24 hours."
+msgstr ""
+
+msgid "Date: 9 PM"
+msgstr ""
+
+msgid "Date: now"
+msgstr ""
+
+msgid "Dates"
+msgstr ""
+
+msgid "Decline"
+msgstr ""
+
+msgid "Delete account"
+msgstr ""
+
+msgid "Delete my account"
+msgstr ""
+
+msgid "Dev build  "
+msgstr ""
+
+msgid "Discover"
+msgstr ""
+
+msgid "Do not disturb"
+msgstr ""
+
+msgid "Don't use your real name — you choose later who gets to know it."
+msgstr ""
+
+msgid "Done"
+msgstr "हो गया"
+
+msgid "Download my data"
+msgstr ""
+
+msgid "Drag a button to move it · tap one to change its size and opacity"
+msgstr ""
+
+msgid "ELIMINATED — back in %d"
+msgstr ""
+
+msgid "ELIMINATED%s"
+msgstr ""
+
+msgid "EXTRACTED — $%d carried out%s"
+msgstr ""
+
+msgid "Each code lets one friend in. Codes last 30 days."
+msgstr ""
+
+msgid "Eliminations %d   ·   Deaths %d"
+msgstr ""
+
+msgid "End & block"
+msgstr ""
+
+msgid "End & report"
+msgstr ""
+
+msgid "End date"
+msgstr ""
+
+msgid "Events"
+msgstr ""
+
+msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
+msgstr ""
+
+msgid "Featured today"
+msgstr ""
+
+msgid "G1 tests: look test + art corner"
+msgstr ""
+
+msgid "Going further needs both of you. Stepping back is instant, and they aren't told."
+msgstr ""
+
+msgid "Got an invite code?"
+msgstr ""
+
+msgid "Hide it"
+msgstr ""
+
+msgid "History"
+msgstr ""
+
+msgid "Hold REVIVE to help %s"
+msgstr ""
+
+msgid "How much do you want to share?"
+msgstr ""
+
+msgid "I understand my number can't be taken back once shared."
+msgstr ""
+
+msgid "If your partner taps Play again too, you'll be teamed up."
+msgstr ""
+
+msgid "Invert gyro up/down"
+msgstr ""
+
+msgid "Invite"
+msgstr ""
+
+msgid "Invite a connection from their player card (you both need Trust Level 2 and some chemistry)."
+msgstr ""
+
+msgid "Invite people from People → Connections: open their card and tap Invite to crew."
+msgstr ""
+
+msgid "Invite sent. It lasts 5 minutes."
+msgstr ""
+
+msgid "Invite someone"
+msgstr ""
+
+msgid "Invite to crew"
+msgstr ""
+
+msgid "Invites"
+msgstr ""
+
+msgid "It can't be changed later and other players never see it."
+msgstr ""
+
+msgid "Join"
+msgstr ""
+
+msgid "Join the playtest"
+msgstr ""
+
+msgid "Joined %s"
+msgstr ""
+
+msgid "Joining…"
+msgstr ""
+
+msgid "Just you so far. Others from the match can still join."
+msgstr ""
+
+msgid "Keep restriction"
+msgstr ""
+
+msgid "LOOK TEST · %s · driving %d / %d m · %d FPS"
+msgstr ""
+
+msgid "LOOK TEST · %s · viewpoint %d/%d: %s — take a screenshot now"
+msgstr ""
+
+msgid "LOOK TEST · done"
+msgstr ""
+
+msgid "Leave crew"
+msgstr ""
+
+msgid "Leave match"
+msgstr ""
+
+msgid "Leave party"
+msgstr "पार्टी छोड़ें"
+
+msgid "Lift it"
+msgstr ""
+
+msgid "Load earlier messages"
+msgstr ""
+
+msgid "Loading…"
+msgstr ""
+
+msgid "Look"
+msgstr ""
+
+msgid "Look test results"
+msgstr ""
+
+msgid "Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Wearing items arrives with the new character art."
+msgstr ""
+
+msgid "Looks only — your hitbox and abilities are the same for everyone."
+msgstr ""
+
+msgid "Make %s"
+msgstr ""
+
+msgid "Match history"
+msgstr ""
+
+msgid "Matches together"
+msgstr ""
+
+msgid "Memory Book"
+msgstr ""
+
+msgid "Message"
+msgstr ""
+
+msgid "Message %s"
+msgstr ""
+
+msgid "Message your crew"
+msgstr ""
+
+msgid "Mode"
+msgstr ""
+
+msgid "Moderator tools"
+msgstr ""
+
+msgid "Moderator tools (team only)"
+msgstr ""
+
+msgid "Moments"
+msgstr ""
+
+msgid "More"
+msgstr ""
+
+msgid "My invite codes"
+msgstr ""
+
+msgid "My profile"
+msgstr ""
+
+msgid "My reports and grievances"
+msgstr ""
+
+msgid "My vibe (up to 3)"
+msgstr ""
+
+msgid "NO POWER — get out of this sector"
+msgstr ""
+
+msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
+msgstr ""
+
+msgid "Next card (%d/%d)"
+msgstr ""
+
+msgid "Next change on %s"
+msgstr ""
+
+msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
+msgstr ""
+
+msgid "No"
+msgstr ""
+
+msgid "No action"
+msgstr ""
+
+msgid "No cards right now."
+msgstr ""
+
+msgid "No date invites right now."
+msgstr ""
+
+msgid "No messages yet. Say hi to your crew!"
+msgstr ""
+
+msgid "No one is waiting to join."
+msgstr ""
+
+msgid "No online matches yet."
+msgstr ""
+
+msgid "No recent matches as teammates."
+msgstr ""
+
+msgid "No thanks"
+msgstr ""
+
+msgid "Nobody new to show right now. Check back later."
+msgstr ""
+
+msgid "Not ready"
+msgstr ""
+
+msgid "Nothing here — your account is in good standing."
+msgstr ""
+
+msgid "Nothing new."
+msgstr ""
+
+msgid "Nothing waiting."
+msgstr ""
+
+msgid "Older matches"
+msgstr ""
+
+msgid "On a date with %s"
+msgstr ""
+
+msgid "Only real players are shown — bots aren't."
+msgstr ""
+
+msgid "Only shown from Level 2"
+msgstr ""
+
+msgid "Only the two of you can see this."
+msgstr ""
+
+msgid "Only you can see this. It grows as you play fairly and people vouch for you."
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "Open for %d:%02d more. Only real players who joined are here."
+msgstr ""
+
+msgid "Optional (ACC-005)"
+msgstr ""
+
+msgid "Optional — you can change these later"
+msgstr ""
+
+msgid "Our reply: "
+msgstr ""
+
+msgid "Owned ✓"
+msgstr ""
+
+msgid "PLAY"
+msgstr ""
+
+msgid "Party"
+msgstr "पार्टी"
+
+msgid "People"
+msgstr "लोग"
+
+msgid "People from this match"
+msgstr ""
+
+msgid "People open to meet"
+msgstr ""
+
+msgid "Phone numbers"
+msgstr ""
+
+msgid "Pick up to 3."
+msgstr ""
+
+msgid "Pick what happened."
+msgstr ""
+
+msgid "Pick your day, month and year of birth."
+msgstr ""
+
+msgid "Pick your name"
+msgstr ""
+
+msgid "Play LAST CALL vs bots"
+msgstr ""
+
+msgid "Player"
+msgstr ""
+
+msgid "Please agree to continue."
+msgstr ""
+
+msgid "Press back again to exit"
+msgstr ""
+
+msgid "Privacy"
+msgstr ""
+
+msgid "Quiet hours every day"
+msgstr ""
+
+msgid "Randomize"
+msgstr ""
+
+msgid "React"
+msgstr ""
+
+msgid "Read"
+msgstr ""
+
+msgid "Read: "
+msgstr ""
+
+msgid "Ready ✓"
+msgstr ""
+
+msgid "Ready-made looks"
+msgstr ""
+
+msgid "Reconnect"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
+msgstr ""
+
+msgid "Report"
+msgstr ""
+
+msgid "Report %s"
+msgstr ""
+
+msgid "Reveal"
+msgstr ""
+
+msgid "Reveal · "
+msgstr ""
+
+msgid "Reviving %s… %d%%"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Save look"
+msgstr ""
+
+msgid "Saved."
+msgstr ""
+
+msgid "Say hi to %s. Be kind — and never share money, OTPs or passwords."
+msgstr ""
+
+msgid "Seen"
+msgstr ""
+
+msgid "Send"
+msgstr ""
+
+msgid "Send me news about AFTERHOURS"
+msgstr ""
+
+msgid "Send to the grievance officer"
+msgstr ""
+
+msgid "Sent. Your reference is %s."
+msgstr ""
+
+msgid "Share anonymous usage statistics"
+msgstr ""
+
+msgid "Share my number"
+msgstr ""
+
+msgid "Show more"
+msgstr ""
+
+msgid "Show performance (FPS, draw calls)"
+msgstr ""
+
+msgid "Show sound directions (gunshots red, footsteps white)"
+msgstr ""
+
+msgid "Skip"
+msgstr ""
+
+msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
+msgstr ""
+
+msgid "Start a crew"
+msgstr ""
+
+msgid "Start tutorial"
+msgstr ""
+
+msgid "Stay here"
+msgstr ""
+
+msgid "Step %d of %d"
+msgstr ""
+
+msgid "Store"
+msgstr "स्टोर"
+
+msgid "Store · %d"
+msgstr ""
+
+msgid "Swap"
+msgstr ""
+
+msgid "Teammate"
+msgstr ""
+
+msgid "Thanks for being honest. You can't use the app with this account."
+msgstr ""
+
+msgid "Thanks — our team will review your report."
+msgstr ""
+
+msgid "The match starts when you're both ready."
+msgstr ""
+
+msgid "The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed."
+msgstr ""
+
+msgid "Their first name: %s"
+msgstr ""
+
+msgid "Their number: %s"
+msgstr ""
+
+msgid "They won't be able to find you, message you, call you or send requests. They are not told."
+msgstr ""
+
+msgid "This afterparty has ended. See you next match!"
+msgstr ""
+
+msgid "This is how other players see you. 3–16 letters, numbers, _ or ."
+msgstr ""
+
+msgid "This player can't be found."
+msgstr ""
+
+msgid "Tick the box first: once shared, your number can't be taken back."
+msgstr ""
+
+msgid "To reach Level %d:"
+msgstr ""
+
+msgid "Today"
+msgstr ""
+
+msgid "Today's challenges"
+msgstr ""
+
+msgid "Trust & account"
+msgstr ""
+
+msgid "Trust Level %d of 5"
+msgstr ""
+
+msgid "Trust and your data"
+msgstr ""
+
+msgid "Tutorial"
+msgstr ""
+
+msgid "Tutorial done"
+msgstr ""
+
+msgid "Type DELETE (in capitals) to confirm."
+msgstr ""
+
+msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
+msgstr ""
+
+msgid "Using %s… %.1f s"
+msgstr ""
+
+msgid "Vault key… %.1f / %.0f s%s"
+msgstr ""
+
+msgid "Vest %s · Helmet %s · Cash %d"
+msgstr ""
+
+msgid "Vibe: "
+msgstr ""
+
+msgid "Vibrate when you hit or get hit"
+msgstr ""
+
+msgid "Vouch:"
+msgstr ""
+
+msgid "Vouched by other players"
+msgstr ""
+
+msgid "WEAPON RACK — stand close and tap PICK UP"
+msgstr ""
+
+msgid "Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)"
+msgstr ""
+
+msgid "Waiting for the match report…"
+msgstr ""
+
+msgid "Waiting for them…"
+msgstr ""
+
+msgid "Waiting for your partner to join…"
+msgstr ""
+
+msgid "Warn"
+msgstr ""
+
+msgid "Warning: %s"
+msgstr ""
+
+msgid "What happened? (10 to 2,000 characters)"
+msgstr ""
+
+msgid "What happened? Our team reviews every report. They are not told who reported them."
+msgstr ""
+
+msgid "What happened? The date ends right away, and they won't be told who reported."
+msgstr ""
+
+msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
+msgstr ""
+
+msgid "Who's here"
+msgstr ""
+
+msgid "Why should we take another look?"
+msgstr ""
+
+msgid "Yes"
+msgstr ""
+
+msgid "You asked for Level %d — waiting for %s."
+msgstr ""
+
+msgid "You can invite your connections and recent teammates. Play a match online to meet people."
+msgstr ""
+
+msgid "You share Level %d: %s"
+msgstr ""
+
+msgid "You vouched: %s"
+msgstr ""
+
+msgid "You vouched: %s ✓"
+msgstr ""
+
+msgid "You're in. Welcome!"
+msgstr ""
+
+msgid "You're ready."
+msgstr ""
+
+msgid "You're teamed up! Head to the lobby for the ready check."
+msgstr ""
+
+msgid "Your age"
+msgstr ""
+
+msgid "Your appeal: %s"
+msgstr ""
+
+msgid "Your data"
+msgstr ""
+
+msgid "Your data (%d KB) is copied — paste it into notes or an e-mail to keep it."
+msgstr ""
+
+msgid "Your dates"
+msgstr ""
+
+msgid "Your first name"
+msgstr ""
+
+msgid "Your look"
+msgstr ""
+
+msgid "Your party"
+msgstr ""
+
+msgid "Your player id: "
+msgstr ""
+
+msgid "Your story starts here. Play together to fill it."
+msgstr ""
+
+msgid "Your trust"
+msgstr ""
+
+msgid "Your trust, account notices and your data"
+msgstr ""
+
+msgid "a bot partner"
+msgstr ""
+
+msgid "e.g. night_owl"
+msgstr ""
+
+msgid "▼ ENEMY"
+msgstr ""
+
+msgid "⚠ Looks like a request for money. Never send money to people you met in the game."
+msgstr ""
+
+msgid "⚠ This looks like a request for money or payments. Never send money to people you met in the game."
+msgstr ""
+
+msgid "✓ %s is free"
+msgstr ""
+

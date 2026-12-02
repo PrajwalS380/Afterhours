@@ -8,7 +8,7 @@ const SETTINGS_PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false},
 	"audio": {"master_volume": 1.0, "sound_indicators": false},   ## UX-003: arcs showing where sounds come from
-	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false},   ## own look (AvatarRecipe code), also saved to the server profile when online
+	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "language": "en"},   ## own look (AvatarRecipe code), also saved to the server profile when online
 	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}},   ## CBT-010, see HudLayouts
 	"controls": {
 		"look_sensitivity": 1.0, "ads_look_sensitivity": 0.7, "camera_view": "tpp",
@@ -23,6 +23,19 @@ var _path := SETTINGS_PATH
 
 func _ready() -> void:
 	load_from_disk()
+	apply_language()
+
+
+## Language (UX-007, B-30): "en", "hi" or "hinglish". The app text uses Hindi for "hi" and English otherwise
+## (untranslated text stays English); the server's messages follow the same choice (sync_language_to_server).
+func apply_language() -> void:
+	TranslationServer.set_locale("hi" if str(get_value("profile", "language")) == "hi" else "en")
+
+
+## Tells the server which language to answer in (Agent B's language_set). Fire and forget; needs sign-in.
+func sync_language_to_server() -> void:
+	if BackendService.session_token != "":
+		BackendService.call_rpc_ex("language_set", {"lang": str(get_value("profile", "language"))})
 
 
 ## Loads settings from `path`. A missing file is normal on first launch.

@@ -29,7 +29,7 @@ func _ready() -> void:
 	body.add_child(UiKit.label("This is how other players see you. 3–16 letters, numbers, _ or .", 20, UiKit.TEXT))
 	body.add_child(UiKit.label("Don't use your real name — you choose later who gets to know it.", 18, UiKit.WARN))
 	_input = LineEdit.new()
-	_input.placeholder_text = "e.g. night_owl"
+	_input.placeholder_text = UiKit.t("e.g. night_owl")
 	_input.max_length = 16
 	_input.custom_minimum_size = Vector2(0, 72)
 	_input.add_theme_font_size_override("font_size", 28)
@@ -69,7 +69,7 @@ func check_now() -> void:
 	elif r.data.get("available", false):
 		_available = true
 		_save.disabled = false
-		UiKit.set_message(_status, "✓ %s is free" % name, UiKit.OK)
+		UiKit.set_message(_status, UiKit.t("✓ %s is free") % name, UiKit.OK)
 	else:
 		UiKit.set_message(_status, str(r.data.get("message", "That name can't be used.")), UiKit.BAD)
 

@@ -100,7 +100,7 @@ func _build_ui() -> void:
 	play_box.add_theme_constant_override("separation", 8)
 	add_child(play_box)
 	_play_button = Button.new()
-	_play_button.text = "PLAY"
+	_play_button.text = UiKit.t("PLAY")
 	_play_button.custom_minimum_size = Vector2(0, 104)
 	_play_button.add_theme_font_size_override("font_size", 44)
 	_play_button.add_theme_color_override("font_color", COLOR_NEON)
@@ -114,7 +114,7 @@ func _build_ui() -> void:
 	_mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	mode_row.add_child(_mode_label)
 	var change := Button.new()
-	change.text = "Mode"
+	change.text = UiKit.t("Mode")
 	change.custom_minimum_size = Vector2(120, 56)
 	change.add_theme_font_size_override("font_size", 20)
 	change.pressed.connect(open_mode_select)
@@ -136,7 +136,7 @@ func _build_ui() -> void:
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	info.add_child(_status_label)
 	var more := Button.new()
-	more.text = "More"
+	more.text = UiKit.t("More")
 	more.custom_minimum_size = Vector2(130, 52)
 	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	more.add_theme_font_size_override("font_size", 18)
@@ -162,19 +162,19 @@ func _build_ui() -> void:
 	_me_button.add_theme_color_override("font_color", COLOR_NEON)
 	_me_button.pressed.connect(_open_profile)
 	_people_button = Button.new()
-	_people_button.text = "People"
+	_people_button.text = UiKit.t("People")
 	_people_button.custom_minimum_size = Vector2(150, 60)
 	_people_button.add_theme_font_size_override("font_size", 20)
 	_people_button.disabled = true
 	_people_button.pressed.connect(_open_people)
 	_alerts_button = Button.new()
-	_alerts_button.text = "Alerts"
+	_alerts_button.text = UiKit.t("Alerts")
 	_alerts_button.custom_minimum_size = Vector2(130, 60)
 	_alerts_button.add_theme_font_size_override("font_size", 20)
 	_alerts_button.disabled = true
 	_alerts_button.pressed.connect(_open_alerts)
 	_store_button = Button.new()
-	_store_button.text = "Store"
+	_store_button.text = UiKit.t("Store")
 	_store_button.custom_minimum_size = Vector2(150, 60)
 	_store_button.add_theme_font_size_override("font_size", 20)
 	_store_button.add_theme_color_override("font_color", UiKit.WARN)
@@ -183,7 +183,7 @@ func _build_ui() -> void:
 	top.add_child(_store_button)
 	top.add_child(_alerts_button)
 	_party_button = Button.new()
-	_party_button.text = "Party"
+	_party_button.text = UiKit.t("Party")
 	_party_button.custom_minimum_size = Vector2(130, 60)
 	_party_button.add_theme_font_size_override("font_size", 20)
 	_party_button.disabled = true
@@ -191,7 +191,7 @@ func _build_ui() -> void:
 	top.add_child(_party_button)
 	top.add_child(_people_button)
 	var look_button := Button.new()
-	look_button.text = "Look"
+	look_button.text = UiKit.t("Look")
 	look_button.custom_minimum_size = Vector2(120, 60)
 	look_button.add_theme_font_size_override("font_size", 20)
 	look_button.pressed.connect(_open_avatar_creator)
@@ -214,7 +214,7 @@ func _on_back() -> void:
 		get_tree().quit()
 		return
 	_last_back_ms = now
-	_error_label.text = "Press back again to exit"
+	_error_label.text = UiKit.t("Press back again to exit")
 
 
 # ---------------------------------------------------------------- social entry (Stage 2)
@@ -267,6 +267,7 @@ func _sign_in_and_load() -> void:
 			code.closed.connect(_close_page)
 			return
 	LiveOps.apply_status(st.data)
+	Settings.sync_language_to_server()   # the server answers in the same language as the app (B-30)
 	LiveOps.track("app_open")
 	LiveOps.fetch_config()
 	var r: Dictionary = await api.profile_get()
@@ -327,7 +328,7 @@ func _load_coins() -> void:
 
 func _show_coins(coins: int) -> void:
 	if is_instance_valid(_store_button):
-		_store_button.text = "Store · %d" % coins
+		_store_button.text = UiKit.t("Store · %d") % coins
 
 
 func open_store() -> StoreScreen:
@@ -427,7 +428,7 @@ func refresh_alerts() -> void:
 	var r: Dictionary = await api.notifications_list()
 	if r.ok:
 		var unread := int(r.data.get("unread", 0))
-		_alerts_button.text = "Alerts (%d)" % unread if unread > 0 else "Alerts"
+		_alerts_button.text = UiKit.t("Alerts (%d)") % unread if unread > 0 else "Alerts"
 		_alerts_button.add_theme_color_override("font_color", COLOR_NEON if unread > 0 else COLOR_TEXT)
 
 
@@ -603,7 +604,7 @@ func open_more() -> Control:
 	var p := UiKit.page("More")
 	var body: VBoxContainer = p.body
 	body.add_child(UiKit.label("Dev build  " + build_summary(), 18, UiKit.MUTED))
-	body.add_child(UiKit.label("Built: %s · Channel: %s · Device: %s · %s" % [BuildInfo.BUILT_AT, BuildInfo.CHANNEL,
+	body.add_child(UiKit.label(UiKit.t("Built: %s · Channel: %s · Device: %s · %s") % [BuildInfo.BUILT_AT, BuildInfo.CHANNEL,
 		OS.get_model_name(), OS.get_name()], 16, UiKit.MUTED))
 	body.add_child(UiKit.button("G1 tests: look test + art corner", 20, func() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://game/scenes/look_test/look_test.tscn")))
@@ -658,7 +659,7 @@ func _on_connect_pressed() -> void:
 	var problem: String = await DevConnect.run()
 	_error_label.text = problem
 	_connect_button.disabled = false
-	_connect_button.text = "Reconnect"
+	_connect_button.text = UiKit.t("Reconnect")
 
 
 ## Online LAST CALL (Step 1.7): sign in, get the game server from Nakama, connect, then open the match.
@@ -683,7 +684,7 @@ func _on_status_changed(_status: int, _message: String) -> void:
 
 
 func _refresh_status() -> void:
-	_status_label.text = "Backend: %s — %s\nGame server: %s — %s" % [
+	_status_label.text = UiKit.t("Backend: %s — %s\nGame server: %s — %s") % [
 		BackendService.status_name(), BackendService.status_message,
 		NetService.status_name(), NetService.status_message,
 	]
