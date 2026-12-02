@@ -543,6 +543,10 @@ msgstr ""
 msgid "Looks only — your hitbox and abilities are the same for everyone."
 msgstr ""
 
+#: game/autoload/graphics.gd
+msgid "Lowered some effects to keep the game smooth"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "Make %s"
 msgstr ""

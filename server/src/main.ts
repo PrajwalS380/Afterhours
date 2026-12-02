@@ -180,6 +180,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("push_unregister", rpcPushUnregister);
   initializer.registerRpc("push_settings", rpcPushSettings);
   initializer.registerRpc("push_get", rpcPushGet);
+  // B-35: Date Night session state (shared card, turns, this-or-that answers).
+  initializer.registerRpc("date_room_join", rpcDateRoomJoin);
+  initializer.registerRpc("date_room_get", rpcDateRoomGet);
+  initializer.registerRpc("date_room_next", rpcDateRoomNext);
+  initializer.registerRpc("date_room_answer", rpcDateRoomAnswer);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
