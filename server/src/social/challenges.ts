@@ -199,6 +199,7 @@ function rpcChallengeClaim(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
   if (added > 0) {
     socCoins(nk, me, added, "challenge", id);
   }
+  socPassFromChallenge(nk, me);   // B-32: a claimed challenge also moves the Night Pass
   return JSON.stringify({ ok: true, added: added, balance: socBalance(nk, me) });
 }
 

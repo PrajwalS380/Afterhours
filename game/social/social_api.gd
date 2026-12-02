@@ -504,5 +504,15 @@ func mod_trust_flag_clear(giver: String, receiver: String) -> Dictionary:
 	return await _rpc("mod_trust_flag_clear", {"giver": giver, "receiver": receiver})
 
 
+# ---------------------------------------------------------------- Night Pass (Agent B's B-32)
+
+func pass_get() -> Dictionary:
+	return await _rpc("pass_get")
+
+
+func pass_claim(level: int) -> Dictionary:
+	return await _rpc("pass_claim", {"level": level})
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)

@@ -84,6 +84,8 @@ const SOC_MESSAGES: string[][] = [
   ["Pick Friends or Dating.", "Friends या Dating चुनो।", "Friends ya Dating choose karo."],
   ["Pick Just Play, Friends or Dating.", "Just Play, Friends या Dating चुनो।", "Just Play, Friends ya Dating choose karo."],
   ["Pick a level from 1 to 5.", "1 से 5 तक लेवल चुनो।", "1 se 5 tak level choose karo."],
+  ["Pick a level of the Night Pass.", "Night Pass का एक लेवल चुनो।", "Night Pass ka ek level choose karo."],
+  ["Not unlocked yet. Play more matches to earn pass points.", "अभी खुला नहीं। पास पॉइंट कमाने के लिए और मैच खेलो।", "Abhi unlock nahi hua. Pass points kamane ke liye aur matches khelo."],
   ["Pick a member and a role (officer or member).", "एक सदस्य और रोल (officer या member) चुनो।", "Ek member aur role (officer ya member) choose karo."],
   ["Pick a member of your crew.", "अपनी क्रू का कोई सदस्य चुनो।", "Apni crew ka koi member choose karo."],
   ["Pick a region.", "एक इलाका चुनो।", "Ek region choose karo."],

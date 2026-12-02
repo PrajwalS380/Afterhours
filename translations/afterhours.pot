@@ -191,8 +191,12 @@ msgstr ""
 msgid "Choose a mode"
 msgstr ""
 
-#: game/ui/social/challenges_screen.gd game/ui/social/events_screen.gd
+#: game/ui/social/challenges_screen.gd game/ui/social/events_screen.gd game/ui/social/pass_screen.gd
 msgid "Claim"
+msgstr ""
+
+#: game/ui/social/pass_screen.gd
+msgid "Claimed"
 msgstr ""
 
 #: game/ui/social/events_screen.gd
@@ -625,6 +629,10 @@ msgstr ""
 
 #: game/ui/tutorial_guide.gd
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
+msgstr ""
+
+#: game/scenes/boot/boot.gd game/ui/social/pass_screen.gd
+msgid "Night Pass"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -1217,6 +1225,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Your trust, account notices and your data"
+msgstr ""
+
+#: game/ui/social/pass_screen.gd
+msgid "Yours now: "
 msgstr ""
 
 #: game/ui/social/match_history_screen.gd

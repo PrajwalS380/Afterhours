@@ -440,6 +440,7 @@ Detect vouch rings, for example small groups who only play with each other and v
 - **App:** a rank badge on the profile and player card, and a leaderboard page.
 
 ## B-32 · Night Pass — free track only (Stage 4)
+**Status:** Done — PR #127
 - A season reward track of cosmetics, earned with XP or challenges (B-22).
 - **No paid track.** That needs gate G4 and owner approval.
 - Rewards come from the cosmetic store catalogue. No random rewards.
