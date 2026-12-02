@@ -13,6 +13,42 @@ Template:
 
 ---
 
+## 2026-12-02 — Round 12 built (all Stage B server stories, ₹0 code)
+- Every Round 12 story has a PR, in the Lead's order: DR-078, SYS-W1, SYS-W14, SYS-W5, DR-050, SYS-W10, DR-020,
+  DR-017, DR-018, SYS-W7, DR-012, DR-011, SYS-W13, DR-023, DR-024, DR-053, DR-054, DR-056, DR-059, DR-060, DR-062,
+  DR-071, DR-072, DR-074, DR-035, DR-036. They merge one by one as CI goes green (my paths only).
+- Nothing always-on runs (D-203): the hourly `world_tick` and the nightly maintenance are ready but not scheduled until
+  the owner approves the priced plan.
+- Open questions are in each entry below; the cross-story ones:
+  - "7 inactive nights" (SYS-W13): read as 7 real days.
+  - The League flag (DR-074).
+  - The lawyer role (DR-060).
+  - "At a bar" (DR-074).
+  - Disbanding with members still in (DR-018).
+
+## 2026-12-02 — DR-036 Mentorship (Round 12)
+- **Done** (PR #{n}): `server/src/social/mentors.ts`.
+  - RPCs: `mentor_optin`, `mentee_optin`, `mentor_matches`, `mentor_request`, `mentor_accept`, `mentorship_end`,
+    `mentorship_report`, `mentor_status`, and `mentor_review` (admins).
+  - Hooks: `socContactsAllowed` (B-12) is always false for a mentor pair; account deletion ends mentorships.
+- **ACs:**
+  - AC1: mentors need Trust Level ≥ 3, no active or pending ban, no upheld report in 90 days and 50+ matches. This is
+    checked at opt-in and again at every match list and accept, so a mentor who drops below disappears.
+  - AC2: matching (language ×3, play times ×2, lives ×1, up to 5) never pairs blocked players, players with any
+    report between them, or the same phone. The women-only option exists only for players whose private identity is
+    woman and matches only women mentors; gender is never shown or used for anything else.
+  - AC3: either side ends it any time, and the connection made for it goes too. The mentee's one call
+    `mentorship_report` ends it, files a report (`source: "mentorship"`), can block, and pauses the mentor from new
+    mentees until moderators review (`mentor_review`: restore or remove).
+  - AC4: rewards only from mentees' milestones (10 / 25 / 50 matches since the start), 10 points each, at most 10 a
+    week, cosmetic titles ("Guide" at 3, "Kalapur Mentor" at 10), nothing for a mentee on the mentor's phone. No RPC
+    pays for time spent.
+  - AC5: the contact shield stays on between a mentor and mentee, even at Trust Level 5 with numbers agreed.
+  - AC6: at most 3 active mentees per mentor.
+- **Tests:** `server/test/social_mentors.test.js` (6).
+- **Decision proposed (Recommended):** D-193.
+- **For the Lead:** the mentor screens; mentor missions can use the existing party and life missions.
+
 ## 2026-12-02 — DR-035 Catch-up, protection and re-gear (Round 12, ₹0 code)
 - **Done** (PR #{n}): `server/src/world/catchup.ts`.
   - RPCs: `catchup_status`, `regear_claim`, `return_recap`, and `catchup_pvp` (servers only).

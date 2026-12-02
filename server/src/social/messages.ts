@@ -341,6 +341,12 @@ const SOC_MESSAGES: string[][] = [
   ["Disproving a rumour needs evidence.", "अफ़वाह ग़लत साबित करने के लिए सबूत चाहिए।", "Afwaah galat saabit karne ke liye saboot chahiye."],
   ["This rumour can't be disproved with that evidence.", "इस सबूत से यह अफ़वाह ग़लत साबित नहीं होती।", "Is saboot se yeh afwaah galat saabit nahi hoti."],
   ["There's no re-gear package for you right now.", "अभी आपके लिए कोई री-गियर पैकेज नहीं है।", "Abhi aapke liye koi re-gear package nahi hai."],
+  ["Mentoring opens at Trust Level 3 with a clean record and 50 matches.", "मेंटर बनना ट्रस्ट लेवल 3, साफ़ रिकॉर्ड और 50 मैचों के बाद खुलता है।", "Mentor banna Trust Level 3, saaf record aur 50 matches ke baad khulta hai."],
+  ["Turn on 'find a mentor' first.", "पहले 'मेंटर ढूँढो' चालू करो।", "Pehle 'mentor dhoondho' on karo."],
+  ["You already have a mentor.", "आपका पहले से एक मेंटर है।", "Aapka pehle se ek mentor hai."],
+  ["This mentor isn't available.", "यह मेंटर उपलब्ध नहीं है।", "Yeh mentor available nahi hai."],
+  ["This request isn't open.", "यह रिक्वेस्ट खुली नहीं है।", "Yeh request khuli nahi hai."],
+  ["You already guide as many mentees as allowed.", "आप पहले से जितने मेंटी हो सकते हैं, उतनों को सिखा रहे हैं।", "Aap pehle se jitne mentee ho sakte hain, utno ko guide kar rahe ho."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
