@@ -293,6 +293,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("night_contracts", rpcNightContracts);
   initializer.registerRpc("night_report", rpcNightReport);
   initializer.registerRpc("night_config_set", rpcNightConfigSet);
+  // SYS-W10: World economy v1 (world/economy.ts, world/prices.ts)
+  initializer.registerRpc("world_shop", rpcWorldShop);
+  initializer.registerRpc("world_buy", rpcWorldBuy);
+  initializer.registerRpc("world_prices_set", rpcWorldPricesSet);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

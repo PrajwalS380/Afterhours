@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-02 — SYS-W10 World economy v1 (Round 12, ₹0 code)
+- **Done** (PR #{n}): `server/src/world/economy.ts`, `server/src/world/prices.ts`.
+  - `world_shop`, `world_buy`, `world_prices_set` (admins).
+  - Helpers for later stories: `wldEarn(nk, user, world, amount, source, ref)` (capped) and `wldSpend(…, sink, ref)`.
+  - Match money from SYS-W5 now counts as source `match` with its cap.
+- **ACs:**
+  - AC1: no coin, wallet or real-money path either way (code checks on both sides, and a purchase test).
+  - AC2: per-character per-real-day caps from remote config; frozen sources pay nothing.
+  - AC3: the versioned price table goes live through a logged admin call.
+  - AC4: `server/test/world_economy_sim.test.js` runs 1,000 players × 30 days with the server's own caps and prices;
+    CI prints p10/median/p90/top-10 %. Day 30: median 16,494, top 10 % hold 23 %.
+  - AC5: ledger rows with sources for every change; no trading.
+- **Daily totals:** in and out per source and sink, for DR-072.
+- **Tests:** `world_economy.test.js` (6) and the simulation.
+- **Paths:** the story names `prices.json` and `tools/sim/economy_sim.js`. Like the case templates (D-151), the table
+  is a `.ts` data file; the simulation lives in my test folder because `tools/` is yours. Move it if you prefer.
+- **Decision proposed (Recommended):** D-173 (the caps; owner to confirm).
+
 ## 2026-12-02 — DR-050 Phase engine with the D-201 night clock (Round 12, ₹0 code)
 - **Done** (PR #{n}): `server/src/world/night.ts`.
   - `night_state`, `night_cache_open`, `night_contracts`, `night_report`.
