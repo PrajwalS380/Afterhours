@@ -13,6 +13,33 @@ Template:
 
 ---
 
+## 2026-12-02 — ACC-008 Account protection, server side (Round 9)
+- **Done** (PR #{n}): `server/src/social/account_security.ts`.
+  - `integrity_nonce` → `{nonce, expires}`.
+  - `integrity_verify {token, nonce}` → `{checked, ok, labels}`.
+  - `session_seen {install_id, label}`.
+  - `sessions_list {install_id?}` → `{sessions: [{label, last_seen, current}]}`.
+  - `sign_out_everywhere`.
+- **Rules:**
+  - AC1: the server decodes the token with Google's Play Integrity API (service-account JWT, `nk.httpRequest`) and
+    judges it (`socIntegrityJudge`: app recognised, device integrity, licence, package, nonce, freshness).
+    - A failure = one low-priority report (`category: "integrity"`) a day, never a ban.
+    - Google down → no verdict, no flag.
+  - AC4: only labels are stored.
+  - AC2: sessions are per app install (random install id + label, no hardware ids).
+  - AC3: `nk.sessionDisable` ends every session and refresh token, and the list is cleared.
+- **Not configured = ₹0:** without env `PLAY_INTEGRITY_PACKAGE`, `PLAY_INTEGRITY_SA_EMAIL` and `PLAY_INTEGRITY_SA_KEY`,
+  `integrity_verify` answers `{checked: false}` and flags nothing. Those come with the Play Console (gate near Stage 2,
+  owner approval).
+- **Tests** (`server/test/social_account_security.test.js`, 7 tests with a mocked Google API). The fuzz test's fake
+  Nakama gained `sessionDisable`.
+- **Decision proposed (Recommended):** D-166.
+- **For the Lead:**
+  1. App: request an integrity token with our nonce at sign-in on release builds; call `session_seen` with a random
+     install id; add the Account screen list and the "sign out everywhere" button.
+  2. Server env (later, when the Play Console exists): the three `PLAY_INTEGRITY_*` values as secrets, never in the repo.
+  3. `oauth2.googleapis.com` and `playintegrity.googleapis.com` must be reachable from the server.
+
 ## 2026-12-02 — LIVE-002 Retention numbers for the admin dashboard (Round 9)
 - **Done** (PR #{n}): `server/src/social/retention_stats.ts`, with hooks in `liveops.ts` (track), `bootstrap.ts`,
   `profile.ts`, `tutorial.ts` and `progress.ts`.

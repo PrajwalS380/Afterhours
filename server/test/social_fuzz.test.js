@@ -44,6 +44,7 @@ const nk = {
   hmacSha256Hash: (input, key) => require("crypto").createHmac("sha256", key).update(input).digest(),
   base64UrlEncode: (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
   uuidv4: () => "aaaaaaaa-0000-0000-0000-" + String(++n).padStart(12, "0"),
+  sessionDisable: () => {},   // ACC-008: sign out everywhere (real Nakama has it)
   accountUpdateId: () => {},
   accountDeleteId: () => {},
   walletUpdate: () => ({ updated: {}, previous: {} }),
