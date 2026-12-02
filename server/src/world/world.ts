@@ -27,7 +27,6 @@
 const WORLDS = "worlds";
 const WORLD_EVENTS = "world_events";
 const WORLD_STATE = "world_state";
-const WORLD_NIGHT_MS = 2 * 60 * 60 * 1000;          // D-201: one city night ≈ 2 real hours, back to back
 const WORLD_EVENTS_PER_REPORT = 100;
 const WORLD_PARTS = ["districts", "clues", "crews"];
 
@@ -43,9 +42,7 @@ function wldRecord(nk: nkruntime.Nakama, worldId: string): { [key: string]: any 
   return got.length > 0 ? socPlain(got[0].value) : null;
 }
 
-function wldNight(at: number): number {
-  return Math.floor(at / WORLD_NIGHT_MS);
-}
+// Night numbers come from the World's night clock (DR-050, night.ts): one source for every system.
 
 function wldSeqKey(worldId: string, seq: number): string {
   return worldId + "_" + ("000000000" + seq).slice(-10);
@@ -79,7 +76,7 @@ function wldAppend(nk: nkruntime.Nakama, worldId: string, events: { type: string
       seqs.push(first + i);
       writes.push({ collection: WORLD_EVENTS, key: wldSeqKey(worldId, first + i), userId: SYSTEM_USER, version: "*",
         permissionRead: 0, permissionWrite: 0,
-        value: { seq: first + i, eventId: wldSeqKey(worldId, first + i), worldId: worldId, type: e.type, at: e.at, night: wldNight(e.at),
+        value: { seq: first + i, eventId: wldSeqKey(worldId, first + i), worldId: worldId, type: e.type, at: e.at, night: nightAt(w, e.at).night,
           by: e.by, data: e.data, visibility: e.visibility || "staff", actors: e.actors || [] } });   // SYS-W14 shape
     }
     try {
@@ -284,7 +281,7 @@ function rpcWorldGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
     if (clues[c].holder) { held[clues[c].holder] = Number(held[clues[c].holder] || 0) + 1; }
   }
   const out: { [key: string]: any } = {
-    world: { world_id: w.worldId, name: w.name, phase: w.phase || "open", night: wldNight(socNow()), population: Number(w.population || 0),
+    world: { world_id: w.worldId, name: w.name, phase: w.phase || "open", night: nightAt(w, socNow()).night, population: Number(w.population || 0),
       frozen: w.frozen === true },
     districts: Object.keys(districts).sort().map(function (id) { return { district: id, owner: districts[id].owner, control: districts[id].control }; }),
     clues_held: held,                             // how many, never which clue or what it says
