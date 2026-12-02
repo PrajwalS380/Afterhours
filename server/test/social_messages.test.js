@@ -125,7 +125,9 @@ test("every English text in the table still exists in the server code (no silent
   const top = fs.readdirSync(path.join(__dirname, "..", "src")).filter((f) => /\.ts$/.test(f))
     .map((f) => fs.readFileSync(path.join(__dirname, "..", "src", f), "utf8")).join("\n")   // H-4: the Lead's files too
     + "\n" + fs.readdirSync(path.join(__dirname, "..", "src", "mystery")).filter((f) => /\.ts$/.test(f))
-      .map((f) => fs.readFileSync(path.join(__dirname, "..", "src", "mystery", f), "utf8")).join("\n");   // SYS-M6
+      .map((f) => fs.readFileSync(path.join(__dirname, "..", "src", "mystery", f), "utf8")).join("\n")   // SYS-M6
+    + "\n" + fs.readdirSync(path.join(__dirname, "..", "src", "world")).filter((f) => /\.ts$/.test(f))
+      .map((f) => fs.readFileSync(path.join(__dirname, "..", "src", "world", f), "utf8")).join("\n");   // Stage B
   const rest = code.replace(own, "") + "\n" + top;
   for (const r of rows) {
     const probe = r[0].split("{n}")[0].slice(0, 40);

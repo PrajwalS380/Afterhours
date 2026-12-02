@@ -59,6 +59,11 @@ function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   } catch (e) {
     logger.warn("match_result: case part failed");   // the rest of the report still counts
   }
+  try {
+    wldFromMatch(nk, logger, req, now);   // SYS-W1: the report's world block → events → World state
+  } catch (e) {
+    logger.warn("match_result: world part failed");   // events already logged are replayed on the next read
+  }
   if (players.length < 2) {
     return JSON.stringify({ ok: true, stored: 0 });   // nobody to remember
   }
