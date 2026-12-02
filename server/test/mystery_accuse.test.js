@@ -113,6 +113,7 @@ const P = (id, team, extra) => Object.assign({ user_id: id, team, placement: tea
 const huntMatch = (caseId, players, events) => server("match_result", { match_id: "ch" + (++mid), mode: "clue_hunt", teams: 6,
   duration_s: 960, players, events: events || [], case_id: caseId });
 const lastCall = (players) => server("match_result", { match_id: "lc" + (++mid), mode: "last_call", teams: 6, duration_s: 960, players });
+const huntPlay = (players) => server("match_result", { match_id: "ch" + (++mid), mode: "clue_hunt", teams: 6, duration_s: 960, players });
 const caseOf = (id) => plain(sandbox.mysCaseLoad(nk, id));
 const tpl = (c) => plain(sandbox.mysTemplateById(c.templateId));
 const wrongAnswer = (c, right) => {   // an answer with exactly `right` slots correct
@@ -200,8 +201,10 @@ test("wrong answer: only how many are right (AC3); Clue Hunt waits for the next 
   accFails(B, { case_id: caseId, answer: wrongAnswer(hunt, 1) }, /Someone in your group just answered/);
   later(10000);
   accFails(B, { case_id: caseId, answer: wrongAnswer(hunt, 1) }, /Play another match/);
-  assert.strictEqual(call("mystery_status", B, { case_id: caseId }).wait_for_match, true);
   lastCall([P(B, 0), P(E, 1)]);
+  accFails(B, { case_id: caseId, answer: wrongAnswer(hunt, 1) }, /Play another match/, "a LAST CALL match doesn't count (Round 11)");
+  assert.strictEqual(call("mystery_status", B, { case_id: caseId }).wait_for_match, true);
+  huntPlay([P(B, 0), P(E, 1)]);
   assert.strictEqual(call("mystery_status", B, { case_id: caseId }).wait_for_match, false, "B played another match");
   const r2 = acc(B, { case_id: caseId, answer: wrongAnswer(hunt, 3) });
   assert.deepStrictEqual([r2.right, r2.attempts_left], [3, 1]);
@@ -209,7 +212,7 @@ test("wrong answer: only how many are right (AC3); Clue Hunt waits for the next 
 
 test("right answer: solved once, answer shown, rewards once (AC4), Memory Book offered", () => {
   later(10000);
-  lastCall([P(A, 0), P(E, 1)]);
+  huntPlay([P(A, 0), P(E, 1)]);
   const before = { a: coins(A), b: coins(B), ax: xp(A), bx: xp(B) };
   const r = acc(A, { case_id: caseId, answer: hunt.truth });
   assert.strictEqual(r.status, "solved");
@@ -237,6 +240,19 @@ test("right answer: solved once, answer shown, rewards once (AC4), Memory Book o
   assert.strictEqual(sandbox.socRead(nk, A, "mystery_book").items.length, 1, "kept once");
 });
 
+test("AC8: the red herring doesn't count as evidence (rule clues only, Round 11)", () => {
+  const id = sandbox.mysCaseForMatch(nk, "match-herring", "pier4_breakin");
+  const c = caseOf(id);
+  const herring = c.clues.find((x) => x.herring) || null;
+  const realOnes = c.clues.filter((x) => !x.herring).map((x) => x.clueId);
+  const g = sandbox.mysPairGroupId(E, F);
+  const secured = herring ? [realOnes[0], realOnes[1], herring.clueId] : [realOnes[0], realOnes[1]];
+  huntMatch(id, [P(E, 0, { group_id: g }), P(F, 0, { group_id: g })], secured.map((x) => ({ type: "clue_secured", clue_id: x, group_id: g, by: E })));
+  later(10000);
+  const r = acc(E, { case_id: id, answer: c.truth });
+  assert.deepStrictEqual([r.status, r.reward.reason], ["solved", "not_enough_evidence"], "2 rule clues + the herring is not 3");
+});
+
 test("AC8: a group that secured fewer than minClues clues solves but earns nothing (answers passed on in chat)", () => {
   const before = { c: coins(C), x: xp(C) };
   const r = acc(C, { case_id: caseId, answer: hunt.truth });
@@ -253,7 +269,7 @@ test("out of attempts: closed, answer and the missed clues shown, no reward", ()
   huntMatch(id, [P(E, 0, { group_id: g }), P(F, 0, { group_id: g })], [{ type: "clue_secured", clue_id: c.clues[0].clueId, group_id: g, by: E }]);
   for (let i = 0; i < 3; i++) {
     later(10000);
-    if (i > 0) lastCall([P(E, 0), P(A, 1)]);
+    if (i > 0) huntPlay([P(E, 0), P(A, 1)]);
     const r = acc(E, { case_id: id, answer: wrongAnswer(c, i) });
     if (i < 2) noSecrets("wrong " + i, r);
     if (i === 2) {

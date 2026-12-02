@@ -363,10 +363,21 @@ function rpcCrewEdit(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
 
 // ---------------------------------------------------------------- crew chat (CRW-003, same rules as B-6)
 
+// My crew, or the crew I'm on a live trial with (DR-014, Lead answer Round 11: trial members may use crew chat).
+function socChatCrew(nk: nkruntime.Nakama, me: string): { [key: string]: any } | null {
+  const mine = socMyCrew(nk, me);
+  if (mine) {
+    return mine;
+  }
+  const t = socRead(nk, me, "crew_trial");
+  const c = t.crew ? socCrew(nk, String(t.crew)) : null;
+  return c && socCrewLiveTrials(c, socNow()).some(function (x: any) { return x.user === me; }) ? c : null;
+}
+
 function rpcCrewChatSend(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
-  const c = socMyCrew(nk, me);
+  const c = socChatCrew(nk, me);
   if (!c) {
     throw socError("You're not in a crew.", 7);
   }
@@ -389,7 +400,7 @@ function rpcCrewChatSend(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
 function rpcCrewChatHistory(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
-  const c = socMyCrew(nk, me);
+  const c = socChatCrew(nk, me);
   if (!c) {
     throw socError("You're not in a crew.", 7);
   }

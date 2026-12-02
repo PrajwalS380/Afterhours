@@ -112,6 +112,7 @@ const P = (id, team, extra) => Object.assign({ user_id: id, team, placement: tea
 const huntMatch = (caseId, players, events) => server("match_result", { match_id: "ch" + (++mid), mode: "clue_hunt", teams: 6,
   duration_s: 960, players, events: events || [], case_id: caseId });
 const lastCall = (players) => server("match_result", { match_id: "lc" + (++mid), mode: "last_call", teams: 6, duration_s: 960, players });
+const huntPlay = (players) => server("match_result", { match_id: "ch" + (++mid), mode: "clue_hunt", teams: 6, duration_s: 960, players });
 const caseOf = (id) => plain(sandbox.mysCaseLoad(nk, id));
 const tpl = (c) => plain(sandbox.mysTemplateById(c.templateId));
 const wrongAnswer = (c, right) => {   // an answer with exactly `right` slots correct
@@ -254,7 +255,7 @@ test("AC4 duo: one proposal at a time; both must agree; a 'no' cancels; proposal
 
 test("AC4 solved through the board: answer shown, board read-only", () => {
   later(10000);
-  lastCall([P(A, 0), P(E, 1)]);
+  huntPlay([P(A, 0), P(E, 1)]);
   const p = call("board_propose", A, { case_id: id, answer: c.truth });
   const v = call("board_vote", B, { case_id: id, proposal_id: p.proposal.id, yes: true });
   assert.deepStrictEqual([v.result.status, v.status, v.result.reward.reason], ["solved", "solved", ""], "3 secured clues: rewarded");
@@ -306,7 +307,7 @@ test("a closed case's board is read-only and shows the answer and missed clues",
   sandbox.mysGroupJoin(nk, xc, "solo_board", [D], "", sandbox.__now);
   for (let i = 0; i < 3; i++) {
     later(10000);
-    if (i > 0) lastCall([P(D, 0), P(A, 1)]);
+    if (i > 0) huntPlay([P(D, 0), P(A, 1)]);
     call("mystery_accuse", D, { case_id: xid, answer: wrongAnswer(xc, 0) });
   }
   const b = call("board_get", D, { case_id: xid });
