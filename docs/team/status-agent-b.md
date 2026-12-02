@@ -13,6 +13,32 @@ Template:
 
 ---
 
+## 2026-12-02 — B-37 Push-notification sender, switched off (Round 10)
+- **Done** (PR #{n}). Server only, off by default: `server/src/social/push.ts`, plus owner steps in `docs/ops/push.md`.
+  - `push_register {token, platform?: "android"}` → `{ok}` (max 5 phones).
+  - `push_unregister {token}` → `{ok}`.
+  - `push_settings {enabled}` → `{ok, enabled}` (opt-in: off until the player turns it on).
+  - `push_get` → `{enabled, phones, available}`.
+- **Sends only when:**
+  - the remote-config flag `push` is on;
+  - the runtime variables `AH_FCM_PROJECT` and `AH_FCM_SERVICE_ACCOUNT` are set;
+  - the player opted in and registered a phone;
+  - the notification isn't silent.
+  - Never message text; report outcomes and moderation never push.
+  - The Firebase typings live in `push.ts`, so `nakama.d.ts` is unchanged.
+- **Tests** (`server/test/social_push.test.js`).
+- **Decision proposed (Recommended):** D-147.
+- **Owner steps:** `docs/ops/push.md`.
+  1. Create a free Firebase project and a service-account key.
+  2. Put the key in the server variables, never in git.
+  3. Switch on the `push` flag. ₹0.
+- **Owner question:** which notification kinds should push? The default list is in `PUSH_TITLES`.
+- **For the Lead:** the Android FCM plugin to get a device token, then `push_register`, plus an opt-in switch in
+  Settings (needed by HUB-005, PHN-009, DR-012, DR-015).
+- **The Drift note (updated for D-201):** before it's switched on, night pushes ("the city is live", Prime Night
+  8–10 PM IST events) should be capped per real day (D-201: push limits are per real day), keep quiet hours, and never
+  nag (D-62).
+
 ## 2026-12-02 — SAF-016 Cheat flags into moderation, server side (Round 9)
 - **Done** (PR #{n}): `server/src/social/cheat_flags.ts`.
   - `cheat_flag {match_id, token, ticket, flags: [{kind: movement | fire_rate | aim_snap, value, limit, ping_ms, at_s}]}`:

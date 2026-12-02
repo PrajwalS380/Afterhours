@@ -60,6 +60,7 @@ function socNotify(nk: nkruntime.Nakama, to: string, type: string, from: string,
       }
       v.items = items;
     } }]);
+    socPushSend(nk, null, socRequestEnv(), to, type, from, silent);   // B-37: only when switched on and opted in
   } catch (e) {
     // e.g. the receiver deleted their account a moment ago: nothing to notify
   }

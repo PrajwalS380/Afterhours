@@ -14,10 +14,10 @@
 
 const SOC_LANGS = ["en", "hi", "hinglish"];
 
-let socLangNow: { nk: nkruntime.Nakama; user: string; vars: { [key: string]: string }; at: number; lang?: string } | null = null;
+let socLangNow: { nk: nkruntime.Nakama; user: string; vars: { [key: string]: string }; env: { [key: string]: string }; at: number; lang?: string } | null = null;
 
 function socMe(ctx: nkruntime.Context, nk: nkruntime.Nakama): string {
-  socLangNow = { nk: nk, user: String(ctx.userId || ""), vars: (ctx as any).vars || {}, at: Date.now() };
+  socLangNow = { nk: nk, user: String(ctx.userId || ""), vars: (ctx as any).vars || {}, env: (ctx as any).env || {}, at: Date.now() };
   return requireUser(ctx);
 }
 
@@ -317,4 +317,9 @@ function rpcLanguageSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     socLangNow.lang = lang;                         // the answer to this call is already in the new language
   }
   return JSON.stringify({ ok: true, lang: lang });
+}
+
+// The server variables of the current player request (for B-37 pushes), or null.
+function socRequestEnv(): { [key: string]: string } | null {
+  return socLangNow && Date.now() - socLangNow.at <= 5000 ? socLangNow.env : null;
 }
