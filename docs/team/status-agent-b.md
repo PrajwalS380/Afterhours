@@ -13,6 +13,25 @@ Template:
 
 ---
 
+## 2026-12-02 — SP-005 Single-player reward caps (Round 7)
+- **Done** (PR #210): `server/src/social/economy.ts` (`socSpCaps`, `socSpGrant`, `reward_caps`). Single-player rewards
+  in `mystery/accuse.ts` now go through it.
+- **Rules:**
+  - AC1: Case Files, the first-night ledger and later Bot Practice give at most **600 XP a day**.
+  - AC2: … and at most **300 coins a week**.
+  - AC3: the counters sit in the player's `progress` object and change in the same versioned write that pays the XP.
+    A reward cut by a cap says `reason: "sp_cap"`, with the amount actually given.
+  - AC4: `reward_caps` → `{xp_day: {used, cap, resets_at}, coins_week: {used, cap, resets_at}}` (UTC; weeks start Monday).
+  - Remote config `sp_caps: {xp_day, coins_week}`, clamped.
+  - Multiplayer (Clue Hunt, matches) doesn't count.
+  - Offline play earns nothing until it reaches the server.
+  - Telemetry: `sp cap hit mode=…` log lines.
+- **Tests** (`server/test/social_sp_caps.test.js`, 5 tests): seeing the caps, the XP and coin cuts, the day and Monday
+  resets, multiplayer unaffected, config clamping.
+- **Decision proposed (Recommended):** D-155 (600 XP a day, 300 coins a week).
+- **For the Lead:** show `reward_caps` on the Case Files card and in Bot Practice (AC4). When offline Bot Practice
+  pays anything, send it through `socSpGrant` with mode `bot_practice`.
+
 ## 2026-12-02 — SYS-M7 Case Files, server part (Round 7, Stage A)
 - **Done** (PR #209): `server/src/mystery/case_files.ts`. The full shapes are at the top of the file.
   - `case_file_templates` → the three templates.
