@@ -100,7 +100,7 @@ const [F, G] = [6, 7].map(u);
 const roster = (id, ids) => report({ match_id: id, mode: "last_call", players: ids.map((x, i) => ({ user_id: x, team: Math.floor(i / 2) })) });
 const join = (uid, id) => call("afterparty_join", uid, { match_id: id });
 const get = (uid, id) => call("afterparty_get", uid, { match_id: id });
-const react = (uid, id, emote, to) => call("afterparty_react", uid, { match_id: id, emote, to });
+const react = (uid, id, emote, to) => { later(1600); return call("afterparty_react", uid, { match_id: id, emote, to }); };   // CON-002: 1.5 s between reactions
 const names = (room) => room.members.map((m) => m.username).sort();
 
 test("a room opens with the match report, only for its real players, and only if they join", () => {

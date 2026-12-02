@@ -63,8 +63,13 @@ function rpcPartyInvite(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   socRequireReady(nk, me);   // B-0: account gate
   const target = targetFrom(payload, me);
   socRequireNoBan(nk, me, "matchmaking");   // B-11
-  if (isBlocked(nk, me, target) || !(socAreConnected(nk, me, target) || socRecentTeammate(nk, me, target))) {
-    throw socError("You can invite your connections and recent teammates.", 7);
+  // MM-004 AC1: connections, recent teammates, crewmates, or someone in the same Afterparty room (match_id).
+  const req = parseJson(payload);
+  const myCrew = socMyCrew(nk, me);
+  const fromCrew = !!myCrew && socCrewHas(myCrew, target);
+  const fromRoom = req.match_id !== undefined && socAfterpartyTogether(nk, String(req.match_id), me, target);
+  if (isBlocked(nk, me, target) || !(socAreConnected(nk, me, target) || socRecentTeammate(nk, me, target) || fromCrew || fromRoom)) {
+    throw socError("You can invite your connections, recent teammates, crewmates and people from your Afterparty.", 7);
   }
   const mine = socPartyOf(nk, me);
   if (mine && mine.members.length >= PARTY_MAX) {

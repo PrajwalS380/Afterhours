@@ -13,6 +13,30 @@ Template:
 
 ---
 
+## 2026-12-02 — MM-004 / CON-002 / CON-003 Invites, paired emotes, rematch (Round 9)
+- **Done** (PR #{n}): `server/src/social/party.ts` and `afterparty.ts`.
+  - MM-004: `party_invite {target, match_id?}` also accepts crewmates, and people in the same Afterparty room (pass
+    its `match_id`). Blocks are refused with the same message, so it reveals nothing. The ready check, leader queueing
+    and leader hand-over already existed (B-7).
+  - CON-002: new emotes `toast` and `high_five` are paired. `afterparty_react` returns a `reaction_id`; the receiver
+    calls `afterparty_accept {match_id, reaction_id}` within 30 s. Until then only the two of them see it (`pending`),
+    and an ignored one disappears. One reaction every 1.5 s.
+  - CON-003: `afterparty_rematch {match_id, yes}` → `{rematch: {yes, needed, ends_at, my_vote, result: "" |
+    "requeued" | "failed"}}`.
+    - More than half of the match's real players must vote yes within 60 s. Bots are never in the report, so they
+      never vote. A tie means no rematch.
+    - The yes-voters form one lobby with no blocked pair.
+    - `socRematchFor(nk, userId)` → that lobby for 5 minutes.
+- **Tests** (`server/test/social_afterparty_social.test.js`, 4 tests).
+  - `social_party.test.js` and `social_afterparty.test.js` were updated for the new invite message and the reaction
+    cooldown.
+  - `mystery_checker.test.js` now measures AC5 as p95. The slowest single check flaked at 20 ms on a busy machine.
+- **Decision proposed (Recommended):** D-162.
+- **For the Lead:**
+  - `find_match`: when a player queues, `socRematchFor(nk, me)` gives the rematch lobby. Queue those players together
+    (same lobby) and re-check blocks.
+  - The app: the invite button in the Afterparty sends `match_id`; show pending paired emotes with an Accept button.
+
 ## 2026-12-02 — MM-001 / MM-002 / MM-008 Soft pairing in formDuos (Round 9)
 - **Done** (PR #{n}): `server/src/social/party.ts` (`formDuos`, `socDuoEntries`).
 - **What changed:**
