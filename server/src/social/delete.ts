@@ -122,6 +122,7 @@ function socRemoveFromOthers(nk: nkruntime.Nakama, me: string): void {
     });
   }
   socLeaveParty(nk, me);   // B-9
+  wldCrewBankForget(nk, me);   // DR-018: before leaving, scrub me from the crew banks
   socCrewForget(nk, me);   // B-16: leave the crew, take my messages out of its chat
   for (let i = 0; i < contacts.length; i++) {
     socEditIfExists(nk, contacts[i], "crew_invites", function (v) {   // crew invites I sent
