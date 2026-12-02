@@ -287,6 +287,12 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("character_look_set", rpcCharacterLookSet);
   initializer.registerRpc("character_settings_set", rpcCharacterSettingsSet);
   initializer.registerRpc("character_ledger", rpcCharacterLedger);
+  // DR-050: night clock, phases, midnight events, Last Run, contracts, dawn report (world/night.ts)
+  initializer.registerRpc("night_state", rpcNightState);
+  initializer.registerRpc("night_cache_open", rpcNightCacheOpen);
+  initializer.registerRpc("night_contracts", rpcNightContracts);
+  initializer.registerRpc("night_report", rpcNightReport);
+  initializer.registerRpc("night_config_set", rpcNightConfigSet);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

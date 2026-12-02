@@ -265,6 +265,12 @@ const SOC_MESSAGES: string[][] = [
   ["You already have a character in this World.", "इस वर्ल्ड में आपका पहले से एक कैरेक्टर है।", "Is World mein aapka pehle se ek character hai."],
   ["You don't have a character in this World.", "इस वर्ल्ड में आपका कोई कैरेक्टर नहीं है।", "Is World mein aapka koi character nahi hai."],
   ["Build your look first.", "पहले अपना लुक बनाएँ।", "Pehle apna look banao."],
+  // DR-050: night clock
+  ["The Last Run starts at 3:00.", "लास्ट रन 3:00 बजे शुरू होता है।", "Last Run 3:00 baje shuru hota hai."],
+  ["You need a cache key.", "आपको कैश की चाबी चाहिए।", "Aapko cache ki chaabi chahiye."],
+  ["Someone got there first.", "कोई पहले पहुँच गया।", "Koi pehle pahunch gaya."],
+  ["Your crew has opened 2 caches tonight.", "आपके क्रू ने आज रात 2 कैश खोल लिए हैं।", "Aapke crew ne aaj raat 2 cache khol liye hain."],
+  ["That night isn't over yet.", "वह रात अभी खत्म नहीं हुई है।", "Woh raat abhi khatam nahi hui hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
