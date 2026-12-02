@@ -214,6 +214,13 @@ const SOC_MESSAGES: string[][] = [
   ["That vote has ended.", "वह वोट खत्म हो गया है।", "Woh vote khatam ho gaya hai."],
   // DR-005: street names
   ["This looks like a real full name. A street name keeps you private.", "यह किसी असली पूरे नाम जैसा लगता है। स्ट्रीट नेम आपको निजी रखता है।", "Yeh kisi asli poore naam jaisa lagta hai. Street name aapko private rakhta hai."],
+  // DR-006: character record
+  ["Bad appearance.", "गलत लुक सेटिंग।", "Galat look setting."],
+  ["Only character settings can be saved, never a photo.", "सिर्फ़ कैरेक्टर की सेटिंग सेव होती है, फ़ोटो कभी नहीं।", "Sirf character ki settings save hoti hain, photo kabhi nahi."],
+  ["Please update the app to save this look.", "यह लुक सेव करने के लिए ऐप अपडेट करें।", "Yeh look save karne ke liye app update karo."],
+  ["You don't own that item.", "यह आइटम आपके पास नहीं है।", "Yeh item aapke paas nahi hai."],
+  ["That item can't be used.", "यह आइटम इस्तेमाल नहीं हो सकता।", "Yeh item use nahi ho sakta."],
+  ["You can change your face and hair again on {n}.", "आप अपना चेहरा और बाल {n} को फिर बदल सकते हैं।", "Aap apna chehra aur baal {n} ko phir badal sakte ho."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

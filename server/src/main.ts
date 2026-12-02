@@ -201,6 +201,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("consent_status", rpcConsentStatus);
   initializer.registerRpc("name_check", rpcNameCheck);
   initializer.registerRpc("name_set", rpcNameSet);
+  // DR-006: character record (social/appearance.ts)
+  initializer.registerRpc("appearance_set", rpcAppearanceSet);
+  initializer.registerRpc("appearance_get", rpcAppearanceGet);
+  initializer.registerRpc("appearance_report", rpcAppearanceReport);
+  initializer.registerRpc("appearance_reset", rpcAppearanceReset);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
