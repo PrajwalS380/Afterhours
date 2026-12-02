@@ -94,7 +94,7 @@ function mysCaseForMatch(nk: nkruntime.Nakama, matchId: string, templateId: stri
 }
 
 function mysCaseWrite(nk: nkruntime.Nakama, logger: nkruntime.Logger | null, caseKey: string, worldId: string, caseNo: number,
-  firstSeed: number, templateId: string, mode: string): { caseId: string; templateId: string } {
+  firstSeed: number, templateId: string, mode: string, extra?: { [key: string]: any }): { caseId: string; templateId: string } {
   if (nk.storageRead([{ collection: MYS_INDEX, key: caseKey, userId: SYSTEM_USER }]).length > 0) {
     throw new Error("case already exists");
   }
@@ -116,6 +116,9 @@ function mysCaseWrite(nk: nkruntime.Nakama, logger: nkruntime.Logger | null, cas
   const caseId = nk.uuidv4();
   const now = socNow();
   const value: { [key: string]: any } = { caseId: caseId, worldId: worldId, caseNo: caseNo, mode: mode, createdAt: now };
+  for (const x in (extra || {})) {
+    value[x] = (extra as any)[x];                 // e.g. replay: true (SYS-M7)
+  }
   const c = built.case as any;
   for (const f in c) {
     value[f] = c[f];

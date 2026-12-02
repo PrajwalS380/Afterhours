@@ -212,6 +212,11 @@ const SOC_MESSAGES: string[][] = [
   ["You can only remove your own notes.", "आप सिर्फ़ अपने नोट हटा सकते हैं।", "Aap sirf apne notes hata sakte ho."],
   ["There's already an answer waiting for votes.", "एक जवाब पहले से वोट का इंतज़ार कर रहा है।", "Ek jawaab pehle se vote ka intezaar kar raha hai."],
   ["That vote has ended.", "वह वोट खत्म हो गया है।", "Woh vote khatam ho gaya hai."],
+  // SYS-M7: Case Files
+  ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
+  ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
+  ["Only a case in your Memory Book can be replayed.", "सिर्फ़ आपकी मेमोरी बुक का केस दोबारा खेला जा सकता है।", "Sirf aapki Memory Book ka case dobara khela ja sakta hai."],
+  ["This case can't be replayed any more.", "यह केस अब दोबारा नहीं खेला जा सकता।", "Yeh case ab dobara nahi khela ja sakta."],
   ["Matchmaking is busy. Try again in a moment.", "मैचमेकिंग अभी व्यस्त है। थोड़ी देर में फिर कोशिश करो।", "Matchmaking abhi busy hai. Thodi der mein phir try karo."],
   ["No game server is free right now — still trying…", "अभी कोई गेम सर्वर खाली नहीं है — कोशिश जारी है…", "Abhi koi game server free nahi hai — try kar rahe hain…"],
   ["Please accept the current terms, privacy notice and community rules to continue.", "आगे बढ़ने के लिए मौजूदा शर्तें, प्राइवेसी नोटिस और कम्युनिटी नियम मानो।", "Aage badhne ke liye current terms, privacy notice aur community rules accept karo."],
