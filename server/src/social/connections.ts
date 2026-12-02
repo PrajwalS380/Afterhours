@@ -289,4 +289,5 @@ function socUnlink(nk: nkruntime.Nakama, a: string, b: string): void {
 function socOnBlock(nk: nkruntime.Nakama, blocker: string, blocked: string): void {
   socUnlink(nk, blocker, blocked);
   mysOnBlock(nk, blocker, blocked);   // SYS-M5 AC7: the blocked player leaves the blocker's case groups
+  socCallEndBetween(nk, blocker, blocked);   // B-34: a live call ends at once
 }
