@@ -13,6 +13,32 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-062 Sentences, fines, bail and redemption (Round 12, ₹0 code)
+- **Done** (PR #263): `server/src/world/justice.ts`.
+  - RPCs: `sentence_get`, `fine_pay`, `bail_post`, `redemption_status`, and, for servers only, `jail_work_report`,
+    `escape_report` and `community_job_report`.
+  - Hooks: DR-060's verdict calls `justiceOnVerdict`; DR-017's Heat counts half for a reformed character, and a new
+    crime resets redemption.
+- **ACs:**
+  - AC1: minutes = 5 × severity × repeat factor, never above 60; fine = 500 × severity × repeat. Severity is the worst
+    crime in the last 7 days of Heat (race 1, robbery 2, escape 2, assault on police 3, heist 4); repeat factor
+    = 1 + 0.5 per earlier conviction. Remote config `world_justice` (the cap can be lowered, never raised).
+  - AC2: a sentence is a release time, so it runs offline and survives restarts; release happens on the next read.
+    While inside, `safe_until` protects from bounties (DR-017).
+  - AC3: paying 1.5× the fine skips the time (sink "fine"); bail 2× the fine is held (sink "bail"); both have ledger
+    rows. Can't afford → serve the time.
+  - AC4: bail is refunded automatically if acquitted or if the suspect took part in the trial; otherwise forfeited,
+    with a ledger line.
+  - AC5: after release, 5 clean city nights + 3 community jobs → reformed (Heat counts half for life) and the police
+    academy option; any new crime resets the count.
+  - AC6: a failed escape adds 10 minutes, never past 60 in total; a successful escape frees the player and is an
+    "escape" crime (Heat).
+  - Prison work (DR-061) takes off at most 30 % of the sentence.
+  - An acquittal on appeal frees the player and removes the conviction.
+- **Tests:** `server/test/world_justice.test.js` (8, incl. a full trial → sentence run).
+- **Decision proposed (Recommended):** D-188.
+- **For the Lead:** prison life (DR-061) and escapes (DR-063) report through the server RPCs above.
+
 ## 2026-12-02 — DR-060 Courtroom, jury and appeal (Round 12, ₹0 code)
 - **Done** (PR #262): `server/src/world/court.ts`.
   - RPCs: `jury_optin`, `trial_create`, `trial_state`, `trial_action` (say / present / mute / end / leave),

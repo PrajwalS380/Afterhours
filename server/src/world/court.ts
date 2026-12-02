@@ -161,7 +161,7 @@ function trialSettle(nk: nkruntime.Nakama, worldId: string, id: string, now: num
 
 // The verdict's consequences (DR-062 adds the sentence here).
 function trialOnVerdict(nk: nkruntime.Nakama, worldId: string, t: { [key: string]: any }): void {
-  // nothing yet
+  justiceOnVerdict(nk, worldId, t);                 // DR-062: the sentence, or the acquittal, and bail
 }
 
 function trialRoleOf(t: { [key: string]: any }, me: string): string {
