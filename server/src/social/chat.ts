@@ -42,7 +42,7 @@ function socPairKey(a: string, b: string): string {
 }
 
 function rpcChatSend(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const req = parseJson(payload);
   const to = socUserIdFrom(req, "to");
@@ -153,7 +153,7 @@ function socShowMessage(m: any, viewer: string, filter: string, contactsOk?: boo
 }
 
 function rpcChatHistory(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const req = parseJson(payload);
   const other = socUserIdFrom(req, "with");
@@ -192,7 +192,7 @@ function rpcChatHistory(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
 }
 
 function rpcChatThreads(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const items = socRead(nk, me, "threads").items || {};
   const ids: string[] = [];

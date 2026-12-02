@@ -261,7 +261,7 @@ function rpcModUnban(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
 // ---------------------------------------------------------------- appeals (SAF-011)
 
 function rpcAppealSubmit(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const req = parseJson(payload);
   const banId = String(req.ban_id || "");
   const text = String(req.text || "").replace(/^\s+|\s+$/g, "").substring(0, APPEAL_MAX_LEN);
@@ -326,7 +326,7 @@ function rpcModAppealDecide(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
 
 // What a player sees about their own account (SAF-011: status visible in the app).
 function rpcMyRestrictions(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const now = socNow();
   const bans = socItems(socRead(nk, me, "bans")).filter(function (b: any) { return Number(b.until) === 0 || now < Number(b.until); });
   const appealIds = bans.filter(function (b: any) { return b.appeal; }).map(function (b: any) {

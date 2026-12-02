@@ -94,7 +94,7 @@ function socMatchCoins(nk: nkruntime.Nakama, r: SocResult, matchId: string, now:
 }
 
 function rpcWalletGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const listed = nk.walletLedgerList(me, 20);
   const ledger = (listed.items || []).map(function (it) {
     return { at: Number(it.createTime) * 1000, change: Number((it.changeset || {})[COIN] || 0),
@@ -104,7 +104,7 @@ function rpcWalletGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
 }
 
 function rpcCoinsClaimDaily(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const day = socDay(socNow());
   let fresh = false;
   socUpdate(nk, [{ userId: me, key: "earned", edit: function (v) {
@@ -132,13 +132,13 @@ function socFeatured(nk: nkruntime.Nakama): string[] {
 }
 
 function rpcStoreList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   return JSON.stringify({ items: socCatalog(nk), featured: socFeatured(nk), owned: socRead(nk, me, "cosmetics").owned || [],
     balance: socBalance(nk, me), test_mode: true });
 }
 
 function rpcStoreBuy(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const id = String(parseJson(payload).item_id || "");
   const item = socCatalog(nk).filter(function (it) { return it.id === id; })[0];
   if (!item) {

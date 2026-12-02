@@ -50,7 +50,7 @@ function socGrievanceView(g: { [key: string]: any }): { [key: string]: any } {
 }
 
 function rpcGrievanceSubmit(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);                   // signing in is enough (no account gate, no ban check)
+  const me = socMe(ctx, nk);                   // signing in is enough (no account gate, no ban check)
   const req = parseJson(payload);
   const category = String(req.category || "");
   if (GRIEVANCE_DUE[category] === undefined) {
@@ -86,7 +86,7 @@ function rpcGrievanceSubmit(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
 }
 
 function rpcGrievanceList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const refs: string[] = (socRead(nk, me, "grievances").refs || []).slice(-50);
   const found = refs.length > 0 ? nk.storageRead(refs.map(function (r) { return { collection: GRIEVANCES, key: r, userId: SYSTEM_USER }; })) : [];
   const list = found.map(function (o) { return socPlain(o.value); }).filter(function (g: any) { return g.by === me; })

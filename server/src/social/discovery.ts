@@ -115,12 +115,12 @@ function socDiscoveryIndex(nk: nkruntime.Nakama, mode: string, add: string, remo
 }
 
 function rpcDiscoveryGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   return JSON.stringify(socDiscovery(nk, me));
 }
 
 function rpcDiscoverySet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const req = parseJson(payload);
   const mode = String(req.mode || "");
   if (DISCOVERY_MODES.indexOf(mode) < 0) {
@@ -208,7 +208,7 @@ function socDiscoveryAllowsRequest(nk: nkruntime.Nakama, from: string, to: strin
 }
 
 function rpcDiscoveryBrowse(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const req = parseJson(payload);
   const mode = String(req.mode || "");
   if (mode !== "friends" && mode !== "dating") {

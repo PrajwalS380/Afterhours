@@ -11,7 +11,7 @@
 const EXPORT_PER_DAY = 1;
 
 function rpcAccountExport(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRateLimit(nk, me, "export", EXPORT_PER_DAY, SOC_DAY_MS, "You can download your data once a day.");
   const now = socNow();
   const read = function (key: string) { return socRead(nk, me, key); };

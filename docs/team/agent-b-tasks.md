@@ -423,6 +423,7 @@ Detect vouch rings, for example small groups who only play with each other and v
 - No automatic bans.
 
 ## B-30 · Server messages in Hindi and Hinglish (Stage 5 groundwork)
+**Status:** Done — PR #116
 - Every player-facing server message gets a key, with English, Hindi and Hinglish text.
 - The app sends its language (`lang` in the session vars or the RPC payload).
 - Keep English as the fallback.

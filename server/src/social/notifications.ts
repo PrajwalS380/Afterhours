@@ -86,7 +86,7 @@ function socVisibleNotifications(nk: nkruntime.Nakama, me: string): { items: any
 }
 
 function rpcNotificationsList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const seen = socVisibleNotifications(nk, me);
   const groups: { [type: string]: number } = {};
@@ -107,7 +107,7 @@ function rpcNotificationsList(ctx: nkruntime.Context, logger: nkruntime.Logger, 
 }
 
 function rpcNotificationsRead(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const req = parseJson(payload);
   const all = req.all === true;

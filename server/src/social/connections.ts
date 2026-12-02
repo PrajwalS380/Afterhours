@@ -74,7 +74,7 @@ function socRequestProblem(nk: nkruntime.Nakama, from: string, to: string, now: 
 }
 
 function rpcConnectionRequest(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const req = parseJson(payload);
   const target = targetFrom(payload, me);
@@ -158,7 +158,7 @@ function socConnect(nk: nkruntime.Nakama, me: string, other: string, request: an
 }
 
 function rpcConnectionRespond(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const req = parseJson(payload);
   const id = String(req.request_id || "");
@@ -202,7 +202,7 @@ function socPerson(id: string, p: { [key: string]: any } | undefined): { [key: s
 }
 
 function rpcConnectionRequestsIncoming(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const now = socNow();
   const open = socOpenIncoming(nk, me, now).filter(function (r: any) { return !isBlocked(nk, me, r.from); });
@@ -215,7 +215,7 @@ function rpcConnectionRequestsIncoming(ctx: nkruntime.Context, logger: nkruntime
 }
 
 function rpcConnectionList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const conns = socRead(nk, me, "connections");
   const ids: string[] = (socIsArray(conns.ids) ? conns.ids : []).filter(function (id: string) { return !isBlocked(nk, me, id); });
@@ -240,7 +240,7 @@ function rpcConnectionList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
 // Quiet removal (CON-008): both sides lose the connection and their chat, nobody is notified. The removed player
 // can't send the remover a new request for 30 days. (Reveal level reset comes with that feature.)
 function rpcConnectionRemove(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const target = targetFrom(payload, me);
   const now = socNow();

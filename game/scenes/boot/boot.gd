@@ -267,6 +267,7 @@ func _sign_in_and_load() -> void:
 			code.closed.connect(_close_page)
 			return
 	LiveOps.apply_status(st.data)
+	Settings.sync_language_to_server()   # the server answers in the same language as the app (B-30)
 	LiveOps.track("app_open")
 	LiveOps.fetch_config()
 	var r: Dictionary = await api.profile_get()

@@ -148,7 +148,7 @@ function socChallengesFromMatch(nk: nkruntime.Nakama, r: SocResult, events: any[
 }
 
 function rpcChallengesGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const tuning = socTuning(nk);
   const pool = socChallengePool(tuning);
   const now = socNow();
@@ -158,7 +158,7 @@ function rpcChallengesGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
 }
 
 function rpcChallengeClaim(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const id = String(parseJson(payload).id || "");
   const tuning = socTuning(nk);
   const pool = socChallengePool(tuning);
@@ -203,7 +203,7 @@ function rpcChallengeClaim(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
 }
 
 function rpcChallengeReroll(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const id = String(parseJson(payload).id || "");
   const tuning = socTuning(nk);
   const pool = socChallengePool(tuning);

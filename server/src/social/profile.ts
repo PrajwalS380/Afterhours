@@ -131,7 +131,7 @@ function socNameFreeFor(entry: nkruntime.StorageObject | null, me: string, now: 
 }
 
 function rpcUsernameCheck(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRateLimit(nk, me, "name_check", NAME_CHECKS_PER_HOUR, HOUR_MS, "Too many checks. Wait a little and try again.");
   const name = String(parseJson(payload).name || "").trim();
   const problem = socUsernameProblem(name);
@@ -145,7 +145,7 @@ function rpcUsernameCheck(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
 }
 
 function rpcUsernameSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const name = String(parseJson(payload).name || "").trim();
   const problem = socUsernameProblem(name);
   if (problem.reason !== "") {
@@ -263,7 +263,7 @@ function socWithLevel(nk: nkruntime.Nakama, userId: string, out: { [key: string]
 }
 
 function rpcProfileGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const target = socUserIdFrom(parseJson(payload), "user_id");
   if (target === "" || target === me) {
     const own = socRead(nk, me, "profile");
@@ -303,7 +303,7 @@ function rpcProfileGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
 }
 
 function rpcProfileUpdate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const req = parseJson(payload);
   const profile = socRead(nk, me, "profile");
   if (String(profile.username || "") === "") {
@@ -395,11 +395,11 @@ function socCanSendRequest(nk: nkruntime.Nakama, from: string, to: string): bool
 }
 
 function rpcPrivacyGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  return JSON.stringify(socPrivacy(nk, requireUser(ctx)));
+  return JSON.stringify(socPrivacy(nk, socMe(ctx, nk)));
 }
 
 function rpcPrivacySet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const req = parseJson(payload);
   const privacy = socPrivacy(nk, me);
   for (const field in req) {
@@ -421,7 +421,7 @@ function rpcPrivacySet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
 
 // The app calls this when it opens, about once a minute while open, and whenever the status changes.
 function rpcPresenceUpdate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const status = String(parseJson(payload).status || "online");
   if (PRESENCE.indexOf(status) < 0) {
     throw socError("Unknown status.", 3);

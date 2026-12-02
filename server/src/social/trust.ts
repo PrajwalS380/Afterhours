@@ -38,7 +38,7 @@ const CHEM_EVENT_TYPES = ["revive", "rescue", "vault", "trade_kill", "ping_follo
 // ---------------------------------------------------------------- vouches (TRU-001)
 
 function rpcVouchGive(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const req = parseJson(payload);
   const target = targetFrom(payload, me);
@@ -119,7 +119,7 @@ function socVouchCounts(nk: nkruntime.Nakama, userId: string): { [category: stri
 }
 
 function rpcVouchSummary(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const target = socUserIdFrom(parseJson(payload), "user_id") || me;
   if (target !== me) {
     socRequireReady(nk, me);   // B-0
@@ -257,7 +257,7 @@ function socChemistryWith(nk: nkruntime.Nakama, me: string, other: string): { [k
 }
 
 function rpcChemistryGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const other = socUserIdFrom(parseJson(payload), "with");
   if (other === "" || other === me) {

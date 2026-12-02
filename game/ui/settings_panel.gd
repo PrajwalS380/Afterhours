@@ -85,7 +85,7 @@ func _ready() -> void:
 	var lang_row := HBoxContainer.new()
 	lang_row.add_theme_constant_override("separation", 10)
 	var lang_group := ButtonGroup.new()
-	for l in [["en", "English"], ["hi", "हिन्दी (beta)"]]:
+	for l in [["en", "English"], ["hi", "हिन्दी (beta)"], ["hinglish", "Hinglish"]]:
 		var lb := Button.new()
 		lb.text = l[1]
 		lb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED   # language names stay in their own script
@@ -98,6 +98,7 @@ func _ready() -> void:
 		lb.pressed.connect(func() -> void:
 			Settings.set_value("profile", "language", code)
 			Settings.apply_language()
+			Settings.sync_language_to_server()
 			# Screens translate when they're built: rebuild the lobby now; in a match it applies from the next screen.
 			var scene := get_tree().current_scene
 			if scene and scene.scene_file_path in Graphics.MENU_SCENES:

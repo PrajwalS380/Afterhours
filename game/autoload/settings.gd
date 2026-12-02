@@ -26,9 +26,16 @@ func _ready() -> void:
 	apply_language()
 
 
-## UI language (UX-007): "en" or "hi". Untranslated text stays in English.
+## Language (UX-007, B-30): "en", "hi" or "hinglish". The app text uses Hindi for "hi" and English otherwise
+## (untranslated text stays English); the server's messages follow the same choice (sync_language_to_server).
 func apply_language() -> void:
-	TranslationServer.set_locale(str(get_value("profile", "language")))
+	TranslationServer.set_locale("hi" if str(get_value("profile", "language")) == "hi" else "en")
+
+
+## Tells the server which language to answer in (Agent B's language_set). Fire and forget; needs sign-in.
+func sync_language_to_server() -> void:
+	if BackendService.session_token != "":
+		BackendService.call_rpc_ex("language_set", {"lang": str(get_value("profile", "language"))})
 
 
 ## Loads settings from `path`. A missing file is normal on first launch.

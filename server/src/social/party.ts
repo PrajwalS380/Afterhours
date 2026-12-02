@@ -59,7 +59,7 @@ function socRecentTeammate(nk: nkruntime.Nakama, a: string, b: string): boolean 
 }
 
 function rpcPartyInvite(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const target = targetFrom(payload, me);
   socRequireNoBan(nk, me, "matchmaking");   // B-11
@@ -123,7 +123,7 @@ function socLeaveParty(nk: nkruntime.Nakama, me: string): void {
 }
 
 function rpcPartyAccept(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const id = String(parseJson(payload).invite_id || "");
   socRequireNoBan(nk, me, "matchmaking");   // B-11
@@ -146,7 +146,7 @@ function rpcPartyAccept(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
 }
 
 function rpcPartyDecline(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const id = String(parseJson(payload).invite_id || "");
   socUpdate(nk, [{ userId: me, key: "party_invites", edit: function (v) {
     v.items = socItems(v).filter(function (it: any) { return it.id !== id; });
@@ -155,12 +155,12 @@ function rpcPartyDecline(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
 }
 
 function rpcPartyLeave(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  socLeaveParty(nk, requireUser(ctx));
+  socLeaveParty(nk, socMe(ctx, nk));
   return JSON.stringify({ ok: true });
 }
 
 function rpcPartyReady(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const p = socPartyOf(nk, me);
   if (!p) {
     throw socError("You're not in a party.", 7);
@@ -174,7 +174,7 @@ function rpcPartyReady(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
 }
 
 function rpcPartyGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const now = socNow();
   const open = socItems(socRead(nk, me, "party_invites")).filter(function (it: any) {
@@ -190,7 +190,7 @@ function rpcPartyGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
 // MM-005: "play again" with your last duo partner. Nothing is sent to the other player: when BOTH have tapped
 // within 2 minutes, they're put in a party. If only one taps, nothing happens (no notification spam).
 function rpcPlayAgain(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const target = targetFrom(payload, me);
   socRequireNoBan(nk, me, "matchmaking");   // B-11

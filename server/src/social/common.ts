@@ -11,7 +11,8 @@ const SOC_RECENT_MS = 7 * SOC_DAY_MS;      // CON-007 / D-106: "recently played"
 // A refusal with a gRPC code (3 invalid argument, 5 not found, 7 permission denied, 8 limit reached). Nakama turns it
 // into a clean message and the right HTTP status (checked with Nakama 3.42); toString() keeps tests readable.
 function socError(message: string, code: number): any {
-  return { message: message, code: code, toString: function () { return message; } };
+  const shown = socT(message);   // B-30: in the player's language when known (English otherwise)
+  return { message: shown, code: code, toString: function () { return shown; } };
 }
 
 // B-0: the account gate (Lead, account.ts, D-46). Anything that shows another person or lets players contact each

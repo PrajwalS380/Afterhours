@@ -51,7 +51,7 @@ function socRevealLevel(nk: nkruntime.Nakama, a: string, b: string): { level: nu
 }
 
 function socRevealOther(ctx: nkruntime.Context, nk: nkruntime.Nakama, payload: string): { me: string; other: string } {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const other = socUserIdFrom(parseJson(payload), "with");
   if (other === "" || other === me) {
@@ -64,7 +64,7 @@ function socRevealOther(ctx: nkruntime.Context, nk: nkruntime.Nakama, payload: s
 }
 
 function rpcIdentitySet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: a first name is only for revealing to connections
   const name = String(parseJson(payload).first_name || "").replace(/^\s+|\s+$/g, "");
   // Letters (any script), spaces, apostrophes and hyphens; no digits or symbols (no numbers or handles hidden inside).

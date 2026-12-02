@@ -283,7 +283,7 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
 }
 
 function rpcProgressGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const p = socRead(nk, me, "progress");
   const xp = Number(p.xp || 0);
   const lv = socLevelFromXp(xp, socXpCurve(socTuning(nk)));
@@ -294,7 +294,7 @@ function rpcProgressGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
 }
 
 function rpcMatchHistory(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const req = parseJson(payload);
   const target = socUserIdFrom(req, "user_id") || me;
   if (target !== me) {

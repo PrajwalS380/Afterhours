@@ -112,7 +112,7 @@ function socDateProblem(nk: nkruntime.Nakama, me: string, other: string): string
 }
 
 function rpcDateInvite(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (date_end stays open: leaving is always allowed)
   const req = parseJson(payload);
   const to = socUserIdFrom(req, "to");
@@ -152,7 +152,7 @@ function rpcDateInvite(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
 }
 
 function rpcDateRespond(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (date_end stays open: leaving is always allowed)
   const req = parseJson(payload);
   const id = String(req.invite_id || "");
@@ -199,7 +199,7 @@ function socMyDates(nk: nkruntime.Nakama, me: string): any[] {
 }
 
 function rpcDateList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (date_end stays open: leaving is always allowed)
   const now = socNow();
   const invites = socItems(socRead(nk, me, "date_invites")).filter(function (i: any) {
@@ -220,7 +220,7 @@ function rpcDateList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
 
 // DATE-003: either person ends a date instantly, no reason needed, no penalty. Optional report and block shortcuts.
 function rpcDateEnd(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   const req = parseJson(payload);
   const id = String(req.date_id || "");
   const found = nk.storageRead([{ collection: DATES, key: id, userId: SYSTEM_USER }]);
@@ -262,7 +262,7 @@ function rpcDateEnd(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
 
 // DATE-004: the cards for this date, in the same shuffled order for both people, opening up with the reveal level.
 function rpcDatePrompts(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (date_end stays open: leaving is always allowed)
   const id = String(parseJson(payload).date_id || "");
   const found = nk.storageRead([{ collection: DATES, key: id, userId: SYSTEM_USER }]);
