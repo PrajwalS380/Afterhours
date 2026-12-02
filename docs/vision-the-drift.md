@@ -728,6 +728,43 @@ range that didn't exist yesterday — ending with the first sight of the next is
 
 **Measure:** % of active players who complete the Crossing, route split, deaths per stage, camp raids, convoy use.
 
+
+#### Step 9 — even deeper: branches, player types, safety, tech
+
+**Branches & variations (seeded per World)**
+- Route set (2–4 routes), weather pattern, avalanche zones, camp sites, the location and type of each mountain mystery,
+  and where the summit exits are — all differ per World, so a guide video from another World only half-helps.
+- Crew strategies: **sprint** (Glacier, minimal gear, early land-rush head start), **siege the Pass** (raid others'
+  supplies), **scholars** (Monastery Trail for Syndicate clues → advantages on Al Sahra), **guides** (escort convoys for
+  pay and reputation), **rescuers** (find frozen players for rewards).
+- Night/day on the mountain: the Crossing keeps the 8 PM–4 AM rhythm; when the night ends, everyone "makes camp"; the
+  next night resumes from the camp (no progress lost).
+
+**What each type of player does**
+| Player type | On the Crossing |
+|---|---|
+| Fighter | Ambushes on passes, camp raids, defending convoys, sniping in whiteouts |
+| Detective | Monastery library codes, the crashed plane's black box, the frozen diary's cipher |
+| Explorer | Finding hidden routes, ice caves, shortcuts (sold as maps) |
+| Social / support | Guide, medic, cook at camps (warmth buffs), radio operator (weather calls) |
+| Police | Escort duty, arresting raiders on protected stretches, recovering stolen supplies |
+
+**Social & safety**
+- Roped partners and convoy groups build bonds (Memory Book: "We crossed the Glacier together").
+- Women-only convoys optional; block/report/"I feel unsafe" work on the mountain; a blocked player can never be roped to you or assigned to your convoy.
+
+**Tech notes**
+- The range is a separate streamed region (terrain heightmap + rock/ice kits + CC0 materials), loaded in sections.
+- Climbing is a movement state inside `PlayerBody.apply_command()` (T-19); rope links are server-authoritative constraints.
+- Weather and avalanches are server events broadcast to clients (like `throw` events); clients render them.
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Rope partner disconnects mid-climb | The rope auto-anchors; the partner can continue solo or wait at the anchor |
+| Griefer cuts a rope on purpose | Only partners can cut; cutting while the other hangs = reported automatically + reputation hit |
+| Server load on Drift + Crossing start | Staggered wake-up by camp; capacity planned from B-39 |
+
 ### Step 10 — Al Sahra: the land rush and a new island (D-74, Open)
 
 **Goal:** the thrill of arriving first in a new place — claim, fight, build — and a second Great Mystery that goes
@@ -764,6 +801,42 @@ deeper into the Syndicate.
 
 **Measure:** claims per crew, land-rush participation, mystery progress in week 1, Kalapur ↔ Al Sahra trade volume.
 
+
+#### Step 10 — even deeper: branches, player types, safety, tech
+
+**Branches & variations**
+- Al Sahra's district layout is fixed (a designed city), but **which districts open first, where the ruins are, the
+  sandstorm schedule, the families' locations and the mystery's truth are seeded** per World.
+- The head start from the Crossing is **a few hours**, not ownership; late arrivals get "wild zone" districts that
+  unlock in waves.
+- Crews can arrive as **conquerors** (fight for the souk/towers), **traders** (set up caravans and shops), **diggers**
+  (ruins and treasure), or **politicians** (ally early with local factions).
+
+**What each type of player does**
+| Player type | In Al Sahra |
+|---|---|
+| Fighter | Land-rush battles, highway chases, dune sniping, caravan raids |
+| Detective | The empty-vault mystery, star-map clues, ledgers in another script |
+| Explorer | Ruins revealed by storms, oases, hidden desert routes |
+| Social / builder | Shops in the souk, HQ building, trade deals, hosting at a desert camp |
+| Police | Highway patrols, caravan escorts, anti-smuggling checkpoints |
+
+**Social & safety**
+- New local factions mean new allies; dates at desert spots (an oasis at night, the souk rooftops) — End date and
+  safety tools as always.
+- Land-rush chaos is a high-harassment risk → moderators on duty on land-rush nights; report priority.
+
+**Tech notes**
+- Large open desert = long view distances → impostors/LOD for dunes and towers; heat shimmer and sand particles in the quality tiers (D-65).
+- Claims and control points are World-state objects with versions (like the matchmaking queue) to avoid double claims.
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Two crews claim the same point at once | The server's versioned write decides; the loser gets a short protection window elsewhere |
+| A crew splits between islands | One crew, two HQs allowed; the crew bank is shared with transfer costs (caravans) |
+| Players stay in Kalapur by choice | Fully valid (Step 11); no forced move |
+
 ### Step 11 — Two islands, one World: life after the first Drift (D-75, Open)
 
 **Goal:** the World gets bigger, not emptier. Both islands stay alive and depend on each other.
@@ -793,6 +866,38 @@ deeper into the Syndicate.
 | Couples on the hall of fame | Only if both opt in; removable any time |
 
 **Measure:** population split by island, election turnout, caravan routes used, Kalapur legend completion.
+
+
+#### Step 11 — even deeper: branches, player types, safety, tech
+
+**Branches & variations**
+- Each island's politics follow its players: a police-heavy Kalapur vs a lawless Al Sahra, or the opposite.
+- Mayors can run on different platforms (low tax, strong police, rebuild the docks, free the flooded districts) —
+  outcomes change city rules for a season.
+
+**What each type of player does**
+| Player type | Two-island life |
+|---|---|
+| Fighter | Mountain fort battles, toll-pass control, caravan ambushes |
+| Detective | Kalapur legends in the new tunnels; cross-island cases |
+| Explorer | Mountain caves, abandoned camps, the lost Crossing routes |
+| Social / builder | Running for Mayor, campaigns, rebuilding districts, trade houses |
+| Police | Commissioner's patrol plans, anti-corruption cases (yes, players can investigate their Mayor) |
+
+**Social & safety**
+- Campaign speeches and posters go through the same text safety as chat; hate/harassment in campaigns → removal.
+- Elected roles never see private data (chats, numbers, reports) and can't ban players.
+
+**Tech notes**
+- Elections are server RPCs with one vote per character per island, audited; results applied at the next night's start.
+- Two islands = two streamed regions per World; players load only the island they're on.
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Tie in an election | Runoff the next night |
+| Mayor goes inactive | The deputy takes over after 7 days |
+| A crew controls both Mayors | Allowed (it's politics) but bounded powers; recall votes; corruption investigations by players |
 
 ### Step 12 — Joining late, coming back, and staying fair (D-76, Open)
 
@@ -824,6 +929,38 @@ veterans feel cheated.
 | A World dies | Merge at a chapter break; history kept in the hall of fame |
 
 **Measure:** day-30 retention for late joiners, returning-player 7-day retention, mentor programme satisfaction, rank distribution after soft resets.
+
+
+#### Step 12 — even deeper: branches, player types, safety, tech
+
+**Branches & variations**
+- Entry paths: **fresh World** (everyone equal), **old World as a settler** (Kalapur life first), **old World with
+  friends** (guided Crossing escorted by them), **returning** (recap + move to the crew's island).
+- Pace choices: casual (settler life, Case Files), regular (crew nights), hardcore (Pioneer Worlds).
+
+**What each type of player does**
+| Player type | Joining late / returning |
+|---|---|
+| Fighter | Ranked matchmaking places them fairly at once; settler turf wars |
+| Detective | Kalapur legends and Case Files are always fresh |
+| Social | Mentors and crews actively recruit newcomers |
+| Veteran | Mentoring, Legend content, Pioneer Worlds |
+
+**Social & safety**
+- Mentors are vetted (Trust Level, conduct); mentoring chats follow all safety rules; new players can end a
+  mentorship any time.
+- Newcomers' first week: extra protection (can't be bountied, limited PvP outside matches).
+
+**Tech notes**
+- "While you were gone" is generated from the World's event log filtered to the player's crew, friends and districts.
+- Catch-up XP is a server multiplier on XP only (never power items).
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Newcomer protection abused (veterans making new alts) | Protection ends early when skill rating is high; alt detection (B-29) |
+| Returning player's character is far behind | Re-gear package fits their island's minimum; ranked matchmaking adjusts |
+| A World is mostly veterans | Recommended World for newcomers is a fresh World instead |
 
 ### Step 13 — The second Drift and the Ashfall Rift (D-77, Open)
 
@@ -858,6 +995,40 @@ Crossing harder, because players are stronger now.
 
 **Measure:** Rift completion, truce use and betrayal rate, Syndicate fights won, route split (surface vs tunnels).
 
+
+#### Step 13 — even deeper: branches, player types, safety, tech
+
+**Branches & variations**
+- How the second Drift looks depends on Al Sahra's ending (who solved it, how many clues were held by which faction):
+  a fast violent split vs a slow burning one; different first routes open.
+- Rift routes: surface lava fields, the tube maze, the ash ridge; each World's set is seeded.
+- The Syndicate's response scales with how much the World learned: worlds that uncovered more face smarter squads.
+
+**What each type of player does**
+| Player type | In the Ashfall Rift |
+|---|---|
+| Fighter | Syndicate squads, tunnel ambushes, holding truce lines |
+| Detective | The engine's blueprints in a lava-sealed lab; Syndicate radio codes |
+| Explorer | Mapping the tube maze (maps sold or shared), mineral hunting |
+| Social / support | Medics (burns, gas), engineers (heat shields), guides |
+| Police | Escorting convoys, enforcing truces, arresting truce-breakers |
+
+**Social & safety**
+- Truces create cross-crew friendships and rivalries; Memory Book moments ("They covered us at the vent").
+- Intense environments → comfort settings: reduce flashing (eruptions), lower shake, subtitles for alarms.
+
+**Tech notes**
+- Lava paths = server-seeded splines updated every few hours; clients render flows; damage server-side.
+- Gas pockets = server volumes; masks = inventory items with filter time.
+- Syndicate squads reuse BotBrain (T-21) with new behaviours (flank, suppress, snipe).
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Lava path change traps players | 60 s warning (rumble, glow, HUD), escape routes always kept open |
+| Photosensitivity | Eruption flashes capped; a "reduce flashing" setting |
+| Syndicate squads too strong | Adaptive difficulty; reinforcement events if a World stalls |
+
 ### Step 14 — Port Verona: power, politics and the inner Syndicate (D-78, Open)
 
 **Goal:** the third island is about **power** — old families, secret societies, deals in palaces — with the deepest
@@ -889,6 +1060,40 @@ mystery yet and the first chance to **join the Syndicate**.
 | Families favour big crews | Favour caps and diminishing returns; small crews get unique family jobs |
 
 **Measure:** % joining the hidden faction, family alliance spread, stealth vs loud mission success, boat combat use.
+
+
+#### Step 14 — even deeper: branches, player types, safety, tech
+
+**Branches & variations**
+- The five families' alliances, secrets and which family hides what are seeded per World; the letter's true author
+  differs per World.
+- Missions can go **quiet** (stealth, never noticed), **clever** (a deal or a bluff), or **loud** (a firefight on the canals).
+- The hidden faction choice branches the player's whole Port Verona story (and later chapters).
+
+**What each type of player does**
+| Player type | In Port Verona |
+|---|---|
+| Fighter | Canal chases, palace shoot-outs, bridge battles |
+| Detective | The dead man's letter, paintings, music, family trees, tides |
+| Infiltrator (new life) | Masked balls, disguises, forged invitations, social stealth |
+| Social | Family politics, deals, hosting balls, gossip networks |
+| Police | Protecting families, cracking secret societies, arresting Syndicate agents |
+
+**Social & safety**
+- Masked balls are a big social space: emotes, dances (with consent prompts for pair actions), conversations — all
+  safety tools active; masks never hide the reporting/blocking identity.
+- Secret faction identity is hidden from players, never from moderators.
+
+**Tech notes**
+- NPC crowd + suspicion system (guards notice running, weapons, staring) runs server-side.
+- Boats as vehicles with water physics; canal locks as timed server objects.
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Players unmask others' secret faction via outside chat | Allowed (it's a social game) but faction secrets only reveal through in-game evidence; doxxing rules apply |
+| Ball griefing (blocking doors, spam emotes) | Host tools, guards remove troublemakers, reports |
+| Pair dances unwanted | Pair actions need a yes from both, every time |
 
 ### Step 15 — The Drowned Shelf and Shinrai: the world turns global (D-79, Open)
 
@@ -922,6 +1127,39 @@ events, esports and creators.
 
 **Measure:** Shelf completion, drowning causes, cross-World event participation, creator Case File plays.
 
+
+#### Step 15 — even deeper: branches, player types, safety, tech
+
+**Branches & variations**
+- Tide times, wreck locations, the sunken city's entrances and Shinrai's opening districts are seeded per World.
+- Cross-World events rotate formats (siege, race, mystery race, survival) and regions.
+
+**What each type of player does**
+| Player type | Drowned Shelf / Shinrai |
+|---|---|
+| Fighter | Shallow-water fights, vertical rooftop battles, cross-World arenas |
+| Detective | Wreck logbooks across centuries, the sunken city's records |
+| Diver / explorer (new) | Underwater wrecks, caves, treasure |
+| Athlete (new) | Parkour, grappling races, rooftop courses |
+| Creator | Building Case Files and events with creator tools |
+| Police | Tide rescue, anti-looting patrols, Shinrai's vertical pursuits |
+
+**Social & safety**
+- Global players → language tags, auto-translation later (owner approval, may cost), region-aware matchmaking.
+- Creator content passes review; 18+ rules; no real people/brands.
+
+**Tech notes**
+- Water rendering + simple buoyancy; underwater fog/sound filters in quality tiers.
+- Vertical traversal states in `PlayerBody.apply_command()`; grapple points as map data.
+- Cross-World arenas run on separate match servers; results write only to titles/cosmetics.
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Players stuck underwater at high tide | Air pockets, rescue, respawn at the last dry camp |
+| Cross-World toxicity | Same safety stack; event bans for abuse |
+| Creator monetisation disputes | Only after legal/owner approval; transparent rules |
+
 ### Step 16 — The end of the Chain and what comes after (D-80, Open)
 
 **Goal:** a real ending to a multi-year story — and a reason to start again that doesn't feel like a reset.
@@ -951,6 +1189,40 @@ events, esports and creators.
 | Story spoilers across Worlds | The big truth is the same lore (it's fine to know the *why*), but the specifics and the ending each World reaches differ |
 
 **Measure:** % of Worlds reaching each chapter, ending choice split, retention into the new Chain, Legend World visits.
+
+
+#### Step 16 — even deeper: branches, player types, safety, tech
+
+**Branches & variations**
+- Three endings per World (stop / control / let it run) × how it was reached (which faction won the final siege, the
+  vote margin) → each World's epilogue and next Chain differ.
+- The storm island's layout and final truth details are seeded per World (the lore "why" is shared).
+
+**What each type of player does**
+| Player type | The end of the Chain |
+|---|---|
+| Fighter | The final siege, LAST CALL across every island |
+| Detective | The final truth, the Syndicate's archive |
+| Social / political | Campaigning for an ending, faction diplomacy, the vote |
+| Builder | Defences for the Final Night, the Legend museum |
+| Police / Resistance / Syndicate | Their faction's final objectives |
+
+**Social & safety**
+- The Final Night is a once-in-a-World moment: moderators on duty, extra capacity, accessibility (recap for those who
+  can't attend, replays).
+- Legend Worlds keep only what players agreed to show (hall of fame opt-ins).
+
+**Tech notes**
+- The Final Night is the largest crash-safe event (step-by-step, resumable).
+- Legend Worlds become read-only snapshots (cheap to keep).
+- The new Chain reuses all systems; new content is mostly map + mystery data.
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Vote manipulation | One vote per character, Trust Level minimum, alt detection |
+| Players who joined late feel left out of the ending | Everyone in the World takes part; newcomers get roles (defence, support) and the full "I was there" legacy |
+| A World refuses to end (players want more) | Legend content and anniversary events; the next Chain is optional to join |
 
 ### Next: the systems map
 With the full journey drafted (Steps 1–16), the next planning pass lists **every system** the journey needs (World
