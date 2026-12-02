@@ -81,7 +81,37 @@ func _beat() -> void:
 		if not host_match.started:
 			host_match.match_seed = int(reply.get("seed", host_match.match_seed))
 			host_match.humans_expected = int(reply.get("humans", host_match.humans_expected))
+			host_match.mode = "clue_hunt" if str(reply.get("mode", "")) == "clue_hunt" else "last_call"
+			host_match.case_id = str(reply.get("case_id", ""))
+			host_match.clue_drops = []
+			if host_match.mode == "clue_hunt" and host_match.case_id != "":
+				_fetch_clue_drops(host_match.case_id)
 		print("SERVER assigned a match by the allocator (seed %d, %d players)" % [host_match.match_seed, host_match.humans_expected])
+
+
+## Clue Hunt (SYS-M3): where the case's clues are and what they look like — never their text.
+## If Nakama can't answer before the match starts, the match uses stand-in clues and reports no case (safe).
+func _fetch_clue_drops(case_id: String) -> void:
+	var http := HTTPRequest.new()
+	http.timeout = 5.0
+	add_child(http)
+	var err := http.request("%s/v2/rpc/mystery_clue_drops?http_key=%s&unwrap" % [url, http_key.uri_encode()],
+		PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, JSON.stringify({"case_id": case_id}))
+	if err != OK:
+		http.queue_free()
+		return
+	var result: Array = await http.request_completed
+	http.queue_free()
+	var reply: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8()) if result[1] == 200 else null
+	var drops: Array = ClueHuntRules.clean_drops(reply.get("drops", []) if typeof(reply) == TYPE_DICTIONARY else [])
+	if host_match.started or host_match.case_id != case_id:
+		return
+	if drops.is_empty():
+		host_match.case_id = ""   # no real clues → nothing to report for this case
+		print("SERVER clue drops unavailable; Clue Hunt uses stand-in clues")
+		return
+	host_match.clue_drops = drops
+	print("SERVER Clue Hunt case ready (%d clues)" % drops.size())
 
 
 ## Sends the end-of-match report to Nakama (Agent B's match_roster RPC, T-35). Retries a few times: Nakama

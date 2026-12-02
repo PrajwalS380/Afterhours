@@ -104,3 +104,34 @@ All per-player objects are capped (T-101): notifications 200, history 50, memori
 For a **closed beta (tens to a few hundred players)** the social server is fine on the free Oracle server. The first
 things to strain as players grow are, in order: **the matchmaking queue object** (Lead) and **match reports**. Both have
 cheap fixes listed above (`connection_list` is already fixed). Nothing here adds any cost (₹0).
+
+## Priced plan input for SYS-W1 (Round 12, for the Lead's owner request)
+SYS-W1 is the first always-on cost (AC1, D-02). Nothing runs until the owner approves; this is the input for the Lead's
+plan. **Prices are list prices as I know them, not checked live today: verify each on the provider's page before
+asking for approval.**
+
+**Load per player, from the harness above:**
+- An evening peak is about **0.013 requests a second per player**, at about 20 storage calls each.
+- A match report with a `world` block costs about **70 storage calls**: about 60 for the social parts (XP, ranks,
+  pass, challenges, achievements, recent, Chemistry) and about 10 for the World (one versioned append, then three state
+  parts).
+
+| Players online in the evening | RPCs / s | Match reports / min | Storage calls / s (about) | Server that fits |
+|---|---|---|---|---|
+| 500 | ~7 | ~50 | ~200 | 2–4 vCPU, 8 GB RAM, Nakama + Postgres on one machine |
+| 2,000 | ~27 | ~200 (SYS-W1 AC6) | ~800 | 4 vCPU, 16 GB RAM, or Postgres on its own small machine |
+
+**Options (₹ per month, approximate):**
+| Option | Size | ₹/month | Fits | Notes |
+|---|---|---|---|---|
+| **Oracle Cloud Always Free** (Mumbai/Hyderabad), the dev server we already have | 4 Arm cores, 24 GB | **₹0** | 500 comfortably; 2,000 likely | No SLA. Free capacity can be scarce. Idle instances can be reclaimed (keep it busy, keep backups). |
+| AWS Lightsail, Mumbai | 2 vCPU, 4 GB | ~₹2,000 | 500 | Over the ₹1,000 cap (D-02). |
+| AWS Lightsail, Mumbai | 1 vCPU, 2 GB | ~₹1,000 | a beta of ~200 | At the cap; tight for Postgres. |
+| Hetzner Cloud (Germany/Finland, Arm) | 4 vCPU, 8 GB | ~₹700 | 500 | Cheap but far from India (~150 ms). Fine for RPCs, not for game servers. |
+
+**My recommendation for the Lead:**
+- Run Stage B's World service on the **Oracle Always Free** machine first (₹0).
+- Use a paid fallback only if Oracle reclaims or limits it. The only fallback inside the ₹1,000 cap is a ~₹1,000
+  machine that covers a beta of about 200 players.
+- 2,000 players on paid hardware is **above** the current budget: an owner decision when the player count gets there.
+- Backups stay on the free tier (`infra/backup.sh`, Oracle Object Storage free allowance).

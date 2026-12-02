@@ -138,6 +138,9 @@ jobs:
       - name: Online LAST CALL over real UDP (server + 2 bot phones + the real online screen, 40 s)
         run: tools/ci/net_match_smoke.sh 40
 
+      - name: Online Clue Hunt over real UDP (server + 2 bot phones + the online screen, 40 s; SYS-M4 AC6)
+        run: tools/ci/net_match_smoke.sh 40 --mode clue_hunt
+
       - name: Online LAST CALL on a bad mobile network (150 ms round trip, ±10 ms jitter, 2 % loss)
         run: tools/ci/net_match_smoke.sh 40 --net-latency 75 --net-jitter 10 --net-loss 0.02
 
