@@ -272,8 +272,9 @@ function mysView(nk: nkruntime.Nakama, t: MysTemplate, c: { [key: string]: any }
 
 // Pays each solver once per case and group (AC4). AC8: a shared case pays only groups that secured minClues clues.
 // AC6: XP and soft coins only; Case Files at most `daily` rewarded solves per player per day.
-// Returns what `me` gets: {xp, coins, reason} with reason "" | "not_enough_evidence" | "daily_cap".
-function mysPayRewards(nk: nkruntime.Nakama, t: MysTemplate, a: { [key: string]: any }, me: string, now: number): { xp: number; coins: number; reason: string } {
+// Returns what `me` gets: {xp, coins, reason} with reason "" | "not_enough_evidence" | "daily_cap" | "replay" |
+// "sp_cap" (SP-005: single-player caps cut the reward, maybe to 0).
+function mysPayRewards(nk: nkruntime.Nakama, t: MysTemplate, a: { [key: string]: any }, me: string, now: number, logger?: nkruntime.Logger): { xp: number; coins: number; reason: string } {
   const r = mysRewardsFor(nk, String(a.mode));
   if (a.replay === true) {
     return { xp: 0, coins: 0, reason: "replay" };
@@ -284,13 +285,17 @@ function mysPayRewards(nk: nkruntime.Nakama, t: MysTemplate, a: { [key: string]:
   const key = a.caseId + ":" + a.groupId;
   const day = Math.floor(now / SOC_DAY_MS);
   const solvers: string[] = a.solvers || [];
+  const single = SP_MODES.indexOf(String(a.mode)) >= 0;   // SP-005: bot / offline modes count against the caps
+  const caps = socSpCaps(nk);
   let mine = { xp: 0, coins: 0, reason: "" };
   for (let i = 0; i < solvers.length; i++) {
     const u = solvers[i];
     let fresh = false;
     let capped = false;
+    let got = { xp: r.xp, coins: r.coins, capped: false };
     socUpdate(nk, [{ userId: u, key: "progress", edit: function (v) {
       fresh = false;
+      got = { xp: r.xp, coins: r.coins, capped: false };
       const paid: string[] = socIsArray(v.mystery_paid) ? v.mystery_paid : [];
       const capList: string[] = socIsArray(v.mystery_capped) ? v.mystery_capped : [];
       capped = capList.indexOf(key) >= 0;
@@ -303,7 +308,10 @@ function mysPayRewards(nk: nkruntime.Nakama, t: MysTemplate, a: { [key: string]:
         v.mystery_capped = capList.concat([key]).slice(-200);
         return;
       }
-      v.xp = Number(v.xp || 0) + r.xp;
+      if (single) {
+        got = socSpGrant(v, caps, r.xp, r.coins, now);
+      }
+      v.xp = Number(v.xp || 0) + got.xp;
       v.mystery_paid = paid.concat([key]).slice(-200);
       if (a.mode === "case_file") {
         v.mystery_day = day;
@@ -311,11 +319,14 @@ function mysPayRewards(nk: nkruntime.Nakama, t: MysTemplate, a: { [key: string]:
       }
       fresh = true;
     } }]);
-    if (fresh && r.coins > 0) {
-      socCoins(nk, u, r.coins, "mystery", key);
+    if (fresh && got.coins > 0) {
+      socCoins(nk, u, got.coins, "mystery", key);
+    }
+    if (fresh && got.capped && logger) {
+      logger.info("sp cap hit mode=" + a.mode);   // SP-005 telemetry: cap hits (no ids)
     }
     if (u === me) {
-      mine = capped ? { xp: 0, coins: 0, reason: "daily_cap" } : { xp: r.xp, coins: r.coins, reason: "" };
+      mine = capped ? { xp: 0, coins: 0, reason: "daily_cap" } : { xp: got.xp, coins: got.coins, reason: got.capped ? "sp_cap" : "" };
     }
   }
   return mine;
@@ -452,7 +463,7 @@ function mysAccuse(nk: nkruntime.Nakama, logger: nkruntime.Logger, me: string, f
   }
   out.memory_offer = state.status === "solved" && (state.solvers || []).indexOf(me) >= 0;
   if (state.status === "solved") {
-    out.reward = mysPayRewards(nk, t, state, me, now);
+    out.reward = mysPayRewards(nk, t, state, me, now, logger);
   }
   if (solvedNow && state.mode === "case_file" && state.replay !== true) {
     out.personal_best = mysCaseFileBest(nk, state.solvers || [], me, t.id, now - Number(c.createdAt || now));

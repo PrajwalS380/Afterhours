@@ -291,7 +291,7 @@ test("Case File: 2-minute cooldown after a wrong answer", () => {
 });
 
 test("AC6: Case File rewards are capped per day (remote config), and only XP and soft coins", () => {
-  setConfig({ mystery: { case_file_daily: 2, rewards: { case_file: { xp: 99999, coins: 99999 } } } });
+  setConfig({ mystery: { case_file_daily: 2, rewards: { case_file: { xp: 99999, coins: 99999 } } }, sp_caps: { xp_day: 5000, coins_week: 2000 } });
   const c2 = solo("case_file", 2);
   const r2 = call("mystery_accuse", A, { case_id: c2.caseId, answer: c2.truth });
   assert.deepStrictEqual(r2.reward, { xp: 1000, coins: 200, reason: "" }, "tuning is clamped");

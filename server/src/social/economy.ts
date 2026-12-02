@@ -165,3 +165,53 @@ function rpcStoreBuy(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
   }
   return JSON.stringify({ ok: true, balance: socBalance(nk, me), owned: socRead(nk, me, "cosmetics").owned || [] });
 }
+
+// ---------------------------------------------------------------- SP-005: single-player reward caps (D-155)
+// Bot and offline modes (Case Files, the first-night ledger, later Bot Practice) have a DAILY XP cap and a WEEKLY
+// coin cap, so playing against bots can't farm the multiplayer economy (D-94: rewards only from played actions).
+// Enforced here on the server; tunable in remote config `sp_caps: {xp_day, coins_week}` (clamped); days and weeks
+// are UTC, weeks start on Monday. Offline play earns nothing until it is synced (answers are checked online).
+//
+//   reward_caps → {xp_day: {used, cap, resets_at}, coins_week: {used, cap, resets_at}}     (SP-005 AC4)
+//
+// The counters live in the player's progress object, edited in the same versioned write that pays the XP:
+//   progress.sp = {day, xp, week, coins}
+
+const SP_XP_DAY = 600;
+const SP_COINS_WEEK = 300;
+const SP_MODES = ["case_file", "first_night", "bot_practice"];
+
+function socSpCaps(nk: nkruntime.Nakama): { xpDay: number; coinsWeek: number } {
+  const o = socTuneObj(socTuning(nk).sp_caps);
+  return { xpDay: socTuneNum(o.xp_day, SP_XP_DAY, 0, 5000), coinsWeek: socTuneNum(o.coins_week, SP_COINS_WEEK, 0, 2000) };
+}
+
+function socSpWeek(day: number): number {
+  return Math.floor((day + 3) / 7);              // day 0 (1 Jan 1970) was a Thursday: weeks start on Monday
+}
+
+// Inside a progress edit: how much of {xp, coins} a single-player reward may still give, counted against the caps.
+function socSpGrant(v: { [key: string]: any }, caps: { xpDay: number; coinsWeek: number }, xp: number, coins: number, now: number): { xp: number; coins: number; capped: boolean } {
+  const day = Math.floor(now / SOC_DAY_MS);
+  const week = socSpWeek(day);
+  const sp = v.sp && typeof v.sp === "object" ? v.sp : {};
+  const usedXp = sp.day === day ? Number(sp.xp || 0) : 0;
+  const usedCoins = sp.week === week ? Number(sp.coins || 0) : 0;
+  const gx = Math.max(0, Math.min(xp, caps.xpDay - usedXp));
+  const gc = Math.max(0, Math.min(coins, caps.coinsWeek - usedCoins));
+  v.sp = { day: day, xp: usedXp + gx, week: week, coins: usedCoins + gc };
+  return { xp: gx, coins: gc, capped: gx < xp || gc < coins };
+}
+
+function rpcRewardCaps(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socMe(ctx, nk);
+  const caps = socSpCaps(nk);
+  const now = socNow();
+  const day = Math.floor(now / SOC_DAY_MS);
+  const week = socSpWeek(day);
+  const sp = socRead(nk, me, "progress").sp || {};
+  return JSON.stringify({
+    xp_day: { used: sp.day === day ? Number(sp.xp || 0) : 0, cap: caps.xpDay, resets_at: (day + 1) * SOC_DAY_MS },
+    coins_week: { used: sp.week === week ? Number(sp.coins || 0) : 0, cap: caps.coinsWeek, resets_at: ((week + 1) * 7 - 3) * SOC_DAY_MS },
+  });
+}
