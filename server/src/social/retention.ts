@@ -13,16 +13,18 @@
 //   4. analytics:  daily totals older than 400 days (analytics_days, 90…800). They hold no personal data.
 //   5. servers:    game-server records not seen for a day (stale matchmaking entries).
 //   6. afterparty: rooms left behind (normally cleaned within minutes).
+//   7. guests:     first-launch data (DR-002 intro/progress) of guests who never passed the age gate and consent,
+//                  30 days after their last launch (guest_days, 7…90).
 // Never touched here: reports, bans, appeals, the audit log, grievances, safety metrics, account deletion
 // tombstones — they follow their own periods (D-109, D-119, D-133).
 
-const RET_STEPS = ["social", "chat", "dates", "analytics", "servers", "afterparty"];
+const RET_STEPS = ["social", "chat", "dates", "analytics", "servers", "afterparty", "guests"];
 const RET_PAGE = 100;
 
-function socRetentionRules(tuning: { [key: string]: any }): { chatMs: number; notifyMs: number; analyticsMs: number } {
+function socRetentionRules(tuning: { [key: string]: any }): { chatMs: number; notifyMs: number; analyticsMs: number; guestMs: number } {
   const o = socTuneObj(tuning.retention);
   return { chatMs: socTuneNum(o.chat_days, 180, 30, 730) * SOC_DAY_MS, notifyMs: socTuneNum(o.notification_days, 30, 7, 90) * SOC_DAY_MS,
-    analyticsMs: socTuneNum(o.analytics_days, 400, 90, 800) * SOC_DAY_MS };
+    analyticsMs: socTuneNum(o.analytics_days, 400, 90, 800) * SOC_DAY_MS, guestMs: socTuneNum(o.guest_days, 30, 7, 90) * SOC_DAY_MS };
 }
 
 // Cleans one per-player social object in place. Returns true if it changed.
@@ -71,8 +73,8 @@ function socRetainSocial(key: string, v: { [key: string]: any }, now: number, ru
 function socRetainPage(nk: nkruntime.Nakama, step: string, cursor: string, now: number,
                        rules: { [key: string]: number }): { cursor: string; checked: number; changed: number; deleted: number } {
   const coll = step === "social" ? SOC : step === "chat" ? CHAT : step === "dates" ? DATES : step === "analytics" ? ANALYTICS :
-    step === "servers" ? SERVERS : AFTERPARTY;
-  const owner = step === "social" ? undefined : SYSTEM_USER;   // social: every player's objects
+    step === "servers" ? SERVERS : step === "guests" ? INTRO : AFTERPARTY;
+  const owner = step === "social" || step === "guests" ? undefined : SYSTEM_USER;   // every player's objects
   const listed: { objects?: nkruntime.StorageObject[]; cursor?: string } = nk.storageList(owner, coll, RET_PAGE, cursor || undefined);
   const objects = listed.objects || [];
   let changed = 0;
@@ -112,6 +114,10 @@ function socRetainPage(nk: nkruntime.Nakama, step: string, cursor: string, now: 
     } else if (step === "servers") {
       if (now - Number(v.lastSeen || 0) > SOC_DAY_MS) {
         del();
+      }
+    } else if (step === "guests") {
+      if (now - Number(v.updatedAt || 0) > rules.guestMs && !accountReady(nk, o.userId)) {
+        del();                                   // DR-002 AC9: a guest who never upgraded
       }
     } else if (o.key !== "index" && now - Number(v.closes_at || 0) > AFTERPARTY_KEEP_MS) {
       del();
