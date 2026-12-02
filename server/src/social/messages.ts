@@ -283,6 +283,9 @@ const SOC_MESSAGES: string[][] = [
   ["That's over your daily limit for the crew bank.", "यह क्रू बैंक की आपकी रोज़ की सीमा से ज़्यादा है।", "Yeh crew bank ki aapki roz ki limit se zyada hai."],
   ["A second officer has to approve this.", "इसे किसी दूसरे ऑफ़िसर को मंज़ूर करना होगा।", "Ise kisi doosre officer ko manzoor karna hoga."],
   ["Your crew already has this.", "आपके क्रू के पास यह पहले से है।", "Aapke crew ke paas yeh pehle se hai."],
+  ["You already live in a World. Moving has its own rules.", "आप पहले से एक वर्ल्ड में रहते हैं। जगह बदलने के अपने नियम हैं।", "Aap pehle se ek World mein rehte ho. Shift karne ke apne rules hain."],
+  ["You can move to another World once every {n} days.", "आप हर {n} दिन में एक बार दूसरे वर्ल्ड में जा सकते हैं।", "Aap har {n} din mein ek baar doosre World mein ja sakte ho."],
+  ["You can't move during a job, a crew trial or a war.", "जॉब, क्रू ट्रायल या जंग के दौरान आप जगह नहीं बदल सकते।", "Job, crew trial ya war ke dauraan aap shift nahi kar sakte."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
