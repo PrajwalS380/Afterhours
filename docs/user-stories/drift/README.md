@@ -118,9 +118,9 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 26 Partners | DR-076 | The shared safehouse and duo missions | Lead | ✅ |
 | | DR-077 | Partner status, two-key vault and shared Memory Book | Agent B | ⏳ |
 | | DR-078 | Partner safety: clean endings, blocks, controlling behaviour | Agent B | ⏳ |
-| 27 Syndicate | DR-079 | Syndicate life: codenames, cells, the operation planner | Lead | ⏳ |
+| 27 Syndicate | DR-079 | Syndicate life: codenames, cells and the operation planner | Lead | ✅ |
 | | DR-080 | Ranks, cells, influence map and the Board | Agent B | ⏳ |
-| | DR-081 | Villain bosses from real players | Lead | ⏳ |
+| | DR-081 | Villain bosses from real players | Lead | ✅ |
 | 28 Second Chain | DR-082 | Vanagiri: a new biome and rafting the gorge | Lead | ⏳ |
 | | DR-083 | Chain types and the Drift vote | Agent B | ⏳ |
 | | DR-084 | Chain carry-over and the seeded cipher language | Agent B | ⏳ |
