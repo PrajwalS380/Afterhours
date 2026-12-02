@@ -347,5 +347,30 @@ system (Stage A, avatar v1). **Already built:** the logic underneath every step 
 **Open questions for the owner:** the bouncer's door for the age check (right, or too club-like?); signing with a
 finger (fun, or one tap too many?); selfie first or ready-made characters first?
 
-### Step 3 — Your first night (next)
-The tutorial, inside the story: meet the caller at the docks before 4 AM. *(To be designed with the owner.)*
+### Step 3 — Your first night: the tutorial inside the story (D-67, Open)
+
+**Goal:** in **~10–12 min** the player learns to move, fight, loot, heal, revive, solve and escape — without feeling
+taught — and meets their first partner. Every lesson is a story moment in a real Kalapur place.
+
+| # | Scene | Teaches | What happens |
+|---|---|---|---|
+| ① | **The lane** (~1 min) | Move, look, sprint, crouch, vault, slide | Rain, puddles, a stray dog; *"Docks. Before 4. Stay off the main road."* Glowing wet **footprints** lead the way; crouch past a police searchlight; vault a broken wall, slide under a half-shut shutter. A button only pulses if the player is stuck a few seconds — no text lessons. |
+| ② | **The garage** (~2 min) | Weapons, aim, shoot, reload, cover | A hidden stash: first pistol, ammo, a vest. Two men looking for "the one from the chawl" — beatable, but they shoot back for real. |
+| ③ | **Meera** (~2 min) | Partner play, revive, meds | The caller appears — **Meera**: rain jacket, a cut on her eyebrow, sharp humour (*"So you're the one they're scared of. Hm. Not impressed yet."*). AI duo partner from here: covers, calls enemies, pings loot, talks. She's knocked down in an ambush → **revive** under fire; then you're hit → **bandage / medkit** while she covers. |
+| ④ | **The first clue** (~3 min) | **Find → Fight → Hold → Decode**, grenades | Ledger page in **Container 3-17**. Another crew comes for it (2v2 in the container maze; smoke to cross the open yard). Holding it puts you **on the enemy map for 60 s** — survive. Decode on the phone's **evidence board**: draw the line → *"The Mehra ships didn't leave empty. Someone emptied them."* The page's truth is **seeded** per player (D-51). |
+| ⑤ | **Blackout & LAST CALL** (~2 min) | Power cuts, extraction | 3:50 AM, the power dies district by district; siren; *"Extraction at the old jetty. Last boat. GO."* A final run, a collapsing crane, a jump onto the moving boat — if you lag, Meera pulls you aboard (teamwork, not failure). |
+| ⑥ | **Dawn** (~1 min) | The hook | The boat slides out; black sky → deep blue; Kalapur's lights go out one by one; the Fort clock still at 3:17. Meera: *"You did okay. Tomorrow night they'll know your name. And I still don't know who stopped that clock."* → **"Night 1 survived."** XP, the vest and pistol kept, a **Memory Book** entry ("The night I met Meera"). |
+
+**Rules:** no permanent failure (Meera revives you; the lesson repeats with a hint) · **"I've played shooters
+before"** skips to ④ · replayable from the menu · translated and voiced (Hinglish/Hindi/English) · full realism first,
+automatic fallback (D-65).
+
+**Already built:** movement incl. vault/slide/prone, gunplay, grenades, attachments, revive, meds, power cuts,
+extractions, AI teammates that follow and cover, the current tutorial guide, LAST CALL. **New:** the scripted story
+path, **Meera** (AI partner with voice lines and personality), the clue item and the evidence board, the seeded first
+clue, the boat ending, the Memory Book entry.
+
+**Open questions for the owner:** Meera as the first partner, someone else, or a choice (Meera or **Kabir**)?
+Length 10–12 min, or shorter? Keep the "skip if experienced" option?
+
+### Step 4 — The next night: entering the live city (designed below, D-68)
