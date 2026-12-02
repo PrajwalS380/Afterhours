@@ -86,7 +86,7 @@ def read_po(path):
 
 
 def po_text(found, have, lang):
-    out = ['# AFTERHOURS — %s. Fill msgstr; an empty one shows the English text. Needs native-speaker review.' % lang,
+    out = ['# AFTERHOURS — %s. Fill msgstr; an empty one shows the English text. Needs native-speaker review.' % lang + ('\n# First draft by the Lead (2026-12-02, T-44): beta testers review it; a native speaker checks it before launch.' if lang == 'hi' else ''),
            'msgid ""', 'msgstr ""', '"Content-Type: text/plain; charset=UTF-8\\n"', '"Language: %s\\n"' % lang, '']
     for s in sorted(found):
         out.append('msgid "%s"' % s)
