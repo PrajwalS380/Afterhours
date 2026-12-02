@@ -297,6 +297,13 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("world_shop", rpcWorldShop);
   initializer.registerRpc("world_buy", rpcWorldBuy);
   initializer.registerRpc("world_prices_set", rpcWorldPricesSet);
+  // DR-020: lives, ranks and missions (world/lives.ts)
+  initializer.registerRpc("lives_catalogue", rpcLivesCatalogue);
+  initializer.registerRpc("life_get", rpcLifeGet);
+  initializer.registerRpc("life_set_active", rpcLifeSetActive);
+  initializer.registerRpc("life_xp_event", rpcLifeXpEvent);
+  initializer.registerRpc("life_missions", rpcLifeMissions);
+  initializer.registerRpc("life_check", rpcLifeCheck);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
