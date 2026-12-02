@@ -1,0 +1,51 @@
+# DR-050 — Phase engine, midnight events and the night report
+
+| Step | Owner | Stage | Priority | Depends on | Decisions |
+|---|---|---|---|---|---|
+| 17 — One night, hour by hour | Agent B | B | P0 | World service W1, World event log W14, DR-049, DR-051 | D-83 |
+
+> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
+> it reviews and refines it (Round 6), then builds it.
+
+## Story
+As **the World**, I want **a server night clock with phases defined as data, a midnight event chosen from a pool, Last Run caches, and a night report per player at dawn**, so that **every night has the same reliable rhythm for everyone and can be tuned without code changes**.
+
+## Why it matters
+The night rhythm (D-83) is the backbone of live play. It must be authoritative, resumable and data-driven.
+
+## Detailed flow
+1. Night clock per World: city time from a real-time mapping (default 120 real minutes per night; seed 90–150) plus a daily Prime Night at 8–10 PM IST.
+2. Phase table (data): times, price modifiers, police strength, reward and Heat multipliers, event odds.
+3. Midnight event pool (30+ types) with seeded location; no repeat within 5 nights; never inside an HQ; announced 2 min ahead, location 30 s ahead.
+4. Last Run: 6–10 cache locations seeded at 3:00; max 2 per crew; key requirement.
+5. Contracts generation for DR-051 (3 per player per night scaled by level/life).
+6. Dawn: the night report per player from the event log; stored for 7 days.
+
+## Acceptance criteria
+- **AC1:** City time is computed identically on every server from the World's clock record.
+- **AC2:** The phase table is data with validation; changes apply from the next night.
+- **AC3:** Event selection obeys the no-repeat and placement rules (tested over 1,000 nights).
+- **AC4:** Caps and keys enforced server-side.
+- **AC5:** Night reports contain only the player's own and public data.
+- **AC6:** The clock survives restarts (state from storage).
+
+## Edge cases
+| Case | Handling |
+|---|---|
+| Clock config change mid-night | Applies next night |
+| Too few players for an event | Smaller event variant |
+
+## Safety, privacy & owner rules
+- Privacy in reports.
+
+## Tech notes
+- `server/src/social/night.ts`: `night_state`, `night_contracts`, `night_report`, event selection in maintenance or a scheduled tick.
+
+## Telemetry
+Event participation, contract completion, report views.
+
+## Test plan
+- `social_night.test.js`: time mapping, phase table validation, event rules over many nights, caps, report privacy.
+
+## Out of scope
+On-screen clock (DR-049); contracts board and Last Run gameplay (DR-051).

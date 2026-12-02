@@ -86,16 +86,16 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | | DR-044 | Cross-World arenas: registry, slots and results | Agent B | ✅ |
 | | DR-045 | Shinrai, the vertical city: grapple, wall-run and zip-lines | Lead | ✅ |
 | 16 End of Chain | DR-046 | The Final Night | Lead | ✅ |
-| | DR-047 | The World's choice: the ending vote and outcome | Agent B | ⏳ |
-| | DR-048 | Legend Worlds and the new Chain carry-over | Agent B | ⏳ |
+| | DR-047 | The World's choice: the ending vote and outcome | Agent B | ✅ |
+| | DR-048 | Legend Worlds and the new Chain carry-over | Agent B | ✅ |
 | 17 One night | DR-049 | The night clock on screen: sky, phases, the bell and the night report | Lead | ✅ |
-| | DR-050 | Phase engine, midnight events and the night report | Agent B | ⏳ |
+| | DR-050 | Phase engine, midnight events and the night report | Agent B | ✅ |
 | | DR-051 | The contracts board and the Last Run | Lead | ✅ |
 | 18 Crew wars | DR-052 | The siege match: up to 100 players, engineering and fair spawns | Lead | ✅ |
-| | DR-053 | War board: declaration, score, treaties, fatigue | Agent B | ⏳ |
-| | DR-054 | Mercenaries and alliances | Agent B | ⏳ |
+| | DR-053 | War board: declaration, score, treaties, fatigue | Agent B | ✅ |
+| | DR-054 | Mercenaries and alliances | Agent B | ✅ |
 | 19 Heist | DR-055 | The heist match: scouting nights, approaches, twists and the getaway | Lead | ✅ |
-| | DR-056 | Heist generator and solvability checker | Agent B | ⏳ |
+| | DR-056 | Heist generator and solvability checker | Agent B | ✅ |
 | | DR-057 | Hacking mini-games and the hacker life | Lead | ✅ |
 | 20 Law | DR-058 | Police life: academy, patrol, arrest and crime scenes | Lead | ✅ |
 | | DR-059 | Evidence, warrants and case files | Agent B | ⏳ |
