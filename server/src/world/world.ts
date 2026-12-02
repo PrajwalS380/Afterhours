@@ -53,7 +53,8 @@ function wldSeqKey(worldId: string, seq: number): string {
 
 // Step 1: the events get the next sequence numbers, in one versioned write together with the World record.
 // `once`: a key (the match id) that makes a retried report count once: a marker written in the same step.
-function wldAppend(nk: nkruntime.Nakama, worldId: string, events: { type: string; at: number; by: string; data: { [key: string]: any } }[], once?: string): number[] {
+function wldAppend(nk: nkruntime.Nakama, worldId: string, events: { type: string; at: number; by: string; data: { [key: string]: any };
+  visibility?: string; actors?: string[] }[], once?: string): number[] {
   const seqs: number[] = [];
   for (let attempt = 0; attempt < 10; attempt++) {
     if (once && nk.storageRead([{ collection: WORLD_EVENTS, key: worldId + "_m_" + once, userId: SYSTEM_USER }]).length > 0) {
@@ -78,7 +79,8 @@ function wldAppend(nk: nkruntime.Nakama, worldId: string, events: { type: string
       seqs.push(first + i);
       writes.push({ collection: WORLD_EVENTS, key: wldSeqKey(worldId, first + i), userId: SYSTEM_USER, version: "*",
         permissionRead: 0, permissionWrite: 0,
-        value: { seq: first + i, type: e.type, at: e.at, night: wldNight(e.at), by: e.by, data: e.data } });
+        value: { seq: first + i, eventId: wldSeqKey(worldId, first + i), worldId: worldId, type: e.type, at: e.at, night: wldNight(e.at),
+          by: e.by, data: e.data, visibility: e.visibility || "staff", actors: e.actors || [] } });   // SYS-W14 shape
     }
     try {
       nk.storageWrite(writes);
@@ -210,20 +212,23 @@ function wldFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, req: { [ke
   const at = Number(b.at) > 0 && Number(b.at) <= now ? Number(b.at) : now;   // the night it belongs to (edge case)
   const by = String(req.match_id || "");
   const idOk = function (x: any) { return /^[A-Za-z0-9_-]{1,64}$/.test(String(x)); };
-  const events: { type: string; at: number; by: string; data: { [key: string]: any } }[] = [];
+  const events: { type: string; at: number; by: string; data: { [key: string]: any }; visibility?: string; actors?: string[] }[] = [];
   (socIsArray(b.turf) ? b.turf : []).forEach(function (t: any) {
     if (t && idOk(t.district) && idOk(t.crew)) {
-      events.push({ type: "turf", at: at, by: by, data: { district: String(t.district), crew: String(t.crew), delta: wldClamp(Math.round(Number(t.delta) || 0), -50, 50) } });
+      events.push({ type: "turf", at: at, by: by, visibility: "public", actors: [String(t.crew)],
+        data: { district: String(t.district), crew: String(t.crew), delta: wldClamp(Math.round(Number(t.delta) || 0), -50, 50) } });
     }
   });
   (socIsArray(b.clues) ? b.clues : []).forEach(function (c: any) {
     if (c && idOk(c.clue_id) && (c.crew === "" || idOk(c.crew))) {
-      events.push({ type: "clue", at: at, by: by, data: { clue_id: String(c.clue_id), crew: String(c.crew || "") } });
+      events.push({ type: "clue", at: at, by: by, visibility: "crew", actors: c.crew ? [String(c.crew)] : [],
+        data: { clue_id: String(c.clue_id), crew: String(c.crew || "") } });
     }
   });
   (socIsArray(b.heat) ? b.heat : []).forEach(function (h: any) {
     if (h && idOk(h.crew)) {
-      events.push({ type: "heat", at: at, by: by, data: { crew: String(h.crew), delta: wldClamp(Math.round(Number(h.delta) || 0), -50, 50) } });
+      events.push({ type: "heat", at: at, by: by, visibility: "crew", actors: [String(h.crew)],
+        data: { crew: String(h.crew), delta: wldClamp(Math.round(Number(h.delta) || 0), -50, 50) } });
     }
   });
   // Who did it, for rollbacks of a cheater's events (AC7): the players of the report.
@@ -248,7 +253,7 @@ function rpcWorldTick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   const now = socNow();
   const t0 = Date.now();
   const o = socTuneObj(socTuning(nk).world_tick);
-  wldAppend(nk, worldId, [{ type: "tick", at: now, by: "tick", data: { heat_decay: socTuneNum(o.heat_decay, 5, 0, 50),
+  wldAppend(nk, worldId, [{ type: "tick", at: now, by: "tick", visibility: "staff", actors: [], data: { heat_decay: socTuneNum(o.heat_decay, 5, 0, 50),
     control_drift: socTuneNum(o.control_drift, 2, 0, 50) } }]);
   const applied = wldApplyPending(nk, worldId);
   logger.info("world tick ms=" + (Date.now() - t0));   // telemetry: tick duration

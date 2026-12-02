@@ -148,14 +148,9 @@ function rpcDiscoverySet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
   return JSON.stringify({ ok: true, mode: mode, prefs: prefs });
 }
 
-// Age today from the account gate's date of birth (never shown), or -1 if unknown.
+// Age today from the account gate (year + month of birth, D-202; never shown), or -1 if unknown.
 function socAgeOf(nk: nkruntime.Nakama, userId: string): number {
-  const found = nk.storageRead([{ collection: "account", key: "gate", userId: userId }]);
-  const dob = found.length > 0 ? String(socPlain(found[0].value).dob || "") : "";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
-    return -1;
-  }
-  return ageOn(dob, socNow());
+  return accountAgeOf(nk, userId, socNow());
 }
 
 function socWants(prefs: { [key: string]: any }, gender: string): boolean {

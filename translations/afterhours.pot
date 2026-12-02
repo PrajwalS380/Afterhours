@@ -23,16 +23,40 @@ msgstr ""
 msgid "%d FPS · %.1f m/s · %s%s · %s"
 msgstr ""
 
+#: game/ui/social/evidence_board_screen.gd
+msgid "%d attempts left"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "%d clues"
+msgstr ""
+
 #: game/ui/combat_hud.gd
 msgid "%d dmg · %s · %.0f m%s"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "%d of %d clues"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "%d of %d right. Not solved yet."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "%s asked to swap numbers."
 msgstr ""
 
+#: game/ui/social/evidence_board_screen.gd
+msgid "%s wants to accuse:"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "%s · secured by %s"
 msgstr ""
 
 #: game/ui/social/match_history_screen.gd
@@ -95,6 +119,10 @@ msgstr ""
 msgid "Afterparty"
 msgstr ""
 
+#: game/ui/social/evidence_board_screen.gd
+msgid "Agree"
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/ui/social/notifications_screen.gd
 msgid "Alerts"
 msgstr ""
@@ -137,6 +165,10 @@ msgstr ""
 
 #: game/ui/social/username_picker.gd
 msgid "At least 3 characters."
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "Back"
 msgstr ""
 
 #: game/scenes/art_corner/art_corner.gd game/scenes/look_test/look_test.gd
@@ -183,7 +215,7 @@ msgstr ""
 msgid "Calling %s back… %.1f s"
 msgstr ""
 
-#: game/ui/social/report_dialog.gd game/ui/social/store_screen.gd
+#: game/ui/social/evidence_board_screen.gd game/ui/social/report_dialog.gd game/ui/social/store_screen.gd
 msgid "Cancel"
 msgstr ""
 
@@ -211,8 +243,16 @@ msgstr ""
 msgid "Claimed: "
 msgstr ""
 
+#: game/ui/social/evidence_board_screen.gd
+msgid "Closed: no attempts left"
+msgstr ""
+
 #: game/ui/results_screen.gd
 msgid "Clues secured this match: %d of 5 · taken from rivals: %d"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "Clues you never found"
 msgstr ""
 
 #: game/modes/clue_hunt/clue_hunt_rules.gd
@@ -403,6 +443,10 @@ msgstr ""
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr ""
 
+#: game/ui/social/profile_screen.gd
+msgid "Evidence board"
+msgstr ""
+
 #: game/ui/social/store_screen.gd
 msgid "Featured today"
 msgstr ""
@@ -533,6 +577,10 @@ msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
 msgid "Lift it"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "Link two cards"
 msgstr ""
 
 #: game/ui/social/chat_screen.gd
@@ -667,6 +715,10 @@ msgstr ""
 msgid "No date invites right now."
 msgstr ""
 
+#: game/ui/social/evidence_board_screen.gd
+msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "No messages yet. Say hi to your crew!"
 msgstr ""
@@ -699,6 +751,10 @@ msgstr ""
 msgid "Not ready"
 msgstr ""
 
+#: game/ui/social/evidence_board_screen.gd
+msgid "Not yet"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Nothing here — your account is in good standing."
 msgstr ""
@@ -709,6 +765,10 @@ msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
 msgid "Nothing waiting."
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "Now tap the second card."
 msgstr ""
 
 #: game/ui/social/match_history_screen.gd
@@ -783,6 +843,10 @@ msgstr ""
 msgid "Phone numbers"
 msgstr ""
 
+#: game/ui/social/evidence_board_screen.gd
+msgid "Pick one answer in every row first."
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Pick up to 3."
 msgstr ""
@@ -797,6 +861,10 @@ msgstr ""
 
 #: game/ui/social/username_picker.gd
 msgid "Pick your name"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "Pin note"
 msgstr ""
 
 #: game/ui/tutorial_guide.gd
@@ -817,6 +885,14 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Privacy"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "Propose accusation"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "Proposed. Your group has 2 minutes to agree."
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -851,8 +927,12 @@ msgstr ""
 msgid "Reconnect"
 msgstr ""
 
-#: game/ui/social/crew_screen.gd
+#: game/ui/social/crew_screen.gd game/ui/social/evidence_board_screen.gd
 msgid "Remove"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "Remove line: %s"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -955,6 +1035,18 @@ msgstr ""
 msgid "Skip"
 msgstr ""
 
+#: game/ui/social/evidence_board_screen.gd
+msgid "Solved"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "Solved! You named all %d."
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "Someone"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr ""
@@ -983,8 +1075,16 @@ msgstr ""
 msgid "Store · %d"
 msgstr ""
 
+#: game/ui/social/evidence_board_screen.gd
+msgid "Suspect sheet"
+msgstr ""
+
 #: game/ui/social/challenges_screen.gd
 msgid "Swap"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "Tap the first card."
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd
@@ -1147,6 +1247,10 @@ msgstr ""
 msgid "What happened? The date ends right away, and they won't be told who reported."
 msgstr ""
 
+#: game/ui/social/evidence_board_screen.gd
+msgid "What links these two?"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
 msgstr ""
@@ -1157,6 +1261,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Why should we take another look?"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "Write a note (group only)"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -1261,6 +1369,22 @@ msgstr ""
 
 #: game/ui/social/username_picker.gd
 msgid "e.g. night_owl"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "former member"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "next try after your next Clue Hunt match"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "next try in a moment"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "strike"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd

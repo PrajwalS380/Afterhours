@@ -75,6 +75,14 @@ func _build() -> void:
 		h.api = api
 		add_child(h)
 		h.closed.connect(h.queue_free)))
+	var last_case := str(Settings.get_value("profile", "last_case"))
+	if last_case != "":   # SYS-M5: the board of my latest Clue Hunt case
+		name_row.add_child(UiKit.button("Evidence board", 20, func() -> void:
+			var eb := EvidenceBoardScreen.new()
+			eb.api = api
+			eb.case_id = last_case
+			add_child(eb)
+			eb.closed.connect(eb.queue_free)))
 	_body.add_child(name_card)
 
 	_body.add_child(UiKit.section("My vibe (up to 3)"))
