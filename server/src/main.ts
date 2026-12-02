@@ -370,6 +370,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("merc_switch", rpcMercSwitch);
   initializer.registerRpc("merc_contract_cancel", rpcMercContractCancel);
   initializer.registerRpc("merc_profile", rpcMercProfile);
+  // DR-056: heist targets, generator and checker (world/heists.ts)
+  initializer.registerRpc("heist_targets", rpcHeistTargets);
+  initializer.registerRpc("heist_layout", rpcHeistLayout);
+  initializer.registerRpc("heist_result", rpcHeistResult);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
