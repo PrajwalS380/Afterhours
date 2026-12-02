@@ -103,7 +103,7 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 21 Jail | DR-061 | The prison: life inside | Lead | ✅ |
 | | DR-062 | Sentences, fines, bail and the redemption path | Agent B | ⏳ |
 | | DR-063 | Prison escapes and the manhunt | Lead | ✅ |
-| 22 Insider | DR-064 | Living as an Insider, and catching one | Lead | ⏳ |
+| 22 Insider | DR-064 | Living as an Insider, and catching one | Lead | ✅ |
 | | DR-065 | Handlers, information items, traces and marked plans | Agent B | ⏳ |
 | | DR-066 | The accusation vote and the traitor mark | Agent B | ⏳ |
 | 23 War nights | DR-067 | The Night of Ten Thousand Lamps | Lead | ⏳ |
