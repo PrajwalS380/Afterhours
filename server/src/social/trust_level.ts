@@ -25,7 +25,7 @@ const TRUST_LIMIT_SCALE = [0.5, 1, 1.5, 2, 3, 3];
 const TRUST_SCALED_LIMITS = ["requests_per_day", "pending_out"];   // pending_in protects the receiver: never scaled
 
 interface SocTrustFacts { days: number; matches: number; vouchers: number; verified: boolean; upheld: number;
-  banned: boolean; restricted: boolean; ready: boolean;
+  banned: boolean; restricted: boolean; ready: boolean; away?: number;
   levels?: { [level: number]: { days: number; matches: number; vouchers: number; verified: boolean } }; }
 
 function socTrustFacts(nk: nkruntime.Nakama, userId: string): SocTrustFacts {
@@ -54,6 +54,7 @@ function socTrustFacts(nk: nkruntime.Nakama, userId: string): SocTrustFacts {
     restricted: bans.some(function (b: any) { return b.pending === true; }),
     ready: accountReady(nk, userId),   // B-0: not past the 18+ / terms gate → Level 0
     levels: socTrustLevels(socTuning(nk)),   // D-127: thresholds from remote config (defaults in TRUST_LEVELS)
+    away: socTrustAwayPenalty(nk, userId),    // DR-035
   };
 }
 
@@ -69,6 +70,7 @@ function socLevelFromFacts(f: SocTrustFacts): number {
     }
   }
   level = Math.max(0, level - f.upheld);        // each upheld report in the last 90 days: one level down
+  level = Math.max(0, level - Number(f.away || 0));   // DR-035 AC7: a long absence, until a few matches are played
   if (f.banned) {
     level = Math.min(level, 1);                 // while any ban is active: at most Level 1
   }

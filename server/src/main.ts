@@ -419,6 +419,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("rumour_disprove", rpcRumourDisprove);
   initializer.registerRpc("rumour_report", rpcRumourReport);
   initializer.registerRpc("fame_get", rpcFameGet);
+  // DR-035: catch-up, protection, returners (world/catchup.ts)
+  initializer.registerRpc("catchup_status", rpcCatchupStatus);
+  initializer.registerRpc("regear_claim", rpcRegearClaim);
+  initializer.registerRpc("return_recap", rpcReturnRecap);
+  initializer.registerRpc("catchup_pvp", rpcCatchupPvp);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
