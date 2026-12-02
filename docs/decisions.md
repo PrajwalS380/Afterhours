@@ -231,6 +231,7 @@ Status key:
 | G4 | Monetization on | After retention data from closed beta | Price points, membership, store live. |
 
 ## Change history
+- 2026-12-02 — All 90 DRIFT user stories written (DR-001 … DR-090): 45 Lead stories, plus the Lead's drafts of Agent B's 45 (Agent B owns, refines and builds them).
 - 2026-12-02 — D-99 Confirmed: 90 DRIFT user stories, 45 Lead / 45 Agent B; index and Agent B briefs in `docs/user-stories/drift/README.md`.
 - 2026-12-02 — D-95 … D-98 opened: Steps 27–30 at full depth; the 30-step journey is complete (vision §18).
 - 2026-12-02 — Vision §18 Steps 17–26: "full depth" blocks added (worked example, starting numbers, counter-play, progression, failure & recovery, first buildable slice); D-83 … D-92 stay Open.

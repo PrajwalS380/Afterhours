@@ -532,7 +532,8 @@ the template and **a brief for each of your 45 stories** are in `docs/user-stori
 - **Your stories:** story 2 of every step plus story 3 of the even steps: DR-002, 005, 006, 008, 011, 012, 014, 017, 018,
   020, 023, 024, 026, 029, 030, 032, 035, 036, 038, 041, 042, 044, 047, 048, 050, 053, 054, 056, 059, 060, 062, 065, 066,
   068, 071, 072, 074, 077, 078, 080, 083, 084, 086, 089, 090.
-- **How:** in step order, one step per PR (branch `agentb/DR-step-NN`). For each story, read the step in
+- **Update (2026-12-02):** the owner asked for all 90 to be finished in one go, so **the Lead drafted your 45 from the briefs**; each file says "Drafted by the Lead". Your task is now to **review and refine** them in step order (fix server details, limits, RPC names, storage, tests; add anything missing), remove the "Drafted by the Lead" note when you're happy, then build them when their stage starts.
+- **How (original):** in step order, one step per PR (branch `agentb/DR-step-NN`). For each story, read the step in
   `docs/vision-the-drift.md` (all four blocks: main table, deeper, even deeper, full depth) and the Lead's story files for
   the same step, then write `docs/user-stories/drift/DR-0xx-<slug>.md` using the template. The server side is yours, so
   be precise about data, RPCs, limits, storage and tests.

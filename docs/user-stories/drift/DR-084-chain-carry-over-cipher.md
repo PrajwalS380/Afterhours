@@ -1,0 +1,44 @@
+# DR-084 — Chain carry-over and the seeded cipher language
+
+| Step | Owner | Stage | Priority | Depends on | Decisions |
+|---|---|---|---|---|---|
+| 28 — The second Chain | Agent B | D | P1 | DR-048, mystery builder M1/M2 | D-96 |
+
+> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
+> it reviews and refines it (Round 6), then builds it.
+
+## Story
+As **a veteran entering a new Chain**, I want **my name, looks, titles, Memory Book, skill rating and reputation tier to come with me, with money capped**, and as **a detective**, I want **a seeded cipher language per World**, so that **the new Chain is fair and its mystery can't be solved from guides**.
+
+## Why it matters
+Fair carry-over and per-World ciphers keep new Chains fresh and fair.
+
+## Detailed flow
+1. Carry-over once per character, cap money at 10% of the Chain 1 average.
+2. Cipher: per World seed → glyph set, simple grammar, vocabulary; clues placed across the season.
+3. Checker proves the cipher is learnable from placed clues (coverage of glyphs and grammar).
+
+## Acceptance criteria
+- **AC1:** Carry-over idempotent and auditable.
+- **AC2:** Cipher generator deterministic; checker sweeps in CI.
+- **AC3:** Cipher answers never sent to clients until earned.
+
+## Edge cases
+| Case | Handling |
+|---|---|
+| Players share glyph tables across Worlds | Different per World |
+
+## Safety, privacy & owner rules
+- Fictional script; no real languages mocked.
+
+## Tech notes
+- `chain.ts` carry-over; `mystery.ts` cipher generator.
+
+## Telemetry
+Carry-over amounts; cipher solve time.
+
+## Test plan
+- `social_cipher.test.js`: generator, coverage checker, secrecy.
+
+## Out of scope
+Chain types (DR-083).
