@@ -5,6 +5,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: hi\n"
 
+msgid "   ·   %d clue(s) secured"
+msgstr ""
+
 msgid "$ COURIER"
 msgstr ""
 
@@ -151,6 +154,9 @@ msgstr "लें"
 
 msgid "Claimed: "
 msgstr "लिया गया: "
+
+msgid "Clues secured this match: %d of 5 · taken from rivals: %d"
+msgstr ""
 
 msgid "Coins from challenges today: %d of %d"
 msgstr "आज चैलेंज से कॉइन: %d में से %d"

@@ -51,6 +51,7 @@ static func build_summary() -> String:
 const MODES := [
 	["online", "LAST CALL · Online", "Duos with real players · 12 players · extract before 4:00 AM"],
 	["bots", "LAST CALL · vs bots", "The full match against bots — no server needed"],
+	["clue_hunt_bots", "Clue Hunt · vs bots", "Race bot duos for the case's 5 clues and get out with them"],
 	["practice", "Bot Practice", "Short fights against bots to warm up"],
 	["training", "Training Range", "Try weapons, movement and controls"],
 ]
@@ -564,6 +565,9 @@ func play() -> void:
 		"online": _on_online_pressed()
 		"practice": get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn")
 		"training": get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
+		"clue_hunt_bots":
+			load("res://game/modes/last_call/last_call.gd").mode_next = "clue_hunt"
+			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
 		_: get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
 
 

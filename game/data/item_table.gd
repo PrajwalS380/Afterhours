@@ -42,6 +42,7 @@ const ITEMS := {
 	"cash_bundle": {"kind": "cash", "name": "Cash bundle", "amount": 1000},
 	# LAST CALL: an eliminated player's tag — take it to a payphone to bring them back (LC-009)
 	"tag": {"kind": "tag", "name": "Partner tag", "amount": 1},
+	"clue": {"kind": "clue", "name": "Clue", "amount": 1},   # SYS-M3: the clue id and kind live on the LootItem
 }
 
 ## Meds: heal amount, use time (s), carry limit, and the most HP it can heal you up to.

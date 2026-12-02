@@ -388,7 +388,13 @@ func _end() -> void:
 	for i in rows.size():
 		rows[i]["place"] = i + 1
 	results = {"time": time, "teams": rows}
+	_extra_results(results)
 	match_ended.emit(results)
+
+
+## Modes built on these rules (Clue Hunt) add their own rows to the results here.
+func _extra_results(_r: Dictionary) -> void:
+	pass
 
 
 func _xp(b: PlayerBody, out_safe: bool) -> Dictionary:

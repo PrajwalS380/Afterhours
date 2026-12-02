@@ -39,7 +39,8 @@ func show_results(results: Dictionary, you: String) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
-	box.add_child(_label("LAST CALL — 4:00 AM", 36, Color("ff3d7f")))
+	var clue_hunt: bool = str(results.get("mode", "")) == "clue_hunt"
+	box.add_child(_label("CLUE HUNT — 4:00 AM" if clue_hunt else "LAST CALL — 4:00 AM", 36, Color("ff3d7f")))
 
 	var mine := {}
 	for row in results.teams:
@@ -47,11 +48,16 @@ func show_results(results: Dictionary, you: String) -> void:
 		var outcome := ", ".join(row.members.map(func(m: Dictionary) -> String: return m.status))
 		var is_you: bool = row.members.any(func(m: Dictionary) -> bool: return m.name == you)
 		var line := "#%d   %s   —   $%d   ·   %s" % [row.place, names, row.cash, outcome]
+		if clue_hunt:
+			line += UiKit.t("   ·   %d clue(s) secured") % int(row.get("clues", 0))
 		box.add_child(_label(line, 19, Color("3de0ff") if is_you else Color(1, 1, 1, 0.85)))
 		for m in row.members:
 			if m.name == you:
 				mine = m
 
+	if clue_hunt:   # SYS-M4 step 7: extra rows for clues secured and clues stolen
+		box.add_child(_label(UiKit.t("Clues secured this match: %d of 5 · taken from rivals: %d") % [int(results.get("clues_secured", 0)),
+			int(results.get("clue_steals", 0))], 20, Color("fff1c9")))
 	if not mine.is_empty():
 		box.add_child(_label(" ", 8, Color.WHITE))
 		box.add_child(_label("You: %d eliminations · %d knocks · %d revives · %d damage · $%d carried out" % [
