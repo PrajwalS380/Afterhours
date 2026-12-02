@@ -132,7 +132,10 @@ function wldCharactersFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, 
     const rep = Math.max(-100, Math.min(100, Math.round(Number(ch.reputation) || 0)));
     const key = matchId;
     let ledgerRows: any[] = [];
+    const rules = wldEconRules(nk);                // SYS-W10: match money is a source with a per-day cap
+    let earned = 0;
     socUpdate(nk, [{ collection: WORLD_CHARS, userId: user, key: worldId, edit: function (v) {
+      earned = 0;
       ledgerRows = [];
       const applied: string[] = socIsArray(v.applied) ? v.applied : [];
       if (applied.indexOf(key) >= 0) {
@@ -140,7 +143,11 @@ function wldCharactersFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, 
       }
       v.applied = applied.concat([key]).slice(-200);
       const before = Number(v.money || 0);
-      v.money = Math.max(0, before + money);
+      if (money > 0) {
+        earned = wldEarnInEdit(v, rules, "match", money, now);
+      } else {
+        v.money = Math.max(0, before + money);     // a loss in the match (dropped cash)
+      }
       if (v.money !== before) {
         ledgerRows.push({ at: now, change: v.money - before, balance: v.money, source: "match:" + matchId, reason: "match" });
       }
@@ -167,6 +174,7 @@ function wldCharactersFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, 
         l.entries = (socIsArray(l.entries) ? l.entries : []).concat(ledgerRows).slice(-CHAR_LEDGER_KEEP);   // AC2
       } }]);
     }
+    wldEconDaily(nk, worldId, "in", "match", earned, now);
   }
 }
 
