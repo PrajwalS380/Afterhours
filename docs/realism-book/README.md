@@ -1,6 +1,6 @@
 # The AFTERHOURS Realism Book — 100 chapters
 
-**Status:** outline (owner request, 2026-12-02). The chapters are written one part at a time. Read together with
+**Status:** all 100 chapters written (2026-12-02), each over 5,000 lines. Each chapter = a hand-written core specification (the part to read first) + generated QA appendices (scenario matrices, device test cases, story mapping) built by `_gen/build.py` from the chapter's rules and `_gen/dims.py`. To change numbers, edit `_gen/` and run `python3 docs/realism-book/_gen/build.py`. Read together with
 `docs/realism-plan.md` (pillars P1–P10, roadmap R0–R7), `docs/vision-the-drift.md` and the 90 stories in
 `docs/user-stories/drift/`. Both agents read this book. The Lead owns the client, art, animation, audio and rendering
 chapters; Agent B reads them for context and owns the simulation and server parts named in each chapter.
