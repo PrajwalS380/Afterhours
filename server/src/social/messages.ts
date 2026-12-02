@@ -185,6 +185,21 @@ const SOC_MESSAGES: string[][] = [
   ["You've used this week's reroll.", "इस हफ़्ते का बदलाव इस्तेमाल हो चुका।", "Is hafte ka swap use ho chuka."],
   ["You've used today's reroll.", "आज का बदलाव इस्तेमाल हो चुका।", "Aaj ka swap use ho chuka."],
   ["Your party is full.", "तुम्हारी पार्टी भर गई है।", "Tumhari party full hai."],
+  // H-4: the Lead's server functions (matchmaking, the 18+ gate, consent, block, mute and report).
+  ["AFTERHOURS is for adults (18+). You can't try again for a while.", "AFTERHOURS सिर्फ़ बालिगों (18+) के लिए है। कुछ समय तक दोबारा कोशिश नहीं कर सकते।", "AFTERHOURS sirf adults (18+) ke liye hai. Kuch time tak dobara try nahi kar sakte."],
+  ["Bad request.", "गलत अनुरोध।", "Galat request."],
+  ["Enter your invite code first (closed beta).", "पहले अपना इनवाइट कोड डालो (क्लोज़्ड बीटा)।", "Pehle apna invite code daalo (closed beta)."],
+  ["Everyone in your party must tap Ready first.", "पहले पार्टी में सबको Ready दबाना होगा।", "Pehle party mein sabko Ready dabana hoga."],
+  ["Finding players…", "खिलाड़ी ढूँढ रहे हैं…", "Players dhoondh rahe hain…"],
+  ["Matchmaking is busy. Try again in a moment.", "मैचमेकिंग अभी व्यस्त है। थोड़ी देर में फिर कोशिश करो।", "Matchmaking abhi busy hai. Thodi der mein phir try karo."],
+  ["No game server is free right now — still trying…", "अभी कोई गेम सर्वर खाली नहीं है — कोशिश जारी है…", "Abhi koi game server free nahi hai — try kar rahe hain…"],
+  ["Please accept the current terms, privacy notice and community rules to continue.", "आगे बढ़ने के लिए मौजूदा शर्तें, प्राइवेसी नोटिस और कम्युनिटी नियम मानो।", "Aage badhne ke liye current terms, privacy notice aur community rules accept karo."],
+  ["Please enter a real date of birth.", "कृपया अपनी असली जन्मतिथि डालो।", "Please apni asli date of birth daalo."],
+  ["Sign in first.", "पहले साइन इन करो।", "Pehle sign in karo."],
+  ["That's you.", "ये तो तुम ही हो।", "Ye toh tum hi ho."],
+  ["You've sent a lot of reports today. Our team is on it — try again tomorrow.", "आज तुमने बहुत रिपोर्ट भेजी हैं। हमारी टीम देख रही है — कल फिर कोशिश करो।", "Aaj tumne bahut reports bheji hain. Hamari team dekh rahi hai — kal phir try karo."],
+  ["Your date of birth is already set and can't be changed.", "तुम्हारी जन्मतिथि पहले से सेट है और बदली नहीं जा सकती।", "Tumhari date of birth pehle se set hai aur badli nahi ja sakti."],
+  ["Your partner can't play right now.", "तुम्हारा पार्टनर अभी नहीं खेल सकता।", "Tumhara partner abhi nahi khel sakta."],
 ];
 
 let socMessageIndex: { exact: { [en: string]: string[] }; templates: { re: RegExp; row: string[] }[] } | null = null;
