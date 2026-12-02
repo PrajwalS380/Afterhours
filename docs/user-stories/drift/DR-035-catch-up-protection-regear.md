@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 12 — Joining late, coming back | Agent B | C | P0 | DR-020, DR-017, integrity.ts (B-29), retention.ts | D-76 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a late joiner or a returning player**, I want **faster XP to catch up, a protected first week, and a re-gear package for my island**, so that **I can enjoy the World without being farmed or hopelessly behind, while veterans keep their edge in skill**.
@@ -39,13 +39,13 @@ Fairness for newcomers without devaluing veterans: help with XP and safety, neve
 - Privacy in recaps.
 
 ## Tech notes
-- `server/src/social/catchup.ts`: `catchup_status`, `regear_claim`, `return_recap`; hooks in heat/bounty and PvP checks.
+- `server/src/world/catchup.ts`: `catchup_status`, `regear_claim`, `return_recap`; hooks in heat/bounty and PvP checks.
 
 ## Telemetry
 Late-joiner retention, protection early ends, re-gear claims.
 
 ## Test plan
-- `social_catchup.test.js`: multiplier taper, protection rules, re-gear once, alt-based removal, recap privacy.
+- `world_catchup.test.js`: multiplier taper, protection rules, re-gear once, alt-based removal, recap privacy.
 
 ## Out of scope
 The recap UI and guided Crossing (DR-034); mentorship (DR-036).

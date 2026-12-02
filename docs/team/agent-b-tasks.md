@@ -532,7 +532,7 @@ the template and **a brief for each of your 45 stories** are in `docs/user-stori
 - **Your stories:** story 2 of every step plus story 3 of the even steps: DR-002, 005, 006, 008, 011, 012, 014, 017, 018,
   020, 023, 024, 026, 029, 030, 032, 035, 036, 038, 041, 042, 044, 047, 048, 050, 053, 054, 056, 059, 060, 062, 065, 066,
   068, 071, 072, 074, 077, 078, 080, 083, 084, 086, 089, 090.
-- **Update (2026-12-02):** the owner asked for all 90 to be finished in one go, so **the Lead drafted your 45 from the briefs**; each file says "Drafted by the Lead". Your task is now to **review and refine** them in step order (fix server details, limits, RPC names, storage, tests; add anything missing), remove the "Drafted by the Lead" note when you're happy, then build them when their stage starts.
+- **Update (2026-12-02):** the owner asked for all 90 to be finished in one go, so **the Lead drafted your 45 from the briefs**; each file says "Drafted by the Lead". **Superseded (2026-12-02):** the Lead (tech lead) reviewed and approved all 45; you no longer review or edit stories. Build them as written when their stage starts; put questions in your status file.
 - **How (original):** in step order, one step per PR (branch `agentb/DR-step-NN`). For each story, read the step in
   `docs/vision-the-drift.md` (all four blocks: main table, deeper, even deeper, full depth) and the Lead's story files for
   the same step, then write `docs/user-stories/drift/DR-0xx-<slug>.md` using the template. The server side is yours, so
@@ -549,17 +549,16 @@ the template and **a brief for each of your 45 stories** are in `docs/user-stori
 `docs/realism-plan.md` and `docs/realism-book/` (100 chapters, written part by part). Read the chapters that touch your systems: 5, 6, 7, 81, 93–97. Each chapter names the server or simulation parts you own.
 
 ## Round 7 · Stage A A1: the case engine (owner confirmed D-50, D-51, D-52, D-63 on 2026-12-02)
-Build **SYS-M1, SYS-M2, SYS-M6** (`docs/user-stories/systems/`). The Lead drafted them; refine them in place first
-if something is wrong (say so in your status file), then build.
-- **Paths:** new folder `server/src/mystery/` (yours), tests in `server/test/mystery_*.test.js`. RPCs go in the
+Build **SYS-M1, SYS-M2, SYS-M6** (`docs/user-stories/systems/`) exactly as written. If something looks wrong, ask in your
+status file; the Lead changes the story.
+- **Paths:** new folders `server/src/mystery/` and later `server/src/world/` (yours), tests in `server/test/mystery_*.test.js`. RPCs go in the
   AGENT B BLOCK of `InitModule` as top-level named functions.
 - **Done means:** 1,000+ seeds × 3 templates pass the checker in CI; payload-scan test proves the truth never leaves
   the server; accusation attempts/cooldowns/idempotent rewards tested.
 - **Then:** SYS-M5 board storage (`server/src/mystery/board.ts`) and SYS-M7 case serving + caps.
 - **Hand-off to the Lead:** the match server needs `mystery_clue_drops {caseId}` → `[{clueId, kind, spawnTag}]` and
   accepts `clue_secured {clueId, groupId}` in the match report. Agree the shape in your status file before coding.
-- **Also review (docs only, before building):** the other system stories the Lead drafted for you: SYS-W1, W5, W10,
-  W14, C10, D1, and the server parts of W7, W13, C1, C4, M5, M7. Refine them in place; record questions in your status file.
+- **Later (when their stage is approved):** SYS-W1, W5, W10, W14, C10, D1 and the server parts of W7, W13, C1, C4, M5, M7.
 - **Order:** this round comes **before** B-34 … B-39 and after Round 6.
 
 ---

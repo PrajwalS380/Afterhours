@@ -2,7 +2,7 @@
 
 | System | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| W7 (vision §19.3) | Agent B (rules, Lead drafted) + Lead (match side, map) | B | P0 | SYS-W1, crews (built), DR-013 HQ, Clue Hunt/heist matches | D-58, D-59 |
+| W7 (vision §19.3) | Agent B (rules) + Lead (match side, map) | B | P0 | SYS-W1, crews (built), DR-013 HQ, Clue Hunt/heist matches | D-58, D-59 |
 
 ## Story
 As a **crew**, I want **to take control points in Kalapur, hold them over several nights and earn from them**, so that

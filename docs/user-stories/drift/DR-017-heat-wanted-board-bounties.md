@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 6 — The crew's first big night | Agent B | B | P0 | DR-016, World service W1, economy.ts, DR-058 (police) | D-70, D-93 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a player who commits crimes in the city**, I want **a Heat level that rises with what I do and decays over time, a public wanted board, and bounties that other players can collect**, so that **crime has real consequences and the police and bounty hunters have targets**.
@@ -16,7 +16,7 @@ Heat ties together crime, police play and rivalry. It must be readable, fair and
 ## Detailed flow
 1. Crimes produce Heat points: robbery, assault on police, heists, escapes, outlaw races (values as data, scaled by the night phase).
 2. Heat maps to **stars (0–5)**; stars change police patrol density near the player, AI police aggression and who can see them on the wanted board.
-3. Heat decays per city night (e.g. −1 star per night of no crimes) and can be lowered by **lying low** (staying out of crimes), **bribes** (in-game money, may fail), or **changing looks** (outfit change at a safehouse lowers witness recognition, not stars).
+3. Heat decays per city night (e.g. −1 star per night of no crimes) and can be lowered by **lying low** (staying out of crimes), **bribes** (in-game money; the result is decided by visible rules: the amount against the Heat level and the officer type, shown before paying, never by chance, D-93), or **changing looks** (outfit change at a safehouse lowers witness recognition, not stars).
 4. **Wanted board:** public list of 3★+ players and crews with their street names and stars.
 5. **Bounties:** placed by players (in-game money, escrowed) or by the city (police budget) on 3★+ targets; collected by downing and arresting (police) or downing and capturing (bounty hunters).
 6. Newcomers in their first week can't receive player bounties (DR-035 protection).
@@ -45,13 +45,13 @@ Heat ties together crime, police play and rivalry. It must be readable, fair and
 - Anti-harassment limits.
 
 ## Tech notes
-- `server/src/social/heat.ts`: `heat_get`, `heat_event` (server-to-server from match reports), `bounty_place`, `bounty_claim`, `wanted_board`; per-World storage.
+- `server/src/world/heat.ts`: `heat_get`, `heat_event` (server-to-server from match reports), `bounty_place`, `bounty_claim`, `wanted_board`; per-World storage.
 
 ## Telemetry
 Heat distribution; decay; bounties placed/claimed/refunded; harassment reports linked to bounties.
 
 ## Test plan
-- `social_heat.test.js`: Heat math, decay, bribe outcomes, bounty escrow/refund, limits, block rules, newcomer protection.
+- `world_heat.test.js`: Heat math, decay, bribe rules (same input → same result, no randomness), bounty escrow/refund, limits, block rules, newcomer protection.
 
 ## Out of scope
 Police gameplay (DR-058); the heist match (DR-016).

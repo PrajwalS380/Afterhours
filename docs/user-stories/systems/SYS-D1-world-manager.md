@@ -2,7 +2,7 @@
 
 | System | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| D1 (vision §19.5) | Agent B (Lead drafted, B refines) | D | P0 | SYS-W1, SYS-W14, DR-048 Legend Worlds | D-56, D-02 |
+| D1 (vision §19.5) | Agent B (builds; Lead approved) | D | P0 | SYS-W1, SYS-W14, DR-048 Legend Worlds | D-56, D-02 |
 
 ## Story
 As **the team running AFTERHOURS**, I want **to open new Worlds when the game grows, merge quiet ones and archive

@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 20 — Law and order | Agent B | B | P0 | DR-058, DR-055 (evidence emitters), DR-060 | D-86 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a police detective**, I want **evidence objects with quality scores, warrants that need enough evidence, and a case file that goes to trial when strong enough**, so that **policing is about proof, and power is checked**.
@@ -39,13 +39,13 @@ Evidence-based law makes cops vs crews fair and interesting. Warrants stop polic
 - All user text through `safetyCheck`; every action between two players checks `isBlocked`.
 
 ## Tech notes
-- `server/src/social/evidence.ts`: `evidence_collect` (server-to-server), `warrant_request`, `case_file_get`, `case_submit`.
+- `server/src/world/evidence.ts`: `evidence_collect` (server-to-server), `warrant_request`, `case_file_get`, `case_submit`.
 
 ## Telemetry
 Evidence per crime, warrant approvals, case strength distribution.
 
 ## Test plan
-- `social_evidence.test.js`: creation, decay, warrants, chain of custody, scoring.
+- `world_evidence.test.js`: creation, decay, warrants, chain of custody, scoring.
 
 ## Out of scope
 Police gameplay (DR-058); trials (DR-060).

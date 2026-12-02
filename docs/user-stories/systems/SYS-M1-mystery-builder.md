@@ -2,7 +2,7 @@
 
 | System | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| M1 (vision §19.2) | Agent B (Lead drafted, B refines) | A | P0 | Nakama runtime (built), `server/src/` build + tests (built) | D-51, D-52, D-63 (Confirmed), D-93, D-94 |
+| M1 (vision §19.2) | Agent B (builds; Lead approved) | A | P0 | Nakama runtime (built), `server/src/` build + tests (built) | D-51, D-52, D-63 (Confirmed), D-93, D-94 |
 
 ## Story
 As a **player in any World or Case File**, I want **the same story to have a different truth each time**, so that

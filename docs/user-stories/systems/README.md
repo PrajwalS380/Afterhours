@@ -6,7 +6,7 @@ instead of repeating it. Added after the story review (`../REVIEW-2026-12.md` §
 
 - **Stage A** (₹0) is approved: D-50, D-51, D-52, D-63 Confirmed on 2026-12-02.
 - **Stage B+** starts only after the owner approves the priced plan (D-02); the World service (SYS-W1) is the first recurring cost.
-- Agent B owns the stories marked Agent B: the Lead drafted them; Agent B reviews and refines them before building.
+- **All stories are written and approved by the Lead (tech lead).** "Owner" means who builds it. Agent B builds its stories as written and asks questions in its status file.
 
 | Stage | System | Title | Story | Owner |
 |---|---|---|---|---|

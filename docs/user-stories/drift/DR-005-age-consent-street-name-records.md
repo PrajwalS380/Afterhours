@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 2 — Enter the Night | Agent B | A | P0 | DR-004, account.ts (age gate, consent, built), text_safety.ts, profile.ts | D-46, D-66, D-100, D-122 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **the platform**, I want **reliable server records of each player's 18+ status, consent versions and street name, with live name checks**, so that **only adults get in, consent is provable, and names are safe and unique**.

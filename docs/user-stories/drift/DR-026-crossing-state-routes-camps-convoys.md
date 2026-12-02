@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 9 — The Crossing | Agent B | C | P0 | World service W1, DR-025, DR-027, party.ts | D-73 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a player crossing the mountains**, I want **seeded routes with camps that save my progress, public convoys led by guides, and safe rest when I'm offline**, so that **the multi-day Crossing is fair, social and never lost by a disconnect**.
@@ -40,13 +40,13 @@ The Crossing lasts real days. Progress, camps and convoys must live on the serve
 - All user text through `safetyCheck`; every action between two players checks `isBlocked`.
 
 ## Tech notes
-- `server/src/social/crossing.ts`: `crossing_state`, `camp_build`, `camp_store`, `convoy_create/join/complete`.
+- `server/src/world/crossing.ts`: `crossing_state`, `camp_build`, `camp_store`, `convoy_create/join/complete`.
 
 ## Telemetry
 Route split, convoy use, guide ratings, camp raids, completion time.
 
 ## Test plan
-- `social_crossing.test.js`: seed generation, state saves, convoy rules, escrow, offline safety.
+- `world_crossing.test.js`: seed generation, state saves, convoy rules, escrow, offline safety.
 
 ## Out of scope
 Climbing (DR-025); survival (DR-027).

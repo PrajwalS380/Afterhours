@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 28 — The second Chain | Agent B | D | P1 | DR-047, World manager D1 | D-96 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a World starting its next Chain**, we want **the Chain type (Still, Steered, Wild, or Syndicate-ruled) to follow from our ending, and in Steered Chains a Drift vote plus a siege to pick where the islands go**, so that **our choices shape the future**.
@@ -35,13 +35,13 @@ Different Chain types make each World's future unique and give the ending real w
 - Anti-fraud voting.
 
 ## Tech notes
-- `server/src/social/chain.ts`.
+- `server/src/world/chain.ts`.
 
 ## Telemetry
 Type distribution, vote turnout.
 
 ## Test plan
-- `social_chain.test.js`: mapping, votes, schedules.
+- `world_chain.test.js`: mapping, votes, schedules.
 
 ## Out of scope
 New island gameplay (DR-082).

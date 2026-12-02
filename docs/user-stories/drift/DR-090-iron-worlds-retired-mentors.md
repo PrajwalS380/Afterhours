@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 30 — Your legend | Agent B | C–D | P2 | DR-089, DR-088, World manager D1 | D-98 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a player who wants the highest stakes**, I want **opt-in Iron Worlds where a character can fall for good in marked high-stakes fights**, and as **a retiring player**, I want **my character to live on as an NPC mentor**, so that **legends have real endings and real legacies**.
@@ -36,13 +36,13 @@ Permanent stakes create the strongest stories for players who want them; retirem
 - Clear warnings; no real-world death references; distress → safety resources first.
 
 ## Tech notes
-- `server/src/social/legacy.ts`.
+- `server/src/world/legacy.ts`.
 
 ## Telemetry
 Iron participation, falls, retirements, undo rate.
 
 ## Test plan
-- `social_legacy.test.js`: opt-in, marked fights only, undo, ban removal.
+- `world_legacy.test.js`: opt-in, marked fights only, undo, ban removal.
 
 ## Out of scope
 Houses and dossiers (DR-089).

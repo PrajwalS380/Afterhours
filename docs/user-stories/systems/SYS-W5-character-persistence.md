@@ -2,7 +2,7 @@
 
 | System | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| W5 (vision §19.3) | Agent B (Lead drafted, B refines) | B | P0 | SYS-W1, profile/progress/rank (built), economy ledger (built) | D-56, D-57 |
+| W5 (vision §19.3) | Agent B (builds; Lead approved) | B | P0 | SYS-W1, profile/progress/rank (built), economy ledger (built) | D-56, D-57 |
 
 ## Story
 As a **player**, I want **my character in a World (looks, lives, skills, reputation, gear and money) to be kept

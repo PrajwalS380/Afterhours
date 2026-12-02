@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 18 — Crew wars | Agent B | B | P1 | DR-053, economy.ts, crews.ts | D-84 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a solo player**, I want **to sign war contracts as a mercenary for either side**; and as **a crew**, I want **to form alliances of up to 3 crews per side**, so that **wars include everyone and mega-alliances can't flatten the city**.
@@ -37,13 +37,13 @@ Mercenaries give solo players a way into wars; caps keep wars balanced.
 - All user text through `safetyCheck`; every action between two players checks `isBlocked`.
 
 ## Tech notes
-- `server/src/social/mercs.ts`; alliance fields in `wars.ts`.
+- `server/src/world/mercs.ts`; alliance fields in `wars.ts`.
 
 ## Telemetry
 Contracts, reliability, alliance sizes.
 
 ## Test plan
-- `social_mercs.test.js`: escrow, caps, ratings, alliances, switching.
+- `world_mercs.test.js`: escrow, caps, ratings, alliances, switching.
 
 ## Out of scope
 War rules (DR-053).

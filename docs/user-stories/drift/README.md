@@ -4,7 +4,7 @@ The 30 steps of the player journey (`docs/vision-the-drift.md` §18) broken into
 step, written in 30 phases (one phase = one step).
 
 - **One story = one file** (`DR-0xx-<slug>.md`), so the two agents never edit the same file.
-- **Owner** = who writes the story **and** later builds it. **Lead (Agent A): 45 stories · Agent B: 45 stories.**
+- **Owner** = who **builds** the story. The Lead (tech lead) writes and approves **all** stories; Agent B is a developer and builds its 45 as written. **Lead (Agent A): 45 stories · Agent B: 45 stories.**
   - Story 1 of every step → **Lead** (the player-facing game experience).
   - Story 2 of every step → **Agent B** (the server system behind it).
   - Story 3 → **Lead** on odd steps, **Agent B** on even steps.
@@ -36,7 +36,7 @@ Priority: **P0** must-have for its stage · **P1** should-have · **P2** later i
 
 ## Index
 
-Status: ✅ written. Review: [../REVIEW-2026-12.md](../REVIEW-2026-12.md). **All 90 are written** (2026-12-02). The Lead wrote its 45 and also drafted Agent B's 45 from the briefs so the set is complete; Agent B owns its 45: it reviews, refines and builds them (Round 6).
+Status: ✅ written. Review: [../REVIEW-2026-12.md](../REVIEW-2026-12.md). **All 90 are written** (2026-12-02). The Lead wrote its 45 and also drafted Agent B's 45 from the briefs so the set is complete; All 90 were reviewed and approved by the Lead on 2026-12-02 (`../REVIEW-2026-12.md` §6); Agent B builds its 45.
 
 | Step | ID | Title | Owner | Status |
 |---|---|---|---|---|

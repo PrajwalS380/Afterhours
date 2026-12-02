@@ -6,8 +6,8 @@
 
 > **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** the tip feed and fame work without pirate radio; DR-075 (Stage C) plugs in later.
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **reporters, crews and famous players**, we want **a tip feed from real World events, rumours that spread and can be disproved, and a fame score from verified big moments with privacy tools**, so that **the World talks about itself honestly and fame is fun but safe**.
@@ -19,7 +19,7 @@ These systems drive the press and fame features while protecting privacy and sto
 1. Tip feed: World-log events filtered by region and type, never private data.
 2. Rumours: started at bars for in-game money; objects with source, target (crew or topic), spread 1 district per in-game hour, server-only truth; proving false (with evidence) costs the source reputation.
 3. Fame score: 5 tiers, from verified events (famous heists, trial wins, escapes, event wins), decays 5%/week.
-4. Public-figure mode: hide online status, limit messages from strangers, filter fan messages, quiet mode; default on for League players and fame tier ≥ 4; women get stricter stranger limits by default.
+4. Public-figure mode: hide online status, limit messages from strangers, filter fan messages, quiet mode; default on for League players and fame tier ≥ 4; players who self-declare as women (optional profile field) get stricter stranger limits by default; anyone can choose the stricter limits.
 
 ## Acceptance criteria
 - **AC1:** Tip feed privacy filters tested.
@@ -39,13 +39,13 @@ These systems drive the press and fame features while protecting privacy and sto
 - All user text through `safetyCheck`; every action between two players checks `isBlocked`.
 
 ## Tech notes
-- `server/src/social/press.ts`: `tips_get`, `rumour_start`, `rumour_disprove`, `fame_get`, public-figure settings in privacy.
+- `server/src/world/press.ts`: `tips_get`, `rumour_start`, `rumour_disprove`, `fame_get`, public-figure settings in privacy.
 
 ## Telemetry
 Tips used, rumours started/disproved, fame distribution, public-figure mode use.
 
 ## Test plan
-- `social_press.test.js`: privacy, rumour rules, fame verification, public-figure enforcement.
+- `world_press.test.js`: privacy, rumour rules, fame verification, public-figure enforcement.
 
 ## Out of scope
 Newspaper (DR-073); pirate radio (DR-075).

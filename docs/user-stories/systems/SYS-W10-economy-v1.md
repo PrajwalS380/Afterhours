@@ -2,7 +2,7 @@
 
 | System | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| W10 (vision §19.3) | Agent B (Lead drafted, B refines) | B | P0 | SYS-W1, SYS-W5 (money ledger), store/ledger (built) | D-59, D-90, D-93, D-94, ECO-006 |
+| W10 (vision §19.3) | Agent B (builds; Lead approved) | B | P0 | SYS-W1, SYS-W5 (money ledger), store/ledger (built) | D-59, D-90, D-93, D-94, ECO-006 |
 
 ## Story
 As a **player in a World**, I want **to earn World money from jobs and spend it on gear, HQ upgrades and fines at

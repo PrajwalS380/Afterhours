@@ -6,8 +6,8 @@
 
 > **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** the monitor starts on one island in Stage B; caravans and island trade (DR-030) join it in Stage C.
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **the owner and the moderators**, I want **a server economy monitor that tracks money supply, prices and inflation, balances sources and sinks, handles bankruptcy and runs market events**, so that **the World's economy stays healthy for years**.
@@ -39,13 +39,13 @@ Player economies break without monitoring (inflation, hoarding, exploits). A mon
 - No real money anywhere.
 
 ## Tech notes
-- `server/src/social/econ_monitor.ts`.
+- `server/src/world/econ_monitor.ts`.
 
 ## Telemetry
 Supply, inflation, sink/source ratios, alerts.
 
 ## Test plan
-- `social_econ_monitor.test.js`: tick math, bounds, alerts, rollback.
+- `world_econ_monitor.test.js`: tick math, bounds, alerts, rollback.
 
 ## Out of scope
 Businesses (DR-071).

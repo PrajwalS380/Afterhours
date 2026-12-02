@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 8 — Great Mystery endgame | Agent B | C | P1 | World event log W14, DR-023, memories.ts | D-72 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a player in a World**, I want **its history recorded (the crew that cracked the mystery, sieges won, the Drift night, famous rivalries) with statues and street names for the heroes**, so that **what we did lasts, and newcomers can see it**.
@@ -38,13 +38,13 @@ History makes a persistent World meaningful. It must be built only from verified
 - Opt-ins for personal display; privacy on deletion.
 
 ## Tech notes
-- `server/src/social/history.ts`: `history_chapter_build` (maintenance), `history_get`.
+- `server/src/world/history.ts`: `history_chapter_build` (maintenance), `history_get`.
 
 ## Telemetry
 Hall-of-fame views; opt-in rates.
 
 ## Test plan
-- `social_history.test.js`: verified-only entries, opt-ins, ban removal, deletion anonymisation.
+- `world_history.test.js`: verified-only entries, opt-ins, ban removal, deletion anonymisation.
 
 ## Out of scope
 Legend Worlds (DR-048).

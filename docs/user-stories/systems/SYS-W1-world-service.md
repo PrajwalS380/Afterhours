@@ -2,7 +2,7 @@
 
 | System | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
-| W1 (vision §19.3) | Agent B (Lead drafted, B refines) | B | P0 | Nakama + Postgres (built), B-39 scaling report, SYS-M1 | D-56, D-63 (Confirmed), D-02 (Confirmed) |
+| W1 (vision §19.3) | Agent B (builds; Lead approved) | B | P0 | Nakama + Postgres (built), B-39 scaling report, SYS-M1 | D-56, D-63 (Confirmed), D-02 (Confirmed) |
 
 ## Story
 As a **player in a World**, I want **what my crew does tonight (clues held, turf taken, history made) to still be

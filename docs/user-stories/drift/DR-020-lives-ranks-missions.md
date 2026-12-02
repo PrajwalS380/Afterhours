@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 7 — City deepens | Agent B | B | P0 | progress.ts, rank.ts (built), DR-010, DR-019 | D-71 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a player**, I want **several lives (crew shooter, police, reporter, racer, fighter, hacker, medic, driver, detective…) each with its own XP, ranks and missions**, so that **I can grow in the way I like to play and switch when I want**.
@@ -40,13 +40,13 @@ Lives give every player type a progression path beyond combat. The data model mu
 - Police life has extra conduct rules (DR-058).
 
 ## Tech notes
-- `server/src/social/lives.ts`: `lives_catalogue`, `life_set_active`, `life_xp_event` (server-only), `life_missions`.
+- `server/src/world/lives.ts`: `lives_catalogue`, `life_set_active`, `life_xp_event` (server-only), `life_missions`.
 
 ## Telemetry
 Life distribution, switch rates, rank progress, farming signals.
 
 ## Test plan
-- `social_lives.test.js`: catalogue loading, XP validation, gates, cooldowns, idempotent missions.
+- `world_lives.test.js`: catalogue loading, XP validation, gates, cooldowns, idempotent missions.
 
 ## Out of scope
 Fight clubs and races (DR-019); police gameplay (DR-058).

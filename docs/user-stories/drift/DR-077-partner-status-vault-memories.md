@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 26 — Relationships over months | Agent B | B | P1 | dates.ts, reveal.ts, memories.ts (built), DR-076, DR-078 | D-92 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **two players who chose each other**, we want **a mutual partner status either of us can end with one tap, a two-key vault and a shared Memory Book where a memory stays only if we both keep it**, so that **our partnership is real, private and equal**.

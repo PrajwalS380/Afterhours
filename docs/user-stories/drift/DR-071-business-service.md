@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 24 — Businesses | Agent B | B | P1 | economy.ts, crews.ts, DR-070, DR-018, DR-059 | D-90, D-93 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **a business owner or a worker**, I want **property ownership with caps, staff contracts with minimum pay, upkeep, laundering through the back room and audits that get riskier with volume**, so that **the business economy is fair, active and has crime with consequences**.
@@ -40,13 +40,13 @@ This is the server engine behind DR-070. It must keep income tied to actions, pr
 - D-93; worker protections.
 
 ## Tech notes
-- `server/src/social/business.ts`.
+- `server/src/world/business.ts`.
 
 ## Telemetry
 Businesses, shifts, laundering volume, audits.
 
 ## Test plan
-- `social_business.test.js`: caps, escrow, upkeep, laundering limits, audit odds, no-idle-income.
+- `world_business.test.js`: caps, escrow, upkeep, laundering limits, audit odds, no-idle-income.
 
 ## Out of scope
 Property gameplay (DR-070); economy balance (DR-072).

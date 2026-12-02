@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | 19 — The Heist | Agent B | B | P0 | Mystery builder patterns (M1/M2), DR-055, DR-057 | D-85 |
 
-> Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
-> it reviews and refines it (Round 6), then builds it.
+> **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
+> only the Lead changes the story.
 
 ## Story
 As **the game**, I want **heist targets generated from templates and seeds (layout variant, guard routes, security, vault type, twists) with a checker proving quiet, smart and loud paths exist**, so that **every heist is fresh, fair and beatable**.
@@ -38,13 +38,13 @@ Seeded heists give endless variety without new maps each time, and the checker g
 - Fictional targets; no casino targets (D-93).
 
 ## Tech notes
-- Generator/checker in TypeScript shared with match servers via exported JSON layouts; `server/src/social/heists.ts`.
+- Generator/checker in TypeScript shared with match servers via exported JSON layouts; `server/src/world/heists.ts`.
 
 ## Telemetry
 Seeds generated/discarded, path usage, payouts.
 
 ## Test plan
-- `social_heists.test.js`: determinism, checker sweeps, cooldowns, payout caps.
+- `world_heists.test.js`: determinism, checker sweeps, cooldowns, payout caps.
 
 ## Out of scope
 The heist match (DR-055).
