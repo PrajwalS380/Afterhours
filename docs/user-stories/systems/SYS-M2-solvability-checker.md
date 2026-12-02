@@ -19,12 +19,15 @@ promise behind D-51, and it runs on **every** case before anyone sees it.
    **all** non-herring clues.
 3. It checks four rules:
    - **R1 One answer:** exactly 1 combination survives, and it equals the truth.
-   - **R2 No giveaway:** no single clue on its own narrows the answer to 1.
+   - **R2 No giveaway:** no single clue on its own narrows the answer to 1. (A clue may settle one slot, e.g. rule out
+     two of three ways in; it must never settle the whole answer.)
    - **R3 Needs teamwork:** at least `minClues` clues (template value, default 3) are needed: no subset of fewer clues
      leaves exactly 1 answer.
    - **R4 Survivable loss:** for Clue Hunts, where a rival crew may hold some clues, the answer is still reachable if
      any **one** clue is missing (so losing one fight doesn't make the case impossible, only harder).
-4. It also returns a **difficulty score**: the average number of clues needed over random clue orders.
+4. It also returns a **difficulty score** (the average number of clues needed over all clue orders) and **leftBefore**
+   (how many answers are still possible one clue before solving): with 4 rule clues the score is always 3, so
+   leftBefore is the useful tuning number.
 5. Result: `{ok, failedRule?, difficulty}`. Failing cases are rebuilt by SYS-M1 with the next sub-seed.
 
 ## Acceptance criteria

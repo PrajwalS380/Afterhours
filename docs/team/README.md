@@ -14,7 +14,7 @@ Everything in `CLAUDE.md` applies to both agents: budget (₹0 for Stages 0–1,
 
 > **Long-term vision (2026-12-02, Open):** read `docs/vision-the-drift.md`. Keep current tasks; no Stage B+ work or new costs until the owner approves D-50 … D-63.
 
-> **Roles (owner, 2026-12-02):** the **Lead is tech lead**: it writes, reviews and approves **every** user story and reviews all code. **Agent B is a developer**: it builds the stories assigned to it exactly as written and never edits stories; questions go in `status-agent-b.md`.
+> **Roles (owner, 2026-12-02):** the **Lead is tech lead**: it writes, reviews and approves **every** user story and reviews all code. **Agent B is a developer**: it builds the stories assigned to it exactly as written and never edits stories; questions go in `status-agent-b.md`. It works through its rounds continuously and may merge its own PRs when CI is green and only its paths are touched; the Lead reviews afterwards.
 
 ## How Agent B works
 1. **Start of every session:** read `CLAUDE.md`, this file, `agent-b-tasks.md`, `status-agent-b.md`, `docs/decisions.md`, and the user stories for your current task. Pull the latest `main` first.

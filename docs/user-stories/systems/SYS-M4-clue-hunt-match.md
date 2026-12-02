@@ -16,7 +16,7 @@ the hard work is done; what's new is that the loot that matters is evidence.
 ## Detailed flow
 1. **Setup:** 6 duos (12 players, bots fill, MM-003), Harbour District at night, 16 minutes, same start kit as LAST
    CALL. Each duo gets the **same case** (one seed per match) so they compete for the same clues.
-2. **Find (0–6 min):** 5 clues spawn (SYS-M3) in seeded spots. Phones show 5 rough **search areas** (circles), not
+2. **Find (0–6 min):** 5 clue objects spawn (SYS-M3) in seeded spots: 4 rule clues + 1 red herring (D-150). Phones show 5 rough **search areas** (circles), not
    points.
 3. **Fight:** taking a clue from a downed rival is allowed and is the point.
 4. **Hold:** when a duo holds **2 or more** clues, their carrier shows on everyone's map for **60 s** (the vault-alarm
@@ -24,7 +24,7 @@ the hard work is done; what's new is that the loot that matters is evidence.
 5. **Power cuts and extraction:** the built LAST CALL power cuts and extraction windows run as normal; clues are
    secured only by extracting.
 6. **Decode (after the match):** secured clues go to the duo's evidence board (SYS-M5); the duo can accuse (SYS-M6).
-   Clues secured by different duos mean **no one has everything**: R4 in SYS-M2 guarantees any 4 of 5 are enough, and
+   Clues secured by different duos mean **no one has everything**: R4 in SYS-M2 guarantees the case can still be solved if any one rule clue is lost, and
    duos can later trade information in chat (not items: no trading, ECO-007).
 7. **Results screen:** extra rows for clues secured and clues stolen.
 

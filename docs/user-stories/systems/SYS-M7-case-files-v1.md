@@ -16,7 +16,7 @@ needing 12 real players. They are also the tutorial format (vision §12) and the
 ## Detailed flow
 1. From mode select: **Case Files** → pick a template card (*Pier 4 Break-in*, *The Stopped Clock*), solo or duo.
 2. A new seed is built for the player/duo (SYS-M1, SYS-M2).
-3. Match: the Harbour map, smaller area (2–3 districts), 8–12 minutes, 3–5 clues, **bot crews** (Syndicate stand-ins)
+3. Match: the Harbour map, smaller area (2–3 districts), 8–12 minutes, 4–5 clues (4 rule clues + 0–1 herring, D-150), **bot crews** (Syndicate stand-ins)
    guard or race for clues. No LAST CALL timer pressure until the last 3 minutes.
 4. After extraction: evidence board → accuse (SYS-M6, cooldown 2 min, 3 tries).
 5. Solved: XP, a case badge in the Memory Book (private by default), and a "fastest solve" personal best.

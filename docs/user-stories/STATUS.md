@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 97 · 🟡 63 · ⬜ 43 · ➡️ 16 (of 219).
+**Totals:** ✅ 96 · 🟡 63 · ⬜ 44 · ➡️ 16 (of 219).
 
 ## OPS
 
@@ -104,7 +104,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | HUB-002 | Mode select | P0 | 2 | 🟡 | Built: mode picker, remembered choice (#53). Missing: player counts and wait times (need server data). |
 | HUB-003 | Social hub district | P1 | 4 | ⬜ | Stage 4 |
 | HUB-004 | Personal space | P0 | 4 | ⬜ | Stage 4. Applies to the hub, the hideout when friends visit (DR-010) and date spots. |
-| HUB-005 | Notifications center | P1 | 2 | ✅ | #54, #60 |
+| HUB-005 | Notifications center | P1 | 2 | 🟡 | Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Missing: push notifications (needs B-37). |
 | HUB-006 | News & events board | P2 | 4 | 🟡 | Built: events banner (#100). Missing: the full news board. |
 | HUB-007 | Settings | P0 | 1 | ✅ | settings panel, #27 |
 
@@ -215,7 +215,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | PHN-006 | Real video call | P1 | 6 | ⬜ | Stage 6 |
 | PHN-007 | Share numbers | P0 | 3 | ✅ | #65, #79 |
 | PHN-008 | Call controls & DND | P0 | 3 | 🟡 | Built: do-not-disturb and quiet hours (#98). Missing: call controls (calls not built). |
-| PHN-009 | Push notifications for messages | P1 | 3 | 🟡 | Built: push sender, switched off (B-37). Missing: Firebase setup (owner) and switching it on. |
+| PHN-009 | Push notifications for messages | P1 | 3 | ⬜ | The push sender (B-37) is not built yet; it needs Firebase setup by the owner once built. |
 | PHN-010 | Phone app name | P2 | 3 | ⬜ | Stage 3 |
 
 ## DATE

@@ -14,19 +14,21 @@ mystery we ship (the first-night ledger, Case Files, Clue Hunts, later the Great
 builder. If it is wrong, everything on top of it is wrong.
 
 ## Detailed flow
-1. A **case template** is a data file (`server/src/mystery/templates/<id>.json`): the story text, **slots** (e.g. WHO,
+1. A **case template** is a data file (`server/src/mystery/templates/<id>.ts`: a TypeScript object, because Nakama can't import JSON; D-151): the story text, **slots** (e.g. WHO,
    WHERE, WHEN, HOW), the **candidates** for each slot (e.g. 5 suspects, 4 places, 6 times, 3 methods), and **clue
    kinds** (document, phone, key, footage, witness note) with text patterns.
 2. `buildCase(templateId, seed)` picks the **truth**: one candidate per slot, using a seeded random generator
    (same seed → same case, always).
-3. It then generates **clues**. Each clue is a small fact about the truth, written as a rule the checker understands:
+3. It then generates **clues** (D-150): 4 rule clues plus 0–1 red herring. Each clue holds 1–3 facts about the truth, each
+   written as a rule the checker understands; every wrong candidate is ruled out by two clues:
    - *eliminates*: "Rafiq was on the night ferry at 2 AM" → WHO ≠ Rafiq or WHEN ≠ 2 AM.
    - *links*: "the key fits a Pier 4 lock" → WHERE = Pier 4 **if** HOW = break-in.
    - *narrows*: "the ledger ink is from after midnight" → WHEN ∈ {after midnight}.
    - Plus 0–2 **red herrings** that are true but useless (never false: we never lie to players).
 4. Each clue gets a **player text** (filled from the template patterns, en/hi/Hinglish) and a **kind** (what object it
    is in the world). The rule part never leaves the server.
-5. The builder hands the case to the solvability checker (SYS-M2). If it fails, it tries the next sub-seed (max 50);
+5. The builder hands the case to the solvability checker (SYS-M2). If it fails, it rebuilds **only the clues** with the
+   next sub-seed, keeping the truth so the answer stays fair across seeds (max 50);
    if all fail, the template is flagged broken and the case is not served.
 6. Output stored server-side: `{caseId, templateId, seed, truth, clues[]}`. Clients and match servers only ever get
    `{clueId, kind, text}` for clues the player has **earned**.
