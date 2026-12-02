@@ -13,6 +13,33 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-017 Heat, wanted board and bounties (Round 12, ₹0 code)
+- **Done** (PR #{n}): `server/src/world/heat.ts`.
+  - `heat_event` (servers only), `heat_get`, `heat_bribe_quote`, `heat_bribe`, `heat_change_look`.
+  - `wanted_board`.
+  - `bounty_place`, `bounty_city` and `bounty_claim` (servers only).
+  - `heat_reset` (admins, audited).
+- **ACs:**
+  - AC1: Heat per crime (`heat_crimes` in remote config) × the night phase's heat factor; only servers write it, once per `ref`.
+  - AC2: stars 0–5 from points (0/20/50/100/200/350); one star off per quiet city night; the last 10 reasons are shown.
+    Bribes: price per star = officer price × (1 + stars), up to the officer's max stars, quoted before paying; you pay
+    only what the stars cost. Changing looks lowers recognition, not stars.
+  - AC3: the board shows street name, crew and stars (3★+); the district only at 4★+; no user ids.
+  - AC4: World money only, escrowed, refunded after 3 real days (checked whenever bounties are touched).
+  - AC5 / AC7: never yourself, your crew, a same-device account (B-29), or across a block in either direction.
+  - AC6: 3 bounties a day per player, one open per target per player, at most 3 open per target.
+  - AC8: not on players in their first 7 days or in safe status (`safe_until` on the character).
+  - AC9: every Heat and bounty change is a World event (a player's Heat is private; bounties are public).
+  - Edge cases: a payout to a hunter in the target's or placer's crew, or on the same device, is withheld and a report
+    is opened for moderators; stuck Heat has an admin reset.
+- **Tests:** `server/test/world_heat.test.js` (11).
+- **Decision proposed (Recommended):** D-175.
+- **For the Lead:** game servers send `heat_event` with the crime, district and a unique `ref`, and `bounty_claim`
+  after a down + arrest (police) or down + capture (hunter). Police density/aggression by stars is client/AI work
+  (DR-058). The jail/hideout code should set `safe_until`.
+- **Question:** the story says "payouts withheld for **repeated** self-dealing". I withhold on the first match of the
+  self-dealing signals and open a report, since a moderator can release it. Is that right, or only from the second time?
+
 ## 2026-12-02 — DR-020 Lives, ranks and missions (Round 12, ₹0 code)
 - **Done** (PR #{n}): `server/src/world/lives.ts`.
   - `lives_catalogue`, `life_get`, `life_set_active`.
