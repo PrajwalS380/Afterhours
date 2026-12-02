@@ -40,7 +40,7 @@ Realistic people are the biggest realism gap (review §4.6). A scripted pipeline
 - See SYS-W15 for the full avatar v1.
 
 ## Telemetry
-—
+Build time and mesh/LOD sizes per CI run (build log, not player data).
 
 ## Test plan
 - CI job checks mesh count, bone names, LOD triangle budgets.

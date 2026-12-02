@@ -15,10 +15,10 @@ Safe rollouts.
 2. `socFeatureOn()` in server code.
 
 ## Acceptance criteria
-- **AC1:** Percentage.
-- **AC2:** Named users.
-- **AC3:** Kill switch for calls and dating.
-- **AC4:** Client reads flags.
+- **AC1:** A flag can be on for a percentage of players.
+- **AC2:** A flag can be on for named players.
+- **AC3:** Calls and dating each have a kill switch.
+- **AC4:** The app can read flags after sign-in.
 
 ## Edge cases
 | Case | Handling |
@@ -27,19 +27,19 @@ Safe rollouts.
 | Kill switch | Immediate |
 
 ## Safety, privacy & owner rules
-- —
+- Kill switches for calls and dating stop them at once for safety incidents.
 
 ## Tech notes
 - `liveops.ts`.
 
 ## Telemetry
-—
+Flag on/off history (audit log).
 
 ## Test plan
 - Server tests.
 
 ## Out of scope
-—
+A/B testing statistics.
 
 ## Status
 ✅ Built — #62

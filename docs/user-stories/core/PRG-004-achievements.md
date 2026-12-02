@@ -15,10 +15,10 @@ Long-term goals.
 2. Unlocked from verified stats; badges on profile.
 
 ## Acceptance criteria
-- **AC1:** Four categories.
-- **AC2:** Verified stats only.
-- **AC3:** Badges.
-- **AC4:** No social-action achievements.
+- **AC1:** Achievements exist for combat, exploration, teamwork and single-player.
+- **AC2:** Achievements unlock only from verified stats.
+- **AC3:** Each unlocked achievement shows a badge.
+- **AC4:** No achievement counts social actions.
 
 ## Edge cases
 | Case | Handling |
@@ -39,7 +39,7 @@ Unlock rates.
 - Server tests.
 
 ## Out of scope
-—
+Life-specific missions (DR-020).
 
 ## Status
-🟡 Partly built — badges #120. Badges exist; full achievement list not yet.
+🟡 Partly built — Built: badges (#120). Missing: the full achievement list.

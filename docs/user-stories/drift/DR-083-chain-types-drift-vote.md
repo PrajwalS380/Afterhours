@@ -25,11 +25,14 @@ Different Chain types make each World's future unique and give the ending real w
 - **AC2:** Drift vote reuses the ending vote patterns with anti-fraud.
 - **AC3:** Wild schedule and multipliers as data.
 - **AC4:** Content availability checked before a vote (no destination without content).
+- **AC5:** The Chain type and the reason (which ending caused it) are shown to every player at the start of the new Chain.
+- **AC6:** Steered Drift votes follow DR-047 eligibility (Trust Level, days in World) and are secret; counts are public.
 
 ## Edge cases
 | Case | Handling |
 |---|---|
 | Content not ready | Interval season with Case Files and events |
+| Vote turnout very low | The siege part still decides; a minimum turnout rule makes the vote count less |
 
 ## Safety, privacy & owner rules
 - Anti-fraud voting.

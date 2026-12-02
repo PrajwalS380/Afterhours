@@ -15,10 +15,10 @@ Chemistry is the unique dating signal: based on play, not looks.
 2. Shown only to the pair, in connections.
 
 ## Acceptance criteria
-- **AC1:** Formula D-108.
-- **AC2:** Only the pair sees it.
-- **AC3:** Not on leaderboards.
-- **AC4:** Never purchasable.
+- **AC1:** Chemistry uses the D-108 formula.
+- **AC2:** Only the pair can see their Chemistry.
+- **AC3:** Chemistry never appears on leaderboards.
+- **AC4:** Chemistry can't be bought.
 
 ## Edge cases
 | Case | Handling |
@@ -39,7 +39,7 @@ Chemistry vs connection length.
 - Server tests.
 
 ## Out of scope
-—
+Matchmaking use of Chemistry beyond soft suggestions (MM-008).
 
 ## Status
 ✅ Built — #38

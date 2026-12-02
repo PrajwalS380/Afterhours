@@ -16,10 +16,10 @@ Realism and skill ceiling.
 3. Same rules offline.
 
 ## Acceptance criteria
-- **AC1:** Drop at range.
-- **AC2:** Flight time.
-- **AC3:** Server-side simulation.
-- **AC4:** Lag compensation still correct.
+- **AC1:** A bullet fired at a target 150 m away lands lower than the aim point by the amount its muzzle velocity predicts.
+- **AC2:** Bullets take travel time to reach far targets.
+- **AC3:** The server decides where the bullet lands.
+- **AC4:** Lag compensation still uses the right moment for shots with travel time.
 
 ## Edge cases
 | Case | Handling |
@@ -43,4 +43,4 @@ Long-range hit rate.
 Wind.
 
 ## Status
-🟡 Partly built — damage falloff in weapon data; no bullet drop. Falloff done; drop/flight time partly.
+🟡 Partly built — Built: ballistic path with gravity drop from muzzle velocity (`shot_resolver.gd`, #9). Missing: bullet flight time (hits are resolved at once).

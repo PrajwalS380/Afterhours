@@ -16,10 +16,10 @@ The phone is the social hub and a diegetic UI (realism).
 3. In combat: limited (chat read-only).
 
 ## Acceptance criteria
-- **AC1:** All apps present.
-- **AC2:** Opens anywhere outside combat; limited inside.
-- **AC3:** Realistic phone look.
-- **AC4:** Translated.
+- **AC1:** The phone has Chats, Calls, Dates, Memories, Contacts, Evidence board and Settings apps.
+- **AC2:** It opens from anywhere outside combat; in combat only reading chats works.
+- **AC3:** It looks like a realistic phone.
+- **AC4:** All text is translated.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ App opens.
 - Screen tests.
 
 ## Out of scope
-—
+Calls (PHN-004); the phone as an item in matches (DR stories).
 
 ## Status
 ⬜ Not started — Stage 3: phone UI wrapping the chat/dates screens

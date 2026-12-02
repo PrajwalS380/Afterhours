@@ -16,10 +16,10 @@ Safety step before meeting in person.
 3. Bandwidth adapts.
 
 ## Acceptance criteria
-- **AC1:** Verified + agreed.
-- **AC2:** FLAG_SECURE.
-- **AC3:** Report/block in call.
-- **AC4:** Adaptive bitrate.
+- **AC1:** Video calls need both players verified and agreeing.
+- **AC2:** Screenshots and screen recording are blocked during the call.
+- **AC3:** Report and block are available in the call.
+- **AC4:** Video quality adapts to the network.
 
 ## Edge cases
 | Case | Handling |
@@ -35,13 +35,13 @@ Safety step before meeting in person.
 - LiveKit video.
 
 ## Telemetry
-—
+Video call starts, length and reports during calls (counts only).
 
 ## Test plan
 - Call tests.
 
 ## Out of scope
-—
+Group video.
 
 ## Status
 ⬜ Not started — Stage 6

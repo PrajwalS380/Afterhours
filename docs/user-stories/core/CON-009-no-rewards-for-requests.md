@@ -15,10 +15,10 @@ Rewarded requests create spam.
 2. A test checks only social data is written by requests.
 
 ## Acceptance criteria
-- **AC1:** No reward path.
-- **AC2:** Test enforces it.
-- **AC3:** Challenges never use requests.
-- **AC4:** Reviewed in every new feature.
+- **AC1:** No XP, coins, badge or challenge is ever given for sending requests.
+- **AC2:** A server test fails if any reward path reads connection data.
+- **AC3:** Challenges never ask for social actions.
+- **AC4:** New features are checked against this rule in review.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Rewarded requests create spam.
 - `connections.ts`, `challenges.ts`.
 
 ## Telemetry
-—
+Audit: number of reward sources that read connection data (must stay 0).
 
 ## Test plan
 - Server test.
 
 ## Out of scope
-—
+Moderation of request spam (SAF-007).
 
 ## Status
 ✅ Built — #36

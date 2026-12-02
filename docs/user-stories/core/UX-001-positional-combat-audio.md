@@ -15,10 +15,10 @@ Audio is information.
 2. Synthesised now; recorded later.
 
 ## Acceptance criteria
-- **AC1:** Directional.
-- **AC2:** Surface-based.
-- **AC3:** Falloff.
-- **AC4:** Reverb zones.
+- **AC1:** Footsteps and gunshots come from the right direction.
+- **AC2:** Footsteps sound different on different surfaces.
+- **AC3:** Sounds get quieter with distance.
+- **AC4:** Indoor and outdoor areas have different reverb.
 
 ## Edge cases
 | Case | Handling |
@@ -27,13 +27,13 @@ Audio is information.
 | Many sounds | Priority limits |
 
 ## Safety, privacy & owner rules
-- —
+- Fair: sounds are the same for all players; no paid audio advantages.
 
 ## Tech notes
 - `game/audio/combat_audio.gd`, `sound_bank.gd`.
 
 ## Telemetry
-—
+Share of players using headphones vs speaker (setting).
 
 ## Test plan
 - `test_graphics_audio.gd`.

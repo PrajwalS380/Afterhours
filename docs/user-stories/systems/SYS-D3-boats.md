@@ -22,11 +22,13 @@ scripted boat earlier.
 - **AC1:** Wave function is deterministic and identical on server and client.
 - **AC2:** Online smoke with two boats at 150 ms without visible rubber-banding.
 - **AC3:** Frame budget held with water on mid-range phones.
+- **AC4:** Boats take damage from bullets, crashes and explosions and sink at 0 health; the driver can't shoot, passengers can.
 
 ## Edge cases
 | Case | Handling |
 |---|---|
 | Boat stuck under a bridge | Push-off assist after 3 s |
+| Boat sinks with passengers | Everyone switches to swimming at the surface; no instant death |
 
 ## Safety, privacy & owner rules
 Drowning effects not graphic.

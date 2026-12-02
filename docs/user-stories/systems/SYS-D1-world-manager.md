@@ -22,11 +22,13 @@ Many Worlds (Stage D) need a safe way to start, combine and end them.
 - **AC1:** Merge is a dry-run first, with a report of every conflict; then applied in one maintenance window.
 - **AC2:** No character loses owned cosmetics or account progress in a merge.
 - **AC3:** Each new World's cost is shown before opening (D-02).
+- **AC4:** Players get a 7-day notice in the app before a merge or archive affects their World.
 
 ## Edge cases
 | Case | Handling |
 |---|---|
 | Two characters of one account in merged Worlds | Player chooses which one stays active; the other is kept read-only |
+| Two crews with the same name | The smaller crew gets a short suffix; both are told before the merge |
 
 ## Safety, privacy & owner rules
 Bans and blocks carry over; merge never exposes private data.

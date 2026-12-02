@@ -22,11 +22,15 @@ Fair carry-over and per-World ciphers keep new Chains fresh and fair.
 - **AC1:** Carry-over idempotent and auditable.
 - **AC2:** Cipher generator deterministic; checker sweeps in CI.
 - **AC3:** Cipher answers never sent to clients until earned.
+- **AC4:** Carried-over money is capped at 10 % of the old Chain's average; items and power never carry over.
+- **AC5:** The checker proves every glyph and grammar rule can be learned from clues placed in the season before it is needed.
+- **AC6:** Music or visual alternatives exist so the cipher never depends on colour alone (accessibility).
 
 ## Edge cases
 | Case | Handling |
 |---|---|
 | Players share glyph tables across Worlds | Different per World |
+| A player joins mid-season | Glyphs learned so far by the crew are on the crew board; solo players get a starter glyph sheet |
 
 ## Safety, privacy & owner rules
 - Fictional script; no real languages mocked.

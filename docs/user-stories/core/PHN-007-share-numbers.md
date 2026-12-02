@@ -16,10 +16,10 @@ Moving off-platform is high risk.
 3. Each types their number; only the other sees it; removable from view.
 
 ## Acceptance criteria
-- **AC1:** Mutual.
-- **AC2:** Warning first.
-- **AC3:** Minimal storage.
-- **AC4:** Hide option.
+- **AC1:** Numbers are shared only when both accept.
+- **AC2:** A warning that sharing can't be undone is shown first.
+- **AC3:** Only the number itself is stored, only for showing it to the other person.
+- **AC4:** Either person can hide the other's number from view.
 
 ## Edge cases
 | Case | Handling |
@@ -35,13 +35,13 @@ Moving off-platform is high risk.
 - `reveal.ts` (`numbers_*`), `reveal_screen.gd`.
 
 ## Telemetry
-—
+Number share requests and accepts (counts only, never numbers).
 
 ## Test plan
 - Server tests.
 
 ## Out of scope
-—
+Sharing social handles or locations (never).
 
 ## Status
 ✅ Built — #65, #79

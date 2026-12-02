@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 18 Graphics & performance | Lead | 2 | P1 | ✅ Built | — | — |
+| 18 Graphics & performance | Lead | 2 | P1 | 🟡 Partly built | — | — |
 
 ## Story
 As **a player**, I want **the game not to overheat my phone**, so that **I can play longer**.
@@ -16,16 +16,16 @@ Heat ends sessions.
 3. Thermal state reduces effects.
 
 ## Acceptance criteria
-- **AC1:** Frame cap.
-- **AC2:** Lower rendering in menus.
-- **AC3:** Thermal response.
-- **AC4:** Battery saver.
+- **AC1:** The player can cap the frame rate.
+- **AC2:** Menus render at a lower rate than matches.
+- **AC3:** When the phone reports heat, the game lowers effects.
+- **AC4:** A battery saver setting lowers effects and frame rate.
 
 ## Edge cases
 | Case | Handling |
 |---|---|
 | Charging | More heat; same rules |
-| No thermal API | Time-based guard |
+| No thermal API on the phone | Frame-time based fallback (GFX-001) is the safety net |
 
 ## Safety, privacy & owner rules
 - D-65: full realism first, automatic fallback; same gameplay on every tier (fairness).
@@ -40,7 +40,7 @@ Session length vs tier.
 - `test_battery.gd`.
 
 ## Out of scope
-—
+Background downloads while charging.
 
 ## Status
-✅ Built — #101
+🟡 Partly built — Built: frame cap, cooler menus and battery saver (#101). Missing: reacting to the phone's thermal state (AC3).

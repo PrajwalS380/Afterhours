@@ -15,10 +15,10 @@ Coordination.
 2. The same filters, contact shield and scam warning as 1:1 chat; mute and report per member.
 
 ## Acceptance criteria
-- **AC1:** Chat safety rules.
-- **AC2:** Mute.
-- **AC3:** Report.
-- **AC4:** History.
+- **AC1:** Crew chat uses the same filters, contact shield and scam warning as 1:1 chat.
+- **AC2:** A muted member's messages are hidden for the person who muted them.
+- **AC3:** Any message can be reported.
+- **AC4:** Older messages can be loaded page by page.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Coordination.
 - `crews.ts` (`crew_chat_*`).
 
 ## Telemetry
-—
+Crew chat messages per active crew; reports from crew chat.
 
 ## Test plan
 - Server tests.
 
 ## Out of scope
-—
+Voice for crews (FUT-009).
 
 ## Status
 ✅ Built — #68, #78

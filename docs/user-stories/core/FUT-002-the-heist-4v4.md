@@ -18,10 +18,10 @@ Team mode.
 3. Round-based.
 
 ## Acceptance criteria
-- **AC1:** 4v4.
-- **AC2:** Objectives.
-- **AC3:** Rounds.
-- **AC4:** Same rules engine.
+- **AC1:** Two teams of 4: robbers and security.
+- **AC2:** Robbers win by cracking the vault and escaping; security wins by stopping them before the round timer.
+- **AC3:** Matches are best of a set number of rounds with sides swapped.
+- **AC4:** The mode runs on the same server-authoritative rules as LAST CALL.
 
 ## Edge cases
 | Case | Handling |
@@ -37,13 +37,13 @@ Team mode.
 - Replaced by the seeded heist match (DR-016, DR-055) and heist generator (DR-056).
 
 ## Telemetry
-—
+See DR-016 and DR-055.
 
 ## Test plan
-- —
+- See the DR-016 and DR-055 test plan.
 
 ## Out of scope
-—
+Everything in DR-016 and DR-055, which replaces this story.
 
 ## Status
 ➡️ Replaced — DR-016 + DR-055 heists

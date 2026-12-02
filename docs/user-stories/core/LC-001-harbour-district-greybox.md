@@ -11,16 +11,16 @@ As **the developer**, I want **a playable blockout of Harbour District**, so tha
 Layout and flow must be fun before expensive art.
 
 ## Detailed flow
-1. `HarbourMap` builds 9 sectors from text-authored pieces: docks, container yard, fish market, apartments, nightclub, rooftops, metro.
+1. `HarbourMap` builds 9 sectors (200 m each, 600 × 600 m) from text-authored pieces: warehouses, metro, rooftops, apartments, market, nightclub, containers, fish market, docks.
 2. Enterable buildings with ramps and roof access.
 3. Navmesh baked at load for bots.
 
 ## Acceptance criteria
-- **AC1:** All 9 sectors.
-- **AC2:** Text-authored (no editor needed).
-- **AC3:** Navmesh at load.
-- **AC4:** ~60 draw calls (batched).
-- **AC5:** `map_check.tscn` passes (reachability, spawn safety).
+- **AC1:** All 9 sectors exist: warehouses, metro, rooftops, apartments, market, nightclub, containers, fish market, docks.
+- **AC2:** The map is built from code/text, so it can be changed without a desktop editor.
+- **AC3:** Bots can navigate the map using a navmesh built at load.
+- **AC4:** The whole map draws in about 60 draw calls.
+- **AC5:** `map_check.tscn` passes: every spawn and key point is reachable and safe.
 
 ## Edge cases
 | Case | Handling |

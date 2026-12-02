@@ -15,10 +15,10 @@ Safety is non-negotiable.
 2. The other sees only "date ended".
 
 ## Acceptance criteria
-- **AC1:** Always visible.
-- **AC2:** Instant.
-- **AC3:** Neutral message.
-- **AC4:** Report shortcut.
+- **AC1:** Leave, block and report buttons are always on screen during a date.
+- **AC2:** Leaving ends the date for both at once.
+- **AC3:** The other person only sees "date ended".
+- **AC4:** Report opens with the date attached as evidence.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ Ends with report.
 - `test_dates.gd`.
 
 ## Out of scope
-—
+Ending a partnership (DR-078).
 
 ## Status
 ✅ Built — #66, #86

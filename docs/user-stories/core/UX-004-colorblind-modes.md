@@ -15,10 +15,10 @@ Accessibility.
 2. The preset swaps the palette for markers, pings and UI; shapes always carry meaning too.
 
 ## Acceptance criteria
-- **AC1:** Three presets.
-- **AC2:** Markers and UI.
-- **AC3:** Never colour alone (shapes too).
-- **AC4:** Preview.
+- **AC1:** Three colour-blind presets exist.
+- **AC2:** They change markers and UI colours.
+- **AC3:** Shapes or icons always carry meaning as well as colour.
+- **AC4:** The setting shows a preview.
 
 ## Edge cases
 | Case | Handling |
@@ -27,19 +27,19 @@ Accessibility.
 | Team colours | Preset adjusted |
 
 ## Safety, privacy & owner rules
-- —
+- No personal data involved; settings stay on the phone or in the player's own account.
 
 ## Tech notes
 - UI kit palette.
 
 ## Telemetry
-—
+Colour mode usage.
 
 ## Test plan
 - Palette test.
 
 ## Out of scope
-—
+Custom colour pickers.
 
 ## Status
 ⬜ Not started — Stage 4

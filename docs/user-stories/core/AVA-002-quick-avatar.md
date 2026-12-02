@@ -16,10 +16,10 @@ Character creation must not block the first match.
 3. Saved as a recipe on the profile (AVA-010).
 
 ## Acceptance criteria
-- **AC1:** 12+ presets with diverse skin tones and builds.
-- **AC2:** Randomize button.
-- **AC3:** Live 3D preview.
-- **AC4:** Editable later.
+- **AC1:** The creator offers at least 12 presets covering light to deep skin tones and at least 3 body builds.
+- **AC2:** Tapping Randomize gives a new valid look each time.
+- **AC3:** The 3D preview updates within 0.5 s of any change.
+- **AC4:** A saved look can be reopened and changed later from Look.
 
 ## Edge cases
 | Case | Handling |

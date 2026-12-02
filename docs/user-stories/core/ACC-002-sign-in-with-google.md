@@ -47,4 +47,4 @@ Sign-in method split, link success.
 Other providers (Apple at iOS launch, FUT-010).
 
 ## Status
-🟡 Partly built — server #111; app needs Google client IDs (#122, owner setup). App side needs the owner's Google client IDs (#122).
+🟡 Partly built — Built: server Google auth + linking (#111). Missing: app sign-in button, which needs the owner's Google client IDs (#122).

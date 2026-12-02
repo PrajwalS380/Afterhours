@@ -18,10 +18,10 @@ Long-term shared space.
 3. Either can leave.
 
 ## Acceptance criteria
-- **AC1:** Co-owned.
-- **AC2:** Either leaves.
-- **AC3:** Decor shared.
-- **AC4:** Clean split on leaving.
+- **AC1:** The space is co-owned by the pair.
+- **AC2:** Either can leave at any time.
+- **AC3:** Decor comes from the pair's shared items.
+- **AC4:** Leaving splits everything cleanly.
 
 ## Edge cases
 | Case | Handling |
@@ -37,13 +37,13 @@ Long-term shared space.
 - Replaced by DR-076 shared safehouse.
 
 ## Telemetry
-—
+See DR-076.
 
 ## Test plan
-- —
+- See DR-076 test plan.
 
 ## Out of scope
-—
+Everything in DR-076, which replaces this story.
 
 ## Status
 ➡️ Replaced — DR-076 shared safehouse

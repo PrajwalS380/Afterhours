@@ -15,10 +15,10 @@ Prevents bot farming.
 2. Enforced on the server.
 
 ## Acceptance criteria
-- **AC1:** Daily XP cap.
-- **AC2:** Weekly coin cap.
-- **AC3:** Server-side.
-- **AC4:** Caps visible to the player.
+- **AC1:** Bot and offline modes have a daily XP cap.
+- **AC2:** They have a weekly coin cap.
+- **AC3:** Caps are enforced by the server.
+- **AC4:** The player can see the caps.
 
 ## Edge cases
 | Case | Handling |
@@ -39,7 +39,7 @@ Cap hits.
 - Server tests.
 
 ## Out of scope
-—
+World money caps (SYS-W10).
 
 ## Status
-⬜ Not started — in SYS-M7 AC4
+⬜ Not started — Not started. Needed before bot modes give rewards; also required by Case Files (SYS-M7 AC4).

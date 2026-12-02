@@ -40,7 +40,7 @@ Vouches per match.
 - Server tests; `test_after_match.gd`.
 
 ## Out of scope
-—
+Negative ratings (never).
 
 ## Status
 ✅ Built — #38, #51

@@ -16,10 +16,10 @@ The social bridge between combat and connections.
 3. Leave any time; blocks both ways.
 
 ## Acceptance criteria
-- **AC1:** Real players only.
-- **AC2:** 3-minute lounge.
-- **AC3:** Leave any time.
-- **AC4:** Blocked players excluded.
+- **AC1:** Only real players from the match can join; bots never appear.
+- **AC2:** The lounge closes after 3 minutes.
+- **AC3:** A player can leave at any moment with one tap.
+- **AC4:** Two players where one blocked the other never see each other in the lounge.
 
 ## Edge cases
 | Case | Handling |

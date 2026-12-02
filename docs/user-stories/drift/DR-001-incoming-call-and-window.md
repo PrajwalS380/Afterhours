@@ -82,6 +82,7 @@ differ for every player.
 - Content: tense, not graphic. No weapons fired, no violence on screen in this beat. 18+ gate comes in Step 2.
 - D-94: the player acts at every beat (answer, look, notice); nothing is passive watching except the optional film path.
 - D-65: built for full realism first; fallback only automatic.
+- D-02: how the 3 voices × 3 languages are recorded (free text-to-speech, owner/friends on a phone, or paid actors) is an owner decision before this story starts; paid voices are priced first.
 
 ## Tech notes
 - **Client (Lead):** new scene `game/intro/intro_call.tscn` + `intro_call.gd` (call UI, answer/decline, escalation

@@ -17,10 +17,10 @@ Community content.
 2. Moderated publishing.
 
 ## Acceptance criteria
-- **AC1:** Editor.
-- **AC2:** Moderation.
-- **AC3:** Solvability checks.
-- **AC4:** Cosmetic rewards only.
+- **AC1:** Players build heists and challenges from templates in an in-game editor.
+- **AC2:** Every published item passes human moderation first.
+- **AC3:** Every item passes a solvability check before it can be submitted.
+- **AC4:** Creators earn cosmetic rewards and reputation only.
 
 ## Edge cases
 | Case | Handling |
@@ -36,13 +36,13 @@ Community content.
 - Replaced by SYS-D8 creator tools.
 
 ## Telemetry
-—
+See SYS-D8.
 
 ## Test plan
-- —
+- See the SYS-D8 test plan.
 
 ## Out of scope
-—
+Everything in SYS-D8, which replaces this story.
 
 ## Status
 ➡️ Replaced — SYS-D8 creator tools

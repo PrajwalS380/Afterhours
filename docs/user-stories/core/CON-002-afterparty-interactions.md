@@ -39,7 +39,7 @@ Emote use.
 - `test_afterparty.gd`.
 
 ## Out of scope
-—
+Voice in the Afterparty; free text bubbles.
 
 ## Status
-🟡 Partly built — emotes in the Afterparty #93
+🟡 Partly built — Built: fixed emotes in the Afterparty (#93). Missing: paired interactions that need the other person to accept (high-five).

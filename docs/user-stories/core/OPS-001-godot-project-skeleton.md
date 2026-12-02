@@ -38,7 +38,7 @@ The same Godot project runs as the phone app and as the game server (T-13). A cl
 - Compile check: `godot --headless --path . --script res://tests/tools/compile_all.gd`.
 
 ## Telemetry
-None (structure only).
+CI import/compile time per PR (build logs only).
 
 ## Test plan
 - `tests/unit/test_project_config.gd` checks autoloads and key settings.

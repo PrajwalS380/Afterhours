@@ -15,10 +15,10 @@ Trading creates scams and gambling-like markets.
 2. Coins never redeemable for money.
 
 ## Acceptance criteria
-- **AC1:** No endpoints (test).
-- **AC2:** No cash-out.
-- **AC3:** Crew bank uses World money only (DR-018).
-- **AC4:** Reviewed per feature.
+- **AC1:** No endpoint exists to give or trade coins or items (server test).
+- **AC2:** Coins can never be turned into money.
+- **AC3:** The crew bank uses World money only (DR-018).
+- **AC4:** Every new feature is checked against this rule.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Trading creates scams and gambling-like markets.
 - `economy.ts` test.
 
 ## Telemetry
-—
+Audit: trade/gift endpoints found (must stay 0); reports mentioning account selling.
 
 ## Test plan
 - Server test.
 
 ## Out of scope
-—
+Crew bank transfers in World money (DR-018), which have their own rules.
 
 ## Status
 ✅ Built — no gifting/trading exists

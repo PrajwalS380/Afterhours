@@ -1,0 +1,162 @@
+# Line-by-line review: every change made (2026-12-02)
+
+One line per change, in the order they were made. Summary in `REVIEW-2026-12.md` §8.
+- OPS-007: status → 🟡 Partly built. AC3 (no killed matches) is not implemented in `infra/activate_release.sh`.
+- OPS-003: Status line repeated itself.
+- OPS-006: Status line repeated itself.
+- OPS-014: Edge cases described features that don't exist (muting, daily summary).
+- ACC-002: status → 🟡 Partly built. status line rewritten (built / missing)
+- ACC-003: status → 🟡 Partly built. status line rewritten (built / missing)
+- ACC-008: status → 🟡 Partly built. status line rewritten (built / missing)
+- AVA-004: status → 🟡 Partly built. status line rewritten (built / missing)
+- AVA-007: status → 🟡 Partly built. status line rewritten (built / missing)
+- AVA-009: status → 🟡 Partly built. status line rewritten (built / missing)
+- AVA-011: status → 🟡 Partly built. status line rewritten (built / missing)
+- CBT-001: status → 🟡 Partly built. status line rewritten (built / missing)
+- CBT-007: status → 🟡 Partly built. status line rewritten (built / missing)
+- CBT-014: status → 🟡 Partly built. status line rewritten (built / missing) — corrected from ✅
+- CBT-015: status → 🟡 Partly built. status line rewritten (built / missing)
+- CBT-017: status → ⬜ Not started. status line rewritten (built / missing)
+- CON-003: status → 🟡 Partly built. status line rewritten (built / missing)
+- ECO-006: status → 🟡 Partly built. status line rewritten (built / missing)
+- GFX-003: status → 🟡 Partly built. status line rewritten (built / missing)
+- GFX-007: status → 🟡 Partly built. status line rewritten (built / missing)
+- HUB-002: status → 🟡 Partly built. status line rewritten (built / missing) — corrected from ✅
+- HUB-006: status → 🟡 Partly built. status line rewritten (built / missing)
+- LC-002: status → 🟡 Partly built. status line rewritten (built / missing)
+- LIVE-002: status → 🟡 Partly built. status line rewritten (built / missing)
+- MM-006: status → ⬜ Not started. status line rewritten (built / missing)
+- MM-008: status → 🟡 Partly built. status line rewritten (built / missing)
+- MM-011: status → 🟡 Partly built. status line rewritten (built / missing)
+- OPS-006: status → 🟡 Partly built. status line rewritten (built / missing)
+- PHN-003: status → 🟡 Partly built. status line rewritten (built / missing)
+- PHN-008: status → 🟡 Partly built. status line rewritten (built / missing)
+- PHN-009: status → 🟡 Partly built. status line rewritten (built / missing)
+- PRG-004: status → 🟡 Partly built. status line rewritten (built / missing)
+- PRG-007: status → 🟡 Partly built. status line rewritten (built / missing)
+- PRO-002: status → 🟡 Partly built. status line rewritten (built / missing)
+- PRO-004: status → 🟡 Partly built. status line rewritten (built / missing)
+- PRO-008: status → 🟡 Partly built. status line rewritten (built / missing)
+- SAF-007: status → 🟡 Partly built. status line rewritten (built / missing)
+- SAF-008: status → ⬜ Not started. status line rewritten (built / missing)
+- SAF-012: status → 🟡 Partly built. status line rewritten (built / missing)
+- SAF-016: status → 🟡 Partly built. status line rewritten (built / missing)
+- TRU-004: status → 🟡 Partly built. status line rewritten (built / missing)
+- TRU-007: status → 🟡 Partly built. status line rewritten (built / missing)
+- UX-002: status → 🟡 Partly built. status line rewritten (built / missing)
+- UX-005: status → 🟡 Partly built. status line rewritten (built / missing)
+- SAF-002: status → 🟡 Partly built. Verified: no mute control exists in `game/ui/`.
+- ACC-007: status → 🟡 Partly built. Verified: no replay in settings, no first-real-match prompt.
+- ACC-009: status → 🟡 Partly built. Verified: no web deletion page exists.
+- SAF-005: Flow step 3 contradicted the code (sender sees own words).
+- AVA-005: status → 🟡 Partly built. status line rewritten (built / missing)
+- SAF-014: status → 🟡 Partly built. Verified: guidelines only reachable from the consent screen.
+- HUB-001: status → 🟡 Partly built. Verified: lobby backdrop shows only my avatar; phone not built.
+- HUB-004: status → ⬜ Not started. Wrongly marked as replaced by the hideout; personal space is a safety rule that still has to be built.
+- PRO-006: status → 🟡 Partly built. status line rewritten; highlights not stored by `memories.ts`.
+- HUB-007: Flow said privacy/notifications are in the settings panel; they are in Profile.
+- HUB-007: AC aligned with where the settings really are.
+- MM-001: status → 🟡 Partly built. Verified in `party.ts`: only MMR and blocks are used.
+- MM-002: status → 🟡 Partly built. Verified: no newcomer pool in the server code.
+- MM-004: status → 🟡 Partly built. Original note said crews later; not added since.
+- CBT-007: status → 🟡 Partly built. Status said drop was missing; the code has drop. Flight time is what is missing.
+- CBT-011: status → 🟡 Partly built. Verified: no per-scope setting in settings code.
+- CBT-012: status → 🟡 Partly built. Verified: no per-scope setting.
+- CBT-009: AC1 listed breach charges, which Out of scope excludes (contradiction).
+- CBT-010: AC4 (sync across phones) was not in the original story and is not built; replaced with what the story needs.
+- CBT-010: Edge case described a warning that doesn't exist.
+- CBT-010: Removed an invented number (2×).
+- CBT-010: Sync moved to out of scope.
+- CBT-011: The game has no aim assist; wording fixed.
+- LC-005: status → 🟡 Partly built. Verified: BotBrain has no vault behaviour.
+- LC-012: status → 🟡 Partly built. Verified in `last_call_match.gd`: difficulty is random, not MMR-based.
+- LC-014: status → 🟡 Partly built. Config is compiled into the build; no next-match reload exists.
+- LC-007: Flow now matches `last_call_rules.gd` (message goes to everyone).
+- LC-007: Edge case contradicted the code.
+- LC-010: Edge case contradicted the code (placement is by Cash, then extraction).
+- LC-013: Mute buttons are not built yet.
+- SP-001: status → 🟡 Partly built. Verified in `tutorial_guide.gd`: no heal/revive/extract steps.
+- SP-003: status → 🟡 Partly built. Reward caps for bot modes are not built (SP-005 not started).
+- SP-005: status → ⬜ Not started. status line rewritten
+- SP-006: status → 🟡 Partly built. status line rewritten (built / missing)
+- CON-002: status → 🟡 Partly built. Verified: `afterparty.ts` has no accept step for paired emotes.
+- TRU-002: Edge case contradicted the code (only upheld reports count).
+- TRU-008: AC4 was vague.
+- DATE-004: Edge case described a feedback feature that doesn't exist.
+- DATE-001: Flow referred to the phone, which is not built yet.
+- PRG-007: Tier list contradicted D-141 / `rank.ts`.
+- PRG-007: Leaderboard size per code.
+- PRG-007: Edge wording matched to code.
+- PRG-007: status → ✅ Built. All ACs met per `rank.ts` (D-141); the queue belongs to MM-011.
+- PRG-001: Edge referred to caps that are not built.
+- PRG-006: Newcomer pool not built.
+- ECO-002: status → 🟡 Partly built. AC2 depends on SP-005, which is not built.
+- ECO-005: status → 🟡 Partly built. Verified: `store_screen.gd` has no avatar preview.
+- CRW-001: status → 🟡 Partly built. Verified: `crews.ts` only checks a block with the leader.
+- GFX-001: status → 🟡 Partly built. Verified: `graphics.gd` has no runtime frame-drop fallback. Important: D-65 is a Confirmed owner rule.
+- GFX-001: Edge linked to the missing thermal work.
+- GFX-004: status → 🟡 Partly built. Verified: no thermal code anywhere in `game/`.
+- GFX-004: Edge described an unbuilt "time-based guard".
+- GFX-002: Edge described a setting that doesn't exist.
+- GFX-005: status → 🟡 Partly built. status line rewritten (built / missing)
+- GFX-006: status → 🟡 Partly built. status line rewritten (built / missing)
+- UX-003: Menu path didn't match the app (there is no Accessibility section).
+- UX-003: Edge contradicted `sound_indicators.gd`.
+- UX-006: Edge described unbuilt behaviour; replaced with real behaviour (`haptics.gd`).
+- UX-007: Edge overstated the CI check.
+- LIVE-003: Edge described an alert that doesn't exist.
+- CRW-005: acceptance criteria rewritten to be testable (were one-word labels).
+- CRW-006: acceptance criteria rewritten to be testable (were one-word labels).
+- FUT-002: acceptance criteria rewritten to be testable (were one-word labels).
+- FUT-003: acceptance criteria rewritten to be testable (were one-word labels).
+- FUT-004: acceptance criteria rewritten to be testable (were one-word labels).
+- FUT-005: acceptance criteria rewritten to be testable (were one-word labels).
+- FUT-008: acceptance criteria rewritten to be testable (were one-word labels).
+- FUT-011: acceptance criteria rewritten to be testable (were one-word labels).
+- 30 stories: acceptance criteria rewritten as testable statements (AVA-002, AVA-003, AVA-005, AVA-007, AVA-008, AVA-012, CBT-004, CBT-005, CBT-006, CBT-007, CBT-008, CBT-009, CBT-010, CBT-011, CBT-012, CBT-013, CBT-014, CBT-015, CBT-016, CBT-017, LC-001, LC-005, LC-006, LC-007, LC-009, LC-010, LC-011, LC-012, LC-013, LC-014).
+- LC-001: sector list now matches `harbour_map.gd` (story listed only 7 of the 9 sectors).
+- 35 stories: acceptance criteria rewritten as testable statements (CON-001, CON-003, CON-005, CON-006, CON-007, CON-008, CON-009, CRW-001, CRW-002, CRW-003, CRW-004, DATE-001, DATE-002, DATE-003, DATE-004, DATE-005, DATE-006, DATE-007, DATE-008, DATE-009, DATE-010, DATE-011, DATE-012, DATE-013, ECO-001, ECO-002, ECO-003, ECO-004, ECO-005, ECO-006, ECO-007, ECO-008, ECO-009, ECO-010, ECO-011).
+- 30 stories: acceptance criteria rewritten as testable statements (FUT-001, FUT-007, FUT-009, FUT-010, FUT-012, GFX-001, GFX-002, GFX-003, GFX-004, GFX-005, GFX-006, GFX-007, GFX-008, HUB-004, HUB-005, HUB-006, LIVE-001, LIVE-002, LIVE-003, LIVE-004, LIVE-005, LIVE-006, LIVE-007, MM-003, MM-005, MM-007, MM-008, MM-009, MM-010, MM-011).
+- 42 stories: acceptance criteria rewritten as testable statements (OPS-012, OPS-013, PHN-001, PHN-002, PHN-003, PHN-004, PHN-006, PHN-007, PHN-008, PHN-009, PHN-010, PRG-001, PRG-002, PRG-003, PRG-004, PRG-005, PRG-006, PRG-008, PRO-003, PRO-005, PRO-006, PRO-008, SAF-011, SP-001, SP-002, SP-003, SP-004, SP-005, SP-006, TRU-003, TRU-004, TRU-006, TRU-007, TRU-008, UX-001, UX-002, UX-003, UX-004, UX-005, UX-006, UX-007, UX-008).
+- 1 stories: acceptance criteria rewritten as testable statements (PRG-007).
+- DR-001: Hidden cost (voice lines) was not flagged in the story itself.
+- DR-007: Aim assist conflicted with CBT-011 (no aim assist); scoped to the offline tutorial.
+- CBT-011: Aligned with DR-007.
+- DR-004: Review §4.5 recommended "Use my face" as P1; the story now says so.
+- DR-010: Stage A note missed that the life choice also depends on a Stage B story.
+- CBT-009: CBT-009 and DR-016 disagreed about where breach charges come from.
+- DR-016: Map path didn't follow the project layout.
+- DR-022: Frame target was lower than GFX-003 without saying why.
+- SYS-C4: Forecast length disagreed with DR-027.
+- DR-028: Path didn't follow the project layout.
+- DR-037: Path aligned with the project layout (`game/world/`).
+- DR-046: Frame target aligned with GFX-003 and DR-022.
+- DR-063: Paying money for a random outcome is gambling-like (D-93); made deterministic like DR-017.
+- DR-061: Path aligned with the project layout (SYS-W4).
+- DR-071: Random audit tied to money changed to visible thresholds (D-93 consistency).
+- DR-071: Wording follows the threshold rule.
+- DR-071: Test plan aligned with the threshold rule.
+- DR-075: Wording ("passive") clashed with D-94; the meaning was already "while playing".
+- SYS-M3: Wrong command size (it is 16 bytes since T-22).
+- SYS-M6: Gap found: groups sharing one case could copy a solved answer through chat.
+- SYS-W14: Recap threshold disagreed with DR-034 (2 nights vs 14 days); now two levels.
+- SYS-W7: Nightly income for simply holding a point was idle income (D-94).
+- SYS-W7: AC aligned with the no-idle-income rule.
+- SYS-W7: Edge case was hard to follow.
+- DR-021: A weekly income for holding the Fort was idle income (D-94).
+- SYS-W10: Aligned with the no-idle-income turf rule.
+- SYS-W7: Telemetry aligned with turf jobs.
+- SYS-C10: Only one edge case.
+- SYS-C10: Only three ACs.
+- SYS-D3: Only one edge case.
+- SYS-D3: Only three ACs.
+- SYS-C7: Only one edge case.
+- SYS-C9: Only one edge case.
+- SYS-D1: Only one edge case.
+- DR-083: Thin acceptance criteria.
+- DR-083: Only one edge case.
+- DR-084: Thin acceptance criteria.
+- DR-084: Only one edge case.
+- DR-089: Only one edge case.
+- SYS-D1: Only three ACs.
+- SYS-D8: Only one edge case.

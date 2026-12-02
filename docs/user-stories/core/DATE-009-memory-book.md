@@ -15,10 +15,10 @@ Retention and meaning.
 2. Deleted on removal, block or account deletion.
 
 ## Acceptance criteria
-- **AC1:** Auto entries.
-- **AC2:** Pair-only.
-- **AC3:** Deleted on removal/block/deletion.
-- **AC4:** Private by default.
+- **AC1:** Entries are added automatically when the pair connects, plays, dates and reaches milestones.
+- **AC2:** Only the pair can see their book.
+- **AC3:** The book is deleted on removal, block or account deletion.
+- **AC4:** Entries are private by default.
 
 ## Edge cases
 | Case | Handling |

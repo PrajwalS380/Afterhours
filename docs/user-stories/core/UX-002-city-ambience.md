@@ -15,10 +15,10 @@ Atmosphere.
 2. No music-based gameplay.
 
 ## Acceptance criteria
-- **AC1:** Layers per district.
-- **AC2:** Mix doesn't hide combat audio.
-- **AC3:** Volume setting.
-- **AC4:** Battery-friendly.
+- **AC1:** Each district has its own ambience layers.
+- **AC2:** Combat sounds stay audible over ambience.
+- **AC3:** Ambience has its own volume setting.
+- **AC4:** Ambience doesn't noticeably drain the battery.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Atmosphere.
 - Generated audio (T-25).
 
 ## Telemetry
-—
+Ambience volume setting changes.
 
 ## Test plan
-- —
+- Mix test: combat sounds stay audible over ambience at every setting.
 
 ## Out of scope
-—
+Music players or radio streams.
 
 ## Status
-🟡 Partly built — generated rain/city audio (T-25). Generated rain/city audio exists; per-district layers not yet.
+🟡 Partly built — Built: generated rain/city audio (T-25). Missing: per-district layers.

@@ -16,10 +16,10 @@ Memorable moments and duo bond.
 3. Partner returns with a sidearm; once per match.
 
 ## Acceptance criteria
-- **AC1:** Once per match.
-- **AC2:** 10 s call.
-- **AC3:** Partner returns with sidearm and 15 rounds.
-- **AC4:** Server-authoritative.
+- **AC1:** A partner can be rescued at most once per match.
+- **AC2:** The rescue call takes 10 s at a payphone while holding the partner's tag.
+- **AC3:** The rescued partner returns with a sidearm and 15 rounds.
+- **AC4:** The server decides when a rescue succeeds.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ Rescues.
 - Rules tests.
 
 ## Out of scope
-—
+Revives (CBT-005).
 
 ## Status
 ✅ Built — #13

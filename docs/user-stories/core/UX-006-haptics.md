@@ -15,31 +15,31 @@ Feel.
 2. Toggle and intensity.
 
 ## Acceptance criteria
-- **AC1:** Toggle.
-- **AC2:** Intensity.
-- **AC3:** Battery-friendly.
-- **AC4:** Respects system settings.
+- **AC1:** Haptics can be switched on and off.
+- **AC2:** Haptic strength can be set.
+- **AC3:** Haptics don't noticeably drain the battery.
+- **AC4:** Haptics stay off on devices without a vibrator.
 
 ## Edge cases
 | Case | Handling |
 |---|---|
 | No vibrator | Hidden |
-| Battery saver | Reduced |
+| Strength set to 0 | No vibration at all |
 
 ## Safety, privacy & owner rules
-- —
+- No personal data involved; settings stay on the phone or in the player's own account.
 
 ## Tech notes
 - `game/ui/haptics.gd`.
 
 ## Telemetry
-—
+Haptics on/off share.
 
 ## Test plan
 - `test_accessibility.gd`.
 
 ## Out of scope
-—
+Haptic patterns for menus.
 
 ## Status
 ✅ Built — #112

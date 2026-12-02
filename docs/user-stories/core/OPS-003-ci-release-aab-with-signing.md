@@ -46,4 +46,4 @@ Release count, AAB size.
 Uploading to Play automatically (manual at first).
 
 ## Status
-⬜ Not started — release signing waits for Play Console (Stage 2 end, owner approval). Waiting for the Play Console purchase near Stage 2.
+⬜ Not started — waits for the Play Console purchase near the end of Stage 2 (owner approval, D-02).

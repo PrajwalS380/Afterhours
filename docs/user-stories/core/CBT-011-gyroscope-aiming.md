@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 08 Combat & movement | Lead | 1 | P0 | ✅ Built | — | — |
+| 08 Combat & movement | Lead | 1 | P0 | 🟡 Partly built | — | — |
 
 ## Story
 As **a player**, I want **gyro aiming**, so that **I can aim precisely like in other mobile shooters**.
@@ -15,10 +15,10 @@ Standard in Indian mobile shooters.
 2. Sensitivity hip/ADS and per scope.
 
 ## Acceptance criteria
-- **AC1:** Three modes.
-- **AC2:** Per-scope sensitivity.
-- **AC3:** Invert option.
-- **AC4:** Works with drag look.
+- **AC1:** Gyro can be set to off, always on, or only while aiming down sights.
+- **AC2:** Each scope (red dot, 2×, 4×) has its own gyro sensitivity.
+- **AC3:** Gyro can be inverted on each axis.
+- **AC4:** Gyro and drag-to-look can be used at the same time.
 
 ## Edge cases
 | Case | Handling |
@@ -27,7 +27,8 @@ Standard in Indian mobile shooters.
 | Phone on table | Recentre |
 
 ## Safety, privacy & owner rules
-- —
+- No aim assist in any match with other players; gyro and touch follow the same shooting rules (fairness). The only exception is the offline story tutorial (DR-007).
+- No motion data leaves the phone.
 
 ## Tech notes
 - `game/player/local_input.gd`.
@@ -39,7 +40,7 @@ Gyro use.
 - `test_gyro_and_touch_fire.gd`.
 
 ## Out of scope
-—
+Gyro steering for vehicles (SYS-W12).
 
 ## Status
-✅ Built — #9
+🟡 Partly built — Built: gyro off/on/ADS-only, hip/ADS sensitivity, invert (#9). Missing: per-scope sensitivity (scopes exist since #106).

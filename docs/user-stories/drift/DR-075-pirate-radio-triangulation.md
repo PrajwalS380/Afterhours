@@ -18,7 +18,7 @@ and dangerous, and the police get a detective-style hunt.
 1. **Set up:** buy or build a transmitter (in-game money); place it in a property, rooftop or vehicle; setup takes 5 min.
 2. **Broadcast:** the operator posts short text bulletins (templates + free text through safety) and **live intel**
    (police positions seen by the crew, bounty tips); listeners in range receive them on their phones.
-3. **Listeners:** any player can tune in; listening is passive in the background while they play (it's an information
+3. **Listeners:** any player can tune in; listening runs in the background while they keep playing (it's an information
    feed, not an activity to sit through).
 4. **Triangulation (police):** a detective takes **3 readings** (2 min each) from different spots with a scanner; the
    map draws a shrinking circle (≈ 200 m after 3 readings); a raid team moves in.

@@ -16,10 +16,10 @@ Fairness and legal grievance duties.
 3. Moderators decide; the player sees the result.
 
 ## Acceptance criteria
-- **AC1:** One appeal per action.
-- **AC2:** Status visible in the app.
-- **AC3:** Decision logged.
-- **AC4:** Appeal text through text safety.
+- **AC1:** Each action can be appealed once.
+- **AC2:** The appeal status shows in the app.
+- **AC3:** Each decision is logged.
+- **AC4:** Appeal text passes text safety.
 
 ## Edge cases
 | Case | Handling |

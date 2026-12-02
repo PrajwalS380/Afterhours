@@ -11,14 +11,14 @@ As **a connected player**, I want **to invite my connection to a Date Night**, s
 Dates turn connections into relationships.
 
 ## Detailed flow
-1. Invite from the phone; accept/decline/schedule up to 7 days ahead.
+1. Invite from the Dates screen (inside the phone once PHN-001 exists); accept/decline/schedule up to 7 days ahead.
 2. Trust Level ≥ 2 and Chemistry ≥ 20 % for both.
 
 ## Acceptance criteria
-- **AC1:** Invite/accept/decline/schedule.
-- **AC2:** Gates enforced.
-- **AC3:** DND respected.
-- **AC4:** Blocked can't invite.
+- **AC1:** A player can invite a connection to a date now or up to 7 days ahead; the other can accept or decline.
+- **AC2:** Both need Trust Level 2 and 20 % Chemistry.
+- **AC3:** Invites are refused during the receiver's do-not-disturb or quiet hours.
+- **AC4:** Players who blocked each other can't invite each other.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ Invites, accepts.
 - `test_dates.gd`.
 
 ## Out of scope
-—
+The date places themselves (DATE-002, DATE-006).
 
 ## Status
 ✅ Built — #66, #86

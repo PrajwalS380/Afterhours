@@ -15,10 +15,10 @@ Transparency.
 2. Paid coin packs also show the real-money amount; refunds are marked.
 
 ## Acceptance criteria
-- **AC1:** Full list.
-- **AC2:** Real-money amounts.
-- **AC3:** Export with data export.
-- **AC4:** Refunds shown.
+- **AC1:** Account → Purchases lists every purchase.
+- **AC2:** Paid coin packs show the real-money amount.
+- **AC3:** The list is included in the data export.
+- **AC4:** Refunded purchases are marked.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Transparency.
 - Ledger query.
 
 ## Telemetry
-—
+Purchase history opens.
 
 ## Test plan
-- —
+- History matches the ledger for a test account, refunds marked.
 
 ## Out of scope
-—
+Spending limits (owner decision).
 
 ## Status
 ⬜ Not started — Stage 5

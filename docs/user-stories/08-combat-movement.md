@@ -14,10 +14,10 @@ Each story is a full file in [core/](core/) (same template as the Drift stories:
 | [CBT-008](core/CBT-008-attachments.md) | Attachments | P1 | 2 | ✅ |
 | [CBT-009](core/CBT-009-gadgets-throwables.md) | Gadgets & throwables | P1 | 2 | ✅ |
 | [CBT-010](core/CBT-010-customizable-hud-controls.md) | Customizable HUD controls | P0 | 1 | ✅ |
-| [CBT-011](core/CBT-011-gyroscope-aiming.md) | Gyroscope aiming | P0 | 1 | ✅ |
-| [CBT-012](core/CBT-012-sensitivity-settings.md) | Sensitivity settings | P0 | 1 | ✅ |
+| [CBT-011](core/CBT-011-gyroscope-aiming.md) | Gyroscope aiming | P0 | 1 | 🟡 |
+| [CBT-012](core/CBT-012-sensitivity-settings.md) | Sensitivity settings | P0 | 1 | 🟡 |
 | [CBT-013](core/CBT-013-healing-meds.md) | Healing & meds | P0 | 1 | ✅ |
-| [CBT-014](core/CBT-014-inventory-in-match.md) | Inventory in match | P0 | 1 | ✅ |
+| [CBT-014](core/CBT-014-inventory-in-match.md) | Inventory in match | P0 | 1 | 🟡 |
 | [CBT-015](core/CBT-015-kill-feed-damage-feedback.md) | Kill feed & damage feedback | P0 | 1 | 🟡 |
 | [CBT-016](core/CBT-016-spectate-after-death.md) | Spectate after death | P1 | 2 | ✅ |
 | [CBT-017](core/CBT-017-blood-settings.md) | Blood settings | P2 | 2 | ⬜ |

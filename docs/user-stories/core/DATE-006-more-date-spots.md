@@ -15,10 +15,10 @@ Variety.
 2. Later coastal drive and old cinema.
 
 ## Acceptance criteria
-- **AC1:** Three new spots.
-- **AC2:** Same safety controls.
-- **AC3:** Realistic.
-- **AC4:** Frame budgets met.
+- **AC1:** Night Market stroll, beach bonfire and Ferris wheel are added as date spots.
+- **AC2:** Each spot has the same end/block/report controls as the rooftop.
+- **AC3:** Each spot meets the realism bar.
+- **AC4:** Each spot meets the frame budget on mid-range phones.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ Spot popularity.
 - Screenshot tests.
 
 ## Out of scope
-—
+Paid themes (ECO-008).
 
 ## Status
 ⬜ Not started — Stage 4

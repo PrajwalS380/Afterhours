@@ -28,6 +28,7 @@ Endless fresh content, and a status path for detectives (vision §15/§17 steps)
 | Case | Handling |
 |---|---|
 | Creator copies another's case | Similarity check on templates; reports go to moderation |
+| A community case becomes unsolvable after a game update | It is unpublished, re-checked and the creator is told |
 
 ## Safety, privacy & owner rules
 18+, moderation, no gambling (D-93), no real-money rewards without approval.

@@ -37,7 +37,7 @@ Fight → Hold loop.
   (D-65). Each ≤ 2,000 triangles at LOD0.
 - **AC6:** The glint shows within 6 m, scaled by quality tier; screen readers/colour-blind: the pickup prompt names
   the object.
-- **AC7:** 15-byte InputCommand stays unchanged; pickup uses the existing interact button and action field (T-22).
+- **AC7:** The InputCommand keeps its current size (16 bytes since T-22); pickup uses the existing interact button and action field.
 
 ## Edge cases
 | Case | Handling |

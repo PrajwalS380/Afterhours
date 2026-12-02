@@ -15,10 +15,10 @@ Status from play.
 2. Shown on profile and player cards.
 
 ## Acceptance criteria
-- **AC1:** Title ranges as data.
-- **AC2:** Shown on profile.
-- **AC3:** Never purchasable.
-- **AC4:** Translated.
+- **AC1:** Title ranges are data.
+- **AC2:** The title shows on the profile and player card.
+- **AC3:** Titles can't be bought.
+- **AC4:** Titles are translated.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Status from play.
 - `rank.ts`, `progress.ts`.
 
 ## Telemetry
-—
+Rank title distribution.
 
 ## Test plan
 - Server tests.
 
 ## Out of scope
-—
+Ranked tiers (PRG-007).
 
 ## Status
 ✅ Built — #120

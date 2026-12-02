@@ -17,16 +17,16 @@ Strangers rarely use voice; safety too.
 4. Server relays only preset phrases and real pings; spam limit.
 
 ## Acceptance criteria
-- **AC1:** Ping types.
-- **AC2:** Quick chat.
-- **AC3:** Translated per receiver.
-- **AC4:** Spam limit.
+- **AC1:** Players can ping an enemy, loot or a place.
+- **AC2:** A quick-chat wheel offers at least the 4 preset phrases.
+- **AC3:** Each receiver sees phrases in their own language.
+- **AC4:** Ping and phrase spam is rate-limited by the server.
 
 ## Edge cases
 | Case | Handling |
 |---|---|
 | Ping spam | Rate limit |
-| Muted player | Phrases hidden |
+| Muted player | Phrases hidden once the in-match mute button exists (SAF-002) |
 
 ## Safety, privacy & owner rules
 - 18+ only; all user text through `safetyCheck`; every action between two players checks `isBlocked`.

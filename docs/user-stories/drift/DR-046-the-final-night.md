@@ -38,8 +38,8 @@ faction), be impossible to miss without a recap, and leave each World with a dif
 - **AC5:** The ending event plays the outcome stored by DR-047; three distinct ending sequences exist.
 - **AC6:** Players who can't attend get a recap film and replay files the next day, keep all legacy except "I was there".
 - **AC7:** Capacity is load-tested (B-39 model) and moderators are scheduled on duty (ops checklist).
-- **AC8:** Full realism (storm, the engine, every island at night) on strong phones; automatic fallback (D-65); no phone
-  below 25 fps in the siege.
+- **AC8:** Full realism (storm, the engine, every island at night) on strong phones; automatic fallback (D-65); budget phones hold the normal 30 fps target (GFX-003)
+  and never drop below 25 fps even at the peak of the siege.
 - **AC9:** The Syndicate side is played by real Syndicate players and squads (DR-039), never by forcing players into a faction.
 
 ## Edge cases

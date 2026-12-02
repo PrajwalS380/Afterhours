@@ -16,10 +16,10 @@ Mobile networks drop often.
 3. After 90 s a bot takes over.
 
 ## Acceptance criteria
-- **AC1:** 90 s window.
-- **AC2:** State restored on rejoin.
-- **AC3:** Bot takeover after.
-- **AC4:** Works over DTLS.
+- **AC1:** A dropped player's character stays in the match for 90 s.
+- **AC2:** Rejoining within 90 s restores the seat, health and inventory.
+- **AC3:** After 90 s a bot takes over the seat.
+- **AC4:** Rejoining works over the encrypted (DTLS) connection.
 
 ## Edge cases
 | Case | Handling |
@@ -28,7 +28,7 @@ Mobile networks drop often.
 | Switch Wi-Fi → mobile | Rejoin with new address |
 
 ## Safety, privacy & owner rules
-- —
+- Only the original ticket holder can rejoin the seat.
 
 ## Tech notes
 - `game/net/server_match.gd`, `client_match.gd`.
@@ -40,7 +40,7 @@ Reconnects.
 - `test_netcode.gd`; online smoke.
 
 ## Out of scope
-—
+Reconnect to the lobby or social screens (normal retry).
 
 ## Status
 ✅ Built — #15

@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 10 Single-player | Lead | 2 | P0 | ✅ Built | — | — |
+| 10 Single-player | Lead | 2 | P0 | 🟡 Partly built | — | — |
 
 ## Story
 As **a new player**, I want **a short guided tutorial**, so that **I learn movement, shooting, healing, reviving and extracting**.
@@ -16,10 +16,10 @@ Players who learn fast stay.
 3. Ends with "Play LAST CALL vs bots".
 
 ## Acceptance criteria
-- **AC1:** Under 6 minutes.
-- **AC2:** Skippable for returning players.
-- **AC3:** Teaches revive with an AI partner.
-- **AC4:** Replayable.
+- **AC1:** The tutorial takes under 6 minutes.
+- **AC2:** Returning players can skip it.
+- **AC3:** It teaches reviving with an AI partner, healing and extracting.
+- **AC4:** It can be replayed from settings.
 
 ## Edge cases
 | Case | Handling |
@@ -28,7 +28,7 @@ Players who learn fast stay.
 | Returning player | Skipped |
 
 ## Safety, privacy & owner rules
-- —
+- No online contact during the tutorial; the AI partner is clearly a bot.
 
 ## Tech notes
 - `tutorial_guide.gd`, `training_range.gd`.
@@ -43,4 +43,4 @@ Step funnel.
 Story tutorial (DR-007 … DR-009) replaces it later.
 
 ## Status
-✅ Built — #58; becomes DR-007 … DR-009
+🟡 Partly built — Built: 8 guided steps (move, look, sprint, crouch, prone, vault, shoot, reload) then "Play vs bots" (#58). Missing: healing, reviving with an AI partner and extracting (AC3), and replay from settings.

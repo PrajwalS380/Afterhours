@@ -61,7 +61,7 @@ most chaotic battles so far, with new terrain (dunes, highways, towers) and new 
 
 ## Tech notes
 - **Game (Lead):** Al Sahra region scenes (districts as streamed chunks), desert movement modifiers, sandstorm client
-  rendering, scout drone (`game/gear/drone.gd`), ruin dig interaction.
+  rendering, scout drone (`game/actors/drone.gd`), ruin dig interaction.
 - **Server:** claims and points (DR-029), weather seeds, carry-over and caravans (DR-030).
 
 ## Telemetry

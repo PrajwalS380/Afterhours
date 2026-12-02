@@ -45,4 +45,4 @@ None until live.
 Paid server (OPS-016).
 
 ## Status
-🟡 Partly built — scripts + phone guide #4; live VM postponed (D-31). The live VM itself waits for playtests (D-31).
+🟡 Partly built — Built: setup script + phone guide (#4). Missing: the live VM, which waits for playtests (D-31).

@@ -15,10 +15,10 @@ Privacy by default.
 2. Saved instantly.
 
 ## Acceptance criteria
-- **AC1:** All options work.
-- **AC2:** Defaults per D-101.
-- **AC3:** Applied in every read.
-- **AC4:** Saved instantly.
+- **AC1:** Online status, crew and match history can each be set to everyone, connections or nobody.
+- **AC2:** Defaults follow D-101.
+- **AC3:** Every read of a profile applies these settings.
+- **AC4:** Changes are saved at once.
 
 ## Edge cases
 | Case | Handling |

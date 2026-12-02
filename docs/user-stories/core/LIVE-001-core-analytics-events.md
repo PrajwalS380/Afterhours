@@ -16,10 +16,10 @@ Decisions need data.
 3. `analytics_day` for admins.
 
 ## Acceptance criteria
-- **AC1:** Consent-gated.
-- **AC2:** Whitelisted events only.
-- **AC3:** No chat content or ids.
-- **AC4:** Daily totals.
+- **AC1:** Events are counted only when the player switched on the statistics consent.
+- **AC2:** Only events on the allowed list are counted.
+- **AC3:** No chat text or ids are stored.
+- **AC4:** Counts are stored as daily totals.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ This is the telemetry.
 - `test_live_ops.gd`.
 
 ## Out of scope
-—
+Per-player tracking or ads tracking (never).
 
 ## Status
 ✅ Built — #62, #76

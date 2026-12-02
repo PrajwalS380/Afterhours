@@ -36,7 +36,7 @@ Self-expression without breaking fairness.
 - Shape keys; hitbox in `game/actors/hitbox.gd` unchanged.
 
 ## Telemetry
-—
+Distribution of height/build choices (to check the range is wide enough).
 
 ## Test plan
 - Hitbox equality test across builds.

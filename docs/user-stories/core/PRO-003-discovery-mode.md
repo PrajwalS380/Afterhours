@@ -16,10 +16,10 @@ Consent to dating contact must be explicit.
 3. Open to Dating needs selfie verification (SAF-008) and accepting guidelines.
 
 ## Acceptance criteria
-- **AC1:** Default Just Play.
-- **AC2:** Change takes effect at once.
-- **AC3:** Dating gated.
-- **AC4:** Filters respected both ways.
+- **AC1:** New players start in Just Play.
+- **AC2:** A change of mode takes effect at once.
+- **AC3:** Open to Dating stays locked until selfie verification and the guidelines are done.
+- **AC4:** Discovery respects both players' modes.
 
 ## Edge cases
 | Case | Handling |

@@ -16,10 +16,10 @@ Rhythm.
 3. Pass track later (G4).
 
 ## Acceptance criteria
-- **AC1:** Config.
-- **AC2:** Season id.
-- **AC3:** Soft reset.
-- **AC4:** Pass later.
+- **AC1:** Seasons are set in remote config.
+- **AC2:** Every match records its season id.
+- **AC3:** The first match of a new season starts from half the old rating.
+- **AC4:** The pass track is added after G4.
 
 ## Edge cases
 | Case | Handling |
@@ -28,19 +28,19 @@ Rhythm.
 | Mid-match switch | Next match |
 
 ## Safety, privacy & owner rules
-- —
+- Reset never removes owned cosmetics.
 
 ## Tech notes
 - `liveops.ts`, `rank.ts`.
 
 ## Telemetry
-—
+Season participation, rank distribution after reset.
 
 ## Test plan
 - Server tests.
 
 ## Out of scope
-—
+Night Pass track (PRG-005).
 
 ## Status
 ✅ Built — #100, #120

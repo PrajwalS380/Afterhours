@@ -16,10 +16,10 @@ The easiest way to turn a good stranger match into a connection.
 3. Nobody is notified if the other declines.
 
 ## Acceptance criteria
-- **AC1:** Both must tap.
-- **AC2:** No notification on decline.
-- **AC3:** 2-minute window.
-- **AC4:** Then queue as a party.
+- **AC1:** Play again happens only if both players tap it.
+- **AC2:** The player who didn't tap is never told.
+- **AC3:** The offer lasts 2 minutes.
+- **AC4:** When both tap, they queue as a party.
 
 ## Edge cases
 | Case | Handling |
@@ -40,7 +40,7 @@ Play again rate.
 - `test_party.gd`.
 
 ## Out of scope
-—
+Party invites (MM-004).
 
 ## Status
 ✅ Built — #59, #77

@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 16 Economy & store | Lead (app) + Agent B (server) | 4 | P0 | ✅ Built | — | D-124 |
+| 16 Economy & store | Lead (app) + Agent B (server) | 4 | P0 | 🟡 Partly built | — | D-124 |
 
 ## Story
 As **a player**, I want **a store with outfits, hair, weapon skins and emotes**, so that **I can style myself**.
@@ -16,10 +16,10 @@ Cosmetic revenue and expression.
 3. Featured items from remote config.
 
 ## Acceptance criteria
-- **AC1:** Preview on avatar.
-- **AC2:** Coins price.
-- **AC3:** No loot boxes.
-- **AC4:** Server-driven featured.
+- **AC1:** Every item can be previewed on my avatar before buying.
+- **AC2:** Prices are in coins.
+- **AC3:** There are no random or mystery items.
+- **AC4:** Featured items come from remote config.
 
 ## Edge cases
 | Case | Handling |
@@ -43,4 +43,4 @@ Store views, buys.
 Real money (ECO-003).
 
 ## Status
-✅ Built — #67, #74 (test mode)
+🟡 Partly built — Built: store with coin prices, no random rewards, featured items from remote config (#67, #74, test mode). Missing: previewing an item on my avatar before buying (AC1).

@@ -17,7 +17,7 @@ This is the server engine behind DR-070. It must keep income tied to actions, pr
 1. Properties per district with prices; caps 2 per player, 6 per crew.
 2. Staff contracts: role, shift pay (≥ minimum per role set by the economy monitor), rating both ways, quit any time.
 3. Upkeep 5% of value per week; unpaid → closure after a grace period.
-4. Laundering: 20% of dirty money per night per business; audit chance rises with laundering volume; audits can trigger raids (DR-059 evidence).
+4. Laundering: 20% of dirty money per night per business; an audit happens when laundering volume passes thresholds shown on the business screen (no random roll, D-93); audits can trigger raids (DR-059 evidence).
 5. Abandoned (owner inactive 30 days) → returns to market with notice.
 6. Income only from completed actions reported by game servers (jobs, deliveries, contracts).
 
@@ -25,7 +25,7 @@ This is the server engine behind DR-070. It must keep income tied to actions, pr
 - **AC1:** Caps enforced at purchase.
 - **AC2:** Shift pay escrowed at shift start and released on completion; no unpaid work possible.
 - **AC3:** Upkeep and closures in maintenance; owners notified.
-- **AC4:** Laundering converts dirty to clean atomically within limits; audit roll logged.
+- **AC4:** Laundering converts dirty to clean atomically within limits; audit trigger logged.
 - **AC5:** No idle income source exists (tested).
 - **AC6:** No casino businesses or games (D-93); fictional names only.
 - **AC7:** No real-money trading; trades through protected windows only.
@@ -46,7 +46,7 @@ This is the server engine behind DR-070. It must keep income tied to actions, pr
 Businesses, shifts, laundering volume, audits.
 
 ## Test plan
-- `world_business.test.js`: caps, escrow, upkeep, laundering limits, audit odds, no-idle-income.
+- `world_business.test.js`: caps, escrow, upkeep, laundering limits, audit thresholds, no-idle-income.
 
 ## Out of scope
 Property gameplay (DR-070); economy balance (DR-072).

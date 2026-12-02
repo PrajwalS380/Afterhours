@@ -17,10 +17,10 @@ Solo content.
 2. Star ratings, weekly rotation.
 
 ## Acceptance criteria
-- **AC1:** Three challenge types.
-- **AC2:** Stars.
-- **AC3:** Weekly rotation.
-- **AC4:** Capped rewards.
+- **AC1:** Time trial, stealth vault and sharpshooter challenges exist.
+- **AC2:** Each gives a 1–3 star rating.
+- **AC3:** Challenges rotate weekly.
+- **AC4:** Rewards are capped.
 
 ## Edge cases
 | Case | Handling |
@@ -35,13 +35,13 @@ Solo content.
 - Replaced by DR-051 contracts and SYS-M7 Case Files.
 
 ## Telemetry
-—
+See DR-051 and SYS-M7.
 
 ## Test plan
-- —
+- See DR-051 and SYS-M7 test plans.
 
 ## Out of scope
-—
+Everything in DR-051 / SYS-M7, which replace this story.
 
 ## Status
 ➡️ Replaced — DR-051 contracts + SYS-M7 Case Files

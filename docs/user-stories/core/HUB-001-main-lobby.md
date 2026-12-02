@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 06 Hub & lobby | Lead | 2 | P0 | ✅ Built | — | — |
+| 06 Hub & lobby | Lead | 2 | P0 | 🟡 Partly built | — | — |
 
 ## Story
 As **a player**, I want **an attractive lobby with my avatar and party on a night rooftop**, so that **the game feels premium from the first screen**.
@@ -28,7 +28,7 @@ First impression and the home screen people see daily.
 | Offline | Offline modes only |
 
 ## Safety, privacy & owner rules
-- —
+- No other players' personal data shown in the lobby; party avatars only for party members.
 
 ## Tech notes
 - `game/scenes/boot/boot.gd`, `lobby_backdrop.gd`.
@@ -43,4 +43,4 @@ Lobby load time.
 Hideout as lobby (DR-010).
 
 ## Status
-✅ Built — #53
+🟡 Partly built — Built: night rooftop lobby with my avatar, PLAY + mode, People/Look/Profile/Alerts, Store and Party buttons (#53, #74, #77). Missing: party members' avatars on the rooftop and the phone entry (PHN-001).

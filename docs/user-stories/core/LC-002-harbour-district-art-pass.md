@@ -43,4 +43,4 @@ Frame time per sector.
 New districts (SYS-W4).
 
 ## Status
-🟡 Partly built — Docks hero block #193 (R3); rest of the map to do (SYS-W4). Docks hero block done (#193); other sectors to do.
+🟡 Partly built — Built: Docks hero block (#193, R3). Missing: the other Harbour sectors (SYS-W4).

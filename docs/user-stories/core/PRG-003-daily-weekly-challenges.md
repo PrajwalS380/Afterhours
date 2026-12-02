@@ -16,10 +16,10 @@ Session goals.
 3. 200 coins/day cap; reset at midnight IST.
 
 ## Acceptance criteria
-- **AC1:** Counts as listed.
-- **AC2:** Rerolls.
-- **AC3:** Never require social actions.
-- **AC4:** Caps enforced.
+- **AC1:** Players get 3 daily and 5 weekly challenges.
+- **AC2:** Each challenge can be rerolled.
+- **AC3:** No challenge asks for social actions.
+- **AC4:** Coins from challenges stop at 200 per day.
 
 ## Edge cases
 | Case | Handling |
@@ -41,7 +41,7 @@ Completion rates.
 - `test_challenges.gd`.
 
 ## Out of scope
-—
+Crew challenges (CRW-004).
 
 ## Status
 ✅ Built — #96

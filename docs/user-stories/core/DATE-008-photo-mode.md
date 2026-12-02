@@ -15,10 +15,10 @@ Memories.
 2. Saved to the Memory Book only if both allow.
 
 ## Acceptance criteria
-- **AC1:** Poses, filters.
-- **AC2:** Both must allow saving.
-- **AC3:** Stored privately.
-- **AC4:** Deleted on removal.
+- **AC1:** Photo mode offers poses and filters.
+- **AC2:** A photo is saved only if both partners agree.
+- **AC3:** Saved photos are visible only to the pair.
+- **AC4:** Photos are deleted when the connection is removed.
 
 ## Edge cases
 | Case | Handling |
@@ -34,13 +34,13 @@ Memories.
 - Photo mode; `memories.ts`.
 
 ## Telemetry
-—
+Photos taken per date; share where both allow saving.
 
 ## Test plan
-- —
+- Both-consent rule test; deletion on removal test.
 
 ## Out of scope
-—
+Sharing photos outside the game.
 
 ## Status
 ⬜ Not started — Stage 4

@@ -15,10 +15,10 @@ Control.
 2. Silent notifications; date invites refused in quiet hours.
 
 ## Acceptance criteria
-- **AC1:** Three controls.
-- **AC2:** `socCallAllowed` check for calls.
-- **AC3:** Quiet hours timezone-aware.
-- **AC4:** Saved on the server.
+- **AC1:** Players can switch all calls off, switch calls off per contact, or set quiet hours.
+- **AC2:** `socCallAllowed` is checked before every call.
+- **AC3:** Quiet hours use the player's own time zone and can cross midnight.
+- **AC4:** Settings are saved on the server.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Control.
 - `server/src/social/dnd.ts`.
 
 ## Telemetry
-—
+Share of players using quiet hours / calls off.
 
 ## Test plan
 - `test_dnd.gd`.
 
 ## Out of scope
-—
+Push delivery (PHN-009).
 
 ## Status
-🟡 Partly built — do-not-disturb #98; no calls yet. DND done; calls not built.
+🟡 Partly built — Built: do-not-disturb and quiet hours (#98). Missing: call controls (calls not built).

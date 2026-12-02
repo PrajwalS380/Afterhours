@@ -15,10 +15,10 @@ Shared history builds connection.
 2. Visible only to the two players.
 
 ## Acceptance criteria
-- **AC1:** Shared matches listed.
-- **AC2:** Only the pair sees it.
-- **AC3:** Highlights included.
-- **AC4:** Removed when the connection ends.
+- **AC1:** Shared matches between a connected pair are listed.
+- **AC2:** Only the two players can see them.
+- **AC3:** Each shared match shows a highlight.
+- **AC4:** The list disappears when the connection is removed.
 
 ## Edge cases
 | Case | Handling |
@@ -42,4 +42,4 @@ Views.
 Shared Memory Book for partners (DR-077).
 
 ## Status
-🟡 Partly built — recently played #45, Memory Book #95
+🟡 Partly built — Built: shared matches between a connected pair in the Memory Book (#95). Missing: match highlights.

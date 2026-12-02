@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 03 Safety & moderation | Lead (app) + Agent B (server) | 2 | P0 | ✅ Built | — | D-45 |
+| 03 Safety & moderation | Lead (app) + Agent B (server) | 2 | P0 | 🟡 Partly built | — | D-45 |
 
 ## Story
 As **a player**, I want **to mute someone's text or voice**, so that **I can keep playing without hearing them**.
@@ -43,4 +43,4 @@ Mutes per match.
 Block (SAF-001).
 
 ## Status
-✅ Built — #30
+🟡 Partly built — Built: server mute list (#30); muted senders don't count as unread. Missing: mute buttons in the app (scoreboard, chat, player card).

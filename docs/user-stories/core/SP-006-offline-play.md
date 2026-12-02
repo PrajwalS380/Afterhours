@@ -15,10 +15,10 @@ India has patchy networks.
 2. No rewards granted offline.
 
 ## Acceptance criteria
-- **AC1:** Works offline.
-- **AC2:** No rewards offline.
-- **AC3:** Clear offline badge.
-- **AC4:** No crash when the network drops.
+- **AC1:** Training, Bot Practice and LAST CALL vs bots work with no network.
+- **AC2:** No rewards are given for offline play.
+- **AC3:** The lobby shows clearly when the game is offline.
+- **AC4:** Losing the network never crashes the game.
 
 ## Edge cases
 | Case | Handling |
@@ -27,7 +27,7 @@ India has patchy networks.
 | Settings change offline | Synced later |
 
 ## Safety, privacy & owner rules
-- —
+- No personal data involved; settings stay on the phone or in the player's own account.
 
 ## Tech notes
 - `boot.gd` offline paths.
@@ -39,7 +39,7 @@ Offline sessions.
 - Offline test.
 
 ## Out of scope
-—
+Offline Case Files (SYS-M7 AC6).
 
 ## Status
-🟡 Partly built — Training, Bot Practice and LAST CALL vs bots work offline
+🟡 Partly built — Built: Training, Bot Practice and LAST CALL vs bots run without network; lobby shows "Offline" (#8, #10, #12). Missing: a clear rule and test that no rewards are granted offline.

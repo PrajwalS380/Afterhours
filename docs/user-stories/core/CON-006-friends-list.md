@@ -15,10 +15,10 @@ Retention through friends.
 2. Invite to party; remove/block.
 
 ## Acceptance criteria
-- **AC1:** Status per privacy.
-- **AC2:** Chemistry %.
-- **AC3:** Party invite.
-- **AC4:** Remove/block.
+- **AC1:** Each connection shows online status as their privacy allows.
+- **AC2:** Each connection shows Chemistry %.
+- **AC3:** A connection can be invited to a party from the list.
+- **AC4:** A connection can be removed or blocked from the list.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Retention through friends.
 - `connections.ts`, `connections_screen.gd`.
 
 ## Telemetry
-—
+Friends online when a player opens the list; invites sent from the list.
 
 ## Test plan
 - `test_people_screens.gd`.
 
 ## Out of scope
-—
+Group chats; partner status (DR-077).
 
 ## Status
 ✅ Built — #45

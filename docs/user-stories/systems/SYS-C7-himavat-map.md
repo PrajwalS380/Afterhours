@@ -28,6 +28,7 @@ The Crossing (DR-025…027) happens here. It's the first map outside Kalapur and
 | Case | Handling |
 |---|---|
 | Player falls off the map edge | Kill volume + respawn at the last camp |
+| Free assets don't cover a needed piece (monastery, rope bridge) | Built from simple text-authored meshes, or listed for paid art with a price (D-02) |
 
 ## Safety, privacy & owner rules
 Fictional range; no real religious site used as a battleground.

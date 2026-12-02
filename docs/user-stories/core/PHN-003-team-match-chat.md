@@ -16,10 +16,10 @@ Coordination beyond pings.
 3. Mutable.
 
 ## Acceptance criteria
-- **AC1:** Team channel.
-- **AC2:** Mutable.
-- **AC3:** Filtered.
-- **AC4:** Off by default until enabled.
+- **AC1:** A team chat channel exists in matches when switched on.
+- **AC2:** Each player can mute others in team chat.
+- **AC3:** Team chat uses the same filters as other chat.
+- **AC4:** It is off by default until the owner switches it on.
 
 ## Edge cases
 | Case | Handling |
@@ -34,7 +34,7 @@ Coordination beyond pings.
 - `server/src/social/chat.ts`, `net_protocol.gd`.
 
 ## Telemetry
-—
+Team chat messages per match when enabled; reports from team chat.
 
 ## Test plan
 - Server tests.
@@ -43,4 +43,4 @@ Coordination beyond pings.
 Voice (FUT-009).
 
 ## Status
-🟡 Partly built — preset match chat + pings #26. Presets + pings done; free chat off.
+🟡 Partly built — Built: preset phrases + pings (#26). Missing: free team chat (rule ready, switched off).

@@ -34,7 +34,7 @@ Movement is the core feel of a shooter.
 - `game/actors/player_body.gd`, `game/sim/movement_tuning.gd`.
 
 ## Telemetry
-—
+Time spent in each movement state per match; vault/mantle failures (blocked attempts); stuck reports per map spot.
 
 ## Test plan
 - `test_movement.gd`, `test_movement_advanced.gd`.
@@ -43,4 +43,4 @@ Movement is the core feel of a shooter.
 Climbing (DR-025), wall-run (DR-045).
 
 ## Status
-🟡 Partly built — all except ladders and real animations (#8, #19). Ladders and real animations remain.
+🟡 Partly built — Built: walk, sprint, crouch, prone, jump, slide, vault/mantle (#8, #19). Missing: ladders and real animations.

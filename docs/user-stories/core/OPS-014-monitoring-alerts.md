@@ -24,8 +24,8 @@ The owner can't watch dashboards; problems must come to the phone.
 ## Edge cases
 | Case | Handling |
 |---|---|
-| False alarm during deploy | Deploy window muted |
-| Alert service down | Daily summary still sent |
+| False alarm during deploy | Expected and short (a deploy takes under 4 minutes); the alert clears itself when the check passes |
+| Alert service down | The admin status RPC in mod tools still shows server health |
 
 ## Safety, privacy & owner rules
 - Admin-only access (AH_ADMIN_IDS).

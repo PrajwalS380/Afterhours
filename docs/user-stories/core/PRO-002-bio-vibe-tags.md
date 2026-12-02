@@ -42,4 +42,4 @@ Bio fill rate.
 Photos (TRU-007).
 
 ## Status
-🟡 Partly built — profile and discovery fields #94. Vibe tags done; bio not yet.
+🟡 Partly built — Built: vibe tags (#94). Missing: the 150-character bio.

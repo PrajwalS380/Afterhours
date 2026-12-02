@@ -17,10 +17,10 @@ Social deduction.
 2. Sabotage tasks; accusation vote.
 
 ## Acceptance criteria
-- **AC1:** Secret role.
-- **AC2:** Sabotage tasks.
-- **AC3:** Vote.
-- **AC4:** Never touches dating data.
+- **AC1:** Exactly one player per squad is secretly given the traitor role.
+- **AC2:** The traitor gets sabotage tasks; completed tasks are logged as evidence.
+- **AC3:** The squad can call one accusation vote per match.
+- **AC4:** The role never uses or reveals any dating or partner data.
 
 ## Edge cases
 | Case | Handling |
@@ -36,13 +36,13 @@ Social deduction.
 - Replaced by the Insider stories DR-064 … DR-066.
 
 ## Telemetry
-—
+See DR-064 … DR-066.
 
 ## Test plan
-- —
+- See the DR-064 … DR-066 test plan.
 
 ## Out of scope
-—
+Everything in DR-064 … DR-066, which replaces this story.
 
 ## Status
 ➡️ Replaced — DR-064 … DR-066 Insider

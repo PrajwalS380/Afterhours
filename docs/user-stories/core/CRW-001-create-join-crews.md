@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 17 Crews | Lead (app) + Agent B (server) | 4 | P1 | ✅ Built | — | D-125 |
+| 17 Crews | Lead (app) + Agent B (server) | 4 | P1 | 🟡 Partly built | — | D-125 |
 
 ## Story
 As **a player**, I want **to create or join a crew**, so that **I have a regular group**.
@@ -16,10 +16,10 @@ Crews drive retention.
 3. Up to 30 members.
 
 ## Acceptance criteria
-- **AC1:** 30 max.
-- **AC2:** Three join modes.
-- **AC3:** Filtered name.
-- **AC4:** Blocked players can't be in the same crew.
+- **AC1:** A crew has at most 30 members.
+- **AC2:** The leader can set join to open, request or invite-only.
+- **AC3:** Crew names and emblems pass text safety.
+- **AC4:** A join is refused if the player and any member have blocked each other.
 
 ## Edge cases
 | Case | Handling |
@@ -43,4 +43,4 @@ Crew sizes.
 Crew offers (DR-014).
 
 ## Status
-✅ Built — #68, #78
+🟡 Partly built — Built: create/join, open/request/invite-only, 30 members, filtered names (#68, #78); blocked members' chat hidden. Missing: refusing a join when the player and a member have blocked each other (AC4).

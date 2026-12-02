@@ -10,8 +10,8 @@ Each story is a full file in [core/](core/) (same template as the Drift stories:
 | [ACC-004](core/ACC-004-18-gate.md) | 18+ gate | P0 | 2 | ✅ |
 | [ACC-005](core/ACC-005-consent-terms.md) | Consent & terms | P0 | 2 | ✅ |
 | [ACC-006](core/ACC-006-username.md) | Username | P0 | 2 | ✅ |
-| [ACC-007](core/ACC-007-onboarding-flow.md) | Onboarding flow | P0 | 2 | ✅ |
+| [ACC-007](core/ACC-007-onboarding-flow.md) | Onboarding flow | P0 | 2 | 🟡 |
 | [ACC-008](core/ACC-008-account-security.md) | Account security | P1 | 3 | 🟡 |
-| [ACC-009](core/ACC-009-delete-account.md) | Delete account | P0 | 3 | ✅ |
+| [ACC-009](core/ACC-009-delete-account.md) | Delete account | P0 | 3 | 🟡 |
 | [ACC-010](core/ACC-010-data-export.md) | Data export | P2 | 5 | ✅ |
 | [ACC-011](core/ACC-011-language-selection.md) | Language selection | P1 | 5 | ✅ |

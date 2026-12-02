@@ -15,10 +15,10 @@ Low-drama exits.
 2. Quiet and mutual; Reveal level and chat reset; 30-day wait for re-request.
 
 ## Acceptance criteria
-- **AC1:** No notification.
-- **AC2:** Reveal + chat reset.
-- **AC3:** 30-day wait.
-- **AC4:** Mutual.
+- **AC1:** The removed person gets no notification.
+- **AC2:** Removal resets the reveal level, shared numbers and chat for both.
+- **AC3:** The removed player can't send a new request for 30 days.
+- **AC4:** Both sides lose the connection at the same time.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Low-drama exits.
 - `connections.ts`, `reveal.ts`.
 
 ## Telemetry
-—
+Removals per week; time from connection to removal (aggregated).
 
 ## Test plan
 - Server tests.
 
 ## Out of scope
-—
+Partner endings (DR-078).
 
 ## Status
 ✅ Built — #45

@@ -43,4 +43,4 @@ Pool sizes (aggregated).
 Dating gate (SAF-008).
 
 ## Status
-🟡 Partly built — discovery preferences #94. Server done; dating needs SAF-008.
+🟡 Partly built — Built: server preferences and two-way match (#94). Missing: dating gate, which needs SAF-008.

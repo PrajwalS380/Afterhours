@@ -16,16 +16,16 @@ Progress keeps people coming back.
 3. Results show XP earned and "Level up!"; level next to my name in the lobby.
 
 ## Acceptance criteria
-- **AC1:** XP only from verified match reports.
-- **AC2:** Level curve as data.
-- **AC3:** Level-up screen.
-- **AC4:** Level visible in lobby and profile.
+- **AC1:** XP comes only from verified match reports.
+- **AC2:** The level curve is data on the server.
+- **AC3:** A "Level up!" screen appears after a level is reached.
+- **AC4:** The level shows in the lobby and on the profile.
 
 ## Edge cases
 | Case | Handling |
 |---|---|
 | Report retried | Idempotent |
-| Bot match | Capped XP (SP-005) |
+| Bot or offline match | No XP until the bot-mode caps exist (SP-005) |
 
 ## Safety, privacy & owner rules
 - Never pay-to-win; no gambling or random paid rewards (D-93); coins never cash out.

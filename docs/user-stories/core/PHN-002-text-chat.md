@@ -16,10 +16,10 @@ Connections need conversation.
 3. Messages kept 180 days.
 
 ## Acceptance criteria
-- **AC1:** Delivery/read status.
-- **AC2:** Filters applied.
-- **AC3:** Scam banner + report.
-- **AC4:** Retention 180 days.
+- **AC1:** Messages show "Seen" when read.
+- **AC2:** The reader's filter, contact shield and scam warning are applied.
+- **AC3:** A scam warning banner has a one-tap report.
+- **AC4:** Messages are kept for 180 days.
 
 ## Edge cases
 | Case | Handling |

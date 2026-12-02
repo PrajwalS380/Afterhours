@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 09 LAST CALL | Lead | 1 | P1 | ✅ Built | — | T-23 |
+| 09 LAST CALL | Lead | 1 | P1 | 🟡 Partly built | — | T-23 |
 
 ## Story
 As **the designer**, I want **all tuning values in data files**, so that **balance changes need no code**.
@@ -15,10 +15,10 @@ Fast tuning.
 2. Server can load new values for the next match.
 
 ## Acceptance criteria
-- **AC1:** All tuning in data.
-- **AC2:** No magic numbers in rules code.
-- **AC3:** Next-match reload.
-- **AC4:** Sim reports results after changes.
+- **AC1:** Weapons, loot tables and timers are all in data files.
+- **AC2:** The rules code contains no tuning numbers.
+- **AC3:** A game server can load new tuning values for its next match without a new build.
+- **AC4:** The CI sim prints extraction and wipe rates after a change.
 
 ## Edge cases
 | Case | Handling |
@@ -27,13 +27,13 @@ Fast tuning.
 | Mismatch client/server | Version check |
 
 ## Safety, privacy & owner rules
-- —
+- Tuning can never add paid advantages (ECO-006).
 
 ## Tech notes
 - `game/modes/last_call/last_call_config.gd`, `game/data/`.
 
 ## Telemetry
-—
+Sim results per tuning change (extraction rate, wipe rate, TTK).
 
 ## Test plan
 - Sim in CI.
@@ -42,4 +42,4 @@ Fast tuning.
 Remote config (LIVE-004).
 
 ## Status
-✅ Built — `last_call_config.gd` (T-23)
+🟡 Partly built — Built: all tuning in `last_call_config.gd` and `.tres` data, checked by the sim (T-23). Missing: loading new values for the next match without a new build (needs remote config, LIVE-004).

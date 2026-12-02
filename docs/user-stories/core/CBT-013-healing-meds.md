@@ -15,10 +15,10 @@ Pacing and decisions.
 2. Carry limits.
 
 ## Acceptance criteria
-- **AC1:** Three meds.
-- **AC2:** Interruptible.
-- **AC3:** Carry limits.
-- **AC4:** Server-authoritative.
+- **AC1:** Bandage, medkit and adrenaline can be found and used.
+- **AC2:** Moving fast or firing cancels using a med.
+- **AC3:** Each med has a carry limit from data.
+- **AC4:** Healing amounts are decided by the server.
 
 ## Edge cases
 | Case | Handling |
@@ -39,7 +39,7 @@ Med use.
 - `test_items.gd`.
 
 ## Out of scope
-—
+Medic life skills and field surgery (DR-020, DR-027).
 
 ## Status
 ✅ Built — #11

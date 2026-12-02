@@ -15,10 +15,10 @@ Faces without expressions look dead up close.
 2. Driven by emotes and avatar video calls.
 
 ## Acceptance criteria
-- **AC1:** Five expressions.
-- **AC2:** Used in emotes and Afterparty.
-- **AC3:** Low tier keeps 2 expressions.
-- **AC4:** No uncanny extremes.
+- **AC1:** Smile, laugh, surprise, sad and wink can be shown by the avatar.
+- **AC2:** Emotes in the Afterparty trigger the matching expression.
+- **AC3:** On the Low tier at least smile and laugh still work.
+- **AC4:** Screenshot review finds no distorted or uncanny faces at full strength.
 
 ## Edge cases
 | Case | Handling |
@@ -27,13 +27,13 @@ Faces without expressions look dead up close.
 | Low tier | Reduced set |
 
 ## Safety, privacy & owner rules
-- —
+- No exaggerated mocking expressions toward downed players (same rule as emotes).
 
 ## Tech notes
 - Shape keys on the head (SYS-W15).
 
 ## Telemetry
-—
+Expression use per emote.
 
 ## Test plan
 - Render tests.

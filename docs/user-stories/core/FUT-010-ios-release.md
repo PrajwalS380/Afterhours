@@ -16,10 +16,10 @@ Reach.
 3. Sign in with Apple.
 
 ## Acceptance criteria
-- **AC1:** Cost approved.
-- **AC2:** CI builds.
-- **AC3:** Feature parity.
-- **AC4:** Cross-play.
+- **AC1:** The Apple developer cost is approved before work starts.
+- **AC2:** CI builds an iOS version.
+- **AC3:** Every feature on Android works on iOS.
+- **AC4:** iOS and Android players play together.
 
 ## Edge cases
 | Case | Handling |
@@ -35,13 +35,13 @@ Reach.
 - macOS runners; iOS export preset.
 
 ## Telemetry
-—
+iOS installs, crashes, cross-play matches.
 
 ## Test plan
 - iOS CI build.
 
 ## Out of scope
-—
+Mac or PC versions.
 
 ## Status
 ⬜ Not started — Stage 6

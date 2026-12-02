@@ -15,10 +15,10 @@ Comfort and ratings.
 2. No dismemberment at any setting.
 
 ## Acceptance criteria
-- **AC1:** Setting exists when blood exists.
-- **AC2:** No dismemberment.
-- **AC3:** Reduced removes decals and sprays.
-- **AC4:** Default Normal (18+).
+- **AC1:** When the first blood effect is added, a Normal / Reduced setting is added with it.
+- **AC2:** No setting ever shows dismemberment or gore.
+- **AC3:** Reduced removes blood decals and sprays.
+- **AC4:** Normal is the default.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Comfort and ratings.
 - `game/fx/`.
 
 ## Telemetry
-—
+Setting split Normal / Reduced.
 
 ## Test plan
 - Setting test.
 
 ## Out of scope
-—
+Dismemberment and gore (never).
 
 ## Status
-⬜ Not started — blood setting not built. No blood exists yet.
+⬜ Not started — Not needed yet: the game has no blood. Build the setting together with the first blood effect.

@@ -16,10 +16,10 @@ One bad disk or mistake must never wipe accounts.
 3. A monthly restore test is documented.
 
 ## Acceptance criteria
-- **AC1:** Backups encrypted before upload.
-- **AC2:** Retention 14 daily + 8 weekly.
-- **AC3:** Restore tested in CI.
-- **AC4:** Keys never printed.
+- **AC1:** Backups are encrypted before they leave the server.
+- **AC2:** 14 daily and 8 weekly backups are kept.
+- **AC3:** CI restores a backup and checks it works.
+- **AC4:** Encryption keys are never printed in logs.
 
 ## Edge cases
 | Case | Handling |

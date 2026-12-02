@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 16 Economy & store | Agent B | 4 | P0 | ✅ Built | — | D-124 |
+| 16 Economy & store | Agent B | 4 | P0 | 🟡 Partly built | — | D-124 |
 
 ## Story
 As **a player**, I want **to earn coins from play, logins and events**, so that **I can get cosmetics without paying**.
@@ -15,10 +15,10 @@ Free players must progress.
 2. Caps in data.
 
 ## Acceptance criteria
-- **AC1:** Sources and caps as data.
-- **AC2:** Single-player caps.
-- **AC3:** Visible caps.
-- **AC4:** No social-action rewards.
+- **AC1:** Coin sources and caps are data, changeable without an app update.
+- **AC2:** Single-player modes have their own caps (SP-005).
+- **AC3:** The player can see how much of today's cap is left.
+- **AC4:** No coins are given for social actions.
 
 ## Edge cases
 | Case | Handling |
@@ -39,7 +39,7 @@ Coins earned.
 - Server tests.
 
 ## Out of scope
-—
+Buying coins (ECO-003); World money (SYS-W10).
 
 ## Status
-✅ Built — challenges #96
+🟡 Partly built — Built: match coins (150/day cap), daily claim, challenges and event rewards (#67, #96, #100). Missing: caps for single-player modes (SP-005).

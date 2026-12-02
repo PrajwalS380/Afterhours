@@ -16,31 +16,31 @@ India-first, multi-language.
 3. CI checks extraction is committed.
 
 ## Acceptance criteria
-- **AC1:** No hard-coded strings.
-- **AC2:** Devanagari support.
-- **AC3:** CI check.
-- **AC4:** `%` text translatable.
+- **AC1:** Every on-screen string goes through translation.
+- **AC2:** Devanagari text displays correctly.
+- **AC3:** CI fails if translations aren't re-extracted.
+- **AC4:** Text with numbers or names can be translated.
 
 ## Edge cases
 | Case | Handling |
 |---|---|
-| New text without tr() | CI fails |
+| New text not extracted | CI fails (translations must be re-extracted and committed) |
 | Missing Hindi | English fallback |
 
 ## Safety, privacy & owner rules
-- —
+- Translations never change safety wording without review.
 
 ## Tech notes
 - `tools/i18n/extract.py`, `translations/`.
 
 ## Telemetry
-—
+Missing-translation count per release (build check).
 
 ## Test plan
 - `test_localization.gd`.
 
 ## Out of scope
-—
+Translating player-written text.
 
 ## Status
 ✅ Built — #114, #117, #124

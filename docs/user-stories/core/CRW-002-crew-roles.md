@@ -15,10 +15,10 @@ Management.
 2. Leadership transfer.
 
 ## Acceptance criteria
-- **AC1:** Three roles.
-- **AC2:** Permissions enforced.
-- **AC3:** Transfer.
-- **AC4:** Logged.
+- **AC1:** Every member is a leader, officer or member.
+- **AC2:** Only leaders and officers can invite, kick or edit the crew.
+- **AC3:** The leader can hand leadership to another member.
+- **AC4:** Role changes and kicks are logged.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,13 @@ Management.
 - `crews.ts`.
 
 ## Telemetry
-—
+Role changes and kicks per crew per week.
 
 ## Test plan
 - Server tests.
 
 ## Out of scope
-—
+Crew wars and treaties (DR-053).
 
 ## Status
 ✅ Built — #68, #78

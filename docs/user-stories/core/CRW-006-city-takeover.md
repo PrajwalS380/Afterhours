@@ -17,10 +17,10 @@ Long-term goals.
 2. Season rewards.
 
 ## Acceptance criteria
-- **AC1:** Map.
-- **AC2:** Results-driven.
-- **AC3:** Season rewards.
-- **AC4:** Fair limits.
+- **AC1:** A season territory map shows which crew holds each district.
+- **AC2:** District control changes only from verified match results.
+- **AC3:** Season-end rewards are cosmetic and go to the holding crews.
+- **AC4:** Limits stop one crew holding more than a set share of districts.
 
 ## Edge cases
 | Case | Handling |
@@ -35,13 +35,13 @@ Long-term goals.
 - Replaced by SYS-W7 turf and DR-029 claims.
 
 ## Telemetry
-—
+See SYS-W7 and DR-029.
 
 ## Test plan
-- —
+- See SYS-W7 and DR-029 test plans.
 
 ## Out of scope
-—
+Everything in SYS-W7 / DR-029, which replace this story.
 
 ## Status
 ➡️ Replaced — SYS-W7 turf + DR-029

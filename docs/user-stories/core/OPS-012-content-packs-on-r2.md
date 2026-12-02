@@ -17,11 +17,11 @@ Indian players often have limited storage and data; a big first download loses t
 4. Packs are hosted on a free/cheap object store (R2) after owner approval.
 
 ## Acceptance criteria
-- **AC1:** Base APK under 150 MB.
-- **AC2:** Manifest versioned; checksums verified.
-- **AC3:** Resume after interruption.
-- **AC4:** Wi-Fi-only option.
-- **AC5:** Hosting cost approved before launch (D-02).
+- **AC1:** The base APK is under 150 MB.
+- **AC2:** Each pack has a version and checksum in a manifest; a pack with a wrong checksum is never used.
+- **AC3:** An interrupted download resumes where it stopped.
+- **AC4:** Big packs download only on Wi-Fi unless the player changes it.
+- **AC5:** Hosting cost is approved before launch (D-02).
 
 ## Edge cases
 | Case | Handling |

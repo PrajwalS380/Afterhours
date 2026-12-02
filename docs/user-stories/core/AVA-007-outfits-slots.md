@@ -16,10 +16,10 @@ Outfits are the main cosmetic and identity tool.
 3. Server validates owned items in the recipe.
 
 ## Acceptance criteria
-- **AC1:** All slots work together without clipping on supported bodies.
-- **AC2:** Starter wardrobe free.
-- **AC3:** Owned-items validation server-side.
-- **AC4:** Fictional brands only.
+- **AC1:** Tops, bottoms, shoes, jackets, headwear, glasses and accessories can be worn together without visible clipping on every supported body.
+- **AC2:** New players own a free starter wardrobe of at least one item per slot.
+- **AC3:** The server rejects a recipe that uses an item the player doesn't own.
+- **AC4:** No item shows a real brand name or logo.
 
 ## Edge cases
 | Case | Handling |
@@ -44,4 +44,4 @@ Item use.
 Loadouts (AVA-008).
 
 ## Status
-🟡 Partly built — cosmetic outfits in the store #74. Cosmetic outfits in the store exist; real modular clothes come with SYS-W15.
+🟡 Partly built — Built: cosmetic outfits in the store (#74). Missing: real modular clothes on the shared skeleton (SYS-W15).

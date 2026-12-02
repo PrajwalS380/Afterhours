@@ -16,10 +16,10 @@ Coordination.
 3. Off by default for strangers.
 
 ## Acceptance criteria
-- **AC1:** Squad voice.
-- **AC2:** Mute per player.
-- **AC3:** Off by default with strangers.
-- **AC4:** Report voice.
+- **AC1:** Squads can talk by voice during matches.
+- **AC2:** Each player can mute any other player.
+- **AC3:** Voice with strangers is off unless the player turns it on.
+- **AC4:** Voice abuse can be reported from the scoreboard.
 
 ## Edge cases
 | Case | Handling |
@@ -42,7 +42,7 @@ Voice use.
 - Voice smoke.
 
 ## Out of scope
-—
+Voice with strangers by default; recordings (never).
 
 ## Status
 ⬜ Not started — Stage 6

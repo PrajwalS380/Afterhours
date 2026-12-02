@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 01 Platform & DevOps | Lead | 0 | P0 | ✅ Built | OPS-006 | T-18 |
+| 01 Platform & DevOps | Lead | 0 | P0 | 🟡 Partly built | OPS-006 | T-18 |
 
 ## Story
 As **the owner**, I want **merging to `main` to deploy to the dev server, with automatic rollback**, so that **I never deploy by hand and a bad release fixes itself**.
@@ -45,4 +45,4 @@ Deploy success/rollback count.
 Production environment (OPS-015).
 
 ## Status
-✅ Built — #5; used once the dev server is live
+🟡 Partly built — #5: deploy, verify, auto-rollback and manual rollback built. Not built: AC3, a deploy still restarts game servers without waiting for running matches to end (drain).

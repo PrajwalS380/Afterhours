@@ -53,7 +53,7 @@ rivals, and give PvE fights for players who want a break from PvP, without becom
 - D-94: squads create action; no passive PvE grind loops (caps).
 
 ## Tech notes
-- **Game (Lead):** `game/bots/squad_coordinator.gd`, new BotBrain behaviours, cover markers in maps, suppression
+- **Game (Lead):** `game/ai/squad_coordinator.gd`, new BotBrain behaviours, cover markers in maps, suppression
   effect in the weapon system.
 - **Tuning:** `squad_config.gd` with per-type parameters; tested in `bot_sim.tscn`.
 

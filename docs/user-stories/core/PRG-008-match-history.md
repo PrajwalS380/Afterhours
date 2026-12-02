@@ -16,10 +16,10 @@ Self-improvement.
 3. Older pages.
 
 ## Acceptance criteria
-- **AC1:** 50 matches.
-- **AC2:** Privacy-aware.
-- **AC3:** Teammates tappable.
-- **AC4:** From profile and cards.
+- **AC1:** The last 50 matches are listed with stats.
+- **AC2:** Partners are shown as their privacy allows.
+- **AC3:** Tapping a teammate opens their card.
+- **AC4:** History opens from my profile and from player cards.
 
 ## Edge cases
 | Case | Handling |
@@ -34,13 +34,13 @@ Self-improvement.
 - `progress.ts` (`match_history`), `match_history_screen.gd`.
 
 ## Telemetry
-—
+History opens; teammate taps.
 
 ## Test plan
 - `test_match_history.gd`.
 
 ## Out of scope
-—
+Replays.
 
 ## Status
 ✅ Built — #56, #61

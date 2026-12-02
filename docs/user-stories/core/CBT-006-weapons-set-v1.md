@@ -15,10 +15,10 @@ Variety and realism.
 2. Each with recoil, fire rate, falloff, reload, ADS.
 
 ## Acceptance criteria
-- **AC1:** All five.
-- **AC2:** Fictional names only.
-- **AC3:** Data-driven stats.
-- **AC4:** Distinct roles.
+- **AC1:** Vesper 9, Mamba, Kestrel AR, Longshot and Breaker are all in the game.
+- **AC2:** No weapon uses a real firearm name or trademark.
+- **AC3:** Every weapon stat (damage, fire rate, recoil, reload, falloff) comes from its `.tres` file.
+- **AC4:** Each weapon has a clear role (sidearm, SMG, AR, marksman, shotgun) shown by its stats.
 
 ## Edge cases
 | Case | Handling |

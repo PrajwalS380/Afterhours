@@ -4,7 +4,7 @@
 |---|---|---|---|---|---|
 | 4 — The live city | Lead | A (hideout, Clue Hunt) → B (Worlds) | P0 | DR-009, DR-011 (World cards), DR-012 (Kalapur Times), Clue Hunt M4, matchmaking queue T-38 (built), Afterparty (built) | D-68, D-65, D-94 |
 
-> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Stage A cut:** the hideout works offline from a local save; its first live job is a **Clue Hunt** (SYS-M4) through the existing queue. Choosing a World (DR-011) and the Kalapur Times (DR-012) arrive in Stage B, when the World service (W1) is approved; until then the window shows recent Clue Hunt results instead of the live city.
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Stage A cut:** the hideout works offline from a local save; its first live job is a **Clue Hunt** (SYS-M4) through the existing queue. Choosing a World (DR-011), the Kalapur Times (DR-012) and server-stored lives (DR-020; the first-life choice is kept locally until then) arrive in Stage B, when the World service (W1) is approved; until then the window shows recent Clue Hunt results instead of the live city.
 
 ## Story
 As a **player starting my second night**, I want **a hideout room that is my menu, a first life (crew, police or

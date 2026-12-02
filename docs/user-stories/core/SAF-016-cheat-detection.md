@@ -44,4 +44,4 @@ Flags, confirmed cheats.
 Kernel anti-cheat.
 
 ## Status
-🟡 Partly built — server authority (T-26), vouch/Chemistry abuse checks #115; no cheat detector yet. Server authority done; flags not yet.
+🟡 Partly built — Built: server authority (T-26), vouch/Chemistry abuse checks (#115). Missing: cheat flags.

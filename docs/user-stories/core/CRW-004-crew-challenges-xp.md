@@ -15,10 +15,10 @@ Group goals.
 2. Weekly crew challenges from match stats.
 
 ## Acceptance criteria
-- **AC1:** Crew XP.
-- **AC2:** Levels.
-- **AC3:** Cosmetic rewards.
-- **AC4:** No social-action challenges.
+- **AC1:** Crews earn crew XP from members' match results.
+- **AC2:** Crew XP raises a crew level.
+- **AC3:** Weekly challenges give cosmetic rewards only.
+- **AC4:** No crew challenge asks for social actions.
 
 ## Edge cases
 | Case | Handling |
@@ -33,13 +33,14 @@ Group goals.
 - `crews.ts`, `challenges.ts`.
 
 ## Telemetry
-—
+Crew challenge completion; members contributing per challenge.
 
 ## Test plan
-- —
+- Server tests: crew XP from match reports, weekly reset, no social-action challenges.
+- Contribution kept when a member leaves.
 
 ## Out of scope
-—
+Crew bank and money (DR-018).
 
 ## Status
 ⬜ Not started — Stage 5

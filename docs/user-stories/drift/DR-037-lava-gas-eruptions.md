@@ -58,7 +58,7 @@ routes and fights; the tube maze creates the deadliest ambush terrain in the gam
 - D-65: full realism first; automatic fallback.
 
 ## Tech notes
-- **Game (Lead):** `game/hazards/lava.gd` (spline flows, damage volumes), gas volumes, ash storm rendering through
+- **Game (Lead):** `game/world/hazards/lava.gd` (spline flows, damage volumes), gas volumes, ash storm rendering through
   the weather client, tube maze maps with collapsible sections.
 - **Server:** seeded hazard schedules in the World service; reachability check at generation (shared with B's checker style).
 

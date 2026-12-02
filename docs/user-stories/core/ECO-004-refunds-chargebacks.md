@@ -15,10 +15,10 @@ Chargeback fraud.
 2. Coins reversed; negative balance blocks spending.
 
 ## Acceptance criteria
-- **AC1:** Notifications processed.
-- **AC2:** Reversal entries.
-- **AC3:** Negative balance blocks spending.
-- **AC4:** Logged.
+- **AC1:** Google Play refund notifications are processed by the server.
+- **AC2:** A refund removes the coins with a reversal entry.
+- **AC3:** A negative balance blocks spending until it is back to zero.
+- **AC4:** Every reversal is logged.
 
 ## Edge cases
 | Case | Handling |
@@ -39,7 +39,7 @@ Refunds.
 - Mock notification tests.
 
 ## Out of scope
-—
+Chargebacks on other stores (iOS later, FUT-010).
 
 ## Status
 ⬜ Not started — Stage 5
