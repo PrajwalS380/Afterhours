@@ -410,6 +410,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("staff_rate", rpcStaffRate);
   initializer.registerRpc("business_income_report", rpcBusinessIncomeReport);
   initializer.registerRpc("launder", rpcLaunder);
+  // DR-072: the economy monitor (world/econ_monitor.ts)
+  initializer.registerRpc("econ_dashboard", rpcEconDashboard);
+  initializer.registerRpc("econ_dials_set", rpcEconDialsSet);
+  initializer.registerRpc("econ_event", rpcEconEvent);
+  initializer.registerRpc("econ_rollback", rpcEconRollback);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
