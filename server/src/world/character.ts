@@ -167,6 +167,7 @@ function wldCharactersFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, 
       });
       v.gear = gear;
       v.reputation = Math.max(-1000, Math.min(1000, Number(v.reputation || 0) + rep));
+      lifeFromMatch(nk, v, ch.life_events, matchId, now);   // DR-020: life XP from the signed report
       v.lastSeen = now;
     } }]);
     if (ledgerRows.length > 0) {

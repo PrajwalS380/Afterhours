@@ -272,6 +272,9 @@ const SOC_MESSAGES: string[][] = [
   ["Your crew has opened 2 caches tonight.", "आपके क्रू ने आज रात 2 कैश खोल लिए हैं।", "Aapke crew ne aaj raat 2 cache khol liye hain."],
   ["That night isn't over yet.", "वह रात अभी खत्म नहीं हुई है।", "Woh raat abhi khatam nahi hui hai."],
   ["Not enough money.", "पर्याप्त पैसे नहीं हैं।", "Kaafi paise nahi hain."],
+  ["Finish your current job first.", "पहले अपना मौजूदा काम पूरा करें।", "Pehle apna current job poora karo."],
+  ["You can switch lives again next night.", "आप अगली रात फिर लाइफ़ बदल सकते हैं।", "Aap agli raat phir life badal sakte ho."],
+  ["Pick a life first.", "पहले एक लाइफ़ चुनें।", "Pehle ek life chuno."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
