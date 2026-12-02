@@ -70,9 +70,9 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 10 Al Sahra | DR-028 | Arrival in Al Sahra: desert, sandstorms, highways and the land rush on the ground | Lead | ✅ |
 | | DR-029 | The land rush: claims, holding and limits | Agent B | ⏳ |
 | | DR-030 | What carries over, and caravans between islands | Agent B | ⏳ |
-| 11 Two islands | DR-031 | Two islands, one World: travel and streaming regions | Lead | ⏳ |
+| 11 Two islands | DR-031 | Two islands, one World: travel, the mountain forts and streaming regions | Lead | ✅ |
 | | DR-032 | Elections and bounded powers | Agent B | ⏳ |
-| | DR-033 | Kalapur after the Drift: changed districts and legends | Lead | ⏳ |
+| | DR-033 | Kalapur after the Drift: changed districts and legends | Lead | ✅ |
 | 12 Late / return | DR-034 | "While you were gone" and the guided Crossing | Lead | ⏳ |
 | | DR-035 | Catch-up XP, newcomer protection and re-gear | Agent B | ⏳ |
 | | DR-036 | Mentorship | Agent B | ⏳ |
