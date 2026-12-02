@@ -373,4 +373,95 @@ clue, the boat ending, the Memory Book entry.
 **Open questions for the owner:** Meera as the first partner, someone else, or a choice (Meera or **Kabir**)?
 Length 10–12 min, or shorter? Keep the "skip if experienced" option?
 
-### Step 4 — The next night: entering the live city (designed below, D-68)
+### Step 4 — The next night: entering the live city (D-68, Open)
+
+**Goal:** from a guided story to the **live Kalapur** with real people — a World, a life, a partner and a first real
+fight, all in the first evening.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **8:00 PM — the city wakes** (~20 s) | Notification (only if allowed): *"Kalapur is awake."* A **"Kalapur Times" recap** of last night: who took which district, which clue was found where, who got wiped at LAST CALL. Real people did real things while you were away. |
+| ② | **Choose your World** (first time, ~30 s) | Three cards on a night map: **Recommended** (space, your level) · **Where your friends are** · **A new World** (opens soon, everyone equal). Each shows mystery progress ("Clues found: 4 of 12") and how busy it is. One character per World. |
+| ③ | **Your hideout** | A rented room above a tea stall is the home base — **the room is the menu**: phone on the bed (messages, crew, Memory Book, evidence board), wardrobe (look), window (live city map: fights, hunts, events now), door (go out). Meera texts: *"Find your own people. Try the docks."* |
+| ④ | **Choose your first life** (~1 min) | Three job-givers in the lane: a **crew fixer** (*"Need a shooter for a dock job"*), a **tired police inspector** (*"We're short-staffed"*), a **woman with a camera** (*"Someone's covering up the Mehra story"*) → crew criminal / police / press-detective. Switch any time; more lives unlock over the next nights. |
+| ⑤ | **First live job** (~15 min) | A **Clue Hunt** with real players via the existing queue: solo → fair pair (never someone who blocked you) or Meera as a bot partner after 20 s; parties go together. 6 duos, one clue, the blackout, LAST CALL. Holding the clue to the end adds it to **your World's** board and moves the World's progress. |
+| ⑥ | **People** | The **Afterparty** with the real players from the match: wave, react, vouch, **connect**; a shared Memory Book entry if both want it. The job-giver: *"Come back tomorrow, there's a bigger job."* |
+| ⑦ | **4:00 AM — the city sleeps** | A city-wide LAST CALL closes the night; the game says goodnight. Hideout, chat and crew planning stay available. |
+
+**Already built:** fair matchmaking + bot partners, parties, LAST CALL, Afterparty, connections, vouches, Memory Book,
+notifications, events/seasons, quiet hours. **New:** Worlds, the 8 PM–4 AM clock, the Kalapur Times, the hideout as
+the menu, job-givers and the first three lives, clues counting toward the World's mystery.
+**Open questions:** hideout-as-menu (plus a quick menu for fast players?); the three starting lives; the 8 PM
+notification on or off by default.
+
+### Step 5 — Finding your crew (D-69, Open)
+
+**Goal:** within the first week every player belongs somewhere — a crew is the main reason to come back.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **Crews notice you** | After a few good jobs, crews send **offers** to your phone (only crews whose members played with you or saw your stats; never spam; you can switch offers off). Each offer shows the crew's colours, turf, rank and a one-line pitch. |
+| ② | **The trial job** | Accepting an offer starts a **trial**: one real job with the crew's members. Both sides decide afterwards — no one is stuck with a bad fit. |
+| ③ | **Or start your own** | Found a crew with friends: name, colours, emblem, rules (open / ask / invite only). Starts with a small HQ — a garage in the Chawl Lanes. |
+| ④ | **The crew HQ** | A real place in Kalapur you upgrade together: armoury, workbench (attachments), evidence wall (the crew's shared mystery board), a planning table, later defences (alarms, barricades, tunnels). Members' looks and trophies decorate it. |
+| ⑤ | **Ranks inside the crew** | Leader, officers, members, recruits; roles shown on the planning table (shooter, driver, hacker, medic, detective). Crew chat and voice (planned). |
+| ⑥ | **The crew's nightly plan** | At 8 PM the leader (or officers) pin **tonight's plan**: which hunt, which turf to attack/defend, who plays which role. Members see "the crew needs you tonight: driver" — the strongest healthy pull back into the game. |
+
+**Rules:** crews up to 30 (D-125); no pay-to-join, no selling places in a crew; leaving is one tap; harassment rules
+apply inside crews; women-only crews optional. **Already built:** crews, roles, crew chat, invites, requests,
+Trust Levels. **New:** offers, trial jobs, the HQ, the nightly plan.
+
+### Step 6 — The crew's first big night (D-70, Open)
+
+**Goal:** the first time the crew plays as a team on something bigger than a Clue Hunt — and the first taste of
+betrayal.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **The plan** | A **heist** on the Glass Towers bank vault (or a Turf War on the Docks). At the planning table: entry route, roles (driver, hacker, shooters, medic, lookout), escape. Choices change the mission (a quiet night entry vs a loud daylight-style smash). |
+| ② | **The job** | A multi-stage match: approach → breach (hacker mini-puzzle under fire) → hold the vault while the police (real players on duty + AI police) arrive → escape by car/boat/rooftop. Rival crews can **hijack** the loot during the escape. |
+| ③ | **The Insider** | One member may secretly be **the Insider** (a hidden Syndicate role given by the game, not chosen by players to grief). They have a secret objective (e.g. plant a tracker on the loot). Suspicion, accusations, a crew vote afterwards. |
+| ④ | **Heat** | A big job raises the crew's **Heat**: more police patrols on their turf, bounty hunters, a wanted board in the city. Lie low, bribe, change looks — or fight. |
+| ⑤ | **The reward** | Loot → crew bank (in-game money only) → HQ upgrades, weapons, turf. A clue from the vault adds to the Great Mystery. Everyone gets a Memory Book moment. |
+
+**Rules:** police are a real player faction with their own rewards (arrests, recovered loot); fair fights (server-
+authoritative, skill-based matchmaking for raids); the Insider can't harm the crew's real accounts or items outside
+the job; fake money only, never real-money betting. **Already built:** matches, bots, LAST CALL extractions, grenades,
+attachments, crew bank-like coin ledger. **New:** heists, the planning table, vehicles, police faction, the Insider,
+Heat.
+
+### Step 7 — Life in the city deepens (the first month) (D-71, Open)
+
+**Goal:** the player's world gets wider and more personal — more lives, rivals, and maybe someone special.
+
+| # | Thread | What happens |
+|---|---|---|
+| ① | **More lives** | Racer (street races through traffic, police crash the race), fighter (underground fight clubs, tournaments, in-game cash bets), hacker, medic, driver, detective cases — each with missions and a rank. |
+| ② | **Rivals** | A rival crew forms naturally (who beat you, who you raided). Turf wars at night; a "Most Wanted" board; bounties on rival leaders. |
+| ③ | **Cops vs Crews** | If you chose police: raids on crew HQs, roadblocks, interrogations, informers. If criminal: escape routes, safehouses, lawyers. |
+| ④ | **Someone special** | A duo partner you keep matching with grows Chemistry → connect → message → **Slow Reveal** (first name, voice) → a **date** at the Sea Face at 3 AM (date room with cards; End date always visible). **Two Keys** missions need exactly this trust. |
+| ⑤ | **Your name** | Street reputation, titles ("Ghost of the Docks"), your name sprayed on walls you've won, the Kalapur Times mentioning you. |
+| ⑥ | **Weekly big night** | Every week: **Siege of the Fort** — one crew holds it, up to 10 attack; broadcast to the whole World. |
+
+**Already built:** Chemistry, connections, chat, Slow Reveal, dates with End date, Memory Book, ranks/leaderboard,
+events, challenges, crews. **New:** more lives and their missions, Cops vs Crews, sieges, reputation titles, the
+"Most Wanted" board.
+
+### Step 8 — The Great Mystery's endgame and the first Drift (D-72, Open)
+
+**Goal:** the season's climax — the whole World together for the night everything changes.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **The final clues** | The last pieces unlock over the season's final week (time-locks: the storm night, low tide at 3:17 AM). Factions must trade or fight for pieces they don't have. Escalating hints if the World is stuck (§15). |
+| ② | **The accusation** | A crew (or alliance) that has the whole picture makes the **final accusation / opens the final vault**. The server checks it against the World's seeded truth. Wrong → Heat, lost time, rivals hinted. |
+| ③ | **The countdown** | Correct → the Drift is **scheduled for a weekend night** (announced days ahead), so everyone can be there. The city reacts: tremors, birds leaving, the sea acting strange. |
+| ④ | **The Drift night** | A huge **LAST CALL** across all of Kalapur — then the cataclysm: the quake, the sea pulling back, cliffs cracking, the **Himavat Range rising** between Kalapur and the next island. Players who were there get a unique Memory Book entry and title. |
+| ⑤ | **History** | The crew that cracked it is carved into the World's history (a statue, a street name); a season recap film; the **Crossing** opens → Step 9 (to be designed). |
+
+**Rules:** the Drift is crash-safe and step-by-step (§15); players offline that night are placed safely at a base
+camp and get a recap; Kalapur stays alive afterwards for new players and side content.
+
+### Step 9 — The Crossing and Al Sahra (next)
+Survival across the Himavat Range, base camps, mountain mysteries, and the land rush on Al Sahra. *(To be designed with
+the owner.)*
