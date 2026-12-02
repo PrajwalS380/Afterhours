@@ -91,7 +91,7 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 17 One night | DR-049 | The night clock on screen: sky, phases, the bell and the night report | Lead | ✅ |
 | | DR-050 | Phase engine, midnight events and the night report | Agent B | ⏳ |
 | | DR-051 | The contracts board and the Last Run | Lead | ✅ |
-| 18 Crew wars | DR-052 | The siege match: up to 100 players, engineering, spawns | Lead | ⏳ |
+| 18 Crew wars | DR-052 | The siege match: up to 100 players, engineering and fair spawns | Lead | ✅ |
 | | DR-053 | War board: declaration, score, treaties, fatigue | Agent B | ⏳ |
 | | DR-054 | Mercenaries and alliances | Agent B | ⏳ |
 | 19 Heist | DR-055 | The heist match: scouting, approaches, twists, getaway | Lead | ⏳ |
