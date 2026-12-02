@@ -212,6 +212,8 @@ const SOC_MESSAGES: string[][] = [
   ["You can only remove your own notes.", "आप सिर्फ़ अपने नोट हटा सकते हैं।", "Aap sirf apne notes hata sakte ho."],
   ["There's already an answer waiting for votes.", "एक जवाब पहले से वोट का इंतज़ार कर रहा है।", "Ek jawaab pehle se vote ka intezaar kar raha hai."],
   ["That vote has ended.", "वह वोट खत्म हो गया है।", "Woh vote khatam ho gaya hai."],
+  // DR-005: street names
+  ["This looks like a real full name. A street name keeps you private.", "यह किसी असली पूरे नाम जैसा लगता है। स्ट्रीट नेम आपको निजी रखता है।", "Yeh kisi asli poore naam jaisa lagta hai. Street name aapko private rakhta hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

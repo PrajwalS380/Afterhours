@@ -13,6 +13,37 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-005 Age, consent and street-name records (Round 8, Stage A)
+- **Done** (PR #212): `server/src/social/identity.ts`, `profile.ts` and `delete.ts`.
+  - `consent_status` → `{ready, need, versions, accepted, optional}`: only the papers whose version changed (AC4).
+  - `name_check {name}` → `{status: available | taken | blocked | warning, message?, suggestions?}`.
+  - `name_set {name}` → `{ok, username, next_change_at?, warning?}` or `{ok: false, status: "taken", suggestions}`.
+  - The old `username_check`/`username_set` use the same rules.
+- **Rules as built:**
+  - AC5: 3 free suggestions when a name is taken (valid, available, the same on a retry).
+  - AC6: brand-like and famous names blocked, look-alikes included, on top of slurs and staff words.
+  - AC7: first name + common surname → warning only.
+  - AC8: atomic claim of both the plain and the look-alike key in one write; the loser gets suggestions.
+  - AC9: D-100 limits as before. Look-alike normalisation for uniqueness (edge case). Name checks: 30 a minute.
+  - Account deletion now also releases the look-alike key and removes the player from case groups and boards
+    (SYS-M5/M6 data).
+  - Device lock helpers for the Lead: `socDeviceLockSet(nk, deviceId, now)` and `socDeviceLockUntil(nk, deviceId, now)`.
+    They store only an HMAC of the device id and an expiry.
+- **Tests** (`server/test/social_identity.test.js`, 9 tests): consent status, suggestions, blocks, warnings,
+  look-alikes, an injected claim race, D-100 limits, the rate limit, device locks.
+- **Decision proposed (Recommended):** D-157.
+- **For the Lead (`account.ts` is yours; these ACs need it):**
+  1. **AC2 / step 2:** the story says to keep only `adult_verified_at` and `age_rule_version`, never the full date of
+     birth. `rpcAgeConfirm` still stores `gate.dob` (for SAF-008). Please decide, and change it if the story stands.
+  2. **AC2 / edge case "reinstall":** in `beforeAuthenticateDevice` / `age_confirm`, call `socDeviceLockUntil(nk,
+     deviceId, now)` to refuse, and `socDeviceLockSet(nk, deviceId, now)` on an under-18 answer. Today's lock is per
+     account, so a reinstall (new guest) gets around it.
+  3. **AC3:** `consent_set` overwrites the paper's entry. The story wants one entry per paper version with its time
+     (a history), e.g. `gate.consent_log: [{doc, version, at}]`. Optional ticks are separate already.
+  4. **Step 6:** date-of-birth submissions per device per day. This needs the device id in `age_confirm`.
+- **Question:** "1, l and i" share one look-alike class, so "ravi" and "ravl" count as the same name. That is safer
+  against impersonation but a little stricter. OK?
+
 ## 2026-12-02 — DR-002 First-launch bootstrap (Round 8, Stage A)
 - **Done** (PR #211): `server/src/social/bootstrap.ts`.
   - `intro_bootstrap {device: {gpu_tier, ram_gb, android, screen_w, screen_h, phone_lang}, local_seed?}`

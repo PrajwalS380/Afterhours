@@ -54,9 +54,15 @@ function socDeleteSocialData(nk: nkruntime.Nakama, me: string): void {
   // 2. Release the username without keeping the link to this player.
   const name = String(socRead(nk, me, "profile").username || "");
   if (name !== "") {
-    nk.storageWrite([{ collection: USERNAMES, key: name.toLowerCase(), userId: SYSTEM_USER,
-      value: { userId: "deleted", releasedAt: now }, permissionRead: 0, permissionWrite: 0 }]);
+    const released: nkruntime.StorageWriteRequest[] = [{ collection: USERNAMES, key: name.toLowerCase(), userId: SYSTEM_USER,
+      value: { userId: "deleted", releasedAt: now }, permissionRead: 0, permissionWrite: 0 }];
+    if (socNameKey(name) !== name.toLowerCase()) {   // DR-005: the look-alike key too
+      released.push({ collection: USERNAMES, key: socNameKey(name), userId: SYSTEM_USER,
+        value: { userId: "deleted", releasedAt: now }, permissionRead: 0, permissionWrite: 0 });
+    }
+    nk.storageWrite(released);
   }
+  mysForget(nk, me);             // SYS-M5/M6: case groups and boards keep no link to the player
 
   // 3. Every social object of this player, whatever its key (also ones added by later tasks).
   const mine: nkruntime.StorageDeleteRequest[] = [];

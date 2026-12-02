@@ -139,7 +139,10 @@ function rpcUsernameCheck(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   if (problem.reason !== "") {
     return JSON.stringify({ available: false, reason: problem.reason, message: problem.message });
   }
-  if (!socNameFreeFor(socNameOwner(nk, name.toLowerCase()), me, socNow())) {
+  if (socNameBlocked(name)) {
+    return JSON.stringify({ available: false, reason: "not_allowed", message: "That name isn't allowed. Pick another one." });
+  }
+  if (!socNameFreeFor(socNameHolder(nk, name), me, socNow())) {
     return JSON.stringify({ available: false, reason: "taken", message: "Someone already has that name." });
   }
   return JSON.stringify({ available: true });
@@ -151,6 +154,9 @@ function rpcUsernameSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const problem = socUsernameProblem(name);
   if (problem.reason !== "") {
     throw socError(problem.message, 3);
+  }
+  if (socNameBlocked(name)) {
+    throw socError("That name isn't allowed. Pick another one.", 3);   // DR-005 AC6: brands, famous people, look-alikes
   }
   const now = socNow();
   const lower = name.toLowerCase();
@@ -174,20 +180,33 @@ function rpcUsernameSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   if (!caseOnly) {
     // Claim the new name. The conditional write ("*" = only if nobody has it; or the exact version we read)
     // makes two players picking the same name at the same moment safe: one of the writes fails.
+    // DR-005: the name is also held under its look-alike key ("m0hit" → "mohit"), in the same all-or-nothing write.
     const entry = socNameOwner(nk, lower);
-    if (!socNameFreeFor(entry, me, now)) {
+    const folded = socNameKey(name);
+    const twin = folded !== lower ? socNameOwner(nk, folded) : null;
+    if (!socNameFreeFor(entry, me, now) || !socNameFreeFor(twin, me, now)) {
       throw socError("Someone already has that name.", 7);
     }
+    const claims: nkruntime.StorageWriteRequest[] = [{ collection: USERNAMES, key: lower, userId: SYSTEM_USER, value: { userId: me },
+      version: entry ? entry.version : "*", permissionRead: 0, permissionWrite: 0 }];
+    if (folded !== lower) {
+      claims.push({ collection: USERNAMES, key: folded, userId: SYSTEM_USER, value: { userId: me },
+        version: twin ? twin.version : "*", permissionRead: 0, permissionWrite: 0 });
+    }
     try {
-      nk.storageWrite([{ collection: USERNAMES, key: lower, userId: SYSTEM_USER, value: { userId: me },
-        version: entry ? entry.version : "*", permissionRead: 0, permissionWrite: 0 }]);
+      nk.storageWrite(claims);
     } catch (e) {
       throw socError("Someone already has that name.", 7);
     }
     if (current !== "") {
       // Keep the old name reserved for its owner for a while, so nobody can pretend to be them right away.
-      nk.storageWrite([{ collection: USERNAMES, key: current.toLowerCase(), userId: SYSTEM_USER,
-        value: { userId: me, releasedAt: now }, permissionRead: 0, permissionWrite: 0 }]);
+      const releases: nkruntime.StorageWriteRequest[] = [{ collection: USERNAMES, key: current.toLowerCase(), userId: SYSTEM_USER,
+        value: { userId: me, releasedAt: now }, permissionRead: 0, permissionWrite: 0 }];
+      if (socNameKey(current) !== current.toLowerCase()) {
+        releases.push({ collection: USERNAMES, key: socNameKey(current), userId: SYSTEM_USER,
+          value: { userId: me, releasedAt: now }, permissionRead: 0, permissionWrite: 0 });
+      }
+      nk.storageWrite(releases);
     }
   }
 

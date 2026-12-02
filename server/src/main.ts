@@ -197,6 +197,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // DR-002: first-launch bootstrap (social/bootstrap.ts)
   initializer.registerRpc("intro_bootstrap", rpcIntroBootstrap);
   initializer.registerRpc("intro_progress_set", rpcIntroProgressSet);
+  // DR-005: consent status and street-name checks (social/identity.ts)
+  initializer.registerRpc("consent_status", rpcConsentStatus);
+  initializer.registerRpc("name_check", rpcNameCheck);
+  initializer.registerRpc("name_set", rpcNameSet);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
