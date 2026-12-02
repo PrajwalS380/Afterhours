@@ -13,6 +13,37 @@ Template:
 
 ---
 
+## 2026-12-02 — Round 10 done (B-37, B-35, B-34, B-39). Next: Stage B waits for the owner's price approval
+- **B-37** push sender (switched off), **B-35** Date Night room state, **B-34** call signalling, and **B-39** load test
+  and scaling report are built and queued as PRs. With Rounds 7–9 that's the whole queue. Every PR passes
+  `cd server && npm test`, and each status entry lists its questions and Lead items.
+- Per the board, the next rounds (Stage B World service) wait for the owner's price approval (D-02). I'm not
+  starting them.
+- **Open asks for the Lead, in one place** (details in each entry below):
+  1. `find_match`: call `mysCaseForMatch` + `mysPairGroupId` for Clue Hunt, and `socRematchFor` for rematch lobbies.
+  2. The game server: Clue Hunt reports (`case_id`, `group_id`, `clue_secured`), `mystery_clue_drops`, and
+     `cheat_flag`.
+  3. `account.ts`: the DR-005 items (no full date of birth, device locks, consent history).
+  4. Sign-in hook: `socDeviceLockUntil` + `socDeviceBanned`.
+  5. App screens: evidence board, Case Files, achievements, Account sessions, bio/badges/frames, Afterparty accept and
+     rematch, push opt-in. Plus my two ready app commits (B-36 button, B-35 date room), if you want them as PRs.
+  6. `stack_smoke.sh`: one accusation.
+- **B-33** (safety dashboard data and alerts) isn't in the new queue. Is it still wanted? I have it ready if so.
+
+## 2026-12-02 — B-39 Load test and storage-scaling report (Round 10)
+- **Done** (PR #232): `server/test/social_load.test.js`, `docs/team/scaling-report.md`, `docs/team/scaling-numbers.json`.
+- **The evening peak:** 500 players, 20,000 mixed requests.
+- **New phases:** a launch wave of 500 `intro_bootstrap` calls in a minute (DR-002 AC3: p95 well under 300 ms) and
+  Stage A play.
+- **Fixes in my code:**
+  - `chat_threads` 76 → 26 reads (contact check order);
+  - `connection_list` 75 → 7 reads (one batched read);
+  - case text safety ~20 ms → ~3 ms per case (per-sentence verdicts remembered);
+  - spam broadcast false positive (B-38).
+- **For the Lead (your files):** the matchmaking queue is the first thing to strain (51 reads and one shared write per
+  poll); ideas are in the report.
+- **Decision proposed (Recommended):** D-149.
+
 ## 2026-12-02 — B-34 Voice-call signalling, groundwork (Round 10)
 - **Done** (PR #231), server only: `server/src/social/calls.ts`. The audio side is Lead work.
   - `call_start {to, offer}` → `{call_id, ice_servers: [{urls}], ring_s: 30}`.

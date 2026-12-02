@@ -21,6 +21,39 @@ function mysWorldOk(worldId: string): boolean {
   return /^[a-z0-9_-]{1,40}$/.test(String(worldId));
 }
 
+// Verdicts of the strict filter per sentence, remembered (B-39: checking whole texts took ~20 ms per case; case texts
+// are built from a few template sentences, so most are seen before). Pure: the word lists only change with a deploy.
+let mysSafeMemo: { [text: string]: boolean } = {};
+let mysSafeMemoSize = 0;
+
+function mysSentenceSafe(text: string): boolean {
+  const known = mysSafeMemo[text];
+  if (known !== undefined) {
+    return known;
+  }
+  const r = safetyCheck(text, { shieldContacts: true, filter: "strict" });
+  const ok = !(r.contactHidden || r.masked.length > 0 || r.review.length > 0 || r.text !== text);
+  if (mysSafeMemoSize >= 20000) {
+    mysSafeMemo = {};
+    mysSafeMemoSize = 0;
+  }
+  mysSafeMemo[text] = ok;
+  mysSafeMemoSize++;
+  return ok;
+}
+
+// A text is safe when each of its sentences is (filter phrases never span a full stop).
+function mysTextOk(text: string): boolean {
+  const parts = String(text).match(/[^.।:!?]+[.।:!?]?/g) || [];
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i].replace(/^\s+|\s+$/g, "");
+    if (p !== "" && !mysSentenceSafe(p)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // Every player-facing text of a case passes the strict chat filter with nothing masked, flagged or hidden.
 function mysTextSafe(t: MysTemplate, c: MysCase): boolean {
   const texts: string[] = [];
@@ -34,8 +67,7 @@ function mysTextSafe(t: MysTemplate, c: MysCase): boolean {
     c.clues.forEach(function (x) { texts.push(x.text[MYS_LANGS[l]]); });
   }
   for (let i = 0; i < texts.length; i++) {
-    const r = safetyCheck(texts[i], { shieldContacts: true, filter: "strict" });
-    if (r.contactHidden || r.masked.length > 0 || r.review.length > 0 || r.text !== texts[i]) {
+    if (!mysTextOk(texts[i])) {
       return false;
     }
   }
