@@ -415,6 +415,13 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("econ_dials_set", rpcEconDialsSet);
   initializer.registerRpc("econ_event", rpcEconEvent);
   initializer.registerRpc("econ_rollback", rpcEconRollback);
+  // DR-074: tips, rumours, fame, public figures (world/press.ts)
+  initializer.registerRpc("tips_get", rpcTipsGet);
+  initializer.registerRpc("rumour_start", rpcRumourStart);
+  initializer.registerRpc("rumours_get", rpcRumoursGet);
+  initializer.registerRpc("rumour_disprove", rpcRumourDisprove);
+  initializer.registerRpc("rumour_report", rpcRumourReport);
+  initializer.registerRpc("fame_get", rpcFameGet);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

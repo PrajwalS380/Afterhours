@@ -335,6 +335,11 @@ const SOC_MESSAGES: string[][] = [
   ["That's over today's laundering limit for this business.", "यह इस बिज़नेस की आज की सीमा से ज़्यादा है।", "Yeh is business ki aaj ki limit se zyada hai."],
   ["That market is already at its weekly limit.", "यह बाज़ार इस हफ़्ते की सीमा पर पहले से है।", "Yeh market is hafte ki limit par pehle se hai."],
   ["That hour can't be rolled back.", "वह घंटा वापस नहीं किया जा सकता।", "Woh ghanta wapas nahi kiya ja sakta."],
+  ["You can't start a rumour about them.", "आप उनके बारे में अफ़वाह नहीं फैला सकते।", "Aap unke baare mein afwaah nahi faila sakte."],
+  ["You've started a lot of rumours today.", "आपने आज बहुत अफ़वाहें फैलाई हैं।", "Aapne aaj bahut afwaahein failaayi hain."],
+  ["Only the people it's about, or a reporter, can disprove a rumour.", "अफ़वाह को सिर्फ़ जिनके बारे में है वे, या कोई रिपोर्टर, ग़लत साबित कर सकता है।", "Afwaah ko sirf jinke baare mein hai woh, ya koi reporter, galat saabit kar sakta hai."],
+  ["Disproving a rumour needs evidence.", "अफ़वाह ग़लत साबित करने के लिए सबूत चाहिए।", "Afwaah galat saabit karne ke liye saboot chahiye."],
+  ["This rumour can't be disproved with that evidence.", "इस सबूत से यह अफ़वाह ग़लत साबित नहीं होती।", "Is saboot se yeh afwaah galat saabit nahi hoti."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

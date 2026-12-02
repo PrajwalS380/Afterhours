@@ -13,6 +13,41 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-074 Tip feed, rumours, fame and public figures (Round 12, ₹0 code)
+- **Done** (PR #266): `server/src/world/press.ts`.
+  - RPCs: `tips_get`, `rumour_start`, `rumours_get`, `rumour_disprove`, `rumour_report`, `fame_get`.
+  - New privacy settings `public_figure` (auto / on / off) and `stranger_limits` (auto / normal / strict).
+  - Trial verdict events now name the winner and loser (for fame; never shown as ids).
+  - SYS-W10 gets the sink "rumour".
+- **ACs:**
+  - AC1: tips are `public` World events only, by type and district, never rolled back, never about someone the
+    reader blocked.
+  - AC2: rumours can target crews, businesses or appointed officials (judges) only, with fixed topics (e.g. "sitting
+    on dirty money", "a secret ally", "can't pay its bills"). The text is a template, so no free text and no
+    private-life topics exist. It costs 300 World money, 3 a day, never about people you blocked or who blocked you.
+    A rumour spreads one district each way per city hour.
+  - AC3: the server works out the truth from game state when the rumour starts (crew bank dirty money, war alliances,
+    lost turf, laundering volume, unpaid upkeep; judge bribery doesn't exist in the game, so it's always false). The
+    truth never leaves the server. Disproving needs the target's side or a reporter, plus real DR-059 evidence items
+    the caller can see, and works only on a false rumour; the source loses 20 reputation.
+  - AC4: fame only from World events: heist 20, trial win 15, escape 10, solving the Great Mystery 40. A repeat
+    against the same other side within 7 days counts half, then a quarter (staged events). 5 % decay a week; tiers
+    1–5 at 0 / 25 / 60 / 120 / 250. Nothing can add fame directly.
+  - AC5: enforced in `socPrivacy`, so every feature follows it. Public figure (auto at fame tier ≥ 4 in any World,
+    or on by choice): online status hidden, the strict chat filter for what others send, requests only from people
+    played with, at most 10 requests a day. Strict stranger limits are on by default for public figures and for
+    players whose private identity is woman (PRO-004); anyone can choose them, or turn them off.
+  - `privacy_set` now edits the player's own choices; `privacy_get` shows what applies.
+  - Edge case: 3 different reports remove a rumour, the source loses 10 reputation, and moderators get a report
+    (`source: "rumour"`).
+- **Tests:** `server/test/world_press.test.js` (7). My `social_profile.test.js` has the new privacy defaults.
+- **Decision proposed (Recommended):** D-191.
+- **Questions:**
+  1. "Default on for League players": there's no League flag on the server yet. `social/<user>/fame.league` is ready
+     to be set by whatever defines League. Who sets it?
+  2. "Started at bars": nothing proves the player is at a bar, so rumours can be started anywhere for now. Should the
+     match server set an "at a bar" flag?
+
 ## 2026-12-02 — DR-072 Economy monitor (Round 12, ₹0 code)
 - **Done** (PR #265): `server/src/world/econ_monitor.ts`.
   - RPCs: `econ_dashboard`, `econ_dials_set`, `econ_event`, `econ_rollback` (admins; `econ_event` also servers).
