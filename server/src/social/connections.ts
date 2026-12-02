@@ -218,19 +218,37 @@ function rpcConnectionList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
   const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate
   const conns = socRead(nk, me, "connections");
-  const ids: string[] = (socIsArray(conns.ids) ? conns.ids : []).filter(function (id: string) { return !isBlocked(nk, me, id); });
+  const all: string[] = socIsArray(conns.ids) ? conns.ids : [];
+  // B-39: one storage read for everyone's block list, privacy and presence (was about 7 reads per connection).
+  const myBlocks = readList(nk, me, "blocks");
+  const reads: nkruntime.StorageReadRequest[] = [];
+  all.forEach(function (id: string) {
+    reads.push({ collection: SAFETY, key: "blocks", userId: id });
+    reads.push({ collection: SOC, key: "privacy", userId: id });
+    reads.push({ collection: SOC, key: "presence", userId: id });
+  });
+  const found: { [k: string]: { [key: string]: any } } = {};
+  (reads.length > 0 ? nk.storageRead(reads) : []).forEach(function (o) { found[o.collection + "/" + o.key + "/" + o.userId] = o.value; });
+  const ids = all.filter(function (id: string) {
+    const theirs = (found[SAFETY + "/blocks/" + id] || {}).ids;
+    return myBlocks.indexOf(id) < 0 && !(socIsArray(theirs) && theirs.indexOf(me) >= 0);   // same as isBlocked
+  });
   const profiles = socProfiles(nk, ids);
+  const pairs = socRead(nk, me, "chemistry").pairs || {};   // read once, not once per connection
+  const now = socNow();
   const list = ids.map(function (id: string) {
     const meta = (conns.meta && conns.meta[id]) || {};
     const person = socPerson(id, profiles[id]);
     person.kind = String(meta.kind || "friend");
     person.since = Number(meta.since || 0);
-    if (socCanSee(nk, me, id, socPrivacy(nk, id).online_status)) {
-      person.status = socPresenceFor(nk, id).status;
+    // Same rule as socCanSee for a connection that isn't blocked: "everyone" and "connections" may see, "nobody" not.
+    const saved = found[SOC + "/privacy/" + id] || {};
+    const level = saved.online_status !== undefined ? String(saved.online_status) : PRIVACY_DEFAULTS.online_status;
+    if (level === "everyone" || level === "connections") {
+      person.status = socPresenceFrom(found[SOC + "/presence/" + id] || {}, now).status;
     }
-    const chem = socChemistryWith(nk, me, id);   // CON-006: only the pair sees it (B-4)
-    if (chem) {
-      person.chemistry = chem.percent;
+    if (pairs[id]) {                              // CON-006: only the pair sees it (B-4)
+      person.chemistry = socChemPercent(socChemDecayed(pairs[id], now));
     }
     return person;
   });
