@@ -333,6 +333,11 @@ function rpcProfileGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   out.vouches = socVouchCounts(nk, target);   // PRO-001 badges: how many different people, never who (B-4)
   out.connected = socAreConnected(nk, me, target);
   out.can_request = socRequestProblem(nk, me, target, socNow()) === "";   // privacy, blocks, pending, cooldown (B-2)
+  const partner = socPartnerShown(nk, target);   // DR-077 AC2: only when BOTH partners chose to show it
+  if (partner !== "" && !isBlocked(nk, me, partner)) {
+    const pp = socProfiles(nk, [partner]);
+    out.partner = { user_id: partner, username: pp[partner] ? String(pp[partner].username || "") : "" };
+  }
   return JSON.stringify(out);
 }
 
