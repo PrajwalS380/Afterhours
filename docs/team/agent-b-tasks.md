@@ -558,6 +558,8 @@ if something is wrong (say so in your status file), then build.
 - **Then:** SYS-M5 board storage (`server/src/mystery/board.ts`) and SYS-M7 case serving + caps.
 - **Hand-off to the Lead:** the match server needs `mystery_clue_drops {caseId}` → `[{clueId, kind, spawnTag}]` and
   accepts `clue_secured {clueId, groupId}` in the match report. Agree the shape in your status file before coding.
+- **Also review (docs only, before building):** the other system stories the Lead drafted for you: SYS-W1, W5, W10,
+  W14, C10, D1, and the server parts of W7, W13, C1, C4, M5, M7. Refine them in place; record questions in your status file.
 - **Order:** this round comes **before** B-34 … B-39 and after Round 6.
 
 ---
