@@ -307,6 +307,17 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // Round 11c: the case list and board-note reports
   initializer.registerRpc("mystery_my_cases", rpcMysteryMyCases);
   initializer.registerRpc("mystery_note_report", rpcMysteryNoteReport);
+  // DR-017: Heat, wanted board, bounties (world/heat.ts)
+  initializer.registerRpc("heat_event", rpcHeatEvent);
+  initializer.registerRpc("heat_get", rpcHeatGet);
+  initializer.registerRpc("heat_bribe_quote", rpcHeatBribeQuote);
+  initializer.registerRpc("heat_bribe", rpcHeatBribe);
+  initializer.registerRpc("heat_change_look", rpcHeatChangeLook);
+  initializer.registerRpc("wanted_board", rpcWantedBoard);
+  initializer.registerRpc("bounty_place", rpcBountyPlace);
+  initializer.registerRpc("bounty_city", rpcBountyCity);
+  initializer.registerRpc("bounty_claim", rpcBountyClaim);
+  initializer.registerRpc("heat_reset", rpcHeatReset);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
