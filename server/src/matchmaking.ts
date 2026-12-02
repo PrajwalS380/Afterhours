@@ -23,13 +23,10 @@ interface MmGroup { id: string; members: string[]; joined: number; seen: number;
 interface MmAssignment { host: string; port: number; token: string; cert: string; duo: string; at: number; }
 
 function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  if (!ctx.userId) {
-    throw Error("Sign in first.");
-  }
-  const me = ctx.userId;
+  const me = socMe(ctx, nk);   // signed-in players only; answers in their language (B-30)
   if (!accountReady(nk, me)) {
     // Say which step is missing: the closed-beta invite code (B-26) or the 18+ / terms gate.
-    throw Error(socBetaOk(nk, me) ? "Confirm your age and accept the terms first." : "Enter your invite code first (closed beta).");
+    throw socError(socBetaOk(nk, me) ? "Confirm your age and accept the terms first." : "Enter your invite code first (closed beta).", 9);
   }
   socRequireNoBan(nk, me, "matchmaking");   // B-11
   const block = socMatchmakingBlock(nk, me);   // B-18 (H-2): leaver / AFK cool-down; the message says when it ends
@@ -54,10 +51,7 @@ function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
 }
 
 function rpcMmCancel(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  if (!ctx.userId) {
-    throw Error("Sign in first.");
-  }
-  const me = ctx.userId;
+  const me = socMe(ctx, nk);   // signed-in players only; answers in their language (B-30)
   for (let attempt = 0; attempt < 5; attempt++) {
     const found = nk.storageRead([{ collection: MM, key: MM_QUEUE, userId: SYSTEM_USER }]);
     if (found.length === 0) {

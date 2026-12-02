@@ -14,7 +14,7 @@ const SAME_TARGET_GAP_MS = 60 * 60 * 1000;
 const REPORT_CATEGORIES = ["harassment", "sexual_content", "hate", "scam", "underage", "cheating", "impersonation", "other"];
 
 function rpcBlockPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);   // B-30: answers in the player's language
   const target = targetFrom(payload, me);
   editList(nk, me, "blocks", target, true);
   editList(nk, me, "mutes", target, true);   // blocking also silences them in matches
@@ -23,38 +23,38 @@ function rpcBlockPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
 }
 
 function rpcUnblockPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);   // B-30: answers in the player's language
   editList(nk, me, "blocks", targetFrom(payload, me), false);
   return JSON.stringify({ ok: true });
 }
 
 function rpcListBlocks(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  return JSON.stringify({ ids: readList(nk, requireUser(ctx), "blocks") });
+  return JSON.stringify({ ids: readList(nk, socMe(ctx, nk), "blocks") });
 }
 
 function rpcMutePlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);   // B-30: answers in the player's language
   editList(nk, me, "mutes", targetFrom(payload, me), true);
   return JSON.stringify({ ok: true });
 }
 
 function rpcUnmutePlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);   // B-30: answers in the player's language
   editList(nk, me, "mutes", targetFrom(payload, me), false);
   return JSON.stringify({ ok: true });
 }
 
 function rpcListMutes(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  return JSON.stringify({ ids: readList(nk, requireUser(ctx), "mutes") });
+  return JSON.stringify({ ids: readList(nk, socMe(ctx, nk), "mutes") });
 }
 
 function rpcReportPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);   // B-30: answers in the player's language
   const req = parseJson(payload);
   const target = targetFrom(payload, me);
   const category = String(req.category || "");
   if (REPORT_CATEGORIES.indexOf(category) < 0) {
-    throw Error("Pick a report reason.");
+    throw socError("Pick a report reason.", 3);
   }
   const now = Date.now();
   const logObj = readObj(nk, me, "report_log");
@@ -65,7 +65,7 @@ function rpcReportPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
     }
   }
   if (recent.length >= REPORTS_PER_DAY) {
-    throw Error("You've sent a lot of reports today. Our team is on it — try again tomorrow.");
+    throw socError("You've sent a lot of reports today. Our team is on it — try again tomorrow.", 8);
   }
   const id = nk.uuidv4();
   const urgent = category === "underage";   // SAF-013 fast path
@@ -93,7 +93,7 @@ function isBlocked(nk: nkruntime.Nakama, a: string, b: string): boolean {
 
 function requireUser(ctx: nkruntime.Context): string {
   if (!ctx.userId) {
-    throw Error("Sign in first.");
+    throw socError("Sign in first.", 16);   // 16 = UNAUTHENTICATED
   }
   return ctx.userId;
 }
@@ -103,17 +103,17 @@ function parseJson(payload: string): { [key: string]: any } {
     const v = JSON.parse(payload || "{}");
     return v && typeof v === "object" ? v : {};
   } catch (e) {
-    throw Error("Bad request.");
+    throw socError("Bad request.", 3);
   }
 }
 
 function targetFrom(payload: string, me: string): string {
   const target = String(parseJson(payload).target || "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(target)) {
-    throw Error("Unknown player.");
+    throw socError("Unknown player.", 3);
   }
   if (target === me) {
-    throw Error("That's you.");
+    throw socError("That's you.", 3);
   }
   return target;
 }

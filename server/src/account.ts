@@ -38,7 +38,7 @@ function accountReady(nk: nkruntime.Nakama, userId: string): boolean {
 }
 
 function rpcAccountStatus(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);   // B-30: answers in the player's language
   const gate = accountGate(nk, me);
   const out: { [key: string]: any } = {
     adult: gate.adult === true, consent_ok: consentCurrent(gate), versions: CONSENT_VERSIONS,
@@ -70,19 +70,19 @@ function ageOn(dob: string, now: number): number {
 }
 
 function rpcAgeConfirm(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);   // B-30: answers in the player's language
   const gate = accountGate(nk, me);
   const now = Date.now();
   if (gate.adult === true) {
-    throw Error("Your date of birth is already set and can't be changed.");
+    throw socError("Your date of birth is already set and can't be changed.", 9);
   }
   if (gate.blockedUntil && Number(gate.blockedUntil) > now) {
-    throw Error("AFTERHOURS is for adults (18+). You can't try again for a while.");
+    throw socError("AFTERHOURS is for adults (18+). You can't try again for a while.", 7);
   }
   const dob = String(parseJson(payload).dob || "");
   const age = ageOn(dob, now);
   if (age < 0 || age > 110) {
-    throw Error("Please enter a real date of birth.");
+    throw socError("Please enter a real date of birth.", 3);
   }
   if (age < 18) {
     // Under 18: blocked with a cooldown; the birth date itself is not kept (it belongs to a minor).
@@ -101,14 +101,14 @@ function rpcAgeConfirm(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
 }
 
 function rpcConsentSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  const me = requireUser(ctx);
+  const me = socMe(ctx, nk);   // B-30: answers in the player's language
   const req = parseJson(payload);
   const gate = accountGate(nk, me);
   const now = Date.now();
   const consent: { [key: string]: any } = gate.consent || {};
   for (const doc in CONSENT_VERSIONS) {
     if (String(req[doc] || "") !== CONSENT_VERSIONS[doc]) {
-      throw Error("Please accept the current terms, privacy notice and community rules to continue.");
+      throw socError("Please accept the current terms, privacy notice and community rules to continue.", 3);
     }
     consent[doc] = { version: CONSENT_VERSIONS[doc], at: now };
   }

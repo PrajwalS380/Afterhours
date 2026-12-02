@@ -531,6 +531,10 @@ msgstr ""
 msgid "Look test results"
 msgstr ""
 
+#: game/ui/social/mod_tools_screen.gd
+msgid "Looks fine — clear it"
+msgstr ""
+
 #: game/ui/social/store_screen.gd
 msgid "Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Wearing items arrives with the new character art."
 msgstr ""
@@ -831,6 +835,10 @@ msgstr ""
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
 msgstr ""
 
+#: game/ui/social/mod_tools_screen.gd
+msgid "Reply to the player (they see this)"
+msgstr ""
+
 #: game/ui/social/chat_screen.gd game/ui/social/player_card.gd
 msgid "Report"
 msgstr ""
@@ -1055,6 +1063,10 @@ msgstr ""
 msgid "Vibrate when you hit or get hit"
 msgstr ""
 
+#: game/ui/social/mod_tools_screen.gd
+msgid "Vouch from %s to %s"
+msgstr ""
+
 #: game/ui/social/after_match_screen.gd game/ui/social/afterparty_screen.gd
 msgid "Vouch:"
 msgstr ""
@@ -1209,6 +1221,10 @@ msgstr ""
 
 #: game/ui/social/match_history_screen.gd
 msgid "a bot partner"
+msgstr ""
+
+#: game/ui/social/mod_tools_screen.gd
+msgid "due %s"
 msgstr ""
 
 #: game/ui/social/username_picker.gd

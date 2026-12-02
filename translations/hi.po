@@ -400,6 +400,9 @@ msgstr ""
 msgid "Look test results"
 msgstr ""
 
+msgid "Looks fine — clear it"
+msgstr ""
+
 msgid "Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Wearing items arrives with the new character art."
 msgstr ""
 
@@ -625,6 +628,9 @@ msgstr ""
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
 msgstr ""
 
+msgid "Reply to the player (they see this)"
+msgstr ""
+
 msgid "Report"
 msgstr ""
 
@@ -793,6 +799,9 @@ msgstr ""
 msgid "Vibrate when you hit or get hit"
 msgstr ""
 
+msgid "Vouch from %s to %s"
+msgstr ""
+
 msgid "Vouch:"
 msgstr ""
 
@@ -908,6 +917,9 @@ msgid "Your trust, account notices and your data"
 msgstr ""
 
 msgid "a bot partner"
+msgstr ""
+
+msgid "due %s"
 msgstr ""
 
 msgid "e.g. night_owl"

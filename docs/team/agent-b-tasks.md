@@ -500,5 +500,15 @@ Same rules: ₹0, 18+ safety first, decisions stay Recommended, one PR per task 
 - Report the slowest RPCs and the storage objects that grow without limit, in `docs/team/scaling-report.md`.
 - Propose fixes. Don't change Lead files: list what the Lead should change, e.g. the matchmaking queue (T-38).
 
+## H-4 · Translate the Lead's messages (small, do it next)
+The Lead's RPCs now use `socError` and `socMe` (matchmaking, the 18+ gate, consent, block, mute and report). Please add Hindi and Hinglish for these 13 to `SOC_MESSAGES`:
+"AFTERHOURS is for adults (18+). You can't try again for a while." · "Bad request." · "Enter your invite code first (closed beta)." ·
+"Everyone in your party must tap Ready first." · "Matchmaking is busy. Try again in a moment." · "No game server is free right now — still trying…" ·
+"Please accept the current terms, privacy notice and community rules to continue." · "Please enter a real date of birth." · "Sign in first." ·
+"That's you." · "You've sent a lot of reports today. Our team is on it — try again tomorrow." · "Your date of birth is already set and can't be changed." ·
+"Your partner can't play right now."
+
+The single language setting now lives in Settings: English / हिन्दी / Hinglish. It drives both the app text and `language_set`, so the profile screen's switch was removed (#118).
+
 ---
 *More tasks will be added here by the Lead.*
