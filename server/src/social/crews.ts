@@ -73,9 +73,18 @@ function socCrewView(nk: nkruntime.Nakama, c: { [key: string]: any }, viewer: st
     return id === viewer || !isBlocked(nk, viewer, id);
   });
   const profiles = socProfiles(nk, ids);
-  return { crew_id: c.id, name: c.name, emblem: c.emblem, join: c.join, size: (c.members || []).length, max: CREW_MAX,
-    my_role: socCrewRole(c, viewer),
+  const now = socNow();
+  const trial = socCrewLiveTrials(c, now).filter(function (t: any) { return t.user === viewer; })[0];
+  const role = socCrewRole(c, viewer) || (trial ? "trial" : "");
+  const out: { [key: string]: any } = { crew_id: c.id, name: c.name, emblem: c.emblem, join: c.join, size: (c.members || []).length, max: CREW_MAX,
+    my_role: role,
     members: ids.map(function (id: string) { const p = socPerson(id, profiles[id]); p.role = socCrewRole(c, id); return p; }) };
+  if (role === "leader" || role === "officer") {
+    // DR-014: live trials for the people who decide; the player's own choice stays hidden until both decided.
+    out.trials = socCrewLiveTrials(c, now).filter(function (t: any) { return !isBlocked(nk, viewer, t.user); })
+      .map(function (t: any) { return { user_id: t.user, expires: t.expires, job_done: t.job === true, crew_keep: t.crewKeep }; });
+  }
+  return out;
 }
 
 function rpcCrewCreate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
@@ -115,7 +124,8 @@ function rpcCrewGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   const me = socMe(ctx, nk);
   socRequireReady(nk, me);   // B-0: account gate (crew_leave stays open)
   const id = String(parseJson(payload).crew_id || "");
-  const c = id === "" ? socMyCrew(nk, me) : socCrew(nk, id);
+  const trialCrew = String(socRead(nk, me, "crew_trial").crew || "");
+  const c = id === "" ? (socMyCrew(nk, me) || socCrew(nk, trialCrew)) : socCrew(nk, id);
   return JSON.stringify({ crew: c ? socCrewView(nk, c, me) : null });
 }
 
@@ -123,6 +133,10 @@ function rpcCrewGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
 function socCrewAdd(nk: nkruntime.Nakama, crewId: string, user: string): void {
   const now = socNow();
   socCrewEdit(nk, crewId, function (v) {
+    // CRW-001 AC4 / DR-014 AC3: never in the same crew as someone who blocked you or whom you blocked.
+    if ((v.members || []).some(function (m: any) { return m.id !== user && isBlocked(nk, String(m.id), user); })) {
+      throw socError("This crew isn't available.", 7);
+    }
     if ((v.members || []).length >= CREW_MAX) {
       throw socError("This crew is full.", 8);
     }
@@ -398,6 +412,13 @@ function rpcCrewChatHistory(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
 
 // Account deletion: leave the crew and take your messages out of its chat.
 function socCrewForget(nk: nkruntime.Nakama, me: string): void {
+  const trial = String(socRead(nk, me, "crew_trial").crew || "");
+  if (trial !== "" && socCrew(nk, trial)) {
+    socCrewEdit(nk, trial, function (v) { v.trials = (v.trials || []).filter(function (t: any) { return t.user !== me; }); });
+  }
+  socUpdate(nk, [{ collection: "crew_offers_open", userId: SYSTEM_USER, key: "ids", edit: function (v) {
+    v.ids = (socIsArray(v.ids) ? v.ids : []).filter(function (id: string) { return id !== me; });
+  } }]);
   const c = socMyCrew(nk, me);
   if (!c) {
     return;

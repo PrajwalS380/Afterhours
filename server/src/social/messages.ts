@@ -221,6 +221,16 @@ const SOC_MESSAGES: string[][] = [
   ["You don't own that item.", "यह आइटम आपके पास नहीं है।", "Yeh item aapke paas nahi hai."],
   ["That item can't be used.", "यह आइटम इस्तेमाल नहीं हो सकता।", "Yeh item use nahi ho sakta."],
   ["You can change your face and hair again on {n}.", "आप अपना चेहरा और बाल {n} को फिर बदल सकते हैं।", "Aap apna chehra aur baal {n} ko phir badal sakte ho."],
+  // DR-014: crew offers
+  ["You can't send this player an offer.", "आप इस खिलाड़ी को ऑफ़र नहीं भेज सकते।", "Aap is player ko offer nahi bhej sakte."],
+  ["Write a short pitch (up to 80 characters).", "छोटा सा पिच लिखें (80 अक्षर तक)।", "Chhota sa pitch likho (80 characters tak)."],
+  ["That pitch can't be sent.", "यह पिच नहीं भेजा जा सकता।", "Yeh pitch bheja nahi ja sakta."],
+  ["Your crew has sent a lot of offers today.", "आपके क्रू ने आज बहुत सारे ऑफ़र भेजे हैं।", "Aapke crew ne aaj bahut saare offers bheje hain."],
+  ["This offer has expired.", "यह ऑफ़र खत्म हो गया है।", "Yeh offer khatam ho gaya hai."],
+  ["This crew isn't available.", "यह क्रू उपलब्ध नहीं है।", "Yeh crew available nahi hai."],
+  ["Finish your current trial first.", "पहले अपना मौजूदा ट्रायल पूरा करें।", "Pehle apna current trial poora karo."],
+  ["There's no trial to decide.", "फ़ैसला करने के लिए कोई ट्रायल नहीं है।", "Decide karne ke liye koi trial nahi hai."],
+  ["Decide after the trial job.", "ट्रायल जॉब के बाद फ़ैसला करें।", "Trial job ke baad decide karo."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
