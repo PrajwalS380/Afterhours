@@ -94,6 +94,7 @@ function mysGroupJoin(nk: nkruntime.Nakama, c: { [key: string]: any }, groupId: 
       v.attempts = [];
       v.status = "open";
       v.createdAt = now;
+      v.replay = c.replay === true;              // SYS-M7 AC3: Memory Book replays never pay
     }
     for (let i = 0; i < userIds.length; i++) {
       const u = userIds[i];
@@ -274,6 +275,9 @@ function mysView(nk: nkruntime.Nakama, t: MysTemplate, c: { [key: string]: any }
 // Returns what `me` gets: {xp, coins, reason} with reason "" | "not_enough_evidence" | "daily_cap".
 function mysPayRewards(nk: nkruntime.Nakama, t: MysTemplate, a: { [key: string]: any }, me: string, now: number): { xp: number; coins: number; reason: string } {
   const r = mysRewardsFor(nk, String(a.mode));
+  if (a.replay === true) {
+    return { xp: 0, coins: 0, reason: "replay" };
+  }
   if (a.mode === "clue_hunt" && (a.secured || []).length < t.minClues) {
     return { xp: 0, coins: 0, reason: "not_enough_evidence" };
   }
@@ -449,6 +453,9 @@ function mysAccuse(nk: nkruntime.Nakama, logger: nkruntime.Logger, me: string, f
   out.memory_offer = state.status === "solved" && (state.solvers || []).indexOf(me) >= 0;
   if (state.status === "solved") {
     out.reward = mysPayRewards(nk, t, state, me, now);
+  }
+  if (solvedNow && state.mode === "case_file" && state.replay !== true) {
+    out.personal_best = mysCaseFileBest(nk, state.solvers || [], me, t.id, now - Number(c.createdAt || now));
   }
   if (solvedNow || closedNow) {
     const took = Math.round((now - Number(state.createdAt || now)) / 1000);
