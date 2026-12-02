@@ -14,7 +14,7 @@ Template:
 ---
 
 ## 2026-12-02 — DR-050 Phase engine with the D-201 night clock (Round 12, ₹0 code)
-- **Done** (PR #245): `server/src/world/night.ts`.
+- **Done** (PR #246): `server/src/world/night.ts`.
   - `night_state`, `night_cache_open`, `night_contracts`, `night_report`.
   - `night_config_set` (admins).
   - SYS-W1/W14 events now use this clock's night numbers, one source for every system.
