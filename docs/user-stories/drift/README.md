@@ -56,20 +56,20 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | | DR-014 | Crew offers and the trial job | Agent B | ✅ |
 | | DR-015 | Tonight's plan and the role call | Lead | ✅ |
 | 6 First big night | DR-016 | The crew's first big night: the multi-stage heist match | Lead | ✅ |
-| | DR-017 | Heat, the wanted board and bounties | Agent B | ⏳ |
-| | DR-018 | Crew bank, loot payout and HQ upgrades | Agent B | ⏳ |
+| | DR-017 | Heat, the wanted board and bounties | Agent B | ✅ |
+| | DR-018 | Crew bank, loot payout and HQ upgrades | Agent B | ✅ |
 | 7 City deepens | DR-019 | Fight clubs and street races | Lead | ✅ |
-| | DR-020 | Lives: ranks and missions per life | Agent B | ⏳ |
+| | DR-020 | Lives: ranks and missions per life | Agent B | ✅ |
 | | DR-021 | Siege of the Fort, every week | Lead | ✅ |
 | 8 Drift | DR-022 | The Drift night: the cataclysm set piece | Lead | ✅ |
-| | DR-023 | The final accusation: seeded truth, time-locks, escalating hints | Agent B | ⏳ |
-| | DR-024 | World history: hall of fame, statues, street names | Agent B | ⏳ |
+| | DR-023 | The final accusation: seeded truth, time-locks, escalating hints | Agent B | ✅ |
+| | DR-024 | World history: hall of fame, statues, street names | Agent B | ✅ |
 | 9 Crossing | DR-025 | Climbing and ropes | Lead | ✅ |
-| | DR-026 | Crossing state: routes, camps, convoys, guides | Agent B | ⏳ |
+| | DR-026 | Crossing state: routes, camps, convoys, guides | Agent B | ✅ |
 | | DR-027 | Survival: cold, oxygen, injuries, weather and avalanches | Lead | ✅ |
 | 10 Al Sahra | DR-028 | Arrival in Al Sahra: desert, sandstorms, highways and the land rush on the ground | Lead | ✅ |
-| | DR-029 | The land rush: claims, holding and limits | Agent B | ⏳ |
-| | DR-030 | What carries over, and caravans between islands | Agent B | ⏳ |
+| | DR-029 | The land rush: claims, holding and limits | Agent B | ✅ |
+| | DR-030 | What carries over, and caravans between islands | Agent B | ✅ |
 | 11 Two islands | DR-031 | Two islands, one World: travel, the mountain forts and streaming regions | Lead | ✅ |
 | | DR-032 | Elections and bounded powers | Agent B | ⏳ |
 | | DR-033 | Kalapur after the Drift: changed districts and legends | Lead | ✅ |
