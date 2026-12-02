@@ -107,6 +107,7 @@ function socLeaveParty(nk: nkruntime.Nakama, me: string): void {
   if (!p) {
     return;
   }
+  mysPartyLeft(nk, me, p.id);   // SYS-M6 AC7: a leaver can't accuse for the party's cases any more
   const rest: string[] = p.members.filter(function (id: string) { return id !== me; });
   if (rest.length < 2) {
     nk.storageDelete([{ collection: PARTIES, key: p.id, userId: SYSTEM_USER }]);

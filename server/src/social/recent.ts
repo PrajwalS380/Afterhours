@@ -9,6 +9,8 @@
 //     "players": [ {"ticket": "<uuid>.<sig>", "team": 0, "placement": 2, "extracted": true, "eliminations": 3,
 //                   "downs": 4, "revives": 1, "cash": 4200, "alive_s": 900, "near_partner_s": 412}, … ],
 //     "events":  [ {"type": "revive", "by": "<ticket>", "for": "<ticket>"}, … ]     // optional (Chemistry, B-4)
+//     "case_id": "<uuid>"                      // Clue Hunt only (SYS-M6); players may carry "group_id", and events
+//                                              // {"type": "clue_secured", "clue_id", "group_id", "by": "<ticket>"}
 //   }
 //   Humans only (bots have no ticket). Event types: revive, rescue (payphone), vault (opened together), trade_kill
 //   (avenged), ping_followed. A bare "user_id" is ignored, invalid tickets are dropped, and a report without a single
@@ -24,7 +26,7 @@
 const RECENT_MAX_PEOPLE = 50;
 const RECENT_MAX_MATCHES = 20;                // CON-007: last 20 matches
 const ROSTER_MAX_PLAYERS = 100;               // room for bigger modes later (Blackout)
-const ROSTER_MODES = ["last_call"];
+const ROSTER_MODES = ["last_call", "clue_hunt"];   // clue_hunt: SYS-M4, with case_id (SYS-M6)
 
 function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   if (ctx.userId) {
@@ -51,6 +53,11 @@ function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   }
   if (parsed && socApplyResults(nk, parsed, req.events, matchId, mode, now)) {   // XP, MMR, match history (B-8)
     socMetric(nk, now, function (v) { v.matches = Number(v.matches || 0) + 1; });   // reports per 1,000 matches (B-11)
+  }
+  try {
+    mysFromMatch(nk, logger, req, matchId, now);   // SYS-M6: groups and secured clues of this match's case
+  } catch (e) {
+    logger.warn("match_result: case part failed");   // the rest of the report still counts
   }
   if (players.length < 2) {
     return JSON.stringify({ ok: true, stored: 0 });   // nobody to remember
@@ -102,8 +109,15 @@ function socResolveTickets(ctx: nkruntime.Context, nk: nkruntime.Nakama, req: { 
   }
   req.players = players;
   req.events = (socIsArray(req.events) ? req.events : []).slice(0, 500).filter(function (e: any) {
+    if (e && e.type === "clue_secured") {
+      return byTicket[String(e.by)] !== undefined;   // SYS-M6: {type, clue_id, group_id, by}
+    }
     return e && byTicket[String(e.by)] !== undefined && byTicket[String(e.for)] !== undefined;
   }).map(function (e: any) {
+    if (e.type === "clue_secured") {
+      return { type: "clue_secured", by: byTicket[String(e.by)], clue_id: String(e.clue_id || "").substring(0, 20),
+        group_id: String(e.group_id || "").substring(0, 64) };
+    }
     return { type: String(e.type), by: byTicket[String(e.by)], for: byTicket[String(e.for)] };
   });
 }
