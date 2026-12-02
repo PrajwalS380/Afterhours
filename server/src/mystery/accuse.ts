@@ -468,6 +468,12 @@ function mysAccuse(nk: nkruntime.Nakama, logger: nkruntime.Logger, me: string, f
   if (solvedNow && state.mode === "case_file" && state.replay !== true) {
     out.personal_best = mysCaseFileBest(nk, state.solvers || [], me, t.id, now - Number(c.createdAt || now));
   }
+  if (solvedNow) {
+    // PRG-004: a checked accusation is a verified stat (group cases count as teamwork; Case Files as single-player).
+    (state.solvers || []).forEach(function (u: string) {
+      socAchAdd(nk, u, state.mode === "case_file" ? { case_files_solved: state.replay === true ? 0 : 1 } : { cases_solved: 1 });
+    });
+  }
   if (solvedNow || closedNow) {
     const took = Math.round((now - Number(state.createdAt || now)) / 1000);
     logger.info("mystery " + (solvedNow ? "solved" : "closed") + " template=" + t.id + " mode=" + state.mode +

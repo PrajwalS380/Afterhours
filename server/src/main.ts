@@ -224,6 +224,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("afterparty_rematch", rpcAfterpartyRematch);
   // PRO-008: earned badges and frames (social/badges.ts)
   initializer.registerRpc("badges_list", rpcBadgesList);
+  // PRG-004: achievements (social/achievements.ts)
+  initializer.registerRpc("achievements_get", rpcAchievementsGet);
+  initializer.registerRpc("achievement_revoke", rpcAchievementRevoke);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

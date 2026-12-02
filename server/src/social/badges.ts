@@ -84,3 +84,14 @@ function socRankBadge(nk: nkruntime.Nakama, userId: string, season: string, tier
   }
   socBadgeGrant(nk, userId, "badge_" + String(season).replace(/[^a-z0-9_]/gi, "").toLowerCase() + "_" + tier.toLowerCase().replace(/[^a-z]/g, "_"));
 }
+
+// Moderation (PRG-004 "exploit → revoke"): the badge leaves the earned list and the profile.
+function socBadgeRevoke(nk: nkruntime.Nakama, userId: string, badgeId: string): void {
+  socUpdate(nk, [{ userId: userId, key: "badges", edit: function (v) {
+    v.earned = (socIsArray(v.earned) ? v.earned : []).filter(function (b: any) { return b.id !== badgeId; });
+  } }, { userId: userId, key: "profile", edit: function (p) {
+    if (socIsArray(p.badges)) {
+      p.badges = p.badges.filter(function (b: string) { return b !== badgeId; });
+    }
+  } }]);
+}
