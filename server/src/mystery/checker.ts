@@ -70,7 +70,7 @@ function mysDifficulty(size: number, masks: number[][]): number {
   return Math.round((total / Math.max(orders.length, 1)) * 100) / 100;
 }
 
-function mysCheckCase(t: MysTemplate, c: MysCase, opts?: { clueHunt?: boolean }): MysCheck {
+function mysCheckCase(t: MysTemplate, c: MysCase, opts?: { clueHunt?: boolean; stats?: boolean }): MysCheck {
   const clueHunt = !opts || opts.clueHunt !== false;
   const size = mysSpaceSize(t.slots);
   if (size > MYS_MAX_COMBOS) {
@@ -99,11 +99,8 @@ function mysCheckCase(t: MysTemplate, c: MysCase, opts?: { clueHunt?: boolean })
   }
   // R2 and R3: the smallest groups first, stopping at the first group that already leaves one answer.
   for (let k = 1; k < Math.min(t.minClues, real.length + 1); k++) {
-    const groups = mysSubsets(real.length, k);
-    for (let g = 0; g < groups.length; g++) {
-      if (mysSurvive(size, masks, groups[g]) === 1) {
-        return fail(k === 1 ? "R2" : "R3", 1);
-      }
+    if (mysGroupSolves(size, masks, k)) {
+      return fail(k === 1 ? "R2" : "R3", 1);
     }
   }
   if (real.length < t.minClues) {
@@ -117,11 +114,10 @@ function mysCheckCase(t: MysTemplate, c: MysCase, opts?: { clueHunt?: boolean })
       }
     }
   }
-  const near = mysSubsets(real.length, Math.max(t.minClues - 1, 1));
-  let open = 0;
-  for (let g = 0; g < near.length; g++) {
-    open += mysSurvive(size, masks, near[g]);
+  if (opts && opts.stats === false) {
+    return { ok: true, failedRule: "", difficulty: 0, leftBefore: 0, answers: 1 };   // rules only (season sweeps)
   }
+  const near = mysGroupSurviveSum(size, masks, Math.max(t.minClues - 1, 1));
   return { ok: true, failedRule: "", difficulty: mysDifficulty(size, masks),
-    leftBefore: Math.round((open / Math.max(near.length, 1)) * 10) / 10, answers: 1 };
+    leftBefore: Math.round((near.sum / Math.max(near.groups, 1)) * 10) / 10, answers: 1 };
 }

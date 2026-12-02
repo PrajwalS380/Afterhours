@@ -336,6 +336,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("world_join", rpcWorldJoin);
   initializer.registerRpc("world_move", rpcWorldMove);
   initializer.registerRpc("world_health", rpcWorldHealth);
+  // SYS-W13: the Great Mystery (mystery/season.ts)
+  initializer.registerRpc("mystery_progress", rpcMysteryProgress);
+  initializer.registerRpc("mystery_season_board", rpcMysterySeasonBoard);
+  initializer.registerRpc("mystery_season_spawns", rpcMysterySeasonSpawns);
+  initializer.registerRpc("mystery_season_release", rpcMysterySeasonRelease);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
