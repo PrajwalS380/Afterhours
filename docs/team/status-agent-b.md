@@ -13,6 +13,39 @@ Template:
 
 ---
 
+## 2026-12-02 — SYS-W13 The Great Mystery, server (Round 12, ₹0 code)
+- **Done** (PR #255): `server/src/mystery/season.ts` and the first season template `mystery/seasons/tidewater.ts`
+  (fictional cast; 900 possible answers; 16 real clues + up to 2 red herrings; 8 weeks).
+  - Pure builder + checker at season scale. The checker adds two rules to R1–R4:
+    - R5 multi-faction (D-52): the city's clues + any ONE faction's + the final clues never leave one answer.
+    - R6 gated: nothing but the final clues never leaves one answer.
+  - Hooks in `world/world.ts`: `world_create` builds the season; match reports can't move a locked season clue;
+    the hourly tick runs the inactive-crew rule.
+  - RPCs: `mystery_progress` (public silhouettes), `mystery_season_board` (your crew's held clues), and, for servers
+    only, `mystery_season_spawns` and `mystery_season_release`.
+  - Faster checker inside (shared with SYS-M2): the "small group" scan now shares work between groups (same results;
+    all existing mystery tests unchanged). A season builds and checks in about 10 ms.
+- **ACs:**
+  - AC1: 1,000 season seeds build first try and pass R1–R6 (a tenth re-checked independently); a test shows R5 and
+    R6 really fail when broken.
+  - AC2: progress, board and spawn payloads are scanned for truth, rules, factions, unlocks and the vault.
+  - AC3: the template must be 6–10 weeks (checked); hints start in DR-023.
+  - AC4: no RPC sells, trades or gifts a clue.
+  - Unlocks: street clues in week 1, district clues in weeks 2–3, faction clues released by heists / Case Files
+    after week 2 (once per `ref`), final clues time-locked to 03:17 on the night clock in the last two weeks
+    (DR-023 AC4).
+  - Edge cases: a crew that hasn't played for 7 days, or that disbanded, drops its clues back on the next tick.
+    Solving in week 1 is impossible (R6 + the final time-locks).
+- **Tests:** `server/test/mystery_season.test.js` (8) and the season sim `mystery_season_sim.test.js`. In the sim,
+  6 crews play 8 weeks; nothing solves before a final clue is out, an inactive crew's clues return, and everything is
+  found by the end.
+- **Decision proposed (Recommended):** D-180.
+- **For the Lead:** match servers ask `mystery_season_spawns` for what to place and report secured or stolen clues in
+  `world.clues` (as in SYS-W1). Heists and Case Files call `mystery_season_release`. The map layer and the board reuse
+  are client work.
+- **Question:** "After 7 inactive nights the clue drops back". With D-201's 12 city nights a day that would be 14
+  real hours, so I used 7 real days (7 Prime Nights). OK?
+
 ## 2026-12-02 — DR-011 Choosing a World (Round 12, ₹0 code)
 - **Done** (PR #254): `server/src/world/worlds.ts`.
   - RPCs: `world_cards`, `world_join`, `world_move`, `world_health` (admins).
