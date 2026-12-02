@@ -194,6 +194,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("case_file_replay", rpcCaseFileReplay);
   // SP-005: single-player reward caps (social/economy.ts)
   initializer.registerRpc("reward_caps", rpcRewardCaps);
+  // DR-002: first-launch bootstrap (social/bootstrap.ts)
+  initializer.registerRpc("intro_bootstrap", rpcIntroBootstrap);
+  initializer.registerRpc("intro_progress_set", rpcIntroProgressSet);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
