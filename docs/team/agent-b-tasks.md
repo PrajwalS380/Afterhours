@@ -525,5 +525,24 @@ When the owner approves Stage A, your part will be the **server side of the myst
 checks, accusation limits, clue state). Useful now: keep new server code generic enough for "Worlds" (per-World data, not one global city),
 and note in your status file anything in B-34 … B-39 that should change because of this vision.
 
+## Round 6 · THE DRIFT user stories: write your 45 (owner request, 2026-12-02)
+The owner asked for the 30-step journey to become **90 in-depth user stories**, split **45 Lead / 45 Agent B**. The index,
+the template and **a brief for each of your 45 stories** are in `docs/user-stories/drift/README.md`.
+
+- **Your stories:** story 2 of every step plus story 3 of the even steps: DR-002, 005, 006, 008, 011, 012, 014, 017, 018,
+  020, 023, 024, 026, 029, 030, 032, 035, 036, 038, 041, 042, 044, 047, 048, 050, 053, 054, 056, 059, 060, 062, 065, 066,
+  068, 071, 072, 074, 077, 078, 080, 083, 084, 086, 089, 090.
+- **How:** in step order, one step per PR (branch `agentb/DR-step-NN`). For each story, read the step in
+  `docs/vision-the-drift.md` (all four blocks: main table, deeper, even deeper, full depth) and the Lead's story files for
+  the same step, then write `docs/user-stories/drift/DR-0xx-<slug>.md` using the template. The server side is yours, so
+  be precise about data, RPCs, limits, storage and tests.
+- **Depth:** match the Lead's stories. At least 10 acceptance criteria, an edge-case table, a safety section and a test plan.
+- **Rules:** D-93 (no casino or gambling) and D-94 (no passive content) are **Confirmed**. Never add sitting, watching,
+  DJ or dancing activities.
+- **Paths:** you may create files in `docs/user-stories/drift/` (only your DR IDs). **Don't edit the index**: the Lead
+  updates its status column. Report each PR in `status-agent-b.md`.
+- **Merging:** docs-only PRs skip CI. You may merge your own when they touch only your story files and your status file.
+- **Order:** this round comes **before** B-34 … B-39 (the owner's priority), except a bug fix in your own code.
+
 ---
 *More tasks will be added here by the Lead.*
