@@ -229,6 +229,12 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("achievement_revoke", rpcAchievementRevoke);
   // LIVE-002: retention numbers and the onboarding funnel for admins (social/retention_stats.ts)
   initializer.registerRpc("retention_dashboard", rpcRetentionDashboard);
+  // ACC-008: Play Integrity check (flag only) and sessions (social/account_security.ts)
+  initializer.registerRpc("integrity_nonce", rpcIntegrityNonce);
+  initializer.registerRpc("integrity_verify", rpcIntegrityVerify);
+  initializer.registerRpc("session_seen", rpcSessionSeen);
+  initializer.registerRpc("sessions_list", rpcSessionsList);
+  initializer.registerRpc("sign_out_everywhere", rpcSignOutEverywhere);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
