@@ -304,6 +304,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("life_xp_event", rpcLifeXpEvent);
   initializer.registerRpc("life_missions", rpcLifeMissions);
   initializer.registerRpc("life_check", rpcLifeCheck);
+  // Round 11c: the case list and board-note reports
+  initializer.registerRpc("mystery_my_cases", rpcMysteryMyCases);
+  initializer.registerRpc("mystery_note_report", rpcMysteryNoteReport);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

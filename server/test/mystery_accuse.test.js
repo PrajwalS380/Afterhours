@@ -186,7 +186,7 @@ test("match report: groups from group_id, clues secured only by members of that 
   noSecrets("status", ab);
   // E's pair id doesn't match a two-player group (F wasn't there): refused, so E has no group.
   fails("mystery_status", E, { case_id: caseId }, /not in a group/);
-  assert.ok(logs.some((l) => l.includes("pair group does not match")));
+  assert.ok(logs.some((l) => l.includes("group does not match its players")));
   accFails(F, { case_id: caseId, answer: wrongAnswer(hunt, 0) }, /not in a group/);
 });
 
@@ -373,6 +373,59 @@ test("AC5: at most 10 accusation calls a minute per player; abuse is logged", ()
   assert.ok(logs.some((l) => l.includes("mystery_accuse rate limited")));
   later(61000);
   assert.strictEqual(call("mystery_accuse", A, { case_id: c.caseId, answer: c.truth }).status, "solved");
+});
+
+test("Round 11b security: a party group id is accepted only if every reported player is in that party", () => {
+  const id = sandbox.mysCaseForMatch(nk, "match-0150", "mehra_ledger");
+  const c = caseOf(id);
+  const party = "eeeeeeee-0000-0000-0000-00000000aaaa";
+  nk.storageWrite([{ collection: "parties", key: party, userId: SYS, value: { id: party, leader: A, members: [A, B] } },
+    { collection: "social", key: "party", userId: A, value: { id: party } }, { collection: "social", key: "party", userId: B, value: { id: party } }]);
+  // The real party reports first: its board gets a clue.
+  huntMatch(id, [P(A, 0, { group_id: party }), P(B, 0, { group_id: party })], [{ type: "clue_secured", clue_id: c.clues[0].clueId, group_id: party, by: A }]);
+  const key = { collection: "mystery_attempts", key: id + "_" + party, userId: SYS };
+  assert.deepStrictEqual(plain(nk.storageRead([key])[0].value.members).sort(), [A, B].sort());
+  // C (not in the party) claims that party's id in a later report and tries to write onto its board.
+  huntMatch(id, [P(C, 0, { group_id: party }), P(D, 0, { group_id: party })], [{ type: "clue_secured", clue_id: c.clues[1].clueId, group_id: party, by: C }]);
+  const g = plain(nk.storageRead([key])[0].value);
+  assert.deepStrictEqual(g.members.sort(), [A, B].sort(), "C and D never join");
+  assert.deepStrictEqual(g.secured, [c.clues[0].clueId], "nothing written onto the party's board");
+  // A mixed report (one real member + an outsider) is dropped as a whole.
+  huntMatch(id, [P(A, 0, { group_id: party }), P(E, 0, { group_id: party })], [{ type: "clue_secured", clue_id: c.clues[2].clueId, group_id: party, by: A }]);
+  assert.strictEqual(plain(nk.storageRead([key])[0].value).secured.length, 1);
+  // solo_<user> only for that user with a bot partner.
+  huntMatch(id, [P(E, 0, { group_id: "solo_" + F })], []);
+  assert.strictEqual(nk.storageRead([{ collection: "mystery_attempts", key: id + "_solo_" + F, userId: SYS }]).length, 0);
+  huntMatch(id, [P(F, 0, { group_id: "solo_" + F })], []);
+  assert.strictEqual(nk.storageRead([{ collection: "mystery_attempts", key: id + "_solo_" + F, userId: SYS }]).length, 1);
+});
+
+test("Round 11b: clue drops for game servers — at most 5, known kinds only, fast; every Clue Hunt template fits", () => {
+  const kinds = ["document", "phone", "key", "footage", "witness"];
+  for (const t of sandbox.mysTemplateList()) {
+    assert.ok(t.realClues + t.maxHerrings <= 5, t.id + " would need more than 5 drops");
+    t.kinds.forEach((k) => assert.ok(kinds.includes(k.id), t.id + " kind " + k.id));
+  }
+  const t0 = Date.now();
+  for (let i = 0; i < 60; i++) {
+    const id = sandbox.mysCaseForMatch(nk, "drops-" + i, sandbox.mysTemplateList()[i % 3].id);
+    const d = server("mystery_clue_drops", { case_id: id }).drops;
+    assert.ok(d.length >= 4 && d.length <= 5 && d.every((x) => kinds.includes(x.kind)));
+  }
+  assert.ok((Date.now() - t0) / 60 < 1000, "well under 1 s each");
+});
+
+test("Round 11b / SYS-M4 AC7: a clue_hunt report pays the same XP and coins whatever the clue count", () => {
+  const id = sandbox.mysCaseForMatch(nk, "ac7-a", "mehra_ledger");
+  const c = caseOf(id);
+  const g = sandbox.mysPairGroupId(A, B);
+  const before = [xp(A), coins(A), xp(C), coins(C)];
+  huntMatch(id, [P(A, 0, { group_id: g }), P(B, 0, { group_id: g })], c.clues.map((x) => ({ type: "clue_secured", clue_id: x.clueId, group_id: g, by: A })));
+  const gotA = [xp(A) - before[0], coins(A) - before[1]];
+  const id2 = sandbox.mysCaseForMatch(nk, "ac7-b", "mehra_ledger");
+  const g2 = sandbox.mysPairGroupId(C, D);
+  huntMatch(id2, [P(C, 0, { group_id: g2 }), P(D, 0, { group_id: g2 })], []);
+  assert.deepStrictEqual([xp(C) - before[2], coins(C) - before[3]], gotA, "5 clues or none: same match pay");
 });
 
 // ---------------------------------------------------------------- groups: blocks and leavers (AC7)
