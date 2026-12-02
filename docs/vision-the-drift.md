@@ -604,7 +604,7 @@ Heat.
 
 | # | Thread | What happens |
 |---|---|---|
-| ① | **More lives** | Racer (street races through traffic, police crash the race), fighter (underground fight clubs, tournaments, in-game cash bets), hacker, medic, driver, detective cases — each with missions and a rank. |
+| ① | **More lives** | Racer (street races through traffic, police crash the race), fighter (underground fight clubs, tournaments, no betting), hacker, medic, driver, detective cases — each with missions and a rank. |
 | ② | **Rivals** | A rival crew forms naturally (who beat you, who you raided). Turf wars at night; a "Most Wanted" board; bounties on rival leaders. |
 | ③ | **Cops vs Crews** | If you chose police: raids on crew HQs, roadblocks, interrogations, informers. If criminal: escape routes, safehouses, lawyers. |
 | ④ | **Someone special** | A duo partner you keep matching with grows Chemistry → connect → message → **Slow Reveal** (first name, voice) → a **date** at the Sea Face at 3 AM (date room with cards; End date always visible). **Two Keys** missions need exactly this trust. |
@@ -621,7 +621,7 @@ events, challenges, crews. **New:** more lives and their missions, Cops vs Crews
 **Systems**
 - **Lives in depth:** each life has a skill tree (e.g. racer: handling, nitro, evasion; detective: forensics, interrogation, informants; fighter: strikes, grappling, stamina; hacker: speed, stealth, counter-hacking; medic: revive speed, field surgery; driver: pursuit, ramming, boats). Skill points come from that life's play only — no buying.
 - **Vehicles:** cars, bikes, autos, vans, boats; damage, fuel, garages, customisation (looks only); police vs racer chases with real handling.
-- **Fight clubs:** a melee combat system (strikes, blocks, dodges, grapples, stamina); tournaments with brackets; spectators bet **in-game cash only**.
+- **Fight clubs:** a melee combat system (strikes, blocks, dodges, grapples, stamina); tournaments with brackets; spectators cheer and predict winners for bragging rights only (**no betting of any kind**, D-93).
 - **Rivals & turf:** districts have control points; holding them gives the crew income and perks (cheaper equipment, safer routes); turf attacks are scheduled windows so defenders can show up.
 - **Cops vs Crews:** police ranks (constable → inspector → commissioner); warrants, roadblocks, interrogations of downed suspects, informers (paid tips); crews counter with lawyers (reduced jail time), safehouses, and bribes (Heat cost).
 - **Relationships:** Chemistry grows from matches together (built); connect → chat → Slow Reveal (built) → **dates** (built: invite, cards, End date) → **Two Keys missions** unlocked only for pairs at Reveal Level 2+ and Trust Level 2+. Breakups are just "lower the reveal level" or remove — silent, instant (built).
@@ -1385,7 +1385,7 @@ consequences**. Every role matters, including non-fighters.
 
 | # | Phase | What happens |
 |---|---|---|
-| ① | **The tip** | A target appears: a bank vault, a Syndicate warehouse, a casino, a ship, a museum. Tips come from clues, contacts or the black market. |
+| ① | **The tip** | A target appears: a bank vault, a Syndicate warehouse, a jewellery exchange, a ship, a museum. Tips come from clues, contacts or the black market. |
 | ② | **Scouting (1–3 nights)** | Watch guard routes, photograph keycards, find blueprints, bribe a worker, test the alarm. Each finding adds to the **heist plan board**. |
 | ③ | **The plan** | The crew picks an approach: **quiet** (stealth, hacks, no alarm), **smart** (disguise, an inside person, a fake delivery), or **loud** (breach, hold the vault, fight the police). Roles: planner, hacker, driver, inside person, muscle, lookout. |
 | ④ | **The job (15–25 min)** | One match, with live **twists** seeded per heist: a guard changes shift, a safe has a second lock, a rival crew is robbing the same place, the police were tipped off. |
@@ -1662,7 +1662,7 @@ rivals to cooperate; some events **change the map forever**.
 | # | Event type | What happens |
 |---|---|---|
 | ① | **Festival nights** | Fictional city festivals, e.g. **the Night of Ten Thousand Lamps** (Kalapur's founding night: lanterns, street food, rooftop music, fireworks). Safe zones grow, PvP is limited, crews compete in contests (decorating, races, the lantern hunt). |
-| ② | **The City Cup** | A fictional city sport final: the whole city watches in bars and plazas; bets in in-game money only; riots in the losing district (optional fights). |
+| ② | **The City Cup** | A fictional city sport final: the whole city watches in bars and plazas; fans predict the winner for a free badge (no betting, D-93); riots in the losing district (optional fights). |
 | ③ | **Monsoon flood night** | Water rises in low districts; boats appear; people must be rescued; looters, police and rescuers all play; some routes change for a week. |
 | ④ | **Blackout** | The power grid fails: no cameras, no streetlights, flashlights only; perfect for heists, terrifying for patrols. |
 | ⑤ | **The big fire / quake / collapse** | Rare disasters that **permanently change a district**: a burnt market rebuilt by players, a collapsed bridge replaced by ferries. |
@@ -1773,8 +1773,8 @@ company. Businesses give jobs to other players and make the city feel owned by i
 | Police | Audits, raids on fronts, protecting honest businesses |
 
 **Social & safety**
-- **No real-money gambling, ever, and no gambling with purchasable currency.** Any casino-style or betting feature uses
-  only earned in-game money that can't be bought (Google Play and Indian law). Owner decision: whether casino features exist at all.
+- **No casino and no gambling of any kind (D-93, Confirmed by the owner).** No casino businesses, casino games, card
+  or dice games for money, betting on fights or matches, or loot boxes, with real or in-game money.
 - Clubs are big social places: the owner gets host tools (mute, remove from venue) and the same report and block tools apply.
 - No real brands: all business names and products are fictional.
 
