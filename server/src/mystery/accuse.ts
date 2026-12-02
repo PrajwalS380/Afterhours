@@ -516,3 +516,34 @@ function rpcMysteryClueDrops(ctx: nkruntime.Context, logger: nkruntime.Logger, n
   }
   return JSON.stringify({ drops: mysClueDrops(c) });
 }
+
+// Account deletion (B-5): the player's id leaves every case group and board they were in. Group attempts stay (they
+// belong to the group); notes stay as "former member".
+function mysForget(nk: nkruntime.Nakama, userId: string): void {
+  const items: any[] = socRead(nk, userId, "mystery_cases").items || [];
+  const strip = function (list: any): string[] { return (socIsArray(list) ? list : []).filter(function (m: string) { return m !== userId; }); };
+  for (let i = 0; i < items.length; i++) {
+    try {
+      socUpdate(nk, [{ collection: MYS_ATTEMPTS, userId: SYSTEM_USER, key: mysAttemptsKey(items[i].caseId, items[i].groupId), edit: function (v) {
+        if (!v.caseId) {
+          return;
+        }
+        v.members = strip(v.members);
+        v.removed = strip(v.removed);
+        v.solvers = strip(v.solvers);
+        (v.attempts || []).forEach(function (x: any) { if (x.by === userId) { x.by = "deleted"; } });
+        for (const k in (v.securedBy || {})) {
+          if (v.securedBy[k].by === userId) { v.securedBy[k].by = "deleted"; }
+        }
+      } }, { collection: "mystery_board", userId: SYSTEM_USER, key: items[i].caseId + "_" + items[i].groupId, edit: function (b) {
+        (b.notes || []).forEach(function (n: any) { if (n.by === userId) { n.by = "deleted"; } });
+        (b.lines || []).forEach(function (l: any) { if (l.by === userId) { l.by = "deleted"; } });
+        if (b.proposal && (b.proposal.by === userId || (b.proposal.votes || {})[userId] !== undefined)) {
+          b.proposal = null;
+        }
+      } }]);
+    } catch (e) {
+      // best effort per case; the account deletion goes on
+    }
+  }
+}
