@@ -361,6 +361,15 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("war_treaty_propose", rpcWarTreatyPropose);
   initializer.registerRpc("war_treaty_accept", rpcWarTreatyAccept);
   initializer.registerRpc("war_protection", rpcWarProtection);
+  // DR-054: mercenaries and alliances (world/mercs.ts)
+  initializer.registerRpc("war_ally_invite", rpcWarAllyInvite);
+  initializer.registerRpc("war_ally_accept", rpcWarAllyAccept);
+  initializer.registerRpc("merc_contract_post", rpcMercContractPost);
+  initializer.registerRpc("merc_contracts", rpcMercContracts);
+  initializer.registerRpc("merc_sign", rpcMercSign);
+  initializer.registerRpc("merc_switch", rpcMercSwitch);
+  initializer.registerRpc("merc_contract_cancel", rpcMercContractCancel);
+  initializer.registerRpc("merc_profile", rpcMercProfile);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

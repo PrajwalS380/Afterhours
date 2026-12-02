@@ -13,6 +13,28 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-054 Mercenaries and alliances (Round 12, ₹0 code)
+- **Done** (PR #259): `server/src/world/mercs.ts`; alliance fields in DR-053's war record.
+  - RPCs: `war_ally_invite` / `war_ally_accept`, `merc_contract_post`, `merc_contracts`, `merc_sign`, `merc_switch`,
+    `merc_contract_cancel`, `merc_profile`.
+  - Hooks: `war_score_event` pays per-objective mercenaries; the World tick pays per-day mercenaries and closes
+    contracts; characters now remember the days they played (`playDays`, from signed match reports).
+- **ACs:**
+  - AC1: pay × units × slots is escrowed from the crew bank. Payouts come from the escrow on the server. Cancelling,
+    a used-up contract or the war's end refund what's left.
+  - AC2: at signing, mercenaries on a side ≤ 25 % of the side's crew members (at least 1); members of the war's
+    crews can't sign.
+  - AC3: reliability = done / (done + missed) from contract outcomes only. A day played = done, a day not played =
+    missed; per-objective contracts count as done if the mercenary scored.
+  - AC4: up to 3 crews per side by invite + acceptance; allies' objectives count for their side.
+  - AC5: switching sides once per war, −10 reputation, refused while the character is in a match (`busy_until`).
+  - Edge case: a mercenary is never put on a side with someone they blocked or who blocked them ("This contract
+    isn't available", never who).
+- **Tests:** `server/test/world_mercs.test.js` (6).
+- **Decision proposed (Recommended):** D-184.
+- **For the Lead:** World match reports should send `world_char` for every player (even `{}`), so a day played
+  counts. Objective reports name the scoring player (`user_id`) so mercenaries get paid.
+
 ## 2026-12-02 — DR-053 War board, declarations, scores and treaties (Round 12, ₹0 code)
 - **Done** (PR #258): `server/src/world/wars.ts`.
   - RPCs: `war_declare`, `war_vote`, `war_board`, `war_score_event` (servers only; match reports can also carry

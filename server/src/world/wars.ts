@@ -276,9 +276,10 @@ function rpcWarScoreEvent(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   if (!wldRecord(nk, worldId) || !/^[A-Za-z0-9:_-]{1,80}$/.test(ref) || WAR_POINTS[String(req.objective || "")] === undefined) {
     throw socError("Bad request.", 3);
   }
-  const given = warScore(nk, worldId, String(req.war_id || ""), String(req.crew || ""), String(req.objective), ref, String(req.point || ""),
-    socUserIdFrom(req, "user_id"));
-  return JSON.stringify({ ok: true, points: given });
+  const user = socUserIdFrom(req, "user_id");
+  const given = warScore(nk, worldId, String(req.war_id || ""), String(req.crew || ""), String(req.objective), ref, String(req.point || ""), user);
+  const paid = given > 0 ? mercOnObjective(nk, worldId, String(req.war_id || ""), String(req.crew || ""), user, ref) : 0;   // DR-054
+  return JSON.stringify({ ok: true, points: given, merc_paid: paid });
 }
 
 // A match report's `world.war: [{war_id, crew, objective, point?}]` (called by wldFromMatch).
