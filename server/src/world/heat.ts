@@ -355,7 +355,8 @@ function rpcBountyClaim(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
       note: "Automatic: bounty payout withheld (" + held.length + ")", source: "bounty", createdAt: now, status: "open" } }]);
   }
   if (paid.length + held.length > 0) {
-    heatLog(nk, worldId, "bounty_claimed", "public", [target], { bounties: paid.length, withheld: held.length, kind: kind });
+    heatLog(nk, worldId, "bounty_claimed", "public", [target], { bounties: paid.length, withheld: held.length, kind: kind,
+      hunter: paid.length > 0 ? hunter : "" });      // DR-024: the hall of fame counts police and hunters (never shown as ids)
   }
   return JSON.stringify({ ok: true, paid: paid.reduce(function (s, b) { return s + Number(b.amount); }, 0), withheld: held.length });
 }
