@@ -1,7 +1,9 @@
 // Storing built cases on the server (SYS-M1 step 6). Collection `mystery_case`: owned by the system user, no client
 // read or write. Cases are per World (D-50: many Worlds later), so every case belongs to a world id.
 //
-//   mysCaseCreate(nk, logger, worldId, caseNo, templateId, salt) → {caseId, templateId}
+//   mysCaseCreate(nk, logger, worldId, caseNo, templateId, salt, mode?) → {caseId, templateId}
+//   mysCaseForMatch(nk, matchId, templateId) → caseId   (one Clue Hunt case per match; same match → same case)
+//   mode: "clue_hunt" (shared by several groups, SYS-M4), "case_file" (SYS-M7), "first_night" (DR-009), "world".
 //     • seed = hash(salt, worldId, caseNo) (edge case "seed collides": an index object per World and seed is written
 //       with version "*", so the same seed is never used twice in one World; a collision re-hashes, up to 5 times);
 //     • the case is built (SYS-M1) and checked (SYS-M2); every player text passes text_safety.ts at build time;
@@ -40,16 +42,63 @@ function mysTextSafe(t: MysTemplate, c: MysCase): boolean {
   return true;
 }
 
+// The server's own secret salt for seeds: made once (a random id) and kept in server-only storage. No env value
+// or cost needed (D-151); never logged or returned.
+function mysSalt(nk: nkruntime.Nakama): string {
+  for (let i = 0; i < 3; i++) {
+    const got = nk.storageRead([{ collection: MYS_INDEX, key: "salt", userId: SYSTEM_USER }]);
+    if (got.length > 0) {
+      return String((got[0].value as any).salt || "");
+    }
+    try {
+      nk.storageWrite([{ collection: MYS_INDEX, key: "salt", userId: SYSTEM_USER, value: { salt: nk.uuidv4() },
+        permissionRead: 0, permissionWrite: 0, version: "*" }]);
+    } catch (e) {
+      // another server made it at the same moment: read theirs
+    }
+  }
+  throw new Error("no mystery salt");
+}
+
 function mysCaseCreate(nk: nkruntime.Nakama, logger: nkruntime.Logger | null, worldId: string, caseNo: number,
-  templateId: string, salt: string): { caseId: string; templateId: string } {
+  templateId: string, salt: string, mode?: string): { caseId: string; templateId: string } {
   if (!mysWorldOk(worldId) || !(caseNo >= 0) || Math.floor(caseNo) !== caseNo) {
     throw new Error("bad world id or case number");
   }
-  const caseKey = "w_" + worldId + "_n_" + caseNo;
+  return mysCaseWrite(nk, logger, "w_" + worldId + "_n_" + caseNo, worldId, caseNo, mysSeedFor(worldId, caseNo, salt),
+    templateId, mode || "world");
+}
+
+// SYS-M6 hand-off: one Clue Hunt case per match. find_match (Lead) calls this and puts case_id in the allocation.
+// Calling it again for the same match gives the same case.
+function mysCaseForMatch(nk: nkruntime.Nakama, matchId: string, templateId: string): string {
+  if (!/^[A-Za-z0-9._-]{1,80}$/.test(String(matchId))) {
+    throw new Error("bad match id");
+  }
+  const key = "m_" + matchId;
+  for (let i = 0; i < 2; i++) {
+    const got = nk.storageRead([{ collection: MYS_INDEX, key: key, userId: SYSTEM_USER }]);
+    if (got.length > 0) {
+      return String((got[0].value as any).caseId);
+    }
+    try {
+      return mysCaseWrite(nk, null, key, "match", 0, mysHash(mysSalt(nk) + "|match|" + matchId), templateId, "clue_hunt").caseId;
+    } catch (e) {
+      if (String((e as any).message || e).indexOf("flagged broken") >= 0) {
+        throw e;
+      }
+      // the same match was created at the same moment by another call: read it
+    }
+  }
+  throw new Error("case for match not created");
+}
+
+function mysCaseWrite(nk: nkruntime.Nakama, logger: nkruntime.Logger | null, caseKey: string, worldId: string, caseNo: number,
+  firstSeed: number, templateId: string, mode: string): { caseId: string; templateId: string } {
   if (nk.storageRead([{ collection: MYS_INDEX, key: caseKey, userId: SYSTEM_USER }]).length > 0) {
     throw new Error("case already exists");
   }
-  let seed = mysSeedFor(worldId, caseNo, salt);
+  let seed = firstSeed;
   for (let k = 0; k < 5; k++) {
     if (nk.storageRead([{ collection: MYS_INDEX, key: "w_" + worldId + "_s_" + seed, userId: SYSTEM_USER }]).length === 0) {
       break;
@@ -66,13 +115,13 @@ function mysCaseCreate(nk: nkruntime.Nakama, logger: nkruntime.Logger | null, wo
   }
   const caseId = nk.uuidv4();
   const now = socNow();
-  const value: { [key: string]: any } = { caseId: caseId, worldId: worldId, caseNo: caseNo, createdAt: now };
+  const value: { [key: string]: any } = { caseId: caseId, worldId: worldId, caseNo: caseNo, mode: mode, createdAt: now };
   const c = built.case as any;
   for (const f in c) {
     value[f] = c[f];
   }
-  // One write: the case, its (world, number) index and its (world, seed) index. Version "*" means "only if new",
-  // so two servers creating the same case number at once can't both succeed.
+  // One write: the case, its index and its (world, seed) index. Version "*" means "only if new", so two servers
+  // creating the same case at once can't both succeed.
   nk.storageWrite([
     { collection: MYS_CASES, key: caseId, userId: SYSTEM_USER, value: value, permissionRead: 0, permissionWrite: 0, version: "*" },
     { collection: MYS_INDEX, key: caseKey, userId: SYSTEM_USER, value: { caseId: caseId }, permissionRead: 0, permissionWrite: 0, version: "*" },
@@ -124,5 +173,6 @@ function mysCaseFixClues(nk: nkruntime.Nakama, logger: nkruntime.Logger | null, 
   value.fixes = Number(old.fixes || 0) + 1;
   nk.storageWrite([{ collection: MYS_CASES, key: caseId, userId: SYSTEM_USER, value: value, permissionRead: 0, permissionWrite: 0,
     version: got[0].version }]);
+  mysRefundAttempts(nk, caseId);   // SYS-M6 edge case: attempts used so far are refunded
   return { difficulty: verdict.difficulty };
 }

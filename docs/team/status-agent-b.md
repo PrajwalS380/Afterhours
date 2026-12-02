@@ -13,6 +13,56 @@ Template:
 
 ---
 
+## 2026-12-02 — SYS-M6 Accusation and answer checking (Round 7, Stage A)
+- **Done** (PR #207): `server/src/mystery/accuse.ts`, the agreed hand-off and `mysCaseForMatch`.
+- **RPCs** (registered in the AGENT B BLOCK):
+  - `mystery_accuse {case_id, answer: {WHO, WHERE, WHEN, HOW}}` → `{status, right?, of, attempts_left, cooldown_until,
+    wait_for_match, secured, answer?, missed?, reward?: {xp, coins, reason}, memory_offer, already?}`;
+  - `mystery_status {case_id}` → the same view without trying (the app's case screen until SYS-M5's board exists);
+  - `mystery_memory_keep {case_id}` → `{ok}`: a private Memory Book entry, solvers only;
+  - `mystery_clue_drops {case_id}` → `{drops: [{clueId, kind, spawnTag}]}`: match servers only, herrings not marked,
+    no text.
+- **Rules as built:**
+  - 3 attempts per case per group. After a wrong answer: Case File (and World) cases wait 2 min; the first-night ledger
+    doesn't wait; a Clue Hunt case waits until a member has played another match.
+  - A wrong answer tells only how many slots are right.
+  - Solved: the answer is shown, every member at that moment is paid once (key = case + group, kept in their progress,
+    so retries pay nothing), and the Memory Book entry is offered.
+  - Out of attempts: closed; the answer and the clues the group never secured are shown.
+  - AC8: in a Clue Hunt, a group with fewer than `minClues` secured clues can solve but gets `reason: "not_enough_evidence"`.
+  - AC5: 10 calls a minute per player, refusals logged.
+  - AC7: a player who blocked, or is blocked by, a group member is never added; leaving a party removes you from that
+    party's cases (`mysPartyLeft`, called by `socLeaveParty`).
+  - A hot-fixed case refunds the attempts used so far.
+- **Match report** (`match_result`, my `recent.ts`): mode `clue_hunt` is accepted.
+  - Top-level `case_id`; each player may carry `group_id`.
+  - `{type: "clue_secured", clue_id, group_id, by: <ticket>}` events add the clue to that group's board, only if `by`
+    is in the group.
+  - A `pair_` id must match its two players (`mysPairGroupId(a, b)`), so a game server can't invent groups.
+  - If the case part fails, the rest of the report still counts.
+- **Helpers for the Lead:**
+  - `mysCaseForMatch(nk, matchId, templateId)` → `case_id`: same match → same case; the seed is salted with a
+    server-only secret kept in storage, no env value needed.
+  - `mysPairGroupId(a, b)` → `pair_<16 hex>`: please use this in `find_match` for stranger duos, so the ids match.
+- **Tests** (`server/test/mystery_accuse.test.js`, 15 tests): every AC1–AC8 plus the edge cases.
+  - AC1 payload scan: no truth/rules/seed/herring/answer field before solved or closed, and no seed number.
+  - AC2: an injected race (the first write wins, the second is told "just answered") and never more than 3 attempts.
+  - AC3 counts only; AC4 a retry and the partner both get "already", paid exactly once.
+  - AC5 rate limit; AC6 daily cap, clamped tuning, soft coins only; AC7 blocks and leavers; AC8 not enough evidence.
+  - Also: hot-fix refund, drops, `mysCaseForMatch`.
+- **Decision proposed (Recommended):** D-152 (reward numbers, the 5-per-day Case File cap, the 5 s "same moment" rule,
+  the private Memory Book entry).
+- **For the Lead (your files):**
+  1. `find_match`: call `mysCaseForMatch` for `clue_hunt` and put `case_id` in the allocation. Group ids:
+     `mysPairGroupId` for stranger duos, else the party id.
+  2. The game server's `match_result` for Clue Hunt: send `case_id`, `group_id` on every player (so a duo with 0 clues
+     still gets its case, SYS-M4 edge case), and the `clue_secured` events. It also asks `mystery_clue_drops` at match start.
+  3. `tools/ci/stack_smoke.sh`: add one accusation (SYS-M6 test plan). It's your file, so I didn't change it.
+- **Questions for the Lead (story text unchanged):**
+  1. **AC8 "minClues secured clues":** I count every secured clue, the red herring too, as written. Should only rule
+     clues count? That would be stricter: a duo would need 3 of the 4 rule clues.
+  2. **Clue Hunt cooldown "until the next match":** any match a member plays counts (LAST CALL too). OK?
+
 ## 2026-12-02 — SYS-M2 Solvability checker (Round 7, Stage A)
 - **Done** (PR #205): `server/src/mystery/checker.ts`.
   - `mysCheckCase(template, case, {clueHunt})` → `{ok, failedRule, difficulty, leftBefore, answers}`.

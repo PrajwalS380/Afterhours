@@ -176,6 +176,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
   initializer.registerBeforeDeleteAccount(beforeDeleteAccountSocial);
+  // SYS-M6: accusations and answer checking (mystery/accuse.ts)
+  initializer.registerRpc("mystery_accuse", rpcMysteryAccuse);
+  initializer.registerRpc("mystery_status", rpcMysteryStatus);
+  initializer.registerRpc("mystery_memory_keep", rpcMysteryMemoryKeep);
+  initializer.registerRpc("mystery_clue_drops", rpcMysteryClueDrops);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
