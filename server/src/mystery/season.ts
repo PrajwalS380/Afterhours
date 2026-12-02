@@ -299,6 +299,7 @@ function rpcMysteryProgress(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
       return { clue_id: c.clueId, tier: c.tier, crew: crew ? wldCrewName(nk, crew, names) : "" };   // silhouettes only
     }),
   };
+  mysFinalProgress(nk, me, worldId, st, out, now);   // DR-023: the vault, hints, the Drift
   return JSON.stringify(out);
 }
 
@@ -381,4 +382,5 @@ function mysSeasonTick(nk: nkruntime.Nakama, logger: nkruntime.Logger, worldId: 
   if (events.length > 0) {
     wldAppend(nk, worldId, events);
   }
+  mysFinalHintTick(nk, worldId, now);               // DR-023: stuck detection and escalating hints
 }

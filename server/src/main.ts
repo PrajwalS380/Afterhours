@@ -344,6 +344,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("mystery_season_board", rpcMysterySeasonBoard);
   initializer.registerRpc("mystery_season_spawns", rpcMysterySeasonSpawns);
   initializer.registerRpc("mystery_season_release", rpcMysterySeasonRelease);
+  // DR-023: final accusation, hints, the Drift date (mystery/final.ts)
+  initializer.registerRpc("mystery_vault_open", rpcMysteryVaultOpen);
+  initializer.registerRpc("mystery_final_accuse", rpcMysteryFinalAccuse);
+  initializer.registerRpc("mystery_drift_set", rpcMysteryDriftSet);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
