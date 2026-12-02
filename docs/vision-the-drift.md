@@ -322,5 +322,30 @@ haptics (UX-006), translations (UX-007). **New:** the intro sequence itself (sto
 **Open questions for the owner:** the caller's voice (woman / man / later); Hinglish as the Indian default with
 Hindi/English by phone language; length (~55 s first time, 5 s after).
 
-### Step 2 — "Enter the Night" (next)
-The 18+ check and creating your character — without breaking the mood. *(To be designed with the owner.)*
+### Step 2 — "Enter the Night": age check, consent, character, name (D-66, Open)
+
+The mood must not break: no white forms. Every step happens **inside the world**, while the legally required parts stay
+crystal clear and readable.
+
+| # | Scene | What happens | Already built behind it |
+|---|---|---|---|
+| ① | **The rooftop door — age check** (~15 s) | The player turns from the rooftop edge to a steel door; a shadow behind it; the peephole slides open: *"Kalapur doesn't let kids in after dark. When were you born?"* A realistic date wheel (day/month/year) styled like an old flip-number station board. **18+:** the bolt slides back with a heavy clunk, warm light inside. **Under 18:** a polite, clear "AFTERHOURS is only for adults", the door stays shut, no retry for 30 days. | Age gate, 30-day block, minor's DOB not stored (ACC-004, D-46) |
+| ② | **The table — terms & privacy** (~20 s) | A dim room, a lamp, three folded papers (Terms, Privacy, Community Rules) and a pen. Tapping a paper unfolds **clear plain-language text** — real, readable, never hidden. One tick per paper; two optional ticks (anonymous stats, news) **off unless chosen**. **Sign** with a finger: the ink spreads; the papers are stamped *"Kalapur, 3:17"*. | Consent versions, required/optional consents (ACC-005, D-46), legal drafts (need lawyer review) |
+| ③ | **The mirror — your character** (as long as you like) | A cracked bathroom mirror, a flickering bulb; the caller's voice: *"They know your face. Change it."* **"Use my face":** a selfie becomes a **realistic character** on the phone (skin tone, face shape, hair) — the photo never leaves the phone. **"Start from a stranger":** realistic ready-made characters to adjust. Fine-tune face, hair, body, clothes (Indian street wear → party wear) while the mirror's light shifts — neon, rain, streetlight — to show the look in the city. | Avatar save + sync (AVA-002/010); realistic avatar system and selfie analysis are new (D-60) |
+| ④ | **The wall — your street name** (~10 s) | A spray can: *"What does the city call you?"* The name is **spray-painted on the wall as you type**; live checks (don't use your real name, no slurs, not taken). | Username rules, live check, text safety (ACC-006, D-100) |
+| ⑤ | **The jacket — going out** | Grab a jacket from the hook; the door opens onto the wet lane; the phone buzzes: *"Good. Now you look like nobody. Meet me at the docks before 4."* → **Step 3: your first night.** | — |
+
+**Rules**
+- The legal steps (age, terms, privacy) can't be skipped or hidden; text is plain language, translatable (UX-007).
+- Returning players skip Step 2 entirely (already-confirmed age, current consent, existing character and name).
+- If the terms change, only the table scene comes back (new consent version), nothing else.
+- Full realism first, automatic fallback for weaker phones (D-65).
+
+**New to build:** the door, table, mirror, wall and lane scenes; finger signing; the realistic selfie-to-character
+system (Stage A, avatar v1). **Already built:** the logic underneath every step (ACC-004/005/006/007, AVA-002/010).
+
+**Open questions for the owner:** the bouncer's door for the age check (right, or too club-like?); signing with a
+finger (fun, or one tap too many?); selfie first or ready-made characters first?
+
+### Step 3 — Your first night (next)
+The tutorial, inside the story: meet the caller at the docks before 4 AM. *(To be designed with the owner.)*
