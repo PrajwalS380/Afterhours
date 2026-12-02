@@ -1,0 +1,233 @@
+{
+ "players": 500,
+ "requests": 20000,
+ "rpcs": [
+  {
+   "rpc": "case_file_start",
+   "calls": 200,
+   "avg_ms": 5.612,
+   "p95_ms": 9.722,
+   "reads_per_call": 11,
+   "writes_per_call": 5,
+   "objects_per_call": 18,
+   "refused": 0
+  },
+  {
+   "rpc": "chat_send",
+   "calls": 6350,
+   "avg_ms": 0.512,
+   "p95_ms": 0.813,
+   "reads_per_call": 20,
+   "writes_per_call": 6,
+   "objects_per_call": 30,
+   "refused": 0
+  },
+  {
+   "rpc": "find_match (poll)",
+   "calls": 703,
+   "avg_ms": 0.36,
+   "p95_ms": 0.664,
+   "reads_per_call": 67.8,
+   "writes_per_call": 1,
+   "objects_per_call": 68.8,
+   "refused": 0
+  },
+  {
+   "rpc": "chat_threads",
+   "calls": 1543,
+   "avg_ms": 0.394,
+   "p95_ms": 0.621,
+   "reads_per_call": 26.1,
+   "writes_per_call": 0,
+   "objects_per_call": 34.2,
+   "refused": 0
+  },
+  {
+   "rpc": "mystery_accuse",
+   "calls": 200,
+   "avg_ms": 0.278,
+   "p95_ms": 0.395,
+   "reads_per_call": 13,
+   "writes_per_call": 5,
+   "objects_per_call": 18,
+   "refused": 0
+  },
+  {
+   "rpc": "board_get (solo)",
+   "calls": 200,
+   "avg_ms": 0.155,
+   "p95_ms": 0.25,
+   "reads_per_call": 6,
+   "writes_per_call": 0,
+   "objects_per_call": 6,
+   "refused": 0
+  },
+  {
+   "rpc": "leaderboard_get",
+   "calls": 935,
+   "avg_ms": 0.15,
+   "p95_ms": 0.232,
+   "reads_per_call": 4,
+   "writes_per_call": 1,
+   "objects_per_call": 5,
+   "refused": 6
+  },
+  {
+   "rpc": "connection_list",
+   "calls": 1574,
+   "avg_ms": 0.159,
+   "p95_ms": 0.23,
+   "reads_per_call": 7,
+   "writes_per_call": 0,
+   "objects_per_call": 45,
+   "refused": 0
+  },
+  {
+   "rpc": "profile_get (someone else)",
+   "calls": 2529,
+   "avg_ms": 0.139,
+   "p95_ms": 0.207,
+   "reads_per_call": 21,
+   "writes_per_call": 0,
+   "objects_per_call": 21,
+   "refused": 0
+  },
+  {
+   "rpc": "chat_history",
+   "calls": 3208,
+   "avg_ms": 0.101,
+   "p95_ms": 0.181,
+   "reads_per_call": 8.8,
+   "writes_per_call": 0.8,
+   "objects_per_call": 11.4,
+   "refused": 0
+  },
+  {
+   "rpc": "case_file_secure",
+   "calls": 200,
+   "avg_ms": 0.104,
+   "p95_ms": 0.155,
+   "reads_per_call": 3,
+   "writes_per_call": 1,
+   "objects_per_call": 4,
+   "refused": 0
+  },
+  {
+   "rpc": "challenges_get",
+   "calls": 844,
+   "avg_ms": 0.09,
+   "p95_ms": 0.134,
+   "reads_per_call": 2,
+   "writes_per_call": 0,
+   "objects_per_call": 2,
+   "refused": 0
+  },
+  {
+   "rpc": "achievements_get",
+   "calls": 200,
+   "avg_ms": 0.069,
+   "p95_ms": 0.115,
+   "reads_per_call": 4,
+   "writes_per_call": 1,
+   "objects_per_call": 5,
+   "refused": 0
+  },
+  {
+   "rpc": "intro_bootstrap",
+   "calls": 500,
+   "avg_ms": 0.052,
+   "p95_ms": 0.091,
+   "reads_per_call": 5,
+   "writes_per_call": 3,
+   "objects_per_call": 8,
+   "refused": 0
+  },
+  {
+   "rpc": "notifications_list",
+   "calls": 2314,
+   "avg_ms": 0.049,
+   "p95_ms": 0.084,
+   "reads_per_call": 5.4,
+   "writes_per_call": 0,
+   "objects_per_call": 5.5,
+   "refused": 0
+  }
+ ],
+ "objects": [
+  {
+   "key": "social/<user>/spam_watch",
+   "count": 129,
+   "max_kb": 10.1
+  },
+  {
+   "key": "chat/<user>/<pair>",
+   "count": 567,
+   "max_kb": 7.4
+  },
+  {
+   "key": "mystery_case/<user>/<user>",
+   "count": 200,
+   "max_kb": 4.6
+  },
+  {
+   "key": "social/<user>/limits",
+   "count": 500,
+   "max_kb": 1.6
+  },
+  {
+   "key": "mystery_attempts/<user>/<user>_solo_33062573ca8947889593",
+   "count": 1,
+   "max_kb": 0.9
+  },
+  {
+   "key": "mystery_attempts/<user>/<user>_solo_8cc086ca5f524ed5b1f9",
+   "count": 1,
+   "max_kb": 0.9
+  },
+  {
+   "key": "mystery_attempts/<user>/<user>_solo_d545c5644e3249b6b8e6",
+   "count": 1,
+   "max_kb": 0.9
+  },
+  {
+   "key": "mystery_attempts/<user>/<user>_solo_fc7ea030f3b54da0b328",
+   "count": 1,
+   "max_kb": 0.9
+  },
+  {
+   "key": "mystery_attempts/<user>/<user>_solo_58e1feff2664408980c5",
+   "count": 1,
+   "max_kb": 0.9
+  },
+  {
+   "key": "mystery_attempts/<user>/<user>_solo_a2ef0a08d7db48848463",
+   "count": 1,
+   "max_kb": 0.9
+  },
+  {
+   "key": "mystery_attempts/<user>/<user>_solo_75d4482cae38491ab541",
+   "count": 1,
+   "max_kb": 0.9
+  },
+  {
+   "key": "mystery_attempts/<user>/<user>_solo_b43e82a0a8bf4283bfe6",
+   "count": 1,
+   "max_kb": 0.9
+  },
+  {
+   "key": "mystery_attempts/<user>/<user>_solo_ee761c1c99704490adbd",
+   "count": 1,
+   "max_kb": 0.9
+  },
+  {
+   "key": "mystery_attempts/<user>/<user>_solo_1430dfd374b24af08143",
+   "count": 1,
+   "max_kb": 0.9
+  },
+  {
+   "key": "mystery_attempts/<user>/<user>_solo_37663006e42344b697e1",
+   "count": 1,
+   "max_kb": 0.9
+  }
+ ]
+}

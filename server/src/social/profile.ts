@@ -502,8 +502,11 @@ function rpcPresenceUpdate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
 
 // What others see: online / in_match / away / offline, and a last-seen time rounded down to the hour.
 function socPresenceFor(nk: nkruntime.Nakama, userId: string): { status: string; last_seen: number } {
-  const p = socRead(nk, userId, "presence");
-  const now = socNow();
+  return socPresenceFrom(socRead(nk, userId, "presence"), socNow());
+}
+
+// The same, from an already-read presence object (B-39: batched reads).
+function socPresenceFrom(p: { [key: string]: any }, now: number): { status: string; last_seen: number } {
   const lastVisible = Number(p.lastVisible || 0);
   const rounded = lastVisible > 0 ? lastVisible - (lastVisible % HOUR_MS) : 0;
   if (p.status === "invisible" || now - Number(p.lastSeen || 0) > ONLINE_WINDOW_MS) {

@@ -266,6 +266,19 @@ test("connection list shows status only as each friend's privacy allows", () => 
   assert.deepStrictEqual(Object.keys(c).sort(), ["avatar_id", "kind", "since", "user_id", "username"]);
 });
 
+test("connection list (batched reads, B-39): 'everyone' shows status; a block either way hides the person", () => {
+  call("privacy_set", C, { online_status: "everyone" });
+  assert.strictEqual(call("connection_list", A).connections.filter((p) => p.user_id === C)[0].status, "in_match");
+  // A block always removes the connection too; this checks the list's own filter on a leftover entry.
+  nk.storageWrite([{ collection: "safety", key: "blocks", userId: C, value: { ids: [A] }, permissionRead: 0, permissionWrite: 0 }]);
+  assert.strictEqual(call("connection_list", A).connections.filter((p) => p.user_id === C).length, 0, "they blocked me");
+  nk.storageWrite([{ collection: "safety", key: "blocks", userId: C, value: { ids: [] }, permissionRead: 0, permissionWrite: 0 }]);
+  nk.storageWrite([{ collection: "safety", key: "blocks", userId: A, value: { ids: [C] }, permissionRead: 0, permissionWrite: 0 }]);
+  assert.strictEqual(call("connection_list", A).connections.filter((p) => p.user_id === C).length, 0, "I blocked them");
+  nk.storageWrite([{ collection: "safety", key: "blocks", userId: A, value: { ids: [] }, permissionRead: 0, permissionWrite: 0 }]);
+  assert.strictEqual(call("connection_list", A).connections.filter((p) => p.user_id === C).length, 1, "visible again");
+});
+
 test("two answers at the same moment: the write retries instead of losing data", () => {
   const before = ids(A).length;
   call("username_set", u(200), { name: "racer200" });
