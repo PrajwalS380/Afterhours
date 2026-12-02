@@ -286,6 +286,10 @@ const SOC_MESSAGES: string[][] = [
   ["You already live in a World. Moving has its own rules.", "आप पहले से एक वर्ल्ड में रहते हैं। जगह बदलने के अपने नियम हैं।", "Aap pehle se ek World mein rehte ho. Shift karne ke apne rules hain."],
   ["You can move to another World once every {n} days.", "आप हर {n} दिन में एक बार दूसरे वर्ल्ड में जा सकते हैं।", "Aap har {n} din mein ek baar doosre World mein ja sakte ho."],
   ["You can't move during a job, a crew trial or a war.", "जॉब, क्रू ट्रायल या जंग के दौरान आप जगह नहीं बदल सकते।", "Job, crew trial ya war ke dauraan aap shift nahi kar sakte."],
+  ["Open the final vault first.", "पहले आख़िरी तिजोरी खोलो।", "Pehle aakhri tijori kholo."],
+  ["Your crew already solved it.", "आपका क्रू इसे पहले ही सुलझा चुका है।", "Aapka crew ise pehle hi suljha chuka hai."],
+  ["Your crew has used this week's accusations.", "आपके क्रू ने इस हफ़्ते के आरोप इस्तेमाल कर लिए हैं।", "Aapke crew ne is hafte ke accusations use kar liye hain."],
+  ["Your crew has to wait before accusing again.", "आपके क्रू को फिर से आरोप लगाने से पहले रुकना होगा।", "Aapke crew ko phir se accuse karne se pehle rukna hoga."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

@@ -13,6 +13,34 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-023 Final accusation, time-locks and hints (Round 12, ₹0 code)
+- **Done** (PR #{n}): `server/src/mystery/final.ts`.
+  - `mystery_vault_open` (servers only): a player opened the final vault; their crew may accuse for 30 minutes.
+  - `mystery_final_accuse` (separate from SYS-M6's `mystery_accuse`) and `mystery_drift_set` (admins).
+  - The hint scheduler runs in the World tick; `mystery_progress` gains `hints`, `hint_level`, `solved_by`, `drift`.
+  - World log and Times texts for accusations and the Drift.
+- **ACs:**
+  - AC1: the truth stays in the season record; a payload test checks the progress for every kind of player.
+  - AC2: the answer is the template's slots (`mysCheckAnswer`), compared exactly; no free text.
+  - AC3: 2 attempts per crew per 7 days and 24 hours after a wrong one (remote config `mystery_final`).
+  - AC4: time-locks are SYS-W13's `mysTimeLockAt` (night clock, 03:17); the vault opens only once a final clue is
+    out, and its place becomes public then.
+  - AC5: stuck = no new clue found for 4 days, or the season's hint week (6) reached. Then a new level every 3 days:
+    louder clues → rumour → rumour → public clue → rumour → public clue, then rumours until every wrong answer is
+    public, so every season ends. Rumours are true and seeded.
+  - AC6: correct → the Drift is set for the next Saturday 8 PM IST at least 3 days ahead and announced in the World
+    log and the Times. Admins postpone or cancel with a reason (audited, logged).
+  - AC7: every accusation is a public World event with the crew and right/wrong only.
+  - AC8: every World's seed differs, so the truth differs (6 Worlds tested).
+  - Wrong answers: +15 crew Heat, the cooldown, and a true "it wasn't X" for rival crews, taken from a part the
+    accuser got wrong.
+  - Edge case: two correct answers at once: the first versioned write wins; the next gets "solved it too, just after".
+- **Tests:** `server/test/mystery_final_accuse.test.js` (8). The story names `mystery_accuse.test.js`; that is SYS-M6's
+  file, so the final accusation has its own.
+- **Decision proposed (Recommended):** D-181.
+- **For the Lead:** the match server calls `mystery_vault_open` when a player opens the vault at the season's vault
+  point. The Drift set piece is DR-022. Alliances (DR-054) will be able to accuse together once they exist.
+
 ## 2026-12-02 — SYS-W13 The Great Mystery, server (Round 12, ₹0 code)
 - **Done** (PR #{n}): `server/src/mystery/season.ts` and the first season template `mystery/seasons/tidewater.ts`
   (fictional cast; 900 possible answers; 16 real clues + up to 2 red herrings; 8 weeks).
