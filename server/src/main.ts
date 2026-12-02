@@ -348,6 +348,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("mystery_vault_open", rpcMysteryVaultOpen);
   initializer.registerRpc("mystery_final_accuse", rpcMysteryFinalAccuse);
   initializer.registerRpc("mystery_drift_set", rpcMysteryDriftSet);
+  // DR-024: World history and the hall of fame (world/history.ts)
+  initializer.registerRpc("history_get", rpcHistoryGet);
+  initializer.registerRpc("history_optin", rpcHistoryOptin);
+  initializer.registerRpc("history_street_name", rpcHistoryStreetName);
+  initializer.registerRpc("history_chapter_build", rpcHistoryChapterBuild);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

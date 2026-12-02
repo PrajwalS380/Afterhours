@@ -135,6 +135,9 @@ function socRetainPage(nk: nkruntime.Nakama, step: string, cursor: string, now: 
       if (wldTimesBuild(nk, o.key, now)) {          // DR-012: one Times edition per World per day; old ones go
         changed++;
       }
+      if (wldHistoryBuild(nk, o.key, now, false) > 0) {   // DR-024: the chapter, after the Drift night
+        changed++;
+      }
     } else if (step === "calls") {
       const c = socCallNow(v, now);
       if (c.state === "ended" && now - Number(c.ended_at || c.created_at || 0) > CALL_KEEP_MS) {
