@@ -283,7 +283,7 @@ test("two answers at the same moment: the write retries instead of losing data",
 });
 
 test("no rewards for requests (CON-009) and everything stays server-only", () => {
-  const allowed = ["social", "usernames", "safety", "memories"];   // memories: the Memory Book (B-21), server-only
+  const allowed = ["social", "usernames", "safety", "memories", "analytics"];   // memories: the Memory Book (B-21); analytics: LIVE-002 funnel counters (no ids)
   assert.deepStrictEqual(writes.filter((c) => allowed.indexOf(c) < 0), [], "only social data is ever written");
   for (const key in store) {
     assert.strictEqual(store[key].permissionRead, 0, key);

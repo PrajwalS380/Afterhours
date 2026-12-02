@@ -13,6 +13,25 @@ Template:
 
 ---
 
+## 2026-12-02 — LIVE-002 Retention numbers for the admin dashboard (Round 9)
+- **Done** (PR #222): `server/src/social/retention_stats.ts`, with hooks in `liveops.ts` (track), `bootstrap.ts`,
+  `profile.ts`, `tutorial.ts` and `progress.ts`.
+  - `retention_dashboard {days?}` (admins) → `{cohorts: [{day, installs, d1, d7, d30, d1_pct, d7_pct, d30_pct}], funnel:
+    [{step, count, pct_of_installs}], small, consent, text}`.
+- **Rules:**
+  - AC1: D1/D7/D30 per first-seen day, counted once, only for players with analytics consent (the same tick as
+    `track`). The gap is reported in `consent`.
+  - AC2: the funnel install → intro done → street name → tutorial checkpoints → dawn → first match → 5th match,
+    anonymous counters, each step once per player.
+  - Under 20 players a percentage is `null`, so only counts show.
+  - AC3: our own server, ₹0. AC4: `text` is a short plain summary for the phone.
+- **Tests** (`server/test/social_retention_stats.test.js`, 5 tests). `social_connections.test.js` now allows the
+  `analytics` collection (funnel counters).
+- **Decision proposed (Recommended):** D-165.
+- **For the Lead:** an admin screen that shows `text` (or a small table) from `retention_dashboard`.
+- **Owner/counsel question:** the funnel counts every install as anonymous totals, even before the analytics tick.
+  OK, or should the funnel also count only consenting players? Then the first steps (install, intro) would be invisible.
+
 ## 2026-12-02 — PRG-004 Achievements (Round 9)
 - **Done** (PR #221): `server/src/social/achievements.ts` (+ `socBadgeRevoke` in `badges.ts`).
   - `achievements_get` → `{achievements: [{id, category, title, target, progress, unlocked, at}]}`.

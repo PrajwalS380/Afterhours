@@ -175,6 +175,7 @@ function rpcTutorialCheckpoint(ctx: nkruntime.Context, logger: nkruntime.Logger,
       }
     }
   }
+  fresh.forEach(function (f) { socFunnelStep(nk, me, f); });   // LIVE-002 funnel
   if (fresh.length > 0) {
     logger.info("tutorial checkpoint=" + id + " t=" + Number((state.times || {})[id] || 0) + (deviceLimited ? " device_limited" : ""));
   }
