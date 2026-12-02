@@ -322,6 +322,8 @@ const SOC_MESSAGES: string[][] = [
   ["This case has already been appealed.", "इस केस की अपील पहले ही हो चुकी है।", "Is case ki appeal pehle hi ho chuki hai."],
   ["The time to appeal has passed.", "अपील का समय निकल गया।", "Appeal ka time nikal gaya."],
   ["An appeal needs new evidence.", "अपील के लिए नया सबूत चाहिए।", "Appeal ke liye naya saboot chahiye."],
+  ["You're not serving a sentence.", "आप कोई सज़ा नहीं काट रहे।", "Aap koi saza nahi kaat rahe."],
+  ["Bail isn't available for this case.", "इस केस में ज़मानत उपलब्ध नहीं है।", "Is case mein zamaanat available nahi hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
