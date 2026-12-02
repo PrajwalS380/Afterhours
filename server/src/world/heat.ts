@@ -20,7 +20,7 @@
 // Every Heat and bounty change is a World event (AC9).
 
 const HEAT_STARS = [0, 20, 50, 100, 200, 350];
-const HEAT_CRIMES: { [crime: string]: number } = { robbery: 15, assault_police: 30, heist: 60, escape: 20, outlaw_race: 10 };
+const HEAT_CRIMES: { [crime: string]: number } = { robbery: 15, assault_police: 30, heist: 60, escape: 20, outlaw_race: 10, laundering: 15 };
 const HEAT_OFFICERS: { [officer: string]: { price: number; max: number } } = {
   beat_cop: { price: 300, max: 1 }, sergeant: { price: 800, max: 2 }, inspector: { price: 2000, max: 3 },
 };

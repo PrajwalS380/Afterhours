@@ -13,6 +13,34 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-071 Business service (Round 12, ₹0 code)
+- **Done** (PR #264): `server/src/world/business.ts`.
+  - 8 fictional properties in 4 districts (tea stall, garage, shops, couriers, cafe, workshops, cold storage; no casino
+    kind exists).
+  - RPCs: `property_list`, `property_buy`, `property_sell` (to the market at 70 %), `business_get`, `staff_hire`,
+    `staff_accept`, `staff_quit`, `staff_fire`, `shift_start`, `staff_rate`, `launder`, and, for servers only,
+    `shift_report` and `business_income_report`.
+  - The World tick runs the daily business rules. The SYS-W10 sink "property" is added; Heat gets a "laundering" crime.
+- **ACs:**
+  - AC1: 2 businesses per player and 6 per crew, checked at purchase. When two buyers race, the first write wins and
+    the other is refunded.
+  - AC2: offers at or above the role minimum (from the economy dials, DR-072). The owner's pay is escrowed when a
+    shift starts: paid to the worker when the server reports it done, returned to the owner if not. No escrow, no
+    shift. Ratings both ways after a paid shift; quitting any time.
+  - AC3: upkeep is 5 % of value each week from the owner. If unpaid: a notice, 3 days' grace, then closure, with a
+    private World event each step.
+  - AC4: laundering converts dirty → clean in one character write, at most 20 % of the owner's dirty money per
+    business per real day. Audits fire when the business's laundered volume crosses 10,000 / 25,000 / 50,000 /
+    100,000; the next threshold is shown in `business_get`. An audit is logged for the police (DR-059) and raises Heat.
+  - AC5: income only from `business_income_report` (completed jobs, deliveries, contracts; once per ref; the SYS-W10
+    business cap). A test runs two days of ticks and checks no money appears from owning.
+  - AC6 / AC7: no casino kinds; no player-to-player property trade RPC.
+  - Edge cases: a banned owner's business closes and workers on shift are paid from escrow. An owner inactive 30 days
+    gets a notice; 7 days later the property returns to the market.
+- **Tests:** `server/test/world_business.test.js` (9).
+- **Decision proposed (Recommended):** D-189.
+- **For the Lead:** DR-070 property gameplay reports completed actions and shifts.
+
 ## 2026-12-02 — DR-062 Sentences, fines, bail and redemption (Round 12, ₹0 code)
 - **Done** (PR #263): `server/src/world/justice.ts`.
   - RPCs: `sentence_get`, `fine_pay`, `bail_post`, `redemption_status`, and, for servers only, `jail_work_report`,

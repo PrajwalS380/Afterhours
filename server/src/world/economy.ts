@@ -13,7 +13,7 @@
 
 const WORLD_ECON = "world_econ";
 const ECON_SOURCES = ["match", "job", "turf_job", "heist", "business"];
-const ECON_SINKS = ["shop", "upkeep", "fine", "bail", "repair", "toll"];
+const ECON_SINKS = ["shop", "upkeep", "fine", "bail", "repair", "toll", "property"];   // property: DR-071
 const ECON_CAPS: { [source: string]: number } = { match: 4000, job: 3000, turf_job: 2000, heist: 8000, business: 2500 };
 
 function wldEconRules(nk: nkruntime.Nakama): { caps: { [s: string]: number }; frozen: string[] } {
