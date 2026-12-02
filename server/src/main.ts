@@ -331,6 +331,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // SYS-W7: crew turf (world/turf.ts)
   initializer.registerRpc("turf_map", rpcTurfMap);
   initializer.registerRpc("turf_job_report", rpcTurfJobReport);
+  // DR-012: the Kalapur Times (world/times.ts)
+  initializer.registerRpc("times_get", rpcTimesGet);
+  initializer.registerRpc("times_settings", rpcTimesSettings);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

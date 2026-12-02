@@ -13,6 +13,32 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-012 The Kalapur Times and the wake-up (Round 12, ₹0 code)
+- **Done** (PR #253): `server/src/world/times.ts`.
+  - `times_get {world_id, day?}` and `times_settings {world_id, wake?, named?}`.
+  - The nightly maintenance (B-28) gets a 10th step, `times`, that builds each World's edition after the Prime Night.
+  - The hourly `world_tick` sends the wake-up.
+  - `push.ts` gets `socPushSendText` for fixed server lines; `socPushSend` now uses it.
+  - Account deletion removes the player from editions.
+- **ACs:**
+  - AC1: only `public` World events (turf, points, bounties, arrests); private Heat, crew clues and staff events never
+    reach an edition; players get names, never ids.
+  - AC2: one edition per World per real day (create-only write), readable by players with a character there.
+  - AC3: `mine` is built at read time for the reader only: "you made the Times", the bounty on you, your crew's night.
+  - AC4: headlines are template keys + variables, rendered in en / hi / Hinglish when read.
+  - AC5: the wake-up needs the per-World opt-in (default off) and push on (B-37); at most once a real day, only in the
+    Prime Night's first hour, never in do-not-disturb or quiet hours.
+  - AC6: a test scans every Times and push text for streak or guilt wording.
+  - AC7: built by the maintenance step; rerunning it builds nothing new.
+  - AC8: editions 30+ days old are deleted.
+  - Edge cases: opting out of being named shows "a crew member" (also for players the reader blocked); a quiet night
+    gets a Syndicate rumour; with push off, the Times still shows on open.
+- **Tests:** `server/test/world_times.test.js` (8).
+- **Decision proposed (Recommended):** D-178.
+- **For the Lead:** the Times page and the wake-up toggle (DR-010). Tonight's event and district names are ids made
+  readable ("rooftop race in market"); proper translated display names for the 30 night events would come with the UI
+  strings.
+
 ## 2026-12-02 — SYS-W7 Crew turf (Round 12, ₹0 code)
 - **Done** (PR #252): `server/src/world/turf.ts`; small hooks in `world/world.ts` (a new World part `points`, the
   tick, rollback) and `world/events.ts` (history texts).

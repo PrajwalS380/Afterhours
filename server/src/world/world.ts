@@ -262,6 +262,7 @@ function rpcWorldTick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   wldAppend(nk, worldId, [{ type: "tick", at: now, by: "tick", visibility: "staff", actors: [], data: { heat_decay: socTuneNum(o.heat_decay, 5, 0, 50),
     control_drift: socTuneNum(o.control_drift, 2, 0, 50) } }]);
   const applied = wldApplyPending(nk, worldId);
+  wldTimesWake(nk, logger, ctx.env || null, worldId, now);   // DR-012: the wake-up push in the Prime Night's first hour
   logger.info("world tick ms=" + (Date.now() - t0));   // telemetry: tick duration
   return JSON.stringify({ ok: true, applied: applied });
 }
