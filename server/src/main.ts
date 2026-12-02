@@ -278,6 +278,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("world_create", rpcWorldCreate);
   initializer.registerRpc("world_freeze", rpcWorldFreeze);
   initializer.registerRpc("world_rollback", rpcWorldRollback);
+  // SYS-W14: World event log and recaps (world/events.ts)
+  initializer.registerRpc("world_events", rpcWorldEvents);
+  initializer.registerRpc("world_recap", rpcWorldRecap);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

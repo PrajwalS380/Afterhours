@@ -13,6 +13,25 @@ Template:
 
 ---
 
+## 2026-12-02 — SYS-W14 World event log and recaps (Round 12, ₹0 code)
+- **Done** (PR #241): `server/src/world/events.ts`. SYS-W1's events now carry the full shape `{eventId, worldId, night,
+  at, type, actors, data, visibility}`.
+  - `world_events {world_id, night?, limit?}`: only what the caller may see; admins see everything, including data.
+  - `world_recap {world_id}` → `{mode: none | card | full, since, items: [{night, type, text}]}`.
+- **ACs:**
+  - AC1: no chat, messages, dating or personal fields; player ids only inside staff data, scrubbed on deletion.
+  - AC2: visibility enforced on every read, tested for public, crew, private, staff and rolled back.
+  - AC3: recap in well under 300 ms; texts in en, hi and Hinglish.
+  - AC4: storage estimate about 0.6 MB a day per 1,000 players (about 2,000 events a day × 300 bytes), about 55 MB
+    at 90 days; fits the free server.
+- **Retention:** new `maintenance_run` step `world_events`: 90 days in detail, then a daily summary forever; old
+  "match counted" markers too.
+- **Tests:** `server/test/world_events.test.js` (7).
+- **Decision proposed (Recommended):** D-170.
+- **Edge cases:** event texts name crews, not players, so a banned or blocked player's name never appears. When
+  player-level events arrive (DR-024 history), they use "a former player" for banned and deleted players.
+- **For the Lead:** the recap card / "While you were gone" screen (DR-034) reads `world_recap`.
+
 ## 2026-12-02 — SYS-W1 World service, code at ₹0 (Round 12, D-203)
 - **Done** (PR #237): `server/src/world/world.ts`.
   - The match report's optional `world` block (`match_result`, my `recent.ts`): `{world_id, at, turf: [{district,
