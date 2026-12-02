@@ -72,6 +72,7 @@ function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   }
   socUpdate(nk, edits);
   const pairs = socChemistryFromMatch(nk, players, req.events, matchId, now);   // B-4
+  socMemoryWins(nk, req.players, matchId);   // TRU-004: wins together
   logger.info("match_roster: match stored for %s players, %s teammate pairs", String(players.length), String(pairs));
   return JSON.stringify({ ok: true, stored: players.length });
 }

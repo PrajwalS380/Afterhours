@@ -94,7 +94,7 @@ const SOC_MESSAGES: string[][] = [
   ["Pick a vouch.", "एक वाउच चुनो।", "Ek vouch choose karo."],
   ["Pick one of the emotes.", "कोई एक इमोट चुनो।", "Koi ek emote choose karo."],
   ["Pick one of the options for gender.", "जेंडर के लिए कोई एक विकल्प चुनो।", "Gender ke liye koi ek option choose karo."],
-  ["Pick up to 3 vibe tags.", "ज़्यादा से ज़्यादा 3 वाइब टैग चुनो।", "Zyada se zyada 3 vibe tags choose karo."],
+  ["Pick up to 5 vibe tags.", "ज़्यादा से ज़्यादा 5 वाइब टैग चुनो।", "Zyada se zyada 5 vibe tags choose karo."],
   ["Pick what your complaint is about.", "बताओ शिकायत किस बारे में है।", "Batao complaint kis baare mein hai."],
   ["Pick who you're interested in.", "चुनो तुम्हारी दिलचस्पी किसमें है।", "Choose karo tumhara interest kis mein hai."],
   ["Please describe it another way.", "कृपया इसे किसी और तरह से लिखो।", "Please ise kisi aur tarah se likho."],
@@ -235,6 +235,14 @@ const SOC_MESSAGES: string[][] = [
   ["Pick who to send it to.", "चुनें कि किसे भेजना है।", "Choose karo kisko bhejna hai."],
   ["That's no longer waiting for you.", "यह अब आपका इंतज़ार नहीं कर रहा।", "Yeh ab aapka intezaar nahi kar raha."],
   ["The rematch vote has ended.", "रीमैच वोट खत्म हो गया है।", "Rematch vote khatam ho gaya hai."],
+  // PRO-002 / PRO-008
+  ["Keep your bio to 150 characters.", "अपना बायो 150 अक्षरों में रखें।", "Apna bio 150 characters mein rakho."],
+  ["No phone numbers, links or handles in your bio.", "बायो में फ़ोन नंबर, लिंक या हैंडल नहीं।", "Bio mein phone number, link ya handle nahi."],
+  ["That bio isn't allowed. Try different words.", "यह बायो इस्तेमाल नहीं हो सकता। दूसरे शब्द आज़माएँ।", "Yeh bio allowed nahi hai. Doosre words try karo."],
+  ["Too many changes today. Try again tomorrow.", "आज बहुत सारे बदलाव हो गए। कल फिर कोशिश करें।", "Aaj bahut saare changes ho gaye. Kal phir try karo."],
+  ["You don't own that frame.", "यह फ़्रेम आपके पास नहीं है।", "Yeh frame aapke paas nahi hai."],
+  ["Pick up to 3 badges.", "ज़्यादा से ज़्यादा 3 बैज चुनें।", "Zyada se zyada 3 badges chuno."],
+  ["You haven't earned that badge.", "आपने यह बैज नहीं कमाया है।", "Aapne yeh badge nahi kamaya hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

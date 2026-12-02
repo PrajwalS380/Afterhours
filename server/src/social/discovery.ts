@@ -5,7 +5,7 @@
 //       mode:  "just_play" (default) | "friends" (open to meet new friends) | "dating" (open to dating)
 //       prefs: {gender, gender_text?, interested_in: [...], age_min, age_max, region}   (dating only, all private)
 //   discovery_browse {mode: "friends" | "dating", cursor?} → {people: [{user_id, username, avatar_id, vibe,
-//                                                     favorite_mode, level}], cursor}   10 at a time
+//                                                     favorite_mode, level, bio, frame, badges}], cursor}   10 at a time
 //
 // Rules:
 //   • Just Play is the default: you're never listed and nobody finds you this way.
@@ -246,7 +246,8 @@ function rpcDiscoveryBrowse(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
   return JSON.stringify({
     people: people.map(function (id) {
       const p = socPublicProfile(id, profiles[id] || {});
-      return socWithLevel(nk, id, { user_id: id, username: p.username, avatar_id: p.avatar_id, vibe: p.vibe, favorite_mode: p.favorite_mode, level: p.level });
+      return socWithLevel(nk, id, { user_id: id, username: p.username, avatar_id: p.avatar_id, vibe: p.vibe, favorite_mode: p.favorite_mode, level: p.level,
+        bio: p.bio, frame: p.frame, badges: p.badges });   // PRO-002 AC3, PRO-008
     }),
     cursor: start < order.length ? start : null,
   });

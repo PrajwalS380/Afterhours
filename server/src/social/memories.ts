@@ -11,6 +11,11 @@
 //   chemistry                       {percent: 25 | 50 | 75 | 90}
 //   matches_together                {count: 10 | 25 | 50 | 100}
 //   extractions_together            {count: 1 | 10 | 25}
+//   wins_together                   {count: 1 | 5 | 10 | 25}   (TRU-004: 1st place as teammates)
+// TRU-004: the milestone steps are data (remote config `milestones: {chemistry, matches, extractions, wins}`), and
+// every milestone also gives the pair a cosmetic DUO BADGE ("duo_<kind>_<step>"), shown only in their Memory Book.
+// PRO-006: each shared match comes with a `highlight`: won | extracted_together | revived_each_other | extracted |
+// fought_together.
 // Each milestone is written once. Shared matches are worked out live from both players' match history (B-8, last 50).
 // Removing the connection, blocking, or deleting either account deletes the book.
 
@@ -19,6 +24,41 @@ const MEMORY_KEEP = 100;
 const MEMORY_CHEM_STEPS = [25, 50, 75, 90];
 const MEMORY_MATCH_STEPS = [10, 25, 50, 100];
 const MEMORY_EXTRACT_STEPS = [1, 10, 25];
+const MEMORY_WIN_STEPS = [1, 5, 10, 25];
+
+// TRU-004 AC1: milestone steps as data (remote config), each list clamped to 1…10 whole numbers between 1 and 10,000.
+function socMilestoneSteps(nk: nkruntime.Nakama, kind: string, fallback: number[]): number[] {
+  const raw = socTuneObj(socTuning(nk).milestones)[kind];
+  if (!socIsArray(raw)) {
+    return fallback;
+  }
+  const out: number[] = [];
+  raw.slice(0, 10).forEach(function (x: any) {
+    const n = Math.floor(Number(x));
+    if (n >= 1 && n <= 10000 && out.indexOf(n) < 0) { out.push(n); }
+  });
+  return out.length > 0 ? out.sort(function (a, b) { return a - b; }) : fallback;
+}
+
+// A milestone: the Memory Book entry plus the pair's cosmetic duo badge (TRU-004 AC2/AC3).
+function socMemoryMilestone(nk: nkruntime.Nakama, a: string, b: string, kind: string, data: { [key: string]: any }, step: number): void {
+  socMemoryAdd(nk, a, b, kind, data, kind + "_" + step);
+  try {
+    if (!socAreConnected(nk, a, b) || isBlocked(nk, a, b)) {
+      return;
+    }
+    socUpdate(nk, [{ collection: MEMORY, userId: SYSTEM_USER, key: socPairKey(a, b), edit: function (v) {
+      const badges: string[] = socIsArray(v.badges) ? v.badges : [];
+      const id = "duo_" + kind.replace(/_together$/, "") + "_" + step;
+      if (badges.indexOf(id) < 0) {
+        badges.push(id);
+      }
+      v.badges = badges;
+    } }]);
+  } catch (e) {
+    // a badge never breaks the match report
+  }
+}
 
 // socPairKey(a, b) is shared with chat (B-6).
 
@@ -48,6 +88,50 @@ function socMemoryAdd(nk: nkruntime.Nakama, a: string, b: string, type: string, 
   }
 }
 
+// TRU-004: a connected pair who finished 1st as teammates. Called from match_result with the report's players.
+function socMemoryWins(nk: nkruntime.Nakama, players: any[], matchId: string): void {
+  const winners = players.filter(function (p: any) { return Number(p.placement) === 1 && SOC_UUID.test(String(p.user_id)); });
+  for (let i = 0; i < winners.length; i++) {
+    for (let j = i + 1; j < winners.length; j++) {
+      const a = String(winners[i].user_id);
+      const b = String(winners[j].user_id);
+      if (winners[i].team !== winners[j].team || !socAreConnected(nk, a, b) || isBlocked(nk, a, b)) {
+        continue;
+      }
+      let before = 0;
+      let after = 0;
+      try {
+        socUpdate(nk, [{ collection: MEMORY, userId: SYSTEM_USER, key: socPairKey(a, b), edit: function (v) {
+          const seen: string[] = socIsArray(v.winsSeen) ? v.winsSeen : [];
+          before = Number(v.wins || 0);
+          after = before;
+          if (seen.indexOf(matchId) >= 0) {
+            return;                                // a retried report
+          }
+          after = before + 1;
+          v.wins = after;
+          v.winsSeen = seen.concat([matchId]).slice(-10);
+          v.pair = [a < b ? a : b, a < b ? b : a];
+        } }]);
+      } catch (e) {
+        continue;
+      }
+      socMilestoneSteps(nk, "wins", MEMORY_WIN_STEPS).filter(function (s) { return before < s && after >= s; }).forEach(function (s) {
+        socMemoryMilestone(nk, a, b, "wins_together", { count: s }, s);
+      });
+    }
+  }
+}
+
+// PRO-006 AC3: one highlight per shared match.
+function socMatchHighlight(placement: number, extractedMe: boolean, extractedThem: boolean, revMe: number, revThem: number): string {
+  if (placement === 1) { return "won"; }
+  if (extractedMe && extractedThem) { return "extracted_together"; }
+  if (revMe > 0 && revThem > 0) { return "revived_each_other"; }
+  if (extractedMe || extractedThem) { return "extracted"; }
+  return "fought_together";
+}
+
 // Called by connections (B-2) right after two players connect.
 function socMemoryConnected(nk: nkruntime.Nakama, a: string, b: string): void {
   const chem = socChemistryWith(nk, a, b);
@@ -59,14 +143,14 @@ function socMemoryMilestones(nk: nkruntime.Nakama, a: string, b: string, before:
   const crossed = function (steps: number[], from: number, to: number): number[] {
     return steps.filter(function (s) { return from < s && to >= s; });
   };
-  crossed(MEMORY_CHEM_STEPS, before.percent, after.percent).forEach(function (s) {
-    socMemoryAdd(nk, a, b, "chemistry", { percent: s }, "chem_" + s);
+  crossed(socMilestoneSteps(nk, "chemistry", MEMORY_CHEM_STEPS), before.percent, after.percent).forEach(function (s) {
+    socMemoryMilestone(nk, a, b, "chemistry", { percent: s }, s);
   });
-  crossed(MEMORY_MATCH_STEPS, before.matches, after.matches).forEach(function (s) {
-    socMemoryAdd(nk, a, b, "matches_together", { count: s }, "matches_" + s);
+  crossed(socMilestoneSteps(nk, "matches", MEMORY_MATCH_STEPS), before.matches, after.matches).forEach(function (s) {
+    socMemoryMilestone(nk, a, b, "matches_together", { count: s }, s);
   });
-  crossed(MEMORY_EXTRACT_STEPS, before.extractions, after.extractions).forEach(function (s) {
-    socMemoryAdd(nk, a, b, "extractions_together", { count: s }, "extractions_" + s);
+  crossed(socMilestoneSteps(nk, "extractions", MEMORY_EXTRACT_STEPS), before.extractions, after.extractions).forEach(function (s) {
+    socMemoryMilestone(nk, a, b, "extractions_together", { count: s }, s);
   });
 }
 
@@ -125,7 +209,8 @@ function rpcMemoryBook(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
     const t = theirsById[String(h.match_id)] || {};
     return { match_id: h.match_id, mode: h.mode, at: h.at, placement: h.placement, teams: h.teams,
       extracted: { me: h.extracted === true, them: t.extracted === true },
-      revives: { me: Number(h.revives || 0), them: Number(t.revives || 0) } };
+      revives: { me: Number(h.revives || 0), them: Number(t.revives || 0) },
+      highlight: socMatchHighlight(Number(h.placement), h.extracted === true, t.extracted === true, Number(h.revives || 0), Number(t.revives || 0)) };
   });
   const meta = (socRead(nk, me, "connections").meta || {})[other] || {};
   const chem = socChemistryWith(nk, me, other);
@@ -134,6 +219,7 @@ function rpcMemoryBook(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
     chemistry: chem ? { percent: chem.percent, matches: chem.matches, extractions: chem.extractions } : { percent: 0, matches: 0, extractions: 0 },
     matches: matches,
     entries: (socIsArray(book.entries) ? book.entries : []).slice().reverse(),
+    badges: socIsArray(book.badges) ? book.badges : [],     // TRU-004: cosmetic duo badges, only the pair sees them
   });
 }
 

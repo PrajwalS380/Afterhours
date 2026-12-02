@@ -125,7 +125,7 @@ test("Friends: only people who are open to meet see each other; blocks hide both
   assert.deepStrictEqual(seen(B, "friends"), ["disc0"]);
   assert.deepStrictEqual(seen(C, "friends"), ["disc0"]);
   const p = browse(A, "friends").people[0];
-  assert.deepStrictEqual(Object.keys(p).sort(), ["avatar_id", "favorite_mode", "level", "rank", "rank_points", "rank_tier", "user_id", "username", "vibe"],
+  assert.deepStrictEqual(Object.keys(p).sort(), ["avatar_id", "badges", "bio", "favorite_mode", "frame", "level", "rank", "rank_points", "rank_tier", "user_id", "username", "vibe"],
     "no photos, real names, ages, regions or genders");
   set(C, "just_play");
   assert.deepStrictEqual(seen(A, "friends"), ["disc1"], "back to Just Play: gone at once");

@@ -104,6 +104,7 @@ function socRankFromMatch(nk: nkruntime.Nakama, r: SocResult, teams: number): vo
     v.matches = Number(v.matches || 0) + 1;
   } }]);
   socBoardWrite(nk, season, r.user_id, rp);
+  socRankBadge(nk, r.user_id, season, socRankTier(rp));   // PRO-008: an earned season badge from Silver up
 }
 
 function rpcRankGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
