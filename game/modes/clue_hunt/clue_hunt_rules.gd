@@ -20,6 +20,25 @@ var _reveal := {}                     ## team → {since, next} while the team h
 var _clue_rng := RandomNumberGenerator.new()
 
 
+## Keeps only well-formed drops from Nakama (anything odd is dropped; kinds must be ones the game can show).
+static func clean_drops(raw: Variant) -> Array:
+	var out := []
+	if typeof(raw) != TYPE_ARRAY:
+		return out
+	var id_ok := RegEx.create_from_string("^[A-Za-z0-9_-]{1,32}$")
+	for d in raw:
+		if typeof(d) != TYPE_DICTIONARY:
+			continue
+		var id := str(d.get("clueId", ""))
+		var kind := str(d.get("kind", ""))
+		if id_ok.search(id) == null or not LootItem.CLUE_NAMES.has(kind):
+			continue
+		out.append({"clueId": id, "kind": kind, "spawnTag": str(d.get("spawnTag", ""))})
+		if out.size() >= ClueHuntConfig.CLUE_COUNT:
+			break
+	return out
+
+
 func start(seed_value: int, players: Array[PlayerBody], harbour: HarbourMap) -> void:
 	super.start(seed_value, players, harbour)
 	_clue_rng.seed = seed_value * 31 + 7

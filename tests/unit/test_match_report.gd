@@ -137,3 +137,26 @@ func test_activity_check() -> void:
 	var m := InputCommand.new()
 	m.move = Vector2(0, 1)
 	assert_true(ServerMatch.is_active(m, null))
+
+
+func test_clue_hunt_report_has_case_groups_and_secured_clues() -> void:
+	var b := _bodies()
+	var r := MatchReport.new()
+	r.mode = "clue_hunt"
+	r.case_id = "case_42"
+	r.setup(b, {b[0]: "t0", b[1]: "t1", b[2]: "t2"}, {b[0]: "pair_ab", b[1]: "pair_ab"})   # b2: no group
+	r.on_clue_secured(b[0], "c3")
+	r.on_clue_secured(b[2], "c4")   # no group → never on anyone's board
+	r.on_clue_secured(b[3], "c5")   # a bot → never
+	assert_eq(r.events, [{"type": "clue_secured", "clue_id": "c3", "group_id": "pair_ab", "by": "t0"}])
+	var p := r.build({"time": 900.0, "teams": []}, "lc-1-x", "tok", {}, {})
+	assert_eq(p.mode, "clue_hunt")
+	assert_eq(p.case_id, "case_42")
+	var me: Dictionary = p.players.filter(func(x: Dictionary) -> bool: return x.ticket == "t0")[0]
+	assert_eq(me.group_id, "pair_ab")
+	assert_false(p.players.filter(func(x: Dictionary) -> bool: return x.ticket == "t2")[0].has("group_id"))
+	var lc := MatchReport.new()
+	lc.setup(b, {b[0]: "t0"})
+	assert_false(lc.build({"teams": []}, "m", "tok", {}, {}).has("case_id"), "LAST CALL reports carry no case")
+	_world.free()
+	_world = null
