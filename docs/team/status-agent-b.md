@@ -13,6 +13,34 @@ Template:
 
 ---
 
+## 2026-12-02 — SYS-W7 Crew turf (Round 12, ₹0 code)
+- **Done** (PR #252): `server/src/world/turf.ts`; small hooks in `world/world.ts` (a new World part `points`, the
+  tick, rollback) and `world/events.ts` (history texts).
+  - Control points are data (`world_turf.points`): 10 points, 2–3 per district (docks, market, old_port, harbour).
+  - Match reports carry `world.points: [{point, crew}]` (a turf match or a heist bonus).
+  - `turf_map` for everyone; `turf_job_report` (servers only); `socTurfPerk(nk, user, world, perk)` for perks.
+- **ACs:**
+  - AC1: a point changes only through `turf_take` / `turf_lost` / `turf_upkeep` World events applied by SYS-W1; no
+    client RPC takes a point.
+  - AC2: the hourly tick makes a point the crew's after 3 real days, charges upkeep (300 a day per held point) from
+    the crew bank once per real day, and turns unpaid points neutral. Limits: 3 per crew, 1 per district, no retake of
+    a point for 2 nights after losing it.
+  - AC3: holding pays nothing; turf jobs (delivery 300, guard shift 250, × the night phase reward) pay only members of
+    the crew holding the point, once per `ref`, under the SYS-W10 `turf_job` cap (2,000 a real day).
+  - AC4: the map shows crew names and colours to everyone; takes and losses are public history in SYS-W14; rollbacks
+    restore points.
+  - Edge cases: a disbanded crew's points go neutral on the next tick; results apply in the order matches ended, and
+    two crews in the same second leave the point with its owner before both.
+- **Tests:** `server/test/world_turf.test.js` (9) and `server/test/world_turf_sim.test.js` (bots: 6 crews, 10 days of
+  hourly ticks; limits, cooldown and "no money from holding" are checked after every step; about 1 s).
+- **Decision proposed (Recommended):** D-177.
+- **For the Lead:** the turf match variant (SYS-M4 code with a point instead of a clue) is game/match-server work: its
+  report needs `world.points`. Hourly `world_tick` is not scheduled until the owner approves the priced plan.
+- **Questions:**
+  1. "Can't attack the same point again for 2 nights": I block the night it was lost and the next 2. OK?
+  2. "Repeated targeting of a much smaller crew triggers the protection rule from DR-053": that rule comes with DR-053
+     (item 17); I'll hook it into `turf_take` then.
+
 ## 2026-12-02 — DR-018 Crew bank (Round 12, ₹0 code)
 - **Done** (PR #251): `server/src/world/crew_bank.ts` (one bank per crew per World).
   - `crew_bank_get`, `crew_split_set`, `crew_bank_withdraw`, `crew_bank_approve`, `crew_bank_freeze`, `crew_upgrade_buy`.
