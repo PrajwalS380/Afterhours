@@ -79,7 +79,7 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 13 Ashfall Rift | DR-037 | Lava, gas and eruptions: the Ashfall Rift | Lead | ✅ |
 | | DR-038 | Truces and difficulty that scales | Agent B | ⏳ |
 | | DR-039 | Syndicate squads with real tactics | Lead | ✅ |
-| 14 Port Verona | DR-040 | Boats and canal combat | Lead | ⏳ |
+| 14 Port Verona | DR-040 | Port Verona: boats, canals and masked-ball infiltration | Lead | ✅ |
 | | DR-041 | Family reputation and the hidden faction choice | Agent B | ⏳ |
 | | DR-042 | New clue types: art, music, family trees, tides | Agent B | ⏳ |
 | 15 Shelf / Shinrai | DR-043 | Tides, diving and fights in water | Lead | ⏳ |
