@@ -154,7 +154,8 @@ function trialSettle(nk: nkruntime.Nakama, worldId: string, id: string, now: num
   socUpdate(nk, [{ collection: WORLD_STATE, userId: SYSTEM_USER, key: worldId + "_trials", edit: function (v) {
     v.open = (socIsArray(v.open) ? v.open : []).filter(function (x: string) { return x !== t.id; });
   } }]);
-  wldAppend(nk, worldId, [{ type: "trial", at: now, by: "court", visibility: "public", actors: [], data: { trial: t.id, stage: "verdict", guilty: t.verdict.guilty } }]);
+  wldAppend(nk, worldId, [{ type: "trial", at: now, by: "court", visibility: "public", actors: [], data: { trial: t.id, stage: "verdict", guilty: t.verdict.guilty,
+    winner: t.verdict.guilty ? t.prosecutor : t.suspect, loser: t.verdict.guilty ? t.suspect : t.prosecutor } }]);   // DR-074 fame
   trialOnVerdict(nk, worldId, t);
   return t;
 }
