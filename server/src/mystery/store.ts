@@ -7,6 +7,9 @@
 //     • the case is built (SYS-M1) and checked (SYS-M2); every player text passes text_safety.ts at build time;
 //     • a broken template is logged and refused ("template flagged broken"); nothing is served.
 //   mysCaseLoad(nk, caseId) → the full case (server only) or null.
+//   mysCaseFixClues(nk, logger, caseId, clues) → {difficulty}   (SYS-M2 edge case "a clue was hot-fixed after launch":
+//     the fixed case must pass the checker and text safety before it replaces the old one; same clue ids, versioned
+//     write so a fix never overwrites a newer one. The truth can't change.)
 // The case object keeps the template version it was built with, so editing a template never changes a live case.
 
 const MYS_CASES = "mystery_case";
@@ -76,7 +79,7 @@ function mysCaseCreate(nk: nkruntime.Nakama, logger: nkruntime.Logger | null, wo
     { collection: MYS_INDEX, key: "w_" + worldId + "_s_" + seed, userId: SYSTEM_USER, value: { caseId: caseId }, permissionRead: 0, permissionWrite: 0, version: "*" },
   ]);
   if (logger) {
-    logger.info("mystery case built template=" + t.id + " tries=" + built.tries);   // game data only, no player ids
+    logger.info("mystery case built template=" + t.id + " tries=" + built.tries + " difficulty=" + built.difficulty);   // no player ids
   }
   return { caseId: caseId, templateId: t.id };
 }
@@ -87,4 +90,39 @@ function mysCaseLoad(nk: nkruntime.Nakama, caseId: string): MysCase | null {
   }
   const got = nk.storageRead([{ collection: MYS_CASES, key: caseId, userId: SYSTEM_USER }]);
   return got.length > 0 ? (got[0].value as any) : null;
+}
+
+function mysCaseFixClues(nk: nkruntime.Nakama, logger: nkruntime.Logger | null, caseId: string, clues: MysClue[]): { difficulty: number } {
+  if (!/^[0-9a-f-]{36}$/.test(String(caseId))) {
+    throw new Error("bad case id");
+  }
+  const got = nk.storageRead([{ collection: MYS_CASES, key: caseId, userId: SYSTEM_USER }]);
+  if (got.length === 0) {
+    throw new Error("no such case");
+  }
+  const old = got[0].value as any;
+  const t = mysTemplateById(String(old.templateId));
+  const ids = function (list: MysClue[]) { return list.map(function (x) { return x.clueId; }).sort().join(","); };
+  if (!t || ids(clues) !== ids(old.clues)) {
+    throw new Error("a fix must keep the same clues");
+  }
+  const fixed: MysCase = { templateId: old.templateId, templateVersion: old.templateVersion, seed: old.seed, subSeed: old.subSeed,
+    truth: old.truth, clues: clues };
+  const verdict = mysCheckCase(t, fixed, { clueHunt: true });
+  if (!verdict.ok || !mysTextSafe(t, fixed)) {
+    if (logger) {
+      logger.warn("mystery clue fix refused: " + (verdict.failedRule || "text"));
+    }
+    throw new Error("fix refused: " + (verdict.failedRule || "text safety"));
+  }
+  const value: { [key: string]: any } = {};
+  for (const f in old) {
+    value[f] = old[f];
+  }
+  value.clues = clues;
+  value.fixedAt = socNow();
+  value.fixes = Number(old.fixes || 0) + 1;
+  nk.storageWrite([{ collection: MYS_CASES, key: caseId, userId: SYSTEM_USER, value: value, permissionRead: 0, permissionWrite: 0,
+    version: got[0].version }]);
+  return { difficulty: verdict.difficulty };
 }
