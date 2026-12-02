@@ -88,9 +88,9 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 16 End of Chain | DR-046 | The Final Night | Lead | ✅ |
 | | DR-047 | The World's choice: the ending vote and outcome | Agent B | ⏳ |
 | | DR-048 | Legend Worlds and the new Chain carry-over | Agent B | ⏳ |
-| 17 One night | DR-049 | The night clock on screen: sky, phases, the bell | Lead | ⏳ |
+| 17 One night | DR-049 | The night clock on screen: sky, phases, the bell and the night report | Lead | ✅ |
 | | DR-050 | Phase engine, midnight events and the night report | Agent B | ⏳ |
-| | DR-051 | The contracts board and the Last Run | Lead | ⏳ |
+| | DR-051 | The contracts board and the Last Run | Lead | ✅ |
 | 18 Crew wars | DR-052 | The siege match: up to 100 players, engineering, spawns | Lead | ⏳ |
 | | DR-053 | War board: declaration, score, treaties, fatigue | Agent B | ⏳ |
 | | DR-054 | Mercenaries and alliances | Agent B | ⏳ |
