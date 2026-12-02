@@ -20,7 +20,7 @@ The Great Mystery is the season's spine. Its answer must be secret (server-only)
 2. The final clues unlock on city-time conditions (time-locks): 'the storm night', 'low tide at 3:17'.
 3. A crew (or alliance) submits a **final accusation** (structured: suspect, method, place, motive) at a specific location (opening the final vault).
 4. Correct → the Drift is scheduled for a weekend night (announced days ahead); wrong → Heat, a cooldown and hints to rivals.
-5. If the World is stuck (no progress for N nights), **escalating hints** release: louder clues, NPC rumours, a public clue drop.
+5. If the World is stuck (no progress for N real days, data), **escalating hints** release: louder clues, NPC rumours, a public clue drop.
 
 ## Acceptance criteria
 - **AC1:** The truth is stored server-side only; no client payload ever contains it.

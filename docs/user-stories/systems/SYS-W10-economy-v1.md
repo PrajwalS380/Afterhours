@@ -15,7 +15,7 @@ players can't catch up.
 ## Detailed flow
 1. **Two currencies, never mixed:** cosmetic coins (built, ECO-001; can be bought later) and **World money** (earned
    in a World only, never bought, never cashed out).
-2. **Sources:** match rewards, jobs, turf jobs (SYS-W7), heists (DR-016), businesses (DR-070). Each has a per-night cap.
+2. **Sources:** match rewards, jobs, turf jobs (SYS-W7), heists (DR-016), businesses (DR-070). Each has a per-real-day cap.
 3. **Shops:** gear, ammo, meds, vehicle parts, HQ upgrades; prices from a data table, adjusted by the night phase
    (DR-050) within ± 25 %.
 4. **Sinks:** upkeep (turf, HQ, property), fines and bail (DR-062), repairs, consumables, travel tolls.
@@ -24,9 +24,9 @@ players can't catch up.
 
 ## Acceptance criteria
 - **AC1:** No path from real money to World money or World power (test that no purchase RPC touches World money).
-- **AC2:** Every source has a per-character per-night cap, in remote config (LIVE-004).
+- **AC2:** Every source has a per-character per-real-day cap, in remote config (LIVE-004).
 - **AC3:** Price table is data (`server/src/world/prices.json`), versioned; changes logged.
-- **AC4:** Simulation script: 1,000 simulated players × 30 nights; median money stays within a target band; reported in CI.
+- **AC4:** Simulation script: 1,000 simulated players × 30 real days; median money stays within a target band; reported in CI.
 - **AC5:** All transfers use the ledger with sources (SYS-W5 AC2); no item/money trading between players at launch
   except crew bank rules (ECO-007).
 

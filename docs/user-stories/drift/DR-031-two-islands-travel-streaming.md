@@ -20,7 +20,7 @@ keep the islands connected and create new turf between them.
    - **Caravan escort** (travel with a caravan for pay, DR-030);
    - **The Pass road** (now cleared, fast by vehicle, but crews can set **toll gates** there).
    Travel time is real gameplay (10–25 min), never a loading-screen teleport, except a **paid ferry** (in-game money,
-   once per night) that unlocks after the Crossing chapter ends, for players who don't want to fight that night.
+   once per real day) that unlocks after the Crossing chapter ends, for players who don't want to fight that night.
 3. **Mountain forts and toll passes:** 3–5 forts along the range are new turf. The crew holding a fort can set a toll on
    the Pass (bounded by the island Mayors' rules, DR-032) and gets a view of caravans.
 4. **Arriving on the other island** loads its streamed region; your hideout is on one island at a time
@@ -32,7 +32,7 @@ keep the islands connected and create new turf between them.
   than 200 ms on reference phones while travelling.
 - **AC2:** The World map shows both islands, the range, live activity, forts and caravans, using the same data as the
   window map in the hideout.
-- **AC3:** Travel by route, caravan or the Pass road takes real play time; the ferry (in-game money, once per night)
+- **AC3:** Travel by route, caravan or the Pass road takes real play time; the ferry (in-game money, once per real day)
   exists only after the Crossing chapter closes.
 - **AC4:** Forts are capturable turf using the same control-point rules as DR-029; owners can set a toll within the
   Mayors' bounds; tolls are in-game money only.

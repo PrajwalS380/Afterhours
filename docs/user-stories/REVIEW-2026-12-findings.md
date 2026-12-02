@@ -183,3 +183,54 @@ One line per change, in the order they were made. Summary in `REVIEW-2026-12.md`
 - GFX-001: Fairness: dropping volumetric fog must not let lower steps see enemies further away.
 - GFX-001: AC6 made explicit about fog and visibility.
 - GFX-001: full design of the D-65 automatic fallback written (frame watch, step ladder, thermal input, hysteresis, combat lock, fairness).
+
+## Night clock (D-201) updates
+
+- DR-031: "once per night) that unlocks" → real-time unit per D-201.
+- DR-031: "the ferry (in-game money, once per night)" → real-time unit per D-201.
+- DR-071: "Laundering: 20% of dirty money per night per business" → real-time unit per D-201.
+- DR-054: "(pay per night or per objective, escrowed)" → real-time unit per D-201.
+- DR-073: "publishing ≤ 3 articles per outlet per night (data)" → real-time unit per D-201.
+- DR-073: "Articles per night;" → real-time unit per D-201.
+- DR-050: "Contracts generation for DR-051 (3 per player per night scal" → real-time unit per D-201.
+- DR-027: "Healing XP capped per patient per night" → real-time unit per D-201.
+- DR-027: "left in a stash at the death spot for 1 night" → real-time unit per D-201.
+- DR-043: "carried items stay in a recoverable cache for one night" → real-time unit per D-201.
+- DR-015: "one optional push per night per player" → real-time unit per D-201.
+- DR-015: "At most one plan push per player per night" → real-time unit per D-201.
+- DR-051: "up to **3 contracts per player per night**" → real-time unit per D-201.
+- DR-051: "After 3 contracts, further contracts show reduced pay (from " → real-time unit per D-201.
+- DR-029: "Upkeep per night per point" → real-time unit per D-201.
+- DR-029: "hold it for **N nights** (data) against contests" → real-time unit per D-201.
+- DR-029: "Holding counters advance per night only if" → real-time unit per D-201.
+- DR-053: "Upkeep +10% per war night; talks forced after 7 nights;" → real-time unit per D-201.
+- DR-053: "War ends after 7 nights with no activity" → real-time unit per D-201.
+- DR-055: "Target cooldown (7 nights)" → real-time unit per D-201.
+- DR-056: "Cooldown 7 nights per target per World" → real-time unit per D-201.
+- DR-055: "I want **to scout a target over 1–3 nights," → real-time unit per D-201.
+- DR-060: "one appeal with new evidence within 3 nights" → real-time unit per D-201.
+- DR-017: "refunded if unclaimed after 3 nights" → real-time unit per D-201.
+- DR-023: "(no progress for N nights)" → real-time unit per D-201.
+- DR-067: "the event runs over three nights with new pieces each night" → real-time unit per D-201.
+- DR-049: "after 3 nights in a row, the report includes a gentle" → real-time unit per D-201.
+- DR-012: "- **AC2:** Each edition is stored per World per night and re" → real-time unit per D-201.
+- SYS-W7: "**Held for 3 nights** (defended or unchallenged)" → real-time unit per D-201.
+- SYS-W7: "each held point costs a little per night from the crew bank" → real-time unit per D-201.
+- SYS-W7: "(World money, capped per night)" → real-time unit per D-201.
+- SYS-W7: "turf jobs played and money earned from them per night" → real-time unit per D-201.
+- SYS-W14: "after ≥ 2 nights away, a short recap card" → real-time unit per D-201.
+- SYS-W10: "1,000 simulated players × 30 nights" → real-time unit per D-201.
+- SYS-D1: "players active per night," → real-time unit per D-201.
+- SYS-W10: Caps per real day (D-201).
+- SYS-W10: Caps per real day (D-201).
+- DR-012: Times is daily, not per 2-hour night (D-201).
+- DR-012: Wake-up push tied to the Prime Night (D-201).
+- DR-012: Story text aligned with daily Times (D-201).
+- DR-050: Open question replaced by the owner's decision D-201.
+- DR-010: Edge assumed the city closes until real 8 PM; nights now repeat (D-201).
+- DR-010: AC8 notes the 2-hour cycle.
+- DR-012: open night-length note replaced by D-201.
+- DR-049: open night-length note replaced by D-201.
+- DR-051: open night-length note replaced by D-201.
+- drift/README briefs: durations aligned with D-201.
+- DR-012: title now "daily recap and the Prime Night wake-up".

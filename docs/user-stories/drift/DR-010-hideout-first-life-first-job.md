@@ -54,7 +54,7 @@ the first life gives them a reason, and the first job puts them next to real peo
 - **AC6:** The life twist changes only the objective and rewards, not combat power.
 - **AC7:** The Afterparty shows the real players from the match with wave/react/vouch/connect (built) and the
   shared Memory Book prompt (both must agree).
-- **AC8:** At 4:00 AM city time (Stage B night clock; Stage A uses fixed sessions), the city-wide LAST CALL closes the
+- **AC8:** At 4:00 AM city time (Stage B night clock: about every 2 real hours, D-201; Stage A uses fixed sessions), the city-wide LAST CALL closes the
   night and the game says goodnight; social features stay available.
 - **AC9:** Meera's tips are limited to 1 per session in week 1 and stop after week 2 unless the player asks.
 - **AC10:** Full realism in the hideout (lamp light, rain on the window, the live map glow) on strong phones;
@@ -67,7 +67,7 @@ the first life gives them a reason, and the first job puts them next to real peo
 | No players in the queue | Meera partner after 20 s; bots fill the match (marked as bots) |
 | Player picks police, friends are criminals | Allowed; they can still party for non-faction jobs |
 | Notifications not allowed | No push; the Times shows on next open |
-| Player joins after 4 AM city time | Hideout, Case Files and practice are open; live jobs open at 8 PM |
+| Player joins at dawn (4 AM city time) | The night report shows, then the next city night starts within a few minutes; the hideout shows the countdown |
 | Player wants a classic menu | Settings toggle; same features |
 
 ## Safety, privacy & owner rules

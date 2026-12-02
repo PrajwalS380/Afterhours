@@ -14,7 +14,7 @@ As **a solo player**, I want **to sign war contracts as a mercenary for either s
 Mercenaries give solo players a way into wars; caps keep wars balanced.
 
 ## Detailed flow
-1. Crews post mercenary contracts (pay per night or per objective, escrowed).
+1. Crews post mercenary contracts (pay per war day or per objective, escrowed).
 2. Mercenaries sign; max 25% of a side's active players.
 3. Reliability rating from completed contracts (no-shows lower it).
 4. Alliances: up to 3 crews per side, formed by mutual acceptance; allies share war score.

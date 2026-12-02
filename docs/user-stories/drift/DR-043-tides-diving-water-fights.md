@@ -33,7 +33,7 @@ layer of the map (wrecks from every century) where the mystery's oldest clues hi
 - **AC4:** Weapons can't fire underwater; in shallow water, movement is slowed (data) and sound is muffled.
 - **AC5:** Air pockets exist in every flooding cave and wreck (generation check); no flooded area is a certain death.
 - **AC6:** Wreck interiors are streamed instances; clue items inside use the clue-item system (M3).
-- **AC7:** Respawn after drowning: last dry camp; carried items stay in a recoverable cache for one night.
+- **AC7:** Respawn after drowning: last dry camp; carried items stay in a recoverable cache for 24 real hours.
 - **AC8:** Full realism (caustics, underwater fog, bubbles, wet surfaces) on strong phones; the automatic fallback (D-65)
   uses simpler water with the same rules.
 

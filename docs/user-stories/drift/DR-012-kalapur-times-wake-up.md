@@ -1,4 +1,4 @@
-# DR-012 — The Kalapur Times nightly recap and the 8 PM wake-up
+# DR-012 — The Kalapur Times daily recap and the Prime Night wake-up
 
 | Step | Owner | Stage | Priority | Depends on | Decisions |
 |---|---|---|---|---|---|
@@ -7,24 +7,24 @@
 > **Approved by the Lead (tech lead), 2026-12-02.** Agent B builds it. Questions go in `docs/team/status-agent-b.md`;
 > only the Lead changes the story.
 
-> **Open (owner, before Stage B):** how long a night lasts in real time (every real evening 8 PM–4 AM, or repeating 2-hour nights with a daily Prime Night) — see `../REVIEW-2026-12.md` §6, D-55/D-83. This story uses city time, so it works either way; only the schedule changes.
+> **Decided (owner, D-201):** a city night lasts about 2 real hours and nights repeat all day; the daily Prime Night is 8–10 PM IST. Limits that should not repeat 12 times a day are counted per real day.
 
 ## Story
-As **a player opening the game in the evening**, I want **a short front page of what happened last night in my World and an optional 8 PM 'Kalapur is awake' notification**, so that **I feel the World lived while I was away and I know what's happening tonight**.
+As **a player opening the game in the evening**, I want **a short front page of what happened in my World since yesterday and an optional 'Kalapur is awake' notification when the Prime Night starts**, so that **I feel the World lived while I was away and I know what's happening tonight**.
 
 ## Why it matters
 The Times shows that real people changed the city, which is the core promise of a persistent World. The wake-up must be helpful, not pushy (healthy engagement D-48).
 
 ## Detailed flow
-1. At dawn (4 AM city time) the server builds the **Times** from the World event log: district changes, clues found, big LAST CALL wipes, sieges, arrests, elections.
+1. Once per real day, after the Prime Night ends (10 PM IST), the server builds the **Times** from the last 24 hours of the World event log: district changes, clues found, big LAST CALL wipes, sieges, arrests, elections.
 2. Per-player highlights are added: your crew's result, your bounty, a mention if you were in a headline event.
 3. Templates in en/hi/Hinglish produce headlines; no free text from players except public names (street names).
-4. At 8 PM city time (Prime Night by IST), opted-in players get one push: 'Kalapur is awake' + one line from tonight.
+4. At the start of the Prime Night (8 PM IST), opted-in players get one push: 'Kalapur is awake' + one line about tonight's Prime Night event.
 5. Quiet hours and the do-not-disturb setting (dnd.ts) are respected; max 1 wake-up per day.
 
 ## Acceptance criteria
 - **AC1:** The Times contains only public World events; no chats, dates, reports or private data.
-- **AC2:** Each edition is stored per World per night and readable by its players.
+- **AC2:** One edition per World per real day, readable by its players; each player's own night-by-night results are in the night report (DR-050).
 - **AC3:** Personal highlights are visible only to that player.
 - **AC4:** Headlines come from templates with variables; all templates translated.
 - **AC5:** The wake-up push is sent only with consent, at most once per day, never in quiet hours.

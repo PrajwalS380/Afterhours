@@ -35,7 +35,7 @@ work (chasing, photographing, investigating), not desk writing only.
 - **AC6:** Articles can't include: real names, photos of real people, dating/relationship info without both players'
   consent, anything from reports/moderation.
 - **AC7:** Outlet reputation updates from reads, trust ratings and proven-false claims (DR-074 rumours logic).
-- **AC8:** The editor works on phones with a large-font option; publishing ≤ 3 articles per outlet per night (data).
+- **AC8:** The editor works on phones with a large-font option; publishing ≤ 3 articles per outlet per real day (data).
 - **AC9:** Translations for the editor UI; articles in any of the supported languages.
 
 ## Edge cases
@@ -56,7 +56,7 @@ work (chasing, photographing, investigating), not desk writing only.
   social patterns).
 
 ## Telemetry
-Articles per night; reads; tips followed; interviews accepted; reports per article.
+Articles per day; reads; tips followed; interviews accepted; reports per article.
 
 ## Test plan
 - Privacy filter tests on article publishing; fact-chip verification tests.

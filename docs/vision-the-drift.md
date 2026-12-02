@@ -70,8 +70,9 @@ A chain of huge island cities, each **≥ 12 × 12 km (144 km², over 2× Erange
 **Living cities:** local trains run on timetables, traffic and crowds, police patrols, monsoon weather in real time,
 tides that open/close island routes, power cuts that sweep districts (LAST CALL's blackouts already do this).
 
-**The night:** an island is live **8 PM – 4 AM (its World's local time; India = IST)** every real night. Each night is
-an episode; **LAST CALL** at 4 AM is the night's final battle to extract before the city closes. Short daily recaps
+**The night:** Kalapur is always at night on its own city clock (8 PM → 4 AM). One city night lasts **about 2 real
+hours** and nights repeat **all day** (D-201, Confirmed), with a daily **Prime Night 8–10 PM IST** for the biggest events.
+Each night is an episode; **LAST CALL** at 3:17 AM city time is the night's final battle to extract before dawn. Short daily recaps
 ("Kalapur Times") show what changed overnight.
 
 ## 5. The season cycle (one chapter = one island)
@@ -500,7 +501,7 @@ notification on or off by default.
 **Edge cases**
 | Case | Handling |
 |---|---|
-| Player opens the app at 2 PM (day) | The hideout and city are in "day" — daytime activities (training, Case Files, style, planning, chat); live World events wait for 8 PM; a countdown shows |
+| Player opens the app at 2 PM real time | The city is live: a city night is always running (D-201); the hideout shows the current city time and the next Prime Night |
 | A World is full | Queue + "join a sister World" option; friends can request a transfer at chapter breaks |
 | Player wants another World | A second character there (one per World) |
 | Night-shift players | Case Files and daytime activities always available; later, Worlds in other time zones |

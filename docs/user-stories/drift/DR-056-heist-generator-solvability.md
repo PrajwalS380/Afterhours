@@ -17,7 +17,7 @@ Seeded heists give endless variety without new maps each time, and the checker g
 1. Templates: bank vault, Syndicate warehouse, jewellery exchange, ship, museum; each with room-graph variants.
 2. Seed → layout variant, guard routes (patrol graphs with timings), cameras, alarms, vault type, keycard locations, 1–3 twists.
 3. Checker: proves a quiet path (no detection with correct timings), a smart path (with disguise/inside person) and a loud path (breach + defensible vault) exist.
-4. Cooldown 7 nights per target per World; security +1 after each robbery.
+4. Cooldown 3 real days per target per World; security +1 after each robbery.
 5. Payout caps from the economy monitor; min 3 humans; dirty money output.
 
 ## Acceptance criteria

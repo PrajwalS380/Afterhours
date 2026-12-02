@@ -24,7 +24,7 @@ and gives every life (driver, hacker, medic, detective, shooter) a job.
 2. **Role call:** members see the plan on the phone in the hideout and in crew chat:
    *"Tonight: the customs vault. The crew needs you: driver."* They tap **I'm in** for a slot, **Can't tonight**, or
    suggest a swap. Slots fill in real time.
-3. **Notifications:** one optional push per night per player (only if they allowed crew notifications, respecting quiet
+3. **Notifications:** one optional push per real day per player (only if they allowed crew notifications, respecting quiet
    hours): *"Your crew pinned tonight's plan."* No repeats, no "you're letting them down" wording.
 4. **Start:** at the time, members in slots get a **Ready check** (built party ready flow) and launch together;
    empty slots can be filled by recruits, a mercenary (Stage B) or bots for jobs that allow them.
@@ -36,7 +36,7 @@ and gives every life (driver, hacker, medic, detective, shooter) a job.
 - **AC2:** A plan has a target, time, at least one role slot and optional notes; all text goes through text safety.
 - **AC3:** Roles map to lives (DR-020) but any member can take any slot (no hard lock), with a hint if their life fits.
 - **AC4:** Members can answer I'm in / Can't tonight / swap in ≤ 2 taps from the notification or the hideout phone.
-- **AC5:** At most one plan push per player per night, only with consent, never during quiet hours, never with guilt
+- **AC5:** At most one plan push per player per real day, only with consent, never during quiet hours, never with guilt
   or streak wording (D-48 healthy engagement).
 - **AC6:** At start time, the ready check launches the party into the right mode with members in their roles.
 - **AC7:** The post-plan card shows results and per-role contributions; it is visible to crew members only.

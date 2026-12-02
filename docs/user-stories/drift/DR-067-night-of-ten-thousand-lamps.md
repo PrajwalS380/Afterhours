@@ -21,7 +21,7 @@ fights, a mystery, LAST CALL) into one memorable night that the whole World play
 3. **Map pieces:** a piece must be **carried by a player** (not stored), shows the carrier on the map, and can be stolen by
    downing them. Pieces are numbered 1–7; each reveals part of a route to the founder's vault.
 4. **The Syndicate shipment:** hidden in a festival truck; police and crews hunt it (a midnight-event style objective).
-5. **Three nights:** the event runs over three nights with new pieces each night; a crew assembling all seven pieces of
+5. **Three nights:** the event runs over three Prime Nights (8–10 PM IST, three real days) with new pieces each Prime Night; a crew assembling all seven pieces of
    a night unlocks that night's vault location.
 6. **3:17 AM — LAST CALL at the founder's vault:** the crew with the location (and anyone who tracked them) fights at the
    vault; extracting the founder's ledger gives a Great Mystery clue, money and titles ("Lantern Hunter").
