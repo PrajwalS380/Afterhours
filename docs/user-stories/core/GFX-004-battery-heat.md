@@ -44,4 +44,4 @@ Session length vs tier.
 Background downloads while charging.
 
 ## Status
-🟡 Partly built — Built: frame cap, cooler menus and battery saver (#101). Missing: reacting to the phone's thermal state (AC3).
+🟡 Partly built — Built: frame cap, cooler menus, battery saver (#101), and `Graphics.thermal_warning()` that steps the GFX-001 ladder. Missing: the Android thermal-status hook that calls it.

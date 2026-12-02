@@ -67,4 +67,4 @@ Tier distribution; how often each ladder step is used per device class (anonymou
 Per-setting graphics menus beyond the tier and a few toggles.
 
 ## Status
-🟡 Partly built — Built: Low/Medium/High picked from RAM/GPU, manual override, Compatibility renderer without Vulkan (#14, T-24). Missing: automatic fallback when frames drop during play (AC4), which D-65 (Confirmed) requires.
+🟡 Partly built — Built: tiers from RAM/GPU, manual override, Compatibility fallback (#14) and the automatic fallback ladder (frame watch, 5 cuts per tier then the next tier, 60 s hysteresis, combat lock, fair fog, distance fog on every tier). Missing: the one-time "lowered some effects" note on screen (signal ready) and a phone-side thermal source (GFX-004).
