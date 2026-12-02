@@ -21,11 +21,11 @@ Crews are the main reason to return. Offers must feel earned and safe, and the t
 5. After the job, both sides choose 'keep' or 'part ways'; both keep → member; otherwise no penalty and no public record.
 
 ## Acceptance criteria
-- **AC1:** Offers can only be sent to players in the crew members' recent list (last 14 days) or who opted in to offers.
+- **AC1:** Offers can only be sent to players in the crew members' recent list (last 7 days, the same window as recently played, D-106) or who opted in to offers.
 - **AC2:** Max offers per crew per day and per player per day (data).
 - **AC3:** Blocked pairs: a crew can't offer to anyone who blocked or was blocked by any officer sending it; blocked players can't be in the same crew.
 - **AC4:** Switching offers off stops all offers immediately.
-- **AC5:** Trial members have restricted crew permissions (no vault, no armoury withdrawals, read-only plans).
+- **AC5:** Trial members have restricted crew permissions (no vault, no armoury withdrawals, read-only plans); they can read and write crew chat during the trial to coordinate the job.
 - **AC6:** Trial expires after 72 h if no job happened.
 - **AC7:** The decision is mutual; declined trials leave no visible record.
 - **AC8:** All pitch text through `safetyCheck`.

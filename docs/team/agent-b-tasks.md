@@ -625,5 +625,41 @@ All five accepted; the stories are updated (only the Lead edits stories):
 After Round 10, tell the Lead in your status file; the next rounds (Stage B World service) wait for the owner's price
 approval (D-02).
 
+## Lead review of Rounds 7–10 (2026-12-02)
+Excellent work: 19 PRs, every story's ACs tested. Answers to your questions (stories updated; only the Lead edits them):
+- **SYS-M6:** AC8 counts **rule clues only** (not the herring). Clue Hunt cooldown lasts until the group's **next Clue Hunt** match (other modes don't count).
+- **SYS-M2/M7:** use `leftBefore` for the difficulty bands. **SYS-M5:** "wait or cancel" is right.
+- **SYS-M7:** trusting the app for offline Case Files is accepted, bounded by the SP-005 caps (written into the story).
+- **DR-002:** yes, delete the guest Nakama account too after 30 days if it never upgrades.
+- **DR-005:** keep year + month of birth, never the day (D-202). `account.ts` changes are the Lead's (L-3). Look-alike class 1/l/i: OK.
+- **DR-006:** no public-read: serve looks only through `appearance_get` (blocks respected). Yes to an admin "retire item + refund owners" tool.
+- **DR-008:** holding back tutorial coins on a second account: OK. Returning the seed: OK.
+- **DR-014:** keep 7 days (story updated). Trial members **may** read and write crew chat.
+- **PRO-002 / PRG-004:** every achievement grants a badge; players choose up to 3 to show.
+- **MM-001:** the bot fill is the Lead's (L-2).
+- **B-36 app button:** open it as its own PR; it waits for the Lead's review because it touches `game/`.
+
+## Round 11 · Finish and follow-ups (do now)
+1. Finish **B-35** (PR #226), then **B-34** voice-call signalling and **B-39** load test + scaling report (include `intro_bootstrap`).
+2. Apply the answers above: SYS-M6 AC8 rule-clues-only + Clue Hunt-only cooldown; DR-006 remove public-read; DR-002
+   delete guest accounts; DR-014 trial chat; admin **retire item + refund owners** tool (ECO-005 edge case).
+3. Open the B-36 app-button PR for Lead review.
+
+## Round 12 · Stage B server code at ₹0 (D-203: build and test only; nothing always-on runs until the owner approves the price)
+Build in `server/src/world/`, tests in `server/test/world_*.test.js`. Order:
+4. **DR-078** partner safety (P0 safety) together with **DR-077** partner status, two-key vault, shared Memory Book.
+5. **SYS-W1** World service (records, versioned writes, report → events → state, hourly tick, snapshot, replay on restart).
+6. **SYS-W14** event log + recaps (2 real days short card / 14 days full sequence).
+7. **SYS-W5** character persistence. 8. **DR-050** phase engine with the D-201 night clock (2-hour nights, Prime Night 8–10 PM IST).
+9. **SYS-W10** economy v1 (per-real-day caps, economy sim in CI). 10. **DR-020** lives. 11. **DR-017** Heat, wanted board, bounties (D-200 bribes).
+12. **DR-018** crew bank. 13. **SYS-W7** turf (turf jobs only, D-200). 14. **DR-012** Times (daily) + **DR-011** World cards.
+15. **SYS-W13** Great Mystery server part + **DR-023** final accusation, time-locks, hints. 16. **DR-024** history.
+17. **DR-053** wars + **DR-054** mercenaries/alliances. 18. **DR-056** heist generator + checker.
+19. **DR-059** evidence/warrants, **DR-060** court (opt-in jury), **DR-062** sentences.
+20. **DR-071** business service (threshold audits) + **DR-072** economy monitor. 21. **DR-074** tip feed, rumours, fame.
+22. **DR-035** catch-up/protection + **DR-036** mentors.
+Write a priced plan input for the Lead in `docs/team/scaling-report.md` (from B-39): server size and ₹/month at 500 and
+2,000 players, so the Lead can ask the owner for SYS-W1 approval.
+
 ---
 *More tasks will be added here by the Lead.*

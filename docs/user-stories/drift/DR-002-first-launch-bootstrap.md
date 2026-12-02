@@ -30,7 +30,7 @@ The intro (DR-001/003) must start in under 2 s, speak the player's language, pic
 - **AC6:** `intro_progress_set` stores beat, answered, noticed_number, skipped_at; idempotent; last write wins by a client timestamp with server clamp.
 - **AC7:** Second launch returns `short_intro: true`; a crashed first intro returns `resume_at: title`.
 - **AC8:** Upgrading guest → full account keeps seed, progress and language (same user id).
-- **AC9:** Guest data that never upgrades is deleted after 30 days by the maintenance job (B-28).
+- **AC9:** Guest data that never upgrades, and the guest Nakama account itself, are deleted after 30 days by the maintenance job (B-28).
 - **AC10:** Nothing in this story is shown to other players; guest accounts can't use any social feature.
 
 ## Edge cases

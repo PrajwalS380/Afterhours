@@ -44,7 +44,7 @@ The selfie-to-character feature is powerful and sensitive. The server must never
 - Moderation with logs.
 
 ## Tech notes
-- `server/src/social/appearance.ts`: `appearance_set`, `appearance_get`; storage collection `appearance`, key `current`, public-read of the render subset via a separate object.
+- `server/src/social/appearance.ts`: `appearance_set`, `appearance_get`; storage collection `appearance`, key `current`, others read the render subset only through `appearance_get`, which hides it from blocked players (no public-read storage).
 
 ## Telemetry
 Selfie vs preset ratio (client-reported flag only), re-edit rate, rejected values, reports on looks.

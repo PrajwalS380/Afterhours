@@ -15,7 +15,7 @@ These records are the legal and safety backbone of an 18+ social game. They must
 
 ## Detailed flow
 1. The client sends the date of birth; the server computes 18+ (D-46).
-2. 18+: store only `adult_verified_at` and `age_rule_version` (plus the year of birth only if law later requires it); the full DOB is not stored.
+2. 18+: store `adult_verified_at`, `age_rule_version` and the **year and month of birth** (needed for dating age ranges, PRO-004, and SAF-008 checks); the day of birth is not stored (D-202).
 3. Under 18: store nothing about the person; set a **device lock** for 30 days (built rule) and return a coded error with a plain message; repeated attempts return the same lock.
 4. Consent: for each paper (Terms, Privacy, Community Rules) store the version accepted and the time; store the optional ticks (stats, news) separately; when a paper changes, only that paper is required again.
 5. Street name: `name_check` RPC returns available / taken (+3 suggestions) / blocked (slur, hate, impersonation) / warning (looks like a real full name); `name_set` claims it atomically.

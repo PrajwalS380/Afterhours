@@ -16,7 +16,7 @@ tries with honest, small feedback keep it fair.
 1. The evidence board (SYS-M5) sends `mystery_accuse {caseId, answer: {WHO, WHERE, WHEN, HOW}}`.
 2. The server checks the caller is a member of the group that owns the case (player, duo, squad or crew).
 3. Attempts: **3 per case per group**. After a wrong answer: **cooldown** (Case Files 2 min; first-night ledger none;
-   Clue Hunt case: until the next match).
+   Clue Hunt case: until the group's next Clue Hunt match; other modes don't count).
 4. Feedback on a wrong answer: **how many slots are right** (e.g. "2 of 4 are right"), never which ones.
 5. Right answer: case solved, rewards granted once (idempotent), Memory Book entry offered (private by default),
    the answer is now shown to the group.
@@ -33,7 +33,7 @@ tries with honest, small feedback keep it fair.
 - **AC6:** Rewards are XP and cosmetics/coins from the existing ledger only; never real money; capped per day for
   Case Files (SP-005 style caps).
 - **AC7:** Blocked players are never placed in the same group; a removed member can't accuse for the group.
-- **AC8:** Anti-copying: when several groups share a case (Clue Hunt, SYS-M4), a group earns solve rewards only if its own board holds at least `minClues` secured clues, so an answer passed on in chat gives nothing.
+- **AC8:** Anti-copying: when several groups share a case (Clue Hunt, SYS-M4), a group earns solve rewards only if its own board holds at least `minClues` secured **rule** clues (the red herring doesn't count), so an answer passed on in chat gives nothing.
 
 ## Edge cases
 | Case | Handling |
