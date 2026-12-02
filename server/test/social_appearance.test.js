@@ -147,13 +147,12 @@ const look = (extra) => Object.assign({
 }, extra || {});
 const set = (uid, record) => call("appearance_set", uid, { record });
 
-test("a valid record is saved; the full record is server-only and a render copy is public-read", () => {
+test("a valid record is saved, server-only; there is no public-read copy (Round 11: looks only through appearance_get)", () => {
   const r = set(A, look());
   assert.deepStrictEqual([r.ok, r.version, r.next_face_edit_at], [true, 1, sandbox.__now + 7 * DAY]);
   const full = store["appearance/" + A + "/current"];
-  const render = store["appearance/" + A + "/render"];
-  assert.deepStrictEqual([full.permissionRead, render.permissionRead, render.permissionWrite], [0, 2, 0]);
-  assert.deepStrictEqual(Object.keys(render.value).sort(), ["body", "face", "hair", "marks", "outfit", "skin", "version"], "AC6: render fields only");
+  assert.strictEqual(full.permissionRead, 0);
+  assert.strictEqual(store["appearance/" + A + "/render"], undefined, "no public copy");
   assert.strictEqual(call("appearance_get", A).record.skin.undertone, "warm");
 });
 

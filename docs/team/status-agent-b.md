@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-02 — Round 11 follow-ups (the Lead's answers applied)
+- **Done** (PR #233):
+  - **SYS-M6 AC8:** only rule clues count as a group's own evidence (`mysRuleCluesSecured`), never the herring.
+  - **SYS-M6 cooldown:** a wrong Clue Hunt answer waits for the group's next **Clue Hunt** match; LAST CALL doesn't
+    count. This also applies to board proposals.
+  - **DR-006:** no public-read copy any more. Looks come only through `appearance_get` (blocks respected); an older
+    copy is deleted on the next save.
+  - **DR-002:** the `guests` maintenance step now also deletes the guest's Nakama account (`accountDeleteId`) after
+    30 days without upgrading.
+  - **DR-014:** trial members may read and write crew chat during a live trial.
+  - **ECO-005 edge case:** `store_item_retire {item_id, cursor?}` (admins).
+    - The item leaves the store.
+    - Every owner gets the price back in coins once (ledger reason `refund`), and a shown frame is cleared. Looks that
+      used it are drawn with the default (DR-006).
+    - Paged; call again with `cursor` until `done`. Logged.
+- **Tests:** `server/test/social_round11.test.js` (trial chat, guest account deletion, retire + refund). The SYS-M6,
+  board and appearance tests are updated (herring doesn't count, LAST CALL doesn't clear a Clue Hunt cooldown, no
+  public copy).
+- The B-36 app button PR follows separately (it touches `game/`, so it waits for your review).
+
 ## 2026-12-02 — Round 10 done (B-37, B-35, B-34, B-39). Next: Stage B waits for the owner's price approval
 - **B-37** push sender (switched off), **B-35** Date Night room state, **B-34** call signalling, and **B-39** load test
   and scaling report are built and queued as PRs. With Rounds 7–9 that's the whole queue. Every PR passes

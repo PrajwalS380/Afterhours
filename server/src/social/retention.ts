@@ -13,8 +13,8 @@
 //   4. analytics:  daily totals older than 400 days (analytics_days, 90…800). They hold no personal data.
 //   5. servers:    game-server records not seen for a day (stale matchmaking entries).
 //   6. afterparty: rooms left behind (normally cleaned within minutes).
-//   7. guests:     first-launch data (DR-002 intro/progress) of guests who never passed the age gate and consent,
-//                  30 days after their last launch (guest_days, 7…90).
+//   7. guests:     guests who never passed the age gate and consent, 30 days after their last launch (guest_days,
+//                  7…90): their first-launch data (DR-002) AND their Nakama guest account.
 //   8. calls:      ended calls after an hour (B-34).
 // Never touched here: reports, bans, appeals, the audit log, grievances, safety metrics, account deletion
 // tombstones — they follow their own periods (D-109, D-119, D-133).
@@ -119,6 +119,11 @@ function socRetainPage(nk: nkruntime.Nakama, step: string, cursor: string, now: 
     } else if (step === "guests") {
       if (now - Number(v.updatedAt || 0) > rules.guestMs && !accountReady(nk, o.userId)) {
         del();                                   // DR-002 AC9: a guest who never upgraded
+        try {
+          nk.accountDeleteId(o.userId, false);   // Lead answer (Round 11): the guest account itself goes too
+        } catch (e) {
+          // already gone
+        }
       }
     } else if (step === "calls") {
       const c = socCallNow(v, now);

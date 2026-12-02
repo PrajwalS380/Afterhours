@@ -47,9 +47,15 @@ function socItemIsCosmetic(item: { [key: string]: any }): boolean {
 }
 
 // Prices can be tuned in remote config (D-127, test mode). The cosmetic-only guard still runs on the result.
+function socRetiredItems(nk: nkruntime.Nakama): string[] {
+  const got = nk.storageRead([{ collection: LIVEOPS, key: "retired_items", userId: SYSTEM_USER }]);
+  return got.length > 0 ? (socPlain(got[0].value).items || []).map(function (x: any) { return String(x.id); }) : [];
+}
+
 function socCatalog(nk?: nkruntime.Nakama): { [key: string]: any }[] {
   const tuning = nk ? socTuning(nk) : {};
-  return CATALOG.filter(socItemIsCosmetic).map(function (it) {
+  const retired = nk ? socRetiredItems(nk) : [];
+  return CATALOG.filter(socItemIsCosmetic).filter(function (it) { return retired.indexOf(String(it.id)) < 0; }).map(function (it) {
     return { id: it.id, type: it.type, name: it.name, price: socPrice(tuning, String(it.id), Number(it.price)) };
   }).filter(socItemIsCosmetic);
 }
@@ -214,4 +220,75 @@ function rpcRewardCaps(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
     xp_day: { used: sp.day === day ? Number(sp.xp || 0) : 0, cap: caps.xpDay, resets_at: (day + 1) * SOC_DAY_MS },
     coins_week: { used: sp.week === week ? Number(sp.coins || 0) : 0, cap: caps.coinsWeek, resets_at: ((week + 1) * 7 - 3) * SOC_DAY_MS },
   });
+}
+
+// ---------------------------------------------------------------- retire an item and refund its owners (ECO-005)
+// store_item_retire {item_id, cursor?} (admins) → {retired, price, cursor, done, checked, refunded}
+// The item leaves the store (nobody can buy or wear it any more; a look that used it is drawn with the default,
+// DR-006), and every owner gets back the item's price in coins (ledger reason "refund"), once. Call again with the
+// returned cursor until done. Logged in the audit.
+function rpcStoreItemRetire(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const admin = socRequireAdmin(ctx, nk);
+  const req = parseJson(payload);
+  const id = String(req.item_id || "");
+  const now = socNow();
+  let price = 0;
+  const live = socCatalog(nk).filter(function (it) { return it.id === id; })[0];
+  socUpdate(nk, [{ collection: LIVEOPS, userId: SYSTEM_USER, key: "retired_items", edit: function (v) {
+    const items: any[] = socIsArray(v.items) ? v.items : [];
+    const old = items.filter(function (x: any) { return x.id === id; })[0];
+    if (old) {
+      price = Number(old.price);
+      return;
+    }
+    if (!live) {
+      return;
+    }
+    price = Number(live.price);
+    items.push({ id: id, price: price, at: now });
+    v.items = items;
+  } }]);
+  if (price <= 0) {
+    throw socError("Unknown item.", 3);
+  }
+  if (!req.cursor) {
+    socAudit(nk, admin, "store_item_retire", { item: id, price: price });
+  }
+  let cursor: string | undefined = req.cursor ? String(req.cursor) : undefined;
+  let checked = 0;
+  let refunded = 0;
+  for (let page = 0; page < 10; page++) {
+    const listed: { objects?: nkruntime.StorageObject[]; cursor?: string } = nk.storageList(undefined as any, SOC, 100, cursor);
+    const objects = listed.objects || [];
+    for (let i = 0; i < objects.length; i++) {
+      const o = objects[i];
+      if (o.key !== "cosmetics") {
+        continue;
+      }
+      checked++;
+      let owed = false;
+      socUpdate(nk, [{ userId: o.userId, key: "cosmetics", edit: function (v) {
+        owed = false;
+        const owned: string[] = socIsArray(v.owned) ? v.owned : [];
+        const done: string[] = socIsArray(v.refunded) ? v.refunded : [];
+        if (owned.indexOf(id) < 0 || done.indexOf(id) >= 0) {
+          return;
+        }
+        v.owned = owned.filter(function (x) { return x !== id; });
+        v.refunded = done.concat([id]).slice(-100);
+        owed = true;
+      } }]);
+      if (owed) {
+        socCoins(nk, o.userId, price, "refund", id);
+        socEditIfExists(nk, o.userId, "profile", function (p) { if (p.frame === id) { p.frame = ""; } });
+        refunded++;
+      }
+    }
+    cursor = listed.cursor && objects.length > 0 ? String(listed.cursor) : undefined;
+    if (!cursor) {
+      break;
+    }
+  }
+  logger.info("store item retired, owners refunded=" + refunded);   // no ids
+  return JSON.stringify({ retired: id, price: price, cursor: cursor || "", done: !cursor, checked: checked, refunded: refunded });
 }
