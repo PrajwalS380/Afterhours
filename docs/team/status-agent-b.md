@@ -13,6 +13,11 @@ Template:
 
 ---
 
+## 2026-12-02 — H-4 Lead messages in Hindi and Hinglish
+- **Done** (PR #125). All 13 listed messages now have Hindi and Hinglish in `SOC_MESSAGES`.
+- The drift test now also scans the Lead's `server/src/*.ts`.
+- **For the Lead:** the matchmaking `message` field ("No game server is free right now — still trying…", "Finding players…") isn't an error, so wrap it in `socT(...)` to translate it. Both now have rows.
+
 ## 2026-12-01 — B-31 Seasons and visible ranks + app
 - **Done** (PR #120), with the app screens.
   - `rank_get {user_id?}` → `{season, rp, tier, matches?}`.
