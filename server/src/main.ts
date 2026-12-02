@@ -227,6 +227,8 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // PRG-004: achievements (social/achievements.ts)
   initializer.registerRpc("achievements_get", rpcAchievementsGet);
   initializer.registerRpc("achievement_revoke", rpcAchievementRevoke);
+  // LIVE-002: retention numbers and the onboarding funnel for admins (social/retention_stats.ts)
+  initializer.registerRpc("retention_dashboard", rpcRetentionDashboard);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
