@@ -175,6 +175,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // B-36: "I feel unsafe" (end, block, urgent report in one step) and help info.
   initializer.registerRpc("i_feel_unsafe", rpcIFeelUnsafe);
   initializer.registerRpc("help_info", rpcHelpInfo);
+  // B-37: push notifications through Firebase (off until the owner sets the key and the "push" flag).
+  initializer.registerRpc("push_register", rpcPushRegister);
+  initializer.registerRpc("push_unregister", rpcPushUnregister);
+  initializer.registerRpc("push_settings", rpcPushSettings);
+  initializer.registerRpc("push_get", rpcPushGet);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
