@@ -267,6 +267,7 @@ function rpcWorldTick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   mysSeasonTick(nk, logger, worldId, now);          // SYS-W13: clues of inactive or disbanded crews drop back
   wldWarsTick(nk, worldId, now);                    // DR-053: war timers, upkeep, endings
   wldMercsTick(nk, worldId, now);                   // DR-054: mercenary day pay, no-shows, refunds
+  wldTrialsTick(nk, worldId, now);                  // DR-060: verdicts for trials nobody is watching
   wldAppend(nk, worldId, [{ type: "tick", at: now, by: "tick", visibility: "staff", actors: [], data: { heat_decay: socTuneNum(o.heat_decay, 5, 0, 50),
     control_drift: socTuneNum(o.control_drift, 2, 0, 50) } }]);
   const applied = wldApplyPending(nk, worldId);

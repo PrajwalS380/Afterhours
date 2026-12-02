@@ -100,7 +100,7 @@ function rpcEvidenceCollect(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
       c.id = id; c.world = worldId; c.detective = detective; c.suspect = suspect; c.status = "open"; c.items = []; c.warrants = [];
       c.refs = []; c.opened = now;
     }
-    if (c.refs.indexOf(ref) >= 0 || c.status !== "open" && c.status !== "submitted") { return; }
+    if (c.refs.indexOf(ref) >= 0 || ["open", "submitted", "tried"].indexOf(c.status) < 0) { return; }   // tried: new evidence for an appeal
     c.refs = c.refs.concat([ref]).slice(-300);
     item = "e" + (c.items.length + 1);
     c.items.push({ id: item, type: type, crime: crimeRef, crimeAt: crimeAt, quality: quality, private: req.private === true,

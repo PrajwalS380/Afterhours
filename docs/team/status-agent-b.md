@@ -13,6 +13,34 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-060 Courtroom, jury and appeal (Round 12, ₹0 code)
+- **Done** (PR #262): `server/src/world/court.ts`.
+  - RPCs: `jury_optin`, `trial_create`, `trial_state`, `trial_action` (say / present / mute / end / leave),
+    `trial_vote`, `trial_appeal`.
+  - The hourly World tick settles trials nobody is watching. DR-059 lets a tried case take new evidence (for appeals).
+- **ACs:**
+  - AC1: opening 2 → evidence 5 → questions 3 → closing 2 → vote 1 minutes. The phase is computed from the start time,
+    so a restart resumes exactly.
+  - AC2: 5 jurors from the per-World opt-in pool (off by default). They must be online, Trust Level ≥ 2 and
+    fairness ≥ 50, with no connection, crew, recent match or block with the suspect, defence or prosecutor. Picked in
+    a seeded random order (no money involved). Everyone else sees "5 jurors"; a juror sees only their own number.
+  - AC3: an appointed judge player who is online and unconnected presides; otherwise the NPC judge. Without 3+ jury
+    votes, the NPC rule decides (guilty at case score ≥ 70).
+  - AC4: voting not guilty on very strong evidence (≥ 85), or guilty on weak (≤ 65), costs 10 fairness; other votes
+    gain 2 (start 80, max 100).
+  - AC5: the convicted player may appeal once, within 3 real days, only if the case has evidence bagged after the
+    verdict.
+  - AC6: talk goes through `safetyCheck`; real-world accusation phrases ("irl", "police complaint", "lawsuit", …) are
+    refused with a pointer to Report; jurors speak only in the questions phase; the judge can mute a role.
+  - Edge cases: a juror who leaves is replaced from the pool. A judge can end a harassing trial: a report with
+    `source: "trial"` goes to moderators, and the case closes.
+  - Presented evidence is the only evidence the defence sees (DR-059).
+- **Tests:** `server/test/world_court.test.js` (7).
+- **Decision proposed (Recommended):** D-187.
+- **For the Lead:** the courtroom scene and text UI. Sentences come with DR-062 (next PR).
+- **Question:** the story's "defence (lawyer player or the suspect)": there is no lawyer life yet, so the suspect
+  defends themselves. Should I add a "hire a lawyer" step when the lawyer life exists?
+
 ## 2026-12-02 — DR-059 Evidence, warrants and case files (Round 12, ₹0 code)
 - **Done** (PR #261): `server/src/world/evidence.ts`.
   - RPCs: `evidence_collect` (servers only), `warrant_request`, `warrant_decide`, `police_case_get`, `case_submit`,
