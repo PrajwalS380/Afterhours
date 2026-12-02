@@ -13,6 +13,33 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-018 Crew bank (Round 12, ₹0 code)
+- **Done** (PR #251): `server/src/world/crew_bank.ts` (one bank per crew per World).
+  - `crew_bank_get`, `crew_split_set`, `crew_bank_withdraw`, `crew_bank_approve`, `crew_bank_freeze`, `crew_upgrade_buy`.
+  - `crew_bank_loot` (servers only), `crew_bank_held` (admins), `crew_leader_vote`.
+  - Hooks: the last member leaving splits the bank (`crews.ts`); account deletion scrubs the player from it (`delete.ts`).
+- **ACs:**
+  - AC1: World money only; nothing touches coins or real money.
+  - AC2: loot is split on the server when it arrives: `bank_pct` (0–100) stays in the bank, the rest goes by the rule
+    (equal, by role 3/2/1, or by the contribution stats in the report); every step is in the ledger.
+  - AC3: daily limits by rank (member 1,000, officer 5,000, leader 20,000); one withdrawal above 5,000 needs a second
+    officer or the leader within 24 h (the leader too).
+  - AC4: clean and dirty balances are separate everywhere; dirty shares are paid as dirty.
+  - AC5: an upgrade's price and the upgrade are one write; a leader buys, an officer needs a second key; clean money only.
+  - AC6: a disband splits the whole bank by the current rule, dirty as dirty.
+  - AC7: every withdrawal is in the ledger; officers freeze members, the leader can freeze officers; members see only
+    their own entries.
+  - AC8: whole numbers only; flooring remainders stay in the bank.
+  - Edge cases: a banned member's share is held, then released or forfeited by staff; versioned writes stop overdrafts;
+    officers can replace a rogue leader (a majority of officers, at least two, within 24 h).
+- **Tests:** `server/test/world_crew_bank.test.js` (11). The story's test plan names `social_crew_bank.test.js`; Round 12
+  asks for `world_*` names and World code in `server/src/world/`, so I followed Round 12.
+- **Decision proposed (Recommended):** D-176.
+- **For the Lead:** job servers send `crew_bank_loot` with a unique `ref` and optional `contrib` stats. HQ upgrade
+  effects come with DR-013.
+- **Question:** a disband happens when the last member leaves, so they receive the whole bank. Should a crew be able to
+  disband while several members are still in it (a leader "disband" button)? If so, I'll add it.
+
 ## 2026-12-02 — DR-017 Heat, wanted board and bounties (Round 12, ₹0 code)
 - **Done** (PR #250): `server/src/world/heat.ts`.
   - `heat_event` (servers only), `heat_get`, `heat_bribe_quote`, `heat_bribe`, `heat_change_look`.
