@@ -90,3 +90,6 @@ Completion rate and time per checkpoint; revive success; grenade use; decode tim
 
 ## Out of scope
 Server-side progress and rewards (DR-008); the live city (Step 4).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P3 world: the container yard is built from real container dimensions, rust and paint-chip CC0 materials, puddles with reflections, sodium yard lights. P6 destruction: the crane collapse is physics-driven debris (Jolt) with baked hero motion.

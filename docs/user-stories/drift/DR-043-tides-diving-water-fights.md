@@ -65,3 +65,6 @@ Drowning causes; tide-warning reaction times; dives and wrecks explored; clues f
 
 ## Out of scope
 Cross-World arenas (DR-044); the vertical city (DR-045).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P2: underwater caustics, particles and light shafts; P8: underwater muffled sound.

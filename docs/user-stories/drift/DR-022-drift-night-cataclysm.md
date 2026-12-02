@@ -80,3 +80,6 @@ Attendance; % reaching high ground; rescue spawns; fps during the event by devic
 
 ## Out of scope
 Accusation and scheduling (DR-023), history (DR-024), the Crossing systems (DR-025 to DR-027).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P6/P2: the quake uses real camera-relative shake curves, dust volumes, falling glass decals and a precomputed rock rise lit by the storm.

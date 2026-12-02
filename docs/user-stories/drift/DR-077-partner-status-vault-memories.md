@@ -48,3 +48,6 @@ Partnerships formed, length, shared memories kept.
 
 ## Out of scope
 Safehouse and duo missions (DR-076); endings and safety (DR-078).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** None directly (server).

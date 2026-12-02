@@ -74,3 +74,6 @@ Arrival times; points planted per crew; fights by terrain type; storm deaths; li
 
 ## Out of scope
 Claim rules and limits (DR-029); carry-over and caravans (DR-030); elections (DR-032).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P2: desert heat shimmer, real sky and sun angle at dusk, sand blowing over roads; P3: photoscanned sand, rock and old-fort materials.

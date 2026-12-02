@@ -52,3 +52,6 @@ Offers sent/accepted; trial outcomes; time to join a crew.
 
 ## Out of scope
 The HQ (DR-013); tonight's plan (DR-015).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** None directly (server).

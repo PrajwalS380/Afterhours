@@ -77,3 +77,6 @@ Scouting nights per heist; approach split; twist outcomes; success/fail; evidenc
 
 ## Out of scope
 The generator and checker (DR-056); hacking puzzles (DR-057); laundering (DR-071).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P1/P6/P8: everything from DR-016 plus real camera footage evidence and real alarm acoustics inside large halls.

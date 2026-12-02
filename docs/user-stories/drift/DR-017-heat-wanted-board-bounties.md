@@ -55,3 +55,6 @@ Heat distribution; decay; bounties placed/claimed/refunded; harassment reports l
 
 ## Out of scope
 Police gameplay (DR-058); the heist match (DR-016).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P9: Heat reacts to witnesses (NPCs who saw you), not just a number; P7 AI: police search the last seen position realistically.

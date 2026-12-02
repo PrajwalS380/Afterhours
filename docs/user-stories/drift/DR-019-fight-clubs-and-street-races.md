@@ -78,3 +78,6 @@ Fight-club sessions, bracket completion, melee move usage; race starts, finish r
 
 ## Out of scope
 Lives and ranks data (DR-020); police life (DR-058); vehicles and traffic systems themselves (W11, W12).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P4 animation: melee needs real hit reactions (procedural flinch on the hit bone, stagger, knockdown); P3: race cars use real suspension and tyre grip (Jolt vehicle) with wet-road grip loss.

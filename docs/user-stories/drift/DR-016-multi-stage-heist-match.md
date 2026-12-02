@@ -84,3 +84,6 @@ Approach choice split; stage durations; success rate; hijack attempts and succes
 
 ## Out of scope
 Scouting nights and twists (DR-055), the heist generator (DR-056), Heat rules (DR-017), laundering (DR-071).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P1 gunplay: penetration by material (glass, drywall, car doors) and ricochet; P6: glass shatters, bullet holes and sparks; P8: alarms, sirens and gunshots echo differently inside the bank and on the street.

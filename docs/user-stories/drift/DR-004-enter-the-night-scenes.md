@@ -105,3 +105,6 @@ suggestion use; drop-off points.
 
 ## Out of scope
 Server-side records and rules (DR-005, DR-006); ID or selfie age estimation (later, owner decision, may cost money).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P5 humans: the mirror is the showcase for realistic skin (subsurface approximation, pores normal map, specular breakup), real hair cards with anisotropic highlights, and the 4 lighting presets proving it holds up under neon, rain and sodium light.

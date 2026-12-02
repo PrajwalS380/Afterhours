@@ -68,3 +68,6 @@ Participation per event; role split; outcomes; fps; incidents.
 
 ## Out of scope
 The Lamps night (DR-067); calendar and district states (DR-068).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P2/P6: blackout darkness that is truly dark (flashlights cast real shadows), flood water physics on props.

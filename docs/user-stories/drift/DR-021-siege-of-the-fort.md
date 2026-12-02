@@ -68,3 +68,6 @@ Sign-ups, attendance, phase durations, winner distribution (concentration check)
 
 ## Out of scope
 War declarations (DR-053), 100+ siege engineering (DR-052), mercenaries (DR-054).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P6: walls take visible damage; smoke drifts with wind; P8: a 60-player fight uses distance-based gun sounds so you hear the battle around you correctly.

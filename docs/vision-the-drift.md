@@ -34,6 +34,8 @@ and why?* Along the way, the people you fight beside become your crew, your frie
 
 ## 3. Realism — the owner's top priority
 
+> **How we get there:** see `docs/realism-plan.md` (ten pillars, the ₹0 roadmap R0–R7, and where money would help later).
+
 The game must look, sound and feel **real**. Fictional names everywhere (no real brands, firearms, places).
 
 | Area | What "realistic" means here | How we get it |

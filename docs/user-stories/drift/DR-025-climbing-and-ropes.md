@@ -79,3 +79,6 @@ Climb time per pitch; falls and holds (success rate); rope use; rope cuts; rappe
 
 ## Out of scope
 Cold/oxygen/injuries and weather (DR-027); routes, camps and convoys (DR-026).
+
+## Realism bar
+Pillars from `docs/realism-plan.md` (P1 gunplay · P2 light/weather · P3 materials/density · P4 animation · P5 humans · P6 destruction · P7 AI · P8 sound · P9 living world · P10 performance). **Done only when:** P4 animation: hand and foot IK onto real hold points; rope as a physics rope with sag; breath fog and frost on clothes.
