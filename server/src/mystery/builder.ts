@@ -33,6 +33,7 @@ interface MysBuildResult {
   tries: number;
   case: MysCase | null;
   difficulty: number;                // from the solvability checker (SYS-M2)
+  leftBefore: number;                // answers left one clue short of minClues (SYS-M2; Case File bands, SYS-M7)
 }
 
 const MYS_MAX_SUBSEEDS = 50;
@@ -223,11 +224,11 @@ function mysTryRules(rng: () => number, t: MysTemplate, truth: { [slot: string]:
 function mysBuildCase(templateId: string, seed: number, check?: (t: MysTemplate, c: MysCase) => MysCheck): MysBuildResult {
   const t = mysTemplateById(templateId);
   if (!t) {
-    return { ok: false, problem: "unknown template", tries: 0, case: null, difficulty: 0 };
+    return { ok: false, problem: "unknown template", tries: 0, case: null, difficulty: 0, leftBefore: 0 };
   }
   const problems = mysValidateTemplate(t);
   if (problems.length > 0) {
-    return { ok: false, problem: "template broken: " + problems.join("; "), tries: 0, case: null, difficulty: 0 };
+    return { ok: false, problem: "template broken: " + problems.join("; "), tries: 0, case: null, difficulty: 0, leftBefore: 0 };
   }
   // Every case is checked with all four rules (R4 on), so any case can be used in a Clue Hunt.
   const accept = check || function (tt: MysTemplate, cc: MysCase) { return mysCheckCase(tt, cc, { clueHunt: true }); };
@@ -272,8 +273,8 @@ function mysBuildCase(templateId: string, seed: number, check?: (t: MysTemplate,
     const built: MysCase = { templateId: t.id, templateVersion: t.version, seed: s0, subSeed: sub, truth: truth, clues: shuffled };
     const verdict = accept(t, built);
     if (verdict.ok) {
-      return { ok: true, problem: "", tries: sub + 1, case: built, difficulty: verdict.difficulty };
+      return { ok: true, problem: "", tries: sub + 1, case: built, difficulty: verdict.difficulty, leftBefore: verdict.leftBefore };
     }
   }
-  return { ok: false, problem: "no solvable case in " + MYS_MAX_SUBSEEDS + " sub-seeds", tries: MYS_MAX_SUBSEEDS, case: null, difficulty: 0 };
+  return { ok: false, problem: "no solvable case in " + MYS_MAX_SUBSEEDS + " sub-seeds", tries: MYS_MAX_SUBSEEDS, case: null, difficulty: 0, leftBefore: 0 };
 }

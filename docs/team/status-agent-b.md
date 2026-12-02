@@ -13,6 +13,36 @@ Template:
 
 ---
 
+## 2026-12-02 — SYS-M7 Case Files, server part (Round 7, Stage A)
+- **Done** (PR #209): `server/src/mystery/case_files.ts`. The full shapes are at the top of the file.
+  - `case_file_templates` → the three templates.
+  - `case_file_start {template_id, duo?}` → the offline case. A duo needs a party of exactly two.
+  - `case_file_get {case_id}` → the same case for the partner or a second device.
+  - `case_file_secure {case_id, clue_ids}` → what the player secured.
+  - `case_file_replay {case_id}` → a Memory Book replay.
+- **Offline case:** `{case_id, template_id, issued_at, replay, sheet, clues: [{clueId, kind, spawnTag, text}], sig}`.
+  - It has every clue's text and never the answer or rules (Tech notes).
+  - `sig` is an HMAC with the server's own secret. The app can't check it itself; it shows the cache hasn't been edited
+    when the server compares it.
+  - Accusations go through `mystery_accuse` (solo) or the board (duo) once online (AC6).
+- **Rules as built:**
+  - AC2: Pier 4 Break-in and The Stopped Clock, plus The Mehra Ledger for Night zero.
+  - AC3: every run is a fresh seed, chosen from the template's difficulty band. Replays are only for cases in your own
+    Memory Book: same truth and clues, `reward.reason: "replay"`.
+  - AC4: 5 rewarded solves a day (SYS-M6). Coins above SP-005's free cap come with the next PR.
+  - Duo partner quits: the other continues solo and can accuse directly.
+  - Every solve records a "fastest solve" personal best per template (`personal_best: {ms, best, new_best}`).
+- **Tests** (`server/test/mystery_case_files.test.js`, 10 tests): templates, fresh seeds, signature, no secrets in the
+  offline case, difficulty band, secured clues, solo solve and personal best, replay without rewards, duo through the
+  board, partner quits, the daily cap, the start limit.
+- **Decision proposed (Recommended):** D-154.
+- **For the Lead (game client):**
+  - `game/modes/case_file/`: cache the offline case. After the bot match, call `case_file_secure` with the secured clue
+    ids, then accuse (queued until online).
+  - AC1, AC5 and AC7 (match code, timing, sim) are yours.
+- **Question:** the bot match runs on the phone, so the server has to trust the app's list of secured clues. The worst
+  case is the capped single-player reward. OK, or should Case Files run on a game server?
+
 ## 2026-12-02 — SYS-M5 Evidence board, server part (Round 7, Stage A)
 - **Done** (PR #208): `server/src/mystery/board.ts`.
   - `board_get {case_id}`: the full board for the caller's group — sheet, cards, lines, notes, strikes, proposal,
