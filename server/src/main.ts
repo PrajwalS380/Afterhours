@@ -219,6 +219,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("crew_offers_list", rpcCrewOffersList);
   initializer.registerRpc("crew_offer_respond", rpcCrewOfferRespond);
   initializer.registerRpc("crew_trial_decide", rpcCrewTrialDecide);
+  // CON-002 / CON-003: paired emotes and the rematch vote in the Afterparty (social/afterparty.ts)
+  initializer.registerRpc("afterparty_accept", rpcAfterpartyAccept);
+  initializer.registerRpc("afterparty_rematch", rpcAfterpartyRematch);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

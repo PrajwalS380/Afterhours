@@ -113,11 +113,11 @@ test("party RPCs need sign-in", () => {
 });
 
 test("invite only connections and recent teammates, never across a block", () => {
-  assert.throws(() => invite(A, D), /connections and recent teammates/, "D was an opponent");
-  assert.throws(() => invite(A, E), /connections and recent teammates/);
+  assert.throws(() => invite(A, D), /connections, recent teammates, crewmates/, "D was an opponent");
+  assert.throws(() => invite(A, E), /connections, recent teammates, crewmates/);
   assert.ok(invite(A, C).ok, "recent teammate");
   call("block_player", B, { target: A });
-  assert.throws(() => invite(A, B), /connections and recent teammates/, "same answer when blocked");
+  assert.throws(() => invite(A, B), /connections, recent teammates, crewmates/, "same answer when blocked");
   call("unblock_player", B, { target: A });
   // the block also removed the connection (socOnBlock isn't wired yet in safety.ts; the read check hides it anyway)
 });
