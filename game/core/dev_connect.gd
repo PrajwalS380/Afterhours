@@ -13,13 +13,14 @@ const QUEUE_MAX_S := 120.0            ## …for up to 2 minutes
 
 ## Returns "" on success (game server connection started), otherwise a short reason.
 ## `on_status` (optional) gets queue messages like "Finding players… 6 s" to show while waiting.
-static func run(on_status := Callable()) -> String:
+## `mode`: "last_call" (default) or "clue_hunt" (L-2): each mode has its own queue.
+static func run(on_status := Callable(), mode := "last_call") -> String:
 	if not await BackendService.sign_in_dev():
 		return BackendService.status_message
 	var info := {}
 	var started := Time.get_ticks_msec()
 	while true:
-		var r: Dictionary = await BackendService.call_rpc_ex("find_match")
+		var r: Dictionary = await BackendService.call_rpc_ex("find_match", {"mode": mode})
 		if not r.ok:
 			return str(r.error)
 		info = r.data if typeof(r.data) == TYPE_DICTIONARY else {}
@@ -33,6 +34,9 @@ static func run(on_status := Callable()) -> String:
 		await Engine.get_main_loop().create_timer(POLL_WAIT).timeout
 	NetService.match_ticket = str(info.get("ticket", ""))
 	NetService.match_duo = str(info.get("duo", ""))
+	NetService.match_mode = str(info.get("mode", "last_call"))
+	NetService.match_case_id = str(info.get("case_id", ""))       # Clue Hunt: no answer, only the case id
+	NetService.match_group_id = str(info.get("group_id", ""))     # SYS-M6: party id / pair_ / solo_
 	for attempt in ATTEMPTS:
 		var err := NetService.connect_to_server(str(info["host"]), int(info.get("port", 7777)), str(info.get("token", "")),
 			str(info.get("cert", "")))

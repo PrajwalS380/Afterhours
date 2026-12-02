@@ -124,5 +124,41 @@ module.exports = function (sandbox, registered, logger) {
     assert.throws(() => find(U.c1), /invite code/);
     delete store["liveops/" + SYSTEM + "/config"];
   });
+  test("Clue Hunt has its own queue; the match gets one case and every duo a group id (L-2, SYS-M6 hand-off)", () => {
+    const findMode = (uid, mode) => JSON.parse(registered.rpc.find_match(player(uid), logger, nk, JSON.stringify({ mode: mode })));
+    hb("gs-c", "idle");
+    hb("gs-a", "idle");
+    hb("gs-b", "idle");
+    Object.keys(store).filter((k) => k.startsWith("game_servers/")).forEach((k) => { delete store[k].token; store[k].state = "idle"; });
+    assert.strictEqual(findMode(U.c1, "clue_hunt").queued, true, "waits in the Clue Hunt queue");
+    assert.ok(store["matchmaking/" + SYSTEM + "/queue_clue_hunt"], "a separate queue object");
+    const r = findMode(U.c2, "clue_hunt");
+    assert.ok(r.host, "two solos are paired");
+    assert.strictEqual(r.mode, "clue_hunt");
+    assert.ok(/^[A-Za-z0-9_-]+$/.test(r.case_id) && r.case_id.length > 0, "the match has a case");
+    assert.ok(r.group_id.indexOf("pair_") === 0, "a stranger duo gets a pair_ group id");
+    const r1 = findMode(U.c1, "clue_hunt");
+    assert.strictEqual(r1.case_id, r.case_id, "both partners get the same case");
+    assert.strictEqual(r1.group_id, r.group_id, "…and the same group");
+    const srv = Object.values(store).find((v) => v && v.token && v.mode === "clue_hunt");
+    assert.ok(srv, "a server now runs a Clue Hunt match");
+    const beat = JSON.parse(hb(srv.id, "lobby", 2));
+    assert.strictEqual(beat.mode, "clue_hunt", "the game server learns the mode from its heartbeat");
+    assert.strictEqual(beat.case_id, r.case_id, "…and the case");
+    assert.strictEqual(JSON.stringify(r).indexOf("truth"), -1, "no answer ever reaches the phone");
+  });
+  test("LAST CALL players never join a Clue Hunt match, and unknown modes are refused", () => {
+    const srv = Object.values(store).find((v) => v && v.token && v.mode === "clue_hunt");
+    assert.throws(() => registered.rpc.find_match(player(U.a1), logger, nk, JSON.stringify({ mode: "casino" })), /Unknown mode/);
+    find(U.a1);
+    const r = find(U.a2);
+    if (r.host) {
+      assert.notStrictEqual(r.host, srv.host, "different match");
+      assert.strictEqual(r.mode, "last_call");
+      assert.strictEqual(r.case_id, "");
+    }
+    registered.rpc.mm_cancel(player(U.a1), logger, nk, "");
+    registered.rpc.mm_cancel(player(U.a2), logger, nk, "");
+  });
   console.log(`MATCHMAKING TESTS: ${passed} passed`);
 };

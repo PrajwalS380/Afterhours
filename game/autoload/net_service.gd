@@ -34,6 +34,9 @@ var latency_ms := -1             # last measured round trip, -1 = unknown
 var _token := ""
 var match_ticket := ""            ## from find_match (T-35): proves to Nakama who we are in the match report
 var match_duo := ""               ## from find_match (T-38): partners share it, so the server seats them as teammates
+var match_mode := "last_call"     ## from find_match (L-2): "last_call" or "clue_hunt"
+var match_case_id := ""           ## Clue Hunt: the case of this match (no answer, SYS-M6)
+var match_group_id := ""          ## Clue Hunt: this duo's group for the evidence board (SYS-M6)
 var player_name := "Player"       ## sent in the hello; the server uses it to give a reconnecting player their seat back
 var peer_hello := {}              ## server: peer id → hello dictionary (name, version)
 

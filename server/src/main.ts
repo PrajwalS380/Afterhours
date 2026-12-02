@@ -334,6 +334,9 @@ interface GameServer {
   id: string; host: string; port: number; state: string; players: number; lastSeen: number;
   token?: string; seed?: number; assigned?: number; humansExpected?: number;
   reserved?: number;
+  mode?: string;   // "last_call" | "clue_hunt" (L-2): the mode this match runs
+  caseId?: string; // Clue Hunt: the case of this match (Agent B's mysCaseForMatch, SYS-M6)
+  lobby?: string;  // a rematch lobby (CON-003): duos with the same key go to the same match
   _v?: string;     // storage version when read (not stored): lets find_match write only if unchanged   // seats handed out by find_match for the current token (T-38)
   cert?: string;   // the server's DTLS certificate (public); phones accept only this one (T-32)
 }
@@ -388,9 +391,11 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     // A fresh process (state idle, 0 players) forgets any old assignment.
     if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
       s.token = prev.token; s.seed = prev.seed; s.assigned = prev.assigned; s.humansExpected = prev.humansExpected; s.reserved = prev.reserved;
+      s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby;
     }
     if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
-      return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected } : {});
+      return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
+        case_id: s.caseId || "" } : {});
     }
   }
   throw Error("Busy, check in again.");
