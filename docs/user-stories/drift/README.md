@@ -58,9 +58,9 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 6 First big night | DR-016 | The crew's first big night: the multi-stage heist match | Lead | ✅ |
 | | DR-017 | Heat, the wanted board and bounties | Agent B | ⏳ |
 | | DR-018 | Crew bank, loot payout and HQ upgrades | Agent B | ⏳ |
-| 7 City deepens | DR-019 | Fight clubs and street races | Lead | ⏳ |
+| 7 City deepens | DR-019 | Fight clubs and street races | Lead | ✅ |
 | | DR-020 | Lives: ranks and missions per life | Agent B | ⏳ |
-| | DR-021 | Siege of the Fort, every week | Lead | ⏳ |
+| | DR-021 | Siege of the Fort, every week | Lead | ✅ |
 | 8 Drift | DR-022 | The Drift night: the cataclysm set piece | Lead | ⏳ |
 | | DR-023 | The final accusation: seeded truth, time-locks, escalating hints | Agent B | ⏳ |
 | | DR-024 | World history: hall of fame, statues, street names | Agent B | ⏳ |
