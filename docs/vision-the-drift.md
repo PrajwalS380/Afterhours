@@ -264,3 +264,55 @@ monitoring.
    and splits work: Lead = Clue Hunt match type, clue items, evidence board, avatar v1; Agent B = mystery builder,
    seeds, solvability checker, answer checks, accusation limits, clue state storage.
 3. Until then both agents continue their current boards; **no Stage B+ work and no new costs**.
+
+## 18. The player experience, step by step (built up with the owner)
+
+We design the game moment by moment, in order, and the owner corrects each step before we move on. Each step lists
+what's new and what already exists.
+
+### Step 1 — First launch: the intro "3:17" (D-64, Open)
+
+A 45–60 s opening the player is **inside**, not watching. Real-time in the game engine (not a video), so it uses the
+real city, reacts to gyro/touch and keeps the download small.
+
+| Time | Beat | What happens |
+|---|---|---|
+| 0:00 | **Your phone rings** (4 s) | Black screen → a realistic incoming-call screen *"Unknown number — Kalapur"*; real vibration in a ringing rhythm, soft ringtone + rain. **Swipe to answer** = the first touch. |
+| 0:04 | **A voice** (6 s) | Calm, worried voice (Hinglish/Hindi/English by phone language): *"Suno… don't hang up. The clock stopped at 3:17. They're looking for you. Look outside."* Line crackles, cuts out. |
+| 0:10 | **Look outside** (12 s) | First person behind a rain-streaked window in an old chawl room (ceiling fan, flickering tube light, steel tumbler). **Tilt the phone to look around** (gyro; drag works too). Rain through orange streetlights, laundry lines, a vendor closing, a local train rattling past, its lights crossing the wall. Far away: the **Fort clock tower frozen at 3:17**. |
+| 0:22 | **The city notices you** (8 s) | A black SUV stops below; headlights sweep up to your window; a flashlight finds the glass. A **blackout rolls across the district** block by block (our power-cut system) — only the clock tower stays lit. Heartbeat in the sound, a slow pulse vibration. |
+| 0:30 | **Run** (10 s, playable) | *"Move."* Drag to step away from the window, through the doorway, onto the rooftop. No fail state, no tutorial text. Footsteps on wet tin. |
+| 0:40 | **The reveal** (8 s) | At the rooftop edge the camera leaves your eyes and swings round: you see **your character from behind**, silhouetted in the rain, police lights far below; then wide over the whole island — sea, docks, towers, fog. |
+| 0:48 | **Title** (6 s) | **AFTERHOURS** forms from neon reflections in the puddles, then clears. *"The city only lives at night. Tonight, it's looking for you."* One button: **ENTER THE NIGHT**. |
+
+**Rules**
+- **Skip** from the first second. After the first launch the app opens on a **5 s version** (rooftop + clock).
+- First launch asks for **nothing** but taps — no sign-up, no forms before the player feels the world.
+- The room, lane, rooftop and clock tower are **real places in Kalapur** players visit later ("that's where it began").
+- Respect the phone: vibration follows the Haptics setting (UX-006); reduced motion and battery saver shorten effects.
+
+**Why it's unique:** it starts as a call on the player's own phone; the player looks around by moving the phone;
+the city reacts to them; the mystery (3:17, "they're looking for you") starts in second one; and it's Indian and
+realistic (chawl room, local train, laundry lines, monsoon, Hinglish).
+
+**Production (₹0)**
+| Piece | How |
+|---|---|
+| Chawl room, lane, rooftop, clock tower | Built in code/simple tools + CC0 photo-scanned textures (wet concrete, rust, cloth) |
+| Rain on glass, wet reflections, fog, headlights, blackout | Shaders + lighting (extends the night look and LAST CALL power cuts) |
+| Fan, train, laundry, vendor, SUV | Simple animated models |
+| Your character | Realistic avatar v1 (D-60) |
+| Voice line (Hinglish/Hindi/English) | A volunteer voice (tester/friend), or a free text-to-speech voice for now |
+| Sound (rain, train, fan, heartbeat), vibration pattern | Free CC0 sound libraries + our sound system |
+| Budget phones | Lower tier: fewer raindrops, simpler reflections — same story |
+
+**Targets:** adds **< 15 MB**; starts within **2 s** of opening; smooth on the reference budget phones (D-20/D-29).
+
+**Already built:** rooftop city backdrop in the lobby, night look and quality tiers, power cuts, gyro look (CBT-011),
+haptics (UX-006), translations (UX-007). **New:** the intro sequence itself (story ACC-001 "Cinematic intro").
+
+**Open questions for the owner:** the caller's voice (woman / man / later); Hinglish as the Indian default with
+Hindi/English by phone language; length (~55 s first time, 5 s after).
+
+### Step 2 — "Enter the Night" (next)
+The 18+ check and creating your character — without breaking the mood. *(To be designed with the owner.)*

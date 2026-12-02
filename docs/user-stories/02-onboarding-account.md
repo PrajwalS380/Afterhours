@@ -6,6 +6,7 @@ As a new player, I want a short cinematic intro of the city at night so that I i
 - AC:
   - In-engine, under 30 s, skippable after first view.
   - Runs at Low tier without stutter.
+  - *(Lead, 2026-12-02: detailed design "3:17" in `docs/vision-the-drift.md` §18 Step 1, D-64 Open.)*
 
 ### ACC-002 — Sign in with Google
 As a player, I want to sign in with Google so that I don't need another password.
