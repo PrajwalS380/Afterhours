@@ -3,7 +3,11 @@
 // find_match puts the caller's group (their ready party, or just them) in one shared queue, pairs duos with
 // Agent B's formDuos() (similar MMR, never two players where one blocked the other, parties stay together) and
 // gives each duo a game server. The app polls: it calls find_match every ~2 s until the reply has a `host`.
-//   find_match → {host, port, token, cert, ticket, duo}       a server is ready: connect now
+//   find_match {mode?} → {host, port, token, cert, ticket, duo, mode, case_id, group_id}   a server is ready
+//   (mode "last_call" (default) or "clue_hunt"; each mode has its own queue and its own servers' matches.
+//    Clue Hunt: the match gets one case from Agent B's mysCaseForMatch; group_id = party id, pair_<hash> for a
+//    stranger duo (mysPairGroupId) or solo_<user> with a bot partner (SYS-M6 hand-off, L-2).
+//    A rematch lobby (CON-003, socRematchFor) sends its duos to the same match when they queue together.)
 //             → {queued: true, waited_s, message}            still looking: call again in ~2 s
 //   mm_cancel  → {ok}                                         leave the queue
 // A solo player nobody fits after MM_SOLO_WAIT_S seconds (default 20) plays with a bot partner.
@@ -18,9 +22,30 @@ const MM_QUEUE = "queue";
 const MM_GONE_MS = 15000;            // a group that hasn't polled for 15 s has left the queue
 const MM_ASSIGN_KEEP_MS = 60000;     // a found match waits 60 s for its player to pick it up
 const MM_SOLO_WAIT_DEFAULT_S = 20;   // T-38 (Recommended): then a bot partner
+const MM_MODES = ["last_call", "clue_hunt"];
+const MM_CLUE_HUNT_TEMPLATES = ["pier4_breakin", "stopped_clock"];   // Case-File templates usable in Clue Hunt (SYS-M4)
+
+function mmQueueKey(mode: string): string {
+  return mode === "last_call" ? MM_QUEUE : MM_QUEUE + "_" + mode;
+}
+
+function mmMode(payload: string): string {
+  let mode = "last_call";
+  try {
+    const p = payload ? JSON.parse(payload) : {};
+    if (p && typeof p.mode === "string") { mode = p.mode; }
+  } catch (e) {
+    // an empty or broken payload means the default mode
+  }
+  if (MM_MODES.indexOf(mode) < 0) {
+    throw socError("Unknown mode.", 3);
+  }
+  return mode;
+}
 
 interface MmGroup { id: string; members: string[]; joined: number; seen: number; }
-interface MmAssignment { host: string; port: number; token: string; cert: string; duo: string; at: number; }
+interface MmAssignment { host: string; port: number; token: string; cert: string; duo: string; at: number;
+  mode?: string; caseId?: string; groupId?: string; }
 
 function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);   // signed-in players only; answers in their language (B-30)
@@ -33,12 +58,14 @@ function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   if (block.blocked) {
     throw socError(block.message, 9);
   }
+  const mode = mmMode(payload);
+  const qkey = mmQueueKey(mode);
   for (let attempt = 0; ; attempt++) {
-    const found = nk.storageRead([{ collection: MM, key: MM_QUEUE, userId: SYSTEM_USER }]);
+    const found = nk.storageRead([{ collection: MM, key: qkey, userId: SYSTEM_USER }]);
     const q = found.length > 0 ? socPlain(found[0].value) : {};
-    const reply = mmStep(ctx, logger, nk, q, me, Date.now());
+    const reply = mmStep(ctx, logger, nk, q, me, Date.now(), mode);
     try {
-      nk.storageWrite([{ collection: MM, key: MM_QUEUE, userId: SYSTEM_USER, value: q, permissionRead: 0, permissionWrite: 0,
+      nk.storageWrite([{ collection: MM, key: qkey, userId: SYSTEM_USER, value: q, permissionRead: 0, permissionWrite: 0,
         version: found.length > 0 ? found[0].version : "*" }]);
     } catch (e) {
       if (attempt < 4) {
@@ -52,8 +79,15 @@ function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
 
 function rpcMmCancel(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);   // signed-in players only; answers in their language (B-30)
+  for (const mode of MM_MODES) {
+    mmCancelIn(nk, mmQueueKey(mode), me);
+  }
+  return JSON.stringify({ ok: true });
+}
+
+function mmCancelIn(nk: nkruntime.Nakama, qkey: string, me: string): void {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const found = nk.storageRead([{ collection: MM, key: MM_QUEUE, userId: SYSTEM_USER }]);
+    const found = nk.storageRead([{ collection: MM, key: qkey, userId: SYSTEM_USER }]);
     if (found.length === 0) {
       break;
     }
@@ -63,14 +97,13 @@ function rpcMmCancel(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
       delete q.assigned[me];
     }
     try {
-      nk.storageWrite([{ collection: MM, key: MM_QUEUE, userId: SYSTEM_USER, value: q, permissionRead: 0, permissionWrite: 0,
+      nk.storageWrite([{ collection: MM, key: qkey, userId: SYSTEM_USER, value: q, permissionRead: 0, permissionWrite: 0,
         version: found[0].version }]);
       break;
     } catch (e) {
       // changed meanwhile: try again
     }
   }
-  return JSON.stringify({ ok: true });
 }
 
 // My ready party (everyone ready, everyone allowed to play), or just me.
@@ -94,7 +127,8 @@ function mmGroupOf(nk: nkruntime.Nakama, me: string): { id: string; members: str
 
 // One poll: tidy the queue, add/refresh my group, form duos, hand out servers. Changes `q` in place.
 function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, q: { [key: string]: any },
-                me: string, now: number): { [key: string]: any } {
+                me: string, now: number, mode?: string): { [key: string]: any } {
+  mode = mode || "last_call";
   q.groups = ((q.groups || []) as MmGroup[]).filter(function (g) { return now - Number(g.seen) < MM_GONE_MS; });
   q.assigned = q.assigned || {};
   for (const uid in q.assigned) {
@@ -118,6 +152,9 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
     mine = { id: group.id, members: group.members, joined: now, seen: now };
     q.groups.push(mine);
   }
+  // CON-003: a rematch agreed in the Afterparty sends this group to the same match as the rest of its lobby.
+  const lobby = socRematchFor(nk, me);
+  (mine as any).lobby = lobby.length > 1 ? "r" + (mysHash("rematch|" + lobby.slice().sort().join("|")) >>> 0).toString(16) : "";
   mine.seen = now;
   mine.members = group.members;
 
@@ -136,15 +173,18 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
   const servers = mmServers(nk, now);
   let full = false;
   for (const duo of ready) {
-    const s = mmPickServer(ctx, nk, servers, duo.members.length, now);
+    const lobbyKey = mmLobbyOf(groups, duo.members);
+    const s = mmPickServer(ctx, nk, servers, duo.members.length, now, mode, lobbyKey);
     if (!s) {
       logger.warn("find_match: no game server free (%s known)", String(servers.length));
       full = true;
       break;
     }
     const key = duo.members.length >= 2 ? nk.uuidv4().replace(/-/g, "").substring(0, 12) : "";
+    const groupId = mmGroupIdFor(groups, duo.members);
     for (const m of duo.members) {
-      q.assigned[m] = { host: s.host, port: s.port, token: s.token || "", cert: s.cert || "", duo: key, at: now };
+      q.assigned[m] = { host: s.host, port: s.port, token: s.token || "", cert: s.cert || "", duo: key, at: now,
+        mode: mode, caseId: s.caseId || "", groupId: groupId };
     }
     q.groups = (q.groups as MmGroup[]).filter(function (g) {
       return g.members.every(function (m) { return duo.members.indexOf(m) < 0; });
@@ -160,7 +200,32 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
 function mmPickUp(ctx: nkruntime.Context, nk: nkruntime.Nakama, q: { [key: string]: any }, me: string): { [key: string]: any } {
   const a = q.assigned[me] as MmAssignment;
   delete q.assigned[me];
-  return { host: a.host, port: a.port, token: a.token, cert: a.cert, duo: a.duo, ticket: matchTicket(ctx, nk, me, a.token) };
+  return { host: a.host, port: a.port, token: a.token, cert: a.cert, duo: a.duo, ticket: matchTicket(ctx, nk, me, a.token),
+    mode: a.mode || "last_call", case_id: a.caseId || "", group_id: a.groupId || "" };
+}
+
+// SYS-M6 group id for a duo: the party id if they queued as a party, pair_<hash> for two strangers, solo_<user>
+// for one player with a bot partner.
+function mmGroupIdFor(groups: MmGroup[], members: string[]): string {
+  for (const g of groups) {
+    if (g.id.indexOf("p:") === 0 && members.every(function (m) { return g.members.indexOf(m) >= 0; })) {
+      return g.id.substring(2).replace(/[^A-Za-z0-9_-]/g, "").substring(0, 64);
+    }
+  }
+  if (members.length >= 2) {
+    return mysPairGroupId(members[0], members[1]);
+  }
+  return "solo_" + members[0];
+}
+
+// The rematch lobby key of these players' group(s), or "" (CON-003).
+function mmLobbyOf(groups: MmGroup[], members: string[]): string {
+  for (const g of groups) {
+    if (members.some(function (m) { return g.members.indexOf(m) >= 0; }) && (g as any).lobby) {
+      return String((g as any).lobby);
+    }
+  }
+  return "";
 }
 
 function mmSoloWait(ctx: nkruntime.Context): number {
@@ -179,13 +244,23 @@ function mmServers(nk: nkruntime.Nakama, now: number): GameServer[] {
 
 // A server already gathering players with room for this group, else an idle one with a brand-new match token.
 // Room = the humans the match waits for (MATCH_HUMANS); seats handed out but not joined yet count as taken.
-function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: GameServer[], size: number, now: number): GameServer | null {
+function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: GameServer[], size: number, now: number,
+                      mode?: string, lobbyKey?: string): GameServer | null {
+  mode = mode || "last_call";
+  lobbyKey = lobbyKey || "";
   let pick: GameServer | null = null;
-  for (const s of servers) {
+  const fits = function (s: GameServer): boolean {
     const room = Number(s.humansExpected || MAX_HUMANS);
-    if (s.token && s.state !== "in_match" && s.state !== "ended" && Math.max(s.players, Number(s.reserved || 0)) + size <= room) {
-      pick = s;
-      break;
+    return !!s.token && s.state !== "in_match" && s.state !== "ended" && (s.mode || "last_call") === mode &&
+      Math.max(s.players, Number(s.reserved || 0)) + size <= room;
+  };
+  // A rematch lobby goes back together (CON-003); otherwise any gathering match of this mode with room.
+  for (const s of servers) {
+    if (lobbyKey !== "" && fits(s) && s.lobby === lobbyKey) { pick = s; break; }
+  }
+  if (!pick) {
+    for (const s of servers) {
+      if (fits(s) && (s.lobby || "") === lobbyKey) { pick = s; break; }
     }
   }
   if (!pick) {
@@ -196,6 +271,13 @@ function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: Gam
         s.assigned = now;
         s.humansExpected = Math.max(1, Math.min(MAX_HUMANS, Number(ctx.env["MATCH_HUMANS"] || "2")));
         s.reserved = 0;
+        s.mode = mode;
+        s.lobby = lobbyKey;
+        s.caseId = "";
+        if (mode === "clue_hunt") {
+          // One case per match (SYS-M6 hand-off): the same template set as Case Files, picked by the match seed.
+          s.caseId = mysCaseForMatch(nk, "m" + s.token.substring(0, 24), MM_CLUE_HUNT_TEMPLATES[s.seed % MM_CLUE_HUNT_TEMPLATES.length]);
+        }
         pick = s;
         break;
       }
