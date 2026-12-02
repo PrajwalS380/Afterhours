@@ -275,6 +275,9 @@ const SOC_MESSAGES: string[][] = [
   ["Finish your current job first.", "पहले अपना मौजूदा काम पूरा करें।", "Pehle apna current job poora karo."],
   ["You can switch lives again next night.", "आप अगली रात फिर लाइफ़ बदल सकते हैं।", "Aap agli raat phir life badal sakte ho."],
   ["Pick a life first.", "पहले एक लाइफ़ चुनें।", "Pehle ek life chuno."],
+  ["That's not enough for this officer.", "इस अफ़सर के लिए यह काफ़ी नहीं है।", "Is officer ke liye yeh kaafi nahi hai."],
+  ["You can't place a bounty on this player.", "आप इस खिलाड़ी पर इनाम नहीं रख सकते।", "Aap is player par bounty nahi rakh sakte."],
+  ["You've placed a lot of bounties today.", "आपने आज बहुत सारे इनाम रखे हैं।", "Aapne aaj bahut saari bounties rakhi hain."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
