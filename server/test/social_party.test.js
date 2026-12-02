@@ -212,7 +212,8 @@ test("socDuoEntries reads MMR and blocks (both ways) from storage", () => {
   assert.strictEqual(entries.length, 3);
   assert.ok(entries[0].blocked.indexOf(E) >= 0, "D is blocked BY E");
   assert.ok(entries[1].blocked.indexOf(D) >= 0, "E blocked D");
-  assert.strictEqual(entries[2].mmr, (sandbox.socMmrOf(nk, A).mmr + sandbox.socMmrOf(nk, B).mmr) / 2);
+  const [ma, mb] = [sandbox.socMmrOf(nk, A).mmr, sandbox.socMmrOf(nk, B).mmr];
+  assert.strictEqual(entries[2].mmr, 0.6 * Math.max(ma, mb) + 0.4 * Math.min(ma, mb), "MM-002 AC3: weighted toward the stronger player");
   assert.strictEqual(formDuos(entries, { band_s: [[0, 100000]] }).duos.filter((d) => d.members.length === 2 && d.members.indexOf(D) >= 0).length, 0);
 });
 

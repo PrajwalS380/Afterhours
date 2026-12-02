@@ -217,16 +217,43 @@ function rpcPlayAgain(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
 interface SocQueueEntry {
   id: string;                       // party id or user id
   members: string[];                // 1 (solo) or 2 (party)
-  mmr: number;                      // average of the members
+  mmr: number;                      // party: weighted toward the stronger player (MM-002 AC3)
   waited_s: number;                 // seconds in the queue (widens the MMR band)
   blocked: string[];                // everyone any member has blocked or is blocked by
+  // Soft preferences (MM-001, MM-002, MM-008). They only choose AMONG partners the MMR band already allows, so
+  // they never make anyone wait longer.
+  level?: number;
+  lang?: string;                    // en | hi | hinglish
+  discovery?: string;               // just_play | friends | dating
+  newcomer?: boolean;               // fewer than 10 matches played (MM-002 newcomer pool)
+  dating?: string[];                // queued players whose dating preferences match this one's both ways (MM-008)
 }
 
 // Pure: forms LAST CALL duos. Parties of 2 stay together. Solos are paired with a stranger of similar MMR: closest
 // first, never two players where one blocked the other, and the allowed gap widens with waiting time
 // (options.band_s: [[seconds, max gap], …], default 0 s → 150, 30 s → 300, 60 s → 500, 90 s → any).
 // Players nobody fits yet stay waiting (the caller can give them a bot partner after a while).
+// Pairs the queue. Soft preferences (MM-001/002/008) are used only if they pair as many players as the plain MMR
+// pairing AND nobody who has already waited 20 s is left out who would have been paired (MM-008 AC2: never longer
+// than the normal bands, which first widen at 30 s). Otherwise the plain MMR pairing is used.
 function formDuos(entries: SocQueueEntry[], options?: { [key: string]: any }): { duos: { members: string[]; mmr: number }[]; waiting: string[] } {
+  const plainPairs = socFormDuos(entries, options, false);
+  const hasSoft = entries.some(function (e) {
+    return e.level !== undefined || e.lang !== undefined || e.discovery !== undefined || e.newcomer !== undefined;
+  });
+  if (!hasSoft) {
+    return plainPairs;
+  }
+  const softPairs = socFormDuos(entries, options, true);
+  const waited: { [id: string]: number } = {};
+  entries.forEach(function (e) { waited[e.id] = e.waited_s; });
+  const worse = softPairs.duos.length < plainPairs.duos.length || softPairs.waiting.some(function (id) {
+    return plainPairs.waiting.indexOf(id) < 0 && waited[id] >= 20;
+  });
+  return worse ? plainPairs : softPairs;
+}
+
+function socFormDuos(entries: SocQueueEntry[], options: { [key: string]: any } | undefined, useSoft: boolean): { duos: { members: string[]; mmr: number }[]; waiting: string[] } {
   const bands: number[][] = options && socIsArray(options.band_s) ? options.band_s : [[0, 150], [30, 300], [60, 500], [90, 100000]];
   const gapFor = function (waited: number): number {
     let gap = bands[0][1];
@@ -269,6 +296,32 @@ function formDuos(entries: SocQueueEntry[], options?: { [key: string]: any }): {
     return Math.abs(a.mmr - b.mmr) <= Math.min(gapFor(a.waited_s), gapFor(b.waited_s)) &&
       a.blocked.indexOf(b.members[0]) < 0 && b.blocked.indexOf(a.members[0]) < 0;
   };
+  // Soft preferences (lower = better). Only used to choose among partners that already fit, so never a longer wait.
+  const soft = function (a: SocQueueEntry, b: SocQueueEntry, limit: number): number {
+    let score = Math.abs(a.mmr - b.mmr) / Math.max(limit, 1);
+    if (!useSoft) {
+      return score;
+    }
+    const waited = Math.min(a.waited_s, b.waited_s);
+    if (a.newcomer !== undefined && b.newcomer !== undefined && a.newcomer !== b.newcomer && waited < 30) {
+      score += 0.6;                               // MM-002: newcomers with newcomers for their first ~10 matches
+    }
+    if (a.level !== undefined && b.level !== undefined && Math.abs(a.level - b.level) > 10) {
+      score += 0.3;                               // MM-001: a similar level
+    }
+    if (a.lang && b.lang && a.lang !== b.lang) {
+      score += 0.2;                               // MM-001: the same language
+    }
+    if (a.discovery && b.discovery && a.discovery !== b.discovery) {
+      score += 0.15;                              // MM-001: the same discovery mode
+    }
+    if (a.discovery === "dating" && b.discovery === "dating" && (a.dating || []).indexOf(b.members[0]) >= 0 &&
+        (b.dating || []).indexOf(a.members[0]) >= 0) {
+      score -= 0.35;                              // MM-008: both open to dating and a match both ways
+    }
+    return score;
+  };
+  const CANDIDATES = useSoft ? 8 : 1;          // without preferences: the closest fitting partner, as before
   for (let i = 0; i < order.length; i++) {
     const a = order[i];
     if (used[a.id]) {
@@ -279,8 +332,10 @@ function formDuos(entries: SocQueueEntry[], options?: { [key: string]: any }): {
     let left = prev[me];
     let right = next[me];
     let best: SocQueueEntry | null = null;
-    // Walk outward, always taking the nearer side first, so the first fitting player is the closest one.
-    while (left >= 0 || right >= 0) {
+    let bestScore = Infinity;
+    let seen = 0;
+    // Walk outward, nearer side first, over the closest fitting players (at most 8), and take the best soft score.
+    while ((left >= 0 || right >= 0) && seen < CANDIDATES) {
       const gl = left >= 0 ? a.mmr - byMmr[left].mmr : Infinity;
       const gr = right >= 0 ? byMmr[right].mmr - a.mmr : Infinity;
       if (Math.min(gl, gr) > limit) {
@@ -288,8 +343,12 @@ function formDuos(entries: SocQueueEntry[], options?: { [key: string]: any }): {
       }
       const pick = gl <= gr ? left : right;
       if (fits(a, byMmr[pick])) {
-        best = byMmr[pick];
-        break;
+        seen++;
+        const sc = soft(a, byMmr[pick], limit);
+        if (sc < bestScore) {
+          best = byMmr[pick];
+          bestScore = sc;
+        }
       }
       if (pick === left) { left = prev[left]; } else { right = next[right]; }
     }
@@ -310,14 +369,37 @@ function formDuos(entries: SocQueueEntry[], options?: { [key: string]: any }): {
 function socDuoEntries(nk: nkruntime.Nakama, groups: any[]): SocQueueEntry[] {
   return groups.map(function (g: any) {
     const members: string[] = (g.members || []).slice(0, 2);
-    let sum = 0;
+    const mmrs: number[] = [];
     let blocked: string[] = [];
     for (let i = 0; i < members.length; i++) {
-      sum += socMmrOf(nk, members[i]).mmr;
+      mmrs.push(socMmrOf(nk, members[i]).mmr);
       blocked = blocked.concat(readList(nk, members[i], "blocks"));
     }
-    return { id: String(g.id), members: members, mmr: members.length > 0 ? sum / members.length : MMR_START,
+    // MM-002 AC3: a party counts as weighted toward its stronger player, so a strong player can't carry a friend
+    // into easy lobbies.
+    const hi = mmrs.length > 0 ? Math.max.apply(null, mmrs) : MMR_START;
+    const lo = mmrs.length > 0 ? Math.min.apply(null, mmrs) : MMR_START;
+    const e: SocQueueEntry = { id: String(g.id), members: members, mmr: mmrs.length > 1 ? 0.6 * hi + 0.4 * lo : hi,
       waited_s: Number(g.waited_s || 0), blocked: blocked };
+    if (members.length === 1) {
+      const u = members[0];
+      const prog = socRead(nk, u, "progress");
+      e.level = socLevelFromXp(Number(prog.xp || 0), socXpCurve(socTuning(nk))).level;
+      e.newcomer = Number(prog.matches || 0) < 10;
+      e.lang = String(socRead(nk, u, "settings").lang || "en");
+      e.discovery = socDiscovery(nk, u).mode;
+    }
+    return e;
+  }).map(function (e: SocQueueEntry, idx: number, all: SocQueueEntry[]) {
+    // MM-008: who in the queue fits this player's dating preferences both ways (only between Open to Dating solos).
+    if (e.discovery === "dating") {
+      const mine = socDiscovery(nk, e.members[0]).prefs;
+      e.dating = all.filter(function (o, j) { return j !== idx && o.discovery === "dating" && o.members.length === 1; })
+        .slice(0, 200).filter(function (o) {
+          return socDatingFits(nk, e.members[0], mine, o.members[0], socDiscovery(nk, o.members[0]).prefs);
+        }).map(function (o) { return o.members[0]; });
+    }
+    return e;
   }).map(function (e: SocQueueEntry, idx: number, all: SocQueueEntry[]) {
     // "Blocked by": add everyone who blocked one of my members (isBlocked works both ways).
     for (let j = 0; j < all.length; j++) {

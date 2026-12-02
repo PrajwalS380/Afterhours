@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-02 — MM-001 / MM-002 / MM-008 Soft pairing in formDuos (Round 9)
+- **Done** (PR #{n}): `server/src/social/party.ts` (`formDuos`, `socDuoEntries`).
+- **What changed:**
+  - `socDuoEntries` now fills for every solo: level, language (Settings), newcomer (fewer than 10 matches), discovery
+    mode, and (for Open to Dating solos) who in the queue matches them both ways (`socDatingFits`).
+  - A party's rating is weighted toward the stronger player (MM-002 AC3).
+  - `formDuos` keeps the MMR band and blocks as hard rules. Within them it picks the best of the 8 closest allowed
+    partners by a soft score: language, level, discovery mode, the newcomer pool (off after 30 s), and the dating
+    Chemistry bonus (both ways only).
+  - The soft result is used only if it pairs as many players and leaves out nobody who already waited 20 s.
+    Otherwise it's exactly the old pairing (MM-008 AC2 "never longer waits").
+  - Ping/region waits for MM-006, as the board says.
+- **Tests** (`server/test/social_pairing_prefs.test.js`, 9 tests), including 60 random queues of 20–200 players:
+  never fewer pairs, and nobody waiting 20 s left out. `social_party.test.js` now expects the weighted party rating;
+  the 10,000-player speed test still passes.
+- **Decision proposed (Recommended):** D-161 (the weights).
+- **For the Lead:** nothing to wire. `find_match` already calls `socDuoEntries` + `formDuos`.
+- **Question:** MM-002 AC4 "bots fill to keep waits under 60 s" is in your `matchmaking.ts` (the bot fill). I didn't
+  touch it.
+
 ## 2026-12-02 — B-38 Chat spam and broadcast detection (Round 9)
 - **Done** (PR #{n}). Server only: `server/src/social/spam.ts`, called by `chat_send` before a message is stored.
 - **Signals:**
