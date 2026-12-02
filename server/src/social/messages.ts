@@ -333,6 +333,8 @@ const SOC_MESSAGES: string[][] = [
   ["You're already on a shift.", "आप पहले से शिफ़्ट पर हैं।", "Aap pehle se shift par ho."],
   ["The owner can't pay this shift right now.", "मालिक अभी इस शिफ़्ट के पैसे नहीं दे सकता।", "Owner abhi is shift ke paise nahi de sakta."],
   ["That's over today's laundering limit for this business.", "यह इस बिज़नेस की आज की सीमा से ज़्यादा है।", "Yeh is business ki aaj ki limit se zyada hai."],
+  ["That market is already at its weekly limit.", "यह बाज़ार इस हफ़्ते की सीमा पर पहले से है।", "Yeh market is hafte ki limit par pehle se hai."],
+  ["That hour can't be rolled back.", "वह घंटा वापस नहीं किया जा सकता।", "Woh ghanta wapas nahi kiya ja sakta."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

@@ -69,8 +69,9 @@ function wldEarn(nk: nkruntime.Nakama, user: string, worldId: string, amount: nu
   const now = socNow();
   let got = 0;
   let balance = 0;
+  const scaled = Math.floor(amount * econSourceMult(nk, worldId, source));   // DR-072 dials: multipliers, frozen sources
   socCharEdit(nk, user, worldId, function (v) {
-    got = wldEarnInEdit(v, rules, source, amount, now);
+    got = wldEarnInEdit(v, rules, source, scaled, now);
     balance = Number(v.money || 0);
   });
   if (got > 0) {
@@ -108,7 +109,9 @@ function wldPriceNow(nk: nkruntime.Nakama, w: { [key: string]: any }, itemId: st
   const now = socNow();
   const n = nightAt(w, now);
   const factor = Math.max(0.75, Math.min(1.25, Number(nightPhase(n.cfg, nightCityTime(n, now).minutes).price || 1)));
-  return Math.round(it.price * factor);
+  const worldId = String(w.worldId || "");
+  const b = econPriceBounds(nk, worldId);            // DR-072: market events (bounded), floor and ceiling
+  return Math.round(it.price * Math.max(b.floor, Math.min(b.ceil, factor * econEventFactor(nk, worldId, itemId, now))));
 }
 
 function rpcWorldShop(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
