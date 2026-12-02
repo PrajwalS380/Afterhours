@@ -1,0 +1,37 @@
+{
+  "note": "CC0 assets from Poly Haven for the Docks hero block (R3). Licence: CC0 1.0. See tools/assets/polyhaven_fetch.py.",
+  "default_res": {"textures": "2k", "models": "1k", "hdris": "2k"},
+  "textures": [
+    {"id": "asphalt_02"},
+    {"id": "cracked_concrete"},
+    {"id": "container_side"},
+    {"id": "corrugated_iron_02"},
+    {"id": "green_metal_rust"},
+    {"id": "concrete_wall_008"},
+    {"id": "dirty_concrete"},
+    {"id": "brick_wall_09"}
+  ],
+  "models": [
+    {"id": "street_lamp_01"},
+    {"id": "street_lamp_02"},
+    {"id": "barrel_03"},
+    {"id": "wooden_crate_02"},
+    {"id": "plastic_crate_01"},
+    {"id": "concrete_road_barrier"},
+    {"id": "modular_electricity_poles"},
+    {"id": "rollershutter_door"},
+    {"id": "plastic_monobloc_chair_01"},
+    {"id": "old_tyre"},
+    {"id": "trashbag"},
+    {"id": "metal_trash_can"},
+    {"id": "propane_tank"},
+    {"id": "utility_box_01"},
+    {"id": "flood_lights"},
+    {"id": "hand_truck"},
+    {"id": "covered_car"}
+  ],
+  "hdris": [
+    {"id": "rooftop_night"},
+    {"id": "dresden_station_night"}
+  ]
+}

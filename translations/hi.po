@@ -647,6 +647,12 @@ msgstr "रिवील · "
 msgid "Reviving %s… %d%%"
 msgstr "%s को उठा रहे हैं… %d%%"
 
+msgid "SAGAR TEA"
+msgstr ""
+
+msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
+msgstr ""
+
 msgid "Save"
 msgstr "सेव करें"
 
