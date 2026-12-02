@@ -262,6 +262,9 @@ const SOC_MESSAGES: string[][] = [
   ["That request has expired.", "वह रिक्वेस्ट खत्म हो गई है।", "Woh request khatam ho gayi hai."],
   // SYS-W1: World service
   ["No such World.", "ऐसी कोई वर्ल्ड नहीं है।", "Aisi koi World nahi hai."],
+  ["You already have a character in this World.", "इस वर्ल्ड में आपका पहले से एक कैरेक्टर है।", "Is World mein aapka pehle se ek character hai."],
+  ["You don't have a character in this World.", "इस वर्ल्ड में आपका कोई कैरेक्टर नहीं है।", "Is World mein aapka koi character nahi hai."],
+  ["Build your look first.", "पहले अपना लुक बनाएँ।", "Pehle apna look banao."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

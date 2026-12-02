@@ -65,6 +65,7 @@ function socDeleteSocialData(nk: nkruntime.Nakama, me: string): void {
   }
   socPartnerForget(nk, null, me);   // DR-078: a clean split for the partner first
   socWorldForget(nk, me);           // SYS-W14: no player id left in World events
+  socCharactersForget(nk, me);      // SYS-W5: every World character and ledger
   mysForget(nk, me);             // SYS-M5/M6: case groups and boards keep no link to the player
   // DR-002 / DR-006: first-launch data and the character record (owned by the player).
   nk.storageDelete([{ collection: INTRO, key: INTRO_KEY, userId: me }, { collection: APPEARANCE, key: "current", userId: me },
