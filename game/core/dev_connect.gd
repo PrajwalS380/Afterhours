@@ -36,6 +36,8 @@ static func run(on_status := Callable(), mode := "last_call") -> String:
 	NetService.match_duo = str(info.get("duo", ""))
 	NetService.match_mode = str(info.get("mode", "last_call"))
 	NetService.match_case_id = str(info.get("case_id", ""))       # Clue Hunt: no answer, only the case id
+	if NetService.match_case_id != "":
+		Settings.set_value("profile", "last_case", NetService.match_case_id)   # the profile's "Evidence board" opens it
 	NetService.match_group_id = str(info.get("group_id", ""))     # SYS-M6: party id / pair_ / solo_
 	for attempt in ATTEMPTS:
 		var err := NetService.connect_to_server(str(info["host"]), int(info.get("port", 7777)), str(info.get("token", "")),

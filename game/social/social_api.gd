@@ -486,6 +486,24 @@ func rank_get(user_id := "") -> Dictionary:
 	return await _rpc("rank_get", {"user_id": user_id} if user_id != "" else {})
 
 
+# ---------------------------------------------------------------- evidence board (SYS-M5, Agent B's board.ts)
+
+func board_get(case_id: String) -> Dictionary:
+	return await _rpc("board_get", {"case_id": case_id})
+
+
+func board_update(case_id: String, ops: Array) -> Dictionary:
+	return await _rpc("board_update", {"case_id": case_id, "ops": ops})
+
+
+func board_propose(case_id: String, answer: Dictionary) -> Dictionary:
+	return await _rpc("board_propose", {"case_id": case_id, "answer": answer})
+
+
+func board_vote(case_id: String, proposal_id: String, yes: bool) -> Dictionary:
+	return await _rpc("board_vote", {"case_id": case_id, "proposal_id": proposal_id, "yes": yes})
+
+
 func leaderboard_get() -> Dictionary:
 	return await _rpc("leaderboard_get")
 
