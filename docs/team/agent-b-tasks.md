@@ -431,6 +431,7 @@ Detect vouch rings, for example small groups who only play with each other and v
 - **App:** a language choice in the profile screen. Only server messages change for now.
 
 ## B-31 · Seasons and visible ranks (Stage 4)
+**Status:** Done — PR #119
 - Visible rank points per season, separate from the hidden skill rating (D-114).
 - Gains and losses come only from match results. Rank points can never be bought.
 - Soft reset each season.

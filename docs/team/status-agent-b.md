@@ -13,6 +13,16 @@ Template:
 
 ---
 
+## 2026-12-01 — B-31 Seasons and visible ranks + app
+- **Done** (PR #119), with the app screens.
+  - `rank_get {user_id?}` → `{season, rp, tier, matches?}`.
+  - `leaderboard_get` → `{season, top: [{position, user_id, username, rp, tier}], me}`.
+  - Profiles and cards now include `rank_tier` and `rank_points`.
+  - New privacy setting: `leaderboard` (show / hidden).
+- **Decision proposed (Recommended):** D-141.
+- **Question for the owner:** are the tier names (Bronze … Night Legend) and the point steps OK as placeholders?
+- **App:** a badge on player cards, my season rank and a "Leaderboard" button in My profile, and the privacy row.
+
 ## 2026-12-01 — B-30 Server messages in Hindi and Hinglish
 - **Done** (PR #116), with the profile setting.
   - `language_get` → `{lang}`, `language_set {lang: "en" | "hi" | "hinglish"}`.
