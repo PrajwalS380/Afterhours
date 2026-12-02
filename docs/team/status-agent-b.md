@@ -13,6 +13,32 @@ Template:
 
 ---
 
+## 2026-12-02 — SYS-W1 World service, code at ₹0 (Round 12, D-203)
+- **Done** (PR #237): `server/src/world/world.ts`.
+  - The match report's optional `world` block (`match_result`, my `recent.ts`): `{world_id, at, turf: [{district,
+    crew, delta}], clues: [{clue_id, crew}], heat: [{crew, delta}]}`.
+  - `world_get {world_id}`.
+  - `world_tick {world_id}`: servers only, not scheduled.
+  - `world_create`, `world_freeze`, `world_rollback {world_id, last? | user_id?, reason}`: admins.
+- **ACs:**
+  - AC1: the priced plan input is in `docs/team/scaling-report.md`. Nothing runs always-on.
+  - AC2: versioned event append and per-part apply. Test: 50 reports colliding lose nothing, and a retried report
+    counts once (marker per match).
+  - AC3: payload scan of `world_get` (no truths, undo data, players or other crews' numbers).
+  - AC4: a crash between logging and applying is replayed on the next read. Test: the apply step dies, a read replays
+    it, and a second replay changes nothing.
+  - AC7: freeze, roll back the last n, roll back a cheater's events with later honest changes kept, all logged.
+  - Edge case "late report" → the night of its timestamp.
+- **Not mine / later:** AC5 backups (`infra/backup.sh`, Lead). AC6 load at 2,000 players needs the approved server
+  (in-memory speed test only). `tools/load/` is a Lead path, so I used my test harness.
+- **Tests:** `server/test/world_service.test.js` (10). The messages drift test now also scans `server/src/world/`.
+- **Decision proposed (Recommended):** D-169.
+- **For the Lead:**
+  1. Game servers: send the `world` block in `match_result` when a World match ends.
+  2. When the owner approves the price: an hourly cron calling `world_tick` with the http key, like `maintenance_run`.
+  3. The priced plan: my recommendation is the Oracle Always Free machine first (₹0). Prices need checking before you
+     ask the owner.
+
 ## 2026-12-02 — DR-078 Partner safety + DR-077 Partner status, vault, shared memories (Round 12, P0 safety)
 - **Done** (PR #235): `server/src/social/partners.ts` (the story's path), plus hooks in `profile.ts` (public partner) and
   `delete.ts`.

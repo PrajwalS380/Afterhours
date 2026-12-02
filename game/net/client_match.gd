@@ -28,6 +28,7 @@ var with_environment := true
 var seat := -1
 var map: HarbourMap
 var throwables := Throwables.new()   ## grenades from the server's "throw" events (CBT-009)
+var mode := "last_call"                ## from the join event: "last_call" or "clue_hunt"
 var rules: LastCallRules               ## a mirror: fields set from the server, never stepped here
 var bodies: Array[PlayerBody] = []
 var me: PlayerBody
@@ -59,7 +60,7 @@ func _on_event(_peer: int, ev: Dictionary) -> void:
 		"lobby": lobby.emit(int(ev.players), int(ev.needed), float(ev.starts_in))
 		"full": rejected.emit(str(ev.get("text", "")))
 		"announce": announced.emit(str(ev.text), str(ev.kind))
-		"loot": _spawn_loot(int(ev.id), str(ev.item), ev.pos, int(ev.amount))
+		"loot": _spawn_loot(int(ev.id), str(ev.item), ev.pos, int(ev.amount), ev.get("clue", []))
 		"loot_gone":
 			var l: LootItem = _loot.get(int(ev.id))
 			if l and is_instance_valid(l):
@@ -115,7 +116,16 @@ func _on_join(ev: Dictionary) -> void:
 		bodies.append(b)
 	me = bodies[seat]
 	me.give_weapon(load(LastCallConfig.START_WEAPON))
-	rules = LastCallRules.new()
+	mode = "clue_hunt" if str(ev.get("mode", "")) == "clue_hunt" else "last_call"
+	if mode == "clue_hunt":
+		var ch := ClueHuntRules.new()   # a mirror: never started or stepped here
+		for a in ev.get("search_areas", []):
+			if a is Array and a.size() == 3 and a[1] is Vector3:
+				ch.search_areas.append({"clue_id": str(a[0]), "pos": a[1], "radius": clampf(float(a[2]), 1.0, 60.0)})
+		ch.loot_parent = self
+		rules = ch
+	else:
+		rules = LastCallRules.new()
 	rules.set_physics_process(false)
 	add_child(rules)
 	rules.map = map
@@ -126,7 +136,7 @@ func _on_join(ev: Dictionary) -> void:
 		rules.open_now[e.id] = false
 	rules.time = float(ev.time)
 	for item in ev.loot:
-		_spawn_loot(int(item[0]), str(item[1]), item[2], int(item[3]))
+		_spawn_loot(int(item[0]), str(item[1]), item[2], int(item[3]), item.slice(4))
 	for id in ev.get("vaults_open", []):
 		_open_vault(str(id))
 	_render_tick = float(ev.tick)
@@ -134,10 +144,17 @@ func _on_join(ev: Dictionary) -> void:
 	joined.emit()
 
 
-func _spawn_loot(id: int, item: String, pos: Vector3, amount: int) -> void:
+func _spawn_loot(id: int, item: String, pos: Vector3, amount: int, clue: Array = []) -> void:
 	if _loot.has(id) and is_instance_valid(_loot[id]):
 		return
-	var l := LootItem.spawn(self, item, pos, amount)
+	var l := LootItem.new()
+	l.item_id = item
+	l.amount = amount
+	if item == "clue" and clue.size() == 2:
+		l.clue_kind = str(clue[0]) if LootItem.CLUE_NAMES.has(str(clue[0])) else ""
+		l.set_meta("dropped_by_team", int(clue[1]))
+	add_child(l)
+	l.global_position = pos
 	l.net_id = id
 	_loot[id] = l
 

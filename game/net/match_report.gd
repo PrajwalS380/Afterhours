@@ -11,6 +11,9 @@ const PING_FOLLOW_M := 10.0          ## reaching a teammate's ping within …
 const PING_FOLLOW_S := 30.0          ## … this many seconds
 
 var tickets := {}                    ## PlayerBody → ticket (humans only)
+var groups := {}                     ## PlayerBody → Clue Hunt evidence group (from the hello; Nakama re-checks it)
+var mode := "last_call"
+var case_id := ""                    ## Clue Hunt: the case this match played (top-level in the report)
 var alive_s := {}                    ## PlayerBody → seconds alive in the match
 var near_partner_s := {}             ## PlayerBody → seconds within NEAR_PARTNER_M of the partner, both up
 var afk_s := {}                      ## PlayerBody → seconds alive and connected but sending no input (B-18)
@@ -22,12 +25,14 @@ var _last_death := {}                ## killer PlayerBody → [{victim, at}]
 var _pings: Array = []               ## [{from, pos, until}]
 
 
-func setup(bodies: Array, ticket_of: Dictionary) -> void:
+func setup(bodies: Array, ticket_of: Dictionary, group_of: Dictionary = {}) -> void:
 	_bodies = bodies
 	for b in bodies:
 		var t := str(ticket_of.get(b, ""))
 		if t != "":
 			tickets[b] = t
+			if str(group_of.get(b, "")) != "":
+				groups[b] = str(group_of[b])
 			alive_s[b] = 0.0
 			near_partner_s[b] = 0.0
 			afk_s[b] = 0.0
@@ -110,6 +115,13 @@ func on_ping(from: PlayerBody, pos: Vector3) -> void:
 	_pings.append({"from": from, "pos": pos, "until": _time + PING_FOLLOW_S})
 
 
+## Clue Hunt: `b` got out with `clue_id` (SYS-M4). Goes on b's group board; bots and players without a ticket or a
+## group never secure clues for anyone (SYS-M4 edge case).
+func on_clue_secured(b: PlayerBody, clue_id: String) -> void:
+	if tickets.has(b) and groups.has(b):
+		events.append({"type": "clue_secured", "clue_id": clue_id, "group_id": groups[b], "by": tickets[b]})
+
+
 func _event(kind: String, by: Node, for_body: Node) -> void:
 	if tickets.has(by) and tickets.has(for_body) and by != for_body:
 		events.append({"type": kind, "by": tickets[by], "for": tickets[for_body]})
@@ -134,5 +146,10 @@ func build(results: Dictionary, match_id: String, match_token: String, stats_of:
 			"revives": int(st.get("revives", 0)), "cash": int(cash_out.get(p, 0)),
 			"alive_s": roundi(alive_s[p]), "near_partner_s": roundi(near_partner_s[p]),
 			"afk_s": mini(roundi(afk_s[p]), roundi(alive_s[p])), "left": left.has(p) and not p.extracted})
-	return {"match_id": match_id, "token": match_token, "mode": "last_call", "teams": LastCallConfig.TEAMS,
+		if groups.has(p):
+			players[-1]["group_id"] = groups[p]
+	var out := {"match_id": match_id, "token": match_token, "mode": mode, "teams": LastCallConfig.TEAMS,
 		"duration_s": roundi(float(results.get("time", _time))), "players": players, "events": events}
+	if case_id != "":
+		out["case_id"] = case_id
+	return out

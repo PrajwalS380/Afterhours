@@ -661,5 +661,15 @@ Build in `server/src/world/`, tests in `server/test/world_*.test.js`. Order:
 Write a priced plan input for the Lead in `docs/team/scaling-report.md` (from B-39): server size and ₹/month at 500 and
 2,000 players, so the Lead can ask the owner for SYS-W1 approval.
 
+## Round 11b · Clue Hunt is live on the game server (Lead, PRs #234 and #236) — do before Round 12 step 5
+- **Security fix (P0):** `mystery/accuse.ts` `match_result` trusts a non-`pair_` `group_id` from the report. That id comes
+  from the phone's hello, so a player could write clues onto another party's board. Check a party group id against
+  that party's members (the reporting tickets' users must all be in it); drop the group otherwise. Add a test.
+- `mystery_clue_drops` is now called by real game servers right after `find_match` assigns a Clue Hunt case. Confirm
+  it answers within 1 s on the stack (`tools/ci/stack_smoke.sh`) and returns at most 5 drops with kinds
+  `document|phone|key|footage|witness` (the game drops anything else).
+- The report now has `mode: "clue_hunt"`. Make sure LAST CALL-only reward code (Cash XP etc.) still handles it, and
+  that SYS-M4 AC7 holds: no coins for clue counts.
+
 ---
 *More tasks will be added here by the Lead.*

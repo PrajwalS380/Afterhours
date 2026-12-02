@@ -159,3 +159,12 @@ func test_extraction_secures_and_results_count_clues() -> void:
 	assert_eq(r.clue_events[0].type, "clue_secured")
 	for row in r.teams:
 		assert_eq(row.clues, 2 if row.team == 1 else 0)
+
+
+func test_clean_drops_keeps_only_safe_entries() -> void:
+	var raw := [{"clueId": "c1", "kind": "phone", "spawnTag": "street_bench"}, {"clueId": "bad id!", "kind": "phone"},
+		{"clueId": "c2", "kind": "bazooka"}, "junk", {"clueId": "c3", "kind": "key"}]
+	var out := ClueHuntRules.clean_drops(raw)
+	assert_eq(out.size(), 2)
+	assert_eq(out[1], {"clueId": "c3", "kind": "key", "spawnTag": ""})
+	assert_eq(ClueHuntRules.clean_drops("nope"), [])

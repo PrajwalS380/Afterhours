@@ -36,6 +36,7 @@ func _ready() -> void:
 	# Test stacks only: short matches so CI can play one to the end (never set in real deployments).
 	host.match_seconds = float(args.get("match-seconds", OS.get_environment("MATCH_SECONDS")))
 	host.match_seed = int(args.get("seed", 0))
+	host.mode = "clue_hunt" if str(args.get("mode", "")) == "clue_hunt" else "last_call"   # tests; the allocator sets it too
 	add_child(host)
 	var heartbeat := ServerHeartbeat.from_environment(host, port)
 	add_child(heartbeat)

@@ -260,6 +260,8 @@ const SOC_MESSAGES: string[][] = [
   ["You don't have a partner.", "आपका कोई पार्टनर नहीं है।", "Aapka koi partner nahi hai."],
   ["Only the owner can take an item out.", "सिर्फ़ मालिक ही आइटम निकाल सकता है।", "Sirf owner hi item nikaal sakta hai."],
   ["That request has expired.", "वह रिक्वेस्ट खत्म हो गई है।", "Woh request khatam ho gayi hai."],
+  // SYS-W1: World service
+  ["No such World.", "ऐसी कोई वर्ल्ड नहीं है।", "Aisi koi World nahi hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

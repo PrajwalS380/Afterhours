@@ -51,6 +51,7 @@ static func build_summary() -> String:
 const MODES := [
 	["online", "LAST CALL · Online", "Duos with real players · 12 players · extract before 4:00 AM"],
 	["bots", "LAST CALL · vs bots", "The full match against bots — no server needed"],
+	["clue_hunt", "Clue Hunt · Online", "Duos race for one case's 5 clues · get out with them to decode"],
 	["clue_hunt_bots", "Clue Hunt · vs bots", "Race bot duos for the case's 5 clues and get out with them"],
 	["practice", "Bot Practice", "Short fights against bots to warm up"],
 	["training", "Training Range", "Try weapons, movement and controls"],
@@ -563,6 +564,7 @@ func skip_tutorial() -> void:
 func play() -> void:
 	match _mode:
 		"online": _on_online_pressed()
+		"clue_hunt": _on_online_pressed(false, "clue_hunt")
 		"practice": get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn")
 		"training": get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
 		"clue_hunt_bots":
@@ -667,12 +669,13 @@ func _on_connect_pressed() -> void:
 
 
 ## Online LAST CALL (Step 1.7): sign in, get the game server from Nakama, connect, then open the match.
-func _on_online_pressed(from_party := false) -> void:
+func _on_online_pressed(from_party := false, mode := "last_call") -> void:
 	_error_label.text = ""
 	NetService.player_name = _username if _username != "" else "Player-" + BackendService.get_device_id().right(4)
-	var problem: String = await DevConnect.run(func(text: String) -> void:
+	var on_status := func(text: String) -> void:
 		if is_instance_valid(_error_label):
-			_error_label.text = text)
+			_error_label.text = text
+	var problem: String = await DevConnect.run(on_status, mode)
 	if not problem.is_empty():
 		_error_label.text = problem
 		return
