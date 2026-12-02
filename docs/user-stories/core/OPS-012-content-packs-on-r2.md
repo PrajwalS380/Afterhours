@@ -1,0 +1,48 @@
+# OPS-012 — Content packs on R2
+
+| Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
+|---|---|---|---|---|---|---|
+| 01 Platform & DevOps | Lead | 4 | P1 | ⬜ Not started | OPS-002 | D-02 |
+
+## Story
+As **a player**, I want **maps and cosmetics to download separately**, so that **the first install is small and fast**.
+
+## Why it matters
+Indian players often have limited storage and data; a big first download loses them.
+
+## Detailed flow
+1. Content is split into packs (maps, cosmetics, voices) with a manifest (version, size, checksum).
+2. The app downloads packs on demand, Wi-Fi-only by default for big ones.
+3. Interrupted downloads resume; checksums are verified before use.
+4. Packs are hosted on a free/cheap object store (R2) after owner approval.
+
+## Acceptance criteria
+- **AC1:** Base APK under 150 MB.
+- **AC2:** Manifest versioned; checksums verified.
+- **AC3:** Resume after interruption.
+- **AC4:** Wi-Fi-only option.
+- **AC5:** Hosting cost approved before launch (D-02).
+
+## Edge cases
+| Case | Handling |
+|---|---|
+| Storage full | Clear message; offer to remove unused packs |
+| Corrupt pack | Re-download that pack only |
+
+## Safety, privacy & owner rules
+- Downloads over HTTPS only.
+
+## Tech notes
+- Godot `ProjectSettings.load_resource_pack`; `tools/packs/` builder (new).
+
+## Telemetry
+Pack download success, time, abandon rate.
+
+## Test plan
+- Checksum and resume tests; APK size check in CI.
+
+## Out of scope
+Streaming within a session (SYS-W3).
+
+## Status
+⬜ Not started — Stage 4

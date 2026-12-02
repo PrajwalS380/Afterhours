@@ -1,0 +1,46 @@
+# AVA-005 — Hair & facial hair
+
+| Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
+|---|---|---|---|---|---|---|
+| 04 Avatar | Lead | 2 | P0 | 🟡 Partly built | — | — |
+
+## Story
+As **a player**, I want **realistic hairstyles, colours and facial hair**, so that **my look is distinctive**.
+
+## Why it matters
+Hair is the most visible part of a look.
+
+## Detailed flow
+1. Hair tab: styles, dye colours, facial hair.
+2. Hair uses alpha cards that render well on every tier.
+
+## Acceptance criteria
+- **AC1:** 10+ styles at Stage 2, 30+ at Stage 4.
+- **AC2:** Dye colours.
+- **AC3:** No blocky/square look on any tier.
+- **AC4:** Facial hair options.
+
+## Edge cases
+| Case | Handling |
+|---|---|
+| Hair clips through hats | Hat-hair variants |
+| Low tier alpha cost | Simplified cards |
+
+## Safety, privacy & owner rules
+- No real celebrities' likeness; no hate symbols; fictional brands only.
+- Cosmetic only: no look ever changes hitboxes or gameplay.
+
+## Tech notes
+- Recipe fields; hair meshes under `game/art/characters/`.
+
+## Telemetry
+Style use.
+
+## Test plan
+- Renders per style.
+
+## Out of scope
+Hair physics.
+
+## Status
+🟡 Partly built — hair in quick avatar #47. 6 simple styles on the stand-in; real hair cards with SYS-W15.

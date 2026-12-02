@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 119 · 🟡 41 · ⬜ 41 · ➡️ 18 (of 219).
+**Totals:** ✅ 119 · 🟡 41 · ⬜ 42 · ➡️ 17 (of 219).
 
 ## OPS
 
@@ -318,7 +318,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| FUT-001 | Night Shift | P1 | 4 | ➡️ | DR-058 police life (Cops vs Crews) |
+| FUT-001 | Night Shift | P1 | 4 | ⬜ | Stage 4; a social speed-meeting mode (not replaced) |
 | FUT-002 | The Heist (4v4) | P1 | 4 | ➡️ | DR-016 + DR-055 heists |
 | FUT-003 | The Insider | P2 | 5 | ➡️ | DR-064 … DR-066 Insider |
 | FUT-004 | Two Keys (co-op) | P2 | 5 | ➡️ | DR-076/077 duo missions, two-key vault |

@@ -1,0 +1,48 @@
+# DATE-002 — Rooftop date spot
+
+| Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
+|---|---|---|---|---|---|---|
+| 14 Date Night | Lead | 3 | P0 | ⬜ Not started | — | — |
+
+## Story
+As **a pair**, we want **a private rooftop at midnight**, so that **our first date feels special**.
+
+## Why it matters
+First date spot; realism showcase.
+
+## Detailed flow
+1. Private instance for two on a realistic rooftop (R3 recipe).
+2. Sit, walk, emotes, text chat (voice if Level 2).
+3. Conversation cards (DATE-004).
+4. End date always visible.
+
+## Acceptance criteria
+- **AC1:** Private for two.
+- **AC2:** Listed interactions.
+- **AC3:** End date visible at all times.
+- **AC4:** Realistic at all tiers.
+
+## Edge cases
+| Case | Handling |
+|---|---|
+| One disconnects | Rejoin within 2 min |
+| Harassment | End + report |
+
+## Safety, privacy & owner rules
+- 18+ only; all user text through `safetyCheck`; every action between two players checks `isBlocked`.
+- Consent both ways; either person can stop at any time; no sexual content.
+
+## Tech notes
+- New scene `game/scenes/dates/rooftop.gd` on game servers.
+
+## Telemetry
+Date length.
+
+## Test plan
+- Scene test; screenshot test.
+
+## Out of scope
+More spots (DATE-006).
+
+## Status
+⬜ Not started — Stage 3
