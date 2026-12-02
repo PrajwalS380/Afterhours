@@ -169,6 +169,8 @@ function wldCharactersFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, 
       v.reputation = Math.max(-1000, Math.min(1000, Number(v.reputation || 0) + rep));
       lifeFromMatch(nk, v, ch.life_events, matchId, now);   // DR-020: life XP from the signed report
       v.lastSeen = now;
+      const today = socDay(now);                     // DR-054: the days this character played (mercenary attendance)
+      v.playDays = (socIsArray(v.playDays) ? v.playDays : []).filter(function (d: string) { return d !== today; }).concat([today]).slice(-21);
     } }]);
     if (ledgerRows.length > 0) {
       socUpdate(nk, [{ collection: WORLD_LEDGER, userId: user, key: worldId, edit: function (l) {
