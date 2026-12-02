@@ -212,6 +212,7 @@ Status key:
 | G4 | Monetization on | After retention data from closed beta | Price points, membership, store live. |
 
 ## Change history
+- 2026-12-02 — Vision §18 Steps 9–16 deepened (branches, player types, safety, tech, edge cases); D-73 … D-80 stay Open.
 - 2026-12-02 — D-77 … D-80 opened: player experience Steps 13–16, the full Chain to its ending (vision §18).
 - 2026-12-02 — D-73 … D-76 opened: player experience Steps 9–12 (vision §18).
 - 2026-12-02 — Vision §18 Steps 1–8 deepened (systems, branches, edge cases, measures) at the owner's request; D-64 … D-72 stay Open.
