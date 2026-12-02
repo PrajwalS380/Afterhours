@@ -63,6 +63,9 @@ function socDeleteSocialData(nk: nkruntime.Nakama, me: string): void {
     nk.storageWrite(released);
   }
   mysForget(nk, me);             // SYS-M5/M6: case groups and boards keep no link to the player
+  // DR-002 / DR-006: first-launch data and the character record (owned by the player).
+  nk.storageDelete([{ collection: INTRO, key: INTRO_KEY, userId: me }, { collection: APPEARANCE, key: "current", userId: me },
+    { collection: APPEARANCE, key: "render", userId: me }]);
 
   // 3. Every social object of this player, whatever its key (also ones added by later tasks).
   const mine: nkruntime.StorageDeleteRequest[] = [];

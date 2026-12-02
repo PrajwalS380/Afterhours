@@ -13,6 +13,38 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-006 Character record (Round 8, Stage A)
+- **Done** (PR #{n}): `server/src/social/appearance.ts`.
+  - `appearance_set {record}` → `{ok, version, next_face_edit_at, migrated?}`.
+  - `appearance_get {user_id?}`: your own full record, or someone else's render fields, or `{found: false}` (blocked
+    or no record).
+  - `appearance_report {user_id, reason: impersonation | hate}`.
+  - `appearance_reset {user_id, reason}` (moderators).
+  - Storage `appearance/current` (server-only) + `appearance/render` (public-read, render fields only).
+- **Rules as built:**
+  - AC1: parameters only. Image-like strings anywhere (long, base64, `data:`) and records over 4 KB are refused.
+  - AC2: ranges, known ids, and store items must be owned (else code 7).
+  - AC3: banned ids from remote config `appearance_banned`.
+  - AC4: one free face/hair change per 7 days. Outfits any time. No coins anywhere (a test checks the file never touches
+    the wallet).
+  - AC5: `version`; version 0 is migrated, a newer version asks for an app update.
+  - AC6: render-only view; blocked → `{found: false}`.
+  - AC7: report → moderation item with a snapshot.
+  - AC8: moderator reset to the default preset, written to the audit log.
+  - Removed store items are drawn as the default.
+  - Realism bar P5: undertone, wrinkles, freckles, scars, hair density, body fat/muscle.
+  - Account deletion now also removes `intro` and `appearance` records.
+- **Tests** (`server/test/social_appearance.test.js`, 10 tests): every AC plus the removed-item case.
+- **Decision proposed (Recommended):** D-158.
+- **For the Lead (game client):**
+  - Read others' looks from `appearance/render` (public-read) or `appearance_get`.
+  - Send `source: "selfie" | "preset"` for telemetry; the selfie stays on the phone.
+- **Questions:**
+  1. The render copy is public-read as the Tech notes say, so a blocked player could still read it straight from
+     storage (only the look, no name). OK, or serve it only through `appearance_get` (which hides it from blocked players)?
+  2. "Item later removed from the catalogue: the owner keeps a refund in in-game money": that's the store's
+     item-removal process (B-15), not built here. Should I add an admin "retire item + refund owners" tool later?
+
 ## 2026-12-02 — DR-005 Age, consent and street-name records (Round 8, Stage A)
 - **Done** (PR #{n}): `server/src/social/identity.ts`, `profile.ts` and `delete.ts`.
   - `consent_status` → `{ready, need, versions, accepted, optional}`: only the papers whose version changed (AC4).
