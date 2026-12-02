@@ -13,6 +13,39 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-056 Heist generator and checker (Round 12, ₹0 code)
+- **Done** (PR #{n}): `server/src/world/heists.ts`.
+  - Five fictional targets (bank, Syndicate warehouse, jewellery exchange, cargo ship, museum), each a room graph with
+    layout variants.
+  - RPCs: `heist_targets` (public summary), `heist_layout` (servers only: the full JSON layout for match servers),
+    `heist_result` (servers only).
+- **The generator (pure):** seed → layout variant, a locked staff door and its keycard, the vault keycard, 1–4 guard
+  patrols with waits (timed), cameras with on/off cycles, a disguise locker, the vault type, police arrival and 1–3
+  twists.
+- **The checker:** a time-aware search proves three ways in:
+  - quiet: never seen; the cameras go off once the security room is reached;
+  - smart: the loot is taken while disguised (an inside person opens the staff door);
+  - loud: breach + crack before police + the vault's defence time.
+- **ACs:**
+  - AC1: deterministic per template / seed / mode / security.
+  - AC2: the checker runs at generation and a failing seed is discarded (next sub-seed, max 50). A test shows the
+    checker rejects impossible layouts.
+  - AC3: 1,000 seeds per template (mixed security 0–5, a quarter duo) all give checked layouts. About half need a
+    retry; the sweep takes about 9 s.
+  - AC4: duo variants have ≤ 2 guards, ≤ 1 camera (+1 at high security), police 4 steps later and a slower crack.
+  - AC5: six twists, each with a prerequisite (e.g. inside person needs a staff door), applied before the proof.
+  - AC6: per World: seed, security (+1 per robbery, max 5) and a 3-day cooldown, persisted; a fresh seed after each
+    robbery.
+  - Step 5: at least 3 humans (2 for duo). Payout is DIRTY money split through the crew bank (DR-018), scaled by
+    security and path (quiet 1.2, smart 1.1, loud 0.8, duo half), capped by `world_economy.heist_cap` (20,000 until
+    DR-072 tunes it).
+  - Each heist also releases a Great Mystery faction clue (SYS-W13).
+  - Edge case "checker too slow": one layout takes 1–5 ms, so no precomputed seed pools are needed.
+- **Tests:** `server/test/world_heists.test.js` (8).
+- **Decision proposed (Recommended):** D-185.
+- **For the Lead:** DR-055's heist match reads `heist_layout` (rooms, doors, keycards, guard step lists, camera cycles)
+  and reports `heist_result {target, crew_id, players, path, success, mode, ref}`.
+
 ## 2026-12-02 — DR-054 Mercenaries and alliances (Round 12, ₹0 code)
 - **Done** (PR #{n}): `server/src/world/mercs.ts`; alliance fields in DR-053's war record.
   - RPCs: `war_ally_invite` / `war_ally_accept`, `merc_contract_post`, `merc_contracts`, `merc_sign`, `merc_switch`,
