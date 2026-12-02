@@ -183,6 +183,18 @@ func _send_join(peer: int) -> void:
 	NetService.send_event(peer, ev)
 
 
+## Clue Hunt: tells a duo (only them) how many clues each of them carries, for the HUD. Rivals learn about
+## holders only through the map reveal (SYS-M4 Hold).
+func _send_team_clues(team: int) -> void:
+	var counts := {}
+	for seat in game.bodies.size():
+		if game.bodies[seat].team == team:
+			counts[seat] = (game.bodies[seat] as PlayerBody).carried_clues.size()
+	for seat in counts:
+		if _peer_of.has(seat):
+			NetService.send_event(_peer_of[seat], {"type": "clues", "counts": counts})
+
+
 ## Extra loot fields for clue items: [kind, dropped_by_team]. Never the clue's text (SYS-M3: that stays on Nakama).
 func _clue_info(l: LootItem) -> Array:
 	return [l.clue_kind, int(l.get_meta("dropped_by_team", -1))] if l.item_id == "clue" else []
@@ -389,8 +401,12 @@ func _setup_report(humans: Dictionary) -> void:
 	report.case_id = case_id if mode == "clue_hunt" else ""
 	report.setup(game.bodies, ticket_of, group_of if mode == "clue_hunt" else {})
 	if game.rules is ClueHuntRules:
-		(game.rules as ClueHuntRules).clue_secured.connect(func(b: PlayerBody, c: Dictionary) -> void:
-			report.on_clue_secured(b, str(c.id)))
+		var ch := game.rules as ClueHuntRules
+		ch.clue_secured.connect(func(b: PlayerBody, c: Dictionary) -> void:
+			report.on_clue_secured(b, str(c.id))
+			_send_team_clues.call_deferred(b.team))   # deferred: the carrier's list is cleared after the signal
+		ch.clue_picked.connect(func(b: PlayerBody, _c: Dictionary, _stolen: bool) -> void: _send_team_clues(b.team))
+		ch.clues_dropped.connect(func(b: PlayerBody) -> void: _send_team_clues(b.team))
 	for b in game.bodies:
 		var body: PlayerBody = b
 		body.revived.connect(func(by: PlayerBody) -> void: report.on_revived(body, by))

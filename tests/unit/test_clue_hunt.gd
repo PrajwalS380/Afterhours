@@ -168,3 +168,10 @@ func test_clean_drops_keeps_only_safe_entries() -> void:
 	assert_eq(out.size(), 2)
 	assert_eq(out[1], {"clueId": "c3", "kind": "key", "spawnTag": ""})
 	assert_eq(ClueHuntRules.clean_drops("nope"), [])
+
+
+func test_hud_text() -> void:
+	assert_eq(ClueHuntRules.hud_text(0, 0, false), "")
+	assert_eq(ClueHuntRules.hud_text(1, 0, false), "Clues: you 1 · partner 0")
+	assert_eq(ClueHuntRules.hud_text(1, 1, false), "Clues: you 1 · partner 1 · get out to secure them")
+	assert_eq(ClueHuntRules.hud_text(2, 1, true), "Clues: you 2 · partner 1 · you're on everyone's map")

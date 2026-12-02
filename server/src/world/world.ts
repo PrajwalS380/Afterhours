@@ -235,6 +235,7 @@ function wldFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, req: { [ke
   const players: string[] = (socIsArray(req.players) ? req.players : []).map(function (p: any) { return String(p.user_id || ""); })
     .filter(function (u: string) { return SOC_UUID.test(u); });
   events.forEach(function (e) { e.data.players = players.slice(0, 20); });
+  wldCharactersFromMatch(nk, logger, worldId, by, socIsArray(req.players) ? req.players : [], now);   // SYS-W5
   if (events.length === 0) {
     return;
   }

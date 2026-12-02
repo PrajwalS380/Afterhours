@@ -65,6 +65,18 @@ func test_report_line() -> void:
 		"Scam / money · (deleted) abcdefgh reported moth")
 
 
+func test_system_reports_and_cheat_lines() -> void:
+	assert_eq(ModToolsScreen.report_line({"category": "cheat", "reporter": "system", "target_name": "moth",
+		"note": "Automatic: game server flags aim_snap x2"}), "Cheat flags (game server) · about moth · “Automatic: game server flags aim_snap x2”")
+	assert_eq(ModToolsScreen.report_line({"category": "unsafe", "priority": "urgent", "reporter_name": "nova", "target_name": "moth"}),
+		"URGENT · Feels unsafe · nova reported moth")
+	assert_eq(ModToolsScreen.report_line({"category": "harassment", "reporter_name": "nova", "target_name": "moth", "source": "board_note"}),
+		"Harassment · nova reported moth · from an evidence-board note")
+	var lines := ModToolsScreen.cheat_lines({"match_data": {"flags": [{"kind": "aim_snap", "value": 210, "limit": 120, "ping_ms": 80, "at_s": 192}]}})
+	assert_eq(lines, ["Aim snap 210.0 (limit 120.0) · ping 80 ms · 3:12 into the match"])
+	assert_eq(ModToolsScreen.cheat_lines({"match_data": "junk"}), [])
+
+
 func test_actions_close_the_report() -> void:
 	var api := FakeApi.new()
 	var s := ModToolsScreen.new()

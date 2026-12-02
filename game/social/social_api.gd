@@ -348,6 +348,10 @@ func mod_ban(user_id: String, feature: String, days: int, reason: String, report
 	return await _rpc("mod_ban", {"user": user_id, "feature": feature, "days": days, "reason": reason, "report_id": report_id})
 
 
+func mod_cheat_confirm(report_id: String, reason: String) -> Dictionary:
+	return await _rpc("mod_cheat_confirm", {"report_id": report_id, "reason": reason})
+
+
 func mod_appeals_list() -> Dictionary:
 	return await _rpc("mod_appeals_list")
 

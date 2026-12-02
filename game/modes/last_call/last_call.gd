@@ -39,6 +39,7 @@ var minimap: Minimap
 var _layer: CanvasLayer
 var _clock_label: Label
 var _event_label: Label
+var _clue_label: Label               ## Clue Hunt: what my duo carries
 var _banner: Label
 var _banner_timer := 0.0
 var _dark: ColorRect
@@ -224,6 +225,8 @@ func _build_ui() -> void:
 	_clock_label = _top_label(0.06, 30)
 	_event_label = _top_label(0.17, 20)
 	_banner = _top_label(0.29, 30)
+	_clue_label = _top_label(0.22, 20)
+	_clue_label.add_theme_color_override("font_color", Color("fff1c9"))
 	for b in bodies:
 		b.downed.connect(func(by: Node) -> void: hud.feed("%s ▸ %s  (knocked)" % [_name(by), _name(b)]))
 		b.died.connect(func(by: Node) -> void: hud.feed("%s ▸ %s" % [_name(by) if by else "Bleed-out", _name(b)]))
@@ -250,6 +253,14 @@ func _process(delta: float) -> void:
 		return
 	_clock_label.text = LastCallConfig.clock_text(rules.time)
 	_event_label.text = _next_event_text()
+	if rules is ClueHuntRules:
+		var mine := player.carried_clues.size()
+		var mate := partner.carried_clues.size() if partner else 0
+		if online and client:   # phones don't simulate pickups: the server tells us (my duo only)
+			mine = int(client.team_clues.get(client.seat, 0))
+			mate = int(client.team_clues.get(client.seat ^ 1, 0))
+		_clue_label.text = ClueHuntRules.hud_text(mine, mate, (rules as ClueHuntRules).revealed(player.team) if not online
+			else rules.alerts.any(func(a: Dictionary) -> bool: return a.get("kind", "") == "clue" and int(a.get("holder", -1)) in [player.shooter_id, partner.shooter_id if partner else -1]))
 	_banner_timer -= delta
 	if _banner_timer <= 0.0:
 		_banner.text = ""
