@@ -13,6 +13,33 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-011 Choosing a World (Round 12, ₹0 code)
+- **Done** (PR #{n}): `server/src/world/worlds.ts`.
+  - RPCs: `world_cards`, `world_join`, `world_move`, `world_health` (admins).
+  - A new privacy setting `show_world` (everyone / connections / nobody, default nobody) in my `profile.ts`.
+  - Account deletion frees the player's World slot.
+- **ACs:**
+  - AC1: Recommended = headroom (30) + language match with the player's app language (30) + a chapter ≤ 2 (30) +
+    region (10). Full Worlds are never recommended.
+  - AC2: the friends card uses only connections whose `show_world` allows it; it shows a count and up to 3 street names.
+  - AC3: blocked players either way are left out.
+  - AC4: joining takes a slot with a versioned counter. A full World answers `{ok: false, error: "world_full",
+    alternatives}`; 5 % extra slots are kept for players joining a connection.
+  - AC5: one home World per player (the characters in other Worlds stay). `world_move` needs 30 days since joining or the
+    last move, costs 5,000 World money, and is refused during a job, a crew trial or a war (`war_until`, for DR-053).
+  - AC6: the shared part (Worlds, populations, clue progress) is cached for a minute; the test measures p95 with 20
+    Worlds and 150 connections.
+  - AC7: with one World the cards are just "recommended", already in the final shape.
+  - AC8: `world_health` gives counts only: population, capacity, characters, new (7 days) vs veteran, the join queue.
+    Gender ratio: the game doesn't collect gender, so it says "not collected"; island split doesn't apply to Kalapur.
+  - Edge case: if every World is full, the player is queued and an "all Worlds full" alert shows in `world_health`.
+- **Tests:** `server/test/world_worlds.test.js` (9). Updated my `social_profile.test.js` for the new privacy default.
+- **Decision proposed (Recommended):** D-179.
+- **For the Lead:** the World picker screen (DR-010) and the `show_world` toggle in privacy settings. Region is fixed
+  to "in" until there is a ping measure from the client.
+- **Questions:** (1) Gender ratio: the story lists it, but we don't collect gender. Leave it out? (2) Move cost 5,000
+  World money in the old World: OK?
+
 ## 2026-12-02 — DR-012 The Kalapur Times and the wake-up (Round 12, ₹0 code)
 - **Done** (PR #{n}): `server/src/world/times.ts`.
   - `times_get {world_id, day?}` and `times_settings {world_id, wake?, named?}`.

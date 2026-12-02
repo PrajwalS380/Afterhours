@@ -331,6 +331,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // DR-012: the Kalapur Times (world/times.ts)
   initializer.registerRpc("times_get", rpcTimesGet);
   initializer.registerRpc("times_settings", rpcTimesSettings);
+  // DR-011: choosing a World (world/worlds.ts)
+  initializer.registerRpc("world_cards", rpcWorldCards);
+  initializer.registerRpc("world_join", rpcWorldJoin);
+  initializer.registerRpc("world_move", rpcWorldMove);
+  initializer.registerRpc("world_health", rpcWorldHealth);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

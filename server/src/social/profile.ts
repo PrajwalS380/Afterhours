@@ -50,6 +50,7 @@ const PRIVACY_DEFAULTS: { [key: string]: string } = {
   connection_requests: "played_with",
   chat_filter: "standard",              // SAF-004 / D-44: off | standard | strict, the RECEIVER's choice (B-6)
   leaderboard: "show",                  // B-31: show | hidden — appear on the season leaderboard
+  show_world: "nobody",                 // DR-011: everyone | connections | nobody — "where my friends are" cards
 };
 
 // ---------------------------------------------------------------- usernames (ACC-006)
