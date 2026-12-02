@@ -1,4 +1,5 @@
 # AFTERHOURS — hi. Fill msgstr; an empty one shows the English text. Needs native-speaker review.
+# First draft by the Lead (2026-12-02, T-44): beta testers review it; a native speaker checks it before launch.
 msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -14,31 +15,31 @@ msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
 
 msgid "%s asked to swap numbers."
-msgstr ""
+msgstr "%s नंबर बदलना चाहते हैं।"
 
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
-msgstr ""
+msgstr "%s और ज़्यादा शेयर करना चाहते हैं। अगर आप सहज हैं तो नीचे ऊँचा लेवल चुनें।"
 
 msgid "%s · with:"
-msgstr ""
+msgstr "%s · साथ में:"
 
 msgid "+%d coins"
-msgstr ""
+msgstr "+%d कॉइन"
 
 msgid "+%d coins. Come back tomorrow for more."
-msgstr ""
+msgstr "+%d कॉइन। और के लिए कल फिर आना।"
 
 msgid "AFTERHOURS"
 msgstr ""
 
 msgid "AFTERHOURS is for adults (18+). Enter your date of birth."
-msgstr ""
+msgstr "AFTERHOURS सिर्फ़ वयस्कों (18+) के लिए है। अपनी जन्मतिथि डालें।"
 
 msgid "AFTERHOURS is in a closed playtest. Enter the code a friend or the team sent you."
-msgstr ""
+msgstr "AFTERHOURS अभी बंद प्लेटेस्ट में है। दोस्त या टीम से मिला कोड डालें।"
 
 msgid "AFTERHOURS is only for people aged 18 and over."
-msgstr ""
+msgstr "AFTERHOURS सिर्फ़ 18 साल और उससे ज़्यादा उम्र के लोगों के लिए है।"
 
 msgid "AH-XXXX-XXXX"
 msgstr ""
@@ -50,319 +51,319 @@ msgid "ART CORNER · done — free look: the camera slowly circles the street"
 msgstr ""
 
 msgid "Accept"
-msgstr ""
+msgstr "स्वीकार करें"
 
 msgid "Account notices"
-msgstr ""
+msgstr "अकाउंट सूचनाएँ"
 
 msgid "Adults only"
-msgstr ""
+msgstr "सिर्फ़ वयस्क"
 
 msgid "After you've both said yes, you can share yours:"
-msgstr ""
+msgstr "जब आप दोनों हाँ कह दें, तब आप अपना शेयर कर सकते हैं:"
 
 msgid "Afterparty"
-msgstr ""
+msgstr "आफ़्टरपार्टी"
 
 msgid "Alerts"
 msgstr "अलर्ट"
 
 msgid "Alerts (%d)"
-msgstr ""
+msgstr "अलर्ट (%d)"
 
 msgid "All challenges"
-msgstr ""
+msgstr "सभी चैलेंज"
 
 msgid "Also block them"
-msgstr ""
+msgstr "उन्हें ब्लॉक भी करें"
 
 msgid "Anything else we should know? (optional)"
-msgstr ""
+msgstr "कुछ और बताना चाहें? (वैकल्पिक)"
 
 msgid "Appeal"
-msgstr ""
+msgstr "अपील"
 
 msgid "Appeal against a %s restriction: “%s”"
 msgstr ""
 
 msgid "Appeal sent. A person on our team will look at it."
-msgstr ""
+msgstr "अपील भेज दी। हमारी टीम का कोई व्यक्ति इसे देखेगा।"
 
 msgid "Art corner →"
 msgstr ""
 
 msgid "Ask to swap numbers"
-msgstr ""
+msgstr "नंबर बदलने के लिए पूछें"
 
 msgid "At least 3 characters."
-msgstr ""
+msgstr "कम से कम 3 अक्षर।"
 
 msgid "Back to menu"
-msgstr ""
+msgstr "मेन्यू पर वापस"
 
 msgid "Backend: %s — %s\nGame server: %s — %s"
 msgstr ""
 
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
-msgstr ""
+msgstr "बैटरी सेवर (30 FPS, सादे इफ़ेक्ट — फ़ोन ठंडा, बैटरी ज़्यादा)"
 
 msgid "Before you play"
-msgstr ""
+msgstr "खेलने से पहले"
 
 msgid "Block"
-msgstr ""
+msgstr "ब्लॉक"
 
 msgid "Block %s?"
-msgstr ""
+msgstr "%s को ब्लॉक करें?"
 
 msgid "Boarding… %.1f s"
-msgstr ""
+msgstr "चढ़ रहे हैं… %.1f s"
 
 msgid "Bought! It's yours to keep."
-msgstr ""
+msgstr "खरीद लिया! अब ये हमेशा आपका है।"
 
 msgid "Built: %s · Channel: %s · Device: %s · %s"
 msgstr ""
 
 msgid "Buy · %d"
-msgstr ""
+msgstr "खरीदें · %d"
 
 msgid "Calling %s back… %.1f s"
-msgstr ""
+msgstr "%s को वापस बुला रहे हैं… %.1f s"
 
 msgid "Cancel"
-msgstr ""
+msgstr "रद्द करें"
 
 msgid "Challenges"
-msgstr ""
+msgstr "चैलेंज"
 
 msgid "Change username"
-msgstr ""
+msgstr "यूज़रनेम बदलें"
 
 msgid "Chemistry %d%% · %d matches · %d extractions together"
-msgstr ""
+msgstr "केमिस्ट्री %d%% · %d मैच · %d बार साथ निकले"
 
 msgid "Choose a mode"
-msgstr ""
+msgstr "मोड चुनें"
 
 msgid "Claim"
-msgstr ""
+msgstr "लें"
 
 msgid "Claimed: "
-msgstr ""
+msgstr "लिया गया: "
 
 msgid "Coins from challenges today: %d of %d"
-msgstr ""
+msgstr "आज चैलेंज से कॉइन: %d में से %d"
 
 msgid "Confirm %d"
-msgstr ""
+msgstr "पक्का करें %d"
 
 msgid "Connect"
-msgstr ""
+msgstr "कनेक्ट करें"
 
 msgid "Connect to dev server"
 msgstr ""
 
 msgid "Connected"
-msgstr ""
+msgstr "कनेक्टेड"
 
 msgid "Connected since "
-msgstr ""
+msgstr "कब से कनेक्टेड: "
 
 msgid "Connected!"
-msgstr ""
+msgstr "कनेक्ट हो गए!"
 
 msgid "Connecting to LAST CALL…"
-msgstr ""
+msgstr "LAST CALL से जुड़ रहे हैं…"
 
 msgid "Continue"
-msgstr ""
+msgstr "आगे बढ़ें"
 
 msgid "Copied ✓"
-msgstr ""
+msgstr "कॉपी हो गया ✓"
 
 msgid "Copied. Send it to one friend."
-msgstr ""
+msgstr "कॉपी हो गया। इसे एक दोस्त को भेजें।"
 
 msgid "Copy"
-msgstr ""
+msgstr "कॉपी करें"
 
 msgid "Copy results"
 msgstr ""
 
 msgid "Create crew"
-msgstr ""
+msgstr "क्रू बनाएँ"
 
 msgid "Crew"
-msgstr ""
+msgstr "क्रू"
 
 msgid "Crew invite sent."
-msgstr ""
+msgstr "क्रू इनवाइट भेज दिया।"
 
 msgid "Crew name"
-msgstr ""
+msgstr "क्रू का नाम"
 
 msgid "Customize buttons (move, size, opacity, 3 layouts)"
-msgstr ""
+msgstr "बटन बदलें (जगह, आकार, पारदर्शिता, 3 लेआउट)"
 
 msgid "DELETE"
 msgstr ""
 
 msgid "DOWNED — bleeding out in %d s%s"
-msgstr ""
+msgstr "गिर गए — %d s में खेल खत्म%s"
 
 msgid "Daily coins"
-msgstr ""
+msgstr "रोज़ के कॉइन"
 
 msgid "Date ended%s. Take care."
-msgstr ""
+msgstr "डेट खत्म%s। अपना ख्याल रखें।"
 
 msgid "Date invite sent. It lasts 24 hours."
-msgstr ""
+msgstr "डेट इनवाइट भेज दिया। ये 24 घंटे रहेगा।"
 
 msgid "Date: 9 PM"
-msgstr ""
+msgstr "डेट: रात 9 बजे"
 
 msgid "Date: now"
-msgstr ""
+msgstr "डेट: अभी"
 
 msgid "Dates"
-msgstr ""
+msgstr "डेट"
 
 msgid "Decline"
-msgstr ""
+msgstr "मना करें"
 
 msgid "Delete account"
-msgstr ""
+msgstr "अकाउंट डिलीट करें"
 
 msgid "Delete my account"
-msgstr ""
+msgstr "मेरा अकाउंट डिलीट करें"
 
 msgid "Dev build  "
 msgstr ""
 
 msgid "Discover"
-msgstr ""
+msgstr "खोजें"
 
 msgid "Do not disturb"
-msgstr ""
+msgstr "परेशान न करें"
 
 msgid "Don't use your real name — you choose later who gets to know it."
-msgstr ""
+msgstr "अपना असली नाम मत डालिए — बाद में आप तय करेंगे कि किसे बताना है।"
 
 msgid "Done"
 msgstr "हो गया"
 
 msgid "Download my data"
-msgstr ""
+msgstr "मेरा डेटा डाउनलोड करें"
 
 msgid "Drag a button to move it · tap one to change its size and opacity"
-msgstr ""
+msgstr "बटन खिसकाने के लिए खींचें · आकार और पारदर्शिता के लिए टैप करें"
 
 msgid "ELIMINATED — back in %d"
-msgstr ""
+msgstr "बाहर — %d में वापस"
 
 msgid "ELIMINATED%s"
-msgstr ""
+msgstr "बाहर हो गए%s"
 
 msgid "EXTRACTED — $%d carried out%s"
-msgstr ""
+msgstr "निकल गए — $%d साथ ले गए%s"
 
 msgid "Each code lets one friend in. Codes last 30 days."
-msgstr ""
+msgstr "हर कोड से एक दोस्त आ सकता है। कोड 30 दिन चलते हैं।"
 
 msgid "Eliminations %d   ·   Deaths %d"
-msgstr ""
+msgstr "एलिमिनेशन %d   ·   मौतें %d"
 
 msgid "End & block"
-msgstr ""
+msgstr "खत्म करें और ब्लॉक करें"
 
 msgid "End & report"
-msgstr ""
+msgstr "खत्म करें और रिपोर्ट करें"
 
 msgid "End date"
-msgstr ""
+msgstr "डेट खत्म करें"
 
 msgid "Events"
-msgstr ""
+msgstr "इवेंट"
 
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
-msgstr ""
+msgstr "जो कुछ आपका है: प्रोफ़ाइल, सेटिंग, कनेक्शन, आपके मैसेज, मैच और कॉइन। दिन में एक बार।"
 
 msgid "Featured today"
-msgstr ""
+msgstr "आज ख़ास"
 
 msgid "G1 tests: look test + art corner"
 msgstr ""
 
 msgid "Going further needs both of you. Stepping back is instant, and they aren't told."
-msgstr ""
+msgstr "आगे बढ़ने के लिए दोनों की हाँ चाहिए। पीछे हटना तुरंत होता है, और उन्हें बताया नहीं जाता।"
 
 msgid "Got an invite code?"
-msgstr ""
+msgstr "इनवाइट कोड है?"
 
 msgid "Hide it"
-msgstr ""
+msgstr "छिपाएँ"
 
 msgid "History"
-msgstr ""
+msgstr "इतिहास"
 
 msgid "Hold REVIVE to help %s"
-msgstr ""
+msgstr "%s की मदद के लिए REVIVE दबाकर रखें"
 
 msgid "How much do you want to share?"
-msgstr ""
+msgstr "आप कितना शेयर करना चाहते हैं?"
 
 msgid "I understand my number can't be taken back once shared."
-msgstr ""
+msgstr "मैं समझता/समझती हूँ कि शेयर करने के बाद मेरा नंबर वापस नहीं लिया जा सकता।"
 
 msgid "If your partner taps Play again too, you'll be teamed up."
-msgstr ""
+msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
 
 msgid "Invert gyro up/down"
-msgstr ""
+msgstr "जाइरो ऊपर/नीचे उल्टा करें"
 
 msgid "Invite"
-msgstr ""
+msgstr "इनवाइट करें"
 
 msgid "Invite a connection from their player card (you both need Trust Level 2 and some chemistry)."
-msgstr ""
+msgstr "किसी कनेक्शन को उनके प्लेयर कार्ड से इनवाइट करें (आप दोनों को ट्रस्ट लेवल 2 और थोड़ी केमिस्ट्री चाहिए)।"
 
 msgid "Invite people from People → Connections: open their card and tap Invite to crew."
-msgstr ""
+msgstr "लोग → कनेक्शन से लोगों को इनवाइट करें: उनका कार्ड खोलें और क्रू में इनवाइट दबाएँ।"
 
 msgid "Invite sent. It lasts 5 minutes."
-msgstr ""
+msgstr "इनवाइट भेज दिया। ये 5 मिनट रहेगा।"
 
 msgid "Invite someone"
-msgstr ""
+msgstr "किसी को इनवाइट करें"
 
 msgid "Invite to crew"
-msgstr ""
+msgstr "क्रू में इनवाइट करें"
 
 msgid "Invites"
-msgstr ""
+msgstr "इनवाइट"
 
 msgid "It can't be changed later and other players never see it."
-msgstr ""
+msgstr "इसे बाद में बदला नहीं जा सकता और दूसरे खिलाड़ी इसे कभी नहीं देखते।"
 
 msgid "Join"
-msgstr ""
+msgstr "जुड़ें"
 
 msgid "Join the playtest"
-msgstr ""
+msgstr "प्लेटेस्ट में जुड़ें"
 
 msgid "Joined %s"
-msgstr ""
+msgstr "%s को जुड़े"
 
 msgid "Joining…"
-msgstr ""
+msgstr "जुड़ रहे हैं…"
 
 msgid "Just you so far. Others from the match can still join."
-msgstr ""
+msgstr "अभी तक सिर्फ़ आप। मैच के बाकी लोग अभी भी आ सकते हैं।"
 
 msgid "Keep restriction"
-msgstr ""
+msgstr "पाबंदी रखें"
 
 msgid "LOOK TEST · %s · driving %d / %d m · %d FPS"
 msgstr ""
@@ -374,61 +375,61 @@ msgid "LOOK TEST · done"
 msgstr ""
 
 msgid "Leave crew"
-msgstr ""
+msgstr "क्रू छोड़ें"
 
 msgid "Leave match"
-msgstr ""
+msgstr "मैच छोड़ें"
 
 msgid "Leave party"
 msgstr "पार्टी छोड़ें"
 
 msgid "Lift it"
-msgstr ""
+msgstr "हटा दें"
 
 msgid "Load earlier messages"
-msgstr ""
+msgstr "पुराने मैसेज देखें"
 
 msgid "Loading…"
-msgstr ""
+msgstr "लोड हो रहा है…"
 
 msgid "Look"
-msgstr ""
+msgstr "लुक"
 
 msgid "Look test results"
 msgstr ""
 
 msgid "Looks fine — clear it"
-msgstr ""
+msgstr "ठीक लग रहा है — हटा दें"
 
 msgid "Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Wearing items arrives with the new character art."
-msgstr ""
+msgstr "सिर्फ़ लुक — यहाँ कुछ भी आपको ताक़तवर नहीं बनाता और न ही ये बदलता है कि आप किससे मिलते हैं। कॉइन खेलने से मिलते हैं। चीज़ें पहनना नए कैरेक्टर आर्ट के साथ आएगा।"
 
 msgid "Looks only — your hitbox and abilities are the same for everyone."
-msgstr ""
+msgstr "सिर्फ़ लुक — आपका हिटबॉक्स और क्षमताएँ सबके लिए एक जैसी हैं।"
 
 msgid "Make %s"
-msgstr ""
+msgstr "%s बनाएँ"
 
 msgid "Match history"
-msgstr ""
+msgstr "मैच इतिहास"
 
 msgid "Matches together"
-msgstr ""
+msgstr "साथ में मैच"
 
 msgid "Memory Book"
-msgstr ""
+msgstr "यादों की किताब"
 
 msgid "Message"
-msgstr ""
+msgstr "मैसेज"
 
 msgid "Message %s"
-msgstr ""
+msgstr "%s को मैसेज करें"
 
 msgid "Message your crew"
-msgstr ""
+msgstr "अपनी क्रू को मैसेज करें"
 
 msgid "Mode"
-msgstr ""
+msgstr "मोड"
 
 msgid "Moderator tools"
 msgstr ""
@@ -437,118 +438,118 @@ msgid "Moderator tools (team only)"
 msgstr ""
 
 msgid "Moments"
-msgstr ""
+msgstr "पल"
 
 msgid "More"
-msgstr ""
+msgstr "और"
 
 msgid "My invite codes"
-msgstr ""
+msgstr "मेरे इनवाइट कोड"
 
 msgid "My profile"
-msgstr ""
+msgstr "मेरी प्रोफ़ाइल"
 
 msgid "My reports and grievances"
-msgstr ""
+msgstr "मेरी रिपोर्ट और शिकायतें"
 
 msgid "My vibe (up to 3)"
-msgstr ""
+msgstr "मेरा वाइब (3 तक)"
 
 msgid "NO POWER — get out of this sector"
-msgstr ""
+msgstr "बिजली नहीं — इस इलाके से निकलो"
 
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
-msgstr ""
+msgstr "नए हो? 2 मिनट का ट्यूटोरियल चलना, कूदकर पार करना और निशाना लगाना सिखाता है।"
 
 msgid "Next card (%d/%d)"
-msgstr ""
+msgstr "अगला कार्ड (%d/%d)"
 
 msgid "Next change on %s"
-msgstr ""
+msgstr "अगला बदलाव %s को"
 
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
-msgstr ""
+msgstr "आगे: बॉट्स के ख़िलाफ़ पूरा LAST CALL मैच। कैश उठाओ, ब्लैकआउट से बचो, सुबह 4:00 से पहले निकलो।"
 
 msgid "No"
-msgstr ""
+msgstr "नहीं"
 
 msgid "No action"
-msgstr ""
+msgstr "कोई कार्रवाई नहीं"
 
 msgid "No cards right now."
-msgstr ""
+msgstr "अभी कोई कार्ड नहीं।"
 
 msgid "No date invites right now."
-msgstr ""
+msgstr "अभी कोई डेट इनवाइट नहीं।"
 
 msgid "No messages yet. Say hi to your crew!"
-msgstr ""
+msgstr "अभी कोई मैसेज नहीं। अपनी क्रू को हाय बोलो!"
 
 msgid "No one is waiting to join."
-msgstr ""
+msgstr "कोई जुड़ने का इंतज़ार नहीं कर रहा।"
 
 msgid "No online matches yet."
-msgstr ""
+msgstr "अभी तक कोई ऑनलाइन मैच नहीं।"
 
 msgid "No recent matches as teammates."
-msgstr ""
+msgstr "हाल में साथी बनकर कोई मैच नहीं।"
 
 msgid "No thanks"
-msgstr ""
+msgstr "नहीं, धन्यवाद"
 
 msgid "Nobody new to show right now. Check back later."
-msgstr ""
+msgstr "अभी दिखाने को कोई नया नहीं। बाद में देखें।"
 
 msgid "Not ready"
-msgstr ""
+msgstr "तैयार नहीं"
 
 msgid "Nothing here — your account is in good standing."
-msgstr ""
+msgstr "यहाँ कुछ नहीं — आपका अकाउंट बिल्कुल ठीक है।"
 
 msgid "Nothing new."
-msgstr ""
+msgstr "कुछ नया नहीं।"
 
 msgid "Nothing waiting."
-msgstr ""
+msgstr "कुछ बाकी नहीं।"
 
 msgid "Older matches"
-msgstr ""
+msgstr "पुराने मैच"
 
 msgid "On a date with %s"
-msgstr ""
+msgstr "%s के साथ डेट पर"
 
 msgid "Only real players are shown — bots aren't."
-msgstr ""
+msgstr "सिर्फ़ असली खिलाड़ी दिखते हैं — बॉट नहीं।"
 
 msgid "Only shown from Level 2"
-msgstr ""
+msgstr "लेवल 2 से ही दिखता है"
 
 msgid "Only the two of you can see this."
-msgstr ""
+msgstr "इसे सिर्फ़ आप दोनों देख सकते हैं।"
 
 msgid "Only you can see this. It grows as you play fairly and people vouch for you."
-msgstr ""
+msgstr "इसे सिर्फ़ आप देख सकते हैं। ये ईमानदारी से खेलने और लोगों के वाउच करने से बढ़ता है।"
 
 msgid "Open"
-msgstr ""
+msgstr "खोलें"
 
 msgid "Open for %d:%02d more. Only real players who joined are here."
-msgstr ""
+msgstr "अभी %d:%02d और खुला है। यहाँ सिर्फ़ जुड़े हुए असली खिलाड़ी हैं।"
 
 msgid "Optional (ACC-005)"
 msgstr ""
 
 msgid "Optional — you can change these later"
-msgstr ""
+msgstr "वैकल्पिक — इन्हें बाद में बदल सकते हैं"
 
 msgid "Our reply: "
-msgstr ""
+msgstr "हमारा जवाब: "
 
 msgid "Owned ✓"
-msgstr ""
+msgstr "आपके पास है ✓"
 
 msgid "PLAY"
-msgstr ""
+msgstr "खेलें"
 
 msgid "Party"
 msgstr "पार्टी"
@@ -557,368 +558,368 @@ msgid "People"
 msgstr "लोग"
 
 msgid "People from this match"
-msgstr ""
+msgstr "इस मैच के लोग"
 
 msgid "People open to meet"
-msgstr ""
+msgstr "मिलने के लिए तैयार लोग"
 
 msgid "Phone numbers"
-msgstr ""
+msgstr "फ़ोन नंबर"
 
 msgid "Pick up to 3."
-msgstr ""
+msgstr "3 तक चुनें।"
 
 msgid "Pick what happened."
-msgstr ""
+msgstr "चुनें क्या हुआ।"
 
 msgid "Pick your day, month and year of birth."
-msgstr ""
+msgstr "अपने जन्म का दिन, महीना और साल चुनें।"
 
 msgid "Pick your name"
-msgstr ""
+msgstr "अपना नाम चुनें"
 
 msgid "Play LAST CALL vs bots"
-msgstr ""
+msgstr "बॉट्स के ख़िलाफ़ LAST CALL खेलें"
 
 msgid "Player"
-msgstr ""
+msgstr "खिलाड़ी"
 
 msgid "Please agree to continue."
-msgstr ""
+msgstr "आगे बढ़ने के लिए सहमति दें।"
 
 msgid "Press back again to exit"
-msgstr ""
+msgstr "बाहर जाने के लिए फिर से बैक दबाएँ"
 
 msgid "Privacy"
-msgstr ""
+msgstr "प्राइवेसी"
 
 msgid "Quiet hours every day"
-msgstr ""
+msgstr "रोज़ के शांत घंटे"
 
 msgid "Randomize"
-msgstr ""
+msgstr "कुछ भी चुनें"
 
 msgid "React"
-msgstr ""
+msgstr "रिएक्ट करें"
 
 msgid "Read"
-msgstr ""
+msgstr "पढ़ लिया"
 
 msgid "Read: "
-msgstr ""
+msgstr "पढ़ा: "
 
 msgid "Ready ✓"
-msgstr ""
+msgstr "तैयार ✓"
 
 msgid "Ready-made looks"
-msgstr ""
+msgstr "तैयार लुक"
 
 msgid "Reconnect"
-msgstr ""
+msgstr "फिर से जुड़ें"
 
 msgid "Remove"
-msgstr ""
+msgstr "हटाएँ"
 
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
-msgstr ""
+msgstr "आपकी प्रोफ़ाइल, कनेक्शन और चैट हमेशा के लिए हट जाएँगी। पक्का करने के लिए DELETE लिखें।"
 
 msgid "Reply to the player (they see this)"
-msgstr ""
+msgstr "खिलाड़ी को जवाब (वे इसे देखेंगे)"
 
 msgid "Report"
-msgstr ""
+msgstr "रिपोर्ट"
 
 msgid "Report %s"
-msgstr ""
+msgstr "%s को रिपोर्ट करें"
 
 msgid "Reveal"
-msgstr ""
+msgstr "रिवील"
 
 msgid "Reveal · "
-msgstr ""
+msgstr "रिवील · "
 
 msgid "Reviving %s… %d%%"
-msgstr ""
+msgstr "%s को उठा रहे हैं… %d%%"
 
 msgid "Save"
-msgstr ""
+msgstr "सेव करें"
 
 msgid "Save look"
-msgstr ""
+msgstr "लुक सेव करें"
 
 msgid "Saved."
-msgstr ""
+msgstr "सेव हो गया।"
 
 msgid "Say hi to %s. Be kind — and never share money, OTPs or passwords."
-msgstr ""
+msgstr "%s को हाय बोलें। अच्छे से बात करें — और कभी पैसे, OTP या पासवर्ड शेयर न करें।"
 
 msgid "Seen"
-msgstr ""
+msgstr "देख लिया"
 
 msgid "Send"
-msgstr ""
+msgstr "भेजें"
 
 msgid "Send me news about AFTERHOURS"
-msgstr ""
+msgstr "मुझे AFTERHOURS की ख़बरें भेजें"
 
 msgid "Send to the grievance officer"
-msgstr ""
+msgstr "शिकायत अधिकारी को भेजें"
 
 msgid "Sent. Your reference is %s."
-msgstr ""
+msgstr "भेज दिया। आपका रेफ़रेंस %s है।"
 
 msgid "Share anonymous usage statistics"
-msgstr ""
+msgstr "बिना नाम के इस्तेमाल के आँकड़े शेयर करें"
 
 msgid "Share my number"
-msgstr ""
+msgstr "मेरा नंबर शेयर करें"
 
 msgid "Show more"
-msgstr ""
+msgstr "और दिखाएँ"
 
 msgid "Show performance (FPS, draw calls)"
 msgstr ""
 
 msgid "Show sound directions (gunshots red, footsteps white)"
-msgstr ""
+msgstr "आवाज़ की दिशा दिखाएँ (गोली लाल, कदम सफ़ेद)"
 
 msgid "Skip"
-msgstr ""
+msgstr "छोड़ें"
 
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
-msgstr ""
+msgstr "कोई ऐसी गड़बड़ जो रिपोर्ट में नहीं आती? हमारे शिकायत अधिकारी को बताएँ। आपको रेफ़रेंस नंबर और दिखाई गई तारीख तक जवाब मिलेगा।"
 
 msgid "Start a crew"
-msgstr ""
+msgstr "क्रू शुरू करें"
 
 msgid "Start tutorial"
-msgstr ""
+msgstr "ट्यूटोरियल शुरू करें"
 
 msgid "Stay here"
-msgstr ""
+msgstr "यहीं रहें"
 
 msgid "Step %d of %d"
-msgstr ""
+msgstr "स्टेप %d / %d"
 
 msgid "Store"
 msgstr "स्टोर"
 
 msgid "Store · %d"
-msgstr ""
+msgstr "स्टोर · %d"
 
 msgid "Swap"
-msgstr ""
+msgstr "बदलें"
 
 msgid "Teammate"
-msgstr ""
+msgstr "साथी"
 
 msgid "Thanks for being honest. You can't use the app with this account."
-msgstr ""
+msgstr "सच बताने के लिए धन्यवाद। आप इस अकाउंट से ऐप इस्तेमाल नहीं कर सकते।"
 
 msgid "Thanks — our team will review your report."
-msgstr ""
+msgstr "धन्यवाद — हमारी टीम आपकी रिपोर्ट देखेगी।"
 
 msgid "The match starts when you're both ready."
-msgstr ""
+msgstr "आप दोनों तैयार होंगे तो मैच शुरू होगा।"
 
 msgid "The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed."
-msgstr ""
+msgstr "छत वाला सीन बाद के अपडेट में आएगा। अभी चैट में बारी-बारी से इन कार्ड्स का इस्तेमाल करें। आप कभी भी डेट खत्म कर सकते हैं — कोई वजह बताने की ज़रूरत नहीं।"
 
 msgid "Their first name: %s"
-msgstr ""
+msgstr "उनका पहला नाम: %s"
 
 msgid "Their number: %s"
-msgstr ""
+msgstr "उनका नंबर: %s"
 
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
-msgstr ""
+msgstr "वे आपको ढूँढ, मैसेज, कॉल या रिक्वेस्ट नहीं भेज पाएँगे। उन्हें बताया नहीं जाता।"
 
 msgid "This afterparty has ended. See you next match!"
-msgstr ""
+msgstr "ये आफ़्टरपार्टी खत्म हो गई। अगले मैच में मिलते हैं!"
 
 msgid "This is how other players see you. 3–16 letters, numbers, _ or ."
-msgstr ""
+msgstr "दूसरे खिलाड़ी आपको इसी नाम से देखेंगे। 3–16 अक्षर, अंक, _ या ."
 
 msgid "This player can't be found."
-msgstr ""
+msgstr "ये खिलाड़ी नहीं मिला।"
 
 msgid "Tick the box first: once shared, your number can't be taken back."
-msgstr ""
+msgstr "पहले बॉक्स टिक करें: शेयर करने के बाद आपका नंबर वापस नहीं लिया जा सकता।"
 
 msgid "To reach Level %d:"
-msgstr ""
+msgstr "लेवल %d तक पहुँचने के लिए:"
 
 msgid "Today"
-msgstr ""
+msgstr "आज"
 
 msgid "Today's challenges"
-msgstr ""
+msgstr "आज के चैलेंज"
 
 msgid "Trust & account"
-msgstr ""
+msgstr "भरोसा और अकाउंट"
 
 msgid "Trust Level %d of 5"
-msgstr ""
+msgstr "ट्रस्ट लेवल 5 में से %d"
 
 msgid "Trust and your data"
-msgstr ""
+msgstr "भरोसा और आपका डेटा"
 
 msgid "Tutorial"
-msgstr ""
+msgstr "ट्यूटोरियल"
 
 msgid "Tutorial done"
-msgstr ""
+msgstr "ट्यूटोरियल पूरा"
 
 msgid "Type DELETE (in capitals) to confirm."
-msgstr ""
+msgstr "पक्का करने के लिए DELETE (बड़े अक्षरों में) लिखें।"
 
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
-msgstr ""
+msgstr "30 खिलाड़ियों तक। नाम चुनें (3–20 अक्षर या अंक) और लोग कैसे जुड़ेंगे।"
 
 msgid "Using %s… %.1f s"
-msgstr ""
+msgstr "%s इस्तेमाल हो रहा है… %.1f s"
 
 msgid "Vault key… %.1f / %.0f s%s"
-msgstr ""
+msgstr "वॉल्ट चाबी… %.1f / %.0f s%s"
 
 msgid "Vest %s · Helmet %s · Cash %d"
-msgstr ""
+msgstr "जैकेट %s · हेलमेट %s · कैश %d"
 
 msgid "Vibe: "
-msgstr ""
+msgstr "वाइब: "
 
 msgid "Vibrate when you hit or get hit"
-msgstr ""
+msgstr "लगने या मारने पर वाइब्रेट करें"
 
 msgid "Vouch from %s to %s"
 msgstr ""
 
 msgid "Vouch:"
-msgstr ""
+msgstr "वाउच:"
 
 msgid "Vouched by other players"
-msgstr ""
+msgstr "दूसरे खिलाड़ियों ने वाउच किया"
 
 msgid "WEAPON RACK — stand close and tap PICK UP"
-msgstr ""
+msgstr "हथियार रैक — पास खड़े होकर PICK UP दबाएँ"
 
 msgid "Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)"
-msgstr ""
+msgstr "खिलाड़ियों का इंतज़ार: %d / %d\n%d s में शुरू (खाली जगह बॉट भरेंगे)"
 
 msgid "Waiting for the match report…"
-msgstr ""
+msgstr "मैच रिपोर्ट का इंतज़ार…"
 
 msgid "Waiting for them…"
-msgstr ""
+msgstr "उनका इंतज़ार…"
 
 msgid "Waiting for your partner to join…"
-msgstr ""
+msgstr "पार्टनर के जुड़ने का इंतज़ार…"
 
 msgid "Warn"
-msgstr ""
+msgstr "चेतावनी दें"
 
 msgid "Warning: %s"
-msgstr ""
+msgstr "चेतावनी: %s"
 
 msgid "What happened? (10 to 2,000 characters)"
-msgstr ""
+msgstr "क्या हुआ? (10 से 2,000 अक्षर)"
 
 msgid "What happened? Our team reviews every report. They are not told who reported them."
-msgstr ""
+msgstr "क्या हुआ? हमारी टीम हर रिपोर्ट देखती है। उन्हें नहीं बताया जाता कि किसने रिपोर्ट किया।"
 
 msgid "What happened? The date ends right away, and they won't be told who reported."
-msgstr ""
+msgstr "क्या हुआ? डेट तुरंत खत्म हो जाएगी, और उन्हें नहीं बताया जाएगा कि किसने रिपोर्ट किया।"
 
 msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
-msgstr ""
+msgstr "चालू रहने पर अलर्ट चुपचाप आते हैं और डेट इनवाइट रुके रहते हैं। ये किसी और को नहीं दिखता।"
 
 msgid "Who's here"
-msgstr ""
+msgstr "कौन है यहाँ"
 
 msgid "Why should we take another look?"
-msgstr ""
+msgstr "हम दोबारा क्यों देखें?"
 
 msgid "Yes"
-msgstr ""
+msgstr "हाँ"
 
 msgid "You asked for Level %d — waiting for %s."
-msgstr ""
+msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
 
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
-msgstr ""
+msgstr "आप अपने कनेक्शन और हाल के साथियों को इनवाइट कर सकते हैं। लोगों से मिलने के लिए ऑनलाइन मैच खेलें।"
 
 msgid "You share Level %d: %s"
-msgstr ""
+msgstr "आप लेवल %d शेयर करते हैं: %s"
 
 msgid "You vouched: %s"
-msgstr ""
+msgstr "आपने वाउच किया: %s"
 
 msgid "You vouched: %s ✓"
-msgstr ""
+msgstr "आपने वाउच किया: %s ✓"
 
 msgid "You're in. Welcome!"
-msgstr ""
+msgstr "आप अंदर हैं। स्वागत है!"
 
 msgid "You're ready."
-msgstr ""
+msgstr "आप तैयार हैं।"
 
 msgid "You're teamed up! Head to the lobby for the ready check."
-msgstr ""
+msgstr "आपकी टीम बन गई! तैयारी के लिए लॉबी में जाएँ।"
 
 msgid "Your age"
-msgstr ""
+msgstr "आपकी उम्र"
 
 msgid "Your appeal: %s"
-msgstr ""
+msgstr "आपकी अपील: %s"
 
 msgid "Your data"
-msgstr ""
+msgstr "आपका डेटा"
 
 msgid "Your data (%d KB) is copied — paste it into notes or an e-mail to keep it."
-msgstr ""
+msgstr "आपका डेटा (%d KB) कॉपी हो गया — रखने के लिए इसे नोट्स या ईमेल में पेस्ट करें।"
 
 msgid "Your dates"
-msgstr ""
+msgstr "आपकी डेट"
 
 msgid "Your first name"
-msgstr ""
+msgstr "आपका पहला नाम"
 
 msgid "Your look"
-msgstr ""
+msgstr "आपका लुक"
 
 msgid "Your party"
-msgstr ""
+msgstr "आपकी पार्टी"
 
 msgid "Your player id: "
-msgstr ""
+msgstr "आपकी प्लेयर आईडी: "
 
 msgid "Your story starts here. Play together to fill it."
-msgstr ""
+msgstr "आपकी कहानी यहीं से शुरू होती है। साथ खेलकर इसे भरें।"
 
 msgid "Your trust"
-msgstr ""
+msgstr "आपका भरोसा"
 
 msgid "Your trust, account notices and your data"
-msgstr ""
+msgstr "आपका भरोसा, अकाउंट सूचनाएँ और आपका डेटा"
 
 msgid "a bot partner"
-msgstr ""
+msgstr "एक बॉट पार्टनर"
 
 msgid "due %s"
-msgstr ""
+msgstr "आख़िरी तारीख %s"
 
 msgid "e.g. night_owl"
 msgstr ""
 
 msgid "▼ ENEMY"
-msgstr ""
+msgstr "▼ दुश्मन"
 
 msgid "⚠ Looks like a request for money. Never send money to people you met in the game."
-msgstr ""
+msgstr "⚠ ये पैसे माँगने जैसा लगता है। गेम में मिले लोगों को कभी पैसे न भेजें।"
 
 msgid "⚠ This looks like a request for money or payments. Never send money to people you met in the game."
-msgstr ""
+msgstr "⚠ ये पैसे या पेमेंट माँगने जैसा लगता है। गेम में मिले लोगों को कभी पैसे न भेजें।"
 
 msgid "✓ %s is free"
-msgstr ""
+msgstr "✓ %s उपलब्ध है"
 
