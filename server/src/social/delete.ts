@@ -67,6 +67,7 @@ function socDeleteSocialData(nk: nkruntime.Nakama, me: string): void {
   socWorldHomeForget(nk, me);       // DR-011: free my World slot
   socWorldForget(nk, me);           // SYS-W14: no player id left in World events
   socTimesForget(nk, me);           // DR-012: nor in Times editions
+  socHistoryForget(nk, me);         // DR-024: history records are anonymised
   socCharactersForget(nk, me);      // SYS-W5: every World character and ledger
   mysForget(nk, me);             // SYS-M5/M6: case groups and boards keep no link to the player
   // DR-002 / DR-006: first-launch data and the character record (owned by the player).

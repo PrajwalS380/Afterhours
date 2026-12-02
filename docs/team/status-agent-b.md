@@ -13,6 +13,30 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-024 World history and the hall of fame (Round 12, ₹0 code)
+- **Done** (PR #{n}): `server/src/world/history.ts`.
+  - RPCs: `history_get`, `history_optin {statue?, couple?}`, `history_street_name` (the solving crew's leader, once),
+    and `history_chapter_build` (admins).
+  - The nightly maintenance step `times` also compiles the chapter, the day after the Drift night.
+  - `bounty_claimed` events now carry the paid hunter's id (for the police and bounty-hunter categories; never shown
+    as an id). Account deletion anonymises history.
+- **ACs:**
+  - AC1: a chapter is compiled once, from World events only: the first correct final accusation, point takes,
+    arrests, captures, and (when those events exist) sieges, heists and reporter stories. Top 5 per category, plus
+    season counts for the recap film and the Times.
+  - AC2: the statue lists only solving-crew members who opted in (`history_optin {statue: true}`, default off), with
+    their World look.
+  - AC3: couples (DR-078 partners who both played in the World) show only while both opted in and are still partners.
+  - AC4: banned players (an "all" ban) and players the reader blocked are hidden; deletion replaces the id with
+    "anon" in the record.
+  - AC5: the street name passes `safetyCheck` (strict), 3–30 letters / digits / spaces, no contact details; the
+    default is "<crew> Lane" in the vault's district.
+  - AC6: read-only (no edit RPCs); a chapter record is under 4 KB.
+  - Edge case: a renamed crew shows the name it had then, with today's name beside it.
+- **Tests:** `server/test/world_history.test.js` (9).
+- **Decision proposed (Recommended):** D-182.
+- **For the Lead:** statues and street signs in the city, the hall-of-fame screen and the recap film use `history_get`.
+
 ## 2026-12-02 — DR-023 Final accusation, time-locks and hints (Round 12, ₹0 code)
 - **Done** (PR #{n}): `server/src/mystery/final.ts`.
   - `mystery_vault_open` (servers only): a player opened the final vault; their crew may accuse for 30 minutes.

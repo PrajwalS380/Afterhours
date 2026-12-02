@@ -290,6 +290,8 @@ const SOC_MESSAGES: string[][] = [
   ["Your crew already solved it.", "आपका क्रू इसे पहले ही सुलझा चुका है।", "Aapka crew ise pehle hi suljha chuka hai."],
   ["Your crew has used this week's accusations.", "आपके क्रू ने इस हफ़्ते के आरोप इस्तेमाल कर लिए हैं।", "Aapke crew ne is hafte ke accusations use kar liye hain."],
   ["Your crew has to wait before accusing again.", "आपके क्रू को फिर से आरोप लगाने से पहले रुकना होगा।", "Aapke crew ko phir se accuse karne se pehle rukna hoga."],
+  ["Your crew already named its street.", "आपका क्रू अपनी गली का नाम रख चुका है।", "Aapka crew apni gali ka naam rakh chuka hai."],
+  ["That street name can't be used.", "यह गली का नाम इस्तेमाल नहीं हो सकता।", "Yeh gali ka naam use nahi ho sakta."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
