@@ -109,7 +109,7 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 23 War nights | DR-067 | The Night of Ten Thousand Lamps | Lead | ✅ |
 | | DR-068 | Event calendar, district states and rebuild rights | Agent B | ⏳ |
 | | DR-069 | The Grand Run, the Blackout, the Flood and the Purge | Lead | ✅ |
-| 24 Businesses | DR-070 | Owning a property: fortify, run, defend a raid | Lead | ⏳ |
+| 24 Businesses | DR-070 | Owning a property: fortify it, run it, defend it in a raid | Lead | ✅ |
 | | DR-071 | Business service: staff, upkeep, laundering, audits | Agent B | ⏳ |
 | | DR-072 | Economy monitor: caps, sinks, bankruptcy, market events | Agent B | ⏳ |
 | 25 Press & fame | DR-073 | The newspaper: write, publish, read | Lead | ⏳ |
