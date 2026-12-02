@@ -270,13 +270,20 @@ function rpcDatePrompts(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   if (!d || (d.a !== me && d.b !== me) || d.status === "ended") {
     throw socError("Date not found.", 5);
   }
+  return JSON.stringify({ cards: socDateCards(nk, d, me) });
+}
+
+// The date's cards in one shared order (date_prompts and the date room, B-35): decks open with the reveal level,
+// switched-off cards (D-127) left out.
+function socDateCards(nk: nkruntime.Nakama, d: { [key: string]: any }, me: string): { [key: string]: any }[] {
   const other = d.a === me ? d.b : d.a;
   const level = Math.max(1, socRevealLevel(nk, me, other).level);
   const off = socDateCardsOff(socTuning(nk));   // D-127: a bad card can be switched off without a deploy
   const cards = DATE_CARDS.filter(function (c) { return Number(c[1]) <= level && off.indexOf(String(c[0])) < 0; })
     .map(function (c) { return { id: c[0], deck: c[1], type: c[2], text: c[3] }; });
+  const id = String(d.id);
   cards.sort(function (x, y) { return socHash(id + ":" + x.id, 1000003) - socHash(id + ":" + y.id, 1000003); });
-  return JSON.stringify({ cards: cards });
+  return cards;
 }
 
 // Ends and forgets every date and invite between a and b (account deleted, or connection removed / blocked).

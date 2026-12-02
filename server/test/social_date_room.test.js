@@ -1,0 +1,144 @@
+// B-35: Date Night room: presence, a shared card, server-checked turns, this-or-that revealed together, auto-end.
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const assert = require("assert");
+
+const sandbox = { __now: Date.UTC(2026, 11, 1, 10, 0, 0) };
+vm.createContext(sandbox);
+vm.runInContext("Date.now = function () { return __now; };", sandbox);
+vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "build", "index.js"), "utf8"), sandbox);
+const rpc = {};
+sandbox.InitModule({ env: {}, node: "t" }, { info() {}, warn() {}, error() {} }, {}, {
+  registerRpc: (id, fn) => { rpc[id] = fn; }, registerBeforeAuthenticateDevice: () => {}, registerBeforeUpdateAccount: () => {}, registerBeforeDeleteAccount: () => {}, registerBeforeWriteStorageObjects: () => {}, registerBeforeDeleteStorageObjects: () => {}, registerBeforeAddFriends: () => {}, registerBeforeCreateGroup: () => {}, registerBeforeJoinGroup: () => {}, registerBeforeAddGroupUsers: () => {}, registerRtBefore: () => {}, registerBeforeAuthenticateGoogle: () => {},
+});
+
+const clone = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
+const goValue = (stored) => new Proxy(clone(stored), {
+  get: (t, key) => (typeof key === "string" && t[key] !== null && typeof t[key] === "object" ? clone(t[key]) : t[key]),
+  set: (t, key, v) => { t[key] = clone(v); return true; },
+});
+const store = {};
+const k = (o) => o.collection + "/" + o.userId + "/" + o.key;
+let n = 0;
+let ver = 0;
+const nk = {
+  storageRead: (keys) => keys.filter((x) => store[k(x)]).map((x) => ({
+    collection: x.collection, key: x.key, userId: x.userId, version: store[k(x)].version, value: goValue(store[k(x)].value),
+  })),
+  storageWrite: (objs) => {
+    for (const o of objs) {
+      const cur = store[k(o)];
+      if (o.version === "*" && cur) throw new Error("version check failed");
+      if (o.version && o.version !== "*" && (!cur || cur.version !== o.version)) throw new Error("version check failed");
+    }
+    objs.forEach((o) => { store[k(o)] = { ...clone(o), version: "v" + (++ver) }; });
+  },
+  storageList: () => ({ objects: [] }),
+  storageDelete: (keys) => keys.forEach((x) => { delete store[k(x)]; }),
+  hmacSha256Hash: (input, key) => require("crypto").createHmac("sha256", key).update(input).digest(),
+  base64UrlEncode: (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
+  uuidv4: () => "aaaaaaaa-0000-0000-0000-" + String(++n).padStart(12, "0"),
+  accountUpdateId: () => {},
+};
+const logs = [];
+// B-0: players have passed the account gate (adult + current terms) unless a test stores a different gate.
+const _realRead = nk.storageRead;
+nk.storageRead = (keys) => {
+  const found = _realRead(keys);
+  const versions = vm.runInContext("CONSENT_VERSIONS", sandbox);
+  for (const x of keys) {
+    if (x.collection === "account" && x.key === "gate" && !found.some((f) => f.collection === "account" && f.userId === x.userId)) {
+      const consent = {};
+      for (const d in versions) consent[d] = { version: versions[d], at: 1 };
+      found.push({ collection: "account", key: "gate", userId: x.userId, version: "ready", value: { adult: true, consent } });
+    }
+  }
+  return found;
+};
+const logger = { info: (...a) => logs.push(a), warn: (...a) => logs.push(a), error: (...a) => logs.push(a) };
+const SYS = "00000000-0000-0000-0000-000000000000";
+const u = (i) => "cdcdcdcd-9999-9999-9999-" + String(i).padStart(12, "0");
+const [ADMIN, A, B, C] = [1, 2, 3, 4].map(u);
+const as = (uid) => ({ env: {}, node: "t", userId: uid });
+const call = (name, uid, body) => JSON.parse(rpc[name](as(uid), logger, nk, JSON.stringify(body || {})));
+const later = (ms) => { sandbox.__now += ms; };
+nk.storageWrite([{ collection: "admin", key: "admins", userId: SYS, value: { ids: [ADMIN] }, permissionRead: 0, permissionWrite: 0 }]);
+
+let passed = 0;
+function test(name, fn) { fn(); passed++; console.log("ok   ", name); }
+const DATE = "11111111-2222-3333-4444-555555555555";
+nk.storageWrite([
+  { collection: "social", key: "connections", userId: A, value: { ids: [B], meta: {} } },
+  { collection: "social", key: "connections", userId: B, value: { ids: [A], meta: {} } },
+  { collection: "dates", key: DATE, userId: SYS, value: { id: DATE, a: A, b: B, spot: "rooftop", at: sandbox.__now, status: "scheduled" } },
+]);
+const join = (uid) => call("date_room_join", uid, { date_id: DATE });
+const get = (uid) => call("date_room_get", uid, { date_id: DATE });
+const next = (uid) => call("date_room_next", uid, { date_id: DATE });
+const answer = (uid, choice) => call("date_room_answer", uid, { date_id: DATE, choice });
+
+test("options from this-or-that cards", () => {
+  assert.deepStrictEqual(clone(sandbox.socCardOptions("Chai or coffee?")), ["Chai", "coffee"]);
+  assert.deepStrictEqual(clone(sandbox.socCardOptions("Biryani ya pizza?")), ["Biryani", "pizza"]);
+  assert.deepStrictEqual(clone(sandbox.socCardOptions("Pehle game, phir khana — ya pehle khana?")), ["Pehle game, phir khana", "pehle khana"]);
+  assert.deepStrictEqual(clone(sandbox.socCardOptions("Introvert, extrovert, or depends on the day?")), ["Introvert", "extrovert", "depends on the day"]);
+});
+
+test("both phones see the same card; live once both are here", () => {
+  assert.strictEqual(join(A).state, "waiting");
+  const b = join(B);
+  assert.strictEqual(b.state, "live");
+  assert.deepStrictEqual(get(A).card, b.card, "the same card for both");
+  assert.strictEqual(get(A).turn, "me");
+  assert.strictEqual(get(B).turn, "them");
+  assert.throws(() => call("date_room_get", C, { date_id: DATE }), /Date not found/, "only the two of them");
+});
+
+test("turns are checked by the server", () => {
+  assert.throws(() => next(B), /their turn/);
+  const r = next(A);
+  assert.strictEqual(r.round, 1);
+  assert.strictEqual(r.turn, "them");
+  assert.throws(() => next(A), /their turn/);
+});
+
+test("this-or-that answers stay hidden until both answered", () => {
+  let who = get(A).turn === "me" ? A : B;
+  for (let i = 0; i < 80 && get(A).card.type !== "this_or_that"; i++) { next(who); who = who === A ? B : A; }
+  assert.strictEqual(get(A).card.type, "this_or_that");
+  assert.throws(() => answer(A, 7), /Pick one/);
+  assert.deepStrictEqual(answer(A, 0).answers, { me: 0, them: null });
+  assert.deepStrictEqual(get(B).answers, { me: null, them: "hidden" }, "B can't see A's answer yet");
+  assert.deepStrictEqual(answer(B, 1).answers, { me: 1, them: 0 });
+  assert.deepStrictEqual(get(A).answers, { me: 0, them: 1 }, "revealed to both at the same moment");
+  answer(A, 1);
+  assert.strictEqual(get(A).answers.me, 0, "an answer can't be changed");
+});
+
+test("End date always wins", () => {
+  call("date_end", B, { date_id: DATE });
+  assert.deepStrictEqual([get(A).state, get(A).ended_reason], ["ended", "ended"]);
+  assert.throws(() => next(get(A).turn === "me" ? A : B), /has ended/);
+});
+
+test("an empty room ends after 2 minutes", () => {
+  const D2 = "22222222-3333-4444-5555-666666666666";
+  nk.storageWrite([{ collection: "dates", key: D2, userId: SYS, value: { id: D2, a: A, b: B, spot: "rooftop", at: sandbox.__now, status: "scheduled" } }]);
+  call("date_room_join", A, { date_id: D2 });
+  later(60 * 1000);
+  assert.strictEqual(call("date_room_get", B, { date_id: D2 }).state, "waiting");
+  later(70 * 1000);
+  const r = call("date_room_get", B, { date_id: D2 });
+  assert.deepStrictEqual([r.state, r.ended_reason], ["ended", "empty"]);
+  assert.strictEqual(clone(store["dates/" + SYS + "/" + D2].value).status, "ended", "stored");
+});
+
+test("a block closes the room", () => {
+  const D3 = "33333333-4444-5555-6666-777777777777";
+  nk.storageWrite([{ collection: "dates", key: D3, userId: SYS, value: { id: D3, a: A, b: B, spot: "rooftop", at: sandbox.__now, status: "scheduled" } }]);
+  call("block_player", A, { target: B });
+  assert.throws(() => call("date_room_get", B, { date_id: D3 }), /Date not found/);
+});
+
+console.log("SOCIAL DATE ROOM TESTS done (" + passed + ")");
