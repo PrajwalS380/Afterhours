@@ -169,6 +169,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // B-30: server messages in English, Hindi and Hinglish.
   initializer.registerRpc("language_get", rpcLanguageGet);
   initializer.registerRpc("language_set", rpcLanguageSet);
+  // B-31: visible season ranks and the leaderboard.
+  initializer.registerRpc("rank_get", rpcRankGet);
+  initializer.registerRpc("leaderboard_get", rpcLeaderboardGet);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.

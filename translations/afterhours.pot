@@ -495,6 +495,10 @@ msgstr ""
 msgid "LOOK TEST · done"
 msgstr ""
 
+#: game/ui/social/leaderboard_screen.gd game/ui/social/profile_screen.gd
+msgid "Leaderboard"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "Leave crew"
 msgstr ""
@@ -657,6 +661,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd game/ui/social/dates_screen.gd game/ui/social/party_screen.gd
 msgid "No thanks"
+msgstr ""
+
+#: game/ui/social/leaderboard_screen.gd
+msgid "Nobody has played this season yet."
 msgstr ""
 
 #: game/ui/social/discovery_screen.gd
@@ -865,6 +873,10 @@ msgstr ""
 
 #: game/ui/social/chat_screen.gd
 msgid "Say hi to %s. Be kind — and never share money, OTPs or passwords."
+msgstr ""
+
+#: game/ui/social/profile_screen.gd
+msgid "Season rank: %s · %d RP"
 msgstr ""
 
 #: game/ui/social/chat_screen.gd
@@ -1143,12 +1155,20 @@ msgstr ""
 msgid "You're in. Welcome!"
 msgstr ""
 
+#: game/ui/social/leaderboard_screen.gd
+msgid "You're not on the board yet (play a match, or check Privacy)."
+msgstr ""
+
 #: game/ui/tutorial_guide.gd
 msgid "You're ready."
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "You're teamed up! Head to the lobby for the ready check."
+msgstr ""
+
+#: game/ui/social/leaderboard_screen.gd
+msgid "You: #%d · %s · %d RP"
 msgstr ""
 
 #: game/ui/social/age_gate.gd

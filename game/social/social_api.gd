@@ -476,6 +476,16 @@ func language_set(lang: String) -> Dictionary:
 	return await _rpc("language_set", {"lang": lang})
 
 
+# ---------------------------------------------------------------- Ranks (Agent B's B-31)
+
+func rank_get(user_id := "") -> Dictionary:
+	return await _rpc("rank_get", {"user_id": user_id} if user_id != "" else {})
+
+
+func leaderboard_get() -> Dictionary:
+	return await _rpc("leaderboard_get")
+
+
 # ---------------------------------------------------------------- moderators: grievances (B-23), trust flags (B-29)
 
 func mod_grievances_list(status := "open") -> Dictionary:

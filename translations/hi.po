@@ -374,6 +374,9 @@ msgstr ""
 msgid "LOOK TEST · done"
 msgstr ""
 
+msgid "Leaderboard"
+msgstr ""
+
 msgid "Leave crew"
 msgstr "क्रू छोड़ें"
 
@@ -496,6 +499,9 @@ msgstr "हाल में साथी बनकर कोई मैच नह
 
 msgid "No thanks"
 msgstr "नहीं, धन्यवाद"
+
+msgid "Nobody has played this season yet."
+msgstr ""
 
 msgid "Nobody new to show right now. Check back later."
 msgstr "अभी दिखाने को कोई नया नहीं। बाद में देखें।"
@@ -652,6 +658,9 @@ msgstr "सेव हो गया।"
 
 msgid "Say hi to %s. Be kind — and never share money, OTPs or passwords."
 msgstr "%s को हाय बोलें। अच्छे से बात करें — और कभी पैसे, OTP या पासवर्ड शेयर न करें।"
+
+msgid "Season rank: %s · %d RP"
+msgstr ""
 
 msgid "Seen"
 msgstr "देख लिया"
@@ -860,11 +869,17 @@ msgstr "आपने वाउच किया: %s ✓"
 msgid "You're in. Welcome!"
 msgstr "आप अंदर हैं। स्वागत है!"
 
+msgid "You're not on the board yet (play a match, or check Privacy)."
+msgstr ""
+
 msgid "You're ready."
 msgstr "आप तैयार हैं।"
 
 msgid "You're teamed up! Head to the lobby for the ready check."
 msgstr "आपकी टीम बन गई! तैयारी के लिए लॉबी में जाएँ।"
+
+msgid "You: #%d · %s · %d RP"
+msgstr ""
 
 msgid "Your age"
 msgstr "आपकी उम्र"

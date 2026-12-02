@@ -42,6 +42,7 @@ const PRIVACY_DEFAULTS: { [key: string]: string } = {
   match_history: "connections",
   connection_requests: "played_with",
   chat_filter: "standard",              // SAF-004 / D-44: off | standard | strict, the RECEIVER's choice (B-6)
+  leaderboard: "show",                  // B-31: show | hidden — appear on the season leaderboard
 };
 
 // ---------------------------------------------------------------- usernames (ACC-006)
@@ -259,6 +260,9 @@ function socWithLevel(nk: nkruntime.Nakama, userId: string, out: { [key: string]
   const lv = socLevelFromXp(Number(socRead(nk, userId, "progress").xp || 0), socXpCurve(socTuning(nk))).level;
   out.level = lv;
   out.rank = socRankTitle(lv);
+  const rp = socRankNow(nk, userId, socSeasonId(nk)).rp;   // B-31: the season badge
+  out.rank_tier = socRankTier(rp);
+  out.rank_points = rp;
   return out;
 }
 
@@ -407,13 +411,18 @@ function rpcPrivacySet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
       throw socError("Unknown privacy setting.", 3);
     }
     const value = String(req[field]);
-    const allowed = field === "connection_requests" ? REQUESTS_FROM : field === "chat_filter" ? CHAT_FILTERS : VISIBILITY;
+    const allowed = field === "connection_requests" ? REQUESTS_FROM : field === "chat_filter" ? CHAT_FILTERS :
+      field === "leaderboard" ? ["show", "hidden"] : VISIBILITY;
     if (allowed.indexOf(value) < 0) {
       throw socError("Unknown choice for " + field + ".", 3);
     }
     privacy[field] = value;
   }
   socWrite(nk, me, "privacy", privacy);
+  if (req.leaderboard !== undefined) {
+    const season = socSeasonId(nk);
+    socBoardWrite(nk, season, me, socRankNow(nk, me, season).rp);   // B-31: hide or show me on the leaderboard now
+  }
   return JSON.stringify({ ok: true, privacy: privacy });
 }
 
