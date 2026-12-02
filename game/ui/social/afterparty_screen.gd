@@ -86,7 +86,7 @@ func _render() -> void:
 		UiKit.set_message(_message, "This afterparty has ended. See you next match!", UiKit.MUTED)
 		return
 	var left := maxi(0, int((int(room.get("closes_at", 0)) - int(Time.get_unix_time_from_system() * 1000.0)) / 1000))
-	UiKit.set_message(_message, "Open for %d:%02d more. Only real players who joined are here." % [left / 60, left % 60], UiKit.MUTED)
+	UiKit.set_message(_message, UiKit.t("Open for %d:%02d more. Only real players who joined are here.") % [left / 60, left % 60], UiKit.MUTED)
 	_body.add_child(UiKit.section("React"))
 	var bar := HFlowContainer.new()
 	bar.add_theme_constant_override("h_separation", 8)
@@ -126,7 +126,7 @@ func _person(uid: String, name: String) -> Control:
 	tags.add_theme_constant_override("separation", 6)
 	col.add_child(tags)
 	if vouched.has(uid):
-		tags.add_child(UiKit.label("You vouched: %s" % SocialApi.VOUCH_LABELS[vouched[uid]], 17, UiKit.OK))
+		tags.add_child(UiKit.label(UiKit.t("You vouched: %s") % SocialApi.VOUCH_LABELS[vouched[uid]], 17, UiKit.OK))
 	else:
 		tags.add_child(UiKit.label("Vouch:", 17, UiKit.MUTED))
 		for v in SocialApi.VOUCHES:

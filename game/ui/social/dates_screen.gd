@@ -145,7 +145,7 @@ func _render_room() -> void:
 	_end_bar.add_child(end)
 	_end_bar.add_child(UiKit.button("End & block", 18, func() -> void: await end_date({}, true)))
 	_end_bar.add_child(UiKit.button("End & report", 18, func() -> void: _show_report_choices()))
-	_body.add_child(UiKit.label("On a date with %s" % who, 28, UiKit.NEON))
+	_body.add_child(UiKit.label(UiKit.t("On a date with %s") % who, 28, UiKit.NEON))
 	_body.add_child(UiKit.label("The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed.", 17, UiKit.MUTED))
 	if cards.is_empty():
 		_body.add_child(UiKit.label("No cards right now.", 18, UiKit.MUTED))
@@ -157,7 +157,7 @@ func _render_room() -> void:
 	card.add_child(col)
 	col.add_child(UiKit.label(str(CARD_TYPES.get(str(c.get("type", "")), "Card")), 17, UiKit.CYAN))
 	col.add_child(UiKit.label(str(c.get("text", "")), 26, UiKit.TEXT))
-	_body.add_child(UiKit.button("Next card (%d/%d)" % [card_index % cards.size() + 1, cards.size()], 20, func() -> void:
+	_body.add_child(UiKit.button(UiKit.t("Next card (%d/%d)") % [card_index % cards.size() + 1, cards.size()], 20, func() -> void:
 		card_index += 1
 		_render()))
 
@@ -180,4 +180,4 @@ func end_date(report := {}, block := false) -> void:
 	current = {}
 	await reload()
 	var extra := " and blocked" if block else (" and reported" if not report.is_empty() else "")
-	UiKit.set_message(_message, "Date ended%s. Take care." % extra, UiKit.OK)
+	UiKit.set_message(_message, UiKit.t("Date ended%s. Take care.") % extra, UiKit.OK)

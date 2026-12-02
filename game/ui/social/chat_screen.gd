@@ -47,7 +47,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 8)
 	col.add_child(row)
 	_input = LineEdit.new()
-	_input.placeholder_text = "Message %s" % other_name
+	_input.placeholder_text = UiKit.t("Message %s") % other_name
 	_input.max_length = MAX_LEN
 	_input.custom_minimum_size = Vector2(0, 64)
 	_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -107,7 +107,7 @@ func _render(scroll_to_end := true) -> void:
 	if has_more:
 		_list.add_child(UiKit.button("Load earlier messages", 18, load_earlier))
 	if messages.is_empty():
-		_list.add_child(UiKit.label("Say hi to %s. Be kind — and never share money, OTPs or passwords." % other_name, 19, UiKit.MUTED))
+		_list.add_child(UiKit.label(UiKit.t("Say hi to %s. Be kind — and never share money, OTPs or passwords.") % other_name, 19, UiKit.MUTED))
 	var scam := false
 	var last_mine_at := 0
 	for m in messages:

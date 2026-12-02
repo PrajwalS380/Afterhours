@@ -73,7 +73,7 @@ func _render() -> void:
 	for c in _body.get_children():
 		c.queue_free()
 	var chem: Dictionary = book.get("chemistry", {}) if typeof(book.get("chemistry")) == TYPE_DICTIONARY else {}
-	_body.add_child(UiKit.label("Chemistry %d%% · %d matches · %d extractions together" % [int(chem.get("percent", 0)),
+	_body.add_child(UiKit.label(UiKit.t("Chemistry %d%% · %d matches · %d extractions together") % [int(chem.get("percent", 0)),
 		int(chem.get("matches", 0)), int(chem.get("extractions", 0))], 22, UiKit.NEON))
 	if int(book.get("since", 0)) > 0:
 		_body.add_child(UiKit.label("Connected since " + _day(int(book.since)), 17, UiKit.MUTED))

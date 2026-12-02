@@ -37,10 +37,10 @@ func _ready() -> void:
 	col.add_theme_constant_override("separation", 12)
 	card.add_child(col)
 	if block_only:
-		col.add_child(UiKit.label("Block %s?" % target_name, 28, UiKit.TEXT))
+		col.add_child(UiKit.label(UiKit.t("Block %s?") % target_name, 28, UiKit.TEXT))
 		col.add_child(UiKit.label("They won't be able to find you, message you, call you or send requests. They are not told.", 19, UiKit.MUTED))
 	else:
-		col.add_child(UiKit.label("Report %s" % target_name, 28, UiKit.TEXT))
+		col.add_child(UiKit.label(UiKit.t("Report %s") % target_name, 28, UiKit.TEXT))
 		col.add_child(UiKit.label("What happened? Our team reviews every report. They are not told who reported them.", 18, UiKit.MUTED))
 		var grid := GridContainer.new()
 		grid.columns = 4
@@ -58,13 +58,13 @@ func _ready() -> void:
 			grid.add_child(b)
 		col.add_child(grid)
 		_note = LineEdit.new()
-		_note.placeholder_text = "Anything else we should know? (optional)"
+		_note.placeholder_text = UiKit.t("Anything else we should know? (optional)")
 		_note.max_length = 300
 		_note.custom_minimum_size = Vector2(0, 56)
 		_note.add_theme_font_size_override("font_size", 19)
 		col.add_child(_note)
 		_also_block = CheckButton.new()
-		_also_block.text = "Also block them"
+		_also_block.text = UiKit.t("Also block them")
 		_also_block.button_pressed = true
 		_also_block.add_theme_font_size_override("font_size", 20)
 		col.add_child(_also_block)

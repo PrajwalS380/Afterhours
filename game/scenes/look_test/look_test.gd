@@ -97,12 +97,12 @@ func _measure_tier(t: int) -> Dictionary:
 		if elapsed > WARMUP * (0.25 if quick else 1.0):
 			frames.append(get_process_delta_time() * 1000.0)
 			draws = maxi(draws, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
-		_label.text = "LOOK TEST · %s · driving %d / %d m · %d FPS" % [name, int(dist), int(route_len), Engine.get_frames_per_second()]
+		_label.text = UiKit.t("LOOK TEST · %s · driving %d / %d m · %d FPS") % [name, int(dist), int(route_len), Engine.get_frames_per_second()]
 	for i in VIEWS.size():
 		var v: Array = VIEWS[i]
 		_cam.global_position = v[0]
 		_cam.look_at(v[1])
-		_label.text = "LOOK TEST · %s · viewpoint %d/%d: %s — take a screenshot now" % [name, i + 1, VIEWS.size(), v[2]]
+		_label.text = UiKit.t("LOOK TEST · %s · viewpoint %d/%d: %s — take a screenshot now") % [name, i + 1, VIEWS.size(), v[2]]
 		var hold := 0.0
 		while hold < HOLD * (0.1 if quick else 1.0):
 			await tree.process_frame
@@ -204,7 +204,7 @@ func _show_results() -> void:
 	var text := report()
 	print(text)
 	print("LOOK TEST DONE")
-	_label.text = "LOOK TEST · done"
+	_label.text = UiKit.t("LOOK TEST · done")
 	if quick:
 		get_tree().quit(0 if results.size() == 3 else 1)
 		return
@@ -212,7 +212,7 @@ func _show_results() -> void:
 	box.add_theme_constant_override("separation", 12)
 	_results_box.add_child(box)
 	var title := Label.new()
-	title.text = "Look test results"
+	title.text = UiKit.t("Look test results")
 	title.add_theme_font_size_override("font_size", 30)
 	box.add_child(title)
 	var body := Label.new()
@@ -225,21 +225,21 @@ func _show_results() -> void:
 	row.add_theme_constant_override("separation", 12)
 	box.add_child(row)
 	var copy := Button.new()
-	copy.text = "Copy results"
+	copy.text = UiKit.t("Copy results")
 	copy.custom_minimum_size = Vector2(260, 72)
 	copy.add_theme_font_size_override("font_size", 24)
 	copy.pressed.connect(func() -> void:
 		DisplayServer.clipboard_set(text)
-		copy.text = "Copied ✓")
+		copy.text = UiKit.t("Copied ✓"))
 	row.add_child(copy)
 	var art := Button.new()
-	art.text = "Art corner →"
+	art.text = UiKit.t("Art corner →")
 	art.custom_minimum_size = Vector2(260, 72)
 	art.add_theme_font_size_override("font_size", 24)
 	art.pressed.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/scenes/art_corner/art_corner.tscn"))
 	row.add_child(art)
 	var back := Button.new()
-	back.text = "Back to menu"
+	back.text = UiKit.t("Back to menu")
 	back.custom_minimum_size = Vector2(260, 72)
 	back.add_theme_font_size_override("font_size", 24)
 	back.pressed.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn"))

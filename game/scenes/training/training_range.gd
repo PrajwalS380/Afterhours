@@ -53,7 +53,7 @@ func start_tutorial() -> TutorialGuide:
 
 func _process(_delta: float) -> void:
 	if _hud_label:
-		_hud_label.text = "%d FPS · %.1f m/s · %s%s · %s" % [
+		_hud_label.text = UiKit.t("%d FPS · %.1f m/s · %s%s · %s") % [
 			Engine.get_frames_per_second(), player.horizontal_speed(),
 			PlayerBody.Stance.keys()[player.stance], " · SPRINT" if player.is_sprinting else "",
 			rig.view_name()]
@@ -119,7 +119,7 @@ func _spawn_rack() -> void:
 	for i in gear.size():
 		LootItem.spawn(self, gear[i], SPAWN + Vector3(-7 + (i % 3) * 1.4, 0.0, -1 + int(i / 3) * 1.4), -1, 3.0)
 	var sign := Label3D.new()
-	sign.text = "WEAPON RACK — stand close and tap PICK UP"
+	sign.text = UiKit.t("WEAPON RACK — stand close and tap PICK UP")
 	sign.font_size = 40
 	sign.pixel_size = 0.004
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED

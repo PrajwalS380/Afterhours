@@ -56,10 +56,10 @@ func _physics_process(delta: float) -> void:
 		_starting_gear(body)
 	if player.is_dead():
 		var left := _respawn_left(player)
-		hud.center_message("ELIMINATED — back in %d" % ceili(left) if left > 0.0 else "")
+		hud.center_message(UiKit.t("ELIMINATED — back in %d") % ceili(left) if left > 0.0 else "")
 	else:
 		hud.center_message("")
-	_score_label.text = "Eliminations %d   ·   Deaths %d" % [kills, deaths]
+	_score_label.text = UiKit.t("Eliminations %d   ·   Deaths %d") % [kills, deaths]
 
 
 # ---------------------------------------------------------------- level

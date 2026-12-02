@@ -8,7 +8,7 @@ const SETTINGS_PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false},
 	"audio": {"master_volume": 1.0, "sound_indicators": false},   ## UX-003: arcs showing where sounds come from
-	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false},   ## own look (AvatarRecipe code), also saved to the server profile when online
+	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "language": "en"},   ## own look (AvatarRecipe code), also saved to the server profile when online
 	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}},   ## CBT-010, see HudLayouts
 	"controls": {
 		"look_sensitivity": 1.0, "ads_look_sensitivity": 0.7, "camera_view": "tpp",
@@ -23,6 +23,12 @@ var _path := SETTINGS_PATH
 
 func _ready() -> void:
 	load_from_disk()
+	apply_language()
+
+
+## UI language (UX-007): "en" or "hi". Untranslated text stays in English.
+func apply_language() -> void:
+	TranslationServer.set_locale(str(get_value("profile", "language")))
 
 
 ## Loads settings from `path`. A missing file is normal on first launch.

@@ -34,7 +34,7 @@ func reload() -> void:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		return
 	data = r.data
-	UiKit.set_message(_message, "Coins from challenges today: %d of %d" % [int(data.get("coins_today", 0)), int(data.get("coins_cap", 200))], UiKit.MUTED)
+	UiKit.set_message(_message, UiKit.t("Coins from challenges today: %d of %d") % [int(data.get("coins_today", 0)), int(data.get("coins_cap", 200))], UiKit.MUTED)
 	_render()
 
 
@@ -73,7 +73,7 @@ func _card(c: Dictionary, can_swap: bool) -> Control:
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_child(UiKit.label(line(c), 20, UiKit.OK if c.get("done", false) else UiKit.TEXT))
-	info.add_child(UiKit.label("+%d coins" % int(c.get("coins", 0)), 16, UiKit.WARN))
+	info.add_child(UiKit.label(UiKit.t("+%d coins") % int(c.get("coins", 0)), 16, UiKit.WARN))
 	row.add_child(info)
 	var id := str(c.get("id", ""))
 	if c.get("done", false) and not c.get("claimed", false):
@@ -92,7 +92,7 @@ func claim(id: String) -> void:
 		return
 	balance_changed.emit(int(r.data.get("balance", 0)))
 	await reload()
-	UiKit.set_message(_message, "+%d coins" % int(r.data.get("added", 0)), UiKit.OK)
+	UiKit.set_message(_message, UiKit.t("+%d coins") % int(r.data.get("added", 0)), UiKit.OK)
 
 
 func reroll(id: String) -> void:

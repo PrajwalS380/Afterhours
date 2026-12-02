@@ -50,13 +50,13 @@ func _render() -> void:
 		c.queue_free()
 	var level := int(state.get("level", 1))
 	var mine := int(state.get("mine", 1))
-	_body.add_child(UiKit.label("You share Level %d: %s" % [level, LEVELS[clampi(level, 1, 5)]], 24, UiKit.NEON))
+	_body.add_child(UiKit.label(UiKit.t("You share Level %d: %s") % [level, LEVELS[clampi(level, 1, 5)]], 24, UiKit.NEON))
 	if str(state.get("first_name", "")) != "":
-		_body.add_child(UiKit.label("Their first name: %s" % state.first_name, 20, UiKit.TEXT))
+		_body.add_child(UiKit.label(UiKit.t("Their first name: %s") % state.first_name, 20, UiKit.TEXT))
 	if state.get("theirs_waiting", false):
-		_body.add_child(UiKit.label("%s would like to share more. Pick a higher level below if you're comfortable." % other_name, 18, UiKit.WARN))
+		_body.add_child(UiKit.label(UiKit.t("%s would like to share more. Pick a higher level below if you're comfortable.") % other_name, 18, UiKit.WARN))
 	elif mine > level:
-		_body.add_child(UiKit.label("You asked for Level %d — waiting for %s." % [mine, other_name], 18, UiKit.MUTED))
+		_body.add_child(UiKit.label(UiKit.t("You asked for Level %d — waiting for %s.") % [mine, other_name], 18, UiKit.MUTED))
 	if CAPS.has(str(state.get("capped_by", ""))):
 		_body.add_child(UiKit.label(CAPS[state.capped_by], 17, UiKit.MUTED))
 	_body.add_child(UiKit.section("How much do you want to share?"))
@@ -73,7 +73,7 @@ func _render() -> void:
 	row.add_theme_constant_override("separation", 8)
 	_body.add_child(row)
 	_first = LineEdit.new()
-	_first.placeholder_text = "Only shown from Level 2"
+	_first.placeholder_text = UiKit.t("Only shown from Level 2")
 	_first.max_length = 30
 	_first.custom_minimum_size = Vector2(0, 56)
 	_first.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -88,12 +88,12 @@ func _render_numbers() -> void:
 	if str(state.get("number", "")) != "":
 		var row := HBoxContainer.new()
 		_body.add_child(row)
-		row.add_child(UiKit.label("Their number: %s" % state.number, 20, UiKit.OK))
+		row.add_child(UiKit.label(UiKit.t("Their number: %s") % state.number, 20, UiKit.OK))
 		row.add_child(UiKit.button("Hide it", 18, func() -> void: await hide_number()))
 	if state.get("numbers_asked", false):
 		var row2 := HBoxContainer.new()
 		_body.add_child(row2)
-		row2.add_child(UiKit.label("%s asked to swap numbers." % other_name, 19, UiKit.TEXT))
+		row2.add_child(UiKit.label(UiKit.t("%s asked to swap numbers.") % other_name, 19, UiKit.TEXT))
 		row2.add_child(UiKit.button("Yes", 18, func() -> void: await respond_numbers(true)))
 		row2.add_child(UiKit.button("No", 18, func() -> void: await respond_numbers(false)))
 	else:
@@ -105,7 +105,7 @@ func _render_numbers() -> void:
 	_number.custom_minimum_size = Vector2(0, 56)
 	_body.add_child(_number)
 	_confirm = CheckBox.new()
-	_confirm.text = "I understand my number can't be taken back once shared."
+	_confirm.text = UiKit.t("I understand my number can't be taken back once shared.")
 	_confirm.add_theme_font_size_override("font_size", 18)
 	_body.add_child(_confirm)
 	_body.add_child(UiKit.button("Share my number", 19, func() -> void: await share_number(_number.text, _confirm.button_pressed)))
