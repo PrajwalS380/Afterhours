@@ -29,6 +29,9 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
+msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
+msgstr ""
+
 msgid "%s asked to swap numbers."
 msgstr "%s नंबर बदलना चाहते हैं।"
 
@@ -194,6 +197,12 @@ msgstr "आज चैलेंज से कॉइन: %d में से %d"
 msgid "Confirm %d"
 msgstr "पक्का करें %d"
 
+msgid "Confirm cheat: permanent match ban + device ban"
+msgstr ""
+
+msgid "Confirmed. %d device(s) banned."
+msgstr ""
+
 msgid "Connect"
 msgstr "कनेक्ट करें"
 
@@ -327,6 +336,9 @@ msgid "Everything that's yours: profile, settings, connections, your messages, m
 msgstr "जो कुछ आपका है: प्रोफ़ाइल, सेटिंग, कनेक्शन, आपके मैसेज, मैच और कॉइन। दिन में एक बार।"
 
 msgid "Evidence board"
+msgstr ""
+
+msgid "False flag (no action)"
 msgstr ""
 
 msgid "Featured today"
@@ -1015,6 +1027,9 @@ msgstr "आपका भरोसा, अकाउंट सूचनाएँ �
 
 msgid "a bot partner"
 msgstr "एक बॉट पार्टनर"
+
+msgid "about %s"
+msgstr ""
 
 msgid "due %s"
 msgstr "आख़िरी तारीख %s"

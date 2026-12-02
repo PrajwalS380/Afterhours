@@ -35,6 +35,10 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
+#: game/ui/social/mod_tools_screen.gd
+msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "%s asked to swap numbers."
 msgstr ""
@@ -255,6 +259,14 @@ msgstr ""
 msgid "Confirm %d"
 msgstr ""
 
+#: game/ui/social/mod_tools_screen.gd
+msgid "Confirm cheat: permanent match ban + device ban"
+msgstr ""
+
+#: game/ui/social/mod_tools_screen.gd
+msgid "Confirmed. %d device(s) banned."
+msgstr ""
+
 #: game/ui/social/discovery_screen.gd game/ui/social/player_card.gd
 msgid "Connect"
 msgstr ""
@@ -433,6 +445,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Evidence board"
+msgstr ""
+
+#: game/ui/social/mod_tools_screen.gd
+msgid "False flag (no action)"
 msgstr ""
 
 #: game/ui/social/store_screen.gd
@@ -1349,6 +1365,10 @@ msgstr ""
 
 #: game/ui/social/match_history_screen.gd
 msgid "a bot partner"
+msgstr ""
+
+#: game/ui/social/mod_tools_screen.gd
+msgid "about %s"
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
