@@ -292,6 +292,12 @@ const SOC_MESSAGES: string[][] = [
   ["Your crew has to wait before accusing again.", "आपके क्रू को फिर से आरोप लगाने से पहले रुकना होगा।", "Aapke crew ko phir se accuse karne se pehle rukna hoga."],
   ["Your crew already named its street.", "आपका क्रू अपनी गली का नाम रख चुका है।", "Aapka crew apni gali ka naam rakh chuka hai."],
   ["That street name can't be used.", "यह गली का नाम इस्तेमाल नहीं हो सकता।", "Yeh gali ka naam use nahi ho sakta."],
+  ["You can't declare war on this crew right now.", "आप अभी इस क्रू से जंग नहीं छेड़ सकते।", "Aap abhi is crew se jung nahi chhed sakte."],
+  ["There's nothing in the city that backs up that cause.", "शहर में ऐसा कुछ नहीं है जो इस वजह को सही ठहराए।", "Shehar mein aisa kuch nahi hai jo is wajah ko sahi thehraye."],
+  ["That apology can't be used.", "यह माफ़ीनामा इस्तेमाल नहीं हो सकता।", "Yeh maafinama use nahi ho sakta."],
+  ["This war isn't open for talks.", "यह जंग अभी बातचीत के लिए खुली नहीं है।", "Yeh jung abhi baatcheet ke liye khuli nahi hai."],
+  ["These terms can't be carried out any more.", "ये शर्तें अब पूरी नहीं की जा सकतीं।", "Yeh shartein ab poori nahi ki ja saktin."],
+  ["City protection isn't available for this war.", "इस जंग के लिए शहर की सुरक्षा उपलब्ध नहीं है।", "Is jung ke liye shehar ki suraksha available nahi hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

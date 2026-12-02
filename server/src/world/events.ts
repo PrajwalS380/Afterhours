@@ -31,6 +31,10 @@ const RECAP_TEXTS: { [type: string]: { [lang: string]: string } } = {
   final_right: { en: "{crew} solved the Great Mystery!", hi: "{crew} ने बड़ा रहस्य सुलझा लिया!", hinglish: "{crew} ne Great Mystery suljha li!" },
   final_second: { en: "{crew} solved it too, just after.", hi: "{crew} ने भी इसे सुलझाया, ठीक बाद में।", hinglish: "{crew} ne bhi ise suljhaya, theek baad mein." },
   drift_set: { en: "The Drift is coming. Watch the date.", hi: "ड्रिफ़्ट आ रहा है। तारीख़ देखते रहो।", hinglish: "Drift aa raha hai. Date dekhte raho." },
+  war_declared: { en: "{crew} declared war on {other}.", hi: "{crew} ने {other} के ख़िलाफ़ जंग छेड़ी।", hinglish: "{crew} ne {other} ke khilaaf jung chhedi." },
+  war_active: { en: "The war between {crew} and {other} has begun.", hi: "{crew} और {other} की जंग शुरू हो गई।", hinglish: "{crew} aur {other} ki jung shuru ho gayi." },
+  war_ended: { en: "The war between {crew} and {other} is over.", hi: "{crew} और {other} की जंग ख़त्म हुई।", hinglish: "{crew} aur {other} ki jung khatam hui." },
+  point_handed: { en: "{point} was handed over in a treaty.", hi: "संधि में {point} सौंप दिया गया।", hinglish: "Treaty mein {point} saunp diya gaya." },
   heat_down: { en: "{crew}'s Heat cooled down.", hi: "{crew} की हीट कम हुई।", hinglish: "{crew} ki Heat kam hui." },
 };
 const RECAP_WEIGHT: { [type: string]: number } = { turf: 3, turf_take: 3, turf_lost: 2, clue: 2, heat: 1, final_accusation: 6, drift_scheduled: 8 };
@@ -65,6 +69,8 @@ function wldEventText(nk: nkruntime.Nakama, e: { [key: string]: any }, lang: str
   if (e.type === "turf") { key = Number(d.delta) >= 0 ? "turf_gain" : "turf_loss"; }
   else if (e.type === "clue") { key = d.crew ? "clue" : "clue_lost"; }
   else if (e.type === "turf_take") { key = "point_taken"; }
+  else if (e.type === "turf_transfer") { key = "point_handed"; }
+  else if (e.type === "war_state") { key = d.to === "declared" ? "war_declared" : d.to === "active" ? "war_active" : d.to === "ended" ? "war_ended" : ""; }
   else if (e.type === "final_accusation") { key = d.correct ? (d.first ? "final_right" : "final_second") : "final_wrong"; }
   else if (e.type === "drift_scheduled" || (e.type === "drift_changed" && d.status === "scheduled")) { key = "drift_set"; }
   else if (e.type === "turf_lost") { key = "point_lost"; }
@@ -74,7 +80,8 @@ function wldEventText(nk: nkruntime.Nakama, e: { [key: string]: any }, lang: str
   }
   const l = MYS_LANGS.indexOf(lang) >= 0 ? lang : "en";
   const text = RECAP_TEXTS[key][l].replace("{crew}", d.crew ? wldCrewName(nk, String(d.crew), names) : "")
-    .replace("{district}", String(d.district || "")).replace("{point}", String(d.name || d.point || ""));
+    .replace("{district}", String(d.district || "")).replace("{point}", String(d.name || d.point || ""))
+    .replace("{other}", d.other ? wldCrewName(nk, String(d.other), names) : "");
   return { key: key, text: text };
 }
 
