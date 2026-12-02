@@ -13,6 +13,27 @@ Template:
 
 ---
 
+## 2026-12-02 — SYS-W5 Character persistence (Round 12, ₹0 code)
+- **Done** (PR #{n}): `server/src/world/character.ts`.
+  - `character_create {world_id}`.
+  - `character_get {world_id, user_id?}`: your own full record, or a public card.
+  - `character_look_set {world_id}`.
+  - `character_settings_set {world_id, settings: {show_reputation}}`.
+  - `character_ledger {world_id, before?}`.
+  - In `match_result`, each player may carry `world_char: {money, gear_add, gear_remove, reputation}`, alongside the
+    report's `world` block (`world_id`).
+- **ACs:**
+  - AC1: one per World per account (create-only write).
+  - AC2: every money and gear change has a ledger row with its source.
+  - AC3: the client can only set the look (from validated appearance) and one setting.
+  - AC4: deletion removes every character and ledger; a ban (matchmaking or all) hides the public card.
+  - AC5: World money never touches coins or the wallet (a test checks the file); no RPC sells or converts it.
+  - Edge cases: a missing character is ignored and logged; retried reports count once (match id + character).
+- **Tests:** `server/test/world_characters.test.js` (6).
+- **Decision proposed (Recommended):** D-171.
+- **For the Lead:** game servers: put `world_char` on each player in the World match report (gear and money from the
+  authoritative match only).
+
 ## 2026-12-02 — SYS-W14 World event log and recaps (Round 12, ₹0 code)
 - **Done** (PR #{n}): `server/src/world/events.ts`. SYS-W1's events now carry the full shape `{eventId, worldId, night,
   at, type, actors, data, visibility}`.
