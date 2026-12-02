@@ -185,6 +185,13 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("date_room_get", rpcDateRoomGet);
   initializer.registerRpc("date_room_next", rpcDateRoomNext);
   initializer.registerRpc("date_room_answer", rpcDateRoomAnswer);
+  // B-34: voice-call signalling (offer, answer, ICE; the audio is phone to phone).
+  initializer.registerRpc("call_start", rpcCallStart);
+  initializer.registerRpc("call_answer", rpcCallAnswer);
+  initializer.registerRpc("call_decline", rpcCallDecline);
+  initializer.registerRpc("call_ice", rpcCallIce);
+  initializer.registerRpc("call_get", rpcCallGet);
+  initializer.registerRpc("call_hangup", rpcCallHangup);
   // Players can't change username / display name / avatar URL / location through Nakama's own account API.
   initializer.registerBeforeUpdateAccount(beforeUpdateAccountSocial);
   // B-5: Nakama's own account deletion runs the social cleanup first.
