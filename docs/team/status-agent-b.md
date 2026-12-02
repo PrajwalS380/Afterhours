@@ -14,7 +14,7 @@ Template:
 ---
 
 ## 2026-12-02 — DR-078 Partner safety + DR-077 Partner status, vault, shared memories (Round 12, P0 safety)
-- **Done** (PR #234): `server/src/social/partners.ts` (the story's path), plus hooks in `profile.ts` (public partner) and
+- **Done** (PR #235): `server/src/social/partners.ts` (the story's path), plus hooks in `profile.ts` (public partner) and
   `delete.ts`.
 - **RPCs:** `partner_request`, `partner_requests`, `partner_respond`, `partner_get`, `partner_public`,
   `partner_vault_deposit` / `_withdraw` / `_approve`, `partner_memory_add` / `_keep`, `partner_memories_restore`,
