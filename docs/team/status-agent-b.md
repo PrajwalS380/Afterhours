@@ -13,6 +13,28 @@ Template:
 
 ---
 
+## 2026-12-02 — SAF-016 Cheat flags into moderation, server side (Round 9)
+- **Done** (PR #{n}): `server/src/social/cheat_flags.ts`.
+  - `cheat_flag {match_id, token, ticket, flags: [{kind: movement | fire_rate | aim_snap, value, limit, ping_ms, at_s}]}`:
+    game servers only.
+  - `mod_cheat_confirm {report_id, reason}`: moderators.
+  - `socDeviceBanned(nk, deviceId)`: for your sign-in hook.
+- **Rules:**
+  - AC2/AC3: one moderation item per player and match (`category: "cheat"`), holding `match_data.flags` and
+    `max_ping_ms`, visible in `mod_reports_list`. At most 50 flags; high priority when 2+ kinds appear. Never an
+    automatic ban.
+  - AC4: confirming means a permanent `matchmaking` ban, and every device on the account (`accountGetId().devices`)
+    goes on `device_bans` as an HMAC with the server's secret. Logged. A false flag closes with `mod_report_resolve
+    {outcome: "no_action"}`.
+  - Lag: thresholds are the game server's (they should allow for ping); the ping is kept for the reviewer.
+- **Tests** (`server/test/social_cheat_flags.test.js`, 5 tests).
+- **Decision proposed (Recommended):** D-167.
+- **For the Lead:**
+  1. `game/net/server_match.gd` / `lag_compensation.gd`: detect and send `cheat_flag` (AC1 authority is yours; the sim
+     with injected cheating inputs too).
+  2. `beforeAuthenticateDevice`: refuse when `socDeviceBanned(nk, deviceId)` (and DR-005's `socDeviceLockUntil`).
+  3. The moderator console: a "confirm cheat" button calling `mod_cheat_confirm`.
+
 ## 2026-12-02 — ACC-008 Account protection, server side (Round 9)
 - **Done** (PR #{n}): `server/src/social/account_security.ts`.
   - `integrity_nonce` → `{nonce, expires}`.
