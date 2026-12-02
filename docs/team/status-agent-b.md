@@ -13,6 +13,30 @@ Template:
 
 ---
 
+## 2026-12-02 — B-34 Voice-call signalling, groundwork (Round 10)
+- **Done** (PR #231), server only: `server/src/social/calls.ts`. The audio side is Lead work.
+  - `call_start {to, offer}` → `{call_id, ice_servers: [{urls}], ring_s: 30}`.
+  - `call_answer {call_id, answer}` → `{ok}`.
+  - `call_decline {call_id}` → `{ok}` (the caller sees "no_answer").
+  - `call_ice {call_id, candidate}` → `{ok}` (up to 50 per side, 1,000 characters each).
+  - `call_get {call_id, since?}` → `{call_id, state: ringing | live | ended, from_me, offer?, answer?, ice, next, ended_reason?}`.
+  - `call_hangup {call_id}` → `{ok}`.
+  - New notification type `call_incoming` (data `{call_id}`).
+- **Rules:**
+  - Connections at Reveal Level 2+ only.
+  - No calls across blocks or "calls" bans, or during do-not-disturb, quiet hours or per-contact "no calls"; all of
+    these answer "They can't take a call right now."
+  - One call at a time, 20 starts an hour.
+  - Blocking, and "I feel unsafe" (B-36), end a live call at once.
+  - Ended calls are deleted after an hour (new `maintenance_run` step `calls`).
+- **Remote config:** `stun_urls` (default: free public STUN).
+- **Tests** (`server/test/social_calls.test.js`).
+- **Decision proposed (Recommended):** D-144.
+- **Owner question (safety and cost):** with STUN only, the two phones connect directly, so each can learn the other's
+  IP address, which can hint at a city. A TURN relay hides it but costs money; a self-hosted coturn on the free Oracle
+  server costs ₹0 but needs setup. Please decide before calls open to players.
+- **For the Lead:** the WebRTC audio side in the app, polling `call_get` about once a second while ringing or live.
+
 ## 2026-12-02 — B-35 Date Night session state (Round 10)
 - **Done** (PR #226), server side: `server/src/social/date_room.ts`.
   - `date_room_join {date_id}`: "I'm here", also a heartbeat every few seconds.

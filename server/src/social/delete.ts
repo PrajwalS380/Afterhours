@@ -50,6 +50,7 @@ function socDeleteSocialData(nk: nkruntime.Nakama, me: string): void {
   socGrievancesForget(nk, me);   // B-23: keep complaint records, drop the link to the player
   socBetaForget(nk, me);         // B-26: unused personal invite codes stop working
   socTrustFlagsForget(nk, me);   // B-29: the moderators' list forgets this player
+  socCallsForget(nk, me);        // B-34: any live call ends
 
   // 2. Release the username without keeping the link to this player.
   const name = String(socRead(nk, me, "profile").username || "");
