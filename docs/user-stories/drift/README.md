@@ -76,9 +76,9 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 12 Late / return | DR-034 | "While you were gone" and the guided Crossing | Lead | ✅ |
 | | DR-035 | Catch-up XP, newcomer protection and re-gear | Agent B | ⏳ |
 | | DR-036 | Mentorship | Agent B | ⏳ |
-| 13 Ashfall Rift | DR-037 | Lava, gas and eruptions | Lead | ⏳ |
+| 13 Ashfall Rift | DR-037 | Lava, gas and eruptions: the Ashfall Rift | Lead | ✅ |
 | | DR-038 | Truces and difficulty that scales | Agent B | ⏳ |
-| | DR-039 | Syndicate squads with real tactics | Lead | ⏳ |
+| | DR-039 | Syndicate squads with real tactics | Lead | ✅ |
 | 14 Port Verona | DR-040 | Boats and canal combat | Lead | ⏳ |
 | | DR-041 | Family reputation and the hidden faction choice | Agent B | ⏳ |
 | | DR-042 | New clue types: art, music, family trees, tides | Agent B | ⏳ |
