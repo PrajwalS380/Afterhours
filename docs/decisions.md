@@ -334,3 +334,4 @@ Status key:
 - 2026-12-01 — Step 1.1: D-32 confirmed (TPP + FPP), D-33 opened (TPP/FPP fairness in matches), T-19 delegated (shared gameplay rules, 30 Hz).
 - 2026-12-01 — D-31 recommended: live dev server postponed (Oracle declined debit card); Stage 0 exit verified in CI.
 - 2026-12-01 — D-29 confirmed (owner's iQOO Neo9 Pro, Android 16). D-20 mid-range/budget phone requirement recommended. D-30 revisit point noted.
+- 2026-12-02 — Story review (`docs/user-stories/REVIEW-2026-12.md`): owner asked to confirm D-50, D-51, D-52, D-63 before Stage A build.
