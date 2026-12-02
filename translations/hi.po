@@ -14,14 +14,32 @@ msgstr ""
 msgid "%d FPS · %.1f m/s · %s%s · %s"
 msgstr ""
 
+msgid "%d attempts left"
+msgstr ""
+
+msgid "%d clues"
+msgstr ""
+
 msgid "%d dmg · %s · %.0f m%s"
+msgstr ""
+
+msgid "%d of %d clues"
+msgstr ""
+
+msgid "%d of %d right. Not solved yet."
 msgstr ""
 
 msgid "%s asked to swap numbers."
 msgstr "%s नंबर बदलना चाहते हैं।"
 
+msgid "%s wants to accuse:"
+msgstr ""
+
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
 msgstr "%s और ज़्यादा शेयर करना चाहते हैं। अगर आप सहज हैं तो नीचे ऊँचा लेवल चुनें।"
+
+msgid "%s · secured by %s"
+msgstr ""
 
 msgid "%s · with:"
 msgstr "%s · साथ में:"
@@ -68,6 +86,9 @@ msgstr "जब आप दोनों हाँ कह दें, तब आप 
 msgid "Afterparty"
 msgstr "आफ़्टरपार्टी"
 
+msgid "Agree"
+msgstr ""
+
 msgid "Alerts"
 msgstr "अलर्ट"
 
@@ -100,6 +121,9 @@ msgstr "नंबर बदलने के लिए पूछें"
 
 msgid "At least 3 characters."
 msgstr "कम से कम 3 अक्षर।"
+
+msgid "Back"
+msgstr ""
 
 msgid "Back to menu"
 msgstr "मेन्यू पर वापस"
@@ -155,7 +179,13 @@ msgstr "लें"
 msgid "Claimed: "
 msgstr "लिया गया: "
 
+msgid "Closed: no attempts left"
+msgstr ""
+
 msgid "Clues secured this match: %d of 5 · taken from rivals: %d"
+msgstr ""
+
+msgid "Clues you never found"
 msgstr ""
 
 msgid "Coins from challenges today: %d of %d"
@@ -296,6 +326,9 @@ msgstr "इवेंट"
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr "जो कुछ आपका है: प्रोफ़ाइल, सेटिंग, कनेक्शन, आपके मैसेज, मैच और कॉइन। दिन में एक बार।"
 
+msgid "Evidence board"
+msgstr ""
+
 msgid "Featured today"
 msgstr "आज ख़ास"
 
@@ -394,6 +427,9 @@ msgstr "पार्टी छोड़ें"
 
 msgid "Lift it"
 msgstr "हटा दें"
+
+msgid "Link two cards"
+msgstr ""
 
 msgid "Load earlier messages"
 msgstr "पुराने मैसेज देखें"
@@ -494,6 +530,9 @@ msgstr "अभी कोई कार्ड नहीं।"
 msgid "No date invites right now."
 msgstr "अभी कोई डेट इनवाइट नहीं।"
 
+msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
+msgstr ""
+
 msgid "No messages yet. Say hi to your crew!"
 msgstr "अभी कोई मैसेज नहीं। अपनी क्रू को हाय बोलो!"
 
@@ -518,6 +557,9 @@ msgstr "अभी दिखाने को कोई नया नहीं। 
 msgid "Not ready"
 msgstr "तैयार नहीं"
 
+msgid "Not yet"
+msgstr ""
+
 msgid "Nothing here — your account is in good standing."
 msgstr "यहाँ कुछ नहीं — आपका अकाउंट बिल्कुल ठीक है।"
 
@@ -526,6 +568,9 @@ msgstr "कुछ नया नहीं।"
 
 msgid "Nothing waiting."
 msgstr "कुछ बाकी नहीं।"
+
+msgid "Now tap the second card."
+msgstr ""
 
 msgid "Older matches"
 msgstr "पुराने मैच"
@@ -581,6 +626,9 @@ msgstr "मिलने के लिए तैयार लोग"
 msgid "Phone numbers"
 msgstr "फ़ोन नंबर"
 
+msgid "Pick one answer in every row first."
+msgstr ""
+
 msgid "Pick up to 3."
 msgstr "3 तक चुनें।"
 
@@ -592,6 +640,9 @@ msgstr "अपने जन्म का दिन, महीना और स�
 
 msgid "Pick your name"
 msgstr "अपना नाम चुनें"
+
+msgid "Pin note"
+msgstr ""
 
 msgid "Play LAST CALL vs bots"
 msgstr "बॉट्स के ख़िलाफ़ LAST CALL खेलें"
@@ -607,6 +658,12 @@ msgstr "बाहर जाने के लिए फिर से बैक �
 
 msgid "Privacy"
 msgstr "प्राइवेसी"
+
+msgid "Propose accusation"
+msgstr ""
+
+msgid "Proposed. Your group has 2 minutes to agree."
+msgstr ""
 
 msgid "Quiet hours every day"
 msgstr "रोज़ के शांत घंटे"
@@ -634,6 +691,9 @@ msgstr "फिर से जुड़ें"
 
 msgid "Remove"
 msgstr "हटाएँ"
+
+msgid "Remove line: %s"
+msgstr ""
 
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
 msgstr "आपकी प्रोफ़ाइल, कनेक्शन और चैट हमेशा के लिए हट जाएँगी। पक्का करने के लिए DELETE लिखें।"
@@ -710,6 +770,15 @@ msgstr "आवाज़ की दिशा दिखाएँ (गोली ल
 msgid "Skip"
 msgstr "छोड़ें"
 
+msgid "Solved"
+msgstr ""
+
+msgid "Solved! You named all %d."
+msgstr ""
+
+msgid "Someone"
+msgstr ""
+
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr "कोई ऐसी गड़बड़ जो रिपोर्ट में नहीं आती? हमारे शिकायत अधिकारी को बताएँ। आपको रेफ़रेंस नंबर और दिखाई गई तारीख तक जवाब मिलेगा।"
 
@@ -731,8 +800,14 @@ msgstr "स्टोर"
 msgid "Store · %d"
 msgstr "स्टोर · %d"
 
+msgid "Suspect sheet"
+msgstr ""
+
 msgid "Swap"
 msgstr "बदलें"
+
+msgid "Tap the first card."
+msgstr ""
 
 msgid "Teammate"
 msgstr "साथी"
@@ -854,6 +929,9 @@ msgstr "क्या हुआ? हमारी टीम हर रिपोर
 msgid "What happened? The date ends right away, and they won't be told who reported."
 msgstr "क्या हुआ? डेट तुरंत खत्म हो जाएगी, और उन्हें नहीं बताया जाएगा कि किसने रिपोर्ट किया।"
 
+msgid "What links these two?"
+msgstr ""
+
 msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
 msgstr "चालू रहने पर अलर्ट चुपचाप आते हैं और डेट इनवाइट रुके रहते हैं। ये किसी और को नहीं दिखता।"
 
@@ -862,6 +940,9 @@ msgstr "कौन है यहाँ"
 
 msgid "Why should we take another look?"
 msgstr "हम दोबारा क्यों देखें?"
+
+msgid "Write a note (group only)"
+msgstr ""
 
 msgid "Yes"
 msgstr "हाँ"
@@ -939,6 +1020,18 @@ msgid "due %s"
 msgstr "आख़िरी तारीख %s"
 
 msgid "e.g. night_owl"
+msgstr ""
+
+msgid "former member"
+msgstr ""
+
+msgid "next try after your next Clue Hunt match"
+msgstr ""
+
+msgid "next try in a moment"
+msgstr ""
+
+msgid "strike"
 msgstr ""
 
 msgid "▼ ENEMY"
