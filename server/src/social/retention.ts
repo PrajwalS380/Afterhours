@@ -17,10 +17,11 @@
 //                  7…90): their first-launch data (DR-002) AND their Nakama guest account.
 //   8. calls:      ended calls after an hour (B-34).
 //   9. world_events: World events older than 90 days, after they are counted into a daily summary (SYS-W14).
+//  10. times: builds each World's Kalapur Times after the Prime Night and deletes editions over 30 days old (DR-012).
 // Never touched here: reports, bans, appeals, the audit log, grievances, safety metrics, account deletion
 // tombstones — they follow their own periods (D-109, D-119, D-133).
 
-const RET_STEPS = ["social", "chat", "dates", "analytics", "servers", "afterparty", "guests", "calls", "world_events"];
+const RET_STEPS = ["social", "chat", "dates", "analytics", "servers", "afterparty", "guests", "calls", "world_events", "times"];
 const RET_PAGE = 100;
 
 function socRetentionRules(tuning: { [key: string]: any }): { chatMs: number; notifyMs: number; analyticsMs: number; guestMs: number } {
@@ -75,7 +76,7 @@ function socRetainSocial(key: string, v: { [key: string]: any }, now: number, ru
 function socRetainPage(nk: nkruntime.Nakama, step: string, cursor: string, now: number,
                        rules: { [key: string]: number }): { cursor: string; checked: number; changed: number; deleted: number } {
   const coll = step === "social" ? SOC : step === "chat" ? CHAT : step === "dates" ? DATES : step === "analytics" ? ANALYTICS :
-    step === "servers" ? SERVERS : step === "guests" ? INTRO : step === "calls" ? CALLS : step === "world_events" ? WORLD_EVENTS : AFTERPARTY;
+    step === "servers" ? SERVERS : step === "guests" ? INTRO : step === "calls" ? CALLS : step === "world_events" ? WORLD_EVENTS : step === "times" ? WORLDS : AFTERPARTY;
   const owner = step === "social" || step === "guests" ? undefined : SYSTEM_USER;   // every player's objects
   const listed: { objects?: nkruntime.StorageObject[]; cursor?: string } = nk.storageList(owner, coll, RET_PAGE, cursor || undefined);
   const objects = listed.objects || [];
@@ -129,6 +130,10 @@ function socRetainPage(nk: nkruntime.Nakama, step: string, cursor: string, now: 
     } else if (step === "world_events") {
       if (socRetainWorldEvent(nk, o, now)) {
         del();                                     // SYS-W14: 90 days in detail, then only the daily summary
+      }
+    } else if (step === "times") {
+      if (wldTimesBuild(nk, o.key, now)) {          // DR-012: one Times edition per World per day; old ones go
+        changed++;
       }
     } else if (step === "calls") {
       const c = socCallNow(v, now);
