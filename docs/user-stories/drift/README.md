@@ -127,7 +127,7 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 29 League | DR-085 | League ruleset matches and referee tools | Lead | ✅ |
 | | DR-086 | Ladders, ratings and qualifiers | Agent B | ⏳ |
 | | DR-087 | Heist Race and Mystery Race | Lead | ✅ |
-| 30 Legend | DR-088 | The Last Job | Lead | ⏳ |
+| 30 Legend | DR-088 | The Last Job | Lead | ✅ |
 | | DR-089 | Houses, dossiers and apprentices | Agent B | ⏳ |
 | | DR-090 | Iron Worlds and retired legends as mentors | Agent B | ⏳ |
 
