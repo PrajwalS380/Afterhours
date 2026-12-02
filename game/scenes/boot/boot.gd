@@ -52,6 +52,7 @@ const MODES := [
 	["online", "LAST CALL · Online", "Duos with real players · 12 players · extract before 4:00 AM"],
 	["bots", "LAST CALL · vs bots", "The full match against bots — no server needed"],
 	["clue_hunt", "Clue Hunt · Online", "Duos race for one case's 5 clues · get out with them to decode"],
+	["case_files", "Case Files", "Short cases against bots: find the clues, then work out who did it"],
 	["clue_hunt_bots", "Clue Hunt · vs bots", "Race bot duos for the case's 5 clues and get out with them"],
 	["practice", "Bot Practice", "Short fights against bots to warm up"],
 	["training", "Training Range", "Try weapons, movement and controls"],
@@ -567,10 +568,24 @@ func play() -> void:
 		"clue_hunt": _on_online_pressed(false, "clue_hunt")
 		"practice": get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn")
 		"training": get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
+		"case_files": open_case_files()
 		"clue_hunt_bots":
 			load("res://game/modes/last_call/last_call.gd").mode_next = "clue_hunt"
 			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
 		_: get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
+
+
+## Case Files (SYS-M7): pick or continue a case, then play it against bots.
+func open_case_files() -> CaseFilesScreen:
+	var cf := CaseFilesScreen.new()
+	add_child(cf)
+	cf.closed.connect(cf.queue_free)
+	cf.play_requested.connect(func(c: Dictionary) -> void:
+		var LastCallScene := load("res://game/modes/last_call/last_call.gd")
+		LastCallScene.mode_next = "case_file"
+		LastCallScene.case_next = c
+		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
+	return cf
 
 
 func set_mode(id: String) -> void:

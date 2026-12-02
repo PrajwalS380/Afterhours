@@ -11,6 +11,7 @@ extends LastCallRules
 signal clue_picked(body: PlayerBody, clue: Dictionary, stolen: bool)
 signal clue_secured(body: PlayerBody, clue: Dictionary)
 
+var mode_name := "clue_hunt"          ## "case_file" for Case Files (SYS-M7): same rules, bot crews, shorter
 var drops: Array = []                 ## [{clueId, kind, spawnTag}] from the case; empty = ClueHuntConfig.OFFLINE_DROPS
 var search_areas: Array = []          ## [{clue_id, pos, radius}] what phones may show
 var clue_events: Array = []           ## [{type: "clue_secured", clue_id, team, seat_name, time}] for the match report
@@ -219,7 +220,7 @@ func _extra_results(r: Dictionary) -> void:
 		by_team[e.team] = int(by_team.get(e.team, 0)) + 1
 	for row in r.teams:
 		row["clues"] = int(by_team.get(row.team, 0))
-	r["mode"] = "clue_hunt"
+	r["mode"] = mode_name
 	r["clue_events"] = clue_events.duplicate(true)
 	r["clues_secured"] = clue_events.size()
 	r["clue_steals"] = steals

@@ -8,6 +8,12 @@ msgstr ""
 msgid "   ·   %d clue(s) secured"
 msgstr ""
 
+msgid " · %d waiting to send"
+msgstr ""
+
+msgid " · closed"
+msgstr ""
+
 msgid "$ COURIER"
 msgstr ""
 
@@ -37,6 +43,9 @@ msgstr ""
 
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
 msgstr "%s और ज़्यादा शेयर करना चाहते हैं। अगर आप सहज हैं तो नीचे ऊँचा लेवल चुनें।"
+
+msgid "%s · %d of %d clues found"
+msgstr ""
 
 msgid "%s · secured by %s"
 msgstr ""
@@ -160,6 +169,9 @@ msgstr "%s को वापस बुला रहे हैं… %.1f s"
 
 msgid "Cancel"
 msgstr "रद्द करें"
+
+msgid "Case Files"
+msgstr ""
 
 msgid "Challenges"
 msgstr "चैलेंज"
@@ -506,6 +518,9 @@ msgstr "मेरा वाइब (3 तक)"
 msgid "NO POWER — get out of this sector"
 msgstr "बिजली नहीं — इस इलाके से निकलो"
 
+msgid "New case"
+msgstr ""
+
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr "नए हो? 2 मिनट का ट्यूटोरियल चलना, कूदकर पार करना और निशाना लगाना सिखाता है।"
 
@@ -572,11 +587,17 @@ msgstr "कुछ बाकी नहीं।"
 msgid "Now tap the second card."
 msgstr ""
 
+msgid "Offline: you can play the cases already on this phone."
+msgstr ""
+
 msgid "Older matches"
 msgstr "पुराने मैच"
 
 msgid "On a date with %s"
 msgstr "%s के साथ डेट पर"
+
+msgid "On this phone"
+msgstr ""
 
 msgid "Only real players are shown — bots aren't."
 msgstr "सिर्फ़ असली खिलाड़ी दिखते हैं — बॉट नहीं।"
@@ -642,6 +663,9 @@ msgid "Pick your name"
 msgstr "अपना नाम चुनें"
 
 msgid "Pin note"
+msgstr ""
+
+msgid "Play"
 msgstr ""
 
 msgid "Play LAST CALL vs bots"
@@ -758,6 +782,9 @@ msgstr "बिना नाम के इस्तेमाल के आँक�
 msgid "Share my number"
 msgstr "मेरा नंबर शेयर करें"
 
+msgid "Short cases against bots. Find the clues, get out with them, then work out who did it."
+msgstr ""
+
 msgid "Show more"
 msgstr "और दिखाएँ"
 
@@ -781,6 +808,9 @@ msgstr ""
 
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr "कोई ऐसी गड़बड़ जो रिपोर्ट में नहीं आती? हमारे शिकायत अधिकारी को बताएँ। आपको रेफ़रेंस नंबर और दिखाई गई तारीख तक जवाब मिलेगा।"
+
+msgid "Start (solo)"
+msgstr ""
 
 msgid "Start a crew"
 msgstr "क्रू शुरू करें"
@@ -823,6 +853,9 @@ msgstr "आप दोनों तैयार होंगे तो मैच 
 
 msgid "The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed."
 msgstr "छत वाला सीन बाद के अपडेट में आएगा। अभी चैट में बारी-बारी से इन कार्ड्स का इस्तेमाल करें। आप कभी भी डेट खत्म कर सकते हैं — कोई वजह बताने की ज़रूरत नहीं।"
+
+msgid "The server sent a case this app can't read."
+msgstr ""
 
 msgid "Their first name: %s"
 msgstr "उनका पहला नाम: %s"
@@ -953,6 +986,9 @@ msgstr "आपने लेवल %d माँगा — %s का इंतज�
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
 msgstr "आप अपने कनेक्शन और हाल के साथियों को इनवाइट कर सकते हैं। लोगों से मिलने के लिए ऑनलाइन मैच खेलें।"
 
+msgid "You got out with %d clue(s). Open Case Files → Evidence board to work out who did it."
+msgstr ""
+
 msgid "You share Level %d: %s"
 msgstr "आप लेवल %d शेयर करते हैं: %s"
 
@@ -966,6 +1002,9 @@ msgid "You're in. Welcome!"
 msgstr "आप अंदर हैं। स्वागत है!"
 
 msgid "You're not on the board yet (play a match, or check Privacy)."
+msgstr ""
+
+msgid "You're offline. Your clues will be sent when you're back online."
 msgstr ""
 
 msgid "You're ready."

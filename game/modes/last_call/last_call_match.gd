@@ -15,7 +15,8 @@ var bot_difficulty_max := 0.5
 var with_environment := true        ## night sky + moon (clients); a headless server doesn't need it
 ## seat index (team * 2 + seat) → display name, for seats played by humans. Every other seat is a bot.
 var human_seats := {0: "You"}
-## "last_call" or "clue_hunt" (SYS-M4). Clue Hunt is LAST CALL plus evidence: same map, cuts and extractions.
+## "last_call", "clue_hunt" (SYS-M4) or "case_file" (SYS-M7: Clue Hunt rules against bot crews, 12 minutes).
+## Clue Hunt is LAST CALL plus evidence: same map, cuts and extractions.
 var mode := "last_call"
 ## Clue Hunt: the case's clue drops from Nakama ([{clueId, kind, spawnTag}]); empty = offline stand-ins.
 var clue_drops: Array = []
@@ -43,9 +44,12 @@ func setup(seed_value: int) -> void:
 		var thrower := b
 		b.threw.connect(func(kind: String, pos: Vector3, vel: Vector3) -> void: throwables.throw(kind, pos, vel, thrower))
 	_spawn_loot()
-	if mode == "clue_hunt":
+	if mode == "clue_hunt" or mode == "case_file":
 		var ch := ClueHuntRules.new()
-		ch.drops = clue_drops
+		ch.drops = ClueHuntRules.clean_drops(clue_drops) if not clue_drops.is_empty() else []
+		ch.mode_name = mode
+		if mode == "case_file":
+			ch.duration = ClueHuntConfig.CASE_FILE_DURATION
 		rules = ch
 	else:
 		rules = LastCallRules.new()

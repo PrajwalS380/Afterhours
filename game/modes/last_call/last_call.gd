@@ -14,6 +14,9 @@ const PING_TIME := 12.0
 ## "last_call" or "clue_hunt" (SYS-M4). Set before adding to the tree; the menu sets mode_next.
 @export var mode := "last_call"
 static var mode_next := ""
+## Case Files (SYS-M7): the cached case to play (CaseFileStore); set with mode_next = "case_file".
+static var case_next: Dictionary = {}
+var case_file: Dictionary = {}
 
 ## Set by the menu just before opening this scene for an online match (connection already open).
 static var online_next := false
@@ -50,7 +53,8 @@ var partner_brain: BotBrain
 
 func _ready() -> void:
 	EventBus.back_requested.connect(_on_back)
-	LiveOps.track("match_start", {"mode": "last_call" if online_next else ("clue_hunt_bots" if mode_next == "clue_hunt" else "bot_practice")})
+	LiveOps.track("match_start", {"mode": "last_call" if online_next else ({"clue_hunt": "clue_hunt_bots", "case_file": "case_file"}
+		.get(mode_next, "bot_practice"))})
 	if online_next:
 		online_next = false
 		online = true
@@ -61,8 +65,15 @@ func _ready() -> void:
 	if mode_next != "":
 		mode = mode_next
 		mode_next = ""
+	if mode == "case_file":
+		case_file = case_next
+		case_next = {}
+		if not CaseFileStore.valid_case(case_file):
+			mode = "clue_hunt"   # no case: play the stand-in clues instead of failing
 	game = LastCallMatch.new()
 	game.mode = mode
+	if mode == "case_file":
+		game.clue_drops = case_file.clues
 	game.bot_difficulty_min = bot_difficulty_min
 	game.bot_difficulty_max = bot_difficulty_max
 	add_child(game)
@@ -319,6 +330,8 @@ func _on_match_ended(results: Dictionary) -> void:
 	_results = ResultsScreen.new()
 	_results.show_people = online and BackendService.status == BackendService.Status.CONNECTED
 	_layer.add_child(_results)
+	if mode == "case_file":
+		_save_case_clues(results)
 	_results.show_results(results, "You")
 	if online:
 		_show_match_progress()
@@ -337,9 +350,24 @@ func _on_match_ended(results: Dictionary) -> void:
 		if online:
 			_to_menu()
 		else:
-			mode_next = mode   # same mode again (Clue Hunt stays Clue Hunt)
+			mode_next = mode   # same mode again (Clue Hunt stays Clue Hunt; a Case File replays the same case)
+			if mode == "case_file":
+				case_next = case_file
 			get_tree().reload_current_scene.call_deferred())
 	_results.back_to_menu.connect(_to_menu)
+
+
+## Case Files: the clues my duo got out with go to the phone's cache, then to Nakama when online (SYS-M7 AC6).
+func _save_case_clues(results: Dictionary) -> void:
+	var mine := []
+	for e in results.get("clue_events", []):
+		if int(e.get("team", -1)) == player.team:
+			mine.append(str(e.clue_id))
+	results["case_file_found"] = mine.size()
+	var store := CaseFileStore.new()
+	store.add_secured(str(case_file.case_id), mine)
+	if BackendService.status == BackendService.Status.CONNECTED:
+		store.sync(str(case_file.case_id), SocialApi.new())
 
 
 var _progress_before := {}
