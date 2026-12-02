@@ -38,7 +38,7 @@ Block, mute, report (from profile, chat, call, Afterparty, in-match), Do Not Dis
 - Login with Google; no phone number at signup.
 - Selfie checks: store the result (pass/fail, age estimate band), not the raw selfie, beyond what the provider needs.
 - Precise location never collected; region only.
-- Retention: chats kept while the connection exists; reports and evidence kept for a defined period; account deletion removes personal data except what the law requires.
+- Retention (D-109, D-138): chats kept while the connection exists and at most 180 days; read notifications 30 days; reports and evidence kept 180 days after the account is deleted (longer only if the law requires); account deletion removes personal data except what the law requires.
 - Privacy policy, terms, community guidelines written before closed beta.
 
 ## India-specific (verify with counsel)

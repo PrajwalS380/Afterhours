@@ -3,6 +3,19 @@
 set -e
 DB="nakama:${POSTGRES_PASSWORD}@postgres:5432/nakama"
 
+# Google sign-in (B-27, D-137): only with our OAuth client IDs set, or Nakama would accept Google tokens made for
+# any app. Refuse to start in that unsafe combination rather than run it.
+GOOGLE_FLAGS=""
+if [ "${AH_ALLOW_GOOGLE_AUTH:-false}" = "true" ]; then
+  if [ -z "${GOOGLE_CLIENT_IDS:-}" ]; then
+    echo "AH_ALLOW_GOOGLE_AUTH=true needs GOOGLE_CLIENT_IDS (see docs/ops/google-signin.md). Not starting." >&2
+    exit 1
+  fi
+  for id in $(echo "$GOOGLE_CLIENT_IDS" | tr ',' ' '); do
+    GOOGLE_FLAGS="$GOOGLE_FLAGS --google_auth.client_ids $id"
+  done
+fi
+
 /nakama/nakama migrate up --database.address "$DB"
 
 exec /nakama/nakama --config /nakama/data/config.yml \
@@ -20,4 +33,6 @@ exec /nakama/nakama --config /nakama/data/config.yml \
   --runtime.env "GAME_SERVER_TOKEN=$GAME_SERVER_TOKEN" \
   --runtime.env "MATCH_HUMANS=${MATCH_HUMANS:-2}" \
   --runtime.env "AH_ADMIN_IDS=${AH_ADMIN_IDS:-}" \
-  --runtime.env "MM_SOLO_WAIT_S=${MM_SOLO_WAIT_S:-20}"
+  --runtime.env "AH_ALLOW_GOOGLE_AUTH=${AH_ALLOW_GOOGLE_AUTH:-false}" \
+  --runtime.env "MM_SOLO_WAIT_S=${MM_SOLO_WAIT_S:-20}" \
+  $GOOGLE_FLAGS
