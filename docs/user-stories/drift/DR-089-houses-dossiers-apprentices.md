@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 30 — Your legend | Agent B | B–C | P2 | World event log W14, DR-088, DR-090 | D-98 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** Houses and dossiers can ship in Stage B; the Last Job (DR-088) and Iron Worlds (DR-090) build on them in Stage C.
+
 > Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
 > it reviews and refines it (Round 6), then builds it.
 

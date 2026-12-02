@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 5 — Finding your crew | Lead | A | P0 | DR-013 (planning table), crews and crew chat (built), notifications (DR-012 rules), DR-020 (lives) | D-69, D-48, D-94 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Stage A cut:** the plan and role call work without lives (DR-020) and without push notifications (DR-012); roles are the match roles (scout, carrier, cover). Both links become active in Stage B.
+
 ## Story
 As a **crew leader or officer**, I want **to pin tonight's plan with a target and roles at the planning table, and have
 members see "the crew needs you tonight: driver"**, so that **everyone knows what we're doing and why their role

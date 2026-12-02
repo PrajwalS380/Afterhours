@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 24 — Businesses | Agent B | B | P1 | economy.ts, DR-071, DR-030, backups (T-42) | D-90 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** the monitor starts on one island in Stage B; caravans and island trade (DR-030) join it in Stage C.
+
 > Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
 > it reviews and refines it (Round 6), then builds it.
 

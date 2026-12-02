@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 8 — Great Mystery endgame | Agent B | B–C | P0 | Mystery builder M1/M2, M6 answer checking, World service W1, DR-022 | D-51, D-72 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** this story builds the accusation and scheduling the Drift night (DR-022, Stage C) will use; DR-022 is a consumer, not a prerequisite.
+
 > Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
 > it reviews and refines it (Round 6), then builds it.
 

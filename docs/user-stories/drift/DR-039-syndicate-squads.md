@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 13 — The Ashfall Rift | Lead | C (first squads) → D (Rift scale) | P0 | BotBrain (built, T-21), DR-038 (truces, difficulty), match servers (built) | D-77, D-94, T-21 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Order note:** first squads (Stage C) work without truces; DR-038 truces and scaling are added in Stage D.
+
 ## Story
 As a **player in the Rift**, I want **the Syndicate's own elite squads to hunt us with real tactics (flanking,
 suppression, snipers) and drop Syndicate tech and clues**, so that **the story's villain finally fights back, and rival

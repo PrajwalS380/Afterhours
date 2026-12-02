@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 6 — The crew's first big night | Lead | A (match type) → B (police players, Heat, World) | P0 | DR-015 (plan), DR-017 (Heat), DR-018 (crew bank), match servers (built), BotBrain (built), vehicles W12 (Stage B; Stage A uses rooftops/boat) | D-70, D-65, D-93, D-94 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Stage A cut:** the heist match runs without Heat (DR-017); police are bots. Heat, police players and the World come in Stage B.
+
 ## Story
 As a **crew going on our first big job together**, I want **a match in stages (approach, breach, hold the vault,
 escape) where our plan changes the mission, the police arrive and rival crews can hijack our loot**, so that **we feel

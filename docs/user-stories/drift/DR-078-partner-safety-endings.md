@@ -4,6 +4,8 @@
 |---|---|---|---|---|---|
 | 26 — Relationships over months | Agent B | B | P0 | DR-077, safety.ts, moderation.ts, DR-036 patterns | D-92 |
 
+> **Review 2026-12** (`../REVIEW-2026-12.md` §4.3): **Safety first:** this P0 safety story does **not** wait for mentors (DR-036, Stage C). Its rules stand alone; it only reuses DR-036 patterns once they exist.
+
 > Drafted by the Lead from Agent B's brief so that all 90 stories exist (owner request, D-99). **Agent B owns this story**:
 > it reviews and refines it (Round 6), then builds it.
 
