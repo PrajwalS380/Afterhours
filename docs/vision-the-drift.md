@@ -1308,6 +1308,46 @@ happening, and every hour has a reason to stay or to come back.
 | Players farm the Last Run caches | Cache locations are seeded and capped per crew per night |
 | A night's event breaks (bug) | Moderators/admins can cancel an event; affected players get the night's base reward |
 
+#### Step 17 — full depth: example, numbers, counter-play, build slice
+
+**A night, played (example)**
+1. 8:02 PM: Riya logs in. The radio says a Syndicate shipment lands somewhere on the Docks at midnight, and the bounty
+   on the Lotus crew's leader is high. Her crew's briefing: grab two contracts, scout the Docks, be in position at 11:50.
+2. 9:10 PM: a contract (escort a hacker to a server room) turns into a fight when a rival crew tries the same job.
+3. Midnight: the clock-tower bell. The shipment lands at a seeded pier; three crews and the police converge.
+4. 1:30 AM (peak): her crew holds the crates for 4 minutes while their driver moves them. Heat ×2.
+5. 3:00 AM, the Last Run: a courier van breaks for the bridge with Syndicate cash; they chase it on bikes.
+6. 3:17 AM: LAST CALL. They extract with the cash. 4 AM night report: +₹-coins, Heat 3★, 1 clue, 2 new contacts.
+
+**First tuning numbers (starting values, tuned by sims)**
+| Item | Start value |
+|---|---|
+| Real length of one city night | 120 min (World seed 90–150) |
+| Prime Night | 8–10 PM IST daily |
+| Midnight event warning | 2 min before, location revealed 30 s before |
+| Peak-hour reward / Heat multiplier | ×1.5 / ×2 |
+| Last Run caches | 6–10 per city, max 2 per crew |
+| Contracts on the board | 3 per player per night, 5–15 min each |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| A big crew camps the midnight event spot | The spot is revealed late; several events per big city; police reinforcements at peak |
+| Logging in only for the Last Run | Last Run caches need a key earned earlier that night |
+| Farming contracts solo all night | Contracts scale down after 3; crew jobs pay more |
+
+**Progression**
+- Each night gives **night XP** for your lives (roles), reputation, money and clues; streak-free (no punishment for skipping).
+- Night titles: "Midnight Raider", "Courier Hunter", "Clean Night" (no Heat).
+
+**Failure & recovery**
+- Downed and taken out → hospital or jail (Step 21) for a short time; the crew can break you out.
+- A bad night still gives base XP and the night report; nothing permanent is lost except carried loot.
+
+**First buildable slice (Stage B, needs W1/W2)**
+- The night clock and phase table on the existing Harbour map; one midnight event (the shipment); the Last Run caches;
+  the night report. Tested by a full-night sim (like `last_call_sim.tscn`) at ×60 speed.
+
 ### Step 18 — Crew wars: from street fight to 100-player siege (D-84, Open)
 
 **Goal:** real, planned team warfare with **causes, rules and endings**, not only random shooting. A war is a
@@ -1376,6 +1416,46 @@ story with a beginning, a middle and a peace treaty.
 | A siege server crashes | The siege pauses and resumes at the next scheduled slot with the saved score |
 | Players switch sides mid-war | Allowed once, with a reputation hit; never during a siege match |
 | A crew splits during a war | Its war score splits by members; the war continues with the larger part |
+
+#### Step 18 — full depth: example, numbers, counter-play, build slice
+
+**A war, played (example)**
+1. The Lotus crew raids the Iron Tigers' supply truck. The Tigers declare war; the board shows the cause.
+2. 24 hours of preparation: the Tigers hire 6 mercenaries, the Lotus crew ally with one crew and fortify the Docks HQ.
+3. Night 1: street fights at the border; the Tigers steal a vault key (objective +20).
+4. Night 2: the Lotus crew cut the Tigers' supply line (objective +15) and arrest-capture a Tiger officer.
+5. Night 3: **siege of the Lotus HQ**: 70 players, breach charges, smoke, a field hospital in the warehouse.
+6. The Tigers take the vault. Treaty: the Lotus crew pay ₹-coins and give up one Docks control point.
+
+**First tuning numbers**
+| Item | Start value |
+|---|---|
+| Preparation time | 24 real hours |
+| Max crews per side | 3 (+ mercenaries, max 25% of the side) |
+| War score to win | 100 points |
+| Objectives | Vault 30 · leader capture 20 · supply line 15 · control point 10 per night · kills 0 |
+| War fatigue | upkeep +10% per night |
+| Forced talks | after 7 nights |
+| Siege size | up to 100 players at launch; 150+ after load tests |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| Zerg (bring everyone) | Max 3 crews per side; bigger sides pay more upkeep; objectives need small teams too |
+| Turtling in the HQ | Supply lines run outside; an HQ with no supplies loses defences each night |
+| Declaring then not showing up | No-shows lose score each night |
+
+**Progression**
+- War titles ("Breacher", "Iron Wall", "Peacemaker"), crew reputation, turf, money from treaties.
+- Mercenaries build a public reliability rating.
+
+**Failure & recovery**
+- The losing crew keeps its name, members and HQ (damaged); the treaty takes resources, never the crew itself.
+- **Revenge cooldown:** the loser can't re-declare on the same crew for 7 days (stops endless loops); allies can.
+
+**First buildable slice (Stage B)**
+- The war board, declaration and score on Nakama; a 2-crew war on the Harbour map with control points and the vault
+  objective; a 40-player siege tested with bots in `bot_sim.tscn`.
 
 ### Step 19 — The Heist: a multi-night job (D-85, Open)
 
@@ -1448,6 +1528,47 @@ consequences**. Every role matters, including non-fighters.
 | Players leak plans to the police for money | That's gameplay (the Insider, Step 22); leaks are logged for the story |
 | Bot-filled heists farm money | Bot shares are zero; payouts need a minimum number of humans |
 
+#### Step 19 — full depth: example, numbers, counter-play, build slice
+
+**A heist, played (example)**
+1. A tip from a contact: the Glass Towers vault gets a cash delivery on Friday's night.
+2. Scouting night 1: the hacker photographs a guard's keycard; the driver tests three getaway routes.
+3. Scouting night 2: the inside person (disguised as a cleaner) maps the camera blind spots; one camera is new.
+4. The plan: **smart** (fake delivery van) with a loud fallback.
+5. The job: inside in 4 minutes; the twist: a second vault lock with a timer. 90 seconds of loud. Silent alarm.
+6. Getaway: the police arrive at minute 3; the driver takes the tunnel route; a rival crew ambushes at the exit and
+   gets one bag. Two bags reach the safehouse. Laundering through their garage takes 2 nights.
+
+**First tuning numbers**
+| Item | Start value |
+|---|---|
+| Scouting | 1–3 nights, 4–8 findings per heist |
+| Job length | 15–25 min |
+| Police response (silent alarm) | 3 min at peak, 5 min otherwise; Commissioner budget ±1 min |
+| Loot bag weight | each bag −10% move speed |
+| Laundering rate | 20% of dirty money per night per business |
+| Cooldown on the same target | 7 nights; security level +1 after each robbery |
+| Min humans for payout | 3 |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| Always loud | Loud = faster police and evidence; the vault drill takes long enough for police to arrive |
+| Same quiet route every time | Guard routes and cameras are seeded per heist and change after each job |
+| Hitting the heisters at the getaway | Escort cars, decoy bags, split routes |
+
+**Progression**
+- Heist titles ("Ghost": no alarm; "Smooth": no evidence), crew reputation, money, rare blueprints, contacts.
+- The hacker life ranks up through harder security puzzles.
+
+**Failure & recovery**
+- A failed heist: arrests (Step 20), loot lost, but the scouting findings stay valid for one more try.
+- A crew member caught can stay quiet or take a plea deal (Step 20); either way the crew can lawyer up.
+
+**First buildable slice (Stage B)**
+- One heist building on the Harbour map (a port customs vault): two approaches (quiet, loud), guard routes, a silent
+  alarm, one twist, the getaway, dirty money. A heist solvability checker in CI; bots run the loud path in the sim.
+
 ### Step 20 — Law and order: police careers, investigations and courts (D-86, Open)
 
 **Goal:** being a cop is a **full, respected game**, not "the other team". Crimes leave evidence, police solve cases, and
@@ -1519,6 +1640,48 @@ a **real trial** decides the result. Players are judges, lawyers and juries.
 | Fake witness statements | Players can lie (it's a game); lawyers can challenge them; perjury found → reputation hit |
 | Language barrier in court | Hinglish/Hindi/English quick phrases for every trial step |
 
+#### Step 20 — full depth: example, numbers, counter-play, build slice
+
+**A case, played (example)**
+1. Inspector Arjun (a player) arrives at the customs vault 4 minutes after the alarm. Shell casings, a dropped glove,
+   a camera clip of a van with a partial plate.
+2. He gets a warrant (an NPC judge, the evidence score is high enough) and checks the garage that owns the van type.
+3. The glove matches a known member of the Lotus crew. Arrest at 2 AM after a car chase.
+4. The suspect asks for a lawyer: Neha, a lawyer player with 14 wins. She finds that the garage search happened
+   **before** the warrant time; that evidence is struck out.
+5. Trial: 5 random jurors. The camera clip and the glove remain. Guilty, 3-to-2.
+6. Sentence: a fine + 25 minutes of jail (Step 21). The crew's Heat resets; Arjun's case record grows.
+
+**First tuning numbers**
+| Item | Start value |
+|---|---|
+| Evidence needed for a warrant | score 40 / 100 |
+| Evidence needed for trial | score 60 / 100 |
+| Trial length | 10–15 min (each phase timed) |
+| Jury | 5 players, no crew/friend link, Trust Level ≥ 2 |
+| Arrest cooldown on the same player | 2 city nights unless new crime |
+| Bail | 2× the fine |
+| Police starting rank tools | cuffs, taser, radio, patrol car |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| Criminals wear gloves and masks always | Masks and gloves raise suspicion with NPC witnesses; cameras catch vehicles |
+| Police pile up weak arrests | Weak cases lose in court and cost police reputation |
+| A crew packs juries with alts | Jury pool excludes connected and new accounts; alt detection (B-29) |
+
+**Progression**
+- Police ranks: Constable → Head Constable → Sub-Inspector → Inspector → Detective → (elected) Commissioner.
+- Lawyers rank by win record; judges by fairness ratings.
+
+**Failure & recovery**
+- A lost case doesn't end a police career; repeated weak cases lower the rank's tools until new training.
+- A wrongly convicted player can **appeal** once with new evidence.
+
+**First buildable slice (Stage B)**
+- Evidence objects at heist and crime scenes; warrant RPC; an NPC-judge verdict from the evidence score; the police
+  life with arrest and cuffs. Player courtroom comes in the second slice.
+
 ### Step 21 — Jail, escape and redemption (D-87, Open)
 
 **Goal:** losing in court must **hurt in the story** but **never lock a real person out** of their evening.
@@ -1584,6 +1747,45 @@ Jail is a short, interesting place with its own play: the yard, deals, escapes, 
 | Server restart while jailed | The timer is saved; you resume in your cell |
 | Real-time sentence long and the player logs off | Time counts offline; they wake up released at the next login |
 | Two crews plan rescues at once | Both can try; chaos is gameplay; the prison goes into lockdown after the first breach |
+
+#### Step 21 — full depth: example, numbers, counter-play, build slice
+
+**A sentence, played (example)**
+1. Kabir gets 25 minutes. He arrives in the Kalapur Central yard: an NPC gang controls the workshop.
+2. He takes a workshop job (cuts 5 minutes) and learns from the library that the old laundry has a drain tunnel.
+3. A yard fight (fists only) with a rival crew's member, which earns him respect with the NPC gang.
+4. His crew outside plans a breakout: a fake ambulance at the gate while Kabir opens the drain from inside.
+5. The guards' shift changes early (a seeded twist); two players get caught, Kabir gets out through the tunnel.
+6. He's free, with 4★ Heat and a bounty, and a manhunt event starts for the police.
+
+**First tuning numbers**
+| Item | Start value |
+|---|---|
+| Sentence | 10–40 real minutes (cap 60) |
+| Fine to skip | 1.5× the court fine |
+| Work time off | up to 30% of the sentence |
+| Escape route change | after every successful escape |
+| Rescue cooldown per prison | 1 real hour |
+| Manhunt after escape | 30 min, 4★ Heat |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| Always pay the fine | Fines rise for repeat offenders; no prison contacts or skills |
+| Crews break everyone out | Rescue cooldowns; lockdown after the first breach; police player guards |
+| Hiding in jail from a war | Jail time doesn't stop war score |
+
+**Progression**
+- Prison reputation (respect), skills from the library (lock-picking, law), contacts who give tips and jobs later.
+- Redemption path: 5 clean nights + community jobs → reduced Heat for life and a police academy option.
+
+**Failure & recovery**
+- A failed escape adds 10 minutes; never more than the cap.
+- Logging off in jail: time keeps counting; you wake up free.
+
+**First buildable slice (Stage B)**
+- Sentence timers in the World service, a small prison map from the existing art kit, the fine-to-skip option and a
+  workshop job. Escapes come in the second slice.
 
 ### Step 22 — The Insider: spies, double agents and betrayal (D-88, Open)
 
@@ -1652,6 +1854,45 @@ being one is a thrilling secret life. Betrayal is part of the story, never a way
 | Alts joining crews as spies | New members have low trust; alt detection (B-29) |
 | A whole crew betrays its leader | Crew vote to replace a leader is normal politics; vault rules protect founders' personal items |
 | A real friendship breaks over a betrayal | The game shows a clear "it's a game" frame in the reveal; players can pause the friendship's in-game rivalry |
+
+#### Step 22 — full depth: example, numbers, counter-play, build slice
+
+**A betrayal, played (example)**
+1. Sana, 3 weeks in the Iron Tigers, gets a police offer: report the next heist for immunity and money.
+2. She accepts. Task: copy the heist plan. Her copy leaves a 25% trace.
+3. The heist goes wrong: police wait at the vault. The Tigers' leader is suspicious.
+4. Counter-intelligence: the leader shares **marked plans**; Sana's version names the north gate. Police appear at
+   the north gate.
+5. The crew hunt: logs show who opened the plan board and when. A crew vote: 6 of 8 accuse Sana.
+6. Exposed: she's kicked with a traitor mark for the season, and joins the police as an informant-turned-cadet.
+
+**First tuning numbers**
+| Item | Start value |
+|---|---|
+| Offers per player | max 1 per week; off by setting |
+| Trace chance when copying | 15–40% (skill and care) |
+| Leaks per Insider per week | max 3 |
+| Accusation vote | 2/3 of active members + at least 2 evidence items |
+| False accusation cost | crew trust −20, the accused gets a reward |
+| Traitor mark | one season |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| Insiders leaking everything | Trace chance, weekly leak cap, marked plans |
+| Crews paranoid about every new member | New members see less until trusted; probation is a normal tool |
+| Using a double agent to feed lies forever | Handlers rate their assets; unreliable assets are dropped |
+
+**Progression**
+- Insider rank (with the handler's faction), cash, protection, rare clue access.
+- Counter-intelligence titles for leaders who catch spies.
+
+**Failure & recovery**
+- Exposed Insiders lose their crew but not their account items; the mark fades.
+- A wrongly accused member gets compensation, and the crew learns (the trust hit).
+
+**First buildable slice (Stage C)**
+- NPC handler offers, information items with traces, marked plans and the accusation vote, on top of the heist slice.
 
 ### Step 23 — City-wide war nights and disasters (D-89, Open)
 
@@ -1726,6 +1967,44 @@ watches from the side: every event is a race, a fight or a rescue under fire, an
 | Players grief a rebuild site | Only the crew that won the rights can build; attackers raise Heat |
 | A crew only farms events and ignores the story | Event prizes include story clues, so the story moves anyway |
 
+#### Step 23 — full depth: example, numbers, counter-play, build slice
+
+**A Lamps night, played (example)**
+1. 8 PM: 10,000 lanterns rise; the radio warns of a Syndicate shipment hidden in the festival crowds.
+2. Riya's crew on bikes follows a wind path over the old market; they shoot down 40 lanterns: 1 map piece.
+3. The Lotus crew attack them at the bridge; they lose the piece, then get it back in a rooftop chase.
+4. Midnight: police find the Syndicate shipment in a fireworks truck; a three-way fight starts at the plaza.
+5. 2 AM: four crews hold one or two pieces each. Trades and ambushes.
+6. 3:17 AM: the vault location is complete for the Tigers; LAST CALL at the founder's vault. They extract the
+   founder's ledger: a Great Mystery clue.
+
+**First tuning numbers**
+| Item | Start value |
+|---|---|
+| Clue lanterns | 7 per night, 3 nights |
+| Lanterns simulated near a player | 200 (others are impostors) |
+| Grand Run | 25–35 min, 8–12 checkpoints |
+| Blackout | 40 min |
+| Purge | 3 districts attacked; 60 min to push back |
+| Disaster rarity | 1 per World per month (seeded) |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| A crew stays in the air district and shoots everything | Wind paths change every 20 min |
+| Holding map pieces in the HQ | Pieces must be carried by a player and show on the map |
+| Ignoring the Purge | Lost districts lose perks for all crews there for a week |
+
+**Progression**
+- Event titles ("Lantern Hunter", "Grand Run winner", "Purge breaker"), district perks, rebuild rights, story clues.
+
+**Failure & recovery**
+- Losing the race still pays checkpoint money; losing a Purge district is recoverable next week.
+
+**First buildable slice (Stage B–C)**
+- The Blackout on the Harbour map first (cheapest: switch lights and cameras off), then the Lamps chase
+  (needs vehicles and rooftops), then floods (needs water, Stage C–D).
+
 ### Step 24 — Businesses and the player economy (D-90, Open)
 
 **Goal:** players can build something that **lasts**: a club, a garage, a restaurant, a newspaper, a security
@@ -1792,6 +2071,43 @@ company. Businesses give jobs to other players and make the city feel owned by i
 | Price-fixing between big businesses | Allowed as economics; the newspaper can expose it; antitrust event if it lasts long |
 | A business used to host harassment | Venue owners are responsible for host tools; repeat venues lose their licence |
 | Economy crash caused by a bug | Admins can roll back the economy tick (backups, T-42) |
+
+#### Step 24 — full depth: example, numbers, counter-play, build slice
+
+**A business, played (example)**
+1. Kabir buys a garage in the Docks. He fortifies it (steel shutters, a hidden pit) and hires a mechanic player.
+2. Supply: engine parts arrive by caravan from Al Sahra; a rival crew ambushes the second caravan.
+3. Business booms after a Grand Run (everyone needs repairs).
+4. The back room launders heist money at 20% per night. A police audit finds a gap; a raid follows.
+5. The crew defends the garage for 6 minutes while evidence is moved; the raid finds nothing.
+6. End of season: the garage survived, gets a plaque, and is famous for the fastest getaway cars.
+
+**First tuning numbers**
+| Item | Start value |
+|---|---|
+| Properties per player / crew | 2 / 6 |
+| Upkeep | 5% of value per week |
+| Staff minimum pay | set per job type by the economy monitor |
+| Laundering | 20% per night per business |
+| Audit chance | rises with laundering volume |
+| Abandoned property | returns to market after 30 days |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| Laundering everything through one business | Audit chance rises with volume; raids |
+| Price undercutting to kill rivals | Prices have floors; supply costs are real |
+| Hoarding goods for a crash | Goods decay; storage costs |
+
+**Progression**
+- Business level (bigger property, more staff, better products), owner reputation, plaques and history entries.
+
+**Failure & recovery**
+- Bankruptcy closes the business; the owner keeps personal money and can start again after 3 nights.
+- A raided business can reopen after paying a fine.
+
+**First buildable slice (Stage B)**
+- One business type (the garage: repairs, vehicle upgrades) with upkeep, staff contracts and the back room.
 
 ### Step 25 — Press, rumours and fame (D-91, Open)
 
@@ -1861,6 +2177,43 @@ become famous (or infamous), with fame that is fun but **safe**.
 | Fame farming (fake big moments with friends) | Fame comes from verified World events; repeated staged events get detected and discounted |
 | A famous player wants to disappear | Fame mode off → the city forgets their face after a few nights |
 
+#### Step 25 — full depth: example, numbers, counter-play, build slice
+
+**A story, played (example)**
+1. Neha runs the pirate radio "Night Signal". The tip feed shows a siege at the bridge.
+2. She broadcasts police positions to the attackers (paid by a crew); listeners rise.
+3. The police triangulate: three readings, a 200 m circle. A raid team moves in.
+4. Her crew moves the transmitter by van to a rooftop. The chase becomes the night's front-page story.
+5. A rumour starts at a bar: "the Tigers' leader is a police informant". It's false; the Tigers' reporter proves it
+   with evidence, and the rumour's source loses reputation.
+6. Neha's fame rises to tier 3: NPCs recognise her, and the police put her on a wanted poster.
+
+**First tuning numbers**
+| Item | Start value |
+|---|---|
+| Triangulation | 3 readings, 2 min each |
+| Transmitter move | 5 min setup |
+| Rumour spread | 1 district per in-game hour |
+| Fame tiers | 5; decay 5% per week |
+| Articles per outlet per night | 3 |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| Broadcasting police positions every night | Triangulation and raids; jamming tools for police |
+| Rumour spam | Rumours cost money to start; false ones cost reputation |
+| Fame farming | Fame comes only from verified World events |
+
+**Progression**
+- Outlet level (readers, reach), reporter reputation, fame tiers with cosmetic perks.
+
+**Failure & recovery**
+- A raided transmitter is lost (rebuildable); an outlet caught spreading lies loses trust, not the business.
+
+**First buildable slice (Stage B–C)**
+- The tip feed from the World log, the newspaper editor with text safety, and the fame score. Pirate radio and
+  triangulation in the second slice.
+
 ### Step 26 — Relationships over months (D-92, Open)
 
 **Goal:** for players who find someone special, the game supports a **long, real, respectful relationship** with
@@ -1928,6 +2281,44 @@ shared memories, shared places and adventures, and makes leaving it **easy and s
 | Partners break up and get back together | Allowed; past shared memories return only if both choose to restore them |
 | A partner is banned | Partnership ends automatically; the other is told only "the partnership has ended" (no moderation details) |
 | Age or identity deception discovered | Report → safety team; partnership ends; account checked |
+
+#### Step 26 — full depth: example, numbers, counter-play, build slice
+
+**A partnership, played (example)**
+1. After a Slow Reveal and three duo missions, Riya and Kabir choose "Partners".
+2. They set up a safehouse in a Docks warehouse: a two-key vault, an armoury, an escape hatch to the canal.
+3. Duo heist: Kabir hacks, Riya drives; the getaway goes through the canal.
+4. A rival crew finds the safehouse and raids it at 2 AM; they hold it back to back and escape through the hatch
+   with the vault contents.
+5. The shared Memory Book keeps "The Canal Escape" (both pressed keep).
+6. Months later they want different things: Riya ends the partnership with one tap; the vault splits automatically,
+   and each keeps their own copy of the memories.
+
+**First tuning numbers**
+| Item | Start value |
+|---|---|
+| Partner requirement | mutual choice + at least one completed duo mission |
+| Safehouse | 1 per partnership; raidable only if found (scouting needed) |
+| Two-key vault | both present to open big withdrawals |
+| Duo heists | 6 templates at launch |
+| Breakup | 1 tap, instant; vault split 50/50 or by owner of each item |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| Fake partners for safehouse perks | Perks are small; one safehouse per player; partner perks are content, not power |
+| Rivals stalk a couple's safehouse | Safehouse moves for free after a raid; blocks hide your safehouse from that player |
+
+**Progression**
+- Duo titles ("Getaway Pair"), duo mission ranks, shared Memory Book chapters.
+
+**Failure & recovery**
+- A raided safehouse loses only what was in the shared stash; the partners can move it.
+- A breakup ends shared content but never removes personal progress.
+
+**First buildable slice (Stage B)**
+- Partner status (mutual, one-tap end) on Nakama, a two-key vault, and two duo Case Files on the existing maps.
+  The safehouse comes with W1.
 
 ### Steps 27–30 — next (to be designed with the owner)
 - **27 — The Syndicate career:** rising inside the villains; players become the bosses later Chains fight.

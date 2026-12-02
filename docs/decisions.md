@@ -226,6 +226,7 @@ Status key:
 | G4 | Monetization on | After retention data from closed beta | Price points, membership, store live. |
 
 ## Change history
+- 2026-12-02 — Vision §18 Steps 17–26: "full depth" blocks added (worked example, starting numbers, counter-play, progression, failure & recovery, first buildable slice); D-83 … D-92 stay Open.
 - 2026-12-02 — D-94 Confirmed by the owner: no passive content. Step 23 rewritten as city-wide war nights; passive parts removed from Steps 14, 17, 18, 24, 25, 26.
 - 2026-12-02 — D-93 Confirmed by the owner: no casino and no gambling; casino and betting removed from the vision.
 - 2026-12-02 — D-88 … D-92 opened: Steps 22–26 (vision §18).
