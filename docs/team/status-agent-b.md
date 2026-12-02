@@ -13,6 +13,27 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-020 Lives, ranks and missions (Round 12, ₹0 code)
+- **Done** (PR #{n}): `server/src/world/lives.ts`.
+  - `lives_catalogue`, `life_get`, `life_set_active`.
+  - `life_xp_event` (servers only).
+  - `life_missions`, `life_check`.
+  - `socLifeGate(nk, user, world, tool)` for every gated action. Match reports can carry `world_char.life_events`.
+- **ACs:**
+  - AC1: the catalogue is data (defaults, or remote config).
+  - AC2: XP only from servers, once per ref, daily caps per life and source.
+  - AC3: ranks and unlocks are data; the gate is on the server.
+  - AC4: one-city-night switch cooldown; blocked during a job (`busy_until`) or a crew trial.
+  - AC5: no RPC sells XP or ranks.
+  - AC6: missions tracked on the server and paid once; the story chain moves on.
+  - AC7: lives live on the World character.
+  - A removed life keeps its XP as legacy.
+- **Tests:** `server/test/world_lives.test.js` (6).
+- **Decision proposed (Recommended):** D-174.
+- **For the Lead:** the hideout life switcher and the mission list. Services and game servers send life events with a
+  unique `ref`.
+- **Note:** DR-058's police conduct rules come with the police story.
+
 ## 2026-12-02 — SYS-W10 World economy v1 (Round 12, ₹0 code)
 - **Done** (PR #{n}): `server/src/world/economy.ts`, `server/src/world/prices.ts`.
   - `world_shop`, `world_buy`, `world_prices_set` (admins).
