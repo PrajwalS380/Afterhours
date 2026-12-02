@@ -171,3 +171,80 @@ function mysSubsets(n: number, k: number): number[][] {
   walk(0, []);
   return out;
 }
+
+// Answers left, summed over every group of exactly k clues, and the number of groups (prefix-sharing, as below).
+function mysGroupSurviveSum(size: number, masks: number[][], k: number): { sum: number; groups: number } {
+  const words = Math.ceil(size / 32);
+  const n = masks.length;
+  const stack: number[][] = [];
+  for (let d = 0; d <= k; d++) {
+    stack.push(mysFull(size));                      // packed number arrays (holey ones are much slower)
+  }
+  let sum = 0;
+  let groups = 0;
+  const walk = function (start: number, depth: number): void {
+    if (depth === k) {
+      sum += mysCount(stack[depth]);
+      groups++;
+      return;
+    }
+    const a = stack[depth];
+    const b = stack[depth + 1];
+    for (let i = start; i <= n - (k - depth); i++) {
+      const m = masks[i];
+      for (let w = 0; w < words; w++) {
+        b[w] = a[w] & m[w];
+      }
+      walk(i + 1, depth + 1);
+    }
+  };
+  if (k <= n) {
+    walk(0, 0);
+  }
+  return { sum: sum, groups: groups };
+}
+
+// Does ANY group of exactly k clues leave exactly one answer? Depth-first over the groups in order, sharing the AND of
+// each prefix, so a group of k costs one AND instead of k (SYS-W13: seasons have 16+ clues). Same answer as testing
+// every mysSubsets(n, k) group with mysSurvive.
+function mysGroupSolves(size: number, masks: number[][], k: number): boolean {
+  const words = Math.ceil(size / 32);
+  const n = masks.length;
+  const stack: number[][] = [];
+  for (let d = 0; d <= k; d++) {
+    stack.push(mysFull(size));                      // packed number arrays (holey ones are much slower)
+  }
+  const walk = function (start: number, depth: number): boolean {
+    if (depth === k) {
+      return mysExactlyOne(stack[depth]);
+    }
+    const a = stack[depth];
+    const b = stack[depth + 1];
+    for (let i = start; i <= n - (k - depth); i++) {
+      const m = masks[i];
+      for (let w = 0; w < words; w++) {
+        b[w] = a[w] & m[w];
+      }
+      if (walk(i + 1, depth + 1)) {
+        return true;
+      }
+    }
+    return false;
+  };
+  return k <= n && walk(0, 0);
+}
+
+// Exactly one bit set? Stops at the first sign of two (most groups leave many answers).
+function mysExactlyOne(bits: number[]): boolean {
+  let seen = false;
+  for (let i = 0; i < bits.length; i++) {
+    const v = bits[i];
+    if (v !== 0) {
+      if (seen || (v & (v - 1)) !== 0) {
+        return false;
+      }
+      seen = true;
+    }
+  }
+  return seen;
+}

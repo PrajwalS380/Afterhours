@@ -222,7 +222,8 @@ function wldFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, req: { [ke
     }
   });
   (socIsArray(b.clues) ? b.clues : []).forEach(function (c: any) {
-    if (c && idOk(c.clue_id) && (c.crew === "" || idOk(c.crew))) {
+    // SYS-W13: a Great Mystery clue moves only once it has unlocked (no early spawns, no leaks).
+    if (c && idOk(c.clue_id) && (c.crew === "" || idOk(c.crew)) && mysSeasonClueOk(nk, worldId, String(c.clue_id), at)) {
       events.push({ type: "clue", at: at, by: by, visibility: "crew", actors: c.crew ? [String(c.crew)] : [],
         data: { clue_id: String(c.clue_id), crew: String(c.crew || "") } });
     }
@@ -239,6 +240,9 @@ function wldFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, req: { [ke
     .filter(function (u: string) { return SOC_UUID.test(u); });
   events.forEach(function (e) { e.data.players = players.slice(0, 20); });
   wldCharactersFromMatch(nk, logger, worldId, by, socIsArray(req.players) ? req.players : [], now);   // SYS-W5
+  const crewsSeen: string[] = [];
+  events.forEach(function (e) { (e.actors || []).forEach(function (c: string) { if (crewsSeen.indexOf(c) < 0) { crewsSeen.push(c); } }); });
+  mysSeasonSeen(nk, worldId, crewsSeen, at);       // SYS-W13: when each crew last played
   if (events.length === 0) {
     return;
   }
@@ -259,6 +263,7 @@ function rpcWorldTick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   const o = socTuneObj(socTuning(nk).world_tick);
   wldApplyPending(nk, worldId);
   turfTick(nk, worldId, now);                      // SYS-W7: disbanded crews and upkeep, before the hold timer
+  mysSeasonTick(nk, logger, worldId, now);          // SYS-W13: clues of inactive or disbanded crews drop back
   wldAppend(nk, worldId, [{ type: "tick", at: now, by: "tick", visibility: "staff", actors: [], data: { heat_decay: socTuneNum(o.heat_decay, 5, 0, 50),
     control_drift: socTuneNum(o.control_drift, 2, 0, 50) } }]);
   const applied = wldApplyPending(nk, worldId);
@@ -316,6 +321,12 @@ function rpcWorldCreate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     throw socError("That World already exists.", 6);
   }
   socAudit(nk, admin, "world_create", { world: worldId });
+  // SYS-W13: the World's Great Mystery is built when it opens (settings.season: a season template id, or "none").
+  const tpl = String(settings.season || "tidewater");
+  if (tpl !== "none") {
+    const w = wldRecord(nk, worldId);
+    mysSeasonCreate(nk, logger, worldId, Number(w ? w.seed : 0), tpl, socNow());
+  }
   return JSON.stringify({ ok: true });
 }
 
