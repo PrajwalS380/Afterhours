@@ -10,6 +10,7 @@ extends LastCallRules
 
 signal clue_picked(body: PlayerBody, clue: Dictionary, stolen: bool)
 signal clue_secured(body: PlayerBody, clue: Dictionary)
+signal clues_dropped(body: PlayerBody)
 
 var drops: Array = []                 ## [{clueId, kind, spawnTag}] from the case; empty = ClueHuntConfig.OFFLINE_DROPS
 var search_areas: Array = []          ## [{clue_id, pos, radius}] what phones may show
@@ -125,6 +126,7 @@ func _drop_clues(b: PlayerBody) -> void:
 		_place_clue(str(c.id), str(c.kind), b.global_position + Vector3(cos(a), 0, sin(a)) * 0.8, b.team)
 		i += 1
 	b.carried_clues.clear()
+	clues_dropped.emit(b)
 	announced.emit("%s dropped the evidence" % b.display_name, "warning")
 
 
@@ -173,6 +175,18 @@ func _holder(a: Dictionary) -> PlayerBody:
 		if b.shooter_id == int(a.get("holder", -1)):
 			return b
 	return null
+
+
+## The HUD line for a duo's clues (SYS-M4 Hold): "Clues: you 2 · partner 1 · you're on everyone's map".
+static func hud_text(mine: int, mate: int, revealed_now: bool) -> String:
+	if mine + mate == 0:
+		return ""
+	var s := UiKit.t("Clues: you %d · partner %d") % [mine, mate]
+	if revealed_now:
+		s += UiKit.t(" · you're on everyone's map")
+	elif mine + mate >= ClueHuntConfig.REVEAL_AT:
+		s += UiKit.t(" · get out to secure them")
+	return s
 
 
 ## Whether `team` is on everyone's map right now (HUD, bots and tests).

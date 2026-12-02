@@ -29,6 +29,7 @@ var seat := -1
 var map: HarbourMap
 var throwables := Throwables.new()   ## grenades from the server's "throw" events (CBT-009)
 var mode := "last_call"                ## from the join event: "last_call" or "clue_hunt"
+var team_clues := {}                   ## Clue Hunt: seat → clues carried, for my duo only (server "clues" event)
 var rules: LastCallRules               ## a mirror: fields set from the server, never stepped here
 var bodies: Array[PlayerBody] = []
 var me: PlayerBody
@@ -73,6 +74,12 @@ func _on_event(_peer: int, ev: Dictionary) -> void:
 					_open_vault(str(id))
 				for team in ev.get("payphone_used", []):
 					rules.payphone_used[team] = true
+		"clues":
+			team_clues.clear()
+			var counts = ev.get("counts", {})
+			if counts is Dictionary:
+				for k in counts:
+					team_clues[int(k)] = clampi(int(counts[k]), 0, PlayerBody.MAX_CLUES)
 		"results": results.emit(ev.results)
 		"rescued": rescued_seat.emit(int(ev.seat))
 		"throw":

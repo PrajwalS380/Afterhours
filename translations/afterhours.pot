@@ -7,6 +7,14 @@ msgstr ""
 msgid "   ·   %d clue(s) secured"
 msgstr ""
 
+#: game/modes/clue_hunt/clue_hunt_rules.gd
+msgid " · get out to secure them"
+msgstr ""
+
+#: game/modes/clue_hunt/clue_hunt_rules.gd
+msgid " · you're on everyone's map"
+msgstr ""
+
 #: game/actors/courier.gd
 msgid "$ COURIER"
 msgstr ""
@@ -205,6 +213,10 @@ msgstr ""
 
 #: game/ui/results_screen.gd
 msgid "Clues secured this match: %d of 5 · taken from rivals: %d"
+msgstr ""
+
+#: game/modes/clue_hunt/clue_hunt_rules.gd
+msgid "Clues: you %d · partner %d"
 msgstr ""
 
 #: game/ui/social/challenges_screen.gd
