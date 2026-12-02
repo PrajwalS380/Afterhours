@@ -47,6 +47,8 @@ The game must look, sound and feel **real**. Fictional names everywhere (no real
 | Sound | Distance & direction, rain on tin roofs, avalanche rumble, temple bells, trains | Positional audio (built), ambience layers (planned) |
 | The Drift | A cataclysm that looks like a disaster film, not fantasy: quake, sea pulling back, cliffs cracking, land rising | Scripted world event with realistic VFX/sound |
 
+**Quality rule (owner, Option A):** design and build at full, maximum realism first; weaker phones fall back automatically to lighter versions of the same content — never the design target.
+
 **Honest limit:** photoreal everything at BGMI's scale eventually needs paid 3D art and stronger phones/servers. We
 build realism **step by step**: lighting + people first (they matter most), then districts one by one.
 
@@ -304,9 +306,15 @@ realistic (chawl room, local train, laundry lines, monsoon, Hinglish).
 | Your character | Realistic avatar v1 (D-60) |
 | Voice line (Hinglish/Hindi/English) | A volunteer voice (tester/friend), or a free text-to-speech voice for now |
 | Sound (rain, train, fan, heartbeat), vibration pattern | Free CC0 sound libraries + our sound system |
-| Budget phones | Lower tier: fewer raindrops, simpler reflections — same story |
+| Weaker phones | **Automatic fallback only** (owner decision, Option A): the same scene with lighter effects, used only when a phone can't run full quality |
 
-**Targets:** adds **< 15 MB**; starts within **2 s** of opening; smooth on the reference budget phones (D-20/D-29).
+**Quality rule (owner, 2026-12-02 — Option A):** everything is **designed and built for full, maximum realism first**.
+Flagship and future phones always get the full version. Only phones that can't run it fall back **automatically** to a
+lighter version of the *same* scene, so the game never stutters, overheats or crashes for most Indian players. The
+fallback is never the design target.
+
+**Targets:** adds **< 15 MB**; starts within **2 s** of opening; full quality on strong phones and smooth on the
+reference budget phones (D-20/D-29) via the automatic fallback.
 
 **Already built:** rooftop city backdrop in the lobby, night look and quality tiers, power cuts, gyro look (CBT-011),
 haptics (UX-006), translations (UX-007). **New:** the intro sequence itself (story ACC-001 "Cinematic intro").
