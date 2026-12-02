@@ -36,7 +36,7 @@ Priority: **P0** must-have for its stage · **P1** should-have · **P2** later i
 
 ## Index
 
-Status: ✅ written · ⏳ to write (owner's next task).
+Status: ✅ written. **All 90 are written** (2026-12-02). The Lead wrote its 45 and also drafted Agent B's 45 from the briefs so the set is complete; Agent B owns its 45: it reviews, refines and builds them (Round 6).
 
 | Step | ID | Title | Owner | Status |
 |---|---|---|---|---|
@@ -110,26 +110,26 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | | DR-068 | Event calendar, district states and rebuild rights | Agent B | ✅ |
 | | DR-069 | The Grand Run, the Blackout, the Flood and the Purge | Lead | ✅ |
 | 24 Businesses | DR-070 | Owning a property: fortify it, run it, defend it in a raid | Lead | ✅ |
-| | DR-071 | Business service: staff, upkeep, laundering, audits | Agent B | ⏳ |
-| | DR-072 | Economy monitor: caps, sinks, bankruptcy, market events | Agent B | ⏳ |
+| | DR-071 | Business service: staff, upkeep, laundering, audits | Agent B | ✅ |
+| | DR-072 | Economy monitor: caps, sinks, bankruptcy, market events | Agent B | ✅ |
 | 25 Press & fame | DR-073 | The newspaper: investigate, write, publish | Lead | ✅ |
-| | DR-074 | Tip feed, rumours and the fame score | Agent B | ⏳ |
+| | DR-074 | Tip feed, rumours and the fame score | Agent B | ✅ |
 | | DR-075 | Pirate radio and triangulation | Lead | ✅ |
 | 26 Partners | DR-076 | The shared safehouse and duo missions | Lead | ✅ |
-| | DR-077 | Partner status, two-key vault and shared Memory Book | Agent B | ⏳ |
-| | DR-078 | Partner safety: clean endings, blocks, controlling behaviour | Agent B | ⏳ |
+| | DR-077 | Partner status, two-key vault and shared Memory Book | Agent B | ✅ |
+| | DR-078 | Partner safety: clean endings, blocks, controlling behaviour | Agent B | ✅ |
 | 27 Syndicate | DR-079 | Syndicate life: codenames, cells and the operation planner | Lead | ✅ |
-| | DR-080 | Ranks, cells, influence map and the Board | Agent B | ⏳ |
+| | DR-080 | Ranks, cells, influence map and the Board | Agent B | ✅ |
 | | DR-081 | Villain bosses from real players | Lead | ✅ |
 | 28 Second Chain | DR-082 | Vanagiri: a new biome, rafting the gorge and new lives | Lead | ✅ |
-| | DR-083 | Chain types and the Drift vote | Agent B | ⏳ |
-| | DR-084 | Chain carry-over and the seeded cipher language | Agent B | ⏳ |
+| | DR-083 | Chain types and the Drift vote | Agent B | ✅ |
+| | DR-084 | Chain carry-over and the seeded cipher language | Agent B | ✅ |
 | 29 League | DR-085 | League ruleset matches and referee tools | Lead | ✅ |
-| | DR-086 | Ladders, ratings and qualifiers | Agent B | ⏳ |
+| | DR-086 | Ladders, ratings and qualifiers | Agent B | ✅ |
 | | DR-087 | Heist Race and Mystery Race | Lead | ✅ |
 | 30 Legend | DR-088 | The Last Job | Lead | ✅ |
-| | DR-089 | Houses, dossiers and apprentices | Agent B | ⏳ |
-| | DR-090 | Iron Worlds and retired legends as mentors | Agent B | ⏳ |
+| | DR-089 | Houses, dossiers and apprentices | Agent B | ✅ |
+| | DR-090 | Iron Worlds and retired legends as mentors | Agent B | ✅ |
 
 ## Briefs for Agent B's 45 stories
 
