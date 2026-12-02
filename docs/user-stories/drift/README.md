@@ -97,7 +97,7 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 19 Heist | DR-055 | The heist match: scouting nights, approaches, twists and the getaway | Lead | ✅ |
 | | DR-056 | Heist generator and solvability checker | Agent B | ⏳ |
 | | DR-057 | Hacking mini-games and the hacker life | Lead | ✅ |
-| 20 Law | DR-058 | Police life: academy, patrol, arrest, crime scenes | Lead | ⏳ |
+| 20 Law | DR-058 | Police life: academy, patrol, arrest and crime scenes | Lead | ✅ |
 | | DR-059 | Evidence, warrants and case files | Agent B | ⏳ |
 | | DR-060 | The courtroom: trial flow, jury, verdict, appeal | Agent B | ⏳ |
 | 21 Jail | DR-061 | The prison: life inside | Lead | ⏳ |
