@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-050 Phase engine with the D-201 night clock (Round 12, ₹0 code)
+- **Done** (PR #245): `server/src/world/night.ts`.
+  - `night_state`, `night_cache_open`, `night_contracts`, `night_report`.
+  - `night_config_set` (admins).
+  - SYS-W1/W14 events now use this clock's night numbers, one source for every system.
+- **ACs:**
+  - AC1: a pure function of the stored World record and time; a second runtime gives the same answer (tested).
+  - AC2: the phase table is checked data and applies from the next night.
+  - AC3: 1,000 nights tested: no repeat within 5, never an HQ, 30+ types used.
+  - AC4: Last Run key and cap of 2 per crew, each cache once.
+  - AC5: the dawn report holds only own-crew and public events plus own money; kept 7 days.
+  - AC6: nothing in memory; 180 days of nights compute quickly.
+  - D-201: Prime Night = the day's first night, starting 20:00 IST.
+- **Tests:** `server/test/world_night.test.js` (8). `world_service.test.js` now checks nights with the night clock.
+- **Decision proposed (Recommended):** D-172.
+- **For the Lead:** the HUD clock and midnight banner from `night_state`, and the dawn report screen.
+  Contracts are completed by DR-051, which counts `contracts_done` per real day.
+- **Question:** "seeded 90–150" night lengths: I keep each real day exactly 24 h, so Prime Night always starts at
+  8 PM IST. With jitter on, the other nights vary. OK?
+
 ## 2026-12-02 — SYS-W5 Character persistence (Round 12, ₹0 code)
 - **Done** (PR #243): `server/src/world/character.ts`.
   - `character_create {world_id}`.
