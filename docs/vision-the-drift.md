@@ -686,6 +686,144 @@ camp and get a recap; Kalapur stays alive afterwards for new players and side co
 
 **Measure:** accusation attempts, time to solve per World, Drift-night attendance, retention into the Crossing, theory-wall activity.
 
-### Step 9 — The Crossing and Al Sahra (next)
-Survival across the Himavat Range, base camps, mountain mysteries, and the land rush on Al Sahra. *(To be designed with
-the owner.)*
+### Step 9 — The Crossing: surviving the Himavat Range (D-73, Open)
+
+**Goal:** a completely different kind of game for a few real days — survival, climbing and ambushes across a mountain
+range that didn't exist yesterday — ending with the first sight of the next island.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **Dawn at the foot** | Everyone wakes at the foot of the new range: snow peaks where the sea used to be, cracked roads ending at ice. Meera (or Kabir): *"Nobody has ever crossed this. Nobody could have — it wasn't here."* |
+| ② | **Gear up** | Crews buy, craft or loot mountain gear: warm clothes, ropes, ice axes, crampons, oxygen, tents, stoves, flares. Weight matters — carry guns *or* oxygen, not everything. |
+| ③ | **Choose a route** | Three or more routes per World (seeded): **the Glacier** (fast, crevasses, avalanches), **the Pass** (roads half-buried, ambush country), **the Monastery Trail** (slow, safe-ish, full of mysteries). Each has stages (camps). |
+| ④ | **Climb** | Real climbing (hand-holds, ropes between partners, belaying a teammate), **cold and oxygen meters**, stamina, frostbite, blizzards that hide snipers, whiteouts, avalanches triggered by gunfire. |
+| ⑤ | **Base camps** | Crews build camps (tents, fire, a radio, defences). Camps are respawn points and storage — and **raid targets** for rival crews. |
+| ⑥ | **Mountain mysteries** | Seeded: an old monastery with a sealed library; a crashed cargo plane with Syndicate markings; a bunker inside the ice; a frozen expedition's diary. Clues here reveal the **next layer of the Syndicate** and give advantages on the new island (maps, keys). |
+| ⑦ | **The summit and first sight** | At the top, the clouds break: **Al Sahra** — golden lights in a desert, highways, glass towers. A unique Memory Book moment for each player who reaches it. |
+
+#### Step 9 — deeper design
+
+**Systems**
+- **Survival model:** body heat (clothes, fire, shelter, wet = colder), oxygen above altitude bands, stamina (climbing drains, rest restores), injuries (frostbite slows hands → slower reload; a sprained ankle → slower climb) — all healed at camps by medics.
+- **Rope physics for two:** partners roped together; if one falls, the other must hold (button timing) — trust made physical. Two Keys-style moments at crevasses.
+- **Weather engine:** seeded storms that move across routes; forecasts at camps (radio); fights in a whiteout rely on sound and thermal flares.
+- **Avalanches:** triggered by explosions, gunfire on certain slopes, or the weather; they reshape paths and bury loot (later dug out).
+- **Camps economy:** firewood, food, fuel, ammo; porters/guides (a new life: **Guide**) earn by escorting other crews.
+- **PvP rules on the mountain:** ambush zones on passes; safe zones only at the starting camp and the summit for a short window; downed players can be carried (not left to freeze if a partner is near).
+- **Crossing timer:** the Crossing lasts **a few real days** (e.g. 3–7, seeded per World); crews that reach the summit early get a **head start** on the land rush but not ownership of everything.
+
+**Branches**
+- Speed crews (rush the Glacier), safe crews (Monastery Trail), raider crews (camp the Pass) and rescuers (guides).
+- Solo players can join **convoys** (public groups led by guides) — nobody has to climb alone.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| A crew camps the summit to block everyone | Several summit exits; a summit truce window; blocking crews get Heat and bounties |
+| Players afraid of PvP | Convoys and the Monastery Trail have guarded stretches; guides are rewarded for safe deliveries |
+| Someone dies repeatedly | Respawn at the last camp with gear left in a stash; frostbite heals at camps |
+| Offline mid-climb | Character rests safely in the last camp |
+| The Crossing takes too long for a World | Weather eases; the Syndicate drops supply crates; guides get bonuses |
+| Phones and battery in the cold (realism) | Snow/blizzard effects follow the quality rule (D-65); battery saver available |
+
+**Measure:** % of active players who complete the Crossing, route split, deaths per stage, camp raids, convoy use.
+
+### Step 10 — Al Sahra: the land rush and a new island (D-74, Open)
+
+**Goal:** the thrill of arriving first in a new place — claim, fight, build — and a second Great Mystery that goes
+deeper into the Syndicate.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **Arrival** | Down the far side into Al Sahra at night: desert wind, highways, a gold souk, glass towers, old forts on the dunes. |
+| ② | **Land rush** | Districts are unclaimed. Crews race to plant their flag at control points; the first nights are huge open battles for the best turf (souk, port, towers, highways, oases). |
+| ③ | **New world, new rules** | Desert gameplay: sandstorms that hide convoys, heat by day (in the story — the city still lives at night), long highways for chases, dunes for long-range fights, caravans. |
+| ④ | **New lives** | **Smuggler** (caravans across the desert), **Falconer/Scout** (drones and birds for recon), **Treasure hunter** (ruins under the dunes). |
+| ⑤ | **New Great Mystery** | Seeded fresh: e.g. *"The gold reserve of Al Sahra was found empty — but the vault was never opened."* New clue types (sand-buried items, desert star maps, souk ledgers in another script). |
+| ⑥ | **The Syndicate, layer 2** | What players learned on the mountain points to who is behind the Drift — and that they want something at the end of the Chain. |
+
+#### Step 10 — deeper design
+
+**Systems**
+- **What carries over from Kalapur:** your character, look, skills, reputation, connections, crew, cosmetics, Memory Book. **What doesn't:** turf (it's a new island), most loot (you carried only what fit), money above a cap (prevents rich crews buying the new island). Kalapur property stays in Kalapur.
+- **Claims:** control points with build slots (HQ, shop, garage, safehouse); a claim must be **held** for N nights to become permanent; upkeep costs; abandoned claims expire.
+- **Desert systems:** sandstorm engine (visibility, vehicle damage, convoy cover), water/heat for long trips, mirages as clue mechanics, buried ruins revealed by storms.
+- **New economy:** gold, spice and tech goods; trade routes back over the mountains to Kalapur (caravans that can be ambushed).
+- **Faction politics:** new local factions on Al Sahra (the souk families, the tower owners, desert nomads) that crews ally with or fight.
+
+**Branches**
+- **Pioneers** push into Al Sahra; **settlers** stay in Kalapur (Step 11). Crews can split across both islands.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| A mega-crew claims everything on night 1 | Claim limits per crew, held-for-N-nights rule, rebel bonuses, alliance caps |
+| Late arrivals find nothing left | New districts unlock in waves over the first weeks; unclaimed "wild" zones always exist |
+| Cross-island loot smuggling exploits | Carry limits on the Crossing; caravans visible on the map; taxes at the pass |
+| New mystery spoiled from another World | Seeded truth per World (D-51) |
+
+**Measure:** claims per crew, land-rush participation, mystery progress in week 1, Kalapur ↔ Al Sahra trade volume.
+
+### Step 11 — Two islands, one World: life after the first Drift (D-75, Open)
+
+**Goal:** the World gets bigger, not emptier. Both islands stay alive and depend on each other.
+
+| # | Thread | What happens |
+|---|---|---|
+| ① | **Kalapur stays alive** | Damaged and changed by the Drift (flooded lanes, cracked tunnels → new side mysteries and legends). Settlers rebuild it, police it, and fight for it. |
+| ② | **Pioneers vs settlers** | Pioneers push the front (Al Sahra, and later the next Crossing); settlers run the home island, its economy and its politics. Both matter to the story. |
+| ③ | **Trade and war across the mountains** | Caravans over the Himavat carry goods both ways — and get ambushed. Mountain forts and toll passes become new turf. |
+| ④ | **Elections begin** | Each island elects a **Mayor** and a **Police Commissioner** for the season: curfews, crew tax, police budget, which districts get rebuilt first. |
+| ⑤ | **The World's history** | A hall of fame per World: who solved what, sieges won, the Drift night, famous rivalries and couples (only if both opt in). |
+
+#### Step 11 — deeper design
+
+**Systems**
+- **Two-island economy:** prices differ by island; supply and demand moved by players; caravan routes; black markets on both sides.
+- **Elections:** candidates need a minimum Trust Level and reputation; campaigns via posters/speeches in-game; one vote per character per island; results take effect next night; powers are limited and logged (no banning players, no access to private data).
+- **Governance limits:** a Mayor can set taxes within bounds, curfews in districts, rebuild priorities; a Commissioner sets police patrol focus and bounty budgets. Abuse → recall votes.
+- **Kalapur after the Drift:** new tunnels and flooded districts host **legends** (no deadline) and Case Files.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Kalapur empties out | Daily home-island events, settler bonuses, new players start there |
+| Election rigging with alt accounts | Trust Level + reputation minimum, one vote per character per island, B-29 alt detection |
+| A Mayor griefs | Powers bounded and logged; recall vote; moderators for real abuse |
+| Couples on the hall of fame | Only if both opt in; removable any time |
+
+**Measure:** population split by island, election turnout, caravan routes used, Kalapur legend completion.
+
+### Step 12 — Joining late, coming back, and staying fair (D-76, Open)
+
+**Goal:** a player who joins in month six, or returns after three months, still has a great time — without making
+veterans feel cheated.
+
+| # | Situation | What happens |
+|---|---|---|
+| ① | **New player, old World** | They start in Kalapur (Steps 1–4 unchanged), with **settler content** first; a **guided Crossing** (a convoy with a guide, or a "Pioneer pass" quest) brings them to the front when they're ready. |
+| ② | **New player, fresh World** | A new World opens regularly; everyone starts equal at Kalapur chapter 1 with fresh truths. Recommended when it's close. |
+| ③ | **Returning after months** | A personal **"While you were gone"** recap (your crew, your turf, the Drift, who you know), a free re-gear package at their island, and their character moved to their crew's current island if they want. |
+| ④ | **Veterans** | Keep skill and reputation, unlock **Legend** content, can **mentor** new players (rewards for mentees' progress), can start a character in a new World (no power carried, only looks). |
+| ⑤ | **Fairness** | Power stays bounded: gear and money caps per chapter, skill-based matchmaking, seasonal soft resets of rank, no pay-to-win ever. |
+
+#### Step 12 — deeper design
+
+**Systems**
+- **Catch-up curve:** XP boost for players far behind their World's average (not for power items); the first Crossing is shorter in a guided convoy.
+- **Mentorship:** veterans opt in; matched with new players by language and play times; rewards are cosmetic and reputation; abuse → removal from the program.
+- **World health dashboard (admin):** population, new vs veteran ratio, gender ratio, island split — decides when to open a new World or merge quiet ones.
+- **Account safety on return:** re-check age/consent versions; Trust Level decays slightly with long absence (re-earned quickly).
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| A returning player's crew is gone | They're offered crews, or keep the crew name if they rebuild |
+| A new player wants to join friends at the front immediately | A guided Crossing with friends as escorts; the friends' camp counts as a safe spawn |
+| Veterans smurf new Worlds | Skill rating follows the account; matchmaking uses it; titles show experience |
+| A World dies | Merge at a chapter break; history kept in the hall of fame |
+
+**Measure:** day-30 retention for late joiners, returning-player 7-day retention, mentor programme satisfaction, rank distribution after soft resets.
+
+### Step 13 — The second Drift and beyond (next)
+Al Sahra's mystery solved → the Ashfall Rift rises → Port Verona. *(To be designed with the owner.)*
