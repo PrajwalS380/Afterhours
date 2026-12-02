@@ -167,6 +167,24 @@ function mysPartyLeft(nk: nkruntime.Nakama, userId: string, partyId: string): vo
 }
 
 // Match report part (called from match_result with ticket-checked players and events).
+// A reported group id is accepted only if it really is these players' group (SYS-M6 hand-off, Round 11b security fix):
+//   pair_<hash>  a stranger duo: exactly its two players;
+//   solo_<user>  one player with a bot partner: exactly that player;
+//   anything else is a party id: every reported player must be a member of that party right now.
+// Otherwise the group is dropped, so nobody can write clues onto another party's board.
+function mysReportedGroupOk(nk: nkruntime.Nakama, gid: string, users: string[]): boolean {
+  if (gid.indexOf("pair_") === 0) {
+    return users.length === 2 && mysPairGroupId(users[0], users[1]) === gid;
+  }
+  if (gid.indexOf("solo_") === 0) {
+    return users.length === 1 && gid === "solo_" + users[0];
+  }
+  return users.length > 0 && users.every(function (u) {
+    const p = socPartyOf(nk, u);
+    return p !== null && String(p.id) === gid;
+  });
+}
+
 function mysFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, req: { [key: string]: any }, matchId: string, now: number): void {
   const caseId = String(req.case_id || "");
   if (caseId === "") {
@@ -185,19 +203,21 @@ function mysFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, req: { [ke
       groups[gid] = (groups[gid] || []).concat([String(players[i].user_id)]);
     }
   }
+  const okGroups: string[] = [];
   for (const gid in groups) {
-    // A stranger duo's id must match its two players (the game server can't invent groups).
-    if (gid.indexOf("pair_") === 0 && (groups[gid].length !== 2 || mysPairGroupId(groups[gid][0], groups[gid][1]) !== gid)) {
-      logger.warn("match_result: pair group does not match its players");
+    // The group id comes from the phone's hello, so it is checked against the players the tickets prove (Round 11b):
+    if (!mysReportedGroupOk(nk, gid, groups[gid])) {
+      logger.warn("match_result: group does not match its players");
       continue;
     }
+    okGroups.push(gid);
     mysGroupJoin(nk, c, gid, groups[gid], matchId, now);
   }
   const clueIds = (c.clues || []).map(function (x: any) { return x.clueId; });
   const events: any[] = socIsArray(req.events) ? req.events : [];
   for (let i = 0; i < events.length; i++) {
     const e = events[i];
-    if (e.type !== "clue_secured" || clueIds.indexOf(String(e.clue_id)) < 0 || !mysGroupIdOk(String(e.group_id))) {
+    if (e.type !== "clue_secured" || clueIds.indexOf(String(e.clue_id)) < 0 || okGroups.indexOf(String(e.group_id)) < 0) {
       continue;
     }
     socUpdate(nk, [{ collection: MYS_ATTEMPTS, userId: SYSTEM_USER, key: mysAttemptsKey(caseId, String(e.group_id)), edit: function (v) {
@@ -528,8 +548,18 @@ function rpcMysteryClueDrops(ctx: nkruntime.Context, logger: nkruntime.Logger, n
   if (!c) {
     throw socError("No such case.", 5);
   }
-  return JSON.stringify({ drops: mysClueDrops(c) });
+  // Round 11b: game servers drop at most 5 objects of these kinds (anything else is ignored there). Real clues first.
+  const drops = mysClueDrops(c).filter(function (d) { return MYS_DROP_KINDS.indexOf(d.kind) >= 0; });
+  const real = (c.clues || []).filter(function (x: any) { return !x.herring; }).map(function (x: any) { return x.clueId; });
+  drops.sort(function (a, b) { return (real.indexOf(a.clueId) < 0 ? 1 : 0) - (real.indexOf(b.clueId) < 0 ? 1 : 0); });
+  if (drops.length > MYS_MAX_DROPS) {
+    logger.warn("mystery_clue_drops: case has more than 5 drops");
+  }
+  return JSON.stringify({ drops: drops.slice(0, MYS_MAX_DROPS) });
 }
+
+const MYS_DROP_KINDS = ["document", "phone", "key", "footage", "witness"];
+const MYS_MAX_DROPS = 5;
 
 // Account deletion (B-5): the player's id leaves every case group and board they were in. Group attempts stay (they
 // belong to the group); notes stay as "former member".
@@ -560,4 +590,24 @@ function mysForget(nk: nkruntime.Nakama, userId: string): void {
       // best effort per case; the account deletion goes on
     }
   }
+}
+
+// Round 11c: every case of the player for the app's case list (newest first, max 50).
+//   mystery_my_cases {} → {cases: [{case_id, group_id, mode, title, status, secured, of, at}]}
+function rpcMysteryMyCases(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socMe(ctx, nk);
+  const lang = socLang();
+  const items: any[] = (socRead(nk, me, "mystery_cases").items || []).slice().sort(function (a: any, b: any) { return Number(b.at) - Number(a.at); }).slice(0, 50);
+  const cases = items.map(function (it: any) {
+    const c = mysCaseLoad(nk, String(it.caseId)) as any;
+    const t = c ? mysTemplateById(c.templateId) : null;
+    const a = c ? mysReadAttempts(nk, c.caseId, String(it.groupId)) : null;
+    if (!c || !t || !a || (a.removed || []).indexOf(me) >= 0) {
+      return null;
+    }
+    return { case_id: c.caseId, group_id: String(it.groupId), mode: String(c.mode || "world"), title: (t.title as any)[mysLang(lang)],
+      status: String(a.status || "open"), secured: (a.secured || []).length,
+      of: (c.clues || []).filter(function (x: any) { return !x.herring; }).length, at: Number(it.at) };
+  }).filter(function (x: any) { return x !== null; });
+  return JSON.stringify({ cases: cases });
 }

@@ -34,6 +34,30 @@ Template:
   unique `ref`.
 - **Note:** DR-058's police conduct rules come with the police story.
 
+## 2026-12-02 — Round 11b + 11c: Clue Hunt is live (security fix, drops, case list, note reports)
+- **Done** (PR #249), all in my files (`mystery/accuse.ts`, `mystery/board.ts`):
+  - **Security fix (P0):** a reported `group_id` is now checked against the ticket-proven players:
+    - `pair_<hash>`: exactly its two players;
+    - `solo_<user>`: exactly that player;
+    - anything else is a party id, and every reported player must be in that party now.
+    A group that fails is dropped, and `clue_secured` events count only for groups that passed in the same report, so
+    nobody can write onto another party's board. Tests: an outsider claiming a party id, a mixed report, and solo ids.
+  - **`mystery_clue_drops`:**
+    - returns at most 5 drops, known kinds only (document / phone / key / footage / witness), real clues first;
+    - a test checks every Clue Hunt template fits in 5, and that 60 calls average far under 1 s.
+    - The stack timing (`tools/ci/stack_smoke.sh`) needs Docker, which this machine doesn't have. CI's stack job runs it.
+  - **`mode: "clue_hunt"`:** match_result already accepts it. A test shows a Clue Hunt report pays the same XP and
+    coins with 5 clues or none (SYS-M4 AC7: no coins for clue counts).
+  - **`mystery_my_cases {}`** → `{cases: [{case_id, group_id, mode, title, status, secured, of, at}]}`, newest first,
+    max 50, cases you were removed from left out.
+  - **`mystery_note_report {case_id, note_id, category}`:**
+    - files a normal report (same store and categories as `report_player`) with `source: "board_note"`, the note
+      text, `case_id` and `note_id`;
+    - group members only; not your own note; once per note; 20 a day; underage goes on the fast path.
+    - I added it as my own RPC because `report_player` is in your `safety.ts`. If you'd rather have
+      `report_player` take `source/case_id/note_id`, the app can call either.
+- **Decision:** none new.
+
 ## 2026-12-02 — SYS-W10 World economy v1 (Round 12, ₹0 code)
 - **Done** (PR #247): `server/src/world/economy.ts`, `server/src/world/prices.ts`.
   - `world_shop`, `world_buy`, `world_prices_set` (admins).
