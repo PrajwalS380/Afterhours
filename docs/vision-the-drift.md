@@ -2320,11 +2320,417 @@ shared memories, shared places and adventures, and makes leaving it **easy and s
 - Partner status (mutual, one-tap end) on Nakama, a two-key vault, and two duo Case Files on the existing maps.
   The safehouse comes with W1.
 
-### Steps 27–30 — next (to be designed with the owner)
-- **27 — The Syndicate career:** rising inside the villains; players become the bosses later Chains fight.
-- **28 — The second Chain:** new island types, new Crossings and new mysteries.
-- **29 — The League of Worlds:** World vs World seasons and an India-first championship.
-- **30 — Your legend:** a character's whole life: retirement, an apprentice, statues, and the 10-year plan.
+### Step 27 — The Syndicate career: becoming the villain (D-95, Open)
+
+**Goal:** the biggest twist in the game: players who joined the Syndicate secretly (Step 14) can **rise to run it**,
+and the best of them become **the villains that the whole World, and later Chains, fight**. Being the villain is a
+real career with real risk, never a power over real people.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **The first test** | A hidden member gets a test mission: sabotage a rival's shipment, frame someone for a crime (in-game only), steal a clue from the Resistance. Pass, and a handler gives you a codename. |
+| ② | **The ranks** | **Runner → Operative → Lieutenant → Cell Leader → the Board.** Each rank unlocks bigger operations, more agents, Syndicate tech looks and secret routes. Ranks come from operations, never from money. |
+| ③ | **Running operations** | Cell Leaders plan operations against the World: steal the Great Mystery's key evidence, start a Purge in a district (Step 23), bribe a Mayor, speed up the next Drift. Their agents are other Syndicate players and NPC squads. |
+| ④ | **The Resistance hunts you** | Every operation leaves evidence. Resistance players, police detectives and journalists hunt Syndicate leaders. Exposed leaders get huge bounties and lose their cell. |
+| ⑤ | **The Board** | The top 5 Syndicate players of a World sit on its Board for the season: they vote on the Syndicate's big moves, and at the end of the Chain (Step 16) they lead the Syndicate side of the Final Night. |
+| ⑥ | **Villains of the next Chain** | With their consent, the Board's characters become **the villains of their World's next Chain**: named bosses with their own missions, lairs and final fights that new and old players face. |
+
+#### Step 27 — deeper design
+
+**Systems**
+- **Operation planner:** like the heist plan board (Step 19), but at city scale: targets, agents, timing, cover
+  stories. The server checks every operation is **beatable** (a counter-path exists).
+- **Cells:** groups of up to 8 Syndicate players under one Cell Leader; members of different cells don't know each
+  other (a leak exposes only one cell).
+- **Syndicate influence map:** each district has an influence level. High influence = cheaper operations, more
+  NPC squads, harder life for the police there. The Resistance lowers it by winning fights and solving clues.
+- **Villain boss conversion:** a Board member's character becomes a boss in the next Chain: their look, codename and
+  signature tactics (recorded from their play) shape a boss fight. The player can play the boss live at scheduled
+  events, or let a bot run it.
+
+**Branches**
+- A Syndicate member can **defect** to the Resistance with evidence: one of the biggest story moments a player can make.
+- Double agents (Step 22) inside the Syndicate can bring down a whole cell.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Syndicate players dominate a World | Influence has caps; the Resistance gets bonuses when influence is high; the Syndicate's own escalation (§15) is paced |
+| A Board member quits mid-season | The next highest rank replaces them |
+| A player doesn't want to become a boss later | Boss conversion needs consent; it can be withdrawn and the boss gets a fictional face |
+| Operations used to grief one player | Operations target crews, districts and the story, never one player; repeated targeting is blocked |
+
+**Measure:** Syndicate membership share, operations run and stopped, defections, Board turnover, boss fights played in the next Chain.
+
+#### Step 27 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | In the Syndicate career |
+|---|---|
+| Fighter | Operative strike teams, Purge leaders |
+| Detective | Counter-intelligence for the Syndicate, finding Resistance spies |
+| Social / strategist | Cell Leader, Board politics, bribing Mayors |
+| Police / Resistance | Hunting cells, exposing leaders, turning agents |
+
+**Social & safety**
+- Being a villain is **in the story only**. Syndicate players get no extra powers over other players' accounts, chats
+  or dates; harassment rules apply exactly the same.
+- Real-world extremist, terror or hate imagery is banned. The Syndicate is a fictional secret society, not a real group.
+
+**Tech notes**
+- Cells, ranks, influence and operations are World-service objects; membership is server-only (clients see codenames).
+- Boss conversion stores a "boss profile" (look, codename, tactic weights for `BotBrain`), not the player's account.
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Syndicate players leak each other's identities outside the game | Out-of-game leaks don't count in-game; doxxing rules apply |
+| A cell plans an operation that can't be stopped | The server's beatability check rejects it |
+
+#### Step 27 — full depth: example, numbers, counter-play, build slice
+
+**A Syndicate rise, played (example)**
+1. Sana joins secretly in Port Verona. First test: steal a family's letter during a masked-ball infiltration. Pass:
+   codename "Wren".
+2. As an Operative she runs a team that sabotages the police armoury before a raid.
+3. As Cell Leader she plans an operation: steal the Great Mystery's key evidence from the city archive at 1 AM.
+4. A journalist traces the stolen evidence to a warehouse; the Resistance raids it; Sana's cell fights them off
+   but one agent is caught and talks.
+5. Sana survives exposure (her cell is burnt, she isn't), and reaches the Board.
+6. Next Chain: "Wren" is the boss of the Jungle Canyon island, and Sana plays her live on its finale night.
+
+**First tuning numbers**
+| Item | Start value |
+|---|---|
+| Ranks | 5; Board = top 5 per World per season |
+| Cell size | max 8 |
+| Operations per cell | 2 per week |
+| District influence | 0–100; cap 70 unless the Resistance is absent for a week |
+| Exposure bounty | 5× normal |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| Syndicate flooding one district | Influence cap; Resistance bonus missions there |
+| Cells hiding forever | Every operation leaves evidence; detectives can trace it |
+| Board members coordinating out of game | Board votes and big moves happen in-game, on timers the Resistance can see coming |
+
+**Progression**
+- Syndicate rank, codename titles, Syndicate tech looks, a place in the next Chain's story (boss).
+
+**Failure & recovery**
+- Exposed: lose the cell and rank by one; keep items. Defectors start Resistance rank at Operative-equivalent.
+
+**First buildable slice (Stage C)**
+- Hidden membership, test missions and ranks 1–3 on top of the Insider systems (Step 22). The Board and boss
+  conversion come in Stage D.
+
+### Step 28 — The second Chain: a different world, not a reset (D-96, Open)
+
+**Goal:** when a World finishes its Chain, the next Chain must feel **new** (new places, new rules, new mysteries)
+and must **continue the story the World chose**, so veterans feel their choices mattered.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **The choice decides the Chain** | The World's ending (Step 16) picks the Chain type: **Still** (they stopped the Drift: islands stand still, the war is over territory and the Syndicate's remains), **Steered** (they took control: players **vote and fight** to choose where the islands go next), **Wild** (they let it run: faster Drifts, more disasters, more chaos). |
+| ② | **New islands** | New fictional places, e.g. **Vanagiri** (jungle canyons, rope bridges, river rapids, temple ruins), **the Frozen Sea** (ice plates that crack and move), **Storm Cliffs** (lightning, cliffside towns), **a sunken megacity** that rises at low tide. |
+| ③ | **New Crossings** | Rafting a gorge under fire, crossing breaking ice with vehicles, climbing a cliff in a lightning storm. |
+| ④ | **New mysteries** | New clue types: ancient languages (a cipher learned over the season), weather patterns, animal tracks, radio signals from the past. |
+| ⑤ | **New lives** | Pilot (light aircraft for scouting and drops), Tracker (the jungle), Ice runner (the frozen sea), Signal hunter (radio mysteries). |
+| ⑥ | **The old villains** | The previous Board's characters (Step 27) appear as bosses with their own islands and missions. |
+
+#### Step 28 — deeper design
+
+**Systems**
+- **Chain type rules:** each type changes systems: Still (no Drifts; more wars, elections, economy), Steered
+  (a **Drift vote** every chapter decided by the islands' factions + a siege), Wild (Drifts every 6 weeks, disaster
+  rate ×2).
+- **Content pipeline:** islands built from shared kits + new biome kits; mysteries from templates + seeds
+  (the mystery builder grows a library over time).
+- **What carries over:** name, looks, titles, reputation tier, Memory Book, skill rating. **Not:** money above a cap,
+  turf, gear power.
+
+**Branches**
+- Two Worlds that chose differently play different Chains, so players compare stories, not spoilers.
+- Veterans can stay in their Legend World (read-only history) and start fresh in a new World's Chain 1 instead.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Veterans dominate the new Chain | No power carries over; skill-based matchmaking; newcomer protection (Step 12) |
+| New Chain content isn't ready when a World ends | Worlds end on a schedule we control; a bridging season ("the Interval") with Case Files and events |
+| The Steered vote is captured by one faction | The vote has a siege component; minority islands get compensation routes |
+
+**Measure:** Chain 1 → Chain 2 retention, Chain type split, new-life adoption, boss fight completions.
+
+#### Step 28 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | In a new Chain |
+|---|---|
+| Fighter | Gorge ambushes, ice-plate battles, cliffside sieges, boss fights |
+| Detective | Ancient-language ciphers, radio mysteries |
+| Explorer | First maps of new islands (sold or shared) |
+| Pilot / driver | Air drops, ice runs |
+| Police | New island forces, rescue on ice and rapids |
+
+**Social & safety**
+- New islands bring the same safety stack; new movement (rafts, planes) never lets players trap or follow a blocked person.
+- Fictional places only; temples and ruins are invented, never real religious sites.
+
+**Tech notes**
+- New movement (rafting, ice, flight) lives in `PlayerBody.apply_command()` (T-19) and vehicle code; planes are
+  limited (light, slow) to stay fair and phone-friendly.
+- Biome kits are CC0 / owned assets; heavy effects follow quality tiers (D-65).
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| Air vehicles dominate fights | Limited ammo/no guns on light aircraft; anti-air from the ground; no-fly storms |
+| Ice plates trap players | Plates crack with warnings; rescue lines; respawn at the last camp |
+
+#### Step 28 — full depth: example, numbers, counter-play, build slice
+
+**A new Chain start, played (example)**
+1. World "Nightward-3" chose **Steered**. The first Drift vote: Vanagiri or the Frozen Sea.
+2. The Port Verona families back the Frozen Sea; the Al Sahra crews back Vanagiri. A siege at the old fort decides
+   the vote: Vanagiri wins.
+3. The Crossing: rafting the gorge under fire from Syndicate snipers on the canyon walls.
+4. Arrival: a temple ruin with an inscription in an unknown script, the season's cipher.
+5. Week 3: the boss "Wren" (last Chain's Board member) raids the river towns.
+6. Week 8: the cipher is solved by a detective crew; it points to a radio signal from the next island.
+
+**First tuning numbers**
+| Item | Start value |
+|---|---|
+| Chain length | 12–18 months (World-seeded) |
+| Islands per Chain | 4–6 |
+| Wild Drift frequency | every 6 weeks |
+| Money carried over | cap at 10% of Chain 1 average |
+| New lives per Chain | 3–4 |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| Rich veterans buying the new island | Money cap carried over; claims rules (Step 10) |
+| Rushing the cipher with outside guides | Cipher seeded per World; the language differs per World |
+
+**Progression**
+- "Chain Veteran" titles, new lives, new boss trophies; legacy shown on the profile.
+
+**Failure & recovery**
+- A World that fails its Chain (the Syndicate wins) gets a **Syndicate-ruled** Chain: the same content with the
+  World starting under occupation, which is a great comeback story.
+
+**First buildable slice (Stage D)**
+- The Chain-type switch and one new island (Vanagiri) built from a jungle kit; one new life (Tracker); one cipher mystery.
+
+### Step 29 — The League of Worlds (D-97, Open)
+
+**Goal:** the best crews from every World meet in a **fair, skill-based league**, India first, then global, so
+competitive players have a path to the top without pay-to-win and without breaking the Worlds' economies.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **Qualifying in your World** | Each World runs its own season ladder (wars, heists, sieges, Case File speed runs). The top crews qualify. |
+| ② | **The League formats** | **Siege Cup** (attack/defend a fort, best of 3), **Heist Race** (same seeded heist, fastest clean run wins), **Mystery Race** (same seeded case, fastest correct accusation), **Grand Run** (the city race), **LAST CALL Masters** (the extraction mode). |
+| ③ | **India-first structure** | City leagues (Mumbai, Delhi, Bengaluru, Kolkata, Chennai, Hyderabad… by player region), then a national final; college leagues for 18+ students; later Asia and global. |
+| ④ | **Fair play** | Separate league servers, equal gear (standard kits), no items from the Worlds, anti-cheat, replay review, referees. |
+| ⑤ | **Glory** | Titles, trophies in the World's hall of fame, unique non-power looks, and the winning crew's name on the next season's League trophy. |
+
+#### Step 29 — deeper design
+
+**Systems**
+- **League servers:** standard match servers with locked rules and equal kits; results write only to titles and
+  rankings (never World economies).
+- **Rating:** a League rating per crew (Elo-style), separate from World ranks.
+- **Seeded fairness:** every League match uses a fresh seed so nobody memorises a layout; both sides get the same seed.
+- **Referee tools:** pause, replay, rollback, disqualify; logs from the server (authoritative).
+- **External streaming:** official matches can be streamed outside the game (YouTube etc.) by the owner/partners.
+  **No in-game spectator hangouts** (D-94): inside the game, everyone plays.
+
+**Branches**
+- Small crews can win the Heist Race or Mystery Race on brains alone; big crews may prefer the Siege Cup.
+- Solo players: LAST CALL Masters has a solo/duo bracket.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Big Worlds send more teams | Fixed slots per World + open qualifiers |
+| Cheating | Server-authoritative play, replay review, device checks, bans |
+| Real-money prizes | Only with owner approval and legal checks (skill-based tournaments, taxes, KYC); default is non-cash glory |
+| Ping differences across India | Regional servers; finals on a neutral region with ping caps |
+
+**Measure:** League participation, crews qualifying per World, cheating reports, viewer numbers on external streams (if any).
+
+#### Step 29 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | In the League |
+|---|---|
+| Fighter | Siege Cup, LAST CALL Masters |
+| Detective | Mystery Race |
+| Planner / hacker / driver | Heist Race |
+| Racer | Grand Run |
+| Leader | Crew strategy, scouting rivals through past results |
+
+**Social & safety**
+- League players get public-figure tools (Step 25) by default.
+- Team chats and voice follow the same safety rules; referees can mute.
+- College leagues verify 18+; no under-18 players in any league.
+
+**Tech notes**
+- League matches reuse match types built for the Worlds (sieges, heists, Case Files, LAST CALL) with a "league ruleset".
+- **Costs:** League servers, referees and prizes add recurring cost → priced first, owner approval (D-02).
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| A crew throws a match (match-fixing) | Banned; no betting exists (D-93), which removes most fixing reasons |
+| A League player harasses opponents | Same moderation; League bans on top |
+
+#### Step 29 — full depth: example, numbers, counter-play, build slice
+
+**A League run, played (example)**
+1. The Iron Tigers top their World's ladder after a season of wars and heists.
+2. Mumbai city league: Heist Race. Same seeded port vault for both crews; the Tigers finish clean in 11:40.
+3. Siege Cup quarter-final: best of 3; they lose map 1, then win two defences.
+4. National final: Mystery Race. A seeded case; the Tigers' detective solves it in 18 minutes.
+5. Their name goes on the next season's trophy; every member gets the "League Champion" look.
+
+**First tuning numbers**
+| Item | Start value |
+|---|---|
+| Slots per World | 2 + open qualifiers |
+| Siege Cup | best of 3, 20 min each |
+| Heist Race | 25 min cap |
+| Mystery Race | 30 min cap, 2 accusations |
+| League season | 3 months |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| One overpowered loadout | Standard kits; weapon balance by League data |
+| Studying a fixed map | Fresh seeds each match |
+
+**Progression**
+- League rating, champion titles and looks, a hall-of-fame entry.
+
+**Failure & recovery**
+- Losing crews keep their World progress untouched; League losses never affect World ranks.
+
+**First buildable slice (Stage C–D)**
+- A "league ruleset" switch on LAST CALL (standard kits, fixed seed per match), a crew League rating, and a
+  Heist Race on the first heist building. Prizes and external broadcasts only with approval.
+
+### Step 30 — Your legend: a whole life, and the 10-year plan (D-98, Open)
+
+**Goal:** a character's story has a **beginning, a peak and an ending the player chooses**. Legacy passes on to new
+characters, and the game has a **10-year plan** so the World keeps growing.
+
+| # | Moment | What happens |
+|---|---|---|
+| ① | **Your House** | Your account owns a **House** (a family name). Every character you play belongs to it. The House carries legacy: titles, looks, the Memory Book, a family crest. Never power. |
+| ② | **The peak** | Every character has a record: wars won, heists, cases solved, ranks, partners (if both agreed), Syndicate or Resistance. The game shows it as a dossier. |
+| ③ | **The Last Job** | When a player chooses to retire a character, they get **one final mission**: a personal story built from their history (an old enemy returns, an unsolved case reopens, a final heist). It ends in a big fight. |
+| ④ | **Retirement or a legend's death** | After the Last Job, the character retires (becomes an NPC mentor in their World) or, in **Iron Worlds**, can fall for good. A statue or a plaque goes up where their biggest moment happened. |
+| ⑤ | **The apprentice** | A new character of the same House starts with the old one's contacts (NPCs who remember them), the crest and a letter. Not their money, gear or rank. |
+| ⑥ | **The 10-year plan** | The game grows in planned eras (below). |
+
+**The 10-year plan (draft)**
+| Years | Era | What happens |
+|---|---|---|
+| 0–1 | **Stage A–B** | Case Files, Clue Hunt, one living World in Kalapur (India launch) |
+| 1–3 | **Chain 1** | The Drift, the Crossings, Al Sahra, Port Verona, the first ending |
+| 2–4 | **Many Worlds** | More Worlds, the League, India-wide leagues |
+| 3–6 | **Chain 2 and 3** | Still/Steered/Wild Chains, new biomes, ex-players as villains |
+| 5–8 | **Global** | Asia and global regions, new languages, cross-World events |
+| 7–10 | **The Long Night** | A once-in-a-decade event joining every World's story, and the game's own legends |
+
+#### Step 30 — deeper design
+
+**Systems**
+- **House system:** account-level legacy (crest, history, titles, looks); multiple characters per House over time.
+- **Dossier:** generated from the World event log (W14).
+- **Last Job generator:** mission templates + the character's history (enemies, cases, places) → a personal mission
+  with a final fight. Checked for beatability like heists.
+- **Iron Worlds (opt-in):** special Worlds where a character taken out in certain high-stakes fights can die for good.
+  Huge rewards in legacy, never in power.
+- **NPC mentors:** retired characters become NPCs that give tips and contracts in their style.
+
+**Branches**
+- Retire after 3 months or play one character for 5 years: both are fine.
+- A legend can "come out of retirement" once, for a World's Final Night.
+
+**Edge cases**
+| Case | Handling |
+|---|---|
+| Someone retires by mistake | 7-day undo |
+| Iron World death feels too harsh | Opt-in only, clear warnings, legacy rewards, a statue |
+| A retired character's NPC used to mock them | NPC lines are written by us, never by other players |
+| A banned player's statue | Removed with the ban |
+
+**Measure:** characters retired, Last Jobs played, apprentice retention, Iron World participation.
+
+#### Step 30 — even deeper: branches, player types, safety, tech
+
+**What each type of player does**
+| Player type | At the end of a character's life |
+|---|---|
+| Fighter | The Last Job's final fight; Iron World legends |
+| Detective | Their unsolved case reopened |
+| Leader | Handing the crew to a successor |
+| Partners | A duo Last Job (if both agree) |
+
+**Social & safety**
+- Statues and dossiers show only what the player agreed to show; partner info only if both agreed.
+- Real-world death or self-harm is never referenced; character endings are always story endings.
+- If a player reaches out in distress, safety resources come first (safety docs), not game content.
+
+**Tech notes**
+- Houses live on Nakama accounts; dossiers are generated pages from the event log.
+- The 10-year plan stays a plan: every era starts only after its costs are approved (D-02).
+
+**More edge cases**
+| Case | Handling |
+|---|---|
+| A House wants to delete its history | Account deletion removes it (privacy rules); statues become anonymous |
+| A player has characters in several Worlds | One House across all of them |
+
+#### Step 30 — full depth: example, numbers, counter-play, build slice
+
+**A legend's end, played (example)**
+1. After 2 years, Kabir chooses to retire his character, the getaway driver of the Iron Tigers.
+2. The Last Job: the cop who once jailed him (now a Commissioner NPC built from that real case) reopens the old
+   heist; Kabir must steal back the evidence from the city archive.
+3. A final chase through the old Docks, then a fight on the bridge where the Grand Run started.
+4. He retires. His NPC opens a garage where new drivers get contracts.
+5. His apprentice, Kabir's new character in House Rao, starts with the old garage's contacts and a letter: *"The
+   tunnel route is still the fastest."*
+
+**First tuning numbers**
+| Item | Start value |
+|---|---|
+| Characters per House | 1 active per World |
+| Last Job | 30–45 min, once per character |
+| Retire undo | 7 days |
+| Iron World | opt-in, max 1 Iron character per House at a time |
+
+**Counter-play**
+| Strong strategy | Counter |
+|---|---|
+| Retire repeatedly to farm Last Job rewards | Last Job rewards are legacy-only; a character must have 3 months of history |
+| Apprentices as a power boost | Apprentices get contacts and story, never money, gear or rank |
+
+**Progression**
+- House legacy level, crests, statues, dossiers.
+
+**Failure & recovery**
+- Failing the Last Job is still an ending: a "fell in the line of duty" or "lost it all" epilogue, with the same
+  legacy rewards.
+
+**First buildable slice (Stage B–C)**
+- Houses and dossiers on Nakama; the Last Job comes after heists and cases exist.
 
 ## 19. The systems map — what we must build, in what order (D-81, Open)
 
