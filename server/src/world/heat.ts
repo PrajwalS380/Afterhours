@@ -83,7 +83,8 @@ function rpcHeatEvent(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   const now = socNow();
   const n = nightAt(w, now);
   const factor = Math.max(0, Math.min(5, Number(nightPhase(n.cfg, nightCityTime(n, now).minutes).heat || 1)));
-  const points = Math.round(base * factor);
+  const reformed = (wldChar(nk, user, worldId) || {}).reformed === true;
+  const points = Math.round(base * factor * (reformed ? 0.5 : 1));   // DR-062: a redeemed character's Heat counts half
   let fresh = false;
   let stars = 0;
   socCharEdit(nk, user, worldId, function (v) {
@@ -92,6 +93,7 @@ function rpcHeatEvent(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     if (!fresh) { return; }
     v.heat_refs = refs.concat([ref]).slice(-300);
     heatApply(nk, w, v, points, crime, now, true);
+    if (v.redemption) { v.redemption = { fromNight: nightAt(w, now).night, jobs: 0 }; }   // DR-062 AC5: a new crime resets redemption
     v.heat_district = /^[a-z0-9_]{1,30}$/.test(String(req.district || "")) ? String(req.district) : v.heat_district;
     stars = v.heat;
   });
