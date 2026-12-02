@@ -13,6 +13,63 @@ Template:
 
 ---
 
+## 2026-12-02 — SYS-M1 Mystery builder (Round 7, Stage A)
+- **Done** (PR #204): `server/src/mystery/` — `rng.ts` (seeded mulberry32 + FNV hash), `rules.ts` (rule format shared
+  with SYS-M2), `template.ts` (format + validation), `builder.ts`, `public.ts`, `store.ts`, and three templates in
+  `templates/`: *The Mehra Ledger* (5×4×6×3), *Pier 4 Break-in* (5×4×5×3), *The Stopped Clock* (6×4×6×3), all in
+  English, Hindi and Hinglish with fictional names. No RPCs yet, so `main.ts` is unchanged.
+- **How a case is built:** `mysBuildCase(templateId, seed)` → `{ok, problem, tries, case}`.
+  - The truth comes from the seed alone.
+  - Then 4 clues are built so that every wrong candidate is ruled out by exactly two clues, sometimes with a link
+    ("if the way in was a copied key, then …"). Then 0–1 red herrings: true, no rules, naming nobody.
+  - The text is written only from the rules, lists are always in template order, and clues are shuffled into ids `c1…cN`.
+  - Example (Mehra, seed 11): "From harbour camera footage: The ledger was taken by Salma or Joseph. The time was not 9 PM, 11 PM or 1 AM. …"
+- **Stored case** (`mystery_case`, system user, no client read/write):
+  `{caseId, worldId, caseNo, createdAt, templateId, templateVersion, seed, subSeed, truth, clues: [{clueId, kind, spawnTag, herring, rules, text: {en, hi, hinglish}}]}`.
+  - `mysCaseCreate(nk, logger, worldId, caseNo, templateId, salt)` writes the case plus two index objects (World + number, World + seed), all with version `"*"`.
+  - Every player text must pass `safetyCheck` (strict) untouched, or the template is flagged broken and nothing is served.
+- **What may leave the server** (`public.ts`):
+  - `mysPublicCase` → `{caseId, templateId, title, story, slots: [{id, label, candidates: [{id, name}]}]}`;
+  - `mysPublicClue` → `{clueId, kind, text}`;
+  - `mysClueDrops` → `[{clueId, kind, spawnTag}]`.
+- **Tests** (`server/test/mystery_builder.test.js`, runs in CI with `npm test`):
+  - 1,000 seeds × 3 templates all build on the first try.
+  - AC1: byte-identical output, also in a fresh runtime.
+  - AC2: each candidate is the truth between 1× and 2× its fair share.
+  - AC3: a separate brute-force solver checks one answer = truth, no giveaway, ≥3 clues needed, and any one clue can be lost.
+  - AC4: every rule is true for the truth, herrings have no rules and name nobody, and the text matches the rules.
+  - AC5: the payload scan finds no `truth`/`rules`/`seed`/`herring`/`values`/`op`/`if` field at any depth and no seed number.
+  - AC6: three valid templates.
+  - AC7: about 1.1 ms per case in Node, slowest 10 ms; about 2.3 ms with the optimiser off. Nakama's engine is slower, so this keeps a wide margin under 50 ms.
+  - Also covered: template validation, text safety, and storage (one case per number, salt, seed clash re-hash, no ids in logs).
+- **Decisions proposed (Recommended):** D-150 (case shape: 4 rule clues + 0–1 herring; each wrong candidate ruled out
+  by two clues; 1–3 facts per clue), D-151 (templates as `.ts` data files; optional server-only seed salt).
+- **Questions for the Lead (story text unchanged):**
+  1. **Templates as `.json` (M1 step 1):** the server builds into one JS file and Nakama can't import JSON, so templates
+     are TypeScript objects with the same fields. OK? (D-151)
+  2. **"Each clue is a rule" (M1 step 3) vs. clue counts:** with R3 (≥3 clues needed) and R4 (any one can be lost), a
+     4-slot case needs at least 4 clues, and with 4–5 clues each clue must say more than one thing. So a clue holds
+     1–3 rules. OK? (D-150)
+  3. **How many clue objects:** I build 4 rule clues + 0–1 herring (4–5 objects). SYS-M4 says "5 clues spawn" and
+     SYS-M7 says "3–5 clues". Should Clue Hunt always get exactly 5 (I can make it 4 + 1 herring, or 5 rule clues)?
+     3 clues can't meet R4.
+  4. **Sub-seeds (M1 step 5):** a retry keeps the truth and rebuilds only the clues. Otherwise the checker's preferences
+     would skew which candidate is the answer (AC2). OK?
+  5. **One clue may settle one slot**, e.g. "the way in was not a copied key or the roof hatch" when HOW has 3 options.
+     R2 only forbids settling the whole answer. OK, or should no clue settle any slot?
+- **Hand-off shape for SYS-M6 (please agree before I code M6):**
+  - `mystery_clue_drops {case_id}`:
+    - match server only (runtime http key, no user);
+    - returns `{drops: [{clueId, kind, spawnTag}]}` for every clue of the case, herrings included and not marked;
+    - no text: players get the text only when a clue is secured.
+  - Match report (`match_result`):
+    - top-level `case_id`;
+    - events `{type: "clue_secured", clue_id, group_id, by: <ticket>}`.
+  - `group_id` is the id of the group that owns the case for this match: party id for a duo/squad, crew id for a crew.
+    I check that `by` is a member of that group in that match, and that each `clue_id` is secured once per group per match.
+  - Please confirm the names (snake_case like the rest of the report), and where `group_id` comes from (party/crew id
+    from matchmaking?).
+
 ## 2026-12-02 — H-5 Nightly clean-up by the server's cron
 - **Done** (PR #126). `maintenance_run` now also accepts a caller with no user (the runtime http key), audited as `cron`; admins are unchanged and players are still refused.
 - **Cron call:** `POST /v2/rpc/maintenance_run?http_key=<key>&unwrap` with body `{"step": "", "cursor": "", "pages": 20}`, then repeat with the returned `step`/`cursor` until `done` is true. Each answer is `{step, cursor, done, checked, changed, deleted}`.

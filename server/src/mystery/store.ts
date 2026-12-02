@@ -1,0 +1,90 @@
+// Storing built cases on the server (SYS-M1 step 6). Collection `mystery_case`: owned by the system user, no client
+// read or write. Cases are per World (D-50: many Worlds later), so every case belongs to a world id.
+//
+//   mysCaseCreate(nk, logger, worldId, caseNo, templateId, salt) → {caseId, templateId}
+//     • seed = hash(salt, worldId, caseNo) (edge case "seed collides": an index object per World and seed is written
+//       with version "*", so the same seed is never used twice in one World; a collision re-hashes, up to 5 times);
+//     • the case is built (SYS-M1) and checked (SYS-M2); every player text passes text_safety.ts at build time;
+//     • a broken template is logged and refused ("template flagged broken"); nothing is served.
+//   mysCaseLoad(nk, caseId) → the full case (server only) or null.
+// The case object keeps the template version it was built with, so editing a template never changes a live case.
+
+const MYS_CASES = "mystery_case";
+const MYS_INDEX = "mystery_case_index";
+
+function mysWorldOk(worldId: string): boolean {
+  return /^[a-z0-9_-]{1,40}$/.test(String(worldId));
+}
+
+// Every player-facing text of a case passes the strict chat filter with nothing masked, flagged or hidden.
+function mysTextSafe(t: MysTemplate, c: MysCase): boolean {
+  const texts: string[] = [];
+  for (let l = 0; l < MYS_LANGS.length; l++) {
+    const pub = mysPublicCase(t, "", MYS_LANGS[l]);
+    texts.push(pub.title, pub.story);
+    pub.slots.forEach(function (s: any) {
+      texts.push(s.label);
+      s.candidates.forEach(function (x: any) { texts.push(x.name); });
+    });
+    c.clues.forEach(function (x) { texts.push(x.text[MYS_LANGS[l]]); });
+  }
+  for (let i = 0; i < texts.length; i++) {
+    const r = safetyCheck(texts[i], { shieldContacts: true, filter: "strict" });
+    if (r.contactHidden || r.masked.length > 0 || r.review.length > 0 || r.text !== texts[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function mysCaseCreate(nk: nkruntime.Nakama, logger: nkruntime.Logger | null, worldId: string, caseNo: number,
+  templateId: string, salt: string): { caseId: string; templateId: string } {
+  if (!mysWorldOk(worldId) || !(caseNo >= 0) || Math.floor(caseNo) !== caseNo) {
+    throw new Error("bad world id or case number");
+  }
+  const caseKey = "w_" + worldId + "_n_" + caseNo;
+  if (nk.storageRead([{ collection: MYS_INDEX, key: caseKey, userId: SYSTEM_USER }]).length > 0) {
+    throw new Error("case already exists");
+  }
+  let seed = mysSeedFor(worldId, caseNo, salt);
+  for (let k = 0; k < 5; k++) {
+    if (nk.storageRead([{ collection: MYS_INDEX, key: "w_" + worldId + "_s_" + seed, userId: SYSTEM_USER }]).length === 0) {
+      break;
+    }
+    seed = mysHash(seed + "|" + (k + 1));
+  }
+  const t = mysTemplateById(templateId);
+  const built = mysBuildCase(templateId, seed);
+  if (!t || !built.ok || !built.case || !mysTextSafe(t, built.case)) {
+    if (logger) {
+      logger.warn("mystery template flagged broken: " + String(templateId).substring(0, 40));
+    }
+    throw new Error("template flagged broken");
+  }
+  const caseId = nk.uuidv4();
+  const now = socNow();
+  const value: { [key: string]: any } = { caseId: caseId, worldId: worldId, caseNo: caseNo, createdAt: now };
+  const c = built.case as any;
+  for (const f in c) {
+    value[f] = c[f];
+  }
+  // One write: the case, its (world, number) index and its (world, seed) index. Version "*" means "only if new",
+  // so two servers creating the same case number at once can't both succeed.
+  nk.storageWrite([
+    { collection: MYS_CASES, key: caseId, userId: SYSTEM_USER, value: value, permissionRead: 0, permissionWrite: 0, version: "*" },
+    { collection: MYS_INDEX, key: caseKey, userId: SYSTEM_USER, value: { caseId: caseId }, permissionRead: 0, permissionWrite: 0, version: "*" },
+    { collection: MYS_INDEX, key: "w_" + worldId + "_s_" + seed, userId: SYSTEM_USER, value: { caseId: caseId }, permissionRead: 0, permissionWrite: 0, version: "*" },
+  ]);
+  if (logger) {
+    logger.info("mystery case built template=" + t.id + " tries=" + built.tries);   // game data only, no player ids
+  }
+  return { caseId: caseId, templateId: t.id };
+}
+
+function mysCaseLoad(nk: nkruntime.Nakama, caseId: string): MysCase | null {
+  if (!/^[0-9a-f-]{36}$/.test(String(caseId))) {
+    return null;
+  }
+  const got = nk.storageRead([{ collection: MYS_CASES, key: caseId, userId: SYSTEM_USER }]);
+  return got.length > 0 ? (got[0].value as any) : null;
+}
