@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-02 — B-38 Chat spam and broadcast detection (Round 9)
+- **Done** (PR #217). Server only: `server/src/social/spam.ts`, called by `chat_send` before a message is stored.
+- **Signals:**
+  - broadcast: the same text of 20+ letters sent to 5+ people within an hour;
+  - link_number: a link or an Indian mobile number sent to 3+ people within an hour;
+  - new_account: an account under 3 days old writing to 8+ people in a day.
+- **What happens:** one message a minute for an hour ("Slow down a little.", code 8). At most one moderator report a
+  day (`category: "spam"`, `reporter: "system"`, only the signal names, never the chat). No automatic bans.
+- **Remote config:** `spam: {broadcast_people, link_people, new_account_people, new_account_days}` (clamped).
+- **The Drift fix (from my earlier note), done here:** only real Indian mobiles count as numbers (10 digits starting 6–9,
+  maybe after +91 / 91 / 0). Clue codes like "3172 9981 04" and scores no longer slow a sender down. False clues are
+  gameplay, not spam.
+- **Tests** (`server/test/social_spam.test.js`, 8 tests, plus the fuzz and speed tests).
+- **Decision proposed (Recommended):** D-148.
+- **Owner question:** the thresholds are first guesses for a small beta. Are they OK?
+- **For the Lead:** a label for report category `spam` in the moderation tools.
+
 ## 2026-12-02 — B-36 "I feel unsafe" and help info (Round 9, safety first)
 - **Done** (PR #216), server side: `server/src/social/unsafe.ts`.
   - `i_feel_unsafe {with?, context?: chat | date | call | card, note?}` → `{ok, ended, blocked, reported, help}`.

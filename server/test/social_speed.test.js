@@ -176,4 +176,15 @@ test("a busy player's stored objects stay small (storage budget)", () => {
   assert.ok(biggest[1] < 64 * 1024, "every object under 64 KB");
 });
 
+test("spam checks on 2,000 chat messages from 200 senders stay fast (B-38)", () => {
+  const people = Array.from({ length: 400 }, (_, i) => u(i));
+  const ms = time(() => {
+    for (let i = 0; i < 2000; i++) {
+      sandbox.socSpamCheck(nk, null, people[i % 200], people[200 + ((i * 7) % 200)], "hello there number " + (i % 13) + " www.example.com", sandbox.__now + i * 61000);
+    }
+  });
+  console.log("      " + ms.toFixed(0) + " ms (" + (ms / 2000).toFixed(2) + " ms each)");
+  assert.ok(ms / 2000 < 5, "under 5 ms a message");
+});
+
 console.log(`SOCIAL SPEED TESTS done (${passed})`);

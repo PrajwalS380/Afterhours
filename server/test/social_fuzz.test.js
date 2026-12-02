@@ -128,4 +128,10 @@ if (mine.length > 0) {
 }
 assert.strictEqual(mine.length, 0, mine.length + " internal errors in social RPCs");
 console.log(`ok    ${Object.keys(rpc).length} RPCs × ${junk.length} payloads × 2 callers = ${calls} calls, no internal errors`);
+// B-38: junk chat text through the spam checks never throws an internal error.
+for (const j of ["", "\u0000", "a".repeat(100000), "😊".repeat(2000), "http://" + "x".repeat(9000), "+91 " + "9".repeat(400)]) {
+  sandbox.socSpamFingerprint(j);
+  sandbox.socHasLinkOrNumber(j);
+}
+console.log("ok    spam checks survive junk text");
 console.log("SOCIAL FUZZ TESTS done (1)");
