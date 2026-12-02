@@ -41,19 +41,19 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | Step | ID | Title | Owner | Status |
 |---|---|---|---|---|
 | 1 Intro "3:17" | DR-001 | The incoming call and the window | Lead | ✅ |
-| | DR-002 | First-launch bootstrap: guest session, device profile, language, intro progress | Agent B | ⏳ |
+| | DR-002 | First-launch bootstrap: guest session, device profile, language, intro progress | Agent B | ✅ |
 | | DR-003 | Run, the reveal and ENTER THE NIGHT | Lead | ✅ |
 | 2 Enter the Night | DR-004 | Enter the Night: the door, the table, the mirror, the wall and the jacket | Lead | ✅ |
-| | DR-005 | Age, consent and street-name records with live checks | Agent B | ⏳ |
-| | DR-006 | Character record: appearance storage, selfie privacy and moderation | Agent B | ⏳ |
+| | DR-005 | Age, consent and street-name records with live checks | Agent B | ✅ |
+| | DR-006 | Character record: appearance storage, selfie privacy and moderation | Agent B | ✅ |
 | 3 First night | DR-007 | The lane and the garage: learning to move and fight inside the story | Lead | ✅ |
-| | DR-008 | Tutorial progress, rewards and Meera's state on the server | Agent B | ⏳ |
+| | DR-008 | Tutorial progress, rewards and Meera's state on the server | Agent B | ✅ |
 | | DR-009 | Meera, Container 3-17, the blackout and the last boat | Lead | ✅ |
 | 4 Live city | DR-010 | The hideout, the first life and the first live job | Lead | ✅ |
-| | DR-011 | Choosing a World: recommended, friends, new | Agent B | ⏳ |
-| | DR-012 | The Kalapur Times nightly recap and the 8 PM wake-up | Agent B | ⏳ |
+| | DR-011 | Choosing a World: recommended, friends, new | Agent B | ✅ |
+| | DR-012 | The Kalapur Times nightly recap and the 8 PM wake-up | Agent B | ✅ |
 | 5 Crew | DR-013 | The crew HQ: a real place we upgrade and defend | Lead | ✅ |
-| | DR-014 | Crew offers and the trial job | Agent B | ⏳ |
+| | DR-014 | Crew offers and the trial job | Agent B | ✅ |
 | | DR-015 | Tonight's plan and the role call | Lead | ✅ |
 | 6 First big night | DR-016 | The crew's first big night: the multi-stage heist match | Lead | ✅ |
 | | DR-017 | Heat, the wanted board and bounties | Agent B | ⏳ |
