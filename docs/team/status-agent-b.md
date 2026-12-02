@@ -13,6 +13,33 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-002 First-launch bootstrap (Round 8, Stage A)
+- **Done** (PR #{n}): `server/src/social/bootstrap.ts`.
+  - `intro_bootstrap {device: {gpu_tier, ram_gb, android, screen_w, screen_h, phone_lang}, local_seed?}`
+    → `{seed, tier, realism: {texture, shadow_m, rain}, lang, short_intro, resume_at, progress}`.
+  - `intro_progress_set {beat, answered, noticed_number, skipped_at, client_ts}` → `{ok, kept}`.
+  - Storage `intro/progress`: owner = user, server-only.
+- **Rules as built:**
+  - AC1: seed = 16 hex made once per account; an offline first launch's `local_seed` is kept.
+  - AC2: device fields allow-list, bad values blanked.
+  - AC4: tier table as data plus remote config; unknown → medium; Android < 9 → low; < 4 GB RAM → at most medium.
+    The tier also picks the realism settings (Realism bar P10).
+  - AC5: language mapping.
+  - AC6: last write wins by client time, clamped to [now − 7 days, now].
+  - AC7: `resume_at: "title"` after an unfinished intro; `short_intro` once finished ("title" beat or skipped).
+  - AC8: same user id, so the data stays.
+  - AC9: new `maintenance_run` step `guests` deletes intro data of non-upgraded guests 30 days after their last launch.
+  - AC10: social features already need the account gate.
+- **Tests** (`server/test/social_bootstrap.test.js`, 10 tests): every AC. AC3 timing is in-memory here.
+- **Decision proposed (Recommended):** D-156.
+- **For the Lead (game client):** call `intro_bootstrap` in the background at first launch; send `intro_progress_set`
+  per beat (queued offline); the beat that means "intro finished" is `title`.
+- **Questions:**
+  1. AC9 deletes the guest's intro data. Should the maintenance job also delete the Nakama guest account itself
+     (`accountDeleteId`)? That would also remove its wallet.
+  2. AC3 "500 bootstraps a minute in the B-39 harness": I'll add `intro_bootstrap` to the load test when I do B-39
+     (Round 10).
+
 ## 2026-12-02 — SP-005 Single-player reward caps (Round 7)
 - **Done** (PR #{n}): `server/src/social/economy.ts` (`socSpCaps`, `socSpGrant`, `reward_caps`). Single-player rewards
   in `mystery/accuse.ts` now go through it.
