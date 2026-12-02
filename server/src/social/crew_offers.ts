@@ -15,7 +15,8 @@
 //   • AC2: at most 20 offers per crew per day and 5 received per player per day (remote config `crew_offers`).
 //   • AC3: no offer if the target and the sender (or any member) blocked each other; a crew never takes a player
 //     who blocked, or was blocked by, any member (also enforced in socCrewAdd for every way in).
-//   • AC5: a trial member is not a member: no vault, no armoury withdrawals, plans read-only (socCrewCan).
+//   • AC5: a trial member is not a member: no vault, no armoury withdrawals, plans read-only (socCrewCan); crew chat
+//     is allowed (Lead answer, Round 11).
 //   • AC6: a trial runs until the crew's next job (socCrewTrialJob, called by the job system); after 72 h without a
 //     job it simply ends. One active trial per player at a time (edge case).
 //   • AC8: the pitch (≤ 80 characters) passes safetyCheck; anything flagged for review is refused.
