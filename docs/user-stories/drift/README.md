@@ -94,9 +94,9 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | 18 Crew wars | DR-052 | The siege match: up to 100 players, engineering and fair spawns | Lead | ✅ |
 | | DR-053 | War board: declaration, score, treaties, fatigue | Agent B | ⏳ |
 | | DR-054 | Mercenaries and alliances | Agent B | ⏳ |
-| 19 Heist | DR-055 | The heist match: scouting, approaches, twists, getaway | Lead | ⏳ |
+| 19 Heist | DR-055 | The heist match: scouting nights, approaches, twists and the getaway | Lead | ✅ |
 | | DR-056 | Heist generator and solvability checker | Agent B | ⏳ |
-| | DR-057 | Hacking mini-games and the hacker life | Lead | ⏳ |
+| | DR-057 | Hacking mini-games and the hacker life | Lead | ✅ |
 | 20 Law | DR-058 | Police life: academy, patrol, arrest, crime scenes | Lead | ⏳ |
 | | DR-059 | Evidence, warrants and case files | Agent B | ⏳ |
 | | DR-060 | The courtroom: trial flow, jury, verdict, appeal | Agent B | ⏳ |
