@@ -71,19 +71,19 @@ Status: ✅ written · ⏳ to write (owner's next task).
 | | DR-029 | The land rush: claims, holding and limits | Agent B | ✅ |
 | | DR-030 | What carries over, and caravans between islands | Agent B | ✅ |
 | 11 Two islands | DR-031 | Two islands, one World: travel, the mountain forts and streaming regions | Lead | ✅ |
-| | DR-032 | Elections and bounded powers | Agent B | ⏳ |
+| | DR-032 | Elections and bounded powers | Agent B | ✅ |
 | | DR-033 | Kalapur after the Drift: changed districts and legends | Lead | ✅ |
 | 12 Late / return | DR-034 | "While you were gone" and the guided Crossing | Lead | ✅ |
-| | DR-035 | Catch-up XP, newcomer protection and re-gear | Agent B | ⏳ |
-| | DR-036 | Mentorship | Agent B | ⏳ |
+| | DR-035 | Catch-up XP, newcomer protection and re-gear | Agent B | ✅ |
+| | DR-036 | Mentorship | Agent B | ✅ |
 | 13 Ashfall Rift | DR-037 | Lava, gas and eruptions: the Ashfall Rift | Lead | ✅ |
-| | DR-038 | Truces and difficulty that scales | Agent B | ⏳ |
+| | DR-038 | Truces and difficulty that scales | Agent B | ✅ |
 | | DR-039 | Syndicate squads with real tactics | Lead | ✅ |
 | 14 Port Verona | DR-040 | Port Verona: boats, canals and masked-ball infiltration | Lead | ✅ |
-| | DR-041 | Family reputation and the hidden faction choice | Agent B | ⏳ |
-| | DR-042 | New clue types: art, music, family trees, tides | Agent B | ⏳ |
+| | DR-041 | Family reputation and the hidden faction choice | Agent B | ✅ |
+| | DR-042 | New clue types: art, music, family trees, tides | Agent B | ✅ |
 | 15 Shelf / Shinrai | DR-043 | Tides, diving and fights in water: the Drowned Shelf | Lead | ✅ |
-| | DR-044 | Cross-World arenas: registry, slots and results | Agent B | ⏳ |
+| | DR-044 | Cross-World arenas: registry, slots and results | Agent B | ✅ |
 | | DR-045 | Shinrai, the vertical city: grapple, wall-run and zip-lines | Lead | ✅ |
 | 16 End of Chain | DR-046 | The Final Night | Lead | ✅ |
 | | DR-047 | The World's choice: the ending vote and outcome | Agent B | ⏳ |
