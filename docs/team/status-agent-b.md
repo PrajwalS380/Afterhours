@@ -13,6 +13,33 @@ Template:
 
 ---
 
+## 2026-12-02 — DR-035 Catch-up, protection and re-gear (Round 12, ₹0 code)
+- **Done** (PR #{n}): `server/src/world/catchup.ts`.
+  - RPCs: `catchup_status`, `regear_claim`, `return_recap`, and `catchup_pvp` (servers only).
+  - Hooks: DR-020 life XP takes the catch-up multiplier; DR-017 bounties use `socProtected` instead of a plain
+    7-day check; B-12 trust facts get an "away" penalty; the hourly World tick refreshes the World's average life XP;
+    account deletion leaves the device index.
+- **ACs:**
+  - AC1: life XP × (1 + up to 1.0 × how far below the World's average total life XP you are), tapering to ×1 at the
+    average. Daily caps count the base XP; money and items are never multiplied.
+  - AC2: protection = the account's first 7 days. No player bounties (DR-017). `catchup_pvp` says no to free-city
+    PvP in either direction (a protected player can't use it to grief); matches stay normal.
+  - AC3: protection ends early at MMR ≥ 1,500 (`world_catchup.protection_mmr`).
+  - AC4: a visit ≥ 14 days after the last opens a return. One re-gear package per return (the basic kit, only items
+    the character lacks, plus one free hideout move). One full package per 90 days; later ones are empty.
+  - AC5: an account that shares a phone with an older account gets no protection. Phones go into an index keyed by
+    a keyed hash of the device id (never the id), like DR-005's device lock.
+  - AC6: `return_recap` is SYS-W14's recap (public and crew events only).
+  - AC7: after 30+ days away, Trust Level is one lower until 3 matches are played (both values in
+    `world_catchup`).
+  - Step 5: `catchup_status` reports `consent_needed` when the account gate needs a new consent.
+  - "Island minimum": Kalapur has no islands, so the package is one basic kit for now; per-island sizes can come
+    with Al Sahra (Stage C).
+- **Tests:** `server/test/world_catchup.test.js` (6).
+- **Decision proposed (Recommended):** D-192.
+- **For the Lead:** the app calls `catchup_status` when it opens; game servers ask `catchup_pvp` before free-city PvP
+  damage.
+
 ## 2026-12-02 — DR-074 Tip feed, rumours, fame and public figures (Round 12, ₹0 code)
 - **Done** (PR #{n}): `server/src/world/press.ts`.
   - RPCs: `tips_get`, `rumour_start`, `rumours_get`, `rumour_disprove`, `rumour_report`, `fame_get`.

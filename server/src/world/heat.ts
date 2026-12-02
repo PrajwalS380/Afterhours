@@ -264,11 +264,10 @@ function rpcBountyPlace(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const ch = wldChar(nk, target, worldId);
   const myCrew = socMyCrew(nk, me);
   const theirCrew = socMyCrew(nk, target);
-  const joined = Number(socRead(nk, target, "profile").joinedAt || 0);
   // One answer for every "no", so nobody learns about blocks, crews or protection.
   const refuse = function () { return socError("You can't place a bounty on this player.", 7); };
   if (!ch || heatNow(nk, w, ch, now).stars < 3 || isBlocked(nk, me, target) || socSameDevice(nk, me, target) ||
-      (myCrew && theirCrew && myCrew.id === theirCrew.id) || now - joined < 7 * SOC_DAY_MS || Number(ch.safe_until || 0) > now) {
+      (myCrew && theirCrew && myCrew.id === theirCrew.id) || socProtected(nk, target) || Number(ch.safe_until || 0) > now) {   // DR-035 protection
     throw refuse();
   }
   socRateLimit(nk, me, "bounty_place", 3, SOC_DAY_MS, "You've placed a lot of bounties today.");   // AC6

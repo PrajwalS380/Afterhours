@@ -270,6 +270,7 @@ function rpcWorldTick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   wldTrialsTick(nk, worldId, now);                  // DR-060: verdicts for trials nobody is watching
   wldBusinessTick(nk, worldId, now);                // DR-071: upkeep, inactive and banned owners, stale shifts
   wldEconTick(nk, worldId, now);                    // DR-072: the hourly economy numbers, snapshots and alerts
+  wldCatchupTick(nk, worldId, now);                 // DR-035: the World's average life XP for catch-up
   wldAppend(nk, worldId, [{ type: "tick", at: now, by: "tick", visibility: "staff", actors: [], data: { heat_decay: socTuneNum(o.heat_decay, 5, 0, 50),
     control_drift: socTuneNum(o.control_drift, 2, 0, 50) } }]);
   const applied = wldApplyPending(nk, worldId);
