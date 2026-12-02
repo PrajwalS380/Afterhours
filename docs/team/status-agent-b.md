@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-02 — B-35 Date Night session state (Round 10)
+- **Done** (PR #{n}), server side: `server/src/social/date_room.ts`.
+  - `date_room_join {date_id}`: "I'm here", also a heartbeat every few seconds.
+  - `date_room_get {date_id}`.
+  - `date_room_next {date_id}`: only the person whose turn it is.
+  - `date_room_answer {date_id, choice}`: this-or-that, revealed when both answered.
+  - room = `{date_id, state: waiting | live | ended, present: {me, them}, turn, card: {id, deck, type, text, options?},
+    round, answers | null, ended_reason?}`.
+- **Rules:**
+  - Only the two people on the date, never across a block; `date_end` always wins.
+  - "Present" = seen in the last 20 s; nobody there for 2 minutes ends the date ("empty").
+  - The server checks turns; cards come from the same decks as `date_prompts`, in one shared order.
+  - "I feel unsafe" (B-36) ends the room too, since it lives inside the date.
+- **Tests** (`server/test/social_date_room.test.js`).
+- **Decision proposed (Recommended):** D-145.
+- **For the Lead:** the shared date-room screen. My earlier app commit for it touches `game/`, so it waits for you;
+  say if you want it as its own PR.
+
 ## 2026-12-02 — B-37 Push-notification sender, switched off (Round 10)
 - **Done** (PR #{n}). Server only, off by default: `server/src/social/push.ts`, plus owner steps in `docs/ops/push.md`.
   - `push_register {token, platform?: "android"}` → `{ok}` (max 5 phones).

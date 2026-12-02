@@ -56,7 +56,7 @@ function rpcIFeelUnsafe(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const now = socNow();
   // 1. End any date and call with them.
   try {
-    // Voice calls (B-34) and the live date room (B-35) add their own "end" here when they are built.
+    // The live date room (B-35) lives inside the date, so forgetting the date ends it. Calls (B-34) add their own line.
     socDatesForget(nk, me, other);
     out.ended = true;
   } catch (e) {
