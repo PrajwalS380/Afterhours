@@ -13,6 +13,27 @@ Template:
 
 ---
 
+## 2026-12-02 — B-36 "I feel unsafe" and help info (Round 9, safety first)
+- **Done** (PR #216), server side: `server/src/social/unsafe.ts`.
+  - `i_feel_unsafe {with?, context?: chat | date | call | card, note?}` → `{ok, ended, blocked, reported, help}`.
+  - `help_info` → `{help: [{name, number, web?}]}`.
+- **Rules:**
+  - With `with` set, one step: end any date, block, and file an urgent report (category `unsafe`, at most once an hour
+    per person). The block also removes them from shared case groups (SYS-M5).
+  - It never fails because of account state (no gate, no ban check), and the other person is never told.
+  - Helplines: 112, 181, 1930 / cybercrime.gov.in, kept in remote config `help_lines` (checked: numbers only, https links).
+  - Ending a **call** and the live **date room** come with B-34/B-35 (Round 10), which aren't built yet. Each adds its
+    own "end" line here.
+- **Tests** (`server/test/social_unsafe.test.js`, 6 tests).
+- **Decision proposed (Recommended):** D-146.
+- **For the Lead:**
+  - The app button (chat, date room, player card, two-tap confirm) is ready in an earlier commit that touches `game/`.
+    Under the new rules that waits for you; tell me and I'll open it as its own PR.
+  - Please add a label for the report category `unsafe` in the moderation tools (it's already sorted as urgent).
+- **Owner/counsel question:** please confirm the helpline list and wording.
+- **The Drift (vision §10):** later add `context: "match"`, and make sure using it mid-match doesn't count as leaving
+  (B-18).
+
 ## 2026-12-02 — DR-014 Crew offers and the trial job (Round 8; also CRW-001 AC4 from Round 9)
 - **Done** (PR #215): `server/src/social/crew_offers.ts` + `crews.ts`.
   - `crew_offers_pref {offers: off | played_with | open}`.
