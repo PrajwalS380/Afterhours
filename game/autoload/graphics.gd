@@ -44,9 +44,14 @@ var chosen: Tier = Tier.MEDIUM       ## the tier before any automatic step
 var _told_lowered := false
 
 
+var thermal: ThermalWatch          ## GFX-004: phone heat → one step down (Android 10+; elsewhere it does nothing)
+
+
 func _ready() -> void:
 	detected = detect()
 	refresh()
+	thermal = ThermalWatch.new()
+	add_child(thermal)
 	EventBus.sound_heard.connect(func(_p: Vector3, kind: String, _l: float) -> void:
 		if kind == "gunshot":
 			ladder.note_combat(_now()))

@@ -47,6 +47,8 @@ func _ready() -> void:
 	_toast_label = _text(Vector2(0.5, 0.62), 22)
 	_recap_label = _text(Vector2(0.5, 0.52), 28)
 	_recap_label.add_theme_color_override("font_color", Color(1, 0.55, 0.6, 0.95))
+	# GFX-001 edge case: when the automatic fallback lowers what the player picked by hand, say so once.
+	Graphics.auto_lowered.connect(func(text: String) -> void: toast(text, 5.0))
 
 
 func attach(new_body: PlayerBody, rig: CameraRig) -> void:
@@ -69,6 +71,17 @@ func attach(new_body: PlayerBody, rig: CameraRig) -> void:
 		Haptics.buzz(60 if amount < 30.0 else 110, 0.7)   # UX-006: a harder hit, a longer buzz
 		if from is Node3D:
 			_arcs.append([_now(), (from as Node3D).global_position]))
+
+
+func _update_toasts() -> void:
+	var now := _now()
+	_toasts = _toasts.filter(func(e: Array) -> bool: return now - e[0] < (float(e[2]) if e.size() > 2 else 2.0))
+	_toast_label.text = "\n".join(_toasts.map(func(e: Array) -> String: return e[1]))
+
+
+## A short line under the crosshair for `seconds` (pickups, heals, notes).
+func toast(text: String, seconds := 2.0) -> void:
+	_toasts.append([_now(), text, seconds])
 
 
 ## Adds a line to the kill feed, e.g. "Raven ▸ You (Kestrel AR)".
@@ -106,6 +119,7 @@ func _on_shot(result: Dictionary) -> void:
 func _process(_delta: float) -> void:
 	if _recap_label.text != "" and _now() >= _recap_until:
 		_recap_label.text = ""
+	_update_toasts()
 	if body == null:
 		return
 	if _whiteout == null:
@@ -137,8 +151,6 @@ func _process(_delta: float) -> void:
 	var inv := body.inventory
 	_gear_label.text = UiKit.t("Vest %s · Helmet %s · Cash %d") % [
 		("L%d" % inv.vest_level) if inv.vest_level > 0 else "—", ("L%d" % inv.helmet_level) if inv.helmet_level > 0 else "—", inv.cash]
-	_toasts = _toasts.filter(func(e: Array) -> bool: return now - e[0] < 2.0)
-	_toast_label.text = "\n".join(_toasts.map(func(e: Array) -> String: return e[1]))
 
 	if body.is_downed():
 		_status_label.text = UiKit.t("DOWNED — bleeding out in %d s%s") % [ceili(body.vitals.bleed_left),
