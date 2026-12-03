@@ -191,10 +191,6 @@ msgstr ""
 msgid "Before you play"
 msgstr ""
 
-#: game/ui/death_recap.gd
-msgid "Bled out — downed by %s"
-msgstr ""
-
 #: game/ui/social/player_card.gd game/ui/social/report_dialog.gd
 msgid "Block"
 msgstr ""
@@ -227,6 +223,10 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
+#: game/ui/inventory_panel.gd
+msgid "Cash %d"
+msgstr ""
+
 #: game/ui/social/challenges_screen.gd
 msgid "Challenges"
 msgstr ""
@@ -249,6 +249,10 @@ msgstr ""
 
 #: game/ui/social/events_screen.gd
 msgid "Claimed: "
+msgstr ""
+
+#: game/ui/inventory_panel.gd
+msgid "Close"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -419,6 +423,10 @@ msgstr ""
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr ""
 
+#: game/ui/inventory_panel.gd
+msgid "Drop"
+msgstr ""
+
 #: game/scenes/practice/bot_practice.gd
 msgid "ELIMINATED — back in %d"
 msgstr ""
@@ -433,10 +441,6 @@ msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
 msgid "Each code lets one friend in. Codes last 30 days."
-msgstr ""
-
-#: game/ui/death_recap.gd
-msgid "Eliminated by %s"
 msgstr ""
 
 #: game/scenes/practice/bot_practice.gd
@@ -487,6 +491,10 @@ msgstr ""
 msgid "Got an invite code?"
 msgstr ""
 
+#: game/ui/inventory_panel.gd
+msgid "Helmet level %d"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "Hide it"
 msgstr ""
@@ -509,6 +517,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "If your partner taps Play again too, you'll be teamed up."
+msgstr ""
+
+#: game/ui/inventory_panel.gd
+msgid "Inventory"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -777,6 +789,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "Not yet"
+msgstr ""
+
+#: game/ui/inventory_panel.gd
+msgid "Nothing carried."
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -1107,8 +1123,8 @@ msgstr ""
 msgid "Swap"
 msgstr ""
 
-#: game/ui/death_recap.gd
-msgid "Taken out by the blackout"
+#: game/ui/inventory_panel.gd
+msgid "Swipe an item sideways to drop it for a teammate."
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -1215,6 +1231,10 @@ msgstr ""
 msgid "Vest %s · Helmet %s · Cash %d"
 msgstr ""
 
+#: game/ui/inventory_panel.gd
+msgid "Vest level %d"
+msgstr ""
+
 #: game/ui/social/player_card.gd
 msgid "Vibe: "
 msgstr ""
@@ -1301,10 +1321,6 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "You asked for Level %d — waiting for %s."
-msgstr ""
-
-#: game/ui/death_recap.gd
-msgid "You bled out"
 msgstr ""
 
 #: game/ui/social/party_screen.gd

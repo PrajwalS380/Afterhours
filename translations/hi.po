@@ -146,9 +146,6 @@ msgstr "बैटरी सेवर (30 FPS, सादे इफ़ेक्ट
 msgid "Before you play"
 msgstr "खेलने से पहले"
 
-msgid "Bled out — downed by %s"
-msgstr ""
-
 msgid "Block"
 msgstr "ब्लॉक"
 
@@ -173,6 +170,9 @@ msgstr "%s को वापस बुला रहे हैं… %.1f s"
 msgid "Cancel"
 msgstr "रद्द करें"
 
+msgid "Cash %d"
+msgstr ""
+
 msgid "Challenges"
 msgstr "चैलेंज"
 
@@ -190,6 +190,9 @@ msgstr "लें"
 
 msgid "Claimed: "
 msgstr "लिया गया: "
+
+msgid "Close"
+msgstr ""
 
 msgid "Closed: no attempts left"
 msgstr ""
@@ -317,6 +320,9 @@ msgstr "मेरा डेटा डाउनलोड करें"
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr "बटन खिसकाने के लिए खींचें · आकार और पारदर्शिता के लिए टैप करें"
 
+msgid "Drop"
+msgstr ""
+
 msgid "ELIMINATED — back in %d"
 msgstr "बाहर — %d में वापस"
 
@@ -328,9 +334,6 @@ msgstr "निकल गए — $%d साथ ले गए%s"
 
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr "हर कोड से एक दोस्त आ सकता है। कोड 30 दिन चलते हैं।"
-
-msgid "Eliminated by %s"
-msgstr ""
 
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr "एलिमिनेशन %d   ·   मौतें %d"
@@ -368,6 +371,9 @@ msgstr "आगे बढ़ने के लिए दोनों की हा
 msgid "Got an invite code?"
 msgstr "इनवाइट कोड है?"
 
+msgid "Helmet level %d"
+msgstr ""
+
 msgid "Hide it"
 msgstr "छिपाएँ"
 
@@ -385,6 +391,9 @@ msgstr "मैं समझता/समझती हूँ कि शेयर 
 
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
+
+msgid "Inventory"
+msgstr ""
 
 msgid "Invert gyro up/down"
 msgstr "जाइरो ऊपर/नीचे उल्टा करें"
@@ -585,6 +594,9 @@ msgid "Not ready"
 msgstr "तैयार नहीं"
 
 msgid "Not yet"
+msgstr ""
+
+msgid "Nothing carried."
 msgstr ""
 
 msgid "Nothing here — your account is in good standing."
@@ -833,7 +845,7 @@ msgstr ""
 msgid "Swap"
 msgstr "बदलें"
 
-msgid "Taken out by the blackout"
+msgid "Swipe an item sideways to drop it for a teammate."
 msgstr ""
 
 msgid "Tap the first card."
@@ -914,6 +926,9 @@ msgstr "वॉल्ट चाबी… %.1f / %.0f s%s"
 msgid "Vest %s · Helmet %s · Cash %d"
 msgstr "जैकेट %s · हेलमेट %s · कैश %d"
 
+msgid "Vest level %d"
+msgstr ""
+
 msgid "Vibe: "
 msgstr "वाइब: "
 
@@ -979,9 +994,6 @@ msgstr "हाँ"
 
 msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
-
-msgid "You bled out"
-msgstr ""
 
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
 msgstr "आप अपने कनेक्शन और हाल के साथियों को इनवाइट कर सकते हैं। लोगों से मिलने के लिए ऑनलाइन मैच खेलें।"

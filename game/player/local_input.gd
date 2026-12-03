@@ -56,6 +56,13 @@ func _on_touch_button(id: String) -> void:
 			ads_toggled = false
 
 
+## CBT-014: the inventory screen asks to drop an item; it goes out with the next command.
+func request_drop(item_id: String) -> void:
+	var a := InputCommand.drop_action(item_id)
+	if a != InputCommand.Action.NONE:
+		_pending_action = a
+
+
 func _process(delta: float) -> void:
 	var aiming := body != null and body.is_ads
 	var sens := float(Settings.get_value("controls", look_key(aiming, scope_of(body))))

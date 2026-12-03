@@ -41,6 +41,7 @@ const DEFAULT_LAYOUT := {
 	"ping": [Vector2(0.87, 0.26), 0.6, "PING"],
 	"chat": [Vector2(0.78, 0.26), 0.6, "CHAT"],
 	"menu": [Vector2(0.05, 0.09), 0.6, "MENU"],
+	"bag": [Vector2(0.21, 0.09), 0.6, "BAG"],   # CBT-014: the inventory, one tap
 }
 
 ## Buttons you can also drag to aim while holding them (fire while tracking a target).
@@ -51,7 +52,7 @@ var opacity := {}             ## button id → 0.15..1 (CBT-010); missing = 1
 var edit_mode := false        ## layout editor open: draw every button, contextual ones dimmed
 var highlight := ""           ## layout editor: the selected button gets a coloured ring
 var enabled := true           ## false while a menu/panel is open
-var hidden_buttons := {"interact": true, "bandage": true, "medkit": true, "adrenaline": true, "frag": true, "smoke": true, "flash": true, "ping": true, "chat": true}   ## contextual buttons only appear when usable
+var hidden_buttons := {"interact": true, "bandage": true, "medkit": true, "adrenaline": true, "frag": true, "smoke": true, "flash": true, "ping": true, "chat": true, "bag": true}   ## contextual buttons only appear when usable
 var move := Vector2.ZERO      ## x right, y forward, length ≤ 1
 var sprint_locked := false
 
