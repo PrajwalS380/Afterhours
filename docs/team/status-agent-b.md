@@ -13,6 +13,30 @@ Template:
 
 ---
 
+## 2026-12-03 — SYS-C4 Weather engine (Stage C server code, ₹0; built locally)
+- **Done** (PR #{n}): `server/src/world/weather.ts`.
+  - RPCs: `weather_regions`, `weather_now` (players and match servers), `weather_forecast` (short / long).
+- **How it works:** weather is a seeded schedule per World, region and in-game hour (a city hour of the DR-050 night
+  clock), worked out from the World seed, so nothing is stored or rolled live. A slot keeps the previous hour's
+  weather with the region's persistence chance, so spells last (average > 1.5 in-game hours in the test).
+  - Regions are data: the Kalapur coast, the Kalapur hills, and the Himavat passes (only after the Drift).
+  - Types: clear, rain, heavy rain, fog, wind, snow, whiteout, sandstorm (sandstorm is ready for Al Sahra).
+- **ACs:**
+  - AC1: the same weather for every caller in a region at the same time, players and match servers alike.
+  - AC2: gameplay effects (visibility in metres, grip, wind, cold per minute, rope sway) come from one server table,
+    whatever the phone's tier; looks stay client-side.
+  - AC3: forecasts are right 80 % of the time by a seeded rule (a wrong one names another type from the same
+    climate); the sim over 20,000 in-game hours per region lands between 75 and 85 %. Short = the next 2 in-game hours
+    (the camp radio), long = the next 2 in-game nights (the app).
+  - AC4 (frame budget): client work.
+  - Edge cases: `changes_at` and `next_type` let clients blend over 30 s. A Crossing running over 5 days eases storms
+    (whiteout → snow, heavy rain → rain, sandstorm → wind; DR-027 step 6) once the World records `crossingStartedAt`
+    (DR-026).
+- **Tests:** `server/test/world_weather.test.js` (4).
+- **Decision proposed (Recommended):** D-195.
+- **For the Lead:** `game/fx/weather/` reads `weather_now`; match servers apply the effects table. The camp radio
+  should only show the short forecast at camps (client rule for now; the server can check camp presence with DR-026).
+
 ## 2026-12-03 — SYS-C1 Crash-safe Drift event (Stage C server code, ₹0; built locally while CI billing is down)
 - **Done** (PR #{n}): `server/src/world/drift.ts`.
   - RPCs: `drift_state`, `drift_recap`, and, for servers only, `drift_tick` and `drift_presence`; for admins,
