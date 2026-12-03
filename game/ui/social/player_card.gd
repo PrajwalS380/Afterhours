@@ -67,6 +67,9 @@ func _build() -> void:
 		split.add_child(border)
 	else:
 		split.add_child(preview)
+	# AVA-013: until you're connected (Reveal Level 1) you see their mask, not their face.
+	preview.show_code(str(profile.get("avatar_id", "")), AvatarRecipe.masked_at(1 if profile.get("connected", false) else 0))
+	split.add_child(preview)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 10)

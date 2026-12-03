@@ -47,16 +47,19 @@ func _init(size_px := Vector2i(380, 560)) -> void:
 	_viewport.add_child(_pivot)
 
 
-func show_recipe(r: AvatarRecipe) -> void:
+func show_recipe(r: AvatarRecipe, masked := false) -> void:
 	if person and is_instance_valid(person):
 		person.queue_free()
 	person = StandInHuman.new()
-	r.apply_to(person)
+	if masked:
+		r.apply_masked(person)    # AVA-013
+	else:
+		r.apply_to(person)
 	_pivot.add_child(person)
 
 
-func show_code(code: String) -> void:
-	show_recipe(AvatarRecipe.from_code(code) if code != "" else AvatarRecipe.new())
+func show_code(code: String, masked := false) -> void:
+	show_recipe(AvatarRecipe.from_code(code) if code != "" else AvatarRecipe.new(), masked)
 
 
 func _process(delta: float) -> void:

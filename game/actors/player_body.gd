@@ -118,6 +118,7 @@ var _hitboxes: Array[Hitbox] = []
 var _squash: Node3D                  ## the capsule look (squashed for crouch/downed); far-away stand-in
 var human: StandInHuman              ## animated stand-in person (not on servers / headless runs)
 var avatar_code := ""                ## AvatarRecipe code (AVA-010); "" = default look
+var shows_face := false              ## AVA-013: false = others see my chosen mask (strangers, Reveal Level 0)
 
 
 func _ready() -> void:
@@ -168,8 +169,9 @@ func _setup_visuals() -> void:
 
 
 ## Puts this body's look on (AVA-010). Rebuilds the stand-in person; visuals only, hitboxes never change.
-func set_avatar(code: String) -> void:
+func set_avatar(code: String, face := false) -> void:
 	avatar_code = code
+	shows_face = face
 	if human == null:
 		return   # servers / headless: no visuals
 	var accent := human.accent
@@ -188,6 +190,11 @@ func _build_human() -> void:
 		human.jacket = outfit.jacket
 	if outfit.get("trousers") is Color:
 		human.trousers = outfit.trousers
+		var r := AvatarRecipe.from_code(avatar_code)
+		if shows_face:
+			r.apply_to(human)
+		else:
+			r.apply_masked(human)     # AVA-013: in a match everyone else is a stranger (D-1025)
 	_visual.add_child(human)
 	human.set_layers(1 << (OWN_BODY_RENDER_LAYER - 1))
 	human.set_far_range(HUMAN_RANGE)

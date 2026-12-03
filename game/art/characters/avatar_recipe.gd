@@ -18,6 +18,8 @@ const TOP_COLORS := [Color("1d2230"), Color("3a2a1f"), Color("2a1730"), Color("1
 const BOTTOM_COLORS := [Color("23252b"), Color("1c2a44"), Color("3b3226"), Color("111111"), Color("4d4f55"),
 	Color("5c4a35")]
 const BUILDS := ["slim", "regular", "broad"]
+## AVA-013: the mask others see before Reveal Level 1 (not connected yet). Picked in the avatar creator.
+const MASKS := ["fox", "cat", "plain", "neon"]
 
 var skin := 3
 var hair_style := 0
@@ -26,6 +28,7 @@ var facial := 0
 var top := 0
 var bottom := 0
 var build := 1
+var mask := 0
 
 
 static func from_code(code: String) -> AvatarRecipe:
@@ -45,6 +48,7 @@ static func from_code(code: String) -> AvatarRecipe:
 			"t": r.top = _pick(n, TOP_COLORS.size(), r.top)
 			"p": r.bottom = _pick(n, BOTTOM_COLORS.size(), r.bottom)
 			"b": r.build = _pick(n, BUILDS.size(), r.build)
+			"m": r.mask = _pick(n, MASKS.size(), r.mask)
 	return r
 
 
@@ -53,7 +57,19 @@ static func _pick(n: int, size: int, fallback: int) -> int:
 
 
 func to_code() -> String:
-	return "%s-s%d-h%d-c%d-f%d-t%d-p%d-b%d" % [VERSION, skin, hair_style, hair_color, facial, top, bottom, build]
+	var code := "%s-s%d-h%d-c%d-f%d-t%d-p%d-b%d" % [VERSION, skin, hair_style, hair_color, facial, top, bottom, build]
+	return code if mask == 0 else code + "-m%d" % mask   # old codes stay the same
+
+
+## AVA-013: should a viewer at this Reveal Level see me masked? Level 1 (mutual connection) shows the avatar.
+static func masked_at(reveal_level: int) -> bool:
+	return reveal_level < 1
+
+
+## The look as someone below Reveal Level 1 sees it: the same person with my chosen mask on.
+func apply_masked(h: StandInHuman) -> void:
+	apply_to(h)
+	h.mask_style = MASKS[mask]
 
 
 ## A random but sensible look (Randomize button, and bots so they don't all look the same).
@@ -66,6 +82,7 @@ static func random(rng: RandomNumberGenerator) -> AvatarRecipe:
 	r.top = rng.randi() % TOP_COLORS.size()
 	r.bottom = rng.randi() % BOTTOM_COLORS.size()
 	r.build = rng.randi() % BUILDS.size()
+	r.mask = rng.randi() % MASKS.size()
 	return r
 
 
@@ -90,3 +107,4 @@ func apply_to(h: StandInHuman) -> void:
 	h.hair_style = HAIR_STYLES[hair_style]
 	h.facial_hair = FACIAL[facial]
 	h.build = BUILDS[build]
+	h.mask_style = ""

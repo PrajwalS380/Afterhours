@@ -36,6 +36,7 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var hair_style := "short"        ## AvatarRecipe.HAIR_STYLES
 @export var facial_hair := "none"        ## AvatarRecipe.FACIAL
 @export var build := "regular"           ## slim | regular | broad (looks only: hitboxes never change)
+@export var mask_style := ""             ## AVA-013: AvatarRecipe.MASKS, or "" = face shown
 
 var driven := false
 var pose: Pose = Pose.STAND
@@ -99,6 +100,7 @@ func _ready() -> void:
 		["gun", _box(Vector3(0.05, 0.16, 0.06)), Vector3(0, -0.11, -0.12), gun, Vector3.ONE, 0],
 	]
 	_add_hair(parts)
+	_add_mask(parts)
 	for s in ["l", "r"]:
 		parts.append(["shoulder_" + s, _capsule(0.055, 0.32), Vector3(0, -0.15, 0), jacket, wide, 0])
 		parts.append(["elbow_" + s, _capsule(0.045, 0.28), Vector3(0, -0.13, 0), jacket, wide, 0])
@@ -166,6 +168,25 @@ func _add_hair(parts: Array) -> void:
 		"stubble": parts.append(["head", _sphere(0.085), Vector3(0, 0.035, -0.045), skin.lerp(hair, 0.4), Vector3(1.0, 0.62, 0.78), 0])
 		"beard": parts.append(["head", _sphere(0.088), Vector3(0, 0.03, -0.05), hair, Vector3(1.0, 0.75, 0.82), 0])
 		"moustache": parts.append(["head", _box(Vector3(0.07, 0.016, 0.02)), Vector3(0, 0.06, -0.108), hair, Vector3.ONE, 0])
+
+
+## AVA-013: a stylised mask over the face (Slow Reveal). Purely visual; "neon" glows in the accent colour.
+const MASK_COLORS := {"fox": Color("d9622b"), "cat": Color("1b1b22"), "plain": Color("e8e4da"), "neon": Color("ff3d7f")}
+
+
+func _add_mask(parts: Array) -> void:
+	if not MASK_COLORS.has(mask_style):
+		return
+	var c: Color = MASK_COLORS[mask_style]
+	var glow := 1 if mask_style == "neon" else 0
+	if mask_style == "plain":
+		parts.append(["head", _box(Vector3(0.17, 0.2, 0.03)), Vector3(0, 0.08, -0.1), c, Vector3.ONE, 0])
+		return
+	parts.append(["head", _box(Vector3(0.18, 0.075, 0.03)), Vector3(0, 0.11, -0.1), c, Vector3.ONE, glow])
+	if mask_style == "fox" or mask_style == "cat":
+		var tall := 1.9 if mask_style == "fox" else 1.3
+		for side in [-1.0, 1.0]:
+			parts.append(["head", _sphere(0.03), Vector3(0.06 * side, 0.22, -0.01), c, Vector3(0.8, tall, 0.5), 0])
 
 
 ## Adds one body part's triangles, placed at its bone and fully weighted to it.
