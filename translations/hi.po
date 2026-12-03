@@ -356,6 +356,9 @@ msgstr "जो कुछ आपका है: प्रोफ़ाइल, स�
 msgid "Evidence board"
 msgstr ""
 
+msgid "Extra large"
+msgstr ""
+
 msgid "False flag (no action)"
 msgstr ""
 
@@ -447,6 +450,9 @@ msgid "LOOK TEST · %s · viewpoint %d/%d: %s — take a screenshot now"
 msgstr ""
 
 msgid "LOOK TEST · done"
+msgstr ""
+
+msgid "Large"
 msgstr ""
 
 msgid "Leaderboard"
@@ -592,6 +598,9 @@ msgstr ""
 
 msgid "Nobody new to show right now. Check back later."
 msgstr "अभी दिखाने को कोई नया नहीं। बाद में देखें।"
+
+msgid "Normal"
+msgstr ""
 
 msgid "Not ready"
 msgstr "तैयार नहीं"
@@ -850,6 +859,9 @@ msgstr ""
 
 msgid "Teammate"
 msgstr "साथी"
+
+msgid "Text and button size"
+msgstr ""
 
 msgid "Thanks for being honest. You can't use the app with this account."
 msgstr "सच बताने के लिए धन्यवाद। आप इस अकाउंट से ऐप इस्तेमाल नहीं कर सकते।"

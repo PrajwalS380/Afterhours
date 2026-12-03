@@ -471,6 +471,10 @@ msgstr ""
 msgid "Evidence board"
 msgstr ""
 
+#: game/ui/settings_panel.gd
+msgid "Extra large"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "False flag (no action)"
 msgstr ""
@@ -593,6 +597,10 @@ msgstr ""
 
 #: game/scenes/look_test/look_test.gd
 msgid "LOOK TEST · done"
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "Large"
 msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd game/ui/social/profile_screen.gd
@@ -785,6 +793,10 @@ msgstr ""
 
 #: game/ui/social/discovery_screen.gd
 msgid "Nobody new to show right now. Check back later."
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "Normal"
 msgstr ""
 
 #: game/ui/social/party_screen.gd
@@ -1129,6 +1141,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "Teammate"
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "Text and button size"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
