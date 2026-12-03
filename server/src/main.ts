@@ -555,6 +555,14 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("difficulty_world", rpcDifficultyWorld);
   initializer.registerRpc("rift_progress", rpcRiftProgress);
   initializer.registerRpc("difficulty_get", rpcDifficultyGet);
+  // DR-041: families and the hidden faction (world/families.ts)
+  initializer.registerRpc("family_event", rpcFamilyEvent);
+  initializer.registerRpc("family_standing", rpcFamilyStanding);
+  initializer.registerRpc("family_access", rpcFamilyAccess);
+  initializer.registerRpc("faction_choose", rpcFactionChoose);
+  initializer.registerRpc("faction_get", rpcFactionGet);
+  initializer.registerRpc("faction_change", rpcFactionChange);
+  initializer.registerRpc("faction_audit", rpcFactionAudit);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

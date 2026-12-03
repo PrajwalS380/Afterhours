@@ -13,6 +13,21 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-041 Family reputation and the hidden faction (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/families.ts`: `family_standing`, `faction_choose`, `faction_get`, `faction_change`; servers
+    only: `family_event`, `family_access`; admins: `faction_audit`. `famAllowed()` is the gate check.
+- **ACs:**
+  - AC1: family values change only from server events, each counted once.
+  - AC2: diminishing returns, daily caps, the gift limit and the 3-ally limit are data tables (tested).
+  - AC3: unlocks come from the values; servers ask `family_access` (or `famAllowed()`) on every gated action.
+  - AC4: the choice is in the server-only character record; tests check other players' character cards, profiles,
+    family views and non-private World events never mention it. Moderators can audit it.
+  - AC5: one change per season; leaving the Syndicate loses the rank and adds Heat; a private event records it.
+  - AC6: family events take a crew only; requests naming a player are refused.
+- **Tests:** `server/test/world_families.test.js` (5).
+- **Decision:** D-1008 (Recommended).
+
 ## 2026-12-03 — DR-038 Truces and difficulty scaling (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/world/truces.ts`: `truce_answer`, `truce_state`; servers only: `truce_open`, `truce_end`,
