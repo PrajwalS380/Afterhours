@@ -375,7 +375,7 @@ func open_challenges() -> ChallengesScreen:
 	return screen
 
 
-## Event banner (LIVE-005, Agent B's B-25): shown only while an event runs; tap for its challenges.
+## Event banner (LIVE-005, Agent B's B-25): a running event, else the newest news post (HUB-006); tap for the board.
 var event_banner: Button
 
 
@@ -385,12 +385,12 @@ func _load_event() -> void:
 	var r: Dictionary = await api.events_get()
 	if not r.ok or not is_inside_tree():
 		return
-	var e := EventsScreen.running(r.data)
+	var text := EventsScreen.lobby_banner(r.data, int(Time.get_unix_time_from_system() * 1000.0))
 	if is_instance_valid(event_banner):
 		event_banner.queue_free()
-	if e.is_empty():
+	if text == "":
 		return
-	event_banner = UiKit.button(EventsScreen.banner_text(e, int(Time.get_unix_time_from_system() * 1000.0)), 19, open_events)
+	event_banner = UiKit.button(text, 19, open_events)
 	event_banner.add_theme_color_override("font_color", UiKit.CYAN)
 	_side.add_child(event_banner)
 	_side.move_child(event_banner, 0)

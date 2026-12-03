@@ -47,6 +47,12 @@ msgstr ""
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
 msgstr "%s और ज़्यादा शेयर करना चाहते हैं। अगर आप सहज हैं तो नीचे ऊँचा लेवल चुनें।"
 
+msgid "%s · %d days left"
+msgstr ""
+
+msgid "%s · last day"
+msgstr ""
+
 msgid "%s · secured by %s"
 msgstr ""
 
@@ -338,9 +344,6 @@ msgstr "खत्म करें और रिपोर्ट करें"
 msgid "End date"
 msgstr "डेट खत्म करें"
 
-msgid "Events"
-msgstr "इवेंट"
-
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr "जो कुछ आपका है: प्रोफ़ाइल, सेटिंग, कनेक्शन, आपके मैसेज, मैच और कॉइन। दिन में एक बार।"
 
@@ -530,6 +533,9 @@ msgstr "बिजली नहीं — इस इलाके से निक
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr "नए हो? 2 मिनट का ट्यूटोरियल चलना, कूदकर पार करना और निशाना लगाना सिखाता है।"
 
+msgid "News & events"
+msgstr ""
+
 msgid "Next card (%d/%d)"
 msgstr "अगला कार्ड (%d/%d)"
 
@@ -583,6 +589,9 @@ msgstr ""
 
 msgid "Nothing here — your account is in good standing."
 msgstr "यहाँ कुछ नहीं — आपका अकाउंट बिल्कुल ठीक है।"
+
+msgid "Nothing new right now."
+msgstr ""
 
 msgid "Nothing new."
 msgstr "कुछ नया नहीं।"
@@ -951,6 +960,12 @@ msgid "What happened? The date ends right away, and they won't be told who repor
 msgstr "क्या हुआ? डेट तुरंत खत्म हो जाएगी, और उन्हें नहीं बताया जाएगा कि किसने रिपोर्ट किया।"
 
 msgid "What links these two?"
+msgstr ""
+
+msgid "What's new"
+msgstr ""
+
+msgid "What's new: %s"
 msgstr ""
 
 msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
