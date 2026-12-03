@@ -71,6 +71,14 @@ msgstr ""
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
 msgstr ""
 
+#: game/ui/social/events_screen.gd
+msgid "%s · %d days left"
+msgstr ""
+
+#: game/ui/social/events_screen.gd
+msgid "%s · last day"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "%s · secured by %s"
 msgstr ""
@@ -479,10 +487,6 @@ msgstr ""
 msgid "End date"
 msgstr ""
 
-#: game/ui/social/events_screen.gd
-msgid "Events"
-msgstr ""
-
 #: game/ui/social/account_screen.gd
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr ""
@@ -739,6 +743,10 @@ msgstr ""
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr ""
 
+#: game/ui/social/events_screen.gd
+msgid "News & events"
+msgstr ""
+
 #: game/ui/social/dates_screen.gd
 msgid "Next card (%d/%d)"
 msgstr ""
@@ -817,6 +825,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Nothing here — your account is in good standing."
+msgstr ""
+
+#: game/ui/social/events_screen.gd
+msgid "Nothing new right now."
 msgstr ""
 
 #: game/ui/social/notifications_screen.gd
@@ -1353,6 +1365,14 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "What links these two?"
+msgstr ""
+
+#: game/ui/social/events_screen.gd
+msgid "What's new"
+msgstr ""
+
+#: game/ui/social/events_screen.gd
+msgid "What's new: %s"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd

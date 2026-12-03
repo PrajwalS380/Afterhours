@@ -11,7 +11,11 @@
 //                                              challenges: [{id, title, stat, target, progress, done, claimed,
 //                                                            reward: {coins, item}}]}]}
 //                                    (running events, and ones starting within 7 days without progress)
+//                                    news: [{id, title, body, start}]   (HUB-006: newest first)
 //   event_claim {event_id, id}    → {ok, coins, item, balance}
+//
+// HUB-006 (Lead, D-1024): `news: [{id, title, body, start?, end?}]` in remote config is the lobby news board: at most
+// 5 shown, title 1–60 characters, body up to 400, plain text only (no links, so nobody can be sent off the app).
 //
 // Rules:
 //   • Event challenges count only match-report stats (the same list as B-22: never social actions) and only while
@@ -103,6 +107,27 @@ function socEventsFromMatch(nk: nkruntime.Nakama, r: SocResult, matchEvents: any
   } }]);
 }
 
+const NEWS_MAX = 5;
+
+function socNews(tuning: { [key: string]: any }, now: number): { [key: string]: any }[] {
+  const list: any[] = socIsArray(tuning.news) ? tuning.news.slice(0, 20) : [];
+  const out: { [key: string]: any }[] = [];
+  list.forEach(function (raw: any) {
+    const n = socTuneObj(raw);
+    const title = typeof n.title === "string" ? n.title.trim() : "";
+    const body = typeof n.body === "string" ? n.body.trim() : "";
+    const start = n.start === undefined ? 0 : Number(n.start);
+    const end = n.end === undefined ? Infinity : Number(n.end);
+    if (!/^[a-z0-9_]{1,40}$/.test(String(n.id)) || title.length < 1 || title.length > 60 || body.length > 400 ||
+        /https?:|www\.|\.(com|in|net|org|gg|io)\b/i.test(title + " " + body) || !(start <= now) || !(now < end)) {
+      return;                                    // invalid, a link, or not showing now: skipped whole
+    }
+    out.push({ id: String(n.id), title: title, body: body, start: start });
+  });
+  out.sort(function (a, b) { return b.start - a.start; });
+  return out.slice(0, NEWS_MAX);
+}
+
 function rpcEventsGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);
   const now = socNow();
@@ -110,6 +135,7 @@ function rpcEventsGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   const mine = socRead(nk, me, "events");
   return JSON.stringify({
     season: socSeason(tuning, now),
+    news: socNews(tuning, now),
     events: socEvents(nk, tuning, now).map(function (e) {
       const st = (mine[e.id] && mine[e.id].c) || {};
       return { id: e.id, name: e.name, start: e.start, end: e.end, active: e.active, modifiers: e.modifiers,
