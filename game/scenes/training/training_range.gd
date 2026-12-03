@@ -34,7 +34,7 @@ func _ready() -> void:
 	_spawn_rack()
 	_spawn_player()
 	_build_ui()
-	SceneFx.install(self, rig, player, [player])
+	SceneFx.install(self, rig, player, [player], "range")
 	if tutorial_next:
 		tutorial_next = false
 		start_tutorial()
