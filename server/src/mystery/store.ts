@@ -173,7 +173,11 @@ function mysCaseLoad(nk: nkruntime.Nakama, caseId: string): MysCase | null {
     return null;
   }
   const got = nk.storageRead([{ collection: MYS_CASES, key: caseId, userId: SYSTEM_USER }]);
-  return got.length > 0 ? (got[0].value as any) : null;
+  const c = got.length > 0 ? (got[0].value as any) : null;
+  if (c && String(c.templateId).indexOf("cc_") === 0) {
+    mysCommunityWarm(nk, String(c.templateId));    // SYS-D8: a community case's template lives in storage
+  }
+  return c;
 }
 
 function mysCaseFixClues(nk: nkruntime.Nakama, logger: nkruntime.Logger | null, caseId: string, clues: MysClue[]): { difficulty: number } {

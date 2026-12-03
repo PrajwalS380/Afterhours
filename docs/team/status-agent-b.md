@@ -13,6 +13,28 @@ Template:
 
 ---
 
+## 2026-12-03 — SYS-D8 Community Case Files: review and publishing (₹0 code; off by default; built locally)
+- **Done** (PR #{n}):
+  - `server/src/mystery/community.ts`: `community_check`, `community_submit`, `community_mine`, `community_list`,
+    `community_play`, `community_rate`, `community_report`; admins: `community_queue`, `community_review`;
+    admins/servers: `community_recheck`.
+  - `case_files.ts`: the run start is shared (`mysCaseFileBegin`). Community templates load from storage through
+    `mysCaseLoad` (cache in `templates/index.ts`).
+- **ACs:**
+  - AC1: a case must validate and build a single-answer case (SYS-M2 checker) for 10 of 12 test seeds;
+    `community_check` gives the editor the same answer.
+  - AC2: nothing is listed until an admin approves it with a reason (audited). Every listed case has
+    `report: true`; 3 reports hide it until it is reviewed again. Reporters' ids aren't shown to reviewers.
+  - AC3: every text field passes strict safety; names are checked against the name blocklist and
+    `community_blocked_terms` (default: Indian cities and big brands). Human review checks the rest.
+  - AC4: `community.enabled` stays false until the owner approves the moderation cost (D-1019).
+  - Edge cases: copies of official cases or another author's case are flagged (`similar_to`) for moderators.
+    `community_recheck` unpublishes cases broken by an update and tells the author through `community_mine`.
+- **Needs Lead:** the editor UI (`game/ui/creator/`), the report button and the community list.
+- **Open for the owner:** D-1019, the moderation time estimate and who reviews.
+- **Tests:** `server/test/mystery_community.test.js` (5).
+- **Decisions:** D-1018 (Recommended), D-1019 (Open).
+
 ## 2026-12-03 — SYS-D1 World manager: health, open, merge, archive (₹0 code; built locally)
 - **Done** (PR #{n}):
   - `server/src/world/manager.ts`: `wm_notices`, `wm_merge_choose`; admins: `wm_health`, `wm_open_plan`, `wm_open`,
