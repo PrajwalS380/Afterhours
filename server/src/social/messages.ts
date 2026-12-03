@@ -404,6 +404,13 @@ const SOC_MESSAGES: string[][] = [
   ["You can change sides once a season.", "आप एक सीज़न में एक बार ही पक्ष बदल सकते हैं।", "Aap ek season mein ek baar hi side badal sakte hain."],
   ["Your crew doesn't hold that clue.", "आपके क्रू के पास यह सुराग नहीं है।", "Aapke crew ke paas yeh clue nahi hai."],
   ["Too many guesses. Try again later.", "बहुत ज़्यादा अंदाज़े। बाद में फिर कोशिश करें।", "Bahut zyada guesses. Baad mein phir try karein."],
+  ["That event already exists.", "यह इवेंट पहले से मौजूद है।", "Yeh event pehle se hai."],
+  ["Your crew hasn't qualified for this event.", "आपका क्रू इस इवेंट के लिए क्वालिफ़ाई नहीं हुआ है।", "Aapka crew is event ke liye qualify nahi hua hai."],
+  ["The roster deadline has passed.", "रोस्टर की आख़िरी तारीख़ निकल चुकी है।", "Roster ki deadline nikal chuki hai."],
+  ["You need at least 3 eligible players in this World.", "इस वर्ल्ड में कम से कम 3 योग्य खिलाड़ी चाहिए।", "Is World mein kam se kam 3 eligible players chahiye."],
+  ["That player can't play in this event.", "यह खिलाड़ी इस इवेंट में नहीं खेल सकता।", "Yeh player is event mein nahi khel sakta."],
+  ["Up to 4 players and 2 substitutes.", "ज़्यादा से ज़्यादा 4 खिलाड़ी और 2 सब्स्टीट्यूट।", "Zyada se zyada 4 players aur 2 substitutes."],
+  ["This event isn't over yet.", "यह इवेंट अभी ख़त्म नहीं हुआ है।", "Yeh event abhi khatam nahi hua hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

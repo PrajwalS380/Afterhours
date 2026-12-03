@@ -567,6 +567,17 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("tide_get", rpcTideGet);
   initializer.registerRpc("mystery_puzzle_view", rpcMysteryPuzzleView);
   initializer.registerRpc("mystery_puzzle_solve", rpcMysteryPuzzleSolve);
+  // DR-044: cross-World arenas (world/arenas.ts)
+  initializer.registerRpc("arena_create", rpcArenaCreate);
+  initializer.registerRpc("arena_events", rpcArenaEvents);
+  initializer.registerRpc("arena_open_result", rpcArenaOpenResult);
+  initializer.registerRpc("arena_qualify", rpcArenaQualify);
+  initializer.registerRpc("arena_register", rpcArenaRegister);
+  initializer.registerRpc("arena_roster_change", rpcArenaRosterChange);
+  initializer.registerRpc("arena_pairings", rpcArenaPairings);
+  initializer.registerRpc("arena_result", rpcArenaResult);
+  initializer.registerRpc("arena_standings", rpcArenaStandings);
+  initializer.registerRpc("arena_finish", rpcArenaFinish);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
