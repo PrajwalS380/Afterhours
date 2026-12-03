@@ -74,6 +74,7 @@ const MODES := [
 	["job_bots", "The Glass Towers Job · vs bots", "Your crew of four: approach, breach, hold the vault, escape"],
 	["practice", "Bot Practice", "Short fights against bots to warm up"],
 	["training", "Training Range", "Try weapons, movement and controls"],
+	["contracts", "Solo Contracts", "This week's three challenges · offline, for stars only"],
 ]
 
 var _mode := "bots"
@@ -868,6 +869,7 @@ func play() -> void:
 		"training": get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
 		"job_bots": open_job_approach()
 		"job": open_job_approach(true)
+		"contracts": open_contracts()
 		"clue_hunt_bots":
 			load("res://game/modes/last_call/last_call.gd").mode_next = "clue_hunt"
 			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
@@ -895,8 +897,26 @@ func open_job_approach(online := false, from_party := false) -> Control:
 		b.custom_minimum_size = Vector2(0, 100)
 		body.add_child(b)
 	(p.back as Button).pressed.connect(_close_page)
+## Solo Contracts (SP-004): this week's three, with this phone's best stars. Start opens the run.
+func open_contracts() -> Control:
+	var p := UiKit.page("Solo Contracts")
+	var week := SoloContracts.current_week()
+	p.body.add_child(UiKit.label("New contracts every Monday. Offline, just for stars: nothing is earned.", 18, UiKit.MUTED))
+	for row in SoloContracts.menu(week):
+		p.body.add_child(UiKit.section(str(row.title)))
+		p.body.add_child(UiKit.label(str(row.goal), 18, UiKit.TEXT))
+		p.body.add_child(UiKit.label(UiKit.t("Best: %s") % SoloContracts.stars_text(int(row.best)), 18, UiKit.NEON))
+		var kind: String = row.kind
+		p.body.add_child(UiKit.button("Start", 22, func() -> void: start_contract(kind)))
+	p.back.pressed.connect(_close_page)
 	_show_page(p.root)
 	return p.root
+
+
+func start_contract(kind: String) -> void:
+	ContractRun.next_kind = kind
+	ContractRun.next_week = -1
+	get_tree().change_scene_to_file.call_deferred("res://game/modes/contracts/contract_run.tscn")
 
 
 func set_mode(id: String) -> void:

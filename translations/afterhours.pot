@@ -47,10 +47,6 @@ msgstr ""
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
-#: game/ui/social/phone_shell.gd
-msgid "%s (%d new)"
-msgstr ""
-
 #: game/ui/social/reveal_screen.gd
 msgid "%s asked to swap numbers."
 msgstr ""
@@ -183,6 +179,10 @@ msgstr ""
 msgid "Back to menu"
 msgstr ""
 
+#: game/modes/contracts/contract_run.gd
+msgid "Back to the lobby"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Backend: %s — %s\nGame server: %s — %s"
 msgstr ""
@@ -193,6 +193,10 @@ msgstr ""
 
 #: game/ui/social/consent_screen.gd
 msgid "Before you play"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Best: %s"
 msgstr ""
 
 #: game/ui/social/player_card.gd game/ui/social/report_dialog.gd
@@ -223,10 +227,6 @@ msgstr ""
 msgid "Calling %s back… %.1f s"
 msgstr ""
 
-#: game/ui/social/phone_shell.gd
-msgid "Calls"
-msgstr ""
-
 #: game/ui/social/evidence_board_screen.gd game/ui/social/report_dialog.gd game/ui/social/store_screen.gd
 msgid "Cancel"
 msgstr ""
@@ -239,8 +239,8 @@ msgstr ""
 msgid "Change username"
 msgstr ""
 
-#: game/ui/social/phone_shell.gd
-msgid "Chats"
+#: game/modes/contracts/contract_run.gd
+msgid "Checkpoint %d of %d · %.1f s"
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
@@ -315,14 +315,6 @@ msgstr ""
 msgid "Connecting to LAST CALL…"
 msgstr ""
 
-#: game/ui/social/phone_shell.gd
-msgid "Connections, requests, recently played"
-msgstr ""
-
-#: game/ui/social/phone_shell.gd
-msgid "Contacts"
-msgstr ""
-
 #: game/ui/social/age_gate.gd game/ui/social/consent_screen.gd
 msgid "Continue"
 msgstr ""
@@ -391,7 +383,7 @@ msgstr ""
 msgid "Date: now"
 msgstr ""
 
-#: game/ui/social/connections_screen.gd game/ui/social/dates_screen.gd game/ui/social/phone_shell.gd
+#: game/ui/social/connections_screen.gd game/ui/social/dates_screen.gd
 msgid "Dates"
 msgstr ""
 
@@ -455,10 +447,6 @@ msgstr ""
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr ""
 
-#: game/scenes/boot/boot.gd
-msgid "Emote"
-msgstr ""
-
 #: game/ui/social/dates_screen.gd
 msgid "End & block"
 msgstr ""
@@ -507,10 +495,6 @@ msgstr ""
 msgid "Hide it"
 msgstr ""
 
-#: game/art/characters/emotes.gd
-msgid "High five"
-msgstr ""
-
 #: game/ui/social/player_card.gd
 msgid "History"
 msgstr ""
@@ -529,10 +513,6 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "If your partner taps Play again too, you'll be teamed up."
-msgstr ""
-
-#: game/ui/social/phone_shell.gd
-msgid "In a match the phone is read only. Reply after the match."
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -565,10 +545,6 @@ msgstr ""
 
 #: game/ui/social/dates_screen.gd
 msgid "Invites"
-msgstr ""
-
-#: game/ui/social/phone_shell.gd
-msgid "Invites and your dates"
 msgstr ""
 
 #: game/ui/social/age_gate.gd
@@ -609,10 +585,6 @@ msgstr ""
 
 #: game/scenes/look_test/look_test.gd
 msgid "LOOK TEST · done"
-msgstr ""
-
-#: game/art/characters/emotes.gd
-msgid "Laugh"
 msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd game/ui/social/profile_screen.gd
@@ -683,24 +655,8 @@ msgstr ""
 msgid "Matches together"
 msgstr ""
 
-#: game/ui/social/phone_shell.gd
-msgid "Memories"
-msgstr ""
-
 #: game/ui/social/memory_book_screen.gd game/ui/social/player_card.gd
 msgid "Memory Book"
-msgstr ""
-
-#: game/ui/social/phone_shell.gd
-msgid "Memory Book · %s"
-msgstr ""
-
-#: game/ui/social/phone_shell.gd
-msgid "Memory Books start when you connect with someone."
-msgstr ""
-
-#: game/ui/social/phone_shell.gd
-msgid "Memory Books with your connections"
 msgstr ""
 
 #: game/ui/social/player_card.gd
@@ -713,10 +669,6 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "Message your crew"
-msgstr ""
-
-#: game/ui/social/phone_shell.gd
-msgid "Messages with your connections"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -759,6 +711,14 @@ msgstr ""
 msgid "NO POWER — get out of this sector"
 msgstr ""
 
+#: game/modes/contracts/contract_run.gd
+msgid "New best on this phone!"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "New contracts every Monday. Offline, just for stars: nothing is earned."
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr ""
@@ -773,6 +733,10 @@ msgstr ""
 
 #: game/ui/tutorial_guide.gd
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
+msgstr ""
+
+#: game/modes/contracts/solo_contracts.gd
+msgid "Night run"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -793,10 +757,6 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
-msgstr ""
-
-#: game/ui/social/phone_shell.gd
-msgid "No messages yet."
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -829,6 +789,10 @@ msgstr ""
 
 #: game/ui/social/party_screen.gd
 msgid "Not ready"
+msgstr ""
+
+#: game/modes/contracts/contract_run.gd
+msgid "Not this time. Try again!"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -919,14 +883,6 @@ msgstr ""
 msgid "People open to meet"
 msgstr ""
 
-#: game/scenes/boot/boot.gd game/ui/social/phone_shell.gd
-msgid "Phone"
-msgstr ""
-
-#: game/ui/settings_panel.gd
-msgid "Phone (read only in a match)"
-msgstr ""
-
 #: game/ui/social/reveal_screen.gd
 msgid "Phone numbers"
 msgstr ""
@@ -975,10 +931,6 @@ msgstr ""
 msgid "Privacy"
 msgstr ""
 
-#: game/ui/social/phone_shell.gd
-msgid "Profile and privacy"
-msgstr ""
-
 #: game/ui/social/evidence_board_screen.gd
 msgid "Propose accusation"
 msgstr ""
@@ -991,8 +943,20 @@ msgstr ""
 msgid "Quiet hours every day"
 msgstr ""
 
+#: game/modes/contracts/solo_contracts.gd
+msgid "Quiet job"
+msgstr ""
+
+#: game/modes/contracts/solo_contracts.gd
+msgid "Quiet job: %s"
+msgstr ""
+
 #: game/ui/social/avatar_creator.gd
 msgid "Randomize"
+msgstr ""
+
+#: game/modes/contracts/solo_contracts.gd
+msgid "Reach the vault terminal and hold INTERACT. Stay out of the sentries' sight."
 msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
@@ -1055,16 +1019,16 @@ msgstr ""
 msgid "Reviving %s… %d%%"
 msgstr ""
 
+#: game/modes/contracts/solo_contracts.gd
+msgid "Run through the %d checkpoints in order."
+msgstr ""
+
 #: game/scenes/hero_docks/hero_docks.gd
 msgid "SAGAR TEA"
 msgstr ""
 
 #: game/scenes/hero_docks/hero_docks.gd
 msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
-msgstr ""
-
-#: game/art/characters/emotes.gd
-msgid "Salute"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
@@ -1091,6 +1055,10 @@ msgstr ""
 msgid "Seen"
 msgstr ""
 
+#: game/modes/contracts/contract_run.gd
+msgid "Seen %d of %d · %d s left"
+msgstr ""
+
 #: game/ui/social/chat_screen.gd game/ui/social/crew_screen.gd
 msgid "Send"
 msgstr ""
@@ -1107,16 +1075,16 @@ msgstr ""
 msgid "Sent. Your reference is %s."
 msgstr ""
 
-#: game/ui/social/phone_shell.gd
-msgid "Settings"
-msgstr ""
-
 #: game/ui/social/profile_screen.gd
 msgid "Share anonymous usage statistics"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "Share my number"
+msgstr ""
+
+#: game/modes/contracts/solo_contracts.gd
+msgid "Sharpshooter"
 msgstr ""
 
 #: game/ui/social/discovery_screen.gd
@@ -1131,12 +1099,16 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr ""
 
-#: game/art/characters/emotes.gd
-msgid "Sit"
-msgstr ""
-
 #: game/scenes/boot/boot.gd game/ui/tutorial_guide.gd
 msgid "Skip"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Solo Contracts"
+msgstr ""
+
+#: game/modes/contracts/contract_run.gd
+msgid "Solo Contracts are just for fun: nothing is earned offline."
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -1153,6 +1125,14 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
+msgstr ""
+
+#: game/modes/contracts/contract_run.gd
+msgid "Spotted! (%d of %d)"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Start"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -1187,8 +1167,16 @@ msgstr ""
 msgid "Swap"
 msgstr ""
 
+#: game/modes/contracts/solo_contracts.gd
+msgid "Take down all %d targets before the time runs out."
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Tap the first card."
+msgstr ""
+
+#: game/modes/contracts/contract_run.gd
+msgid "Targets %d of %d · %d s left"
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd
@@ -1243,10 +1231,6 @@ msgstr ""
 msgid "To reach Level %d:"
 msgstr ""
 
-#: game/art/characters/emotes.gd
-msgid "Toast"
-msgstr ""
-
 #: game/ui/social/challenges_screen.gd
 msgid "Today"
 msgstr ""
@@ -1265,6 +1249,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Trust and your data"
+msgstr ""
+
+#: game/modes/contracts/contract_run.gd
+msgid "Try again"
 msgstr ""
 
 #: game/ui/tutorial_guide.gd
@@ -1301,14 +1289,6 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Vibrate when you hit or get hit"
-msgstr ""
-
-#: game/ui/social/phone_shell.gd
-msgid "Voice calls"
-msgstr ""
-
-#: game/ui/social/phone_shell.gd
-msgid "Voice calls arrive in a later update. For now, message your connections from Chats."
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -1349,10 +1329,6 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Warning: %s"
-msgstr ""
-
-#: game/art/characters/emotes.gd
-msgid "Wave"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -1509,10 +1485,6 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "strike"
-msgstr ""
-
-#: game/ui/social/phone_shell.gd
-msgid "‹ Phone"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd

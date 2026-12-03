@@ -137,6 +137,9 @@ msgstr ""
 msgid "Back to menu"
 msgstr "मेन्यू पर वापस"
 
+msgid "Back to the lobby"
+msgstr ""
+
 msgid "Backend: %s — %s\nGame server: %s — %s"
 msgstr ""
 
@@ -145,6 +148,9 @@ msgstr "बैटरी सेवर (30 FPS, सादे इफ़ेक्ट
 
 msgid "Before you play"
 msgstr "खेलने से पहले"
+
+msgid "Best: %s"
+msgstr ""
 
 msgid "Block"
 msgstr "ब्लॉक"
@@ -175,6 +181,9 @@ msgstr "चैलेंज"
 
 msgid "Change username"
 msgstr "यूज़रनेम बदलें"
+
+msgid "Checkpoint %d of %d · %.1f s"
+msgstr ""
 
 msgid "Chemistry %d%% · %d matches · %d extractions together"
 msgstr "केमिस्ट्री %d%% · %d मैच · %d बार साथ निकले"
@@ -536,6 +545,12 @@ msgstr "मेरा वाइब (3 तक)"
 msgid "NO POWER — get out of this sector"
 msgstr "बिजली नहीं — इस इलाके से निकलो"
 
+msgid "New best on this phone!"
+msgstr ""
+
+msgid "New contracts every Monday. Offline, just for stars: nothing is earned."
+msgstr ""
+
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr "नए हो? 2 मिनट का ट्यूटोरियल चलना, कूदकर पार करना और निशाना लगाना सिखाता है।"
 
@@ -547,6 +562,9 @@ msgstr "अगला बदलाव %s को"
 
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
 msgstr "आगे: बॉट्स के ख़िलाफ़ पूरा LAST CALL मैच। कैश उठाओ, ब्लैकआउट से बचो, सुबह 4:00 से पहले निकलो।"
+
+msgid "Night run"
+msgstr ""
 
 msgid "No"
 msgstr "नहीं"
@@ -586,6 +604,9 @@ msgstr "अभी दिखाने को कोई नया नहीं। 
 
 msgid "Not ready"
 msgstr "तैयार नहीं"
+
+msgid "Not this time. Try again!"
+msgstr ""
 
 msgid "Not yet"
 msgstr ""
@@ -698,8 +719,17 @@ msgstr ""
 msgid "Quiet hours every day"
 msgstr "रोज़ के शांत घंटे"
 
+msgid "Quiet job"
+msgstr ""
+
+msgid "Quiet job: %s"
+msgstr ""
+
 msgid "Randomize"
 msgstr "कुछ भी चुनें"
+
+msgid "Reach the vault terminal and hold INTERACT. Stay out of the sentries' sight."
+msgstr ""
 
 msgid "React"
 msgstr "रिएक्ट करें"
@@ -746,6 +776,9 @@ msgstr "रिवील · "
 msgid "Reviving %s… %d%%"
 msgstr "%s को उठा रहे हैं… %d%%"
 
+msgid "Run through the %d checkpoints in order."
+msgstr ""
+
 msgid "SAGAR TEA"
 msgstr ""
 
@@ -773,6 +806,9 @@ msgstr ""
 msgid "Seen"
 msgstr "देख लिया"
 
+msgid "Seen %d of %d · %d s left"
+msgstr ""
+
 msgid "Send"
 msgstr "भेजें"
 
@@ -791,6 +827,9 @@ msgstr "बिना नाम के इस्तेमाल के आँक�
 msgid "Share my number"
 msgstr "मेरा नंबर शेयर करें"
 
+msgid "Sharpshooter"
+msgstr ""
+
 msgid "Show more"
 msgstr "और दिखाएँ"
 
@@ -806,6 +845,12 @@ msgstr ""
 msgid "Skip"
 msgstr "छोड़ें"
 
+msgid "Solo Contracts"
+msgstr ""
+
+msgid "Solo Contracts are just for fun: nothing is earned offline."
+msgstr ""
+
 msgid "Solved"
 msgstr ""
 
@@ -817,6 +862,12 @@ msgstr ""
 
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr "कोई ऐसी गड़बड़ जो रिपोर्ट में नहीं आती? हमारे शिकायत अधिकारी को बताएँ। आपको रेफ़रेंस नंबर और दिखाई गई तारीख तक जवाब मिलेगा।"
+
+msgid "Spotted! (%d of %d)"
+msgstr ""
+
+msgid "Start"
+msgstr ""
 
 msgid "Start a crew"
 msgstr "क्रू शुरू करें"
@@ -842,7 +893,13 @@ msgstr ""
 msgid "Swap"
 msgstr "बदलें"
 
+msgid "Take down all %d targets before the time runs out."
+msgstr ""
+
 msgid "Tap the first card."
+msgstr ""
+
+msgid "Targets %d of %d · %d s left"
 msgstr ""
 
 msgid "Teammate"
@@ -901,6 +958,9 @@ msgstr "ट्रस्ट लेवल 5 में से %d"
 
 msgid "Trust and your data"
 msgstr "भरोसा और आपका डेटा"
+
+msgid "Try again"
+msgstr ""
 
 msgid "Tutorial"
 msgstr "ट्यूटोरियल"
