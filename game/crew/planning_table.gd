@@ -161,7 +161,9 @@ func _render() -> void:
 		_body.add_child(sc)
 		_body.add_child(_named(UiKit.button(UiKit.t("Approve %s's plan") % str(sugg.get("by", {}).get("username", "")), 20,
 			func() -> void: await approve()), "ApproveSuggestion"))
-	if not live or (is_officer() and not p.get("locked", false)):
+	if str(data.get("my_role", "")) == "trial":
+		_body.add_child(UiKit.label("You're on a trial: take a role for the job. Plans are made by members.", 18, UiKit.MUTED))
+	elif not live or (is_officer() and not p.get("locked", false)):
 		_body.add_child(_editor(live))
 	var hist: Array = data.get("history", [])
 	if not hist.is_empty():

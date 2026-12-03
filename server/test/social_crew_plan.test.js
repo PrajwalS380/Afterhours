@@ -195,4 +195,24 @@ test("after the start an officer closes the plan: a crew-only card with the role
   assert.strictEqual(next.status, "pinned", "a new plan can follow");
 });
 
+test("DR-014: a trial member reads the plan and takes a role; closing the plan is their trial job", () => {
+  call("crew_offers_pref", E, { offers: "open" });
+  call("crew_offer_send", A, { target: E, pitch: "Run with the Night Shift" });
+  const offer = call("crew_offers_list", E).offers[0];
+  call("crew_offer_respond", E, { offer_id: offer.offer_id, accept: true });
+  const g = call("crew_plan_get", E);
+  assert.strictEqual(g.my_role, "trial");
+  assert.strictEqual(g.plan.status, "pinned");
+  assert.throws(() => call("crew_plan_suggest", E, body()), /Trial members can't suggest/);
+  assert.throws(() => call("crew_plan_pin", E, body()), /Only the leader and officers/);
+  assert.throws(() => call("crew_plan_cancel", E), /Only the leader and officers/);
+  call("crew_plan_answer", E, { answer: "in", slot_id: g.plan.slots[1].id });
+  assert.throws(() => call("crew_trial_decide", E, { keep: true }), /after the trial job/);
+  later(3 * HOUR);
+  call("crew_plan_finish", A, { outcome: "success" });
+  assert.strictEqual(call("crew_trial_decide", E, { keep: true }).result, "waiting");
+  assert.strictEqual(call("crew_trial_decide", A, { keep: true, user: E }).result, "member");
+  assert.strictEqual(call("crew_plan_get", E).my_role, "member");
+});
+
 console.log(`ok - ${passed} crew plan tests`);

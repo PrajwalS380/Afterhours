@@ -263,6 +263,33 @@ func crew_chat_history(before := 0) -> Dictionary:
 	return await _rpc("crew_chat_history", {"before": before} if before > 0 else {})
 
 
+# ---------------------------------------------------------------- crew offers and the trial job (DR-014, D-1049)
+
+## "off" | "played_with" | "open"
+func crew_offers_pref(offers: String) -> Dictionary:
+	return await _rpc("crew_offers_pref", {"offers": offers})
+
+
+func crew_recruit_list() -> Dictionary:
+	return await _rpc("crew_recruit_list")
+
+
+func crew_offer_send(target: String, pitch: String) -> Dictionary:
+	return await _rpc("crew_offer_send", {"target": target, "pitch": pitch})
+
+
+func crew_offers_list() -> Dictionary:
+	return await _rpc("crew_offers_list")
+
+
+func crew_offer_respond(offer_id: String, accept: bool) -> Dictionary:
+	return await _rpc("crew_offer_respond", {"offer_id": offer_id, "accept": accept})
+
+
+## The player decides for themself; a leader / officer passes the trial member's `user`.
+func crew_trial_decide(keep: bool, user := "") -> Dictionary:
+	return await _rpc("crew_trial_decide", {"keep": keep, "user": user} if user != "" else {"keep": keep})
+
 # ---------------------------------------------------------------- tonight's plan (DR-015, D-1048)
 
 func crew_plan_get() -> Dictionary:

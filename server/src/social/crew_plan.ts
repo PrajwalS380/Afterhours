@@ -36,8 +36,10 @@ function crewPlanKey(crewId: string): string {
   return "plan_" + crewId;
 }
 
+// My crew, or the crew I'm on a live trial with (DR-014 AC5: a trial member reads the plan and can take a role for
+// the trial job, but never pins, suggests, approves, cancels or closes plans — those check the crew role first).
 function crewPlanMine(nk: nkruntime.Nakama, me: string): { [key: string]: any } {
-  const c = socMyCrew(nk, me);
+  const c = socChatCrew(nk, me);
   if (!c) {
     throw socError("You're not in a crew.", 7);
   }
@@ -151,7 +153,7 @@ function rpcCrewPlanGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const c = crewPlanMine(nk, me);
   const v = crewPlanRead(nk, String(c.id));
   const sugg = v.suggestion && crewPlanOfficer(c, me) ? crewPlanView(nk, me, v.suggestion) : null;
-  return JSON.stringify({ plan: crewPlanView(nk, me, crewPlanLive(v.plan, socNow())), suggestion: sugg, my_role: socCrewRole(c, me),
+  return JSON.stringify({ plan: crewPlanView(nk, me, crewPlanLive(v.plan, socNow())), suggestion: sugg, my_role: socCrewRole(c, me) || "trial",
     targets: PLAN_TARGETS, roles: PLAN_ROLES, history: (v.history || []).slice(-3).map(function (p: any) { return crewPlanView(nk, me, p); }) });
 }
 
@@ -187,6 +189,9 @@ function rpcCrewPlanSuggest(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
   socRequireReady(nk, me);
   socRateLimit(nk, me, "crew_plan", 20, 60 * 60 * 1000, "Too many plan changes. Try again later.");
   const c = crewPlanMine(nk, me);
+  if (socCrewRole(c, me) === "") {
+    throw socError("Trial members can't suggest plans yet.", 7);
+  }
   const s = crewPlanBuild(nk, logger, me, parseJson(payload), socNow());
   crewPlanEdit(nk, String(c.id), function (v) { v.suggestion = s; });
   return JSON.stringify({ suggestion: crewPlanView(nk, me, s) });
@@ -314,5 +319,11 @@ function rpcCrewPlanFinish(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
     v.plan = p;
     out = p;
   });
+  // DR-014 AC6: a trial member who held a role has now done the trial job; both sides can decide.
+  for (const s of out.slots) {
+    if (s.user && socCrewRole(c, String(s.user)) === "") {
+      try { socCrewTrialJob(nk, String(c.id), String(s.user)); } catch (e) { /* the plan is closed either way */ }
+    }
+  }
   return JSON.stringify({ plan: crewPlanView(nk, me, out) });
 }

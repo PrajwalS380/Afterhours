@@ -744,6 +744,7 @@ func open_phone() -> Control:
 	var body: VBoxContainer = p.body
 	var online := _username != ""
 	_add_role_call(body, online)
+	_add_crew_offers(body, online)
 	var rows := [
 		["Alerts", _open_alerts, true], ["People", _open_people, true], ["Party", open_party, true],
 		["Crew", func() -> void: _open_screen(CrewScreen.new()), true],
@@ -810,6 +811,24 @@ func _add_role_call(body: VBoxContainer, online: bool) -> void:
 		plan = cached                     # not in a crew or no signal: keep what we had
 	card.visible = not plan.is_empty() and str(plan.get("status", "")) == "pinned"
 	card.set_plan(plan)
+
+
+## Crew offers on the hideout phone (DR-014): one button to the crew page while offers wait. Hidden when none.
+func _add_crew_offers(body: VBoxContainer, online: bool) -> void:
+	var b := UiKit.button("", 21, func() -> void: _open_screen(CrewScreen.new()))
+	b.name = "Phone_CrewOffers"
+	b.custom_minimum_size = Vector2(0, 72)
+	b.add_theme_color_override("font_color", UiKit.WARN)
+	b.visible = false
+	body.add_child(b)
+	if not online:
+		return
+	var r: Dictionary = await api.crew_offers_list()
+	if not is_instance_valid(b) or not r.ok:
+		return
+	var n := (r.data.get("offers", []) as Array).size()
+	b.text = UiKit.t("1 crew offer waiting") if n == 1 else UiKit.t("%d crew offers waiting") % n
+	b.visible = n > 0
 
 
 ## The plan's start (AC6): pick the plan's mode and open the party, where the ready check launches the crew.

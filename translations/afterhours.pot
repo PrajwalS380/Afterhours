@@ -31,6 +31,10 @@ msgstr ""
 msgid "%d clues"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "%d crew offers waiting"
+msgstr ""
+
 #: game/ui/combat_hud.gd
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
@@ -51,6 +55,10 @@ msgstr ""
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "%s (%d members): “%s”"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "%s asked to swap numbers."
 msgstr ""
@@ -69,6 +77,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "%s · %s · %d members"
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "%s · level %d · %s"
 msgstr ""
 
 #: game/ui/results_screen.gd
@@ -93,6 +105,10 @@ msgstr ""
 
 #: game/ui/social/store_screen.gd
 msgid "+%d coins. Come back tomorrow for more."
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "1 crew offer waiting"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -463,6 +479,10 @@ msgstr ""
 msgid "Crew name"
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "Crew offers"
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "Criminal path: jobs, crews, heists."
 msgstr ""
@@ -605,6 +625,10 @@ msgstr ""
 
 #: game/ui/social/dates_screen.gd
 msgid "End date"
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "End the trial"
 msgstr ""
 
 #: game/ui/social/events_screen.gd
@@ -831,6 +855,14 @@ msgstr ""
 msgid "Kalapur doesn't let kids in after dark. When were you born?"
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "Keep"
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "Keep me in"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Keep restriction"
 msgstr ""
@@ -849,10 +881,6 @@ msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd game/ui/social/profile_screen.gd
 msgid "Leaderboard"
-msgstr ""
-
-#: game/ui/social/crew_screen.gd
-msgid "Leave crew"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd
@@ -1203,6 +1231,10 @@ msgstr ""
 msgid "Nobody new to show right now. Check back later."
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "Nobody to recruit right now. Play with more people!"
+msgstr ""
+
 #: game/ui/social/party_screen.gd
 msgid "Not ready"
 msgstr ""
@@ -1307,6 +1339,10 @@ msgstr ""
 msgid "PLAY"
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "Part ways"
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/ui/social/party_screen.gd
 msgid "Party"
 msgstr ""
@@ -1321,6 +1357,10 @@ msgstr ""
 
 #: game/ui/social/discovery_screen.gd
 msgid "People open to meet"
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "People your crew played with in the last 14 days, and players open to any crew. "
 msgstr ""
 
 #: game/hideout/hideout_room.gd game/scenes/boot/boot.gd
@@ -1549,6 +1589,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Send me news about AFTERHOURS (optional)"
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "Send offer"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -1871,6 +1915,10 @@ msgstr ""
 msgid "Torn ledger page — the last line is in code"
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "Trial member · %s"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Trophies are earned on jobs: solved cases, heists and wars. Nothing is bought."
 msgstr ""
@@ -1889,6 +1937,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Trust and your data"
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "Try a job with them"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -2031,6 +2083,10 @@ msgstr ""
 msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "Who can send you crew offers"
+msgstr ""
+
 #: game/ui/social/afterparty_screen.gd
 msgid "Who's here"
 msgstr ""
@@ -2103,6 +2159,14 @@ msgstr ""
 msgid "You're not on the board yet (play a match, or check Privacy)."
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "You're on a trial with this crew. Play their next job (answer the role call on your phone), "
+msgstr ""
+
+#: game/crew/planning_table.gd
+msgid "You're on a trial: take a role for the job. Plans are made by members."
+msgstr ""
+
 #: game/ui/tutorial_guide.gd
 msgid "You're ready."
 msgstr ""
@@ -2157,6 +2221,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Your photo would stay on this phone; only shape settings are saved. Face scan isn't ready yet, so pick a stranger for now."
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "Your pitch (up to 80 letters)"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -2223,12 +2291,28 @@ msgstr ""
 msgid "open"
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "open to offers"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "or start from a stranger:"
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "played with your crew"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "strike"
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "trial job done: keep them?"
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "waiting for the trial job"
 msgstr ""
 
 #: game/scenes/boot/boot.gd

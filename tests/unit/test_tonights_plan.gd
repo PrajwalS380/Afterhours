@@ -208,3 +208,19 @@ func test_phone_opens_on_the_role_call() -> void:
 func test_alert_text_for_a_pinned_plan() -> void:
 	assert_true(NotificationsScreen.describe({"type": "crew_plan", "data": {"kind": "pinned"}}).contains("role call"))
 	assert_true(NotificationsScreen.describe({"type": "crew_plan", "data": {"kind": "cancelled"}}).contains("called off"))
+
+
+func test_trial_members_answer_but_do_not_plan() -> void:
+	Settings.load_from_disk(TEST_PATH)
+	var api := FakeApi.new()
+	api.role = "trial"
+	api.plan = _plan()
+	var t := PlanningTableScreen.new()
+	t.api = api
+	add_child(t)
+	await get_tree().process_frame
+	assert_true(t.find_child("PinPlan", true, false) == null, "DR-014 AC5: plans are read-only on a trial")
+	assert_true(t.find_child("ImIn", true, false) != null, "but the trial job needs them in a role")
+	t.free()
+	Settings.load_from_disk()
+	DirAccess.remove_absolute(TEST_PATH)

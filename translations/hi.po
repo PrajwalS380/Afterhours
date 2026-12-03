@@ -26,6 +26,9 @@ msgstr ""
 msgid "%d clues"
 msgstr ""
 
+msgid "%d crew offers waiting"
+msgstr ""
+
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
 
@@ -41,6 +44,9 @@ msgstr ""
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
+msgid "%s (%d members): “%s”"
+msgstr ""
+
 msgid "%s asked to swap numbers."
 msgstr "%s नंबर बदलना चाहते हैं।"
 
@@ -54,6 +60,9 @@ msgid "%s · %d clue(s) · %s"
 msgstr ""
 
 msgid "%s · %s · %d members"
+msgstr ""
+
+msgid "%s · level %d · %s"
 msgstr ""
 
 msgid "%s · nothing got out tonight · %s"
@@ -73,6 +82,9 @@ msgstr "+%d कॉइन"
 
 msgid "+%d coins. Come back tomorrow for more."
 msgstr "+%d कॉइन। और के लिए कल फिर आना।"
+
+msgid "1 crew offer waiting"
+msgstr ""
 
 msgid "3:17 AM. A ledger, a container, a boat at dawn. Meera was there."
 msgstr ""
@@ -350,6 +362,9 @@ msgstr "क्रू इनवाइट भेज दिया।"
 msgid "Crew name"
 msgstr "क्रू का नाम"
 
+msgid "Crew offers"
+msgstr ""
+
 msgid "Criminal path: jobs, crews, heists."
 msgstr ""
 
@@ -457,6 +472,9 @@ msgstr "खत्म करें और रिपोर्ट करें"
 
 msgid "End date"
 msgstr "डेट खत्म करें"
+
+msgid "End the trial"
+msgstr ""
 
 msgid "Events"
 msgstr "इवेंट"
@@ -626,6 +644,12 @@ msgstr ""
 msgid "Kalapur doesn't let kids in after dark. When were you born?"
 msgstr ""
 
+msgid "Keep"
+msgstr ""
+
+msgid "Keep me in"
+msgstr ""
+
 msgid "Keep restriction"
 msgstr "पाबंदी रखें"
 
@@ -640,9 +664,6 @@ msgstr ""
 
 msgid "Leaderboard"
 msgstr ""
-
-msgid "Leave crew"
-msgstr "क्रू छोड़ें"
 
 msgid "Leave match"
 msgstr "मैच छोड़ें"
@@ -905,6 +926,9 @@ msgstr ""
 msgid "Nobody new to show right now. Check back later."
 msgstr "अभी दिखाने को कोई नया नहीं। बाद में देखें।"
 
+msgid "Nobody to recruit right now. Play with more people!"
+msgstr ""
+
 msgid "Not ready"
 msgstr "तैयार नहीं"
 
@@ -983,6 +1007,9 @@ msgstr ""
 msgid "PLAY"
 msgstr "खेलें"
 
+msgid "Part ways"
+msgstr ""
+
 msgid "Party"
 msgstr "पार्टी"
 
@@ -994,6 +1021,9 @@ msgstr "इस मैच के लोग"
 
 msgid "People open to meet"
 msgstr "मिलने के लिए तैयार लोग"
+
+msgid "People your crew played with in the last 14 days, and players open to any crew. "
+msgstr ""
 
 msgid "Phone"
 msgstr ""
@@ -1164,6 +1194,9 @@ msgid "Send me news about AFTERHOURS"
 msgstr "मुझे AFTERHOURS की ख़बरें भेजें"
 
 msgid "Send me news about AFTERHOURS (optional)"
+msgstr ""
+
+msgid "Send offer"
 msgstr ""
 
 msgid "Send to the grievance officer"
@@ -1406,6 +1439,9 @@ msgstr ""
 msgid "Torn ledger page — the last line is in code"
 msgstr ""
 
+msgid "Trial member · %s"
+msgstr ""
+
 msgid "Trophies are earned on jobs: solved cases, heists and wars. Nothing is bought."
 msgstr ""
 
@@ -1420,6 +1456,9 @@ msgstr "ट्रस्ट लेवल 5 में से %d"
 
 msgid "Trust and your data"
 msgstr "भरोसा और आपका डेटा"
+
+msgid "Try a job with them"
+msgstr ""
 
 msgid "Turn all three wheels to your date of birth."
 msgstr ""
@@ -1526,6 +1565,9 @@ msgstr ""
 msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
 msgstr "चालू रहने पर अलर्ट चुपचाप आते हैं और डेट इनवाइट रुके रहते हैं। ये किसी और को नहीं दिखता।"
 
+msgid "Who can send you crew offers"
+msgstr ""
+
 msgid "Who's here"
 msgstr "कौन है यहाँ"
 
@@ -1580,6 +1622,12 @@ msgstr "आप अंदर हैं। स्वागत है!"
 msgid "You're not on the board yet (play a match, or check Privacy)."
 msgstr ""
 
+msgid "You're on a trial with this crew. Play their next job (answer the role call on your phone), "
+msgstr ""
+
+msgid "You're on a trial: take a role for the job. Plans are made by members."
+msgstr ""
+
 msgid "You're ready."
 msgstr "आप तैयार हैं।"
 
@@ -1620,6 +1668,9 @@ msgid "Your phone has everyone you've met. Wave back, it's how crews start."
 msgstr ""
 
 msgid "Your photo would stay on this phone; only shape settings are saved. Face scan isn't ready yet, so pick a stranger for now."
+msgstr ""
+
+msgid "Your pitch (up to 80 letters)"
 msgstr ""
 
 msgid "Your player id: "
@@ -1670,10 +1721,22 @@ msgstr ""
 msgid "open"
 msgstr ""
 
+msgid "open to offers"
+msgstr ""
+
 msgid "or start from a stranger:"
 msgstr ""
 
+msgid "played with your crew"
+msgstr ""
+
 msgid "strike"
+msgstr ""
+
+msgid "trial job done: keep them?"
+msgstr ""
+
+msgid "waiting for the trial job"
 msgstr ""
 
 msgid "‹ Back"
