@@ -13,6 +13,28 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-084 The seeded cipher language (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/mystery/cipher.ts`: `cipher_glyphs`, `cipher_board`, `cipher_solve`; servers only: `cipher_found`;
+    admins: `cipher_check`. The carry-over half of DR-084 (once, auditable, money capped at 10 %) shipped in DR-048
+    (`world/legend.ts`).
+- **ACs:**
+  - AC1: see DR-048 (`chain_carry`: one atomic write with a per-character marker and a ledger row).
+  - AC2: `cipherBuild(seed, weeks)` is pure and deterministic; the test sweeps 300 seeds and admins can run
+    `cipher_check`.
+  - AC3: puzzle meanings are never sent; a clue's meaning is sent only after the crew (or the solo player) found it in
+    play. Answers are concept ids, so they work in every language.
+  - AC4: see DR-048.
+  - AC5: the checker proves every puzzle's words and grammar rules are taught by clues in earlier weeks, and every
+    glyph is taught during the season.
+  - AC6: every glyph has a unique shape and a unique sound; there is no colour field.
+  - Edge cases: each World's glyph table comes from its own id and season seed. Crews share found clues on the board,
+    and solo players get the week-1 clues as a starter sheet.
+- **Needs Lead:** glyph art and sounds for the shape/sound ids, the cipher board screen, and match servers calling
+  `cipher_found` when a teaching clue is picked up. The Port Verona season can reuse it as a clue type.
+- **Tests:** `server/test/social_cipher.test.js` (4).
+- **Decision:** D-1014 (Recommended).
+
 ## 2026-12-03 — DR-083 Chain types and the Drift vote (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/world/chain.ts`: `chain_get`, `chain_vote`; admins: `chain_start`, `chain_vote_open`; servers only:
