@@ -3,10 +3,13 @@ extends Node
 ## Saved to user://settings.cfg. Nothing personal is stored here.
 
 const SETTINGS_PATH := "user://settings.cfg"
+const UI_SCALES := [1.0, 1.15, 1.3]   ## UX-005
+const UI_SCALE_LABELS := ["Normal", "Large", "Extra large"]
 
 ## Every setting must have a default here, so a missing or broken file never crashes the game.
 const DEFAULTS := {
 	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false},
+	"ui": {"scale": 1.0},   ## UX-005: 1.0 / 1.15 / 1.3 (never smaller, so touch targets stay ≥ 48 dp)
 	"audio": {"master_volume": 1.0, "sound_indicators": false},   ## UX-003: arcs showing where sounds come from
 	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "language": "en", "last_case": ""},   ## own look (AvatarRecipe code), also saved to the server profile when online
 	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}},   ## CBT-010, see HudLayouts
@@ -24,6 +27,21 @@ var _path := SETTINGS_PATH
 func _ready() -> void:
 	load_from_disk()
 	apply_language()
+	apply_ui_scale()
+
+
+## UX-005: bigger text and buttons everywhere. Unknown values fall back to Normal.
+static func ui_scale_of(v: Variant) -> float:
+	var f := float(v) if (typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT) else 1.0
+	for s in UI_SCALES:
+		if is_equal_approx(f, s):
+			return s
+	return 1.0
+
+
+func apply_ui_scale() -> void:
+	if is_inside_tree():
+		get_tree().root.content_scale_factor = ui_scale_of(get_value("ui", "scale"))
 
 
 ## Language (UX-007, B-30): "en", "hi" or "hinglish". The app text uses Hindi for "hi" and English otherwise

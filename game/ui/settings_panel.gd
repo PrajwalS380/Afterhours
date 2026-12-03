@@ -135,6 +135,25 @@ func _ready() -> void:
 		customize.pressed.connect(open_hud_editor)
 		box.add_child(customize)
 
+	box.add_child(_label("Text and button size", 30))   # UX-005
+	var scale_row := HBoxContainer.new()
+	scale_row.add_theme_constant_override("separation", 10)
+	var scale_group := ButtonGroup.new()
+	var scale_now := Settings.ui_scale_of(Settings.get_value("ui", "scale"))
+	for i in Settings.UI_SCALES.size():
+		var b := Button.new()
+		b.text = UiKit.t(Settings.UI_SCALE_LABELS[i])
+		b.toggle_mode = true
+		b.button_group = scale_group
+		b.button_pressed = is_equal_approx(scale_now, Settings.UI_SCALES[i])
+		b.custom_minimum_size = Vector2(0, 60)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 20)
+		var v: float = Settings.UI_SCALES[i]
+		b.pressed.connect(func() -> void: set_ui_scale(v))
+		scale_row.add_child(b)
+	box.add_child(scale_row)
+
 	box.add_child(_label("Graphics", 30))
 	var tiers := HBoxContainer.new()
 	tiers.add_theme_constant_override("separation", 10)
@@ -194,6 +213,12 @@ func _ready() -> void:
 	close.add_theme_font_size_override("font_size", 26)
 	close.pressed.connect(func() -> void: closed.emit())
 	box.add_child(close)
+
+
+## UX-005: saved on the phone and applied at once to every screen.
+func set_ui_scale(v: float) -> void:
+	Settings.set_value("ui", "scale", v)
+	Settings.apply_ui_scale()
 
 
 ## Hides this panel and opens the button layout editor over the live controls; comes back when it closes.
