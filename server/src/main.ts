@@ -484,6 +484,12 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("recall_petition", rpcRecallPetition);
   initializer.registerRpc("recall_vote", rpcRecallVote);
   initializer.registerRpc("election_extend", rpcElectionExtend);
+  // DR-068: event calendar, district states, rebuild rights (world/calendar.ts, world/districts.ts)
+  initializer.registerRpc("calendar_get", rpcCalendarGet);
+  initializer.registerRpc("calendar_pause", rpcCalendarPause);
+  initializer.registerRpc("district_states", rpcDistrictStates);
+  initializer.registerRpc("rebuild_rights", rpcRebuildRights);
+  initializer.registerRpc("rebuild_start", rpcRebuildStart);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
