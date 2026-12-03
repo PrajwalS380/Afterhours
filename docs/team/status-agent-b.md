@@ -13,6 +13,31 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-029 The land rush: claims, holding and limits (Stage C server code, ₹0; built locally)
+- **Done** (PR #{n}): `server/src/world/claims.ts`.
+  - RPCs: `alsahra_open` (servers / admins, after the Drift), `claim_status`, `claim_plant` (servers only, after the
+    60 s flag plant).
+  - The World tick runs the daily rules.
+- **ACs:**
+  - AC1: one versioned write decides each plant, so there are never two owners (a test injects a rival write
+    mid-plant). Two crews in the same second: the first write keeps it, and the other crew gets 10 minutes'
+    protection elsewhere.
+  - AC2: each real day without a successful capture adds a held day (a capture resets the counter). After 3 (data)
+    the point is permanent and can't be planted over; wars and sieges decide those.
+  - AC3: upkeep 200 per point per real day from the crew bank. One missed day weakens the claim, two expire it; both
+    are logged.
+  - AC4: at most 4 points per crew and 8 per alliance (crews on the same side of an open DR-054 war), checked at
+    claim time.
+  - AC5: six districts open in waves (day 0 / 3 / 7 / 14 after Al Sahra opens), each announced in the World log.
+  - AC6: two wild districts (Deep Dunes, Salt Flats) have no claim points at all.
+  - AC7: every take, permanence, weakening, loss and wave is a public World event.
+  - Step 4: a crew with at most half the holder's members ("rebels") needs one day less.
+  - Edge cases: a disbanded crew's points go free after one city night. Timers are server-authoritative (only
+    servers plant).
+  - Build slots (HQ, shop, garage, safehouse) are listed per point; building on them comes with DR-013 / DR-070.
+- **Tests:** `server/test/world_claims.test.js` (7).
+- **Decision proposed (Recommended):** D-197.
+
 ## 2026-12-03 — DR-026 The Crossing: routes, camps, convoys, guides (Stage C server code, ₹0; built locally)
 - **Done** (PR #{n}): `server/src/world/crossing.ts`. DR-020's catalogue gets a "guide" life (XP for convoy
   arrivals and rescues).

@@ -463,6 +463,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("convoy_complete", rpcConvoyComplete);
   initializer.registerRpc("convoy_abandon", rpcConvoyAbandon);
   initializer.registerRpc("convoy_rate", rpcConvoyRate);
+  // DR-029: the Al Sahra land rush (world/claims.ts)
+  initializer.registerRpc("alsahra_open", rpcAlsahraOpen);
+  initializer.registerRpc("claim_status", rpcClaimStatus);
+  initializer.registerRpc("claim_plant", rpcClaimPlant);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
