@@ -47,7 +47,13 @@ msgstr ""
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
 msgstr "%s और ज़्यादा शेयर करना चाहते हैं। अगर आप सहज हैं तो नीचे ऊँचा लेवल चुनें।"
 
+msgid "%s · last used %s"
+msgstr ""
+
 msgid "%s · secured by %s"
+msgstr ""
+
+msgid "%s · this phone"
 msgstr ""
 
 msgid "%s · with:"
@@ -473,6 +479,9 @@ msgstr "सिर्फ़ लुक — यहाँ कुछ भी आपक
 msgid "Looks only — your hitbox and abilities are the same for everyone."
 msgstr "सिर्फ़ लुक — आपका हिटबॉक्स और क्षमताएँ सबके लिए एक जैसी हैं।"
 
+msgid "Lost a phone, or see one you don't know? Sign out everywhere, then sign in again here."
+msgstr ""
+
 msgid "Lowered some effects to keep the game smooth"
 msgstr ""
 
@@ -788,6 +797,12 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr "आवाज़ की दिशा दिखाएँ (गोली लाल, कदम सफ़ेद)"
 
+msgid "Sign out everywhere"
+msgstr ""
+
+msgid "Signed out everywhere. Restart the app to sign in again on this phone."
+msgstr ""
+
 msgid "Skip"
 msgstr "छोड़ें"
 
@@ -953,6 +968,9 @@ msgstr "क्या हुआ? डेट तुरंत खत्म हो �
 msgid "What links these two?"
 msgstr ""
 
+msgid "Where you're signed in"
+msgstr ""
+
 msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
 msgstr "चालू रहने पर अलर्ट चुपचाप आते हैं और डेट इनवाइट रुके रहते हैं। ये किसी और को नहीं दिखता।"
 
@@ -967,6 +985,9 @@ msgstr ""
 
 msgid "Yes"
 msgstr "हाँ"
+
+msgid "Yes, sign out everywhere"
+msgstr ""
 
 msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"

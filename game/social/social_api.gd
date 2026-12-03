@@ -526,5 +526,14 @@ func mod_trust_flag_clear(giver: String, receiver: String) -> Dictionary:
 	return await _rpc("mod_trust_flag_clear", {"giver": giver, "receiver": receiver})
 
 
+## ACC-008: where I'm signed in, and ending every session.
+func sessions_list() -> Dictionary:
+	return await _rpc("sessions_list", {"install_id": BackendService.get_install_id()})
+
+
+func sign_out_everywhere() -> Dictionary:
+	return await _rpc("sign_out_everywhere")
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)

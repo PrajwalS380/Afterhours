@@ -59,8 +59,16 @@ msgstr ""
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
 msgstr ""
 
+#: game/ui/social/account_screen.gd
+msgid "%s · last used %s"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "%s · secured by %s"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "%s · this phone"
 msgstr ""
 
 #: game/ui/social/match_history_screen.gd
@@ -219,7 +227,7 @@ msgstr ""
 msgid "Calling %s back… %.1f s"
 msgstr ""
 
-#: game/ui/social/evidence_board_screen.gd game/ui/social/report_dialog.gd game/ui/social/store_screen.gd
+#: game/ui/social/account_screen.gd game/ui/social/evidence_board_screen.gd game/ui/social/report_dialog.gd
 msgid "Cancel"
 msgstr ""
 
@@ -625,6 +633,10 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Looks only — your hitbox and abilities are the same for everyone."
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Lost a phone, or see one you don't know? Sign out everywhere, then sign in again here."
 msgstr ""
 
 #: game/autoload/graphics.gd
@@ -1047,6 +1059,14 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr ""
 
+#: game/ui/social/account_screen.gd
+msgid "Sign out everywhere"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Signed out everywhere. Restart the app to sign in again on this phone."
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/ui/tutorial_guide.gd
 msgid "Skip"
 msgstr ""
@@ -1267,6 +1287,10 @@ msgstr ""
 msgid "What links these two?"
 msgstr ""
 
+#: game/ui/social/account_screen.gd
+msgid "Where you're signed in"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
 msgstr ""
@@ -1285,6 +1309,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "Yes"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Yes, sign out everywhere"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
