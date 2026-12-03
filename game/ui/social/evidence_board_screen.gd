@@ -208,11 +208,15 @@ func propose() -> void:
 		UiKit.set_message(_message, "Pick one answer in every row first.", UiKit.WARN)
 		return
 	var r: Dictionary = await api.board_propose(case_id, answer)
-	if r.ok:
-		_apply(r.data)
-		UiKit.set_message(_message, "Proposed. Your group has 2 minutes to agree.", UiKit.OK)
-	else:
+	if not r.ok:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
+		return
+	var result = r.data.get("result") if typeof(r.data) == TYPE_DICTIONARY else null
+	_apply(r.data)
+	if result is Dictionary:   # solo (or everyone already agreed): the proposal was the accusation
+		_show_result(result)
+	else:
+		UiKit.set_message(_message, "Proposed. Your group has 2 minutes to agree.", UiKit.OK)
 
 
 func vote(yes: bool) -> void:
@@ -224,10 +228,23 @@ func vote(yes: bool) -> void:
 	var result = r.data.get("result") if typeof(r.data) == TYPE_DICTIONARY else null
 	_apply(r.data)
 	if result is Dictionary:
-		var right := int(result.get("right", 0))
-		var of := int(result.get("of", 4))
-		UiKit.set_message(_message, UiKit.t("Solved! You named all %d.") % of if str(result.get("status", "")) == "solved"
-			else UiKit.t("%d of %d right. Not solved yet.") % [right, of], UiKit.OK if right == of else UiKit.WARN)
+		_show_result(result)
+
+
+## What an accusation came back with (SYS-M6): solved, closed (out of tries: the board now shows the answer), or how
+## many are right — never which.
+func _show_result(result: Dictionary) -> void:
+	var of := int(result.get("of", 4))
+	match str(result.get("status", "")):
+		"solved":
+			UiKit.set_message(_message, UiKit.t("Solved! You named all %d.") % of, UiKit.OK)
+		"closed":
+			UiKit.set_message(_message, "Out of tries. The answer is on the board now.", UiKit.WARN)
+		_:
+			var text := UiKit.t("%d of %d right. Not solved yet.") % [int(result.get("right", 0)), of]
+			if result.get("wait_for_match", false):
+				text += " " + UiKit.t("Play another Clue Hunt before the next try.")
+			UiKit.set_message(_message, text, UiKit.WARN)
 
 
 # ---------------------------------------------------------------- drawing

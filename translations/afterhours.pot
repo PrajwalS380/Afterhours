@@ -891,6 +891,10 @@ msgstr ""
 msgid "Our reply: "
 msgstr ""
 
+#: game/ui/social/evidence_board_screen.gd
+msgid "Out of tries. The answer is on the board now."
+msgstr ""
+
 #: game/ui/social/store_screen.gd
 msgid "Owned ✓"
 msgstr ""
@@ -949,6 +953,10 @@ msgstr ""
 
 #: game/ui/tutorial_guide.gd
 msgid "Play LAST CALL vs bots"
+msgstr ""
+
+#: game/ui/social/evidence_board_screen.gd
+msgid "Play another Clue Hunt before the next try."
 msgstr ""
 
 #: game/ui/social/player_card.gd
