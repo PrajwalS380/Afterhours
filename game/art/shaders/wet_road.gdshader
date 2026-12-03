@@ -1,0 +1,89 @@
+// The wet-road trick (Realism Book Ch 13.3), the signature of a rainy night on phones: asphalt with puddles,
+// long vertical streaks of every bright light reflected towards the camera, rain rings in the puddles and the
+// city glow mirrored where water faces the sky. Works on the Mobile renderer; no screen-space reflections needed.
+shader_type spatial;
+
+const int MAX_LIGHTS = 12;
+
+uniform vec3 base_color : source_color = vec3(0.045, 0.047, 0.052);
+uniform float puddle_level : hint_range(0.0, 1.0) = 0.5;    // higher = fewer puddles
+uniform float wet : hint_range(0.0, 1.0) = 1.0;
+uniform float rain : hint_range(0.0, 1.0) = 1.0;
+uniform sampler2D puddle_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D grain_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D ripple_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform int light_count = 0;
+uniform vec4 light_pos[MAX_LIGHTS];   // xyz = world position, w = strength
+uniform vec4 light_col[MAX_LIGHTS];
+uniform float streak = 1.0;           // 0..1, the quality tier can lower it
+uniform vec3 sky_glow : source_color = vec3(0.30, 0.15, 0.07);
+
+varying vec3 world_pos;
+
+float h21(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+// Expanding rings where drops hit standing water; returns a normal tilt.
+vec2 rings(vec2 p, float t) {
+	vec2 acc = vec2(0.0);
+	for (int k = 0; k < 2; k++) {
+		vec2 g = p * (3.0 + float(k) * 2.0) + float(k) * 7.7;
+		vec2 id = floor(g);
+		vec2 f = fract(g) - 0.5;
+		float n = h21(id);
+		vec2 c = vec2(fract(n * 13.0), fract(n * 29.0)) - 0.5;
+		float life = fract(t * (0.9 + n) + n);
+		vec2 d = f - c * 0.6;
+		float r = length(d);
+		float ring = sin((r - life * 0.45) * 60.0) * smoothstep(0.08, 0.0, abs(r - life * 0.45)) * (1.0 - life);
+		acc += (r > 0.0001 ? d / r : vec2(0.0)) * ring;
+	}
+	return acc;
+}
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec2 p = world_pos.xz;
+	float n = texture(puddle_noise, p * 0.035).r;
+	float grain = texture(grain_noise, p * 0.45).r;
+	float puddle = smoothstep(puddle_level, puddle_level + 0.04, n) * wet;
+	float damp = smoothstep(puddle_level - 0.2, puddle_level, n);
+	float film = wet * (0.55 + 0.45 * damp);                    // a thin water film everywhere, thicker near puddles
+	ALBEDO = base_color * (0.7 + 0.6 * grain) * mix(1.0, 0.5, max(puddle, film * 0.5));
+	ROUGHNESS = mix(mix(0.68 + 0.2 * grain, 0.28, film), 0.03, puddle);
+	SPECULAR = 0.5;
+	vec2 ring = rings(p, TIME) * rain * puddle;
+	vec3 grit = texture(ripple_normal, p * 2.7).rgb;
+	vec3 nm = mix(mix(vec3(0.5, 0.5, 1.0), grit, 0.35 * (1.0 - puddle)), vec3(0.5, 0.5, 1.0), puddle);
+	NORMAL_MAP = normalize(nm + vec3(ring * 0.35, 0.0));
+
+	// Streaks: compare the reflected view ray with the direction to each light. Narrow sideways, long
+	// up-down, so every lamp becomes a tall shimmering column on the road (Ch 13.3 step 2).
+	vec3 V = normalize(CAMERA_POSITION_WORLD - world_pos);
+	vec3 R = reflect(-V, vec3(0.0, 1.0, 0.0));
+	float az_r = atan(R.z, R.x);
+	float el_r = asin(clamp(R.y, -1.0, 1.0));
+	float fres = 0.02 + 0.98 * pow(1.0 - clamp(V.y, 0.0, 1.0), 5.0);   // water F0 = 0.02 (step 4)
+	float wobble = (grain - 0.5) * 0.05 + ring.x * 0.08;
+	float width = mix(0.05, 0.016, puddle);
+	vec3 acc = vec3(0.0);
+	for (int i = 0; i < MAX_LIGHTS; i++) {
+		if (i >= light_count) {
+			break;
+		}
+		vec3 L = light_pos[i].xyz - world_pos;
+		float dist = length(L);
+		vec3 Ln = L / max(dist, 0.001);
+		float az = az_r - atan(Ln.z, Ln.x) + wobble;
+		az = mod(az + PI, TAU) - PI;
+		float el = el_r - asin(clamp(Ln.y, -1.0, 1.0));
+		float s = exp(-az * az / (width * width)) * exp(-el * el / 0.09);
+		acc += light_col[i].rgb * light_pos[i].w * s / (1.0 + dist * 0.06);
+	}
+	float sky_face = puddle * fres;
+	EMISSION = (acc * mix(0.35, 1.0, puddle) * film * (0.35 + 0.65 * fres) * streak + sky_glow * sky_face * 0.35);
+}

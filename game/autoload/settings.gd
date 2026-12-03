@@ -7,7 +7,8 @@ const SETTINGS_PATH := "user://settings.cfg"
 ## Every setting must have a default here, so a missing or broken file never crashes the game.
 const DEFAULTS := {
 	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false},
-	"audio": {"master_volume": 1.0, "sound_indicators": false},   ## UX-003: arcs showing where sounds come from
+	"audio": {"master_volume": 1.0, "sound_indicators": false},
+	"accessibility": {"reduced_motion": false},   ## L-10: no camera swings or shake, softer flashes   ## UX-003: arcs showing where sounds come from
 	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "language": "en", "last_case": ""},   ## own look (AvatarRecipe code), also saved to the server profile when online
 	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}},   ## CBT-010, see HudLayouts
 	"controls": {
@@ -65,3 +66,9 @@ func set_value(section: String, key: String, value: Variant) -> void:
 	if err != OK:
 		push_warning("Settings: could not save %s (error %d)." % [_path, err])
 	EventBus.settings_changed.emit("%s/%s" % [section, key], value)
+
+
+## Reduced motion and flashes (accessibility): cuts instead of camera swings, no camera turning by itself,
+## no flicker, and lightning that brightens gently instead of flashing.
+func reduced_motion() -> bool:
+	return bool(get_value("accessibility", "reduced_motion"))

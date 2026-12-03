@@ -167,6 +167,9 @@ msgstr ""
 msgid "Buy · %d"
 msgstr "खरीदें · %d"
 
+msgid "CHAI 24×7"
+msgstr ""
+
 msgid "Calling %s back… %.1f s"
 msgstr "%s को वापस बुला रहे हैं… %.1f s"
 
@@ -363,6 +366,9 @@ msgid "Featured today"
 msgstr "आज ख़ास"
 
 msgid "Fine. Look outside anyway."
+msgstr ""
+
+msgid "Follow the footprints."
 msgstr ""
 
 msgid "Fort · Slow"
@@ -739,6 +745,9 @@ msgstr "तैयार लुक"
 
 msgid "Reconnect"
 msgstr "फिर से जुड़ें"
+
+msgid "Reduced motion and flashes"
+msgstr ""
 
 msgid "Remove"
 msgstr "हटाएँ"

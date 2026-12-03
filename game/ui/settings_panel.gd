@@ -87,6 +87,12 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://game/scenes/intro/intro.tscn"))
 	replay_intro.custom_minimum_size = Vector2(0, 60)
 	box.add_child(replay_intro)
+	var calm := CheckButton.new()
+	calm.text = UiKit.t("Reduced motion and flashes")
+	calm.add_theme_font_size_override("font_size", 22)
+	calm.button_pressed = Settings.reduced_motion()
+	calm.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "reduced_motion", on))
+	box.add_child(calm)
 
 	var lang_row := HBoxContainer.new()
 	lang_row.add_theme_constant_override("separation", 10)

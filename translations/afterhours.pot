@@ -219,6 +219,10 @@ msgstr ""
 msgid "Buy · %d"
 msgstr ""
 
+#: game/scenes/intro/intro.gd
+msgid "CHAI 24×7"
+msgstr ""
+
 #: game/modes/last_call/last_call.gd
 msgid "Calling %s back… %.1f s"
 msgstr ""
@@ -481,6 +485,10 @@ msgstr ""
 
 #: game/scenes/intro/intro.gd
 msgid "Fine. Look outside anyway."
+msgstr ""
+
+#: game/scenes/intro/intro.gd
+msgid "Follow the footprints."
 msgstr ""
 
 #: game/modes/intro/intro_seed.gd
@@ -981,6 +989,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Reconnect"
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "Reduced motion and flashes"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd game/ui/social/evidence_board_screen.gd
