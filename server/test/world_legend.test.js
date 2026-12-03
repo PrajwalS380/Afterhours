@@ -172,6 +172,9 @@ test("AC1: archived only after the ending; one compact display-only snapshot, wr
   sys(W + "_ending_result", { winner: "stop", shares: [{ option: "stop", percent: 60 }], scores: { stop: 70 }, top: [U[0], U[1], U[2]], at: ENDED,
     rules: { weights: {} }, voters: 5 });
   later(DAY);
+  fails("legend_archive", ADMIN, { world_id: W }, /7 days' notice/);   // SYS-D1 AC4
+  call("wm_archive_notice", ADMIN, { world_id: W });
+  later(7 * DAY);
   const r = call("legend_archive", ADMIN, { world_id: W });
   assert.ok(r.ok && r.bytes > 0 && r.bytes < 8000, "compact: " + r.bytes);
   const snap = plain(goValue(snapKey().value));
@@ -254,13 +257,13 @@ test("AC5: anniversaries come from data (ending and chapters yearly by default; 
   const ending = a.filter((x) => x.kind === "ending")[0];
   assert.deepStrictEqual([ending.years, ending.starts, ending.active], [1, ENDED + 365 * DAY, false]);
   assert.strictEqual(a.filter((x) => x.kind === "chapter")[0].chapter, 1);
-  later(365 * DAY - DAY + HOUR);                                       // a year after the ending, inside the 24 hours
+  later(365 * DAY - 8 * DAY + HOUR);                                       // a year after the ending, inside the 24 hours
   a = call("legend_get", U[0], { world_id: W }).anniversaries;
   assert.strictEqual(a.filter((x) => x.kind === "ending")[0].active, true);
   setConfig({ legend_anniversaries: [{ kind: "archive", every_days: 30, length_hours: 48 }, { kind: "bogus" }] });
   a = call("legend_get", U[0], { world_id: W }).anniversaries;
   assert.deepStrictEqual(a.map((x) => x.kind), ["archive"]);
-  assert.strictEqual(a[0].years, 13);
+  assert.strictEqual(a[0].years, 12);                              // archived 8 days after the ending; 12 × 30 days ahead
 });
 
 console.log("ALL LEGEND TESTS PASSED (" + passed + ")");

@@ -1,6 +1,7 @@
 // Legend Worlds and the new Chain carry-over (DR-048, with the DR-084 money cap; ₹0 code per D-203). Decision D-1012.
 //
-//   legend_archive {world_id}           (admins, audited) → {ok, bytes}   after the ending is decided (DR-047): stores
+//   legend_archive {world_id}           (admins, audited) → {ok, bytes}   after the ending is decided (DR-047) and 7 days
+//                                        after `wm_archive_notice` (SYS-D1): stores
 //                                        one compact snapshot and makes the World read-only (AC1, AC2)
 //   legend_get {world_id}               → {world, archived_at, ending, chapters, map, anniversaries, my_carry}
 //                                        everyone; names, statues and couples are filled in when read (AC4)
@@ -94,6 +95,9 @@ function rpcLegendArchive(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   const res = nk.storageRead([{ collection: WORLD_STATE, key: worldId + "_ending_result", userId: SYSTEM_USER }]);
   if (res.length === 0) {
     throw socError("The World's ending isn't decided yet.", 9);
+  }
+  if (!wmNoticeDue(nk, "archive", worldId, socNow())) {
+    throw socError("Players need 7 days' notice first.", 9);   // SYS-D1 AC4 (wm_archive_notice)
   }
   const ending = socPlain(res[0].value);
   wldApplyPending(nk, worldId);                    // the final state includes anything still pending
