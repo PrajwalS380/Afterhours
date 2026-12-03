@@ -35,6 +35,10 @@ msgstr ""
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
 
+#: game/ui/social/retention_screen.gd
+msgid "%d new"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "%d of %d clues"
 msgstr ""
@@ -47,20 +51,8 @@ msgstr ""
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
-#: game/ui/social/store_preview.gd
-msgid "%s around your profile"
-msgstr ""
-
 #: game/ui/social/reveal_screen.gd
 msgid "%s asked to swap numbers."
-msgstr ""
-
-#: game/ui/social/store_preview.gd
-msgid "%s on you"
-msgstr ""
-
-#: game/ui/social/store_preview.gd
-msgid "%s on your weapon"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -79,20 +71,24 @@ msgstr ""
 msgid "%s · with:"
 msgstr ""
 
-#: game/ui/social/store_preview.gd
-msgid "%s: a pass, nothing to wear"
-msgstr ""
-
-#: game/ui/social/store_preview.gd
-msgid "%s: your person does it in the Afterparty"
-msgstr ""
-
 #: game/ui/social/challenges_screen.gd
 msgid "+%d coins"
 msgstr ""
 
 #: game/ui/social/store_screen.gd
 msgid "+%d coins. Come back tomorrow for more."
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "30 days"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "7 days"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "90 days"
 msgstr ""
 
 #: game/scenes/boot/lobby_backdrop.gd
@@ -199,10 +195,6 @@ msgstr ""
 msgid "Back to menu"
 msgstr ""
 
-#: game/modes/contracts/contract_run.gd
-msgid "Back to the lobby"
-msgstr ""
-
 #: game/scenes/boot/boot.gd
 msgid "Backend: %s — %s\nGame server: %s — %s"
 msgstr ""
@@ -213,10 +205,6 @@ msgstr ""
 
 #: game/ui/social/consent_screen.gd
 msgid "Before you play"
-msgstr ""
-
-#: game/scenes/boot/boot.gd
-msgid "Best: %s"
 msgstr ""
 
 #: game/ui/social/player_card.gd game/ui/social/report_dialog.gd
@@ -259,10 +247,6 @@ msgstr ""
 msgid "Change username"
 msgstr ""
 
-#: game/modes/contracts/contract_run.gd
-msgid "Checkpoint %d of %d · %.1f s"
-msgstr ""
-
 #: game/ui/social/memory_book_screen.gd
 msgid "Chemistry %d%% · %d matches · %d extractions together"
 msgstr ""
@@ -277,10 +261,6 @@ msgstr ""
 
 #: game/ui/social/events_screen.gd
 msgid "Claimed: "
-msgstr ""
-
-#: game/ui/social/store_screen.gd
-msgid "Close preview"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -301,6 +281,10 @@ msgstr ""
 
 #: game/ui/social/challenges_screen.gd
 msgid "Coins from challenges today: %d of %d"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Coming back (D1 · D7 · D30)"
 msgstr ""
 
 #: game/ui/social/store_screen.gd
@@ -415,20 +399,16 @@ msgstr ""
 msgid "Decline"
 msgstr ""
 
+#: game/ui/social/retention_screen.gd
+msgid "Decoded the first clue"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Delete account"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Delete my account"
-msgstr ""
-
-#: game/ui/social/mod_tools_screen.gd
-msgid "Delete this account"
-msgstr ""
-
-#: game/ui/social/mod_tools_screen.gd
-msgid "Deletion request from the web page"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -511,8 +491,28 @@ msgstr ""
 msgid "Featured today"
 msgstr ""
 
-#: game/ui/social/mod_tools_screen.gd
-msgid "Fill in the username and reason, and type DELETE."
+#: game/ui/social/retention_screen.gd
+msgid "Few players: percentages are hidden under 20 and only counts are shown."
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Fifth match"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Finished the garage"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Finished the lane"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "First match"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "First night (onboarding)"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -549,6 +549,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "If your partner taps Play again too, you'll be teamed up."
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Installed"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -668,7 +672,7 @@ msgid "Looks fine — clear it"
 msgstr ""
 
 #: game/ui/social/store_screen.gd
-msgid "Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Tap Preview to see an item on you first."
+msgid "Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Wearing items arrives with the new character art."
 msgstr ""
 
 #: game/ui/social/avatar_creator.gd
@@ -705,6 +709,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "Message your crew"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Met Meera"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -747,14 +755,6 @@ msgstr ""
 msgid "NO POWER — get out of this sector"
 msgstr ""
 
-#: game/modes/contracts/contract_run.gd
-msgid "New best on this phone!"
-msgstr ""
-
-#: game/scenes/boot/boot.gd
-msgid "New contracts every Monday. Offline, just for stars: nothing is earned."
-msgstr ""
-
 #: game/scenes/boot/boot.gd
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr ""
@@ -769,10 +769,6 @@ msgstr ""
 
 #: game/ui/tutorial_guide.gd
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
-msgstr ""
-
-#: game/modes/contracts/solo_contracts.gd
-msgid "Night run"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -797,6 +793,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "No messages yet. Say hi to your crew!"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "No new players in this period yet."
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -827,10 +827,6 @@ msgstr ""
 msgid "Not ready"
 msgstr ""
 
-#: game/modes/contracts/contract_run.gd
-msgid "Not this time. Try again!"
-msgstr ""
-
 #: game/ui/social/evidence_board_screen.gd
 msgid "Not yet"
 msgstr ""
@@ -857,10 +853,6 @@ msgstr ""
 
 #: game/ui/social/dates_screen.gd
 msgid "On a date with %s"
-msgstr ""
-
-#: game/ui/social/mod_tools_screen.gd
-msgid "Only after you replied from the same email and the sender confirmed. This deletes the account for good, with the same clean-up as deleting it in the app."
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd
@@ -947,6 +939,10 @@ msgstr ""
 msgid "Pick your name"
 msgstr ""
 
+#: game/ui/social/retention_screen.gd
+msgid "Picked a street name"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Pin note"
 msgstr ""
@@ -967,10 +963,6 @@ msgstr ""
 msgid "Press back again to exit"
 msgstr ""
 
-#: game/ui/social/store_screen.gd
-msgid "Preview"
-msgstr ""
-
 #: game/ui/social/profile_screen.gd
 msgid "Privacy"
 msgstr ""
@@ -987,20 +979,12 @@ msgstr ""
 msgid "Quiet hours every day"
 msgstr ""
 
-#: game/modes/contracts/solo_contracts.gd
-msgid "Quiet job"
-msgstr ""
-
-#: game/modes/contracts/solo_contracts.gd
-msgid "Quiet job: %s"
-msgstr ""
-
 #: game/ui/social/avatar_creator.gd
 msgid "Randomize"
 msgstr ""
 
-#: game/modes/contracts/solo_contracts.gd
-msgid "Reach the vault terminal and hold INTERACT. Stay out of the sentries' sight."
+#: game/ui/social/retention_screen.gd
+msgid "Reached dawn"
 msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
@@ -1021,10 +1005,6 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Ready-made looks"
-msgstr ""
-
-#: game/ui/social/mod_tools_screen.gd
-msgid "Reason, e.g. email request of 3 Dec, confirmed"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1055,6 +1035,18 @@ msgstr ""
 msgid "Report %s"
 msgstr ""
 
+#: game/ui/social/retention_screen.gd
+msgid "Retention"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Retention (team only)"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Retention counts only players who allowed analytics (%d of %d installs)."
+msgstr ""
+
 #: game/ui/social/player_card.gd
 msgid "Reveal"
 msgstr ""
@@ -1065,10 +1057,6 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "Reviving %s… %d%%"
-msgstr ""
-
-#: game/modes/contracts/solo_contracts.gd
-msgid "Run through the %d checkpoints in order."
 msgstr ""
 
 #: game/scenes/hero_docks/hero_docks.gd
@@ -1103,10 +1091,6 @@ msgstr ""
 msgid "Seen"
 msgstr ""
 
-#: game/modes/contracts/contract_run.gd
-msgid "Seen %d of %d · %d s left"
-msgstr ""
-
 #: game/ui/social/chat_screen.gd game/ui/social/crew_screen.gd
 msgid "Send"
 msgstr ""
@@ -1131,10 +1115,6 @@ msgstr ""
 msgid "Share my number"
 msgstr ""
 
-#: game/modes/contracts/solo_contracts.gd
-msgid "Sharpshooter"
-msgstr ""
-
 #: game/ui/social/discovery_screen.gd
 msgid "Show more"
 msgstr ""
@@ -1151,14 +1131,6 @@ msgstr ""
 msgid "Skip"
 msgstr ""
 
-#: game/scenes/boot/boot.gd
-msgid "Solo Contracts"
-msgstr ""
-
-#: game/modes/contracts/contract_run.gd
-msgid "Solo Contracts are just for fun: nothing is earned offline."
-msgstr ""
-
 #: game/ui/social/evidence_board_screen.gd
 msgid "Solved"
 msgstr ""
@@ -1173,14 +1145,6 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
-msgstr ""
-
-#: game/modes/contracts/contract_run.gd
-msgid "Spotted! (%d of %d)"
-msgstr ""
-
-#: game/scenes/boot/boot.gd
-msgid "Start"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -1215,16 +1179,8 @@ msgstr ""
 msgid "Swap"
 msgstr ""
 
-#: game/modes/contracts/solo_contracts.gd
-msgid "Take down all %d targets before the time runs out."
-msgstr ""
-
 #: game/ui/social/evidence_board_screen.gd
 msgid "Tap the first card."
-msgstr ""
-
-#: game/modes/contracts/contract_run.gd
-msgid "Targets %d of %d · %d s left"
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd
@@ -1299,10 +1255,6 @@ msgstr ""
 msgid "Trust and your data"
 msgstr ""
 
-#: game/modes/contracts/contract_run.gd
-msgid "Try again"
-msgstr ""
-
 #: game/ui/tutorial_guide.gd
 msgid "Tutorial"
 msgstr ""
@@ -1311,20 +1263,12 @@ msgstr ""
 msgid "Tutorial done"
 msgstr ""
 
-#: game/ui/social/mod_tools_screen.gd
-msgid "Type DELETE"
-msgstr ""
-
 #: game/ui/social/profile_screen.gd
 msgid "Type DELETE (in capitals) to confirm."
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
-msgstr ""
-
-#: game/ui/social/mod_tools_screen.gd
-msgid "Username"
 msgstr ""
 
 #: game/ui/combat_hud.gd
@@ -1387,6 +1331,10 @@ msgstr ""
 msgid "Warning: %s"
 msgstr ""
 
+#: game/ui/social/retention_screen.gd
+msgid "Watched the intro"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "What happened? (10 to 2,000 characters)"
 msgstr ""
@@ -1429,10 +1377,6 @@ msgstr ""
 
 #: game/ui/social/party_screen.gd
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
-msgstr ""
-
-#: game/ui/social/store_screen.gd
-msgid "You need %d more coins."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd

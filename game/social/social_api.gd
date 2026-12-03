@@ -909,6 +909,9 @@ func intro_bootstrap(device: Dictionary, local_seed: String) -> Dictionary:
 
 func intro_progress_set(progress: Dictionary) -> Dictionary:
 	return await _rpc("intro_progress_set", progress)
+## LIVE-002 (admins): D1/D7/D30 per first-seen day and the onboarding funnel for the last `days` days (1–90).
+func retention_dashboard(days := 30) -> Dictionary:
+	return await _rpc("retention_dashboard", {"days": days})
 
 
 func ops_status() -> Dictionary:

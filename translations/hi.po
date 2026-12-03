@@ -29,6 +29,9 @@ msgstr ""
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
 
+msgid "%d new"
+msgstr ""
+
 msgid "%d of %d clues"
 msgstr ""
 
@@ -38,17 +41,8 @@ msgstr ""
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
-msgid "%s around your profile"
-msgstr ""
-
 msgid "%s asked to swap numbers."
 msgstr "%s नंबर बदलना चाहते हैं।"
-
-msgid "%s on you"
-msgstr ""
-
-msgid "%s on your weapon"
-msgstr ""
 
 msgid "%s wants to accuse:"
 msgstr ""
@@ -62,17 +56,20 @@ msgstr ""
 msgid "%s · with:"
 msgstr "%s · साथ में:"
 
-msgid "%s: a pass, nothing to wear"
-msgstr ""
-
-msgid "%s: your person does it in the Afterparty"
-msgstr ""
-
 msgid "+%d coins"
 msgstr "+%d कॉइन"
 
 msgid "+%d coins. Come back tomorrow for more."
 msgstr "+%d कॉइन। और के लिए कल फिर आना।"
+
+msgid "30 days"
+msgstr ""
+
+msgid "7 days"
+msgstr ""
+
+msgid "90 days"
+msgstr ""
 
 msgid "AFTERHOURS"
 msgstr ""
@@ -152,9 +149,6 @@ msgstr ""
 msgid "Back to menu"
 msgstr "मेन्यू पर वापस"
 
-msgid "Back to the lobby"
-msgstr ""
-
 msgid "Backend: %s — %s\nGame server: %s — %s"
 msgstr ""
 
@@ -163,9 +157,6 @@ msgstr "बैटरी सेवर (30 FPS, सादे इफ़ेक्ट
 
 msgid "Before you play"
 msgstr "खेलने से पहले"
-
-msgid "Best: %s"
-msgstr ""
 
 msgid "Block"
 msgstr "ब्लॉक"
@@ -197,9 +188,6 @@ msgstr "चैलेंज"
 msgid "Change username"
 msgstr "यूज़रनेम बदलें"
 
-msgid "Checkpoint %d of %d · %.1f s"
-msgstr ""
-
 msgid "Chemistry %d%% · %d matches · %d extractions together"
 msgstr "केमिस्ट्री %d%% · %d मैच · %d बार साथ निकले"
 
@@ -211,9 +199,6 @@ msgstr "लें"
 
 msgid "Claimed: "
 msgstr "लिया गया: "
-
-msgid "Close preview"
-msgstr ""
 
 msgid "Closed: no attempts left"
 msgstr ""
@@ -229,6 +214,9 @@ msgstr ""
 
 msgid "Coins from challenges today: %d of %d"
 msgstr "आज चैलेंज से कॉइन: %d में से %d"
+
+msgid "Coming back (D1 · D7 · D30)"
+msgstr ""
 
 msgid "Confirm %d"
 msgstr "पक्का करें %d"
@@ -314,17 +302,14 @@ msgstr "डेट"
 msgid "Decline"
 msgstr "मना करें"
 
+msgid "Decoded the first clue"
+msgstr ""
+
 msgid "Delete account"
 msgstr "अकाउंट डिलीट करें"
 
 msgid "Delete my account"
 msgstr "मेरा अकाउंट डिलीट करें"
-
-msgid "Delete this account"
-msgstr ""
-
-msgid "Deletion request from the web page"
-msgstr ""
 
 msgid "Dev build  "
 msgstr ""
@@ -362,9 +347,6 @@ msgstr "हर कोड से एक दोस्त आ सकता है�
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr "एलिमिनेशन %d   ·   मौतें %d"
 
-msgid "Emote"
-msgstr ""
-
 msgid "End & block"
 msgstr "खत्म करें और ब्लॉक करें"
 
@@ -389,7 +371,22 @@ msgstr ""
 msgid "Featured today"
 msgstr "आज ख़ास"
 
-msgid "Fill in the username and reason, and type DELETE."
+msgid "Few players: percentages are hidden under 20 and only counts are shown."
+msgstr ""
+
+msgid "Fifth match"
+msgstr ""
+
+msgid "Finished the garage"
+msgstr ""
+
+msgid "Finished the lane"
+msgstr ""
+
+msgid "First match"
+msgstr ""
+
+msgid "First night (onboarding)"
 msgstr ""
 
 msgid "G1 tests: look test + art corner"
@@ -403,9 +400,6 @@ msgstr "इनवाइट कोड है?"
 
 msgid "Hide it"
 msgstr "छिपाएँ"
-
-msgid "High five"
-msgstr ""
 
 msgid "History"
 msgstr "इतिहास"
@@ -421,6 +415,9 @@ msgstr "मैं समझता/समझती हूँ कि शेयर 
 
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
+
+msgid "Installed"
+msgstr ""
 
 msgid "Invert gyro up/down"
 msgstr "जाइरो ऊपर/नीचे उल्टा करें"
@@ -476,9 +473,6 @@ msgstr ""
 msgid "LOOK TEST · done"
 msgstr ""
 
-msgid "Laugh"
-msgstr ""
-
 msgid "Leaderboard"
 msgstr ""
 
@@ -512,8 +506,8 @@ msgstr ""
 msgid "Looks fine — clear it"
 msgstr "ठीक लग रहा है — हटा दें"
 
-msgid "Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Tap Preview to see an item on you first."
-msgstr ""
+msgid "Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Wearing items arrives with the new character art."
+msgstr "सिर्फ़ लुक — यहाँ कुछ भी आपको ताक़तवर नहीं बनाता और न ही ये बदलता है कि आप किससे मिलते हैं। कॉइन खेलने से मिलते हैं। चीज़ें पहनना नए कैरेक्टर आर्ट के साथ आएगा।"
 
 msgid "Looks only — your hitbox and abilities are the same for everyone."
 msgstr "सिर्फ़ लुक — आपका हिटबॉक्स और क्षमताएँ सबके लिए एक जैसी हैं।"
@@ -541,6 +535,9 @@ msgstr "%s को मैसेज करें"
 
 msgid "Message your crew"
 msgstr "अपनी क्रू को मैसेज करें"
+
+msgid "Met Meera"
+msgstr ""
 
 msgid "Mode"
 msgstr "मोड"
@@ -572,12 +569,6 @@ msgstr "मेरा वाइब (3 तक)"
 msgid "NO POWER — get out of this sector"
 msgstr "बिजली नहीं — इस इलाके से निकलो"
 
-msgid "New best on this phone!"
-msgstr ""
-
-msgid "New contracts every Monday. Offline, just for stars: nothing is earned."
-msgstr ""
-
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr "नए हो? 2 मिनट का ट्यूटोरियल चलना, कूदकर पार करना और निशाना लगाना सिखाता है।"
 
@@ -589,9 +580,6 @@ msgstr "अगला बदलाव %s को"
 
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
 msgstr "आगे: बॉट्स के ख़िलाफ़ पूरा LAST CALL मैच। कैश उठाओ, ब्लैकआउट से बचो, सुबह 4:00 से पहले निकलो।"
-
-msgid "Night run"
-msgstr ""
 
 msgid "No"
 msgstr "नहीं"
@@ -610,6 +598,9 @@ msgstr ""
 
 msgid "No messages yet. Say hi to your crew!"
 msgstr "अभी कोई मैसेज नहीं। अपनी क्रू को हाय बोलो!"
+
+msgid "No new players in this period yet."
+msgstr ""
 
 msgid "No one is waiting to join."
 msgstr "कोई जुड़ने का इंतज़ार नहीं कर रहा।"
@@ -632,9 +623,6 @@ msgstr "अभी दिखाने को कोई नया नहीं। 
 msgid "Not ready"
 msgstr "तैयार नहीं"
 
-msgid "Not this time. Try again!"
-msgstr ""
-
 msgid "Not yet"
 msgstr ""
 
@@ -655,9 +643,6 @@ msgstr "पुराने मैच"
 
 msgid "On a date with %s"
 msgstr "%s के साथ डेट पर"
-
-msgid "Only after you replied from the same email and the sender confirmed. This deletes the account for good, with the same clean-up as deleting it in the app."
-msgstr ""
 
 msgid "Only real players are shown — bots aren't."
 msgstr "सिर्फ़ असली खिलाड़ी दिखते हैं — बॉट नहीं।"
@@ -722,6 +707,9 @@ msgstr "अपने जन्म का दिन, महीना और स�
 msgid "Pick your name"
 msgstr "अपना नाम चुनें"
 
+msgid "Picked a street name"
+msgstr ""
+
 msgid "Pin note"
 msgstr ""
 
@@ -737,9 +725,6 @@ msgstr "आगे बढ़ने के लिए सहमति दें।"
 msgid "Press back again to exit"
 msgstr "बाहर जाने के लिए फिर से बैक दबाएँ"
 
-msgid "Preview"
-msgstr ""
-
 msgid "Privacy"
 msgstr "प्राइवेसी"
 
@@ -752,16 +737,10 @@ msgstr ""
 msgid "Quiet hours every day"
 msgstr "रोज़ के शांत घंटे"
 
-msgid "Quiet job"
-msgstr ""
-
-msgid "Quiet job: %s"
-msgstr ""
-
 msgid "Randomize"
 msgstr "कुछ भी चुनें"
 
-msgid "Reach the vault terminal and hold INTERACT. Stay out of the sentries' sight."
+msgid "Reached dawn"
 msgstr ""
 
 msgid "React"
@@ -778,9 +757,6 @@ msgstr "तैयार ✓"
 
 msgid "Ready-made looks"
 msgstr "तैयार लुक"
-
-msgid "Reason, e.g. email request of 3 Dec, confirmed"
-msgstr ""
 
 msgid "Reconnect"
 msgstr "फिर से जुड़ें"
@@ -803,6 +779,15 @@ msgstr "रिपोर्ट"
 msgid "Report %s"
 msgstr "%s को रिपोर्ट करें"
 
+msgid "Retention"
+msgstr ""
+
+msgid "Retention (team only)"
+msgstr ""
+
+msgid "Retention counts only players who allowed analytics (%d of %d installs)."
+msgstr ""
+
 msgid "Reveal"
 msgstr "रिवील"
 
@@ -812,16 +797,10 @@ msgstr "रिवील · "
 msgid "Reviving %s… %d%%"
 msgstr "%s को उठा रहे हैं… %d%%"
 
-msgid "Run through the %d checkpoints in order."
-msgstr ""
-
 msgid "SAGAR TEA"
 msgstr ""
 
 msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
-msgstr ""
-
-msgid "Salute"
 msgstr ""
 
 msgid "Save"
@@ -842,9 +821,6 @@ msgstr ""
 msgid "Seen"
 msgstr "देख लिया"
 
-msgid "Seen %d of %d · %d s left"
-msgstr ""
-
 msgid "Send"
 msgstr "भेजें"
 
@@ -863,9 +839,6 @@ msgstr "बिना नाम के इस्तेमाल के आँक�
 msgid "Share my number"
 msgstr "मेरा नंबर शेयर करें"
 
-msgid "Sharpshooter"
-msgstr ""
-
 msgid "Show more"
 msgstr "और दिखाएँ"
 
@@ -875,17 +848,8 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr "आवाज़ की दिशा दिखाएँ (गोली लाल, कदम सफ़ेद)"
 
-msgid "Sit"
-msgstr ""
-
 msgid "Skip"
 msgstr "छोड़ें"
-
-msgid "Solo Contracts"
-msgstr ""
-
-msgid "Solo Contracts are just for fun: nothing is earned offline."
-msgstr ""
 
 msgid "Solved"
 msgstr ""
@@ -898,12 +862,6 @@ msgstr ""
 
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr "कोई ऐसी गड़बड़ जो रिपोर्ट में नहीं आती? हमारे शिकायत अधिकारी को बताएँ। आपको रेफ़रेंस नंबर और दिखाई गई तारीख तक जवाब मिलेगा।"
-
-msgid "Spotted! (%d of %d)"
-msgstr ""
-
-msgid "Start"
-msgstr ""
 
 msgid "Start a crew"
 msgstr "क्रू शुरू करें"
@@ -929,13 +887,7 @@ msgstr ""
 msgid "Swap"
 msgstr "बदलें"
 
-msgid "Take down all %d targets before the time runs out."
-msgstr ""
-
 msgid "Tap the first card."
-msgstr ""
-
-msgid "Targets %d of %d · %d s left"
 msgstr ""
 
 msgid "Teammate"
@@ -977,9 +929,6 @@ msgstr "पहले बॉक्स टिक करें: शेयर कर
 msgid "To reach Level %d:"
 msgstr "लेवल %d तक पहुँचने के लिए:"
 
-msgid "Toast"
-msgstr ""
-
 msgid "Today"
 msgstr "आज"
 
@@ -995,26 +944,17 @@ msgstr "ट्रस्ट लेवल 5 में से %d"
 msgid "Trust and your data"
 msgstr "भरोसा और आपका डेटा"
 
-msgid "Try again"
-msgstr ""
-
 msgid "Tutorial"
 msgstr "ट्यूटोरियल"
 
 msgid "Tutorial done"
 msgstr "ट्यूटोरियल पूरा"
 
-msgid "Type DELETE"
-msgstr ""
-
 msgid "Type DELETE (in capitals) to confirm."
 msgstr "पक्का करने के लिए DELETE (बड़े अक्षरों में) लिखें।"
 
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
 msgstr "30 खिलाड़ियों तक। नाम चुनें (3–20 अक्षर या अंक) और लोग कैसे जुड़ेंगे।"
-
-msgid "Username"
-msgstr ""
 
 msgid "Using %s… %.1f s"
 msgstr "%s इस्तेमाल हो रहा है… %.1f s"
@@ -1061,7 +1001,7 @@ msgstr "चेतावनी दें"
 msgid "Warning: %s"
 msgstr "चेतावनी: %s"
 
-msgid "Wave"
+msgid "Watched the intro"
 msgstr ""
 
 msgid "What happened? (10 to 2,000 characters)"
@@ -1096,9 +1036,6 @@ msgstr "आपने लेवल %d माँगा — %s का इंतज�
 
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
 msgstr "आप अपने कनेक्शन और हाल के साथियों को इनवाइट कर सकते हैं। लोगों से मिलने के लिए ऑनलाइन मैच खेलें।"
-
-msgid "You need %d more coins."
-msgstr ""
 
 msgid "You share Level %d: %s"
 msgstr "आप लेवल %d शेयर करते हैं: %s"
