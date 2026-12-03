@@ -320,6 +320,12 @@ msgstr "अकाउंट डिलीट करें"
 msgid "Delete my account"
 msgstr "मेरा अकाउंट डिलीट करें"
 
+msgid "Delete this account"
+msgstr ""
+
+msgid "Deletion request from the web page"
+msgstr ""
+
 msgid "Dev build  "
 msgstr ""
 
@@ -382,6 +388,9 @@ msgstr ""
 
 msgid "Featured today"
 msgstr "आज ख़ास"
+
+msgid "Fill in the username and reason, and type DELETE."
+msgstr ""
 
 msgid "G1 tests: look test + art corner"
 msgstr ""
@@ -647,6 +656,9 @@ msgstr "पुराने मैच"
 msgid "On a date with %s"
 msgstr "%s के साथ डेट पर"
 
+msgid "Only after you replied from the same email and the sender confirmed. This deletes the account for good, with the same clean-up as deleting it in the app."
+msgstr ""
+
 msgid "Only real players are shown — bots aren't."
 msgstr "सिर्फ़ असली खिलाड़ी दिखते हैं — बॉट नहीं।"
 
@@ -766,6 +778,9 @@ msgstr "तैयार ✓"
 
 msgid "Ready-made looks"
 msgstr "तैयार लुक"
+
+msgid "Reason, e.g. email request of 3 Dec, confirmed"
+msgstr ""
 
 msgid "Reconnect"
 msgstr "फिर से जुड़ें"
@@ -989,11 +1004,17 @@ msgstr "ट्यूटोरियल"
 msgid "Tutorial done"
 msgstr "ट्यूटोरियल पूरा"
 
+msgid "Type DELETE"
+msgstr ""
+
 msgid "Type DELETE (in capitals) to confirm."
 msgstr "पक्का करने के लिए DELETE (बड़े अक्षरों में) लिखें।"
 
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
 msgstr "30 खिलाड़ियों तक। नाम चुनें (3–20 अक्षर या अंक) और लोग कैसे जुड़ेंगे।"
+
+msgid "Username"
+msgstr ""
 
 msgid "Using %s… %.1f s"
 msgstr "%s इस्तेमाल हो रहा है… %.1f s"

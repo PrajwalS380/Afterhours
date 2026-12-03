@@ -884,6 +884,11 @@ func mod_ban(user_id: String, feature: String, days: int, reason: String, report
 	return await _rpc("mod_ban", {"user": user_id, "feature": feature, "days": days, "reason": reason, "report_id": report_id})
 
 
+## ACC-009 AC3 (D-1028): carry out a deletion request from the web page (moderators). Same cleanup as account_delete.
+func mod_account_delete(username: String, reason: String, confirm: String) -> Dictionary:
+	return await _rpc("mod_account_delete", {"username": username, "reason": reason, "confirm": confirm})
+
+
 func mod_cheat_confirm(report_id: String, reason: String) -> Dictionary:
 	return await _rpc("mod_cheat_confirm", {"report_id": report_id, "reason": reason})
 

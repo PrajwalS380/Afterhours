@@ -753,6 +753,8 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("region_map", rpcRegionMap);
   initializer.registerRpc("region_route", rpcRegionRoute);
   // ---- AGENT B BLOCK (end)
+  // ACC-009 AC3 (D-1028): moderators carry out deletion requests sent from the web page (src/admin_delete.ts).
+  initializer.registerRpc("mod_account_delete", rpcModAccountDelete);
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
   // would skip our block / privacy / safety rules (and let a client write records our code trusts). The app uses

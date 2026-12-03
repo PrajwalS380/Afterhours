@@ -49,6 +49,10 @@ for i in 1 2 3 4 5 6; do
   [[ $i == 6 ]] && { echo "::error::Caddy did not answer"; exit 1; }
   sleep 2
 done
+# ACC-009 AC3: the account deletion web page answers without signing in, with the template filled in.
+curl -fsS http://127.0.0.1:80/delete-account | grep -q "Delete your AFTERHOURS account" || { echo "::error::no /delete-account page"; exit 1; }
+if curl -fsS http://127.0.0.1:80/delete-account | grep -q "{{"; then echo "::error::/delete-account template not rendered"; exit 1; fi
+echo "Deletion page OK"
 
 godot --headless --path . res://tests/integration/backend_smoke.tscn -- --backend http://127.0.0.1:80 2>&1 | tee backend-smoke.log
 grep -q "BACKEND SMOKE PASS" backend-smoke.log
