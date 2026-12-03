@@ -566,6 +566,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("faction_get", rpcFactionGet);
   initializer.registerRpc("faction_change", rpcFactionChange);
   initializer.registerRpc("faction_audit", rpcFactionAudit);
+  // DR-042: new clue types and the World tide (mystery/clue_types.ts, world/tides.ts)
+  initializer.registerRpc("tide_get", rpcTideGet);
+  initializer.registerRpc("mystery_puzzle_view", rpcMysteryPuzzleView);
+  initializer.registerRpc("mystery_puzzle_solve", rpcMysteryPuzzleSolve);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
