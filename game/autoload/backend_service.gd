@@ -21,6 +21,7 @@ var user_id := ""
 var presence := "online"            ## PRO-007: "online", or "in_match" while playing online (sent every minute)
 var _presence_timer: Timer
 var device_id_override := ""         ## tests: play as a specific (fake) device
+var requests_made := 0               ## SP-006 tests: offline modes must not make any
 
 
 func status_name() -> String:
@@ -135,6 +136,7 @@ func get_device_id() -> String:
 # ---------------------------------------------------------------- helpers
 
 func _request(method: HTTPClient.Method, path: String, authorization: String, body: String) -> Dictionary:
+	requests_made += 1
 	var http := HTTPRequest.new()
 	http.timeout = REQUEST_TIMEOUT_S
 	add_child(http)

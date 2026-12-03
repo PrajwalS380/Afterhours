@@ -885,9 +885,21 @@ static func stats_line(st: Dictionary) -> String:
 var mode_cards := {}                  ## mode id → its button on the open "Choose a mode" page
 
 
+## SP-006: with no backend, say what still works and that offline play earns nothing ("" when signed in).
+static func offline_note(status: int) -> String:
+	if status == BackendService.Status.CONNECTED:
+		return ""
+	return "You're offline. Training Range, Bot Practice and the vs-bots matches still work, but nothing offline earns XP, coins or achievements."
+
+
 func open_mode_select() -> Control:
 	var p := UiKit.page("Choose a mode")
 	mode_cards.clear()
+	var note := offline_note(BackendService.status)
+	if note != "":
+		var l := UiKit.label(note, 18, UiKit.WARN)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		(p.body as VBoxContainer).add_child(l)
 	for m in MODES:
 		var card := UiKit.button("%s\n%s" % [m[1], m[2]], 20)
 		card.custom_minimum_size = Vector2(0, 96)
