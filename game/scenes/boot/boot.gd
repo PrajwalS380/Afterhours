@@ -34,12 +34,18 @@ func _ready() -> void:
 		# Same project, two roles (OPS-004): the server build skips all UI.
 		get_tree().change_scene_to_file.call_deferred("res://game/server/server_main.tscn")
 		return
+	print("AFTERHOURS boot: ", build_summary())
+	# First launch "3:17" (DR-001/003): the intro opens before anything else, once per app start (its short version
+	# on later launches). Only when the lobby is the running scene, so tests that build the lobby stay in it.
+	if get_tree().current_scene == self and not IntroScene.shown_this_run:
+		IntroScene.shown_this_run = true
+		get_tree().change_scene_to_file.call_deferred("res://game/scenes/intro/intro.tscn")
+		return
 	_build_ui()
 	EventBus.backend_status_changed.connect(_on_status_changed)
 	EventBus.net_status_changed.connect(_on_status_changed)
 	EventBus.net_latency_changed.connect(func(_ms: int) -> void: _refresh_status())
 	_refresh_status()
-	print("AFTERHOURS boot: ", build_summary())
 	_sign_in_and_load.call_deferred()
 
 

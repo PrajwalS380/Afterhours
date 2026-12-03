@@ -361,6 +361,15 @@ func mod_appeal_decide(appeal_id: String, decision: String, note := "") -> Dicti
 
 
 ## Live server status for admins (OPS-014): servers up, matches running, players, queue.
+## DR-002: first-launch bootstrap (seed, tier, language, intro progress). Works before the age check.
+func intro_bootstrap(device: Dictionary, local_seed: String) -> Dictionary:
+	return await _rpc("intro_bootstrap", {"device": device, "local_seed": local_seed})
+
+
+func intro_progress_set(progress: Dictionary) -> Dictionary:
+	return await _rpc("intro_progress_set", progress)
+
+
 func ops_status() -> Dictionary:
 	return await _rpc("ops_status")
 

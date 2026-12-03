@@ -67,6 +67,10 @@ msgstr ""
 msgid "%s · with:"
 msgstr ""
 
+#: game/scenes/intro/intro.gd
+msgid "(The phone stops ringing. Outside, the city is waiting.)"
+msgstr ""
+
 #: game/ui/social/challenges_screen.gd
 msgid "+%d coins"
 msgstr ""
@@ -75,7 +79,7 @@ msgstr ""
 msgid "+%d coins. Come back tomorrow for more."
 msgstr ""
 
-#: game/scenes/boot/lobby_backdrop.gd
+#: game/scenes/boot/lobby_backdrop.gd game/scenes/intro/intro.gd
 msgid "AFTERHOURS"
 msgstr ""
 
@@ -375,7 +379,7 @@ msgstr ""
 msgid "Dates"
 msgstr ""
 
-#: game/ui/social/crew_screen.gd
+#: game/scenes/intro/intro.gd game/ui/social/crew_screen.gd
 msgid "Decline"
 msgstr ""
 
@@ -397,6 +401,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Do not disturb"
+msgstr ""
+
+#: game/modes/intro/intro_seed.gd
+msgid "Docks · Last train"
 msgstr ""
 
 #: game/ui/social/username_picker.gd
@@ -421,6 +429,10 @@ msgstr ""
 
 #: game/modes/last_call/last_call.gd
 msgid "ELIMINATED%s"
+msgstr ""
+
+#: game/scenes/intro/intro.gd
+msgid "ENTER THE NIGHT"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd
@@ -467,6 +479,14 @@ msgstr ""
 msgid "Featured today"
 msgstr ""
 
+#: game/scenes/intro/intro.gd
+msgid "Fine. Look outside anyway."
+msgstr ""
+
+#: game/modes/intro/intro_seed.gd
+msgid "Fort · Slow"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "G1 tests: look test + art corner"
 msgstr ""
@@ -477,6 +497,10 @@ msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
 msgid "Got an invite code?"
+msgstr ""
+
+#: game/modes/intro/intro_seed.gd
+msgid "Harbour Line · Fast"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -501,6 +525,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "If your partner taps Play again too, you'll be teamed up."
+msgstr ""
+
+#: game/scenes/intro/intro.gd
+msgid "Incoming call…"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -559,6 +587,10 @@ msgstr ""
 msgid "Just you so far. Others from the match can still join."
 msgstr ""
 
+#: game/modes/intro/intro_seed.gd
+msgid "Kalapur Central"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Keep restriction"
 msgstr ""
@@ -609,6 +641,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Look"
+msgstr ""
+
+#: game/scenes/intro/intro.gd
+msgid "Look outside. Tilt the phone or drag to look around."
 msgstr ""
 
 #: game/scenes/look_test/look_test.gd
@@ -677,6 +713,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "More"
+msgstr ""
+
+#: game/scenes/intro/intro.gd
+msgid "Move."
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -955,6 +995,10 @@ msgstr ""
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
 msgstr ""
 
+#: game/ui/settings_panel.gd
+msgid "Replay intro"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Reply to the player (they see this)"
 msgstr ""
@@ -1047,7 +1091,7 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr ""
 
-#: game/scenes/boot/boot.gd game/ui/tutorial_guide.gd
+#: game/scenes/boot/boot.gd game/scenes/intro/intro.gd game/ui/tutorial_guide.gd
 msgid "Skip"
 msgstr ""
 
@@ -1083,6 +1127,10 @@ msgstr ""
 msgid "Step %d of %d"
 msgstr ""
 
+#: game/scenes/intro/intro.gd
+msgid "Still 3:17. Always 3:17."
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/ui/social/store_screen.gd
 msgid "Store"
 msgstr ""
@@ -1091,12 +1139,20 @@ msgstr ""
 msgid "Store · %d"
 msgstr ""
 
+#: game/scenes/intro/intro.gd
+msgid "Suno… don't hang up. The clock stopped at 3:17. They're looking for you. Look outside."
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Suspect sheet"
 msgstr ""
 
 #: game/ui/social/challenges_screen.gd
 msgid "Swap"
+msgstr ""
+
+#: game/scenes/intro/intro.gd
+msgid "Swipe to answer  →"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -1113,6 +1169,10 @@ msgstr ""
 
 #: game/ui/social/chat_screen.gd game/ui/social/player_card.gd
 msgid "Thanks — our team will review your report."
+msgstr ""
+
+#: game/scenes/intro/intro.gd
+msgid "The city only lives at night. Tonight, it's looking for you."
 msgstr ""
 
 #: game/ui/social/party_screen.gd
@@ -1185,6 +1245,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Type DELETE (in capitals) to confirm."
+msgstr ""
+
+#: game/scenes/intro/intro.gd
+msgid "Unknown number — Kalapur"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd

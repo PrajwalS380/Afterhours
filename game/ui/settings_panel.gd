@@ -82,6 +82,12 @@ func _ready() -> void:
 	invert.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "gyro_invert_y", on))
 	box.add_child(invert)
 
+	var replay_intro := UiKit.button("Replay intro", 20, func() -> void:   # DR-003 AC9
+		IntroScene.replay = true
+		get_tree().change_scene_to_file.call_deferred("res://game/scenes/intro/intro.tscn"))
+	replay_intro.custom_minimum_size = Vector2(0, 60)
+	box.add_child(replay_intro)
+
 	var lang_row := HBoxContainer.new()
 	lang_row.add_theme_constant_override("separation", 10)
 	var lang_group := ButtonGroup.new()

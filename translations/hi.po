@@ -53,6 +53,9 @@ msgstr ""
 msgid "%s · with:"
 msgstr "%s · साथ में:"
 
+msgid "(The phone stops ringing. Outside, the city is waiting.)"
+msgstr ""
+
 msgid "+%d coins"
 msgstr "+%d कॉइन"
 
@@ -302,6 +305,9 @@ msgstr "खोजें"
 msgid "Do not disturb"
 msgstr "परेशान न करें"
 
+msgid "Docks · Last train"
+msgstr ""
+
 msgid "Don't use your real name — you choose later who gets to know it."
 msgstr "अपना असली नाम मत डालिए — बाद में आप तय करेंगे कि किसे बताना है।"
 
@@ -319,6 +325,9 @@ msgstr "बाहर — %d में वापस"
 
 msgid "ELIMINATED%s"
 msgstr "बाहर हो गए%s"
+
+msgid "ENTER THE NIGHT"
+msgstr ""
 
 msgid "EXTRACTED — $%d carried out%s"
 msgstr "निकल गए — $%d साथ ले गए%s"
@@ -353,6 +362,12 @@ msgstr ""
 msgid "Featured today"
 msgstr "आज ख़ास"
 
+msgid "Fine. Look outside anyway."
+msgstr ""
+
+msgid "Fort · Slow"
+msgstr ""
+
 msgid "G1 tests: look test + art corner"
 msgstr ""
 
@@ -361,6 +376,9 @@ msgstr "आगे बढ़ने के लिए दोनों की हा
 
 msgid "Got an invite code?"
 msgstr "इनवाइट कोड है?"
+
+msgid "Harbour Line · Fast"
+msgstr ""
 
 msgid "Hide it"
 msgstr "छिपाएँ"
@@ -379,6 +397,9 @@ msgstr "मैं समझता/समझती हूँ कि शेयर 
 
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
+
+msgid "Incoming call…"
+msgstr ""
 
 msgid "Invert gyro up/down"
 msgstr "जाइरो ऊपर/नीचे उल्टा करें"
@@ -422,6 +443,9 @@ msgstr "जुड़ रहे हैं…"
 msgid "Just you so far. Others from the match can still join."
 msgstr "अभी तक सिर्फ़ आप। मैच के बाकी लोग अभी भी आ सकते हैं।"
 
+msgid "Kalapur Central"
+msgstr ""
+
 msgid "Keep restriction"
 msgstr "पाबंदी रखें"
 
@@ -460,6 +484,9 @@ msgstr "लोड हो रहा है…"
 
 msgid "Look"
 msgstr "लुक"
+
+msgid "Look outside. Tilt the phone or drag to look around."
+msgstr ""
 
 msgid "Look test results"
 msgstr ""
@@ -511,6 +538,9 @@ msgstr "पल"
 
 msgid "More"
 msgstr "और"
+
+msgid "Move."
+msgstr ""
 
 msgid "My invite codes"
 msgstr "मेरे इनवाइट कोड"
@@ -719,6 +749,9 @@ msgstr ""
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
 msgstr "आपकी प्रोफ़ाइल, कनेक्शन और चैट हमेशा के लिए हट जाएँगी। पक्का करने के लिए DELETE लिखें।"
 
+msgid "Replay intro"
+msgstr ""
+
 msgid "Reply to the player (they see this)"
 msgstr "खिलाड़ी को जवाब (वे इसे देखेंगे)"
 
@@ -815,17 +848,26 @@ msgstr "यहीं रहें"
 msgid "Step %d of %d"
 msgstr "स्टेप %d / %d"
 
+msgid "Still 3:17. Always 3:17."
+msgstr ""
+
 msgid "Store"
 msgstr "स्टोर"
 
 msgid "Store · %d"
 msgstr "स्टोर · %d"
 
+msgid "Suno… don't hang up. The clock stopped at 3:17. They're looking for you. Look outside."
+msgstr ""
+
 msgid "Suspect sheet"
 msgstr ""
 
 msgid "Swap"
 msgstr "बदलें"
+
+msgid "Swipe to answer  →"
+msgstr ""
 
 msgid "Tap the first card."
 msgstr ""
@@ -838,6 +880,9 @@ msgstr "सच बताने के लिए धन्यवाद। आप 
 
 msgid "Thanks — our team will review your report."
 msgstr "धन्यवाद — हमारी टीम आपकी रिपोर्ट देखेगी।"
+
+msgid "The city only lives at night. Tonight, it's looking for you."
+msgstr ""
 
 msgid "The match starts when you're both ready."
 msgstr "आप दोनों तैयार होंगे तो मैच शुरू होगा।"
@@ -892,6 +937,9 @@ msgstr "ट्यूटोरियल पूरा"
 
 msgid "Type DELETE (in capitals) to confirm."
 msgstr "पक्का करने के लिए DELETE (बड़े अक्षरों में) लिखें।"
+
+msgid "Unknown number — Kalapur"
+msgstr ""
 
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
 msgstr "30 खिलाड़ियों तक। नाम चुनें (3–20 अक्षर या अंक) और लोग कैसे जुड़ेंगे।"
