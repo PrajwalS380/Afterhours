@@ -866,8 +866,24 @@ func _show_mode() -> void:
 	_mode_label.text = MODES[2][1]
 
 
+## Online modes → the server's queue name (HUB-002 stats).
+const QUEUE_OF := {"online": "last_call", "clue_hunt": "clue_hunt"}
+
+
+## "12 playing · 3 searching · usually about 20 s"
+static func stats_line(st: Dictionary) -> String:
+	var wait := int(st.get("wait_s", 0))
+	var wait_text := UiKit.t("usually under 10 s") if wait < 10 else (UiKit.t("usually about %d s") % (roundi(wait / 5.0) * 5) if wait < 90 \
+		else UiKit.t("usually about %d min") % roundi(wait / 60.0))
+	return UiKit.t("%d playing · %d searching") % [int(st.get("playing", 0)), int(st.get("searching", 0))] + " · " + wait_text
+
+
+var mode_cards := {}                  ## mode id → its button on the open "Choose a mode" page
+
+
 func open_mode_select() -> Control:
 	var p := UiKit.page("Choose a mode")
+	mode_cards.clear()
 	for m in MODES:
 		var card := UiKit.button("%s\n%s" % [m[1], m[2]], 20)
 		card.custom_minimum_size = Vector2(0, 96)
@@ -878,9 +894,31 @@ func open_mode_select() -> Control:
 			set_mode(id)
 			_close_page())
 		(p.body as VBoxContainer).add_child(card)
+		mode_cards[id] = card
 	(p.back as Button).pressed.connect(_close_page)
 	_show_page(p.root)
+	if api.has_method("mm_stats") and api.signed_in():
+		load_mode_stats()   # not awaited: the page opens at once, the numbers follow
 	return p.root
+
+
+## HUB-002 AC2: player counts and typical wait on the online modes. No server → greyed with the reason.
+func load_mode_stats() -> void:
+	var r: Dictionary = await api.mm_stats()
+	if not r.ok:
+		return
+	var modes: Dictionary = r.data.get("modes", {})
+	for m in MODES:
+		var id: String = m[0]
+		if not QUEUE_OF.has(id) or not mode_cards.has(id) or not is_instance_valid(mode_cards[id]):
+			continue
+		var card: Button = mode_cards[id]
+		if not r.data.get("servers_up", true):
+			card.text = "%s\n%s" % [UiKit.t(m[1]), UiKit.t("No game server online right now — try a mode vs bots")]
+			card.disabled = true
+		elif modes.has(QUEUE_OF[id]):
+			card.text = "%s\n%s\n%s" % [UiKit.t(m[1]), UiKit.t(m[2]), stats_line(modes[QUEUE_OF[id]])]
+			card.custom_minimum_size.y = 120
 
 
 ## Developer and test tools, out of the way of players.

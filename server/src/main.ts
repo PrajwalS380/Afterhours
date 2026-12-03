@@ -25,6 +25,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("hub_find", rpcHubFind);            // HUB-003 Night Market hub (hub.ts)
   initializer.registerRpc("hub_blocks", rpcHubBlocks);        // game servers only
   initializer.registerRpc("hub_report", rpcHubReport);        // game servers only
+  initializer.registerRpc("mm_stats", rpcMmStats);
   initializer.registerRpc("mm_cancel", rpcMmCancel);
   initializer.registerRpc("ops_status", rpcOpsStatus);
   // Account gate (ACC-004/005): src/account.ts

@@ -43,6 +43,10 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "%d playing · %d searching"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
@@ -771,6 +775,10 @@ msgstr ""
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "No game server online right now — try a mode vs bots"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "No messages yet. Say hi to your crew!"
 msgstr ""
@@ -1481,6 +1489,18 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "strike"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "usually about %d min"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "usually about %d s"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "usually under 10 s"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd
