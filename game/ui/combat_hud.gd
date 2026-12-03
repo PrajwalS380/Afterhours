@@ -57,6 +57,8 @@ func attach(new_body: PlayerBody, rig: CameraRig) -> void:
 		var kind := str(info.get("kind", ""))
 		var text := "+%d %s" % [amount, info.get("name", item_id)] if kind in ["ammo", "med", "cash"] else "Picked up %s" % info.get("name", item_id)
 		_toasts.append([_now(), text]))
+	body.pickup_full.connect(func(item_id: String) -> void:
+		_toasts.append([_now(), full_text(item_id)]))
 	body.healed.connect(func(kind: String) -> void: _toasts.append([_now(), "%s used" % kind.capitalize()]))
 	body.damaged.connect(func(amount: float, from: Node) -> void:
 		Haptics.buzz(60 if amount < 30.0 else 110, 0.7)   # UX-006: a harder hit, a longer buzz
@@ -165,6 +167,11 @@ func _draw() -> void:
 			var screen_angle := -PI * 0.5 - rel
 			var alpha: float = 1.0 - (_now() - float(e[0])) / DAMAGE_ARC_TIME
 			draw_arc(centre, 90.0, screen_angle - 0.35, screen_angle + 0.35, 16, Color(1, 0.15, 0.3, 0.8 * alpha), 8.0)
+
+
+## CBT-014: "No room for Bandage · open the bag to drop something"
+static func full_text(item_id: String) -> String:
+	return UiKit.t("No room for %s · open the bag to drop something") % str(ItemTable.item(item_id).get("name", item_id))
 
 
 func _text(anchor: Vector2, font_size: int) -> Label:

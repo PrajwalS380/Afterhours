@@ -24,6 +24,8 @@ signal died(by: Node)
 signal revived(by: Node)
 ## Something was picked up (for the HUD), e.g. ("ammo_rifle", 30).
 signal picked_up(item_id: String, amount: int)
+## CBT-014: standing on something you have no room for (meds, throwables, ammo at the carry limit). Once per item.
+signal pickup_full(item_id: String)
 ## A med finished (for the HUD).
 signal healed(kind: String)
 ## Threw a grenade (CBT-009): the match's Throwables simulates it. Only the authority throws for real.
@@ -711,6 +713,7 @@ func drop_item(item_id: String) -> int:
 
 
 const DROP_FALL_LIMIT := 4.0         ## m: no ground within this below the drop spot = the water
+var _full_told := {}                 ## loot instance id → true: "no room" already said for it
 
 
 func _loot_in_reach() -> Array[LootItem]:
@@ -787,6 +790,11 @@ func _auto_pickup(pressed: int) -> void:
 		if got > 0:
 			l.take()
 			picked_up.emit(l.item_id, got)
+		elif str(info.get("kind", "")) in ["med", "throwable"] or (str(info.get("kind", "")) == "ammo" and \
+				weapons.any(func(w: WeaponState) -> bool: return w.data.ammo_type == info.ammo)):
+			if not _full_told.has(l.get_instance_id()):
+				_full_told[l.get_instance_id()] = true
+				pickup_full.emit(l.item_id)
 
 
 # ---------------------------------------------------------------- stance & shape

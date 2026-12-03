@@ -771,6 +771,10 @@ msgstr ""
 msgid "No recent matches as teammates."
 msgstr ""
 
+#: game/ui/combat_hud.gd
+msgid "No room for %s · open the bag to drop something"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd game/ui/social/dates_screen.gd game/ui/social/party_screen.gd
 msgid "No thanks"
 msgstr ""
