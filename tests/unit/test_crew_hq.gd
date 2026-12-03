@@ -73,7 +73,7 @@ func test_stations_open_their_screens_over_the_hq() -> void:
 	assert_eq(lobby.crew_hq.emblem, 1, "emblem_2 → colour 1")
 	var title := page.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	assert_true(title.any(func(t: String) -> bool: return t.contains("Night Owls · Garage · 3 members")))
-	var expect := {"planning": CrewScreen, "evidence": EvidenceBoardScreen}
+	var expect := {"planning": PlanningTableScreen, "evidence": EvidenceBoardScreen}
 	for id in expect:
 		var before := lobby.get_child_count()
 		lobby.crew_hq.tap(id)

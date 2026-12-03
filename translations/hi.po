@@ -29,6 +29,9 @@ msgstr ""
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
 
+msgid "%d min"
+msgstr ""
+
 msgid "%d of %d clues"
 msgstr ""
 
@@ -75,6 +78,12 @@ msgid "3:17 AM. A ledger, a container, a boat at dawn. Meera was there."
 msgstr ""
 
 msgid "3:50. The power dies, block by block."
+msgstr ""
+
+msgid "A member's suggestion"
+msgstr ""
+
+msgid "A note for the crew (up to 80 letters)"
 msgstr ""
 
 msgid "A whistle. Hide behind the cart!"
@@ -155,6 +164,9 @@ msgstr ""
 msgid "Appeal sent. A person on our team will look at it."
 msgstr "अपील भेज दी। हमारी टीम का कोई व्यक्ति इसे देखेगा।"
 
+msgid "Approve %s's plan"
+msgstr ""
+
 msgid "Armoury"
 msgstr ""
 
@@ -219,6 +231,9 @@ msgid "CHAI 24×7"
 msgstr ""
 
 msgid "Calendar · events"
+msgstr ""
+
+msgid "Call it off"
 msgstr ""
 
 msgid "Calling %s back… %.1f s"
@@ -572,6 +587,12 @@ msgstr "इनवाइट"
 msgid "It can't be changed later and other players never see it."
 msgstr "इसे बाद में बदला नहीं जा सकता और दूसरे खिलाड़ी इसे कभी नहीं देखते।"
 
+msgid "It went wrong"
+msgstr ""
+
+msgid "It worked"
+msgstr ""
+
 msgid "JAN"
 msgstr ""
 
@@ -579,6 +600,9 @@ msgid "JUL"
 msgstr ""
 
 msgid "JUN"
+msgstr ""
+
+msgid "Job done: %s"
 msgstr ""
 
 msgid "Join"
@@ -860,8 +884,14 @@ msgstr "कोई जुड़ने का इंतज़ार नहीं �
 msgid "No online matches yet."
 msgstr "अभी तक कोई ऑनलाइन मैच नहीं।"
 
+msgid "No plan for tonight yet."
+msgstr ""
+
 msgid "No recent matches as teammates."
 msgstr "हाल में साथी बनकर कोई मैच नहीं।"
+
+msgid "No signal: last updated %s."
+msgstr ""
 
 msgid "No signal: messages, people and crews need the server."
 msgstr ""
@@ -992,6 +1022,9 @@ msgstr "अपना नाम चुनें"
 msgid "Pin note"
 msgstr ""
 
+msgid "Pin the plan"
+msgstr ""
+
 msgid "Planning table"
 msgstr ""
 
@@ -1046,6 +1079,9 @@ msgstr "तैयार ✓"
 msgid "Ready-made looks"
 msgstr "तैयार लुक"
 
+msgid "Recent plans"
+msgstr ""
+
 msgid "Reconnect"
 msgstr "फिर से जुड़ें"
 
@@ -1090,6 +1126,9 @@ msgstr "रिवील · "
 
 msgid "Reviving %s… %d%%"
 msgstr "%s को उठा रहे हैं… %d%%"
+
+msgid "Roles (tap to add; tap a role in the list to remove it)"
+msgstr ""
 
 msgid "SAGAR TEA"
 msgstr ""
@@ -1202,6 +1241,9 @@ msgstr "क्रू शुरू करें"
 msgid "Start tutorial"
 msgstr "ट्यूटोरियल शुरू करें"
 
+msgid "Starts in"
+msgstr ""
+
 msgid "Stash box"
 msgstr ""
 
@@ -1241,6 +1283,9 @@ msgstr ""
 msgid "Tap the first card."
 msgstr ""
 
+msgid "Target"
+msgstr ""
+
 msgid "Tattoos and piercings are off unless you add them."
 msgstr ""
 
@@ -1272,6 +1317,9 @@ msgid "The city sleeps · wakes at 8:00 PM, in %dh %02dm"
 msgstr ""
 
 msgid "The crew fixer"
+msgstr ""
+
+msgid "The crew needs you: %s"
 msgstr ""
 
 msgid "The evidence board keeps your clues. Lines between cards are how cases get solved."
@@ -1347,6 +1395,9 @@ msgid "Tonight"
 msgstr ""
 
 msgid "Tonight's job (%s): %s"
+msgstr ""
+
+msgid "Tonight: %s at %s · %d of %d roles"
 msgstr ""
 
 msgid "Too close. Keep low."
@@ -1508,6 +1559,9 @@ msgstr "आप अपने कनेक्शन और हाल के सा
 msgid "You need the internet to check your age."
 msgstr ""
 
+msgid "You said you can't make it tonight."
+msgstr ""
+
 msgid "You share Level %d: %s"
 msgstr "आप लेवल %d शेयर करते हैं: %s"
 
@@ -1516,6 +1570,9 @@ msgstr "आपने वाउच किया: %s"
 
 msgid "You vouched: %s ✓"
 msgstr "आपने वाउच किया: %s ✓"
+
+msgid "You're in as %s."
+msgstr ""
 
 msgid "You're in. Welcome!"
 msgstr "आप अंदर हैं। स्वागत है!"
@@ -1598,10 +1655,19 @@ msgstr ""
 msgid "former member"
 msgstr ""
 
+msgid "it went wrong"
+msgstr ""
+
+msgid "it worked"
+msgstr ""
+
 msgid "next try after your next Clue Hunt match"
 msgstr ""
 
 msgid "next try in a moment"
+msgstr ""
+
+msgid "open"
 msgstr ""
 
 msgid "or start from a stranger:"

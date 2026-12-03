@@ -236,6 +236,14 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("crew_offers_list", rpcCrewOffersList);
   initializer.registerRpc("crew_offer_respond", rpcCrewOfferRespond);
   initializer.registerRpc("crew_trial_decide", rpcCrewTrialDecide);
+  // DR-015: tonight's plan and the role call (social/crew_plan.ts)
+  initializer.registerRpc("crew_plan_get", rpcCrewPlanGet);
+  initializer.registerRpc("crew_plan_pin", rpcCrewPlanPin);
+  initializer.registerRpc("crew_plan_suggest", rpcCrewPlanSuggest);
+  initializer.registerRpc("crew_plan_approve", rpcCrewPlanApprove);
+  initializer.registerRpc("crew_plan_answer", rpcCrewPlanAnswer);
+  initializer.registerRpc("crew_plan_cancel", rpcCrewPlanCancel);
+  initializer.registerRpc("crew_plan_finish", rpcCrewPlanFinish);
   // CON-002 / CON-003: paired emotes and the rematch vote in the Afterparty (social/afterparty.ts)
   initializer.registerRpc("afterparty_accept", rpcAfterpartyAccept);
   initializer.registerRpc("afterparty_rematch", rpcAfterpartyRematch);

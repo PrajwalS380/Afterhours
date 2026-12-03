@@ -24,7 +24,7 @@
 const NOTIFY_KEEP = 200;
 const NOTIFY_DAYS_MS = 30 * SOC_DAY_MS;
 const NOTIFY_TYPES = ["connection_request", "connection_accepted", "message", "vouch_received", "report_outcome", "party_invite", "reveal_request",
-  "numbers_request", "date_invite", "date_accepted", "date_ended", "crew_invite", "matchmaking_notice", "grievance_update", "call_incoming"];
+  "numbers_request", "date_invite", "date_accepted", "date_ended", "crew_invite", "matchmaking_notice", "grievance_update", "call_incoming", "crew_plan"];
 
 // Adds a notification for `to`. Best effort: a failure here never breaks the action that caused it.
 function socNotify(nk: nkruntime.Nakama, to: string, type: string, from: string, data: { [key: string]: any }): void {

@@ -35,6 +35,10 @@ msgstr ""
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
 
+#: game/crew/planning_table.gd
+msgid "%d min"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "%d of %d clues"
 msgstr ""
@@ -97,6 +101,14 @@ msgstr ""
 
 #: game/tutorial/docks_night.gd
 msgid "3:50. The power dies, block by block."
+msgstr ""
+
+#: game/crew/planning_table.gd
+msgid "A member's suggestion"
+msgstr ""
+
+#: game/crew/planning_table.gd
+msgid "A note for the crew (up to 80 letters)"
 msgstr ""
 
 #: game/tutorial/lane_garage.gd
@@ -203,6 +215,10 @@ msgstr ""
 msgid "Appeal sent. A person on our team will look at it."
 msgstr ""
 
+#: game/crew/planning_table.gd
+msgid "Approve %s's plan"
+msgstr ""
+
 #: game/crew/crew_hq.gd
 msgid "Armoury"
 msgstr ""
@@ -289,6 +305,10 @@ msgstr ""
 
 #: game/hideout/hideout_room.gd
 msgid "Calendar · events"
+msgstr ""
+
+#: game/crew/planning_table.gd
+msgid "Call it off"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd
@@ -759,6 +779,14 @@ msgstr ""
 msgid "It can't be changed later and other players never see it."
 msgstr ""
 
+#: game/crew/planning_table.gd
+msgid "It went wrong"
+msgstr ""
+
+#: game/crew/planning_table.gd
+msgid "It worked"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "JAN"
 msgstr ""
@@ -769,6 +797,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "JUN"
+msgstr ""
+
+#: game/crew/role_call_card.gd
+msgid "Job done: %s"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd game/ui/social/party_screen.gd
@@ -847,7 +879,7 @@ msgstr ""
 msgid "Load earlier messages"
 msgstr ""
 
-#: game/ui/social/account_screen.gd game/ui/social/after_match_screen.gd game/ui/social/challenges_screen.gd
+#: game/crew/planning_table.gd game/ui/social/account_screen.gd game/ui/social/after_match_screen.gd
 msgid "Loading…"
 msgstr ""
 
@@ -1143,8 +1175,16 @@ msgstr ""
 msgid "No online matches yet."
 msgstr ""
 
+#: game/crew/role_call_card.gd
+msgid "No plan for tonight yet."
+msgstr ""
+
 #: game/ui/social/memory_book_screen.gd
 msgid "No recent matches as teammates."
+msgstr ""
+
+#: game/crew/role_call_card.gd
+msgid "No signal: last updated %s."
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1319,7 +1359,11 @@ msgstr ""
 msgid "Pin note"
 msgstr ""
 
-#: game/crew/crew_hq.gd
+#: game/crew/planning_table.gd
+msgid "Pin the plan"
+msgstr ""
+
+#: game/crew/crew_hq.gd game/crew/planning_table.gd
 msgid "Planning table"
 msgstr ""
 
@@ -1391,6 +1435,10 @@ msgstr ""
 msgid "Ready-made looks"
 msgstr ""
 
+#: game/crew/planning_table.gd
+msgid "Recent plans"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Reconnect"
 msgstr ""
@@ -1449,6 +1497,10 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "Reviving %s… %d%%"
+msgstr ""
+
+#: game/crew/planning_table.gd
+msgid "Roles (tap to add; tap a role in the list to remove it)"
 msgstr ""
 
 #: game/scenes/hero_docks/hero_docks.gd
@@ -1599,6 +1651,10 @@ msgstr ""
 msgid "Start tutorial"
 msgstr ""
 
+#: game/crew/planning_table.gd
+msgid "Starts in"
+msgstr ""
+
 #: game/hideout/hideout_room.gd
 msgid "Stash box"
 msgstr ""
@@ -1651,6 +1707,10 @@ msgstr ""
 msgid "Tap the first card."
 msgstr ""
 
+#: game/crew/planning_table.gd
+msgid "Target"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Tattoos and piercings are off unless you add them."
 msgstr ""
@@ -1693,6 +1753,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "The crew fixer"
+msgstr ""
+
+#: game/crew/role_call_card.gd
+msgid "The crew needs you: %s"
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -1793,6 +1857,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Tonight's job (%s): %s"
+msgstr ""
+
+#: game/crew/role_call_card.gd
+msgid "Tonight: %s at %s · %d of %d roles"
 msgstr ""
 
 #: game/tutorial/lane_garage.gd
@@ -2007,6 +2075,10 @@ msgstr ""
 msgid "You need the internet to check your age."
 msgstr ""
 
+#: game/crew/role_call_card.gd
+msgid "You said you can't make it tonight."
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "You share Level %d: %s"
 msgstr ""
@@ -2017,6 +2089,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "You vouched: %s ✓"
+msgstr ""
+
+#: game/crew/role_call_card.gd
+msgid "You're in as %s."
 msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
@@ -2127,12 +2203,24 @@ msgstr ""
 msgid "former member"
 msgstr ""
 
+#: game/crew/planning_table.gd game/crew/role_call_card.gd
+msgid "it went wrong"
+msgstr ""
+
+#: game/crew/planning_table.gd game/crew/role_call_card.gd
+msgid "it worked"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "next try after your next Clue Hunt match"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "next try in a moment"
+msgstr ""
+
+#: game/crew/role_call_card.gd
+msgid "open"
 msgstr ""
 
 #: game/onboarding/enter_night.gd

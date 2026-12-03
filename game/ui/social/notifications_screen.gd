@@ -60,6 +60,8 @@ static func describe(it: Dictionary) -> String:
 		"date_accepted": return "%s said yes to your date" % who
 		"date_ended": return "Your date has ended"   # never who or why
 		"crew_invite": return "%s invited you to the crew %s" % [who, str(data.get("name", ""))]
+		"crew_plan": return "Your crew called off tonight's plan" if str(data.get("kind", "")) == "cancelled" \
+				else "Your crew pinned tonight's plan: open the phone to answer the role call"
 	return "%s · %s" % [str(it.get("type", "")).replace("_", " ").capitalize(), who]
 
 

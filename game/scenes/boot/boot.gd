@@ -743,6 +743,7 @@ func open_phone() -> Control:
 	var p := UiKit.page("Phone")
 	var body: VBoxContainer = p.body
 	var online := _username != ""
+	_add_role_call(body, online)
 	var rows := [
 		["Alerts", _open_alerts, true], ["People", _open_people, true], ["Party", open_party, true],
 		["Crew", func() -> void: _open_screen(CrewScreen.new()), true],
@@ -779,6 +780,45 @@ func open_phone() -> Control:
 	(p.back as Button).pressed.connect(_close_page)
 	_show_page(p.root)
 	return p.root
+
+
+## Tonight's plan at the top of the phone (DR-015 AC4): "I'm in" / "Can't tonight" are the second tap. Offline: the
+## last copy, read-only (AC10). Nothing is shown when there's no plan.
+func _add_role_call(body: VBoxContainer, online: bool) -> void:
+	var cached := PlanningTableScreen.cached_plan()
+	var card := RoleCallCard.new(cached, true)
+	card.read_only = not online
+	card.cached_at = PlanningTableScreen.cached_at()
+	card.visible = not cached.is_empty() and str(cached.get("status", "")) == "pinned"
+	card.render()
+	body.add_child(card)
+	card.answered.connect(func(what: String, sid: String) -> void:
+		var r: Dictionary = await api.crew_plan_answer(what, sid)
+		if r.ok and is_instance_valid(card):
+			PlanningTableScreen.save_cache(r.data.get("plan", {}))
+			card.set_plan(r.data.get("plan", {})))
+	card.start_job.connect(_start_planned_job)
+	if not online:
+		return
+	var r: Dictionary = await api.crew_plan_get()
+	if not is_instance_valid(card):
+		return
+	var plan: Dictionary = r.data.get("plan") if r.ok and r.data.get("plan") is Dictionary else {}
+	if r.ok:
+		PlanningTableScreen.save_cache(plan)
+	elif r.get("error", "") != "":
+		plan = cached                     # not in a crew or no signal: keep what we had
+	card.visible = not plan.is_empty() and str(plan.get("status", "")) == "pinned"
+	card.set_plan(plan)
+
+
+## The plan's start (AC6): pick the plan's mode and open the party, where the ready check launches the crew.
+func _start_planned_job(target: String) -> void:
+	set_mode("online" if target == "last_call" else "clue_hunt")
+	for c in get_children():
+		if c is PlanningTableScreen:
+			c.queue_free()
+	open_party()
 
 
 func _open_screen(screen: Control) -> void:
@@ -954,7 +994,10 @@ func show_crew_hq(crew: Dictionary) -> Control:
 func _on_hq_station(id: String) -> void:
 	var screen: Control
 	match id:
-		"planning": screen = CrewScreen.new()          # members and crew chat until tonight's plan (DR-015)
+		"planning":
+			var t := PlanningTableScreen.new()
+			t.start_job.connect(_start_planned_job)
+			screen = t
 		"evidence":
 			var e := EvidenceBoardScreen.new()
 			e.case_id = str(Settings.get_value("profile", "last_case"))

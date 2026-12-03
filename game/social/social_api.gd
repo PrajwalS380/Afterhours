@@ -263,6 +263,37 @@ func crew_chat_history(before := 0) -> Dictionary:
 	return await _rpc("crew_chat_history", {"before": before} if before > 0 else {})
 
 
+# ---------------------------------------------------------------- tonight's plan (DR-015, D-1048)
+
+func crew_plan_get() -> Dictionary:
+	return await _rpc("crew_plan_get")
+
+
+## plan = {target, start_at (ms), slots: [{role, note}], note, backup}
+func crew_plan_pin(plan: Dictionary) -> Dictionary:
+	return await _rpc("crew_plan_pin", plan)
+
+
+func crew_plan_suggest(plan: Dictionary) -> Dictionary:
+	return await _rpc("crew_plan_suggest", plan)
+
+
+func crew_plan_approve() -> Dictionary:
+	return await _rpc("crew_plan_approve")
+
+
+## answer: "in" (with slot_id), "cant" or "out"
+func crew_plan_answer(answer: String, slot_id := "") -> Dictionary:
+	return await _rpc("crew_plan_answer", {"answer": answer, "slot_id": slot_id})
+
+
+func crew_plan_cancel() -> Dictionary:
+	return await _rpc("crew_plan_cancel")
+
+
+func crew_plan_finish(outcome: String, summary := "") -> Dictionary:
+	return await _rpc("crew_plan_finish", {"outcome": outcome, "summary": summary})
+
 # ---------------------------------------------------------------- party (Agent B's B-9, MM-004/005)
 
 func party_get() -> Dictionary:
