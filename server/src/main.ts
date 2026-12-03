@@ -852,6 +852,8 @@ interface GameServer {
   mode?: string;   // "last_call" | "clue_hunt" (L-2): the mode this match runs
   caseId?: string; // Clue Hunt: the case of this match (Agent B's mysCaseForMatch, SYS-M6)
   lobby?: string;  // a rematch lobby (CON-003): duos with the same key go to the same match
+  mmrSum?: number; // LC-012: sum of the hidden MMR of every player sent here (never leaves Nakama)
+  mmrCount?: number;
   _v?: string;     // storage version when read (not stored): lets find_match write only if unchanged   // seats handed out by find_match for the current token (T-38)
   cert?: string;   // the server's DTLS certificate (public); phones accept only this one (T-32)
   room?: boolean;  // a private room's match (MM-007): only the room's players, no MMR
@@ -915,6 +917,12 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
       return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
         case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true } : {});
+      s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby;
+      s.mmrSum = prev.mmrSum; s.mmrCount = prev.mmrCount;
+    }
+    if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
+      return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
+        case_id: s.caseId || "", bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START) } : {});
     }
   }
   throw Error("Busy, check in again.");

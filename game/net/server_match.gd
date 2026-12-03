@@ -17,6 +17,7 @@ const END_LINGER := 15.0             ## seconds to keep serving results before t
 
 ## Live tuning file read at the start of every LAST CALL / Clue Hunt match (LC-014 AC3, D-1057). "" = built-in.
 var tuning_path := ""
+const BOT_SPREAD := 0.1
 var humans_expected := 2
 var lobby_wait := 20.0
 var match_seed := 0
@@ -47,6 +48,8 @@ var _fight_starting := false
 var clue_drops: Array = []           ## Clue Hunt: [{clueId, kind, spawnTag}] from mystery_clue_drops; empty = stand-ins
 var game                            ## LastCallMatch, or JobMatch when mode == "job" (DR-016)
 var approach := ""                   ## job: "quiet" | "loud"; "" = what the party leader's hello asks for
+var bot_skill := 0.4                 ## LC-012: from the allocator (the lobby's hidden MMR → 0.15–0.75); bots spread ±0.1
+var game: LastCallMatch
 var started := false
 var tick := 0
 
@@ -194,6 +197,8 @@ func _start() -> void:
 	game.fill_bots = fill_bots
 	game.mode = mode
 	game.clue_drops = clue_drops
+	game.bot_difficulty_min = clampf(bot_skill - BOT_SPREAD, 0.1, 0.8)
+	game.bot_difficulty_max = clampf(bot_skill + BOT_SPREAD, 0.1, 0.8)
 	add_child(game)
 	game.setup(match_seed)
 	_rewind_bullets()
@@ -604,6 +609,7 @@ func _hand_to_bot(seat: int) -> void:
 		print("SERVER heist seat %d handed to a bot" % seat)
 		return
 	var brain: BotBrain = game._add_brain(body, 0.4)
+	var brain := game._add_brain(body, bot_skill)
 	brain.leader = game.bodies[seat ^ 1]
 	print("SERVER seat %d handed to a bot" % seat)
 

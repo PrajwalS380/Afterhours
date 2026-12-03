@@ -81,6 +81,8 @@ func _beat() -> void:
 	if result[1] != 200:
 		return
 	var reply: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8())
+	if typeof(reply) == TYPE_DICTIONARY and reply.has("bot_skill") and not host_match.started:
+		host_match.bot_skill = clean_bot_skill(reply.bot_skill)   # LC-012: changes as players join the lobby
 	if typeof(reply) == TYPE_DICTIONARY and reply.has("token") and str(reply.token) != token:
 		token = str(reply.token)
 		NetService.set_match_token(token)
@@ -110,6 +112,13 @@ func _beat() -> void:
 				host_match.siege_checkpoint_sink = func(p: Dictionary) -> void: server_rpc("siege_checkpoint", p)
 				_fetch_siege(token)
 		print("SERVER assigned a match by the allocator (seed %d, %d players)" % [host_match.match_seed, host_match.humans_expected])
+
+
+## LC-012: the allocator's bot skill, kept inside 0.15–0.75 whatever arrives.
+static func clean_bot_skill(v: Variant) -> float:
+	if typeof(v) != TYPE_FLOAT and typeof(v) != TYPE_INT:
+		return 0.4
+	return clampf(float(v), 0.15, 0.75)
 
 
 ## Clue Hunt (SYS-M3): where the case's clues are and what they look like — never their text.

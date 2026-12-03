@@ -237,7 +237,7 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
   let full = false;
   for (const duo of ready) {
     const lobbyKey = mmLobbyOf(groups, duo.members);
-    const s = mmPickServer(ctx, nk, servers, duo.members.length, now, mode, lobbyKey);
+    const s = mmPickServer(ctx, nk, servers, duo.members.length, now, mode, lobbyKey, duo.mmr);
     if (!s) {
       logger.warn("find_match: no game server free (%s known)", String(servers.length));
       full = true;
@@ -316,7 +316,7 @@ function mmServers(nk: nkruntime.Nakama, now: number): GameServer[] {
 // A server already gathering players with room for this group, else an idle one with a brand-new match token.
 // Room = the humans the match waits for (MATCH_HUMANS); seats handed out but not joined yet count as taken.
 function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: GameServer[], size: number, now: number,
-                      mode?: string, lobbyKey?: string): GameServer | null {
+                      mode?: string, lobbyKey?: string, mmr?: number): GameServer | null {
   mode = mode || "last_call";
   lobbyKey = lobbyKey || "";
   const ranked = mode === "ranked";
@@ -357,6 +357,8 @@ function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: Gam
           nk.storageWrite([{ collection: MM, key: "rk_" + s.token, userId: SYSTEM_USER, value: { at: now },
             permissionRead: 0, permissionWrite: 0 }]);
         }
+        s.mmrSum = 0;
+        s.mmrCount = 0;
         if (mode === "clue_hunt") {
           // One case per match (SYS-M6 hand-off): the same template set as Case Files, picked by the match seed.
           s.caseId = mysCaseForMatch(nk, "m" + s.token.substring(0, 24), MM_CLUE_HUNT_TEMPLATES[s.seed % MM_CLUE_HUNT_TEMPLATES.length]);
@@ -368,6 +370,9 @@ function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: Gam
   }
   if (pick) {
     pick.reserved = Number(pick.reserved || 0) + size;
+    // LC-012: the lobby's average MMR sets how good its bots are (mmBotSkill); only a 0–1 skill leaves Nakama.
+    pick.mmrSum = Number(pick.mmrSum || 0) + (isFinite(Number(mmr)) ? Number(mmr) : MMR_START) * size;
+    pick.mmrCount = Number(pick.mmrCount || 0) + size;
     // Only if the server didn't check in meanwhile; otherwise skip it this time (the next poll sees fresh data).
     if (!writeServerIf(nk, pick, pick._v || "*")) {
       servers.splice(servers.indexOf(pick), 1);
@@ -375,6 +380,14 @@ function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: Gam
     }
   }
   return pick;
+}
+
+// LC-012 (D-1023): bot difficulty for a lobby with this average hidden MMR. MMR 1000 (a new player) → 0.4, the
+// old fixed middle; every 100 MMR moves it 0.05. Capped at 0.15–0.75 so bots are never helpless and never sharp
+// (their aim always wobbles: BotBrain). Only this number goes to the game server, never anyone's MMR.
+function mmBotSkill(mmr: number): number {
+  const v = 0.4 + (Number(mmr) - MMR_START) / 2000;
+  return Math.round(Math.max(0.15, Math.min(0.75, isFinite(v) ? v : 0.4)) * 100) / 100;
 }
 
 // ---------------------------------------------------------------- live status for admins (OPS-014)
