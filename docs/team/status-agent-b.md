@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-066 The accusation vote and the traitor mark (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/accuse.ts`: `accuse_open`, `accuse_statement`, `accuse_vote`, `accuse_get`, `accuse_result`;
+    the World tick settles accusations after 24 h. (The file is separate from `mystery/accuse.ts`; names don't clash.)
+  - Profiles show `traitor_mark` (World and fade date) while it lasts; usernames and crew names can't use mark words.
+  - DR-065 leaks now carry an evidence id (`ev`) in the crew log and the `insider_leak` World event.
+- **ACs:**
+  - AC1: at least 2 distinct evidence ids that exist in the crew's Insider log (traces, used leaks).
+  - AC2: voters are members with World activity in the last 7 days (not the accused), fixed when it opens.
+  - AC3: guilty (2/3 of voters) → kicked and marked until the season ends; not guilty (ties, missing votes) → an
+    apology of up to 2,000 from the crew bank and −20 crew trust. Each outcome is one atomic write (crash-tested).
+  - AC4: mark words are refused in usernames and crew names; `report_player` (harassment) works as before.
+  - AC5: the same member can't be accused again within 7 days.
+  - Edge cases: officers can accuse the leader, and leadership passes if guilty; a tie is not guilty. The opener
+    can't accuse someone they've blocked (or who blocked them): another officer must.
+- **Tests:** `server/test/world_accuse.test.js` (8).
+- **Decision:** D-1002 (Recommended).
+- **For the Lead:** there are no "chat titles" on the server today; if one is added, it should call
+  `crewAccNameRefused()`.
+
 ## 2026-12-03 — DR-065 Handlers, information items and traces (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/world/insider.ts`: `insider_offer` and `leak_used` (servers only), `insider_optout`, `insider_offers`,

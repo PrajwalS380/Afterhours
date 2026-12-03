@@ -262,15 +262,16 @@ function rpcLeakUsed(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
   const crewId = String(req.crew || "");
   const leakId = String(req.leak_id || "");
   let leak: any = null;
+  const ev = nk.uuidv4();
   insEdit(nk, worldId, crewId, function (v) {
     leak = v.leaks[leakId] && !v.leaks[leakId].used ? v.leaks[leakId] : null;
     if (leak) {
       v.leaks[leakId].used = true;
-      v.log.push({ at: socNow(), kind: "leak_seen", item: leak.item, detail: leak.variant });   // what the crew can see
+      v.log.push({ at: socNow(), kind: "leak_seen", ev: ev, item: leak.item, detail: leak.variant });   // what the crew can see
     }
   });
   if (leak) {
-    wldAppend(nk, worldId, [{ type: "insider_leak", at: socNow(), by: "insider", visibility: "crew", actors: [crewId], data: { crew: crewId, item: leak.item, detail: leak.variant } }]);
+    wldAppend(nk, worldId, [{ type: "insider_leak", at: socNow(), by: "insider", visibility: "crew", actors: [crewId], data: { crew: crewId, ev: ev, item: leak.item, detail: leak.variant } }]);
     insAudit(nk, worldId, { kind: "leak_used", leak: leakId });
   }
   return JSON.stringify({ ok: true, used: !!leak });

@@ -65,6 +65,9 @@ function socUsernameProblem(name: string): { reason: string; message: string } {
   if (!/^[A-Za-z0-9_.]+$/.test(name)) {
     return { reason: "characters", message: "Use only letters, numbers, _ and ." };
   }
+  if (crewAccNameRefused(name)) {
+    return { reason: "taken", message: "That name isn't available." };   // DR-066 AC4: marks can't be used in names
+  }
   if (!/^[A-Za-z0-9]/.test(name) || /\.$/.test(name) || name.indexOf("..") >= 0) {
     return { reason: "characters", message: "Start with a letter or number, and don't end with a dot or use two dots." };
   }
@@ -283,6 +286,7 @@ function socPublicProfile(userId: string, p: { [key: string]: any }): { [key: st
     level: Number(p.level || 1),
     joined: socFormatDay(Number(p.joinedAt || 0)),
     bio: String(p.bio || ""),
+    traitor_mark: p.traitorMark && Number(p.traitorMark.until) > socNow() ? { world_id: String(p.traitorMark.world), fades: socFormatDay(Number(p.traitorMark.until)) } : null,
     frame: String(p.frame || ""),
     badges: socIsArray(p.badges) ? p.badges : [],
   };
