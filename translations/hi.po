@@ -584,6 +584,9 @@ msgstr "अभी तक कोई ऑनलाइन मैच नहीं।"
 msgid "No recent matches as teammates."
 msgstr "हाल में साथी बनकर कोई मैच नहीं।"
 
+msgid "No rematch this time: not enough yes votes in time."
+msgstr ""
+
 msgid "No thanks"
 msgstr "नहीं, धन्यवाद"
 
@@ -689,6 +692,9 @@ msgstr ""
 msgid "Play LAST CALL vs bots"
 msgstr "बॉट्स के ख़िलाफ़ LAST CALL खेलें"
 
+msgid "Play the same lobby again? It happens if more than half of you say yes."
+msgstr ""
+
 msgid "Player"
 msgstr "खिलाड़ी"
 
@@ -730,6 +736,15 @@ msgstr "तैयार लुक"
 
 msgid "Reconnect"
 msgstr "फिर से जुड़ें"
+
+msgid "Rematch"
+msgstr ""
+
+msgid "Rematch on! Everyone who voted yes queues together."
+msgstr ""
+
+msgid "Rematch vote: %d of %d yes needed · %d s left"
+msgstr ""
 
 msgid "Remove"
 msgstr "हटाएँ"
@@ -868,6 +883,9 @@ msgstr "धन्यवाद — हमारी टीम आपकी रि�
 
 msgid "The match starts when you're both ready."
 msgstr "आप दोनों तैयार होंगे तो मैच शुरू होगा।"
+
+msgid "The others are playing a rematch."
+msgstr ""
 
 msgid "The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed."
 msgstr "छत वाला सीन बाद के अपडेट में आएगा। अभी चैट में बारी-बारी से इन कार्ड्स का इस्तेमाल करें। आप कभी भी डेट खत्म कर सकते हैं — कोई वजह बताने की ज़रूरत नहीं।"

@@ -5,6 +5,10 @@ extends Control
 ## after the match; blocked players never appear. Refreshes every POLL_S while open. Emits `closed`.
 
 signal closed
+signal rematch_requested              ## CON-003: the vote passed and I tapped "Queue the rematch"
+
+## Set when a rematch was agreed and the player queues it: the lobby starts that online mode at once.
+static var requeue_mode := ""
 
 const POLL_S := 2.5
 ## Server emote ids → words on the buttons (the font can't show emoji).
@@ -13,6 +17,7 @@ const EMOTE_LABELS := {"gg": "GG", "wave": "Wave", "clap": "Clap", "laugh": "Hah
 
 var api = SocialApi.new()
 var match_id := ""
+var mode := "last_call"               ## the match's mode, for the rematch queue
 var room := {}
 var vouched := {}                    ## user id → category given here
 var poll_s := POLL_S                 ## tests set 0 (no timer)
@@ -99,6 +104,7 @@ func _render() -> void:
 	var lines := reaction_lines(room, me)
 	for line in lines:
 		_body.add_child(UiKit.label(line, 18, UiKit.TEXT))
+	_render_rematch()
 	_body.add_child(UiKit.section("Who's here"))
 	var members: Array = room.get("members", [])
 	if members.size() <= 1:
@@ -134,6 +140,53 @@ func _person(uid: String, name: String) -> Control:
 			var cat := str(v)
 			tags.add_child(_small(SocialApi.VOUCH_LABELS[cat], func() -> void: await vouch(uid, cat)))
 	return card
+
+
+## CON-003: more than half of the real players must vote yes before the time runs out (bots don't vote).
+func _render_rematch() -> void:
+	_body.add_child(UiKit.section("Rematch"))
+	var rm: Variant = room.get("rematch")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	if typeof(rm) != TYPE_DICTIONARY:
+		_body.add_child(UiKit.label("Play the same lobby again? It happens if more than half of you say yes.", 17, UiKit.MUTED))
+		row.add_child(_small("Vote rematch", func() -> void: await vote_rematch(true)))
+		_body.add_child(row)
+		return
+	var r: Dictionary = rm
+	match str(r.get("result", "")):
+		"requeued":
+			if r.get("my_vote") == true:
+				_body.add_child(UiKit.label("Rematch on! Everyone who voted yes queues together.", 18, UiKit.OK))
+				row.add_child(_small("Queue the rematch", queue_rematch))
+			else:
+				_body.add_child(UiKit.label("The others are playing a rematch.", 18, UiKit.MUTED))
+		"failed":
+			_body.add_child(UiKit.label("No rematch this time: not enough yes votes in time.", 18, UiKit.MUTED))
+		_:
+			var left := maxi(0, int((int(r.get("ends_at", 0)) - int(Time.get_unix_time_from_system() * 1000.0)) / 1000))
+			_body.add_child(UiKit.label(UiKit.t("Rematch vote: %d of %d yes needed · %d s left") % [int(r.get("yes", 0)),
+				int(r.get("needed", 2)), left], 18, UiKit.TEXT))
+			var mine: Variant = r.get("my_vote")
+			if mine == null or mine == false:
+				row.add_child(_small("Vote yes", func() -> void: await vote_rematch(true)))
+			if mine == null or mine == true:
+				row.add_child(_small("Vote no", func() -> void: await vote_rematch(false)))
+	_body.add_child(row)
+
+
+func vote_rematch(yes: bool) -> void:
+	var r: Dictionary = await api.afterparty_rematch(match_id, yes)
+	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+		return
+	room["rematch"] = r.data.get("rematch")
+	_render()
+
+
+func queue_rematch() -> void:
+	requeue_mode = mode
+	rematch_requested.emit()
 
 
 func _small(text: String, action: Callable) -> Button:
