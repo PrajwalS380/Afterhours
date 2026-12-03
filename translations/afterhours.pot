@@ -75,6 +75,10 @@ msgstr ""
 msgid "+%d coins. Come back tomorrow for more."
 msgstr ""
 
+#: game/ui/social/intro_screen.gd
+msgid "A night city for adults (18+)."
+msgstr ""
+
 #: game/scenes/boot/lobby_backdrop.gd
 msgid "AFTERHOURS"
 msgstr ""
@@ -303,7 +307,7 @@ msgstr ""
 msgid "Connecting to LAST CALL…"
 msgstr ""
 
-#: game/ui/social/age_gate.gd game/ui/social/consent_screen.gd
+#: game/ui/social/age_gate.gd game/ui/social/consent_screen.gd game/ui/social/intro_screen.gd
 msgid "Continue"
 msgstr ""
 
@@ -575,6 +579,10 @@ msgstr ""
 msgid "LOOK TEST · done"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Later"
+msgstr ""
+
 #: game/ui/social/leaderboard_screen.gd game/ui/social/profile_screen.gd
 msgid "Leaderboard"
 msgstr ""
@@ -641,6 +649,10 @@ msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
 msgid "Matches together"
+msgstr ""
+
+#: game/ui/social/intro_screen.gd
+msgid "Meet people you actually played with. You choose who can find you, and you can block or report anyone."
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd game/ui/social/player_card.gd
@@ -779,6 +791,10 @@ msgstr ""
 msgid "Nothing new."
 msgstr ""
 
+#: game/ui/social/intro_screen.gd
+msgid "Nothing that gives an advantage is ever sold."
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Nothing waiting."
 msgstr ""
@@ -887,6 +903,10 @@ msgstr ""
 msgid "Play LAST CALL vs bots"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Play online"
+msgstr ""
+
 #: game/ui/social/player_card.gd
 msgid "Player"
 msgstr ""
@@ -931,6 +951,10 @@ msgstr ""
 msgid "Read: "
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Ready for real players? Your first online LAST CALL is one tap away."
+msgstr ""
+
 #: game/ui/social/party_screen.gd
 msgid "Ready ✓"
 msgstr ""
@@ -953,6 +977,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "Replay tutorial"
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -1103,6 +1131,10 @@ msgstr ""
 msgid "Tap the first card."
 msgstr ""
 
+#: game/ui/social/intro_screen.gd
+msgid "Team up in LAST CALL: grab Cash, survive the blackouts and get out before 4:00 AM."
+msgstr ""
+
 #: game/ui/social/after_match_screen.gd
 msgid "Teammate"
 msgstr ""
@@ -1249,6 +1281,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Warning: %s"
+msgstr ""
+
+#: game/ui/social/intro_screen.gd
+msgid "Welcome to AFTERHOURS"
 msgstr ""
 
 #: game/ui/social/account_screen.gd

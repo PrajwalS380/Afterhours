@@ -62,6 +62,9 @@ func _ready() -> void:
 	col.add_child(_done_row)
 	if player:
 		attach(player)
+	# Edge case: quit mid-tutorial → carry on from the last ticked step.
+	var saved: Variant = Settings.get_value("profile", "tutorial_step")
+	step = clampi(int(saved) if typeof(saved) in [TYPE_INT, TYPE_FLOAT] else 0, 0, STEPS.size())
 	_show()
 
 
@@ -85,6 +88,7 @@ func _process(_dt: float) -> void:
 		_vaulted = true
 	if is_done(STEPS[step][1]):
 		step += 1
+		Settings.set_value("profile", "tutorial_step", step)
 		_show()
 
 
@@ -116,6 +120,18 @@ func _show() -> void:
 	_text.text = STEPS[step][0]
 
 
+## ACC-007 AC4: from Settings: start again from step 1 in the Training Range.
+static func replay(tree: SceneTree) -> void:
+	prepare_replay()
+	tree.change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
+
+
+static func prepare_replay() -> void:
+	Settings.set_value("profile", "tutorial_step", 0)
+	load("res://game/scenes/training/training_range.gd").tutorial_next = true
+
+
 func _finish(play_now: bool) -> void:
 	Settings.set_value("profile", "tutorial_done", true)
+	Settings.set_value("profile", "tutorial_step", 0)
 	finished.emit(play_now)

@@ -8,7 +8,8 @@ const SETTINGS_PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false},
 	"audio": {"master_volume": 1.0, "sound_indicators": false},   ## UX-003: arcs showing where sounds come from
-	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "language": "en", "last_case": ""},   ## own look (AvatarRecipe code), also saved to the server profile when online
+	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "language": "en", "last_case": "",
+		"tutorial_step": 0, "intro_seen": false, "bot_match_done": false, "online_played": false, "online_prompt_off": false},   ## ACC-007   ## own look (AvatarRecipe code), also saved to the server profile when online
 	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}},   ## CBT-010, see HudLayouts
 	"controls": {
 		"look_sensitivity": 1.0, "ads_look_sensitivity": 0.7, "camera_view": "tpp",

@@ -52,6 +52,7 @@ var partner_brain: BotBrain
 func _ready() -> void:
 	EventBus.back_requested.connect(_on_back)
 	LiveOps.track("match_start", {"mode": "last_call" if online_next else ("clue_hunt_bots" if mode_next == "clue_hunt" else "bot_practice")})
+	Settings.set_value("profile", "online_played" if online_next else "bot_match_done", true)   # ACC-007 first-match prompt
 	if online_next:
 		online_next = false
 		online = true
