@@ -43,10 +43,6 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
-#: game/scenes/boot/boot.gd
-msgid "%d playing · %d searching"
-msgstr ""
-
 #: game/ui/social/mod_tools_screen.gd
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
@@ -77,10 +73,6 @@ msgstr ""
 
 #: game/ui/social/store_screen.gd
 msgid "+%d coins. Come back tomorrow for more."
-msgstr ""
-
-#: game/ui/social/intro_screen.gd
-msgid "A night city for adults (18+)."
 msgstr ""
 
 #: game/scenes/boot/lobby_backdrop.gd
@@ -191,6 +183,14 @@ msgstr ""
 msgid "Backend: %s — %s\nGame server: %s — %s"
 msgstr ""
 
+#: game/ui/social/profile_screen.gd
+msgid "Badges and frame"
+msgstr ""
+
+#: game/ui/social/player_card.gd
+msgid "Badges: %s"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
 msgstr ""
@@ -231,10 +231,6 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: game/ui/inventory_panel.gd
-msgid "Cash %d"
-msgstr ""
-
 #: game/ui/social/challenges_screen.gd
 msgid "Challenges"
 msgstr ""
@@ -257,10 +253,6 @@ msgstr ""
 
 #: game/ui/social/events_screen.gd
 msgid "Claimed: "
-msgstr ""
-
-#: game/ui/inventory_panel.gd
-msgid "Close"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -319,7 +311,7 @@ msgstr ""
 msgid "Connecting to LAST CALL…"
 msgstr ""
 
-#: game/ui/social/age_gate.gd game/ui/social/consent_screen.gd game/ui/social/intro_screen.gd
+#: game/ui/social/age_gate.gd game/ui/social/consent_screen.gd
 msgid "Continue"
 msgstr ""
 
@@ -431,10 +423,6 @@ msgstr ""
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr ""
 
-#: game/ui/inventory_panel.gd
-msgid "Drop"
-msgstr ""
-
 #: game/scenes/practice/bot_practice.gd
 msgid "ELIMINATED — back in %d"
 msgstr ""
@@ -449,6 +437,10 @@ msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
 msgid "Each code lets one friend in. Codes last 30 days."
+msgstr ""
+
+#: game/ui/social/profile_screen.gd
+msgid "Earn badges by playing: season ranks, achievements and events. Nothing sells a badge."
 msgstr ""
 
 #: game/scenes/practice/bot_practice.gd
@@ -487,6 +479,10 @@ msgstr ""
 msgid "Featured today"
 msgstr ""
 
+#: game/ui/social/profile_screen.gd
+msgid "Frame: %s"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "G1 tests: look test + art corner"
 msgstr ""
@@ -497,10 +493,6 @@ msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
 msgid "Got an invite code?"
-msgstr ""
-
-#: game/ui/inventory_panel.gd
-msgid "Helmet level %d"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -525,10 +517,6 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "If your partner taps Play again too, you'll be teamed up."
-msgstr ""
-
-#: game/ui/inventory_panel.gd
-msgid "Inventory"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -557,10 +545,6 @@ msgstr ""
 
 #: game/ui/social/player_card.gd
 msgid "Invite to crew"
-msgstr ""
-
-#: game/ui/social/crew_screen.gd
-msgid "Invite to party"
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
@@ -605,10 +589,6 @@ msgstr ""
 
 #: game/scenes/look_test/look_test.gd
 msgid "LOOK TEST · done"
-msgstr ""
-
-#: game/scenes/boot/boot.gd
-msgid "Later"
 msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd game/ui/social/profile_screen.gd
@@ -677,10 +657,6 @@ msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
 msgid "Matches together"
-msgstr ""
-
-#: game/ui/social/intro_screen.gd
-msgid "Meet people you actually played with. You choose who can find you, and you can block or report anyone."
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd game/ui/social/player_card.gd
@@ -775,8 +751,8 @@ msgstr ""
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
 msgstr ""
 
-#: game/scenes/boot/boot.gd
-msgid "No game server online right now — try a mode vs bots"
+#: game/ui/social/profile_screen.gd
+msgid "No frame"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -815,20 +791,12 @@ msgstr ""
 msgid "Not yet"
 msgstr ""
 
-#: game/ui/inventory_panel.gd
-msgid "Nothing carried."
-msgstr ""
-
 #: game/ui/social/account_screen.gd
 msgid "Nothing here — your account is in good standing."
 msgstr ""
 
 #: game/ui/social/notifications_screen.gd
 msgid "Nothing new."
-msgstr ""
-
-#: game/ui/social/intro_screen.gd
-msgid "Nothing that gives an advantage is ever sold."
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -895,10 +863,6 @@ msgstr ""
 msgid "Party"
 msgstr ""
 
-#: game/ui/social/afterparty_screen.gd game/ui/social/crew_screen.gd
-msgid "Party invite sent."
-msgstr ""
-
 #: game/scenes/boot/boot.gd game/ui/social/connections_screen.gd
 msgid "People"
 msgstr ""
@@ -917,6 +881,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "Pick one answer in every row first."
+msgstr ""
+
+#: game/ui/social/profile_screen.gd
+msgid "Pick up to 3 badges."
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -941,10 +909,6 @@ msgstr ""
 
 #: game/ui/tutorial_guide.gd
 msgid "Play LAST CALL vs bots"
-msgstr ""
-
-#: game/scenes/boot/boot.gd
-msgid "Play online"
 msgstr ""
 
 #: game/ui/social/player_card.gd
@@ -991,10 +955,6 @@ msgstr ""
 msgid "Read: "
 msgstr ""
 
-#: game/scenes/boot/boot.gd
-msgid "Ready for real players? Your first online LAST CALL is one tap away."
-msgstr ""
-
 #: game/ui/social/party_screen.gd
 msgid "Ready ✓"
 msgstr ""
@@ -1017,10 +977,6 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
-msgstr ""
-
-#: game/ui/settings_panel.gd
-msgid "Replay tutorial"
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -1057,6 +1013,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
 msgid "Save"
+msgstr ""
+
+#: game/ui/social/profile_screen.gd
+msgid "Save badges and frame"
 msgstr ""
 
 #: game/ui/social/avatar_creator.gd
@@ -1115,6 +1075,10 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr ""
 
+#: game/ui/social/profile_screen.gd
+msgid "Show up to 3:"
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/ui/tutorial_guide.gd
 msgid "Skip"
 msgstr ""
@@ -1167,16 +1131,8 @@ msgstr ""
 msgid "Swap"
 msgstr ""
 
-#: game/ui/inventory_panel.gd
-msgid "Swipe an item sideways to drop it for a teammate."
-msgstr ""
-
 #: game/ui/social/evidence_board_screen.gd
 msgid "Tap the first card."
-msgstr ""
-
-#: game/ui/social/intro_screen.gd
-msgid "Team up in LAST CALL: grab Cash, survive the blackouts and get out before 4:00 AM."
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd
@@ -1279,10 +1235,6 @@ msgstr ""
 msgid "Vest %s · Helmet %s · Cash %d"
 msgstr ""
 
-#: game/ui/inventory_panel.gd
-msgid "Vest level %d"
-msgstr ""
-
 #: game/ui/social/player_card.gd
 msgid "Vibe: "
 msgstr ""
@@ -1329,10 +1281,6 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Warning: %s"
-msgstr ""
-
-#: game/ui/social/intro_screen.gd
-msgid "Welcome to AFTERHOURS"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -1489,18 +1437,6 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "strike"
-msgstr ""
-
-#: game/scenes/boot/boot.gd
-msgid "usually about %d min"
-msgstr ""
-
-#: game/scenes/boot/boot.gd
-msgid "usually about %d s"
-msgstr ""
-
-#: game/scenes/boot/boot.gd
-msgid "usually under 10 s"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd

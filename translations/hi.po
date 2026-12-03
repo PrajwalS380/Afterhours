@@ -35,9 +35,6 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
-msgid "%d playing · %d searching"
-msgstr ""
-
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
@@ -61,9 +58,6 @@ msgstr "+%d कॉइन"
 
 msgid "+%d coins. Come back tomorrow for more."
 msgstr "+%d कॉइन। और के लिए कल फिर आना।"
-
-msgid "A night city for adults (18+)."
-msgstr ""
 
 msgid "AFTERHOURS"
 msgstr ""
@@ -146,6 +140,12 @@ msgstr "मेन्यू पर वापस"
 msgid "Backend: %s — %s\nGame server: %s — %s"
 msgstr ""
 
+msgid "Badges and frame"
+msgstr ""
+
+msgid "Badges: %s"
+msgstr ""
+
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
 msgstr "बैटरी सेवर (30 FPS, सादे इफ़ेक्ट — फ़ोन ठंडा, बैटरी ज़्यादा)"
 
@@ -176,9 +176,6 @@ msgstr "%s को वापस बुला रहे हैं… %.1f s"
 msgid "Cancel"
 msgstr "रद्द करें"
 
-msgid "Cash %d"
-msgstr ""
-
 msgid "Challenges"
 msgstr "चैलेंज"
 
@@ -196,9 +193,6 @@ msgstr "लें"
 
 msgid "Claimed: "
 msgstr "लिया गया: "
-
-msgid "Close"
-msgstr ""
 
 msgid "Closed: no attempts left"
 msgstr ""
@@ -326,9 +320,6 @@ msgstr "मेरा डेटा डाउनलोड करें"
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr "बटन खिसकाने के लिए खींचें · आकार और पारदर्शिता के लिए टैप करें"
 
-msgid "Drop"
-msgstr ""
-
 msgid "ELIMINATED — back in %d"
 msgstr "बाहर — %d में वापस"
 
@@ -340,6 +331,9 @@ msgstr "निकल गए — $%d साथ ले गए%s"
 
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr "हर कोड से एक दोस्त आ सकता है। कोड 30 दिन चलते हैं।"
+
+msgid "Earn badges by playing: season ranks, achievements and events. Nothing sells a badge."
+msgstr ""
 
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr "एलिमिनेशन %d   ·   मौतें %d"
@@ -368,6 +362,9 @@ msgstr ""
 msgid "Featured today"
 msgstr "आज ख़ास"
 
+msgid "Frame: %s"
+msgstr ""
+
 msgid "G1 tests: look test + art corner"
 msgstr ""
 
@@ -376,9 +373,6 @@ msgstr "आगे बढ़ने के लिए दोनों की हा
 
 msgid "Got an invite code?"
 msgstr "इनवाइट कोड है?"
-
-msgid "Helmet level %d"
-msgstr ""
 
 msgid "Hide it"
 msgstr "छिपाएँ"
@@ -397,9 +391,6 @@ msgstr "मैं समझता/समझती हूँ कि शेयर 
 
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
-
-msgid "Inventory"
-msgstr ""
 
 msgid "Invert gyro up/down"
 msgstr "जाइरो ऊपर/नीचे उल्टा करें"
@@ -421,9 +412,6 @@ msgstr "किसी को इनवाइट करें"
 
 msgid "Invite to crew"
 msgstr "क्रू में इनवाइट करें"
-
-msgid "Invite to party"
-msgstr ""
 
 msgid "Invites"
 msgstr "इनवाइट"
@@ -456,9 +444,6 @@ msgid "LOOK TEST · %s · viewpoint %d/%d: %s — take a screenshot now"
 msgstr ""
 
 msgid "LOOK TEST · done"
-msgstr ""
-
-msgid "Later"
 msgstr ""
 
 msgid "Leaderboard"
@@ -511,9 +496,6 @@ msgstr "मैच इतिहास"
 
 msgid "Matches together"
 msgstr "साथ में मैच"
-
-msgid "Meet people you actually played with. You choose who can find you, and you can block or report anyone."
-msgstr ""
 
 msgid "Memory Book"
 msgstr "यादों की किताब"
@@ -584,7 +566,7 @@ msgstr "अभी कोई डेट इनवाइट नहीं।"
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
 msgstr ""
 
-msgid "No game server online right now — try a mode vs bots"
+msgid "No frame"
 msgstr ""
 
 msgid "No messages yet. Say hi to your crew!"
@@ -614,17 +596,11 @@ msgstr "तैयार नहीं"
 msgid "Not yet"
 msgstr ""
 
-msgid "Nothing carried."
-msgstr ""
-
 msgid "Nothing here — your account is in good standing."
 msgstr "यहाँ कुछ नहीं — आपका अकाउंट बिल्कुल ठीक है।"
 
 msgid "Nothing new."
 msgstr "कुछ नया नहीं।"
-
-msgid "Nothing that gives an advantage is ever sold."
-msgstr ""
 
 msgid "Nothing waiting."
 msgstr "कुछ बाकी नहीं।"
@@ -674,9 +650,6 @@ msgstr "खेलें"
 msgid "Party"
 msgstr "पार्टी"
 
-msgid "Party invite sent."
-msgstr ""
-
 msgid "People"
 msgstr "लोग"
 
@@ -690,6 +663,9 @@ msgid "Phone numbers"
 msgstr "फ़ोन नंबर"
 
 msgid "Pick one answer in every row first."
+msgstr ""
+
+msgid "Pick up to 3 badges."
 msgstr ""
 
 msgid "Pick up to 3."
@@ -709,9 +685,6 @@ msgstr ""
 
 msgid "Play LAST CALL vs bots"
 msgstr "बॉट्स के ख़िलाफ़ LAST CALL खेलें"
-
-msgid "Play online"
-msgstr ""
 
 msgid "Player"
 msgstr "खिलाड़ी"
@@ -746,9 +719,6 @@ msgstr "पढ़ लिया"
 msgid "Read: "
 msgstr "पढ़ा: "
 
-msgid "Ready for real players? Your first online LAST CALL is one tap away."
-msgstr ""
-
 msgid "Ready ✓"
 msgstr "तैयार ✓"
 
@@ -766,9 +736,6 @@ msgstr ""
 
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
 msgstr "आपकी प्रोफ़ाइल, कनेक्शन और चैट हमेशा के लिए हट जाएँगी। पक्का करने के लिए DELETE लिखें।"
-
-msgid "Replay tutorial"
-msgstr ""
 
 msgid "Reply to the player (they see this)"
 msgstr "खिलाड़ी को जवाब (वे इसे देखेंगे)"
@@ -796,6 +763,9 @@ msgstr ""
 
 msgid "Save"
 msgstr "सेव करें"
+
+msgid "Save badges and frame"
+msgstr ""
 
 msgid "Save look"
 msgstr "लुक सेव करें"
@@ -839,6 +809,9 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr "आवाज़ की दिशा दिखाएँ (गोली लाल, कदम सफ़ेद)"
 
+msgid "Show up to 3:"
+msgstr ""
+
 msgid "Skip"
 msgstr "छोड़ें"
 
@@ -878,13 +851,7 @@ msgstr ""
 msgid "Swap"
 msgstr "बदलें"
 
-msgid "Swipe an item sideways to drop it for a teammate."
-msgstr ""
-
 msgid "Tap the first card."
-msgstr ""
-
-msgid "Team up in LAST CALL: grab Cash, survive the blackouts and get out before 4:00 AM."
 msgstr ""
 
 msgid "Teammate"
@@ -962,9 +929,6 @@ msgstr "वॉल्ट चाबी… %.1f / %.0f s%s"
 msgid "Vest %s · Helmet %s · Cash %d"
 msgstr "जैकेट %s · हेलमेट %s · कैश %d"
 
-msgid "Vest level %d"
-msgstr ""
-
 msgid "Vibe: "
 msgstr "वाइब: "
 
@@ -1000,9 +964,6 @@ msgstr "चेतावनी दें"
 
 msgid "Warning: %s"
 msgstr "चेतावनी: %s"
-
-msgid "Welcome to AFTERHOURS"
-msgstr ""
 
 msgid "What happened? (10 to 2,000 characters)"
 msgstr "क्या हुआ? (10 से 2,000 अक्षर)"
@@ -1119,15 +1080,6 @@ msgid "next try in a moment"
 msgstr ""
 
 msgid "strike"
-msgstr ""
-
-msgid "usually about %d min"
-msgstr ""
-
-msgid "usually about %d s"
-msgstr ""
-
-msgid "usually under 10 s"
 msgstr ""
 
 msgid "▼ ENEMY"

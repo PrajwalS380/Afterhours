@@ -36,6 +36,11 @@ func profile_get(user_id := "") -> Dictionary:
 	return await _rpc("profile_get", {} if user_id == "" else {"user_id": user_id})
 
 
+## PRO-008: {earned: [{id, at}], shown: [ids], frame, frames_owned: [ids]}
+func badges_list() -> Dictionary:
+	return await _rpc("badges_list")
+
+
 func profile_update(fields: Dictionary) -> Dictionary:
 	return await _rpc("profile_update", fields)
 

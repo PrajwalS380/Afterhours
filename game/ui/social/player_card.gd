@@ -53,7 +53,20 @@ func _build() -> void:
 	_body.add_child(split)
 	var preview := AvatarPreview.new(Vector2i(300, 440))
 	preview.show_code(str(profile.get("avatar_id", "")))
-	split.add_child(preview)
+	var frame := str(profile.get("frame", ""))
+	if frame != "":   # PRO-008: a cosmetic border around the avatar, never drawn like a badge
+		var border := PanelContainer.new()
+		border.name = "Frame"
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0, 0, 0, 0)
+		style.border_color = BadgeNames.frame_color(frame)
+		style.set_border_width_all(6)
+		style.set_corner_radius_all(14)
+		border.add_theme_stylebox_override("panel", style)
+		border.add_child(preview)
+		split.add_child(border)
+	else:
+		split.add_child(preview)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 10)
@@ -71,6 +84,9 @@ func _build() -> void:
 		var bio := UiKit.label(str(profile.bio), 19, UiKit.TEXT)
 		bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(bio)
+	var shown: Array = profile.get("badges", []) if typeof(profile.get("badges")) == TYPE_ARRAY else []
+	if not shown.is_empty():   # PRO-008 AC1: earned badges they chose to show
+		col.add_child(UiKit.label(UiKit.t("Badges: %s") % ", ".join(shown.map(func(b: Variant) -> String: return BadgeNames.badge(str(b)))), 19, UiKit.CYAN))
 	var vibes: Array = profile.get("vibe", [])
 	if not vibes.is_empty():
 		col.add_child(UiKit.label("Vibe: " + ", ".join(vibes.map(func(v: String) -> String: return v.capitalize())), 19, UiKit.TEXT))

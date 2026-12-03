@@ -24,6 +24,9 @@ var _vibe_buttons := {}
 const BIO_MAX := 150                 ## PRO-002 AC1 (the server checks too)
 var _bio: LineEdit
 var _bio_count: Label
+var badges := {}                     ## PRO-008: badges_list reply
+var picked_badges: Array = []
+var picked_frame := ""
 var _delete_input: LineEdit
 
 
@@ -44,6 +47,9 @@ func reload() -> void:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		return
 	profile = r.data
+	if api.has_method("badges_list"):   # PRO-008
+		var b: Dictionary = await api.badges_list()
+		badges = b.data if b.ok else {}
 	_build()
 
 
@@ -119,6 +125,8 @@ func _build() -> void:
 		_vibe_buttons[v] = b
 		vibes.add_child(b)
 	_body.add_child(vibes)
+
+	_build_badges()
 
 	_body.add_child(UiKit.section("Privacy"))
 	var privacy: Dictionary = profile.get("privacy", {})
@@ -261,6 +269,61 @@ func _save_vibes() -> void:
 		UiKit.set_message(_message, "Pick up to 3.", UiKit.WARN)
 		return
 	var r: Dictionary = await api.profile_update({"vibe": picked})
+	UiKit.set_message(_message, "Saved." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
+
+
+## PRO-008 AC1/AC3: pick up to 3 earned badges and one owned frame to show on my profile.
+func _build_badges() -> void:
+	if badges.is_empty():
+		return
+	_body.add_child(UiKit.section("Badges and frame"))
+	var earned: Array = badges.get("earned", [])
+	picked_badges = (badges.get("shown", []) as Array).duplicate()
+	picked_frame = str(badges.get("frame", ""))
+	if earned.is_empty():
+		_body.add_child(UiKit.label("Earn badges by playing: season ranks, achievements and events. Nothing sells a badge.", 17, UiKit.MUTED))
+	else:
+		_body.add_child(UiKit.label("Show up to 3:", 17, UiKit.MUTED))
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", 8)
+		row.add_theme_constant_override("v_separation", 8)
+		for e in earned:
+			var id := str((e as Dictionary).get("id", ""))
+			var b := UiKit.button(BadgeNames.badge(id), 18)
+			b.toggle_mode = true
+			b.button_pressed = picked_badges.has(id)
+			b.toggled.connect(func(on: bool) -> void: toggle_badge(id, on))
+			row.add_child(b)
+		_body.add_child(row)
+	var frames := HFlowContainer.new()
+	frames.add_theme_constant_override("h_separation", 8)
+	var group := ButtonGroup.new()
+	for id in [""] + (badges.get("frames_owned", []) as Array):
+		var fid := str(id)
+		var fb := UiKit.button("No frame" if fid == "" else UiKit.t("Frame: %s") % BadgeNames.frame(fid), 18)
+		fb.toggle_mode = true
+		fb.button_group = group
+		fb.button_pressed = fid == picked_frame
+		if fid != "":
+			fb.add_theme_color_override("font_color", BadgeNames.frame_color(fid))
+		fb.pressed.connect(func() -> void: picked_frame = fid)
+		frames.add_child(fb)
+	_body.add_child(frames)
+	_body.add_child(UiKit.button("Save badges and frame", 19, func() -> void: await save_badges()))
+
+
+func toggle_badge(id: String, on: bool) -> void:
+	if on and not picked_badges.has(id):
+		picked_badges.append(id)
+	elif not on:
+		picked_badges.erase(id)
+
+
+func save_badges() -> void:
+	if picked_badges.size() > 3:
+		UiKit.set_message(_message, "Pick up to 3 badges.", UiKit.WARN)
+		return
+	var r: Dictionary = await api.profile_update({"badges": picked_badges, "frame": picked_frame})
 	UiKit.set_message(_message, "Saved." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
 
 
