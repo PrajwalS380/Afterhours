@@ -26,6 +26,9 @@ func _ready() -> void:
 	_grain.noise = n
 	_grain.seamless = true
 	_build()
+	var city := CityAmbience.new()   # UX-002: the city below the rooftop
+	city.district = "rooftop"
+	add_child(city)
 	show_avatar(str(Settings.get_value("profile", "avatar")))
 
 

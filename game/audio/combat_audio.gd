@@ -15,6 +15,7 @@ var _next := 0
 var _rain: AudioStreamPlayer
 var _bus := 0
 var _indoor_timer := 0.0
+var indoor := false                  ## the listener has a roof overhead (CityAmbience ducks with it)
 
 
 func _ready() -> void:
@@ -94,7 +95,7 @@ func _process(delta: float) -> void:
 	# Indoors = something solid above your head: more reverb, quieter rain.
 	var from := listener_body.global_position + Vector3(0, 1.0, 0)
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, 25, 0), 1)
-	var indoor := not listener_body.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	indoor = not listener_body.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 	var reverb := AudioServer.get_bus_effect(_bus, 0) as AudioEffectReverb
 	if reverb:
 		reverb.wet = 0.35 if indoor else 0.08

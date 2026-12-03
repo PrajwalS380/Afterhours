@@ -12,6 +12,9 @@ var footstep_metal: AudioStreamWAV
 var thunder: AudioStreamWAV
 var rain_loop: AudioStreamWAV
 var hit_tick: AudioStreamWAV
+var traffic_loop: AudioStreamWAV     ## UX-002: distant traffic rumble with slow swells
+var music_loop: AudioStreamWAV       ## UX-002: a muffled club beat through walls (never a gameplay cue)
+var hum_loop: AudioStreamWAV         ## UX-002: neon sign hum (50 Hz mains and its harmonics)
 
 
 func _ready() -> void:
@@ -35,6 +38,29 @@ func _ready() -> void:
 	rain_loop = _make(2.0, func(_t: float) -> float: return rng.randf_range(-1, 1) * 0.16, true)
 	rain_loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	rain_loop.loop_end = int(2.0 * RATE)
+	# UX-002 city ambience. Each loop is a whole number of its own cycles, so it repeats without a click.
+	var rumble := [0.0]
+	traffic_loop = _loop(4.0, func(t: float) -> float:
+		rumble[0] = clampf(rumble[0] * 0.995 + rng.randf_range(-0.02, 0.02), -1.0, 1.0)
+		var swell := 0.6 + 0.4 * sin(TAU * t / 4.0)       # a car passing far away every few seconds
+		return rumble[0] * 2.2 * swell, true)
+	music_loop = _loop(2.4, func(t: float) -> float:
+		var beat := fmod(t, 0.6)                          # 100 BPM kick, heard through a wall
+		var kick := sin(TAU * (45.0 + 60.0 * exp(-beat * 30.0)) * beat) * exp(-beat * 9.0)
+		var bar := int(t / 0.6) % 4
+		var root: float = [110.0, 110.0, 98.0, 130.0][bar]
+		var pad := (sin(TAU * root * t) + 0.5 * sin(TAU * root * 1.5 * t)) * 0.12
+		return (kick * 0.7 + pad) * 0.5, true)
+	hum_loop = _loop(1.0, func(t: float) -> float:
+		return (sin(TAU * 50.0 * t) * 0.5 + sin(TAU * 100.0 * t) * 0.3 + sin(TAU * 150.0 * t) * 0.12) * 0.35 \
+			+ rng.randf_range(-1, 1) * 0.01)
+
+
+func _loop(seconds: float, fn: Callable, smooth := false) -> AudioStreamWAV:
+	var s := _make(seconds, fn, smooth)
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_end = int(seconds * RATE)
+	return s
 
 
 ## Builds a mono 16-bit sound from a function of time. `smooth` = simple low-pass (duller sound).
