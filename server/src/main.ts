@@ -592,6 +592,12 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("legend_archive", rpcLegendArchive);
   initializer.registerRpc("legend_get", rpcLegendGet);
   initializer.registerRpc("chain_carry", rpcChainCarry);
+  initializer.registerRpc("chain_start", rpcChainStart);
+  initializer.registerRpc("chain_get", rpcChainGet);
+  initializer.registerRpc("chain_vote_open", rpcChainVoteOpen);
+  initializer.registerRpc("chain_vote", rpcChainVote);
+  initializer.registerRpc("chain_siege", rpcChainSiege);
+  initializer.registerRpc("chain_vote_compute", rpcChainVoteCompute);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

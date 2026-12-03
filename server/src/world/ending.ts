@@ -139,6 +139,22 @@ function endingOutcome(counts: { [o: string]: number }, synd: number, holder: st
     tie_broken_by_siege: score[order[0]] === score[order[1]] };
 }
 
+// AC1: eligibility again and one vote per phone (the earliest), before anything is counted. Also used by the Steered
+// Chain's Drift votes (DR-083).
+function endingCount(nk: nkruntime.Nakama, ballots: { [u: string]: any }, worldId: string, opensAt: number):
+  { counted: string[]; counts: { [o: string]: number }; voided: number } {
+  const counted: string[] = [];
+  const counts: { [o: string]: number } = {};
+  let voided = 0;
+  Object.keys(ballots).sort(function (a, b) { return ballots[a].at - ballots[b].at || (a < b ? -1 : 1); }).forEach(function (u) {
+    const alt = counted.some(function (c) { return socSameDevice(nk, c, u); });
+    if (alt || !endingEligible(nk, u, worldId, opensAt) || hasBan(nk, u, "all")) { voided++; return; }
+    counted.push(u);
+    counts[ballots[u].option] = Number(counts[ballots[u].option] || 0) + 1;
+  });
+  return { counted: counted, counts: counts, voided: voided };
+}
+
 function rpcEndingCompute(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   if (ctx.userId) { socRequireAdmin(ctx, nk); }
   const worldId = String(parseJson(payload).world_id || "");
@@ -149,16 +165,10 @@ function rpcEndingCompute(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   if (done) { return JSON.stringify({ ok: true, already: true }); }
   const got = nk.storageRead([{ collection: ENDING_BALLOTS, key: worldId + "_ending", userId: SYSTEM_USER }]);
   const ballots: { [u: string]: any } = got.length > 0 ? socPlain(got[0].value).items || {} : {};
-  // AC1: eligibility again and one vote per phone (the earliest), before anything is counted.
-  const counted: string[] = [];
-  const counts: { [o: string]: number } = {};
-  let voided = 0;
-  Object.keys(ballots).sort(function (a, b) { return ballots[a].at - ballots[b].at || (a < b ? -1 : 1); }).forEach(function (u) {
-    const alt = counted.some(function (c) { return socSameDevice(nk, c, u); });
-    if (alt || !endingEligible(nk, u, worldId, e.opensAt) || hasBan(nk, u, "all")) { voided++; return; }
-    counted.push(u);
-    counts[ballots[u].option] = Number(counts[ballots[u].option] || 0) + 1;
-  });
+  const tally = endingCount(nk, ballots, worldId, e.opensAt);
+  const counted = tally.counted;
+  const counts = tally.counts;
+  const voided = tally.voided;
   const s = syndRead(nk, worldId);
   const synd = CAL_DISTRICTS.reduce(function (sum, d) { return sum + Number(s.influence[d] || 0); }, 0) / (CAL_DISTRICTS.length * 100);
   const holder = e.siege ? String(e.siege.holder) : "none";   // edge case: a crashed siege uses its last saved state

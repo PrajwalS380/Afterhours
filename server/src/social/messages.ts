@@ -419,6 +419,11 @@ const SOC_MESSAGES: string[][] = [
   ["This is a Legend World now. It can be visited, not changed.", "यह अब एक लीजेंड वर्ल्ड है। यहाँ घूम सकते हैं, बदल नहीं सकते।", "Yeh ab Legend World hai. Ghoom sakte ho, badal nahi sakte."],
   ["The World's ending isn't decided yet.", "वर्ल्ड का अंत अभी तय नहीं हुआ है।", "World ka ending abhi decide nahi hua hai."],
   ["This World isn't a Legend World.", "यह वर्ल्ड लीजेंड वर्ल्ड नहीं है।", "Yeh World Legend World nahi hai."],
+  ["This World's Chain has already started.", "इस वर्ल्ड की चेन पहले ही शुरू हो चुकी है।", "Is World ki Chain pehle hi shuru ho chuki hai."],
+  ["No Chain has started in this World yet.", "इस वर्ल्ड में अभी कोई चेन शुरू नहीं हुई है।", "Is World mein abhi koi Chain shuru nahi hui hai."],
+  ["Only Steered Chains vote on the Drift.", "सिर्फ़ स्टीयर्ड चेन में ड्रिफ़्ट पर वोट होता है।", "Sirf Steered Chain mein Drift par vote hota hai."],
+  ["A Drift vote is already open.", "ड्रिफ़्ट का वोट पहले से खुला है।", "Drift ka vote pehle se khula hai."],
+  ["The vote isn't over yet.", "वोटिंग अभी ख़त्म नहीं हुई है।", "Vote abhi khatam nahi hua hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
