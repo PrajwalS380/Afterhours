@@ -2,7 +2,7 @@ class_name PlayerCard
 extends Control
 ## Someone else's profile (PRO-001): their look, username, level, vibe tags, vouch badges (how many different
 ## people, never who — TRU-001), online status if their privacy allows, and actions: Connect / Message,
-## Block, Report. A blocked or unknown player shows as "not found" (same answer either way, SAF-001).
+## Mute, Block, Report. A blocked or unknown player shows as "not found" (same answer either way, SAF-001).
 ## Emits `closed`, or `chat_requested(user_id, name)` when Message is tapped.
 
 signal closed
@@ -34,6 +34,8 @@ func reload() -> void:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		return
 	profile = r.data
+	if api.has_method("list_mutes"):
+		await MuteList.refresh(api)   # SAF-002: show Mute or Unmute correctly
 	_build()
 
 
@@ -95,6 +97,7 @@ func _build() -> void:
 		h.user_id = uid
 		add_child(h)
 		h.closed.connect(h.queue_free)))
+	actions.add_child(UiKit.button("Unmute" if MuteList.has_id(uid) else "Mute", 20, func() -> void: await toggle_mute()))
 	actions.add_child(UiKit.button("Block", 20, func() -> void: open_dialog(true)))
 	actions.add_child(UiKit.button("Report", 20, func() -> void: open_dialog(false)))
 
@@ -135,6 +138,17 @@ func open_memory_book() -> MemoryBookScreen:
 	add_child(m)
 	m.closed.connect(m.queue_free)
 	return m
+
+
+## SAF-002: hides their chat everywhere (pings still show in a match). They are never told.
+func toggle_mute() -> void:
+	var on := not MuteList.has_id(user_id)
+	var r: Dictionary = await MuteList.set_muted(api, user_id, str(profile.get("username", "")), on)
+	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+		return
+	_build()
+	UiKit.set_message(_message, "Muted. You won't see their messages. They aren't told." if on else "Unmuted.", UiKit.OK)
 
 
 func invite_to_crew() -> void:

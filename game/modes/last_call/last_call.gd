@@ -19,6 +19,8 @@ static var mode_next := ""
 static var online_next := false
 var online := false
 var client: ClientMatch
+var social_api = SocialApi.new()   ## tests pass a fake (SAF-002 mute)
+var _mute_button: Button
 var _waiting: Label
 var game: LastCallMatch
 var map: HarbourMap
@@ -107,6 +109,8 @@ func _start_online() -> void:
 		BackendService.send_presence())
 	client = ClientMatch.new()
 	add_child(client)
+	if social_api.signed_in():
+		MuteList.refresh(social_api)   # SAF-002: mutes follow me into every match (not awaited: never delays joining)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_waiting = Label.new()
@@ -151,6 +155,8 @@ func _on_online_joined(waiting_layer: CanvasLayer) -> void:
 
 
 func _on_team_message(from: String, text: String, kind: String, pos: Vector3) -> void:
+	if MuteList.hides(from, kind):
+		return   # SAF-002: a muted player's chat is hidden; their pings still show (gameplay)
 	if kind == "ping" and pos != Vector3.INF:
 		_add_ping_marker(pos, false)
 		hud.feed("%s pinged a spot" % from)
@@ -416,6 +422,7 @@ func _on_touch_button(id: String) -> void:
 		_ping_at_crosshair()
 	elif id == "chat":
 		_chat_row.visible = not _chat_row.visible
+		_update_mute_button()
 
 
 ## Label for the Interact button when standing at a vault terminal or a payphone (with a tag).
@@ -480,8 +487,39 @@ func _build_chat_row() -> void:
 		b.add_theme_font_size_override("font_size", 20)
 		b.pressed.connect(func() -> void: _quick_chat(phrase))
 		_chat_row.add_child(b)
+	if online:   # SAF-002: per-player mute in the match (only a human partner can chat to you)
+		_mute_button = Button.new()
+		_mute_button.custom_minimum_size = Vector2(170, 64)
+		_mute_button.add_theme_font_size_override("font_size", 20)
+		_mute_button.pressed.connect(func() -> void: await toggle_partner_mute())
+		_chat_row.add_child(_mute_button)
+		_update_mute_button()
 	_chat_row.visible = false
 	_layer.add_child(_chat_row)
+
+
+func _partner_name() -> String:
+	return partner.display_name if partner != null else ""
+
+
+func _update_mute_button() -> void:
+	if _mute_button:
+		var n := _partner_name()
+		_mute_button.text = (UiKit.t("Unmute %s") if MuteList.has_name(n) else UiKit.t("Mute %s")) % n
+		_mute_button.visible = n != ""
+
+
+## SAF-002: hides the partner's quick chat at once; kept for later matches when the server confirms.
+## They are never told. Their pings still show.
+func toggle_partner_mute() -> void:
+	var n := _partner_name()
+	if n == "":
+		return
+	var on := not MuteList.has_name(n)
+	_chat_row.visible = false
+	hud.feed(UiKit.t("Muted %s. They aren't told.") % n if on else UiKit.t("Unmuted %s.") % n)
+	await MuteList.set_muted_name(social_api, n, on)
+	_update_mute_button()
 
 
 ## Quick chat (LC-013). Team-only; your partner bot answers and acts on "Go extract!".

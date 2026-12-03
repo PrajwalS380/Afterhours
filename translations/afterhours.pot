@@ -679,6 +679,18 @@ msgstr ""
 msgid "More"
 msgstr ""
 
+#: game/modes/last_call/last_call.gd
+msgid "Mute %s"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd game/ui/social/after_match_screen.gd game/ui/social/party_screen.gd
+msgid "Muted %s. They aren't told."
+msgstr ""
+
+#: game/ui/social/player_card.gd
+msgid "Muted. You won't see their messages. They aren't told."
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "My invite codes"
 msgstr ""
@@ -1185,6 +1197,18 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Type DELETE (in capitals) to confirm."
+msgstr ""
+
+#: game/ui/social/party_screen.gd game/ui/social/player_card.gd
+msgid "Unmute"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "Unmute %s"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd game/ui/social/after_match_screen.gd game/ui/social/party_screen.gd
+msgid "Unmuted %s."
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
