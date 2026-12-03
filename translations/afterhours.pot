@@ -215,6 +215,10 @@ msgstr ""
 msgid "Buy · %d"
 msgstr ""
 
+#: game/ui/social/unsafe_panel.gd
+msgid "Call %s · %s"
+msgstr ""
+
 #: game/modes/last_call/last_call.gd
 msgid "Calling %s back… %.1f s"
 msgstr ""
@@ -245,6 +249,10 @@ msgstr ""
 
 #: game/ui/social/events_screen.gd
 msgid "Claimed: "
+msgstr ""
+
+#: game/ui/social/unsafe_panel.gd
+msgid "Close"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -407,6 +415,10 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
+#: game/ui/social/unsafe_panel.gd
+msgid "Done. %s is blocked and our safety team will look at this urgently."
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Download my data"
 msgstr ""
@@ -479,6 +491,10 @@ msgstr ""
 msgid "Got an invite code?"
 msgstr ""
 
+#: game/ui/social/unsafe_panel.gd
+msgid "Help, any time"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "Hide it"
 msgstr ""
@@ -493,6 +509,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "How much do you want to share?"
+msgstr ""
+
+#: game/ui/social/chat_screen.gd game/ui/social/player_card.gd game/ui/social/unsafe_panel.gd
+msgid "I feel unsafe"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -813,6 +833,10 @@ msgstr ""
 
 #: game/ui/social/dates_screen.gd game/ui/social/notifications_screen.gd
 msgid "Open"
+msgstr ""
+
+#: game/ui/social/unsafe_panel.gd
+msgid "Open %s"
 msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
@@ -1175,6 +1199,10 @@ msgstr ""
 msgid "Trust and your data"
 msgstr ""
 
+#: game/ui/social/unsafe_panel.gd
+msgid "Try again"
+msgstr ""
+
 #: game/ui/tutorial_guide.gd
 msgid "Tutorial"
 msgstr ""
@@ -1251,6 +1279,14 @@ msgstr ""
 msgid "Warning: %s"
 msgstr ""
 
+#: game/ui/social/unsafe_panel.gd
+msgid "We couldn't reach our server: %s If you are in danger, call 112 now."
+msgstr ""
+
+#: game/ui/social/unsafe_panel.gd
+msgid "We'll end any date or call with %s, block them and send an urgent report to our safety team. They won't be told."
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "What happened? (10 to 2,000 characters)"
 msgstr ""
@@ -1285,6 +1321,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "Yes"
+msgstr ""
+
+#: game/ui/social/unsafe_panel.gd
+msgid "Yes, do it now"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd

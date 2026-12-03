@@ -97,6 +97,9 @@ func _build() -> void:
 		h.closed.connect(h.queue_free)))
 	actions.add_child(UiKit.button("Block", 20, func() -> void: open_dialog(true)))
 	actions.add_child(UiKit.button("Report", 20, func() -> void: open_dialog(false)))
+	var unsafe := UiKit.button("I feel unsafe", 20, func() -> void: open_unsafe())
+	unsafe.add_theme_color_override("font_color", UiKit.BAD)
+	actions.add_child(unsafe)
 
 
 ## "3 people: Great teammate" lines, most first. Counts only — never who.
@@ -148,6 +151,21 @@ func connect_to() -> void:
 		UiKit.OK if r.ok else UiKit.BAD)
 	if r.ok:
 		await reload()
+
+
+## B-36: first tap opens the confirm; "Yes, do it now" is the second.
+func open_unsafe() -> UnsafePanel:
+	var u := UnsafePanel.new()
+	u.api = api
+	u.with_id = user_id
+	u.with_name = str(profile.get("username", "this player"))
+	u.context = "card"
+	add_child(u)
+	u.closed.connect(func() -> void:
+		u.queue_free()
+		if u.finished:
+			await reload())
+	return u
 
 
 func open_dialog(block_only: bool) -> ReportDialog:

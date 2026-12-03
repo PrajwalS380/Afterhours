@@ -164,6 +164,9 @@ msgstr ""
 msgid "Buy · %d"
 msgstr "खरीदें · %d"
 
+msgid "Call %s · %s"
+msgstr ""
+
 msgid "Calling %s back… %.1f s"
 msgstr "%s को वापस बुला रहे हैं… %.1f s"
 
@@ -187,6 +190,9 @@ msgstr "लें"
 
 msgid "Claimed: "
 msgstr "लिया गया: "
+
+msgid "Close"
+msgstr ""
 
 msgid "Closed: no attempts left"
 msgstr ""
@@ -308,6 +314,9 @@ msgstr "अपना असली नाम मत डालिए — बाद
 msgid "Done"
 msgstr "हो गया"
 
+msgid "Done. %s is blocked and our safety team will look at this urgently."
+msgstr ""
+
 msgid "Download my data"
 msgstr "मेरा डेटा डाउनलोड करें"
 
@@ -362,6 +371,9 @@ msgstr "आगे बढ़ने के लिए दोनों की हा
 msgid "Got an invite code?"
 msgstr "इनवाइट कोड है?"
 
+msgid "Help, any time"
+msgstr ""
+
 msgid "Hide it"
 msgstr "छिपाएँ"
 
@@ -373,6 +385,9 @@ msgstr "%s की मदद के लिए REVIVE दबाकर रखें
 
 msgid "How much do you want to share?"
 msgstr "आप कितना शेयर करना चाहते हैं?"
+
+msgid "I feel unsafe"
+msgstr ""
 
 msgid "I understand my number can't be taken back once shared."
 msgstr "मैं समझता/समझती हूँ कि शेयर करने के बाद मेरा नंबर वापस नहीं लिया जा सकता।"
@@ -613,6 +628,9 @@ msgstr "इसे सिर्फ़ आप देख सकते हैं। 
 
 msgid "Open"
 msgstr "खोलें"
+
+msgid "Open %s"
+msgstr ""
 
 msgid "Open for %d:%02d more. Only real players who joined are here."
 msgstr "अभी %d:%02d और खुला है। यहाँ सिर्फ़ जुड़े हुए असली खिलाड़ी हैं।"
@@ -884,6 +902,9 @@ msgstr "ट्रस्ट लेवल 5 में से %d"
 msgid "Trust and your data"
 msgstr "भरोसा और आपका डेटा"
 
+msgid "Try again"
+msgstr ""
+
 msgid "Tutorial"
 msgstr "ट्यूटोरियल"
 
@@ -941,6 +962,12 @@ msgstr "चेतावनी दें"
 msgid "Warning: %s"
 msgstr "चेतावनी: %s"
 
+msgid "We couldn't reach our server: %s If you are in danger, call 112 now."
+msgstr ""
+
+msgid "We'll end any date or call with %s, block them and send an urgent report to our safety team. They won't be told."
+msgstr ""
+
 msgid "What happened? (10 to 2,000 characters)"
 msgstr "क्या हुआ? (10 से 2,000 अक्षर)"
 
@@ -967,6 +994,9 @@ msgstr ""
 
 msgid "Yes"
 msgstr "हाँ"
+
+msgid "Yes, do it now"
+msgstr ""
 
 msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
