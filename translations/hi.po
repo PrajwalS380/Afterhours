@@ -35,6 +35,9 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
+msgid "%d playing · %d searching"
+msgstr ""
+
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
@@ -554,6 +557,9 @@ msgstr "अभी कोई डेट इनवाइट नहीं।"
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
 msgstr ""
 
+msgid "No game server online right now — try a mode vs bots"
+msgstr ""
+
 msgid "No messages yet. Say hi to your crew!"
 msgstr "अभी कोई मैसेज नहीं। अपनी क्रू को हाय बोलो!"
 
@@ -1056,6 +1062,15 @@ msgid "next try in a moment"
 msgstr ""
 
 msgid "strike"
+msgstr ""
+
+msgid "usually about %d min"
+msgstr ""
+
+msgid "usually about %d s"
+msgstr ""
+
+msgid "usually under 10 s"
 msgstr ""
 
 msgid "▼ ENEMY"

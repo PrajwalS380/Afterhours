@@ -269,6 +269,11 @@ func party_get() -> Dictionary:
 	return await _rpc("party_get")
 
 
+## HUB-002: {modes: {last_call|clue_hunt: {playing, searching, wait_s}}, servers_up}
+func mm_stats() -> Dictionary:
+	return await _rpc("mm_stats")
+
+
 func party_invite(target: String) -> Dictionary:
 	return await _rpc("party_invite", {"target": target})
 

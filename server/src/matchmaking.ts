@@ -10,6 +10,7 @@
 //    A rematch lobby (CON-003, socRematchFor) sends its duos to the same match when they queue together.)
 //             → {queued: true, waited_s, message}            still looking: call again in ~2 s
 //   mm_cancel  → {ok}                                         leave the queue
+//   mm_stats   → {modes: {<mode>: {playing, searching, wait_s}}}   HUB-002: counts and a typical wait (no names)
 // A solo player nobody fits after MM_SOLO_WAIT_S seconds (default 20) plays with a bot partner.
 // `duo` is a random key both partners send in their hello, so the game server seats them as teammates.
 //
@@ -23,6 +24,7 @@ const MM_GONE_MS = 15000;            // a group that hasn't polled for 15 s has 
 const MM_ASSIGN_KEEP_MS = 60000;     // a found match waits 60 s for its player to pick it up
 const MM_SOLO_WAIT_DEFAULT_S = 20;   // T-38 (Recommended): then a bot partner
 const MM_MODES = ["last_call", "clue_hunt"];
+const MM_WAITS_KEPT = 20;            // HUB-002: recent waits per mode for the typical-wait estimate
 const MM_CLUE_HUNT_TEMPLATES = ["pier4_breakin", "stopped_clock"];   // Case-File templates usable in Clue Hunt (SYS-M4)
 
 function mmQueueKey(mode: string): string {
@@ -186,6 +188,13 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
       q.assigned[m] = { host: s.host, port: s.port, token: s.token || "", cert: s.cert || "", duo: key, at: now,
         mode: mode, caseId: s.caseId || "", groupId: groupId };
     }
+    // HUB-002: remember how long this duo waited (last MM_WAITS_KEPT), for the typical wait in mm_stats.
+    for (const g of groups) {
+      if (g.members.some(function (m) { return duo.members.indexOf(m) >= 0; })) {
+        q.waits = ((q.waits || []) as number[]).concat([Math.round((now - Number(g.joined)) / 1000)]).slice(-MM_WAITS_KEPT);
+        break;
+      }
+    }
     q.groups = (q.groups as MmGroup[]).filter(function (g) {
       return g.members.every(function (m) { return duo.members.indexOf(m) < 0; });
     });
@@ -297,6 +306,35 @@ function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: Gam
 // ---------------------------------------------------------------- live status for admins (OPS-014)
 // ops_status → {servers: [{id, state, players, seen_s}], up, in_match, players, queue: {groups, players}}
 // Admins only (AH_ADMIN_IDS / admin list, Agent B's socRequireAdmin). Nothing personal: no user ids or names.
+// HUB-002 AC2: how many are playing and searching in each online mode, and the typical wait (median of the
+// last MM_WAITS_KEPT matches found; with none yet, the bot-partner wait). Counts only, never who.
+function rpcMmStats(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  socMe(ctx, nk);
+  const now = Date.now();
+  const servers = mmServers(nk, now);
+  const modes: { [mode: string]: any } = {};
+  for (const mode of MM_MODES) {
+    const found = nk.storageRead([{ collection: MM, key: mmQueueKey(mode), userId: SYSTEM_USER }]);
+    const q: { [key: string]: any } = found.length > 0 ? socPlain(found[0].value) : {};
+    const groups = ((q.groups || []) as MmGroup[]).filter(function (g) { return now - Number(g.seen) < MM_GONE_MS; });
+    modes[mode] = {
+      playing: servers.filter(function (s) { return (s.mode || "last_call") === mode && s.state === "in_match"; })
+        .reduce(function (n, s) { return n + Number(s.players || 0); }, 0),
+      searching: groups.reduce(function (n, g) { return n + g.members.length; }, 0),
+      wait_s: mmTypicalWait((q.waits || []) as number[], mmSoloWait(ctx)),
+    };
+  }
+  return JSON.stringify({ modes: modes, servers_up: servers.length > 0 });
+}
+
+function mmTypicalWait(waits: number[], fallback: number): number {
+  if (waits.length === 0) {
+    return fallback;
+  }
+  const sorted = waits.map(Number).sort(function (a, b) { return a - b; });
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
 function rpcOpsStatus(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   socRequireAdmin(ctx, nk);
   const now = Date.now();
