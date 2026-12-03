@@ -244,6 +244,13 @@ func _ready() -> void:
 	box.add_child(perf)
 	box.add_child(_label("Detected: %s" % Graphics.detected_reason, 16))
 
+	var rules := Button.new()   # SAF-014 AC5
+	rules.text = UiKit.t("Community rules")
+	rules.custom_minimum_size = Vector2(0, 64)
+	rules.add_theme_font_size_override("font_size", 20)
+	rules.pressed.connect(open_rules)
+	box.add_child(rules)
+
 	var close := Button.new()
 	close.text = UiKit.t("Done")
 	close.custom_minimum_size = Vector2(0, 72)
@@ -262,6 +269,17 @@ func open_hud_editor() -> HudEditor:
 		editor.queue_free()
 		visible = true)
 	return editor
+
+
+## SAF-014 AC5: the current Community rules, over the panel.
+func open_rules() -> GuidelinesView:
+	var g := GuidelinesView.new()
+	visible = false
+	get_parent().add_child(g)
+	g.closed.connect(func() -> void:
+		g.queue_free()
+		visible = true)
+	return g
 
 
 func _label(text: String, size: int) -> Label:
