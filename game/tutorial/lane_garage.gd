@@ -13,7 +13,7 @@ signal finished_scene
 const PlayerScene := preload("res://game/actors/player.tscn")
 const RigScene := preload("res://game/camera/camera_rig.tscn")
 const PISTOL := "res://game/data/weapons/vesper9.tres"   ## fictional sidearm (AC10)
-const NEXT := "res://game/scenes/boot/boot.tscn"          ## DR-009 (container night) replaces this
+const NEXT := "res://game/tutorial/docks_night.tscn"      ## DR-009: Meera, the container yard, the last boat
 
 # Layout along the lane (the player walks towards -Z).
 const START := Vector3(0.0, 0.0, 2.0)

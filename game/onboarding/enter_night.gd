@@ -7,7 +7,6 @@ extends Node3D
 
 const Step := OnboardingFlow.Step
 const LOBBY := "res://game/scenes/boot/boot.tscn"
-const FIRST_NIGHT := "res://game/tutorial/lane_garage.tscn"   ## DR-007: the lane comes next, once
 const SCENE := "res://game/onboarding/enter_night.tscn"
 const CHECK_DELAY := 0.25              ## live name check after typing stops (AC10: answers within 500 ms)
 const SPRAY_STYLES := [
@@ -143,7 +142,7 @@ func finish() -> void:
 
 ## After the jacket: the first night (lane and garage) until it's done, then the lobby.
 static func next_scene() -> String:
-	return LOBBY if TutorialProgress.has("garage_done") else FIRST_NIGHT
+	return TutorialProgress.next_scene()
 
 
 func _cut() -> void:

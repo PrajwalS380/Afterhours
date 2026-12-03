@@ -62,7 +62,13 @@ msgstr "+%d कॉइन"
 msgid "+%d coins. Come back tomorrow for more."
 msgstr "+%d कॉइन। और के लिए कल फिर आना।"
 
+msgid "3:50. The power dies, block by block."
+msgstr ""
+
 msgid "A whistle. Hide behind the cart!"
+msgstr ""
+
+msgid "A woman by the bollard, hood up, a cut over one eyebrow."
 msgstr ""
 
 msgid "AFTERHOURS"
@@ -166,6 +172,9 @@ msgstr "ब्लॉक"
 
 msgid "Block %s?"
 msgstr "%s को ब्लॉक करें?"
+
+msgid "Boarding %d s"
+msgstr ""
 
 msgid "Boarding… %.1f s"
 msgstr "चढ़ रहे हैं… %.1f s"
@@ -364,6 +373,9 @@ msgstr "बाहर — %d में वापस"
 
 msgid "ELIMINATED%s"
 msgstr "बाहर हो गए%s"
+
+msgid "ENEMY"
+msgstr ""
 
 msgid "ENTER THE NIGHT"
 msgstr ""
@@ -593,10 +605,85 @@ msgstr "%s बनाएँ"
 msgid "Match history"
 msgstr "मैच इतिहास"
 
+msgid "Match the first symbol on the page to the same symbol on the manifest."
+msgstr ""
+
 msgid "Matches together"
 msgstr "साथ में मैच"
 
+msgid "Meera grabs your jacket and hauls you over the rail."
+msgstr ""
+
+msgid "Meera's down. Hold REVIVE next to her."
+msgstr ""
+
+msgid "Meera: \"%s. At %s. That's a start.\""
+msgstr ""
+
+msgid "Meera: \"%s. Somewhere in this maze.\""
+msgstr ""
+
+msgid "Meera: \"%s. You saw it too, didn't you?\""
+msgstr ""
+
+msgid "Meera: \"And I still don't know who stopped that clock.\""
+msgstr ""
+
+msgid "Meera: \"Careful. Water's full of worse things than me.\""
+msgstr ""
+
+msgid "Meera: \"Clear. Find the container.\""
+msgstr ""
+
+msgid "Meera: \"Container %s. It's in the yard. Move.\""
+msgstr ""
+
+msgid "Meera: \"Extraction at the old jetty. Last boat. GO.\""
+msgstr ""
+
 msgid "Meera: \"Get up. Now.\""
+msgstr ""
+
+msgid "Meera: \"Give it here. Took you long enough.\""
+msgstr ""
+
+msgid "Meera: \"Got it? Hold on to it. Uploading. They can see you now.\""
+msgstr ""
+
+msgid "Meera: \"Here, another one. Make it count.\""
+msgstr ""
+
+msgid "Meera: \"Okay. Okay. You're not useless.\""
+msgstr ""
+
+msgid "Meera: \"On it.\""
+msgstr ""
+
+msgid "Meera: \"Open ground. Smoke it, then cross.\""
+msgstr ""
+
+msgid "Meera: \"So you're the one they're scared of. Hm. Not impressed yet.\""
+msgstr ""
+
+msgid "Meera: \"Thanks for nothing.\""
+msgstr ""
+
+msgid "Meera: \"They're falling back. Go, go!\""
+msgstr ""
+
+msgid "Meera: \"Two on the road. I've marked them.\""
+msgstr ""
+
+msgid "Meera: \"Upload done. They've lost you.\""
+msgstr ""
+
+msgid "Meera: \"Wrong side, genius.\""
+msgstr ""
+
+msgid "Meera: \"You did okay. Tomorrow night they'll know your name.\""
+msgstr ""
+
+msgid "Meera: \"You're bleeding. Medkit. Now.\""
 msgstr ""
 
 msgid "Memory Book"
@@ -725,6 +812,9 @@ msgstr "पुराने मैच"
 msgid "On a date with %s"
 msgstr "%s के साथ डेट पर"
 
+msgid "On their map %d s · uploading %d%%"
+msgstr ""
+
 msgid "Only real players are shown — bots aren't."
 msgstr "सिर्फ़ असली खिलाड़ी दिखते हैं — बॉट नहीं।"
 
@@ -757,6 +847,9 @@ msgstr ""
 
 msgid "Owned ✓"
 msgstr "आपके पास है ✓"
+
+msgid "PING"
+msgstr ""
 
 msgid "PLAY"
 msgstr "खेलें"
@@ -929,6 +1022,9 @@ msgstr "बिना नाम के इस्तेमाल के आँक�
 msgid "Share my number"
 msgstr "मेरा नंबर शेयर करें"
 
+msgid "Shipping manifest, painted on the container door"
+msgstr ""
+
 msgid "Show more"
 msgstr "और दिखाएँ"
 
@@ -942,6 +1038,9 @@ msgid "Sign"
 msgstr ""
 
 msgid "Sign with your finger on the line:"
+msgstr ""
+
+msgid "Sirens down the road. They scatter."
 msgstr ""
 
 msgid "Skip"
@@ -1022,6 +1121,9 @@ msgstr "धन्यवाद — हमारी टीम आपकी रि�
 msgid "That name isn't allowed. Pick another one."
 msgstr ""
 
+msgid "The boat slides out. Behind you, Kalapur goes quiet."
+msgstr ""
+
 msgid "The city only lives at night. Tonight, it's looking for you."
 msgstr ""
 
@@ -1083,6 +1185,9 @@ msgid "Today's challenges"
 msgstr "आज के चैलेंज"
 
 msgid "Too close. Keep low."
+msgstr ""
+
+msgid "Torn ledger page — the last line is in code"
 msgstr ""
 
 msgid "Trust & account"

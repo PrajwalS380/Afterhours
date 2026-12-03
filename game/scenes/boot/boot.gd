@@ -292,6 +292,8 @@ func _sign_in_and_load() -> void:
 			"has_look": has_look})       # the mirror and/or the wall, then the jacket (DR-004)
 	else:
 		_set_me(str(r.data.username))
+		if TutorialProgress.in_progress():   # the first night was cut short: carry on at the last checkpoint
+			get_tree().change_scene_to_file.call_deferred(TutorialProgress.next_scene())
 
 
 ## Under 18: the whole app stays closed (it's an 18+ product), with a clear, kind message.

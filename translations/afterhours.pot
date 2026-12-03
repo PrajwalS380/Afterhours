@@ -79,8 +79,16 @@ msgstr ""
 msgid "+%d coins. Come back tomorrow for more."
 msgstr ""
 
+#: game/tutorial/docks_night.gd
+msgid "3:50. The power dies, block by block."
+msgstr ""
+
 #: game/tutorial/lane_garage.gd
 msgid "A whistle. Hide behind the cart!"
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "A woman by the bollard, hood up, a cut over one eyebrow."
 msgstr ""
 
 #: game/scenes/boot/lobby_backdrop.gd game/scenes/intro/intro.gd
@@ -219,6 +227,10 @@ msgstr ""
 msgid "Block %s?"
 msgstr ""
 
+#: game/tutorial/docks_night.gd
+msgid "Boarding %d s"
+msgstr ""
+
 #: game/modes/last_call/last_call.gd
 msgid "Boarding… %.1f s"
 msgstr ""
@@ -343,7 +355,7 @@ msgstr ""
 msgid "Connecting to LAST CALL…"
 msgstr ""
 
-#: game/ui/social/age_gate.gd game/ui/social/consent_screen.gd
+#: game/tutorial/docks_night.gd game/ui/social/age_gate.gd game/ui/social/consent_screen.gd
 msgid "Continue"
 msgstr ""
 
@@ -481,6 +493,10 @@ msgstr ""
 
 #: game/modes/last_call/last_call.gd
 msgid "ELIMINATED%s"
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "ENEMY"
 msgstr ""
 
 #: game/scenes/intro/intro.gd
@@ -787,12 +803,112 @@ msgstr ""
 msgid "Match history"
 msgstr ""
 
+#: game/tutorial/ledger_decode.gd
+msgid "Match the first symbol on the page to the same symbol on the manifest."
+msgstr ""
+
 #: game/ui/social/memory_book_screen.gd
 msgid "Matches together"
 msgstr ""
 
-#: game/tutorial/lane_garage.gd
+#: game/tutorial/docks_night.gd
+msgid "Meera grabs your jacket and hauls you over the rail."
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera's down. Hold REVIVE next to her."
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"%s. At %s. That's a start.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"%s. Somewhere in this maze.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"%s. You saw it too, didn't you?\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"And I still don't know who stopped that clock.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"Careful. Water's full of worse things than me.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"Clear. Find the container.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"Container %s. It's in the yard. Move.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"Extraction at the old jetty. Last boat. GO.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd game/tutorial/lane_garage.gd
 msgid "Meera: \"Get up. Now.\""
+msgstr ""
+
+#: game/tutorial/ledger_decode.gd
+msgid "Meera: \"Give it here. Took you long enough.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"Got it? Hold on to it. Uploading. They can see you now.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"Here, another one. Make it count.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"Okay. Okay. You're not useless.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"On it.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"Open ground. Smoke it, then cross.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"So you're the one they're scared of. Hm. Not impressed yet.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"Thanks for nothing.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"They're falling back. Go, go!\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"Two on the road. I've marked them.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"Upload done. They've lost you.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"Wrong side, genius.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"You did okay. Tomorrow night they'll know your name.\""
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Meera: \"You're bleeding. Medkit. Now.\""
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd game/ui/social/player_card.gd
@@ -963,6 +1079,10 @@ msgstr ""
 msgid "On a date with %s"
 msgstr ""
 
+#: game/tutorial/docks_night.gd
+msgid "On their map %d s · uploading %d%%"
+msgstr ""
+
 #: game/ui/social/after_match_screen.gd
 msgid "Only real players are shown — bots aren't."
 msgstr ""
@@ -1005,6 +1125,10 @@ msgstr ""
 
 #: game/ui/social/store_screen.gd
 msgid "Owned ✓"
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "PING"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1235,6 +1359,10 @@ msgstr ""
 msgid "Share my number"
 msgstr ""
 
+#: game/tutorial/ledger_decode.gd
+msgid "Shipping manifest, painted on the container door"
+msgstr ""
+
 #: game/ui/social/discovery_screen.gd
 msgid "Show more"
 msgstr ""
@@ -1253,6 +1381,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Sign with your finger on the line:"
+msgstr ""
+
+#: game/tutorial/docks_night.gd
+msgid "Sirens down the road. They scatter."
 msgstr ""
 
 #: game/scenes/boot/boot.gd game/scenes/intro/intro.gd game/ui/tutorial_guide.gd
@@ -1359,6 +1491,10 @@ msgstr ""
 msgid "That name isn't allowed. Pick another one."
 msgstr ""
 
+#: game/tutorial/docks_night.gd
+msgid "The boat slides out. Behind you, Kalapur goes quiet."
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "The city only lives at night. Tonight, it's looking for you."
 msgstr ""
@@ -1441,6 +1577,10 @@ msgstr ""
 
 #: game/tutorial/lane_garage.gd
 msgid "Too close. Keep low."
+msgstr ""
+
+#: game/tutorial/ledger_decode.gd
+msgid "Torn ledger page — the last line is in code"
 msgstr ""
 
 #: game/ui/social/account_screen.gd

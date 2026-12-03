@@ -109,11 +109,12 @@ static func environment(weather := "heavy rain", profile: Dictionary = {}) -> En
 	return env
 
 
-static func set_sky(env: Environment, glow: float, flash: float) -> void:
+static func set_sky(env: Environment, glow: float, flash: float, dawn := 0.0) -> void:
 	if env and env.sky and env.sky.sky_material is ShaderMaterial:
 		var m := env.sky.sky_material as ShaderMaterial
 		m.set_shader_parameter("glow", glow)
 		m.set_shader_parameter("flash", flash)
+		m.set_shader_parameter("dawn", dawn)
 
 
 static func wet_road(puddle_level := 0.5) -> ShaderMaterial:

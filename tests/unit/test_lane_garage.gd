@@ -171,7 +171,7 @@ func test_checkpoints_are_reported_and_resume_at_the_garage() -> void:
 	again.stage = LaneGarage.Beat.CLEAR
 	again.finish()
 	assert_true(TutorialProgress.has("garage_done"))
-	assert_eq(EnterNight.next_scene(), EnterNight.LOBBY, "done once: the lobby from now on")
+	assert_eq(EnterNight.next_scene(), TutorialProgress.DOCKS, "the garage done: the night carries on at the docks")
 	_done(again)
 
 
