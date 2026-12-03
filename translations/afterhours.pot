@@ -59,6 +59,14 @@ msgstr ""
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
 msgstr ""
 
+#: game/ui/results_screen.gd
+msgid "%s · %d clue(s) · %s"
+msgstr ""
+
+#: game/ui/results_screen.gd
+msgid "%s · nothing got out tonight · %s"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "%s · secured by %s"
 msgstr ""
@@ -77,6 +85,10 @@ msgstr ""
 
 #: game/ui/social/store_screen.gd
 msgid "+%d coins. Come back tomorrow for more."
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "3:17 AM. A ledger, a container, a boat at dawn. Meera was there."
 msgstr ""
 
 #: game/tutorial/docks_night.gd
@@ -191,6 +203,10 @@ msgstr ""
 msgid "Art corner →"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Ask Meera for a tip"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "Ask to swap numbers"
 msgstr ""
@@ -201,6 +217,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "Back"
+msgstr ""
+
+#: game/hideout/hideout_room.gd
+msgid "Back inside"
 msgstr ""
 
 #: game/scenes/art_corner/art_corner.gd game/scenes/look_test/look_test.gd
@@ -251,8 +271,16 @@ msgstr ""
 msgid "Buy · %d"
 msgstr ""
 
+#: game/hideout/hideout_room.gd
+msgid "CHAI"
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "CHAI 24×7"
+msgstr ""
+
+#: game/hideout/hideout_room.gd
+msgid "Calendar · events"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd
@@ -267,8 +295,16 @@ msgstr ""
 msgid "Challenges"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Change my life"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Change username"
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "Change your face at the wardrobe whenever you like. It's free."
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
@@ -285,6 +321,10 @@ msgstr ""
 
 #: game/ui/social/events_screen.gd
 msgid "Claimed: "
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "Classic menu (instead of the hideout room)"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -379,7 +419,7 @@ msgstr ""
 msgid "Create crew"
 msgstr ""
 
-#: game/ui/social/connections_screen.gd game/ui/social/crew_screen.gd
+#: game/hideout/hideout_life.gd game/ui/social/connections_screen.gd game/ui/social/crew_screen.gd
 msgid "Crew"
 msgstr ""
 
@@ -389,6 +429,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "Crew name"
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "Criminal path: jobs, crews, heists."
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -473,6 +517,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Done"
+msgstr ""
+
+#: game/hideout/hideout_room.gd
+msgid "Door · go out"
 msgstr ""
 
 #: game/onboarding/flip_wheel.gd
@@ -571,6 +619,22 @@ msgstr ""
 msgid "G1 tests: look test + art corner"
 msgstr ""
 
+#: game/hideout/hideout_life.gd
+msgid "Get the clue out and log it as evidence."
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "Get the clue out and photograph it for the paper."
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "Get the clue out and sell it to the fixer."
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Go out"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "Going further needs both of you. Stepping back is instant, and they aren't told."
 msgstr ""
@@ -623,12 +687,20 @@ msgstr ""
 msgid "I understand my number can't be taken back once shared."
 msgstr ""
 
+#: game/hideout/hideout_life.gd
+msgid "If someone makes the night worse, block them. You'll never be matched again."
+msgstr ""
+
 #: game/ui/social/after_match_screen.gd
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr ""
 
 #: game/scenes/intro/intro.gd
 msgid "Incoming call…"
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "Inspector Pawar"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -759,6 +831,10 @@ msgstr ""
 msgid "Loading…"
 msgstr ""
 
+#: game/hideout/hideout_life.gd
+msgid "Logged as evidence"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Look"
 msgstr ""
@@ -809,6 +885,10 @@ msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
 msgid "Matches together"
+msgstr ""
+
+#: game/hideout/hideout_room.gd
+msgid "Meera"
 msgstr ""
 
 #: game/tutorial/docks_night.gd
@@ -911,7 +991,11 @@ msgstr ""
 msgid "Meera: \"You're bleeding. Medkit. Now.\""
 msgstr ""
 
-#: game/ui/social/memory_book_screen.gd game/ui/social/player_card.gd
+#: game/scenes/boot/boot.gd
+msgid "Memories with other people live on their cards in People."
+msgstr ""
+
+#: game/scenes/boot/boot.gd game/ui/social/memory_book_screen.gd game/ui/social/player_card.gd
 msgid "Memory Book"
 msgstr ""
 
@@ -979,6 +1063,10 @@ msgstr ""
 msgid "NOV"
 msgstr ""
 
+#: game/hideout/hideout_life.gd
+msgid "Need a shooter for a dock job. You in?"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr ""
@@ -997,6 +1085,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "No"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "No Clue Hunts for you yet tonight."
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -1031,6 +1123,10 @@ msgstr ""
 msgid "No recent matches as teammates."
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "No signal: messages, people and crews need the server."
+msgstr ""
+
 #: game/ui/social/crew_screen.gd game/ui/social/dates_screen.gd game/ui/social/party_screen.gd
 msgid "No thanks"
 msgstr ""
@@ -1061,6 +1157,10 @@ msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
 msgid "Nothing waiting."
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Nothing yet. Nights you live through end up here."
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -1123,6 +1223,10 @@ msgstr ""
 msgid "Out the back. The docks."
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Out there tonight: sign in to see the city's results."
+msgstr ""
+
 #: game/ui/social/store_screen.gd
 msgid "Owned ✓"
 msgstr ""
@@ -1151,8 +1255,16 @@ msgstr ""
 msgid "People open to meet"
 msgstr ""
 
+#: game/hideout/hideout_room.gd game/scenes/boot/boot.gd
+msgid "Phone"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "Phone numbers"
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "Photographed for the front page"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -1193,6 +1305,14 @@ msgstr ""
 
 #: game/ui/social/consent_screen.gd
 msgid "Please agree to continue."
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "Police"
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "Police path: patrols, evidence, arrests."
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1273,6 +1393,14 @@ msgstr ""
 
 #: game/ui/social/report_dialog.gd
 msgid "Report %s"
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "Reporter"
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "Reporter path: stories, sources, the front page."
 msgstr ""
 
 #: game/data/legal_texts.gd
@@ -1391,6 +1519,14 @@ msgstr ""
 msgid "Skip"
 msgstr ""
 
+#: game/hideout/hideout_life.gd
+msgid "Smoke before you cross open ground. Every time."
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "Sold to the fixer"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Solved"
 msgstr ""
@@ -1407,6 +1543,10 @@ msgstr ""
 msgid "Someone already has that name. Try one of these:"
 msgstr ""
 
+#: game/hideout/hideout_life.gd
+msgid "Someone's covering up the Mehra story. Help me prove it."
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr ""
@@ -1421,6 +1561,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Start tutorial"
+msgstr ""
+
+#: game/hideout/hideout_room.gd
+msgid "Stash box"
 msgstr ""
 
 #: game/ui/tutorial_guide.gd
@@ -1463,6 +1607,10 @@ msgstr ""
 msgid "Swipe to answer  →"
 msgstr ""
 
+#: game/hideout/hideout_life.gd
+msgid "Tap the door when you're ready. One job a night is enough to matter."
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Tap the first card."
 msgstr ""
@@ -1495,8 +1643,24 @@ msgstr ""
 msgid "The boat slides out. Behind you, Kalapur goes quiet."
 msgstr ""
 
+#: game/hideout/hideout_life.gd
+msgid "The city is awake · LAST CALL in %dh %02dm"
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "The city only lives at night. Tonight, it's looking for you."
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "The city sleeps · wakes at 8:00 PM, in %dh %02dm"
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "The crew fixer"
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "The evidence board keeps your clues. Lines between cards are how cases get solved."
 msgstr ""
 
 #: game/tutorial/lane_garage.gd
@@ -1511,8 +1675,16 @@ msgstr ""
 msgid "The match starts when you're both ready."
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "The night it started"
+msgstr ""
+
 #: game/ui/social/dates_screen.gd
 msgid "The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed."
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "The window shows what happened out there tonight."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -1555,6 +1727,10 @@ msgstr ""
 msgid "Three papers and a pen. Read them, tick them, sign."
 msgstr ""
 
+#: game/hideout/hideout_room.gd
+msgid "Three people in the lane want you. Who do you go with?"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Tick \"I agree\" on each paper first."
 msgstr ""
@@ -1573,6 +1749,14 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Today's challenges"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Tonight"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Tonight's job (%s): %s"
 msgstr ""
 
 #: game/tutorial/lane_garage.gd
@@ -1687,6 +1871,10 @@ msgstr ""
 msgid "Waiting for your partner to join…"
 msgstr ""
 
+#: game/hideout/hideout_room.gd
+msgid "Wardrobe"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Warn"
 msgstr ""
@@ -1701,6 +1889,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "We'll check your name when you're online."
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "We're short-staffed. Bring me evidence, not bodies."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -1733,6 +1925,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Why should we take another look?"
+msgstr ""
+
+#: game/hideout/hideout_room.gd
+msgid "Window · tonight"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -1819,12 +2015,20 @@ msgstr ""
 msgid "Your first name"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Your life: %s · %s"
+msgstr ""
+
 #: game/ui/social/avatar_creator.gd
 msgid "Your look"
 msgstr ""
 
 #: game/ui/social/party_screen.gd
 msgid "Your party"
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "Your phone has everyone you've met. Wave back, it's how crews start."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -1849,6 +2053,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Your trust, account notices and your data"
+msgstr ""
+
+#: game/hideout/hideout_life.gd
+msgid "Zoya, with a camera"
 msgstr ""
 
 #: game/ui/social/match_history_screen.gd

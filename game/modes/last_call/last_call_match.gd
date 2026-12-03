@@ -74,6 +74,8 @@ func _spawn_teams() -> void:
 			var mate_index := team * LastCallConfig.TEAM_SIZE + (1 - seat)
 			var body_name: String = human_seats[index] if human else "%s (%sbot)" % [BOT_NAMES[n % BOT_NAMES.size()],
 				"partner " if human_seats.has(mate_index) else ""]
+			if not human and human_seats.size() == 1 and human_seats.has(mate_index):
+				body_name = "Meera (partner bot)"   # DR-010: offline, your partner is the Meera you met on the first night
 			if not human:
 				n += 1
 			_spawn_body(body_name, team, insertions[team] + Vector3(seat * 2.0 - 1.0, 0, 0))

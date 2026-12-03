@@ -248,7 +248,8 @@ func _process(delta: float) -> void:
 		if online and client:   # phones don't simulate pickups: the server tells us (my duo only)
 			mine = int(client.team_clues.get(client.seat, 0))
 			mate = int(client.team_clues.get(client.seat ^ 1, 0))
-		_clue_label.text = ClueHuntRules.hud_text(mine, mate, (rules as ClueHuntRules).revealed(player.team) if not online
+		var twist := HideoutLife.twist(HideoutLife.life())   # DR-010 AC6: the life changes the wording, not the fight
+		_clue_label.text = ("" if twist == "" else twist + "\n") + ClueHuntRules.hud_text(mine, mate, (rules as ClueHuntRules).revealed(player.team) if not online
 			else rules.alerts.any(func(a: Dictionary) -> bool: return a.get("kind", "") == "clue" and int(a.get("holder", -1)) in [player.shooter_id, partner.shooter_id if partner else -1]))
 	_banner_timer -= delta
 	if _banner_timer <= 0.0:

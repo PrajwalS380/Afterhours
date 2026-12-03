@@ -66,7 +66,10 @@ const MODES := [
 var _mode := "bots"
 var _play_button: Button
 var _mode_label: Label
-var backdrop: LobbyBackdrop
+var backdrop                         ## HideoutRoom (DR-010) or, with the classic menu on, LobbyBackdrop
+var hideout: HideoutRoom             ## null with the classic menu
+var _play_box: Control
+var _top: Control
 
 
 ## The lobby (HUB-001): a rooftop at night with your avatar, a big Play button with the chosen mode,
@@ -77,7 +80,13 @@ func _build_ui() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop = LobbyBackdrop.new()
+	if classic_menu():
+		backdrop = LobbyBackdrop.new()
+	else:
+		hideout = HideoutRoom.new()
+		hideout.object_tapped.connect(_on_hideout_object)
+		hideout.life_picked.connect(_on_life_picked)
+		backdrop = hideout
 	add_child(backdrop)
 
 	var brand := VBoxContainer.new()
@@ -107,6 +116,7 @@ func _build_ui() -> void:
 	play_box.alignment = BoxContainer.ALIGNMENT_END
 	play_box.add_theme_constant_override("separation", 8)
 	add_child(play_box)
+	_play_box = play_box
 	_play_button = Button.new()
 	_play_button.text = UiKit.t("PLAY")
 	_play_button.custom_minimum_size = Vector2(0, 104)
@@ -205,6 +215,12 @@ func _build_ui() -> void:
 	look_button.pressed.connect(_open_avatar_creator)
 	top.add_child(look_button)
 	top.add_child(_me_button)
+	_top = top
+	if hideout:   # the room is the menu: the flat buttons only come back with the classic menu (AC2)
+		play_box.visible = false
+		top.visible = false
+		more.visible = false
+		_show_tip.call_deferred()
 
 
 ## Android back on the start menu: a second press within 2 s closes the app (no accidental exits).
@@ -703,3 +719,185 @@ func _refresh_status() -> void:
 	]
 	if NetService.latency_ms >= 0:
 		_status_label.text += " · ping %d ms" % NetService.latency_ms
+
+
+# ---------------------------------------------------------------- the hideout (DR-010): the room is the menu
+
+static func classic_menu() -> bool:
+	return bool(Settings.get_value("accessibility", "classic_menu"))
+
+
+## Every object opens an existing screen; inside, the feature is on the first row (≤ 2 taps, AC1).
+func _on_hideout_object(id: String) -> void:
+	match id:
+		"phone": open_phone()
+		"wardrobe": _open_avatar_creator()
+		"window": open_window()
+		"stash": open_store()
+		"calendar": open_events()
+		"door": open_door()
+
+
+## The phone on the bed: messages, people, crew, the Memory Book, the evidence board, settings.
+func open_phone() -> Control:
+	var p := UiKit.page("Phone")
+	var body: VBoxContainer = p.body
+	var online := _username != ""
+	var rows := [
+		["Alerts", _open_alerts, true], ["People", _open_people, true], ["Party", open_party, true],
+		["Crew", func() -> void: _open_screen(CrewScreen.new()), true],
+		["Memory Book", open_memory_book, false],
+		["Evidence board", func() -> void:
+			var e := EvidenceBoardScreen.new()
+			e.case_id = str(Settings.get_value("profile", "last_case"))
+			_open_screen(e), true],
+		["Match history", func() -> void: _open_screen(MatchHistoryScreen.new()), true],
+		["Profile", _open_profile, true],
+		["Store", open_store, true],
+		["Settings", open_settings, false],
+		["More", open_more, false],
+	]
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	body.add_child(grid)
+	for r in rows:
+		var b := UiKit.button(r[0], 22)
+		b.name = "Phone_" + str(r[0]).replace(" ", "")
+		b.custom_minimum_size = Vector2(300, 84)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = bool(r[2]) and not online
+		var call_it: Callable = r[1]
+		b.pressed.connect(func() -> void: call_it.call())
+		grid.add_child(b)
+	if not online:
+		body.add_child(UiKit.label("No signal: messages, people and crews need the server.", 18, UiKit.MUTED))
+	body.add_child(UiKit.button("Ask Meera for a tip", 20, func() -> void:
+		_close_page()
+		_show_tip(true)))
+	(p.back as Button).pressed.connect(_close_page)
+	_show_page(p.root)
+	return p.root
+
+
+func _open_screen(screen: Control) -> void:
+	screen.set("api", api)
+	_show_page(screen)
+	screen.connect("closed", _close_page)
+
+
+func open_settings() -> void:
+	var s := SettingsPanel.new()
+	_show_page(s)
+	s.closed.connect(_close_page)
+
+
+## My own Memory Book (DR-010 AC5): the first night once it's done, then the people I've met.
+func open_memory_book() -> Control:
+	var p := UiKit.page("Memory Book")
+	var body: VBoxContainer = p.body
+	if TutorialProgress.has("dawn"):
+		var card := UiKit.card()
+		var col := VBoxContainer.new()
+		card.add_child(col)
+		col.add_child(UiKit.label("The night it started", 24, UiKit.TEXT))
+		col.add_child(UiKit.label("3:17 AM. A ledger, a container, a boat at dawn. Meera was there.", 18, UiKit.MUTED))
+		body.add_child(card)
+	else:
+		body.add_child(UiKit.label("Nothing yet. Nights you live through end up here.", 19, UiKit.MUTED))
+	body.add_child(UiKit.label("Memories with other people live on their cards in People.", 18, UiKit.MUTED))
+	var people := UiKit.button("People", 20, func() -> void: _open_people())
+	people.disabled = _username == ""
+	body.add_child(people)
+	(p.back as Button).pressed.connect(_close_page)
+	_show_page(p.root)
+	return p.root
+
+
+## The window: is the city awake (Stage A fixed session), my life, and tonight's Clue Hunt results.
+func open_window() -> Control:
+	var p := UiKit.page("Tonight")
+	var body: VBoxContainer = p.body
+	var now := Time.get_time_dict_from_system()
+	var ses := HideoutLife.session(int(now.hour), int(now.minute))
+	body.add_child(UiKit.label(ses.text, 24, UiKit.OK if ses.open else UiKit.MUTED))
+	var life := HideoutLife.life()
+	if life != "":
+		var i := HideoutLife.info(life)
+		body.add_child(UiKit.label(UiKit.t("Your life: %s · %s") % [i.name, i.twist], 19, UiKit.TEXT))
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	body.add_child(list)
+	(p.back as Button).pressed.connect(_close_page)
+	_show_page(p.root)
+	if _username == "":
+		list.add_child(UiKit.label("Out there tonight: sign in to see the city's results.", 18, UiKit.MUTED))
+		return p.root
+	var r: Dictionary = await api.match_history()
+	if not is_instance_valid(list):
+		return p.root
+	var hunts: Array = []
+	if r.get("ok", false):
+		for m in (r.get("data", {}) as Dictionary).get("matches", []):
+			if str(m.get("mode", "")) == "clue_hunt":
+				hunts.append(m)
+	if hunts.is_empty():
+		list.add_child(UiKit.label("No Clue Hunts for you yet tonight.", 18, UiKit.MUTED))
+	for m in hunts.slice(0, 5):
+		list.add_child(UiKit.label(MatchHistoryScreen.summary(m), 18, UiKit.TEXT))
+	return p.root
+
+
+## The door: no life yet → the lane and the three job-givers (AC4); otherwise, go out on a job.
+func open_door() -> Control:
+	if HideoutLife.life() == "" and hideout:
+		hideout.show_lane()
+		return null
+	var p := UiKit.page("Go out")
+	var body: VBoxContainer = p.body
+	var life := HideoutLife.life()
+	if life != "":
+		body.add_child(UiKit.label(UiKit.t("Tonight's job (%s): %s") % [HideoutLife.info(life).name, HideoutLife.twist(life)], 20, UiKit.TEXT))
+	for m in MODES:
+		var id: String = m[0]
+		var b := UiKit.button("%s\n%s" % [m[1], m[2]], 20)
+		b.name = "Go_" + id
+		b.custom_minimum_size = Vector2(0, 92)
+		b.pressed.connect(func() -> void:
+			set_mode(id)
+			_close_page()
+			play())
+		body.add_child(b)
+	if hideout:
+		body.add_child(UiKit.button("Change my life", 19, func() -> void:
+			_close_page()
+			hideout.show_lane()))
+	(p.back as Button).pressed.connect(_close_page)
+	_show_page(p.root)
+	return p.root
+
+
+## A life was picked in the lane: the first job is a Clue Hunt (online when signed in, else against bots).
+func _on_life_picked(_id: String) -> void:
+	hideout.show_room()
+	var mode := first_job_mode(_username != "")
+	if mode != "":
+		Settings.set_value("profile", "first_job_done", true)
+		set_mode(mode)
+		play()
+
+
+## The first job after picking a life (AC4): a Clue Hunt, online when signed in. "" once it's been done.
+static func first_job_mode(signed_in: bool) -> String:
+	if bool(Settings.get_value("profile", "first_job_done")):
+		return ""
+	return "clue_hunt" if signed_in else "clue_hunt_bots"
+
+
+## Meera texts a tip on the phone (AC9): at most one per session in week 1, tapering, none after 2 weeks unless asked.
+func _show_tip(asked := false) -> void:
+	if hideout == null:
+		return
+	var text := HideoutLife.next_tip(int(Time.get_unix_time_from_system()), HideoutLife.this_session(), asked)
+	hideout.show_tip(text)

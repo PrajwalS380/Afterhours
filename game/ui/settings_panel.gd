@@ -93,6 +93,12 @@ func _ready() -> void:
 	calm.button_pressed = Settings.reduced_motion()
 	calm.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "reduced_motion", on))
 	box.add_child(calm)
+	var classic := CheckButton.new()      # DR-010 AC2: the same features as a plain list
+	classic.text = UiKit.t("Classic menu (instead of the hideout room)")
+	classic.add_theme_font_size_override("font_size", 22)
+	classic.button_pressed = bool(Settings.get_value("accessibility", "classic_menu"))
+	classic.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "classic_menu", on))
+	box.add_child(classic)
 
 	var lang_row := HBoxContainer.new()
 	lang_row.add_theme_constant_override("separation", 10)
