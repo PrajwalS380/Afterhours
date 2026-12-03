@@ -445,6 +445,21 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("weather_regions", rpcWeatherRegions);
   initializer.registerRpc("weather_now", rpcWeatherNow);
   initializer.registerRpc("weather_forecast", rpcWeatherForecast);
+  // DR-026: the Crossing (world/crossing.ts)
+  initializer.registerRpc("crossing_routes", rpcCrossingRoutes);
+  initializer.registerRpc("crossing_start", rpcCrossingStart);
+  initializer.registerRpc("crossing_state", rpcCrossingState);
+  initializer.registerRpc("crossing_move", rpcCrossingMove);
+  initializer.registerRpc("camp_build", rpcCampBuild);
+  initializer.registerRpc("camp_store", rpcCampStore);
+  initializer.registerRpc("camp_raid", rpcCampRaid);
+  initializer.registerRpc("crossing_can_hit", rpcCrossingCanHit);
+  initializer.registerRpc("convoy_create", rpcConvoyCreate);
+  initializer.registerRpc("convoy_join", rpcConvoyJoin);
+  initializer.registerRpc("convoy_leave", rpcConvoyLeave);
+  initializer.registerRpc("convoy_complete", rpcConvoyComplete);
+  initializer.registerRpc("convoy_abandon", rpcConvoyAbandon);
+  initializer.registerRpc("convoy_rate", rpcConvoyRate);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

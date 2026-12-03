@@ -13,6 +13,34 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-026 The Crossing: routes, camps, convoys, guides (Stage C server code, ₹0; built locally)
+- **Done** (PR #{n}): `server/src/world/crossing.ts`. DR-020's catalogue gets a "guide" life (XP for convoy
+  arrivals and rescues).
+  - Routes and camps: `crossing_routes`, `crossing_start`, `crossing_state`, `camp_build`, `camp_store`.
+  - Convoys: `convoy_create`, `convoy_join`, `convoy_leave`, `convoy_rate`, `convoy_abandon` (the guide or a server).
+  - Servers only: `crossing_move`, `camp_raid`, `crossing_can_hit`, `convoy_complete`.
+- **ACs:**
+  - AC1: the Crossing opens after the Drift (SYS-C1). Its routes (3–4, e.g. Glacier Route, Monastery Trail), stages
+    and camp sites (start, every second stage, the summit window) come from the World seed and are stored once.
+    Opening it sets `crossingStartedAt` (SYS-C4 eases storms after 5 days).
+  - AC2: each character's Crossing state (route, stage, last camp, carried, stash) is saved on every stage change
+    (servers, once per ref) and every camp action.
+  - AC3: crew camps (built by a leader or officer at a camp site) hold 30 items for members; public camps hold 5 per
+    player; you must be at the camp. Raids come only from servers and take stored items of crew camps only. The start
+    camp and the summit window can't be raided.
+  - AC4: a convoy has a guide (active life "guide"), 2–8 members, joins at the same route and stage, and never two
+    players where one blocked the other (the answer doesn't say why).
+  - AC5: the fee is escrowed at join and paid to the guide when a server reports arrival; leaving before departure
+    refunds. Ratings are 1–5 once per member after arrival; comments go through `safetyCheck` (strict, no contact
+    details).
+  - AC6: an offline character rests in camp: `crossing_can_hit` says no, and raids never touch what they carry.
+  - AC7: 3–7 days from the seed (checked over 300 seeds).
+  - Edge case: a guide who abandons → every fee is refunded and the guide gets a 1-star mark.
+- **Tests:** `server/test/world_crossing.test.js` (7).
+- **Decision proposed (Recommended):** D-196.
+- **For the Lead:** zone servers report stage changes, raids, convoy arrivals and ask `crossing_can_hit`. Climbing
+  (DR-025) and survival (DR-027) stay on the game side.
+
 ## 2026-12-03 — SYS-C4 Weather engine (Stage C server code, ₹0; built locally)
 - **Done** (PR #{n}): `server/src/world/weather.ts`.
   - RPCs: `weather_regions`, `weather_now` (players and match servers), `weather_forecast` (short / long).

@@ -38,6 +38,8 @@ function lifeCatalogueDefault(): any[] {
     life("medic", "Medic", [{ event: "revive", xp: 40, daily_cap: 800 }, { event: "heal", xp: 10, daily_cap: 300 }], ["field_kit", "stretcher", "trauma_bag", "clinic"]),
     life("driver", "Driver", [{ event: "delivery", xp: 60, daily_cap: 600 }, { event: "escape", xp: 80, daily_cap: 480 }], ["van_keys", "armoured_door", "fast_plates", "convoy_lead"]),
     life("detective", "Detective", [{ event: "clue_secured", xp: 60, daily_cap: 600 }, { event: "case_solved", xp: 200, daily_cap: 800 }], ["magnifier", "lab_access", "informant", "chief_desk"]),
+    // DR-026: guides lead convoys over the Crossing.
+    life("guide", "Guide", [{ event: "convoy_arrival", xp: 150, daily_cap: 600 }, { event: "rescue", xp: 60, daily_cap: 300 }], ["rope_kit", "map_case", "camp_kit", "summit_banner"]),
   ];
 }
 
