@@ -441,6 +441,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("drift_recap", rpcDriftRecap);
   initializer.registerRpc("drift_dry_run", rpcDriftDryRun);
   initializer.registerRpc("drift_pause", rpcDriftPause);
+  // SYS-C4: the weather engine (world/weather.ts)
+  initializer.registerRpc("weather_regions", rpcWeatherRegions);
+  initializer.registerRpc("weather_now", rpcWeatherNow);
+  initializer.registerRpc("weather_forecast", rpcWeatherForecast);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
