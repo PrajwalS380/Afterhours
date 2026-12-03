@@ -13,6 +13,37 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-032 Elections and bounded powers (Stage C server code, ₹0; built locally)
+- **Done** (PR #{n}): `server/src/world/elections.ts`.
+  - RPCs: `election_status`, `election_nominate`, `campaign_post`, `campaign_report`, `vote_cast`, `official_action`,
+    `recall_petition`, `recall_vote`, and `election_extend` (admins).
+  - The World tick runs cycles, counts, results, deputies and recalls for Kalapur, and Al Sahra after the Drift.
+- **How it works:** each island elects a Mayor and a Police Commissioner every 28 days: nominations (7 days),
+  campaign (7), a 24-hour vote (admins can extend it), the count, then the results apply at the next night's start.
+- **ACs:**
+  - AC1: candidates need Trust Level 3, reputation 50, no ban, and a character on that island. Checked at nomination
+    and again at the count, where votes for an ineligible candidate are void.
+  - AC2: ballots are a server-only record (moderators can audit); players see counts only, and a test checks no
+    voter id appears.
+  - AC3: at the count, votes from accounts sharing a phone count once.
+  - AC4: a fixed menu of bounded settings. Mayor: crew tax 0–10 %, toll 0–15 % (also sets DR-030's pass tax),
+    curfew on up to 2 districts, rebuild priority. Commissioner: patrol focus, bounty budget 0–20,000, response time
+    ±1 min. Nothing bans, mutes or reads private data.
+  - AC5: every official action is a public World event.
+  - AC6: a petition by 20 % of the last vote's voters starts a 24-hour recall vote; a majority removes the official
+    and the deputy (the runner-up) takes over.
+  - AC7: results are written in one step at the next night's start.
+  - AC8: campaign posters (80 characters) and speeches (400) go through `safetyCheck` strict (no contact details).
+    3 reports remove an item, and moderators get a report (`source: "campaign"`).
+  - AC9: a word list blocks real parties, politicians, religions, castes and places of worship; reports and
+    moderators catch the rest.
+  - Edge cases: a tie → a runoff the next night between the tied candidates. An official not seen for 7 days is
+    replaced by the deputy. Election-night trouble → `election_extend`.
+- **Tests:** `server/test/world_elections.test.js` (7).
+- **Decision proposed (Recommended):** D-199.
+- **Question:** the real-world politics word list is a starting list (Indian national parties, leaders, religions,
+  castes). The owner may want it longer or regional; it's one constant in `elections.ts`.
+
 ## 2026-12-03 — DR-030 Carry-over and caravans (Stage C server code, ₹0; built locally)
 - **Done** (PR #{n}):
   - Carry-over is in `world/crossing.ts` (`island_arrive`, servers only, at the descent).

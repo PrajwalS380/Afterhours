@@ -477,6 +477,16 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("caravan_unload", rpcCaravanUnload);
   initializer.registerRpc("goods_sell", rpcGoodsSell);
   initializer.registerRpc("treasury_set", rpcTreasurySet);
+  // DR-032: elections and bounded powers (world/elections.ts)
+  initializer.registerRpc("election_status", rpcElectionStatus);
+  initializer.registerRpc("election_nominate", rpcElectionNominate);
+  initializer.registerRpc("campaign_post", rpcCampaignPost);
+  initializer.registerRpc("campaign_report", rpcCampaignReport);
+  initializer.registerRpc("vote_cast", rpcVoteCast);
+  initializer.registerRpc("official_action", rpcOfficialAction);
+  initializer.registerRpc("recall_petition", rpcRecallPetition);
+  initializer.registerRpc("recall_vote", rpcRecallVote);
+  initializer.registerRpc("election_extend", rpcElectionExtend);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
