@@ -9,7 +9,9 @@ signal closed
 const POLL_S := 2.5
 ## Server emote ids → words on the buttons (the font can't show emoji).
 const EMOTE_LABELS := {"gg": "GG", "wave": "Wave", "clap": "Clap", "laugh": "Haha", "fire": "On fire", "thanks": "Thanks",
-	"salute": "Salute", "nice_save": "Nice save", "rematch": "Rematch?"}
+	"salute": "Salute", "nice_save": "Nice save", "rematch": "Rematch?", "toast": "Toast", "high_five": "High five"}
+## CON-002: these need a person and only happen when that person accepts.
+const PAIRED := ["toast", "high_five"]
 
 var api = SocialApi.new()
 var match_id := ""
@@ -70,10 +72,14 @@ static func reaction_lines(rm: Dictionary, me: String, limit := 6) -> Array:
 	var list: Array = rm.get("reactions", [])
 	for i in range(list.size() - 1, -1, -1):
 		var r: Dictionary = list[i]
+		var waiting: bool = r.get("pending", false) == true
+		if waiting and str(r.get("to", "")) == me:
+			continue                       # shown in "Waiting for you" with an Accept button
 		var who := "You" if str(r.get("from", "")) == me else str(names.get(str(r.get("from", "")), "Someone"))
 		var to := str(r.get("to", ""))
 		var target := "" if to == "" else (" to you" if to == me else " to " + str(names.get(to, "someone")))
-		out.append("%s%s: %s" % [who, target, str(EMOTE_LABELS.get(str(r.get("emote", "")), str(r.get("emote", ""))))])
+		var line := "%s%s: %s" % [who, target, str(EMOTE_LABELS.get(str(r.get("emote", "")), str(r.get("emote", ""))))]
+		out.append(line + (UiKit.t(" (waiting for them to accept)") if waiting else ""))
 		if out.size() >= limit:
 			break
 	return out
@@ -94,8 +100,22 @@ func _render() -> void:
 	_body.add_child(bar)
 	for e in room.get("emotes", EMOTE_LABELS.keys()):
 		var emote := str(e)
+		if PAIRED.has(emote):
+			continue                       # sent to one person from their card
 		bar.add_child(_small(str(EMOTE_LABELS.get(emote, emote)), func() -> void: await react(emote, "")))
 	var me := BackendService.user_id
+	var offers := offers_for(room, me)
+	if not offers.is_empty():
+		_body.add_child(UiKit.section("Waiting for you"))
+		for o in offers:
+			var rid := str(o.reaction_id)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			var l := UiKit.label(o.text, 18, UiKit.TEXT)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(l)
+			row.add_child(_small("Accept", func() -> void: await accept(rid)))
+			_body.add_child(row)
 	var lines := reaction_lines(room, me)
 	for line in lines:
 		_body.add_child(UiKit.label(line, 18, UiKit.TEXT))
@@ -121,6 +141,10 @@ func _person(uid: String, name: String) -> Control:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(l)
 	top.add_child(_small("Wave", func() -> void: await react("wave", uid)))
+	if room.get("emotes", PAIRED).has("toast"):
+		top.add_child(_small("Toast", func() -> void: await react("toast", uid)))
+	if room.get("emotes", PAIRED).has("high_five"):
+		top.add_child(_small("High five", func() -> void: await react("high_five", uid)))
 	top.add_child(_small("Connect", func() -> void: await connect_to(uid)))
 	var tags := HBoxContainer.new()
 	tags.add_theme_constant_override("separation", 6)
@@ -145,6 +169,28 @@ func _small(text: String, action: Callable) -> Button:
 
 func react(emote: String, to: String) -> void:
 	var r: Dictionary = await api.afterparty_react(match_id, emote, to)
+	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+		return
+	await reload()
+
+
+## CON-002: paired emotes sent to me that are still waiting: [{reaction_id, text}] ("Nova offers you a High five").
+static func offers_for(rm: Dictionary, me: String) -> Array:
+	var names := {}
+	for m in rm.get("members", []):
+		names[str(m.get("user_id", ""))] = str(m.get("username", "?"))
+	var out := []
+	for r in rm.get("reactions", []):
+		if r.get("pending", false) == true and str(r.get("to", "")) == me and str(r.get("reaction_id", "")) != "":
+			var emote := str(r.get("emote", ""))
+			out.append({"reaction_id": str(r.reaction_id), "text": UiKit.t("%s offers you a %s") % [
+				str(names.get(str(r.get("from", "")), "Someone")), str(EMOTE_LABELS.get(emote, emote))]})
+	return out
+
+
+func accept(reaction_id: String) -> void:
+	var r: Dictionary = await api.afterparty_accept(match_id, reaction_id)
 	if not r.ok:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		return

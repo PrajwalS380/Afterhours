@@ -7,6 +7,10 @@ msgstr ""
 msgid "   ·   %d clue(s) secured"
 msgstr ""
 
+#: game/ui/social/afterparty_screen.gd
+msgid " (waiting for them to accept)"
+msgstr ""
+
 #: game/modes/clue_hunt/clue_hunt_rules.gd
 msgid " · get out to secure them"
 msgstr ""
@@ -49,6 +53,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "%s asked to swap numbers."
+msgstr ""
+
+#: game/ui/social/afterparty_screen.gd
+msgid "%s offers you a %s"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -1237,6 +1245,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "Waiting for them…"
+msgstr ""
+
+#: game/ui/social/afterparty_screen.gd
+msgid "Waiting for you"
 msgstr ""
 
 #: game/ui/social/party_screen.gd

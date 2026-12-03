@@ -8,6 +8,9 @@ msgstr ""
 msgid "   ·   %d clue(s) secured"
 msgstr ""
 
+msgid " (waiting for them to accept)"
+msgstr ""
+
 msgid " · get out to secure them"
 msgstr ""
 
@@ -40,6 +43,9 @@ msgstr ""
 
 msgid "%s asked to swap numbers."
 msgstr "%s नंबर बदलना चाहते हैं।"
+
+msgid "%s offers you a %s"
+msgstr ""
 
 msgid "%s wants to accuse:"
 msgstr ""
@@ -931,6 +937,9 @@ msgstr "मैच रिपोर्ट का इंतज़ार…"
 
 msgid "Waiting for them…"
 msgstr "उनका इंतज़ार…"
+
+msgid "Waiting for you"
+msgstr ""
 
 msgid "Waiting for your partner to join…"
 msgstr "पार्टनर के जुड़ने का इंतज़ार…"
