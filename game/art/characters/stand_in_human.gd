@@ -38,6 +38,8 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var build := "regular"           ## slim | regular | broad (looks only: hitboxes never change)
 
 var driven := false
+var emote := ""                           ## AVA-009: playing now ("" = none); see Emotes
+var _emote_t := 0.0
 var pose: Pose = Pose.STAND
 var armed := false
 var aim_pitch := 0.0
@@ -280,6 +282,16 @@ func _pose(delta: float) -> void:
 			t.shoulder_r = 0.4 + s * 0.3
 			t.elbow_l = 1.2
 			t.elbow_r = 0.6
+	# AVA-009: an emote overrides the joints it moves; walking off, crouching, aiming or going down stops it.
+	if emote != "":
+		_emote_t += delta
+		var length: float = Emotes.LENGTH.get(emote, 2.0)
+		if _speed > 0.6 or pose != Pose.STAND or arm_aim or (length > 0.0 and _emote_t > length):
+			emote = ""
+		else:
+			var e := Emotes.pose(emote, _emote_t)
+			for key in e:
+				t[key] = e[key]
 	if arm_aim:
 		var lean: float = t.hips_x + t.torso_x
 		var up := clampf(aim_pitch, -1.2, 1.2) - lean   # keep the gun on the aim whatever the body does
@@ -305,6 +317,15 @@ func _pose(delta: float) -> void:
 	for j in LIMB_JOINTS:
 		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], 0, 0)))
 	_skel.set_bone_pose_rotation(_bone.gun, Quaternion.from_euler(Vector3(_cur.gun_x, 0, 0)))
+
+
+## AVA-009: starts an emote (unknown ones are ignored). Returns true if it started.
+func play_emote(id: String, downed_player_near := false) -> bool:
+	if not Emotes.allowed(id, downed_player_near) or pose != Pose.STAND:
+		return false
+	emote = id
+	_emote_t = 0.0
+	return true
 
 
 func _show_gun(on: bool) -> void:

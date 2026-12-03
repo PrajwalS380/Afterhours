@@ -329,6 +329,9 @@ msgstr "हर कोड से एक दोस्त आ सकता है�
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr "एलिमिनेशन %d   ·   मौतें %d"
 
+msgid "Emote"
+msgstr ""
+
 msgid "End & block"
 msgstr "खत्म करें और ब्लॉक करें"
 
@@ -364,6 +367,9 @@ msgstr "इनवाइट कोड है?"
 
 msgid "Hide it"
 msgstr "छिपाएँ"
+
+msgid "High five"
+msgstr ""
 
 msgid "History"
 msgstr "इतिहास"
@@ -432,6 +438,9 @@ msgid "LOOK TEST · %s · viewpoint %d/%d: %s — take a screenshot now"
 msgstr ""
 
 msgid "LOOK TEST · done"
+msgstr ""
+
+msgid "Laugh"
 msgstr ""
 
 msgid "Leaderboard"
@@ -743,6 +752,9 @@ msgstr ""
 msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
 msgstr ""
 
+msgid "Salute"
+msgstr ""
+
 msgid "Save"
 msgstr "सेव करें"
 
@@ -787,6 +799,9 @@ msgstr ""
 
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr "आवाज़ की दिशा दिखाएँ (गोली लाल, कदम सफ़ेद)"
+
+msgid "Sit"
+msgstr ""
 
 msgid "Skip"
 msgstr "छोड़ें"
@@ -869,6 +884,9 @@ msgstr "पहले बॉक्स टिक करें: शेयर कर
 msgid "To reach Level %d:"
 msgstr "लेवल %d तक पहुँचने के लिए:"
 
+msgid "Toast"
+msgstr ""
+
 msgid "Today"
 msgstr "आज"
 
@@ -940,6 +958,9 @@ msgstr "चेतावनी दें"
 
 msgid "Warning: %s"
 msgstr "चेतावनी: %s"
+
+msgid "Wave"
+msgstr ""
 
 msgid "What happened? (10 to 2,000 characters)"
 msgstr "क्या हुआ? (10 से 2,000 अक्षर)"

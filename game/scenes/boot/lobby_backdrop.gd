@@ -133,6 +133,11 @@ func _build() -> void:
 
 
 ## Shows (or changes) the avatar standing on the roof (AvatarRecipe code; "" = default look).
+## AVA-009: my avatar on the rooftop plays a solo emote.
+func play_emote(id: String) -> bool:
+	return person != null and is_instance_valid(person) and Emotes.solo().has(id) and person.play_emote(id)
+
+
 func show_avatar(code: String) -> void:
 	if person and is_instance_valid(person):
 		person.queue_free()
