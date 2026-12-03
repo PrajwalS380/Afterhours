@@ -505,6 +505,12 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("plan_variant_owner", rpcPlanVariantOwner);
   initializer.registerRpc("trust_score", rpcTrustScore);
   initializer.registerRpc("insider_audit", rpcInsiderAudit);
+  // DR-066: crew accusations (world/accuse.ts)
+  initializer.registerRpc("accuse_open", rpcAccuseOpen);
+  initializer.registerRpc("accuse_statement", rpcAccuseStatement);
+  initializer.registerRpc("accuse_vote", rpcAccuseVote);
+  initializer.registerRpc("accuse_get", rpcAccuseGet);
+  initializer.registerRpc("accuse_result", rpcAccuseResult);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
