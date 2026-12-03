@@ -56,6 +56,10 @@ const VAULT_TERMINAL_RANGE := 1.6
 const VAULT_ALARM_TIME := 30.0           ## the vault shows on everyone's map this long
 const VAULT_CASH := [1500, 1500]         ## two Cash bundles
 const VAULT_LOOT := ["vest_3", "helmet_3", "medkit", "adrenaline"]
+## LC-005 AC4: bots try a vault in this part of the match, when one is this close and both partners are up.
+const BOT_VAULT_FROM := 60.0
+const BOT_VAULT_UNTIL := 420.0
+const BOT_VAULT_RANGE := 120.0
 
 # ---------------------------------------------------------------- bounty (LC-007)
 const BOUNTY_FROM := 360.0

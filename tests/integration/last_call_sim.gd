@@ -62,6 +62,8 @@ func _ready() -> void:
 		ch.clue_secured.connect(func(b: PlayerBody, c: Dictionary) -> void:
 			_clues.secured += 1
 			print("  clue %s SECURED by %s at %.0f s" % [c.id, b.display_name, ch.time]))
+	lc.rules.vault_opened.connect(func(v: Dictionary, team: int) -> void:   # LC-005 AC4
+		print("  vault %s opened by team %d at %.0f s" % [v.id, team, lc.rules.time]))
 	lc.rules.match_ended.connect(func(results: Dictionary) -> void: _report(lc, results))
 	var limit := int((LastCallConfig.DURATION + 10.0) * 30.0)
 	for i in limit:
