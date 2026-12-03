@@ -381,6 +381,11 @@ const SOC_MESSAGES: string[][] = [
   ["This member was accused in the last 7 days.", "इस सदस्य पर पिछले 7 दिनों में आरोप लग चुका है।", "Is member par pichhle 7 din mein ilzaam lag chuka hai."],
   ["You can't vote on this one.", "आप इस पर वोट नहीं कर सकते।", "Aap is par vote nahi kar sakte."],
   ["Voting opens after the accused answers (or in 2 hours).", "आरोपी के जवाब देने के बाद (या 2 घंटे में) वोटिंग खुलेगी।", "Aaropi ke jawab dene ke baad (ya 2 ghante mein) voting khulegi."],
+  ["Not at your rank.", "आपकी रैंक पर नहीं।", "Aapki rank par nahi."],
+  ["That code doesn't work.", "यह कोड काम नहीं करता।", "Yeh code kaam nahi karta."],
+  ["That cell is full.", "यह सेल भर चुका है।", "Yeh cell bhar chuka hai."],
+  ["Only the Cell Leader can do that.", "यह सिर्फ़ सेल लीडर कर सकता है।", "Yeh sirf Cell Leader kar sakta hai."],
+  ["Bring evidence from an operation you were part of.", "किसी ऐसे ऑपरेशन का सबूत लाएँ जिसमें आप शामिल थे।", "Kisi aise operation ka saboot laayein jismein aap shaamil the."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

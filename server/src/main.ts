@@ -508,6 +508,23 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("accuse_vote", rpcAccuseVote);
   initializer.registerRpc("accuse_get", rpcAccuseGet);
   initializer.registerRpc("accuse_result", rpcAccuseResult);
+  // DR-080: the Syndicate (world/syndicate.ts)
+  initializer.registerRpc("syndicate_apply", rpcSyndicateApply);
+  initializer.registerRpc("syndicate_test_result", rpcSyndicateTestResult);
+  initializer.registerRpc("syndicate_me", rpcSyndicateMe);
+  initializer.registerRpc("syndicate_cell_create", rpcSyndicateCellCreate);
+  initializer.registerRpc("syndicate_cell_join", rpcSyndicateCellJoin);
+  initializer.registerRpc("syndicate_cell", rpcSyndicateCell);
+  initializer.registerRpc("syndicate_op_plan", rpcSyndicateOpPlan);
+  initializer.registerRpc("syndicate_op_result", rpcSyndicateOpResult);
+  initializer.registerRpc("syndicate_counter", rpcSyndicateCounter);
+  initializer.registerRpc("syndicate_influence", rpcSyndicateInfluence);
+  initializer.registerRpc("syndicate_defect", rpcSyndicateDefect);
+  initializer.registerRpc("syndicate_leave", rpcSyndicateLeave);
+  initializer.registerRpc("syndicate_season_end", rpcSyndicateSeasonEnd);
+  initializer.registerRpc("syndicate_board", rpcSyndicateBoard);
+  initializer.registerRpc("syndicate_boss_consent", rpcSyndicateBossConsent);
+  initializer.registerRpc("syndicate_audit", rpcSyndicateAudit);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
