@@ -135,14 +135,15 @@ func _ready() -> void:
 		customize.pressed.connect(open_hud_editor)
 		box.add_child(customize)
 
-	box.add_child(_label("Text and button size", 30))   # UX-005
+	box.add_child(_label(tr("Text and button size"), 30))   # UX-005
 	var scale_row := HBoxContainer.new()
 	scale_row.add_theme_constant_override("separation", 10)
 	var scale_group := ButtonGroup.new()
+	var scale_names := [tr("Normal"), tr("Large"), tr("Extra large")]   # Settings.UI_SCALE_LABELS, translatable
 	var scale_now := Settings.ui_scale_of(Settings.get_value("ui", "scale"))
 	for i in Settings.UI_SCALES.size():
 		var b := Button.new()
-		b.text = UiKit.t(Settings.UI_SCALE_LABELS[i])
+		b.text = scale_names[i]
 		b.toggle_mode = true
 		b.button_group = scale_group
 		b.button_pressed = is_equal_approx(scale_now, Settings.UI_SCALES[i])
