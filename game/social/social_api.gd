@@ -930,6 +930,9 @@ func afterparty_react(match_id: String, emote: String, to := "") -> Dictionary:
 ## CON-003: vote yes/no on a rematch → {ok, rematch: {yes, needed, ends_at, my_vote, result}}
 func afterparty_rematch(match_id: String, yes: bool) -> Dictionary:
 	return await _rpc("afterparty_rematch", {"match_id": match_id, "yes": yes})
+## CON-002: accept a toast or high five someone sent you (it only happens once you accept, within 30 s).
+func afterparty_accept(match_id: String, reaction_id: String) -> Dictionary:
+	return await _rpc("afterparty_accept", {"match_id": match_id, "reaction_id": reaction_id})
 
 
 func afterparty_leave(match_id: String) -> Dictionary:
