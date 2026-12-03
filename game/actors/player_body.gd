@@ -653,6 +653,11 @@ func _item_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 				_finish_med(using_med)
 				using_med = ""
 
+	# Drop an item (CBT-014): only the authority changes the inventory and puts it on the ground.
+	var drop_id := InputCommand.drop_item_of(cmd.action)
+	if drop_id != "" and authority:
+		drop_item(drop_id)
+
 	_auto_pickup(pressed)
 
 
@@ -668,13 +673,53 @@ func _finish_med(kind: String) -> void:
 	healed.emit(kind)
 
 
+const DROP_DISTANCE := 1.0           ## m in front of the feet
+const DROP_NO_PICKUP_MS := 4000      ## the dropper doesn't auto-pick it straight back up
+
+
+## CBT-014 AC3: drops all of one carried item (a stack of ammo, meds or grenades) on the ground in front.
+## Returns how many were dropped (0 = had none). Under the water line it is lost (edge case).
+func drop_item(item_id: String) -> int:
+	if not is_alive() or not InputCommand.DROP_ITEMS.has(item_id):
+		return 0
+	var info := ItemTable.item(item_id)
+	var n := 0
+	match str(info.get("kind", "")):
+		"ammo":
+			n = inventory.take_ammo(str(info.ammo), inventory.ammo_count(str(info.ammo)))
+		"med":
+			n = inventory.med_count(str(info.med))
+			inventory.meds[str(info.med)] = 0
+		"throwable":
+			n = inventory.throwable_count(str(info.throwable))
+			inventory.throwables[str(info.throwable)] = 0
+	if n <= 0:
+		return 0
+	var ahead := Vector3(-sin(rotation.y), 0.0, -cos(rotation.y)) * DROP_DISTANCE
+	var pos := global_position + ahead
+	if not is_inside_tree():
+		return n
+	# Something to land on within a few metres? If not (off the pier, into the harbour) it is lost.
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3(0, 1.0, 0), pos - Vector3(0, DROP_FALL_LIMIT, 0), ShotResolver.WORLD_MASK)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return n
+	var l := LootItem.spawn(get_parent(), item_id, hit.position, n)
+	l.no_pickup_by = self
+	l.no_pickup_until_ms = Time.get_ticks_msec() + DROP_NO_PICKUP_MS
+	return n
+
+
+const DROP_FALL_LIMIT := 4.0         ## m: no ground within this below the drop spot = the water
+
+
 func _loot_in_reach() -> Array[LootItem]:
 	var result: Array[LootItem] = []
 	if not is_inside_tree():
 		return result
 	for n in get_tree().get_nodes_in_group("loot"):
 		var l := n as LootItem
-		if l and l.global_position.distance_to(global_position) <= LootItem.PICKUP_RANGE:
+		if l and l.global_position.distance_to(global_position) <= LootItem.PICKUP_RANGE and not l.blocked_for(self):
 			result.append(l)
 	return result
 

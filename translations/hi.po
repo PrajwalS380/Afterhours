@@ -170,6 +170,9 @@ msgstr "%s को वापस बुला रहे हैं… %.1f s"
 msgid "Cancel"
 msgstr "रद्द करें"
 
+msgid "Cash %d"
+msgstr ""
+
 msgid "Challenges"
 msgstr "चैलेंज"
 
@@ -187,6 +190,9 @@ msgstr "लें"
 
 msgid "Claimed: "
 msgstr "लिया गया: "
+
+msgid "Close"
+msgstr ""
 
 msgid "Closed: no attempts left"
 msgstr ""
@@ -314,6 +320,9 @@ msgstr "मेरा डेटा डाउनलोड करें"
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr "बटन खिसकाने के लिए खींचें · आकार और पारदर्शिता के लिए टैप करें"
 
+msgid "Drop"
+msgstr ""
+
 msgid "ELIMINATED — back in %d"
 msgstr "बाहर — %d में वापस"
 
@@ -362,6 +371,9 @@ msgstr "आगे बढ़ने के लिए दोनों की हा
 msgid "Got an invite code?"
 msgstr "इनवाइट कोड है?"
 
+msgid "Helmet level %d"
+msgstr ""
+
 msgid "Hide it"
 msgstr "छिपाएँ"
 
@@ -379,6 +391,9 @@ msgstr "मैं समझता/समझती हूँ कि शेयर 
 
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
+
+msgid "Inventory"
+msgstr ""
 
 msgid "Invert gyro up/down"
 msgstr "जाइरो ऊपर/नीचे उल्टा करें"
@@ -579,6 +594,9 @@ msgid "Not ready"
 msgstr "तैयार नहीं"
 
 msgid "Not yet"
+msgstr ""
+
+msgid "Nothing carried."
 msgstr ""
 
 msgid "Nothing here — your account is in good standing."
@@ -827,6 +845,9 @@ msgstr ""
 msgid "Swap"
 msgstr "बदलें"
 
+msgid "Swipe an item sideways to drop it for a teammate."
+msgstr ""
+
 msgid "Tap the first card."
 msgstr ""
 
@@ -904,6 +925,9 @@ msgstr "वॉल्ट चाबी… %.1f / %.0f s%s"
 
 msgid "Vest %s · Helmet %s · Cash %d"
 msgstr "जैकेट %s · हेलमेट %s · कैश %d"
+
+msgid "Vest level %d"
+msgstr ""
 
 msgid "Vibe: "
 msgstr "वाइब: "

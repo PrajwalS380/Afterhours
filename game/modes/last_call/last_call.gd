@@ -203,6 +203,7 @@ func _build_ui() -> void:
 	touch.button_pressed.connect(_on_touch_button)
 	touch.set_button_visible("ping", true)
 	touch.set_button_visible("chat", true)
+	touch.set_button_visible("bag", true)   # CBT-014
 	controller.extra_interact = _interact_label
 	_build_chat_row()
 	minimap = Minimap.new()
@@ -416,6 +417,21 @@ func _on_touch_button(id: String) -> void:
 		_ping_at_crosshair()
 	elif id == "chat":
 		_chat_row.visible = not _chat_row.visible
+	elif id == "bag":
+		open_inventory()
+
+
+## CBT-014: the inventory over the match (the match keeps running). Drops go out with the next command.
+func open_inventory() -> InventoryPanel:
+	var panel := InventoryPanel.new()
+	panel.body = player
+	panel.drop_requested.connect(func(item_id: String) -> void: controller.request_drop(item_id))
+	panel.closed.connect(func() -> void:
+		panel.queue_free()
+		touch.enabled = true)
+	touch.enabled = false
+	_layer.add_child(panel)
+	return panel
 
 
 ## Label for the Interact button when standing at a vault terminal or a payphone (with a tag).

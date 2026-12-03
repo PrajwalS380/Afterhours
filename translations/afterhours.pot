@@ -223,6 +223,10 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
+#: game/ui/inventory_panel.gd
+msgid "Cash %d"
+msgstr ""
+
 #: game/ui/social/challenges_screen.gd
 msgid "Challenges"
 msgstr ""
@@ -245,6 +249,10 @@ msgstr ""
 
 #: game/ui/social/events_screen.gd
 msgid "Claimed: "
+msgstr ""
+
+#: game/ui/inventory_panel.gd
+msgid "Close"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -415,6 +423,10 @@ msgstr ""
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr ""
 
+#: game/ui/inventory_panel.gd
+msgid "Drop"
+msgstr ""
+
 #: game/scenes/practice/bot_practice.gd
 msgid "ELIMINATED — back in %d"
 msgstr ""
@@ -479,6 +491,10 @@ msgstr ""
 msgid "Got an invite code?"
 msgstr ""
 
+#: game/ui/inventory_panel.gd
+msgid "Helmet level %d"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "Hide it"
 msgstr ""
@@ -501,6 +517,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "If your partner taps Play again too, you'll be teamed up."
+msgstr ""
+
+#: game/ui/inventory_panel.gd
+msgid "Inventory"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -769,6 +789,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "Not yet"
+msgstr ""
+
+#: game/ui/inventory_panel.gd
+msgid "Nothing carried."
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -1099,6 +1123,10 @@ msgstr ""
 msgid "Swap"
 msgstr ""
 
+#: game/ui/inventory_panel.gd
+msgid "Swipe an item sideways to drop it for a teammate."
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Tap the first card."
 msgstr ""
@@ -1201,6 +1229,10 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "Vest %s · Helmet %s · Cash %d"
+msgstr ""
+
+#: game/ui/inventory_panel.gd
+msgid "Vest level %d"
 msgstr ""
 
 #: game/ui/social/player_card.gd
