@@ -51,4 +51,5 @@ func _ready() -> void:
 		host.report_sink = heartbeat.send_report
 		host.hub_blocks_source = heartbeat.hub_blocks   # HUB-003
 		host.hub_report_sink = heartbeat.hub_report
+		host.cheat_sink = heartbeat.send_cheat_flags
 		print("SERVER using the match allocator as %s" % heartbeat.server_id)

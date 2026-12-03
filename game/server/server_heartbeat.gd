@@ -233,6 +233,25 @@ func hub_blocks(tickets: Array) -> Variant:
 ## HUB-003 telemetry: seconds someone spent in the hub (no ids).
 func hub_report(seconds: int) -> void:
 	await server_rpc("hub_report", {"seconds": seconds})
+## Sends one cheat_flag request (SAF-016, D-167) to Nakama; moderators review it, nothing is automatic. A couple of
+## retries: a repeat only adds the same flags again, which is capped at 50 per player per match on the server.
+func send_cheat_flags(payload: Dictionary) -> void:
+	var body := JSON.stringify(payload)
+	for attempt in 2:
+		var http := HTTPRequest.new()
+		http.timeout = 8.0
+		add_child(http)
+		var err := http.request("%s/v2/rpc/cheat_flag?http_key=%s&unwrap" % [url, http_key.uri_encode()],
+			PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, body)
+		var code := 0
+		if err == OK:
+			var result: Array = await http.request_completed
+			code = int(result[1])
+		http.queue_free()
+		if code == 200:
+			return
+		print("SERVER cheat flags attempt %d failed (HTTP %d)" % [attempt + 1, code])
+		await get_tree().create_timer(2.0).timeout
 
 
 ## Sends the end-of-match report to Nakama (Agent B's match_roster RPC, T-35). Retries a few times: Nakama

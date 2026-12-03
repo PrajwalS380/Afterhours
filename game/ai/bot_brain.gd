@@ -124,8 +124,12 @@ func recoil_control() -> float:
 func _physics_process(dt: float) -> void:
 	if body == null or body.is_out():
 		return
-	body.apply_command(think(dt), dt)
+	last_command = think(dt)
+	body.apply_command(last_command, dt)
 
+
+## The command applied last tick (sims check honest play against the cheat flags, SAF-016).
+var last_command: InputCommand
 
 ## Decides this tick's command. Public so tests can drive bots step by step.
 func think(dt: float) -> InputCommand:
