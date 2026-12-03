@@ -179,6 +179,10 @@ msgstr ""
 msgid "Back to menu"
 msgstr ""
 
+#: game/modes/contracts/contract_run.gd
+msgid "Back to the lobby"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Backend: %s — %s\nGame server: %s — %s"
 msgstr ""
@@ -189,6 +193,10 @@ msgstr ""
 
 #: game/ui/social/consent_screen.gd
 msgid "Before you play"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Best: %s"
 msgstr ""
 
 #: game/ui/social/player_card.gd game/ui/social/report_dialog.gd
@@ -229,6 +237,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Change username"
+msgstr ""
+
+#: game/modes/contracts/contract_run.gd
+msgid "Checkpoint %d of %d · %.1f s"
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
@@ -699,6 +711,14 @@ msgstr ""
 msgid "NO POWER — get out of this sector"
 msgstr ""
 
+#: game/modes/contracts/contract_run.gd
+msgid "New best on this phone!"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "New contracts every Monday. Offline, just for stars: nothing is earned."
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr ""
@@ -713,6 +733,10 @@ msgstr ""
 
 #: game/ui/tutorial_guide.gd
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
+msgstr ""
+
+#: game/modes/contracts/solo_contracts.gd
+msgid "Night run"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -765,6 +789,10 @@ msgstr ""
 
 #: game/ui/social/party_screen.gd
 msgid "Not ready"
+msgstr ""
+
+#: game/modes/contracts/contract_run.gd
+msgid "Not this time. Try again!"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -915,8 +943,20 @@ msgstr ""
 msgid "Quiet hours every day"
 msgstr ""
 
+#: game/modes/contracts/solo_contracts.gd
+msgid "Quiet job"
+msgstr ""
+
+#: game/modes/contracts/solo_contracts.gd
+msgid "Quiet job: %s"
+msgstr ""
+
 #: game/ui/social/avatar_creator.gd
 msgid "Randomize"
+msgstr ""
+
+#: game/modes/contracts/solo_contracts.gd
+msgid "Reach the vault terminal and hold INTERACT. Stay out of the sentries' sight."
 msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
@@ -979,6 +1019,10 @@ msgstr ""
 msgid "Reviving %s… %d%%"
 msgstr ""
 
+#: game/modes/contracts/solo_contracts.gd
+msgid "Run through the %d checkpoints in order."
+msgstr ""
+
 #: game/scenes/hero_docks/hero_docks.gd
 msgid "SAGAR TEA"
 msgstr ""
@@ -1011,6 +1055,10 @@ msgstr ""
 msgid "Seen"
 msgstr ""
 
+#: game/modes/contracts/contract_run.gd
+msgid "Seen %d of %d · %d s left"
+msgstr ""
+
 #: game/ui/social/chat_screen.gd game/ui/social/crew_screen.gd
 msgid "Send"
 msgstr ""
@@ -1035,6 +1083,10 @@ msgstr ""
 msgid "Share my number"
 msgstr ""
 
+#: game/modes/contracts/solo_contracts.gd
+msgid "Sharpshooter"
+msgstr ""
+
 #: game/ui/social/discovery_screen.gd
 msgid "Show more"
 msgstr ""
@@ -1051,6 +1103,14 @@ msgstr ""
 msgid "Skip"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Solo Contracts"
+msgstr ""
+
+#: game/modes/contracts/contract_run.gd
+msgid "Solo Contracts are just for fun: nothing is earned offline."
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Solved"
 msgstr ""
@@ -1065,6 +1125,14 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
+msgstr ""
+
+#: game/modes/contracts/contract_run.gd
+msgid "Spotted! (%d of %d)"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Start"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -1099,8 +1167,16 @@ msgstr ""
 msgid "Swap"
 msgstr ""
 
+#: game/modes/contracts/solo_contracts.gd
+msgid "Take down all %d targets before the time runs out."
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Tap the first card."
+msgstr ""
+
+#: game/modes/contracts/contract_run.gd
+msgid "Targets %d of %d · %d s left"
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd
@@ -1173,6 +1249,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Trust and your data"
+msgstr ""
+
+#: game/modes/contracts/contract_run.gd
+msgid "Try again"
 msgstr ""
 
 #: game/ui/tutorial_guide.gd
