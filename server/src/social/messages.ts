@@ -357,6 +357,11 @@ const SOC_MESSAGES: string[][] = [
   ["This convoy isn't open to you.", "यह काफ़िला आपके लिए खुला नहीं है।", "Yeh convoy aapke liye khula nahi hai."],
   ["This convoy is full.", "यह काफ़िला भर गया है।", "Yeh convoy bhar gaya hai."],
   ["That comment can't be posted.", "यह टिप्पणी पोस्ट नहीं हो सकती।", "Yeh comment post nahi ho sakta."],
+  ["That's sold on the other island.", "यह दूसरे द्वीप पर बिकता है।", "Yeh doosre island par bikta hai."],
+  ["That's more than this vehicle can carry.", "यह इस गाड़ी की क्षमता से ज़्यादा है।", "Yeh is gaadi ki capacity se zyada hai."],
+  ["You don't have those goods here.", "आपके पास यहाँ वह माल नहीं है।", "Aapke paas yahan woh maal nahi hai."],
+  ["This caravan isn't available.", "यह कारवाँ उपलब्ध नहीं है।", "Yeh caravan available nahi hai."],
+  ["The caravan is still on the road.", "कारवाँ अभी रास्ते में है।", "Caravan abhi raaste mein hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
