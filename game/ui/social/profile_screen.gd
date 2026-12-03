@@ -132,6 +132,11 @@ func _build() -> void:
 			_body.add_child(c)
 
 	_body.add_child(UiKit.section("Trust and your data"))
+	_body.add_child(UiKit.button("Safety center", 20, func() -> void:
+		var sc := SafetyCenter.new()
+		sc.api = api
+		add_child(sc)
+		sc.closed.connect(sc.queue_free)))
 	_body.add_child(UiKit.button("Your trust, account notices and your data", 20, func() -> void:
 		var a := AccountScreen.new()
 		a.api = api

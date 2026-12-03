@@ -152,6 +152,9 @@ msgstr "ब्लॉक"
 msgid "Block %s?"
 msgstr "%s को ब्लॉक करें?"
 
+msgid "Block, mute and report"
+msgstr ""
+
 msgid "Boarding… %.1f s"
 msgstr "चढ़ रहे हैं… %.1f s"
 
@@ -356,6 +359,9 @@ msgstr "जो कुछ आपका है: प्रोफ़ाइल, स�
 msgid "Evidence board"
 msgstr ""
 
+msgid "Fake staff"
+msgstr ""
+
 msgid "False flag (no action)"
 msgstr ""
 
@@ -363,6 +369,9 @@ msgid "Featured today"
 msgstr "आज ख़ास"
 
 msgid "G1 tests: look test + art corner"
+msgstr ""
+
+msgid "Get there and home on your own. Don't share your home address."
 msgstr ""
 
 msgid "Going further needs both of you. Stepping back is instant, and they aren't told."
@@ -395,8 +404,14 @@ msgstr "मैं समझता/समझती हूँ कि शेयर 
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
 
+msgid "In a chat or on a player card. Two taps end any date or call with them, block them and send an urgent report at once."
+msgstr ""
+
 msgid "Invert gyro up/down"
 msgstr "जाइरो ऊपर/नीचे उल्टा करें"
+
+msgid "Investment tips"
+msgstr ""
 
 msgid "Invite"
 msgstr "इनवाइट करें"
@@ -440,6 +455,9 @@ msgstr "अभी तक सिर्फ़ आप। मैच के बाक
 msgid "Keep restriction"
 msgstr "पाबंदी रखें"
 
+msgid "Keep your phone charged and stay in control of your drinks."
+msgstr ""
+
 msgid "LOOK TEST · %s · driving %d / %d m · %d FPS"
 msgstr ""
 
@@ -460,6 +478,9 @@ msgstr "मैच छोड़ें"
 
 msgid "Leave party"
 msgstr "पार्टी छोड़ें"
+
+msgid "Leave whenever you feel uncomfortable. You don't owe anyone an explanation."
+msgstr ""
 
 msgid "Lift it"
 msgstr "हटा दें"
@@ -500,6 +521,12 @@ msgstr "मैच इतिहास"
 msgid "Matches together"
 msgstr "साथ में मैच"
 
+msgid "Meet in a busy public place, in the daytime if you can."
+msgstr ""
+
+msgid "Meeting someone in real life"
+msgstr ""
+
 msgid "Memory Book"
 msgstr "यादों की किताब"
 
@@ -524,8 +551,17 @@ msgstr ""
 msgid "Moments"
 msgstr "पल"
 
+msgid "Money stories"
+msgstr ""
+
 msgid "More"
 msgstr "और"
+
+msgid "Moving off the app fast"
+msgstr ""
+
+msgid "Mute"
+msgstr ""
 
 msgid "My invite codes"
 msgstr "मेरे इनवाइट कोड"
@@ -634,6 +670,9 @@ msgstr ""
 
 msgid "Open for %d:%02d more. Only real players who joined are here."
 msgstr "अभी %d:%02d और खुला है। यहाँ सिर्फ़ जुड़े हुए असली खिलाड़ी हैं।"
+
+msgid "Open their player card (tap their name) and tap Block. They can't see you, message you or be matched with you, and they're never told."
+msgstr ""
 
 msgid "Optional (ACC-005)"
 msgstr ""
@@ -761,6 +800,9 @@ msgstr ""
 msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
 msgstr ""
 
+msgid "Safety center"
+msgstr ""
+
 msgid "Save"
 msgstr "सेव करें"
 
@@ -773,11 +815,17 @@ msgstr "सेव हो गया।"
 msgid "Say hi to %s. Be kind — and never share money, OTPs or passwords."
 msgstr "%s को हाय बोलें। अच्छे से बात करें — और कभी पैसे, OTP या पासवर्ड शेयर न करें।"
 
+msgid "Scams to watch for"
+msgstr ""
+
 msgid "Season rank: %s · %d RP"
 msgstr ""
 
 msgid "Seen"
 msgstr "देख लिया"
+
+msgid "Selling coins or accounts"
+msgstr ""
 
 msgid "Send"
 msgstr "भेजें"
@@ -845,11 +893,23 @@ msgstr ""
 msgid "Swap"
 msgstr "बदलें"
 
+msgid "Take your time. Meet only when you both want to, and never because someone pushes you."
+msgstr ""
+
+msgid "Tap Mute on their card, in the Afterparty or in your party. You stop seeing their chat; they're not told."
+msgstr ""
+
+msgid "Tap Report on their card, in chat or after a match, pick what happened and send. Our safety team reviews every report."
+msgstr ""
+
 msgid "Tap the first card."
 msgstr ""
 
 msgid "Teammate"
 msgstr "साथी"
+
+msgid "Tell a friend where you're going, who you're meeting and when you'll be back."
+msgstr ""
 
 msgid "Thanks for being honest. You can't use the app with this account."
 msgstr "सच बताने के लिए धन्यवाद। आप इस अकाउंट से ऐप इस्तेमाल नहीं कर सकते।"
@@ -1063,6 +1123,21 @@ msgstr "आपका भरोसा"
 
 msgid "Your trust, account notices and your data"
 msgstr "आपका भरोसा, अकाउंट सूचनाएँ और आपका डेटा"
+
+msgid "\"I'll teach you crypto trading, start with a small deposit.\" — promises of easy profit."
+msgstr ""
+
+msgid "\"I'm from AFTERHOURS support, tell me your code.\" — we never ask for codes, passwords or payment in chat."
+msgstr ""
+
+msgid "\"Let's talk on WhatsApp instead.\" — early pressure to switch apps, share numbers or photos."
+msgstr ""
+
+msgid "\"My wallet was stolen, can you send ₹2,000 by UPI?\" — anyone asking for money, gifts, recharges or loans."
+msgstr ""
+
+msgid "\"Pay me and I'll give you coins or a ranked account.\" — coins can't be traded, and this gets accounts banned."
+msgstr ""
 
 msgid "a bot partner"
 msgstr "एक बॉट पार्टनर"
