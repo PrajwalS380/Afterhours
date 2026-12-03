@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-083 Chain types and the Drift vote (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/chain.ts`: `chain_get`, `chain_vote`; admins: `chain_start`, `chain_vote_open`; servers only:
+    `chain_siege`; admins/servers: `chain_vote_compute`.
+  - `ending.ts`: the ballot count (eligibility, alts, bans) is shared as `endingCount`.
+- **ACs:**
+  - AC1: the type is stored once per World and gives the schedule (Drifts, next Drift time, disaster multiplier,
+    focus, the liberation arc).
+  - AC2 + AC6: Drift votes use the DR-047 rules (Trust Level 2, 30 days, secret, alts and bans voided); counts are
+    public.
+  - AC3: type rules are data; config `chain_types` overrides them (Wild: every 42 days, disasters ×2).
+  - AC4: both destinations need a valid season template; otherwise the chapter is an interval season.
+  - AC5: `chain_get` returns the type and the ending that caused it, with `intro` until the player has seen it.
+  - Edge cases: low turnout moves weight from the vote to the siege (`min_turnout`, default 20); a crashed siege
+    keeps its last saved state.
+- **Needs Lead:** the new-Chain intro screen, the Drift vote screen, and match servers calling `chain_siege`. Other
+  systems can read `chainRules`/`chainSchedule` (for example DR-023 Drift dates for Wild, war/election focus for Still).
+- **Tests:** `server/test/world_chain.test.js` (5).
+- **Decision:** D-1013 (Recommended).
+
 ## 2026-12-03 — DR-048 Legend Worlds and the new Chain carry-over (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/world/legend.ts`: `legend_get`, `chain_carry`; admins: `legend_archive`. Read-only guards in
