@@ -399,6 +399,7 @@ const SOC_MESSAGES: string[][] = [
   ["This dossier is private.", "यह डोज़ियर निजी है।", "Yeh dossier private hai."],
   ["Retiring is for good. Confirm to continue.", "रिटायर करना हमेशा के लिए है। आगे बढ़ने के लिए पुष्टि करें।", "Retire karna hamesha ke liye hai. Aage badhne ke liye confirm karein."],
   ["Your House has no retired character in this World.", "इस वर्ल्ड में आपके घराने का कोई रिटायर किरदार नहीं है।", "Is World mein aapke House ka koi retired character nahi hai."],
+  ["This truce offer is over.", "यह युद्धविराम प्रस्ताव ख़त्म हो चुका है।", "Yeh truce offer khatam ho chuka hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

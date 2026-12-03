@@ -546,6 +546,15 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("dossier_get", rpcDossierGet);
   initializer.registerRpc("house_retire", rpcHouseRetire);
   initializer.registerRpc("house_apprentice", rpcHouseApprentice);
+  // DR-038: truces and Rift difficulty (world/truces.ts, world/difficulty.ts)
+  initializer.registerRpc("truce_open", rpcTruceOpen);
+  initializer.registerRpc("truce_answer", rpcTruceAnswer);
+  initializer.registerRpc("truce_state", rpcTruceState);
+  initializer.registerRpc("truce_end", rpcTruceEnd);
+  initializer.registerRpc("truce_damage", rpcTruceDamage);
+  initializer.registerRpc("difficulty_world", rpcDifficultyWorld);
+  initializer.registerRpc("rift_progress", rpcRiftProgress);
+  initializer.registerRpc("difficulty_get", rpcDifficultyGet);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
