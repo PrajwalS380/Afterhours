@@ -67,6 +67,7 @@ function socDeleteSocialData(nk: nkruntime.Nakama, me: string): void {
   socMentorsForget(nk, me);         // DR-036: mentorships end
   socHousesForget(nk, me);          // DR-089: the House name is released
   socLegendForget(nk, me);          // DR-048: carry-over records
+  socLegacyForget(nk, me);          // DR-090: retirement and Iron records
   socCatchupForget(nk, me);         // DR-035: out of the (hashed) device index
   socWorldHomeForget(nk, me);       // DR-011: free my World slot
   socWorldForget(nk, me);           // SYS-W14: no player id left in World events
