@@ -35,6 +35,10 @@ msgstr ""
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
 
+#: game/ui/social/retention_screen.gd
+msgid "%d new"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "%d of %d clues"
 msgstr ""
@@ -73,6 +77,18 @@ msgstr ""
 
 #: game/ui/social/store_screen.gd
 msgid "+%d coins. Come back tomorrow for more."
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "30 days"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "7 days"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "90 days"
 msgstr ""
 
 #: game/scenes/boot/lobby_backdrop.gd
@@ -267,6 +283,10 @@ msgstr ""
 msgid "Coins from challenges today: %d of %d"
 msgstr ""
 
+#: game/ui/social/retention_screen.gd
+msgid "Coming back (D1 · D7 · D30)"
+msgstr ""
+
 #: game/ui/social/store_screen.gd
 msgid "Confirm %d"
 msgstr ""
@@ -379,6 +399,10 @@ msgstr ""
 msgid "Decline"
 msgstr ""
 
+#: game/ui/social/retention_screen.gd
+msgid "Decoded the first clue"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Delete account"
 msgstr ""
@@ -467,6 +491,30 @@ msgstr ""
 msgid "Featured today"
 msgstr ""
 
+#: game/ui/social/retention_screen.gd
+msgid "Few players: percentages are hidden under 20 and only counts are shown."
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Fifth match"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Finished the garage"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Finished the lane"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "First match"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "First night (onboarding)"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "G1 tests: look test + art corner"
 msgstr ""
@@ -501,6 +549,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "If your partner taps Play again too, you'll be teamed up."
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Installed"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -659,6 +711,10 @@ msgstr ""
 msgid "Message your crew"
 msgstr ""
 
+#: game/ui/social/retention_screen.gd
+msgid "Met Meera"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Mode"
 msgstr ""
@@ -737,6 +793,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "No messages yet. Say hi to your crew!"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "No new players in this period yet."
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -879,6 +939,10 @@ msgstr ""
 msgid "Pick your name"
 msgstr ""
 
+#: game/ui/social/retention_screen.gd
+msgid "Picked a street name"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Pin note"
 msgstr ""
@@ -917,6 +981,10 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Randomize"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Reached dawn"
 msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
@@ -965,6 +1033,18 @@ msgstr ""
 
 #: game/ui/social/report_dialog.gd
 msgid "Report %s"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Retention"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Retention (team only)"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Retention counts only players who allowed analytics (%d of %d installs)."
 msgstr ""
 
 #: game/ui/social/player_card.gd
@@ -1249,6 +1329,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Warning: %s"
+msgstr ""
+
+#: game/ui/social/retention_screen.gd
+msgid "Watched the intro"
 msgstr ""
 
 #: game/ui/social/account_screen.gd

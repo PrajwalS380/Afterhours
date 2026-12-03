@@ -361,6 +361,11 @@ func mod_appeal_decide(appeal_id: String, decision: String, note := "") -> Dicti
 
 
 ## Live server status for admins (OPS-014): servers up, matches running, players, queue.
+## LIVE-002 (admins): D1/D7/D30 per first-seen day and the onboarding funnel for the last `days` days (1–90).
+func retention_dashboard(days := 30) -> Dictionary:
+	return await _rpc("retention_dashboard", {"days": days})
+
+
 func ops_status() -> Dictionary:
 	return await _rpc("ops_status")
 

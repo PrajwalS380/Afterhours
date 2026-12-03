@@ -630,6 +630,11 @@ func open_more() -> Control:
 			m.api = api
 			add_child(m)
 			m.closed.connect(m.queue_free)))
+		body.add_child(UiKit.button("Retention (team only)", 20, func() -> void:   # LIVE-002
+			var rs := RetentionScreen.new()
+			rs.api = api
+			add_child(rs)
+			rs.closed.connect(rs.queue_free)))
 	_connect_button = UiKit.button("Connect to dev server", 20, _on_connect_pressed)
 	body.add_child(_connect_button)
 	(p.back as Button).pressed.connect(_close_page)
