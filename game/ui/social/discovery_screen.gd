@@ -74,6 +74,10 @@ func _render() -> void:
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.add_child(UiKit.label(str(p.get("username", "?")), 22, UiKit.TEXT))
 		info.add_child(UiKit.label(person_line(p), 16, UiKit.MUTED))
+		if str(p.get("bio", "")) != "":   # PRO-002 AC3
+			var bio := UiKit.label(str(p.bio), 16, UiKit.TEXT)
+			bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			info.add_child(bio)
 		row.add_child(info)
 		var b := UiKit.button("Connect", 18, func() -> void: await connect_to(uid))
 		b.custom_minimum_size = Vector2(130, 54)

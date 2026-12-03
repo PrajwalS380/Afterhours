@@ -59,6 +59,9 @@ msgstr "+%d कॉइन"
 msgid "+%d coins. Come back tomorrow for more."
 msgstr "+%d कॉइन। और के लिए कल फिर आना।"
 
+msgid "A line about you. No phone numbers, links or handles."
+msgstr ""
+
 msgid "AFTERHOURS"
 msgstr ""
 
@@ -425,6 +428,9 @@ msgstr "अभी तक सिर्फ़ आप। मैच के बाक
 msgid "Keep restriction"
 msgstr "पाबंदी रखें"
 
+msgid "Keep your bio to 150 characters."
+msgstr ""
+
 msgid "LOOK TEST · %s · driving %d / %d m · %d FPS"
 msgstr ""
 
@@ -512,13 +518,7 @@ msgstr "पल"
 msgid "More"
 msgstr "और"
 
-msgid "Mute %s"
-msgstr ""
-
-msgid "Muted %s. They aren't told."
-msgstr ""
-
-msgid "Muted. You won't see their messages. They aren't told."
+msgid "My bio"
 msgstr ""
 
 msgid "My invite codes"
@@ -901,15 +901,6 @@ msgstr "ट्यूटोरियल पूरा"
 
 msgid "Type DELETE (in capitals) to confirm."
 msgstr "पक्का करने के लिए DELETE (बड़े अक्षरों में) लिखें।"
-
-msgid "Unmute"
-msgstr ""
-
-msgid "Unmute %s"
-msgstr ""
-
-msgid "Unmuted %s."
-msgstr ""
 
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
 msgstr "30 खिलाड़ियों तक। नाम चुनें (3–20 अक्षर या अंक) और लोग कैसे जुड़ेंगे।"
