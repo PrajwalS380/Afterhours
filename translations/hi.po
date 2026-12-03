@@ -575,6 +575,9 @@ msgstr "अभी तक कोई ऑनलाइन मैच नहीं।"
 msgid "No recent matches as teammates."
 msgstr "हाल में साथी बनकर कोई मैच नहीं।"
 
+msgid "No room for %s · open the bag to drop something"
+msgstr ""
+
 msgid "No thanks"
 msgstr "नहीं, धन्यवाद"
 

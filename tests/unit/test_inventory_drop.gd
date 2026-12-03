@@ -119,3 +119,22 @@ func test_inventory_screen_lists_everything_and_swipe_drops() -> void:
 	assert_eq(asked, ["frag"], "AC3: swipe drops")
 	panel.free()
 	_world.free()
+
+
+func test_no_room_is_said_once_per_item() -> void:
+	await _setup()
+	var me := _body(0, Vector3.ZERO)
+	me.inventory.add_med("bandage", 99)              # up to the carry limit
+	var full := me.inventory.med_count("bandage")
+	LootItem.spawn(_world, "bandage", Vector3(0.3, 0, 0), 2)
+	var told: Array = []
+	me.pickup_full.connect(func(id: String) -> void: told.append(id))
+	await _tick(me)
+	await _tick(me)
+	await _tick(me)
+	assert_eq(told, ["bandage"], "said once, not every frame")
+	assert_eq(me.inventory.med_count("bandage"), full, "nothing taken")
+	assert_eq(_loot().size(), 1, "it stays on the ground")
+	assert_true(CombatHud.full_text("bandage").begins_with("No room for "), CombatHud.full_text("bandage"))
+	assert_true(CombatHud.full_text("bandage").ends_with("open the bag to drop something"))
+	_world.free()
