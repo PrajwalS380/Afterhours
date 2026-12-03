@@ -13,6 +13,27 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-080 Syndicate ranks, cells, influence and the Board (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/syndicate.ts`: `syndicate_apply`, `syndicate_me`, `syndicate_cell_create`, `syndicate_cell_join`,
+    `syndicate_cell`, `syndicate_op_plan`, `syndicate_influence`, `syndicate_defect`, `syndicate_leave`,
+    `syndicate_board`, `syndicate_boss_consent`; servers only: `syndicate_test_result`, `syndicate_op_result`,
+    `syndicate_counter`, `syndicate_season_end` (also admins); admins: `syndicate_audit`. The World tick hands idle
+    cells to the next rank.
+- **ACs:**
+  - AC1: tests check that no player-facing payload has another member's account (member views, the leader's list,
+    influence, the Board, profiles, op and defection events). Outsiders and ex-members get the same answers.
+  - AC2: the beatability check returns its reasons; 2 operations per cell per week; repeat-target limits.
+  - AC3: influence numbers, caps and effect bands are data tables; the Resistance absence rule; bonus missions at
+    the cap.
+  - AC4: `syndicate_season_end` computes the Board (top 5); DR-081 consent flags are stored and can be withdrawn.
+  - AC5: exposure (rank, burnt cell, 5× city bounty) and defection are single writes (crash-tested).
+- **Tests:** `server/test/world_syndicate.test.js` (9).
+- **Decision:** D-1003 (Recommended).
+- **For the Lead:** joining uses an application plus a test mission until DR-041's hidden choice exists. Cell chat
+  (DR-079 AC2) and the season-end trigger (which server event ends a Syndicate season) aren't built yet; I suggest
+  the Mystery season close.
+
 ## 2026-12-03 — DR-066 The accusation vote and the traitor mark (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/world/accuse.ts`: `accuse_open`, `accuse_statement`, `accuse_vote`, `accuse_get`, `accuse_result`;

@@ -275,7 +275,8 @@ function rpcWorldTick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   wldClaimsTick(nk, worldId, now);                  // DR-029: waves, holding days, upkeep, disbanded crews
   wldElectionsTick(nk, worldId, now);               // DR-032: cycles, counts, results at night start, deputies, recalls
   wldCalendarTick(nk, worldId, now);
-  wldAccuseTick(nk, worldId, now);                  // DR-066: accusations whose 24 h are up                // DR-068: events start and end, district states, rebuild rights
+  wldAccuseTick(nk, worldId, now);
+  wldSyndicateTick(nk, worldId, now);               // DR-080: idle Cell Leaders hand over                  // DR-066: accusations whose 24 h are up                // DR-068: events start and end, district states, rebuild rights
   wldAppend(nk, worldId, [{ type: "tick", at: now, by: "tick", visibility: "staff", actors: [], data: { heat_decay: socTuneNum(o.heat_decay, 5, 0, 50),
     control_drift: socTuneNum(o.control_drift, 2, 0, 50) } }]);
   const applied = wldApplyPending(nk, worldId);
