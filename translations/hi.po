@@ -50,6 +50,9 @@ msgstr "%s और ज़्यादा शेयर करना चाहत�
 msgid "%s · %d clue(s) · %s"
 msgstr ""
 
+msgid "%s · %s · %d members"
+msgstr ""
+
 msgid "%s · nothing got out tonight · %s"
 msgstr ""
 
@@ -151,6 +154,9 @@ msgstr ""
 
 msgid "Appeal sent. A person on our team will look at it."
 msgstr "अपील भेज दी। हमारी टीम का कोई व्यक्ति इसे देखेगा।"
+
+msgid "Armoury"
+msgstr ""
 
 msgid "Art corner →"
 msgstr ""
@@ -320,6 +326,9 @@ msgstr "क्रू बनाएँ"
 msgid "Crew"
 msgstr "क्रू"
 
+msgid "Crew HQ · the garage in the Chawl Lanes"
+msgstr ""
+
 msgid "Crew invite sent."
 msgstr "क्रू इनवाइट भेज दिया।"
 
@@ -437,10 +446,16 @@ msgstr "डेट खत्म करें"
 msgid "Events"
 msgstr "इवेंट"
 
+msgid "Every deposit and withdrawal will be logged with name and time; rank sets how much you can take."
+msgstr ""
+
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr "जो कुछ आपका है: प्रोफ़ाइल, सेटिंग, कनेक्शन, आपके मैसेज, मैच और कॉइन। दिन में एक बार।"
 
 msgid "Evidence board"
+msgstr ""
+
+msgid "Evidence wall"
 msgstr ""
 
 msgid "FEB"
@@ -746,6 +761,9 @@ msgstr ""
 msgid "Meera: \"You're bleeding. Medkit. Now.\""
 msgstr ""
 
+msgid "Members choose which of their Memory Book highlights to show here."
+msgstr ""
+
 msgid "Memories with other people live on their cards in People."
 msgstr ""
 
@@ -863,6 +881,9 @@ msgstr "तैयार नहीं"
 msgid "Not yet"
 msgstr ""
 
+msgid "Nothing here is ever sold for real money."
+msgstr ""
+
 msgid "Nothing here — your account is in good standing."
 msgstr "यहाँ कुछ नहीं — आपका अकाउंट बिल्कुल ठीक है।"
 
@@ -969,6 +990,9 @@ msgid "Pick your name"
 msgstr "अपना नाम चुनें"
 
 msgid "Pin note"
+msgstr ""
+
+msgid "Planning table"
 msgstr ""
 
 msgid "Play LAST CALL vs bots"
@@ -1117,6 +1141,9 @@ msgstr "बिना नाम के इस्तेमाल के आँक�
 
 msgid "Share my number"
 msgstr "मेरा नंबर शेयर करें"
+
+msgid "Shared lockers open when the crew bank arrives (Stage B)."
+msgstr ""
 
 msgid "Shipping manifest, painted on the container door"
 msgstr ""
@@ -1328,6 +1355,12 @@ msgstr ""
 msgid "Torn ledger page — the last line is in code"
 msgstr ""
 
+msgid "Trophies are earned on jobs: solved cases, heists and wars. Nothing is bought."
+msgstr ""
+
+msgid "Trophy shelf"
+msgstr ""
+
 msgid "Trust & account"
 msgstr "भरोसा और अकाउंट"
 
@@ -1451,6 +1484,9 @@ msgstr "हम दोबारा क्यों देखें?"
 msgid "Window · tonight"
 msgstr ""
 
+msgid "Workbench"
+msgstr ""
+
 msgid "Write a note (group only)"
 msgstr ""
 
@@ -1572,6 +1608,9 @@ msgid "or start from a stranger:"
 msgstr ""
 
 msgid "strike"
+msgstr ""
+
+msgid "‹ Back"
 msgstr ""
 
 msgid "▼ ENEMY"

@@ -859,6 +859,11 @@ func open_door() -> Control:
 	var life := HideoutLife.life()
 	if life != "":
 		body.add_child(UiKit.label(UiKit.t("Tonight's job (%s): %s") % [HideoutLife.info(life).name, HideoutLife.twist(life)], 20, UiKit.TEXT))
+	var hq := UiKit.button("Crew HQ · the garage in the Chawl Lanes", 21, func() -> void: await open_crew_hq())
+	hq.name = "Go_crew_hq"
+	hq.custom_minimum_size = Vector2(0, 80)
+	hq.disabled = _username == ""
+	body.add_child(hq)
 	for m in MODES:
 		var id: String = m[0]
 		var b := UiKit.button("%s\n%s" % [m[1], m[2]], 20)
@@ -901,3 +906,88 @@ func _show_tip(asked := false) -> void:
 		return
 	var text := HideoutLife.next_tip(int(Time.get_unix_time_from_system()), HideoutLife.this_session(), asked)
 	hideout.show_tip(text)
+
+
+# ---------------------------------------------------------------- crew HQ (DR-013, Stage A): the crew's garage is its menu
+
+var crew_hq: CrewHQ
+
+
+## Door → Crew HQ (2 taps from the hideout, AC1). No crew yet: the crew page, to found or join one.
+func open_crew_hq() -> Control:
+	var r: Dictionary = await api.crew_get()
+	var crew = r.data.get("crew") if r.ok and typeof(r.data) == TYPE_DICTIONARY else null
+	if not crew is Dictionary:
+		_open_screen(CrewScreen.new())
+		return null
+	return show_crew_hq(crew)
+
+
+func show_crew_hq(crew: Dictionary) -> Control:
+	var root := Control.new()
+	root.name = "CrewHQPage"
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	crew_hq = CrewHQ.new()
+	crew_hq.crew_name = str(crew.get("name", ""))
+	crew_hq.emblem = maxi(int(str(crew.get("emblem", "emblem_1")).trim_prefix("emblem_")) - 1, 0)
+	crew_hq.level = clampi(int(crew.get("hq_level", 1)), 1, 4)   # Stage B: the crew bank buys upgrades (DR-018)
+	crew_hq.object_tapped.connect(_on_hq_station)
+	root.add_child(crew_hq)
+	var bar := HBoxContainer.new()
+	bar.position = Vector2(24, 16)
+	bar.add_theme_constant_override("separation", 16)
+	root.add_child(bar)
+	var back := UiKit.button("‹ Back", 22, _close_page)
+	back.custom_minimum_size = Vector2(150, 60)
+	bar.add_child(back)
+	var title := UiKit.label(UiKit.t("%s · %s · %d members") % [crew_hq.crew_name, crew_hq.level_name(),
+		(crew.get("members", []) as Array).size()], 26, UiKit.TEXT)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	title.add_theme_constant_override("outline_size", 6)
+	bar.add_child(title)
+	_show_page(root)
+	return root
+
+
+## A station's screen opens over the HQ; closing it goes back to the HQ.
+func _on_hq_station(id: String) -> void:
+	var screen: Control
+	match id:
+		"planning": screen = CrewScreen.new()          # members and crew chat until tonight's plan (DR-015)
+		"evidence":
+			var e := EvidenceBoardScreen.new()
+			e.case_id = str(Settings.get_value("profile", "last_case"))
+			screen = e
+		"workbench":
+			get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
+			return
+		"armoury":
+			screen = _hq_info("Armoury", [tr("Shared lockers open when the crew bank arrives (Stage B)."),
+				tr("Every deposit and withdrawal will be logged with name and time; rank sets how much you can take."),
+				tr("Nothing here is ever sold for real money.")])
+		"trophies":
+			screen = _hq_info("Trophy shelf", [tr("Trophies are earned on jobs: solved cases, heists and wars. Nothing is bought."),
+				tr("Members choose which of their Memory Book highlights to show here.")])
+	if screen == null:
+		return
+	screen.set("api", api)
+	add_child(screen)
+	screen.connect("closed", screen.queue_free)
+
+
+func _hq_info(title: String, lines: Array) -> Control:
+	var p := UiKit.page(title)
+	var wrap := InfoPage.new()
+	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wrap.add_child(p.root)
+	for line in lines:
+		(p.body as VBoxContainer).add_child(UiKit.label(str(line), 20, UiKit.TEXT))
+	(p.back as Button).pressed.connect(func() -> void: wrap.closed.emit())
+	return wrap
+
+
+## A plain page that says when it's closed (for _on_hq_station).
+class InfoPage extends Control:
+	signal closed
+	var api

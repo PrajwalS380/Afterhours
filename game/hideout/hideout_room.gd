@@ -1,5 +1,5 @@
 class_name HideoutRoom
-extends SubViewportContainer
+extends RoomView
 ## The hideout (DR-010): a rented room above a tea stall, and the room is the menu. The lobby (boot.gd) shows it
 ## behind its UI and maps each object to a screen that already exists:
 ##   phone on the bed → messages, people, crew, Memory Book, evidence board, settings · wardrobe → your look ·
@@ -9,63 +9,46 @@ extends SubViewportContainer
 ## Out of the door the first time: the lane below, with the three people who offer a first life (AC4).
 ## Same `show_avatar` / `person` API as LobbyBackdrop, so the lobby can use either.
 
-signal object_tapped(id: String)
 signal life_picked(id: String)
 signal lane_closed
 
 const OBJECTS := ["phone", "wardrobe", "window", "stash", "door", "calendar"]
 const LANE := Vector3(40.0, 0.0, 0.0)           ## the lane set sits away from the room in the same little world
 const ROOM := Vector3(4.2, 2.9, 3.6)
-const TAP_RADIUS_PX := 90.0
 
 var person: StandInHuman
-var hotspots := {}                              ## id → world position
-var reduced := false
 var in_lane := false
-var visited: Array = []
-var _viewport: SubViewport
-var _world: Node3D
-var _cam: Camera3D
-var _room_eye := Transform3D()
 var _lane_eye := Transform3D()
 var _pivot: Node3D
-var _labels := {}                               ## id → Label
-var _overlay: Control
 var _lane_ui: Control
 var _givers: Array[StandInHuman] = []
 var _env: Environment
 var _fan: Node3D
 var _phone_glow: StandardMaterial3D
-var _t := 0.0
 var _tip: Label
 
 
-func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stretch = true
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	reduced = Settings.reduced_motion()
-	visited = (Settings.get_value("profile", "hideout_visited") as Array).duplicate()
-	_viewport = SubViewport.new()
-	_viewport.own_world_3d = true
-	_viewport.handle_input_locally = false
-	add_child(_viewport)
-	_world = Node3D.new()
-	_viewport.add_child(_world)
+func _build() -> void:
 	_build_room()
 	_build_lane()
+
+
+func _after_build() -> void:
 	_build_overlay()
 	show_avatar(str(Settings.get_value("profile", "avatar")))
-	_set_camera(_room_eye)
+
+
+func object_names() -> Dictionary:
+	var names := labels()
+	var out := {}
+	for id in OBJECTS:
+		out[id] = names[id]
+	return out
 
 
 static func labels() -> Dictionary:
 	return {"phone": tr_s("Phone"), "wardrobe": tr_s("Wardrobe"), "window": tr_s("Window · tonight"),
 		"stash": tr_s("Stash box"), "door": tr_s("Door · go out"), "calendar": tr_s("Calendar · events")}
-
-
-static func tr_s(s: String) -> String:
-	return TranslationServer.translate(s)
 
 
 ## Shows (or changes) you, standing in the room (AvatarRecipe code; "" = default look).
@@ -78,60 +61,11 @@ func show_avatar(code: String) -> void:
 	_pivot.add_child(person)
 
 
-# ---------------------------------------------------------------- taps
-
-func _gui_input(event: InputEvent) -> void:
-	var pos := Vector2.INF
-	if event is InputEventScreenTouch and event.pressed:
-		pos = event.position
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		pos = event.position
-	if pos == Vector2.INF or in_lane:
-		return
-	var id := object_at(pos)
-	if id != "":
-		tap(id)
-		accept_event()
-
-
-## The object under a screen point (its label or the object itself), or "".
-func object_at(pos: Vector2) -> String:
-	var best := ""
-	var best_d := TAP_RADIUS_PX
-	for id in hotspots:
-		var d := screen_pos(id).distance_to(pos)
-		var l: Label = _labels.get(id)
-		if l and l.visible and l.get_global_rect().grow(12.0).has_point(pos):
-			d = 0.0
-		if d < best_d:
-			best_d = d
-			best = id
-	return best
-
-
-func screen_pos(id: String) -> Vector2:
-	if _cam == null or not hotspots.has(id) or size.y < 2.0:
-		return Vector2.INF
-	# Projected by hand (keep-height perspective, like Camera3D), so it also works before the first frame is drawn.
-	var local: Vector3 = _cam.transform.affine_inverse() * (hotspots[id] as Vector3)
-	if local.z > -0.05:
-		return Vector2.INF                    # behind the camera
-	var f := (size.y / 2.0) / tan(deg_to_rad(_cam.fov) / 2.0)
-	return size / 2.0 + Vector2(local.x, -local.y) * f / -local.z
-
-
-func tap(id: String) -> void:
-	if not id in visited:
-		visited.append(id)
-		Settings.set_value("profile", "hideout_visited", visited)
-	_refresh_labels()
-	object_tapped.emit(id)
-
-
 # ---------------------------------------------------------------- the lane: three people, three lives (AC4)
 
 func show_lane() -> void:
 	in_lane = true
+	taps_blocked = true
 	_set_camera(_lane_eye)
 	_overlay.visible = false
 	_lane_ui.visible = true
@@ -139,7 +73,8 @@ func show_lane() -> void:
 
 func show_room() -> void:
 	in_lane = false
-	_set_camera(_room_eye)
+	taps_blocked = false
+	_set_camera(_home_eye)
 	_overlay.visible = true
 	_lane_ui.visible = false
 
@@ -151,29 +86,11 @@ func pick_life(id: String) -> void:
 
 # ---------------------------------------------------------------- per frame
 
-func _process(dt: float) -> void:
-	_t += dt
+func _tick(dt: float) -> void:
 	if _fan and not reduced:
 		_fan.rotate_y(dt * 5.5)
 	if _phone_glow:
 		_phone_glow.emission_energy_multiplier = 1.6 + (0.0 if reduced else 0.6 * sin(_t * 2.4))
-	_place_labels()
-
-
-func _place_labels() -> void:
-	for id in _labels:
-		var l: Label = _labels[id]
-		var p := screen_pos(id)
-		l.visible = not in_lane and p != Vector2.INF
-		l.position = p - Vector2(l.size.x / 2.0, l.size.y + 10.0)
-
-
-func _refresh_labels() -> void:
-	for id in _labels:
-		var l: Label = _labels[id]
-		var fresh: bool = not id in visited
-		l.modulate.a = 1.0 if fresh else 0.6
-		l.add_theme_font_size_override("font_size", 24 if fresh else 19)
 
 
 ## Meera texts a tip: a small message bubble over the phone.
@@ -190,29 +107,6 @@ func show_tip(text: String) -> void:
 # ---------------------------------------------------------------- UI overlay
 
 func _build_overlay() -> void:
-	_overlay = Control.new()
-	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_overlay)
-	var names := labels()
-	for id in OBJECTS:
-		var l := Label.new()
-		l.text = names[id]
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		l.add_theme_color_override("font_color", Color(1.0, 0.95, 0.85))
-		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-		l.add_theme_constant_override("outline_size", 7)
-		var bg := StyleBoxFlat.new()
-		bg.bg_color = Color(0.05, 0.05, 0.07, 0.55)
-		bg.set_corner_radius_all(10)
-		bg.content_margin_left = 10
-		bg.content_margin_right = 10
-		bg.content_margin_top = 4
-		bg.content_margin_bottom = 4
-		l.add_theme_stylebox_override("normal", bg)
-		_overlay.add_child(l)
-		_labels[id] = l
-	_refresh_labels()
 	_tip = Label.new()
 	_tip.visible = false
 	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -273,40 +167,9 @@ func _build_overlay() -> void:
 	_lane_ui.add_child(back)
 
 
-# ---------------------------------------------------------------- camera
-
-func _set_camera(t: Transform3D) -> void:
-	if _cam == null:
-		return
-	if reduced or not is_inside_tree() or _cam.transform == Transform3D():
-		_cam.transform = t
-		return
-	var tw := create_tween()
-	tw.tween_property(_cam, "transform", t, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-
-static func eye(from: Vector3, to: Vector3) -> Transform3D:
-	return Transform3D(Basis.looking_at(to - from), from)
-
-
 # ---------------------------------------------------------------- the room (P3: dense, real Indian details)
 
-func _add(m: Mesh, mat: Material, pos: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
-	return NightKit.mesh(_world, m, mat, pos, rot)
 
-
-func _box(size: Vector3) -> BoxMesh:
-	var b := BoxMesh.new()
-	b.size = size
-	return b
-
-
-func _cyl(r: float, h: float, r2 := -1.0) -> CylinderMesh:
-	var c := CylinderMesh.new()
-	c.top_radius = r
-	c.bottom_radius = r if r2 < 0.0 else r2
-	c.height = h
-	return c
 
 
 func _build_room() -> void:
@@ -454,7 +317,7 @@ func _build_room() -> void:
 	_cam = Camera3D.new()
 	_cam.fov = 70.0
 	_world.add_child(_cam)
-	_room_eye = eye(Vector3(1.25, 1.6, 1.62), Vector3(-0.4, 0.7, -0.9))
+	_home_eye = eye(Vector3(1.25, 1.6, 1.62), Vector3(-0.4, 0.7, -0.9))
 	var fill := OmniLight3D.new()           # soft light from the doorway side so you aren't a silhouette
 	fill.light_color = Color(1.0, 0.8, 0.6)
 	fill.light_energy = 0.5

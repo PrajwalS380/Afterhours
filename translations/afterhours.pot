@@ -63,6 +63,10 @@ msgstr ""
 msgid "%s · %d clue(s) · %s"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "%s · %s · %d members"
+msgstr ""
+
 #: game/ui/results_screen.gd
 msgid "%s · nothing got out tonight · %s"
 msgstr ""
@@ -197,6 +201,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Appeal sent. A person on our team will look at it."
+msgstr ""
+
+#: game/crew/crew_hq.gd
+msgid "Armoury"
 msgstr ""
 
 #: game/scenes/look_test/look_test.gd
@@ -423,6 +431,10 @@ msgstr ""
 msgid "Crew"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Crew HQ · the garage in the Chawl Lanes"
+msgstr ""
+
 #: game/ui/social/player_card.gd
 msgid "Crew invite sent."
 msgstr ""
@@ -579,12 +591,20 @@ msgstr ""
 msgid "Events"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Every deposit and withdrawal will be logged with name and time; rank sets how much you can take."
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Evidence board"
+msgstr ""
+
+#: game/crew/crew_hq.gd
+msgid "Evidence wall"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -992,6 +1012,10 @@ msgid "Meera: \"You're bleeding. Medkit. Now.\""
 msgstr ""
 
 #: game/scenes/boot/boot.gd
+msgid "Members choose which of their Memory Book highlights to show here."
+msgstr ""
+
+#: game/scenes/boot/boot.gd
 msgid "Memories with other people live on their cards in People."
 msgstr ""
 
@@ -1147,6 +1171,10 @@ msgstr ""
 msgid "Not yet"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Nothing here is ever sold for real money."
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Nothing here — your account is in good standing."
 msgstr ""
@@ -1289,6 +1317,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "Pin note"
+msgstr ""
+
+#: game/crew/crew_hq.gd
+msgid "Planning table"
 msgstr ""
 
 #: game/ui/tutorial_guide.gd
@@ -1485,6 +1517,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "Share my number"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Shared lockers open when the crew bank arrives (Stage B)."
 msgstr ""
 
 #: game/tutorial/ledger_decode.gd
@@ -1767,6 +1803,14 @@ msgstr ""
 msgid "Torn ledger page — the last line is in code"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Trophies are earned on jobs: solved cases, heists and wars. Nothing is bought."
+msgstr ""
+
+#: game/crew/crew_hq.gd
+msgid "Trophy shelf"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Trust & account"
 msgstr ""
@@ -1931,6 +1975,10 @@ msgstr ""
 msgid "Window · tonight"
 msgstr ""
 
+#: game/crew/crew_hq.gd
+msgid "Workbench"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Write a note (group only)"
 msgstr ""
@@ -2093,6 +2141,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "strike"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "‹ Back"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd
