@@ -8,6 +8,12 @@ msgstr ""
 msgid "   ·   %d clue(s) secured"
 msgstr ""
 
+msgid " dirty"
+msgstr ""
+
+msgid " · frozen"
+msgstr ""
+
 msgid " · get out to secure them"
 msgstr ""
 
@@ -15,6 +21,12 @@ msgid " · you're on everyone's map"
 msgstr ""
 
 msgid "$ COURIER"
+msgstr ""
+
+msgid "%+d clean"
+msgstr ""
+
+msgid "%+d dirty"
 msgstr ""
 
 msgid "%d FPS · %.1f m/s · %s%s · %s"
@@ -53,8 +65,17 @@ msgstr "%s नंबर बदलना चाहते हैं।"
 msgid "%s wants to accuse:"
 msgstr ""
 
+msgid "%s wants to buy %s"
+msgstr ""
+
+msgid "%s wants to take %d%s"
+msgstr ""
+
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
 msgstr "%s और ज़्यादा शेयर करना चाहते हैं। अगर आप सहज हैं तो नीचे ऊँचा लेवल चुनें।"
+
+msgid "%s · %d clean"
+msgstr ""
 
 msgid "%s · %d clue(s) · %s"
 msgstr ""
@@ -93,6 +114,9 @@ msgid "3:17 AM. A ledger, a container, a boat at dawn. Meera was there."
 msgstr ""
 
 msgid "3:50. The power dies, block by block."
+msgstr ""
+
+msgid "A member"
 msgstr ""
 
 msgid "A member's suggestion"
@@ -170,6 +194,9 @@ msgstr "सभी चैलेंज"
 msgid "Also block them"
 msgstr "उन्हें ब्लॉक भी करें"
 
+msgid "Amount"
+msgstr ""
+
 msgid "Anything else we should know? (optional)"
 msgstr "कुछ और बताना चाहें? (वैकल्पिक)"
 
@@ -181,6 +208,9 @@ msgstr ""
 
 msgid "Appeal sent. A person on our team will look at it."
 msgstr "अपील भेज दी। हमारी टीम का कोई व्यक्ति इसे देखेगा।"
+
+msgid "Approve"
+msgstr ""
 
 msgid "Approve %s's plan"
 msgstr ""
@@ -239,10 +269,16 @@ msgstr "चढ़ रहे हैं… %.1f s"
 msgid "Body shape changes only how you look; everyone has the same hitbox."
 msgstr ""
 
+msgid "Bought"
+msgstr ""
+
 msgid "Bought! It's yours to keep."
 msgstr "खरीद लिया! अब ये हमेशा आपका है।"
 
 msgid "Built: %s · Channel: %s · Device: %s · %s"
+msgstr ""
+
+msgid "Buy"
 msgstr ""
 
 msgid "Buy · %d"
@@ -297,6 +333,9 @@ msgid "Classic menu (instead of the hideout room)"
 msgstr ""
 
 msgid "Clean getaway."
+msgstr ""
+
+msgid "Clean: %d"
 msgstr ""
 
 msgid "Closed: no attempts left"
@@ -374,6 +413,9 @@ msgstr "क्रू"
 msgid "Crew HQ · the garage in the Chawl Lanes"
 msgstr ""
 
+msgid "Crew bank"
+msgstr ""
+
 msgid "Crew invite sent."
 msgstr "क्रू इनवाइट भेज दिया।"
 
@@ -432,6 +474,9 @@ msgid "Dev build  "
 msgstr ""
 
 msgid "Dirty cash for the crew: %d (in-game money; it needs laundering later)"
+msgstr ""
+
+msgid "Dirty: %d (launder before spending)"
 msgstr ""
 
 msgid "Discover"
@@ -503,9 +548,6 @@ msgstr ""
 msgid "Events"
 msgstr "इवेंट"
 
-msgid "Every deposit and withdrawal will be logged with name and time; rank sets how much you can take."
-msgstr ""
-
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr "जो कुछ आपका है: प्रोफ़ाइल, सेटिंग, कनेक्शन, आपके मैसेज, मैच और कॉइन। दिन में एक बार।"
 
@@ -536,6 +578,9 @@ msgstr ""
 msgid "Free. Spray it."
 msgstr ""
 
+msgid "Freeze a member's withdrawals"
+msgstr ""
+
 msgid "G1 tests: look test + art corner"
 msgstr ""
 
@@ -564,6 +609,9 @@ msgid "Got an invite code?"
 msgstr "इनवाइट कोड है?"
 
 msgid "Grab the jacket"
+msgstr ""
+
+msgid "HQ upgrades · the HQ is level %d"
 msgstr ""
 
 msgid "Hack %d%%"
@@ -703,6 +751,9 @@ msgstr "मैच छोड़ें"
 
 msgid "Leave party"
 msgstr "पार्टी छोड़ें"
+
+msgid "Ledger"
+msgstr ""
 
 msgid "Lift it"
 msgstr "हटा दें"
@@ -968,9 +1019,6 @@ msgstr "तैयार नहीं"
 msgid "Not yet"
 msgstr ""
 
-msgid "Nothing here is ever sold for real money."
-msgstr ""
-
 msgid "Nothing here — your account is in good standing."
 msgstr "यहाँ कुछ नहीं — आपका अकाउंट बिल्कुल ठीक है।"
 
@@ -979,6 +1027,9 @@ msgstr "कुछ नया नहीं।"
 
 msgid "Nothing waiting."
 msgstr "कुछ बाकी नहीं।"
+
+msgid "Nothing yet."
+msgstr ""
 
 msgid "Nothing yet. Nights you live through end up here."
 msgstr ""
@@ -1253,11 +1304,11 @@ msgstr ""
 msgid "Share anonymous usage statistics"
 msgstr "बिना नाम के इस्तेमाल के आँकड़े शेयर करें"
 
+msgid "Share kept in the crew bank before the split"
+msgstr ""
+
 msgid "Share my number"
 msgstr "मेरा नंबर शेयर करें"
-
-msgid "Shared lockers open when the crew bank arrives (Stage B)."
-msgstr ""
 
 msgid "Shipping manifest, painted on the container door"
 msgstr ""
@@ -1307,6 +1358,12 @@ msgstr ""
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr "कोई ऐसी गड़बड़ जो रिपोर्ट में नहीं आती? हमारे शिकायत अधिकारी को बताएँ। आपको रेफ़रेंस नंबर और दिखाई गई तारीख तक जवाब मिलेगा।"
 
+msgid "Split rule (leader)"
+msgstr ""
+
+msgid "Split: %s · %d%% stays in the bank"
+msgstr ""
+
 msgid "Spray it"
 msgstr ""
 
@@ -1352,6 +1409,9 @@ msgstr "बदलें"
 msgid "Swipe to answer  →"
 msgstr ""
 
+msgid "Take money out"
+msgstr ""
+
 msgid "Tap the door when you're ready. One job a night is enough to matter."
 msgstr ""
 
@@ -1395,6 +1455,9 @@ msgid "The city only lives at night. Tonight, it's looking for you."
 msgstr ""
 
 msgid "The city sleeps · wakes at 8:00 PM, in %dh %02dm"
+msgstr ""
+
+msgid "The crew bank opens when your crew plays in a World."
 msgstr ""
 
 msgid "The crew fixer"
@@ -1523,7 +1586,13 @@ msgstr "ट्यूटोरियल पूरा"
 msgid "Type DELETE (in capitals) to confirm."
 msgstr "पक्का करने के लिए DELETE (बड़े अक्षरों में) लिखें।"
 
+msgid "Type a whole amount."
+msgstr ""
+
 msgid "Type the date instead"
+msgstr ""
+
+msgid "Unfreeze"
 msgstr ""
 
 msgid "Unknown number — Kalapur"
@@ -1567,6 +1636,9 @@ msgstr "दूसरे खिलाड़ियों ने वाउच क�
 
 msgid "WEAPON RACK — stand close and tap PICK UP"
 msgstr "हथियार रैक — पास खड़े होकर PICK UP दबाएँ"
+
+msgid "Waiting for a second key"
+msgstr ""
 
 msgid "Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)"
 msgstr "खिलाड़ियों का इंतज़ार: %d / %d\n%d s में शुरू (खाली जगह बॉट भरेंगे)"
@@ -1626,6 +1698,9 @@ msgid "Why should we take another look?"
 msgstr "हम दोबारा क्यों देखें?"
 
 msgid "Window · tonight"
+msgstr ""
+
+msgid "Withdraw"
 msgstr ""
 
 msgid "Workbench"
@@ -1694,6 +1769,9 @@ msgstr "आपकी उम्र"
 msgid "Your appeal: %s"
 msgstr "आपकी अपील: %s"
 
+msgid "Your daily limit: %d · above %d needs a second officer"
+msgstr ""
+
 msgid "Your data"
 msgstr "आपका डेटा"
 
@@ -1745,6 +1823,9 @@ msgstr ""
 msgid "a bot partner"
 msgstr "एक बॉट पार्टनर"
 
+msgid "a member"
+msgstr ""
+
 msgid "about %s"
 msgstr ""
 
@@ -1787,6 +1868,9 @@ msgstr ""
 msgid "running"
 msgstr ""
 
+msgid "staff"
+msgstr ""
+
 msgid "strike"
 msgstr ""
 
@@ -1794,6 +1878,9 @@ msgid "trial job done: keep them?"
 msgstr ""
 
 msgid "waiting for the trial job"
+msgstr ""
+
+msgid "yours"
 msgstr ""
 
 msgid "‹ Back"

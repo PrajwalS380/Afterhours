@@ -1002,6 +1002,12 @@ func open_crew_hq() -> Control:
 	if not crew is Dictionary:
 		_open_screen(CrewScreen.new())
 		return null
+	# DR-018: each HQ upgrade bought from the crew bank raises the HQ a level (only once the crew plays in a World).
+	var world := str(Settings.get_value("profile", "world_id") if Settings.get_value("profile", "world_id") != null else "")
+	if world != "":
+		var b: Dictionary = await api.crew_bank_get(world)
+		if b.ok:
+			crew["hq_level"] = CrewBankScreen.hq_level(b.data.get("upgrades", []))
 	return show_crew_hq(crew)
 
 
@@ -1012,7 +1018,7 @@ func show_crew_hq(crew: Dictionary) -> Control:
 	crew_hq = CrewHQ.new()
 	crew_hq.crew_name = str(crew.get("name", ""))
 	crew_hq.emblem = maxi(int(str(crew.get("emblem", "emblem_1")).trim_prefix("emblem_")) - 1, 0)
-	crew_hq.level = clampi(int(crew.get("hq_level", 1)), 1, 4)   # Stage B: the crew bank buys upgrades (DR-018)
+	crew_hq.level = clampi(int(crew.get("hq_level", 1)), 1, 4)   # bought with the crew bank (DR-018)
 	crew_hq.object_tapped.connect(_on_hq_station)
 	root.add_child(crew_hq)
 	var bar := HBoxContainer.new()
@@ -1047,10 +1053,7 @@ func _on_hq_station(id: String) -> void:
 		"workbench":
 			get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
 			return
-		"armoury":
-			screen = _hq_info("Armoury", [tr("Shared lockers open when the crew bank arrives (Stage B)."),
-				tr("Every deposit and withdrawal will be logged with name and time; rank sets how much you can take."),
-				tr("Nothing here is ever sold for real money.")])
+		"armoury": screen = CrewBankScreen.new()        # the lockers hold the crew bank (DR-018)
 		"trophies":
 			screen = _hq_info("Trophy shelf", [tr("Trophies are earned on jobs: solved cases, heists and wars. Nothing is bought."),
 				tr("Members choose which of their Memory Book highlights to show here.")])

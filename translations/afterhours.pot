@@ -7,6 +7,14 @@ msgstr ""
 msgid "   ·   %d clue(s) secured"
 msgstr ""
 
+#: game/crew/crew_bank_screen.gd
+msgid " dirty"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid " · frozen"
+msgstr ""
+
 #: game/modes/clue_hunt/clue_hunt_rules.gd
 msgid " · get out to secure them"
 msgstr ""
@@ -17,6 +25,14 @@ msgstr ""
 
 #: game/actors/courier.gd
 msgid "$ COURIER"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "%+d clean"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "%+d dirty"
 msgstr ""
 
 #: game/scenes/training/training_range.gd
@@ -67,8 +83,20 @@ msgstr ""
 msgid "%s wants to accuse:"
 msgstr ""
 
+#: game/crew/crew_bank_screen.gd
+msgid "%s wants to buy %s"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "%s wants to take %d%s"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "%s · %d clean"
 msgstr ""
 
 #: game/ui/results_screen.gd
@@ -121,6 +149,10 @@ msgstr ""
 
 #: game/tutorial/docks_night.gd
 msgid "3:50. The power dies, block by block."
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "A member"
 msgstr ""
 
 #: game/crew/planning_table.gd
@@ -223,6 +255,10 @@ msgstr ""
 msgid "Also block them"
 msgstr ""
 
+#: game/crew/crew_bank_screen.gd
+msgid "Amount"
+msgstr ""
+
 #: game/ui/social/report_dialog.gd
 msgid "Anything else we should know? (optional)"
 msgstr ""
@@ -237,6 +273,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Appeal sent. A person on our team will look at it."
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "Approve"
 msgstr ""
 
 #: game/crew/planning_table.gd
@@ -315,12 +355,20 @@ msgstr ""
 msgid "Body shape changes only how you look; everyone has the same hitbox."
 msgstr ""
 
+#: game/crew/crew_bank_screen.gd
+msgid "Bought"
+msgstr ""
+
 #: game/ui/social/store_screen.gd
 msgid "Bought! It's yours to keep."
 msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Built: %s · Channel: %s · Device: %s · %s"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "Buy"
 msgstr ""
 
 #: game/ui/social/store_screen.gd
@@ -393,6 +441,10 @@ msgstr ""
 
 #: game/modes/job/job_scene.gd
 msgid "Clean getaway."
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "Clean: %d"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -495,6 +547,10 @@ msgstr ""
 msgid "Crew HQ · the garage in the Chawl Lanes"
 msgstr ""
 
+#: game/crew/crew_bank_screen.gd
+msgid "Crew bank"
+msgstr ""
+
 #: game/ui/social/player_card.gd
 msgid "Crew invite sent."
 msgstr ""
@@ -573,6 +629,10 @@ msgstr ""
 
 #: game/modes/job/job_scene.gd
 msgid "Dirty cash for the crew: %d (in-game money; it needs laundering later)"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "Dirty: %d (launder before spending)"
 msgstr ""
 
 #: game/ui/social/connections_screen.gd game/ui/social/discovery_screen.gd
@@ -667,10 +727,6 @@ msgstr ""
 msgid "Events"
 msgstr ""
 
-#: game/scenes/boot/boot.gd
-msgid "Every deposit and withdrawal will be logged with name and time; rank sets how much you can take."
-msgstr ""
-
 #: game/ui/social/account_screen.gd
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr ""
@@ -711,6 +767,10 @@ msgstr ""
 msgid "Free. Spray it."
 msgstr ""
 
+#: game/crew/crew_bank_screen.gd
+msgid "Freeze a member's withdrawals"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "G1 tests: look test + art corner"
 msgstr ""
@@ -749,6 +809,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Grab the jacket"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "HQ upgrades · the HQ is level %d"
 msgstr ""
 
 #: game/modes/job/job_scene.gd
@@ -933,6 +997,10 @@ msgstr ""
 
 #: game/ui/social/party_screen.gd
 msgid "Leave party"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "Ledger"
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -1287,10 +1355,6 @@ msgstr ""
 msgid "Not yet"
 msgstr ""
 
-#: game/scenes/boot/boot.gd
-msgid "Nothing here is ever sold for real money."
-msgstr ""
-
 #: game/ui/social/account_screen.gd
 msgid "Nothing here — your account is in good standing."
 msgstr ""
@@ -1301,6 +1365,10 @@ msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
 msgid "Nothing waiting."
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "Nothing yet."
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1667,12 +1735,12 @@ msgstr ""
 msgid "Share anonymous usage statistics"
 msgstr ""
 
-#: game/ui/social/reveal_screen.gd
-msgid "Share my number"
+#: game/crew/crew_bank_screen.gd
+msgid "Share kept in the crew bank before the split"
 msgstr ""
 
-#: game/scenes/boot/boot.gd
-msgid "Shared lockers open when the crew bank arrives (Stage B)."
+#: game/ui/social/reveal_screen.gd
+msgid "Share my number"
 msgstr ""
 
 #: game/tutorial/ledger_decode.gd
@@ -1739,6 +1807,14 @@ msgstr ""
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr ""
 
+#: game/crew/crew_bank_screen.gd
+msgid "Split rule (leader)"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "Split: %s · %d%% stays in the bank"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Spray it"
 msgstr ""
@@ -1799,6 +1875,10 @@ msgstr ""
 msgid "Swipe to answer  →"
 msgstr ""
 
+#: game/crew/crew_bank_screen.gd
+msgid "Take money out"
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "Tap the door when you're ready. One job a night is enough to matter."
 msgstr ""
@@ -1857,6 +1937,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "The city sleeps · wakes at 8:00 PM, in %dh %02dm"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "The crew bank opens when your crew plays in a World."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -2027,8 +2111,16 @@ msgstr ""
 msgid "Type DELETE (in capitals) to confirm."
 msgstr ""
 
+#: game/crew/crew_bank_screen.gd
+msgid "Type a whole amount."
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Type the date instead"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "Unfreeze"
 msgstr ""
 
 #: game/scenes/intro/intro.gd
@@ -2085,6 +2177,10 @@ msgstr ""
 
 #: game/scenes/training/training_range.gd
 msgid "WEAPON RACK — stand close and tap PICK UP"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "Waiting for a second key"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd
@@ -2165,6 +2261,10 @@ msgstr ""
 
 #: game/hideout/hideout_room.gd
 msgid "Window · tonight"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "Withdraw"
 msgstr ""
 
 #: game/crew/crew_hq.gd
@@ -2255,6 +2355,10 @@ msgstr ""
 msgid "Your appeal: %s"
 msgstr ""
 
+#: game/crew/crew_bank_screen.gd
+msgid "Your daily limit: %d · above %d needs a second officer"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Your data"
 msgstr ""
@@ -2323,6 +2427,10 @@ msgstr ""
 msgid "a bot partner"
 msgstr ""
 
+#: game/crew/crew_bank_screen.gd
+msgid "a member"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "about %s"
 msgstr ""
@@ -2379,6 +2487,10 @@ msgstr ""
 msgid "running"
 msgstr ""
 
+#: game/crew/crew_bank_screen.gd
+msgid "staff"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "strike"
 msgstr ""
@@ -2389,6 +2501,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "waiting for the trial job"
+msgstr ""
+
+#: game/crew/crew_bank_screen.gd
+msgid "yours"
 msgstr ""
 
 #: game/scenes/boot/boot.gd

@@ -290,6 +290,32 @@ func crew_offer_respond(offer_id: String, accept: bool) -> Dictionary:
 func crew_trial_decide(keep: bool, user := "") -> Dictionary:
 	return await _rpc("crew_trial_decide", {"keep": keep, "user": user} if user != "" else {"keep": keep})
 
+# ---------------------------------------------------------------- crew bank (DR-018, D-1051) — in-game money only
+
+func crew_bank_get(world_id: String) -> Dictionary:
+	return await _rpc("crew_bank_get", {"world_id": world_id})
+
+
+func crew_bank_withdraw(world_id: String, amount: int, dirty := false) -> Dictionary:
+	return await _rpc("crew_bank_withdraw", {"world_id": world_id, "amount": amount, "dirty": dirty})
+
+
+func crew_bank_approve(world_id: String, request_id: String) -> Dictionary:
+	return await _rpc("crew_bank_approve", {"world_id": world_id, "request_id": request_id})
+
+
+## rule: "equal" | "role" | "contribution"; bank_pct 0–100 stays in the bank first
+func crew_split_set(world_id: String, rule: String, bank_pct: int) -> Dictionary:
+	return await _rpc("crew_split_set", {"world_id": world_id, "rule": rule, "bank_pct": bank_pct})
+
+
+func crew_bank_freeze(world_id: String, user_id: String, frozen: bool) -> Dictionary:
+	return await _rpc("crew_bank_freeze", {"world_id": world_id, "user": user_id, "frozen": frozen})
+
+
+func crew_upgrade_buy(world_id: String, upgrade: String) -> Dictionary:
+	return await _rpc("crew_upgrade_buy", {"world_id": world_id, "upgrade": upgrade})
+
 # ---------------------------------------------------------------- tonight's plan (DR-015, D-1048)
 
 func crew_plan_get() -> Dictionary:
