@@ -111,7 +111,7 @@ func _detonate(g: Dictionary) -> void:
 						continue
 					var dmg := frag_damage(pos.distance_to(p.global_position + Vector3(0, 0.9, 0)), float(spec.radius), float(spec.damage))
 					if dmg > 0.0 and not _shielded(pos, p):
-						p.take_hit(dmg, "torso", g.by)
+						p.take_hit(dmg, "torso", g.by, str(ItemTable.item("frag").get("name", "Frag grenade")))
 		"smoke":
 			_cloud(pos, float(spec.radius), float(spec.duration))
 		"flash":

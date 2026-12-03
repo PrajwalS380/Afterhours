@@ -15,6 +15,7 @@ signal lobby(players: int, needed: int, starts_in: float)
 signal hit_confirmed(shot: Dictionary)
 signal rescued_seat(seat: int)
 signal rejected(text: String)
+signal recap(recap: Dictionary)          ## CBT-015: how I went out (sent only to me)
 
 const PlayerScene := preload("res://game/actors/player.tscn")
 const INTERP_TICKS := 3.0              ## draw others 100 ms behind the newest snapshot
@@ -86,6 +87,10 @@ func _on_event(_peer: int, ev: Dictionary) -> void:
 		"throw":
 			if joined_ok and ItemTable.THROWABLES.has(str(ev.get("kind", ""))) and ev.get("pos") is Vector3 and ev.get("vel") is Vector3:
 				throwables.throw(str(ev.kind), ev.pos, ev.vel)
+		"recap":
+			var r := DeathRecap.clean(ev.get("recap"))
+			if not r.is_empty():
+				recap.emit(r)
 		"chat", "ping":
 			team_message.emit(str(ev.get("from", "")), str(ev.get("text", "")), str(ev.type), ev.get("pos", Vector3.INF))
 

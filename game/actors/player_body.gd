@@ -19,6 +19,8 @@ const HUMAN_RANGE := 40.0          ## m: closer than this you see the animated s
 signal shot_fired(result: Dictionary)
 ## The trigger was pulled (once per shot, at the muzzle, not when the bullet lands): muzzle flash and tracers (CBT-017).
 signal fired(origin: Vector3, direction: Vector3, weapon_id: String)
+## CBT-015: the last hit taken: {from: Node or null, cause: String, distance: m or -1}. Read by DeathRecap.
+var last_hit := {}
 ## This body was hit. `from` is the shooter (for damage-direction arrows).
 signal damaged(amount: float, from: Node)
 signal downed(by: Node)
@@ -380,9 +382,12 @@ func _footsteps(before: Vector3, downed_now: bool) -> void:
 # ---------------------------------------------------------------- health (CBT-004/005)
 
 ## Called by a bullet. Damage already includes armor. Returns true if this hit downed or killed us.
-func take_hit(damage: float, _zone: String, from: Node) -> bool:
+## `cause` names what hit us for the death recap (CBT-015): a weapon or item name, or "blackout".
+func take_hit(damage: float, _zone: String, from: Node, cause := "") -> bool:
 	if vitals.life == Vitals.Life.DEAD or shield_left > 0.0:
 		return false
+	last_hit = {"from": from, "cause": cause,
+		"distance": global_position.distance_to((from as Node3D).global_position) if from is Node3D else -1.0}
 	if tutorial_safety and vitals.life == Vitals.Life.ALIVE and damage >= vitals.health:
 		vitals.health = safety_health
 		damaged.emit(damage, from)
@@ -810,7 +815,8 @@ func resolve_bullet(result: Dictionary, data: WeaponData, flight_s := 0.0) -> vo
 			var dmg := DamageRules.damage_for(data, hb.zone, result.distance, vest, helmet)
 			result["damage"] = dmg
 			if target and target.has_method("take_hit"):
-				result["killed"] = target.take_hit(dmg, hb.zone, self)
+				result["killed"] = target.take_hit(dmg, hb.zone, self, data.display_name) if target is PlayerBody \
+					else target.take_hit(dmg, hb.zone, self)
 	shot_fired.emit(result)
 
 

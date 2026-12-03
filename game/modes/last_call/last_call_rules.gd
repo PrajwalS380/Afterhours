@@ -155,7 +155,7 @@ func is_dark(pos: Vector3) -> bool:
 func _blackout_drain(dt: float) -> void:
 	for b in bodies:
 		if b.is_alive() and is_dark(b.global_position):
-			b.take_hit(LastCallConfig.BLACKOUT_DRAIN * dt, "torso", null)
+			b.take_hit(LastCallConfig.BLACKOUT_DRAIN * dt, "torso", null, "blackout")
 
 
 # ---------------------------------------------------------------- extraction (LC-008)

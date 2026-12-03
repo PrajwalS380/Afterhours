@@ -59,9 +59,6 @@ msgstr "+%d कॉइन"
 msgid "+%d coins. Come back tomorrow for more."
 msgstr "+%d कॉइन। और के लिए कल फिर आना।"
 
-msgid "A line about you. No phone numbers, links or handles."
-msgstr ""
-
 msgid "AFTERHOURS"
 msgstr ""
 
@@ -149,7 +146,7 @@ msgstr "बैटरी सेवर (30 FPS, सादे इफ़ेक्ट
 msgid "Before you play"
 msgstr "खेलने से पहले"
 
-msgid "Before you turn on Open to dating, please read the rules again."
+msgid "Bled out — downed by %s"
 msgstr ""
 
 msgid "Block"
@@ -208,9 +205,6 @@ msgstr ""
 
 msgid "Coins from challenges today: %d of %d"
 msgstr "आज चैलेंज से कॉइन: %d में से %d"
-
-msgid "Community rules"
-msgstr ""
 
 msgid "Confirm %d"
 msgstr "पक्का करें %d"
@@ -335,6 +329,9 @@ msgstr "निकल गए — $%d साथ ले गए%s"
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr "हर कोड से एक दोस्त आ सकता है। कोड 30 दिन चलते हैं।"
 
+msgid "Eliminated by %s"
+msgstr ""
+
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr "एलिमिनेशन %d   ·   मौतें %d"
 
@@ -354,9 +351,6 @@ msgid "Everything that's yours: profile, settings, connections, your messages, m
 msgstr "जो कुछ आपका है: प्रोफ़ाइल, सेटिंग, कनेक्शन, आपके मैसेज, मैच और कॉइन। दिन में एक बार।"
 
 msgid "Evidence board"
-msgstr ""
-
-msgid "Extra large"
 msgstr ""
 
 msgid "False flag (no action)"
@@ -388,9 +382,6 @@ msgstr "आप कितना शेयर करना चाहते है�
 
 msgid "I understand my number can't be taken back once shared."
 msgstr "मैं समझता/समझती हूँ कि शेयर करने के बाद मेरा नंबर वापस नहीं लिया जा सकता।"
-
-msgid "I've read them — continue"
-msgstr ""
 
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
@@ -440,9 +431,6 @@ msgstr "अभी तक सिर्फ़ आप। मैच के बाक
 msgid "Keep restriction"
 msgstr "पाबंदी रखें"
 
-msgid "Keep your bio to 150 characters."
-msgstr ""
-
 msgid "LOOK TEST · %s · driving %d / %d m · %d FPS"
 msgstr ""
 
@@ -450,9 +438,6 @@ msgid "LOOK TEST · %s · viewpoint %d/%d: %s — take a screenshot now"
 msgstr ""
 
 msgid "LOOK TEST · done"
-msgstr ""
-
-msgid "Large"
 msgstr ""
 
 msgid "Leaderboard"
@@ -533,9 +518,6 @@ msgstr "पल"
 msgid "More"
 msgstr "और"
 
-msgid "My bio"
-msgstr ""
-
 msgid "My invite codes"
 msgstr "मेरे इनवाइट कोड"
 
@@ -598,9 +580,6 @@ msgstr ""
 
 msgid "Nobody new to show right now. Check back later."
 msgstr "अभी दिखाने को कोई नया नहीं। बाद में देखें।"
-
-msgid "Normal"
-msgstr ""
 
 msgid "Not ready"
 msgstr "तैयार नहीं"
@@ -854,14 +833,14 @@ msgstr ""
 msgid "Swap"
 msgstr "बदलें"
 
+msgid "Taken out by the blackout"
+msgstr ""
+
 msgid "Tap the first card."
 msgstr ""
 
 msgid "Teammate"
 msgstr "साथी"
-
-msgid "Text and button size"
-msgstr ""
 
 msgid "Thanks for being honest. You can't use the app with this account."
 msgstr "सच बताने के लिए धन्यवाद। आप इस अकाउंट से ऐप इस्तेमाल नहीं कर सकते।"
@@ -1000,6 +979,9 @@ msgstr "हाँ"
 
 msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
+
+msgid "You bled out"
+msgstr ""
 
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
 msgstr "आप अपने कनेक्शन और हाल के साथियों को इनवाइट कर सकते हैं। लोगों से मिलने के लिए ऑनलाइन मैच खेलें।"

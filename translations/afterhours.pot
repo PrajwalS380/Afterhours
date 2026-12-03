@@ -75,10 +75,6 @@ msgstr ""
 msgid "+%d coins. Come back tomorrow for more."
 msgstr ""
 
-#: game/ui/social/profile_screen.gd
-msgid "A line about you. No phone numbers, links or handles."
-msgstr ""
-
 #: game/scenes/boot/lobby_backdrop.gd
 msgid "AFTERHOURS"
 msgstr ""
@@ -195,8 +191,8 @@ msgstr ""
 msgid "Before you play"
 msgstr ""
 
-#: game/ui/social/guidelines_view.gd
-msgid "Before you turn on Open to dating, please read the rules again."
+#: game/ui/death_recap.gd
+msgid "Bled out — downed by %s"
 msgstr ""
 
 #: game/ui/social/player_card.gd game/ui/social/report_dialog.gd
@@ -273,10 +269,6 @@ msgstr ""
 
 #: game/ui/social/challenges_screen.gd
 msgid "Coins from challenges today: %d of %d"
-msgstr ""
-
-#: game/ui/settings_panel.gd game/ui/social/guidelines_view.gd
-msgid "Community rules"
 msgstr ""
 
 #: game/ui/social/store_screen.gd
@@ -443,6 +435,10 @@ msgstr ""
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr ""
 
+#: game/ui/death_recap.gd
+msgid "Eliminated by %s"
+msgstr ""
+
 #: game/scenes/practice/bot_practice.gd
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr ""
@@ -469,10 +465,6 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Evidence board"
-msgstr ""
-
-#: game/ui/settings_panel.gd
-msgid "Extra large"
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -513,10 +505,6 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "I understand my number can't be taken back once shared."
-msgstr ""
-
-#: game/ui/social/guidelines_view.gd
-msgid "I've read them — continue"
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd
@@ -583,10 +571,6 @@ msgstr ""
 msgid "Keep restriction"
 msgstr ""
 
-#: game/ui/social/profile_screen.gd
-msgid "Keep your bio to 150 characters."
-msgstr ""
-
 #: game/scenes/look_test/look_test.gd
 msgid "LOOK TEST · %s · driving %d / %d m · %d FPS"
 msgstr ""
@@ -597,10 +581,6 @@ msgstr ""
 
 #: game/scenes/look_test/look_test.gd
 msgid "LOOK TEST · done"
-msgstr ""
-
-#: game/ui/settings_panel.gd
-msgid "Large"
 msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd game/ui/social/profile_screen.gd
@@ -707,10 +687,6 @@ msgstr ""
 msgid "More"
 msgstr ""
 
-#: game/ui/social/profile_screen.gd
-msgid "My bio"
-msgstr ""
-
 #: game/scenes/boot/boot.gd
 msgid "My invite codes"
 msgstr ""
@@ -793,10 +769,6 @@ msgstr ""
 
 #: game/ui/social/discovery_screen.gd
 msgid "Nobody new to show right now. Check back later."
-msgstr ""
-
-#: game/ui/settings_panel.gd
-msgid "Normal"
 msgstr ""
 
 #: game/ui/social/party_screen.gd
@@ -1023,7 +995,7 @@ msgstr ""
 msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
 msgstr ""
 
-#: game/ui/social/profile_screen.gd game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
+#: game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
 msgid "Save"
 msgstr ""
 
@@ -1135,16 +1107,16 @@ msgstr ""
 msgid "Swap"
 msgstr ""
 
+#: game/ui/death_recap.gd
+msgid "Taken out by the blackout"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Tap the first card."
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "Teammate"
-msgstr ""
-
-#: game/ui/settings_panel.gd
-msgid "Text and button size"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1329,6 +1301,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "You asked for Level %d — waiting for %s."
+msgstr ""
+
+#: game/ui/death_recap.gd
+msgid "You bled out"
 msgstr ""
 
 #: game/ui/social/party_screen.gd

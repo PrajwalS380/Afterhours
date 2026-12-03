@@ -129,6 +129,7 @@ func _start_online() -> void:
 	client.announced.connect(_on_announced)
 	client.results.connect(_on_match_ended)
 	client.team_message.connect(_on_team_message)
+	client.recap.connect(func(r: Dictionary) -> void: hud.show_recap(r))   # CBT-015
 	client.rescued_seat.connect(func(seat: int) -> void:
 		if seat == client.seat:
 			rig.target = player)
@@ -193,7 +194,9 @@ func _build_ui() -> void:
 	touch.menu_pressed.connect(_to_menu)
 	player.died.connect(func(by: Node) -> void:
 		if by is PlayerBody and by != player:
-			_killer = by)
+			_killer = by
+		if not online:   # online the game server sends the recap (it saw the hit)
+			hud.show_recap(DeathRecap.of(player, by)))
 	# Out of the match: leave whenever you like (the match and your result go on without you).
 	_leave_button = Button.new()
 	_leave_button.text = UiKit.t("Leave match")

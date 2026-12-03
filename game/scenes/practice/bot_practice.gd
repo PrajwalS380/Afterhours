@@ -203,6 +203,7 @@ func _on_died(victim: PlayerBody, by: Node) -> void:
 		kills += 1
 	if victim == player:
 		deaths += 1
+		hud.show_recap(DeathRecap.of(player, by))   # CBT-015
 	_respawns.append([RESPAWN_PLAYER if victim.team == 0 else RESPAWN_BOT, victim])
 
 
