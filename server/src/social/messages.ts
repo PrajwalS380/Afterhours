@@ -432,6 +432,10 @@ const SOC_MESSAGES: string[][] = [
   ["Iron characters can't retire. Leave Iron first if you haven't fought yet.", "आयरन कैरेक्टर रिटायर नहीं हो सकते। अगर अभी तक नहीं लड़े हैं तो पहले आयरन छोड़ें।", "Iron characters retire nahi ho sakte. Abhi tak nahi lade ho to pehle Iron chhodo."],
   ["There's no retirement to undo.", "वापस लेने के लिए कोई रिटायरमेंट नहीं है।", "Undo karne ke liye koi retirement nahi hai."],
   ["You've already undone a retirement for this character.", "इस कैरेक्टर का रिटायरमेंट आप पहले ही वापस ले चुके हैं।", "Is character ka retirement aap pehle hi undo kar chuke ho."],
+  ["Check the World's cost first.", "पहले वर्ल्ड की लागत देखें।", "Pehle World ki cost dekho."],
+  ["A merge is already planned for this World.", "इस वर्ल्ड का मर्ज पहले से तय है।", "Is World ka merge pehle se planned hai."],
+  ["Players need 7 days' notice first.", "खिलाड़ियों को पहले 7 दिन की सूचना चाहिए।", "Players ko pehle 7 din ka notice chahiye."],
+  ["Freeze both Worlds for the maintenance window first.", "मेंटेनेंस के लिए पहले दोनों वर्ल्ड फ़्रीज़ करें।", "Maintenance ke liye pehle dono World freeze karo."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

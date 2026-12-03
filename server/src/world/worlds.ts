@@ -42,7 +42,7 @@ function worldsBase(nk: nkruntime.Nakama, now: number): any[] {
   for (let i = 0; i < reads.length; i += 100) {
     nk.storageRead(reads.slice(i, i + 100)).forEach(function (o) { found[o.key] = socPlain(o.value); });
   }
-  const base = worlds.filter(function (w) { return w.frozen !== true && w.closed !== true; }).map(function (w) {
+  const base = worlds.filter(function (w) { return w.frozen !== true && w.closed !== true && !w.legend; }).map(function (w) {
     const s = w.settings || {};
     const cap = socTuneNum(s.capacity, WORLD_CAPACITY, 10, 100000);
     const pop = Number((found[w.worldId + "_pop"] || {}).count || 0);

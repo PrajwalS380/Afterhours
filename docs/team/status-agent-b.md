@@ -13,6 +13,27 @@ Template:
 
 ---
 
+## 2026-12-03 — SYS-D1 World manager: health, open, merge, archive (₹0 code; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/manager.ts`: `wm_notices`, `wm_merge_choose`; admins: `wm_health`, `wm_open_plan`, `wm_open`,
+    `wm_merge_plan`, `wm_merge_apply`, `wm_archive_notice`.
+  - `legend.ts`: `legend_archive` now waits for a 7-day `wm_archive_notice`. `worlds.ts`: Legend Worlds leave the
+    World cards.
+- **ACs:**
+  - AC1: `wm_merge_plan` is a dry run (no writes) that reports the source and target, characters moving, accounts in
+    both, crews in both, crew-name clashes, Chain point and low health. `wm_merge_apply` runs it again and applies
+    it only while both Worlds are frozen.
+  - AC2: characters move unchanged (money, look, lives, gear, ledger); cosmetics and progress are account-level.
+  - AC3: `wm_open` needs `cost_seen` to repeat the plan's cost (config `world_costs`; "unknown" until it is set).
+  - AC4: merges and archives take effect 7 days after their notice; `wm_notices` shows players the notices for
+    their Worlds.
+  - Edge cases: a player in both Worlds picks which character stays active, and the other is kept read-only
+    (`merged/<user>/<world>`). Crew names are already unique across Worlds, so clashes are only reported.
+- **Needs Lead:** mod-tool screens for these RPCs and the in-app notice banner.
+- **Open for the owner:** D-1017, the monthly cost of one more World (`world_costs.per_world_monthly_inr`).
+- **Tests:** `server/test/world_manager.test.js` (4); `world_legend.test.js` updated for the notice.
+- **Decisions:** D-1016 (Recommended), D-1017 (Open).
+
 ## 2026-12-03 — DR-090 Iron Worlds and retired legends as mentors (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/world/legacy.ts`: `iron_optin`, `iron_leave`, `legacy_retire`, `legacy_unretire`, `legacy_mentors`,
