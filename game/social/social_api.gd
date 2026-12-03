@@ -560,3 +560,13 @@ func appearance_set(record: Dictionary) -> Dictionary:
 
 func appearance_get() -> Dictionary:
 	return await _rpc("appearance_get")
+
+
+# ---------------------------------------------------------------- first night (DR-007/009 → DR-008)
+
+func tutorial_checkpoint(step: String, data: Dictionary = {}) -> Dictionary:
+	return await _rpc("tutorial_checkpoint", {"id": step, "data": data, "device_id": BackendService.get_device_id()})
+
+
+func tutorial_state() -> Dictionary:
+	return await _rpc("tutorial_state")

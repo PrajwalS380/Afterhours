@@ -62,6 +62,9 @@ msgstr "+%d कॉइन"
 msgid "+%d coins. Come back tomorrow for more."
 msgstr "+%d कॉइन। और के लिए कल फिर आना।"
 
+msgid "A whistle. Hide behind the cart!"
+msgstr ""
+
 msgid "AFTERHOURS"
 msgstr ""
 
@@ -338,6 +341,9 @@ msgstr "परेशान न करें"
 msgid "Docks · Last train"
 msgstr ""
 
+msgid "Docks. Before 4. Stay off the main road."
+msgstr ""
+
 msgid "Don't use your real name — you choose later who gets to know it."
 msgstr "अपना असली नाम मत डालिए — बाद में आप तय करेंगे कि किसे बताना है।"
 
@@ -426,6 +432,12 @@ msgid "Grab the jacket"
 msgstr ""
 
 msgid "Harbour Line · Fast"
+msgstr ""
+
+msgid "Headlights outside. They run."
+msgstr ""
+
+msgid "Headlights. Run."
 msgstr ""
 
 msgid "Hide it"
@@ -584,6 +596,9 @@ msgstr "मैच इतिहास"
 msgid "Matches together"
 msgstr "साथ में मैच"
 
+msgid "Meera: \"Get up. Now.\""
+msgstr ""
+
 msgid "Memory Book"
 msgstr "यादों की किताब"
 
@@ -736,6 +751,9 @@ msgstr "वैकल्पिक — इन्हें बाद में ब�
 
 msgid "Our reply: "
 msgstr "हमारा जवाब: "
+
+msgid "Out the back. The docks."
+msgstr ""
 
 msgid "Owned ✓"
 msgstr "आपके पास है ✓"
@@ -1007,6 +1025,12 @@ msgstr ""
 msgid "The city only lives at night. Tonight, it's looking for you."
 msgstr ""
 
+msgid "The jeep pulls away. Go, now."
+msgstr ""
+
+msgid "The loose panel. Behind the car."
+msgstr ""
+
 msgid "The match starts when you're both ready."
 msgstr "आप दोनों तैयार होंगे तो मैच शुरू होगा।"
 
@@ -1058,6 +1082,9 @@ msgstr "आज"
 msgid "Today's challenges"
 msgstr "आज के चैलेंज"
 
+msgid "Too close. Keep low."
+msgstr ""
+
 msgid "Trust & account"
 msgstr "भरोसा और अकाउंट"
 
@@ -1108,6 +1135,9 @@ msgstr "वाइब: "
 
 msgid "Vibrate when you hit or get hit"
 msgstr "लगने या मारने पर वाइब्रेट करें"
+
+msgid "Voices outside. \"Where's the one from the chawl?\""
+msgstr ""
 
 msgid "Vouch from %s to %s"
 msgstr ""

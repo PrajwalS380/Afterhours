@@ -25,6 +25,7 @@ const RETREAT_HEALTH := 35.0
 var view_range := VIEW_RANGE
 var fov_deg := FOV_DEG
 var reaction_bonus := 0.0
+var hold_fire_left := 0.0           ## s: holding fire and backing off (first-night tutorial, DR-007 AC6)
 
 var body: PlayerBody
 var leader: PlayerBody             ## partner bots stay close to this player
@@ -124,6 +125,8 @@ func think(dt: float) -> InputCommand:
 		_think_downed(cmd)
 	else:
 		_choose_mode()
+		if hold_fire_left > 0.0 and target:
+			mode = Mode.RETREAT
 		match mode:
 			Mode.ENGAGE, Mode.RETREAT: _think_fight(cmd, dt)
 			Mode.REVIVE: _think_revive(cmd)
@@ -137,6 +140,9 @@ func think(dt: float) -> InputCommand:
 		_maybe_throw(cmd)
 	_maybe_heal(cmd)
 	_apply_crouch(cmd)
+	if hold_fire_left > 0.0:
+		hold_fire_left -= dt
+		cmd.buttons &= ~InputCommand.Flag.FIRE
 	cmd.yaw = _yaw
 	cmd.pitch = _pitch
 	cmd.quantize()

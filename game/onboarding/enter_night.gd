@@ -7,6 +7,7 @@ extends Node3D
 
 const Step := OnboardingFlow.Step
 const LOBBY := "res://game/scenes/boot/boot.tscn"
+const FIRST_NIGHT := "res://game/tutorial/lane_garage.tscn"   ## DR-007: the lane comes next, once
 const SCENE := "res://game/onboarding/enter_night.tscn"
 const CHECK_DELAY := 0.25              ## live name check after typing stops (AC10: answers within 500 ms)
 const SPRAY_STYLES := [
@@ -137,7 +138,12 @@ func finish() -> void:
 	finished = true
 	plan = []
 	if with_backend:
-		get_tree().change_scene_to_file.call_deferred(LOBBY)
+		get_tree().change_scene_to_file.call_deferred(next_scene())
+
+
+## After the jacket: the first night (lane and garage) until it's done, then the lobby.
+static func next_scene() -> String:
+	return LOBBY if TutorialProgress.has("garage_done") else FIRST_NIGHT
 
 
 func _cut() -> void:

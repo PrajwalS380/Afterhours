@@ -79,6 +79,10 @@ msgstr ""
 msgid "+%d coins. Come back tomorrow for more."
 msgstr ""
 
+#: game/tutorial/lane_garage.gd
+msgid "A whistle. Hide behind the cart!"
+msgstr ""
+
 #: game/scenes/boot/lobby_backdrop.gd game/scenes/intro/intro.gd
 msgid "AFTERHOURS"
 msgstr ""
@@ -447,6 +451,10 @@ msgstr ""
 msgid "Docks · Last train"
 msgstr ""
 
+#: game/tutorial/lane_garage.gd
+msgid "Docks. Before 4. Stay off the main road."
+msgstr ""
+
 #: game/ui/social/username_picker.gd
 msgid "Don't use your real name — you choose later who gets to know it."
 msgstr ""
@@ -565,6 +573,14 @@ msgstr ""
 
 #: game/modes/intro/intro_seed.gd
 msgid "Harbour Line · Fast"
+msgstr ""
+
+#: game/tutorial/lane_garage.gd
+msgid "Headlights outside. They run."
+msgstr ""
+
+#: game/tutorial/lane_garage.gd
+msgid "Headlights. Run."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -775,6 +791,10 @@ msgstr ""
 msgid "Matches together"
 msgstr ""
 
+#: game/tutorial/lane_garage.gd
+msgid "Meera: \"Get up. Now.\""
+msgstr ""
+
 #: game/ui/social/memory_book_screen.gd game/ui/social/player_card.gd
 msgid "Memory Book"
 msgstr ""
@@ -977,6 +997,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Our reply: "
+msgstr ""
+
+#: game/tutorial/lane_garage.gd
+msgid "Out the back. The docks."
 msgstr ""
 
 #: game/ui/social/store_screen.gd
@@ -1339,6 +1363,14 @@ msgstr ""
 msgid "The city only lives at night. Tonight, it's looking for you."
 msgstr ""
 
+#: game/tutorial/lane_garage.gd
+msgid "The jeep pulls away. Go, now."
+msgstr ""
+
+#: game/tutorial/lane_garage.gd
+msgid "The loose panel. Behind the car."
+msgstr ""
+
 #: game/ui/social/party_screen.gd
 msgid "The match starts when you're both ready."
 msgstr ""
@@ -1407,6 +1439,10 @@ msgstr ""
 msgid "Today's challenges"
 msgstr ""
 
+#: game/tutorial/lane_garage.gd
+msgid "Too close. Keep low."
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Trust & account"
 msgstr ""
@@ -1473,6 +1509,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Vibrate when you hit or get hit"
+msgstr ""
+
+#: game/tutorial/lane_garage.gd
+msgid "Voices outside. \"Where's the one from the chawl?\""
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd

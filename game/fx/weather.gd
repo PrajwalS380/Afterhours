@@ -10,6 +10,7 @@ var camera: Node3D                 ## rain follows this
 var auto_lightning := true         ## false: the scene decides when lightning strikes (the intro)
 var lit_streaks := false           ## true: streaks are lit by nearby lamps, so rain shows only where light is (Ch 15.1)
 var environment: Environment       ## brightened during flashes
+var indoors := false               ## under a roof: no rain drawn around the camera
 var _rain: GPUParticles3D
 var _flash: DirectionalLight3D
 var _next_flash := 15.0
@@ -60,6 +61,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if camera:
 		_rain.global_position = camera.global_position + Vector3(0, 9, 0)
+	_rain.visible = not indoors
 	if auto_lightning:
 		_next_flash -= delta
 	if _next_flash <= 0.0:

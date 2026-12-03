@@ -22,6 +22,8 @@ signal damaged(amount: float, from: Node)
 signal downed(by: Node)
 signal died(by: Node)
 signal revived(by: Node)
+## First night only (DR-007 AC6): a hit that would end the run leaves the player at `safety_health` instead.
+signal saved_from_down(by: Node)
 ## Something was picked up (for the HUD), e.g. ("ammo_rifle", 30).
 signal picked_up(item_id: String, amount: int)
 ## A med finished (for the HUD).
@@ -45,6 +47,8 @@ const HITBOXES := [
 
 var display_name := "Player"
 var team := 0
+var tutorial_safety := false          ## offline first night: no game over, ever
+var safety_health := 30.0
 var is_bot := false                  ## bots never take part in social features (MM-003, LC rules)
 var vitals := Vitals.new()
 var inventory := Inventory.new()
@@ -299,6 +303,11 @@ func _footsteps(before: Vector3, downed_now: bool) -> void:
 func take_hit(damage: float, _zone: String, from: Node) -> bool:
 	if vitals.life == Vitals.Life.DEAD:
 		return false
+	if tutorial_safety and vitals.life == Vitals.Life.ALIVE and damage >= vitals.health:
+		vitals.health = safety_health
+		damaged.emit(damage, from)
+		saved_from_down.emit(from)
+		return true
 	var before := vitals.life
 	var after := vitals.take_damage(damage, has_standing_teammate())
 	damaged.emit(damage, from)
