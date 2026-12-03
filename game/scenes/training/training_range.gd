@@ -142,7 +142,7 @@ func _spawn_targets() -> void:
 
 func _spawn_player() -> void:
 	player = PlayerScene.instantiate()
-	player.set_avatar(str(Settings.get_value("profile", "avatar")))   # my look (AVA-002)
+	player.set_avatar(str(Settings.get_value("profile", "avatar")), true)   # my look (AVA-002)
 	player.position = SPAWN
 	player.display_name = "You"
 	add_child(player)

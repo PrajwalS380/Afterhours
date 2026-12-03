@@ -112,6 +112,7 @@ func _on_join(ev: Dictionary) -> void:
 		var b: PlayerBody = PlayerScene.instantiate()
 		if i < avatars.size() and typeof(avatars[i]) == TYPE_STRING:
 			b.avatar_code = AvatarRecipe.from_code(avatars[i]).to_code() if avatars[i] != "" else ""
+		b.shows_face = i == seat          # AVA-013: I see my own face; the others are masked strangers
 		b.display_name = "You" if i == seat else str(names[i])
 		b.team = i / LastCallConfig.TEAM_SIZE
 		b.shooter_id = i + 1
