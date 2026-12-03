@@ -8,9 +8,6 @@ msgstr ""
 msgid "   ·   %d clue(s) secured"
 msgstr ""
 
-msgid " (waiting for them to accept)"
-msgstr ""
-
 msgid " · get out to secure them"
 msgstr ""
 
@@ -38,17 +35,11 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
-msgid "%d of %d unlocked"
-msgstr ""
-
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
 msgid "%s asked to swap numbers."
 msgstr "%s नंबर बदलना चाहते हैं।"
-
-msgid "%s offers you a %s"
-msgstr ""
 
 msgid "%s wants to accuse:"
 msgstr ""
@@ -56,13 +47,13 @@ msgstr ""
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
 msgstr "%s और ज़्यादा शेयर करना चाहते हैं। अगर आप सहज हैं तो नीचे ऊँचा लेवल चुनें।"
 
-msgid "%s · %d days left"
-msgstr ""
-
-msgid "%s · last day"
+msgid "%s · last used %s"
 msgstr ""
 
 msgid "%s · secured by %s"
+msgstr ""
+
+msgid "%s · this phone"
 msgstr ""
 
 msgid "%s · with:"
@@ -100,9 +91,6 @@ msgstr "स्वीकार करें"
 
 msgid "Account notices"
 msgstr "अकाउंट सूचनाएँ"
-
-msgid "Achievements"
-msgstr ""
 
 msgid "Adults only"
 msgstr "सिर्फ़ वयस्क"
@@ -156,12 +144,6 @@ msgid "Back to menu"
 msgstr "मेन्यू पर वापस"
 
 msgid "Backend: %s — %s\nGame server: %s — %s"
-msgstr ""
-
-msgid "Badges and frame"
-msgstr ""
-
-msgid "Badges: %s"
 msgstr ""
 
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
@@ -338,9 +320,6 @@ msgstr "मेरा डेटा डाउनलोड करें"
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr "बटन खिसकाने के लिए खींचें · आकार और पारदर्शिता के लिए टैप करें"
 
-msgid "Duo badges"
-msgstr ""
-
 msgid "ELIMINATED — back in %d"
 msgstr "बाहर — %d में वापस"
 
@@ -352,9 +331,6 @@ msgstr "निकल गए — $%d साथ ले गए%s"
 
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr "हर कोड से एक दोस्त आ सकता है। कोड 30 दिन चलते हैं।"
-
-msgid "Earn badges by playing: season ranks, achievements and events. Nothing sells a badge."
-msgstr ""
 
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr "एलिमिनेशन %d   ·   मौतें %d"
@@ -368,6 +344,9 @@ msgstr "खत्म करें और रिपोर्ट करें"
 msgid "End date"
 msgstr "डेट खत्म करें"
 
+msgid "Events"
+msgstr "इवेंट"
+
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr "जो कुछ आपका है: प्रोफ़ाइल, सेटिंग, कनेक्शन, आपके मैसेज, मैच और कॉइन। दिन में एक बार।"
 
@@ -379,9 +358,6 @@ msgstr ""
 
 msgid "Featured today"
 msgstr "आज ख़ास"
-
-msgid "Frame: %s"
-msgstr ""
 
 msgid "G1 tests: look test + art corner"
 msgstr ""
@@ -503,6 +479,9 @@ msgstr "सिर्फ़ लुक — यहाँ कुछ भी आपक
 msgid "Looks only — your hitbox and abilities are the same for everyone."
 msgstr "सिर्फ़ लुक — आपका हिटबॉक्स और क्षमताएँ सबके लिए एक जैसी हैं।"
 
+msgid "Lost a phone, or see one you don't know? Sign out everywhere, then sign in again here."
+msgstr ""
+
 msgid "Lowered some effects to keep the game smooth"
 msgstr ""
 
@@ -560,9 +539,6 @@ msgstr "बिजली नहीं — इस इलाके से निक
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr "नए हो? 2 मिनट का ट्यूटोरियल चलना, कूदकर पार करना और निशाना लगाना सिखाता है।"
 
-msgid "News & events"
-msgstr ""
-
 msgid "Next card (%d/%d)"
 msgstr "अगला कार्ड (%d/%d)"
 
@@ -587,9 +563,6 @@ msgstr "अभी कोई डेट इनवाइट नहीं।"
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
 msgstr ""
 
-msgid "No frame"
-msgstr ""
-
 msgid "No messages yet. Say hi to your crew!"
 msgstr "अभी कोई मैसेज नहीं। अपनी क्रू को हाय बोलो!"
 
@@ -601,9 +574,6 @@ msgstr "अभी तक कोई ऑनलाइन मैच नहीं।"
 
 msgid "No recent matches as teammates."
 msgstr "हाल में साथी बनकर कोई मैच नहीं।"
-
-msgid "No rematch this time: not enough yes votes in time."
-msgstr ""
 
 msgid "No thanks"
 msgstr "नहीं, धन्यवाद"
@@ -622,9 +592,6 @@ msgstr ""
 
 msgid "Nothing here — your account is in good standing."
 msgstr "यहाँ कुछ नहीं — आपका अकाउंट बिल्कुल ठीक है।"
-
-msgid "Nothing new right now."
-msgstr ""
 
 msgid "Nothing new."
 msgstr "कुछ नया नहीं।"
@@ -692,9 +659,6 @@ msgstr "फ़ोन नंबर"
 msgid "Pick one answer in every row first."
 msgstr ""
 
-msgid "Pick up to 3 badges."
-msgstr ""
-
 msgid "Pick up to 3."
 msgstr "3 तक चुनें।"
 
@@ -712,9 +676,6 @@ msgstr ""
 
 msgid "Play LAST CALL vs bots"
 msgstr "बॉट्स के ख़िलाफ़ LAST CALL खेलें"
-
-msgid "Play the same lobby again? It happens if more than half of you say yes."
-msgstr ""
 
 msgid "Player"
 msgstr "खिलाड़ी"
@@ -758,15 +719,6 @@ msgstr "तैयार लुक"
 msgid "Reconnect"
 msgstr "फिर से जुड़ें"
 
-msgid "Rematch"
-msgstr ""
-
-msgid "Rematch on! Everyone who voted yes queues together."
-msgstr ""
-
-msgid "Rematch vote: %d of %d yes needed · %d s left"
-msgstr ""
-
 msgid "Remove"
 msgstr "हटाएँ"
 
@@ -802,9 +754,6 @@ msgstr ""
 
 msgid "Save"
 msgstr "सेव करें"
-
-msgid "Save badges and frame"
-msgstr ""
 
 msgid "Save look"
 msgstr "लुक सेव करें"
@@ -848,7 +797,10 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr "आवाज़ की दिशा दिखाएँ (गोली लाल, कदम सफ़ेद)"
 
-msgid "Show up to 3:"
+msgid "Sign out everywhere"
+msgstr ""
+
+msgid "Signed out everywhere. Restart the app to sign in again on this phone."
 msgstr ""
 
 msgid "Skip"
@@ -905,9 +857,6 @@ msgstr "धन्यवाद — हमारी टीम आपकी रि�
 msgid "The match starts when you're both ready."
 msgstr "आप दोनों तैयार होंगे तो मैच शुरू होगा।"
 
-msgid "The others are playing a rematch."
-msgstr ""
-
 msgid "The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed."
 msgstr "छत वाला सीन बाद के अपडेट में आएगा। अभी चैट में बारी-बारी से इन कार्ड्स का इस्तेमाल करें। आप कभी भी डेट खत्म कर सकते हैं — कोई वजह बताने की ज़रूरत नहीं।"
 
@@ -959,12 +908,6 @@ msgstr "ट्यूटोरियल पूरा"
 msgid "Type DELETE (in capitals) to confirm."
 msgstr "पक्का करने के लिए DELETE (बड़े अक्षरों में) लिखें।"
 
-msgid "Unlocked"
-msgstr ""
-
-msgid "Unlocked %s"
-msgstr ""
-
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
 msgstr "30 खिलाड़ियों तक। नाम चुनें (3–20 अक्षर या अंक) और लोग कैसे जुड़ेंगे।"
 
@@ -1004,9 +947,6 @@ msgstr "मैच रिपोर्ट का इंतज़ार…"
 msgid "Waiting for them…"
 msgstr "उनका इंतज़ार…"
 
-msgid "Waiting for you"
-msgstr ""
-
 msgid "Waiting for your partner to join…"
 msgstr "पार्टनर के जुड़ने का इंतज़ार…"
 
@@ -1028,10 +968,7 @@ msgstr "क्या हुआ? डेट तुरंत खत्म हो �
 msgid "What links these two?"
 msgstr ""
 
-msgid "What's new"
-msgstr ""
-
-msgid "What's new: %s"
+msgid "Where you're signed in"
 msgstr ""
 
 msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
@@ -1048,6 +985,9 @@ msgstr ""
 
 msgid "Yes"
 msgstr "हाँ"
+
+msgid "Yes, sign out everywhere"
+msgstr ""
 
 msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
@@ -1068,9 +1008,6 @@ msgid "You're in. Welcome!"
 msgstr "आप अंदर हैं। स्वागत है!"
 
 msgid "You're not on the board yet (play a match, or check Privacy)."
-msgstr ""
-
-msgid "You're offline. Training Range, Bot Practice and the vs-bots matches still work, but nothing offline earns XP, coins or achievements."
 msgstr ""
 
 msgid "You're ready."

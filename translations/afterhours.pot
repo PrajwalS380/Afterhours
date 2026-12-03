@@ -7,10 +7,6 @@ msgstr ""
 msgid "   ·   %d clue(s) secured"
 msgstr ""
 
-#: game/ui/social/afterparty_screen.gd
-msgid " (waiting for them to accept)"
-msgstr ""
-
 #: game/modes/clue_hunt/clue_hunt_rules.gd
 msgid " · get out to secure them"
 msgstr ""
@@ -47,20 +43,12 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
-#: game/ui/social/achievements_screen.gd
-msgid "%d of %d unlocked"
-msgstr ""
-
 #: game/ui/social/mod_tools_screen.gd
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "%s asked to swap numbers."
-msgstr ""
-
-#: game/ui/social/afterparty_screen.gd
-msgid "%s offers you a %s"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -71,16 +59,16 @@ msgstr ""
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
 msgstr ""
 
-#: game/ui/social/events_screen.gd
-msgid "%s · %d days left"
-msgstr ""
-
-#: game/ui/social/events_screen.gd
-msgid "%s · last day"
+#: game/ui/social/account_screen.gd
+msgid "%s · last used %s"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "%s · secured by %s"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "%s · this phone"
 msgstr ""
 
 #: game/ui/social/match_history_screen.gd
@@ -129,10 +117,6 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Account notices"
-msgstr ""
-
-#: game/ui/social/achievements_screen.gd game/ui/social/profile_screen.gd
-msgid "Achievements"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -207,14 +191,6 @@ msgstr ""
 msgid "Backend: %s — %s\nGame server: %s — %s"
 msgstr ""
 
-#: game/ui/social/profile_screen.gd
-msgid "Badges and frame"
-msgstr ""
-
-#: game/ui/social/player_card.gd
-msgid "Badges: %s"
-msgstr ""
-
 #: game/ui/settings_panel.gd
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
 msgstr ""
@@ -251,7 +227,7 @@ msgstr ""
 msgid "Calling %s back… %.1f s"
 msgstr ""
 
-#: game/ui/social/evidence_board_screen.gd game/ui/social/report_dialog.gd game/ui/social/store_screen.gd
+#: game/ui/social/account_screen.gd game/ui/social/evidence_board_screen.gd game/ui/social/report_dialog.gd
 msgid "Cancel"
 msgstr ""
 
@@ -447,10 +423,6 @@ msgstr ""
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr ""
 
-#: game/ui/social/memory_book_screen.gd
-msgid "Duo badges"
-msgstr ""
-
 #: game/scenes/practice/bot_practice.gd
 msgid "ELIMINATED — back in %d"
 msgstr ""
@@ -465,10 +437,6 @@ msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
 msgid "Each code lets one friend in. Codes last 30 days."
-msgstr ""
-
-#: game/ui/social/profile_screen.gd
-msgid "Earn badges by playing: season ranks, achievements and events. Nothing sells a badge."
 msgstr ""
 
 #: game/scenes/practice/bot_practice.gd
@@ -487,6 +455,10 @@ msgstr ""
 msgid "End date"
 msgstr ""
 
+#: game/ui/social/events_screen.gd
+msgid "Events"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr ""
@@ -501,10 +473,6 @@ msgstr ""
 
 #: game/ui/social/store_screen.gd
 msgid "Featured today"
-msgstr ""
-
-#: game/ui/social/profile_screen.gd
-msgid "Frame: %s"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -643,7 +611,7 @@ msgstr ""
 msgid "Load earlier messages"
 msgstr ""
 
-#: game/ui/social/account_screen.gd game/ui/social/achievements_screen.gd game/ui/social/after_match_screen.gd
+#: game/ui/social/account_screen.gd game/ui/social/after_match_screen.gd game/ui/social/challenges_screen.gd
 msgid "Loading…"
 msgstr ""
 
@@ -665,6 +633,10 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Looks only — your hitbox and abilities are the same for everyone."
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Lost a phone, or see one you don't know? Sign out everywhere, then sign in again here."
 msgstr ""
 
 #: game/autoload/graphics.gd
@@ -743,10 +715,6 @@ msgstr ""
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr ""
 
-#: game/ui/social/events_screen.gd
-msgid "News & events"
-msgstr ""
-
 #: game/ui/social/dates_screen.gd
 msgid "Next card (%d/%d)"
 msgstr ""
@@ -779,10 +747,6 @@ msgstr ""
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
 msgstr ""
 
-#: game/ui/social/profile_screen.gd
-msgid "No frame"
-msgstr ""
-
 #: game/ui/social/crew_screen.gd
 msgid "No messages yet. Say hi to your crew!"
 msgstr ""
@@ -797,10 +761,6 @@ msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
 msgid "No recent matches as teammates."
-msgstr ""
-
-#: game/ui/social/afterparty_screen.gd
-msgid "No rematch this time: not enough yes votes in time."
 msgstr ""
 
 #: game/ui/social/crew_screen.gd game/ui/social/dates_screen.gd game/ui/social/party_screen.gd
@@ -825,10 +785,6 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Nothing here — your account is in good standing."
-msgstr ""
-
-#: game/ui/social/events_screen.gd
-msgid "Nothing new right now."
 msgstr ""
 
 #: game/ui/social/notifications_screen.gd
@@ -920,10 +876,6 @@ msgid "Pick one answer in every row first."
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
-msgid "Pick up to 3 badges."
-msgstr ""
-
-#: game/ui/social/profile_screen.gd
 msgid "Pick up to 3."
 msgstr ""
 
@@ -945,10 +897,6 @@ msgstr ""
 
 #: game/ui/tutorial_guide.gd
 msgid "Play LAST CALL vs bots"
-msgstr ""
-
-#: game/ui/social/afterparty_screen.gd
-msgid "Play the same lobby again? It happens if more than half of you say yes."
 msgstr ""
 
 #: game/ui/social/player_card.gd
@@ -1007,18 +955,6 @@ msgstr ""
 msgid "Reconnect"
 msgstr ""
 
-#: game/ui/social/afterparty_screen.gd
-msgid "Rematch"
-msgstr ""
-
-#: game/ui/social/afterparty_screen.gd
-msgid "Rematch on! Everyone who voted yes queues together."
-msgstr ""
-
-#: game/ui/social/afterparty_screen.gd
-msgid "Rematch vote: %d of %d yes needed · %d s left"
-msgstr ""
-
 #: game/ui/social/crew_screen.gd game/ui/social/evidence_board_screen.gd
 msgid "Remove"
 msgstr ""
@@ -1065,10 +1001,6 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
 msgid "Save"
-msgstr ""
-
-#: game/ui/social/profile_screen.gd
-msgid "Save badges and frame"
 msgstr ""
 
 #: game/ui/social/avatar_creator.gd
@@ -1127,8 +1059,12 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr ""
 
-#: game/ui/social/profile_screen.gd
-msgid "Show up to 3:"
+#: game/ui/social/account_screen.gd
+msgid "Sign out everywhere"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Signed out everywhere. Restart the app to sign in again on this phone."
 msgstr ""
 
 #: game/scenes/boot/boot.gd game/ui/tutorial_guide.gd
@@ -1203,10 +1139,6 @@ msgstr ""
 msgid "The match starts when you're both ready."
 msgstr ""
 
-#: game/ui/social/afterparty_screen.gd
-msgid "The others are playing a rematch."
-msgstr ""
-
 #: game/ui/social/dates_screen.gd
 msgid "The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed."
 msgstr ""
@@ -1275,14 +1207,6 @@ msgstr ""
 msgid "Type DELETE (in capitals) to confirm."
 msgstr ""
 
-#: game/ui/social/achievements_screen.gd
-msgid "Unlocked"
-msgstr ""
-
-#: game/ui/social/achievements_screen.gd
-msgid "Unlocked %s"
-msgstr ""
-
 #: game/ui/social/crew_screen.gd
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
 msgstr ""
@@ -1335,10 +1259,6 @@ msgstr ""
 msgid "Waiting for them…"
 msgstr ""
 
-#: game/ui/social/afterparty_screen.gd
-msgid "Waiting for you"
-msgstr ""
-
 #: game/ui/social/party_screen.gd
 msgid "Waiting for your partner to join…"
 msgstr ""
@@ -1367,12 +1287,8 @@ msgstr ""
 msgid "What links these two?"
 msgstr ""
 
-#: game/ui/social/events_screen.gd
-msgid "What's new"
-msgstr ""
-
-#: game/ui/social/events_screen.gd
-msgid "What's new: %s"
+#: game/ui/social/account_screen.gd
+msgid "Where you're signed in"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -1393,6 +1309,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "Yes"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Yes, sign out everywhere"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -1421,10 +1341,6 @@ msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd
 msgid "You're not on the board yet (play a match, or check Privacy)."
-msgstr ""
-
-#: game/scenes/boot/boot.gd
-msgid "You're offline. Training Range, Bot Practice and the vs-bots matches still work, but nothing offline earns XP, coins or achievements."
 msgstr ""
 
 #: game/ui/tutorial_guide.gd
