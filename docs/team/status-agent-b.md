@@ -13,6 +13,22 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-044 Cross-World arena events (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/arenas.ts`: `arena_events`, `arena_register`, `arena_roster_change`, `arena_standings`;
+    admins: `arena_create`; servers only: `arena_open_result`, `arena_pairings`, `arena_result`; servers/admins:
+    `arena_qualify`, `arena_finish`.
+- **ACs:**
+  - AC1: slots per World come from the DR-086 World ladders; open qualifiers are capped; one slot per crew.
+  - AC2: rosters change until the deadline (all-or-nothing); at most 2 substitutes; then locked.
+  - AC3: results give badges only; a test snapshots all World data before and after.
+  - AC4: a ban on any roster player during the event removes the crew's results and rewards.
+  - AC5: pairing picks the regional server with the best worst-case ping (League ping history) and flags players
+    over 120 ms.
+  - Edge cases: fixed slots stop big Worlds dominating; a crew enters for one World only.
+- **Tests:** `server/test/world_arenas.test.js` (6).
+- **Decision:** D-1010 (Recommended).
+
 ## 2026-12-03 — DR-042 New clue types (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/mystery/clue_types.ts`: generators and checker rules for art, music, genealogy and tide clues;
