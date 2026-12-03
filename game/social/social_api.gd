@@ -159,6 +159,29 @@ func unblock(target: String) -> Dictionary:
 	return await _rpc("unblock_player", {"target": target})
 
 
+## SAF-002: mute hides their chat (not pings); they are never told. Use MuteList so every screen agrees.
+func mute(target: String) -> Dictionary:
+	return await _rpc("mute_player", {"target": target})
+
+
+func unmute(target: String) -> Dictionary:
+	return await _rpc("unmute_player", {"target": target})
+
+
+## In a match the app only knows the player's username.
+func mute_name(name: String) -> Dictionary:
+	return await _rpc("mute_player", {"name": name})
+
+
+func unmute_name(name: String) -> Dictionary:
+	return await _rpc("unmute_player", {"name": name})
+
+
+## {ids, names}
+func list_mutes() -> Dictionary:
+	return await _rpc("list_mutes")
+
+
 func report(target: String, category: String, note := "", match_id := "") -> Dictionary:
 	return await _rpc("report_player", {"target": target, "category": category, "note": note, "match_id": match_id})
 
