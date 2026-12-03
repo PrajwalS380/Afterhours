@@ -38,6 +38,9 @@ msgstr ""
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
+msgid "%s (%d new)"
+msgstr ""
+
 msgid "%s asked to swap numbers."
 msgstr "%s नंबर बदलना चाहते हैं।"
 
@@ -173,6 +176,9 @@ msgstr "खरीदें · %d"
 msgid "Calling %s back… %.1f s"
 msgstr "%s को वापस बुला रहे हैं… %.1f s"
 
+msgid "Calls"
+msgstr ""
+
 msgid "Cancel"
 msgstr "रद्द करें"
 
@@ -181,6 +187,9 @@ msgstr "चैलेंज"
 
 msgid "Change username"
 msgstr "यूज़रनेम बदलें"
+
+msgid "Chats"
+msgstr ""
 
 msgid "Chemistry %d%% · %d matches · %d extractions together"
 msgstr "केमिस्ट्री %d%% · %d मैच · %d बार साथ निकले"
@@ -235,6 +244,12 @@ msgstr "कनेक्ट हो गए!"
 
 msgid "Connecting to LAST CALL…"
 msgstr "LAST CALL से जुड़ रहे हैं…"
+
+msgid "Connections, requests, recently played"
+msgstr ""
+
+msgid "Contacts"
+msgstr ""
 
 msgid "Continue"
 msgstr "आगे बढ़ें"
@@ -386,6 +401,9 @@ msgstr "मैं समझता/समझती हूँ कि शेयर 
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
 
+msgid "In a match the phone is read only. Reply after the match."
+msgstr ""
+
 msgid "Invert gyro up/down"
 msgstr "जाइरो ऊपर/नीचे उल्टा करें"
 
@@ -409,6 +427,9 @@ msgstr "क्रू में इनवाइट करें"
 
 msgid "Invites"
 msgstr "इनवाइट"
+
+msgid "Invites and your dates"
+msgstr ""
 
 msgid "It can't be changed later and other players never see it."
 msgstr "इसे बाद में बदला नहीं जा सकता और दूसरे खिलाड़ी इसे कभी नहीं देखते।"
@@ -494,8 +515,20 @@ msgstr "मैच इतिहास"
 msgid "Matches together"
 msgstr "साथ में मैच"
 
+msgid "Memories"
+msgstr ""
+
 msgid "Memory Book"
 msgstr "यादों की किताब"
+
+msgid "Memory Book · %s"
+msgstr ""
+
+msgid "Memory Books start when you connect with someone."
+msgstr ""
+
+msgid "Memory Books with your connections"
+msgstr ""
 
 msgid "Message"
 msgstr "मैसेज"
@@ -505,6 +538,9 @@ msgstr "%s को मैसेज करें"
 
 msgid "Message your crew"
 msgstr "अपनी क्रू को मैसेज करें"
+
+msgid "Messages with your connections"
+msgstr ""
 
 msgid "Mode"
 msgstr "मोड"
@@ -561,6 +597,9 @@ msgid "No date invites right now."
 msgstr "अभी कोई डेट इनवाइट नहीं।"
 
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
+msgstr ""
+
+msgid "No messages yet."
 msgstr ""
 
 msgid "No messages yet. Say hi to your crew!"
@@ -656,6 +695,12 @@ msgstr "इस मैच के लोग"
 msgid "People open to meet"
 msgstr "मिलने के लिए तैयार लोग"
 
+msgid "Phone"
+msgstr ""
+
+msgid "Phone (read only in a match)"
+msgstr ""
+
 msgid "Phone numbers"
 msgstr "फ़ोन नंबर"
 
@@ -691,6 +736,9 @@ msgstr "बाहर जाने के लिए फिर से बैक �
 
 msgid "Privacy"
 msgstr "प्राइवेसी"
+
+msgid "Profile and privacy"
+msgstr ""
 
 msgid "Propose accusation"
 msgstr ""
@@ -784,6 +832,9 @@ msgstr "शिकायत अधिकारी को भेजें"
 
 msgid "Sent. Your reference is %s."
 msgstr "भेज दिया। आपका रेफ़रेंस %s है।"
+
+msgid "Settings"
+msgstr ""
 
 msgid "Share anonymous usage statistics"
 msgstr "बिना नाम के इस्तेमाल के आँकड़े शेयर करें"
@@ -928,6 +979,12 @@ msgstr "वाइब: "
 
 msgid "Vibrate when you hit or get hit"
 msgstr "लगने या मारने पर वाइब्रेट करें"
+
+msgid "Voice calls"
+msgstr ""
+
+msgid "Voice calls arrive in a later update. For now, message your connections from Chats."
+msgstr ""
 
 msgid "Vouch from %s to %s"
 msgstr ""
@@ -1080,6 +1137,9 @@ msgid "next try in a moment"
 msgstr ""
 
 msgid "strike"
+msgstr ""
+
+msgid "‹ Phone"
 msgstr ""
 
 msgid "▼ ENEMY"
