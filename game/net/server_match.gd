@@ -14,12 +14,14 @@ const MAX_QUEUE := 8                 ## commands waiting per player; more = drop
 const RECONNECT_WINDOW := 90.0       ## MM-010: the character waits crouched this long
 const END_LINGER := 15.0             ## seconds to keep serving results before the process exits
 
+const BOT_SPREAD := 0.1
 var humans_expected := 2
 var lobby_wait := 20.0
 var match_seed := 0
 var mode := "last_call"              ## "clue_hunt" from the allocator (L-2) or --mode (tests)
 var case_id := ""                    ## Clue Hunt: the case (from the allocator)
 var clue_drops: Array = []           ## Clue Hunt: [{clueId, kind, spawnTag}] from mystery_clue_drops; empty = stand-ins
+var bot_skill := 0.4                 ## LC-012: from the allocator (the lobby's hidden MMR → 0.15–0.75); bots spread ±0.1
 var game: LastCallMatch
 var started := false
 var tick := 0
@@ -119,6 +121,8 @@ func _start() -> void:
 	game.human_seats = humans
 	game.mode = mode
 	game.clue_drops = clue_drops
+	game.bot_difficulty_min = clampf(bot_skill - BOT_SPREAD, 0.1, 0.8)
+	game.bot_difficulty_max = clampf(bot_skill + BOT_SPREAD, 0.1, 0.8)
 	add_child(game)
 	game.setup(match_seed)
 	for i in humans:
@@ -384,7 +388,7 @@ func _hand_to_bot(seat: int) -> void:
 	if body.is_out():
 		return
 	report.on_left(body)   # B-18: quit in play, not back within the reconnect window
-	var brain := game._add_brain(body, 0.4)
+	var brain := game._add_brain(body, bot_skill)
 	brain.leader = game.bodies[seat ^ 1]
 	print("SERVER seat %d handed to a bot" % seat)
 
