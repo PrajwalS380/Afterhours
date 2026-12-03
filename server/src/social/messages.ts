@@ -393,6 +393,12 @@ const SOC_MESSAGES: string[][] = [
   ["The League roster is locked.", "लीग रोस्टर लॉक हो चुका है।", "League roster lock ho chuka hai."],
   ["That crew isn't in the League this season.", "यह क्रू इस सीज़न लीग में नहीं है।", "Yeh crew is season League mein nahi hai."],
   ["Slots close on the qualifier cutoff.", "स्लॉट क्वालिफ़ायर की आख़िरी तारीख़ पर बंद होते हैं।", "Slots qualifier cutoff par band hote hain."],
+  ["Use 3 to 20 letters and single spaces.", "3 से 20 अक्षर और एक-एक स्पेस इस्तेमाल करें।", "3 se 20 letters aur single spaces use karein."],
+  ["You already have a House.", "आपका पहले से एक घराना है।", "Aapka pehle se ek House hai."],
+  ["No House here.", "यहाँ कोई घराना नहीं है।", "Yahan koi House nahi hai."],
+  ["This dossier is private.", "यह डोज़ियर निजी है।", "Yeh dossier private hai."],
+  ["Retiring is for good. Confirm to continue.", "रिटायर करना हमेशा के लिए है। आगे बढ़ने के लिए पुष्टि करें।", "Retire karna hamesha ke liye hai. Aage badhne ke liye confirm karein."],
+  ["Your House has no retired character in this World.", "इस वर्ल्ड में आपके घराने का कोई रिटायर किरदार नहीं है।", "Is World mein aapke House ka koi retired character nahi hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

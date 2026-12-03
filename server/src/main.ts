@@ -542,6 +542,13 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("league_slots_close", rpcLeagueSlotsClose);
   initializer.registerRpc("league_slots", rpcLeagueSlots);
   initializer.registerRpc("league_student_verify", rpcLeagueStudentVerify);
+  // DR-089: Houses, dossiers, apprentices (social/houses.ts)
+  initializer.registerRpc("house_create", rpcHouseCreate);
+  initializer.registerRpc("house_get", rpcHouseGet);
+  initializer.registerRpc("dossier_set", rpcDossierSet);
+  initializer.registerRpc("dossier_get", rpcDossierGet);
+  initializer.registerRpc("house_retire", rpcHouseRetire);
+  initializer.registerRpc("house_apprentice", rpcHouseApprentice);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

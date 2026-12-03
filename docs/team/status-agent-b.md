@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-089 Houses, dossiers and apprentices (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/social/houses.ts`: `house_create`, `house_get`, `dossier_set`, `dossier_get`, `house_retire`,
+    `house_apprentice`. The data export includes the House and dossier settings; account deletion releases the name.
+- **ACs:**
+  - AC1: unique names (case, spaces and look-alike digits count as the same), filtered like usernames; the first
+    claim wins; a taken name gets suggestions.
+  - AC2: dossiers are private by default; "friends" means connections; blocks always hide; one answer for "private"
+    and "doesn't exist".
+  - AC3: an apprentice gets only contacts, the crest, a letter and the House tag; a test compares it with a
+    brand-new character.
+  - AC4: deletion removes the House (a social object), releases the name, and World events no longer hold the id.
+  - One active character per World per House: a House is one account, which has one character per World.
+- **Tests:** `server/test/social_houses.test.js` (5).
+- **Decision:** D-1006 (Recommended).
+- **For the Lead:** characters have no NPC `contacts` list yet; apprentices inherit whatever the field holds. DR-088
+  (the Last Job) can call the same retire step.
+
 ## 2026-12-03 — DR-086 League ladders, ratings and qualifiers (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/social/league.ts`: `league_season`, `league_register`, `league_roster_change`, `league_ladder`,
