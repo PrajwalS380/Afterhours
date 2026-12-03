@@ -25,6 +25,9 @@ var _feed: Array = []            ## [time, text]
 var _arcs: Array = []            ## [time, world position of attacker]
 var _recent_damage: Array = []   ## [time, damage] for DPS
 var _whiteout: ColorRect            ## flashbang (CBT-009)
+var _recap_label: Label             ## CBT-015 death recap
+var _recap_until := 0.0
+const RECAP_TIME := 8.0
 
 
 func _ready() -> void:
@@ -42,6 +45,8 @@ func _ready() -> void:
 	_feed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_gear_label = _text(Vector2(0.17, 0.80), 20)
 	_toast_label = _text(Vector2(0.5, 0.62), 22)
+	_recap_label = _text(Vector2(0.5, 0.52), 28)
+	_recap_label.add_theme_color_override("font_color", Color(1, 0.55, 0.6, 0.95))
 
 
 func attach(new_body: PlayerBody, rig: CameraRig) -> void:
@@ -71,6 +76,18 @@ func feed(text: String) -> void:
 		_feed.pop_front()
 
 
+## CBT-015 AC3: who, weapon, distance, for a few seconds after you're out.
+func show_recap(recap: Dictionary) -> void:
+	if recap.is_empty():
+		return
+	_recap_label.text = DeathRecap.text(recap)
+	_recap_until = _now() + RECAP_TIME
+
+
+func recap_text() -> String:
+	return _recap_label.text if _now() < _recap_until else ""
+
+
 func center_message(text: String) -> void:
 	_center_label.text = UiKit.t(text)
 
@@ -85,6 +102,8 @@ func _on_shot(result: Dictionary) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _recap_label.text != "" and _now() >= _recap_until:
+		_recap_label.text = ""
 	if body == null:
 		return
 	if _whiteout == null:

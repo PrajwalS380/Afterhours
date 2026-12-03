@@ -146,6 +146,9 @@ msgstr "बैटरी सेवर (30 FPS, सादे इफ़ेक्ट
 msgid "Before you play"
 msgstr "खेलने से पहले"
 
+msgid "Bled out — downed by %s"
+msgstr ""
+
 msgid "Block"
 msgstr "ब्लॉक"
 
@@ -325,6 +328,9 @@ msgstr "निकल गए — $%d साथ ले गए%s"
 
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr "हर कोड से एक दोस्त आ सकता है। कोड 30 दिन चलते हैं।"
+
+msgid "Eliminated by %s"
+msgstr ""
 
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr "एलिमिनेशन %d   ·   मौतें %d"
@@ -827,6 +833,9 @@ msgstr ""
 msgid "Swap"
 msgstr "बदलें"
 
+msgid "Taken out by the blackout"
+msgstr ""
+
 msgid "Tap the first card."
 msgstr ""
 
@@ -970,6 +979,9 @@ msgstr "हाँ"
 
 msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
+
+msgid "You bled out"
+msgstr ""
 
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
 msgstr "आप अपने कनेक्शन और हाल के साथियों को इनवाइट कर सकते हैं। लोगों से मिलने के लिए ऑनलाइन मैच खेलें।"

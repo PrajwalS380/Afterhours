@@ -191,6 +191,10 @@ msgstr ""
 msgid "Before you play"
 msgstr ""
 
+#: game/ui/death_recap.gd
+msgid "Bled out — downed by %s"
+msgstr ""
+
 #: game/ui/social/player_card.gd game/ui/social/report_dialog.gd
 msgid "Block"
 msgstr ""
@@ -429,6 +433,10 @@ msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
 msgid "Each code lets one friend in. Codes last 30 days."
+msgstr ""
+
+#: game/ui/death_recap.gd
+msgid "Eliminated by %s"
 msgstr ""
 
 #: game/scenes/practice/bot_practice.gd
@@ -1099,6 +1107,10 @@ msgstr ""
 msgid "Swap"
 msgstr ""
 
+#: game/ui/death_recap.gd
+msgid "Taken out by the blackout"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Tap the first card."
 msgstr ""
@@ -1289,6 +1301,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "You asked for Level %d — waiting for %s."
+msgstr ""
+
+#: game/ui/death_recap.gd
+msgid "You bled out"
 msgstr ""
 
 #: game/ui/social/party_screen.gd

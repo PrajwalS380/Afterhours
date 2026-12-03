@@ -410,9 +410,18 @@ func _setup_report(humans: Dictionary) -> void:
 	for b in game.bodies:
 		var body: PlayerBody = b
 		body.revived.connect(func(by: PlayerBody) -> void: report.on_revived(body, by))
-		body.died.connect(func(by: Node) -> void: report.on_died(body, by))
+		body.died.connect(func(by: Node) -> void:
+			report.on_died(body, by)
+			_send_recap(body, by))
 	game.rules.rescued.connect(report.on_rescued)
 	game.rules.vault_opened.connect(func(_v: Dictionary, team: int) -> void: report.on_vault_opened(team))
+
+
+## CBT-015: the death recap goes only to the player who went out (a bot has no phone).
+func _send_recap(victim: PlayerBody, by: Node) -> void:
+	var seat := game.bodies.find(victim)
+	if _peer_of.has(seat):
+		NetService.send_event(_peer_of[seat], {"type": "recap", "recap": DeathRecap.of(victim, by)})
 
 
 func _on_match_ended(results: Dictionary) -> void:
