@@ -35,6 +35,7 @@ const RECAP_TEXTS: { [type: string]: { [lang: string]: string } } = {
   war_active: { en: "The war between {crew} and {other} has begun.", hi: "{crew} और {other} की जंग शुरू हो गई।", hinglish: "{crew} aur {other} ki jung shuru ho gayi." },
   war_ended: { en: "The war between {crew} and {other} is over.", hi: "{crew} और {other} की जंग ख़त्म हुई।", hinglish: "{crew} aur {other} ki jung khatam hui." },
   point_handed: { en: "{point} was handed over in a treaty.", hi: "संधि में {point} सौंप दिया गया।", hinglish: "Treaty mein {point} saunp diya gaya." },
+  drift_step: { en: "The Drift: {step}.", hi: "ड्रिफ़्ट: {step}।", hinglish: "Drift: {step}." },
   heat_down: { en: "{crew}'s Heat cooled down.", hi: "{crew} की हीट कम हुई।", hinglish: "{crew} ki Heat kam hui." },
 };
 const RECAP_WEIGHT: { [type: string]: number } = { turf: 3, turf_take: 3, turf_lost: 2, clue: 2, heat: 1, final_accusation: 6, drift_scheduled: 8 };
@@ -70,6 +71,7 @@ function wldEventText(nk: nkruntime.Nakama, e: { [key: string]: any }, lang: str
   else if (e.type === "clue") { key = d.crew ? "clue" : "clue_lost"; }
   else if (e.type === "turf_take") { key = "point_taken"; }
   else if (e.type === "turf_transfer") { key = "point_handed"; }
+  else if (e.type === "drift_step") { key = "drift_step"; }
   else if (e.type === "war_state") { key = d.to === "declared" ? "war_declared" : d.to === "active" ? "war_active" : d.to === "ended" ? "war_ended" : ""; }
   else if (e.type === "final_accusation") { key = d.correct ? (d.first ? "final_right" : "final_second") : "final_wrong"; }
   else if (e.type === "drift_scheduled" || (e.type === "drift_changed" && d.status === "scheduled")) { key = "drift_set"; }
@@ -81,7 +83,7 @@ function wldEventText(nk: nkruntime.Nakama, e: { [key: string]: any }, lang: str
   const l = MYS_LANGS.indexOf(lang) >= 0 ? lang : "en";
   const text = RECAP_TEXTS[key][l].replace("{crew}", d.crew ? wldCrewName(nk, String(d.crew), names) : "")
     .replace("{district}", String(d.district || "")).replace("{point}", String(d.name || d.point || ""))
-    .replace("{other}", d.other ? wldCrewName(nk, String(d.other), names) : "");
+    .replace("{other}", d.other ? wldCrewName(nk, String(d.other), names) : "").replace("{step}", String(d.id || "").replace(/_/g, " "));
   return { key: key, text: text };
 }
 

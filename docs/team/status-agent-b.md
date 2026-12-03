@@ -13,6 +13,35 @@ Template:
 
 ---
 
+## 2026-12-03 — SYS-C1 Crash-safe Drift event (Stage C server code, ₹0; built locally while CI billing is down)
+- **Done** (PR #{n}): `server/src/world/drift.ts`.
+  - RPCs: `drift_state`, `drift_recap`, and, for servers only, `drift_tick` and `drift_presence`; for admins,
+    `drift_dry_run` and `drift_pause`.
+  - Hooks: the hourly World tick also advances the Drift; World log text for each step.
+- **How it works:** the Drift is a versioned script of 12 numbered steps (warning, tremors, the final LAST CALL,
+  quake, the sea pulling back, district collapses, cliffs, the range rising, dawn, the Crossing opening). For each
+  step whose time has come, the orchestrator first writes it to the World log (once per run and step), then applies
+  it. Applying is idempotent. The follow-up work (dawn memories, switching the World to "after the Drift" and closing
+  the season) is marked done separately, so it also resumes.
+- **ACs:**
+  - AC1: the kill test crashes the orchestrator at every storage write of a full run (all writes fail until the next
+    tick), restarts it, and checks that the final Drift state, World phase, season state and World log steps match a
+    clean run. It found a real gap (a crash right after the last step left the World half-switched), now fixed.
+  - AC2: `drift_state` is one read with the current step, collapsed districts, phase, the next step's time and the
+    shared final LAST CALL time (DR-022 AC2), so a reconnecting client jumps straight to the right step.
+  - AC3: the live Drift doesn't start until a dry run of the same script version passed in the last 14 days
+    (`drift_dry_run` runs every step with a crash-and-resume after each, and is audited); until then
+    `drift_state` says `waiting / dry_run_needed`.
+  - AC4: the date comes from DR-023 (announced days ahead). Match servers report who is in Kalapur during the
+    cataclysm and where (`drift_presence`); at dawn those players get a personal "I was there" entry with their
+    position. Everyone else gets `drift_recap` and a one-time arrival scene flag.
+  - Edge cases: admins pause and resume, and the rest of the script moves later by the pause (logged). On overload,
+    the steps keep running on the server; dropping visual effects is client work.
+- **Tests:** `server/test/world_drift.test.js` (5).
+- **Decision proposed (Recommended):** D-194.
+- **For the Lead:** `game/world/drift/` step visuals read `drift_state` (reduced motion, no fast flashing). Match
+  servers call `drift_tick` every few seconds during the night and start the final LAST CALL at `last_call_at`.
+
 ## 2026-12-02 — Round 12 built (all Stage B server stories, ₹0 code)
 - Every Round 12 story has a PR, in the Lead's order: DR-078, SYS-W1, SYS-W14, SYS-W5, DR-050, SYS-W10, DR-020,
   DR-017, DR-018, SYS-W7, DR-012, DR-011, SYS-W13, DR-023, DR-024, DR-053, DR-054, DR-056, DR-059, DR-060, DR-062,

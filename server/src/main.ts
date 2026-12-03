@@ -434,6 +434,13 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("mentorship_report", rpcMentorshipReport);
   initializer.registerRpc("mentor_review", rpcMentorReview);
   initializer.registerRpc("mentor_status", rpcMentorStatus);
+  // SYS-C1: the crash-safe Drift (world/drift.ts)
+  initializer.registerRpc("drift_state", rpcDriftState);
+  initializer.registerRpc("drift_tick", rpcDriftTick);
+  initializer.registerRpc("drift_presence", rpcDriftPresence);
+  initializer.registerRpc("drift_recap", rpcDriftRecap);
+  initializer.registerRpc("drift_dry_run", rpcDriftDryRun);
+  initializer.registerRpc("drift_pause", rpcDriftPause);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
