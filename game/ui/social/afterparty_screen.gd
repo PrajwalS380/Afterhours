@@ -122,6 +122,7 @@ func _person(uid: String, name: String) -> Control:
 	top.add_child(l)
 	top.add_child(_small("Wave", func() -> void: await react("wave", uid)))
 	top.add_child(_small("Connect", func() -> void: await connect_to(uid)))
+	top.add_child(_small("Invite to party", func() -> void: await invite_to_party(uid)))   # MM-004
 	var tags := HBoxContainer.new()
 	tags.add_theme_constant_override("separation", 6)
 	col.add_child(tags)
@@ -155,6 +156,12 @@ func connect_to(user_id: String) -> void:
 	var r: Dictionary = await api.connection_request(user_id, match_id)
 	UiKit.set_message(_message, ("Connected!" if r.data.get("connected", false) else "Request sent.") if r.ok else r.error,
 		UiKit.OK if r.ok else UiKit.BAD)
+
+
+## MM-004 AC1: party up with someone from this Afterparty (the server checks the room and blocks).
+func invite_to_party(user_id: String) -> void:
+	var r: Dictionary = await api.party_invite(user_id, match_id)
+	UiKit.set_message(_message, "Party invite sent." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
 
 
 func vouch(user_id: String, category: String) -> void:

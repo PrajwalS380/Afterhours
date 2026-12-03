@@ -225,6 +225,11 @@ func _render_no_crew() -> void:
 	_body.add_child(UiKit.button("Create crew", 22, func() -> void: await create(_name_input.text)))
 
 
+func invite_to_party(user_id: String) -> void:
+	var r: Dictionary = await api.party_invite(user_id)
+	UiKit.set_message(_message, "Party invite sent." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
+
+
 func _render_members() -> void:
 	var me := BackendService.user_id
 	if is_trial():
@@ -254,6 +259,8 @@ func _render_members() -> void:
 		var role := str(m.get("role", "member"))
 		var row := _row("%s%s" % [str(m.get("username", "?")), "  (you)" if uid == me else ""])
 		row.add_child(UiKit.label(ROLE_NAMES.get(role, role), 18, UiKit.CYAN if role != "member" else UiKit.MUTED))
+		if uid != me:   # MM-004: any crewmate can be invited to play
+			row.add_child(UiKit.button("Invite to party", 16, func() -> void: await invite_to_party(uid)))
 		if uid == me or role == "leader" or not is_officer():
 			continue
 		if str(crew.my_role) == "leader":
