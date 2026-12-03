@@ -411,6 +411,11 @@ const SOC_MESSAGES: string[][] = [
   ["That player can't play in this event.", "यह खिलाड़ी इस इवेंट में नहीं खेल सकता।", "Yeh player is event mein nahi khel sakta."],
   ["Up to 4 players and 2 substitutes.", "ज़्यादा से ज़्यादा 4 खिलाड़ी और 2 सब्स्टीट्यूट।", "Zyada se zyada 4 players aur 2 substitutes."],
   ["This event isn't over yet.", "यह इवेंट अभी ख़त्म नहीं हुआ है।", "Yeh event abhi khatam nahi hua hai."],
+  ["The ending is already scheduled.", "अंत पहले से तय है।", "Ending pehle se schedule hai."],
+  ["No ending is scheduled yet.", "अभी कोई अंत तय नहीं है।", "Abhi koi ending schedule nahi hai."],
+  ["The vote isn't open.", "वोटिंग खुली नहीं है।", "Voting khuli nahi hai."],
+  ["You can vote with Trust Level 2 and 30 days in this World.", "ट्रस्ट लेवल 2 और इस वर्ल्ड में 30 दिन होने पर आप वोट कर सकते हैं।", "Trust Level 2 aur is World mein 30 din hone par aap vote kar sakte hain."],
+  ["The Final Night isn't over yet.", "आख़िरी रात अभी ख़त्म नहीं हुई है।", "Final Night abhi khatam nahi hui hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
