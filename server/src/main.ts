@@ -581,6 +581,14 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("arena_result", rpcArenaResult);
   initializer.registerRpc("arena_standings", rpcArenaStandings);
   initializer.registerRpc("arena_finish", rpcArenaFinish);
+  // DR-047: the World's ending vote (world/ending.ts)
+  initializer.registerRpc("ending_open", rpcEndingOpen);
+  initializer.registerRpc("ending_rules", rpcEndingRules);
+  initializer.registerRpc("ending_vote", rpcEndingVote);
+  initializer.registerRpc("ending_siege", rpcEndingSiege);
+  initializer.registerRpc("ending_compute", rpcEndingCompute);
+  initializer.registerRpc("ending_get", rpcEndingGet);
+  initializer.registerRpc("ending_postpone", rpcEndingPostpone);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

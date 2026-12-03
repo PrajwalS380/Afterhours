@@ -13,6 +13,25 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-047 The World's ending vote (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/ending.ts`: `ending_rules`, `ending_vote`, `ending_get`; admins: `ending_open`, `ending_compute`,
+    `ending_postpone`; servers only: `ending_siege`.
+- **ACs:**
+  - AC1: one secret vote per character with Trust Level 2 and 30 days in the World; alts on the same device are
+    voided at the count (the earliest account keeps its vote).
+  - AC2: the schedule and weights (vote 50 / faction 25 / siege 25, config `ending_weights`) are public and freeze
+    when the vote opens, 7 days before the Final Night.
+  - AC3: the outcome is computed once on the server and stored create-only; it can't be overwritten.
+  - AC4: ties go to the option of the siege holder.
+  - AC5: shares and the winner are public; individual votes are never shown; only opted-in players (statue) appear
+    as top contributors.
+  - AC6: admins can only postpone the reveal (1–72 hours, with a reason, audited).
+  - Edge cases: a crash mid-siege keeps the last saved siege state; the final siege state can't be replaced.
+- **Needs Lead:** the match server should call `ending_siege` during and at the end of the Final Night siege.
+- **Tests:** `server/test/world_ending.test.js` (6).
+- **Decision:** D-1011 (Recommended).
+
 ## 2026-12-03 — DR-044 Cross-World arena events (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/world/arenas.ts`: `arena_events`, `arena_register`, `arena_roster_change`, `arena_standings`;
