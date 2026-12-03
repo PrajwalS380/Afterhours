@@ -313,6 +313,10 @@ func _set_me(name: String) -> void:
 	if _username != "" and PartyScreen.open_on_menu:   # "Play again" just formed a party
 		PartyScreen.open_on_menu = false
 		open_party()
+	if _username != "" and AfterpartyScreen.requeue_mode != "":   # CON-003: an agreed rematch queues straight away
+		var m := AfterpartyScreen.requeue_mode
+		AfterpartyScreen.requeue_mode = ""
+		_on_online_pressed(false, m)
 	if _username != "":
 		_start_alerts()
 		_load_level()

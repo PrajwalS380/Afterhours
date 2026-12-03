@@ -382,6 +382,11 @@ func afterparty_react(match_id: String, emote: String, to := "") -> Dictionary:
 	return await _rpc("afterparty_react", p)
 
 
+## CON-003: vote yes/no on a rematch → {ok, rematch: {yes, needed, ends_at, my_vote, result}}
+func afterparty_rematch(match_id: String, yes: bool) -> Dictionary:
+	return await _rpc("afterparty_rematch", {"match_id": match_id, "yes": yes})
+
+
 func afterparty_leave(match_id: String) -> Dictionary:
 	return await _rpc("afterparty_leave", {"match_id": match_id})
 

@@ -751,6 +751,10 @@ msgstr ""
 msgid "No recent matches as teammates."
 msgstr ""
 
+#: game/ui/social/afterparty_screen.gd
+msgid "No rematch this time: not enough yes votes in time."
+msgstr ""
+
 #: game/ui/social/crew_screen.gd game/ui/social/dates_screen.gd game/ui/social/party_screen.gd
 msgid "No thanks"
 msgstr ""
@@ -887,6 +891,10 @@ msgstr ""
 msgid "Play LAST CALL vs bots"
 msgstr ""
 
+#: game/ui/social/afterparty_screen.gd
+msgid "Play the same lobby again? It happens if more than half of you say yes."
+msgstr ""
+
 #: game/ui/social/player_card.gd
 msgid "Player"
 msgstr ""
@@ -941,6 +949,18 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Reconnect"
+msgstr ""
+
+#: game/ui/social/afterparty_screen.gd
+msgid "Rematch"
+msgstr ""
+
+#: game/ui/social/afterparty_screen.gd
+msgid "Rematch on! Everyone who voted yes queues together."
+msgstr ""
+
+#: game/ui/social/afterparty_screen.gd
+msgid "Rematch vote: %d of %d yes needed · %d s left"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd game/ui/social/evidence_board_screen.gd
@@ -1117,6 +1137,10 @@ msgstr ""
 
 #: game/ui/social/party_screen.gd
 msgid "The match starts when you're both ready."
+msgstr ""
+
+#: game/ui/social/afterparty_screen.gd
+msgid "The others are playing a rematch."
 msgstr ""
 
 #: game/ui/social/dates_screen.gd

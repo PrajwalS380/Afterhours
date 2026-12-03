@@ -342,8 +342,10 @@ func _on_match_ended(results: Dictionary) -> void:
 	_results.afterparty_requested.connect(func() -> void:
 		var room := AfterpartyScreen.new()
 		room.match_id = client.match_id()
+		room.mode = mode if mode != "" else "last_call"
 		_layer.add_child(room)
-		room.closed.connect(room.queue_free))
+		room.closed.connect(room.queue_free)
+		room.rematch_requested.connect(_to_menu))   # CON-003: the lobby queues the rematch at once
 	_results.play_again.connect(func() -> void:
 		if online:
 			_to_menu()
