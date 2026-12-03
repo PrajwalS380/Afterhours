@@ -146,6 +146,9 @@ msgstr "बैटरी सेवर (30 FPS, सादे इफ़ेक्ट
 msgid "Before you play"
 msgstr "खेलने से पहले"
 
+msgid "Before you turn on Open to dating, please read the rules again."
+msgstr ""
+
 msgid "Block"
 msgstr "ब्लॉक"
 
@@ -202,6 +205,9 @@ msgstr ""
 
 msgid "Coins from challenges today: %d of %d"
 msgstr "आज चैलेंज से कॉइन: %d में से %d"
+
+msgid "Community rules"
+msgstr ""
 
 msgid "Confirm %d"
 msgstr "पक्का करें %d"
@@ -376,6 +382,9 @@ msgstr "आप कितना शेयर करना चाहते है�
 
 msgid "I understand my number can't be taken back once shared."
 msgstr "मैं समझता/समझती हूँ कि शेयर करने के बाद मेरा नंबर वापस नहीं लिया जा सकता।"
+
+msgid "I've read them — continue"
+msgstr ""
 
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
