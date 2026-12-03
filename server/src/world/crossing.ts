@@ -456,3 +456,55 @@ function rpcConvoyRate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   } }]);
   return JSON.stringify({ ok: true });
 }
+
+// ---------------------------------------------------------------- DR-030: carry-over at the island change
+//   island_arrive {world_id, user_id, island, ref}   SERVERS ONLY (the descent into Al Sahra): applied in ONE character
+//   write (AC1). Kept: character, looks, skills, lives, reputation, crew, Memory Book (they live elsewhere or on the
+//   character). Limited: gear up to the carry limit (the rest waits in the home island's stash); money up to the cap
+//   (the rest stays in the home island's account, AC2). Kalapur property and turf stay in Kalapur.
+const CARRY_RULES = { money_cap: 20000, gear_max: 12 };
+
+function rpcIslandArrive(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  if (ctx.userId) {
+    throw socError("Servers only.", 7);
+  }
+  const req = parseJson(payload);
+  const worldId = String(req.world_id || "");
+  const user = socUserIdFrom(req, "user_id");
+  const island = String(req.island || "");
+  const ref = String(req.ref || "");
+  const t = socTuneObj(socTuning(nk).world_carry);
+  const cap = socTuneNum(t.money_cap, CARRY_RULES.money_cap, 0, 10000000);
+  const gearMax = socTuneNum(t.gear_max, CARRY_RULES.gear_max, 0, 200);
+  if (["kalapur", "al_sahra"].indexOf(island) < 0 || user === "" || !wldChar(nk, user, worldId) || !/^[A-Za-z0-9:_-]{1,80}$/.test(ref)) {
+    throw socError("Bad request.", 3);
+  }
+  let out: any = null;
+  socCharEdit(nk, user, worldId, function (v) {
+    out = null;
+    const from = String(v.island || "kalapur");
+    if (from === island || (socIsArray(v.islandRefs) && v.islandRefs.indexOf(ref) >= 0)) { return; }
+    v.islandRefs = (socIsArray(v.islandRefs) ? v.islandRefs : []).concat([ref]).slice(-20);
+    v.accounts = v.accounts || {};
+    v.stashes = v.stashes || {};
+    // Money: up to the cap travels; the rest stays in the account of the island being left (AC2).
+
+    const moving = Math.min(Number(v.money || 0), cap);
+    v.accounts[from] = Number(v.accounts[from] || 0) + (Number(v.money || 0) - moving);
+    v.money = moving + Number(v.accounts[island] || 0);
+    delete v.accounts[island];
+    // Gear: up to the carry limit; the rest waits in the home stash; the destination's stash is picked up.
+    const gear: string[] = socIsArray(v.gear) ? v.gear : [];
+    v.stashes[from] = (v.stashes[from] || []).concat(gear.slice(gearMax));
+    v.gear = gear.slice(0, gearMax).concat(v.stashes[island] || []);
+    delete v.stashes[island];
+    v.island = island;
+    v.islandAt = socNow();
+    out = { from: from, money: v.money, left_money: v.accounts[from], gear: v.gear.length, left_gear: v.stashes[from].length };
+
+  });
+  if (out) {
+    wldLedgerAdd(nk, user, worldId, [{ at: socNow(), change: 0, balance: out.money, source: "island:" + island, reason: "island change" }]);
+  }
+  return JSON.stringify({ ok: true, moved: out });
+}

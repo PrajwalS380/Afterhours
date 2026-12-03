@@ -464,6 +464,16 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("alsahra_open", rpcAlsahraOpen);
   initializer.registerRpc("claim_status", rpcClaimStatus);
   initializer.registerRpc("claim_plant", rpcClaimPlant);
+  // DR-030: carry-over and caravans (world/crossing.ts, world/caravans.ts)
+  initializer.registerRpc("island_arrive", rpcIslandArrive);
+  initializer.registerRpc("goods_buy", rpcGoodsBuy);
+  initializer.registerRpc("caravan_load", rpcCaravanLoad);
+  initializer.registerRpc("caravan_map", rpcCaravanMap);
+  initializer.registerRpc("caravan_escort", rpcCaravanEscort);
+  initializer.registerRpc("caravan_ambush", rpcCaravanAmbush);
+  initializer.registerRpc("caravan_unload", rpcCaravanUnload);
+  initializer.registerRpc("goods_sell", rpcGoodsSell);
+  initializer.registerRpc("treasury_set", rpcTreasurySet);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status

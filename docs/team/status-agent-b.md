@@ -13,6 +13,32 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-030 Carry-over and caravans (Stage C server code, ₹0; built locally)
+- **Done** (PR #{n}):
+  - Carry-over is in `world/crossing.ts` (`island_arrive`, servers only, at the descent).
+  - `server/src/world/caravans.ts`: `goods_buy`, `caravan_load`, `caravan_map`, `caravan_escort`, `caravan_unload`,
+    `goods_sell`, `caravan_ambush` (servers only) and `treasury_set` (admins until DR-032's Mayor).
+  - SYS-W10 gets the source "trade" (cap 6,000 a real day).
+- **ACs:**
+  - AC1: one character write per island change. Kept: character, looks, skills / lives, reputation, crew and Memory
+    Book. Gear travels up to 12 items, and the rest waits in the home island's stash. Rules are data
+    (`world_carry`). Coming back picks up what waited.
+  - AC2: money up to 20,000 per character travels; the rest stays in that island's account. Kalapur property and
+    turf stay in Kalapur.
+  - AC3: cart 30 / truck 90 weight units; high pass 90 min, coast road 150 min (slower for a cart, and 20 % slower
+    with no escort: NPC drivers). Caravans on the road are on `caravan_map` with progress.
+  - AC4: at arrival the pass tax (5 % by default, 0–15 %) on the cargo's destination value is paid: half to the island
+    treasury and half to the crew holding that route's pass fort (DR-029), else all to the treasury. Without the money,
+    the pass keeps the same share of the goods.
+  - AC5: an ambush (servers only, once per ref) drops 30 % of each good, rounded down, to the attacking crew's goods
+    store and is a public World event. There's no chance in it.
+  - AC6: six goods carry an origin island; they're bought only on their own island and sell for 1.5× on the other.
+- **Tests:** `server/test/world_caravans.test.js` (6).
+- **Decision proposed (Recommended):** D-198.
+- **SYS-C10 (multi-island regions) is not built:** its AC1 says "priced capacity plan approved before build" (more
+  match servers, D-02). DR-030 uses a simple `island` field on the character; SYS-C10's regions can take that over
+  once the owner approves the price.
+
 ## 2026-12-03 — DR-029 The land rush: claims, holding and limits (Stage C server code, ₹0; built locally)
 - **Done** (PR #{n}): `server/src/world/claims.ts`.
   - RPCs: `alsahra_open` (servers / admins, after the Drift), `claim_status`, `claim_plant` (servers only, after the
