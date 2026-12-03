@@ -5,6 +5,8 @@ extends SubViewportContainer
 
 var person: StandInHuman
 var turn_speed := 0.6
+var dancing := false                 ## emote previews: a little bounce
+var _t := 0.0
 var _viewport: SubViewport
 var _pivot: Node3D
 
@@ -60,7 +62,28 @@ func show_recipe(r: AvatarRecipe, masked := false) -> void:
 
 func show_code(code: String, masked := false) -> void:
 	show_recipe(AvatarRecipe.from_code(code) if code != "" else AvatarRecipe.new(), masked)
+## Shows a look with store-item changes on top (ECO-005): keys of StorePreview.look_for (jacket, hair, hair_style,
+## accent, headwear, gun_color, armed).
+func show_with(code: String, look: Dictionary) -> void:
+	if person and is_instance_valid(person):
+		person.queue_free()
+	person = StandInHuman.new()
+	(AvatarRecipe.from_code(code) if code != "" else AvatarRecipe.new()).apply_to(person)
+	for key in look:
+		if key in person:
+			person.set(key, look[key])
+	dancing = bool(look.get("emote", false))
+	_pivot.add_child(person)
+
+
+func show_code(code: String) -> void:
+	show_recipe(AvatarRecipe.from_code(code) if code != "" else AvatarRecipe.new())
 
 
 func _process(delta: float) -> void:
 	_pivot.rotation.y += delta * turn_speed
+	if dancing:
+		_t += delta
+		_pivot.position.y = absf(sin(_t * 6.0)) * 0.08
+	elif _pivot.position.y != 0.0:
+		_pivot.position.y = 0.0
