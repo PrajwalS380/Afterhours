@@ -889,7 +889,7 @@ var mode_cards := {}                  ## mode id → its button on the open "Cho
 static func offline_note(status: int) -> String:
 	if status == BackendService.Status.CONNECTED:
 		return ""
-	return "You're offline. Training Range, Bot Practice and the vs-bots matches still work, but nothing offline earns XP, coins or achievements."
+	return UiKit.t("You're offline. Training Range, Bot Practice and the vs-bots matches still work, but nothing offline earns XP, coins or achievements.")
 
 
 func open_mode_select() -> Control:

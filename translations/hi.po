@@ -1070,6 +1070,9 @@ msgstr "आप अंदर हैं। स्वागत है!"
 msgid "You're not on the board yet (play a match, or check Privacy)."
 msgstr ""
 
+msgid "You're offline. Training Range, Bot Practice and the vs-bots matches still work, but nothing offline earns XP, coins or achievements."
+msgstr ""
+
 msgid "You're ready."
 msgstr "आप तैयार हैं।"
 
