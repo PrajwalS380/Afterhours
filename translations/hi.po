@@ -65,6 +65,9 @@ msgstr "+%d कॉइन। और के लिए कल फिर आना�
 msgid "AFTERHOURS"
 msgstr ""
 
+msgid "AFTERHOURS is for adults (18+)"
+msgstr ""
+
 msgid "AFTERHOURS is for adults (18+). Enter your date of birth."
 msgstr "AFTERHOURS सिर्फ़ वयस्कों (18+) के लिए है। अपनी जन्मतिथि डालें।"
 
@@ -77,10 +80,16 @@ msgstr "AFTERHOURS सिर्फ़ 18 साल और उससे ज़्
 msgid "AH-XXXX-XXXX"
 msgstr ""
 
+msgid "APR"
+msgstr ""
+
 msgid "ART CORNER · %s · shot %d/%d: %s — take a screenshot now"
 msgstr ""
 
 msgid "ART CORNER · done — free look: the camera slowly circles the street"
+msgstr ""
+
+msgid "AUG"
 msgstr ""
 
 msgid "Accept"
@@ -158,6 +167,9 @@ msgstr "%s को ब्लॉक करें?"
 msgid "Boarding… %.1f s"
 msgstr "चढ़ रहे हैं… %.1f s"
 
+msgid "Body shape changes only how you look; everyone has the same hitbox."
+msgstr ""
+
 msgid "Bought! It's yours to keep."
 msgstr "खरीद लिया! अब ये हमेशा आपका है।"
 
@@ -208,6 +220,15 @@ msgstr ""
 
 msgid "Coins from challenges today: %d of %d"
 msgstr "आज चैलेंज से कॉइन: %d में से %d"
+
+msgid "Come back when you're older."
+msgstr ""
+
+msgid "Community Rules"
+msgstr ""
+
+msgid "Confirm"
+msgstr ""
 
 msgid "Confirm %d"
 msgstr "पक्का करें %d"
@@ -266,6 +287,9 @@ msgstr "क्रू का नाम"
 msgid "Customize buttons (move, size, opacity, 3 layouts)"
 msgstr "बटन बदलें (जगह, आकार, पारदर्शिता, 3 लेआउट)"
 
+msgid "DEC"
+msgstr ""
+
 msgid "DELETE"
 msgstr ""
 
@@ -289,6 +313,9 @@ msgstr "डेट: अभी"
 
 msgid "Dates"
 msgstr "डेट"
+
+msgid "Day"
+msgstr ""
 
 msgid "Decline"
 msgstr "मना करें"
@@ -316,6 +343,9 @@ msgstr "अपना असली नाम मत डालिए — बाद
 
 msgid "Done"
 msgstr "हो गया"
+
+msgid "Down"
+msgstr ""
 
 msgid "Download my data"
 msgstr "मेरा डेटा डाउनलोड करें"
@@ -359,6 +389,9 @@ msgstr "जो कुछ आपका है: प्रोफ़ाइल, स�
 msgid "Evidence board"
 msgstr ""
 
+msgid "FEB"
+msgstr ""
+
 msgid "False flag (no action)"
 msgstr ""
 
@@ -374,14 +407,23 @@ msgstr ""
 msgid "Fort · Slow"
 msgstr ""
 
+msgid "Free. Spray it."
+msgstr ""
+
 msgid "G1 tests: look test + art corner"
 msgstr ""
 
 msgid "Going further needs both of you. Stepping back is instant, and they aren't told."
 msgstr "आगे बढ़ने के लिए दोनों की हाँ चाहिए। पीछे हटना तुरंत होता है, और उन्हें बताया नहीं जाता।"
 
+msgid "Good. Now you look like nobody. Meet me at the docks before 4."
+msgstr ""
+
 msgid "Got an invite code?"
 msgstr "इनवाइट कोड है?"
+
+msgid "Grab the jacket"
+msgstr ""
 
 msgid "Harbour Line · Fast"
 msgstr ""
@@ -397,6 +439,9 @@ msgstr "%s की मदद के लिए REVIVE दबाकर रखें
 
 msgid "How much do you want to share?"
 msgstr "आप कितना शेयर करना चाहते हैं?"
+
+msgid "I agree"
+msgstr ""
 
 msgid "I understand my number can't be taken back once shared."
 msgstr "मैं समझता/समझती हूँ कि शेयर करने के बाद मेरा नंबर वापस नहीं लिया जा सकता।"
@@ -434,6 +479,15 @@ msgstr "इनवाइट"
 msgid "It can't be changed later and other players never see it."
 msgstr "इसे बाद में बदला नहीं जा सकता और दूसरे खिलाड़ी इसे कभी नहीं देखते।"
 
+msgid "JAN"
+msgstr ""
+
+msgid "JUL"
+msgstr ""
+
+msgid "JUN"
+msgstr ""
+
 msgid "Join"
 msgstr "जुड़ें"
 
@@ -450,6 +504,9 @@ msgid "Just you so far. Others from the match can still join."
 msgstr "अभी तक सिर्फ़ आप। मैच के बाकी लोग अभी भी आ सकते हैं।"
 
 msgid "Kalapur Central"
+msgstr ""
+
+msgid "Kalapur doesn't let kids in after dark. When were you born?"
 msgstr ""
 
 msgid "Keep restriction"
@@ -479,6 +536,9 @@ msgstr "पार्टी छोड़ें"
 msgid "Lift it"
 msgstr "हटा दें"
 
+msgid "Light:"
+msgstr ""
+
 msgid "Link two cards"
 msgstr ""
 
@@ -507,6 +567,12 @@ msgid "Looks only — your hitbox and abilities are the same for everyone."
 msgstr "सिर्फ़ लुक — आपका हिटबॉक्स और क्षमताएँ सबके लिए एक जैसी हैं।"
 
 msgid "Lowered some effects to keep the game smooth"
+msgstr ""
+
+msgid "MAR"
+msgstr ""
+
+msgid "MAY"
 msgstr ""
 
 msgid "Make %s"
@@ -542,6 +608,9 @@ msgstr ""
 msgid "Moments"
 msgstr "पल"
 
+msgid "Month"
+msgstr ""
+
 msgid "More"
 msgstr "और"
 
@@ -562,6 +631,9 @@ msgstr "मेरा वाइब (3 तक)"
 
 msgid "NO POWER — get out of this sector"
 msgstr "बिजली नहीं — इस इलाके से निकलो"
+
+msgid "NOV"
+msgstr ""
 
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr "नए हो? 2 मिनट का ट्यूटोरियल चलना, कूदकर पार करना और निशाना लगाना सिखाता है।"
@@ -627,6 +699,9 @@ msgid "Nothing waiting."
 msgstr "कुछ बाकी नहीं।"
 
 msgid "Now tap the second card."
+msgstr ""
+
+msgid "OCT"
 msgstr ""
 
 msgid "Older matches"
@@ -704,6 +779,9 @@ msgstr ""
 msgid "Play LAST CALL vs bots"
 msgstr "बॉट्स के ख़िलाफ़ LAST CALL खेलें"
 
+msgid "Play fair, be 18 or older, and keep one account. We can close accounts that break the rules."
+msgstr ""
+
 msgid "Player"
 msgstr "खिलाड़ी"
 
@@ -770,6 +848,9 @@ msgstr "रिपोर्ट"
 msgid "Report %s"
 msgstr "%s को रिपोर्ट करें"
 
+msgid "Respect people: no hate, no harassment, no cheating. Block and report any time."
+msgstr ""
+
 msgid "Reveal"
 msgstr "रिवील"
 
@@ -783,6 +864,9 @@ msgid "SAGAR TEA"
 msgstr ""
 
 msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
+msgstr ""
+
+msgid "SEP"
 msgstr ""
 
 msgid "Save"
@@ -809,11 +893,17 @@ msgstr "भेजें"
 msgid "Send me news about AFTERHOURS"
 msgstr "मुझे AFTERHOURS की ख़बरें भेजें"
 
+msgid "Send me news about AFTERHOURS (optional)"
+msgstr ""
+
 msgid "Send to the grievance officer"
 msgstr "शिकायत अधिकारी को भेजें"
 
 msgid "Sent. Your reference is %s."
 msgstr "भेज दिया। आपका रेफ़रेंस %s है।"
+
+msgid "Share anonymous stats to improve the game (optional)"
+msgstr ""
 
 msgid "Share anonymous usage statistics"
 msgstr "बिना नाम के इस्तेमाल के आँकड़े शेयर करें"
@@ -830,6 +920,12 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr "आवाज़ की दिशा दिखाएँ (गोली लाल, कदम सफ़ेद)"
 
+msgid "Sign"
+msgstr ""
+
+msgid "Sign with your finger on the line:"
+msgstr ""
+
 msgid "Skip"
 msgstr "छोड़ें"
 
@@ -842,8 +938,14 @@ msgstr ""
 msgid "Someone"
 msgstr ""
 
+msgid "Someone already has that name. Try one of these:"
+msgstr ""
+
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr "कोई ऐसी गड़बड़ जो रिपोर्ट में नहीं आती? हमारे शिकायत अधिकारी को बताएँ। आपको रेफ़रेंस नंबर और दिखाई गई तारीख तक जवाब मिलेगा।"
+
+msgid "Spray it"
+msgstr ""
 
 msgid "Start a crew"
 msgstr "क्रू शुरू करें"
@@ -866,6 +968,9 @@ msgstr "स्टोर"
 msgid "Store · %d"
 msgstr "स्टोर · %d"
 
+msgid "Style:"
+msgstr ""
+
 msgid "Suno… don't hang up. The clock stopped at 3:17. They're looking for you. Look outside."
 msgstr ""
 
@@ -881,14 +986,23 @@ msgstr ""
 msgid "Tap the first card."
 msgstr ""
 
+msgid "Tattoos and piercings are off unless you add them."
+msgstr ""
+
 msgid "Teammate"
 msgstr "साथी"
+
+msgid "Terms"
+msgstr ""
 
 msgid "Thanks for being honest. You can't use the app with this account."
 msgstr "सच बताने के लिए धन्यवाद। आप इस अकाउंट से ऐप इस्तेमाल नहीं कर सकते।"
 
 msgid "Thanks — our team will review your report."
 msgstr "धन्यवाद — हमारी टीम आपकी रिपोर्ट देखेगी।"
+
+msgid "That name isn't allowed. Pick another one."
+msgstr ""
 
 msgid "The city only lives at night. Tonight, it's looking for you."
 msgstr ""
@@ -905,6 +1019,9 @@ msgstr "उनका पहला नाम: %s"
 msgid "Their number: %s"
 msgstr "उनका नंबर: %s"
 
+msgid "They know your face. Change it."
+msgstr ""
+
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
 msgstr "वे आपको ढूँढ, मैसेज, कॉल या रिक्वेस्ट नहीं भेज पाएँगे। उन्हें बताया नहीं जाता।"
 
@@ -914,8 +1031,20 @@ msgstr "ये आफ़्टरपार्टी खत्म हो गई�
 msgid "This is how other players see you. 3–16 letters, numbers, _ or ."
 msgstr "दूसरे खिलाड़ी आपको इसी नाम से देखेंगे। 3–16 अक्षर, अंक, _ या ."
 
+msgid "This is me"
+msgstr ""
+
+msgid "This looks like a real full name. A street name keeps you private."
+msgstr ""
+
 msgid "This player can't be found."
 msgstr "ये खिलाड़ी नहीं मिला।"
+
+msgid "Three papers and a pen. Read them, tick them, sign."
+msgstr ""
+
+msgid "Tick \"I agree\" on each paper first."
+msgstr ""
 
 msgid "Tick the box first: once shared, your number can't be taken back."
 msgstr "पहले बॉक्स टिक करें: शेयर करने के बाद आपका नंबर वापस नहीं लिया जा सकता।"
@@ -938,6 +1067,9 @@ msgstr "ट्रस्ट लेवल 5 में से %d"
 msgid "Trust and your data"
 msgstr "भरोसा और आपका डेटा"
 
+msgid "Turn all three wheels to your date of birth."
+msgstr ""
+
 msgid "Tutorial"
 msgstr "ट्यूटोरियल"
 
@@ -947,11 +1079,20 @@ msgstr "ट्यूटोरियल पूरा"
 msgid "Type DELETE (in capitals) to confirm."
 msgstr "पक्का करने के लिए DELETE (बड़े अक्षरों में) लिखें।"
 
+msgid "Type the date instead"
+msgstr ""
+
 msgid "Unknown number — Kalapur"
+msgstr ""
+
+msgid "Up"
 msgstr ""
 
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
 msgstr "30 खिलाड़ियों तक। नाम चुनें (3–20 अक्षर या अंक) और लोग कैसे जुड़ेंगे।"
+
+msgid "Use my face"
+msgstr ""
 
 msgid "Using %s… %.1f s"
 msgstr "%s इस्तेमाल हो रहा है… %.1f s"
@@ -998,6 +1139,15 @@ msgstr "चेतावनी दें"
 msgid "Warning: %s"
 msgstr "चेतावनी: %s"
 
+msgid "We never sell your data, and your photo never leaves your phone."
+msgstr ""
+
+msgid "We'll check your name when you're online."
+msgstr ""
+
+msgid "What does the city call you?"
+msgstr ""
+
 msgid "What happened? (10 to 2,000 characters)"
 msgstr "क्या हुआ? (10 से 2,000 अक्षर)"
 
@@ -1022,6 +1172,12 @@ msgstr "हम दोबारा क्यों देखें?"
 msgid "Write a note (group only)"
 msgstr ""
 
+msgid "YYYY-MM-DD"
+msgstr ""
+
+msgid "Year"
+msgstr ""
+
 msgid "Yes"
 msgstr "हाँ"
 
@@ -1030,6 +1186,9 @@ msgstr "आपने लेवल %d माँगा — %s का इंतज�
 
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
 msgstr "आप अपने कनेक्शन और हाल के साथियों को इनवाइट कर सकते हैं। लोगों से मिलने के लिए ऑनलाइन मैच खेलें।"
+
+msgid "You need the internet to check your age."
+msgstr ""
 
 msgid "You share Level %d: %s"
 msgstr "आप लेवल %d शेयर करते हैं: %s"
@@ -1079,11 +1238,17 @@ msgstr "आपका लुक"
 msgid "Your party"
 msgstr "आपकी पार्टी"
 
+msgid "Your photo would stay on this phone; only shape settings are saved. Face scan isn't ready yet, so pick a stranger for now."
+msgstr ""
+
 msgid "Your player id: "
 msgstr "आपकी प्लेयर आईडी: "
 
 msgid "Your story starts here. Play together to fill it."
 msgstr "आपकी कहानी यहीं से शुरू होती है। साथ खेलकर इसे भरें।"
+
+msgid "Your street name"
+msgstr ""
 
 msgid "Your trust"
 msgstr "आपका भरोसा"
@@ -1110,6 +1275,9 @@ msgid "next try after your next Clue Hunt match"
 msgstr ""
 
 msgid "next try in a moment"
+msgstr ""
+
+msgid "or start from a stranger:"
 msgstr ""
 
 msgid "strike"

@@ -537,3 +537,26 @@ func mod_trust_flag_clear(giver: String, receiver: String) -> Dictionary:
 
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)
+
+
+# ---------------------------------------------------------------- Enter the Night (DR-004 → DR-005, DR-006)
+
+func consent_status() -> Dictionary:
+	return await _rpc("consent_status")
+
+
+func name_check(name: String) -> Dictionary:
+	return await _rpc("name_check", {"name": name})
+
+
+func name_set(name: String) -> Dictionary:
+	return await _rpc("name_set", {"name": name})
+
+
+## Only character settings (CharacterRecord.to_dict()), never a photo.
+func appearance_set(record: Dictionary) -> Dictionary:
+	return await _rpc("appearance_set", {"record": record})
+
+
+func appearance_get() -> Dictionary:
+	return await _rpc("appearance_get")

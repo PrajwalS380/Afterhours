@@ -240,26 +240,25 @@ func _sign_in_and_load() -> void:
 	if not st.ok:
 		_set_me("Offline")
 		return
-	if int(st.data.get("blocked_until", 0)) > 0:
-		_show_adults_only()
+	# Enter the Night (DR-004): age at the door, papers at the table, and for a new player the mirror, the wall and
+	# the jacket, all as scenes. A returning player whose papers changed sees only the table with those papers.
+	var now_ms := int(Time.get_unix_time_from_system() * 1000.0)
+	var blocked := int(st.data.get("blocked_until", 0))
+	if blocked > 0 or OnboardingFlow.locked_until() > now_ms:
+		if blocked > 0:
+			OnboardingFlow.save_lock(blocked)
+		EnterNight.start(get_tree(), {"blocked_until": maxi(blocked, OnboardingFlow.locked_until())})
 		return
-	if not st.data.get("adult", false):
-		var gate := AgeGate.new()
-		gate.api = api
-		_show_page(gate)
-		gate.passed.connect(func() -> void:
-			_close_page()
-			_sign_in_and_load())
-		gate.blocked.connect(func(_until: int) -> void: _show_adults_only())
-		return
-	if not st.data.get("consent_ok", false):
-		var consent := ConsentScreen.new()
-		consent.api = api
-		consent.versions = st.data.get("versions", {})
-		_show_page(consent)
-		consent.accepted.connect(func() -> void:
-			_close_page()
-			_sign_in_and_load())
+	var adult := bool(st.data.get("adult", false))
+	if not adult or not st.data.get("consent_ok", false):
+		var need: Array = OnboardingFlow.PAPERS.duplicate()
+		if adult:
+			var cs: Dictionary = await api.consent_status()
+			if cs.ok:
+				need = cs.data.get("need", need)
+		# A player who never passed the door has no name or look yet: one walk through every scene.
+		EnterNight.start(get_tree(), {"adult": adult, "need": need, "versions": st.data.get("versions", {}),
+			"has_name": adult, "has_look": adult})
 		return
 	# Closed beta (B-26): after age and consent, a new tester enters an invite code while the playtest is closed.
 	if api.has_method("beta_status"):
@@ -287,11 +286,10 @@ func _sign_in_and_load() -> void:
 	if server_look.begins_with("v") and str(Settings.get_value("profile", "avatar")) == "":
 		Settings.set_value("profile", "avatar", server_look)
 		backdrop.show_avatar(server_look)
-	if not r.data.get("has_username", false):
-		_open_username_picker()
-	elif server_look == "" and str(Settings.get_value("profile", "avatar")) == "":
-		_set_me(str(r.data.username))
-		_open_avatar_creator(true)   # onboarding: quick avatar right after the name (ACC-007)
+	var has_look := server_look != "" or str(Settings.get_value("profile", "avatar")) != ""
+	if not r.data.get("has_username", false) or not has_look:
+		EnterNight.start(get_tree(), {"adult": true, "need": [], "has_name": r.data.get("has_username", false),
+			"has_look": has_look})       # the mirror and/or the wall, then the jacket (DR-004)
 	else:
 		_set_me(str(r.data.username))
 

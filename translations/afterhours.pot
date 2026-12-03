@@ -83,6 +83,10 @@ msgstr ""
 msgid "AFTERHOURS"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "AFTERHOURS is for adults (18+)"
+msgstr ""
+
 #: game/ui/social/age_gate.gd
 msgid "AFTERHOURS is for adults (18+). Enter your date of birth."
 msgstr ""
@@ -99,12 +103,20 @@ msgstr ""
 msgid "AH-XXXX-XXXX"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "APR"
+msgstr ""
+
 #: game/scenes/art_corner/art_corner.gd
 msgid "ART CORNER · %s · shot %d/%d: %s — take a screenshot now"
 msgstr ""
 
 #: game/scenes/art_corner/art_corner.gd
 msgid "ART CORNER · done — free look: the camera slowly circles the street"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "AUG"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd game/ui/social/dates_screen.gd
@@ -171,7 +183,7 @@ msgstr ""
 msgid "Ask to swap numbers"
 msgstr ""
 
-#: game/ui/social/username_picker.gd
+#: game/onboarding/enter_night.gd game/ui/social/username_picker.gd
 msgid "At least 3 characters."
 msgstr ""
 
@@ -205,6 +217,10 @@ msgstr ""
 
 #: game/modes/last_call/last_call.gd
 msgid "Boarding… %.1f s"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Body shape changes only how you look; everyone has the same hitbox."
 msgstr ""
 
 #: game/ui/social/store_screen.gd
@@ -273,6 +289,18 @@ msgstr ""
 
 #: game/ui/social/challenges_screen.gd
 msgid "Coins from challenges today: %d of %d"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Come back when you're older."
+msgstr ""
+
+#: game/data/legal_texts.gd
+msgid "Community Rules"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Confirm"
 msgstr ""
 
 #: game/ui/social/store_screen.gd
@@ -351,6 +379,10 @@ msgstr ""
 msgid "Customize buttons (move, size, opacity, 3 layouts)"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "DEC"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "DELETE"
 msgstr ""
@@ -381,6 +413,10 @@ msgstr ""
 
 #: game/ui/social/connections_screen.gd game/ui/social/dates_screen.gd
 msgid "Dates"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Day"
 msgstr ""
 
 #: game/scenes/intro/intro.gd game/ui/social/crew_screen.gd
@@ -417,6 +453,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Done"
+msgstr ""
+
+#: game/onboarding/flip_wheel.gd
+msgid "Down"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -475,6 +515,10 @@ msgstr ""
 msgid "Evidence board"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "FEB"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "False flag (no action)"
 msgstr ""
@@ -495,6 +539,10 @@ msgstr ""
 msgid "Fort · Slow"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "Free. Spray it."
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "G1 tests: look test + art corner"
 msgstr ""
@@ -503,8 +551,16 @@ msgstr ""
 msgid "Going further needs both of you. Stepping back is instant, and they aren't told."
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "Good. Now you look like nobody. Meet me at the docks before 4."
+msgstr ""
+
 #: game/ui/social/invite_code_screen.gd
 msgid "Got an invite code?"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Grab the jacket"
 msgstr ""
 
 #: game/modes/intro/intro_seed.gd
@@ -525,6 +581,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "How much do you want to share?"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "I agree"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -575,6 +635,18 @@ msgstr ""
 msgid "It can't be changed later and other players never see it."
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "JAN"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "JUL"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "JUN"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd game/ui/social/party_screen.gd
 msgid "Join"
 msgstr ""
@@ -597,6 +669,10 @@ msgstr ""
 
 #: game/modes/intro/intro_seed.gd
 msgid "Kalapur Central"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Kalapur doesn't let kids in after dark. When were you born?"
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -633,6 +709,10 @@ msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
 msgid "Lift it"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Light:"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -673,6 +753,14 @@ msgstr ""
 
 #: game/autoload/graphics.gd
 msgid "Lowered some effects to keep the game smooth"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "MAR"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "MAY"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -719,6 +807,10 @@ msgstr ""
 msgid "Moments"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "Month"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "More"
 msgstr ""
@@ -745,6 +837,10 @@ msgstr ""
 
 #: game/modes/last_call/last_call.gd
 msgid "NO POWER — get out of this sector"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "NOV"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -833,6 +929,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "Now tap the second card."
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "OCT"
 msgstr ""
 
 #: game/ui/social/match_history_screen.gd
@@ -935,6 +1035,10 @@ msgstr ""
 msgid "Play LAST CALL vs bots"
 msgstr ""
 
+#: game/data/legal_texts.gd
+msgid "Play fair, be 18 or older, and keep one account. We can close accounts that break the rules."
+msgstr ""
+
 #: game/ui/social/player_card.gd
 msgid "Player"
 msgstr ""
@@ -947,7 +1051,7 @@ msgstr ""
 msgid "Press back again to exit"
 msgstr ""
 
-#: game/ui/social/profile_screen.gd
+#: game/data/legal_texts.gd game/ui/social/profile_screen.gd
 msgid "Privacy"
 msgstr ""
 
@@ -971,7 +1075,7 @@ msgstr ""
 msgid "React"
 msgstr ""
 
-#: game/ui/social/consent_screen.gd
+#: game/onboarding/enter_night.gd game/ui/social/consent_screen.gd
 msgid "Read"
 msgstr ""
 
@@ -1023,6 +1127,10 @@ msgstr ""
 msgid "Report %s"
 msgstr ""
 
+#: game/data/legal_texts.gd
+msgid "Respect people: no hate, no harassment, no cheating. Block and report any time."
+msgstr ""
+
 #: game/ui/social/player_card.gd
 msgid "Reveal"
 msgstr ""
@@ -1041,6 +1149,10 @@ msgstr ""
 
 #: game/scenes/hero_docks/hero_docks.gd
 msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "SEP"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
@@ -1075,12 +1187,20 @@ msgstr ""
 msgid "Send me news about AFTERHOURS"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "Send me news about AFTERHOURS (optional)"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Send to the grievance officer"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Sent. Your reference is %s."
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Share anonymous stats to improve the game (optional)"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -1103,6 +1223,14 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "Sign"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Sign with your finger on the line:"
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/scenes/intro/intro.gd game/ui/tutorial_guide.gd
 msgid "Skip"
 msgstr ""
@@ -1119,8 +1247,16 @@ msgstr ""
 msgid "Someone"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "Someone already has that name. Try one of these:"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Spray it"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -1151,6 +1287,10 @@ msgstr ""
 msgid "Store · %d"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "Style:"
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "Suno… don't hang up. The clock stopped at 3:17. They're looking for you. Look outside."
 msgstr ""
@@ -1171,8 +1311,16 @@ msgstr ""
 msgid "Tap the first card."
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "Tattoos and piercings are off unless you add them."
+msgstr ""
+
 #: game/ui/social/after_match_screen.gd
 msgid "Teammate"
+msgstr ""
+
+#: game/data/legal_texts.gd
+msgid "Terms"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1181,6 +1329,10 @@ msgstr ""
 
 #: game/ui/social/chat_screen.gd game/ui/social/player_card.gd
 msgid "Thanks — our team will review your report."
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "That name isn't allowed. Pick another one."
 msgstr ""
 
 #: game/scenes/intro/intro.gd
@@ -1203,6 +1355,10 @@ msgstr ""
 msgid "Their number: %s"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "They know your face. Change it."
+msgstr ""
+
 #: game/ui/social/report_dialog.gd
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
 msgstr ""
@@ -1215,8 +1371,24 @@ msgstr ""
 msgid "This is how other players see you. 3–16 letters, numbers, _ or ."
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "This is me"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "This looks like a real full name. A street name keeps you private."
+msgstr ""
+
 #: game/ui/social/player_card.gd
 msgid "This player can't be found."
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Three papers and a pen. Read them, tick them, sign."
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Tick \"I agree\" on each paper first."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -1247,6 +1419,10 @@ msgstr ""
 msgid "Trust and your data"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "Turn all three wheels to your date of birth."
+msgstr ""
+
 #: game/ui/tutorial_guide.gd
 msgid "Tutorial"
 msgstr ""
@@ -1259,12 +1435,24 @@ msgstr ""
 msgid "Type DELETE (in capitals) to confirm."
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "Type the date instead"
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "Unknown number — Kalapur"
 msgstr ""
 
+#: game/onboarding/flip_wheel.gd
+msgid "Up"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Use my face"
 msgstr ""
 
 #: game/ui/combat_hud.gd
@@ -1327,6 +1515,18 @@ msgstr ""
 msgid "Warning: %s"
 msgstr ""
 
+#: game/data/legal_texts.gd
+msgid "We never sell your data, and your photo never leaves your phone."
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "We'll check your name when you're online."
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "What does the city call you?"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "What happened? (10 to 2,000 characters)"
 msgstr ""
@@ -1359,6 +1559,14 @@ msgstr ""
 msgid "Write a note (group only)"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "YYYY-MM-DD"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Year"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "Yes"
 msgstr ""
@@ -1369,6 +1577,10 @@ msgstr ""
 
 #: game/ui/social/party_screen.gd
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "You need the internet to check your age."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -1435,12 +1647,20 @@ msgstr ""
 msgid "Your party"
 msgstr ""
 
+#: game/onboarding/enter_night.gd
+msgid "Your photo would stay on this phone; only shape settings are saved. Face scan isn't ready yet, so pick a stranger for now."
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Your player id: "
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
 msgid "Your story starts here. Play together to fill it."
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "Your street name"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -1477,6 +1697,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "next try in a moment"
+msgstr ""
+
+#: game/onboarding/enter_night.gd
+msgid "or start from a stranger:"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd

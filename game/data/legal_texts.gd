@@ -44,3 +44,32 @@ const GUIDELINES := """Community rules (draft)
 • Privacy. Don't share anyone's personal details. Don't pressure people to share theirs.
 • Fair play. No cheating, exploits or match fixing.
 • Report and block whenever something feels wrong. Our team reviews every report."""
+
+
+## DR-004 (AC4): the one line shown on top of each folded paper at the table.
+static func summary_line(doc: String) -> String:
+	match doc:
+		"terms": return UiKit.t("Play fair, be 18 or older, and keep one account. We can close accounts that break the rules.")
+		"privacy": return UiKit.t("We never sell your data, and your photo never leaves your phone.")
+		"guidelines": return UiKit.t("Respect people: no hate, no harassment, no cheating. Block and report any time.")
+	return ""
+
+
+static func title(doc: String) -> String:
+	match doc:
+		"terms": return UiKit.t("Terms")
+		"privacy": return UiKit.t("Privacy")
+		"guidelines": return UiKit.t("Community Rules")
+	return doc
+
+
+static func full_text(doc: String) -> String:
+	match doc:
+		"terms": return tr_text(TERMS)
+		"privacy": return tr_text(PRIVACY)
+		"guidelines": return tr_text(GUIDELINES)
+	return ""
+
+
+static func tr_text(text: String) -> String:
+	return TranslationServer.translate(text)
