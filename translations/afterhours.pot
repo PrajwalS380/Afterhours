@@ -47,8 +47,20 @@ msgstr ""
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
+#: game/ui/social/store_preview.gd
+msgid "%s around your profile"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "%s asked to swap numbers."
+msgstr ""
+
+#: game/ui/social/store_preview.gd
+msgid "%s on you"
+msgstr ""
+
+#: game/ui/social/store_preview.gd
+msgid "%s on your weapon"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -65,6 +77,14 @@ msgstr ""
 
 #: game/ui/social/match_history_screen.gd
 msgid "%s · with:"
+msgstr ""
+
+#: game/ui/social/store_preview.gd
+msgid "%s: a pass, nothing to wear"
+msgstr ""
+
+#: game/ui/social/store_preview.gd
+msgid "%s: your person does it in the Afterparty"
 msgstr ""
 
 #: game/ui/social/challenges_screen.gd
@@ -245,6 +265,10 @@ msgstr ""
 
 #: game/ui/social/events_screen.gd
 msgid "Claimed: "
+msgstr ""
+
+#: game/ui/social/store_screen.gd
+msgid "Close preview"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -620,7 +644,7 @@ msgid "Looks fine — clear it"
 msgstr ""
 
 #: game/ui/social/store_screen.gd
-msgid "Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Wearing items arrives with the new character art."
+msgid "Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Tap Preview to see an item on you first."
 msgstr ""
 
 #: game/ui/social/avatar_creator.gd
@@ -897,6 +921,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Press back again to exit"
+msgstr ""
+
+#: game/ui/social/store_screen.gd
+msgid "Preview"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -1293,6 +1321,10 @@ msgstr ""
 
 #: game/ui/social/party_screen.gd
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
+msgstr ""
+
+#: game/ui/social/store_screen.gd
+msgid "You need %d more coins."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd

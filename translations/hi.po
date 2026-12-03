@@ -38,8 +38,17 @@ msgstr ""
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
+msgid "%s around your profile"
+msgstr ""
+
 msgid "%s asked to swap numbers."
 msgstr "%s नंबर बदलना चाहते हैं।"
+
+msgid "%s on you"
+msgstr ""
+
+msgid "%s on your weapon"
+msgstr ""
 
 msgid "%s wants to accuse:"
 msgstr ""
@@ -52,6 +61,12 @@ msgstr ""
 
 msgid "%s · with:"
 msgstr "%s · साथ में:"
+
+msgid "%s: a pass, nothing to wear"
+msgstr ""
+
+msgid "%s: your person does it in the Afterparty"
+msgstr ""
 
 msgid "+%d coins"
 msgstr "+%d कॉइन"
@@ -187,6 +202,9 @@ msgstr "लें"
 
 msgid "Claimed: "
 msgstr "लिया गया: "
+
+msgid "Close preview"
+msgstr ""
 
 msgid "Closed: no attempts left"
 msgstr ""
@@ -467,8 +485,8 @@ msgstr ""
 msgid "Looks fine — clear it"
 msgstr "ठीक लग रहा है — हटा दें"
 
-msgid "Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Wearing items arrives with the new character art."
-msgstr "सिर्फ़ लुक — यहाँ कुछ भी आपको ताक़तवर नहीं बनाता और न ही ये बदलता है कि आप किससे मिलते हैं। कॉइन खेलने से मिलते हैं। चीज़ें पहनना नए कैरेक्टर आर्ट के साथ आएगा।"
+msgid "Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Tap Preview to see an item on you first."
+msgstr ""
 
 msgid "Looks only — your hitbox and abilities are the same for everyone."
 msgstr "सिर्फ़ लुक — आपका हिटबॉक्स और क्षमताएँ सबके लिए एक जैसी हैं।"
@@ -676,6 +694,9 @@ msgstr "आगे बढ़ने के लिए सहमति दें।"
 
 msgid "Press back again to exit"
 msgstr "बाहर जाने के लिए फिर से बैक दबाएँ"
+
+msgid "Preview"
+msgstr ""
 
 msgid "Privacy"
 msgstr "प्राइवेसी"
@@ -973,6 +994,9 @@ msgstr "आपने लेवल %d माँगा — %s का इंतज�
 
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
 msgstr "आप अपने कनेक्शन और हाल के साथियों को इनवाइट कर सकते हैं। लोगों से मिलने के लिए ऑनलाइन मैच खेलें।"
+
+msgid "You need %d more coins."
+msgstr ""
 
 msgid "You share Level %d: %s"
 msgstr "आप लेवल %d शेयर करते हैं: %s"

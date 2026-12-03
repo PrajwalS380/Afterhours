@@ -36,6 +36,8 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var hair_style := "short"        ## AvatarRecipe.HAIR_STYLES
 @export var facial_hair := "none"        ## AvatarRecipe.FACIAL
 @export var build := "regular"           ## slim | regular | broad (looks only: hitboxes never change)
+@export var headwear := ""               ## "", "cap" or "glasses" (store previews, ECO-005; looks only)
+@export var gun_color := Color("1a1b1e")  ## weapon finish (store previews)
 
 var driven := false
 var pose: Pose = Pose.STAND
@@ -72,7 +74,7 @@ func _ready() -> void:
 	_skel.reset_bone_poses()
 
 	var shoe := Color("0d0d0f")
-	var gun := Color("1a1b1e")
+	var gun := gun_color
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
 	var w: float = {"slim": 0.88, "regular": 1.0, "broad": 1.14}.get(build, 1.0)   # body width (AVA-006 visuals)
 	var wide := Vector3(w, 1.0, w)
@@ -87,6 +89,7 @@ func _ready() -> void:
 		["gun", _box(Vector3(0.05, 0.16, 0.06)), Vector3(0, -0.11, -0.12), gun, Vector3.ONE, 0],
 	]
 	_add_hair(parts)
+	_add_headwear(parts)
 	for s in ["l", "r"]:
 		parts.append(["shoulder_" + s, _capsule(0.055, 0.32), Vector3(0, -0.15, 0), jacket, wide, 0])
 		parts.append(["elbow_" + s, _capsule(0.045, 0.28), Vector3(0, -0.13, 0), jacket, wide, 0])
@@ -142,6 +145,19 @@ func _add_hair(parts: Array) -> void:
 		"stubble": parts.append(["head", _sphere(0.085), Vector3(0, 0.035, -0.045), skin.lerp(hair, 0.4), Vector3(1.0, 0.62, 0.78), 0])
 		"beard": parts.append(["head", _sphere(0.088), Vector3(0, 0.03, -0.05), hair, Vector3(1.0, 0.75, 0.82), 0])
 		"moustache": parts.append(["head", _box(Vector3(0.07, 0.016, 0.02)), Vector3(0, 0.06, -0.108), hair, Vector3.ONE, 0])
+
+
+## Cap or glasses (cosmetic accessories, ECO-005 previews) on the head bone.
+func _add_headwear(parts: Array) -> void:
+	match headwear:
+		"cap":
+			parts.append(["head", _sphere(0.115), Vector3(0, 0.17, 0.015), accent.darkened(0.3), Vector3(0.95, 0.6, 1.0), 0])
+			parts.append(["head", _box(Vector3(0.17, 0.015, 0.1)), Vector3(0, 0.15, -0.12), accent.darkened(0.45), Vector3.ONE, 0])
+		"glasses":
+			var frame := Color("1a1a1e")
+			for x in [-0.04, 0.04]:
+				parts.append(["head", _box(Vector3(0.055, 0.04, 0.012)), Vector3(x, 0.11, -0.1), frame, Vector3.ONE, 0])
+			parts.append(["head", _box(Vector3(0.2, 0.012, 0.012)), Vector3(0, 0.12, -0.095), frame, Vector3.ONE, 0])
 
 
 ## Adds one body part's triangles, placed at its bone and fully weighted to it.
