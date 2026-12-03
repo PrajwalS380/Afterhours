@@ -13,6 +13,27 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-048 Legend Worlds and the new Chain carry-over (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/legend.ts`: `legend_get`, `chain_carry`; admins: `legend_archive`. Read-only guards in
+    `world.ts` (events, ticks, match reports) and `character.ts` (new characters, character edits).
+  - `history.ts`: the chapter renderer is shared (`historyRender`), so Legend chapters apply today's opt-ins and
+    deletions.
+- **ACs:**
+  - AC1: one create-only snapshot of display data only (history chapters, the ending's public result, the final map,
+    the money average). The estimate is about 2–6 KB per World; the test checks under 8 KB.
+  - AC2: a Legend World takes no World events, ticks, match money, new characters or character edits.
+  - AC3: carry-over is once per character in one atomic write (marker + new character + ledger row). It carries the
+    look, life titles (rank 2+) and reputation tier. Money is capped at 10 % of the old World's average (DR-084 AC4).
+    No gear, XP or unlocks. Name, skill rating and Memory Book are account-level, so they carry by themselves.
+  - AC4: hall-of-fame names need the DR-024 statue opt-in; deleted or banned players disappear; carry-over records
+    are deleted with the account.
+  - AC5: anniversaries come from config `legend_anniversaries` (default: the ending and each chapter yearly, 24 h).
+- **Needs Lead:** the client Legend screen (visit, map, anniversaries) and the new-Chain "bring my legacy" button.
+  DR-083 should call `legend_archive` when a Chain ends.
+- **Tests:** `server/test/world_legend.test.js` (5).
+- **Decision:** D-1012 (Recommended).
+
 ## 2026-12-03 — DR-047 The World's ending vote (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/world/ending.ts`: `ending_rules`, `ending_vote`, `ending_get`; admins: `ending_open`, `ending_compute`,
