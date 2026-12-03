@@ -42,8 +42,11 @@ var _state_timer := 0.0
 var _ended := false
 var match_seconds := 0.0             ## > 0: end matches early (CI only, env MATCH_SECONDS)
 var report := MatchReport.new()      ## end-of-match report for Nakama (T-35)
+var cheats := CheatWatch.new()       ## SAF-016 flags for moderators (L-8); never an automatic ban
 ## Where the finished report goes (ServerHeartbeat.send_report when the allocator is used); unset = not sent.
 var report_sink: Callable
+## Where cheat flags go (ServerHeartbeat.send_cheat_flags); one call per cheat_flag request. Unset = not sent.
+var cheat_sink: Callable
 
 
 func _ready() -> void:
@@ -53,6 +56,7 @@ func _ready() -> void:
 	NetService.event_received.connect(_on_event)
 	if match_seed == 0:
 		match_seed = randi() % 1000000 + 1
+	cheats.tick_rate = Engine.physics_ticks_per_second
 
 
 # ---------------------------------------------------------------- lobby
@@ -284,6 +288,14 @@ func _apply_next(seat: int, dt: float) -> void:
 		_lagcomp.with_rewind(tick, cmd.view_tick, game.bodies, body, func() -> void: body.apply_command(cmd, dt))
 	else:
 		body.apply_command(cmd, dt)
+	if not _orphaned.has(seat):
+		cheats.note_view(body, tick, cmd.view_tick)
+		cheats.on_tick(body, cmd, tick, match_time(), dt)
+
+
+## Seconds since the match started (for cheat flags' "when").
+func match_time() -> float:
+	return tick / maxf(1.0, cheats.tick_rate)
 
 
 func _on_packet(peer: int, data: PackedByteArray) -> void:
@@ -298,6 +310,7 @@ func _on_packet(peer: int, data: PackedByteArray) -> void:
 		if cmd.tick > newest:
 			queue.append(cmd)
 			newest = cmd.tick
+			cheats.on_command_received(game.bodies[seat], cmd, match_time())
 	while queue.size() > MAX_QUEUE:
 		queue.pop_front()
 
@@ -407,12 +420,25 @@ func _setup_report(humans: Dictionary) -> void:
 			_send_team_clues.call_deferred(b.team))   # deferred: the carrier's list is cleared after the signal
 		ch.clue_picked.connect(func(b: PlayerBody, _c: Dictionary, _stolen: bool) -> void: _send_team_clues(b.team))
 		ch.clues_dropped.connect(func(b: PlayerBody) -> void: _send_team_clues(b.team))
+	for seat in humans:
+		var shooter: PlayerBody = game.bodies[seat]
+		shooter.shot_fired.connect(func(r: Dictionary) -> void:
+			if hits_enemy(shooter, r):
+				cheats.on_hit_player(shooter, tick, match_time()))
 	for b in game.bodies:
 		var body: PlayerBody = b
 		body.revived.connect(func(by: PlayerBody) -> void: report.on_revived(body, by))
 		body.died.connect(func(by: Node) -> void: report.on_died(body, by))
 	game.rules.rescued.connect(report.on_rescued)
 	game.rules.vault_opened.connect(func(_v: Dictionary, team: int) -> void: report.on_vault_opened(team))
+
+
+## Did this shot land on a player of another team? (aim-snap check)
+static func hits_enemy(shooter: PlayerBody, r: Dictionary) -> bool:
+	if not r.get("hit", false) or not (r.get("collider") is Hitbox):
+		return false
+	var target: Node = (r.collider as Hitbox).target
+	return target is PlayerBody and (target as PlayerBody).team != shooter.team
 
 
 func _on_match_ended(results: Dictionary) -> void:
@@ -422,8 +448,14 @@ func _on_match_ended(results: Dictionary) -> void:
 	var cash_out := {}
 	for b in game.bodies:
 		cash_out[b] = (b as PlayerBody).inventory.cash if game.rules.extraction_of.has(b) else 0
-	var payload := report.build(results, "lc-%d-%s" % [match_seed, token.substr(0, 8)], token, game.rules.stats, cash_out)
+	var match_id := "lc-%d-%s" % [match_seed, token.substr(0, 8)]
+	var payload := report.build(results, match_id, token, game.rules.stats, cash_out)
 	if not payload.is_empty() and report_sink.is_valid():
 		report_sink.call(payload)
+	var flagged := cheats.payloads(match_id, token, report.tickets)
+	print("SERVER cheat flags: %d (%d requests)" % [cheats.count(), flagged.size()])   # telemetry, no ids
+	if cheat_sink.is_valid():
+		for f in flagged:
+			cheat_sink.call(f)
 	print("SERVER match %d ended" % match_seed)
 	get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))

@@ -16,6 +16,10 @@ var _ended := false
 ## "last_call" or "clue_hunt" (clue_hunt_sim.gd sets it; `--mode clue_hunt` works too).
 var mode := "last_call"
 var _clues := {"picked": 0, "stolen": 0, "secured": 0}
+## SAF-016: the server's cheat flags watch every bot. Bots play fair, so any flag is a false positive and fails.
+var _cheats := CheatWatch.new()
+var _brains: Array = []
+var _tick := 0
 
 
 func _ready() -> void:
@@ -38,6 +42,8 @@ func _ready() -> void:
 	brain.waypoints = lc.brains[0].waypoints
 	lc.add_child(brain)
 	brain.setup(lc.player, 4242)
+	_brains = lc.brains.filter(func(x: BotBrain) -> bool: return x.body != null) + [brain]
+	_cheats.tick_rate = Engine.physics_ticks_per_second
 	for b in lc.bodies:
 		var p: PlayerBody = b
 		p.downed.connect(func(_by: Node) -> void: _counts.downed += 1)
@@ -49,6 +55,8 @@ func _ready() -> void:
 		p.revived.connect(func(_by: Node) -> void: _counts.revived += 1)
 		p.picked_up.connect(func(_id: String, _n: int) -> void: _counts.picked += 1)
 		p.shot_fired.connect(func(r: Dictionary) -> void:
+			if ServerMatch.hits_enemy(p, r):
+				_cheats.on_hit_player(p, _tick, _tick / 30.0)
 			_counts.shots += 1
 			if r.damage > 0.0:
 				_counts.hits += 1)
@@ -68,10 +76,21 @@ func _ready() -> void:
 		await get_tree().physics_frame
 		_physics_ms_total += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 		_physics_samples += 1
+		_watch_cheats()
 		if _ended:
 			return
 	print("LC SIM FAIL: match never ended")
 	get_tree().quit(1)
+
+
+func _watch_cheats() -> void:
+	_tick += 1
+	for x in _brains:
+		var brain: BotBrain = x
+		if brain.body == null or brain.last_command == null or brain.body.is_out():
+			continue
+		_cheats.on_command_received(brain.body, brain.last_command, _tick / 30.0)
+		_cheats.on_tick(brain.body, brain.last_command, _tick, _tick / 30.0, 1.0 / 30.0)
 
 
 func _report(lc: Node, results: Dictionary) -> void:
@@ -98,7 +117,13 @@ func _report(lc: Node, results: Dictionary) -> void:
 		print("CH SIM STOLEN %d" % _clues.stolen)
 		for row in results.teams:
 			print("  team %d: %d clue(s) secured" % [row.team, int(row.get("clues", 0))])
+	var kinds := {}
+	for b in _cheats.flags:
+		for f in _cheats.flags[b]:
+			kinds[f.kind] = int(kinds.get(f.kind, 0)) + 1
+			print("  cheat flag (false positive) on %s: %s" % [(b as PlayerBody).display_name, f])
+	print("LC SIM cheat flags on fair bots: %d %s" % [_cheats.count(), kinds])
 	var allow_wipe := Cmdline.current().has("allow-wipe")
-	var ok: bool = (mode != "clue_hunt" or (_clues.picked > 0 and int(results.get("clues_secured", -1)) == _clues.secured)) and (extracted > 0 or allow_wipe) and _counts.hits > 0 and lc.rules.cut_sectors.size() > 0 and avg_ms < PHYSICS_BUDGET_MS
+	var ok: bool = (mode != "clue_hunt" or (_clues.picked > 0 and int(results.get("clues_secured", -1)) == _clues.secured)) and (extracted > 0 or allow_wipe) and _counts.hits > 0 and lc.rules.cut_sectors.size() > 0 and avg_ms < PHYSICS_BUDGET_MS and _cheats.count() == 0
 	print("LC SIM %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)

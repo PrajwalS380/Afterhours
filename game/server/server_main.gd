@@ -42,4 +42,5 @@ func _ready() -> void:
 	add_child(heartbeat)
 	if heartbeat.active():
 		host.report_sink = heartbeat.send_report
+		host.cheat_sink = heartbeat.send_cheat_flags
 		print("SERVER using the match allocator as %s" % heartbeat.server_id)
