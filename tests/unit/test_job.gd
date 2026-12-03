@@ -240,6 +240,13 @@ func test_escape_results_pay_humans_only_and_log_roles() -> void:
 	j.root.free()
 
 
+func test_rain_stops_under_the_bank_roof() -> void:
+	var m := GlassTowersMap.new()
+	assert_true(m.is_indoors(Vector3(0, 1.7, 0)) and m.is_indoors(Vector3(0, 1.7, -20)), "lobby and vault")
+	assert_false(m.is_indoors(Vector3(0, 1.7, 40)) or m.is_indoors(Vector3(0, 1.7, -60)), "street and alley")
+	m.free()
+
+
 func test_watchdog_moves_a_stuck_stage_on() -> void:
 	var j := _job()
 	var r: JobRules = j.rules

@@ -72,6 +72,11 @@ func open_door(id: String) -> void:
 		bake_navigation_mesh(false)
 
 
+## Under the bank's roof (the weather stops drawing rain there).
+func is_indoors(p: Vector3) -> bool:
+	return absf(p.x) < BANK_X and p.z < BANK_FRONT and p.z > BANK_BACK and p.y < WALL_H
+
+
 func is_open(id: String) -> bool:
 	return doors.get(id) == null
 

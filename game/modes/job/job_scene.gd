@@ -23,6 +23,7 @@ var banner: Label
 var _banner_t := 0.0
 var _layer: CanvasLayer
 var _end_panel: Control
+var _weather: Weather
 
 
 func _ready() -> void:
@@ -48,7 +49,7 @@ func _ready() -> void:
 	_build_ui()
 	rules.announced.connect(_on_announced)
 	rules.match_ended.connect(_on_ended)
-	SceneFx.install(self, rig, player, game.bodies)
+	_weather = SceneFx.install(self, rig, player, game.bodies).weather
 
 
 func _build_ui() -> void:
@@ -89,6 +90,8 @@ func _build_ui() -> void:
 func _process(dt: float) -> void:
 	if rules == null:
 		return
+	if _weather and rig:
+		_weather.indoors = game.map.is_indoors(rig.global_position)   # no rain under the bank's roof
 	objective.text = UiKit.t(str(rules.stage().get("title", "")))
 	detail.text = status_line(rules, player)
 	_banner_t -= dt
