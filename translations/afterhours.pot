@@ -1315,6 +1315,10 @@ msgstr ""
 msgid "You're not on the board yet (play a match, or check Privacy)."
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "You're offline. Training Range, Bot Practice and the vs-bots matches still work, but nothing offline earns XP, coins or achievements."
+msgstr ""
+
 #: game/ui/tutorial_guide.gd
 msgid "You're ready."
 msgstr ""
