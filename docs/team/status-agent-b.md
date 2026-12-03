@@ -13,6 +13,30 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-068 Event calendar, district states and rebuild rights (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/calendar.ts`: `calendar_get`, and `calendar_pause` (admins).
+  - `server/src/world/districts.ts`: `district_states`, `rebuild_start`, and `rebuild_rights` (servers only).
+  - The World tick starts and ends events and runs the district timers.
+- **ACs:**
+  - AC1: each World and year has a calendar from its seed: the Night of Ten Thousand Lamps (once, late Oct–mid Nov),
+    the Grand Run (two weeks in Feb–Mar), 12 Blackouts, 4 Purges and 12 disasters (floods in the monsoon, else floods
+    or fires). Nothing overlaps except the designed Blackout-during-Grand-Run combo.
+  - AC2: district states normal → flooded / burnt → contested → rebuilding → rebuilt (2 days) → normal (7 days later).
+    Each change is versioned and a public World event; clients read `district_states`.
+  - AC3: rebuild rights come from servers after a control-point contest, with DR-029's rules: one versioned write,
+    the first wins, at most 2 per crew. The rights crew's leader or officer starts building for 5,000 from the crew
+    bank.
+  - AC4: `calendar_pause` (admins, with a reason, audited) stops new disasters and Purges at once. They are skipped,
+    not postponed; Lamps, Blackouts and the Grand Run still run.
+  - AC5: a disaster's outcome (the state and closed shops) is in the same write as the state change.
+  - Warnings: announced events show 3–21 days ahead (by kind); disasters appear 5 minutes before.
+  - Edge cases: rights not used within 7 days, or whose crew disbanded, go back to contest.
+- **Tests:** `server/test/world_calendar.test.js` (6).
+- **Decision proposed (Recommended):** D-1000.
+- **Question (numbering):** my decision IDs reached D-199, and D-200 onward are yours and the owner's. I'm continuing
+  at **D-1000** so nothing collides. Tell me if you'd prefer another range.
+
 ## 2026-12-03 — DR-032 Elections and bounded powers (Stage C server code, ₹0; built locally)
 - **Done** (PR #{n}): `server/src/world/elections.ts`.
   - RPCs: `election_status`, `election_nominate`, `campaign_post`, `campaign_report`, `vote_cast`, `official_action`,
