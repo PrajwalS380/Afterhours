@@ -156,6 +156,7 @@ func think(dt: float) -> InputCommand:
 				# Objectives that need a held button (a job's door panel, drill, loot bags: DR-016).
 				if _objective.get("interact", false) and body.global_position.distance_to(_objective.pos) < 1.6:
 					cmd.buttons |= InputCommand.Flag.INTERACT
+			Mode.OBJECTIVE: _think_objective(cmd)
 			Mode.LOOT: _think_loot(cmd)
 			_: _think_patrol(cmd, dt)
 	_throw_cooldown -= dt
@@ -172,6 +173,15 @@ func think(dt: float) -> InputCommand:
 	cmd.pitch = _pitch
 	cmd.quantize()
 	return cmd
+
+
+## Go to the objective; a "hold" objective (a vault terminal, LC-005) keeps Interact held once there.
+func _think_objective(cmd: InputCommand) -> void:
+	var stop := 0.6 if _objective.get("hold", false) else 1.0
+	_move_towards(cmd, _objective.pos, stop, true)
+	if _objective.get("hold", false) and body.global_position.distance_to(_objective.pos) <= LastCallConfig.VAULT_TERMINAL_RANGE * 0.8:
+		cmd.move = Vector2.ZERO
+		cmd.buttons |= InputCommand.Flag.INTERACT
 
 
 func _choose_mode() -> void:

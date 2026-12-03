@@ -210,7 +210,41 @@ func bot_objective(b: PlayerBody) -> Dictionary:
 				nearest = d
 				safest = centre
 		return {"pos": safest}
-	return {}
+	return vault_objective(b)
+
+
+## LC-005 AC4: a bot whose partner is up heads for one terminal of the nearest closed vault and holds Interact
+## there (the partner takes the other terminal). A bot with a human partner only joins in once the human is
+## already standing at a terminal — it never drags a player into a vault run.
+func vault_objective(b: PlayerBody) -> Dictionary:
+	if map == null or rules == null or rules.time < LastCallConfig.BOT_VAULT_FROM or rules.time > LastCallConfig.BOT_VAULT_UNTIL:
+		return {}
+	var seat := bodies.find(b)
+	var mate: PlayerBody = bodies[seat ^ 1] if seat >= 0 and (seat ^ 1) < bodies.size() else null
+	if mate == null or not mate.is_alive() or mate.is_downed() or not b.is_alive():
+		return {}
+	var mate_is_human := human_seats.has(seat ^ 1)
+	var best := {}
+	var best_d := INF
+	for v in map.vaults:
+		if rules.vault_open.has(v.id):
+			continue
+		var terminals: Array = v.terminals
+		var mine: int = seat % 2
+		if mate_is_human:
+			# Only the terminal the human is NOT standing at, and only while they stand at the other.
+			var at := -1
+			for i in 2:
+				if mate.global_position.distance_to(terminals[i]) <= LastCallConfig.VAULT_TERMINAL_RANGE:
+					at = i
+			if at < 0:
+				continue
+			mine = 1 - at
+		var d := b.global_position.distance_to(terminals[mine])
+		if d < best_d and (mate_is_human or d <= LastCallConfig.BOT_VAULT_RANGE):
+			best_d = d
+			best = {"pos": terminals[mine], "hold": true, "vault": v.id}
+	return best
 
 
 ## Clue Hunt (SYS-M4 AC4): bots that carry nothing go for clues — the nearest one they "know" from the
