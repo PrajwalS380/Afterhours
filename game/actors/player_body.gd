@@ -80,6 +80,7 @@ var replaying := false               ## re-simulating old commands after a serve
 var interact_held := false           ## INTERACT held this tick (vault terminals, payphones)
 var carried_tags: Array[PlayerBody] = []   ## eliminated teammates' tags (Payphone Rescue)
 var carried_clues: Array = []              ## Clue Hunt (SYS-M3): [{id, kind, from_team}] picked up, not yet secured
+var carry_slow := 0.0                ## carried-weight modifier (DR-016 loot bags): speed × (1 − carry_slow), max 0.6
 const MAX_CLUES := 5
 var _step_distance := 0.0
 var _prev_buttons := 0
@@ -240,6 +241,8 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		speed *= lerpf(1.0, weapon.data.ads_move_factor, ads_amount)
 	if using_med != "":
 		speed *= 0.5   # walk slowly while patching up
+	if carry_slow > 0.0:
+		speed *= 1.0 - clampf(carry_slow, 0.0, 0.6)   # loot bags (DR-016 AC5): only here, never in other movement code
 
 	var accel := Tuning.GROUND_ACCEL if on_floor else Tuning.AIR_ACCEL
 	var target_velocity := wish * speed

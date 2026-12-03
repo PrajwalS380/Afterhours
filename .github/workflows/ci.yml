@@ -126,6 +126,20 @@ jobs:
           if [ "$secured" -lt 1 ]; then echo "::error::no clue was secured in either match"; exit 1; fi
           if [ "$stolen" -lt 1 ]; then echo "::error::no clue changed hands in either match"; exit 1; fi
 
+      - name: Job (heist) — two full all-bot match simulations (DR-016)
+        run: |
+          # Loud runs of seeds 11 and 7: across them at least one success and at least one bag taken by the rival crew.
+          for seed in 11 7; do
+            godot --headless --fixed-fps 30 --path . res://tests/integration/job_sim.tscn -- --seed $seed --approach loud 2>&1 | tee jobsim-$seed.log
+            tools/ci/check_log.sh jobsim-$seed.log
+            grep -q "JOB SIM PASS" jobsim-$seed.log
+          done
+          wins=$(cat jobsim-11.log jobsim-7.log | grep -c "JOB SIM RESULT success=true" || true)
+          taken=$(cat jobsim-11.log jobsim-7.log | sed -n 's/.*rival_takes=\([0-9]*\).*/\1/p' | awk '{s+=$1} END {print s+0}')
+          echo "Successful jobs: $wins, bags taken by rivals: $taken"
+          if [ "$wins" -lt 1 ]; then echo "::error::no job succeeded in either match"; exit 1; fi
+          if [ "$taken" -lt 1 ]; then echo "::error::the rival crew never took a bag in either match"; exit 1; fi
+
       - name: G1 look test + art corner run through all three tiers (quick, headless)
         run: |
           timeout 300 godot --headless --path . res://game/scenes/look_test/look_test.tscn -- --quick 2>&1 | tee looktest.log

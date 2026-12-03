@@ -62,6 +62,9 @@ msgstr ""
 msgid "%s · %s · %d members"
 msgstr ""
 
+msgid "%s · %s · bags %d · revives %d · hack %d s · vault defence %d"
+msgstr ""
+
 msgid "%s · level %d · %s"
 msgstr ""
 
@@ -152,6 +155,9 @@ msgstr "आफ़्टरपार्टी"
 msgid "Agree"
 msgstr ""
 
+msgid "Alarm silent"
+msgstr ""
+
 msgid "Alerts"
 msgstr "अलर्ट"
 
@@ -204,6 +210,12 @@ msgid "Back to menu"
 msgstr "मेन्यू पर वापस"
 
 msgid "Backend: %s — %s\nGame server: %s — %s"
+msgstr ""
+
+msgid "Bags secured: %d · taken by rivals: %d"
+msgstr ""
+
+msgid "Bags: %d carried · %d secured · %d in the vault"
 msgstr ""
 
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
@@ -266,6 +278,9 @@ msgstr "यूज़रनेम बदलें"
 msgid "Change your face at the wardrobe whenever you like. It's free."
 msgstr ""
 
+msgid "Charge: %d s"
+msgstr ""
+
 msgid "Chemistry %d%% · %d matches · %d extractions together"
 msgstr "केमिस्ट्री %d%% · %d मैच · %d बार साथ निकले"
 
@@ -279,6 +294,9 @@ msgid "Claimed: "
 msgstr "लिया गया: "
 
 msgid "Classic menu (instead of the hideout room)"
+msgstr ""
+
+msgid "Clean getaway."
 msgstr ""
 
 msgid "Closed: no attempts left"
@@ -413,6 +431,9 @@ msgstr "मेरा अकाउंट डिलीट करें"
 msgid "Dev build  "
 msgstr ""
 
+msgid "Dirty cash for the crew: %d (in-game money; it needs laundering later)"
+msgstr ""
+
 msgid "Discover"
 msgstr "खोजें"
 
@@ -442,6 +463,9 @@ msgstr "मेरा डेटा डाउनलोड करें"
 
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr "बटन खिसकाने के लिए खींचें · आकार और पारदर्शिता के लिए टैप करें"
+
+msgid "Drill %d%% · %s"
+msgstr ""
 
 msgid "ELIMINATED — back in %d"
 msgstr "बाहर — %d में वापस"
@@ -515,6 +539,9 @@ msgstr ""
 msgid "G1 tests: look test + art corner"
 msgstr ""
 
+msgid "GLASS TOWERS BANK"
+msgstr ""
+
 msgid "Get the clue out and log it as evidence."
 msgstr ""
 
@@ -539,6 +566,9 @@ msgstr "इनवाइट कोड है?"
 msgid "Grab the jacket"
 msgstr ""
 
+msgid "Hack %d%%"
+msgstr ""
+
 msgid "Harbour Line · Fast"
 msgstr ""
 
@@ -556,6 +586,9 @@ msgstr "इतिहास"
 
 msgid "Hold REVIVE to help %s"
 msgstr "%s की मदद के लिए REVIVE दबाकर रखें"
+
+msgid "How do you go in?"
+msgstr ""
 
 msgid "How much do you want to share?"
 msgstr "आप कितना शेयर करना चाहते हैं?"
@@ -1073,6 +1106,12 @@ msgstr "आगे बढ़ने के लिए सहमति दें।"
 msgid "Police"
 msgstr ""
 
+msgid "Police in %d s"
+msgstr ""
+
+msgid "Police on scene"
+msgstr ""
+
 msgid "Police path: patrols, evidence, arrests."
 msgstr ""
 
@@ -1167,6 +1206,9 @@ msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
 msgstr ""
 
 msgid "SEP"
+msgstr ""
+
+msgid "STOPPED"
 msgstr ""
 
 msgid "Save"
@@ -1337,6 +1379,12 @@ msgstr "धन्यवाद — हमारी टीम आपकी रि�
 msgid "That name isn't allowed. Pick another one."
 msgstr ""
 
+msgid "The Glass Towers bank vault. Four bags of cash, a drill, guards, and the police on their way."
+msgstr ""
+
+msgid "The Glass Towers job"
+msgstr ""
+
 msgid "The boat slides out. Behind you, Kalapur goes quiet."
 msgstr ""
 
@@ -1359,6 +1407,9 @@ msgid "The evidence board keeps your clues. Lines between cards are how cases ge
 msgstr ""
 
 msgid "The jeep pulls away. Go, now."
+msgstr ""
+
+msgid "The job went wrong."
 msgstr ""
 
 msgid "The loose panel. Behind the car."
@@ -1706,6 +1757,9 @@ msgstr ""
 msgid "former member"
 msgstr ""
 
+msgid "interrupted"
+msgstr ""
+
 msgid "it went wrong"
 msgstr ""
 
@@ -1728,6 +1782,9 @@ msgid "or start from a stranger:"
 msgstr ""
 
 msgid "played with your crew"
+msgstr ""
+
+msgid "running"
 msgstr ""
 
 msgid "strike"

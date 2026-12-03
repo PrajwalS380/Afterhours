@@ -79,6 +79,10 @@ msgstr ""
 msgid "%s · %s · %d members"
 msgstr ""
 
+#: game/modes/job/job_scene.gd
+msgid "%s · %s · bags %d · revives %d · hack %d s · vault defence %d"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "%s · level %d · %s"
 msgstr ""
@@ -199,6 +203,10 @@ msgstr ""
 msgid "Agree"
 msgstr ""
 
+#: game/modes/job/job_scene.gd
+msgid "Alarm silent"
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/ui/social/notifications_screen.gd
 msgid "Alerts"
 msgstr ""
@@ -269,6 +277,14 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Backend: %s — %s\nGame server: %s — %s"
+msgstr ""
+
+#: game/modes/job/job_scene.gd
+msgid "Bags secured: %d · taken by rivals: %d"
+msgstr ""
+
+#: game/modes/job/job_scene.gd
+msgid "Bags: %d carried · %d secured · %d in the vault"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -351,6 +367,10 @@ msgstr ""
 msgid "Change your face at the wardrobe whenever you like. It's free."
 msgstr ""
 
+#: game/modes/job/job_scene.gd
+msgid "Charge: %d s"
+msgstr ""
+
 #: game/ui/social/memory_book_screen.gd
 msgid "Chemistry %d%% · %d matches · %d extractions together"
 msgstr ""
@@ -369,6 +389,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Classic menu (instead of the hideout room)"
+msgstr ""
+
+#: game/modes/job/job_scene.gd
+msgid "Clean getaway."
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -547,6 +571,10 @@ msgstr ""
 msgid "Dev build  "
 msgstr ""
 
+#: game/modes/job/job_scene.gd
+msgid "Dirty cash for the crew: %d (in-game money; it needs laundering later)"
+msgstr ""
+
 #: game/ui/social/connections_screen.gd game/ui/social/discovery_screen.gd
 msgid "Discover"
 msgstr ""
@@ -585,6 +613,10 @@ msgstr ""
 
 #: game/ui/hud_editor.gd
 msgid "Drag a button to move it · tap one to change its size and opacity"
+msgstr ""
+
+#: game/modes/job/job_scene.gd
+msgid "Drill %d%% · %s"
 msgstr ""
 
 #: game/scenes/practice/bot_practice.gd
@@ -683,6 +715,10 @@ msgstr ""
 msgid "G1 tests: look test + art corner"
 msgstr ""
 
+#: game/scenes/glass_towers/glass_towers_map.gd
+msgid "GLASS TOWERS BANK"
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "Get the clue out and log it as evidence."
 msgstr ""
@@ -715,6 +751,10 @@ msgstr ""
 msgid "Grab the jacket"
 msgstr ""
 
+#: game/modes/job/job_scene.gd
+msgid "Hack %d%%"
+msgstr ""
+
 #: game/modes/intro/intro_seed.gd
 msgid "Harbour Line · Fast"
 msgstr ""
@@ -737,6 +777,10 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "Hold REVIVE to help %s"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "How do you go in?"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -1427,6 +1471,14 @@ msgstr ""
 msgid "Police"
 msgstr ""
 
+#: game/modes/job/job_scene.gd
+msgid "Police in %d s"
+msgstr ""
+
+#: game/modes/job/job_scene.gd
+msgid "Police on scene"
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "Police path: patrols, evidence, arrests."
 msgstr ""
@@ -1553,6 +1605,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "SEP"
+msgstr ""
+
+#: game/modes/job/job_scene.gd
+msgid "STOPPED"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
@@ -1779,6 +1835,14 @@ msgstr ""
 msgid "That name isn't allowed. Pick another one."
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "The Glass Towers bank vault. Four bags of cash, a drill, guards, and the police on their way."
+msgstr ""
+
+#: game/modes/job/job_scene.gd
+msgid "The Glass Towers job"
+msgstr ""
+
 #: game/tutorial/docks_night.gd
 msgid "The boat slides out. Behind you, Kalapur goes quiet."
 msgstr ""
@@ -1809,6 +1873,10 @@ msgstr ""
 
 #: game/tutorial/lane_garage.gd
 msgid "The jeep pulls away. Go, now."
+msgstr ""
+
+#: game/modes/job/job_scene.gd
+msgid "The job went wrong."
 msgstr ""
 
 #: game/tutorial/lane_garage.gd
@@ -2271,6 +2339,10 @@ msgstr ""
 msgid "former member"
 msgstr ""
 
+#: game/modes/job/job_scene.gd
+msgid "interrupted"
+msgstr ""
+
 #: game/crew/planning_table.gd game/crew/role_call_card.gd
 msgid "it went wrong"
 msgstr ""
@@ -2301,6 +2373,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "played with your crew"
+msgstr ""
+
+#: game/modes/job/job_scene.gd
+msgid "running"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd

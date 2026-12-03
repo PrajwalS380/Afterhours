@@ -59,6 +59,7 @@ const MODES := [
 	["bots", "LAST CALL · vs bots", "The full match against bots — no server needed"],
 	["clue_hunt", "Clue Hunt · Online", "Duos race for one case's 5 clues · get out with them to decode"],
 	["clue_hunt_bots", "Clue Hunt · vs bots", "Race bot duos for the case's 5 clues and get out with them"],
+	["job_bots", "The Glass Towers Job · vs bots", "Your crew of four: approach, breach, hold the vault, escape"],
 	["practice", "Bot Practice", "Short fights against bots to warm up"],
 	["training", "Training Range", "Try weapons, movement and controls"],
 ]
@@ -589,10 +590,32 @@ func play() -> void:
 		"clue_hunt": _on_online_pressed(false, "clue_hunt")
 		"practice": get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn")
 		"training": get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
+		"job_bots": open_job_approach()
 		"clue_hunt_bots":
 			load("res://game/modes/last_call/last_call.gd").mode_next = "clue_hunt"
 			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
 		_: get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
+
+
+## The heist (DR-016): pick the approach, then go (AC2). Quiet: fewer guards, the alarm is the threat. Loud: charges,
+## faster, the police come sooner.
+func open_job_approach() -> Control:
+	var p := UiKit.page("How do you go in?")
+	var body: VBoxContainer = p.body
+	body.add_child(UiKit.label("The Glass Towers bank vault. Four bags of cash, a drill, guards, and the police on their way.", 20, UiKit.TEXT))
+	for a in [["quiet", "Quiet night entry", "Fewer guards. Hack the door panel. The alarm is the threat."],
+			["loud", "Loud entry", "Blow the door with a charge. Faster, but the police come sooner."]]:
+		var id: String = a[0]
+		var b := UiKit.button("%s\n%s" % [UiKit.t(a[1]), UiKit.t(a[2])], 20, func() -> void:
+			load("res://game/modes/job/job_scene.gd").approach_next = id
+			_close_page()
+			get_tree().change_scene_to_file.call_deferred("res://game/modes/job/job.tscn"))
+		b.name = "Approach_" + id
+		b.custom_minimum_size = Vector2(0, 100)
+		body.add_child(b)
+	(p.back as Button).pressed.connect(_close_page)
+	_show_page(p.root)
+	return p.root
 
 
 func set_mode(id: String) -> void:

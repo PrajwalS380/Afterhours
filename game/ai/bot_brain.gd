@@ -132,7 +132,11 @@ func think(dt: float) -> InputCommand:
 			Mode.REVIVE: _think_revive(cmd)
 			Mode.SEARCH: _move_towards(cmd, _last_seen, 1.5, false)
 			Mode.FOLLOW: _think_follow(cmd)
-			Mode.OBJECTIVE: _move_towards(cmd, _objective.pos, 1.0, true)
+			Mode.OBJECTIVE:
+				_move_towards(cmd, _objective.pos, 1.0, true)
+				# Objectives that need a held button (a job's door panel, drill, loot bags: DR-016).
+				if _objective.get("interact", false) and body.global_position.distance_to(_objective.pos) < 1.6:
+					cmd.buttons |= InputCommand.Flag.INTERACT
 			Mode.LOOT: _think_loot(cmd)
 			_: _think_patrol(cmd, dt)
 	_throw_cooldown -= dt
