@@ -16,7 +16,7 @@
 //
 // Storage: crews/<system>/plan_<crewId> {plan, suggestion, history: [last 10 finished plans]}
 
-const PLAN_TARGETS = ["clue_hunt", "last_call"];      // Stage A: the online modes a party can start (heist and turf in Stage B)
+const PLAN_TARGETS = ["clue_hunt", "last_call", "job"];   // Stage A: the online modes a party can start; "job" = Glass Towers (D-1052)
 const PLAN_ROLES = ["scout", "carrier", "cover", "medic", "driver", "shooter"];
 const PLAN_MAX_SLOTS = 8;
 const PLAN_NOTE_LEN = 80;

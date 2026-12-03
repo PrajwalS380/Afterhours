@@ -406,6 +406,8 @@ func set_net_state(net_stance: int, life: int, now_extracted: bool, apply_stance
 	if now_extracted and not extracted:
 		extract()
 		return
+	if extracted and not now_extracted:
+		respawn(global_position)              # a pooled body put into play (DR-016 job: guards, police, rivals)
 	var old_life := vitals.life
 	vitals.life = life
 	if life == Vitals.Life.DEAD:

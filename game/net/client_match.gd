@@ -322,6 +322,8 @@ func _apply_self_state(s: Dictionary) -> void:
 	me.carried_tags.clear()
 	for i in s.tags:
 		me.carried_tags.append(bodies[seat ^ 1])
+	if rules == null:
+		return   # the job (JobClientMatch) has no extraction seats
 	if s.extract_progress > 0.0:
 		rules.extract_progress[me] = s.extract_progress
 	else:

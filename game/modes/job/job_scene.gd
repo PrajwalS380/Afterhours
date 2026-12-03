@@ -9,6 +9,12 @@ const RigScene := preload("res://game/camera/camera_rig.tscn")
 ## Set by the menu or tonight's plan before opening the scene.
 static var approach_next := "quiet"
 static var seed_next := 0
+## Set by the menu just before opening this scene for an online job (connection already open, D-1052).
+static var online_next := false
+var online := false
+var client: JobClientMatch
+var _map: GlassTowersMap
+var _waiting: Label
 
 var game: JobMatch
 var rules: JobRules
@@ -27,6 +33,11 @@ var _weather: Weather
 
 
 func _ready() -> void:
+	if online_next:
+		online_next = false
+		online = true
+		_start_online()
+		return
 	var seed_value := seed_next if seed_next > 0 else randi() % 1000000 + 1
 	seed_next = 0
 	LiveOps.track("match_start", {"mode": "job_bots", "approach": approach_next})
@@ -35,6 +46,7 @@ func _ready() -> void:
 	add_child(game)
 	game.setup(seed_value)
 	rules = game.rules
+	_map = game.map
 	player = game.crew[0]
 	player.set_avatar(str(Settings.get_value("profile", "avatar")))
 	rig = RigScene.instantiate()
@@ -52,6 +64,55 @@ func _ready() -> void:
 	_weather = SceneFx.install(self, rig, player, game.bodies).weather
 
 
+# ---------------------------------------------------------------- online: the party is the crew (D-1052)
+
+func _start_online() -> void:
+	LiveOps.track("match_start", {"mode": "job", "approach": NetService.match_approach})
+	BackendService.presence = "in_match"
+	BackendService.send_presence()
+	tree_exiting.connect(func() -> void:
+		BackendService.presence = "online"
+		BackendService.send_presence())
+	client = JobClientMatch.new()
+	add_child(client)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_waiting = UiKit.label(UiKit.t("Connecting to the crew…"), 30, UiKit.TEXT)
+	_waiting.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_waiting.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(_waiting)
+	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
+		_waiting.text = UiKit.t("Crew arriving: %d / %d\nStarting in %d s") % [players, needed, ceili(starts_in)])
+	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
+	client.joined.connect(_on_online_joined.bind(layer))
+	client.announced.connect(func(text: String, kind: String) -> void:
+		if hud:
+			_on_announced(text, kind))
+	client.results.connect(_on_ended)
+
+
+func _on_online_joined(waiting_layer: CanvasLayer) -> void:
+	waiting_layer.queue_free()
+	rules = client.job
+	_map = client.glass
+	player = client.me
+	rig = RigScene.instantiate()
+	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
+	add_child(rig)
+	rig.target = player
+	controller = LocalInput.new()
+	controller.body = player
+	controller.drive = false          # JobClientMatch predicts and sends the commands
+	controller.rig = rig
+	controller.yaw = 0.0
+	add_child(controller)
+	client.input_source = controller.build_command
+	_build_ui()
+	client.hit_confirmed.connect(func(shot: Dictionary) -> void: hud._on_shot(shot))
+	_weather = SceneFx.install(self, rig, player, client.bodies).weather
+
+
 func _build_ui() -> void:
 	_layer = CanvasLayer.new()
 	add_child(_layer)
@@ -61,7 +122,7 @@ func _build_ui() -> void:
 	touch = TouchControls.new()
 	_layer.add_child(touch)
 	controller.connect_touch(touch)
-	touch.menu_pressed.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn"))
+	touch.menu_pressed.connect(_leave)
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -91,7 +152,7 @@ func _process(dt: float) -> void:
 	if rules == null:
 		return
 	if _weather and rig:
-		_weather.indoors = game.map.is_indoors(rig.global_position)   # no rain under the bank's roof
+		_weather.indoors = _map.is_indoors(rig.global_position)   # no rain under the bank's roof
 	objective.text = UiKit.t(str(rules.stage().get("title", "")))
 	detail.text = status_line(rules, player)
 	_banner_t -= dt
@@ -133,14 +194,23 @@ func _on_announced(text: String, kind: String) -> void:
 
 
 func _on_ended(res: Dictionary) -> void:
-	controller.body = null
+	if controller:
+		controller.body = null
+	if client:
+		client.input_source = Callable()
 	var p := UiKit.page("The Glass Towers job")
 	_end_panel = p.root
 	_end_panel.name = "JobResults"
 	_layer.add_child(_end_panel)
-	(p.back as Button).pressed.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn"))
+	(p.back as Button).pressed.connect(_leave)
 	for line in result_lines(res):
 		p.body.add_child(UiKit.label(line, 21, UiKit.TEXT))
+
+
+func _leave() -> void:
+	if online:
+		NetService.disconnect_from_server()
+	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")
 
 
 ## The result card (also used by tests): outcome, bags, dirty cash and each member's part (AC9).

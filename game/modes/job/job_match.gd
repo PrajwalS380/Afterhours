@@ -15,6 +15,11 @@ var rivals_queued := 1
 var human_seats := {0: "You"}               ## crew seat → name; other seats are bots (only if the plan allows, AC11)
 var bots_allowed := true
 var with_environment := true
+## Online (JobServerMatch): every body that can ever appear is made at the start and parked out of play, so the
+## snapshot's body list never changes; guards, police and rivals are woken from the pool. Index = net seat.
+var pooled := false
+const POOL := {"guard": 6, "police": JobConfig.POLICE_MAX, "rival": JobConfig.RIVALS}
+var _parked := {}                            ## kind → Array[PlayerBody] still parked
 
 var map: GlassTowersMap
 var rules: JobRules
@@ -49,6 +54,14 @@ func setup(seed_value: int) -> void:
 		crew.append(b)
 		if not human:
 			_brain(b, _rng.randf_range(0.7, 0.8))
+	if pooled:
+		for kind in POOL:
+			_parked[kind] = []
+			for i in int(POOL[kind]):
+				var p := _make_bot(kind, Vector3(0, 0, -200 - bodies.size() * 2))
+				p.extract()                    # parked: hidden, untouchable, not in play
+				(brain_of[p] as BotBrain).set_physics_process(false)
+				_parked[kind].append(p)
 	rules = JobRules.new()
 	rules.rivals_queued = rivals_queued
 	rules.spawn_bot = _spawn_bot
@@ -75,6 +88,11 @@ func _body(body_name: String, team: int, at: Vector3, look: String) -> PlayerBod
 	return b
 
 
+## A dropped player's seat taken over by a bot (ServerMatch._hand_to_bot).
+func _add_brain(b: PlayerBody, difficulty: float) -> BotBrain:
+	return _brain(b, difficulty)
+
+
 func _brain(b: PlayerBody, difficulty: float) -> BotBrain:
 	b.inventory.infinite_ammo = true
 	var brain := BotBrain.new()
@@ -91,8 +109,25 @@ func _brain(b: PlayerBody, difficulty: float) -> BotBrain:
 	return brain
 
 
-## Guards, police and rivals (rules.spawn_bot).
+## Guards, police and rivals (rules.spawn_bot). Pooled: wake the next parked one (none left → nobody comes).
 func _spawn_bot(kind: String, pos: Vector3) -> PlayerBody:
+	if not pooled:
+		return _make_bot(kind, pos)
+	var left: Array = _parked.get(kind, [])
+	if left.is_empty():
+		return null
+	var b: PlayerBody = left.pop_front()
+	b.respawn(pos)
+	(brain_of[b] as BotBrain).set_physics_process(true)
+	return b
+
+
+## Every seat's team, for the join event (clients colour and tell friend from foe by it).
+func teams() -> Array:
+	return bodies.map(func(b: PlayerBody) -> int: return b.team)
+
+
+func _make_bot(kind: String, pos: Vector3) -> PlayerBody:
 	var team := JobConfig.RIVAL_TEAM if kind == "rival" else JobConfig.HOSTILE_TEAM
 	var label: String = {"guard": "Guard", "police": "Officer", "rival": "Rival"}[kind]
 	var b := _body("%s %d" % [label, _n + 1], team, pos, kind)

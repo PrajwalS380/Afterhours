@@ -185,7 +185,7 @@ func _editor(replacing: bool) -> Control:
 		title = "Change the plan"
 	col.add_child(UiKit.section(title))
 	col.add_child(UiKit.label("Target", 18, UiKit.MUTED))
-	var targets: Array = data.get("targets", ["clue_hunt", "last_call"])
+	var targets: Array = data.get("targets", ["clue_hunt", "last_call", "job"])
 	col.add_child(UiKit.choice(targets, targets.map(func(t: String) -> String: return RoleCallCard.TARGET_NAMES.get(t, t)),
 		target, func(v: String) -> void: target = v))
 	col.add_child(UiKit.label("Starts in", 18, UiKit.MUTED))

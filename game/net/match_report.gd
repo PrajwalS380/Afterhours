@@ -141,11 +141,12 @@ func build(results: Dictionary, match_id: String, match_token: String, stats_of:
 	for b in tickets:
 		var p: PlayerBody = b
 		var st: Dictionary = stats_of.get(p, {})
-		players.append({"ticket": tickets[p], "team": p.team, "placement": int(place_of_team.get(p.team, 0)),
-			"extracted": p.extracted, "eliminations": int(st.get("kills", 0)), "downs": int(st.get("downs", 0)),
+		players.append({"ticket": tickets[p], "team": p.team, "extracted": p.extracted, "eliminations": int(st.get("kills", 0)), "downs": int(st.get("downs", 0)),
 			"revives": int(st.get("revives", 0)), "cash": int(cash_out.get(p, 0)),
 			"alive_s": roundi(alive_s[p]), "near_partner_s": roundi(near_partner_s[p]),
 			"afk_s": mini(roundi(afk_s[p]), roundi(alive_s[p])), "left": left.has(p) and not p.extracted})
+		if mode != "job":   # the job is the crew against the city: no placements, so no MMR (D-1052)
+			players[-1]["placement"] = int(place_of_team.get(p.team, 0))
 		if groups.has(p):
 			players[-1]["group_id"] = groups[p]
 	var out := {"match_id": match_id, "token": match_token, "mode": mode, "teams": LastCallConfig.TEAMS,

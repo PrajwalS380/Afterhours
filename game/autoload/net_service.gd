@@ -34,6 +34,7 @@ var latency_ms := -1             # last measured round trip, -1 = unknown
 var _token := ""
 var match_ticket := ""            ## from find_match (T-35): proves to Nakama who we are in the match report
 var match_duo := ""               ## from find_match (T-38): partners share it, so the server seats them as teammates
+var match_approach := "quiet"       ## job (DR-016): how the party leader's crew goes in; sent in the hello
 var match_mode := "last_call"     ## from find_match (L-2): "last_call" or "clue_hunt"
 var match_case_id := ""           ## Clue Hunt: the case of this match (no answer, SYS-M6)
 var match_group_id := ""          ## Clue Hunt: this duo's group for the evidence board (SYS-M6)
@@ -140,6 +141,7 @@ func _server_auth(peer_id: int, data: PackedByteArray) -> void:
 	# Clue Hunt evidence group (SYS-M6). Only a label here: Nakama checks it against the players' tickets.
 	var group: Variant = hello.get("group", "")
 	hello["group"] = group if typeof(group) == TYPE_STRING and RegEx.create_from_string("^[A-Za-z0-9_-]{1,64}$").search(group) else ""
+	hello["approach"] = "loud" if hello.get("approach") == "loud" else "quiet"   # the job's plan (DR-016); only two values
 	var look: Variant = hello.get("avatar", "")
 	hello["avatar"] = look if typeof(look) == TYPE_STRING and (look as String).length() <= 32 else ""   # other players see it: keep it short and plain
 	peer_hello[peer_id] = hello
@@ -249,7 +251,7 @@ func _on_peer_authenticating(peer_id: int) -> void:
 	if is_server:
 		return  # Server waits for the client's hello in _server_auth.
 	var hello := {"proto": PROTOCOL_VERSION, "token": _token, "version": BuildInfo.VERSION, "name": player_name,
-		"ticket": match_ticket, "duo": match_duo, "group": match_group_id, "avatar": str(Settings.get_value("profile", "avatar"))}
+		"ticket": match_ticket, "duo": match_duo, "group": match_group_id, "approach": match_approach, "avatar": str(Settings.get_value("profile", "avatar"))}
 	_scene_multiplayer().send_auth(peer_id, JSON.stringify(hello).to_utf8_buffer())
 	_scene_multiplayer().complete_auth(peer_id)
 

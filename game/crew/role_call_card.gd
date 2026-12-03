@@ -8,7 +8,7 @@ extends PanelContainer
 signal answered(answer: String, slot_id: String)
 signal start_job(target: String)
 
-const TARGET_NAMES := {"clue_hunt": "Clue Hunt", "last_call": "LAST CALL"}
+const TARGET_NAMES := {"clue_hunt": "Clue Hunt", "last_call": "LAST CALL", "job": "The Glass Towers job"}
 const ROLE_NAMES := {"scout": "Scout", "carrier": "Carrier", "cover": "Cover", "medic": "Medic", "driver": "Driver",
 	"shooter": "Shooter"}
 

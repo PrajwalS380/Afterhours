@@ -94,7 +94,7 @@ test("only crew members see the plan; it starts empty", () => {
   const g = call("crew_plan_get", C);
   assert.strictEqual(g.plan, null);
   assert.strictEqual(g.my_role, "member");
-  assert.deepStrictEqual(g.targets, ["clue_hunt", "last_call"]);
+  assert.deepStrictEqual(g.targets, ["clue_hunt", "last_call", "job"]);
 });
 
 test("a plan needs a target, a start 5 minutes to 2 days ahead, 1 to 8 known roles and safe short notes (AC2)", () => {

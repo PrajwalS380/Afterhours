@@ -515,6 +515,10 @@ msgstr ""
 msgid "Connecting to LAST CALL…"
 msgstr ""
 
+#: game/modes/job/job_scene.gd
+msgid "Connecting to the crew…"
+msgstr ""
+
 #: game/tutorial/docks_night.gd game/ui/social/age_gate.gd game/ui/social/consent_screen.gd
 msgid "Continue"
 msgstr ""
@@ -545,6 +549,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Crew HQ · the garage in the Chawl Lanes"
+msgstr ""
+
+#: game/modes/job/job_scene.gd
+msgid "Crew arriving: %d / %d\nStarting in %d s"
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd

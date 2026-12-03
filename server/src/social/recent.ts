@@ -26,7 +26,7 @@
 const RECENT_MAX_PEOPLE = 50;
 const RECENT_MAX_MATCHES = 20;                // CON-007: last 20 matches
 const ROSTER_MAX_PLAYERS = 100;               // room for bigger modes later (Blackout)
-const ROSTER_MODES = ["last_call", "clue_hunt"];   // clue_hunt: SYS-M4, with case_id (SYS-M6)
+const ROSTER_MODES = ["last_call", "clue_hunt", "job"];   // clue_hunt: SYS-M4, with case_id (SYS-M6); job: no placements, so no MMR (D-1052)
 
 function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   if (ctx.userId) {

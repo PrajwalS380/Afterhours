@@ -1,6 +1,6 @@
 class_name ServerMatch
 extends Node3D
-## Runs an online LAST CALL match on the dedicated game server (Step 1.7, T-26). Authoritative: the server
+## Runs an online LAST CALL, Clue Hunt or Glass Towers job match (mode "job", DR-016, D-1052) on the dedicated game server (Step 1.7, T-26). Authoritative: the server
 ## owns positions, hits, loot, extraction and results; phones only send InputCommands.
 ##   Lobby → players join; the match starts when `humans_expected` have joined or the lobby timer runs out.
 ##          Humans fill duo seats in order, so strangers are paired as duos (D-11); bots fill the rest.
@@ -20,7 +20,8 @@ var match_seed := 0
 var mode := "last_call"              ## "clue_hunt" from the allocator (L-2) or --mode (tests)
 var case_id := ""                    ## Clue Hunt: the case (from the allocator)
 var clue_drops: Array = []           ## Clue Hunt: [{clueId, kind, spawnTag}] from mystery_clue_drops; empty = stand-ins
-var game: LastCallMatch
+var game                            ## LastCallMatch, or JobMatch when mode == "job" (DR-016)
+var approach := ""                   ## job: "quiet" | "loud"; "" = what the party leader's hello asks for
 var started := false
 var tick := 0
 
@@ -39,6 +40,7 @@ var _shots: Array = []
 var _loot_by_id := {}
 var _next_loot_id := 1
 var _state_timer := 0.0
+const JOB_STATE_EVERY := 0.25        ## job: stage, progress bars and bags 4 times a second
 var _ended := false
 var match_seconds := 0.0             ## > 0: end matches early (CI only, env MATCH_SECONDS)
 var report := MatchReport.new()      ## end-of-match report for Nakama (T-35)
@@ -104,6 +106,9 @@ func _broadcast_lobby() -> void:
 
 
 func _start() -> void:
+	if mode == "job":
+		_start_job()
+		return
 	started = true
 	# Partners from the same find_match (same duo key, T-38) take seats 2k and 2k+1 — the same team.
 	var keys := _lobby.map(func(p: int) -> String: return str(NetService.peer_hello.get(p, {}).get("duo", "")))
@@ -162,6 +167,9 @@ func _attach(peer: int, seat: int) -> void:
 
 
 func _send_join(peer: int) -> void:
+	if mode == "job":
+		_send_job_join(peer)
+		return
 	var names := []
 	var avatars := []
 	for b in game.bodies:
@@ -243,9 +251,15 @@ func _physics_process(dt: float) -> void:
 			_hand_to_bot(seat)
 	for peer in _seat_of:
 		var seat: int = _seat_of[peer]
-		NetService.send_packet(peer, NetProtocol.encode_snapshot(tick, _acks[seat], game.bodies, seat, _shots, game.rules))
+		NetService.send_packet(peer, NetProtocol.encode_snapshot(tick, _acks[seat], game.bodies, seat, _shots,
+			game.rules if game.rules is LastCallRules else null))
 	_shots.clear()
 	_state_timer -= dt
+	if mode == "job":
+		if _state_timer <= 0.0:
+			_state_timer = JOB_STATE_EVERY
+			NetService.send_event(0, job_state(game))
+		return
 	if _state_timer <= 0.0:
 		_state_timer = 1.0
 		NetService.send_event(0, {"type": "state", "alerts": game.rules.alerts, "vaults_open": game.rules.vault_open.keys(),
@@ -311,6 +325,9 @@ func _on_event(peer: int, raw: Dictionary) -> void:
 	var ev := clean_team_event(raw)
 	if ev.is_empty() or not allow_event(seat, Time.get_ticks_msec()):
 		return
+	if mode == "job":
+		_job_team_event(seat, ev)
+		return
 	var mate_seat := seat ^ 1
 	var me: PlayerBody = game.bodies[seat]
 	var mate: PlayerBody = game.bodies[mate_seat]
@@ -328,7 +345,7 @@ func _on_event(peer: int, raw: Dictionary) -> void:
 			brain.order_move(ev.pos)
 			reply = "On it!"
 		elif kind == "chat" and str(ev.get("text", "")) == "Go extract!":
-			var target := game.bot_objective(mate)
+			var target: Dictionary = game.bot_objective(mate)
 			if not target.is_empty():
 				brain.order_move(target.pos, 90.0)
 				reply = "Heading to extraction!"
@@ -384,7 +401,7 @@ func _hand_to_bot(seat: int) -> void:
 	if body.is_out():
 		return
 	report.on_left(body)   # B-18: quit in play, not back within the reconnect window
-	var brain := game._add_brain(body, 0.4)
+	var brain: BotBrain = game._add_brain(body, 0.4)
 	brain.leader = game.bodies[seat ^ 1]
 	print("SERVER seat %d handed to a bot" % seat)
 
@@ -398,10 +415,17 @@ func _setup_report(humans: Dictionary) -> void:
 		ticket_of[game.bodies[seat]] = str(NetService.peer_hello.get(peer, {}).get("ticket", ""))
 		group_of[game.bodies[seat]] = str(NetService.peer_hello.get(peer, {}).get("group", ""))
 	report.mode = mode
+	if mode == "job":
+		report.setup(game.bodies, ticket_of)
+		for b in game.crew:
+			var body: PlayerBody = b
+			body.revived.connect(func(by: PlayerBody) -> void: report.on_revived(body, by))
+			body.died.connect(func(by: Node) -> void: report.on_died(body, by))
+		return
 	report.case_id = case_id if mode == "clue_hunt" else ""
 	report.setup(game.bodies, ticket_of, group_of if mode == "clue_hunt" else {})
 	if game.rules is ClueHuntRules:
-		var ch := game.rules as ClueHuntRules
+		var ch: ClueHuntRules = game.rules
 		ch.clue_secured.connect(func(b: PlayerBody, c: Dictionary) -> void:
 			report.on_clue_secured(b, str(c.id))
 			_send_team_clues.call_deferred(b.team))   # deferred: the carrier's list is cleared after the signal
@@ -419,6 +443,14 @@ func _on_match_ended(results: Dictionary) -> void:
 	_ended = true
 	NetService.send_event(0, {"type": "results", "results": results})
 	var token := NetService.match_token()
+	if mode == "job":
+		# A crew against the city: no placements, so no MMR. Recently played and chemistry still count (B-3).
+		var job_payload := report.build({}, "job-%d-%s" % [match_seed, token.substr(0, 8)], token, {}, {})
+		if not job_payload.is_empty() and report_sink.is_valid():
+			report_sink.call(job_payload)
+		print("SERVER job %d ended (success=%s)" % [match_seed, results.get("success", false)])
+		get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))
+		return
 	var cash_out := {}
 	for b in game.bodies:
 		cash_out[b] = (b as PlayerBody).inventory.cash if game.rules.extraction_of.has(b) else 0
@@ -427,3 +459,93 @@ func _on_match_ended(results: Dictionary) -> void:
 		report_sink.call(payload)
 	print("SERVER match %d ended" % match_seed)
 	get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))
+
+
+# ---------------------------------------------------------------- the Glass Towers job online (DR-016, D-1052)
+
+## The party is the crew: humans take crew seats 0..3 in join order, crew bots fill the rest (AC11). Guards,
+## police and rivals are pooled bodies after the crew, so every phone's body list stays the same all match.
+func _start_job() -> void:
+	started = true
+	var humans := {}
+	for i in mini(_lobby.size(), JobConfig.CREW_SIZE):
+		var player_name := str(NetService.peer_hello.get(_lobby[i], {}).get("name", "Player %d" % (i + 1)))
+		humans[i] = player_name
+		_names[i] = player_name
+	if approach == "":
+		approach = str(NetService.peer_hello.get(_lobby[0], {}).get("approach", "quiet")) if not _lobby.is_empty() else "quiet"
+	game = JobMatch.new()
+	game.with_environment = false
+	game.pooled = true
+	game.approach = approach if JobConfig.APPROACHES.has(approach) else "quiet"
+	game.human_seats = humans
+	add_child(game)
+	game.setup(match_seed)
+	for i in humans:
+		_attach(_lobby[i], i)
+		var look := str(NetService.peer_hello.get(_lobby[i], {}).get("avatar", ""))
+		game.bodies[i].avatar_code = AvatarRecipe.from_code(look).to_code() if look != "" else ""
+	for seat in game.bodies.size():
+		var b: PlayerBody = game.bodies[seat]
+		b.shot_fired.connect(func(r: Dictionary) -> void:
+			_shots.append({"seat": seat, "pos": r.position, "zone": r.zone, "damage": r.damage, "killed": r.killed}))
+		b.threw.connect(func(kind: String, pos: Vector3, vel: Vector3) -> void:
+			NetService.send_event(0, {"type": "throw", "kind": kind, "pos": pos, "vel": vel}))
+	var rules: JobRules = game.rules
+	rules.announced.connect(func(text: String, kind: String) -> void:
+		NetService.send_event(0, {"type": "announce", "text": text, "kind": kind}))
+	rules.match_ended.connect(_on_match_ended)
+	_setup_report(humans)
+	for i in humans:
+		_send_join(_lobby[i])
+	_lobby.clear()
+	print("SERVER job %d started (%s): %d humans, %d bodies" % [match_seed, game.approach, humans.size(), game.bodies.size()])
+
+
+func _send_job_join(peer: int) -> void:
+	var names := []
+	var avatars := []
+	for b in game.bodies:
+		names.append(b.display_name)
+		avatars.append((b as PlayerBody).avatar_code)
+	var ev := job_state(game)
+	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
+		"teams": game.teams(), "kinds": game.bodies.map(func(b: PlayerBody) -> String: return str(b.get_meta("job_kind", "crew"))),
+		"tick": tick, "mode": "job", "approach": game.approach}, true)
+	NetService.send_event(peer, ev)
+
+
+## Everything the crew's HUD needs about the job, by seat (never node references). Sent 4×/s and in the join.
+static func job_state(g: JobMatch) -> Dictionary:
+	var r: JobRules = g.rules
+	var carried := {}
+	for b in r.carried:
+		if int(r.carried[b]) > 0:
+			carried[g.bodies.find(b)] = int(r.carried[b])
+	var open := []
+	for id in g.map.doors:
+		if g.map.is_open(id):
+			open.append(id)
+	return {"type": "job", "stage": r.stage_index, "time": r.time, "hack": r.hack.progress, "paused": r.hack.paused,
+		"fuse": r.charge.fuse, "plant": r.charge.plant, "drill": r.drill.progress, "drilling": r.drill.running,
+		"jams": r.drill.jams, "alarm": r.alarm, "police_due": r.police_due, "vault": r.bags_in_vault, "carried": carried,
+		"dropped": r.dropped.map(func(d: Dictionary) -> Array: return [d.pos, int(d.count)]), "secured": r.secured,
+		"hijacked": r.hijacked, "doors": open}
+
+
+## Crew chat and pings go to the other human crew members; crew bots answer and go where they're pinged.
+func _job_team_event(seat: int, ev: Dictionary) -> void:
+	var me: PlayerBody = game.bodies[seat]
+	if ev.type == "ping":
+		report.on_ping(me, ev.pos)
+	for i in game.crew.size():
+		var mate: PlayerBody = game.crew[i]
+		if mate == me:
+			continue
+		if _peer_of.has(i):
+			var fwd := ev.duplicate()
+			fwd["from"] = me.display_name
+			NetService.send_event(_peer_of[i], fwd)
+		elif game.brain_of.has(mate) and mate.is_alive() and ev.type == "ping" and not ev.enemy and _peer_of.has(seat):
+			(game.brain_of[mate] as BotBrain).order_move(ev.pos)
+			NetService.send_event(_peer_of[seat], {"type": "chat", "from": mate.display_name, "text": "On it!"})

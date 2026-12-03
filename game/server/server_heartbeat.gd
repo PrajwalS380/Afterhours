@@ -81,7 +81,8 @@ func _beat() -> void:
 		if not host_match.started:
 			host_match.match_seed = int(reply.get("seed", host_match.match_seed))
 			host_match.humans_expected = int(reply.get("humans", host_match.humans_expected))
-			host_match.mode = "clue_hunt" if str(reply.get("mode", "")) == "clue_hunt" else "last_call"
+			var m := str(reply.get("mode", ""))
+			host_match.mode = m if m in ["clue_hunt", "job"] else "last_call"
 			host_match.case_id = str(reply.get("case_id", ""))
 			host_match.clue_drops = []
 			if host_match.mode == "clue_hunt" and host_match.case_id != "":

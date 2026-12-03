@@ -160,5 +160,20 @@ module.exports = function (sandbox, registered, logger) {
     registered.rpc.mm_cancel(player(U.a1), logger, nk, "");
     registered.rpc.mm_cancel(player(U.a2), logger, nk, "");
   });
+  test("the Glass Towers job: a solo goes straight in, the server waits only for that crew, nobody else joins (D-1052)", () => {
+    const findMode = (uid, mode) => JSON.parse(registered.rpc.find_match(player(uid), logger, nk, JSON.stringify({ mode: mode })));
+    Object.keys(store).filter((k) => k.startsWith("game_servers/")).forEach((k) => { delete store[k].token; store[k].state = "idle"; });
+    hb("gs-j", "idle");
+    const r = findMode(U.b1, "job");
+    assert.ok(r.host, "no waiting for strangers");
+    assert.strictEqual(r.mode, "job");
+    const srv = Object.values(store).find((v) => v && v.token && v.mode === "job");
+    assert.strictEqual(srv.humansExpected, 1, "the server waits for this crew only");
+    const other = findMode(U.b2, "job");
+    if (other.host) {
+      assert.notStrictEqual(other.host, r.host, "another crew never joins a running job");
+    }
+    registered.rpc.mm_cancel(player(U.b2), logger, nk, "");
+  });
   console.log(`MATCHMAKING TESTS: ${passed} passed`);
 };

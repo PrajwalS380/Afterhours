@@ -22,7 +22,8 @@ const MM_QUEUE = "queue";
 const MM_GONE_MS = 15000;            // a group that hasn't polled for 15 s has left the queue
 const MM_ASSIGN_KEEP_MS = 60000;     // a found match waits 60 s for its player to pick it up
 const MM_SOLO_WAIT_DEFAULT_S = 20;   // T-38 (Recommended): then a bot partner
-const MM_MODES = ["last_call", "clue_hunt"];
+const MM_MODES = ["last_call", "clue_hunt", "job"];
+const MM_JOB_CREW = 4;               // job (DR-016, D-1052): the party is the crew; crew bots fill the other seats
 const MM_CLUE_HUNT_TEMPLATES = ["pier4_breakin", "stopped_clock"];   // Case-File templates usable in Clue Hunt (SYS-M4)
 
 function mmQueueKey(mode: string): string {
@@ -163,10 +164,12 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
   const entries = socDuoEntries(nk, groups.map(function (g) {
     return { id: g.id, members: g.members, waited_s: (now - Number(g.joined)) / 1000 };
   }));
-  const formed = formDuos(entries);
+  const formed = mode === "job" ? { duos: [], waiting: [] as string[] } : formDuos(entries);
   const ready: { members: string[]; mmr: number }[] = formed.duos.slice();
   for (const e of entries) {
-    if (formed.waiting.indexOf(e.id) >= 0 && e.waited_s >= soloWait) {
+    if (mode === "job") {
+      ready.push({ members: e.members.slice(0, MM_JOB_CREW), mmr: e.mmr });   // a crew never waits for strangers
+    } else if (formed.waiting.indexOf(e.id) >= 0 && e.waited_s >= soloWait) {
       ready.push({ members: e.members, mmr: e.mmr });   // nobody fits yet: play with a bot partner
     }
   }
@@ -269,7 +272,8 @@ function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: Gam
         s.token = nk.uuidv4().replace(/-/g, "");
         s.seed = Math.floor(Math.random() * 1000000) + 1;
         s.assigned = now;
-        s.humansExpected = Math.max(1, Math.min(MAX_HUMANS, Number(ctx.env["MATCH_HUMANS"] || "2")));
+        s.humansExpected = mode === "job" ? size   // the whole crew joins; nobody else is added to a job
+          : Math.max(1, Math.min(MAX_HUMANS, Number(ctx.env["MATCH_HUMANS"] || "2")));
         s.reserved = 0;
         s.mode = mode;
         s.lobby = lobbyKey;

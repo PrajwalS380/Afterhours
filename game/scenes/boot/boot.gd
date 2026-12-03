@@ -59,6 +59,7 @@ const MODES := [
 	["bots", "LAST CALL · vs bots", "The full match against bots — no server needed"],
 	["clue_hunt", "Clue Hunt · Online", "Duos race for one case's 5 clues · get out with them to decode"],
 	["clue_hunt_bots", "Clue Hunt · vs bots", "Race bot duos for the case's 5 clues and get out with them"],
+	["job", "The Glass Towers Job · Online", "Your party is the crew (up to 4) · crew bots fill empty seats"],
 	["job_bots", "The Glass Towers Job · vs bots", "Your crew of four: approach, breach, hold the vault, escape"],
 	["practice", "Bot Practice", "Short fights against bots to warm up"],
 	["training", "Training Range", "Try weapons, movement and controls"],
@@ -524,7 +525,10 @@ func open_party() -> PartyScreen:
 	screen.closed.connect(_close_page)
 	screen.start.connect(func() -> void:
 		_close_page()
-		await _on_online_pressed(true))
+		if _mode == "job":
+			open_job_approach(true, true)   # the leader's pick travels in the hello; the server uses the first crew member's
+		else:
+			await _on_online_pressed(true, "clue_hunt" if _mode == "clue_hunt" else "last_call"))
 	return screen
 
 
@@ -591,6 +595,7 @@ func play() -> void:
 		"practice": get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn")
 		"training": get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
 		"job_bots": open_job_approach()
+		"job": open_job_approach(true)
 		"clue_hunt_bots":
 			load("res://game/modes/last_call/last_call.gd").mode_next = "clue_hunt"
 			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
@@ -599,7 +604,7 @@ func play() -> void:
 
 ## The heist (DR-016): pick the approach, then go (AC2). Quiet: fewer guards, the alarm is the threat. Loud: charges,
 ## faster, the police come sooner.
-func open_job_approach() -> Control:
+func open_job_approach(online := false, from_party := false) -> Control:
 	var p := UiKit.page("How do you go in?")
 	var body: VBoxContainer = p.body
 	body.add_child(UiKit.label("The Glass Towers bank vault. Four bags of cash, a drill, guards, and the police on their way.", 20, UiKit.TEXT))
@@ -607,8 +612,12 @@ func open_job_approach() -> Control:
 			["loud", "Loud entry", "Blow the door with a charge. Faster, but the police come sooner."]]:
 		var id: String = a[0]
 		var b := UiKit.button("%s\n%s" % [UiKit.t(a[1]), UiKit.t(a[2])], 20, func() -> void:
-			load("res://game/modes/job/job_scene.gd").approach_next = id
 			_close_page()
+			if online:
+				NetService.match_approach = id
+				await _on_online_pressed(from_party, "job")
+				return
+			load("res://game/modes/job/job_scene.gd").approach_next = id
 			get_tree().change_scene_to_file.call_deferred("res://game/modes/job/job.tscn"))
 		b.name = "Approach_" + id
 		b.custom_minimum_size = Vector2(0, 100)
@@ -726,6 +735,10 @@ func _on_online_pressed(from_party := false, mode := "last_call") -> void:
 		return
 	if from_party:
 		await api.party_ready(false)   # next match needs a fresh ready check
+	if mode == "job":
+		load("res://game/modes/job/job_scene.gd").online_next = true
+		get_tree().change_scene_to_file.call_deferred("res://game/modes/job/job.tscn")
+		return
 	var LastCallScene := load("res://game/modes/last_call/last_call.gd")
 	LastCallScene.online_next = true
 	get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
@@ -856,7 +869,7 @@ func _add_crew_offers(body: VBoxContainer, online: bool) -> void:
 
 ## The plan's start (AC6): pick the plan's mode and open the party, where the ready check launches the crew.
 func _start_planned_job(target: String) -> void:
-	set_mode("online" if target == "last_call" else "clue_hunt")
+	set_mode({"last_call": "online", "job": "job"}.get(target, "clue_hunt"))
 	for c in get_children():
 		if c is PlanningTableScreen:
 			c.queue_free()

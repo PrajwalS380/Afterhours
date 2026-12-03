@@ -389,6 +389,9 @@ msgstr "कनेक्ट हो गए!"
 msgid "Connecting to LAST CALL…"
 msgstr "LAST CALL से जुड़ रहे हैं…"
 
+msgid "Connecting to the crew…"
+msgstr ""
+
 msgid "Continue"
 msgstr "आगे बढ़ें"
 
@@ -411,6 +414,9 @@ msgid "Crew"
 msgstr "क्रू"
 
 msgid "Crew HQ · the garage in the Chawl Lanes"
+msgstr ""
+
+msgid "Crew arriving: %d / %d\nStarting in %d s"
 msgstr ""
 
 msgid "Crew bank"
