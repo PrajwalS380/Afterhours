@@ -455,6 +455,10 @@ msgstr ""
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Emote"
+msgstr ""
+
 #: game/ui/social/dates_screen.gd
 msgid "End & block"
 msgstr ""
@@ -501,6 +505,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "Hide it"
+msgstr ""
+
+#: game/art/characters/emotes.gd
+msgid "High five"
 msgstr ""
 
 #: game/ui/social/player_card.gd
@@ -601,6 +609,10 @@ msgstr ""
 
 #: game/scenes/look_test/look_test.gd
 msgid "LOOK TEST · done"
+msgstr ""
+
+#: game/art/characters/emotes.gd
+msgid "Laugh"
 msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd game/ui/social/profile_screen.gd
@@ -1051,6 +1063,10 @@ msgstr ""
 msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
 msgstr ""
 
+#: game/art/characters/emotes.gd
+msgid "Salute"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
 msgid "Save"
 msgstr ""
@@ -1113,6 +1129,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Show sound directions (gunshots red, footsteps white)"
+msgstr ""
+
+#: game/art/characters/emotes.gd
+msgid "Sit"
 msgstr ""
 
 #: game/scenes/boot/boot.gd game/ui/tutorial_guide.gd
@@ -1223,6 +1243,10 @@ msgstr ""
 msgid "To reach Level %d:"
 msgstr ""
 
+#: game/art/characters/emotes.gd
+msgid "Toast"
+msgstr ""
+
 #: game/ui/social/challenges_screen.gd
 msgid "Today"
 msgstr ""
@@ -1325,6 +1349,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Warning: %s"
+msgstr ""
+
+#: game/art/characters/emotes.gd
+msgid "Wave"
 msgstr ""
 
 #: game/ui/social/account_screen.gd

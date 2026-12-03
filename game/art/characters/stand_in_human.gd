@@ -39,6 +39,8 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var mask_style := ""             ## AVA-013: AvatarRecipe.MASKS, or "" = face shown
 
 var driven := false
+var emote := ""                           ## AVA-009: playing now ("" = none); see Emotes
+var _emote_t := 0.0
 var pose: Pose = Pose.STAND
 var armed := false
 var emote := ""                           ## "wave", "laugh", "shrug", "peace" (DATE-002/008, Afterparty); "" = none
@@ -446,6 +448,17 @@ func _pose(delta: float) -> void:
 			t.knee_l = -0.5
 			t.knee_r = -0.9
 	if arm_aim and emote == "":
+	# AVA-009: an emote overrides the joints it moves; walking off, crouching, aiming or going down stops it.
+	if emote != "":
+		_emote_t += delta
+		var length: float = Emotes.LENGTH.get(emote, 2.0)
+		if _speed > 0.6 or pose != Pose.STAND or arm_aim or (length > 0.0 and _emote_t > length):
+			emote = ""
+		else:
+			var e := Emotes.pose(emote, _emote_t)
+			for key in e:
+				t[key] = e[key]
+	if arm_aim:
 		var lean: float = t.hips_x + t.torso_x
 		var up := clampf(aim_pitch, -1.2, 1.2) - lean   # keep the gun on the aim whatever the body does
 		t.shoulder_r = 1.15 + up * 0.85
@@ -634,6 +647,13 @@ func _face_tick(delta: float) -> void:
 		var w: float = lerpf(float(_face_w[sname]), target, 1.0 if sname == "blink" else k)
 		_face_w[sname] = w
 		_face.set_blend_shape_value(StandInFace.SHAPES.find(sname), w)
+## AVA-009: starts an emote (unknown ones are ignored). Returns true if it started.
+func play_emote(id: String, downed_player_near := false) -> bool:
+	if not Emotes.allowed(id, downed_player_near) or pose != Pose.STAND:
+		return false
+	emote = id
+	_emote_t = 0.0
+	return true
 
 
 func _show_gun(on: bool) -> void:

@@ -38,9 +38,6 @@ msgstr ""
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
-msgid "%s (%d new)"
-msgstr ""
-
 msgid "%s asked to swap numbers."
 msgstr "%s नंबर बदलना चाहते हैं।"
 
@@ -50,13 +47,7 @@ msgstr ""
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
 msgstr "%s और ज़्यादा शेयर करना चाहते हैं। अगर आप सहज हैं तो नीचे ऊँचा लेवल चुनें।"
 
-msgid "%s · last used %s"
-msgstr ""
-
 msgid "%s · secured by %s"
-msgstr ""
-
-msgid "%s · this phone"
 msgstr ""
 
 msgid "%s · with:"
@@ -176,9 +167,6 @@ msgstr "खरीदें · %d"
 msgid "Calling %s back… %.1f s"
 msgstr "%s को वापस बुला रहे हैं… %.1f s"
 
-msgid "Calls"
-msgstr ""
-
 msgid "Cancel"
 msgstr "रद्द करें"
 
@@ -187,9 +175,6 @@ msgstr "चैलेंज"
 
 msgid "Change username"
 msgstr "यूज़रनेम बदलें"
-
-msgid "Chats"
-msgstr ""
 
 msgid "Chemistry %d%% · %d matches · %d extractions together"
 msgstr "केमिस्ट्री %d%% · %d मैच · %d बार साथ निकले"
@@ -244,12 +229,6 @@ msgstr "कनेक्ट हो गए!"
 
 msgid "Connecting to LAST CALL…"
 msgstr "LAST CALL से जुड़ रहे हैं…"
-
-msgid "Connections, requests, recently played"
-msgstr ""
-
-msgid "Contacts"
-msgstr ""
 
 msgid "Continue"
 msgstr "आगे बढ़ें"
@@ -350,6 +329,9 @@ msgstr "हर कोड से एक दोस्त आ सकता है�
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr "एलिमिनेशन %d   ·   मौतें %d"
 
+msgid "Emote"
+msgstr ""
+
 msgid "End & block"
 msgstr "खत्म करें और ब्लॉक करें"
 
@@ -386,6 +368,9 @@ msgstr "इनवाइट कोड है?"
 msgid "Hide it"
 msgstr "छिपाएँ"
 
+msgid "High five"
+msgstr ""
+
 msgid "History"
 msgstr "इतिहास"
 
@@ -400,9 +385,6 @@ msgstr "मैं समझता/समझती हूँ कि शेयर 
 
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
-
-msgid "In a match the phone is read only. Reply after the match."
-msgstr ""
 
 msgid "Invert gyro up/down"
 msgstr "जाइरो ऊपर/नीचे उल्टा करें"
@@ -427,9 +409,6 @@ msgstr "क्रू में इनवाइट करें"
 
 msgid "Invites"
 msgstr "इनवाइट"
-
-msgid "Invites and your dates"
-msgstr ""
 
 msgid "It can't be changed later and other players never see it."
 msgstr "इसे बाद में बदला नहीं जा सकता और दूसरे खिलाड़ी इसे कभी नहीं देखते।"
@@ -459,6 +438,9 @@ msgid "LOOK TEST · %s · viewpoint %d/%d: %s — take a screenshot now"
 msgstr ""
 
 msgid "LOOK TEST · done"
+msgstr ""
+
+msgid "Laugh"
 msgstr ""
 
 msgid "Leaderboard"
@@ -500,9 +482,6 @@ msgstr "सिर्फ़ लुक — यहाँ कुछ भी आपक
 msgid "Looks only — your hitbox and abilities are the same for everyone."
 msgstr "सिर्फ़ लुक — आपका हिटबॉक्स और क्षमताएँ सबके लिए एक जैसी हैं।"
 
-msgid "Lost a phone, or see one you don't know? Sign out everywhere, then sign in again here."
-msgstr ""
-
 msgid "Lowered some effects to keep the game smooth"
 msgstr ""
 
@@ -515,20 +494,8 @@ msgstr "मैच इतिहास"
 msgid "Matches together"
 msgstr "साथ में मैच"
 
-msgid "Memories"
-msgstr ""
-
 msgid "Memory Book"
 msgstr "यादों की किताब"
-
-msgid "Memory Book · %s"
-msgstr ""
-
-msgid "Memory Books start when you connect with someone."
-msgstr ""
-
-msgid "Memory Books with your connections"
-msgstr ""
 
 msgid "Message"
 msgstr "मैसेज"
@@ -538,9 +505,6 @@ msgstr "%s को मैसेज करें"
 
 msgid "Message your crew"
 msgstr "अपनी क्रू को मैसेज करें"
-
-msgid "Messages with your connections"
-msgstr ""
 
 msgid "Mode"
 msgstr "मोड"
@@ -599,9 +563,6 @@ msgstr "अभी कोई डेट इनवाइट नहीं।"
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
 msgstr ""
 
-msgid "No messages yet."
-msgstr ""
-
 msgid "No messages yet. Say hi to your crew!"
 msgstr "अभी कोई मैसेज नहीं। अपनी क्रू को हाय बोलो!"
 
@@ -613,9 +574,6 @@ msgstr "अभी तक कोई ऑनलाइन मैच नहीं।"
 
 msgid "No recent matches as teammates."
 msgstr "हाल में साथी बनकर कोई मैच नहीं।"
-
-msgid "No room for %s · open the bag to drop something"
-msgstr ""
 
 msgid "No thanks"
 msgstr "नहीं, धन्यवाद"
@@ -695,12 +653,6 @@ msgstr "इस मैच के लोग"
 msgid "People open to meet"
 msgstr "मिलने के लिए तैयार लोग"
 
-msgid "Phone"
-msgstr ""
-
-msgid "Phone (read only in a match)"
-msgstr ""
-
 msgid "Phone numbers"
 msgstr "फ़ोन नंबर"
 
@@ -736,9 +688,6 @@ msgstr "बाहर जाने के लिए फिर से बैक �
 
 msgid "Privacy"
 msgstr "प्राइवेसी"
-
-msgid "Profile and privacy"
-msgstr ""
 
 msgid "Propose accusation"
 msgstr ""
@@ -803,6 +752,9 @@ msgstr ""
 msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
 msgstr ""
 
+msgid "Salute"
+msgstr ""
+
 msgid "Save"
 msgstr "सेव करें"
 
@@ -833,9 +785,6 @@ msgstr "शिकायत अधिकारी को भेजें"
 msgid "Sent. Your reference is %s."
 msgstr "भेज दिया। आपका रेफ़रेंस %s है।"
 
-msgid "Settings"
-msgstr ""
-
 msgid "Share anonymous usage statistics"
 msgstr "बिना नाम के इस्तेमाल के आँकड़े शेयर करें"
 
@@ -851,10 +800,7 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr "आवाज़ की दिशा दिखाएँ (गोली लाल, कदम सफ़ेद)"
 
-msgid "Sign out everywhere"
-msgstr ""
-
-msgid "Signed out everywhere. Restart the app to sign in again on this phone."
+msgid "Sit"
 msgstr ""
 
 msgid "Skip"
@@ -938,6 +884,9 @@ msgstr "पहले बॉक्स टिक करें: शेयर कर
 msgid "To reach Level %d:"
 msgstr "लेवल %d तक पहुँचने के लिए:"
 
+msgid "Toast"
+msgstr ""
+
 msgid "Today"
 msgstr "आज"
 
@@ -980,12 +929,6 @@ msgstr "वाइब: "
 msgid "Vibrate when you hit or get hit"
 msgstr "लगने या मारने पर वाइब्रेट करें"
 
-msgid "Voice calls"
-msgstr ""
-
-msgid "Voice calls arrive in a later update. For now, message your connections from Chats."
-msgstr ""
-
 msgid "Vouch from %s to %s"
 msgstr ""
 
@@ -1016,6 +959,9 @@ msgstr "चेतावनी दें"
 msgid "Warning: %s"
 msgstr "चेतावनी: %s"
 
+msgid "Wave"
+msgstr ""
+
 msgid "What happened? (10 to 2,000 characters)"
 msgstr "क्या हुआ? (10 से 2,000 अक्षर)"
 
@@ -1026,9 +972,6 @@ msgid "What happened? The date ends right away, and they won't be told who repor
 msgstr "क्या हुआ? डेट तुरंत खत्म हो जाएगी, और उन्हें नहीं बताया जाएगा कि किसने रिपोर्ट किया।"
 
 msgid "What links these two?"
-msgstr ""
-
-msgid "Where you're signed in"
 msgstr ""
 
 msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
@@ -1045,9 +988,6 @@ msgstr ""
 
 msgid "Yes"
 msgstr "हाँ"
-
-msgid "Yes, sign out everywhere"
-msgstr ""
 
 msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
@@ -1137,9 +1077,6 @@ msgid "next try in a moment"
 msgstr ""
 
 msgid "strike"
-msgstr ""
-
-msgid "‹ Phone"
 msgstr ""
 
 msgid "▼ ENEMY"

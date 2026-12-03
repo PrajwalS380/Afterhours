@@ -145,6 +145,9 @@ func show_party(members: Array, me: String) -> void:
 		party.spots = [Vector3(-1.0, 0.0, 0.1), Vector3(-1.9, 0.0, 0.45), Vector3(-2.8, 0.0, 0.8)]   # to your right on screen
 		_pivot.add_child(party)
 	party.show_members(members, me)
+## AVA-009: my avatar on the rooftop plays a solo emote.
+func play_emote(id: String) -> bool:
+	return person != null and is_instance_valid(person) and Emotes.solo().has(id) and person.play_emote(id)
 
 
 func show_avatar(code: String) -> void:

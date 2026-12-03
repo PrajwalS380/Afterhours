@@ -237,6 +237,12 @@ func _build_ui() -> void:
 	look_button.add_theme_font_size_override("font_size", 20)
 	look_button.pressed.connect(_open_avatar_creator)
 	top.add_child(look_button)
+	var emote_button := Button.new()   # AVA-009: emotes on my rooftop avatar
+	emote_button.text = UiKit.t("Emote")
+	emote_button.custom_minimum_size = Vector2(120, 60)
+	emote_button.add_theme_font_size_override("font_size", 20)
+	emote_button.pressed.connect(toggle_emotes)
+	top.add_child(emote_button)
 	top.add_child(_me_button)
 	_top = top
 	# DR-049: the city clock, top centre, once the player has a World.
@@ -731,6 +737,26 @@ func open_phone() -> PhoneShell:
 	_show_page(phone)
 	phone.closed.connect(_close_page)
 	return phone
+## AVA-009: a row of solo emotes above the Play button; tap one to play it, tap Emote again to hide the row.
+var emote_bar: HBoxContainer
+
+
+func toggle_emotes() -> HBoxContainer:
+	if is_instance_valid(emote_bar):
+		emote_bar.queue_free()
+		emote_bar = null
+		return null
+	emote_bar = HBoxContainer.new()
+	emote_bar.add_theme_constant_override("separation", 8)
+	emote_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	emote_bar.offset_top = -230
+	emote_bar.offset_bottom = -170
+	emote_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	for e in Emotes.solo():
+		var id: String = e
+		emote_bar.add_child(UiKit.button(Emotes.label(id), 20, func() -> void: backdrop.play_emote(id)))
+	add_child(emote_bar)
+	return emote_bar
 
 
 func _open_people() -> void:
