@@ -46,6 +46,14 @@ func _ready() -> void:
 	EventBus.net_status_changed.connect(_on_status_changed)
 	EventBus.net_latency_changed.connect(func(_ms: int) -> void: _refresh_status())
 	_refresh_status()
+	print("AFTERHOURS boot: ", build_summary())
+	if not bool(Settings.get_value("profile", "intro_seen")):   # ACC-007: intro first, then sign-in and the age check
+		var intro := IntroScreen.new()
+		add_child(intro)
+		intro.done.connect(func() -> void:
+			intro.queue_free()
+			_sign_in_and_load())
+		return
 	_sign_in_and_load.call_deferred()
 
 
@@ -168,6 +176,8 @@ func _build_ui() -> void:
 	_show_mode()
 	if not bool(Settings.get_value("profile", "tutorial_done")):
 		_build_tutorial_card()
+	elif wants_online_prompt():
+		_build_online_prompt()
 
 	# Top-right: who I am → my profile (PRO-001). Social pages open over the menu.
 	var top := HBoxContainer.new()
@@ -747,6 +757,48 @@ func _build_tutorial_card() -> void:
 func start_tutorial() -> void:
 	load("res://game/scenes/training/training_range.gd").tutorial_next = true
 	get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
+
+
+## ACC-007 step 3: after the tutorial and a bot match, invite the player to their first online match (once).
+static func wants_online_prompt() -> bool:
+	return bool(Settings.get_value("profile", "tutorial_done")) and bool(Settings.get_value("profile", "bot_match_done")) \
+		and not bool(Settings.get_value("profile", "online_played")) and not bool(Settings.get_value("profile", "online_prompt_off"))
+
+
+var online_prompt: PanelContainer
+
+
+func _build_online_prompt() -> void:
+	online_prompt = UiKit.card()
+	online_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	online_prompt.offset_left = 32
+	online_prompt.offset_right = 470
+	online_prompt.offset_top = -40
+	online_prompt.offset_bottom = 110
+	var col := VBoxContainer.new()
+	online_prompt.add_child(col)
+	col.add_child(UiKit.label("Ready for real players? Your first online LAST CALL is one tap away.", 19, UiKit.TEXT))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	col.add_child(row)
+	row.add_child(UiKit.button("Play online", 20, play_first_online))
+	row.add_child(UiKit.button("Later", 20, dismiss_online_prompt))
+	add_child(online_prompt)
+
+
+func play_first_online() -> void:
+	_mode = "online"
+	Settings.set_value("profile", "mode", "online")
+	dismiss_online_prompt()
+	_show_mode()
+	play()
+
+
+func dismiss_online_prompt() -> void:
+	Settings.set_value("profile", "online_prompt_off", true)
+	if online_prompt:
+		online_prompt.queue_free()
+		online_prompt = null
 
 
 func skip_tutorial() -> void:

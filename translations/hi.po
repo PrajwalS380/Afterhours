@@ -59,6 +59,9 @@ msgstr "+%d कॉइन"
 msgid "+%d coins. Come back tomorrow for more."
 msgstr "+%d कॉइन। और के लिए कल फिर आना।"
 
+msgid "A night city for adults (18+)."
+msgstr ""
+
 msgid "AFTERHOURS"
 msgstr ""
 
@@ -449,6 +452,9 @@ msgstr ""
 msgid "LOOK TEST · done"
 msgstr ""
 
+msgid "Later"
+msgstr ""
+
 msgid "Leaderboard"
 msgstr ""
 
@@ -499,6 +505,9 @@ msgstr "मैच इतिहास"
 
 msgid "Matches together"
 msgstr "साथ में मैच"
+
+msgid "Meet people you actually played with. You choose who can find you, and you can block or report anyone."
+msgstr ""
 
 msgid "Memory Book"
 msgstr "यादों की किताब"
@@ -605,6 +614,9 @@ msgstr "यहाँ कुछ नहीं — आपका अकाउंट 
 msgid "Nothing new."
 msgstr "कुछ नया नहीं।"
 
+msgid "Nothing that gives an advantage is ever sold."
+msgstr ""
+
 msgid "Nothing waiting."
 msgstr "कुछ बाकी नहीं।"
 
@@ -686,6 +698,9 @@ msgstr ""
 msgid "Play LAST CALL vs bots"
 msgstr "बॉट्स के ख़िलाफ़ LAST CALL खेलें"
 
+msgid "Play online"
+msgstr ""
+
 msgid "Player"
 msgstr "खिलाड़ी"
 
@@ -719,6 +734,9 @@ msgstr "पढ़ लिया"
 msgid "Read: "
 msgstr "पढ़ा: "
 
+msgid "Ready for real players? Your first online LAST CALL is one tap away."
+msgstr ""
+
 msgid "Ready ✓"
 msgstr "तैयार ✓"
 
@@ -736,6 +754,9 @@ msgstr ""
 
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
 msgstr "आपकी प्रोफ़ाइल, कनेक्शन और चैट हमेशा के लिए हट जाएँगी। पक्का करने के लिए DELETE लिखें।"
+
+msgid "Replay tutorial"
+msgstr ""
 
 msgid "Reply to the player (they see this)"
 msgstr "खिलाड़ी को जवाब (वे इसे देखेंगे)"
@@ -851,6 +872,9 @@ msgstr ""
 msgid "Tap the first card."
 msgstr ""
 
+msgid "Team up in LAST CALL: grab Cash, survive the blackouts and get out before 4:00 AM."
+msgstr ""
+
 msgid "Teammate"
 msgstr "साथी"
 
@@ -964,6 +988,9 @@ msgstr "चेतावनी दें"
 
 msgid "Warning: %s"
 msgstr "चेतावनी: %s"
+
+msgid "Welcome to AFTERHOURS"
+msgstr ""
 
 msgid "What happened? (10 to 2,000 characters)"
 msgstr "क्या हुआ? (10 से 2,000 अक्षर)"

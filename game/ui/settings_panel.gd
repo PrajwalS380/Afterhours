@@ -270,6 +270,12 @@ func _ready() -> void:
 	rules.add_theme_font_size_override("font_size", 20)
 	rules.pressed.connect(open_rules)
 	box.add_child(rules)
+	var tutorial := Button.new()   # ACC-007 AC4
+	tutorial.text = UiKit.t("Replay tutorial")
+	tutorial.custom_minimum_size = Vector2(0, 64)
+	tutorial.add_theme_font_size_override("font_size", 20)
+	tutorial.pressed.connect(func() -> void: TutorialGuide.replay(get_tree()))
+	box.add_child(tutorial)
 
 	var close := Button.new()
 	close.text = UiKit.t("Done")
