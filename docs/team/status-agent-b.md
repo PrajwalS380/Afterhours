@@ -13,6 +13,23 @@ Template:
 
 ---
 
+## 2026-12-03 — SYS-C10 Multi-island World: two regions (₹0 code; second region off until D-1021; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/regions.ts`: `region_travel`, `region_map`; admins: `region_open`; admins/servers:
+    `region_status_set`; servers only: `region_tick`, `region_route`.
+  - `docs/ops/region-capacity-plan.md`: the priced capacity plan (recommended: the second pool on the free machine, ₹0).
+- **ACs:**
+  - AC1: `region_open` refuses until config `regions.capacity_approved` is true (D-1021, Open: owner reads the plan).
+  - AC2: one versioned write moves the character out of its region and books the arrival; a second trip at the same
+    time is refused (tested with a simulated race).
+  - AC3: `region_tick` runs each region in its own try/catch; a failing region doesn't stop the others.
+  - AC4: `region_map` reads everything in one snapshot; district detail only for your own region.
+  - Edge cases: travel lands on the server (tick or next read) after a disconnect; a region with servers down
+    pauses travel into it (leaving still works).
+- **Needs Lead:** matchmaking routes by `region_route` (pool `<world>:<region>`); the travel scene (DR-031); the map.
+- **Tests:** `server/test/world_regions.test.js` (5).
+- **Decisions:** D-1020 (Recommended), D-1021 (Open).
+
 ## 2026-12-03 — SYS-D8 Community Case Files: review and publishing (₹0 code; off by default; built locally)
 - **Done** (PR #{n}):
   - `server/src/mystery/community.ts`: `community_check`, `community_submit`, `community_mine`, `community_list`,
