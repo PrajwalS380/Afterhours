@@ -5,8 +5,8 @@
 //   house_get {user_id?}              → name, crest, legacy level and the characters whose dossiers you may see
 //   dossier_set {world_id, visibility: public | friends | private}   per character (default private) (AC2)
 //   dossier_get {user_id, world_id}   → a character's life from the World event log, if its visibility allows
-//   house_retire {world_id, confirm}  retire your character in a World (it leaves the World for good); the House keeps
-//                                     its story and contacts for an apprentice
+//   house_retire {world_id, confirm}  retire your character in a World (7-day undo and an NPC mentor: DR-090,
+//                                     legacy.ts); the House keeps its story and contacts for an apprentice
 //   house_apprentice {world_id}       a new character of the House in that World: old contacts (NPCs who remember),
 //                                     the crest and a letter. No money, gear, reputation, lives or rank (AC3)
 // One active character per World per House: a House is one account, and an account has one character per World.
@@ -167,6 +167,9 @@ function rpcHouseRetire(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   if (!h.name || !ch) {
     throw socError("Bad request.", 3);
   }
+  if (ch.iron) {
+    throw socError("Iron characters can't retire. Leave Iron first if you haven't fought yet.", 9);
+  }
   if (req.confirm !== true) {
     throw socError("Retiring is for good. Confirm to continue.", 3);
   }
@@ -179,8 +182,9 @@ function rpcHouseRetire(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     const r = v.retired[worldId] = v.retired[worldId] || { past: [] };
     if (!r.past.some(function (p: any) { return p.charId === record.charId; })) { r.past = r.past.concat([record]).slice(-10); }
   } }]);
-  nk.storageDelete([{ collection: WORLD_CHARS, key: worldId, userId: me }]);
-  return JSON.stringify({ ok: true });
+  const until = legacyRetireCore(nk, me, worldId, ch);   // DR-090: 7-day undo, then an NPC mentor
+  logger.info("legacy retire");                    // telemetry: retirements, no ids
+  return JSON.stringify({ ok: true, undo_until: until });
 }
 
 function rpcHouseApprentice(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {

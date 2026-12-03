@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-090 Iron Worlds and retired legends as mentors (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/legacy.ts`: `iron_optin`, `iron_leave`, `legacy_retire`, `legacy_unretire`, `legacy_mentors`,
+    `legacy_statues`; admins: `iron_world_set`, `iron_restore`; servers only: `iron_fight_mark`, `iron_fall`.
+  - `houses.ts`: `house_retire` now uses the same retirement (7-day undo, mentor) and refuses Iron characters.
+- **ACs:**
+  - AC1: two steps (warning, then confirm within 10 minutes), then 24 hours before the first iron fight. One Iron
+    character per account (= per House).
+  - AC2: a fall needs a fight marked iron before it started, and the player must have been at stake in it.
+  - AC3: undo within 7 days, once per character; refused if an apprentice already took the place.
+  - AC4: mentor lines and contracts come only from `MENTOR_LINES` / `MENTOR_CONTRACTS` (ids for the client's text).
+  - AC5: banned or deleted players' statues and mentors are hidden at read time; legacy records go with the account.
+  - Edge cases: `iron_restore` (admins, reason, audited) undoes a fall caused by a bug; leaving Iron works until the
+    first iron fight.
+- **Needs Lead:** the Iron warning text (`iron_warning_v1`) with no real-world death references; the support screen
+  first after a fall (`support: "unsafe_help"` → the existing `unsafe_help` info); translated mentor lines; statue art
+  (P3 real materials). Match servers call `iron_fight_mark` before an iron fight and `iron_fall` from it.
+- **Tests:** `server/test/world_legacy.test.js` (5).
+- **Decision:** D-1015 (Recommended).
+
 ## 2026-12-03 — DR-084 The seeded cipher language (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/mystery/cipher.ts`: `cipher_glyphs`, `cipher_board`, `cipher_solve`; servers only: `cipher_found`;
