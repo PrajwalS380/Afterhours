@@ -23,6 +23,7 @@
 
 interface MysSeasonTemplate extends MysTemplate {
   weeks: number;                       // 6–10 (AC3)
+  puzzles?: string[];                  // DR-042: clue types that lock real clues (art, music, genealogy, tide)
   hintsFromWeek: number;               // escalating hints may start from this week (DR-023)
   tiers: { street: number; district: number; perFaction: number; final: number };
   factions: { id: string; name: MysText }[];
@@ -57,6 +58,7 @@ function mysSeasonTemplateProblems(t: MysSeasonTemplate): string[] {
   const out: string[] = [];
   const real = t.tiers.street + t.tiers.district + t.tiers.perFaction * t.factions.length + t.tiers.final;
   if (!(t.weeks >= 6 && t.weeks <= 10)) { out.push("weeks must be 6-10"); }
+  if ((t.puzzles || []).some(function (p) { return MYS_PUZZLE_TYPES.indexOf(p) < 0; }) || (t.puzzles || []).length > 6) { out.push("puzzles: up to 6 known types"); }
   if (real < 12 || real > 20 || real !== t.realClues) { out.push("12-20 real clues, equal to realClues"); }
   if (t.factions.length < 2 || t.tiers.perFaction < 1 || t.tiers.final < 2) { out.push("need 2+ factions with clues and 2+ final clues"); }
   if (mysSpaceSize(t.slots) > MYS_MAX_COMBOS) { out.push("too many answers"); }
@@ -184,7 +186,7 @@ function mysBuildSeason(templateId: string, seed: number): { ok: boolean; proble
     });
     clues.forEach(function (c, i) { c.clueId = "gm" + (i + 1); });      // ids say nothing about tiers or truth
     const season: MysSeason = { templateId: t.id, templateVersion: t.version, seed: s0, subSeed: sub, truth: truth, vault: vault, clues: clues };
-    if (mysCheckSeason(t, season).ok) {
+    if (mysCheckSeason(t, season).ok && mysAttachPuzzles(clues, t.puzzles || [], mysHash(s0 + "|" + sub), s0)) {
       return { ok: true, problem: "", tries: sub + 1, season: season };
     }
   }
@@ -314,7 +316,12 @@ function rpcMysterySeasonBoard(ctx: nkruntime.Context, logger: nkruntime.Logger,
   const held = wldPart(nk, worldId, "clues").clues || {};
   const lang = socLang();
   return JSON.stringify({ clues: (st.season.clues || []).filter(function (c: any) { return held[c.clueId] && held[c.clueId].holder === crew.id; })
-    .map(function (c: any) { const p = mysPublicClue(c, lang); return { clue_id: p.clueId, tier: c.tier, kind: p.kind, text: p.text }; }) });
+    .map(function (c: any) {
+      const p = mysPublicClue(c, lang);
+      // DR-042: a puzzle clue shows its puzzle, and its text only once this crew has solved it.
+      const locked = !!c.puzzle && !mysPuzzleSolved(nk, worldId, c.clueId, crew.id);
+      return { clue_id: p.clueId, tier: c.tier, kind: p.kind, text: locked ? "" : p.text, puzzle: c.puzzle ? (c.puzzle.type as string) : "", locked: locked };
+    }) });
 }
 
 function rpcMysterySeasonSpawns(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {

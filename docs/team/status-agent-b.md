@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-042 New clue types (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/mystery/clue_types.ts`: generators and checker rules for art, music, genealogy and tide clues;
+    `mystery_puzzle_view`, `mystery_puzzle_solve`. The season builder attaches puzzles when a template lists
+    `puzzles`; the season board shows `puzzle` and `locked` and hides the text until the crew solves it.
+  - `server/src/world/tides.ts`: the World tide schedule (`wldTideLevel()`, `tide_get`).
+- **ACs:**
+  - AC1: one generator and one checker rule per type; the checker catches broken cases of each type (tested).
+  - AC2: music clues always carry a symbol sequence and a legend; a test solves one from symbols alone.
+  - AC3: art is pre-authored layers combined by seed (asset ids from a fixed table, no image generation); objects
+    differ by shape, never colour alone.
+  - AC4: tide clues read the World's tide schedule; the carving shows only at low tide.
+  - AC5: 2,000 seeds per type and 200 full seasons with all four puzzles pass with no unsolvable or ambiguous case.
+  - AC6: puzzles and texts go only to the crew holding the clue.
+- **Tests:** `server/test/mystery_clue_types.test.js` (8).
+- **Decision:** D-1009 (Recommended).
+- **For the Lead:** DR-043 (tides) can use `wldTideLevel()` as its server tide value, or replace it if you prefer
+  another curve; the client needs the art layer table (`MYS_ART`, `mysArtAsset`) and the music legend.
+  Tidewater has no puzzles; the Port Verona season template (not written yet) should list them.
+
 ## 2026-12-03 — DR-041 Family reputation and the hidden faction (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/world/families.ts`: `family_standing`, `faction_choose`, `faction_get`, `faction_change`; servers

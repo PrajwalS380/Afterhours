@@ -402,6 +402,8 @@ const SOC_MESSAGES: string[][] = [
   ["This truce offer is over.", "यह युद्धविराम प्रस्ताव ख़त्म हो चुका है।", "Yeh truce offer khatam ho chuka hai."],
   ["You've already made this choice.", "आप यह चुनाव पहले ही कर चुके हैं।", "Aap yeh choice pehle hi kar chuke hain."],
   ["You can change sides once a season.", "आप एक सीज़न में एक बार ही पक्ष बदल सकते हैं।", "Aap ek season mein ek baar hi side badal sakte hain."],
+  ["Your crew doesn't hold that clue.", "आपके क्रू के पास यह सुराग नहीं है।", "Aapke crew ke paas yeh clue nahi hai."],
+  ["Too many guesses. Try again later.", "बहुत ज़्यादा अंदाज़े। बाद में फिर कोशिश करें।", "Bahut zyada guesses. Baad mein phir try karein."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
