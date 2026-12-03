@@ -58,7 +58,25 @@ static func entry_text(e: Dictionary) -> String:
 		"extractions_together":
 			var c := int(d.get("count", 0))
 			return "First extraction together" if c == 1 else "%d extractions together" % c
+		"wins_together":   # TRU-004
+			var w := int(d.get("count", 0))
+			return "First win together" if w == 1 else "%d wins together" % w
 	return str(e.get("type", ""))
+
+
+## TRU-004 duo badge in words: "duo_wins_5" → "5 Wins", "duo_chemistry_50" → "50% Chemistry".
+static func duo_badge_text(id: String) -> String:
+	var parts := id.trim_prefix("duo_").split("_", false)
+	if parts.size() < 2:
+		return id
+	var n := parts[parts.size() - 1]
+	var kind := "_".join(parts.slice(0, parts.size() - 1))
+	match kind:
+		"chemistry": return "%s%% Chemistry" % n
+		"matches": return "%s Matches" % n
+		"extractions": return "First Extraction" if n == "1" else "%s Extractions" % n
+		"wins": return "First Win" if n == "1" else "%s Wins" % n
+	return "%s %s" % [n, kind.capitalize()]
 
 
 ## "#2 of 6 · you got out, they didn't · 2 revives each"
@@ -77,6 +95,15 @@ func _render() -> void:
 		int(chem.get("matches", 0)), int(chem.get("extractions", 0))], 22, UiKit.NEON))
 	if int(book.get("since", 0)) > 0:
 		_body.add_child(UiKit.label("Connected since " + _day(int(book.since)), 17, UiKit.MUTED))
+	var duo: Array = book.get("badges", []) if typeof(book.get("badges")) == TYPE_ARRAY else []
+	if not duo.is_empty():   # TRU-004 AC3/AC4: cosmetic, and only the two of you see this page
+		_body.add_child(UiKit.section("Duo badges"))
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", 8)
+		row.add_theme_constant_override("v_separation", 8)
+		for b in duo:
+			row.add_child(UiKit.label("★ " + duo_badge_text(str(b)), 18, UiKit.CYAN))
+		_body.add_child(row)
 	_body.add_child(UiKit.section("Moments"))
 	var entries: Array = book.get("entries", [])
 	if entries.is_empty():

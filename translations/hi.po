@@ -314,6 +314,9 @@ msgstr "मेरा डेटा डाउनलोड करें"
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr "बटन खिसकाने के लिए खींचें · आकार और पारदर्शिता के लिए टैप करें"
 
+msgid "Duo badges"
+msgstr ""
+
 msgid "ELIMINATED — back in %d"
 msgstr "बाहर — %d में वापस"
 
