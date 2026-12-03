@@ -373,6 +373,9 @@ const SOC_MESSAGES: string[][] = [
   ["That isn't one of your powers.", "यह आपकी शक्तियों में नहीं है।", "Yeh aapki powers mein nahi hai."],
   ["That's outside the allowed range.", "यह अनुमत सीमा से बाहर है।", "Yeh allowed range se bahar hai."],
   ["Your crew doesn't hold the rebuild rights here.", "इस जगह को दोबारा बनाने का हक़ आपके क्रू के पास नहीं है।", "Is jagah ko dobara banane ka haq aapke crew ke paas nahi hai."],
+  ["That task isn't allowed.", "यह काम अनुमत नहीं है।", "Yeh kaam allowed nahi hai."],
+  ["That plan isn't yours to see.", "यह योजना आपके देखने के लिए नहीं है।", "Yeh plan aapke dekhne ke liye nahi hai."],
+  ["Your handler has enough from you this week.", "आपके हैंडलर को इस हफ़्ते आपसे काफ़ी मिल चुका है।", "Aapke handler ko is hafte aapse kaafi mil chuka hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

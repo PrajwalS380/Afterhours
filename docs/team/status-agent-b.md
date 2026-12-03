@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-065 Handlers, information items and traces (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/insider.ts`: `insider_offer` and `leak_used` (servers only), `insider_optout`, `insider_offers`,
+    `insider_answer`, `info_create`, `plan_variant_get`, `info_copy`, `plan_variant_owner`, `trust_score`, and
+    `insider_audit` (admins).
+- **ACs:**
+  - AC1: at most 1 offer a week; none for players who opted out, have no crew or are alone in a crew. Offers expire
+    after 7 days and only the target sees them. "Tell crew" makes a double agent: the crew log shows the approach.
+  - AC2: a copy leaves a trace with a seeded 15–40 % chance. The trace is a crew-only World event with an id the
+    crew can use as evidence (DR-066). The Insider is never told.
+  - AC3: 3 leaks per Insider per week.
+  - AC4: every member's copy of a plan has a different time; there is no marker field. When a handler uses a leak,
+    the crew sees the leaked detail and officers can match it to a member (only for details that really leaked).
+  - AC5: only 4 game tasks are allowed; anything touching dating, Slow Reveal, partners or private chats is refused
+    and logged.
+  - AC6: `insider_audit` shows every offer, answer, copy, trace and leak.
+  - Trust score (days in crew + shared heists − flags); under 30 hides exits and codes.
+- **Tests:** `server/test/world_insider.test.js` (9).
+- **Decision:** D-1001 (Recommended).
+
 ## 2026-12-03 — DR-068 Event calendar, district states and rebuild rights (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/world/calendar.ts`: `calendar_get`, and `calendar_pause` (admins).
