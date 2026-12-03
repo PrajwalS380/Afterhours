@@ -387,6 +387,14 @@ msgstr ""
 msgid "Delete my account"
 msgstr ""
 
+#: game/ui/social/mod_tools_screen.gd
+msgid "Delete this account"
+msgstr ""
+
+#: game/ui/social/mod_tools_screen.gd
+msgid "Deletion request from the web page"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Dev build  "
 msgstr ""
@@ -465,6 +473,10 @@ msgstr ""
 
 #: game/ui/social/store_screen.gd
 msgid "Featured today"
+msgstr ""
+
+#: game/ui/social/mod_tools_screen.gd
+msgid "Fill in the username and reason, and type DELETE."
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -795,6 +807,10 @@ msgstr ""
 msgid "On a date with %s"
 msgstr ""
 
+#: game/ui/social/mod_tools_screen.gd
+msgid "Only after you replied from the same email and the sender confirmed. This deletes the account for good, with the same clean-up as deleting it in the app."
+msgstr ""
+
 #: game/ui/social/after_match_screen.gd
 msgid "Only real players are shown — bots aren't."
 msgstr ""
@@ -937,6 +953,10 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Ready-made looks"
+msgstr ""
+
+#: game/ui/social/mod_tools_screen.gd
+msgid "Reason, e.g. email request of 3 Dec, confirmed"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1183,12 +1203,20 @@ msgstr ""
 msgid "Tutorial done"
 msgstr ""
 
+#: game/ui/social/mod_tools_screen.gd
+msgid "Type DELETE"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Type DELETE (in capitals) to confirm."
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
+msgstr ""
+
+#: game/ui/social/mod_tools_screen.gd
+msgid "Username"
 msgstr ""
 
 #: game/ui/combat_hud.gd

@@ -3,5 +3,14 @@
 #   in CI/local: :80 → plain HTTP, no certificate
 {$AH_SITE_ADDRESS} {
 	encode gzip
-	reverse_proxy nakama:7350
+	# ACC-009 AC3: the web page the Play Store listing links to for account deletion (no sign-in needed).
+	handle /delete-account {
+		root * /srv/site
+		rewrite * /delete-account.html
+		templates
+		file_server
+	}
+	handle {
+		reverse_proxy nakama:7350
+	}
 }

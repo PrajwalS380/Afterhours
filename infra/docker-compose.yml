@@ -100,8 +100,11 @@ services:
         condition: service_healthy
     environment:
       AH_SITE_ADDRESS: ${AH_SITE_ADDRESS:?set AH_SITE_ADDRESS}
+      AH_DELETION_CONTACT: ${AH_DELETION_CONTACT:-}   # ACC-009: support email shown on /delete-account; not secret
+      AH_DELETION_DAYS: ${AH_DELETION_DAYS:-7}        # days we promise for email deletion requests (D-1028)
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/site:/srv/site:ro
       - caddy_data:/data
       - caddy_config:/config
     ports:
