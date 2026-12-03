@@ -531,6 +531,10 @@ msgstr ""
 msgid "Invite to crew"
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "Invite to party"
+msgstr ""
+
 #: game/ui/social/dates_screen.gd
 msgid "Invites"
 msgstr ""
@@ -841,6 +845,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd game/ui/social/party_screen.gd
 msgid "Party"
+msgstr ""
+
+#: game/ui/social/afterparty_screen.gd game/ui/social/crew_screen.gd
+msgid "Party invite sent."
 msgstr ""
 
 #: game/scenes/boot/boot.gd game/ui/social/connections_screen.gd

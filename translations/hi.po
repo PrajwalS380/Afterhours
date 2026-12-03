@@ -401,6 +401,9 @@ msgstr "किसी को इनवाइट करें"
 msgid "Invite to crew"
 msgstr "क्रू में इनवाइट करें"
 
+msgid "Invite to party"
+msgstr ""
+
 msgid "Invites"
 msgstr "इनवाइट"
 
@@ -634,6 +637,9 @@ msgstr "खेलें"
 
 msgid "Party"
 msgstr "पार्टी"
+
+msgid "Party invite sent."
+msgstr ""
 
 msgid "People"
 msgstr "लोग"

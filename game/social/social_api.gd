@@ -269,8 +269,9 @@ func party_get() -> Dictionary:
 	return await _rpc("party_get")
 
 
-func party_invite(target: String) -> Dictionary:
-	return await _rpc("party_invite", {"target": target})
+## `match_id`: inviting someone from the same Afterparty room (MM-004).
+func party_invite(target: String, match_id := "") -> Dictionary:
+	return await _rpc("party_invite", {"target": target} if match_id == "" else {"target": target, "match_id": match_id})
 
 
 func party_accept(invite_id: String) -> Dictionary:
