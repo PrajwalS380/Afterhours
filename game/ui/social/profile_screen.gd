@@ -75,6 +75,11 @@ func _build() -> void:
 		h.api = api
 		add_child(h)
 		h.closed.connect(h.queue_free)))
+	name_row.add_child(UiKit.button("Achievements", 20, func() -> void:
+		var ach := AchievementsScreen.new()
+		ach.api = api
+		add_child(ach)
+		ach.closed.connect(ach.queue_free)))
 	var last_case := str(Settings.get_value("profile", "last_case"))
 	if last_case != "":   # SYS-M5: the board of my latest Clue Hunt case
 		name_row.add_child(UiKit.button("Evidence board", 20, func() -> void:

@@ -35,6 +35,9 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
+msgid "%d of %d unlocked"
+msgstr ""
+
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
@@ -85,6 +88,9 @@ msgstr "स्वीकार करें"
 
 msgid "Account notices"
 msgstr "अकाउंट सूचनाएँ"
+
+msgid "Achievements"
+msgstr ""
 
 msgid "Adults only"
 msgstr "सिर्फ़ वयस्क"
@@ -892,6 +898,12 @@ msgstr "ट्यूटोरियल पूरा"
 
 msgid "Type DELETE (in capitals) to confirm."
 msgstr "पक्का करने के लिए DELETE (बड़े अक्षरों में) लिखें।"
+
+msgid "Unlocked"
+msgstr ""
+
+msgid "Unlocked %s"
+msgstr ""
 
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
 msgstr "30 खिलाड़ियों तक। नाम चुनें (3–20 अक्षर या अंक) और लोग कैसे जुड़ेंगे।"

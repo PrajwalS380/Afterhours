@@ -504,6 +504,11 @@ func board_vote(case_id: String, proposal_id: String, yes: bool) -> Dictionary:
 	return await _rpc("board_vote", {"case_id": case_id, "proposal_id": proposal_id, "yes": yes})
 
 
+## PRG-004: every achievement with my progress (server counts only verified match numbers).
+func achievements_get() -> Dictionary:
+	return await _rpc("achievements_get")
+
+
 func leaderboard_get() -> Dictionary:
 	return await _rpc("leaderboard_get")
 

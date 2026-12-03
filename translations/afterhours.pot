@@ -43,6 +43,10 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
+#: game/ui/social/achievements_screen.gd
+msgid "%d of %d unlocked"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
@@ -109,6 +113,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Account notices"
+msgstr ""
+
+#: game/ui/social/achievements_screen.gd game/ui/social/profile_screen.gd
+msgid "Achievements"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -603,7 +611,7 @@ msgstr ""
 msgid "Load earlier messages"
 msgstr ""
 
-#: game/ui/social/account_screen.gd game/ui/social/after_match_screen.gd game/ui/social/challenges_screen.gd
+#: game/ui/social/account_screen.gd game/ui/social/achievements_screen.gd game/ui/social/after_match_screen.gd
 msgid "Loading…"
 msgstr ""
 
@@ -1185,6 +1193,14 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Type DELETE (in capitals) to confirm."
+msgstr ""
+
+#: game/ui/social/achievements_screen.gd
+msgid "Unlocked"
+msgstr ""
+
+#: game/ui/social/achievements_screen.gd
+msgid "Unlocked %s"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
