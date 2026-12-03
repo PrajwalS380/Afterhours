@@ -386,6 +386,13 @@ const SOC_MESSAGES: string[][] = [
   ["That cell is full.", "यह सेल भर चुका है।", "Yeh cell bhar chuka hai."],
   ["Only the Cell Leader can do that.", "यह सिर्फ़ सेल लीडर कर सकता है।", "Yeh sirf Cell Leader kar sakta hai."],
   ["Bring evidence from an operation you were part of.", "किसी ऐसे ऑपरेशन का सबूत लाएँ जिसमें आप शामिल थे।", "Kisi aise operation ka saboot laayein jismein aap shaamil the."],
+  ["A League crew needs 3 to 8 players.", "लीग क्रू में 3 से 8 खिलाड़ी चाहिए।", "League crew mein 3 se 8 players chahiye."],
+  ["Every player must be verified for this league.", "इस लीग के लिए हर खिलाड़ी का सत्यापन ज़रूरी है।", "Is league ke liye har player ka verification zaroori hai."],
+  ["Entries for this season are closed.", "इस सीज़न की एंट्री बंद हो चुकी है।", "Is season ki entry band ho chuki hai."],
+  ["Your crew is already in this season.", "आपका क्रू पहले से इस सीज़न में है।", "Aapka crew pehle se is season mein hai."],
+  ["The League roster is locked.", "लीग रोस्टर लॉक हो चुका है।", "League roster lock ho chuka hai."],
+  ["That crew isn't in the League this season.", "यह क्रू इस सीज़न लीग में नहीं है।", "Yeh crew is season League mein nahi hai."],
+  ["Slots close on the qualifier cutoff.", "स्लॉट क्वालिफ़ायर की आख़िरी तारीख़ पर बंद होते हैं।", "Slots qualifier cutoff par band hote hain."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

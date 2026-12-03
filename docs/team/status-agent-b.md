@@ -13,6 +13,24 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-086 League ladders, ratings and qualifiers (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/social/league.ts`: `league_season`, `league_register`, `league_roster_change`, `league_ladder`,
+    `league_rating`, `league_city`, `league_slots`; servers only: `league_world_result`, `league_match_result`,
+    `league_ping`, `league_qualifier_result`, `league_slots_close` (also admins); admins: `league_student_verify`.
+- **ACs:**
+  - AC1: League data is its own collection; a test snapshots every non-League object before and after League calls.
+  - AC2: Elo (K 32) is deterministic, with fixed test vectors; repeat match ids are ignored.
+  - AC3: 2 slots per World plus 8 open-qualifier slots, one per crew, decided once at the cutoff.
+  - AC4: every League player must be a confirmed adult; college also needs a student check.
+  - AC5: **cost flag:** student verification may cost (email sending or ID checks). Only a manual staff check is
+    built; the method is **D-1005 (Open)** for the owner.
+  - Edge cases: roster lock (2 changes in 14 days); region from regional-server ping history, not a setting.
+- **Tests:** `server/test/social_league.test.js` (8).
+- **Decisions:** D-1004 (Recommended), D-1005 (Open, owner).
+- **For the Lead:** DR-085/087 match servers should call `league_match_result` and `league_ping`; World systems (wars,
+  sieges, heists, Case Files) should call `league_world_result` with a unique ref.
+
 ## 2026-12-03 — DR-080 Syndicate ranks, cells, influence and the Board (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/world/syndicate.ts`: `syndicate_apply`, `syndicate_me`, `syndicate_cell_create`, `syndicate_cell_join`,
