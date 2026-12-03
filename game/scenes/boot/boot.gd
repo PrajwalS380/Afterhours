@@ -17,6 +17,7 @@ var _error_label: Label
 var _last_back_ms := -10000
 var _me_button: Button
 var _people_button: Button
+var _phone_button: Button
 var _party_button: Button
 var _store_button: Button
 var _alerts_button: Button
@@ -192,6 +193,14 @@ func _build_ui() -> void:
 	_party_button.pressed.connect(open_party)
 	top.add_child(_party_button)
 	top.add_child(_people_button)
+	_phone_button = Button.new()   # PHN-001: the in-game phone
+	_phone_button.text = UiKit.t("Phone")
+	_phone_button.custom_minimum_size = Vector2(130, 60)
+	_phone_button.add_theme_font_size_override("font_size", 20)
+	_phone_button.add_theme_color_override("font_color", UiKit.CYAN)
+	_phone_button.disabled = true
+	_phone_button.pressed.connect(open_phone)
+	top.add_child(_phone_button)
 	var look_button := Button.new()
 	look_button.text = UiKit.t("Look")
 	look_button.custom_minimum_size = Vector2(120, 60)
@@ -307,6 +316,7 @@ func _set_me(name: String) -> void:
 	_me_button.text = (name + (" · Lv %d" % _level if _level > 0 else "")) if _username != "" else "Offline · profile needs the server"
 	_me_button.disabled = _username == ""
 	_people_button.disabled = _username == ""
+	_phone_button.disabled = _username == ""
 	_alerts_button.disabled = _username == ""
 	_party_button.disabled = _username == ""
 	_store_button.disabled = _username == ""
@@ -503,6 +513,14 @@ func open_party() -> PartyScreen:
 		_close_page()
 		await _on_online_pressed(true))
 	return screen
+
+
+func open_phone() -> PhoneShell:
+	var phone := PhoneShell.new()
+	phone.api = api
+	_show_page(phone)
+	phone.closed.connect(_close_page)
+	return phone
 
 
 func _open_people() -> void:

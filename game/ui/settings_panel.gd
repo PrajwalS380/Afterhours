@@ -127,6 +127,14 @@ func _ready() -> void:
 	sounds.toggled.connect(func(on: bool) -> void: Settings.set_value("audio", "sound_indicators", on))
 	box.add_child(sounds)
 
+	if touch and BackendService.status == BackendService.Status.CONNECTED:
+		var phone := Button.new()   # PHN-001: in a match the phone is read only
+		phone.text = UiKit.t("Phone (read only in a match)")
+		phone.custom_minimum_size = Vector2(0, 64)
+		phone.add_theme_font_size_override("font_size", 20)
+		phone.pressed.connect(open_phone)
+		box.add_child(phone)
+
 	if touch:
 		var customize := Button.new()
 		customize.text = UiKit.t("Customize buttons (move, size, opacity, 3 layouts)")
@@ -197,6 +205,14 @@ func _ready() -> void:
 
 
 ## Hides this panel and opens the button layout editor over the live controls; comes back when it closes.
+func open_phone() -> PhoneShell:
+	var phone := PhoneShell.new()
+	phone.in_match = true
+	add_child(phone)
+	phone.closed.connect(phone.queue_free)
+	return phone
+
+
 func open_hud_editor() -> HudEditor:
 	var editor := HudEditor.new()
 	editor.setup(touch)
