@@ -1,6 +1,6 @@
 class_name ProfileScreen
 extends Control
-## Your profile and privacy (PRO-001, PRO-002 vibe tags, PRO-005, PRO-007) and account deletion (ACC-009).
+## Your profile and privacy (PRO-001, PRO-002 bio and vibe tags, PRO-005, PRO-007) and account deletion (ACC-009).
 ## Everything saves at once. Only Stage 2-safe fields: no real name, photo, age or city (those come with the
 ## reveal rules, Stage 3). Emits `closed`, or `account_deleted` after a deletion.
 
@@ -21,6 +21,9 @@ var profile := {}
 var _body: VBoxContainer
 var _message: Label
 var _vibe_buttons := {}
+const BIO_MAX := 150                 ## PRO-002 AC1 (the server checks too)
+var _bio: LineEdit
+var _bio_count: Label
 var _delete_input: LineEdit
 
 
@@ -84,6 +87,23 @@ func _build() -> void:
 			add_child(eb)
 			eb.closed.connect(eb.queue_free)))
 	_body.add_child(name_card)
+
+	_body.add_child(UiKit.section("My bio"))   # PRO-002: 150 characters; the server filters it
+	var bio_row := HBoxContainer.new()
+	bio_row.add_theme_constant_override("separation", 8)
+	_bio = LineEdit.new()
+	_bio.max_length = BIO_MAX
+	_bio.text = str(profile.get("bio", ""))
+	_bio.placeholder_text = UiKit.t("A line about you. No phone numbers, links or handles.")
+	_bio.custom_minimum_size = Vector2(0, 56)
+	_bio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bio.add_theme_font_size_override("font_size", 19)
+	bio_row.add_child(_bio)
+	_bio_count = UiKit.label(bio_counter(_bio.text), 16, UiKit.MUTED)
+	_bio.text_changed.connect(func(t: String) -> void: _bio_count.text = bio_counter(t))
+	bio_row.add_child(_bio_count)
+	bio_row.add_child(UiKit.button("Save", 19, func() -> void: await save_bio(_bio.text)))
+	_body.add_child(bio_row)
 
 	_body.add_child(UiKit.section("My vibe (up to 3)"))
 	var vibes := HBoxContainer.new()
@@ -208,6 +228,23 @@ func set_dnd(fields: Dictionary) -> void:
 func set_privacy(key: String, value: String) -> void:
 	var r: Dictionary = await api.privacy_set({key: value})
 	UiKit.set_message(_message, "Saved." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
+
+
+## "42 / 150"
+static func bio_counter(text: String) -> String:
+	return "%d / %d" % [text.length(), BIO_MAX]
+
+
+## PRO-002: the server refuses contact details and anything its filter flags, and limits edits per day (AC4).
+func save_bio(text: String) -> void:
+	var bio := " ".join(text.strip_edges().split(" ", false))
+	if bio.length() > BIO_MAX:
+		UiKit.set_message(_message, "Keep your bio to 150 characters.", UiKit.WARN)
+		return
+	var r: Dictionary = await api.profile_update({"bio": bio})
+	if r.ok:
+		profile["bio"] = bio
+	UiKit.set_message(_message, ("Bio saved." if bio != "" else "Bio removed.") if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
 
 
 func _save_vibes() -> void:

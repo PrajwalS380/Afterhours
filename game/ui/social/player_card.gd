@@ -64,6 +64,10 @@ func _build() -> void:
 	if str(profile.get("joined", "")) != "":
 		facts.append("Joined %s" % profile.joined)
 	col.add_child(UiKit.label(" · ".join(facts), 18, UiKit.MUTED))
+	if str(profile.get("bio", "")) != "":   # PRO-002 AC3
+		var bio := UiKit.label(str(profile.bio), 19, UiKit.TEXT)
+		bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(bio)
 	var vibes: Array = profile.get("vibe", [])
 	if not vibes.is_empty():
 		col.add_child(UiKit.label("Vibe: " + ", ".join(vibes.map(func(v: String) -> String: return v.capitalize())), 19, UiKit.TEXT))

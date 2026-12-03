@@ -75,6 +75,10 @@ msgstr ""
 msgid "+%d coins. Come back tomorrow for more."
 msgstr ""
 
+#: game/ui/social/profile_screen.gd
+msgid "A line about you. No phone numbers, links or handles."
+msgstr ""
+
 #: game/scenes/boot/lobby_backdrop.gd
 msgid "AFTERHOURS"
 msgstr ""
@@ -563,6 +567,10 @@ msgstr ""
 msgid "Keep restriction"
 msgstr ""
 
+#: game/ui/social/profile_screen.gd
+msgid "Keep your bio to 150 characters."
+msgstr ""
+
 #: game/scenes/look_test/look_test.gd
 msgid "LOOK TEST · %s · driving %d / %d m · %d FPS"
 msgstr ""
@@ -677,6 +685,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "More"
+msgstr ""
+
+#: game/ui/social/profile_screen.gd
+msgid "My bio"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -987,7 +999,7 @@ msgstr ""
 msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
 msgstr ""
 
-#: game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
+#: game/ui/social/profile_screen.gd game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
 msgid "Save"
 msgstr ""
 
