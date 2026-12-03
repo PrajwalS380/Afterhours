@@ -90,7 +90,20 @@ static func match_text(m: Dictionary) -> String:
 	var ex: Dictionary = m.get("extracted", {}) if typeof(m.get("extracted")) == TYPE_DICTIONARY else {}
 	var out := "both got out" if ex.get("me", false) and ex.get("them", false) else \
 		"you got out" if ex.get("me", false) else "they got out" if ex.get("them", false) else "neither got out"
-	return "#%d of %d · %s" % [int(m.get("placement", 0)), int(m.get("teams", 6)), out]
+	var line := "#%d of %d · %s" % [int(m.get("placement", 0)), int(m.get("teams", 6)), out]
+	var h := highlight_text(str(m.get("highlight", "")))
+	return line + ("  ·  " + h if h != "" else "")
+
+
+## PRO-006: the server's highlight for a shared match, in words.
+static func highlight_text(h: String) -> String:
+	match h:
+		"won": return "★ Won it together"
+		"extracted_together": return "★ Got out together"
+		"revived_each_other": return "★ Picked each other up"
+		"extracted": return "One of you got out"
+		"fought_together": return "Fought side by side"
+	return ""
 
 
 func _render() -> void:
