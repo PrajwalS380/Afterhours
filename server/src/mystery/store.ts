@@ -23,22 +23,28 @@ function mysWorldOk(worldId: string): boolean {
 
 // Verdicts of the strict filter per sentence, remembered (B-39: checking whole texts took ~20 ms per case; case texts
 // are built from a few template sentences, so most are seen before). Pure: the word lists only change with a deploy.
-let mysSafeMemo: { [text: string]: boolean } = {};
+// Created on first use, never at load: Nakama freezes every object that exists when the module finishes loading, and
+// writing into a frozen memo threw "object is not extensible" — which broke building every case on the real server (L-5).
+let mysSafeMemo: { [text: string]: boolean } | null = null;
 let mysSafeMemoSize = 0;
 
 function mysSentenceSafe(text: string): boolean {
-  const known = mysSafeMemo[text];
+  const known = mysSafeMemo !== null ? mysSafeMemo[text] : undefined;
   if (known !== undefined) {
     return known;
   }
   const r = safetyCheck(text, { shieldContacts: true, filter: "strict" });
   const ok = !(r.contactHidden || r.masked.length > 0 || r.review.length > 0 || r.text !== text);
-  if (mysSafeMemoSize >= 20000) {
-    mysSafeMemo = {};
-    mysSafeMemoSize = 0;
+  try {
+    if (mysSafeMemo === null || mysSafeMemoSize >= 20000) {
+      mysSafeMemo = {};
+      mysSafeMemoSize = 0;
+    }
+    mysSafeMemo[text] = ok;
+    mysSafeMemoSize++;
+  } catch (e) {
+    mysSafeMemo = null;                           // a memo we can't write is only slower, never wrong
   }
-  mysSafeMemo[text] = ok;
-  mysSafeMemoSize++;
   return ok;
 }
 
@@ -108,6 +114,7 @@ function mysCaseForMatch(nk: nkruntime.Nakama, matchId: string, templateId: stri
     throw new Error("bad match id");
   }
   const key = "m_" + matchId;
+  let last = "";
   for (let i = 0; i < 2; i++) {
     const got = nk.storageRead([{ collection: MYS_INDEX, key: key, userId: SYSTEM_USER }]);
     if (got.length > 0) {
@@ -116,13 +123,14 @@ function mysCaseForMatch(nk: nkruntime.Nakama, matchId: string, templateId: stri
     try {
       return mysCaseWrite(nk, null, key, "match", 0, mysHash(mysSalt(nk) + "|match|" + matchId), templateId, "clue_hunt").caseId;
     } catch (e) {
-      if (String((e as any).message || e).indexOf("flagged broken") >= 0) {
+      last = String((e as any).message || e);
+      if (last.indexOf("flagged broken") >= 0) {
         throw e;
       }
       // the same match was created at the same moment by another call: read it
     }
   }
-  throw new Error("case for match not created");
+  throw new Error("case for match not created: " + last.substring(0, 200));
 }
 
 function mysCaseWrite(nk: nkruntime.Nakama, logger: nkruntime.Logger | null, caseKey: string, worldId: string, caseNo: number,

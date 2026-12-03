@@ -22,8 +22,14 @@ class FakeApi:
 		board.rev += 1
 		return {"ok": true, "data": board.duplicate(true)}
 
+	var solo_result := {}                ## set: a solo player's proposal is the accusation (SYS-M5)
+
 	func board_propose(_c: String, answer: Dictionary) -> Dictionary:
 		calls.append(["propose", answer])
+		if not solo_result.is_empty():
+			var done: Dictionary = board.duplicate(true)
+			done["result"] = solo_result
+			return {"ok": true, "data": done}
 		board.proposal = {"id": "pr1", "by": {"username": "You"}, "answer": answer, "votes": {}}
 		return {"ok": true, "data": board.duplicate(true)}
 
@@ -114,4 +120,19 @@ func test_closed_case_is_read_only() -> void:
 	assert_true(texts.has("Who: Meena"), str(texts))
 	assert_true(texts.has("A torn ticket"))
 	assert_false(s._side.get_children().any(func(n): return n is Button and n.text == "Propose accusation"))
+	s.queue_free()
+
+
+func test_solo_proposal_shows_the_accusation_result() -> void:
+	var got := await _open()
+	var s: EvidenceBoardScreen = got[0]
+	var api: FakeApi = got[1]
+	s.picks = {"WHO": "s1", "WHERE": "p1"}
+	api.solo_result = {"status": "open", "right": 1, "of": 2, "wait_for_match": true}
+	await s.propose()
+	assert_true(s._message.text.contains("1 of 2 right"), "solo: the proposal was the accusation (L-5)")
+	assert_true(s._message.text.contains("another Clue Hunt"))
+	api.solo_result = {"status": "closed", "of": 2}
+	await s.propose()
+	assert_true(s._message.text.contains("Out of tries"))
 	s.queue_free()

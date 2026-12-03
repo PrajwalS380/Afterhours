@@ -626,6 +626,9 @@ msgstr "वैकल्पिक — इन्हें बाद में ब�
 msgid "Our reply: "
 msgstr "हमारा जवाब: "
 
+msgid "Out of tries. The answer is on the board now."
+msgstr ""
+
 msgid "Owned ✓"
 msgstr "आपके पास है ✓"
 
@@ -667,6 +670,9 @@ msgstr ""
 
 msgid "Play LAST CALL vs bots"
 msgstr "बॉट्स के ख़िलाफ़ LAST CALL खेलें"
+
+msgid "Play another Clue Hunt before the next try."
+msgstr ""
 
 msgid "Player"
 msgstr "खिलाड़ी"
