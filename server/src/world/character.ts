@@ -29,8 +29,12 @@ function rpcCharacterCreate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
   const me = socMe(ctx, nk);
   socRequireReady(nk, me);
   const worldId = String(parseJson(payload).world_id || "");
-  if (!wldRecord(nk, worldId)) {
+  const w = wldRecord(nk, worldId);
+  if (!w) {
     throw socError("No such World.", 5);
+  }
+  if (w.legend) {
+    throw socError(LEGEND_READ_ONLY, 9);           // DR-048: no new characters in a Legend World
   }
   const now = socNow();
   const app = socAppearanceRead(nk, me);
@@ -97,6 +101,10 @@ function rpcCharacterSettingsSet(ctx: nkruntime.Context, logger: nkruntime.Logge
 function socCharEdit(nk: nkruntime.Nakama, userId: string, worldId: string, edit: (v: { [key: string]: any }) => void): void {
   if (!wldChar(nk, userId, worldId)) {
     throw socError("You don't have a character in this World.", 5);
+  }
+  const w = wldRecord(nk, worldId);
+  if (w && w.legend) {
+    throw socError(LEGEND_READ_ONLY, 9);           // DR-048 AC2: Legend characters are kept as they were
   }
   socUpdate(nk, [{ collection: WORLD_CHARS, userId: userId, key: worldId, edit: edit }]);
 }

@@ -416,6 +416,9 @@ const SOC_MESSAGES: string[][] = [
   ["The vote isn't open.", "वोटिंग खुली नहीं है।", "Voting khuli nahi hai."],
   ["You can vote with Trust Level 2 and 30 days in this World.", "ट्रस्ट लेवल 2 और इस वर्ल्ड में 30 दिन होने पर आप वोट कर सकते हैं।", "Trust Level 2 aur is World mein 30 din hone par aap vote kar sakte hain."],
   ["The Final Night isn't over yet.", "आख़िरी रात अभी ख़त्म नहीं हुई है।", "Final Night abhi khatam nahi hui hai."],
+  ["This is a Legend World now. It can be visited, not changed.", "यह अब एक लीजेंड वर्ल्ड है। यहाँ घूम सकते हैं, बदल नहीं सकते।", "Yeh ab Legend World hai. Ghoom sakte ho, badal nahi sakte."],
+  ["The World's ending isn't decided yet.", "वर्ल्ड का अंत अभी तय नहीं हुआ है।", "World ka ending abhi decide nahi hua hai."],
+  ["This World isn't a Legend World.", "यह वर्ल्ड लीजेंड वर्ल्ड नहीं है।", "Yeh World Legend World nahi hai."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],

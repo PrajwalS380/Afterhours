@@ -64,6 +64,9 @@ function wldAppend(nk: nkruntime.Nakama, worldId: string, events: { type: string
       throw socError("No such World.", 5);
     }
     const w = socPlain(got[0].value);
+    if (w.legend) {
+      throw socError(LEGEND_READ_ONLY, 9);         // DR-048: a Legend World's gameplay state never changes
+    }
     const first = Number(w.seq || 0) + 1;
     w.seq = first + events.length - 1;
     const writes: nkruntime.StorageWriteRequest[] = [{ collection: WORLDS, key: worldId, userId: SYSTEM_USER, value: w,
@@ -211,6 +214,10 @@ function wldFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, req: { [ke
     logger.warn("match_result: unknown world");
     return;
   }
+  if (w.legend) {
+    logger.warn("match_result: a Legend World is read-only");   // DR-048 AC2
+    return;
+  }
   const at = Number(b.at) > 0 && Number(b.at) <= now ? Number(b.at) : now;   // the night it belongs to (edge case)
   const by = String(req.match_id || "");
   const idOk = function (x: any) { return /^[A-Za-z0-9_-]{1,64}$/.test(String(x)); };
@@ -256,8 +263,12 @@ function rpcWorldTick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     throw socError("Servers only.", 7);
   }
   const worldId = String(parseJson(payload).world_id || "");
-  if (!wldRecord(nk, worldId)) {
+  const tw = wldRecord(nk, worldId);
+  if (!tw) {
     throw socError("No such World.", 5);
+  }
+  if (tw.legend) {
+    return JSON.stringify({ ok: true, applied: 0, legend: true });   // DR-048: nothing runs in a Legend World
   }
   const now = socNow();
   const t0 = Date.now();
@@ -309,7 +320,7 @@ function rpcWorldGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
   }
   const out: { [key: string]: any } = {
     world: { world_id: w.worldId, name: w.name, phase: w.phase || "open", night: nightAt(w, socNow()).night, population: Number(w.population || 0),
-      frozen: w.frozen === true },
+      frozen: w.frozen === true, legend: w.legend ? true : false },
     districts: Object.keys(districts).sort().map(function (id) { return { district: id, owner: districts[id].owner, control: districts[id].control }; }),
     clues_held: held,                             // how many, never which clue or what it says
     my_crew: myCrew && crews[myCrew.id] ? { crew_id: myCrew.id, heat: crews[myCrew.id].heat, bank: crews[myCrew.id].bank } : null,

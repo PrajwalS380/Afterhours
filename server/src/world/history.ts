@@ -115,7 +115,12 @@ function rpcHistoryGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   if (!wldRecord(nk, worldId)) {
     throw socError("No such World.", 5);
   }
-  const h = historyRead(nk, worldId);
+  return JSON.stringify({ chapters: historyRender(nk, me, worldId, historyRead(nk, worldId).chapters || []) });
+}
+
+// Names, statues and couples are filled in at read time, so opt-ins, bans and deletions apply to old records too
+// (also used by Legend Worlds, DR-048).
+function historyRender(nk: nkruntime.Nakama, me: string, worldId: string, list: any[]): any[] {
   const crewNow = function (id: string, then: string) {
     const c = socCrew(nk, id);
     return c && c.name !== then ? c.name : undefined;   // edge case: renamed later
@@ -123,7 +128,7 @@ function rpcHistoryGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   const person = function (id: string): string | null {
     return historyHidden(nk, id) || isBlocked(nk, me, id) ? null : String(socRead(nk, id, "profile").username);
   };
-  const chapters = (h.chapters || []).map(function (c: any) {
+  return list.map(function (c: any) {
     const statue = (c.solver.members || []).filter(function (id: string) {
       return socRead(nk, id, "history").statue === true;   // AC2: only members who opted in
     }).map(function (id: string) {
@@ -150,7 +155,6 @@ function rpcHistoryGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
         statue: statue, street: { name: c.solver.street.name, district: c.solver.street.district } } : null,
       fame: fame, couples: couples, recap: c.recap };
   });
-  return JSON.stringify({ chapters: chapters });
 }
 
 function rpcHistoryOptin(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
