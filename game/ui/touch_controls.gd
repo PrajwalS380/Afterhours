@@ -199,7 +199,7 @@ func button_at(pos: Vector2, include_hidden: bool) -> String:
 	for id in layout:
 		if hidden_buttons.has(id) and not include_hidden:
 			continue
-		var centre: Vector2 = layout[id][0] * _screen()
+		var centre: Vector2 = _place(layout[id][0])
 		var r := _button_radius(id)
 		if pos.distance_to(centre) <= r and r < best_r:
 			best = id
@@ -219,6 +219,11 @@ func _screen() -> Vector2:
 	return get_viewport_rect().size
 
 
+## UX-005 AC3: buttons keep clear of notches and rounded corners.
+func _place(n: Vector2) -> Vector2:
+	return SafeArea.place(n, _screen(), SafeArea.current(_screen()))
+
+
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	for id in layout:
@@ -227,7 +232,7 @@ func _draw() -> void:
 			if not edit_mode:
 				continue
 			a *= 0.5   # contextual: only shows up in play when usable
-		var centre: Vector2 = layout[id][0] * _screen()
+		var centre: Vector2 = _place(layout[id][0])
 		var r := _button_radius(id)
 		var held := is_held(id)
 		draw_circle(centre, r, Color(1, 1, 1, (0.28 if held else 0.14) * a))
