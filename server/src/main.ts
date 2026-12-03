@@ -528,6 +528,20 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("syndicate_board", rpcSyndicateBoard);
   initializer.registerRpc("syndicate_boss_consent", rpcSyndicateBossConsent);
   initializer.registerRpc("syndicate_audit", rpcSyndicateAudit);
+  // DR-086: the League of Worlds (social/league.ts)
+  initializer.registerRpc("league_season", rpcLeagueSeason);
+  initializer.registerRpc("league_register", rpcLeagueRegister);
+  initializer.registerRpc("league_roster_change", rpcLeagueRosterChange);
+  initializer.registerRpc("league_world_result", rpcLeagueWorldResult);
+  initializer.registerRpc("league_ladder", rpcLeagueLadder);
+  initializer.registerRpc("league_match_result", rpcLeagueMatchResult);
+  initializer.registerRpc("league_rating", rpcLeagueRating);
+  initializer.registerRpc("league_ping", rpcLeaguePing);
+  initializer.registerRpc("league_city", rpcLeagueCity);
+  initializer.registerRpc("league_qualifier_result", rpcLeagueQualifierResult);
+  initializer.registerRpc("league_slots_close", rpcLeagueSlotsClose);
+  initializer.registerRpc("league_slots", rpcLeagueSlots);
+  initializer.registerRpc("league_student_verify", rpcLeagueStudentVerify);
   // ---- AGENT B BLOCK (end)
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
