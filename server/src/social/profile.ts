@@ -286,6 +286,7 @@ function socPublicProfile(userId: string, p: { [key: string]: any }): { [key: st
     level: Number(p.level || 1),
     joined: socFormatDay(Number(p.joinedAt || 0)),
     bio: String(p.bio || ""),
+    truce_breaker: p.truceBreaker && Number(p.truceBreaker.until) > socNow() ? { world_id: String(p.truceBreaker.world), fades: socFormatDay(Number(p.truceBreaker.until)) } : null,
     traitor_mark: p.traitorMark && Number(p.traitorMark.until) > socNow() ? { world_id: String(p.traitorMark.world), fades: socFormatDay(Number(p.traitorMark.until)) } : null,
     frame: String(p.frame || ""),
     badges: socIsArray(p.badges) ? p.badges : [],

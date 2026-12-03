@@ -13,6 +13,26 @@ Template:
 
 ---
 
+## 2026-12-03 — DR-038 Truces and difficulty scaling (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/truces.ts`: `truce_answer`, `truce_state`; servers only: `truce_open`, `truce_end`,
+    `truce_damage`. `truceAllied()` is the check for match servers.
+  - `server/src/world/difficulty.ts`: servers only: `difficulty_world`, `rift_progress`, `difficulty_get`.
+  - Profiles show `truce_breaker` while the mark lasts.
+- **ACs:**
+  - AC1: truces are per encounter and end when the squad is defeated or after 10 minutes.
+  - AC2: `truce_state` / `truceAllied()` give the match server the allied crews (friendly fire off between them).
+  - AC3: breaking is detected from server damage reports; the penalties are automatic and in one write
+    (crash-tested); a public World event logs it.
+  - AC4: `difficultyFor()` is pure, bounded and deterministic, with fixed test vectors and junk-input tests.
+  - AC5: stall rules are data (and remote config); reinforcements are a public event once a day.
+  - AC6: marks fade at the World season's end.
+  - Edge cases: up to 40 accidental damage is tolerated; only accepting crews are in a truce.
+- **Tests:** `server/test/world_truces.test.js` (5).
+- **Decision:** D-1007 (Recommended).
+- **For the Lead:** match servers should call `truce_open` when a squad engages 2+ crews, read `truce_state` for
+  friendly fire, report partner damage with `truce_damage`, and use `difficulty_get` for squad parameters (DR-039).
+
 ## 2026-12-03 — DR-089 Houses, dossiers and apprentices (₹0; built locally)
 - **Done** (PR #{n}):
   - `server/src/social/houses.ts`: `house_create`, `house_get`, `dossier_set`, `dossier_get`, `house_retire`,
