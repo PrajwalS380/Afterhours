@@ -423,6 +423,10 @@ msgstr ""
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr ""
 
+#: game/ui/social/memory_book_screen.gd
+msgid "Duo badges"
+msgstr ""
+
 #: game/scenes/practice/bot_practice.gd
 msgid "ELIMINATED — back in %d"
 msgstr ""
