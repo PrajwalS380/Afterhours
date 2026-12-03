@@ -438,6 +438,10 @@ const SOC_MESSAGES: string[][] = [
   ["Freeze both Worlds for the maintenance window first.", "मेंटेनेंस के लिए पहले दोनों वर्ल्ड फ़्रीज़ करें।", "Maintenance ke liye pehle dono World freeze karo."],
   ["Community cases aren't open yet.", "कम्युनिटी केस अभी शुरू नहीं हुए हैं।", "Community cases abhi open nahi hue hain."],
   ["You have 5 cases waiting for review already.", "आपके 5 केस पहले से रिव्यू के इंतज़ार में हैं।", "Aapke 5 cases pehle se review ka wait kar rahe hain."],
+  ["Regions need an approved capacity plan first.", "रीजन के लिए पहले मंज़ूर क्षमता योजना चाहिए।", "Regions ke liye pehle approved capacity plan chahiye."],
+  ["Travel to this region is paused while its servers are down.", "इस रीजन के सर्वर बंद हैं, इसलिए वहाँ जाना अभी रुका है।", "Is region ke servers down hain, isliye wahan jaana abhi ruka hai."],
+  ["You're already travelling.", "आप पहले से सफ़र में हैं।", "Aap pehle se travel kar rahe ho."],
+  ["You're already there.", "आप पहले से वहीं हैं।", "Aap pehle se wahin ho."],
   // SYS-M7: Case Files
   ["You've started a lot of cases. Try again later.", "आपने बहुत सारे केस शुरू किए हैं। बाद में फिर कोशिश करें।", "Aapne bahut saare case shuru kiye hain. Baad mein phir try karo."],
   ["Team up with one friend in a party first.", "पहले एक दोस्त के साथ पार्टी बनाएँ।", "Pehle ek dost ke saath party banao."],
