@@ -5,6 +5,7 @@ extends Control
 ## Ends with "Play LAST CALL vs bots" (the first bot match). Skippable. Emits `finished(play_now)`.
 
 signal finished(play_now: bool)
+signal step_started(id: String)        ## the scene sets up heal / revive / extract steps
 
 ## [instruction, check id]
 const STEPS := [
@@ -16,13 +17,24 @@ const STEPS := [
 	["Vault: run at the low wall on your left and tap JUMP", "vault"],
 	["Shoot a target down the lane: hold FIRE", "hit"],
 	["Reload: tap RELOAD (key R)", "reload"],
+	# SP-001 AC3: the survival basics, set up by the Training Range when each step starts (step_started).
+	["Heal: you took a hit. Tap BANDAGE (key 1) and keep still until it's done", "heal"],
+	["Your partner is down! Walk to them and hold REVIVE (key E)", "revive"],
+	["Extract: stand in the green ring for 3 seconds", "extract"],
 ]
+const EXTRACT_RADIUS := 2.5
+const EXTRACT_HOLD := 3.0
 
 var player: PlayerBody
 var step := 0
 var _start_pos := Vector3.ZERO
 var _start_yaw := 0.0
 var _hit := false
+var _healed := false
+var _revived := false
+var _extract_time := 0.0
+var partner: PlayerBody                ## the downed AI partner of the revive step (set by the scene)
+var extract_point := Vector3.INF       ## the ring of the extract step (set by the scene)
 var _vaulted := false
 var _card: PanelContainer
 var _title: Label
@@ -74,6 +86,18 @@ func attach(p: PlayerBody) -> void:
 	_start_yaw = p.rotation.y
 	if not p.shot_fired.is_connected(_on_shot):
 		p.shot_fired.connect(_on_shot)
+	if not p.healed.is_connected(_on_healed):
+		p.healed.connect(_on_healed)
+
+
+func _on_healed(_kind: String) -> void:
+	_healed = true
+
+
+## The scene hands over the downed partner; reviving them ticks the step.
+func set_partner(p: PlayerBody) -> void:
+	partner = p
+	p.revived.connect(func(_by: Node) -> void: _revived = true)
 
 
 func _on_shot(result: Dictionary) -> void:
@@ -86,6 +110,10 @@ func _process(_dt: float) -> void:
 		return
 	if player.is_mantling():
 		_vaulted = true
+	if extract_point != Vector3.INF and player.global_position.distance_to(extract_point) <= EXTRACT_RADIUS:
+		_extract_time += _dt
+	else:
+		_extract_time = 0.0
 	if is_done(STEPS[step][1]):
 		step += 1
 		Settings.set_value("profile", "tutorial_step", step)
@@ -105,6 +133,9 @@ func is_done(id: String) -> bool:
 		"reload":
 			var w := player.current_weapon()
 			return w != null and w.is_reloading()
+		"heal": return _healed
+		"revive": return _revived
+		"extract": return _extract_time >= EXTRACT_HOLD
 	return false
 
 
@@ -118,6 +149,7 @@ func _show() -> void:
 	_progress.text = UiKit.t("Step %d of %d") % [step + 1, STEPS.size()]
 	_title.text = UiKit.t("Tutorial")
 	_text.text = STEPS[step][0]
+	step_started.emit(str(STEPS[step][1]))
 
 
 ## ACC-007 AC4: from Settings: start again from step 1 in the Training Range.
