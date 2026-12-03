@@ -504,6 +504,10 @@ msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr ""
 
 #: game/ui/settings_panel.gd
+msgid "Invert gyro left/right"
+msgstr ""
+
+#: game/ui/settings_panel.gd
 msgid "Invert gyro up/down"
 msgstr ""
 
@@ -965,6 +969,10 @@ msgstr ""
 
 #: game/ui/social/report_dialog.gd
 msgid "Report %s"
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "Reset aim settings"
 msgstr ""
 
 #: game/ui/social/player_card.gd

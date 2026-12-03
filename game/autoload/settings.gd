@@ -13,6 +13,10 @@ const DEFAULTS := {
 	"controls": {
 		"look_sensitivity": 1.0, "ads_look_sensitivity": 0.7, "camera_view": "tpp",
 		"gyro_mode": "off", "gyro_sensitivity": 1.0, "gyro_ads_sensitivity": 1.0, "gyro_invert_y": false,
+		"gyro_invert_x": false,
+		## CBT-011/012: per-scope sensitivity while aiming through that optic (iron sights use the ADS values above)
+		"ads_sens_optic_reddot": 0.7, "ads_sens_optic_2x": 0.5, "ads_sens_optic_4x": 0.3,
+		"gyro_sens_optic_reddot": 1.0, "gyro_sens_optic_2x": 0.8, "gyro_sens_optic_4x": 0.6,
 		"haptics": true, "haptic_strength": 1.0,   ## UX-006
 	},
 }

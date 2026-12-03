@@ -53,13 +53,14 @@ func _on_touch_button(id: String) -> void:
 
 func _process(delta: float) -> void:
 	var aiming := body != null and body.is_ads
-	var sens := float(Settings.get_value("controls", "ads_look_sensitivity" if aiming else "look_sensitivity"))
+	var optic := current_optic(body)
+	var sens := clampf(float(Settings.get_value("controls", sens_key(aiming, optic, false))), MIN_SENS, MAX_SENS)
 	if touch:
 		var d := touch.consume_look()
 		var rad_per_px := deg_to_rad(DEG_PER_SCREEN) / maxf(get_viewport().get_visible_rect().size.y, 1.0)
 		yaw -= d.x * rad_per_px * sens
 		pitch -= d.y * rad_per_px * sens
-	_apply_gyro(delta, aiming)
+	_apply_gyro(delta, aiming, optic)
 	pitch = clampf(pitch, -PlayerBody.Tuning.MAX_PITCH, PlayerBody.Tuning.MAX_PITCH)
 	if rig:
 		var kick := Vector2.ZERO
@@ -69,21 +70,45 @@ func _process(delta: float) -> void:
 		rig.pitch = pitch + deg_to_rad(kick.x)
 
 
+const SCOPES := ["optic_reddot", "optic_2x", "optic_4x"]   ## CBT-011/012: each has its own sensitivity
+const MIN_SENS := 0.1
+const MAX_SENS := 5.0
+
+
+## The optic on the gun in hand ("" = iron sights).
+static func current_optic(b: PlayerBody) -> String:
+	if b == null or b.current_weapon() == null:
+		return ""
+	var o := str(b.current_weapon().attachments.get("optic", ""))
+	return o if SCOPES.has(o) else ""
+
+
+## Which setting to read: hip, iron-sights ADS, or that scope's own slider (touch or gyro).
+static func sens_key(aiming: bool, optic: String, gyro: bool) -> String:
+	if not aiming:
+		return "gyro_sensitivity" if gyro else "look_sensitivity"
+	if SCOPES.has(optic):
+		return ("gyro_sens_" if gyro else "ads_sens_") + optic
+	return "gyro_ads_sensitivity" if gyro else "ads_look_sensitivity"
+
+
 ## Gyroscope aiming (CBT-011). Mode: "off", "always" or "ads" (only while aiming).
-func _apply_gyro(delta: float, aiming: bool) -> void:
+func _apply_gyro(delta: float, aiming: bool, optic := "") -> void:
 	var mode := str(Settings.get_value("controls", "gyro_mode"))
 	if mode == "off" or (mode == "ads" and not aiming):
 		return
-	var sens := float(Settings.get_value("controls", "gyro_ads_sensitivity" if aiming else "gyro_sensitivity"))
-	var look := gyro_to_look(Input.get_gyroscope(), delta, sens, bool(Settings.get_value("controls", "gyro_invert_y")))
+	var sens := float(Settings.get_value("controls", sens_key(aiming, optic, true)))
+	var look := gyro_to_look(Input.get_gyroscope(), delta, sens, bool(Settings.get_value("controls", "gyro_invert_y")),
+		bool(Settings.get_value("controls", "gyro_invert_x")))
 	yaw += look.x
 	pitch += look.y
 
 
 ## Phone rotation (rad/s, screen axes: x right, y up, z towards you) → (yaw change, pitch change).
 ## Turning the phone left turns the view left; tilting its top towards you looks up.
-static func gyro_to_look(gyro: Vector3, delta: float, sensitivity: float, invert_y: bool) -> Vector2:
-	var dyaw := gyro.y * delta * sensitivity
+static func gyro_to_look(gyro: Vector3, delta: float, sensitivity: float, invert_y: bool, invert_x := false) -> Vector2:
+	sensitivity = clampf(sensitivity, MIN_SENS, MAX_SENS)   # edge case: extreme values are clamped
+	var dyaw := gyro.y * delta * sensitivity * (-1.0 if invert_x else 1.0)
 	var dpitch := gyro.x * delta * sensitivity * (-1.0 if invert_y else 1.0)
 	return Vector2(dyaw, dpitch)
 

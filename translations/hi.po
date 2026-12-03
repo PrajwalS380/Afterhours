@@ -380,6 +380,9 @@ msgstr "मैं समझता/समझती हूँ कि शेयर 
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
 
+msgid "Invert gyro left/right"
+msgstr ""
+
 msgid "Invert gyro up/down"
 msgstr "जाइरो ऊपर/नीचे उल्टा करें"
 
@@ -727,6 +730,9 @@ msgstr "रिपोर्ट"
 
 msgid "Report %s"
 msgstr "%s को रिपोर्ट करें"
+
+msgid "Reset aim settings"
+msgstr ""
 
 msgid "Reveal"
 msgstr "रिवील"

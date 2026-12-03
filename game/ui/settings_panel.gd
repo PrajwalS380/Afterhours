@@ -13,7 +13,16 @@ const SLIDERS := [
 	["ads_look_sensitivity", "Aiming (ADS) look sensitivity", 0.2, 3.0],
 	["gyro_sensitivity", "Gyro sensitivity", 0.2, 4.0],
 	["gyro_ads_sensitivity", "Gyro sensitivity while aiming", 0.2, 4.0],
+	# CBT-011/012: each scope has its own (iron sights use the aiming values above)
+	["ads_sens_optic_reddot", "Red dot: look sensitivity", 0.1, 3.0],
+	["ads_sens_optic_2x", "2× scope: look sensitivity", 0.1, 3.0],
+	["ads_sens_optic_4x", "4× scope: look sensitivity", 0.1, 3.0],
+	["gyro_sens_optic_reddot", "Red dot: gyro sensitivity", 0.1, 4.0],
+	["gyro_sens_optic_2x", "2× scope: gyro sensitivity", 0.1, 4.0],
+	["gyro_sens_optic_4x", "4× scope: gyro sensitivity", 0.1, 4.0],
 ]
+
+var _sliders := {}                   ## setting key → HSlider (for Reset)
 const GYRO_MODES := [["off", "Gyro off"], ["always", "Gyro always"], ["ads", "Gyro only when aiming"]]
 
 
@@ -57,6 +66,13 @@ func _ready() -> void:
 		row.add_child(slider)
 		row.add_child(value_label)
 		box.add_child(row)
+		_sliders[key] = slider
+	var reset := Button.new()
+	reset.text = UiKit.t("Reset aim settings")
+	reset.custom_minimum_size = Vector2(0, 60)
+	reset.add_theme_font_size_override("font_size", 20)
+	reset.pressed.connect(reset_aim)
+	box.add_child(reset)
 
 	var modes := HBoxContainer.new()
 	modes.add_theme_constant_override("separation", 10)
@@ -81,6 +97,12 @@ func _ready() -> void:
 	invert.button_pressed = bool(Settings.get_value("controls", "gyro_invert_y"))
 	invert.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "gyro_invert_y", on))
 	box.add_child(invert)
+	var invert_x := CheckButton.new()
+	invert_x.text = UiKit.t("Invert gyro left/right")
+	invert_x.add_theme_font_size_override("font_size", 22)
+	invert_x.button_pressed = bool(Settings.get_value("controls", "gyro_invert_x"))
+	invert_x.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "gyro_invert_x", on))
+	box.add_child(invert_x)
 
 	var lang_row := HBoxContainer.new()
 	lang_row.add_theme_constant_override("separation", 10)
@@ -194,6 +216,16 @@ func _ready() -> void:
 	close.add_theme_font_size_override("font_size", 26)
 	close.pressed.connect(func() -> void: closed.emit())
 	box.add_child(close)
+
+
+## CBT-012 edge case: every aim slider back to its default (saved, sliders moved).
+func reset_aim() -> void:
+	for s in SLIDERS:
+		var key: String = s[0]
+		var v: float = Settings.DEFAULTS.controls[key]
+		Settings.set_value("controls", key, v)
+		if _sliders.has(key):
+			(_sliders[key] as HSlider).value = v   # moves the number next to it too
 
 
 ## Hides this panel and opens the button layout editor over the live controls; comes back when it closes.
