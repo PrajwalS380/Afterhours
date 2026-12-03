@@ -140,6 +140,12 @@ msgstr "मेन्यू पर वापस"
 msgid "Backend: %s — %s\nGame server: %s — %s"
 msgstr ""
 
+msgid "Badges and frame"
+msgstr ""
+
+msgid "Badges: %s"
+msgstr ""
+
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
 msgstr "बैटरी सेवर (30 FPS, सादे इफ़ेक्ट — फ़ोन ठंडा, बैटरी ज़्यादा)"
 
@@ -326,6 +332,9 @@ msgstr "निकल गए — $%d साथ ले गए%s"
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr "हर कोड से एक दोस्त आ सकता है। कोड 30 दिन चलते हैं।"
 
+msgid "Earn badges by playing: season ranks, achievements and events. Nothing sells a badge."
+msgstr ""
+
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr "एलिमिनेशन %d   ·   मौतें %d"
 
@@ -352,6 +361,9 @@ msgstr ""
 
 msgid "Featured today"
 msgstr "आज ख़ास"
+
+msgid "Frame: %s"
+msgstr ""
 
 msgid "G1 tests: look test + art corner"
 msgstr ""
@@ -554,6 +566,9 @@ msgstr "अभी कोई डेट इनवाइट नहीं।"
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
 msgstr ""
 
+msgid "No frame"
+msgstr ""
+
 msgid "No messages yet. Say hi to your crew!"
 msgstr "अभी कोई मैसेज नहीं। अपनी क्रू को हाय बोलो!"
 
@@ -648,6 +663,9 @@ msgid "Phone numbers"
 msgstr "फ़ोन नंबर"
 
 msgid "Pick one answer in every row first."
+msgstr ""
+
+msgid "Pick up to 3 badges."
 msgstr ""
 
 msgid "Pick up to 3."
@@ -746,6 +764,9 @@ msgstr ""
 msgid "Save"
 msgstr "सेव करें"
 
+msgid "Save badges and frame"
+msgstr ""
+
 msgid "Save look"
 msgstr "लुक सेव करें"
 
@@ -787,6 +808,9 @@ msgstr ""
 
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr "आवाज़ की दिशा दिखाएँ (गोली लाल, कदम सफ़ेद)"
+
+msgid "Show up to 3:"
+msgstr ""
 
 msgid "Skip"
 msgstr "छोड़ें"

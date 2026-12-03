@@ -183,6 +183,14 @@ msgstr ""
 msgid "Backend: %s — %s\nGame server: %s — %s"
 msgstr ""
 
+#: game/ui/social/profile_screen.gd
+msgid "Badges and frame"
+msgstr ""
+
+#: game/ui/social/player_card.gd
+msgid "Badges: %s"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
 msgstr ""
@@ -431,6 +439,10 @@ msgstr ""
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr ""
 
+#: game/ui/social/profile_screen.gd
+msgid "Earn badges by playing: season ranks, achievements and events. Nothing sells a badge."
+msgstr ""
+
 #: game/scenes/practice/bot_practice.gd
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr ""
@@ -465,6 +477,10 @@ msgstr ""
 
 #: game/ui/social/store_screen.gd
 msgid "Featured today"
+msgstr ""
+
+#: game/ui/social/profile_screen.gd
+msgid "Frame: %s"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -735,6 +751,10 @@ msgstr ""
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
 msgstr ""
 
+#: game/ui/social/profile_screen.gd
+msgid "No frame"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "No messages yet. Say hi to your crew!"
 msgstr ""
@@ -861,6 +881,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "Pick one answer in every row first."
+msgstr ""
+
+#: game/ui/social/profile_screen.gd
+msgid "Pick up to 3 badges."
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -991,6 +1015,10 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
+#: game/ui/social/profile_screen.gd
+msgid "Save badges and frame"
+msgstr ""
+
 #: game/ui/social/avatar_creator.gd
 msgid "Save look"
 msgstr ""
@@ -1045,6 +1073,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Show sound directions (gunshots red, footsteps white)"
+msgstr ""
+
+#: game/ui/social/profile_screen.gd
+msgid "Show up to 3:"
 msgstr ""
 
 #: game/scenes/boot/boot.gd game/ui/tutorial_guide.gd
