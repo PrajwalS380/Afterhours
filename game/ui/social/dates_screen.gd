@@ -2,7 +2,8 @@ class_name DatesScreen
 extends Control
 ## Dates (DATE-001/003/004, Agent B's B-14): date invites you got (Accept / No thanks — declining is silent),
 ## your upcoming dates, and the date itself. Until the Date Night rooftop scene arrives (Stage 3), a date opens as
-## a "date room" with conversation cards. **End date** is always on screen: either person ends it instantly, no
+## a shared "date room" (B-35): both phones see the same card, take turns, and this-or-that answers show only once
+## both answered. Without the room RPC it falls back to local cards. **End date** is always on screen: either person ends it instantly, no
 ## reason needed, no penalty — with optional "and block" / "and report" (DATE-003). Emits `closed`.
 
 signal closed
@@ -18,6 +19,9 @@ var dates: Array = []
 var current := {}                    ## the date being shown in the date room ({} = list)
 var cards: Array = []
 var card_index := 0
+var room := {}                       ## the shared room from date_room_join ({} = local cards)
+var room_poll_s := 4.0               ## heartbeat + refresh; tests set 0
+var _room_timer: Timer
 var _body: VBoxContainer
 var _message: Label
 var _end_bar: HBoxContainer
@@ -31,7 +35,7 @@ func _ready() -> void:
 		if current.is_empty():
 			closed.emit()
 		else:
-			current = {}
+			_leave_room()
 			_render())
 	# Always-visible End date controls while in a date (top of the page, never scrolled away).
 	_end_bar = HBoxContainer.new()
@@ -131,9 +135,94 @@ func respond(invite_id: String, accept: bool) -> void:
 func open_date(d: Dictionary) -> void:
 	current = d
 	card_index = 0
+	room = {}
+	if api.has_method("date_room_join"):
+		var j: Dictionary = await api.date_room_join(str(d.get("date_id", "")))
+		if j.ok and typeof(j.data) == TYPE_DICTIONARY:
+			room = j.data
+			_start_room_timer()
+			_render()
+			return
 	var r: Dictionary = await api.date_prompts(str(d.get("date_id", "")))
 	cards = r.data.get("cards", []) if r.ok else []
 	_render()
+
+
+func _start_room_timer() -> void:
+	if room_poll_s <= 0.0:
+		return
+	if _room_timer == null:
+		_room_timer = Timer.new()
+		_room_timer.timeout.connect(func() -> void: await refresh_room())
+		add_child(_room_timer)
+	_room_timer.wait_time = room_poll_s
+	_room_timer.start()
+
+
+func _leave_room() -> void:
+	current = {}
+	room = {}
+	if _room_timer:
+		_room_timer.stop()
+
+
+## Heartbeat: I'm still here; picks up their turn, their answer or the date ending.
+func refresh_room() -> void:
+	if current.is_empty() or room.is_empty():
+		return
+	var r: Dictionary = await api.date_room_join(str(current.get("date_id", "")))
+	if not is_inside_tree() or current.is_empty():
+		return
+	if r.ok and typeof(r.data) == TYPE_DICTIONARY:
+		var changed: bool = r.data.hash() != room.hash()
+		room = r.data
+		if changed:
+			_render()
+
+
+func next_card() -> void:
+	var r: Dictionary = await api.date_room_next(str(current.get("date_id", "")))
+	_apply_room(r)
+
+
+func answer(choice: int) -> void:
+	var r: Dictionary = await api.date_room_answer(str(current.get("date_id", "")), choice)
+	_apply_room(r)
+
+
+func _apply_room(r: Dictionary) -> void:
+	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+		return
+	room = r.data
+	UiKit.set_message(_message, "")
+	_render()
+
+
+## "Waiting for Nova to join…" / "Your turn: next card or skip" / "Nova's turn to pick the next card"
+static func room_status(rm: Dictionary, who: String) -> String:
+	match str(rm.get("state", "")):
+		"ended":
+			return UiKit.t("Nobody was here for a while, so the date ended.") if str(rm.get("ended_reason", "")) == "empty" \
+				else UiKit.t("This date has ended.")
+		"waiting":
+			return UiKit.t("Waiting for %s to join…") % who if not rm.get("present", {}).get("them", false) \
+				else UiKit.t("Reconnecting…")
+	return UiKit.t("Your turn: go to the next card, or skip this one.") if str(rm.get("turn", "")) == "me" \
+		else UiKit.t("%s picks the next card.") % who
+
+
+## This-or-that: "You: Chai · Nova: Coffee", or "You: Chai · Nova: still choosing", or "" before I answer.
+static func answers_text(rm: Dictionary, who: String) -> String:
+	var ans: Variant = rm.get("answers")
+	var card: Dictionary = rm.get("card", {})
+	var opts: Array = card.get("options", [])
+	if typeof(ans) != TYPE_DICTIONARY or ans.get("me") == null:
+		return ""
+	var name_of := func(i: Variant) -> String: return str(opts[int(i)]) if int(i) >= 0 and int(i) < opts.size() else "?"
+	var theirs: Variant = ans.get("them")
+	var them_text: String = UiKit.t("still choosing") if theirs == null or str(theirs) == "hidden" else name_of.call(theirs)
+	return UiKit.t("You: %s · %s: %s") % [name_of.call(ans.me), who, them_text]
 
 
 # ---------------------------------------------------------------- the date room
@@ -146,6 +235,9 @@ func _render_room() -> void:
 	_end_bar.add_child(UiKit.button("End & block", 18, func() -> void: await end_date({}, true)))
 	_end_bar.add_child(UiKit.button("End & report", 18, func() -> void: _show_report_choices()))
 	_body.add_child(UiKit.label(UiKit.t("On a date with %s") % who, 28, UiKit.NEON))
+	if not room.is_empty():
+		_render_shared_room(who)
+		return
 	_body.add_child(UiKit.label("The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed.", 17, UiKit.MUTED))
 	if cards.is_empty():
 		_body.add_child(UiKit.label("No cards right now.", 18, UiKit.MUTED))
@@ -160,6 +252,49 @@ func _render_room() -> void:
 	_body.add_child(UiKit.button(UiKit.t("Next card (%d/%d)") % [card_index % cards.size() + 1, cards.size()], 20, func() -> void:
 		card_index += 1
 		_render()))
+
+
+func _render_shared_room(who: String) -> void:
+	var status := room_status(room, who)
+	if str(room.get("state", "")) == "ended":
+		for c in _end_bar.get_children():
+			c.queue_free()
+		_body.add_child(UiKit.label(status, 20, UiKit.MUTED))
+		_body.add_child(UiKit.button("Back to dates", 20, func() -> void:
+			_leave_room()
+			await reload()))
+		if _room_timer:
+			_room_timer.stop()
+		return
+	_body.add_child(UiKit.label("Take turns with the cards and talk in your chat. You can end the date any time — no reason needed.", 17, UiKit.MUTED))
+	_body.add_child(UiKit.label(status, 19, UiKit.CYAN))
+	var c: Dictionary = room.get("card", {})
+	if c.is_empty():
+		_body.add_child(UiKit.label("No cards right now.", 18, UiKit.MUTED))
+		return
+	var card := UiKit.card()
+	_body.add_child(card)
+	var col := VBoxContainer.new()
+	card.add_child(col)
+	col.add_child(UiKit.label(str(CARD_TYPES.get(str(c.get("type", "")), "Card")), 17, UiKit.CYAN))
+	var text := UiKit.label(str(c.get("text", "")), 26, UiKit.TEXT)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(text)
+	var live := str(room.get("state", "")) == "live"
+	if str(c.get("type", "")) == "this_or_that":
+		var shown := answers_text(room, who)
+		if shown == "" and live:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			var opts: Array = c.get("options", [])
+			for i in opts.size():
+				var choice := i
+				row.add_child(UiKit.button(str(opts[i]), 20, func() -> void: await answer(choice)))
+			col.add_child(row)
+		elif shown != "":
+			col.add_child(UiKit.label(shown, 19, UiKit.OK))
+	if live and str(room.get("turn", "")) == "me":
+		_body.add_child(UiKit.button("Next card", 20, func() -> void: await next_card()))
 
 
 func _show_report_choices() -> void:
@@ -177,7 +312,7 @@ func end_date(report := {}, block := false) -> void:
 	if not r.ok:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		return
-	current = {}
+	_leave_room()
 	await reload()
 	var extra := " and blocked" if block else (" and reported" if not report.is_empty() else "")
 	UiKit.set_message(_message, UiKit.t("Date ended%s. Take care.") % extra, UiKit.OK)

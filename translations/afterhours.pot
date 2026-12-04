@@ -79,6 +79,10 @@ msgstr ""
 msgid "%s asked to swap numbers."
 msgstr ""
 
+#: game/ui/social/dates_screen.gd
+msgid "%s picks the next card."
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "%s wants to accuse:"
 msgstr ""
@@ -309,6 +313,10 @@ msgstr ""
 
 #: game/hideout/hideout_room.gd
 msgid "Back inside"
+msgstr ""
+
+#: game/ui/social/dates_screen.gd
+msgid "Back to dates"
 msgstr ""
 
 #: game/scenes/art_corner/art_corner.gd game/scenes/look_test/look_test.gd
@@ -1288,6 +1296,10 @@ msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
+msgid "Next card"
+msgstr ""
+
+#: game/ui/social/dates_screen.gd
 msgid "Next card (%d/%d)"
 msgstr ""
 
@@ -1365,6 +1377,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "Nobody to recruit right now. Play with more people!"
+msgstr ""
+
+#: game/ui/social/dates_screen.gd
+msgid "Nobody was here for a while, so the date ended."
 msgstr ""
 
 #: game/ui/social/party_screen.gd
@@ -1621,6 +1637,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Reconnect"
+msgstr ""
+
+#: game/ui/social/dates_screen.gd
+msgid "Reconnecting…"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -1903,6 +1923,10 @@ msgstr ""
 msgid "Take money out"
 msgstr ""
 
+#: game/ui/social/dates_screen.gd
+msgid "Take turns with the cards and talk in your chat. You can end the date any time — no reason needed."
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "Tap the door when you're ready. One job a night is enough to matter."
 msgstr ""
@@ -2025,6 +2049,10 @@ msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
 msgid "This afterparty has ended. See you next match!"
+msgstr ""
+
+#: game/ui/social/dates_screen.gd
+msgid "This date has ended."
 msgstr ""
 
 #: game/ui/social/username_picker.gd
@@ -2203,6 +2231,10 @@ msgstr ""
 msgid "WEAPON RACK — stand close and tap PICK UP"
 msgstr ""
 
+#: game/ui/social/dates_screen.gd
+msgid "Waiting for %s to join…"
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid "Waiting for a second key"
 msgstr ""
@@ -2375,6 +2407,10 @@ msgstr ""
 msgid "You: #%d · %s · %d RP"
 msgstr ""
 
+#: game/ui/social/dates_screen.gd
+msgid "You: %s · %s: %s"
+msgstr ""
+
 #: game/ui/social/age_gate.gd
 msgid "Your age"
 msgstr ""
@@ -2445,6 +2481,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Your trust, account notices and your data"
+msgstr ""
+
+#: game/ui/social/dates_screen.gd
+msgid "Your turn: go to the next card, or skip this one."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -2525,6 +2565,10 @@ msgstr ""
 
 #: game/crew/crew_bank_screen.gd
 msgid "staff"
+msgstr ""
+
+#: game/ui/social/dates_screen.gd
+msgid "still choosing"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd

@@ -62,6 +62,9 @@ msgstr ""
 msgid "%s asked to swap numbers."
 msgstr "%s नंबर बदलना चाहते हैं।"
 
+msgid "%s picks the next card."
+msgstr ""
+
 msgid "%s wants to accuse:"
 msgstr ""
 
@@ -234,6 +237,9 @@ msgid "Back"
 msgstr ""
 
 msgid "Back inside"
+msgstr ""
+
+msgid "Back to dates"
 msgstr ""
 
 msgid "Back to menu"
@@ -968,6 +974,9 @@ msgstr ""
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr "नए हो? 2 मिनट का ट्यूटोरियल चलना, कूदकर पार करना और निशाना लगाना सिखाता है।"
 
+msgid "Next card"
+msgstr ""
+
 msgid "Next card (%d/%d)"
 msgstr "अगला कार्ड (%d/%d)"
 
@@ -1026,6 +1035,9 @@ msgid "Nobody new to show right now. Check back later."
 msgstr "अभी दिखाने को कोई नया नहीं। बाद में देखें।"
 
 msgid "Nobody to recruit right now. Play with more people!"
+msgstr ""
+
+msgid "Nobody was here for a while, so the date ended."
 msgstr ""
 
 msgid "Not ready"
@@ -1219,6 +1231,9 @@ msgstr ""
 
 msgid "Reconnect"
 msgstr "फिर से जुड़ें"
+
+msgid "Reconnecting…"
+msgstr ""
 
 msgid "Reduced blood"
 msgstr ""
@@ -1430,6 +1445,9 @@ msgstr ""
 msgid "Take money out"
 msgstr ""
 
+msgid "Take turns with the cards and talk in your chat. You can end the date any time — no reason needed."
+msgstr ""
+
 msgid "Tap the door when you're ready. One job a night is enough to matter."
 msgstr ""
 
@@ -1522,6 +1540,9 @@ msgstr "वे आपको ढूँढ, मैसेज, कॉल या र�
 
 msgid "This afterparty has ended. See you next match!"
 msgstr "ये आफ़्टरपार्टी खत्म हो गई। अगले मैच में मिलते हैं!"
+
+msgid "This date has ended."
+msgstr ""
 
 msgid "This is how other players see you. 3–16 letters, numbers, _ or ."
 msgstr "दूसरे खिलाड़ी आपको इसी नाम से देखेंगे। 3–16 अक्षर, अंक, _ या ."
@@ -1655,6 +1676,9 @@ msgstr "दूसरे खिलाड़ियों ने वाउच क�
 msgid "WEAPON RACK — stand close and tap PICK UP"
 msgstr "हथियार रैक — पास खड़े होकर PICK UP दबाएँ"
 
+msgid "Waiting for %s to join…"
+msgstr ""
+
 msgid "Waiting for a second key"
 msgstr ""
 
@@ -1784,6 +1808,9 @@ msgstr "आपकी टीम बन गई! तैयारी के लि�
 msgid "You: #%d · %s · %d RP"
 msgstr ""
 
+msgid "You: %s · %s: %s"
+msgstr ""
+
 msgid "Your age"
 msgstr "आपकी उम्र"
 
@@ -1837,6 +1864,9 @@ msgstr "आपका भरोसा"
 
 msgid "Your trust, account notices and your data"
 msgstr "आपका भरोसा, अकाउंट सूचनाएँ और आपका डेटा"
+
+msgid "Your turn: go to the next card, or skip this one."
+msgstr ""
 
 msgid "Zoya, with a camera"
 msgstr ""
@@ -1896,6 +1926,9 @@ msgid "running"
 msgstr ""
 
 msgid "staff"
+msgstr ""
+
+msgid "still choosing"
 msgstr ""
 
 msgid "strike"

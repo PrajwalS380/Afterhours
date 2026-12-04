@@ -178,6 +178,19 @@ func date_end(date_id: String, report := {}, block := false) -> Dictionary:
 	return await _rpc("date_end", payload)
 
 
+## Date room (B-35): both phones see the same card, turns and answers. Join is also the heartbeat.
+func date_room_join(date_id: String) -> Dictionary:
+	return await _rpc("date_room_join", {"date_id": date_id})
+
+
+func date_room_next(date_id: String) -> Dictionary:
+	return await _rpc("date_room_next", {"date_id": date_id})
+
+
+func date_room_answer(date_id: String, choice: int) -> Dictionary:
+	return await _rpc("date_room_answer", {"date_id": date_id, "choice": choice})
+
+
 func date_prompts(date_id: String) -> Dictionary:
 	return await _rpc("date_prompts", {"date_id": date_id})
 
