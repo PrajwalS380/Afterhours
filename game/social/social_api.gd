@@ -203,6 +203,16 @@ func date_room_space(date_id: String, let_close: bool) -> Dictionary:
 	return await _rpc("date_room_space", {"date_id": date_id, "let_close": let_close})
 
 
+## Photo mode (DATE-008): take a photo of us both from this camera ({x, y, z, yaw, pitch}) with a filter; the other
+## person is asked whether to keep it.
+func date_room_photo(date_id: String, filter: String, cam: Dictionary) -> Dictionary:
+	return await _rpc("date_room_photo", {"date_id": date_id, "filter": filter, "cam": cam})
+
+
+func date_room_photo_answer(date_id: String, id: String, keep: bool) -> Dictionary:
+	return await _rpc("date_room_photo_answer", {"date_id": date_id, "id": id, "keep": keep})
+
+
 func date_prompts(date_id: String) -> Dictionary:
 	return await _rpc("date_prompts", {"date_id": date_id})
 

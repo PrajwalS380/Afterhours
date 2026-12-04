@@ -13,6 +13,7 @@ const HALF := Vector2(9.0, 7.0)          ## the walkable roof (matches the serve
 const SEND_EVERY := 0.33                 ## s between position updates
 const EMOTE_S := 2.5
 const EMOTES := {"wave": "Wave", "laugh": "Laugh", "shrug": "Shrug"}
+const PHOTO_POSES := {"": "Natural", "peace": "Peace", "wave": "Wave", "laugh": "Laugh"}
 const HIDE_BUTTONS := ["fire", "fire_left", "ads", "reload", "swap", "crouch", "prone", "bandage", "medkit",
 	"adrenaline", "frag", "smoke", "flash", "interact", "ping", "chat"]
 
@@ -41,6 +42,12 @@ var _emote_left := 0.0
 var _partner_target := {}
 var _busy := false
 var _left := false
+var photo_mode := false
+var photo_filter := "none"
+var _photo_bar: VBoxContainer
+var _overlay: Control
+var _asked_id := ""            ## the photo of theirs I was last asked about
+var _result_id := ""           ## the result of mine I last showed
 
 
 func _ready() -> void:
@@ -113,7 +120,7 @@ func _process(dt: float) -> void:
 			s.set_meta("taken_by", true)
 		elif s.has_meta("taken_by"):
 			s.remove_meta("taken_by")
-	if _emote_left > 0.0:
+	if _emote_left > 0.0 and not photo_mode:
 		_emote_left -= dt
 		if _emote_left <= 0.0:
 			player.emote = ""
@@ -164,6 +171,7 @@ func apply_room(r: Dictionary) -> void:
 		player.keep_out_of.append(partner)
 	if _layer:
 		_update_buttons()
+		_photo_news()
 	if str(room.get("state", "")) == "ended":
 		_show_ended()
 
@@ -272,6 +280,9 @@ func _build_ui() -> void:
 	space.name = "Space"
 	space.custom_minimum_size = Vector2(170, 46)
 	side.add_child(space)
+	var photo := UiKit.button("Photo", 19, func() -> void: set_photo_mode(true))
+	photo.custom_minimum_size = Vector2(170, 54)
+	side.add_child(photo)
 	var cards := UiKit.button("Cards", 19, func() -> void: toggle_cards())
 	cards.custom_minimum_size = Vector2(170, 54)
 	side.add_child(cards)
@@ -345,6 +356,153 @@ func _render_card() -> void:
 			var r: Dictionary = await api.date_room_next(date_id())
 			if r.ok:
 				apply_room(r.data)))
+
+
+# ---------------------------------------------------------------- photo mode (DATE-008)
+
+## Photo mode: the date buttons step aside, the picture gets the filter, and you pick a pose and take the photo
+## from where the camera is. The other person is asked whether to keep it; nothing is saved without their yes.
+## End date stays on screen the whole time.
+func set_photo_mode(on: bool) -> void:
+	photo_mode = on
+	var side := _layer.get_node_or_null("DateActions") as Control
+	if side:
+		side.visible = not on
+	if on:
+		_card_panel.visible = false
+		_overlay = PhotoFilter.overlay(photo_filter)
+		_layer.add_child(_overlay)
+		_layer.move_child(_overlay, 0)
+		_build_photo_bar()
+	else:
+		if _overlay:
+			_overlay.queue_free()
+			_overlay = null
+		if _photo_bar:
+			_photo_bar.queue_free()
+			_photo_bar = null
+		player.emote = ""
+		photo_filter = "none"
+	PhotoFilter.apply(_environment(), photo_filter if on else "none")
+	_layer.move_child(_end_bar, -1)
+
+
+func set_filter(id: String) -> void:
+	photo_filter = PhotoFilter.valid(id)
+	PhotoFilter.apply(_environment(), photo_filter)
+	if _overlay:
+		PhotoFilter.set_overlay(_overlay, photo_filter)
+
+
+func set_pose(id: String) -> void:
+	if PHOTO_POSES.has(id):
+		player.emote = id
+		_emote_left = 0.0
+
+
+func take_photo() -> void:
+	_since_send = 0.0
+	await sync()                        # the server takes both people from their last update: send mine now
+	var r: Dictionary = await api.date_room_photo(date_id(), photo_filter, PhotoView.cam_of(rig.camera))
+	if not is_inside_tree():
+		return
+	if r.ok:
+		apply_room(r.data)
+		_status.text = UiKit.t("Photo taken. %s decides whether it's kept.") % who()
+	else:
+		_status.text = str(r.error)
+
+
+func _build_photo_bar() -> void:
+	_photo_bar = VBoxContainer.new()
+	_photo_bar.name = "PhotoBar"
+	_photo_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_photo_bar.position = Vector2(-380, -150)
+	_photo_bar.custom_minimum_size = Vector2(760, 0)
+	_photo_bar.add_theme_constant_override("separation", 8)
+	var filters := HBoxContainer.new()
+	filters.alignment = BoxContainer.ALIGNMENT_CENTER
+	filters.add_theme_constant_override("separation", 6)
+	for id in PhotoFilter.ORDER:
+		var f: String = id
+		filters.add_child(UiKit.button(PhotoFilter.LABELS[f], 16, func() -> void: set_filter(f)))
+	_photo_bar.add_child(filters)
+	var poses := HBoxContainer.new()
+	poses.alignment = BoxContainer.ALIGNMENT_CENTER
+	poses.add_theme_constant_override("separation", 6)
+	for id in PHOTO_POSES:
+		var pz: String = id
+		poses.add_child(UiKit.button(PHOTO_POSES[pz], 16, func() -> void: set_pose(pz)))
+	var take := UiKit.button("Take photo", 20, func() -> void: await take_photo())
+	take.name = "TakePhoto"
+	take.add_theme_color_override("font_color", UiKit.NEON)
+	poses.add_child(take)
+	poses.add_child(UiKit.button("Done", 18, func() -> void: set_photo_mode(false)))
+	_photo_bar.add_child(poses)
+	_layer.add_child(_photo_bar)
+
+
+func _environment() -> Environment:
+	for n in find_children("*", "WorldEnvironment", true, false):
+		return (n as WorldEnvironment).environment
+	return null
+
+
+## Their photo waiting for my answer, or the answer to mine.
+func _photo_news() -> void:
+	var ph: Variant = room.get("photo")
+	var ask := _layer.get_node_or_null("AskPhoto")
+	if ph is Dictionary and str(ph.get("by", "")) == "them" and str(room.get("state", "")) != "ended":
+		if ask == null and str(ph.get("id", "")) != _asked_id:
+			_ask_photo(str(ph.id), str(ph.get("filter", "none")))
+	elif ask:
+		ask.queue_free()
+	var res: Variant = room.get("photo_result")
+	if res is Dictionary and str(res.get("id", "")) != _result_id:
+		_result_id = str(res.id)
+		_status.text = UiKit.t("Saved to your Memory Book.") if res.get("kept", false) == true else UiKit.t("Not saved.")
+
+
+func _ask_photo(id: String, filter: String) -> void:
+	_asked_id = id
+	var box := PanelContainer.new()
+	box.name = "AskPhoto"
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	box.position = Vector2(24, -90)
+	box.custom_minimum_size = Vector2(420, 0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.035, 0.05, 0.9)
+	sb.set_content_margin_all(14)
+	sb.set_corner_radius_all(12)
+	box.add_theme_stylebox_override("panel", sb)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	box.add_child(col)
+	var q := UiKit.label(UiKit.t("%s took a photo of you both (%s). Keep it in your Memory Books?") % [who(),
+		UiKit.t(PhotoFilter.LABELS[PhotoFilter.valid(filter)])], 18, UiKit.TEXT)
+	q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(q)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(UiKit.button("Keep", 19, func() -> void: await answer_photo(id, true)))
+	row.add_child(UiKit.button("Don't keep", 19, func() -> void: await answer_photo(id, false)))
+	col.add_child(row)
+	_layer.add_child(box)
+	_layer.move_child(_end_bar, -1)
+
+
+func answer_photo(id: String, keep: bool) -> void:
+	var ask := _layer.get_node_or_null("AskPhoto")
+	if ask:
+		ask.queue_free()
+	var r: Dictionary = await api.date_room_photo_answer(date_id(), id, keep)
+	if not is_inside_tree():
+		return
+	if r.ok:
+		apply_room(r.data)
+		_status.text = UiKit.t("Kept in your Memory Books.") if keep else UiKit.t("Not kept.")
+	else:
+		_status.text = str(r.error)
 
 
 func open_chat() -> void:

@@ -7,6 +7,10 @@
 //   date_room_answer {date_id, choice}    → room              this-or-that: 0, 1 (or 2); revealed when both answered
 //   date_room_move   {date_id, x, z, yaw, pose, emote} → room   DATE-002 rooftop: where I am (also a heartbeat);
 //                                                               the room then has them_at = {x, z, yaw, pose, emote}
+//   date_room_space  {date_id, let_close} → room              HUB-004: let my date inside my 1 m personal space
+//   date_room_photo  {date_id, filter, cam: {x, y, z, yaw, pitch}} → room   DATE-008: take a photo of us both;
+//                                                               the other person is asked to keep it
+//   date_room_photo_answer {date_id, id, keep} → room          the other person: keep (→ both Memory Books) or not
 //   room = {date_id, state: "waiting" | "live" | "ended", present: {me, them}, turn: "me" | "them",
 //           card: {id, deck, type, text, options?}, round, answers: {me, them} | null, ended_reason?}
 //
@@ -23,10 +27,16 @@ const ROOM_EMPTY_MS = 2 * 60 * 1000;
 const ROOF_HALF_X = 9;
 const ROOF_HALF_Z = 7;
 const ROOF_POSES = ["stand", "sit"];
-const ROOF_EMOTES = ["", "wave", "laugh", "shrug"];
+const ROOF_EMOTES = ["", "wave", "laugh", "shrug", "peace"];
 const ROOF_MOVE_MIN_MS = 250;
 const ROOF_FRESH_MS = 5 * 1000;
-const PERSONAL_SPACE_M = 1.0;      // HUB-004: nobody's shared spot comes closer than this unless they allowed it
+const PERSONAL_SPACE_M = 1.0;
+// DATE-008 photo mode (D-1062): a photo is a small recipe (where both stood, poses, camera, filter), redrawn on each
+// phone, never an image upload. Kept only if the other person says yes; at most one waiting and 20 per date.
+const PHOTO_FILTERS = ["none", "warm", "noir", "neon", "film"];
+const PHOTO_WAIT_MS = 60 * 1000;
+const PHOTO_GAP_MS = 5 * 1000;
+const PHOTO_MAX = 20;      // HUB-004: nobody's shared spot comes closer than this unless they allowed it
 
 // "Chai or coffee?" → ["Chai", "coffee"]; "Introvert, extrovert, or depends on the day?" → three options.
 function socCardOptions(text: string): string[] {
@@ -90,6 +100,13 @@ function socRoomView(nk: nkruntime.Nakama, d: { [key: string]: any }, me: string
   const spot = (r.at || {})[other];
   if (present.them && spot && now - Number(spot.t || 0) < ROOF_FRESH_MS) {
     out.them_at = { x: spot.x, z: spot.z, yaw: spot.yaw, pose: spot.pose, emote: spot.emote };
+  }
+  const ph = r.photo;
+  if (ph && now - Number(ph.at || 0) < PHOTO_WAIT_MS) {
+    out.photo = { id: ph.id, by: ph.by === me ? "me" : "them", filter: ph.filter };   // waiting for the other's answer
+  }
+  if (r.photo_result && r.photo_result.by === me && now - Number(r.photo_result.at || 0) < PHOTO_WAIT_MS) {
+    out.photo_result = { id: r.photo_result.id, kept: r.photo_result.kept === true };
   }
   const close = r.close || {};
   out.let_close = { me: close[me] === true, them: close[other] === true };   // false = boundary on (the default)
@@ -225,6 +242,83 @@ function socKeepSpace(spot: { [key: string]: any }, theirs: { [key: string]: any
       return;
     }
   }
+}
+
+// DATE-008: I take a photo of us both. Both spots come from the server (what each phone last sent), so nobody can
+// pose the other person. The other person is asked; nothing is saved until they say keep.
+function rpcDateRoomPhoto(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socMe(ctx, nk);
+  socRequireReady(nk, me);
+  const d = socRoomDate(nk, me, payload);
+  const req = parseJson(payload);
+  const filter = PHOTO_FILTERS.indexOf(String(req.filter || "none")) >= 0 ? String(req.filter || "none") : "none";
+  const c = req.cam && typeof req.cam === "object" ? req.cam : {};
+  const num = function (v: any, lo: number, hi: number): number {
+    const n = Number(v);
+    return isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n * 100) / 100)) : 0;
+  };
+  const cam = { x: num(c.x, -ROOF_HALF_X - 4, ROOF_HALF_X + 4), y: num(c.y, 0, 8), z: num(c.z, -ROOF_HALF_Z - 4, ROOF_HALF_Z + 4),
+    yaw: num(c.yaw, -7, 7), pitch: num(c.pitch, -1.5, 1.5) };
+  return JSON.stringify(socRoomEdit(nk, d, me, function (v) {
+    const now = socNow();
+    if (v.status === "ended") {
+      return "This date has ended.";
+    }
+    const other = v.a === me ? v.b : v.a;
+    const at = v.room.at || {};
+    const fresh = function (id: string): boolean { return !!at[id] && now - Number(at[id].t || 0) < ROOF_FRESH_MS; };
+    if (!fresh(me) || !fresh(other)) {
+      return "You both need to be on the rooftop for a photo.";
+    }
+    const ph = v.room.photo;
+    if (ph && now - Number(ph.at || 0) < PHOTO_WAIT_MS) {
+      return "Wait for the answer to the last photo.";
+    }
+    if (now - Number(v.room.photo_last || 0) < PHOTO_GAP_MS) {
+      return "One photo every few seconds.";
+    }
+    if (Number(v.room.photos || 0) >= PHOTO_MAX) {
+      return "That's the most photos for one date.";
+    }
+    const spot = function (s: { [key: string]: any }): { [key: string]: any } {
+      return { x: s.x, z: s.z, yaw: s.yaw, pose: s.pose, emote: s.emote };
+    };
+    v.room.photo = { id: nk.uuidv4(), by: me, at: now, filter: filter, cam: cam, people: [{ id: me, spot: spot(at[me]) }, { id: other, spot: spot(at[other]) }] };
+    v.room.photo_last = now;
+    v.room.photos = Number(v.room.photos || 0) + 1;
+    return "";
+  }));
+}
+
+// DATE-008 AC2: only the other person answers. Keep → it goes into both Memory Books (only the pair can see it,
+// and it goes when the connection does). Don't keep → gone, and the taker just sees "not saved".
+function rpcDateRoomPhotoAnswer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socMe(ctx, nk);
+  socRequireReady(nk, me);
+  const d = socRoomDate(nk, me, payload);
+  const req = parseJson(payload);
+  let kept: { [key: string]: any } | null = null;
+  const view = socRoomEdit(nk, d, me, function (v) {
+    const ph = v.room.photo;
+    if (!ph || String(ph.id) !== String(req.id) || socNow() - Number(ph.at || 0) >= PHOTO_WAIT_MS) {
+      return "That photo isn't waiting any more.";
+    }
+    if (ph.by === me) {
+      return "The other person decides about your photo.";
+    }
+    const keep = req.keep === true && v.status !== "ended";
+    v.room.photo = null;
+    v.room.photo_result = { id: ph.id, by: ph.by, at: socNow(), kept: keep };
+    if (keep) {
+      kept = ph;
+    }
+    return "";
+  });
+  if (kept !== null) {
+    const ph: { [key: string]: any } = kept;
+    socMemoryAdd(nk, d.a, d.b, "photo", { id: ph.id, spot: String(d.spot || "rooftop"), filter: ph.filter, cam: ph.cam, people: ph.people }, "");
+  }
+  return JSON.stringify(view);
 }
 
 // HUB-004 AC3: let my date come inside my personal space (off by default; either can turn it back on any time).

@@ -191,6 +191,53 @@ test("HUB-004 personal space: nobody's shared spot comes inside 1 m unless that 
   assert.throws(() => call("date_room_space", C, { date_id: D5, let_close: true }), /Date not found/);
 });
 
+test("DATE-008 photos: both spots from the server, kept only if the other says yes, only in the pair's book", () => {
+  const D6 = "66666666-7777-8888-9999-000000000000";
+  nk.storageWrite([{ collection: "dates", key: D6, userId: SYS, value: { id: D6, a: A, b: B, spot: "rooftop", at: sandbox.__now, status: "scheduled" } }]);
+  const move = (uid, body) => call("date_room_move", uid, Object.assign({ date_id: D6 }, body));
+  const photo = (uid, body) => call("date_room_photo", uid, Object.assign({ date_id: D6 }, body));
+  const keep = (uid, id, yes) => call("date_room_photo_answer", uid, { date_id: D6, id, keep: yes });
+  const photos = (uid, other) => call("memory_book", uid, { with: other }).entries.filter((e) => e.type === "photo");
+  const before = photos(A, B).length;
+  later(300);
+  move(A, { x: -0.55, z: -4.05, yaw: 0, pose: "sit", emote: "peace" });
+  assert.throws(() => photo(A, {}), /both need to be on the rooftop/, "not alone");
+  later(300);
+  move(B, { x: 0.55, z: -4.05, yaw: 0, pose: "sit", emote: "laugh" });
+  let r = photo(A, { filter: "noir", cam: { x: 0, y: 1.4, z: -6.5, yaw: 3.14, pitch: 0.1 }, people: "ignored" });
+  assert.deepStrictEqual([r.photo.by, r.photo.filter], ["me", "noir"]);
+  assert.throws(() => keep(A, r.photo.id, true), /other person decides/, "the taker can't approve their own photo");
+  const id = r.photo.id;
+  assert.strictEqual(call("date_room_get", B, { date_id: D6 }).photo.by, "them", "B is asked");
+  assert.throws(() => photo(B, {}), /Wait for the answer/, "one at a time");
+  r = keep(B, id, false);
+  assert.strictEqual(r.photo, undefined);
+  assert.deepStrictEqual(call("date_room_get", A, { date_id: D6 }).photo_result, { id, kept: false }, "A sees it wasn't saved");
+  assert.strictEqual(photos(A, B).length, before, "one declines: not saved");
+  assert.throws(() => photo(A, {}), /every few seconds/);
+  later(5000);
+  move(A, { x: -0.55, z: -4.05, yaw: 0, pose: "sit", emote: "peace" });
+  move(B, { x: 0.55, z: -4.05, yaw: 0, pose: "sit", emote: "laugh" });
+  const id2 = photo(B, { filter: "<b>", cam: { x: 99, y: 1.5, z: -6, yaw: 0, pitch: 0 } }).photo.id;
+  keep(A, id2, true);
+  const mine = photos(A, B);
+  assert.strictEqual(mine.length, before + 1, "both agreed: saved");
+  assert.deepStrictEqual(photos(B, A).map((e) => e.data.id), mine.map((e) => e.data.id), "in both books");
+  const shot = mine[0].data;
+  assert.strictEqual(shot.filter, "none", "unknown filter dropped");
+  assert.strictEqual(shot.cam.x, 13, "camera kept near the roof");
+  assert.deepStrictEqual(shot.people.map((p) => [p.id, p.spot.pose, p.spot.emote]), [[B, "sit", "laugh"], [A, "sit", "peace"]]);
+  assert.throws(() => call("memory_book", C, { with: A }), /Not found/, "only the pair");
+  assert.throws(() => keep(B, id2, true), /isn't waiting/);
+  call("connection_remove", A, { target: B });
+  assert.strictEqual(nk.storageRead([{ collection: "memories", key: sandbox.socPairKey(A, B), userId: SYS }]).length, 0,
+    "AC4: removing the connection deletes the photos with the book");
+  nk.storageWrite([   // connect them again for the next test
+    { collection: "social", key: "connections", userId: A, value: { ids: [B], meta: {} } },
+    { collection: "social", key: "connections", userId: B, value: { ids: [A], meta: {} } },
+  ]);
+});
+
 test("a block closes the room", () => {
   const D3 = "33333333-4444-5555-6666-777777777777";
   nk.storageWrite([{ collection: "dates", key: D3, userId: SYS, value: { id: D3, a: A, b: B, spot: "rooftop", at: sandbox.__now, status: "scheduled" } }]);

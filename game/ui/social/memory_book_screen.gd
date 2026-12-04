@@ -51,6 +51,8 @@ static func entry_text(e: Dictionary) -> String:
 			return "You connected" + ("" if n == 0 else " after %d match%s together" % [n, "" if n == 1 else "es"])
 		"date":
 			return ("First date" if d.get("first", false) else "Date") + " on the " + str(d.get("spot", "rooftop"))
+		"photo":
+			return "A photo on the " + str(d.get("spot", "rooftop"))
 		"chemistry":
 			return "Chemistry reached %d%%" % int(d.get("percent", 0))
 		"matches_together":
@@ -82,10 +84,33 @@ func _render() -> void:
 	if entries.is_empty():
 		_body.add_child(UiKit.label("Your story starts here. Play together to fill it.", 18, UiKit.MUTED))
 	for e in entries:
-		_body.add_child(UiKit.label("%s  ·  %s" % [_day(int(e.get("at", 0))), entry_text(e)], 18, UiKit.TEXT))
+		var line := UiKit.label("%s  ·  %s" % [_day(int(e.get("at", 0))), entry_text(e)], 18, UiKit.TEXT)
+		if str(e.get("type", "")) != "photo" or not e.get("data") is Dictionary:
+			_body.add_child(line)
+			continue
+		var row := HBoxContainer.new()   # DATE-008: photos are redrawn on this phone from their recipe
+		row.add_theme_constant_override("separation", 12)
+		row.add_child(line)
+		var data: Dictionary = e.data
+		row.add_child(UiKit.button("View", 17, func() -> void: show_photo(data)))
+		_body.add_child(row)
 	_body.add_child(UiKit.section("Matches together"))
 	var matches: Array = book.get("matches", [])
 	if matches.is_empty():
 		_body.add_child(UiKit.label("No recent matches as teammates.", 18, UiKit.MUTED))
 	for m in matches:
 		_body.add_child(UiKit.label("%s  ·  %s" % [_day(int(m.get("at", 0))), match_text(m)], 18, UiKit.TEXT))
+
+
+## Opens a saved date photo (DATE-008), drawn from where you both stood. Your look and theirs as they are now.
+func show_photo(data: Dictionary) -> PhotoView:
+	var v := PhotoView.new()
+	v.shot = data
+	var with: Dictionary = book.get("with", {}) if book.get("with") is Dictionary else {}
+	v.looks = {other_id: str(with.get("avatar_id", ""))}
+	for p in data.get("people", []):
+		if p is Dictionary and str(p.get("id", "")) != other_id:
+			v.looks[str(p.id)] = str(Settings.get_value("profile", "avatar"))
+	v.closed.connect(func() -> void: v.queue_free())
+	add_child(v)
+	return v

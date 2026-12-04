@@ -40,7 +40,7 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 var driven := false
 var pose: Pose = Pose.STAND
 var armed := false
-var emote := ""                           ## "wave", "laugh", "shrug" (DATE-002, Afterparty); "" = none
+var emote := ""                           ## "wave", "laugh", "shrug", "peace" (DATE-002/008, Afterparty); "" = none
 var aim_pitch := 0.0
 var sprinting := false
 var animate := true                       ## false = frozen (far away, not worth animating)
@@ -307,6 +307,9 @@ func _pose(delta: float) -> void:
 			t.shoulder_r = 0.35
 			t.elbow_l = 1.5
 			t.elbow_r = 1.5
+		"peace":                               # photo pose (DATE-008): hand up by the face
+			t.shoulder_r = 1.25
+			t.elbow_r = 2.1
 	if arm_aim and emote == "":
 		var lean: float = t.hips_x + t.torso_x
 		var up := clampf(aim_pitch, -1.2, 1.2) - lean   # keep the gun on the aim whatever the body does

@@ -8,6 +8,7 @@
 // connect. Entries are written by the server:
 //   connected                       {matches, extractions}   what they had already played together by then
 //   date                            {spot, at, first}         a date they agreed on (never why one ended)
+//   photo                           {id, spot, filter, cam, people: [{id, spot}]}   DATE-008: a date photo both kept
 //   chemistry                       {percent: 25 | 50 | 75 | 90}
 //   matches_together                {count: 10 | 25 | 50 | 100}
 //   extractions_together            {count: 1 | 10 | 25}

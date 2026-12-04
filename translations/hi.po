@@ -65,6 +65,9 @@ msgstr "%s नंबर बदलना चाहते हैं।"
 msgid "%s picks the next card."
 msgstr ""
 
+msgid "%s took a photo of you both (%s). Keep it in your Memory Books?"
+msgstr ""
+
 msgid "%s wants to accuse:"
 msgstr ""
 
@@ -359,6 +362,9 @@ msgstr ""
 msgid "Clean: %d"
 msgstr ""
 
+msgid "Close"
+msgstr ""
+
 msgid "Closed: no attempts left"
 msgstr ""
 
@@ -519,6 +525,9 @@ msgid "Docks · Last train"
 msgstr ""
 
 msgid "Docks. Before 4. Stay off the main road."
+msgstr ""
+
+msgid "Don't keep"
 msgstr ""
 
 msgid "Don't use your real name — you choose later who gets to know it."
@@ -769,6 +778,9 @@ msgstr ""
 
 msgid "Keep restriction"
 msgstr "पाबंदी रखें"
+
+msgid "Kept in your Memory Books."
+msgstr ""
 
 msgid "LOOK TEST · %s · driving %d / %d m · %d FPS"
 msgstr ""
@@ -1058,8 +1070,14 @@ msgstr ""
 msgid "Nobody was here for a while, so the date ended."
 msgstr ""
 
+msgid "Not kept."
+msgstr ""
+
 msgid "Not ready"
 msgstr "तैयार नहीं"
+
+msgid "Not saved."
+msgstr ""
 
 msgid "Not yet"
 msgstr ""
@@ -1159,6 +1177,12 @@ msgstr ""
 
 msgid "Phone numbers"
 msgstr "फ़ोन नंबर"
+
+msgid "Photo"
+msgstr ""
+
+msgid "Photo taken. %s decides whether it's kept."
+msgstr ""
 
 msgid "Photographed for the front page"
 msgstr ""
@@ -1319,6 +1343,9 @@ msgstr "सेव करें"
 msgid "Save look"
 msgstr "लुक सेव करें"
 
+msgid "Saved to your Memory Book."
+msgstr ""
+
 msgid "Saved."
 msgstr "सेव हो गया।"
 
@@ -1467,6 +1494,9 @@ msgid "Swipe to answer  →"
 msgstr ""
 
 msgid "Take money out"
+msgstr ""
+
+msgid "Take photo"
 msgstr ""
 
 msgid "Take turns with the cards and talk in your chat. You can end the date any time — no reason needed."
@@ -1684,6 +1714,9 @@ msgstr "वाइब: "
 
 msgid "Vibrate when you hit or get hit"
 msgstr "लगने या मारने पर वाइब्रेट करें"
+
+msgid "View"
+msgstr ""
 
 msgid "Voices outside. \"Where's the one from the chawl?\""
 msgstr ""

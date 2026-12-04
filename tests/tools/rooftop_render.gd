@@ -2,7 +2,8 @@ extends Node
 ## Picture of the rooftop date (DATE-002) for the owner's review: two people on the bench under the string lights,
 ## the city beyond.
 ##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --resolution 1280x720 \
-##     res://tests/tools/rooftop_render.tscn -- --out /tmp/roof [--tier low|medium|high]
+##     res://tests/tools/rooftop_render.tscn -- --out /tmp/roof [--tier low|medium|high] [--photo noir]
+## With --photo: a saved date photo (DATE-008) redrawn from its recipe with that filter, as the Memory Book shows it.
 
 const Cmdline := preload("res://game/core/cmdline.gd")
 
@@ -16,6 +17,22 @@ func _ready() -> void:
 	Graphics.refresh()
 	var world := Node3D.new()
 	add_child(world)
+	if args.has("photo"):
+		var f := str(args.photo)
+		PhotoView.build(world, {"filter": f, "cam": {"x": -1.9, "y": 1.25, "z": -6.3, "yaw": -2.45, "pitch": -0.06},
+			"people": [{"id": "a", "spot": {"x": -0.55, "z": -4.05, "yaw": 0.0, "pose": "sit", "emote": "peace"}},
+				{"id": "b", "spot": {"x": 0.55, "z": -4.05, "yaw": 0.0, "pose": "sit", "emote": "laugh"}}]}, {})
+		var layer := CanvasLayer.new()
+		add_child(layer)
+		layer.add_child(PhotoFilter.overlay(f))
+		Graphics.apply(self)
+		for i in 30:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(out.path_join("photo_%s.png" % f))
+		print("RENDER photo ", f)
+		get_tree().quit()
+		return
 	RooftopDate.build_world(world)
 	var seats := world.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool:
 		return n.is_in_group(PlayerBody.SEAT_GROUP))

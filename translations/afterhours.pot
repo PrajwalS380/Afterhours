@@ -83,6 +83,10 @@ msgstr ""
 msgid "%s picks the next card."
 msgstr ""
 
+#: game/scenes/dates/rooftop_date.gd
+msgid "%s took a photo of you both (%s). Keep it in your Memory Books?"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "%s wants to accuse:"
 msgstr ""
@@ -475,6 +479,10 @@ msgstr ""
 msgid "Clean: %d"
 msgstr ""
 
+#: game/scenes/dates/photo_view.gd
+msgid "Close"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Closed: no attempts left"
 msgstr ""
@@ -691,11 +699,15 @@ msgstr ""
 msgid "Docks. Before 4. Stay off the main road."
 msgstr ""
 
+#: game/scenes/dates/rooftop_date.gd
+msgid "Don't keep"
+msgstr ""
+
 #: game/ui/social/username_picker.gd
 msgid "Don't use your real name — you choose later who gets to know it."
 msgstr ""
 
-#: game/ui/settings_panel.gd
+#: game/scenes/dates/rooftop_date.gd game/ui/settings_panel.gd
 msgid "Done"
 msgstr ""
 
@@ -1007,7 +1019,7 @@ msgstr ""
 msgid "Kalapur doesn't let kids in after dark. When were you born?"
 msgstr ""
 
-#: game/ui/social/crew_screen.gd
+#: game/scenes/dates/rooftop_date.gd game/ui/social/crew_screen.gd
 msgid "Keep"
 msgstr ""
 
@@ -1021,6 +1033,10 @@ msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
 msgid "Keep restriction"
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Kept in your Memory Books."
 msgstr ""
 
 #: game/scenes/look_test/look_test.gd
@@ -1407,8 +1423,16 @@ msgstr ""
 msgid "Nobody was here for a while, so the date ended."
 msgstr ""
 
+#: game/scenes/dates/rooftop_date.gd
+msgid "Not kept."
+msgstr ""
+
 #: game/ui/social/party_screen.gd
 msgid "Not ready"
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Not saved."
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -1541,6 +1565,14 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "Phone numbers"
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Photo"
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Photo taken. %s decides whether it's kept."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -1755,6 +1787,10 @@ msgstr ""
 msgid "Save look"
 msgstr ""
 
+#: game/scenes/dates/rooftop_date.gd
+msgid "Saved to your Memory Book."
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Saved."
 msgstr ""
@@ -1953,6 +1989,10 @@ msgstr ""
 
 #: game/crew/crew_bank_screen.gd
 msgid "Take money out"
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Take photo"
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
@@ -2241,6 +2281,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Vibrate when you hit or get hit"
+msgstr ""
+
+#: game/ui/social/memory_book_screen.gd
+msgid "View"
 msgstr ""
 
 #: game/tutorial/lane_garage.gd
