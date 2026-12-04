@@ -28,6 +28,7 @@ var bodies: Array[PlayerBody] = []           ## everyone, for the HUD
 var brains: Array[BotBrain] = []
 var brain_of := {}
 var throwables := Throwables.new()
+var bullets := BulletSim.new()               ## long shots fly (CBT-007)
 var _rng := RandomNumberGenerator.new()
 var _n := 0
 
@@ -41,6 +42,7 @@ func setup(seed_value: int) -> void:
 	if with_environment:
 		map.palette.night_environment()
 	add_child(throwables)
+	add_child(bullets)
 	for seat in JobConfig.CREW_SIZE:
 		var human := human_seats.has(seat)
 		if not human and not bots_allowed:

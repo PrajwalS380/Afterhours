@@ -126,6 +126,7 @@ func _start() -> void:
 	game.clue_drops = clue_drops
 	add_child(game)
 	game.setup(match_seed)
+	_rewind_bullets()
 	for i in humans:
 		_attach(_lobby[i], i)
 		var look := str(NetService.peer_hello.get(_lobby[i], {}).get("avatar", ""))
@@ -156,6 +157,13 @@ func _start() -> void:
 		_send_join(_lobby[i])
 	_lobby.clear()
 	print("SERVER match %d started (%s): %d humans, %d bots" % [match_seed, mode, humans.size(), game.bodies.size() - humans.size()])
+
+
+## CBT-007 AC4: each tick of a bullet's flight is checked against the world as its shooter saw it.
+func _rewind_bullets() -> void:
+	var sim: BulletSim = game.bullets
+	sim.rewind = func(lag: int, action: Callable) -> void:
+		_lagcomp.with_rewind(tick, tick - lag, game.bodies, null, action)
 
 
 func _attach(peer: int, seat: int) -> void:
@@ -295,6 +303,7 @@ func _apply_next(seat: int, dt: float) -> void:
 		cmd = InputCommand.new()   # disconnected: stand still
 		cmd.yaw = body.rotation.y
 	if cmd.is_held(InputCommand.Flag.FIRE):
+		body.view_lag_ticks = clampi(tick - cmd.view_tick, 0, LagCompensation.MAX_TICKS)   # bullets in flight (CBT-007)
 		_lagcomp.with_rewind(tick, cmd.view_tick, game.bodies, body, func() -> void: body.apply_command(cmd, dt))
 	else:
 		body.apply_command(cmd, dt)
@@ -481,6 +490,7 @@ func _start_job() -> void:
 	game.human_seats = humans
 	add_child(game)
 	game.setup(match_seed)
+	_rewind_bullets()
 	for i in humans:
 		_attach(_lobby[i], i)
 		var look := str(NetService.peer_hello.get(_lobby[i], {}).get("avatar", ""))

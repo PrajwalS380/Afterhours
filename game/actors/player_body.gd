@@ -574,10 +574,26 @@ func _weapon_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 		w.add_shot_recoil()
 
 
+## Online: how many ticks behind the server this phone was looking when it fired (set by ServerMatch for lag
+## compensation of bullets in flight, CBT-007 AC4). 0 offline.
+var view_lag_ticks := 0
+
+
 func _fire_bullet(space: PhysicsDirectSpaceState3D, dir: Vector3, w: WeaponState, exclude: Array[RID]) -> void:
-	var result := ShotResolver.trace(space, eye_position(), dir, w.data, exclude)
+	var bullet := ShotResolver.start(eye_position(), dir, w.data)
+	var sim := BulletSim.find(self)
+	var result := ShotResolver.fly(space, bullet, BulletSim.TICK if sim else INF, w.data, exclude)
+	if result.is_empty():
+		sim.launch(self, w.data, bullet, exclude, view_lag_ticks)   # still in the air: lands in a later tick
+		return
+	resolve_bullet(result, w.data, float(bullet.flown))
+
+
+## Where a bullet landed (now or after its flight): damage only from the authority body, then shot_fired.
+func resolve_bullet(result: Dictionary, data: WeaponData, flight_s := 0.0) -> void:
 	result["origin"] = eye_position()
-	result["weapon"] = w.data.id
+	result["weapon"] = data.id
+	result["flight_s"] = flight_s
 	result["damage"] = 0.0
 	result["killed"] = false
 	if result.hit and result.collider is Hitbox:
@@ -590,7 +606,7 @@ func _fire_bullet(space: PhysicsDirectSpaceState3D, dir: Vector3, w: WeaponState
 			if target is PlayerBody:
 				vest = (target as PlayerBody).inventory.vest_level
 				helmet = (target as PlayerBody).inventory.helmet_level
-			var dmg := DamageRules.damage_for(w.data, hb.zone, result.distance, vest, helmet)
+			var dmg := DamageRules.damage_for(data, hb.zone, result.distance, vest, helmet)
 			result["damage"] = dmg
 			if target and target.has_method("take_hit"):
 				result["killed"] = target.take_hit(dmg, hb.zone, self)

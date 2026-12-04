@@ -253,6 +253,12 @@ func _think_fight(cmd: InputCommand, dt: float) -> void:
 
 	# Aim: perfect direction + an error that shrinks over time (but never to zero) + recoil control.
 	var aim_point := target.global_position + Vector3(0, target.eye_height() * 0.72, 0)
+	# Long shots fly (CBT-007): lead a moving target by part of its travel during the bullet's flight; better bots
+	# lead closer to right. Close up the flight is under a tick, so this changes nothing there.
+	if w and w.data.muzzle_velocity > 0.0:
+		var flight := body.eye_position().distance_to(aim_point) / w.data.muzzle_velocity
+		var v := target.velocity
+		aim_point += Vector3(v.x, 0.0, v.z) * flight * lerpf(0.4, 0.95, difficulty)
 	var d := (aim_point - body.eye_position()).normalized()
 	var want_yaw := atan2(-d.x, -d.z)
 	var want_pitch := asin(clampf(d.y, -1.0, 1.0))

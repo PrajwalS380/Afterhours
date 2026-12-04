@@ -26,6 +26,7 @@ var bodies: Array[PlayerBody] = []       ## index = seat
 var brains: Array[BotBrain] = []
 var brain_of := {}                        ## body → BotBrain
 var throwables := Throwables.new()       ## grenades in flight and smoke clouds (CBT-009)
+var bullets := BulletSim.new()           ## long shots fly and need leading (CBT-007, D-1054)
 var _rng := RandomNumberGenerator.new()
 
 
@@ -38,6 +39,7 @@ func setup(seed_value: int) -> void:
 	if with_environment:
 		map.palette.night_environment()
 	add_child(throwables)
+	add_child(bullets)
 	_spawn_teams()
 	for b in bodies:
 		var thrower := b
