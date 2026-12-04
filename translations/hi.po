@@ -227,6 +227,9 @@ msgstr ""
 msgid "A worker will leave a staff uniform for your crew."
 msgstr ""
 
+msgid "ACCESS GRANTED"
+msgstr ""
+
 msgid "AFTERHOURS"
 msgstr ""
 
@@ -246,6 +249,9 @@ msgid "AFTERHOURS · NIGHT MARKET"
 msgstr ""
 
 msgid "AH-XXXX-XXXX"
+msgstr ""
+
+msgid "ALARM TRIPPED"
 msgstr ""
 
 msgid "ALARM · police in %d:%02d"
@@ -290,6 +296,9 @@ msgstr ""
 msgid "Accept"
 msgstr "स्वीकार करें"
 
+msgid "Access granted in %.1f s."
+msgstr ""
+
 msgid "Account notices"
 msgstr "अकाउंट सूचनाएँ"
 
@@ -323,11 +332,17 @@ msgstr ""
 msgid "Alarm tested: police answer in %d:%02d"
 msgstr ""
 
+msgid "Alarm tripped. Out of tries."
+msgstr ""
+
 msgid "Alerts"
 msgstr "अलर्ट"
 
 msgid "Alerts (%d)"
 msgstr "अलर्ट (%d)"
+
+msgid "Align every wave on its dashed trace."
+msgstr ""
 
 msgid "All challenges"
 msgstr "सभी चैलेंज"
@@ -448,6 +463,9 @@ msgstr ""
 
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
 msgstr "बैटरी सेवर (30 FPS, सादे इफ़ेक्ट — फ़ोन ठंडा, बैटरी ज़्यादा)"
+
+msgid "Beat cameras, alarms, keycards and vault timers with short puzzles. Taking a hit pauses your deck; going down loses the layer you were on."
+msgstr ""
 
 msgid "Before you meet"
 msgstr "मिलने से पहले"
@@ -1091,6 +1109,9 @@ msgstr ""
 msgid "GLOVES: ON"
 msgstr ""
 
+msgid "Gear and drill"
+msgstr ""
+
 msgid "Gentle interactions are on for you. They start only if %s switches them on too."
 msgstr ""
 
@@ -1193,6 +1214,9 @@ msgstr ""
 msgid "Guards %d/%d"
 msgstr ""
 
+msgid "HINT"
+msgstr ""
+
 msgid "HIT"
 msgstr ""
 
@@ -1200,6 +1224,12 @@ msgid "HQ upgrades · the HQ is level %d"
 msgstr ""
 
 msgid "Hack %d%%"
+msgstr ""
+
+msgid "Hack abandoned."
+msgstr ""
+
+msgid "Hacking"
 msgstr ""
 
 msgid "Handled with care: %d%%"
@@ -1440,6 +1470,9 @@ msgid "Last Run. Caches are out."
 msgstr ""
 
 msgid "Last season's unclaimed rewards were added for you (%d)."
+msgstr ""
+
+msgid "Layers: %d · best: %s"
 msgstr ""
 
 msgid "Leaderboard"
@@ -2021,6 +2054,9 @@ msgstr "खेलें"
 msgid "POLICE ARE HERE"
 msgstr ""
 
+msgid "Panel"
+msgstr ""
+
 msgid "Part ways"
 msgstr ""
 
@@ -2408,6 +2444,9 @@ msgstr ""
 msgid "SEP"
 msgstr ""
 
+msgid "SIGNAL"
+msgstr ""
+
 msgid "STOPPED"
 msgstr ""
 
@@ -2463,6 +2502,9 @@ msgid "Scouting: %s. Don't get seen."
 msgstr ""
 
 msgid "Season rank: %s · %d RP"
+msgstr ""
+
+msgid "Security"
 msgstr ""
 
 msgid "Security %d of 5 · %s · %d street doors"
@@ -2543,6 +2585,9 @@ msgstr ""
 msgid "Skip"
 msgstr "छोड़ें"
 
+msgid "Slide until the peak locks, then hold."
+msgstr ""
+
 msgid "Smart job: in and out in uniform."
 msgstr ""
 
@@ -2617,6 +2662,9 @@ msgstr ""
 
 msgid "Start a crew"
 msgstr "क्रू शुरू करें"
+
+msgid "Start hack"
+msgstr ""
 
 msgid "Start match"
 msgstr ""
@@ -2702,6 +2750,12 @@ msgstr ""
 msgid "THE RULES"
 msgstr ""
 
+msgid "TILT"
+msgstr ""
+
+msgid "TRIES"
+msgstr ""
+
 msgid "Tail a courier"
 msgstr ""
 
@@ -2739,6 +2793,9 @@ msgid "Tap Mute on their card, in the Afterparty or in your party. You stop seei
 msgstr ""
 
 msgid "Tap Report on their card, in chat or after a match, pick what happened and send. Our safety team reviews every report."
+msgstr ""
+
+msgid "Tap a tile to turn it. Route power ⏻ to ⚑."
 msgstr ""
 
 msgid "Tap again to pay %d money"
@@ -3095,7 +3152,13 @@ msgstr ""
 msgid "Type the date instead"
 msgstr ""
 
+msgid "UNDER FIRE — HOLD ON"
+msgstr ""
+
 msgid "URGENT"
+msgstr ""
+
+msgid "Under fire drill"
 msgstr ""
 
 msgid "Unfreeze"

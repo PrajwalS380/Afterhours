@@ -299,6 +299,10 @@ msgstr ""
 msgid "A worker will leave a staff uniform for your crew."
 msgstr ""
 
+#: game/hacking/hack_screen.gd
+msgid "ACCESS GRANTED"
+msgstr ""
+
 #: game/scenes/boot/lobby_backdrop.gd game/scenes/intro/intro.gd game/ui/night_report_card.gd
 msgid "AFTERHOURS"
 msgstr ""
@@ -325,6 +329,10 @@ msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
 msgid "AH-XXXX-XXXX"
+msgstr ""
+
+#: game/hacking/hack_screen.gd
+msgid "ALARM TRIPPED"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -383,6 +391,10 @@ msgstr ""
 msgid "Accept"
 msgstr ""
 
+#: game/ui/social/hack_practice_screen.gd
+msgid "Access granted in %.1f s."
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Account notices"
 msgstr ""
@@ -427,12 +439,20 @@ msgstr ""
 msgid "Alarm tested: police answer in %d:%02d"
 msgstr ""
 
+#: game/ui/social/hack_practice_screen.gd
+msgid "Alarm tripped. Out of tries."
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/ui/social/notifications_screen.gd
 msgid "Alerts"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Alerts (%d)"
+msgstr ""
+
+#: game/hacking/hack_screen.gd
+msgid "Align every wave on its dashed trace."
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -593,6 +613,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
+msgstr ""
+
+#: game/ui/social/hack_practice_screen.gd
+msgid "Beat cameras, alarms, keycards and vault timers with short puzzles. Taking a hit pauses your deck; going down loses the layer you were on."
 msgstr ""
 
 #: game/ui/social/meet_checklist.gd
@@ -1451,6 +1475,10 @@ msgstr ""
 msgid "GLOVES: ON"
 msgstr ""
 
+#: game/ui/social/hack_practice_screen.gd
+msgid "Gear and drill"
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd
 msgid "Gentle interactions are on for you. They start only if %s switches them on too."
 msgstr ""
@@ -1587,6 +1615,10 @@ msgstr ""
 msgid "Guards %d/%d"
 msgstr ""
 
+#: game/hacking/hack_screen.gd
+msgid "HINT"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "HIT"
 msgstr ""
@@ -1597,6 +1629,14 @@ msgstr ""
 
 #: game/modes/contracts/contract_scene.gd game/modes/job/job_scene.gd
 msgid "Hack %d%%"
+msgstr ""
+
+#: game/ui/social/hack_practice_screen.gd
+msgid "Hack abandoned."
+msgstr ""
+
+#: game/ui/social/hack_practice_screen.gd
+msgid "Hacking"
 msgstr ""
 
 #: game/police/police_scene.gd
@@ -1917,6 +1957,10 @@ msgstr ""
 
 #: game/ui/social/night_pass_screen.gd
 msgid "Last season's unclaimed rewards were added for you (%d)."
+msgstr ""
+
+#: game/ui/social/hack_practice_screen.gd
+msgid "Layers: %d · best: %s"
 msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd game/ui/social/profile_screen.gd
@@ -2691,6 +2735,10 @@ msgstr ""
 msgid "POLICE ARE HERE"
 msgstr ""
 
+#: game/ui/social/hack_practice_screen.gd
+msgid "Panel"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "Part ways"
 msgstr ""
@@ -3207,6 +3255,10 @@ msgstr ""
 msgid "SEP"
 msgstr ""
 
+#: game/hacking/hack_screen.gd
+msgid "SIGNAL"
+msgstr ""
+
 #: game/modes/job/job_scene.gd
 msgid "STOPPED"
 msgstr ""
@@ -3281,6 +3333,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Season rank: %s · %d RP"
+msgstr ""
+
+#: game/ui/social/hack_practice_screen.gd
+msgid "Security"
 msgstr ""
 
 #: game/ui/social/heist_targets_screen.gd
@@ -3387,6 +3443,10 @@ msgstr ""
 msgid "Skip"
 msgstr ""
 
+#: game/hacking/hack_screen.gd
+msgid "Slide until the peak locks, then hold."
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "Smart job: in and out in uniform."
 msgstr ""
@@ -3485,6 +3545,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "Start a crew"
+msgstr ""
+
+#: game/ui/social/hack_practice_screen.gd
+msgid "Start hack"
 msgstr ""
 
 #: game/ui/social/private_room_screen.gd
@@ -3599,6 +3663,14 @@ msgstr ""
 msgid "THE RULES"
 msgstr ""
 
+#: game/hacking/hack_screen.gd
+msgid "TILT"
+msgstr ""
+
+#: game/hacking/hack_screen.gd
+msgid "TRIES"
+msgstr ""
+
 #: game/modes/contracts/contract_config.gd
 msgid "Tail a courier"
 msgstr ""
@@ -3649,6 +3721,10 @@ msgstr ""
 
 #: game/ui/social/safety_center.gd
 msgid "Tap Report on their card, in chat or after a match, pick what happened and send. Our safety team reviews every report."
+msgstr ""
+
+#: game/hacking/hack_screen.gd
+msgid "Tap a tile to turn it. Route power ⏻ to ⚑."
 msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
@@ -4123,8 +4199,16 @@ msgstr ""
 msgid "Type the date instead"
 msgstr ""
 
+#: game/hacking/hack_screen.gd
+msgid "UNDER FIRE — HOLD ON"
+msgstr ""
+
 #: game/ui/social/police_screen.gd
 msgid "URGENT"
+msgstr ""
+
+#: game/ui/social/hack_practice_screen.gd
+msgid "Under fire drill"
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd

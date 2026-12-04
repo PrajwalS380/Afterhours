@@ -21,6 +21,7 @@ var kinds: Array[String] = []         ## the puzzle kind of each layer
 var layer := 0                        ## the layer being worked (== kinds.size() when done)
 var puzzle: HackPuzzle
 var time_left := 0.0
+var time_full := 0.0                  ## the layer's whole time (the phone's timer bar)
 var paused_left := 0.0
 var attempt := 0                      ## restarts of the current layer (each makes a fresh puzzle)
 var alarm := false
@@ -57,6 +58,7 @@ func setup(panel_kind: String, security_level: int, seed: int, with_gear := {}) 
 func _start_layer() -> void:
 	puzzle = HackPuzzle.make(kinds[layer], hash([seed_value, layer, attempt]), security)
 	time_left = puzzle.time_limit() * (DECK_TIME if gear.get("deck", false) else 1.0)
+	time_full = time_left
 	hints_left = 1 if gear.get("decoder", false) else 0
 
 
@@ -135,7 +137,7 @@ func use_hint() -> Dictionary:
 ## What the phone draws (AC2: never a secret).
 func public_view() -> Dictionary:
 	var v := {"panel": panel, "layer": layer, "layers": kinds.size(), "time_left": snappedf(maxf(time_left, 0.0), 0.1),
-		"paused": paused_left > 0.0, "alarm": alarm, "done": is_done(), "hints": hints_left}
+		"time_full": snappedf(time_full, 0.1), "paused": paused_left > 0.0, "alarm": alarm, "done": is_done(), "hints": hints_left}
 	if not is_over():
 		v["puzzle"] = puzzle.public_view()
 	return v
