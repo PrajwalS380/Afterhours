@@ -58,7 +58,7 @@ func _on_touch_button(id: String) -> void:
 
 func _process(delta: float) -> void:
 	var aiming := body != null and body.is_ads
-	var sens := float(Settings.get_value("controls", "ads_look_sensitivity" if aiming else "look_sensitivity"))
+	var sens := float(Settings.get_value("controls", look_key(aiming, scope_of(body))))
 	if touch:
 		var d := touch.consume_look()
 		var rad_per_px := deg_to_rad(DEG_PER_SCREEN) / maxf(get_viewport().get_visible_rect().size.y, 1.0)
@@ -74,21 +74,53 @@ func _process(delta: float) -> void:
 		rig.pitch = pitch + deg_to_rad(kick.x)
 
 
+## The sight in use while aiming (CBT-011 AC2): "reddot", "2x", "4x", or "" for iron sights. A weapon with a
+## built-in scope (narrow ADS view, like the Longshot) counts as 2×.
+static func scope_of(b: Node) -> String:
+	if b == null or not b.has_method("current_weapon") or b.current_weapon() == null:
+		return ""
+	var w = b.current_weapon()
+	match str(w.attachments.get("optic", "")):
+		"optic_reddot":
+			return "reddot"
+		"optic_2x":
+			return "2x"
+		"optic_4x":
+			return "4x"
+	if w.data != null and float(w.data.ads_fov) <= 32.0:
+		return "2x"
+	return ""
+
+
+## Settings keys for touch look and gyro: hip, iron-sight ADS, or the scope's own value.
+static func look_key(aiming: bool, scope: String) -> String:
+	if not aiming:
+		return "look_sensitivity"
+	return "ads_look_" + scope if scope != "" else "ads_look_sensitivity"
+
+
+static func gyro_key(aiming: bool, scope: String) -> String:
+	if not aiming:
+		return "gyro_sensitivity"
+	return "gyro_" + scope if scope != "" else "gyro_ads_sensitivity"
+
+
 ## Gyroscope aiming (CBT-011). Mode: "off", "always" or "ads" (only while aiming).
 func _apply_gyro(delta: float, aiming: bool) -> void:
 	var mode := str(Settings.get_value("controls", "gyro_mode"))
 	if mode == "off" or (mode == "ads" and not aiming):
 		return
-	var sens := float(Settings.get_value("controls", "gyro_ads_sensitivity" if aiming else "gyro_sensitivity"))
-	var look := gyro_to_look(Input.get_gyroscope(), delta, sens, bool(Settings.get_value("controls", "gyro_invert_y")))
+	var sens := float(Settings.get_value("controls", gyro_key(aiming, scope_of(body))))
+	var look := gyro_to_look(Input.get_gyroscope(), delta, sens, bool(Settings.get_value("controls", "gyro_invert_y")),
+		Settings.get_value("controls", "gyro_invert_x") == true)
 	yaw += look.x
 	pitch += look.y
 
 
 ## Phone rotation (rad/s, screen axes: x right, y up, z towards you) → (yaw change, pitch change).
 ## Turning the phone left turns the view left; tilting its top towards you looks up.
-static func gyro_to_look(gyro: Vector3, delta: float, sensitivity: float, invert_y: bool) -> Vector2:
-	var dyaw := gyro.y * delta * sensitivity
+static func gyro_to_look(gyro: Vector3, delta: float, sensitivity: float, invert_y: bool, invert_x := false) -> Vector2:
+	var dyaw := gyro.y * delta * sensitivity * (-1.0 if invert_x else 1.0)
 	var dpitch := gyro.x * delta * sensitivity * (-1.0 if invert_y else 1.0)
 	return Vector2(dyaw, dpitch)
 

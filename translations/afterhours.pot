@@ -1108,6 +1108,10 @@ msgid "Inspector Pawar"
 msgstr ""
 
 #: game/ui/settings_panel.gd
+msgid "Invert gyro left/right"
+msgstr ""
+
+#: game/ui/settings_panel.gd
 msgid "Invert gyro up/down"
 msgstr ""
 

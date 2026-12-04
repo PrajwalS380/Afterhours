@@ -16,7 +16,9 @@ const DEFAULTS := {
 	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}},   ## CBT-010, see HudLayouts
 	"controls": {
 		"look_sensitivity": 1.0, "ads_look_sensitivity": 0.7, "camera_view": "tpp",
-		"gyro_mode": "off", "gyro_sensitivity": 1.0, "gyro_ads_sensitivity": 1.0, "gyro_invert_y": false,
+		"gyro_mode": "off", "gyro_sensitivity": 1.0, "gyro_ads_sensitivity": 1.0, "gyro_invert_y": false, "gyro_invert_x": false,
+		"ads_look_reddot": 0.7, "ads_look_2x": 0.5, "ads_look_4x": 0.32,   ## CBT-011 AC2: touch look per scope
+		"gyro_reddot": 1.0, "gyro_2x": 0.75, "gyro_4x": 0.45,               ## CBT-011 AC2: gyro per scope
 		"haptics": true, "haptic_strength": 1.0,   ## UX-006
 	},
 }

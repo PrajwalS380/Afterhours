@@ -833,6 +833,9 @@ msgstr ""
 msgid "Inspector Pawar"
 msgstr ""
 
+msgid "Invert gyro left/right"
+msgstr ""
+
 msgid "Invert gyro up/down"
 msgstr "जाइरो ऊपर/नीचे उल्टा करें"
 

@@ -13,6 +13,12 @@ const SLIDERS := [
 	["ads_look_sensitivity", "Aiming (ADS) look sensitivity", 0.2, 3.0],
 	["gyro_sensitivity", "Gyro sensitivity", 0.2, 4.0],
 	["gyro_ads_sensitivity", "Gyro sensitivity while aiming", 0.2, 4.0],
+	["ads_look_reddot", "Look: red dot", 0.1, 3.0],      # CBT-011 AC2: each scope has its own
+	["ads_look_2x", "Look: 2× scope", 0.1, 3.0],
+	["ads_look_4x", "Look: 4× scope", 0.1, 3.0],
+	["gyro_reddot", "Gyro: red dot", 0.1, 4.0],
+	["gyro_2x", "Gyro: 2× scope", 0.1, 4.0],
+	["gyro_4x", "Gyro: 4× scope", 0.1, 4.0],
 ]
 const GYRO_MODES := [["off", "Gyro off"], ["always", "Gyro always"], ["ads", "Gyro only when aiming"]]
 
@@ -81,6 +87,13 @@ func _ready() -> void:
 	invert.button_pressed = bool(Settings.get_value("controls", "gyro_invert_y"))
 	invert.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "gyro_invert_y", on))
 	box.add_child(invert)
+	var invert_x := CheckButton.new()     # CBT-011 AC3: each axis
+	invert_x.name = "GyroInvertX"
+	invert_x.text = UiKit.t("Invert gyro left/right")
+	invert_x.add_theme_font_size_override("font_size", 22)
+	invert_x.button_pressed = Settings.get_value("controls", "gyro_invert_x") == true
+	invert_x.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "gyro_invert_x", on))
+	box.add_child(invert_x)
 
 	var replay_intro := UiKit.button("Replay intro", 20, func() -> void:   # DR-003 AC9
 		IntroScene.replay = true
