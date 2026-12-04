@@ -144,6 +144,12 @@ func material_for(kind: String) -> Material:
 		"safe": m.albedo_color = Color("2b2f36"); m.metallic = 0.6
 		"tile": m.albedo_color = Color("8c8a84"); m.roughness = 0.3            # indoor floors: polished, dry (DR-055)
 		"plaster": m.albedo_color = Color("8f8a80")                            # indoor painted walls
+		"fort_stone": m.albedo_color = Color("8a7f6c"); m.roughness = 0.9       # the old Fort (DR-021)
+		"timber": m.albedo_color = Color("4a3526"); m.roughness = 0.8
+		"iron": m.albedo_color = Color("2e2f33"); m.metallic = 0.7; m.roughness = 0.45
+		"sandbag": m.albedo_color = Color("7d7258"); m.roughness = 1.0
+		"earth": m.albedo_color = Color("3a3128"); m.roughness = 0.85
+		"flagstone": m.albedo_color = Color("5e574c"); m.roughness = 0.6
 		_: m.albedo_color = Color("777777")
 	_materials[kind] = m
 	return m
@@ -179,6 +185,18 @@ func _real_material(kind: String) -> Material:
 			tile.set_shader_parameter("panel", Vector2(1.2, 1.2))
 			return tile
 		"plaster": return NightKit.plaster(Color("b4ad9e"), 0.0, 0.08)
+		"fort_stone":   # weathered sandstone blocks, no windows (DR-021)
+			var st := NightKit.brick(Color("75695a"), 0.0, false)
+			st.set_shader_parameter("brick_size", Vector2(0.9, 0.45))
+			return st
+		"earth":   # the Fort's hill: packed mud with a few puddles, not a lake
+			var mud := NightKit.wet_road(0.22)
+			mud.set_shader_parameter("base_color", Color(0.085, 0.07, 0.055))
+			return mud
+		"flagstone":   # worn courtyard flags
+			var fl := _concrete(Color("3b362f"), 0.3)
+			fl.set_shader_parameter("panel", Vector2(0.9, 0.6))
+			return fl
 		"pier":
 			var pier := _concrete(Color("5a4a3c"), 0.5)
 			pier.set_shader_parameter("panel", Vector2(0.25, 3.0))   # deck boards

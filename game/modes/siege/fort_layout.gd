@@ -15,10 +15,10 @@ const BREACHES := {"west_wall": Vector3(-HALF, 0, -12), "south_wall": Vector3(12
 const WALL_HP := 2700.0
 const COURTYARD := Vector3(0, 0, -4)
 const COURTYARD_R := 14.0
-const TOWER := Vector3(0, 0, 20)     ## the clock tower's foot (8 x 8 m)
-const TOWER_SIZE := 8.0
+const TOWER := Vector3(0, 0, 20)     ## the clock tower's foot (10 x 10 m)
+const TOWER_SIZE := 10.0
 const TOWER_TOP_Y := 18.0
-const TOWER_TOP_R := 4.5
+const TOWER_TOP_R := 5.5
 
 ## Spawns per phase (0 walls, 1 courtyard, 2 tower): attackers move forward, defenders fall back (AC5 rotation).
 const ATTACK_SPAWNS := [
