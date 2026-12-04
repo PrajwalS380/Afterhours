@@ -369,6 +369,11 @@ static func result_lines(res: Dictionary, was_practice: bool) -> Array[String]:
 		out.append(UiKit.t("Surprises: %s") % ", ".join(tw.map(func(t) -> String: return twist_name(str(t)))))
 	var s := int(res.get("seconds", 0))
 	out.append(UiKit.t("Time: %d:%02d") % [s / 60, s % 60])
+	var ev := int(res.get("evidence", 0))
+	if ev == 0 and res.get("ok", false):
+		out.append(UiKit.t("Smooth: no evidence left behind."))
+	elif ev > 0:
+		out.append(UiKit.t("Evidence left for the police: %d") % ev)
 	if was_practice:
 		out.append(UiKit.t("Practice run: nothing is paid. Real heists are played on the city server with your crew."))
 	elif res.get("ok", false):

@@ -920,6 +920,9 @@ msgstr "जो कुछ आपका है: प्रोफ़ाइल, स�
 msgid "Evidence board"
 msgstr ""
 
+msgid "Evidence left for the police: %d"
+msgstr ""
+
 msgid "Evidence wall"
 msgstr ""
 
@@ -2313,6 +2316,9 @@ msgid "Smart: in uniform"
 msgstr ""
 
 msgid "Smoke before you cross open ground. Every time."
+msgstr ""
+
+msgid "Smooth: no evidence left behind."
 msgstr ""
 
 msgid "Sold to the fixer"

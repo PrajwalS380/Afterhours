@@ -1223,6 +1223,10 @@ msgstr ""
 msgid "Evidence board"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "Evidence left for the police: %d"
+msgstr ""
+
 #: game/crew/crew_hq.gd
 msgid "Evidence wall"
 msgstr ""
@@ -3081,6 +3085,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Smoke before you cross open ground. Every time."
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Smooth: no evidence left behind."
 msgstr ""
 
 #: game/hideout/hideout_life.gd

@@ -206,4 +206,28 @@ test("fewer than 3 of the crew's humans: nothing is paid and the target stays re
   assert.strictEqual(targets().find((x) => x.target === "cargo_ship").ready, true);
 });
 
+test("AC8: what the crew left behind becomes a crime scene for the police; a clean job leaves none", () => {
+  hb("gs-1", "ended"); later(31000); hb("gs-1");
+  const m = play(A, "jewellery_exchange").match;
+  const ev = (by, kind, at, room) => ({ type: "heist_evidence", by, kind, at, room });
+  server("match_result", { match_id: "hs-" + m.token.substring(0, 8), token: m.token, mode: "heist", duration_s: 600,
+    players: [A, B, C].map((id) => ({ user_id: id, team: 0, alive_s: 600 })), heist: { success: true, path: "loud" },
+    events: [ev(A, "casing", 100, 3), ev(B, "camera", 40, 1), ev(C, "print", 120, 6), ev(A, "nonsense", 1, 1), ev(D, "camera", 5, 1)] });
+  const scenes = plain(sandbox.heistCrimeScenes(nk, "kalapur"));
+  const sc = scenes.find((x) => x.target === "jewellery_exchange");
+  assert.ok(sc, "a crime scene is kept");
+  assert.strictEqual(sc.crime, "heist");
+  assert.strictEqual(sc.crew, owls);
+  assert.deepStrictEqual(sc.items.map((i) => [i.type, i.suspect]), [["casing", A], ["camera", B], ["print", C]],
+    "only known kinds, only the crew's own players");
+  assert.ok(sc.items.every((i) => i.quality > 0 && i.at <= sandbox.__now && i.at >= sc.at));
+  assert.strictEqual(sc.items[1].quality, 90, "a camera clip is the best evidence");
+  // A clean job (no evidence events): no scene.
+  hb("gs-1", "ended"); later(31000); hb("gs-1");
+  const before = plain(sandbox.heistCrimeScenes(nk, "kalapur")).length;
+  const m2 = play(A, "syndicate_warehouse").match;
+  hsReport(m2.token, [A, B, C], true, "quiet");
+  assert.strictEqual(plain(sandbox.heistCrimeScenes(nk, "kalapur")).length, before, "Smooth: nothing for the police");
+});
+
 console.log(passed + " passed");

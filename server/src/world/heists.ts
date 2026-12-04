@@ -572,6 +572,51 @@ function heistOnResult(nk: nkruntime.Nakama, req: { [key: string]: any }): void 
   const players = (socIsArray(req.players) ? req.players : []).map(function (p: any) { return p && p.user_id ? String(p.user_id) : ""; })
     .filter(function (u: string) { return u !== "" && socCrewHas(crew, u); });   // only the crew's own humans count
   const hr = req.heist && typeof req.heist === "object" ? req.heist : {};
+  heistCrimeScene(nk, String(b.world), String(b.target), String(b.crew), "hs-" + token.substring(0, 40), players,
+    socIsArray(req.events) ? req.events : [], Number(req.duration_s || 0));
   heistSettle(nk, String(b.world), String(b.target), crew, "hs-" + token.substring(0, 40), String(b.mode), players, hr.success === true,
     String(hr.path || ""));
+}
+
+
+// ------------------------------------------------------------------ evidence (DR-055 AC8, D-1093)
+
+// What a crew leaves behind becomes a crime scene for the police (DR-059): one item per event the game server saw
+// (casings where someone fired, prints on forced doors, camera clips, dropped gear), each naming the crew member it
+// points to. Only the crew's verified humans; at most 40 items. Detectives bag them with evidence_collect (servers
+// only); quality is what the item is worth when bagged at once (it decays from the crime's time, DR-059 AC2).
+const HEIST_EVIDENCE_QUALITY: { [kind: string]: number } = { casing: 70, print: 80, camera: 90, dropped_item: 60 };
+const HEIST_CRIMES_KEEP = 200;
+
+function heistCrimeScene(nk: nkruntime.Nakama, worldId: string, target: string, crewId: string, ref: string, players: string[],
+    events: any[], durationS: number): void {
+  const now = socNow();
+  const start = now - Math.max(0, Math.min(7200, durationS)) * 1000;
+  const items = events.filter(function (e: any) {
+    return e && e.type === "heist_evidence" && HEIST_EVIDENCE_QUALITY[String(e.kind)] !== undefined && players.indexOf(String(e.by)) >= 0;
+  }).slice(0, 40).map(function (e: any, i: number) {
+    return { id: "h" + (i + 1), type: String(e.kind), suspect: String(e.by), quality: HEIST_EVIDENCE_QUALITY[String(e.kind)],
+      at: Math.min(now, start + Number(e.at || 0) * 1000), room: Number(e.room) };
+  });
+  if (items.length === 0) {
+    return;                                            // "Smooth": nothing for the police
+  }
+  const scene = { ref: ref, crime: "heist", target: target, crew: crewId, at: start, items: items, bagged: [] };
+  const key = worldId + "_crimes";
+  socUpdate(nk, [{ collection: WORLD_STATE, userId: SYSTEM_USER, key: key, edit: function (v) {
+    v.refs = (v.refs || []).filter(function (r: string) { return r !== ref; }).concat([ref]).slice(-HEIST_CRIMES_KEEP);
+  } }]);
+  nk.storageWrite([{ collection: WORLD_STATE, key: worldId + "_crime_" + ref, userId: SYSTEM_USER, permissionRead: 0, permissionWrite: 0,
+    value: scene }]);
+}
+
+// The World's recent crime scenes (servers and tests; players never read them): newest last.
+function heistCrimeScenes(nk: nkruntime.Nakama, worldId: string): any[] {
+  const idx = nk.storageRead([{ collection: WORLD_STATE, key: worldId + "_crimes", userId: SYSTEM_USER }]);
+  const refs: string[] = idx.length > 0 ? (socPlain(idx[0].value).refs || []) : [];
+  if (refs.length === 0) {
+    return [];
+  }
+  return nk.storageRead(refs.map(function (r) { return { collection: WORLD_STATE, key: worldId + "_crime_" + r, userId: SYSTEM_USER }; }))
+    .map(function (o: any) { return socPlain(o.value); });
 }

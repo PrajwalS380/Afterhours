@@ -228,3 +228,50 @@ func test_police_timer_follows_the_data() -> void:
 	assert_eq(HeistConfig.police_s(false, 0), 300.0)
 	assert_eq(HeistConfig.police_s(true, 1), 120.0, "a bigger police budget answers faster")
 	assert_eq(HeistConfig.police_s(false, -1), 360.0)
+
+
+func test_evidence_is_left_by_actions() -> void:
+	var s := _setup(1, true)
+	var r: HeistRules = s.r
+	var b: HeistBuilding = s.b
+	var me: PlayerBody = s.me
+	# A live camera records whoever walks under it (a uniform doesn't change the tape), once per room.
+	r.disguised[me] = true
+	_put(me, b.room_center(2) + Vector3(2, 0, 0))
+	_run(r, 0.5)
+	var kinds := r.evidence.map(func(e: Dictionary) -> String: return e.type)
+	assert_eq(kinds, ["camera"])
+	assert_eq(r.evidence[0].by, me)
+	assert_eq(r.evidence[0].room, 2)
+	# Forcing the vault door leaves prints; a shot leaves a casing; going down leaves gear behind.
+	r.disguised.clear()
+	r.cams_off = true
+	var lock := b.lock_pos("vault")
+	_put(me, lock + (lock - b.room_center((s.h as HeistLayout).vault_room)).normalized())
+	me.interact_held = true
+	r.tick(1.0 / 30.0)
+	me.interact_held = false
+	me.fired.emit(Vector3.ZERO, Vector3.FORWARD, "kestrel_ar")
+	me.fired.emit(Vector3.ZERO, Vector3.FORWARD, "kestrel_ar")
+	me.died.emit(null)
+	kinds = r.evidence.map(func(e: Dictionary) -> String: return e.type)
+	assert_eq(kinds, ["camera", "print", "casing", "dropped_item"], "one casing per person per room")
+	_done(s)
+
+
+func test_a_clean_job_and_scouting_leave_nothing() -> void:
+	var s := _setup(1, true)
+	var r: HeistRules = s.r
+	var b: HeistBuilding = s.b
+	r.cams_off = true
+	_put(s.me, b.room_center(2) + Vector3(2, 0, 0))
+	_run(r, 1.0)
+	assert_eq(r.evidence, [], "the security office looped the cameras")
+	r.scouting = true
+	r.add_evidence("casing", s.me)
+	assert_eq(r.evidence, [])
+	_done(s)
+	var lines := preload("res://game/modes/heist/heist_scene.gd").result_lines({"reason": "escaped", "ok": true, "path": "quiet", "evidence": 0}, false)
+	assert_true(lines.has("Smooth: no evidence left behind."))
+	lines = preload("res://game/modes/heist/heist_scene.gd").result_lines({"reason": "escaped", "ok": true, "path": "loud", "evidence": 3}, false)
+	assert_true(lines.has("Evidence left for the police: 3"))

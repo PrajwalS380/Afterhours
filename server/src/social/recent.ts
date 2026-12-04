@@ -121,14 +121,18 @@ function socResolveTickets(ctx: nkruntime.Context, nk: nkruntime.Nakama, req: { 
   }
   req.players = players;
   req.events = (socIsArray(req.events) ? req.events : []).slice(0, 500).filter(function (e: any) {
-    if (e && e.type === "clue_secured") {
-      return byTicket[String(e.by)] !== undefined;   // SYS-M6: {type, clue_id, group_id, by}
+    if (e && (e.type === "clue_secured" || e.type === "heist_evidence")) {
+      return byTicket[String(e.by)] !== undefined;   // SYS-M6: {type, clue_id, group_id, by}; DR-055 AC8: {type, kind, at, room, by}
     }
     return e && byTicket[String(e.by)] !== undefined && byTicket[String(e.for)] !== undefined;
   }).map(function (e: any) {
     if (e.type === "clue_secured") {
       return { type: "clue_secured", by: byTicket[String(e.by)], clue_id: String(e.clue_id || "").substring(0, 20),
         group_id: String(e.group_id || "").substring(0, 64) };
+    }
+    if (e.type === "heist_evidence") {
+      return { type: "heist_evidence", by: byTicket[String(e.by)], kind: String(e.kind || "").substring(0, 20),
+        at: Math.max(0, Math.min(7200, Math.floor(Number(e.at) || 0))), room: Math.max(-1, Math.min(24, Math.floor(Number(e.room) || 0))) };
     }
     return { type: String(e.type), by: byTicket[String(e.by)], for: byTicket[String(e.for)] };
   });

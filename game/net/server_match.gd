@@ -589,6 +589,11 @@ func _on_match_ended(results: Dictionary) -> void:
 		if not hs_payload.is_empty():
 			hs_payload["heist"] = {"success": results.get("ok", false) == true, "path": str(results.get("path", "loud")),
 				"bags": int(results.get("bags", 0)), "seconds": int(results.get("seconds", 0))}
+			# AC8 (D-1093): what the crew left behind, by ticket (the city resolves it; bots leave nothing it keeps).
+			for e in (game.rules as HeistRules).evidence:
+				if report.tickets.has(e.by):
+					(hs_payload["events"] as Array).append({"type": "heist_evidence", "by": report.tickets[e.by], "kind": e.type,
+						"at": int(e.at), "room": int(e.room)})
 			if report_sink.is_valid():
 				report_sink.call(hs_payload)
 		print("SERVER heist %s ended (ok=%s, %s, path %s)" % [game.layout.template, results.get("ok", false),

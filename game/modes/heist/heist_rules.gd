@@ -6,7 +6,9 @@ extends Node
 ## outside restricted rooms; the security office loops the cameras). Keycards lying in their rooms open their doors
 ## quietly; forcing a door or the vault sets off the alarm too, and a shot always does. Once the alarm is up the
 ## guards fight and police come after `police_after` seconds. Loot bags are heavy (PlayerBody.carry_slow) and count
-## once they reach the getaway car. Twists are only announced when someone runs into them (AC4).
+## once they reach the getaway car. Twists are only announced when someone runs into them (AC4). What the crew leaves
+## behind is evidence for the police (AC8, D-1093): casings where someone fired, prints on forced doors, camera clips
+## of anyone a live camera saw, and the gear of anyone who went down.
 
 signal announced(text: String, kind: String)
 signal match_ended(results: Dictionary)
@@ -40,6 +42,9 @@ var progress := {}                    ## body → {id, s, need} for whatever the
 var scouting := false
 ## The staff locker only works when the crew's plan board opened the smart plan (found the locker or bribed a worker).
 var smart_ok := true
+const EVIDENCE_MAX := 40
+var evidence: Array = []              ## [{type: casing | print | camera | dropped_item, by: body, at: s, room}]
+var _evidence_seen := {}              ## "type|body|room" → true (one item of a kind per person per room)
 var _told := {}                       ## one-time hints already given
 
 
@@ -50,7 +55,11 @@ func start(h: HeistLayout, b: HeistBuilding, team: Array[PlayerBody], guard_bodi
 	guards = guard_bodies
 	bags_left = int(HeistConfig.BAGS.get(h.mode, 4))
 	for m in crew:
-		m.fired.connect(func(_o: Vector3, _d: Vector3, _w: String) -> void: raise_alarm(UiKit.t("Shots fired!")))
+		var who := m
+		m.fired.connect(func(_o: Vector3, _d: Vector3, _w: String) -> void:
+			raise_alarm(UiKit.t("Shots fired!"))
+			add_evidence("casing", who))
+		m.died.connect(func(_by: Node) -> void: add_evidence("dropped_item", who))
 	running = true
 	announced.emit(UiKit.t("The job is on. Stay out of sight."), "stage")
 
@@ -92,6 +101,8 @@ func tick(dt: float) -> void:
 		var room := building.room_at(b.global_position)
 		if room >= 0:
 			_enter(b, room)
+			if not cams_off and _camera_live(room):
+				add_evidence("camera", b)   # a uniform fools the guards, not the tape
 			if seen_by == "" and not alarm:
 				seen_by = _seen(b, room)
 		_use(b, room, dt)
@@ -161,6 +172,25 @@ func _seen(b: PlayerBody, room: int) -> String:
 	return ""
 
 
+func _camera_live(room: int) -> bool:
+	for c in layout.cameras.size():
+		if layout.cameras[c].room == room and layout.camera_on(c, step()):
+			return true
+	return false
+
+
+## One evidence item (AC8): one of each kind per person per room, at most EVIDENCE_MAX. Not while scouting.
+func add_evidence(kind: String, b: PlayerBody) -> void:
+	if scouting or not running or evidence.size() >= EVIDENCE_MAX:
+		return
+	var room := building.room_at(b.global_position)
+	var key := "%s|%d|%d" % [kind, b.get_instance_id(), room]
+	if _evidence_seen.has(key):
+		return
+	_evidence_seen[key] = true
+	evidence.append({"type": kind, "by": b, "at": snappedf(time, 0.1), "room": room})
+
+
 func _spotting(by: String, dt: float) -> void:
 	if alarm:
 		return
@@ -224,6 +254,7 @@ func _use(b: PlayerBody, room: int, dt: float) -> void:
 		progress[b] = p
 		if t.loud:
 			raise_alarm(UiKit.t("They're forcing a door!"))
+			add_evidence("print", b)
 	p.s += dt
 	if p.s < t.need:
 		return
@@ -275,7 +306,8 @@ func _end(reason: String) -> void:
 		b.carry_slow = 0.0
 	match_ended.emit({"ok": reason == "escaped" and secured > 0, "reason": reason, "path": path(), "bags": secured,
 		"bags_total": int(HeistConfig.BAGS.get(layout.mode, 4)), "seconds": snappedf(time, 0.1), "alarm": alarm,
-		"alarm_why": alarm_why, "twists": twists_seen.duplicate(), "police_came": police_came, "target": layout.template})
+		"alarm_why": alarm_why, "twists": twists_seen.duplicate(), "police_came": police_came, "target": layout.template,
+		"evidence": evidence.size()})
 
 
 func abandon() -> void:
