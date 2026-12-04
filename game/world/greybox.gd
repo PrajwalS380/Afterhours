@@ -142,6 +142,8 @@ func material_for(kind: String) -> Material:
 		"pier": m.albedo_color = Color("5e4a36")
 		"boat": m.albedo_color = Color("d8dde6")
 		"safe": m.albedo_color = Color("2b2f36"); m.metallic = 0.6
+		"tile": m.albedo_color = Color("8c8a84"); m.roughness = 0.3            # indoor floors: polished, dry (DR-055)
+		"plaster": m.albedo_color = Color("8f8a80")                            # indoor painted walls
 		_: m.albedo_color = Color("777777")
 	_materials[kind] = m
 	return m
@@ -172,6 +174,11 @@ func _real_material(kind: String) -> Material:
 		"container_blue": return _metal(Color("27384f"), 0.4)
 		"container_green": return _metal(Color("2f5f5c"), 0.45)
 		"crane": return _metal(Color("b8862b"), 0.6)
+		"tile":   # indoor floors (heist interiors, DR-055): big polished tiles, dry, a little grime in the joints
+			var tile := _concrete(Color("8b8880"), 0.12)
+			tile.set_shader_parameter("panel", Vector2(1.2, 1.2))
+			return tile
+		"plaster": return NightKit.plaster(Color("b4ad9e"), 0.0, 0.08)
 		"pier":
 			var pier := _concrete(Color("5a4a3c"), 0.5)
 			pier.set_shader_parameter("panel", Vector2(0.25, 3.0))   # deck boards
