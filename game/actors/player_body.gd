@@ -17,6 +17,8 @@ const HUMAN_RANGE := 40.0          ## m: closer than this you see the animated s
 
 ## Every bullet this body fires: where it went and what it hit (effects, hit markers, DPS readout).
 signal shot_fired(result: Dictionary)
+## The trigger was pulled (once per shot, at the muzzle, not when the bullet lands): muzzle flash and tracers (CBT-017).
+signal fired(origin: Vector3, direction: Vector3, weapon_id: String)
 ## This body was hit. `from` is the shooter (for damage-direction arrows).
 signal damaged(amount: float, from: Node)
 signal downed(by: Node)
@@ -584,6 +586,8 @@ func _weapon_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 		for pellet in w.data.pellets:   # shotguns fire several pellets per shot
 			var dir := aim if w.data.pellets == 1 else ShotResolver.spread_direction(aim, w.data.pellet_spread_deg, seed + pellet + 1)
 			_fire_bullet(space, dir, w, exclude)
+		if not replaying:
+			fired.emit(eye_position(), aim, w.data.id)
 		w.add_shot_recoil()
 
 

@@ -93,6 +93,13 @@ func _ready() -> void:
 	calm.button_pressed = Settings.reduced_motion()
 	calm.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "reduced_motion", on))
 	box.add_child(calm)
+	var blood := CheckButton.new()        # CBT-017: hits show a grey puff instead of red mist (Normal is the default)
+	blood.name = "ReducedBlood"
+	blood.text = UiKit.t("Reduced blood")
+	blood.add_theme_font_size_override("font_size", 22)
+	blood.button_pressed = ShotFx.reduced_blood()
+	blood.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "reduced_blood", on))
+	box.add_child(blood)
 	var classic := CheckButton.new()      # DR-010 AC2: the same features as a plain list
 	classic.text = UiKit.t("Classic menu (instead of the hideout room)")
 	classic.add_theme_font_size_override("font_size", 22)

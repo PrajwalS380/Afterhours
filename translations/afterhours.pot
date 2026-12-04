@@ -1612,6 +1612,10 @@ msgid "Reconnect"
 msgstr ""
 
 #: game/ui/settings_panel.gd
+msgid "Reduced blood"
+msgstr ""
+
+#: game/ui/settings_panel.gd
 msgid "Reduced motion and flashes"
 msgstr ""
 

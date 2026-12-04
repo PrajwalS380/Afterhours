@@ -1211,6 +1211,9 @@ msgstr ""
 msgid "Reconnect"
 msgstr "फिर से जुड़ें"
 
+msgid "Reduced blood"
+msgstr ""
+
 msgid "Reduced motion and flashes"
 msgstr ""
 

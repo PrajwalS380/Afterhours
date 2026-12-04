@@ -19,6 +19,14 @@ const VIEWS := {
 }
 
 
+static func out_dir(args: Dictionary) -> String:
+	return str(args.get("out", "user://sectors"))
+
+
+static func out_path(dir: String, tier: String, id: String) -> String:
+	return dir.path_join("%s_%s.png" % [tier, id])
+
+
 func _ready() -> void:
 	var args := Cmdline.current()
 	var out := str(args.get("out", "user://sectors"))
@@ -44,6 +52,37 @@ func _ready() -> void:
 	add_child(weather)
 	Graphics.apply(self)
 	var only := str(args.get("only", ""))
+	if only == "shots":   # CBT-017: a rifle firing at a container stack, seen from the side
+		var lad: Ladder = map.ladders[0]
+		var away := lad.global_transform.basis.z
+		var shooter: PlayerBody = preload("res://game/actors/player.tscn").instantiate()
+		add_child(shooter)
+		shooter.global_position = lad.global_position + away * 14.0 + lad.global_transform.basis.x * 3.0
+		shooter.give_weapon(preload("res://game/data/weapons/kestrel_ar.tres"))
+		var fx := ShotFx.new()
+		add_child(fx)
+		fx.watch([shooter])
+		fx.flash_time = 30.0     # software rendering is slow: hold the flash and slow the tracer for the picture
+		fx.tracer_speed = 20.0
+		var yaw := atan2(away.x, away.z)   # face the stack
+		cam.global_position = shooter.global_position + lad.global_transform.basis.x * 4.5 + away * 3.0 + Vector3(0, 1.5, 0)
+		cam.look_at(shooter.global_position.lerp(lad.global_position, 0.45) + Vector3(0, 1.4, 0))
+		var cmd := InputCommand.new()
+		cmd.yaw = yaw
+		cmd.pitch = -0.02
+		cmd.buttons = InputCommand.Flag.FIRE
+		for i in 30:
+			await get_tree().physics_frame
+			cmd.tick = i
+			shooter.apply_command(cmd, 1.0 / 30.0)
+			if i >= 8 and fx._light_left.any(func(t: float) -> bool: return t > 0.0) \
+					and fx._tracer_state.any(func(t: Array) -> bool: return not t.is_empty()):
+				break
+		await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out_path(out, tier, "shots"))
+		print("saved shots")
+		get_tree().quit()
+		return
 	if only == "ladder":   # CBT-001: a container stack with its ladder, close up
 		var c := HarbourMap.sector_center("containers")
 		var lad: Ladder = map.ladders[0]
