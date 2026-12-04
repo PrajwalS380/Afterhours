@@ -26,6 +26,7 @@ var officer_count := 2
 var suspect_armed := false
 var with_environment := true
 var map: GlassTowersMap
+var van: PoliceVan
 var rules: PoliceRules
 var officers: Array[PlayerBody] = []
 var suspect: PlayerBody
@@ -66,6 +67,10 @@ func setup(seed_value: int) -> void:
 	if suspect_armed:
 		suspect.give_weapon(load("res://game/data/weapons/vesper9.tres"))
 	_brain(suspect, 0.35)
+	van = PoliceVan.new()
+	van.with_lights = with_environment
+	add_child(van)
+	van.build(map.palette, STATION + Vector3(3.5, 0, 0))
 	rules = PoliceRules.new()
 	add_child(rules)
 	rules.setup(officers, [suspect] as Array[PlayerBody], STATION)

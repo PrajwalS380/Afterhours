@@ -103,7 +103,7 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
-#: game/modes/contracts/contract_scene.gd
+#: game/modes/contracts/contract_scene.gd game/police/police_scene.gd
 msgid "%d:%02d left"
 msgstr ""
 
@@ -345,6 +345,26 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "AUG"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Academy night"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Academy night (again)"
+msgstr ""
+
+#: game/police/police_academy.gd game/police/police_scene.gd
+msgid "Academy passed. You can answer calls now."
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Academy: not yet. Every officer passes it once before going on a call."
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Academy: passed. Practice calls are open."
 msgstr ""
 
 #: game/ui/social/crew_screen.gd game/ui/social/dates_screen.gd
@@ -615,6 +635,10 @@ msgstr ""
 msgid "Bribe a worker (%d money): a staff uniform is left for your crew"
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "Bring cuffed suspects to the van to book them."
+msgstr ""
+
 #: game/modes/contracts/contract_config.gd
 msgid "Bring them back to the owner"
 msgstr ""
@@ -631,6 +655,10 @@ msgstr ""
 msgid "Buy · %d"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "By the book: no violations."
+msgstr ""
+
 #: game/modes/last_run/last_run_match.gd
 msgid "CACHE"
 msgstr ""
@@ -645,6 +673,10 @@ msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
 msgid "CHAI · 24 HRS"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "CUFF"
 msgstr ""
 
 #: game/modes/last_run/last_run_rules.gd
@@ -805,6 +837,10 @@ msgstr ""
 
 #: game/crew/crew_bank_screen.gd
 msgid "Clean: %d"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Clean: no mistakes."
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
@@ -999,6 +1035,18 @@ msgstr ""
 msgid "Criminal path: jobs, crews, heists."
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "Cuff only someone who is down, stunned or has their hands up."
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Cuff the suspect: hold USE next to them"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Cuffing %d%%"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Customize buttons (move, size, opacity, 3 layouts)"
 msgstr ""
@@ -1009,6 +1057,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "DELETE"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "DISPATCH: %s"
 msgstr ""
 
 #: game/ui/combat_hud.gd
@@ -1279,6 +1331,10 @@ msgstr ""
 msgid "Fine. Look outside anyway."
 msgstr ""
 
+#: game/police/police_academy.gd
+msgid "Fire the taser at the practice suspect (it reaches 10 m)."
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "Follow the footprints."
 msgstr ""
@@ -1493,6 +1549,10 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "Hold REVIVE to help %s"
+msgstr ""
+
+#: game/police/police_academy.gd
+msgid "Hold USE next to them to cuff them."
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd game/modes/heist/heist_scout_scene.gd
@@ -1775,6 +1835,10 @@ msgstr ""
 msgid "Ledger"
 msgstr ""
 
+#: game/police/police_academy.gd
+msgid "Lesson %d of %d"
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd
 msgid "Let them come close"
 msgstr ""
@@ -2055,6 +2119,10 @@ msgstr ""
 msgid "Midnight event in %d min"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "Mistakes: %d. On duty, each one is a violation on your record."
+msgstr ""
+
 #: game/net/data_meter.gd
 msgid "Mobile data used this match: %s"
 msgstr ""
@@ -2137,6 +2205,14 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Need a shooter for a dock job. You in?"
+msgstr ""
+
+#: game/police/police_academy.gd
+msgid "Never fire at someone with their hands up or in cuffs. Try again."
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Never fire at someone with their hands up or in cuffs: it is a violation."
 msgstr ""
 
 #: game/ui/social/meet_checklist.gd
@@ -2349,6 +2425,14 @@ msgstr ""
 
 #: game/ui/social/dates_screen.gd
 msgid "On a date with %s"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "On patrol"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "On patrol. Wait for the radio."
 msgstr ""
 
 #: game/tutorial/docks_night.gd
@@ -2639,8 +2723,16 @@ msgstr ""
 msgid "Please agree to continue."
 msgstr ""
 
-#: game/hideout/hideout_life.gd game/ui/social/contracts_screen.gd
+#: game/hideout/hideout_life.gd game/ui/social/contracts_screen.gd game/ui/social/police_screen.gd
 msgid "Police"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Police academy"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Police academy: one lesson for each tool."
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
@@ -2669,6 +2761,18 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Police path: patrols, evidence, arrests."
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Practice call (pass the academy first)"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Practice call: a robbery"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Practice call: duty, real calls and pay come with the dispatch radio."
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -2749,6 +2853,10 @@ msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Quit"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Radio is quiet"
 msgstr ""
 
 #: game/ui/social/avatar_creator.gd
@@ -2861,6 +2969,10 @@ msgstr ""
 
 #: game/police/police_call_match.gd
 msgid "Robbery at the terminal kiosk. Suspect on foot."
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Robbery call"
 msgstr ""
 
 #: game/crew/planning_table.gd
@@ -3215,6 +3327,10 @@ msgstr ""
 msgid "Stop the courier van"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "Stop the suspect: taser or make them give up"
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/ui/social/store_screen.gd
 msgid "Store"
 msgstr ""
@@ -3239,8 +3355,16 @@ msgstr ""
 msgid "Survive until the siren"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "Suspect booked. Good work, officer."
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Suspect sheet"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Suspect: %d m %s"
 msgstr ""
 
 #: game/ui/social/challenges_screen.gd
@@ -3269,6 +3393,10 @@ msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
 msgid "THE PLAN"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "THE RULES"
 msgstr ""
 
 #: game/modes/contracts/contract_config.gd
@@ -3415,6 +3543,10 @@ msgstr ""
 msgid "The boat slides out. Behind you, Kalapur goes quiet."
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "The call ran out of time."
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "The cargo ship"
 msgstr ""
@@ -3535,6 +3667,10 @@ msgstr ""
 msgid "The siren went. You made it through the Last Run."
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "The suspect got away."
+msgstr ""
+
 #: game/ui/social/heist_plan_screen.gd
 msgid "The target is on alert: police will come sooner on the job."
 msgstr ""
@@ -3611,6 +3747,10 @@ msgstr ""
 msgid "This needs a %s download. Download now?"
 msgstr ""
 
+#: game/police/police_academy.gd
+msgid "This one has their hands up. Don't fire. Cuff them."
+msgstr ""
+
 #: game/net/pack_manager.gd
 msgid "This pack is %s. Wi-Fi is best for big downloads. Download now?"
 msgstr ""
@@ -3625,6 +3765,10 @@ msgstr ""
 
 #: game/hideout/hideout_room.gd
 msgid "Three people in the lane want you. Who do you go with?"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Three violations and your badge is taken."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -3643,7 +3787,7 @@ msgstr ""
 msgid "Time-lock vault"
 msgstr ""
 
-#: game/modes/contracts/contract_scene.gd game/modes/heist/heist_scene.gd
+#: game/modes/contracts/contract_scene.gd game/modes/heist/heist_scene.gd game/police/police_scene.gd
 msgid "Time: %d:%02d"
 msgstr ""
 
@@ -3795,6 +3939,14 @@ msgstr ""
 msgid "Using %s… %.1f s"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "VIOLATION: you fired at someone who had given up. It is on your record."
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Van: %d m %s"
+msgstr ""
+
 #: game/modes/last_run/last_run_scene.gd
 msgid "Van: got away"
 msgstr ""
@@ -3857,6 +4009,10 @@ msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
 msgid "View"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Violations on your record: %d"
 msgstr ""
 
 #: game/tutorial/lane_garage.gd
@@ -3929,6 +4085,14 @@ msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Waiting for your partner's run…"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Walk the suspect to the van"
+msgstr ""
+
+#: game/police/police_academy.gd
+msgid "Walk them to the van to book them."
 msgstr ""
 
 #: game/hideout/hideout_room.gd
@@ -4083,6 +4247,10 @@ msgstr ""
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "You cuffed the suspect."
+msgstr ""
+
 #: game/modes/contracts/contract_rules.gd
 msgid "You dropped it. Pick it back up."
 msgstr ""
@@ -4219,6 +4387,10 @@ msgstr ""
 msgid "Your appeal: %s"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "Your badge has been taken."
+msgstr ""
+
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Your clues (%s has the others):"
 msgstr ""
@@ -4269,6 +4441,14 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Your look"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Your partner cuffed the suspect."
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Your partner is taking the suspect to the van"
 msgstr ""
 
 #: game/ui/social/party_screen.gd
@@ -4391,6 +4571,10 @@ msgstr ""
 msgid "e.g. night_owl"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "east"
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "flickering power"
 msgstr ""
@@ -4399,12 +4583,20 @@ msgstr ""
 msgid "former member"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "hands up"
+msgstr ""
+
 #: game/ui/radio_briefing.gd
 msgid "heavy rain, so the roads will be slick"
 msgstr ""
 
 #: game/ui/radio_briefing.gd
 msgid "heavy, humid air"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "here"
 msgstr ""
 
 #: game/modes/job/job_scene.gd
@@ -4429,6 +4621,18 @@ msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
 msgid "no scouting nights left"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "north"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "north-east"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "north-west"
 msgstr ""
 
 #: game/crew/role_call_card.gd
@@ -4459,6 +4663,18 @@ msgstr ""
 msgid "running"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "south"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "south-east"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "south-west"
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid "staff"
 msgstr ""
@@ -4483,6 +4699,10 @@ msgstr ""
 msgid "strike"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "stunned %d s"
+msgstr ""
+
 #: game/ui/social/heist_plan_screen.gd
 msgid "the blueprints"
 msgstr ""
@@ -4505,6 +4725,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "waiting for the trial job"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "west"
 msgstr ""
 
 #: game/ui/social/night_shift_screen.gd

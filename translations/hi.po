@@ -263,6 +263,21 @@ msgstr ""
 msgid "AUG"
 msgstr ""
 
+msgid "Academy night"
+msgstr ""
+
+msgid "Academy night (again)"
+msgstr ""
+
+msgid "Academy passed. You can answer calls now."
+msgstr ""
+
+msgid "Academy: not yet. Every officer passes it once before going on a call."
+msgstr ""
+
+msgid "Academy: passed. Practice calls are open."
+msgstr ""
+
 msgid "Accept"
 msgstr "स्वीकार करें"
 
@@ -464,6 +479,9 @@ msgstr "खरीद लिया! अब ये हमेशा आपका �
 msgid "Bribe a worker (%d money): a staff uniform is left for your crew"
 msgstr ""
 
+msgid "Bring cuffed suspects to the van to book them."
+msgstr ""
+
 msgid "Bring them back to the owner"
 msgstr ""
 
@@ -476,6 +494,9 @@ msgstr ""
 msgid "Buy · %d"
 msgstr "खरीदें · %d"
 
+msgid "By the book: no violations."
+msgstr ""
+
 msgid "CACHE"
 msgstr ""
 
@@ -486,6 +507,9 @@ msgid "CHAI 24×7"
 msgstr ""
 
 msgid "CHAI · 24 HRS"
+msgstr ""
+
+msgid "CUFF"
 msgstr ""
 
 msgid "Cache open (practice: no pay)."
@@ -606,6 +630,9 @@ msgid "Clean getaway."
 msgstr ""
 
 msgid "Clean: %d"
+msgstr ""
+
+msgid "Clean: no mistakes."
 msgstr ""
 
 msgid "Clear"
@@ -752,6 +779,15 @@ msgstr ""
 msgid "Criminal path: jobs, crews, heists."
 msgstr ""
 
+msgid "Cuff only someone who is down, stunned or has their hands up."
+msgstr ""
+
+msgid "Cuff the suspect: hold USE next to them"
+msgstr ""
+
+msgid "Cuffing %d%%"
+msgstr ""
+
 msgid "Customize buttons (move, size, opacity, 3 layouts)"
 msgstr "बटन बदलें (जगह, आकार, पारदर्शिता, 3 लेआउट)"
 
@@ -759,6 +795,9 @@ msgid "DEC"
 msgstr ""
 
 msgid "DELETE"
+msgstr ""
+
+msgid "DISPATCH: %s"
 msgstr ""
 
 msgid "DOWNED — bleeding out in %d s%s"
@@ -962,6 +1001,9 @@ msgstr ""
 msgid "Fine. Look outside anyway."
 msgstr ""
 
+msgid "Fire the taser at the practice suspect (it reaches 10 m)."
+msgstr ""
+
 msgid "Follow the footprints."
 msgstr ""
 
@@ -1123,6 +1165,9 @@ msgstr "इतिहास"
 
 msgid "Hold REVIVE to help %s"
 msgstr "%s की मदद के लिए REVIVE दबाकर रखें"
+
+msgid "Hold USE next to them to cuff them."
+msgstr ""
 
 msgid "Hold USE: %s"
 msgstr ""
@@ -1332,6 +1377,9 @@ msgid "Leave whenever you feel uncomfortable. You don't owe anyone an explanatio
 msgstr ""
 
 msgid "Ledger"
+msgstr ""
+
+msgid "Lesson %d of %d"
 msgstr ""
 
 msgid "Let them come close"
@@ -1544,6 +1592,9 @@ msgstr ""
 msgid "Midnight event in %d min"
 msgstr ""
 
+msgid "Mistakes: %d. On duty, each one is a violation on your record."
+msgstr ""
+
 msgid "Mobile data used this match: %s"
 msgstr ""
 
@@ -1605,6 +1656,12 @@ msgid "NOV"
 msgstr ""
 
 msgid "Need a shooter for a dock job. You in?"
+msgstr ""
+
+msgid "Never fire at someone with their hands up or in cuffs. Try again."
+msgstr ""
+
+msgid "Never fire at someone with their hands up or in cuffs: it is a violation."
 msgstr ""
 
 msgid "Never share your live location or home address in the app or with someone you've just met. AFTERHOURS never asks for it."
@@ -1765,6 +1822,12 @@ msgstr "पुराने मैच"
 
 msgid "On a date with %s"
 msgstr "%s के साथ डेट पर"
+
+msgid "On patrol"
+msgstr ""
+
+msgid "On patrol. Wait for the radio."
+msgstr ""
 
 msgid "On their map %d s · uploading %d%%"
 msgstr ""
@@ -1985,6 +2048,12 @@ msgstr "आगे बढ़ने के लिए सहमति दें।"
 msgid "Police"
 msgstr ""
 
+msgid "Police academy"
+msgstr ""
+
+msgid "Police academy: one lesson for each tool."
+msgstr ""
+
 msgid "Police are here."
 msgstr ""
 
@@ -2004,6 +2073,15 @@ msgid "Police on scene"
 msgstr ""
 
 msgid "Police path: patrols, evidence, arrests."
+msgstr ""
+
+msgid "Practice call (pass the academy first)"
+msgstr ""
+
+msgid "Practice call: a robbery"
+msgstr ""
+
+msgid "Practice call: duty, real calls and pay come with the dispatch radio."
 msgstr ""
 
 msgid "Practice run: nothing is paid. Real heists are played on the city server with your crew."
@@ -2064,6 +2142,9 @@ msgid "Quiet: never seen"
 msgstr ""
 
 msgid "Quit"
+msgstr ""
+
+msgid "Radio is quiet"
 msgstr ""
 
 msgid "Randomize"
@@ -2148,6 +2229,9 @@ msgid "Reviving %s… %d%%"
 msgstr "%s को उठा रहे हैं… %d%%"
 
 msgid "Robbery at the terminal kiosk. Suspect on foot."
+msgstr ""
+
+msgid "Robbery call"
 msgstr ""
 
 msgid "Roles (tap to add; tap a role in the list to remove it)"
@@ -2414,6 +2498,9 @@ msgstr ""
 msgid "Stop the courier van"
 msgstr ""
 
+msgid "Stop the suspect: taser or make them give up"
+msgstr ""
+
 msgid "Store"
 msgstr "स्टोर"
 
@@ -2432,7 +2519,13 @@ msgstr ""
 msgid "Survive until the siren"
 msgstr ""
 
+msgid "Suspect booked. Good work, officer."
+msgstr ""
+
 msgid "Suspect sheet"
+msgstr ""
+
+msgid "Suspect: %d m %s"
 msgstr ""
 
 msgid "Swap"
@@ -2454,6 +2547,9 @@ msgid "THE LAST RUN"
 msgstr ""
 
 msgid "THE PLAN"
+msgstr ""
+
+msgid "THE RULES"
 msgstr ""
 
 msgid "Tail a courier"
@@ -2564,6 +2660,9 @@ msgstr ""
 msgid "The boat slides out. Behind you, Kalapur goes quiet."
 msgstr ""
 
+msgid "The call ran out of time."
+msgstr ""
+
 msgid "The cargo ship"
 msgstr ""
 
@@ -2654,6 +2753,9 @@ msgstr ""
 msgid "The siren went. You made it through the Last Run."
 msgstr ""
 
+msgid "The suspect got away."
+msgstr ""
+
 msgid "The target is on alert: police will come sooner on the job."
 msgstr ""
 
@@ -2711,6 +2813,9 @@ msgstr ""
 msgid "This needs a %s download. Download now?"
 msgstr ""
 
+msgid "This one has their hands up. Don't fire. Cuff them."
+msgstr ""
+
 msgid "This pack is %s. Wi-Fi is best for big downloads. Download now?"
 msgstr ""
 
@@ -2721,6 +2826,9 @@ msgid "Three papers and a pen. Read them, tick them, sign."
 msgstr ""
 
 msgid "Three people in the lane want you. Who do you go with?"
+msgstr ""
+
+msgid "Three violations and your badge is taken."
 msgstr ""
 
 msgid "Tick \"I agree\" on each paper first."
@@ -2849,6 +2957,12 @@ msgstr ""
 msgid "Using %s… %.1f s"
 msgstr "%s इस्तेमाल हो रहा है… %.1f s"
 
+msgid "VIOLATION: you fired at someone who had given up. It is on your record."
+msgstr ""
+
+msgid "Van: %d m %s"
+msgstr ""
+
 msgid "Van: got away"
 msgstr ""
 
@@ -2895,6 +3009,9 @@ msgid "Vibrate when you hit or get hit"
 msgstr "लगने या मारने पर वाइब्रेट करें"
 
 msgid "View"
+msgstr ""
+
+msgid "Violations on your record: %d"
 msgstr ""
 
 msgid "Voices outside. \"Where's the one from the chawl?\""
@@ -2949,6 +3066,12 @@ msgid "Waiting for your partner to join…"
 msgstr "पार्टनर के जुड़ने का इंतज़ार…"
 
 msgid "Waiting for your partner's run…"
+msgstr ""
+
+msgid "Walk the suspect to the van"
+msgstr ""
+
+msgid "Walk them to the van to book them."
 msgstr ""
 
 msgid "Wardrobe"
@@ -3065,6 +3188,9 @@ msgstr "आप दोनों ने मिलने का प्लान ब
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
 msgstr "आप अपने कनेक्शन और हाल के साथियों को इनवाइट कर सकते हैं। लोगों से मिलने के लिए ऑनलाइन मैच खेलें।"
 
+msgid "You cuffed the suspect."
+msgstr ""
+
 msgid "You dropped it. Pick it back up."
 msgstr ""
 
@@ -3167,6 +3293,9 @@ msgstr "आपकी उम्र"
 msgid "Your appeal: %s"
 msgstr "आपकी अपील: %s"
 
+msgid "Your badge has been taken."
+msgstr ""
+
 msgid "Your clues (%s has the others):"
 msgstr ""
 
@@ -3205,6 +3334,12 @@ msgstr ""
 
 msgid "Your look"
 msgstr "आपका लुक"
+
+msgid "Your partner cuffed the suspect."
+msgstr ""
+
+msgid "Your partner is taking the suspect to the van"
+msgstr ""
 
 msgid "Your party"
 msgstr "आपकी पार्टी"
@@ -3296,16 +3431,25 @@ msgstr "आख़िरी तारीख %s"
 msgid "e.g. night_owl"
 msgstr ""
 
+msgid "east"
+msgstr ""
+
 msgid "flickering power"
 msgstr ""
 
 msgid "former member"
 msgstr ""
 
+msgid "hands up"
+msgstr ""
+
 msgid "heavy rain, so the roads will be slick"
 msgstr ""
 
 msgid "heavy, humid air"
+msgstr ""
+
+msgid "here"
 msgstr ""
 
 msgid "interrupted"
@@ -3324,6 +3468,15 @@ msgid "next try in a moment"
 msgstr ""
 
 msgid "no scouting nights left"
+msgstr ""
+
+msgid "north"
+msgstr ""
+
+msgid "north-east"
+msgstr ""
+
+msgid "north-west"
 msgstr ""
 
 msgid "open"
@@ -3347,6 +3500,15 @@ msgstr ""
 msgid "running"
 msgstr ""
 
+msgid "south"
+msgstr ""
+
+msgid "south-east"
+msgstr ""
+
+msgid "south-west"
+msgstr ""
+
 msgid "staff"
 msgstr ""
 
@@ -3365,6 +3527,9 @@ msgstr ""
 msgid "strike"
 msgstr ""
 
+msgid "stunned %d s"
+msgstr ""
+
 msgid "the blueprints"
 msgstr ""
 
@@ -3381,6 +3546,9 @@ msgid "vault card"
 msgstr ""
 
 msgid "waiting for the trial job"
+msgstr ""
+
+msgid "west"
 msgstr ""
 
 msgid "you'll find a suggestion in Alerts"

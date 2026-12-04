@@ -28,13 +28,21 @@ var booked_list: Array = []           ## [{officer, suspect, at}]
 
 func setup(cops: Array[PlayerBody], people: Array[PlayerBody], station_at: Vector3) -> void:
 	officers = cops
-	suspects = people
 	station = station_at
-	for s in suspects:
-		var who := s
-		s.damaged.connect(func(_amount: float, from: Node) -> void: _on_hurt(who, from))
-		s.stunned.connect(func(from: Node) -> void: _on_hurt(who, from, true))
-		s.surrender_changed.connect(func(on: bool) -> void: note_surrender(who, on))
+	suspects = []
+	for s in people:
+		add_suspect(s)
+
+
+## Someone the officers may arrest (a suspect who turns up later, e.g. the academy's second lesson).
+func add_suspect(s: PlayerBody) -> void:
+	if suspects.has(s):
+		return
+	suspects.append(s)
+	s.damaged.connect(func(_amount: float, from: Node) -> void: _on_hurt(s, from))
+	s.stunned.connect(func(from: Node) -> void: _on_hurt(s, from, true))
+	s.surrender_changed.connect(func(on: bool) -> void: note_surrender(s, on))
+	note_surrender(s, s.surrendered)   # hands already up when they turn up
 
 
 func _physics_process(dt: float) -> void:
