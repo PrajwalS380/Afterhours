@@ -75,6 +75,10 @@ msgstr ""
 msgid "%d crew offers waiting"
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "%d defenders · crews of %s · everyone else is a bot"
+msgstr ""
+
 #: game/ui/combat_hud.gd
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
@@ -131,6 +135,10 @@ msgstr ""
 msgid "%s hold the tower!"
 msgstr ""
 
+#: game/modes/siege/siege_scene.gd
+msgid "%s hold the tower: %d s"
+msgstr ""
+
 #: game/world/night_clock.gd
 msgid "%s in %d min"
 msgstr ""
@@ -163,6 +171,10 @@ msgstr ""
 msgid "%s waved at you"
 msgstr ""
 
+#: game/modes/siege/siege_scene.gd
+msgid "%s won."
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
 msgstr ""
@@ -173,6 +185,10 @@ msgstr ""
 
 #: game/ui/results_screen.gd
 msgid "%s · %d clue(s) · %s"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "%s · %d each · %d/%d"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -221,6 +237,10 @@ msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "%s: %d points together. It's in your Memory Book."
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "%s: %d points, %d kills"
 msgstr ""
 
 #: game/scenes/intro/intro.gd
@@ -551,8 +571,16 @@ msgstr ""
 msgid "At least 3 characters."
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Attack with your crew"
+msgstr ""
+
 #: game/modes/siege/siege_rules.gd
 msgid "Attackers"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Attacking crews"
 msgstr ""
 
 #: game/police/police_scene.gd
@@ -565,6 +593,10 @@ msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd game/ui/social/evidence_board_screen.gd
 msgid "Back"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Back in %d s"
 msgstr ""
 
 #: game/hideout/hideout_room.gd
@@ -669,6 +701,10 @@ msgstr ""
 
 #: game/scenes/hub/hub.gd
 msgid "Blocked. You won't see each other."
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Blow a gate or a weak wall, or climb a ladder onto the walls"
 msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
@@ -1079,12 +1115,20 @@ msgstr ""
 msgid "Copy results"
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Cost: %d of %d"
+msgstr ""
+
 #: game/modes/last_run/last_run_scene.gd
 msgid "Courier van: not stopped"
 msgstr ""
 
 #: game/modes/last_run/last_run_scene.gd
 msgid "Courier van: stopped"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Courtyard taken: %d/%d s"
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
@@ -1227,6 +1271,10 @@ msgstr ""
 msgid "Decline"
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Defend the Fort"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Delete account"
 msgstr ""
@@ -1355,6 +1403,10 @@ msgstr ""
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr ""
 
+#: game/modes/siege/siege_scene.gd
+msgid "East gate"
+msgstr ""
+
 #: game/scenes/practice/bot_practice.gd
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr ""
@@ -1469,6 +1521,10 @@ msgstr ""
 
 #: game/scenes/intro/intro.gd
 msgid "Follow the footprints."
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Foothold %d/%d s"
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
@@ -1743,6 +1799,34 @@ msgstr ""
 msgid "Hold USE: %s"
 msgstr ""
 
+#: game/modes/siege/siege_scene.gd
+msgid "Hold USE: plant a breach charge (%d left)"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Hold USE: pull the ladder down"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Hold USE: put it back up"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Hold USE: repair"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Hold the clock tower's top"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Hold the courtyard"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Hold the walls: repair the gates, pull down ladders"
+msgstr ""
+
 #: game/modes/contracts/contract_scene.gd
 msgid "Hold use: %d%%"
 msgstr ""
@@ -1839,6 +1923,18 @@ msgstr ""
 msgid "It can't be changed later and other players never see it."
 msgstr ""
 
+#: game/modes/siege/siege_scene.gd
+msgid "It ended at the clock tower."
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "It ended at the walls."
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "It ended in the courtyard."
+msgstr ""
+
 #: game/crew/planning_table.gd
 msgid "It went wrong"
 msgstr ""
@@ -1849,6 +1945,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_scene.gd
 msgid "It's on the ground. Pick it up."
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Items have caps, so money alone can't win a siege. Kills near a spawn and kills of bots score nothing."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -1915,6 +2015,10 @@ msgstr ""
 msgid "Keep"
 msgstr ""
 
+#: game/modes/siege/siege_scene.gd
+msgid "Keep everyone off the tower's top"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "Keep me in"
 msgstr ""
@@ -1965,6 +2069,10 @@ msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
 msgid "Keycards photographed: none yet"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Kills near a spawn and kills of bots score nothing."
 msgstr ""
 
 #: game/modes/last_run/last_run_rules.gd
@@ -2081,6 +2189,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Logged as evidence"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Longest tower hold: %d/%d s"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -2571,6 +2683,10 @@ msgstr ""
 msgid "Normal"
 msgstr ""
 
+#: game/modes/siege/siege_scene.gd
+msgid "North gate"
+msgstr ""
+
 #: game/net/pack_manager.gd
 msgid "Not enough space for this pack (%s). Remove packs you don't use, or free up space."
 msgstr ""
@@ -2669,6 +2785,10 @@ msgstr ""
 
 #: game/ui/radio_briefing.gd
 msgid "One bounty is open across the city."
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "One crew holds the old Fort; up to 10 crews attack it through the outer walls, the courtyard and the clock tower. Attacking crews fight each other too: the crew holding the tower at the end wins."
 msgstr ""
 
 #: game/ui/social/private_room_screen.gd
@@ -2971,6 +3091,10 @@ msgstr ""
 msgid "Player"
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Players"
+msgstr ""
+
 #: game/ui/social/consent_screen.gd
 msgid "Please agree to continue."
 msgstr ""
@@ -3053,6 +3177,10 @@ msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
 msgid "Practice scouting: nothing is kept."
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Practice siege: nothing is paid and the Fort's owner doesn't change. The weekly siege is played on the city server."
 msgstr ""
 
 #: game/ui/social/heist_targets_screen.gd
@@ -3439,6 +3567,10 @@ msgstr ""
 msgid "Shipping manifest, painted on the container door"
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Shopping list"
+msgstr ""
+
 #: game/ui/social/night_shift_screen.gd
 msgid "Short rounds at the end of the night, with a new partner every round. After each round, "
 msgstr ""
@@ -3457,6 +3589,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Show sound directions (gunshots red, footsteps white)"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd game/ui/social/siege_planning_screen.gd
+msgid "Siege of the Fort"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -3535,6 +3671,14 @@ msgstr ""
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr ""
 
+#: game/modes/siege/siege_scene.gd
+msgid "South wall"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Spawn protection (firing ends it)"
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid "Split rule (leader)"
 msgstr ""
@@ -3597,6 +3741,10 @@ msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Start my 30 seconds"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Start practice siege"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -3735,6 +3883,10 @@ msgstr ""
 msgid "Take photo"
 msgstr ""
 
+#: game/modes/siege/siege_scene.gd
+msgid "Take the courtyard: outnumber them there"
+msgstr ""
+
 #: game/modes/contracts/contract_config.gd
 msgid "Take the stolen goods back from the lockup"
 msgstr ""
@@ -3829,6 +3981,14 @@ msgstr ""
 
 #: game/ui/social/night_shift_screen.gd
 msgid "That's the end of the shift. Thanks for playing!"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "The Fort fell."
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "The Fort held."
 msgstr ""
 
 #: game/modes/siege/siege_rules.gd
@@ -4139,7 +4299,7 @@ msgstr ""
 msgid "Time-lock vault"
 msgstr ""
 
-#: game/modes/contracts/contract_scene.gd game/modes/heist/heist_scene.gd game/police/police_scene.gd
+#: game/modes/contracts/contract_scene.gd game/modes/heist/heist_scene.gd game/modes/siege/siege_scene.gd
 msgid "Time: %d:%02d"
 msgstr ""
 
@@ -4503,6 +4663,10 @@ msgstr ""
 msgid "We've had a video call, so I know they're the person in their photos."
 msgstr ""
 
+#: game/modes/siege/siege_scene.gd
+msgid "West wall"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "What does the city call you?"
 msgstr ""
@@ -4589,6 +4753,10 @@ msgstr ""
 
 #: game/ui/social/unsafe_panel.gd
 msgid "Yes, do it now"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "You"
 msgstr ""
 
 #: game/ui/social/notifications_screen.gd
@@ -4695,6 +4863,10 @@ msgstr ""
 msgid "You were seen. The target is on alert: police will come sooner on the job."
 msgstr ""
 
+#: game/modes/siege/siege_scene.gd
+msgid "You won: %s."
+msgstr ""
+
 #: game/crew/role_call_card.gd
 msgid "You're in as %s."
 msgstr ""
@@ -4771,6 +4943,10 @@ msgstr ""
 msgid "Your clues (%s has the others):"
 msgstr ""
 
+#: game/modes/siege/siege_scene.gd
+msgid "Your crew"
+msgstr ""
+
 #: game/ui/night_now_card.gd
 msgid "Your crew's plan: %s"
 msgstr ""
@@ -4845,6 +5021,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Your player id: "
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Your side"
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd

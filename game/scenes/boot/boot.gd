@@ -1002,6 +1002,7 @@ func open_phone() -> Control:
 		["Heists", func() -> void: _open_screen(HeistTargetsScreen.new()), false],   # DR-055 (practice works offline)
 		["Police", func() -> void: _open_screen(PoliceScreen.new()), false],   # DR-058 (academy and practice calls offline)
 		["Hacking", func() -> void: _open_screen(HackPracticeScreen.new()), false],   # DR-057 (practice deck offline)
+		["Siege", func() -> void: _open_screen(SiegePlanningScreen.new()), false],   # DR-021 (practice siege offline)
 		["Night Pass", func() -> void: _open_screen(NightPassScreen.new()), true],   # PRG-005
 		["Profile", _open_profile, true],
 		["Store", open_store, true],

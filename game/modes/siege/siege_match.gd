@@ -18,7 +18,7 @@ const CREW_NAMES := ["Ash Crew", "Night Owls", "Rust Line", "Low Tide", "Glass H
 
 var match_seed := 1
 var with_environment := true
-var humans := 0                           ## the first `humans` bodies are people (defender seat 0 first, then crews)
+var people: Array[int] = []               ## body indices played by people (defenders come first, then each crew)
 var map: FortMap
 var rules: SiegeRules
 var defenders: Array[PlayerBody] = []
@@ -56,10 +56,22 @@ func setup(seed_value: int, n_def: int, crew_sizes: Array, items := {}, names: A
 		map.palette.night_environment()
 	rules.prop_changed.connect(func(id: String) -> void: map.show_prop(id, rules.props[id]))
 	for i in bodies.size():
-		if i >= humans:
+		if not people.has(i):
 			_brain(bodies[i], 0.55 if rules.is_defender(bodies[i]) else 0.5)
 	rules.stage_changed.connect(func(_id: String) -> void: _set_truce())
 	_set_truce()
+	var bought: Array = items.get("attack", [])
+	for c in mini(crews.size(), bought.size()):   # the crew's smoke, one each down the line
+		var n := int((bought[c] as Dictionary).get("smoke", 0)) if bought[c] is Dictionary else 0
+		for k in n:
+			(crews[c][k % crews[c].size()] as PlayerBody).inventory.add_throwable("smoke", 1)
+
+
+## A team's colour on the HUD and visors (AC6).
+static func team_color(team: int) -> Color:
+	if team == SiegeConfig.DEFENDER_TEAM:
+		return DEFENDER_COLOR
+	return COLORS[(team - SiegeConfig.ATTACKER_TEAM_BASE) % COLORS.size()]
 
 
 ## Until the tower, attacking bots leave the other crews alone and go for the Fort together; on the tower every crew

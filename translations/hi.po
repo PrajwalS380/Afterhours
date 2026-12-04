@@ -59,6 +59,9 @@ msgstr ""
 msgid "%d crew offers waiting"
 msgstr ""
 
+msgid "%d defenders · crews of %s · everyone else is a bot"
+msgstr ""
+
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
 
@@ -101,6 +104,9 @@ msgstr "%s ने अभी तक अपनी सेल्फ़ी वेर�
 msgid "%s hold the tower!"
 msgstr ""
 
+msgid "%s hold the tower: %d s"
+msgstr ""
+
 msgid "%s in %d min"
 msgstr ""
 
@@ -125,6 +131,9 @@ msgstr ""
 msgid "%s waved at you"
 msgstr ""
 
+msgid "%s won."
+msgstr ""
+
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
 msgstr "%s और ज़्यादा शेयर करना चाहते हैं। अगर आप सहज हैं तो नीचे ऊँचा लेवल चुनें।"
 
@@ -132,6 +141,9 @@ msgid "%s · %d clean"
 msgstr ""
 
 msgid "%s · %d clue(s) · %s"
+msgstr ""
+
+msgid "%s · %d each · %d/%d"
 msgstr ""
 
 msgid "%s · %s · %d members"
@@ -168,6 +180,9 @@ msgid "%s. Stay out of sight."
 msgstr ""
 
 msgid "%s: %d points together. It's in your Memory Book."
+msgstr ""
+
+msgid "%s: %d points, %d kills"
 msgstr ""
 
 msgid "(The phone stops ringing. Outside, the city is waiting.)"
@@ -416,7 +431,13 @@ msgstr "नंबर बदलने के लिए पूछें"
 msgid "At least 3 characters."
 msgstr "कम से कम 3 अक्षर।"
 
+msgid "Attack with your crew"
+msgstr ""
+
 msgid "Attackers"
+msgstr ""
+
+msgid "Attacking crews"
 msgstr ""
 
 msgid "BAG"
@@ -426,6 +447,9 @@ msgid "BOUNTY"
 msgstr ""
 
 msgid "Back"
+msgstr ""
+
+msgid "Back in %d s"
 msgstr ""
 
 msgid "Back inside"
@@ -504,6 +528,9 @@ msgid "Block, mute and report"
 msgstr ""
 
 msgid "Blocked. You won't see each other."
+msgstr ""
+
+msgid "Blow a gate or a weak wall, or climb a ladder onto the walls"
 msgstr ""
 
 msgid "Blueprints photographed."
@@ -812,10 +839,16 @@ msgstr "कॉपी करें"
 msgid "Copy results"
 msgstr ""
 
+msgid "Cost: %d of %d"
+msgstr ""
+
 msgid "Courier van: not stopped"
 msgstr ""
 
 msgid "Courier van: stopped"
+msgstr ""
+
+msgid "Courtyard taken: %d/%d s"
 msgstr ""
 
 msgid "Crack the vault door (loud)"
@@ -923,6 +956,9 @@ msgstr ""
 msgid "Decline"
 msgstr "मना करें"
 
+msgid "Defend the Fort"
+msgstr ""
+
 msgid "Delete account"
 msgstr "अकाउंट डिलीट करें"
 
@@ -1019,6 +1055,9 @@ msgstr "निकल गए — $%d साथ ले गए%s"
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr "हर कोड से एक दोस्त आ सकता है। कोड 30 दिन चलते हैं।"
 
+msgid "East gate"
+msgstr ""
+
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr "एलिमिनेशन %d   ·   मौतें %d"
 
@@ -1104,6 +1143,9 @@ msgid "Fire the taser at the practice suspect (it reaches 10 m)."
 msgstr ""
 
 msgid "Follow the footprints."
+msgstr ""
+
+msgid "Foothold %d/%d s"
 msgstr ""
 
 msgid "Force the staff door (loud)"
@@ -1310,6 +1352,27 @@ msgstr ""
 msgid "Hold USE: %s"
 msgstr ""
 
+msgid "Hold USE: plant a breach charge (%d left)"
+msgstr ""
+
+msgid "Hold USE: pull the ladder down"
+msgstr ""
+
+msgid "Hold USE: put it back up"
+msgstr ""
+
+msgid "Hold USE: repair"
+msgstr ""
+
+msgid "Hold the clock tower's top"
+msgstr ""
+
+msgid "Hold the courtyard"
+msgstr ""
+
+msgid "Hold the walls: repair the gates, pull down ladders"
+msgstr ""
+
 msgid "Hold use: %d%%"
 msgstr ""
 
@@ -1382,6 +1445,15 @@ msgstr "इनवाइट"
 msgid "It can't be changed later and other players never see it."
 msgstr "इसे बाद में बदला नहीं जा सकता और दूसरे खिलाड़ी इसे कभी नहीं देखते।"
 
+msgid "It ended at the clock tower."
+msgstr ""
+
+msgid "It ended at the walls."
+msgstr ""
+
+msgid "It ended in the courtyard."
+msgstr ""
+
 msgid "It went wrong"
 msgstr ""
 
@@ -1389,6 +1461,9 @@ msgid "It worked"
 msgstr ""
 
 msgid "It's on the ground. Pick it up."
+msgstr ""
+
+msgid "Items have caps, so money alone can't win a siege. Kills near a spawn and kills of bots score nothing."
 msgstr ""
 
 msgid "JAN"
@@ -1439,6 +1514,9 @@ msgstr ""
 msgid "Keep"
 msgstr ""
 
+msgid "Keep everyone off the tower's top"
+msgstr ""
+
 msgid "Keep me in"
 msgstr ""
 
@@ -1476,6 +1554,9 @@ msgid "Keycards photographed: %s"
 msgstr ""
 
 msgid "Keycards photographed: none yet"
+msgstr ""
+
+msgid "Kills near a spawn and kills of bots score nothing."
 msgstr ""
 
 msgid "LAST CALL. The siren is going."
@@ -1563,6 +1644,9 @@ msgid "Log this guard's round"
 msgstr ""
 
 msgid "Logged as evidence"
+msgstr ""
+
+msgid "Longest tower hold: %d/%d s"
 msgstr ""
 
 msgid "Look"
@@ -1931,6 +2015,9 @@ msgstr ""
 msgid "Normal"
 msgstr ""
 
+msgid "North gate"
+msgstr ""
+
 msgid "Not enough space for this pack (%s). Remove packs you don't use, or free up space."
 msgstr ""
 
@@ -2004,6 +2091,9 @@ msgid "On their map %d s · uploading %d%%"
 msgstr ""
 
 msgid "One bounty is open across the city."
+msgstr ""
+
+msgid "One crew holds the old Fort; up to 10 crews attack it through the outer walls, the courtyard and the clock tower. Attacking crews fight each other too: the crew holding the tower at the end wins."
 msgstr ""
 
 msgid "Only people with the code can join. Anyone you've blocked, or who blocked you, can't be in your room."
@@ -2231,6 +2321,9 @@ msgstr ""
 msgid "Player"
 msgstr "खिलाड़ी"
 
+msgid "Players"
+msgstr ""
+
 msgid "Please agree to continue."
 msgstr "आगे बढ़ने के लिए सहमति दें।"
 
@@ -2292,6 +2385,9 @@ msgid "Practice scouting"
 msgstr ""
 
 msgid "Practice scouting: nothing is kept."
+msgstr ""
+
+msgid "Practice siege: nothing is paid and the Fort's owner doesn't change. The weekly siege is played on the city server."
 msgstr ""
 
 msgid "Practice with bot crew mates: nothing is paid."
@@ -2582,6 +2678,9 @@ msgstr "मेरा नंबर शेयर करें"
 msgid "Shipping manifest, painted on the container door"
 msgstr ""
 
+msgid "Shopping list"
+msgstr ""
+
 msgid "Short rounds at the end of the night, with a new partner every round. After each round, "
 msgstr ""
 
@@ -2596,6 +2695,9 @@ msgstr ""
 
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr "आवाज़ की दिशा दिखाएँ (गोली लाल, कदम सफ़ेद)"
+
+msgid "Siege of the Fort"
+msgstr ""
 
 msgid "Sign"
 msgstr ""
@@ -2654,6 +2756,12 @@ msgstr ""
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
 msgstr "कोई ऐसी गड़बड़ जो रिपोर्ट में नहीं आती? हमारे शिकायत अधिकारी को बताएँ। आपको रेफ़रेंस नंबर और दिखाई गई तारीख तक जवाब मिलेगा।"
 
+msgid "South wall"
+msgstr ""
+
+msgid "Spawn protection (firing ends it)"
+msgstr ""
+
 msgid "Split rule (leader)"
 msgstr ""
 
@@ -2700,6 +2808,9 @@ msgid "Start match"
 msgstr ""
 
 msgid "Start my 30 seconds"
+msgstr ""
+
+msgid "Start practice siege"
 msgstr ""
 
 msgid "Start tutorial"
@@ -2804,6 +2915,9 @@ msgstr "मेरा मार्क वापस लें"
 msgid "Take photo"
 msgstr ""
 
+msgid "Take the courtyard: outnumber them there"
+msgstr ""
+
 msgid "Take the stolen goods back from the lockup"
 msgstr ""
 
@@ -2874,6 +2988,12 @@ msgid "That name isn't allowed. Pick another one."
 msgstr ""
 
 msgid "That's the end of the shift. Thanks for playing!"
+msgstr ""
+
+msgid "The Fort fell."
+msgstr ""
+
+msgid "The Fort held."
 msgstr ""
 
 msgid "The Fort holds!"
@@ -3380,6 +3500,9 @@ msgstr ""
 msgid "We've had a video call, so I know they're the person in their photos."
 msgstr "हमारी वीडियो कॉल हो चुकी है, इसलिए मुझे पता है कि वे वही हैं जो उनकी फ़ोटो में हैं।"
 
+msgid "West wall"
+msgstr ""
+
 msgid "What does the city call you?"
 msgstr ""
 
@@ -3444,6 +3567,9 @@ msgid "Yes"
 msgstr "हाँ"
 
 msgid "Yes, do it now"
+msgstr ""
+
+msgid "You"
 msgstr ""
 
 msgid "You and %s both picked each other in Night Shift. Want to connect?"
@@ -3524,6 +3650,9 @@ msgstr ""
 msgid "You were seen. The target is on alert: police will come sooner on the job."
 msgstr ""
 
+msgid "You won: %s."
+msgstr ""
+
 msgid "You're in as %s."
 msgstr ""
 
@@ -3579,6 +3708,9 @@ msgid "Your badge was taken after three violations."
 msgstr ""
 
 msgid "Your clues (%s has the others):"
+msgstr ""
+
+msgid "Your crew"
 msgstr ""
 
 msgid "Your crew's plan: %s"
@@ -3637,6 +3769,9 @@ msgstr ""
 
 msgid "Your player id: "
 msgstr "आपकी प्लेयर आईडी: "
+
+msgid "Your side"
+msgstr ""
 
 msgid "Your story starts here. Play together to fill it."
 msgstr "आपकी कहानी यहीं से शुरू होती है। साथ खेलकर इसे भरें।"
