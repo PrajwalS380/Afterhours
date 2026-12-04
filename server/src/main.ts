@@ -16,6 +16,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("room_kick", rpcRoomKick);
   initializer.registerRpc("room_new_code", rpcRoomNewCode);
   initializer.registerRpc("room_start", rpcRoomStart);
+  initializer.registerRpc("hub_find", rpcHubFind);            // HUB-003 Night Market hub (hub.ts)
+  initializer.registerRpc("hub_blocks", rpcHubBlocks);        // game servers only
+  initializer.registerRpc("hub_report", rpcHubReport);        // game servers only
   initializer.registerRpc("mm_cancel", rpcMmCancel);
   initializer.registerRpc("ops_status", rpcOpsStatus);
   // Account gate (ACC-004/005): src/account.ts
@@ -546,6 +549,7 @@ interface GameServer {
   cert?: string;   // the server's DTLS certificate (public); phones accept only this one (T-32)
   room?: boolean;  // a private room's match (MM-007): only the room's players, no MMR
   bots?: boolean;  // room matches: false = no bot teams (a lone player still gets a partner bot)
+  handed?: number[];   // hub (HUB-003): when hub_find handed out seats (they count as taken for a short while)
 }
 
 function validCert(c: unknown): string {
@@ -598,7 +602,7 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     // A fresh process (state idle, 0 players) forgets any old assignment.
     if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
       s.token = prev.token; s.seed = prev.seed; s.assigned = prev.assigned; s.humansExpected = prev.humansExpected; s.reserved = prev.reserved;
-      s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby; s.room = prev.room; s.bots = prev.bots;
+      s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby; s.room = prev.room; s.bots = prev.bots; s.handed = prev.handed;
     }
     if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
       return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",

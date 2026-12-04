@@ -37,7 +37,7 @@ func _ready() -> void:
 	host.match_seconds = float(args.get("match-seconds", OS.get_environment("MATCH_SECONDS")))
 	host.match_seed = int(args.get("seed", 0))
 	var mode_arg := str(args.get("mode", ""))
-	host.mode = mode_arg if mode_arg in ["clue_hunt", "job"] else "last_call"   # tests; the allocator sets it too
+	host.mode = mode_arg if mode_arg in ["clue_hunt", "job", "hub"] else "last_call"   # tests; the allocator sets it too
 	host.approach = str(args.get("approach", ""))
 	host.tuning_path = str(args.get("tuning", OS.get_environment("AH_TUNING_FILE")))   # LC-014: re-read every match   # job tests; otherwise the party leader's hello decides
 	add_child(host)
@@ -45,4 +45,6 @@ func _ready() -> void:
 	add_child(heartbeat)
 	if heartbeat.active():
 		host.report_sink = heartbeat.send_report
+		host.hub_blocks_source = heartbeat.hub_blocks   # HUB-003
+		host.hub_report_sink = heartbeat.hub_report
 		print("SERVER using the match allocator as %s" % heartbeat.server_id)

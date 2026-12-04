@@ -20,6 +20,9 @@ msgstr ""
 msgid " · get out to secure them"
 msgstr ""
 
+msgid " · hidden"
+msgstr ""
+
 msgid " · you're on everyone's map"
 msgstr ""
 
@@ -45,6 +48,9 @@ msgid "%d crew offers waiting"
 msgstr ""
 
 msgid "%d dmg · %s · %.0f m%s"
+msgstr ""
+
+msgid "%d here"
 msgstr ""
 
 msgid "%d min"
@@ -84,6 +90,9 @@ msgid "%s wants to buy %s"
 msgstr ""
 
 msgid "%s wants to take %d%s"
+msgstr ""
+
+msgid "%s waved at you"
 msgstr ""
 
 msgid "%s would like to share more. Pick a higher level below if you're comfortable."
@@ -131,6 +140,9 @@ msgstr "+%d कॉइन। और के लिए कल फिर आना�
 msgid "1 crew offer waiting"
 msgstr ""
 
+msgid "1 here"
+msgstr ""
+
 msgid "3:17 AM. A ledger, a container, a boat at dawn. Meera was there."
 msgstr ""
 
@@ -169,6 +181,9 @@ msgstr "AFTERHOURS अभी बंद प्लेटेस्ट में ह
 
 msgid "AFTERHOURS is only for people aged 18 and over."
 msgstr "AFTERHOURS सिर्फ़ 18 साल और उससे ज़्यादा उम्र के लोगों के लिए है।"
+
+msgid "AFTERHOURS · NIGHT MARKET"
+msgstr ""
 
 msgid "AH-XXXX-XXXX"
 msgstr ""
@@ -299,6 +314,9 @@ msgstr "%s को ब्लॉक करें?"
 msgid "Block, mute and report"
 msgstr ""
 
+msgid "Blocked. You won't see each other."
+msgstr ""
+
 msgid "Boarding %d s"
 msgstr ""
 
@@ -352,6 +370,9 @@ msgstr ""
 
 msgid "Calling %s back… %.1f s"
 msgstr "%s को वापस बुला रहे हैं… %.1f s"
+
+msgid "Can't do that for this person right now."
+msgstr ""
 
 msgid "Cancel"
 msgstr "रद्द करें"
@@ -659,6 +680,9 @@ msgstr ""
 msgid "Featured today"
 msgstr "आज ख़ास"
 
+msgid "Finding the Night Market…"
+msgstr ""
+
 msgid "Fine. Look outside anyway."
 msgstr ""
 
@@ -738,6 +762,12 @@ msgid "Headlights. Run."
 msgstr ""
 
 msgid "Help, any time"
+msgstr ""
+
+msgid "Hidden from approaches"
+msgstr ""
+
+msgid "Hide from approaches"
 msgstr ""
 
 msgid "Hide it"
@@ -888,6 +918,9 @@ msgid "LOOK TEST · done"
 msgstr ""
 
 msgid "Leaderboard"
+msgstr ""
+
+msgid "Leave"
 msgstr ""
 
 msgid "Leave match"
@@ -1103,6 +1136,9 @@ msgstr ""
 msgid "Moving off the app fast"
 msgstr ""
 
+msgid "Moving you to a fresh Night Market…"
+msgstr ""
+
 msgid "Mute"
 msgstr ""
 
@@ -1148,6 +1184,12 @@ msgstr "अगला बदलाव %s को"
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
 msgstr "आगे: बॉट्स के ख़िलाफ़ पूरा LAST CALL मैच। कैश उठाओ, ब्लैकआउट से बचो, सुबह 4:00 से पहले निकलो।"
 
+msgid "Night Market"
+msgstr ""
+
+msgid "Night Market · walk around and meet people between matches"
+msgstr ""
+
 msgid "No"
 msgstr "नहीं"
 
@@ -1189,6 +1231,9 @@ msgstr ""
 
 msgid "No thanks"
 msgstr "नहीं, धन्यवाद"
+
+msgid "Nobody else is here yet."
+msgstr ""
 
 msgid "Nobody has played this season yet."
 msgstr ""
@@ -1256,6 +1301,9 @@ msgstr "लेवल 2 से ही दिखता है"
 msgid "Only the two of you can see this."
 msgstr "इसे सिर्फ़ आप दोनों देख सकते हैं।"
 
+msgid "Only these lines can be shown over your head. For anything else, message a connection."
+msgstr ""
+
 msgid "Only you can see this. It grows as you play fairly and people vouch for you."
 msgstr "इसे सिर्फ़ आप देख सकते हैं। ये ईमानदारी से खेलने और लोगों के वाउच करने से बढ़ता है।"
 
@@ -1312,6 +1360,9 @@ msgstr "पार्टी"
 
 msgid "People"
 msgstr "लोग"
+
+msgid "People can wave at you again"
+msgstr ""
 
 msgid "People from this match"
 msgstr "इस मैच के लोग"
@@ -1814,6 +1865,9 @@ msgstr ""
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
 msgstr "वे आपको ढूँढ, मैसेज, कॉल या रिक्वेस्ट नहीं भेज पाएँगे। उन्हें बताया नहीं जाता।"
 
+msgid "This Night Market is full. Finding you another…"
+msgstr ""
+
 msgid "This afterparty has ended. See you next match!"
 msgstr "ये आफ़्टरपार्टी खत्म हो गई। अगले मैच में मिलते हैं!"
 
@@ -2104,6 +2158,9 @@ msgstr "आपने वाउच किया: %s"
 
 msgid "You vouched: %s ✓"
 msgstr "आपने वाउच किया: %s ✓"
+
+msgid "You waved at %s"
+msgstr ""
 
 msgid "You're in as %s."
 msgstr ""

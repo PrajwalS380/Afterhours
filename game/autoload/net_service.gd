@@ -13,7 +13,7 @@ enum Status { NOT_CONFIGURED, CONNECTING, CONNECTED, FAILED }
 
 const PROTOCOL_VERSION := 4   ## 4: weapon attachments; 3: flashbangs; 2: grenades
 const DEFAULT_PORT := 7777
-const MAX_CLIENTS := 16          # 12 players + spare slots for reconnects
+const MAX_CLIENTS := 36          # 12 players + spare slots for reconnects; the hub takes 30 (HUB-003)
 const AUTH_TIMEOUT_S := 5.0
 const CONNECT_TIMEOUT_S := 8.0
 ## Game traffic is encrypted with DTLS (T-32). Each server process makes its own certificate; phones get it

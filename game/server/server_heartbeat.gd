@@ -36,6 +36,8 @@ func active() -> bool:
 
 
 func state() -> String:
+	if host_match.mode == "hub" and host_match.hub:
+		return "ended" if host_match.hub.closing else "hub"   # closing: the allocator sends nobody new
 	if host_match.started:
 		return "ended" if host_match._ended else "in_match"
 	return "lobby" if not host_match._lobby.is_empty() else "idle"
@@ -58,6 +60,8 @@ func _process(delta: float) -> void:
 func _beat() -> void:
 	_busy = true
 	var players := host_match._seat_of.size() if host_match.started else host_match._lobby.size()
+	if host_match.hub:
+		players = host_match.hub.people.size()
 	var payload := JSON.stringify({"id": server_id, "host": public_host, "port": port, "state": state(), "players": players,
 		"cert": NetService.server_cert_pem})
 	var http := HTTPRequest.new()
@@ -82,7 +86,7 @@ func _beat() -> void:
 			host_match.match_seed = int(reply.get("seed", host_match.match_seed))
 			host_match.humans_expected = int(reply.get("humans", host_match.humans_expected))
 			var m := str(reply.get("mode", ""))
-			host_match.mode = m if m in ["clue_hunt", "job"] else "last_call"
+			host_match.mode = m if m in ["clue_hunt", "job", "hub"] else "last_call"
 			host_match.case_id = str(reply.get("case_id", ""))
 			host_match.fill_bots = reply.get("bots", true) != false   # MM-007: a room can switch bot teams off
 			host_match.clue_drops = []
@@ -114,6 +118,31 @@ func _fetch_clue_drops(case_id: String) -> void:
 		return
 	host_match.clue_drops = drops
 	print("SERVER Clue Hunt case ready (%d clues)" % drops.size())
+
+
+## Calls a game-server-only Nakama RPC; the parsed reply, or null.
+func server_rpc(rpc_name: String, payload: Dictionary) -> Variant:
+	var http := HTTPRequest.new()
+	http.timeout = 5.0
+	add_child(http)
+	var err := http.request("%s/v2/rpc/%s?http_key=%s&unwrap" % [url, rpc_name, http_key.uri_encode()],
+		PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, JSON.stringify(payload))
+	if err != OK:
+		http.queue_free()
+		return null
+	var result: Array = await http.request_completed
+	http.queue_free()
+	return JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8()) if result[1] == 200 else null
+
+
+## HUB-003: who may not see whom in the hub, and each ticket's verified user id (Nakama's hub_blocks).
+func hub_blocks(tickets: Array) -> Variant:
+	return await server_rpc("hub_blocks", {"token": token, "tickets": tickets})
+
+
+## HUB-003 telemetry: seconds someone spent in the hub (no ids).
+func hub_report(seconds: int) -> void:
+	await server_rpc("hub_report", {"seconds": seconds})
 
 
 ## Sends the end-of-match report to Nakama (Agent B's match_roster RPC, T-35). Retries a few times: Nakama

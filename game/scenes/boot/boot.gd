@@ -723,6 +723,22 @@ func _on_connect_pressed() -> void:
 	_connect_button.text = UiKit.t("Reconnect")
 
 
+## The Night Market hub (HUB-003): find an instance, connect, then walk in.
+func open_hub() -> void:
+	_close_page()
+	_error_label.text = UiKit.t("Finding the Night Market…")
+	NetService.player_name = _username if _username != "" else "Player-" + BackendService.get_device_id().right(4)
+	var r: Dictionary = await api.hub_find()
+	if not r.ok:
+		_error_label.text = str(r.error)
+		return
+	var problem: String = await DevConnect.join(r.data)
+	if not problem.is_empty():
+		_error_label.text = problem
+		return
+	get_tree().change_scene_to_file.call_deferred("res://game/scenes/hub/hub.tscn")
+
+
 ## Private room (MM-007): when the owner starts, everyone's app joins the room's match.
 func open_private_room() -> PrivateRoomScreen:
 	var screen := PrivateRoomScreen.new()
@@ -980,6 +996,11 @@ func open_door() -> Control:
 	hq.custom_minimum_size = Vector2(0, 80)
 	hq.disabled = _username == ""
 	body.add_child(hq)
+	var hub_b := UiKit.button("Night Market · walk around and meet people between matches", 21, func() -> void: await open_hub())
+	hub_b.name = "Go_hub"
+	hub_b.custom_minimum_size = Vector2(0, 80)
+	hub_b.disabled = _username == ""
+	body.add_child(hub_b)
 	var pr := UiKit.button("Private room · play with your group using a code", 21, func() -> void: open_private_room())
 	pr.name = "Go_private_room"
 	pr.custom_minimum_size = Vector2(0, 80)

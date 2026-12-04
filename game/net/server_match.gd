@@ -22,6 +22,10 @@ var match_seed := 0
 var mode := "last_call"              ## "clue_hunt" from the allocator (L-2) or --mode (tests)
 var case_id := ""                    ## Clue Hunt: the case (from the allocator)
 var fill_bots := true                ## false: a private room with bots off (MM-007, from the allocator)
+var hub: HubServer                   ## mode "hub" (HUB-003): the Night Market hub runs here instead of a match
+## Set by server_main when the allocator is used: Nakama's hub_blocks and hub_report for the hub.
+var hub_blocks_source: Callable
+var hub_report_sink: Callable
 var clue_drops: Array = []           ## Clue Hunt: [{clueId, kind, spawnTag}] from mystery_clue_drops; empty = stand-ins
 var game                            ## LastCallMatch, or JobMatch when mode == "job" (DR-016)
 var approach := ""                   ## job: "quiet" | "loud"; "" = what the party leader's hello asks for
@@ -62,6 +66,18 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- lobby
 
+## The hub node, made the first time someone arrives at a hub server.
+func hub_node() -> HubServer:
+	if hub == null:
+		hub = HubServer.new()
+		hub.name = "Hub"
+		hub.blocks_source = hub_blocks_source
+		hub.report_sink = hub_report_sink
+		add_child(hub)
+		started = true
+	return hub
+
+
 ## Lobby order → seat order: pairs that share a duo key first (two seats each), then everyone else in arrival
 ## order. A key whose partner never came counts as solo. Returns indices into `duo_keys`.
 static func seat_order(duo_keys: Array) -> Array:
@@ -83,6 +99,9 @@ static func seat_order(duo_keys: Array) -> Array:
 
 
 func _on_peer_joined(peer: int) -> void:
+	if mode == "hub":
+		hub_node().join(peer)   # HUB-003: the Night Market hub, not a match
+		return
 	var player_name := str(NetService.peer_hello.get(peer, {}).get("name", "Player"))
 	if started:
 		for seat in _orphaned:
@@ -248,6 +267,8 @@ func _broadcast_loot_spawn(l: LootItem) -> void:
 # ---------------------------------------------------------------- the tick
 
 func _physics_process(dt: float) -> void:
+	if mode == "hub":
+		return   # the HubServer node runs its own loop
 	if not started:
 		if _lobby_timer >= 0.0 and not _lobby.is_empty():
 			_lobby_timer -= dt
@@ -319,6 +340,10 @@ func _apply_next(seat: int, dt: float) -> void:
 
 
 func _on_packet(peer: int, data: PackedByteArray) -> void:
+	if mode == "hub":
+		if hub:
+			hub.on_packet(peer, data)
+		return
 	if not started or not _seat_of.has(peer) or data.is_empty() or data[0] != NetProtocol.CMDS:
 		return
 	var seat: int = _seat_of[peer]
@@ -337,6 +362,10 @@ func _on_packet(peer: int, data: PackedByteArray) -> void:
 # ---------------------------------------------------------------- team messages (LC-013)
 
 func _on_event(peer: int, raw: Dictionary) -> void:
+	if mode == "hub":
+		if hub:
+			hub.on_event(peer, raw)
+		return
 	if not started or not _seat_of.has(peer):
 		return
 	var seat: int = _seat_of[peer]
@@ -401,6 +430,10 @@ func allow_event(seat: int, now_ms: int) -> bool:
 # ---------------------------------------------------------------- disconnects & end
 
 func _on_peer_left(peer: int) -> void:
+	if mode == "hub":
+		if hub:
+			hub.leave(peer)
+		return
 	if not _seat_of.has(peer):
 		_lobby.erase(peer)
 		return

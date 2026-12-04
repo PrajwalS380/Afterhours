@@ -336,6 +336,36 @@ func _pose(delta: float) -> void:
 		"peace":                               # photo pose (DATE-008): hand up by the face
 			t.shoulder_r = 1.25
 			t.elbow_r = 2.1
+		# Hub and Afterparty emotes (HUB-003): readable from across the market. Arms in: left +, right −.
+		"clap":                                # hands meet in front of the chest
+			var clap_k := sin(_idle * 16.0) * 0.12
+			t.shoulder_l = 1.25
+			t.shoulder_r = 1.25
+			t.elbow_l = 1.25
+			t.elbow_r = 1.25
+			t.arm_out_l = 0.28 - clap_k
+			t.arm_out_r = -0.28 + clap_k
+		"fire":                                # both arms up, pumping
+			var f := sin(_idle * 10.0) * 0.18
+			t.shoulder_l = 2.75 + f
+			t.shoulder_r = 2.75 - f
+			t.elbow_l = 0.35
+			t.elbow_r = 0.35
+		"salute":                              # hand to the brow
+			t.shoulder_r = 2.15
+			t.elbow_r = 2.45
+			t.arm_out_r = 0.25
+		"toast":                               # glass raised
+			t.shoulder_r = 1.9
+			t.elbow_r = 1.35
+		"thanks":                              # palms together, a small bow
+			t.torso_x += 0.18
+			t.shoulder_l = 0.95
+			t.shoulder_r = 0.95
+			t.elbow_l = 2.0
+			t.elbow_r = 2.0
+			t.arm_out_l = 0.3
+			t.arm_out_r = -0.3
 		# Gentle paired emotes (DATE-007, D-1065): only ever shown when both people switched them on.
 		"hold_hands":                          # the arm on my partner's side reaches out and a little forward
 			if reach_side > 0.0:

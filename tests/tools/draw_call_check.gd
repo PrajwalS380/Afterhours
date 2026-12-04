@@ -72,5 +72,37 @@ func _ready() -> void:
 			remove_child(place)
 			place.free()
 			await get_tree().process_frame
+		# The Night Market hub full (HUB-003 AC1): 30 people, from the south arch, the plaza and a stall.
+		var hub := Node3D.new()
+		add_child(hub)
+		HubDistrict.build(hub)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 30
+		for i in 29:
+			var b: PlayerBody = preload("res://game/actors/player.tscn").instantiate()
+			b.puppet = true
+			b.display_name = "P%d" % i
+			hub.add_child(b)
+			b.global_position = HubDistrict.clamp_walkable(Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-20, 20)))
+			b.emote = HubProtocol.EMOTES[1 + i % (HubProtocol.EMOTES.size() - 1)]
+		var view := Camera3D.new()
+		view.fov = 70.0
+		view.far = 900.0
+		hub.add_child(view)
+		view.make_current()
+		Graphics.apply(hub)
+		for shot in [[Vector3(0, 2.6, 22.0), Vector3(0, 1.2, 0)], [Vector3(4, 2.4, 5.0), Vector3(-2, 1.0, -8)], [Vector3(-8, 2.2, -14), Vector3(6, 1.0, 4)]]:
+			view.global_position = shot[0]
+			view.look_at(shot[1])
+			for i in 8:
+				await get_tree().process_frame
+			var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+			print("DRAW CALLS %s hub %s %d" % [tier, str(shot[0]), calls])
+			if calls > budget:
+				printerr("over budget: %s hub %d > %d" % [tier, calls, budget])
+				failed += 1
+		remove_child(hub)
+		hub.free()
+		await get_tree().process_frame
 	print("DRAW CALL CHECK " + ("PASS" if failed == 0 else "FAIL"))
 	get_tree().quit(0 if failed == 0 else 1)

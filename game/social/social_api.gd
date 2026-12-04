@@ -438,6 +438,13 @@ func party_ready(ready: bool) -> Dictionary:
 	return await _rpc("party_ready", {"ready": ready})
 
 
+# ---------------------------------------------------------------- Night Market hub (HUB-003)
+
+## {host, port, token, cert, ticket, mode: "hub"}: the hub instance to connect to.
+func hub_find() -> Dictionary:
+	return await _rpc("hub_find")
+
+
 # ---------------------------------------------------------------- private rooms (MM-007)
 
 func room_create(bots := true) -> Dictionary:

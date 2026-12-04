@@ -23,6 +23,10 @@ msgstr ""
 msgid " · get out to secure them"
 msgstr ""
 
+#: game/scenes/hub/hub.gd
+msgid " · hidden"
+msgstr ""
+
 #: game/modes/clue_hunt/clue_hunt_rules.gd
 msgid " · you're on everyone's map"
 msgstr ""
@@ -57,6 +61,10 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "%d dmg · %s · %.0f m%s"
+msgstr ""
+
+#: game/scenes/hub/hub.gd
+msgid "%d here"
 msgstr ""
 
 #: game/crew/planning_table.gd
@@ -109,6 +117,10 @@ msgstr ""
 
 #: game/crew/crew_bank_screen.gd
 msgid "%s wants to take %d%s"
+msgstr ""
+
+#: game/scenes/hub/hub.gd
+msgid "%s waved at you"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -171,6 +183,10 @@ msgstr ""
 msgid "1 crew offer waiting"
 msgstr ""
 
+#: game/scenes/hub/hub.gd
+msgid "1 here"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "3:17 AM. A ledger, a container, a boat at dawn. Meera was there."
 msgstr ""
@@ -221,6 +237,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "AFTERHOURS is only for people aged 18 and over."
+msgstr ""
+
+#: game/scenes/hub/hub_district.gd
+msgid "AFTERHOURS · NIGHT MARKET"
 msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
@@ -395,6 +415,10 @@ msgstr ""
 msgid "Block, mute and report"
 msgstr ""
 
+#: game/scenes/hub/hub.gd
+msgid "Blocked. You won't see each other."
+msgstr ""
+
 #: game/tutorial/docks_night.gd
 msgid "Boarding %d s"
 msgstr ""
@@ -465,6 +489,10 @@ msgstr ""
 
 #: game/modes/last_call/last_call.gd
 msgid "Calling %s back… %.1f s"
+msgstr ""
+
+#: game/scenes/hub/hub.gd
+msgid "Can't do that for this person right now."
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd game/ui/social/evidence_board_screen.gd game/ui/social/report_dialog.gd
@@ -539,7 +567,7 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
-#: game/scenes/dates/photo_view.gd game/ui/social/unsafe_panel.gd
+#: game/scenes/dates/photo_view.gd game/scenes/hub/hub.gd game/ui/social/unsafe_panel.gd
 msgid "Close"
 msgstr ""
 
@@ -875,6 +903,10 @@ msgstr ""
 msgid "Featured today"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Finding the Night Market…"
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "Fine. Look outside anyway."
 msgstr ""
@@ -981,6 +1013,14 @@ msgstr ""
 
 #: game/ui/social/safety_center.gd game/ui/social/unsafe_panel.gd
 msgid "Help, any time"
+msgstr ""
+
+#: game/scenes/hub/hub.gd
+msgid "Hidden from approaches"
+msgstr ""
+
+#: game/scenes/hub/hub.gd
+msgid "Hide from approaches"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -1181,6 +1221,10 @@ msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd game/ui/social/profile_screen.gd
 msgid "Leaderboard"
+msgstr ""
+
+#: game/scenes/hub/hub.gd
+msgid "Leave"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd
@@ -1467,6 +1511,10 @@ msgstr ""
 msgid "Moving off the app fast"
 msgstr ""
 
+#: game/scenes/hub/hub.gd
+msgid "Moving you to a fresh Night Market…"
+msgstr ""
+
 #: game/ui/social/safety_center.gd
 msgid "Mute"
 msgstr ""
@@ -1527,6 +1575,14 @@ msgstr ""
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
 msgstr ""
 
+#: game/scenes/hub/hub.gd
+msgid "Night Market"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Night Market · walk around and meet people between matches"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "No"
 msgstr ""
@@ -1581,6 +1637,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd game/ui/social/dates_screen.gd game/ui/social/party_screen.gd
 msgid "No thanks"
+msgstr ""
+
+#: game/scenes/hub/hub.gd
+msgid "Nobody else is here yet."
 msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd
@@ -1671,6 +1731,10 @@ msgstr ""
 msgid "Only the two of you can see this."
 msgstr ""
 
+#: game/scenes/hub/hub.gd
+msgid "Only these lines can be shown over your head. For anything else, message a connection."
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Only you can see this. It grows as you play fairly and people vouch for you."
 msgstr ""
@@ -1745,6 +1809,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd game/ui/social/connections_screen.gd
 msgid "People"
+msgstr ""
+
+#: game/scenes/hub/hub.gd
+msgid "People can wave at you again"
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd
@@ -2327,7 +2395,7 @@ msgstr ""
 msgid "Thanks for being honest. You can't use the app with this account."
 msgstr ""
 
-#: game/ui/social/chat_screen.gd game/ui/social/player_card.gd
+#: game/scenes/hub/hub.gd game/ui/social/chat_screen.gd game/ui/social/player_card.gd
 msgid "Thanks — our team will review your report."
 msgstr ""
 
@@ -2413,6 +2481,10 @@ msgstr ""
 
 #: game/ui/social/report_dialog.gd
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
+msgstr ""
+
+#: game/scenes/hub/hub.gd
+msgid "This Night Market is full. Finding you another…"
 msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
@@ -2801,6 +2873,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "You vouched: %s ✓"
+msgstr ""
+
+#: game/scenes/hub/hub.gd
+msgid "You waved at %s"
 msgstr ""
 
 #: game/crew/role_call_card.gd
