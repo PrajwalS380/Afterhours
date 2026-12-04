@@ -339,6 +339,7 @@ func _set_me(name: String) -> void:
 		open_party()
 	if _username != "":
 		_start_alerts()
+		refresh_party()
 		_load_level()
 		_load_coins()
 		_load_challenges()
@@ -448,6 +449,32 @@ func _start_alerts() -> void:
 	refresh_alerts()
 
 
+## HUB-001: party members stand next to you in the lobby. Checked on sign-in, after closing a page and every 20 s
+## (60 s in low-data mode) while the menu is open.
+var _party_timer: Timer
+
+
+func refresh_party() -> void:
+	if _party_timer == null:
+		_party_timer = Timer.new()
+		_party_timer.name = "PartyTimer"
+		add_child(_party_timer)
+		_party_timer.timeout.connect(refresh_party)
+	_party_timer.start(60.0 if DataMeter.low_data() else 20.0)
+	if backdrop == null or not backdrop.has_method("show_party"):
+		return
+	if _username == "":
+		backdrop.show_party([], "")
+		return
+	if not api.has_method("party_get"):   # test doubles without parties
+		return
+	var r: Dictionary = await api.party_get()
+	if not is_instance_valid(backdrop):
+		return
+	var party = r.data.get("party") if r.ok and typeof(r.data) == TYPE_DICTIONARY else null
+	backdrop.show_party(party.get("members", []) if typeof(party) == TYPE_DICTIONARY else [], _username)
+
+
 func refresh_alerts() -> void:
 	if _username == "":
 		return
@@ -549,6 +576,7 @@ func _show_page(page: Control) -> void:
 func _close_page() -> void:
 	if _page and is_instance_valid(_page):
 		_page.queue_free()
+		refresh_party()   # the party may have changed on that page
 	_page = null
 
 

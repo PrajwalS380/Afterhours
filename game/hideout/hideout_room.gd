@@ -20,6 +20,7 @@ var person: StandInHuman
 var in_lane := false
 var _lane_eye := Transform3D()
 var _pivot: Node3D
+var party: PartyLineup
 var _lane_ui: Control
 var _givers: Array[StandInHuman] = []
 var _env: Environment
@@ -52,6 +53,15 @@ static func labels() -> Dictionary:
 
 
 ## Shows (or changes) you, standing in the room (AvatarRecipe code; "" = default look).
+## Party members beside you (HUB-001): party_get's members; `me` (user id or username) is left out.
+func show_party(members: Array, me: String) -> void:
+	if party == null:
+		party = PartyLineup.new()
+		party.name = "Party"
+		_pivot.add_child(party)
+	party.show_members(members, me)
+
+
 func show_avatar(code: String) -> void:
 	if person and is_instance_valid(person):
 		person.queue_free()
