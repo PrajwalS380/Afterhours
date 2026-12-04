@@ -95,6 +95,7 @@ var carry_slow := 0.0                ## carried-weight modifier (DR-016 loot bag
 ## Police life (DR-058): hands up (the SURRENDER action), stunned by a taser, cuffed by an officer (then led by them).
 var surrendered := false
 var stun_left := 0.0
+var melee: MeleeState                ## hand-to-hand (DR-019): set for fighters; used while no weapon is in hand
 var cuffed := false
 var escort: PlayerBody = null
 const SURRENDER_SPEED := 0.4         ## × walk speed with your hands up
@@ -239,7 +240,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	elif not downed_now:
 		if cmd.action == InputCommand.Action.PRONE and on_floor:
 			_toggle_prone()
-		elif pressed & InputCommand.Flag.CROUCH:
+		elif pressed & InputCommand.Flag.CROUCH and not _fists():   # with empty hands CROUCH is the dodge
 			if is_sprinting and on_floor and horizontal_speed() >= Tuning.SLIDE_MIN_SPEED:
 				_start_slide()
 			else:
@@ -286,9 +287,18 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		speed *= 1.0 - clampf(carry_slow, 0.0, 0.6)   # loot bags (DR-016 AC5): only here, never in other movement code
 	if surrendered:
 		speed *= SURRENDER_SPEED
+	var push := Vector3.ZERO
+	if _fists() and not downed_now and not surrendered:   # strikes slow you; a dodge or a throw moves you (DR-019)
+		var m := melee.tick(cmd, pressed, dt)
+		speed *= float(m.speed)
+		push = m.push
+		is_sprinting = is_sprinting and melee.free_to_act() and not melee.blocking
 
 	var accel := Tuning.GROUND_ACCEL if on_floor else Tuning.AIR_ACCEL
 	var target_velocity := wish * speed
+	if push != Vector3.ZERO:
+		target_velocity = push
+		accel = 1000.0 if on_floor else Tuning.AIR_ACCEL
 	if _slide_left > 0.0:
 		# Sliding: keep going the way you were running; speed fades to a crouch walk.
 		_slide_left = maxf(_slide_left - dt, 0.0)
@@ -437,6 +447,11 @@ func cuff(by: PlayerBody) -> void:
 func uncuff() -> void:
 	cuffed = false
 	escort = null
+
+
+## Fighting with empty hands: a fighter (melee set) with no weapon in hand.
+func _fists() -> bool:
+	return melee != null and current_weapon() == null
 
 
 ## Neither cuffed, stunned nor with hands up: someone who can still fight back.
