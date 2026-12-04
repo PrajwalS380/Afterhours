@@ -107,6 +107,10 @@ msgstr ""
 msgid "%s hasn't verified their selfie yet. Be extra careful: they may not be who they say they are."
 msgstr ""
 
+#: game/world/night_clock.gd
+msgid "%s in %d min"
+msgstr ""
+
 #: game/ui/social/dates_screen.gd
 msgid "%s picks the next card."
 msgstr ""
@@ -783,6 +787,10 @@ msgstr ""
 msgid "Dates"
 msgstr ""
 
+#: game/world/night_clock.gd
+msgid "Dawn"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Day"
 msgstr ""
@@ -865,6 +873,10 @@ msgstr ""
 
 #: game/modes/job/job_scene.gd
 msgid "Drill %d%% · %s"
+msgstr ""
+
+#: game/world/night_clock.gd
+msgid "Dusk"
 msgstr ""
 
 #: game/scenes/practice/bot_practice.gd
@@ -1543,6 +1555,14 @@ msgstr ""
 msgid "Message your crew"
 msgstr ""
 
+#: game/world/night_clock.gd
+msgid "Midnight"
+msgstr ""
+
+#: game/world/night_clock.gd
+msgid "Midnight event"
+msgstr ""
+
 #: game/net/data_meter.gd
 msgid "Mobile data used this match: %s"
 msgstr ""
@@ -1905,6 +1925,10 @@ msgstr ""
 
 #: game/ui/social/night_pass_screen.gd
 msgid "Pass XP comes from online matches this season. Cosmetics and a few coins only: nothing changes how you play."
+msgstr ""
+
+#: game/world/night_clock.gd
+msgid "Peak hours"
 msgstr ""
 
 #: game/scenes/boot/boot.gd game/ui/social/connections_screen.gd
@@ -2547,6 +2571,10 @@ msgstr ""
 msgid "The Glass Towers job"
 msgstr ""
 
+#: game/world/night_clock.gd
+msgid "The Last Run"
+msgstr ""
+
 #: game/ui/social/night_pass_screen.gd
 msgid "The Night Pass opens with the next season. Here's everything on it:"
 msgstr ""
@@ -2975,6 +3003,10 @@ msgstr ""
 msgid "Workbench"
 msgstr ""
 
+#: game/world/night_clock.gd
+msgid "Working night"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Write a note (group only)"
 msgstr ""
@@ -3313,6 +3345,18 @@ msgstr ""
 
 #: game/crew/crew_bank_screen.gd
 msgid "yours"
+msgstr ""
+
+#: game/world/night_clock.gd
+msgid "×%s Heat"
+msgstr ""
+
+#: game/world/night_clock.gd
+msgid "×%s police"
+msgstr ""
+
+#: game/world/night_clock.gd
+msgid "×%s rewards"
 msgstr ""
 
 #: game/scenes/boot/boot.gd

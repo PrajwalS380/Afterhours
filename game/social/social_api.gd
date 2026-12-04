@@ -381,6 +381,14 @@ func crew_bank_freeze(world_id: String, user_id: String, frozen: bool) -> Dictio
 func crew_upgrade_buy(world_id: String, upgrade: String) -> Dictionary:
 	return await _rpc("crew_upgrade_buy", {"world_id": world_id, "upgrade": upgrade})
 
+# ---------------------------------------------------------------- the night clock (DR-049, Agent B's night.ts)
+
+## {night, prime, city_time, phase: {id, price, police, reward, heat}, starts_at, ends_at, midnight: {at, ...},
+## now, next: {id, at}}. All times are the server's (ms).
+func night_state(world_id: String) -> Dictionary:
+	return await _rpc("night_state", {"world_id": world_id})
+
+
 # ---------------------------------------------------------------- tonight's plan (DR-015, D-1048)
 
 func crew_plan_get() -> Dictionary:

@@ -12,6 +12,8 @@ var footstep_metal: AudioStreamWAV
 var thunder: AudioStreamWAV
 var rain_loop: AudioStreamWAV
 var hit_tick: AudioStreamWAV
+## DR-049: the clock-tower bell at midnight. Bell partials (hum, prime, tierce, quint, nominal) with long decays.
+var clock_bell: AudioStreamWAV
 
 
 func _ready() -> void:
@@ -27,6 +29,12 @@ func _ready() -> void:
 		return (rng.randf_range(-1, 1) * 0.4 + sin(TAU * 820.0 * t) * 0.5) * exp(-t * 35.0))
 	hit_tick = _make(0.05, func(t: float) -> float:
 		return sin(TAU * 1500.0 * t) * exp(-t * 90.0) * 0.5)
+	clock_bell = _make(3.2, func(t: float) -> float:
+		var f := 196.0
+		var v := sin(TAU * f * 0.5 * t) * exp(-t * 0.9) * 0.30 + sin(TAU * f * t) * exp(-t * 1.4) * 0.30 \
+			+ sin(TAU * f * 1.2 * t) * exp(-t * 1.9) * 0.18 + sin(TAU * f * 1.5 * t) * exp(-t * 2.4) * 0.12 \
+			+ sin(TAU * f * 2.0 * t) * exp(-t * 3.0) * 0.16 + sin(TAU * f * 2.74 * t) * exp(-t * 6.0) * 0.10
+		return v * minf(t * 400.0, 1.0), true)
 	var brown := [0.0]
 	thunder = _make(2.6, func(t: float) -> float:
 		brown[0] = clampf(brown[0] + rng.randf_range(-0.06, 0.06), -1.0, 1.0)

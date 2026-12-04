@@ -220,6 +220,12 @@ func _build_ui() -> void:
 	top.add_child(look_button)
 	top.add_child(_me_button)
 	_top = top
+	# DR-049: the city clock, top centre, once the player has a World.
+	night_clock = NightClockWidget.new()
+	night_clock.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	night_clock.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	night_clock.offset_top = 92 if not hideout else 18
+	add_child(night_clock)
 	if hideout:   # the room is the menu: the flat buttons only come back with the classic menu (AC2)
 		play_box.visible = false
 		top.visible = false
@@ -348,6 +354,7 @@ func _set_me(name: String) -> void:
 		_load_coins()
 		_load_challenges()
 		_load_event()
+		start_night_clock()
 
 
 ## Coin counter on the Store button (ECO-001).
@@ -451,6 +458,22 @@ func _start_alerts() -> void:
 		_alerts_timer.timeout.connect(refresh_alerts)
 		_alerts_timer.start()
 	refresh_alerts()
+
+
+## DR-049: the night clock shows only when signed in with a World chosen; it hides itself until the server answers.
+var night_clock: NightClockWidget
+
+
+func start_night_clock() -> void:
+	if night_clock == null:
+		return
+	var w = Settings.get_value("profile", "world_id")
+	night_clock.api = api
+	night_clock.world_id = str(w) if w != null and _username != "" else ""
+	if night_clock.world_id == "":
+		night_clock.visible = false
+		return
+	night_clock.refresh()
 
 
 ## HUB-001: party members stand next to you in the lobby. Checked on sign-in, after closing a page and every 20 s

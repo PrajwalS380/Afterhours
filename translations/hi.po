@@ -83,6 +83,9 @@ msgstr "%s नंबर बदलना चाहते हैं।"
 msgid "%s hasn't verified their selfie yet. Be extra careful: they may not be who they say they are."
 msgstr "%s ने अभी तक अपनी सेल्फ़ी वेरिफ़ाई नहीं की है। ज़्यादा सावधान रहें: हो सकता है वे वह न हों जो वे होने का दावा करते हैं।"
 
+msgid "%s in %d min"
+msgstr ""
+
 msgid "%s picks the next card."
 msgstr ""
 
@@ -590,6 +593,9 @@ msgstr "डेट: अभी"
 msgid "Dates"
 msgstr "डेट"
 
+msgid "Dawn"
+msgstr ""
+
 msgid "Day"
 msgstr ""
 
@@ -651,6 +657,9 @@ msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr "बटन खिसकाने के लिए खींचें · आकार और पारदर्शिता के लिए टैप करें"
 
 msgid "Drill %d%% · %s"
+msgstr ""
+
+msgid "Dusk"
 msgstr ""
 
 msgid "ELIMINATED — back in %d"
@@ -1160,6 +1169,12 @@ msgstr "%s को मैसेज करें"
 msgid "Message your crew"
 msgstr "अपनी क्रू को मैसेज करें"
 
+msgid "Midnight"
+msgstr ""
+
+msgid "Midnight event"
+msgstr ""
+
 msgid "Mobile data used this match: %s"
 msgstr ""
 
@@ -1431,6 +1446,9 @@ msgid "Party"
 msgstr "पार्टी"
 
 msgid "Pass XP comes from online matches this season. Cosmetics and a few coins only: nothing changes how you play."
+msgstr ""
+
+msgid "Peak hours"
 msgstr ""
 
 msgid "People"
@@ -1913,6 +1931,9 @@ msgstr ""
 msgid "The Glass Towers job"
 msgstr ""
 
+msgid "The Last Run"
+msgstr ""
+
 msgid "The Night Pass opens with the next season. Here's everything on it:"
 msgstr ""
 
@@ -2234,6 +2255,9 @@ msgstr ""
 msgid "Workbench"
 msgstr ""
 
+msgid "Working night"
+msgstr ""
+
 msgid "Write a note (group only)"
 msgstr ""
 
@@ -2487,6 +2511,15 @@ msgid "you'll find a suggestion in Alerts"
 msgstr ""
 
 msgid "yours"
+msgstr ""
+
+msgid "×%s Heat"
+msgstr ""
+
+msgid "×%s police"
+msgstr ""
+
+msgid "×%s rewards"
 msgstr ""
 
 msgid "‹ Back"

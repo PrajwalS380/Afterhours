@@ -3,7 +3,8 @@
 // starting at 8 PM IST is the Prime Night. Decision D-172. ₹0 code (D-203).
 //
 //   night_state {world_id}          → {night, prime, city_time: "HH:MM", phase: {id, price, police, reward, heat},
-//                                      starts_at, ends_at, midnight: {type?, variant?, location?, at}}
+//                                      starts_at, ends_at, midnight: {type?, variant?, location?, at},
+//                                      now, next: {id, at}}   (now/next: DR-049 client clock)
 //   night_cache_open {world_id, cache_id} → {ok, cache}   Last Run (from city 3:00): needs a `cache_key` in your World
 //                                      gear; at most 2 caches per crew per night; each cache opens once (AC4)
 //   night_contracts {world_id}      → {contracts: [{id, kind, district, pay}]}   3 per player per night, scaled by level;
@@ -127,6 +128,18 @@ function nightPhase(cfg: { phases: any[] }, cityMinutes: number): { [key: string
   return { id: cur.id, price: cur.price, police: cur.police, reward: cur.reward, heat: cur.heat };
 }
 
+// DR-049: the phase after the current one and when it starts (real ms); after the last phase comes dawn (the night's end).
+// The client counts down to it with the server's `now`, never the phone's clock.
+function nightNextPhase(n: { start: number; end: number; cfg: { phases: any[] } }, cityMinutes: number): { [key: string]: any } {
+  for (let i = 0; i < n.cfg.phases.length; i++) {
+    const at = nightCityMinutes(n.cfg.phases[i].from);
+    if (at > cityMinutes) {
+      return { id: n.cfg.phases[i].id, at: n.start + Math.round((n.end - n.start) * at / 480) };
+    }
+  }
+  return { id: "dawn", at: n.end };
+}
+
 // AC3: the midnight event of night n: a seeded shuffle of the pool per cycle, with the first 5 of each cycle moved
 // away from the last 5 of the cycle before, so no type repeats within 5 nights. The location is a seeded spot that
 // is never an HQ.
@@ -184,7 +197,7 @@ function rpcNightState(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   if (now >= midAt - 2 * 60 * 1000) { mid.type = ev.type; mid.variant = ev.variant; }   // announced 2 min ahead
   if (now >= midAt - 30 * 1000) { mid.location = ev.location; mid.district = ev.district; }   // location 30 s ahead
   return JSON.stringify({ night: n.night, prime: n.prime, city_time: ct.text, phase: nightPhase(n.cfg, ct.minutes),
-    starts_at: n.start, ends_at: n.end, midnight: mid });
+    starts_at: n.start, ends_at: n.end, midnight: mid, now: now, next: nightNextPhase(n, ct.minutes) });
 }
 
 function rpcNightCacheOpen(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
