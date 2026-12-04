@@ -380,6 +380,9 @@ msgstr "नंबर बदलने के लिए पूछें"
 msgid "At least 3 characters."
 msgstr "कम से कम 3 अक्षर।"
 
+msgid "BAG"
+msgstr ""
+
 msgid "BOUNTY"
 msgstr ""
 
@@ -408,6 +411,21 @@ msgid "Bag filled. It's heavy: get it to the car."
 msgstr ""
 
 msgid "Bag in the car: %d"
+msgstr ""
+
+msgid "Bagged and tagged."
+msgstr ""
+
+msgid "Bagged without a photo: %d"
+msgstr ""
+
+msgid "Bagged without gloves: %d"
+msgstr ""
+
+msgid "Bagged, but it lost %d%% of its value."
+msgstr ""
+
+msgid "Bagging %d%%"
 msgstr ""
 
 msgid "Bags in the car: %d"
@@ -788,6 +806,12 @@ msgstr ""
 msgid "Crew shooter"
 msgstr ""
 
+msgid "Crime scene"
+msgstr ""
+
+msgid "Crime scene. Gloves on, photograph, then bag."
+msgstr ""
+
 msgid "Criminal path: jobs, crews, heists."
 msgstr ""
 
@@ -980,6 +1004,9 @@ msgstr "इवेंट"
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr "जो कुछ आपका है: प्रोफ़ाइल, सेटिंग, कनेक्शन, आपके मैसेज, मैच और कॉइन। दिन में एक बार।"
 
+msgid "Evidence bagged: %d of %d"
+msgstr ""
+
 msgid "Evidence board"
 msgstr ""
 
@@ -1050,6 +1077,12 @@ msgid "G1 tests: look test + art corner"
 msgstr ""
 
 msgid "GLASS TOWERS BANK"
+msgstr ""
+
+msgid "GLOVES: OFF"
+msgstr ""
+
+msgid "GLOVES: ON"
 msgstr ""
 
 msgid "Gentle interactions are on for you. They start only if %s switches them on too."
@@ -1161,6 +1194,9 @@ msgid "HQ upgrades · the HQ is level %d"
 msgstr ""
 
 msgid "Hack %d%%"
+msgstr ""
+
+msgid "Handled with care: %d%%"
 msgstr ""
 
 msgid "Happening now"
@@ -1413,6 +1449,9 @@ msgid "Leave party"
 msgstr "पार्टी छोड़ें"
 
 msgid "Leave room"
+msgstr ""
+
+msgid "Leave the scene"
 msgstr ""
 
 msgid "Leave whenever you feel uncomfortable. You don't owe anyone an explanation."
@@ -1733,6 +1772,9 @@ msgstr "अगला कार्ड (%d/%d)"
 msgid "Next change on %s"
 msgstr "अगला बदलाव %s को"
 
+msgid "Next: %s, %d m"
+msgstr ""
+
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
 msgstr "आगे: बॉट्स के ख़िलाफ़ पूरा LAST CALL मैच। कैश उठाओ, ब्लैकआउट से बचो, सुबह 4:00 से पहले निकलो।"
 
@@ -2024,10 +2066,16 @@ msgstr ""
 msgid "Photo %d%%"
 msgstr ""
 
+msgid "Photo taken."
+msgstr ""
+
 msgid "Photo taken. %s decides whether it's kept."
 msgstr ""
 
 msgid "Photograph a deal"
+msgstr ""
+
+msgid "Photograph and bag the evidence: %d of %d"
 msgstr ""
 
 msgid "Photograph the blueprints"
@@ -2150,6 +2198,9 @@ msgstr ""
 msgid "Practice call: duty, real calls and pay come with the dispatch radio."
 msgstr ""
 
+msgid "Practice crime scene"
+msgstr ""
+
 msgid "Practice run: nothing is paid. Real heists are played on the city server with your crew."
 msgstr ""
 
@@ -2157,6 +2208,9 @@ msgid "Practice run: nothing is paid. The real Last Run pays at 3:00 on the city
 msgstr ""
 
 msgid "Practice run: pay %d is only added when contracts run online."
+msgstr ""
+
+msgid "Practice scene: nothing goes to a case file."
 msgstr ""
 
 msgid "Practice scouting"
@@ -2196,6 +2250,9 @@ msgid "Protect the hacker while they work"
 msgstr ""
 
 msgid "Put on a staff uniform"
+msgstr ""
+
+msgid "Put your gloves on"
 msgstr ""
 
 msgid "Quiet"
@@ -2330,6 +2387,9 @@ msgstr ""
 msgid "Rules"
 msgstr ""
 
+msgid "Run over before bagging: %d"
+msgstr ""
+
 msgid "SAGAR TEA"
 msgstr ""
 
@@ -2419,6 +2479,9 @@ msgstr ""
 
 msgid "Send to the grievance officer"
 msgstr "शिकायत अधिकारी को भेजें"
+
+msgid "Sent to the case file: %d items."
+msgstr ""
 
 msgid "Sent. Your reference is %s."
 msgstr "भेज दिया। आपका रेफ़रेंस %s है।"
@@ -2742,6 +2805,9 @@ msgid "The call ran out of time."
 msgstr ""
 
 msgid "The cargo ship"
+msgstr ""
+
+msgid "The case file couldn't be updated: %s"
 msgstr ""
 
 msgid "The city can't be reached."
@@ -3224,6 +3290,9 @@ msgstr ""
 msgid "Withdraw"
 msgstr ""
 
+msgid "Work the scene"
+msgstr ""
+
 msgid "Workbench"
 msgstr ""
 
@@ -3300,6 +3369,9 @@ msgid "You need the internet to check your age."
 msgstr ""
 
 msgid "You need tonight's cache key. Contracts give one."
+msgstr ""
+
+msgid "You ran over evidence. Walk inside the tape."
 msgstr ""
 
 msgid "You said you can't make it tonight."
@@ -3476,7 +3548,16 @@ msgstr ""
 msgid "a bot partner"
 msgstr "एक बॉट पार्टनर"
 
+msgid "a bullet casing"
+msgstr ""
+
 msgid "a camera that never switches off"
+msgstr ""
+
+msgid "a camera with footage"
+msgstr ""
+
+msgid "a fingerprint"
 msgstr ""
 
 msgid "a light drizzle"
@@ -3497,16 +3578,25 @@ msgstr ""
 msgid "about %s"
 msgstr ""
 
+msgid "aim to photograph it"
+msgstr ""
+
 msgid "an extra guard"
 msgstr ""
 
 msgid "an inside person"
 msgstr ""
 
+msgid "an item"
+msgstr ""
+
 msgid "away"
 msgstr ""
 
 msgid "clear skies"
+msgstr ""
+
+msgid "dropped gear"
 msgstr ""
 
 msgid "due %s"

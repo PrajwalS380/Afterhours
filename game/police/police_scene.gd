@@ -1,17 +1,28 @@
 extends Node3D
-## Police, played (DR-058, D-1095). Two modes from the phone's Police screen:
+## Police, played (DR-058, D-1095, D-1097). Three modes from the phone's Police screen:
 ##   "academy" — the training night: taser, cuffs, booking and the hands-up rule, one action each (AC2)
 ##   "call"    — a practice robbery call on Glass Towers with a bot partner: chase, stop, cuff and book the suspect
+##   "scene"   — work a crime scene: photograph and bag each item, gloves on, don't run over it (AC6, AC7). From the
+##               radio it is the city's scene and the bagged items go to the case file; otherwise a practice scene.
 ## The HUD shows what to do now, the dispatch line (where the suspect is, how far to the van), the cuffing progress and
 ## a red banner for a violation. A CUFF button appears next to someone who can be cuffed. A result card ends it.
 
 const RigScene := preload("res://game/camera/camera_rig.tscn")
 
 static var mode_next := "academy"
+## Set by the Police page before opening a city scene ("scene" mode); empty = a practice scene.
+static var scene_items_next: Array = []
+static var scene_token_next := ""
+static var scene_world_next := ""
 
 var mode := "academy"
 var academy: PoliceAcademy
 var game: PoliceCallMatch
+var crime: CrimeScene
+var scene_token := ""
+var scene_world := ""
+var api = SocialApi.new()
+var gloves_button: Button
 var rules: PoliceRules
 var player: PlayerBody
 var rig: CameraRig
@@ -32,7 +43,28 @@ func _ready() -> void:
 	mode_next = "academy"
 	var bodies: Array
 	var face := 0.0
-	if mode == "call":
+	if mode == "scene":
+		crime = CrimeScene.new()
+		add_child(crime)
+		scene_token = scene_token_next
+		scene_world = scene_world_next
+		var list: Array = scene_items_next
+		scene_items_next = []
+		scene_token_next = ""
+		scene_world_next = ""
+		crime.setup(CrimeScene.place(list, hash(scene_token)) if scene_token != "" and not list.is_empty() else CrimeScene.practice_items(randi() % 100000 + 1))
+		player = crime.officer
+		bodies = [player]
+		face = CrimeScene.START_YAW
+		var r := crime.rules
+		r.photographed.connect(func(_id: String) -> void: _say(UiKit.t("Photo taken."), UiKit.OK))
+		r.bagged.connect(func(_id: String, c: float) -> void:
+			_say(UiKit.t("Bagged and tagged.") if c >= 0.99 else UiKit.t("Bagged, but it lost %d%% of its value.") % int(round((1.0 - c) * 100.0)), UiKit.OK if c >= 0.99 else UiKit.WARN))
+		r.contaminated.connect(func(_id: String, why: String) -> void:
+			if why == "trampled":
+				_say(UiKit.t("You ran over evidence. Walk inside the tape."), UiKit.BAD))
+		r.finished.connect(_finish_scene)
+	elif mode == "call":
 		game = PoliceCallMatch.new()
 		game.officers_are_bots = false
 		add_child(game)
@@ -56,12 +88,13 @@ func _ready() -> void:
 				_say(PoliceAcademy.lesson_count(id), UiKit.OK))
 		academy.mistake.connect(func(text: String) -> void: _say(text, UiKit.BAD))
 		academy.passed.connect(_on_academy_passed)
-	rules.violation.connect(func(o: PlayerBody, _s: PlayerBody, _k: String) -> void:
-		if o == player and mode == "call":
-			_say(UiKit.t("VIOLATION: you fired at someone who had given up. It is on your record."), UiKit.BAD))
-	rules.badge_removed.connect(func(o: PlayerBody) -> void:
-		if o == player:
-			_say(UiKit.t("Your badge has been taken."), UiKit.BAD))
+	if rules:
+		rules.violation.connect(func(o: PlayerBody, _s: PlayerBody, _k: String) -> void:
+			if o == player and mode == "call":
+				_say(UiKit.t("VIOLATION: you fired at someone who had given up. It is on your record."), UiKit.BAD))
+		rules.badge_removed.connect(func(o: PlayerBody) -> void:
+			if o == player:
+				_say(UiKit.t("Your badge has been taken."), UiKit.BAD))
 	player.set_avatar(str(Settings.get_value("profile", "avatar")))
 	rig = RigScene.instantiate()
 	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
@@ -71,12 +104,18 @@ func _ready() -> void:
 	controller.body = player
 	controller.rig = rig
 	controller.yaw = face
-	controller.extra_interact = func() -> String: return UiKit.t("CUFF") if rules.suspect_in_reach(player) else ""
+	if crime:
+		controller.extra_interact = func() -> String:
+			return UiKit.t("BAG") if not crime.rules.nearest(player.global_position, CrimeSceneRules.BAG_RANGE).is_empty() else ""
+	else:
+		controller.extra_interact = func() -> String: return UiKit.t("CUFF") if rules.suspect_in_reach(player) else ""
 	add_child(controller)
 	_build_ui()
 	_weather = SceneFx.install(self, rig, player, bodies).weather
 	if mode == "academy":
 		_say(UiKit.t("Police academy: one lesson for each tool."), UiKit.TEXT)
+	elif crime:
+		_say(UiKit.t("Crime scene. Gloves on, photograph, then bag."), UiKit.TEXT)
 	else:
 		_say(UiKit.t("On patrol. Wait for the radio."), UiKit.TEXT)
 	LiveOps.track("police_open", {"mode": mode})
@@ -116,14 +155,32 @@ func _build_ui() -> void:
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_layer.add_child(banner)
+	if crime:
+		var side := VBoxContainer.new()
+		side.position = Vector2(24, 112)   # under MENU / SET, clear of the fire and aim buttons
+		side.add_theme_constant_override("separation", 10)
+		_layer.add_child(side)
+		gloves_button = UiKit.button(gloves_text(false), 18, func() -> void:
+			crime.rules.set_gloves(not crime.rules.gloves)
+			gloves_button.text = gloves_text(crime.rules.gloves))
+		gloves_button.name = "Gloves"
+		gloves_button.custom_minimum_size = Vector2(220, 60)
+		side.add_child(gloves_button)
+		var leave := UiKit.button(UiKit.t("Leave the scene"), 16, _finish_scene)
+		leave.name = "LeaveScene"
+		leave.custom_minimum_size = Vector2(220, 52)
+		side.add_child(leave)
 
 
 func _process(dt: float) -> void:
 	if objective == null or _done:
 		return
 	if _weather and rig:
-		_weather.indoors = (game.map if game else academy.map).is_indoors(rig.global_position)
-	if game:
+		_weather.indoors = (game.map if game else (crime.map if crime else academy.map)).is_indoors(rig.global_position)
+	if crime:
+		objective.text = scene_objective(crime.rules)
+		detail.text = scene_detail(crime.rules)
+	elif game:
 		objective.text = call_objective(game, player)
 		detail.text = call_detail(game, player)
 	else:
@@ -141,6 +198,42 @@ func _say(text: String, color: Color) -> void:
 	banner.add_theme_color_override("font_color", color)
 	_banner_t = 4.0
 	hud.feed(text)
+
+
+static func gloves_text(on: bool) -> String:
+	return UiKit.t("GLOVES: ON") if on else UiKit.t("GLOVES: OFF")
+
+
+## The crime scene's objective line (also used by tests).
+static func scene_objective(r: CrimeSceneRules) -> String:
+	return UiKit.t("Photograph and bag the evidence: %d of %d") % [r.bagged_count(), r.items.size()]
+
+
+## The crime scene's detail line: gloves, the action in progress, the nearest item (also used by tests).
+static func scene_detail(r: CrimeSceneRules) -> String:
+	var parts: Array[String] = []
+	if not r.gloves:
+		parts.append(UiKit.t("Put your gloves on"))
+	if not r.progress.is_empty():
+		var it := r.item(str(r.progress.id))
+		var need := CrimeSceneRules.PHOTO_S if r.progress.kind == "photo" else float(CrimeSceneRules.BAG_S.get(it.get("type", ""), 2.0))
+		var pct := int(100.0 * float(r.progress.s) / need)
+		parts.append((UiKit.t("Photo %d%%") if r.progress.kind == "photo" else UiKit.t("Bagging %d%%")) % pct)
+	elif r.officer:
+		var near := r.nearest(r.officer.global_position, 30.0)
+		if not near.is_empty():
+			parts.append(UiKit.t("Next: %s, %d m") % [evidence_name(str(near.type)), int(CrimeSceneRules._flat(r.officer.global_position, near.pos))]
+				+ ("" if near.photo else " · " + UiKit.t("aim to photograph it")))
+	return " · ".join(parts)
+
+
+static func evidence_name(kind: String) -> String:
+	match kind:
+		"casing": return UiKit.t("a bullet casing")
+		"print": return UiKit.t("a fingerprint")
+		"camera": return UiKit.t("a camera with footage")
+		"dropped_item": return UiKit.t("dropped gear")
+	return UiKit.t("an item")
 
 
 ## The call's objective line (also used by tests).
@@ -216,6 +309,51 @@ func _on_academy_passed() -> void:
 func _on_call_ended(res: Dictionary) -> void:
 	LiveOps.track("police_call_end", {"reason": str(res.get("reason", "")), "violations": int(res.get("violations", 0))})
 	_show_results(UiKit.t("Robbery call"), call_result_lines(res))
+
+
+func _finish_scene() -> void:
+	if _done:
+		return
+	_done = true   # one report, even if "Leave the scene" and the last bag land together
+	var r := crime.rules
+	var report := r.report()
+	LiveOps.track("crime_scene_end", {"bagged": report.size(), "items": r.items.size(), "online": scene_token != ""})
+	var sent := {}
+	if scene_token != "" and not report.is_empty():
+		var res: Dictionary = await api.crime_scene_bag(scene_world, scene_token, report)
+		if not is_inside_tree():
+			return
+		sent = res.data if res.ok and res.data is Dictionary else {"error": str(res.get("error", ""))}
+	_done = false
+	_show_results(UiKit.t("Crime scene"), scene_result_lines(r, scene_token != "", sent))
+
+
+## The scene's result card (also used by tests).
+static func scene_result_lines(r: CrimeSceneRules, online: bool, sent: Dictionary) -> Array[String]:
+	var out: Array[String] = [UiKit.t("Evidence bagged: %d of %d") % [r.bagged_count(), r.items.size()]]
+	var bagged := r.items.filter(func(it: Dictionary) -> bool: return it.bagged)
+	if not bagged.is_empty():
+		var total := 0.0
+		for it in bagged:
+			total += CrimeSceneRules.care(it)
+		out.append(UiKit.t("Handled with care: %d%%") % int(round(100.0 * total / bagged.size())))
+	var counts := {"no_gloves": 0, "no_photo": 0, "trampled": 0}
+	for it in r.items:
+		for why in it.marks:
+			counts[why] = int(counts.get(why, 0)) + 1
+	if counts.no_gloves > 0:
+		out.append(UiKit.t("Bagged without gloves: %d") % counts.no_gloves)
+	if counts.no_photo > 0:
+		out.append(UiKit.t("Bagged without a photo: %d") % counts.no_photo)
+	if counts.trampled > 0:
+		out.append(UiKit.t("Run over before bagging: %d") % counts.trampled)
+	if not online:
+		out.append(UiKit.t("Practice scene: nothing goes to a case file."))
+	elif sent.has("error"):
+		out.append(UiKit.t("The case file couldn't be updated: %s") % str(sent.error))
+	else:
+		out.append(UiKit.t("Sent to the case file: %d items.") % int(sent.get("filed", 0)))
+	return out
 
 
 func _show_results(title: String, lines: Array[String]) -> void:

@@ -115,6 +115,10 @@ func _render(note := "") -> void:
 	call_btn.disabled = not passed
 	call_btn.custom_minimum_size = Vector2(0, 72)
 	_body.add_child(call_btn)
+	var scene_btn := UiKit.button(UiKit.t("Practice crime scene"), 22, func() -> void: start.call("scene"))
+	scene_btn.name = "PracticeScene"
+	scene_btn.custom_minimum_size = Vector2(0, 72)
+	_body.add_child(scene_btn)
 
 
 func _radio() -> Control:
@@ -133,8 +137,26 @@ func _radio() -> Control:
 		var l := UiKit.label(call_line(c, now), 17, UiKit.BAD if pr >= 3 else (UiKit.WARN if pr == 2 else UiKit.TEXT))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(l)
+		if c.get("scene", false) == true:
+			var work := UiKit.button(UiKit.t("Work the scene"), 18, _work_scene.bind(str(c.get("id", ""))))
+			work.name = "Scene_" + str(c.get("id", ""))
+			col.add_child(work)
 	col.add_child(UiKit.button(UiKit.t("Listen again"), 18, refresh))
 	return card
+
+
+## Takes the scene from the city (only ids and types arrive) and opens it.
+func _work_scene(id: String) -> void:
+	var r: Dictionary = await api.crime_scene_open(world_id, id)
+	if not is_instance_valid(_body):
+		return
+	if not r.ok or not r.data is Dictionary or not r.data.get("items") is Array:
+		UiKit.set_message(_message, str(r.get("error", UiKit.t("The city can't be reached."))), UiKit.BAD)
+		return
+	PoliceScene.scene_items_next = r.data.items
+	PoliceScene.scene_token_next = str(r.data.get("token", ""))
+	PoliceScene.scene_world_next = world_id
+	start.call("scene")
 
 
 func _toggle_duty() -> void:

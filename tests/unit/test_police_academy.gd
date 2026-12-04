@@ -167,9 +167,12 @@ class FakeApi:
 		sent.append("duty:%s" % on)
 		status.on_duty = on
 		return {"ok": true, "data": {"ok": true, "on_duty": on}}
+	func crime_scene_open(_w: String, id: String) -> Dictionary:
+		sent.append("scene:" + id)
+		return {"ok": true, "data": {"token": "tk", "weather": "rain", "items": [{"id": "h1", "type": "casing"}, {"id": "h2", "type": "print"}]}}
 	func police_calls(_w: String) -> Dictionary:
 		var now := Time.get_unix_time_from_system() * 1000.0
-		return {"ok": true, "data": {"calls": [{"id": "h1", "kind": "heist", "district": "unknown", "at": now - 240000.0, "priority": 3, "from": "player"},
+		return {"ok": true, "data": {"calls": [{"id": "h1", "kind": "heist", "district": "unknown", "at": now - 240000.0, "priority": 3, "from": "player", "scene": true},
 			{"id": "n9", "kind": "fight", "district": "market", "at": now, "priority": 1, "from": "city"}], "on_duty_count": 1}}
 
 
@@ -197,6 +200,17 @@ func test_police_page_online_reports_the_academy_and_goes_on_duty() -> void:
 		text += (l as Label).text + "\n"
 	assert_true(text.contains("URGENT · Heist alarm · somewhere in the city · 4 min ago"), text)
 	assert_true(text.contains("Fight · Market · just now"), text)
+	var opened := []
+	s.start = func(mode: String) -> void: opened.append(mode)
+	(s.find_child("Scene_h1", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(opened, ["scene"])
+	var S := preload("res://game/police/police_scene.gd")
+	assert_eq(S.scene_token_next, "tk")
+	assert_eq(S.scene_items_next.size(), 2)
+	S.scene_token_next = ""
+	S.scene_items_next = []
+	S.scene_world_next = ""
 	s.queue_free()
 	Settings.set_value("profile", "police_academy", before == true)
 
@@ -207,3 +221,105 @@ func test_officer_lines() -> void:
 	assert_eq(l[1], "Academy: passed")
 	assert_eq(l[2], "Make police your active life to go on duty.")
 	assert_eq(PoliceScreen.officer_lines({"on_duty": true, "academy": true})[2], "On duty: the radio is on.")
+
+
+func _scene(list: Array) -> CrimeSceneRules:
+	var g := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(200, 1, 200)
+	c.shape = box
+	g.add_child(c)
+	add_child(g)
+	g.position = Vector3(0, -0.5, 0)
+	var o: PlayerBody = preload("res://game/actors/player.tscn").instantiate()
+	add_child(o)
+	o.global_position = Vector3(0, 0.1, 0)
+	o.give_weapon(preload("res://game/data/weapons/volt_taser.tres"))
+	var r := CrimeSceneRules.new()
+	add_child(r)
+	r.set_physics_process(false)
+	r.setup(o, list)
+	return r
+
+
+func _step(r: CrimeSceneRules, cmd: InputCommand, n: int) -> void:
+	for i in n:
+		cmd.tick += 1
+		r.officer.apply_command(cmd, 1.0 / 30.0)
+		r.tick(1.0 / 30.0)
+		await get_tree().physics_frame
+
+
+func test_crime_scene_photo_gloves_bag_and_trampling() -> void:
+	var r := _scene([{"id": "a", "type": "casing", "pos": Vector3(0, 0, -2)}, {"id": "b", "type": "print", "pos": Vector3(3, 0, 0)},
+		{"id": "bad", "type": "x", "pos": Vector3.ZERO}, {"id": "c", "type": "camera", "pos": "nope"}])
+	assert_eq(r.items.size(), 2, "only known types with a position")
+	var log := []
+	r.contaminated.connect(func(id: String, why: String) -> void: log.append(id + ":" + why))
+	await get_tree().physics_frame
+	# photograph "a": aim down at it from 2 m
+	var aim := InputCommand.new()
+	aim.buttons = InputCommand.Flag.ADS
+	var to := Vector3(0, 0.1, -2) - r.officer.eye_position()
+	aim.yaw = atan2(-to.x, -to.z)
+	aim.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+	await _step(r, aim, int(CrimeSceneRules.PHOTO_S * 30) + 10)
+	assert_true(r.item("a").photo, "aimed at from close by: photographed")
+	# gloves on, then bag "a" from beside it
+	r.set_gloves(true)
+	r.officer.global_position = Vector3(0, 0.1, -1.2)
+	var use := InputCommand.new()
+	use.buttons = InputCommand.Flag.INTERACT
+	use.tick = 500
+	await _step(r, use, int(CrimeSceneRules.BAG_S.casing * 30) + 6)
+	assert_true(r.item("a").bagged)
+	assert_eq(CrimeSceneRules.care(r.item("a")), 1.0, "gloves and a photo: full care")
+	# sprint across "b", then bag it with gloves off and no photo
+	r.set_gloves(false)
+	r.officer.global_position = Vector3(1.5, 0.1, 0)
+	var run := InputCommand.new()
+	run.buttons = InputCommand.Flag.SPRINT
+	run.move = Vector2(0, 1)
+	run.yaw = -PI / 2.0
+	run.tick = 800
+	await _step(r, run, 25)
+	assert_true(log.has("b:trampled"), str(log))
+	r.officer.global_position = Vector3(3, 0.1, 0.8)
+	use.tick = 1000
+	await _step(r, use, int(CrimeSceneRules.BAG_S.print * 30) + 6)
+	assert_true(r.done())
+	assert_near(CrimeSceneRules.care(r.item("b")), 1.0 - 0.3 - 0.1 - 0.15, 0.001)
+	var rep: Array = r.report()
+	assert_eq(rep.size(), 2)
+	var S := preload("res://game/police/police_scene.gd")
+	var lines: Array[String] = S.scene_result_lines(r, false, {})
+	assert_eq(lines[0], "Evidence bagged: 2 of 2")
+	assert_eq(lines[1], "Handled with care: 73%")
+	assert_true(lines.has("Bagged without gloves: 1"))
+	assert_true(lines.has("Run over before bagging: 1"))
+	assert_eq(lines[lines.size() - 1], "Practice scene: nothing goes to a case file.")
+	assert_eq(S.scene_result_lines(r, true, {"filed": 2})[lines.size() - 1], "Sent to the case file: 2 items.")
+	r.officer.queue_free()
+
+
+func test_practice_scene_places_items_apart_and_opens() -> void:
+	var a := CrimeScene.practice_items(7)
+	assert_eq(a, CrimeScene.practice_items(7), "the same seed, the same scene")
+	assert_true(a.size() >= 5 and a.size() <= 7)
+	for i in a.size():
+		for j in range(i + 1, a.size()):
+			assert_true((a[i].pos as Vector3).distance_to(a[j].pos) >= 1.0, "items are spread out")
+	var S := preload("res://game/police/police_scene.gd")
+	S.mode_next = "scene"
+	var scene: Node3D = load("res://game/police/police.tscn").instantiate()
+	add_child(scene)
+	for i in 10:
+		await get_tree().physics_frame
+	assert_true((scene.get("objective") as Label).text.begins_with("Photograph and bag the evidence: 0 of "))
+	var gl := scene.find_child("Gloves", true, false) as Button
+	assert_eq(gl.text, "GLOVES: OFF")
+	gl.pressed.emit()
+	assert_eq(gl.text, "GLOVES: ON")
+	scene.queue_free()
+	await get_tree().process_frame

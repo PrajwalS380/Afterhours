@@ -503,6 +503,10 @@ msgstr ""
 msgid "At least 3 characters."
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "BAG"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "BOUNTY"
 msgstr ""
@@ -541,6 +545,26 @@ msgstr ""
 
 #: game/modes/heist/heist_rules.gd
 msgid "Bag in the car: %d"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Bagged and tagged."
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Bagged without a photo: %d"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Bagged without gloves: %d"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Bagged, but it lost %d%% of its value."
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Bagging %d%%"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -1047,6 +1071,14 @@ msgstr ""
 msgid "Crew shooter"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "Crime scene"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Crime scene. Gloves on, photograph, then bag."
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "Criminal path: jobs, crews, heists."
 msgstr ""
@@ -1303,6 +1335,10 @@ msgstr ""
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "Evidence bagged: %d of %d"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Evidence board"
 msgstr ""
@@ -1397,6 +1433,14 @@ msgstr ""
 
 #: game/scenes/glass_towers/glass_towers_map.gd
 msgid "GLASS TOWERS BANK"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "GLOVES: OFF"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "GLOVES: ON"
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
@@ -1545,6 +1589,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_scene.gd game/modes/job/job_scene.gd
 msgid "Hack %d%%"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Handled with care: %d%%"
 msgstr ""
 
 #: game/ui/night_now_card.gd
@@ -1881,6 +1929,10 @@ msgstr ""
 
 #: game/ui/social/private_room_screen.gd
 msgid "Leave room"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Leave the scene"
 msgstr ""
 
 #: game/ui/social/safety_center.gd
@@ -2307,6 +2359,10 @@ msgstr ""
 msgid "Next change on %s"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "Next: %s, %d m"
+msgstr ""
+
 #: game/ui/tutorial_guide.gd
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
 msgstr ""
@@ -2691,8 +2747,12 @@ msgstr ""
 msgid "Photo"
 msgstr ""
 
-#: game/modes/contracts/contract_scene.gd
+#: game/modes/contracts/contract_scene.gd game/police/police_scene.gd
 msgid "Photo %d%%"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Photo taken."
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
@@ -2701,6 +2761,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_config.gd
 msgid "Photograph a deal"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Photograph and bag the evidence: %d of %d"
 msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
@@ -2863,6 +2927,10 @@ msgstr ""
 msgid "Practice call: duty, real calls and pay come with the dispatch radio."
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "Practice crime scene"
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "Practice run: nothing is paid. Real heists are played on the city server with your crew."
 msgstr ""
@@ -2873,6 +2941,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_scene.gd
 msgid "Practice run: pay %d is only added when contracts run online."
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Practice scene: nothing goes to a case file."
 msgstr ""
 
 #: game/ui/social/heist_targets_screen.gd
@@ -2925,6 +2997,10 @@ msgstr ""
 
 #: game/modes/heist/heist_rules.gd
 msgid "Put on a staff uniform"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Put your gloves on"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -3103,6 +3179,10 @@ msgstr ""
 msgid "Rules"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "Run over before bagging: %d"
+msgstr ""
+
 #: game/scenes/hero_docks/hero_docks.gd
 msgid "SAGAR TEA"
 msgstr ""
@@ -3221,6 +3301,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Send to the grievance officer"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Sent to the case file: %d items."
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -3655,7 +3739,11 @@ msgstr ""
 msgid "The cargo ship"
 msgstr ""
 
-#: game/modes/heist/heist_scout_scene.gd game/ui/social/heist_plan_screen.gd
+#: game/police/police_scene.gd
+msgid "The case file couldn't be updated: %s"
+msgstr ""
+
+#: game/modes/heist/heist_scout_scene.gd game/ui/social/heist_plan_screen.gd game/ui/social/police_screen.gd
 msgid "The city can't be reached."
 msgstr ""
 
@@ -4295,6 +4383,10 @@ msgstr ""
 msgid "Withdraw"
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "Work the scene"
+msgstr ""
+
 #: game/crew/crew_hq.gd
 msgid "Workbench"
 msgstr ""
@@ -4397,6 +4489,10 @@ msgstr ""
 
 #: game/modes/last_run/last_run_rules.gd
 msgid "You need tonight's cache key. Contracts give one."
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "You ran over evidence. Walk inside the tape."
 msgstr ""
 
 #: game/crew/role_call_card.gd
@@ -4631,8 +4727,20 @@ msgstr ""
 msgid "a bot partner"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "a bullet casing"
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "a camera that never switches off"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "a camera with footage"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "a fingerprint"
 msgstr ""
 
 #: game/ui/radio_briefing.gd
@@ -4659,6 +4767,10 @@ msgstr ""
 msgid "about %s"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "aim to photograph it"
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "an extra guard"
 msgstr ""
@@ -4667,12 +4779,20 @@ msgstr ""
 msgid "an inside person"
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "an item"
+msgstr ""
+
 #: game/ui/social/private_room_screen.gd
 msgid "away"
 msgstr ""
 
 #: game/ui/radio_briefing.gd
 msgid "clear skies"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "dropped gear"
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd

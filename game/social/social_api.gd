@@ -437,6 +437,16 @@ func police_duty_set(world_id: String, on: bool) -> Dictionary:
 	return await _rpc("police_duty_set", {"world_id": world_id, "on": on})
 
 
+## A crime scene from the radio (DR-058 AC6, D-1097): {token, items: [{id, type}], weather}; never who they point to.
+func crime_scene_open(world_id: String, scene: String) -> Dictionary:
+	return await _rpc("crime_scene_open", {"world_id": world_id, "scene": scene})
+
+
+## The bagged items and how carefully ([{id, care 0.1–1}]); the city applies them to its own quality.
+func crime_scene_bag(world_id: String, token: String, items: Array) -> Dictionary:
+	return await _rpc("crime_scene_bag", {"world_id": world_id, "token": token, "items": items})
+
+
 ## The dispatch radio, on duty only: {calls: [{id, kind, district, at, priority, from}], on_duty_count}.
 func police_calls(world_id: String) -> Dictionary:
 	return await _rpc("police_calls", {"world_id": world_id})

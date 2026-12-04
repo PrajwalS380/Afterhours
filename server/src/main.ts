@@ -430,6 +430,8 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("police_duty_set", rpcPoliceDutySet);
   initializer.registerRpc("police_calls", rpcPoliceCalls);
   initializer.registerRpc("police_arrest", rpcPoliceArrest);
+  initializer.registerRpc("crime_scene_open", rpcCrimeSceneOpen);
+  initializer.registerRpc("crime_scene_bag", rpcCrimeSceneBag);
   // DR-059: evidence, warrants, case files (world/evidence.ts)
   initializer.registerRpc("evidence_collect", rpcEvidenceCollect);
   initializer.registerRpc("warrant_request", rpcWarrantRequest);

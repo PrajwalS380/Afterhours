@@ -227,4 +227,46 @@ test("arrests: servers only, on-duty officers, a 2-night cooldown unless a new c
   assert.strictEqual(events("police_arrest")[0].visibility, "private");
 });
 
+
+test("crime scenes: from the radio, one officer at a time, care only lowers quality, too quick files nothing (AC6, AC7)", () => {
+  sandbox.heistCrimeScene(nk, W, "museum", "crewx", "hs-scene1", [C, D], [
+    { type: "heist_evidence", by: C, kind: "camera", at: 30, room: 1 }, { type: "heist_evidence", by: C, kind: "casing", at: 40, room: 2 },
+    { type: "heist_evidence", by: D, kind: "print", at: 50, room: 0 }], 300);
+  const r = call("police_calls", A, { world_id: W });
+  const h = r.calls.find((c) => c.kind === "heist");
+  assert.ok(h && h.scene === true, "the heist is on the radio with a scene to work");
+  assert.ok(!JSON.stringify(r).includes("hs-scene1"), "the radio never shows the scene's ref");
+  fails("crime_scene_open", B, { world_id: W, scene: h.id }, /on duty/);
+  fails("crime_scene_open", A, { world_id: W, scene: "hnope" }, /gone/);
+  const open = call("crime_scene_open", A, { world_id: W, scene: h.id });
+  assert.strictEqual(open.items.length, 3);
+  assert.ok(open.items.every((it) => it.suspect === undefined && it.quality === undefined), "no suspects or qualities on the phone");
+  assert.ok(!JSON.stringify(open).includes(C) && !JSON.stringify(open).includes(D));
+  // a second on-duty officer can't take it while A works it
+  call("life_set_active", E, { world_id: W, life: "police" });
+  call("police_academy_pass", E, { world_id: W });
+  call("police_duty_set", E, { world_id: W, on: true });
+  fails("crime_scene_open", E, { world_id: W, scene: h.id }, /Another officer/);
+  fails("crime_scene_bag", A, { world_id: W, token: "x", items: [] }, /No scene/);
+  later(2000);
+  const quick = call("crime_scene_bag", A, { world_id: W, token: open.token, items: open.items.map((it) => ({ id: it.id, care: 1 })) });
+  assert.strictEqual(quick.filed, 0, "2 s for three items is not bagging");
+  fails("crime_scene_bag", A, { world_id: W, token: open.token, items: [] }, /No scene/);
+  const again = call("crime_scene_open", A, { world_id: W, scene: h.id });
+  later(20000);
+  const cam = again.items.find((it) => it.type === "camera");
+  const cas = again.items.find((it) => it.type === "casing");
+  const res = call("crime_scene_bag", A, { world_id: W, token: again.token, items: [{ id: cam.id, care: 5 }, { id: cas.id, care: 0.55 }, { id: "zz", care: 1 }] });
+  assert.strictEqual(res.filed, 2);
+  assert.strictEqual(res.left, 1);
+  const cases = Object.values(store).filter((o) => o.collection === "world_state" && /_pcase_/.test(o.key)).map((o) => o.value);
+  const onC = cases.find((x) => x.suspect === C && x.detective === A);
+  assert.ok(onC, "a case on the suspect the items point to");
+  const q = Object.fromEntries(onC.items.map((it) => [it.type, it.quality]));
+  assert.ok(q.camera <= 90 && q.camera >= 85, "care above 1 is clamped: never more than the stored quality");
+  assert.ok(q.casing <= Math.round(70 * 0.55), "care lowers quality");
+  const next = call("crime_scene_open", E, { world_id: W, scene: h.id });
+  assert.strictEqual(next.items.length, 1, "the next officer gets what is left");
+});
+
 console.log(passed + " police tests passed");
