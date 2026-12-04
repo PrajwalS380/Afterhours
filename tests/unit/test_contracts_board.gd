@@ -72,3 +72,70 @@ func test_no_world_no_board() -> void:
 	assert_eq((s.find_child("Message", true, false) as Label).text, "Join a World to take contracts.")
 	s.queue_free()
 	Settings.set_value("profile", "world_id", old)
+
+
+class FakeOnlineApi extends FakeApi:
+	var plays := 0
+	var free_after := 1               ## queued this many times, then a server
+	var token_asked := ""
+
+	func night_contract_play(_w: String, token: String) -> Dictionary:
+		plays += 1
+		token_asked = token
+		if plays <= free_after:
+			return {"ok": true, "data": {"queued": true}}
+		return {"ok": true, "data": {"match": {"host": "dev.example", "port": 7777, "token": "gs1", "cert": "", "ticket": "t", "mode": "contract", "kind": "escort"}}}
+
+
+func test_start_books_a_game_server_and_plays_online() -> void:
+	var api := FakeOnlineApi.new()
+	var s := ContractsScreen.new()
+	s.api = api
+	s.world_id = "kalapur"
+	var joined := []
+	s.join_match = func(info: Dictionary) -> String:
+		joined.append(info)
+		return ""
+	var opened := []
+	s.start_scene = func(c: Dictionary) -> void: opened.append(c)
+	add_child(s)
+	await get_tree().process_frame
+	await s.start({"id": "k_4_1"})
+	assert_eq(api.token_asked, "tok-123", "books with the run token from night_contract_start")
+	assert_eq(api.plays, 2, "asked again while queued")
+	assert_eq(joined.size(), 1)
+	assert_eq(joined[0].token, "gs1")
+	assert_eq(opened.size(), 1)
+	var scene: GDScript = load("res://game/modes/contracts/contract_scene.gd")
+	assert_true(scene.get("online_next"), "the contract opens online")
+	scene.set("online_next", false)
+	scene.set("contract_next", {})
+	s.queue_free()
+
+
+func test_no_free_server_means_a_practice_run_and_says_so() -> void:
+	var api := FakeOnlineApi.new()
+	api.free_after = 1000
+	var s := ContractsScreen.new()
+	s.api = api
+	s.world_id = "kalapur"
+	s.play_wait_s = 0.0
+	var opened := []
+	s.start_scene = func(c: Dictionary) -> void: opened.append(c)
+	add_child(s)
+	await get_tree().process_frame
+	await s.start({"id": "k_4_1"})
+	assert_eq(opened.size(), 1, "still playable")
+	var scene: GDScript = load("res://game/modes/contracts/contract_scene.gd")
+	assert_false(scene.get("online_next"))
+	assert_eq((s.find_child("Message", true, false) as Label).text, "No city server is free right now: this one is a practice run (no pay).")
+	scene.set("contract_next", {})
+	s.queue_free()
+
+
+func test_result_card_says_where_the_pay_comes_from() -> void:
+	var scene: GDScript = load("res://game/modes/contracts/contract_scene.gd")
+	var c := {"pay": 400}
+	assert_eq(scene.result_lines({"ok": true, "seconds": 75}, c, true)[2], "Pay 400 goes to your account. The city server checks the run first.")
+	assert_eq(scene.result_lines({"ok": false, "seconds": 75}, c, true)[2], "No pay this time. You can start it again from the board.")
+	assert_eq(scene.result_lines({"ok": true, "seconds": 75}, c)[2], "Practice run: pay 400 is only added when contracts run online.")

@@ -1,6 +1,7 @@
 class_name ServerMatch
 extends Node3D
-## Runs an online LAST CALL, Clue Hunt or Glass Towers job match (mode "job", DR-016, D-1052) on the dedicated game server (Step 1.7, T-26). Authoritative: the server
+## Runs an online LAST CALL, Clue Hunt or Glass Towers job match (mode "job", DR-016, D-1052), or one night contract
+## (mode "contract", DR-051, D-1085: case_id = the contract kind) on the dedicated game server (Step 1.7, T-26). Authoritative: the server
 ## owns positions, hits, loot, extraction and results; phones only send InputCommands.
 ##   Lobby → players join; the match starts when `humans_expected` have joined or the lobby timer runs out.
 ##          Humans fill duo seats in order, so strangers are paired as duos (D-11); bots fill the rest.
@@ -42,6 +43,7 @@ var _event_times := {}               ## seat → recent event times (ms), for th
 var _queues := {}                    ## seat → Array[InputCommand]
 var _last := {}                      ## seat → last InputCommand applied
 var _acks := {}                      ## seat → newest command tick applied
+var _heard := {}                     ## seat → true once its phone has sent a command (it may still be loading before)
 var _lagcomp := LagCompensation.new()
 var _shots: Array = []
 var _loot_by_id := {}
@@ -131,6 +133,9 @@ func _start() -> void:
 	if mode == "job":
 		_start_job()
 		return
+	if mode == "contract":
+		_start_contract()
+		return
 	started = true
 	# Partners from the same find_match (same duo key, T-38) take seats 2k and 2k+1 — the same team.
 	var keys := _lobby.map(func(p: int) -> String: return str(NetService.peer_hello.get(p, {}).get("duo", "")))
@@ -198,6 +203,7 @@ func _rewind_bullets() -> void:
 
 
 func _attach(peer: int, seat: int) -> void:
+	_heard.erase(seat)
 	_seat_of[peer] = seat
 	_peer_of[seat] = peer
 	_queues[seat] = []
@@ -208,6 +214,9 @@ func _attach(peer: int, seat: int) -> void:
 func _send_join(peer: int) -> void:
 	if mode == "job":
 		_send_job_join(peer)
+		return
+	if mode == "contract":
+		_send_contract_join(peer)
 		return
 	var names := []
 	var avatars := []
@@ -301,6 +310,11 @@ func _physics_process(dt: float) -> void:
 			_state_timer = JOB_STATE_EVERY
 			NetService.send_event(0, job_state(game))
 		return
+	if mode == "contract":
+		if _state_timer <= 0.0:
+			_state_timer = JOB_STATE_EVERY
+			NetService.send_event(0, contract_state(game))
+		return
 	if _state_timer <= 0.0:
 		_state_timer = 1.0
 		NetService.send_event(0, {"type": "state", "alerts": game.rules.alerts, "vaults_open": game.rules.vault_open.keys(),
@@ -318,6 +332,13 @@ func _apply_next(seat: int, dt: float) -> void:
 	var body: PlayerBody = game.bodies[seat]
 	var queue: Array = _queues.get(seat, [])
 	var cmd: InputCommand
+	if queue.is_empty() and not _heard.has(seat):
+		# Still loading the world: stand still, and don't count ticks yet — otherwise the stand-ins run ahead of the
+		# phone's own tick numbers and every real command would arrive looking old and be dropped.
+		cmd = InputCommand.new()
+		cmd.yaw = body.rotation.y
+		body.apply_command(cmd, dt)
+		return
 	if queue.is_empty():
 		# Late packet: keep doing the same thing, and count it as that tick's command — when the real one
 		# arrives it is dropped, so the server never applies more commands than the phone did.
@@ -354,6 +375,7 @@ func _on_packet(peer: int, data: PackedByteArray) -> void:
 	var newest: int = _acks[seat]   # anything at or below this was applied (or stood in for)
 	if not queue.is_empty():
 		newest = (queue.back() as InputCommand).tick
+	_heard[seat] = true
 	for cmd in NetProtocol.decode_commands(data):
 		if cmd.tick > newest:
 			queue.append(cmd)
@@ -378,6 +400,8 @@ func _on_event(peer: int, raw: Dictionary) -> void:
 	if mode == "job":
 		_job_team_event(seat, ev)
 		return
+	if mode == "contract":
+		return   # a solo contract: nobody to ping
 	var mate_seat := seat ^ 1
 	var me: PlayerBody = game.bodies[seat]
 	var mate: PlayerBody = game.bodies[mate_seat]
@@ -454,6 +478,9 @@ func _hand_to_bot(seat: int) -> void:
 	var body: PlayerBody = game.bodies[seat]
 	if body.is_out():
 		return
+	if mode == "contract":
+		(game.rules as ContractRules).abandon()   # a bot never finishes (and gets paid for) your contract
+		return
 	report.on_left(body)   # B-18: quit in play, not back within the reconnect window
 	var brain: BotBrain = game._add_brain(body, 0.4)
 	brain.leader = game.bodies[seat ^ 1]
@@ -469,6 +496,9 @@ func _setup_report(humans: Dictionary) -> void:
 		ticket_of[game.bodies[seat]] = str(NetService.peer_hello.get(peer, {}).get("ticket", ""))
 		group_of[game.bodies[seat]] = str(NetService.peer_hello.get(peer, {}).get("group", ""))
 	report.mode = mode
+	if mode == "contract":
+		report.setup(game.bodies, ticket_of)
+		return
 	if mode == "job":
 		report.setup(game.bodies, ticket_of)
 		for b in game.crew:
@@ -497,6 +527,17 @@ func _on_match_ended(results: Dictionary) -> void:
 	_ended = true
 	NetService.send_event(0, {"type": "results", "results": results})
 	var token := NetService.match_token()
+	if mode == "contract":
+		# Pay comes only from here (AC4): Nakama settles the contract run from this signed report.
+		var ct_payload := report.build({}, "ct-%d-%s" % [match_seed, token.substr(0, 8)], token, {}, {})
+		if not ct_payload.is_empty():
+			ct_payload["contract"] = {"kind": game.kind, "ok": results.get("ok", false) == true,
+				"seconds": int(results.get("seconds", 0))}
+			if report_sink.is_valid():
+				report_sink.call(ct_payload)
+		print("SERVER contract %s ended (ok=%s, %s)" % [game.kind, results.get("ok", false), results.get("reason", "")])
+		get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))
+		return
 	if mode == "job":
 		# A crew against the city: no placements, so no MMR. Recently played and chemistry still count (B-3).
 		var job_payload := report.build({}, "job-%d-%s" % [match_seed, token.substr(0, 8)], token, {}, {})
@@ -604,3 +645,60 @@ func _job_team_event(seat: int, ev: Dictionary) -> void:
 		elif game.brain_of.has(mate) and mate.is_alive() and ev.type == "ping" and not ev.enemy and _peer_of.has(seat):
 			(game.brain_of[mate] as BotBrain).order_move(ev.pos)
 			NetService.send_event(_peer_of[seat], {"type": "chat", "from": mate.display_name, "text": "On it!"})
+
+
+# ---------------------------------------------------------------- night contracts (DR-051, D-1085)
+
+func _start_contract() -> void:
+	started = true
+	var humans := {}
+	if not _lobby.is_empty():
+		var player_name := str(NetService.peer_hello.get(_lobby[0], {}).get("name", "Player 1"))
+		humans[0] = player_name
+		_names[0] = player_name
+	game = ContractMatch.new()
+	game.with_environment = false
+	game.pooled = true
+	add_child(game)
+	game.setup(case_id if ContractConfig.KINDS.has(case_id) else "delivery", match_seed)
+	game.player.display_name = str(humans.get(0, "Player 1"))
+	_rewind_bullets()
+	if not _lobby.is_empty():
+		_attach(_lobby[0], 0)
+		var look := str(NetService.peer_hello.get(_lobby[0], {}).get("avatar", ""))
+		game.player.avatar_code = AvatarRecipe.from_code(look).to_code() if look != "" else ""
+	for seat in game.bodies.size():
+		var b: PlayerBody = game.bodies[seat]
+		b.shot_fired.connect(func(r: Dictionary) -> void:
+			_shots.append({"seat": seat, "pos": r.position, "zone": r.zone, "damage": r.damage, "killed": r.killed}))
+	var rules: ContractRules = game.rules
+	rules.announced.connect(func(text: String, kind: String) -> void:
+		NetService.send_event(0, {"type": "announce", "text": text, "kind": kind}))
+	rules.match_ended.connect(_on_match_ended)
+	_setup_report(humans)
+	for i in humans:
+		_send_join(_lobby[i])
+	for extra in _lobby.slice(1):
+		NetService.send_event(extra, {"type": "full", "text": "This contract is someone else's."})
+	_lobby.clear()
+	print("SERVER contract %s %d started: %d bodies" % [game.kind, match_seed, game.bodies.size()])
+
+
+func _send_contract_join(peer: int) -> void:
+	var names := []
+	var avatars := []
+	for b in game.bodies:
+		names.append(b.display_name)
+		avatars.append((b as PlayerBody).avatar_code)
+	var ev := contract_state(game)
+	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
+		"teams": game.teams(), "kinds": game.kinds(), "tick": tick, "mode": "contract", "kind": game.kind}, true)
+	NetService.send_event(peer, ev)
+
+
+## The contract's HUD state (never node references), 4 times a second and in the join.
+static func contract_state(g: ContractMatch) -> Dictionary:
+	var r: ContractRules = g.rules
+	return {"type": "contract", "stage": r.stage_index, "time": r.time, "progress": r.progress,
+		"carrying": g.bodies.find(r.carrying) if r.carrying else -1, "dropped": r.dropped_at if r.dropped_at != Vector3.INF else null,
+		"spotted": r.spotted, "running": r.running}

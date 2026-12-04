@@ -174,6 +174,9 @@ jobs:
       - name: Online Glass Towers job over real UDP (server + 2 bot phones + 2 crew bots, 90 s; DR-016, D-1052)
         run: tools/ci/job_net_smoke.sh 90
 
+      - name: Online night contract over real UDP (server + 1 bot phone, pooled rivals; DR-051, D-1085)
+        run: tools/ci/contract_net_smoke.sh 80 delivery
+
       - name: Night Market hub over real UDP (hub server + 2 phones; emotes, lines, personal space; HUB-003, 20 s)
         run: tools/ci/hub_smoke.sh 20
 

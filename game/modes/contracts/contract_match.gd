@@ -8,8 +8,17 @@ const PlayerScene := preload("res://game/actors/player.tscn")
 const COLORS := {"me": Color(0.35, 0.85, 1.0), "rival": Color(1.0, 0.35, 0.3), "guard": Color(1.0, 0.75, 0.3),
 	"police": Color(0.35, 0.5, 1.0), "hacker": Color(0.5, 1.0, 0.6), "courier": Color(0.85, 0.85, 0.85)}
 
+## Online (the game server): every body the contract can need exists from the start, parked until it comes into
+## play, so phones get a fixed body list in the join message (like JobMatch.pooled).
+const POOL := {
+	"delivery": {"rival": 2}, "recover": {"rival": 3}, "recon": {"guard": 2},
+	"escort": {"hacker": 1, "police": 3}, "stakeout": {"courier": 1},
+}
+
 var kind := "delivery"
 var match_seed := 1
+var pooled := false
+var _parked := {}                       ## kind → Array[PlayerBody] still parked
 var player_is_bot := false              ## the sim: a bot does the contract
 var with_environment := true
 var map: GlassTowersMap
@@ -18,6 +27,7 @@ var player: PlayerBody
 var bodies: Array[PlayerBody] = []
 var brains: Array[BotBrain] = []
 var brain_of := {}
+var bullets := BulletSim.new()          ## long shots fly (CBT-007), as in every match
 var _n := 0
 var _rng := RandomNumberGenerator.new()
 
@@ -31,6 +41,7 @@ func setup(kind_id: String, seed_value: int) -> void:
 	map.build()
 	if with_environment:
 		map.palette.night_environment()
+	add_child(bullets)
 	player = _body("You", ContractConfig.PLAYER_TEAM, ContractConfig.POINTS.start, "me")
 	player.give_weapon(load("res://game/data/weapons/kestrel_ar.tres"))
 	player.inventory.add_ammo("rifle", 150)
@@ -38,6 +49,14 @@ func setup(kind_id: String, seed_value: int) -> void:
 	if player_is_bot:
 		player.display_name = "Contractor (bot)"
 		_brain(player, 0.8)
+	if pooled:
+		for k in POOL.get(kind, {}):
+			_parked[k] = []
+			for i in int(POOL[kind][k]):
+				var p := _make_bot(k, Vector3(0, 0, -200 - bodies.size() * 2))
+				p.extract()                    # parked: hidden, untouchable, not in play
+				(brain_of[p] as BotBrain).set_physics_process(false)
+				_parked[k].append(p)
 	rules = ContractRules.new()
 	rules.spawn_bot = _spawn_bot
 	add_child(rules)
@@ -75,7 +94,29 @@ func _brain(b: PlayerBody, difficulty: float) -> BotBrain:
 
 
 ## rules.spawn_bot: "rival" | "guard" | "police" (hostile), "hacker" (with you), "courier" (doesn't fight).
+## Pooled: wakes the next parked one (none left → nobody comes).
 func _spawn_bot(k: String, pos: Vector3) -> PlayerBody:
+	if not pooled:
+		return _make_bot(k, pos)
+	var left: Array = _parked.get(k, [])
+	if left.is_empty():
+		return null
+	var b: PlayerBody = left.pop_front()
+	b.respawn(pos)
+	(brain_of[b] as BotBrain).set_physics_process(true)
+	return b
+
+
+## Every seat's team and role, for the join event.
+func teams() -> Array:
+	return bodies.map(func(b: PlayerBody) -> int: return b.team)
+
+
+func kinds() -> Array:
+	return bodies.map(func(b: PlayerBody) -> String: return str(b.get_meta("contract_kind", "me")))
+
+
+func _make_bot(k: String, pos: Vector3) -> PlayerBody:
 	var friendly := k in ["hacker", "courier"]
 	var label: String = {"rival": "Rival", "guard": "Guard", "police": "Officer", "hacker": "Hacker", "courier": "Courier"}[k]
 	var b := _body(label if friendly else "%s %d" % [label, _n + 1], ContractConfig.PLAYER_TEAM if friendly else ContractConfig.HOSTILE_TEAM, pos, k)
@@ -115,18 +156,23 @@ func bot_objective(b: PlayerBody) -> Dictionary:
 
 ## The sim's contractor: go where the stage needs (only the bot-friendly kinds: delivery, recover, escort).
 func _contractor_objective() -> Dictionary:
-	var s := rules.stage()
-	var at: Vector3 = rules.points.get(str(s.get("at", "start")), player.global_position)
+	return contractor_goal(rules, player)
+
+
+## Also used by the online sim's phone bot, on its ContractRules mirror.
+static func contractor_goal(r: ContractRules, me: PlayerBody) -> Dictionary:
+	var s := r.stage()
+	var at: Vector3 = r.points.get(str(s.get("at", "start")), me.global_position)
 	match str(s.get("objective", "")):
 		"take":
-			return {"pos": rules.dropped_at if rules.dropped_at != Vector3.INF else at, "interact": true}
+			return {"pos": r.dropped_at if r.dropped_at != Vector3.INF else at, "interact": true}
 		"deliver":
-			if rules.carrying == null and rules.dropped_at != Vector3.INF:
-				return {"pos": rules.dropped_at, "interact": true}
+			if r.carrying == null and r.dropped_at != Vector3.INF:
+				return {"pos": r.dropped_at, "interact": true}
 			return {"pos": at}
 		"escort", "defend":
-			if rules.hacker:
-				return {"pos": rules.hacker.global_position + Vector3(2, 0, 2)}
+			if r.hacker:
+				return {"pos": r.hacker.global_position + Vector3(2, 0, 2)}
 			return {"pos": at}
 		_:
 			return {"pos": at}

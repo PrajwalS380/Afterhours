@@ -719,6 +719,10 @@ msgstr ""
 msgid "Connecting to LAST CALL…"
 msgstr ""
 
+#: game/ui/social/contracts_screen.gd
+msgid "Connecting to the city…"
+msgstr ""
+
 #: game/modes/job/job_scene.gd
 msgid "Connecting to the crew…"
 msgstr ""
@@ -1039,6 +1043,10 @@ msgstr ""
 msgid "Find a spot with a view of the deal"
 msgstr ""
 
+#: game/ui/social/contracts_screen.gd
+msgid "Finding a free city server… %d s"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Finding the Night Market…"
 msgstr ""
@@ -1109,6 +1117,10 @@ msgstr ""
 
 #: game/ui/social/safety_center.gd
 msgid "Get there and home on your own. Don't share your home address."
+msgstr ""
+
+#: game/modes/contracts/contract_scene.gd
+msgid "Getting the contract ready…"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1851,6 +1863,10 @@ msgstr ""
 msgid "No cards right now."
 msgstr ""
 
+#: game/ui/social/contracts_screen.gd
+msgid "No city server is free right now: this one is a practice run (no pay)."
+msgstr ""
+
 #: game/ui/social/dates_screen.gd
 msgid "No date invites right now."
 msgstr ""
@@ -1869,6 +1885,10 @@ msgstr ""
 
 #: game/ui/social/match_history_screen.gd
 msgid "No online matches yet."
+msgstr ""
+
+#: game/modes/contracts/contract_scene.gd
+msgid "No pay this time. You can start it again from the board."
 msgstr ""
 
 #: game/crew/role_call_card.gd
@@ -2092,7 +2112,7 @@ msgid "Pay %d"
 msgstr ""
 
 #: game/modes/contracts/contract_scene.gd
-msgid "Pay %d is added by the city server when contracts run online."
+msgid "Pay %d goes to your account. The city server checks the run first."
 msgstr ""
 
 #: game/world/night_clock.gd
@@ -2249,6 +2269,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Police path: patrols, evidence, arrests."
+msgstr ""
+
+#: game/modes/contracts/contract_scene.gd
+msgid "Practice run: pay %d is only added when contracts run online."
 msgstr ""
 
 #: game/ui/social/night_pass_screen.gd

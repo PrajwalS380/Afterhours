@@ -405,6 +405,12 @@ func night_contract_start(world_id: String, contract_id: String) -> Dictionary:
 	return await _rpc("night_contract_start", {"world_id": world_id, "contract_id": contract_id})
 
 
+## Books a game server for a started contract (D-1085): {match: {host, port, token, cert, ticket, mode, kind}} or
+## {queued: true} while every server is busy. The game server reports the result and the city pays from that.
+func night_contract_play(world_id: String, token: String) -> Dictionary:
+	return await _rpc("night_contract_play", {"world_id": world_id, "token": token})
+
+
 ## The finished night's report: {night, items: [{type, text}], money_change}. Only your own and public events.
 func night_report(world_id: String, night: int) -> Dictionary:
 	return await _rpc("night_report", {"world_id": world_id, "night": night})

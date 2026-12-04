@@ -9,6 +9,12 @@ const RigScene := preload("res://game/camera/camera_rig.tscn")
 static var kind_next := "delivery"
 static var seed_next := 0
 static var contract_next := {}          ## the board's contract ({id, kind, pay, minutes, ...}) and its start token
+## Set by the board when a game server was booked and the connection is open (DR-051 part 2, D-1085): the server
+## runs the contract and reports it, so it pays. Otherwise the run is offline practice.
+static var online_next := false
+var online := false
+var client: ContractClientMatch
+var _waiting: Label
 
 var game: ContractMatch
 var rules: ContractRules
@@ -29,6 +35,11 @@ var contract := {}
 func _ready() -> void:
 	contract = contract_next
 	contract_next = {}
+	if online_next:
+		online_next = false
+		online = true
+		_start_online()
+		return
 	var seed_value := seed_next if seed_next > 0 else randi() % 1000000 + 1
 	seed_next = 0
 	game = ContractMatch.new()
@@ -50,6 +61,54 @@ func _ready() -> void:
 	rules.announced.connect(_on_announced)
 	rules.match_ended.connect(_on_ended)
 	_weather = SceneFx.install(self, rig, player, game.bodies).weather
+	_on_announced(ContractConfig.title(rules.stage()), "stage")
+
+
+# ---------------------------------------------------------------- online: the game server runs it (D-1085)
+
+func _start_online() -> void:
+	BackendService.presence = "in_match"
+	BackendService.send_presence()
+	tree_exiting.connect(func() -> void:
+		BackendService.presence = "online"
+		BackendService.send_presence())
+	client = ContractClientMatch.new()
+	add_child(client)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_waiting = UiKit.label(UiKit.t("Getting the contract ready…"), 30, UiKit.TEXT)
+	_waiting.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_waiting.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(_waiting)
+	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
+	client.joined.connect(_on_online_joined.bind(layer))
+	client.announced.connect(func(text: String, kind: String) -> void:
+		if hud:
+			_on_announced(text, kind))
+	client.results.connect(func(res: Dictionary) -> void:
+		if rules:
+			_on_ended(res))
+
+
+func _on_online_joined(waiting_layer: CanvasLayer) -> void:
+	waiting_layer.queue_free()
+	rules = client.contract
+	player = client.me
+	rig = RigScene.instantiate()
+	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
+	add_child(rig)
+	rig.target = player
+	controller = LocalInput.new()
+	controller.body = player
+	controller.drive = false          # ContractClientMatch predicts and sends the commands
+	controller.rig = rig
+	controller.yaw = 0.0
+	add_child(controller)
+	client.input_source = controller.build_command
+	_build_ui()
+	client.hit_confirmed.connect(func(shot: Dictionary) -> void: hud._on_shot(shot))
+	_weather = SceneFx.install(self, rig, player, client.bodies).weather
 	_on_announced(ContractConfig.title(rules.stage()), "stage")
 
 
@@ -92,7 +151,7 @@ func _process(dt: float) -> void:
 	if rules == null:
 		return
 	if _weather and rig:
-		_weather.indoors = game.map.is_indoors(rig.global_position)
+		_weather.indoors = (client.glass if online else game.map).is_indoors(rig.global_position)
 	objective.text = ContractConfig.title(rules.stage()) if rules.running else ""
 	detail.text = status_line(rules)
 	_banner_t -= dt
@@ -135,19 +194,27 @@ func _on_ended(res: Dictionary) -> void:
 	p.root.name = "ContractResults"
 	_layer.add_child(p.root)
 	(p.back as Button).pressed.connect(_leave)
-	for line in result_lines(res, contract):
+	for line in result_lines(res, contract, online):
 		p.body.add_child(UiKit.label(line, 21, UiKit.TEXT))
 
 
 func _leave() -> void:
+	if online:
+		NetService.disconnect_from_server()
 	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")
 
 
 ## The result card (also used by tests). Offline runs are practice: pay comes only from runs on a game server (AC4).
-static func result_lines(res: Dictionary, c: Dictionary) -> Array[String]:
+static func result_lines(res: Dictionary, c: Dictionary, played_online := false) -> Array[String]:
 	var out: Array[String] = []
 	out.append(UiKit.t("Contract done.") if res.get("ok", false) else UiKit.t("Contract failed."))
 	out.append(UiKit.t("Time: %d:%02d") % [int(res.get("seconds", 0)) / 60, int(res.get("seconds", 0)) % 60])
 	if c.has("pay"):
-		out.append(UiKit.t("Pay %d is added by the city server when contracts run online.") % int(c.pay))
+		if played_online:
+			if res.get("ok", false):
+				out.append(UiKit.t("Pay %d goes to your account. The city server checks the run first.") % int(c.pay))
+			else:
+				out.append(UiKit.t("No pay this time. You can start it again from the board."))
+		else:
+			out.append(UiKit.t("Practice run: pay %d is only added when contracts run online.") % int(c.pay))
 	return out

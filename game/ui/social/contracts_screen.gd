@@ -13,8 +13,15 @@ var data := {}
 ## Opens the contract scene; tests replace it.
 var start_scene := func(_c: Dictionary) -> void:
 	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred("res://game/modes/contracts/contract.tscn")
+## Connects to a booked game server ({host, port, token, cert, ticket, mode}); "" when connected. Tests replace it.
+var join_match := func(info: Dictionary) -> String:
+	return await DevConnect.join(info)
+var play_wait_s := 20.0                ## how long to look for a free game server before playing it as practice
 var _body: VBoxContainer
 var _message: Label
+
+const DevConnect := preload("res://game/core/dev_connect.gd")
+const POLL_S := 2.0
 
 
 static func life_name(id: String) -> String:
@@ -131,8 +138,38 @@ func start(c: Dictionary) -> void:
 		return
 	var contract: Dictionary = (r.data.get("contract", c) as Dictionary).duplicate()
 	contract["token"] = str(r.data.get("token", ""))
+	var online := await _book_server(contract)
+	if not is_instance_valid(_body):
+		return
 	var scene: GDScript = load("res://game/modes/contracts/contract_scene.gd")
 	scene.set("kind_next", str(contract.get("kind", "delivery")))
 	scene.set("contract_next", contract)
-	LiveOps.track("contract_start", {"kind": str(contract.get("kind", ""))})
+	scene.set("online_next", online)
+	LiveOps.track("contract_start", {"kind": str(contract.get("kind", "")), "online": online})
 	start_scene.call(contract)
+
+
+## D-1085: asks the city for a game server to run this contract (it reports the result, so the run pays). Waits up
+## to `play_wait_s` while every server is busy; then the contract is played here as practice (no pay), and says so.
+func _book_server(contract: Dictionary) -> bool:
+	if not api.has_method("night_contract_play"):
+		return false
+	var since := Time.get_ticks_msec()
+	while is_instance_valid(_body):
+		var r: Dictionary = await api.night_contract_play(world_id, str(contract.get("token", "")))
+		if not is_instance_valid(_body):
+			return false
+		var info: Dictionary = r.data.get("match", {}) if r.ok and r.data is Dictionary and r.data.get("match") is Dictionary else {}
+		if not info.is_empty():
+			UiKit.set_message(_message, UiKit.t("Connecting to the city…"), UiKit.MUTED)
+			var problem: String = await join_match.call(info)
+			if problem == "":
+				return true
+			break
+		if not r.ok or not r.data.get("queued", false) or (Time.get_ticks_msec() - since) / 1000.0 >= play_wait_s:
+			break
+		UiKit.set_message(_message, UiKit.t("Finding a free city server… %d s") % int((Time.get_ticks_msec() - since) / 1000.0), UiKit.MUTED)
+		await get_tree().create_timer(POLL_S).timeout
+	if is_instance_valid(_message):
+		UiKit.set_message(_message, UiKit.t("No city server is free right now: this one is a practice run (no pay)."), UiKit.WARN)
+	return false

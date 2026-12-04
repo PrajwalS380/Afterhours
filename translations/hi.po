@@ -542,6 +542,9 @@ msgstr "कनेक्ट हो गए!"
 msgid "Connecting to LAST CALL…"
 msgstr "LAST CALL से जुड़ रहे हैं…"
 
+msgid "Connecting to the city…"
+msgstr ""
+
 msgid "Connecting to the crew…"
 msgstr ""
 
@@ -782,6 +785,9 @@ msgstr "आज ख़ास"
 msgid "Find a spot with a view of the deal"
 msgstr ""
 
+msgid "Finding a free city server… %d s"
+msgstr ""
+
 msgid "Finding the Night Market…"
 msgstr ""
 
@@ -834,6 +840,9 @@ msgid "Get the hacker to the roof line"
 msgstr ""
 
 msgid "Get there and home on your own. Don't share your home address."
+msgstr ""
+
+msgid "Getting the contract ready…"
 msgstr ""
 
 msgid "Go out"
@@ -1391,6 +1400,9 @@ msgstr "कोई कार्रवाई नहीं"
 msgid "No cards right now."
 msgstr "अभी कोई कार्ड नहीं।"
 
+msgid "No city server is free right now: this one is a practice run (no pay)."
+msgstr ""
+
 msgid "No date invites right now."
 msgstr "अभी कोई डेट इनवाइट नहीं।"
 
@@ -1405,6 +1417,9 @@ msgstr "कोई जुड़ने का इंतज़ार नहीं �
 
 msgid "No online matches yet."
 msgstr "अभी तक कोई ऑनलाइन मैच नहीं।"
+
+msgid "No pay this time. You can start it again from the board."
+msgstr ""
 
 msgid "No plan for tonight yet."
 msgstr ""
@@ -1571,7 +1586,7 @@ msgstr ""
 msgid "Pay %d"
 msgstr ""
 
-msgid "Pay %d is added by the city server when contracts run online."
+msgid "Pay %d goes to your account. The city server checks the run first."
 msgstr ""
 
 msgid "Peak hours"
@@ -1689,6 +1704,9 @@ msgid "Police on scene"
 msgstr ""
 
 msgid "Police path: patrols, evidence, arrests."
+msgstr ""
+
+msgid "Practice run: pay %d is only added when contracts run online."
 msgstr ""
 
 msgid "Premium"

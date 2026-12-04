@@ -207,6 +207,11 @@ func _next() -> void:
 	_enter(stage_index + 1)
 
 
+## The player left and didn't come back (online): the contract fails; nobody else finishes it.
+func abandon() -> void:
+	_end(false, "left")
+
+
 func _end(ok: bool, why: String) -> void:
 	if not running:
 		return
