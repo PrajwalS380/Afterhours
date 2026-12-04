@@ -443,6 +443,31 @@ func siege_play(world_id: String) -> Dictionary:
 	return await _rpc("siege_play", {"world_id": world_id})
 
 
+## War sieges on an enemy HQ (DR-052, D-1113): my crew's wars, booking, the card, orders, bots, joining.
+func war_siege_list(world_id: String) -> Dictionary:
+	return await _rpc("war_siege_list", {"world_id": world_id})
+
+
+func war_siege_book(world_id: String, war_id: String, at: int) -> Dictionary:
+	return await _rpc("war_siege_book", {"world_id": world_id, "war_id": war_id, "at": at})
+
+
+func war_siege_board(world_id: String, war_id: String) -> Dictionary:
+	return await _rpc("war_siege_board", {"world_id": world_id, "war_id": war_id})
+
+
+func war_siege_order(world_id: String, war_id: String, order: Dictionary) -> Dictionary:
+	return await _rpc("war_siege_order", {"world_id": world_id, "war_id": war_id, "order": order})
+
+
+func war_siege_bots(world_id: String, war_id: String, on: bool) -> Dictionary:
+	return await _rpc("war_siege_bots", {"world_id": world_id, "war_id": war_id, "on": on})
+
+
+func war_siege_play(world_id: String, war_id: String) -> Dictionary:
+	return await _rpc("war_siege_play", {"world_id": world_id, "war_id": war_id})
+
+
 func heist_targets(world_id: String) -> Dictionary:
 	return await _rpc("heist_targets", {"world_id": world_id})
 

@@ -101,6 +101,9 @@ msgstr ""
 msgid "%s asked to swap numbers."
 msgstr "%s नंबर बदलना चाहते हैं।"
 
+msgid "%s attack you"
+msgstr ""
+
 msgid "%s hasn't verified their selfie yet. Be extra careful: they may not be who they say they are."
 msgstr "%s ने अभी तक अपनी सेल्फ़ी वेरिफ़ाई नहीं की है। ज़्यादा सावधान रहें: हो सकता है वे वह न हों जो वे होने का दावा करते हैं।"
 
@@ -249,6 +252,9 @@ msgid "A player without a partner always gets a partner bot. No rank change; hal
 msgstr ""
 
 msgid "A second lock on the vault door. It will take longer to crack."
+msgstr ""
+
+msgid "A siege of the defending crew's HQ, played like the Fort: walls, courtyard, tower. Breaking in and taking the tower score war points; holding scores for the defenders."
 msgstr ""
 
 msgid "A whistle. Hide behind the cart!"
@@ -561,6 +567,15 @@ msgid "Boarding… %.1f s"
 msgstr "चढ़ रहे हैं… %.1f s"
 
 msgid "Body shape changes only how you look; everyone has the same hitbox."
+msgstr ""
+
+msgid "Book: %s"
+msgstr ""
+
+msgid "Booked · siege in %s"
+msgstr ""
+
+msgid "Booked."
 msgstr ""
 
 msgid "Bot and offline modes"
@@ -968,6 +983,9 @@ msgstr "मना करें"
 msgid "Defend the Fort"
 msgstr ""
 
+msgid "Defending their HQ: %s"
+msgstr ""
+
 msgid "Delete account"
 msgstr "अकाउंट डिलीट करें"
 
@@ -1304,6 +1322,15 @@ msgstr ""
 msgid "HIT"
 msgstr ""
 
+msgid "HQ siege booked"
+msgstr ""
+
+msgid "HQ siege on now"
+msgstr ""
+
+msgid "HQ siege played"
+msgstr ""
+
 msgid "HQ upgrades · the HQ is level %d"
 msgstr ""
 
@@ -1501,6 +1528,9 @@ msgstr ""
 
 msgid "Join"
 msgstr "जुड़ें"
+
+msgid "Join a World to see your crew's wars."
+msgstr ""
 
 msgid "Join a World to take contracts."
 msgstr ""
@@ -1973,6 +2003,9 @@ msgstr "नहीं"
 msgid "No Clue Hunts for you yet tonight."
 msgstr ""
 
+msgid "No HQ siege booked"
+msgstr ""
+
 msgid "No World joined: practice targets only."
 msgstr ""
 
@@ -2017,6 +2050,9 @@ msgstr ""
 
 msgid "No recent matches as teammates."
 msgstr "हाल में साथी बनकर कोई मैच नहीं।"
+
+msgid "No siege booked"
+msgstr ""
 
 msgid "No signal: last updated %s."
 msgstr ""
@@ -2744,6 +2780,9 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr "आवाज़ की दिशा दिखाएँ (गोली लाल, कदम सफ़ेद)"
 
+msgid "Siege"
+msgstr ""
+
 msgid "Siege of the Fort"
 msgstr ""
 
@@ -3191,6 +3230,9 @@ msgstr ""
 msgid "The season ended: your unclaimed Night Pass rewards were added (%d)"
 msgstr ""
 
+msgid "The siege in this war"
+msgstr ""
+
 msgid "The siege is on now"
 msgstr ""
 
@@ -3548,6 +3590,9 @@ msgstr ""
 msgid "Walk them to the van to book them."
 msgstr ""
 
+msgid "War siege: %s"
+msgstr ""
+
 msgid "Wardrobe"
 msgstr ""
 
@@ -3556,6 +3601,9 @@ msgstr "चेतावनी दें"
 
 msgid "Warning: %s"
 msgstr "चेतावनी: %s"
+
+msgid "Wars"
+msgstr ""
 
 msgid "We couldn't reach our server: %s If you are in danger, call 112 now."
 msgstr ""
@@ -3661,6 +3709,9 @@ msgstr "आप और %s दोनों मिलने का प्लान 
 
 msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
+
+msgid "You attack %s"
+msgstr ""
 
 msgid "You both picked each other"
 msgstr ""
@@ -3792,6 +3843,9 @@ msgid "Your clues (%s has the others):"
 msgstr ""
 
 msgid "Your crew"
+msgstr ""
+
+msgid "Your crew isn't in a war."
 msgstr ""
 
 msgid "Your crew's plan: %s"

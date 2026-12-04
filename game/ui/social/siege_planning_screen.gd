@@ -24,6 +24,8 @@ const BOT_ATTACK := {"breach_charge": 3, "ladder": 1, "smoke": 2}
 var api = SocialApi.new()
 var world_id := ""
 var week := {}                              ## the last siege_board reply ({} offline)
+var war_id := ""                            ## set: a war siege on an enemy HQ (DR-052, D-1113) instead of the Fort's week
+var war_other := ""                         ## the other crew's name (the page title)
 var _week_msg := ""
 var now_ms := func() -> int: return int(Time.get_unix_time_from_system() * 1000.0)
 var side := "attack"
@@ -44,7 +46,7 @@ const POLL_S := 2.0
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	order = BOT_ATTACK.duplicate()
-	var p := UiKit.page(UiKit.t("Siege of the Fort"))
+	var p := UiKit.page(UiKit.t("Siege of the Fort") if war_id == "" else UiKit.t("War siege: %s") % war_other)
 	add_child(p.root)
 	(p.back as Button).pressed.connect(func() -> void: closed.emit())
 	_body = p.body
@@ -59,7 +61,11 @@ func _ready() -> void:
 func refresh_week() -> void:
 	if world_id == "":
 		return
-	var r: Dictionary = await api.siege_board(world_id)
+	var r: Dictionary
+	if war_id == "":
+		r = await api.siege_board(world_id)
+	else:
+		r = await api.war_siege_board(world_id, war_id)
 	if not is_instance_valid(_body):
 		return
 	week = r.data if r.ok and r.data is Dictionary else {}
@@ -80,7 +86,10 @@ func _render() -> void:
 	for c in _body.get_children():
 		_body.remove_child(c)   # out now, so the new rows keep their names
 		c.queue_free()
-	_body.add_child(UiKit.label(UiKit.t("One crew holds the old Fort; up to 10 crews attack it through the outer walls, the courtyard and the clock tower. Attacking crews fight each other too: the crew holding the tower at the end wins."), 18, UiKit.MUTED))
+	if war_id != "":
+		_body.add_child(UiKit.label(UiKit.t("A siege of the defending crew's HQ, played like the Fort: walls, courtyard, tower. Breaking in and taking the tower score war points; holding scores for the defenders."), 18, UiKit.MUTED))
+	else:
+		_body.add_child(UiKit.label(UiKit.t("One crew holds the old Fort; up to 10 crews attack it through the outer walls, the courtyard and the clock tower. Attacking crews fight each other too: the crew holding the tower at the end wins."), 18, UiKit.MUTED))
 	if not week.is_empty() or _week_msg != "":
 		_body.add_child(_week_card())
 	_body.add_child(UiKit.section(UiKit.t("Practice siege")))
@@ -130,7 +139,21 @@ static func week_state_text(w: Dictionary, now: int) -> String:
 		"prep": return UiKit.t("Preparation day · siege in %s") % when
 		"live", "report": return UiKit.t("The siege is on now")
 		"done": return UiKit.t("This week's siege is over")
+		"booked": return UiKit.t("Booked · siege in %s") % when
+		"none": return UiKit.t("No siege booked")
 	return ""
+
+
+## War sieges: the next slots the attackers can book (21:00 India time on the coming days, at least a day ahead).
+static func booking_times(now: int) -> Array[int]:
+	var out: Array[int] = []
+	var day := 86400000
+	var first := (now / day) * day + (15 * 3600 + 30 * 60) * 1000   # 15:30 UTC = 21:00 IST
+	while out.size() < 3:
+		if first >= now + day + 15 * 60000:
+			out.append(first)
+		first += day
+	return out
 
 
 func _week_card() -> PanelContainer:
@@ -139,7 +162,7 @@ func _week_card() -> PanelContainer:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
 	card.add_child(col)
-	col.add_child(UiKit.label(UiKit.t("This week"), 23, UiKit.TEXT))
+	col.add_child(UiKit.label(UiKit.t("This week") if war_id == "" else UiKit.t("The siege in this war"), 23, UiKit.TEXT))
 	if week.is_empty():
 		col.add_child(UiKit.label(_week_msg, 17, UiKit.MUTED))
 		return card
@@ -153,7 +176,7 @@ func _week_card() -> PanelContainer:
 		flag.custom_minimum_size = Vector2(28, 20)
 		flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hrow.add_child(flag)
-		hrow.add_child(UiKit.label(UiKit.t("Held by %s") % str(holder.get("name", "")) + (UiKit.t(" (your crew)") if holder.get("mine", false) else ""), 19))
+		hrow.add_child(UiKit.label((UiKit.t("Held by %s") if war_id == "" else UiKit.t("Defending their HQ: %s")) % str(holder.get("name", "")) + (UiKit.t(" (your crew)") if holder.get("mine", false) else ""), 19))
 	else:
 		hrow.add_child(UiKit.label(UiKit.t("Nobody holds the Fort yet: the defenders are bots."), 19))
 	col.add_child(hrow)
@@ -185,7 +208,11 @@ func _week_card() -> PanelContainer:
 			add.call("Leave", UiKit.t("Leave the siege"), func() -> void: week_action("siege_withdraw"))
 	if my.get("invited", false) and my.get("leader", false):
 		add.call("AcceptAlly", UiKit.t("Join the defenders"), func() -> void: week_action("siege_ally_accept"))
-	if holder is Dictionary and holder.get("mine", false) and my.get("leader", false) and state in ["signup", "prep"]:
+	if war_id != "" and state == "none" and my.get("officer", false) and str(my.get("side", "")) == "attack":
+		for at in booking_times(now_ms.call()):
+			var when := Time.get_datetime_string_from_unix_time(at / 1000 + 19800, true).left(16)   # India time
+			add.call("Book%d" % (row.get_child_count()), UiKit.t("Book: %s") % when, func() -> void: book_war_siege(at))
+	if holder is Dictionary and holder.get("mine", false) and my.get("leader", false) and state in ["signup", "prep", "booked"]:
 		var bots_on := bool(week.get("bots", false))
 		add.call("Bots", ("✓ " if bots_on else "") + UiKit.t("Fill empty seats with bots"), func() -> void: set_bots(not bots_on))
 	if state == "live" and str(my.get("side", "")) != "":
@@ -204,7 +231,11 @@ func _week_card() -> PanelContainer:
 func join_siege() -> void:
 	var since := Time.get_ticks_msec()
 	while is_inside_tree():
-		var r: Dictionary = await api.siege_play(world_id)
+		var r: Dictionary
+		if war_id == "":
+			r = await api.siege_play(world_id)
+		else:
+			r = await api.war_siege_play(world_id, war_id)
 		if not r.ok:
 			_week_msg = str(r.get("error", UiKit.t("The city can't be reached.")))
 			break
@@ -235,6 +266,12 @@ func _set_week_msg(text: String) -> void:
 		l.text = text
 
 
+func book_war_siege(at: int) -> void:
+	var r: Dictionary = await api.war_siege_book(world_id, war_id, at)
+	_week_msg = UiKit.t("Booked.") if r.ok else str(r.get("error", UiKit.t("That didn't work.")))
+	await refresh_week()
+
+
 func week_action(action: String) -> void:
 	var r: Dictionary = await api.siege_action(action, world_id)
 	_week_msg = UiKit.t("Done.") if r.ok else str(r.get("error", UiKit.t("That didn't work.")))
@@ -242,14 +279,22 @@ func week_action(action: String) -> void:
 
 
 func set_bots(on: bool) -> void:
-	var r: Dictionary = await api.siege_bots(world_id, on)
+	var r: Dictionary
+	if war_id == "":
+		r = await api.siege_bots(world_id, on)
+	else:
+		r = await api.war_siege_bots(world_id, war_id, on)
 	_week_msg = "" if r.ok else str(r.get("error", UiKit.t("That didn't work.")))
 	await refresh_week()
 
 
 ## Pays for the shopping list as the crew's real order (the server charges or refunds the difference).
 func place_order() -> void:
-	var r: Dictionary = await api.siege_order(world_id, order)
+	var r: Dictionary
+	if war_id == "":
+		r = await api.siege_order(world_id, order)
+	else:
+		r = await api.war_siege_order(world_id, war_id, order)
 	_week_msg = UiKit.t("Order placed: %d paid from the crew bank.") % int((r.data as Dictionary).get("charged", 0)) if r.ok and r.data is Dictionary \
 		else str(r.get("error", UiKit.t("That didn't work.")))
 	await refresh_week()

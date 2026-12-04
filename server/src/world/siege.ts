@@ -435,37 +435,44 @@ function rpcSiegePlay(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   if (siegeState(nk, s.week, now) !== "live") {
     throw socError("The siege isn't on right now.", 9);
   }
-  const week = Number(s.week.start);
-  const servers = mmServers(nk, now);
-  const bKey = "sg_w_" + worldId;
-  const got = nk.storageRead([{ collection: MM, key: bKey, userId: SYSTEM_USER }]);
-  const booked = got.length > 0 ? socPlain(got[0].value) : null;
-  if (booked && Number(booked.week) === week) {
-    for (const gs of servers) {
-      if (gs.token === booked.token) {
-        return JSON.stringify({ match: siegeMatchInfo(ctx, nk, me, gs) });
-      }
-    }
-    if (now - Number(booked.at || 0) < 60000) {
-      return JSON.stringify({ queued: true });   // the server is starting up: try again in a moment
-    }
-  }
   let roster = 0;
   [String(s.holder || "")].concat(s.week.allies || []).concat((s.week.signups || []).map(function (x: any) { return String(x.crew); }))
     .forEach(function (id: string) {
       const c = id ? socCrew(nk, id) : null;
       roster += c ? (c.members || []).length : 0;
     });
+  return JSON.stringify(siegeBookServer(ctx, nk, me, "sg_w_" + worldId, Number(s.week.start), roster, { world: worldId, week: Number(s.week.start) }));
+}
+
+// One game server per siege (the Fort's week, or a war's booked slot), for both sides: whoever writes the booking
+// record `bKey` first books a free server; everyone after joins it. A booked server that went away is replaced after a
+// minute (it resumes from the checkpoint). Returns {match} or {queued}. `booking` is what the server's token maps to.
+function siegeBookServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, me: string, bKey: string, period: number, roster: number,
+                         booking: { [key: string]: any }): { [key: string]: any } {
+  const now = socNow();
+  const servers = mmServers(nk, now);
+  const got = nk.storageRead([{ collection: MM, key: bKey, userId: SYSTEM_USER }]);
+  const booked = got.length > 0 ? socPlain(got[0].value) : null;
+  if (booked && Number(booked.week) === period) {
+    for (const gs of servers) {
+      if (gs.token === booked.token) {
+        return { match: siegeMatchInfo(ctx, nk, me, gs) };
+      }
+    }
+    if (now - Number(booked.at || 0) < 60000) {
+      return { queued: true };   // the server is starting up: try again in a moment
+    }
+  }
   for (const gs of servers) {
     if (gs.token || gs.state !== "idle") {
       continue;
     }
     const token = nk.uuidv4().replace(/-/g, "");
-    try {   // one server per World and week: whoever writes the booking first wins
+    try {   // one server per siege: whoever writes the booking first wins
       nk.storageWrite([{ collection: MM, key: bKey, userId: SYSTEM_USER, permissionRead: 0, permissionWrite: 0,
-        value: { token: token, week: week, at: now }, version: got.length > 0 ? got[0].version : "*" }]);
+        value: { token: token, week: period, at: now }, version: got.length > 0 ? got[0].version : "*" }]);
     } catch (e) {
-      return JSON.stringify({ queued: true });
+      return { queued: true };
     }
     gs.token = token;
     gs.seed = Math.floor(Math.random() * 1000000) + 1;
@@ -474,19 +481,19 @@ function rpcSiegePlay(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     gs.reserved = gs.humansExpected;
     gs.mode = "siege";
     gs.lobby = "";
-    gs.caseId = worldId;
+    gs.caseId = String(booking.world || "");
     gs.room = false;
     gs.ranked = false;
     gs.bots = true;
     if (!writeServerIf(nk, gs, gs._v || "*")) {
       nk.storageDelete([{ collection: MM, key: bKey, userId: SYSTEM_USER }]);
-      return JSON.stringify({ queued: true });
+      return { queued: true };
     }
     nk.storageWrite([{ collection: MM, key: "sg_m_" + token, userId: SYSTEM_USER, permissionRead: 0, permissionWrite: 0,
-      value: { world: worldId, week: week, at: now } }]);
-    return JSON.stringify({ match: siegeMatchInfo(ctx, nk, me, gs) });
+      value: Object.assign({ at: now }, booking) }]);
+    return { match: siegeMatchInfo(ctx, nk, me, gs) };
   }
-  return JSON.stringify({ queued: true });
+  return { queued: true };
 }
 
 // Servers only: each ticket → its user id if really signed for this siege's token, else "" (seats go by user, T-35).
@@ -514,6 +521,9 @@ function rpcSiegeServer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     if (!b) {
       throw socError("No such siege.", 5);
     }
+    if (b.war) {
+      return JSON.stringify(warSiegeServer(nk, b));   // a war siege on a crew's HQ (DR-052)
+    }
     worldId = String(b.world);
   }
   if (!wldRecord(nk, worldId)) {
@@ -533,6 +543,10 @@ function rpcSiegeCheckpoint(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     throw socError("Servers only.", 7);
   }
   const req = parseJson(payload);
+  const wb = req.token !== undefined ? siegeBooking(nk, String(req.token)) : null;
+  if (wb && wb.war) {
+    return JSON.stringify({ ok: warSiegeCheckpoint(nk, wb, req) });
+  }
   const worldId = String(req.world_id || "");
   const st = req.state;
   if (!wldRecord(nk, worldId) || !st || typeof st !== "object" || SIEGE_PHASES.indexOf(String(st.phase)) < 0 || JSON.stringify(st).length > 8000) {
@@ -554,6 +568,10 @@ function rpcSiegeResult(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     throw socError("Servers only.", 7);
   }
   const req = parseJson(payload);
+  const wb = req.token !== undefined ? siegeBooking(nk, String(req.token)) : null;
+  if (wb && wb.war) {
+    return JSON.stringify(warSiegeResult(nk, wb, req));
+  }
   const worldId = String(req.world_id || "");
   const winner = String(req.winner_crew || "");
   const phase = String(req.phase || "");

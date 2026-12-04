@@ -124,6 +124,47 @@ func test_join_the_live_siege() -> void:
 	s.free()
 
 
+class FakeWarApi:
+	var calls := []
+	var state := "none"
+	func war_siege_list(_w: String) -> Dictionary:
+		return {"ok": true, "data": {"wars": [{"war_id": "w1", "side": "attacker", "other": "Harbour Kings", "state": "active",
+			"score": {"attacker": 30, "defender": 10}, "target": 100, "siege": {"state": state, "at": 0}}]}}
+	func war_siege_board(_w: String, war: String) -> Dictionary:
+		calls.append(["board", war])
+		return {"ok": true, "data": {"war": true, "state": state, "starts_at": 0, "bots": false, "max_crews": 1,
+			"holder": {"name": "Harbour Kings", "colour": "#3cb44b", "mine": false}, "attackers": [{"name": "Ravens", "size": 3, "mine": true}],
+			"allies": [], "my": {"side": "attack", "officer": true, "leader": true, "order": {}, "cost": 0, "bank": 9000}}}
+	func war_siege_book(_w: String, war: String, at: int) -> Dictionary:
+		calls.append(["book", war, at])
+		state = "booked"
+		return {"ok": true, "data": {"ok": true, "at": at}}
+
+
+func test_wars_page_books_a_hq_siege() -> void:
+	var w := WarsScreen.new()
+	var fake := FakeWarApi.new()
+	w.api = fake
+	w.world_id = "kalapur"
+	add_child(w)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(WarsScreen.war_line(w.wars[0]), "You attack Harbour Kings · 30 – 10 / 100")
+	assert_eq(WarsScreen.siege_line(w.wars[0]), "No HQ siege booked")
+	var s := w.open_siege(w.wars[0])
+	s.now_ms = func() -> int: return 1764950400000   # 2025-12-05 16:00 UTC
+	await s.refresh_week()
+	assert_eq(fake.calls[-1], ["board", "w1"], "the war's card, not the Fort's week")
+	var times := SiegePlanningScreen.booking_times(1764950400000)
+	assert_eq(times[0], 1765035000000 + 86400000, "21:00 India time, at least a day ahead")
+	var book := s.find_child("Book0", true, false) as Button
+	assert_true(book != null, "the attacking officer can book")
+	await s.book_war_siege(times[0])
+	assert_eq(fake.calls.filter(func(c: Array) -> bool: return c[0] == "book")[0], ["book", "w1", times[0]])
+	assert_eq((s.find_child("State", true, false) as Label).text.left(6), "Booked")
+	w.free()
+
+
 func test_match_shape() -> void:
 	assert_eq(SiegeScene.match_shape(60, 4), {"defenders": 20, "crews": [10, 10, 10, 10]})
 	assert_eq(SiegeScene.match_shape(12, 10).crews.size(), 10)

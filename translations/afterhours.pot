@@ -131,6 +131,10 @@ msgstr ""
 msgid "%s asked to swap numbers."
 msgstr ""
 
+#: game/ui/social/wars_screen.gd
+msgid "%s attack you"
+msgstr ""
+
 #: game/ui/social/meet_checklist.gd
 msgid "%s hasn't verified their selfie yet. Be extra careful: they may not be who they say they are."
 msgstr ""
@@ -329,6 +333,10 @@ msgstr ""
 
 #: game/modes/heist/heist_rules.gd
 msgid "A second lock on the vault door. It will take longer to crack."
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "A siege of the defending crew's HQ, played like the Fort: walls, courtyard, tower. Breaking in and taking the tower score war points; holding scores for the defenders."
 msgstr ""
 
 #: game/tutorial/lane_garage.gd
@@ -745,6 +753,18 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Body shape changes only how you look; everyone has the same hitbox."
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Book: %s"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Booked · siege in %s"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Booked."
 msgstr ""
 
 #: game/ui/social/challenges_screen.gd
@@ -1287,6 +1307,10 @@ msgstr ""
 msgid "Defend the Fort"
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Defending their HQ: %s"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Delete account"
 msgstr ""
@@ -1735,6 +1759,18 @@ msgstr ""
 msgid "HIT"
 msgstr ""
 
+#: game/ui/social/wars_screen.gd
+msgid "HQ siege booked"
+msgstr ""
+
+#: game/ui/social/wars_screen.gd
+msgid "HQ siege on now"
+msgstr ""
+
+#: game/ui/social/wars_screen.gd
+msgid "HQ siege played"
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid "HQ upgrades · the HQ is level %d"
 msgstr ""
@@ -1997,6 +2033,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd game/ui/social/party_screen.gd game/ui/social/private_room_screen.gd
 msgid "Join"
+msgstr ""
+
+#: game/ui/social/wars_screen.gd
+msgid "Join a World to see your crew's wars."
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd
@@ -2627,6 +2667,10 @@ msgstr ""
 msgid "No Clue Hunts for you yet tonight."
 msgstr ""
 
+#: game/ui/social/wars_screen.gd
+msgid "No HQ siege booked"
+msgstr ""
+
 #: game/ui/social/heist_targets_screen.gd
 msgid "No World joined: practice targets only."
 msgstr ""
@@ -2685,6 +2729,10 @@ msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
 msgid "No recent matches as teammates."
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "No siege booked"
 msgstr ""
 
 #: game/crew/role_call_card.gd
@@ -3655,6 +3703,10 @@ msgstr ""
 msgid "Show sound directions (gunshots red, footsteps white)"
 msgstr ""
 
+#: game/ui/social/wars_screen.gd
+msgid "Siege"
+msgstr ""
+
 #: game/modes/siege/siege_scene.gd game/ui/social/siege_planning_screen.gd
 msgid "Siege of the Fort"
 msgstr ""
@@ -4252,6 +4304,10 @@ msgid "The season ended: your unclaimed Night Pass rewards were added (%d)"
 msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
+msgid "The siege in this war"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
 msgid "The siege is on now"
 msgstr ""
 
@@ -4727,6 +4783,10 @@ msgstr ""
 msgid "Walk them to the van to book them."
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "War siege: %s"
+msgstr ""
+
 #: game/hideout/hideout_room.gd
 msgid "Wardrobe"
 msgstr ""
@@ -4737,6 +4797,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Warning: %s"
+msgstr ""
+
+#: game/ui/social/wars_screen.gd
+msgid "Wars"
 msgstr ""
 
 #: game/ui/social/unsafe_panel.gd
@@ -4877,6 +4941,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "You asked for Level %d — waiting for %s."
+msgstr ""
+
+#: game/ui/social/wars_screen.gd
+msgid "You attack %s"
 msgstr ""
 
 #: game/ui/social/night_shift_screen.gd
@@ -5053,6 +5121,10 @@ msgstr ""
 
 #: game/modes/siege/siege_scene.gd
 msgid "Your crew"
+msgstr ""
+
+#: game/ui/social/wars_screen.gd
+msgid "Your crew isn't in a war."
 msgstr ""
 
 #: game/ui/night_now_card.gd

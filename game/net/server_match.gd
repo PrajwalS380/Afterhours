@@ -1168,7 +1168,7 @@ func _siege_checkpoint() -> void:
 	var hp := {}
 	for id in r.props:
 		hp[id] = roundf(float(r.props[id].hp))
-	siege_checkpoint_sink.call({"world_id": str(siege_info.get("world_id", "")), "week": siege_info.get("week", 0),
+	siege_checkpoint_sink.call({"world_id": str(siege_info.get("world_id", "")), "week": siege_info.get("week", 0), "token": NetService.match_token(),
 		"state": {"phase": r.stage_id(), "stage_time": snappedf(r.stage_time, 0.1), "props": hp, "tower_hold": r.tower_hold.duplicate()}})
 
 
@@ -1185,7 +1185,7 @@ func _siege_ended(results: Dictionary) -> void:
 	var players := []
 	for b in report.tickets:
 		players.append({"user_id": str(report.tickets[b]).get_slice(".", 0)})
-	siege_result_sink.call({"world_id": str(siege_info.get("world_id", "")), "week": siege_info.get("week", 0), "winner_crew": crew,
+	siege_result_sink.call({"world_id": str(siege_info.get("world_id", "")), "week": siege_info.get("week", 0), "token": NetService.match_token(), "winner_crew": crew,
 		"phase": str(results.get("phase", "walls")), "players": players})
 
 
