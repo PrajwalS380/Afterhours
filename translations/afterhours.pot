@@ -2859,6 +2859,10 @@ msgstr ""
 msgid "Reviving %s… %d%%"
 msgstr ""
 
+#: game/police/police_call_match.gd
+msgid "Robbery at the terminal kiosk. Suspect on foot."
+msgstr ""
+
 #: game/crew/planning_table.gd
 msgid "Roles (tap to add; tap a role in the list to remove it)"
 msgstr ""

@@ -152,6 +152,8 @@ func think(dt: float) -> InputCommand:
 		_maybe_throw(cmd)
 	_maybe_heal(cmd)
 	_apply_crouch(cmd)
+	if not body.is_downed() and _objective.get("surrender", false) != body.surrendered and (_objective.has("surrender") or body.surrendered):
+		cmd.action = InputCommand.Action.SURRENDER   # DR-058: hands up when the objective says so (and down after)
 	if hold_fire_left > 0.0:
 		hold_fire_left -= dt
 		cmd.buttons &= ~InputCommand.Flag.FIRE
@@ -203,8 +205,8 @@ func _sense(dt: float) -> void:
 	var best_standing := false
 	for n in body.get_tree().get_nodes_in_group("players"):
 		var p := n as PlayerBody
-		if p == null or p.team == body.team or p.is_out():
-			continue
+		if p == null or p.team == body.team or p.is_out() or p.is_restrained():
+			continue   # hands up, stunned or cuffed: not a threat (DR-058: shooting them is a violation)
 		var d := body.global_position.distance_to(p.global_position)
 		var standing := p.is_alive()
 		if d > view_range or (best_standing and not standing) or (standing == best_standing and d >= best_d):

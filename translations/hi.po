@@ -2147,6 +2147,9 @@ msgstr "रिवील · "
 msgid "Reviving %s… %d%%"
 msgstr "%s को उठा रहे हैं… %d%%"
 
+msgid "Robbery at the terminal kiosk. Suspect on foot."
+msgstr ""
+
 msgid "Roles (tap to add; tap a role in the list to remove it)"
 msgstr ""
 

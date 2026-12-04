@@ -34,6 +34,9 @@ signal healed(kind: String)
 signal threw(kind: String, pos: Vector3, vel: Vector3)
 ## Left the match safely through an extraction (LAST CALL).
 signal extracted_out
+signal surrender_changed(on: bool)
+signal stunned(by: Node)
+signal cuffed_by(by: Node)
 ## A footstep (UX-001): surface "hard"/"metal", loudness 0–1 (sprint loud, crouch quiet).
 signal footstep(surface: String, loudness: float)
 
@@ -86,6 +89,13 @@ var interact_held := false           ## INTERACT held this tick (vault terminals
 var carried_tags: Array[PlayerBody] = []   ## eliminated teammates' tags (Payphone Rescue)
 var carried_clues: Array = []              ## Clue Hunt (SYS-M3): [{id, kind, from_team}] picked up, not yet secured
 var carry_slow := 0.0                ## carried-weight modifier (DR-016 loot bags): speed × (1 − carry_slow), max 0.6
+## Police life (DR-058): hands up (the SURRENDER action), stunned by a taser, cuffed by an officer (then led by them).
+var surrendered := false
+var stun_left := 0.0
+var cuffed := false
+var escort: PlayerBody = null
+const SURRENDER_SPEED := 0.4         ## × walk speed with your hands up
+const ESCORT_GAP := 1.8              ## m: a cuffed suspect walks after the officer leading them, this far behind
 const MAX_CLUES := 5
 var _step_distance := 0.0
 var _prev_buttons := 0
@@ -185,6 +195,12 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	_tick = cmd.tick
 	interact_held = cmd.is_held(InputCommand.Flag.INTERACT)
 	var downed_now := vitals.life == Vitals.Life.DOWNED
+	stun_left = maxf(stun_left - dt, 0.0)
+	if cuffed or stun_left > 0.0:
+		_restrained_tick(cmd, dt)
+		return
+	if cmd.action == InputCommand.Action.SURRENDER and not downed_now:
+		set_surrender(not surrendered)
 
 	pitch = clampf(cmd.pitch, -Tuning.MAX_PITCH, Tuning.MAX_PITCH)
 	# Sitting: the body stays put facing the way the seat faces (you can still look around); moving stands up.
@@ -232,7 +248,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 
 	# Reviving: hold Interact next to a downed teammate, standing still and not shooting.
 	reviving = null
-	if authority and not downed_now and cmd.is_held(InputCommand.Flag.INTERACT) and not cmd.is_held(InputCommand.Flag.FIRE):
+	if authority and not downed_now and not surrendered and cmd.is_held(InputCommand.Flag.INTERACT) and not cmd.is_held(InputCommand.Flag.FIRE):
 		var target := downed_teammate_in_reach()
 		if target:
 			reviving = target
@@ -241,13 +257,13 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 			if target.receive_revive(dt, self):
 				reviving = null
 
-	if not downed_now and authority:
+	if not downed_now and authority and not surrendered:
 		_item_tick(cmd, pressed, dt)
 
 	var weapon := current_weapon()
-	var firing := weapon != null and cmd.is_held(InputCommand.Flag.FIRE) and not downed_now
-	is_ads = weapon != null and not downed_now and cmd.is_held(InputCommand.Flag.ADS) and not weapon.is_reloading()
-	is_sprinting = not downed_now and cmd.is_held(InputCommand.Flag.SPRINT) and stance == Stance.STAND \
+	var firing := weapon != null and cmd.is_held(InputCommand.Flag.FIRE) and not downed_now and not surrendered
+	is_ads = weapon != null and not downed_now and not surrendered and cmd.is_held(InputCommand.Flag.ADS) and not weapon.is_reloading()
+	is_sprinting = not downed_now and not surrendered and cmd.is_held(InputCommand.Flag.SPRINT) and stance == Stance.STAND \
 		and cmd.move.y >= Tuning.SPRINT_MIN_FORWARD and not firing and not is_ads
 	var speed := Tuning.WALK_SPEED
 	if downed_now:
@@ -264,6 +280,8 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		speed *= 0.5   # walk slowly while patching up
 	if carry_slow > 0.0:
 		speed *= 1.0 - clampf(carry_slow, 0.0, 0.6)   # loot bags (DR-016 AC5): only here, never in other movement code
+	if surrendered:
+		speed *= SURRENDER_SPEED
 
 	var accel := Tuning.GROUND_ACCEL if on_floor else Tuning.AIR_ACCEL
 	var target_velocity := wish * speed
@@ -303,7 +321,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	sync_hitboxes()
 	if not replaying:
 		_footsteps(before, downed_now)
-	if not downed_now and using_med == "" and not replaying:
+	if not downed_now and using_med == "" and not replaying and not surrendered:
 		_weapon_tick(cmd, pressed, dt)
 
 
@@ -355,6 +373,95 @@ func take_hit(damage: float, _zone: String, from: Node) -> bool:
 	elif after == Vitals.Life.DEAD:
 		_die(from)
 	return true
+
+
+# ---------------------------------------------------------------- police life (DR-058)
+
+## Hands up or down. Only standing, free people can surrender.
+func set_surrender(on: bool) -> void:
+	if on == surrendered or (on and (not is_alive() or cuffed)):
+		return
+	surrendered = on
+	if on:
+		is_ads = false
+		ads_amount = 0.0
+		is_sprinting = false
+		using_med = ""
+	surrender_changed.emit(on)
+
+
+## A taser hit: down on the floor and unable to act for `seconds`. Never hurts.
+func stun(seconds: float, by: Node) -> void:
+	if not is_alive() or cuffed:
+		return
+	var was := surrendered
+	stun_left = maxf(stun_left, seconds)
+	surrendered = false
+	is_ads = false
+	ads_amount = 0.0
+	using_med = ""
+	_slide_left = 0.0
+	stunned.emit(by)
+	if was:
+		surrender_changed.emit(false)
+
+
+## Only a downed, stunned or surrendered person can be cuffed (AC4).
+func can_be_cuffed() -> bool:
+	return not cuffed and not extracted and (is_downed() or (is_alive() and (surrendered or stun_left > 0.0)))
+
+
+## Cuffs on (police rules call this after the officer's timed action). A downed suspect is patched up enough to walk.
+func cuff(by: PlayerBody) -> void:
+	if not can_be_cuffed():
+		return
+	if is_downed():
+		vitals.life = Vitals.Life.ALIVE
+		vitals.health = maxf(vitals.health, 20.0)
+		_apply_height(Tuning.STAND_HEIGHT)
+	cuffed = true
+	surrendered = false
+	stun_left = 0.0
+	escort = by
+	using_med = ""
+	is_ads = false
+	ads_amount = 0.0
+	is_sprinting = false
+	cuffed_by.emit(by)
+
+
+func uncuff() -> void:
+	cuffed = false
+	escort = null
+
+
+## Neither cuffed, stunned nor with hands up: someone who can still fight back.
+func is_restrained() -> bool:
+	return cuffed or surrendered or stun_left > 0.0
+
+
+## Cuffed or stunned: no shooting, items or reviving. A cuffed person walks after the officer leading them; a stunned
+## one lies still. Part of apply_command (T-19): the only movement code.
+func _restrained_tick(cmd: InputCommand, dt: float) -> void:
+	interact_held = false
+	reviving = null
+	is_sprinting = false
+	pitch = clampf(cmd.pitch, -Tuning.MAX_PITCH, Tuning.MAX_PITCH)
+	var wish := Vector3.ZERO
+	if cuffed and escort and is_instance_valid(escort) and not escort.is_out():
+		var to := escort.global_position - global_position
+		to.y = 0.0
+		if to.length() > ESCORT_GAP:
+			wish = to.normalized()
+			rotation.y = atan2(-to.x, -to.z)
+	var target_velocity := wish * Tuning.WALK_SPEED * 0.95
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target_velocity, Tuning.GROUND_ACCEL * dt)
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+	if not is_on_floor():
+		velocity.y -= Tuning.GRAVITY * dt
+	move_and_slide()
+	sync_hitboxes()
 
 
 func is_alive() -> bool:
@@ -638,6 +745,11 @@ func resolve_bullet(result: Dictionary, data: WeaponData, flight_s := 0.0) -> vo
 			if target is PlayerBody:
 				vest = (target as PlayerBody).inventory.vest_level
 				helmet = (target as PlayerBody).inventory.helmet_level
+			if data.stun_s > 0.0:   # a taser (DR-058): stuns, never hurts
+				if target is PlayerBody:
+					(target as PlayerBody).stun(data.stun_s, self)
+				shot_fired.emit(result)
+				return
 			var dmg := DamageRules.damage_for(data, hb.zone, result.distance, vest, helmet)
 			result["damage"] = dmg
 			if target and target.has_method("take_hit"):

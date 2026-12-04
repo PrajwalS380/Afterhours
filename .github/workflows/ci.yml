@@ -173,6 +173,15 @@ jobs:
             grep -q "HEIST SIM PASS" heist-$1-$2.log
           done
 
+      - name: Police call — bot officers answer a robbery, taser, cuff and book the suspect (DR-058, D-1094)
+        run: |
+          for run in "11" "7 --armed"; do
+            set -- $run
+            godot --headless --fixed-fps 30 --path . res://tests/integration/police_sim.tscn -- --seed $run 2>&1 | tee police-$1.log
+            tools/ci/check_log.sh police-$1.log
+            grep -q "POLICE SIM PASS" police-$1.log
+          done
+
       - name: G1 look test + art corner run through all three tiers (quick, headless)
         run: |
           timeout 300 godot --headless --path . res://game/scenes/look_test/look_test.tscn -- --quick 2>&1 | tee looktest.log
