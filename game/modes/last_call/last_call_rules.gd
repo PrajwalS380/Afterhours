@@ -95,6 +95,20 @@ func step(dt: float) -> void:
 		_end()
 
 
+## Night Shift (FUT-001, D-1078): a round starts the clock late, so it plays the last minutes of the night. Power cuts,
+## couriers and bounties due before `t` are applied silently (no burst of announcements at the start).
+func skip_to(t: float) -> void:
+	time = t
+	for i in cut_order.size():
+		if float(LastCallConfig.POWER_CUT_TIMES[i]) <= t:
+			_warned[i] = true
+			apply_cut(cut_order[i])
+	while _couriers_sent < LastCallConfig.COURIER_TIMES.size() and float(LastCallConfig.COURIER_TIMES[_couriers_sent]) < t:
+		_couriers_sent += 1
+	while _next_bounty < t:
+		_next_bounty += LastCallConfig.BOUNTY_EVERY
+
+
 # ---------------------------------------------------------------- power cuts (LC-006)
 
 func _power_cuts() -> void:

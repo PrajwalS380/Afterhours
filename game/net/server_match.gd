@@ -177,8 +177,11 @@ func _start() -> void:
 	game.rules.rescued.connect(func(who: PlayerBody, _by: PlayerBody) -> void:
 		NetService.send_event(0, {"type": "rescued", "seat": game.bodies.find(who)}))
 	game.rules.match_ended.connect(_on_match_ended)
+	if mode == "night_shift":   # FUT-001: a 4-minute round at the end of the night
+		game.rules.skip_to(LastCallConfig.NIGHT_SHIFT_START)
+		game.rules.duration = LastCallConfig.NIGHT_SHIFT_END
 	if match_seconds > 0.0:
-		game.rules.duration = match_seconds
+		game.rules.duration = match_seconds + (game.rules.time if mode == "night_shift" else 0.0)
 	_setup_report(humans)
 	for i in humans:
 		_send_join(_lobby[i])

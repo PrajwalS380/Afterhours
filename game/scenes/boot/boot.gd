@@ -58,6 +58,7 @@ const MODES := [
 	["online", "LAST CALL · Online", "Duos with real players · 12 players · extract before 4:00 AM"],
 	["ranked", "LAST CALL · Ranked", "Level 10+ · real players only, no bots · rank points · leaving costs more"],   # MM-011
 	["bots", "LAST CALL · vs bots", "The full match against bots — no server needed"],
+	["night_shift", "Night Shift · Online", "Short rounds, a new partner each round · privately pick who you'd play with again"],   # FUT-001
 	["clue_hunt", "Clue Hunt · Online", "Duos race for one case's 5 clues · get out with them to decode"],
 	["clue_hunt_bots", "Clue Hunt · vs bots", "Race bot duos for the case's 5 clues and get out with them"],
 	["job", "The Glass Towers Job · Online", "Your party is the crew (up to 4) · crew bots fill empty seats"],
@@ -335,7 +336,9 @@ func _set_me(name: String) -> void:
 	_alerts_button.disabled = _username == ""
 	_party_button.disabled = _username == ""
 	_store_button.disabled = _username == ""
-	if _username != "" and PartyScreen.open_on_menu:   # "Play again" just formed a party
+	if _username != "" and NightShiftScreen.open_on_menu:   # FUT-001: back between Night Shift rounds
+		open_night_shift()
+	elif _username != "" and PartyScreen.open_on_menu:   # "Play again" just formed a party
 		PartyScreen.open_on_menu = false
 		open_party()
 	if _username != "":
@@ -494,6 +497,15 @@ func _open_alerts() -> void:
 		_close_page()
 		refresh_alerts())
 	screen.open_requested.connect(func(kind: String, it: Dictionary) -> void:
+		if kind == "night_shift_mutual":   # FUT-001: their card, where the normal Connect rules apply
+			var card := PlayerCard.new()
+			card.api = api
+			card.user_id = str(it.get("from", {}).get("user_id", ""))
+			_show_page(card)
+			card.closed.connect(func() -> void:
+				_close_page()
+				refresh_alerts())
+			return
 		var people := ConnectionsScreen.new()
 		people.api = api
 		people.tab = ConnectionsScreen.Tab.REQUESTS if kind == "connection_request" else ConnectionsScreen.Tab.CHATS
@@ -543,6 +555,24 @@ func _open_profile() -> void:
 	screen.account_deleted.connect(func() -> void:
 		_close_page()
 		_set_me("Offline"))
+
+
+## Night Shift (FUT-001): the screen polls for the session; each round it hands us the match to join.
+func open_night_shift() -> NightShiftScreen:
+	var screen := NightShiftScreen.new()
+	screen.api = api
+	_show_page(screen)
+	screen.closed.connect(_close_page)
+	screen.join.connect(func(m: Dictionary) -> void:
+		NetService.player_name = _username
+		var problem: String = await DevConnect.join(m)
+		if not problem.is_empty():
+			_error_label.text = problem
+			return
+		var LastCallScene := load("res://game/modes/last_call/last_call.gd")
+		LastCallScene.online_next = true
+		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
+	return screen
 
 
 ## Party + ready check (MM-004). When everyone is ready, every member's app starts matchmaking.
@@ -623,6 +653,7 @@ func play() -> void:
 		"online": _on_online_pressed()
 		"clue_hunt": _on_online_pressed(false, "clue_hunt")
 		"ranked": _on_online_pressed(false, "ranked")
+		"night_shift": open_night_shift()
 		"practice": get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn")
 		"training": get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
 		"job_bots": open_job_approach()

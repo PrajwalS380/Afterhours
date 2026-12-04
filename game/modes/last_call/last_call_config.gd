@@ -6,6 +6,9 @@ extends RefCounted
 ## The match runs 3:44 → 4:00 AM, when the grid fails for good.
 
 const DURATION := 960.0                 ## 16 minutes
+## Night Shift rounds (FUT-001, D-1078): 3:55 → 3:59 AM, 4 minutes at the end of the night.
+const NIGHT_SHIFT_START := 660.0
+const NIGHT_SHIFT_END := 900.0
 const START_CLOCK_MINUTES := 3 * 60 + 44 ## 3:44 AM
 
 const TEAM_SIZE := 2

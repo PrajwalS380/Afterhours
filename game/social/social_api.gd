@@ -661,6 +661,24 @@ func event_claim(event_id: String, id: String) -> Dictionary:
 	return await _rpc("event_claim", {"event_id": event_id, "id": id})
 
 
+# ---------------------------------------------------------------- Night Shift (FUT-001, Lead's night_shift.ts)
+
+func ns_find() -> Dictionary:
+	return await _rpc("ns_find")
+
+
+func ns_get() -> Dictionary:
+	return await _rpc("ns_get")
+
+
+func ns_pick(round: int, yes: bool) -> Dictionary:
+	return await _rpc("ns_pick", {"round": round, "yes": yes})
+
+
+func ns_leave() -> Dictionary:
+	return await _rpc("ns_leave")
+
+
 # ---------------------------------------------------------------- Night Pass (PRG-005, Lead's pass.ts)
 
 func pass_get() -> Dictionary:

@@ -296,6 +296,9 @@ msgstr ""
 msgid "Back to menu"
 msgstr "मेन्यू पर वापस"
 
+msgid "Back to the menu"
+msgstr ""
+
 msgid "Backend: %s — %s\nGame server: %s — %s"
 msgstr ""
 
@@ -1013,6 +1016,9 @@ msgstr ""
 msgid "Look test results"
 msgstr ""
 
+msgid "Looking for the night shift…"
+msgstr ""
+
 msgid "Looks fine — clear it"
 msgstr "ठीक लग रहा है — हटा दें"
 
@@ -1244,6 +1250,9 @@ msgstr ""
 msgid "Night Pass"
 msgstr ""
 
+msgid "Night Shift"
+msgstr ""
+
 msgid "No"
 msgstr "नहीं"
 
@@ -1363,6 +1372,9 @@ msgstr ""
 
 msgid "Only you can see this. It grows as you play fairly and people vouch for you."
 msgstr "इसे सिर्फ़ आप देख सकते हैं। ये ईमानदारी से खेलने और लोगों के वाउच करने से बढ़ता है।"
+
+msgid "Only you see this. They only find out if they pick you too."
+msgstr ""
 
 msgid "Open"
 msgstr "खोलें"
@@ -1485,6 +1497,9 @@ msgid "Play LAST CALL vs bots"
 msgstr "बॉट्स के ख़िलाफ़ LAST CALL खेलें"
 
 msgid "Play LAST CALL with your own group. Room matches don't change your rank and give less XP."
+msgstr ""
+
+msgid "Play again with them?"
 msgstr ""
 
 msgid "Play fair, be 18 or older, and keep one account. We can close accounts that break the rules."
@@ -1625,6 +1640,15 @@ msgstr ""
 msgid "Room codes have 6 letters and numbers."
 msgstr ""
 
+msgid "Round %d of %d is about to start…"
+msgstr ""
+
+msgid "Round %d of %d · your partner: %s"
+msgstr ""
+
+msgid "Round %d · %s"
+msgstr ""
+
 msgid "Rules"
 msgstr ""
 
@@ -1701,6 +1725,9 @@ msgid "Share my number"
 msgstr "मेरा नंबर शेयर करें"
 
 msgid "Shipping manifest, painted on the container door"
+msgstr ""
+
+msgid "Short rounds at the end of the night, with a new partner every round. After each round, "
 msgstr ""
 
 msgid "Show more"
@@ -1872,6 +1899,9 @@ msgid "Thanks — our team will review your report."
 msgstr "धन्यवाद — हमारी टीम आपकी रिपोर्ट देखेगी।"
 
 msgid "That name isn't allowed. Pick another one."
+msgstr ""
+
+msgid "That's the end of the shift. Thanks for playing!"
 msgstr ""
 
 msgid "The Glass Towers bank vault. Four bags of cash, a drill, guards, and the police on their way."
@@ -2114,6 +2144,9 @@ msgstr "खिलाड़ियों का इंतज़ार: %d / %d\n%d
 msgid "Waiting for the match report…"
 msgstr "मैच रिपोर्ट का इंतज़ार…"
 
+msgid "Waiting for the night shift… %d here"
+msgstr ""
+
 msgid "Waiting for the room owner to start…"
 msgstr ""
 
@@ -2216,11 +2249,17 @@ msgstr "हाँ"
 msgid "Yes, do it now"
 msgstr ""
 
+msgid "You and %s both picked each other in Night Shift. Want to connect?"
+msgstr ""
+
 msgid "You and %s both plan to meet. Stay safe, and leave any time you feel uncomfortable."
 msgstr "आप और %s दोनों मिलने का प्लान बना रहे हैं। सुरक्षित रहें, और असहज लगे तो कभी भी चले जाएँ।"
 
 msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
+
+msgid "You both picked each other"
+msgstr ""
 
 msgid "You both planned to meet"
 msgstr "आप दोनों ने मिलने का प्लान बनाया"
@@ -2280,6 +2319,9 @@ msgid "You: #%d · %s · %d RP"
 msgstr ""
 
 msgid "You: %s · %s: %s"
+msgstr ""
+
+msgid "Your Night Shift is over."
 msgstr ""
 
 msgid "Your age"
@@ -2433,6 +2475,9 @@ msgid "trial job done: keep them?"
 msgstr ""
 
 msgid "waiting for the trial job"
+msgstr ""
+
+msgid "you'll find a suggestion in Alerts"
 msgstr ""
 
 msgid "yours"

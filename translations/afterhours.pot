@@ -391,6 +391,10 @@ msgstr ""
 msgid "Back to menu"
 msgstr ""
 
+#: game/ui/social/night_shift_screen.gd
+msgid "Back to the menu"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Backend: %s — %s\nGame server: %s — %s"
 msgstr ""
@@ -1347,6 +1351,10 @@ msgstr ""
 msgid "Look test results"
 msgstr ""
 
+#: game/ui/social/night_shift_screen.gd
+msgid "Looking for the night shift…"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Looks fine — clear it"
 msgstr ""
@@ -1655,6 +1663,10 @@ msgstr ""
 msgid "Night Pass"
 msgstr ""
 
+#: game/ui/social/night_shift_screen.gd
+msgid "Night Shift"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "No"
 msgstr ""
@@ -1813,6 +1825,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Only you can see this. It grows as you play fairly and people vouch for you."
+msgstr ""
+
+#: game/ui/social/night_shift_screen.gd
+msgid "Only you see this. They only find out if they pick you too."
 msgstr ""
 
 #: game/ui/social/dates_screen.gd game/ui/social/notifications_screen.gd
@@ -1977,6 +1993,10 @@ msgstr ""
 
 #: game/ui/social/private_room_screen.gd
 msgid "Play LAST CALL with your own group. Room matches don't change your rank and give less XP."
+msgstr ""
+
+#: game/ui/social/night_shift_screen.gd
+msgid "Play again with them?"
 msgstr ""
 
 #: game/data/legal_texts.gd
@@ -2163,6 +2183,18 @@ msgstr ""
 msgid "Room codes have 6 letters and numbers."
 msgstr ""
 
+#: game/ui/social/night_shift_screen.gd
+msgid "Round %d of %d is about to start…"
+msgstr ""
+
+#: game/ui/social/night_shift_screen.gd
+msgid "Round %d of %d · your partner: %s"
+msgstr ""
+
+#: game/ui/social/night_shift_screen.gd
+msgid "Round %d · %s"
+msgstr ""
+
 #: game/ui/social/private_room_screen.gd
 msgid "Rules"
 msgstr ""
@@ -2265,6 +2297,10 @@ msgstr ""
 
 #: game/tutorial/ledger_decode.gd
 msgid "Shipping manifest, painted on the container door"
+msgstr ""
+
+#: game/ui/social/night_shift_screen.gd
+msgid "Short rounds at the end of the night, with a new partner every round. After each round, "
 msgstr ""
 
 #: game/ui/social/discovery_screen.gd
@@ -2493,6 +2529,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "That name isn't allowed. Pick another one."
+msgstr ""
+
+#: game/ui/social/night_shift_screen.gd
+msgid "That's the end of the shift. Thanks for playing!"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -2815,6 +2855,10 @@ msgstr ""
 msgid "Waiting for the match report…"
 msgstr ""
 
+#: game/ui/social/night_shift_screen.gd
+msgid "Waiting for the night shift… %d here"
+msgstr ""
+
 #: game/ui/social/private_room_screen.gd
 msgid "Waiting for the room owner to start…"
 msgstr ""
@@ -2951,12 +2995,20 @@ msgstr ""
 msgid "Yes, do it now"
 msgstr ""
 
+#: game/ui/social/notifications_screen.gd
+msgid "You and %s both picked each other in Night Shift. Want to connect?"
+msgstr ""
+
 #: game/ui/social/meet_checklist.gd
 msgid "You and %s both plan to meet. Stay safe, and leave any time you feel uncomfortable."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "You asked for Level %d — waiting for %s."
+msgstr ""
+
+#: game/ui/social/night_shift_screen.gd
+msgid "You both picked each other"
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
@@ -3037,6 +3089,10 @@ msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd game/ui/social/dates_screen.gd
 msgid "You: %s · %s: %s"
+msgstr ""
+
+#: game/ui/social/night_shift_screen.gd
+msgid "Your Night Shift is over."
 msgstr ""
 
 #: game/ui/social/age_gate.gd
@@ -3143,7 +3199,7 @@ msgstr ""
 msgid "\"Pay me and I'll give you coins or a ranked account.\" — coins can't be traded, and this gets accounts banned."
 msgstr ""
 
-#: game/ui/social/match_history_screen.gd
+#: game/ui/social/match_history_screen.gd game/ui/social/night_shift_screen.gd
 msgid "a bot partner"
 msgstr ""
 
@@ -3241,6 +3297,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "waiting for the trial job"
+msgstr ""
+
+#: game/ui/social/night_shift_screen.gd
+msgid "you'll find a suggestion in Alerts"
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd
