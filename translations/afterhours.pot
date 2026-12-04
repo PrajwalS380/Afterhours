@@ -851,6 +851,18 @@ msgstr ""
 msgid "GLASS TOWERS BANK"
 msgstr ""
 
+#: game/scenes/dates/rooftop_date.gd
+msgid "Gentle interactions are on for you. They start only if %s switches them on too."
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Gentle: off"
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Gentle: on"
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "Get the clue out and log it as evidence."
 msgstr ""

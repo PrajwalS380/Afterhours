@@ -13,6 +13,9 @@ const HALF := Vector2(9.0, 7.0)          ## the walkable roof (matches the serve
 const SEND_EVERY := 0.33                 ## s between position updates
 const EMOTE_S := 2.5
 const EMOTES := {"wave": "Wave", "laugh": "Laugh", "shrug": "Shrug"}
+## Gentle paired emotes (DATE-007, D-1065): only while both have "Gentle interactions" on; never sexual.
+const GENTLE := {"hold_hands": "Hold hands", "lean": "Lean on them", "high_five": "High five"}
+const HOLD_REACH_M := 1.8                ## hands let go when you're further apart than this
 const PHOTO_POSES := {"": "Natural", "peace": "Peace", "wave": "Wave", "laugh": "Laugh"}
 const HIDE_BUTTONS := ["fire", "fire_left", "ads", "reload", "swap", "crouch", "prone", "bandage", "medkit",
 	"adrenaline", "frag", "smoke", "flash", "interact", "ping", "chat"]
@@ -123,6 +126,7 @@ func _process(dt: float) -> void:
 			s.set_meta("taken_by", true)
 		elif s.has_meta("taken_by"):
 			s.remove_meta("taken_by")
+	_gentle_tick()
 	if _emote_left > 0.0 and not photo_mode:
 		_emote_left -= dt
 		if _emote_left <= 0.0:
@@ -172,6 +176,8 @@ func apply_room(r: Dictionary) -> void:
 		challenges.show_room(room)
 		if challenges.running() and not challenges.visible and not photo_mode:
 			toggle_challenges(true)          # my partner started one: show it
+	if not gentle_on() and GENTLE.has(player.emote):
+		player.emote = ""                   # either of you switched off: it stops at once (AC2)
 	var lc: Dictionary = room.get("let_close", {})
 	player.keep_out_of.clear()
 	if lc.get("them", false) != true:
@@ -210,6 +216,56 @@ func toggle_space() -> void:
 		apply_room(r.data)
 	else:
 		_status.text = str(r.error)
+
+
+# ---------------------------------------------------------------- gentle interactions (DATE-007)
+
+## My switch (the server never tells me theirs on its own: no pressure).
+func gentle_mine() -> bool:
+	return room.get("gentle", {}).get("me", false) == true
+
+
+## Both switched on.
+func gentle_on() -> bool:
+	return room.get("gentle", {}).get("on", false) == true
+
+
+func toggle_gentle() -> void:
+	var r: Dictionary = await api.date_room_gentle(date_id(), not gentle_mine())
+	if not is_inside_tree():
+		return
+	if r.ok:
+		apply_room(r.data)
+		if gentle_mine() and not gentle_on():
+			_status.text = UiKit.t("Gentle interactions are on for you. They start only if %s switches them on too.") % who()
+	else:
+		_status.text = str(r.error)
+
+
+func gentle_emote(id: String) -> void:
+	if not GENTLE.has(id) or not gentle_on():
+		return
+	if id == "lean" and not player.seated:
+		return
+	if player.emote == id and id != "high_five":
+		player.emote = ""                  # tap again to let go
+		return
+	player.emote = id
+	_emote_left = EMOTE_S if id == "high_five" else 0.0
+	_since_send = send_every               # tell the server now
+
+
+## Keeps the paired poses pointing at each other, and lets go when it no longer makes sense.
+func _gentle_tick() -> void:
+	var rel := partner.global_position - player.global_position
+	if player.human:
+		player.human.reach_side = 1.0 if rel.dot(player.global_basis.x) >= 0.0 else -1.0
+	if partner.human:
+		partner.human.reach_side = 1.0 if (-rel).dot(partner.global_basis.x) >= 0.0 else -1.0
+	if player.emote == "hold_hands" and (not partner.visible or Vector2(rel.x, rel.z).length() > HOLD_REACH_M):
+		player.emote = ""
+	if player.emote == "lean" and not player.seated:
+		player.emote = ""
 
 
 func near_free_seat() -> bool:
@@ -285,6 +341,10 @@ func _build_ui() -> void:
 		var b := UiKit.button(EMOTES[e], 17, func() -> void: emote(e))
 		b.custom_minimum_size = Vector2(156, 48)
 		side.add_child(b)
+	var gentle := UiKit.button("Gentle: off", 15, func() -> void: await toggle_gentle())
+	gentle.name = "Gentle"
+	gentle.custom_minimum_size = Vector2(156, 48)
+	side.add_child(gentle)
 	var space := UiKit.button("Let them come close", 14, func() -> void: await toggle_space())
 	space.name = "Space"
 	space.custom_minimum_size = Vector2(156, 48)
@@ -303,6 +363,19 @@ func _build_ui() -> void:
 	chat.custom_minimum_size = Vector2(156, 48)
 	side.add_child(chat)
 	_layer.add_child(side)
+	var row := HBoxContainer.new()        # DATE-007: shown only while both have Gentle on
+	row.name = "GentleRow"
+	row.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	row.position = Vector2(-700, 410)
+	row.add_theme_constant_override("separation", 8)
+	for id in GENTLE:
+		var gid: String = id
+		var gb := UiKit.button(GENTLE[gid], 16, func() -> void: gentle_emote(gid))
+		gb.name = gid
+		gb.custom_minimum_size = Vector2(156, 48)
+		row.add_child(gb)
+	row.visible = false
+	_layer.add_child(row)
 	_card_panel = PanelContainer.new()
 	_card_panel.name = "CardPanel"
 	_card_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -332,6 +405,15 @@ func _build_ui() -> void:
 
 
 func _update_buttons() -> void:
+	var g := _layer.find_child("Gentle", true, false) as Button
+	if g:
+		g.text = UiKit.t("Gentle: on") if gentle_mine() else UiKit.t("Gentle: off")
+	var row := _layer.find_child("GentleRow", true, false) as Control
+	if row:
+		row.visible = gentle_on() and not photo_mode
+		var lean := row.find_child("lean", true, false) as Button
+		if lean:
+			lean.disabled = not player.seated
 	var sit := _layer.find_child("Sit", true, false) as Button
 	if sit:
 		sit.text = UiKit.t("Stand up") if player.seated else UiKit.t("Sit")

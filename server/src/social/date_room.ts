@@ -11,6 +11,7 @@
 //   date_room_photo  {date_id, filter, cam: {x, y, z, yaw, pitch}} → room   DATE-008: take a photo of us both;
 //                                                               the other person is asked to keep it
 //   date_room_photo_answer {date_id, id, keep} → room          the other person: keep (→ both Memory Books) or not
+//   date_room_gentle {date_id, on}       → room              DATE-007: my "Gentle interactions" switch (off by default)
 //   room = {date_id, state: "waiting" | "live" | "ended", present: {me, them}, turn: "me" | "them",
 //           card: {id, deck, type, text, options?}, round, answers: {me, them} | null, ended_reason?}
 //
@@ -34,7 +35,9 @@ function socSpotHalf(spot: any): number[] {
   return SPOT_HALF[String(spot || "rooftop")] || SPOT_HALF.rooftop;
 }
 const ROOF_POSES = ["stand", "sit"];
-const ROOF_EMOTES = ["", "wave", "laugh", "shrug", "peace"];
+const ROOF_EMOTES = ["", "wave", "laugh", "shrug", "peace", "hold_hands", "lean", "high_five"];
+// DATE-007 (D-1065): gentle paired emotes play only while BOTH people have "Gentle interactions" switched on.
+const GENTLE_EMOTES = ["hold_hands", "lean", "high_five"];
 const ROOF_MOVE_MIN_MS = 250;
 const ROOF_FRESH_MS = 5 * 1000;
 const PERSONAL_SPACE_M = 1.0;
@@ -114,6 +117,11 @@ function socRoomView(nk: nkruntime.Nakama, d: { [key: string]: any }, me: string
   }
   if (r.photo_result && r.photo_result.by === me && now - Number(r.photo_result.at || 0) < PHOTO_WAIT_MS) {
     out.photo_result = { id: r.photo_result.id, kept: r.photo_result.kept === true };
+  }
+  const gentle = r.gentle || {};
+  out.gentle = { me: gentle[me] === true, on: gentle[me] === true && gentle[other] === true };   // their switch alone stays private
+  if (out.them_at && GENTLE_EMOTES.indexOf(out.them_at.emote) >= 0 && !out.gentle.on) {
+    out.them_at.emote = "";
   }
   const close = r.close || {};
   out.let_close = { me: close[me] === true, them: close[other] === true };   // false = boundary on (the default)
@@ -333,6 +341,27 @@ function rpcDateRoomPhotoAnswer(ctx: nkruntime.Context, logger: nkruntime.Logger
   return JSON.stringify(view);
 }
 
+// DATE-007: my "Gentle interactions" switch. Off by default. Switching off stops any gentle emote at once, for both.
+function rpcDateRoomGentle(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socMe(ctx, nk);
+  socRequireReady(nk, me);
+  const d = socRoomDate(nk, me, payload);
+  const on = parseJson(payload).on === true;
+  return JSON.stringify(socRoomEdit(nk, d, me, function (v) {
+    v.room.gentle = v.room.gentle || {};
+    v.room.gentle[me] = on && v.status !== "ended";
+    if (!on) {
+      const at = v.room.at || {};
+      for (const id in at) {
+        if (at[id] && GENTLE_EMOTES.indexOf(at[id].emote) >= 0) {
+          at[id].emote = "";
+        }
+      }
+    }
+    return "";
+  }));
+}
+
 // HUB-004 AC3: let my date come inside my personal space (off by default; either can turn it back on any time).
 function rpcDateRoomSpace(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);
@@ -366,6 +395,10 @@ function rpcDateRoomMove(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
     v.room.at = v.room.at || {};
     const other = v.a === me ? v.b : v.a;
     const theirs = v.room.at[other];
+    const g = v.room.gentle || {};
+    if (GENTLE_EMOTES.indexOf(spot.emote) >= 0 && !(g[me] === true && g[other] === true)) {
+      spot.emote = "";                   // not unless both said yes
+    }
     if (theirs && now - Number(theirs.t || 0) < ROOF_FRESH_MS && (v.room.close || {})[other] !== true) {
       socKeepSpace(spot, theirs, half);
     }

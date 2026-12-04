@@ -641,6 +641,15 @@ msgstr ""
 msgid "GLASS TOWERS BANK"
 msgstr ""
 
+msgid "Gentle interactions are on for you. They start only if %s switches them on too."
+msgstr ""
+
+msgid "Gentle: off"
+msgstr ""
+
+msgid "Gentle: on"
+msgstr ""
+
 msgid "Get the clue out and log it as evidence."
 msgstr ""
 

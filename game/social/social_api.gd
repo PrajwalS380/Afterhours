@@ -228,6 +228,11 @@ func date_challenge_quit(date_id: String) -> Dictionary:
 	return await _rpc("date_challenge_quit", {"date_id": date_id})
 
 
+## Gentle interactions (DATE-007): my switch. Paired emotes play only while both people have it on.
+func date_room_gentle(date_id: String, on: bool) -> Dictionary:
+	return await _rpc("date_room_gentle", {"date_id": date_id, "on": on})
+
+
 func date_prompts(date_id: String) -> Dictionary:
 	return await _rpc("date_prompts", {"date_id": date_id})
 

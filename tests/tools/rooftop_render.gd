@@ -47,6 +47,19 @@ func _ready() -> void:
 		p.seated = true
 		people.append(p)
 	people[1].emote = "laugh"
+	if args.has("hold"):   # DATE-007: standing 1 m apart, holding hands, looking at the view
+		var fwd0: Vector3 = -(seats[0] as Node3D).global_basis.z
+		var side0 := fwd0.cross(Vector3.UP).normalized()
+		var base: Vector3 = (seats[0].global_position + seats[1].global_position) * 0.5 + fwd0 * 1.2
+		for i in 2:
+			people[i].seated = false
+			people[i].global_position = base + side0 * (0.5 if i == 0 else -0.5)
+			people[i].emote = "hold_hands"
+		for i in 30:
+			await get_tree().process_frame
+		for i in 2:
+			var other := people[1 - i]
+			people[i].human.reach_side = 1.0 if (other.global_position - people[i].global_position).dot(people[i].global_basis.x) >= 0.0 else -1.0
 	var cam := Camera3D.new()
 	cam.fov = 62.0
 	cam.far = 600.0
@@ -70,6 +83,6 @@ func _ready() -> void:
 		for i in 20:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(out.path_join("%s_%s_%s.png" % [spot, tier, view[0]]))
+		get_viewport().get_texture().get_image().save_png(out.path_join("%s_%s_%s%s.png" % [spot, tier, view[0], "_hold" if args.has("hold") else ""]))
 		print("RENDER ", spot, " ", view[0])
 	get_tree().quit()

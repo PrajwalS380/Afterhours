@@ -321,6 +321,39 @@ test("lights out never starts already solved", () => {
   }
 });
 
+test("DATE-007 gentle interactions: only when both switched on, off stops them at once, partner's switch stays private", () => {
+  const DG = "12121212-3434-5656-7878-909090909090";
+  nk.storageWrite([{ collection: "dates", key: DG, userId: SYS, value: { id: DG, a: A, b: B, spot: "rooftop", at: sandbox.__now, status: "scheduled" } }]);
+  const move = (uid, body) => call("date_room_move", uid, Object.assign({ date_id: DG }, body));
+  const gentle = (uid, on) => call("date_room_gentle", uid, { date_id: DG, on });
+  later(300);
+  move(A, { x: 0, z: 0, emote: "hold_hands" });
+  later(300);
+  let r = move(B, { x: 1.0, z: 0 });
+  assert.strictEqual(r.them_at.emote, "", "off by default: not stored");
+  assert.deepStrictEqual(r.gentle, { me: false, on: false });
+  r = gentle(A, true);
+  assert.deepStrictEqual(r.gentle, { me: true, on: false }, "one switch alone does nothing");
+  assert.deepStrictEqual(call("date_room_get", B, { date_id: DG }).gentle, { me: false, on: false }, "B isn't told A switched on (no pressure)");
+  later(300);
+  move(A, { x: 0, z: 0, emote: "hold_hands" });
+  assert.strictEqual(call("date_room_get", B, { date_id: DG }).them_at.emote, "", "still needs both");
+  gentle(B, true);
+  later(300);
+  move(A, { x: 0, z: 0, emote: "hold_hands" });
+  r = call("date_room_get", B, { date_id: DG });
+  assert.deepStrictEqual([r.gentle.on, r.them_at.emote], [true, "hold_hands"], "both on: it plays");
+  later(300);
+  move(B, { x: 1.0, z: 0, emote: "hold_hands" });
+  gentle(B, false);
+  r = call("date_room_get", A, { date_id: DG });
+  assert.deepStrictEqual([r.gentle.on, r.them_at.emote], [false, ""], "B switched off: stops at once");
+  assert.strictEqual(call("date_room_get", B, { date_id: DG }).them_at.emote, "", "A's hold stops too");
+  later(300);
+  assert.strictEqual(move(A, { x: 0, z: 0, emote: "wave" }).them_at.emote, "", "ordinary emotes are unaffected");
+  assert.strictEqual(call("date_room_get", B, { date_id: DG }).them_at.emote, "wave");
+});
+
 test("a block closes the room", () => {
   const D3 = "33333333-4444-5555-6666-777777777777";
   nk.storageWrite([{ collection: "dates", key: D3, userId: SYS, value: { id: D3, a: A, b: B, spot: "rooftop", at: sandbox.__now, status: "scheduled" } }]);

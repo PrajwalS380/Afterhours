@@ -42,6 +42,7 @@ var pose: Pose = Pose.STAND
 var armed := false
 var emote := ""                           ## "wave", "laugh", "shrug", "peace" (DATE-002/008, Afterparty); "" = none
 var aim_pitch := 0.0
+var reach_side := 1.0                     ## where my partner is for paired emotes (DATE-007): 1 = my right, −1 = left
 var sprinting := false
 var animate := true                       ## false = frozen (far away, not worth animating)
 
@@ -236,6 +237,9 @@ func _pose(delta: float) -> void:
 	var arm_aim := armed and pose != Pose.DOWNED
 	t.hips_y = 0.95
 	t.hips_x = 0.0
+	t.arm_out_l = 0.0                          # arms out to the side (DATE-007); − is outward for the left arm
+	t.arm_out_r = 0.0
+	t.torso_roll = 0.0
 	t.hips_yaw = s * 0.08 * move
 	t.torso_x = -0.08 * move
 	t.torso_yaw = -s * 0.12 * move
@@ -310,6 +314,28 @@ func _pose(delta: float) -> void:
 		"peace":                               # photo pose (DATE-008): hand up by the face
 			t.shoulder_r = 1.25
 			t.elbow_r = 2.1
+		# Gentle paired emotes (DATE-007, D-1065): only ever shown when both people switched them on.
+		"hold_hands":                          # the arm on my partner's side reaches out and a little forward
+			if reach_side > 0.0:
+				t.arm_out_r = 0.5
+				t.shoulder_r = 0.18
+				t.elbow_r = 0.1
+			else:
+				t.arm_out_l = -0.5
+				t.shoulder_l = 0.18
+				t.elbow_l = 0.1
+		"lean":                                # lean towards my partner (sitting side by side)
+			t.torso_roll = -0.2 * reach_side
+			t.torso_x += 0.05
+		"high_five":                           # hand up towards my partner
+			if reach_side > 0.0:
+				t.shoulder_r = 2.5
+				t.arm_out_r = 0.35
+				t.elbow_r = 0.25
+			else:
+				t.shoulder_l = 2.5
+				t.arm_out_l = -0.35
+				t.elbow_l = 0.25
 	if arm_aim and emote == "":
 		var lean: float = t.hips_x + t.torso_x
 		var up := clampf(aim_pitch, -1.2, 1.2) - lean   # keep the gun on the aim whatever the body does
@@ -330,10 +356,11 @@ func _pose(delta: float) -> void:
 		_cur[key] = lerpf(_cur.get(key, t[key]), t[key], k)
 	_skel.set_bone_pose_position(_bone.hips, Vector3(0, _cur.hips_y, 0))
 	_skel.set_bone_pose_rotation(_bone.hips, Quaternion.from_euler(Vector3(_cur.hips_x, _cur.hips_yaw, 0)))
-	_skel.set_bone_pose_rotation(_bone.torso, Quaternion.from_euler(Vector3(_cur.torso_x, _cur.torso_yaw, 0)))
+	_skel.set_bone_pose_rotation(_bone.torso, Quaternion.from_euler(Vector3(_cur.torso_x, _cur.torso_yaw, _cur.torso_roll)))
 	_skel.set_bone_pose_rotation(_bone.head, Quaternion.from_euler(Vector3(_cur.head_x, _cur.head_yaw, 0)))
 	for j in LIMB_JOINTS:
-		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], 0, 0)))
+		var out: float = _cur.arm_out_l if j == "shoulder_l" else _cur.arm_out_r if j == "shoulder_r" else 0.0
+		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], 0, out)))
 	_skel.set_bone_pose_rotation(_bone.gun, Quaternion.from_euler(Vector3(_cur.gun_x, 0, 0)))
 
 
