@@ -13,6 +13,7 @@ var heist: HeistRules                    ## a mirror for the HUD (HeistScene.sta
 var kinds: Array = []                    ## seat → "crew" | "guard" | "police"
 var props := {}
 var with_nav := false                    ## tests: a bot plays the phone and needs the navigation mesh
+var intel := {}                          ## the crew's scouting (D-1092): {guards: {i: [rooms]}, keycards: [..], blueprints}
 var _lit: Array = []
 
 
@@ -79,6 +80,8 @@ func _on_join(ev: Dictionary) -> void:
 			heist.crew.append(bodies[i])
 	heist.police_after = maxf(1.0, float(ev.get("police_after", HeistConfig.POLICE_PEAK_S)))
 	heist.running = true
+	heist.smart_ok = ev.get("smart_ok", true) == true
+	intel = clean_intel(ev.get("intel"), h)
 	apply_heist_state(ev)
 	_render_tick = float(ev.get("tick", 0))
 	joined_ok = true
@@ -123,6 +126,30 @@ func apply_heist_state(ev: Dictionary) -> void:
 		# Same slow as the server, so prediction doesn't fight the server's position (T-19).
 		me.carry_slow = HeistConfig.BAG_SLOW if r.carrying.has(me) else 0.0
 	heist_changed.emit()
+
+
+## The join's intel, checked: guard rounds of real rooms only, known keycards, the blueprints flag.
+static func clean_intel(raw, h: HeistLayout) -> Dictionary:
+	var out := {"guards": {}, "keycards": [], "blueprints": false}
+	if not raw is Dictionary:
+		return out
+	var rounds = raw.get("guards", {})
+	if rounds is Dictionary:
+		for k in rounds:
+			var steps = rounds[k]
+			if not (k is int or k is float) or not steps is Array or steps.is_empty() or steps.size() > 64 or out.guards.size() >= 8:
+				continue
+			var clean: Array[int] = []
+			for r in steps:
+				if (r is int or r is float) and int(r) >= 0 and int(r) < h.rooms.size():
+					clean.append(int(r))
+			if clean.size() == steps.size():
+				out.guards[int(k)] = clean
+	for c in (raw.get("keycards", []) if raw.get("keycards") is Array else []):
+		if str(c) in ["vault", "staff"] and not out.keycards.has(str(c)):
+			out.keycards.append(str(c))
+	out.blueprints = raw.get("blueprints", false) == true
+	return out
 
 
 func _body_at(s) -> PlayerBody:

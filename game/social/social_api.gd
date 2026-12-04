@@ -422,6 +422,31 @@ func heist_targets(world_id: String) -> Dictionary:
 	return await _rpc("heist_targets", {"world_id": world_id})
 
 
+## The crew's scouting and plan board on a target (D-1092): nights, findings, which plans are open, the chosen one.
+func heist_scout_board(world_id: String, target: String) -> Dictionary:
+	return await _rpc("heist_scout_board", {"world_id": world_id, "target": target})
+
+
+## Starts a scouting run tonight: {token, layout (no twists), night, nights_used}.
+func heist_scout_start(world_id: String, target: String) -> Dictionary:
+	return await _rpc("heist_scout_start", {"world_id": world_id, "target": target})
+
+
+## Ends a scouting run with what was photographed; returns the board.
+func heist_scout_finish(world_id: String, target: String, token: String, found: Dictionary, caught: bool) -> Dictionary:
+	return await _rpc("heist_scout_finish", {"world_id": world_id, "target": target, "token": token, "found": found, "caught": caught})
+
+
+## Pays a worker (a fixed price shown first) to leave a staff uniform: the smart plan opens. Returns the board.
+func heist_scout_bribe(world_id: String, target: String) -> Dictionary:
+	return await _rpc("heist_scout_bribe", {"world_id": world_id, "target": target})
+
+
+## The crew's plan for the job (only an open one). Returns the board.
+func heist_plan_set(world_id: String, target: String, plan: String) -> Dictionary:
+	return await _rpc("heist_plan_set", {"world_id": world_id, "target": target, "plan": plan})
+
+
 ## Books a game server for your crew's heist on a target: {match: {...}} or {queued: true} (D-1091).
 func heist_play(world_id: String, target: String) -> Dictionary:
 	return await _rpc("heist_play", {"world_id": world_id, "target": target})

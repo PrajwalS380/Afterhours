@@ -68,6 +68,9 @@ msgstr ""
 msgid "%d min"
 msgstr ""
 
+msgid "%d more guard rounds"
+msgstr ""
+
 msgid "%d of %d clues"
 msgstr ""
 
@@ -134,7 +137,13 @@ msgstr ""
 msgid "%s · level %d · %s"
 msgstr ""
 
+msgid "%s · needs %s"
+msgstr ""
+
 msgid "%s · nothing got out tonight · %s"
+msgstr ""
+
+msgid "%s · ready"
 msgstr ""
 
 msgid "%s · secured by %s"
@@ -170,10 +179,16 @@ msgstr ""
 msgid "1 here"
 msgstr ""
 
+msgid "1 more guard round"
+msgstr ""
+
 msgid "3:17 AM. A ledger, a container, a boat at dawn. Meera was there."
 msgstr ""
 
 msgid "3:50. The power dies, block by block."
+msgstr ""
+
+msgid "A bribed worker leaves you a staff uniform."
 msgstr ""
 
 msgid "A camera caught you!"
@@ -204,6 +219,9 @@ msgid "A whistle. Hide behind the cart!"
 msgstr ""
 
 msgid "A woman by the bollard, hood up, a cut over one eyebrow."
+msgstr ""
+
+msgid "A worker will leave a staff uniform for your crew."
 msgstr ""
 
 msgid "AFTERHOURS"
@@ -267,6 +285,18 @@ msgid "Aim at the deal and hold to photograph it"
 msgstr ""
 
 msgid "Alarm silent"
+msgstr ""
+
+msgid "Alarm test"
+msgstr ""
+
+msgid "Alarm tested. Get out before the police come."
+msgstr ""
+
+msgid "Alarm tested. The target is on alert, but your crew knows how fast the police come."
+msgstr ""
+
+msgid "Alarm tested: police answer in %d:%02d"
 msgstr ""
 
 msgid "Alerts"
@@ -392,6 +422,21 @@ msgstr ""
 msgid "Blocked. You won't see each other."
 msgstr ""
 
+msgid "Blueprints photographed."
+msgstr ""
+
+msgid "Blueprints: no"
+msgstr ""
+
+msgid "Blueprints: not yet (in the security office)"
+msgstr ""
+
+msgid "Blueprints: photographed"
+msgstr ""
+
+msgid "Blueprints: yes"
+msgstr ""
+
 msgid "Boarding %d s"
 msgstr ""
 
@@ -415,6 +460,9 @@ msgstr ""
 
 msgid "Bought! It's yours to keep."
 msgstr "खरीद लिया! अब ये हमेशा आपका है।"
+
+msgid "Bribe a worker (%d money): a staff uniform is left for your crew"
+msgstr ""
 
 msgid "Bring them back to the owner"
 msgstr ""
@@ -467,7 +515,19 @@ msgstr ""
 msgid "Calling %s back… %.1f s"
 msgstr "%s को वापस बुला रहे हैं… %.1f s"
 
+msgid "Camera cycle logged."
+msgstr ""
+
 msgid "Camera feed looped from the security office."
+msgstr ""
+
+msgid "Cameras %d/%d"
+msgstr ""
+
+msgid "Cameras logged: %d"
+msgstr ""
+
+msgid "Cameras logged: %d of %d"
 msgstr ""
 
 msgid "Cameras: live"
@@ -518,8 +578,14 @@ msgstr ""
 msgid "Chemistry %d%% · %d matches · %d extractions together"
 msgstr "केमिस्ट्री %d%% · %d मैच · %d बार साथ निकले"
 
+msgid "Choose"
+msgstr ""
+
 msgid "Choose a mode"
 msgstr "मोड चुनें"
+
+msgid "Chosen"
+msgstr ""
 
 msgid "Claim"
 msgstr "लें"
@@ -720,6 +786,9 @@ msgid "Dates"
 msgstr "डेट"
 
 msgid "Dawn"
+msgstr ""
+
+msgid "Dawn is coming. Scouting is over for tonight."
 msgstr ""
 
 msgid "Dawn · Night %d report"
@@ -986,6 +1055,24 @@ msgstr ""
 msgid "Grab the jacket"
 msgstr ""
 
+msgid "Guard %d: %s"
+msgstr ""
+
+msgid "Guard %d: %s → %s in %d s"
+msgstr ""
+
+msgid "Guard round logged."
+msgstr ""
+
+msgid "Guard rounds logged: %d"
+msgstr ""
+
+msgid "Guard rounds logged: %d of %d"
+msgstr ""
+
+msgid "Guards %d/%d"
+msgstr ""
+
 msgid "HIT"
 msgstr ""
 
@@ -1187,7 +1274,22 @@ msgstr ""
 msgid "Key: yes"
 msgstr ""
 
+msgid "Keycard photographed."
+msgstr ""
+
 msgid "Keycard vault"
+msgstr ""
+
+msgid "Keycards %d"
+msgstr ""
+
+msgid "Keycards photographed: %d"
+msgstr ""
+
+msgid "Keycards photographed: %s"
+msgstr ""
+
+msgid "Keycards photographed: none yet"
 msgstr ""
 
 msgid "LAST CALL. The siren is going."
@@ -1251,6 +1353,15 @@ msgid "Lock %d of %d: %s"
 msgstr ""
 
 msgid "Locked"
+msgstr ""
+
+msgid "Locker: found"
+msgstr ""
+
+msgid "Locker: no"
+msgstr ""
+
+msgid "Log this guard's round"
 msgstr ""
 
 msgid "Logged as evidence"
@@ -1787,7 +1898,25 @@ msgstr ""
 msgid "Photograph a deal"
 msgstr ""
 
+msgid "Photograph the blueprints"
+msgstr ""
+
+msgid "Photograph the staff keycard"
+msgstr ""
+
+msgid "Photograph the staff uniform locker"
+msgstr ""
+
+msgid "Photograph the vault keycard"
+msgstr ""
+
+msgid "Photograph this camera's cycle"
+msgstr ""
+
 msgid "Photographed for the front page"
+msgstr ""
+
+msgid "Photographing… %d%%"
 msgstr ""
 
 msgid "Pick one answer in every row first."
@@ -1881,6 +2010,12 @@ msgid "Practice run: nothing is paid. The real Last Run pays at 3:00 on the city
 msgstr ""
 
 msgid "Practice run: pay %d is only added when contracts run online."
+msgstr ""
+
+msgid "Practice scouting"
+msgstr ""
+
+msgid "Practice scouting: nothing is kept."
 msgstr ""
 
 msgid "Practice with bot crew mates: nothing is paid."
@@ -2063,6 +2198,9 @@ msgstr ""
 msgid "Saved to your Memory Book."
 msgstr ""
 
+msgid "Saved to your crew's plan board."
+msgstr ""
+
 msgid "Saved."
 msgstr "सेव हो गया।"
 
@@ -2070,6 +2208,24 @@ msgid "Say hi to %s. Be kind — and never share money, OTPs or passwords."
 msgstr "%s को हाय बोलें। अच्छे से बात करें — और कभी पैसे, OTP या पासवर्ड शेयर न करें।"
 
 msgid "Scams to watch for"
+msgstr ""
+
+msgid "Scout & plan with your crew"
+msgstr ""
+
+msgid "Scout tonight"
+msgstr ""
+
+msgid "Scouting"
+msgstr ""
+
+msgid "Scouting nights: %d of %d"
+msgstr ""
+
+msgid "Scouting · %d:%02d left"
+msgstr ""
+
+msgid "Scouting: %s. Don't get seen."
 msgstr ""
 
 msgid "Season rank: %s · %d RP"
@@ -2195,7 +2351,19 @@ msgstr ""
 msgid "Spray it"
 msgstr ""
 
+msgid "Staff card: %s"
+msgstr ""
+
 msgid "Staff keycard taken."
+msgstr ""
+
+msgid "Staff uniform locker found."
+msgstr ""
+
+msgid "Staff uniform locker: found"
+msgstr ""
+
+msgid "Staff uniform locker: not found yet"
 msgstr ""
 
 msgid "Staff uniform on. Guards and cameras ignore you outside restricted rooms."
@@ -2276,6 +2444,9 @@ msgstr ""
 msgid "THE LAST RUN"
 msgstr ""
 
+msgid "THE PLAN"
+msgstr ""
+
 msgid "Tail a courier"
 msgstr ""
 
@@ -2315,6 +2486,9 @@ msgstr ""
 msgid "Tap Report on their card, in chat or after a match, pick what happened and send. Our safety team reviews every report."
 msgstr ""
 
+msgid "Tap again to pay %d money"
+msgstr ""
+
 msgid "Tap the door when you're ready. One job a night is enough to matter."
 msgstr ""
 
@@ -2343,6 +2517,9 @@ msgid "Tell a friend where you're going, who you're meeting and when you'll be b
 msgstr ""
 
 msgid "Terms"
+msgstr ""
+
+msgid "Test the alarm (risky: police come sooner on the job)"
 msgstr ""
 
 msgid "Thanks for being honest. You can't use the app with this account."
@@ -2466,6 +2643,9 @@ msgid "The season ended: your unclaimed Night Pass rewards were added (%d)"
 msgstr ""
 
 msgid "The siren went. You made it through the Last Run."
+msgstr ""
+
+msgid "The target is on alert: police will come sooner on the job."
 msgstr ""
 
 msgid "The van got away."
@@ -2639,6 +2819,9 @@ msgstr ""
 msgid "Unfreeze"
 msgstr ""
 
+msgid "Uniform locker found: the smart plan is open."
+msgstr ""
+
 msgid "Uniform on"
 msgstr ""
 
@@ -2675,6 +2858,9 @@ msgstr ""
 msgid "Vault"
 msgstr ""
 
+msgid "Vault card: %s"
+msgstr ""
+
 msgid "Vault card: no"
 msgstr ""
 
@@ -2686,6 +2872,9 @@ msgstr ""
 
 msgid "Vault key… %.1f / %.0f s%s"
 msgstr "वॉल्ट चाबी… %.1f / %.0f s%s"
+
+msgid "Vault: %s"
+msgstr ""
 
 msgid "Vest %s · Helmet %s · Cash %d"
 msgstr "जैकेट %s · हेलमेट %s · कैश %d"
@@ -2716,6 +2905,9 @@ msgstr ""
 
 msgid "WEAPON RACK — stand close and tap PICK UP"
 msgstr "हथियार रैक — पास खड़े होकर PICK UP दबाएँ"
+
+msgid "WHAT YOUR CREW FOUND"
+msgstr ""
 
 msgid "Waiting for %s to join…"
 msgstr ""
@@ -2879,6 +3071,9 @@ msgstr "आपने अभी तक अपनी सेल्फ़ी वे�
 msgid "You left the Last Run."
 msgstr ""
 
+msgid "You left the target."
+msgstr ""
+
 msgid "You lost the courier."
 msgstr ""
 
@@ -2910,6 +3105,9 @@ msgid "You went down before the siren."
 msgstr ""
 
 msgid "You went down."
+msgstr ""
+
+msgid "You were seen. The target is on alert: police will come sooner on the job."
 msgstr ""
 
 msgid "You're in as %s."
@@ -3116,6 +3314,9 @@ msgstr ""
 msgid "next try in a moment"
 msgstr ""
 
+msgid "no scouting nights left"
+msgstr ""
+
 msgid "open"
 msgstr ""
 
@@ -3140,6 +3341,9 @@ msgstr ""
 msgid "staff"
 msgstr ""
 
+msgid "staff card"
+msgstr ""
+
 msgid "steady rain"
 msgstr ""
 
@@ -3152,7 +3356,19 @@ msgstr ""
 msgid "strike"
 msgstr ""
 
+msgid "the blueprints"
+msgstr ""
+
+msgid "the uniform locker or a bribed worker"
+msgstr ""
+
+msgid "tonight is a scouting night"
+msgstr ""
+
 msgid "trial job done: keep them?"
+msgstr ""
+
+msgid "vault card"
 msgstr ""
 
 msgid "waiting for the trial job"

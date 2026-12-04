@@ -25,6 +25,7 @@ var touch: TouchControls
 var hud: CombatHud
 var objective: Label
 var detail: Label
+var intel_label: Label
 var hint: Label
 var seen_bar: ProgressBar
 var banner: Label
@@ -166,6 +167,12 @@ func _build_ui() -> void:
 	detail.autowrap_mode = TextServer.AUTOWRAP_OFF
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(detail)
+	# The crew's scouting (D-1092, online): where the logged guards are and go next, the vault and its card.
+	intel_label = UiKit.label("", 16, UiKit.MUTED)
+	intel_label.name = "Intel"
+	intel_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	intel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(intel_label)
 	# The "being seen" meter: fills while a guard or a live camera has you, the alarm goes when it is full.
 	seen_bar = ProgressBar.new()
 	seen_bar.name = "SeenBar"
@@ -200,12 +207,50 @@ func _process(dt: float) -> void:
 		_weather.indoors = _building().is_indoors(rig.global_position)
 	objective.text = objective_line(rules, player) if rules.running else ""
 	detail.text = status_line(rules, player)
+	intel_label.text = intel_line(rules.layout, client.intel, rules.time) if online and rules.running else ""
 	seen_bar.visible = not rules.alarm and rules.running
 	seen_bar.value = rules.spotted
 	hint.text = hint_line(rules, player) if rules.running else ""
 	_banner_t -= dt
 	if _banner_t <= 0.0:
 		banner.text = ""
+
+
+## A room's name from the layout ("teller_hall" → "Teller hall").
+static func room_name(h: HeistLayout, r: int) -> String:
+	return h.rooms[r].replace("_", " ").capitalize() if r >= 0 and r < h.rooms.size() else "?"
+
+
+## The scouting the crew brought (also used by tests): the vault and its card, then each logged guard's room now,
+## his next room and how soon he moves.
+static func intel_line(h: HeistLayout, intel: Dictionary, time: float) -> String:
+	var lines: Array[String] = []
+	var top: Array[String] = []
+	if intel.get("blueprints", false):
+		top.append(UiKit.t("Vault: %s") % room_name(h, h.vault_room))
+	if (intel.get("keycards", []) as Array).has("vault") and h.keycard_vault >= 0:
+		top.append(UiKit.t("Vault card: %s") % room_name(h, h.keycard_vault))
+	if (intel.get("keycards", []) as Array).has("staff") and h.keycard_staff >= 0:
+		top.append(UiKit.t("Staff card: %s") % room_name(h, h.keycard_staff))
+	if not top.is_empty():
+		lines.append(" · ".join(top))
+	var rounds: Dictionary = intel.get("guards", {})
+	var keys := rounds.keys()
+	keys.sort()
+	var step := int(time / HeistLayout.STEP_S)
+	var left := int(ceil(HeistLayout.STEP_S - fmod(time, HeistLayout.STEP_S)))
+	var gl: Array[String] = []
+	for g in keys:
+		var steps: Array = rounds[g]
+		var now_r := int(steps[posmod(step, steps.size())])
+		var next_r := int(steps[posmod(step + 1, steps.size())])
+		if now_r == next_r:
+			gl.append(UiKit.t("Guard %d: %s") % [int(g) + 1, room_name(h, now_r)])
+		else:
+			gl.append(UiKit.t("Guard %d: %s → %s in %d s") % [int(g) + 1, room_name(h, now_r), room_name(h, next_r), left])
+	if not gl.is_empty():
+		lines.append(" · ".join(gl))
+	return "\n".join(lines)
 
 
 static func target_name(id: String) -> String:

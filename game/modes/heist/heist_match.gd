@@ -15,6 +15,8 @@ var humans := 1                       ## crew seats 0..humans-1 are people (the 
 ## Online (the game server, D-1091): the police are made at the start and parked out of play, so the snapshot's body
 ## list never changes; the alarm wakes them. Index = net seat.
 var pooled := false
+## A scouting run (D-1092): you alone, the guards on their rounds and never fighting; no police, no crew bots.
+var scouting := false
 var _parked: Array[PlayerBody] = []
 var with_environment := true
 var police_after := HeistConfig.POLICE_PEAK_S
@@ -51,11 +53,12 @@ func setup(h: HeistLayout, seed_value: int) -> bool:
 		plan = "loud"
 		route = _plan_route("loud")
 	var start := _start_spot()
-	var seats := 2 if h.mode == "duo" else HeistConfig.CREW_SIZE
+	var seats := 1 if scouting else (2 if h.mode == "duo" else HeistConfig.CREW_SIZE)
 	for i in seats:
 		var human := i < humans and not crew_is_bots
 		var b := _body("You" if human else "%s (bot)" % CREW_NAMES[i], HeistConfig.CREW_TEAM, start + Vector3(i * 1.5 - 1.5, 0, 0), "crew")
-		b.give_weapon(load("res://game/data/weapons/kestrel_ar.tres"))
+		if not scouting:   # a scout comes unarmed: a shot would only end the night
+			b.give_weapon(load("res://game/data/weapons/kestrel_ar.tres"))
 		b.inventory.add_ammo("rifle", 180)
 		b.inventory.add_med("bandage", 5)
 		b.inventory.vest_level = 2
@@ -73,6 +76,7 @@ func setup(h: HeistLayout, seed_value: int) -> bool:
 			(brain_of[p] as BotBrain).set_physics_process(false)
 			_parked.append(p)
 	rules = HeistRules.new()
+	rules.scouting = scouting
 	rules.police_after = police_after
 	rules.spawn_police = _spawn_police
 	add_child(rules)
@@ -156,6 +160,8 @@ func _add_brain(b: PlayerBody, difficulty: float) -> BotBrain:
 
 
 func _on_alarm(_why: String) -> void:
+	if scouting:
+		return   # a scout is caught, not shot: the scene ends the run
 	for b in brain_of:
 		(brain_of[b] as BotBrain).calm = false
 	if plan != "loud":

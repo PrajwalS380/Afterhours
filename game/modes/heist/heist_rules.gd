@@ -36,6 +36,10 @@ var carrying := {}                    ## body → true
 var secured := 0
 var twists_seen: Array[String] = []
 var progress := {}                    ## body → {id, s, need} for whatever they are holding use on
+## A scouting run (D-1092): only being seen counts (no keycards, doors, bags, police or end); the scene ends the run.
+var scouting := false
+## The staff locker only works when the crew's plan board opened the smart plan (found the locker or bribed a worker).
+var smart_ok := true
 var _told := {}                       ## one-time hints already given
 
 
@@ -72,6 +76,14 @@ func _physics_process(dt: float) -> void:
 ## One rules tick (public so tests can step it).
 func tick(dt: float) -> void:
 	time += dt
+	if scouting:
+		var seen := ""
+		for b in crew:
+			var r := building.room_at(b.global_position)
+			if b.is_alive() and r >= 0 and seen == "":
+				seen = _seen(b, r)
+		_spotting(seen, dt)
+		return
 	var seen_by := ""
 	for b in crew:
 		if not b.is_alive():
@@ -190,7 +202,7 @@ func use_target(b: PlayerBody, room: int) -> Dictionary:
 			return {"id": id, "need": HeistConfig.BREACH_S, "loud": true, "text": UiKit.t("Force the staff door (loud)")}
 		_discover("sealed_exit", UiKit.t("This exit is sealed tonight. Find another way out."))
 		return {}
-	if room == layout.disguise and not disguised.has(b) and not alarm and _flat(at, building.locker_pos()) <= HeistConfig.USE_RANGE + 1.0:
+	if room == layout.disguise and smart_ok and not disguised.has(b) and not alarm and _flat(at, building.locker_pos()) <= HeistConfig.USE_RANGE + 1.0:
 		return {"id": "locker", "need": HeistConfig.LOCKER_S, "loud": false, "text": UiKit.t("Put on a staff uniform")}
 	if room == layout.vault_room and bags_left > 0 and not carrying.has(b) and _flat(at, building.safe_pos()) <= HeistConfig.USE_RANGE + 1.0:
 		return {"id": "bag", "need": HeistConfig.BAG_TAKE_S, "loud": false, "text": UiKit.t("Fill a loot bag")}

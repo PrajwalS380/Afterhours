@@ -30,6 +30,7 @@ var hub_report_sink: Callable
 var lastrun_info := {}               ## Last Run (D-1086): night_lastrun_server's reply; empty = practice (tests, no Nakama)
 var lastrun_claim: Callable          ## (cache_id) → {ok, paid} | {ok: false, text}: asks the city server
 var heist_info := {}                 ## heist (D-1091): heist_server's reply {layout, target, mode, world}; empty = practice
+var _heist_intel := {}
 var clue_drops: Array = []           ## Clue Hunt: [{clueId, kind, spawnTag}] from mystery_clue_drops; empty = stand-ins
 var game                            ## LastCallMatch, or JobMatch when mode == "job" (DR-016)
 var approach := ""                   ## job: "quiet" | "loud"; "" = what the party leader's hello asks for
@@ -857,12 +858,14 @@ func _start_heist() -> void:
 		humans[i] = player_name
 		_names[i] = player_name
 	if approach == "":
-		approach = str(NetService.peer_hello.get(_lobby[0], {}).get("plan", "quiet")) if not _lobby.is_empty() else "quiet"
+		approach = str(heist_info.get("plan", "loud")) if not practice else "quiet"   # D-1092: the crew's plan board
+	var alert := clampi(int(heist_info.get("alert", 0)), 0, 2)
 	game = HeistMatch.new()
 	game.with_environment = false
 	game.pooled = true
 	game.humans = humans.size()
 	game.plan = approach if approach in ["quiet", "smart", "loud"] else "quiet"
+	game.police_after = HeistConfig.POLICE_PEAK_S - 30.0 * alert   # scouts got caught or tested the alarm
 	if match_seconds > 0.0:
 		game.police_after = minf(game.police_after, match_seconds)   # CI only
 	add_child(game)
@@ -870,6 +873,9 @@ func _start_heist() -> void:
 		push_error("SERVER heist: the layout doesn't fit")
 		get_tree().quit(1)
 		return
+	var intel: Dictionary = heist_info.get("intel", {}) if heist_info.get("intel") is Dictionary else {}
+	game.rules.smart_ok = practice or intel.get("smart", false) == true
+	_heist_intel = heist_intel(h, intel)
 	_rewind_bullets()
 	for i in humans:
 		var b: PlayerBody = game.crew[i]
@@ -904,7 +910,8 @@ func _send_heist_join(peer: int) -> void:
 	var ev := heist_state(game)
 	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"teams": game.teams(), "kinds": game.kinds(), "tick": tick, "mode": "heist", "layout": game.layout.public_dict(),
-		"entry": game.building.getaway_entry, "police_after": game.rules.police_after}, true)
+		"entry": game.building.getaway_entry, "police_after": game.rules.police_after, "intel": _heist_intel,
+		"smart_ok": game.rules.smart_ok}, true)
 	NetService.send_event(peer, ev)
 
 
@@ -925,3 +932,19 @@ static func heist_state(g: HeistMatch) -> Dictionary:
 		"keys": r.keys.duplicate(), "cams_off": r.cams_off, "cams": g.cams_lit(), "disguised": seats.call(r.disguised),
 		"carrying": seats.call(r.carrying), "progress": prog, "bags_left": r.bags_left, "secured": r.secured,
 		"open": open, "spotted": r.spotted, "twists": r.twists_seen.duplicate()}
+
+
+## What the crew's scouting gives every phone in the job (D-1092): the rounds of the guards they logged, the keycards
+## they photographed and whether they stole the blueprints. Never the extra guard or anything else a twist changes.
+static func heist_intel(h: HeistLayout, intel: Dictionary) -> Dictionary:
+	var real := h.guards.size() - (1 if h.twists.has("extra_patrol") else 0)
+	var rounds := {}
+	for g in (intel.get("guards", []) if intel.get("guards") is Array else []):
+		var i := int(g)
+		if (g is int or g is float) and i >= 0 and i < real:
+			rounds[i] = (h.guards[i].steps as Array).duplicate()
+	var cards := []
+	for k in (intel.get("keycards", []) if intel.get("keycards") is Array else []):
+		if str(k) in ["vault", "staff"] and not cards.has(str(k)):
+			cards.append(str(k))
+	return {"guards": rounds, "keycards": cards, "blueprints": intel.get("blueprints", false) == true}

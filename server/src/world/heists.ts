@@ -354,7 +354,7 @@ function rpcHeistTargets(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
     const s = heistTarget(nk, worldId, t.id) || {};
     const h = heistGenerate(t.id, Number(s.seed), "crew", Number(s.security || 0));
     return { target: t.id, name: (t.name as any)[lang], security: Number(s.security || 0), ready: now >= Number(s.cooldownUntil || 0),
-      cooldown_until: Number(s.cooldownUntil || 0), vault: h ? h.vault.type : "", twists: h ? h.twists : [], entries: h ? h.entries.length - h.sealed.length : 0 };
+      cooldown_until: Number(s.cooldownUntil || 0), vault: h ? h.vault.type : "", entries: h ? h.entries.length : 0 };   // D-1092: no twists, sealed exits included
   }) });
 }
 
@@ -549,7 +549,9 @@ function rpcHeistServer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   if (!h) {
     throw socError("Bad request.", 3);
   }
-  return JSON.stringify({ layout: h, target: String(b.target), mode: String(b.mode), world: String(b.world) });
+  const scout = heistScoutIntel(nk, String(b.world), String(b.crew), String(b.target), h);   // D-1092: plan, alert, intel
+  return JSON.stringify({ layout: h, target: String(b.target), mode: String(b.mode), world: String(b.world), plan: scout.plan,
+    alert: scout.alert, intel: scout.intel });
 }
 
 // The game server's signed match_result for a heist settles it (the phones never report their own result).

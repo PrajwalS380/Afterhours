@@ -420,6 +420,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("heist_result", rpcHeistResult);
   initializer.registerRpc("heist_play", rpcHeistPlay);       // DR-055 (Lead): a crew books its heist on a game server
   initializer.registerRpc("heist_server", rpcHeistServer);   // servers only: the booked heist's layout
+  initializer.registerRpc("heist_scout_board", rpcHeistScoutBoard);   // DR-055 scouting + plan board (D-1092)
+  initializer.registerRpc("heist_scout_start", rpcHeistScoutStart);
+  initializer.registerRpc("heist_scout_finish", rpcHeistScoutFinish);
+  initializer.registerRpc("heist_scout_bribe", rpcHeistScoutBribe);
+  initializer.registerRpc("heist_plan_set", rpcHeistPlanSet);
   // DR-059: evidence, warrants, case files (world/evidence.ts)
   initializer.registerRpc("evidence_collect", rpcEvidenceCollect);
   initializer.registerRpc("warrant_request", rpcWarrantRequest);

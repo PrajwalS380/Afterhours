@@ -15,6 +15,8 @@ class FakeApi:
 	func heist_play(w: String, t: String) -> Dictionary:
 		booked.append([w, t])
 		return {"ok": true, "data": {"match": {"host": "127.0.0.1", "port": 7777, "token": "x"}}}
+	func heist_scout_board(_w: String, _t: String) -> Dictionary:
+		return {"ok": false, "error": "offline"}
 
 
 func test_public_layout_hides_the_secrets_and_builds_the_same_building() -> void:
@@ -92,42 +94,43 @@ func test_server_state_lands_on_the_phone_mirror_and_police_are_pooled() -> void
 	await get_tree().process_frame
 
 
-func test_board_books_a_server_for_the_crew() -> void:
+func test_board_opens_the_plan_board_for_a_ready_target() -> void:
 	var s := HeistTargetsScreen.new()
-	var api := FakeApi.new()
-	s.api = api
+	s.api = FakeApi.new()
 	s.world_id = "kalapur"
 	s.now_ms = func() -> int: return 1000
-	var started := []
-	s.start_scene = func(t: String, p: String) -> void: started.append([t, p])
-	var joined := []
-	s.join_match = func(info: Dictionary) -> String:
-		joined.append(info)
-		return ""
+	var made := []
+	s.make_plan = func(id: String) -> HeistPlanScreen:
+		made.append(id)
+		var ps := HeistPlanScreen.new()
+		ps.target = id
+		return ps
 	add_child(s)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_true(s.find_child("Target_cargo_ship", true, false).find_child("Play", true, false) == null, "a cooling target can't be played")
-	var play: Button = s.find_child("Target_museum", true, false).find_child("Play", true, false)
-	assert_true(play != null)
-	play.pressed.emit()
-	await get_tree().process_frame
-	assert_eq(api.booked, [["kalapur", "museum"]])
-	assert_eq(joined.size(), 1)
-	assert_eq(started, [["museum", "crew"]])
-	assert_true(HeistScene.online_next)
-	HeistScene.online_next = false
-	HeistScene.target_next = ""
+	assert_true(s.find_child("Target_cargo_ship", true, false).find_child("Plan", true, false) == null, "a cooling target can't be planned")
+	var plan: Button = s.find_child("Target_museum", true, false).find_child("Plan", true, false)
+	assert_true(plan != null)
+	s.plan_screen = null
+	# The plan board asks the API for the board; this fake has none, so stop it before it renders.
+	plan.pressed.emit()
+	assert_eq(made, ["museum"])
+	assert_true(s.plan_screen != null and s.plan_screen.world_id == "kalapur")
 	s.queue_free()
+	await get_tree().process_frame
 
 
 func test_practice_board_has_no_real_play() -> void:
 	var s := HeistTargetsScreen.new()
 	s.world_id = ""
+	var scouted := []
+	s.start_scout = func(t: String) -> void: scouted.append(t)
 	add_child(s)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_true(s.find_child("Play", true, false) == null, "no World: practice only")
+	assert_true(s.find_child("Plan", true, false) == null, "no World: practice only")
+	(s.find_child("Target_museum", true, false).find_child("Practice_scout", true, false) as Button).pressed.emit()
+	assert_eq(scouted, ["museum"])
 	s.queue_free()
 
 
