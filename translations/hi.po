@@ -74,6 +74,9 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
+msgid "%d:%02d left"
+msgstr ""
+
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
 
@@ -132,6 +135,9 @@ msgid "%s · nothing got out tonight · %s"
 msgstr ""
 
 msgid "%s · secured by %s"
+msgstr ""
+
+msgid "%s · up to %d min"
 msgstr ""
 
 msgid "%s · with:"
@@ -234,6 +240,9 @@ msgid "Afterparty"
 msgstr "आफ़्टरपार्टी"
 
 msgid "Agree"
+msgstr ""
+
+msgid "Aim at the deal and hold to photograph it"
 msgstr ""
 
 msgid "Alarm silent"
@@ -368,6 +377,9 @@ msgstr ""
 msgid "Bought! It's yours to keep."
 msgstr "खरीद लिया! अब ये हमेशा आपका है।"
 
+msgid "Bring them back to the owner"
+msgstr ""
+
 msgid "Built: %s · Channel: %s · Device: %s · %s"
 msgstr ""
 
@@ -411,6 +423,9 @@ msgid "Cards"
 msgstr ""
 
 msgid "Careful: there's a price on your head tonight."
+msgstr ""
+
+msgid "Caught the courier."
 msgstr ""
 
 msgid "Challenge stopped. No problem — pick another any time."
@@ -533,6 +548,15 @@ msgstr ""
 msgid "Continue"
 msgstr "आगे बढ़ें"
 
+msgid "Contract done."
+msgstr ""
+
+msgid "Contract failed."
+msgstr ""
+
+msgid "Contracts"
+msgstr ""
+
 msgid "Copied ✓"
 msgstr "कॉपी हो गया ✓"
 
@@ -563,10 +587,16 @@ msgstr ""
 msgid "Crew invite sent."
 msgstr "क्रू इनवाइट भेज दिया।"
 
+msgid "Crew jobs pay up to %d."
+msgstr ""
+
 msgid "Crew name"
 msgstr "क्रू का नाम"
 
 msgid "Crew offers"
+msgstr ""
+
+msgid "Crew shooter"
 msgstr ""
 
 msgid "Criminal path: jobs, crews, heists."
@@ -622,6 +652,12 @@ msgstr "अकाउंट डिलीट करें"
 
 msgid "Delete my account"
 msgstr "मेरा अकाउंट डिलीट करें"
+
+msgid "Deliver it to the boat through rival turf"
+msgstr ""
+
+msgid "Delivery through rival turf"
+msgstr ""
 
 msgid "Deuteranopia (green-weak)"
 msgstr ""
@@ -713,6 +749,9 @@ msgstr "डेट खत्म करें"
 msgid "End the trial"
 msgstr ""
 
+msgid "Escort a hacker"
+msgstr ""
+
 msgid "Evening. Meera here. It's 8 PM and the city is waking up."
 msgstr ""
 
@@ -739,6 +778,9 @@ msgstr ""
 
 msgid "Featured today"
 msgstr "आज ख़ास"
+
+msgid "Find a spot with a view of the deal"
+msgstr ""
 
 msgid "Finding the Night Market…"
 msgstr ""
@@ -773,6 +815,9 @@ msgstr ""
 msgid "Gentle: on"
 msgstr ""
 
+msgid "Get clear of the deal"
+msgstr ""
+
 msgid "Get the clue out and log it as evidence."
 msgstr ""
 
@@ -780,6 +825,12 @@ msgid "Get the clue out and photograph it for the paper."
 msgstr ""
 
 msgid "Get the clue out and sell it to the fixer."
+msgstr ""
+
+msgid "Get the hacker to the back terminal"
+msgstr ""
+
+msgid "Get the hacker to the roof line"
 msgstr ""
 
 msgid "Get there and home on your own. Don't share your home address."
@@ -797,6 +848,9 @@ msgstr ""
 msgid "Going further needs both of you. Stepping back is instant, and they aren't told."
 msgstr "आगे बढ़ने के लिए दोनों की हाँ चाहिए। पीछे हटना तुरंत होता है, और उन्हें बताया नहीं जाता।"
 
+msgid "Good for: %s"
+msgstr ""
+
 msgid "Good night"
 msgstr ""
 
@@ -805,6 +859,9 @@ msgstr ""
 
 msgid "Got an invite code?"
 msgstr "इनवाइट कोड है?"
+
+msgid "Got the shot."
+msgstr ""
 
 msgid "Grab the jacket"
 msgstr ""
@@ -842,6 +899,9 @@ msgstr ""
 msgid "Hide it"
 msgstr "छिपाएँ"
 
+msgid "High risk"
+msgstr ""
+
 msgid "Highlight"
 msgstr ""
 
@@ -850,6 +910,9 @@ msgstr "इतिहास"
 
 msgid "Hold REVIVE to help %s"
 msgstr "%s की मदद के लिए REVIVE दबाकर रखें"
+
+msgid "Hold use: %d%%"
+msgstr ""
 
 msgid "How do you go in?"
 msgstr ""
@@ -926,6 +989,9 @@ msgstr ""
 msgid "It worked"
 msgstr ""
 
+msgid "It's on the ground. Pick it up."
+msgstr ""
+
 msgid "JAN"
 msgstr ""
 
@@ -940,6 +1006,9 @@ msgstr ""
 
 msgid "Join"
 msgstr "जुड़ें"
+
+msgid "Join a World to take contracts."
+msgstr ""
 
 msgid "Join a friend's room"
 msgstr ""
@@ -1067,6 +1136,9 @@ msgstr "सिर्फ़ लुक — यहाँ कुछ भी आपक
 msgid "Looks only — your hitbox and abilities are the same for everyone."
 msgstr "सिर्फ़ लुक — आपका हिटबॉक्स और क्षमताएँ सबके लिए एक जैसी हैं।"
 
+msgid "Low risk"
+msgstr ""
+
 msgid "Low-data mode (nothing downloads without asking)"
 msgstr ""
 
@@ -1095,6 +1167,9 @@ msgid "Matches together"
 msgstr "साथ में मैच"
 
 msgid "Max tier"
+msgstr ""
+
+msgid "Medium risk"
 msgstr ""
 
 msgid "Meera"
@@ -1463,6 +1538,9 @@ msgstr ""
 msgid "Our reply: "
 msgstr "हमारा जवाब: "
 
+msgid "Out of time."
+msgstr ""
+
 msgid "Out the back. The docks."
 msgstr ""
 
@@ -1488,6 +1566,12 @@ msgid "Party"
 msgstr "पार्टी"
 
 msgid "Pass XP comes from online matches this season. Cosmetics and a few coins only: nothing changes how you play."
+msgstr ""
+
+msgid "Pay %d"
+msgstr ""
+
+msgid "Pay %d is added by the city server when contracts run online."
 msgstr ""
 
 msgid "Peak hours"
@@ -1517,13 +1601,22 @@ msgstr "फ़ोन नंबर"
 msgid "Photo"
 msgstr ""
 
+msgid "Photo %d%%"
+msgstr ""
+
 msgid "Photo taken. %s decides whether it's kept."
+msgstr ""
+
+msgid "Photograph a deal"
 msgstr ""
 
 msgid "Photographed for the front page"
 msgstr ""
 
 msgid "Pick one answer in every row first."
+msgstr ""
+
+msgid "Pick up the package"
 msgstr ""
 
 msgid "Pick up to 3."
@@ -1589,6 +1682,9 @@ msgstr ""
 msgid "Police in %d s"
 msgstr ""
 
+msgid "Police incoming!"
+msgstr ""
+
 msgid "Police on scene"
 msgstr ""
 
@@ -1617,6 +1713,9 @@ msgid "Proposed. Your group has 2 minutes to agree."
 msgstr ""
 
 msgid "Protanopia (red-weak)"
+msgstr ""
+
+msgid "Protect the hacker while they work"
 msgstr ""
 
 msgid "Quiet hours every day"
@@ -1653,6 +1752,9 @@ msgid "Reconnect"
 msgstr "फिर से जुड़ें"
 
 msgid "Reconnecting…"
+msgstr ""
+
+msgid "Recover stolen goods"
 msgstr ""
 
 msgid "Reduced blood"
@@ -1859,10 +1961,16 @@ msgstr ""
 msgid "Split: %s · %d%% stays in the bank"
 msgstr ""
 
+msgid "Spotted! Catch the courier."
+msgstr ""
+
 msgid "Spray it"
 msgstr ""
 
 msgid "Stand up"
+msgstr ""
+
+msgid "Start"
 msgstr ""
 
 msgid "Start a crew"
@@ -1913,6 +2021,15 @@ msgstr "बदलें"
 msgid "Swipe to answer  →"
 msgstr ""
 
+msgid "Tail a courier"
+msgstr ""
+
+msgid "Tail the courier: not too close, not too far"
+msgstr ""
+
+msgid "Tailing %d%%"
+msgstr ""
+
 msgid "Take money out"
 msgstr ""
 
@@ -1920,6 +2037,9 @@ msgid "Take my mark back"
 msgstr "मेरा मार्क वापस लें"
 
 msgid "Take photo"
+msgstr ""
+
+msgid "Take the stolen goods back from the lockup"
 msgstr ""
 
 msgid "Take turns with the cards and talk in your chat. You can end the date any time — no reason needed."
@@ -2006,6 +2126,9 @@ msgstr ""
 msgid "The city will still be here tomorrow."
 msgstr ""
 
+msgid "The courier saw you. Catch them!"
+msgstr ""
+
 msgid "The crew bank opens when your crew plays in a World."
 msgstr ""
 
@@ -2016,6 +2139,9 @@ msgid "The crew needs you: %s"
 msgstr ""
 
 msgid "The evidence board keeps your clues. Lines between cards are how cases get solved."
+msgstr ""
+
+msgid "The hacker didn't make it."
 msgstr ""
 
 msgid "The jeep pulls away. Go, now."
@@ -2096,6 +2222,9 @@ msgstr "पहले बॉक्स टिक करें: शेयर कर
 msgid "Tier %d / %d"
 msgstr ""
 
+msgid "Time: %d:%02d"
+msgstr ""
+
 msgid "To reach Level %d:"
 msgstr "लेवल %d तक पहुँचने के लिए:"
 
@@ -2109,6 +2238,9 @@ msgid "Tonight"
 msgstr ""
 
 msgid "Tonight's big event: %s"
+msgstr ""
+
+msgid "Tonight's contracts · %d done today"
 msgstr ""
 
 msgid "Tonight's job (%s): %s"
@@ -2366,8 +2498,14 @@ msgstr "आप दोनों ने मिलने का प्लान ब
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
 msgstr "आप अपने कनेक्शन और हाल के साथियों को इनवाइट कर सकते हैं। लोगों से मिलने के लिए ऑनलाइन मैच खेलें।"
 
+msgid "You dropped it. Pick it back up."
+msgstr ""
+
 msgid "You haven't verified your selfie yet. Verifying helps them trust that you're real."
 msgstr "आपने अभी तक अपनी सेल्फ़ी वेरिफ़ाई नहीं की है। वेरिफ़ाई करने से उन्हें भरोसा होता है कि आप असली हैं।"
+
+msgid "You lost the courier."
+msgstr ""
 
 msgid "You need the internet to check your age."
 msgstr ""
@@ -2385,6 +2523,9 @@ msgid "You vouched: %s ✓"
 msgstr "आपने वाउच किया: %s ✓"
 
 msgid "You waved at %s"
+msgstr ""
+
+msgid "You went down."
 msgstr ""
 
 msgid "You're in as %s."
@@ -2410,6 +2551,9 @@ msgstr "आप तैयार हैं।"
 
 msgid "You're teamed up! Head to the lobby for the ready check."
 msgstr "आपकी टीम बन गई! तैयारी के लिए लॉबी में जाएँ।"
+
+msgid "You've done 6 today: contracts now pay half."
+msgstr ""
 
 msgid "You've marked it. If %s marks it too, it goes in your Memory Book."
 msgstr "आपने मार्क कर दिया है। अगर %s भी मार्क करते हैं, तो यह आपकी मेमोरी बुक में जुड़ जाएगा।"

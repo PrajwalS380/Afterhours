@@ -395,6 +395,16 @@ func night_briefing(world_id: String) -> Dictionary:
 	return await _rpc("night_briefing", {"world_id": world_id})
 
 
+## Tonight's 3 contracts (DR-051): {contracts: [{id, kind, district, pay, minutes, risk, lives}], done_today, crew_job_pay}.
+func night_contracts(world_id: String) -> Dictionary:
+	return await _rpc("night_contracts", {"world_id": world_id})
+
+
+## Starts one: {token, contract}. The game server reports the result; the phone never pays itself.
+func night_contract_start(world_id: String, contract_id: String) -> Dictionary:
+	return await _rpc("night_contract_start", {"world_id": world_id, "contract_id": contract_id})
+
+
 ## The finished night's report: {night, items: [{type, text}], money_change}. Only your own and public events.
 func night_report(world_id: String, night: int) -> Dictionary:
 	return await _rpc("night_report", {"world_id": world_id, "night": night})

@@ -95,6 +95,10 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
+#: game/modes/contracts/contract_scene.gd
+msgid "%d:%02d left"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "%s %s (limit %s) · ping %d ms · %d:%02d into the match"
 msgstr ""
@@ -173,6 +177,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "%s · secured by %s"
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "%s · up to %d min"
 msgstr ""
 
 #: game/ui/social/match_history_screen.gd
@@ -309,6 +317,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "Agree"
+msgstr ""
+
+#: game/modes/contracts/contract_config.gd
+msgid "Aim at the deal and hold to photograph it"
 msgstr ""
 
 #: game/modes/job/job_scene.gd
@@ -487,6 +499,10 @@ msgstr ""
 msgid "Bought! It's yours to keep."
 msgstr ""
 
+#: game/modes/contracts/contract_config.gd
+msgid "Bring them back to the owner"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Built: %s · Channel: %s · Device: %s · %s"
 msgstr ""
@@ -545,6 +561,10 @@ msgstr ""
 
 #: game/ui/radio_briefing.gd
 msgid "Careful: there's a price on your head tonight."
+msgstr ""
+
+#: game/modes/contracts/contract_rules.gd
+msgid "Caught the courier."
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
@@ -707,6 +727,18 @@ msgstr ""
 msgid "Continue"
 msgstr ""
 
+#: game/modes/contracts/contract_scene.gd
+msgid "Contract done."
+msgstr ""
+
+#: game/modes/contracts/contract_scene.gd
+msgid "Contract failed."
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "Contracts"
+msgstr ""
+
 #: game/scenes/art_corner/art_corner.gd game/scenes/look_test/look_test.gd
 msgid "Copied ✓"
 msgstr ""
@@ -747,12 +779,20 @@ msgstr ""
 msgid "Crew invite sent."
 msgstr ""
 
+#: game/ui/social/contracts_screen.gd
+msgid "Crew jobs pay up to %d."
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "Crew name"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "Crew offers"
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "Crew shooter"
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -825,6 +865,14 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Delete my account"
+msgstr ""
+
+#: game/modes/contracts/contract_config.gd
+msgid "Deliver it to the boat through rival turf"
+msgstr ""
+
+#: game/modes/contracts/contract_config.gd
+msgid "Delivery through rival turf"
 msgstr ""
 
 #: game/ui/colour_mode.gd
@@ -947,6 +995,10 @@ msgstr ""
 msgid "End the trial"
 msgstr ""
 
+#: game/modes/contracts/contract_config.gd
+msgid "Escort a hacker"
+msgstr ""
+
 #: game/ui/radio_briefing.gd
 msgid "Evening. Meera here. It's 8 PM and the city is waking up."
 msgstr ""
@@ -981,6 +1033,10 @@ msgstr ""
 
 #: game/ui/social/store_screen.gd
 msgid "Featured today"
+msgstr ""
+
+#: game/modes/contracts/contract_config.gd
+msgid "Find a spot with a view of the deal"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1027,6 +1083,10 @@ msgstr ""
 msgid "Gentle: on"
 msgstr ""
 
+#: game/modes/contracts/contract_config.gd
+msgid "Get clear of the deal"
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "Get the clue out and log it as evidence."
 msgstr ""
@@ -1037,6 +1097,14 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Get the clue out and sell it to the fixer."
+msgstr ""
+
+#: game/modes/contracts/contract_config.gd
+msgid "Get the hacker to the back terminal"
+msgstr ""
+
+#: game/modes/contracts/contract_config.gd
+msgid "Get the hacker to the roof line"
 msgstr ""
 
 #: game/ui/social/safety_center.gd
@@ -1059,6 +1127,10 @@ msgstr ""
 msgid "Going further needs both of you. Stepping back is instant, and they aren't told."
 msgstr ""
 
+#: game/ui/social/contracts_screen.gd
+msgid "Good for: %s"
+msgstr ""
+
 #: game/ui/night_report_card.gd
 msgid "Good night"
 msgstr ""
@@ -1069,6 +1141,10 @@ msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
 msgid "Got an invite code?"
+msgstr ""
+
+#: game/modes/contracts/contract_rules.gd
+msgid "Got the shot."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -1083,7 +1159,7 @@ msgstr ""
 msgid "HQ upgrades · the HQ is level %d"
 msgstr ""
 
-#: game/modes/job/job_scene.gd
+#: game/modes/contracts/contract_scene.gd game/modes/job/job_scene.gd
 msgid "Hack %d%%"
 msgstr ""
 
@@ -1119,6 +1195,10 @@ msgstr ""
 msgid "Hide it"
 msgstr ""
 
+#: game/ui/social/contracts_screen.gd
+msgid "High risk"
+msgstr ""
+
 #: game/ui/night_report_card.gd
 msgid "Highlight"
 msgstr ""
@@ -1129,6 +1209,10 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "Hold REVIVE to help %s"
+msgstr ""
+
+#: game/modes/contracts/contract_scene.gd
+msgid "Hold use: %d%%"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1231,6 +1315,10 @@ msgstr ""
 msgid "It worked"
 msgstr ""
 
+#: game/modes/contracts/contract_scene.gd
+msgid "It's on the ground. Pick it up."
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "JAN"
 msgstr ""
@@ -1249,6 +1337,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd game/ui/social/party_screen.gd game/ui/social/private_room_screen.gd
 msgid "Join"
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "Join a World to take contracts."
 msgstr ""
 
 #: game/ui/social/private_room_screen.gd
@@ -1419,6 +1511,10 @@ msgstr ""
 msgid "Looks only — your hitbox and abilities are the same for everyone."
 msgstr ""
 
+#: game/ui/social/contracts_screen.gd
+msgid "Low risk"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Low-data mode (nothing downloads without asking)"
 msgstr ""
@@ -1457,6 +1553,10 @@ msgstr ""
 
 #: game/ui/social/night_pass_screen.gd
 msgid "Max tier"
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "Medium risk"
 msgstr ""
 
 #: game/hideout/hideout_room.gd
@@ -1947,6 +2047,10 @@ msgstr ""
 msgid "Our reply: "
 msgstr ""
 
+#: game/modes/contracts/contract_rules.gd
+msgid "Out of time."
+msgstr ""
+
 #: game/tutorial/lane_garage.gd
 msgid "Out the back. The docks."
 msgstr ""
@@ -1981,6 +2085,14 @@ msgstr ""
 
 #: game/ui/social/night_pass_screen.gd
 msgid "Pass XP comes from online matches this season. Cosmetics and a few coins only: nothing changes how you play."
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "Pay %d"
+msgstr ""
+
+#: game/modes/contracts/contract_scene.gd
+msgid "Pay %d is added by the city server when contracts run online."
 msgstr ""
 
 #: game/world/night_clock.gd
@@ -2019,8 +2131,16 @@ msgstr ""
 msgid "Photo"
 msgstr ""
 
+#: game/modes/contracts/contract_scene.gd
+msgid "Photo %d%%"
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd
 msgid "Photo taken. %s decides whether it's kept."
+msgstr ""
+
+#: game/modes/contracts/contract_config.gd
+msgid "Photograph a deal"
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -2029,6 +2149,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "Pick one answer in every row first."
+msgstr ""
+
+#: game/modes/contracts/contract_config.gd
+msgid "Pick up the package"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -2099,7 +2223,7 @@ msgstr ""
 msgid "Please agree to continue."
 msgstr ""
 
-#: game/hideout/hideout_life.gd
+#: game/hideout/hideout_life.gd game/ui/social/contracts_screen.gd
 msgid "Police"
 msgstr ""
 
@@ -2113,6 +2237,10 @@ msgstr ""
 
 #: game/modes/job/job_scene.gd
 msgid "Police in %d s"
+msgstr ""
+
+#: game/modes/contracts/contract_rules.gd
+msgid "Police incoming!"
 msgstr ""
 
 #: game/modes/job/job_scene.gd
@@ -2153,6 +2281,10 @@ msgstr ""
 
 #: game/ui/colour_mode.gd
 msgid "Protanopia (red-weak)"
+msgstr ""
+
+#: game/modes/contracts/contract_config.gd
+msgid "Protect the hacker while they work"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -2203,6 +2335,10 @@ msgstr ""
 msgid "Reconnecting…"
 msgstr ""
 
+#: game/modes/contracts/contract_config.gd
+msgid "Recover stolen goods"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Reduced blood"
 msgstr ""
@@ -2239,7 +2375,7 @@ msgstr ""
 msgid "Report %s"
 msgstr ""
 
-#: game/hideout/hideout_life.gd
+#: game/hideout/hideout_life.gd game/ui/social/contracts_screen.gd
 msgid "Reporter"
 msgstr ""
 
@@ -2475,12 +2611,20 @@ msgstr ""
 msgid "Split: %s · %d%% stays in the bank"
 msgstr ""
 
+#: game/modes/contracts/contract_scene.gd
+msgid "Spotted! Catch the courier."
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Spray it"
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
 msgid "Stand up"
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "Start"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -2547,6 +2691,18 @@ msgstr ""
 msgid "Swipe to answer  →"
 msgstr ""
 
+#: game/modes/contracts/contract_config.gd
+msgid "Tail a courier"
+msgstr ""
+
+#: game/modes/contracts/contract_config.gd
+msgid "Tail the courier: not too close, not too far"
+msgstr ""
+
+#: game/modes/contracts/contract_scene.gd
+msgid "Tailing %d%%"
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid "Take money out"
 msgstr ""
@@ -2557,6 +2713,10 @@ msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
 msgid "Take photo"
+msgstr ""
+
+#: game/modes/contracts/contract_config.gd
+msgid "Take the stolen goods back from the lockup"
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
@@ -2671,6 +2831,10 @@ msgstr ""
 msgid "The city will still be here tomorrow."
 msgstr ""
 
+#: game/modes/contracts/contract_rules.gd
+msgid "The courier saw you. Catch them!"
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid "The crew bank opens when your crew plays in a World."
 msgstr ""
@@ -2685,6 +2849,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "The evidence board keeps your clues. Lines between cards are how cases get solved."
+msgstr ""
+
+#: game/modes/contracts/contract_rules.gd
+msgid "The hacker didn't make it."
 msgstr ""
 
 #: game/tutorial/lane_garage.gd
@@ -2791,6 +2959,10 @@ msgstr ""
 msgid "Tier %d / %d"
 msgstr ""
 
+#: game/modes/contracts/contract_scene.gd
+msgid "Time: %d:%02d"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "To reach Level %d:"
 msgstr ""
@@ -2809,6 +2981,10 @@ msgstr ""
 
 #: game/ui/night_now_card.gd
 msgid "Tonight's big event: %s"
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "Tonight's contracts · %d done today"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -3151,8 +3327,16 @@ msgstr ""
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
 msgstr ""
 
+#: game/modes/contracts/contract_rules.gd
+msgid "You dropped it. Pick it back up."
+msgstr ""
+
 #: game/ui/social/meet_checklist.gd
 msgid "You haven't verified your selfie yet. Verifying helps them trust that you're real."
+msgstr ""
+
+#: game/modes/contracts/contract_rules.gd
+msgid "You lost the courier."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -3177,6 +3361,10 @@ msgstr ""
 
 #: game/scenes/hub/hub.gd
 msgid "You waved at %s"
+msgstr ""
+
+#: game/modes/contracts/contract_rules.gd
+msgid "You went down."
 msgstr ""
 
 #: game/crew/role_call_card.gd
@@ -3209,6 +3397,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "You're teamed up! Head to the lobby for the ready check."
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "You've done 6 today: contracts now pay half."
 msgstr ""
 
 #: game/ui/social/meet_checklist.gd

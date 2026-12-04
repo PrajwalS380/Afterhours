@@ -134,6 +134,14 @@ jobs:
           if [ "$secured" -lt 1 ]; then echo "::error::no clue was secured in either match"; exit 1; fi
           if [ "$stolen" -lt 1 ]; then echo "::error::no clue changed hands in either match"; exit 1; fi
 
+      - name: Night contracts — three contract types played by a bot (DR-051)
+        run: |
+          for kind in delivery recover escort; do
+            godot --headless --fixed-fps 30 --path . res://tests/integration/contract_sim.tscn -- --kind $kind --seed 7 --need-ok 2>&1 | tee contractsim-$kind.log
+            tools/ci/check_log.sh contractsim-$kind.log
+            grep -q "CONTRACT SIM PASS" contractsim-$kind.log
+          done
+
       - name: Job (heist) — two full all-bot match simulations (DR-016)
         run: |
           # Loud runs of seeds 11 and 7: across them at least one success and at least one bag taken by the rival crew.

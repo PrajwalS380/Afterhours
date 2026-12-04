@@ -1,0 +1,138 @@
+class_name ContractsScreen
+extends Control
+## The contracts board (DR-051 AC1–AC3, D-1084), on the hideout phone: tonight's 3 contracts exactly as the server
+## offers them — what it is, where, up to how many minutes, the risk, the pay and which lives it suits — and one tap
+## to start (Phone → Contracts → Start: 2 taps, AC2). After 6 done in a real day the server halves the pay; the board
+## says so, and shows what a crew job pays instead. Emits `closed`.
+
+signal closed
+
+var api = SocialApi.new()
+var world_id := ""
+var data := {}
+## Opens the contract scene; tests replace it.
+var start_scene := func(_c: Dictionary) -> void:
+	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred("res://game/modes/contracts/contract.tscn")
+var _body: VBoxContainer
+var _message: Label
+
+
+static func life_name(id: String) -> String:
+	match id:
+		"crew_shooter": return UiKit.t("Crew shooter")
+		"police": return UiKit.t("Police")
+		"reporter": return UiKit.t("Reporter")
+	return id.capitalize()
+
+
+static func risk_name(r: String) -> String:
+	match r:
+		"low": return UiKit.t("Low risk")
+		"high": return UiKit.t("High risk")
+	return UiKit.t("Medium risk")
+
+
+static func risk_color(r: String) -> Color:
+	return UiKit.OK if r == "low" else (UiKit.BAD if r == "high" else UiKit.WARN)
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if world_id == "":
+		var w = Settings.get_value("profile", "world_id")
+		world_id = str(w) if w != null else ""
+	var p := UiKit.page("Contracts")
+	add_child(p.root)
+	(p.back as Button).pressed.connect(func() -> void: closed.emit())
+	_body = p.body
+	_message = UiKit.label("Loading…", 19, UiKit.MUTED)
+	_message.name = "Message"
+	_body.add_child(_message)
+	if world_id == "":
+		_message.text = UiKit.t("Join a World to take contracts.")
+		return
+	await refresh()
+
+
+func refresh() -> void:
+	var r: Dictionary = await api.night_contracts(world_id)
+	if not is_instance_valid(_body):
+		return
+	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+		return
+	data = r.data
+	_render()
+
+
+func _render() -> void:
+	for c in _body.get_children():
+		if c != _message:
+			c.queue_free()
+	var done := int(data.get("done_today", 0))
+	_message.text = UiKit.t("Tonight's contracts · %d done today") % done
+	var my_life := str(Settings.get_value("profile", "life"))
+	for c in data.get("contracts", []):
+		_body.add_child(_card(c, my_life))
+	if done >= 6:
+		var half := UiKit.label(UiKit.t("You've done 6 today: contracts now pay half."), 18, UiKit.WARN)
+		half.name = "HalfPay"
+		_body.add_child(half)
+	if int(data.get("crew_job_pay", 0)) > 0:
+		var crew := UiKit.label(UiKit.t("Crew jobs pay up to %d.") % int(data.crew_job_pay), 18, UiKit.MUTED)
+		crew.name = "CrewJobPay"
+		_body.add_child(crew)
+
+
+func _card(c: Dictionary, my_life: String) -> Control:
+	var card := UiKit.card()
+	card.name = "Contract_" + str(c.get("id", ""))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	card.add_child(row)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	col.add_child(UiKit.label(ContractConfig.kind_name(str(c.get("kind", ""))), 23, UiKit.TEXT))
+	var where := UiKit.label(UiKit.t("%s · up to %d min") % [str(c.get("district", "")).replace("_", " ").capitalize(), int(c.get("minutes", 0))], 17, UiKit.MUTED)
+	where.name = "Where"
+	col.add_child(where)
+	var risk := UiKit.label(risk_name(str(c.get("risk", ""))), 17, risk_color(str(c.get("risk", ""))))
+	risk.name = "Risk"
+	col.add_child(risk)
+	var lives: Array = c.get("lives", [])
+	var names: Array[String] = []
+	for l in lives:
+		names.append(life_name(str(l)))
+	var fit := UiKit.label(UiKit.t("Good for: %s") % ", ".join(names), 16, UiKit.OK if lives.has(my_life) else UiKit.MUTED)
+	fit.name = "Fit"
+	col.add_child(fit)
+	var right := VBoxContainer.new()
+	right.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(right)
+	var pay := UiKit.label(UiKit.t("Pay %d") % int(c.get("pay", 0)), 22, UiKit.OK)
+	pay.name = "Pay"
+	pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	right.add_child(pay)
+	var go := UiKit.button("Start", 22, func() -> void: await start(c))
+	go.name = "Start"
+	go.custom_minimum_size = Vector2(150, 64)
+	right.add_child(go)
+	return card
+
+
+## Asks the server for a run token, then opens the contract.
+func start(c: Dictionary) -> void:
+	var r: Dictionary = await api.night_contract_start(world_id, str(c.get("id", "")))
+	if not is_instance_valid(_body):
+		return
+	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+		return
+	var contract: Dictionary = (r.data.get("contract", c) as Dictionary).duplicate()
+	contract["token"] = str(r.data.get("token", ""))
+	var scene: GDScript = load("res://game/modes/contracts/contract_scene.gd")
+	scene.set("kind_next", str(contract.get("kind", "delivery")))
+	scene.set("contract_next", contract)
+	LiveOps.track("contract_start", {"kind": str(contract.get("kind", ""))})
+	start_scene.call(contract)

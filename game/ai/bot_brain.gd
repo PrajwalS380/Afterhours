@@ -32,6 +32,7 @@ var leader: PlayerBody             ## partner bots stay close to this player
 var use_navigation := false        ## follow the navigation mesh (maps with buildings)
 var loot_hunting := false          ## walk to wanted loot when nothing better to do
 ## Optional: returns {"pos": Vector3} when the match wants this bot somewhere (extraction, safety), else {}.
+## Extra keys: "interact" (hold the use button there), "walk" (no sprinting), "pace" (0.2–1, slower steps).
 var objective_provider: Callable
 var waypoints: Array[Vector3] = []
 var mode: Mode = Mode.PATROL
@@ -133,7 +134,9 @@ func think(dt: float) -> InputCommand:
 			Mode.SEARCH: _move_towards(cmd, _last_seen, 1.5, false)
 			Mode.FOLLOW: _think_follow(cmd)
 			Mode.OBJECTIVE:
-				_move_towards(cmd, _objective.pos, 1.0, true)
+				_move_towards(cmd, _objective.pos, 1.0, not _objective.get("walk", false))
+				if _objective.has("pace"):   # a calm walk (a courier who doesn't want to be noticed, DR-051)
+					cmd.move *= clampf(float(_objective.pace), 0.2, 1.0)
 				# Objectives that need a held button (a job's door panel, drill, loot bags: DR-016).
 				if _objective.get("interact", false) and body.global_position.distance_to(_objective.pos) < 1.6:
 					cmd.buttons |= InputCommand.Flag.INTERACT

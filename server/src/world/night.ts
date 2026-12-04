@@ -252,6 +252,13 @@ function rpcNightContracts(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
   if (!w) {
     throw socError("No such World.", 5);
   }
+  const list = nightContractList(nk, me, worldId, w);
+  return JSON.stringify({ contracts: list.contracts.map(contractDecorate), done_today: list.done,
+    crew_job_pay: contractCrewJobPay(list.contracts) });   // DR-051: details and crew-job pay (world/contracts.ts)
+}
+
+// Tonight's 3 contracts for one player (seeded, so start/result can check an id without storing the offer).
+function nightContractList(nk: nkruntime.Nakama, me: string, worldId: string, w: { [key: string]: any }): { night: number; done: number; contracts: any[] } {
   const n = nightAt(w, socNow());
   const level = socLevelFromXp(Number(socRead(nk, me, "progress").xp || 0), socXpCurve(socTuning(nk))).level;
   const done = nightContractsDoneToday(nk, me, worldId);
@@ -264,7 +271,7 @@ function rpcNightContracts(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
     contracts.push({ id: "k_" + n.night + "_" + i, kind: kinds[mysPick(rng, kinds.length)], district: spots[mysPick(rng, spots.length)].district,
       pay: done >= 6 ? Math.floor(base / 2) : base });
   }
-  return JSON.stringify({ contracts: contracts, done_today: done });
+  return { night: n.night, done: done, contracts: contracts };
 }
 
 function nightContractsDoneToday(nk: nkruntime.Nakama, me: string, worldId: string): number {
