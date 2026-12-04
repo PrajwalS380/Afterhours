@@ -11,11 +11,12 @@ const CMDS := 1
 const SNAP := 2
 
 ## Weapon ids by index (snapshots send a byte, not a string).
-const WEAPONS := ["vesper9", "mamba", "kestrel_ar", "longshot", "breaker"]
+const WEAPONS := ["vesper9", "mamba", "kestrel_ar", "longshot", "breaker", "volt_t2"]
 const WEAPON_PATHS := {"vesper9": "res://game/data/weapons/vesper9.tres", "mamba": "res://game/data/weapons/mamba.tres",
 	"kestrel_ar": "res://game/data/weapons/kestrel_ar.tres", "longshot": "res://game/data/weapons/longshot.tres",
-	"breaker": "res://game/data/weapons/breaker.tres"}
+	"breaker": "res://game/data/weapons/breaker.tres", "volt_t2": "res://game/data/weapons/volt_taser.tres"}
 const MEDS := ["bandage", "medkit", "adrenaline"]
+const AMMO_SYNC := ["9mm", "rifle", "marksman", "shell", "taser"]
 const THROWABLES := ["frag", "smoke", "flash"]
 const ZONES := ["", "head", "torso", "limb"]
 
@@ -67,9 +68,14 @@ static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: 
 		if p.is_ads: flags |= 8
 		if p.is_sprinting: flags |= 16
 		if p.extracted: flags |= 32
+		var held := restraint_bits(p)
+		if held != 0: flags |= 128
 		b.put_u8(flags)
 		var w := p.current_weapon()
 		b.put_u8(WEAPONS.find(w.data.id) if w else 255)
+		if held != 0:   # DR-058: hands up / stunned / cuffed, and who leads a cuffed person
+			b.put_u8(held)
+			b.put_u8(bodies.find(p.escort) if p.cuffed and p.escort in bodies else 255)
 	# Your own private state.
 	b.put_u8(me if me >= 0 else 255)
 	if me >= 0 and me < bodies.size():
@@ -116,7 +122,7 @@ static func _put_self(b: StreamPeerBuffer, p: PlayerBody, rules: LastCallRules) 
 	for i in 3:
 		b.put_u8(WEAPONS.find(p.weapons[i].data.id) if i < p.weapons.size() else 255)
 		b.put_u8(p.weapons[i].ammo if i < p.weapons.size() else 0)
-	for t in ["9mm", "rifle", "marksman", "shell"]:
+	for t in AMMO_SYNC:
 		b.put_u16(clampi(p.inventory.ammo_count(t), 0, 65535))
 	b.put_u8(p.inventory.vest_level | (p.inventory.helmet_level << 4))
 	b.put_u32(p.inventory.cash)
@@ -149,10 +155,16 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		var pitch := b.get_16() / 32767.0 * 1.5
 		var flags := b.get_u8()
 		var weapon := b.get_u8()
+		var held := 0
+		var escort := 255
+		if flags & 128:
+			held = b.get_u8()
+			escort = b.get_u8()
 		snap.bodies.append({"pos": pos, "yaw": yaw, "pitch": pitch, "life": flags & 3, "crouch": flags & 4 != 0,
 			"stance": PlayerBody.Stance.PRONE if flags & 64 else (PlayerBody.Stance.CROUCH if flags & 4 else PlayerBody.Stance.STAND),
 			"ads": flags & 8 != 0, "sprint": flags & 16 != 0, "extracted": flags & 32 != 0,
-			"weapon": WEAPONS[weapon] if weapon < WEAPONS.size() else ""})
+			"weapon": WEAPONS[weapon] if weapon < WEAPONS.size() else "",
+			"surrendered": held & 1 != 0, "stunned": held & 2 != 0, "cuffed": held & 4 != 0, "escort": escort if escort < n else -1})
 	var me := b.get_u8()
 	snap["me"] = -1 if me == 255 else me
 	if me != 255:
@@ -170,7 +182,7 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 			if wid < WEAPONS.size():
 				s.weapons.append({"id": WEAPONS[wid], "ammo": ammo})
 		s.ammo = {}
-		for t in ["9mm", "rifle", "marksman", "shell"]:
+		for t in AMMO_SYNC:
 			s.ammo[t] = b.get_u16()
 		var armor := b.get_u8()
 		s.vest = armor & 15
@@ -230,3 +242,21 @@ static func attachments_from_mask(mask: int) -> Array:
 		if mask & (1 << i):
 			out.append(ids[i])
 	return out
+
+
+## DR-058: 1 hands up, 2 stunned, 4 cuffed (0 = free; the common case costs nothing on the wire).
+static func restraint_bits(p: PlayerBody) -> int:
+	return (1 if p.surrendered else 0) | (2 if p.stun_left > 0.0 else 0) | (4 if p.cuffed else 0)
+
+
+## Puts the server's restraint state on a body (a puppet, or my own predicted one). A stun only needs to show, so a
+## short stun is kept alive by each snapshot until the server says it is over.
+static func apply_restraint(p: PlayerBody, sb: Dictionary, bodies: Array) -> void:
+	p.surrendered = sb.get("surrendered", false) == true
+	if sb.get("stunned", false) == true:
+		p.stun_left = maxf(p.stun_left, 0.3)
+	else:
+		p.stun_left = 0.0
+	p.cuffed = sb.get("cuffed", false) == true
+	var e := int(sb.get("escort", -1))
+	p.escort = bodies[e] if p.cuffed and e >= 0 and e < bodies.size() else null

@@ -202,3 +202,38 @@ func test_bots_dont_target_restrained_people() -> void:
 	cop.queue_free()
 	s.queue_free()
 	g.queue_free()
+
+
+func test_restraint_travels_in_snapshots() -> void:
+	var g := _ground()
+	var cop := _body(9, Vector3(0, 0.1, 0))
+	var s := _body(1, Vector3(1, 0.1, 0))
+	var other := _body(1, Vector3(3, 0.1, 0))
+	cop.give_weapon(TASER)
+	await get_tree().physics_frame
+	var plain := NetProtocol.encode_snapshot(1, 0, [cop, s, other], 0, [], null)
+	s.set_surrender(true)
+	s.cuff(cop)
+	other.stun(5.0, cop)
+	var data := NetProtocol.encode_snapshot(2, 0, [cop, s, other], 0, [], null)
+	assert_eq(data.size(), plain.size() + 4, "2 bytes for each restrained body, nothing for the free one")
+	var snap := NetProtocol.decode_snapshot(data)
+	assert_eq(snap.bodies[0].weapon, "volt_t2")
+	assert_false(snap.bodies[0].cuffed or snap.bodies[0].surrendered or snap.bodies[0].stunned)
+	assert_true(snap.bodies[1].cuffed)
+	assert_eq(snap.bodies[1].escort, 0)
+	assert_true(snap.bodies[2].stunned)
+	assert_eq(snap.bodies[2].escort, -1)
+	assert_true(snap.self.ammo.has("taser"))
+	# onto a phone's puppets
+	var p1 := _body(1, Vector3(10, 0.1, 0))
+	var p2 := _body(1, Vector3(12, 0.1, 0))
+	var mirror := [cop, p1, p2]
+	NetProtocol.apply_restraint(p1, snap.bodies[1], mirror)
+	NetProtocol.apply_restraint(p2, snap.bodies[2], mirror)
+	assert_true(p1.cuffed and p1.escort == cop)
+	assert_true(p2.stun_left > 0.0 and p2.is_restrained())
+	NetProtocol.apply_restraint(p2, NetProtocol.decode_snapshot(plain).bodies[2], mirror)
+	assert_eq(p2.stun_left, 0.0, "the server says the stun is over")
+	for b in [cop, s, other, p1, p2, g]:
+		b.queue_free()

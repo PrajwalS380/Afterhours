@@ -45,6 +45,7 @@ var aim_pitch := 0.0
 var expression := ""                      ## AVA-012: force a face ("smile", "laugh", "surprise", "sad", "wink"); "" = from the emote
 var reach_side := 1.0                     ## where my partner is for paired emotes (DATE-007): 1 = my right, −1 = left
 var sprinting := false
+var restraint := ""                       ## DR-058: "hands_up", "cuffed", "stunned"; "" = free
 var animate := true                       ## false = frozen (far away, not worth animating)
 
 var _phase := 0.0
@@ -256,7 +257,7 @@ func _pose(delta: float) -> void:
 	var s := sin(_phase * TAU)
 	var c := cos(_phase * TAU)
 	var move := clampf(_speed / 4.0, 0.0, 1.0)   # 0 standing … 1 running
-	var arm_aim := armed and pose != Pose.DOWNED
+	var arm_aim := armed and pose != Pose.DOWNED and restraint == ""
 	t.hips_y = 0.95
 	t.hips_x = 0.0
 	t.arm_out_l = 0.0                          # arms out to the side (DATE-007); − is outward for the left arm
@@ -388,6 +389,35 @@ func _pose(delta: float) -> void:
 				t.shoulder_l = 2.5
 				t.arm_out_l = -0.35
 				t.elbow_l = 0.25
+	match restraint:                           # DR-058: what everyone must read at a glance
+		"hands_up":                            # palms open, beside the head
+			t.shoulder_l = 2.55
+			t.shoulder_r = 2.55
+			t.elbow_l = 0.95
+			t.elbow_r = 0.95
+			t.arm_out_l = -0.4
+			t.arm_out_r = 0.4
+		"cuffed":                              # wrists together behind the back, head a little down
+			t.shoulder_l = -0.55
+			t.shoulder_r = -0.55
+			t.elbow_l = 0.75
+			t.elbow_r = 0.75
+			t.arm_out_l = 0.18
+			t.arm_out_r = -0.18
+			t.torso_x = 0.12
+		"stunned":                             # dropped to the ground, muscles locked, a small twitch
+			var tw := sin(_idle * 38.0) * 0.06
+			t.hips_y = 0.16
+			t.hips_x = -1.45
+			t.torso_x = 0.0
+			t.shoulder_l = 0.4 + tw
+			t.shoulder_r = 0.4 - tw
+			t.elbow_l = 1.3
+			t.elbow_r = 1.3
+			t.hip_l = 0.25
+			t.hip_r = 0.45
+			t.knee_l = -0.5
+			t.knee_r = -0.9
 	if arm_aim and emote == "":
 		var lean: float = t.hips_x + t.torso_x
 		var up := clampf(aim_pitch, -1.2, 1.2) - lean   # keep the gun on the aim whatever the body does

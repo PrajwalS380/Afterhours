@@ -248,6 +248,7 @@ func _apply_self(snap: Dictionary) -> void:
 	var s: Dictionary = snap.self
 	var server: Dictionary = snap.bodies[seat]
 	me.set_net_state(server.stance, server.life, server.extracted, false)
+	NetProtocol.apply_restraint(me, server, bodies)   # before any replay: unacked hands-up presses apply on top
 	# Position: compare with what we predicted for the same command.
 	var ack: int = snap.ack
 	if not _placed:
@@ -374,6 +375,7 @@ func _update_puppets() -> void:
 		p.pitch = lerpf(sa.pitch, sb.pitch, t)
 		p.is_ads = sb.ads
 		p.is_sprinting = sb.sprint
+		NetProtocol.apply_restraint(p, sb, bodies)
 		p.sync_hitboxes()
 		if sb.weapon != "" and (p.weapons.is_empty() or p.current_weapon().data.id != sb.weapon):
 			p.weapons.clear()
