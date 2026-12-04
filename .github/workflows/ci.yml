@@ -162,6 +162,17 @@ jobs:
           if [ "$wins" -lt 1 ]; then echo "::error::no job succeeded in either match"; exit 1; fi
           if [ "$taken" -lt 1 ]; then echo "::error::the rival crew never took a bag in either match"; exit 1; fi
 
+      - name: The heist — bot crews on generated targets, loud, quiet and smart (DR-055, D-1089)
+        run: |
+          # Loud: forcing doors and the vault must still get a bag to the car. Quiet and smart: on seed 4 the crew
+          # follows the city checker's own route (guards' and cameras' timing) and must finish without an alarm.
+          for run in "3 loud loud" "4 quiet quiet" "4 smart smart"; do
+            set -- $run
+            godot --headless --fixed-fps 30 --path . res://tests/integration/heist_sim.tscn -- --seed $1 --plan $2 --expect $3 2>&1 | tee heist-$1-$2.log
+            tools/ci/check_log.sh heist-$1-$2.log
+            grep -q "HEIST SIM PASS" heist-$1-$2.log
+          done
+
       - name: G1 look test + art corner run through all three tiers (quick, headless)
         run: |
           timeout 300 godot --headless --path . res://game/scenes/look_test/look_test.tscn -- --quick 2>&1 | tee looktest.log

@@ -173,6 +173,12 @@ msgstr ""
 msgid "3:50. The power dies, block by block."
 msgstr ""
 
+msgid "A camera caught you!"
+msgstr ""
+
+msgid "A guard saw you!"
+msgstr ""
+
 msgid "A member"
 msgstr ""
 
@@ -186,6 +192,9 @@ msgid "A note for the crew (up to 80 letters)"
 msgstr ""
 
 msgid "A player without a partner always gets a partner bot. No rank change; half XP (up to 600 a day)."
+msgstr ""
+
+msgid "A second lock on the vault door. It will take longer to crack."
 msgstr ""
 
 msgid "A whistle. Hide behind the cart!"
@@ -213,6 +222,9 @@ msgid "AFTERHOURS · NIGHT MARKET"
 msgstr ""
 
 msgid "AH-XXXX-XXXX"
+msgstr ""
+
+msgid "ALARM. Police in %d s."
 msgstr ""
 
 msgid "APR"
@@ -264,6 +276,9 @@ msgid "Also block them"
 msgstr "उन्हें ब्लॉक भी करें"
 
 msgid "Amount"
+msgstr ""
+
+msgid "An extra guard tonight. Nobody saw that one in the plans."
 msgstr ""
 
 msgid "And it's Prime Night, so the streets will be busy."
@@ -324,6 +339,12 @@ msgid "Back to the menu"
 msgstr ""
 
 msgid "Backend: %s — %s\nGame server: %s — %s"
+msgstr ""
+
+msgid "Bag filled. It's heavy: get it to the car."
+msgstr ""
+
+msgid "Bag in the car: %d"
 msgstr ""
 
 msgid "Bags secured: %d · taken by rivals: %d"
@@ -430,6 +451,9 @@ msgstr ""
 
 msgid "Calling %s back… %.1f s"
 msgstr "%s को वापस बुला रहे हैं… %.1f s"
+
+msgid "Camera feed looped from the security office."
+msgstr ""
 
 msgid "Can't do that for this person right now."
 msgstr ""
@@ -599,6 +623,9 @@ msgstr ""
 msgid "Courier van: stopped"
 msgstr ""
 
+msgid "Crack the vault door (loud)"
+msgstr ""
+
 msgid "Create crew"
 msgstr "क्रू बनाएँ"
 
@@ -725,6 +752,9 @@ msgstr "हो गया"
 msgid "Done. %s is blocked and our safety team will look at this urgently."
 msgstr ""
 
+msgid "Door open."
+msgstr ""
+
 msgid "Door · go out"
 msgstr ""
 
@@ -809,6 +839,9 @@ msgstr ""
 msgid "Featured today"
 msgstr "आज ख़ास"
 
+msgid "Fill a loot bag"
+msgstr ""
+
 msgid "Find a cache and hold use for 10 seconds"
 msgstr ""
 
@@ -825,6 +858,9 @@ msgid "Fine. Look outside anyway."
 msgstr ""
 
 msgid "Follow the footprints."
+msgstr ""
+
+msgid "Force the staff door (loud)"
 msgstr ""
 
 msgid "Fort · Slow"
@@ -1748,6 +1784,9 @@ msgstr "आगे बढ़ने के लिए सहमति दें।"
 msgid "Police"
 msgstr ""
 
+msgid "Police are here."
+msgstr ""
+
 msgid "Police aren't looking for you. Keep it that way."
 msgstr ""
 
@@ -1797,6 +1836,9 @@ msgid "Protanopia (red-weak)"
 msgstr ""
 
 msgid "Protect the hacker while they work"
+msgstr ""
+
+msgid "Put on a staff uniform"
 msgstr ""
 
 msgid "Quiet hours every day"
@@ -1991,6 +2033,9 @@ msgstr ""
 msgid "Short rounds at the end of the night, with a new partner every round. After each round, "
 msgstr ""
 
+msgid "Shots fired!"
+msgstr ""
+
 msgid "Show more"
 msgstr "और दिखाएँ"
 
@@ -2057,6 +2102,12 @@ msgstr ""
 msgid "Spray it"
 msgstr ""
 
+msgid "Staff keycard taken."
+msgstr ""
+
+msgid "Staff uniform on. Guards and cameras ignore you outside restricted rooms."
+msgstr ""
+
 msgid "Stand up"
 msgstr ""
 
@@ -2113,6 +2164,12 @@ msgstr ""
 
 msgid "Swap"
 msgstr "बदलें"
+
+msgid "Swipe the staff card"
+msgstr ""
+
+msgid "Swipe the vault card"
+msgstr ""
 
 msgid "Swipe to answer  →"
 msgstr ""
@@ -2258,6 +2315,9 @@ msgstr ""
 msgid "The jeep pulls away. Go, now."
 msgstr ""
 
+msgid "The job is on. Stay out of sight."
+msgstr ""
+
 msgid "The job went wrong."
 msgstr ""
 
@@ -2273,6 +2333,9 @@ msgstr ""
 msgid "The night it started"
 msgstr ""
 
+msgid "The power is flickering: cameras drop out for longer."
+msgstr ""
+
 msgid "The season ended: your unclaimed Night Pass rewards were added (%d)"
 msgstr ""
 
@@ -2280,6 +2343,9 @@ msgid "The siren went. You made it through the Last Run."
 msgstr ""
 
 msgid "The van got away."
+msgstr ""
+
+msgid "The vault is open."
 msgstr ""
 
 msgid "The window shows what happened out there tonight."
@@ -2297,13 +2363,22 @@ msgstr ""
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
 msgstr "वे आपको ढूँढ, मैसेज, कॉल या रिक्वेस्ट नहीं भेज पाएँगे। उन्हें बताया नहीं जाता।"
 
+msgid "They're forcing a door!"
+msgstr ""
+
 msgid "This Night Market is full. Finding you another…"
 msgstr ""
 
 msgid "This afterparty has ended. See you next match!"
 msgstr "ये आफ़्टरपार्टी खत्म हो गई। अगले मैच में मिलते हैं!"
 
+msgid "This camera has its own battery. It never switches off."
+msgstr ""
+
 msgid "This date has ended."
+msgstr ""
+
+msgid "This exit is sealed tonight. Find another way out."
 msgstr ""
 
 msgid "This is how other players see you. 3–16 letters, numbers, _ or ."
@@ -2457,6 +2532,9 @@ msgid "Van: on the move"
 msgstr ""
 
 msgid "Van: stopped"
+msgstr ""
+
+msgid "Vault keycard taken."
 msgstr ""
 
 msgid "Vault key… %.1f / %.0f s%s"
@@ -2746,6 +2824,9 @@ msgstr "आपकी डेट"
 
 msgid "Your first name"
 msgstr "आपका पहला नाम"
+
+msgid "Your inside person unlocks the staff door."
+msgstr ""
 
 msgid "Your life: %s · %s"
 msgstr ""

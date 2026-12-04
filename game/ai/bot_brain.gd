@@ -25,6 +25,11 @@ const RETREAT_HEALTH := 35.0
 var view_range := VIEW_RANGE
 var fov_deg := FOV_DEG
 var reaction_bonus := 0.0
+var calm := false                   ## a guard on a quiet patrol: sees nobody, fights nobody (heist, DR-055)
+## Heist bots (D-1089): walk to a path corner instead of stopping short of it, cut a corner only when the next one is in
+## view (door jambs), and don't sprint while a med is being applied (sprinting cancels it). Off elsewhere until the
+## other modes' sims are re-tuned for bots that heal properly (L-55 follow-up).
+var careful := false
 var hold_fire_left := 0.0           ## s: holding fire and backing off (first-night tutorial, DR-007 AC6)
 
 var body: PlayerBody
@@ -188,6 +193,10 @@ func _sense(dt: float) -> void:
 	if _sense_timer > 0.0:
 		return
 	_sense_timer = SENSE_INTERVAL
+	if calm:
+		_visible = false
+		target = null
+		return
 	# Prefer standing enemies: a downed player is only finished off when nobody else is a threat.
 	var best: PlayerBody = null
 	var best_d := INF
@@ -407,6 +416,9 @@ static func lob_angles(space: PhysicsDirectSpaceState3D, eye: Vector3, goal: Vec
 
 
 func _maybe_heal(cmd: InputCommand) -> void:
+	if careful and body.using_med != "":
+		cmd.buttons &= ~InputCommand.Flag.SPRINT   # sprinting cancels a med: walk while patching up
+		return
 	if _visible or body.using_med != "" or not body.is_alive():
 		return
 	var hp := body.vitals.health
@@ -511,11 +523,12 @@ func _pick_waypoint() -> void:
 func _move_towards(cmd: InputCommand, point: Vector3, stop_at: float, sprint: bool) -> void:
 	if body.global_position.distance_to(point) <= stop_at:
 		return
+	var final := point
 	if use_navigation:
 		point = _next_path_point(point)
 	var to := point - body.global_position
 	to.y = 0.0
-	if to.length() <= stop_at:
+	if to.length() <= (stop_at if point == final or not careful else 0.05):   # careful: a corner is walked to, not stopped short of
 		return
 	var dir := to.normalized()
 	var want_yaw := atan2(-dir.x, -dir.z)
@@ -560,8 +573,17 @@ func _next_path_point(goal: Vector3) -> Vector3:
 		var flat := Vector2(corner.x - body.global_position.x, corner.z - body.global_position.z)
 		if flat.length() > 1.2:
 			return corner
+		# Near a corner: cut it only if the next one is in plain view (else a door jamb or wall end catches us).
+		if careful and flat.length() > 0.35 and _path_index + 1 < _path.size() and not _clear_to(_path[_path_index + 1]):
+			return corner
 		_path_index += 1
 	return goal
+
+
+func _clear_to(p: Vector3) -> bool:
+	var from := body.global_position + Vector3(0, 0.6, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, p + Vector3(0, 0.6, 0), ShotResolver.WORLD_MASK)
+	return body.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func _turn_towards(want_yaw: float, want_pitch: float, dt: float) -> void:

@@ -10,7 +10,7 @@ extends NavigationRegion3D
 const CELL := 10.0
 const WALL_H := 4.0
 const WALL_T := 0.3
-const DOOR_W := 1.8
+const DOOR_W := 2.4                     ## commercial double doors: wide enough for a crew with bags
 const DOOR_H := 2.5
 const MAX_SEARCH := 40000
 
@@ -21,6 +21,7 @@ var exits := {}                        ## entry room → [Vector2i cell, Vector2
 var doors := {}                        ## "vault" | "staff" | "sealed_<room>" → StaticBody3D (null once open)
 var palette: Greybox
 var with_lights := true
+var getaway_entry := -1                 ## the street door the getaway car waits by
 var _batch: GreyboxBatch
 var _owner := {}                       ## Vector2i cell → room
 var _search := 0
@@ -49,11 +50,11 @@ func build(h: HeistLayout, with_nav := true, lights := true) -> bool:
 	for r in cells:
 		_room(r)
 	_batch.finish()
+	if with_nav:
+		_bake()          # before the locked doors: the map knows every doorway, the steel doors only block bodies
 	_lock_doors()
 	if with_lights:
 		_lights()
-	if with_nav:
-		_bake()
 	return true
 
 
@@ -317,6 +318,38 @@ func entry_door(r: int) -> Vector3:
 	return cell_center(u[0]) + Vector3(u[1].x, 0, u[1].y) * CELL * 0.5
 
 
+## Where a locked door ("vault", "staff", "sealed_<room>") stands, or Vector3.INF.
+func lock_pos(id: String) -> Vector3:
+	if id.begins_with("sealed_"):
+		var e := int(id.trim_prefix("sealed_"))
+		return entry_door(e) if exits.has(e) else Vector3.INF
+	var key := layout.vault_door if id == "vault" else (layout.staff_door if id == "staff" else "")
+	var u: Array = door_units.get(key, [])
+	return Vector3.INF if u.is_empty() else cell_center(u[0]) + Vector3(u[1].x, 0, u[1].y) * CELL * 0.5
+
+
+## Where the getaway car waits: a little way out from the street door the crew came in by (`getaway_entry`, set by
+## the match), else the first open one.
+func getaway_pos() -> Vector3:
+	if exits.has(getaway_entry) and not layout.sealed.has(getaway_entry):
+		var g: Array = exits[getaway_entry]
+		return cell_center(g[0]) + Vector3(g[1].x, 0, g[1].y) * (CELL * 0.5 + 9.0)
+	for e in layout.entries:
+		if not layout.sealed.has(e) and exits.has(e):
+			var u: Array = exits[e]
+			return cell_center(u[0]) + Vector3(u[1].x, 0, u[1].y) * (CELL * 0.5 + 9.0)
+	return Vector3.ZERO
+
+
+## The safe inside the vault room and the staff locker (the disguise).
+func safe_pos() -> Vector3:
+	return room_center(layout.vault_room)
+
+
+func locker_pos() -> Vector3:
+	return room_center(layout.disguise) if layout.disguise >= 0 else Vector3.INF
+
+
 func bounds() -> Rect2i:
 	var b := Rect2i()
 	var first := true
@@ -333,8 +366,6 @@ func open_door(id: String) -> void:
 	doors[id] = null
 	d.get_parent().remove_child(d)
 	d.queue_free()
-	if navigation_mesh != null:
-		bake_navigation_mesh(false)
 
 
 func is_open(id: String) -> bool:
@@ -454,7 +485,7 @@ func _lights() -> void:
 
 func _bake() -> void:
 	var nm := NavigationMesh.new()
-	nm.cell_size = 0.25
+	nm.cell_size = 0.5                      # the project's navigation map cell (2.4 m doorways stay open for a 0.5 m agent)
 	nm.cell_height = 0.25
 	nm.agent_radius = 0.5
 	nm.agent_height = 2.0

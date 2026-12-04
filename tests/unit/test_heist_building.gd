@@ -50,21 +50,29 @@ func test_building_blocks_locked_doors_and_navigates_when_open() -> void:
 	assert_true(b.build(h, true, false))
 	assert_true(b.doors.get("vault") != null, "the vault door is steel until opened")
 	await get_tree().physics_frame
-	var map_rid := b.get_world_3d().navigation_map
-	NavigationServer3D.map_force_update(map_rid)
-	var start := b.entry_outside(h.entries[0])
-	var vault := b.room_center(h.vault_room)
-	var path := NavigationServer3D.map_get_path(map_rid, start, vault, true)
-	var reach := path.size() > 0 and path[path.size() - 1].distance_to(vault) < 1.0
-	assert_false(reach, "locked: no way into the vault")
+	# The steel door stops bodies and bullets...
+	var lock := b.lock_pos("vault")
+	var across := (b.room_center(h.vault_room) - lock).normalized()
+	var space := b.get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(lock - across * 1.5 + Vector3(0, 1, 0), lock + across * 1.5 + Vector3(0, 1, 0), 1)
+	assert_false(space.intersect_ray(ray).is_empty(), "locked: the vault door blocks the doorway")
 	b.open_door("vault")
 	if h.staff_door != "":
 		b.open_door("staff")
 	await get_tree().physics_frame
-	await get_tree().physics_frame
-	NavigationServer3D.map_force_update(map_rid)
-	path = NavigationServer3D.map_get_path(map_rid, start, vault, true)
-	assert_true(path.size() > 0 and path[path.size() - 1].distance_to(vault) < 1.0, "open: the street to the vault")
+	assert_true(space.intersect_ray(ray).is_empty(), "open: the doorway is clear")
+	assert_true(b.is_open("vault"))
+	# ...while the navigation map always knows the doorways, so bots walk up to a door, open it and go through.
+	var map_rid := b.get_world_3d().navigation_map
+	var start := b.entry_outside(h.entries[0])
+	var vault := b.room_center(h.vault_room)
+	var path := PackedVector3Array()
+	for i in 60:   # the navigation map takes the region in on a later sync
+		path = NavigationServer3D.map_get_path(map_rid, start, vault, true)
+		if not path.is_empty():
+			break
+		await get_tree().physics_frame
+	assert_true(path.size() > 0 and path[path.size() - 1].distance_to(vault) < 1.0, "the street to the vault")
 	assert_true(b.is_indoors(vault + Vector3(0, 1, 0)))
 	assert_false(b.is_indoors(start))
 	b.queue_free()

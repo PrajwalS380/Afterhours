@@ -144,3 +144,133 @@ static func practice_layouts() -> Array:
 static func practice(seed_value: int) -> HeistLayout:
 	var all := practice_layouts()
 	return all[posmod(seed_value, all.size())] if not all.is_empty() else null
+
+
+# ---------------------------------------------------------------- plans (the same search as the city's checker)
+
+func period() -> int:
+	var l := 1
+	for g in guards:
+		l = l / _gcd(l, g.steps.size()) * g.steps.size()
+	for c in cameras:
+		if not c.always:
+			l = l / _gcd(l, c.on + c.off) * (c.on + c.off)
+	return l
+
+
+static func _gcd(a: int, b: int) -> int:
+	return a if b == 0 else _gcd(b, a % b)
+
+
+## A quiet (or smart: the loot is taken in the staff uniform) route as one room per step, starting at step 0, or []
+## when there is none. The same breadth-first search as heistSneak() in server/src/world/heists.ts.
+func sneak_path(smart: bool) -> Array[int]:
+	var n := rooms.size()
+	var L := period()
+	var inside := smart and twists.has("inside_person")
+	var guard_at_t := []
+	var cam_at_t := []
+	for t in L:
+		var gs := []
+		for g in guards.size():
+			gs.append(guard_at(g, t))
+		guard_at_t.append(gs)
+		var cams := []
+		cams.resize(n)
+		cams.fill(false)
+		for c in cameras.size():
+			if camera_on(c, t):
+				cams[cameras[c].room] = true
+		cam_at_t.append(cams)
+	var seen_by := func(room: int, prev: int, t: int, cam: int, dis: int) -> bool:
+		if dis and not restricted.has(room):
+			return false
+		var now: Array = guard_at_t[t % L]
+		var before: Array = guard_at_t[posmod(t - 1, L)]
+		for i in now.size():
+			if now[i] == room or (prev != room and now[i] == prev and before[i] == room):
+				return true
+		return cam == 0 and cam_at_t[t % L][room]
+	var seen := {}
+	var q := []          # [room, t, keys, cam, loot, dis, used, parent]
+	var push := func(r: int, t: int, k: int, c: int, l: int, d: int, u: int, p: int) -> void:
+		var e := (((((r * L + t % L) * 4 + k) * 2 + c) * 2 + l) * 2 + d) * 2 + u
+		if seen.has(e):
+			return
+		seen[e] = true
+		q.append([r, t, k, c, l, d, u, p])
+	for e in entries:
+		if not sealed.has(e) and not seen_by.call(e, e, 0, 0, 0):
+			push.call(e, 0, 0, 0, 0, 0, 0, -1)
+	var qi := 0
+	while qi < q.size() and qi < 300000:
+		var s: Array = q[qi]
+		var r: int = s[0]
+		if s[4] and entries.has(r) and not sealed.has(r) and s[7] >= 0 and (not smart or s[6]):
+			var path: Array[int] = []
+			var x := qi
+			while x >= 0:
+				path.push_front(q[x][0])
+				x = q[x][7]
+			return path
+		var moves: Array[int] = [r]
+		moves.append_array(neighbours(r))
+		for to in moves:
+			var keys: int = s[2]
+			if to != r:
+				var door := door_key(r, to)
+				if door == vault_door and not (keys & 2):
+					continue
+				if door == staff_door and not (keys & 1) and not inside:
+					continue
+				if sealed.has(to):
+					continue
+			var t: int = s[1] + 1
+			if keycard_staff == to:
+				keys |= 1
+			if keycard_vault == to:
+				keys |= 2
+			var cam: int = 1 if (s[3] or to == security_room) else 0
+			var dis: int = 1 if (s[5] or (smart and disguise == to)) else 0
+			var loot: int = 1 if (s[4] or to == vault_room) else 0
+			var used: int = 1 if (s[6] or (to == vault_room and dis)) else 0
+			if seen_by.call(to, r, t, cam, dis):
+				continue
+			push.call(to, t, keys, cam, loot, dis, used, qi)
+		qi += 1
+	return []
+
+
+## The loud route: the quickest way in from an open entry to the vault, forcing locked doors (as heistLoud()).
+func loud_path() -> Array[int]:
+	var n := rooms.size()
+	var dist := []
+	var prev := []
+	var done := []
+	for i in n:
+		dist.append(1e9)
+		prev.append(-1)
+		done.append(false)
+	for e in entries:
+		if not sealed.has(e):
+			dist[e] = 0.0
+	for _k in n:
+		var u := -1
+		for i in n:
+			if not done[i] and (u < 0 or dist[i] < dist[u]):
+				u = i
+		if u < 0 or dist[u] >= 1e9:
+			break
+		done[u] = true
+		for v in neighbours(u):
+			var door := door_key(u, v)
+			var cost := 1.0 + (2.0 if door == staff_door else 0.0) + (vault_crack if door == vault_door else 0.0)
+			if dist[u] + cost < dist[v]:
+				dist[v] = dist[u] + cost
+				prev[v] = u
+	var path: Array[int] = []
+	var x := vault_room
+	while x >= 0:
+		path.push_front(x)
+		x = prev[x]
+	return path if not path.is_empty() and dist[vault_room] < 1e9 else ([] as Array[int])
