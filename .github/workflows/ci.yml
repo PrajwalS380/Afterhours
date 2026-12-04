@@ -166,11 +166,12 @@ jobs:
         run: |
           # Loud: forcing doors and the vault must still get a bag to the car. Quiet and smart: on seed 4 the crew
           # follows the city checker's own route (guards' and cameras' timing) and must finish without an alarm.
-          for run in "3 loud loud" "4 quiet quiet" "4 smart smart"; do
+          # With --hack (DR-057, D-1104) the bots hack the locked doors at a human pace and must open at least one.
+          for run in "3 loud loud" "4 quiet quiet" "4 smart smart" "3 loud loud --hack"; do
             set -- $run
-            godot --headless --fixed-fps 30 --path . res://tests/integration/heist_sim.tscn -- --seed $1 --plan $2 --expect $3 2>&1 | tee heist-$1-$2.log
-            tools/ci/check_log.sh heist-$1-$2.log
-            grep -q "HEIST SIM PASS" heist-$1-$2.log
+            godot --headless --fixed-fps 30 --path . res://tests/integration/heist_sim.tscn -- --seed $1 --plan $2 --expect $3 ${4:-} 2>&1 | tee heist-$1-$2${4:-}.log
+            tools/ci/check_log.sh heist-$1-$2${4:-}.log
+            grep -q "HEIST SIM PASS" heist-$1-$2${4:-}.log
           done
 
       - name: Police call — bot officers answer a robbery, taser, cuff and book the suspect (DR-058, D-1094)

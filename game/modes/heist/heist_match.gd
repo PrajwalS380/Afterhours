@@ -34,6 +34,10 @@ var throwables := Throwables.new()
 var route: Array[int] = []            ## the crew bots' room-per-step route (quiet/smart) or room list (loud)
 var props := {}                       ## "keycard_staff" | "keycard_vault" | "locker" | "safe" | "cam_<i>" → Node3D
 var _n := 0
+## DR-057 (D-1104): crew bots hack locked doors (quietly, at a human pace) instead of forcing them. Off by default so
+## the plans the city's checker found play as before; the hacking sim and practice with a bot crew turn it on.
+var hack_bots := false
+var _bot_hackers := {}                ## body → BotHacker
 
 
 func setup(h: HeistLayout, seed_value: int) -> bool:
@@ -232,7 +236,7 @@ func crew_goal(b: PlayerBody) -> Dictionary:
 			return {"pos": building.room_center(route[0])}
 		if i == route.size() - 1:
 			return {"pos": building.safe_pos(), "interact": true}
-		return _cross(room, route[i + 1])
+		return _cross(room, route[i + 1], b)
 	var k := rules.step()
 	if k >= route.size() - 1 and room < 0:
 		return {"pos": building.getaway_pos()}
@@ -247,15 +251,17 @@ func crew_goal(b: PlayerBody) -> Dictionary:
 		return {"pos": building.room_center(want) + _spread(b)}
 	if room < 0:
 		return {"pos": building.room_center(want)}
-	return _cross(room, want)
+	return _cross(room, want, b)
 
 
 ## Into the next room, working a locked door on the way when there is one.
-func _cross(from: int, to: int) -> Dictionary:
+func _cross(from: int, to: int, b: PlayerBody = null) -> Dictionary:
 	var key := HeistLayout.door_key(from, to)
 	for id in ["vault", "staff"]:
 		var door_key := layout.vault_door if id == "vault" else layout.staff_door
 		if door_key == key and not building.is_open(id):
+			if hack_bots and b != null and _may_hack(b, id):
+				return {"pos": building.lock_pos(id), "hack": true}   # no USE held: the deck does the work
 			return {"pos": building.lock_pos(id), "interact": true}
 	return {"pos": building.room_center(to)}
 
@@ -267,7 +273,7 @@ func _way_out(_b: PlayerBody, room: int) -> Dictionary:
 	var path := _path_to_exit(room)
 	if path.size() <= 1:
 		return {"pos": building.getaway_pos()}
-	return _cross(room, path[1])
+	return _cross(room, path[1], _b)
 
 
 ## The shortest way from `room` to the getaway car's street door (breadth-first over the room graph).
@@ -393,10 +399,39 @@ func cams_lit() -> Array:
 	return out
 
 
-func _physics_process(_dt: float) -> void:
+func _physics_process(dt: float) -> void:
 	if rules == null:
 		return
 	show_props(props, rules.keys, cams_lit())
+	if hack_bots and rules.running:
+		_bots_hack(dt)
+
+
+## Whether bot b should hack door `id` rather than force it: no card for it, nobody else on the panel (a mate waits).
+func _may_hack(b: PlayerBody, id: String) -> bool:
+	if (id == "vault" and rules.keys.vault) or (id == "staff" and rules.keys.staff):
+		return false
+	var other: PlayerBody = rules.hacker_at.get(id)
+	return other == null or other == b or not other.is_alive() or other.is_downed()
+
+
+## Bot crew at a panel plug in and play it with a BotHacker (one move at a time, through the rules like a phone).
+func _bots_hack(dt: float) -> void:
+	for b in crew:
+		if not brain_of.has(b) or not b.is_alive():
+			continue
+		if rules.hacking(b) == "":
+			var t := rules.hack_target(b)
+			if t.is_empty() or t.has("need_rank") or not _may_hack(b, t.id) or rules.start_hack(b) == "":
+				continue
+		var id := rules.hacking(b)
+		if id == "" or not rules.hacks.has(id):
+			continue
+		if not _bot_hackers.has(b):
+			_bot_hackers[b] = BotHacker.new(match_seed + crew.find(b), 0.7)
+		var m: Dictionary = (_bot_hackers[b] as BotHacker).step(rules.hacks[id], dt)
+		if not m.is_empty():
+			rules.hack_move(b, m)
 
 
 func _show_alarm() -> void:
