@@ -422,6 +422,11 @@ func heist_targets(world_id: String) -> Dictionary:
 	return await _rpc("heist_targets", {"world_id": world_id})
 
 
+## Books a game server for your crew's heist on a target: {match: {...}} or {queued: true} (D-1091).
+func heist_play(world_id: String, target: String) -> Dictionary:
+	return await _rpc("heist_play", {"world_id": world_id, "target": target})
+
+
 ## Books a game server for the Last Run: {match: {...}} or {queued: true}.
 func night_lastrun_play(world_id: String) -> Dictionary:
 	return await _rpc("night_lastrun_play", {"world_id": world_id})

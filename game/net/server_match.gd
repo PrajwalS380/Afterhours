@@ -29,6 +29,7 @@ var hub_blocks_source: Callable
 var hub_report_sink: Callable
 var lastrun_info := {}               ## Last Run (D-1086): night_lastrun_server's reply; empty = practice (tests, no Nakama)
 var lastrun_claim: Callable          ## (cache_id) → {ok, paid} | {ok: false, text}: asks the city server
+var heist_info := {}                 ## heist (D-1091): heist_server's reply {layout, target, mode, world}; empty = practice
 var clue_drops: Array = []           ## Clue Hunt: [{clueId, kind, spawnTag}] from mystery_clue_drops; empty = stand-ins
 var game                            ## LastCallMatch, or JobMatch when mode == "job" (DR-016)
 var approach := ""                   ## job: "quiet" | "loud"; "" = what the party leader's hello asks for
@@ -132,6 +133,9 @@ func _broadcast_lobby() -> void:
 
 
 func _start() -> void:
+	if mode == "heist":
+		_start_heist()
+		return
 	if mode == "job":
 		_start_job()
 		return
@@ -217,6 +221,9 @@ func _attach(peer: int, seat: int) -> void:
 
 
 func _send_join(peer: int) -> void:
+	if mode == "heist":
+		_send_heist_join(peer)
+		return
 	if mode == "job":
 		_send_job_join(peer)
 		return
@@ -313,6 +320,11 @@ func _physics_process(dt: float) -> void:
 			game.rules if game.rules is LastCallRules else null))
 	_shots.clear()
 	_state_timer -= dt
+	if mode == "heist":
+		if _state_timer <= 0.0:
+			_state_timer = JOB_STATE_EVERY
+			NetService.send_event(0, heist_state(game))
+		return
 	if mode == "job":
 		if _state_timer <= 0.0:
 			_state_timer = JOB_STATE_EVERY
@@ -410,7 +422,7 @@ func _on_event(peer: int, raw: Dictionary) -> void:
 	var ev := clean_team_event(raw)
 	if ev.is_empty() or not allow_event(seat, Time.get_ticks_msec()):
 		return
-	if mode == "job":
+	if mode == "job" or mode == "heist":
 		_job_team_event(seat, ev)
 		return
 	if mode == "contract" or mode == "last_run":
@@ -498,6 +510,10 @@ func _hand_to_bot(seat: int) -> void:
 		(game.rules as LastRunRules).abandon()
 		return
 	report.on_left(body)   # B-18: quit in play, not back within the reconnect window
+	if mode == "heist":
+		game._add_brain(body, 0.6)   # a crew bot carries on with the plan
+		print("SERVER heist seat %d handed to a bot" % seat)
+		return
 	var brain: BotBrain = game._add_brain(body, 0.4)
 	brain.leader = game.bodies[seat ^ 1]
 	print("SERVER seat %d handed to a bot" % seat)
@@ -515,7 +531,7 @@ func _setup_report(humans: Dictionary) -> void:
 	if mode == "contract" or mode == "last_run":
 		report.setup(game.bodies, ticket_of)
 		return
-	if mode == "job":
+	if mode == "job" or mode == "heist":
 		report.setup(game.bodies, ticket_of)
 		for b in game.crew:
 			var body: PlayerBody = b
@@ -564,6 +580,18 @@ func _on_match_ended(results: Dictionary) -> void:
 				report_sink.call(lr_payload)
 		print("SERVER last_run ended (%s, caches %d, courier %s)" % [results.get("reason", ""), int(results.get("caches", 0)),
 			results.get("courier_stopped", false)])
+		get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))
+		return
+	if mode == "heist":
+		# The take is paid only from here (AC9): the city settles the heist from this signed report.
+		var hs_payload := report.build({}, "hs-%d-%s" % [match_seed, token.substr(0, 8)], token, {}, {})
+		if not hs_payload.is_empty():
+			hs_payload["heist"] = {"success": results.get("ok", false) == true, "path": str(results.get("path", "loud")),
+				"bags": int(results.get("bags", 0)), "seconds": int(results.get("seconds", 0))}
+			if report_sink.is_valid():
+				report_sink.call(hs_payload)
+		print("SERVER heist %s ended (ok=%s, %s, path %s)" % [game.layout.template, results.get("ok", false),
+			results.get("reason", ""), results.get("path", "")])
 		get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))
 		return
 	if mode == "job":
@@ -808,3 +836,92 @@ static func last_run_state(g: LastRunMatch) -> Dictionary:
 		"van": {"pos": g.van.global_position, "yaw": g.van.rotation.y, "state": g.van.state, "speed": g.van.speed},
 		"courier_stopped": r.courier_stopped, "paid": r.paid}
 
+
+
+# ---------------------------------------------------------------- heists (DR-055, D-1091)
+
+## The crew that joined takes crew seats in join order; bots fill the rest. The layout is the city's (heist_server)
+## or, without one, a practice layout of the asked target. Police are pooled bodies after the guards.
+func _start_heist() -> void:
+	started = true
+	var h: HeistLayout = null
+	if heist_info.get("layout") is Dictionary:
+		h = HeistLayout.from_dict(heist_info.layout)
+	var practice := h == null
+	if practice:
+		h = HeistLayout.practice_for(case_id, match_seed)
+	var seats := 2 if h.mode == "duo" else HeistConfig.CREW_SIZE
+	var humans := {}
+	for i in mini(_lobby.size(), seats):
+		var player_name := str(NetService.peer_hello.get(_lobby[i], {}).get("name", "Player %d" % (i + 1)))
+		humans[i] = player_name
+		_names[i] = player_name
+	if approach == "":
+		approach = str(NetService.peer_hello.get(_lobby[0], {}).get("plan", "quiet")) if not _lobby.is_empty() else "quiet"
+	game = HeistMatch.new()
+	game.with_environment = false
+	game.pooled = true
+	game.humans = humans.size()
+	game.plan = approach if approach in ["quiet", "smart", "loud"] else "quiet"
+	if match_seconds > 0.0:
+		game.police_after = minf(game.police_after, match_seconds)   # CI only
+	add_child(game)
+	if not game.setup(h, match_seed):
+		push_error("SERVER heist: the layout doesn't fit")
+		get_tree().quit(1)
+		return
+	_rewind_bullets()
+	for i in humans:
+		var b: PlayerBody = game.crew[i]
+		b.display_name = str(humans[i])
+		_attach(_lobby[i], i)
+		var look := str(NetService.peer_hello.get(_lobby[i], {}).get("avatar", ""))
+		b.avatar_code = AvatarRecipe.from_code(look).to_code() if look != "" else ""
+	for seat in game.bodies.size():
+		var b: PlayerBody = game.bodies[seat]
+		b.shot_fired.connect(func(r: Dictionary) -> void:
+			_shots.append({"seat": seat, "pos": r.position, "zone": r.zone, "damage": r.damage, "killed": r.killed}))
+	var rules: HeistRules = game.rules
+	rules.announced.connect(func(text: String, kind: String) -> void:
+		NetService.send_event(0, {"type": "announce", "text": text, "kind": kind}))
+	rules.match_ended.connect(_on_match_ended)
+	_setup_report(humans)
+	for i in humans:
+		_send_join(_lobby[i])
+	for extra in _lobby.slice(humans.size()):
+		NetService.send_event(extra, {"type": "full", "text": "This crew is full."})
+	_lobby.clear()
+	print("SERVER heist %s %d started: %d bodies, %d people, plan %s, %s" % [h.template, match_seed, game.bodies.size(),
+		humans.size(), game.plan, "practice" if practice else "city"])
+
+
+func _send_heist_join(peer: int) -> void:
+	var names := []
+	var avatars := []
+	for b in game.bodies:
+		names.append(b.display_name)
+		avatars.append((b as PlayerBody).avatar_code)
+	var ev := heist_state(game)
+	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
+		"teams": game.teams(), "kinds": game.kinds(), "tick": tick, "mode": "heist", "layout": game.layout.public_dict(),
+		"entry": game.building.getaway_entry, "police_after": game.rules.police_after}, true)
+	NetService.send_event(peer, ev)
+
+
+## The heist's state for the phones (never node references or the guards' rounds), 4 times a second and in the join.
+static func heist_state(g: HeistMatch) -> Dictionary:
+	var r: HeistRules = g.rules
+	var seats := func(d: Dictionary) -> Array: return d.keys().map(func(b) -> int: return g.bodies.find(b))
+	var prog := {}
+	for b in r.progress:
+		var p: Dictionary = r.progress[b]
+		prog[g.bodies.find(b)] = [str(p.id), float(p.s), float(p.need)]
+	var open := []
+	for id in g.building.doors:
+		if g.building.is_open(id):
+			open.append(id)
+	return {"type": "heist", "time": r.time, "running": r.running, "alarm": r.alarm, "why": r.alarm_why,
+		"police_in": r.police_left() if r.alarm and not r.police_came else -1.0, "police_came": r.police_came,
+		"keys": r.keys.duplicate(), "cams_off": r.cams_off, "cams": g.cams_lit(), "disguised": seats.call(r.disguised),
+		"carrying": seats.call(r.carrying), "progress": prog, "bags_left": r.bags_left, "secured": r.secured,
+		"open": open, "spotted": r.spotted, "twists": r.twists_seen.duplicate()}

@@ -86,7 +86,7 @@ func _beat() -> void:
 			host_match.match_seed = int(reply.get("seed", host_match.match_seed))
 			host_match.humans_expected = int(reply.get("humans", host_match.humans_expected))
 			var m := str(reply.get("mode", ""))
-			host_match.mode = m if m in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run"] else "last_call"
+			host_match.mode = m if m in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run", "heist"] else "last_call"
 			host_match.case_id = str(reply.get("case_id", ""))
 			host_match.fill_bots = reply.get("bots", true) != false   # MM-007: a room can switch bot teams off
 			host_match.clue_drops = []
@@ -95,6 +95,9 @@ func _beat() -> void:
 			host_match.lastrun_info = {}
 			if host_match.mode == "last_run":
 				_fetch_last_run(token)
+			host_match.heist_info = {}
+			if host_match.mode == "heist":
+				_fetch_heist(token)
 		print("SERVER assigned a match by the allocator (seed %d, %d players)" % [host_match.match_seed, host_match.humans_expected])
 
 
@@ -132,6 +135,17 @@ func _fetch_last_run(for_token: String) -> void:
 	host_match.lastrun_info = reply
 	host_match.lastrun_claim = cache_claim
 	print("SERVER Last Run ready (%d caches, key %s)" % [(reply.get("caches", []) as Array).size(), reply.get("key", false)])
+
+
+## A heist (DR-055, D-1091): the target's layout for this crew. Without an answer the heist is played as practice
+## on a practice layout of the same target (the report then pays nothing: the city checks the booking).
+func _fetch_heist(for_token: String) -> void:
+	var reply: Variant = await server_rpc("heist_server", {"token": for_token})
+	if host_match.started or token != for_token or typeof(reply) != TYPE_DICTIONARY:
+		return
+	host_match.heist_info = reply
+	host_match.case_id = str(reply.get("target", host_match.case_id))
+	print("SERVER heist ready (%s, %s)" % [reply.get("target", "?"), reply.get("mode", "crew")])
 
 
 ## Opens a cache for the booked player: {ok, paid} or {ok: false, text} with the city server's reason.

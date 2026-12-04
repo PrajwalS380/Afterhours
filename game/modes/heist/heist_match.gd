@@ -11,6 +11,11 @@ const COLORS := {"crew": Color("3de0ff"), "guard": Color("8a92ab"), "police": Co
 var match_seed := 1
 var plan := "quiet"                   ## what the crew bots try: quiet | smart | loud (a failed sneak turns loud)
 var crew_is_bots := false             ## the sim: every crew seat is a bot
+var humans := 1                       ## crew seats 0..humans-1 are people (the game server: the crew that joined)
+## Online (the game server, D-1091): the police are made at the start and parked out of play, so the snapshot's body
+## list never changes; the alarm wakes them. Index = net seat.
+var pooled := false
+var _parked: Array[PlayerBody] = []
 var with_environment := true
 var police_after := HeistConfig.POLICE_PEAK_S
 var layout: HeistLayout
@@ -48,7 +53,7 @@ func setup(h: HeistLayout, seed_value: int) -> bool:
 	var start := _start_spot()
 	var seats := 2 if h.mode == "duo" else HeistConfig.CREW_SIZE
 	for i in seats:
-		var human := i == 0 and not crew_is_bots
+		var human := i < humans and not crew_is_bots
 		var b := _body("You" if human else "%s (bot)" % CREW_NAMES[i], HeistConfig.CREW_TEAM, start + Vector3(i * 1.5 - 1.5, 0, 0), "crew")
 		b.give_weapon(load("res://game/data/weapons/kestrel_ar.tres"))
 		b.inventory.add_ammo("rifle", 180)
@@ -61,6 +66,12 @@ func setup(h: HeistLayout, seed_value: int) -> bool:
 		var gb := _bot("Guard %d" % (g + 1), "guard", building.room_center(h.guard_at(g, 0)) + Vector3(0.5 * g, 0, 0.5))
 		(brain_of[gb] as BotBrain).calm = true
 		guards.append(gb)
+	if pooled:
+		for i in int(HeistConfig.POLICE_WAVE.get(h.mode, 4)):
+			var p := _bot("Officer %d" % (i + 1), "police", Vector3(0, 0, -200 - i * 2.0))
+			p.extract()                    # parked: hidden, untouchable, not in play
+			(brain_of[p] as BotBrain).set_physics_process(false)
+			_parked.append(p)
 	rules = HeistRules.new()
 	rules.police_after = police_after
 	rules.spawn_police = _spawn_police
@@ -71,7 +82,7 @@ func setup(h: HeistLayout, seed_value: int) -> bool:
 	for b in crew:
 		if brain_of.has(b):
 			(brain_of[b] as BotBrain).calm = plan != "loud"   # sneaking bots don't open fire; the alarm frees them
-	_props()
+	props = make_props(self, building, h)
 	return true
 
 
@@ -137,6 +148,13 @@ func _brain(b: PlayerBody, difficulty: float) -> BotBrain:
 	return brain
 
 
+## A dropped player's crew seat taken over by a bot (ServerMatch._hand_to_bot).
+func _add_brain(b: PlayerBody, difficulty: float) -> BotBrain:
+	var brain := _brain(b, difficulty)
+	brain.calm = not rules.alarm and plan != "loud"
+	return brain
+
+
 func _on_alarm(_why: String) -> void:
 	for b in brain_of:
 		(brain_of[b] as BotBrain).calm = false
@@ -152,7 +170,13 @@ func _spawn_police(count: int) -> void:
 	var near := building.getaway_pos()
 	for i in count:
 		var at := (near if i % 2 == 0 else far) + Vector3(i * 1.5, 0.1, 3.0)
-		police.append(_bot("Officer %d" % (i + 1), "police", at))
+		if not pooled:
+			police.append(_bot("Officer %d" % (i + 1), "police", at))
+		elif not _parked.is_empty():
+			var p: PlayerBody = _parked.pop_front()
+			p.respawn(at)
+			(brain_of[p] as BotBrain).set_physics_process(true)
+			police.append(p)
 
 
 func teams() -> Array:
@@ -269,14 +293,16 @@ func _spread(b: PlayerBody) -> Vector3:
 
 # ---------------------------------------------------------------- props
 
-func _props() -> void:
+## The props the rules talk about, built from the layout (the phone's mirror builds the same ones).
+static func make_props(parent: Node3D, bld: HeistBuilding, lay: HeistLayout) -> Dictionary:
+	var out := {}
 	var gold := NightKit.glow_mat(HeistConfig.LOOT_GLOW, 1.6)
 	var steel := NightKit.paint(Color("3a3f45"), 0.35, 0.8)
 	# The safe: a steel cabinet with glowing loot shelves.
 	var safe := Node3D.new()
 	safe.name = "Safe"
-	add_child(safe)
-	safe.position = building.safe_pos()
+	parent.add_child(safe)
+	safe.position = bld.safe_pos()
 	var body_mesh := BoxMesh.new()
 	body_mesh.size = Vector3(2.4, 2.0, 0.9)
 	NightKit.mesh(safe, body_mesh, steel, Vector3(0, 1.0, -0.6))
@@ -284,36 +310,36 @@ func _props() -> void:
 	shelf.size = Vector3(2.0, 0.12, 0.5)
 	for y in [0.6, 1.2]:
 		NightKit.mesh(safe, shelf, gold, Vector3(0, y, -0.2))
-	props["safe"] = safe
+	out["safe"] = safe
 	for id in ["staff", "vault"]:
-		var r := layout.keycard_staff if id == "staff" else layout.keycard_vault
-		if r < 0 or (id == "staff" and layout.staff_door == ""):
+		var r := lay.keycard_staff if id == "staff" else lay.keycard_vault
+		if r < 0 or (id == "staff" and lay.staff_door == ""):
 			continue
 		var card := Node3D.new()
 		card.name = "Keycard" + id.capitalize()
-		add_child(card)
-		card.position = building.room_center(r) + Vector3(2.0, 0, 2.0)
+		parent.add_child(card)
+		card.position = bld.room_center(r) + Vector3(2.0, 0, 2.0)
 		var desk := BoxMesh.new()
 		desk.size = Vector3(1.4, 0.9, 0.7)
 		NightKit.mesh(card, desk, NightKit.paint(Color("5b4a3a"), 0.6), Vector3(0, 0.45, 0))
 		var cm := BoxMesh.new()
 		cm.size = Vector3(0.09, 0.01, 0.055)
 		NightKit.mesh(card, cm, NightKit.glow_mat(Color("6fd3ff") if id == "staff" else Color("ffcf4a"), 2.0), Vector3(0, 0.91, 0))
-		props["keycard_" + id] = card
-	if layout.disguise >= 0:
+		out["keycard_" + id] = card
+	if lay.disguise >= 0:
 		var locker := Node3D.new()
 		locker.name = "Locker"
-		add_child(locker)
-		locker.position = building.locker_pos()
+		parent.add_child(locker)
+		locker.position = bld.locker_pos()
 		var lm := BoxMesh.new()
 		lm.size = Vector3(0.9, 2.0, 0.6)
 		NightKit.mesh(locker, lm, NightKit.paint(Color("51606b"), 0.4, 0.6), Vector3(0, 1.0, 0))
-		props["locker"] = locker
-	for c in layout.cameras.size():
+		out["locker"] = locker
+	for c in lay.cameras.size():
 		var cam := Node3D.new()
 		cam.name = "Camera%d" % c
-		add_child(cam)
-		cam.position = building.room_center(layout.cameras[c].room) + Vector3(0, HeistBuilding.WALL_H - 0.4, 0)
+		parent.add_child(cam)
+		cam.position = bld.room_center(lay.cameras[c].room) + Vector3(0, HeistBuilding.WALL_H - 0.4, 0)
 		var cb := BoxMesh.new()
 		cb.size = Vector3(0.25, 0.2, 0.45)
 		NightKit.mesh(cam, cb, NightKit.paint(Color("dcdcdc"), 0.5), Vector3.ZERO)
@@ -322,12 +348,12 @@ func _props() -> void:
 		led.height = 0.08
 		var lm2 := NightKit.mesh(cam, led, NightKit.glow_mat(Color("ff2b2b"), 3.0), Vector3(0, 0, 0.24))
 		lm2.name = "Led"
-		props["cam_%d" % c] = cam
+		out["cam_%d" % c] = cam
 	# The getaway car: a dark saloon with its lights on, nose to the street.
 	var car := Node3D.new()
 	car.name = "GetawayCar"
-	add_child(car)
-	car.position = building.getaway_pos() + Vector3(0, 0, 3.0)
+	parent.add_child(car)
+	car.position = bld.getaway_pos() + Vector3(0, 0, 3.0)
 	var hull := BoxMesh.new()
 	hull.size = Vector3(1.9, 0.8, 4.6)
 	NightKit.mesh(car, hull, NightKit.paint(Color("1d2228"), 0.25, 0.6), Vector3(0, 0.6, 0))
@@ -339,18 +365,32 @@ func _props() -> void:
 	for x in [-0.65, 0.65]:
 		NightKit.mesh(car, lamp, NightKit.glow_mat(Color("fff2d0"), 3.0), Vector3(x, 0.75, 2.31))
 		NightKit.mesh(car, lamp, NightKit.glow_mat(Color("ff2020"), 2.0), Vector3(x, 0.75, -2.31))
-	props["car"] = car
+	out["car"] = car
+	return out
+
+
+## Taken keycards vanish from their desks; a camera's red light is on while it is watching.
+static func show_props(found: Dictionary, keys: Dictionary, lit: Array) -> void:
+	for id in ["staff", "vault"]:
+		if found.has("keycard_" + id) and keys.get(id, false):
+			(found["keycard_" + id] as Node3D).get_child(1).visible = false
+	for c in lit.size():
+		if found.has("cam_%d" % c):
+			(found["cam_%d" % c] as Node3D).get_node("Led").visible = lit[c] == true
+
+
+## Which cameras are watching right now (not looped, and on in their cycle).
+func cams_lit() -> Array:
+	var out := []
+	for c in layout.cameras.size():
+		out.append(not rules.cams_off and layout.camera_on(c, rules.step()))
+	return out
 
 
 func _physics_process(_dt: float) -> void:
 	if rules == null:
 		return
-	for id in ["staff", "vault"]:
-		if props.has("keycard_" + id) and rules.keys[id]:
-			(props["keycard_" + id] as Node3D).get_child(1).visible = false
-	for c in layout.cameras.size():
-		var led: Node3D = props["cam_%d" % c].get_node("Led")
-		led.visible = not rules.cams_off and layout.camera_on(c, rules.step())
+	show_props(props, rules.keys, cams_lit())
 
 
 func _show_alarm() -> void:

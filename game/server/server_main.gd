@@ -37,7 +37,7 @@ func _ready() -> void:
 	host.match_seconds = float(args.get("match-seconds", OS.get_environment("MATCH_SECONDS")))
 	host.match_seed = int(args.get("seed", 0))
 	var mode_arg := str(args.get("mode", ""))
-	host.mode = mode_arg if mode_arg in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run"] else "last_call"   # tests; the allocator sets it too
+	host.mode = mode_arg if mode_arg in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run", "heist"] else "last_call"   # tests; the allocator sets it too
 	host.approach = str(args.get("approach", ""))
 	host.case_id = str(args.get("kind", ""))   # contract tests (DR-051): the contract kind; the allocator sends it as case_id
 	host.tuning_path = str(args.get("tuning", OS.get_environment("AH_TUNING_FILE")))   # LC-014: re-read every match   # job tests; otherwise the party leader's hello decides

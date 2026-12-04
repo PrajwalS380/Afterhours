@@ -811,7 +811,7 @@ msgstr ""
 msgid "Connecting to LAST CALL…"
 msgstr ""
 
-#: game/ui/social/contracts_screen.gd
+#: game/ui/social/contracts_screen.gd game/ui/social/heist_targets_screen.gd
 msgid "Connecting to the city…"
 msgstr ""
 
@@ -1171,7 +1171,7 @@ msgstr ""
 msgid "Find the vault keycard, or crack the vault door (loud)"
 msgstr ""
 
-#: game/ui/social/contracts_screen.gd
+#: game/ui/social/contracts_screen.gd game/ui/social/heist_targets_screen.gd
 msgid "Finding a free city server… %d s"
 msgstr ""
 
@@ -2055,6 +2055,10 @@ msgstr ""
 msgid "No cards right now."
 msgstr ""
 
+#: game/ui/social/heist_targets_screen.gd
+msgid "No city server is free right now. Try again in a minute."
+msgstr ""
+
 #: game/ui/social/contracts_screen.gd
 msgid "No city server is free right now: this one is a practice run (no pay)."
 msgstr ""
@@ -2445,6 +2449,10 @@ msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Play something together"
+msgstr ""
+
+#: game/ui/social/heist_targets_screen.gd
+msgid "Play with your crew"
 msgstr ""
 
 #: game/ui/social/player_card.gd
@@ -3164,6 +3172,10 @@ msgid "The cargo ship"
 msgstr ""
 
 #: game/ui/social/heist_targets_screen.gd
+msgid "The city can't be reached."
+msgstr ""
+
+#: game/ui/social/heist_targets_screen.gd
 msgid "The city can't be reached: practice targets only."
 msgstr ""
 
@@ -3173,6 +3185,10 @@ msgstr ""
 
 #: game/scenes/intro/intro.gd
 msgid "The city only lives at night. Tonight, it's looking for you."
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "The city pays your crew's take. Check your crew's bank."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -3321,6 +3337,10 @@ msgstr ""
 
 #: game/modes/heist/heist_rules.gd
 msgid "This exit is sealed tonight. Find another way out."
+msgstr ""
+
+#: game/net/heist_client_match.gd
+msgid "This heist couldn't be loaded."
 msgstr ""
 
 #: game/ui/social/username_picker.gd
@@ -3625,6 +3645,14 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "Waiting for them…"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Waiting for your crew…"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Waiting for your crew… %d of %d here (starts in %d s)"
 msgstr ""
 
 #: game/ui/social/party_screen.gd

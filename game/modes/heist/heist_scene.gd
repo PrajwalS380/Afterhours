@@ -1,8 +1,8 @@
 extends Node3D
 ## The heist, played (DR-055, D-1089): a target built from its layout at night, you and two bot crew mates, guards on
 ## their rounds, cameras blinking, the alarm, the police and the getaway car. Opened from the heist targets board.
-## Offline it is a practice run on a practice layout (nothing is paid); the city server's real heists come with the
-## game server mode (heist_layout / heist_result).
+## Offline it is a practice run on a practice layout (nothing is paid). Booked on a game server (heist_play, D-1091)
+## the crew plays together on the city's layout and the take is paid from the server's report.
 
 const RigScene := preload("res://game/camera/camera_rig.tscn")
 
@@ -10,6 +10,11 @@ const RigScene := preload("res://game/camera/camera_rig.tscn")
 static var target_next := ""          ## template id ("bank_vault", …); "" = any
 static var seed_next := 0
 static var plan_next := "quiet"       ## what the bot crew mates try: quiet | smart | loud
+## Set by the board when a game server was booked and the connection is open: the city pays for the take.
+static var online_next := false
+var online := false
+var client: HeistClientMatch
+var _waiting: Label
 
 var game: HeistMatch
 var rules: HeistRules
@@ -31,14 +36,16 @@ var practice := true
 
 ## A practice layout of the asked target (the seed picks among its practice seeds).
 static func practice_layout(target: String, seed_value: int) -> HeistLayout:
-	var all := HeistLayout.practice_layouts()
-	var mine := all.filter(func(h: HeistLayout) -> bool: return target == "" or h.template == target)
-	if mine.is_empty():
-		mine = all
-	return mine[posmod(seed_value, mine.size())] if not mine.is_empty() else null
+	return HeistLayout.practice_for(target, seed_value)
 
 
 func _ready() -> void:
+	if online_next:
+		online_next = false
+		online = true
+		practice = false
+		_start_online()
+		return
 	var seed_value := seed_next if seed_next > 0 else randi() % 1000000 + 1
 	seed_next = 0
 	var h := practice_layout(target_next, seed_value)
@@ -68,12 +75,67 @@ func _ready() -> void:
 	LiveOps.track("heist_start", {"practice": practice, "target": h.template, "plan": plan_next})
 
 
+# ---------------------------------------------------------------- online: the game server runs it (D-1091)
+
+func _start_online() -> void:
+	BackendService.presence = "in_match"
+	BackendService.send_presence()
+	tree_exiting.connect(func() -> void:
+		BackendService.presence = "online"
+		BackendService.send_presence())
+	client = HeistClientMatch.new()
+	add_child(client)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_waiting = UiKit.label(UiKit.t("Waiting for your crew…"), 30, UiKit.TEXT)
+	_waiting.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_waiting.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(_waiting)
+	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
+	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
+		_waiting.text = UiKit.t("Waiting for your crew… %d of %d here (starts in %d s)") % [players, needed, int(starts_in)])
+	client.joined.connect(_on_online_joined.bind(layer))
+	client.announced.connect(func(text: String, kind: String) -> void:
+		if hud:
+			_on_announced(text, kind))
+	client.results.connect(func(res: Dictionary) -> void:
+		if rules:
+			_on_ended(res))
+
+
+func _on_online_joined(waiting_layer: CanvasLayer) -> void:
+	waiting_layer.queue_free()
+	rules = client.heist
+	player = client.me
+	rig = RigScene.instantiate()
+	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
+	add_child(rig)
+	rig.target = player
+	controller = LocalInput.new()
+	controller.body = player
+	controller.drive = false          # HeistClientMatch predicts and sends the commands
+	controller.rig = rig
+	controller.yaw = _face_in()
+	add_child(controller)
+	client.input_source = controller.build_command
+	_build_ui()
+	client.hit_confirmed.connect(func(shot: Dictionary) -> void: hud._on_shot(shot))
+	_weather = SceneFx.install(self, rig, player, client.bodies).weather
+	_on_announced(UiKit.t("%s. Stay out of sight.") % target_name(rules.layout.template), "stage")
+	LiveOps.track("heist_start", {"practice": false, "target": rules.layout.template, "plan": "crew"})
+
+
+func _building() -> HeistBuilding:
+	return client.building if online else game.building
+
+
 ## Facing the street door the crew goes in by.
 func _face_in() -> float:
-	var e := game.building.getaway_entry
+	var e := _building().getaway_entry
 	if e < 0:
 		return 0.0
-	var to := game.building.room_center(e) - player.global_position
+	var to := _building().room_center(e) - player.global_position
 	return atan2(-to.x, -to.z)
 
 
@@ -135,7 +197,7 @@ func _process(dt: float) -> void:
 	if rules == null:
 		return
 	if _weather and rig:
-		_weather.indoors = game.building.is_indoors(rig.global_position)
+		_weather.indoors = _building().is_indoors(rig.global_position)
 	objective.text = objective_line(rules, player) if rules.running else ""
 	detail.text = status_line(rules, player)
 	seen_bar.visible = not rules.alarm and rules.running
@@ -239,6 +301,8 @@ func _on_ended(res: Dictionary) -> void:
 
 
 func _leave() -> void:
+	if online:
+		NetService.disconnect_from_server()
 	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")
 
 
@@ -262,4 +326,6 @@ static func result_lines(res: Dictionary, was_practice: bool) -> Array[String]:
 	out.append(UiKit.t("Time: %d:%02d") % [s / 60, s % 60])
 	if was_practice:
 		out.append(UiKit.t("Practice run: nothing is paid. Real heists are played on the city server with your crew."))
+	elif res.get("ok", false):
+		out.append(UiKit.t("The city pays your crew's take. Check your crew's bank."))
 	return out

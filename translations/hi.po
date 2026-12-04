@@ -1544,6 +1544,9 @@ msgstr ""
 msgid "No cards right now."
 msgstr "अभी कोई कार्ड नहीं।"
 
+msgid "No city server is free right now. Try again in a minute."
+msgstr ""
+
 msgid "No city server is free right now: this one is a practice run (no pay)."
 msgstr ""
 
@@ -1836,6 +1839,9 @@ msgid "Play fair, be 18 or older, and keep one account. We can close accounts th
 msgstr ""
 
 msgid "Play something together"
+msgstr ""
+
+msgid "Play with your crew"
 msgstr ""
 
 msgid "Player"
@@ -2375,6 +2381,9 @@ msgstr ""
 msgid "The cargo ship"
 msgstr ""
 
+msgid "The city can't be reached."
+msgstr ""
+
 msgid "The city can't be reached: practice targets only."
 msgstr ""
 
@@ -2382,6 +2391,9 @@ msgid "The city is awake · LAST CALL in %dh %02dm"
 msgstr ""
 
 msgid "The city only lives at night. Tonight, it's looking for you."
+msgstr ""
+
+msgid "The city pays your crew's take. Check your crew's bank."
 msgstr ""
 
 msgid "The city sleeps · wakes at 8:00 PM, in %dh %02dm"
@@ -2493,6 +2505,9 @@ msgid "This date has ended."
 msgstr ""
 
 msgid "This exit is sealed tonight. Find another way out."
+msgstr ""
+
+msgid "This heist couldn't be loaded."
 msgstr ""
 
 msgid "This is how other players see you. 3–16 letters, numbers, _ or ."
@@ -2722,6 +2737,12 @@ msgstr ""
 
 msgid "Waiting for them…"
 msgstr "उनका इंतज़ार…"
+
+msgid "Waiting for your crew…"
+msgstr ""
+
+msgid "Waiting for your crew… %d of %d here (starts in %d s)"
+msgstr ""
 
 msgid "Waiting for your partner to join…"
 msgstr "पार्टनर के जुड़ने का इंतज़ार…"

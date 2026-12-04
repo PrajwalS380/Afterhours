@@ -141,6 +141,27 @@ static func practice_layouts() -> Array:
 	return out
 
 
+## A practice layout of the asked target (the seed picks among its practice seeds); "" = any target.
+static func practice_for(target: String, seed_value: int) -> HeistLayout:
+	var all := practice_layouts()
+	var mine := all.filter(func(h: HeistLayout) -> bool: return target == "" or h.template == target)
+	if mine.is_empty():
+		mine = all
+	return mine[posmod(seed_value, mine.size())] if not mine.is_empty() else null
+
+
+## What every phone in the job may know (D-1091): the rooms, doors, street doors and where things are, but never
+## the guards' rounds, the cameras' cycles or tonight's twists (those stay on the game server; AC4). Readable
+## back with from_dict, so the phone builds the very same building.
+func public_dict() -> Dictionary:
+	return {"template": template, "mode": mode, "security": security, "rooms": rooms.duplicate(), "edges": edges.duplicate(true),
+		"entries": entries.duplicate(), "sealed": sealed.duplicate(), "restricted": restricted.duplicate(),
+		"securityRoom": security_room, "vault": {"room": vault_room, "type": vault_type, "crack": vault_crack, "defend": vault_defend},
+		"vaultDoor": vault_door, "staffDoor": staff_door, "keycards": {"vault": keycard_vault, "staff": keycard_staff},
+		"disguise": disguise, "guards": [], "cameras": cameras.map(func(c: Dictionary) -> Dictionary:
+			return {"room": c.room, "on": 1, "off": 0, "always": false}), "twists": [], "seed": seed_value}
+
+
 static func practice(seed_value: int) -> HeistLayout:
 	var all := practice_layouts()
 	return all[posmod(seed_value, all.size())] if not all.is_empty() else null
