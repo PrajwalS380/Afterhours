@@ -56,6 +56,7 @@ func _ready() -> void:
 	_spawn_me()
 	_build_ui()
 	Graphics.apply(self)
+	PhaseLook.install(self)   # DR-049 AC3: the market's light follows the World's night clock
 	NetService.event_received.connect(on_event)
 	NetService.packet_received.connect(_on_packet)
 	EventBus.net_status_changed.connect(_on_net_status)

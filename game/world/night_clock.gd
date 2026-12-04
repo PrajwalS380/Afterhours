@@ -10,6 +10,10 @@ signal midnight_reached(night: int)
 signal dawn(night: int)
 
 const CITY_MINUTES := 480
+
+## The clock the menu last synced. It keeps counting from the server time after the menu closes, so World scenes
+## (PhaseLook) can follow the night without asking the server themselves.
+static var current: NightClock
 const PHASE_NAMES := {"dusk": "Dusk", "night": "Working night", "midnight": "Midnight", "late": "Peak hours",
 	"last_run": "The Last Run", "dawn": "Dawn"}
 

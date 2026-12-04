@@ -280,8 +280,11 @@ static func street_lamp(parent: Node3D, pos: Vector3, color := SODIUM, height :=
 	var s := shaft(color, height - 0.3, 2.6)
 	s.position = Vector3(0, (height - 0.3) / 2.0, 1.5 * facing)
 	root.add_child(s)
-	return {"root": root, "light": light, "halo": h, "shaft": s, "head": head_mat, "color": color,
+	var lamp := {"root": root, "light": light, "halo": h, "shaft": s, "head": head_mat, "color": color,
 		"pos": root.position + head_at, "energy": 1.0}
+	root.add_to_group("street_lamps")   # DR-049: PhaseLook switches the city's lamps with the night clock
+	root.set_meta("lamp", lamp)
+	return lamp
 
 
 static func lamp_on(lamp: Dictionary, on: bool) -> void:

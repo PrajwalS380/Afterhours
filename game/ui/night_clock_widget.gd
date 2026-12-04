@@ -107,6 +107,8 @@ func refresh() -> void:
 	if r.get("ok", false) and r.get("data") is Dictionary:
 		var first := not clock.synced()
 		clock.apply_state(r.data, sent, _now_ms())
+		if fake_ms < 0:
+			NightClock.current = clock
 		visible = true
 		if first:
 			first_sync.emit()

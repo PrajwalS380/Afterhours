@@ -21,6 +21,11 @@ var _rng := RandomNumberGenerator.new()
 signal lightning(distance: float)
 
 
+## DR-049: the night clock changes the ambient light; flashes brighten from this new base.
+func set_base_ambient(v: float) -> void:
+	_base_ambient = v
+
+
 func _ready() -> void:
 	_rng.randomize()
 	_rain = GPUParticles3D.new()
