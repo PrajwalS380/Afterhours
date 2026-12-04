@@ -44,6 +44,9 @@ msgstr ""
 msgid "%d attempts left"
 msgstr ""
 
+msgid "%d bounties are open across the city."
+msgstr ""
+
 msgid "%d clues"
 msgstr ""
 
@@ -251,6 +254,9 @@ msgstr "उन्हें ब्लॉक भी करें"
 msgid "Amount"
 msgstr ""
 
+msgid "And it's Prime Night, so the streets will be busy."
+msgstr ""
+
 msgid "Answer: %s"
 msgstr ""
 
@@ -402,6 +408,9 @@ msgid "Cans: %d"
 msgstr ""
 
 msgid "Cards"
+msgstr ""
+
+msgid "Careful: there's a price on your head tonight."
 msgstr ""
 
 msgid "Challenge stopped. No problem — pick another any time."
@@ -704,6 +713,9 @@ msgstr "डेट खत्म करें"
 msgid "End the trial"
 msgstr ""
 
+msgid "Evening. Meera here. It's 8 PM and the city is waking up."
+msgstr ""
+
 msgid "Events"
 msgstr "इवेंट"
 
@@ -946,6 +958,9 @@ msgstr "जुड़ रहे हैं…"
 
 msgid "Just you so far. Others from the match can still join."
 msgstr "अभी तक सिर्फ़ आप। मैच के बाकी लोग अभी भी आ सकते हैं।"
+
+msgid "Kabir on the late frequency. It's 8 PM and the lights are coming on."
+msgstr ""
 
 msgid "Kalapur Central"
 msgstr ""
@@ -1385,6 +1400,9 @@ msgstr ""
 msgid "OCT"
 msgstr ""
 
+msgid "ON AIR · %s · Night radio"
+msgstr ""
+
 msgid "Older matches"
 msgstr "पुराने मैच"
 
@@ -1392,6 +1410,9 @@ msgid "On a date with %s"
 msgstr "%s के साथ डेट पर"
 
 msgid "On their map %d s · uploading %d%%"
+msgstr ""
+
+msgid "One bounty is open across the city."
 msgstr ""
 
 msgid "Only people with the code can join. Anyone you've blocked, or who blocked you, can't be in your room."
@@ -1557,6 +1578,12 @@ msgid "Please agree to continue."
 msgstr "आगे बढ़ने के लिए सहमति दें।"
 
 msgid "Police"
+msgstr ""
+
+msgid "Police aren't looking for you. Keep it that way."
+msgstr ""
+
+msgid "Police have you at %d stars. Keep your head down."
 msgstr ""
 
 msgid "Police in %d s"
@@ -2003,6 +2030,9 @@ msgstr ""
 msgid "The match starts when you're both ready."
 msgstr "आप दोनों तैयार होंगे तो मैच शुरू होगा।"
 
+msgid "The midnight event gets announced at 11:58. Stay close to the radio."
+msgstr ""
+
 msgid "The night it started"
 msgstr ""
 
@@ -2085,6 +2115,9 @@ msgid "Tonight's job (%s): %s"
 msgstr ""
 
 msgid "Tonight: %s at %s · %d of %d roles"
+msgstr ""
+
+msgid "Tonight: %s."
 msgstr ""
 
 msgid "Too close. Keep low."
@@ -2402,6 +2435,9 @@ msgstr ""
 msgid "Your crew's plan: %s"
 msgstr ""
 
+msgid "Your crew's plan: %s."
+msgstr ""
+
 msgid "Your daily limit: %d · above %d needs a second officer"
 msgstr ""
 
@@ -2474,13 +2510,22 @@ msgstr ""
 msgid "a bot partner"
 msgstr "एक बॉट पार्टनर"
 
+msgid "a light drizzle"
+msgstr ""
+
 msgid "a member"
+msgstr ""
+
+msgid "a monsoon storm rolling in"
 msgstr ""
 
 msgid "about %s"
 msgstr ""
 
 msgid "away"
+msgstr ""
+
+msgid "clear skies"
 msgstr ""
 
 msgid "due %s"
@@ -2490,6 +2535,12 @@ msgid "e.g. night_owl"
 msgstr ""
 
 msgid "former member"
+msgstr ""
+
+msgid "heavy rain, so the roads will be slick"
+msgstr ""
+
+msgid "heavy, humid air"
 msgstr ""
 
 msgid "interrupted"
@@ -2529,6 +2580,9 @@ msgid "running"
 msgstr ""
 
 msgid "staff"
+msgstr ""
+
+msgid "steady rain"
 msgstr ""
 
 msgid "still choosing"

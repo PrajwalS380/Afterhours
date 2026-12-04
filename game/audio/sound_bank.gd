@@ -14,6 +14,8 @@ var rain_loop: AudioStreamWAV
 var hit_tick: AudioStreamWAV
 ## DR-049: the clock-tower bell at midnight. Bell partials (hum, prime, tierce, quint, nominal) with long decays.
 var clock_bell: AudioStreamWAV
+## DR-049: radio static when the 8 PM briefing comes on.
+var radio_crackle: AudioStreamWAV
 
 
 func _ready() -> void:
@@ -35,6 +37,9 @@ func _ready() -> void:
 			+ sin(TAU * f * 1.2 * t) * exp(-t * 1.9) * 0.18 + sin(TAU * f * 1.5 * t) * exp(-t * 2.4) * 0.12 \
 			+ sin(TAU * f * 2.0 * t) * exp(-t * 3.0) * 0.16 + sin(TAU * f * 2.74 * t) * exp(-t * 6.0) * 0.10
 		return v * minf(t * 400.0, 1.0), true)
+	radio_crackle = _make(0.6, func(t: float) -> float:
+		var pop := 0.9 if rng.randf() < 0.004 else 0.0
+		return (rng.randf_range(-1, 1) * 0.22 + pop * rng.randf_range(-1, 1)) * minf(t * 30.0, 1.0) * exp(-t * 3.5))
 	var brown := [0.0]
 	thunder = _make(2.6, func(t: float) -> float:
 		brown[0] = clampf(brown[0] + rng.randf_range(-0.06, 0.06), -1.0, 1.0)

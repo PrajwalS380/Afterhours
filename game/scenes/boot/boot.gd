@@ -228,6 +228,9 @@ func _build_ui() -> void:
 	add_child(night_clock)
 	night_clock.first_sync.connect(_on_night_first_sync)
 	night_clock.clock.dawn.connect(func(_n: int) -> void: show_night_report.call_deferred())
+	night_clock.clock.phase_changed.connect(func(id: String) -> void:
+		if id == "dusk":   # a new night starts while the menu is open
+			play_radio_briefing.call_deferred())
 	if hideout:   # the room is the menu: the flat buttons only come back with the classic menu (AC2)
 		play_box.visible = false
 		top.visible = false
@@ -482,6 +485,8 @@ func start_night_clock() -> void:
 func _on_night_first_sync() -> void:
 	var c := night_clock.clock
 	await show_night_report()
+	if await play_radio_briefing():
+		return
 	if not NightNowCard.should_show(c, Time.get_ticks_msec(), night_clock.world_id) or is_instance_valid(_page):
 		return
 	NightNowCard.mark_seen(c, night_clock.world_id)
@@ -500,6 +505,39 @@ func _on_night_first_sync() -> void:
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.offset_top = night_clock.offset_top + 130
 	add_child(card)
+
+
+## AC5: the 8 PM radio briefing, in the first half hour of the night, once per night per World. True when it played.
+func play_radio_briefing() -> bool:
+	if night_clock == null or night_clock.world_id == "" or not api.has_method("night_briefing"):
+		return false
+	var c := night_clock.clock
+	var world := night_clock.world_id
+	var heard = Settings.get_value("profile", "night_brief_heard")
+	var d: Dictionary = (heard as Dictionary).duplicate() if heard is Dictionary else {}
+	if not c.synced() or c.city_minutes(Time.get_ticks_msec()) >= 30.0 or int(d.get(world, -1)) == int(c.state.get("night", -1)) \
+			or is_instance_valid(_page) or get_node_or_null("RadioBriefing") != null:
+		return false
+	d[world] = int(c.state.get("night", -1))
+	Settings.set_value("profile", "night_brief_heard", d)
+	var r: Dictionary = await api.night_briefing(world)
+	if not r.ok or not r.data is Dictionary or not is_instance_valid(self):
+		return false
+	var plan := ""
+	if api.has_method("crew_plan_get"):
+		var pr: Dictionary = await api.crew_plan_get()
+		var p = pr.data.get("plan") if pr.ok and pr.data is Dictionary else null
+		if p is Dictionary:
+			plan = str(p.get("target", ""))
+	var radio := RadioBriefing.new()
+	radio.brief = r.data
+	radio.plan_text = plan
+	radio.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	radio.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	radio.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	radio.offset_bottom = -30
+	add_child(radio)
+	return true
 
 
 ## AC7: the report of the night that just ended (at dawn, or at the next login). Nights with nothing of yours in them

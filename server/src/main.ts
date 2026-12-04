@@ -329,6 +329,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("night_contracts", rpcNightContracts);
   initializer.registerRpc("night_report", rpcNightReport);
   initializer.registerRpc("night_config_set", rpcNightConfigSet);
+  initializer.registerRpc("night_briefing", rpcNightBriefing);   // DR-049 AC5: the 8 PM radio briefing (world/briefing.ts, Lead)
   // SYS-W10: World economy v1 (world/economy.ts, world/prices.ts)
   initializer.registerRpc("world_shop", rpcWorldShop);
   initializer.registerRpc("world_buy", rpcWorldBuy);

@@ -389,6 +389,12 @@ func night_state(world_id: String) -> Dictionary:
 	return await _rpc("night_state", {"world_id": world_id})
 
 
+## Tonight's facts for the 8 PM radio: {night, prime, narrator, weather, my_heat, bounties_open, bounty_on_you,
+## midnight_at}. Never the midnight event's type (that's announced at 11:58).
+func night_briefing(world_id: String) -> Dictionary:
+	return await _rpc("night_briefing", {"world_id": world_id})
+
+
 ## The finished night's report: {night, items: [{type, text}], money_change}. Only your own and public events.
 func night_report(world_id: String, night: int) -> Dictionary:
 	return await _rpc("night_report", {"world_id": world_id, "night": night})
