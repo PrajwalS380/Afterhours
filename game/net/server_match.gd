@@ -14,6 +14,8 @@ const MAX_QUEUE := 8                 ## commands waiting per player; more = drop
 const RECONNECT_WINDOW := 90.0       ## MM-010: the character waits crouched this long
 const END_LINGER := 15.0             ## seconds to keep serving results before the process exits
 
+## Live tuning file read at the start of every LAST CALL / Clue Hunt match (LC-014 AC3, D-1057). "" = built-in.
+var tuning_path := ""
 var humans_expected := 2
 var lobby_wait := 20.0
 var match_seed := 0
@@ -119,7 +121,11 @@ func _start() -> void:
 		var player_name := str(NetService.peer_hello.get(_lobby[i], {}).get("name", "Player %d" % (i + 1)))
 		humans[i] = player_name
 		_names[i] = player_name
+	var tuning_errors := LastCallTuning.load_file(tuning_path)
+	if not tuning_errors.is_empty():
+		print("SERVER tuning file ignored, using built-in values: %s" % "; ".join(tuning_errors))
 	game = LastCallMatch.new()
+	game.keep_tuning = true
 	game.with_environment = false
 	game.human_seats = humans
 	game.mode = mode
@@ -156,7 +162,8 @@ func _start() -> void:
 	for i in humans:
 		_send_join(_lobby[i])
 	_lobby.clear()
-	print("SERVER match %d started (%s): %d humans, %d bots" % [match_seed, mode, humans.size(), game.bodies.size() - humans.size()])
+	print("SERVER match %d started (%s): %d humans, %d bots, tuning %s" % [match_seed, mode, humans.size(),
+		game.bodies.size() - humans.size(), LastCallTuning.tuning_id()])
 
 
 ## CBT-007 AC4: each tick of a bullet's flight is checked against the world as its shooter saw it.
@@ -190,7 +197,7 @@ func _send_join(peer: int) -> void:
 			loot.append([id, l.item_id, l.global_position, l.count()] + _clue_info(l))
 	var ev := {"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"cut_order": game.rules.cut_order, "loot": loot, "tick": tick, "time": game.rules.time,
-		"vaults_open": game.rules.vault_open.keys(), "mode": mode}
+		"vaults_open": game.rules.vault_open.keys(), "mode": mode, "tuning": LastCallTuning.current}
 	if game.rules is ClueHuntRules:
 		# Phones get the rough circles only, never the exact spots (SYS-M4 step 2). Clue items themselves are
 		# synced as loot (they have to be seen to be picked up), with their kind for the label.

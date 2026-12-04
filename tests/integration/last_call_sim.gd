@@ -24,6 +24,14 @@ func _ready() -> void:
 	lc.match_seed = int(args.get("seed", 7))
 	mode = str(args.get("mode", mode))
 	lc.mode = mode
+	if args.has("tuning"):   # LC-014 AC4: try a tuning file before putting it on the servers
+		var errors := LastCallTuning.load_file(str(args.tuning))
+		if not errors.is_empty():
+			print("LC SIM tuning rejected: %s" % "; ".join(errors))
+			get_tree().quit(1)
+			return
+		lc.keep_tuning = true
+	print("LC SIM TUNING %s" % LastCallTuning.tuning_id())
 	add_child(lc)
 	# The human seat is played by a bot too.
 	lc.controller.body = null

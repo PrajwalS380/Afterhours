@@ -161,8 +161,8 @@ jobs:
       - name: Online Glass Towers job over real UDP (server + 2 bot phones + 2 crew bots, 90 s; DR-016, D-1052)
         run: tools/ci/job_net_smoke.sh 90
 
-      - name: Online LAST CALL on a bad mobile network (150 ms round trip, ±10 ms jitter, 2 % loss)
-        run: tools/ci/net_match_smoke.sh 40 --net-latency 75 --net-jitter 10 --net-loss 0.02
+      - name: Online LAST CALL on a bad mobile network (150 ms round trip, ±10 ms jitter, 2 % loss) with live tuning (LC-014)
+        run: AH_TUNING_FILE=docs/ops/tuning-example.json tools/ci/net_match_smoke.sh 40 --net-latency 75 --net-jitter 10 --net-loss 0.02
 
       - name: Draw-call budget per quality tier on the Harbour (GFX-005 AC3; software Vulkan, ~1 min)
         run: |

@@ -99,6 +99,12 @@ func _on_join(ev: Dictionary) -> void:
 		return   # a reconnect: keep the world we already have
 	seat = int(ev.seat)
 	match_seed = int(ev.get("seed", 0))
+	# The server's live tuning for this match (LC-014, D-1057), so timers and loot on screen match the server.
+	var tuning: Variant = ev.get("tuning", {})
+	var tuning_errors := LastCallTuning.apply(tuning if tuning is Dictionary else {})
+	if not tuning_errors.is_empty():
+		push_warning("server tuning not applied: %s" % "; ".join(tuning_errors))
+	print("CLIENT tuning %s" % LastCallTuning.tuning_id())
 	map = HarbourMap.new()
 	add_child(map)
 	map.build(2026)
@@ -378,3 +384,7 @@ func _update_puppets() -> void:
 ## Average size of server corrections so far (m) — for tests and the performance overlay.
 func average_correction() -> float:
 	return correction_total / maxf(corrections, 1)
+
+
+func _exit_tree() -> void:
+	LastCallTuning.reset()   # the server's live tuning was for that match only (D-1057)

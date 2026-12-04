@@ -75,6 +75,9 @@ services:
       SERVER_ID: gs-1
       SENTRY_DSN: ${SENTRY_DSN:-}
       MATCH_SECONDS: ${MATCH_SECONDS:-}   # CI only: shorten matches; leave unset on real servers
+      AH_TUNING_FILE: /tuning/last_call.json   # LC-014: read at the start of every match; missing = built-in values
+    volumes:
+      - ./tuning:/tuning:ro
     command: ["--", "--port", "7777"]
     ports:
       - "7777:7777/udp"

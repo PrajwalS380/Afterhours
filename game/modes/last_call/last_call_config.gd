@@ -1,6 +1,8 @@
 class_name LastCallConfig
 extends RefCounted
 ## Every LAST CALL tuning value in one place (LC-014). Times are seconds from the start of the match.
+## `static var` values can be changed by a game server for its next match without a new build (LC-014 AC3,
+## D-1057): see LastCallTuning. Everything else (`const`) is fixed in the build.
 ## The match runs 3:44 → 4:00 AM, when the grid fails for good.
 
 const DURATION := 960.0                 ## 16 minutes
@@ -16,27 +18,27 @@ const START_AMMO := {"9mm": 30}
 const START_MEDS := {"bandage": 1}
 
 # ---------------------------------------------------------------- power cuts (LC-006)
-const POWER_CUT_TIMES := [180.0, 360.0, 540.0, 720.0]
-const POWER_CUT_WARNING := 60.0
-const BLACKOUT_DRAIN := 1.5              ## HP per second while standing in a dark sector
+static var POWER_CUT_TIMES := [180.0, 360.0, 540.0, 720.0]
+static var POWER_CUT_WARNING := 60.0
+static var BLACKOUT_DRAIN := 1.5              ## HP per second while standing in a dark sector
 ## Sectors that never go dark (they host extractions): metro, rooftops, docks.
 const NEVER_CUT := ["metro", "rooftops", "docks"]
 
 # ---------------------------------------------------------------- extraction (LC-008)
 ## id, where (map extraction key), opens, closes, seats
-const EXTRACTIONS := [
+static var EXTRACTIONS := [
 	{"id": "boat_1", "at": "boat", "name": "Boat", "open": 480.0, "close": 570.0, "seats": 2},
 	{"id": "heli", "at": "heli", "name": "Helicopter", "open": 630.0, "close": 720.0, "seats": 2},
 	{"id": "boat_2", "at": "boat", "name": "Boat", "open": 750.0, "close": 810.0, "seats": 2},
 	{"id": "metro", "at": "metro", "name": "Metro", "open": 780.0, "close": 870.0, "seats": 4},
 	{"id": "last_call", "at": "metro", "name": "LAST CALL metro", "open": 900.0, "close": 960.0, "seats": 4},
 ]
-const EXTRACT_HOLD := 5.0                ## seconds standing in the zone to get a seat
+static var EXTRACT_HOLD := 5.0                ## seconds standing in the zone to get a seat
 const EXTRACT_RADIUS := 5.0
 
 # ---------------------------------------------------------------- loot (LC-004)
 ## Weighted tables per risk tier. Riskier sectors (centre, by extractions) hold better loot.
-const LOOT_TABLES := {
+static var LOOT_TABLES := {
 	"low": {"ammo_9mm": 6, "ammo_rifle": 5, "bandage": 6, "vest_1": 3, "helmet_1": 3, "mamba": 2,
 		"kestrel_ar": 1, "breaker": 2, "ammo_shell": 3, "cash_small": 4, "smoke": 2, "optic_reddot": 2, "mag_ext": 1},
 	"medium": {"ammo_rifle": 6, "ammo_9mm": 4, "bandage": 4, "medkit": 2, "vest_2": 3, "helmet_2": 3,
@@ -48,35 +50,35 @@ const LOOT_TABLES := {
 ## Fixed Cash spots: registers (market, nightclub) and safes (top floors).
 const REGISTER_CASH := "cash_small"
 const SAFE_CASH := "cash_bundle"
-const SAFE_CASH_AMOUNT := 2500
+static var SAFE_CASH_AMOUNT := 2500
 
 # ---------------------------------------------------------------- Two-Key Vaults (LC-005)
-const VAULT_HOLD := 6.0                  ## both partners hold their terminal this long
+static var VAULT_HOLD := 6.0                  ## both partners hold their terminal this long
 const VAULT_TERMINAL_RANGE := 1.6
-const VAULT_ALARM_TIME := 30.0           ## the vault shows on everyone's map this long
-const VAULT_CASH := [1500, 1500]         ## two Cash bundles
+static var VAULT_ALARM_TIME := 30.0           ## the vault shows on everyone's map this long
+static var VAULT_CASH := [1500, 1500]         ## two Cash bundles
 const VAULT_LOOT := ["vest_3", "helmet_3", "medkit", "adrenaline"]
 
 # ---------------------------------------------------------------- bounty (LC-007)
-const BOUNTY_FROM := 360.0
-const BOUNTY_EVERY := 90.0
+static var BOUNTY_FROM := 360.0
+static var BOUNTY_EVERY := 90.0
 const BOUNTY_SHOW := 6.0
 
 # ---------------------------------------------------------------- Payphone Rescue (LC-009)
-const PAYPHONE_HOLD := 10.0
+static var PAYPHONE_HOLD := 10.0
 const PAYPHONE_RANGE := 2.0
 const RESCUE_AMMO := {"9mm": 15}
 
 # ---------------------------------------------------------------- cash couriers (LC-004)
-const COURIER_TIMES := [120.0, 420.0]
-const COURIER_CASH := 1500
-const COURIER_SPEED := 3.0
+static var COURIER_TIMES := [120.0, 420.0]
+static var COURIER_CASH := 1500
+static var COURIER_SPEED := 3.0
 
 # ---------------------------------------------------------------- bots (LC-012)
 ## It is night: bots notice enemies at shorter range and react a little slower than in Bot Practice.
-const BOT_VIEW_RANGE := 50.0
-const BOT_FOV_DEG := 110.0
-const BOT_REACTION_BONUS := 0.2
+static var BOT_VIEW_RANGE := 50.0
+static var BOT_FOV_DEG := 110.0
+static var BOT_REACTION_BONUS := 0.2
 
 # ---------------------------------------------------------------- results (LC-010)
 ## XP shown on the results screen (progression arrives in Stage 4).

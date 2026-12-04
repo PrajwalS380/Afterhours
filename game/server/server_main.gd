@@ -38,7 +38,8 @@ func _ready() -> void:
 	host.match_seed = int(args.get("seed", 0))
 	var mode_arg := str(args.get("mode", ""))
 	host.mode = mode_arg if mode_arg in ["clue_hunt", "job"] else "last_call"   # tests; the allocator sets it too
-	host.approach = str(args.get("approach", ""))   # job tests; otherwise the party leader's hello decides
+	host.approach = str(args.get("approach", ""))
+	host.tuning_path = str(args.get("tuning", OS.get_environment("AH_TUNING_FILE")))   # LC-014: re-read every match   # job tests; otherwise the party leader's hello decides
 	add_child(host)
 	var heartbeat := ServerHeartbeat.from_environment(host, port)
 	add_child(heartbeat)

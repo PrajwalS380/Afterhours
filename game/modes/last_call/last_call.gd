@@ -17,6 +17,7 @@ static var mode_next := ""
 
 ## Set by the menu just before opening this scene for an online match (connection already open).
 static var online_next := false
+var keep_tuning := false   ## tests/integration/last_call_sim.gd --tuning (LC-014)
 var online := false
 var client: ClientMatch
 var _waiting: Label
@@ -64,6 +65,7 @@ func _ready() -> void:
 		mode_next = ""
 	game = LastCallMatch.new()
 	game.mode = mode
+	game.keep_tuning = keep_tuning
 	game.bot_difficulty_min = bot_difficulty_min
 	game.bot_difficulty_max = bot_difficulty_max
 	add_child(game)

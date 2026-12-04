@@ -17,6 +17,8 @@ var with_environment := true        ## night sky + moon (clients); a headless se
 var human_seats := {0: "You"}
 ## "last_call" or "clue_hunt" (SYS-M4). Clue Hunt is LAST CALL plus evidence: same map, cuts and extractions.
 var mode := "last_call"
+## Keep the live tuning already loaded (game server, sim --tuning); otherwise a match starts on built-in values (D-1057).
+var keep_tuning := false
 ## Clue Hunt: the case's clue drops from Nakama ([{clueId, kind, spawnTag}]); empty = offline stand-ins.
 var clue_drops: Array = []
 
@@ -33,6 +35,8 @@ var _rng := RandomNumberGenerator.new()
 func setup(seed_value: int) -> void:
 	match_seed = seed_value
 	_rng.seed = match_seed
+	if not keep_tuning:
+		LastCallTuning.reset()
 	map = HarbourMap.new()
 	add_child(map)
 	map.build(2026)   # the district layout is fixed; the match seed varies loot, insertions and cuts
