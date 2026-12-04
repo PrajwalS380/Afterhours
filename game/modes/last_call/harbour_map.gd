@@ -193,6 +193,19 @@ func _beacon_mesh() -> Mesh:
 	return b
 
 
+## A ladder against a wall: `out` points away from the wall, where the climber stands (CBT-001).
+func _ladder(at: Vector3, height: float, out: Vector3) -> void:
+	var l := Ladder.new()
+	l.height = height
+	add_child(l)
+	l.position = at
+	l.basis = Basis.looking_at(-out, Vector3.UP)   # +Z of the ladder = out
+	ladders.append(l)
+
+
+var ladders: Array[Ladder] = []
+
+
 const LAMP_DETAIL_M := 90.0   ## street lamp poles, arms and rain shafts are drawn up to this far (GFX-005)
 
 
@@ -431,12 +444,16 @@ func _containers(c: Vector3) -> void:
 			_batch.box("containers", p, size, colors[k % 3])
 			if _rng.randf() < 0.25:
 				_batch.box("containers", p + Vector3(0, 2.6, 0), size, colors[(k + 1) % 3])
+				# A ladder up the long side of every stack (CBT-001): a 5.2 m lookout over the yard.
+				var face := Vector3(1.2, 0, 0) if turned else Vector3(0, 0, 1.2)
+				_ladder(p - Vector3(0, 1.3, 0) + face, 5.2, face.normalized())
 			if k % 4 == 0:
 				loot_points.append({"pos": p + Vector3(0, -1.3, 2.5), "tier": "low", "kind": "floor"})
 			k += 1
 	for leg in [Vector3(-6, 0, -4), Vector3(6, 0, -4), Vector3(-6, 0, 4), Vector3(6, 0, 4)]:   # crane
 		_batch.box("containers", c + Vector3(40, 9, -80) + leg, Vector3(0.8, 18, 0.8), "crane")
 	_batch.box("containers", c + Vector3(40, 18.5, -80), Vector3(30, 1.2, 10), "crane")
+	_ladder(c + Vector3(52, 0, -75), 19.1, Vector3(0, 0, 1))   # up to the crane deck: the yard's sniper perch
 	_lamp(c + Vector3(0, 0, 0), Color("ffd27a"), "containers")
 
 

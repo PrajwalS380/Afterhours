@@ -63,6 +63,7 @@ var _slide_dir := Vector3.ZERO
 var _mantle_path := PackedVector3Array()   ## climb path: start, up/over points, landing
 var _mantle_done := 0.0              ## m travelled along the climb path
 var _mantle_exit := Vector3.ZERO     ## velocity when the climb ends (vaults keep some speed)
+var _ladder: Array = []              ## [bottom, top, out] of the ladder being climbed (empty = not on one)
 var pitch := 0.0
 var shooter_id := 1                  ## seeds bullet spread; unique per player in a match
 var weapons: Array[WeaponState] = []
@@ -189,6 +190,12 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		sync_hitboxes()
 		return
 
+	# On a ladder: climb, step off at the top or let go; no shooting or other moves until off it.
+	if is_climbing():
+		_ladder_tick(cmd, pressed, dt, downed_now)
+		sync_hitboxes()
+		return
+
 	var on_floor := is_on_floor()
 	if downed_now and authority:
 		var being_revived := Engine.get_physics_frames() - _revive_frame <= 1
@@ -255,6 +262,10 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target_velocity, accel * dt)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
+
+	if not downed_now and stance != Stance.PRONE and _slide_left <= 0.0 and cmd.move.y > 0.5 and _try_ladder():
+		sync_hitboxes()
+		return
 
 	var jump_now := (pressed & InputCommand.Flag.JUMP) != 0 and not downed_now
 	if jump_now and stance != Stance.PRONE and _try_mantle():
@@ -451,6 +462,7 @@ func set_visor_color(c: Color) -> void:
 
 ## Puts the body back in play with full health (practice modes, tests).
 func respawn(at: Vector3) -> void:
+	_ladder = []
 	vitals.reset()
 	extracted = false
 	carried_tags.clear()
@@ -475,6 +487,7 @@ func respawn(at: Vector3) -> void:
 
 
 func _die(by: Node) -> void:
+	_ladder = []
 	vitals.life = Vitals.Life.DEAD
 	collision_layer = 0
 	for hb in _hitboxes:
@@ -826,6 +839,77 @@ func is_sliding() -> bool:
 	return _slide_left > 0.0
 
 
+func is_climbing() -> bool:
+	return not _ladder.is_empty()
+
+
+## Grabs a ladder we are walking into while facing it (CBT-001).
+func _try_ladder() -> bool:
+	if not is_inside_tree() or vitals.life != Vitals.Life.ALIVE or reviving != null:
+		return false
+	var fwd := -global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var feet := global_position
+	for n in get_tree().get_nodes_in_group(Ladder.GROUP):
+		var d: Array = (n as Ladder).data()
+		var bottom: Vector3 = d[0]
+		var top: Vector3 = d[1]
+		var out: Vector3 = d[2]
+		var rel := Vector3(feet.x - bottom.x, 0.0, feet.z - bottom.z)
+		var ahead := rel.dot(out)
+		if ahead < 0.0 or ahead > Tuning.RADIUS + Tuning.LADDER_REACH or absf(rel.dot(out.cross(Vector3.UP))) > Ladder.WIDTH:
+			continue
+		if feet.y < bottom.y - 0.3 or feet.y > top.y - 0.6 or fwd.dot(-out) < 0.6:
+			continue
+		_ladder = d
+		_set_stance_forced(Stance.STAND)
+		_slide_left = 0.0
+		is_sprinting = false
+		is_ads = false
+		ads_amount = 0.0
+		velocity = Vector3.ZERO
+		var snap := bottom + out * (Tuning.RADIUS + Tuning.LADDER_GAP)
+		global_position = Vector3(snap.x, maxf(feet.y, bottom.y), snap.z)
+		return true
+	return false
+
+
+func _ladder_tick(cmd: InputCommand, pressed: int, dt: float, downed_now: bool) -> void:
+	var bottom: Vector3 = _ladder[0]
+	var top: Vector3 = _ladder[1]
+	var out: Vector3 = _ladder[2]
+	is_sprinting = false
+	if downed_now or (pressed & InputCommand.Flag.JUMP) != 0:
+		_ladder = []                       # let go: knocked down falls, a jump pushes off the ladder
+		velocity = Vector3.ZERO if downed_now else out * Tuning.LADDER_PUSH + Vector3(0, 1.5, 0)
+		move_and_slide()
+		return
+	var before := global_position
+	var p := before
+	p.y += clampf(cmd.move.y, -1.0, 1.0) * Tuning.CLIMB_SPEED * dt
+	if p.y >= top.y - 0.05:
+		# Step off onto the ledge with the climb-over path.
+		_ladder = []
+		var onto := top - out * (Tuning.RADIUS + 0.35)
+		_mantle_path = PackedVector3Array([before, Vector3(before.x, top.y + 0.08, before.z), onto + Vector3(0, 0.02, 0)])
+		_mantle_done = 0.0
+		_mantle_exit = Vector3.ZERO
+		velocity = Vector3.ZERO
+		_mantle_tick(dt)
+		return
+	if p.y <= bottom.y and cmd.move.y < 0.0:
+		p.y = bottom.y
+		_ladder = []                       # feet on the ground: off the ladder
+	global_position = p
+	velocity = Vector3.ZERO
+	if not replaying:
+		_step_distance += absf(p.y - before.y)
+		if _step_distance >= 0.6:          # a hand-and-foot clank every couple of rungs
+			_step_distance = 0.0
+			footstep.emit("metal", 0.5)
+
+
 func is_mantling() -> bool:
 	return not _mantle_path.is_empty()
 
@@ -959,7 +1043,7 @@ func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, along: Vector3) -> Di
 ## Everything about movement that carries from one tick to the next, besides position and velocity.
 ## Online prediction saves it per tick and puts it back before re-simulating (Step 1.7/1.8).
 func get_move_state() -> Array:
-	return [stance, _slide_left, _slide_dir, _mantle_path, _mantle_done, _mantle_exit, _prev_buttons, is_sprinting]
+	return [stance, _slide_left, _slide_dir, _mantle_path, _mantle_done, _mantle_exit, _prev_buttons, is_sprinting, _ladder]
 
 
 func set_move_state(m: Array) -> void:
@@ -971,6 +1055,7 @@ func set_move_state(m: Array) -> void:
 	_mantle_exit = m[5]
 	_prev_buttons = m[6]
 	is_sprinting = m[7]
+	_ladder = m[8] if m.size() > 8 else []
 
 
 func _apply_height(height: float) -> void:

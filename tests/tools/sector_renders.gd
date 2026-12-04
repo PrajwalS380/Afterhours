@@ -44,6 +44,17 @@ func _ready() -> void:
 	add_child(weather)
 	Graphics.apply(self)
 	var only := str(args.get("only", ""))
+	if only == "ladder":   # CBT-001: a container stack with its ladder, close up
+		var c := HarbourMap.sector_center("containers")
+		var lad: Ladder = map.ladders[0]
+		cam.global_position = lad.global_position + lad.global_transform.basis.z * 7.0 + lad.global_transform.basis.x * 3.0 + Vector3(0, 1.7, 0)
+		cam.look_at(lad.global_position + Vector3(0, 2.6, 0))
+		for i in 40:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out.path_join("%s_ladder.png" % tier))
+		print("saved ladder")
+		get_tree().quit()
+		return
 	if only == "road":   # tuning shot: on the west road looking north along the lamps
 		cam.global_position = Vector3(-97, 1.7, 30)
 		cam.look_at(Vector3(-100, 1.0, -60))
