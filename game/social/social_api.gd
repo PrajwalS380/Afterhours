@@ -511,6 +511,11 @@ func challenges_get() -> Dictionary:
 	return await _rpc("challenges_get")
 
 
+## SP-005 AC4: how much of the bot/offline reward caps you've used: {xp_day: {used, cap, resets_at}, coins_week: {…}}.
+func reward_caps() -> Dictionary:
+	return await _rpc("reward_caps")
+
+
 func challenge_claim(id: String) -> Dictionary:
 	return await _rpc("challenge_claim", {"id": id})
 

@@ -269,6 +269,12 @@ msgstr "चढ़ रहे हैं… %.1f s"
 msgid "Body shape changes only how you look; everyone has the same hitbox."
 msgstr ""
 
+msgid "Bot and offline modes"
+msgstr ""
+
+msgid "Bot matches and solo cases stop paying once a cap is reached. Online matches never count."
+msgstr ""
+
 msgid "Bought"
 msgstr ""
 
@@ -352,6 +358,9 @@ msgstr ""
 
 msgid "Coins from challenges today: %d of %d"
 msgstr "आज चैलेंज से कॉइन: %d में से %d"
+
+msgid "Coins this week: %d of %d"
+msgstr ""
 
 msgid "Come back when you're older."
 msgstr ""
@@ -1718,6 +1727,9 @@ msgstr ""
 msgid "Write a note (group only)"
 msgstr ""
 
+msgid "XP today: %d of %d"
+msgstr ""
+
 msgid "YYYY-MM-DD"
 msgstr ""
 
@@ -1872,6 +1884,12 @@ msgid "or start from a stranger:"
 msgstr ""
 
 msgid "played with your crew"
+msgstr ""
+
+msgid "resets in %d days"
+msgstr ""
+
+msgid "resets in %d h"
 msgstr ""
 
 msgid "running"

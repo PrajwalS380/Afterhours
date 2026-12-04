@@ -355,6 +355,14 @@ msgstr ""
 msgid "Body shape changes only how you look; everyone has the same hitbox."
 msgstr ""
 
+#: game/ui/social/challenges_screen.gd
+msgid "Bot and offline modes"
+msgstr ""
+
+#: game/ui/social/challenges_screen.gd
+msgid "Bot matches and solo cases stop paying once a cap is reached. Online matches never count."
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid "Bought"
 msgstr ""
@@ -465,6 +473,10 @@ msgstr ""
 
 #: game/ui/social/challenges_screen.gd
 msgid "Coins from challenges today: %d of %d"
+msgstr ""
+
+#: game/ui/social/challenges_screen.gd
+msgid "Coins this week: %d of %d"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -2287,6 +2299,10 @@ msgstr ""
 msgid "Write a note (group only)"
 msgstr ""
 
+#: game/ui/social/challenges_screen.gd
+msgid "XP today: %d of %d"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "YYYY-MM-DD"
 msgstr ""
@@ -2493,6 +2509,14 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "played with your crew"
+msgstr ""
+
+#: game/ui/social/challenges_screen.gd
+msgid "resets in %d days"
+msgstr ""
+
+#: game/ui/social/challenges_screen.gd
+msgid "resets in %d h"
 msgstr ""
 
 #: game/modes/job/job_scene.gd

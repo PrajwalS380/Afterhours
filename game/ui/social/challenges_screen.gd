@@ -9,6 +9,7 @@ signal balance_changed(coins: int)
 
 var api = SocialApi.new()
 var data := {}
+var caps := {}                    ## SP-005: bot and offline reward caps ({} = unknown, the section is left out)
 var _body: VBoxContainer
 var _message: Label
 
@@ -34,6 +35,11 @@ func reload() -> void:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		return
 	data = r.data
+	if api.has_method("reward_caps"):
+		var c: Dictionary = await api.reward_caps()
+		if not is_inside_tree():
+			return
+		caps = c.data if c.ok and c.data is Dictionary else {}
 	UiKit.set_message(_message, UiKit.t("Coins from challenges today: %d of %d") % [int(data.get("coins_today", 0)), int(data.get("coins_cap", 200))], UiKit.MUTED)
 	_render()
 
@@ -63,6 +69,28 @@ func _render() -> void:
 		_body.add_child(UiKit.section("Today" if period == "daily" else "This week"))
 		for c in data.get(period, []):
 			_body.add_child(_card(c, int(rerolls.get(period, 0)) > 0))
+	if not caps.is_empty():
+		_body.add_child(UiKit.section("Bot and offline modes"))
+		for line_text in cap_lines(caps, int(Time.get_unix_time_from_system() * 1000.0)):
+			var l := UiKit.label(line_text, 18, UiKit.MUTED)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_body.add_child(l)
+
+
+## SP-005 AC4: "XP today: 120 of 600 · resets in 5 h" and the weekly coins, plus what happens at the cap.
+static func cap_lines(c: Dictionary, now_ms: int) -> Array:
+	var out := []
+	for key in ["xp_day", "coins_week"]:
+		var v: Variant = c.get(key)
+		if not v is Dictionary:
+			continue
+		var left_h := maxi(0, int(ceil((float(v.get("resets_at", 0)) - now_ms) / 3600000.0)))
+		var when := (UiKit.t("resets in %d h") % left_h) if left_h < 48 else (UiKit.t("resets in %d days") % int(ceil(left_h / 24.0)))
+		var what := UiKit.t("XP today: %d of %d") if key == "xp_day" else UiKit.t("Coins this week: %d of %d")
+		out.append("%s · %s" % [what % [int(v.get("used", 0)), int(v.get("cap", 0))], when])
+	if not out.is_empty():
+		out.append(UiKit.t("Bot matches and solo cases stop paying once a cap is reached. Online matches never count."))
+	return out
 
 
 func _card(c: Dictionary, can_swap: bool) -> Control:
