@@ -9,11 +9,11 @@ enum Tier { LOW, MEDIUM, HIGH }
 ## What each tier does. Tuned for the reference phones in D-20 / D-29.
 const PROFILES := {
 	Tier.LOW: {"scale": 0.7, "msaa": Viewport.MSAA_DISABLED, "fps": 30, "shadows": false, "shadow_size": 1024,
-		"fog": true, "rain": 250, "light_fade": 40.0, "far_fade": 180.0, "lod_threshold": 4.0, "probes": false},
+		"fog": true, "rain": 250, "light_fade": 40.0, "far_fade": 180.0, "lod_threshold": 4.0, "probes": false, "draw_calls": 150},
 	Tier.MEDIUM: {"scale": 0.85, "msaa": Viewport.MSAA_DISABLED, "fps": 60, "shadows": true, "shadow_size": 2048,
-		"fog": true, "rain": 700, "light_fade": 70.0, "far_fade": 260.0, "lod_threshold": 2.0, "probes": false},
+		"fog": true, "rain": 700, "light_fade": 70.0, "far_fade": 260.0, "lod_threshold": 2.0, "probes": false, "draw_calls": 350},
 	Tier.HIGH: {"scale": 1.0, "msaa": Viewport.MSAA_2X, "fps": 60, "shadows": true, "shadow_size": 4096,
-		"fog": true, "rain": 1400, "light_fade": 110.0, "far_fade": 340.0, "lod_threshold": 1.0, "probes": true},
+		"fog": true, "rain": 1400, "light_fade": 110.0, "far_fade": 340.0, "lod_threshold": 1.0, "probes": true, "draw_calls": 450},
 }
 const TIER_NAMES := {"low": Tier.LOW, "medium": Tier.MEDIUM, "high": Tier.HIGH}
 

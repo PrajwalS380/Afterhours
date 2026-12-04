@@ -193,12 +193,27 @@ func _beacon_mesh() -> Mesh:
 	return b
 
 
+const LAMP_DETAIL_M := 90.0   ## street lamp poles, arms and rain shafts are drawn up to this far (GFX-005)
+
+
 func _street_lamp(pos: Vector3, yaw: float) -> void:
 	var lamp := NightKit.street_lamp(self, pos, NightKit.SODIUM, 7.0, 1.0, 0.6)
 	(lamp.light as OmniLight3D).omni_range = 19.0            # a wide pool on the road and the pavement
 	(lamp.light as OmniLight3D).light_energy = 3.2
 	(lamp.light as OmniLight3D).omni_attenuation = 0.9      # a soft falloff: the pool reaches the kerb
 	(lamp.root as Node3D).rotation.y = yaw
+	# GFX-005: five drawables a lamp add up fast (≈70 lamps). No shadows from them; pole, arm and rain shaft only
+	# up close; the glowing head and halo out to the tier's far distance, so rows of lamps still read far away.
+	for g in (lamp.root as Node3D).get_children():
+		if g is GeometryInstance3D:
+			var gi := g as GeometryInstance3D
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if gi == lamp.halo or (gi is MeshInstance3D and (gi as MeshInstance3D).material_override == lamp.head):
+				gi.set_meta("far_fade", true)
+			else:
+				gi.visibility_range_end = LAMP_DETAIL_M
+				gi.visibility_range_end_margin = 10.0
+				gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	var sector := sector_at(pos)
 	lamp["sector"] = sector
 	street_lamps.append(lamp)
