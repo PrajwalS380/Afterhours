@@ -1,0 +1,265 @@
+extends Node3D
+## The heist, played (DR-055, D-1089): a target built from its layout at night, you and two bot crew mates, guards on
+## their rounds, cameras blinking, the alarm, the police and the getaway car. Opened from the heist targets board.
+## Offline it is a practice run on a practice layout (nothing is paid); the city server's real heists come with the
+## game server mode (heist_layout / heist_result).
+
+const RigScene := preload("res://game/camera/camera_rig.tscn")
+
+## Set by the board before opening the scene.
+static var target_next := ""          ## template id ("bank_vault", …); "" = any
+static var seed_next := 0
+static var plan_next := "quiet"       ## what the bot crew mates try: quiet | smart | loud
+
+var game: HeistMatch
+var rules: HeistRules
+var player: PlayerBody
+var rig: CameraRig
+var controller: LocalInput
+var touch: TouchControls
+var hud: CombatHud
+var objective: Label
+var detail: Label
+var hint: Label
+var seen_bar: ProgressBar
+var banner: Label
+var _banner_t := 0.0
+var _layer: CanvasLayer
+var _weather: Weather
+var practice := true
+
+
+## A practice layout of the asked target (the seed picks among its practice seeds).
+static func practice_layout(target: String, seed_value: int) -> HeistLayout:
+	var all := HeistLayout.practice_layouts()
+	var mine := all.filter(func(h: HeistLayout) -> bool: return target == "" or h.template == target)
+	if mine.is_empty():
+		mine = all
+	return mine[posmod(seed_value, mine.size())] if not mine.is_empty() else null
+
+
+func _ready() -> void:
+	var seed_value := seed_next if seed_next > 0 else randi() % 1000000 + 1
+	seed_next = 0
+	var h := practice_layout(target_next, seed_value)
+	game = HeistMatch.new()
+	game.plan = plan_next
+	add_child(game)
+	if h == null or not game.setup(h, seed_value):
+		push_error("HEIST: no practice layout")
+		return
+	rules = game.rules
+	player = game.crew[0]
+	player.set_avatar(str(Settings.get_value("profile", "avatar")))
+	rig = RigScene.instantiate()
+	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
+	add_child(rig)
+	rig.target = player
+	controller = LocalInput.new()
+	controller.body = player
+	controller.rig = rig
+	controller.yaw = _face_in()
+	add_child(controller)
+	_build_ui()
+	rules.announced.connect(_on_announced)
+	rules.match_ended.connect(_on_ended)
+	_weather = SceneFx.install(self, rig, player, game.bodies).weather
+	_on_announced(UiKit.t("%s. Stay out of sight.") % target_name(h.template), "stage")
+	LiveOps.track("heist_start", {"practice": practice, "target": h.template, "plan": plan_next})
+
+
+## Facing the street door the crew goes in by.
+func _face_in() -> float:
+	var e := game.building.getaway_entry
+	if e < 0:
+		return 0.0
+	var to := game.building.room_center(e) - player.global_position
+	return atan2(-to.x, -to.z)
+
+
+func _build_ui() -> void:
+	_layer = CanvasLayer.new()
+	add_child(_layer)
+	hud = CombatHud.new()
+	_layer.add_child(hud)
+	hud.attach(player, rig)
+	touch = TouchControls.new()
+	_layer.add_child(touch)
+	controller.connect_touch(touch)
+	touch.menu_pressed.connect(_leave)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.custom_minimum_size = Vector2(760, 0)
+	box.position.y = 14
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(box)
+	objective = UiKit.label("", 24, UiKit.WARN)
+	objective.name = "Objective"
+	objective.autowrap_mode = TextServer.AUTOWRAP_OFF
+	objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(objective)
+	detail = UiKit.label("", 19, UiKit.TEXT)
+	detail.name = "Detail"
+	detail.autowrap_mode = TextServer.AUTOWRAP_OFF
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(detail)
+	# The "being seen" meter: fills while a guard or a live camera has you, the alarm goes when it is full.
+	seen_bar = ProgressBar.new()
+	seen_bar.name = "SeenBar"
+	seen_bar.max_value = HeistConfig.SPOT_S
+	seen_bar.show_percentage = false
+	seen_bar.custom_minimum_size = Vector2(260, 10)
+	seen_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = UiKit.BAD
+	seen_bar.add_theme_stylebox_override("fill", fill)
+	box.add_child(seen_bar)
+	hint = UiKit.label("", 21, UiKit.OK)
+	hint.name = "Hint"
+	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hint.position.y -= 190
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_layer.add_child(hint)
+	banner = UiKit.label("", 28, UiKit.TEXT)
+	banner.autowrap_mode = TextServer.AUTOWRAP_OFF
+	banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	banner.position.y = 130
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_layer.add_child(banner)
+
+
+func _process(dt: float) -> void:
+	if rules == null:
+		return
+	if _weather and rig:
+		_weather.indoors = game.building.is_indoors(rig.global_position)
+	objective.text = objective_line(rules, player) if rules.running else ""
+	detail.text = status_line(rules, player)
+	seen_bar.visible = not rules.alarm and rules.running
+	seen_bar.value = rules.spotted
+	hint.text = hint_line(rules, player) if rules.running else ""
+	_banner_t -= dt
+	if _banner_t <= 0.0:
+		banner.text = ""
+
+
+static func target_name(id: String) -> String:
+	match id:
+		"bank_vault": return UiKit.t("The bank vault")
+		"syndicate_warehouse": return UiKit.t("The Syndicate warehouse")
+		"jewellery_exchange": return UiKit.t("The jewellery exchange")
+		"cargo_ship": return UiKit.t("The cargo ship")
+		"museum": return UiKit.t("The museum")
+	return id.replace("_", " ").capitalize()
+
+
+static func twist_name(id: String) -> String:
+	match id:
+		"extra_patrol": return UiKit.t("an extra guard")
+		"camera_upgrade": return UiKit.t("a camera that never switches off")
+		"sealed_exit": return UiKit.t("a sealed exit")
+		"inside_person": return UiKit.t("an inside person")
+		"power_flicker": return UiKit.t("flickering power")
+		"reinforced_vault": return UiKit.t("a second lock on the vault")
+	return id.replace("_", " ")
+
+
+static func plan_name(id: String) -> String:
+	match id:
+		"smart": return UiKit.t("Smart: in uniform")
+		"loud": return UiKit.t("Loud: force it")
+	return UiKit.t("Quiet: never seen")
+
+
+## The top line: what to do now (also used by tests).
+static func objective_line(r: HeistRules, me: PlayerBody) -> String:
+	if r.progress.has(me):
+		var p: Dictionary = r.progress[me]
+		return UiKit.t("Working… %d%%") % int(100.0 * p.s / maxf(0.01, float(p.need)))
+	if r.carrying.has(me):
+		return UiKit.t("Get the bag to the getaway car")
+	if r.secured > 0:
+		return UiKit.t("Back to the car: everyone out")
+	if not r.building.is_open("vault"):
+		if r.keys.vault:
+			return UiKit.t("Take the vault card to the vault door")
+		return UiKit.t("Find the vault keycard, or crack the vault door (loud)")
+	return UiKit.t("Fill a bag at the safe")
+
+
+## The second line: alarm or quiet, the police clock, keys, cameras, bags (also used by tests).
+static func status_line(r: HeistRules, me: PlayerBody) -> String:
+	var parts: Array[String] = []
+	if not r.alarm:
+		parts.append(UiKit.t("Quiet"))
+	elif r.police_came:
+		parts.append(UiKit.t("POLICE ARE HERE"))
+	else:
+		var left := r.police_left()
+		parts.append(UiKit.t("ALARM · police in %d:%02d") % [int(left) / 60, int(left) % 60])
+	parts.append(UiKit.t("Vault card: yes") if r.keys.vault else UiKit.t("Vault card: no"))
+	if not r.layout.cameras.is_empty():
+		parts.append(UiKit.t("Cameras: looped") if r.cams_off else UiKit.t("Cameras: live"))
+	if r.disguised.has(me):
+		parts.append(UiKit.t("Uniform on"))
+	parts.append(UiKit.t("Bags in the car: %d") % r.secured)
+	return " · ".join(parts)
+
+
+## What holding USE does right here, if anything (also used by tests).
+static func hint_line(r: HeistRules, me: PlayerBody) -> String:
+	if not me.is_alive():
+		return ""
+	var t := r.use_target(me, r.building.room_at(me.global_position))
+	if t.is_empty() or t.get("insider", false):
+		return ""
+	return UiKit.t("Hold USE: %s") % str(t.text)
+
+
+func _on_announced(text: String, kind: String) -> void:
+	banner.text = text
+	banner.add_theme_color_override("font_color", UiKit.BAD if kind in ["alarm", "police", "fail"] else (UiKit.WARN if kind == "twist" else UiKit.TEXT))
+	_banner_t = 4.0
+	hud.feed(text)
+
+
+func _on_ended(res: Dictionary) -> void:
+	controller.body = null
+	LiveOps.track("heist_end", {"reason": str(res.get("reason", "")), "path": str(res.get("path", "")), "bags": int(res.get("bags", 0)),
+		"twists": (res.get("twists", []) as Array).size()})
+	var p := UiKit.page(target_name(str(res.get("target", ""))))
+	p.root.name = "HeistResults"
+	_layer.add_child(p.root)
+	(p.back as Button).pressed.connect(_leave)
+	for line in result_lines(res, practice):
+		p.body.add_child(UiKit.label(line, 21, UiKit.TEXT))
+
+
+func _leave() -> void:
+	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")
+
+
+## The result card (also used by tests).
+static func result_lines(res: Dictionary, was_practice: bool) -> Array[String]:
+	var out: Array[String] = []
+	match str(res.get("reason", "")):
+		"escaped": out.append(UiKit.t("Clean getaway.") if res.get("ok", false) else UiKit.t("You got out with nothing."))
+		"down": out.append(UiKit.t("The crew went down."))
+		"time": out.append(UiKit.t("Too slow: the job fell apart."))
+		_: out.append(UiKit.t("You walked away from the job."))
+	out.append(UiKit.t("Bags in the car: %d of %d") % [int(res.get("bags", 0)), int(res.get("bags_total", 0))])
+	match str(res.get("path", "")):
+		"quiet": out.append(UiKit.t("Ghost: no alarm, never seen.") if res.get("ok", false) else UiKit.t("No alarm."))
+		"smart": out.append(UiKit.t("Smart job: in and out in uniform."))
+		_: out.append(UiKit.t("Loud job: %s") % str(res.get("alarm_why", "")))
+	var tw: Array = res.get("twists", [])
+	if not tw.is_empty():
+		out.append(UiKit.t("Surprises: %s") % ", ".join(tw.map(func(t) -> String: return twist_name(str(t)))))
+	var s := int(res.get("seconds", 0))
+	out.append(UiKit.t("Time: %d:%02d") % [s / 60, s % 60])
+	if was_practice:
+		out.append(UiKit.t("Practice run: nothing is paid. Real heists are played on the city server with your crew."))
+	return out

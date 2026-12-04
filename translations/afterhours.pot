@@ -191,6 +191,10 @@ msgstr ""
 msgid "%s · with:"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "%s. Stay out of sight."
+msgstr ""
+
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "%s: %d points together. It's in your Memory Book."
 msgstr ""
@@ -293,6 +297,10 @@ msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
 msgid "AH-XXXX-XXXX"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "ALARM · police in %d:%02d"
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
@@ -443,6 +451,10 @@ msgstr ""
 msgid "Back to menu"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "Back to the car: everyone out"
+msgstr ""
+
 #: game/ui/social/night_shift_screen.gd
 msgid "Back to the menu"
 msgstr ""
@@ -457,6 +469,14 @@ msgstr ""
 
 #: game/modes/heist/heist_rules.gd
 msgid "Bag in the car: %d"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Bags in the car: %d"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Bags in the car: %d of %d"
 msgstr ""
 
 #: game/modes/job/job_scene.gd
@@ -603,6 +623,14 @@ msgstr ""
 msgid "Camera feed looped from the security office."
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "Cameras: live"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Cameras: looped"
+msgstr ""
+
 #: game/scenes/hub/hub.gd
 msgid "Can't do that for this person right now."
 msgstr ""
@@ -683,7 +711,7 @@ msgstr ""
 msgid "Classic menu (instead of the hideout room)"
 msgstr ""
 
-#: game/modes/job/job_scene.gd
+#: game/modes/heist/heist_scene.gd game/modes/job/job_scene.gd
 msgid "Clean getaway."
 msgstr ""
 
@@ -729,6 +757,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Colour mode"
+msgstr ""
+
+#: game/ui/social/heist_targets_screen.gd
+msgid "Combination vault"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -801,6 +833,10 @@ msgstr ""
 
 #: game/ui/social/contracts_screen.gd
 msgid "Contracts"
+msgstr ""
+
+#: game/ui/social/heist_targets_screen.gd
+msgid "Cooling down: %d d %d h"
 msgstr ""
 
 #: game/scenes/art_corner/art_corner.gd game/scenes/look_test/look_test.gd
@@ -1115,6 +1151,10 @@ msgstr ""
 msgid "Featured today"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "Fill a bag at the safe"
+msgstr ""
+
 #: game/modes/heist/heist_rules.gd
 msgid "Fill a loot bag"
 msgstr ""
@@ -1125,6 +1165,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_config.gd
 msgid "Find a spot with a view of the deal"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Find the vault keycard, or crack the vault door (loud)"
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd
@@ -1183,6 +1227,10 @@ msgstr ""
 msgid "Get clear of the deal"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "Get the bag to the getaway car"
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "Get the clue out and log it as evidence."
 msgstr ""
@@ -1213,6 +1261,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_scene.gd
 msgid "Getting the contract ready…"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Ghost: no alarm, never seen."
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd
@@ -1287,6 +1339,10 @@ msgstr ""
 msgid "Headlights. Run."
 msgstr ""
 
+#: game/ui/social/heist_targets_screen.gd
+msgid "Heist targets"
+msgstr ""
+
 #: game/ui/social/safety_center.gd game/ui/social/unsafe_panel.gd
 msgid "Help, any time"
 msgstr ""
@@ -1317,6 +1373,10 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "Hold REVIVE to help %s"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Hold USE: %s"
 msgstr ""
 
 #: game/modes/contracts/contract_scene.gd
@@ -1519,6 +1579,10 @@ msgstr ""
 msgid "Key: yes"
 msgstr ""
 
+#: game/ui/social/heist_targets_screen.gd
+msgid "Keycard vault"
+msgstr ""
+
 #: game/modes/last_run/last_run_rules.gd
 msgid "LAST CALL. The siren is going."
 msgstr ""
@@ -1633,6 +1697,14 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Looks only — your hitbox and abilities are the same for everyone."
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Loud job: %s"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Loud: force it"
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd
@@ -1967,8 +2039,16 @@ msgstr ""
 msgid "No Clue Hunts for you yet tonight."
 msgstr ""
 
+#: game/ui/social/heist_targets_screen.gd
+msgid "No World joined: practice targets only."
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "No action"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "No alarm."
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd game/ui/social/dates_screen.gd
@@ -2215,6 +2295,10 @@ msgstr ""
 msgid "PLAY"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "POLICE ARE HERE"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "Part ways"
 msgstr ""
@@ -2403,12 +2487,20 @@ msgstr ""
 msgid "Police path: patrols, evidence, arrests."
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "Practice run: nothing is paid. Real heists are played on the city server with your crew."
+msgstr ""
+
 #: game/modes/last_run/last_run_scene.gd
 msgid "Practice run: nothing is paid. The real Last Run pays at 3:00 on the city server."
 msgstr ""
 
 #: game/modes/contracts/contract_scene.gd
 msgid "Practice run: pay %d is only added when contracts run online."
+msgstr ""
+
+#: game/ui/social/heist_targets_screen.gd
+msgid "Practice with bot crew mates: nothing is paid."
 msgstr ""
 
 #: game/ui/social/night_pass_screen.gd
@@ -2451,8 +2543,16 @@ msgstr ""
 msgid "Put on a staff uniform"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "Quiet"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Quiet hours every day"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Quiet: never seen"
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
@@ -2473,6 +2573,10 @@ msgstr ""
 
 #: game/ui/social/consent_screen.gd
 msgid "Read: "
+msgstr ""
+
+#: game/ui/social/heist_targets_screen.gd
+msgid "Ready"
 msgstr ""
 
 #: game/ui/social/party_screen.gd
@@ -2651,6 +2755,10 @@ msgstr ""
 msgid "Season rank: %s · %d RP"
 msgstr ""
 
+#: game/ui/social/heist_targets_screen.gd
+msgid "Security %d of 5 · %s · %d street doors"
+msgstr ""
+
 #: game/ui/social/chat_screen.gd
 msgid "Seen"
 msgstr ""
@@ -2745,6 +2853,14 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd game/scenes/intro/intro.gd game/ui/radio_briefing.gd
 msgid "Skip"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Smart job: in and out in uniform."
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Smart: in uniform"
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -2871,6 +2987,10 @@ msgstr ""
 msgid "Suno… don't hang up. The clock stopped at 3:17. They're looking for you. Look outside."
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "Surprises: %s"
+msgstr ""
+
 #: game/modes/last_run/last_run_scene.gd
 msgid "Survive until the siren"
 msgstr ""
@@ -2929,6 +3049,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_config.gd
 msgid "Take the stolen goods back from the lockup"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Take the vault card to the vault door"
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
@@ -3023,8 +3147,24 @@ msgstr ""
 msgid "The Night Pass opens with the next season. Here's everything on it:"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "The Syndicate warehouse"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "The bank vault"
+msgstr ""
+
 #: game/tutorial/docks_night.gd
 msgid "The boat slides out. Behind you, Kalapur goes quiet."
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "The cargo ship"
+msgstr ""
+
+#: game/ui/social/heist_targets_screen.gd
+msgid "The city can't be reached: practice targets only."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -3071,6 +3211,10 @@ msgstr ""
 msgid "The crew needs you: %s"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "The crew went down."
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "The evidence board keeps your clues. Lines between cards are how cases get solved."
 msgstr ""
@@ -3081,6 +3225,10 @@ msgstr ""
 
 #: game/tutorial/lane_garage.gd
 msgid "The jeep pulls away. Go, now."
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "The jewellery exchange"
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
@@ -3101,6 +3249,10 @@ msgstr ""
 
 #: game/ui/radio_briefing.gd
 msgid "The midnight event gets announced at 11:58. Stay close to the radio."
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "The museum"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -3215,7 +3367,11 @@ msgstr ""
 msgid "Tier %d / %d"
 msgstr ""
 
-#: game/modes/contracts/contract_scene.gd
+#: game/ui/social/heist_targets_screen.gd
+msgid "Time-lock vault"
+msgstr ""
+
+#: game/modes/contracts/contract_scene.gd game/modes/heist/heist_scene.gd
 msgid "Time: %d:%02d"
 msgstr ""
 
@@ -3257,6 +3413,10 @@ msgstr ""
 
 #: game/tutorial/lane_garage.gd
 msgid "Too close. Keep low."
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Too slow: the job fell apart."
 msgstr ""
 
 #: game/tutorial/ledger_decode.gd
@@ -3335,6 +3495,10 @@ msgstr ""
 msgid "Unfreeze"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "Uniform on"
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "Unknown number — Kalapur"
 msgstr ""
@@ -3373,6 +3537,18 @@ msgstr ""
 
 #: game/modes/last_run/last_run_scene.gd
 msgid "Van: stopped"
+msgstr ""
+
+#: game/ui/social/heist_targets_screen.gd
+msgid "Vault"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Vault card: no"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Vault card: yes"
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
@@ -3555,6 +3731,10 @@ msgstr ""
 msgid "Working night"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "Working… %d%%"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Write a note (group only)"
 msgstr ""
@@ -3611,6 +3791,10 @@ msgstr ""
 msgid "You dropped it. Pick it back up."
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "You got out with nothing."
+msgstr ""
+
 #: game/ui/social/contracts_screen.gd
 msgid "You have tonight's key"
 msgstr ""
@@ -3649,6 +3833,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "You vouched: %s ✓"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "You walked away from the job."
 msgstr ""
 
 #: game/scenes/hub/hub.gd
@@ -3713,6 +3901,10 @@ msgstr ""
 
 #: game/ui/social/night_shift_screen.gd
 msgid "Your Night Shift is over."
+msgstr ""
+
+#: game/ui/social/heist_targets_screen.gd
+msgid "Your World's targets. A robbed target cools down for 3 days and gets tougher."
 msgstr ""
 
 #: game/ui/social/age_gate.gd
@@ -3843,6 +4035,10 @@ msgstr ""
 msgid "a bot partner"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "a camera that never switches off"
+msgstr ""
+
 #: game/ui/radio_briefing.gd
 msgid "a light drizzle"
 msgstr ""
@@ -3855,8 +4051,24 @@ msgstr ""
 msgid "a monsoon storm rolling in"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "a sealed exit"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "a second lock on the vault"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "about %s"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "an extra guard"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "an inside person"
 msgstr ""
 
 #: game/ui/social/private_room_screen.gd
@@ -3873,6 +4085,10 @@ msgstr ""
 
 #: game/ui/social/username_picker.gd
 msgid "e.g. night_owl"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "flickering power"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd

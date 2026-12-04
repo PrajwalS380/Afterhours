@@ -999,6 +999,7 @@ func open_phone() -> Control:
 			_open_screen(e), true],
 		["Match history", func() -> void: _open_screen(MatchHistoryScreen.new()), true],
 		["Contracts", func() -> void: _open_screen(ContractsScreen.new()), true],   # DR-051
+		["Heists", func() -> void: _open_screen(HeistTargetsScreen.new()), false],   # DR-055 (practice works offline)
 		["Night Pass", func() -> void: _open_screen(NightPassScreen.new()), true],   # PRG-005
 		["Profile", _open_profile, true],
 		["Store", open_store, true],
