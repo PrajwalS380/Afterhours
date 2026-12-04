@@ -116,6 +116,9 @@ func apply_cut(sector: String) -> void:
 	if map:
 		for l in map.sector_lights.get(sector, []):
 			(l as Light3D).visible = false
+		for lamp in map.street_lamps:
+			if lamp.sector == sector:
+				NightKit.lamp_on(lamp, false)
 		var neon: StandardMaterial3D = map.sector_neon.get(sector)
 		if neon:
 			neon.emission_enabled = false

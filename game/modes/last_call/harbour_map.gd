@@ -110,7 +110,13 @@ func _bake() -> void:
 
 func _ground_and_bounds() -> void:
 	var land_depth := WATER_Z + HALF
-	_batch.box("ground", Vector3(0, -0.5, (WATER_Z - HALF) * 0.5), Vector3(HALF * 2, 1, land_depth), "floor")
+	# In 50 m tiles: each piece of ground gets its own nearby lamps (see GreyboxBatch.split_chunks).
+	var tiles_z := ceili(land_depth / 50.0)
+	for ix in 12:
+		for iz in tiles_z:
+			var z0 := -HALF + iz * 50.0
+			var depth := minf(50.0, WATER_Z - z0)
+			_batch.box("ground", Vector3(-HALF + ix * 50.0 + 25.0, -0.5, z0 + depth * 0.5), Vector3(50, 1, depth), "floor")
 	_batch.box("ground", Vector3(0, -1.4, WATER_Z + 30), Vector3(HALF * 2, 0.2, 60), "water", Vector3.ZERO, false)
 	# Fences around the land; the shoreline is blocked except for the pier.
 	_batch.box("ground", Vector3(0, 3, -HALF - 0.5), Vector3(HALF * 2, 6, 1), "wall")
@@ -122,12 +128,81 @@ func _ground_and_bounds() -> void:
 
 func _roads() -> void:
 	for x in [-100.0, 100.0]:
-		_batch.box("ground", Vector3(x, 0.01, -15), Vector3(14, 0.02, 570), "road", Vector3.ZERO, false)
+		for i in 12:   # 570 m in 47.5 m pieces, from z = -300 to 270
+			_batch.box("ground", Vector3(x, 0.01, -300.0 + 47.5 * (i + 0.5)), Vector3(14, 0.02, 47.5), "road", Vector3.ZERO, false)
 	for z in [-100.0, 100.0]:
-		_batch.box("ground", Vector3(0, 0.01, z), Vector3(600, 0.02, 14), "road", Vector3.ZERO, false)
+		for i in 12:
+			_batch.box("ground", Vector3(-300.0 + 50.0 * (i + 0.5), 0.01, z), Vector3(50, 0.02, 14), "road", Vector3.ZERO, false)
+	if palette.realistic:
+		_street_lamps()
+		_skyline()
 	for x in [-100.0, 100.0]:
 		for z in [-100.0, 100.0]:
 			_lamp(Vector3(x + 9, 0, z + 9), Color("ffd27a"), sector_at(Vector3(x + 9, 0, z + 9)))
+
+
+## Sodium lamps down both sides of every road, staggered every 40 m (LC-002, D-1055): pole, arm, glowing head, halo
+## and lit rain, from NightKit like the intro's street. Screens only (palette.realistic); they go dark with their
+## sector in a power cut. Never on servers or in tests, so gameplay and navigation are unchanged.
+var street_lamps: Array = []                 ## NightKit lamp dictionaries, with "sector"
+
+
+func _street_lamps() -> void:
+	for road in [-100.0, 100.0]:
+		for i in 20:
+			var along := -285.0 + i * 30.0
+			var side := 1.0 if i % 2 == 0 else -1.0
+			if absf(absf(along) - 100.0) < 14.0 or along > WATER_Z - 6.0:
+				continue                         # leave the crossings to their big lamps; none in the sea
+			_street_lamp(Vector3(road + side * 8.2, 0, along), PI * 0.5 * -side)        # along a north–south road
+			_street_lamp(Vector3(along, 0, road + side * 8.2), PI * 0.5 + PI * 0.5 * side)   # along an east–west road
+
+
+## The rest of Kalapur behind the fences (screens only, no collision): towers and old blocks with lit windows on
+## three sides, cranes' red lights over the water. Seeded, so every match sees the same city.
+func _skyline() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3171
+	var towers := Node3D.new()
+	towers.name = "Skyline"
+	add_child(towers)
+	var mats := [NightKit.brick(Color("4a4f5a"), 0.42), NightKit.brick(Color("5a3328"), 0.3), NightKit.brick(Color("3f4652"), 0.5)]
+	for m: ShaderMaterial in mats:
+		m.set_shader_parameter("brick_size", Vector2(0.7, 0.35))
+		m.set_shader_parameter("lit_energy", 2.2)
+	var n := 0
+	for side in ["n", "w", "e"]:
+		for i in 22:
+			var t := -HALF - 40.0 + i * (HALF * 2.0 + 80.0) / 21.0
+			var depth := rng.randf_range(345.0, 470.0)
+			var pos: Vector3 = {"n": Vector3(t, 0, -depth), "w": Vector3(-depth, 0, t), "e": Vector3(depth, 0, t)}[side]
+			var size := Vector3(rng.randf_range(18, 34), rng.randf_range(16, 70), rng.randf_range(18, 30))
+			var box := BoxMesh.new()
+			box.size = size
+			var mi := NightKit.mesh(towers, box, mats[n % mats.size()], pos + Vector3(0, size.y * 0.5, 0))
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if size.y > 50.0:   # aircraft warning light on the tall ones
+				NightKit.mesh(towers, _beacon_mesh(), NightKit.glow_mat(Color(1.0, 0.1, 0.08), 8.0), pos + Vector3(0, size.y + 0.4, 0))
+			n += 1
+
+
+func _beacon_mesh() -> Mesh:
+	var b := SphereMesh.new()
+	b.radius = 0.5
+	b.height = 1.0
+	return b
+
+
+func _street_lamp(pos: Vector3, yaw: float) -> void:
+	var lamp := NightKit.street_lamp(self, pos, NightKit.SODIUM, 7.0, 1.0, 0.6)
+	(lamp.light as OmniLight3D).omni_range = 19.0            # a wide pool on the road and the pavement
+	(lamp.light as OmniLight3D).light_energy = 3.2
+	(lamp.light as OmniLight3D).omni_attenuation = 0.9      # a soft falloff: the pool reaches the kerb
+	(lamp.root as Node3D).rotation.y = yaw
+	var sector := sector_at(pos)
+	lamp["sector"] = sector
+	street_lamps.append(lamp)
+	sector_lights[sector].append(lamp.light)
 
 
 func _lamp(pos: Vector3, color: Color, sector: String) -> void:

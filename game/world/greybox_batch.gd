@@ -14,6 +14,9 @@ var _material_overrides := {}     ## "chunk/material" → StandardMaterial3D (e.
 ## pieces fade out (GFX-005). Collision and materials still follow the chunk name.
 var cell_size := 0.0
 var no_fade_chunks := ["ground"]
+## Chunks drawn in cells even though they never fade (LC-002): the phone renderer lights each mesh with at most 8
+## lamps, so the ground has to be in pieces for street lamps along a road to light it (cells don't fade, D-1055).
+var split_chunks := ["ground"]
 
 
 func _init(parent: Node3D, palette: Greybox) -> void:
@@ -27,7 +30,7 @@ func box(chunk: String, pos: Vector3, size: Vector3, material: String, rot_deg :
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var draw_chunk := chunk
-	if cell_size > 0.0 and not no_fade_chunks.has(chunk):
+	if cell_size > 0.0 and (not no_fade_chunks.has(chunk) or split_chunks.has(chunk)):
 		draw_chunk = "%s@%d,%d" % [chunk, floori(pos.x / cell_size), floori(pos.z / cell_size)]
 	if not _chunks.has(draw_chunk):
 		_chunks[draw_chunk] = {}
@@ -47,7 +50,7 @@ func box(chunk: String, pos: Vector3, size: Vector3, material: String, rot_deg :
 
 
 ## A material used only in one chunk (so it can be switched off there, e.g. neon in a blacked-out sector).
-func chunk_material(chunk: String, material: String) -> StandardMaterial3D:
+func chunk_material(chunk: String, material: String) -> Material:
 	var key := chunk + "/" + material
 	if not _material_overrides.has(key):
 		_material_overrides[key] = _greybox.material_for(material).duplicate()

@@ -2,13 +2,29 @@ class_name Greybox
 extends RefCounted
 ## Helpers to build greybox levels from code (simple boxes + a few lights). Phone-friendly:
 ## a level is a list of boxes you can read and edit as text. Real art replaces these later (GFX-002).
+## Realism pass (LC-002, D-1055): on Medium/High the same boxes get procedural, world-space materials — wet roads
+## that mirror the lamps, brick and render with lit windows, corrugated containers with rust, stained concrete — and
+## the intro's night sky, fog and glow. Low keeps plain colours (AC1); servers and headless runs never build shaders.
+
+const CORRUGATED := preload("res://game/art/shaders/corrugated.gdshader")
+const WALL_CONCRETE := preload("res://game/art/shaders/wall_concrete.gdshader")
 
 var root: Node3D
+var realistic := false                ## procedural materials + night sky (see above)
 var _materials := {}
 
 
 func _init(parent: Node3D) -> void:
 	root = parent
+	realistic = use_realism()
+
+
+## Medium/High tier on a real screen. Servers, tests and Low phones get the plain look.
+static func use_realism() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	var g: Node = Engine.get_main_loop().root.get_node_or_null("/root/Graphics") if Engine.get_main_loop() else null
+	return g == null or int(g.get("tier")) != 0
 
 
 func box(node_name: String, pos: Vector3, size: Vector3, material: String, rot_deg := Vector3.ZERO) -> StaticBody3D:
@@ -44,6 +60,9 @@ func light(pos: Vector3, color: Color, energy := 2.0, light_range := 9.0) -> voi
 
 ## Night sky, moonlight, ambient fill and a little fog — readable but moody.
 func night_environment() -> void:
+	if realistic:
+		_real_night()
+		return
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("070912")
@@ -64,9 +83,35 @@ func night_environment() -> void:
 	root.add_child(moon)
 
 
-func material_for(kind: String) -> StandardMaterial3D:
+## The intro's rainy night (NightKit): cloud sky lit orange by the city, AgX tone mapping, glow on neon and lamps,
+## humid fog (volumetric on High), screen-space reflections on wet ground where the tier allows.
+func _real_night() -> void:
+	var g: Node = root.get_node_or_null("/root/Graphics") if root.is_inside_tree() else null
+	var env := NightKit.environment("steady rain", g.call("profile") if g else {})
+	env.ambient_light_energy = 2.8          # gameplay: people must read against walls in every sector (GFX-002)
+	env.tonemap_exposure = 1.7
+	var world_env := WorldEnvironment.new()
+	world_env.environment = env
+	root.add_child(world_env)
+	var moon := DirectionalLight3D.new()
+	moon.light_color = Color("8fa3e8")
+	moon.light_energy = 0.35
+	moon.shadow_enabled = true
+	moon.rotation_degrees = Vector3(-50.0, 30.0, 0.0)
+	root.add_child(moon)
+	var feeder := RoadLights.new()
+	feeder.roads = [material_for("road"), material_for("floor")]
+	root.add_child(feeder)
+
+
+func material_for(kind: String) -> Material:
 	if _materials.has(kind):
 		return _materials[kind]
+	if realistic:
+		var real := _real_material(kind)
+		if real:
+			_materials[kind] = real
+			return real
 	var m := StandardMaterial3D.new()
 	match kind:
 		"floor": m.albedo_color = Color("4a505e"); m.roughness = 0.22; m.metallic = 0.15   # rain-wet sheen (GFX-002)
@@ -99,4 +144,54 @@ func material_for(kind: String) -> StandardMaterial3D:
 		"safe": m.albedo_color = Color("2b2f36"); m.metallic = 0.6
 		_: m.albedo_color = Color("777777")
 	_materials[kind] = m
+	return m
+
+
+## Procedural stand-ins for the photoscans (no downloads: everything is maths + noise, so the APK stays small).
+## null → the plain material (neon, glass-like and moving things keep theirs).
+func _real_material(kind: String) -> Material:
+	match kind:
+		"road":
+			var road := NightKit.wet_road(0.45)
+			road.set_shader_parameter("base_color", Color(0.085, 0.087, 0.095))   # readable tarmac, still dark and wet
+			return road
+		"floor":   # yards and plazas: older, lighter tarmac with more standing water than the roads
+			var yard := NightKit.wet_road(0.58)
+			yard.set_shader_parameter("base_color", Color(0.12, 0.118, 0.115))
+			return yard
+		"wall": return _concrete(Color("6d6e6c"), 0.7)
+		"station": return _concrete(Color("7a7b7d"), 0.5)
+		"tower":
+			var t := NightKit.brick(Color("4a4f5a"), 0.38)
+			t.set_shader_parameter("brick_size", Vector2(0.6, 0.3))   # grey block, not red brick
+			return t
+		"warehouse": return NightKit.brick(Color("6b3324"), 0.12)
+		"club": return NightKit.brick(Color("3a2638"), 0.25)
+		"market_hall": return NightKit.plaster(Color("7d6f55"), 0.0, 0.45)
+		"container_red": return _metal(Color("8c3b2e"), 0.55)
+		"container_blue": return _metal(Color("27384f"), 0.4)
+		"container_green": return _metal(Color("2f5f5c"), 0.45)
+		"crane": return _metal(Color("b8862b"), 0.6)
+		"pier":
+			var pier := _concrete(Color("5a4a3c"), 0.5)
+			pier.set_shader_parameter("panel", Vector2(0.25, 3.0))   # deck boards
+			return pier
+	return null
+
+
+func _concrete(color: Color, grime: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = WALL_CONCRETE
+	m.set_shader_parameter("base_color", color)
+	m.set_shader_parameter("grime", grime)
+	m.set_shader_parameter("grain_noise", NightKit.noise(0.1, 256))
+	return m
+
+
+func _metal(color: Color, rust: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = CORRUGATED
+	m.set_shader_parameter("paint", color)
+	m.set_shader_parameter("rust_amount", rust)
+	m.set_shader_parameter("grain_noise", NightKit.noise(0.1, 256))
 	return m
