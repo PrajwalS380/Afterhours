@@ -66,6 +66,11 @@ jobs:
           godot --headless --path . --import 2>&1 | tee import.log
           tools/ci/check_log.sh import.log
 
+      - name: Textures are VRAM-compressed with mipmaps (GFX-006)
+        run: |
+          python3 tools/ci/check_imports.py --self-test
+          python3 tools/ci/check_imports.py
+
       - name: Every 3D model gets LODs on import (GFX-005)
         run: python3 tools/ci/check_lods.py
 
