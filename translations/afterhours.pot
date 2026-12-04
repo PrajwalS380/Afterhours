@@ -4343,6 +4343,10 @@ msgstr ""
 msgid "This player can't be found."
 msgstr ""
 
+#: game/net/siege_client_match.gd
+msgid "This siege couldn't be loaded."
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "This week"
 msgstr ""
@@ -4673,6 +4677,14 @@ msgstr ""
 
 #: game/ui/social/private_room_screen.gd
 msgid "Waiting for the room owner to start…"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Waiting for the siege to start…"
+msgstr ""
+
+#: game/modes/siege/siege_scene.gd
+msgid "Waiting for the siege… %d of %d here (starts in %d s)"
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd

@@ -14,6 +14,12 @@ static var crews_next := 4
 static var players_next := 24
 static var items_next := {}               ## {"defend": {kind: n}, "attack": [{kind: n} per crew]}
 static var seed_next := 0
+## Set by the Siege page when this week's siege server was booked and the connection is open (D-1110): the Fort's
+## owner changes from the server's result.
+static var online_next := false
+var online := false
+var client: SiegeClientMatch
+var _waiting: Label
 
 var game: SiegeMatch
 var rules: SiegeRules
@@ -35,6 +41,11 @@ var _weather: Weather
 
 
 func _ready() -> void:
+	if online_next:
+		online_next = false
+		online = true
+		_start_online()
+		return
 	var seed_value := seed_next if seed_next > 0 else randi() % 1000000 + 1
 	seed_next = 0
 	var shape := match_shape(players_next, crews_next)
@@ -65,6 +76,61 @@ func _ready() -> void:
 	rules.exploded.connect(_on_exploded)
 	_weather = SceneFx.install(self, rig, player, game.bodies).weather
 	LiveOps.track("siege_start", {"practice": true, "side": side_next, "crews": shape.crews.size(), "players": game.bodies.size()})
+
+
+# ---------------------------------------------------------------- online: the game server runs it (D-1110)
+
+func _start_online() -> void:
+	BackendService.presence = "in_match"
+	BackendService.send_presence()
+	tree_exiting.connect(func() -> void:
+		BackendService.presence = "online"
+		BackendService.send_presence())
+	client = SiegeClientMatch.new()
+	add_child(client)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_waiting = UiKit.label(UiKit.t("Waiting for the siege to start…"), 30, UiKit.TEXT)
+	_waiting.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_waiting.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(_waiting)
+	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
+	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
+		_waiting.text = UiKit.t("Waiting for the siege… %d of %d here (starts in %d s)") % [players, needed, int(starts_in)])
+	client.joined.connect(_on_online_joined.bind(layer))
+	client.announced.connect(func(text: String, kind: String) -> void:
+		if hud:
+			_on_announced(text, kind))
+	client.exploded.connect(func(at: Vector3) -> void:
+		if player:
+			_on_exploded(at))
+	client.results.connect(func(res: Dictionary) -> void:
+		if rules:
+			_on_ended(res))
+
+
+func _on_online_joined(waiting_layer: CanvasLayer) -> void:
+	waiting_layer.queue_free()
+	rules = client.siege
+	player = client.me
+	rig = RigScene.instantiate()
+	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
+	add_child(rig)
+	rig.target = player
+	controller = LocalInput.new()
+	controller.body = player
+	controller.drive = false          # SiegeClientMatch predicts and sends the commands
+	controller.rig = rig
+	var to := FortLayout.TOWER - player.global_position
+	controller.yaw = atan2(-to.x, -to.z)
+	add_child(controller)
+	client.input_source = controller.build_command
+	_build_ui()
+	client.hit_confirmed.connect(func(shot: Dictionary) -> void: hud._on_shot(shot))
+	_weather = SceneFx.install(self, rig, player, client.bodies).weather
+	LiveOps.track("siege_start", {"practice": false, "side": "defend" if rules.is_defender(player) else "attack",
+		"crews": rules.attack_crews.size(), "players": client.bodies.size()})
 
 
 ## How many defenders and the attacking crews' sizes for a player count (a third defend, the rest split evenly).
@@ -292,7 +358,7 @@ func _on_exploded(at: Vector3) -> void:
 
 func _on_ended(res: Dictionary) -> void:
 	controller.body = null
-	LiveOps.track("siege_end", {"practice": true, "defended": bool(res.get("defended", false)), "phase": str(res.get("phase", "")),
+	LiveOps.track("siege_end", {"practice": not online, "defended": bool(res.get("defended", false)), "phase": str(res.get("phase", "")),
 		"seconds": int(res.get("seconds", 0))})
 	var p := UiKit.page(UiKit.t("Siege of the Fort"))
 	p.root.name = "SiegeResults"
@@ -303,6 +369,8 @@ func _on_ended(res: Dictionary) -> void:
 
 
 func _leave() -> void:
+	if online:
+		NetService.disconnect_from_server()
 	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")
 
 

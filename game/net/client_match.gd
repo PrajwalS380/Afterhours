@@ -19,6 +19,7 @@ signal rejected(text: String)
 const PlayerScene := preload("res://game/actors/player.tscn")
 const INTERP_TICKS := 3.0              ## draw others 100 ms behind the newest snapshot
 const CORRECT_THRESHOLD := 0.08        ## m of disagreement before we correct
+const HIDE_AFTER := 18                 ## ticks without news of a far body (interest management) before it is hidden
 const SEND_REDUNDANCY := 3             ## each packet repeats the last 3 commands (survives packet loss)
 const DT := 1.0 / 30.0
 
@@ -369,6 +370,23 @@ func _update_puppets() -> void:
 		var p := bodies[i]
 		var sa: Dictionary = a.bodies[i]
 		var sb: Dictionary = b.bodies[i]
+		if sb.get("hidden", false) or sa.get("hidden", false):
+			# Interest management (D-1110): a far body comes a few times a second, or not at all when out of range.
+			# Hold its last pose; after HIDE_AFTER ticks without news it is out of sight altogether.
+			var newest := _newest_shown(i)
+			p.visible = not newest.is_empty() and latest_tick - int(newest.tick) < HIDE_AFTER
+			if not newest.is_empty() and not sb.get("hidden", false):
+				sa = sb
+			elif not newest.is_empty():
+				var nb: Dictionary = newest.body
+				p.global_position = p.global_position.lerp(nb.pos, 0.25)   # glide to the latest news, no snapping
+				p.rotation.y = lerp_angle(p.rotation.y, nb.yaw, 0.25)
+				p.set_net_state(nb.stance, nb.life, nb.extracted)
+				p.sync_hitboxes()
+				continue
+			else:
+				continue
+		p.visible = true
 		p.set_net_state(sb.stance, sb.life, sb.extracted)
 		p.global_position = (sa.pos as Vector3).lerp(sb.pos, t)
 		p.rotation.y = lerp_angle(sa.yaw, sb.yaw, t)
@@ -381,6 +399,15 @@ func _update_puppets() -> void:
 			p.weapons.clear()
 			p.current_slot = 0
 			p.give_weapon(load(NetProtocol.WEAPON_PATHS[sb.weapon]))
+
+
+## The newest buffered snapshot that carried body i: {tick, body}, or {}.
+func _newest_shown(i: int) -> Dictionary:
+	for k in range(_snaps.size() - 1, -1, -1):
+		var bs: Array = _snaps[k].bodies
+		if i < bs.size() and not bs[i].get("hidden", false):
+			return {"tick": _snaps[k].tick, "body": bs[i]}
+	return {}
 
 
 ## Average size of server corrections so far (m) — for tests and the performance overlay.

@@ -245,3 +245,51 @@ func _defend_goal(b: PlayerBody) -> Dictionary:
 	if rules.stage_id() == "courtyard":
 		return {"pos": FortLayout.COURTYARD + _spread(b, FortLayout.COURTYARD_R * 0.6)}
 	return _phase_goal(b)
+
+
+# ---------------------------------------------------------------- online: what each phone needs (D-1110)
+
+const NEAR_M := 80.0                      ## bodies this close come in every snapshot
+const FAR_M := 260.0                      ## beyond this, never (the hill is 200 m across: only parked bodies)
+const FAR_EVERY := 6                      ## bodies further than NEAR_M: one snapshot in 6 (5 a second)
+
+
+## Which bodies go into seat `seat`'s snapshot this tick (1 = send). Your own team always; others close by always,
+## further ones at a lower rate, staggered by seat so the far updates spread over the ticks.
+static func relevance(all: Array, seat: int, tick: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(all.size())
+	var me: PlayerBody = all[seat]
+	for i in all.size():
+		var b: PlayerBody = all[i]
+		if i == seat or b.team == me.team:
+			out[i] = 1
+			continue
+		var d := b.global_position.distance_to(me.global_position)
+		out[i] = 1 if d <= NEAR_M or (d <= FAR_M and (tick + i) % FAR_EVERY == 0) else 0
+	return out
+
+
+## The siege's shared state for the phones, 4 times a second (and in the join): never anyone's private state.
+static func state_event(r: SiegeRules) -> Dictionary:
+	var hp := {}
+	for id in r.props:
+		hp[id] = roundf(float(r.props[id].hp))
+	var sc := {}
+	for t in r.score:
+		sc[t] = int(round(float(r.score[t])))
+	var hold := {}
+	for t in r.tower_hold:
+		hold[t] = snappedf(float(r.tower_hold[t]), 0.1)
+	return {"type": "siege", "time": snappedf(r.time, 0.1), "running": r.running, "stage": r.stage_index,
+		"stage_time": snappedf(r.stage_time, 0.1), "hp": hp, "score": sc, "holder": r.tower_holder, "hold": hold,
+		"foothold": snappedf(r.foothold_s, 0.1), "courtyard": snappedf(r.courtyard_s, 0.1), "charges": r.charges_left.duplicate(),
+		"fuses": r.live_charges.map(func(c: Dictionary) -> Array: return [c.pos, snappedf(float(c.fuse), 0.1)])}
+
+
+## One player's own siege state: the action in hand, the respawn clock, spawn protection.
+static func me_event(r: SiegeRules, b: PlayerBody) -> Dictionary:
+	var a: Dictionary = r.actions.get(b, {})
+	return {"type": "siege_me", "action": [str(a.kind), snappedf(float(a.s), 0.1), snappedf(float(a.need), 0.1)] if not a.is_empty() else [],
+		"dead": snappedf(float(r.dead_for.get(b, -1.0)), 0.1), "shield": snappedf(b.shield_left, 0.1)}
+

@@ -49,13 +49,27 @@ static func decode_commands(data: PackedByteArray) -> Array[InputCommand]:
 
 ## bodies: every PlayerBody by seat. me: the receiving player's seat (-1 = spectator).
 ## shots: [{seat, pos, zone, damage, killed}] fired this tick. rules: LastCallRules (or null).
-static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: Array, rules: LastCallRules) -> PackedByteArray:
+## relevant (interest management, big matches: D-1110): one byte per seat, 0 = leave this body out of this snapshot
+## (the phone keeps its last pose); empty = everyone. A bitmask on the wire, so a skipped body costs one bit.
+static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: Array, rules: LastCallRules,
+		relevant := PackedByteArray()) -> PackedByteArray:
 	var b := StreamPeerBuffer.new()
 	b.put_u8(SNAP)
 	b.put_u32(tick)
 	b.put_u32(ack)
 	b.put_u8(bodies.size())
+	var culled := relevant.size() == bodies.size()
+	b.put_u8(1 if culled else 0)
+	if culled:
+		for i in range(0, bodies.size(), 8):
+			var mask := 0
+			for k in mini(8, bodies.size() - i):
+				if relevant[i + k] != 0 or i + k == me:
+					mask |= 1 << k
+			b.put_u8(mask)
 	for seat in bodies.size():
+		if culled and relevant[seat] == 0 and seat != me:
+			continue
 		var p: PlayerBody = bodies[seat]
 		b.put_float(p.global_position.x)
 		b.put_float(p.global_position.y)
@@ -149,7 +163,20 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		return {}
 	var snap := {"tick": b.get_u32(), "ack": b.get_u32(), "bodies": []}
 	var n := b.get_u8()
+	var shown := PackedByteArray()
+	shown.resize(n)
+	shown.fill(1)
+	if b.get_u8() == 1:
+		for i in range(0, n, 8):
+			var mask := b.get_u8()
+			for k in mini(8, n - i):
+				shown[i + k] = 1 if mask & (1 << k) else 0
 	for i in n:
+		if shown[i] == 0:   # out of this phone's interest this tick: same keys, marked hidden
+			snap.bodies.append({"hidden": true, "pos": Vector3.ZERO, "yaw": 0.0, "pitch": 0.0, "life": 0, "crouch": false,
+				"stance": PlayerBody.Stance.STAND, "ads": false, "sprint": false, "extracted": false, "weapon": "",
+				"surrendered": false, "stunned": false, "cuffed": false, "escort": -1})
+			continue
 		var pos := Vector3(b.get_float(), b.get_float(), b.get_float())
 		var yaw := b.get_u16() / 65535.0 * TAU
 		var pitch := b.get_16() / 32767.0 * 1.5

@@ -3260,6 +3260,9 @@ msgstr ""
 msgid "This player can't be found."
 msgstr "ये खिलाड़ी नहीं मिला।"
 
+msgid "This siege couldn't be loaded."
+msgstr ""
+
 msgid "This week"
 msgstr ""
 
@@ -3507,6 +3510,12 @@ msgid "Waiting for the night shift… %d here"
 msgstr ""
 
 msgid "Waiting for the room owner to start…"
+msgstr ""
+
+msgid "Waiting for the siege to start…"
+msgstr ""
+
+msgid "Waiting for the siege… %d of %d here (starts in %d s)"
 msgstr ""
 
 msgid "Waiting for them…"

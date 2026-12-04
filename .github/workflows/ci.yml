@@ -221,6 +221,9 @@ jobs:
       - name: Online heist over real UDP (server + 2 bot phones + a crew bot, loud plan, pooled police; DR-055, D-1091)
         run: tools/ci/heist_net_smoke.sh 120
 
+      - name: Online Siege of the Fort over real UDP (server + 2 bot phones in a crew, bot crews and defenders, interest management; DR-021, D-1110)
+        run: tools/ci/siege_net_smoke.sh 90
+
       - name: Online police call over real UDP (server + 2 bot officers' phones; taser, cuffs, booking; DR-058, D-1099)
         run: tools/ci/police_net_smoke.sh 90
 

@@ -75,6 +75,26 @@ func start(defend: Array[PlayerBody], crews: Array, names: Array[String], items 
 	_enter_stage(0)
 
 
+## Carry on from a checkpoint the server saved before it went down (D-1110): {phase, stage_time, props: {id: hp},
+## tower_hold: {team: s}}. Unknown props and teams are skipped; a gate or wall saved at 0 stays breached.
+func restore(cp: Dictionary) -> void:
+	var hp: Dictionary = cp.get("props", {}) if cp.get("props") is Dictionary else {}
+	for id in hp:
+		if props.has(id):
+			props[id].hp = clampf(float(hp[id]), 0.0, float(props[id].max_hp))
+			prop_changed.emit(id)
+	var hold: Dictionary = cp.get("tower_hold", {}) if cp.get("tower_hold") is Dictionary else {}
+	for t in hold:
+		if tower_hold.has(int(t)):
+			tower_hold[int(t)] = clampf(float(hold[t]), 0.0, SiegeConfig.TOWER_HOLD_S - 1.0)
+	for i in stages.size():
+		if str(stages[i].id) == str(cp.get("phase", "")):
+			if i != stage_index:
+				_enter_stage(i)
+			stage_time = clampf(float(cp.get("stage_time", 0.0)), 0.0, float(stages[i].get("max_s", 600.0)) - 1.0)
+			break
+
+
 func teams() -> Array:
 	var out := [SiegeConfig.DEFENDER_TEAM]
 	for i in attack_crews.size():

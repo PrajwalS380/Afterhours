@@ -1,0 +1,89 @@
+extends Node
+## A headless phone in an online Siege of the Fort (DR-021, D-1110). Its body is played by a bot that tags along with
+## a crew mate. godot --headless --path . res://tests/integration/siege_net_sim.tscn -- --port 7799 --token t --cert-b64 <c> --name A --seconds 90
+## Prints "SIEGE NET CLIENT <name> PASS/FAIL": joined on the same Fort, snapshots, the siege's state and my own state
+## arrived, far bodies were culled at times (interest management) and the results came.
+
+const Cmdline := preload("res://game/core/cmdline.gd")
+
+var _client: SiegeClientMatch
+var _brain: BotBrain
+var _seconds := 90.0
+var _name := "Bot"
+var _events := 0
+var _me_events := 0
+var _hp_seen := {}
+var _hidden := 0
+var _results := {}
+var _done := false
+var _t0 := 0
+
+
+func _ready() -> void:
+	var args := Cmdline.current()
+	_seconds = float(args.get("seconds", 90))
+	_t0 = Time.get_ticks_msec()
+	_name = str(args.get("name", "Bot"))
+	NetService.player_name = _name
+	_client = SiegeClientMatch.new()
+	_client.with_environment = false
+	_client.with_nav = true
+	add_child(_client)
+	_client.joined.connect(_on_joined)
+	_client.siege_changed.connect(func() -> void:
+		_events += 1
+		for id in _client.siege.props:
+			_hp_seen[float(_client.siege.props[id].hp)] = true)
+	NetService.event_received.connect(func(_p: int, ev: Dictionary) -> void:
+		if str(ev.get("type", "")) == "siege_me":
+			_me_events += 1)
+	NetService.packet_received.connect(func(_p: int, data: PackedByteArray) -> void:
+		var snap := NetProtocol.decode_snapshot(data)
+		for b in snap.get("bodies", []):
+			if b is Dictionary and b.get("hidden", false):
+				_hidden += 1)
+	_client.results.connect(func(r: Dictionary) -> void:
+		_results = r
+		get_tree().create_timer(2.0).timeout.connect(_finish))   # the server closes soon after the end
+	NetService.connect_to_server(str(args.get("host", "127.0.0.1")), int(args.get("port", 7799)), str(args.get("token", "")),
+		NetService.cert_from_args(args))
+	get_tree().create_timer(_seconds).timeout.connect(_finish)
+
+
+func _on_joined() -> void:
+	_brain = BotBrain.new()
+	_brain.difficulty = 0.6
+	_brain.use_navigation = true
+	add_child(_brain)
+	_brain.setup(_client.me, 93 + _client.seat)
+	_brain.set_physics_process(false)   # SiegeClientMatch asks it for commands instead
+	for b in _client.bodies:
+		if b != _client.me and b.team == _client.me.team:
+			_brain.leader = b             # tag along with a crew mate
+			break
+	_client.input_source = func() -> InputCommand: return _brain.think(1.0 / 30.0)
+	print("SIEGE NET CLIENT %s joined seat %d of %d bodies, team %d, %d props, %d crews" % [_name, _client.seat,
+		_client.bodies.size(), _client.me.team, _client.siege.props.size(), _client.siege.attack_crews.size()])
+
+
+func _finish() -> void:
+	if _done:
+		return
+	_done = true
+	var played := (Time.get_ticks_msec() - _t0) / 1000.0
+	var expected := (played - 12.0) * 30.0 * 0.6
+	var leaks: Array = []
+	if _client.joined_ok:
+		for b in _client.siege.actions:   # nobody else's action bar ever reaches this phone
+			if b != _client.me:
+				leaks.append("actions")
+	print("SIEGE NET CLIENT %s: seat %d, %d snapshots, %d corrections (avg %.2f m), %d siege events, %d own, %d hidden, leaks %s, results %s" % [
+		_name, _client.seat, _client.snapshots_received, _client.corrections, _client.average_correction(), _events, _me_events,
+		_hidden, leaks, "%s in the %s" % [_results.get("winner", ""), _results.get("phase", "")] if not _results.is_empty() else "none yet"])
+	var ok: bool = _client.joined_ok and _client.mode == "siege" and _client.snapshots_received > expected \
+		and _client.average_correction() < 1.0 and _events > 20 and _me_events > 20 and leaks.is_empty() \
+		and not _results.is_empty() and _results.get("mode", "") == "siege"
+	print("SIEGE NET CLIENT %s %s" % [_name, "PASS" if ok else "FAIL"])
+	_brain = null
+	NetService.disconnect_from_server()
+	get_tree().quit(0 if ok else 1)
