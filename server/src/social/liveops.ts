@@ -38,7 +38,8 @@ const EVENTS: { [name: string]: { [field: string]: any } } = {
   purchase: { item_type: ["outfit", "hair", "accessory", "weapon_skin", "emote", "frame", "pass"] },
   quality_tier: { tier: ["low", "medium", "high"] },
   colour_mode: { mode: ["normal", "protanopia", "deuteranopia", "tritanopia"] },   // UX-004 (Lead)
-  low_data: { on: ["true", "false"] },   // UX-008 (Lead)
+  low_data: { on: ["true", "false"] },
+  pack_download: { result: ["ok", "bad_checksum"] },   // OPS-012 (Lead)   // UX-008 (Lead)
   match_data: { mb: [0, 500], low_data: ["true", "false"] },   // UX-008: whole MB per online match
   settings_changed: { setting: ["graphics", "controls", "audio", "privacy", "language"] },
 };

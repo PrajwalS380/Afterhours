@@ -1747,6 +1747,10 @@ msgstr ""
 msgid "Normal"
 msgstr ""
 
+#: game/net/pack_manager.gd
+msgid "Not enough space for this pack (%s). Remove packs you don't use, or free up space."
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd
 msgid "Not kept."
 msgstr ""
@@ -2649,6 +2653,10 @@ msgstr ""
 
 #: game/net/data_meter.gd
 msgid "This needs a %s download. Download now?"
+msgstr ""
+
+#: game/net/pack_manager.gd
+msgid "This pack is %s. Wi-Fi is best for big downloads. Download now?"
 msgstr ""
 
 #: game/ui/social/player_card.gd

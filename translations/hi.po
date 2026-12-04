@@ -1313,6 +1313,9 @@ msgstr ""
 msgid "Normal"
 msgstr ""
 
+msgid "Not enough space for this pack (%s). Remove packs you don't use, or free up space."
+msgstr ""
+
 msgid "Not kept."
 msgstr ""
 
@@ -1989,6 +1992,9 @@ msgid "This looks like a real full name. A street name keeps you private."
 msgstr ""
 
 msgid "This needs a %s download. Download now?"
+msgstr ""
+
+msgid "This pack is %s. Wi-Fi is best for big downloads. Download now?"
 msgstr ""
 
 msgid "This player can't be found."
