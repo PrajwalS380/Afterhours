@@ -42,6 +42,7 @@ var pose: Pose = Pose.STAND
 var armed := false
 var emote := ""                           ## "wave", "laugh", "shrug", "peace" (DATE-002/008, Afterparty); "" = none
 var aim_pitch := 0.0
+var expression := ""                      ## AVA-012: force a face ("smile", "laugh", "surprise", "sad", "wink"); "" = from the emote
 var reach_side := 1.0                     ## where my partner is for paired emotes (DATE-007): 1 = my right, −1 = left
 var sprinting := false
 var animate := true                       ## false = frozen (far away, not worth animating)
@@ -56,6 +57,10 @@ var _bone := {}                           ## bone name → index
 var _cur := {}                            ## current value of every animated channel
 var _gun_shown := false
 var _accent_mat: StandardMaterial3D
+var _face: MeshInstance3D                 ## AVA-012: eyes, lids, brows and mouth with blend shapes
+var _face_w := {}                         ## blend shape → current weight
+var _blink_in := 3.0
+var _low_tier := false
 
 
 ## Builds the whole person as ONE skinned mesh on a small skeleton: 2 draw calls (body + glowing strap)
@@ -125,6 +130,18 @@ func _ready() -> void:
 	_mesh.skin = _skel.create_skin_from_rest_transforms()
 	_mesh.extra_cull_margin = 1.0   # poses (prone, aiming) reach outside the rest-pose bounds
 	_show_gun(false)
+	_low_tier = Graphics.tier == Graphics.Tier.LOW
+	_face = MeshInstance3D.new()
+	_face.name = "Face"
+	_face.mesh = StandInFace.build(global_rest.head, _bone.head, skin, hair)
+	_skel.add_child(_face)
+	_face.skeleton = NodePath("..")
+	_face.skin = _mesh.skin
+	_face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_face.extra_cull_margin = 1.0
+	_face.visibility_range_end = FACE_RANGE_M
+	for sname in StandInFace.SHAPES:
+		_face_w[sname] = 0.0
 
 
 ## Hair style and facial hair (AVA-005 basics) as simple shapes on the head bone.
@@ -175,12 +192,16 @@ func set_accent(c: Color) -> void:
 ## Render layers (the owner's own body is hidden from the first-person camera).
 func set_layers(mask: int) -> void:
 	_mesh.layers = mask
+	if _face:
+		_face.layers = mask
 
 
 ## Hidden beyond `d` metres from the camera (a simpler stand-in takes over there).
 func set_far_range(d: float) -> void:
 	_mesh.visibility_range_end = d
 	_mesh.visibility_range_end_margin = 2.0
+	if _face:
+		_face.visibility_range_end = minf(d, FACE_RANGE_M)
 
 
 func set_shadows(on: bool) -> void:
@@ -226,6 +247,7 @@ func _process(delta: float) -> void:
 	_phase = fposmod(_phase + _speed * delta / (STRIDE * (1.25 if sprinting else 1.0)), 1.0)
 	_idle += delta
 	_pose(delta)
+	_face_tick(delta)
 
 
 ## Moves every joint towards the pose for this moment (smoothly, so stance changes blend).
@@ -362,6 +384,44 @@ func _pose(delta: float) -> void:
 		var out: float = _cur.arm_out_l if j == "shoulder_l" else _cur.arm_out_r if j == "shoulder_r" else 0.0
 		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], 0, out)))
 	_skel.set_bone_pose_rotation(_bone.gun, Quaternion.from_euler(Vector3(_cur.gun_x, 0, 0)))
+
+
+const FACE_RANGE_M := 18.0                ## faces aren't readable further away: the face mesh isn't drawn there
+
+
+## What the face shows now: neutral in combat or when downed (never mocking anyone), else the forced expression,
+## else the one that goes with the emote; Low tier keeps only smile and laugh (AC3).
+func face_expression() -> String:
+	if armed or pose == Pose.DOWNED:
+		return ""
+	var e := expression if expression != "" else StandInFace.expression_for(emote, _low_tier)
+	if _low_tier and e != "" and not StandInFace.LOW_TIER.has(e):
+		return "smile" if e == "wink" else ""
+	return e
+
+
+func face_weight(shape: String) -> float:
+	return float(_face_w.get(shape, 0.0))
+
+
+func _face_tick(delta: float) -> void:
+	if _face == null:
+		return
+	var want := face_expression()
+	var k := 1.0 - exp(-10.0 * delta)
+	_blink_in -= delta
+	var blink := 0.0
+	if _blink_in < 0.0:
+		blink = 1.0
+		if _blink_in < -0.12:
+			_blink_in = 2.5 + fposmod(_idle * 7.31, 2.5)   # every 2.5–5 s, never in step with others
+	for sname in StandInFace.SHAPES:
+		var target := 1.0 if sname == want else 0.0
+		if sname == "blink":
+			target = blink if want != "wink" else 0.0
+		var w: float = lerpf(float(_face_w[sname]), target, 1.0 if sname == "blink" else k)
+		_face_w[sname] = w
+		_face.set_blend_shape_value(StandInFace.SHAPES.find(sname), w)
 
 
 func _show_gun(on: bool) -> void:
