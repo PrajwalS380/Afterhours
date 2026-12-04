@@ -46,6 +46,8 @@ var match_seconds := 0.0             ## > 0: end matches early (CI only, env MAT
 var report := MatchReport.new()      ## end-of-match report for Nakama (T-35)
 ## Where the finished report goes (ServerHeartbeat.send_report when the allocator is used); unset = not sent.
 var report_sink: Callable
+var cheat := CheatWatch.new()        ## SAF-016: speed hack, fire rate, aim snap flags for moderators (D-1053)
+var cheat_sink: Callable             ## ServerHeartbeat.send_cheat_flags; unset = flags only printed
 
 
 func _ready() -> void:
@@ -133,6 +135,8 @@ func _start() -> void:
 	for seat in game.bodies.size():
 		var b: PlayerBody = game.bodies[seat]
 		b.shot_fired.connect(func(r: Dictionary) -> void:
+			if _names.has(seat):
+				cheat.on_bullet(b, float(r.damage) > 0.0)
 			_shots.append({"seat": seat, "pos": r.position, "zone": r.zone, "damage": r.damage, "killed": r.killed}))
 	for l in get_tree().get_nodes_in_group("loot"):
 		_track_loot(l)
@@ -241,6 +245,7 @@ func _physics_process(dt: float) -> void:
 		return
 	tick += 1
 	report.tick(dt)
+	cheat.tick(dt)
 	_lagcomp.record(tick, game.bodies)
 	for seat in _peer_of.keys() + _orphaned.keys():
 		_apply_next(seat, dt)
@@ -277,7 +282,8 @@ func _apply_next(seat: int, dt: float) -> void:
 	var body: PlayerBody = game.bodies[seat]
 	var queue: Array = _queues.get(seat, [])
 	var cmd: InputCommand
-	if queue.is_empty():
+	var queue_was_empty := queue.is_empty()
+	if queue_was_empty:
 		# Late packet: keep doing the same thing, and count it as that tick's command — when the real one
 		# arrives it is dropped, so the server never applies more commands than the phone did.
 		cmd = (_last[seat] as InputCommand).duplicate_command()
@@ -288,6 +294,8 @@ func _apply_next(seat: int, dt: float) -> void:
 		cmd = queue.pop_front()
 		_acks[seat] = cmd.tick
 	var prev: InputCommand = _last.get(seat)
+	if not queue_was_empty:
+		cheat.on_command(body, cmd, prev, tick)
 	_last[seat] = cmd
 	if not _orphaned.has(seat):
 		report.on_command(body, is_active(cmd, prev), dt)
@@ -312,6 +320,7 @@ func _on_packet(peer: int, data: PackedByteArray) -> void:
 		if cmd.tick > newest:
 			queue.append(cmd)
 			newest = cmd.tick
+	cheat.on_received(game.bodies[seat], newest)
 	while queue.size() > MAX_QUEUE:
 		queue.pop_front()
 
@@ -446,6 +455,7 @@ func _on_match_ended(results: Dictionary) -> void:
 	if mode == "job":
 		# A crew against the city: no placements, so no MMR. Recently played and chemistry still count (B-3).
 		var job_payload := report.build({}, "job-%d-%s" % [match_seed, token.substr(0, 8)], token, {}, {})
+		_send_cheat_flags("job-%d-%s" % [match_seed, token.substr(0, 8)], token)
 		if not job_payload.is_empty() and report_sink.is_valid():
 			report_sink.call(job_payload)
 		print("SERVER job %d ended (success=%s)" % [match_seed, results.get("success", false)])
@@ -455,6 +465,7 @@ func _on_match_ended(results: Dictionary) -> void:
 	for b in game.bodies:
 		cash_out[b] = (b as PlayerBody).inventory.cash if game.rules.extraction_of.has(b) else 0
 	var payload := report.build(results, "lc-%d-%s" % [match_seed, token.substr(0, 8)], token, game.rules.stats, cash_out)
+	_send_cheat_flags("lc-%d-%s" % [match_seed, token.substr(0, 8)], token)
 	if not payload.is_empty() and report_sink.is_valid():
 		report_sink.call(payload)
 	print("SERVER match %d ended" % match_seed)
@@ -488,6 +499,8 @@ func _start_job() -> void:
 	for seat in game.bodies.size():
 		var b: PlayerBody = game.bodies[seat]
 		b.shot_fired.connect(func(r: Dictionary) -> void:
+			if _names.has(seat):
+				cheat.on_bullet(b, float(r.damage) > 0.0)
 			_shots.append({"seat": seat, "pos": r.position, "zone": r.zone, "damage": r.damage, "killed": r.killed}))
 		b.threw.connect(func(kind: String, pos: Vector3, vel: Vector3) -> void:
 			NetService.send_event(0, {"type": "throw", "kind": kind, "pos": pos, "vel": vel}))
@@ -549,3 +562,13 @@ func _job_team_event(seat: int, ev: Dictionary) -> void:
 		elif game.brain_of.has(mate) and mate.is_alive() and ev.type == "ping" and not ev.enemy and _peer_of.has(seat):
 			(game.brain_of[mate] as BotBrain).order_move(ev.pos)
 			NetService.send_event(_peer_of[seat], {"type": "chat", "from": mate.display_name, "text": "On it!"})
+
+
+## SAF-016: one cheat_flag report per flagged human with a ticket, sent at the end of the match (never a ban here).
+func _send_cheat_flags(match_id: String, token: String) -> void:
+	var list := cheat.payloads(match_id, token, report.tickets)
+	if not list.is_empty():
+		print("SERVER cheat flags for %d player(s)" % list.size())
+	if cheat_sink.is_valid():
+		for p in list:
+			cheat_sink.call(p)
