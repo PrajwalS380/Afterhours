@@ -107,6 +107,14 @@ func _ready() -> void:
 	classic.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "classic_menu", on))
 	box.add_child(classic)
 	_add_colour_modes(box)
+	var low := CheckButton.new()          # UX-008: nothing downloads by itself; data per match on the results screen
+	low.name = "LowData"
+	low.text = UiKit.t("Low-data mode (nothing downloads without asking)")
+	low.add_theme_font_size_override("font_size", 22)
+	low.button_pressed = DataMeter.low_data()
+	low.toggled.connect(func(on: bool) -> void: DataMeter.set_low_data(on))
+	box.add_child(low)
+	box.add_child(UiKit.label(UiKit.t("Data used this session: %s") % DataMeter.pretty(DataMeter.session_bytes), 18, UiKit.MUTED))
 
 	var lang_row := HBoxContainer.new()
 	lang_row.add_theme_constant_override("separation", 10)

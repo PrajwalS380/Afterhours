@@ -72,6 +72,11 @@ func show_results(results: Dictionary, you: String) -> void:
 		box.add_child(_label("XP  %d   (extraction %d · Cash %d · eliminations %d · revives %d · damage %d)" % [
 			xp.total, xp.extracted, xp.cash, xp.eliminations, xp.revives, xp.damage], 20, Color("7dff9a")))
 
+	if DataMeter.in_match:   # UX-008 AC3: mobile data this online match used
+		var used := DataMeter.end_match()
+		box.add_child(_label(DataMeter.match_line(used), 18, UiKit.MUTED))
+		LiveOps.track("match_data", {"mb": int(used / 1048576), "low_data": DataMeter.low_data()})
+
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 16)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER

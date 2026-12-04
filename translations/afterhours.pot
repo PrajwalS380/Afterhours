@@ -735,6 +735,10 @@ msgstr ""
 msgid "Daily coins"
 msgstr ""
 
+#: game/ui/settings_panel.gd
+msgid "Data used this session: %s"
+msgstr ""
+
 #: game/ui/social/dates_screen.gd
 msgid "Date ended%s. Take care."
 msgstr ""
@@ -1323,6 +1327,10 @@ msgstr ""
 msgid "Looks only — your hitbox and abilities are the same for everyone."
 msgstr ""
 
+#: game/ui/settings_panel.gd
+msgid "Low-data mode (nothing downloads without asking)"
+msgstr ""
+
 #: game/autoload/graphics.gd
 msgid "Lowered some effects to keep the game smooth"
 msgstr ""
@@ -1489,6 +1497,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "Message your crew"
+msgstr ""
+
+#: game/net/data_meter.gd
+msgid "Mobile data used this match: %s"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -2537,6 +2549,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "This looks like a real full name. A street name keeps you private."
+msgstr ""
+
+#: game/net/data_meter.gd
+msgid "This needs a %s download. Download now?"
 msgstr ""
 
 #: game/ui/social/player_card.gd

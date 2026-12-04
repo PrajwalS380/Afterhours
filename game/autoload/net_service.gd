@@ -202,6 +202,7 @@ func connect_to_server(host: String, port: int, token: String, cert_pem := "") -
 	disconnect_from_server()
 	is_server = false
 	_token = token
+	DataMeter.begin_match()
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(host, port)
 	if err != OK:
@@ -239,6 +240,8 @@ func disconnect_from_server() -> void:
 	_connect_timer.stop()
 	latency_ms = -1
 	if multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
+		if not is_server and multiplayer.multiplayer_peer is ENetMultiplayerPeer and (multiplayer.multiplayer_peer as ENetMultiplayerPeer).host != null:
+			DataMeter.poll((multiplayer.multiplayer_peer as ENetMultiplayerPeer).host)   # count the last bytes
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 
@@ -315,6 +318,10 @@ func send_packet(peer_id: int, data: PackedByteArray) -> void:
 
 
 func _process(_delta: float) -> void:
+	if not is_server and multiplayer.multiplayer_peer is ENetMultiplayerPeer:   # UX-008: data used this match
+		var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+		if mp.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED and mp.host != null:
+			DataMeter.poll(mp.host)
 	if _sim_queue.is_empty():
 		return
 	var now := Time.get_ticks_msec()

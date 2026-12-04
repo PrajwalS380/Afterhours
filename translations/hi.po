@@ -554,6 +554,9 @@ msgstr "गिर गए — %d s में खेल खत्म%s"
 msgid "Daily coins"
 msgstr "रोज़ के कॉइन"
 
+msgid "Data used this session: %s"
+msgstr ""
+
 msgid "Date ended%s. Take care."
 msgstr "डेट खत्म%s। अपना ख्याल रखें।"
 
@@ -995,6 +998,9 @@ msgstr "सिर्फ़ लुक — यहाँ कुछ भी आपक
 msgid "Looks only — your hitbox and abilities are the same for everyone."
 msgstr "सिर्फ़ लुक — आपका हिटबॉक्स और क्षमताएँ सबके लिए एक जैसी हैं।"
 
+msgid "Low-data mode (nothing downloads without asking)"
+msgstr ""
+
 msgid "Lowered some effects to keep the game smooth"
 msgstr ""
 
@@ -1120,6 +1126,9 @@ msgstr "%s को मैसेज करें"
 
 msgid "Message your crew"
 msgstr "अपनी क्रू को मैसेज करें"
+
+msgid "Mobile data used this match: %s"
+msgstr ""
 
 msgid "Mode"
 msgstr "मोड"
@@ -1905,6 +1914,9 @@ msgid "This is me"
 msgstr ""
 
 msgid "This looks like a real full name. A street name keeps you private."
+msgstr ""
+
+msgid "This needs a %s download. Download now?"
 msgstr ""
 
 msgid "This player can't be found."

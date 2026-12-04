@@ -50,6 +50,8 @@ var _rejoining := false
 
 func _ready() -> void:
 	HubDistrict.build(self)
+	if DataMeter.low_data() and send_every == SEND_EVERY:
+		send_every = SEND_EVERY * 2.0   # UX-008: half the position updates (others still see you walk smoothly)
 	hidden = Settings.get_value("social", "hub_hidden") == true
 	_spawn_me()
 	_build_ui()
