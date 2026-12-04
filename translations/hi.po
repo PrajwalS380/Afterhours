@@ -764,6 +764,9 @@ msgstr ""
 msgid "Keep me in"
 msgstr ""
 
+msgid "Keep my space"
+msgstr ""
+
 msgid "Keep restriction"
 msgstr "पाबंदी रखें"
 
@@ -786,6 +789,9 @@ msgid "Leave party"
 msgstr "पार्टी छोड़ें"
 
 msgid "Ledger"
+msgstr ""
+
+msgid "Let them come close"
 msgstr ""
 
 msgid "Lift it"

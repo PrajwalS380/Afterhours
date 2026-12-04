@@ -198,6 +198,11 @@ func date_room_move(date_id: String, spot: Dictionary) -> Dictionary:
 	return await _rpc("date_room_move", payload)
 
 
+## Personal space (HUB-004): true lets my date come inside my 1 m boundary (off by default).
+func date_room_space(date_id: String, let_close: bool) -> Dictionary:
+	return await _rpc("date_room_space", {"date_id": date_id, "let_close": let_close})
+
+
 func date_prompts(date_id: String) -> Dictionary:
 	return await _rpc("date_prompts", {"date_id": date_id})
 

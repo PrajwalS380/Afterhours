@@ -15,6 +15,11 @@ class Api:
 			r["them_at"] = them_at
 		return {"ok": true, "data": r}
 
+	func date_room_space(id: String, let_close: bool) -> Dictionary:
+		calls.append(["space", let_close])
+		room["let_close"] = {"me": let_close, "them": room.get("let_close", {}).get("them", false)}
+		return {"ok": true, "data": room.duplicate(true)}
+
 
 func _open(api: Api) -> RooftopDate:
 	var d := RooftopDate.new()
@@ -83,6 +88,8 @@ func test_sit_on_bench_and_stand_with_stick() -> void:
 	for i in 3:
 		await get_tree().physics_frame
 	assert_true(d.player.seated, "sat down")
+	await get_tree().process_frame
+	assert_true(_buttons(d).has("Stand up"), "the button follows: %s" % str(_buttons(d)))
 	assert_true(d.player.global_position.distance_to(Vector3(0.55, d.player.global_position.y, -4.05)) < 0.05, "on the seat")
 	await d.sync()
 	assert_eq(str(api.moves[-1].pose), "sit")
@@ -113,3 +120,38 @@ func test_ending_the_date() -> void:
 	assert_true(_buttons(d2).has("Back"), "only Back once it's over")
 	assert_false(_buttons(d2).has("End date"))
 	d2.free()
+
+
+func test_personal_space_on_by_default() -> void:
+	var api := Api.new()
+	api.room.state = "live"
+	var d := await _open(api)
+	api.them_at = {"x": 3.0, "z": 0.0, "yaw": 0.0, "pose": "stand", "emote": ""}
+	await d.sync()
+	assert_eq(d.player.keep_out_of, [d.partner], "their boundary applies to me")
+	d.player.global_position = Vector3(0.0, 0.0, 0.0)
+	d.controller.yaw = -PI / 2.0      # face +X, straight at them
+	d.touch.move = Vector2(0, 1)
+	var closest := 99.0
+	for i in 90:
+		await get_tree().physics_frame
+		closest = minf(closest, Vector2(d.player.global_position.x - 3.0, d.player.global_position.z).length())
+	assert_true(closest >= PlayerBody.PERSONAL_SPACE_M - 0.01, "walking straight at them never gets inside 1 m: %.2f" % closest)
+	assert_true(d.player.global_position.x > 1.5, "I can still walk up to them and around them")
+	d.touch.move = Vector2.ZERO
+	api.room["let_close"] = {"me": false, "them": true}
+	await d.sync()
+	assert_true(d.player.keep_out_of.is_empty(), "they let me come close")
+	assert_false(d.lets_close(), "I haven't let them close")
+	await d.toggle_space()
+	assert_eq(api.calls[-1], ["space", true])
+	assert_true(d.lets_close(), "now I let them close: %s" % d.room)
+	await get_tree().process_frame
+	assert_true(_buttons(d).has("Keep my space"), str(_buttons(d)))
+	d.free()
+
+
+func test_boundary_never_in_a_match() -> void:
+	var b: PlayerBody = preload("res://game/actors/player.tscn").instantiate()
+	assert_true(b.keep_out_of.is_empty(), "off unless a social scene sets it (AC4)")
+	b.free()

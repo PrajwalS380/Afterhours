@@ -157,6 +157,40 @@ test("DATE-002 rooftop: positions are shared, clamped, rate-limited and never ou
   assert.strictEqual(move(B, { x: 1 }).state, "ended", "End date always wins");
 });
 
+test("HUB-004 personal space: nobody's shared spot comes inside 1 m unless that person allowed it", () => {
+  const D5 = "55555555-6666-7777-8888-999999999999";
+  nk.storageWrite([{ collection: "dates", key: D5, userId: SYS, value: { id: D5, a: A, b: B, spot: "rooftop", at: sandbox.__now, status: "scheduled" } }]);
+  const move = (uid, body) => call("date_room_move", uid, Object.assign({ date_id: D5 }, body));
+  later(300);
+  let r = move(A, { x: 0, z: 0 });
+  assert.deepStrictEqual(r.let_close, { me: false, them: false }, "boundary on by default for both");
+  later(300);
+  move(B, { x: 0.3, z: 0, pose: "sit" });
+  later(300);
+  r = move(A, { x: 0, z: 0 });
+  assert.deepStrictEqual([r.them_at.x, r.them_at.z, r.them_at.pose], [1.01, 0, "stand"], "pushed back to the edge of A's space");
+  later(300);
+  move(B, { x: 0, z: 0 });
+  later(300);
+  assert.ok(Math.abs(move(A, { x: 0, z: 0 }).them_at.x) >= 1, "standing on top of A: still pushed out");
+  later(300);
+  move(A, { x: 9, z: 0 });
+  later(300);
+  assert.strictEqual(move(B, { x: 8.8, z: 0 }).them_at.x, 9, "at the roof edge");
+  later(300);
+  assert.strictEqual(move(A, { x: 9, z: 0 }).them_at.x, 7.99, "pushed the other way, never off the roof");
+  r = call("date_room_space", A, { date_id: D5, let_close: true });
+  assert.deepStrictEqual(r.let_close, { me: true, them: false });
+  later(300);
+  move(B, { x: 8.6, z: 0 });
+  later(300);
+  assert.strictEqual(move(A, { x: 9, z: 0 }).them_at.x, 8.6, "A let B come close");
+  later(300);
+  move(A, { x: 8.7, z: 0 });
+  assert.strictEqual(call("date_room_get", B, { date_id: D5 }).them_at.x, 7.59, "B's boundary is still on: A is kept out of it");
+  assert.throws(() => call("date_room_space", C, { date_id: D5, let_close: true }), /Date not found/);
+});
+
 test("a block closes the room", () => {
   const D3 = "33333333-4444-5555-6666-777777777777";
   nk.storageWrite([{ collection: "dates", key: D3, userId: SYS, value: { id: D3, a: A, b: B, spot: "rooftop", at: sandbox.__now, status: "scheduled" } }]);

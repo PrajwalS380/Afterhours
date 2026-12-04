@@ -299,6 +299,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 
 	var before := global_position
 	move_and_slide()
+	_keep_personal_space()
 	sync_hitboxes()
 	if not replaying:
 		_footsteps(before, downed_now)
@@ -870,7 +871,7 @@ func _try_sit() -> bool:
 	for n in get_tree().get_nodes_in_group(SEAT_GROUP):
 		var seat := n as Node3D
 		var d := Vector2(seat.global_position.x - global_position.x, seat.global_position.z - global_position.z).length()
-		if d < best_d and not seat.has_meta("taken_by"):
+		if d < best_d and not seat.has_meta("taken_by") and not _inside_someones_space(seat.global_position):
 			best = seat
 			best_d = d
 	if best == null:
@@ -883,6 +884,33 @@ func _try_sit() -> bool:
 	rotation.y = best.global_rotation.y
 	seated = true
 	return true
+
+
+## Personal space (HUB-004, D-1061): in social spaces only (date spots now; the hub later) the scene lists the
+## people whose boundary I must keep out of. Never set in a match, so it never applies in combat (AC4). The server
+## applies the same rule to the spots it shares, so a modified phone can't crowd anyone either.
+const PERSONAL_SPACE_M := 1.0
+var keep_out_of: Array[Node3D] = []
+
+
+func _inside_someones_space(at: Vector3) -> bool:
+	for n in keep_out_of:
+		if is_instance_valid(n) and n.visible and Vector2(at.x - n.global_position.x, at.z - n.global_position.z).length() < PERSONAL_SPACE_M:
+			return true
+	return false
+
+
+func _keep_personal_space() -> void:
+	for n in keep_out_of:
+		if not is_instance_valid(n) or not n.visible:
+			continue
+		var away := Vector2(global_position.x - n.global_position.x, global_position.z - n.global_position.z)
+		if away.length() >= PERSONAL_SPACE_M:
+			continue
+		if away.length() < 0.01:
+			away = Vector2(sin(rotation.y), cos(rotation.y))   # exactly on top: step back the way I'm facing from
+		away = away.normalized() * PERSONAL_SPACE_M
+		global_position = Vector3(n.global_position.x + away.x, global_position.y, n.global_position.z + away.y)
 
 
 func is_climbing() -> bool:

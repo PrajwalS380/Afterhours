@@ -1015,6 +1015,10 @@ msgstr ""
 msgid "Keep me in"
 msgstr ""
 
+#: game/scenes/dates/rooftop_date.gd
+msgid "Keep my space"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Keep restriction"
 msgstr ""
@@ -1045,6 +1049,10 @@ msgstr ""
 
 #: game/crew/crew_bank_screen.gd
 msgid "Ledger"
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Let them come close"
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd

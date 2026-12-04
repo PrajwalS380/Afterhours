@@ -89,6 +89,7 @@ func _spawn_people() -> void:
 	rig.view = CameraRig.View.TPP
 	add_child(rig)
 	rig.target = player
+	player.keep_out_of.append(partner)    # their personal space (HUB-004), until they let me close
 	controller = LocalInput.new()
 	controller.body = player
 	controller.rig = rig
@@ -157,6 +158,12 @@ func apply_room(r: Dictionary) -> void:
 		_partner_target = {}
 	if _card_panel and _card_panel.visible:
 		_render_card()
+	var lc: Dictionary = room.get("let_close", {})
+	player.keep_out_of.clear()
+	if lc.get("them", false) != true:
+		player.keep_out_of.append(partner)
+	if _layer:
+		_update_buttons()
 	if str(room.get("state", "")) == "ended":
 		_show_ended()
 
@@ -175,6 +182,19 @@ func emote(id: String) -> void:
 		return
 	player.emote = id
 	_emote_left = EMOTE_S
+
+
+## Personal space (HUB-004): on by default; my date can't come within 1 m unless I let them.
+func lets_close() -> bool:
+	return room.get("let_close", {}).get("me", false) == true
+
+
+func toggle_space() -> void:
+	var r: Dictionary = await api.date_room_space(date_id(), not lets_close())
+	if r.ok:
+		apply_room(r.data)
+	else:
+		_status.text = str(r.error)
 
 
 func near_free_seat() -> bool:
@@ -248,6 +268,10 @@ func _build_ui() -> void:
 		var b := UiKit.button(EMOTES[e], 17, func() -> void: emote(e))
 		b.custom_minimum_size = Vector2(170, 46)
 		side.add_child(b)
+	var space := UiKit.button("Let them come close", 16, func() -> void: await toggle_space())
+	space.name = "Space"
+	space.custom_minimum_size = Vector2(170, 46)
+	side.add_child(space)
 	var cards := UiKit.button("Cards", 19, func() -> void: toggle_cards())
 	cards.custom_minimum_size = Vector2(170, 54)
 	side.add_child(cards)
@@ -278,6 +302,9 @@ func _update_buttons() -> void:
 	if sit:
 		sit.text = UiKit.t("Stand up") if player.seated else UiKit.t("Sit")
 		sit.disabled = not player.seated and not near_free_seat()
+	var space := _layer.find_child("Space", true, false) as Button
+	if space:
+		space.text = UiKit.t("Keep my space") if lets_close() else UiKit.t("Let them come close")
 
 
 func toggle_cards() -> void:

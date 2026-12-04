@@ -26,6 +26,7 @@ const ROOF_POSES = ["stand", "sit"];
 const ROOF_EMOTES = ["", "wave", "laugh", "shrug"];
 const ROOF_MOVE_MIN_MS = 250;
 const ROOF_FRESH_MS = 5 * 1000;
+const PERSONAL_SPACE_M = 1.0;      // HUB-004: nobody's shared spot comes closer than this unless they allowed it
 
 // "Chai or coffee?" → ["Chai", "coffee"]; "Introvert, extrovert, or depends on the day?" → three options.
 function socCardOptions(text: string): string[] {
@@ -90,6 +91,8 @@ function socRoomView(nk: nkruntime.Nakama, d: { [key: string]: any }, me: string
   if (present.them && spot && now - Number(spot.t || 0) < ROOF_FRESH_MS) {
     out.them_at = { x: spot.x, z: spot.z, yaw: spot.yaw, pose: spot.pose, emote: spot.emote };
   }
+  const close = r.close || {};
+  out.let_close = { me: close[me] === true, them: close[other] === true };   // false = boundary on (the default)
   const ans = r.answers || {};
   const mine = ans[me];
   const theirs = ans[other];
@@ -195,6 +198,48 @@ function socRoofSpot(req: { [key: string]: any }): { [key: string]: any } {
     pose: ROOF_POSES.indexOf(pose) >= 0 ? pose : "stand", emote: ROOF_EMOTES.indexOf(emote) >= 0 ? emote : "" };
 }
 
+// Moves a spot out of someone's personal space (HUB-004): straight away from them, or the other way if the roof
+// edge is in the way. The spot is already clamped to the roof.
+function socKeepSpace(spot: { [key: string]: any }, theirs: { [key: string]: any }): void {
+  let dx = Number(spot.x) - Number(theirs.x);
+  let dz = Number(spot.z) - Number(theirs.z);
+  const d = Math.sqrt(dx * dx + dz * dz);
+  if (d >= PERSONAL_SPACE_M) {
+    return;
+  }
+  if (d < 0.01) {
+    dx = 1;
+    dz = 0;
+  } else {
+    dx /= d;
+    dz /= d;
+  }
+  const r = PERSONAL_SPACE_M + 0.01;
+  for (const sign of [1, -1]) {
+    const x = Number(theirs.x) + sign * dx * r;
+    const z = Number(theirs.z) + sign * dz * r;
+    if (Math.abs(x) <= ROOF_HALF_X && Math.abs(z) <= ROOF_HALF_Z) {
+      spot.x = Math.round(x * 100) / 100;
+      spot.z = Math.round(z * 100) / 100;
+      spot.pose = "stand";
+      return;
+    }
+  }
+}
+
+// HUB-004 AC3: let my date come inside my personal space (off by default; either can turn it back on any time).
+function rpcDateRoomSpace(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socMe(ctx, nk);
+  socRequireReady(nk, me);
+  const d = socRoomDate(nk, me, payload);
+  const allow = parseJson(payload).let_close === true;
+  return JSON.stringify(socRoomEdit(nk, d, me, function (v) {
+    v.room.close = v.room.close || {};
+    v.room.close[me] = allow;
+    return "";
+  }));
+}
+
 function rpcDateRoomMove(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);
   socRequireReady(nk, me);
@@ -212,6 +257,11 @@ function rpcDateRoomMove(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
     v.room.seen = v.room.seen || {};
     v.room.seen[me] = now;
     v.room.at = v.room.at || {};
+    const other = v.a === me ? v.b : v.a;
+    const theirs = v.room.at[other];
+    if (theirs && now - Number(theirs.t || 0) < ROOF_FRESH_MS && (v.room.close || {})[other] !== true) {
+      socKeepSpace(spot, theirs);
+    }
     spot.t = now;
     v.room.at[me] = spot;
     return "";
