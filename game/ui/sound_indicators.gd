@@ -50,7 +50,7 @@ func _draw() -> void:
 	for m in marks:
 		var a: float = screen_angle(listener.global_position, camera_rig.yaw, m[1]) - PI / 2.0
 		var alpha: float = (1.0 - (now - m[0]) / FADE) * lerpf(0.45, 1.0, m[3])
-		var col := Color(1.0, 0.25, 0.25, alpha) if m[2] == "gunshot" else Color(1, 1, 1, alpha * 0.8)
+		var col := Color(ColourMode.get_color("enemy"), alpha) if m[2] == "gunshot" else Color(1, 1, 1, alpha * 0.8)
 		var width := 0.35 if m[2] == "gunshot" else 0.22
 		draw_arc(centre, r, a - width, a + width, 16, col, 6.0 if m[2] == "gunshot" else 4.0, true)
 

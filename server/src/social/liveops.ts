@@ -37,6 +37,7 @@ const EVENTS: { [name: string]: { [field: string]: any } } = {
   store_view: {},
   purchase: { item_type: ["outfit", "hair", "accessory", "weapon_skin", "emote", "frame", "pass"] },
   quality_tier: { tier: ["low", "medium", "high"] },
+  colour_mode: { mode: ["normal", "protanopia", "deuteranopia", "tritanopia"] },   // UX-004 (Lead)
   settings_changed: { setting: ["graphics", "controls", "audio", "privacy", "language"] },
 };
 

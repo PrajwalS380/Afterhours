@@ -133,7 +133,7 @@ func _spawn_body(body_name: String, team: int) -> PlayerBody:
 	add_child(b)
 	b.position = _spawn_point(team)
 	b.reset_physics_interpolation()
-	b.set_visor_color(TEAM_COLORS[team])
+	b.set_visor_color(ColourMode.team(team))
 	for path in WEAPONS:
 		b.give_weapon(load(path))
 	_starting_gear(b)
@@ -183,7 +183,7 @@ func _add_nameplate(b: PlayerBody, text: String) -> void:
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.font_size = 48
 	l.pixel_size = 0.006
-	l.modulate = TEAM_COLORS[0]
+	l.modulate = ColourMode.team(0)
 	l.no_depth_test = true
 	b.add_child(l)
 

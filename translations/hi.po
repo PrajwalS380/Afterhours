@@ -272,6 +272,9 @@ msgstr "नंबर बदलने के लिए पूछें"
 msgid "At least 3 characters."
 msgstr "कम से कम 3 अक्षर।"
 
+msgid "BOUNTY"
+msgstr ""
+
 msgid "Back"
 msgstr ""
 
@@ -452,6 +455,9 @@ msgstr "आज चैलेंज से कॉइन: %d में से %d"
 msgid "Coins this week: %d of %d"
 msgstr ""
 
+msgid "Colour mode"
+msgstr ""
+
 msgid "Come back when you're older."
 msgstr ""
 
@@ -575,6 +581,9 @@ msgstr "अकाउंट डिलीट करें"
 msgid "Delete my account"
 msgstr "मेरा अकाउंट डिलीट करें"
 
+msgid "Deuteranopia (green-weak)"
+msgstr ""
+
 msgid "Dev build  "
 msgstr ""
 
@@ -633,6 +642,9 @@ msgid "ENEMY"
 msgstr ""
 
 msgid "ENTER THE NIGHT"
+msgstr ""
+
+msgid "EXIT OPEN"
 msgstr ""
 
 msgid "EXTRACTED — $%d carried out%s"
@@ -744,6 +756,9 @@ msgid "Got an invite code?"
 msgstr "इनवाइट कोड है?"
 
 msgid "Grab the jacket"
+msgstr ""
+
+msgid "HIT"
 msgstr ""
 
 msgid "HQ upgrades · the HQ is level %d"
@@ -1247,6 +1262,9 @@ msgstr ""
 msgid "Nobody was here for a while, so the date ended."
 msgstr ""
 
+msgid "Normal"
+msgstr ""
+
 msgid "Not kept."
 msgstr ""
 
@@ -1467,6 +1485,9 @@ msgid "Propose accusation"
 msgstr ""
 
 msgid "Proposed. Your group has 2 minutes to agree."
+msgstr ""
+
+msgid "Protanopia (red-weak)"
 msgstr ""
 
 msgid "Quiet hours every day"
@@ -1787,6 +1808,9 @@ msgstr ""
 msgid "Teammate"
 msgstr "साथी"
 
+msgid "Teams"
+msgstr ""
+
 msgid "Teams · tap a free seat to move"
 msgstr ""
 
@@ -1925,6 +1949,9 @@ msgstr ""
 msgid "Trial member · %s"
 msgstr ""
 
+msgid "Tritanopia (blue-weak)"
+msgstr ""
+
 msgid "Trophies are earned on jobs: solved cases, heists and wars. Nothing is bought."
 msgstr ""
 
@@ -2011,6 +2038,9 @@ msgstr "वाउच:"
 
 msgid "Vouched by other players"
 msgstr "दूसरे खिलाड़ियों ने वाउच किया"
+
+msgid "WARNING"
+msgstr ""
 
 msgid "WEAPON RACK — stand close and tap PICK UP"
 msgstr "हथियार रैक — पास खड़े होकर PICK UP दबाएँ"

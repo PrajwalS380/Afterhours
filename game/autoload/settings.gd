@@ -8,7 +8,7 @@ const SETTINGS_PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false},
 	"audio": {"master_volume": 1.0, "sound_indicators": false},
-	"accessibility": {"reduced_motion": false, "classic_menu": false, "reduced_blood": false},   ## CBT-017: Normal is the default   ## L-10: no camera swings or shake, softer flashes · DR-010 AC2: flat menu instead of the hideout room   ## UX-003: arcs showing where sounds come from
+	"accessibility": {"reduced_motion": false, "classic_menu": false, "reduced_blood": false, "colour_mode": "normal"},   ## CBT-017: Normal is the default   ## L-10: no camera swings or shake, softer flashes · DR-010 AC2: flat menu instead of the hideout room   ## UX-003: arcs showing where sounds come from
 	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "pending_name": "", "language": "en", "last_case": "",
 		"life": "", "life_set_at": 0, "first_open": 0, "tips_seen": [], "tip_session": 0, "hideout_visited": [], "app_sessions": 0, "first_job_done": false},   ## own look (AvatarRecipe code), also saved to the server profile when online
 	"social": {"hub_hidden": false},   ## HUB-003 AC3: hide from approaches in the Night Market
@@ -27,6 +27,7 @@ var _path := SETTINGS_PATH
 func _ready() -> void:
 	load_from_disk()
 	apply_language()
+	ColourMode.apply()
 
 
 ## Language (UX-007, B-30): "en", "hi" or "hinglish". The app text uses Hindi for "hi" and English otherwise

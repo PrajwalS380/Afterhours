@@ -106,6 +106,7 @@ func _ready() -> void:
 	classic.button_pressed = bool(Settings.get_value("accessibility", "classic_menu"))
 	classic.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "classic_menu", on))
 	box.add_child(classic)
+	_add_colour_modes(box)
 
 	var lang_row := HBoxContainer.new()
 	lang_row.add_theme_constant_override("separation", 10)
@@ -238,3 +239,66 @@ func _label(text: String, size: int) -> Label:
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	return l
+
+
+## UX-004: colour-blind presets with a live preview of the marks the game uses (each with its own shape too).
+
+
+func _add_colour_modes(box: VBoxContainer) -> void:
+	box.add_child(UiKit.label(UiKit.t("Colour mode"), 22, UiKit.TEXT))
+	var row := HFlowContainer.new()
+	row.name = "ColourModes"
+	row.add_theme_constant_override("h_separation", 10)
+	row.add_theme_constant_override("v_separation", 10)
+	box.add_child(row)
+	var preview := HFlowContainer.new()
+	preview.name = "ColourPreview"
+	preview.add_theme_constant_override("h_separation", 10)
+	preview.add_theme_constant_override("v_separation", 8)
+	var group := ButtonGroup.new()
+	for m in ColourMode.MODES:
+		var b := Button.new()
+		b.name = "Mode_" + m
+		b.text = ColourMode.display_name(m)
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = ColourMode.mode() == m
+		b.custom_minimum_size = Vector2(0, 56)
+		b.add_theme_font_size_override("font_size", 20)
+		b.pressed.connect(func() -> void:
+			ColourMode.set_mode(m)
+			_fill_colour_preview(preview))
+		row.add_child(b)
+	box.add_child(preview)
+	_fill_colour_preview(preview)
+
+
+func _fill_colour_preview(preview: HFlowContainer) -> void:
+	for c in preview.get_children():
+		preview.remove_child(c)
+		c.queue_free()
+	var items := [["enemy", "▼ " + UiKit.t("ENEMY")], ["ally", "✕ " + UiKit.t("PING")], ["objective", "◆ " + UiKit.t("BOUNTY")],
+		["safe", "● " + UiKit.t("EXIT OPEN")], ["danger", "◢ " + UiKit.t("HIT")], ["warn", "! " + UiKit.t("WARNING")]]
+	for item in items:
+		var chip := PanelContainer.new()
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.03, 0.04, 0.07, 0.95)
+		st.border_color = ColourMode.get_color(item[0])
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(8)
+		st.content_margin_left = 12
+		st.content_margin_right = 12
+		st.content_margin_top = 6
+		st.content_margin_bottom = 6
+		chip.add_theme_stylebox_override("panel", st)
+		chip.add_child(UiKit.label(item[1], 18, ColourMode.get_color(item[0])))
+		preview.add_child(chip)
+	var teams := HBoxContainer.new()
+	teams.add_theme_constant_override("separation", 6)
+	teams.add_child(UiKit.label(UiKit.t("Teams"), 18, UiKit.MUTED))
+	for i in 6:
+		var sw := ColorRect.new()
+		sw.color = ColourMode.team(i)
+		sw.custom_minimum_size = Vector2(26, 26)
+		teams.add_child(sw)
+	preview.add_child(teams)

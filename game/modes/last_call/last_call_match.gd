@@ -119,7 +119,7 @@ func _spawn_body(body_name: String, team: int, at: Vector3) -> PlayerBody:
 	b.global_position = at
 	b.rotation.y = atan2(at.x, at.z)   # face roughly towards the centre
 	b.reset_physics_interpolation()
-	b.set_visor_color(TEAM_COLORS[team])
+	b.set_visor_color(ColourMode.team(team))
 	b.give_weapon(load(LastCallConfig.START_WEAPON))
 	b.inventory.vest_level = LastCallConfig.START_VEST
 	for t in LastCallConfig.START_AMMO:

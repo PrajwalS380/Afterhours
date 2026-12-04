@@ -359,6 +359,10 @@ msgstr ""
 msgid "At least 3 characters."
 msgstr ""
 
+#: game/ui/settings_panel.gd
+msgid "BOUNTY"
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd game/ui/social/evidence_board_screen.gd
 msgid "Back"
 msgstr ""
@@ -599,6 +603,10 @@ msgstr ""
 msgid "Coins this week: %d of %d"
 msgstr ""
 
+#: game/ui/settings_panel.gd
+msgid "Colour mode"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Come back when you're older."
 msgstr ""
@@ -763,6 +771,10 @@ msgstr ""
 msgid "Delete my account"
 msgstr ""
 
+#: game/ui/colour_mode.gd
+msgid "Deuteranopia (green-weak)"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Dev build  "
 msgstr ""
@@ -835,12 +847,16 @@ msgstr ""
 msgid "ELIMINATED%s"
 msgstr ""
 
-#: game/tutorial/docks_night.gd
+#: game/tutorial/docks_night.gd game/ui/settings_panel.gd
 msgid "ENEMY"
 msgstr ""
 
 #: game/scenes/intro/intro.gd
 msgid "ENTER THE NIGHT"
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "EXIT OPEN"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd
@@ -989,6 +1005,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Grab the jacket"
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "HIT"
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd
@@ -1659,6 +1679,10 @@ msgstr ""
 msgid "Nobody was here for a while, so the date ended."
 msgstr ""
 
+#: game/ui/colour_mode.gd
+msgid "Normal"
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd
 msgid "Not kept."
 msgstr ""
@@ -1787,7 +1811,7 @@ msgstr ""
 msgid "Owned ✓"
 msgstr ""
 
-#: game/tutorial/docks_night.gd
+#: game/tutorial/docks_night.gd game/ui/settings_panel.gd
 msgid "PING"
 msgstr ""
 
@@ -1953,6 +1977,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "Proposed. Your group has 2 minutes to agree."
+msgstr ""
+
+#: game/ui/colour_mode.gd
+msgid "Protanopia (red-weak)"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -2379,6 +2407,10 @@ msgstr ""
 msgid "Teammate"
 msgstr ""
 
+#: game/ui/settings_panel.gd
+msgid "Teams"
+msgstr ""
+
 #: game/ui/social/private_room_screen.gd
 msgid "Teams · tap a free seat to move"
 msgstr ""
@@ -2563,6 +2595,10 @@ msgstr ""
 msgid "Trial member · %s"
 msgstr ""
 
+#: game/ui/colour_mode.gd
+msgid "Tritanopia (blue-weak)"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Trophies are earned on jobs: solved cases, heists and wars. Nothing is bought."
 msgstr ""
@@ -2677,6 +2713,10 @@ msgstr ""
 
 #: game/ui/social/player_card.gd
 msgid "Vouched by other players"
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "WARNING"
 msgstr ""
 
 #: game/scenes/training/training_range.gd

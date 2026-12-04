@@ -765,7 +765,7 @@ func _guard_meera(_dt: float) -> void:
 func _add_ping(pos: Vector3, enemy: bool) -> void:
 	var marker := Label3D.new()
 	marker.text = "▼ " + (tr("ENEMY") if enemy else tr("PING"))
-	marker.modulate = Color("ff3d4f") if enemy else Color("3de0ff")
+	marker.modulate = ColourMode.get_color("enemy") if enemy else ColourMode.get_color("ally")
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	marker.no_depth_test = true
 	marker.font_size = 64

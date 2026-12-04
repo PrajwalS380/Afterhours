@@ -189,7 +189,7 @@ func _team_card(team: int, members: Array) -> PanelContainer:
 	var card := UiKit.card()
 	card.name = "Team%d" % (team + 1)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var tint := LastCallMatch.TEAM_COLORS[team % LastCallMatch.TEAM_COLORS.size()] as Color
+	var tint := ColourMode.team(team)
 	var style := (card.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
 	style.border_color = Color(tint, 0.85)
 	style.border_width_left = 4

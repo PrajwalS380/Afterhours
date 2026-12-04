@@ -125,7 +125,7 @@ func _on_join(ev: Dictionary) -> void:
 		b.puppet = i != seat
 		add_child(b)
 		b.global_position = HarbourMap.INSERTIONS[0]
-		b.set_visor_color(LastCallMatch.TEAM_COLORS[b.team])
+		b.set_visor_color(ColourMode.team(b.team))
 		bodies.append(b)
 	me = bodies[seat]
 	me.give_weapon(load(LastCallConfig.START_WEAPON))
