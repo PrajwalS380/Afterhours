@@ -12,12 +12,14 @@ var _seconds := 40.0
 var _name := "Bot"
 var _ticks := 0
 var _prone_ticks := 0
+var _cheat := ""                     ## --cheat speed: a speed hack (commands at twice real time), for SAF-016 tests
 
 
 func _ready() -> void:
 	var args := Cmdline.current()
 	_seconds = float(args.get("seconds", 40))
 	_name = str(args.get("name", "Bot"))
+	_cheat = str(args.get("cheat", ""))
 	NetService.player_name = _name
 	_client = ClientMatch.new()
 	_client.with_environment = false
@@ -54,7 +56,16 @@ func _next_command() -> InputCommand:
 	return cmd
 
 
+func _physics_process(_dt: float) -> void:
+	if _cheat == "speed" and _client and _client.joined_ok:
+		_client._physics_process(1.0 / 30.0)   # a second command every frame: the game runs at double speed here
+
+
 func _finish() -> void:
+	if _cheat != "":
+		print("NET CLIENT %s cheated (%s) and is done" % [_name, _cheat])
+		get_tree().quit(0)
+		return
 	var expected := (_seconds - 12.0) * 30.0 * 0.6   # minus connect + lobby time, allow loss/jitter
 	var ok: bool = _client.joined_ok and _client.snapshots_received > expected and _client.average_correction() < 1.0
 	print("NET CLIENT %s: seat %d, %d snapshots, %d corrections (avg %.2f m), %d confirmed hits, at %s" % [

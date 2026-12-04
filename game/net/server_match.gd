@@ -78,6 +78,8 @@ var cheats := CheatWatch.new()       ## SAF-016 flags for moderators (L-8); neve
 var report_sink: Callable
 ## Where cheat flags go (ServerHeartbeat.send_cheat_flags); one call per cheat_flag request. Unset = not sent.
 var cheat_sink: Callable
+var cheat := CheatWatch.new()        ## SAF-016: speed hack, fire rate, aim snap flags for moderators (D-1053)
+var cheat_sink: Callable             ## ServerHeartbeat.send_cheat_flags; unset = flags only printed
 
 
 func _ready() -> void:
@@ -213,6 +215,8 @@ func _start() -> void:
 	for seat in game.bodies.size():
 		var b: PlayerBody = game.bodies[seat]
 		b.shot_fired.connect(func(r: Dictionary) -> void:
+			if _names.has(seat):
+				cheat.on_bullet(b, float(r.damage) > 0.0)
 			_shots.append({"seat": seat, "pos": r.position, "zone": r.zone, "damage": r.damage, "killed": r.killed}))
 	for l in get_tree().get_nodes_in_group("loot"):
 		_track_loot(l)
@@ -353,6 +357,7 @@ func _physics_process(dt: float) -> void:
 		return
 	tick += 1
 	report.tick(dt)
+	cheat.tick(dt)
 	_lagcomp.record(tick, game.bodies)
 	for seat in _peer_of.keys() + _orphaned.keys():
 		_apply_next(seat, dt)
@@ -436,6 +441,8 @@ func _apply_next(seat: int, dt: float) -> void:
 		body.apply_command(cmd, dt)
 		return
 	if queue.is_empty():
+	var queue_was_empty := queue.is_empty()
+	if queue_was_empty:
 		# Late packet: keep doing the same thing, and count it as that tick's command — when the real one
 		# arrives it is dropped, so the server never applies more commands than the phone did.
 		cmd = (_last[seat] as InputCommand).duplicate_command()
@@ -446,6 +453,8 @@ func _apply_next(seat: int, dt: float) -> void:
 		cmd = queue.pop_front()
 		_acks[seat] = cmd.tick
 	var prev: InputCommand = _last.get(seat)
+	if not queue_was_empty:
+		cheat.on_command(body, cmd, prev, tick)
 	_last[seat] = cmd
 	if not _orphaned.has(seat):
 		report.on_command(body, is_active(cmd, prev), dt)
@@ -485,6 +494,7 @@ func _on_packet(peer: int, data: PackedByteArray) -> void:
 			queue.append(cmd)
 			newest = cmd.tick
 			cheats.on_command_received(game.bodies[seat], cmd, match_time())
+	cheat.on_received(game.bodies[seat], newest)
 	while queue.size() > MAX_QUEUE:
 		queue.pop_front()
 
@@ -767,6 +777,7 @@ func _on_match_ended(results: Dictionary) -> void:
 	if mode == "job":
 		# A crew against the city: no placements, so no MMR. Recently played and chemistry still count (B-3).
 		var job_payload := report.build({}, "job-%d-%s" % [match_seed, token.substr(0, 8)], token, {}, {})
+		_send_cheat_flags("job-%d-%s" % [match_seed, token.substr(0, 8)], token)
 		if not job_payload.is_empty() and report_sink.is_valid():
 			report_sink.call(job_payload)
 		print("SERVER job %d ended (success=%s)" % [match_seed, results.get("success", false)])
@@ -777,6 +788,8 @@ func _on_match_ended(results: Dictionary) -> void:
 		cash_out[b] = (b as PlayerBody).inventory.cash if game.rules.extraction_of.has(b) else 0
 	var match_id := "lc-%d-%s" % [match_seed, token.substr(0, 8)]
 	var payload := report.build(results, match_id, token, game.rules.stats, cash_out)
+	var payload := report.build(results, "lc-%d-%s" % [match_seed, token.substr(0, 8)], token, game.rules.stats, cash_out)
+	_send_cheat_flags("lc-%d-%s" % [match_seed, token.substr(0, 8)], token)
 	if not payload.is_empty() and report_sink.is_valid():
 		report_sink.call(payload)
 	var flagged := cheats.payloads(match_id, token, report.tickets)
@@ -816,6 +829,8 @@ func _start_job() -> void:
 	for seat in game.bodies.size():
 		var b: PlayerBody = game.bodies[seat]
 		b.shot_fired.connect(func(r: Dictionary) -> void:
+			if _names.has(seat):
+				cheat.on_bullet(b, float(r.damage) > 0.0)
 			_shots.append({"seat": seat, "pos": r.position, "zone": r.zone, "damage": r.damage, "killed": r.killed}))
 		b.threw.connect(func(kind: String, pos: Vector3, vel: Vector3) -> void:
 			NetService.send_event(0, {"type": "throw", "kind": kind, "pos": pos, "vel": vel}))
@@ -1604,3 +1619,11 @@ static func police_state(g: PoliceCallMatch) -> Dictionary:
 		prog[g.bodies.find(o)] = float(g.rules.progress[o].s)
 	return {"type": "police", "time": g.time, "stage": g.stage, "call": str(g.call.get("text", "")),
 		"call_at": float(g.call.get("at", -1.0)), "progress": prog, "violations": g.rules.violations.size()}
+## SAF-016: one cheat_flag report per flagged human with a ticket, sent at the end of the match (never a ban here).
+func _send_cheat_flags(match_id: String, token: String) -> void:
+	var list := cheat.payloads(match_id, token, report.tickets)
+	if not list.is_empty():
+		print("SERVER cheat flags for %d player(s)" % list.size())
+	if cheat_sink.is_valid():
+		for p in list:
+			cheat_sink.call(p)
