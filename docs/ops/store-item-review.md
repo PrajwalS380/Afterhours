@@ -46,3 +46,21 @@ Result is `Approved` or `Rejected`. Rejected items stay in the log (this is the 
 | frame_neon_border | frame | Lead | 2026-12-04 | Approved | Profile frame only; no visibility boost. |
 | outfit_ghillie_night | outfit | Lead | 2026-12-04 | Rejected | Example of a reject: blends into dark alleys (question 2). Never added. |
 | acc_tactical_backpack_xl | accessory | Lead | 2026-12-04 | Rejected | Example of a reject: more carry space (question 1). Never added. |
+| np_frame_streetlight | frame | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_emote_coin_flip | emote | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_outfit_late_shift | outfit | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_acc_night_visor | accessory | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). Look only: no vision or night-sight effect (question 2). |
+| np_skin_breaker_wet_neon | weapon_skin | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). Brighter, not darker: no hiding help. |
+| np_hair_rain_slick | hair | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_emote_umbrella_bow | emote | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_outfit_harbour_coat | outfit | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_frame_tail_lights | frame | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_skin_kestrel_midnight | weapon_skin | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). Matte tape look; weapon in hand only, body visibility unchanged (question 2). |
+| np_acc_earpiece | accessory | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_emote_last_call | emote | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_outfit_rooftop_bomber | outfit | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_skin_longshot_harbour | weapon_skin | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_hair_silver_fade | hair | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_frame_4am | frame | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_outfit_night_legend | outfit | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |
+| np_emote_skyline_salute | emote | Lead | 2026-12-04 | Approved | Night Pass reward (PRG-005). |

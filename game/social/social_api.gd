@@ -661,6 +661,16 @@ func event_claim(event_id: String, id: String) -> Dictionary:
 	return await _rpc("event_claim", {"event_id": event_id, "id": id})
 
 
+# ---------------------------------------------------------------- Night Pass (PRG-005, Lead's pass.ts)
+
+func pass_get() -> Dictionary:
+	return await _rpc("pass_get")
+
+
+func pass_claim(tier: int, track := "free") -> Dictionary:
+	return await _rpc("pass_claim", {"tier": tier, "track": track})
+
+
 # ---------------------------------------------------------------- Closed beta (Agent B's B-26)
 
 func beta_status() -> Dictionary:

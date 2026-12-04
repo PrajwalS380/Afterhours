@@ -857,6 +857,7 @@ func open_phone() -> Control:
 			e.case_id = str(Settings.get_value("profile", "last_case"))
 			_open_screen(e), true],
 		["Match history", func() -> void: _open_screen(MatchHistoryScreen.new()), true],
+		["Night Pass", func() -> void: _open_screen(NightPassScreen.new()), true],   # PRG-005
 		["Profile", _open_profile, true],
 		["Store", open_store, true],
 		["Settings", open_settings, false],

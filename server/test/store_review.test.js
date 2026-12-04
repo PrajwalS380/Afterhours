@@ -7,7 +7,7 @@ const assert = require("assert");
 
 const sandbox = {};
 vm.createContext(sandbox);
-vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "build", "index.js"), "utf8") + "\nthis.__catalog = CATALOG;", sandbox);
+vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "build", "index.js"), "utf8") + "\nthis.__catalog = CATALOG; this.__pass = PASS_ITEMS;", sandbox);
 const doc = fs.readFileSync(path.join(__dirname, "..", "..", "docs", "ops", "store-item-review.md"), "utf8");
 const rows = {};
 for (const line of doc.split("\n")) {
@@ -18,6 +18,12 @@ for (const line of doc.split("\n")) {
 }
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log("ok   ", name); }
+
+test("every Night Pass item passed the written review too (PRG-005)", () => {
+  for (const id in sandbox.__pass) {
+    assert.strictEqual(rows[id], "Approved", id + " needs an Approved row in docs/ops/store-item-review.md");
+  }
+});
 
 test("every catalog item passed the written review", () => {
   for (const item of sandbox.__catalog) {

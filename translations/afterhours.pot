@@ -43,6 +43,10 @@ msgstr ""
 msgid "%+d dirty"
 msgstr ""
 
+#: game/ui/social/night_pass_screen.gd
+msgid "%d / %d XP"
+msgstr ""
+
 #: game/scenes/training/training_range.gd
 msgid "%d FPS · %.1f m/s · %s%s · %s"
 msgstr ""
@@ -53,6 +57,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "%d clues"
+msgstr ""
+
+#: game/ui/social/night_pass_screen.gd
+msgid "%d coins"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -141,6 +149,10 @@ msgstr ""
 
 #: game/modes/job/job_scene.gd
 msgid "%s · %s · bags %d · revives %d · hack %d s · vault defence %d"
+msgstr ""
+
+#: game/ui/social/night_pass_screen.gd
+msgid "%s · ends %s"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -547,12 +559,20 @@ msgstr ""
 msgid "Choose a mode"
 msgstr ""
 
-#: game/ui/social/challenges_screen.gd game/ui/social/events_screen.gd
+#: game/ui/social/challenges_screen.gd game/ui/social/events_screen.gd game/ui/social/night_pass_screen.gd
 msgid "Claim"
+msgstr ""
+
+#: game/ui/social/night_pass_screen.gd
+msgid "Claimed"
 msgstr ""
 
 #: game/ui/social/events_screen.gd
 msgid "Claimed: "
+msgstr ""
+
+#: game/ui/social/night_pass_screen.gd
+msgid "Claimed: %s"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -1247,6 +1267,10 @@ msgstr ""
 msgid "LOOK TEST · done"
 msgstr ""
 
+#: game/ui/social/night_pass_screen.gd
+msgid "Last season's unclaimed rewards were added for you (%d)."
+msgstr ""
+
 #: game/ui/social/leaderboard_screen.gd game/ui/social/profile_screen.gd
 msgid "Leaderboard"
 msgstr ""
@@ -1301,6 +1325,10 @@ msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Lock %d of %d: %s"
+msgstr ""
+
+#: game/ui/social/night_pass_screen.gd
+msgid "Locked"
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -1365,6 +1393,10 @@ msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
 msgid "Matches together"
+msgstr ""
+
+#: game/ui/social/night_pass_screen.gd
+msgid "Max tier"
 msgstr ""
 
 #: game/hideout/hideout_room.gd
@@ -1619,6 +1651,10 @@ msgstr ""
 msgid "Night Market · walk around and meet people between matches"
 msgstr ""
 
+#: game/ui/social/night_pass_screen.gd
+msgid "Night Pass"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "No"
 msgstr ""
@@ -1847,6 +1883,10 @@ msgstr ""
 msgid "Party"
 msgstr ""
 
+#: game/ui/social/night_pass_screen.gd
+msgid "Pass XP comes from online matches this season. Cosmetics and a few coins only: nothing changes how you play."
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/ui/social/connections_screen.gd
 msgid "People"
 msgstr ""
@@ -1969,6 +2009,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Police path: patrols, evidence, arrests."
+msgstr ""
+
+#: game/ui/social/night_pass_screen.gd
+msgid "Premium"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -2459,6 +2503,10 @@ msgstr ""
 msgid "The Glass Towers job"
 msgstr ""
 
+#: game/ui/social/night_pass_screen.gd
+msgid "The Night Pass opens with the next season. Here's everything on it:"
+msgstr ""
+
 #: game/tutorial/docks_night.gd
 msgid "The boat slides out. Behind you, Kalapur goes quiet."
 msgstr ""
@@ -2509,6 +2557,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "The night it started"
+msgstr ""
+
+#: game/ui/social/notifications_screen.gd
+msgid "The season ended: your unclaimed Night Pass rewards were added (%d)"
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -2577,6 +2629,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "Tick the box first: once shared, your number can't be taken back."
+msgstr ""
+
+#: game/ui/social/night_pass_screen.gd
+msgid "Tier %d / %d"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
