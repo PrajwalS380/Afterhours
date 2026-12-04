@@ -230,4 +230,21 @@ test("AC8: what the crew left behind becomes a crime scene for the police; a cle
   assert.strictEqual(plain(sandbox.heistCrimeScenes(nk, "kalapur")).length, before, "Smooth: nothing for the police");
 });
 
+test("DR-057: every door panel a crew member hacked gives them hacker XP, once per report", () => {
+  hb("gs-1", "ended"); later(31000 + 3 * 24 * 3600 * 1000); hb("gs-1");
+  const charOf = (id) => plain(nk.storageRead([{ collection: "world_chars", key: "kalapur", userId: id }])[0].value);
+  const xp = (id) => Number((((charOf(id).lives || {}).xp) || {}).hacker || 0);
+  const m = play(A, "museum").match;
+  const a0 = xp(A), b0 = xp(B);
+  const hk = (by) => ({ type: "heist_hack", by, panel: "vault", security: 1, seconds: 31 });
+  const rep = { match_id: "hs-" + m.token.substring(0, 8), token: m.token, mode: "heist", duration_s: 600,
+    players: [A, B, C].map((id) => ({ user_id: id, team: 0, alive_s: 600 })), heist: { success: false, path: "loud" },
+    events: [hk(A), hk(A), hk(D)] };
+  server("match_result", rep);
+  assert.strictEqual(xp(A), a0 + 180, "two panels, 90 XP each, even on a failed job");
+  assert.strictEqual(xp(B), b0, "no hack, no XP");
+  server("match_result", rep);
+  assert.strictEqual(xp(A), a0 + 180, "a retried report pays nothing new");
+});
+
 console.log(passed + " passed");

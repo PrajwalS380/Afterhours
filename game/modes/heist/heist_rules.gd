@@ -9,6 +9,10 @@ extends Node
 ## once they reach the getaway car. Twists are only announced when someone runs into them (AC4). What the crew leaves
 ## behind is evidence for the police (AC8, D-1093): casings where someone fired, prints on forced doors, camera clips
 ## of anyone a live camera saw, and the gear of anyone who went down.
+## Hacking (DR-057 part 3, D-1102): a locked staff or vault door without its card can also be HACKED at its panel:
+## quiet (no alarm, no prints), but the hacker stands still while the puzzles run. A hit pauses the deck, going down
+## loses the current layer; the panel keeps finished layers, so a crewmate can take over. A failed code crack sets
+## off the alarm. Moves come from the hacker's phone and are checked here (the authority), never on the phone.
 
 signal announced(text: String, kind: String)
 signal match_ended(results: Dictionary)
@@ -46,6 +50,10 @@ const EVIDENCE_MAX := 40
 var evidence: Array = []              ## [{type: casing | print | camera | dropped_item, by: body, at: s, room}]
 var _evidence_seen := {}              ## "type|body|room" → true (one item of a kind per person per room)
 var _told := {}                       ## one-time hints already given
+var hacks := {}                       ## door id → HackSession (kept by the panel, not the hacker)
+var hacker_at := {}                   ## door id → the body working that panel now
+var hack_gear := {}                   ## body → {deck, decoder} (from the hacker's kit)
+var hacks_done: Array = []            ## [{by: body, panel, security, seconds}] (hacker XP from the city, D-1102)
 
 
 func start(h: HeistLayout, b: HeistBuilding, team: Array[PlayerBody], guard_bodies: Array[PlayerBody]) -> void:
@@ -60,6 +68,8 @@ func start(h: HeistLayout, b: HeistBuilding, team: Array[PlayerBody], guard_bodi
 			raise_alarm(UiKit.t("Shots fired!"))
 			add_evidence("casing", who))
 		m.died.connect(func(_by: Node) -> void: add_evidence("dropped_item", who))
+		m.damaged.connect(func(_a: float, _f: Node) -> void: _hack_hit(who, false))
+		m.downed.connect(func(_by: Node) -> void: _hack_hit(who, true))
 	running = true
 	announced.emit(UiKit.t("The job is on. Stay out of sight."), "stage")
 
@@ -112,6 +122,7 @@ func tick(dt: float) -> void:
 			secured += 1
 			announced.emit(UiKit.t("Bag in the car: %d") % secured, "stage")
 	_spotting(seen_by, dt)
+	_tick_hacks(dt)
 	if alarm and not police_came and time >= police_at:
 		police_came = true
 		announced.emit(UiKit.t("Police are here."), "police")
@@ -282,6 +293,128 @@ func _open(id: String) -> void:
 	announced.emit(UiKit.t("The vault is open.") if id == "vault" else UiKit.t("Door open."), "stage")
 
 
+# ---------------------------------------------------------------- hacking the door panels (DR-057, D-1102)
+
+## The hack level of this target (the layout's security 0–5 → puzzle level 0–3).
+func hack_security() -> int:
+	return clampi(int(round(layout.security * 0.6)), 0, 3) if layout else 0
+
+
+## The panel b could hack from where it stands: {id, panel} or {} (a locked door without its card).
+func hack_target(b: PlayerBody) -> Dictionary:
+	if not running or scouting or not b.is_alive() or b.is_downed():
+		return {}
+	for id in ["staff", "vault"]:
+		if not building.doors.has(id) or building.doors[id] == null or building.is_open(id):
+			continue
+		if _flat(b.global_position, building.lock_pos(id)) > HeistConfig.USE_RANGE:
+			continue
+		if (id == "vault" and keys.vault) or (id == "staff" and keys.staff):
+			return {}   # the card is quicker
+		return {"id": id, "panel": "vault" if id == "vault" else "keycard"}
+	return {}
+
+
+## b plugs into the panel in front of it. Returns the door id, or "" (no panel, or someone else is on it).
+func start_hack(b: PlayerBody) -> String:
+	var t := hack_target(b)
+	if t.is_empty():
+		return ""
+	var id: String = t.id
+	var other: PlayerBody = hacker_at.get(id)
+	if other != null and other != b and is_instance_valid(other) and other.is_alive() and not other.is_downed():
+		return ""
+	if not hacks.has(id):
+		var s := HackSession.new()
+		s.setup(t.panel, hack_security(), hash([layout.seed_value, id]), hack_gear.get(b, {}))
+		hacks[id] = s
+	hacker_at[id] = b
+	return id
+
+
+## b unplugs (the panel keeps its finished layers).
+func stop_hack(b: PlayerBody) -> void:
+	for id in hacker_at.keys():
+		if hacker_at[id] == b:
+			hacker_at.erase(id)
+
+
+## The door b is hacking, or "".
+func hacking(b: PlayerBody) -> String:
+	for id in hacker_at:
+		if hacker_at[id] == b:
+			return id
+	return ""
+
+
+## A move from b's phone; only the panel's current hacker, standing at it, can move.
+func hack_move(b: PlayerBody, m: Dictionary) -> bool:
+	var id := hacking(b)
+	if id == "" or not hacks.has(id):
+		return false
+	var ok := (hacks[id] as HackSession).move(m)
+	_hack_check(id)
+	return ok
+
+
+## The decoder's hint for b's panel ({} when none).
+func hack_hint(b: PlayerBody) -> Dictionary:
+	var id := hacking(b)
+	return (hacks[id] as HackSession).use_hint() if id != "" and hacks.has(id) else {}
+
+
+## What b's phone draws: the panel's public view, or {} when b is not hacking.
+func hack_view(b: PlayerBody) -> Dictionary:
+	var id := hacking(b)
+	if id == "" or not hacks.has(id):
+		return {}
+	var v := (hacks[id] as HackSession).public_view()
+	v["door"] = id
+	return v
+
+
+func _tick_hacks(dt: float) -> void:
+	for id in hacker_at.keys():
+		var b: PlayerBody = hacker_at[id]
+		if not is_instance_valid(b) or not b.is_alive() or b.is_downed() or building.is_open(id) \
+				or _flat(b.global_position, building.lock_pos(id)) > HeistConfig.USE_RANGE + 0.5:
+			hacker_at.erase(id)   # walked off or went down: the panel waits for the next hacker
+			continue
+		(hacks[id] as HackSession).tick(dt)
+		_hack_check(id)
+
+
+func _hack_hit(b: PlayerBody, down: bool) -> void:
+	var id := hacking(b)
+	if id == "" or not hacks.has(id):
+		return
+	var s: HackSession = hacks[id]
+	if down:
+		s.on_knocked_down()
+		hacker_at.erase(id)
+	else:
+		s.on_damaged()
+
+
+func _hack_check(id: String) -> void:
+	var s: HackSession = hacks.get(id)
+	if s == null:
+		return
+	var b: PlayerBody = hacker_at.get(id)
+	if s.alarm:
+		hacks.erase(id)
+		hacker_at.erase(id)
+		raise_alarm(UiKit.t("The panel tripped the alarm!"))
+		return
+	if s.is_done():
+		hacks.erase(id)
+		hacker_at.erase(id)
+		if b != null:
+			hacks_done.append({"by": b, "panel": s.panel, "security": s.security, "seconds": snappedf(s.elapsed, 0.1)})
+		_open(id)
+		announced.emit(UiKit.t("Panel hacked. Quietly."), "stage")
+
+
 # ---------------------------------------------------------------- the end (AC9: pay is the city's job)
 
 func _check_end() -> void:
@@ -302,12 +435,13 @@ func _end(reason: String) -> void:
 		return
 	running = false
 	progress.clear()
+	hacker_at.clear()
 	for b in crew:
 		b.carry_slow = 0.0
 	match_ended.emit({"ok": reason == "escaped" and secured > 0, "reason": reason, "path": path(), "bags": secured,
 		"bags_total": int(HeistConfig.BAGS.get(layout.mode, 4)), "seconds": snappedf(time, 0.1), "alarm": alarm,
 		"alarm_why": alarm_why, "twists": twists_seen.duplicate(), "police_came": police_came, "target": layout.template,
-		"evidence": evidence.size()})
+		"evidence": evidence.size(), "hacks": hacks_done.size()})
 
 
 func abandon() -> void:

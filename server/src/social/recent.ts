@@ -122,7 +122,7 @@ function socResolveTickets(ctx: nkruntime.Context, nk: nkruntime.Nakama, req: { 
   }
   req.players = players;
   req.events = (socIsArray(req.events) ? req.events : []).slice(0, 500).filter(function (e: any) {
-    if (e && (e.type === "clue_secured" || e.type === "heist_evidence" || e.type === "police_violation")) {
+    if (e && (e.type === "clue_secured" || e.type === "heist_evidence" || e.type === "police_violation" || e.type === "heist_hack")) {
       return byTicket[String(e.by)] !== undefined;   // SYS-M6: {type, clue_id, group_id, by}; DR-055 AC8: {type, kind, at, room, by}
     }
     return e && byTicket[String(e.by)] !== undefined && byTicket[String(e.for)] !== undefined;
@@ -134,6 +134,10 @@ function socResolveTickets(ctx: nkruntime.Context, nk: nkruntime.Nakama, req: { 
     if (e.type === "heist_evidence") {
       return { type: "heist_evidence", by: byTicket[String(e.by)], kind: String(e.kind || "").substring(0, 20),
         at: Math.max(0, Math.min(7200, Math.floor(Number(e.at) || 0))), room: Math.max(-1, Math.min(24, Math.floor(Number(e.room) || 0))) };
+    }
+    if (e.type === "heist_hack") {   // DR-057 (D-1102): a door panel hacked in a heist, by ticket
+      return { type: "heist_hack", by: byTicket[String(e.by)], panel: String(e.panel || "").substring(0, 12),
+        security: Math.max(0, Math.min(3, Math.floor(Number(e.security) || 0))), seconds: Math.max(0, Math.min(7200, Math.floor(Number(e.seconds) || 0))) };
     }
     if (e.type === "police_violation") {
       return { type: "police_violation", by: byTicket[String(e.by)] };   // DR-058 AC5: the officer, by ticket

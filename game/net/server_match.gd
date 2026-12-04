@@ -336,6 +336,7 @@ func _physics_process(dt: float) -> void:
 		if _state_timer <= 0.0:
 			_state_timer = JOB_STATE_EVERY
 			NetService.send_event(0, heist_state(game))
+			_send_hack_views()
 		return
 	if mode == "job":
 		if _state_timer <= 0.0:
@@ -431,6 +432,9 @@ func _on_event(peer: int, raw: Dictionary) -> void:
 	if not started or not _seat_of.has(peer):
 		return
 	var seat: int = _seat_of[peer]
+	if mode == "heist" and str(raw.get("type", "")) == "hack":
+		_heist_hack(peer, seat, raw, Time.get_ticks_msec())
+		return
 	var ev := clean_team_event(raw)
 	if ev.is_empty() or not allow_event(seat, Time.get_ticks_msec()):
 		return
@@ -618,6 +622,11 @@ func _on_match_ended(results: Dictionary) -> void:
 			hs_payload["heist"] = {"success": results.get("ok", false) == true, "path": str(results.get("path", "loud")),
 				"bags": int(results.get("bags", 0)), "seconds": int(results.get("seconds", 0))}
 			# AC8 (D-1093): what the crew left behind, by ticket (the city resolves it; bots leave nothing it keeps).
+			# DR-057 (D-1102): each panel hacked earns its hacker the hacker life's "hack" XP from the city.
+			for hk in (game.rules as HeistRules).hacks_done.slice(0, 4):
+				if report.tickets.has(hk.by):
+					(hs_payload["events"] as Array).append({"type": "heist_hack", "by": report.tickets[hk.by],
+						"panel": str(hk.panel), "security": int(hk.security), "seconds": int(hk.seconds)})
 			for e in (game.rules as HeistRules).evidence:
 				if report.tickets.has(e.by):
 					(hs_payload["events"] as Array).append({"type": "heist_evidence", "by": report.tickets[e.by], "kind": e.type,
@@ -946,6 +955,69 @@ func _send_heist_join(peer: int) -> void:
 		"entry": game.building.getaway_entry, "police_after": game.rules.police_after, "intel": _heist_intel,
 		"smart_ok": game.rules.smart_ok}, true)
 	NetService.send_event(peer, ev)
+
+
+## A hacker's deck talking to the panel (DR-057, D-1102): start / move / hint / stop. Up to HACK_BURST a second per
+## seat (puzzle taps are quick, so not the chat limit); the rules decide whether a move is legal. The hacker gets the
+## panel's public view straight back; never the code, the frequency or the solution.
+const HACK_BURST := 20
+var _hack_times := {}
+
+
+func _heist_hack(peer: int, seat: int, raw: Dictionary, now_ms: int) -> void:
+	var times: Array = _hack_times.get(seat, [])
+	while not times.is_empty() and now_ms - int(times[0]) >= 1000:
+		times.pop_front()
+	if times.size() >= HACK_BURST:
+		return
+	times.append(now_ms)
+	_hack_times[seat] = times
+	var r: HeistRules = game.rules
+	var me: PlayerBody = game.bodies[seat]
+	match str(raw.get("op", "")):
+		"start":
+			r.start_hack(me)
+		"move":
+			r.hack_move(me, clean_hack_move(raw.get("m")))
+		"hint":
+			NetService.send_event(peer, {"type": "hack_hint", "hint": r.hack_hint(me)})
+		"stop":
+			r.stop_hack(me)
+		_:
+			return
+	NetService.send_event(peer, {"type": "hack_view", "view": r.hack_view(me)})
+
+
+## Only the fields a puzzle move can have, with their types; anything else is dropped.
+static func clean_hack_move(m) -> Dictionary:
+	if not m is Dictionary:
+		return {}
+	var out := {}
+	for k in ["dial", "dir", "cell"]:
+		if (m.get(k) is int or m.get(k) is float) and absf(float(m[k])) < 1000.0:
+			out[k] = int(m[k])
+	if (m.get("pos") is int or m.get("pos") is float) and not is_nan(float(m.pos)):
+		out["pos"] = clampf(float(m.pos), 0.0, 1.0)
+	if m.get("guess") is String and (m.guess as String).length() <= 6:
+		out["guess"] = m.guess
+	return out
+
+
+## Every hacker's clock and pause 4 times a second; one empty view to a seat whose hack just ended (the deck closes).
+var _hack_seats := {}
+
+
+func _send_hack_views() -> void:
+	var r: HeistRules = game.rules
+	var now := {}
+	for id in r.hacker_at:
+		now[game.bodies.find(r.hacker_at[id])] = r.hacker_at[id]
+	var seats := _hack_seats.duplicate()
+	seats.merge(now)
+	for seat in seats:
+		if _peer_of.has(seat):
+			NetService.send_event(_peer_of[seat], {"type": "hack_view", "view": r.hack_view(now[seat]) if now.has(seat) else {}})
+	_hack_seats = now
 
 
 ## The heist's state for the phones (never node references or the guards' rounds), 4 times a second and in the join.

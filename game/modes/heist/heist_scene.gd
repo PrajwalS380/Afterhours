@@ -33,6 +33,8 @@ var _banner_t := 0.0
 var _layer: CanvasLayer
 var _weather: Weather
 var practice := true
+var hack_button: Button               ## DR-057: shown at a locked door's panel
+var deck: HackScreen                  ## the hacker's deck while plugged in
 
 
 ## A practice layout of the asked target (the seed picks among its practice seeds).
@@ -191,6 +193,19 @@ func _build_ui() -> void:
 	hint.position.y -= 190
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_layer.add_child(hint)
+	hack_button = UiKit.button(UiKit.t("HACK"), 26, _on_hack_pressed)
+	hack_button.name = "HackButton"
+	hack_button.custom_minimum_size = Vector2(180, 72)
+	hack_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	hack_button.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hack_button.position.y -= 290
+	hack_button.visible = false
+	_layer.add_child(hack_button)
+	if online:
+		client.hack_view_changed.connect(_show_hack_view)
+		client.hack_hint.connect(func(h: Dictionary) -> void:
+			if deck:
+				deck.show_hint(h))
 	banner = UiKit.label("", 28, UiKit.TEXT)
 	banner.autowrap_mode = TextServer.AUTOWRAP_OFF
 	banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -211,9 +226,62 @@ func _process(dt: float) -> void:
 	seen_bar.visible = not rules.alarm and rules.running
 	seen_bar.value = rules.spotted
 	hint.text = hint_line(rules, player) if rules.running else ""
+	hack_button.visible = deck == null and rules.running and not rules.hack_target(player).is_empty()
+	if deck and not online:
+		_show_hack_view(rules.hack_view(player))
 	_banner_t -= dt
 	if _banner_t <= 0.0:
 		banner.text = ""
+
+
+# ---------------------------------------------------------------- hacking a door panel (DR-057, D-1102)
+
+func _on_hack_pressed() -> void:
+	if online:
+		client.send_hack("start")
+		return
+	if rules.start_hack(player) != "":
+		_show_hack_view(rules.hack_view(player))
+
+
+## Opens, feeds or closes the deck. An empty view means the hacker is no longer on a panel.
+func _show_hack_view(v: Dictionary) -> void:
+	if v.is_empty() or v.get("done", false) or v.get("alarm", false):
+		if deck and not deck.has_meta("closing"):
+			if not v.is_empty():
+				deck.show_view(v)   # let the banner show for a moment
+			deck.set_meta("closing", true)
+			var d := deck
+			get_tree().create_timer(1.2 if not v.is_empty() else 0.0).timeout.connect(func() -> void:
+				if deck == d:
+					deck = null
+				d.queue_free())
+		return
+	if deck == null:
+		deck = HackScreen.new()
+		deck.name = "Deck"
+		_layer.add_child(deck)
+		deck.set_anchors_preset(Control.PRESET_FULL_RECT)
+		deck.anchor_left = 0.36   # the left of the screen still shows the room: the hacker is exposed
+		deck.offset_left = 0
+		deck.move_requested.connect(func(m: Dictionary) -> void:
+			if online:
+				client.send_hack("move", m)
+			else:
+				rules.hack_move(player, m))
+		deck.hint_requested.connect(func() -> void:
+			if online:
+				client.send_hack("hint")
+			else:
+				deck.show_hint(rules.hack_hint(player)))
+		deck.closed.connect(func() -> void:
+			if online:
+				client.send_hack("stop")
+			else:
+				rules.stop_hack(player)
+			_show_hack_view({}))
+	if not deck.has_meta("closing"):
+		deck.show_view(v)
 
 
 ## A room's name from the layout ("teller_hall" → "Teller hall").
@@ -293,7 +361,7 @@ static func objective_line(r: HeistRules, me: PlayerBody) -> String:
 	if not r.building.is_open("vault"):
 		if r.keys.vault:
 			return UiKit.t("Take the vault card to the vault door")
-		return UiKit.t("Find the vault keycard, or crack the vault door (loud)")
+		return UiKit.t("Find the vault keycard, hack its panel, or crack the vault door (loud)")
 	return UiKit.t("Fill a bag at the safe")
 
 
@@ -323,7 +391,10 @@ static func hint_line(r: HeistRules, me: PlayerBody) -> String:
 	var t := r.use_target(me, r.building.room_at(me.global_position))
 	if t.is_empty() or t.get("insider", false):
 		return ""
-	return UiKit.t("Hold USE: %s") % str(t.text)
+	var line := UiKit.t("Hold USE: %s") % str(t.text)
+	if not r.hack_target(me).is_empty():
+		line += " · " + UiKit.t("or tap HACK (quiet)")
+	return line
 
 
 func _on_announced(text: String, kind: String) -> void:
@@ -369,6 +440,8 @@ static func result_lines(res: Dictionary, was_practice: bool) -> Array[String]:
 		out.append(UiKit.t("Surprises: %s") % ", ".join(tw.map(func(t) -> String: return twist_name(str(t)))))
 	var s := int(res.get("seconds", 0))
 	out.append(UiKit.t("Time: %d:%02d") % [s / 60, s % 60])
+	if int(res.get("hacks", 0)) > 0:
+		out.append(UiKit.t("Panels hacked: %d") % int(res.get("hacks", 0)))
 	var ev := int(res.get("evidence", 0))
 	if ev == 0 and res.get("ok", false):
 		out.append(UiKit.t("Smooth: no evidence left behind."))

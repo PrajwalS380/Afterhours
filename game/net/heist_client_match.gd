@@ -7,6 +7,8 @@ extends ClientMatch
 ## "heist" event into a HeistRules mirror that is never stepped here. Police are bodies the server keeps parked.
 
 signal heist_changed
+signal hack_view_changed(v: Dictionary)   ## DR-057: my panel's public view ({} = not hacking)
+signal hack_hint(h: Dictionary)
 
 var building: HeistBuilding
 var heist: HeistRules                    ## a mirror for the HUD (HeistScene.status_line); the server owns the real one
@@ -21,6 +23,12 @@ func _on_event(peer: int, ev: Dictionary) -> void:
 	if str(ev.get("type", "")) == "heist":
 		if joined_ok:
 			apply_heist_state(ev)
+		return
+	if str(ev.get("type", "")) == "hack_view":
+		hack_view_changed.emit(ev.get("view", {}) if ev.get("view") is Dictionary else {})
+		return
+	if str(ev.get("type", "")) == "hack_hint":
+		hack_hint.emit(ev.get("hint", {}) if ev.get("hint") is Dictionary else {})
 		return
 	super(peer, ev)
 
@@ -150,6 +158,14 @@ static func clean_intel(raw, h: HeistLayout) -> Dictionary:
 			out.keycards.append(str(c))
 	out.blueprints = raw.get("blueprints", false) == true
 	return out
+
+
+## The deck's request to the server: "start" | "move" (with m) | "hint" | "stop" (DR-057; the server checks it).
+func send_hack(op: String, m := {}) -> void:
+	var ev := {"type": "hack", "op": op}
+	if op == "move":
+		ev["m"] = m
+	NetService.send_event_to_server(ev)
 
 
 func _body_at(s) -> PlayerBody:

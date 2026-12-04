@@ -1420,7 +1420,7 @@ msgid "Find a spot with a view of the deal"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
-msgid "Find the vault keycard, or crack the vault door (loud)"
+msgid "Find the vault keycard, hack its panel, or crack the vault door (loud)"
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd game/ui/social/heist_plan_screen.gd game/ui/social/police_screen.gd
@@ -1613,6 +1613,10 @@ msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
 msgid "Guards %d/%d"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "HACK"
 msgstr ""
 
 #: game/hacking/hack_screen.gd
@@ -2737,6 +2741,14 @@ msgstr ""
 
 #: game/ui/social/hack_practice_screen.gd
 msgid "Panel"
+msgstr ""
+
+#: game/modes/heist/heist_rules.gd
+msgid "Panel hacked. Quietly."
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "Panels hacked: %d"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -3944,6 +3956,10 @@ msgid "The night it started"
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
+msgid "The panel tripped the alarm!"
+msgstr ""
+
+#: game/modes/heist/heist_rules.gd
 msgid "The power is flickering: cameras drop out for longer."
 msgstr ""
 
@@ -4989,6 +5005,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "or start from a stranger:"
+msgstr ""
+
+#: game/modes/heist/heist_scene.gd
+msgid "or tap HACK (quiet)"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd

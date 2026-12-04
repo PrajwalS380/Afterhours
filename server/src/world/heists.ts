@@ -576,6 +576,23 @@ function heistOnResult(nk: nkruntime.Nakama, req: { [key: string]: any }): void 
     socIsArray(req.events) ? req.events : [], Number(req.duration_s || 0));
   heistSettle(nk, String(b.world), String(b.target), crew, "hs-" + token.substring(0, 40), String(b.mode), players, hr.success === true,
     String(hr.path || ""));
+  heistHackXp(nk, String(b.world), "hs-" + token.substring(0, 40), players, socIsArray(req.events) ? req.events : []);
+}
+
+// DR-057 (D-1102): every door panel a crew member hacked earns them the hacker life's "hack" XP, whether or not the
+// job paid (the skill was real). At most 4 per report; once per report and panel (a retried report pays nothing new);
+// the life's daily cap applies. Only the crew's verified humans.
+function heistHackXp(nk: nkruntime.Nakama, worldId: string, ref: string, players: string[], events: any[]): void {
+  const now = socNow();
+  events.filter(function (e: any) {
+    return e && e.type === "heist_hack" && players.indexOf(String(e.by)) >= 0;
+  }).slice(0, 4).forEach(function (e: any, i: number) {
+    if (wldChar(nk, String(e.by), worldId)) {
+      socCharEdit(nk, String(e.by), worldId, function (v) {
+        lifeXpInEdit(v, lifeCatalogue(nk), "hacker", "hack", 1, "hack:" + ref + ":" + i, now);
+      });
+    }
+  });
 }
 
 

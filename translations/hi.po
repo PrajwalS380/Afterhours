@@ -1067,7 +1067,7 @@ msgstr ""
 msgid "Find a spot with a view of the deal"
 msgstr ""
 
-msgid "Find the vault keycard, or crack the vault door (loud)"
+msgid "Find the vault keycard, hack its panel, or crack the vault door (loud)"
 msgstr ""
 
 msgid "Finding a free city server… %d s"
@@ -1212,6 +1212,9 @@ msgid "Guard rounds logged: %d of %d"
 msgstr ""
 
 msgid "Guards %d/%d"
+msgstr ""
+
+msgid "HACK"
 msgstr ""
 
 msgid "HINT"
@@ -2055,6 +2058,12 @@ msgid "POLICE ARE HERE"
 msgstr ""
 
 msgid "Panel"
+msgstr ""
+
+msgid "Panel hacked. Quietly."
+msgstr ""
+
+msgid "Panels hacked: %d"
 msgstr ""
 
 msgid "Part ways"
@@ -2960,6 +2969,9 @@ msgstr ""
 msgid "The night it started"
 msgstr ""
 
+msgid "The panel tripped the alarm!"
+msgstr ""
+
 msgid "The power is flickering: cameras drop out for longer."
 msgstr ""
 
@@ -3744,6 +3756,9 @@ msgid "open to offers"
 msgstr ""
 
 msgid "or start from a stranger:"
+msgstr ""
+
+msgid "or tap HACK (quiet)"
 msgstr ""
 
 msgid "played with your crew"
