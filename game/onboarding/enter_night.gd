@@ -368,6 +368,7 @@ func sign_papers() -> void:
 # ---------------------------------------------------------------- MIRROR: character (step 3, AC7–AC9, AC13)
 
 func _show_mirror() -> void:
+	_clear_panel()   # presets, tabs and choices rebuild the panel: drop the old one instead of stacking another
 	_say(UiKit.t("They know your face. Change it."))
 	_rebuild_person()
 	var box := _side_box(540)

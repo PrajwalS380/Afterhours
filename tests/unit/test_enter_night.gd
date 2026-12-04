@@ -173,8 +173,13 @@ func test_mirror_presets_layers_lights_and_no_photo() -> void:
 	assert_eq(DirAccess.get_files_at("user://"), before, "no image written")
 	assert_true(s.face_note.contains("stays on this phone") or s.face_note.contains("stay on this phone"))
 	for tab in ["face", "skin", "hair", "body", "outfit", "marks"]:
-		assert_true(s._editor_rows(tab).get_child_count() > 0, "editor layer " + tab)
+		var rows: Control = s._editor_rows(tab)
+		assert_true(rows.get_child_count() > 0, "editor layer " + tab)
+		rows.free()   # built outside the tree just to look at it
 	s.use_preset(4)
+	s.use_preset(5)
+	var panels := s._panel.get_children().filter(func(c: Node) -> bool: return not c.is_queued_for_deletion())
+	assert_eq(panels.size(), 1, "picking presets rebuilds the panel instead of stacking new ones")
 	s.set_light("neon")
 	assert_eq(s._key.light_color, Color(1.0, 0.25, 0.6))
 	for lp in EnterNight.LIGHT_PRESETS:
