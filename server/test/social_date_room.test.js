@@ -238,6 +238,23 @@ test("DATE-008 photos: both spots from the server, kept only if the other says y
   ]);
 });
 
+test("DATE-006: each spot keeps people inside its own area", () => {
+  const D7 = "77777777-8888-9999-0000-111111111111";
+  nk.storageWrite([{ collection: "dates", key: D7, userId: SYS, value: { id: D7, a: A, b: B, spot: "ferris_wheel", at: sandbox.__now, status: "scheduled" } }]);
+  const move = (uid, body) => call("date_room_move", uid, Object.assign({ date_id: D7 }, body));
+  later(300);
+  move(A, { x: 5, z: -5, pose: "sit" });
+  later(300);
+  const r = move(B, { x: 0, z: 0.55 });
+  assert.deepStrictEqual([r.them_at.x, r.them_at.z], [1.05, -0.85], "inside the cabin");
+  const D8 = "88888888-9999-0000-1111-222222222222";
+  nk.storageWrite([{ collection: "dates", key: D8, userId: SYS, value: { id: D8, a: A, b: B, spot: "night_market", at: sandbox.__now, status: "scheduled" } }]);
+  later(300);
+  call("date_room_move", A, { date_id: D8, x: 9, z: 13 });
+  later(300);
+  assert.deepStrictEqual(call("date_room_move", B, { date_id: D8, x: 0, z: 0 }).them_at.x, 2.6, "the market lane is narrow but long");
+});
+
 test("a block closes the room", () => {
   const D3 = "33333333-4444-5555-6666-777777777777";
   nk.storageWrite([{ collection: "dates", key: D3, userId: SYS, value: { id: D3, a: A, b: B, spot: "rooftop", at: sandbox.__now, status: "scheduled" } }]);

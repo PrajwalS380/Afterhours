@@ -395,7 +395,7 @@ msgstr ""
 msgid "Buy · %d"
 msgstr ""
 
-#: game/hideout/hideout_room.gd
+#: game/hideout/hideout_room.gd game/scenes/dates/date_spots.gd
 msgid "CHAI"
 msgstr ""
 
@@ -848,7 +848,7 @@ msgid "Go out"
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
-msgid "Go to the rooftop"
+msgid "Go to the date: %s"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd

@@ -50,9 +50,9 @@ static func entry_text(e: Dictionary) -> String:
 			var n := int(d.get("matches", 0))
 			return "You connected" + ("" if n == 0 else " after %d match%s together" % [n, "" if n == 1 else "es"])
 		"date":
-			return ("First date" if d.get("first", false) else "Date") + " on the " + str(d.get("spot", "rooftop"))
+			return ("First date" if d.get("first", false) else "Date") + " on the " + DateSpots.label(str(d.get("spot", "rooftop"))).to_lower()
 		"photo":
-			return "A photo on the " + str(d.get("spot", "rooftop"))
+			return "A photo on the " + DateSpots.label(str(d.get("spot", "rooftop"))).to_lower()
 		"chemistry":
 			return "Chemistry reached %d%%" % int(d.get("percent", 0))
 		"matches_together":

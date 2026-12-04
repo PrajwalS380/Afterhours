@@ -2,7 +2,7 @@ extends Node
 ## Picture of the rooftop date (DATE-002) for the owner's review: two people on the bench under the string lights,
 ## the city beyond.
 ##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --resolution 1280x720 \
-##     res://tests/tools/rooftop_render.tscn -- --out /tmp/roof [--tier low|medium|high] [--photo noir]
+##     res://tests/tools/rooftop_render.tscn -- --out /tmp/roof [--tier low|medium|high] [--photo noir] [--spot bonfire]
 ## With --photo: a saved date photo (DATE-008) redrawn from its recipe with that filter, as the Memory Book shows it.
 
 const Cmdline := preload("res://game/core/cmdline.gd")
@@ -33,7 +33,8 @@ func _ready() -> void:
 		print("RENDER photo ", f)
 		get_tree().quit()
 		return
-	RooftopDate.build_world(world)
+	var spot := DateSpots.valid(str(args.get("spot", "rooftop")))
+	DateSpots.build(world, spot)
 	var seats := world.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool:
 		return n.is_in_group(PlayerBody.SEAT_GROUP))
 	var people: Array[PlayerBody] = []
@@ -52,12 +53,23 @@ func _ready() -> void:
 	world.add_child(cam)
 	cam.make_current()
 	Graphics.apply(self)
-	for view in [["behind", Vector3(1.6, 1.7, -0.6), Vector3(-0.6, 0.9, -12)], ["front", Vector3(-2.2, 1.3, -6.2), Vector3(0, 0.9, -3.9)]]:
+	var mid: Vector3 = (seats[0].global_position + seats[1].global_position) * 0.5
+	var fwd: Vector3 = -(seats[0] as Node3D).global_basis.z
+	var side := fwd.cross(Vector3.UP).normalized()
+	var views := [["behind", mid - fwd * 2.2 + side * 1.2 + Vector3(0, 1.6, 0), mid + fwd * 10.0 + Vector3(0, 0.6, 0)],
+		["front", mid + fwd * 2.4 - side * 1.6 + Vector3(0, 1.2, 0), mid + Vector3(0, 0.8, 0)]]
+	if spot == "ferris_wheel":   # inside a cabin: from one seat across to the other, and out of the window
+		var across: Vector3 = seats[1].global_position - seats[0].global_position
+		views = [["behind", seats[0].global_position + Vector3(0, 1.15, 0) - across.normalized() * 0.1, seats[1].global_position + Vector3(0, 0.9, 0)],
+			["front", Vector3(0.7, 1.55, 0.6), Vector3(-10, -9, -30)]]
+		var ride := world.get_node("Outside")
+		ride.set("clock", func() -> float: return 140.0)      # well up the wheel
+	for view in views:
 		cam.global_position = view[1]
 		cam.look_at(view[2])
 		for i in 20:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(out.path_join("%s_%s.png" % [tier, view[0]]))
-		print("RENDER ", view[0])
+		get_viewport().get_texture().get_image().save_png(out.path_join("%s_%s_%s.png" % [spot, tier, view[0]]))
+		print("RENDER ", spot, " ", view[0])
 	get_tree().quit()

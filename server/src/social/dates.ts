@@ -15,7 +15,7 @@
 //          social/<user>/dates {ids: [...]}
 
 const DATES = "dates";
-const DATE_SPOTS = ["rooftop"];              // DATE-002 first; more spots later (DATE-006)
+const DATE_SPOTS = ["rooftop", "night_market", "bonfire", "ferris_wheel"];   // DATE-002, DATE-006 (D-1063)
 const DATE_MIN_CHEMISTRY = 20;               // % (D-123)
 const DATE_INVITE_MS = 24 * 60 * 60 * 1000;
 const DATE_AHEAD_MS = 7 * SOC_DAY_MS;

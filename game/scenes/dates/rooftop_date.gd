@@ -1,6 +1,6 @@
 class_name RooftopDate
 extends Node3D
-## Date Night: a private rooftop at midnight for two (DATE-002, D-1060). Only the two people on the date get here
+## Date Night: a private date spot for two — the rooftop (DATE-002, D-1060) or another spot (DATE-006, D-1063). Only the two people on the date get here
 ## (the server checks every call). Walk, sit on the bench, wave / laugh / shrug, take turns with the conversation
 ## cards (DATE-004) and chat. **End date** (and End & block, End & report) is on screen at every moment (AC3).
 ## No weapons, no combat buttons. Each phone tells the server where it is a few times a second and gets the other
@@ -21,6 +21,7 @@ const HIDE_BUTTONS := ["fire", "fire_left", "ads", "reload", "swap", "crouch", "
 static var date_next := {}
 
 var date := {}
+var spot := "rooftop"                    ## which date spot (DATE-006): see DateSpots
 var api = SocialApi.new()
 var room := {}
 var send_every := SEND_EVERY             ## tests set 0 and call sync() themselves
@@ -54,7 +55,8 @@ func _ready() -> void:
 	if date.is_empty():
 		date = date_next
 	date_next = {}
-	build_world(self)
+	spot = DateSpots.valid(str(date.get("spot", "rooftop")))
+	DateSpots.build(self, spot)
 	for n in find_children("*", "Node3D", true, false):
 		if n.is_in_group(PlayerBody.SEAT_GROUP):
 			seats.append(n)
@@ -81,7 +83,7 @@ func _spawn_people() -> void:
 		player.set_avatar(mine)
 	player.display_name = "You"
 	add_child(player)
-	player.global_position = Vector3(2.0, 0.0, 3.0)
+	player.global_position = DateSpots.spawn(spot, 0)
 	player.rotation.y = PI * 0.15
 	partner = PlayerScene.instantiate()
 	partner.puppet = true                 # moved only by the server's updates
@@ -91,9 +93,9 @@ func _spawn_people() -> void:
 		partner.set_avatar(look)
 	partner.visible = false               # until they arrive
 	add_child(partner)
-	partner.global_position = Vector3(-2.0, 0.0, 3.0)
+	partner.global_position = DateSpots.spawn(spot, 1)
 	rig = RigScene.instantiate()
-	rig.view = CameraRig.View.TPP
+	rig.view = CameraRig.View.FPP if spot == "ferris_wheel" else CameraRig.View.TPP   # a cabin is too small for TPP
 	add_child(rig)
 	rig.target = player
 	player.keep_out_of.append(partner)    # their personal space (HUB-004), until they let me close

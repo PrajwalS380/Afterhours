@@ -1,6 +1,6 @@
 extends Node
 ## Draw-call budget per quality tier (GFX-005 AC3). Builds the Harbour on each tier, stands at every sector's
-## street view and counts what the phone would draw; fails if any view goes over `Graphics.PROFILES[tier].draw_calls`.
+## street view (and each date spot, DATE-006) and counts what the phone would draw; fails if any view goes over `Graphics.PROFILES[tier].draw_calls`.
 ## Needs a real renderer (not --headless):
 ##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --resolution 320x180 \
 ##     res://tests/tools/draw_call_check.tscn [-- --tier low|medium|high] [--no-occlusion]
@@ -48,5 +48,29 @@ func _ready() -> void:
 		remove_child(level)
 		level.free()
 		await get_tree().process_frame
+		# Date spots (DATE-006 AC4): from where you arrive, looking all four ways.
+		for spot in DateSpots.INFO:
+			var place := Node3D.new()
+			add_child(place)
+			DateSpots.build(place, spot)
+			var eye := Camera3D.new()
+			eye.fov = 70.0
+			eye.far = 900.0
+			place.add_child(eye)
+			eye.make_current()
+			Graphics.apply(place)
+			for yaw in [0.0, PI / 2, PI, -PI / 2]:
+				eye.global_position = DateSpots.spawn(spot, 0) + Vector3(0, 1.6, 0)
+				eye.rotation = Vector3(-0.08, yaw, 0)
+				for i in 6:
+					await get_tree().process_frame
+				var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+				print("DRAW CALLS %s date:%s yaw %.1f %d" % [tier, spot, yaw, calls])
+				if calls > budget:
+					printerr("over budget: %s date:%s %d > %d" % [tier, spot, calls, budget])
+					failed += 1
+			remove_child(place)
+			place.free()
+			await get_tree().process_frame
 	print("DRAW CALL CHECK " + ("PASS" if failed == 0 else "FAIL"))
 	get_tree().quit(0 if failed == 0 else 1)

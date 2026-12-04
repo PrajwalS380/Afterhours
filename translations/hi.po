@@ -638,7 +638,7 @@ msgstr ""
 msgid "Go out"
 msgstr ""
 
-msgid "Go to the rooftop"
+msgid "Go to the date: %s"
 msgstr ""
 
 msgid "Going further needs both of you. Stepping back is instant, and they aren't told."

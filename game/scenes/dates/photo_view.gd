@@ -51,7 +51,7 @@ func _ready() -> void:
 
 ## Builds the photo's scene under `root`: the spot, the two people as they stood, and the camera ("PhotoCamera").
 static func build(root: Node3D, data: Dictionary, look_of: Dictionary) -> void:
-	RooftopDate.build_world(root)      # the only date spot so far (DATE-006 adds more)
+	DateSpots.build(root, str(data.get("spot", "rooftop")))
 	var env: Environment = null
 	for n in root.find_children("*", "WorldEnvironment", true, false):
 		env = (n as WorldEnvironment).environment

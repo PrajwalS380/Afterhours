@@ -267,7 +267,8 @@ func _render_shared_room(who: String) -> void:
 			_room_timer.stop()
 		return
 	_body.add_child(UiKit.label("Take turns with the cards and talk in your chat. You can end the date any time — no reason needed.", 17, UiKit.MUTED))
-	var roof := UiKit.button("Go to the rooftop", 22, func() -> void: go_rooftop())
+	var where := DateSpots.valid(str(current.get("spot", "rooftop")))
+	var roof := UiKit.button(UiKit.t("Go to the date: %s") % UiKit.t(DateSpots.label(where)), 22, func() -> void: go_rooftop())
 	roof.name = "GoRooftop"
 	_body.add_child(roof)
 	_body.add_child(UiKit.label(status, 19, UiKit.CYAN))
@@ -321,7 +322,7 @@ func end_date(report := {}, block := false) -> void:
 	UiKit.set_message(_message, UiKit.t("Date ended%s. Take care.") % extra, UiKit.OK)
 
 
-## Opens the rooftop (DATE-002) for the current date. The room stays on the server; End date is there too.
+## Opens the date's spot (DATE-002, DATE-006) for the current date. The room stays on the server; End date is there too.
 func go_rooftop() -> void:
 	RooftopDate.date_next = current.duplicate(true)
 	_leave_room()

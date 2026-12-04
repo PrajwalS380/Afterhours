@@ -1,0 +1,30 @@
+extends Node3D
+## The Ferris wheel ride (DATE-006): the cabin stays where it is and everything outside moves the opposite way, while
+## the wheel itself turns about its hub, so from inside it looks like the cabin rises over the fair, passes the top
+## and comes back down. One turn in six minutes. Both phones show the same height because the turn comes from the
+## clock, not from frame counts.
+
+const TURN_S := 360.0
+var radius := 24.0
+var wheel: Node3D
+var clock := func() -> float: return Time.get_unix_time_from_system()
+
+
+func _process(_dt: float) -> void:
+	ride_to(clock.call())
+
+
+func angle_at(t: float) -> float:
+	return TAU * fmod(t, TURN_S) / TURN_S
+
+
+func ride_to(t: float) -> void:
+	var a := angle_at(t)
+	position = -Vector3(sin(a) * radius, radius - cos(a) * radius, 0.0)   # minus the cabin's spot (bottom = 0)
+	if wheel:
+		wheel.rotation.z = a
+
+
+## How high the cabin is above the bottom of the ride, 0 … 2 × radius.
+func height() -> float:
+	return -position.y

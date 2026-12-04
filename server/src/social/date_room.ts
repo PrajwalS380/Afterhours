@@ -26,6 +26,13 @@ const ROOM_EMPTY_MS = 2 * 60 * 1000;
 // DATE-002 rooftop (D-1060): positions stay on the roof, only these poses and emotes, at most 4 writes a second.
 const ROOF_HALF_X = 9;
 const ROOF_HALF_Z = 7;
+// DATE-006: each spot's walkable area (half sizes in metres, centred on 0,0), matching the scene on the phone.
+const SPOT_HALF: { [spot: string]: number[] } = { rooftop: [ROOF_HALF_X, ROOF_HALF_Z], night_market: [2.6, 14], bonfire: [10, 8],
+  ferris_wheel: [1.05, 0.85] };
+
+function socSpotHalf(spot: any): number[] {
+  return SPOT_HALF[String(spot || "rooftop")] || SPOT_HALF.rooftop;
+}
 const ROOF_POSES = ["stand", "sit"];
 const ROOF_EMOTES = ["", "wave", "laugh", "shrug", "peace"];
 const ROOF_MOVE_MIN_MS = 250;
@@ -204,20 +211,20 @@ function rpcDateRoomAnswer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
 
 // The rooftop's only shared state is where each person stands and what they're doing (DATE-002). Numbers are
 // clamped to the roof, poses and emotes come from fixed lists, and nothing else (no free text) is stored here.
-function socRoofSpot(req: { [key: string]: any }): { [key: string]: any } {
+function socRoofSpot(req: { [key: string]: any }, half: number[]): { [key: string]: any } {
   const num = function (v: any, lo: number, hi: number): number {
     const n = Number(v);
     return isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n * 100) / 100)) : 0;
   };
   const pose = String(req.pose || "stand");
   const emote = String(req.emote || "");
-  return { x: num(req.x, -ROOF_HALF_X, ROOF_HALF_X), z: num(req.z, -ROOF_HALF_Z, ROOF_HALF_Z), yaw: num(req.yaw, -7, 7),
+  return { x: num(req.x, -half[0], half[0]), z: num(req.z, -half[1], half[1]), yaw: num(req.yaw, -7, 7),
     pose: ROOF_POSES.indexOf(pose) >= 0 ? pose : "stand", emote: ROOF_EMOTES.indexOf(emote) >= 0 ? emote : "" };
 }
 
 // Moves a spot out of someone's personal space (HUB-004): straight away from them, or the other way if the roof
 // edge is in the way. The spot is already clamped to the roof.
-function socKeepSpace(spot: { [key: string]: any }, theirs: { [key: string]: any }): void {
+function socKeepSpace(spot: { [key: string]: any }, theirs: { [key: string]: any }, half: number[]): void {
   let dx = Number(spot.x) - Number(theirs.x);
   let dz = Number(spot.z) - Number(theirs.z);
   const d = Math.sqrt(dx * dx + dz * dz);
@@ -235,7 +242,7 @@ function socKeepSpace(spot: { [key: string]: any }, theirs: { [key: string]: any
   for (const sign of [1, -1]) {
     const x = Number(theirs.x) + sign * dx * r;
     const z = Number(theirs.z) + sign * dz * r;
-    if (Math.abs(x) <= ROOF_HALF_X && Math.abs(z) <= ROOF_HALF_Z) {
+    if (Math.abs(x) <= half[0] && Math.abs(z) <= half[1]) {
       spot.x = Math.round(x * 100) / 100;
       spot.z = Math.round(z * 100) / 100;
       spot.pose = "stand";
@@ -257,7 +264,8 @@ function rpcDateRoomPhoto(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
     const n = Number(v);
     return isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n * 100) / 100)) : 0;
   };
-  const cam = { x: num(c.x, -ROOF_HALF_X - 4, ROOF_HALF_X + 4), y: num(c.y, 0, 8), z: num(c.z, -ROOF_HALF_Z - 4, ROOF_HALF_Z + 4),
+  const h = socSpotHalf(d.spot);
+  const cam = { x: num(c.x, -h[0] - 4, h[0] + 4), y: num(c.y, 0, 8), z: num(c.z, -h[1] - 4, h[1] + 4),
     yaw: num(c.yaw, -7, 7), pitch: num(c.pitch, -1.5, 1.5) };
   return JSON.stringify(socRoomEdit(nk, d, me, function (v) {
     const now = socNow();
@@ -343,7 +351,8 @@ function rpcDateRoomMove(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
   if (d.status !== "ended" && now - last < ROOF_MOVE_MIN_MS) {
     return JSON.stringify(socRoomView(nk, d, me));   // too soon: no write, just the room
   }
-  const spot = socRoofSpot(parseJson(payload));
+  const half = socSpotHalf(d.spot);
+  const spot = socRoofSpot(parseJson(payload), half);
   return JSON.stringify(socRoomEdit(nk, d, me, function (v) {
     if (v.status === "ended") {
       return "";
@@ -354,7 +363,7 @@ function rpcDateRoomMove(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
     const other = v.a === me ? v.b : v.a;
     const theirs = v.room.at[other];
     if (theirs && now - Number(theirs.t || 0) < ROOF_FRESH_MS && (v.room.close || {})[other] !== true) {
-      socKeepSpace(spot, theirs);
+      socKeepSpace(spot, theirs, half);
     }
     spot.t = now;
     v.room.at[me] = spot;
