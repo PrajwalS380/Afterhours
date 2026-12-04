@@ -355,12 +355,16 @@ msgstr ""
 msgid "Before you play"
 msgstr ""
 
-#: game/ui/social/player_card.gd game/ui/social/report_dialog.gd
+#: game/ui/social/player_card.gd game/ui/social/report_dialog.gd game/ui/social/safety_center.gd
 msgid "Block"
 msgstr ""
 
 #: game/ui/social/report_dialog.gd
 msgid "Block %s?"
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "Block, mute and report"
 msgstr ""
 
 #: game/tutorial/docks_night.gd
@@ -417,6 +421,10 @@ msgstr ""
 
 #: game/hideout/hideout_room.gd
 msgid "Calendar · events"
+msgstr ""
+
+#: game/ui/social/safety_center.gd game/ui/social/unsafe_panel.gd
+msgid "Call %s · %s"
 msgstr ""
 
 #: game/crew/planning_table.gd
@@ -499,7 +507,7 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
-#: game/scenes/dates/photo_view.gd
+#: game/scenes/dates/photo_view.gd game/ui/social/unsafe_panel.gd
 msgid "Close"
 msgstr ""
 
@@ -731,6 +739,10 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
+#: game/ui/social/unsafe_panel.gd
+msgid "Done. %s is blocked and our safety team will look at this urgently."
+msgstr ""
+
 #: game/hideout/hideout_room.gd
 msgid "Door · go out"
 msgstr ""
@@ -815,6 +827,10 @@ msgstr ""
 msgid "FEB"
 msgstr ""
 
+#: game/ui/social/safety_center.gd
+msgid "Fake staff"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "False flag (no action)"
 msgstr ""
@@ -875,6 +891,10 @@ msgstr ""
 msgid "Get the clue out and sell it to the fixer."
 msgstr ""
 
+#: game/ui/social/safety_center.gd
+msgid "Get there and home on your own. Don't share your home address."
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Go out"
 msgstr ""
@@ -919,6 +939,10 @@ msgstr ""
 msgid "Headlights. Run."
 msgstr ""
 
+#: game/ui/social/safety_center.gd game/ui/social/unsafe_panel.gd
+msgid "Help, any time"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "Hide it"
 msgstr ""
@@ -943,6 +967,10 @@ msgstr ""
 msgid "I agree"
 msgstr ""
 
+#: game/ui/social/chat_screen.gd game/ui/social/player_card.gd game/ui/social/safety_center.gd
+msgid "I feel unsafe"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "I understand my number can't be taken back once shared."
 msgstr ""
@@ -955,6 +983,10 @@ msgstr ""
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr ""
 
+#: game/ui/social/safety_center.gd
+msgid "In a chat or on a player card. Two taps end any date or call with them, block them and send an urgent report at once."
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "Incoming call…"
 msgstr ""
@@ -965,6 +997,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Invert gyro up/down"
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "Investment tips"
 msgstr ""
 
 #: game/ui/social/party_screen.gd
@@ -1067,6 +1103,10 @@ msgstr ""
 msgid "Keep restriction"
 msgstr ""
 
+#: game/ui/social/safety_center.gd
+msgid "Keep your phone charged and stay in control of your drinks."
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd
 msgid "Kept in your Memory Books."
 msgstr ""
@@ -1093,6 +1133,10 @@ msgstr ""
 
 #: game/ui/social/party_screen.gd
 msgid "Leave party"
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "Leave whenever you feel uncomfortable. You don't owe anyone an explanation."
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd
@@ -1287,6 +1331,14 @@ msgstr ""
 msgid "Meera: \"You're bleeding. Medkit. Now.\""
 msgstr ""
 
+#: game/ui/social/safety_center.gd
+msgid "Meet in a busy public place, in the daytime if you can."
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "Meeting someone in real life"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Members choose which of their Memory Book highlights to show here."
 msgstr ""
@@ -1327,6 +1379,10 @@ msgstr ""
 msgid "Moments"
 msgstr ""
 
+#: game/ui/social/safety_center.gd
+msgid "Money stories"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Month"
 msgstr ""
@@ -1341,6 +1397,14 @@ msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Moves: %d · you press the bright columns, %s presses the others"
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "Moving off the app fast"
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "Mute"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1539,8 +1603,16 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
+#: game/ui/social/safety_center.gd game/ui/social/unsafe_panel.gd
+msgid "Open %s"
+msgstr ""
+
 #: game/ui/social/afterparty_screen.gd
 msgid "Open for %d:%02d more. Only real players who joined are here."
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "Open their player card (tap their name) and tap Block. They can't see you, message you or be matched with you, and they're never told."
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -1783,7 +1855,7 @@ msgstr ""
 msgid "Reply to the player (they see this)"
 msgstr ""
 
-#: game/ui/social/chat_screen.gd game/ui/social/player_card.gd
+#: game/ui/social/chat_screen.gd game/ui/social/player_card.gd game/ui/social/safety_center.gd
 msgid "Report"
 msgstr ""
 
@@ -1835,6 +1907,10 @@ msgstr ""
 msgid "STOPPED"
 msgstr ""
 
+#: game/ui/social/profile_screen.gd game/ui/social/safety_center.gd
+msgid "Safety center"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
 msgid "Save"
 msgstr ""
@@ -1855,12 +1931,20 @@ msgstr ""
 msgid "Say hi to %s. Be kind — and never share money, OTPs or passwords."
 msgstr ""
 
+#: game/ui/social/safety_center.gd
+msgid "Scams to watch for"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Season rank: %s · %d RP"
 msgstr ""
 
 #: game/ui/social/chat_screen.gd
 msgid "Seen"
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "Selling coins or accounts"
 msgstr ""
 
 #: game/ui/social/chat_screen.gd game/ui/social/crew_screen.gd
@@ -2063,6 +2147,18 @@ msgstr ""
 msgid "Take turns with these cards in your chat. You can end the date any time — no reason needed."
 msgstr ""
 
+#: game/ui/social/safety_center.gd
+msgid "Take your time. Meet only when you both want to, and never because someone pushes you."
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "Tap Mute on their card, in the Afterparty or in your party. You stop seeing their chat; they're not told."
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "Tap Report on their card, in chat or after a match, pick what happened and send. Our safety team reviews every report."
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "Tap the door when you're ready. One job a night is enough to matter."
 msgstr ""
@@ -2081,6 +2177,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "Teammate"
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "Tell a friend where you're going, who you're meeting and when you'll be back."
 msgstr ""
 
 #: game/data/legal_texts.gd
@@ -2279,6 +2379,10 @@ msgstr ""
 msgid "Try a job with them"
 msgstr ""
 
+#: game/ui/social/unsafe_panel.gd
+msgid "Try again"
+msgstr ""
+
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Try it"
 msgstr ""
@@ -2411,12 +2515,20 @@ msgstr ""
 msgid "Warning: %s"
 msgstr ""
 
+#: game/ui/social/unsafe_panel.gd
+msgid "We couldn't reach our server: %s If you are in danger, call 112 now."
+msgstr ""
+
 #: game/data/legal_texts.gd
 msgid "We never sell your data, and your photo never leaves your phone."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "We'll check your name when you're online."
+msgstr ""
+
+#: game/ui/social/unsafe_panel.gd
+msgid "We'll end any date or call with %s, block them and send an urgent report to our safety team. They won't be told."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -2493,6 +2605,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "Yes"
+msgstr ""
+
+#: game/ui/social/unsafe_panel.gd
+msgid "Yes, do it now"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -2641,6 +2757,26 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Zoya, with a camera"
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "\"I'll teach you crypto trading, start with a small deposit.\" — promises of easy profit."
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "\"I'm from AFTERHOURS support, tell me your code.\" — we never ask for codes, passwords or payment in chat."
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "\"Let's talk on WhatsApp instead.\" — early pressure to switch apps, share numbers or photos."
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "\"My wallet was stolen, can you send ₹2,000 by UPI?\" — anyone asking for money, gifts, recharges or loans."
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "\"Pay me and I'll give you coins or a ranked account.\" — coins can't be traded, and this gets accounts banned."
 msgstr ""
 
 #: game/ui/social/match_history_screen.gd

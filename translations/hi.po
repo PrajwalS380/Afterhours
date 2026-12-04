@@ -275,6 +275,9 @@ msgstr "ब्लॉक"
 msgid "Block %s?"
 msgstr "%s को ब्लॉक करें?"
 
+msgid "Block, mute and report"
+msgstr ""
+
 msgid "Boarding %d s"
 msgstr ""
 
@@ -315,6 +318,9 @@ msgid "CHAI · 24 HRS"
 msgstr ""
 
 msgid "Calendar · events"
+msgstr ""
+
+msgid "Call %s · %s"
 msgstr ""
 
 msgid "Call it off"
@@ -551,6 +557,9 @@ msgstr "अपना असली नाम मत डालिए — बाद
 msgid "Done"
 msgstr "हो गया"
 
+msgid "Done. %s is blocked and our safety team will look at this urgently."
+msgstr ""
+
 msgid "Door · go out"
 msgstr ""
 
@@ -614,6 +623,9 @@ msgstr ""
 msgid "FEB"
 msgstr ""
 
+msgid "Fake staff"
+msgstr ""
+
 msgid "False flag (no action)"
 msgstr ""
 
@@ -659,6 +671,9 @@ msgstr ""
 msgid "Get the clue out and sell it to the fixer."
 msgstr ""
 
+msgid "Get there and home on your own. Don't share your home address."
+msgstr ""
+
 msgid "Go out"
 msgstr ""
 
@@ -692,6 +707,9 @@ msgstr ""
 msgid "Headlights. Run."
 msgstr ""
 
+msgid "Help, any time"
+msgstr ""
+
 msgid "Hide it"
 msgstr "छिपाएँ"
 
@@ -710,6 +728,9 @@ msgstr "आप कितना शेयर करना चाहते है�
 msgid "I agree"
 msgstr ""
 
+msgid "I feel unsafe"
+msgstr ""
+
 msgid "I understand my number can't be taken back once shared."
 msgstr "मैं समझता/समझती हूँ कि शेयर करने के बाद मेरा नंबर वापस नहीं लिया जा सकता।"
 
@@ -719,6 +740,9 @@ msgstr ""
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
 
+msgid "In a chat or on a player card. Two taps end any date or call with them, block them and send an urgent report at once."
+msgstr ""
+
 msgid "Incoming call…"
 msgstr ""
 
@@ -727,6 +751,9 @@ msgstr ""
 
 msgid "Invert gyro up/down"
 msgstr "जाइरो ऊपर/नीचे उल्टा करें"
+
+msgid "Investment tips"
+msgstr ""
 
 msgid "Invite"
 msgstr "इनवाइट करें"
@@ -803,6 +830,9 @@ msgstr ""
 msgid "Keep restriction"
 msgstr "पाबंदी रखें"
 
+msgid "Keep your phone charged and stay in control of your drinks."
+msgstr ""
+
 msgid "Kept in your Memory Books."
 msgstr ""
 
@@ -823,6 +853,9 @@ msgstr "मैच छोड़ें"
 
 msgid "Leave party"
 msgstr "पार्टी छोड़ें"
+
+msgid "Leave whenever you feel uncomfortable. You don't owe anyone an explanation."
+msgstr ""
 
 msgid "Ledger"
 msgstr ""
@@ -968,6 +1001,12 @@ msgstr ""
 msgid "Meera: \"You're bleeding. Medkit. Now.\""
 msgstr ""
 
+msgid "Meet in a busy public place, in the daytime if you can."
+msgstr ""
+
+msgid "Meeting someone in real life"
+msgstr ""
+
 msgid "Members choose which of their Memory Book highlights to show here."
 msgstr ""
 
@@ -998,6 +1037,9 @@ msgstr ""
 msgid "Moments"
 msgstr "पल"
 
+msgid "Money stories"
+msgstr ""
+
 msgid "Month"
 msgstr ""
 
@@ -1008,6 +1050,12 @@ msgid "Move."
 msgstr ""
 
 msgid "Moves: %d · you press the bright columns, %s presses the others"
+msgstr ""
+
+msgid "Moving off the app fast"
+msgstr ""
+
+msgid "Mute"
 msgstr ""
 
 msgid "My invite codes"
@@ -1157,8 +1205,14 @@ msgstr "इसे सिर्फ़ आप देख सकते हैं। 
 msgid "Open"
 msgstr "खोलें"
 
+msgid "Open %s"
+msgstr ""
+
 msgid "Open for %d:%02d more. Only real players who joined are here."
 msgstr "अभी %d:%02d और खुला है। यहाँ सिर्फ़ जुड़े हुए असली खिलाड़ी हैं।"
+
+msgid "Open their player card (tap their name) and tap Block. They can't see you, message you or be matched with you, and they're never told."
+msgstr ""
 
 msgid "Optional (ACC-005)"
 msgstr ""
@@ -1379,6 +1433,9 @@ msgstr ""
 msgid "STOPPED"
 msgstr ""
 
+msgid "Safety center"
+msgstr ""
+
 msgid "Save"
 msgstr "सेव करें"
 
@@ -1394,11 +1451,17 @@ msgstr "सेव हो गया।"
 msgid "Say hi to %s. Be kind — and never share money, OTPs or passwords."
 msgstr "%s को हाय बोलें। अच्छे से बात करें — और कभी पैसे, OTP या पासवर्ड शेयर न करें।"
 
+msgid "Scams to watch for"
+msgstr ""
+
 msgid "Season rank: %s · %d RP"
 msgstr ""
 
 msgid "Seen"
 msgstr "देख लिया"
+
+msgid "Selling coins or accounts"
+msgstr ""
 
 msgid "Send"
 msgstr "भेजें"
@@ -1550,6 +1613,15 @@ msgstr ""
 msgid "Take turns with these cards in your chat. You can end the date any time — no reason needed."
 msgstr ""
 
+msgid "Take your time. Meet only when you both want to, and never because someone pushes you."
+msgstr ""
+
+msgid "Tap Mute on their card, in the Afterparty or in your party. You stop seeing their chat; they're not told."
+msgstr ""
+
+msgid "Tap Report on their card, in chat or after a match, pick what happened and send. Our safety team reviews every report."
+msgstr ""
+
 msgid "Tap the door when you're ready. One job a night is enough to matter."
 msgstr ""
 
@@ -1564,6 +1636,9 @@ msgstr ""
 
 msgid "Teammate"
 msgstr "साथी"
+
+msgid "Tell a friend where you're going, who you're meeting and when you'll be back."
+msgstr ""
 
 msgid "Terms"
 msgstr ""
@@ -1712,6 +1787,9 @@ msgstr "भरोसा और आपका डेटा"
 msgid "Try a job with them"
 msgstr ""
 
+msgid "Try again"
+msgstr ""
+
 msgid "Try it"
 msgstr ""
 
@@ -1811,10 +1889,16 @@ msgstr "चेतावनी दें"
 msgid "Warning: %s"
 msgstr "चेतावनी: %s"
 
+msgid "We couldn't reach our server: %s If you are in danger, call 112 now."
+msgstr ""
+
 msgid "We never sell your data, and your photo never leaves your phone."
 msgstr ""
 
 msgid "We'll check your name when you're online."
+msgstr ""
+
+msgid "We'll end any date or call with %s, block them and send an urgent report to our safety team. They won't be told."
 msgstr ""
 
 msgid "We're short-staffed. Bring me evidence, not bodies."
@@ -1873,6 +1957,9 @@ msgstr ""
 
 msgid "Yes"
 msgstr "हाँ"
+
+msgid "Yes, do it now"
+msgstr ""
 
 msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
@@ -1983,6 +2070,21 @@ msgid "Your turn: go to the next card, or skip this one."
 msgstr ""
 
 msgid "Zoya, with a camera"
+msgstr ""
+
+msgid "\"I'll teach you crypto trading, start with a small deposit.\" — promises of easy profit."
+msgstr ""
+
+msgid "\"I'm from AFTERHOURS support, tell me your code.\" — we never ask for codes, passwords or payment in chat."
+msgstr ""
+
+msgid "\"Let's talk on WhatsApp instead.\" — early pressure to switch apps, share numbers or photos."
+msgstr ""
+
+msgid "\"My wallet was stolen, can you send ₹2,000 by UPI?\" — anyone asking for money, gifts, recharges or loans."
+msgstr ""
+
+msgid "\"Pay me and I'll give you coins or a ranked account.\" — coins can't be traded, and this gets accounts banned."
 msgstr ""
 
 msgid "a bot partner"

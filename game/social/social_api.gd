@@ -141,6 +141,16 @@ func chat_threads() -> Dictionary:
 
 # ---------------------------------------------------------------- safety (SAF-001/002/003)
 
+## B-36: end any date/call with them, block them and file an urgent report, in one step. Returns help lines.
+func i_feel_unsafe(with_id: String, context: String) -> Dictionary:
+	return await _rpc("i_feel_unsafe", {"with": with_id, "context": context})
+
+
+## SAF-015: the helplines (remote config `help_lines`).
+func help_info() -> Dictionary:
+	return await _rpc("help_info")
+
+
 func block(target: String) -> Dictionary:
 	return await _rpc("block_player", {"target": target})
 
