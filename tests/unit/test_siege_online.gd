@@ -5,29 +5,62 @@ extends "res://tests/test_case.gd"
 
 func test_practice_seats_everyone_in_one_crew() -> void:
 	var plan := ServerMatch.siege_seats(["a", "b"], {})
-	assert_eq(plan.crews, [[0, 1], []])
+	assert_eq(plan.crews, [["#0", "#1"], []])
 	assert_eq(plan.crew_bots, [2, 4])
-	assert_eq(plan.def_bots, 8)
+	assert_eq(plan.guards, 8)
 
 
 func test_line_up_decides_the_seats() -> void:
 	var info := {"defend": [{"crew": "h", "members": ["d1", "d2", "d3"], "order": {"barricade": 3}}],
 		"attack": [{"crew": "c1", "name": "Ravens", "members": ["a1", "a2"], "order": {"ladder": 2}},
 			{"crew": "c2", "name": "Wolves", "members": ["w1"]}], "bots": false}
-	var plan := ServerMatch.siege_seats(["a1", "d1", "x", "a2", "d2"], info)
-	assert_eq(plan.defend, [1, 4])
-	assert_eq(plan.crews, [[0, 3]], "a crew nobody came from is left out")
-	assert_eq(plan.crew_ids, ["c1"])
-	assert_eq(plan.crew_names, ["Ravens"])
-	assert_eq(plan.refused, [2], "not in this week's line-up")
-	assert_eq(plan.def_bots, 0, "the holder said no bots")
-	assert_eq(plan.crew_bots, [0], "attacking crews never get bots")
+	var plan := ServerMatch.siege_seats(["a1", "d1", "x", "a2", ""], info)
+	assert_eq(plan.defend, ["d1", "d2", "d3"], "every line-up member has a seat, here or not")
+	assert_eq(plan.crews, [["a1", "a2"], ["w1"]])
+	assert_eq(plan.crew_ids, ["c1", "c2"])
+	assert_eq(plan.crew_names, ["Ravens", "Wolves"])
+	assert_eq(plan.refused, [2, 4], "not in this week's line-up")
+	assert_false(plan.bots_ok, "the holder said no bots")
+	assert_eq(plan.crew_bots, [0, 0], "attacking crews never get bots")
+	assert_eq(plan.guards, 0)
 	assert_eq(plan.items.defend, {"barricade": 3})
-	assert_eq(plan.items.attack, [{"ladder": 2}])
+	assert_eq(plan.items.attack, [{"ladder": 2}, {}])
 	info.bots = true
-	assert_eq(ServerMatch.siege_seats(["a1", "d1", "x", "a2", "d2"], info).def_bots, 1, "only the missing defender's seat")
+	assert_true(ServerMatch.siege_seats([], info).bots_ok)
 	info.defend = []
-	assert_eq(ServerMatch.siege_seats(["a1", "a2"], info).def_bots, 4, "an unheld Fort has its own guards")
+	var open_fort := ServerMatch.siege_seats(["a1"], info)
+	assert_eq(open_fort.guards, 4, "an unheld Fort has its own guards")
+	assert_true(open_fort.bots_ok)
+
+
+func test_at_most_sixty_seats() -> void:
+	var big := []
+	for i in 70:
+		big.append("m%d" % i)
+	var plan := ServerMatch.siege_seats([], {"defend": [{"members": big.slice(0, 30)}], "attack": [{"crew": "c", "members": big.slice(30)}]})
+	assert_eq((plan.defend as Array).size() + (plan.crews[0] as Array).size(), SiegeConfig.MAX_PLAYERS)
+
+
+func test_parked_seat_waits_for_its_player() -> void:
+	var m := SiegeMatch.new()
+	m.with_environment = false
+	m.people = [2] as Array[int]
+	add_child(m)
+	m.setup(5, 2, [2], {})
+	m.rules.set_physics_process(false)
+	var b: PlayerBody = m.bodies[2]
+	m.rules.park(b)
+	assert_true(b.is_out())
+	for i in 400:
+		m.rules.step(1.0 / 30.0)
+	assert_true(b.is_out(), "never respawned while away")
+	m.rules.arrive(b)
+	assert_true(b.is_alive())
+	assert_true(b.shield_left > 0.0, "spawn protection on arrival")
+	m.add_brain(b)
+	m.remove_brain(b)
+	assert_false(m.brain_of.has(b))
+	m.free()
 
 
 func test_relevance_keeps_your_side_and_thins_the_far() -> void:

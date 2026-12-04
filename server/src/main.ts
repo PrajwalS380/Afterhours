@@ -424,6 +424,8 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("siege_order", rpcSiegeOrder);
   initializer.registerRpc("siege_bots", rpcSiegeBots);
   initializer.registerRpc("siege_server", rpcSiegeServer);           // servers only
+  initializer.registerRpc("siege_play", rpcSiegePlay);
+  initializer.registerRpc("siege_who", rpcSiegeWho);           // servers only
   initializer.registerRpc("siege_checkpoint", rpcSiegeCheckpoint);   // servers only
   initializer.registerRpc("siege_result", rpcSiegeResult);           // servers only
   initializer.registerRpc("fort_job_report", rpcFortJobReport);      // servers only

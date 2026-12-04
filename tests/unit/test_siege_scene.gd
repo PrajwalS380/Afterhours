@@ -20,6 +20,10 @@ class FakeApi:
 	func siege_order(_w: String, order: Dictionary) -> Dictionary:
 		calls.append(["order", order])
 		return {"ok": true, "data": {"ok": true, "charged": 800}}
+	var play_replies := []
+	func siege_play(_w: String) -> Dictionary:
+		calls.append("play")
+		return play_replies.pop_front()
 	func siege_bots(_w: String, on: bool) -> Dictionary:
 		calls.append(["bots", on])
 		return {"ok": false, "error": "Only the Fort's holder can choose that, before the siege."}
@@ -84,6 +88,39 @@ func test_this_weeks_siege_on_the_phone() -> void:
 	await get_tree().process_frame
 	assert_eq(fake.calls[1], "siege_withdraw")
 	assert_eq(SiegePlanningScreen.week_state_text({"state": "live"}, 0), "The siege is on now")
+	s.free()
+
+
+func test_join_the_live_siege() -> void:
+	var s := SiegePlanningScreen.new()
+	var fake := FakeApi.new()
+	fake.state = "live"
+	fake.play_replies = [{"ok": true, "data": {"queued": true}},
+		{"ok": true, "data": {"match": {"host": "h", "port": 1, "token": "t", "cert": "", "ticket": "u.s", "mode": "siege"}}}]
+	s.api = fake
+	s.world_id = "kalapur"
+	s.now_ms = func() -> int: return 1000
+	var joined := []
+	var started := [0]
+	s.join_match = func(info: Dictionary) -> String:
+		joined.append(info.token)
+		return ""
+	s.start_scene = func() -> void: started[0] += 1
+	add_child(s)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var b := s.find_child("JoinSiege", true, false) as Button
+	assert_true(b != null, "live and my crew is in it: join now")
+	assert_true(s.find_child("PlaceOrder", true, false) == null, "no more orders once it's on")
+	await s.join_siege()
+	assert_eq(fake.calls, ["play", "play"], "asks again while the server is found")
+	assert_eq(joined, ["t"])
+	assert_eq(started[0], 1)
+	assert_true(SiegeScene.online_next, "the scene opens online")
+	SiegeScene.online_next = false
+	fake.play_replies = [{"ok": false, "error": "Your crew isn't in this week's siege."}]
+	await s.join_siege()
+	assert_eq((s.find_child("WeekMessage", true, false) as Label).text, "Your crew isn't in this week's siege.")
 	s.free()
 
 

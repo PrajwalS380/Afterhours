@@ -438,6 +438,11 @@ func siege_bots(world_id: String, on: bool) -> Dictionary:
 	return await _rpc("siege_bots", {"world_id": world_id, "on": on})
 
 
+## This week's siege is live: the siege server to join ({match: {host, port, token, cert, ticket, mode}} or {queued}).
+func siege_play(world_id: String) -> Dictionary:
+	return await _rpc("siege_play", {"world_id": world_id})
+
+
 func heist_targets(world_id: String) -> Dictionary:
 	return await _rpc("heist_targets", {"world_id": world_id})
 

@@ -26,6 +26,7 @@ var live_charges: Array = []                        ## [{pos, fuse, by, team}]
 var actions := {}                                   ## body → {kind, id, s, need, paused}
 var spawn_of := {}                                  ## body → where it last spawned
 var dead_for := {}                                  ## body → s since death
+var away := {}                                      ## body → true: its player isn't here (yet); out of play
 var score := {}                                     ## team → points
 var kills := {}                                     ## team → scoring kills
 var camp_kills := {}                                ## team → kills that scored nothing (near a spawn, or bots)
@@ -203,7 +204,7 @@ func step(dt: float) -> void:
 	for b in bodies:
 		if b.shield_left > 0.0:
 			b.shield_left = maxf(0.0, b.shield_left - dt)
-		if not b.is_alive() and not b.is_downed():
+		if not b.is_alive() and not b.is_downed() and not away.has(b):
 			dead_for[b] = float(dead_for.get(b, 0.0)) + dt
 			if dead_for[b] >= SiegeConfig.RESPAWN_S:
 				_spawn(b)
@@ -325,6 +326,25 @@ func spawn_point(b: PlayerBody) -> Vector3:
 			best_n = n
 			best = p
 	return best
+
+
+## Out of play until its player comes (or comes back): hidden, untouchable, never respawned (D-1110).
+func park(b: PlayerBody) -> void:
+	away[b] = true
+	actions.erase(b)
+	dead_for.erase(b)
+	if b.is_downed():
+		b.vitals.life = Vitals.Life.ALIVE
+	b.extract()
+	b.global_position = Vector3(0, -50 - bodies.find(b) * 2.0, 0)
+
+
+## Its player is here: into play at the side's spawn.
+func arrive(b: PlayerBody) -> void:
+	if not away.has(b):
+		return
+	away.erase(b)
+	_spawn(b)
 
 
 func _spawn(b: PlayerBody) -> void:

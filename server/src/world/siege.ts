@@ -401,11 +401,121 @@ function siegeCrewLine(nk: nkruntime.Nakama, worldId: string, s: { [key: string]
     order: ((s.week.orders || {})[crew] || {}).items || {} };
 }
 
+// The week's booking behind a game server's token: {world, week}, or null.
+function siegeBooking(nk: nkruntime.Nakama, token: string): any {
+  if (!/^[A-Za-z0-9]{8,64}$/.test(token)) {
+    return null;
+  }
+  const got = nk.storageRead([{ collection: MM, key: "sg_m_" + token, userId: SYSTEM_USER }]);
+  return got.length > 0 ? socPlain(got[0].value) : null;
+}
+
+function siegeMatchInfo(ctx: nkruntime.Context, nk: nkruntime.Nakama, me: string, gs: any): any {
+  return { host: gs.host, port: gs.port, token: gs.token, cert: gs.cert || "", ticket: matchTicket(ctx, nk, me, String(gs.token)),
+    mode: "siege" };
+}
+
+// A member of a crew in this week's line-up (either side) gets the week's siege server while the slot is live. The
+// first one books a free game server for the whole siege; everyone after joins the same one (D-1110).
+function rpcSiegePlay(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socMe(ctx, nk);
+  const worldId = String(parseJson(payload).world_id || "");
+  if (!wldRecord(nk, worldId)) {
+    throw socError("No such World.", 5);
+  }
+  if (!wldChar(nk, me, worldId)) {
+    throw socError("You don't have a character in this World.", 5);
+  }
+  const crew = socMyCrew(nk, me);
+  const s = siegeEdit(nk, worldId, function () { /* roll */ });
+  const now = socNow();
+  if (!crew || siegeSide(s, String(crew.id)) === "") {
+    throw socError("Your crew isn't in this week's siege.", 9);
+  }
+  if (siegeState(nk, s.week, now) !== "live") {
+    throw socError("The siege isn't on right now.", 9);
+  }
+  const week = Number(s.week.start);
+  const servers = mmServers(nk, now);
+  const bKey = "sg_w_" + worldId;
+  const got = nk.storageRead([{ collection: MM, key: bKey, userId: SYSTEM_USER }]);
+  const booked = got.length > 0 ? socPlain(got[0].value) : null;
+  if (booked && Number(booked.week) === week) {
+    for (const gs of servers) {
+      if (gs.token === booked.token) {
+        return JSON.stringify({ match: siegeMatchInfo(ctx, nk, me, gs) });
+      }
+    }
+    if (now - Number(booked.at || 0) < 60000) {
+      return JSON.stringify({ queued: true });   // the server is starting up: try again in a moment
+    }
+  }
+  let roster = 0;
+  [String(s.holder || "")].concat(s.week.allies || []).concat((s.week.signups || []).map(function (x: any) { return String(x.crew); }))
+    .forEach(function (id: string) {
+      const c = id ? socCrew(nk, id) : null;
+      roster += c ? (c.members || []).length : 0;
+    });
+  for (const gs of servers) {
+    if (gs.token || gs.state !== "idle") {
+      continue;
+    }
+    const token = nk.uuidv4().replace(/-/g, "");
+    try {   // one server per World and week: whoever writes the booking first wins
+      nk.storageWrite([{ collection: MM, key: bKey, userId: SYSTEM_USER, permissionRead: 0, permissionWrite: 0,
+        value: { token: token, week: week, at: now }, version: got.length > 0 ? got[0].version : "*" }]);
+    } catch (e) {
+      return JSON.stringify({ queued: true });
+    }
+    gs.token = token;
+    gs.seed = Math.floor(Math.random() * 1000000) + 1;
+    gs.assigned = now;
+    gs.humansExpected = Math.max(1, Math.min(60, roster));
+    gs.reserved = gs.humansExpected;
+    gs.mode = "siege";
+    gs.lobby = "";
+    gs.caseId = worldId;
+    gs.room = false;
+    gs.ranked = false;
+    gs.bots = true;
+    if (!writeServerIf(nk, gs, gs._v || "*")) {
+      nk.storageDelete([{ collection: MM, key: bKey, userId: SYSTEM_USER }]);
+      return JSON.stringify({ queued: true });
+    }
+    nk.storageWrite([{ collection: MM, key: "sg_m_" + token, userId: SYSTEM_USER, permissionRead: 0, permissionWrite: 0,
+      value: { world: worldId, week: week, at: now } }]);
+    return JSON.stringify({ match: siegeMatchInfo(ctx, nk, me, gs) });
+  }
+  return JSON.stringify({ queued: true });
+}
+
+// Servers only: each ticket → its user id if really signed for this siege's token, else "" (seats go by user, T-35).
+function rpcSiegeWho(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  if (ctx.userId) {
+    throw socError("Servers only.", 7);
+  }
+  const p = parseJson(payload);
+  const token = String(p.token || "");
+  if (!siegeBooking(nk, token)) {
+    throw socError("No such siege.", 5);
+  }
+  const raw: any[] = socIsArray(p.tickets) ? p.tickets.slice(0, 80) : [];
+  return JSON.stringify({ users: raw.map(function (t) { return matchTicketUser(ctx, nk, String(t || "").substring(0, 200), token); }) });
+}
+
 function rpcSiegeServer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   if (ctx.userId) {
     throw socError("Servers only.", 7);
   }
-  const worldId = String(parseJson(payload).world_id || "");
+  const req = parseJson(payload);
+  let worldId = String(req.world_id || "");
+  if (req.token !== undefined) {
+    const b = siegeBooking(nk, String(req.token));
+    if (!b) {
+      throw socError("No such siege.", 5);
+    }
+    worldId = String(b.world);
+  }
   if (!wldRecord(nk, worldId)) {
     throw socError("Bad request.", 3);
   }
@@ -413,7 +523,7 @@ function rpcSiegeServer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const w = s.week;
   const defend = s.holder ? [siegeCrewLine(nk, worldId, s, String(s.holder), "defend")] : [];
   (w.allies || []).forEach(function (id: string) { defend.push(siegeCrewLine(nk, worldId, s, id, "defend")); });
-  return JSON.stringify({ week: w.start, state: siegeState(nk, w, socNow()), length_ms: siegeRules(nk).lengthMs, defend: defend,
+  return JSON.stringify({ world_id: worldId, week: w.start, state: siegeState(nk, w, socNow()), length_ms: siegeRules(nk).lengthMs, defend: defend,
     attack: (w.signups || []).map(function (x: any) { return siegeCrewLine(nk, worldId, s, String(x.crew), "attack"); }),
     bots: w.bots === true, resume: w.checkpoint || null });
 }

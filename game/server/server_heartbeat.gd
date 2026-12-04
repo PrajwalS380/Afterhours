@@ -7,6 +7,7 @@ extends Node
 
 const INTERVAL := 1.0
 const MAX_LIFETIME := 25.0 * 60.0     ## OPS-008: a server process never outlives 25 minutes
+const SIEGE_LIFETIME := 65.0 * 60.0   ## the weekly siege (D-1110): its 50-minute slot plus the lobby and the report
 
 var host_match: ServerMatch
 var url := ""
@@ -45,8 +46,8 @@ func state() -> String:
 
 func _process(delta: float) -> void:
 	_lifetime += delta
-	if _lifetime > MAX_LIFETIME:
-		print("SERVER watchdog: 25 minutes reached, exiting")
+	if _lifetime > (SIEGE_LIFETIME if host_match.mode == "siege" else MAX_LIFETIME):
+		print("SERVER watchdog: lifetime reached, exiting")
 		get_tree().quit(0)
 	if not active():
 		return
@@ -98,6 +99,12 @@ func _beat() -> void:
 			host_match.heist_info = {}
 			if host_match.mode == "heist":
 				_fetch_heist(token)
+			host_match.siege_info = {}
+			if host_match.mode == "siege":
+				host_match.siege_who = siege_who
+				host_match.siege_result_sink = func(p: Dictionary) -> void: server_rpc("siege_result", p)
+				host_match.siege_checkpoint_sink = func(p: Dictionary) -> void: server_rpc("siege_checkpoint", p)
+				_fetch_siege(token)
 		print("SERVER assigned a match by the allocator (seed %d, %d players)" % [host_match.match_seed, host_match.humans_expected])
 
 
@@ -146,6 +153,22 @@ func _fetch_heist(for_token: String) -> void:
 	host_match.heist_info = reply
 	host_match.case_id = str(reply.get("target", host_match.case_id))
 	print("SERVER heist ready (%s, %s)" % [reply.get("target", "?"), reply.get("mode", "crew")])
+
+
+## The weekly siege (DR-021, D-1110): this week's line-up, orders, bots and any saved state. Without an answer the
+## siege is played as practice (nothing is reported: the sinks only send with a line-up).
+func _fetch_siege(for_token: String) -> void:
+	var reply: Variant = await server_rpc("siege_server", {"token": for_token})
+	if host_match.started or token != for_token or typeof(reply) != TYPE_DICTIONARY or not reply.get("attack") is Array:
+		return
+	host_match.siege_info = reply
+	print("SERVER siege line-up ready (%d attacking crews, %s)" % [(reply.attack as Array).size(), reply.get("state", "?")])
+
+
+## Each ticket's user id, checked by the city ("" for a forged or foreign ticket): seats go by user (T-35).
+func siege_who(tickets: Array) -> Array:
+	var reply: Variant = await server_rpc("siege_who", {"token": token, "tickets": tickets})
+	return reply.get("users", []) if typeof(reply) == TYPE_DICTIONARY and reply.get("users") is Array else []
 
 
 ## Opens a cache for the booked player: {ok, paid} or {ok: false, text} with the city server's reason.

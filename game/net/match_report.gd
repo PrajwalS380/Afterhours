@@ -38,6 +38,17 @@ func setup(bodies: Array, ticket_of: Dictionary, group_of: Dictionary = {}) -> v
 			afk_s[b] = 0.0
 
 
+## A player who arrives after the start (the siege's latecomers, D-1110): reported from now on.
+func add_late(b: PlayerBody, ticket: String) -> void:
+	if ticket == "" or tickets.has(b):
+		return
+	tickets[b] = ticket
+	alive_s[b] = 0.0
+	near_partner_s[b] = 0.0
+	afk_s[b] = 0.0
+	left.erase(b)
+
+
 ## Call every server tick.
 func tick(dt: float) -> void:
 	_time += dt

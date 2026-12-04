@@ -17,6 +17,7 @@ var _hidden := 0
 var _results := {}
 var _done := false
 var _t0 := 0
+var _late := 0.0
 
 
 func _ready() -> void:
@@ -25,6 +26,10 @@ func _ready() -> void:
 	_t0 = Time.get_ticks_msec()
 	_name = str(args.get("name", "Bot"))
 	NetService.player_name = _name
+	NetService.match_ticket = str(args.get("ticket", ""))   # line-up tests: "<user>.x" (no city to check it)
+	_late = float(args.get("late", 0))
+	if _late > 0.0:
+		await get_tree().create_timer(_late).timeout   # arrives after the start: takes the seat kept for them
 	_client = SiegeClientMatch.new()
 	_client.with_environment = false
 	_client.with_nav = true
@@ -62,7 +67,7 @@ func _on_joined() -> void:
 			_brain.leader = b             # tag along with a crew mate
 			break
 	_client.input_source = func() -> InputCommand: return _brain.think(1.0 / 30.0)
-	print("SIEGE NET CLIENT %s joined seat %d of %d bodies, team %d, %d props, %d crews" % [_name, _client.seat,
+	print("SIEGE NET CLIENT %s joined%s seat %d of %d bodies, team %d, %d props, %d crews" % [_name, " late" if _late > 0.0 else "", _client.seat,
 		_client.bodies.size(), _client.me.team, _client.siege.props.size(), _client.siege.attack_crews.size()])
 
 
@@ -71,7 +76,7 @@ func _finish() -> void:
 		return
 	_done = true
 	var played := (Time.get_ticks_msec() - _t0) / 1000.0
-	var expected := (played - 12.0) * 30.0 * 0.6
+	var expected := (played - 12.0 - _late) * 30.0 * 0.6
 	var leaks: Array = []
 	if _client.joined_ok:
 		for b in _client.siege.actions:   # nobody else's action bar ever reaches this phone

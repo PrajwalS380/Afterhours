@@ -126,6 +126,16 @@ func add_brain(b: PlayerBody) -> BotBrain:
 	return brain_of[b] if brain_of.has(b) else _brain(b, 0.5)
 
 
+## Its player arrived: the bot lets go of the seat.
+func remove_brain(b: PlayerBody) -> void:
+	var brain: BotBrain = brain_of.get(b)
+	if brain == null:
+		return
+	brain_of.erase(b)
+	brains.erase(brain)
+	brain.queue_free()
+
+
 func teams() -> Array:
 	return bodies.map(func(b: PlayerBody) -> int: return b.team)
 

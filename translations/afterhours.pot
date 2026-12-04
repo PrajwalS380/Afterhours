@@ -1079,6 +1079,10 @@ msgstr ""
 msgid "Connecting to LAST CALL…"
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Connecting to the Fort…"
+msgstr ""
+
 #: game/ui/social/contracts_screen.gd game/ui/social/heist_plan_screen.gd game/ui/social/police_screen.gd
 msgid "Connecting to the city…"
 msgstr ""
@@ -1525,6 +1529,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Finding the Night Market…"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Finding the siege server… %d s"
 msgstr ""
 
 #: game/scenes/intro/intro.gd
@@ -2005,6 +2013,10 @@ msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
 msgid "Join the playtest"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Join the siege now"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -2631,7 +2643,7 @@ msgstr ""
 msgid "No cards right now."
 msgstr ""
 
-#: game/ui/social/heist_plan_screen.gd game/ui/social/police_screen.gd
+#: game/ui/social/heist_plan_screen.gd game/ui/social/police_screen.gd game/ui/social/siege_planning_screen.gd
 msgid "No city server is free right now. Try again in a minute."
 msgstr ""
 

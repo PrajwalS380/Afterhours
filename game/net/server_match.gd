@@ -35,6 +35,10 @@ var siege_result_sink: Callable      ## (payload) → posts siege_result to the 
 var siege_checkpoint_sink: Callable  ## (payload) → posts siege_checkpoint (a crash resumes from it next week)
 var _siege_crew_ids: Array = []      ## attacking crew i's city crew id ("" in practice)
 var _siege_cp_timer := 0.0
+var _siege_seat_of_key := {}         ## line-up key (user id, "#i" in practice) → seat
+var _siege_bots_ok := true           ## empty defender seats may be bots (AC8)
+var siege_who: Callable              ## (tickets) → [user id or ""], checked by the city; unset (tests) = the ticket's own id
+var _siege_uid := {}                 ## peer → checked user id
 var _heist_intel := {}
 var clue_drops: Array = []           ## Clue Hunt: [{clueId, kind, spawnTag}] from mystery_clue_drops; empty = stand-ins
 var game                            ## LastCallMatch, or JobMatch when mode == "job" (DR-016)
@@ -114,6 +118,11 @@ func _on_peer_joined(peer: int) -> void:
 		hub_node().join(peer)   # HUB-003: the Night Market hub, not a match
 		return
 	var player_name := str(NetService.peer_hello.get(peer, {}).get("name", "Player"))
+	if mode == "siege" and siege_who.is_valid() and not _siege_uid.has(peer):
+		_siege_check(peer)   # comes back here once the city has checked the ticket
+		return
+	if started and mode == "siege" and _siege_late(peer):
+		return
 	if started:
 		for seat in _orphaned:
 			if _names.get(seat, "") == player_name:
@@ -535,6 +544,7 @@ func _on_peer_left(peer: int) -> void:
 		if hub:
 			hub.leave(peer)
 		return
+	_siege_uid.erase(peer)
 	if not _seat_of.has(peer):
 		_lobby.erase(peer)
 		return
@@ -550,6 +560,10 @@ func _on_peer_left(peer: int) -> void:
 
 func _hand_to_bot(seat: int) -> void:
 	var body: PlayerBody = game.bodies[seat]
+	if mode == "siege":
+		report.on_left(body)
+		_siege_seat_empty(seat)
+		return
 	if body.is_out():
 		return
 	if mode == "contract":
@@ -563,13 +577,6 @@ func _hand_to_bot(seat: int) -> void:
 		(game.rules as LastRunRules).abandon()
 		return
 	report.on_left(body)   # B-18: quit in play, not back within the reconnect window
-	if mode == "siege":
-		# AC8: only the defenders' empty seats are ever bots, and only when the holder allowed it (or nobody holds the
-		# Fort). A dropped attacker's body stays where it is.
-		if game.rules.is_defender(body) and (siege_info.is_empty() or siege_info.get("bots", false) == true or (siege_info.get("defend", []) as Array).is_empty()):
-			game.add_brain(body)
-			print("SERVER siege seat %d handed to a defender bot" % seat)
-		return
 	if mode == "heist":
 		game._add_brain(body, 0.6)   # a crew bot carries on with the plan
 		print("SERVER heist seat %d handed to a bot" % seat)
@@ -937,122 +944,172 @@ static func last_run_state(g: LastRunMatch) -> Dictionary:
 const SIEGE_CHECKPOINT_EVERY := 30.0
 
 
-## Where each person in the lobby plays, from the city's line-up (users = each lobby peer's user id, "" unknown).
-## Returns {defend: [lobby i], crews: [[lobby i]], crew_ids, crew_names, def_bots, refused: [lobby i], items}.
-## Practice (no line-up): everyone in one attacking crew with 2 bot mates, a bot crew of 4 and 8 bot defenders.
+## Who plays where in the siege (D-1110). Every member of this week's line-up gets a seat, whether they are here yet
+## or not (a latecomer takes theirs when they arrive; at most 60, AC2). users = each lobby peer's user id.
+## Returns {defend: [key], crews: [[key]], crew_ids, crew_names, crew_bots: [n], guards: n, bots_ok, refused: [lobby i],
+## items}; a key is a user id, or "#i" for lobby peer i in practice. Practice (no line-up): everyone here in one
+## attacking crew with 2 bot mates, a bot crew of 4 and 8 bot defenders.
 static func siege_seats(users: Array, info: Dictionary) -> Dictionary:
 	if info.is_empty() or not info.get("attack") is Array:
-		var all := range(users.size())
-		return {"defend": [], "crews": [all, []], "crew_ids": ["", ""], "crew_names": ["Your crew", ""], "def_bots": 8,
-			"crew_bots": [2, 4], "refused": [], "items": {}}
+		var here := []
+		for i in mini(users.size(), SiegeConfig.MAX_PLAYERS - 14):
+			here.append("#%d" % i)
+		return {"defend": [], "crews": [here, []], "crew_ids": ["", ""], "crew_names": ["Your crew", ""], "crew_bots": [2, 4],
+			"guards": 8, "bots_ok": true, "refused": range(here.size(), users.size()), "items": {}}
 	var defend: Array = info.get("defend", []) if info.get("defend") is Array else []
 	var attack: Array = info.attack
-	var out := {"defend": [], "crews": [], "crew_ids": [], "crew_names": [], "crew_bots": [], "refused": [], "items": {}}
-	var crew_of := {}
-	for c in attack.size():
-		for m in (attack[c] as Dictionary).get("members", []):
-			crew_of[str(m)] = c
-	var defender := {}
-	var roster := 0
-	for d in defend:
-		for m in (d as Dictionary).get("members", []):
-			defender[str(m)] = true
-			roster += 1
-	var by_crew := {}
-	var seats := 0
-	for i in users.size():
-		var u := str(users[i])
-		if seats >= SiegeConfig.MAX_PLAYERS:
-			out.refused.append(i)
-		elif defender.has(u):
-			out.defend.append(i)
-			seats += 1
-		elif crew_of.has(u):
-			if not by_crew.has(crew_of[u]):
-				by_crew[crew_of[u]] = []
-			by_crew[crew_of[u]].append(i)
-			seats += 1
-		else:
-			out.refused.append(i)   # not in this week's line-up
-	var attack_n := 0
+	var out := {"defend": [], "crews": [], "crew_ids": [], "crew_names": [], "crew_bots": [], "refused": [], "items": {},
+		"guards": 0, "bots_ok": defend.is_empty() or info.get("bots", false) == true}
+	var taken := {}
+	var room := SiegeConfig.MAX_PLAYERS
 	var def_order := {}
-	for c in attack.size():
-		if not by_crew.has(c):
-			continue   # nobody from that crew came
-		out.crews.append(by_crew[c])
-		out.crew_ids.append(str(attack[c].get("crew", "")))
-		out.crew_names.append(str(attack[c].get("name", "")))
-		out.crew_bots.append(0)
-		attack_n += (by_crew[c] as Array).size()
-	var orders := []
-	for c in attack.size():
-		if by_crew.has(c):
-			orders.append(attack[c].get("order", {}) if attack[c].get("order") is Dictionary else {})
 	for d in defend:
+		if not d is Dictionary:
+			continue
+		for m in d.get("members", []):
+			if room > 0 and not taken.has(str(m)):
+				taken[str(m)] = true
+				out.defend.append(str(m))
+				room -= 1
 		var o: Dictionary = d.get("order", {}) if d.get("order") is Dictionary else {}
 		for k in o:
 			if SiegeConfig.ITEMS.has(k):
 				def_order[k] = mini(int(def_order.get(k, 0)) + int(o[k]), int(SiegeConfig.ITEMS[k].cap))
+	var orders := []
+	for c in mini(attack.size(), SiegeConfig.MAX_ATTACK_CREWS):
+		var a = attack[c]
+		if not a is Dictionary:
+			continue
+		var crew := []
+		for m in a.get("members", []):
+			if room > 0 and not taken.has(str(m)):
+				taken[str(m)] = true
+				crew.append(str(m))
+				room -= 1
+		if crew.is_empty():
+			continue
+		out.crews.append(crew)
+		out.crew_ids.append(str(a.get("crew", "")))
+		out.crew_names.append(str(a.get("name", "")).left(32))
+		out.crew_bots.append(0)   # attacking crews never get bots (AC8)
+		orders.append(a.get("order", {}) if a.get("order") is Dictionary else {})
 	out.items = {"defend": def_order, "attack": orders}
 	if defend.is_empty():
-		out.def_bots = clampi(attack_n / 2, 4, 20)           # nobody holds the Fort yet: the Fort's own guards
-	elif info.get("bots", false) == true:
-		out.def_bots = mini(maxi(0, roster - out.defend.size()), SiegeConfig.MAX_PLAYERS - seats)   # AC8: empty seats
-	else:
-		out.def_bots = 0
+		var n := 0
+		for c in out.crews:
+			n += (c as Array).size()
+		out.guards = mini(clampi(n / 2, 4, 20), room)   # nobody holds the Fort yet: the Fort's own guards
+	for i in users.size():
+		if not taken.has(str(users[i])) or str(users[i]) == "":
+			out.refused.append(i)   # not in this week's line-up
 	return out
+
+
+## A body that nobody plays right now: a bot when it is a defender's seat and bots are allowed (AC8), else it is
+## taken out of play until its player comes (or comes back).
+func _siege_seat_empty(seat: int) -> void:
+	var body: PlayerBody = game.bodies[seat]
+	var r: SiegeRules = game.rules
+	if r.is_defender(body) and _siege_bots_ok:
+		game.add_brain(body)
+		print("SERVER siege seat %d played by a defender bot" % seat)
+	else:
+		r.park(body)
+
+
+## Who this peer really is, from the city (a ticket names its user and is signed for this siege's token).
+func _siege_check(peer: int) -> void:
+	_siege_uid[peer] = ""
+	var users: Array = await siege_who.call([str(NetService.peer_hello.get(peer, {}).get("ticket", ""))])
+	if not NetService.peer_hello.has(peer):
+		_siege_uid.erase(peer)
+		return   # gone meanwhile
+	_siege_uid[peer] = str(users[0]) if users.size() == 1 else ""
+	_on_peer_joined(peer)
+
+
+func _siege_key(peer: int) -> String:
+	if siege_who.is_valid():
+		return str(_siege_uid.get(peer, ""))
+	return str(NetService.peer_hello.get(peer, {}).get("ticket", "")).get_slice(".", 0)
+
+
+## A line-up member arriving after the start (or back after the reconnect window) takes their own seat.
+func _siege_late(peer: int) -> bool:
+	var key := _siege_key(peer)
+	if key == "" or not _siege_seat_of_key.has(key):
+		return false
+	var seat: int = _siege_seat_of_key[key]
+	if _peer_of.has(seat):
+		return false   # already played from another phone
+	_orphaned.erase(seat)
+	var body: PlayerBody = game.bodies[seat]
+	game.remove_brain(body)
+	var player_name := str(NetService.peer_hello.get(peer, {}).get("name", "Player %d" % (seat + 1)))
+	body.display_name = player_name
+	_names[seat] = player_name
+	_attach(peer, seat)
+	(game.rules as SiegeRules).arrive(body)
+	report.add_late(body, str(NetService.peer_hello.get(peer, {}).get("ticket", "")))
+	_send_join(peer)
+	print("SERVER siege: %s took seat %d" % [player_name, seat])
+	return true
 
 
 func _start_siege() -> void:
 	started = true
-	var users := _lobby.map(func(p: int) -> String: return str(NetService.peer_hello.get(p, {}).get("ticket", "")).get_slice(".", 0))
+	var users := _lobby.map(func(p: int) -> String: return _siege_key(p))
 	var plan := siege_seats(users, siege_info)
-	var n_def: int = (plan.defend as Array).size() + int(plan.def_bots)
-	var sizes := []
-	for c in (plan.crews as Array).size():
-		sizes.append((plan.crews[c] as Array).size() + int(plan.crew_bots[c]))
-	var keep := []   # drop empty crews (practice: an all-bot crew still plays)
-	for c in sizes.size():
-		if sizes[c] > 0:
-			keep.append(c)
-	var seat_of_lobby := {}
+	_siege_bots_ok = plan.bots_ok == true
+	var practice := siege_info.is_empty()
+	var key_of := {}   # lobby i → key
+	for i in _lobby.size():
+		key_of[i] = "#%d" % i if practice else str(users[i])
+	var n_def: int = (plan.defend as Array).size() + int(plan.guards)
+	_siege_seat_of_key = {}
 	var people: Array[int] = []
 	for k in (plan.defend as Array).size():
-		seat_of_lobby[plan.defend[k]] = k
+		_siege_seat_of_key[plan.defend[k]] = k
+		people.append(k)
 	var off := n_def
 	var names: Array[String] = []
-	var real_sizes := []
+	var sizes := []
 	_siege_crew_ids = []
-	for c in keep:
+	for c in (plan.crews as Array).size():
+		var size := (plan.crews[c] as Array).size() + int(plan.crew_bots[c])
+		if size == 0:
+			continue
 		for k in (plan.crews[c] as Array).size():
-			seat_of_lobby[plan.crews[c][k]] = off + k
-		off += int(sizes[c])
-		real_sizes.append(sizes[c])
-		names.append(str(plan.crew_names[c]) if str(plan.crew_names[c]) != "" else SiegeMatch.CREW_NAMES[c % SiegeMatch.CREW_NAMES.size()])
+			_siege_seat_of_key[plan.crews[c][k]] = off + k
+			people.append(off + k)
+		off += size
+		sizes.append(size)
+		names.append(str(plan.crew_names[c]) if str(plan.crew_names[c]) != "" else SiegeMatch.CREW_NAMES[sizes.size() - 1])
 		_siege_crew_ids.append(plan.crew_ids[c])
-	for i in seat_of_lobby:
-		people.append(seat_of_lobby[i])
 	game = SiegeMatch.new()
 	game.with_environment = false
 	game.people = people
 	add_child(game)
 	var items: Dictionary = plan.items
-	if siege_info.is_empty():
+	if practice:
 		items = {"defend": SiegePlanningScreen.BOT_DEFEND, "attack": [SiegePlanningScreen.BOT_ATTACK, SiegePlanningScreen.BOT_ATTACK]}
-	game.setup(match_seed, n_def, real_sizes, items, names)
+	game.setup(match_seed, n_def, sizes, items, names)
+	var rules: SiegeRules = game.rules
 	if match_seconds > 0.0:   # CI: short phases
 		var st := []
-		for sdef in game.rules.stages:
+		for sdef in rules.stages:
 			var d: Dictionary = sdef.duplicate()
 			d.max_s = match_seconds / 3.0
 			st.append(d)
-		game.rules.stages = st
+		rules.stages = st
 	if siege_info.get("resume") is Dictionary:
-		game.rules.restore(siege_info.resume)   # the server went down last week: carry on from the saved phase
+		rules.restore(siege_info.resume)   # the server went down last week: carry on from the saved phase
 	_rewind_bullets()
 	var humans := {}
-	for i in seat_of_lobby:
-		var seat: int = seat_of_lobby[i]
+	for i in _lobby.size():
+		if not _siege_seat_of_key.has(key_of[i]):
+			continue
+		var seat: int = _siege_seat_of_key[key_of[i]]
 		var player_name := str(NetService.peer_hello.get(_lobby[i], {}).get("name", "Player %d" % (seat + 1)))
 		humans[seat] = player_name
 		_names[seat] = player_name
@@ -1061,25 +1118,27 @@ func _start_siege() -> void:
 		_attach(_lobby[i], seat)
 		var look := str(NetService.peer_hello.get(_lobby[i], {}).get("avatar", ""))
 		b.avatar_code = AvatarRecipe.from_code(look).to_code() if look != "" else ""
+	for seat in people:
+		if not humans.has(seat):
+			_siege_seat_empty(seat)   # not here yet
 	for seat in game.bodies.size():
 		var b: PlayerBody = game.bodies[seat]
 		b.shot_fired.connect(func(r: Dictionary) -> void:
 			_shots.append({"seat": seat, "pos": r.position, "zone": r.zone, "damage": r.damage, "killed": r.killed}))
 		b.threw.connect(func(kind: String, pos: Vector3, vel: Vector3) -> void:
 			NetService.send_event(0, {"type": "throw", "kind": kind, "pos": pos, "vel": vel}))
-	var rules: SiegeRules = game.rules
 	rules.announced.connect(func(text: String, kind: String) -> void:
 		NetService.send_event(0, {"type": "announce", "text": text, "kind": kind}))
 	rules.exploded.connect(func(at: Vector3) -> void: NetService.send_event(0, {"type": "siege_boom", "pos": at}))
 	rules.match_ended.connect(_on_match_ended)
 	_setup_report(humans)
-	for i in seat_of_lobby:
-		_send_join(_lobby[i])
+	for seat in humans:
+		_send_join(_peer_of[seat])
 	for i in plan.refused:
 		NetService.send_event(_lobby[i], {"type": "full", "text": "You're not in this week's siege line-up."})
 	_lobby.clear()
-	print("SERVER siege %d started: %d bodies, %d people, %d defenders, crews %s, %s" % [match_seed, game.bodies.size(),
-		humans.size(), n_def, real_sizes, "practice" if siege_info.is_empty() else "city"])
+	print("SERVER siege %d started: %d bodies, %d people here, %d seats kept, %d defenders, crews %s, %s" % [match_seed,
+		game.bodies.size(), humans.size(), people.size() - humans.size(), n_def, sizes, "practice" if practice else "city"])
 
 
 func _send_siege_join(peer: int) -> void:

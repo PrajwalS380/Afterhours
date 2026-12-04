@@ -12,6 +12,7 @@ extends Control
 signal closed
 
 const SiegeScene := preload("res://game/modes/siege/siege_scene.gd")
+const DevConnect := preload("res://game/core/dev_connect.gd")
 ## The practice budget per side (in-game money; the weekly siege spends the crew bank instead).
 const BUDGET := {"defend": 40000, "attack": 15000}
 const ITEM_NAMES := {"barricade": "Sandbag barricade", "gate_plate": "Gate plate", "mounted_light": "Mounted light",
@@ -33,6 +34,11 @@ var _body: VBoxContainer
 ## Opens the siege scene; tests replace it.
 var start_scene := func() -> void:
 	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred("res://game/modes/siege/siege.tscn")
+## Connects to the booked siege server ({host, port, token, cert, ticket, mode}); "" when connected. Tests replace it.
+var join_match := func(info: Dictionary) -> String:
+	return await DevConnect.join(info)
+var play_wait_s := 30.0
+const POLL_S := 2.0
 
 
 func _ready() -> void:
@@ -182,6 +188,8 @@ func _week_card() -> PanelContainer:
 	if holder is Dictionary and holder.get("mine", false) and my.get("leader", false) and state in ["signup", "prep"]:
 		var bots_on := bool(week.get("bots", false))
 		add.call("Bots", ("✓ " if bots_on else "") + UiKit.t("Fill empty seats with bots"), func() -> void: set_bots(not bots_on))
+	if state == "live" and str(my.get("side", "")) != "":
+		add.call("JoinSiege", UiKit.t("Join the siege now"), join_siege)
 	if my.get("officer", false) and state == "prep" and str(my.get("side", "")) != "":
 		add.call("PlaceOrder", UiKit.t("Pay for this shopping list (crew bank)"), place_order)
 		col.add_child(UiKit.label(UiKit.t("Ordered: %d · crew bank: %d") % [int(my.get("cost", 0)), int(my.get("bank", 0))], 17, UiKit.MUTED))
@@ -189,6 +197,42 @@ func _week_card() -> PanelContainer:
 	msg.name = "WeekMessage"
 	col.add_child(msg)
 	return card
+
+
+## This week's siege is on: get the siege server (the first of the line-up books it) and go in. Busy servers: waits
+## up to `play_wait_s`, then says so.
+func join_siege() -> void:
+	var since := Time.get_ticks_msec()
+	while is_inside_tree():
+		var r: Dictionary = await api.siege_play(world_id)
+		if not r.ok:
+			_week_msg = str(r.get("error", UiKit.t("The city can't be reached.")))
+			break
+		var info: Dictionary = r.data.get("match", {}) if r.data is Dictionary and r.data.get("match") is Dictionary else {}
+		if not info.is_empty():
+			_set_week_msg(UiKit.t("Connecting to the Fort…"))
+			var problem: String = await join_match.call(info)
+			if problem != "":
+				_week_msg = problem
+				break
+			SiegeScene.online_next = true
+			LiveOps.track("siege_open", {"online": true, "side": str((week.get("my", {}) as Dictionary).get("side", ""))})
+			start_scene.call()
+			return
+		if not r.data.get("queued", false) or (Time.get_ticks_msec() - since) / 1000.0 >= play_wait_s:
+			_week_msg = UiKit.t("No city server is free right now. Try again in a minute.")
+			break
+		_set_week_msg(UiKit.t("Finding the siege server… %d s") % int((Time.get_ticks_msec() - since) / 1000.0))
+		await get_tree().create_timer(POLL_S).timeout
+	if is_inside_tree():
+		await refresh_week()
+
+
+func _set_week_msg(text: String) -> void:
+	_week_msg = text
+	var l := find_child("WeekMessage", true, false) as Label
+	if l:
+		l.text = text
 
 
 func week_action(action: String) -> void:
