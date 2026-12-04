@@ -934,6 +934,8 @@ func _start_heist() -> void:
 		NetService.send_event(0, {"type": "announce", "text": text, "kind": kind}))
 	rules.match_ended.connect(_on_match_ended)
 	_setup_report(humans)
+	if not practice:
+		apply_hacker_ranks(rules, report.tickets, heist_info.get("hackers", {}))
 	for i in humans:
 		_send_join(_lobby[i])
 	for extra in _lobby.slice(humans.size()):
@@ -955,6 +957,16 @@ func _send_heist_join(peer: int) -> void:
 		"entry": game.building.getaway_entry, "police_after": game.rules.police_after, "intel": _heist_intel,
 		"smart_ok": game.rules.smart_ok}, true)
 	NetService.send_event(peer, ev)
+
+
+## DR-057 AC6 (D-1103): the city's hacker ranks ({user id: rank}) onto the crew's bodies by their match tickets
+## (a ticket starts with its user id). Turns the rank gate on; anyone missing counts as rank 1.
+static func apply_hacker_ranks(r: HeistRules, tickets: Dictionary, ranks) -> void:
+	r.hack_gate = true
+	var by_user: Dictionary = ranks if ranks is Dictionary else {}
+	for b in tickets:
+		var user := str(tickets[b]).get_slice(".", 0)
+		r.hack_rank[b] = clampi(int(by_user.get(user, 1)), 1, 5)
 
 
 ## A hacker's deck talking to the panel (DR-057, D-1102): start / move / hint / stop. Up to HACK_BURST a second per

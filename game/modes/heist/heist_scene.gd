@@ -226,7 +226,8 @@ func _process(dt: float) -> void:
 	seen_bar.visible = not rules.alarm and rules.running
 	seen_bar.value = rules.spotted
 	hint.text = hint_line(rules, player) if rules.running else ""
-	hack_button.visible = deck == null and rules.running and not rules.hack_target(player).is_empty()
+	var hk := rules.hack_target(player) if rules.running and deck == null else {}
+	hack_button.visible = not hk.is_empty() and not hk.has("need_rank")
 	if deck and not online:
 		_show_hack_view(rules.hack_view(player))
 	_banner_t -= dt
@@ -392,7 +393,10 @@ static func hint_line(r: HeistRules, me: PlayerBody) -> String:
 	if t.is_empty() or t.get("insider", false):
 		return ""
 	var line := UiKit.t("Hold USE: %s") % str(t.text)
-	if not r.hack_target(me).is_empty():
+	var hk := r.hack_target(me)
+	if hk.has("need_rank"):
+		line += " · " + UiKit.t("this panel needs hacker rank %d") % int(hk.need_rank)
+	elif not hk.is_empty():
 		line += " · " + UiKit.t("or tap HACK (quiet)")
 	return line
 

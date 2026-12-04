@@ -148,3 +148,25 @@ func test_the_phone_client_passes_views_and_hints_to_the_deck() -> void:
 	if c.throwables and c.throwables.get_parent() == null:
 		c.throwables.free()   # only added on join
 	c.free()
+
+
+func test_rank_gate_on_city_heists_and_gear_from_rank() -> void:
+	assert_eq(HeistRules.rank_needed(0), 1)
+	assert_eq(HeistRules.rank_needed(3), 3)
+	assert_eq(HeistRules.gear_for_rank(1), {"deck": false, "decoder": false})
+	assert_eq(HeistRules.gear_for_rank(3), {"deck": true, "decoder": true})
+	var s := _setup()
+	var r: HeistRules = s.r
+	var me: PlayerBody = s.me
+	r.layout.security = 5   # puzzle level 3
+	ServerMatch.apply_hacker_ranks(r, {me: "user-1.sig"}, {"user-1": 2})
+	assert_eq(r.hack_rank[me], 2)
+	assert_eq(r.hack_target(me).get("need_rank"), 3)
+	assert_eq(r.start_hack(me), "", "a Regular can't hack a level-3 vault")
+	assert_true(HeistSceneScript.hint_line(r, me).contains("rank 3"))
+	ServerMatch.apply_hacker_ranks(r, {me: "user-1.sig"}, {"user-1": 3})
+	assert_eq(r.start_hack(me), "vault")
+	assert_eq((r.hacks.vault as HackSession).hints_left, 1, "a Pro's decoder")
+	ServerMatch.apply_hacker_ranks(r, {me: "user-1.sig"}, "junk")
+	assert_eq(r.hack_rank[me], 1, "nothing from the city: rank 1")
+	_done(s)

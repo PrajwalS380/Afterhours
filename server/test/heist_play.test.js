@@ -235,6 +235,8 @@ test("DR-057: every door panel a crew member hacked gives them hacker XP, once p
   const charOf = (id) => plain(nk.storageRead([{ collection: "world_chars", key: "kalapur", userId: id }])[0].value);
   const xp = (id) => Number((((charOf(id).lives || {}).xp) || {}).hacker || 0);
   const m = play(A, "museum").match;
+  const ranks = srv("heist_server", { token: m.token }).hackers;
+  assert.deepStrictEqual(ranks, { [A]: 1, [B]: 1, [C]: 1 }, "AC6: the crew's hacker ranks go to the game server, nobody else's");
   const a0 = xp(A), b0 = xp(B);
   const hk = (by) => ({ type: "heist_hack", by, panel: "vault", security: 1, seconds: 31 });
   const rep = { match_id: "hs-" + m.token.substring(0, 8), token: m.token, mode: "heist", duration_s: 600,

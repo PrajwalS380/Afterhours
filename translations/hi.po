@@ -3812,6 +3812,9 @@ msgstr ""
 msgid "the uniform locker or a bribed worker"
 msgstr ""
 
+msgid "this panel needs hacker rank %d"
+msgstr ""
+
 msgid "tonight is a scouting night"
 msgstr ""
 

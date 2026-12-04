@@ -53,6 +53,9 @@ var _told := {}                       ## one-time hints already given
 var hacks := {}                       ## door id → HackSession (kept by the panel, not the hacker)
 var hacker_at := {}                   ## door id → the body working that panel now
 var hack_gear := {}                   ## body → {deck, decoder} (from the hacker's kit)
+## DR-057 AC6 (D-1103): on a city heist the hacker's life rank gates harder panels; practice has no gate.
+var hack_gate := false
+var hack_rank := {}                   ## body → hacker rank 1–5 (from the city's heist_server reply)
 var hacks_done: Array = []            ## [{by: body, panel, security, seconds}] (hacker XP from the city, D-1102)
 
 
@@ -300,7 +303,18 @@ func hack_security() -> int:
 	return clampi(int(round(layout.security * 0.6)), 0, 3) if layout else 0
 
 
-## The panel b could hack from where it stands: {id, panel} or {} (a locked door without its card).
+## The hacker rank a panel level needs (D-1103): levels 0–1 anyone, 2 a Regular (rank 2), 3 a Pro (rank 3).
+static func rank_needed(level: int) -> int:
+	return maxi(1, level)
+
+
+## The gear a hacker rank unlocks (the hacker life's ranks: rank 2 the deck, rank 3 a decoder). Nothing is sold.
+static func gear_for_rank(rank: int) -> Dictionary:
+	return {"deck": rank >= 2, "decoder": rank >= 3}
+
+
+## The panel b could hack from where it stands: {id, panel, need_rank?} or {} (a locked door without its card).
+## `need_rank` is set when b's rank is too low on a gated heist (the HUD says so; start_hack refuses).
 func hack_target(b: PlayerBody) -> Dictionary:
 	if not running or scouting or not b.is_alive() or b.is_downed():
 		return {}
@@ -311,14 +325,17 @@ func hack_target(b: PlayerBody) -> Dictionary:
 			continue
 		if (id == "vault" and keys.vault) or (id == "staff" and keys.staff):
 			return {}   # the card is quicker
-		return {"id": id, "panel": "vault" if id == "vault" else "keycard"}
+		var t := {"id": id, "panel": "vault" if id == "vault" else "keycard"}
+		if hack_gate and int(hack_rank.get(b, 1)) < rank_needed(hack_security()):
+			t["need_rank"] = rank_needed(hack_security())
+		return t
 	return {}
 
 
 ## b plugs into the panel in front of it. Returns the door id, or "" (no panel, or someone else is on it).
 func start_hack(b: PlayerBody) -> String:
 	var t := hack_target(b)
-	if t.is_empty():
+	if t.is_empty() or t.has("need_rank"):
 		return ""
 	var id: String = t.id
 	var other: PlayerBody = hacker_at.get(id)
@@ -326,7 +343,7 @@ func start_hack(b: PlayerBody) -> String:
 		return ""
 	if not hacks.has(id):
 		var s := HackSession.new()
-		s.setup(t.panel, hack_security(), hash([layout.seed_value, id]), hack_gear.get(b, {}))
+		s.setup(t.panel, hack_security(), hash([layout.seed_value, id]), hack_gear.get(b, gear_for_rank(int(hack_rank.get(b, 1)))))
 		hacks[id] = s
 	hacker_at[id] = b
 	return id

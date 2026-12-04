@@ -551,7 +551,7 @@ function rpcHeistServer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   }
   const scout = heistScoutIntel(nk, String(b.world), String(b.crew), String(b.target), h);   // D-1092: plan, alert, intel
   return JSON.stringify({ layout: h, target: String(b.target), mode: String(b.mode), world: String(b.world), plan: scout.plan,
-    alert: scout.alert, intel: scout.intel });
+    alert: scout.alert, intel: scout.intel, hackers: heistHackerRanks(nk, String(b.world), String(b.crew)) });
 }
 
 // The game server's signed match_result for a heist settles it (the phones never report their own result).
@@ -577,6 +577,24 @@ function heistOnResult(nk: nkruntime.Nakama, req: { [key: string]: any }): void 
   heistSettle(nk, String(b.world), String(b.target), crew, "hs-" + token.substring(0, 40), String(b.mode), players, hr.success === true,
     String(hr.path || ""));
   heistHackXp(nk, String(b.world), "hs-" + token.substring(0, 40), players, socIsArray(req.events) ? req.events : []);
+}
+
+// DR-057 AC6 (D-1103): the crew members' hacker ranks, for the game server's rank gate on harder panels and the
+// gear the rank unlocks. Only ranks (1-5), by user id; members without a character are left out (they count as 1).
+function heistHackerRanks(nk: nkruntime.Nakama, worldId: string, crewId: string): { [user: string]: number } {
+  const crew = socCrew(nk, crewId);
+  const out: { [user: string]: number } = {};
+  const life = lifeOf(lifeCatalogue(nk), "hacker");
+  if (!crew || !life) {
+    return out;
+  }
+  (crew.members || []).slice(0, 12).forEach(function (m: any) {
+    const ch = m && m.id ? wldChar(nk, String(m.id), worldId) : null;
+    if (ch) {
+      out[String(m.id)] = Number(lifeRank(life, Number(((ch.lives || {}).xp || {}).hacker || 0)).rank);
+    }
+  });
+  return out;
 }
 
 // DR-057 (D-1102): every door panel a crew member hacked earns them the hacker life's "hack" XP, whether or not the

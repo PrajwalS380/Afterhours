@@ -5079,6 +5079,10 @@ msgstr ""
 msgid "the uniform locker or a bribed worker"
 msgstr ""
 
+#: game/modes/heist/heist_scene.gd
+msgid "this panel needs hacker rank %d"
+msgstr ""
+
 #: game/ui/social/heist_plan_screen.gd
 msgid "tonight is a scouting night"
 msgstr ""
