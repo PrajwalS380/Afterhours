@@ -32,6 +32,12 @@ static func run(on_status := Callable(), mode := "last_call") -> String:
 		if on_status.is_valid():
 			on_status.call("%s %d s" % [str(info.get("message", "Finding players…")), int(info.get("waited_s", 0))])
 		await Engine.get_main_loop().create_timer(POLL_WAIT).timeout
+	return await join(info)
+
+
+## Connects to a match the server already handed out (find_match, or a private room's start, MM-007):
+## {host, port, token, cert, ticket, duo, mode, case_id?, group_id?}. Returns "" or a short reason.
+static func join(info: Dictionary) -> String:
 	NetService.match_ticket = str(info.get("ticket", ""))
 	NetService.match_duo = str(info.get("duo", ""))
 	NetService.match_mode = str(info.get("mode", "last_call"))

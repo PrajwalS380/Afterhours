@@ -438,6 +438,41 @@ func party_ready(ready: bool) -> Dictionary:
 	return await _rpc("party_ready", {"ready": ready})
 
 
+# ---------------------------------------------------------------- private rooms (MM-007)
+
+func room_create(bots := true) -> Dictionary:
+	return await _rpc("room_create", {"bots": bots})
+
+
+func room_join(code: String) -> Dictionary:
+	return await _rpc("room_join", {"code": code})
+
+
+func room_get() -> Dictionary:
+	return await _rpc("room_get")
+
+
+func room_leave() -> Dictionary:
+	return await _rpc("room_leave")
+
+
+## {"bots": bool} (owner) and/or {"team": 0..5} (your own seat).
+func room_set(changes: Dictionary) -> Dictionary:
+	return await _rpc("room_set", changes)
+
+
+func room_kick(user_id: String) -> Dictionary:
+	return await _rpc("room_kick", {"user_id": user_id})
+
+
+func room_new_code() -> Dictionary:
+	return await _rpc("room_new_code")
+
+
+func room_start() -> Dictionary:
+	return await _rpc("room_start")
+
+
 ## Both partners tap within 2 minutes → a party. Nothing is sent to the other player.
 func play_again(target: String) -> Dictionary:
 	return await _rpc("play_again", {"target": target})

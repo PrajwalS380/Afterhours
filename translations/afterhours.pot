@@ -7,6 +7,10 @@ msgstr ""
 msgid "   ·   %d clue(s) secured"
 msgstr ""
 
+#: game/ui/social/private_room_screen.gd
+msgid " (you)"
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid " dirty"
 msgstr ""
@@ -61,6 +65,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "%d of %d clues"
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "%d of %d players"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -147,6 +155,10 @@ msgstr ""
 msgid "(The phone stops ringing. Outside, the city is waiting.)"
 msgstr ""
 
+#: game/ui/social/private_room_screen.gd
+msgid "+ Sit here"
+msgstr ""
+
 #: game/ui/social/challenges_screen.gd
 msgid "+%d coins"
 msgstr ""
@@ -177,6 +189,10 @@ msgstr ""
 
 #: game/crew/planning_table.gd
 msgid "A note for the crew (up to 80 letters)"
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "A player without a partner always gets a partner bot. No rank change; half XP (up to 600 a day)."
 msgstr ""
 
 #: game/tutorial/lane_garage.gd
@@ -363,6 +379,10 @@ msgstr ""
 msgid "Before you play"
 msgstr ""
 
+#: game/ui/social/party_screen.gd
+msgid "Bigger group? Make or join a private room with a code"
+msgstr ""
+
 #: game/ui/social/player_card.gd game/ui/social/report_dialog.gd game/ui/social/safety_center.gd
 msgid "Block"
 msgstr ""
@@ -393,6 +413,10 @@ msgstr ""
 
 #: game/ui/social/challenges_screen.gd
 msgid "Bot matches and solo cases stop paying once a cap is reached. Online matches never count."
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "Bot teams: on"
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd
@@ -535,6 +559,10 @@ msgstr ""
 msgid "Clues: you %d · partner %d"
 msgstr ""
 
+#: game/ui/social/private_room_screen.gd
+msgid "Code copied. Send it to your group."
+msgstr ""
+
 #: game/ui/social/challenges_screen.gd
 msgid "Coins from challenges today: %d of %d"
 msgstr ""
@@ -607,7 +635,7 @@ msgstr ""
 msgid "Copied. Send it to one friend."
 msgstr ""
 
-#: game/scenes/boot/boot.gd game/ui/social/invite_code_screen.gd
+#: game/scenes/boot/boot.gd game/ui/social/invite_code_screen.gd game/ui/social/private_room_screen.gd
 msgid "Copy"
 msgstr ""
 
@@ -1079,8 +1107,12 @@ msgstr ""
 msgid "Job done: %s"
 msgstr ""
 
-#: game/ui/social/crew_screen.gd game/ui/social/party_screen.gd
+#: game/ui/social/crew_screen.gd game/ui/social/party_screen.gd game/ui/social/private_room_screen.gd
 msgid "Join"
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "Join a friend's room"
 msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
@@ -1089,6 +1121,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Joined %s"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Joining your room's match…"
 msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
@@ -1153,6 +1189,10 @@ msgstr ""
 
 #: game/ui/social/party_screen.gd
 msgid "Leave party"
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "Leave room"
 msgstr ""
 
 #: game/ui/social/safety_center.gd
@@ -1233,6 +1273,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "Make %s"
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "Make a private room"
 msgstr ""
 
 #: game/ui/social/match_history_screen.gd game/ui/social/profile_screen.gd
@@ -1459,6 +1503,10 @@ msgstr ""
 msgid "Never share your live location or home address in the app or with someone you've just met. AFTERHOURS never asks for it."
 msgstr ""
 
+#: game/ui/social/private_room_screen.gd
+msgid "New code"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr ""
@@ -1607,6 +1655,10 @@ msgstr ""
 msgid "On their map %d s · uploading %d%%"
 msgstr ""
 
+#: game/ui/social/private_room_screen.gd
+msgid "Only people with the code can join. Anyone you've blocked, or who blocked you, can't be in your room."
+msgstr ""
+
 #: game/ui/social/after_match_screen.gd
 msgid "Only real players are shown — bots aren't."
 msgstr ""
@@ -1651,6 +1703,10 @@ msgstr ""
 msgid "Optional — you can change these later"
 msgstr ""
 
+#: game/ui/social/private_room_screen.gd
+msgid "Or make one"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Our reply: "
 msgstr ""
@@ -1677,6 +1733,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "Part ways"
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "Partner bot"
 msgstr ""
 
 #: game/scenes/boot/boot.gd game/ui/social/party_screen.gd
@@ -1767,6 +1827,10 @@ msgstr ""
 msgid "Play LAST CALL vs bots"
 msgstr ""
 
+#: game/ui/social/private_room_screen.gd
+msgid "Play LAST CALL with your own group. Room matches don't change your rank and give less XP."
+msgstr ""
+
 #: game/data/legal_texts.gd
 msgid "Play fair, be 18 or older, and keep one account. We can close accounts that break the rules."
 msgstr ""
@@ -1805,6 +1869,14 @@ msgstr ""
 
 #: game/data/legal_texts.gd game/ui/social/profile_screen.gd
 msgid "Privacy"
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "Private room"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Private room · play with your group using a code"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -1871,7 +1943,7 @@ msgstr ""
 msgid "Reduced motion and flashes"
 msgstr ""
 
-#: game/ui/social/crew_screen.gd game/ui/social/evidence_board_screen.gd
+#: game/ui/social/crew_screen.gd game/ui/social/evidence_board_screen.gd game/ui/social/private_room_screen.gd
 msgid "Remove"
 msgstr ""
 
@@ -1925,6 +1997,18 @@ msgstr ""
 
 #: game/crew/planning_table.gd
 msgid "Roles (tap to add; tap a role in the list to remove it)"
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "Room code"
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "Room codes have 6 letters and numbers."
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "Rules"
 msgstr ""
 
 #: game/scenes/hero_docks/hero_docks.gd
@@ -2111,6 +2195,10 @@ msgstr ""
 msgid "Start a crew"
 msgstr ""
 
+#: game/ui/social/private_room_screen.gd
+msgid "Start match"
+msgstr ""
+
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Start my 30 seconds"
 msgstr ""
@@ -2215,8 +2303,16 @@ msgstr ""
 msgid "Tattoos and piercings are off unless you add them."
 msgstr ""
 
+#: game/ui/social/private_room_screen.gd
+msgid "Team %d"
+msgstr ""
+
 #: game/ui/social/after_match_screen.gd
 msgid "Teammate"
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "Teams · tap a free seat to move"
 msgstr ""
 
 #: game/ui/social/safety_center.gd
@@ -2531,6 +2627,10 @@ msgstr ""
 msgid "Waiting for the match report…"
 msgstr ""
 
+#: game/ui/social/private_room_screen.gd
+msgid "Waiting for the room owner to start…"
+msgstr ""
+
 #: game/ui/social/after_match_screen.gd
 msgid "Waiting for them…"
 msgstr ""
@@ -2711,6 +2811,10 @@ msgstr ""
 msgid "You're in. Welcome!"
 msgstr ""
 
+#: game/ui/social/private_room_screen.gd
+msgid "You're no longer in the room."
+msgstr ""
+
 #: game/ui/social/leaderboard_screen.gd
 msgid "You're not on the board yet (play a match, or check Privacy)."
 msgstr ""
@@ -2857,6 +2961,10 @@ msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
 msgid "about %s"
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "away"
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd

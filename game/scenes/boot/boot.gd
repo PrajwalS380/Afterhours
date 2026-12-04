@@ -523,6 +523,7 @@ func open_party() -> PartyScreen:
 	screen.api = api
 	_show_page(screen)
 	screen.closed.connect(_close_page)
+	screen.private_room.connect(func() -> void: open_private_room())
 	screen.start.connect(func() -> void:
 		_close_page()
 		if _mode == "job":
@@ -720,6 +721,26 @@ func _on_connect_pressed() -> void:
 	_error_label.text = problem
 	_connect_button.disabled = false
 	_connect_button.text = UiKit.t("Reconnect")
+
+
+## Private room (MM-007): when the owner starts, everyone's app joins the room's match.
+func open_private_room() -> PrivateRoomScreen:
+	var screen := PrivateRoomScreen.new()
+	screen.api = api
+	_show_page(screen)
+	screen.closed.connect(_close_page)
+	screen.start.connect(func(info: Dictionary) -> void:
+		_close_page()
+		_error_label.text = UiKit.t("Joining your room's match…")
+		NetService.player_name = _username if _username != "" else "Player-" + BackendService.get_device_id().right(4)
+		var problem: String = await DevConnect.join(info)
+		if not problem.is_empty():
+			_error_label.text = problem
+			return
+		var LastCallScene := load("res://game/modes/last_call/last_call.gd")
+		LastCallScene.online_next = true
+		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
+	return screen
 
 
 ## Online LAST CALL (Step 1.7): sign in, get the game server from Nakama, connect, then open the match.
@@ -959,6 +980,11 @@ func open_door() -> Control:
 	hq.custom_minimum_size = Vector2(0, 80)
 	hq.disabled = _username == ""
 	body.add_child(hq)
+	var pr := UiKit.button("Private room · play with your group using a code", 21, func() -> void: open_private_room())
+	pr.name = "Go_private_room"
+	pr.custom_minimum_size = Vector2(0, 80)
+	pr.disabled = _username == ""
+	body.add_child(pr)
 	for m in MODES:
 		var id: String = m[0]
 		var b := UiKit.button("%s\n%s" % [m[1], m[2]], 20)

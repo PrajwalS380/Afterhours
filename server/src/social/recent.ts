@@ -51,7 +51,8 @@ function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     logger.warn("match_result refused: %s", String((e as any).message || e));
     throw e;
   }
-  if (parsed && socApplyResults(nk, parsed, req.events, matchId, mode, now)) {   // XP, MMR, match history (B-8)
+  const room = roomMatch(nk, String(req.token || ""));   // MM-007: private room → no MMR, limited XP (rooms.ts)
+  if (parsed && socApplyResults(nk, parsed, req.events, matchId, mode, now, room)) {   // XP, MMR, match history (B-8)
     socMetric(nk, now, function (v) { v.matches = Number(v.matches || 0) + 1; });   // reports per 1,000 matches (B-11)
   }
   try {

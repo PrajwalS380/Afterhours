@@ -149,7 +149,9 @@ func build(results: Dictionary, match_id: String, match_token: String, stats_of:
 			players[-1]["placement"] = int(place_of_team.get(p.team, 0))
 		if groups.has(p):
 			players[-1]["group_id"] = groups[p]
-	var out := {"match_id": match_id, "token": match_token, "mode": mode, "teams": LastCallConfig.TEAMS,
+	var rows: Array = results.get("teams", [])
+	var team_count := rows.size() if not rows.is_empty() else LastCallConfig.TEAMS   # fewer in a room without bots (MM-007)
+	var out := {"match_id": match_id, "token": match_token, "mode": mode, "teams": team_count,
 		"duration_s": roundi(float(results.get("time", _time))), "players": players, "events": events}
 	if case_id != "":
 		out["case_id"] = case_id

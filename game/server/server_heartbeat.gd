@@ -84,6 +84,7 @@ func _beat() -> void:
 			var m := str(reply.get("mode", ""))
 			host_match.mode = m if m in ["clue_hunt", "job"] else "last_call"
 			host_match.case_id = str(reply.get("case_id", ""))
+			host_match.fill_bots = reply.get("bots", true) != false   # MM-007: a room can switch bot teams off
 			host_match.clue_drops = []
 			if host_match.mode == "clue_hunt" and host_match.case_id != "":
 				_fetch_clue_drops(host_match.case_id)

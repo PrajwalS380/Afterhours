@@ -6,6 +6,7 @@ extends Control
 
 signal closed
 signal start
+signal private_room                  ## MM-007: "Private room with a code" (more than a duo)
 
 const POLL_S := 2.0
 
@@ -90,6 +91,9 @@ func _render() -> void:
 		row.add_child(UiKit.button("Join", 18, func() -> void: await accept(id)))
 		row.add_child(UiKit.button("No thanks", 18, func() -> void: await decline(id)))
 	if party.is_empty():
+		var pr := UiKit.button("Bigger group? Make or join a private room with a code", 19, func() -> void: private_room.emit())
+		pr.name = "PrivateRoom"
+		_body.add_child(pr)
 		_body.add_child(UiKit.section("Invite someone"))
 		if people.is_empty():
 			_body.add_child(UiKit.label("You can invite your connections and recent teammates. Play a match online to meet people.", 18, UiKit.MUTED))

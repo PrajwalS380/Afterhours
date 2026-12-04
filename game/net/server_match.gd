@@ -21,6 +21,7 @@ var lobby_wait := 20.0
 var match_seed := 0
 var mode := "last_call"              ## "clue_hunt" from the allocator (L-2) or --mode (tests)
 var case_id := ""                    ## Clue Hunt: the case (from the allocator)
+var fill_bots := true                ## false: a private room with bots off (MM-007, from the allocator)
 var clue_drops: Array = []           ## Clue Hunt: [{clueId, kind, spawnTag}] from mystery_clue_drops; empty = stand-ins
 var game                            ## LastCallMatch, or JobMatch when mode == "job" (DR-016)
 var approach := ""                   ## job: "quiet" | "loud"; "" = what the party leader's hello asks for
@@ -128,6 +129,7 @@ func _start() -> void:
 	game.keep_tuning = true
 	game.with_environment = false
 	game.human_seats = humans
+	game.fill_bots = fill_bots
 	game.mode = mode
 	game.clue_drops = clue_drops
 	add_child(game)

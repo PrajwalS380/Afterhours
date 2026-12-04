@@ -278,6 +278,8 @@ function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: Gam
         s.mode = mode;
         s.lobby = lobbyKey;
         s.caseId = "";
+        s.room = false;   // only room_start makes room matches (MM-007)
+        s.bots = true;
         if (mode === "clue_hunt") {
           // One case per match (SYS-M6 hand-off): the same template set as Case Files, picked by the match seed.
           s.caseId = mysCaseForMatch(nk, "m" + s.token.substring(0, 24), MM_CLUE_HUNT_TEMPLATES[s.seed % MM_CLUE_HUNT_TEMPLATES.length]);

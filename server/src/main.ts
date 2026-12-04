@@ -8,6 +8,14 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("dev_game_server", rpcDevGameServer);
   initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
   initializer.registerRpc("find_match", rpcFindMatch);
+  initializer.registerRpc("room_create", rpcRoomCreate);      // MM-007 private rooms (rooms.ts)
+  initializer.registerRpc("room_join", rpcRoomJoin);
+  initializer.registerRpc("room_get", rpcRoomGet);
+  initializer.registerRpc("room_leave", rpcRoomLeave);
+  initializer.registerRpc("room_set", rpcRoomSet);
+  initializer.registerRpc("room_kick", rpcRoomKick);
+  initializer.registerRpc("room_new_code", rpcRoomNewCode);
+  initializer.registerRpc("room_start", rpcRoomStart);
   initializer.registerRpc("mm_cancel", rpcMmCancel);
   initializer.registerRpc("ops_status", rpcOpsStatus);
   // Account gate (ACC-004/005): src/account.ts
@@ -536,6 +544,8 @@ interface GameServer {
   lobby?: string;  // a rematch lobby (CON-003): duos with the same key go to the same match
   _v?: string;     // storage version when read (not stored): lets find_match write only if unchanged   // seats handed out by find_match for the current token (T-38)
   cert?: string;   // the server's DTLS certificate (public); phones accept only this one (T-32)
+  room?: boolean;  // a private room's match (MM-007): only the room's players, no MMR
+  bots?: boolean;  // room matches: false = no bot teams (a lone player still gets a partner bot)
 }
 
 function validCert(c: unknown): string {
@@ -588,11 +598,11 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     // A fresh process (state idle, 0 players) forgets any old assignment.
     if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
       s.token = prev.token; s.seed = prev.seed; s.assigned = prev.assigned; s.humansExpected = prev.humansExpected; s.reserved = prev.reserved;
-      s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby;
+      s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby; s.room = prev.room; s.bots = prev.bots;
     }
     if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
       return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
-        case_id: s.caseId || "" } : {});
+        case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true } : {});
     }
   }
   throw Error("Busy, check in again.");

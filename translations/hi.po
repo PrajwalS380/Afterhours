@@ -8,6 +8,9 @@ msgstr ""
 msgid "   ·   %d clue(s) secured"
 msgstr ""
 
+msgid " (you)"
+msgstr ""
+
 msgid " dirty"
 msgstr ""
 
@@ -48,6 +51,9 @@ msgid "%d min"
 msgstr ""
 
 msgid "%d of %d clues"
+msgstr ""
+
+msgid "%d of %d players"
 msgstr ""
 
 msgid "%d of %d right. Not solved yet."
@@ -113,6 +119,9 @@ msgstr ""
 msgid "(The phone stops ringing. Outside, the city is waiting.)"
 msgstr ""
 
+msgid "+ Sit here"
+msgstr ""
+
 msgid "+%d coins"
 msgstr "+%d कॉइन"
 
@@ -135,6 +144,9 @@ msgid "A member's suggestion"
 msgstr ""
 
 msgid "A note for the crew (up to 80 letters)"
+msgstr ""
+
+msgid "A player without a partner always gets a partner bot. No rank change; half XP (up to 600 a day)."
 msgstr ""
 
 msgid "A whistle. Hide behind the cart!"
@@ -275,6 +287,9 @@ msgstr "मिलने से पहले"
 msgid "Before you play"
 msgstr "खेलने से पहले"
 
+msgid "Bigger group? Make or join a private room with a code"
+msgstr ""
+
 msgid "Block"
 msgstr "ब्लॉक"
 
@@ -297,6 +312,9 @@ msgid "Bot and offline modes"
 msgstr ""
 
 msgid "Bot matches and solo cases stop paying once a cap is reached. Online matches never count."
+msgstr ""
+
+msgid "Bot teams: on"
 msgstr ""
 
 msgid "Bought"
@@ -402,6 +420,9 @@ msgid "Clues you never found"
 msgstr ""
 
 msgid "Clues: you %d · partner %d"
+msgstr ""
+
+msgid "Code copied. Send it to your group."
 msgstr ""
 
 msgid "Coins from challenges today: %d of %d"
@@ -815,11 +836,17 @@ msgstr ""
 msgid "Join"
 msgstr "जुड़ें"
 
+msgid "Join a friend's room"
+msgstr ""
+
 msgid "Join the playtest"
 msgstr "प्लेटेस्ट में जुड़ें"
 
 msgid "Joined %s"
 msgstr "%s को जुड़े"
+
+msgid "Joining your room's match…"
+msgstr ""
 
 msgid "Joining…"
 msgstr "जुड़ रहे हैं…"
@@ -868,6 +895,9 @@ msgstr "मैच छोड़ें"
 
 msgid "Leave party"
 msgstr "पार्टी छोड़ें"
+
+msgid "Leave room"
+msgstr ""
 
 msgid "Leave whenever you feel uncomfortable. You don't owe anyone an explanation."
 msgstr ""
@@ -928,6 +958,9 @@ msgstr ""
 
 msgid "Make %s"
 msgstr "%s बनाएँ"
+
+msgid "Make a private room"
+msgstr ""
 
 msgid "Match history"
 msgstr "मैच इतिहास"
@@ -1097,6 +1130,9 @@ msgstr ""
 msgid "Never share your live location or home address in the app or with someone you've just met. AFTERHOURS never asks for it."
 msgstr "अपनी लाइव लोकेशन या घर का पता ऐप में या किसी नए मिले व्यक्ति के साथ कभी शेयर न करें। AFTERHOURS इसे कभी नहीं माँगता।"
 
+msgid "New code"
+msgstr ""
+
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr "नए हो? 2 मिनट का ट्यूटोरियल चलना, कूदकर पार करना और निशाना लगाना सिखाता है।"
 
@@ -1208,6 +1244,9 @@ msgstr "%s के साथ डेट पर"
 msgid "On their map %d s · uploading %d%%"
 msgstr ""
 
+msgid "Only people with the code can join. Anyone you've blocked, or who blocked you, can't be in your room."
+msgstr ""
+
 msgid "Only real players are shown — bots aren't."
 msgstr "सिर्फ़ असली खिलाड़ी दिखते हैं — बॉट नहीं।"
 
@@ -1241,6 +1280,9 @@ msgstr ""
 msgid "Optional — you can change these later"
 msgstr "वैकल्पिक — इन्हें बाद में बदल सकते हैं"
 
+msgid "Or make one"
+msgstr ""
+
 msgid "Our reply: "
 msgstr "हमारा जवाब: "
 
@@ -1260,6 +1302,9 @@ msgid "PLAY"
 msgstr "खेलें"
 
 msgid "Part ways"
+msgstr ""
+
+msgid "Partner bot"
 msgstr ""
 
 msgid "Party"
@@ -1328,6 +1373,9 @@ msgstr ""
 msgid "Play LAST CALL vs bots"
 msgstr "बॉट्स के ख़िलाफ़ LAST CALL खेलें"
 
+msgid "Play LAST CALL with your own group. Room matches don't change your rank and give less XP."
+msgstr ""
+
 msgid "Play fair, be 18 or older, and keep one account. We can close accounts that break the rules."
 msgstr ""
 
@@ -1357,6 +1405,12 @@ msgstr "बाहर जाने के लिए फिर से बैक �
 
 msgid "Privacy"
 msgstr "प्राइवेसी"
+
+msgid "Private room"
+msgstr ""
+
+msgid "Private room · play with your group using a code"
+msgstr ""
 
 msgid "Propose accusation"
 msgstr ""
@@ -1446,6 +1500,15 @@ msgid "Reviving %s… %d%%"
 msgstr "%s को उठा रहे हैं… %d%%"
 
 msgid "Roles (tap to add; tap a role in the list to remove it)"
+msgstr ""
+
+msgid "Room code"
+msgstr ""
+
+msgid "Room codes have 6 letters and numbers."
+msgstr ""
+
+msgid "Rules"
 msgstr ""
 
 msgid "SAGAR TEA"
@@ -1586,6 +1649,9 @@ msgstr ""
 msgid "Start a crew"
 msgstr "क्रू शुरू करें"
 
+msgid "Start match"
+msgstr ""
+
 msgid "Start my 30 seconds"
 msgstr ""
 
@@ -1664,8 +1730,14 @@ msgstr ""
 msgid "Tattoos and piercings are off unless you add them."
 msgstr ""
 
+msgid "Team %d"
+msgstr ""
+
 msgid "Teammate"
 msgstr "साथी"
+
+msgid "Teams · tap a free seat to move"
+msgstr ""
 
 msgid "Tell a friend where you're going, who you're meeting and when you'll be back."
 msgstr ""
@@ -1901,6 +1973,9 @@ msgstr "खिलाड़ियों का इंतज़ार: %d / %d\n%d
 msgid "Waiting for the match report…"
 msgstr "मैच रिपोर्ट का इंतज़ार…"
 
+msgid "Waiting for the room owner to start…"
+msgstr ""
+
 msgid "Waiting for them…"
 msgstr "उनका इंतज़ार…"
 
@@ -2036,6 +2111,9 @@ msgstr ""
 msgid "You're in. Welcome!"
 msgstr "आप अंदर हैं। स्वागत है!"
 
+msgid "You're no longer in the room."
+msgstr ""
+
 msgid "You're not on the board yet (play a match, or check Privacy)."
 msgstr ""
 
@@ -2145,6 +2223,9 @@ msgid "a member"
 msgstr ""
 
 msgid "about %s"
+msgstr ""
+
+msgid "away"
 msgstr ""
 
 msgid "due %s"

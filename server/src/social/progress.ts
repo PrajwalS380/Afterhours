@@ -228,7 +228,10 @@ function socMmrOf(nk: nkruntime.Nakama, userId: string): { mmr: number; matches:
 
 // Applies a checked report to every human's progress (called from match_result). Safe to repeat.
 function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results: SocResult[] }, rawEvents: any,
-                         matchId: string, mode: string, now: number): boolean {
+                         matchId: string, mode: string, now: number, room?: boolean): boolean {
+  // room (MM-007, D-1068): a private room's match changes no MMR or rank and gives limited XP (roomXp), and no
+  // coins, challenges, event progress or achievements, so rooms with friends can't be used to farm. No leaver
+  // strike either: leaving a friends' room isn't leaving strangers.
   const events = socIsArray(rawEvents) ? rawEvents.slice(0, 500) : [];
   const tuning = socTuning(nk);
   const xpTable = socXpTable(tuning);   // D-127: tunable through remote config
@@ -255,14 +258,20 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
       }
       fresh = true;
       freshIds[r.user_id] = true;
-      const seasonId = socSeasonOnMatch(v, season, xp.total);   // B-25: soft MMR reset at a new season
-      v.xp = Number(v.xp || 0) + xp.total;
-      v.mmr = (v.mmr === undefined ? MMR_START : Number(v.mmr)) + deltas[r.user_id];
-      v.mmrMatches = Number(v.mmrMatches || 0) + 1;
+      const gained = room ? roomXp(v, xp.total, now) : xp.total;
+      const seasonId = room ? "" : socSeasonOnMatch(v, season, xp.total);   // B-25: soft MMR reset at a new season
+      v.xp = Number(v.xp || 0) + gained;
+      if (!room) {
+        v.mmr = (v.mmr === undefined ? MMR_START : Number(v.mmr)) + deltas[r.user_id];
+        v.mmrMatches = Number(v.mmrMatches || 0) + 1;
+      }
       v.matches = Number(v.matches || 0) + 1;
       const entry: { [key: string]: any } = { match_id: matchId, mode: mode, at: now, placement: r.placement, teams: parsed.teams,
         extracted: r.extracted, eliminations: r.eliminations, downs: r.downs, revives: r.revives, cash: r.cash,
-        xp: xp.total, teammates: mates };
+        xp: gained, teammates: mates };
+      if (room) {
+        entry.room = true;                       // MM-007: shown as a private room match
+      }
       if (seasonId !== "") {
         entry.season = seasonId;                 // B-25: season id stamped on the match
       }
@@ -272,6 +281,9 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
   }
   socUpdate(nk, edits);
   for (let i = 0; i < parsed.results.length; i++) {
+    if (freshIds[parsed.results[i].user_id] && room) {
+      continue;   // MM-007: none of the rewards below for room matches
+    }
     if (freshIds[parsed.results[i].user_id]) {
       socMatchCoins(nk, parsed.results[i], matchId, now);   // B-15: free coins, once per match, daily cap
       socLeaverMatch(nk, parsed.results[i], matchId, now);   // B-18: leaver / AFK strike, or a clean match

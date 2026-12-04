@@ -19,6 +19,9 @@ var human_seats := {0: "You"}
 var mode := "last_call"
 ## Keep the live tuning already loaded (game server, sim --tuning); otherwise a match starts on built-in values (D-1057).
 var keep_tuning := false
+## false (a private room with bots off, MM-007): only the teams with a human are spawned. A human without a human
+## partner still gets a partner bot. Humans take the first seats, so seat numbers don't change.
+var fill_bots := true
 ## Clue Hunt: the case's clue drops from Nakama ([{clueId, kind, spawnTag}]); empty = offline stand-ins.
 var clue_drops: Array = []
 
@@ -73,7 +76,7 @@ func _spawn_teams() -> void:
 		insertions[i] = insertions[j]
 		insertions[j] = tmp
 	var n := 0
-	for team in LastCallConfig.TEAMS:
+	for team in team_count():
 		for seat in LastCallConfig.TEAM_SIZE:
 			var index := team * LastCallConfig.TEAM_SIZE + seat
 			var human := human_seats.has(index)
@@ -95,6 +98,16 @@ func _spawn_teams() -> void:
 		var brain := _add_brain(b, 0.55 if partner_of_human else _rng.randf_range(bot_difficulty_min, bot_difficulty_max))
 		if partner_of_human or index % 2 == 1:
 			brain.leader = mate
+
+
+## Teams in this match: all of them, or (bots off) up to the last team with a human in it.
+func team_count() -> int:
+	if fill_bots:
+		return LastCallConfig.TEAMS
+	var last := 0
+	for seat in human_seats:
+		last = maxi(last, int(seat) / LastCallConfig.TEAM_SIZE)
+	return mini(last + 1, LastCallConfig.TEAMS)
 
 
 func _spawn_body(body_name: String, team: int, at: Vector3) -> PlayerBody:
