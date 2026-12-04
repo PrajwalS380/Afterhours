@@ -165,6 +165,7 @@ function socMemoryDate(nk: nkruntime.Nakama, a: string, b: string, spot: string,
 }
 
 function socMemoryForget(nk: nkruntime.Nakama, a: string, b: string): void {
+  socMeetForget(nk, a, b);   // DATE-011: a plan to meet goes with the connection
   const key = { collection: MEMORY, key: socPairKey(a, b), userId: SYSTEM_USER };
   if (nk.storageRead([key]).length > 0) {
     nk.storageDelete([key]);

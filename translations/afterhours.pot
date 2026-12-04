@@ -79,6 +79,10 @@ msgstr ""
 msgid "%s asked to swap numbers."
 msgstr ""
 
+#: game/ui/social/meet_checklist.gd
+msgid "%s hasn't verified their selfie yet. Be extra careful: they may not be who they say they are."
+msgstr ""
+
 #: game/ui/social/dates_screen.gd
 msgid "%s picks the next card."
 msgstr ""
@@ -349,6 +353,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
+msgstr ""
+
+#: game/ui/social/meet_checklist.gd
+msgid "Before you meet"
 msgstr ""
 
 #: game/ui/social/consent_screen.gd
@@ -899,6 +907,10 @@ msgstr ""
 msgid "Go out"
 msgstr ""
 
+#: game/ui/social/meet_checklist.gd
+msgid "Go through the safety checklist first."
+msgstr ""
+
 #: game/ui/social/dates_screen.gd
 msgid "Go to the date: %s"
 msgstr ""
@@ -967,12 +979,20 @@ msgstr ""
 msgid "I agree"
 msgstr ""
 
+#: game/ui/social/meet_checklist.gd
+msgid "I checked whether they're verified (the ✓ on their card)."
+msgstr ""
+
 #: game/ui/social/chat_screen.gd game/ui/social/player_card.gd game/ui/social/safety_center.gd
 msgid "I feel unsafe"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "I understand my number can't be taken back once shared."
+msgstr ""
+
+#: game/ui/social/meet_checklist.gd
+msgid "I'll tell a friend who I'm meeting, where and when, and check in after."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -1435,6 +1455,10 @@ msgstr ""
 msgid "Need a shooter for a dock job. You in?"
 msgstr ""
 
+#: game/ui/social/meet_checklist.gd
+msgid "Never share your live location or home address in the app or with someone you've just met. AFTERHOURS never asks for it."
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr ""
@@ -1611,6 +1635,10 @@ msgstr ""
 msgid "Open for %d:%02d more. Only real players who joined are here."
 msgstr ""
 
+#: game/ui/social/meet_checklist.gd
+msgid "Open the safety center"
+msgstr ""
+
 #: game/ui/social/safety_center.gd
 msgid "Open their player card (tap their name) and tap Block. They can't see you, message you or be matched with you, and they're never told."
 msgstr ""
@@ -1721,6 +1749,14 @@ msgstr ""
 
 #: game/crew/crew_hq.gd game/crew/planning_table.gd
 msgid "Planning table"
+msgstr ""
+
+#: game/ui/social/meet_checklist.gd
+msgid "Planning to meet %s"
+msgstr ""
+
+#: game/ui/social/player_card.gd
+msgid "Planning to meet?"
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
@@ -2135,6 +2171,10 @@ msgstr ""
 msgid "Take money out"
 msgstr ""
 
+#: game/ui/social/meet_checklist.gd
+msgid "Take my mark back"
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd
 msgid "Take photo"
 msgstr ""
@@ -2523,6 +2563,10 @@ msgstr ""
 msgid "We never sell your data, and your photo never leaves your phone."
 msgstr ""
 
+#: game/ui/social/meet_checklist.gd
+msgid "We plan to meet"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "We'll check your name when you're online."
 msgstr ""
@@ -2531,8 +2575,16 @@ msgstr ""
 msgid "We'll end any date or call with %s, block them and send an urgent report to our safety team. They won't be told."
 msgstr ""
 
+#: game/ui/social/meet_checklist.gd
+msgid "We'll meet in a busy public place and get there and home on our own."
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "We're short-staffed. Bring me evidence, not bodies."
+msgstr ""
+
+#: game/ui/social/meet_checklist.gd
+msgid "We've had a video call, so I know they're the person in their photos."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -2611,12 +2663,24 @@ msgstr ""
 msgid "Yes, do it now"
 msgstr ""
 
+#: game/ui/social/meet_checklist.gd
+msgid "You and %s both plan to meet. Stay safe, and leave any time you feel uncomfortable."
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "You asked for Level %d — waiting for %s."
 msgstr ""
 
+#: game/ui/social/memory_book_screen.gd
+msgid "You both planned to meet"
+msgstr ""
+
 #: game/ui/social/party_screen.gd
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
+msgstr ""
+
+#: game/ui/social/meet_checklist.gd
+msgid "You haven't verified your selfie yet. Verifying helps them trust that you're real."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -2665,6 +2729,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "You're teamed up! Head to the lobby for the ready check."
+msgstr ""
+
+#: game/ui/social/meet_checklist.gd
+msgid "You've marked it. If %s marks it too, it goes in your Memory Book."
 msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd

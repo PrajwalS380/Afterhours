@@ -725,3 +725,16 @@ func tutorial_checkpoint(step: String, data: Dictionary = {}, replay := false) -
 
 func tutorial_state() -> Dictionary:
 	return await _rpc("tutorial_state")
+
+
+## Planning to meet in real life (DATE-011): my mark needs every checklist tick; never any location.
+func meet_plan_status(with_user: String) -> Dictionary:
+	return await _rpc("meet_plan_status", {"with": with_user})
+
+
+func meet_plan_set(with_user: String, checks: Array) -> Dictionary:
+	return await _rpc("meet_plan_set", {"with": with_user, "checks": checks})
+
+
+func meet_plan_clear(with_user: String) -> Dictionary:
+	return await _rpc("meet_plan_clear", {"with": with_user})

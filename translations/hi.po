@@ -62,6 +62,9 @@ msgstr ""
 msgid "%s asked to swap numbers."
 msgstr "%s नंबर बदलना चाहते हैं।"
 
+msgid "%s hasn't verified their selfie yet. Be extra careful: they may not be who they say they are."
+msgstr "%s ने अभी तक अपनी सेल्फ़ी वेरिफ़ाई नहीं की है। ज़्यादा सावधान रहें: हो सकता है वे वह न हों जो वे होने का दावा करते हैं।"
+
 msgid "%s picks the next card."
 msgstr ""
 
@@ -265,6 +268,9 @@ msgstr ""
 
 msgid "Battery saver (30 FPS, simpler effects — cooler phone, longer battery)"
 msgstr "बैटरी सेवर (30 FPS, सादे इफ़ेक्ट — फ़ोन ठंडा, बैटरी ज़्यादा)"
+
+msgid "Before you meet"
+msgstr "मिलने से पहले"
 
 msgid "Before you play"
 msgstr "खेलने से पहले"
@@ -677,6 +683,9 @@ msgstr ""
 msgid "Go out"
 msgstr ""
 
+msgid "Go through the safety checklist first."
+msgstr "पहले सेफ़्टी चेकलिस्ट पूरी करें।"
+
 msgid "Go to the date: %s"
 msgstr ""
 
@@ -728,11 +737,17 @@ msgstr "आप कितना शेयर करना चाहते है�
 msgid "I agree"
 msgstr ""
 
+msgid "I checked whether they're verified (the ✓ on their card)."
+msgstr "मैंने देख लिया है कि वे वेरिफ़ाइड हैं या नहीं (उनके कार्ड पर ✓)।"
+
 msgid "I feel unsafe"
 msgstr ""
 
 msgid "I understand my number can't be taken back once shared."
 msgstr "मैं समझता/समझती हूँ कि शेयर करने के बाद मेरा नंबर वापस नहीं लिया जा सकता।"
+
+msgid "I'll tell a friend who I'm meeting, where and when, and check in after."
+msgstr "मैं किसी दोस्त को बताऊँगा/बताऊँगी कि किससे, कहाँ और कब मिल रहा/रही हूँ, और बाद में उन्हें ख़बर दूँगा/दूँगी।"
 
 msgid "If someone makes the night worse, block them. You'll never be matched again."
 msgstr ""
@@ -1079,6 +1094,9 @@ msgstr ""
 msgid "Need a shooter for a dock job. You in?"
 msgstr ""
 
+msgid "Never share your live location or home address in the app or with someone you've just met. AFTERHOURS never asks for it."
+msgstr "अपनी लाइव लोकेशन या घर का पता ऐप में या किसी नए मिले व्यक्ति के साथ कभी शेयर न करें। AFTERHOURS इसे कभी नहीं माँगता।"
+
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr "नए हो? 2 मिनट का ट्यूटोरियल चलना, कूदकर पार करना और निशाना लगाना सिखाता है।"
 
@@ -1211,6 +1229,9 @@ msgstr ""
 msgid "Open for %d:%02d more. Only real players who joined are here."
 msgstr "अभी %d:%02d और खुला है। यहाँ सिर्फ़ जुड़े हुए असली खिलाड़ी हैं।"
 
+msgid "Open the safety center"
+msgstr "सेफ़्टी सेंटर खोलें"
+
 msgid "Open their player card (tap their name) and tap Block. They can't see you, message you or be matched with you, and they're never told."
 msgstr ""
 
@@ -1294,6 +1315,12 @@ msgstr ""
 
 msgid "Planning table"
 msgstr ""
+
+msgid "Planning to meet %s"
+msgstr "%s से मिलने का प्लान"
+
+msgid "Planning to meet?"
+msgstr "मिलने का प्लान?"
 
 msgid "Play"
 msgstr ""
@@ -1604,6 +1631,9 @@ msgstr ""
 msgid "Take money out"
 msgstr ""
 
+msgid "Take my mark back"
+msgstr "मेरा मार्क वापस लें"
+
 msgid "Take photo"
 msgstr ""
 
@@ -1895,14 +1925,23 @@ msgstr ""
 msgid "We never sell your data, and your photo never leaves your phone."
 msgstr ""
 
+msgid "We plan to meet"
+msgstr "हम मिलने का प्लान बना रहे हैं"
+
 msgid "We'll check your name when you're online."
 msgstr ""
 
 msgid "We'll end any date or call with %s, block them and send an urgent report to our safety team. They won't be told."
 msgstr ""
 
+msgid "We'll meet in a busy public place and get there and home on our own."
+msgstr "हम किसी भीड़भाड़ वाली सार्वजनिक जगह पर मिलेंगे और अपने-अपने साधन से आएँगे-जाएँगे।"
+
 msgid "We're short-staffed. Bring me evidence, not bodies."
 msgstr ""
+
+msgid "We've had a video call, so I know they're the person in their photos."
+msgstr "हमारी वीडियो कॉल हो चुकी है, इसलिए मुझे पता है कि वे वही हैं जो उनकी फ़ोटो में हैं।"
 
 msgid "What does the city call you?"
 msgstr ""
@@ -1961,11 +2000,20 @@ msgstr "हाँ"
 msgid "Yes, do it now"
 msgstr ""
 
+msgid "You and %s both plan to meet. Stay safe, and leave any time you feel uncomfortable."
+msgstr "आप और %s दोनों मिलने का प्लान बना रहे हैं। सुरक्षित रहें, और असहज लगे तो कभी भी चले जाएँ।"
+
 msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
 
+msgid "You both planned to meet"
+msgstr "आप दोनों ने मिलने का प्लान बनाया"
+
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
 msgstr "आप अपने कनेक्शन और हाल के साथियों को इनवाइट कर सकते हैं। लोगों से मिलने के लिए ऑनलाइन मैच खेलें।"
+
+msgid "You haven't verified your selfie yet. Verifying helps them trust that you're real."
+msgstr "आपने अभी तक अपनी सेल्फ़ी वेरिफ़ाई नहीं की है। वेरिफ़ाई करने से उन्हें भरोसा होता है कि आप असली हैं।"
 
 msgid "You need the internet to check your age."
 msgstr ""
@@ -2002,6 +2050,9 @@ msgstr "आप तैयार हैं।"
 
 msgid "You're teamed up! Head to the lobby for the ready check."
 msgstr "आपकी टीम बन गई! तैयारी के लिए लॉबी में जाएँ।"
+
+msgid "You've marked it. If %s marks it too, it goes in your Memory Book."
+msgstr "आपने मार्क कर दिया है। अगर %s भी मार्क करते हैं, तो यह आपकी मेमोरी बुक में जुड़ जाएगा।"
 
 msgid "You: #%d · %s · %d RP"
 msgstr ""

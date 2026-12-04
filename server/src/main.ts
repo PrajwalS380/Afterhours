@@ -190,6 +190,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("date_room_photo", rpcDateRoomPhoto);   // DATE-008 photo mode
   initializer.registerRpc("date_room_photo_answer", rpcDateRoomPhotoAnswer);
   initializer.registerRpc("date_room_gentle", rpcDateRoomGentle);   // DATE-007 gentle interactions
+  initializer.registerRpc("meet_plan_status", rpcMeetPlanStatus);   // DATE-011 planning to meet
+  initializer.registerRpc("meet_plan_set", rpcMeetPlanSet);
+  initializer.registerRpc("meet_plan_clear", rpcMeetPlanClear);
   initializer.registerRpc("date_challenge_start", rpcDateChallengeStart);   // DATE-005 duo challenges
   initializer.registerRpc("date_challenge_act", rpcDateChallengeAct);
   initializer.registerRpc("date_challenge_quit", rpcDateChallengeQuit);

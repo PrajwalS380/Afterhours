@@ -94,6 +94,7 @@ func _build() -> void:
 			await invite_date(DatesScreen.next_evening_ms(int(Time.get_unix_time_from_system() * 1000), DatesScreen._bias()))))
 		actions.add_child(UiKit.button("Reveal", 20, func() -> void: open_reveal()))
 		actions.add_child(UiKit.button("Memory Book", 20, func() -> void: open_memory_book()))   # B-21
+		actions.add_child(UiKit.button("Planning to meet?", 20, func() -> void: open_meet_checklist()))   # DATE-011
 		actions.add_child(UiKit.button("Invite to crew", 20, func() -> void: await invite_to_crew()))
 	elif profile.get("can_request", false):
 		actions.add_child(UiKit.button("Connect", 20, func() -> void: await connect_to()))
@@ -136,6 +137,17 @@ func open_reveal() -> RevealScreen:
 	add_child(r)
 	r.closed.connect(r.queue_free)
 	return r
+
+
+## Planning to meet this connection in real life (DATE-011): the safety checklist comes first, every time.
+func open_meet_checklist() -> MeetChecklist:
+	var m := MeetChecklist.new()
+	m.api = api
+	m.other_id = user_id
+	m.other_name = str(profile.get("username", ""))
+	add_child(m)
+	m.closed.connect(m.queue_free)
+	return m
 
 
 ## Memory Book with this connection (B-21): only the two of you can see it.
