@@ -255,6 +255,72 @@ test("DATE-006: each spot keeps people inside its own area", () => {
   assert.deepStrictEqual(call("date_room_move", B, { date_id: D8, x: 0, z: 0 }).them_at.x, 2.6, "the market lane is narrow but long");
 });
 
+test("DATE-005 duo challenges: split clues, one shared score, quit any time, nothing by chance", () => {
+  const D9 = "99999999-0000-1111-2222-333333333333";
+  nk.storageWrite([{ collection: "dates", key: D9, userId: SYS, value: { id: D9, a: A, b: B, spot: "bonfire", at: sandbox.__now, status: "scheduled" } }]);
+  const c = (name, uid, body) => call("date_challenge_" + name, uid, Object.assign({ date_id: D9 }, body || {}));
+  later(300);
+  call("date_room_join", A, { date_id: D9 });
+  assert.throws(() => c("start", A, { kind: "escape" }), /both need to be here/);
+  call("date_room_join", B, { date_id: D9 });
+  assert.throws(() => c("start", A, { kind: "poker" }), /Pick a challenge/);
+  // Escape room: each sees half the clues; together they make the answer.
+  let ra = c("start", A, { kind: "escape" }).challenge;
+  let rb = call("date_room_get", B, { date_id: D9 }).challenge;
+  assert.strictEqual(ra.id, rb.id);
+  assert.strictEqual(ra.clues.length, 2);
+  assert.strictEqual(rb.clues.length, 2);
+  assert.notDeepStrictEqual(ra.clues, rb.clues, "different halves");
+  assert.strictEqual(JSON.stringify(ra).indexOf("answer"), -1, "the answer never leaves the server");
+  assert.throws(() => c("start", B, { kind: "lights" }), /Finish or quit/);
+  const solve = (va, vb) => {
+    const all = [va.clues[0], vb.clues[0], va.clues[1], vb.clues[1]];
+    if (va.stage === 0) return all.map((t) => { const m = t.match(/is (\d+) \+ (\d+)/); return String(+m[1] + +m[2]); }).join("");
+    return all.map((t) => (t.match(/is the (\w+)\./) || t.match(/Cut the (\w+) wire/))[1]).join(",");
+  };
+  let r = c("act", B, { answer: "0000" }).challenge;
+  assert.strictEqual(r.wrong, 1);
+  for (let stage = 0; stage < 3; stage++) {
+    ra = call("date_room_get", A, { date_id: D9 }).challenge;
+    rb = call("date_room_get", B, { date_id: D9 }).challenge;
+    r = c("act", stage % 2 ? A : B, { answer: solve(ra, rb) }).challenge;
+  }
+  assert.strictEqual(r.state, "done");
+  assert.strictEqual(r.score, 80 + 100 + 100, "one wrong try costs 20 on that lock");
+  assert.strictEqual(call("date_room_get", A, { date_id: D9 }).challenge.score, 280, "the same score for both");
+  // Tin cans: each plays a run; hits add up to one score; a second report is refused; impossible hits count as 0.
+  r = c("start", B, { kind: "cans" }).challenge;
+  assert.strictEqual(r.count, 20);
+  c("act", A, { hits: 14 });
+  assert.throws(() => c("act", A, { hits: 20 }), /had your turn/);
+  r = c("act", B, { hits: 99 }).challenge;
+  assert.deepStrictEqual([r.state, r.score, r.my_hits, r.their_hits], ["done", 140, 0, 14]);
+  // Lights: each presses only their own half; solving it needs both.
+  r = c("start", A, { kind: "lights" }).challenge;
+  assert.deepStrictEqual(r.cols, [0, 1]);
+  assert.throws(() => c("act", A, { cell: 2 }), /partner's side/);
+  assert.deepStrictEqual(call("date_room_get", B, { date_id: D9 }).challenge.cols, [2, 3]);
+  const before = r.grid.slice();
+  r = c("act", A, { cell: 1 }).challenge;
+  assert.notDeepStrictEqual(r.grid, before);
+  assert.strictEqual(r.grid[2], before[2] ^ 1, "my press reaches into their half: you need each other");
+  // Quit: either person, any time.
+  r = c("quit", B).challenge;
+  assert.strictEqual(r.state, "quit");
+  assert.strictEqual(c("start", B, { kind: "lights" }).challenge.state, "on", "a new one can start after a quit");
+  const book = call("memory_book", A, { with: B }).entries.filter((e) => e.type === "challenge");
+  assert.deepStrictEqual(book.slice(0, 2).map((e) => [e.data.kind, e.data.score]), [["cans", 140], ["escape", 280]], "finished ones go in the Memory Book");
+  call("date_end", A, { date_id: D9 });
+  assert.throws(() => c("act", B, { cell: 0 }), /No challenge is running/, "End date stops everything");
+});
+
+test("lights out never starts already solved", () => {
+  for (let s = 1; s < 30; s++) {
+    const g = clone(sandbox.socLightsGrid(sandbox.socSeeded(s)));
+    assert.ok(g.some((x) => x === 1));
+  }
+});
+
 test("a block closes the room", () => {
   const D3 = "33333333-4444-5555-6666-777777777777";
   nk.storageWrite([{ collection: "dates", key: D3, userId: SYS, value: { id: D3, a: A, b: B, spot: "rooftop", at: sandbox.__now, status: "scheduled" } }]);

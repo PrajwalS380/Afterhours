@@ -51,6 +51,8 @@ static func entry_text(e: Dictionary) -> String:
 			return "You connected" + ("" if n == 0 else " after %d match%s together" % [n, "" if n == 1 else "es"])
 		"date":
 			return ("First date" if d.get("first", false) else "Date") + " on the " + DateSpots.label(str(d.get("spot", "rooftop"))).to_lower()
+		"challenge":
+			return "%s: %d points together" % [str(DateChallengePanel.KINDS.get(str(d.get("kind", "")), "A challenge")), int(d.get("score", 0))]
 		"photo":
 			return "A photo on the " + DateSpots.label(str(d.get("spot", "rooftop"))).to_lower()
 		"chemistry":

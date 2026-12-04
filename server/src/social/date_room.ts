@@ -117,6 +117,10 @@ function socRoomView(nk: nkruntime.Nakama, d: { [key: string]: any }, me: string
   }
   const close = r.close || {};
   out.let_close = { me: close[me] === true, them: close[other] === true };   // false = boundary on (the default)
+  const ch = socChallengeView(d, me);   // DATE-005
+  if (ch) {
+    out.challenge = ch;
+  }
   const ans = r.answers || {};
   const mine = ans[me];
   const theirs = ans[other];

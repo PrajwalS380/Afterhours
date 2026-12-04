@@ -37,6 +37,7 @@ var _status: Label
 var _end_bar: HBoxContainer
 var _card_panel: PanelContainer
 var _card_box: VBoxContainer
+var challenges: DateChallengePanel      ## DATE-005
 var _chat: ChatScreen
 var _since_send := 0.0
 var _emote_left := 0.0
@@ -167,6 +168,10 @@ func apply_room(r: Dictionary) -> void:
 		_partner_target = {}
 	if _card_panel and _card_panel.visible:
 		_render_card()
+	if challenges:
+		challenges.show_room(room)
+		if challenges.running() and not challenges.visible and not photo_mode:
+			toggle_challenges(true)          # my partner started one: show it
 	var lc: Dictionary = room.get("let_close", {})
 	player.keep_out_of.clear()
 	if lc.get("them", false) != true:
@@ -264,32 +269,38 @@ func _build_ui() -> void:
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_layer.add_child(_status)
 	# Date actions: right side, clear of the move stick.
-	var side := VBoxContainer.new()
+	var side := GridContainer.new()      # two compact columns under VIEW, clear of the jump button
 	side.name = "DateActions"
-	side.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	side.position = Vector2(-190, -200)
-	side.add_theme_constant_override("separation", 8)
+	side.columns = 2
+	side.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	side.position = Vector2(-330, 118)
+	side.add_theme_constant_override("h_separation", 8)
+	side.add_theme_constant_override("v_separation", 8)
 	var sit := UiKit.button("Sit", 19, sit_or_stand)
 	sit.name = "Sit"
-	sit.custom_minimum_size = Vector2(170, 54)
+	sit.custom_minimum_size = Vector2(156, 48)
 	side.add_child(sit)
 	for id in EMOTES:
 		var e: String = id
 		var b := UiKit.button(EMOTES[e], 17, func() -> void: emote(e))
-		b.custom_minimum_size = Vector2(170, 46)
+		b.custom_minimum_size = Vector2(156, 48)
 		side.add_child(b)
-	var space := UiKit.button("Let them come close", 16, func() -> void: await toggle_space())
+	var space := UiKit.button("Let them come close", 14, func() -> void: await toggle_space())
 	space.name = "Space"
-	space.custom_minimum_size = Vector2(170, 46)
+	space.custom_minimum_size = Vector2(156, 48)
 	side.add_child(space)
 	var photo := UiKit.button("Photo", 19, func() -> void: set_photo_mode(true))
-	photo.custom_minimum_size = Vector2(170, 54)
+	photo.custom_minimum_size = Vector2(156, 48)
 	side.add_child(photo)
+	var play := UiKit.button("Play", 19, func() -> void: toggle_challenges(not challenges.visible))
+	play.name = "PlayChallenges"
+	play.custom_minimum_size = Vector2(156, 48)
+	side.add_child(play)
 	var cards := UiKit.button("Cards", 19, func() -> void: toggle_cards())
-	cards.custom_minimum_size = Vector2(170, 54)
+	cards.custom_minimum_size = Vector2(156, 48)
 	side.add_child(cards)
 	var chat := UiKit.button("Chat", 19, func() -> void: open_chat())
-	chat.custom_minimum_size = Vector2(170, 54)
+	chat.custom_minimum_size = Vector2(156, 48)
 	side.add_child(chat)
 	_layer.add_child(side)
 	_card_panel = PanelContainer.new()
@@ -307,6 +318,16 @@ func _build_ui() -> void:
 	_card_panel.add_child(_card_box)
 	_card_panel.visible = false
 	_layer.add_child(_card_panel)
+	challenges = DateChallengePanel.new()
+	challenges.api = api
+	challenges.date_id = date_id()
+	challenges.who = who()
+	challenges.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	challenges.position = Vector2(24, -250)
+	challenges.custom_minimum_size = Vector2(640, 0)
+	challenges.visible = false
+	challenges.changed.connect(func(r: Dictionary) -> void: apply_room(r))
+	_layer.add_child(challenges)
 	_layer.move_child(_end_bar, -1)
 
 
@@ -320,8 +341,19 @@ func _update_buttons() -> void:
 		space.text = UiKit.t("Keep my space") if lets_close() else UiKit.t("Let them come close")
 
 
+## Duo challenges (DATE-005): the panel on the left; the cards step aside while it's open.
+func toggle_challenges(on: bool) -> void:
+	challenges.visible = on
+	if on:
+		_card_panel.visible = false
+		challenges.render()
+	_layer.move_child(_end_bar, -1)
+
+
 func toggle_cards() -> void:
 	_card_panel.visible = not _card_panel.visible
+	if _card_panel.visible and challenges:
+		challenges.visible = false
 	if _card_panel.visible:
 		_render_card()
 
@@ -372,6 +404,7 @@ func set_photo_mode(on: bool) -> void:
 		side.visible = not on
 	if on:
 		_card_panel.visible = false
+		challenges.visible = false
 		_overlay = PhotoFilter.overlay(photo_filter)
 		_layer.add_child(_overlay)
 		_layer.move_child(_overlay, 0)

@@ -213,6 +213,21 @@ func date_room_photo_answer(date_id: String, id: String, keep: bool) -> Dictiona
 	return await _rpc("date_room_photo_answer", {"date_id": date_id, "id": id, "keep": keep})
 
 
+## Duo date challenges (DATE-005): kind "escape" | "cans" | "lights"; act with {answer} / {hits} / {cell}.
+func date_challenge_start(date_id: String, kind: String) -> Dictionary:
+	return await _rpc("date_challenge_start", {"date_id": date_id, "kind": kind})
+
+
+func date_challenge_act(date_id: String, act: Dictionary) -> Dictionary:
+	var payload := act.duplicate()
+	payload["date_id"] = date_id
+	return await _rpc("date_challenge_act", payload)
+
+
+func date_challenge_quit(date_id: String) -> Dictionary:
+	return await _rpc("date_challenge_quit", {"date_id": date_id})
+
+
 func date_prompts(date_id: String) -> Dictionary:
 	return await _rpc("date_prompts", {"date_id": date_id})
 

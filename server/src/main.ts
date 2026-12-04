@@ -189,6 +189,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("date_room_space", rpcDateRoomSpace);   // HUB-004 let my date come close
   initializer.registerRpc("date_room_photo", rpcDateRoomPhoto);   // DATE-008 photo mode
   initializer.registerRpc("date_room_photo_answer", rpcDateRoomPhotoAnswer);
+  initializer.registerRpc("date_challenge_start", rpcDateChallengeStart);   // DATE-005 duo challenges
+  initializer.registerRpc("date_challenge_act", rpcDateChallengeAct);
+  initializer.registerRpc("date_challenge_quit", rpcDateChallengeQuit);
   // B-34: voice-call signalling (offer, answer, ICE; the audio is phone to phone).
   initializer.registerRpc("call_start", rpcCallStart);
   initializer.registerRpc("call_answer", rpcCallAnswer);

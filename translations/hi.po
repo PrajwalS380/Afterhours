@@ -104,6 +104,9 @@ msgstr ""
 msgid "%s · with:"
 msgstr "%s · साथ में:"
 
+msgid "%s: %d points together. It's in your Memory Book."
+msgstr ""
+
 msgid "(The phone stops ringing. Outside, the city is waiting.)"
 msgstr ""
 
@@ -201,6 +204,9 @@ msgid "Also block them"
 msgstr "उन्हें ब्लॉक भी करें"
 
 msgid "Amount"
+msgstr ""
+
+msgid "Answer: %s"
 msgstr ""
 
 msgid "Anything else we should know? (optional)"
@@ -320,7 +326,13 @@ msgstr "%s को वापस बुला रहे हैं… %.1f s"
 msgid "Cancel"
 msgstr "रद्द करें"
 
+msgid "Cans: %d"
+msgstr ""
+
 msgid "Cards"
+msgstr ""
+
+msgid "Challenge stopped. No problem — pick another any time."
 msgstr ""
 
 msgid "Challenges"
@@ -360,6 +372,9 @@ msgid "Clean getaway."
 msgstr ""
 
 msgid "Clean: %d"
+msgstr ""
+
+msgid "Clear"
 msgstr ""
 
 msgid "Close"
@@ -821,6 +836,9 @@ msgstr "पुराने मैसेज देखें"
 msgid "Loading…"
 msgstr "लोड हो रहा है…"
 
+msgid "Lock %d of %d: %s"
+msgstr ""
+
 msgid "Logged as evidence"
 msgstr ""
 
@@ -978,6 +996,9 @@ msgid "More"
 msgstr "और"
 
 msgid "Move."
+msgstr ""
+
+msgid "Moves: %d · you press the bright columns, %s presses the others"
 msgstr ""
 
 msgid "My invite codes"
@@ -1211,10 +1232,16 @@ msgstr ""
 msgid "Planning table"
 msgstr ""
 
+msgid "Play"
+msgstr ""
+
 msgid "Play LAST CALL vs bots"
 msgstr "बॉट्स के ख़िलाफ़ LAST CALL खेलें"
 
 msgid "Play fair, be 18 or older, and keep one account. We can close accounts that break the rules."
+msgstr ""
+
+msgid "Play something together"
 msgstr ""
 
 msgid "Player"
@@ -1250,6 +1277,9 @@ msgstr ""
 msgid "Quiet hours every day"
 msgstr "रोज़ के शांत घंटे"
 
+msgid "Quit"
+msgstr ""
+
 msgid "Randomize"
 msgstr "कुछ भी चुनें"
 
@@ -1267,6 +1297,9 @@ msgstr "तैयार ✓"
 
 msgid "Ready-made looks"
 msgstr "तैयार लुक"
+
+msgid "Ready…"
+msgstr ""
 
 msgid "Recent plans"
 msgstr ""
@@ -1453,6 +1486,9 @@ msgstr ""
 
 msgid "Start a crew"
 msgstr "क्रू शुरू करें"
+
+msgid "Start my 30 seconds"
+msgstr ""
 
 msgid "Start tutorial"
 msgstr "ट्यूटोरियल शुरू करें"
@@ -1667,6 +1703,9 @@ msgstr "भरोसा और आपका डेटा"
 msgid "Try a job with them"
 msgstr ""
 
+msgid "Try it"
+msgstr ""
+
 msgid "Turn all three wheels to your date of birth."
 msgstr ""
 
@@ -1751,6 +1790,9 @@ msgstr "उनका इंतज़ार…"
 msgid "Waiting for your partner to join…"
 msgstr "पार्टनर के जुड़ने का इंतज़ार…"
 
+msgid "Waiting for your partner's run…"
+msgstr ""
+
 msgid "Wardrobe"
 msgstr ""
 
@@ -1806,6 +1848,9 @@ msgid "Workbench"
 msgstr ""
 
 msgid "Write a note (group only)"
+msgstr ""
+
+msgid "Wrong tries: %d"
 msgstr ""
 
 msgid "XP today: %d of %d"
@@ -1873,6 +1918,9 @@ msgstr "आपकी उम्र"
 
 msgid "Your appeal: %s"
 msgstr "आपकी अपील: %s"
+
+msgid "Your clues (%s has the others):"
+msgstr ""
 
 msgid "Your daily limit: %d · above %d needs a second officer"
 msgstr ""
@@ -1986,6 +2034,9 @@ msgid "staff"
 msgstr ""
 
 msgid "still choosing"
+msgstr ""
+
+msgid "still to play"
 msgstr ""
 
 msgid "strike"
