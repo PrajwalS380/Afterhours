@@ -78,6 +78,9 @@ var current_slot := 0
 var ads_amount := 0.0                ## 0 = hip, 1 = fully aiming down sights
 var is_ads := false
 var reviving: PlayerBody = null      ## teammate this body is reviving right now (for HUD)
+## Spawn protection (DR-021/DR-052 AC4/AC5, D-1105): seconds left in which hits do nothing. Set and counted down by
+## the mode's rules (the authority); 0 everywhere else.
+var shield_left := 0.0
 var extracted := false               ## left the match safely (LAST CALL extraction)
 ## Online roles (Step 1.7). authority = this copy decides damage, pickups, meds and revives (offline or
 ## the server). A predicted body (your own, on your phone) only moves/aims/shoots for feel; a puppet
@@ -349,7 +352,7 @@ func _footsteps(before: Vector3, downed_now: bool) -> void:
 
 ## Called by a bullet. Damage already includes armor. Returns true if this hit downed or killed us.
 func take_hit(damage: float, _zone: String, from: Node) -> bool:
-	if vitals.life == Vitals.Life.DEAD:
+	if vitals.life == Vitals.Life.DEAD or shield_left > 0.0:
 		return false
 	if tutorial_safety and vitals.life == Vitals.Life.ALIVE and damage >= vitals.health:
 		vitals.health = safety_health

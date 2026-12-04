@@ -127,12 +127,20 @@ msgstr ""
 msgid "%s hasn't verified their selfie yet. Be extra careful: they may not be who they say they are."
 msgstr ""
 
+#: game/modes/siege/siege_rules.gd
+msgid "%s hold the tower!"
+msgstr ""
+
 #: game/world/night_clock.gd
 msgid "%s in %d min"
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
 msgid "%s picks the next card."
+msgstr ""
+
+#: game/modes/siege/siege_rules.gd
+msgid "%s take the Fort!"
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
@@ -251,6 +259,10 @@ msgstr ""
 msgid "3:50. The power dies, block by block."
 msgstr ""
 
+#: game/modes/siege/siege_rules.gd
+msgid "A breach! The wall is open."
+msgstr ""
+
 #: game/ui/social/heist_plan_screen.gd
 msgid "A bribed worker leaves you a staff uniform."
 msgstr ""
@@ -259,8 +271,16 @@ msgstr ""
 msgid "A camera caught you!"
 msgstr ""
 
+#: game/modes/siege/siege_rules.gd
+msgid "A foothold on the walls!"
+msgstr ""
+
 #: game/modes/heist/heist_rules.gd
 msgid "A guard saw you!"
+msgstr ""
+
+#: game/modes/siege/siege_rules.gd
+msgid "A ladder is down."
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd
@@ -529,6 +549,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd game/ui/social/username_picker.gd
 msgid "At least 3 characters."
+msgstr ""
+
+#: game/modes/siege/siege_rules.gd
+msgid "Attackers"
 msgstr ""
 
 #: game/police/police_scene.gd
@@ -857,6 +881,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Change your face at the wardrobe whenever you like. It's free."
+msgstr ""
+
+#: game/modes/siege/siege_rules.gd
+msgid "Charge set!"
 msgstr ""
 
 #: game/modes/job/job_scene.gd
@@ -3803,6 +3831,10 @@ msgstr ""
 msgid "That's the end of the shift. Thanks for playing!"
 msgstr ""
 
+#: game/modes/siege/siege_rules.gd
+msgid "The Fort holds!"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "The Glass Towers bank vault. Four bags of cash, a drill, guards, and the police on their way."
 msgstr ""
@@ -3895,6 +3927,10 @@ msgstr ""
 msgid "The courier's %d is paid once the city server checks the run."
 msgstr ""
 
+#: game/modes/siege/siege_rules.gd
+msgid "The courtyard has fallen. Take the tower!"
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid "The crew bank opens when your crew plays in a World."
 msgstr ""
@@ -3909,6 +3945,10 @@ msgstr ""
 
 #: game/modes/heist/heist_scene.gd
 msgid "The crew went down."
+msgstr ""
+
+#: game/modes/siege/siege_rules.gd
+msgid "The defenders"
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -4089,6 +4129,10 @@ msgstr ""
 
 #: game/ui/social/night_pass_screen.gd
 msgid "Tier %d / %d"
+msgstr ""
+
+#: game/modes/siege/siege_rules.gd
+msgid "Time's up: the Fort held."
 msgstr ""
 
 #: game/ui/social/heist_targets_screen.gd

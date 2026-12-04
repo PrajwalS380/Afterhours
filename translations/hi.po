@@ -98,10 +98,16 @@ msgstr "%s नंबर बदलना चाहते हैं।"
 msgid "%s hasn't verified their selfie yet. Be extra careful: they may not be who they say they are."
 msgstr "%s ने अभी तक अपनी सेल्फ़ी वेरिफ़ाई नहीं की है। ज़्यादा सावधान रहें: हो सकता है वे वह न हों जो वे होने का दावा करते हैं।"
 
+msgid "%s hold the tower!"
+msgstr ""
+
 msgid "%s in %d min"
 msgstr ""
 
 msgid "%s picks the next card."
+msgstr ""
+
+msgid "%s take the Fort!"
 msgstr ""
 
 msgid "%s took a photo of you both (%s). Keep it in your Memory Books?"
@@ -191,13 +197,22 @@ msgstr ""
 msgid "3:50. The power dies, block by block."
 msgstr ""
 
+msgid "A breach! The wall is open."
+msgstr ""
+
 msgid "A bribed worker leaves you a staff uniform."
 msgstr ""
 
 msgid "A camera caught you!"
 msgstr ""
 
+msgid "A foothold on the walls!"
+msgstr ""
+
 msgid "A guard saw you!"
+msgstr ""
+
+msgid "A ladder is down."
 msgstr ""
 
 msgid "A member"
@@ -400,6 +415,9 @@ msgstr "नंबर बदलने के लिए पूछें"
 
 msgid "At least 3 characters."
 msgstr "कम से कम 3 अक्षर।"
+
+msgid "Attackers"
+msgstr ""
 
 msgid "BAG"
 msgstr ""
@@ -645,6 +663,9 @@ msgid "Change username"
 msgstr "यूज़रनेम बदलें"
 
 msgid "Change your face at the wardrobe whenever you like. It's free."
+msgstr ""
+
+msgid "Charge set!"
 msgstr ""
 
 msgid "Charge: %d s"
@@ -2855,6 +2876,9 @@ msgstr ""
 msgid "That's the end of the shift. Thanks for playing!"
 msgstr ""
 
+msgid "The Fort holds!"
+msgstr ""
+
 msgid "The Glass Towers bank vault. Four bags of cash, a drill, guards, and the police on their way."
 msgstr ""
 
@@ -2924,6 +2948,9 @@ msgstr ""
 msgid "The courier's %d is paid once the city server checks the run."
 msgstr ""
 
+msgid "The courtyard has fallen. Take the tower!"
+msgstr ""
+
 msgid "The crew bank opens when your crew plays in a World."
 msgstr ""
 
@@ -2934,6 +2961,9 @@ msgid "The crew needs you: %s"
 msgstr ""
 
 msgid "The crew went down."
+msgstr ""
+
+msgid "The defenders"
 msgstr ""
 
 msgid "The evidence board keeps your clues. Lines between cards are how cases get solved."
@@ -3069,6 +3099,9 @@ msgid "Tick the box first: once shared, your number can't be taken back."
 msgstr "पहले बॉक्स टिक करें: शेयर करने के बाद आपका नंबर वापस नहीं लिया जा सकता।"
 
 msgid "Tier %d / %d"
+msgstr ""
+
+msgid "Time's up: the Fort held."
 msgstr ""
 
 msgid "Time-lock vault"
