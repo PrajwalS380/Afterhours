@@ -455,8 +455,16 @@ msgstr ""
 msgid "And it's Prime Night, so the streets will be busy."
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "Answer"
+msgstr ""
+
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Answer: %s"
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "Answering the call…"
 msgstr ""
 
 #: game/ui/social/report_dialog.gd
@@ -975,7 +983,7 @@ msgstr ""
 msgid "Connecting to LAST CALL…"
 msgstr ""
 
-#: game/ui/social/contracts_screen.gd game/ui/social/heist_plan_screen.gd
+#: game/ui/social/contracts_screen.gd game/ui/social/heist_plan_screen.gd game/ui/social/police_screen.gd
 msgid "Connecting to the city…"
 msgstr ""
 
@@ -1391,7 +1399,7 @@ msgstr ""
 msgid "Find the vault keycard, or crack the vault door (loud)"
 msgstr ""
 
-#: game/ui/social/contracts_screen.gd game/ui/social/heist_plan_screen.gd
+#: game/ui/social/contracts_screen.gd game/ui/social/heist_plan_screen.gd game/ui/social/police_screen.gd
 msgid "Finding a free city server… %d s"
 msgstr ""
 
@@ -2407,7 +2415,7 @@ msgstr ""
 msgid "No cards right now."
 msgstr ""
 
-#: game/ui/social/heist_plan_screen.gd
+#: game/ui/social/heist_plan_screen.gd game/ui/social/police_screen.gd
 msgid "No city server is free right now. Try again in a minute."
 msgstr ""
 
@@ -2573,6 +2581,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "On patrol. Wait for the radio."
+msgstr ""
+
+#: game/police/police_scene.gd
+msgid "On the radio call. Find the suspect."
 msgstr ""
 
 #: game/tutorial/docks_night.gd
@@ -2924,7 +2936,7 @@ msgid "Practice call: a robbery"
 msgstr ""
 
 #: game/police/police_scene.gd
-msgid "Practice call: duty, real calls and pay come with the dispatch radio."
+msgid "Practice call: answer calls from the dispatch radio to earn patrol XP."
 msgstr ""
 
 #: game/ui/social/police_screen.gd
@@ -3755,6 +3767,10 @@ msgstr ""
 msgid "The city can't be reached: practice targets only."
 msgstr ""
 
+#: game/police/police_scene.gd
+msgid "The city counts your patrol once the server reports it. Violations go on your record."
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "The city is awake · LAST CALL in %dh %02dm"
 msgstr ""
@@ -3909,6 +3925,10 @@ msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
 msgid "This afterparty has ended. See you next match!"
+msgstr ""
+
+#: game/net/police_client_match.gd
+msgid "This call couldn't be loaded."
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
@@ -4597,6 +4617,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "Your badge has been taken."
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Your badge was taken after three violations."
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd

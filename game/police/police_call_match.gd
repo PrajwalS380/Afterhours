@@ -22,12 +22,14 @@ signal ended(results: Dictionary)
 
 var match_seed := 1
 var officers_are_bots := true                 ## false: seat 0 is the player's officer
+var human_seats := 0                          ## on a game server: officer seats 0..n-1 are people (D-1099)
 var officer_count := 2
 var suspect_armed := false
 var with_environment := true
 var map: GlassTowersMap
 var van: PoliceVan
 var rules: PoliceRules
+var police: PoliceRules                       ## the same rules, by the name the HUD and the phone's mirror share
 var officers: Array[PlayerBody] = []
 var suspect: PlayerBody
 var bodies: Array[PlayerBody] = []
@@ -53,7 +55,7 @@ func setup(seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	for i in officer_count:
-		var human := i == 0 and not officers_are_bots
+		var human := i < human_seats or (i == 0 and not officers_are_bots)
 		var o := _body("You" if human else "Officer %s" % ["Rana", "Iyer", "Sethi", "Kapoor"][i % 4], POLICE_TEAM,
 			BEAT[i % BEAT.size()] + Vector3(i * 1.6 - 0.8, 0, 0), "police")
 		o.give_weapon(TASER)
@@ -73,6 +75,7 @@ func setup(seed_value: int) -> void:
 	van.build(map.palette, STATION + Vector3(3.5, 0, 0))
 	rules = PoliceRules.new()
 	add_child(rules)
+	police = rules
 	rules.setup(officers, [suspect] as Array[PlayerBody], STATION)
 	rules.booked.connect(func(_o: PlayerBody, _s: PlayerBody) -> void: _end("booked"))
 	rules.arrested.connect(func(_o: PlayerBody, _s: PlayerBody) -> void: stage = "caught")
@@ -90,6 +93,22 @@ func _body(label: String, team: int, at: Vector3, look: String) -> PlayerBody:
 	b.set_meta("police_kind", look)
 	bodies.append(b)
 	return b
+
+
+## Seat → team and → "police" | "suspect", for the phones.
+func teams() -> Array:
+	return bodies.map(func(b: PlayerBody) -> int: return b.team)
+
+
+func kinds() -> Array:
+	return bodies.map(func(b: PlayerBody) -> String: return str(b.get_meta("police_kind", "police")))
+
+
+## A person who left: a bot partner takes over their officer.
+func hand_to_bot(b: PlayerBody) -> void:
+	if not brain_of.has(b):
+		var br := _brain(b, 0.6)
+		br.view_range = 11.0
 
 
 func _brain(b: PlayerBody, difficulty: float) -> BotBrain:

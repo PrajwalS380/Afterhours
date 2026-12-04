@@ -323,3 +323,38 @@ func test_practice_scene_places_items_apart_and_opens() -> void:
 	assert_eq(gl.text, "GLOVES: ON")
 	scene.queue_free()
 	await get_tree().process_frame
+
+
+func test_police_state_round_trip_onto_the_phone() -> void:
+	var g := PoliceCallMatch.new()
+	g.with_environment = false
+	g.human_seats = 2
+	add_child(g)
+	g.setup(3)
+	assert_eq(g.brain_of.size(), 1, "two people: only the suspect is a bot")
+	assert_eq(g.kinds(), ["police", "police", "suspect"])
+	g.call = {"pos": PoliceCallMatch.SHOP, "text": "Robbery at the terminal kiosk. Suspect on foot.", "at": 6.0}
+	g.stage = "flee"
+	g.rules.progress[g.officers[1]] = {"suspect": g.suspect, "s": 1.2}
+	var ev: Dictionary = preload("res://game/net/server_match.gd").police_state(g)
+	ev.merge({"type": "join", "seat": 1, "seed": 3, "names": ["A", "B", "Suspect"], "avatars": ["", "", ""], "teams": g.teams(),
+		"kinds": g.kinds(), "tick": 10, "mode": "police"}, true)
+	var c := PoliceClientMatch.new()
+	c.with_environment = false
+	add_child(c)
+	c._on_join(ev)
+	assert_true(c.joined_ok)
+	assert_eq(c.suspect, c.bodies[2])
+	assert_eq(c.stage, "flee")
+	assert_eq(str(c.call.text), "Robbery at the terminal kiosk. Suspect on foot.")
+	assert_near(float(c.police.progress[c.me].s), 1.2, 0.001)
+	var S := preload("res://game/police/police_scene.gd")
+	assert_true(S.call_detail(c, c.me).contains("Cuffing 60%"), S.call_detail(c, c.me))
+	c.apply_police_state({"stage": "nonsense", "progress": {"x": 1, 9: 1}, "call": ""})
+	assert_eq(c.stage, "flee", "unknown stages are ignored")
+	assert_true(c.police.progress.is_empty(), "odd seats are ignored")
+	assert_eq(S.call_objective(c, c.me), "On patrol")
+	g.hand_to_bot(g.officers[0])
+	assert_eq(g.brain_of.size(), 2, "a person who left gets a bot partner")
+	c.queue_free()
+	g.queue_free()

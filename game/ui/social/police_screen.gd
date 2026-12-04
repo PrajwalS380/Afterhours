@@ -8,6 +8,8 @@ extends Control
 signal closed
 
 const PoliceScene := preload("res://game/police/police_scene.gd")
+const DevConnect := preload("res://game/core/dev_connect.gd")
+const POLL_S := 2.0
 
 var api = SocialApi.new()
 var world_id := ""
@@ -17,6 +19,10 @@ var calls: Array = []
 var start := func(mode: String) -> void:
 	PoliceScene.mode_next = mode
 	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred("res://game/police/police.tscn")
+## Connects to a booked game server ({host, port, token, cert, ticket, mode}); "" when connected. Tests replace it.
+var join_match := func(info: Dictionary) -> String:
+	return await DevConnect.join(info)
+var answer_wait_s := 30.0
 var _body: VBoxContainer
 var _message: Label
 
@@ -141,6 +147,10 @@ func _radio() -> Control:
 			var work := UiKit.button(UiKit.t("Work the scene"), 18, _work_scene.bind(str(c.get("id", ""))))
 			work.name = "Scene_" + str(c.get("id", ""))
 			col.add_child(work)
+		else:
+			var ans := UiKit.button(UiKit.t("Answer"), 18, _answer.bind(str(c.get("id", ""))))
+			ans.name = "Answer_" + str(c.get("id", ""))
+			col.add_child(ans)
 	col.add_child(UiKit.button(UiKit.t("Listen again"), 18, refresh))
 	return card
 
@@ -157,6 +167,38 @@ func _work_scene(id: String) -> void:
 	PoliceScene.scene_token_next = str(r.data.get("token", ""))
 	PoliceScene.scene_world_next = world_id
 	start.call("scene")
+
+
+## Books (or joins) the call's game server and opens the police scene online once connected. Busy servers: waits up
+## to `answer_wait_s`, then says so.
+func _answer(id: String) -> void:
+	var since := Time.get_ticks_msec()
+	while is_instance_valid(_body):
+		var r: Dictionary = await api.police_answer(world_id, id)
+		if not is_instance_valid(_body):
+			return
+		if not r.ok:
+			UiKit.set_message(_message, str(r.get("error", UiKit.t("The city can't be reached."))), UiKit.BAD)
+			return
+		var info: Dictionary = r.data.get("match", {}) if r.data is Dictionary and r.data.get("match") is Dictionary else {}
+		if not info.is_empty():
+			UiKit.set_message(_message, UiKit.t("Connecting to the city…"), UiKit.MUTED)
+			var problem: String = await join_match.call(info)
+			if not is_instance_valid(_body):
+				return
+			if problem != "":
+				UiKit.set_message(_message, problem, UiKit.BAD)
+				return
+			PoliceScene.online_next = true
+			LiveOps.track("police_answer", {"call": id})
+			start.call("call")
+			return
+		if not r.data.get("queued", false) or (Time.get_ticks_msec() - since) / 1000.0 >= answer_wait_s:
+			break
+		UiKit.set_message(_message, UiKit.t("Finding a free city server… %d s") % int((Time.get_ticks_msec() - since) / 1000.0), UiKit.MUTED)
+		await get_tree().create_timer(POLL_S).timeout
+	if is_instance_valid(_message):
+		UiKit.set_message(_message, UiKit.t("No city server is free right now. Try again in a minute."), UiKit.WARN)
 
 
 func _toggle_duty() -> void:
@@ -183,6 +225,8 @@ static func officer_lines(s: Dictionary) -> Array[String]:
 	out.append(UiKit.t("Academy: passed") if s.get("academy", false) else UiKit.t("Academy: not yet"))
 	if s.get("on_duty", false):
 		out.append(UiKit.t("On duty: the radio is on."))
+	elif str(s.get("why", "")) == "badge":
+		out.append(UiKit.t("Your badge was taken after three violations."))
 	elif str(s.get("why", "")) == "life":
 		out.append(UiKit.t("Make police your active life to go on duty."))
 	elif str(s.get("why", "")) == "academy":

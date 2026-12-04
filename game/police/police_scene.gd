@@ -14,6 +14,11 @@ static var mode_next := "academy"
 static var scene_items_next: Array = []
 static var scene_token_next := ""
 static var scene_world_next := ""
+## Set by the Police page once a radio call's game server is connected (D-1099): the call is played there.
+static var online_next := false
+var online := false
+var client: PoliceClientMatch
+var _waiting: Label
 
 var mode := "academy"
 var academy: PoliceAcademy
@@ -41,6 +46,12 @@ var _done := false
 func _ready() -> void:
 	mode = mode_next
 	mode_next = "academy"
+	if online_next and mode == "call":
+		online_next = false
+		online = true
+		_start_online()
+		return
+	online_next = false
 	var bodies: Array
 	var face := 0.0
 	if mode == "scene":
@@ -121,6 +132,56 @@ func _ready() -> void:
 	LiveOps.track("police_open", {"mode": mode})
 
 
+# ---------------------------------------------------------------- online: the game server runs the call (D-1099)
+
+func _start_online() -> void:
+	BackendService.presence = "in_match"
+	BackendService.send_presence()
+	tree_exiting.connect(func() -> void:
+		BackendService.presence = "online"
+		BackendService.send_presence())
+	client = PoliceClientMatch.new()
+	add_child(client)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_waiting = UiKit.label(UiKit.t("Answering the call…"), 30, UiKit.TEXT)
+	_waiting.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_waiting.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(_waiting)
+	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
+	client.joined.connect(_on_online_joined.bind(layer))
+	client.announced.connect(func(text: String, kind: String) -> void:
+		if hud:
+			_say(text, UiKit.BAD if kind == "fail" else (UiKit.WARN if kind == "dispatch" else UiKit.OK)))
+	client.results.connect(func(res: Dictionary) -> void:
+		if hud and not _done:
+			_on_call_ended(res))
+
+
+func _on_online_joined(waiting_layer: CanvasLayer) -> void:
+	waiting_layer.queue_free()
+	player = client.me
+	rig = RigScene.instantiate()
+	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
+	add_child(rig)
+	rig.target = player
+	controller = LocalInput.new()
+	controller.body = player
+	controller.drive = false          # PoliceClientMatch predicts and sends the commands
+	controller.rig = rig
+	controller.yaw = 0.0
+	controller.extra_interact = func() -> String:
+		var s := client.suspect
+		return UiKit.t("CUFF") if s and s.can_be_cuffed() and s.global_position.distance_to(player.global_position) <= PoliceRules.CUFF_RANGE else ""
+	add_child(controller)
+	client.input_source = controller.build_command
+	_build_ui()
+	client.hit_confirmed.connect(func(shot: Dictionary) -> void: hud._on_shot(shot))
+	_weather = SceneFx.install(self, rig, player, client.bodies).weather
+	_say(UiKit.t("On the radio call. Find the suspect."), UiKit.TEXT)
+
+
 func _build_ui() -> void:
 	_layer = CanvasLayer.new()
 	add_child(_layer)
@@ -176,8 +237,12 @@ func _process(dt: float) -> void:
 	if objective == null or _done:
 		return
 	if _weather and rig:
-		_weather.indoors = (game.map if game else (crime.map if crime else academy.map)).is_indoors(rig.global_position)
-	if crime:
+		var m: GlassTowersMap = client.glass if client else (game.map if game else (crime.map if crime else academy.map))
+		_weather.indoors = m.is_indoors(rig.global_position)
+	if client:
+		objective.text = call_objective(client, player)
+		detail.text = call_detail(client, player)
+	elif crime:
 		objective.text = scene_objective(crime.rules)
 		detail.text = scene_detail(crime.rules)
 	elif game:
@@ -237,7 +302,7 @@ static func evidence_name(kind: String) -> String:
 
 
 ## The call's objective line (also used by tests).
-static func call_objective(g: PoliceCallMatch, me: PlayerBody) -> String:
+static func call_objective(g, me: PlayerBody) -> String:
 	if g.call.is_empty():
 		return UiKit.t("On patrol")
 	if g.suspect.cuffed:
@@ -248,7 +313,7 @@ static func call_objective(g: PoliceCallMatch, me: PlayerBody) -> String:
 
 
 ## The dispatch line: where the suspect is from you, or how far the van is, and the time (also used by tests).
-static func call_detail(g: PoliceCallMatch, me: PlayerBody) -> String:
+static func call_detail(g, me: PlayerBody) -> String:
 	var parts: Array[String] = []
 	if g.call.is_empty():
 		parts.append(UiKit.t("Radio is quiet"))
@@ -260,10 +325,10 @@ static func call_detail(g: PoliceCallMatch, me: PlayerBody) -> String:
 			parts.append(UiKit.t("hands up"))
 		elif g.suspect.stun_left > 0.0:
 			parts.append(UiKit.t("stunned %d s") % ceili(g.suspect.stun_left))
-	var p: Dictionary = g.rules.progress.get(me, {})
+	var p: Dictionary = g.police.progress.get(me, {})
 	if not p.is_empty():
 		parts.append(UiKit.t("Cuffing %d%%") % int(100.0 * float(p.s) / PoliceRules.CUFF_S))
-	var left := maxf(0.0, PoliceCallMatch.MAX_TIME - g.time)
+	var left := maxf(0.0, PoliceCallMatch.MAX_TIME - float(g.time))
 	parts.append(UiKit.t("%d:%02d left") % [int(left) / 60, int(left) % 60])
 	return " · ".join(parts)
 
@@ -308,7 +373,7 @@ func _on_academy_passed() -> void:
 
 func _on_call_ended(res: Dictionary) -> void:
 	LiveOps.track("police_call_end", {"reason": str(res.get("reason", "")), "violations": int(res.get("violations", 0))})
-	_show_results(UiKit.t("Robbery call"), call_result_lines(res))
+	_show_results(UiKit.t("Robbery call"), call_result_lines(res, online))
 
 
 func _finish_scene() -> void:
@@ -378,7 +443,7 @@ static func academy_result_lines(mistakes: int, seconds: float) -> Array[String]
 
 
 ## The call's result card (also used by tests). Practice calls pay nothing; duty and pay come with dispatch.
-static func call_result_lines(res: Dictionary) -> Array[String]:
+static func call_result_lines(res: Dictionary, played_online := false) -> Array[String]:
 	var out: Array[String] = []
 	match str(res.get("reason", "")):
 		"booked": out.append(UiKit.t("Suspect booked. Good work, officer."))
@@ -388,9 +453,14 @@ static func call_result_lines(res: Dictionary) -> Array[String]:
 	out.append(UiKit.t("Time: %d:%02d") % [s / 60, s % 60])
 	var v := int(res.get("violations", 0))
 	out.append(UiKit.t("By the book: no violations.") if v == 0 else UiKit.t("Violations on your record: %d") % v)
-	out.append(UiKit.t("Practice call: duty, real calls and pay come with the dispatch radio."))
+	if played_online:
+		out.append(UiKit.t("The city counts your patrol once the server reports it. Violations go on your record."))
+	else:
+		out.append(UiKit.t("Practice call: answer calls from the dispatch radio to earn patrol XP."))
 	return out
 
 
 func _leave() -> void:
+	if online:
+		NetService.disconnect_from_server()
 	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")

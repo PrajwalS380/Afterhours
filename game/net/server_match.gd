@@ -134,6 +134,9 @@ func _broadcast_lobby() -> void:
 
 
 func _start() -> void:
+	if mode == "police":
+		_start_police()
+		return
 	if mode == "heist":
 		_start_heist()
 		return
@@ -222,6 +225,9 @@ func _attach(peer: int, seat: int) -> void:
 
 
 func _send_join(peer: int) -> void:
+	if mode == "police":
+		_send_police_join(peer)
+		return
 	if mode == "heist":
 		_send_heist_join(peer)
 		return
@@ -321,6 +327,11 @@ func _physics_process(dt: float) -> void:
 			game.rules if game.rules is LastCallRules else null))
 	_shots.clear()
 	_state_timer -= dt
+	if mode == "police":
+		if _state_timer <= 0.0:
+			_state_timer = JOB_STATE_EVERY
+			NetService.send_event(0, police_state(game))
+		return
 	if mode == "heist":
 		if _state_timer <= 0.0:
 			_state_timer = JOB_STATE_EVERY
@@ -426,8 +437,8 @@ func _on_event(peer: int, raw: Dictionary) -> void:
 	if mode == "job" or mode == "heist":
 		_job_team_event(seat, ev)
 		return
-	if mode == "contract" or mode == "last_run":
-		return   # solo: nobody to ping
+	if mode == "contract" or mode == "last_run" or mode == "police":
+		return   # solo, or a partner on the radio: nobody to ping
 	var mate_seat := seat ^ 1
 	var me: PlayerBody = game.bodies[seat]
 	var mate: PlayerBody = game.bodies[mate_seat]
@@ -507,6 +518,10 @@ func _hand_to_bot(seat: int) -> void:
 	if mode == "contract":
 		(game.rules as ContractRules).abandon()   # a bot never finishes (and gets paid for) your contract
 		return
+	if mode == "police":
+		(game as PoliceCallMatch).hand_to_bot(body)
+		print("SERVER police seat %d handed to a bot partner" % seat)
+		return
 	if mode == "last_run":
 		(game.rules as LastRunRules).abandon()
 		return
@@ -529,7 +544,7 @@ func _setup_report(humans: Dictionary) -> void:
 		ticket_of[game.bodies[seat]] = str(NetService.peer_hello.get(peer, {}).get("ticket", ""))
 		group_of[game.bodies[seat]] = str(NetService.peer_hello.get(peer, {}).get("group", ""))
 	report.mode = mode
-	if mode == "contract" or mode == "last_run":
+	if mode == "contract" or mode == "last_run" or mode == "police":
 		report.setup(game.bodies, ticket_of)
 		return
 	if mode == "job" or mode == "heist":
@@ -560,6 +575,19 @@ func _on_match_ended(results: Dictionary) -> void:
 	_ended = true
 	NetService.send_event(0, {"type": "results", "results": results})
 	var token := NetService.match_token()
+	if mode == "police":
+		# Patrol XP and violations come only from here (D-1099): the city settles the call from this signed report.
+		var pc_payload := report.build({}, "pc-%d-%s" % [match_seed, token.substr(0, 8)], token, {}, {})
+		if not pc_payload.is_empty():
+			pc_payload["police"] = {"booked": str(results.get("reason", "")) == "booked", "seconds": int(results.get("seconds", 0))}
+			for v in (game as PoliceCallMatch).rules.violations:
+				if report.tickets.has(v.officer):
+					(pc_payload["events"] as Array).append({"type": "police_violation", "by": report.tickets[v.officer]})
+			if report_sink.is_valid():
+				report_sink.call(pc_payload)
+		print("SERVER police call ended (%s, violations %d)" % [results.get("reason", ""), int(results.get("violations", 0))])
+		get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))
+		return
 	if mode == "contract":
 		# Pay comes only from here (AC4): Nakama settles the contract run from this signed report.
 		var ct_payload := report.build({}, "ct-%d-%s" % [match_seed, token.substr(0, 8)], token, {}, {})
@@ -953,3 +981,68 @@ static func heist_intel(h: HeistLayout, intel: Dictionary) -> Dictionary:
 		if str(k) in ["vault", "staff"] and not cards.has(str(k)):
 			cards.append(str(k))
 	return {"guards": rounds, "keycards": cards, "blueprints": intel.get("blueprints", false) == true}
+
+
+# ---------------------------------------------------------------- a police call (DR-058, D-1099)
+
+## Up to 2 officers answer a radio call: a robbery on the Glass Towers streets; an empty seat gets a bot partner.
+func _start_police() -> void:
+	started = true
+	var humans := {}
+	for i in mini(_lobby.size(), 2):
+		var player_name := str(NetService.peer_hello.get(_lobby[i], {}).get("name", "Officer %d" % (i + 1)))
+		humans[i] = player_name
+		_names[i] = player_name
+	game = PoliceCallMatch.new()
+	game.with_environment = false
+	game.human_seats = humans.size()
+	add_child(game)
+	game.setup(match_seed)
+	_rewind_bullets()
+	for i in humans:
+		var b: PlayerBody = game.officers[i]
+		b.display_name = str(humans[i])
+		_attach(_lobby[i], i)
+		var look := str(NetService.peer_hello.get(_lobby[i], {}).get("avatar", ""))
+		b.avatar_code = AvatarRecipe.from_code(look).to_code() if look != "" else ""
+	for seat in game.bodies.size():
+		var b: PlayerBody = game.bodies[seat]
+		b.shot_fired.connect(func(r: Dictionary) -> void:
+			_shots.append({"seat": seat, "pos": r.position, "zone": r.zone, "damage": r.damage, "killed": r.killed}))
+	var g: PoliceCallMatch = game
+	g.call_out.connect(func(_p: Vector3, text: String) -> void:
+		NetService.send_event(0, {"type": "announce", "text": text, "kind": "dispatch"}))
+	g.rules.arrested.connect(func(o: PlayerBody, _s: PlayerBody) -> void:
+		NetService.send_event(0, {"type": "announce", "text": "%s cuffed the suspect." % o.display_name, "kind": "good"}))
+	g.rules.violation.connect(func(o: PlayerBody, _s: PlayerBody, _k: String) -> void:
+		NetService.send_event(0, {"type": "announce", "text": "VIOLATION: %s fired at someone who had given up." % o.display_name, "kind": "fail"}))
+	g.ended.connect(_on_match_ended)
+	_setup_report(humans)
+	for i in humans:
+		_send_join(_lobby[i])
+	for extra in _lobby.slice(humans.size()):
+		NetService.send_event(extra, {"type": "full", "text": "This call already has two officers."})
+	_lobby.clear()
+	print("SERVER police call %s %d started: %d bodies, %d officers" % [case_id, match_seed, game.bodies.size(), humans.size()])
+
+
+func _send_police_join(peer: int) -> void:
+	var names := []
+	var avatars := []
+	for b in game.bodies:
+		names.append(b.display_name)
+		avatars.append((b as PlayerBody).avatar_code)
+	var g: PoliceCallMatch = game
+	var ev := police_state(g)
+	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
+		"teams": g.teams(), "kinds": g.kinds(), "tick": tick, "mode": "police"}, true)
+	NetService.send_event(peer, ev)
+
+
+## The call's state for the phones (never node references), 4 times a second and in the join.
+static func police_state(g: PoliceCallMatch) -> Dictionary:
+	var prog := {}
+	for o in g.rules.progress:
+		prog[g.bodies.find(o)] = float(g.rules.progress[o].s)
+	return {"type": "police", "time": g.time, "stage": g.stage, "call": str(g.call.get("text", "")),
+		"call_at": float(g.call.get("at", -1.0)), "progress": prog, "violations": g.rules.violations.size()}

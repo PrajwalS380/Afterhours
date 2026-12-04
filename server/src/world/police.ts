@@ -58,9 +58,10 @@ function policeView(nk: nkruntime.Nakama, ch: any): { [key: string]: any } {
     });
   }
   const academy = Number(p.academy || 0) > 0;
-  const why = !active ? "life" : !academy ? "academy" : "";
-  return { life_active: active, academy: academy, on_duty: active && academy && p.duty === true, rank: Number(r.rank),
-    title: String(r.title), tools: tools, can_go_on_duty: why === "", why: why };
+  const badge = p.badge_removed !== true;
+  const why = !badge ? "badge" : !active ? "life" : !academy ? "academy" : "";
+  return { life_active: active, academy: academy, on_duty: why === "" && p.duty === true, rank: Number(r.rank),
+    title: String(r.title), tools: tools, can_go_on_duty: why === "", why: why, violations: Number(p.violations || 0) };
 }
 
 function rpcPoliceStatus(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
@@ -88,6 +89,9 @@ function rpcPoliceDutySet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   const c = policeChar(nk, me, worldId);
   const on = req.on === true;
   const view = policeView(nk, c.ch);
+  if (on && view.why === "badge") {
+    throw socError("Your badge was taken after three violations. Talk to a moderator.", 9);   // AC5
+  }
   if (on && view.why === "life") {
     throw socError("Make police your active life first.", 9);
   }
@@ -319,4 +323,128 @@ function rpcCrimeSceneBag(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
     left = (v.items || []).length - v.bagged.length;
   } }]);
   return JSON.stringify({ filed: filed, left: left });
+}
+
+// ------------------------------------------------------------------ answering a call on a game server (D-1099)
+//   police_answer {world_id, call}   → {match: {host, port, token, cert, ticket, mode: "police"}} | {queued: true}
+//                                      an on-duty officer answers a radio call: officers answering the same call land
+//                                      on the same server (2 seats; an empty seat gets a bot partner).
+// The game server's signed report settles it (policeOnResult): each on-duty officer in it gets patrol XP (3 for a
+// booked suspect, 1 otherwise, inside the catalogue's daily cap) and every violation it saw is put on that officer's
+// record (internal affairs, staff-only World event); the third takes the badge and ends the duty (AC5).
+const POLICE_ANSWER_TIMEOUT_MS = 2 * 60 * 1000;
+const POLICE_SEATS = 2;
+const POLICE_VIOLATIONS_MAX = 3;
+
+function rpcPoliceAnswer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socMe(ctx, nk);
+  const req = parseJson(payload);
+  const worldId = String(req.world_id || "");
+  const callId = String(req.call || "");
+  const c = policeChar(nk, me, worldId);
+  if (!policeView(nk, c.ch).on_duty) {
+    throw socError("Go on duty to answer calls.", 9);
+  }
+  if (!/^[a-z0-9]{2,20}$/.test(callId)) {
+    throw socError("Bad request.", 3);
+  }
+  const now = socNow();
+  const servers = mmServers(nk, now);
+  const key = "pc_c_" + worldId + "_" + callId;
+  const got = nk.storageRead([{ collection: MM, key: key, userId: SYSTEM_USER }]);
+  const open = got.length > 0 ? socPlain(got[0].value) : {};
+  if (open.token && now - Number(open.at || 0) < POLICE_ANSWER_TIMEOUT_MS) {
+    for (const gs of servers) {
+      if (gs.token === open.token) {
+        return JSON.stringify({ match: policeMatchInfo(ctx, nk, me, gs) });
+      }
+    }
+  }
+  for (const gs of servers) {
+    if (!gs.token && gs.state === "idle") {
+      gs.token = nk.uuidv4().replace(/-/g, "");
+      gs.seed = Math.floor(Math.random() * 1000000) + 1;
+      gs.assigned = now;
+      gs.humansExpected = POLICE_SEATS;
+      gs.reserved = POLICE_SEATS;
+      gs.mode = "police";
+      gs.lobby = "";
+      gs.caseId = callId;
+      gs.room = false;
+      gs.ranked = false;
+      gs.bots = true;
+      if (!writeServerIf(nk, gs, gs._v || "*")) {
+        continue;
+      }
+      nk.storageWrite([
+        { collection: MM, key: "pc_m_" + gs.token, userId: SYSTEM_USER, permissionRead: 0, permissionWrite: 0,
+          value: { world: worldId, call: callId, at: now } },
+        { collection: MM, key: key, userId: SYSTEM_USER, permissionRead: 0, permissionWrite: 0, value: { token: gs.token, at: now } }]);
+      return JSON.stringify({ match: policeMatchInfo(ctx, nk, me, gs) });
+    }
+  }
+  return JSON.stringify({ queued: true });
+}
+
+function policeMatchInfo(ctx: nkruntime.Context, nk: nkruntime.Nakama, me: string, gs: any): any {
+  return { host: gs.host, port: gs.port, token: gs.token, cert: gs.cert || "", ticket: matchTicket(ctx, nk, me, String(gs.token)),
+    mode: "police" };
+}
+
+// From the signed match report (recent.ts): patrol XP and violations for the on-duty officers in it.
+function policeOnResult(nk: nkruntime.Nakama, req: { [key: string]: any }): void {
+  if (String(req.mode || "") !== "police") {
+    return;
+  }
+  const token = String(req.token || "");
+  if (!/^[A-Za-z0-9]{8,64}$/.test(token)) {
+    return;
+  }
+  const got = nk.storageRead([{ collection: MM, key: "pc_m_" + token, userId: SYSTEM_USER }]);
+  if (got.length === 0) {
+    return;
+  }
+  const b = socPlain(got[0].value);
+  nk.storageDelete([{ collection: MM, key: "pc_m_" + token, userId: SYSTEM_USER }]);
+  const worldId = String(b.world);
+  const pr = req.police && typeof req.police === "object" ? req.police : {};
+  const booked = pr.booked === true;
+  const now = socNow();
+  const ref = "pc-" + token.substring(0, 40);
+  const bad: { [user: string]: number } = {};
+  (socIsArray(req.events) ? req.events : []).forEach(function (e: any) {
+    if (e && e.type === "police_violation" && e.by) { bad[String(e.by)] = Math.min(5, (bad[String(e.by)] || 0) + 1); }
+  });
+  (socIsArray(req.players) ? req.players : []).forEach(function (p: any) {
+    const user = p && p.user_id ? String(p.user_id) : "";
+    const ch = user !== "" ? wldChar(nk, user, worldId) : null;
+    if (!ch || !policeView(nk, ch).on_duty) {
+      return;
+    }
+    let lost = false;
+    socCharEdit(nk, user, worldId, function (v) {
+      const refs: string[] = socIsArray(v.police_refs) ? v.police_refs : [];
+      if (refs.indexOf(ref) >= 0) { return; }
+      v.police_refs = refs.concat([ref]).slice(-100);
+      lifeXpInEdit(v, lifeCatalogue(nk), "police", "patrol", booked ? 3 : 1, "patrol:" + ref, now);
+      const n = bad[user] || 0;
+      if (n > 0) {
+        v.police = v.police || {};
+        v.police.violations = Number(v.police.violations || 0) + n;
+        if (v.police.violations >= POLICE_VIOLATIONS_MAX && v.police.badge_removed !== true) {
+          v.police.badge_removed = true;
+          v.police.duty = false;
+          lost = true;
+        }
+      }
+    });
+    if ((bad[user] || 0) > 0) {
+      try {
+        wldAppend(nk, worldId, [{ type: "police_violation", at: now, by: "police", visibility: "staff", actors: [user],
+          data: { count: bad[user], ref: ref, badge_removed: lost } }]);
+      } catch (e) {
+        // the record is on the character; the log line is best effort
+      }
+    }
+  });
 }

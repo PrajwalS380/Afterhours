@@ -344,7 +344,13 @@ msgstr ""
 msgid "And it's Prime Night, so the streets will be busy."
 msgstr ""
 
+msgid "Answer"
+msgstr ""
+
 msgid "Answer: %s"
+msgstr ""
+
+msgid "Answering the call…"
 msgstr ""
 
 msgid "Anything else we should know? (optional)"
@@ -1934,6 +1940,9 @@ msgstr ""
 msgid "On patrol. Wait for the radio."
 msgstr ""
 
+msgid "On the radio call. Find the suspect."
+msgstr ""
+
 msgid "On their map %d s · uploading %d%%"
 msgstr ""
 
@@ -2195,7 +2204,7 @@ msgstr ""
 msgid "Practice call: a robbery"
 msgstr ""
 
-msgid "Practice call: duty, real calls and pay come with the dispatch radio."
+msgid "Practice call: answer calls from the dispatch radio to earn patrol XP."
 msgstr ""
 
 msgid "Practice crime scene"
@@ -2819,6 +2828,9 @@ msgstr ""
 msgid "The city can't be reached: practice targets only."
 msgstr ""
 
+msgid "The city counts your patrol once the server reports it. Violations go on your record."
+msgstr ""
+
 msgid "The city is awake · LAST CALL in %dh %02dm"
 msgstr ""
 
@@ -2935,6 +2947,9 @@ msgstr ""
 
 msgid "This afterparty has ended. See you next match!"
 msgstr "ये आफ़्टरपार्टी खत्म हो गई। अगले मैच में मिलते हैं!"
+
+msgid "This call couldn't be loaded."
+msgstr ""
 
 msgid "This camera has its own battery. It never switches off."
 msgstr ""
@@ -3450,6 +3465,9 @@ msgid "Your appeal: %s"
 msgstr "आपकी अपील: %s"
 
 msgid "Your badge has been taken."
+msgstr ""
+
+msgid "Your badge was taken after three violations."
 msgstr ""
 
 msgid "Your clues (%s has the others):"

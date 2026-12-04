@@ -447,6 +447,11 @@ func crime_scene_bag(world_id: String, token: String, items: Array) -> Dictionar
 	return await _rpc("crime_scene_bag", {"world_id": world_id, "token": token, "items": items})
 
 
+## Answers a radio call on a game server (D-1099): {match: {host, port, token, cert, ticket, mode}} or {queued: true}.
+func police_answer(world_id: String, call_id: String) -> Dictionary:
+	return await _rpc("police_answer", {"world_id": world_id, "call": call_id})
+
+
 ## The dispatch radio, on duty only: {calls: [{id, kind, district, at, priority, from}], on_duty_count}.
 func police_calls(world_id: String) -> Dictionary:
 	return await _rpc("police_calls", {"world_id": world_id})
