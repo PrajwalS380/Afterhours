@@ -174,6 +174,17 @@ jobs:
             grep -q "HEIST SIM PASS" heist-$1-$2${4:-}.log
           done
 
+      - name: Siege of the Fort — 60 bots, a defending side and 4 attacking crews (DR-021, D-1107)
+        run: |
+          # Short phase clocks. Each run must end by itself with a wall blown open; across seeds 11 and 7 the attack
+          # must reach the clock tower at least once.
+          for seed in 11 7; do
+            godot --headless --fixed-fps 30 --path . res://tests/integration/siege_sim.tscn -- --seed $seed --short --every 120 2>&1 | tee siege-$seed.log
+            tools/ci/check_log.sh siege-$seed.log
+            grep -q "SIEGE SIM PASS" siege-$seed.log
+          done
+          if ! cat siege-11.log siege-7.log | grep -q "SIEGE SIM RESULT.*phase=tower"; then echo "::error::no siege reached the tower"; exit 1; fi
+
       - name: Police call — bot officers answer a robbery, taser, cuff and book the suspect (DR-058, D-1094)
         run: |
           for run in "11" "7 --armed"; do

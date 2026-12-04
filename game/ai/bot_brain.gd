@@ -25,6 +25,8 @@ const RETREAT_HEALTH := 35.0
 var view_range := VIEW_RANGE
 var fov_deg := FOV_DEG
 var reaction_bonus := 0.0
+## Teams this bot leaves alone for now (a siege's crews hold a truce until the wall falls, D-1107).
+var truce: Array = []
 var calm := false                   ## a guard on a quiet patrol: sees nobody, fights nobody (heist, DR-055)
 ## Heist bots (D-1089): walk to a path corner instead of stopping short of it, cut a corner only when the next one is in
 ## view (door jambs), and don't sprint while a med is being applied (sprinting cancels it). Off elsewhere until the
@@ -37,7 +39,8 @@ var leader: PlayerBody             ## partner bots stay close to this player
 var use_navigation := false        ## follow the navigation mesh (maps with buildings)
 var loot_hunting := false          ## walk to wanted loot when nothing better to do
 ## Optional: returns {"pos": Vector3} when the match wants this bot somewhere (extraction, safety), else {}.
-## Extra keys: "interact" (hold the use button there), "walk" (no sprinting), "pace" (0.2–1, slower steps).
+## Extra keys: "interact" (hold the use button there), "walk" (no sprinting), "pace" (0.2–1, slower steps),
+## "push" (keep moving there while fighting: a siege's assault, D-1107).
 var objective_provider: Callable
 var waypoints: Array[Vector3] = []
 var mode: Mode = Mode.PATROL
@@ -134,7 +137,10 @@ func think(dt: float) -> InputCommand:
 		if hold_fire_left > 0.0 and target:
 			mode = Mode.RETREAT
 		match mode:
-			Mode.ENGAGE, Mode.RETREAT: _think_fight(cmd, dt)
+			Mode.ENGAGE, Mode.RETREAT:
+				_think_fight(cmd, dt)
+				if mode == Mode.ENGAGE and _objective.get("push", false) and body.global_position.distance_to(_objective.pos) > 1.5:
+					_move_towards(cmd, _objective.pos, 1.0, false)   # fire on the move, don't stop to trade shots
 			Mode.REVIVE: _think_revive(cmd)
 			Mode.SEARCH: _move_towards(cmd, _last_seen, 1.5, false)
 			Mode.FOLLOW: _think_follow(cmd)
@@ -205,7 +211,7 @@ func _sense(dt: float) -> void:
 	var best_standing := false
 	for n in body.get_tree().get_nodes_in_group("players"):
 		var p := n as PlayerBody
-		if p == null or p.team == body.team or p.is_out() or p.is_restrained():
+		if p == null or p.team == body.team or truce.has(p.team) or p.is_out() or p.is_restrained():
 			continue   # hands up, stunned or cuffed: not a threat (DR-058: shooting them is a violation)
 		var d := body.global_position.distance_to(p.global_position)
 		var standing := p.is_alive()
@@ -249,7 +255,7 @@ func _can_see(p: PlayerBody) -> bool:
 
 func _on_damaged(_amount: float, from: Node) -> void:
 	# Getting shot reveals the shooter's direction, even from behind.
-	if from is PlayerBody and (from as PlayerBody).team != body.team:
+	if from is PlayerBody and (from as PlayerBody).team != body.team and not truce.has((from as PlayerBody).team):
 		if target != from:
 			_reset_aim_error()
 		target = from
