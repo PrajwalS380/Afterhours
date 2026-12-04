@@ -10,6 +10,7 @@ const RETRY_WAIT := 1.5               ## 8 × 1.5 s covers a slow first check-in
 
 const POLL_WAIT := 2.0                ## matchmaking queue (T-38): ask again every 2 s…
 const QUEUE_MAX_S := 120.0            ## …for up to 2 minutes
+const RANKED_MAX_S := 600.0           ## ranked has no bots (MM-011): waits can be longer, so up to 10 minutes
 
 ## Returns "" on success (game server connection started), otherwise a short reason.
 ## `on_status` (optional) gets queue messages like "Finding players… 6 s" to show while waiting.
@@ -26,7 +27,8 @@ static func run(on_status := Callable(), mode := "last_call") -> String:
 		info = r.data if typeof(r.data) == TYPE_DICTIONARY else {}
 		if info.has("host"):
 			break
-		if not info.get("queued", false) or Time.get_ticks_msec() - started > QUEUE_MAX_S * 1000.0:
+		var max_s := RANKED_MAX_S if mode == "ranked" else QUEUE_MAX_S
+		if not info.get("queued", false) or Time.get_ticks_msec() - started > max_s * 1000.0:
 			await BackendService.call_rpc_ex("mm_cancel")
 			return "No match found right now — try again in a moment."
 		if on_status.is_valid():

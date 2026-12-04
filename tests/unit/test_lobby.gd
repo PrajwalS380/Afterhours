@@ -98,3 +98,10 @@ func test_lineup_caps_and_skips_redraws() -> void:
 	l.show_members(many, "u0")
 	assert_true(l.get_child(0) == first, "same party → nothing rebuilt")
 	l.free()
+
+
+func test_ranked_is_a_mode_and_waits_longer() -> void:
+	var ids: Array = load("res://game/scenes/boot/boot.gd").MODES.map(func(m: Array) -> String: return m[0])
+	assert_true(ids.has("ranked"), "Ranked in the mode list (MM-011)")
+	var dc := load("res://game/core/dev_connect.gd")
+	assert_true(dc.RANKED_MAX_S > dc.QUEUE_MAX_S, "ranked has no bots, so the app waits longer before giving up")

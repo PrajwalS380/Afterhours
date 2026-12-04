@@ -228,7 +228,7 @@ function socMmrOf(nk: nkruntime.Nakama, userId: string): { mmr: number; matches:
 
 // Applies a checked report to every human's progress (called from match_result). Safe to repeat.
 function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results: SocResult[] }, rawEvents: any,
-                         matchId: string, mode: string, now: number, room?: boolean): boolean {
+                         matchId: string, mode: string, now: number, room?: boolean, ranked?: boolean): boolean {
   // room (MM-007, D-1068): a private room's match changes no MMR or rank and gives limited XP (roomXp), and no
   // coins, challenges, event progress or achievements, so rooms with friends can't be used to farm. No leaver
   // strike either: leaving a friends' room isn't leaving strangers.
@@ -272,6 +272,9 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
       if (room) {
         entry.room = true;                       // MM-007: shown as a private room match
       }
+      if (ranked) {
+        entry.ranked = true;                     // MM-011: a ranked queue match
+      }
       if (seasonId !== "") {
         entry.season = seasonId;                 // B-25: season id stamped on the match
       }
@@ -286,10 +289,12 @@ function socApplyResults(nk: nkruntime.Nakama, parsed: { teams: number; results:
     }
     if (freshIds[parsed.results[i].user_id]) {
       socMatchCoins(nk, parsed.results[i], matchId, now);   // B-15: free coins, once per match, daily cap
-      socLeaverMatch(nk, parsed.results[i], matchId, now);   // B-18: leaver / AFK strike, or a clean match
+      socLeaverMatch(nk, parsed.results[i], matchId, now, ranked === true);   // B-18 (+ MM-011 AC4 stricter in ranked)
       socChallengesFromMatch(nk, parsed.results[i], events, now);   // B-22: daily / weekly challenges
       socEventsFromMatch(nk, parsed.results[i], events, now);       // B-25: event challenges
-      socRankFromMatch(nk, parsed.results[i], parsed.teams);        // B-31: visible rank points
+      if (ranked || !mmRankedRules(nk).rankedOnly) {
+        socRankFromMatch(nk, parsed.results[i], parsed.teams);      // B-31: visible rank points (MM-011: ranked only, if set)
+      }
       socAchFromMatch(nk, parsed.results[i], events);               // PRG-004: achievements from verified stats
       const played = Number(socRead(nk, parsed.results[i].user_id, "progress").matches || 0);
       if (played === 1) { socFunnelStep(nk, parsed.results[i].user_id, "first_match"); }   // LIVE-002 funnel

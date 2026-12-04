@@ -56,6 +56,7 @@ static func build_summary() -> String:
 ## Modes for the Play button (HUB-002): id, name, details. Player counts and wait times come from the server later.
 const MODES := [
 	["online", "LAST CALL · Online", "Duos with real players · 12 players · extract before 4:00 AM"],
+	["ranked", "LAST CALL · Ranked", "Level 10+ · real players only, no bots · rank points · leaving costs more"],   # MM-011
 	["bots", "LAST CALL · vs bots", "The full match against bots — no server needed"],
 	["clue_hunt", "Clue Hunt · Online", "Duos race for one case's 5 clues · get out with them to decode"],
 	["clue_hunt_bots", "Clue Hunt · vs bots", "Race bot duos for the case's 5 clues and get out with them"],
@@ -556,7 +557,7 @@ func open_party() -> PartyScreen:
 		if _mode == "job":
 			open_job_approach(true, true)   # the leader's pick travels in the hello; the server uses the first crew member's
 		else:
-			await _on_online_pressed(true, "clue_hunt" if _mode == "clue_hunt" else "last_call"))
+			await _on_online_pressed(true, _mode if _mode in ["clue_hunt", "ranked"] else "last_call"))
 	return screen
 
 
@@ -621,6 +622,7 @@ func play() -> void:
 	match _mode:
 		"online": _on_online_pressed()
 		"clue_hunt": _on_online_pressed(false, "clue_hunt")
+		"ranked": _on_online_pressed(false, "ranked")
 		"practice": get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn")
 		"training": get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
 		"job_bots": open_job_approach()
@@ -668,7 +670,7 @@ func _show_mode() -> void:
 			_mode_label.text = m[1]
 			return
 	_mode = "bots"
-	_mode_label.text = MODES[1][1]
+	_mode_label.text = MODES[2][1]
 
 
 func open_mode_select() -> Control:
