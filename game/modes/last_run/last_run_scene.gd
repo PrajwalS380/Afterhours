@@ -11,6 +11,11 @@ static var key_next := true
 static var seconds_next := 0.0         ## real seconds to the siren; 0 = the full 17 city minutes
 static var seed_next := 0
 static var police_next := 1.2
+## Set by the board when a game server was booked and the connection is open: the city pays for what you do.
+static var online_next := false
+var online := false
+var client: LastRunClientMatch
+var _waiting: Label
 
 var game: LastRunMatch
 var rules: LastRunRules
@@ -29,6 +34,13 @@ var practice := true
 
 
 func _ready() -> void:
+	if online_next:
+		online_next = false
+		online = true
+		practice = false
+		caches_next = []
+		_start_online()
+		return
 	var seed_value := seed_next if seed_next > 0 else randi() % 1000000 + 1
 	seed_next = 0
 	var list := caches_next
@@ -61,6 +73,55 @@ func _ready() -> void:
 	_weather = SceneFx.install(self, rig, player, game.bodies).weather
 	_on_announced(UiKit.t("Last Run. Caches are out."), "stage")
 	LiveOps.track("last_run_start", {"practice": practice})
+
+
+# ---------------------------------------------------------------- online: the game server runs it (D-1086)
+
+func _start_online() -> void:
+	BackendService.presence = "in_match"
+	BackendService.send_presence()
+	tree_exiting.connect(func() -> void:
+		BackendService.presence = "online"
+		BackendService.send_presence())
+	client = LastRunClientMatch.new()
+	add_child(client)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_waiting = UiKit.label(UiKit.t("Getting the Last Run ready…"), 30, UiKit.TEXT)
+	_waiting.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_waiting.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(_waiting)
+	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
+	client.joined.connect(_on_online_joined.bind(layer))
+	client.announced.connect(func(text: String, kind: String) -> void:
+		if hud:
+			_on_announced(text, kind))
+	client.results.connect(func(res: Dictionary) -> void:
+		if rules:
+			_on_ended(res))
+
+
+func _on_online_joined(waiting_layer: CanvasLayer) -> void:
+	waiting_layer.queue_free()
+	rules = client.run
+	player = client.me
+	rig = RigScene.instantiate()
+	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
+	add_child(rig)
+	rig.target = player
+	controller = LocalInput.new()
+	controller.body = player
+	controller.drive = false          # LastRunClientMatch predicts and sends the commands
+	controller.rig = rig
+	controller.yaw = 0.0
+	add_child(controller)
+	client.input_source = controller.build_command
+	_build_ui()
+	client.hit_confirmed.connect(func(shot: Dictionary) -> void: hud._on_shot(shot))
+	_weather = SceneFx.install(self, rig, player, client.bodies).weather
+	_on_announced(UiKit.t("Last Run. Caches are out."), "stage")
+	LiveOps.track("last_run_start", {"practice": false})
 
 
 func _build_ui() -> void:
@@ -102,7 +163,7 @@ func _process(dt: float) -> void:
 	if rules == null:
 		return
 	if _weather and rig:
-		_weather.indoors = game.map.is_indoors(rig.global_position)
+		_weather.indoors = (client.glass if online else game.map).is_indoors(rig.global_position)
 	objective.text = objective_line(rules) if rules.running else ""
 	detail.text = status_line(rules)
 	_banner_t -= dt
@@ -158,6 +219,8 @@ func _on_ended(res: Dictionary) -> void:
 
 
 func _leave() -> void:
+	if online:
+		NetService.disconnect_from_server()
 	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")
 
 
@@ -172,6 +235,9 @@ static func result_lines(res: Dictionary, was_practice: bool) -> Array[String]:
 	out.append(UiKit.t("Courier van: stopped") if res.get("courier_stopped", false) else UiKit.t("Courier van: not stopped"))
 	if was_practice:
 		out.append(UiKit.t("Practice run: nothing is paid. The real Last Run pays at 3:00 on the city server."))
-	elif int(res.get("paid", 0)) > 0:
-		out.append(UiKit.t("Paid: %d") % int(res.paid))
+	else:
+		if int(res.get("paid", 0)) > 0:
+			out.append(UiKit.t("Caches paid: %d") % int(res.paid))
+		if res.get("courier_stopped", false):
+			out.append(UiKit.t("The courier's %d is paid once the city server checks the run.") % LastRunConfig.VAN_CASH)
 	return out

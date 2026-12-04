@@ -551,6 +551,10 @@ msgstr ""
 msgid "Caches opened: %d"
 msgstr ""
 
+#: game/modes/last_run/last_run_scene.gd
+msgid "Caches paid: %d"
+msgstr ""
+
 #: game/hideout/hideout_room.gd
 msgid "Calendar · events"
 msgstr ""
@@ -1153,6 +1157,10 @@ msgstr ""
 
 #: game/ui/social/safety_center.gd
 msgid "Get there and home on your own. Don't share your home address."
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "Getting the Last Run ready…"
 msgstr ""
 
 #: game/modes/contracts/contract_scene.gd
@@ -2159,10 +2167,6 @@ msgstr ""
 msgid "PLAY"
 msgstr ""
 
-#: game/modes/last_run/last_run_scene.gd
-msgid "Paid: %d"
-msgstr ""
-
 #: game/ui/social/crew_screen.gd
 msgid "Part ways"
 msgstr ""
@@ -2973,6 +2977,10 @@ msgstr ""
 
 #: game/modes/last_run/last_run_rules.gd
 msgid "The courier van is moving. Stop it before it reaches the exit."
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "The courier's %d is paid once the city server checks the run."
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd

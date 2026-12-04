@@ -86,12 +86,15 @@ func _beat() -> void:
 			host_match.match_seed = int(reply.get("seed", host_match.match_seed))
 			host_match.humans_expected = int(reply.get("humans", host_match.humans_expected))
 			var m := str(reply.get("mode", ""))
-			host_match.mode = m if m in ["clue_hunt", "job", "hub", "night_shift", "contract"] else "last_call"
+			host_match.mode = m if m in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run"] else "last_call"
 			host_match.case_id = str(reply.get("case_id", ""))
 			host_match.fill_bots = reply.get("bots", true) != false   # MM-007: a room can switch bot teams off
 			host_match.clue_drops = []
 			if host_match.mode == "clue_hunt" and host_match.case_id != "":
 				_fetch_clue_drops(host_match.case_id)
+			host_match.lastrun_info = {}
+			if host_match.mode == "last_run":
+				_fetch_last_run(token)
 		print("SERVER assigned a match by the allocator (seed %d, %d players)" % [host_match.match_seed, host_match.humans_expected])
 
 
@@ -118,6 +121,37 @@ func _fetch_clue_drops(case_id: String) -> void:
 		return
 	host_match.clue_drops = drops
 	print("SERVER Clue Hunt case ready (%d clues)" % drops.size())
+
+
+## The Last Run (DR-051, D-1086): tonight's caches still closed, whether the booked player has tonight's key, and
+## the real time to the siren. Without an answer the run starts as practice (seeded caches, no pay).
+func _fetch_last_run(for_token: String) -> void:
+	var reply: Variant = await server_rpc("night_lastrun_server", {"token": for_token})
+	if host_match.started or token != for_token or typeof(reply) != TYPE_DICTIONARY:
+		return
+	host_match.lastrun_info = reply
+	host_match.lastrun_claim = cache_claim
+	print("SERVER Last Run ready (%d caches, key %s)" % [(reply.get("caches", []) as Array).size(), reply.get("key", false)])
+
+
+## Opens a cache for the booked player: {ok, paid} or {ok: false, text} with the city server's reason.
+func cache_claim(cache_id: String) -> Dictionary:
+	var http := HTTPRequest.new()
+	http.timeout = 5.0
+	add_child(http)
+	var err := http.request("%s/v2/rpc/night_cache_claim?http_key=%s&unwrap" % [url, http_key.uri_encode()],
+		PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, JSON.stringify({"token": token, "cache_id": cache_id}))
+	if err != OK:
+		http.queue_free()
+		return {"ok": false, "text": ""}
+	var result: Array = await http.request_completed
+	http.queue_free()
+	var reply: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8())
+	if result[1] == 200 and typeof(reply) == TYPE_DICTIONARY:
+		return {"ok": reply.get("ok", false) == true, "paid": int(reply.get("paid", 0))}
+	# Nakama's error replies carry the RPC's own message ("Someone got there first.", "Your crew has opened 2 …").
+	var text := str(reply.get("message", reply.get("error", ""))) if typeof(reply) == TYPE_DICTIONARY else ""
+	return {"ok": false, "text": text.left(120)}
 
 
 ## Calls a game-server-only Nakama RPC; the parsed reply, or null.

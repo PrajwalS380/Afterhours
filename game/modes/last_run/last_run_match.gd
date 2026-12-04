@@ -57,7 +57,7 @@ func setup(cache_list: Array, have_key: bool, seconds: float, seed_value: int) -
 	add_child(rules)
 	rules.start(player, cache_list, have_key, seconds, van)
 	for c in rules.caches:
-		cache_nodes[c.id] = _cache_node(c)
+		cache_nodes[c.id] = make_cache_node(self, c, with_environment)
 	rules.cache_changed.connect(_on_cache_changed)
 
 
@@ -118,10 +118,11 @@ func kinds() -> Array:
 
 # ---------------------------------------------------------------- caches on the street
 
-func _cache_node(c: Dictionary) -> Node3D:
+## A cache in the street: a crate with a glowing strip, a light pool and a tag. Phones online build the same.
+static func make_cache_node(parent: Node, c: Dictionary, with_environment: bool) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Cache_" + str(c.id)
-	add_child(n)
+	parent.add_child(n)
 	n.global_position = c.pos
 	var crate := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -162,8 +163,10 @@ func _cache_node(c: Dictionary) -> Node3D:
 
 
 func _on_cache_changed(id: String) -> void:
-	var n: Node3D = cache_nodes.get(id)
-	var c := rules.cache_by_id(id)
+	show_cache_state(cache_nodes.get(id), rules.cache_by_id(id))
+
+
+static func show_cache_state(n: Node3D, c: Dictionary) -> void:
 	if n == null or c.is_empty():
 		return
 	var done: bool = c.state in ["opened", "taken"]

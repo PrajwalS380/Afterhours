@@ -177,3 +177,38 @@ func test_key_contract_says_what_it_pays() -> void:
 	assert_eq((card.find_child("Pay", true, false) as Label).text, "Pays a cache key")
 	card.free()
 	s.free()
+
+
+class FakeLastRunOnlineApi extends FakeLastRunApi:
+	var asked := 0
+
+	func night_lastrun_play(_w: String) -> Dictionary:
+		asked += 1
+		return {"ok": true, "data": {"match": {"host": "dev.example", "port": 7777, "token": "gs2", "cert": "", "ticket": "t", "mode": "last_run"}}}
+
+
+func test_last_run_books_a_game_server() -> void:
+	var api := FakeLastRunOnlineApi.new()
+	var s := ContractsScreen.new()
+	s.api = api
+	s.world_id = "kalapur"
+	var joined := []
+	s.join_match = func(info: Dictionary) -> String:
+		joined.append(info)
+		return ""
+	var opened := []
+	s.start_last_run = func() -> void: opened.append(true)
+	add_child(s)
+	await get_tree().process_frame
+	await s._go_last_run()
+	assert_eq(api.asked, 1)
+	assert_eq(joined[0].mode, "last_run")
+	assert_eq(opened.size(), 1)
+	var scene: GDScript = load("res://game/modes/last_run/last_run_scene.gd")
+	assert_true(scene.get("online_next"), "the Last Run opens online")
+	scene.set("online_next", false)
+	scene.set("key_next", true)
+	var lines: Array[String] = scene.result_lines({"reason": "siren", "caches": 1, "paid": 1650, "courier_stopped": true}, false)
+	assert_eq(lines[3], "Caches paid: 1650")
+	assert_eq(lines[4], "The courier's 1200 is paid once the city server checks the run.")
+	s.queue_free()

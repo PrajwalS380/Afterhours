@@ -15,12 +15,12 @@ func _setup(key: bool, seconds := 255.0) -> Dictionary:
 	var van := CourierVan.new()
 	van.with_lights = false
 	van.route = LastRunConfig.VAN_LOOP
-	van.set_physics_process(false)
 	root.add_child(van)
+	van.set_physics_process(false)
 	van.global_position = LastRunConfig.VAN_LOOP[0]
 	var r := LastRunRules.new()
-	r.set_physics_process(false)   # the test steps it
 	root.add_child(r)
+	r.set_physics_process(false)   # the test steps it (after add_child: ready would switch it back on)
 	var said: Array[String] = []
 	r.announced.connect(func(t: String, _k: String) -> void: said.append(t))
 	r.start(p, [{"id": "c1", "spot": "cold_store", "pay": 1500}, {"id": "c2", "spot": "rail_bridge", "pay": 900}], key, seconds, van)
@@ -171,3 +171,10 @@ func test_hud_lines() -> void:
 
 func LastRunScene() -> GDScript:
 	return load("res://game/modes/last_run/last_run_scene.gd")
+
+
+func test_numbers_match_the_city_server() -> void:
+	var ts := FileAccess.get_file_as_string("res://server/src/world/lastrun.ts")
+	assert_true(ts.contains("const LR_COURIER_PAY = %d;" % LastRunConfig.VAN_CASH), "the courier's pay is the same on both sides")
+	assert_true(ts.contains("const LR_FROM_MIN = 7 * 60;") and ts.contains("const LR_SIREN_MIN = 7 * 60 + 17;"), "3:00 to 3:17")
+	assert_true(ts.contains("const LR_CREW_MAX = 2;"), "AC6")

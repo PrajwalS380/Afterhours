@@ -183,6 +183,9 @@ jobs:
       - name: Online night contract over real UDP (server + 1 bot phone, pooled rivals; DR-051, D-1085)
         run: tools/ci/contract_net_smoke.sh 80 delivery
 
+      - name: Online Last Run over real UDP (server + 1 bot phone, the courier van streamed; DR-051, D-1087)
+        run: tools/ci/last_run_net_smoke.sh 90 60
+
       - name: Night Market hub over real UDP (hub server + 2 phones; emotes, lines, personal space; HUB-003, 20 s)
         run: tools/ci/hub_smoke.sh 20
 

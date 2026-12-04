@@ -21,8 +21,8 @@ func _rules(kind: String) -> Dictionary:
 		b.set_meta("contract_kind", k)
 		spawned.append(b)
 		return b
-	r.set_physics_process(false)   # the test steps it
 	root.add_child(r)
+	r.set_physics_process(false)   # the test steps it (after add_child: ready would switch it back on)
 	r.start(kind, p)
 	return {"root": root, "rules": r, "player": p, "spawned": spawned}
 

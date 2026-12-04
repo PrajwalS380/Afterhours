@@ -55,8 +55,8 @@ func _on_join(ev: Dictionary) -> void:
 	me = bodies[seat]
 	me.give_weapon(load("res://game/data/weapons/kestrel_ar.tres"))
 	contract = ContractRules.new()
-	contract.set_physics_process(false)
 	add_child(contract)
+	contract.set_physics_process(false)   # after add_child: ready would switch it back on
 	var k := str(ev.get("kind", "delivery"))
 	contract.kind = k if ContractConfig.KINDS.has(k) else "delivery"
 	contract.stages = ContractConfig.KINDS[contract.kind].stages

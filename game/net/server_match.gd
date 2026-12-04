@@ -27,6 +27,8 @@ var hub: HubServer                   ## mode "hub" (HUB-003): the Night Market h
 ## Set by server_main when the allocator is used: Nakama's hub_blocks and hub_report for the hub.
 var hub_blocks_source: Callable
 var hub_report_sink: Callable
+var lastrun_info := {}               ## Last Run (D-1086): night_lastrun_server's reply; empty = practice (tests, no Nakama)
+var lastrun_claim: Callable          ## (cache_id) → {ok, paid} | {ok: false, text}: asks the city server
 var clue_drops: Array = []           ## Clue Hunt: [{clueId, kind, spawnTag}] from mystery_clue_drops; empty = stand-ins
 var game                            ## LastCallMatch, or JobMatch when mode == "job" (DR-016)
 var approach := ""                   ## job: "quiet" | "loud"; "" = what the party leader's hello asks for
@@ -136,6 +138,9 @@ func _start() -> void:
 	if mode == "contract":
 		_start_contract()
 		return
+	if mode == "last_run":
+		_start_last_run()
+		return
 	started = true
 	# Partners from the same find_match (same duo key, T-38) take seats 2k and 2k+1 — the same team.
 	var keys := _lobby.map(func(p: int) -> String: return str(NetService.peer_hello.get(p, {}).get("duo", "")))
@@ -214,6 +219,9 @@ func _attach(peer: int, seat: int) -> void:
 func _send_join(peer: int) -> void:
 	if mode == "job":
 		_send_job_join(peer)
+		return
+	if mode == "last_run":
+		_send_last_run_join(peer)
 		return
 	if mode == "contract":
 		_send_contract_join(peer)
@@ -315,6 +323,11 @@ func _physics_process(dt: float) -> void:
 			_state_timer = JOB_STATE_EVERY
 			NetService.send_event(0, contract_state(game))
 		return
+	if mode == "last_run":
+		if _state_timer <= 0.0:
+			_state_timer = LASTRUN_STATE_EVERY   # the van moves fast: 10 a second, the phone smooths between
+			NetService.send_event(0, last_run_state(game))
+		return
 	if _state_timer <= 0.0:
 		_state_timer = 1.0
 		NetService.send_event(0, {"type": "state", "alerts": game.rules.alerts, "vaults_open": game.rules.vault_open.keys(),
@@ -400,8 +413,8 @@ func _on_event(peer: int, raw: Dictionary) -> void:
 	if mode == "job":
 		_job_team_event(seat, ev)
 		return
-	if mode == "contract":
-		return   # a solo contract: nobody to ping
+	if mode == "contract" or mode == "last_run":
+		return   # solo: nobody to ping
 	var mate_seat := seat ^ 1
 	var me: PlayerBody = game.bodies[seat]
 	var mate: PlayerBody = game.bodies[mate_seat]
@@ -481,6 +494,9 @@ func _hand_to_bot(seat: int) -> void:
 	if mode == "contract":
 		(game.rules as ContractRules).abandon()   # a bot never finishes (and gets paid for) your contract
 		return
+	if mode == "last_run":
+		(game.rules as LastRunRules).abandon()
+		return
 	report.on_left(body)   # B-18: quit in play, not back within the reconnect window
 	var brain: BotBrain = game._add_brain(body, 0.4)
 	brain.leader = game.bodies[seat ^ 1]
@@ -496,7 +512,7 @@ func _setup_report(humans: Dictionary) -> void:
 		ticket_of[game.bodies[seat]] = str(NetService.peer_hello.get(peer, {}).get("ticket", ""))
 		group_of[game.bodies[seat]] = str(NetService.peer_hello.get(peer, {}).get("group", ""))
 	report.mode = mode
-	if mode == "contract":
+	if mode == "contract" or mode == "last_run":
 		report.setup(game.bodies, ticket_of)
 		return
 	if mode == "job":
@@ -536,6 +552,18 @@ func _on_match_ended(results: Dictionary) -> void:
 			if report_sink.is_valid():
 				report_sink.call(ct_payload)
 		print("SERVER contract %s ended (ok=%s, %s)" % [game.kind, results.get("ok", false), results.get("reason", "")])
+		get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))
+		return
+	if mode == "last_run":
+		# The courier's pay comes only from here (AC7); caches were paid as they opened (night_cache_claim).
+		var lr_payload := report.build({}, "lr-%d-%s" % [match_seed, token.substr(0, 8)], token, {}, {})
+		if not lr_payload.is_empty():
+			lr_payload["last_run"] = {"courier_stopped": results.get("courier_stopped", false) == true,
+				"caches": int(results.get("caches", 0)), "seconds": int(results.get("seconds", 0))}
+			if report_sink.is_valid():
+				report_sink.call(lr_payload)
+		print("SERVER last_run ended (%s, caches %d, courier %s)" % [results.get("reason", ""), int(results.get("caches", 0)),
+			results.get("courier_stopped", false)])
 		get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))
 		return
 	if mode == "job":
@@ -702,3 +730,81 @@ static func contract_state(g: ContractMatch) -> Dictionary:
 	return {"type": "contract", "stage": r.stage_index, "time": r.time, "progress": r.progress,
 		"carrying": g.bodies.find(r.carrying) if r.carrying else -1, "dropped": r.dropped_at if r.dropped_at != Vector3.INF else null,
 		"spotted": r.spotted, "running": r.running}
+
+
+# ---------------------------------------------------------------- the Last Run (DR-051, D-1086)
+
+const LASTRUN_STATE_EVERY := 0.1
+
+## One player, the night's caches from the city (or practice ones), the courier van, police and parked escorts.
+func _start_last_run() -> void:
+	started = true
+	var humans := {}
+	if not _lobby.is_empty():
+		var player_name := str(NetService.peer_hello.get(_lobby[0], {}).get("name", "Player 1"))
+		humans[0] = player_name
+		_names[0] = player_name
+	var practice := lastrun_info.is_empty()
+	var caches: Array = LastRunConfig.practice_caches(match_seed) if practice else lastrun_info.get("caches", [])
+	var seconds := LastRunConfig.RUN_S
+	if not practice:
+		seconds = clampf(float(lastrun_info.get("siren_in_ms", 0)) / 1000.0, 10.0, LastRunConfig.RUN_S)
+	if match_seconds > 0.0:
+		seconds = match_seconds   # CI only
+	game = LastRunMatch.new()
+	game.with_environment = false
+	add_child(game)
+	game.setup(caches, practice or lastrun_info.get("key", false) == true, seconds, match_seed)
+	game.player.display_name = str(humans.get(0, "Player 1"))
+	_rewind_bullets()
+	if not _lobby.is_empty():
+		_attach(_lobby[0], 0)
+		var look := str(NetService.peer_hello.get(_lobby[0], {}).get("avatar", ""))
+		game.player.avatar_code = AvatarRecipe.from_code(look).to_code() if look != "" else ""
+	for seat in game.bodies.size():
+		var b: PlayerBody = game.bodies[seat]
+		b.shot_fired.connect(func(r: Dictionary) -> void:
+			_shots.append({"seat": seat, "pos": r.position, "zone": r.zone, "damage": r.damage, "killed": r.killed}))
+	var rules: LastRunRules = game.rules
+	if not practice and lastrun_claim.is_valid():
+		rules.claim = func(id: String) -> void:
+			var reply: Dictionary = await lastrun_claim.call(id)
+			if rules.running:
+				rules.claim_result(id, reply.get("ok", false) == true, int(reply.get("paid", 0)), str(reply.get("text", "")))
+	rules.announced.connect(func(text: String, kind: String) -> void:
+		NetService.send_event(0, {"type": "announce", "text": text, "kind": kind}))
+	rules.match_ended.connect(_on_match_ended)
+	_setup_report(humans)
+	for i in humans:
+		_send_join(_lobby[i])
+	for extra in _lobby.slice(1):
+		NetService.send_event(extra, {"type": "full", "text": "This Last Run is someone else's."})
+	_lobby.clear()
+	print("SERVER last_run %d started: %d bodies, %d caches, %s" % [match_seed, game.bodies.size(), rules.caches.size(),
+		"practice" if practice else "city"])
+
+
+func _send_last_run_join(peer: int) -> void:
+	var names := []
+	var avatars := []
+	for b in game.bodies:
+		names.append(b.display_name)
+		avatars.append((b as PlayerBody).avatar_code)
+	var r: LastRunRules = game.rules
+	var ev := last_run_state(game)
+	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
+		"teams": game.teams(), "kinds": game.kinds(), "tick": tick, "mode": "last_run", "run_s": r.run_s,
+		"caches_all": r.caches.map(func(c: Dictionary) -> Dictionary: return {"id": c.id, "pos": c.pos})}, true)
+	NetService.send_event(peer, ev)
+
+
+## The Last Run's state for the phone (never node references): the van, caches, key, hold, time.
+static func last_run_state(g: LastRunMatch) -> Dictionary:
+	var r: LastRunRules = g.rules
+	var states := {}
+	for c in r.caches:
+		states[c.id] = c.state
+	return {"type": "last_run", "time": r.time, "hold": r.hold, "key": r.have_key, "caches": states, "running": r.running,
+		"van": {"pos": g.van.global_position, "yaw": g.van.rotation.y, "state": g.van.state, "speed": g.van.speed},
+		"courier_stopped": r.courier_stopped, "paid": r.paid}
+

@@ -416,6 +416,9 @@ msgstr ""
 msgid "Caches opened: %d"
 msgstr ""
 
+msgid "Caches paid: %d"
+msgstr ""
+
 msgid "Calendar · events"
 msgstr ""
 
@@ -867,6 +870,9 @@ msgid "Get the hacker to the roof line"
 msgstr ""
 
 msgid "Get there and home on your own. Don't share your home address."
+msgstr ""
+
+msgid "Getting the Last Run ready…"
 msgstr ""
 
 msgid "Getting the contract ready…"
@@ -1622,9 +1628,6 @@ msgstr ""
 msgid "PLAY"
 msgstr "खेलें"
 
-msgid "Paid: %d"
-msgstr ""
-
 msgid "Part ways"
 msgstr ""
 
@@ -2232,6 +2235,9 @@ msgid "The courier van is down! Watch for its escorts."
 msgstr ""
 
 msgid "The courier van is moving. Stop it before it reaches the exit."
+msgstr ""
+
+msgid "The courier's %d is paid once the city server checks the run."
 msgstr ""
 
 msgid "The crew bank opens when your crew plays in a World."

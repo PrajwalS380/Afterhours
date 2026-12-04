@@ -57,8 +57,8 @@ func _on_join(ev: Dictionary) -> void:
 	me = bodies[seat]
 	me.give_weapon(load("res://game/data/weapons/kestrel_ar.tres"))
 	job = JobRules.new()
-	job.set_physics_process(false)
 	add_child(job)
+	job.set_physics_process(false)   # after add_child: ready would switch it back on
 	job.map = glass
 	job.crew = crew_bodies
 	job.approach = str(ev.get("approach", "quiet")) if JobConfig.APPROACHES.has(str(ev.get("approach", ""))) else "quiet"

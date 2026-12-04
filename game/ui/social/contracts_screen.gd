@@ -184,10 +184,16 @@ static func last_run_lines(lr: Dictionary) -> Array[String]:
 
 
 func _go_last_run() -> void:
+	var online := false
+	if api.has_method("night_lastrun_play"):
+		online = await _book(func() -> Dictionary: return await api.night_lastrun_play(world_id))
+	if not is_instance_valid(_body):
+		return
 	var scene: GDScript = load("res://game/modes/last_run/last_run_scene.gd")
 	var key: Dictionary = lastrun.get("key", {}) if lastrun.get("key") is Dictionary else {}
 	scene.set("key_next", key.get("have", false) == true)
-	LiveOps.track("last_run_open", {})
+	scene.set("online_next", online)
+	LiveOps.track("last_run_open", {"online": online})
 	start_last_run.call()
 
 
@@ -217,9 +223,14 @@ func start(c: Dictionary) -> void:
 func _book_server(contract: Dictionary) -> bool:
 	if not api.has_method("night_contract_play"):
 		return false
+	return await _book(func() -> Dictionary: return await api.night_contract_play(world_id, str(contract.get("token", ""))))
+
+
+## Polls a booking RPC ({match} | {queued}) until a server is free (then connects) or `play_wait_s` runs out.
+func _book(ask: Callable) -> bool:
 	var since := Time.get_ticks_msec()
 	while is_instance_valid(_body):
-		var r: Dictionary = await api.night_contract_play(world_id, str(contract.get("token", "")))
+		var r: Dictionary = await ask.call()
 		if not is_instance_valid(_body):
 			return false
 		var info: Dictionary = r.data.get("match", {}) if r.ok and r.data is Dictionary and r.data.get("match") is Dictionary else {}
