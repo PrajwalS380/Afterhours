@@ -114,6 +114,7 @@ func _brain(b: PlayerBody, difficulty: float) -> BotBrain:
 	brain.objective_provider = bot_objective
 	brain.view_range = 45.0
 	brain.fov_deg = 110.0
+	brain.stagger = true
 	add_child(brain)
 	brain.setup(b, b.shooter_id * 7919 + match_seed)
 	brains.append(brain)
@@ -259,9 +260,9 @@ func _defend_goal(b: PlayerBody) -> Dictionary:
 
 # ---------------------------------------------------------------- online: what each phone needs (D-1110)
 
-const NEAR_M := 80.0                      ## bodies this close come in every snapshot
+const NEAR_M := 40.0                      ## bodies this close come in every snapshot (about a wall's length)
 const FAR_M := 260.0                      ## beyond this, never (the hill is 200 m across: only parked bodies)
-const FAR_EVERY := 6                      ## bodies further than NEAR_M: one snapshot in 6 (5 a second)
+const FAR_EVERY := 3                      ## bodies further than NEAR_M: one snapshot in 3 (10 a second)
 
 
 ## Which bodies go into seat `seat`'s snapshot this tick (1 = send). Your own team always; others close by always,

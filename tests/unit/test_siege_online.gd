@@ -72,7 +72,7 @@ func test_relevance_keeps_your_side_and_thins_the_far() -> void:
 	var me: PlayerBody = m.crews[0][0]
 	me.global_position = Vector3(0, 0, 300)
 	m.crews[0][1].global_position = Vector3(0, 0, -300)
-	m.defenders[0].global_position = Vector3(0, 0, 250)
+	m.defenders[0].global_position = Vector3(0, 0, 270)
 	m.defenders[1].global_position = Vector3(0, 0, 100)   # 200 m: far
 	var seat := m.bodies.find(me)
 	var seen := 0

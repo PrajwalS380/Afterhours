@@ -51,26 +51,11 @@ static func decode_commands(data: PackedByteArray) -> Array[InputCommand]:
 ## shots: [{seat, pos, zone, damage, killed}] fired this tick. rules: LastCallRules (or null).
 ## relevant (interest management, big matches: D-1110): one byte per seat, 0 = leave this body out of this snapshot
 ## (the phone keeps its last pose); empty = everyone. A bitmask on the wire, so a skipped body costs one bit.
-static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: Array, rules: LastCallRules,
-		relevant := PackedByteArray()) -> PackedByteArray:
-	var b := StreamPeerBuffer.new()
-	b.put_u8(SNAP)
-	b.put_u32(tick)
-	b.put_u32(ack)
-	b.put_u8(bodies.size())
-	var culled := relevant.size() == bodies.size()
-	b.put_u8(1 if culled else 0)
-	if culled:
-		for i in range(0, bodies.size(), 8):
-			var mask := 0
-			for k in mini(8, bodies.size() - i):
-				if relevant[i + k] != 0 or i + k == me:
-					mask |= 1 << k
-			b.put_u8(mask)
-	for seat in bodies.size():
-		if culled and relevant[seat] == 0 and seat != me:
-			continue
-		var p: PlayerBody = bodies[seat]
+## Every body's public part of a snapshot, made once per tick and shared by all the players' snapshots (D-1112).
+static func body_bytes(bodies: Array) -> Array:
+	var out := []
+	for p: PlayerBody in bodies:
+		var b := StreamPeerBuffer.new()
 		b.put_float(p.global_position.x)
 		b.put_float(p.global_position.y)
 		b.put_float(p.global_position.z)
@@ -90,6 +75,32 @@ static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: 
 		if held != 0:   # DR-058: hands up / stunned / cuffed, and who leads a cuffed person
 			b.put_u8(held)
 			b.put_u8(bodies.find(p.escort) if p.cuffed and p.escort in bodies else 255)
+		out.append(b.data_array)
+	return out
+
+
+static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: Array, rules: LastCallRules,
+		relevant := PackedByteArray(), pre: Array = []) -> PackedByteArray:
+	var b := StreamPeerBuffer.new()
+	b.put_u8(SNAP)
+	b.put_u32(tick)
+	b.put_u32(ack)
+	b.put_u8(bodies.size())
+	var culled := relevant.size() == bodies.size()
+	b.put_u8(1 if culled else 0)
+	if culled:
+		for i in range(0, bodies.size(), 8):
+			var mask := 0
+			for k in mini(8, bodies.size() - i):
+				if relevant[i + k] != 0 or i + k == me:
+					mask |= 1 << k
+			b.put_u8(mask)
+	if pre.size() != bodies.size():
+		pre = body_bytes(bodies)
+	for seat in bodies.size():
+		if culled and relevant[seat] == 0 and seat != me:
+			continue
+		b.put_data(pre[seat])
 	# Your own private state.
 	b.put_u8(me if me >= 0 else 255)
 	if me >= 0 and me < bodies.size():

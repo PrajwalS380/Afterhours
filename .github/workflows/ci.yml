@@ -185,6 +185,13 @@ jobs:
           done
           if ! cat siege-11.log siege-7.log | grep -q "SIEGE SIM RESULT.*phase=tower"; then echo "::error::no siege reached the tower"; exit 1; fi
 
+      - name: Siege load test — 60 bots, the server tick measured with snapshots (DR-052 AC6, D-1112)
+        # 33 ms is the target on the game server; shared CI runners get headroom, so this catches big slow-downs.
+        run: |
+          godot --headless --fixed-fps 30 --path . res://tests/integration/siege_sim.tscn -- --seed 11 --load --size 60 --seconds 30 --budget-ms 45 --every 600 2>&1 | tee siege-load.log
+          tools/ci/check_log.sh siege-load.log
+          grep -q "SIEGE LOAD PASS" siege-load.log
+
       - name: Police call — bot officers answer a robbery, taser, cuff and book the suspect (DR-058, D-1094)
         run: |
           for run in "11" "7 --armed"; do

@@ -8,6 +8,7 @@ const DEFENDER_TEAM := 1
 const ATTACKER_TEAM_BASE := 10       ## attacking crew i plays as team 10 + i (they fight each other too, AC6)
 const MAX_ATTACK_CREWS := 10         ## AC1
 const MAX_PLAYERS := 60              ## AC2: Stage B launch (100+ after load tests, DR-052)
+const LOAD_TEST_PLAYERS := 120       ## DR-052 AC7: the bot load test goes past Stage C's 100 before it is opened
 
 ## The phases (AC3): id, objective, max_s (the phase's own clock; the watchdog moves on after max_s + grace).
 const STAGES := [

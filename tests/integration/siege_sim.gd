@@ -6,6 +6,9 @@ extends Node
 ## get at least that far. --every: seconds between progress lines.
 ## Passes when the match ended by itself with a winner, the attackers blew at least one wall open, no stage ran past
 ## its clock, and the bodies' bookkeeping holds (everyone still in the match, nobody stuck dead past the respawn).
+## Load test (DR-052 AC6/AC7, D-1112): --load [--size 100] [--seconds 90] [--budget-ms 33]: plays that long and
+## measures each server tick the way a game server would run it (the match step plus one snapshot per player, with
+## interest management); passes when the 95th-percentile tick stays inside the budget (30 Hz = 33 ms).
 
 const Cmdline := preload("res://game/core/cmdline.gd")
 
@@ -18,7 +21,8 @@ func _ready() -> void:
 	var args := Cmdline.current()
 	var seed_value := int(args.get("seed", 11))
 	var n_crews := clampi(int(args.get("crews", 4)), 1, SiegeConfig.MAX_ATTACK_CREWS)
-	var size := clampi(int(args.get("size", 60)), n_crews + 1, SiegeConfig.MAX_PLAYERS)
+	var load_test := args.has("load")
+	var size := clampi(int(args.get("size", 60)), n_crews + 1, SiegeConfig.LOAD_TEST_PLAYERS if load_test else SiegeConfig.MAX_PLAYERS)
 	var n_def := size / 3
 	var sizes := []
 	for c in n_crews:
@@ -47,6 +51,9 @@ func _ready() -> void:
 	for s in r.stages:
 		limit += float(s.max_s)
 	var every := 30 * int(args.get("every", 60))
+	if load_test:
+		_load(float(args.get("seconds", 90)), float(args.get("budget-ms", 33.0)), every)
+		return
 	for i in int((limit + 20.0) * 30.0):
 		await get_tree().physics_frame
 		if _ended:   # quit from here so this coroutine isn't left waiting (it would hold the script at exit)
@@ -56,6 +63,50 @@ func _ready() -> void:
 			_progress()
 	print("SIEGE SIM FAIL: the siege never ended")
 	get_tree().quit(1)
+
+
+## The server's tick, measured: the match's physics step (Godot's own monitor) plus encoding every player's snapshot.
+func _load(seconds: float, budget_ms: float, every: int) -> void:
+	var ticks := PackedFloat32Array()
+	var step_total := 0.0
+	var enc_total := 0.0
+	var bytes := 0
+	var culled := 0
+	var sent := 0
+	var tick := 0
+	for i in int(seconds * 30.0):
+		await get_tree().physics_frame
+		if _ended:
+			break
+		tick += 1
+		var t0 := Time.get_ticks_usec()
+		var pre := NetProtocol.body_bytes(_m.bodies)
+		for seat in _m.bodies.size():
+			var rel := SiegeMatch.relevance(_m.bodies, seat, tick)
+			var pkt := NetProtocol.encode_snapshot(tick, 0, _m.bodies, seat, [], null, rel, pre)
+			bytes += pkt.size()
+			for x in rel:
+				culled += 1 - x
+				sent += x
+		var encode_ms := (Time.get_ticks_usec() - t0) / 1000.0
+		var step_ms := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		step_total += step_ms
+		enc_total += encode_ms
+		ticks.append(step_ms + encode_ms)
+		if i % every == every - 1:
+			_progress()
+	var sorted := ticks.duplicate()
+	sorted.sort()
+	var n := sorted.size()
+	var p50 := sorted[n / 2] if n > 0 else 0.0
+	var p95 := sorted[mini(n - 1, int(n * 0.95))] if n > 0 else 0.0
+	var worst := sorted[n - 1] if n > 0 else 0.0
+	var per_snap := float(bytes) / maxf(1.0, float(tick * _m.bodies.size()))
+	print("SIEGE LOAD players=%d ticks=%d tick_ms p50=%.1f p95=%.1f max=%.1f budget=%.0f (step %.1f + snapshots %.1f avg) snapshot_bytes=%.0f culled=%.0f%% kbps_per_phone=%.0f" % [
+		_m.bodies.size(), n, p50, p95, worst, budget_ms, step_total / maxf(1, n), enc_total / maxf(1, n), per_snap, 100.0 * culled / maxf(1.0, float(culled + sent)), per_snap * 30.0 * 8.0 / 1000.0])
+	var ok := n > 0 and p95 <= budget_ms
+	print("SIEGE LOAD %s" % ("PASS" if ok else "FAIL: the server tick is over budget"))
+	get_tree().quit(0 if ok else 1)
 
 
 func _progress() -> void:

@@ -51,6 +51,7 @@ var _yaw := 0.0
 var _pitch := 0.0
 var _tick := 0
 var _sense_timer := 0.0
+var stagger := false                 ## spread sensing and path finding over the ticks (big matches, D-1112)
 var _visible := false
 var _seen_for := 0.0
 var _last_seen := Vector3.ZERO
@@ -91,6 +92,10 @@ func setup(new_body: PlayerBody, seed_value: int) -> void:
 	body.set_avatar(AvatarRecipe.random(look).to_code())
 	_yaw = body.rotation.y
 	body.damaged.connect(_on_damaged)
+	if stagger:   # big matches: spread the costly checks over the ticks instead of every bot on the same one
+		_sense_timer = look.randf_range(0.0, SENSE_INTERVAL)
+		_path_timer = look.randf_range(0.0, 2.0)
+		_objective_timer = look.randf_range(0.0, 0.5)
 
 
 # ---------------------------------------------------------------- difficulty → numbers

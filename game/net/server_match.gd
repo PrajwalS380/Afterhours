@@ -341,11 +341,12 @@ func _physics_process(dt: float) -> void:
 		if _orphaned[seat] > RECONNECT_WINDOW:
 			_orphaned.erase(seat)
 			_hand_to_bot(seat)
+	var pre := NetProtocol.body_bytes(game.bodies) if not _seat_of.is_empty() else []
 	for peer in _seat_of:
 		var seat: int = _seat_of[peer]
 		var relevant := SiegeMatch.relevance(game.bodies, seat, tick) if mode == "siege" else PackedByteArray()
 		NetService.send_packet(peer, NetProtocol.encode_snapshot(tick, _acks[seat], game.bodies, seat, _shots,
-			game.rules if game.rules is LastCallRules else null, relevant))
+			game.rules if game.rules is LastCallRules else null, relevant, pre))
 	_shots.clear()
 	_state_timer -= dt
 	if mode == "siege":
