@@ -418,6 +418,26 @@ func night_lastrun(world_id: String) -> Dictionary:
 
 
 ## The World's heist targets: [{target, name, security, ready, cooldown_until, vault, entries}] (DR-055/DR-056).
+## The weekly Siege of the Fort (DR-021, D-1109): the week, the holder and its flag colour, sign-ups, my side and order.
+func siege_board(world_id: String) -> Dictionary:
+	return await _rpc("siege_board", {"world_id": world_id})
+
+
+## "siege_signup" | "siege_withdraw" | "siege_ally_accept" (leaders and officers; the server checks).
+func siege_action(action: String, world_id: String) -> Dictionary:
+	return await _rpc(action, {"world_id": world_id})
+
+
+## The side's shopping list on the preparation day, paid from the crew bank (caps checked on the server).
+func siege_order(world_id: String, order: Dictionary) -> Dictionary:
+	return await _rpc("siege_order", {"world_id": world_id, "order": order})
+
+
+## The holder's leader: fill empty defender seats with bots (AC8).
+func siege_bots(world_id: String, on: bool) -> Dictionary:
+	return await _rpc("siege_bots", {"world_id": world_id, "on": on})
+
+
 func heist_targets(world_id: String) -> Dictionary:
 	return await _rpc("heist_targets", {"world_id": world_id})
 

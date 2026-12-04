@@ -35,9 +35,12 @@ const RECAP_TEXTS: { [type: string]: { [lang: string]: string } } = {
   war_active: { en: "The war between {crew} and {other} has begun.", hi: "{crew} और {other} की जंग शुरू हो गई।", hinglish: "{crew} aur {other} ki jung shuru ho gayi." },
   war_ended: { en: "The war between {crew} and {other} is over.", hi: "{crew} और {other} की जंग ख़त्म हुई।", hinglish: "{crew} aur {other} ki jung khatam hui." },
   point_handed: { en: "{point} was handed over in a treaty.", hi: "संधि में {point} सौंप दिया गया।", hinglish: "Treaty mein {point} saunp diya gaya." },
+  siege_taken: { en: "{crew} took the Fort!", hi: "{crew} ने क़िला जीत लिया!", hinglish: "{crew} ne Qila jeet liya!" },
+  siege_held: { en: "{crew} held the Fort against every attack.", hi: "{crew} ने हर हमले के ख़िलाफ़ क़िला बचाए रखा।", hinglish: "{crew} ne har hamle ke khilaaf Qila bachaaye rakha." },
+  siege_unopposed: { en: "Nobody challenged {crew} for the Fort this week.", hi: "इस हफ़्ते किसी ने {crew} को क़िले के लिए चुनौती नहीं दी।", hinglish: "Is hafte kisi ne {crew} ko Qile ke liye challenge nahi kiya." },
   heat_down: { en: "{crew}'s Heat cooled down.", hi: "{crew} की हीट कम हुई।", hinglish: "{crew} ki Heat kam hui." },
 };
-const RECAP_WEIGHT: { [type: string]: number } = { turf: 3, turf_take: 3, turf_lost: 2, clue: 2, heat: 1, final_accusation: 6, drift_scheduled: 8 };
+const RECAP_WEIGHT: { [type: string]: number } = { turf: 3, turf_take: 3, turf_lost: 2, clue: 2, heat: 1, final_accusation: 6, drift_scheduled: 8, siege: 7 };
 
 // Who may see an event (AC2).
 function wldVisible(e: { [key: string]: any }, me: string, myCrew: string, admin: boolean): boolean {
@@ -74,6 +77,7 @@ function wldEventText(nk: nkruntime.Nakama, e: { [key: string]: any }, lang: str
   else if (e.type === "final_accusation") { key = d.correct ? (d.first ? "final_right" : "final_second") : "final_wrong"; }
   else if (e.type === "drift_scheduled" || (e.type === "drift_changed" && d.status === "scheduled")) { key = "drift_set"; }
   else if (e.type === "turf_lost") { key = "point_lost"; }
+  else if (e.type === "siege") { key = d.outcome === "taken" ? "siege_taken" : d.outcome === "unopposed" ? "siege_unopposed" : d.crew ? "siege_held" : ""; }
   else if (e.type === "heat") { key = Number(d.delta) >= 0 ? "heat_up" : "heat_down"; }
   if (key === "") {
     return { key: "", text: "" };

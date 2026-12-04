@@ -4,7 +4,10 @@ extends Control
 ## (defend the Fort or attack with your crew), how many attacking crews (1–10, AC1) and players (up to 60, AC2), then
 ## spend the side's budget on items with caps (AC4: money can't win alone). The order is checked with
 ## SiegeConfig.check_order and every problem is shown in plain words. Bot crews buy a standard kit. Start opens the
-## siege scene. Emits `closed`.
+## siege scene. With a World joined, a "This week" card on top shows the weekly siege (D-1109): who holds the Fort
+## (its flag colour), the schedule, the attacking crews, and the buttons your rank allows: sign up or leave, accept an
+## alliance, defender bots, and placing the shopping list as your crew's real order on the preparation day.
+## Emits `closed`.
 
 signal closed
 
@@ -17,7 +20,11 @@ const ITEM_NAMES := {"barricade": "Sandbag barricade", "gate_plate": "Gate plate
 const BOT_DEFEND := {"barricade": 6, "gate_plate": 1, "mounted_light": 4, "field_post": 1}
 const BOT_ATTACK := {"breach_charge": 3, "ladder": 1, "smoke": 2}
 
-var api                                     ## unused offline (the phone passes it to every screen)
+var api = SocialApi.new()
+var world_id := ""
+var week := {}                              ## the last siege_board reply ({} offline)
+var _week_msg := ""
+var now_ms := func() -> int: return int(Time.get_unix_time_from_system() * 1000.0)
 var side := "attack"
 var crews := 4
 var players := 24
@@ -35,6 +42,31 @@ func _ready() -> void:
 	add_child(p.root)
 	(p.back as Button).pressed.connect(func() -> void: closed.emit())
 	_body = p.body
+	if world_id == "":
+		var w = Settings.get_value("profile", "world_id")
+		world_id = str(w) if w != null else ""
+	_render()
+	await refresh_week()
+
+
+## Loads this week's siege from the city (nothing offline).
+func refresh_week() -> void:
+	if world_id == "":
+		return
+	var r: Dictionary = await api.siege_board(world_id)
+	if not is_instance_valid(_body):
+		return
+	week = r.data if r.ok and r.data is Dictionary else {}
+	if week.is_empty():
+		_week_msg = UiKit.t("The city can't be reached: practice only.")
+	var my_side := str((week.get("my", {}) as Dictionary).get("side", ""))
+	if my_side != "":   # your crew is in this week's siege: plan its side, starting from what it already ordered
+		var saved: Dictionary = (week.my as Dictionary).get("order", {})
+		if my_side != side:
+			side = my_side
+			order = (BOT_ATTACK if side == "attack" else BOT_DEFEND).duplicate()
+		if not saved.is_empty():
+			order = saved.duplicate()
 	_render()
 
 
@@ -43,6 +75,9 @@ func _render() -> void:
 		_body.remove_child(c)   # out now, so the new rows keep their names
 		c.queue_free()
 	_body.add_child(UiKit.label(UiKit.t("One crew holds the old Fort; up to 10 crews attack it through the outer walls, the courtyard and the clock tower. Attacking crews fight each other too: the crew holding the tower at the end wins."), 18, UiKit.MUTED))
+	if not week.is_empty() or _week_msg != "":
+		_body.add_child(_week_card())
+	_body.add_child(UiKit.section(UiKit.t("Practice siege")))
 	_body.add_child(UiKit.section(UiKit.t("Your side")))
 	_body.add_child(UiKit.choice(["attack", "defend"], [UiKit.t("Attack with your crew"), UiKit.t("Defend the Fort")], side,
 		func(v: String) -> void:
@@ -78,6 +113,102 @@ func _render() -> void:
 	start.name = "Start"
 	start.disabled = not check.ok
 	_body.add_child(start)
+
+
+## "Sign-up open · siege in 1 d 3 h" and the like (also used by tests).
+static func week_state_text(w: Dictionary, now: int) -> String:
+	var left := maxi(0, int(w.get("starts_at", 0)) - now) / 1000
+	var when := UiKit.t("%d d %d h") % [left / 86400, (left % 86400) / 3600] if left >= 3600 else UiKit.t("%d min") % (left / 60)
+	match str(w.get("state", "")):
+		"signup": return UiKit.t("Sign-up open · siege in %s") % when
+		"prep": return UiKit.t("Preparation day · siege in %s") % when
+		"live", "report": return UiKit.t("The siege is on now")
+		"done": return UiKit.t("This week's siege is over")
+	return ""
+
+
+func _week_card() -> PanelContainer:
+	var card := UiKit.card()
+	card.name = "Week"
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	card.add_child(col)
+	col.add_child(UiKit.label(UiKit.t("This week"), 23, UiKit.TEXT))
+	if week.is_empty():
+		col.add_child(UiKit.label(_week_msg, 17, UiKit.MUTED))
+		return card
+	var holder = week.get("holder")
+	var hrow := HBoxContainer.new()
+	hrow.add_theme_constant_override("separation", 10)
+	if holder is Dictionary:
+		var flag := ColorRect.new()   # the holder's flag, as it flies over the Fort on the skyline (AC7)
+		flag.name = "Flag"
+		flag.color = Color(str(holder.get("colour", "#ffffff")))
+		flag.custom_minimum_size = Vector2(28, 20)
+		flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hrow.add_child(flag)
+		hrow.add_child(UiKit.label(UiKit.t("Held by %s") % str(holder.get("name", "")) + (UiKit.t(" (your crew)") if holder.get("mine", false) else ""), 19))
+	else:
+		hrow.add_child(UiKit.label(UiKit.t("Nobody holds the Fort yet: the defenders are bots."), 19))
+	col.add_child(hrow)
+	var st := UiKit.label(week_state_text(week, now_ms.call()), 18, UiKit.WARN)
+	st.name = "State"
+	col.add_child(st)
+	var att: Array = week.get("attackers", [])
+	var names := att.map(func(a: Dictionary) -> String: return "%s (%d)" % [str(a.get("name", "")), int(a.get("size", 0))])
+	var al := UiKit.label(UiKit.t("Attacking (%d of %d): %s") % [att.size(), int(week.get("max_crews", 10)), ", ".join(names) if not names.is_empty() else UiKit.t("nobody yet")], 17, UiKit.MUTED)
+	al.name = "Attackers"
+	col.add_child(al)
+	var allies: Array = week.get("allies", [])
+	if not allies.is_empty():
+		col.add_child(UiKit.label(UiKit.t("The holder's allies: %s") % ", ".join(allies), 17, UiKit.MUTED))
+	var my: Dictionary = week.get("my", {})
+	var state := str(week.get("state", ""))
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 10)
+	col.add_child(row)
+	var add := func(id: String, text: String, on: Callable) -> void:
+		var b := UiKit.button(text, 19, on)
+		b.name = id
+		b.custom_minimum_size = Vector2(0, 60)
+		row.add_child(b)
+	if my.get("officer", false) and state == "signup":
+		if str(my.get("side", "")) == "":
+			add.call("SignUp", UiKit.t("Sign up to attack"), func() -> void: week_action("siege_signup"))
+		elif str(my.get("side", "")) == "attack":
+			add.call("Leave", UiKit.t("Leave the siege"), func() -> void: week_action("siege_withdraw"))
+	if my.get("invited", false) and my.get("leader", false):
+		add.call("AcceptAlly", UiKit.t("Join the defenders"), func() -> void: week_action("siege_ally_accept"))
+	if holder is Dictionary and holder.get("mine", false) and my.get("leader", false) and state in ["signup", "prep"]:
+		var bots_on := bool(week.get("bots", false))
+		add.call("Bots", ("✓ " if bots_on else "") + UiKit.t("Fill empty seats with bots"), func() -> void: set_bots(not bots_on))
+	if my.get("officer", false) and state == "prep" and str(my.get("side", "")) != "":
+		add.call("PlaceOrder", UiKit.t("Pay for this shopping list (crew bank)"), place_order)
+		col.add_child(UiKit.label(UiKit.t("Ordered: %d · crew bank: %d") % [int(my.get("cost", 0)), int(my.get("bank", 0))], 17, UiKit.MUTED))
+	var msg := UiKit.label(_week_msg, 17, UiKit.MUTED)
+	msg.name = "WeekMessage"
+	col.add_child(msg)
+	return card
+
+
+func week_action(action: String) -> void:
+	var r: Dictionary = await api.siege_action(action, world_id)
+	_week_msg = UiKit.t("Done.") if r.ok else str(r.get("error", UiKit.t("That didn't work.")))
+	await refresh_week()
+
+
+func set_bots(on: bool) -> void:
+	var r: Dictionary = await api.siege_bots(world_id, on)
+	_week_msg = "" if r.ok else str(r.get("error", UiKit.t("That didn't work.")))
+	await refresh_week()
+
+
+## Pays for the shopping list as the crew's real order (the server charges or refunds the difference).
+func place_order() -> void:
+	var r: Dictionary = await api.siege_order(world_id, order)
+	_week_msg = UiKit.t("Order placed: %d paid from the crew bank.") % int((r.data as Dictionary).get("charged", 0)) if r.ok and r.data is Dictionary \
+		else str(r.get("error", UiKit.t("That didn't work.")))
+	await refresh_week()
 
 
 func _item_row(kind: String, it: Dictionary) -> HBoxContainer:

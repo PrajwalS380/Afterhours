@@ -415,6 +415,18 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("merc_contract_cancel", rpcMercContractCancel);
   initializer.registerRpc("merc_profile", rpcMercProfile);
   // DR-056: heist targets, generator and checker (world/heists.ts)
+  // DR-021 (Lead): the weekly Siege of the Fort (world/siege.ts)
+  initializer.registerRpc("siege_board", rpcSiegeBoard);
+  initializer.registerRpc("siege_signup", rpcSiegeSignup);
+  initializer.registerRpc("siege_withdraw", rpcSiegeWithdraw);
+  initializer.registerRpc("siege_ally_invite", rpcSiegeAllyInvite);
+  initializer.registerRpc("siege_ally_accept", rpcSiegeAllyAccept);
+  initializer.registerRpc("siege_order", rpcSiegeOrder);
+  initializer.registerRpc("siege_bots", rpcSiegeBots);
+  initializer.registerRpc("siege_server", rpcSiegeServer);           // servers only
+  initializer.registerRpc("siege_checkpoint", rpcSiegeCheckpoint);   // servers only
+  initializer.registerRpc("siege_result", rpcSiegeResult);           // servers only
+  initializer.registerRpc("fort_job_report", rpcFortJobReport);      // servers only
   initializer.registerRpc("heist_targets", rpcHeistTargets);
   initializer.registerRpc("heist_layout", rpcHeistLayout);
   initializer.registerRpc("heist_result", rpcHeistResult);

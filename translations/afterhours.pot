@@ -11,6 +11,10 @@ msgstr ""
 msgid " (you)"
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid " (your crew)"
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid " dirty"
 msgstr ""
@@ -87,7 +91,7 @@ msgstr ""
 msgid "%d here"
 msgstr ""
 
-#: game/crew/planning_table.gd
+#: game/crew/planning_table.gd game/ui/social/siege_planning_screen.gd
 msgid "%d min"
 msgstr ""
 
@@ -577,6 +581,10 @@ msgstr ""
 
 #: game/modes/siege/siege_rules.gd
 msgid "Attackers"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Attacking (%d of %d): %s"
 msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
@@ -1343,6 +1351,10 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Done."
+msgstr ""
+
 #: game/ui/social/unsafe_panel.gd
 msgid "Done. %s is blocked and our safety team will look at this urgently."
 msgstr ""
@@ -1489,6 +1501,10 @@ msgstr ""
 
 #: game/modes/heist/heist_rules.gd
 msgid "Fill a loot bag"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Fill empty seats with bots"
 msgstr ""
 
 #: game/modes/last_run/last_run_scene.gd
@@ -1759,6 +1775,10 @@ msgstr ""
 msgid "Heist targets"
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Held by %s"
+msgstr ""
+
 #: game/ui/social/safety_center.gd game/ui/social/unsafe_panel.gd
 msgid "Help, any time"
 msgstr ""
@@ -1979,6 +1999,10 @@ msgstr ""
 msgid "Join a friend's room"
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Join the defenders"
+msgstr ""
+
 #: game/ui/social/invite_code_screen.gd
 msgid "Join the playtest"
 msgstr ""
@@ -2125,6 +2149,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "Leave the scene"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Leave the siege"
 msgstr ""
 
 #: game/ui/social/safety_center.gd
@@ -2667,6 +2695,10 @@ msgstr ""
 msgid "Nobody has played this season yet."
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Nobody holds the Fort yet: the defenders are bots."
+msgstr ""
+
 #: game/ui/social/discovery_screen.gd
 msgid "Nobody new to show right now. Check back later."
 msgstr ""
@@ -2855,6 +2887,14 @@ msgstr ""
 msgid "Or make one"
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Order placed: %d paid from the crew bank."
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Ordered: %d · crew bank: %d"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Our reply: "
 msgstr ""
@@ -2925,6 +2965,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_scene.gd
 msgid "Pay %d goes to your account. The city server checks the run first."
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Pay for this shopping list (crew bank)"
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd
@@ -3179,6 +3223,10 @@ msgstr ""
 msgid "Practice scouting: nothing is kept."
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Practice siege"
+msgstr ""
+
 #: game/modes/siege/siege_scene.gd
 msgid "Practice siege: nothing is paid and the Fort's owner doesn't change. The weekly siege is played on the city server."
 msgstr ""
@@ -3189,6 +3237,10 @@ msgstr ""
 
 #: game/ui/social/night_pass_screen.gd
 msgid "Premium"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Preparation day · siege in %s"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -3599,8 +3651,16 @@ msgstr ""
 msgid "Sign"
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "Sign up to attack"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Sign with your finger on the line:"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "Sign-up open · siege in %s"
 msgstr ""
 
 #: game/modes/last_run/last_run_scene.gd game/ui/social/contracts_screen.gd
@@ -3975,6 +4035,10 @@ msgstr ""
 msgid "Thanks — our team will review your report."
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "That didn't work."
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "That name isn't allowed. Pick another one."
 msgstr ""
@@ -4041,6 +4105,10 @@ msgstr ""
 
 #: game/ui/social/police_screen.gd
 msgid "The city can't be reached: academy and practice calls only."
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "The city can't be reached: practice only."
 msgstr ""
 
 #: game/ui/social/heist_targets_screen.gd
@@ -4119,6 +4187,10 @@ msgstr ""
 msgid "The hacker didn't make it."
 msgstr ""
 
+#: game/ui/social/siege_planning_screen.gd
+msgid "The holder's allies: %s"
+msgstr ""
+
 #: game/tutorial/lane_garage.gd
 msgid "The jeep pulls away. Go, now."
 msgstr ""
@@ -4165,6 +4237,10 @@ msgstr ""
 
 #: game/ui/social/notifications_screen.gd
 msgid "The season ended: your unclaimed Night Pass rewards were added (%d)"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "The siege is on now"
 msgstr ""
 
 #: game/modes/last_run/last_run_scene.gd
@@ -4265,6 +4341,14 @@ msgstr ""
 
 #: game/ui/social/player_card.gd
 msgid "This player can't be found."
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "This week"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "This week's siege is over"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -5205,6 +5289,10 @@ msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
 msgid "no scouting nights left"
+msgstr ""
+
+#: game/ui/social/siege_planning_screen.gd
+msgid "nobody yet"
 msgstr ""
 
 #: game/police/police_scene.gd

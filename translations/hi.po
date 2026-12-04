@@ -11,6 +11,9 @@ msgstr ""
 msgid " (you)"
 msgstr ""
 
+msgid " (your crew)"
+msgstr ""
+
 msgid " dirty"
 msgstr ""
 
@@ -435,6 +438,9 @@ msgid "Attack with your crew"
 msgstr ""
 
 msgid "Attackers"
+msgstr ""
+
+msgid "Attacking (%d of %d): %s"
 msgstr ""
 
 msgid "Attacking crews"
@@ -1010,6 +1016,9 @@ msgstr "अपना असली नाम मत डालिए — बाद
 msgid "Done"
 msgstr "हो गया"
 
+msgid "Done."
+msgstr ""
+
 msgid "Done. %s is blocked and our safety team will look at this urgently."
 msgstr ""
 
@@ -1119,6 +1128,9 @@ msgid "Fill a bag at the safe"
 msgstr ""
 
 msgid "Fill a loot bag"
+msgstr ""
+
+msgid "Fill empty seats with bots"
 msgstr ""
 
 msgid "Find a cache and hold use for 10 seconds"
@@ -1322,6 +1334,9 @@ msgstr ""
 msgid "Heist targets"
 msgstr ""
 
+msgid "Held by %s"
+msgstr ""
+
 msgid "Help, any time"
 msgstr ""
 
@@ -1487,6 +1502,9 @@ msgstr ""
 msgid "Join a friend's room"
 msgstr ""
 
+msgid "Join the defenders"
+msgstr ""
+
 msgid "Join the playtest"
 msgstr "प्लेटेस्ट में जुड़ें"
 
@@ -1596,6 +1614,9 @@ msgid "Leave room"
 msgstr ""
 
 msgid "Leave the scene"
+msgstr ""
+
+msgid "Leave the siege"
 msgstr ""
 
 msgid "Leave whenever you feel uncomfortable. You don't owe anyone an explanation."
@@ -2003,6 +2024,9 @@ msgstr ""
 msgid "Nobody has played this season yet."
 msgstr ""
 
+msgid "Nobody holds the Fort yet: the defenders are bots."
+msgstr ""
+
 msgid "Nobody new to show right now. Check back later."
 msgstr "अभी दिखाने को कोई नया नहीं। बाद में देखें।"
 
@@ -2144,6 +2168,12 @@ msgstr "वैकल्पिक — इन्हें बाद में ब�
 msgid "Or make one"
 msgstr ""
 
+msgid "Order placed: %d paid from the crew bank."
+msgstr ""
+
+msgid "Ordered: %d · crew bank: %d"
+msgstr ""
+
 msgid "Our reply: "
 msgstr "हमारा जवाब: "
 
@@ -2196,6 +2226,9 @@ msgid "Pay %d"
 msgstr ""
 
 msgid "Pay %d goes to your account. The city server checks the run first."
+msgstr ""
+
+msgid "Pay for this shopping list (crew bank)"
 msgstr ""
 
 msgid "Pays a cache key"
@@ -2387,6 +2420,9 @@ msgstr ""
 msgid "Practice scouting: nothing is kept."
 msgstr ""
 
+msgid "Practice siege"
+msgstr ""
+
 msgid "Practice siege: nothing is paid and the Fort's owner doesn't change. The weekly siege is played on the city server."
 msgstr ""
 
@@ -2394,6 +2430,9 @@ msgid "Practice with bot crew mates: nothing is paid."
 msgstr ""
 
 msgid "Premium"
+msgstr ""
+
+msgid "Preparation day · siege in %s"
 msgstr ""
 
 msgid "Press back again to exit"
@@ -2702,7 +2741,13 @@ msgstr ""
 msgid "Sign"
 msgstr ""
 
+msgid "Sign up to attack"
+msgstr ""
+
 msgid "Sign with your finger on the line:"
+msgstr ""
+
+msgid "Sign-up open · siege in %s"
 msgstr ""
 
 msgid "Siren in %d:%02d"
@@ -2984,6 +3029,9 @@ msgstr "सच बताने के लिए धन्यवाद। आप 
 msgid "Thanks — our team will review your report."
 msgstr "धन्यवाद — हमारी टीम आपकी रिपोर्ट देखेगी।"
 
+msgid "That didn't work."
+msgstr ""
+
 msgid "That name isn't allowed. Pick another one."
 msgstr ""
 
@@ -3033,6 +3081,9 @@ msgid "The city can't be reached."
 msgstr ""
 
 msgid "The city can't be reached: academy and practice calls only."
+msgstr ""
+
+msgid "The city can't be reached: practice only."
 msgstr ""
 
 msgid "The city can't be reached: practice targets only."
@@ -3092,6 +3143,9 @@ msgstr ""
 msgid "The hacker didn't make it."
 msgstr ""
 
+msgid "The holder's allies: %s"
+msgstr ""
+
 msgid "The jeep pulls away. Go, now."
 msgstr ""
 
@@ -3126,6 +3180,9 @@ msgid "The power is flickering: cameras drop out for longer."
 msgstr ""
 
 msgid "The season ended: your unclaimed Night Pass rewards were added (%d)"
+msgstr ""
+
+msgid "The siege is on now"
 msgstr ""
 
 msgid "The siren went. You made it through the Last Run."
@@ -3202,6 +3259,12 @@ msgstr ""
 
 msgid "This player can't be found."
 msgstr "ये खिलाड़ी नहीं मिला।"
+
+msgid "This week"
+msgstr ""
+
+msgid "This week's siege is over"
+msgstr ""
 
 msgid "Three papers and a pen. Read them, tick them, sign."
 msgstr ""
@@ -3906,6 +3969,9 @@ msgid "next try in a moment"
 msgstr ""
 
 msgid "no scouting nights left"
+msgstr ""
+
+msgid "nobody yet"
 msgstr ""
 
 msgid "north"
