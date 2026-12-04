@@ -271,6 +271,16 @@ function nightContractList(nk: nkruntime.Nakama, me: string, worldId: string, w:
     contracts.push({ id: "k_" + n.night + "_" + i, kind: kinds[mysPick(rng, kinds.length)], district: spots[mysPick(rng, spots.length)].district,
       pay: done >= 6 ? Math.floor(base / 2) : base });
   }
+  // DR-051 edge case (D-1086): from 3:00, a player without tonight's cache key gets a quick key contract.
+  const now = socNow();
+  if (nightCityTime(n, now).minutes >= 7 * 60) {
+    const ch = wldChar(nk, me, worldId);
+    const runs = socRead(nk, me, "contract_runs");
+    const keyGiven = runs.world === worldId && Number(runs.night) === n.night && runs.key_given === true;
+    if (ch && !keyGiven && !lastRunHasKey(ch, n.night)) {
+      contracts.push({ id: "k_" + n.night + "_key", kind: "recover", district: spots[mysPick(rng, spots.length)].district, pay: 0, key: true });
+    }
+  }
   return { night: n.night, done: done, contracts: contracts };
 }
 

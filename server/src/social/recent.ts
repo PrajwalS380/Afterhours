@@ -26,7 +26,7 @@
 const RECENT_MAX_PEOPLE = 50;
 const RECENT_MAX_MATCHES = 20;                // CON-007: last 20 matches
 const ROSTER_MAX_PLAYERS = 100;               // room for bigger modes later (Blackout)
-const ROSTER_MODES = ["last_call", "clue_hunt", "job", "night_shift", "contract"];   // contract: DR-051 (Lead)   // night_shift: FUT-001 rounds (Lead)   // clue_hunt: SYS-M4, with case_id (SYS-M6); job: no placements, so no MMR (D-1052)
+const ROSTER_MODES = ["last_call", "clue_hunt", "job", "night_shift", "contract", "last_run"];   // contract: DR-051 (Lead)   // night_shift: FUT-001 rounds (Lead)   // clue_hunt: SYS-M4, with case_id (SYS-M6); job: no placements, so no MMR (D-1052)
 
 function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   if (ctx.userId) {
@@ -57,7 +57,8 @@ function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     socMetric(nk, now, function (v) { v.matches = Number(v.matches || 0) + 1; });   // reports per 1,000 matches (B-11)
   }
   nsOnResult(nk, String(req.token || ""));   // FUT-001: a Night Shift round is over (Lead's night_shift.ts)
-  contractOnResult(nk, req);   // DR-051: an online night contract is over; pays from this signed report (contracts.ts)
+  contractOnResult(nk, req);
+  lastRunOnResult(nk, req);   // DR-051: the Last Run's courier, from this signed report (lastrun.ts)   // DR-051: an online night contract is over; pays from this signed report (contracts.ts)
   try {
     mysFromMatch(nk, logger, req, matchId, now);   // SYS-M6: groups and secured clues of this match's case
   } catch (e) {

@@ -20,7 +20,11 @@ const CONTRACT_CREW_JOB_FACTOR = 4;
 
 function contractDecorate(c: any): any {
   const k = CONTRACT_KINDS[String(c.kind)] || CONTRACT_KINDS.delivery;
-  return { id: c.id, kind: c.kind, district: c.district, pay: c.pay, minutes: k.minutes, risk: k.risk, lives: k.lives.slice() };
+  const out: any = { id: c.id, kind: c.kind, district: c.district, pay: c.pay, minutes: k.minutes, risk: k.risk, lives: k.lives.slice() };
+  if (c.key === true) {
+    out.key = true;   // the 3 AM key contract (D-1086): pays a Last Run key, no money
+  }
+  return out;
 }
 
 function contractCrewJobPay(list: any[]): number {
@@ -91,9 +95,11 @@ function contractSettle(nk: nkruntime.Nakama, user: string, worldId: string, tok
   const req = { ok: ok };
   let found: any = null;
   let giveKey = false;
+  let keyNight = -1;
   socUpdate(nk, [{ userId: user, key: CONTRACT_RUNS, edit: function (v) {
     found = null;
     giveKey = false;
+    keyNight = Number(v.night);
     if (v.world !== worldId) {
       return;
     }
@@ -128,6 +134,7 @@ function contractSettle(nk: nkruntime.Nakama, user: string, worldId: string, tok
         gear.push("cache_key");   // AC5: a key for tonight's Last Run caches
       }
       v.gear = gear;
+      v.key_night = keyNight;   // D-1086: it only opens caches on this night
     }
   });
   wldLedgerAdd(nk, user, worldId, [{ at: now, change: paid, balance: balance, source: "contract:" + found.id, reason: "contract" }]);

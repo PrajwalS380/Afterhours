@@ -332,7 +332,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("night_briefing", rpcNightBriefing);   // DR-049 AC5: the 8 PM radio briefing (world/briefing.ts, Lead)
   initializer.registerRpc("night_contract_start", rpcNightContractStart);   // DR-051 (world/contracts.ts, Lead)
   initializer.registerRpc("night_contract_result", rpcNightContractResult);
-  initializer.registerRpc("night_contract_play", rpcNightContractPlay);     // DR-051 part 2: book a game server
+  initializer.registerRpc("night_contract_play", rpcNightContractPlay);
+  initializer.registerRpc("night_lastrun", rpcNightLastRun);                // DR-051 Last Run (world/lastrun.ts, Lead)
+  initializer.registerRpc("night_lastrun_play", rpcNightLastRunPlay);
+  initializer.registerRpc("night_lastrun_server", rpcNightLastRunServer);
+  initializer.registerRpc("night_cache_claim", rpcNightCacheClaim);     // DR-051 part 2: book a game server
   // SYS-W10: World economy v1 (world/economy.ts, world/prices.ts)
   initializer.registerRpc("world_shop", rpcWorldShop);
   initializer.registerRpc("world_buy", rpcWorldBuy);
