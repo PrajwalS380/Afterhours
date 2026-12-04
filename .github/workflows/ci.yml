@@ -142,6 +142,12 @@ jobs:
             grep -q "CONTRACT SIM PASS" contractsim-$kind.log
           done
 
+      - name: The Last Run — a bot opens a cache, the courier van loops and runs, the siren ends it (DR-051, D-1086)
+        run: |
+          godot --headless --fixed-fps 30 --path . res://tests/integration/last_run_sim.tscn -- --seed 11 2>&1 | tee lastrun.log
+          tools/ci/check_log.sh lastrun.log
+          grep -q "LAST RUN SIM PASS" lastrun.log
+
       - name: Job (heist) — two full all-bot match simulations (DR-016)
         run: |
           # Loud runs of seeds 11 and 7: across them at least one success and at least one bag taken by the rival crew.

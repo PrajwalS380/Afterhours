@@ -1,0 +1,202 @@
+class_name LastRunMatch
+extends Node3D
+## One Last Run on the Glass Towers streets (DR-051 AC5–AC8, D-1086): the map, the player, the night's caches, the
+## courier van with its escorts (parked inside until it is stopped) and police patrols sized by the phase table. Used
+## by the Last Run scene (offline practice / the game server) and by the bot sim, where a bot plays.
+
+const PlayerScene := preload("res://game/actors/player.tscn")
+const COLORS := {"me": Color(0.35, 0.85, 1.0), "escort": Color(1.0, 0.35, 0.3), "police": Color(0.35, 0.5, 1.0)}
+
+var match_seed := 1
+var player_is_bot := false
+var with_environment := true
+var police_mult := 1.2                ## the Last Run phase's police multiplier (night.ts NIGHT_PHASES_DEFAULT)
+var map: GlassTowersMap
+var rules: LastRunRules
+var player: PlayerBody
+var van: CourierVan
+var bodies: Array[PlayerBody] = []
+var brains: Array[BotBrain] = []
+var brain_of := {}
+var bullets := BulletSim.new()
+var cache_nodes := {}                 ## cache id → Node3D (the crate and its light)
+var _escorts: Array[PlayerBody] = []
+var _n := 0
+
+
+func setup(cache_list: Array, have_key: bool, seconds: float, seed_value: int) -> void:
+	match_seed = seed_value
+	map = GlassTowersMap.new()
+	add_child(map)
+	map.build()
+	if with_environment:
+		map.palette.night_environment()
+	add_child(bullets)
+	player = _body("You", LastRunConfig.PLAYER_TEAM, LastRunConfig.START, "me")
+	player.give_weapon(load("res://game/data/weapons/kestrel_ar.tres"))
+	player.inventory.add_ammo("rifle", 210)
+	player.inventory.add_med("bandage", 4)
+	if player_is_bot:
+		player.display_name = "Runner (bot)"
+		_brain(player, 0.8)
+	for i in LastRunConfig.police_count(police_mult):
+		var cop := _bot("Officer %d" % (i + 1), "police", LastRunConfig.POLICE_POSTS[i])
+		(brain_of[cop] as BotBrain).waypoints.assign([LastRunConfig.POLICE_POSTS[i], LastRunConfig.POLICE_POSTS[(i + 1) % LastRunConfig.POLICE_POSTS.size()]])
+	van = CourierVan.new()
+	van.with_lights = with_environment
+	van.route = LastRunConfig.VAN_LOOP
+	add_child(van)
+	van.global_position = LastRunConfig.VAN_LOOP[0]
+	for i in LastRunConfig.VAN_ESCORTS:
+		var e := _bot("Escort %d" % (i + 1), "escort", Vector3(0, 0, -200 - i * 2))
+		e.extract()                       # inside the van until it stops
+		(brain_of[e] as BotBrain).set_physics_process(false)
+		_escorts.append(e)
+	rules = LastRunRules.new()
+	rules.spawn_escorts = _spawn_escorts
+	add_child(rules)
+	rules.start(player, cache_list, have_key, seconds, van)
+	for c in rules.caches:
+		cache_nodes[c.id] = _cache_node(c)
+	rules.cache_changed.connect(_on_cache_changed)
+
+
+func _body(body_name: String, team: int, at: Vector3, look: String) -> PlayerBody:
+	var b: PlayerBody = PlayerScene.instantiate()
+	b.display_name = body_name
+	b.team = team
+	_n += 1
+	b.shooter_id = _n
+	add_child(b)
+	b.global_position = at
+	b.reset_physics_interpolation()
+	b.set_visor_color(COLORS[look])
+	b.inventory.vest_level = 2
+	b.set_meta("lastrun_kind", look)
+	bodies.append(b)
+	return b
+
+
+func _bot(label: String, look: String, at: Vector3) -> PlayerBody:
+	var b := _body(label, LastRunConfig.HOSTILE_TEAM, at, look)
+	b.give_weapon(load("res://game/data/weapons/vesper9.tres"))   # solo-friendly: pistols, like the contracts
+	b.inventory.vest_level = 1
+	var brain := _brain(b, 0.3)
+	brain.view_range = 22.0
+	return b
+
+
+func _brain(b: PlayerBody, difficulty: float) -> BotBrain:
+	b.inventory.infinite_ammo = true
+	var brain := BotBrain.new()
+	brain.difficulty = difficulty
+	brain.use_navigation = true
+	brain.objective_provider = bot_objective
+	brain.view_range = 40.0
+	brain.fov_deg = 110.0
+	add_child(brain)
+	brain.setup(b, b.shooter_id * 7919 + match_seed)
+	brains.append(brain)
+	brain_of[b] = brain
+	return brain
+
+
+func _spawn_escorts(at: Vector3) -> void:
+	for i in _escorts.size():
+		var e := _escorts[i]
+		e.respawn(at + Vector3(2.0 if i == 0 else -2.0, 0, 1.5))
+		(brain_of[e] as BotBrain).set_physics_process(true)
+
+
+func teams() -> Array:
+	return bodies.map(func(b: PlayerBody) -> int: return b.team)
+
+
+func kinds() -> Array:
+	return bodies.map(func(b: PlayerBody) -> String: return str(b.get_meta("lastrun_kind", "me")))
+
+
+# ---------------------------------------------------------------- caches on the street
+
+func _cache_node(c: Dictionary) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Cache_" + str(c.id)
+	add_child(n)
+	n.global_position = c.pos
+	var crate := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.2, 0.8, 0.8)
+	crate.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.22, 0.2, 0.16)
+	mat.roughness = 0.8
+	crate.material_override = mat
+	crate.position.y = 0.4
+	n.add_child(crate)
+	var strip := MeshInstance3D.new()
+	var sm := BoxMesh.new()
+	sm.size = Vector3(1.22, 0.06, 0.82)
+	strip.mesh = sm
+	strip.name = "Strip"
+	strip.material_override = NightKit.glow_mat(Color(0.3, 1.0, 0.8), 3.0)
+	strip.position.y = 0.62
+	n.add_child(strip)
+	if with_environment:
+		var l := OmniLight3D.new()
+		l.name = "Glow"
+		l.light_color = Color(0.3, 1.0, 0.8)
+		l.light_energy = 1.2
+		l.omni_range = 5.0
+		l.position.y = 1.0
+		n.add_child(l)
+	var tag := Label3D.new()
+	tag.name = "Tag"
+	tag.text = UiKit.t("CACHE")
+	tag.font_size = 56
+	tag.pixel_size = 0.008
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.position.y = 1.6
+	tag.modulate = Color(0.3, 1.0, 0.8)
+	n.add_child(tag)
+	return n
+
+
+func _on_cache_changed(id: String) -> void:
+	var n: Node3D = cache_nodes.get(id)
+	var c := rules.cache_by_id(id)
+	if n == null or c.is_empty():
+		return
+	var done: bool = c.state in ["opened", "taken"]
+	(n.get_node("Strip") as Node3D).visible = not done
+	if n.has_node("Glow"):
+		(n.get_node("Glow") as Node3D).visible = not done
+	(n.get_node("Tag") as Label3D).text = UiKit.t("OPENED") if c.state == "opened" else (UiKit.t("TAKEN") if c.state == "taken" else UiKit.t("CACHE"))
+	(n.get_node("Tag") as Label3D).modulate = UiKit.MUTED if done else Color(0.3, 1.0, 0.8)
+
+
+# ---------------------------------------------------------------- what each bot wants
+
+func bot_objective(b: PlayerBody) -> Dictionary:
+	if rules == null or not rules.running:
+		return {}
+	if b == player:
+		return runner_goal(rules, player)
+	return {}
+
+
+## The sim's runner (and the online sim's phone bot): the nearest closed cache while holding a key, else the van.
+static func runner_goal(r: LastRunRules, me: PlayerBody) -> Dictionary:
+	if r.have_key:
+		var best := {}
+		var best_d := INF
+		for c in r.caches:
+			if c.state == "closed":
+				var d := me.global_position.distance_to(c.pos)
+				if d < best_d:
+					best_d = d
+					best = c
+		if not best.is_empty():
+			return {"pos": best.pos, "interact": true}
+	if r.van and r.van.state in ["driving", "leaving", "waiting"]:
+		return {"pos": r.van.global_position}
+	return {"pos": LastRunConfig.START}

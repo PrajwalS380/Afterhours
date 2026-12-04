@@ -59,6 +59,10 @@ msgstr ""
 msgid "%d bounties are open across the city."
 msgstr ""
 
+#: game/ui/social/contracts_screen.gd
+msgid "%d caches out, %d still closed"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "%d clues"
 msgstr ""
@@ -515,6 +519,10 @@ msgstr ""
 msgid "Buy · %d"
 msgstr ""
 
+#: game/modes/last_run/last_run_match.gd
+msgid "CACHE"
+msgstr ""
+
 #: game/hideout/hideout_room.gd game/scenes/dates/date_spots.gd
 msgid "CHAI"
 msgstr ""
@@ -525,6 +533,22 @@ msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
 msgid "CHAI · 24 HRS"
+msgstr ""
+
+#: game/modes/last_run/last_run_rules.gd
+msgid "Cache open (practice: no pay)."
+msgstr ""
+
+#: game/modes/last_run/last_run_rules.gd
+msgid "Cache open: +%d"
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "Caches %d left"
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "Caches opened: %d"
 msgstr ""
 
 #: game/hideout/hideout_room.gd
@@ -757,6 +781,14 @@ msgstr ""
 
 #: game/scenes/art_corner/art_corner.gd game/scenes/look_test/look_test.gd
 msgid "Copy results"
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "Courier van: not stopped"
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "Courier van: stopped"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -1039,6 +1071,10 @@ msgstr ""
 msgid "Featured today"
 msgstr ""
 
+#: game/modes/last_run/last_run_scene.gd
+msgid "Find a cache and hold use for 10 seconds"
+msgstr ""
+
 #: game/modes/contracts/contract_config.gd
 msgid "Find a spot with a view of the deal"
 msgstr ""
@@ -1121,6 +1157,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_scene.gd
 msgid "Getting the contract ready…"
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "Go"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1415,6 +1455,18 @@ msgstr ""
 msgid "Kept in your Memory Books."
 msgstr ""
 
+#: game/modes/last_run/last_run_scene.gd
+msgid "Key: none"
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "Key: yes"
+msgstr ""
+
+#: game/modes/last_run/last_run_rules.gd
+msgid "LAST CALL. The siren is going."
+msgstr ""
+
 #: game/scenes/look_test/look_test.gd
 msgid "LOOK TEST · %s · driving %d / %d m · %d FPS"
 msgstr ""
@@ -1425,6 +1477,10 @@ msgstr ""
 
 #: game/scenes/look_test/look_test.gd
 msgid "LOOK TEST · done"
+msgstr ""
+
+#: game/modes/last_run/last_run_rules.gd game/modes/last_run/last_run_scene.gd
+msgid "Last Run. Caches are out."
 msgstr ""
 
 #: game/ui/social/night_pass_screen.gd
@@ -1875,6 +1931,10 @@ msgstr ""
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
 msgstr ""
 
+#: game/ui/social/contracts_screen.gd
+msgid "No key yet: take the key contract below"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "No messages yet. Say hi to your crew!"
 msgstr ""
@@ -1987,6 +2047,10 @@ msgstr ""
 msgid "ON AIR · %s · Night radio"
 msgstr ""
 
+#: game/modes/last_run/last_run_match.gd
+msgid "OPENED"
+msgstr ""
+
 #: game/ui/social/match_history_screen.gd
 msgid "Older matches"
 msgstr ""
@@ -2051,6 +2115,10 @@ msgstr ""
 msgid "Open their player card (tap their name) and tap Block. They can't see you, message you or be matched with you, and they're never told."
 msgstr ""
 
+#: game/modes/last_run/last_run_scene.gd
+msgid "Opening the cache… %d%%"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Optional (ACC-005)"
 msgstr ""
@@ -2091,6 +2159,10 @@ msgstr ""
 msgid "PLAY"
 msgstr ""
 
+#: game/modes/last_run/last_run_scene.gd
+msgid "Paid: %d"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "Part ways"
 msgstr ""
@@ -2113,6 +2185,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_scene.gd
 msgid "Pay %d goes to your account. The city server checks the run first."
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "Pays a cache key"
 msgstr ""
 
 #: game/world/night_clock.gd
@@ -2269,6 +2345,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Police path: patrols, evidence, arrests."
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "Practice run: nothing is paid. The real Last Run pays at 3:00 on the city server."
 msgstr ""
 
 #: game/modes/contracts/contract_scene.gd
@@ -2467,6 +2547,10 @@ msgstr ""
 msgid "STOPPED"
 msgstr ""
 
+#: game/modes/last_run/courier_van.gd
+msgid "SYNDICATE COURIER"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd game/ui/social/safety_center.gd
 msgid "Safety center"
 msgstr ""
@@ -2583,6 +2667,10 @@ msgstr ""
 msgid "Sign with your finger on the line:"
 msgstr ""
 
+#: game/modes/last_run/last_run_scene.gd game/ui/social/contracts_screen.gd
+msgid "Siren in %d:%02d"
+msgstr ""
+
 #: game/tutorial/docks_night.gd
 msgid "Sirens down the road. They scatter."
 msgstr ""
@@ -2617,6 +2705,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Someone already has that name. Try one of these:"
+msgstr ""
+
+#: game/modes/last_run/last_run_rules.gd
+msgid "Someone got there first."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -2687,6 +2779,10 @@ msgstr ""
 msgid "Still 3:17. Always 3:17."
 msgstr ""
 
+#: game/modes/last_run/last_run_scene.gd
+msgid "Stop the courier van"
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/ui/social/store_screen.gd
 msgid "Store"
 msgstr ""
@@ -2703,6 +2799,10 @@ msgstr ""
 msgid "Suno… don't hang up. The clock stopped at 3:17. They're looking for you. Look outside."
 msgstr ""
 
+#: game/modes/last_run/last_run_scene.gd
+msgid "Survive until the siren"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Suspect sheet"
 msgstr ""
@@ -2713,6 +2813,14 @@ msgstr ""
 
 #: game/scenes/intro/intro.gd
 msgid "Swipe to answer  →"
+msgstr ""
+
+#: game/modes/last_run/last_run_match.gd
+msgid "TAKEN"
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "THE LAST RUN"
 msgstr ""
 
 #: game/modes/contracts/contract_config.gd
@@ -2827,7 +2935,7 @@ msgstr ""
 msgid "The Glass Towers job"
 msgstr ""
 
-#: game/world/night_clock.gd
+#: game/modes/last_run/last_run_scene.gd game/world/night_clock.gd
 msgid "The Last Run"
 msgstr ""
 
@@ -2857,6 +2965,14 @@ msgstr ""
 
 #: game/modes/contracts/contract_rules.gd
 msgid "The courier saw you. Catch them!"
+msgstr ""
+
+#: game/modes/last_run/last_run_rules.gd
+msgid "The courier van is down! Watch for its escorts."
+msgstr ""
+
+#: game/modes/last_run/last_run_rules.gd
+msgid "The courier van is moving. Stop it before it reaches the exit."
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd
@@ -2905,6 +3021,14 @@ msgstr ""
 
 #: game/ui/social/notifications_screen.gd
 msgid "The season ended: your unclaimed Night Pass rewards were added (%d)"
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "The siren went. You made it through the Last Run."
+msgstr ""
+
+#: game/modes/last_run/last_run_rules.gd
+msgid "The van got away."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -3121,6 +3245,26 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "Using %s… %.1f s"
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "Van: got away"
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "Van: heading for the exit!"
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "Van: loading"
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "Van: on the move"
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "Van: stopped"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd
@@ -3355,8 +3499,16 @@ msgstr ""
 msgid "You dropped it. Pick it back up."
 msgstr ""
 
+#: game/ui/social/contracts_screen.gd
+msgid "You have tonight's key"
+msgstr ""
+
 #: game/ui/social/meet_checklist.gd
 msgid "You haven't verified your selfie yet. Verifying helps them trust that you're real."
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "You left the Last Run."
 msgstr ""
 
 #: game/modes/contracts/contract_rules.gd
@@ -3365,6 +3517,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "You need the internet to check your age."
+msgstr ""
+
+#: game/modes/last_run/last_run_rules.gd
+msgid "You need tonight's cache key. Contracts give one."
 msgstr ""
 
 #: game/crew/role_call_card.gd
@@ -3385,6 +3541,10 @@ msgstr ""
 
 #: game/scenes/hub/hub.gd
 msgid "You waved at %s"
+msgstr ""
+
+#: game/modes/last_run/last_run_scene.gd
+msgid "You went down before the siren."
 msgstr ""
 
 #: game/modes/contracts/contract_rules.gd
@@ -3461,6 +3621,14 @@ msgstr ""
 
 #: game/ui/radio_briefing.gd
 msgid "Your crew's plan: %s."
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "Your crew: %d/%d taken"
+msgstr ""
+
+#: game/ui/social/contracts_screen.gd
+msgid "Your crew: %d/%d taken (no more tonight)"
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd

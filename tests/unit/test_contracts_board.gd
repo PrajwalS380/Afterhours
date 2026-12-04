@@ -139,3 +139,41 @@ func test_result_card_says_where_the_pay_comes_from() -> void:
 	assert_eq(scene.result_lines({"ok": true, "seconds": 75}, c, true)[2], "Pay 400 goes to your account. The city server checks the run first.")
 	assert_eq(scene.result_lines({"ok": false, "seconds": 75}, c, true)[2], "No pay this time. You can start it again from the board.")
 	assert_eq(scene.result_lines({"ok": true, "seconds": 75}, c)[2], "Practice run: pay 400 is only added when contracts run online.")
+
+
+class FakeLastRunApi extends FakeApi:
+	func night_lastrun(_w: String) -> Dictionary:
+		return {"ok": true, "data": {"night": 4, "active": true, "now": 1000, "siren_at": 1000 + 200000,
+			"caches": [{"id": "a", "taken": true}, {"id": "b", "taken": true}, {"id": "c", "taken": false}],
+			"crew": {"opened": 2, "max": 2}, "key": {"have": false}, "courier": {"stopped": false}}}
+
+
+func test_last_run_card_shows_caches_crew_limit_key_and_siren() -> void:
+	var s := ContractsScreen.new()
+	s.api = FakeLastRunApi.new()
+	s.world_id = "kalapur"
+	var opened := []
+	s.start_last_run = func() -> void: opened.append(true)
+	add_child(s)
+	await get_tree().process_frame
+	var card := s.find_child("LastRun", true, false)
+	assert_true(card != null, "the Last Run card from 3:00")
+	var lines: Array = card.find_children("Line*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	assert_eq(lines, ["3 caches out, 1 still closed", "Your crew: 2/2 taken (no more tonight)",
+		"No key yet: take the key contract below", "Siren in 3:20"])
+	(card.find_child("GoLastRun", true, false) as Button).pressed.emit()
+	assert_eq(opened.size(), 1)
+	var scene: GDScript = load("res://game/modes/last_run/last_run_scene.gd")
+	assert_false(scene.get("key_next"), "no key: the run says so")
+	scene.set("key_next", true)
+	s.queue_free()
+
+
+func test_key_contract_says_what_it_pays() -> void:
+	var s := ContractsScreen.new()
+	s.api = FakeApi.new()
+	var card: Control = s._card({"id": "k_4_key", "kind": "recover", "district": "docks", "pay": 0, "minutes": 5, "risk": "medium",
+		"lives": ["police"], "key": true}, "")
+	assert_eq((card.find_child("Pay", true, false) as Label).text, "Pays a cache key")
+	card.free()
+	s.free()

@@ -10,6 +10,10 @@ signal closed
 var api = SocialApi.new()
 var world_id := ""
 var data := {}
+var lastrun := {}                       ## night_lastrun: the Last Run card shows from 3:00 (D-1086)
+## Opens the Last Run scene; tests replace it.
+var start_last_run := func() -> void:
+	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred("res://game/modes/last_run/last_run.tscn")
 ## Opens the contract scene; tests replace it.
 var start_scene := func(_c: Dictionary) -> void:
 	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred("res://game/modes/contracts/contract.tscn")
@@ -69,6 +73,12 @@ func refresh() -> void:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		return
 	data = r.data
+	lastrun = {}
+	if api.has_method("night_lastrun"):
+		var lr: Dictionary = await api.night_lastrun(world_id)
+		if not is_instance_valid(_body):
+			return
+		lastrun = lr.data if lr.ok and lr.data is Dictionary else {}
 	_render()
 
 
@@ -79,6 +89,8 @@ func _render() -> void:
 	var done := int(data.get("done_today", 0))
 	_message.text = UiKit.t("Tonight's contracts · %d done today") % done
 	var my_life := str(Settings.get_value("profile", "life"))
+	if bool(lastrun.get("active", false)):
+		_body.add_child(_last_run_card())
 	for c in data.get("contracts", []):
 		_body.add_child(_card(c, my_life))
 	if done >= 6:
@@ -117,7 +129,7 @@ func _card(c: Dictionary, my_life: String) -> Control:
 	var right := VBoxContainer.new()
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(right)
-	var pay := UiKit.label(UiKit.t("Pay %d") % int(c.get("pay", 0)), 22, UiKit.OK)
+	var pay := UiKit.label(UiKit.t("Pays a cache key") if c.get("key", false) == true else UiKit.t("Pay %d") % int(c.get("pay", 0)), 22, UiKit.OK)
 	pay.name = "Pay"
 	pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.add_child(pay)
@@ -126,6 +138,57 @@ func _card(c: Dictionary, my_life: String) -> Control:
 	go.custom_minimum_size = Vector2(150, 64)
 	right.add_child(go)
 	return card
+
+
+## The Last Run card (AC5, AC6): caches still out, your crew's 2-cache limit, your key, time to the siren.
+func _last_run_card() -> Control:
+	var card := UiKit.card()
+	card.name = "LastRun"
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	card.add_child(row)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	col.add_child(UiKit.label(UiKit.t("THE LAST RUN"), 24, UiKit.WARN))
+	var ls := last_run_lines(lastrun)
+	for i in ls.size():
+		var l := UiKit.label(ls[i], 17, UiKit.TEXT)
+		l.name = "Line%d" % i
+		col.add_child(l)
+	var go := UiKit.button("Go", 22, func() -> void: _go_last_run())
+	go.name = "GoLastRun"
+	go.custom_minimum_size = Vector2(150, 64)
+	row.add_child(go)
+	return card
+
+
+## The card's lines (also used by tests).
+static func last_run_lines(lr: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var caches: Array = lr.get("caches", [])
+	var taken := caches.filter(func(c) -> bool: return c is Dictionary and c.get("taken", false) == true).size()
+	out.append(UiKit.t("%d caches out, %d still closed") % [caches.size(), caches.size() - taken])
+	var crew: Dictionary = lr.get("crew", {}) if lr.get("crew") is Dictionary else {}
+	var opened := int(crew.get("opened", 0))
+	var most := int(crew.get("max", 2))
+	if opened >= most:
+		out.append(UiKit.t("Your crew: %d/%d taken (no more tonight)") % [opened, most])
+	else:
+		out.append(UiKit.t("Your crew: %d/%d taken") % [opened, most])
+	var key: Dictionary = lr.get("key", {}) if lr.get("key") is Dictionary else {}
+	out.append(UiKit.t("You have tonight's key") if key.get("have", false) == true else UiKit.t("No key yet: take the key contract below"))
+	var left_s := maxi(0, int((float(lr.get("siren_at", 0)) - float(lr.get("now", 0))) / 1000.0))
+	out.append(UiKit.t("Siren in %d:%02d") % [left_s / 60, left_s % 60])
+	return out
+
+
+func _go_last_run() -> void:
+	var scene: GDScript = load("res://game/modes/last_run/last_run_scene.gd")
+	var key: Dictionary = lastrun.get("key", {}) if lastrun.get("key") is Dictionary else {}
+	scene.set("key_next", key.get("have", false) == true)
+	LiveOps.track("last_run_open", {})
+	start_last_run.call()
 
 
 ## Asks the server for a run token, then opens the contract.

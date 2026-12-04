@@ -411,6 +411,17 @@ func night_contract_play(world_id: String, token: String) -> Dictionary:
 	return await _rpc("night_contract_play", {"world_id": world_id, "token": token})
 
 
+## The Last Run (D-1086): {night, active, from_at, siren_at, now, caches: [{id, district, spot, taken}],
+## crew: {opened, max}, key: {have}, courier: {stopped}}. Caches only from 3:00 city time.
+func night_lastrun(world_id: String) -> Dictionary:
+	return await _rpc("night_lastrun", {"world_id": world_id})
+
+
+## Books a game server for the Last Run: {match: {...}} or {queued: true}.
+func night_lastrun_play(world_id: String) -> Dictionary:
+	return await _rpc("night_lastrun_play", {"world_id": world_id})
+
+
 ## The finished night's report: {night, items: [{type, text}], money_change}. Only your own and public events.
 func night_report(world_id: String, night: int) -> Dictionary:
 	return await _rpc("night_report", {"world_id": world_id, "night": night})

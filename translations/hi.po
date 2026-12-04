@@ -47,6 +47,9 @@ msgstr ""
 msgid "%d bounties are open across the city."
 msgstr ""
 
+msgid "%d caches out, %d still closed"
+msgstr ""
+
 msgid "%d clues"
 msgstr ""
 
@@ -389,6 +392,9 @@ msgstr ""
 msgid "Buy · %d"
 msgstr "खरीदें · %d"
 
+msgid "CACHE"
+msgstr ""
+
 msgid "CHAI"
 msgstr ""
 
@@ -396,6 +402,18 @@ msgid "CHAI 24×7"
 msgstr ""
 
 msgid "CHAI · 24 HRS"
+msgstr ""
+
+msgid "Cache open (practice: no pay)."
+msgstr ""
+
+msgid "Cache open: +%d"
+msgstr ""
+
+msgid "Caches %d left"
+msgstr ""
+
+msgid "Caches opened: %d"
 msgstr ""
 
 msgid "Calendar · events"
@@ -570,6 +588,12 @@ msgid "Copy"
 msgstr "कॉपी करें"
 
 msgid "Copy results"
+msgstr ""
+
+msgid "Courier van: not stopped"
+msgstr ""
+
+msgid "Courier van: stopped"
 msgstr ""
 
 msgid "Create crew"
@@ -782,6 +806,9 @@ msgstr ""
 msgid "Featured today"
 msgstr "आज ख़ास"
 
+msgid "Find a cache and hold use for 10 seconds"
+msgstr ""
+
 msgid "Find a spot with a view of the deal"
 msgstr ""
 
@@ -843,6 +870,9 @@ msgid "Get there and home on your own. Don't share your home address."
 msgstr ""
 
 msgid "Getting the contract ready…"
+msgstr ""
+
+msgid "Go"
 msgstr ""
 
 msgid "Go out"
@@ -1064,6 +1094,15 @@ msgstr ""
 msgid "Kept in your Memory Books."
 msgstr ""
 
+msgid "Key: none"
+msgstr ""
+
+msgid "Key: yes"
+msgstr ""
+
+msgid "LAST CALL. The siren is going."
+msgstr ""
+
 msgid "LOOK TEST · %s · driving %d / %d m · %d FPS"
 msgstr ""
 
@@ -1071,6 +1110,9 @@ msgid "LOOK TEST · %s · viewpoint %d/%d: %s — take a screenshot now"
 msgstr ""
 
 msgid "LOOK TEST · done"
+msgstr ""
+
+msgid "Last Run. Caches are out."
 msgstr ""
 
 msgid "Last season's unclaimed rewards were added for you (%d)."
@@ -1409,6 +1451,9 @@ msgstr "अभी कोई डेट इनवाइट नहीं।"
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
 msgstr ""
 
+msgid "No key yet: take the key contract below"
+msgstr ""
+
 msgid "No messages yet. Say hi to your crew!"
 msgstr "अभी कोई मैसेज नहीं। अपनी क्रू को हाय बोलो!"
 
@@ -1493,6 +1538,9 @@ msgstr ""
 msgid "ON AIR · %s · Night radio"
 msgstr ""
 
+msgid "OPENED"
+msgstr ""
+
 msgid "Older matches"
 msgstr "पुराने मैच"
 
@@ -1541,6 +1589,9 @@ msgstr "सेफ़्टी सेंटर खोलें"
 msgid "Open their player card (tap their name) and tap Block. They can't see you, message you or be matched with you, and they're never told."
 msgstr ""
 
+msgid "Opening the cache… %d%%"
+msgstr ""
+
 msgid "Optional (ACC-005)"
 msgstr ""
 
@@ -1571,6 +1622,9 @@ msgstr ""
 msgid "PLAY"
 msgstr "खेलें"
 
+msgid "Paid: %d"
+msgstr ""
+
 msgid "Part ways"
 msgstr ""
 
@@ -1587,6 +1641,9 @@ msgid "Pay %d"
 msgstr ""
 
 msgid "Pay %d goes to your account. The city server checks the run first."
+msgstr ""
+
+msgid "Pays a cache key"
 msgstr ""
 
 msgid "Peak hours"
@@ -1704,6 +1761,9 @@ msgid "Police on scene"
 msgstr ""
 
 msgid "Police path: patrols, evidence, arrests."
+msgstr ""
+
+msgid "Practice run: nothing is paid. The real Last Run pays at 3:00 on the city server."
 msgstr ""
 
 msgid "Practice run: pay %d is only added when contracts run online."
@@ -1853,6 +1913,9 @@ msgstr ""
 msgid "STOPPED"
 msgstr ""
 
+msgid "SYNDICATE COURIER"
+msgstr ""
+
 msgid "Safety center"
 msgstr ""
 
@@ -1940,6 +2003,9 @@ msgstr ""
 msgid "Sign with your finger on the line:"
 msgstr ""
 
+msgid "Siren in %d:%02d"
+msgstr ""
+
 msgid "Sirens down the road. They scatter."
 msgstr ""
 
@@ -1965,6 +2031,9 @@ msgid "Someone"
 msgstr ""
 
 msgid "Someone already has that name. Try one of these:"
+msgstr ""
+
+msgid "Someone got there first."
 msgstr ""
 
 msgid "Someone's covering up the Mehra story. Help me prove it."
@@ -2018,6 +2087,9 @@ msgstr "स्टेप %d / %d"
 msgid "Still 3:17. Always 3:17."
 msgstr ""
 
+msgid "Stop the courier van"
+msgstr ""
+
 msgid "Store"
 msgstr "स्टोर"
 
@@ -2030,6 +2102,9 @@ msgstr ""
 msgid "Suno… don't hang up. The clock stopped at 3:17. They're looking for you. Look outside."
 msgstr ""
 
+msgid "Survive until the siren"
+msgstr ""
+
 msgid "Suspect sheet"
 msgstr ""
 
@@ -2037,6 +2112,12 @@ msgid "Swap"
 msgstr "बदलें"
 
 msgid "Swipe to answer  →"
+msgstr ""
+
+msgid "TAKEN"
+msgstr ""
+
+msgid "THE LAST RUN"
 msgstr ""
 
 msgid "Tail a courier"
@@ -2147,6 +2228,12 @@ msgstr ""
 msgid "The courier saw you. Catch them!"
 msgstr ""
 
+msgid "The courier van is down! Watch for its escorts."
+msgstr ""
+
+msgid "The courier van is moving. Stop it before it reaches the exit."
+msgstr ""
+
 msgid "The crew bank opens when your crew plays in a World."
 msgstr ""
 
@@ -2181,6 +2268,12 @@ msgid "The night it started"
 msgstr ""
 
 msgid "The season ended: your unclaimed Night Pass rewards were added (%d)"
+msgstr ""
+
+msgid "The siren went. You made it through the Last Run."
+msgstr ""
+
+msgid "The van got away."
 msgstr ""
 
 msgid "The window shows what happened out there tonight."
@@ -2344,6 +2437,21 @@ msgstr ""
 
 msgid "Using %s… %.1f s"
 msgstr "%s इस्तेमाल हो रहा है… %.1f s"
+
+msgid "Van: got away"
+msgstr ""
+
+msgid "Van: heading for the exit!"
+msgstr ""
+
+msgid "Van: loading"
+msgstr ""
+
+msgid "Van: on the move"
+msgstr ""
+
+msgid "Van: stopped"
+msgstr ""
 
 msgid "Vault key… %.1f / %.0f s%s"
 msgstr "वॉल्ट चाबी… %.1f / %.0f s%s"
@@ -2519,13 +2627,22 @@ msgstr "आप अपने कनेक्शन और हाल के सा
 msgid "You dropped it. Pick it back up."
 msgstr ""
 
+msgid "You have tonight's key"
+msgstr ""
+
 msgid "You haven't verified your selfie yet. Verifying helps them trust that you're real."
 msgstr "आपने अभी तक अपनी सेल्फ़ी वेरिफ़ाई नहीं की है। वेरिफ़ाई करने से उन्हें भरोसा होता है कि आप असली हैं।"
+
+msgid "You left the Last Run."
+msgstr ""
 
 msgid "You lost the courier."
 msgstr ""
 
 msgid "You need the internet to check your age."
+msgstr ""
+
+msgid "You need tonight's cache key. Contracts give one."
 msgstr ""
 
 msgid "You said you can't make it tonight."
@@ -2541,6 +2658,9 @@ msgid "You vouched: %s ✓"
 msgstr "आपने वाउच किया: %s ✓"
 
 msgid "You waved at %s"
+msgstr ""
+
+msgid "You went down before the siren."
 msgstr ""
 
 msgid "You went down."
@@ -2598,6 +2718,12 @@ msgid "Your crew's plan: %s"
 msgstr ""
 
 msgid "Your crew's plan: %s."
+msgstr ""
+
+msgid "Your crew: %d/%d taken"
+msgstr ""
+
+msgid "Your crew: %d/%d taken (no more tonight)"
 msgstr ""
 
 msgid "Your daily limit: %d · above %d needs a second officer"
