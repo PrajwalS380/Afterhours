@@ -87,6 +87,10 @@ msgstr ""
 msgid "%d min"
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "%d min ago"
+msgstr ""
+
 #: game/ui/social/heist_plan_screen.gd
 msgid "%d more guard rounds"
 msgstr ""
@@ -360,7 +364,15 @@ msgid "Academy passed. You can answer calls now."
 msgstr ""
 
 #: game/ui/social/police_screen.gd
+msgid "Academy: not yet"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
 msgid "Academy: not yet. Every officer passes it once before going on a call."
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Academy: passed"
 msgstr ""
 
 #: game/ui/social/police_screen.gd
@@ -629,6 +641,10 @@ msgstr ""
 
 #: game/ui/social/store_screen.gd
 msgid "Bought! It's yours to keep."
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Break-in"
 msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
@@ -1059,6 +1075,10 @@ msgstr ""
 msgid "DELETE"
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "DISPATCH RADIO"
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "DISPATCH: %s"
 msgstr ""
@@ -1151,8 +1171,16 @@ msgstr ""
 msgid "Discover"
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "Disturbance"
+msgstr ""
+
 #: game/ui/social/profile_screen.gd
 msgid "Do not disturb"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Docks"
 msgstr ""
 
 #: game/modes/intro/intro_seed.gd
@@ -1255,6 +1283,10 @@ msgstr ""
 msgid "End the trial"
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "Escape"
+msgstr ""
+
 #: game/modes/contracts/contract_config.gd
 msgid "Escort a hacker"
 msgstr ""
@@ -1297,6 +1329,10 @@ msgstr ""
 
 #: game/ui/social/store_screen.gd
 msgid "Featured today"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Fight"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -1419,8 +1455,20 @@ msgstr ""
 msgid "Ghost: no alarm, never seen."
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "Glass Towers"
+msgstr ""
+
 #: game/ui/social/contracts_screen.gd
 msgid "Go"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Go off duty"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Go on duty"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1503,6 +1551,10 @@ msgstr ""
 msgid "Happening now"
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "Harbour"
+msgstr ""
+
 #: game/modes/intro/intro_seed.gd
 msgid "Harbour Line · Fast"
 msgstr ""
@@ -1513,6 +1565,10 @@ msgstr ""
 
 #: game/tutorial/lane_garage.gd
 msgid "Headlights. Run."
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Heist alarm"
 msgstr ""
 
 #: game/ui/social/heist_targets_screen.gd
@@ -1855,6 +1911,10 @@ msgstr ""
 msgid "Link two cards"
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "Listen again"
+msgstr ""
+
 #: game/ui/social/chat_screen.gd
 msgid "Load earlier messages"
 msgstr ""
@@ -1949,6 +2009,14 @@ msgstr ""
 
 #: game/ui/social/private_room_screen.gd
 msgid "Make a private room"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Make police your active life to go on duty."
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Market"
 msgstr ""
 
 #: game/ui/social/match_history_screen.gd game/ui/social/profile_screen.gd
@@ -2419,12 +2487,28 @@ msgstr ""
 msgid "OPENED"
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "Off duty."
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Officer attacked"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Old Port"
+msgstr ""
+
 #: game/ui/social/match_history_screen.gd
 msgid "Older matches"
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
 msgid "On a date with %s"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "On duty: the radio is on."
 msgstr ""
 
 #: game/police/police_scene.gd
@@ -2553,6 +2637,10 @@ msgstr ""
 
 #: game/ui/social/night_pass_screen.gd
 msgid "Pass XP comes from online matches this season. Cosmetics and a few coins only: nothing changes how you play."
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Pass the academy night to go on duty."
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd
@@ -2847,6 +2935,10 @@ msgstr ""
 msgid "Quiet hours every day"
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "Quiet night so far."
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "Quiet: never seen"
 msgstr ""
@@ -2861,6 +2953,10 @@ msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Randomize"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Rank %d: %s"
 msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
@@ -2965,6 +3061,10 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "Reviving %s… %d%%"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "Robbery"
 msgstr ""
 
 #: game/police/police_call_match.gd
@@ -3339,6 +3439,10 @@ msgstr ""
 msgid "Store · %d"
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "Street race"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Style:"
 msgstr ""
@@ -3553,6 +3657,10 @@ msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd game/ui/social/heist_plan_screen.gd
 msgid "The city can't be reached."
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "The city can't be reached: academy and practice calls only."
 msgstr ""
 
 #: game/ui/social/heist_targets_screen.gd
@@ -3905,6 +4013,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Type the date instead"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "URGENT"
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd
@@ -4611,6 +4723,10 @@ msgstr ""
 msgid "it worked"
 msgstr ""
 
+#: game/ui/social/police_screen.gd
+msgid "just now"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "next try after your next Clue Hunt match"
 msgstr ""
@@ -4661,6 +4777,10 @@ msgstr ""
 
 #: game/modes/job/job_scene.gd
 msgid "running"
+msgstr ""
+
+#: game/ui/social/police_screen.gd
+msgid "somewhere in the city"
 msgstr ""
 
 #: game/police/police_scene.gd

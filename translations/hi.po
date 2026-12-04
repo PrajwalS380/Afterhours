@@ -68,6 +68,9 @@ msgstr ""
 msgid "%d min"
 msgstr ""
 
+msgid "%d min ago"
+msgstr ""
+
 msgid "%d more guard rounds"
 msgstr ""
 
@@ -272,7 +275,13 @@ msgstr ""
 msgid "Academy passed. You can answer calls now."
 msgstr ""
 
+msgid "Academy: not yet"
+msgstr ""
+
 msgid "Academy: not yet. Every officer passes it once before going on a call."
+msgstr ""
+
+msgid "Academy: passed"
 msgstr ""
 
 msgid "Academy: passed. Practice calls are open."
@@ -475,6 +484,9 @@ msgstr ""
 
 msgid "Bought! It's yours to keep."
 msgstr "खरीद लिया! अब ये हमेशा आपका है।"
+
+msgid "Break-in"
+msgstr ""
 
 msgid "Bribe a worker (%d money): a staff uniform is left for your crew"
 msgstr ""
@@ -797,6 +809,9 @@ msgstr ""
 msgid "DELETE"
 msgstr ""
 
+msgid "DISPATCH RADIO"
+msgstr ""
+
 msgid "DISPATCH: %s"
 msgstr ""
 
@@ -866,8 +881,14 @@ msgstr ""
 msgid "Discover"
 msgstr "खोजें"
 
+msgid "Disturbance"
+msgstr ""
+
 msgid "Do not disturb"
 msgstr "परेशान न करें"
+
+msgid "Docks"
+msgstr ""
 
 msgid "Docks · Last train"
 msgstr ""
@@ -944,6 +965,9 @@ msgstr "डेट खत्म करें"
 msgid "End the trial"
 msgstr ""
 
+msgid "Escape"
+msgstr ""
+
 msgid "Escort a hacker"
 msgstr ""
 
@@ -976,6 +1000,9 @@ msgstr ""
 
 msgid "Featured today"
 msgstr "आज ख़ास"
+
+msgid "Fight"
+msgstr ""
 
 msgid "Fill a bag at the safe"
 msgstr ""
@@ -1067,7 +1094,16 @@ msgstr ""
 msgid "Ghost: no alarm, never seen."
 msgstr ""
 
+msgid "Glass Towers"
+msgstr ""
+
 msgid "Go"
+msgstr ""
+
+msgid "Go off duty"
+msgstr ""
+
+msgid "Go on duty"
 msgstr ""
 
 msgid "Go out"
@@ -1130,6 +1166,9 @@ msgstr ""
 msgid "Happening now"
 msgstr ""
 
+msgid "Harbour"
+msgstr ""
+
 msgid "Harbour Line · Fast"
 msgstr ""
 
@@ -1137,6 +1176,9 @@ msgid "Headlights outside. They run."
 msgstr ""
 
 msgid "Headlights. Run."
+msgstr ""
+
+msgid "Heist alarm"
 msgstr ""
 
 msgid "Heist targets"
@@ -1394,6 +1436,9 @@ msgstr ""
 msgid "Link two cards"
 msgstr ""
 
+msgid "Listen again"
+msgstr ""
+
 msgid "Load earlier messages"
 msgstr "पुराने मैसेज देखें"
 
@@ -1464,6 +1509,12 @@ msgid "Make %s"
 msgstr "%s बनाएँ"
 
 msgid "Make a private room"
+msgstr ""
+
+msgid "Make police your active life to go on duty."
+msgstr ""
+
+msgid "Market"
 msgstr ""
 
 msgid "Match history"
@@ -1817,11 +1868,23 @@ msgstr ""
 msgid "OPENED"
 msgstr ""
 
+msgid "Off duty."
+msgstr ""
+
+msgid "Officer attacked"
+msgstr ""
+
+msgid "Old Port"
+msgstr ""
+
 msgid "Older matches"
 msgstr "पुराने मैच"
 
 msgid "On a date with %s"
 msgstr "%s के साथ डेट पर"
+
+msgid "On duty: the radio is on."
+msgstr ""
 
 msgid "On patrol"
 msgstr ""
@@ -1917,6 +1980,9 @@ msgid "Party"
 msgstr "पार्टी"
 
 msgid "Pass XP comes from online matches this season. Cosmetics and a few coins only: nothing changes how you play."
+msgstr ""
+
+msgid "Pass the academy night to go on duty."
 msgstr ""
 
 msgid "Pay %d"
@@ -2138,6 +2204,9 @@ msgstr ""
 msgid "Quiet hours every day"
 msgstr "रोज़ के शांत घंटे"
 
+msgid "Quiet night so far."
+msgstr ""
+
 msgid "Quiet: never seen"
 msgstr ""
 
@@ -2149,6 +2218,9 @@ msgstr ""
 
 msgid "Randomize"
 msgstr "कुछ भी चुनें"
+
+msgid "Rank %d: %s"
+msgstr ""
 
 msgid "React"
 msgstr "रिएक्ट करें"
@@ -2227,6 +2299,9 @@ msgstr "रिवील · "
 
 msgid "Reviving %s… %d%%"
 msgstr "%s को उठा रहे हैं… %d%%"
+
+msgid "Robbery"
+msgstr ""
 
 msgid "Robbery at the terminal kiosk. Suspect on foot."
 msgstr ""
@@ -2507,6 +2582,9 @@ msgstr "स्टोर"
 msgid "Store · %d"
 msgstr "स्टोर · %d"
 
+msgid "Street race"
+msgstr ""
+
 msgid "Style:"
 msgstr ""
 
@@ -2667,6 +2745,9 @@ msgid "The cargo ship"
 msgstr ""
 
 msgid "The city can't be reached."
+msgstr ""
+
+msgid "The city can't be reached: academy and practice calls only."
 msgstr ""
 
 msgid "The city can't be reached: practice targets only."
@@ -2931,6 +3012,9 @@ msgid "Type a whole amount."
 msgstr ""
 
 msgid "Type the date instead"
+msgstr ""
+
+msgid "URGENT"
 msgstr ""
 
 msgid "Unfreeze"
@@ -3461,6 +3545,9 @@ msgstr ""
 msgid "it worked"
 msgstr ""
 
+msgid "just now"
+msgstr ""
+
 msgid "next try after your next Clue Hunt match"
 msgstr ""
 
@@ -3498,6 +3585,9 @@ msgid "resets in %d h"
 msgstr ""
 
 msgid "running"
+msgstr ""
+
+msgid "somewhere in the city"
 msgstr ""
 
 msgid "south"

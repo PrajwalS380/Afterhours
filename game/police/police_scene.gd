@@ -206,6 +206,9 @@ static func _flat(a: Vector3, b: Vector3) -> float:
 
 func _on_academy_passed() -> void:
 	Settings.set_value("profile", "police_academy", true)
+	var w = Settings.get_value("profile", "world_id")
+	if w != null and str(w) != "":
+		SocialApi.new().police_academy_pass(str(w))   # the city's flag for duty (AC2); the Police page retries if this fails
 	LiveOps.track("police_academy", {"mistakes": academy.mistakes, "seconds": int(academy.time)})
 	_show_results(UiKit.t("Police academy"), academy_result_lines(academy.mistakes, academy.time))
 

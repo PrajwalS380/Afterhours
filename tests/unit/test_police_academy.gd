@@ -149,3 +149,61 @@ func test_the_police_scene_opens_in_both_modes() -> void:
 		assert_true((scene.get("objective") as Label).text != "", mode + ": the objective line is shown")
 		scene.queue_free()
 		await get_tree().process_frame
+
+
+class FakeApi:
+	var status := {"life_active": true, "academy": false, "on_duty": false, "rank": 1, "title": "Rookie", "tools": [],
+		"can_go_on_duty": false, "why": "academy"}
+	var sent: Array = []
+	func police_status(_w: String) -> Dictionary:
+		return {"ok": true, "data": status.duplicate()}
+	func police_academy_pass(_w: String) -> Dictionary:
+		sent.append("academy")
+		status.academy = true
+		status.can_go_on_duty = true
+		status.why = ""
+		return {"ok": true, "data": {"ok": true}}
+	func police_duty_set(_w: String, on: bool) -> Dictionary:
+		sent.append("duty:%s" % on)
+		status.on_duty = on
+		return {"ok": true, "data": {"ok": true, "on_duty": on}}
+	func police_calls(_w: String) -> Dictionary:
+		var now := Time.get_unix_time_from_system() * 1000.0
+		return {"ok": true, "data": {"calls": [{"id": "h1", "kind": "heist", "district": "unknown", "at": now - 240000.0, "priority": 3, "from": "player"},
+			{"id": "n9", "kind": "fight", "district": "market", "at": now, "priority": 1, "from": "city"}], "on_duty_count": 1}}
+
+
+func test_police_page_online_reports_the_academy_and_goes_on_duty() -> void:
+	var before = Settings.get_value("profile", "police_academy")
+	Settings.set_value("profile", "police_academy", true)
+	var fake := FakeApi.new()
+	var s := PoliceScreen.new()
+	s.api = fake
+	s.world_id = "kalapur"
+	add_child(s)
+	for i in 4:
+		await get_tree().process_frame
+	assert_eq(fake.sent, ["academy"], "an academy passed on this phone is reported to the city")
+	var duty := s.find_child("Duty", true, false) as Button
+	assert_false(duty.disabled)
+	duty.pressed.emit()
+	for i in 4:
+		await get_tree().process_frame
+	assert_eq(fake.sent, ["academy", "duty:true"])
+	var radio := s.find_child("Radio", true, false)
+	assert_true(radio != null, "on duty: the radio")
+	var text := ""
+	for l in radio.find_children("*", "Label", true, false):
+		text += (l as Label).text + "\n"
+	assert_true(text.contains("URGENT · Heist alarm · somewhere in the city · 4 min ago"), text)
+	assert_true(text.contains("Fight · Market · just now"), text)
+	s.queue_free()
+	Settings.set_value("profile", "police_academy", before == true)
+
+
+func test_officer_lines() -> void:
+	var l := PoliceScreen.officer_lines({"rank": 2, "title": "Regular", "academy": true, "why": "life"})
+	assert_eq(l[0], "Rank 2: Regular")
+	assert_eq(l[1], "Academy: passed")
+	assert_eq(l[2], "Make police your active life to go on duty.")
+	assert_eq(PoliceScreen.officer_lines({"on_duty": true, "academy": true})[2], "On duty: the radio is on.")

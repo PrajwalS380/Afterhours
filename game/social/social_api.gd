@@ -423,6 +423,25 @@ func heist_targets(world_id: String) -> Dictionary:
 
 
 ## The crew's scouting and plan board on a target (D-1092): nights, findings, which plans are open, the chosen one.
+## Police life (DR-058, D-1096): {life_active, academy, on_duty, rank, title, tools, can_go_on_duty, why}.
+func police_status(world_id: String) -> Dictionary:
+	return await _rpc("police_status", {"world_id": world_id})
+
+
+## The academy night was finished on this phone (training only: no pay, no XP).
+func police_academy_pass(world_id: String) -> Dictionary:
+	return await _rpc("police_academy_pass", {"world_id": world_id})
+
+
+func police_duty_set(world_id: String, on: bool) -> Dictionary:
+	return await _rpc("police_duty_set", {"world_id": world_id, "on": on})
+
+
+## The dispatch radio, on duty only: {calls: [{id, kind, district, at, priority, from}], on_duty_count}.
+func police_calls(world_id: String) -> Dictionary:
+	return await _rpc("police_calls", {"world_id": world_id})
+
+
 func heist_scout_board(world_id: String, target: String) -> Dictionary:
 	return await _rpc("heist_scout_board", {"world_id": world_id, "target": target})
 

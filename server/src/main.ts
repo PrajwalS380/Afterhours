@@ -425,6 +425,11 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("heist_scout_finish", rpcHeistScoutFinish);
   initializer.registerRpc("heist_scout_bribe", rpcHeistScoutBribe);
   initializer.registerRpc("heist_plan_set", rpcHeistPlanSet);
+  initializer.registerRpc("police_status", rpcPoliceStatus);                // DR-058 academy, duty, dispatch, arrests (D-1096)
+  initializer.registerRpc("police_academy_pass", rpcPoliceAcademyPass);
+  initializer.registerRpc("police_duty_set", rpcPoliceDutySet);
+  initializer.registerRpc("police_calls", rpcPoliceCalls);
+  initializer.registerRpc("police_arrest", rpcPoliceArrest);
   // DR-059: evidence, warrants, case files (world/evidence.ts)
   initializer.registerRpc("evidence_collect", rpcEvidenceCollect);
   initializer.registerRpc("warrant_request", rpcWarrantRequest);
