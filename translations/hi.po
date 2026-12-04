@@ -167,6 +167,9 @@ msgstr ""
 msgid "A member's suggestion"
 msgstr ""
 
+msgid "A night in the city · afterhours"
+msgstr ""
+
 msgid "A note for the crew (up to 80 letters)"
 msgstr ""
 
@@ -596,6 +599,9 @@ msgstr "डेट"
 msgid "Dawn"
 msgstr ""
 
+msgid "Dawn · Night %d report"
+msgstr ""
+
 msgid "Day"
 msgstr ""
 
@@ -779,6 +785,9 @@ msgstr ""
 msgid "Going further needs both of you. Stepping back is instant, and they aren't told."
 msgstr "आगे बढ़ने के लिए दोनों की हाँ चाहिए। पीछे हटना तुरंत होता है, और उन्हें बताया नहीं जाता।"
 
+msgid "Good night"
+msgstr ""
+
 msgid "Good. Now you look like nobody. Meet me at the docks before 4."
 msgstr ""
 
@@ -795,6 +804,9 @@ msgid "HQ upgrades · the HQ is level %d"
 msgstr ""
 
 msgid "Hack %d%%"
+msgstr ""
+
+msgid "Happening now"
 msgstr ""
 
 msgid "Harbour Line · Fast"
@@ -817,6 +829,9 @@ msgstr ""
 
 msgid "Hide it"
 msgstr "छिपाएँ"
+
+msgid "Highlight"
+msgstr ""
 
 msgid "History"
 msgstr "इतिहास"
@@ -1175,6 +1190,9 @@ msgstr ""
 msgid "Midnight event"
 msgstr ""
 
+msgid "Midnight event in %d min"
+msgstr ""
+
 msgid "Mobile data used this match: %s"
 msgstr ""
 
@@ -1191,6 +1209,9 @@ msgid "Moments"
 msgstr "पल"
 
 msgid "Money stories"
+msgstr ""
+
+msgid "Money: %s"
 msgstr ""
 
 msgid "Month"
@@ -1691,8 +1712,14 @@ msgstr ""
 msgid "Save"
 msgstr "सेव करें"
 
+msgid "Save image"
+msgstr ""
+
 msgid "Save look"
 msgstr "लुक सेव करें"
+
+msgid "Saved to the phone's game folder."
+msgstr ""
 
 msgid "Saved to your Memory Book."
 msgstr ""
@@ -1949,6 +1976,9 @@ msgstr ""
 msgid "The city sleeps · wakes at 8:00 PM, in %dh %02dm"
 msgstr ""
 
+msgid "The city will still be here tomorrow."
+msgstr ""
+
 msgid "The crew bank opens when your crew plays in a World."
 msgstr ""
 
@@ -2048,6 +2078,9 @@ msgstr "आज के चैलेंज"
 msgid "Tonight"
 msgstr ""
 
+msgid "Tonight's big event: %s"
+msgstr ""
+
 msgid "Tonight's job (%s): %s"
 msgstr ""
 
@@ -2088,6 +2121,9 @@ msgid "Try again"
 msgstr ""
 
 msgid "Try it"
+msgstr ""
+
+msgid "Turf moves %d · Clues %d · Heat changes %d"
 msgstr ""
 
 msgid "Turn all three wheels to your date of birth."
@@ -2361,6 +2397,9 @@ msgid "Your appeal: %s"
 msgstr "आपकी अपील: %s"
 
 msgid "Your clues (%s has the others):"
+msgstr ""
+
+msgid "Your crew's plan: %s"
 msgstr ""
 
 msgid "Your daily limit: %d · above %d needs a second officer"

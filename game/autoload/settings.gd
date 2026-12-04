@@ -10,7 +10,8 @@ const DEFAULTS := {
 	"audio": {"master_volume": 1.0, "sound_indicators": false},
 	"accessibility": {"reduced_motion": false, "classic_menu": false, "reduced_blood": false, "colour_mode": "normal"},   ## CBT-017: Normal is the default   ## L-10: no camera swings or shake, softer flashes · DR-010 AC2: flat menu instead of the hideout room   ## UX-003: arcs showing where sounds come from
 	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "pending_name": "", "language": "en", "last_case": "",
-		"life": "", "life_set_at": 0, "first_open": 0, "tips_seen": [], "tip_session": 0, "hideout_visited": [], "app_sessions": 0, "first_job_done": false},   ## own look (AvatarRecipe code), also saved to the server profile when online
+		"life": "", "life_set_at": 0, "first_open": 0, "tips_seen": [], "tip_session": 0, "hideout_visited": [], "app_sessions": 0, "first_job_done": false,
+		"play_day": "", "play_today_s": 0, "night_report_seen": {}, "night_now_seen": {}},   ## own look (AvatarRecipe code), also saved to the server profile when online
 	"social": {"hub_hidden": false},
 	"network": {"low_data": false},   ## UX-008: low-data mode   ## HUB-003 AC3: hide from approaches in the Night Market
 	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}, "night_clock_min": false},   ## CBT-010, see HudLayouts

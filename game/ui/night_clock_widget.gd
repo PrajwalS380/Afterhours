@@ -6,6 +6,8 @@ extends PanelContainer
 ## At midnight the clock-tower bell rings once (AC4; in the city it plays from the tower, here as a far toll).
 
 signal minimised_changed(minimised: bool)
+## The first server answer since this widget started (the "what's happening now" card and a missed report).
+signal first_sync
 
 ## Something with night_state(world_id) -> {ok, data} (SocialApi or a test double).
 var api: Object
@@ -103,8 +105,11 @@ func refresh() -> void:
 		return
 	_poll_left = 180.0 if DataMeter.low_data() else 60.0
 	if r.get("ok", false) and r.get("data") is Dictionary:
+		var first := not clock.synced()
 		clock.apply_state(r.data, sent, _now_ms())
 		visible = true
+		if first:
+			first_sync.emit()
 		_show()
 
 

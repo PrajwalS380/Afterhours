@@ -219,6 +219,10 @@ msgstr ""
 msgid "A member's suggestion"
 msgstr ""
 
+#: game/ui/night_report_card.gd
+msgid "A night in the city · afterhours"
+msgstr ""
+
 #: game/crew/planning_table.gd
 msgid "A note for the crew (up to 80 letters)"
 msgstr ""
@@ -235,7 +239,7 @@ msgstr ""
 msgid "A woman by the bollard, hood up, a cut over one eyebrow."
 msgstr ""
 
-#: game/scenes/boot/lobby_backdrop.gd game/scenes/intro/intro.gd
+#: game/scenes/boot/lobby_backdrop.gd game/scenes/intro/intro.gd game/ui/night_report_card.gd
 msgid "AFTERHOURS"
 msgstr ""
 
@@ -791,6 +795,10 @@ msgstr ""
 msgid "Dawn"
 msgstr ""
 
+#: game/ui/night_report_card.gd
+msgid "Dawn · Night %d report"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Day"
 msgstr ""
@@ -1035,6 +1043,10 @@ msgstr ""
 msgid "Going further needs both of you. Stepping back is instant, and they aren't told."
 msgstr ""
 
+#: game/ui/night_report_card.gd
+msgid "Good night"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Good. Now you look like nobody. Meet me at the docks before 4."
 msgstr ""
@@ -1057,6 +1069,10 @@ msgstr ""
 
 #: game/modes/job/job_scene.gd
 msgid "Hack %d%%"
+msgstr ""
+
+#: game/ui/night_now_card.gd
+msgid "Happening now"
 msgstr ""
 
 #: game/modes/intro/intro_seed.gd
@@ -1085,6 +1101,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "Hide it"
+msgstr ""
+
+#: game/ui/night_report_card.gd
+msgid "Highlight"
 msgstr ""
 
 #: game/ui/social/player_card.gd
@@ -1563,6 +1583,10 @@ msgstr ""
 msgid "Midnight event"
 msgstr ""
 
+#: game/ui/night_now_card.gd
+msgid "Midnight event in %d min"
+msgstr ""
+
 #: game/net/data_meter.gd
 msgid "Mobile data used this match: %s"
 msgstr ""
@@ -1585,6 +1609,10 @@ msgstr ""
 
 #: game/ui/social/safety_center.gd
 msgid "Money stories"
+msgstr ""
+
+#: game/ui/night_report_card.gd
+msgid "Money: %s"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -2251,8 +2279,16 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
+#: game/ui/night_report_card.gd
+msgid "Save image"
+msgstr ""
+
 #: game/ui/social/avatar_creator.gd
 msgid "Save look"
+msgstr ""
+
+#: game/ui/night_report_card.gd
+msgid "Saved to the phone's game folder."
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
@@ -2595,6 +2631,10 @@ msgstr ""
 msgid "The city sleeps · wakes at 8:00 PM, in %dh %02dm"
 msgstr ""
 
+#: game/world/play_today.gd
+msgid "The city will still be here tomorrow."
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid "The crew bank opens when your crew plays in a World."
 msgstr ""
@@ -2727,6 +2767,10 @@ msgstr ""
 msgid "Tonight"
 msgstr ""
 
+#: game/ui/night_now_card.gd
+msgid "Tonight's big event: %s"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Tonight's job (%s): %s"
 msgstr ""
@@ -2781,6 +2825,10 @@ msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Try it"
+msgstr ""
+
+#: game/ui/night_report_card.gd
+msgid "Turf moves %d · Clues %d · Heat changes %d"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -3145,6 +3193,10 @@ msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Your clues (%s has the others):"
+msgstr ""
+
+#: game/ui/night_now_card.gd
+msgid "Your crew's plan: %s"
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd

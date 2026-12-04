@@ -389,6 +389,11 @@ func night_state(world_id: String) -> Dictionary:
 	return await _rpc("night_state", {"world_id": world_id})
 
 
+## The finished night's report: {night, items: [{type, text}], money_change}. Only your own and public events.
+func night_report(world_id: String, night: int) -> Dictionary:
+	return await _rpc("night_report", {"world_id": world_id, "night": night})
+
+
 # ---------------------------------------------------------------- tonight's plan (DR-015, D-1048)
 
 func crew_plan_get() -> Dictionary:
