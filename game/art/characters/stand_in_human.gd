@@ -10,7 +10,7 @@ extends Node3D
 ##   • driven = true: a PlayerBody moves it; it measures its own speed and copies `pose`, `armed`,
 ##     `aim_pitch` (Step 1.11).
 
-enum Pose { STAND, CROUCH, PRONE, DOWNED }
+enum Pose { STAND, CROUCH, PRONE, DOWNED, SIT }
 
 const STRIDE := 1.5            ## m per full walk cycle (two steps)
 
@@ -40,6 +40,7 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 var driven := false
 var pose: Pose = Pose.STAND
 var armed := false
+var emote := ""                           ## "wave", "laugh", "shrug" (DATE-002, Afterparty); "" = none
 var aim_pitch := 0.0
 var sprinting := false
 var animate := true                       ## false = frozen (far away, not worth animating)
@@ -280,7 +281,33 @@ func _pose(delta: float) -> void:
 			t.shoulder_r = 0.4 + s * 0.3
 			t.elbow_l = 1.2
 			t.elbow_r = 0.6
-	if arm_aim:
+		Pose.SIT:
+			t.hips_y = 0.5                     # on a bench or ledge about 0.48 m high
+			t.torso_x = 0.08
+			t.hip_l = 1.45
+			t.hip_r = 1.45
+			t.knee_l = -1.45
+			t.knee_r = -1.4
+			t.shoulder_l = 0.35
+			t.shoulder_r = 0.35
+			t.elbow_l = 0.9
+			t.elbow_r = 0.9
+	match emote:
+		"wave":
+			t.shoulder_r = 2.7
+			t.elbow_r = 0.5 + sin(_idle * 9.0) * 0.35
+		"laugh":
+			t.torso_x += 0.12 + sin(_idle * 14.0) * 0.06
+			t.shoulder_l = 0.25
+			t.shoulder_r = 0.25
+			t.elbow_l = 1.6
+			t.elbow_r = 1.6
+		"shrug":
+			t.shoulder_l = 0.35
+			t.shoulder_r = 0.35
+			t.elbow_l = 1.5
+			t.elbow_r = 1.5
+	if arm_aim and emote == "":
 		var lean: float = t.hips_x + t.torso_x
 		var up := clampf(aim_pitch, -1.2, 1.2) - lean   # keep the gun on the aim whatever the body does
 		t.shoulder_r = 1.15 + up * 0.85

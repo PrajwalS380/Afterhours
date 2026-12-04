@@ -31,6 +31,11 @@ func _ready() -> void:
 		connect_touch(touch)
 
 
+## A one-shot action for the next tick from a screen button (e.g. SIT on the date rooftop, DATE-002).
+func queue_action(action: int) -> void:
+	_pending_action = action
+
+
 func connect_touch(t: TouchControls) -> void:
 	touch = t
 	if not touch.button_pressed.is_connected(_on_touch_button):

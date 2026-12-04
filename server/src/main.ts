@@ -185,6 +185,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("date_room_get", rpcDateRoomGet);
   initializer.registerRpc("date_room_next", rpcDateRoomNext);
   initializer.registerRpc("date_room_answer", rpcDateRoomAnswer);
+  initializer.registerRpc("date_room_move", rpcDateRoomMove);   // DATE-002 rooftop positions
   // B-34: voice-call signalling (offer, answer, ICE; the audio is phone to phone).
   initializer.registerRpc("call_start", rpcCallStart);
   initializer.registerRpc("call_answer", rpcCallAnswer);

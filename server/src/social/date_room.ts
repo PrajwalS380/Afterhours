@@ -5,6 +5,8 @@
 //   date_room_get    {date_id}            → room
 //   date_room_next   {date_id}            → room              only the person whose turn it is; the turn passes over
 //   date_room_answer {date_id, choice}    → room              this-or-that: 0, 1 (or 2); revealed when both answered
+//   date_room_move   {date_id, x, z, yaw, pose, emote} → room   DATE-002 rooftop: where I am (also a heartbeat);
+//                                                               the room then has them_at = {x, z, yaw, pose, emote}
 //   room = {date_id, state: "waiting" | "live" | "ended", present: {me, them}, turn: "me" | "them",
 //           card: {id, deck, type, text, options?}, round, answers: {me, them} | null, ended_reason?}
 //
@@ -17,6 +19,13 @@
 
 const ROOM_PRESENT_MS = 20 * 1000;
 const ROOM_EMPTY_MS = 2 * 60 * 1000;
+// DATE-002 rooftop (D-1060): positions stay on the roof, only these poses and emotes, at most 4 writes a second.
+const ROOF_HALF_X = 9;
+const ROOF_HALF_Z = 7;
+const ROOF_POSES = ["stand", "sit"];
+const ROOF_EMOTES = ["", "wave", "laugh", "shrug"];
+const ROOF_MOVE_MIN_MS = 250;
+const ROOF_FRESH_MS = 5 * 1000;
 
 // "Chai or coffee?" → ["Chai", "coffee"]; "Introvert, extrovert, or depends on the day?" → three options.
 function socCardOptions(text: string): string[] {
@@ -77,6 +86,10 @@ function socRoomView(nk: nkruntime.Nakama, d: { [key: string]: any }, me: string
     out.card = card;
   }
   out.turn = String(r.turn || d.a) === me ? "me" : "them";
+  const spot = (r.at || {})[other];
+  if (present.them && spot && now - Number(spot.t || 0) < ROOF_FRESH_MS) {
+    out.them_at = { x: spot.x, z: spot.z, yaw: spot.yaw, pose: spot.pose, emote: spot.emote };
+  }
   const ans = r.answers || {};
   const mine = ans[me];
   const theirs = ans[other];
@@ -164,6 +177,43 @@ function rpcDateRoomAnswer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
     if (v.room.answers[me] === undefined) {
       v.room.answers[me] = choice;                 // an answer can't be changed after it's in
     }
+    return "";
+  }));
+}
+
+
+// The rooftop's only shared state is where each person stands and what they're doing (DATE-002). Numbers are
+// clamped to the roof, poses and emotes come from fixed lists, and nothing else (no free text) is stored here.
+function socRoofSpot(req: { [key: string]: any }): { [key: string]: any } {
+  const num = function (v: any, lo: number, hi: number): number {
+    const n = Number(v);
+    return isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n * 100) / 100)) : 0;
+  };
+  const pose = String(req.pose || "stand");
+  const emote = String(req.emote || "");
+  return { x: num(req.x, -ROOF_HALF_X, ROOF_HALF_X), z: num(req.z, -ROOF_HALF_Z, ROOF_HALF_Z), yaw: num(req.yaw, -7, 7),
+    pose: ROOF_POSES.indexOf(pose) >= 0 ? pose : "stand", emote: ROOF_EMOTES.indexOf(emote) >= 0 ? emote : "" };
+}
+
+function rpcDateRoomMove(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socMe(ctx, nk);
+  socRequireReady(nk, me);
+  const d = socRoomDate(nk, me, payload);
+  const now = socNow();
+  const last = Number((((d.room || {}).at || {})[me] || {}).t || 0);
+  if (d.status !== "ended" && now - last < ROOF_MOVE_MIN_MS) {
+    return JSON.stringify(socRoomView(nk, d, me));   // too soon: no write, just the room
+  }
+  const spot = socRoofSpot(parseJson(payload));
+  return JSON.stringify(socRoomEdit(nk, d, me, function (v) {
+    if (v.status === "ended") {
+      return "";
+    }
+    v.room.seen = v.room.seen || {};
+    v.room.seen[me] = now;
+    v.room.at = v.room.at || {};
+    spot.t = now;
+    v.room.at[me] = spot;
     return "";
   }));
 }

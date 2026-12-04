@@ -302,6 +302,9 @@ msgstr ""
 msgid "CHAI 24×7"
 msgstr ""
 
+msgid "CHAI · 24 HRS"
+msgstr ""
+
 msgid "Calendar · events"
 msgstr ""
 
@@ -313,6 +316,9 @@ msgstr "%s को वापस बुला रहे हैं… %.1f s"
 
 msgid "Cancel"
 msgstr "रद्द करें"
+
+msgid "Cards"
+msgstr ""
 
 msgid "Challenges"
 msgstr "चैलेंज"
@@ -327,6 +333,9 @@ msgid "Change your face at the wardrobe whenever you like. It's free."
 msgstr ""
 
 msgid "Charge: %d s"
+msgstr ""
+
+msgid "Chat"
 msgstr ""
 
 msgid "Chemistry %d%% · %d matches · %d extractions together"
@@ -618,6 +627,9 @@ msgid "Get the clue out and sell it to the fixer."
 msgstr ""
 
 msgid "Go out"
+msgstr ""
+
+msgid "Go to the rooftop"
 msgstr ""
 
 msgid "Going further needs both of you. Stepping back is instant, and they aren't told."
@@ -1364,6 +1376,9 @@ msgstr ""
 msgid "Sirens down the road. They scatter."
 msgstr ""
 
+msgid "Sit"
+msgstr ""
+
 msgid "Skip"
 msgstr "छोड़ें"
 
@@ -1398,6 +1413,9 @@ msgid "Split: %s · %d%% stays in the bank"
 msgstr ""
 
 msgid "Spray it"
+msgstr ""
+
+msgid "Stand up"
 msgstr ""
 
 msgid "Start a crew"
@@ -1446,6 +1464,9 @@ msgid "Take money out"
 msgstr ""
 
 msgid "Take turns with the cards and talk in your chat. You can end the date any time — no reason needed."
+msgstr ""
+
+msgid "Take turns with these cards in your chat. You can end the date any time — no reason needed."
 msgstr ""
 
 msgid "Tap the door when you're ready. One job a night is enough to matter."
@@ -1519,9 +1540,6 @@ msgstr "आप दोनों तैयार होंगे तो मैच 
 
 msgid "The night it started"
 msgstr ""
-
-msgid "The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed."
-msgstr "छत वाला सीन बाद के अपडेट में आएगा। अभी चैट में बारी-बारी से इन कार्ड्स का इस्तेमाल करें। आप कभी भी डेट खत्म कर सकते हैं — कोई वजह बताने की ज़रूरत नहीं।"
 
 msgid "The window shows what happened out there tonight."
 msgstr ""

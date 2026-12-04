@@ -238,7 +238,7 @@ func _render_room() -> void:
 	if not room.is_empty():
 		_render_shared_room(who)
 		return
-	_body.add_child(UiKit.label("The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed.", 17, UiKit.MUTED))
+	_body.add_child(UiKit.label("Take turns with these cards in your chat. You can end the date any time — no reason needed.", 17, UiKit.MUTED))
 	if cards.is_empty():
 		_body.add_child(UiKit.label("No cards right now.", 18, UiKit.MUTED))
 		return
@@ -267,6 +267,9 @@ func _render_shared_room(who: String) -> void:
 			_room_timer.stop()
 		return
 	_body.add_child(UiKit.label("Take turns with the cards and talk in your chat. You can end the date any time — no reason needed.", 17, UiKit.MUTED))
+	var roof := UiKit.button("Go to the rooftop", 22, func() -> void: go_rooftop())
+	roof.name = "GoRooftop"
+	_body.add_child(roof)
 	_body.add_child(UiKit.label(status, 19, UiKit.CYAN))
 	var c: Dictionary = room.get("card", {})
 	if c.is_empty():
@@ -316,3 +319,11 @@ func end_date(report := {}, block := false) -> void:
 	await reload()
 	var extra := " and blocked" if block else (" and reported" if not report.is_empty() else "")
 	UiKit.set_message(_message, UiKit.t("Date ended%s. Take care.") % extra, UiKit.OK)
+
+
+## Opens the rooftop (DATE-002) for the current date. The room stays on the server; End date is there too.
+func go_rooftop() -> void:
+	RooftopDate.date_next = current.duplicate(true)
+	_leave_room()
+	if is_inside_tree():
+		get_tree().change_scene_to_file.call_deferred("res://game/scenes/dates/rooftop_date.tscn")

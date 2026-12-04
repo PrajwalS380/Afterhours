@@ -191,6 +191,13 @@ func date_room_answer(date_id: String, choice: int) -> Dictionary:
 	return await _rpc("date_room_answer", {"date_id": date_id, "choice": choice})
 
 
+## The rooftop (DATE-002): where I am ({x, z, yaw, pose, emote}); the room comes back with them_at.
+func date_room_move(date_id: String, spot: Dictionary) -> Dictionary:
+	var payload := spot.duplicate()
+	payload["date_id"] = date_id
+	return await _rpc("date_room_move", payload)
+
+
 func date_prompts(date_id: String) -> Dictionary:
 	return await _rpc("date_prompts", {"date_id": date_id})
 

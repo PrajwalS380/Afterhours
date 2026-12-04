@@ -307,7 +307,7 @@ msgstr ""
 msgid "At least 3 characters."
 msgstr ""
 
-#: game/ui/social/evidence_board_screen.gd
+#: game/scenes/dates/rooftop_date.gd game/ui/social/evidence_board_screen.gd
 msgid "Back"
 msgstr ""
 
@@ -399,6 +399,10 @@ msgstr ""
 msgid "CHAI 24×7"
 msgstr ""
 
+#: game/scenes/dates/rooftop_date.gd
+msgid "CHAI · 24 HRS"
+msgstr ""
+
 #: game/hideout/hideout_room.gd
 msgid "Calendar · events"
 msgstr ""
@@ -411,8 +415,12 @@ msgstr ""
 msgid "Calling %s back… %.1f s"
 msgstr ""
 
-#: game/ui/social/evidence_board_screen.gd game/ui/social/report_dialog.gd game/ui/social/store_screen.gd
+#: game/scenes/dates/rooftop_date.gd game/ui/social/evidence_board_screen.gd game/ui/social/report_dialog.gd
 msgid "Cancel"
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Cards"
 msgstr ""
 
 #: game/ui/social/challenges_screen.gd
@@ -433,6 +441,10 @@ msgstr ""
 
 #: game/modes/job/job_scene.gd
 msgid "Charge: %d s"
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Chat"
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
@@ -735,15 +747,15 @@ msgstr ""
 msgid "Eliminations %d   ·   Deaths %d"
 msgstr ""
 
-#: game/ui/social/dates_screen.gd
+#: game/scenes/dates/rooftop_date.gd game/ui/social/dates_screen.gd
 msgid "End & block"
 msgstr ""
 
-#: game/ui/social/dates_screen.gd
+#: game/scenes/dates/rooftop_date.gd game/ui/social/dates_screen.gd
 msgid "End & report"
 msgstr ""
 
-#: game/ui/social/dates_screen.gd
+#: game/scenes/dates/rooftop_date.gd game/ui/social/dates_screen.gd
 msgid "End date"
 msgstr ""
 
@@ -821,6 +833,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Go out"
+msgstr ""
+
+#: game/ui/social/dates_screen.gd
+msgid "Go to the rooftop"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -1295,7 +1311,7 @@ msgstr ""
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
 msgstr ""
 
-#: game/ui/social/dates_screen.gd
+#: game/scenes/dates/rooftop_date.gd game/ui/social/dates_screen.gd
 msgid "Next card"
 msgstr ""
 
@@ -1323,7 +1339,7 @@ msgstr ""
 msgid "No action"
 msgstr ""
 
-#: game/ui/social/dates_screen.gd
+#: game/scenes/dates/rooftop_date.gd game/ui/social/dates_screen.gd
 msgid "No cards right now."
 msgstr ""
 
@@ -1815,6 +1831,10 @@ msgstr ""
 msgid "Sirens down the road. They scatter."
 msgstr ""
 
+#: game/scenes/dates/rooftop_date.gd
+msgid "Sit"
+msgstr ""
+
 #: game/scenes/boot/boot.gd game/scenes/intro/intro.gd game/ui/tutorial_guide.gd
 msgid "Skip"
 msgstr ""
@@ -1861,6 +1881,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Spray it"
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Stand up"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -1925,6 +1949,10 @@ msgstr ""
 
 #: game/ui/social/dates_screen.gd
 msgid "Take turns with the cards and talk in your chat. You can end the date any time — no reason needed."
+msgstr ""
+
+#: game/ui/social/dates_screen.gd
+msgid "Take turns with these cards in your chat. You can end the date any time — no reason needed."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -2021,10 +2049,6 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "The night it started"
-msgstr ""
-
-#: game/ui/social/dates_screen.gd
-msgid "The rooftop scene comes in a later update. For now, take turns with these cards in your chat. You can end the date any time — no reason needed."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -2291,7 +2315,7 @@ msgstr ""
 msgid "What happened? Our team reviews every report. They are not told who reported them."
 msgstr ""
 
-#: game/ui/social/dates_screen.gd
+#: game/scenes/dates/rooftop_date.gd game/ui/social/dates_screen.gd
 msgid "What happened? The date ends right away, and they won't be told who reported."
 msgstr ""
 

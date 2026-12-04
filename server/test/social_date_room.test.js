@@ -134,6 +134,29 @@ test("an empty room ends after 2 minutes", () => {
   assert.strictEqual(clone(store["dates/" + SYS + "/" + D2].value).status, "ended", "stored");
 });
 
+test("DATE-002 rooftop: positions are shared, clamped, rate-limited and never outside the pair", () => {
+  const D4 = "44444444-5555-6666-7777-888888888888";
+  nk.storageWrite([{ collection: "dates", key: D4, userId: SYS, value: { id: D4, a: A, b: B, spot: "rooftop", at: sandbox.__now, status: "scheduled" } }]);
+  const move = (uid, body) => call("date_room_move", uid, Object.assign({ date_id: D4 }, body));
+  move(A, { x: 2, z: 1, yaw: 0.5, pose: "stand", emote: "wave" });
+  later(300);
+  let r = move(B, { x: 50, z: -99, yaw: 1, pose: "lie_down", emote: "<script>" });
+  assert.deepStrictEqual(r.them_at, { x: 2, z: 1, yaw: 0.5, pose: "stand", emote: "wave" }, "B sees where A is");
+  later(300);
+  r = move(A, { x: 0, z: 0 });
+  assert.deepStrictEqual(r.them_at, { x: 9, z: -7, yaw: 1, pose: "stand", emote: "" }, "clamped to the roof; unknown pose/emote dropped");
+  r = move(A, { x: 5, z: 5 });
+  assert.strictEqual(call("date_room_get", B, { date_id: D4 }).state, "live");
+  later(300);
+  assert.deepStrictEqual(move(B, {}).them_at.x, 0, "a second write within 250 ms is ignored");
+  later(6000);
+  move(B, {});
+  assert.strictEqual(call("date_room_get", B, { date_id: D4 }).them_at, undefined, "a stale position isn't shown");
+  assert.throws(() => call("date_room_move", C, { date_id: D4, x: 1 }), /Date not found/, "only the two on the date");
+  call("date_end", A, { date_id: D4 });
+  assert.strictEqual(move(B, { x: 1 }).state, "ended", "End date always wins");
+});
+
 test("a block closes the room", () => {
   const D3 = "33333333-4444-5555-6666-777777777777";
   nk.storageWrite([{ collection: "dates", key: D3, userId: SYS, value: { id: D3, a: A, b: B, spot: "rooftop", at: sandbox.__now, status: "scheduled" } }]);

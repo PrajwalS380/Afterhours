@@ -65,6 +65,8 @@ var _slide_dir := Vector3.ZERO
 var _mantle_path := PackedVector3Array()   ## climb path: start, up/over points, landing
 var _mantle_done := 0.0              ## m travelled along the climb path
 var _mantle_exit := Vector3.ZERO     ## velocity when the climb ends (vaults keep some speed)
+var seated := false                  ## sitting on a seat (DATE-002): any move or JUMP stands up
+var emote := ""                      ## looks only: "wave", "laugh", "shrug" (set by the scene, never by input)
 var _ladder: Array = []              ## [bottom, top, out] of the ladder being climbed (empty = not on one)
 var pitch := 0.0
 var shooter_id := 1                  ## seeds bullet spread; unique per player in a match
@@ -161,7 +163,8 @@ func _build_human() -> void:
 func _process(_delta: float) -> void:
 	if human == null or not visible:
 		return
-	human.pose = StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
+	human.emote = emote
+	human.pose = StandInHuman.Pose.SIT if seated else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
 		StandInHuman.Pose.PRONE if stance == Stance.PRONE else (
 		StandInHuman.Pose.CROUCH if stance == Stance.CROUCH else StandInHuman.Pose.STAND))
 	human.armed = current_weapon() != null and using_med == ""
@@ -183,8 +186,17 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	interact_held = cmd.is_held(InputCommand.Flag.INTERACT)
 	var downed_now := vitals.life == Vitals.Life.DOWNED
 
-	rotation.y = cmd.yaw
 	pitch = clampf(cmd.pitch, -Tuning.MAX_PITCH, Tuning.MAX_PITCH)
+	# Sitting: the body stays put facing the way the seat faces (you can still look around); moving stands up.
+	if seated:
+		if cmd.move.length() > 0.3 or (pressed & InputCommand.Flag.JUMP) != 0 or downed_now:
+			seated = false
+		else:
+			velocity = Vector3.ZERO
+			return
+	rotation.y = cmd.yaw
+	if cmd.action == InputCommand.Action.SIT and not downed_now and _try_sit():
+		return
 
 	# Climbing over something: the body follows the climb path; no other movement or shooting until done.
 	if is_mantling():
@@ -465,6 +477,7 @@ func set_visor_color(c: Color) -> void:
 ## Puts the body back in play with full health (practice modes, tests).
 func respawn(at: Vector3) -> void:
 	_ladder = []
+	seated = false
 	vitals.reset()
 	extracted = false
 	carried_tags.clear()
@@ -490,6 +503,7 @@ func respawn(at: Vector3) -> void:
 
 func _die(by: Node) -> void:
 	_ladder = []
+	seated = false
 	vitals.life = Vitals.Life.DEAD
 	collision_layer = 0
 	for hb in _hitboxes:
@@ -843,6 +857,34 @@ func is_sliding() -> bool:
 	return _slide_left > 0.0
 
 
+const SEAT_GROUP := "seat"
+const SEAT_REACH := 1.6                 ## m from a seat to sit on it
+
+
+## Sits on the nearest free seat in reach (a Node3D in the "seat" group, facing its −Z). DATE-002.
+func _try_sit() -> bool:
+	if not is_inside_tree() or vitals.life != Vitals.Life.ALIVE:
+		return false
+	var best: Node3D = null
+	var best_d := SEAT_REACH
+	for n in get_tree().get_nodes_in_group(SEAT_GROUP):
+		var seat := n as Node3D
+		var d := Vector2(seat.global_position.x - global_position.x, seat.global_position.z - global_position.z).length()
+		if d < best_d and not seat.has_meta("taken_by"):
+			best = seat
+			best_d = d
+	if best == null:
+		return false
+	_set_stance_forced(Stance.STAND)
+	_slide_left = 0.0
+	is_sprinting = false
+	velocity = Vector3.ZERO
+	global_position = best.global_position
+	rotation.y = best.global_rotation.y
+	seated = true
+	return true
+
+
 func is_climbing() -> bool:
 	return not _ladder.is_empty()
 
@@ -1047,7 +1089,7 @@ func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, along: Vector3) -> Di
 ## Everything about movement that carries from one tick to the next, besides position and velocity.
 ## Online prediction saves it per tick and puts it back before re-simulating (Step 1.7/1.8).
 func get_move_state() -> Array:
-	return [stance, _slide_left, _slide_dir, _mantle_path, _mantle_done, _mantle_exit, _prev_buttons, is_sprinting, _ladder]
+	return [stance, _slide_left, _slide_dir, _mantle_path, _mantle_done, _mantle_exit, _prev_buttons, is_sprinting, _ladder, seated]
 
 
 func set_move_state(m: Array) -> void:
@@ -1060,6 +1102,7 @@ func set_move_state(m: Array) -> void:
 	_prev_buttons = m[6]
 	is_sprinting = m[7]
 	_ladder = m[8] if m.size() > 8 else []
+	seated = m[9] if m.size() > 9 else false
 
 
 func _apply_height(height: float) -> void:

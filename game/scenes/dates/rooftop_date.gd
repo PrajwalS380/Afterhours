@@ -1,0 +1,507 @@
+class_name RooftopDate
+extends Node3D
+## Date Night: a private rooftop at midnight for two (DATE-002, D-1060). Only the two people on the date get here
+## (the server checks every call). Walk, sit on the bench, wave / laugh / shrug, take turns with the conversation
+## cards (DATE-004) and chat. **End date** (and End & block, End & report) is on screen at every moment (AC3).
+## No weapons, no combat buttons. Each phone tells the server where it is a few times a second and gets the other
+## person's spot back (no live socket yet); the other person is smoothed between updates. Opened from DatesScreen.
+
+const PlayerScene := preload("res://game/actors/player.tscn")
+const RigScene := preload("res://game/camera/camera_rig.tscn")
+const BOOT := "res://game/scenes/boot/boot.tscn"
+const HALF := Vector2(9.0, 7.0)          ## the walkable roof (matches the server's clamp)
+const SEND_EVERY := 0.33                 ## s between position updates
+const EMOTE_S := 2.5
+const EMOTES := {"wave": "Wave", "laugh": "Laugh", "shrug": "Shrug"}
+const HIDE_BUTTONS := ["fire", "fire_left", "ads", "reload", "swap", "crouch", "prone", "bandage", "medkit",
+	"adrenaline", "frag", "smoke", "flash", "interact", "ping", "chat"]
+
+## Set by DatesScreen just before opening the scene: the date from date_list ({date_id, with: {…}}).
+static var date_next := {}
+
+var date := {}
+var api = SocialApi.new()
+var room := {}
+var send_every := SEND_EVERY             ## tests set 0 and call sync() themselves
+var leave_to := BOOT                     ## tests set "" (stay in the scene)
+var player: PlayerBody
+var partner: PlayerBody
+var rig: CameraRig
+var controller: LocalInput
+var touch: TouchControls
+var seats: Array[Node3D] = []
+var _layer: CanvasLayer
+var _status: Label
+var _end_bar: HBoxContainer
+var _card_panel: PanelContainer
+var _card_box: VBoxContainer
+var _chat: ChatScreen
+var _since_send := 0.0
+var _emote_left := 0.0
+var _partner_target := {}
+var _busy := false
+var _left := false
+
+
+func _ready() -> void:
+	if date.is_empty():
+		date = date_next
+	date_next = {}
+	build_world(self)
+	for n in find_children("*", "Node3D", true, false):
+		if n.is_in_group(PlayerBody.SEAT_GROUP):
+			seats.append(n)
+	_spawn_people()
+	_build_ui()
+	Graphics.apply(self)
+	await sync()
+
+
+func who() -> String:
+	return str(date.get("with", {}).get("username", "?"))
+
+
+func date_id() -> String:
+	return str(date.get("date_id", ""))
+
+
+# ---------------------------------------------------------------- the people
+
+func _spawn_people() -> void:
+	player = PlayerScene.instantiate()
+	var mine := str(Settings.get_value("profile", "avatar"))
+	if mine != "":
+		player.set_avatar(mine)
+	player.display_name = "You"
+	add_child(player)
+	player.global_position = Vector3(2.0, 0.0, 3.0)
+	player.rotation.y = PI * 0.15
+	partner = PlayerScene.instantiate()
+	partner.puppet = true                 # moved only by the server's updates
+	partner.display_name = who()
+	var look := str(date.get("with", {}).get("avatar_id", ""))
+	if look != "":
+		partner.set_avatar(look)
+	partner.visible = false               # until they arrive
+	add_child(partner)
+	partner.global_position = Vector3(-2.0, 0.0, 3.0)
+	rig = RigScene.instantiate()
+	rig.view = CameraRig.View.TPP
+	add_child(rig)
+	rig.target = player
+	controller = LocalInput.new()
+	controller.body = player
+	controller.rig = rig
+	controller.yaw = player.rotation.y
+	add_child(controller)
+
+
+func _process(dt: float) -> void:
+	if _left or player == null:
+		return
+	# Keep me on the roof (the parapet is solid, this is only a safety net) and smooth the other person.
+	if partner.visible and not _partner_target.is_empty():
+		var to: Vector3 = _partner_target.pos
+		var was := partner.global_position
+		partner.global_position = was.lerp(to, 1.0 - exp(-8.0 * dt)) if was.distance_to(to) < 6.0 else to
+		partner.rotation.y = lerp_angle(partner.rotation.y, float(_partner_target.yaw), 1.0 - exp(-8.0 * dt))
+		partner.seated = _partner_target.pose == "sit"
+		partner.emote = str(_partner_target.emote)
+	for s in seats:   # one person per seat
+		if partner.visible and partner.seated and s.global_position.distance_to(partner.global_position) < 0.3:
+			s.set_meta("taken_by", true)
+		elif s.has_meta("taken_by"):
+			s.remove_meta("taken_by")
+	if _emote_left > 0.0:
+		_emote_left -= dt
+		if _emote_left <= 0.0:
+			player.emote = ""
+	if send_every > 0.0:
+		_since_send += dt
+		if _since_send >= send_every and not _busy:
+			_since_send = 0.0
+			sync()
+	_update_buttons()
+
+
+## Tells the server where I am and takes the room back (partner's spot, card, turn, ended?).
+func sync() -> void:
+	if _busy or _left:
+		return
+	_busy = true
+	var p := player.global_position
+	var r: Dictionary = await api.date_room_move(date_id(), {"x": p.x, "z": p.z, "yaw": wrapf(player.rotation.y, -PI, PI),
+		"pose": "sit" if player.seated else "stand", "emote": player.emote})
+	_busy = false
+	if not is_inside_tree():
+		return
+	if r.ok:
+		apply_room(r.data)
+	else:
+		_status.text = str(r.error)
+
+
+func apply_room(r: Dictionary) -> void:
+	room = r
+	_status.text = DatesScreen.room_status(room, who())
+	var at: Variant = room.get("them_at")
+	if at is Dictionary:
+		var first := not partner.visible
+		_partner_target = {"pos": Vector3(float(at.get("x", 0.0)), 0.0, float(at.get("z", 0.0))), "yaw": float(at.get("yaw", 0.0)),
+			"pose": str(at.get("pose", "stand")), "emote": str(at.get("emote", ""))}
+		partner.visible = true
+		if first:
+			partner.global_position = _partner_target.pos
+	else:
+		partner.visible = false
+		_partner_target = {}
+	if _card_panel and _card_panel.visible:
+		_render_card()
+	if str(room.get("state", "")) == "ended":
+		_show_ended()
+
+
+# ---------------------------------------------------------------- actions
+
+func sit_or_stand() -> void:
+	if player.seated:
+		player.seated = false   # standing up is also what any stick push does
+	else:
+		controller.queue_action(InputCommand.Action.SIT)
+
+
+func emote(id: String) -> void:
+	if not EMOTES.has(id):
+		return
+	player.emote = id
+	_emote_left = EMOTE_S
+
+
+func near_free_seat() -> bool:
+	for s in seats:
+		var d := Vector2(s.global_position.x - player.global_position.x, s.global_position.z - player.global_position.z).length()
+		if d < PlayerBody.SEAT_REACH and not s.has_meta("taken_by"):
+			return true
+	return false
+
+
+## Ends the date now (DATE-003): no reason needed; report and block are optional, done in the same call.
+func end_date(report := {}, block := false) -> void:
+	var r: Dictionary = await api.date_end(date_id(), report, block)
+	if not r.ok and str(room.get("state", "")) != "ended":
+		_status.text = str(r.error)
+		return
+	leave()
+
+
+func leave() -> void:
+	_left = true
+	if is_inside_tree() and leave_to != "":
+		get_tree().change_scene_to_file.call_deferred(leave_to)
+
+
+# ---------------------------------------------------------------- UI
+
+func _build_ui() -> void:
+	_layer = CanvasLayer.new()
+	add_child(_layer)
+	touch = TouchControls.new()
+	_layer.add_child(touch)
+	controller.connect_touch(touch)
+	for id in HIDE_BUTTONS:
+		touch.set_button_visible(id, false)
+	touch.view_pressed.connect(func() -> void: rig.toggle_view())
+	touch.menu_pressed.connect(func() -> void: _confirm_leave())
+	# End date, always on screen (AC3): top centre, above everything else.
+	_end_bar = HBoxContainer.new()
+	_end_bar.name = "EndBar"
+	_end_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_end_bar.position = Vector2(-300, 12)
+	_end_bar.custom_minimum_size = Vector2(600, 0)
+	_end_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_end_bar.add_theme_constant_override("separation", 8)
+	var end := UiKit.button("End date", 20, func() -> void: await end_date())
+	end.name = "EndDate"
+	end.add_theme_color_override("font_color", UiKit.BAD)
+	_end_bar.add_child(end)
+	_end_bar.add_child(UiKit.button("End & block", 17, func() -> void: await end_date({}, true)))
+	_end_bar.add_child(UiKit.button("End & report", 17, func() -> void: _show_report()))
+	_layer.add_child(_end_bar)
+	_status = UiKit.label("", 18, UiKit.CYAN)
+	_status.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_status.position = Vector2(-300, 78)
+	_status.custom_minimum_size = Vector2(600, 0)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_layer.add_child(_status)
+	# Date actions: right side, clear of the move stick.
+	var side := VBoxContainer.new()
+	side.name = "DateActions"
+	side.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	side.position = Vector2(-190, -200)
+	side.add_theme_constant_override("separation", 8)
+	var sit := UiKit.button("Sit", 19, sit_or_stand)
+	sit.name = "Sit"
+	sit.custom_minimum_size = Vector2(170, 54)
+	side.add_child(sit)
+	for id in EMOTES:
+		var e: String = id
+		var b := UiKit.button(EMOTES[e], 17, func() -> void: emote(e))
+		b.custom_minimum_size = Vector2(170, 46)
+		side.add_child(b)
+	var cards := UiKit.button("Cards", 19, func() -> void: toggle_cards())
+	cards.custom_minimum_size = Vector2(170, 54)
+	side.add_child(cards)
+	var chat := UiKit.button("Chat", 19, func() -> void: open_chat())
+	chat.custom_minimum_size = Vector2(170, 54)
+	side.add_child(chat)
+	_layer.add_child(side)
+	_card_panel = PanelContainer.new()
+	_card_panel.name = "CardPanel"
+	_card_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_card_panel.position = Vector2(-330, -300)
+	_card_panel.custom_minimum_size = Vector2(660, 0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.03, 0.035, 0.05, 0.85)
+	sb.set_content_margin_all(16)
+	sb.set_corner_radius_all(12)
+	_card_panel.add_theme_stylebox_override("panel", sb)
+	_card_box = VBoxContainer.new()
+	_card_box.add_theme_constant_override("separation", 8)
+	_card_panel.add_child(_card_box)
+	_card_panel.visible = false
+	_layer.add_child(_card_panel)
+	_layer.move_child(_end_bar, -1)
+
+
+func _update_buttons() -> void:
+	var sit := _layer.find_child("Sit", true, false) as Button
+	if sit:
+		sit.text = UiKit.t("Stand up") if player.seated else UiKit.t("Sit")
+		sit.disabled = not player.seated and not near_free_seat()
+
+
+func toggle_cards() -> void:
+	_card_panel.visible = not _card_panel.visible
+	if _card_panel.visible:
+		_render_card()
+
+
+func _render_card() -> void:
+	for c in _card_box.get_children():
+		c.queue_free()
+	var c: Dictionary = room.get("card", {})
+	if c.is_empty():
+		_card_box.add_child(UiKit.label("No cards right now.", 18, UiKit.MUTED))
+		return
+	_card_box.add_child(UiKit.label(str(DatesScreen.CARD_TYPES.get(str(c.get("type", "")), "Card")), 16, UiKit.CYAN))
+	var text := UiKit.label(str(c.get("text", "")), 24, UiKit.TEXT)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_card_box.add_child(text)
+	var live := str(room.get("state", "")) == "live"
+	if str(c.get("type", "")) == "this_or_that":
+		var shown := DatesScreen.answers_text(room, who())
+		if shown == "" and live:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			var opts: Array = c.get("options", [])
+			for i in opts.size():
+				var choice := i
+				row.add_child(UiKit.button(str(opts[i]), 19, func() -> void:
+					var r: Dictionary = await api.date_room_answer(date_id(), choice)
+					if r.ok:
+						apply_room(r.data)))
+			_card_box.add_child(row)
+		elif shown != "":
+			_card_box.add_child(UiKit.label(shown, 18, UiKit.OK))
+	if live and str(room.get("turn", "")) == "me":
+		_card_box.add_child(UiKit.button("Next card", 19, func() -> void:
+			var r: Dictionary = await api.date_room_next(date_id())
+			if r.ok:
+				apply_room(r.data)))
+
+
+func open_chat() -> void:
+	if _chat and is_instance_valid(_chat):
+		return
+	_chat = ChatScreen.new()
+	_chat.other_id = str(date.get("with", {}).get("user_id", ""))
+	_chat.other_name = who()
+	_chat.closed.connect(func() -> void:
+		_chat.queue_free()
+		touch.enabled = true)
+	touch.enabled = false
+	touch.release_all()
+	_layer.add_child(_chat)
+	_layer.move_child(_end_bar, -1)       # End date stays on top of the chat too
+
+
+func _show_report() -> void:
+	var box := VBoxContainer.new()
+	box.name = "ReportChoices"
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	box.position = Vector2(-260, -180)
+	box.custom_minimum_size = Vector2(520, 0)
+	box.add_child(UiKit.label("What happened? The date ends right away, and they won't be told who reported.", 19, UiKit.TEXT))
+	for key in ReportDialog.LABELS:
+		var k: String = key
+		box.add_child(UiKit.button(ReportDialog.LABELS[k], 18, func() -> void: await end_date({"category": k}, false)))
+	box.add_child(UiKit.button("Cancel", 18, func() -> void: box.queue_free()))
+	_layer.add_child(box)
+	_layer.move_child(_end_bar, -1)
+
+
+func _confirm_leave() -> void:
+	# Leaving the rooftop doesn't end the date: you can come back within 2 minutes (the server keeps the room).
+	leave()
+
+
+func _show_ended() -> void:
+	_left = true
+	for c in _end_bar.get_children():
+		c.queue_free()
+	var back := UiKit.button("Back", 20, func() -> void:
+		_left = false
+		leave())
+	_end_bar.add_child(back)
+	touch.enabled = false
+
+
+# ---------------------------------------------------------------- the rooftop (AC4)
+
+## The roof, built in code: wet concrete after the rain, a parapet, the stair hut, a water tank on legs, AC units,
+## plants, string lights over a bench for two facing the city, and the city itself all around. Seats are Node3Ds in
+## the "seat" group (PlayerBody sits on them). Same geometry on every tier; Low gets fewer lights (Graphics).
+static func build_world(root: Node3D) -> void:
+	var real := DisplayServer.get_name() != "headless"
+	var env := WorldEnvironment.new()
+	env.environment = NightKit.environment("humid haze", Graphics.profile()) if real else Environment.new()
+	root.add_child(env)
+	var moon := DirectionalLight3D.new()
+	moon.light_color = Color(0.62, 0.7, 0.95)
+	moon.light_energy = 0.22
+	moon.rotation_degrees = Vector3(-38, 150, 0)
+	moon.shadow_enabled = true
+	root.add_child(moon)
+	var floor_mat: Material = NightKit.wet_road(0.32) if real else StandardMaterial3D.new()
+	if floor_mat is ShaderMaterial:
+		(floor_mat as ShaderMaterial).set_shader_parameter("base_color", Color(0.2, 0.195, 0.19))
+	var concrete: Material = NightKit.concrete(Color(0.42, 0.41, 0.39)) if real else StandardMaterial3D.new()
+	var wood := NightKit.paint(Color(0.36, 0.22, 0.13), 0.7)
+	var metal := NightKit.paint(Color(0.3, 0.32, 0.33), 0.45, 0.6)
+	_solid(root, Vector3(0, -0.2, 0), Vector3(HALF.x * 2 + 0.6, 0.4, HALF.y * 2 + 0.6), floor_mat)
+	for side in [-1.0, 1.0]:   # parapet, 1.05 m: you can lean on it, not fall off
+		_solid(root, Vector3(0, 0.525, side * (HALF.y + 0.15)), Vector3(HALF.x * 2 + 0.6, 1.05, 0.3), concrete)
+		_solid(root, Vector3(side * (HALF.x + 0.15), 0.525, 0), Vector3(0.3, 1.05, HALF.y * 2 + 0.6), concrete)
+	# Stair hut with a door and a bare bulb (the way you came up).
+	_solid(root, Vector3(6.5, 1.3, 5.2), Vector3(3.6, 2.6, 2.8), concrete)
+	_solid(root, Vector3(5.6, 1.0, 3.78), Vector3(1.0, 2.0, 0.06), NightKit.paint(Color(0.18, 0.2, 0.22), 0.6, 0.3))
+	_light(root, Vector3(5.6, 2.35, 3.6), Color(1.0, 0.72, 0.45), 1.6, 5.0)
+	# Water tank on legs and two AC units: the shapes every Indian rooftop has.
+	for leg in [Vector3(-0.8, 0, -0.8), Vector3(0.8, 0, -0.8), Vector3(-0.8, 0, 0.8), Vector3(0.8, 0, 0.8)]:
+		_solid(root, Vector3(-6.8, 0.6, 4.8) + leg, Vector3(0.12, 1.2, 0.12), metal)
+	var tank := CylinderMesh.new()
+	tank.top_radius = 1.05
+	tank.bottom_radius = 1.05
+	tank.height = 1.5
+	NightKit.mesh(root, tank, NightKit.paint(Color(0.12, 0.13, 0.14), 0.5), Vector3(-6.8, 1.95, 4.8))
+	_solid(root, Vector3(-7.6, 0.45, -1.0), Vector3(0.9, 0.9, 0.7), NightKit.paint(Color(0.75, 0.75, 0.72), 0.4))
+	_solid(root, Vector3(-7.6, 0.45, 0.4), Vector3(0.9, 0.9, 0.7), NightKit.paint(Color(0.75, 0.75, 0.72), 0.4))
+	# Plants in pots along the front parapet.
+	var leaf := NightKit.paint(Color(0.1, 0.22, 0.09), 0.8)
+	var pot := NightKit.paint(Color(0.45, 0.22, 0.14), 0.8)
+	for x in [-5.0, -3.2, 3.2, 5.0]:
+		_solid(root, Vector3(x, 0.25, -HALF.y + 0.45), Vector3(0.5, 0.5, 0.5), pot)
+		var bush := SphereMesh.new()
+		bush.radius = 0.42
+		bush.height = 0.7
+		NightKit.mesh(root, bush, leaf, Vector3(x, 0.78, -HALF.y + 0.45))
+	# The bench for two, facing the city over the front parapet (−Z).
+	_solid(root, Vector3(0, 0.42, -3.85), Vector3(2.2, 0.08, 0.5), wood)
+	_solid(root, Vector3(0, 0.75, -3.6), Vector3(2.2, 0.5, 0.06), wood)
+	for x in [-1.0, 1.0]:
+		_solid(root, Vector3(x, 0.19, -3.85), Vector3(0.08, 0.38, 0.46), metal)
+	for x in [-0.55, 0.55]:
+		var seat := Node3D.new()
+		seat.name = "Seat%d" % (0 if x < 0 else 1)
+		seat.add_to_group(PlayerBody.SEAT_GROUP)
+		root.add_child(seat)
+		seat.position = Vector3(x, 0.0, -4.05)   # feet here, hips over the bench; facing −Z (the city)
+	# String lights: two sagging strands of warm bulbs over the bench; three real lights carry the glow.
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.05
+	bulb.height = 0.1
+	var bulb_mat := NightKit.glow_mat(Color(1.0, 0.78, 0.45), 5.0)
+	for strand in [[Vector3(-HALF.x, 2.6, -HALF.y + 0.2), Vector3(HALF.x - 1, 2.4, -1.0)],
+			[Vector3(-HALF.x, 2.5, -1.0), Vector3(4.6, 2.6, 3.8)]]:
+		var a: Vector3 = strand[0]
+		var b: Vector3 = strand[1]
+		for i in 15:
+			var t := (i + 0.5) / 15.0
+			var p := a.lerp(b, t) - Vector3(0, sin(t * PI) * 0.55, 0)
+			NightKit.mesh(root, bulb, bulb_mat, p)
+	for p in [Vector3(-3.5, 2.0, -3.6), Vector3(1.8, 1.95, -2.6), Vector3(-1.5, 2.0, 1.4)]:
+		_light(root, p, Color(1.0, 0.74, 0.42), 2.2, 7.0)
+	# A low warm fill in front of the bench (a lantern on the parapet) so faces read at night.
+	_solid(root, Vector3(0.0, 1.17, -HALF.y + 0.05), Vector3(0.18, 0.24, 0.18), NightKit.glow_mat(Color(1.0, 0.7, 0.38), 3.0))
+	_light(root, Vector3(0.0, 1.3, -HALF.y + 0.4), Color(1.0, 0.68, 0.38), 1.6, 5.0)
+	if real:
+		_city(root)
+
+
+static func _solid(root: Node3D, pos: Vector3, size: Vector3, mat: Material) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	body.add_child(cs)
+	var box := BoxMesh.new()
+	box.size = size
+	NightKit.mesh(body, box, mat, Vector3.ZERO)
+	root.add_child(body)
+
+
+static func _light(root: Node3D, pos: Vector3, color: Color, energy: float, reach: float) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = color
+	l.light_energy = energy
+	l.omni_range = reach
+	l.omni_attenuation = 1.2
+	l.position = pos
+	root.add_child(l)
+
+
+## Kalapur at midnight: tower blocks with lit windows all around and below, a few taller than this roof, red lights
+## on the tallest, and one neon sign across the road. Screens only (no collision), seeded so it never changes.
+static func _city(root: Node3D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2402
+	var mats := [NightKit.brick(Color("4a4f5a"), 0.45), NightKit.brick(Color("5a3328"), 0.35), NightKit.brick(Color("3f4652"), 0.55)]
+	for m: ShaderMaterial in mats:
+		m.set_shader_parameter("brick_size", Vector2(0.7, 0.35))
+		m.set_shader_parameter("lit_energy", 2.4)
+	var red := NightKit.glow_mat(Color(1.0, 0.1, 0.08), 8.0)
+	for i in 46:
+		var a := TAU * i / 46.0 + rng.randf_range(-0.05, 0.05)
+		var dist := rng.randf_range(40.0, 190.0)
+		var size := Vector3(rng.randf_range(14, 30), rng.randf_range(30, 95), rng.randf_range(14, 26))
+		var base := -45.0                    # this roof is ~45 m up
+		var pos := Vector3(cos(a) * dist, base + size.y * 0.5, sin(a) * dist)
+		var box := BoxMesh.new()
+		box.size = size
+		var mi := NightKit.mesh(root, box, mats[i % mats.size()], pos, Vector3(0, a, 0))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if base + size.y > 8.0:
+			var beacon := SphereMesh.new()
+			beacon.radius = 0.4
+			beacon.height = 0.8
+			NightKit.mesh(root, beacon, red, pos + Vector3(0, size.y * 0.5 + 0.4, 0))
+	var sign := Label3D.new()   # across the road, in the haze
+	sign.text = "CHAI · 24 HRS"
+	sign.font_size = 220
+	sign.pixel_size = 0.02
+	sign.modulate = Color(1.0, 0.3, 0.6)
+	sign.outline_size = 0
+	sign.position = Vector3(-14, 4.5, -46)
+	root.add_child(sign)
