@@ -26,7 +26,7 @@ const ONLINE_WINDOW_MS = 3 * 60 * 1000;        // D-102: no presence update for 
 const HOUR_MS = 60 * 60 * 1000;
 
 // Names that could pretend to be staff or the game. "contains" = blocked anywhere in the name.
-const RESERVED_CONTAINS = ["admin", "moderator", "afterhours", "official", "support", "staff", "system"];
+const RESERVED_CONTAINS = ["admin", "moderator", "afterhours", "official", "support", "staff", "system", "traitor"];   // traitor: DR-066 AC4
 const RESERVED_EXACT = ["mod", "gm", "dev", "developer", "help", "safety", "team", "root", "null", "undefined",
   "you", "partner", "bot", "player", "anonymous"];
 

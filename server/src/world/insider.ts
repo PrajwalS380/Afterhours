@@ -286,14 +286,14 @@ function insiderCanaryFor(rec: { [key: string]: any }, planId: string, user: str
 }
 
 // Trust in my crew (DR-065 step 5): time in the crew and plans done together; 0–100.
-function insiderTrust(nk: nkruntime.Nakama, c: any, user: string, now: number): number {
+function insiderTrust(nk: nkruntime.Nakama, worldId: string, c: any, user: string, now: number): number {
   const m = (c.members || []).filter(function (x: any) { return x.id === user; })[0];
   if (!m) { return 0; }
   const days = Math.floor((now - Number(m.at || now)) / SOC_DAY_MS);
   const plans = (crewPlanRead(nk, String(c.id)).history || []).filter(function (p: any) {
     return p.status === "done" || p.result ? (p.slots || []).some(function (s: any) { return s.user === user; }) : false;
   }).length;
-  const penalty = Number((socRead(nk, user, "insider_trust").penalty) || 0);
+  const penalty = accuseTrustCost(accuseRead(nk, worldId, String(c.id)), now);   // DR-066: false accusations cost the crew
   return Math.max(0, Math.min(100, 20 + Math.min(40, days * 2) + Math.min(40, plans * 5) - penalty));
 }
 
@@ -316,7 +316,7 @@ function rpcPlanVariantGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
   if (canary) {                                   // the fake plan: another target, the same look
     view.target = PLAN_TARGETS[(PLAN_TARGETS.indexOf(String(plan.target)) + 1) % PLAN_TARGETS.length];
   }
-  if (insiderTrust(nk, s.crew, s.me, now) < INSIDER_LOW_TRUST && !insiderOfficer(s.crew, s.me)) {
+  if (insiderTrust(nk, s.worldId, s.crew, s.me, now) < INSIDER_LOW_TRUST && !insiderOfficer(s.crew, s.me)) {
     view.backup = "";                             // low trust: the backup plan and the notes stay with trusted members
     view.note = "";
     view.slots = (view.slots || []).map(function (x: any) { x.note = ""; return x; });
@@ -505,7 +505,7 @@ function rpcInsiderBoard(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
     return { id: l.id, at: l.at, kind: l.kind, handler: l.handler, meet: d.meet || null, source: who(source), how: how };
   });
   const views = (rec.views || []).slice(-30).map(function (x: any) { return { user: who(String(x.user)), at: x.at, plan_id: x.plan_id }; });
-  const trust = ids.map(function (u: string) { return { user: who(u), trust: insiderTrust(nk, s.crew, u, now) }; });
+  const trust = ids.map(function (u: string) { return { user: who(u), trust: insiderTrust(nk, s.worldId, s.crew, u, now) }; });
   return JSON.stringify({ leaks: leaks, views: views, trust: trust,
     marks_left_week: Math.max(0, INSIDER_MARKS_WEEK - (rec.marks || []).filter(function (x: any) { return now - Number(x.at) < INSIDER_WEEK_MS; }).length),
     canaries_left_week: Math.max(0, INSIDER_CANARIES_WEEK - (rec.canaries || []).filter(function (x: any) { return now - Number(x.at) < INSIDER_WEEK_MS; }).length) });
@@ -516,7 +516,7 @@ function rpcTrustScore(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   if (!s.crew) {
     throw socError("You're not in a crew.", 7);
   }
-  const t = insiderTrust(nk, s.crew, s.me, socNow());
+  const t = insiderTrust(nk, s.worldId, s.crew, s.me, socNow());
   return JSON.stringify({ trust: t, limited: t < INSIDER_LOW_TRUST && !insiderOfficer(s.crew, s.me) });
 }
 
