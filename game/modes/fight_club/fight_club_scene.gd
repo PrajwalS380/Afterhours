@@ -27,9 +27,27 @@ var banner: Label
 var _banner_t := 0.0
 var _hint_t := 9.0
 var hint: Label
+var _view := {}                          ## FightClubMatch.view(): offline from the match, online from the server
+var _names: Array = []
+var client: FightClubClientMatch         ## online (part 3): the game server runs the night
+var online := false
+static var online_next := false          ## set by the Fight club page once a fight night's server is joined
+
+
+func _bodies() -> Array:
+	return game.bodies if game else client.bodies
+
+
+func _me_seat() -> int:
+	return _bodies().find(player)
 
 
 func _ready() -> void:
+	if online_next:
+		online_next = false
+		online = true
+		_start_online()
+		return
 	var seed_value := seed_next if seed_next > 0 else randi() % 1000000 + 1
 	seed_next = 0
 	var size := 16 if size_next > 8 else 8
@@ -38,26 +56,72 @@ func _ready() -> void:
 	add_child(game)
 	game.setup(seed_value, size, size, [UiKit.t("You")], [float(rating) if rating != null else 1000.0])
 	player = game.fighters[0]
+	for b in game.bodies:
+		_names.append(b.display_name)
 	player.set_avatar(str(Settings.get_value("profile", "avatar")))
+	_controls(false)
+	game.announced.connect(_on_announced)
+	game.bout_started.connect(func(a: PlayerBody, b: PlayerBody) -> void: _on_bout_started(game.bodies.find(a), game.bodies.find(b)))
+	game.ended.connect(_on_ended)
+	LiveOps.track("fight_club_start", {"practice": true, "size": size})
+
+
+## The camera, the touch controls and the HUD for my fighter. Online, the client match predicts and sends commands.
+func _controls(net: bool) -> void:
 	rig = RigScene.instantiate()
 	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
 	add_child(rig)
 	rig.target = player
 	controller = LocalInput.new()
 	controller.body = player
+	controller.drive = not net
 	controller.rig = rig
 	var to := C.CAGE_CENTER - player.global_position
 	controller.yaw = atan2(-to.x, -to.z)
 	controller.extra_interact = func() -> String: return UiKit.t("CLINCH")
 	add_child(controller)
+	if net:
+		client.input_source = controller.build_command
 	_build_ui()
-	game.announced.connect(_on_announced)
-	game.bout_started.connect(_on_bout_started)
-	game.ended.connect(_on_ended)
 	player.damaged.connect(func(amount: float, _from: Node) -> void:
 		if amount >= 6.0:
 			Haptics.buzz(int(40 + amount * 4.0), clampf(amount / 18.0, 0.3, 1.0)))
-	LiveOps.track("fight_club_start", {"practice": true, "size": size})
+
+
+# ---------------------------------------------------------------- online: a fight night on the game server (part 3)
+
+func _start_online() -> void:
+	BackendService.presence = "in_match"
+	BackendService.send_presence()
+	tree_exiting.connect(func() -> void:
+		BackendService.presence = "online"
+		BackendService.send_presence())
+	client = FightClubClientMatch.new()
+	add_child(client)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var waiting := UiKit.label(UiKit.t("Going down the stairs…"), 30, UiKit.TEXT)
+	waiting.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	waiting.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(waiting)
+	client.rejected.connect(func(text: String) -> void: waiting.text = text)
+	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
+		waiting.text = UiKit.t("Fighters arriving: %d here, the bracket starts in %d s") % [players, int(starts_in)])
+	client.joined.connect(func() -> void:
+		layer.queue_free()
+		player = client.me
+		_names = client.names
+		_controls(true)
+		LiveOps.track("fight_club_start", {"practice": false, "size": client.size}))
+	client.view_changed.connect(func(v: Dictionary) -> void: _view = v)
+	client.announced.connect(func(text: String, kind: String) -> void:
+		if banner:
+			_on_announced(text, kind))
+	client.bout_called.connect(_on_bout_started)
+	client.results.connect(func(res: Dictionary) -> void:
+		if player:
+			_on_ended(res))
 
 
 func _build_ui() -> void:
@@ -162,15 +226,19 @@ func _bar(color: Color, h: int) -> ProgressBar:
 
 
 func _process(dt: float) -> void:
-	if game == null:
+	if game == null and client == null:
 		return
-	bout_line.text = bout_line_for(game)
-	where_line.text = where_line_for(game, player)
-	var opp := opponent_of(game, player)
+	if game:
+		_view = game.view()
+	if _view.is_empty() or player == null:
+		return
+	bout_line.text = bout_line_for(_view, _names)
+	where_line.text = where_line_for(_view, _me_seat())
+	var opp := opponent_of(_view, _me_seat())
 	_show_bars(me_bars, player)
-	them_bars.col.visible = opp != null
-	if opp:
-		_show_bars(them_bars, opp)
+	them_bars.col.visible = opp >= 0 and opp < _bodies().size()
+	if them_bars.col.visible:
+		_show_bars(them_bars, _bodies()[opp], int((_view.get("hp", []) as Array)[opp]) if opp < (_view.get("hp", []) as Array).size() else -1)
 	_show_bracket()
 	_banner_t -= dt
 	if _banner_t <= 0.0:
@@ -179,49 +247,56 @@ func _process(dt: float) -> void:
 	hint.visible = _hint_t > 0.0
 
 
-func _show_bars(bars: Dictionary, b: PlayerBody) -> void:
+func _show_bars(bars: Dictionary, b: PlayerBody, hp := -1) -> void:
 	(bars.name as Label).text = b.display_name
-	(bars.health as ProgressBar).value = b.vitals.health
+	(bars.health as ProgressBar).value = b.vitals.health if hp < 0 else float(hp)
 	(bars.stamina as ProgressBar).value = b.melee.stamina if b.melee else 0.0
 
 
-## The fighter facing me now: in the cage my opponent, in the ropes my sparring partner; null when nobody.
-static func opponent_of(m: FightClubMatch, me: PlayerBody) -> PlayerBody:
-	if m.in_bout(me):
-		return m.bout_b if me == m.bout_a else m.bout_a
-	for p in m.pairs:
-		if p[0] == me:
-			return p[1]
-		if p[1] == me:
-			return p[0]
-	return null
+## The fighter facing me now (a seat): in the cage my opponent, in the ropes my sparring partner; −1 when nobody.
+static func opponent_of(v: Dictionary, me: int) -> int:
+	if in_bout(v, me):
+		return int(v.b) if me == int(v.a) else int(v.a)
+	for p in v.get("pairs", []):
+		if int(p[0]) == me:
+			return int(p[1])
+		if int(p[1]) == me:
+			return int(p[0])
+	return -1
+
+
+static func in_bout(v: Dictionary, seat: int) -> bool:
+	return seat >= 0 and (seat == int(v.get("a", -1)) or seat == int(v.get("b", -1))) and str(v.get("state", "")) in ["walkout", "round", "break", "result"]
+
+
+static func _name(names: Array, seat: int) -> String:
+	return str(names[seat]) if seat >= 0 and seat < names.size() else "?"
 
 
 ## "Quarter-final · Razor Lal vs Tin Can · Round 1 · 0:42" (also used by tests).
-static func bout_line_for(m: FightClubMatch) -> String:
-	if m.bout.is_empty() or m.bout_a == null:
+static func bout_line_for(v: Dictionary, names: Array) -> String:
+	if int(v.get("a", -1)) < 0 or int(v.get("bout_round", -1)) < 0:
 		return UiKit.t("Warming up")
-	var head := "%s · %s vs %s" % [m.bout_title(), m.bout_a.display_name, m.bout_b.display_name]
-	match m.state:
+	var head := "%s · %s vs %s" % [FightClubMatch.title_for(int(v.get("rounds", 1)), int(v.bout_round)), _name(names, int(v.a)),
+		_name(names, int(v.b))]
+	match str(v.get("state", "")):
 		"walkout": return head + " · " + UiKit.t("To your corners")
 		"round":
-			var left := maxf(0.0, m.state_t)
-			return head + " · " + UiKit.t("Round %d") % m.round_no + " · %d:%02d" % [int(left) / 60, int(left) % 60]
+			var left := maxf(0.0, float(v.get("t", 0.0)))
+			return head + " · " + UiKit.t("Round %d") % int(v.get("round", 1)) + " · %d:%02d" % [int(left) / 60, int(left) % 60]
 		"break": return head + " · " + UiKit.t("Between rounds")
 	return head
 
 
 ## Where I am and what's next for me (also used by tests).
-static func where_line_for(m: FightClubMatch, me: PlayerBody) -> String:
-	var id: String = m.id_of.get(me, "")
-	if m.removed.get(id, "") == "foul":
+static func where_line_for(v: Dictionary, me: int) -> String:
+	if str((v.get("out", {}) as Dictionary).get(me, "")) == "foul":
 		return UiKit.t("You were thrown out for fighting outside the ring.")
-	if m.in_bout(me):
+	if in_bout(v, me) and str(v.get("state", "")) != "result":
 		return UiKit.t("You're in the cage. Knock them out or win the judges' points.")
-	if m.state == "done":
+	if str(v.get("state", "")) == "done":
 		return ""
-	var placing := m.bracket.placing(id)
-	if placing > 0:
+	if (v.get("placing", {}) as Dictionary).has(me):
 		return UiKit.t("You're out of the bracket. Keep sparring in the ropes, or leave from the menu.")
 	return UiKit.t("Warm-up ropes: spar with your partner. Only fights in the ring count; hitting anyone else gets you thrown out.")
 
@@ -231,7 +306,7 @@ static func controls_line() -> String:
 
 
 func _show_bracket() -> void:
-	var lines := bracket_lines(game, player)
+	var lines := bracket_lines(_view, _names, _me_seat())
 	while bracket_box.get_child_count() < lines.size():
 		var l := UiKit.label("", 14, UiKit.MUTED)
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -245,25 +320,22 @@ func _show_bracket() -> void:
 
 
 ## [[text, colour]] for every bout with both fighters known (also used by tests).
-static func bracket_lines(m: FightClubMatch, me: PlayerBody) -> Array:
+static func bracket_lines(v: Dictionary, names: Array, me: int) -> Array:
 	var out := []
-	var my_id: String = m.id_of.get(me, "")
-	for r in m.bracket.rounds.size():
-		for bm in m.bracket.rounds[r]:
-			if bm.how == "bye" or bm.a == "" or bm.b == "":
-				continue
-			var a: String = (m.body_of[bm.a] as PlayerBody).display_name
-			var b: String = (m.body_of[bm.b] as PlayerBody).display_name
-			var text := "%s  %s – %s" % [str(r + 1), a, b]
-			var col := UiKit.MUTED
-			if bm.winner != "":
-				var w: String = (m.body_of[bm.winner] as PlayerBody).display_name
-				text = "%s  %s ✓ %s" % [str(r + 1), w, b if w == a else a]
-			if bm.a == my_id or bm.b == my_id:
-				col = UiKit.TEXT
-			if m.bout.get("round", -1) == r and bm.a == m.bout.get("a", "") and m.state != "result":
-				col = UiKit.WARN
-			out.append([text, col])
+	for row in v.get("bracket", []):
+		var r := int(row[0])
+		var a := int(row[1])
+		var b := int(row[2])
+		var w := int(row[3])
+		var text := "%d  %s – %s" % [r + 1, _name(names, a), _name(names, b)]
+		var col := UiKit.MUTED
+		if w >= 0:
+			text = "%d  %s ✓ %s" % [r + 1, _name(names, w), _name(names, b if w == a else a)]
+		if a == me or b == me:
+			col = UiKit.TEXT
+		if w < 0 and a == int(v.get("a", -1)) and b == int(v.get("b", -1)):
+			col = UiKit.WARN
+		out.append([text, col])
 	return out
 
 
@@ -278,10 +350,11 @@ func _on_announced(text: String, kind: String) -> void:
 	_banner_t = 3.5
 
 
-## Your name is called: the camera cuts to the cage and the controls stay with you.
-func _on_bout_started(a: PlayerBody, b: PlayerBody) -> void:
-	if a == player or b == player:
-		var opp := b if a == player else a
+## Your name is called: turn to face your opponent across the cage.
+func _on_bout_started(a: int, b: int) -> void:
+	var me := _me_seat()
+	if controller and (a == me or b == me):
+		var opp: PlayerBody = _bodies()[b if a == me else a]
 		var to := opp.global_position - player.global_position
 		controller.yaw = atan2(-to.x, -to.z)
 		Haptics.buzz(120, 0.6)
@@ -289,19 +362,26 @@ func _on_bout_started(a: PlayerBody, b: PlayerBody) -> void:
 
 func _on_ended(res: Dictionary) -> void:
 	controller.body = null
-	var row := game.row_for(str(game.id_of[player]))
-	LiveOps.track("fight_club_end", {"practice": true, "size": int(res.size), "placing": int(row.get("placing", 0)),
-		"bouts": int(res.bouts), "kos": int(res.kos)})
+	var row := my_row(res, _me_seat())
+	LiveOps.track("fight_club_end", {"practice": not online, "size": int(res.get("size", 0)), "placing": int(row.get("placing", 0)),
+		"bouts": int(res.get("bouts", 0)), "kos": int(res.get("kos", 0))})
 	var p := UiKit.page(UiKit.t("Fight club"))
 	p.root.name = "FightResults"
 	_layer.add_child(p.root)
 	(p.back as Button).pressed.connect(_leave)
-	for line in result_lines(res, row):
+	for line in result_lines(res, row, online):
 		p.body.add_child(UiKit.label(line, 21, UiKit.TEXT))
 
 
-## The result card (also used by tests).
-static func result_lines(res: Dictionary, me: Dictionary) -> Array[String]:
+static func my_row(res: Dictionary, seat: int) -> Dictionary:
+	for r in res.get("fighters", []):
+		if r is Dictionary and int(r.get("seat", -1)) == seat:
+			return r
+	return {}
+
+
+## The result card (also used by tests). Online, the city pays the purse share and saves XP and Heat.
+static func result_lines(res: Dictionary, me: Dictionary, city := false) -> Array[String]:
 	var out: Array[String] = []
 	out.append(UiKit.t("%s won the bracket of %d.") % [str(res.get("champion", "")), int(res.get("size", 0))])
 	match int(me.get("placing", 0)):
@@ -319,9 +399,14 @@ static func result_lines(res: Dictionary, me: Dictionary) -> Array[String]:
 	out.append(UiKit.t("Fighter XP: %d · Heat: +%d") % [int(me.get("xp", 0)), int(me.get("heat", 0))])
 	out.append(UiKit.t("%d bouts: %d knockouts, %d on points.") % [int(res.get("bouts", 0)), int(res.get("kos", 0)), int(res.get("decisions", 0))])
 	out.append(UiKit.t("No betting: nobody wagers on a fight, and the purse comes from the organiser, never from players."))
-	out.append(UiKit.t("Practice night: nothing is paid or saved. Fight nights on the city server pay out and raise your Heat."))
+	if city:
+		out.append(UiKit.t("The city pays your share and records your XP and Heat. Fewer real fighters means a smaller purse."))
+	else:
+		out.append(UiKit.t("Practice night: nothing is paid or saved. Fight nights on the city server pay out and raise your Heat."))
 	return out
 
 
 func _leave() -> void:
+	if online:
+		NetService.disconnect_from_server()
 	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")

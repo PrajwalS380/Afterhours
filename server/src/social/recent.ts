@@ -26,7 +26,7 @@
 const RECENT_MAX_PEOPLE = 50;
 const RECENT_MAX_MATCHES = 20;                // CON-007: last 20 matches
 const ROSTER_MAX_PLAYERS = 100;               // room for bigger modes later (Blackout)
-const ROSTER_MODES = ["last_call", "clue_hunt", "job", "night_shift", "contract", "last_run", "heist", "police"];   // heist: DR-055 (Lead)   // contract: DR-051 (Lead)   // night_shift: FUT-001 rounds (Lead)   // clue_hunt: SYS-M4, with case_id (SYS-M6); job: no placements, so no MMR (D-1052)
+const ROSTER_MODES = ["last_call", "clue_hunt", "job", "night_shift", "contract", "last_run", "heist", "police", "fight_club"];   // fight_club: DR-019 (Lead)   // heist: DR-055 (Lead)   // contract: DR-051 (Lead)   // night_shift: FUT-001 rounds (Lead)   // clue_hunt: SYS-M4, with case_id (SYS-M6); job: no placements, so no MMR (D-1052)
 
 function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   if (ctx.userId) {
@@ -59,6 +59,7 @@ function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   nsOnResult(nk, String(req.token || ""));   // FUT-001: a Night Shift round is over (Lead's night_shift.ts)
   contractOnResult(nk, req);
   policeOnResult(nk, req);    // DR-058: patrol XP and violations from a police call's signed report (police.ts)
+  fightOnResult(nk, req);     // DR-019: a fight night's purse, fighter XP, Heat and ratings, from this signed report (fight_club.ts)
   heistOnResult(nk, req);     // DR-055: a heist's crew pay and the target's cooldown, from this signed report (heists.ts)
   lastRunOnResult(nk, req);   // DR-051: the Last Run's courier, from this signed report (lastrun.ts)   // DR-051: an online night contract is over; pays from this signed report (contracts.ts)
   try {

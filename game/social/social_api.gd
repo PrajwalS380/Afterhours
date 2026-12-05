@@ -536,6 +536,16 @@ func heist_play(world_id: String, target: String) -> Dictionary:
 	return await _rpc("heist_play", {"world_id": world_id, "target": target})
 
 
+## Goes down to the World's fight night (DR-019 part 3): {match: {...}} or {queued: true, message}.
+func fight_night_play(world_id: String) -> Dictionary:
+	return await _rpc("fight_night_play", {"world_id": world_id})
+
+
+## My fight record in a World: {rating, titles, nights, bouts, wins}.
+func fight_profile(world_id: String) -> Dictionary:
+	return await _rpc("fight_profile", {"world_id": world_id})
+
+
 ## Books a game server for the Last Run: {match: {...}} or {queued: true}.
 func night_lastrun_play(world_id: String) -> Dictionary:
 	return await _rpc("night_lastrun_play", {"world_id": world_id})

@@ -7,6 +7,7 @@ extends Node
 
 const INTERVAL := 1.0
 const MAX_LIFETIME := 25.0 * 60.0     ## OPS-008: a server process never outlives 25 minutes
+const FIGHT_LOBBY_S := 60.0          ## a fight night waits this long after the first fighter for the rest
 const SIEGE_LIFETIME := 65.0 * 60.0   ## the weekly siege (D-1110): its 50-minute slot plus the lobby and the report
 
 var host_match: ServerMatch
@@ -87,7 +88,7 @@ func _beat() -> void:
 			host_match.match_seed = int(reply.get("seed", host_match.match_seed))
 			host_match.humans_expected = int(reply.get("humans", host_match.humans_expected))
 			var m := str(reply.get("mode", ""))
-			host_match.mode = m if m in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run", "heist", "police", "siege"] else "last_call"
+			host_match.mode = m if m in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run", "heist", "police", "siege", "fight_club"] else "last_call"
 			host_match.case_id = str(reply.get("case_id", ""))
 			host_match.fill_bots = reply.get("bots", true) != false   # MM-007: a room can switch bot teams off
 			host_match.clue_drops = []
@@ -99,6 +100,9 @@ func _beat() -> void:
 			host_match.heist_info = {}
 			if host_match.mode == "heist":
 				_fetch_heist(token)
+			if host_match.mode == "fight_club":   # DR-019 (D-1116): the city says who each ticket is, with their rating
+				host_match.fight_who = fight_who
+				host_match.lobby_wait = FIGHT_LOBBY_S
 			host_match.siege_info = {}
 			if host_match.mode == "siege":
 				host_match.siege_who = siege_who
@@ -169,6 +173,12 @@ func _fetch_siege(for_token: String) -> void:
 func siege_who(tickets: Array) -> Array:
 	var reply: Variant = await server_rpc("siege_who", {"token": token, "tickets": tickets})
 	return reply.get("users", []) if typeof(reply) == TYPE_DICTIONARY and reply.get("users") is Array else []
+
+
+## Fight nights (D-1116): each ticket's user and fight rating ({} for a ticket that isn't for this night).
+func fight_who(tickets: Array) -> Array:
+	var reply: Variant = await server_rpc("fight_night_who", {"token": token, "tickets": tickets})
+	return reply.get("fighters", []) if typeof(reply) == TYPE_DICTIONARY and reply.get("fighters") is Array else []
 
 
 ## Opens a cache for the booked player: {ok, paid} or {ok: false, text} with the city server's reason.

@@ -302,7 +302,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		speed *= SURRENDER_SPEED
 	var push := Vector3.ZERO
 	if _fists() and not downed_now and not surrendered:   # strikes slow you; a dodge or a throw moves you (DR-019)
-		var m := melee.tick(cmd, pressed, dt)
+		var m := melee.motion() if replaying else melee.tick(cmd, pressed, dt)   # a replay moves, never re-throws
 		speed *= float(m.speed)
 		push = m.push
 		is_sprinting = is_sprinting and melee.free_to_act() and not melee.blocking

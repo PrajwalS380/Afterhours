@@ -1166,6 +1166,9 @@ msgstr ""
 msgid "Events"
 msgstr "इवेंट"
 
+msgid "Every venue is busy right now. Try again in a minute."
+msgstr ""
+
 msgid "Everyone in the venue is in the bracket, seeded by rating. There are no seats: between bouts you spar in the warm-up ropes."
 msgstr ""
 
@@ -1205,7 +1208,13 @@ msgstr ""
 msgid "Fight clubs are illegal: every bout raises your Heat."
 msgstr ""
 
+msgid "Fight night (real purse)"
+msgstr ""
+
 msgid "Fighter XP: %d · Heat: +%d"
+msgstr ""
+
+msgid "Fighters arriving: %d here, the bracket starts in %d s"
 msgstr ""
 
 msgid "Fill a bag at the safe"
@@ -1236,6 +1245,9 @@ msgid "Finding the Night Market…"
 msgstr ""
 
 msgid "Finding the siege server… %d s"
+msgstr ""
+
+msgid "Finding the venue…"
 msgstr ""
 
 msgid "Fine. Look outside anyway."
@@ -1341,6 +1353,9 @@ msgid "Go through the safety checklist first."
 msgstr "पहले सेफ़्टी चेकलिस्ट पूरी करें।"
 
 msgid "Go to the date: %s"
+msgstr ""
+
+msgid "Going down the stairs…"
 msgstr ""
 
 msgid "Going further needs both of you. Stepping back is instant, and they aren't told."
@@ -1763,6 +1778,9 @@ msgstr ""
 msgid "Load earlier messages"
 msgstr "पुराने मैसेज देखें"
 
+msgid "Loading your record…"
+msgstr ""
+
 msgid "Loading…"
 msgstr "लोड हो रहा है…"
 
@@ -2112,6 +2130,9 @@ msgid "No date invites right now."
 msgstr "अभी कोई डेट इनवाइट नहीं।"
 
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
+msgstr ""
+
+msgid "No fights on record yet."
 msgstr ""
 
 msgid "No key yet: take the key contract below"
@@ -2534,6 +2555,9 @@ msgstr ""
 msgid "Practice crime scene"
 msgstr ""
 
+msgid "Practice night (bots)"
+msgstr ""
+
 msgid "Practice night: nothing is paid or saved. Fight nights on the city server pay out and raise your Heat."
 msgstr ""
 
@@ -2628,6 +2652,9 @@ msgid "Randomize"
 msgstr "कुछ भी चुनें"
 
 msgid "Rank %d: %s"
+msgstr ""
+
+msgid "Rating %d · %d nights · %d bouts won of %d"
 msgstr ""
 
 msgid "React"
@@ -3257,6 +3284,9 @@ msgstr ""
 msgid "The city pays your crew's take. Check your crew's bank."
 msgstr ""
 
+msgid "The city pays your share and records your XP and Heat. Fewer real fighters means a smaller purse."
+msgstr ""
+
 msgid "The city sleeps · wakes at 8:00 PM, in %dh %02dm"
 msgstr ""
 
@@ -3395,6 +3425,9 @@ msgstr ""
 msgid "This exit is sealed tonight. Find another way out."
 msgstr ""
 
+msgid "This fight night couldn't be loaded."
+msgstr ""
+
 msgid "This heist couldn't be loaded."
 msgstr ""
 
@@ -3471,6 +3504,9 @@ msgid "Today's challenges"
 msgstr "आज के चैलेंज"
 
 msgid "Tonight"
+msgstr ""
+
+msgid "Tonight in the city"
 msgstr ""
 
 msgid "Tonight's big event: %s"

@@ -40,6 +40,10 @@ var _siege_bots_ok := true           ## empty defender seats may be bots (AC8)
 var siege_who: Callable              ## (tickets) → [user id or ""], checked by the city; unset (tests) = the ticket's own id
 var _siege_uid := {}                 ## peer → checked user id
 var _heist_intel := {}
+## Fight nights (DR-019 part 3, D-1116): who each ticket is, with their fight rating (the city's fight_night_who).
+## Unset (tests, practice) = everyone is let in at rating 1000.
+var fight_who: Callable              ## (tickets) → [{user, rating} or {}]
+var _fight_starting := false
 var clue_drops: Array = []           ## Clue Hunt: [{clueId, kind, spawnTag}] from mystery_clue_drops; empty = stand-ins
 var game                            ## LastCallMatch, or JobMatch when mode == "job" (DR-016)
 var approach := ""                   ## job: "quiet" | "loud"; "" = what the party leader's hello asks for
@@ -157,6 +161,10 @@ func _start() -> void:
 	if mode == "siege":
 		_start_siege()
 		return
+	if mode == "fight_club":
+		if not _fight_starting:
+			_start_fight()
+		return
 	if mode == "job":
 		_start_job()
 		return
@@ -250,6 +258,9 @@ func _send_join(peer: int) -> void:
 		return
 	if mode == "siege":
 		_send_siege_join(peer)
+		return
+	if mode == "fight_club":
+		_send_fight_join(peer)
 		return
 	if mode == "job":
 		_send_job_join(peer)
@@ -359,6 +370,11 @@ func _physics_process(dt: float) -> void:
 		if _siege_cp_timer <= 0.0 and game.rules.running:
 			_siege_cp_timer = SIEGE_CHECKPOINT_EVERY
 			_siege_checkpoint()
+		return
+	if mode == "fight_club":
+		if _state_timer <= 0.0:
+			_state_timer = JOB_STATE_EVERY
+			NetService.send_event(0, {"type": "fight", "view": game.view()})
 		return
 	if mode == "police":
 		if _state_timer <= 0.0:
@@ -567,6 +583,11 @@ func _hand_to_bot(seat: int) -> void:
 		return
 	if body.is_out():
 		return
+	if mode == "fight_club":
+		report.on_left(body)
+		(game as FightClubMatch).drop(body)   # AC9: forfeits the bout; what was earned stays
+		print("SERVER fight club seat %d left the venue" % seat)
+		return
 	if mode == "contract":
 		(game.rules as ContractRules).abandon()   # a bot never finishes (and gets paid for) your contract
 		return
@@ -596,7 +617,7 @@ func _setup_report(humans: Dictionary) -> void:
 		ticket_of[game.bodies[seat]] = str(NetService.peer_hello.get(peer, {}).get("ticket", ""))
 		group_of[game.bodies[seat]] = str(NetService.peer_hello.get(peer, {}).get("group", ""))
 	report.mode = mode
-	if mode == "contract" or mode == "last_run" or mode == "police":
+	if mode == "contract" or mode == "last_run" or mode == "police" or mode == "fight_club":
 		report.setup(game.bodies, ticket_of)
 		return
 	if mode == "siege":
@@ -672,6 +693,14 @@ func _on_match_ended(results: Dictionary) -> void:
 		return
 	if mode == "siege":
 		_siege_ended(results)
+		get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))
+		return
+	if mode == "fight_club":
+		var fc_payload := fight_report(report, results, game.bodies, "fc-%d-%s" % [match_seed, token.substr(0, 8)], token)
+		if not fc_payload.is_empty() and report_sink.is_valid():
+			report_sink.call(fc_payload)
+		print("SERVER fight night %d ended: %s won the bracket of %d (%d bouts, %d knockouts)" % [match_seed, results.get("champion", ""),
+			int(results.get("size", 0)), int(results.get("bouts", 0)), int(results.get("kos", 0))])
 		get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))
 		return
 	if mode == "heist":
@@ -1187,6 +1216,98 @@ func _siege_ended(results: Dictionary) -> void:
 		players.append({"user_id": str(report.tickets[b]).get_slice(".", 0)})
 	siege_result_sink.call({"world_id": str(siege_info.get("world_id", "")), "week": siege_info.get("week", 0), "token": NetService.match_token(), "winner_crew": crew,
 		"phase": str(results.get("phase", "walls")), "players": players})
+
+
+# ---------------------------------------------------------------- fight nights (DR-019 part 3, D-1116)
+
+## Everyone in the lobby whose ticket the city recognises gets a place (at most 16); the bracket is 8, or 16 when more
+## than 8 came, and bots fill the rest. Seeding uses each fighter's city rating (FightBracket).
+func _start_fight() -> void:
+	_fight_starting = true
+	var peers := _lobby.duplicate()
+	var who := []
+	if fight_who.is_valid():
+		who = await fight_who.call(peers.map(func(p: int) -> String: return str(NetService.peer_hello.get(p, {}).get("ticket", ""))))
+	var names := []
+	var ratings := []
+	var seated := []
+	for i in peers.size():
+		var w: Dictionary = who[i] if i < who.size() and who[i] is Dictionary else {}
+		if fight_who.is_valid() and str(w.get("user", "")) == "":
+			NetService.send_event(peers[i], {"type": "full", "text": "This ticket isn't for tonight's fight night."})
+			continue
+		if seated.size() >= 16:
+			NetService.send_event(peers[i], {"type": "full", "text": "Tonight's bracket is full."})
+			continue
+		seated.append(peers[i])
+		names.append(str(NetService.peer_hello.get(peers[i], {}).get("name", "Fighter %d" % (seated.size()))).left(32))
+		ratings.append(clampf(float(w.get("rating", 1000.0)), 100.0, 4000.0))
+	for p in _lobby:
+		if not p in peers:
+			NetService.send_event(p, {"type": "full", "text": "The bracket was already drawn."})
+	_lobby.clear()
+	if seated.is_empty():
+		_fight_starting = false
+		return
+	var size := 8 if seated.size() <= 8 else 16
+	var m := FightClubMatch.new()
+	m.with_environment = false
+	add_child(m)
+	if match_seconds > 0.0:   # CI: short bouts so a whole bracket fits the smoke test
+		m.round_s = 6.0
+		m.bout_rounds = 1
+		m.walkout_s = 1.0
+		m.result_s = 1.0
+	m.setup(match_seed, size, size, names, ratings)
+	game = m
+	started = true
+	var humans := {}
+	for i in seated.size():
+		humans[i] = names[i]
+		_names[i] = names[i]
+		_attach(seated[i], i)
+		var look := str(NetService.peer_hello.get(seated[i], {}).get("avatar", ""))
+		m.bodies[i].avatar_code = AvatarRecipe.from_code(look).to_code() if look != "" else ""
+	m.announced.connect(func(text: String, kind: String) -> void:
+		NetService.send_event(0, {"type": "announce", "text": text, "kind": kind}))
+	m.bout_started.connect(func(a: PlayerBody, b: PlayerBody) -> void:
+		NetService.send_event(0, {"type": "fight_bout", "a": m.bodies.find(a), "b": m.bodies.find(b)}))
+	m.ended.connect(_on_match_ended)
+	_setup_report(humans)
+	for seat in humans:
+		_send_join(_peer_of[seat])
+	print("SERVER fight night %d started: bracket of %d, %d people, %d bots" % [match_seed, size, seated.size(), size - seated.size()])
+
+
+func _send_fight_join(peer: int) -> void:
+	var m: FightClubMatch = game
+	NetService.send_event(peer, {"type": "join", "mode": "fight_club", "seed": match_seed, "seat": _seat_of[peer],
+		"size": m.bracket.size, "names": m.bodies.map(func(b: PlayerBody) -> String: return b.display_name),
+		"avatars": m.bodies.map(func(b: PlayerBody) -> String: return b.avatar_code), "view": m.view(), "tick": tick})
+
+
+## The signed report for the city (D-1116): each person's line in the bracket rides on their own player entry, so the
+## city pays only what it can check against tonight's booking. The purse itself is worked out by the city.
+static func fight_report(r: MatchReport, results: Dictionary, bodies: Array, match_id: String, token: String) -> Dictionary:
+	var payload := r.build({}, match_id, token, {}, {})
+	if payload.is_empty():
+		return payload
+	var row_of := {}
+	for row in results.get("fighters", []):
+		row_of[int(row.get("seat", -1))] = row
+	var humans := 0
+	for b in r.tickets:
+		var row: Dictionary = row_of.get(bodies.find(b), {})
+		if row.is_empty():
+			continue
+		humans += 1
+		for p in payload.players:
+			if p.ticket == r.tickets[b]:
+				p["fight"] = {"placing": int(row.placing), "fought": int(row.fought), "won": int(row.won), "kos": int(row.kos),
+					"fouls": int(row.get("fouls", 0)), "left": str(row.get("removed", "")) == "left", "won_h": int(row.get("won_h", 0)),
+					"lost_h": int(row.get("lost_h", 0)), "titles": (row.get("titles", []) as Array).duplicate()}
+	payload["fight_club"] = {"size": int(results.get("size", 8)), "humans": humans, "bouts": int(results.get("bouts", 0))}
+	return payload
 
 
 # ---------------------------------------------------------------- heists (DR-055, D-1091)

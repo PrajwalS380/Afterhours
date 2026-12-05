@@ -75,6 +75,9 @@ static func body_bytes(bodies: Array) -> Array:
 		if held != 0:   # DR-058: hands up / stunned / cuffed, and who leads a cuffed person
 			b.put_u8(held)
 			b.put_u8(bodies.find(p.escort) if p.cuffed and p.escort in bodies else 255)
+			if held & 8:   # DR-019: a fighter's hand-to-hand state (pose and breath) for everyone's screen
+				b.put_u8(melee_byte(p.melee))
+				b.put_u8(clampi(roundi(p.melee.stamina), 0, 255))
 		out.append(b.data_array)
 	return out
 
@@ -186,7 +189,7 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		if shown[i] == 0:   # out of this phone's interest this tick: same keys, marked hidden
 			snap.bodies.append({"hidden": true, "pos": Vector3.ZERO, "yaw": 0.0, "pitch": 0.0, "life": 0, "crouch": false,
 				"stance": PlayerBody.Stance.STAND, "ads": false, "sprint": false, "extracted": false, "weapon": "",
-				"surrendered": false, "stunned": false, "cuffed": false, "escort": -1})
+				"surrendered": false, "stunned": false, "cuffed": false, "escort": -1, "melee": -1, "stamina": 0})
 			continue
 		var pos := Vector3(b.get_float(), b.get_float(), b.get_float())
 		var yaw := b.get_u16() / 65535.0 * TAU
@@ -198,11 +201,17 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		if flags & 128:
 			held = b.get_u8()
 			escort = b.get_u8()
+		var melee := -1
+		var stamina := 0
+		if held & 8:
+			melee = b.get_u8()
+			stamina = b.get_u8()
 		snap.bodies.append({"pos": pos, "yaw": yaw, "pitch": pitch, "life": flags & 3, "crouch": flags & 4 != 0,
 			"stance": PlayerBody.Stance.PRONE if flags & 64 else (PlayerBody.Stance.CROUCH if flags & 4 else PlayerBody.Stance.STAND),
 			"ads": flags & 8 != 0, "sprint": flags & 16 != 0, "extracted": flags & 32 != 0,
 			"weapon": WEAPONS[weapon] if weapon < WEAPONS.size() else "",
-			"surrendered": held & 1 != 0, "stunned": held & 2 != 0, "cuffed": held & 4 != 0, "escort": escort if escort < n else -1})
+			"surrendered": held & 1 != 0, "stunned": held & 2 != 0, "cuffed": held & 4 != 0, "escort": escort if escort < n else -1,
+			"melee": melee, "stamina": stamina})
 	var me := b.get_u8()
 	snap["me"] = -1 if me == 255 else me
 	if me != 255:
@@ -284,7 +293,41 @@ static func attachments_from_mask(mask: int) -> Array:
 
 ## DR-058: 1 hands up, 2 stunned, 4 cuffed (0 = free; the common case costs nothing on the wire).
 static func restraint_bits(p: PlayerBody) -> int:
-	return (1 if p.surrendered else 0) | (2 if p.stun_left > 0.0 else 0) | (4 if p.cuffed else 0)
+	return (1 if p.surrendered else 0) | (2 if p.stun_left > 0.0 else 0) | (4 if p.cuffed else 0) | (8 if p.melee != null else 0)
+
+
+const MELEE_MOVES := ["", "light", "heavy", "grapple", "dodge"]
+
+
+## A fighter's state in one byte: phase (3 bits), move (3 bits), blocking (1 bit).
+static func melee_byte(m: MeleeState) -> int:
+	return int(m.phase) | (maxi(MELEE_MOVES.find(m.move), 0) << 3) | (64 if m.blocking else 0)
+
+
+## The server's hand-to-hand state on a body. Puppets take it all; my own predicted body keeps its own moves and
+## breath but always takes what the server decided happened to it (a stagger, a throw, a knockout).
+static func apply_melee(p: PlayerBody, sb: Dictionary, own := false) -> void:
+	var mb := int(sb.get("melee", -1))
+	if mb < 0:
+		return
+	if p.melee == null:
+		p.melee = MeleeState.new(p)
+	var phase: MeleeState.Phase = (mb & 7) as MeleeState.Phase
+	if own:
+		var forced := [MeleeState.Phase.STAGGER, MeleeState.Phase.DOWN, MeleeState.Phase.KO]
+		if phase in forced and p.melee.phase != phase:
+			p.melee.phase = phase
+			p.melee.move = ""
+			p.melee.timer = 0.3
+		elif p.melee.phase == MeleeState.Phase.KO and phase != MeleeState.Phase.KO:
+			p.melee.reset()   # a new round: back on your feet
+		p.melee.stamina = minf(p.melee.stamina, float(sb.get("stamina", 100)) + 12.0)   # never more breath than the server allows
+		return
+	p.melee.phase = phase
+	var mv := (mb >> 3) & 7
+	p.melee.move = MELEE_MOVES[mv] if mv < MELEE_MOVES.size() else ""
+	p.melee.blocking = mb & 64 != 0
+	p.melee.stamina = float(sb.get("stamina", 100))
 
 
 ## Puts the server's restraint state on a body (a puppet, or my own predicted one). A stun only needs to show, so a

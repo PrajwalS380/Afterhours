@@ -8,6 +8,17 @@ const SceneScript := preload("res://game/modes/fight_club/fight_club_scene.gd")
 const DT := 1.0 / 30.0
 
 
+class FakeFightApi:
+	var asked := 0
+	func fight_profile(_w: String) -> Dictionary:
+		return {"ok": true, "data": {"rating": 1016, "nights": 2, "bouts": 5, "wins": 4, "titles": ["Iron Jaw"]}}
+	func fight_night_play(_w: String) -> Dictionary:
+		asked += 1
+		if asked == 1:
+			return {"ok": true, "data": {"queued": true, "message": "The venue is opening. One moment…"}}
+		return {"ok": true, "data": {"match": {"host": "127.0.0.1", "port": 7777, "token": "tok", "mode": "fight_club"}}}
+
+
 func _entries(n: int) -> Array:
 	var out := []
 	for i in n:
@@ -196,13 +207,19 @@ func test_scene_hud_and_results() -> void:
 	var m: FightClubMatch = s.game
 	assert_eq(m.fighters.size(), 8)
 	assert_eq(s.player.display_name, "You")
-	assert_eq(SceneScript.bout_line_for(m), "Warming up")
-	assert_true(SceneScript.where_line_for(m, s.player).begins_with("Warm-up ropes"))
-	assert_true(SceneScript.opponent_of(m, s.player) != null, "a sparring partner")
-	assert_eq(SceneScript.bracket_lines(m, s.player).size(), 4, "four first-round bouts")
+	var names: Array = m.bodies.map(func(b: PlayerBody) -> String: return b.display_name)
+	assert_eq(SceneScript.bout_line_for(m.view(), names), "Warming up")
+	assert_true(SceneScript.where_line_for(m.view(), 0).begins_with("Warm-up ropes"))
+	assert_true(SceneScript.opponent_of(m.view(), 0) >= 0, "a sparring partner")
+	assert_eq(SceneScript.bracket_lines(m.view(), names, 0).size(), 4, "four first-round bouts")
 	for i in 100:
 		await get_tree().physics_frame
-	assert_true(SceneScript.bout_line_for(m).begins_with("Quarter-final · "))
+	assert_true(SceneScript.bout_line_for(m.view(), names).begins_with("Quarter-final · "))
+	var v := FightClubClientMatch.clean_view(JSON.parse_string(JSON.stringify(m.view())), m.bodies.size())
+	assert_eq(SceneScript.bout_line_for(v, names), SceneScript.bout_line_for(m.view(), names), "a phone reads the same night")
+	assert_eq(FightClubClientMatch.clean_view({"state": "hack", "a": 99, "pairs": [[0, 42]], "out": {"3": "boom"}}, 9),
+		{"state": "idle", "t": 0.0, "round": 0, "rounds": 3, "bout_round": -1, "a": -1, "b": -1, "pairs": [], "bracket": [],
+			"out": {}, "placing": {}, "hp": []}, "odd values are dropped")
 	var lines := SceneScript.result_lines({"champion": "Razor Lal", "size": 8, "purse": 2000, "bouts": 7, "kos": 5, "decisions": 2},
 		{"placing": 2, "won": 2, "fought": 3, "kos": 1, "purse": 500, "xp": 125, "heat": 6, "titles": ["Quick Hands"]})
 	assert_eq(lines[0], "Razor Lal won the bracket of 8.")
@@ -224,4 +241,30 @@ func test_phone_page_opens_the_night() -> void:
 	assert_eq(opened, [true])
 	assert_eq(SceneScript.size_next, 16)
 	SceneScript.size_next = 8
+	p.free()
+
+
+func test_city_fight_night_books_the_server_and_opens_it_online() -> void:
+	var p := FightClubScreen.new()
+	p.world_id = "kalapur"
+	p.api = FakeFightApi.new()
+	var opened := []
+	var joined := []
+	p.start_scene = func() -> void: opened.append(SceneScript.online_next)
+	p.join_match = func(info: Dictionary) -> String:
+		joined.append(info.token)
+		return ""
+	add_child(p)
+	await get_tree().process_frame
+	assert_eq((p.find_child("Record", true, false) as Label).text, "Rating 1016 · 2 nights · 4 bouts won of 5\nTitles: Iron Jaw")
+	(p.find_child("City", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(opened, [], "the venue is still opening")
+	assert_true((p.find_child("Message", true, false) as Label).text.begins_with("The venue is opening"))
+	await get_tree().create_timer(2.2).timeout
+	assert_eq(joined, ["tok"])
+	assert_eq(opened, [true], "the scene opens online")
+	(p.find_child("Start", true, false) as Button).pressed.emit()
+	assert_eq(opened, [true, false], "practice stays offline")
+	SceneScript.online_next = false
 	p.free()

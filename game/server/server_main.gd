@@ -37,7 +37,7 @@ func _ready() -> void:
 	host.match_seconds = float(args.get("match-seconds", OS.get_environment("MATCH_SECONDS")))
 	host.match_seed = int(args.get("seed", 0))
 	var mode_arg := str(args.get("mode", ""))
-	host.mode = mode_arg if mode_arg in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run", "heist", "police", "siege"] else "last_call"   # tests; the allocator sets it too
+	host.mode = mode_arg if mode_arg in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run", "heist", "police", "siege", "fight_club"] else "last_call"   # tests; the allocator sets it too
 	host.approach = str(args.get("approach", ""))
 	if str(args.get("lineup", "")) != "":   # siege tests (D-1110): a line-up file in place of the city's siege_server
 		var lineup: Variant = JSON.parse_string(FileAccess.get_file_as_string(str(args.lineup)))

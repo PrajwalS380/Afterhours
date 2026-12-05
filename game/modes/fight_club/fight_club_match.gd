@@ -24,9 +24,16 @@ const COLORS := [Color("ff8a3d"), Color("3de0ff"), Color("b06bff"), Color("6bff8
 
 var match_seed := 1
 var with_environment := true
+## Timings (FightClubConfig's by default; CI's online smoke test shortens them).
+var round_s := C.ROUND_S
+var bout_rounds := C.BOUT_ROUNDS
+var walkout_s := C.WALKOUT_S
+var result_s := C.RESULT_S
 var venue: FightClubVenue
 var bracket := FightBracket.new()
 var fighters: Array[PlayerBody] = []
+var bodies: Array[PlayerBody] = []       ## every body: the fighters (seats 0..n−1), then the coach (online seat order)
+var rules: Node = null                   ## no LastCallRules here (ServerMatch's shared tick checks this)
 var people: Array[int] = []              ## fighter indices played by people (no FightBrain)
 var coach: PlayerBody                    ## the venue's sparring partner (not in the bracket)
 var id_of := {}                          ## body → id
@@ -68,7 +75,7 @@ func setup(seed_value: int, n: int, size: int, people_names: Array = [], people_
 		id_of[b] = id
 		body_of[id] = b
 		rating_of[id] = rating
-		record[id] = {"fought": 0, "won": 0, "kos": 0, "landed": 0, "knockdowns": 0, "heat": 0, "fouls": 0}
+		record[id] = {"fought": 0, "won": 0, "kos": 0, "landed": 0, "knockdowns": 0, "heat": 0, "fouls": 0, "won_h": 0, "lost_h": 0}
 		entries.append({"id": id, "rating": rating})
 		if is_person:
 			people.append(i)
@@ -76,6 +83,7 @@ func setup(seed_value: int, n: int, size: int, people_names: Array = [], people_
 			_brain(b, skill_for(rating))
 	coach = _body("Sparring coach", 99, Color("d0d0d0"))
 	_brain(coach, 0.35)
+	bodies.assign(fighters + [coach])
 	bracket.setup(entries, size)
 	for b in fighters:
 		var at := FightClubVenue.spar_spot(fighters.find(b) / 2)
@@ -151,7 +159,7 @@ func _physics_process(dt: float) -> void:
 				_start_round(1)
 		"round":
 			if state_t <= 0.0:
-				if round_no < C.BOUT_ROUNDS:
+				if round_no < bout_rounds:
 					_break()
 				else:
 					_decide()
@@ -188,7 +196,7 @@ func _next_bout() -> void:
 			br.drive = false     # in the corner until the bell
 	_pair_warmup()
 	state = "walkout"
-	state_t = C.WALKOUT_S
+	state_t = walkout_s
 	announced.emit(bout_title() + ": %s vs %s" % [bout_a.display_name, bout_b.display_name], "bout")
 	bout_started.emit(bout_a, bout_b)
 
@@ -197,8 +205,11 @@ func _next_bout() -> void:
 func bout_title() -> String:
 	if bout.is_empty():
 		return ""
-	var r := int(bout.round)
-	var left := bracket.rounds.size() - 1 - r
+	return title_for(bracket.rounds.size(), int(bout.round))
+
+
+static func title_for(n_rounds: int, r: int) -> String:
+	var left := n_rounds - 1 - r
 	match left:
 		0: return UiKit.t("Final")
 		1: return UiKit.t("Semi-final")
@@ -217,7 +228,7 @@ func _to_corner(b: PlayerBody, i: int) -> void:
 func _start_round(n: int) -> void:
 	round_no = n
 	state = "round"
-	state_t = C.ROUND_S
+	state_t = round_s
 	for b in [bout_a, bout_b]:
 		var br: FightBrain = brain_of.get(b)
 		if br:
@@ -261,6 +272,9 @@ func _end_bout(winner: PlayerBody, how: String) -> void:
 		r.heat += C.HEAT_PER_BOUT
 	var wr: Dictionary = record[id_of[winner]]
 	wr.won += 1
+	if _is_person(winner) and _is_person(loser):   # only bouts between two people move a fight rating (no bot farming)
+		wr.won_h += 1
+		record[id_of[loser]].lost_h += 1
 	counts.bouts += 1
 	match how:
 		"ko":
@@ -276,7 +290,7 @@ func _end_bout(winner: PlayerBody, how: String) -> void:
 			announced.emit(UiKit.t("%s wins: the other fighter left") % winner.display_name, "result")
 	bout_ended.emit(winner, loser, how)
 	state = "result"
-	state_t = C.RESULT_S
+	state_t = result_s
 	for b in [winner, loser]:
 		var br: FightBrain = brain_of.get(b)
 		if br:
@@ -450,14 +464,43 @@ func _finish() -> void:
 			titles.append("Iron Jaw" if int(r.knockdowns) == 0 else "Basement Champion")
 		if id == most_landed and best_landed > 0:
 			titles.append("Quick Hands")
-		rows.append({"id": id, "name": (body_of[id] as PlayerBody).display_name, "seed": bracket.seed_of(id), "placing": placing,
+		rows.append({"id": id, "seat": bodies.find(body_of[id]), "name": (body_of[id] as PlayerBody).display_name, "seed": bracket.seed_of(id), "placing": placing,
 			"fought": r.fought, "won": r.won, "kos": r.kos, "purse": paid, "xp": xp, "heat": r.heat, "titles": titles,
-			"removed": removed.get(id, "")})
+			"removed": removed.get(id, ""), "fouls": r.fouls, "won_h": r.won_h, "lost_h": r.lost_h, "person": _is_person(body_of[id])})
 	results = {"size": size, "champion": (body_of[bracket.champion()] as PlayerBody).display_name if bracket.champion() != "" else "",
 		"champion_id": bracket.champion(), "purse": purse, "fighters": rows, "seconds": int(time_s),
 		"bouts": counts.bouts, "kos": counts.kos, "decisions": counts.decisions, "forfeits": counts.forfeits, "fouls": counts.fouls}
 	announced.emit(UiKit.t("%s wins the bracket") % str(results.champion), "result")
 	ended.emit(results)
+
+
+## Everything the HUD shows, by seat (an index into `bodies`), as plain data: the scene reads it offline, and the game
+## server sends it to phones (FightClubClientMatch) so both draw the same night.
+func view() -> Dictionary:
+	var seat_of := func(b: PlayerBody) -> int: return bodies.find(b)
+	var br := []
+	for r in bracket.rounds.size():
+		for bm in bracket.rounds[r]:
+			if bm.how == "bye" or bm.a == "" or bm.b == "":
+				continue
+			br.append([r, seat_of.call(body_of[bm.a]), seat_of.call(body_of[bm.b]), seat_of.call(body_of[bm.winner]) if bm.winner != "" else -1])
+	var out := {}
+	var placing := {}
+	for i in fighters.size():
+		var id: String = id_of[fighters[i]]
+		if removed.has(id):
+			out[i] = removed[id]
+		var pl := bracket.placing(id)
+		if pl > 0:
+			placing[i] = pl
+	var hp := []
+	for b in bodies:
+		hp.append(int(ceil(b.vitals.health)))
+	return {"state": state, "t": snappedf(maxf(state_t, 0.0), 0.1), "round": round_no, "title": bout_title(),
+		"rounds": bracket.rounds.size(), "bout_round": int(bout.get("round", -1)),
+		"a": seat_of.call(bout_a) if bout_a else -1, "b": seat_of.call(bout_b) if bout_b else -1,
+		"pairs": pairs.map(func(p: Array) -> Array: return [seat_of.call(p[0]), seat_of.call(p[1])]),
+		"bracket": br, "out": out, "placing": placing, "hp": hp}
 
 
 func row_for(id: String) -> Dictionary:

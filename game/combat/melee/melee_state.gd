@@ -105,6 +105,16 @@ func tick(cmd: InputCommand, pressed: int, dt: float) -> Dictionary:
 	return out
 
 
+## How the current phase changes movement, without stepping anything (a predicted phone replaying its commands).
+func motion() -> Dictionary:
+	match phase:
+		Phase.KO, Phase.DOWN: return {"speed": 0.0, "push": Vector3.ZERO}
+		Phase.DODGE: return {"speed": 0.0, "push": dodge_dir * float(MeleeConfig.DODGE.speed)}
+		Phase.STAGGER: return {"speed": 0.3, "push": Vector3.ZERO}
+		Phase.WINDUP, Phase.ACTIVE, Phase.RECOVER: return {"speed": _move_speed(), "push": Vector3.ZERO}
+	return {"speed": float(MeleeConfig.BLOCK.move) if blocking else 1.0, "push": Vector3.ZERO}
+
+
 func _move_def() -> Dictionary:
 	if move == "grapple":
 		return MeleeConfig.GRAPPLE
