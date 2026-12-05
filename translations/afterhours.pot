@@ -139,6 +139,10 @@ msgstr ""
 msgid "%d paid to the owner."
 msgstr ""
 
+#: game/ui/social/safehouse_screen.gd
+msgid "%d sighting(s), need 2"
+msgstr ""
+
 #: game/ui/social/prison_screen.gd
 msgid "%d-minute sentence: %d:%02d left. It counts down even while you're away."
 msgstr ""
@@ -291,7 +295,7 @@ msgstr ""
 msgid "%s · %s · bags %d · revives %d · hack %d s · vault defence %d"
 msgstr ""
 
-#: game/ui/social/business_screen.gd
+#: game/ui/social/business_screen.gd game/ui/social/safehouse_screen.gd
 msgid "%s · built"
 msgstr ""
 
@@ -423,6 +427,10 @@ msgstr ""
 msgid "A camera caught you!"
 msgstr ""
 
+#: game/business/raid_match.gd
+msgid "A crew that found your safehouse"
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "A crowd"
 msgstr ""
@@ -449,6 +457,10 @@ msgstr ""
 
 #: game/modes/prison/escape_match.gd
 msgid "A hand on your shoulder. \"Back to your cell.\""
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "A hidden base you share with your partner: armoury, stash, the two-key vault and an escape route. Rivals can find it only by seeing you go in."
 msgstr ""
 
 #: game/modes/siege/siege_rules.gd
@@ -497,6 +509,10 @@ msgstr ""
 
 #: game/modes/prison/prison_day.gd
 msgid "A rumour"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "A safehouse is for partners. Asking someone to be your partner comes to the phone soon; until then the crew leads below still work."
 msgstr ""
 
 #: game/ui/social/business_screen.gd
@@ -1051,12 +1067,20 @@ msgstr ""
 msgid "Build what the blueprint shows, part by part. A finished job takes %d minutes off your time (work can cut at most 30 %% of a sentence) and pays %d tokens."
 msgstr ""
 
+#: game/ui/social/safehouse_screen.gd
+msgid "Built."
+msgstr ""
+
 #: game/ui/social/business_screen.gd
 msgid "Built. You'll see it next time you're there."
 msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Built: %s · Channel: %s · Device: %s · %s"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Burned: they found it. Moving is free."
 msgstr ""
 
 #: game/ui/social/business_screen.gd
@@ -1655,6 +1679,10 @@ msgstr ""
 msgid "Defence hours set."
 msgstr ""
 
+#: game/ui/social/safehouse_screen.gd
+msgid "Defend a %s"
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "Defend the Fort"
 msgstr ""
@@ -2075,7 +2103,7 @@ msgstr ""
 msgid "Fort · Slow"
 msgstr ""
 
-#: game/ui/social/business_screen.gd
+#: game/ui/social/business_screen.gd game/ui/social/safehouse_screen.gd
 msgid "Fortify"
 msgstr ""
 
@@ -3227,8 +3255,24 @@ msgstr ""
 msgid "Morning count in %s"
 msgstr ""
 
+#: game/ui/social/safehouse_screen.gd
+msgid "Move (free)"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Move to"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Move · 2000"
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "Move."
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Moved in."
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
@@ -3403,6 +3447,10 @@ msgstr ""
 msgid "No key yet: take the key contract below"
 msgstr ""
 
+#: game/ui/social/safehouse_screen.gd
+msgid "No leads. Sightings come from seeing people go into a place."
+msgstr ""
+
 #: game/crew/counter_intel.gd
 msgid "No leaks so far."
 msgstr ""
@@ -3475,8 +3523,16 @@ msgstr ""
 msgid "Nobody holds the Fort yet: the defenders are bots."
 msgstr ""
 
+#: game/ui/social/safehouse_screen.gd
+msgid "Nobody home. You tossed the place; they'll have to move."
+msgstr ""
+
 #: game/ui/social/discovery_screen.gd
 msgid "Nobody new to show right now. Check back later."
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Nobody seems to be watching."
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -3815,6 +3871,10 @@ msgstr ""
 msgid "Part ways"
 msgstr ""
 
+#: game/business/raid_match.gd
+msgid "Partner"
+msgstr ""
+
 #: game/ui/social/private_room_screen.gd
 msgid "Partner bot"
 msgstr ""
@@ -3941,6 +4001,10 @@ msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
 msgid "Photographing… %d%%"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Pick a hidden place"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -4087,6 +4151,10 @@ msgstr ""
 msgid "Police with a warrant"
 msgstr ""
 
+#: game/ui/social/safehouse_screen.gd
+msgid "Practice"
+msgstr ""
+
 #: game/ui/social/business_screen.gd
 msgid "Practice a raid here"
 msgstr ""
@@ -4105,6 +4173,10 @@ msgstr ""
 
 #: game/ui/social/police_screen.gd
 msgid "Practice crime scene"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Practice defending it"
 msgstr ""
 
 #: game/ui/social/fight_club_screen.gd
@@ -4289,6 +4361,14 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "Radio is quiet"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Raid it"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Raid: %s"
 msgstr ""
 
 #: game/ui/social/avatar_creator.gd
@@ -4487,6 +4567,10 @@ msgstr ""
 msgid "Run over before bagging: %d"
 msgstr ""
 
+#: game/business/raid_scene.gd
+msgid "SAFEHOUSE RAID"
+msgstr ""
+
 #: game/scenes/hero_docks/hero_docks.gd
 msgid "SAGAR TEA"
 msgstr ""
@@ -4521,6 +4605,10 @@ msgstr ""
 
 #: game/modes/last_run/courier_van.gd
 msgid "SYNDICATE COURIER"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Safehouse"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd game/ui/social/safety_center.gd
@@ -4827,6 +4915,10 @@ msgstr ""
 msgid "Someone got there first."
 msgstr ""
 
+#: game/ui/social/safehouse_screen.gd
+msgid "Someone has seen you go in. %d crew(s) may know where it is."
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "Someone is knocked down. First?"
 msgstr ""
@@ -4841,6 +4933,14 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Someone's covering up the Mehra story. Help me prove it."
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Someone's home: the fight is on. Get there."
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Someone's safehouse: %s"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -4945,6 +5045,10 @@ msgstr ""
 
 #: game/modes/prison/escape_scene.gd
 msgid "Stay out of the guards' sight. At each step's spot, press and hold USE. Your cell hides you."
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Stay where we are"
 msgstr ""
 
 #: game/ui/tutorial_guide.gd
@@ -5559,6 +5663,10 @@ msgstr ""
 msgid "The raid went against you."
 msgstr ""
 
+#: game/business/raid_scene.gd
+msgid "The safehouse is burned. Move it for free."
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "The screws"
 msgstr ""
@@ -5589,6 +5697,10 @@ msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
 msgid "The target is on alert: police will come sooner on the job."
+msgstr ""
+
+#: game/business/raid_match.gd
+msgid "The trap goes off: one of them is stunned."
 msgstr ""
 
 #: game/modes/last_run/last_run_rules.gd
@@ -5665,6 +5777,10 @@ msgstr ""
 
 #: game/business/raid_match.gd
 msgid "They're all down. The raid is over."
+msgstr ""
+
+#: game/business/raid_match.gd
+msgid "They're at the vault door. The place is burned."
 msgstr ""
 
 #: game/business/raid_match.gd
@@ -6491,6 +6607,10 @@ msgstr ""
 msgid "You held the business."
 msgstr ""
 
+#: game/business/raid_scene.gd
+msgid "You held the safehouse together."
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "You learned: %s"
 msgstr ""
@@ -6725,6 +6845,10 @@ msgstr ""
 
 #: game/ui/social/notes_app.gd
 msgid "Your crew knows. Anything you pass on, they chose."
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Your crew's leads"
 msgstr ""
 
 #: game/ui/night_now_card.gd
@@ -6997,6 +7121,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "former member"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "found"
 msgstr ""
 
 #: game/police/police_scene.gd

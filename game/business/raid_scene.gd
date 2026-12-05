@@ -74,7 +74,8 @@ func _build_ui() -> void:
 	top.position.y = 10
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(top)
-	top.add_child(_centered((UiKit.t("POLICE RAID") if game.raid_kind == "police" else UiKit.t("RIVAL ATTACK")) + " · " + UiKit.t("PRACTICE"), 14, UiKit.BAD))
+	var head := UiKit.t("SAFEHOUSE RAID") if game.safehouse() else (UiKit.t("POLICE RAID") if game.raid_kind == "police" else UiKit.t("RIVAL ATTACK"))
+	top.add_child(_centered(head + " · " + UiKit.t("PRACTICE"), 14, UiKit.BAD))
 	clock_label = _centered("", 30, UiKit.TEXT)
 	clock_label.name = "Clock"
 	top.add_child(clock_label)
@@ -130,12 +131,15 @@ func say(text: String, kind := "info") -> void:
 ## The raid in a few lines (also used by tests).
 static func summary_lines(r: Dictionary) -> Array[String]:
 	var out: Array[String] = [UiKit.t("You held the business.") if r.get("result") == "held" else UiKit.t("The raid went against you.")]
+	if r.get("safehouse", false):
+		out[0] = UiKit.t("You held the safehouse together.") if r.get("result") == "held" else UiKit.t("The safehouse is burned. Move it for free.")
 	if r.get("escaped", false):
 		out.append(UiKit.t("You slipped out the back."))
-	if r.get("kind") == "police":
+	if r.get("kind") == "police" and not r.get("safehouse", false):
 		out.append(UiKit.t("The ledgers were in the hidden room: nothing found.") if r.get("evidence_moved", false)
 			else (UiKit.t("The police found the ledgers.") if r.get("result") == "lost" else UiKit.t("The police never reached the back.")))
-	out.append(UiKit.t("Damage to repair: %d%%") % int(r.get("damage", 0)))
+	if not r.get("safehouse", false):
+		out.append(UiKit.t("Damage to repair: %d%%") % int(r.get("damage", 0)))
 	out.append(UiKit.t("A practice raid: nothing is lost."))
 	return out
 

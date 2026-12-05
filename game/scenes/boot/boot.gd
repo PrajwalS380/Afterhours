@@ -1011,6 +1011,7 @@ func open_phone() -> Control:
 			var b := BusinessScreen.new()
 			b.my_name = _username
 			_open_screen(b), false],   # DR-070 (practice shifts offline)
+		["Safehouse", func() -> void: _open_screen(SafehouseScreen.new()), false],   # DR-076 (practice raids offline)
 		["Night Pass", func() -> void: _open_screen(NightPassScreen.new()), true],   # PRG-005
 		["Profile", _open_profile, true],
 		["Store", open_store, true],

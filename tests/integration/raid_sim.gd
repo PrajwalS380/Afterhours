@@ -17,7 +17,7 @@ func _ready() -> void:
 	m.kind = str(args.get("business", "garage"))
 	m.raid_kind = str(args.get("kind", "police"))
 	var f := str(args.get("fortify", "all"))
-	m.fortify = {"shutters": true, "cameras": true, "hidden_room": true, "escape_exit": true, "safe": true} if f == "all" else {}
+	m.fortify = ({"shutters": true, "cameras": true, "trap": true} if m.kind in BusinessVenue.SAFEHOUSES else {"shutters": true, "cameras": true, "hidden_room": true, "escape_exit": true, "safe": true}) if f == "all" else {}
 	add_child(m)
 	m.setup(int(args.get("seed", 3)))
 	m.announced.connect(func(text: String, _k: String) -> void: print("[%5.1f] %s" % [m.t, text]))

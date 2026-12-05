@@ -24,7 +24,16 @@ var _batch: GreyboxBatch
 var props := {}                          ## upgrade id → its Node3D (tests check they exist)
 
 
+const SAFEHOUSES := ["loft", "boat", "basement"]   ## DR-076: the partners' hidden places use the same kit
+
+
+func is_safehouse() -> bool:
+	return kind in SAFEHOUSES
+
+
 func build(lights := true) -> void:
+	if is_safehouse():
+		fortify["escape_exit"] = true   # the escape route always exists (and always works, AC4)
 	palette = Greybox.new(self)
 	_batch = GreyboxBatch.new(self, palette)
 	_batch.occluders = false
@@ -38,11 +47,13 @@ func build(lights := true) -> void:
 		"courier": _courier()
 		"workshop": _workshop()
 		"warehouse": _warehouse()
+		"loft", "boat", "basement": _safehouse()
 	_counter()
 	_fortify()
 	_batch.finish()
 	_ceiling()
-	_sign()
+	if not is_safehouse():
+		_sign()
 	if lights and DisplayServer.get_name() != "headless":
 		_lighting()
 
@@ -88,19 +99,20 @@ func _shell() -> void:
 	var hz := C.D * 0.5
 	_batch.box("ground", Vector3(0, -0.5, 0), Vector3(C.W + 0.6, 1, C.D + 0.6), "tile" if kind != "garage" and kind != "warehouse" and kind != "workshop" else "station")
 	_batch.box("shell", Vector3(0, C.CEIL + 0.2, 0), Vector3(C.W + 0.6, 0.4, C.D + 0.6), "plaster" if kind in ["cafe", "tea_stall", "shop"] else "station")
-	_wall_x(-hz, -hx, hx, [])
+	_wall_x(-hz, -hx, hx, [], "timber" if kind == "boat" else ("wall" if kind == "basement" else "plaster"))
 	var g := _door_gap()
 	# The street front: the door, and a shop window to its right (a low wall and glass above) except the garage.
-	if kind == "garage":
-		_wall_x(hz, -hx, hx, [g], "warehouse")
+	if kind == "garage" or is_safehouse():
+		_wall_x(hz, -hx, hx, [g], "timber" if kind == "boat" else "warehouse")
 	else:
 		_wall_x(hz, -hx, hx, [g, [2.4, 6.0]], "warehouse")
 		_batch.box("shell", Vector3(4.2, 0.45, hz), Vector3(3.6, 0.9, 0.3), "warehouse")
 		var glass := BoxMesh.new()
 		glass.size = Vector3(3.6, 2.0, 0.04)
 		NightKit.mesh(self, glass, NightKit.rain_glass() if DisplayServer.get_name() != "headless" else NightKit.paint(Color(0.5, 0.6, 0.7, 0.3)), Vector3(4.2, 1.9, hz + 0.05))
-	_wall_z(-hx, -hz, hz, [[C.BACK_DOOR.z - 0.6, C.BACK_DOOR.z + 0.6]] if fortify.get("escape_exit", false) else [])
-	_wall_z(hx, -hz, hz, [])
+	var inner := "timber" if kind == "boat" else ("wall" if kind == "basement" else "plaster")
+	_wall_z(-hx, -hz, hz, [[C.BACK_DOOR.z - 0.6, C.BACK_DOOR.z + 0.6]] if fortify.get("escape_exit", false) else [], inner)
+	_wall_z(hx, -hz, hz, [], inner)
 	# A skirting band and a painted dado so the walls read as a real room.
 	for z in [-hz + 0.17, hz - 0.17]:
 		_batch.box("trim", Vector3(0, 0.06, z), Vector3(C.W - 0.4, 0.12, 0.04), "timber", Vector3.ZERO, false)
@@ -110,7 +122,10 @@ func _shell() -> void:
 
 func _street() -> void:
 	var hz := C.D * 0.5
-	_batch.box("street", Vector3(0, -0.5, 10.0), Vector3(40, 1, 7.0), "road")              # the road, z 6.5 … 13.5
+	_batch.box("street", Vector3(0, -0.5, 10.0), Vector3(40, 1, 7.0), "road" if kind != "boat" else "pier")   # the road (a jetty for the boat), z 6.5 … 13.5
+	if kind == "boat":   # the canal under the jetty, on both sides
+		_batch.box("water", Vector3(-C.W * 0.5 - 6.0, -1.2, 0), Vector3(12, 0.2, C.D + 0.6), "water", Vector3.ZERO, false)
+		_batch.box("water", Vector3(C.W * 0.5 + 6.0, -1.2, 0), Vector3(12, 0.2, C.D + 0.6), "water", Vector3.ZERO, false)
 	_batch.box("street", Vector3(0, 0.0, 6.0), Vector3(40, 0.18, 1.0), "station")          # near kerb
 	_batch.box("street", Vector3(0, 0.0, 14.75), Vector3(40, 0.18, 2.5), "station")        # far pavement
 	# Across the street: a row of shuttered fronts (brick above), the delivery corner lit.
@@ -123,10 +138,20 @@ func _street() -> void:
 	_batch.box("street", Vector3(-4.0, 1.05, 14.6), Vector3(1.2, 0.3, 0.7), "crate")
 	_batch.box("street", Vector3(5.0, 1.0, 11.6), Vector3(2.0, 1.9, 3.6), "boat")          # a white van, back doors toward the shop
 	_batch.box("street", Vector3(5.0, 0.35, 11.6), Vector3(2.1, 0.5, 3.7), "car", Vector3.ZERO, false)
-	# Neighbours' walls either side of the shop.
-	_batch.box("street", Vector3(-C.W * 0.5 - 6.0, 4.0, 0), Vector3(12, 8, C.D + 0.6), "warehouse")
-	_batch.box("street", Vector3(C.W * 0.5 + 6.0, 4.0, 0), Vector3(12, 8, C.D + 0.6), "warehouse")
-	_batch.box("shell", Vector3(0, C.CEIL + 2.2, hz - 0.2), Vector3(C.W + 0.6, 3.6, 0.4), "warehouse")   # the floor above
+	# Neighbours' walls either side of the shop (a boat has the canal there instead, and a rail).
+	if kind != "boat":
+		_batch.box("street", Vector3(-C.W * 0.5 - 6.0, 4.0, 0), Vector3(12, 8, C.D + 0.6), "warehouse")
+		_batch.box("street", Vector3(C.W * 0.5 + 6.0, 4.0, 0), Vector3(12, 8, C.D + 0.6), "warehouse")
+	else:
+		for x in [-C.W * 0.5 - 0.4, C.W * 0.5 + 0.4]:
+			_batch.box("street", Vector3(x, 1.0, 0), Vector3(0.1, 2.0, C.D + 0.6), "iron")
+	if kind != "boat":
+		_batch.box("shell", Vector3(0, C.CEIL + 2.2, hz - 0.2), Vector3(C.W + 0.6, 3.6, 0.4), "warehouse")   # the floor above
+	else:   # a houseboat: a low cabin roof with a rail, a white hull band, mooring posts on the jetty
+		_batch.box("shell", Vector3(0, C.CEIL + 0.55, 0), Vector3(C.W + 1.0, 0.3, C.D + 1.0), "timber", Vector3.ZERO, false)
+		_batch.box("shell", Vector3(0, 0.4, hz + 0.2), Vector3(C.W + 0.6, 0.8, 0.1), "boat", Vector3.ZERO, false)
+		for x in [-5.0, 5.0]:
+			_batch.box("street", Vector3(x, 0.5, 7.0), Vector3(0.3, 1.0, 0.3), "timber")
 	if fortify.get("escape_exit", false):   # the alley behind the exit
 		_batch.box("street", Vector3(-C.W * 0.5 - 1.2, -0.5, C.BACK_DOOR.z), Vector3(2.4, 1, 3.0), "floor")
 
@@ -237,10 +262,39 @@ func _warehouse() -> void:
 	_batch.box("pallet", Vector3(4.5, 0.15, 3.6), Vector3(1.2, 0.3, 1.0), "timber")
 
 
+## The partners' safehouse (DR-076): two armoury racks (each partner's own), the shared stash, the two-key vault
+## door, cots, and a planning table. No decorating, nothing to idle at (AC8).
+func _safehouse() -> void:
+	for side in [-1.0, 1.0]:   # armoury racks on the side walls, one each
+		var x: float = 6.55 * side
+		_batch.box("armoury", Vector3(x, 1.3, 2.4), Vector3(0.3, 1.8, 2.0), "timber")
+		for k in 4:
+			_batch.box("guns", Vector3(x - 0.18 * side, 1.25, 1.7 + k * 0.45), Vector3(0.06, 1.1, 0.12), "iron", Vector3(0, 0, 8.0 * side), false)
+	for k in 5:   # the stash: crates and duffels at the back
+		_batch.box("stash", Vector3(-5.6 + (k % 3) * 1.05, 0.4 + (k / 3) * 0.8, -4.3), Vector3(0.95, 0.75, 0.8), "crate", Vector3.ZERO, k < 3)
+	# The two-key vault door in the back wall: steel, two key slots that glow.
+	_batch.box("vault", Vector3(C.RAID_EVIDENCE.x, 1.1, -4.8), Vector3(1.6, 2.2, 0.2), "safe")
+	for dx in [-0.35, 0.35]:
+		var slot := BoxMesh.new()
+		slot.size = Vector3(0.12, 0.2, 0.04)
+		NightKit.mesh(self, slot, NightKit.glow_mat(Color(1.0, 0.7, 0.3), 2.0), Vector3(C.RAID_EVIDENCE.x + dx, 1.2, -4.68))
+	for z in [-1.6, -0.4]:   # two cots
+		_batch.box("cots", Vector3(-5.6, 0.35, z), Vector3(1.9, 0.12, 0.8), "container_green")
+		_batch.box("cots", Vector3(-5.6, 0.18, z), Vector3(1.8, 0.3, 0.7), "iron", Vector3.ZERO, false)
+	_batch.box("map", C.COUNTER + Vector3(0, 1.08, -0.9), Vector3(1.6, 0.02, 0.6), "market_hall", Vector3.ZERO, false)   # a city map on the table
+	if kind == "boat":   # portholes along the hull
+		for x in [-4.0, 0.0]:
+			var port := CylinderMesh.new()
+			port.top_radius = 0.25
+			port.bottom_radius = 0.25
+			port.height = 0.05
+			NightKit.mesh(self, port, NightKit.glow_mat(Color(0.3, 0.45, 0.7), 0.6), Vector3(x, 2.0, -4.83), Vector3(90, 0, 0))
+
+
 ## The counter (or desk) where the day's work is picked: the player stands at COUNTER, facing the back.
 func _counter() -> void:
 	var at := C.COUNTER + Vector3(0, 0, -0.9)
-	var top := "timber" if kind in ["cafe", "shop", "tea_stall"] else "iron"
+	var top := "timber" if kind in ["cafe", "shop", "tea_stall", "loft", "boat", "basement"] else "iron"
 	_batch.box("counter", at + Vector3(0, 0.5, 0), Vector3(2.6, 1.0, 0.7), "stall" if top == "timber" else "iron")
 	_batch.box("counter", at + Vector3(0, 1.03, 0), Vector3(2.8, 0.06, 0.8), top, Vector3.ZERO, false)
 	_batch.box("counter", at + Vector3(0.7, 1.2, 0), Vector3(0.4, 0.28, 0.3), "safe", Vector3.ZERO, false)   # the till
@@ -307,6 +361,14 @@ func _fortify() -> void:
 		var sign := BoxMesh.new()
 		sign.size = Vector3(0.06, 0.22, 0.5)
 		NightKit.mesh(n, sign, NightKit.glow_mat(Color(0.1, 1.0, 0.4), 3.0), C.BACK_DOOR + Vector3(0.2, 2.45, 0))
+	if fortify.get("trap", false):   # a tripwire inside the door, with a warning sign (never a hidden harm)
+		var n := _prop("trap")
+		var wire := BoxMesh.new()
+		wire.size = Vector3((g[1] - g[0]) + 0.4, 0.015, 0.015)
+		NightKit.mesh(n, wire, NightKit.glow_mat(Color(1.0, 0.85, 0.2), 1.5), Vector3((g[0] + g[1]) * 0.5, 0.25, hz - 1.0))
+		var sign := BoxMesh.new()
+		sign.size = Vector3(0.5, 0.35, 0.03)
+		NightKit.mesh(n, sign, NightKit.glow_mat(Color(1.0, 0.8, 0.1), 1.2), Vector3(g[1] + 0.5, 1.6, hz + 0.2))
 	if fortify.get("safe", false):
 		var n := _prop("safe")
 		var at := C.COUNTER + Vector3(2.4, 0, -1.6)
@@ -326,7 +388,7 @@ func _fortify() -> void:
 func _ceiling() -> void:
 	var c := BoxMesh.new()
 	c.size = Vector3(C.W, 0.02, C.D)
-	var warm := kind in ["cafe", "tea_stall", "shop"]
+	var warm := kind in ["cafe", "tea_stall", "shop", "loft", "boat"]
 	NightKit.mesh(self, c, NightKit.paint(Color(0.78, 0.74, 0.66) if warm else Color(0.42, 0.44, 0.46), 0.9), Vector3(0, C.CEIL - 0.01, 0))
 
 
@@ -363,7 +425,7 @@ func _lighting() -> void:
 	weather.auto_lightning = false
 	add_child(weather)
 	# Inside: warm pendants over a cafe, cooler tubes in a garage or warehouse.
-	var warm := kind in ["cafe", "tea_stall", "shop"]
+	var warm := kind in ["cafe", "tea_stall", "shop", "loft", "boat"]
 	var spots := [Vector3(-4.0, 0, -2.0), Vector3(0.5, 0, -2.0), Vector3(4.5, 0, -2.0), Vector3(-4.0, 0, 2.5), Vector3(0.5, 0, 2.5), Vector3(4.5, 0, 2.5)]
 	for i in spots.size():
 		var p: Vector3 = spots[i]

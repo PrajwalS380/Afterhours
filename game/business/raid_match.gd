@@ -72,23 +72,30 @@ func setup(seed_value: int) -> void:
 	player = me
 	if player_is_bot:
 		_brain(me, 0.6, true)
-	for i in range(1, C.RAID_DEF_SPOTS.size()):
-		_brain(_body(UiKit.t("Staff %d") % i, DEF_TEAM, C.RAID_DEF_SPOTS[i], "def"), 0.65, true)
+	# A safehouse (DR-076) has the two partners back to back; a business has the owner and two staff.
+	var defs := 2 if safehouse() else C.RAID_DEF_SPOTS.size()
+	for i in range(1, defs):
+		_brain(_body(UiKit.t("Partner") if safehouse() else UiKit.t("Staff %d") % i, DEF_TEAM, C.RAID_DEF_SPOTS[i], "def"), 0.65, true)
 	var cams := bool(fortify.get("cameras", false))
 	_wait = C.RAID_CAMERA_WARN_S if cams else 0.0
 	var dx := door_x()
-	for i in C.RAID_ATTACKERS:
+	for i in (C.RAID_SAFEHOUSE_ATTACKERS if safehouse() else C.RAID_ATTACKERS):
 		var at := Vector3(dx - 2.0 + i * 1.4, 0, 13.0 if cams else 7.4)
 		var who := (UiKit.t("Officer %d") if raid_kind == "police" else UiKit.t("Rival %d")) % (i + 1)
 		_brain(_body(who, ATT_TEAM, at, "att"), 0.35, false)
-	announced.emit(opening_line(raid_kind, cams), "alarm")
+	announced.emit(opening_line("safehouse" if safehouse() else raid_kind, cams), "alarm")
 
 
 ## The first thing the defenders hear (also used by tests).
 static func opening_line(rk: String, cams: bool) -> String:
-	var who := UiKit.t("Police with a warrant") if rk == "police" else UiKit.t("A rival crew")
+	var who := UiKit.t("Police with a warrant") if rk == "police" else (UiKit.t("A crew that found your safehouse") if rk == "safehouse" else UiKit.t("A rival crew"))
 	return (UiKit.t("%s across the street. The cameras give you %d s.") % [who, int(C.RAID_CAMERA_WARN_S)]) if cams \
 		else (UiKit.t("%s at the door!") % who)
+
+
+## The partners' safehouse (DR-076, D-1128) rather than a business.
+func safehouse() -> bool:
+	return kind in BusinessVenue.SAFEHOUSES
 
 
 func door_x() -> float:
@@ -211,7 +218,7 @@ func bot_objective(b: PlayerBody) -> Dictionary:
 
 
 func goal_pos() -> Vector3:
-	return C.RAID_EVIDENCE if raid_kind == "police" else C.COUNTER
+	return C.RAID_EVIDENCE if raid_kind == "police" or safehouse() else C.COUNTER
 
 
 # ---------------------------------------------------------------- the rules
@@ -232,10 +239,11 @@ func _physics_process(dt: float) -> void:
 			if breach >= breach_need():
 				_breach()
 	_evidence(dt)
+	_trap()
 	var at_goal := attackers.filter(func(a: PlayerBody) -> bool: return breached and _up(a) and BusinessLoop.near(a.global_position, goal_pos(), 1.8)).size()
 	goal_hold = goal_hold + dt if at_goal > 0 else maxf(0.0, goal_hold - dt)
 	if goal_hold >= C.RAID_SECURE_S:
-		announced.emit(UiKit.t("They've secured the back room.") if raid_kind == "police" else UiKit.t("They've cleaned out the till."), "bad")
+		announced.emit(UiKit.t("They've secured the back room.") if raid_kind == "police" else (UiKit.t("They're at the vault door. The place is burned.") if safehouse() else UiKit.t("They've cleaned out the till.")), "bad")
 		_end("lost")
 		return
 	if defenders.filter(func(d: PlayerBody) -> bool: return _up(d)).is_empty():
@@ -268,6 +276,21 @@ func _breach() -> void:
 	announced.emit(UiKit.t("They're through the front!"), "alarm")
 
 
+## The trap with a warning (safehouse upgrade): the first raider through the door is stunned for a moment.
+var trap_sprung := false
+
+
+func _trap() -> void:
+	if trap_sprung or not breached or not fortify.get("trap", false):
+		return
+	for a in attackers:
+		if _up(a) and BusinessVenue.indoors(a.global_position) and a.global_position.z > C.D * 0.5 - 1.6:
+			trap_sprung = true
+			a.stun(C.RAID_TRAP_STUN_S, self)
+			announced.emit(UiKit.t("The trap goes off: one of them is stunned."), "good")
+			return
+
+
 ## A defender holding USE at the evidence box (hidden room only) moves it out of sight.
 func _evidence(dt: float) -> void:
 	if evidence_moved or not fortify.get("hidden_room", false):
@@ -291,7 +314,7 @@ func escape() -> bool:
 		return false
 	escaped = true
 	announced.emit(UiKit.t("Out the back and into the alley."), "info")
-	_end("lost")
+	_end("escaped" if safehouse() else "lost")
 	return true
 
 
@@ -308,6 +331,8 @@ func use_label() -> String:
 
 ## Damage to repair (0–100): less with shutters and when held (also used by tests).
 static func damage_for(res: String, was_breached: bool, shutters: bool) -> int:
+	if res == "escaped":
+		return 0
 	if res == "held":
 		return 20 if was_breached else 5
 	return 35 if shutters else 50
@@ -317,7 +342,7 @@ func _end(res: String) -> void:
 	result = res
 	for b in brain_of:
 		(brain_of[b] as BotBrain).set_physics_process(false)
-	results = {"result": res, "kind": raid_kind, "evidence_moved": evidence_moved, "breached": breached, "escaped": escaped,
+	results = {"result": res, "kind": raid_kind, "safehouse": safehouse(), "evidence_moved": evidence_moved, "breached": breached, "escaped": escaped,
 		"damage": damage_for(res, breached, bool(fortify.get("shutters", false))), "time": t,
 		"attackers_down": attackers.filter(func(a: PlayerBody) -> bool: return not _up(a)).size(),
 		"defenders_down": defenders.filter(func(d: PlayerBody) -> bool: return not _up(d)).size()}

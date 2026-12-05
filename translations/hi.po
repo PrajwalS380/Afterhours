@@ -107,6 +107,9 @@ msgstr ""
 msgid "%d paid to the owner."
 msgstr ""
 
+msgid "%d sighting(s), need 2"
+msgstr ""
+
 msgid "%d-minute sentence: %d:%02d left. It counts down even while you're away."
 msgstr ""
 
@@ -320,6 +323,9 @@ msgstr ""
 msgid "A camera caught you!"
 msgstr ""
 
+msgid "A crew that found your safehouse"
+msgstr ""
+
 msgid "A crowd"
 msgstr ""
 
@@ -339,6 +345,9 @@ msgid "A guard walks you to the infirmary and locks the door."
 msgstr ""
 
 msgid "A hand on your shoulder. \"Back to your cell.\""
+msgstr ""
+
+msgid "A hidden base you share with your partner: armoury, stash, the two-key vault and an escape route. Rivals can find it only by seeing you go in."
 msgstr ""
 
 msgid "A ladder is down."
@@ -375,6 +384,9 @@ msgid "A rival crew"
 msgstr ""
 
 msgid "A rumour"
+msgstr ""
+
+msgid "A safehouse is for partners. Asking someone to be your partner comes to the phone soon; until then the crew leads below still work."
 msgstr ""
 
 msgid "A search with no fight: evidence found, %d dirty money seized."
@@ -791,10 +803,16 @@ msgstr ""
 msgid "Build what the blueprint shows, part by part. A finished job takes %d minutes off your time (work can cut at most 30 %% of a sentence) and pays %d tokens."
 msgstr ""
 
+msgid "Built."
+msgstr ""
+
 msgid "Built. You'll see it next time you're there."
 msgstr ""
 
 msgid "Built: %s · Channel: %s · Device: %s · %s"
+msgstr ""
+
+msgid "Burned: they found it. Moving is free."
 msgstr ""
 
 msgid "Business"
@@ -1242,6 +1260,9 @@ msgid "Defence hours %02d:00 to %02d:00. Raids then can be fought."
 msgstr ""
 
 msgid "Defence hours set."
+msgstr ""
+
+msgid "Defend a %s"
 msgstr ""
 
 msgid "Defend the Fort"
@@ -2423,7 +2444,19 @@ msgstr "और"
 msgid "Morning count in %s"
 msgstr ""
 
+msgid "Move (free)"
+msgstr ""
+
+msgid "Move to"
+msgstr ""
+
+msgid "Move · 2000"
+msgstr ""
+
 msgid "Move."
+msgstr ""
+
+msgid "Moved in."
 msgstr ""
 
 msgid "Moves: %d · you press the bright columns, %s presses the others"
@@ -2555,6 +2588,9 @@ msgstr ""
 msgid "No key yet: take the key contract below"
 msgstr ""
 
+msgid "No leads. Sightings come from seeing people go into a place."
+msgstr ""
+
 msgid "No leaks so far."
 msgstr ""
 
@@ -2609,8 +2645,14 @@ msgstr ""
 msgid "Nobody holds the Fort yet: the defenders are bots."
 msgstr ""
 
+msgid "Nobody home. You tossed the place; they'll have to move."
+msgstr ""
+
 msgid "Nobody new to show right now. Check back later."
 msgstr "अभी दिखाने को कोई नया नहीं। बाद में देखें।"
+
+msgid "Nobody seems to be watching."
+msgstr ""
 
 msgid "Nobody to recruit right now. Play with more people!"
 msgstr ""
@@ -2864,6 +2906,9 @@ msgstr ""
 msgid "Part ways"
 msgstr ""
 
+msgid "Partner"
+msgstr ""
+
 msgid "Partner bot"
 msgstr ""
 
@@ -2958,6 +3003,9 @@ msgid "Photographed for the front page"
 msgstr ""
 
 msgid "Photographing… %d%%"
+msgstr ""
+
+msgid "Pick a hidden place"
 msgstr ""
 
 msgid "Pick one answer in every row first."
@@ -3068,6 +3116,9 @@ msgstr ""
 msgid "Police with a warrant"
 msgstr ""
 
+msgid "Practice"
+msgstr ""
+
 msgid "Practice a raid here"
 msgstr ""
 
@@ -3081,6 +3132,9 @@ msgid "Practice call: answer calls from the dispatch radio to earn patrol XP."
 msgstr ""
 
 msgid "Practice crime scene"
+msgstr ""
+
+msgid "Practice defending it"
 msgstr ""
 
 msgid "Practice night (bots)"
@@ -3219,6 +3273,12 @@ msgid "RIVAL ATTACK"
 msgstr ""
 
 msgid "Radio is quiet"
+msgstr ""
+
+msgid "Raid it"
+msgstr ""
+
+msgid "Raid: %s"
 msgstr ""
 
 msgid "Randomize"
@@ -3368,6 +3428,9 @@ msgstr ""
 msgid "Run over before bagging: %d"
 msgstr ""
 
+msgid "SAFEHOUSE RAID"
+msgstr ""
+
 msgid "SAGAR TEA"
 msgstr ""
 
@@ -3393,6 +3456,9 @@ msgid "STOPPED"
 msgstr ""
 
 msgid "SYNDICATE COURIER"
+msgstr ""
+
+msgid "Safehouse"
 msgstr ""
 
 msgid "Safety center"
@@ -3623,6 +3689,9 @@ msgstr ""
 msgid "Someone got there first."
 msgstr ""
 
+msgid "Someone has seen you go in. %d crew(s) may know where it is."
+msgstr ""
+
 msgid "Someone is knocked down. First?"
 msgstr ""
 
@@ -3633,6 +3702,12 @@ msgid "Someone may have noticed: you left a trace."
 msgstr ""
 
 msgid "Someone's covering up the Mehra story. Help me prove it."
+msgstr ""
+
+msgid "Someone's home: the fight is on. Get there."
+msgstr ""
+
+msgid "Someone's safehouse: %s"
 msgstr ""
 
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."
@@ -3711,6 +3786,9 @@ msgid "Stay here"
 msgstr "यहीं रहें"
 
 msgid "Stay out of the guards' sight. At each step's spot, press and hold USE. Your cell hides you."
+msgstr ""
+
+msgid "Stay where we are"
 msgstr ""
 
 msgid "Step %d of %d"
@@ -4172,6 +4250,9 @@ msgstr ""
 msgid "The raid went against you."
 msgstr ""
 
+msgid "The safehouse is burned. Move it for free."
+msgstr ""
+
 msgid "The screws"
 msgstr ""
 
@@ -4194,6 +4275,9 @@ msgid "The suspect got away."
 msgstr ""
 
 msgid "The target is on alert: police will come sooner on the job."
+msgstr ""
+
+msgid "The trap goes off: one of them is stunned."
 msgstr ""
 
 msgid "The van got away."
@@ -4251,6 +4335,9 @@ msgid "They'll see a fake plan. Watch what happens."
 msgstr ""
 
 msgid "They're all down. The raid is over."
+msgstr ""
+
+msgid "They're at the vault door. The place is burned."
 msgstr ""
 
 msgid "They're crossing the street."
@@ -4871,6 +4958,9 @@ msgstr "आपने अभी तक अपनी सेल्फ़ी वे�
 msgid "You held the business."
 msgstr ""
 
+msgid "You held the safehouse together."
+msgstr ""
+
 msgid "You learned: %s"
 msgstr ""
 
@@ -5046,6 +5136,9 @@ msgid "Your crew knows you're out."
 msgstr ""
 
 msgid "Your crew knows. Anything you pass on, they chose."
+msgstr ""
+
+msgid "Your crew's leads"
 msgstr ""
 
 msgid "Your crew's plan: %s"
@@ -5250,6 +5343,9 @@ msgid "flickering power"
 msgstr ""
 
 msgid "former member"
+msgstr ""
+
+msgid "found"
 msgstr ""
 
 msgid "hands up"

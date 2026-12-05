@@ -16,7 +16,9 @@ const LOOP_NAMES := {"repair": "Repair job", "tune": "Tune-up", "supply": "Suppl
 	"tailor": "Tailoring", "restock": "Restock run", "escort": "Escort run", "stocktake": "Stocktake", "guard": "Guard round"}
 const KIND_NAMES := {"garage": "Garage", "tea_stall": "Tea stall", "cafe": "Cafe", "shop": "Clothing shop", "courier": "Couriers",
 	"workshop": "Workshop", "warehouse": "Warehouse"}
-const UPGRADE_NAMES := {"shutters": "Steel shutters", "cameras": "Cameras", "hidden_room": "Hidden room", "escape_exit": "Escape exit", "safe": "Safe"}
+const UPGRADE_NAMES := {"shutters": "Steel shutters", "cameras": "Cameras", "hidden_room": "Hidden room", "escape_exit": "Escape exit", "safe": "Safe",
+	"trap": "A trap with a warning"}
+const SAFEHOUSE_NAMES := {"loft": "Loft", "boat": "Houseboat", "basement": "Basement"}
 
 ## Practice businesses (offline: everything works, nothing is paid).
 const PRACTICE := {"garage": "Crane Lane Garage (practice)", "cafe": "Clocktower Cafe (practice)", "shop": "Indigo Cloth House (practice)",
@@ -79,3 +81,5 @@ const RAID_EVIDENCE := Vector3(5.6, 0, -3.3)   ## the box of ledgers in the back
 const RAID_EXIT := Vector3(-6.3, 0, 2.6)       ## inside the escape exit
 ## Where the owner and two staff take cover: behind the counter, by the back room, mid-floor.
 const RAID_DEF_SPOTS := [Vector3(2.4, 0, -1.4), Vector3(4.6, 0, -2.6), Vector3(0.0, 0, -2.6)]
+const RAID_TRAP_STUN_S := 4.0          ## the safehouse trap (DR-076)
+const RAID_SAFEHOUSE_ATTACKERS := 3   ## a crew of three against the two partners
