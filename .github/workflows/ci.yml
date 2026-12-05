@@ -198,6 +198,14 @@ jobs:
           tools/ci/check_log.sh fight-club.log
           grep -q "FIGHT CLUB SIM PASS" fight-club.log
 
+      - name: Business raid — bot police raid a fortified garage, a bot rival crew attacks it (DR-070, D-1126)
+        run: |
+          for kind in police rival; do
+            godot --headless --fixed-fps 30 --path . res://tests/integration/raid_sim.tscn -- --seed 3 --kind $kind --business garage --fortify all 2>&1 | tee raid-$kind.log
+            tools/ci/check_log.sh raid-$kind.log
+            grep -q "^RAID fortified $kind on a garage: \(held\|lost\)" raid-$kind.log
+          done
+
       - name: Police call — bot officers answer a robbery, taser, cuff and book the suspect (DR-058, D-1094)
         run: |
           for run in "11" "7 --armed"; do

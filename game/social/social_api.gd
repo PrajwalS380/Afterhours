@@ -629,6 +629,21 @@ func business_defence(world_id: String, property_id: String, from_h: int, to_h: 
 	return await _rpc("business_defence", {"world_id": world_id, "property_id": property_id, "from_h": from_h, "to_h": to_h})
 
 
+## Calls a raid (police with the police life) or an attack (a rival crew) on a business (D-1126):
+## {raid_id, fight: true} in the owner's defence hours, else {fight: false, search: {evidence, seized}}.
+func business_raid_call(world_id: String, property_id: String, kind: String) -> Dictionary:
+	return await _rpc("business_raid_call", {"world_id": world_id, "property_id": property_id, "kind": kind})
+
+
+## The owner's raid history: {raids: [{kind, at, status, evidence, damage, taken}], repair_due, in_hours}.
+func business_raids(world_id: String, property_id: String) -> Dictionary:
+	return await _rpc("business_raids", {"world_id": world_id, "property_id": property_id})
+
+
+func business_repair(world_id: String, property_id: String) -> Dictionary:
+	return await _rpc("business_repair", {"world_id": world_id, "property_id": property_id})
+
+
 ## Goes down to the World's fight night (DR-019 part 3): {match: {...}} or {queued: true, message}.
 func fight_night_play(world_id: String) -> Dictionary:
 	return await _rpc("fight_night_play", {"world_id": world_id})

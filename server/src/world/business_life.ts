@@ -66,6 +66,7 @@ function rpcBusinessLife(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
     fortify: b.fortify || {},
     upgrades: Object.keys(BIZ_UPGRADES).map(function (u) { return { id: u, price: BIZ_UPGRADES[u].price, effect: BIZ_UPGRADES[u].effect }; }),
     defence: b.defence || null,
+    repair_due: Number(b.repairDue || 0),
   });
 }
 
@@ -80,6 +81,9 @@ function rpcBusinessLoopStart(ctx: nkruntime.Context, logger: nkruntime.Logger, 
   }
   if (b.closed === true) {
     throw socError("The business is closed.", 9);
+  }
+  if (Number(b.repairDue || 0) > 0) {
+    throw socError("Fix the raid damage first (Business page).", 9);   // D-1126
   }
   const now = socNow();
   if (bizLoopsLeft(b, p.kind, socDay(now))[loop] <= 0) {

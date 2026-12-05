@@ -68,6 +68,9 @@ msgstr ""
 msgid "%d defenders · crews of %s · everyone else is a bot"
 msgstr ""
 
+msgid "%d dirty money taken"
+msgstr ""
+
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
 
@@ -116,8 +119,14 @@ msgstr ""
 msgid "%s (%d members): “%s”"
 msgstr ""
 
+msgid "%s across the street. The cameras give you %d s."
+msgstr ""
+
 msgid "%s asked to swap numbers."
 msgstr "%s नंबर बदलना चाहते हैं।"
+
+msgid "%s at the door!"
+msgstr ""
 
 msgid "%s attack you"
 msgstr ""
@@ -317,6 +326,9 @@ msgstr ""
 msgid "A foothold on the walls!"
 msgstr ""
 
+msgid "A fortified garage, every upgrade built. Hold for 2 minutes."
+msgstr ""
+
 msgid "A guard pats you down and waves you on."
 msgstr ""
 
@@ -350,13 +362,25 @@ msgstr ""
 msgid "A player without a partner always gets a partner bot. No rank change; half XP (up to 600 a day)."
 msgstr ""
 
+msgid "A practice raid: nothing is lost."
+msgstr ""
+
 msgid "A practice shift: every job works, nothing is paid."
 msgstr ""
 
 msgid "A practice stay: nothing is saved."
 msgstr ""
 
+msgid "A rival crew"
+msgstr ""
+
 msgid "A rumour"
+msgstr ""
+
+msgid "A search with no fight: evidence found, %d dirty money seized."
+msgstr ""
+
+msgid "A search with no fight: nothing found."
 msgstr ""
 
 msgid "A second lock on the vault door. It will take longer to crack."
@@ -1175,6 +1199,9 @@ msgstr "गिर गए — %d s में खेल खत्म%s"
 msgid "Daily coins"
 msgstr "रोज़ के कॉइन"
 
+msgid "Damage to repair: %d%%"
+msgstr ""
+
 msgid "Data used this session: %s"
 msgstr ""
 
@@ -1401,6 +1428,9 @@ msgid "Every venue is busy right now. Try again in a minute."
 msgstr ""
 
 msgid "Everyone in the venue is in the bracket, seeded by rating. There are no seats: between bouts you spar in the warm-up ropes."
+msgstr ""
+
+msgid "Everyone inside is down."
 msgstr ""
 
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
@@ -1685,6 +1715,9 @@ msgstr ""
 msgid "HACK"
 msgstr ""
 
+msgid "HIDE"
+msgstr ""
+
 msgid "HINT"
 msgstr ""
 
@@ -1762,6 +1795,9 @@ msgstr ""
 
 msgid "History"
 msgstr "इतिहास"
+
+msgid "Hold %s"
+msgstr ""
 
 msgid "Hold REVIVE to help %s"
 msgstr "%s की मदद के लिए REVIVE दबाकर रखें"
@@ -1896,6 +1932,9 @@ msgid "It worked"
 msgstr ""
 
 msgid "It's on the ground. Pick it up."
+msgstr ""
+
+msgid "It's their defence hours: the fight is on. Get there."
 msgstr ""
 
 msgid "Items have caps, so money alone can't win a siege. Kills near a spawn and kills of bots score nothing."
@@ -2651,6 +2690,9 @@ msgstr ""
 msgid "Off duty."
 msgstr ""
 
+msgid "Officer %d"
+msgstr ""
+
 msgid "Officer attacked"
 msgstr ""
 
@@ -2747,6 +2789,9 @@ msgstr ""
 msgid "Ordered: %d · crew bank: %d"
 msgstr ""
 
+msgid "Other businesses"
+msgstr ""
+
 msgid "Our reply: "
 msgstr "हमारा जवाब: "
 
@@ -2760,6 +2805,9 @@ msgid "Out of time."
 msgstr ""
 
 msgid "Out of time. The customer gave up."
+msgstr ""
+
+msgid "Out the back and into the alley."
 msgstr ""
 
 msgid "Out the back. The docks."
@@ -2793,6 +2841,9 @@ msgid "PLAY"
 msgstr "खेलें"
 
 msgid "POLICE ARE HERE"
+msgstr ""
+
+msgid "POLICE RAID"
 msgstr ""
 
 msgid "PRACTICE"
@@ -2993,6 +3044,9 @@ msgstr ""
 msgid "Police aren't looking for you. Keep it that way."
 msgstr ""
 
+msgid "Police can raid with a warrant; a rival crew can attack. Fights happen only in the owner's defence hours; outside them the police search with no fight."
+msgstr ""
+
 msgid "Police have you at %d stars. Keep your head down."
 msgstr ""
 
@@ -3006,6 +3060,15 @@ msgid "Police on scene"
 msgstr ""
 
 msgid "Police path: patrols, evidence, arrests."
+msgstr ""
+
+msgid "Police raid"
+msgstr ""
+
+msgid "Police with a warrant"
+msgstr ""
+
+msgid "Practice a raid here"
 msgstr ""
 
 msgid "Practice call (pass the academy first)"
@@ -3024,6 +3087,9 @@ msgid "Practice night (bots)"
 msgstr ""
 
 msgid "Practice night: nothing is paid or saved. Fight nights on the city server pay out and raise your Heat."
+msgstr ""
+
+msgid "Practice raid"
 msgstr ""
 
 msgid "Practice run: nothing is paid. Real heists are played on the city server with your crew."
@@ -3149,6 +3215,9 @@ msgstr ""
 msgid "READ"
 msgstr ""
 
+msgid "RIVAL ATTACK"
+msgstr ""
+
 msgid "Radio is quiet"
 msgstr ""
 
@@ -3215,6 +3284,12 @@ msgstr ""
 msgid "Removes your profile, connections and chats for good. Type DELETE to confirm."
 msgstr "आपकी प्रोफ़ाइल, कनेक्शन और चैट हमेशा के लिए हट जाएँगी। पक्का करने के लिए DELETE लिखें।"
 
+msgid "Repair the raid damage · %d"
+msgstr ""
+
+msgid "Repaired. Back to work."
+msgstr ""
+
 msgid "Replay intro"
 msgstr ""
 
@@ -3244,6 +3319,12 @@ msgstr "रिवील · "
 
 msgid "Reviving %s… %d%%"
 msgstr "%s को उठा रहे हैं… %d%%"
+
+msgid "Rival %d"
+msgstr ""
+
+msgid "Rival attack"
+msgstr ""
 
 msgid "Robbery"
 msgstr ""
@@ -3303,6 +3384,9 @@ msgid "SERVE"
 msgstr ""
 
 msgid "SIGNAL"
+msgstr ""
+
+msgid "SLIP OUT"
 msgstr ""
 
 msgid "STOPPED"
@@ -3570,6 +3654,9 @@ msgid "Spotted! Catch the courier."
 msgstr ""
 
 msgid "Spray it"
+msgstr ""
+
+msgid "Staff %d"
 msgstr ""
 
 msgid "Staff card: %s"
@@ -3956,6 +4043,9 @@ msgstr ""
 msgid "The foreman takes the job back: too slow."
 msgstr ""
 
+msgid "The front holds: %d%%"
+msgstr ""
+
 msgid "The gate"
 msgstr ""
 
@@ -4005,6 +4095,12 @@ msgid "The job went wrong."
 msgstr ""
 
 msgid "The key"
+msgstr ""
+
+msgid "The ledgers are in the hidden room."
+msgstr ""
+
+msgid "The ledgers were in the hidden room: nothing found."
 msgstr ""
 
 msgid "The librarian wants you to read it properly. Take your time."
@@ -4058,6 +4154,12 @@ msgstr ""
 msgid "The pins"
 msgstr ""
 
+msgid "The police found the ledgers."
+msgstr ""
+
+msgid "The police never reached the back."
+msgstr ""
+
 msgid "The power dies. The whole district goes dark."
 msgstr ""
 
@@ -4065,6 +4167,9 @@ msgid "The power is flickering: cameras drop out for longer."
 msgstr ""
 
 msgid "The prison is on high alert after a breakout: %d min until anyone can try."
+msgstr ""
+
+msgid "The raid went against you."
 msgstr ""
 
 msgid "The screws"
@@ -4136,13 +4241,34 @@ msgstr ""
 msgid "They know your face. Change it."
 msgstr ""
 
+msgid "They pull back. You held."
+msgstr ""
+
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
 msgstr "वे आपको ढूँढ, मैसेज, कॉल या रिक्वेस्ट नहीं भेज पाएँगे। उन्हें बताया नहीं जाता।"
 
 msgid "They'll see a fake plan. Watch what happens."
 msgstr ""
 
+msgid "They're all down. The raid is over."
+msgstr ""
+
+msgid "They're crossing the street."
+msgstr ""
+
 msgid "They're forcing a door!"
+msgstr ""
+
+msgid "They're inside"
+msgstr ""
+
+msgid "They're through the front!"
+msgstr ""
+
+msgid "They've cleaned out the till."
+msgstr ""
+
+msgid "They've secured the back room."
 msgstr ""
 
 msgid "This Night Market is full. Finding you another…"
@@ -4742,6 +4868,9 @@ msgstr ""
 msgid "You haven't verified your selfie yet. Verifying helps them trust that you're real."
 msgstr "आपने अभी तक अपनी सेल्फ़ी वेरिफ़ाई नहीं की है। वेरिफ़ाई करने से उन्हें भरोसा होता है कि आप असली हैं।"
 
+msgid "You held the business."
+msgstr ""
+
 msgid "You learned: %s"
 msgstr ""
 
@@ -4783,6 +4912,9 @@ msgstr ""
 
 msgid "You share Level %d: %s"
 msgstr "आप लेवल %d शेयर करते हैं: %s"
+
+msgid "You slipped out the back."
+msgstr ""
 
 msgid "You vouched: %s"
 msgstr "आपने वाउच किया: %s"
@@ -5111,6 +5243,9 @@ msgstr ""
 msgid "east"
 msgstr ""
 
+msgid "evidence found"
+msgstr ""
+
 msgid "flickering power"
 msgstr ""
 
@@ -5124,6 +5259,9 @@ msgid "heavy rain, so the roads will be slick"
 msgstr ""
 
 msgid "heavy, humid air"
+msgstr ""
+
+msgid "held"
 msgstr ""
 
 msgid "here"
@@ -5142,6 +5280,15 @@ msgid "it worked"
 msgstr ""
 
 msgid "just now"
+msgstr ""
+
+msgid "ledgers hidden"
+msgstr ""
+
+msgid "ledgers in the open: HIDE at the box"
+msgstr ""
+
+msgid "lost"
 msgstr ""
 
 msgid "next laundry truck in %d s"
@@ -5174,6 +5321,9 @@ msgstr ""
 msgid "nothing"
 msgstr ""
 
+msgid "on its way"
+msgstr ""
+
 msgid "open"
 msgstr ""
 
@@ -5196,6 +5346,9 @@ msgid "resets in %d h"
 msgstr ""
 
 msgid "running"
+msgstr ""
+
+msgid "searched, no fight"
 msgstr ""
 
 msgid "somewhere in the city"
@@ -5250,6 +5403,12 @@ msgid "the war target"
 msgstr ""
 
 msgid "the yard fence"
+msgstr ""
+
+msgid "they're at the back room"
+msgstr ""
+
+msgid "they're at the till"
 msgstr ""
 
 msgid "this panel needs hacker rank %d"

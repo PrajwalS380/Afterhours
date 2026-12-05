@@ -66,3 +66,16 @@ const MATCH_CUSTOMERS := 3
 ## Round: visit the checkpoints in order and hold USE at each.
 const ROUND := [Vector3(-5.5, 0, -3.8), Vector3(5.5, 0, -3.8), Vector3(5.5, 0, 3.5), Vector3(-5.5, 0, 3.5)]
 const ROUND_HOLD := 1.0
+
+# ---------------------------------------------------------------- raids (DR-070 part 3, D-1126)
+const RAID_HOLD_S := 120.0             ## the defenders hold this long and the attackers pull back
+const RAID_BREACH_S := 8.0             ## standing at the front to break the door
+const RAID_BREACH_SHUTTERS_S := 25.0   ## …or the steel shutters
+const RAID_CAMERA_WARN_S := 10.0       ## cameras: attackers seen gathering across the street
+const RAID_SECURE_S := 6.0             ## attackers holding their goal this long win
+const RAID_EVIDENCE_HOLD_S := 5.0      ## hold USE at the box to move it into the hidden room
+const RAID_ATTACKERS := 4
+const RAID_EVIDENCE := Vector3(5.6, 0, -3.3)   ## the box of ledgers in the back
+const RAID_EXIT := Vector3(-6.3, 0, 2.6)       ## inside the escape exit
+## Where the owner and two staff take cover: behind the counter, by the back room, mid-floor.
+const RAID_DEF_SPOTS := [Vector3(2.4, 0, -1.4), Vector3(4.6, 0, -2.6), Vector3(0.0, 0, -2.6)]

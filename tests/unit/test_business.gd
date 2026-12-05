@@ -31,6 +31,14 @@ class FakeCity:
 	func business_fortify(_w: String, id: String, up: String) -> Dictionary:
 		calls.append("fortify %s %s" % [id, up])
 		return {"ok": true, "data": {}}
+	func business_raids(_w: String, _id: String) -> Dictionary:
+		return {"ok": true, "data": {"raids": [{"kind": "police", "status": "lost", "evidence": true, "taken": 500}], "repair_due": 750}}
+	func business_raid_call(_w: String, id: String, kind: String) -> Dictionary:
+		calls.append("raid %s %s" % [id, kind])
+		return {"ok": true, "data": {"fight": false, "search": {"evidence": true, "seized": 300}}}
+	func business_repair(_w: String, id: String) -> Dictionary:
+		calls.append("repair " + id)
+		return {"ok": true, "data": {"paid": 750}}
 	func business_defence(_w: String, id: String, f: int, t: int) -> Dictionary:
 		calls.append("defence %s %d %d" % [id, f, t])
 		return {"ok": true, "data": {}}

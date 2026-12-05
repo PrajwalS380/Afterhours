@@ -473,6 +473,10 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("business_loop_finish", rpcBusinessLoopFinish);
   initializer.registerRpc("business_fortify", rpcBusinessFortify);
   initializer.registerRpc("business_defence", rpcBusinessDefence);
+  initializer.registerRpc("business_raid_call", rpcBusinessRaidCall);
+  initializer.registerRpc("business_raids", rpcBusinessRaids);
+  initializer.registerRpc("business_raid_report", rpcBusinessRaidReport);
+  initializer.registerRpc("business_repair", rpcBusinessRepair);
   initializer.registerRpc("siege_result", rpcSiegeResult);           // servers only
   initializer.registerRpc("fort_job_report", rpcFortJobReport);      // servers only
   initializer.registerRpc("heist_targets", rpcHeistTargets);

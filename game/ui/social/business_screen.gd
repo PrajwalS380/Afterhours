@@ -13,7 +13,12 @@ const C := preload("res://game/business/business_config.gd")
 var api = SocialApi.new()
 var world_id := ""
 var my_name := ""                        ## my username (owners are listed by name)
-var owned: Array = []                    ## [{property: {id, name, kind, district}, life: business_life's answer}]
+var owned: Array = []                    ## [{property: {id, name, kind, district}, life: business_life's answer, raids: business_raids'}]
+var others: Array = []                   ## businesses other people own (police can raid, rival crews attack)
+const RaidScene := preload("res://game/business/raid_scene.gd")
+## Opens a practice raid; tests replace it.
+var start_raid := func() -> void:
+	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred("res://game/business/raid.tscn")
 ## Opens the business scene; tests replace it.
 var start_scene := func() -> void:
 	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred("res://game/business/business.tscn")
@@ -54,6 +59,7 @@ func reload() -> void:
 	if not is_inside_tree():
 		return
 	owned = []
+	others = []
 	if r.ok and r.data is Dictionary:
 		for p in r.data.get("properties", []):
 			if my_name != "" and str(p.get("owner", "")) == my_name:
@@ -61,7 +67,12 @@ func reload() -> void:
 				if not is_inside_tree():
 					return
 				if life.ok and life.data is Dictionary:
-					owned.append({"property": p, "life": life.data})
+					var raids: Dictionary = await api.business_raids(world_id, str(p.id))
+					if not is_inside_tree():
+						return
+					owned.append({"property": p, "life": life.data, "raids": raids.data if raids.ok and raids.data is Dictionary else {}})
+			elif str(p.get("owner", "")) != "":
+				others.append(p)
 		UiKit.set_message(_message, "")
 	else:
 		UiKit.set_message(_message, str(r.get("error", UiKit.t("No signal."))), UiKit.BAD)
@@ -76,6 +87,11 @@ func _render() -> void:
 		_list.add_child(_card(o))
 	if owned.is_empty() and world_id != "":
 		_list.add_child(UiKit.label(UiKit.t("You don't own a business in this World yet. Buy one on the Contracts page, or practise a shift below."), 17, UiKit.TEXT))
+	if not others.is_empty():
+		_list.add_child(UiKit.section(UiKit.t("Other businesses")))
+		_list.add_child(_wrap(UiKit.label(UiKit.t("Police can raid with a warrant; a rival crew can attack. Fights happen only in the owner's defence hours; outside them the police search with no fight."), 16, UiKit.MUTED)))
+		for p in others:
+			_list.add_child(_other_row(p))
 	_list.add_child(UiKit.section(UiKit.t("Practice shift")))
 	_list.add_child(UiKit.label(UiKit.t("Every job works, nothing is paid."), 16, UiKit.MUTED))
 	var row := HFlowContainer.new()
@@ -88,6 +104,17 @@ func _render() -> void:
 		b.name = "Practice_" + kind
 		b.custom_minimum_size = Vector2(200, 64)
 		row.add_child(b)
+	_list.add_child(UiKit.section(UiKit.t("Practice raid")))
+	_list.add_child(UiKit.label(UiKit.t("A fortified garage, every upgrade built. Hold for 2 minutes."), 16, UiKit.MUTED))
+	var raids := HFlowContainer.new()
+	raids.add_theme_constant_override("h_separation", 8)
+	_list.add_child(raids)
+	for rk in [["police", "Police raid"], ["rival", "Rival attack"]]:
+		var k: String = rk[0]
+		var b := UiKit.button(UiKit.t(rk[1]), 19, func() -> void: practice_raid("garage", k, ALL_UPGRADES, ""))
+		b.name = "PracticeRaid_" + k
+		b.custom_minimum_size = Vector2(200, 64)
+		raids.add_child(b)
 
 
 ## One upgrade on the card (also used by tests).
@@ -120,6 +147,14 @@ func _card(o: Dictionary) -> Control:
 	go.name = "Work_" + id
 	go.custom_minimum_size = Vector2(0, 64)
 	col.add_child(go)
+	var raids: Dictionary = o.get("raids", {})
+	var due := int(life.get("repair_due", raids.get("repair_due", 0)))
+	if due > 0:
+		var fix := UiKit.button(UiKit.t("Repair the raid damage · %d") % due, 19, func() -> void: await repair(id))
+		fix.name = "Repair_" + id
+		col.add_child(fix)
+	for rd in (raids.get("raids", []) as Array).slice(0, 3):
+		col.add_child(_wrap(UiKit.label("· " + raid_line(rd), 16, UiKit.MUTED)))
 	if life.get("owner", false):
 		col.add_child(UiKit.section(UiKit.t("Fortify")))
 		var fort: Dictionary = life.get("fortify", {}) if life.get("fortify") is Dictionary else {}
@@ -148,7 +183,82 @@ func _card(o: Dictionary) -> Control:
 			var b := UiKit.button("%02d–%02d" % [from_h, to_h], 18, func() -> void: await set_defence(id, from_h, to_h))
 			b.name = "Hours_%s_%d" % [id, from_h]
 			row.add_child(b)
+		var drill := UiKit.button(UiKit.t("Practice a raid here"), 18, func() -> void:
+			practice_raid(str(life.get("kind", "garage")), "police", fort, str(p.get("name", ""))))
+		drill.name = "Drill_" + id
+		col.add_child(drill)
 	return card
+
+
+const ALL_UPGRADES := {"shutters": true, "cameras": true, "hidden_room": true, "escape_exit": true, "safe": true}
+
+
+func _wrap(l: Label) -> Label:
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+## A past raid in words (also used by tests).
+static func raid_line(r: Dictionary) -> String:
+	var who := UiKit.t("Police raid") if str(r.get("kind", "")) == "police" else UiKit.t("Rival attack")
+	var what := ""
+	match str(r.get("status", "")):
+		"held": what = UiKit.t("held")
+		"lost": what = UiKit.t("lost")
+		"searched": what = UiKit.t("searched, no fight")
+		"fight": what = UiKit.t("on its way")
+	var line := "%s · %s" % [who, what]
+	if r.get("evidence", false):
+		line += " · " + UiKit.t("evidence found")
+	if int(r.get("taken", 0)) > 0:
+		line += " · " + UiKit.t("%d dirty money taken") % int(r.taken)
+	return line
+
+
+func _other_row(p: Dictionary) -> Control:
+	var id := str(p.get("id", ""))
+	var col := VBoxContainer.new()
+	col.name = "Other_" + id
+	col.add_child(UiKit.label("%s · %s" % [str(p.get("name", "")), str(p.get("owner", ""))], 18, UiKit.TEXT))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	col.add_child(row)
+	for rk in [["police", "Raid (police)"], ["rival", "Attack (crew)"]]:
+		var k: String = rk[0]
+		var b := UiKit.button(UiKit.t(rk[1]), 17, func() -> void: await call_raid(id, k))
+		b.name = "Raid_%s_%s" % [id, k]
+		row.add_child(b)
+	return col
+
+
+## What calling a raid did (also used by tests).
+static func call_line(d: Dictionary) -> String:
+	if d.get("fight", false):
+		return UiKit.t("It's their defence hours: the fight is on. Get there.")
+	var s: Dictionary = d.get("search", {}) if d.get("search") is Dictionary else {}
+	if s.get("evidence", false):
+		return UiKit.t("A search with no fight: evidence found, %d dirty money seized.") % int(s.get("seized", 0))
+	return UiKit.t("A search with no fight: nothing found.")
+
+
+func call_raid(id: String, kind: String) -> void:
+	var r: Dictionary = await api.business_raid_call(world_id, id, kind)
+	if not is_inside_tree():
+		return
+	UiKit.set_message(_message, call_line(r.data) if r.ok and r.data is Dictionary else str(r.get("error", "")), UiKit.OK if r.ok else UiKit.BAD)
+
+
+func repair(id: String) -> void:
+	var r: Dictionary = await api.business_repair(world_id, id)
+	await _result(r, UiKit.t("Repaired. Back to work."))
+
+
+func practice_raid(kind: String, raid_kind: String, fort: Dictionary, title: String) -> void:
+	RaidScene.kind_next = kind
+	RaidScene.raid_next = raid_kind
+	RaidScene.fortify_next = fort.duplicate()
+	RaidScene.title_next = title
+	start_raid.call()
 
 
 func practice(kind: String) -> void:
