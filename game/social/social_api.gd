@@ -644,6 +644,32 @@ func business_repair(world_id: String, property_id: String) -> Dictionary:
 	return await _rpc("business_repair", {"world_id": world_id, "property_id": property_id})
 
 
+## The partners' safehouse (DR-076, D-1127): the hidden places, ours, picking and fortifying it.
+func safehouse_spots(world_id: String) -> Dictionary:
+	return await _rpc("safehouse_spots", {"world_id": world_id})
+
+
+func safehouse_get(world_id: String) -> Dictionary:
+	return await _rpc("safehouse_get", {"world_id": world_id})
+
+
+func safehouse_pick(world_id: String, spot: String) -> Dictionary:
+	return await _rpc("safehouse_pick", {"world_id": world_id, "spot": spot})
+
+
+func safehouse_fortify(world_id: String, upgrade: String) -> Dictionary:
+	return await _rpc("safehouse_fortify", {"world_id": world_id, "upgrade": upgrade})
+
+
+## My crew's leads on other people's safehouses (no names): {leads: [{spot, name, district, clues, found}]}.
+func safehouse_leads(world_id: String) -> Dictionary:
+	return await _rpc("safehouse_leads", {"world_id": world_id})
+
+
+func safehouse_raid_call(world_id: String, spot: String) -> Dictionary:
+	return await _rpc("safehouse_raid_call", {"world_id": world_id, "spot": spot})
+
+
 ## Goes down to the World's fight night (DR-019 part 3): {match: {...}} or {queued: true, message}.
 func fight_night_play(world_id: String) -> Dictionary:
 	return await _rpc("fight_night_play", {"world_id": world_id})

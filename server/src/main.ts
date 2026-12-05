@@ -477,6 +477,14 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("business_raids", rpcBusinessRaids);
   initializer.registerRpc("business_raid_report", rpcBusinessRaidReport);
   initializer.registerRpc("business_repair", rpcBusinessRepair);
+  initializer.registerRpc("safehouse_spots", rpcSafehouseSpots);
+  initializer.registerRpc("safehouse_get", rpcSafehouseGet);
+  initializer.registerRpc("safehouse_pick", rpcSafehousePick);
+  initializer.registerRpc("safehouse_fortify", rpcSafehouseFortify);
+  initializer.registerRpc("safehouse_sighting", rpcSafehouseSighting);
+  initializer.registerRpc("safehouse_leads", rpcSafehouseLeads);
+  initializer.registerRpc("safehouse_raid_call", rpcSafehouseRaidCall);
+  initializer.registerRpc("safehouse_raid_report", rpcSafehouseRaidReport);
   initializer.registerRpc("siege_result", rpcSiegeResult);           // servers only
   initializer.registerRpc("fort_job_report", rpcFortJobReport);      // servers only
   initializer.registerRpc("heist_targets", rpcHeistTargets);
