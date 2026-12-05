@@ -588,6 +588,19 @@ func prison_leave(world_id: String) -> Dictionary:
 	return await _rpc("prison_leave", {"world_id": world_id})
 
 
+## DR-063 part 2: breakouts. The plan shows open/sealed routes, the cooldown and the bribe rules before choosing.
+func escape_plan(world_id: String) -> Dictionary:
+	return await _rpc("escape_plan", {"world_id": world_id})
+
+
+func escape_start(world_id: String, route: String, approach: String, bribe: String) -> Dictionary:
+	return await _rpc("escape_start", {"world_id": world_id, "route": route, "approach": approach, "bribe": bribe})
+
+
+func escape_finish(world_id: String, escape_id: String, result: String, how: String) -> Dictionary:
+	return await _rpc("escape_finish", {"world_id": world_id, "escape_id": escape_id, "result": result, "how": how})
+
+
 ## Goes down to the World's fight night (DR-019 part 3): {match: {...}} or {queued: true, message}.
 func fight_night_play(world_id: String) -> Dictionary:
 	return await _rpc("fight_night_play", {"world_id": world_id})

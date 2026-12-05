@@ -15,6 +15,7 @@ static var bribe_next := "new_hire"
 static var seed_next := 0
 static var world_next := ""              ## "" = a practice breakout (nothing is sent)
 static var routes_open_next: Array = []
+static var escape_id_next := ""         ## the city's id for this breakout (escape_start)
 
 var game: EscapeMatch
 var player: PlayerBody
@@ -22,6 +23,9 @@ var rig: CameraRig
 var controller: LocalInput
 var touch: TouchControls
 var world_id := ""
+var escape_id := ""
+var api = SocialApi.new()
+var city := {}                           ## the city's answer to the report ({} until it comes)
 var practice := true
 var kept := false
 var _layer: CanvasLayer
@@ -40,7 +44,8 @@ var result_box: Control
 func _ready() -> void:
 	var seed_value := seed_next if seed_next > 0 else randi() % 1000000 + 1
 	world_id = world_next
-	practice = world_id == ""
+	escape_id = escape_id_next
+	practice = world_id == "" or escape_id == ""
 	game = EscapeMatch.new()
 	add_child(game)
 	game.announced.connect(_on_announced)
@@ -48,6 +53,7 @@ func _ready() -> void:
 	game.setup(seed_value, route_next, approach_next, bribe_next, routes_open_next, str(Settings.get_value("profile", "avatar")))
 	seed_next = 0
 	world_next = ""
+	escape_id_next = ""
 	routes_open_next = []
 	player = game.player
 	_controls()
@@ -285,7 +291,29 @@ func _on_ended(result: String, how: String) -> void:
 		keep.name = "Keep"
 		col.add_child(keep)
 	col.add_child(UiKit.button(UiKit.t("Back to the city"), 22, _leave))
+	if not practice:
+		var sent := UiKit.label(UiKit.t("Telling the city…"), 17, UiKit.MUTED)
+		sent.name = "CityLine"
+		col.add_child(sent)
+		await report(result, how)
+		if is_instance_valid(sent):
+			sent.text = city_line(city)
 	LiveOps.track("escape_end", {"practice": practice, "result": result, "how": how, "seen": game.stats.seen})
+
+
+## Sends the night's result to the city: caught adds 10 minutes; free starts the manhunt.
+func report(result: String, how: String) -> void:
+	var r: Dictionary = await api.escape_finish(world_id, escape_id, result, how)
+	city = r.data if r.ok and r.data is Dictionary else {"error": str(r.get("error", UiKit.t("no connection")))}
+
+
+## The city's answer in one line (also used by tests).
+static func city_line(c: Dictionary) -> String:
+	if c.has("error"):
+		return UiKit.t("The city didn't hear that: %s") % str(c.error)
+	if str(c.get("result", "")) == "free":
+		return UiKit.t("Manhunt: %d★ Heat for %d minutes, and the city put a bounty on you.") % [int(c.get("stars", 4)), int(c.get("manhunt_s", 1800)) / 60]
+	return UiKit.t("Your sentence is now %d minutes.") % int(c.get("minutes", 0))
 
 
 func keep_moment(how: String) -> void:

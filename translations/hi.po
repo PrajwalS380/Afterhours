@@ -713,6 +713,9 @@ msgstr ""
 msgid "Bracket of %d. Everyone fights; nobody bets."
 msgstr ""
 
+msgid "Break out tonight"
+msgstr ""
+
 msgid "Break-in"
 msgstr ""
 
@@ -2069,6 +2072,9 @@ msgstr ""
 msgid "Make police your active life to go on duty."
 msgstr ""
 
+msgid "Manhunt: %d★ Heat for %d minutes, and the city put a bounty on you."
+msgstr ""
+
 msgid "Market"
 msgstr ""
 
@@ -2891,6 +2897,9 @@ msgstr ""
 msgid "Prison"
 msgstr ""
 
+msgid "Prison security: %d. A breakout seals the way you used."
+msgstr ""
+
 msgid "Prison tokens only: you earn them in the workshop and the yard. Guards search people; contraband they find is taken and you go to solitary."
 msgstr ""
 
@@ -3144,6 +3153,9 @@ msgid "Scouting · %d:%02d left"
 msgstr ""
 
 msgid "Scouting: %s. Don't get seen."
+msgstr ""
+
+msgid "Sealed after the last breakout: %d h until it can be used again."
 msgstr ""
 
 msgid "Season rank: %s · %d RP"
@@ -3539,6 +3551,9 @@ msgstr ""
 msgid "Tell a friend where you're going, who you're meeting and when you'll be back."
 msgstr ""
 
+msgid "Telling the city…"
+msgstr ""
+
 msgid "Terms"
 msgstr ""
 
@@ -3803,6 +3818,9 @@ msgstr ""
 msgid "The power is flickering: cameras drop out for longer."
 msgstr ""
 
+msgid "The prison is on high alert after a breakout: %d min until anyone can try."
+msgstr ""
+
 msgid "The screws"
 msgstr ""
 
@@ -3913,6 +3931,9 @@ msgstr ""
 
 msgid "This player can't be found."
 msgstr "ये खिलाड़ी नहीं मिला।"
+
+msgid "This prison has no such way out."
+msgstr ""
 
 msgid "This siege couldn't be loaded."
 msgstr ""
@@ -4650,6 +4671,9 @@ msgid "Your player id: "
 msgstr "आपकी प्लेयर आईडी: "
 
 msgid "Your sentence"
+msgstr ""
+
+msgid "Your sentence is now %d minutes."
 msgstr ""
 
 msgid "Your side"

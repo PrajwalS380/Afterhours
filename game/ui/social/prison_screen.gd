@@ -25,6 +25,7 @@ var _actions: VBoxContainer
 ## guard's type with its rule shown before choosing.
 var plan := {"route": "tunnel", "approach": "blackout", "bribe": "new_hire"}
 var _plan_box: VBoxContainer
+var escape_info := {}                    ## escape_plan's answer (part 2): open/sealed routes, cooldown, security
 ## Opens the breakout; tests replace it.
 var start_escape := func() -> void:
 	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred("res://game/modes/prison/escape.tscn")
@@ -105,6 +106,11 @@ func _load() -> void:
 		sentence = {}
 		_status.text = UiKit.t("The court can't be reached. You can still try a practice stay.")
 	_show_actions()
+	if sentence.get("in_jail", false):
+		var e: Dictionary = await api.escape_plan(world_id)
+		if e.ok and e.data is Dictionary and is_instance_valid(_plan_box):
+			escape_info = e.data
+			_show_plan()
 
 
 func _show_actions() -> void:
@@ -143,9 +149,20 @@ func _show_plan() -> void:
 		b.name = "BribeRule"
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_plan_box.add_child(b)
-	var go := UiKit.button(UiKit.t("Practice this breakout"), 22, practice_escape)
+	if not escape_info.is_empty():
+		var why := route_block(escape_info, str(plan.route))
+		var info := UiKit.label(why if why != "" else UiKit.t("Prison security: %d. A breakout seals the way you used.") % int(escape_info.get("security", 0)), 16, UiKit.BAD if why != "" else UiKit.MUTED)
+		info.name = "RouteInfo"
+		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_plan_box.add_child(info)
+		if why == "" and sentence.get("in_jail", false):
+			var real := UiKit.button(UiKit.t("Break out tonight"), 24, break_out)
+			real.name = "BreakoutReal"
+			real.custom_minimum_size = Vector2(0, 72)
+			_plan_box.add_child(real)
+	var go := UiKit.button(UiKit.t("Practice this breakout"), 20, practice_escape)
 	go.name = "Breakout"
-	go.custom_minimum_size = Vector2(0, 64)
+	go.custom_minimum_size = Vector2(0, 56)
 	_plan_box.add_child(go)
 
 
@@ -171,12 +188,46 @@ static func bribe_line(kind: String) -> String:
 	return UiKit.t("%s · %d: %s") % [UiKit.t(str(b.name)), int(b.price), UiKit.t(str(b.rule))]
 
 
-## A practice breakout: everything works, nothing is sent (the real one comes with part 2).
+## Why this route can't be used tonight ("" = it can), from the city's plan (also used by tests).
+static func route_block(info: Dictionary, route: String) -> String:
+	if int(info.get("cooldown_s", 0)) > 0:
+		return UiKit.t("The prison is on high alert after a breakout: %d min until anyone can try.") % int(ceil(int(info.cooldown_s) / 60.0))
+	for r in info.get("routes", []):
+		if str(r.get("id", "")) != route:
+			continue
+		if not r.get("open", true):
+			return UiKit.t("This prison has no such way out.")
+		if int(r.get("sealed_s", 0)) > 0:
+			return UiKit.t("Sealed after the last breakout: %d h until it can be used again.") % int(ceil(int(r.sealed_s) / 3600.0))
+	return ""
+
+
+## The real breakout: the city checks the plan (and takes a bribe's price), then the night starts.
+func break_out() -> void:
+	var r: Dictionary = await api.escape_start(world_id, str(plan.route), str(plan.approach), str(plan.bribe) if plan.approach == "bribe" else "")
+	if not is_instance_valid(_message):
+		return
+	if not r.ok or not r.data is Dictionary:
+		UiKit.set_message(_message, str(r.get("error", UiKit.t("The court can't be reached."))), UiKit.BAD)
+		return
+	EscapeScene.route_next = str(plan.route)
+	EscapeScene.approach_next = str(plan.approach)
+	EscapeScene.bribe_next = str(plan.bribe)
+	EscapeScene.world_next = world_id
+	EscapeScene.escape_id_next = str(r.data.get("escape_id", ""))
+	EscapeScene.seed_next = int(r.data.get("seed", 0))
+	EscapeScene.routes_open_next = r.data.get("routes_open", []) if r.data.get("routes_open") is Array else []
+	LiveOps.track("escape_start", plan)
+	start_escape.call()
+
+
+## A practice breakout: everything works, nothing is sent.
 func practice_escape() -> void:
 	EscapeScene.route_next = str(plan.route)
 	EscapeScene.approach_next = str(plan.approach)
 	EscapeScene.bribe_next = str(plan.bribe)
 	EscapeScene.world_next = ""
+	EscapeScene.escape_id_next = ""
 	LiveOps.track("escape_plan", plan)
 	start_escape.call()
 

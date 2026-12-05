@@ -13,6 +13,8 @@ class FakeApi:
 	func fine_pay(_w: String) -> Dictionary:
 		paid = true
 		return {"ok": true, "data": {"ok": true, "paid": 1500}}
+	func escape_plan(_w: String) -> Dictionary:
+		return {"ok": false, "error": "offline"}
 
 
 ## Builds every unit of the job in hand, the right part each time.

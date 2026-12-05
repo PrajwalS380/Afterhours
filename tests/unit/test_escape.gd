@@ -325,3 +325,65 @@ func test_the_prison_page_plans_a_breakout_with_the_bribe_rule_shown_first() -> 
 	EscapeScene.approach_next = "blackout"
 	EscapeScene.bribe_next = "new_hire"
 	p.queue_free()
+
+
+class FakeEscapeApi:
+	var calls: Array = []
+	var cooldown := 0
+	func sentence_get(_w: String) -> Dictionary:
+		return {"ok": true, "data": {"in_jail": true, "minutes": 20, "remaining_s": 900, "fine_to_skip": 1500}}
+	func escape_plan(_w: String) -> Dictionary:
+		calls.append("plan")
+		return {"ok": true, "data": {"in_jail": true, "cooldown_s": cooldown, "security": 1, "routes": [
+			{"id": "tunnel", "open": true, "sealed_s": 0}, {"id": "laundry", "open": false, "sealed_s": 0},
+			{"id": "infirmary", "open": true, "sealed_s": 50000}, {"id": "roof", "open": true, "sealed_s": 0}]}}
+	func escape_start(_w: String, route: String, approach: String, bribe: String) -> Dictionary:
+		calls.append("start %s %s %s" % [route, approach, bribe])
+		return {"ok": true, "data": {"escape_id": "e1", "seed": 77, "routes_open": ["tunnel", "infirmary", "roof"]}}
+	func escape_finish(_w: String, id: String, result: String, how: String) -> Dictionary:
+		calls.append("finish %s %s %s" % [id, result, how])
+		return {"ok": true, "data": {"result": "caught", "minutes": 30, "remaining_s": 1500}}
+
+
+func test_a_real_breakout_is_planned_with_the_city_and_reported_back() -> void:
+	var p := PrisonScreen.new()
+	var fake := FakeEscapeApi.new()
+	p.api = fake
+	p.world_id = "kalapur"
+	var opened := []
+	p.start_escape = func() -> void: opened.append(true)
+	add_child(p)
+	for i in 4:
+		await get_tree().process_frame
+	assert_eq(fake.calls, ["plan"])
+	p.choose("route", "laundry")
+	assert_eq((p.find_child("RouteInfo", true, false) as Label).text, "This prison has no such way out.")
+	assert_true(p.find_child("BreakoutReal", true, false) == null)
+	p.choose("route", "infirmary")
+	assert_true((p.find_child("RouteInfo", true, false) as Label).text.begins_with("Sealed"))
+	p.choose("route", "roof")
+	assert_true(p.find_child("BreakoutReal", true, false) != null, "an open route: the real button")
+	p.break_out()
+	await get_tree().process_frame
+	assert_eq(fake.calls[1], "start roof blackout ")
+	assert_eq(opened.size(), 1)
+	assert_eq([EscapeScene.world_next, EscapeScene.escape_id_next, EscapeScene.seed_next], ["kalapur", "e1", 77])
+	fake.cooldown = 1500
+	p.escape_info = fake.escape_plan("").data
+	p._show_plan()
+	assert_true((p.find_child("RouteInfo", true, false) as Label).text.contains("25 min"))
+	p.queue_free()
+	# The night itself: the result goes to the city, and its answer is shown.
+	var s: Node = load("res://game/modes/prison/escape.tscn").instantiate()
+	s.api = fake
+	add_child(s)
+	await get_tree().process_frame
+	assert_false(s.practice)
+	s.game._caught("test", "grabbed")
+	for i in 3:
+		await get_tree().process_frame
+	assert_eq(fake.calls.back(), "finish e1 caught grabbed")
+	assert_eq((s.find_child("CityLine", true, false) as Label).text, "Your sentence is now 30 minutes.")
+	assert_true(EscapeScene.city_line({"result": "free", "stars": 4, "manhunt_s": 1800}).contains("30 minutes"))
+	s.queue_free()
+	await get_tree().process_frame
