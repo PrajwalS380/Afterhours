@@ -63,6 +63,10 @@ msgstr ""
 msgid "%d bounties are open across the city."
 msgstr ""
 
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "%d bouts: %d knockouts, %d on points."
+msgstr ""
+
 #: game/ui/social/contracts_screen.gd
 msgid "%d caches out, %d still closed"
 msgstr ""
@@ -139,6 +143,10 @@ msgstr ""
 msgid "%s hasn't verified their selfie yet. Be extra careful: they may not be who they say they are."
 msgstr ""
 
+#: game/modes/fight_club/fight_club_match.gd
+msgid "%s hit someone outside the ring and is thrown out"
+msgstr ""
+
 #: game/modes/siege/siege_rules.gd
 msgid "%s hold the tower!"
 msgstr ""
@@ -149,6 +157,10 @@ msgstr ""
 
 #: game/world/night_clock.gd
 msgid "%s in %d min"
+msgstr ""
+
+#: game/modes/fight_club/fight_club_match.gd
+msgid "%s left the venue"
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
@@ -177,6 +189,26 @@ msgstr ""
 
 #: game/scenes/hub/hub.gd
 msgid "%s waved at you"
+msgstr ""
+
+#: game/modes/fight_club/fight_club_match.gd
+msgid "%s wins by knockout"
+msgstr ""
+
+#: game/modes/fight_club/fight_club_match.gd
+msgid "%s wins on points (%d – %d)"
+msgstr ""
+
+#: game/modes/fight_club/fight_club_match.gd
+msgid "%s wins the bracket"
+msgstr ""
+
+#: game/modes/fight_club/fight_club_match.gd
+msgid "%s wins: the other fighter left"
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "%s won the bracket of %d."
 msgstr ""
 
 #: game/modes/siege/siege_scene.gd
@@ -279,6 +311,10 @@ msgstr ""
 msgid "1 more guard round"
 msgstr ""
 
+#: game/ui/social/fight_club_screen.gd
+msgid "16 fighters"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "3:17 AM. A ledger, a container, a boat at dawn. Meera was there."
 msgstr ""
@@ -287,12 +323,24 @@ msgstr ""
 msgid "3:50. The power dies, block by block."
 msgstr ""
 
+#: game/ui/social/fight_club_screen.gd
+msgid "8 fighters"
+msgstr ""
+
+#: game/ui/social/fight_club_screen.gd
+msgid "A bout is up to 2 rounds of 60 seconds. A knockout ends it; otherwise the judges count clean hits and throws."
+msgstr ""
+
 #: game/modes/siege/siege_rules.gd
 msgid "A breach! The wall is open."
 msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
 msgid "A bribed worker leaves you a staff uniform."
+msgstr ""
+
+#: game/ui/social/fight_club_screen.gd
+msgid "A cage under work lamps, warm-up ropes, wet concrete. Down the stairs behind the ice sellers."
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
@@ -699,6 +747,10 @@ msgstr ""
 msgid "Before you play"
 msgstr ""
 
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "Between rounds"
+msgstr ""
+
 #: game/ui/social/party_screen.gd
 msgid "Bigger group? Make or join a private room with a code"
 msgstr ""
@@ -787,6 +839,14 @@ msgstr ""
 msgid "Bought! It's yours to keep."
 msgstr ""
 
+#: game/ui/social/fight_club_screen.gd
+msgid "Bracket"
+msgstr ""
+
+#: game/modes/fight_club/fight_club_match.gd
+msgid "Bracket of %d. Everyone fights; nobody bets."
+msgstr ""
+
 #: game/ui/social/police_screen.gd
 msgid "Break-in"
 msgstr ""
@@ -833,6 +893,10 @@ msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
 msgid "CHAI · 24 HRS"
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "CLINCH"
 msgstr ""
 
 #: game/police/police_scene.gd
@@ -1463,6 +1527,10 @@ msgstr ""
 msgid "End date"
 msgstr ""
 
+#: game/modes/fight_club/fight_club_match.gd
+msgid "End of round %d"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "End the trial"
 msgstr ""
@@ -1481,6 +1549,10 @@ msgstr ""
 
 #: game/ui/social/events_screen.gd
 msgid "Events"
+msgstr ""
+
+#: game/ui/social/fight_club_screen.gd
+msgid "Everyone in the venue is in the bracket, seeded by rating. There are no seats: between bouts you spar in the warm-up ropes."
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -1523,6 +1595,18 @@ msgstr ""
 msgid "Fight"
 msgstr ""
 
+#: game/modes/fight_club/fight_club_scene.gd game/ui/social/fight_club_screen.gd
+msgid "Fight club"
+msgstr ""
+
+#: game/ui/social/fight_club_screen.gd
+msgid "Fight clubs are illegal: every bout raises your Heat."
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "Fighter XP: %d · Heat: +%d"
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "Fill a bag at the safe"
 msgstr ""
@@ -1533,6 +1617,10 @@ msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "Fill empty seats with bots"
+msgstr ""
+
+#: game/modes/fight_club/fight_club_match.gd
+msgid "Final"
 msgstr ""
 
 #: game/modes/last_run/last_run_scene.gd
@@ -1673,6 +1761,10 @@ msgstr ""
 
 #: game/ui/social/contracts_screen.gd
 msgid "Go"
+msgstr ""
+
+#: game/ui/social/fight_club_screen.gd
+msgid "Go down the stairs"
 msgstr ""
 
 #: game/ui/social/police_screen.gd
@@ -1895,6 +1987,10 @@ msgstr ""
 msgid "Hold use: %d%%"
 msgstr ""
 
+#: game/ui/social/fight_club_screen.gd
+msgid "House rules"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "How do you go in?"
 msgstr ""
@@ -2013,6 +2109,10 @@ msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "Items have caps, so money alone can't win a siege. Kills near a spawn and kills of bots score nothing."
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "JAB: quick strike · HEAVY: slow, hard strike · hold BLOCK: guard · SLIP: step out · CLINCH: grab and throw. A jab beats a heavy's wind-up; a strike into a guard bounces off and leaves you open."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -2149,6 +2249,10 @@ msgstr ""
 
 #: game/modes/siege/siege_scene.gd
 msgid "Kills near a spawn and kills of bots score nothing."
+msgstr ""
+
+#: game/ui/social/fight_club_screen.gd
+msgid "Knockouts, never injuries: nobody dies in a fight club."
 msgstr ""
 
 #: game/modes/last_run/last_run_rules.gd
@@ -2683,6 +2787,14 @@ msgstr ""
 msgid "No alarm."
 msgstr ""
 
+#: game/ui/social/fight_club_screen.gd
+msgid "No betting of any kind. The purse comes from the organiser."
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "No betting: nobody wagers on a fight, and the purse comes from the organiser, never from players."
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd game/ui/social/dates_screen.gd
 msgid "No cards right now."
 msgstr ""
@@ -2881,6 +2993,10 @@ msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "One crew holds the old Fort; up to 10 crews attack it through the outer walls, the courtyard and the clock tower. Attacking crews fight each other too: the crew holding the tower at the end wins."
+msgstr ""
+
+#: game/ui/social/fight_club_screen.gd
+msgid "Only fights in the cage and with your sparring partner count. Hit anyone else and you're thrown out."
 msgstr ""
 
 #: game/ui/social/private_room_screen.gd
@@ -3259,6 +3375,10 @@ msgstr ""
 msgid "Practice crime scene"
 msgstr ""
 
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "Practice night: nothing is paid or saved. Fight nights on the city server pay out and raise your Heat."
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "Practice run: nothing is paid. Real heists are played on the city server with your crew."
 msgstr ""
@@ -3335,12 +3455,20 @@ msgstr ""
 msgid "Protect the hacker while they work"
 msgstr ""
 
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "Purse share: %d (from the organiser's purse of %d)"
+msgstr ""
+
 #: game/modes/heist/heist_rules.gd
 msgid "Put on a staff uniform"
 msgstr ""
 
 #: game/police/police_scene.gd
 msgid "Put your gloves on"
+msgstr ""
+
+#: game/modes/fight_club/fight_club_match.gd
+msgid "Quarter-final"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -3503,6 +3631,10 @@ msgstr ""
 msgid "Room codes have 6 letters and numbers."
 msgstr ""
 
+#: game/modes/fight_club/fight_club_match.gd game/modes/fight_club/fight_club_scene.gd
+msgid "Round %d"
+msgstr ""
+
 #: game/ui/social/night_shift_screen.gd
 msgid "Round %d of %d is about to start…"
 msgstr ""
@@ -3513,6 +3645,10 @@ msgstr ""
 
 #: game/ui/social/night_shift_screen.gd
 msgid "Round %d · %s"
+msgstr ""
+
+#: game/modes/fight_club/fight_club_match.gd
+msgid "Round of %d"
 msgstr ""
 
 #: game/ui/social/private_room_screen.gd
@@ -3629,6 +3765,10 @@ msgstr ""
 
 #: game/ui/social/safety_center.gd
 msgid "Selling coins or accounts"
+msgstr ""
+
+#: game/modes/fight_club/fight_club_match.gd
+msgid "Semi-final"
 msgstr ""
 
 #: game/ui/social/chat_screen.gd game/ui/social/crew_screen.gd
@@ -4147,6 +4287,10 @@ msgstr ""
 msgid "The bank vault"
 msgstr ""
 
+#: game/ui/social/fight_club_screen.gd
+msgid "The basement under the fish market"
+msgstr ""
+
 #: game/tutorial/docks_night.gd
 msgid "The boat slides out. Behind you, Kalapur goes quiet."
 msgstr ""
@@ -4459,8 +4603,16 @@ msgstr ""
 msgid "Time: %d:%02d"
 msgstr ""
 
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "Titles: %s"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "To reach Level %d:"
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "To your corners"
 msgstr ""
 
 #: game/ui/social/challenges_screen.gd
@@ -4791,6 +4943,14 @@ msgstr ""
 msgid "Wardrobe"
 msgstr ""
 
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "Warm-up ropes: spar with your partner. Only fights in the ring count; hitting anyone else gets you thrown out."
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "Warming up"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Warn"
 msgstr ""
@@ -4927,7 +5087,7 @@ msgstr ""
 msgid "Yes, do it now"
 msgstr ""
 
-#: game/modes/siege/siege_scene.gd
+#: game/modes/fight_club/fight_club_scene.gd game/modes/siege/siege_scene.gd
 msgid "You"
 msgstr ""
 
@@ -4937,6 +5097,10 @@ msgstr ""
 
 #: game/ui/social/meet_checklist.gd
 msgid "You and %s both plan to meet. Stay safe, and leave any time you feel uncomfortable."
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "You are the champion."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -5003,6 +5167,18 @@ msgstr ""
 msgid "You ran over evidence. Walk inside the tape."
 msgstr ""
 
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "You reached the final."
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "You reached the quarter-finals."
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "You reached the semi-finals."
+msgstr ""
+
 #: game/crew/role_call_card.gd
 msgid "You said you can't make it tonight."
 msgstr ""
@@ -5035,8 +5211,20 @@ msgstr ""
 msgid "You went down."
 msgstr ""
 
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "You went out in the first round."
+msgstr ""
+
 #: game/modes/heist/heist_scout_scene.gd
 msgid "You were seen. The target is on alert: police will come sooner on the job."
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "You were thrown out for fighting outside the ring."
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "You were thrown out."
 msgstr ""
 
 #: game/modes/siege/siege_scene.gd
@@ -5045,6 +5233,10 @@ msgstr ""
 
 #: game/crew/role_call_card.gd
 msgid "You're in as %s."
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "You're in the cage. Knock them out or win the judges' points."
 msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
@@ -5065,6 +5257,10 @@ msgstr ""
 
 #: game/crew/planning_table.gd
 msgid "You're on a trial: take a role for the job. Plans are made by members."
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "You're out of the bracket. Keep sparring in the ropes, or leave from the menu."
 msgstr ""
 
 #: game/ui/tutorial_guide.gd
@@ -5113,6 +5309,10 @@ msgstr ""
 
 #: game/ui/social/police_screen.gd
 msgid "Your badge was taken after three violations."
+msgstr ""
+
+#: game/modes/fight_club/fight_club_scene.gd
+msgid "Your bouts: %d won of %d, %d by knockout."
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd

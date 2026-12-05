@@ -1,0 +1,263 @@
+class_name FightClubVenue
+extends Node3D
+## The fight club under the fish market (DR-019 part 2, D-1115): a low concrete basement, wet floor, pipes and cable
+## trays under the slab, stacked fish crates and ice boxes, the stairs up to the market. The octagon cage stands under
+## four hard work lamps in a haze of cigarette-free dust and breath; the roped warm-up area is lit by bare bulbs and two
+## tired fluorescent tubes. There are no seats or stands anywhere (D-94): the only places to be are the cage and the
+## warm-up ropes. Built from boxes (GreyboxBatch) so it is a few draw calls; realism tiers get the procedural concrete
+## and canvas, volumetric haze and glow.
+
+const C := preload("res://game/modes/fight_club/fight_club_config.gd")
+const ROOM_X := 9.0
+const ROOM_Z0 := -10.0
+const ROOM_Z1 := 14.5
+const CEIL := 3.7
+
+var palette: Greybox
+var _batch: GreyboxBatch
+var _with_lights := true
+var _tubes: Array[OmniLight3D] = []
+var _cage_lamps: Array[SpotLight3D] = []
+
+
+func build(lights := true) -> void:
+	_with_lights = lights
+	palette = Greybox.new(self)
+	_batch = GreyboxBatch.new(self, palette)
+	_batch.occluders = false
+	_room()
+	_cage()
+	_warmup()
+	_dressing()
+	_batch.finish()
+	if lights and DisplayServer.get_name() != "headless":
+		_cage_mesh()
+		_lighting()
+
+
+## Where the two fighters of a bout start: their corners, facing each other.
+static func corner(i: int) -> Vector3:
+	return C.CAGE_CENTER + Vector3((-0.5 if i == 0 else 0.5) * C.CORNER_GAP, 0.05, 0)
+
+
+## The 8 sparring spots of the warm-up area (2 rows of 4); each pair of waiting fighters gets one.
+static func spar_spot(i: int) -> Vector3:
+	var col := i % 4
+	var row := (i / 4) % 2
+	return C.WARMUP_CENTER + Vector3(-4.5 + col * 3.0, 0.05, -1.6 if row == 0 else 1.6)
+
+
+static func in_cage(p: Vector3) -> bool:
+	var d := p - C.CAGE_CENTER
+	d.y = 0.0
+	return d.length() <= C.CAGE_RADIUS + 0.2
+
+
+static func in_warmup(p: Vector3) -> bool:
+	var d := p - C.WARMUP_CENTER
+	return absf(d.x) <= C.WARMUP_HALF.x + 0.2 and absf(d.z) <= C.WARMUP_HALF.y + 0.2
+
+
+# ---------------------------------------------------------------- the basement
+
+func _room() -> void:
+	var w := ROOM_X * 2.0
+	var l := ROOM_Z1 - ROOM_Z0
+	var mid := (ROOM_Z0 + ROOM_Z1) * 0.5
+	_batch.box("ground", Vector3(0, -0.5, mid), Vector3(w + 1, 1, l + 1), "floor")
+	_batch.box("room", Vector3(0, CEIL + 0.25, mid), Vector3(w + 1, 0.5, l + 1), "wall")
+	for sx in [-1, 1]:
+		_batch.box("room", Vector3(sx * (ROOM_X + 0.25), CEIL * 0.5, mid), Vector3(0.5, CEIL, l + 1), "wall")
+	_batch.box("room", Vector3(0, CEIL * 0.5, ROOM_Z0 - 0.25), Vector3(w + 1, CEIL, 0.5), "wall")
+	# The back wall has the stair opening to the market (x 5.5 … 8.5).
+	_batch.box("room", Vector3(-1.75, CEIL * 0.5, ROOM_Z1 + 0.25), Vector3(14.5, CEIL, 0.5), "wall")
+	_batch.box("room", Vector3(8.75, CEIL * 0.5, ROOM_Z1 + 0.25), Vector3(0.5, CEIL, 0.5), "wall")
+	_batch.box("room", Vector3(7.0, CEIL - 0.4, ROOM_Z1 + 0.25), Vector3(3.0, 0.8, 0.5), "wall")
+	for i in 5:   # the stairs up, beyond the opening
+		_batch.box("stairs", Vector3(7.0, 0.18 + i * 0.36, ROOM_Z1 + 0.8 + i * 0.32), Vector3(3.0, 0.36 + i * 0.72, 0.32), "wall")
+	# Columns holding up the market above.
+	for p in [Vector3(-5.5, 0, -3), Vector3(5.5, 0, -3), Vector3(-7.5, 0, 4.0), Vector3(7.5, 0, 4.0)]:
+		_batch.box("room", p + Vector3(0, CEIL * 0.5, 0), Vector3(0.6, CEIL, 0.6), "wall")
+	# Pipes and a cable tray under the slab (not solid: they're overhead).
+	for x in [-6.8, -6.4, 6.6]:
+		_batch.box("pipes", Vector3(x, CEIL - 0.25, (ROOM_Z0 + ROOM_Z1) * 0.5), Vector3(0.16, 0.16, l), "iron", Vector3.ZERO, false)
+	_batch.box("pipes", Vector3(0, CEIL - 0.18, 2.0), Vector3(w, 0.12, 0.12), "iron", Vector3.ZERO, false)
+	_batch.box("pipes", Vector3(0, CEIL - 0.12, -8.0), Vector3(w, 0.05, 0.4), "iron", Vector3.ZERO, false)
+	# A floor drain and wet patches near the ice boxes.
+	_batch.box("ground", Vector3(-6.0, 0.005, 12.0), Vector3(0.6, 0.01, 0.6), "iron", Vector3.ZERO, false)
+
+
+## The octagon: canvas, padded posts, a top rail and a closed door panel; the mesh is drawn by _cage_mesh().
+func _cage() -> void:
+	var cc := C.CAGE_CENTER
+	var r := C.CAGE_RADIUS
+	_batch.box("cage", cc + Vector3(0, 0.03, 0), Vector3(r * 2.0 + 0.6, 0.06, r * 2.0 + 0.6), "fight_mat", Vector3.ZERO, false)
+	var side := 2.0 * r * tan(PI / 8.0)
+	for k in 8:
+		var a := k * PI / 4.0
+		var out := Vector3(sin(a), 0, cos(a))
+		var mid := cc + out * r
+		# Solid but see-through: the collision is here, the chain-link is drawn separately.
+		_solid_only(mid + Vector3(0, 1.0, 0), Vector3(side, 2.0, 0.06), a)
+		_batch.box("cage", mid + Vector3(0, 2.02, 0), Vector3(side, 0.07, 0.07), "iron", Vector3(0, rad_to_deg(a), 0), false)
+		_batch.box("cage", mid + Vector3(0, 0.08, 0), Vector3(side, 0.16, 0.1), "iron", Vector3(0, rad_to_deg(a), 0), false)
+		var post_a := a + PI / 8.0
+		var post := cc + Vector3(sin(post_a), 0, cos(post_a)) * (r / cos(PI / 8.0))
+		_batch.box("cage", post + Vector3(0, 1.05, 0), Vector3(0.14, 2.1, 0.14), "iron", Vector3(0, rad_to_deg(post_a), 0))
+		_batch.box("cage", post + Vector3(0, 1.0, 0), Vector3(0.24, 1.6, 0.24), "crate", Vector3(0, rad_to_deg(post_a), 0), false)   # padding
+
+
+func _solid_only(pos: Vector3, size: Vector3, yaw: float) -> void:
+	var body := StaticBody3D.new()
+	body.name = "CageWall"
+	var cs := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = size
+	cs.shape = b
+	body.add_child(cs)
+	body.position = pos
+	body.rotation.y = yaw
+	add_child(body)
+
+
+## The roped square: four corner posts and three ropes a side (solid: you don't walk out between them).
+func _warmup() -> void:
+	var wc := C.WARMUP_CENTER
+	var hx := C.WARMUP_HALF.x
+	var hz := C.WARMUP_HALF.y
+	_batch.box("warmup", wc + Vector3(0, 0.02, 0), Vector3(hx * 2.0, 0.04, hz * 2.0), "fight_mat", Vector3.ZERO, false)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			_batch.box("warmup", wc + Vector3(sx * hx, 0.7, sz * hz), Vector3(0.12, 1.4, 0.12), "iron")
+	for y in [0.45, 0.85, 1.25]:
+		for sz in [-1, 1]:
+			_batch.box("warmup", wc + Vector3(0, y, sz * hz), Vector3(hx * 2.0, 0.04, 0.04), "rope")
+		for sx in [-1, 1]:
+			_batch.box("warmup", wc + Vector3(sx * hx, y, 0), Vector3(0.04, 0.04, hz * 2.0), "rope")
+
+
+## Fish crates, ice boxes, a hand cart, a bench with tape and towels, a bucket: the market's overflow.
+func _dressing() -> void:
+	var stacks := [Vector3(-7.6, 0, -8.6), Vector3(-6.7, 0, -8.8), Vector3(7.5, 0, -8.2), Vector3(-7.8, 0, 12.6), Vector3(7.9, 0, 1.0)]
+	for i in stacks.size():
+		var p: Vector3 = stacks[i]
+		for k in 2 + i % 3:
+			_batch.box("props", p + Vector3(0.04 * (k % 2), 0.2 + k * 0.4, 0), Vector3(0.9, 0.38, 0.6), "crate", Vector3(0, 7 * k, 0))
+	for p in [Vector3(-7.6, 0.45, 9.5), Vector3(-7.6, 0.45, 11.0)]:   # ice boxes
+		_batch.box("props", p, Vector3(1.0, 0.9, 1.3), "container_blue")
+	_batch.box("props", Vector3(7.6, 0.25, -5.5), Vector3(0.5, 0.5, 2.4), "timber")   # bench by the cage (fighters' kit)
+	_batch.box("props", Vector3(7.4, 0.55, -5.0), Vector3(0.35, 0.1, 0.5), "plaster", Vector3.ZERO, false)   # towels
+	_batch.box("props", Vector3(4.6, 0.3, 12.8), Vector3(1.6, 0.12, 0.9), "iron", Vector3(0, -15, 0))   # hand cart
+
+
+## The chain-link: a see-through diamond mesh on every panel (only drawn on screens).
+func _cage_mesh() -> void:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for i in 64:
+		for t in 2:
+			img.set_pixel(i, (i + t) % 64, Color(0.62, 0.64, 0.66, 1))
+			img.set_pixel(i, (64 - i + t) % 64, Color(0.62, 0.64, 0.66, 1))
+	img.generate_mipmaps()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.4
+	mat.metallic = 0.8
+	mat.roughness = 0.4
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.uv1_scale = Vector3(6, 4, 1)
+	var side := 2.0 * C.CAGE_RADIUS * tan(PI / 8.0)
+	for k in 8:
+		var a := k * PI / 4.0
+		var q := QuadMesh.new()
+		q.size = Vector2(side, 1.9)
+		NightKit.mesh(self, q, mat, C.CAGE_CENTER + Vector3(sin(a), 0, cos(a)) * C.CAGE_RADIUS + Vector3(0, 1.08, 0), Vector3(0, a, 0))
+
+
+func _lighting() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("050506")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("4a4236")
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.25
+	env.glow_enabled = true
+	env.glow_intensity = 0.7
+	env.glow_bloom = 0.08
+	env.fog_enabled = true
+	env.fog_light_color = Color("2a2520")
+	env.fog_density = 0.02
+	if palette.realistic and NightKit.forward_plus():
+		env.volumetric_fog_enabled = true   # dust hanging in the lamp cones
+		env.volumetric_fog_density = 0.035
+		env.volumetric_fog_albedo = Color("d8cdb8")
+		env.ssao_enabled = true
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	# Four hard work lamps over the cage: bright canvas, faces readable, shadows under the brows.
+	for k in 4:
+		var a := PI / 4.0 + k * PI / 2.0
+		var s := SpotLight3D.new()
+		s.light_color = Color("ffe2b8")
+		s.light_energy = 6.0
+		s.spot_range = 7.0
+		s.spot_angle = 38.0
+		s.shadow_enabled = k < 2
+		s.position = C.CAGE_CENTER + Vector3(sin(a) * 1.8, CEIL - 0.35, cos(a) * 1.8)
+		add_child(s)
+		s.look_at(C.CAGE_CENTER + Vector3(-sin(a) * 0.6, 0, -cos(a) * 0.6))
+		_cage_lamps.append(s)
+		var shade := CylinderMesh.new()
+		shade.top_radius = 0.08
+		shade.bottom_radius = 0.22
+		shade.height = 0.22
+		NightKit.mesh(self, shade, NightKit.paint(Color("2b2d2a"), 0.5, 0.6), s.position + Vector3(0, 0.1, 0))
+		var bulb := SphereMesh.new()
+		bulb.radius = 0.07
+		bulb.height = 0.1
+		NightKit.mesh(self, bulb, NightKit.glow_mat(Color("fff0d0"), 6.0), s.position - Vector3(0, 0.02, 0))
+	# Bare bulbs over the warm-up ropes and two fluorescent tubes that flicker.
+	for x in [-3.0, 3.0]:
+		var b := OmniLight3D.new()
+		b.light_color = Color("ffc27a")
+		b.light_energy = 1.6
+		b.omni_range = 7.0
+		b.position = C.WARMUP_CENTER + Vector3(x, CEIL - 0.6, 0)
+		add_child(b)
+		var bulb := SphereMesh.new()
+		bulb.radius = 0.06
+		bulb.height = 0.12
+		NightKit.mesh(self, bulb, NightKit.glow_mat(Color("ffd08a"), 5.0), b.position)
+	for p in [Vector3(-6.0, CEIL - 0.08, 3.0), Vector3(6.0, CEIL - 0.08, -8.0)]:
+		var t := OmniLight3D.new()
+		t.light_color = Color("cfe8ff")
+		t.light_energy = 0.9
+		t.omni_range = 6.0
+		t.position = p + Vector3(0, -0.2, 0)
+		add_child(t)
+		_tubes.append(t)
+		var tube := BoxMesh.new()
+		tube.size = Vector3(1.2, 0.05, 0.08)
+		NightKit.mesh(self, tube, NightKit.glow_mat(Color("e4f2ff"), 3.0), p)
+	# Light from the market falling down the stairs.
+	var door := SpotLight3D.new()
+	door.light_color = Color("9fb6d8")
+	door.light_energy = 2.0
+	door.spot_range = 8.0
+	door.spot_angle = 40.0
+	door.position = Vector3(7.0, CEIL + 0.8, ROOM_Z1 + 1.6)
+	add_child(door)
+	door.look_at(Vector3(6.0, 0, ROOM_Z1 - 2.0))
+
+
+func _process(_dt: float) -> void:
+	if _tubes.is_empty() or Settings.reduced_motion():
+		return
+	var t := Time.get_ticks_msec() / 1000.0
+	var bad := sin(t * 1.3) > 0.92   # now and then the old tube stutters
+	_tubes[1].light_energy = (0.15 if bad and sin(t * 41.0) > 0.0 else 0.9)
+	_tubes[0].light_energy = 0.85 + 0.05 * sin(t * 100.0)

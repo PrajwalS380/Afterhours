@@ -235,7 +235,8 @@ func _land_strike(target: PlayerBody) -> void:
 	var tm: MeleeState = target.melee
 	if tm and tm.evading():
 		return
-	var d: Dictionary = MeleeConfig.STRIKES[move]
+	var kind := move
+	var d: Dictionary = MeleeConfig.STRIKES[kind]
 	var dmg := float(d.damage)
 	var blocked := false
 	if tm and tm.blocking and _faces(target, body):
@@ -256,8 +257,9 @@ func _land_strike(target: PlayerBody) -> void:
 	stats.landed += 1
 	if blocked:
 		stats.blocked += 1
+		stagger(float(MeleeConfig.BLOCK.recoil) * (1.5 if kind == "heavy" else 1.0))   # bounced off the guard: open
 	_hurt(target, dmg)
-	landed.emit(target, move, blocked, dmg)
+	landed.emit(target, kind, blocked, dmg)
 
 
 func _land_grapple(target: PlayerBody) -> void:

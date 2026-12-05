@@ -192,6 +192,12 @@ jobs:
           tools/ci/check_log.sh siege-load.log
           grep -q "SIEGE LOAD PASS" siege-load.log
 
+      - name: Fight club — 16 bot fighters complete a bracket (DR-019, D-1115)
+        run: |
+          godot --headless --fixed-fps 30 --path . res://tests/integration/fight_club_sim.tscn -- --seed 11 --size 16 2>&1 | tee fight-club.log
+          tools/ci/check_log.sh fight-club.log
+          grep -q "FIGHT CLUB SIM PASS" fight-club.log
+
       - name: Police call — bot officers answer a robbery, taser, cuff and book the suspect (DR-058, D-1094)
         run: |
           for run in "11" "7 --armed"; do

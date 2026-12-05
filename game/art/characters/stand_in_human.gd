@@ -46,6 +46,8 @@ var expression := ""                      ## AVA-012: force a face ("smile", "la
 var reach_side := 1.0                     ## where my partner is for paired emotes (DATE-007): 1 = my right, −1 = left
 var sprinting := false
 var restraint := ""                       ## DR-058: "hands_up", "cuffed", "stunned"; "" = free
+var fight := ""                           ## DR-019 fists: "guard", "jab", "jab_hit", "heavy_load", "heavy_hit", "grab", "block",
+										##   "dodge", "stagger", "down", "ko"; "" = not fighting
 var animate := true                       ## false = frozen (far away, not worth animating)
 
 var _phase := 0.0
@@ -62,6 +64,8 @@ var _face: MeshInstance3D                 ## AVA-012: eyes, lids, brows and mout
 var _face_w := {}                         ## blend shape → current weight
 var _blink_in := 3.0
 var _low_tier := false
+var _flinch := 0.0                       ## a hit's jolt (DR-019 realism: procedural reaction on the hit bone), decays fast
+var _flinch_side := 1.0
 
 
 ## Builds the whole person as ONE skinned mesh on a small skeleton: 2 draw calls (body + glowing strap)
@@ -389,6 +393,8 @@ func _pose(delta: float) -> void:
 				t.shoulder_l = 2.5
 				t.arm_out_l = -0.35
 				t.elbow_l = 0.25
+	if fight != "":
+		_fight_pose(t)
 	match restraint:                           # DR-058: what everyone must read at a glance
 		"hands_up":                            # palms open, beside the head
 			t.shoulder_l = 2.55
@@ -428,6 +434,12 @@ func _pose(delta: float) -> void:
 	# Head keeps looking forward (and follows the aim a little) whatever the body is doing.
 	var aim_look := clampf(aim_pitch, -0.8, 0.8) * 0.5 if arm_aim else 0.0
 	t.head_x = clampf(aim_look - (t.hips_x + t.torso_x), -0.7, 1.4)
+	if _flinch > 0.0:                          # the head snaps back and the torso twists away from the blow
+		t.head_x -= 0.55 * _flinch
+		t.torso_x -= 0.25 * _flinch
+		t.torso_roll += 0.25 * _flinch * _flinch_side
+		t.head_yaw += 0.35 * _flinch * _flinch_side
+		_flinch = maxf(0.0, _flinch - delta * 5.0)
 	_show_gun(arm_aim)
 	t.gun_x = clampf(aim_pitch, -1.2, 1.2) - t.hips_x - t.torso_x if arm_aim else 0.0
 
@@ -444,6 +456,125 @@ func _pose(delta: float) -> void:
 		var out: float = _cur.arm_out_l if j == "shoulder_l" else _cur.arm_out_r if j == "shoulder_r" else 0.0
 		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], 0, out)))
 	_skel.set_bone_pose_rotation(_bone.gun, Quaternion.from_euler(Vector3(_cur.gun_x, 0, 0)))
+
+
+## A blow lands on this person: `strength` 0..1, `side` +1 from the right, −1 from the left.
+func flinch(strength: float, side := 1.0) -> void:
+	_flinch = clampf(maxf(_flinch, strength), 0.0, 1.0)
+	_flinch_side = signf(side) if side != 0.0 else 1.0
+
+
+## Hand-to-hand poses (DR-019): a fighter's guard, the jab with the lead (left) hand, the loaded and thrown cross with
+## the right, the clinch reach, the covered-up block, the slip back, the stagger, a throw to the floor and a knockout.
+## Arms in towards the body: left +, right −.
+func _fight_pose(t: Dictionary) -> void:
+	var bob := sin(_idle * 6.0) * 0.015
+	# The guard is the base for every move: knees soft, chin down, hands by the jaw.
+	t.hips_y = 0.9 + bob
+	t.torso_x = 0.14
+	t.hips_yaw = 0.22                          # bladed stance: left side forward
+	t.torso_yaw = -0.12
+	if _speed < 0.25:
+		t.hip_l = 0.32
+		t.hip_r = 0.18
+		t.knee_l = -0.5
+		t.knee_r = -0.42
+	t.shoulder_l = 1.25
+	t.shoulder_r = 1.05
+	t.elbow_l = 2.05
+	t.elbow_r = 2.25
+	t.arm_out_l = 0.3
+	t.arm_out_r = -0.32
+	match fight:
+		"jab":                                 # loading: lead hand drawn back a touch
+			t.elbow_l = 2.3
+			t.torso_yaw = -0.18
+		"jab_hit":                             # lead arm straight out, shoulder turned in
+			t.shoulder_l = 1.58
+			t.elbow_l = 0.08
+			t.arm_out_l = 0.12
+			t.torso_yaw = 0.18
+		"heavy_load":                          # rear hand cocked, weight back
+			t.torso_yaw = -0.5
+			t.hips_yaw = 0.35
+			t.shoulder_r = 0.95
+			t.elbow_r = 2.1
+			t.hips_y = 0.86
+		"heavy_hit":                           # the cross: hips and shoulders turn through, rear arm long
+			t.torso_yaw = 0.55
+			t.hips_yaw = -0.15
+			t.shoulder_r = 1.6
+			t.elbow_r = 0.12
+			t.arm_out_r = -0.05
+			t.torso_x = 0.24
+			t.knee_r = -0.25
+		"grab":                                # level change and both arms reach for the clinch
+			t.hips_y = 0.8
+			t.torso_x = 0.5
+			t.shoulder_l = 1.45
+			t.shoulder_r = 1.45
+			t.elbow_l = 0.45
+			t.elbow_r = 0.45
+			t.arm_out_l = 0.15
+			t.arm_out_r = -0.15
+			t.knee_l = -0.8
+			t.knee_r = -0.7
+		"block":                               # forearms high in front of the face, chin tucked
+			t.shoulder_l = 1.85
+			t.shoulder_r = 1.85
+			t.elbow_l = 2.45
+			t.elbow_r = 2.45
+			t.arm_out_l = 0.42
+			t.arm_out_r = -0.42
+			t.torso_x = 0.26
+			t.hips_yaw = 0.05
+		"dodge":                               # slip: weight back and to the side
+			t.torso_x = -0.22
+			t.torso_roll = 0.3
+			t.hips_y = 0.84
+		"stagger":                             # rocked: hands drop, head back, feet unsure
+			t.torso_x = -0.25
+			t.shoulder_l = 0.5
+			t.shoulder_r = 0.35
+			t.elbow_l = 0.9
+			t.elbow_r = 1.1
+			t.arm_out_l = -0.2
+			t.arm_out_r = 0.25
+			t.hip_l = 0.1
+			t.knee_r = -0.3
+		"down":                                # thrown: on one hip, propped on an elbow
+			t.hips_y = 0.2
+			t.hips_x = -1.15
+			t.torso_x = 0.45
+			t.hips_yaw = 0.0
+			t.torso_yaw = 0.0
+			t.hip_l = 1.1
+			t.hip_r = 0.8
+			t.knee_l = -0.9
+			t.knee_r = -0.5
+			t.shoulder_l = 0.6
+			t.shoulder_r = 0.2
+			t.elbow_l = 1.4
+			t.elbow_r = 0.4
+			t.arm_out_l = -0.3
+			t.arm_out_r = 0.3
+		"ko":                                  # out cold on the back, arms loose (no injury shown, D-1115)
+			t.hips_y = 0.13
+			t.hips_x = PI * 0.5 - 0.05
+			t.torso_x = 0.0
+			t.hips_yaw = 0.0
+			t.torso_yaw = 0.15
+			t.torso_roll = 0.0
+			t.hip_l = 0.05
+			t.hip_r = 0.3
+			t.knee_l = -0.1
+			t.knee_r = -0.6
+			t.shoulder_l = 0.3
+			t.shoulder_r = 0.6
+			t.elbow_l = 0.4
+			t.elbow_r = 0.2
+			t.arm_out_l = -0.8
+			t.arm_out_r = 0.7
 
 
 const FACE_RANGE_M := 18.0                ## faces aren't readable further away: the face mesh isn't drawn there

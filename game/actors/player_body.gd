@@ -133,6 +133,18 @@ func _ready() -> void:
 		_hitboxes.append(hb)
 	_setup_visuals()
 	_apply_height(Tuning.STAND_HEIGHT)
+	damaged.connect(_flinch_from)
+
+
+## A blow jolts the stand-in person on the side it came from (DR-019 realism: hit reactions). Only on screens.
+func _flinch_from(amount: float, from: Node) -> void:
+	if human == null or amount <= 0.0:
+		return
+	var side := 1.0
+	if from is Node3D:
+		var local := global_transform.basis.inverse() * ((from as Node3D).global_position - global_position)
+		side = 1.0 if local.x >= 0.0 else -1.0
+	human.flinch(clampf(amount / 18.0, 0.3, 1.0), side)
 
 
 ## Capsule parts go under one node that crouch/downed squash; a stand-in person (Step 1.11) is shown up close.
@@ -184,6 +196,7 @@ func _process(_delta: float) -> void:
 	human.armed = current_weapon() != null and using_med == ""
 	human.restraint = "cuffed" if cuffed else ("stunned" if stun_left > 0.0 else ("hands_up" if surrendered else ""))
 	human.aim_pitch = -0.7 if is_sprinting else pitch   # sprinting: gun held low
+	human.fight = melee_pose() if _fists() else ""
 	human.sprinting = is_sprinting
 	var cam := get_viewport().get_camera_3d()
 	human.animate = cam != null and cam.global_position.distance_to(global_position) < HUMAN_RANGE + 5.0
@@ -447,6 +460,25 @@ func cuff(by: PlayerBody) -> void:
 func uncuff() -> void:
 	cuffed = false
 	escort = null
+
+
+## What the stand-in person shows for the hand-to-hand state (DR-019): guard, the move's two halves, block, dodge …
+func melee_pose() -> String:
+	if melee == null:
+		return ""
+	match melee.phase:
+		MeleeState.Phase.KO: return "ko"
+		MeleeState.Phase.DOWN: return "down"
+		MeleeState.Phase.STAGGER: return "stagger"
+		MeleeState.Phase.DODGE: return "dodge"
+		MeleeState.Phase.WINDUP:
+			return "jab" if melee.move == "light" else ("heavy_load" if melee.move == "heavy" else "grab")
+		MeleeState.Phase.ACTIVE, MeleeState.Phase.RECOVER:
+			match melee.move:
+				"light": return "jab_hit"
+				"heavy": return "heavy_hit"
+				"grapple": return "grab"
+	return "block" if melee.blocking else "guard"
 
 
 ## Fighting with empty hands: a fighter (melee set) with no weapon in hand.

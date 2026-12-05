@@ -21,6 +21,7 @@ var _hold_block := 0.0
 var _circle := 1.0
 var _circle_t := 0.0
 var _tick := 0
+var _guard_up := false               ## a sharp fighter keeps the hands up at range and counters off the block
 
 
 func setup(new_body: PlayerBody, seed_value: int, new_skill := 0.5) -> void:
@@ -64,6 +65,7 @@ func think(dt: float) -> InputCommand:
 	if _circle_t <= 0.0:
 		_circle_t = rng.randf_range(0.8, 2.0)
 		_circle = -_circle if rng.randf() < 0.5 else _circle
+		_guard_up = rng.randf() < skill
 	if them == null or them.is_ko():
 		return cmd
 	# Seeing the other one wind up takes a moment; after that, answer it.
@@ -75,7 +77,7 @@ func think(dt: float) -> InputCommand:
 		_seen_windup = false
 	_read_delay -= dt
 	var in_reach := dist <= float(MeleeConfig.STRIKES.light.reach) - 0.15
-	var tired := me.stamina < 30.0
+	var tired := me.stamina < 16.0
 	# Movement: close in, keep at striking distance, circle; back off when tired.
 	var forward := 0.0
 	if tired and them.free_to_act():
@@ -91,7 +93,7 @@ func think(dt: float) -> InputCommand:
 		if out.length() > ring_radius - 1.2:   # near the ropes: step back to the middle
 			var back := Basis(Vector3.UP, -_yaw) * (-out.normalized())
 			cmd.move = Vector2(back.x, -back.z)
-	if _hold_block > 0.0:
+	if _hold_block > 0.0 or (_guard_up and dist < 2.4 and me.stamina > 20.0):
 		cmd.buttons |= InputCommand.Flag.ADS
 	if not me.free_to_act():
 		return cmd
@@ -117,9 +119,17 @@ func think(dt: float) -> InputCommand:
 				cmd.buttons |= InputCommand.Flag.ADS
 		_read_delay = 99.0
 		return cmd
+	# Punish: the other one just threw and is recovering, open. A sharp fighter answers at once.
+	var real_reach := dist <= float(MeleeConfig.STRIKES.light.reach) - 0.1
+	var open := (them.phase == MeleeState.Phase.RECOVER and them.move != "dodge") or them.phase == MeleeState.Phase.STAGGER
+	if open and real_reach and me.stamina >= 9.0 and rng.randf() < skill * 0.5:
+		cmd.buttons |= InputCommand.Flag.RELOAD if them.timer > float(MeleeConfig.STRIKES.heavy.windup) and me.stamina >= 40.0 \
+			else InputCommand.Flag.FIRE
+		_cool = 0.1
+		return cmd
 	if tired or _cool > 0.0 or not in_reach:
-		if tired and dist < 2.2:
-			cmd.buttons |= InputCommand.Flag.ADS
+		if tired and dist < 2.2 and (them.phase == MeleeState.Phase.WINDUP or skill < 0.5):
+			cmd.buttons |= InputCommand.Flag.ADS   # a sharp fighter only covers up when something is coming
 		return cmd
 	# Attack: a short combo of jabs, now and then a heavy, a grab against someone hiding behind a block.
 	if them.blocking and dist <= float(MeleeConfig.GRAPPLE.reach) and me.stamina >= 26.0 and rng.randf() < lerpf(0.2, 0.7, skill):

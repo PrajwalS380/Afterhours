@@ -50,6 +50,9 @@ msgstr ""
 msgid "%d bounties are open across the city."
 msgstr ""
 
+msgid "%d bouts: %d knockouts, %d on points."
+msgstr ""
+
 msgid "%d caches out, %d still closed"
 msgstr ""
 
@@ -107,6 +110,9 @@ msgstr ""
 msgid "%s hasn't verified their selfie yet. Be extra careful: they may not be who they say they are."
 msgstr "%s ने अभी तक अपनी सेल्फ़ी वेरिफ़ाई नहीं की है। ज़्यादा सावधान रहें: हो सकता है वे वह न हों जो वे होने का दावा करते हैं।"
 
+msgid "%s hit someone outside the ring and is thrown out"
+msgstr ""
+
 msgid "%s hold the tower!"
 msgstr ""
 
@@ -114,6 +120,9 @@ msgid "%s hold the tower: %d s"
 msgstr ""
 
 msgid "%s in %d min"
+msgstr ""
+
+msgid "%s left the venue"
 msgstr ""
 
 msgid "%s picks the next card."
@@ -135,6 +144,21 @@ msgid "%s wants to take %d%s"
 msgstr ""
 
 msgid "%s waved at you"
+msgstr ""
+
+msgid "%s wins by knockout"
+msgstr ""
+
+msgid "%s wins on points (%d – %d)"
+msgstr ""
+
+msgid "%s wins the bracket"
+msgstr ""
+
+msgid "%s wins: the other fighter left"
+msgstr ""
+
+msgid "%s won the bracket of %d."
 msgstr ""
 
 msgid "%s won."
@@ -212,16 +236,28 @@ msgstr ""
 msgid "1 more guard round"
 msgstr ""
 
+msgid "16 fighters"
+msgstr ""
+
 msgid "3:17 AM. A ledger, a container, a boat at dawn. Meera was there."
 msgstr ""
 
 msgid "3:50. The power dies, block by block."
 msgstr ""
 
+msgid "8 fighters"
+msgstr ""
+
+msgid "A bout is up to 2 rounds of 60 seconds. A knockout ends it; otherwise the judges count clean hits and throws."
+msgstr ""
+
 msgid "A breach! The wall is open."
 msgstr ""
 
 msgid "A bribed worker leaves you a staff uniform."
+msgstr ""
+
+msgid "A cage under work lamps, warm-up ropes, wet concrete. Down the stairs behind the ice sellers."
 msgstr ""
 
 msgid "A camera caught you!"
@@ -527,6 +563,9 @@ msgstr "मिलने से पहले"
 msgid "Before you play"
 msgstr "खेलने से पहले"
 
+msgid "Between rounds"
+msgstr ""
+
 msgid "Bigger group? Make or join a private room with a code"
 msgstr ""
 
@@ -593,6 +632,12 @@ msgstr ""
 msgid "Bought! It's yours to keep."
 msgstr "खरीद लिया! अब ये हमेशा आपका है।"
 
+msgid "Bracket"
+msgstr ""
+
+msgid "Bracket of %d. Everyone fights; nobody bets."
+msgstr ""
+
 msgid "Break-in"
 msgstr ""
 
@@ -627,6 +672,9 @@ msgid "CHAI 24×7"
 msgstr ""
 
 msgid "CHAI · 24 HRS"
+msgstr ""
+
+msgid "CLINCH"
 msgstr ""
 
 msgid "CUFF"
@@ -1100,6 +1148,9 @@ msgstr "खत्म करें और रिपोर्ट करें"
 msgid "End date"
 msgstr "डेट खत्म करें"
 
+msgid "End of round %d"
+msgstr ""
+
 msgid "End the trial"
 msgstr ""
 
@@ -1114,6 +1165,9 @@ msgstr ""
 
 msgid "Events"
 msgstr "इवेंट"
+
+msgid "Everyone in the venue is in the bracket, seeded by rating. There are no seats: between bouts you spar in the warm-up ropes."
+msgstr ""
 
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr "जो कुछ आपका है: प्रोफ़ाइल, सेटिंग, कनेक्शन, आपके मैसेज, मैच और कॉइन। दिन में एक बार।"
@@ -1145,6 +1199,15 @@ msgstr "आज ख़ास"
 msgid "Fight"
 msgstr ""
 
+msgid "Fight club"
+msgstr ""
+
+msgid "Fight clubs are illegal: every bout raises your Heat."
+msgstr ""
+
+msgid "Fighter XP: %d · Heat: +%d"
+msgstr ""
+
 msgid "Fill a bag at the safe"
 msgstr ""
 
@@ -1152,6 +1215,9 @@ msgid "Fill a loot bag"
 msgstr ""
 
 msgid "Fill empty seats with bots"
+msgstr ""
+
+msgid "Final"
 msgstr ""
 
 msgid "Find a cache and hold use for 10 seconds"
@@ -1257,6 +1323,9 @@ msgid "Glass Towers"
 msgstr ""
 
 msgid "Go"
+msgstr ""
+
+msgid "Go down the stairs"
 msgstr ""
 
 msgid "Go off duty"
@@ -1424,6 +1493,9 @@ msgstr ""
 msgid "Hold use: %d%%"
 msgstr ""
 
+msgid "House rules"
+msgstr ""
+
 msgid "How do you go in?"
 msgstr ""
 
@@ -1512,6 +1584,9 @@ msgid "It's on the ground. Pick it up."
 msgstr ""
 
 msgid "Items have caps, so money alone can't win a siege. Kills near a spawn and kills of bots score nothing."
+msgstr ""
+
+msgid "JAB: quick strike · HEAVY: slow, hard strike · hold BLOCK: guard · SLIP: step out · CLINCH: grab and throw. A jab beats a heavy's wind-up; a strike into a guard bounces off and leaves you open."
 msgstr ""
 
 msgid "JAN"
@@ -1614,6 +1689,9 @@ msgid "Keycards photographed: none yet"
 msgstr ""
 
 msgid "Kills near a spawn and kills of bots score nothing."
+msgstr ""
+
+msgid "Knockouts, never injuries: nobody dies in a fight club."
 msgstr ""
 
 msgid "LAST CALL. The siren is going."
@@ -2015,6 +2093,12 @@ msgstr "कोई कार्रवाई नहीं"
 msgid "No alarm."
 msgstr ""
 
+msgid "No betting of any kind. The purse comes from the organiser."
+msgstr ""
+
+msgid "No betting: nobody wagers on a fight, and the purse comes from the organiser, never from players."
+msgstr ""
+
 msgid "No cards right now."
 msgstr "अभी कोई कार्ड नहीं।"
 
@@ -2163,6 +2247,9 @@ msgid "One bounty is open across the city."
 msgstr ""
 
 msgid "One crew holds the old Fort; up to 10 crews attack it through the outer walls, the courtyard and the clock tower. Attacking crews fight each other too: the crew holding the tower at the end wins."
+msgstr ""
+
+msgid "Only fights in the cage and with your sparring partner count. Hit anyone else and you're thrown out."
 msgstr ""
 
 msgid "Only people with the code can join. Anyone you've blocked, or who blocked you, can't be in your room."
@@ -2447,6 +2534,9 @@ msgstr ""
 msgid "Practice crime scene"
 msgstr ""
 
+msgid "Practice night: nothing is paid or saved. Fight nights on the city server pay out and raise your Heat."
+msgstr ""
+
 msgid "Practice run: nothing is paid. Real heists are played on the city server with your crew."
 msgstr ""
 
@@ -2504,10 +2594,16 @@ msgstr ""
 msgid "Protect the hacker while they work"
 msgstr ""
 
+msgid "Purse share: %d (from the organiser's purse of %d)"
+msgstr ""
+
 msgid "Put on a staff uniform"
 msgstr ""
 
 msgid "Put your gloves on"
+msgstr ""
+
+msgid "Quarter-final"
 msgstr ""
 
 msgid "Quiet"
@@ -2630,6 +2726,9 @@ msgstr ""
 msgid "Room codes have 6 letters and numbers."
 msgstr ""
 
+msgid "Round %d"
+msgstr ""
+
 msgid "Round %d of %d is about to start…"
 msgstr ""
 
@@ -2637,6 +2736,9 @@ msgid "Round %d of %d · your partner: %s"
 msgstr ""
 
 msgid "Round %d · %s"
+msgstr ""
+
+msgid "Round of %d"
 msgstr ""
 
 msgid "Rules"
@@ -2724,6 +2826,9 @@ msgid "Seen"
 msgstr "देख लिया"
 
 msgid "Selling coins or accounts"
+msgstr ""
+
+msgid "Semi-final"
 msgstr ""
 
 msgid "Send"
@@ -3113,6 +3218,9 @@ msgstr ""
 msgid "The bank vault"
 msgstr ""
 
+msgid "The basement under the fish market"
+msgstr ""
+
 msgid "The boat slides out. Behind you, Kalapur goes quiet."
 msgstr ""
 
@@ -3347,8 +3455,14 @@ msgstr ""
 msgid "Time: %d:%02d"
 msgstr ""
 
+msgid "Titles: %s"
+msgstr ""
+
 msgid "To reach Level %d:"
 msgstr "लेवल %d तक पहुँचने के लिए:"
+
+msgid "To your corners"
+msgstr ""
 
 msgid "Today"
 msgstr "आज"
@@ -3596,6 +3710,12 @@ msgstr ""
 msgid "Wardrobe"
 msgstr ""
 
+msgid "Warm-up ropes: spar with your partner. Only fights in the ring count; hitting anyone else gets you thrown out."
+msgstr ""
+
+msgid "Warming up"
+msgstr ""
+
 msgid "Warn"
 msgstr "चेतावनी दें"
 
@@ -3707,6 +3827,9 @@ msgstr ""
 msgid "You and %s both plan to meet. Stay safe, and leave any time you feel uncomfortable."
 msgstr "आप और %s दोनों मिलने का प्लान बना रहे हैं। सुरक्षित रहें, और असहज लगे तो कभी भी चले जाएँ।"
 
+msgid "You are the champion."
+msgstr ""
+
 msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
 
@@ -3755,6 +3878,15 @@ msgstr ""
 msgid "You ran over evidence. Walk inside the tape."
 msgstr ""
 
+msgid "You reached the final."
+msgstr ""
+
+msgid "You reached the quarter-finals."
+msgstr ""
+
+msgid "You reached the semi-finals."
+msgstr ""
+
 msgid "You said you can't make it tonight."
 msgstr ""
 
@@ -3779,13 +3911,25 @@ msgstr ""
 msgid "You went down."
 msgstr ""
 
+msgid "You went out in the first round."
+msgstr ""
+
 msgid "You were seen. The target is on alert: police will come sooner on the job."
+msgstr ""
+
+msgid "You were thrown out for fighting outside the ring."
+msgstr ""
+
+msgid "You were thrown out."
 msgstr ""
 
 msgid "You won: %s."
 msgstr ""
 
 msgid "You're in as %s."
+msgstr ""
+
+msgid "You're in the cage. Knock them out or win the judges' points."
 msgstr ""
 
 msgid "You're in. Welcome!"
@@ -3801,6 +3945,9 @@ msgid "You're on a trial with this crew. Play their next job (answer the role ca
 msgstr ""
 
 msgid "You're on a trial: take a role for the job. Plans are made by members."
+msgstr ""
+
+msgid "You're out of the bracket. Keep sparring in the ropes, or leave from the menu."
 msgstr ""
 
 msgid "You're ready."
@@ -3837,6 +3984,9 @@ msgid "Your badge has been taken."
 msgstr ""
 
 msgid "Your badge was taken after three violations."
+msgstr ""
+
+msgid "Your bouts: %d won of %d, %d by knockout."
 msgstr ""
 
 msgid "Your clues (%s has the others):"

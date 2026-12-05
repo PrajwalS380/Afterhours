@@ -150,6 +150,8 @@ func material_for(kind: String) -> Material:
 		"sandbag": m.albedo_color = Color("7d7258"); m.roughness = 1.0
 		"earth": m.albedo_color = Color("3a3128"); m.roughness = 0.85
 		"flagstone": m.albedo_color = Color("5e574c"); m.roughness = 0.6
+		"fight_mat": m.albedo_color = Color("2a3646"); m.roughness = 0.95      # the cage's navy canvas (DR-019)
+		"rope": m.albedo_color = Color("b9a27a"); m.roughness = 1.0
 		_: m.albedo_color = Color("777777")
 	_materials[kind] = m
 	return m
@@ -197,6 +199,10 @@ func _real_material(kind: String) -> Material:
 			var fl := _concrete(Color("3b362f"), 0.3)
 			fl.set_shader_parameter("panel", Vector2(0.9, 0.6))
 			return fl
+		"fight_mat":   # navy canvas over boards (DR-019): big seams, scuffs where feet go (never red: no gore)
+			var fm := _concrete(Color("1f2a38"), 0.25)
+			fm.set_shader_parameter("panel", Vector2(1.8, 1.8))
+			return fm
 		"pier":
 			var pier := _concrete(Color("5a4a3c"), 0.5)
 			pier.set_shader_parameter("panel", Vector2(0.25, 3.0))   # deck boards
