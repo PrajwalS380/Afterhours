@@ -251,6 +251,9 @@ msgstr "+%d कॉइन"
 msgid "+%d coins. Come back tomorrow for more."
 msgstr "+%d कॉइन। और के लिए कल फिर आना।"
 
+msgid "+%d minutes on your sentence."
+msgstr ""
+
 msgid "1 crew offer waiting"
 msgstr ""
 
@@ -302,6 +305,12 @@ msgstr ""
 msgid "A guard saw you!"
 msgstr ""
 
+msgid "A guard walks you to the infirmary and locks the door."
+msgstr ""
+
+msgid "A hand on your shoulder. \"Back to your cell.\""
+msgstr ""
+
 msgid "A ladder is down."
 msgstr ""
 
@@ -336,6 +345,9 @@ msgid "A siege of the defending crew's HQ, played like the Fort: walls, courtyar
 msgstr ""
 
 msgid "A spare shim ends up in your sleeve. Guards search for these."
+msgstr ""
+
+msgid "A truck smashes through the yard fence on the west side!"
 msgstr ""
 
 msgid "A warrant needs evidence in a case file. Without one, a search can be thrown out."
@@ -474,6 +486,9 @@ msgid "Also block them"
 msgstr "उन्हें ब्लॉक भी करें"
 
 msgid "Amount"
+msgstr ""
+
+msgid "An ambulance pulls up at the gate. It will wait two minutes."
 msgstr ""
 
 msgid "An extra guard tonight. Nobody saw that one in the plans."
@@ -710,6 +725,9 @@ msgstr ""
 msgid "Bring them back to the owner"
 msgstr ""
 
+msgid "Broke out of Kalapur Central (%s)."
+msgstr ""
+
 msgid "Build what the blueprint shows, part by part. A finished job takes %d minutes off your time (work can cut at most 30 %% of a sentence) and pays %d tokens."
 msgstr ""
 
@@ -726,6 +744,9 @@ msgid "By the book: no violations."
 msgstr ""
 
 msgid "CACHE"
+msgstr ""
+
+msgid "CAUGHT"
 msgstr ""
 
 msgid "CELL"
@@ -1160,6 +1181,9 @@ msgstr ""
 msgid "Docks. Before 4. Stay off the main road."
 msgstr ""
 
+msgid "Dog handler"
+msgstr ""
+
 msgid "Don't keep"
 msgstr ""
 
@@ -1182,6 +1206,12 @@ msgid "Door · go out"
 msgstr ""
 
 msgid "Down"
+msgstr ""
+
+msgid "Down off the roof."
+msgstr ""
+
+msgid "Down the knotted sheet, hand over hand, into the street."
 msgstr ""
 
 msgid "Download my data"
@@ -1220,6 +1250,9 @@ msgstr "निकल गए — $%d साथ ले गए%s"
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr "हर कोड से एक दोस्त आ सकता है। कोड 30 दिन चलते हैं।"
 
+msgid "Early shift change: the guards swap rounds."
+msgstr ""
+
 msgid "East gate"
 msgstr ""
 
@@ -1242,6 +1275,9 @@ msgid "End the trial"
 msgstr ""
 
 msgid "Escape"
+msgstr ""
+
+msgid "Escape plan"
 msgstr ""
 
 msgid "Escort a hacker"
@@ -1278,6 +1314,9 @@ msgid "Evidence wall"
 msgstr ""
 
 msgid "FEB"
+msgstr ""
+
+msgid "FREE"
 msgstr ""
 
 msgid "Fake staff"
@@ -1478,6 +1517,9 @@ msgstr ""
 msgid "Got an invite code?"
 msgstr "इनवाइट कोड है?"
 
+msgid "Got it. Keep it out of sight."
+msgstr ""
+
 msgid "Got the shot."
 msgstr ""
 
@@ -1512,6 +1554,9 @@ msgid "HINT"
 msgstr ""
 
 msgid "HIT"
+msgstr ""
+
+msgid "HOLD"
 msgstr ""
 
 msgid "HQ siege booked"
@@ -1652,6 +1697,9 @@ msgstr "अगर आपका पार्टनर भी फिर से ख
 msgid "In a chat or on a player card. Two taps end any date or call with them, block them and send an urgent report at once."
 msgstr ""
 
+msgid "In a lockdown nobody comes for a fever."
+msgstr ""
+
 msgid "In a real sentence this moves you to the protected wing and a moderator reads it."
 msgstr ""
 
@@ -1778,6 +1826,9 @@ msgstr "अभी तक सिर्फ़ आप। मैच के बाक
 msgid "KALAPUR CENTRAL"
 msgstr ""
 
+msgid "KALAPUR CENTRAL · LIGHTS OUT"
+msgstr ""
+
 msgid "KALAPUR CENTRAL · PRACTICE STAY"
 msgstr ""
 
@@ -1850,6 +1901,9 @@ msgstr ""
 msgid "LAST CALL. The siren is going."
 msgstr ""
 
+msgid "LOCKDOWN: doors sealed, guards searching"
+msgstr ""
+
 msgid "LOOK TEST · %s · driving %d / %d m · %d FPS"
 msgstr ""
 
@@ -1913,6 +1967,12 @@ msgstr "हटा दें"
 msgid "Light:"
 msgstr ""
 
+msgid "Lights out, 12 minutes to the morning count. Caught: +10 minutes. Free: a 30-minute manhunt."
+msgstr ""
+
+msgid "Lights out. %s tonight; the crew: %s."
+msgstr ""
+
 msgid "Link two cards"
 msgstr ""
 
@@ -1929,6 +1989,15 @@ msgid "Loading…"
 msgstr "लोड हो रहा है…"
 
 msgid "Lock %d of %d: %s"
+msgstr ""
+
+msgid "Lockdown drill: doors sealed for %d s"
+msgstr ""
+
+msgid "Lockdown drill: the doors stay shut for a minute."
+msgstr ""
+
+msgid "Lockdown: the doors seal and more guards come in."
 msgstr ""
 
 msgid "Locked"
@@ -2158,6 +2227,9 @@ msgstr ""
 
 msgid "More"
 msgstr "और"
+
+msgid "Morning count in %s"
+msgstr ""
 
 msgid "Move."
 msgstr ""
@@ -2501,6 +2573,9 @@ msgstr "हमारा जवाब: "
 msgid "Out of Kalapur Central"
 msgstr ""
 
+msgid "Out of the infirmary."
+msgstr ""
+
 msgid "Out of time."
 msgstr ""
 
@@ -2508,6 +2583,21 @@ msgid "Out the back. The docks."
 msgstr ""
 
 msgid "Out there tonight: sign in to see the city's results."
+msgstr ""
+
+msgid "Out through the drain."
+msgstr ""
+
+msgid "Out through the smashed fence."
+msgstr ""
+
+msgid "Out under the laundry."
+msgstr ""
+
+msgid "Out."
+msgstr ""
+
+msgid "Over the wall"
 msgstr ""
 
 msgid "Owned ✓"
@@ -2520,6 +2610,9 @@ msgid "PLAY"
 msgstr "खेलें"
 
 msgid "POLICE ARE HERE"
+msgstr ""
+
+msgid "PRACTICE"
 msgstr ""
 
 msgid "Panel"
@@ -2768,7 +2861,16 @@ msgstr ""
 msgid "Practice stay (12 minutes)"
 msgstr ""
 
+msgid "Practice this breakout"
+msgstr ""
+
 msgid "Practice with bot crew mates: nothing is paid."
+msgstr ""
+
+msgid "Practice: no time added."
+msgstr ""
+
+msgid "Practice: nothing was sent. A real breakout starts a 30-minute manhunt."
 msgstr ""
 
 msgid "Premium"
@@ -2981,6 +3083,9 @@ msgstr ""
 msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
 msgstr ""
 
+msgid "SEEN"
+msgstr ""
+
 msgid "SEP"
 msgstr ""
 
@@ -3052,6 +3157,9 @@ msgstr ""
 
 msgid "Seen"
 msgstr "देख लिया"
+
+msgid "Seen %d times · alarms %d · steps done %d of %d"
+msgstr ""
 
 msgid "Selling coins or accounts"
 msgstr ""
@@ -3278,6 +3386,9 @@ msgstr ""
 msgid "Stay here"
 msgstr "यहीं रहें"
 
+msgid "Stay out of the guards' sight. At each step's spot, press and hold USE. Your cell hides you."
+msgstr ""
+
 msgid "Step %d of %d"
 msgstr "स्टेप %d / %d"
 
@@ -3479,6 +3590,9 @@ msgstr ""
 msgid "The basement under the fish market"
 msgstr ""
 
+msgid "The block sleeps"
+msgstr ""
+
 msgid "The boat slides out. Behind you, Kalapur goes quiet."
 msgstr ""
 
@@ -3557,6 +3671,9 @@ msgstr ""
 msgid "The crew needs you: %s"
 msgstr ""
 
+msgid "The crew outside"
+msgstr ""
+
 msgid "The crew went down."
 msgstr ""
 
@@ -3564,6 +3681,9 @@ msgid "The defenders"
 msgstr ""
 
 msgid "The door opens. Back to the block."
+msgstr ""
+
+msgid "The drill is over; the doors open again."
 msgstr ""
 
 msgid "The evidence board keeps your clues. Lines between cards are how cases get solved."
@@ -3587,13 +3707,22 @@ msgstr ""
 msgid "The gate. You'll walk out here when your time is served."
 msgstr ""
 
+msgid "The grate comes up. You drop into the dark and the smell."
+msgstr ""
+
 msgid "The guard checks the board: %s still to serve."
 msgstr ""
 
 msgid "The guard finds it and takes it. Solitary, and %d minutes on your time."
 msgstr ""
 
+msgid "The guards tip out every laundry cart before the truck may go."
+msgstr ""
+
 msgid "The hacker didn't make it."
+msgstr ""
+
+msgid "The hatch swings up. Climb."
 msgstr ""
 
 msgid "The hinges"
@@ -3629,7 +3758,13 @@ msgstr ""
 msgid "The library: short lessons that teach skills you keep."
 msgstr ""
 
+msgid "The lights come back on."
+msgstr ""
+
 msgid "The loose panel. Behind the car."
+msgstr ""
+
+msgid "The manhunt starts: 4 stars of Heat for 30 minutes and a bounty on you."
 msgstr ""
 
 msgid "The match starts when you're both ready."
@@ -3642,6 +3777,9 @@ msgid "The mess hall: Bhola trades in prison tokens. Contraband is searched for.
 msgstr ""
 
 msgid "The midnight event gets announced at 11:58. Stay close to the radio."
+msgstr ""
+
+msgid "The morning count finds your bunk empty. The search doesn't take long."
 msgstr ""
 
 msgid "The museum"
@@ -3657,6 +3795,9 @@ msgid "The panel tripped the alarm!"
 msgstr ""
 
 msgid "The pins"
+msgstr ""
+
+msgid "The power dies. The whole district goes dark."
 msgstr ""
 
 msgid "The power is flickering: cameras drop out for longer."
@@ -3926,6 +4067,9 @@ msgstr ""
 msgid "Under fire drill"
 msgstr ""
 
+msgid "Under the sheets. Stay still until the truck leaves."
+msgstr ""
+
 msgid "Unfreeze"
 msgstr ""
 
@@ -4166,6 +4310,9 @@ msgstr ""
 msgid "Where does a cheap padlock usually fail?"
 msgstr ""
 
+msgid "Which guard"
+msgstr ""
+
 msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
 msgstr "चालू रहने पर अलर्ट चुपचाप आते हैं और डेट इनवाइट रुके रहते हैं। ये किसी और को नहीं दिखता।"
 
@@ -4248,6 +4395,9 @@ msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
 
 msgid "You attack %s"
+msgstr ""
+
+msgid "You bang on the bars and groan. Someone is coming."
 msgstr ""
 
 msgid "You both picked each other"
@@ -4380,6 +4530,9 @@ msgid "You're on the tarmac. You'll get up in a moment."
 msgstr ""
 
 msgid "You're out of the bracket. Keep sparring in the ropes, or leave from the menu."
+msgstr ""
+
+msgid "You're out. Sirens start somewhere behind you."
 msgstr ""
 
 msgid "You're ready."
@@ -4520,7 +4673,13 @@ msgstr "आपका भरोसा, अकाउंट सूचनाएँ �
 msgid "Your turn: go to the next card, or skip this one."
 msgstr ""
 
+msgid "Your way out"
+msgstr ""
+
 msgid "Zoya, with a camera"
+msgstr ""
+
+msgid "\"Hey! Stop right there!\" The alarm bell starts."
 msgstr ""
 
 msgid "\"I'll teach you crypto trading, start with a small deposit.\" — promises of easy profit."
@@ -4530,6 +4689,9 @@ msgid "\"I'm from AFTERHOURS support, tell me your code.\" — we never ask for 
 msgstr ""
 
 msgid "\"Let's talk on WhatsApp instead.\" — early pressure to switch apps, share numbers or photos."
+msgstr ""
+
+msgid "\"Medics.\" Two of your crew in white coats wheel you out to the ambulance."
 msgstr ""
 
 msgid "\"My wallet was stolen, can you send ₹2,000 by UPI?\" — anyone asking for money, gifts, recharges or loans."
@@ -4586,6 +4748,9 @@ msgstr ""
 msgid "away"
 msgstr ""
 
+msgid "blackout: guards see half as far"
+msgstr ""
+
 msgid "carrying contraband"
 msgstr ""
 
@@ -4625,6 +4790,9 @@ msgstr ""
 msgid "here"
 msgstr ""
 
+msgid "hidden in a cart · the truck leaves in %d s"
+msgstr ""
+
 msgid "interrupted"
 msgstr ""
 
@@ -4635,6 +4803,9 @@ msgid "it worked"
 msgstr ""
 
 msgid "just now"
+msgstr ""
+
+msgid "next laundry truck in %d s"
 msgstr ""
 
 msgid "next try after your next Clue Hunt match"
@@ -4721,10 +4892,19 @@ msgstr ""
 msgid "stunned %d s"
 msgstr ""
 
+msgid "the ambulance comes at %s"
+msgstr ""
+
+msgid "the ambulance is here: wait for the medics"
+msgstr ""
+
 msgid "the blueprints"
 msgstr ""
 
 msgid "the uniform locker or a bribed worker"
+msgstr ""
+
+msgid "the yard fence"
 msgstr ""
 
 msgid "this panel needs hacker rank %d"

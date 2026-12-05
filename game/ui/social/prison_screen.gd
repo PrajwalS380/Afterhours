@@ -8,6 +8,8 @@ extends Control
 signal closed
 
 const PrisonScene := preload("res://game/modes/prison/prison_scene.gd")
+const EscapeScene := preload("res://game/modes/prison/escape_scene.gd")
+const E := preload("res://game/modes/prison/escape_config.gd")
 
 var api = SocialApi.new()
 var world_id := ""
@@ -19,6 +21,13 @@ var _body: VBoxContainer
 var _status: Label
 var _message: Label
 var _actions: VBoxContainer
+## The breakout plan (DR-063, AC1/AC7): a route from inside, the crew's approach from outside, and for a bribe the
+## guard's type with its rule shown before choosing.
+var plan := {"route": "tunnel", "approach": "blackout", "bribe": "new_hire"}
+var _plan_box: VBoxContainer
+## Opens the breakout; tests replace it.
+var start_escape := func() -> void:
+	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred("res://game/modes/prison/escape.tscn")
 
 
 func _ready() -> void:
@@ -50,6 +59,13 @@ func _ready() -> void:
 	_message.name = "Message"
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_child(_message)
+	_body.add_child(UiKit.section(UiKit.t("Escape plan")))
+	_body.add_child(UiKit.label(UiKit.t("Lights out, 12 minutes to the morning count. Caught: +10 minutes. Free: a 30-minute manhunt."), 17, UiKit.MUTED))
+	_plan_box = VBoxContainer.new()
+	_plan_box.name = "Plan"
+	_plan_box.add_theme_constant_override("separation", 6)
+	_body.add_child(_plan_box)
+	_show_plan()
 	if world_id == "":
 		var w = Settings.get_value("profile", "world_id")
 		world_id = str(w) if w != null else ""
@@ -107,6 +123,62 @@ func _show_actions() -> void:
 	practice.name = "Practice"
 	practice.custom_minimum_size = Vector2(0, 64)
 	_actions.add_child(practice)
+
+
+func _show_plan() -> void:
+	for c in _plan_box.get_children():
+		_plan_box.remove_child(c)
+		c.queue_free()
+	_plan_box.add_child(UiKit.label(UiKit.t("Your way out"), 18, UiKit.TEXT))
+	_choices("route", E.ROUTES)
+	_plan_box.add_child(UiKit.label(UiKit.t("The crew outside"), 18, UiKit.TEXT))
+	_choices("approach", E.APPROACHES)
+	var a := UiKit.label(UiKit.t(str(E.APPROACHES[plan.approach].text)), 16, UiKit.MUTED)
+	a.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_plan_box.add_child(a)
+	if plan.approach == "bribe":
+		_plan_box.add_child(UiKit.label(UiKit.t("Which guard"), 18, UiKit.TEXT))
+		_choices("bribe", E.BRIBE_TYPES)
+		var b := UiKit.label(bribe_line(str(plan.bribe)), 16, UiKit.WARN)
+		b.name = "BribeRule"
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_plan_box.add_child(b)
+	var go := UiKit.button(UiKit.t("Practice this breakout"), 22, practice_escape)
+	go.name = "Breakout"
+	go.custom_minimum_size = Vector2(0, 64)
+	_plan_box.add_child(go)
+
+
+func _choices(key: String, options: Dictionary) -> void:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 6)
+	for id in options:
+		var chosen: bool = plan[key] == id
+		var b := UiKit.button(("● " if chosen else "") + UiKit.t(str(options[id].name)), 17, func() -> void: choose(key, str(id)))
+		b.name = key.capitalize() + "_" + str(id)
+		row.add_child(b)
+	_plan_box.add_child(row)
+
+
+func choose(key: String, id: String) -> void:
+	plan[key] = id
+	_show_plan()
+
+
+## AC7: the bribe's price and rule, in words, before you pay (also used by tests).
+static func bribe_line(kind: String) -> String:
+	var b: Dictionary = E.BRIBE_TYPES[kind]
+	return UiKit.t("%s · %d: %s") % [UiKit.t(str(b.name)), int(b.price), UiKit.t(str(b.rule))]
+
+
+## A practice breakout: everything works, nothing is sent (the real one comes with part 2).
+func practice_escape() -> void:
+	EscapeScene.route_next = str(plan.route)
+	EscapeScene.approach_next = str(plan.approach)
+	EscapeScene.bribe_next = str(plan.bribe)
+	EscapeScene.world_next = ""
+	LiveOps.track("escape_plan", plan)
+	start_escape.call()
 
 
 func serve() -> void:

@@ -8,6 +8,7 @@ extends Node3D
 ## A small solitary room sits behind the block (no door: the guards bring you and take you back).
 
 const C := preload("res://game/modes/prison/prison_config.gd")
+const E := preload("res://game/modes/prison/escape_config.gd")
 const SOLITARY := Vector3(0, 0.05, -11.0)
 
 var palette: Greybox
@@ -15,6 +16,17 @@ var _batch: GreyboxBatch
 var _tubes: Array[OmniLight3D] = []
 var _tower_lamp: SpotLight3D
 var weather: Weather
+var night := false                       ## lights-out (DR-063 breakouts): dim tubes, blue night lamps
+var escape := false                      ## the breakout's extra places: streets outside, the drain, the infirmary…
+var hatch: StaticBody3D                  ## the roof hatch over the workshop ladder (removed when unlocked)
+var infirmary_door: StaticBody3D
+var window_bars: StaticBody3D
+var breach_body: StaticBody3D            ## the west yard fence section a breach tears out
+var breach_mesh: MeshInstance3D
+var truck: Node3D                        ## the laundry truck by the gate (outside)
+var ambulance: Node3D
+var _lights_all: Array[Light3D] = []     ## everything a blackout turns off
+var blackout := false
 
 
 func build(lights := true) -> void:
@@ -28,10 +40,20 @@ func build(lights := true) -> void:
 	_library()
 	_yard()
 	_solitary()
+	if escape:
+		_outside()
+		_tunnel()
+		_infirmary()
+		_laundry()
+	_roof_hatch()
 	_batch.finish()
+	if escape:
+		_vehicles()
 	if lights and DisplayServer.get_name() != "headless":
 		_fence_mesh()
 		_lighting()
+		if escape:
+			_tunnel_lamps()
 
 
 static func station(id: String) -> Vector3:
@@ -106,11 +128,16 @@ func _shell() -> void:
 	var z0 := C.BLOCK_Z0
 	var z1 := C.BLOCK_Z1
 	_batch.box("ground", Vector3(0, -0.5, 0), Vector3(bx * 2 + 1, 1, z1 - z0 + 1), "tile")
-	_batch.box("block", Vector3(0, C.CEIL + 0.25, 0), Vector3(bx * 2 + 1, 0.5, z1 - z0 + 1), "wall", Vector3.ZERO, true)
+	# The roof slab, with a hatch hole over the workshop ladder (x −11.85 … −10.85, z 6.6 … 7.6).
+	var hy := C.CEIL + 0.25
+	_batch.box("block", Vector3((-10.85 + bx + 0.5) * 0.5, hy, 0), Vector3(bx + 0.5 + 10.85, 0.5, z1 - z0 + 1), "wall")
+	_batch.box("block", Vector3((-bx - 0.5 - 11.85) * 0.5, hy, 0), Vector3(bx + 0.5 - 11.85, 0.5, z1 - z0 + 1), "wall")
+	_batch.box("block", Vector3(-11.35, hy, (z0 - 0.5 + 6.6) * 0.5), Vector3(1.0, 0.5, 6.6 - z0 + 0.5), "wall")
+	_batch.box("block", Vector3(-11.35, hy, (7.6 + z1 + 0.5) * 0.5), Vector3(1.0, 0.5, z1 + 0.5 - 7.6), "wall")
 	_wall_x(z0, -bx, bx, [])
 	_wall_x(z1, -bx, bx, [[-1.5, 1.5]])                      # the yard door
 	_wall_z(-bx, z0, z1, [])
-	_wall_z(bx, z0, z1, [])
+	_wall_z(bx, z0, z1, [[4.6, 6.2]] if escape else [])   # the infirmary door (DR-063)
 	# The corridor down the middle (x −1.5 … 1.5) with a door into each room.
 	_wall_z(-1.5, z0, z1, [[-4.2, -2.6], [2.6, 4.2]])
 	_wall_z(1.5, z0, z1, [[-4.2, -2.6], [2.6, 4.2]])
@@ -176,7 +203,7 @@ func _workshop() -> void:
 			_batch.box("workshop_props", Vector3(x - 0.6, 0.98, z - 0.1), Vector3(0.3, 0.08, 0.2), "container_green", Vector3.ZERO, false)
 			_batch.box("workshop_props", Vector3(x + 0.5, 0.99, z + 0.15), Vector3(0.4, 0.1, 0.28), "iron", Vector3(0, 12, 0), false)
 	# The press, parts crates and the foreman's desk by the door.
-	_batch.box("workshop", Vector3(-11.0, 0.9, 7.2), Vector3(1.0, 1.8, 0.9), "container_blue")
+	_batch.box("workshop", Vector3(-8.0, 0.9, 7.4), Vector3(1.0, 1.8, 0.9), "container_blue")
 	for i in 4:
 		_batch.box("workshop", Vector3(-11.4, 0.2 + (i % 2) * 0.4, 1.0 + (i / 2) * 0.7), Vector3(0.8, 0.38, 0.6), "crate")
 	_batch.box("workshop", Vector3(-3.0, 0.4, 7.2), Vector3(1.4, 0.8, 0.7), "timber")
@@ -216,8 +243,12 @@ func _yard() -> void:
 	var hx := C.YARD_X
 	_batch.box("ground", Vector3(0, -0.5, (z0 + z1) * 0.5), Vector3(hx * 2 + 1, 1, z1 - z0), "floor")
 	var high := 4.5
-	for sx in [-1, 1]:   # the fence: solid but see-through (the chain-link is drawn by _fence_mesh)
-		_solid(Vector3(sx * hx, high * 0.5, (z0 + z1) * 0.5), Vector3(0.1, high, z1 - z0))
+	# The fence: solid but see-through (the chain-link is drawn by _fence_mesh). The west side is in three parts so
+	# a breach (DR-063) can tear out the middle one.
+	_solid(Vector3(hx, high * 0.5, (z0 + z1) * 0.5), Vector3(0.1, high, z1 - z0))
+	_solid(Vector3(-hx, high * 0.5, (z0 + E.BREACH_Z.x) * 0.5), Vector3(0.1, high, E.BREACH_Z.x - z0))
+	breach_body = _solid(Vector3(-hx, high * 0.5, (E.BREACH_Z.x + E.BREACH_Z.y) * 0.5), Vector3(0.1, high, E.BREACH_Z.y - E.BREACH_Z.x))
+	_solid(Vector3(-hx, high * 0.5, (E.BREACH_Z.y + z1) * 0.5), Vector3(0.1, high, z1 - E.BREACH_Z.y))
 	_solid(Vector3(0, high * 0.5, z1), Vector3(hx * 2, high, 0.1))
 	var z := z0 + 0.5
 	while z <= z1:
@@ -268,9 +299,9 @@ func _solitary() -> void:
 	_batch.box("solitary", c + Vector3(0, 0.35, -1.0), Vector3(1.9, 0.1, 0.7), "iron")
 
 
-func _solid(pos: Vector3, size: Vector3) -> void:
+func _solid(pos: Vector3, size: Vector3, node_name := "Fence") -> StaticBody3D:
 	var body := StaticBody3D.new()
-	body.name = "Fence"
+	body.name = node_name
 	var cs := CollisionShape3D.new()
 	var b := BoxShape3D.new()
 	b.size = size
@@ -278,6 +309,7 @@ func _solid(pos: Vector3, size: Vector3) -> void:
 	body.add_child(cs)
 	body.position = pos
 	add_child(body)
+	return body
 
 
 ## The chain-link on the yard fence: a see-through diamond mesh (screens only).
@@ -296,13 +328,17 @@ func _fence_mesh() -> void:
 	mat.metallic = 0.8
 	mat.roughness = 0.35
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var len := C.YARD_Z1 - C.BLOCK_Z1
-	for sx in [-1, 1]:
+	var runs := [[C.YARD_X, C.BLOCK_Z1, C.YARD_Z1], [-C.YARD_X, C.BLOCK_Z1, E.BREACH_Z.x], [-C.YARD_X, E.BREACH_Z.x, E.BREACH_Z.y],
+		[-C.YARD_X, E.BREACH_Z.y, C.YARD_Z1]]
+	for i in runs.size():
+		var len: float = runs[i][2] - runs[i][1]
 		var q := QuadMesh.new()
 		q.size = Vector2(len, 4.4)
 		var m := mat.duplicate() as StandardMaterial3D
 		m.uv1_scale = Vector3(len * 1.6, 7, 1)
-		NightKit.mesh(self, q, m, Vector3(sx * C.YARD_X, 2.25, (C.BLOCK_Z1 + C.YARD_Z1) * 0.5), Vector3(0, PI * 0.5, 0))
+		var mi := NightKit.mesh(self, q, m, Vector3(runs[i][0], 2.25, (runs[i][1] + runs[i][2]) * 0.5), Vector3(0, PI * 0.5, 0))
+		if i == 2:
+			breach_mesh = mi
 	var back := QuadMesh.new()
 	back.size = Vector2(C.YARD_X * 2.0, 4.4)
 	var mb := mat.duplicate() as StandardMaterial3D
@@ -352,13 +388,14 @@ func _lighting() -> void:
 		Vector3(-4.0, 0, 4.5), Vector3(4.5, 0, 3.5), Vector3(9.0, 0, 3.5), Vector3(0, 0, -5.0), Vector3(0, 0, 0.0), Vector3(0, 0, 5.0)]
 	for p in tubes:
 		var l := OmniLight3D.new()
-		l.light_color = Color("dcefff")
-		l.light_energy = 1.1
+		l.light_color = Color("dcefff") if not night else Color("9fb8e6")
+		l.light_energy = 1.1 if not night else 0.4
 		l.omni_range = 6.5
 		l.shadow_enabled = _tubes.size() < 2
 		l.position = p + Vector3(0, C.CEIL - 0.35, 0)
 		add_child(l)
 		_tubes.append(l)
+		_lights_all.append(l)
 		var tube := BoxMesh.new()
 		tube.size = Vector3(1.2, 0.05, 0.1)
 		NightKit.mesh(self, tube, NightKit.glow_mat(Color("eef6ff"), 3.0), p + Vector3(0, C.CEIL - 0.08, 0))
@@ -372,6 +409,7 @@ func _lighting() -> void:
 		s.shadow_enabled = true
 		s.position = p
 		add_child(s)
+		_lights_all.append(s)
 		s.look_at(C.STATIONS.yard + Vector3(-p.x * 0.2, 0, 0))
 		var head := BoxMesh.new()
 		head.size = Vector3(0.5, 0.3, 0.3)
@@ -384,6 +422,7 @@ func _lighting() -> void:
 	_tower_lamp.spot_angle = 12.0
 	_tower_lamp.position = Vector3(-12.0, 6.0, 25.0)
 	add_child(_tower_lamp)
+	_lights_all.append(_tower_lamp)
 	# The gate booth's warm window.
 	var booth := OmniLight3D.new()
 	booth.light_color = Color("ffc98a")
@@ -398,12 +437,163 @@ func _lighting() -> void:
 	add_child(weather)
 
 
+# ---------------------------------------------------------------- breakouts (DR-063)
+
+## The streets around the walls: the way to freedom once you're out.
+func _outside() -> void:
+	_batch.box("street", Vector3(-17.25, -0.5, 10.0), Vector3(9.5, 1, 48.0), "floor")
+	_batch.box("street", Vector3(17.25, -0.5, 10.0), Vector3(9.5, 1, 48.0), "floor")
+	_batch.box("street", Vector3(0, -0.5, 30.25), Vector3(25.0, 1, 7.5), "road")
+	_batch.box("street", Vector3(0, -0.5, -11.25), Vector3(25.0, 1, 5.5), "floor")
+	# The outer wall of the compound beyond the street (keeps the night city at a distance).
+	for p in [[Vector3(-22.25, 2.0, 10.0), Vector3(0.5, 4.0, 48.0)], [Vector3(22.25, 2.0, 10.0), Vector3(0.5, 4.0, 48.0)],
+			[Vector3(0, 2.0, 34.25), Vector3(45.0, 4.0, 0.5)], [Vector3(0, 2.0, -14.25), Vector3(45.0, 4.0, 0.5)]]:
+		_batch.box("street", p[0], p[1], "tower")
+	# The river outflow where the drain comes out, and street lamps posts.
+	_batch.box("street", Vector3(0, 0.02, 31.8), Vector3(2.0, 0.04, 1.4), "water", Vector3.ZERO, false)
+	_batch.box("street", Vector3(0, 0.6, 32.6), Vector3(2.4, 1.2, 0.3), "wall")
+
+
+## The old storm drain: a low concrete pipe under the block and the yard, out to the river (crouch to get through).
+func _tunnel() -> void:
+	# A brick storm drain under the block: 2.2 m high, a channel of black water down the middle, a walkway each side.
+	var y := -6.0
+	var z0 := -7.0
+	var z1 := 32.0
+	var mid := (z0 + z1) * 0.5
+	var w := 2.6
+	_batch.box("tunnel", Vector3(0, y - 0.5, mid), Vector3(w + 0.4, 1.0, z1 - z0), "wall")
+	_batch.box("tunnel", Vector3(0, y + 2.35, mid), Vector3(w + 0.4, 0.3, z1 - z0), "wall")
+	for sx in [-1, 1]:
+		_batch.box("tunnel", Vector3(sx * (w * 0.5 + 0.1), y + 1.1, mid), Vector3(0.2, 2.2, z1 - z0), "wall")
+		_batch.box("tunnel_pipe", Vector3(sx * (w * 0.5 - 0.12), y + 1.85, mid), Vector3(0.14, 0.14, z1 - z0), "iron", Vector3.ZERO, false)
+	_batch.box("tunnel", Vector3(0, y + 1.1, z0 - 0.1), Vector3(w, 2.2, 0.2), "wall")
+	_batch.box("tunnel", Vector3(0, y + 1.1, z1 + 0.1), Vector3(w, 2.2, 0.2), "wall")
+	_batch.box("tunnel", Vector3(0, y + 0.01, mid), Vector3(0.8, 0.02, z1 - z0), "water", Vector3.ZERO, false)
+	for z in range(int(z0) + 3, int(z1), 6):   # brick ribs every few metres
+		_batch.box("tunnel_rib", Vector3(0, y + 2.15, z), Vector3(w, 0.12, 0.25), "plaster", Vector3.ZERO, false)
+	_batch.box("props", Vector3(0, 0.012, -6.6), Vector3(0.9, 0.02, 0.6), "iron", Vector3.ZERO, false)   # the grate above
+	_batch.box("tunnel", Vector3(0, y + 1.1, -6.6), Vector3(0.7, 2.2, 0.1), "iron", Vector3.ZERO, false)  # the rungs down
+
+
+## Caged work lamps down the drain, dim and yellow; the far end glows with street light.
+func _tunnel_lamps() -> void:
+	for z in [-4.0, 6.0, 16.0, 26.0]:
+		var l := OmniLight3D.new()
+		l.light_color = Color("ffcf8a")
+		l.light_energy = 0.55
+		l.omni_range = 7.0
+		l.position = Vector3(1.22, -4.2, z)
+		add_child(l)
+		var bulb := SphereMesh.new()
+		bulb.radius = 0.05
+		bulb.height = 0.1
+		NightKit.mesh(self, bulb, NightKit.glow_mat(Color("ffd9a0"), 1.6), l.position + Vector3(0.05, 0, 0))
+	var street := OmniLight3D.new()
+	street.light_color = Color("9fb8e6")
+	street.light_energy = 1.2
+	street.omni_range = 6.0
+	street.position = Vector3(0, -4.5, 31.2)
+	add_child(street)
+
+
+## A small infirmary off the library: two beds, a cabinet, and a barred window to the street.
+func _infirmary() -> void:
+	var x0 := C.BLOCK_X
+	var x1 := 16.0
+	_batch.box("infirmary", Vector3((x0 + x1) * 0.5, -0.5, 5.5), Vector3(x1 - x0, 1, 5.5), "tile")
+	_batch.box("infirmary", Vector3((x0 + x1) * 0.5, C.CEIL + 0.25, 5.5), Vector3(x1 - x0 + 0.5, 0.5, 5.8), "wall")
+	_wall(Vector3((x0 + x1) * 0.5, C.CEIL * 0.5, 2.85), Vector3(x1 - x0, C.CEIL, 0.3))
+	_wall(Vector3((x0 + x1) * 0.5, C.CEIL * 0.5, 8.15), Vector3(x1 - x0, C.CEIL, 0.3))
+	# The east wall with the window (z 5.0 … 6.2, 1.0 … 2.1 m up).
+	_wall(Vector3(x1, C.CEIL * 0.5, 3.9), Vector3(0.3, C.CEIL, 2.2))
+	_wall(Vector3(x1, C.CEIL * 0.5, 7.1), Vector3(0.3, C.CEIL, 1.8))
+	_wall(Vector3(x1, 0.5, 5.6), Vector3(0.3, 1.0, 1.2))
+	_wall(Vector3(x1, 2.75, 5.6), Vector3(0.3, 1.3, 1.2))
+	window_bars = _solid(Vector3(x1, 1.55, 5.6), Vector3(0.3, 1.1, 1.2), "WindowBars")
+	for k in 6:
+		_batch.box("bars_window", Vector3(x1 - 0.05, 1.55, 5.1 + k * 0.2), Vector3(0.04, 1.1, 0.04), "iron", Vector3.ZERO, false)
+	infirmary_door = _solid(Vector3(C.BLOCK_X, 1.3, 5.4), Vector3(0.2, 2.6, 1.6), "InfirmaryDoor")
+	_batch.box("infirmary_door", Vector3(C.BLOCK_X, 1.3, 5.4), Vector3(0.12, 2.6, 1.55), "iron", Vector3.ZERO, false)
+	for z in [4.0, 7.0]:   # beds
+		_batch.box("infirmary", Vector3(14.0, 0.45, z), Vector3(1.9, 0.08, 0.85), "iron")
+		_batch.box("infirmary", Vector3(14.0, 0.53, z), Vector3(1.8, 0.08, 0.8), "plaster", Vector3.ZERO, false)
+	_batch.box("infirmary", Vector3(15.5, 0.9, 3.4), Vector3(0.6, 1.8, 0.5), "plaster")   # the cabinet
+
+
+func _laundry() -> void:
+	for z in [-1.0, -2.4]:
+		_batch.box("laundry", Vector3(11.0, 0.5, z), Vector3(0.9, 1.0, 1.2), "container_blue")
+		_batch.box("laundry", Vector3(11.0, 1.02, z), Vector3(0.85, 0.08, 1.15), "plaster", Vector3.ZERO, false)   # sheets
+
+
+func _roof_hatch() -> void:
+	hatch = _solid(Vector3(-11.35, C.CEIL + 0.25, 7.1), Vector3(1.0, 0.5, 1.0), "Hatch")
+	_batch.box("hatch", Vector3(-11.35, C.CEIL - 0.02, 7.1), Vector3(0.98, 0.04, 0.98), "iron", Vector3.ZERO, false)
+	var l := Ladder.new()
+	l.height = C.CEIL + 0.5
+	l.position = Vector3(-11.85, 0, 7.1)
+	l.rotation.y = PI * 0.5
+	add_child(l)
+
+
+## The laundry truck by the gate and (for the ambulance approach) the ambulance, both outside.
+func _vehicles() -> void:
+	truck = _vehicle("LaundryTruck", Vector3(4.0, 0, 30.0), Color("6d7c86"), Color("d6dde2"))
+	ambulance = _vehicle("Ambulance", Vector3(14.0, 0, 30.0), Color("e9edf1"), Color("2f63c9"))
+	ambulance.visible = false
+
+
+func _vehicle(node_name: String, at: Vector3, body_c: Color, stripe_c: Color) -> Node3D:
+	var v := Node3D.new()
+	v.name = node_name
+	v.position = at
+	add_child(v)
+	if DisplayServer.get_name() == "headless":
+		return v
+	var box := BoxMesh.new()
+	box.size = Vector3(4.6, 2.2, 2.1)
+	NightKit.mesh(v, box, NightKit.paint(body_c, 0.1, 0.5), Vector3(0, 1.4, 0))
+	var cab := BoxMesh.new()
+	cab.size = Vector3(1.4, 1.5, 2.0)
+	NightKit.mesh(v, cab, NightKit.paint(body_c.darkened(0.1), 0.2, 0.4), Vector3(-2.9, 1.05, 0))
+	var stripe := BoxMesh.new()
+	stripe.size = Vector3(4.62, 0.25, 2.12)
+	NightKit.mesh(v, stripe, NightKit.paint(stripe_c, 0.1, 0.5), Vector3(0, 1.3, 0))
+	for x in [-2.6, 1.4]:
+		for z in [-1.0, 1.0]:
+			var w := CylinderMesh.new()
+			w.top_radius = 0.42
+			w.bottom_radius = 0.42
+			w.height = 0.3
+			NightKit.mesh(v, w, NightKit.paint(Color("141414"), 0.0, 0.9), Vector3(x, 0.42, z), Vector3(PI * 0.5, 0, 0))
+	return v
+
+
+## Opens a removable part (the hatch, the infirmary door, the window bars, the breach).
+func open_part(id: String) -> void:
+	var body: StaticBody3D = {"hatch": hatch, "door": infirmary_door, "bars": window_bars, "breach": breach_body}.get(id)
+	if body and is_instance_valid(body):
+		body.queue_free()
+		body.get_parent().remove_child(body)
+	if id == "breach" and breach_mesh:
+		breach_mesh.visible = false
+
+
+## Blackout (DR-063): every light in the prison goes out; the night is lit only by the city's glow.
+func set_blackout(on: bool) -> void:
+	blackout = on
+	for l in _lights_all:
+		if is_instance_valid(l):
+			l.visible = not on
+
+
 func _process(_dt: float) -> void:
-	if _tubes.is_empty() or Settings.reduced_motion():
+	if _tubes.is_empty() or Settings.reduced_motion() or blackout:
 		return
 	var t := Time.get_ticks_msec() / 1000.0
 	if _tower_lamp:
 		var a := sin(t * 0.25) * 0.8
 		_tower_lamp.look_at(C.STATIONS.yard + Vector3(sin(a) * 8.0, 0, cos(a) * 6.0 - 2.0))
 	var bad := sin(t * 1.1) > 0.9
-	_tubes[0].light_energy = 0.1 if bad and sin(t * 37.0) > 0.0 else 1.1
+	_tubes[0].light_energy = 0.1 if bad and sin(t * 37.0) > 0.0 else (1.1 if not night else 0.4)
