@@ -449,6 +449,19 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("escape_plan", rpcEscapePlan);
   initializer.registerRpc("escape_start", rpcEscapeStart);
   initializer.registerRpc("escape_finish", rpcEscapeFinish);
+  initializer.registerRpc("insider_prefs", rpcInsiderPrefs);
+  initializer.registerRpc("insider_offer", rpcInsiderOffer);
+  initializer.registerRpc("insider_answer", rpcInsiderAnswer);
+  initializer.registerRpc("insider_quit", rpcInsiderQuit);
+  initializer.registerRpc("insider_tasks", rpcInsiderTasks);
+  initializer.registerRpc("plan_variant_get", rpcPlanVariantGet);
+  initializer.registerRpc("info_copy", rpcInfoCopy);
+  initializer.registerRpc("insider_report", rpcInsiderReport);
+  initializer.registerRpc("insider_mark_plan", rpcInsiderMarkPlan);
+  initializer.registerRpc("insider_canary", rpcInsiderCanary);
+  initializer.registerRpc("insider_board", rpcInsiderBoard);
+  initializer.registerRpc("trust_score", rpcTrustScore);
+  initializer.registerRpc("insider_audit", rpcInsiderAudit);
   initializer.registerRpc("siege_result", rpcSiegeResult);           // servers only
   initializer.registerRpc("fort_job_report", rpcFortJobReport);      // servers only
   initializer.registerRpc("heist_targets", rpcHeistTargets);
