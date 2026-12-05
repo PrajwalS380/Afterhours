@@ -257,3 +257,78 @@ func test_phone_page_serves_the_city_sentence_or_pays_the_fine() -> void:
 	SceneScript.minutes_next = 0
 	SceneScript.left_next = -1.0
 	page.free()
+
+
+class FakePrisonApi:
+	var calls: Array = []
+	var finish_fails := 1
+	func prison_state(_w: String) -> Dictionary:
+		calls.append("state")
+		return {"ok": true, "data": {"in_jail": true, "minutes": 30, "remaining_s": 1500, "work_off_left_min": 6, "tokens": 5,
+			"respect": 20, "contacts": ["bhola"], "skills": ["law_basics"], "carrying": {"tea": 1}}}
+	func prison_job_start(_w: String, kind: String) -> Dictionary:
+		calls.append("job_start " + kind)
+		return {"ok": true, "data": {"job_id": "j1"}}
+	func prison_job_finish(_w: String, id: String) -> Dictionary:
+		calls.append("job_finish " + id)
+		if finish_fails > 0:
+			finish_fails -= 1
+			return {"ok": false, "error": "The foreman hasn't checked it yet."}
+		return {"ok": true, "data": {"minutes_off": 3, "remaining_s": 1200, "tokens": 8, "respect": 21, "contacts": ["bhola"]}}
+	func prison_yard(_w: String, won: bool) -> Dictionary:
+		calls.append("yard %s" % won)
+		return {"ok": true, "data": {"respect": 31, "tokens": 9, "contacts": ["bhola"]}}
+	func prison_caught(_w: String, reason: String) -> Dictionary:
+		calls.append("caught " + reason)
+		return {"ok": true, "data": {"remaining_s": 1320, "carrying": {"tea": 1}}}
+	func prison_buy(_w: String, item: String) -> Dictionary:
+		calls.append("buy " + item)
+		return {"ok": false, "error": "Not enough tokens."}
+
+
+func test_a_real_stay_takes_the_citys_record_as_the_truth() -> void:
+	var d := PrisonDay.new()
+	d.setup(5, 30, -1.0, false)
+	var sync := PrisonSync.new()
+	add_child(sync)
+	var api := FakePrisonApi.new()
+	sync.api = api
+	sync.attach(d, "kalapur")
+	assert_true(await sync.load_state())
+	assert_eq([d.sentence_minutes, d.left_s, d.worked_off_min, d.tokens, d.respect], [30, 1500.0, 3, 5, 20])
+	assert_eq(d.contacts, ["bhola"] as Array[String])
+	assert_eq(d.skills, ["law_basics"] as Array[String])
+	assert_eq(d.carrying, {"tea": 1})
+	d.start_job("radio")
+	await get_tree().process_frame
+	d.tick(C.JOB_MIN_S)
+	_build_all(d)
+	for i in 100:   # the first hand-in is early on the server's clock: it tries again after 3 s
+		await get_tree().physics_frame
+	assert_eq(api.calls.slice(0, 4), ["state", "job_start radio", "job_finish j1", "job_finish j1"])
+	assert_eq([d.left_s, d.tokens, d.respect], [1200.0, 8, 21], "the city's numbers")
+	d.yard_result(true)
+	d.buy("tea")
+	d.punish_fight()
+	for i in 3:
+		await get_tree().process_frame
+	assert_true(api.calls.has("yard true"))
+	assert_true(api.calls.has("caught fight"))
+	assert_eq(d.respect, 31)
+	assert_eq(d.left_s, 1320.0)
+	assert_eq(sync.errors, 1, "the refused trade is reported")
+	sync.free()
+
+
+func test_walking_out_offers_the_memory_book_moment() -> void:
+	var old = Settings.get_value("memory", "moments")
+	Settings.set_value("memory", "moments", [])
+	var d := PrisonDay.new()
+	d.setup(1, 20)
+	d.stats.wins = 2
+	d.contacts.append("tara")
+	assert_eq(SceneScript.moment_text(d), "20 minutes inside. Out through the gate into the rain. The yard remembers 2 wins. Tara Kale has work for you.")
+	MemoryMoments.add("prison", "Out of Kalapur Central", SceneScript.moment_text(d), 100)
+	assert_eq(MemoryMoments.all().size(), 1)
+	assert_eq(MemoryMoments.all()[0].title, "Out of Kalapur Central")
+	Settings.set_value("memory", "moments", old if old is Array else [])

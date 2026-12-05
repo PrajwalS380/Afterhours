@@ -546,6 +546,48 @@ func fine_pay(world_id: String) -> Dictionary:
 	return await _rpc("fine_pay", {"world_id": world_id})
 
 
+# ---------------------------------------------------------------- prison (DR-061 part 2, D-1118)
+
+func prison_state(world_id: String) -> Dictionary:
+	return await _rpc("prison_state", {"world_id": world_id})
+
+
+func prison_job_start(world_id: String, kind: String) -> Dictionary:
+	return await _rpc("prison_job_start", {"world_id": world_id, "kind": kind})
+
+
+func prison_job_finish(world_id: String, job_id: String) -> Dictionary:
+	return await _rpc("prison_job_finish", {"world_id": world_id, "job_id": job_id})
+
+
+func prison_lesson_start(world_id: String, lesson: String) -> Dictionary:
+	return await _rpc("prison_lesson_start", {"world_id": world_id, "lesson": lesson})
+
+
+func prison_lesson_finish(world_id: String, lesson_id: String) -> Dictionary:
+	return await _rpc("prison_lesson_finish", {"world_id": world_id, "lesson_id": lesson_id})
+
+
+func prison_buy(world_id: String, item: String) -> Dictionary:
+	return await _rpc("prison_buy", {"world_id": world_id, "item": item})
+
+
+func prison_caught(world_id: String, reason: String) -> Dictionary:
+	return await _rpc("prison_caught", {"world_id": world_id, "reason": reason})
+
+
+func prison_yard(world_id: String, won: bool) -> Dictionary:
+	return await _rpc("prison_yard", {"world_id": world_id, "won": won})
+
+
+func prison_safe_cell(world_id: String, note := "") -> Dictionary:
+	return await _rpc("prison_safe_cell", {"world_id": world_id, "note": note})
+
+
+func prison_leave(world_id: String) -> Dictionary:
+	return await _rpc("prison_leave", {"world_id": world_id})
+
+
 ## Goes down to the World's fight night (DR-019 part 3): {match: {...}} or {queued: true, message}.
 func fight_night_play(world_id: String) -> Dictionary:
 	return await _rpc("fight_night_play", {"world_id": world_id})

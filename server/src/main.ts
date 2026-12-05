@@ -436,6 +436,16 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("fight_night_play", rpcFightNightPlay);   // DR-019 fight nights (Lead)
   initializer.registerRpc("fight_night_who", rpcFightNightWho);     // servers only
   initializer.registerRpc("fight_profile", rpcFightProfile);
+  initializer.registerRpc("prison_state", rpcPrisonState);           // DR-061 part 2 (Lead, D-1118): life inside
+  initializer.registerRpc("prison_job_start", rpcPrisonJobStart);
+  initializer.registerRpc("prison_job_finish", rpcPrisonJobFinish);
+  initializer.registerRpc("prison_lesson_start", rpcPrisonLessonStart);
+  initializer.registerRpc("prison_lesson_finish", rpcPrisonLessonFinish);
+  initializer.registerRpc("prison_buy", rpcPrisonBuy);
+  initializer.registerRpc("prison_caught", rpcPrisonCaught);
+  initializer.registerRpc("prison_yard", rpcPrisonYard);
+  initializer.registerRpc("prison_safe_cell", rpcPrisonSafeCell);
+  initializer.registerRpc("prison_leave", rpcPrisonLeave);
   initializer.registerRpc("siege_result", rpcSiegeResult);           // servers only
   initializer.registerRpc("fort_job_report", rpcFortJobReport);      // servers only
   initializer.registerRpc("heist_targets", rpcHeistTargets);

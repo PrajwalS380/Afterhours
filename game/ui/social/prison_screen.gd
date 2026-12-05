@@ -112,6 +112,7 @@ func _show_actions() -> void:
 func serve() -> void:
 	PrisonScene.minutes_next = int(sentence.get("minutes", 0))
 	PrisonScene.left_next = float(sentence.get("remaining_s", 0))
+	PrisonScene.world_next = world_id
 	LiveOps.track("prison_serve", {"minutes": PrisonScene.minutes_next})
 	start_scene.call()
 
@@ -119,6 +120,7 @@ func serve() -> void:
 func practice_stay() -> void:
 	PrisonScene.minutes_next = 0
 	PrisonScene.left_next = -1.0
+	PrisonScene.world_next = ""
 	start_scene.call()
 
 

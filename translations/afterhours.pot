@@ -103,6 +103,10 @@ msgstr ""
 msgid "%d min ago"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "%d minutes inside. Out through the gate into the rain."
+msgstr ""
+
 #: game/ui/social/heist_plan_screen.gd
 msgid "%d more guard rounds"
 msgstr ""
@@ -145,6 +149,10 @@ msgstr ""
 
 #: game/modes/prison/prison_match.gd
 msgid "%s goes down. The yard saw that."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "%s has work for you."
 msgstr ""
 
 #: game/ui/social/meet_checklist.gd
@@ -1735,7 +1743,7 @@ msgstr ""
 msgid "Fighters arriving: %d here, the bracket starts in %d s"
 msgstr ""
 
-#: game/modes/prison/prison_match.gd
+#: game/modes/prison/prison_day.gd
 msgid "Fighting outside the yard: the guards take you to solitary. %d minutes on your time."
 msgstr ""
 
@@ -2395,8 +2403,16 @@ msgstr ""
 msgid "Keep restriction"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Keep this in my Memory Book"
+msgstr ""
+
 #: game/ui/social/safety_center.gd
 msgid "Keep your phone charged and stay in control of your drinks."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Kept in your Memory Book."
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
@@ -3309,6 +3325,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Our reply: "
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Out of Kalapur Central"
 msgstr ""
 
 #: game/modes/contracts/contract_rules.gd
@@ -4651,6 +4671,10 @@ msgstr ""
 msgid "The city counts your patrol once the server reports it. Violations go on your record."
 msgstr ""
 
+#: game/modes/prison/prison_sync.gd
+msgid "The city didn't hear that: %s"
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "The city is awake · LAST CALL in %dh %02dm"
 msgstr ""
@@ -4909,6 +4933,10 @@ msgstr ""
 
 #: game/ui/social/prison_screen.gd
 msgid "The workshop: build radios, fans and padlocks. Each job cuts your time, up to 30 % of the sentence."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "The yard remembers %d wins."
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
@@ -5883,6 +5911,10 @@ msgstr ""
 msgid "Your crew isn't in a war."
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Your crew knows you're out."
+msgstr ""
+
 #: game/ui/night_now_card.gd
 msgid "Your crew's plan: %s"
 msgstr ""
@@ -6153,6 +6185,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "next try in a moment"
+msgstr ""
+
+#: game/modes/prison/prison_sync.gd
+msgid "no connection"
 msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd

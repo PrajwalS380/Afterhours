@@ -7,6 +7,14 @@ extends RefCounted
 ## No torture, nothing cruel: solitary is a short quiet room and a couple of minutes on the clock.
 
 signal said(text: String, kind: String)      ## kind: "info", "good", "bad", "guard"
+## What happened, for the city's record (PrisonSync, part 2). Practice stays ignore them.
+signal job_started(kind: String)
+signal job_done(kind: String)
+signal lesson_started(id: String)
+signal lesson_learned(id: String)
+signal bought(item: String)
+signal sent_to_solitary(reason: String)      ## "contraband" or "fight"
+signal fought(won: bool)
 
 const C := preload("res://game/modes/prison/prison_config.gd")
 
@@ -78,6 +86,7 @@ func start_job(kind: String) -> bool:
 		return false
 	job = {"kind": kind, "unit": 0, "units": int(C.JOBS[kind].units), "step": 0, "order": [], "mistakes": 0, "t": 0.0, "state": "build"}
 	_new_unit()
+	job_started.emit(kind)
 	return true
 
 
@@ -138,6 +147,7 @@ func _finish_job() -> void:
 		said.emit(UiKit.t("Job done: %d minutes off and %d tokens.") % [off, C.JOB_TOKENS], "good")
 	else:
 		said.emit(UiKit.t("Job done: %d tokens. Work can't cut any more time.") % C.JOB_TOKENS, "good")
+	job_done.emit(kind)
 	if kind == "lock" and rng.randf() < C.LOCK_SHIM_CHANCE:
 		carrying["shim"] = int(carrying.get("shim", 0)) + 1
 		said.emit(UiKit.t("A spare shim ends up in your sleeve. Guards search for these."), "info")
@@ -181,6 +191,7 @@ func start_lesson(id: String) -> bool:
 	if not C.LESSONS.has(id) or not lesson.is_empty() or in_solitary() or skills.has(C.LESSONS[id].skill):
 		return false
 	lesson = {"id": id, "page": 0, "q": -1, "t": 0.0}
+	lesson_started.emit(id)
 	return true
 
 
@@ -219,7 +230,9 @@ func lesson_answer(choice: int) -> String:
 	skills.append(skill)
 	stats.lessons += 1
 	said.emit(UiKit.t("You learned: %s") % UiKit.t(C.LESSONS[lesson.id].name), "good")
+	var learned_id: String = lesson.id
 	lesson = {}
+	lesson_learned.emit(learned_id)
 	return "learned"
 
 
@@ -231,6 +244,7 @@ func buy(item: String) -> bool:
 	tokens -= int(C.GOODS[item].price)
 	carrying[item] = int(carrying.get(item, 0)) + 1
 	stats.trades += 1
+	bought.emit(item)
 	return true
 
 
@@ -253,12 +267,23 @@ func search() -> Array:
 			found.append(k)
 			carrying.erase(k)
 	stats.found += 1
+	_solitary("contraband")
+	said.emit(UiKit.t("The guard finds it and takes it. Solitary, and %d minutes on your time.") % C.SOLITARY_MINUTES, "guard")
+	return found
+
+
+## Fighting outside the yard ring: the guards take you to solitary (contraband stays hidden).
+func punish_fight() -> void:
+	_solitary("fight")
+	said.emit(UiKit.t("Fighting outside the yard: the guards take you to solitary. %d minutes on your time.") % C.SOLITARY_MINUTES, "guard")
+
+
+func _solitary(reason: String) -> void:
 	job = {}
 	lesson = {}
 	solitary_left = C.SOLITARY_S
 	left_s += C.SOLITARY_MINUTES * 60.0
-	said.emit(UiKit.t("The guard finds it and takes it. Solitary, and %d minutes on your time.") % C.SOLITARY_MINUTES, "guard")
-	return found
+	sent_to_solitary.emit(reason)
 
 
 ## Hot tea: breath comes back faster for the next yard fight.
@@ -279,6 +304,7 @@ func yard_result(won: bool) -> void:
 		stats.wins += 1
 		tokens += 1
 	_respect(C.RESPECT_WIN if won else C.RESPECT_LOSS)
+	fought.emit(won)
 
 
 func _respect(change: int) -> void:

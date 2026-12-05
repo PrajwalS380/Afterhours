@@ -13,6 +13,7 @@ const C := preload("res://game/modes/prison/prison_config.gd")
 static var minutes_next := 0             ## the sentence (0 = a practice stay)
 static var left_next := -1.0             ## seconds still to serve (from the city)
 static var seed_next := 0
+static var world_next := ""              ## the World whose sentence this is ("" = practice, nothing sent)
 
 var game: PrisonMatch
 var player: PlayerBody
@@ -20,6 +21,9 @@ var rig: CameraRig
 var controller: LocalInput
 var touch: TouchControls
 var practice := true
+var sync: PrisonSync                     ## a real sentence: the city keeps the record (part 2)
+var world_id := ""
+var kept := false
 var _layer: CanvasLayer
 var time_label: Label
 var stats_label: Label
@@ -43,12 +47,19 @@ func _ready() -> void:
 	practice = minutes_next <= 0
 	var minutes := C.PRACTICE_MINUTES if practice else minutes_next
 	var left := left_next
+	world_id = world_next if not practice else ""
 	minutes_next = 0
 	left_next = -1.0
+	world_next = ""
 	game = PrisonMatch.new()
 	add_child(game)
 	game.setup(seed_value, minutes, left, practice, str(Settings.get_value("profile", "avatar")))
 	player = game.player
+	if world_id != "":
+		sync = PrisonSync.new()
+		add_child(sync)
+		sync.attach(game.day, world_id)
+		sync.load_state()
 	_controls()
 	game.announced.connect(_on_announced)
 	game.walked_out.connect(_on_walked_out)
@@ -447,8 +458,10 @@ func _bunk_panel() -> void:
 		var c := PrisonDay.contact(id)
 		_text("%s, %s: %s" % [c.name, UiKit.t(c.role), UiKit.t(c.job)], UiKit.OK)
 	var safe := UiKit.button(UiKit.t("I feel targeted: ask for a safe cell"), 18, func() -> void:
-		_on_announced(UiKit.t("Noted. A guard moves you to the protected wing tonight, and a moderator reads your request.") if not practice
-			else UiKit.t("In a real sentence this moves you to the protected wing and a moderator reads it."), "info"))
+		if sync == null:
+			_on_announced(UiKit.t("In a real sentence this moves you to the protected wing and a moderator reads it."), "info")
+		elif await sync.safe_cell():
+			_on_announced(UiKit.t("Noted. A guard moves you to the protected wing tonight, and a moderator reads your request."), "info"))
 	safe.name = "SafeCell"
 	_panel_box.add_child(safe)
 
@@ -498,9 +511,35 @@ func _on_walked_out() -> void:
 	result_box.add_child(col)
 	for i in summary_lines(game.day, practice).size():
 		col.add_child(UiKit.label(summary_lines(game.day, practice)[i], 26 if i == 0 else 19, UiKit.TEXT if i == 0 else UiKit.MUTED))
+	if not practice:   # AC9: the moment is the player's to keep
+		var keep := UiKit.button(UiKit.t("Keep this in my Memory Book"), 20, func() -> void: keep_moment())
+		keep.name = "Keep"
+		col.add_child(keep)
 	col.add_child(UiKit.button(UiKit.t("Back to the city"), 22, _leave))
+	if sync:
+		var r: Dictionary = await sync.leave()
+		if r.get("first", false) and is_instance_valid(col):
+			col.add_child(UiKit.label(UiKit.t("Your crew knows you're out."), 17, UiKit.OK))
 	LiveOps.track("prison_leave", {"practice": practice, "jobs": game.day.stats.jobs, "lessons": game.day.stats.lessons,
 		"fights": game.day.stats.fights, "searches": game.day.stats.searches})
+
+
+## The gate moment in my Memory Book (once).
+func keep_moment() -> void:
+	if kept:
+		return
+	kept = true
+	MemoryMoments.add("prison", UiKit.t("Out of Kalapur Central"), moment_text(game.day))
+	_on_announced(UiKit.t("Kept in your Memory Book."), "good")
+
+
+static func moment_text(d: PrisonDay) -> String:
+	var text := UiKit.t("%d minutes inside. Out through the gate into the rain.") % d.sentence_minutes
+	if d.stats.wins > 0:
+		text += " " + UiKit.t("The yard remembers %d wins.") % int(d.stats.wins)
+	if not d.contacts.is_empty():
+		text += " " + UiKit.t("%s has work for you.") % str(PrisonDay.contact(d.contacts[-1]).name)
+	return text
 
 
 func _leave() -> void:

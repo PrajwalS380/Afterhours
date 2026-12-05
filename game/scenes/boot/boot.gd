@@ -1109,6 +1109,13 @@ func open_settings() -> void:
 func open_memory_book() -> Control:
 	var p := UiKit.page("Memory Book")
 	var body: VBoxContainer = p.body
+	for m in MemoryMoments.all():   # moments I chose to keep (DR-061: walking out of prison)
+		var mc := UiKit.card()
+		var mcol := VBoxContainer.new()
+		mc.add_child(mcol)
+		mcol.add_child(UiKit.label(str(m.title), 22, UiKit.TEXT))
+		mcol.add_child(UiKit.label(str(m.get("text", "")), 18, UiKit.MUTED))
+		body.add_child(mc)
 	if TutorialProgress.has("dawn"):
 		var card := UiKit.card()
 		var col := VBoxContainer.new()
@@ -1116,7 +1123,7 @@ func open_memory_book() -> Control:
 		col.add_child(UiKit.label("The night it started", 24, UiKit.TEXT))
 		col.add_child(UiKit.label("3:17 AM. A ledger, a container, a boat at dawn. Meera was there.", 18, UiKit.MUTED))
 		body.add_child(card)
-	else:
+	elif MemoryMoments.all().is_empty():
 		body.add_child(UiKit.label("Nothing yet. Nights you live through end up here.", 19, UiKit.MUTED))
 	body.add_child(UiKit.label("Memories with other people live on their cards in People.", 18, UiKit.MUTED))
 	var people := UiKit.button("People", 20, func() -> void: _open_people())

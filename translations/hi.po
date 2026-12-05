@@ -80,6 +80,9 @@ msgstr ""
 msgid "%d min ago"
 msgstr ""
 
+msgid "%d minutes inside. Out through the gate into the rain."
+msgstr ""
+
 msgid "%d more guard rounds"
 msgstr ""
 
@@ -111,6 +114,9 @@ msgid "%s attack you"
 msgstr ""
 
 msgid "%s goes down. The yard saw that."
+msgstr ""
+
+msgid "%s has work for you."
 msgstr ""
 
 msgid "%s hasn't verified their selfie yet. Be extra careful: they may not be who they say they are."
@@ -1799,7 +1805,13 @@ msgstr ""
 msgid "Keep restriction"
 msgstr "पाबंदी रखें"
 
+msgid "Keep this in my Memory Book"
+msgstr ""
+
 msgid "Keep your phone charged and stay in control of your drinks."
+msgstr ""
+
+msgid "Kept in your Memory Book."
 msgstr ""
 
 msgid "Kept in your Memory Books."
@@ -2485,6 +2497,9 @@ msgstr ""
 
 msgid "Our reply: "
 msgstr "हमारा जवाब: "
+
+msgid "Out of Kalapur Central"
+msgstr ""
 
 msgid "Out of time."
 msgstr ""
@@ -3491,6 +3506,9 @@ msgstr ""
 msgid "The city counts your patrol once the server reports it. Violations go on your record."
 msgstr ""
 
+msgid "The city didn't hear that: %s"
+msgstr ""
+
 msgid "The city is awake · LAST CALL in %dh %02dm"
 msgstr ""
 
@@ -3684,6 +3702,9 @@ msgid "The workshop. USE: take a job that cuts your time."
 msgstr ""
 
 msgid "The workshop: build radios, fans and padlocks. Each job cuts your time, up to 30 % of the sentence."
+msgstr ""
+
+msgid "The yard remembers %d wins."
 msgstr ""
 
 msgid "The yard ring. Step in and someone will fight you."
@@ -4415,6 +4436,9 @@ msgstr ""
 msgid "Your crew isn't in a war."
 msgstr ""
 
+msgid "Your crew knows you're out."
+msgstr ""
+
 msgid "Your crew's plan: %s"
 msgstr ""
 
@@ -4617,6 +4641,9 @@ msgid "next try after your next Clue Hunt match"
 msgstr ""
 
 msgid "next try in a moment"
+msgstr ""
+
+msgid "no connection"
 msgstr ""
 
 msgid "no scouting nights left"

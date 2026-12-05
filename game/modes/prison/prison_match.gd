@@ -244,13 +244,9 @@ func _end_bout(walked := false) -> void:
 
 ## My fists landing: in the yard bout that's the fight; anywhere else the guards drag me to solitary.
 func _on_player_landed(target: PlayerBody, _kind: String, _blocked: bool, _dmg: float) -> void:
-	if bout and target == challenger:
+	if (bout and target == challenger) or day.in_solitary():
 		return
-	day.job = {}
-	day.lesson = {}
-	day.solitary_left = C.SOLITARY_S
-	day.left_s += C.SOLITARY_MINUTES * 60.0
-	announced.emit(UiKit.t("Fighting outside the yard: the guards take you to solitary. %d minutes on your time.") % C.SOLITARY_MINUTES, "guard")
+	day.punish_fight()
 
 
 # ---------------------------------------------------------------- guards (AC6)
