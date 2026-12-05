@@ -601,6 +601,34 @@ func escape_finish(world_id: String, escape_id: String, result: String, how: Str
 	return await _rpc("escape_finish", {"world_id": world_id, "escape_id": escape_id, "result": result, "how": how})
 
 
+## The World's businesses (DR-071): {properties: [{id, district, name, kind, price, owner (username), open}]}.
+func property_list(world_id: String) -> Dictionary:
+	return await _rpc("property_list", {"world_id": world_id})
+
+
+## A business I own or work at (DR-070, D-1124): {kind, name, owner, closed, loops: [{id, pay, min_s, max_s, left_today}],
+## fortify: {upgrade: true}, upgrades: [{id, price, effect}], defence}.
+func business_life(world_id: String, property_id: String) -> Dictionary:
+	return await _rpc("business_life", {"world_id": world_id, "property_id": property_id})
+
+
+func business_loop_start(world_id: String, property_id: String, loop: String) -> Dictionary:
+	return await _rpc("business_loop_start", {"world_id": world_id, "property_id": property_id, "loop": loop})
+
+
+## {paid, to_owner}; "Not finished yet." while the server's minimum time hasn't passed (the phone tries again).
+func business_loop_finish(world_id: String, loop_id: String, done: bool) -> Dictionary:
+	return await _rpc("business_loop_finish", {"world_id": world_id, "loop_id": loop_id, "done": done})
+
+
+func business_fortify(world_id: String, property_id: String, upgrade: String) -> Dictionary:
+	return await _rpc("business_fortify", {"world_id": world_id, "property_id": property_id, "upgrade": upgrade})
+
+
+func business_defence(world_id: String, property_id: String, from_h: int, to_h: int) -> Dictionary:
+	return await _rpc("business_defence", {"world_id": world_id, "property_id": property_id, "from_h": from_h, "to_h": to_h})
+
+
 ## Goes down to the World's fight night (DR-019 part 3): {match: {...}} or {queued: true, message}.
 func fight_night_play(world_id: String) -> Dictionary:
 	return await _rpc("fight_night_play", {"world_id": world_id})

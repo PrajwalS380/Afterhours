@@ -98,6 +98,12 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
+msgid "%d paid into your business."
+msgstr ""
+
+msgid "%d paid to the owner."
+msgstr ""
+
 msgid "%d-minute sentence: %d:%02d left. It counts down even while you're away."
 msgstr ""
 
@@ -206,6 +212,9 @@ msgstr ""
 msgid "%s · %s · bags %d · revives %d · hack %d s · vault defence %d"
 msgstr ""
 
+msgid "%s · built"
+msgstr ""
+
 msgid "%s · ends %s"
 msgstr ""
 
@@ -216,6 +225,9 @@ msgid "%s · needs %s"
 msgstr ""
 
 msgid "%s · nothing got out tonight · %s"
+msgstr ""
+
+msgid "%s · pays %d · %d left today"
 msgstr ""
 
 msgid "%s · ready"
@@ -290,6 +302,9 @@ msgstr ""
 msgid "A bribed worker leaves you a staff uniform."
 msgstr ""
 
+msgid "A business earns only when someone works it: repairs, deliveries, stock, customers. No work, no income."
+msgstr ""
+
 msgid "A cage under work lamps, warm-up ropes, wet concrete. Down the stairs behind the ice sellers."
 msgstr ""
 
@@ -333,6 +348,9 @@ msgid "A note for the crew (up to 80 letters)"
 msgstr ""
 
 msgid "A player without a partner always gets a partner bot. No rank change; half XP (up to 600 a day)."
+msgstr ""
+
+msgid "A practice shift: every job works, nothing is paid."
 msgstr ""
 
 msgid "A practice stay: nothing is saved."
@@ -493,6 +511,9 @@ msgstr ""
 
 msgid "All challenges"
 msgstr "सभी चैलेंज"
+
+msgid "All collected. Back to work."
+msgstr ""
 
 msgid "Also block them"
 msgstr "उन्हें ब्लॉक भी करें"
@@ -746,7 +767,13 @@ msgstr ""
 msgid "Build what the blueprint shows, part by part. A finished job takes %d minutes off your time (work can cut at most 30 %% of a sentence) and pays %d tokens."
 msgstr ""
 
+msgid "Built. You'll see it next time you're there."
+msgstr ""
+
 msgid "Built: %s · Channel: %s · Device: %s · %s"
+msgstr ""
+
+msgid "Business"
 msgstr ""
 
 msgid "Buy"
@@ -774,6 +801,9 @@ msgid "CHAI 24×7"
 msgstr ""
 
 msgid "CHAI · 24 HRS"
+msgstr ""
+
+msgid "CHECK"
 msgstr ""
 
 msgid "CLINCH"
@@ -848,6 +878,9 @@ msgstr ""
 msgid "Careful: there's a price on your head tonight."
 msgstr ""
 
+msgid "Carry the order across the street to the corner."
+msgstr ""
+
 msgid "Caught the courier."
 msgstr ""
 
@@ -881,7 +914,16 @@ msgstr ""
 msgid "Check they're breathing"
 msgstr ""
 
+msgid "Checked. Next checkpoint."
+msgstr ""
+
 msgid "Checking with the court…"
+msgstr ""
+
+msgid "Checking your keys…"
+msgstr ""
+
+msgid "Checkpoint %d of %d. Hold USE there."
 msgstr ""
 
 msgid "Chemistry %d%% · %d matches · %d extractions together"
@@ -948,6 +990,9 @@ msgid "Coins from challenges today: %d of %d"
 msgstr "आज चैलेंज से कॉइन: %d में से %d"
 
 msgid "Coins this week: %d of %d"
+msgstr ""
+
+msgid "Collect: %d of %d. Hold USE at each marked spot."
 msgstr ""
 
 msgid "Colour mode"
@@ -1103,6 +1148,12 @@ msgstr ""
 msgid "Cuffing %d%%"
 msgstr ""
 
+msgid "Customer"
+msgstr ""
+
+msgid "Customer %d of %d wants: %s, %s, %s."
+msgstr ""
+
 msgid "Customize buttons (move, size, opacity, 3 layouts)"
 msgstr "बटन बदलें (जगह, आकार, पारदर्शिता, 3 लेआउट)"
 
@@ -1157,6 +1208,15 @@ msgstr ""
 msgid "Decline"
 msgstr "मना करें"
 
+msgid "Defence hours"
+msgstr ""
+
+msgid "Defence hours %02d:00 to %02d:00. Raids then can be fought."
+msgstr ""
+
+msgid "Defence hours set."
+msgstr ""
+
 msgid "Defend the Fort"
 msgstr ""
 
@@ -1170,6 +1230,9 @@ msgid "Delete my account"
 msgstr "मेरा अकाउंट डिलीट करें"
 
 msgid "Deliver it to the boat through rival turf"
+msgstr ""
+
+msgid "Delivered. The customer signs for it."
 msgstr ""
 
 msgid "Delivery through rival turf"
@@ -1217,10 +1280,16 @@ msgstr "अपना असली नाम मत डालिए — बाद
 msgid "Done"
 msgstr "हो गया"
 
+msgid "Done, but it isn't paid: today's limit is reached or the business is closed."
+msgstr ""
+
 msgid "Done."
 msgstr ""
 
 msgid "Done. %s is blocked and our safety team will look at this urgently."
+msgstr ""
+
+msgid "Done. The customer is paying."
 msgstr ""
 
 msgid "Door open."
@@ -1277,6 +1346,9 @@ msgstr "निकल गए — $%d साथ ले गए%s"
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr "हर कोड से एक दोस्त आ सकता है। कोड 30 दिन चलते हैं।"
 
+msgid "Each job pays the business when it's done. Each can be done 3 times a day."
+msgstr ""
+
 msgid "Each member then sees a different meeting point. Nobody can tell."
 msgstr ""
 
@@ -1319,6 +1391,12 @@ msgstr ""
 msgid "Events"
 msgstr "इवेंट"
 
+msgid "Every customer leaves happy."
+msgstr ""
+
+msgid "Every job works, nothing is paid."
+msgstr ""
+
 msgid "Every venue is busy right now. Try again in a minute."
 msgstr ""
 
@@ -1349,6 +1427,9 @@ msgstr ""
 msgid "FEB"
 msgstr ""
 
+msgid "FIX"
+msgstr ""
+
 msgid "FREE"
 msgstr ""
 
@@ -1356,6 +1437,9 @@ msgid "Fake staff"
 msgstr ""
 
 msgid "False flag (no action)"
+msgstr ""
+
+msgid "Fault %d of %d: %s. Pick the right tool there."
 msgstr ""
 
 msgid "Featured today"
@@ -1427,6 +1511,12 @@ msgstr ""
 msgid "Fire the taser at the practice suspect (it reaches 10 m)."
 msgstr ""
 
+msgid "Fixed. It runs like new."
+msgstr ""
+
+msgid "Fixed. Next fault."
+msgstr ""
+
 msgid "Follow the footprints."
 msgstr ""
 
@@ -1437,6 +1527,9 @@ msgid "Force the staff door (loud)"
 msgstr ""
 
 msgid "Fort · Slow"
+msgstr ""
+
+msgid "Fortify"
 msgstr ""
 
 msgid "Free. Spray it."
@@ -1526,7 +1619,13 @@ msgstr ""
 msgid "Go through the safety checklist first."
 msgstr "पहले सेफ़्टी चेकलिस्ट पूरी करें।"
 
+msgid "Go to the counter and press USE to pick today's work."
+msgstr ""
+
 msgid "Go to the date: %s"
+msgstr ""
+
+msgid "Go to work"
 msgstr ""
 
 msgid "Going down the stairs…"
@@ -1549,6 +1648,9 @@ msgstr ""
 
 msgid "Got an invite code?"
 msgstr "इनवाइट कोड है?"
+
+msgid "Got it. %d to go."
+msgstr ""
 
 msgid "Got it. Keep it out of sight."
 msgstr ""
@@ -2402,6 +2504,9 @@ msgstr ""
 msgid "No date invites right now."
 msgstr "अभी कोई डेट इनवाइट नहीं।"
 
+msgid "No defence hours set: a raid is a search with no fight."
+msgstr ""
+
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
 msgstr ""
 
@@ -2499,6 +2604,9 @@ msgid "Not ready"
 msgstr "तैयार नहीं"
 
 msgid "Not saved."
+msgstr ""
+
+msgid "Not what they asked for. Try again."
 msgstr ""
 
 msgid "Not yet"
@@ -2630,6 +2738,9 @@ msgstr "वैकल्पिक — इन्हें बाद में ब�
 msgid "Or make one"
 msgstr ""
 
+msgid "Order in hand. The corner across the street, quick."
+msgstr ""
+
 msgid "Order placed: %d paid from the crew bank."
 msgstr ""
 
@@ -2646,6 +2757,9 @@ msgid "Out of the infirmary."
 msgstr ""
 
 msgid "Out of time."
+msgstr ""
+
+msgid "Out of time. The customer gave up."
 msgstr ""
 
 msgid "Out the back. The docks."
@@ -2682,6 +2796,9 @@ msgid "POLICE ARE HERE"
 msgstr ""
 
 msgid "PRACTICE"
+msgstr ""
+
+msgid "PRACTICE SHIFT"
 msgstr ""
 
 msgid "Panel"
@@ -2793,6 +2910,9 @@ msgid "Photographing… %d%%"
 msgstr ""
 
 msgid "Pick one answer in every row first."
+msgstr ""
+
+msgid "Pick the tool for the job. The wrong one costs time."
 msgstr ""
 
 msgid "Pick up the package"
@@ -2922,6 +3042,12 @@ msgid "Practice scouting"
 msgstr ""
 
 msgid "Practice scouting: nothing is kept."
+msgstr ""
+
+msgid "Practice shift"
+msgstr ""
+
+msgid "Practice shift · %d jobs done"
 msgstr ""
 
 msgid "Practice siege"
@@ -3077,6 +3203,9 @@ msgstr ""
 msgid "Reduced motion and flashes"
 msgstr ""
 
+msgid "Regular"
+msgstr ""
+
 msgid "Remove"
 msgstr "हटाएँ"
 
@@ -3146,6 +3275,9 @@ msgstr ""
 msgid "Round %d · %s"
 msgstr ""
 
+msgid "Round done. All quiet."
+msgstr ""
+
 msgid "Round of %d"
 msgstr ""
 
@@ -3165,6 +3297,9 @@ msgid "SEEN"
 msgstr ""
 
 msgid "SEP"
+msgstr ""
+
+msgid "SERVE"
 msgstr ""
 
 msgid "SIGNAL"
@@ -3548,6 +3683,9 @@ msgstr ""
 msgid "Swipe to answer  →"
 msgstr ""
 
+msgid "TAKE"
+msgstr ""
+
 msgid "TAKEN"
 msgstr ""
 
@@ -3588,6 +3726,9 @@ msgid "Take photo"
 msgstr ""
 
 msgid "Take the courtyard: outnumber them there"
+msgstr ""
+
+msgid "Take the order from the counter."
 msgstr ""
 
 msgid "Take the stolen goods back from the lockup"
@@ -3786,6 +3927,12 @@ msgid "The crew outside"
 msgstr ""
 
 msgid "The crew went down."
+msgstr ""
+
+msgid "The customer is checking the work… %d s"
+msgstr ""
+
+msgid "The customer wants: %s, %s, %s"
 msgstr ""
 
 msgid "The defenders"
@@ -4037,6 +4184,9 @@ msgstr ""
 msgid "This one has their hands up. Don't fire. Cuff them."
 msgstr ""
 
+msgid "This one's lost."
+msgstr ""
+
 msgid "This pack is %s. Wi-Fi is best for big downloads. Download now?"
 msgstr ""
 
@@ -4100,8 +4250,14 @@ msgstr ""
 msgid "Today"
 msgstr "आज"
 
+msgid "Today · %d jobs · %d earned for the business"
+msgstr ""
+
 msgid "Today's challenges"
 msgstr "आज के चैलेंज"
+
+msgid "Today's work"
+msgstr ""
 
 msgid "Tokens %d · Respect %d"
 msgstr ""
@@ -4203,6 +4359,9 @@ msgid "UNDER FIRE — HOLD ON"
 msgstr ""
 
 msgid "URGENT"
+msgstr ""
+
+msgid "USE: today's work"
 msgstr ""
 
 msgid "Under fire drill"
@@ -4496,10 +4655,16 @@ msgstr ""
 msgid "Workshop and library at the front, cells and mess hall at the back, the yard outside."
 msgstr ""
 
+msgid "Wrapped and paid. Next customer."
+msgstr ""
+
 msgid "Write a note (group only)"
 msgstr ""
 
 msgid "Wrong part. Start this unit again."
+msgstr ""
+
+msgid "Wrong tool. That cost you time."
 msgstr ""
 
 msgid "Wrong tries: %d"
@@ -4560,6 +4725,9 @@ msgid "You carry: %s"
 msgstr ""
 
 msgid "You cuffed the suspect."
+msgstr ""
+
+msgid "You don't own a business in this World yet. Buy one on the Contracts page, or practise a shift below."
 msgstr ""
 
 msgid "You dropped it. Pick it back up."
@@ -4923,6 +5091,9 @@ msgid "carrying contraband"
 msgstr ""
 
 msgid "clear skies"
+msgstr ""
+
+msgid "closed"
 msgstr ""
 
 msgid "contraband"

@@ -127,6 +127,14 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
+#: game/business/business_scene.gd
+msgid "%d paid into your business."
+msgstr ""
+
+#: game/business/business_scene.gd
+msgid "%d paid to the owner."
+msgstr ""
+
 #: game/ui/social/prison_screen.gd
 msgid "%d-minute sentence: %d:%02d left. It counts down even while you're away."
 msgstr ""
@@ -271,6 +279,10 @@ msgstr ""
 msgid "%s · %s · bags %d · revives %d · hack %d s · vault defence %d"
 msgstr ""
 
+#: game/ui/social/business_screen.gd
+msgid "%s · built"
+msgstr ""
+
 #: game/ui/social/night_pass_screen.gd
 msgid "%s · ends %s"
 msgstr ""
@@ -285,6 +297,10 @@ msgstr ""
 
 #: game/ui/results_screen.gd
 msgid "%s · nothing got out tonight · %s"
+msgstr ""
+
+#: game/business/business_scene.gd
+msgid "%s · pays %d · %d left today"
 msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
@@ -383,6 +399,10 @@ msgstr ""
 msgid "A bribed worker leaves you a staff uniform."
 msgstr ""
 
+#: game/ui/social/business_screen.gd
+msgid "A business earns only when someone works it: repairs, deliveries, stock, customers. No work, no income."
+msgstr ""
+
 #: game/ui/social/fight_club_screen.gd
 msgid "A cage under work lamps, warm-up ropes, wet concrete. Down the stairs behind the ice sellers."
 msgstr ""
@@ -441,6 +461,10 @@ msgstr ""
 
 #: game/ui/social/private_room_screen.gd
 msgid "A player without a partner always gets a partner bot. No rank change; half XP (up to 600 a day)."
+msgstr ""
+
+#: game/business/business_scene.gd
+msgid "A practice shift: every job works, nothing is paid."
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
@@ -653,6 +677,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "All challenges"
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "All collected. Back to work."
 msgstr ""
 
 #: game/ui/social/report_dialog.gd
@@ -991,8 +1019,16 @@ msgstr ""
 msgid "Build what the blueprint shows, part by part. A finished job takes %d minutes off your time (work can cut at most 30 %% of a sentence) and pays %d tokens."
 msgstr ""
 
+#: game/ui/social/business_screen.gd
+msgid "Built. You'll see it next time you're there."
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Built: %s · Channel: %s · Device: %s · %s"
+msgstr ""
+
+#: game/ui/social/business_screen.gd
+msgid "Business"
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd
@@ -1029,6 +1065,10 @@ msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
 msgid "CHAI · 24 HRS"
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "CHECK"
 msgstr ""
 
 #: game/modes/fight_club/fight_club_scene.gd game/modes/prison/prison_scene.gd
@@ -1127,6 +1167,10 @@ msgstr ""
 msgid "Careful: there's a price on your head tonight."
 msgstr ""
 
+#: game/business/business_loop.gd
+msgid "Carry the order across the street to the corner."
+msgstr ""
+
 #: game/modes/contracts/contract_rules.gd
 msgid "Caught the courier."
 msgstr ""
@@ -1171,8 +1215,20 @@ msgstr ""
 msgid "Check they're breathing"
 msgstr ""
 
+#: game/business/business_loop.gd
+msgid "Checked. Next checkpoint."
+msgstr ""
+
 #: game/ui/social/prison_screen.gd
 msgid "Checking with the court…"
+msgstr ""
+
+#: game/ui/social/business_screen.gd
+msgid "Checking your keys…"
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "Checkpoint %d of %d. Hold USE there."
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
@@ -1227,7 +1283,7 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
-#: game/modes/prison/prison_scene.gd game/scenes/dates/photo_view.gd game/scenes/hub/hub.gd
+#: game/business/business_scene.gd game/modes/prison/prison_scene.gd game/scenes/dates/photo_view.gd
 msgid "Close"
 msgstr ""
 
@@ -1261,6 +1317,10 @@ msgstr ""
 
 #: game/ui/social/challenges_screen.gd
 msgid "Coins this week: %d of %d"
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "Collect: %d of %d. Hold USE at each marked spot."
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -1467,6 +1527,14 @@ msgstr ""
 msgid "Cuffing %d%%"
 msgstr ""
 
+#: game/business/business_scene.gd
+msgid "Customer"
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "Customer %d of %d wants: %s, %s, %s."
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Customize buttons (move, size, opacity, 3 layouts)"
 msgstr ""
@@ -1539,6 +1607,18 @@ msgstr ""
 msgid "Decline"
 msgstr ""
 
+#: game/ui/social/business_screen.gd
+msgid "Defence hours"
+msgstr ""
+
+#: game/ui/social/business_screen.gd
+msgid "Defence hours %02d:00 to %02d:00. Raids then can be fought."
+msgstr ""
+
+#: game/ui/social/business_screen.gd
+msgid "Defence hours set."
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "Defend the Fort"
 msgstr ""
@@ -1557,6 +1637,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_config.gd
 msgid "Deliver it to the boat through rival turf"
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "Delivered. The customer signs for it."
 msgstr ""
 
 #: game/modes/contracts/contract_config.gd
@@ -1619,12 +1703,20 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
+#: game/business/business_scene.gd
+msgid "Done, but it isn't paid: today's limit is reached or the business is closed."
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "Done."
 msgstr ""
 
 #: game/ui/social/unsafe_panel.gd
 msgid "Done. %s is blocked and our safety team will look at this urgently."
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "Done. The customer is paying."
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
@@ -1699,6 +1791,10 @@ msgstr ""
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr ""
 
+#: game/business/business_scene.gd
+msgid "Each job pays the business when it's done. Each can be done 3 times a day."
+msgstr ""
+
 #: game/crew/counter_intel.gd
 msgid "Each member then sees a different meeting point. Nobody can tell."
 msgstr ""
@@ -1755,6 +1851,14 @@ msgstr ""
 msgid "Events"
 msgstr ""
 
+#: game/business/business_loop.gd
+msgid "Every customer leaves happy."
+msgstr ""
+
+#: game/ui/social/business_screen.gd
+msgid "Every job works, nothing is paid."
+msgstr ""
+
 #: game/ui/social/fight_club_screen.gd
 msgid "Every venue is busy right now. Try again in a minute."
 msgstr ""
@@ -1795,6 +1899,10 @@ msgstr ""
 msgid "FEB"
 msgstr ""
 
+#: game/business/business_loop.gd
+msgid "FIX"
+msgstr ""
+
 #: game/modes/prison/escape_scene.gd
 msgid "FREE"
 msgstr ""
@@ -1805,6 +1913,10 @@ msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
 msgid "False flag (no action)"
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "Fault %d of %d: %s. Pick the right tool there."
 msgstr ""
 
 #: game/ui/social/store_screen.gd
@@ -1899,6 +2011,14 @@ msgstr ""
 msgid "Fire the taser at the practice suspect (it reaches 10 m)."
 msgstr ""
 
+#: game/business/business_loop.gd
+msgid "Fixed. It runs like new."
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "Fixed. Next fault."
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "Follow the footprints."
 msgstr ""
@@ -1913,6 +2033,10 @@ msgstr ""
 
 #: game/modes/intro/intro_seed.gd
 msgid "Fort · Slow"
+msgstr ""
+
+#: game/ui/social/business_screen.gd
+msgid "Fortify"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -2031,8 +2155,16 @@ msgstr ""
 msgid "Go through the safety checklist first."
 msgstr ""
 
+#: game/business/business_scene.gd
+msgid "Go to the counter and press USE to pick today's work."
+msgstr ""
+
 #: game/ui/social/dates_screen.gd
 msgid "Go to the date: %s"
+msgstr ""
+
+#: game/ui/social/business_screen.gd
+msgid "Go to work"
 msgstr ""
 
 #: game/modes/fight_club/fight_club_scene.gd game/ui/social/fight_club_screen.gd
@@ -2061,6 +2193,10 @@ msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
 msgid "Got an invite code?"
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "Got it. %d to go."
 msgstr ""
 
 #: game/modes/prison/escape_match.gd
@@ -3199,6 +3335,10 @@ msgstr ""
 msgid "No date invites right now."
 msgstr ""
 
+#: game/ui/social/business_screen.gd
+msgid "No defence hours set: a raid is a search with no fight."
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "No evidence yet. Get out of a Clue Hunt with clues and they appear here."
 msgstr ""
@@ -3251,7 +3391,7 @@ msgstr ""
 msgid "No siege booked"
 msgstr ""
 
-#: game/crew/counter_intel.gd
+#: game/business/business_scene.gd game/crew/counter_intel.gd game/ui/social/business_screen.gd
 msgid "No signal."
 msgstr ""
 
@@ -3329,6 +3469,10 @@ msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
 msgid "Not saved."
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "Not what they asked for. Try again."
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
@@ -3503,6 +3647,10 @@ msgstr ""
 msgid "Or make one"
 msgstr ""
 
+#: game/business/business_loop.gd
+msgid "Order in hand. The corner across the street, quick."
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "Order placed: %d paid from the crew bank."
 msgstr ""
@@ -3525,6 +3673,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_rules.gd
 msgid "Out of time."
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "Out of time. The customer gave up."
 msgstr ""
 
 #: game/tutorial/lane_garage.gd
@@ -3573,6 +3725,10 @@ msgstr ""
 
 #: game/modes/prison/escape_scene.gd
 msgid "PRACTICE"
+msgstr ""
+
+#: game/business/business_scene.gd
+msgid "PRACTICE SHIFT"
 msgstr ""
 
 #: game/ui/social/hack_practice_screen.gd
@@ -3721,6 +3877,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "Pick one answer in every row first."
+msgstr ""
+
+#: game/business/business_scene.gd
+msgid "Pick the tool for the job. The wrong one costs time."
 msgstr ""
 
 #: game/modes/contracts/contract_config.gd
@@ -3893,6 +4053,14 @@ msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
 msgid "Practice scouting: nothing is kept."
+msgstr ""
+
+#: game/ui/social/business_screen.gd
+msgid "Practice shift"
+msgstr ""
+
+#: game/business/business_scene.gd
+msgid "Practice shift · %d jobs done"
 msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
@@ -4099,6 +4267,10 @@ msgstr ""
 msgid "Reduced motion and flashes"
 msgstr ""
 
+#: game/business/business_scene.gd
+msgid "Regular"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd game/ui/social/evidence_board_screen.gd game/ui/social/private_room_screen.gd
 msgid "Remove"
 msgstr ""
@@ -4191,6 +4363,10 @@ msgstr ""
 msgid "Round %d · %s"
 msgstr ""
 
+#: game/business/business_loop.gd
+msgid "Round done. All quiet."
+msgstr ""
+
 #: game/modes/fight_club/fight_club_match.gd
 msgid "Round of %d"
 msgstr ""
@@ -4217,6 +4393,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "SEP"
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "SERVE"
 msgstr ""
 
 #: game/hacking/hack_screen.gd
@@ -4727,6 +4907,10 @@ msgstr ""
 msgid "Swipe to answer  →"
 msgstr ""
 
+#: game/business/business_loop.gd
+msgid "TAKE"
+msgstr ""
+
 #: game/modes/last_run/last_run_match.gd
 msgid "TAKEN"
 msgstr ""
@@ -4781,6 +4965,10 @@ msgstr ""
 
 #: game/modes/siege/siege_scene.gd
 msgid "Take the courtyard: outnumber them there"
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "Take the order from the counter."
 msgstr ""
 
 #: game/modes/contracts/contract_config.gd
@@ -5045,6 +5233,14 @@ msgstr ""
 
 #: game/modes/heist/heist_scene.gd
 msgid "The crew went down."
+msgstr ""
+
+#: game/business/business_scene.gd
+msgid "The customer is checking the work… %d s"
+msgstr ""
+
+#: game/business/business_scene.gd
+msgid "The customer wants: %s, %s, %s"
 msgstr ""
 
 #: game/modes/siege/siege_rules.gd
@@ -5379,6 +5575,10 @@ msgstr ""
 msgid "This one has their hands up. Don't fire. Cuff them."
 msgstr ""
 
+#: game/business/business_loop.gd
+msgid "This one's lost."
+msgstr ""
+
 #: game/net/pack_manager.gd
 msgid "This pack is %s. Wi-Fi is best for big downloads. Download now?"
 msgstr ""
@@ -5463,8 +5663,16 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
+#: game/business/business_scene.gd
+msgid "Today · %d jobs · %d earned for the business"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Today's challenges"
+msgstr ""
+
+#: game/business/business_scene.gd
+msgid "Today's work"
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
@@ -5601,6 +5809,10 @@ msgstr ""
 
 #: game/ui/social/police_screen.gd
 msgid "URGENT"
+msgstr ""
+
+#: game/business/business_scene.gd
+msgid "USE: today's work"
 msgstr ""
 
 #: game/ui/social/hack_practice_screen.gd
@@ -5755,7 +5967,7 @@ msgstr ""
 msgid "WHAT YOUR CREW FOUND"
 msgstr ""
 
-#: game/modes/prison/prison_scene.gd
+#: game/business/business_scene.gd game/modes/prison/prison_scene.gd
 msgid "WORK"
 msgstr ""
 
@@ -5991,12 +6203,20 @@ msgstr ""
 msgid "Workshop and library at the front, cells and mess hall at the back, the yard outside."
 msgstr ""
 
+#: game/business/business_loop.gd
+msgid "Wrapped and paid. Next customer."
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Write a note (group only)"
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
 msgid "Wrong part. Start this unit again."
+msgstr ""
+
+#: game/business/business_loop.gd
+msgid "Wrong tool. That cost you time."
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
@@ -6031,7 +6251,7 @@ msgstr ""
 msgid "Yes, do it now"
 msgstr ""
 
-#: game/modes/fight_club/fight_club_scene.gd game/modes/prison/escape_match.gd game/modes/prison/prison_match.gd
+#: game/business/business_scene.gd game/modes/fight_club/fight_club_scene.gd game/modes/prison/escape_match.gd
 msgid "You"
 msgstr ""
 
@@ -6077,6 +6297,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "You cuffed the suspect."
+msgstr ""
+
+#: game/ui/social/business_screen.gd
+msgid "You don't own a business in this World yet. Buy one on the Contracts page, or practise a shift below."
 msgstr ""
 
 #: game/modes/contracts/contract_rules.gd
@@ -6561,6 +6785,10 @@ msgstr ""
 
 #: game/ui/radio_briefing.gd
 msgid "clear skies"
+msgstr ""
+
+#: game/ui/social/business_screen.gd
+msgid "closed"
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
