@@ -119,6 +119,10 @@ msgstr ""
 msgid "%d of %d right. Not solved yet."
 msgstr ""
 
+#: game/ui/social/prison_screen.gd
+msgid "%d-minute sentence: %d:%02d left. It counts down even while you're away."
+msgstr ""
+
 #: game/modes/contracts/contract_scene.gd game/police/police_scene.gd
 msgid "%d:%02d left"
 msgstr ""
@@ -137,6 +141,10 @@ msgstr ""
 
 #: game/ui/social/wars_screen.gd
 msgid "%s attack you"
+msgstr ""
+
+#: game/modes/prison/prison_match.gd
+msgid "%s goes down. The yard saw that."
 msgstr ""
 
 #: game/ui/social/meet_checklist.gd
@@ -165,6 +173,14 @@ msgstr ""
 
 #: game/ui/social/dates_screen.gd
 msgid "%s picks the next card."
+msgstr ""
+
+#: game/modes/prison/prison_match.gd
+msgid "%s raises their fists. Fists only; it ends at a knockout."
+msgstr ""
+
+#: game/modes/prison/prison_match.gd
+msgid "%s steps into the ring and waits for someone."
 msgstr ""
 
 #: game/modes/siege/siege_rules.gd
@@ -231,6 +247,10 @@ msgstr ""
 msgid "%s · %d each · %d/%d"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "%s · %d tokens"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "%s · %s · %d members"
 msgstr ""
@@ -269,6 +289,10 @@ msgstr ""
 
 #: game/ui/social/match_history_screen.gd
 msgid "%s · with:"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "%s, %s, will talk to you now. There's work for you outside."
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -327,6 +351,10 @@ msgstr ""
 msgid "8 fighters"
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "A bad cut: what do you do?"
+msgstr ""
+
 #: game/ui/social/fight_club_screen.gd
 msgid "A bout is up to 2 rounds of 60 seconds. A knockout ends it; otherwise the judges count clean hits and throws."
 msgstr ""
@@ -347,8 +375,16 @@ msgstr ""
 msgid "A camera caught you!"
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "A crowd"
+msgstr ""
+
 #: game/modes/siege/siege_rules.gd
 msgid "A foothold on the walls!"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "A guard pats you down and waves you on."
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
@@ -357,6 +393,10 @@ msgstr ""
 
 #: game/modes/siege/siege_rules.gd
 msgid "A ladder is down."
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "A lock is only as good as its weakest part: cheap padlocks fail at the shackle, not the body."
 msgstr ""
 
 #: game/crew/crew_bank_screen.gd
@@ -379,12 +419,28 @@ msgstr ""
 msgid "A player without a partner always gets a partner bot. No rank change; half XP (up to 600 a day)."
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "A practice stay: nothing is saved."
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "A rumour"
+msgstr ""
+
 #: game/modes/heist/heist_rules.gd
 msgid "A second lock on the vault door. It will take longer to crack."
 msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "A siege of the defending crew's HQ, played like the Fort: walls, courtyard, tower. Breaking in and taking the tower score war points; holding scores for the defenders."
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "A spare shim ends up in your sleeve. Guards search for these."
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "A warrant needs evidence in a case file. Without one, a search can be thrown out."
 msgstr ""
 
 #: game/tutorial/lane_garage.gd
@@ -631,6 +687,10 @@ msgstr ""
 msgid "At least 3 characters."
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "At trial the jury hears both sides. Being there for your trial keeps your bail safe."
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "Attack with your crew"
 msgstr ""
@@ -677,6 +737,10 @@ msgstr ""
 
 #: game/modes/heist/heist_scene.gd
 msgid "Back to the car: everyone out"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Back to the city"
 msgstr ""
 
 #: game/ui/social/night_shift_screen.gd
@@ -749,6 +813,14 @@ msgstr ""
 
 #: game/modes/fight_club/fight_club_scene.gd
 msgid "Between rounds"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Bhola slides it across the counter."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Bhola's counter"
 msgstr ""
 
 #: game/ui/social/party_screen.gd
@@ -863,6 +935,10 @@ msgstr ""
 msgid "Bring them back to the owner"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Build what the blueprint shows, part by part. A finished job takes %d minutes off your time (work can cut at most 30 %% of a sentence) and pays %d tokens."
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Built: %s · Channel: %s · Device: %s · %s"
 msgstr ""
@@ -883,6 +959,10 @@ msgstr ""
 msgid "CACHE"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "CELL"
+msgstr ""
+
 #: game/hideout/hideout_room.gd game/scenes/dates/date_spots.gd
 msgid "CHAI"
 msgstr ""
@@ -895,7 +975,7 @@ msgstr ""
 msgid "CHAI · 24 HRS"
 msgstr ""
 
-#: game/modes/fight_club/fight_club_scene.gd
+#: game/modes/fight_club/fight_club_scene.gd game/modes/prison/prison_scene.gd
 msgid "CLINCH"
 msgstr ""
 
@@ -1023,6 +1103,18 @@ msgstr ""
 msgid "Chat"
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "Check it every second"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Check they're breathing"
+msgstr ""
+
+#: game/ui/social/prison_screen.gd
+msgid "Checking with the court…"
+msgstr ""
+
 #: game/ui/social/memory_book_screen.gd
 msgid "Chemistry %d%% · %d matches · %d extractions together"
 msgstr ""
@@ -1075,7 +1167,7 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
-#: game/scenes/dates/photo_view.gd game/scenes/hub/hub.gd game/ui/social/unsafe_panel.gd
+#: game/modes/prison/prison_scene.gd game/scenes/dates/photo_view.gd game/scenes/hub/hub.gd
 msgid "Close"
 msgstr ""
 
@@ -1121,6 +1213,10 @@ msgstr ""
 
 #: game/data/legal_texts.gd
 msgid "Community Rules"
+msgstr ""
+
+#: game/ui/social/prison_screen.gd
+msgid "Concrete, bars and buzzing tubes; a yard in the rain behind the wire. Short sentences, never a waiting room."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -1173,6 +1269,14 @@ msgstr ""
 
 #: game/modes/job/job_scene.gd
 msgid "Connecting to the crew…"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Contacts"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Contacts with work for you: %s"
 msgstr ""
 
 #: game/tutorial/docks_night.gd game/ui/social/age_gate.gd game/ui/social/consent_screen.gd
@@ -1475,6 +1579,10 @@ msgstr ""
 msgid "Drill %d%% · %s"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Drink the tea (breath back)"
+msgstr ""
+
 #: game/world/night_clock.gd
 msgid "Dusk"
 msgstr ""
@@ -1571,6 +1679,10 @@ msgstr ""
 msgid "Evidence board"
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "Evidence in a case file"
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "Evidence left for the police: %d"
 msgstr ""
@@ -1595,6 +1707,10 @@ msgstr ""
 msgid "Featured today"
 msgstr ""
 
+#: game/ui/social/prison_screen.gd
+msgid "Feeling targeted? Ask for a safe cell from your bunk."
+msgstr ""
+
 #: game/ui/social/police_screen.gd
 msgid "Fight"
 msgstr ""
@@ -1617,6 +1733,10 @@ msgstr ""
 
 #: game/modes/fight_club/fight_club_scene.gd
 msgid "Fighters arriving: %d here, the bracket starts in %d s"
+msgstr ""
+
+#: game/modes/prison/prison_match.gd
+msgid "Fighting outside the yard: the guards take you to solitary. %d minutes on your time."
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -1663,6 +1783,10 @@ msgstr ""
 msgid "Finding the venue…"
 msgstr ""
 
+#: game/ui/social/prison_screen.gd
+msgid "Fine paid. You're free."
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "Fine. Look outside anyway."
 msgstr ""
@@ -1697,6 +1821,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "G1 tests: look test + art corner"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "GATE"
 msgstr ""
 
 #: game/scenes/glass_towers/glass_towers_map.gd
@@ -1815,6 +1943,10 @@ msgstr ""
 msgid "Good for: %s"
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "Good locks hide their screws and use hardened steel. Look before you choose a door."
+msgstr ""
+
 #: game/ui/night_report_card.gd
 msgid "Good night"
 msgstr ""
@@ -1833,6 +1965,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Grab the jacket"
+msgstr ""
+
+#: game/modes/prison/prison_match.gd
+msgid "Guard"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -2027,6 +2163,10 @@ msgstr ""
 msgid "I checked whether they're verified (the ✓ on their card)."
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "I feel targeted: ask for a safe cell"
+msgstr ""
+
 #: game/ui/social/chat_screen.gd game/ui/social/player_card.gd game/ui/social/safety_center.gd
 msgid "I feel unsafe"
 msgstr ""
@@ -2051,8 +2191,16 @@ msgstr ""
 msgid "In a chat or on a player card. Two taps end any date or call with them, block them and send an urgent report at once."
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "In a real sentence this moves you to the protected wing and a moderator reads it."
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "Incoming call…"
+msgstr ""
+
+#: game/ui/social/prison_screen.gd
+msgid "Inside"
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -2147,8 +2295,20 @@ msgstr ""
 msgid "JUN"
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "Job done: %d minutes off and %d tokens."
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Job done: %d tokens. Work can't cut any more time."
+msgstr ""
+
 #: game/crew/role_call_card.gd
 msgid "Job done: %s"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Jobs done: %d (%d minutes off)"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd game/ui/social/party_screen.gd game/ui/social/private_room_screen.gd
@@ -2195,11 +2355,19 @@ msgstr ""
 msgid "Just you so far. Others from the match can still join."
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "KALAPUR CENTRAL"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "KALAPUR CENTRAL · PRACTICE STAY"
+msgstr ""
+
 #: game/ui/radio_briefing.gd
 msgid "Kabir on the late frequency. It's 8 PM and the lights are coming on."
 msgstr ""
 
-#: game/modes/intro/intro_seed.gd
+#: game/modes/intro/intro_seed.gd game/ui/social/prison_screen.gd
 msgid "Kalapur Central"
 msgstr ""
 
@@ -2307,6 +2475,10 @@ msgstr ""
 msgid "Leaderboard"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Learned: "
+msgstr ""
+
 #: game/scenes/hub/hub.gd
 msgid "Leave"
 msgstr ""
@@ -2341,6 +2513,10 @@ msgstr ""
 
 #: game/police/police_academy.gd
 msgid "Lesson %d of %d"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Lessons learned: %d"
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
@@ -2747,8 +2923,16 @@ msgstr ""
 msgid "New code"
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "New evidence"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "New here? A 2-minute tutorial teaches moving, vaulting and shooting."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Next"
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd game/ui/social/dates_screen.gd
@@ -2871,6 +3055,14 @@ msgstr ""
 msgid "No recent matches as teammates."
 msgstr ""
 
+#: game/ui/social/prison_screen.gd
+msgid "No sentence."
+msgstr ""
+
+#: game/ui/social/prison_screen.gd
+msgid "No sentence. You're free."
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "No siege booked"
 msgstr ""
@@ -2907,6 +3099,10 @@ msgstr ""
 msgid "Nobody to recruit right now. Play with more people!"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Nobody trusts you yet. Respect from the yard and the workshop opens doors."
+msgstr ""
+
 #: game/ui/social/dates_screen.gd
 msgid "Nobody was here for a while, so the date ended."
 msgstr ""
@@ -2923,8 +3119,16 @@ msgstr ""
 msgid "Not enough space for this pack (%s). Remove packs you don't use, or free up space."
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Not enough tokens."
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd
 msgid "Not kept."
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Not quite. Read it again."
 msgstr ""
 
 #: game/ui/social/party_screen.gd
@@ -2937,6 +3141,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "Not yet"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Noted. A guard moves you to the protected wing tonight, and a moderator reads your request."
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -3171,8 +3379,16 @@ msgstr ""
 msgid "Pay %d goes to your account. The city server checks the run first."
 msgstr ""
 
+#: game/ui/social/prison_screen.gd
+msgid "Pay %d instead of the time"
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "Pay for this shopping list (crew bank)"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Paying the jury"
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd
@@ -3293,6 +3509,10 @@ msgstr ""
 
 #: game/crew/planning_table.gd
 msgid "Pin the plan"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Pins inside the cylinder must line up for the plug to turn. Worn locks have loose pins."
 msgstr ""
 
 #: game/crew/crew_hq.gd game/crew/planning_table.gd
@@ -3443,6 +3663,10 @@ msgstr ""
 msgid "Practice siege: nothing is paid and the Fort's owner doesn't change. The weekly siege is played on the city server."
 msgstr ""
 
+#: game/ui/social/prison_screen.gd
+msgid "Practice stay (12 minutes)"
+msgstr ""
+
 #: game/ui/social/heist_targets_screen.gd
 msgid "Practice with bot crew mates: nothing is paid."
 msgstr ""
@@ -3457,6 +3681,22 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Press back again to exit"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Press hard on a cut with clean cloth and keep pressing. Don't keep checking it."
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Press hard with clean cloth"
+msgstr ""
+
+#: game/ui/social/prison_screen.gd
+msgid "Prison"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Prison tokens only: you earn them in the workshop and the yard. Guards search people; contraband they find is taken and you go to solitary."
 msgstr ""
 
 #: game/data/legal_texts.gd game/ui/social/profile_screen.gd
@@ -3523,6 +3763,10 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "READ"
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "Radio is quiet"
 msgstr ""
@@ -3549,6 +3793,10 @@ msgstr ""
 
 #: game/ui/social/consent_screen.gd
 msgid "Read: "
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Reading for %d s"
 msgstr ""
 
 #: game/ui/social/heist_targets_screen.gd
@@ -3835,6 +4083,22 @@ msgstr ""
 msgid "Sent. Your reference is %s."
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Sentence: %d minutes. Time left %s."
+msgstr ""
+
+#: game/ui/social/prison_screen.gd
+msgid "Serve your time"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Shake them"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Shaking and cold after a fight is shock: keep them warm and talk to them."
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Share anonymous stats to improve the game (optional)"
 msgstr ""
@@ -3859,12 +4123,20 @@ msgstr ""
 msgid "Shopping list"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Short lessons from the volunteer teacher. Read, then answer two questions. A skill you learn here stays with your character."
+msgstr ""
+
 #: game/ui/social/night_shift_screen.gd
 msgid "Short rounds at the end of the night, with a new partner every round. After each round, "
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
 msgid "Shots fired!"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Shouting"
 msgstr ""
 
 #: game/ui/social/discovery_screen.gd
@@ -3943,6 +4215,10 @@ msgstr ""
 msgid "Sold to the fixer"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Solitary: %d s until the guards take you back."
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Solved"
 msgstr ""
@@ -3961,6 +4237,14 @@ msgstr ""
 
 #: game/modes/last_run/last_run_rules.gd
 msgid "Someone got there first."
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Someone is knocked down. First?"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Someone knocked down: check they're breathing, then turn them on their side."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -4153,6 +4437,10 @@ msgstr ""
 
 #: game/hacking/hack_screen.gd
 msgid "TILT"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "TRADE"
 msgstr ""
 
 #: game/hacking/hack_screen.gd
@@ -4403,6 +4691,14 @@ msgstr ""
 msgid "The courier's %d is paid once the city server checks the run."
 msgstr ""
 
+#: game/ui/social/prison_screen.gd
+msgid "The court can't be reached."
+msgstr ""
+
+#: game/ui/social/prison_screen.gd
+msgid "The court can't be reached. You can still try a practice stay."
+msgstr ""
+
 #: game/modes/siege/siege_rules.gd
 msgid "The courtyard has fallen. Take the tower!"
 msgstr ""
@@ -4427,12 +4723,52 @@ msgstr ""
 msgid "The defenders"
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "The door opens. Back to the block."
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "The evidence board keeps your clues. Lines between cards are how cases get solved."
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "The foreman checks your units… %d s"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "The foreman takes the job back: too slow."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "The gate"
+msgstr ""
+
+#: game/modes/prison/prison_match.gd
+msgid "The gate buzzes open. The street smells of rain."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "The gate. USE: walk out when your time is served."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "The gate. You'll walk out here when your time is served."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "The guard checks the board: %s still to serve."
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "The guard finds it and takes it. Solitary, and %d minutes on your time."
+msgstr ""
+
 #: game/modes/contracts/contract_rules.gd
 msgid "The hacker didn't make it."
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "The hinges"
 msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
@@ -4455,12 +4791,40 @@ msgstr ""
 msgid "The job went wrong."
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "The key"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "The librarian wants you to read it properly. Take your time."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "The library"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "The library. USE: a short lesson that teaches a skill."
+msgstr ""
+
+#: game/ui/social/prison_screen.gd
+msgid "The library: short lessons that teach skills you keep."
+msgstr ""
+
 #: game/tutorial/lane_garage.gd
 msgid "The loose panel. Behind the car."
 msgstr ""
 
 #: game/ui/social/party_screen.gd
 msgid "The match starts when you're both ready."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "The mess hall. USE: trade with Bhola in prison tokens."
+msgstr ""
+
+#: game/ui/social/prison_screen.gd
+msgid "The mess hall: Bhola trades in prison tokens. Contraband is searched for."
 msgstr ""
 
 #: game/ui/radio_briefing.gd
@@ -4475,16 +4839,32 @@ msgstr ""
 msgid "The night it started"
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "The paint"
+msgstr ""
+
 #: game/modes/heist/heist_rules.gd
 msgid "The panel tripped the alarm!"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "The pins"
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
 msgid "The power is flickering: cameras drop out for longer."
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "The screws"
+msgstr ""
+
 #: game/ui/social/notifications_screen.gd
 msgid "The season ended: your unclaimed Night Pass rewards were added (%d)"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "The shackle"
 msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
@@ -4517,6 +4897,26 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "The window shows what happened out there tonight."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "The workshop"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "The workshop. USE: take a job that cuts your time."
+msgstr ""
+
+#: game/ui/social/prison_screen.gd
+msgid "The workshop: build radios, fans and padlocks. Each job cuts your time, up to 30 % of the sentence."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "The yard ring. Step in and someone will fight you."
+msgstr ""
+
+#: game/ui/social/prison_screen.gd
+msgid "The yard: fists only, in the painted ring. Respect opens contacts with work for you outside."
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -4635,6 +5035,14 @@ msgstr ""
 msgid "Tier %d / %d"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Time left %s"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Time served. The gate is open."
+msgstr ""
+
 #: game/modes/siege/siege_rules.gd
 msgid "Time's up: the Fort held."
 msgstr ""
@@ -4667,6 +5075,10 @@ msgstr ""
 msgid "Today's challenges"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Tokens %d · Respect %d"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Tonight"
 msgstr ""
@@ -4697,6 +5109,10 @@ msgstr ""
 
 #: game/tutorial/lane_garage.gd
 msgid "Too close. Keep low."
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Too many mistakes. The foreman sends the job back."
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -4797,6 +5213,10 @@ msgstr ""
 
 #: game/modes/heist/heist_scene.gd
 msgid "Uniform on"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Unit %d of %d · mistakes %d of %d · %d s"
 msgstr ""
 
 #: game/scenes/intro/intro.gd
@@ -4923,6 +5343,10 @@ msgstr ""
 msgid "WHAT YOUR CREW FOUND"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "WORK"
+msgstr ""
+
 #: game/ui/social/dates_screen.gd
 msgid "Waiting for %s to join…"
 msgstr ""
@@ -4975,12 +5399,24 @@ msgstr ""
 msgid "Waiting for your partner's run…"
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "Walk away"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Walk out"
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "Walk the suspect to the van"
 msgstr ""
 
 #: game/police/police_academy.gd
 msgid "Walk them to the van to book them."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Walk to a place and press USE. JAB, HEAVY, BLOCK and SLIP are your fists: only the yard ring is for fighting."
 msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
@@ -5009,6 +5445,10 @@ msgstr ""
 
 #: game/ui/social/wars_screen.gd
 msgid "Wars"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Wash it in tea"
 msgstr ""
 
 #: game/ui/social/unsafe_panel.gd
@@ -5047,6 +5487,10 @@ msgstr ""
 msgid "West wall"
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "What does a warrant need?"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "What does the city call you?"
 msgstr ""
@@ -5065,6 +5509,18 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "What links these two?"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "What must line up for the plug to turn?"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "What wins an appeal?"
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "Where does a cheap padlock usually fail?"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -5091,6 +5547,10 @@ msgstr ""
 msgid "Withdraw"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Work has cut %d minutes; it can cut %d more."
+msgstr ""
+
 #: game/ui/social/police_screen.gd
 msgid "Work the scene"
 msgstr ""
@@ -5107,8 +5567,16 @@ msgstr ""
 msgid "Working… %d%%"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Workshop and library at the front, cells and mess hall at the back, the yard outside."
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Write a note (group only)"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Wrong part. Start this unit again."
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
@@ -5123,6 +5591,14 @@ msgstr ""
 msgid "YYYY-MM-DD"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "Yard fight: fists only. Knock them down to earn respect."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Yard fights won: %d of %d · respect %d"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Year"
 msgstr ""
@@ -5135,7 +5611,7 @@ msgstr ""
 msgid "Yes, do it now"
 msgstr ""
 
-#: game/modes/fight_club/fight_club_scene.gd game/modes/siege/siege_scene.gd game/net/fight_club_client_match.gd
+#: game/modes/fight_club/fight_club_scene.gd game/modes/prison/prison_match.gd game/modes/siege/siege_scene.gd
 msgid "You"
 msgstr ""
 
@@ -5171,6 +5647,10 @@ msgstr ""
 msgid "You can invite your connections and recent teammates. Play a match online to meet people."
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "You carry: %s"
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "You cuffed the suspect."
 msgstr ""
@@ -5191,6 +5671,10 @@ msgstr ""
 msgid "You haven't verified your selfie yet. Verifying helps them trust that you're real."
 msgstr ""
 
+#: game/modes/prison/prison_day.gd
+msgid "You learned: %s"
+msgstr ""
+
 #: game/modes/last_run/last_run_scene.gd
 msgid "You left the Last Run."
 msgstr ""
@@ -5201,6 +5685,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_rules.gd
 msgid "You lost the courier."
+msgstr ""
+
+#: game/modes/prison/prison_day.gd
+msgid "You may appeal a guilty verdict once. New evidence is what wins an appeal."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -5243,8 +5731,16 @@ msgstr ""
 msgid "You vouched: %s ✓"
 msgstr ""
 
+#: game/modes/prison/prison_match.gd
+msgid "You walk out of the ring. The fight's off."
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "You walked away from the job."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "You walked out of Kalapur Central."
 msgstr ""
 
 #: game/scenes/hub/hub.gd
@@ -5307,6 +5803,10 @@ msgstr ""
 msgid "You're on a trial: take a role for the job. Plans are made by members."
 msgstr ""
 
+#: game/modes/prison/prison_match.gd
+msgid "You're on the tarmac. You'll get up in a moment."
+msgstr ""
+
 #: game/modes/fight_club/fight_club_scene.gd
 msgid "You're out of the bracket. Keep sparring in the ropes, or leave from the menu."
 msgstr ""
@@ -5361,6 +5861,14 @@ msgstr ""
 
 #: game/modes/fight_club/fight_club_scene.gd
 msgid "Your bouts: %d won of %d, %d by knockout."
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Your cell"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Your cell. USE: your sentence, your contacts, a safe cell."
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
@@ -5451,6 +5959,10 @@ msgstr ""
 msgid "Your player id: "
 msgstr ""
 
+#: game/ui/social/prison_screen.gd
+msgid "Your sentence"
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "Your side"
 msgstr ""
@@ -5461,6 +5973,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Your street name"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "Your time is served. Your things are in a paper bag at the window."
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -5563,8 +6079,16 @@ msgstr ""
 msgid "away"
 msgstr ""
 
+#: game/modes/prison/prison_scene.gd
+msgid "carrying contraband"
+msgstr ""
+
 #: game/ui/radio_briefing.gd
 msgid "clear skies"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "contraband"
 msgstr ""
 
 #: game/police/police_scene.gd
@@ -5649,6 +6173,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "north-west"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "nothing"
 msgstr ""
 
 #: game/crew/role_call_card.gd
@@ -5757,6 +6285,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "west"
+msgstr ""
+
+#: game/modes/prison/prison_scene.gd
+msgid "work can cut %d min"
 msgstr ""
 
 #: game/ui/social/night_shift_screen.gd

@@ -152,6 +152,7 @@ func material_for(kind: String) -> Material:
 		"flagstone": m.albedo_color = Color("5e574c"); m.roughness = 0.6
 		"fight_mat": m.albedo_color = Color("2a3646"); m.roughness = 0.95      # the cage's navy canvas (DR-019)
 		"rope": m.albedo_color = Color("b9a27a"); m.roughness = 1.0
+		"prison_paint": m.albedo_color = Color("5f6f5f"); m.roughness = 0.55   # institutional green gloss (DR-061)
 		_: m.albedo_color = Color("777777")
 	_materials[kind] = m
 	return m
@@ -203,6 +204,9 @@ func _real_material(kind: String) -> Material:
 			var fm := _concrete(Color("1f2a38"), 0.25)
 			fm.set_shader_parameter("panel", Vector2(1.8, 1.8))
 			return fm
+		"prison_paint":   # gloss green paint to shoulder height, chipped, scuffed where shoulders lean (DR-061)
+			var pp := NightKit.plaster(Color("5d6d5c"), 0.0, 0.18)
+			return pp
 		"pier":
 			var pier := _concrete(Color("5a4a3c"), 0.5)
 			pier.set_shader_parameter("panel", Vector2(0.25, 3.0))   # deck boards

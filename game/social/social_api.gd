@@ -536,6 +536,16 @@ func heist_play(world_id: String, target: String) -> Dictionary:
 	return await _rpc("heist_play", {"world_id": world_id, "target": target})
 
 
+## My sentence in a World (DR-062): {in_jail, until, remaining_s, minutes, fine_to_skip, work_off_left_min}.
+func sentence_get(world_id: String) -> Dictionary:
+	return await _rpc("sentence_get", {"world_id": world_id})
+
+
+## Pays 1.5× the court fine instead of serving the time: {ok, paid}.
+func fine_pay(world_id: String) -> Dictionary:
+	return await _rpc("fine_pay", {"world_id": world_id})
+
+
 ## Goes down to the World's fight night (DR-019 part 3): {match: {...}} or {queued: true, message}.
 func fight_night_play(world_id: String) -> Dictionary:
 	return await _rpc("fight_night_play", {"world_id": world_id})

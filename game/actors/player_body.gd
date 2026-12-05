@@ -54,6 +54,8 @@ var display_name := "Player"
 var team := 0
 var tutorial_safety := false          ## offline first night: no game over, ever
 var safety_health := 30.0
+var fists_up := true                  ## false: hands down until a punch or guard (DR-061: inmates going about their day)
+var outfit := {}                      ## {jacket: Color, trousers: Color} over the avatar (DR-061 jumpsuits and uniforms)
 var is_bot := false                  ## bots never take part in social features (MM-003, LC rules)
 var vitals := Vitals.new()
 var inventory := Inventory.new()
@@ -178,6 +180,10 @@ func _build_human() -> void:
 	human.driven = true
 	if avatar_code != "":
 		AvatarRecipe.from_code(avatar_code).apply_to(human)
+	if outfit.get("jacket") is Color:
+		human.jacket = outfit.jacket
+	if outfit.get("trousers") is Color:
+		human.trousers = outfit.trousers
 	_visual.add_child(human)
 	human.set_layers(1 << (OWN_BODY_RENDER_LAYER - 1))
 	human.set_far_range(HUMAN_RANGE)
@@ -483,7 +489,7 @@ func melee_pose() -> String:
 
 ## Fighting with empty hands: a fighter (melee set) with no weapon in hand.
 func _fists() -> bool:
-	return melee != null and current_weapon() == null
+	return melee != null and current_weapon() == null and (fists_up or melee.phase != MeleeState.Phase.IDLE or melee.blocking)
 
 
 ## Neither cuffed, stunned nor with hands up: someone who can still fight back.
