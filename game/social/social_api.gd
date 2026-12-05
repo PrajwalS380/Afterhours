@@ -1048,3 +1048,65 @@ func meet_plan_set(with_user: String, checks: Array) -> Dictionary:
 
 func meet_plan_clear(with_user: String) -> Dictionary:
 	return await _rpc("meet_plan_clear", {"with": with_user})
+
+
+# ---------------------------------------------------------------- the Insider (DR-064/065/066)
+
+func insider_prefs(offers: bool) -> Dictionary:
+	return await _rpc("insider_prefs", {"offers": offers})
+
+
+func insider_offer(world_id: String) -> Dictionary:
+	return await _rpc("insider_offer", {"world_id": world_id})
+
+
+func insider_answer(world_id: String, offer_id: String, answer: String) -> Dictionary:
+	return await _rpc("insider_answer", {"world_id": world_id, "offer_id": offer_id, "answer": answer})
+
+
+func insider_quit(world_id: String) -> Dictionary:
+	return await _rpc("insider_quit", {"world_id": world_id})
+
+
+func insider_tasks(world_id: String) -> Dictionary:
+	return await _rpc("insider_tasks", {"world_id": world_id})
+
+
+func plan_variant_get(world_id: String) -> Dictionary:
+	return await _rpc("plan_variant_get", {"world_id": world_id})
+
+
+func info_copy(world_id: String, kind: String) -> Dictionary:
+	return await _rpc("info_copy", {"world_id": world_id, "kind": kind})
+
+
+func insider_mark_plan(world_id: String) -> Dictionary:
+	return await _rpc("insider_mark_plan", {"world_id": world_id})
+
+
+func insider_canary(world_id: String, suspect: String) -> Dictionary:
+	return await _rpc("insider_canary", {"world_id": world_id, "suspect": suspect})
+
+
+func insider_board(world_id: String) -> Dictionary:
+	return await _rpc("insider_board", {"world_id": world_id})
+
+
+func accuse_get(world_id: String) -> Dictionary:
+	return await _rpc("accuse_get", {"world_id": world_id})
+
+
+func accuse_open(world_id: String, accused: String, evidence: Array) -> Dictionary:
+	return await _rpc("accuse_open", {"world_id": world_id, "accused": accused, "evidence": evidence})
+
+
+func accuse_statement(world_id: String, text: String) -> Dictionary:
+	return await _rpc("accuse_statement", {"world_id": world_id, "text": text})
+
+
+func accuse_vote(world_id: String, vote: String) -> Dictionary:
+	return await _rpc("accuse_vote", {"world_id": world_id, "vote": vote})
+
+
+func accuse_result(world_id: String) -> Dictionary:
+	return await _rpc("accuse_result", {"world_id": world_id})

@@ -23,6 +23,15 @@ var roles: Array = ["scout", "carrier", "cover"]
 var note := ""
 var _body: VBoxContainer
 var _message: Label
+## The Insider game (DR-064, D-1123), for the World this phone plays in.
+const COPY_HOLD_S := 3.0
+var world_id := ""
+var variant := {}                                ## plan_variant_get: my meeting point ({} = none)
+var insider := {}                                ## insider_tasks reply (only an Insider has tasks)
+var accusation := {}                             ## the crew's open accusation ({} = none)
+var copy_held := 0.0
+var copying := false
+var _copy_bar: ProgressBar
 
 
 func _ready() -> void:
@@ -47,10 +56,102 @@ func reload() -> void:
 		data = r.data
 		save_cache(data.get("plan") if data.get("plan") is Dictionary else {})
 		UiKit.set_message(_message, "")
+		await _load_insider()
+		if not is_inside_tree():
+			return
 	else:
 		data = {"plan": cached_plan()}
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 	_render()
+
+
+func _load_insider() -> void:
+	if world_id == "":
+		var w = Settings.get_value("profile", "world_id")
+		world_id = str(w) if w != null else ""
+	variant = {}
+	insider = {}
+	accusation = {}
+	if world_id == "":
+		return
+	var v: Dictionary = await api.plan_variant_get(world_id)   # opening the table is logged for counter-intel
+	if v.ok and v.data is Dictionary and v.data.get("meet") is Dictionary:
+		variant = v.data.meet
+	var t: Dictionary = await api.insider_tasks(world_id)
+	if t.ok and t.data is Dictionary:
+		insider = t.data
+	var a: Dictionary = await api.accuse_get(world_id)
+	if a.ok and a.data is Dictionary and a.data.get("accusation") is Dictionary:
+		accusation = a.data.accusation
+
+
+## The Insider's copy task for tonight's plan, if there is one.
+func copy_task() -> bool:
+	for t in insider.get("tasks", []):
+		if str(t.get("kind", "")) == "plan":
+			return true
+	return false
+
+
+## Holding COPY (call every frame while held); after 3 s the plan goes to the handler.
+func copy_hold(dt: float) -> void:
+	if not copy_task():
+		return
+	copy_held += dt
+	if _copy_bar and is_instance_valid(_copy_bar):
+		_copy_bar.value = copy_held / COPY_HOLD_S * 100.0
+	if copy_held >= COPY_HOLD_S:
+		copying = false
+		copy_held = 0.0
+		await copy_plan()
+
+
+func copy_plan() -> void:
+	var r: Dictionary = await api.info_copy(world_id, "plan")
+	if not is_inside_tree():
+		return
+	UiKit.set_message(_message, NotesApp.copy_line(r.data) if r.ok and r.data is Dictionary else str(r.get("error", "")),
+		UiKit.BAD if not r.ok or r.data.get("traced", false) else UiKit.MUTED)
+	if r.ok:
+		LiveOps.track("insider_copy", {"traced": r.data.get("traced", false)})
+		await reload()
+
+
+func _process(dt: float) -> void:
+	if copying:
+		copy_hold(dt)
+
+
+## My meeting point in words (also used by tests).
+static func meet_line(m: Dictionary) -> String:
+	return UiKit.t("Meet at %s, %d min before the start.") % [str(m.get("place", "")), int(m.get("minutes_before", 0))]
+
+
+# The accusation card's actions (AccusationCard's host).
+func vote(v: String) -> void:
+	_done(await api.accuse_vote(world_id, v), UiKit.t("Vote counted."))
+	await reload()
+
+
+func statement(text: String) -> void:
+	_done(await api.accuse_statement(world_id, text), UiKit.t("Your statement is with the crew."))
+	await reload()
+
+
+func close_vote() -> void:
+	_done(await api.accuse_result(world_id), "")
+	await reload()
+
+
+func open_counter_intel() -> void:
+	var c := CounterIntelScreen.new()
+	c.api = api
+	c.world_id = world_id
+	c.name = "CounterIntel"
+	c.closed.connect(func() -> void:
+		remove_child(c)
+		c.queue_free())
+	add_child(c)
 
 
 func is_officer() -> bool:
@@ -141,6 +242,29 @@ func _render() -> void:
 	if offline:
 		return
 	var live := not p.is_empty() and str(p.get("status", "")) == "pinned"
+	if live and not variant.is_empty():
+		var meet := UiKit.label(meet_line(variant), 18, UiKit.TEXT)
+		meet.name = "Meet"
+		_body.add_child(meet)
+	if not accusation.is_empty():
+		_body.add_child(AccusationCard.build(self, accusation))
+	if live and copy_task():                     # only the Insider's own phone draws this (AC1)
+		var copy := UiKit.button(UiKit.t("COPY (hold)"), 18)
+		copy.name = "Copy"
+		copy.button_down.connect(func() -> void: copying = true)
+		copy.button_up.connect(func() -> void:
+			copying = false
+			copy_held = 0.0
+			if _copy_bar:
+				_copy_bar.value = 0.0)
+		_body.add_child(copy)
+		_copy_bar = ProgressBar.new()
+		_copy_bar.name = "CopyBar"
+		_copy_bar.show_percentage = false
+		_copy_bar.custom_minimum_size = Vector2(0, 8)
+		_body.add_child(_copy_bar)
+	if is_officer() and world_id != "":
+		_body.add_child(_named(UiKit.button(UiKit.t("Counter-intel"), 19, open_counter_intel), "CounterIntelButton"))
 	if live and is_officer():
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)

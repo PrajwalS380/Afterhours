@@ -71,6 +71,9 @@ msgstr ""
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
 
+msgid "%d h ago"
+msgstr ""
+
 msgid "%d here"
 msgstr ""
 
@@ -347,6 +350,9 @@ msgstr ""
 msgid "A spare shim ends up in your sleeve. Guards search for these."
 msgstr ""
 
+msgid "A trace leads to %s."
+msgstr ""
+
 msgid "A truck smashes through the yard fence on the west side!"
 msgstr ""
 
@@ -436,6 +442,12 @@ msgstr ""
 
 msgid "Account notices"
 msgstr "अकाउंट सूचनाएँ"
+
+msgid "Accuse a member"
+msgstr ""
+
+msgid "Accused of leaking: %s"
+msgstr ""
 
 msgid "Adults only"
 msgstr "सिर्फ़ वयस्क"
@@ -767,6 +779,9 @@ msgstr ""
 msgid "CLINCH"
 msgstr ""
 
+msgid "COPY (hold)"
+msgstr ""
+
 msgid "CUFF"
 msgstr ""
 
@@ -911,6 +926,9 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
+msgid "Close the vote"
+msgstr ""
+
 msgid "Closed: no attempts left"
 msgstr ""
 
@@ -1020,6 +1038,9 @@ msgid "Copy results"
 msgstr ""
 
 msgid "Cost: %d of %d"
+msgstr ""
+
+msgid "Counter-intel"
 msgstr ""
 
 msgid "Courier van: not stopped"
@@ -1220,6 +1241,9 @@ msgstr ""
 msgid "Download my data"
 msgstr "मेरा डेटा डाउनलोड करें"
 
+msgid "Drafts"
+msgstr ""
+
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr "बटन खिसकाने के लिए खींचें · आकार और पारदर्शिता के लिए टैप करें"
 
@@ -1252,6 +1276,9 @@ msgstr "निकल गए — $%d साथ ले गए%s"
 
 msgid "Each code lets one friend in. Codes last 30 days."
 msgstr "हर कोड से एक दोस्त आ सकता है। कोड 30 दिन चलते हैं।"
+
+msgid "Each member then sees a different meeting point. Nobody can tell."
+msgstr ""
 
 msgid "Early shift change: the guards swap rounds."
 msgstr ""
@@ -1314,6 +1341,9 @@ msgid "Evidence left for the police: %d"
 msgstr ""
 
 msgid "Evidence wall"
+msgstr ""
+
+msgid "Evidence: %d · voted %d of %d · two-thirds needed"
 msgstr ""
 
 msgid "FEB"
@@ -1928,6 +1958,15 @@ msgstr ""
 msgid "Leaderboard"
 msgstr ""
 
+msgid "Leaked: %s."
+msgstr ""
+
+msgid "Leaks"
+msgstr ""
+
+msgid "Leaks left this week: %d"
+msgstr ""
+
 msgid "Learned: "
 msgstr ""
 
@@ -2075,6 +2114,9 @@ msgstr ""
 msgid "Manhunt: %d★ Heat for %d minutes, and the city put a bounty on you."
 msgstr ""
 
+msgid "Mark tonight's plan (%d left this week)"
+msgstr ""
+
 msgid "Market"
 msgstr ""
 
@@ -2169,6 +2211,9 @@ msgid "Meera: \"You did okay. Tomorrow night they'll know your name.\""
 msgstr ""
 
 msgid "Meera: \"You're bleeding. Medkit. Now.\""
+msgstr ""
+
+msgid "Meet at %s, %d min before the start."
 msgstr ""
 
 msgid "Meet in a busy public place, in the daytime if you can."
@@ -2366,6 +2411,9 @@ msgstr ""
 msgid "No key yet: take the key contract below"
 msgstr ""
 
+msgid "No leaks so far."
+msgstr ""
+
 msgid "No messages yet. Say hi to your crew!"
 msgstr "अभी कोई मैसेज नहीं। अपनी क्रू को हाय बोलो!"
 
@@ -2393,6 +2441,9 @@ msgstr ""
 msgid "No siege booked"
 msgstr ""
 
+msgid "No signal."
+msgstr ""
+
 msgid "No signal: last updated %s."
 msgstr ""
 
@@ -2401,6 +2452,9 @@ msgstr ""
 
 msgid "No thanks"
 msgstr "नहीं, धन्यवाद"
+
+msgid "No trace. Compare meeting points with your crew."
+msgstr ""
 
 msgid "Nobody else is here yet."
 msgstr ""
@@ -2451,6 +2505,12 @@ msgid "Not yet"
 msgstr ""
 
 msgid "Noted. A guard moves you to the protected wing tonight, and a moderator reads your request."
+msgstr ""
+
+msgid "Notes"
+msgstr ""
+
+msgid "Nothing for now. Tasks come with your crew's plans, jobs and wars."
 msgstr ""
 
 msgid "Nothing here — your account is in good standing."
@@ -2553,6 +2613,9 @@ msgid "Open the safety center"
 msgstr "सेफ़्टी सेंटर खोलें"
 
 msgid "Open their player card (tap their name) and tap Block. They can't see you, message you or be matched with you, and they're never told."
+msgstr ""
+
+msgid "Opened the plan board %s"
 msgstr ""
 
 msgid "Opening the cache… %d%%"
@@ -2658,6 +2721,9 @@ msgid "Pay for this shopping list (crew bank)"
 msgstr ""
 
 msgid "Paying the jury"
+msgstr ""
+
+msgid "Pays %d a job."
 msgstr ""
 
 msgid "Pays a cache key"
@@ -2927,6 +2993,9 @@ msgstr ""
 msgid "Purse share: %d (from the organiser's purse of %d)"
 msgstr ""
 
+msgid "Put it to a vote"
+msgstr ""
+
 msgid "Put on a staff uniform"
 msgstr ""
 
@@ -3134,6 +3203,9 @@ msgstr "सेव हो गया।"
 msgid "Say hi to %s. Be kind — and never share money, OTPs or passwords."
 msgstr "%s को हाय बोलें। अच्छे से बात करें — और कभी पैसे, OTP या पासवर्ड शेयर न करें।"
 
+msgid "Say it"
+msgstr ""
+
 msgid "Scams to watch for"
 msgstr ""
 
@@ -3159,6 +3231,9 @@ msgid "Sealed after the last breakout: %d h until it can be used again."
 msgstr ""
 
 msgid "Season rank: %s · %d RP"
+msgstr ""
+
+msgid "Secret offers from handlers (the Insider game)"
 msgstr ""
 
 msgid "Security"
@@ -3191,10 +3266,16 @@ msgstr ""
 msgid "Send offer"
 msgstr ""
 
+msgid "Send the target"
+msgstr ""
+
 msgid "Send to the grievance officer"
 msgstr "शिकायत अधिकारी को भेजें"
 
 msgid "Sent to the case file: %d items."
+msgstr ""
+
+msgid "Sent. %d paid."
 msgstr ""
 
 msgid "Sent. Your reference is %s."
@@ -3230,6 +3311,9 @@ msgstr ""
 msgid "Shopping list"
 msgstr ""
 
+msgid "Shopping, numbers to remember, whatever…"
+msgstr ""
+
 msgid "Short lessons from the volunteer teacher. Read, then answer two questions. A skill you learn here stays with your character."
 msgstr ""
 
@@ -3244,6 +3328,9 @@ msgstr ""
 
 msgid "Show more"
 msgstr "और दिखाएँ"
+
+msgid "Show one suspect a fake plan (%d left this week):"
+msgstr ""
 
 msgid "Show performance (FPS, draw calls)"
 msgstr ""
@@ -3321,6 +3408,9 @@ msgid "Someone is knocked down. First?"
 msgstr ""
 
 msgid "Someone knocked down: check they're breathing, then turn them on their side."
+msgstr ""
+
+msgid "Someone may have noticed: you left a trace."
 msgstr ""
 
 msgid "Someone's covering up the Mehra story. Help me prove it."
@@ -3411,6 +3501,9 @@ msgid "Stop the courier van"
 msgstr ""
 
 msgid "Stop the suspect: taser or make them give up"
+msgstr ""
+
+msgid "Stop working for them"
 msgstr ""
 
 msgid "Store"
@@ -3572,6 +3665,9 @@ msgstr ""
 msgid "That name isn't allowed. Pick another one."
 msgstr ""
 
+msgid "That version of the plan was shown only to %s."
+msgstr ""
+
 msgid "That's the end of the shift. Thanks for playing!"
 msgstr ""
 
@@ -3702,6 +3798,9 @@ msgid "The drill is over; the doors open again."
 msgstr ""
 
 msgid "The evidence board keeps your clues. Lines between cards are how cases get solved."
+msgstr ""
+
+msgid "The fake plan was shown only to %s."
 msgstr ""
 
 msgid "The foreman checks your units… %d s"
@@ -3851,6 +3950,9 @@ msgstr ""
 msgid "The vault is open."
 msgstr ""
 
+msgid "The vote is open for 24 hours."
+msgstr ""
+
 msgid "The window shows what happened out there tonight."
 msgstr ""
 
@@ -3878,11 +3980,20 @@ msgstr "उनका पहला नाम: %s"
 msgid "Their number: %s"
 msgstr "उनका नंबर: %s"
 
+msgid "Their statement: \"%s\""
+msgstr ""
+
+msgid "They knew the meeting point: %s, %d min before."
+msgstr ""
+
 msgid "They know your face. Change it."
 msgstr ""
 
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
 msgstr "वे आपको ढूँढ, मैसेज, कॉल या रिक्वेस्ट नहीं भेज पाएँगे। उन्हें बताया नहीं जाता।"
+
+msgid "They'll see a fake plan. Watch what happens."
+msgstr ""
 
 msgid "They're forcing a door!"
 msgstr ""
@@ -4010,6 +4121,9 @@ msgstr ""
 msgid "Tonight's job (%s): %s"
 msgstr ""
 
+msgid "Tonight's plan is marked."
+msgstr ""
+
 msgid "Tonight: %s at %s · %d of %d roles"
 msgstr ""
 
@@ -4028,6 +4142,9 @@ msgstr ""
 msgid "Torn ledger page — the last line is in code"
 msgstr ""
 
+msgid "Traps"
+msgstr ""
+
 msgid "Trial member · %s"
 msgstr ""
 
@@ -4038,6 +4155,9 @@ msgid "Trophies are earned on jobs: solved cases, heists and wars. Nothing is bo
 msgstr ""
 
 msgid "Trophy shelf"
+msgstr ""
+
+msgid "Trust"
 msgstr ""
 
 msgid "Trust & account"
@@ -4176,6 +4296,9 @@ msgid "Violations on your record: %d"
 msgstr ""
 
 msgid "Voices outside. \"Where's the one from the chawl?\""
+msgstr ""
+
+msgid "Vote counted."
 msgstr ""
 
 msgid "Vouch from %s to %s"
@@ -4340,6 +4463,9 @@ msgstr "चालू रहने पर अलर्ट चुपचाप आ�
 msgid "Who can send you crew offers"
 msgstr ""
 
+msgid "Who opened the plan board"
+msgstr ""
+
 msgid "Who's here"
 msgstr "कौन है यहाँ"
 
@@ -4461,6 +4587,9 @@ msgid "You lost the courier."
 msgstr ""
 
 msgid "You may appeal a guilty verdict once. New evidence is what wins an appeal."
+msgstr ""
+
+msgid "You need at least two pieces of evidence. If the crew votes not guilty, they get an apology and the crew loses trust."
 msgstr ""
 
 msgid "You need the internet to check your age."
@@ -4607,10 +4736,16 @@ msgstr ""
 msgid "Your crew"
 msgstr ""
 
+msgid "Your crew is voting on whether you leaked."
+msgstr ""
+
 msgid "Your crew isn't in a war."
 msgstr ""
 
 msgid "Your crew knows you're out."
+msgstr ""
+
+msgid "Your crew knows. Anything you pass on, they chose."
 msgstr ""
 
 msgid "Your crew's plan: %s"
@@ -4679,6 +4814,12 @@ msgstr ""
 msgid "Your side"
 msgstr ""
 
+msgid "Your side, before the vote ends"
+msgstr ""
+
+msgid "Your statement is with the crew."
+msgstr ""
+
 msgid "Your story starts here. Play together to fill it."
 msgstr "आपकी कहानी यहीं से शुरू होती है। साथ खेलकर इसे भरें।"
 
@@ -4737,6 +4878,9 @@ msgid "a camera with footage"
 msgstr ""
 
 msgid "a fingerprint"
+msgstr ""
+
+msgid "a job"
 msgstr ""
 
 msgid "a light drizzle"
@@ -4925,7 +5069,13 @@ msgstr ""
 msgid "the blueprints"
 msgstr ""
 
+msgid "the plan"
+msgstr ""
+
 msgid "the uniform locker or a bribed worker"
+msgstr ""
+
+msgid "the war target"
 msgstr ""
 
 msgid "the yard fence"

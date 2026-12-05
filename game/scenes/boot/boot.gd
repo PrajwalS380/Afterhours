@@ -993,6 +993,7 @@ func open_phone() -> Control:
 		["Alerts", _open_alerts, true], ["People", _open_people, true], ["Party", open_party, true],
 		["Crew", func() -> void: _open_screen(CrewScreen.new()), true],
 		["Memory Book", open_memory_book, false],
+		["Notes", func() -> void: _open_screen(NotesApp.new()), false],   # DR-064: a notepad (and the Insider's drafts)
 		["Evidence board", func() -> void:
 			var e := EvidenceBoardScreen.new()
 			e.case_id = str(Settings.get_value("profile", "last_case"))

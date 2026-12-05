@@ -113,6 +113,15 @@ func _ready() -> void:
 	blood.button_pressed = ShotFx.reduced_blood()
 	blood.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "reduced_blood", on))
 	box.add_child(blood)
+	var offers := CheckButton.new()       # DR-064 AC8: handler offers can be switched off entirely
+	offers.name = "HandlerOffers"
+	offers.text = UiKit.t("Secret offers from handlers (the Insider game)")
+	offers.add_theme_font_size_override("font_size", 22)
+	offers.button_pressed = Settings.get_value("privacy", "insider_offers") != false
+	offers.toggled.connect(func(on: bool) -> void:
+		Settings.set_value("privacy", "insider_offers", on)
+		SocialApi.new().insider_prefs(on))
+	box.add_child(offers)
 	var classic := CheckButton.new()      # DR-010 AC2: the same features as a plain list
 	classic.text = UiKit.t("Classic menu (instead of the hideout room)")
 	classic.add_theme_font_size_override("font_size", 22)

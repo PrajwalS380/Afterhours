@@ -91,6 +91,10 @@ msgstr ""
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
 
+#: game/crew/counter_intel.gd
+msgid "%d h ago"
+msgstr ""
+
 #: game/scenes/hub/hub.gd
 msgid "%d here"
 msgstr ""
@@ -99,7 +103,7 @@ msgstr ""
 msgid "%d min"
 msgstr ""
 
-#: game/ui/social/police_screen.gd
+#: game/crew/counter_intel.gd game/ui/social/police_screen.gd
 msgid "%d min ago"
 msgstr ""
 
@@ -459,6 +463,10 @@ msgstr ""
 msgid "A spare shim ends up in your sleeve. Guards search for these."
 msgstr ""
 
+#: game/crew/counter_intel.gd
+msgid "A trace leads to %s."
+msgstr ""
+
 #: game/modes/prison/escape_match.gd
 msgid "A truck smashes through the yard fence on the west side!"
 msgstr ""
@@ -577,6 +585,14 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Account notices"
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "Accuse a member"
+msgstr ""
+
+#: game/crew/accusation_card.gd
+msgid "Accused of leaking: %s"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -1019,6 +1035,10 @@ msgstr ""
 msgid "CLINCH"
 msgstr ""
 
+#: game/crew/planning_table.gd
+msgid "COPY (hold)"
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "CUFF"
 msgstr ""
@@ -1211,6 +1231,10 @@ msgstr ""
 msgid "Close"
 msgstr ""
 
+#: game/crew/accusation_card.gd
+msgid "Close the vote"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Closed: no attempts left"
 msgstr ""
@@ -1357,6 +1381,10 @@ msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "Cost: %d of %d"
+msgstr ""
+
+#: game/crew/counter_intel.gd game/crew/planning_table.gd
+msgid "Counter-intel"
 msgstr ""
 
 #: game/modes/last_run/last_run_scene.gd
@@ -1623,6 +1651,10 @@ msgstr ""
 msgid "Download my data"
 msgstr ""
 
+#: game/ui/social/notes_app.gd
+msgid "Drafts"
+msgstr ""
+
 #: game/ui/hud_editor.gd
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr ""
@@ -1665,6 +1697,10 @@ msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
 msgid "Each code lets one friend in. Codes last 30 days."
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "Each member then sees a different meeting point. Nobody can tell."
 msgstr ""
 
 #: game/modes/prison/escape_match.gd
@@ -1749,6 +1785,10 @@ msgstr ""
 
 #: game/crew/crew_hq.gd
 msgid "Evidence wall"
+msgstr ""
+
+#: game/crew/accusation_card.gd
+msgid "Evidence: %d · voted %d of %d · two-thirds needed"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -2567,6 +2607,18 @@ msgstr ""
 msgid "Leaderboard"
 msgstr ""
 
+#: game/crew/counter_intel.gd
+msgid "Leaked: %s."
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "Leaks"
+msgstr ""
+
+#: game/ui/social/notes_app.gd
+msgid "Leaks left this week: %d"
+msgstr ""
+
 #: game/modes/prison/prison_scene.gd
 msgid "Learned: "
 msgstr ""
@@ -2647,7 +2699,7 @@ msgstr ""
 msgid "Loading your record…"
 msgstr ""
 
-#: game/crew/planning_table.gd game/ui/social/account_screen.gd game/ui/social/after_match_screen.gd
+#: game/crew/counter_intel.gd game/crew/planning_table.gd game/ui/social/account_screen.gd
 msgid "Loading…"
 msgstr ""
 
@@ -2761,6 +2813,10 @@ msgstr ""
 
 #: game/modes/prison/escape_scene.gd
 msgid "Manhunt: %d★ Heat for %d minutes, and the city put a bounty on you."
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "Mark tonight's plan (%d left this week)"
 msgstr ""
 
 #: game/ui/social/police_screen.gd
@@ -2889,6 +2945,10 @@ msgstr ""
 
 #: game/tutorial/docks_night.gd
 msgid "Meera: \"You're bleeding. Medkit. Now.\""
+msgstr ""
+
+#: game/crew/planning_table.gd
+msgid "Meet at %s, %d min before the start."
 msgstr ""
 
 #: game/ui/social/safety_center.gd
@@ -3151,6 +3211,10 @@ msgstr ""
 msgid "No key yet: take the key contract below"
 msgstr ""
 
+#: game/crew/counter_intel.gd
+msgid "No leaks so far."
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "No messages yet. Say hi to your crew!"
 msgstr ""
@@ -3187,6 +3251,10 @@ msgstr ""
 msgid "No siege booked"
 msgstr ""
 
+#: game/crew/counter_intel.gd
+msgid "No signal."
+msgstr ""
+
 #: game/crew/role_call_card.gd
 msgid "No signal: last updated %s."
 msgstr ""
@@ -3197,6 +3265,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd game/ui/social/dates_screen.gd game/ui/social/party_screen.gd
 msgid "No thanks"
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "No trace. Compare meeting points with your crew."
 msgstr ""
 
 #: game/scenes/hub/hub.gd
@@ -3265,6 +3337,14 @@ msgstr ""
 
 #: game/modes/prison/prison_scene.gd
 msgid "Noted. A guard moves you to the protected wing tonight, and a moderator reads your request."
+msgstr ""
+
+#: game/ui/social/notes_app.gd
+msgid "Notes"
+msgstr ""
+
+#: game/ui/social/notes_app.gd
+msgid "Nothing for now. Tasks come with your crew's plans, jobs and wars."
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -3401,6 +3481,10 @@ msgstr ""
 
 #: game/ui/social/safety_center.gd
 msgid "Open their player card (tap their name) and tap Block. They can't see you, message you or be matched with you, and they're never told."
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "Opened the plan board %s"
 msgstr ""
 
 #: game/modes/last_run/last_run_scene.gd
@@ -3541,6 +3625,10 @@ msgstr ""
 
 #: game/modes/prison/prison_day.gd
 msgid "Paying the jury"
+msgstr ""
+
+#: game/ui/social/notes_app.gd
+msgid "Pays %d a job."
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd
@@ -3899,6 +3987,10 @@ msgstr ""
 msgid "Purse share: %d (from the organiser's purse of %d)"
 msgstr ""
 
+#: game/crew/counter_intel.gd
+msgid "Put it to a vote"
+msgstr ""
+
 #: game/modes/heist/heist_rules.gd
 msgid "Put on a staff uniform"
 msgstr ""
@@ -4175,6 +4267,10 @@ msgstr ""
 msgid "Say hi to %s. Be kind — and never share money, OTPs or passwords."
 msgstr ""
 
+#: game/crew/accusation_card.gd
+msgid "Say it"
+msgstr ""
+
 #: game/ui/social/safety_center.gd
 msgid "Scams to watch for"
 msgstr ""
@@ -4209,6 +4305,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Season rank: %s · %d RP"
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "Secret offers from handlers (the Insider game)"
 msgstr ""
 
 #: game/ui/social/hack_practice_screen.gd
@@ -4251,12 +4351,20 @@ msgstr ""
 msgid "Send offer"
 msgstr ""
 
+#: game/ui/social/notes_app.gd
+msgid "Send the target"
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Send to the grievance officer"
 msgstr ""
 
 #: game/police/police_scene.gd
 msgid "Sent to the case file: %d items."
+msgstr ""
+
+#: game/ui/social/notes_app.gd
+msgid "Sent. %d paid."
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -4303,6 +4411,10 @@ msgstr ""
 msgid "Shopping list"
 msgstr ""
 
+#: game/ui/social/notes_app.gd
+msgid "Shopping, numbers to remember, whatever…"
+msgstr ""
+
 #: game/modes/prison/prison_scene.gd
 msgid "Short lessons from the volunteer teacher. Read, then answer two questions. A skill you learn here stays with your character."
 msgstr ""
@@ -4321,6 +4433,10 @@ msgstr ""
 
 #: game/ui/social/discovery_screen.gd
 msgid "Show more"
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "Show one suspect a fake plan (%d left this week):"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -4425,6 +4541,10 @@ msgstr ""
 
 #: game/modes/prison/prison_day.gd
 msgid "Someone knocked down: check they're breathing, then turn them on their side."
+msgstr ""
+
+#: game/ui/social/notes_app.gd
+msgid "Someone may have noticed: you left a trace."
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -4545,6 +4665,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "Stop the suspect: taser or make them give up"
+msgstr ""
+
+#: game/ui/social/notes_app.gd
+msgid "Stop working for them"
 msgstr ""
 
 #: game/scenes/boot/boot.gd game/ui/social/store_screen.gd
@@ -4759,6 +4883,10 @@ msgstr ""
 msgid "That name isn't allowed. Pick another one."
 msgstr ""
 
+#: game/crew/counter_intel.gd
+msgid "That version of the plan was shown only to %s."
+msgstr ""
+
 #: game/ui/social/night_shift_screen.gd
 msgid "That's the end of the shift. Thanks for playing!"
 msgstr ""
@@ -4933,6 +5061,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "The evidence board keeps your clues. Lines between cards are how cases get solved."
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "The fake plan was shown only to %s."
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
@@ -5131,6 +5263,10 @@ msgstr ""
 msgid "The vault is open."
 msgstr ""
 
+#: game/crew/counter_intel.gd
+msgid "The vote is open for 24 hours."
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "The window shows what happened out there tonight."
 msgstr ""
@@ -5167,12 +5303,24 @@ msgstr ""
 msgid "Their number: %s"
 msgstr ""
 
+#: game/crew/accusation_card.gd
+msgid "Their statement: \"%s\""
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "They knew the meeting point: %s, %d min before."
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "They know your face. Change it."
 msgstr ""
 
 #: game/ui/social/report_dialog.gd
 msgid "They won't be able to find you, message you, call you or send requests. They are not told."
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "They'll see a fake plan. Watch what happens."
 msgstr ""
 
 #: game/modes/heist/heist_rules.gd
@@ -5343,6 +5491,10 @@ msgstr ""
 msgid "Tonight's job (%s): %s"
 msgstr ""
 
+#: game/crew/counter_intel.gd
+msgid "Tonight's plan is marked."
+msgstr ""
+
 #: game/crew/role_call_card.gd
 msgid "Tonight: %s at %s · %d of %d roles"
 msgstr ""
@@ -5367,6 +5519,10 @@ msgstr ""
 msgid "Torn ledger page — the last line is in code"
 msgstr ""
 
+#: game/crew/counter_intel.gd
+msgid "Traps"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "Trial member · %s"
 msgstr ""
@@ -5381,6 +5537,10 @@ msgstr ""
 
 #: game/crew/crew_hq.gd
 msgid "Trophy shelf"
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "Trust"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -5565,6 +5725,10 @@ msgstr ""
 
 #: game/tutorial/lane_garage.gd
 msgid "Voices outside. \"Where's the one from the chawl?\""
+msgstr ""
+
+#: game/crew/counter_intel.gd game/crew/planning_table.gd
+msgid "Vote counted."
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -5783,6 +5947,10 @@ msgstr ""
 msgid "Who can send you crew offers"
 msgstr ""
 
+#: game/crew/counter_intel.gd
+msgid "Who opened the plan board"
+msgstr ""
+
 #: game/ui/social/afterparty_screen.gd
 msgid "Who's here"
 msgstr ""
@@ -5945,6 +6113,10 @@ msgstr ""
 
 #: game/modes/prison/prison_day.gd
 msgid "You may appeal a guilty verdict once. New evidence is what wins an appeal."
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "You need at least two pieces of evidence. If the crew votes not guilty, they get an apology and the crew loses trust."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -6139,12 +6311,20 @@ msgstr ""
 msgid "Your crew"
 msgstr ""
 
+#: game/crew/accusation_card.gd
+msgid "Your crew is voting on whether you leaked."
+msgstr ""
+
 #: game/ui/social/wars_screen.gd
 msgid "Your crew isn't in a war."
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
 msgid "Your crew knows you're out."
+msgstr ""
+
+#: game/ui/social/notes_app.gd
+msgid "Your crew knows. Anything you pass on, they chose."
 msgstr ""
 
 #: game/ui/night_now_card.gd
@@ -6235,6 +6415,14 @@ msgstr ""
 msgid "Your side"
 msgstr ""
 
+#: game/crew/accusation_card.gd
+msgid "Your side, before the vote ends"
+msgstr ""
+
+#: game/crew/counter_intel.gd game/crew/planning_table.gd
+msgid "Your statement is with the crew."
+msgstr ""
+
 #: game/ui/social/memory_book_screen.gd
 msgid "Your story starts here. Play together to fill it."
 msgstr ""
@@ -6313,6 +6501,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "a fingerprint"
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "a job"
 msgstr ""
 
 #: game/ui/radio_briefing.gd
@@ -6563,8 +6755,16 @@ msgstr ""
 msgid "the blueprints"
 msgstr ""
 
+#: game/crew/counter_intel.gd
+msgid "the plan"
+msgstr ""
+
 #: game/ui/social/heist_plan_screen.gd
 msgid "the uniform locker or a bribed worker"
+msgstr ""
+
+#: game/crew/counter_intel.gd
+msgid "the war target"
 msgstr ""
 
 #: game/modes/prison/escape_scene.gd
