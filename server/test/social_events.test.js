@@ -207,4 +207,24 @@ test("news board: server-driven posts, newest first, plain text only, inside the
   setConfig({});
 });
 
+test("news, events and seasons in the player's language when the owner wrote one (HUB-006 AC3, D-1130)", () => {
+  setConfig({
+    season: { id: "s1", name: "Monsoon", name_hi: "मानसून", start: now() - 1, end: now() + 30 * DAY },
+    events: [{ id: "rain", name: "Rain Weekend", name_hi: "बारिश वीकेंड", start: now() - 1, end: now() + DAY, challenges: [] }],
+    news: [
+      { id: "p1", title: "Patch 12", title_hi: "पैच 12", body: "Rain is back.", body_hi: "बारिश लौट आई।" },
+      { id: "p2", title: "Rules", title_hi: "see www.x.com", body: "Read them.", start: now() - DAY },
+    ] });
+  const hi = (uid) => JSON.parse(rpc.events_get(Object.assign(as(uid), { vars: { lang: "hi" } }), logger, nk, "{}"));
+  const d = hi(A);
+  assert.strictEqual(d.season.name, "मानसून");
+  assert.strictEqual(d.events[0].name, "बारिश वीकेंड");
+  const byId = (list, id) => list.find((n) => n.id === id);
+  assert.deepStrictEqual([byId(d.news, "p1").title, byId(d.news, "p1").body], ["पैच 12", "बारिश लौट आई।"]);
+  assert.strictEqual(byId(d.news, "p2").title, "Rules", "a translation with a link falls back to English");
+  const en = call("events_get", A);
+  assert.deepStrictEqual([en.season.name, en.events[0].name, en.news.find((n) => n.id === "p1").title], ["Monsoon", "Rain Weekend", "Patch 12"]);
+  setConfig({});
+});
+
 console.log("SOCIAL EVENTS TESTS done (" + passed + ")");

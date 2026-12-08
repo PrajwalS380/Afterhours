@@ -14,6 +14,7 @@ var _list: VBoxContainer
 var _message: Label
 var _tab_buttons: Array[Button] = []
 var _dialog: ReportDialog
+var calls_off: Array = []            ## PHN-008: people whose calls this player switched off (from dnd_get)
 
 
 func _ready() -> void:
@@ -67,6 +68,10 @@ func show_tab(t: Tab) -> void:
 		Tab.REQUESTS: r = await api.connection_requests_incoming()
 		Tab.RECENT: r = await api.recently_played()
 		Tab.CHATS: r = await api.chat_threads()
+	if t == Tab.CONNECTIONS and api.has_method("dnd_get"):
+		var dnd: Dictionary = await api.dnd_get()
+		if dnd.ok:
+			calls_off = dnd.data.get("calls_off", [])
 	if tab != t:
 		return
 	if not r.ok:
@@ -108,6 +113,7 @@ func _row(d: Dictionary) -> Control:
 			line.add_child(_small("Open", func() -> void: open_chat(uid, name)))
 		Tab.CONNECTIONS:
 			line.add_child(_small("Message", func() -> void: open_chat(uid, name)))
+			line.add_child(_small("Allow calls" if calls_off.has(uid) else "Calls off", func() -> void: await set_calls_off(uid, not calls_off.has(uid))))
 			line.add_child(_small("Remove", func() -> void: await remove(uid)))
 		Tab.REQUESTS:
 			line.add_child(_small("Accept", func() -> void: await respond(str(d.request_id), true)))
@@ -182,6 +188,19 @@ func remove(user_id: String) -> void:
 	var r: Dictionary = await api.connection_remove(user_id)
 	await show_tab(tab)
 	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+
+
+## PHN-008 AC1: switch calls off (or back on) from one person. Saved on the server (dnd_set); the server's
+## socCallAllowed refuses their calls. They are not told.
+func set_calls_off(user_id: String, off: bool) -> void:
+	var r: Dictionary = await api.dnd_set({"calls_off_add": user_id} if off else {"calls_off_remove": user_id})
+	if r.ok:
+		calls_off = r.data.get("calls_off", calls_off)
+	await show_tab(tab)
+	if r.ok:
+		UiKit.set_message(_message, "Calls from them are off. They won't be told." if off else "Calls from them are allowed again.", UiKit.OK)
+	else:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 
 
