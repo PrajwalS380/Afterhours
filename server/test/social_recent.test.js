@@ -234,4 +234,12 @@ test("storage is server-only; logs hold no player ids or names", () => {
   assert.ok(logs.length > 0);
 });
 
+test("a Glass Towers job report fills Recently played with the crew and moves nobody's MMR (D-1052)", () => {
+  const r = server({ match_id: "job-1-abc", mode: "job", players: [{ user_id: A, team: 0 }, { user_id: B, team: 0 }] });
+  assert.strictEqual(r.ok, true);
+  assert.ok(who(A).includes(B), "the crew played together");
+  const prog = store[Object.keys(store).find((k) => k.indexOf("progress") >= 0 && k.indexOf(A) >= 0)] || {};
+  assert.strictEqual(prog.mmr, undefined, "no placement, so no MMR change");
+});
+
 console.log(`SOCIAL RECENT TESTS done (${passed})`);

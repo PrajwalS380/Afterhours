@@ -7,8 +7,8 @@ extends Control
 
 signal closed
 
-enum Tab { REPORTS, APPEALS, GRIEVANCES, TRUST }
-const TAB_IDS := ["reports", "appeals", "grievances", "trust"]
+enum Tab { REPORTS, APPEALS, GRIEVANCES, TRUST, DELETION }
+const TAB_IDS := ["reports", "appeals", "grievances", "trust", "deletion"]
 
 const BANS := [["chat", 7, "Chat 7 days"], ["connections", 30, "Connections 30 days"], ["dating", 30, "Dating 30 days"],
 	["all", 0, "Whole account (permanent)"]]
@@ -38,7 +38,7 @@ func _ready() -> void:
 	(p.back as Button).pressed.connect(func() -> void: closed.emit())
 	_status = UiKit.label("", 18, UiKit.CYAN)
 	p.body.add_child(_status)
-	p.body.add_child(UiKit.choice(TAB_IDS, ["Reports", "Appeals", "Grievances", "Trust flags"], "reports", func(v: String) -> void:
+	p.body.add_child(UiKit.choice(TAB_IDS, ["Reports", "Appeals", "Grievances", "Trust flags", "Deletion"], "reports", func(v: String) -> void:
 		tab = TAB_IDS.find(v) as Tab
 		await reload()))
 	_message = UiKit.label("Loading…", 19, UiKit.MUTED)
@@ -53,6 +53,10 @@ func reload() -> void:
 	var st: Dictionary = await api.ops_status()
 	if st.ok and is_instance_valid(_status):
 		_status.text = status_line(st.data)
+	if tab == Tab.DELETION:
+		UiKit.set_message(_message, "")
+		_render()
+		return
 	var r: Dictionary
 	match tab:
 		Tab.REPORTS: r = await api.mod_reports_list()
@@ -74,6 +78,9 @@ func reload() -> void:
 func _render() -> void:
 	for c in _body.get_children():
 		c.queue_free()
+	if tab == Tab.DELETION:
+		_body.add_child(_deletion_form())
+		return
 	var rows: Array = [reports, appeals, grievances, flags][tab]
 	if rows.is_empty():
 		_body.add_child(UiKit.label("Nothing waiting.", 19, UiKit.OK))
@@ -170,6 +177,39 @@ func _appeal_card(a: Dictionary) -> Control:
 	row.add_child(UiKit.button("Keep restriction", 17, func() -> void: await decide(id, "uphold")))
 	row.add_child(UiKit.button("Lift it", 17, func() -> void: await decide(id, "overturn")))
 	return card
+
+
+## Deletion requests from the web page (ACC-009 AC3, D-1028): only after a reply from the same email confirmed it.
+func _deletion_form() -> Control:
+	var card := UiKit.card()
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	card.add_child(col)
+	col.add_child(UiKit.label("Deletion request from the web page", 21, UiKit.TEXT))
+	col.add_child(UiKit.label("Only after you replied from the same email and the sender confirmed. This deletes the account for good, with the same clean-up as deleting it in the app.", 16, UiKit.MUTED))
+	var user := LineEdit.new()
+	user.placeholder_text = UiKit.t("Username")
+	user.custom_minimum_size = Vector2(0, 56)
+	col.add_child(user)
+	var reason := LineEdit.new()
+	reason.placeholder_text = UiKit.t("Reason, e.g. email request of 3 Dec, confirmed")
+	reason.custom_minimum_size = Vector2(0, 56)
+	col.add_child(reason)
+	var confirm := LineEdit.new()
+	confirm.placeholder_text = UiKit.t("Type DELETE")
+	confirm.custom_minimum_size = Vector2(0, 56)
+	col.add_child(confirm)
+	col.add_child(UiKit.button("Delete this account", 19, func() -> void:
+		await delete_by_request(user.text, reason.text, confirm.text)))
+	return card
+
+
+func delete_by_request(username: String, reason: String, confirm: String) -> void:
+	if username.strip_edges() == "" or reason.strip_edges() == "" or confirm.strip_edges() != "DELETE":
+		UiKit.set_message(_message, "Fill in the username and reason, and type DELETE.", UiKit.WARN)
+		return
+	if await _done(await api.mod_account_delete(username.strip_edges(), reason.strip_edges(), confirm.strip_edges()), "Account deleted."):
+		_render()
 
 
 func _done(r: Dictionary, ok_text: String) -> bool:

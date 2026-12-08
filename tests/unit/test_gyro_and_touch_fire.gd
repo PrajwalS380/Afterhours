@@ -41,3 +41,34 @@ func test_disabled_controls_ignore_touches() -> void:
 	tc._input(t)
 	assert_false(tc.is_held("fire"))
 	tc.free()
+
+
+func test_each_scope_has_its_own_sensitivity() -> void:
+	assert_eq(LocalInput.gyro_key(false, "4x"), "gyro_sensitivity", "hip fire ignores the scope")
+	assert_eq(LocalInput.gyro_key(true, ""), "gyro_ads_sensitivity", "iron sights use the ADS value")
+	for s in ["reddot", "2x", "4x"]:
+		assert_true(Settings.get_value("controls", LocalInput.gyro_key(true, s)) != null, "gyro value for " + s)
+		assert_true(Settings.get_value("controls", LocalInput.look_key(true, s)) != null, "touch value for " + s)
+	assert_true(float(Settings.get_value("controls", "gyro_4x")) < float(Settings.get_value("controls", "gyro_reddot")),
+		"higher zoom starts slower")
+	var w := WeaponState.new(load("res://game/data/weapons/kestrel_ar.tres"))
+	var fake := _FakeBody.new()
+	fake.w = w
+	assert_eq(LocalInput.scope_of(fake), "")
+	w.attach("optic_4x")
+	assert_eq(LocalInput.scope_of(fake), "4x")
+	fake.w = WeaponState.new(load("res://game/data/weapons/longshot.tres"))
+	assert_eq(LocalInput.scope_of(fake), "2x", "built-in scope counts as 2×")
+	fake.free()
+
+
+func test_gyro_inverts_each_axis() -> void:
+	var l := LocalInput.gyro_to_look(Vector3(1.0, 1.0, 0.0), 0.1, 1.0, false, true)
+	assert_near(l.x, -0.1, 0.0001, "left/right inverted")
+	assert_near(l.y, 0.1, 0.0001, "up/down untouched")
+
+
+class _FakeBody extends Node:
+	var w: WeaponState
+	func current_weapon() -> WeaponState:
+		return w

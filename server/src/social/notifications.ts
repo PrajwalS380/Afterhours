@@ -24,7 +24,8 @@
 const NOTIFY_KEEP = 200;
 const NOTIFY_DAYS_MS = 30 * SOC_DAY_MS;
 const NOTIFY_TYPES = ["connection_request", "connection_accepted", "message", "vouch_received", "report_outcome", "party_invite", "reveal_request",
-  "numbers_request", "date_invite", "date_accepted", "date_ended", "crew_invite", "matchmaking_notice", "grievance_update", "call_incoming"];
+  "numbers_request", "date_invite", "date_accepted", "date_ended", "crew_invite", "matchmaking_notice", "grievance_update", "call_incoming", "crew_plan",
+  "pass_settled", "night_shift_mutual", "crew_released"];   // FUT-001 (Lead): you and a Night Shift partner both picked each other   // PRG-005 (Lead): last season's unclaimed Night Pass rewards were given   // DR-061 (Lead): a crew mate walked out of prison
 
 // Adds a notification for `to`. Best effort: a failure here never breaks the action that caused it.
 function socNotify(nk: nkruntime.Nakama, to: string, type: string, from: string, data: { [key: string]: any }): void {

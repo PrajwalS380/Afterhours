@@ -1,0 +1,108 @@
+extends Node
+## Draw-call budget per quality tier (GFX-005 AC3). Builds the Harbour on each tier, stands at every sector's
+## street view (and each date spot, DATE-006) and counts what the phone would draw; fails if any view goes over `Graphics.PROFILES[tier].draw_calls`.
+## Needs a real renderer (not --headless):
+##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --resolution 320x180 \
+##     res://tests/tools/draw_call_check.tscn [-- --tier low|medium|high] [--no-occlusion]
+## Prints DRAW CALLS <tier> <sector> <count> per view and DRAW CALL CHECK PASS/FAIL.
+
+const Cmdline := preload("res://game/core/cmdline.gd")
+const SectorRenders := preload("res://tests/tools/sector_renders.gd")
+
+
+func _ready() -> void:
+	var args := Cmdline.current()
+	var tiers: Array = [str(args.tier)] if args.has("tier") else ["low", "medium", "high"]
+	get_viewport().use_occlusion_culling = not args.has("no-occlusion")
+	var failed := 0
+	for tier: String in tiers:
+		Settings.set_value("graphics", "quality_tier", tier)
+		Graphics.refresh()
+		var budget := int(Graphics.profile().draw_calls)
+		var level := Node3D.new()
+		add_child(level)
+		var map := HarbourMap.new()
+		level.add_child(map)
+		map.build(2026)
+		map.palette.night_environment()
+		var cam := Camera3D.new()
+		cam.fov = 70.0
+		cam.far = 900.0
+		level.add_child(cam)
+		cam.make_current()
+		Graphics.apply(level)
+		var worst := 0
+		for id in SectorRenders.VIEWS:
+			var c := HarbourMap.sector_center(id)
+			cam.global_position = c + SectorRenders.VIEWS[id][0]
+			cam.look_at(c + SectorRenders.VIEWS[id][1])
+			for i in 6:
+				await get_tree().process_frame
+			var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+			worst = maxi(worst, calls)
+			print("DRAW CALLS %s %s %d" % [tier, id, calls])
+			if calls > budget:
+				printerr("over budget: %s %s %d > %d" % [tier, id, calls, budget])
+				failed += 1
+		print("DRAW CALLS %s worst %d (budget %d)" % [tier, worst, budget])
+		remove_child(level)
+		level.free()
+		await get_tree().process_frame
+		# Date spots (DATE-006 AC4): from where you arrive, looking all four ways.
+		for spot in DateSpots.INFO:
+			var place := Node3D.new()
+			add_child(place)
+			DateSpots.build(place, spot)
+			var eye := Camera3D.new()
+			eye.fov = 70.0
+			eye.far = 900.0
+			place.add_child(eye)
+			eye.make_current()
+			Graphics.apply(place)
+			for yaw in [0.0, PI / 2, PI, -PI / 2]:
+				eye.global_position = DateSpots.spawn(spot, 0) + Vector3(0, 1.6, 0)
+				eye.rotation = Vector3(-0.08, yaw, 0)
+				for i in 6:
+					await get_tree().process_frame
+				var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+				print("DRAW CALLS %s date:%s yaw %.1f %d" % [tier, spot, yaw, calls])
+				if calls > budget:
+					printerr("over budget: %s date:%s %d > %d" % [tier, spot, calls, budget])
+					failed += 1
+			remove_child(place)
+			place.free()
+			await get_tree().process_frame
+		# The Night Market hub full (HUB-003 AC1): 30 people, from the south arch, the plaza and a stall.
+		var hub := Node3D.new()
+		add_child(hub)
+		HubDistrict.build(hub)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 30
+		for i in 29:
+			var b: PlayerBody = preload("res://game/actors/player.tscn").instantiate()
+			b.puppet = true
+			b.display_name = "P%d" % i
+			hub.add_child(b)
+			b.global_position = HubDistrict.clamp_walkable(Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-20, 20)))
+			b.emote = HubProtocol.EMOTES[1 + i % (HubProtocol.EMOTES.size() - 1)]
+		var view := Camera3D.new()
+		view.fov = 70.0
+		view.far = 900.0
+		hub.add_child(view)
+		view.make_current()
+		Graphics.apply(hub)
+		for shot in [[Vector3(0, 2.6, 22.0), Vector3(0, 1.2, 0)], [Vector3(4, 2.4, 5.0), Vector3(-2, 1.0, -8)], [Vector3(-8, 2.2, -14), Vector3(6, 1.0, 4)]]:
+			view.global_position = shot[0]
+			view.look_at(shot[1])
+			for i in 8:
+				await get_tree().process_frame
+			var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+			print("DRAW CALLS %s hub %s %d" % [tier, str(shot[0]), calls])
+			if calls > budget:
+				printerr("over budget: %s hub %d > %d" % [tier, calls, budget])
+				failed += 1
+		remove_child(hub)
+		hub.free()
+		await get_tree().process_frame
+	print("DRAW CALL CHECK " + ("PASS" if failed == 0 else "FAIL"))
+	get_tree().quit(0 if failed == 0 else 1)

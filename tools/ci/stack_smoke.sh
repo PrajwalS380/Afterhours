@@ -49,6 +49,10 @@ for i in 1 2 3 4 5 6; do
   [[ $i == 6 ]] && { echo "::error::Caddy did not answer"; exit 1; }
   sleep 2
 done
+# ACC-009 AC3: the account deletion web page answers without signing in, with the template filled in.
+curl -fsS http://127.0.0.1:80/delete-account | grep -q "Delete your AFTERHOURS account" || { echo "::error::no /delete-account page"; exit 1; }
+if curl -fsS http://127.0.0.1:80/delete-account | grep -q "{{"; then echo "::error::/delete-account template not rendered"; exit 1; fi
+echo "Deletion page OK"
 
 godot --headless --path . res://tests/integration/backend_smoke.tscn -- --backend http://127.0.0.1:80 2>&1 | tee backend-smoke.log
 grep -q "BACKEND SMOKE PASS" backend-smoke.log
@@ -77,6 +81,13 @@ grep -h "REPORT CLIENT" report-a.log report-b.log
 grep -q "REPORT CLIENT alpha$TAG PASS" report-a.log || { echo "::error::alpha's match report test failed"; tail -n 20 report-a.log; exit 1; }
 grep -q "REPORT CLIENT bravo$TAG PASS" report-b.log || { echo "::error::bravo's match report test failed"; tail -n 20 report-b.log; exit 1; }
 "${COMPOSE[@]}" logs game-server-1 game-server-2 | grep -h "match report sent" || true
+# One accusation end to end (L-5, SYS-M6): two solo players queue into the same Clue Hunt match and case, the match
+# is reported like a game server reports it, then the evidence boards and the accusation run through the app's API.
+HTTP_KEY="$(grep '^NAKAMA_HTTP_KEY=' "$ENV_FILE" | cut -d= -f2)"
+godot --headless --path . res://tests/integration/accusation_smoke.tscn -- --backend http://127.0.0.1:80 \
+  --http-key "$HTTP_KEY" --tag "$TAG" 2>&1 | tee accusation-smoke.log
+grep -q "ACCUSATION SMOKE PASS" accusation-smoke.log
+tools/ci/check_log.sh accusation-smoke.log
 if "${COMPOSE[@]}" logs nakama | grep -q "insecure default parameter"; then
   echo "::error::Nakama is running with an insecure default setting"; exit 1
 fi

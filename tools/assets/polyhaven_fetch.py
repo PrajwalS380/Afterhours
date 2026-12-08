@@ -25,12 +25,44 @@ def get(url):
 
 def save(url, path, force):
     if os.path.exists(path) and not force:
+        write_import(path)
         return 0
     os.makedirs(os.path.dirname(path), exist_ok=True)
     data = get(url)
     with open(path, "wb") as f:
         f.write(data)
+    write_import(path)
     return len(data)
+
+
+def import_params(path):
+    """GFX-006 AC1: Godot import settings for a 3D texture: VRAM compression (ETC2/ASTC on phones) with mipmaps;
+    normal maps flagged so they are compressed as normals. None for files that aren't textures."""
+    name = os.path.basename(path).lower()
+    if not name.endswith((".jpg", ".jpeg", ".png", ".webp")):
+        return None
+    params = {"compress/mode": "2", "mipmaps/generate": "true", "detect_3d/compress_to": "0"}
+    if "_nor" in name or "normal" in name:
+        params["compress/normal_map"] = "1"
+    elif "_rough" in name:
+        params["roughness/mode"] = "0"
+    return params
+
+
+def write_import(path):
+    """Writes <file>.import with our settings (Godot keeps [params] and fills in the rest when it imports)."""
+    params = import_params(path)
+    if params is None:
+        return
+    lines = ['[remap]', '', 'importer="texture"', 'type="CompressedTexture2D"', '', '[params]', '']
+    lines += [f"{k}={v}" for k, v in params.items()]
+    imp = path + ".import"
+    if os.path.exists(imp):
+        old = open(imp).read()
+        if all(f"{k}={v}" in old for k, v in params.items()):
+            return   # already right (Godot added its own lines; keep them)
+    with open(imp, "w") as f:
+        f.write("\n".join(lines) + "\n")
 
 
 def fetch(kind, asset_id, res, force):

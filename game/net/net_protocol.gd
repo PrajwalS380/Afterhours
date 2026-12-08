@@ -11,11 +11,12 @@ const CMDS := 1
 const SNAP := 2
 
 ## Weapon ids by index (snapshots send a byte, not a string).
-const WEAPONS := ["vesper9", "mamba", "kestrel_ar", "longshot", "breaker"]
+const WEAPONS := ["vesper9", "mamba", "kestrel_ar", "longshot", "breaker", "volt_t2"]
 const WEAPON_PATHS := {"vesper9": "res://game/data/weapons/vesper9.tres", "mamba": "res://game/data/weapons/mamba.tres",
 	"kestrel_ar": "res://game/data/weapons/kestrel_ar.tres", "longshot": "res://game/data/weapons/longshot.tres",
-	"breaker": "res://game/data/weapons/breaker.tres"}
+	"breaker": "res://game/data/weapons/breaker.tres", "volt_t2": "res://game/data/weapons/volt_taser.tres"}
 const MEDS := ["bandage", "medkit", "adrenaline"]
+const AMMO_SYNC := ["9mm", "rifle", "marksman", "shell", "taser"]
 const THROWABLES := ["frag", "smoke", "flash"]
 const ZONES := ["", "head", "torso", "limb"]
 
@@ -48,14 +49,13 @@ static func decode_commands(data: PackedByteArray) -> Array[InputCommand]:
 
 ## bodies: every PlayerBody by seat. me: the receiving player's seat (-1 = spectator).
 ## shots: [{seat, pos, zone, damage, killed}] fired this tick. rules: LastCallRules (or null).
-static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: Array, rules: LastCallRules) -> PackedByteArray:
-	var b := StreamPeerBuffer.new()
-	b.put_u8(SNAP)
-	b.put_u32(tick)
-	b.put_u32(ack)
-	b.put_u8(bodies.size())
-	for seat in bodies.size():
-		var p: PlayerBody = bodies[seat]
+## relevant (interest management, big matches: D-1110): one byte per seat, 0 = leave this body out of this snapshot
+## (the phone keeps its last pose); empty = everyone. A bitmask on the wire, so a skipped body costs one bit.
+## Every body's public part of a snapshot, made once per tick and shared by all the players' snapshots (D-1112).
+static func body_bytes(bodies: Array) -> Array:
+	var out := []
+	for p: PlayerBody in bodies:
+		var b := StreamPeerBuffer.new()
 		b.put_float(p.global_position.x)
 		b.put_float(p.global_position.y)
 		b.put_float(p.global_position.z)
@@ -67,9 +67,43 @@ static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: 
 		if p.is_ads: flags |= 8
 		if p.is_sprinting: flags |= 16
 		if p.extracted: flags |= 32
+		var held := restraint_bits(p)
+		if held != 0: flags |= 128
 		b.put_u8(flags)
 		var w := p.current_weapon()
 		b.put_u8(WEAPONS.find(w.data.id) if w else 255)
+		if held != 0:   # DR-058: hands up / stunned / cuffed, and who leads a cuffed person
+			b.put_u8(held)
+			b.put_u8(bodies.find(p.escort) if p.cuffed and p.escort in bodies else 255)
+			if held & 8:   # DR-019: a fighter's hand-to-hand state (pose and breath) for everyone's screen
+				b.put_u8(melee_byte(p.melee))
+				b.put_u8(clampi(roundi(p.melee.stamina), 0, 255))
+		out.append(b.data_array)
+	return out
+
+
+static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: Array, rules: LastCallRules,
+		relevant := PackedByteArray(), pre: Array = []) -> PackedByteArray:
+	var b := StreamPeerBuffer.new()
+	b.put_u8(SNAP)
+	b.put_u32(tick)
+	b.put_u32(ack)
+	b.put_u8(bodies.size())
+	var culled := relevant.size() == bodies.size()
+	b.put_u8(1 if culled else 0)
+	if culled:
+		for i in range(0, bodies.size(), 8):
+			var mask := 0
+			for k in mini(8, bodies.size() - i):
+				if relevant[i + k] != 0 or i + k == me:
+					mask |= 1 << k
+			b.put_u8(mask)
+	if pre.size() != bodies.size():
+		pre = body_bytes(bodies)
+	for seat in bodies.size():
+		if culled and relevant[seat] == 0 and seat != me:
+			continue
+		b.put_data(pre[seat])
 	# Your own private state.
 	b.put_u8(me if me >= 0 else 255)
 	if me >= 0 and me < bodies.size():
@@ -116,7 +150,7 @@ static func _put_self(b: StreamPeerBuffer, p: PlayerBody, rules: LastCallRules) 
 	for i in 3:
 		b.put_u8(WEAPONS.find(p.weapons[i].data.id) if i < p.weapons.size() else 255)
 		b.put_u8(p.weapons[i].ammo if i < p.weapons.size() else 0)
-	for t in ["9mm", "rifle", "marksman", "shell"]:
+	for t in AMMO_SYNC:
 		b.put_u16(clampi(p.inventory.ammo_count(t), 0, 65535))
 	b.put_u8(p.inventory.vest_level | (p.inventory.helmet_level << 4))
 	b.put_u32(p.inventory.cash)
@@ -143,16 +177,41 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		return {}
 	var snap := {"tick": b.get_u32(), "ack": b.get_u32(), "bodies": []}
 	var n := b.get_u8()
+	var shown := PackedByteArray()
+	shown.resize(n)
+	shown.fill(1)
+	if b.get_u8() == 1:
+		for i in range(0, n, 8):
+			var mask := b.get_u8()
+			for k in mini(8, n - i):
+				shown[i + k] = 1 if mask & (1 << k) else 0
 	for i in n:
+		if shown[i] == 0:   # out of this phone's interest this tick: same keys, marked hidden
+			snap.bodies.append({"hidden": true, "pos": Vector3.ZERO, "yaw": 0.0, "pitch": 0.0, "life": 0, "crouch": false,
+				"stance": PlayerBody.Stance.STAND, "ads": false, "sprint": false, "extracted": false, "weapon": "",
+				"surrendered": false, "stunned": false, "cuffed": false, "escort": -1, "melee": -1, "stamina": 0})
+			continue
 		var pos := Vector3(b.get_float(), b.get_float(), b.get_float())
 		var yaw := b.get_u16() / 65535.0 * TAU
 		var pitch := b.get_16() / 32767.0 * 1.5
 		var flags := b.get_u8()
 		var weapon := b.get_u8()
+		var held := 0
+		var escort := 255
+		if flags & 128:
+			held = b.get_u8()
+			escort = b.get_u8()
+		var melee := -1
+		var stamina := 0
+		if held & 8:
+			melee = b.get_u8()
+			stamina = b.get_u8()
 		snap.bodies.append({"pos": pos, "yaw": yaw, "pitch": pitch, "life": flags & 3, "crouch": flags & 4 != 0,
 			"stance": PlayerBody.Stance.PRONE if flags & 64 else (PlayerBody.Stance.CROUCH if flags & 4 else PlayerBody.Stance.STAND),
 			"ads": flags & 8 != 0, "sprint": flags & 16 != 0, "extracted": flags & 32 != 0,
-			"weapon": WEAPONS[weapon] if weapon < WEAPONS.size() else ""})
+			"weapon": WEAPONS[weapon] if weapon < WEAPONS.size() else "",
+			"surrendered": held & 1 != 0, "stunned": held & 2 != 0, "cuffed": held & 4 != 0, "escort": escort if escort < n else -1,
+			"melee": melee, "stamina": stamina})
 	var me := b.get_u8()
 	snap["me"] = -1 if me == 255 else me
 	if me != 255:
@@ -170,7 +229,7 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 			if wid < WEAPONS.size():
 				s.weapons.append({"id": WEAPONS[wid], "ammo": ammo})
 		s.ammo = {}
-		for t in ["9mm", "rifle", "marksman", "shell"]:
+		for t in AMMO_SYNC:
 			s.ammo[t] = b.get_u16()
 		var armor := b.get_u8()
 		s.vest = armor & 15
@@ -230,3 +289,55 @@ static func attachments_from_mask(mask: int) -> Array:
 		if mask & (1 << i):
 			out.append(ids[i])
 	return out
+
+
+## DR-058: 1 hands up, 2 stunned, 4 cuffed (0 = free; the common case costs nothing on the wire).
+static func restraint_bits(p: PlayerBody) -> int:
+	return (1 if p.surrendered else 0) | (2 if p.stun_left > 0.0 else 0) | (4 if p.cuffed else 0) | (8 if p.melee != null else 0)
+
+
+const MELEE_MOVES := ["", "light", "heavy", "grapple", "dodge"]
+
+
+## A fighter's state in one byte: phase (3 bits), move (3 bits), blocking (1 bit).
+static func melee_byte(m: MeleeState) -> int:
+	return int(m.phase) | (maxi(MELEE_MOVES.find(m.move), 0) << 3) | (64 if m.blocking else 0)
+
+
+## The server's hand-to-hand state on a body. Puppets take it all; my own predicted body keeps its own moves and
+## breath but always takes what the server decided happened to it (a stagger, a throw, a knockout).
+static func apply_melee(p: PlayerBody, sb: Dictionary, own := false) -> void:
+	var mb := int(sb.get("melee", -1))
+	if mb < 0:
+		return
+	if p.melee == null:
+		p.melee = MeleeState.new(p)
+	var phase: MeleeState.Phase = (mb & 7) as MeleeState.Phase
+	if own:
+		var forced := [MeleeState.Phase.STAGGER, MeleeState.Phase.DOWN, MeleeState.Phase.KO]
+		if phase in forced and p.melee.phase != phase:
+			p.melee.phase = phase
+			p.melee.move = ""
+			p.melee.timer = 0.3
+		elif p.melee.phase == MeleeState.Phase.KO and phase != MeleeState.Phase.KO:
+			p.melee.reset()   # a new round: back on your feet
+		p.melee.stamina = minf(p.melee.stamina, float(sb.get("stamina", 100)) + 12.0)   # never more breath than the server allows
+		return
+	p.melee.phase = phase
+	var mv := (mb >> 3) & 7
+	p.melee.move = MELEE_MOVES[mv] if mv < MELEE_MOVES.size() else ""
+	p.melee.blocking = mb & 64 != 0
+	p.melee.stamina = float(sb.get("stamina", 100))
+
+
+## Puts the server's restraint state on a body (a puppet, or my own predicted one). A stun only needs to show, so a
+## short stun is kept alive by each snapshot until the server says it is over.
+static func apply_restraint(p: PlayerBody, sb: Dictionary, bodies: Array) -> void:
+	p.surrendered = sb.get("surrendered", false) == true
+	if sb.get("stunned", false) == true:
+		p.stun_left = maxf(p.stun_left, 0.3)
+	else:
+		p.stun_left = 0.0
+	p.cuffed = sb.get("cuffed", false) == true
+	var e := int(sb.get("escort", -1))
+	p.escort = bodies[e] if p.cuffed and e >= 0 and e < bodies.size() else null

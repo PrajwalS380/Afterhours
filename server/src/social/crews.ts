@@ -59,6 +59,9 @@ function socCrewNameProblem(name: string): string {
   if (name.length < 3 || name.length > 24 || !/^[A-Za-z0-9 ]+$/.test(name) || name.indexOf("  ") >= 0 || !/[A-Za-z]/.test(name)) {
     return "Use 3 to 24 letters, numbers and single spaces.";
   }
+  if (crewAccNameRefused(name)) {
+    return "That name isn't available.";   // DR-066 AC4
+  }
   const letters = name.toLowerCase().replace(/[^a-z]/g, "");
   for (let i = 0; i < RESERVED_CONTAINS.length; i++) {
     if (letters.indexOf(RESERVED_CONTAINS[i]) >= 0) {

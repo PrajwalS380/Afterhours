@@ -38,6 +38,8 @@ function lifeCatalogueDefault(): any[] {
     life("medic", "Medic", [{ event: "revive", xp: 40, daily_cap: 800 }, { event: "heal", xp: 10, daily_cap: 300 }], ["field_kit", "stretcher", "trauma_bag", "clinic"]),
     life("driver", "Driver", [{ event: "delivery", xp: 60, daily_cap: 600 }, { event: "escape", xp: 80, daily_cap: 480 }], ["van_keys", "armoured_door", "fast_plates", "convoy_lead"]),
     life("detective", "Detective", [{ event: "clue_secured", xp: 60, daily_cap: 600 }, { event: "case_solved", xp: 200, daily_cap: 800 }], ["magnifier", "lab_access", "informant", "chief_desk"]),
+    // DR-026: guides lead convoys over the Crossing.
+    life("guide", "Guide", [{ event: "convoy_arrival", xp: 150, daily_cap: 600 }, { event: "rescue", xp: 60, daily_cap: 300 }], ["rope_kit", "map_case", "camp_kit", "summit_banner"]),
   ];
 }
 
@@ -87,7 +89,7 @@ function socLifeGate(nk: nkruntime.Nakama, user: string, worldId: string, tool: 
 }
 
 // Adds verified XP inside a character edit: daily cap per life + source; missions progress; once per ref.
-function lifeXpInEdit(v: { [key: string]: any }, cat: any[], lifeId: string, event: string, count: number, ref: string, now: number): number {
+function lifeXpInEdit(v: { [key: string]: any }, cat: any[], lifeId: string, event: string, count: number, ref: string, now: number, mult?: number): number {
   const life = lifeOf(cat, lifeId);
   const src = life ? life.sources.filter(function (s: any) { return s.event === event; })[0] : null;
   if (!src || !(count > 0)) {
@@ -107,8 +109,9 @@ function lifeXpInEdit(v: { [key: string]: any }, cat: any[], lifeId: string, eve
   L.daily = L.daily && L.daily.day === day ? L.daily : { day: day, by: {} };
   const k = lifeId + ":" + event;
   const room = Math.max(0, Number(src.daily_cap) - Number(L.daily.by[k] || 0));
-  const got = Math.min(room, Math.floor(count) * Number(src.xp));
-  L.daily.by[k] = Number(L.daily.by[k] || 0) + got;
+  const base = Math.min(room, Math.floor(count) * Number(src.xp));
+  L.daily.by[k] = Number(L.daily.by[k] || 0) + base;
+  const got = Math.floor(base * Math.max(1, Math.min(4, mult || 1)));   // DR-035: catch-up for late joiners (XP only)
   L.xp[lifeId] = Number(L.xp[lifeId] || 0) + got;
   // missions of this life progress on the same event; a finished one pays its XP once (AC6)
   const m = L.missions && L.missions[lifeId] ? L.missions[lifeId] : null;
@@ -212,7 +215,8 @@ function rpcLifeXpEvent(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const cat = lifeCatalogue(nk);
   let got = 0;
   socCharEdit(nk, user, worldId, function (v) {
-    got = lifeXpInEdit(v, cat, String(req.life || ""), String(req.event || ""), Math.min(Math.floor(Number(req.count) || 1), 100), ref, socNow());
+    got = lifeXpInEdit(v, cat, String(req.life || ""), String(req.event || ""), Math.min(Math.floor(Number(req.count) || 1), 100), ref, socNow(),
+      catchupMultFor(nk, worldId, v));
   });
   return JSON.stringify({ ok: true, xp: got });
 }
@@ -225,7 +229,8 @@ function lifeFromMatch(nk: nkruntime.Nakama, v: { [key: string]: any }, events: 
   const cat = lifeCatalogue(nk);
   events.slice(0, 20).forEach(function (e: any, i: number) {
     if (e && typeof e === "object") {
-      lifeXpInEdit(v, cat, String(e.life || ""), String(e.event || ""), Math.min(Math.floor(Number(e.count) || 1), 100), "m:" + matchId + ":" + i, now);
+      lifeXpInEdit(v, cat, String(e.life || ""), String(e.event || ""), Math.min(Math.floor(Number(e.count) || 1), 100), "m:" + matchId + ":" + i, now,
+        catchupMultFor(nk, String(v.worldId || ""), v));
     }
   });
 }

@@ -38,6 +38,17 @@ func setup(bodies: Array, ticket_of: Dictionary, group_of: Dictionary = {}) -> v
 			afk_s[b] = 0.0
 
 
+## A player who arrives after the start (the siege's latecomers, D-1110): reported from now on.
+func add_late(b: PlayerBody, ticket: String) -> void:
+	if ticket == "" or tickets.has(b):
+		return
+	tickets[b] = ticket
+	alive_s[b] = 0.0
+	near_partner_s[b] = 0.0
+	afk_s[b] = 0.0
+	left.erase(b)
+
+
 ## Call every server tick.
 func tick(dt: float) -> void:
 	_time += dt
@@ -141,14 +152,17 @@ func build(results: Dictionary, match_id: String, match_token: String, stats_of:
 	for b in tickets:
 		var p: PlayerBody = b
 		var st: Dictionary = stats_of.get(p, {})
-		players.append({"ticket": tickets[p], "team": p.team, "placement": int(place_of_team.get(p.team, 0)),
-			"extracted": p.extracted, "eliminations": int(st.get("kills", 0)), "downs": int(st.get("downs", 0)),
+		players.append({"ticket": tickets[p], "team": p.team, "extracted": p.extracted, "eliminations": int(st.get("kills", 0)), "downs": int(st.get("downs", 0)),
 			"revives": int(st.get("revives", 0)), "cash": int(cash_out.get(p, 0)),
 			"alive_s": roundi(alive_s[p]), "near_partner_s": roundi(near_partner_s[p]),
 			"afk_s": mini(roundi(afk_s[p]), roundi(alive_s[p])), "left": left.has(p) and not p.extracted})
+		if mode != "job":   # the job is the crew against the city: no placements, so no MMR (D-1052)
+			players[-1]["placement"] = int(place_of_team.get(p.team, 0))
 		if groups.has(p):
 			players[-1]["group_id"] = groups[p]
-	var out := {"match_id": match_id, "token": match_token, "mode": mode, "teams": LastCallConfig.TEAMS,
+	var rows: Array = results.get("teams", [])
+	var team_count := rows.size() if not rows.is_empty() else LastCallConfig.TEAMS   # fewer in a room without bots (MM-007)
+	var out := {"match_id": match_id, "token": match_token, "mode": mode, "teams": team_count,
 		"duration_s": roundi(float(results.get("time", _time))), "players": players, "events": events}
 	if case_id != "":
 		out["case_id"] = case_id

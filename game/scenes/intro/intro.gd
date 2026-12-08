@@ -1,0 +1,951 @@
+class_name IntroScene
+extends Node3D
+## The first launch, "3:17" (DR-001 call + window, DR-003 run + reveal + title; L-10a). Text-authored stand-in art:
+## the beats, choices, seeded details and progress are real; the look gets better with the realism work.
+##   CALL (≤16 s) → VOICE (6 s) → WINDOW (12 s, look around) → BLACKOUT (8 s) → RUN (playable) → REVEAL (8 s) → TITLE
+## Skip (top corner, from the first second) jumps to the title. Later launches get the 5-second version: rooftop,
+## clock tower, title, button — usable at once. Settings → Replay intro sets `replay` for the full version again.
+## ENTER THE NIGHT saves "title", tells the server (intro_progress_set) when signed in, and opens the lobby, where
+## the age check and terms come first (DR-004, already built). Offline it all still works.
+
+enum Beat { CALL, VOICE, WINDOW, BLACKOUT, RUN, REVEAL, TITLE }
+const BEAT_IDS := ["call", "voice", "window", "blackout", "run", "reveal", "title"]
+const LENGTH := [16.0, 6.0, 12.0, 8.0, 1.0e9, 8.0, 1.0e9]
+const ESCALATE_S := 8.0              ## the ringing grows (DR-001 AC4)
+const RING_EVERY_S := 1.4
+const IDLE_GLOW_S := 4.0             ## DR-003 AC3
+const IDLE_GUIDE_S := 8.0
+const GYRO_DEAD_ZONE := 0.05         ## rad/s (DR-001 AC6)
+const NOTICE_S := 1.0                ## looking at the window number this long = noticed (AC8)
+const TOWER_LINE_S := 2.0
+const ROOM_Y := 9.0                  ## the chawl room is on the third floor
+const ROOF_Y := 13.0
+const ROOF_EDGE_Z := 19.0
+const EYE := Vector3(0, ROOM_Y + 1.6, -1.1)
+const TOWER_TOP := Vector3(-18, 42, -95)
+const LOBBY := "res://game/scenes/boot/boot.tscn"
+
+static var replay := false           ## Settings → Replay intro
+static var shown_this_run := false   ## the lobby opens the intro once per app start
+
+var full := true
+var beat := Beat.CALL
+var beat_t := 0.0
+var seed_hex := ""
+var info := {}
+var answered := false
+var declines := 0
+var noticed := false
+var suv_seen := false
+var lightning := false
+var tower_line := false
+var with_backend := true             ## tests: false
+var api = SocialApi.new()
+var yaw := 0.0
+var pitch := 0.0
+var player: PlayerBody
+var controller: LocalInput
+var touch: TouchControls
+var caption := ""
+
+var _ui: CanvasLayer
+var _call: Control
+var _call_bg: ColorRect
+var _slider: HSlider
+var _caption_label: Label
+var _skip: Button
+var _title: Control
+var _cam: Camera3D
+var _flash: DirectionalLight3D
+var _blocks: Array[ShaderMaterial] = []
+var _lamps: Array = []
+var _env: Environment
+var _road: ShaderMaterial
+var _roof: ShaderMaterial
+var _glass: ShaderMaterial
+var _skyline: ShaderMaterial
+var _tube_mat: StandardMaterial3D
+var _tower_light: OmniLight3D
+var _neon: Label3D
+var _neon_light: OmniLight3D
+var _neon_block := -1
+var _fan: Node3D
+var _rain_fx: GPUParticles3D
+var _flash_v := 0.0
+var _next_strike := 2.5
+var reduced := false                 ## Settings → Reduced motion and flashes
+var _frame_label: Label3D
+var _suv: Node3D
+var _suv_light: SpotLight3D
+var _tube: OmniLight3D
+var _footprints: Array[Node3D] = []
+var _rig: CameraRig
+var _ring_t := 0.0
+var _look_frame := 0.0
+var _look_tower := 0.0
+var _idle := 0.0
+var _last_pos := Vector3.INF
+var _reveal_from := Transform3D()
+var _audio: AudioStreamPlayer
+var _voice: AudioStreamPlayer
+var _rain: AudioStreamPlayer
+var _ring: AudioStreamWAV
+
+
+func _ready() -> void:
+	shown_this_run = true
+	reduced = Settings.reduced_motion()
+	full = replay or IntroSeed.should_play_full()
+	replay = false
+	seed_hex = IntroSeed.local_seed()
+	info = IntroSeed.details(seed_hex)
+	_build_world()
+	_build_ui()
+	_audio = AudioStreamPlayer.new()
+	add_child(_audio)
+	_voice = AudioStreamPlayer.new()
+	add_child(_voice)
+	_rain = AudioStreamPlayer.new()
+	_rain.stream = SoundBank.rain_loop
+	_rain.volume_db = -8.0
+	add_child(_rain)
+	_rain.play()
+	_ring = SoundBank._make(0.5, func(t: float) -> float: return (sin(TAU * 440.0 * t) + sin(TAU * 480.0 * t)) * 0.18 * minf(1.0, (0.5 - t) * 20.0))
+	if with_backend:
+		_bootstrap.call_deferred()
+	print("AFTERHOURS intro: %s" % ("full" if full else "short"))
+	if full:
+		goto(Beat.CALL)
+	else:
+		goto(Beat.TITLE)
+
+
+# ---------------------------------------------------------------- beats
+
+func goto(b: Beat) -> void:
+	beat = b
+	beat_t = 0.0
+	_call.visible = b == Beat.CALL
+	_title.visible = b == Beat.TITLE
+	_skip.visible = full and b < Beat.TITLE
+	match b:
+		Beat.VOICE:
+			var line := VoiceLines.stream("intro_caller_1") if answered else null
+			if line:
+				_voice.stream = line
+				_voice.bus = VoiceLines.phone_bus()
+				_voice.play()
+			_say(UiKit.t("Suno… don't hang up. The clock stopped at 3:17. They're looking for you. Look outside.") if answered
+				else UiKit.t("(The phone stops ringing. Outside, the city is waiting.)"))
+		Beat.WINDOW:
+			_cam.current = true
+			_say(UiKit.t("Look outside. Tilt the phone or drag to look around."))
+		Beat.BLACKOUT:
+			_say("")
+			strike()                                  # the storm takes the power
+			_suv.visible = true
+		Beat.RUN:
+			_say(UiKit.t("Move."))
+			_spawn_player()
+		Beat.REVEAL:
+			_say("")
+			_reveal_from = _cam.global_transform
+			if player:
+				_reveal_from = Transform3D(Basis.looking_at(-player.global_transform.basis.z), player.global_position + Vector3(0, 1.6, 0))
+				_reveal_from = _reveal_from.translated(player.global_transform.basis.z * 2.6 + Vector3(0, 0.4, 0))
+			if touch:
+				touch.enabled = false
+				touch.release_all()
+				touch.visible = false
+			_cam.current = true
+		Beat.TITLE:
+			_say("")
+			_place_title_camera()
+			if touch:
+				touch.visible = false
+				touch.enabled = false
+			if full:
+				IntroSeed.save_progress({"beat": "title"})
+
+
+func _process(delta: float) -> void:
+	beat_t += delta
+	match beat:
+		Beat.CALL: _tick_call(delta)
+		Beat.WINDOW: _tick_window(delta)
+		Beat.BLACKOUT: _tick_blackout()
+		Beat.RUN: _tick_run(delta)
+		Beat.REVEAL: _tick_reveal()
+	if beat_t >= LENGTH[beat] and beat < Beat.TITLE:
+		_next()
+	_tick_atmosphere(delta)
+
+
+func _next() -> void:
+	match beat:
+		Beat.CALL: goto(Beat.VOICE)                    # 16 s without a touch: it plays on as a film (AC4)
+		Beat.VOICE: goto(Beat.WINDOW)
+		Beat.WINDOW: goto(Beat.BLACKOUT)
+		Beat.BLACKOUT: goto(Beat.RUN)
+		Beat.REVEAL: goto(Beat.TITLE)
+
+
+# ---------------------------------------------------------------- CALL (DR-001 steps 1–2)
+
+func _tick_call(delta: float) -> void:
+	_ring_t -= delta
+	var loud := beat_t >= ESCALATE_S
+	if _ring_t <= 0.0:
+		_ring_t = RING_EVERY_S * (0.7 if loud else 1.0)
+		_audio.stream = _ring
+		_audio.volume_db = 0.0 if loud else -8.0
+		_audio.play()
+		Haptics.buzz(500 if loud else 350, 0.8 if loud else 0.5)
+	# The screen pulses with the ring; with Haptics off this is the visual stand-in for the vibration (AC10).
+	var pulse := (sin(beat_t * TAU / RING_EVERY_S) * 0.5 + 0.5) * (0.22 if loud else 0.1)
+	_call_bg.color = Color(0.03, 0.04, 0.07).lerp(Color("3dd6ff"), pulse)
+
+
+func answer() -> void:
+	if beat != Beat.CALL:
+		return
+	answered = true
+	IntroSeed.save_progress({"beat": "voice", "answered": true})
+	goto(Beat.VOICE)
+
+
+func decline() -> void:
+	if beat != Beat.CALL:
+		return
+	declines += 1
+	if declines >= 2:   # AC3: nobody escapes the mystery
+		_say(UiKit.t("Fine. Look outside anyway."))
+		IntroSeed.save_progress({"beat": "window", "answered": false})
+		goto(Beat.WINDOW)
+		_say(UiKit.t("Fine. Look outside anyway."))
+	else:
+		beat_t = 0.0
+		_ring_t = 0.4     # it rings once more
+
+
+# ---------------------------------------------------------------- WINDOW (DR-001 step 4)
+
+func look(d_yaw: float, d_pitch: float) -> void:
+	yaw = clampf(yaw + d_yaw, -1.2, 1.2)
+	pitch = clampf(pitch + d_pitch, -1.0, 0.9)
+	_cam.transform = Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0)), EYE)
+
+
+func look_dir() -> Vector3:
+	return -_cam.global_transform.basis.z
+
+
+func _tick_window(delta: float) -> void:
+	var g := Input.get_gyroscope()
+	if Vector2(g.x, g.y).length() > GYRO_DEAD_ZONE:
+		var l := LocalInput.gyro_to_look(g, delta, 0.8, false)
+		look(l.x, l.y)
+	if pitch < -0.55 and not suv_seen:          # looking down: the SUV, early (AC7)
+		suv_seen = true
+		_suv.visible = true
+	if pitch > 0.5 and not lightning:           # looking up: lightning shows the clock tower (AC7)
+		lightning = true
+		strike()
+	var eye := _cam.global_position
+	if look_dir().angle_to(_frame_label.global_position - eye) < deg_to_rad(9.0):
+		_look_frame += delta
+		if _look_frame >= NOTICE_S and not noticed:
+			noticed = true
+			IntroSeed.save_progress({"noticed_number": true})
+	else:
+		_look_frame = 0.0
+	if look_dir().angle_to(TOWER_TOP - eye) < deg_to_rad(6.0):
+		_look_tower += delta
+		if _look_tower >= TOWER_LINE_S and not tower_line:
+			tower_line = true
+			_say(UiKit.t("Still 3:17. Always 3:17."))
+	else:
+		_look_tower = 0.0
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if beat != Beat.WINDOW:
+		return
+	var rel := Vector2.ZERO
+	if event is InputEventScreenDrag:
+		rel = (event as InputEventScreenDrag).relative
+	elif event is InputEventMouseMotion and (event as InputEventMouseMotion).button_mask != 0:
+		rel = (event as InputEventMouseMotion).relative
+	if rel != Vector2.ZERO:
+		var k := 2.2 / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+		look(-rel.x * k, -rel.y * k)
+
+
+# ---------------------------------------------------------------- BLACKOUT (DR-001 step 5)
+
+## Block i (in the seeded order) goes dark at 1 s + i × 0.6 s; the clock tower stays lit.
+static func block_dark_at(order_index: int) -> float:
+	return 1.0 + order_index * 0.6
+
+
+func _tick_blackout() -> void:
+	var order: Array = info.blackout
+	for i in order.size():
+		if beat_t >= block_dark_at(i):
+			_block_dark(int(order[i]))
+	if blocks_dark() == IntroSeed.BLOCKS:
+		_skyline.set_shader_parameter("lit_energy", 0.0)
+	_suv.position.z = lerpf(-30.0, -13.0, clampf(beat_t / 3.0, 0.0, 1.0))
+	_suv_light.rotation.x = lerpf(-0.2, 0.55, clampf((beat_t - 3.0) / 3.0, 0.0, 1.0))   # the beam sweeps up to the window
+
+
+func blocks_dark() -> int:
+	return _blocks.filter(func(m: ShaderMaterial) -> bool: return float(m.get_shader_parameter("lit_energy")) == 0.0).size()
+
+
+## One block loses power: its windows, its street lamps and, for block 3, the neon sign.
+func _block_dark(i: int) -> void:
+	_blocks[i].set_shader_parameter("lit_energy", 0.0)
+	for l: Dictionary in _lamps:
+		if int(l.block) == i:
+			NightKit.lamp_on(l, false)
+	if i == _neon_block and _neon:
+		_neon.visible = false
+		_neon_light.visible = false
+
+
+func lamps_on() -> int:
+	return _lamps.filter(func(l: Dictionary) -> bool: return float(l.energy) > 0.0).size()
+
+
+# ---------------------------------------------------------------- RUN (DR-003 step 1)
+
+func _spawn_player() -> void:
+	player = preload("res://game/actors/player.tscn").instantiate()
+	player.set_avatar(str(Settings.get_value("profile", "avatar")))
+	add_child(player)
+	player.global_position = Vector3(0, ROOM_Y + 0.05, -0.6)
+	player.rotation.y = PI                            # turned from the window towards the door
+	player.reset_physics_interpolation()
+	_rig = preload("res://game/camera/camera_rig.tscn").instantiate()
+	add_child(_rig)
+	_rig.target = player
+	_rig.set_view(CameraRig.View.FPP)
+	controller = LocalInput.new()
+	controller.body = player
+	controller.rig = _rig
+	controller.yaw = PI
+	add_child(controller)
+	touch = TouchControls.new()
+	_ui.add_child(touch)
+	controller.connect_touch(touch)
+	_last_pos = player.global_position
+
+
+## Where the run goes next from `pos`: the door, the top of the stairs, then the roof edge.
+static func next_waypoint(pos: Vector3) -> Vector3:
+	if pos.z < 2.2 and pos.y < ROOM_Y + 1.0:
+		return Vector3(0, ROOM_Y, 2.6)
+	if pos.y < ROOF_Y - 0.3:
+		return Vector3(0, ROOF_Y, 11.0)
+	return Vector3(0, ROOF_Y, ROOF_EDGE_Z + 0.5)
+
+
+func _tick_run(delta: float) -> void:
+	if player == null:
+		return
+	var p := player.global_position
+	if _last_pos.distance_to(p) > 0.05:
+		_idle = 0.0
+		_last_pos = p
+	else:
+		_idle += delta
+	for f in _footprints:
+		f.visible = _idle >= IDLE_GLOW_S
+	if _idle >= IDLE_GUIDE_S and reduced and caption == UiKit.t("Move."):
+		_say(UiKit.t("Follow the footprints."))       # reduced motion: the camera never turns by itself
+	if _idle >= IDLE_GUIDE_S and not reduced:         # the camera turns towards the way (AC3)
+		var to := next_waypoint(p) - p
+		controller.yaw = lerp_angle(controller.yaw, atan2(-to.x, -to.z), clampf(delta * 2.0, 0.0, 1.0))
+	if p.y < ROOM_Y - 3.0:                            # can't fail (AC2): back on the path
+		player.global_position = Vector3(0, ROOM_Y + 0.05, 1.5)
+	if p.y > ROOF_Y - 0.5 and p.z >= ROOF_EDGE_Z:
+		IntroSeed.save_progress({"beat": "reveal"})
+		goto(Beat.REVEAL)
+
+
+# ---------------------------------------------------------------- REVEAL + TITLE (DR-003 steps 2–3)
+
+func _tick_reveal() -> void:
+	var k := clampf(beat_t / LENGTH[Beat.REVEAL], 0.0, 1.0)
+	if reduced:
+		k = 1.0                                       # a cut to the wide shot instead of a camera swing
+	var behind := _reveal_from
+	var wide := Transform3D(Basis.looking_at(TOWER_TOP - Vector3(0, 60, 70)), Vector3(0, 60, 70))
+	_cam.global_transform = behind.interpolate_with(wide, k * k * (3.0 - 2.0 * k))
+
+
+func _place_title_camera() -> void:
+	var at := Vector3(2.5, ROOF_Y + 1.7, ROOF_EDGE_Z - 1.0)
+	_cam.global_transform = Transform3D(Basis.looking_at(TOWER_TOP - at), at)
+	_cam.current = true
+
+
+func skip() -> void:
+	var at: String = BEAT_IDS[beat]
+	IntroSeed.save_progress({"skipped_at": at})
+	goto(Beat.TITLE)
+
+
+func enter_night() -> void:
+	if full:
+		IntroSeed.save_progress({"beat": "title"})
+	if with_backend:
+		_sync()
+	get_tree().change_scene_to_file.call_deferred(LOBBY)
+
+
+# ---------------------------------------------------------------- server (DR-002)
+
+func _bootstrap() -> void:
+	if not BackendService.is_configured() or BackendService.session_token == "":
+		return
+	var r: Dictionary = await api.intro_bootstrap(IntroSeed.device_profile(), seed_hex)
+	if r.ok and str(r.data.get("seed", "")) != "":
+		IntroSeed.adopt_server_seed(str(r.data.seed))
+
+
+func _sync() -> void:
+	if not BackendService.is_configured() or BackendService.session_token == "":
+		return
+	await api.intro_progress_set(IntroSeed.server_payload())
+
+
+# ---------------------------------------------------------------- building
+
+func _say(text: String) -> void:
+	caption = text
+	if _caption_label:
+		_caption_label.text = text
+
+
+func _build_ui() -> void:
+	_ui = CanvasLayer.new()
+	add_child(_ui)
+	_call = Control.new()
+	_call.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui.add_child(_call)
+	_call_bg = ColorRect.new()
+	_call_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_call_bg.color = Color(0.03, 0.04, 0.07)
+	_call.add_child(_call_bg)
+	var col := VBoxContainer.new()
+	col.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	col.custom_minimum_size = Vector2(560, 0)
+	col.position = Vector2(-280, -220)
+	col.add_theme_constant_override("separation", 18)
+	_call.add_child(col)
+	col.add_child(UiKit.label("Unknown number — Kalapur", 34, UiKit.TEXT))
+	col.add_child(UiKit.label("Incoming call…", 22, UiKit.MUTED))
+	col.add_child(UiKit.label("Swipe to answer  →", 22, UiKit.OK))
+	_slider = HSlider.new()
+	_slider.custom_minimum_size = Vector2(560, 90)
+	_slider.max_value = 100.0
+	_slider.value_changed.connect(func(v: float) -> void:
+		if v >= 90.0:
+			answer())
+	_slider.drag_ended.connect(func(_changed: bool) -> void:
+		if beat == Beat.CALL:
+			_slider.value = 0.0)
+	col.add_child(_slider)
+	var dec := UiKit.button("Decline", 22, decline)
+	dec.custom_minimum_size = Vector2(0, 72)
+	col.add_child(dec)
+	_caption_label = UiKit.label("", 26, UiKit.TEXT)
+	_caption_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption_label.custom_minimum_size = Vector2(1000, 0)
+	_caption_label.position = Vector2(-500, -150)
+	_ui.add_child(_caption_label)
+	_skip = UiKit.button("Skip", 18, skip)
+	_skip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_skip.position = Vector2(-150, 16)
+	_skip.custom_minimum_size = Vector2(120, 56)
+	_ui.add_child(_skip)
+	_title = Control.new()
+	_title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_title)
+	var tcol := VBoxContainer.new()
+	tcol.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	tcol.custom_minimum_size = Vector2(760, 0)
+	tcol.position = Vector2(-380, -120)
+	tcol.add_theme_constant_override("separation", 20)
+	_title.add_child(tcol)
+	var name_label := UiKit.label("AFTERHOURS", 72, UiKit.NEON)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tcol.add_child(name_label)
+	var line := UiKit.label("The city only lives at night. Tonight, it's looking for you.", 24, UiKit.TEXT)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tcol.add_child(line)
+	var enter := UiKit.button("ENTER THE NIGHT", 30, enter_night)
+	enter.custom_minimum_size = Vector2(0, 88)                 # ≥ 56 dp, one thumb (DR-003 AC6)
+	tcol.add_child(enter)
+
+
+func _mat(c: Color, glow := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.35
+	if glow > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = glow
+	return m
+
+
+func _box(pos: Vector3, size: Vector3, m: Material, solid := true, shown := true) -> Node3D:
+	var root: Node3D = StaticBody3D.new() if solid else Node3D.new()
+	root.position = pos
+	if shown:
+		var mi := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = size
+		mi.mesh = b
+		mi.material_override = m
+		root.add_child(mi)
+	if solid:
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = size
+		cs.shape = sh
+		root.add_child(cs)
+	add_child(root)
+	return root
+
+
+func _build_world() -> void:
+	var prof: Dictionary = Graphics.profile()
+	var we := WorldEnvironment.new()
+	_env = NightKit.environment("heavy rain", prof)
+	we.environment = _env
+	add_child(we)
+	_flash = DirectionalLight3D.new()                       # lightning
+	_flash.rotation_degrees = Vector3(-60, 20, 0)
+	_flash.light_color = Color("dfe7ff")
+	_flash.light_energy = 0.0
+	add_child(_flash)
+	var moon := DirectionalLight3D.new()                    # moonlight through cloud, so silhouettes read (Ch 11)
+	moon.light_color = Color(0.62, 0.7, 0.9)
+	moon.light_energy = 0.06
+	moon.rotation_degrees = Vector3(-38, 35, 0)
+	moon.shadow_enabled = bool(prof.get("shadows", false))
+	add_child(moon)
+	_build_room()
+	_build_house()
+	_build_street()
+	_build_city()
+	_build_tower()
+	_build_suv()
+	_build_rain(prof)
+	_cam = Camera3D.new()
+	_cam.fov = 70.0
+	add_child(_cam)
+	look(0.0, 0.0)
+	_cam.current = true
+	_update_road()
+
+
+## The chawl room (4 × 4 m), third floor: window in the -Z wall, door in the +Z wall.
+func _build_room() -> void:
+	var wall := NightKit.plaster(Color(0.33, 0.50, 0.49), ROOM_Y)
+	var ceiling := NightKit.plaster(Color(0.78, 0.77, 0.72), ROOM_Y, 0.15)
+	var floor_m := NightKit.concrete(Color(0.32, 0.12, 0.09))          # red-oxide floor
+	_box(Vector3(0, ROOM_Y - 0.1, 0), Vector3(4.4, 0.2, 4.4), floor_m)
+	_box(Vector3(0, ROOM_Y + 3.1, 0), Vector3(4.4, 0.2, 4.4), ceiling)
+	_box(Vector3(-2.1, ROOM_Y + 1.5, 0), Vector3(0.2, 3.0, 4.4), wall)
+	_box(Vector3(2.1, ROOM_Y + 1.5, 0), Vector3(0.2, 3.0, 4.4), wall)
+	_box(Vector3(-1.45, ROOM_Y + 1.5, -2.1), Vector3(1.3, 3.0, 0.2), wall)      # window wall, left
+	_box(Vector3(1.45, ROOM_Y + 1.5, -2.1), Vector3(1.3, 3.0, 0.2), wall)       # right
+	_box(Vector3(0, ROOM_Y + 0.45, -2.1), Vector3(1.6, 0.9, 0.2), wall)         # sill
+	_box(Vector3(0, ROOM_Y + 2.6, -2.1), Vector3(1.6, 0.8, 0.2), wall)          # lintel
+	_box(Vector3(0, ROOM_Y + 1.5, -2.1), Vector3(1.6, 3.0, 0.2), null, true, false)   # glass: can't climb out (AC2)
+	_glass = NightKit.rain_glass()
+	var pane := QuadMesh.new()
+	pane.size = Vector2(1.56, 1.3)
+	NightKit.mesh(self, pane, _glass, Vector3(0, ROOM_Y + 1.55, -2.04))
+	var frame := NightKit.paint(Color("5a3c24"), 0.7)
+	_box(Vector3(-0.78, ROOM_Y + 1.55, -2.0), Vector3(0.06, 1.3, 0.08), frame, false)
+	_box(Vector3(0.78, ROOM_Y + 1.55, -2.0), Vector3(0.06, 1.3, 0.08), frame, false)
+	_box(Vector3(0, ROOM_Y + 1.55, -2.0), Vector3(0.04, 1.3, 0.06), frame, false)
+	_box(Vector3(0, ROOM_Y + 0.92, -2.0), Vector3(1.6, 0.06, 0.12), frame, false)
+	var iron := NightKit.paint(Color("23272b"), 0.5, 0.7)
+	for i in 5:                                                                  # window grill outside the glass
+		_box(Vector3(-0.6 + i * 0.3, ROOM_Y + 1.55, -2.22), Vector3(0.02, 1.3, 0.02), iron, false)
+	_frame_label = Label3D.new()                                                 # the scratched number (AC8)
+	_frame_label.text = str(info.window)
+	_frame_label.font_size = 48
+	_frame_label.pixel_size = 0.0016
+	_frame_label.modulate = Color("d9c7a8")
+	_frame_label.position = Vector3(-0.5, ROOM_Y + 0.955, -1.93)
+	_frame_label.rotation.x = -PI / 2.0 + 0.25
+	add_child(_frame_label)
+	_box(Vector3(0.45, ROOM_Y + 1.0, -1.95), Vector3(0.07, 0.12, 0.07), NightKit.paint(Color("c4c8cc"), 0.18, 1.0), false)   # steel tumbler
+	_box(Vector3(-1.45, ROOM_Y + 1.5, 2.1), Vector3(1.3, 3.0, 0.2), wall)       # door wall, left
+	_box(Vector3(1.45, ROOM_Y + 1.5, 2.1), Vector3(1.3, 3.0, 0.2), wall)        # right
+	_box(Vector3(0, ROOM_Y + 2.6, 2.1), Vector3(1.6, 0.8, 0.2), wall)
+	# Furniture: a charpai (rope cot), a steel almirah, a bucket.
+	var wood := NightKit.paint(Color("4a3020"), 0.8)
+	_box(Vector3(-1.35, ROOM_Y + 0.4, 0.3), Vector3(0.9, 0.08, 1.9), wood, false)
+	_box(Vector3(-1.35, ROOM_Y + 0.47, 0.3), Vector3(0.8, 0.06, 1.8), NightKit.paint(Color("6e5b45"), 0.95), false)
+	for c in [Vector2(-1.75, -0.6), Vector2(-0.95, -0.6), Vector2(-1.75, 1.2), Vector2(-0.95, 1.2)]:
+		_box(Vector3(c.x, ROOM_Y + 0.2, c.y), Vector3(0.07, 0.4, 0.07), wood, false)
+	_box(Vector3(1.6, ROOM_Y + 0.9, 1.3), Vector3(0.8, 1.8, 0.5), NightKit.paint(Color("6f767c"), 0.35, 0.85), false)
+	_box(Vector3(1.4, ROOM_Y + 0.17, -1.5), Vector3(0.32, 0.34, 0.32), NightKit.paint(Color("2f5f8c"), 0.4), false)
+	# A tube light on the back wall that flickers, and a slow ceiling fan.
+	_tube_mat = NightKit.glow_mat(Color("e8f4ff"), 4.0)
+	_box(Vector3(0, ROOM_Y + 2.55, 1.96), Vector3(1.2, 0.04, 0.04), _tube_mat, false)
+	_tube = OmniLight3D.new()
+	_tube.position = Vector3(0, ROOM_Y + 2.45, 1.7)
+	_tube.light_color = Color("e8f4ff")
+	_tube.omni_range = 6.0
+	_tube.shadow_enabled = bool(Graphics.profile().get("shadows", false))
+	add_child(_tube)
+	_fan = Node3D.new()
+	_fan.position = Vector3(0, ROOM_Y + 2.85, 0)
+	add_child(_fan)
+	var fan_m := NightKit.paint(Color("3a3a36"), 0.5, 0.4)
+	for k in 3:
+		var blade := NightKit.mesh(_fan, BoxMesh.new(), fan_m, Vector3.ZERO, Vector3(0, k * TAU / 3.0, 0))
+		(blade.mesh as BoxMesh).size = Vector3(0.12, 0.015, 1.3)
+		blade.position = Basis(Vector3.UP, k * TAU / 3.0) * Vector3(0, 0, 0.65)
+	for i in 6:                                                                  # wet footprints (idle help)
+		var z := -0.2 + i * 1.0 if i < 3 else 4.0 + (i - 3) * 4.0
+		var y := ROOM_Y + 0.02 if i < 3 else ROOM_Y + (z - 2.5) / 8.0 * (ROOF_Y - ROOM_Y) + 0.05
+		var fp := _box(Vector3(0.15 if i % 2 else -0.15, y, z), Vector3(0.12, 0.01, 0.26), NightKit.glow_mat(Color("3dd6ff"), 2.0), false)
+		fp.visible = false
+		_footprints.append(fp)
+
+
+## The rest of the chawl: the floors below, the stairs up and the roof with its parapet.
+func _build_house() -> void:
+	var outside := NightKit.brick(Color(0.42, 0.38, 0.33), 0.3)
+	var concrete := NightKit.concrete(Color(0.24, 0.24, 0.25))
+	var stair_wall := NightKit.plaster(Color(0.55, 0.52, 0.45), ROOM_Y, 0.5)
+	_box(Vector3(0, (ROOM_Y - 0.2) / 2.0, 4.3), Vector3(12.0, ROOM_Y - 0.2, 13.2), outside, false)
+	_box(Vector3(0, (ROOF_Y - 0.2) / 2.0, 16.1), Vector3(12.0, ROOF_Y - 0.2, 10.2), outside, false)
+	_box(Vector3(-4.1, ROOM_Y + 1.8, 4.3), Vector3(3.8, 4.0, 13.2), outside, false)
+	_box(Vector3(4.1, ROOM_Y + 1.8, 4.3), Vector3(3.8, 4.0, 13.2), outside, false)
+	var ramp := _box(Vector3(0, (ROOM_Y + ROOF_Y) / 2.0 - 0.1, 6.5), Vector3(1.6, 0.2, 9.0), concrete)
+	ramp.rotation.x = -atan2(ROOF_Y - ROOM_Y, 8.0)
+	_box(Vector3(-1.0, ROOF_Y - 1.0, 6.5), Vector3(0.2, 8.0, 9.0), stair_wall)
+	_box(Vector3(1.0, ROOF_Y - 1.0, 6.5), Vector3(0.2, 8.0, 9.0), stair_wall)
+	var roof := NightKit.wet_road(0.42)                                           # the roof is soaked too
+	roof.set_shader_parameter("base_color", Color(0.09, 0.09, 0.095))
+	_roof = roof
+	_box(Vector3(0, ROOF_Y - 0.1, 16.0), Vector3(12.0, 0.2, 10.0), roof)
+	_box(Vector3(0, ROOF_Y + 0.55, 21.1), Vector3(12.0, 1.1, 0.2), concrete)
+	_box(Vector3(-6.1, ROOF_Y + 0.55, 16.0), Vector3(0.2, 1.1, 10.0), concrete)
+	_box(Vector3(6.1, ROOF_Y + 0.55, 16.0), Vector3(0.2, 1.1, 10.0), concrete)
+	_box(Vector3(0, ROOF_Y + 1.5, 21.3), Vector3(12.0, 3.0, 0.2), null, true, false)
+	var tank := CylinderMesh.new()                                               # black water tanks on the roof
+	tank.top_radius = 0.7
+	tank.bottom_radius = 0.75
+	tank.height = 1.3
+	NightKit.mesh(self, tank, NightKit.paint(Color("141516"), 0.35), Vector3(-4.2, ROOF_Y + 0.65, 13.0))
+	NightKit.mesh(self, tank, NightKit.paint(Color("141516"), 0.35), Vector3(-4.2, ROOF_Y + 0.65, 14.8))
+
+
+## The street: wet road with puddles, pavement, sodium lamps, sagging cables.
+func _build_street() -> void:
+	_road = NightKit.wet_road(0.48)
+	var road := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(140.0, 22.0)
+	road.mesh = pm
+	road.material_override = _road
+	road.position = Vector3(0, 0, -15.0)
+	add_child(road)
+	var pave := NightKit.concrete(Color(0.22, 0.22, 0.23))
+	_box(Vector3(0, 0.08, -3.3), Vector3(140.0, 0.16, 2.2), pave, false)
+	_box(Vector3(0, 0.08, -26.8), Vector3(140.0, 0.16, 1.6), pave, false)
+	for i in 6:
+		var x := -30.0 + i * 12.0
+		var lamp := NightKit.street_lamp(self, Vector3(x, 0.16, -26.6), NightKit.SODIUM, 7.0, 1.0, 0.7)
+		lamp["block"] = _nearest_block(x)
+		_lamps.append(lamp)
+	var cable := NightKit.paint(Color("0c0c0d"), 0.6)
+	for w in 3:                                                                  # cables that sag across the street
+		var a := Vector3(-14.0 + w * 9.0, ROOM_Y - 1.0 + w * 0.6, -2.4)
+		var b := Vector3(-10.0 + w * 11.0, 11.0 + w, -31.0)
+		var segs := 10
+		for k in segs:
+			var t0 := float(k) / segs
+			var t1 := float(k + 1) / segs
+			var p0 := a.lerp(b, t0) - Vector3(0, sin(t0 * PI) * 2.2, 0)
+			var p1 := a.lerp(b, t1) - Vector3(0, sin(t1 * PI) * 2.2, 0)
+			var seg := BoxMesh.new()
+			seg.size = Vector3(0.025, 0.025, p0.distance_to(p1))
+			var mi := NightKit.mesh(self, seg, cable, (p0 + p1) / 2.0)
+			mi.look_at_from_position(mi.position, p1, Vector3.UP)
+
+
+static func _nearest_block(x: float) -> int:
+	return clampi(roundi((x + 40.0) / 11.0), 0, IntroSeed.BLOCKS - 1)
+
+
+## The blocks across the street (they go dark in the seeded order), a neon sign, and the skyline behind.
+func _build_city() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = IntroSeed.seed_number(seed_hex)
+	var tones := [Color(0.40, 0.18, 0.12), Color(0.46, 0.42, 0.36), Color(0.30, 0.33, 0.35), Color(0.52, 0.40, 0.28)]
+	var tank := CylinderMesh.new()
+	tank.top_radius = 0.8
+	tank.bottom_radius = 0.85
+	tank.height = 1.4
+	var tank_m := NightKit.paint(Color("141516"), 0.35)
+	var galleries: Array[Transform3D] = []
+	for i in IntroSeed.BLOCKS:
+		var m := NightKit.brick(tones[rng.randi() % tones.size()], rng.randf_range(0.3, 0.5))
+		m.set_shader_parameter("lit_color", Color("ffb35c").lerp(Color("cfe6ff"), rng.randf() * 0.5))
+		_blocks.append(m)
+		var x := -40.0 + i * 11.0
+		var h := rng.randf_range(12.0, 27.0)
+		var z := rng.randf_range(-45.0, -36.0)
+		m.set_shader_parameter("top", h - 1.0)
+		_box(Vector3(x, h / 2.0, z), Vector3(9.0, h, 8.0), m, false)
+		NightKit.mesh(self, tank, tank_m, Vector3(x + rng.randf_range(-2.5, 2.5), h + 0.7, z + 1.0))
+		_box(Vector3(x - 2.0, h + 1.3, z - 1.5), Vector3(3.0, 2.6, 3.0), m, false)     # stair room on the roof
+		for f in range(1, int(h / 3.0)):                                                # chawl galleries, floor by floor
+			galleries.append(Transform3D(Basis(), Vector3(x, f * 3.0 - 0.1, z + 4.45)))
+		if i == 3:                                                               # a neon sign that dies with its block
+			_neon_block = i
+			_neon = Label3D.new()
+			_neon.text = "CHAI 24×7"
+			_neon.font_size = 96
+			_neon.pixel_size = 0.02
+			_neon.shaded = false
+			_neon.modulate = Color(4.0, 0.9, 2.0)
+			_neon.outline_size = 0
+			_neon.position = Vector3(x, 6.0, z + 4.05)
+			add_child(_neon)
+			_neon_light = OmniLight3D.new()
+			_neon_light.light_color = Color(1.0, 0.3, 0.6)
+			_neon_light.light_energy = 1.5
+			_neon_light.omni_range = 10.0
+			_neon_light.position = _neon.position + Vector3(0, 0, 1.2)
+			add_child(_neon_light)
+	var slab := BoxMesh.new()                                    # one draw call for every gallery slab and railing
+	slab.size = Vector3(9.2, 0.18, 0.9)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = slab
+	mm.instance_count = galleries.size()
+	for k in galleries.size():
+		mm.set_instance_transform(k, galleries[k])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = NightKit.concrete(Color(0.3, 0.29, 0.28))
+	add_child(mmi)
+	_skyline = NightKit.brick(Color(0.3, 0.3, 0.32), 0.28)
+	for i in 12:
+		var h := rng.randf_range(24.0, 64.0)
+		var x := -70.0 + i * 13.0 + rng.randf_range(-3.0, 3.0)
+		_box(Vector3(x, h / 2.0, rng.randf_range(-150.0, -115.0)), Vector3(11.0, h, 10.0), _skyline, false)
+	var board := Label3D.new()
+	board.text = str(info.train)
+	board.font_size = 64
+	board.pixel_size = 0.012
+	board.shaded = false
+	board.modulate = Color(2.2, 1.2, 0.5)
+	board.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	board.position = Vector3(18, 4, -22)
+	add_child(board)
+
+
+## The clock tower, the one thing that stays lit. Its hands are stuck at 3:17.
+func _build_tower() -> void:
+	var stone := NightKit.brick(Color(0.55, 0.47, 0.36), 0.0, false)
+	stone.set_shader_parameter("brick_size", Vector2(0.6, 0.3))
+	_box(Vector3(TOWER_TOP.x, 20.0, TOWER_TOP.z), Vector3(7.0, 40.0, 7.0), stone, false)
+	_box(Vector3(TOWER_TOP.x, 46.0, TOWER_TOP.z), Vector3(7.6, 0.6, 7.6), stone, false)
+	var spire := CylinderMesh.new()
+	spire.top_radius = 0.0
+	spire.bottom_radius = 4.0
+	spire.height = 9.0
+	spire.radial_segments = 4
+	NightKit.mesh(self, spire, NightKit.paint(Color("2b2622"), 0.6, 0.2), Vector3(TOWER_TOP.x, 50.8, TOWER_TOP.z), Vector3(0, PI / 4.0, 0))
+	var face := CylinderMesh.new()
+	face.top_radius = 3.0
+	face.bottom_radius = 3.0
+	face.height = 0.3
+	face.radial_segments = 40
+	NightKit.mesh(self, face, NightKit.glow_mat(Color("fff1c8"), 1.1), TOWER_TOP + Vector3(0, 0, 3.4), Vector3(PI / 2.0, 0, 0))
+	var dark := NightKit.paint(Color("15130f"), 0.5)
+	var front := TOWER_TOP + Vector3(0, 0, 3.6)
+	for h in 12:                                                                 # hour marks
+		var mark := NightKit.mesh(self, BoxMesh.new(), dark, front, Vector3(0, 0, -h * TAU / 12.0))
+		(mark.mesh as BoxMesh).size = Vector3(0.12, 0.5, 0.05)
+		mark.position = front + Basis(Vector3.BACK, -h * TAU / 12.0) * Vector3(0, 2.6, 0)
+	_hand(front, -(3.0 + 17.0 / 60.0) * TAU / 12.0, 1.7, 0.42, dark)           # hour hand at 3:17
+	_hand(front + Vector3(0, 0, 0.03), -17.0 * TAU / 60.0, 2.5, 0.28, dark)    # minute hand
+	_tower_light = OmniLight3D.new()
+	_tower_light.light_color = Color("fff1c8")
+	_tower_light.light_energy = 2.0
+	_tower_light.omni_range = 14.0
+	_tower_light.position = TOWER_TOP + Vector3(0, 0, 5.0)
+	add_child(_tower_light)
+	var h2 := NightKit.halo(Color("fff1c8"), 6.0, 0.25)
+	h2.position = TOWER_TOP + Vector3(0, 0, 4.0)
+	add_child(h2)
+
+
+func _hand(at: Vector3, angle: float, length: float, width: float, m: Material) -> void:
+	var pivot := Node3D.new()
+	pivot.position = at
+	pivot.rotation.z = angle
+	add_child(pivot)
+	var b := BoxMesh.new()
+	b.size = Vector3(width, length, 0.04)
+	NightKit.mesh(pivot, b, m, Vector3(0, length / 2.0, 0))
+
+
+## The black SUV that stops below the window, headlights cutting through the rain.
+func _build_suv() -> void:
+	_suv = Node3D.new()
+	_suv.position = Vector3(3, 0, -30)
+	add_child(_suv)
+	var body_paint: Color = info.suv
+	var paint := NightKit.paint(body_paint, 0.22, 0.55)
+	paint.clearcoat_enabled = true
+	paint.clearcoat = 1.0
+	paint.clearcoat_roughness = 0.08
+	var body := BoxMesh.new()
+	body.size = Vector3(1.95, 0.85, 4.7)
+	NightKit.mesh(_suv, body, paint, Vector3(0, 0.85, 0))
+	var cabin := BoxMesh.new()
+	cabin.size = Vector3(1.8, 0.7, 2.9)
+	NightKit.mesh(_suv, cabin, paint, Vector3(0, 1.62, 0.25))
+	var tint := NightKit.paint(Color("05070a"), 0.04, 0.2)
+	var glass := BoxMesh.new()
+	glass.size = Vector3(1.82, 0.5, 2.6)
+	NightKit.mesh(_suv, glass, tint, Vector3(0, 1.66, 0.25))
+	var wheel := CylinderMesh.new()
+	wheel.top_radius = 0.38
+	wheel.bottom_radius = 0.38
+	wheel.height = 0.28
+	var rubber := NightKit.paint(Color("0b0b0b"), 0.85)
+	for c in [Vector2(-0.95, -1.5), Vector2(0.95, -1.5), Vector2(-0.95, 1.5), Vector2(0.95, 1.5)]:
+		NightKit.mesh(_suv, wheel, rubber, Vector3(c.x, 0.38, c.y), Vector3(0, 0, PI / 2.0))
+	var head := NightKit.glow_mat(Color("f4f8ff"), 8.0)
+	var tail := NightKit.glow_mat(Color("ff1a14"), 4.0)
+	var lamp := BoxMesh.new()
+	lamp.size = Vector3(0.36, 0.12, 0.06)
+	for side in [-0.7, 0.7]:
+		NightKit.mesh(_suv, lamp, head, Vector3(side, 0.95, 2.36))
+		NightKit.mesh(_suv, lamp, tail, Vector3(side, 0.95, -2.36))
+	_suv_light = SpotLight3D.new()
+	_suv_light.position = Vector3(0, 0.95, 2.4)
+	_suv_light.light_energy = 6.0
+	_suv_light.light_color = Color("eaf1ff")
+	_suv_light.spot_range = 45.0
+	_suv_light.spot_angle = 28.0
+	_suv_light.rotation.y = PI
+	_suv.add_child(_suv_light)
+	var beam := NightKit.shaft(Color("eaf1ff"), 14.0, 3.2, 0.05)
+	beam.rotation.x = -PI / 2.0
+	beam.position = Vector3(0, 0.95, 2.4 + 7.0)
+	_suv.add_child(beam)
+	_suv.rotation.y = 0.0
+	_suv.visible = false
+
+
+## Rain falls around the house and street, but not inside the room or the stairwell (Ch 15.2 indoor occlusion).
+func _build_rain(prof: Dictionary) -> void:
+	var rain := GPUParticles3D.new()
+	rain.amount = clampi(int(prof.get("rain", 700)) * 2, 400, 4000)
+	rain.lifetime = 1.6
+	rain.visibility_aabb = AABB(Vector3(-24, -32, -30), Vector3(48, 40, 60))
+	rain.position = Vector3(0, ROOF_Y + 10.0, 0)
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(22, 0.5, 26)
+	pm.direction = Vector3(0.12, -1, 0.05)                # a little wind (Ch 15.4)
+	pm.spread = 2.0
+	pm.initial_velocity_min = 15.0
+	pm.initial_velocity_max = 18.0
+	pm.gravity = Vector3(0, -9.8, 0)
+	pm.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
+	rain.process_material = pm
+	rain.collision_base_size = 0.02
+	var streak := QuadMesh.new()
+	streak.size = Vector2(0.01, 0.45)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX   # lit only where lamps light it (Ch 15.1)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.85, 0.9, 1.0, 0.45)
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	m.emission_enabled = true
+	m.emission = Color(0.05, 0.06, 0.08)
+	streak.material = m
+	rain.draw_pass_1 = streak
+	add_child(rain)
+	var roof_block := GPUParticlesCollisionBox3D.new()       # the house below the roof keeps rain out
+	roof_block.size = Vector3(12.4, ROOF_Y, 23.6)
+	roof_block.position = Vector3(0, ROOF_Y / 2.0 - 0.1, 9.4)
+	add_child(roof_block)
+	var street_block := GPUParticlesCollisionBox3D.new()     # drops end at the road
+	street_block.size = Vector3(60.0, 1.0, 60.0)
+	street_block.position = Vector3(0, -0.5, -10.0)
+	add_child(street_block)
+	_rain_fx = rain
+
+
+# ---------------------------------------------------------------- living world
+
+## Road streaks follow every light that is on (Ch 13.3).
+func _update_road() -> void:
+	var lights: Array = []
+	for l: Dictionary in _lamps:
+		lights.append({"pos": l.pos, "color": l.color, "energy": float(l.energy) * 1.6})
+	if _suv and _suv.visible:
+		for side in [-0.7, 0.7]:
+			lights.append({"pos": _suv.to_global(Vector3(side, 0.95, 2.4)), "color": Color("eaf1ff"), "energy": 2.5})
+	if _neon and _neon.visible:
+		lights.append({"pos": _neon.global_position, "color": Color(1.0, 0.3, 0.6), "energy": 1.2})
+	lights.append({"pos": TOWER_TOP, "color": Color("fff1c8"), "energy": 0.6})
+	NightKit.set_road_lights(_road, lights)
+	NightKit.set_road_lights(_roof, lights)
+
+
+## Lightning: bright and sharp normally; with reduced motion and flashes, a gentle brightening.
+func strike() -> void:
+	_flash_v = 0.35 if reduced else 1.0
+	_audio.stream = SoundBank.thunder
+	_audio.play()
+
+
+func _tick_atmosphere(delta: float) -> void:
+	if beat >= Beat.REVEAL and not reduced:         # the storm keeps lighting the dark city for the title
+		_next_strike -= delta
+		if _next_strike <= 0.0:
+			_next_strike = randf_range(7.0, 12.0)
+			strike()
+	var decay := 1.5 if reduced else 5.0
+	_flash_v = move_toward(_flash_v, 0.0, delta * decay)
+	var strobe := 1.0 if reduced or _flash_v > 0.6 or (_flash_v > 0.15 and _flash_v < 0.35) else 0.25
+	_flash.light_energy = _flash_v * 6.0 * strobe
+	var lit := 1.0 - float(blocks_dark()) / IntroSeed.BLOCKS * 0.85
+	NightKit.set_sky(_env, lit, _flash_v * strobe)
+	_glass.set_shader_parameter("flash", _flash_v * strobe)
+	var cam := get_viewport().get_camera_3d()
+	if cam:                                       # the glass only needs drops on the inside view
+		_glass.set_shader_parameter("rain", 1.0)
+	if reduced:
+		_tube.light_energy = 0.9
+	else:
+		var on := fmod(Time.get_ticks_msec() * 0.001, 3.7) > 0.12
+		_tube.light_energy = 1.1 if on else 0.1
+	_tube_mat.emission_energy_multiplier = _tube.light_energy * 4.0
+	_fan.rotation.y += delta * 2.4
+	_update_road()

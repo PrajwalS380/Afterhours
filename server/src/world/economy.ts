@@ -12,9 +12,10 @@
 // The economy monitor (DR-072) reads daily totals: world_econ/<system>/<worldId>_<day> {in: {source}, out: {sink}}.
 
 const WORLD_ECON = "world_econ";
-const ECON_SOURCES = ["match", "job", "turf_job", "heist", "business"];
-const ECON_SINKS = ["shop", "upkeep", "fine", "bail", "repair", "toll", "property"];   // property: DR-071
-const ECON_CAPS: { [source: string]: number } = { match: 4000, job: 3000, turf_job: 2000, heist: 8000, business: 2500 };
+const ECON_SOURCES = ["match", "job", "turf_job", "heist", "business", "trade", "contract", "cache", "fight_purse"];   // trade: DR-030 caravans; contract, cache: DR-051; fight_purse: DR-019
+const ECON_SINKS = ["shop", "upkeep", "fine", "bail", "repair", "toll", "property", "rumour"];   // property: DR-071; rumour: DR-074
+const ECON_CAPS: { [source: string]: number } = { match: 4000, job: 3000, turf_job: 2000, heist: 8000, business: 2500, trade: 6000,
+  contract: 3000, cache: 4000, fight_purse: 2000 };
 
 function wldEconRules(nk: nkruntime.Nakama): { caps: { [s: string]: number }; frozen: string[] } {
   const o = socTuneObj(socTuning(nk).world_economy);

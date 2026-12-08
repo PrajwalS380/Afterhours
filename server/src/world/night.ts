@@ -3,7 +3,8 @@
 // starting at 8 PM IST is the Prime Night. Decision D-172. ₹0 code (D-203).
 //
 //   night_state {world_id}          → {night, prime, city_time: "HH:MM", phase: {id, price, police, reward, heat},
-//                                      starts_at, ends_at, midnight: {type?, variant?, location?, at}}
+//                                      starts_at, ends_at, midnight: {type?, variant?, location?, at},
+//                                      now, next: {id, at}}   (now/next: DR-049 client clock)
 //   night_cache_open {world_id, cache_id} → {ok, cache}   Last Run (from city 3:00): needs a `cache_key` in your World
 //                                      gear; at most 2 caches per crew per night; each cache opens once (AC4)
 //   night_contracts {world_id}      → {contracts: [{id, kind, district, pay}]}   3 per player per night, scaled by level;
@@ -127,6 +128,18 @@ function nightPhase(cfg: { phases: any[] }, cityMinutes: number): { [key: string
   return { id: cur.id, price: cur.price, police: cur.police, reward: cur.reward, heat: cur.heat };
 }
 
+// DR-049: the phase after the current one and when it starts (real ms); after the last phase comes dawn (the night's end).
+// The client counts down to it with the server's `now`, never the phone's clock.
+function nightNextPhase(n: { start: number; end: number; cfg: { phases: any[] } }, cityMinutes: number): { [key: string]: any } {
+  for (let i = 0; i < n.cfg.phases.length; i++) {
+    const at = nightCityMinutes(n.cfg.phases[i].from);
+    if (at > cityMinutes) {
+      return { id: n.cfg.phases[i].id, at: n.start + Math.round((n.end - n.start) * at / 480) };
+    }
+  }
+  return { id: "dawn", at: n.end };
+}
+
 // AC3: the midnight event of night n: a seeded shuffle of the pool per cycle, with the first 5 of each cycle moved
 // away from the last 5 of the cycle before, so no type repeats within 5 nights. The location is a seeded spot that
 // is never an HQ.
@@ -184,7 +197,7 @@ function rpcNightState(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   if (now >= midAt - 2 * 60 * 1000) { mid.type = ev.type; mid.variant = ev.variant; }   // announced 2 min ahead
   if (now >= midAt - 30 * 1000) { mid.location = ev.location; mid.district = ev.district; }   // location 30 s ahead
   return JSON.stringify({ night: n.night, prime: n.prime, city_time: ct.text, phase: nightPhase(n.cfg, ct.minutes),
-    starts_at: n.start, ends_at: n.end, midnight: mid });
+    starts_at: n.start, ends_at: n.end, midnight: mid, now: now, next: nightNextPhase(n, ct.minutes) });
 }
 
 function rpcNightCacheOpen(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
@@ -239,6 +252,13 @@ function rpcNightContracts(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
   if (!w) {
     throw socError("No such World.", 5);
   }
+  const list = nightContractList(nk, me, worldId, w);
+  return JSON.stringify({ contracts: list.contracts.map(contractDecorate), done_today: list.done,
+    crew_job_pay: contractCrewJobPay(list.contracts) });   // DR-051: details and crew-job pay (world/contracts.ts)
+}
+
+// Tonight's 3 contracts for one player (seeded, so start/result can check an id without storing the offer).
+function nightContractList(nk: nkruntime.Nakama, me: string, worldId: string, w: { [key: string]: any }): { night: number; done: number; contracts: any[] } {
   const n = nightAt(w, socNow());
   const level = socLevelFromXp(Number(socRead(nk, me, "progress").xp || 0), socXpCurve(socTuning(nk))).level;
   const done = nightContractsDoneToday(nk, me, worldId);
@@ -251,7 +271,17 @@ function rpcNightContracts(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
     contracts.push({ id: "k_" + n.night + "_" + i, kind: kinds[mysPick(rng, kinds.length)], district: spots[mysPick(rng, spots.length)].district,
       pay: done >= 6 ? Math.floor(base / 2) : base });
   }
-  return JSON.stringify({ contracts: contracts, done_today: done });
+  // DR-051 edge case (D-1086): from 3:00, a player without tonight's cache key gets a quick key contract.
+  const now = socNow();
+  if (nightCityTime(n, now).minutes >= 7 * 60) {
+    const ch = wldChar(nk, me, worldId);
+    const runs = socRead(nk, me, "contract_runs");
+    const keyGiven = runs.world === worldId && Number(runs.night) === n.night && runs.key_given === true;
+    if (ch && !keyGiven && !lastRunHasKey(ch, n.night)) {
+      contracts.push({ id: "k_" + n.night + "_key", kind: "recover", district: spots[mysPick(rng, spots.length)].district, pay: 0, key: true });
+    }
+  }
+  return { night: n.night, done: done, contracts: contracts };
 }
 
 function nightContractsDoneToday(nk: nkruntime.Nakama, me: string, worldId: string): number {

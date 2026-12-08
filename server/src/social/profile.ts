@@ -26,7 +26,7 @@ const ONLINE_WINDOW_MS = 3 * 60 * 1000;        // D-102: no presence update for 
 const HOUR_MS = 60 * 60 * 1000;
 
 // Names that could pretend to be staff or the game. "contains" = blocked anywhere in the name.
-const RESERVED_CONTAINS = ["admin", "moderator", "afterhours", "official", "support", "staff", "system"];
+const RESERVED_CONTAINS = ["admin", "moderator", "afterhours", "official", "support", "staff", "system", "traitor"];   // traitor: DR-066 AC4
 const RESERVED_EXACT = ["mod", "gm", "dev", "developer", "help", "safety", "team", "root", "null", "undefined",
   "you", "partner", "bot", "player", "anonymous"];
 
@@ -51,6 +51,8 @@ const PRIVACY_DEFAULTS: { [key: string]: string } = {
   chat_filter: "standard",              // SAF-004 / D-44: off | standard | strict, the RECEIVER's choice (B-6)
   leaderboard: "show",                  // B-31: show | hidden — appear on the season leaderboard
   show_world: "nobody",                 // DR-011: everyone | connections | nobody — "where my friends are" cards
+  public_figure: "auto",                // DR-074: auto | on | off — auto = on at fame tier 4+
+  stranger_limits: "auto",              // DR-074: auto | normal | strict
 };
 
 // ---------------------------------------------------------------- usernames (ACC-006)
@@ -62,6 +64,9 @@ function socUsernameProblem(name: string): { reason: string; message: string } {
   }
   if (!/^[A-Za-z0-9_.]+$/.test(name)) {
     return { reason: "characters", message: "Use only letters, numbers, _ and ." };
+  }
+  if (crewAccNameRefused(name)) {
+    return { reason: "taken", message: "That name isn't available." };   // DR-066 AC4: marks can't be used in names
   }
   if (!/^[A-Za-z0-9]/.test(name) || /\.$/.test(name) || name.indexOf("..") >= 0) {
     return { reason: "characters", message: "Start with a letter or number, and don't end with a dot or use two dots." };
@@ -281,6 +286,8 @@ function socPublicProfile(userId: string, p: { [key: string]: any }): { [key: st
     level: Number(p.level || 1),
     joined: socFormatDay(Number(p.joinedAt || 0)),
     bio: String(p.bio || ""),
+    truce_breaker: p.truceBreaker && Number(p.truceBreaker.until) > socNow() ? { world_id: String(p.truceBreaker.world), fades: socFormatDay(Number(p.truceBreaker.until)) } : null,
+    traitor_mark: p.traitorMark && Number(p.traitorMark.until) > socNow() ? { world_id: String(p.traitorMark.world), fades: socFormatDay(Number(p.traitorMark.until)) } : null,
     frame: String(p.frame || ""),
     badges: socIsArray(p.badges) ? p.badges : [],
   };
@@ -415,11 +422,26 @@ function rpcProfileUpdate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
 
 // ---------------------------------------------------------------- privacy (PRO-005)
 
-function socPrivacy(nk: nkruntime.Nakama, userId: string): { [key: string]: string } {
+// The player's own choices (defaults filled in), without the DR-074 overrides. privacy_set edits these.
+function socPrivacySaved(nk: nkruntime.Nakama, userId: string): { [key: string]: string } {
   const saved = socRead(nk, userId, "privacy");
   const out: { [key: string]: string } = {};
   for (const key in PRIVACY_DEFAULTS) {
     out[key] = saved[key] !== undefined ? String(saved[key]) : PRIVACY_DEFAULTS[key];
+  }
+  return out;
+}
+
+function socPrivacy(nk: nkruntime.Nakama, userId: string): { [key: string]: string } {
+  const out = socPrivacySaved(nk, userId);
+  // DR-074 AC5: public-figure mode and strict stranger limits are enforced here, so every feature that reads privacy
+  // follows them: online status hidden, the strict filter on what others send, requests only from people played with.
+  if (socPublicFigure(nk, userId)) {
+    out.online_status = "nobody";
+    out.chat_filter = "strict";
+  }
+  if (socStrictStrangers(nk, userId) && out.connection_requests === "everyone") {
+    out.connection_requests = "played_with";
   }
   return out;
 }
@@ -465,14 +487,15 @@ function rpcPrivacyGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
 function rpcPrivacySet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);
   const req = parseJson(payload);
-  const privacy = socPrivacy(nk, me);
+  const privacy = socPrivacySaved(nk, me);           // edit the player's own choices, never the DR-074 overrides
   for (const field in req) {
     if (PRIVACY_DEFAULTS[field] === undefined) {
       throw socError("Unknown privacy setting.", 3);
     }
     const value = String(req[field]);
     const allowed = field === "connection_requests" ? REQUESTS_FROM : field === "chat_filter" ? CHAT_FILTERS :
-      field === "leaderboard" ? ["show", "hidden"] : VISIBILITY;
+      field === "leaderboard" ? ["show", "hidden"] : field === "public_figure" ? ["auto", "on", "off"] :
+      field === "stranger_limits" ? ["auto", "normal", "strict"] : VISIBILITY;
     if (allowed.indexOf(value) < 0) {
       throw socError("Unknown choice for " + field + ".", 3);
     }
@@ -483,7 +506,7 @@ function rpcPrivacySet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
     const season = socSeasonId(nk);
     socBoardWrite(nk, season, me, socRankNow(nk, me, season).rp);   // B-31: hide or show me on the leaderboard now
   }
-  return JSON.stringify({ ok: true, privacy: privacy });
+  return JSON.stringify({ ok: true, privacy: socPrivacy(nk, me) });   // what applies now
 }
 
 // ---------------------------------------------------------------- online status (PRO-007)

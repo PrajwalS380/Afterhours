@@ -34,7 +34,7 @@ func _ready() -> void:
 	_spawn_rack()
 	_spawn_player()
 	_build_ui()
-	SceneFx.install(self, rig, player, [player])
+	SceneFx.install(self, rig, player, [player], "range")
 	if tutorial_next:
 		tutorial_next = false
 		start_tutorial()
@@ -43,6 +43,7 @@ func _ready() -> void:
 func start_tutorial() -> TutorialGuide:
 	var guide := TutorialGuide.new()
 	guide.player = player
+	guide.step_started.connect(func(id: String) -> void: _tutorial_setup(guide, id))
 	_layer.add_child(guide)
 	guide.finished.connect(func(play_now: bool) -> void:
 		guide.queue_free()
@@ -51,7 +52,50 @@ func start_tutorial() -> TutorialGuide:
 	return guide
 
 
+## SP-001 AC3: set the scene up for the heal, revive and extract steps.
+var tutorial_partner: PlayerBody
+var _extract_ring: MeshInstance3D
+
+
+func _tutorial_setup(guide: TutorialGuide, id: String) -> void:
+	match id:
+		"heal":
+			player.vitals.health = minf(player.vitals.health, 55.0)
+			if player.inventory.med_count("bandage") == 0:
+				player.inventory.add_med("bandage", 1)
+		"revive":
+			if tutorial_partner == null:
+				tutorial_partner = PlayerScene.instantiate()
+				tutorial_partner.team = player.team
+				tutorial_partner.display_name = "Partner (bot)"
+				add_child(tutorial_partner)
+				tutorial_partner.global_position = player.global_position + Vector3(3.0, 0.0, -3.0)
+				tutorial_partner.take_hit(500.0, "torso", null)   # downed, not out: you're still standing
+			guide.set_partner(tutorial_partner)
+		"extract":
+			var point := SPAWN + Vector3(0.0, 0.0, -8.0)
+			if _extract_ring == null:
+				_extract_ring = MeshInstance3D.new()
+				var ring := CylinderMesh.new()
+				ring.top_radius = TutorialGuide.EXTRACT_RADIUS
+				ring.bottom_radius = TutorialGuide.EXTRACT_RADIUS
+				ring.height = 0.05
+				_extract_ring.mesh = ring
+				var m := StandardMaterial3D.new()
+				m.albedo_color = Color(0.3, 1.0, 0.5, 0.45)
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				m.emission_enabled = true
+				m.emission = Color(0.3, 1.0, 0.5)
+				_extract_ring.material_override = m
+				add_child(_extract_ring)
+				_extract_ring.global_position = point + Vector3(0, 0.03, 0)
+			guide.extract_point = point
+
+
 func _process(_delta: float) -> void:
+	# The tutorial partner waits for you: no bleeding out while you learn to revive.
+	if tutorial_partner and tutorial_partner.is_downed():
+		tutorial_partner.vitals.bleed_left = Vitals.BLEED_OUT_TIME
 	if _hud_label:
 		_hud_label.text = UiKit.t("%d FPS · %.1f m/s · %s%s · %s") % [
 			Engine.get_frames_per_second(), player.horizontal_speed(),
@@ -142,7 +186,7 @@ func _spawn_targets() -> void:
 
 func _spawn_player() -> void:
 	player = PlayerScene.instantiate()
-	player.set_avatar(str(Settings.get_value("profile", "avatar")))   # my look (AVA-002)
+	player.set_avatar(str(Settings.get_value("profile", "avatar")), true)   # my look (AVA-002)
 	player.position = SPAWN
 	player.display_name = "You"
 	add_child(player)

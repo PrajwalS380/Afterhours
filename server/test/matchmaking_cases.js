@@ -160,5 +160,62 @@ module.exports = function (sandbox, registered, logger) {
     registered.rpc.mm_cancel(player(U.a1), logger, nk, "");
     registered.rpc.mm_cancel(player(U.a2), logger, nk, "");
   });
+  test("the Glass Towers job: a solo goes straight in, the server waits only for that crew, nobody else joins (D-1052)", () => {
+    const findMode = (uid, mode) => JSON.parse(registered.rpc.find_match(player(uid), logger, nk, JSON.stringify({ mode: mode })));
+    Object.keys(store).filter((k) => k.startsWith("game_servers/")).forEach((k) => { delete store[k].token; store[k].state = "idle"; });
+    hb("gs-j", "idle");
+    const r = findMode(U.b1, "job");
+    assert.ok(r.host, "no waiting for strangers");
+    assert.strictEqual(r.mode, "job");
+    const srv = Object.values(store).find((v) => v && v.token && v.mode === "job");
+    assert.strictEqual(srv.humansExpected, 1, "the server waits for this crew only");
+    const other = findMode(U.b2, "job");
+    if (other.host) {
+      assert.notStrictEqual(other.host, r.host, "another crew never joins a running job");
+    }
+    registered.rpc.mm_cancel(player(U.b2), logger, nk, "");
+  });
+  test("HUB-002: mm_stats gives counts and a typical wait per mode, never who", () => {
+    const stats = () => JSON.parse(registered.rpc.mm_stats(player(U.b1), logger, nk, ""));
+    hb("gs-stats", "in_match", 3);
+    let s = stats();
+    assert.deepStrictEqual(Object.keys(s.modes).sort(), ["clue_hunt", "job", "last_call", "ranked"]);
+    assert.ok(s.modes.last_call.playing >= 3, "players in running LAST CALL matches");
+    assert.strictEqual(typeof s.modes.last_call.wait_s, "number");
+    assert.ok(s.modes.last_call.wait_s >= 0 && s.modes.last_call.wait_s <= 20, "recent waits, or the bot-partner wait");
+    assert.strictEqual(JSON.stringify(s).indexOf(U.a1), -1, "no player ids");
+    find(U.b1);
+    s = stats();
+    assert.strictEqual(s.modes.last_call.searching, 1, "someone is searching");
+    registered.rpc.mm_cancel(player(U.b1), logger, nk, "");
+    assert.strictEqual(stats().modes.last_call.searching, 0);
+    assert.throws(() => registered.rpc.mm_stats({ env: ENV, node: "t" }, logger, nk, ""), /Sign in/);
+  });
+  test("HUB-002: the typical wait is the median of recent waits", () => {
+    assert.strictEqual(sandbox.mmTypicalWait([], 20), 20);
+    assert.strictEqual(sandbox.mmTypicalWait([5, 40, 9], 20), 9);
+  });
+  test("bots get harder with the lobby's hidden MMR, and only a 0-1 skill reaches the game server (LC-012)", () => {
+    assert.strictEqual(sandbox.mmBotSkill(1000), 0.4, "a new player's lobby: the old middle");
+    assert.strictEqual(sandbox.mmBotSkill(1400), 0.6);
+    assert.strictEqual(sandbox.mmBotSkill(5000), 0.75, "capped: never sharp");
+    assert.strictEqual(sandbox.mmBotSkill(-3000), 0.15, "never helpless");
+    Object.keys(store).filter((k) => k.startsWith("game_servers/")).forEach((k) => { delete store[k].token; store[k].state = "idle"; });
+    store["matchmaking/" + SYSTEM + "/queue"] = { groups: [], assigned: {} };
+    store["social/" + U.b1 + "/progress"] = { mmr: 1500, mmrMatches: 30 };
+    store["social/" + U.b2 + "/progress"] = { mmr: 1500, mmrMatches: 30 };
+    registered.rpc.unblock_player(player(U.b1), logger, nk, JSON.stringify({ target: U.b2 }));
+    find(U.b1);
+    const r = find(U.b2);
+    assert.ok(r.host, "paired");
+    assert.strictEqual(JSON.stringify(r).indexOf("mmr"), -1, "the phone never sees MMR");
+    const srv = Object.values(store).find((v) => v && v.token && v.host === r.host);
+    const beat = JSON.parse(hb(srv.id, "lobby", 2));
+    assert.strictEqual(beat.bot_skill, 0.65, "MMR 1500 lobby");
+    assert.strictEqual(JSON.stringify(beat).indexOf("mmr"), -1, "nor does the game server");
+    registered.rpc.mm_cancel(player(U.b1), logger, nk, "");
+    delete store["social/" + U.b1 + "/progress"];
+    delete store["social/" + U.b2 + "/progress"];
+  });
   console.log(`MATCHMAKING TESTS: ${passed} passed`);
 };

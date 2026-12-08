@@ -108,6 +108,8 @@ function rpcAccountExport(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
     wallet: wallet,
     cosmetics: read("cosmetics").owned || [],
     numbers_i_shared: Object.keys(read("shared_numbers")).map(function (id) { return { with: person(id), number: read("shared_numbers")[id] }; }),
+    house: read("house").name ? { name: read("house").name, crest: read("house").crest, retired: read("house").retired || {} } : null,   // DR-089
+    dossier_visibility: read("dossier").vis || {},
   };
   logger.info("account_export: one export made");
   return JSON.stringify(out);

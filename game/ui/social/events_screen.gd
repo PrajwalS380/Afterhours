@@ -15,7 +15,7 @@ var _message: Label
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var p := UiKit.page("Events")
+	var p := UiKit.page("News & events")
 	add_child(p.root)
 	(p.back as Button).pressed.connect(func() -> void: closed.emit())
 	_message = UiKit.label("Loading…", 19, UiKit.MUTED)
@@ -34,7 +34,8 @@ func reload() -> void:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		return
 	data = r.data
-	UiKit.set_message(_message, "" if not (data.get("events", []) as Array).is_empty() else "No events right now.", UiKit.MUTED)
+	var empty := (data.get("events", []) as Array).is_empty() and (data.get("news", []) as Array).is_empty() and data.get("season") == null
+	UiKit.set_message(_message, "Nothing new right now." if empty else "", UiKit.MUTED)
 	_render()
 
 
@@ -55,6 +56,27 @@ static func banner_text(e: Dictionary, now_ms: int) -> String:
 	return "%s · %s %s" % [str(e.get("name", "Event")), "ends in" if active else "starts in", when]
 
 
+## HUB-006: "Season 1 · 40 days left", or "" with no season running.
+static func season_text(d: Dictionary, now_ms: int) -> String:
+	var season: Variant = d.get("season")
+	if typeof(season) != TYPE_DICTIONARY:
+		return ""
+	var days := maxi(0, int(season.get("end", 0)) - now_ms) / 86400000
+	return UiKit.t("%s · %d days left") % [str(season.get("name", "Season")), days] if days >= 1 else \
+		UiKit.t("%s · last day") % str(season.get("name", "Season"))
+
+
+## HUB-006: the lobby banner — a running event first, else the newest news title, else "".
+static func lobby_banner(d: Dictionary, now_ms: int) -> String:
+	var e := running(d)
+	if not e.is_empty():
+		return banner_text(e, now_ms)
+	var news: Array = d.get("news", [])
+	if not news.is_empty():
+		return UiKit.t("What's new: %s") % str(news[0].get("title", ""))
+	return ""
+
+
 ## "+50 coins + Umbrella Twirl" style reward text.
 static func reward_text(r: Dictionary) -> String:
 	var parts := []
@@ -69,6 +91,22 @@ func _render() -> void:
 	for c in _body.get_children():
 		c.queue_free()
 	var now := int(Time.get_unix_time_from_system() * 1000.0)
+	var season := season_text(data, now)
+	if season != "":
+		_body.add_child(UiKit.label(season, 20, UiKit.CYAN))
+	var news: Array = data.get("news", [])
+	if not news.is_empty():
+		_body.add_child(UiKit.section("What's new"))
+		for n in news:
+			var card := UiKit.card()
+			var col := VBoxContainer.new()
+			card.add_child(col)
+			col.add_child(UiKit.label(str(n.get("title", "")), 21, UiKit.TEXT))
+			if str(n.get("body", "")) != "":
+				var body := UiKit.label(str(n.body), 17, UiKit.MUTED)
+				body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				col.add_child(body)
+			_body.add_child(card)
 	for e in data.get("events", []):
 		_body.add_child(UiKit.section(banner_text(e, now)))
 		var eid := str(e.get("id", ""))

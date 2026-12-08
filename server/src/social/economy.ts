@@ -17,7 +17,7 @@
 const COIN = "after_coins";
 const DAILY_CLAIM = 10;
 const MATCH_COINS_PER_DAY = 150;           // D-124: cap on coins from matches per day
-const COIN_TYPES = ["outfit", "hair", "accessory", "weapon_skin", "emote", "frame", "pass"];
+const COIN_TYPES = ["outfit", "hair", "accessory", "weapon_skin", "emote", "frame", "pass"];   // "pass" = ledger reason too (PRG-005)
 const CATALOG_FIELDS = ["id", "type", "name", "price"];    // ECO-006: the ONLY fields an item may have (no stats)
 
 // Fictional, cosmetic-only items (D-16). Prices are placeholders until playtest data (gate G4).

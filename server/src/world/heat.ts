@@ -98,7 +98,8 @@ function rpcHeatEvent(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     stars = v.heat;
   });
   if (fresh) {
-    heatLog(nk, worldId, "player_heat", "private", [user], { crime: crime, points: points, stars: stars });   // AC9
+    heatLog(nk, worldId, "player_heat", "private", [user], { crime: crime, points: points, stars: stars,
+      district: /^[a-z0-9_]{1,30}$/.test(String(req.district || "")) ? String(req.district) : "" });   // DR-058 dispatch   // AC9
     socUpdate(nk, [{ collection: WORLD_STATE, userId: SYSTEM_USER, key: worldId + "_wanted", edit: function (v) {
       v.players = v.players || {};
       if (stars >= 3) { v.players[user] = { at: now }; } else { delete v.players[user]; }
@@ -264,11 +265,10 @@ function rpcBountyPlace(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const ch = wldChar(nk, target, worldId);
   const myCrew = socMyCrew(nk, me);
   const theirCrew = socMyCrew(nk, target);
-  const joined = Number(socRead(nk, target, "profile").joinedAt || 0);
   // One answer for every "no", so nobody learns about blocks, crews or protection.
   const refuse = function () { return socError("You can't place a bounty on this player.", 7); };
   if (!ch || heatNow(nk, w, ch, now).stars < 3 || isBlocked(nk, me, target) || socSameDevice(nk, me, target) ||
-      (myCrew && theirCrew && myCrew.id === theirCrew.id) || now - joined < 7 * SOC_DAY_MS || Number(ch.safe_until || 0) > now) {
+      (myCrew && theirCrew && myCrew.id === theirCrew.id) || socProtected(nk, target) || Number(ch.safe_until || 0) > now) {   // DR-035 protection
     throw refuse();
   }
   socRateLimit(nk, me, "bounty_place", 3, SOC_DAY_MS, "You've placed a lot of bounties today.");   // AC6

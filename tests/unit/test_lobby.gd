@@ -52,3 +52,56 @@ func test_backdrop_shows_my_look() -> void:
 	await get_tree().process_frame
 	assert_eq(lobby.backdrop.person.skin, AvatarRecipe.SKIN[AvatarRecipe.presets()[4].skin])
 	_done(lobby)
+
+
+class FakePartyApi:
+	extends RefCounted
+	var party: Variant = null
+	func party_get() -> Dictionary:
+		return {"ok": true, "data": {"party": party, "invites": []}}
+
+
+func test_party_members_stand_beside_me() -> void:
+	var lobby := await _lobby()
+	var fake := FakePartyApi.new()
+	var look := AvatarRecipe.presets()[2].to_code()
+	fake.party = {"id": "p1", "leader": "u1", "members": [
+		{"user_id": "u1", "username": "me_here", "avatar_id": "", "ready": true},
+		{"user_id": "u2", "username": "nova", "avatar_id": look, "ready": true},
+		{"user_id": "u3", "username": "rook", "avatar_id": "", "ready": false}]}
+	lobby.api = fake
+	lobby._username = "me_here"
+	await lobby.refresh_party()
+	var party: PartyLineup = lobby.backdrop.party
+	assert_eq(party.shown.size(), 2, "the other two members, not me (AC1)")
+	assert_eq(party.shown[0].username, "nova")
+	var tag := party.find_child("Tag", true, false) as Label3D
+	assert_true(tag.text.contains("nova") and tag.text.contains("✓"), "name and ready tick")
+	var nova := party.get_node("Member0").get_child(0) as StandInHuman
+	assert_eq(nova.skin, AvatarRecipe.SKIN[AvatarRecipe.presets()[2].skin], "their own look")
+	fake.party = null
+	await lobby.refresh_party()
+	assert_eq(party.shown.size(), 0, "leaving the party clears them")
+	lobby._username = ""
+	_done(lobby)
+
+
+func test_lineup_caps_and_skips_redraws() -> void:
+	var l := PartyLineup.new()
+	add_child(l)
+	var many := []
+	for i in 6:
+		many.append({"user_id": "u%d" % i, "username": "p%d" % i, "avatar_id": "", "ready": false})
+	l.show_members(many, "u0")
+	assert_eq(l.shown.size(), PartyLineup.MAX_SHOWN)
+	var first := l.get_child(0)
+	l.show_members(many, "u0")
+	assert_true(l.get_child(0) == first, "same party → nothing rebuilt")
+	l.free()
+
+
+func test_ranked_is_a_mode_and_waits_longer() -> void:
+	var ids: Array = load("res://game/scenes/boot/boot.gd").MODES.map(func(m: Array) -> String: return m[0])
+	assert_true(ids.has("ranked"), "Ranked in the mode list (MM-011)")
+	var dc := load("res://game/core/dev_connect.gd")
+	assert_true(dc.RANKED_MAX_S > dc.QUEUE_MAX_S, "ranked has no bots, so the app waits longer before giving up")

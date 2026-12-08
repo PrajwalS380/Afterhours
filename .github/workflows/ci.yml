@@ -66,6 +66,14 @@ jobs:
           godot --headless --path . --import 2>&1 | tee import.log
           tools/ci/check_log.sh import.log
 
+      - name: Textures are VRAM-compressed with mipmaps (GFX-006)
+        run: |
+          python3 tools/ci/check_imports.py --self-test
+          python3 tools/ci/check_imports.py
+
+      - name: Every 3D model gets LODs on import (GFX-005)
+        run: python3 tools/ci/check_lods.py
+
       - name: Every on-screen string is registered for translation (UX-007)
         run: python3 tools/i18n/extract.py --check
 
@@ -126,6 +134,87 @@ jobs:
           if [ "$secured" -lt 1 ]; then echo "::error::no clue was secured in either match"; exit 1; fi
           if [ "$stolen" -lt 1 ]; then echo "::error::no clue changed hands in either match"; exit 1; fi
 
+      - name: Night contracts — three contract types played by a bot (DR-051)
+        run: |
+          for kind in delivery recover escort; do
+            godot --headless --fixed-fps 30 --path . res://tests/integration/contract_sim.tscn -- --kind $kind --seed 7 --need-ok 2>&1 | tee contractsim-$kind.log
+            tools/ci/check_log.sh contractsim-$kind.log
+            grep -q "CONTRACT SIM PASS" contractsim-$kind.log
+          done
+
+      - name: The Last Run — a bot opens a cache, the courier van loops and runs, the siren ends it (DR-051, D-1086)
+        run: |
+          godot --headless --fixed-fps 30 --path . res://tests/integration/last_run_sim.tscn -- --seed 11 2>&1 | tee lastrun.log
+          tools/ci/check_log.sh lastrun.log
+          grep -q "LAST RUN SIM PASS" lastrun.log
+
+      - name: Job (heist) — two full all-bot match simulations (DR-016)
+        run: |
+          # Loud runs of seeds 11 and 7: across them at least one success and at least one bag taken by the rival crew.
+          for seed in 11 7; do
+            godot --headless --fixed-fps 30 --path . res://tests/integration/job_sim.tscn -- --seed $seed --approach loud 2>&1 | tee jobsim-$seed.log
+            tools/ci/check_log.sh jobsim-$seed.log
+            grep -q "JOB SIM PASS" jobsim-$seed.log
+          done
+          wins=$(cat jobsim-11.log jobsim-7.log | grep -c "JOB SIM RESULT success=true" || true)
+          taken=$(cat jobsim-11.log jobsim-7.log | sed -n 's/.*rival_takes=\([0-9]*\).*/\1/p' | awk '{s+=$1} END {print s+0}')
+          echo "Successful jobs: $wins, bags taken by rivals: $taken"
+          if [ "$wins" -lt 1 ]; then echo "::error::no job succeeded in either match"; exit 1; fi
+          if [ "$taken" -lt 1 ]; then echo "::error::the rival crew never took a bag in either match"; exit 1; fi
+
+      - name: The heist — bot crews on generated targets, loud, quiet and smart (DR-055, D-1089)
+        run: |
+          # Loud: forcing doors and the vault must still get a bag to the car. Quiet and smart: on seed 4 the crew
+          # follows the city checker's own route (guards' and cameras' timing) and must finish without an alarm.
+          # With --hack (DR-057, D-1104) the bots hack the locked doors at a human pace and must open at least one.
+          for run in "3 loud loud" "4 quiet quiet" "4 smart smart" "3 loud loud --hack"; do
+            set -- $run
+            godot --headless --fixed-fps 30 --path . res://tests/integration/heist_sim.tscn -- --seed $1 --plan $2 --expect $3 ${4:-} 2>&1 | tee heist-$1-$2${4:-}.log
+            tools/ci/check_log.sh heist-$1-$2${4:-}.log
+            grep -q "HEIST SIM PASS" heist-$1-$2${4:-}.log
+          done
+
+      - name: Siege of the Fort — 60 bots, a defending side and 4 attacking crews (DR-021, D-1107)
+        run: |
+          # Short phase clocks. Each run must end by itself with a wall blown open; across seeds 11 and 7 the attack
+          # must reach the clock tower at least once.
+          for seed in 11 7; do
+            godot --headless --fixed-fps 30 --path . res://tests/integration/siege_sim.tscn -- --seed $seed --short --every 120 2>&1 | tee siege-$seed.log
+            tools/ci/check_log.sh siege-$seed.log
+            grep -q "SIEGE SIM PASS" siege-$seed.log
+          done
+          if ! cat siege-11.log siege-7.log | grep -q "SIEGE SIM RESULT.*phase=tower"; then echo "::error::no siege reached the tower"; exit 1; fi
+
+      - name: Siege load test — 60 bots, the server tick measured with snapshots (DR-052 AC6, D-1112)
+        # 33 ms is the target on the game server; shared CI runners get headroom, so this catches big slow-downs.
+        run: |
+          godot --headless --fixed-fps 30 --path . res://tests/integration/siege_sim.tscn -- --seed 11 --load --size 60 --seconds 30 --budget-ms 45 --every 600 2>&1 | tee siege-load.log
+          tools/ci/check_log.sh siege-load.log
+          grep -q "SIEGE LOAD PASS" siege-load.log
+
+      - name: Fight club — 16 bot fighters complete a bracket (DR-019, D-1115)
+        run: |
+          godot --headless --fixed-fps 30 --path . res://tests/integration/fight_club_sim.tscn -- --seed 11 --size 16 2>&1 | tee fight-club.log
+          tools/ci/check_log.sh fight-club.log
+          grep -q "FIGHT CLUB SIM PASS" fight-club.log
+
+      - name: Business raid — bot police raid a fortified garage, a bot rival crew attacks it (DR-070, D-1126)
+        run: |
+          for kind in police rival; do
+            godot --headless --fixed-fps 30 --path . res://tests/integration/raid_sim.tscn -- --seed 3 --kind $kind --business garage --fortify all 2>&1 | tee raid-$kind.log
+            tools/ci/check_log.sh raid-$kind.log
+            grep -q "^RAID fortified $kind on a garage: \(held\|lost\)" raid-$kind.log
+          done
+
+      - name: Police call — bot officers answer a robbery, taser, cuff and book the suspect (DR-058, D-1094)
+        run: |
+          for run in "11" "7 --armed"; do
+            set -- $run
+            godot --headless --fixed-fps 30 --path . res://tests/integration/police_sim.tscn -- --seed $run 2>&1 | tee police-$1.log
+            tools/ci/check_log.sh police-$1.log
+            grep -q "POLICE SIM PASS" police-$1.log
+          done
+
       - name: G1 look test + art corner run through all three tiers (quick, headless)
         run: |
           timeout 300 godot --headless --path . res://game/scenes/look_test/look_test.tscn -- --quick 2>&1 | tee looktest.log
@@ -141,8 +230,40 @@ jobs:
       - name: Online Clue Hunt over real UDP (server + 2 bot phones + the online screen, 40 s; SYS-M4 AC6)
         run: tools/ci/net_match_smoke.sh 40 --mode clue_hunt
 
-      - name: Online LAST CALL on a bad mobile network (150 ms round trip, ±10 ms jitter, 2 % loss)
-        run: tools/ci/net_match_smoke.sh 40 --net-latency 75 --net-jitter 10 --net-loss 0.02
+      - name: Online Glass Towers job over real UDP (server + 2 bot phones + 2 crew bots, 90 s; DR-016, D-1052)
+        run: tools/ci/job_net_smoke.sh 90
+
+      - name: Online night contract over real UDP (server + 1 bot phone, pooled rivals; DR-051, D-1085)
+        run: tools/ci/contract_net_smoke.sh 80 delivery
+
+      - name: Online Last Run over real UDP (server + 1 bot phone, the courier van streamed; DR-051, D-1087)
+        run: tools/ci/last_run_net_smoke.sh 90 60
+
+      - name: Online heist over real UDP (server + 2 bot phones + a crew bot, loud plan, pooled police; DR-055, D-1091)
+        run: tools/ci/heist_net_smoke.sh 120
+
+      - name: Online Siege of the Fort over real UDP (server + 2 bot phones in a crew, bot crews and defenders, interest management; DR-021, D-1110)
+        run: tools/ci/siege_net_smoke.sh 90
+
+      - name: Online smoke test — a fight night on the game server, two phones in a bracket of 8 (DR-019, D-1116)
+        run: tools/ci/fight_net_smoke.sh 150
+
+      - name: Online police call over real UDP (server + 2 bot officers' phones; taser, cuffs, booking; DR-058, D-1099)
+        run: tools/ci/police_net_smoke.sh 90
+
+      - name: Night Market hub over real UDP (hub server + 2 phones; emotes, lines, personal space; HUB-003, 20 s)
+        run: tools/ci/hub_smoke.sh 20
+
+      - name: Online LAST CALL on a bad mobile network (150 ms round trip, ±10 ms jitter, 2 % loss) with live tuning (LC-014)
+        run: AH_TUNING_FILE=docs/ops/tuning-example.json tools/ci/net_match_smoke.sh 40 --net-latency 75 --net-jitter 10 --net-loss 0.02
+
+      - name: Draw-call budget per quality tier on the Harbour (GFX-005 AC3; software Vulkan, ~1 min)
+        run: |
+          sudo apt-get install -y -qq xvfb mesa-vulkan-drivers > /dev/null
+          export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
+          timeout 600 xvfb-run -a godot --path . --resolution 320x180 res://tests/tools/draw_call_check.tscn 2>&1 | tee drawcalls.log
+          grep "^DRAW CALLS .* worst" drawcalls.log
+          grep -q "DRAW CALL CHECK PASS" drawcalls.log
 
       - name: Export debug APK
         run: |

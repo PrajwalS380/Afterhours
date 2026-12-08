@@ -41,6 +41,10 @@ func _ready() -> void:
 	_banner.visible = false
 	col.add_child(_banner)
 	col.move_child(_banner, 1)   # just under the top bar
+	var unsafe := UiKit.button("I feel unsafe", 18, func() -> void: open_unsafe())
+	unsafe.add_theme_color_override("font_color", UiKit.BAD)
+	col.add_child(unsafe)
+	col.move_child(unsafe, 2)    # always visible under the top bar (B-36)
 	_message = UiKit.label("", 17, UiKit.MUTED)
 	col.add_child(_message)
 	var row := HBoxContainer.new()
@@ -150,6 +154,21 @@ func _bubble(m: Dictionary) -> Control:
 		spacer2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(spacer2)
 	return row
+
+
+## B-36: two taps — this one opens the confirm. When it's done the chat closes (they're blocked now).
+func open_unsafe() -> UnsafePanel:
+	var u := UnsafePanel.new()
+	u.api = api
+	u.with_id = other_id
+	u.with_name = other_name
+	u.context = "chat"
+	add_child(u)
+	u.closed.connect(func() -> void:
+		u.queue_free()
+		if u.finished:
+			closed.emit())
+	return u
 
 
 func open_report() -> ReportDialog:

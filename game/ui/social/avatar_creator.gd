@@ -56,10 +56,14 @@ func _ready() -> void:
 	_row(right, "Top", "top", AvatarRecipe.TOP_COLORS, [])
 	_row(right, "Trousers", "bottom", AvatarRecipe.BOTTOM_COLORS, [])
 	_row(right, "Build", "build", [], AvatarRecipe.BUILDS)
+	_row(right, "Mask (what people see until you connect)", "mask", [], AvatarRecipe.MASKS)   # AVA-013
 	_message = UiKit.label("Looks only — your hitbox and abilities are the same for everyone.", 17, UiKit.MUTED)
 	right.add_child(_message)
 	right.add_child(UiKit.button("Save look", 24, save))
 	_refresh()
+
+
+var preview_masked := false          ## AVA-013: the preview shows the mask (after picking one)
 
 
 func _build_preview() -> Control:
@@ -108,6 +112,7 @@ func _swatch(c: Color, text: String) -> Button:
 
 func set_part(part: String, index: int) -> void:
 	recipe.set(part, index)
+	preview_masked = part == "mask"   # picking a mask shows it on; anything else shows the face
 	_refresh()
 
 
@@ -128,7 +133,7 @@ func _refresh() -> void:
 		var buttons: Array = _rows[part]
 		for i in buttons.size():
 			(buttons[i] as Button).set_pressed_no_signal(i == current)
-	_preview.show_recipe(recipe)
+	_preview.show_recipe(recipe, preview_masked)
 	_person = _preview.person
 
 

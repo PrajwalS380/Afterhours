@@ -1,0 +1,295 @@
+class_name HubDistrict
+extends RefCounted
+## The Night Market district, the social hub between matches (HUB-003, D-1069). A wide market lane after midnight:
+## food stalls along both sides (four still open and lit: chai, momos, kulfi, sugarcane juice), hanging bulb
+## strands, a round plaza with a lit fountain and an AFTERHOURS neon arch at each end, benches to sit on, shop
+## houses behind the stalls. Built in code (a phone can change it). Boxes that share a material are merged into
+## one mesh (few draw calls on phones) and the district stays under 8 real lights.
+## The game server uses only the walkable area (HALF, FOUNTAIN_R) to check where people are.
+
+const HALF := Vector2(11.0, 24.0)        ## walkable lane: x ±11, z ±24
+const FOUNTAIN_R := 2.6                  ## nobody stands in the fountain (the server checks this too)
+const STALL_X := 12.6
+const STALLS := 9                        ## per side
+const OPEN := {"chai": [1.0, 3], "momos": [-1.0, 1], "kulfi": [1.0, 6], "sugarcane": [-1.0, 7]}   ## side, slot
+const SIGNS := {"chai": "CHAI", "momos": "MOMOS", "kulfi": "KULFI", "sugarcane": "GANNA JUICE"}
+
+
+## Keeps a point inside the lane and outside the fountain.
+static func clamp_walkable(p: Vector3) -> Vector3:
+	var out := Vector3(clampf(p.x, -HALF.x, HALF.x), clampf(p.y, -0.5, 3.0), clampf(p.z, -HALF.y, HALF.y))
+	var flat := Vector2(out.x, out.z)
+	if flat.length() < FOUNTAIN_R:
+		flat = (flat.normalized() if flat.length() > 0.01 else Vector2(0, 1)) * FOUNTAIN_R
+		out = Vector3(flat.x, out.y, flat.y)
+	return out
+
+
+static func slot_z(i: int) -> float:
+	return -HALF.y + 3.0 + i * ((HALF.y * 2.0 - 6.0) / (STALLS - 1))
+
+
+static func build(root: Node3D) -> void:
+	var real := DisplayServer.get_name() != "headless"
+	var we := WorldEnvironment.new()
+	we.environment = NightKit.environment("humid haze", Graphics.profile()) if real else Environment.new()
+	root.add_child(we)
+	var moon := DirectionalLight3D.new()
+	moon.light_color = Color(0.62, 0.7, 0.95)
+	moon.light_energy = 0.3
+	moon.rotation_degrees = Vector3(-40, 150, 0)
+	moon.shadow_enabled = false
+	root.add_child(moon)
+	var b := _Batch.new(root)
+	var road: Material = NightKit.wet_road(0.5) if real else StandardMaterial3D.new()
+	var stone := NightKit.paint(Color(0.3, 0.29, 0.28), 0.8)
+	var wood := NightKit.paint(Color(0.33, 0.21, 0.12), 0.75)
+	var steel := NightKit.paint(Color(0.3, 0.31, 0.33), 0.45, 0.6)
+	var crate := NightKit.paint(Color(0.45, 0.33, 0.18), 0.85)
+	var tarps := [NightKit.paint(Color(0.55, 0.12, 0.1), 0.9), NightKit.paint(Color(0.1, 0.3, 0.45), 0.9),
+		NightKit.paint(Color(0.6, 0.45, 0.08), 0.9), NightKit.paint(Color(0.15, 0.38, 0.2), 0.9)]
+	# Ground: the lane (in 4 pieces so each is lit by the lamps near it) and a stone plaza ring.
+	for i in 4:
+		var z0 := -HALF.y - 4.0 + i * (HALF.y * 2.0 + 8.0) / 4.0
+		b.box(road, Vector3(0, -0.2, z0 + (HALF.y * 2.0 + 8.0) / 8.0), Vector3(HALF.x * 2.0 + 16.0, 0.4, (HALF.y * 2.0 + 8.0) / 4.0))
+	_ring(root, 6.5, 0.02, stone)
+	# Edges: invisible walls keep people in the lane (the stalls and arches make it look closed).
+	_walls(root)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6031
+	for side in [-1.0, 1.0]:
+		for i in STALLS:
+			var z := slot_z(i)
+			var x: float = side * STALL_X
+			b.box(wood, Vector3(x, 0.5, z), Vector3(2.4, 1.0, 3.4))                                    # counter
+			for px in [-1.0, 1.0]:
+				for pz in [-1.0, 1.0]:
+					b.box(steel, Vector3(x + px * 1.15, 1.2, z + pz * 1.6), Vector3(0.08, 2.4, 0.08), false)
+			b.box(tarps[(i + int(side > 0)) % tarps.size()], Vector3(x - side * 0.25, 2.45, z), Vector3(3.0, 0.04, 3.8),
+				false, Vector3(0, 0, side * 0.14))
+			for c in rng.randi_range(1, 3):
+				b.box(crate, Vector3(x + rng.randf_range(-0.6, 0.6), 1.15, z + rng.randf_range(-1.2, 1.2)), Vector3(0.5, 0.3, 0.4), false)
+		# Shop houses behind the stalls: three long blocks per side with lit windows (one brick material each).
+		var brick_a: Material = NightKit.brick(Color("5a3328"), 0.45) if real else StandardMaterial3D.new()
+		var brick_b: Material = NightKit.brick(Color("4a4f5a"), 0.35) if real else StandardMaterial3D.new()
+		for k in 4:
+			var bz := -HALF.y + 6.0 + k * 12.0
+			b.box(brick_a if k % 2 == 0 else brick_b, Vector3(side * (STALL_X + 5.5), 6.5, bz), Vector3(7.0, 13.0 + (k % 3) * 2.0, 11.6), false)
+	# The open stalls: a warm glow, a sign, and a bench for two in front.
+	for id in OPEN:
+		var side: float = OPEN[id][0]
+		var z := slot_z(int(OPEN[id][1]))
+		var x := side * STALL_X
+		var warm := Color(1.0, 0.55, 0.22) if id != "kulfi" else Color(0.6, 0.85, 1.0)
+		b.box(NightKit.glow_mat(warm, 2.4), Vector3(x - side * 0.6, 1.2, z), Vector3(0.3, 0.3, 0.3), false)
+		var sign := Label3D.new()
+		sign.name = "Sign_" + id
+		sign.text = SIGNS[id]
+		sign.font_size = 96
+		sign.pixel_size = 0.009
+		sign.modulate = warm.lightened(0.35)
+		sign.outline_size = 0
+		sign.position = Vector3(x - side * 1.45, 2.75, z)
+		sign.rotation.y = -side * PI / 2
+		root.add_child(sign)
+		_bench(root, b, wood, Vector3(x - side * 2.6, 0, z), side)
+	# Benches around the plaza, facing the fountain.
+	for k in 6:
+		var a := k * TAU / 6.0 + PI / 6.0
+		var at := Vector3(sin(a), 0, cos(a)) * 5.2
+		_bench_round(root, b, wood, at, a)
+	# The fountain: a stone basin with lit water and a pillar.
+	_fountain(root, b, stone)
+	# Arches at both ends with the neon name.
+	for end in [-1.0, 1.0]:
+		var z: float = end * (HALF.y + 1.2)
+		b.box(steel, Vector3(-HALF.x - 0.4, 3.0, z), Vector3(0.5, 6.0, 0.5))
+		b.box(steel, Vector3(HALF.x + 0.4, 3.0, z), Vector3(0.5, 6.0, 0.5))
+		b.box(NightKit.paint(Color(0.08, 0.08, 0.1), 0.6), Vector3(0, 6.1, z), Vector3(HALF.x * 2.0 + 1.4, 1.1, 0.35), false)
+		var neon := Label3D.new()
+		neon.name = "Arch%d" % int(end)
+		neon.text = "AFTERHOURS · NIGHT MARKET"
+		neon.font_size = 160
+		neon.pixel_size = 0.012
+		neon.modulate = Color(1.0, 0.24, 0.5) * 1.6
+		neon.outline_modulate = Color(1.0, 0.24, 0.5, 0.35)
+		neon.outline_size = 18
+		neon.position = Vector3(0, 6.1, z - end * 0.2)
+		neon.rotation.y = PI if end > 0 else 0.0   # readable from inside the lane
+		root.add_child(neon)
+	b.finish()
+	# Bulbs: every strand across the lane in ONE MultiMesh (one draw call).
+	var strands := []
+	for i in 12:
+		var z0 := -HALF.y + 1.0 + i * 4.0
+		strands.append([Vector3(-HALF.x - 1.0, 3.1, z0), Vector3(HALF.x + 1.0, 3.1, z0 + 2.0)])
+	_bulbs(root, strands, 13, 0.4, Color(1.0, 0.8, 0.5))
+	# 7 real lights: 4 along the lane, the fountain, two open stalls (the other stalls glow only).
+	for z in [-17.0, -6.0, 6.0, 17.0]:       # ±6 also light the plaza
+		_light(root, Vector3(0, 2.9, z), Color(1.0, 0.74, 0.45), 3.2, 12.0)
+	_light(root, Vector3(0, 1.6, 0), Color(0.35, 0.8, 1.0), 2.0, 8.0)
+	for id in ["chai", "kulfi"]:
+		var side: float = OPEN[id][0]
+		_light(root, Vector3(side * (STALL_X - 1.6), 2.1, slot_z(int(OPEN[id][1]))), Color(1.0, 0.62, 0.3) if id == "chai" else Color(0.6, 0.85, 1.0), 2.2, 6.5)
+
+
+static func _walls(root: Node3D) -> void:
+	for spec in [[Vector3(0.4, 3.0, HALF.y * 2.0 + 4.0), Vector3(-HALF.x - 0.6, 1.5, 0)], [Vector3(0.4, 3.0, HALF.y * 2.0 + 4.0), Vector3(HALF.x + 0.6, 1.5, 0)],
+			[Vector3(HALF.x * 2.0 + 2.0, 3.0, 0.4), Vector3(0, 1.5, -HALF.y - 0.6)], [Vector3(HALF.x * 2.0 + 2.0, 3.0, 0.4), Vector3(0, 1.5, HALF.y + 0.6)]]:
+		var body := StaticBody3D.new()
+		body.position = spec[1]
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = spec[0]
+		cs.shape = box
+		body.add_child(cs)
+		root.add_child(body)
+
+
+static func _ring(root: Node3D, r: float, h: float, mat: Material) -> void:
+	var disc := CylinderMesh.new()
+	disc.top_radius = r
+	disc.bottom_radius = r
+	disc.height = h
+	disc.radial_segments = 40
+	NightKit.mesh(root, disc, mat, Vector3(0, h * 0.5, 0))
+
+
+static func _fountain(root: Node3D, b: _Batch, stone: Material) -> void:
+	var basin := CylinderMesh.new()
+	basin.top_radius = FOUNTAIN_R - 0.2
+	basin.bottom_radius = FOUNTAIN_R
+	basin.height = 0.55
+	basin.radial_segments = 32
+	NightKit.mesh(root, basin, stone, Vector3(0, 0.27, 0))
+	var water := CylinderMesh.new()
+	water.top_radius = FOUNTAIN_R - 0.35
+	water.bottom_radius = FOUNTAIN_R - 0.35
+	water.height = 0.04
+	water.radial_segments = 32
+	var wm := StandardMaterial3D.new()
+	wm.albedo_color = Color(0.05, 0.25, 0.35)
+	wm.emission_enabled = true
+	wm.emission = Color(0.15, 0.6, 0.85)
+	wm.emission_energy_multiplier = 0.8
+	wm.roughness = 0.05
+	wm.metallic = 0.3
+	NightKit.mesh(root, water, wm, Vector3(0, 0.5, 0))
+	var pillar := CylinderMesh.new()
+	pillar.top_radius = 0.22
+	pillar.bottom_radius = 0.35
+	pillar.height = 2.2
+	NightKit.mesh(root, pillar, stone, Vector3(0, 1.1, 0))
+	var top := SphereMesh.new()
+	top.radius = 0.32
+	top.height = 0.5
+	NightKit.mesh(root, top, NightKit.glow_mat(Color(0.4, 0.85, 1.0), 2.0), Vector3(0, 2.35, 0))
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = FOUNTAIN_R
+	cyl.height = 1.0
+	cs.shape = cyl
+	cs.position = Vector3(0, 0.5, 0)
+	body.add_child(cs)
+	root.add_child(body)
+
+
+## A bench for two facing across the lane, with two seats.
+static func _bench(root: Node3D, b: _Batch, wood: Material, at: Vector3, side: float) -> void:
+	b.box(wood, at + Vector3(0, 0.42, 0), Vector3(0.5, 0.08, 2.0))
+	b.box(wood, at + Vector3(side * 0.25, 0.75, 0), Vector3(0.06, 0.5, 2.0))
+	for k in [-0.6, 0.6]:
+		_seat(root, at + Vector3(-side * 0.2, 0, k), -side * PI / 2)
+
+
+## A plaza bench facing the fountain.
+static func _bench_round(root: Node3D, b: _Batch, wood: Material, at: Vector3, angle: float) -> void:
+	var rot := Vector3(0, rad_to_deg(angle), 0)
+	var out := Vector3(sin(angle), 0, cos(angle))
+	var along := Vector3(cos(angle), 0, -sin(angle))
+	b.box(wood, at + Vector3(0, 0.42, 0), Vector3(2.0, 0.08, 0.5), true, rot)
+	b.box(wood, at + out * 0.25 + Vector3(0, 0.75, 0), Vector3(2.0, 0.5, 0.06), true, rot)
+	for k in [-0.6, 0.6]:
+		_seat(root, at - out * 0.2 + along * k, angle)
+
+
+static func _seat(root: Node3D, pos: Vector3, yaw: float) -> void:
+	var seat := Node3D.new()
+	seat.add_to_group(PlayerBody.SEAT_GROUP)
+	root.add_child(seat)
+	seat.position = pos
+	seat.rotation.y = yaw          # a seated person faces the seat's −Z
+
+
+static func _light(root: Node3D, pos: Vector3, color: Color, energy: float, reach: float) -> void:
+	var l := OmniLight3D.new()
+	l.position = pos
+	l.light_color = color
+	l.light_energy = energy
+	l.omni_range = reach
+	l.omni_attenuation = 1.4
+	l.shadow_enabled = false
+	root.add_child(l)
+
+
+static func _bulbs(root: Node3D, strands: Array, per: int, sag: float, color: Color) -> void:
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.05
+	bulb.height = 0.1
+	bulb.radial_segments = 8
+	bulb.rings = 4
+	bulb.material = NightKit.glow_mat(color, 5.0)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = bulb
+	mm.instance_count = strands.size() * per
+	var n := 0
+	for s in strands:
+		for i in per:
+			var t := (i + 0.5) / per
+			mm.set_instance_transform(n, Transform3D(Basis(), (s[0] as Vector3).lerp(s[1], t) - Vector3(0, sin(t * PI) * sag, 0)))
+			n += 1
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Bulbs"
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mmi)
+
+
+## Boxes merged into one mesh per material, plus collision for the solid ones.
+class _Batch:
+	var root: Node3D
+	var tools := {}                      ## material → SurfaceTool
+	var body: StaticBody3D
+
+	func _init(r: Node3D) -> void:
+		root = r
+		body = StaticBody3D.new()
+		body.name = "DistrictCollision"
+		root.add_child(body)
+
+	func box(mat: Material, pos: Vector3, size: Vector3, solid := true, rot_deg := Vector3.ZERO) -> void:
+		var xform := Transform3D(Basis.from_euler(rot_deg * (PI / 180.0)), pos)
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		if not tools.has(mat):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			tools[mat] = st
+		(tools[mat] as SurfaceTool).append_from(mesh, 0, xform)
+		if solid:
+			var cs := CollisionShape3D.new()
+			var shape := BoxShape3D.new()
+			shape.size = size
+			cs.shape = shape
+			cs.transform = xform
+			body.add_child(cs)
+
+	func finish() -> void:
+		for mat in tools:
+			var st: SurfaceTool = tools[mat]
+			var mi := MeshInstance3D.new()
+			mi.mesh = st.commit()
+			mi.material_override = mat
+			root.add_child(mi)

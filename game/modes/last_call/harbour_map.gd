@@ -110,7 +110,13 @@ func _bake() -> void:
 
 func _ground_and_bounds() -> void:
 	var land_depth := WATER_Z + HALF
-	_batch.box("ground", Vector3(0, -0.5, (WATER_Z - HALF) * 0.5), Vector3(HALF * 2, 1, land_depth), "floor")
+	# In 50 m tiles: each piece of ground gets its own nearby lamps (see GreyboxBatch.split_chunks).
+	var tiles_z := ceili(land_depth / 50.0)
+	for ix in 12:
+		for iz in tiles_z:
+			var z0 := -HALF + iz * 50.0
+			var depth := minf(50.0, WATER_Z - z0)
+			_batch.box("ground", Vector3(-HALF + ix * 50.0 + 25.0, -0.5, z0 + depth * 0.5), Vector3(50, 1, depth), "floor")
 	_batch.box("ground", Vector3(0, -1.4, WATER_Z + 30), Vector3(HALF * 2, 0.2, 60), "water", Vector3.ZERO, false)
 	# Fences around the land; the shoreline is blocked except for the pier.
 	_batch.box("ground", Vector3(0, 3, -HALF - 0.5), Vector3(HALF * 2, 6, 1), "wall")
@@ -122,12 +128,109 @@ func _ground_and_bounds() -> void:
 
 func _roads() -> void:
 	for x in [-100.0, 100.0]:
-		_batch.box("ground", Vector3(x, 0.01, -15), Vector3(14, 0.02, 570), "road", Vector3.ZERO, false)
+		for i in 12:   # 570 m in 47.5 m pieces, from z = -300 to 270
+			_batch.box("ground", Vector3(x, 0.01, -300.0 + 47.5 * (i + 0.5)), Vector3(14, 0.02, 47.5), "road", Vector3.ZERO, false)
 	for z in [-100.0, 100.0]:
-		_batch.box("ground", Vector3(0, 0.01, z), Vector3(600, 0.02, 14), "road", Vector3.ZERO, false)
+		for i in 12:
+			_batch.box("ground", Vector3(-300.0 + 50.0 * (i + 0.5), 0.01, z), Vector3(50, 0.02, 14), "road", Vector3.ZERO, false)
+	if palette.realistic:
+		_street_lamps()
+		_skyline()
 	for x in [-100.0, 100.0]:
 		for z in [-100.0, 100.0]:
 			_lamp(Vector3(x + 9, 0, z + 9), Color("ffd27a"), sector_at(Vector3(x + 9, 0, z + 9)))
+
+
+## Sodium lamps down both sides of every road, staggered every 40 m (LC-002, D-1055): pole, arm, glowing head, halo
+## and lit rain, from NightKit like the intro's street. Screens only (palette.realistic); they go dark with their
+## sector in a power cut. Never on servers or in tests, so gameplay and navigation are unchanged.
+var street_lamps: Array = []                 ## NightKit lamp dictionaries, with "sector"
+
+
+func _street_lamps() -> void:
+	for road in [-100.0, 100.0]:
+		for i in 20:
+			var along := -285.0 + i * 30.0
+			var side := 1.0 if i % 2 == 0 else -1.0
+			if absf(absf(along) - 100.0) < 14.0 or along > WATER_Z - 6.0:
+				continue                         # leave the crossings to their big lamps; none in the sea
+			_street_lamp(Vector3(road + side * 8.2, 0, along), PI * 0.5 * -side)        # along a north–south road
+			_street_lamp(Vector3(along, 0, road + side * 8.2), PI * 0.5 + PI * 0.5 * side)   # along an east–west road
+
+
+## The rest of Kalapur behind the fences (screens only, no collision): towers and old blocks with lit windows on
+## three sides, cranes' red lights over the water. Seeded, so every match sees the same city.
+func _skyline() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3171
+	var towers := Node3D.new()
+	towers.name = "Skyline"
+	add_child(towers)
+	var mats := [NightKit.brick(Color("4a4f5a"), 0.42), NightKit.brick(Color("5a3328"), 0.3), NightKit.brick(Color("3f4652"), 0.5)]
+	for m: ShaderMaterial in mats:
+		m.set_shader_parameter("brick_size", Vector2(0.7, 0.35))
+		m.set_shader_parameter("lit_energy", 2.2)
+	var n := 0
+	for side in ["n", "w", "e"]:
+		for i in 22:
+			var t := -HALF - 40.0 + i * (HALF * 2.0 + 80.0) / 21.0
+			var depth := rng.randf_range(345.0, 470.0)
+			var pos: Vector3 = {"n": Vector3(t, 0, -depth), "w": Vector3(-depth, 0, t), "e": Vector3(depth, 0, t)}[side]
+			var size := Vector3(rng.randf_range(18, 34), rng.randf_range(16, 70), rng.randf_range(18, 30))
+			var box := BoxMesh.new()
+			box.size = size
+			var mi := NightKit.mesh(towers, box, mats[n % mats.size()], pos + Vector3(0, size.y * 0.5, 0))
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if size.y > 50.0:   # aircraft warning light on the tall ones
+				NightKit.mesh(towers, _beacon_mesh(), NightKit.glow_mat(Color(1.0, 0.1, 0.08), 8.0), pos + Vector3(0, size.y + 0.4, 0))
+			n += 1
+
+
+func _beacon_mesh() -> Mesh:
+	var b := SphereMesh.new()
+	b.radius = 0.5
+	b.height = 1.0
+	return b
+
+
+## A ladder against a wall: `out` points away from the wall, where the climber stands (CBT-001).
+func _ladder(at: Vector3, height: float, out: Vector3) -> void:
+	var l := Ladder.new()
+	l.height = height
+	add_child(l)
+	l.position = at
+	l.basis = Basis.looking_at(-out, Vector3.UP)   # +Z of the ladder = out
+	ladders.append(l)
+
+
+var ladders: Array[Ladder] = []
+
+
+const LAMP_DETAIL_M := 90.0   ## street lamp poles, arms and rain shafts are drawn up to this far (GFX-005)
+
+
+func _street_lamp(pos: Vector3, yaw: float) -> void:
+	var lamp := NightKit.street_lamp(self, pos, NightKit.SODIUM, 7.0, 1.0, 0.6)
+	(lamp.light as OmniLight3D).omni_range = 19.0            # a wide pool on the road and the pavement
+	(lamp.light as OmniLight3D).light_energy = 3.2
+	(lamp.light as OmniLight3D).omni_attenuation = 0.9      # a soft falloff: the pool reaches the kerb
+	(lamp.root as Node3D).rotation.y = yaw
+	# GFX-005: five drawables a lamp add up fast (≈70 lamps). No shadows from them; pole, arm and rain shaft only
+	# up close; the glowing head and halo out to the tier's far distance, so rows of lamps still read far away.
+	for g in (lamp.root as Node3D).get_children():
+		if g is GeometryInstance3D:
+			var gi := g as GeometryInstance3D
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if gi == lamp.halo or (gi is MeshInstance3D and (gi as MeshInstance3D).material_override == lamp.head):
+				gi.set_meta("far_fade", true)
+			else:
+				gi.visibility_range_end = LAMP_DETAIL_M
+				gi.visibility_range_end_margin = 10.0
+				gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	var sector := sector_at(pos)
+	lamp["sector"] = sector
+	street_lamps.append(lamp)
+	sector_lights[sector].append(lamp.light)
 
 
 func _lamp(pos: Vector3, color: Color, sector: String) -> void:
@@ -341,12 +444,16 @@ func _containers(c: Vector3) -> void:
 			_batch.box("containers", p, size, colors[k % 3])
 			if _rng.randf() < 0.25:
 				_batch.box("containers", p + Vector3(0, 2.6, 0), size, colors[(k + 1) % 3])
+				# A ladder up the long side of every stack (CBT-001): a 5.2 m lookout over the yard.
+				var face := Vector3(1.2, 0, 0) if turned else Vector3(0, 0, 1.2)
+				_ladder(p - Vector3(0, 1.3, 0) + face, 5.2, face.normalized())
 			if k % 4 == 0:
 				loot_points.append({"pos": p + Vector3(0, -1.3, 2.5), "tier": "low", "kind": "floor"})
 			k += 1
 	for leg in [Vector3(-6, 0, -4), Vector3(6, 0, -4), Vector3(-6, 0, 4), Vector3(6, 0, 4)]:   # crane
 		_batch.box("containers", c + Vector3(40, 9, -80) + leg, Vector3(0.8, 18, 0.8), "crane")
 	_batch.box("containers", c + Vector3(40, 18.5, -80), Vector3(30, 1.2, 10), "crane")
+	_ladder(c + Vector3(52, 0, -75), 19.1, Vector3(0, 0, 1))   # up to the crane deck: the yard's sniper perch
 	_lamp(c + Vector3(0, 0, 0), Color("ffd27a"), "containers")
 
 

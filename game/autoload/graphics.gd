@@ -9,11 +9,14 @@ enum Tier { LOW, MEDIUM, HIGH }
 ## What each tier does. Tuned for the reference phones in D-20 / D-29.
 const PROFILES := {
 	Tier.LOW: {"scale": 0.7, "msaa": Viewport.MSAA_DISABLED, "fps": 30, "shadows": false, "shadow_size": 1024,
-		"fog": true, "rain": 250, "light_fade": 40.0, "far_fade": 180.0, "lod_threshold": 4.0, "probes": false},
+		"fog": true, "rain": 250, "light_fade": 40.0, "far_fade": 180.0, "lod_threshold": 4.0, "probes": false, "draw_calls": 150,
+		"texture_bias": 1.0},
 	Tier.MEDIUM: {"scale": 0.85, "msaa": Viewport.MSAA_DISABLED, "fps": 60, "shadows": true, "shadow_size": 2048,
-		"fog": true, "rain": 700, "light_fade": 70.0, "far_fade": 260.0, "lod_threshold": 2.0, "probes": false},
+		"fog": true, "rain": 700, "light_fade": 70.0, "far_fade": 260.0, "lod_threshold": 2.0, "probes": false, "draw_calls": 350,
+		"texture_bias": 0.4},
 	Tier.HIGH: {"scale": 1.0, "msaa": Viewport.MSAA_2X, "fps": 60, "shadows": true, "shadow_size": 4096,
-		"fog": true, "rain": 1400, "light_fade": 110.0, "far_fade": 340.0, "lod_threshold": 1.0, "probes": true},
+		"fog": true, "rain": 1400, "light_fade": 110.0, "far_fade": 340.0, "lod_threshold": 1.0, "probes": true, "draw_calls": 450,
+		"texture_bias": 0.0},
 }
 const TIER_NAMES := {"low": Tier.LOW, "medium": Tier.MEDIUM, "high": Tier.HIGH}
 
@@ -41,9 +44,14 @@ var chosen: Tier = Tier.MEDIUM       ## the tier before any automatic step
 var _told_lowered := false
 
 
+var thermal: ThermalWatch          ## GFX-004: phone heat → one step down (Android 10+; elsewhere it does nothing)
+
+
 func _ready() -> void:
 	detected = detect()
 	refresh()
+	thermal = ThermalWatch.new()
+	add_child(thermal)
 	EventBus.sound_heard.connect(func(_p: Vector3, kind: String, _l: float) -> void:
 		if kind == "gunshot":
 			ladder.note_combat(_now()))
@@ -172,6 +180,9 @@ func refresh() -> void:
 	Engine.max_fps = fps_for(int(Settings.get_value("graphics", "fps_cap")), int(p.fps), menu_mode, battery_saver())
 	RenderingServer.directional_shadow_atlas_set_size(int(p.shadow_size), true)
 	get_viewport().mesh_lod_threshold = float(p.lod_threshold)
+	# GFX-006: texture detail. A positive bias samples smaller mipmaps: less memory bandwidth and heat on Low phones,
+	# slightly softer surfaces up close. Gameplay readability (outlines, HUD, enemies) doesn't depend on it.
+	vp.texture_mipmap_bias = float(p.texture_bias)
 	if is_inside_tree() and get_tree().current_scene:
 		apply(get_tree().current_scene)
 	tier_changed.emit(tier)

@@ -40,3 +40,9 @@ const MANTLE_MAX := 1.35       ## m, highest ledge you can climb
 const MANTLE_REACH := 0.75     ## m, how far ahead of your body the ledge may be
 const MANTLE_SPEED := 3.2      ## m/s along the climb path (a 1 m crate ≈ 0.5 s)
 const VAULT_DEPTH := 1.3       ## m past the near face where you land after vaulting a thin wall
+
+# Ladders (CBT-001): walk into one facing it to grab on; forward climbs, back goes down, JUMP lets go.
+const CLIMB_SPEED := 2.2       ## m/s up or down (a 5 m container stack ≈ 2.4 s)
+const LADDER_REACH := 0.45     ## m between your body and the ladder when you can grab it
+const LADDER_GAP := 0.12       ## m between the body capsule and the ladder while climbing
+const LADDER_PUSH := 2.5       ## m/s away from the ladder when you jump off
