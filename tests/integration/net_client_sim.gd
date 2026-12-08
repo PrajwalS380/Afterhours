@@ -13,8 +13,12 @@ var _name := "Bot"
 var _ticks := 0
 var _prone_ticks := 0
 
+var _t_start := 0                       ## when this phone started
+var _t_join := 0                        ## when its join arrived (a slow runner may spend a while loading first)
+
 
 func _ready() -> void:
+	_t_start = Time.get_ticks_msec()
 	var args := Cmdline.current()
 	_seconds = float(args.get("seconds", 40))
 	_name = str(args.get("name", "Bot"))
@@ -29,6 +33,7 @@ func _ready() -> void:
 
 
 func _on_joined() -> void:
+	_t_join = Time.get_ticks_msec()
 	_brain = BotBrain.new()
 	_brain.difficulty = 0.5
 	_brain.use_navigation = true
@@ -55,7 +60,10 @@ func _next_command() -> InputCommand:
 
 
 func _finish() -> void:
-	var expected := (_seconds - 12.0) * 30.0 * 0.6   # minus connect + lobby time, allow loss/jitter
+	# Snapshots can only arrive after my join: 60 % of 30 a second, less a few seconds' slack (as in siege_net_sim).
+	var in_match := (Time.get_ticks_msec() - _t_join) / 1000.0 if _t_join > 0 else 0.0
+	var expected := maxf(in_match - 4.0, 5.0) * 30.0 * 0.6
+	print("NET CLIENT %s: joined after %.1f s, %.1f s in the match" % [_name, (_t_join - _t_start) / 1000.0 if _t_join > 0 else -1.0, in_match])
 	var ok: bool = _client.joined_ok and _client.snapshots_received > expected and _client.average_correction() < 1.0
 	print("NET CLIENT %s: seat %d, %d snapshots, %d corrections (avg %.2f m), %d confirmed hits, at %s" % [
 		_name, _client.seat, _client.snapshots_received, _client.corrections, _client.average_correction(), _hits,
