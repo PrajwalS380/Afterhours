@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 142 · 🟡 37 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 147 · 🟡 32 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -17,7 +17,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | OPS-004 | Dedicated server build | P0 | 0 | ✅ | #2 |
 | OPS-005 | Nakama + Postgres stack | P0 | 0 | ✅ | #3 |
 | OPS-006 | Oracle free VM provisioning | P0 | 0 | 🟡 | Built: setup script + phone guide (#4). Missing: the live VM, which waits for playtests (D-31). |
-| OPS-007 | Deploy workflow | P0 | 0 | 🟡 | #5: deploy, verify, auto-rollback and manual rollback built. Not built: AC3, a deploy still restarts game servers without waiting for running matches to end (drain). |
+| OPS-007 | Deploy workflow | P0 | 0 | ✅ | #5: deploy, verify, auto-rollback, manual rollback; drain: deploys stop new matches (`server_drain`) and wait up to 25 min for running ones to end, then always resume (self-expires after 40 min). |
 | OPS-008 | Match allocator | P0 | 1 | ✅ | #18 |
 | OPS-009 | BackendService abstraction | P1 | 1 | ✅ | `game/autoload/backend_service.gd` |
 | OPS-010 | Error tracking | P1 | 1 | ✅ | #17 (off until a DSN is set) |
@@ -34,7 +34,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 |---|---|---|---|---|---|
 | ACC-001 | Cinematic intro | P1 | 2 | ➡️ | DR-001 … DR-003 (intro "3:17") |
 | ACC-002 | Sign in with Google | P0 | 2 | 🟡 | Built: server Google auth + linking (#111). Missing: app sign-in button, which needs the owner's Google client IDs (#122). |
-| ACC-003 | Guest play for training | P2 | 4 | 🟡 | Built: Training Range and Bot Practice work before sign-in. Missing: a guest account that carries progress over (DR-002). |
+| ACC-003 | Guest play for training | P2 | 4 | ✅ | Without an account (or network) only Training, Bot Practice, LAST CALL vs bots and the first night work; every social call is refused on the phone without a session; no personal data is collected (guest intro data deleted after 30 days, D-156). At sign-in the first night played as a guest moves to the account (furthest step sent when the server is behind; one-time rewards once per account and device, D-1129); settings stay on the phone and the language goes to the server; tested (`test_guest_progress.gd`). |
 | ACC-004 | 18+ gate | P0 | 2 | ✅ | #46 |
 | ACC-005 | Consent & terms | P0 | 2 | ✅ | #46 |
 | ACC-006 | Username | P0 | 2 | ✅ | #44 |
@@ -101,7 +101,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | HUB-001 | Main lobby | P0 | 2 | 🟡 | Built: lobby with avatar, Play, mode select, phone, store, profile, battery saver, all screen sizes. Missing: AC2 load time measured on a mid-range phone (D-20). |
-| HUB-002 | Mode select | P0 | 2 | 🟡 | Built: all modes, counts and typical waits from mm_stats, last choice remembered. Missing: AC4 modes from remote config (the list is in code). |
+| HUB-002 | Mode select | P0 | 2 | ✅ | All modes, counts and typical waits (mm_stats), last choice remembered, modes shown/hidden/ordered by remote config (`mode_<id>` flags, `mode_order` value; LAST CALL vs bots always stays). |
 | HUB-003 | Social hub district | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | HUB-004 | Personal space | P0 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | HUB-005 | Notifications center | P1 | 2 | 🟡 | Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Missing: push notifications (needs B-37). |
@@ -174,7 +174,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | SP-003 | LAST CALL vs Bots | P1 | 2 | ✅ | Full LAST CALL vs bots with an AI partner; daily XP and weekly coin caps on the server (SP-005) (#10, #12, #268). |
 | SP-004 | Solo Contracts | P1 | 4 | ➡️ | DR-051 contracts + SYS-M7 Case Files |
 | SP-005 | Offline reward caps | P0 | 2 | ✅ | Server daily XP and weekly coin caps for bot/offline play, shown on the Challenges screen (#268). |
-| SP-006 | Offline play | P2 | 4 | 🟡 | Built: Training, Bot Practice and LAST CALL vs bots run without network; lobby shows "Offline" (#8, #10, #12). Missing: a clear rule and test that no rewards are granted offline. · New code merged 2026-12-08 (#268); acceptance check pending |
+| SP-006 | Offline play | P2 | 4 | ✅ | Training, Bot Practice and LAST CALL vs bots run without network; lobby shows "Offline" (#8, #10, #12); losing the network mid-match is handled (DataMeter guard, reconnect). Rule D-1129: offline play earns nothing; the results screen shows a practice score and says so; tested (`test_offline_rewards.gd`). |
 
 ## CON
 
@@ -294,7 +294,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | UX-001 | Positional combat audio | P0 | 1 | ✅ | #14 |
-| UX-002 | City ambience | P1 | 2 | 🟡 | Built: generated rain/city audio and per-district layers (#268). Missing: AC3 a separate ambience volume setting (Lead, in progress). |
+| UX-002 | City ambience | P1 | 2 | ✅ | Generated rain/traffic/music/hum mixed per district, quieter indoors, combat stays on top, its own Ambience bus and volume slider (Settings → Sound), cheap looping streams (T-25, #268). |
 | UX-003 | Visual sound indicators | P1 | 2 | ✅ | #112 |
 | UX-004 | Colorblind modes | P2 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
 | UX-005 | Readable UI on small screens | P1 | 2 | ✅ | UI size setting (Normal/Large/Extra large), touch targets ≥ 48 dp, notch-safe layout, screens tested at phone sizes (#21, #90, #268). |

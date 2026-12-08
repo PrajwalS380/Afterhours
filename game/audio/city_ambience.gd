@@ -34,7 +34,7 @@ func set_district(id: String) -> void:
 		if not players.has(layer):
 			var p := AudioStreamPlayer.new()
 			p.stream = _stream(layer)
-			p.bus = AudioServer.get_bus_name(CombatAudio._world_bus())
+			p.bus = AudioServer.get_bus_name(Settings.ambience_bus())   # UX-002 AC3: its own volume
 			add_child(p)
 			players[layer] = p
 			if p.stream:

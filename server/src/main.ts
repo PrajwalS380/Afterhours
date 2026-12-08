@@ -7,8 +7,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("healthcheck", rpcHealthcheck);
   initializer.registerRpc("dev_game_server", rpcDevGameServer);
   initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
-  initializer.registerRpc("team_chat_check", rpcTeamChatCheck);
-  initializer.registerRpc("team_chat_report", rpcTeamChatReport);   // PHN-003: the game server checks free team chat
+  initializer.registerRpc("server_drain", rpcServerDrain);   // OPS-007 AC3: deploys wait for matches to end
+  initializer.registerRpc("team_chat_check", rpcTeamChatCheck);   // PHN-003: the game server checks free team chat
+  initializer.registerRpc("team_chat_report", rpcTeamChatReport);   // PHN-003: a player reports their duo partner in a match
   initializer.registerRpc("find_match", rpcFindMatch);
   initializer.registerRpc("ns_find", rpcNsFind);              // FUT-001 Night Shift (night_shift.ts)
   initializer.registerRpc("ns_get", rpcNsGet);
