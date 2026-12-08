@@ -191,7 +191,6 @@ module.exports = function (sandbox, registered, logger) {
     assert.strictEqual(stats().modes.last_call.searching, 0);
     assert.throws(() => registered.rpc.mm_stats({ env: ENV, node: "t" }, logger, nk, ""), /Sign in/);
   });
-<<<<<<< HEAD
   test("MM-001: find_match keeps the phone's measured ping on its queue entry (sane numbers only)", () => {
     store["matchmaking/" + SYSTEM + "/queue"] = { groups: [], assigned: {} };
     Object.keys(store).filter((k) => k.startsWith("game_servers/")).forEach((k) => { delete store[k].token; store[k].state = "idle"; });
@@ -202,7 +201,7 @@ module.exports = function (sandbox, registered, logger) {
     registered.rpc.find_match(player(U.b1), logger, nk, JSON.stringify({ ping_ms: 99999 }));
     assert.strictEqual(store["matchmaking/" + SYSTEM + "/queue"].groups.find((x) => x.members.includes(U.b1)).ping, 85, "junk is ignored");
     registered.rpc.mm_cancel(player(U.b1), logger, nk, "");
-=======
+  });
   test("OPS-007 AC3: while a deploy drains, no new match is handed out; running ones are counted; it ends by itself", () => {
     const drain = (on) => JSON.parse(registered.rpc.server_drain(server(), logger, nk, JSON.stringify({ on: on })));
     assert.throws(() => registered.rpc.server_drain(player(U.b1), logger, nk, JSON.stringify({ on: true })), /Servers only/);
@@ -224,7 +223,6 @@ module.exports = function (sandbox, registered, logger) {
     store["allocator/" + SYSTEM + "/drain"] = { until: Date.now() - 1 };   // a deploy that crashed mid-drain
     assert.ok(!sandbox.mmDraining(nk, Date.now()), "drain ends by itself");
     drain(false);
->>>>>>> origin/main
   });
   test("PHN-003: game servers check free team chat (D-111); team chat is off until the owner switches it on", () => {
     const check = (text) => JSON.parse(registered.rpc.team_chat_check(server(), logger, nk, JSON.stringify({ text: text })));
