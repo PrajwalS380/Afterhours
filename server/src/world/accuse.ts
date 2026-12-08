@@ -263,3 +263,31 @@ function rpcTraitorMark(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   const m = accuseMark(nk, worldId, user);
   return JSON.stringify(m ? { marked: true, until: m.until, crew: m.crew } : { marked: false });
 }
+
+
+// ---------------------------------------------------------------- helpers other modules use (from Agent B's DR-066)
+
+const ACCUSE_MARK_DEFAULT_MS = 8 * 7 * SOC_DAY_MS;   // a traitor mark lasts the mystery season, else 8 weeks
+
+// When a traitor mark made now ends: the end of the World's open Great Mystery season, else 8 weeks (DR-038 truces).
+function crewAccMarkUntil(nk: nkruntime.Nakama, worldId: string, now: number): number {
+  const st = mysSeasonLoad(nk, worldId);
+  if (st && st.state === "open" && st.season) {
+    const t = mysSeasonTemplateById(st.season.templateId);
+    const end = Number(st.opened) + (t ? t.weeks : 8) * 7 * SOC_DAY_MS;
+    if (end > now) { return end; }
+  }
+  return now + ACCUSE_MARK_DEFAULT_MS;
+}
+
+// AC4: marks can't be used in names (usernames, crew names, houses, community cases).
+const ACCUSE_MARK_WORDS = /tra[i1!l]t[o0]r|traitr|gh?add?aa?r|gh?ad+ar|snitch|mukhbir/i;
+function crewAccNameRefused(name: string): boolean {
+  return ACCUSE_MARK_WORDS.test(String(name || "").replace(/[ _.]/g, ""));
+}
+
+// The World tick calls this; this version settles a vote when someone reads it after it closes (accuse_get /
+// accuse_result), so there is nothing to do on the tick.
+function wldAccuseTick(nk: nkruntime.Nakama, worldId: string, now: number): void {
+  return;
+}

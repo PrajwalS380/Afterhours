@@ -624,24 +624,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("district_states", rpcDistrictStates);
   initializer.registerRpc("rebuild_rights", rpcRebuildRights);
   initializer.registerRpc("rebuild_start", rpcRebuildStart);
-  // DR-065: Insiders (world/insider.ts)
-  initializer.registerRpc("insider_offer", rpcInsiderOffer);
-  initializer.registerRpc("insider_optout", rpcInsiderOptout);
-  initializer.registerRpc("insider_offers", rpcInsiderOffers);
-  initializer.registerRpc("insider_answer", rpcInsiderAnswer);
-  initializer.registerRpc("info_create", rpcInfoCreate);
-  initializer.registerRpc("plan_variant_get", rpcPlanVariantGet);
-  initializer.registerRpc("info_copy", rpcInfoCopy);
-  initializer.registerRpc("leak_used", rpcLeakUsed);
-  initializer.registerRpc("plan_variant_owner", rpcPlanVariantOwner);
-  initializer.registerRpc("trust_score", rpcTrustScore);
-  initializer.registerRpc("insider_audit", rpcInsiderAudit);
-  // DR-066: crew accusations (world/accuse.ts)
-  initializer.registerRpc("accuse_open", rpcAccuseOpen);
-  initializer.registerRpc("accuse_statement", rpcAccuseStatement);
-  initializer.registerRpc("accuse_vote", rpcAccuseVote);
-  initializer.registerRpc("accuse_get", rpcAccuseGet);
-  initializer.registerRpc("accuse_result", rpcAccuseResult);
+  // DR-065 / DR-066: Insiders and crew accusations are registered above (the Lead's versions, used by the app).
   // DR-080: the Syndicate (world/syndicate.ts)
   initializer.registerRpc("syndicate_apply", rpcSyndicateApply);
   initializer.registerRpc("syndicate_test_result", rpcSyndicateTestResult);
