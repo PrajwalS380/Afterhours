@@ -7,7 +7,10 @@ const LIGHTNING_MIN := 22.0
 const LIGHTNING_MAX := 48.0
 
 var camera: Node3D                 ## rain follows this
+var auto_lightning := true         ## false: the scene decides when lightning strikes (the intro)
+var lit_streaks := false           ## true: streaks are lit by nearby lamps, so rain shows only where light is (Ch 15.1)
 var environment: Environment       ## brightened during flashes
+var indoors := false               ## under a roof: no rain drawn around the camera
 var _rain: GPUParticles3D
 var _flash: DirectionalLight3D
 var _next_flash := 15.0
@@ -16,6 +19,11 @@ var _base_ambient := 1.0
 var _rng := RandomNumberGenerator.new()
 
 signal lightning(distance: float)
+
+
+## DR-049: the night clock changes the ambient light; flashes brighten from this new base.
+func set_base_ambient(v: float) -> void:
+	_base_ambient = v
 
 
 func _ready() -> void:
@@ -37,9 +45,9 @@ func _ready() -> void:
 	var streak := QuadMesh.new()
 	streak.size = Vector2(0.012, 0.42)
 	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX if lit_streaks else BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.7, 0.8, 1.0, 0.35)
+	m.albedo_color = Color(0.8, 0.85, 0.95, 0.5) if lit_streaks else Color(0.7, 0.8, 1.0, 0.35)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	streak.material = m
 	_rain.draw_pass_1 = streak
@@ -58,7 +66,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if camera:
 		_rain.global_position = camera.global_position + Vector3(0, 9, 0)
-	_next_flash -= delta
+	_rain.visible = not indoors
+	if auto_lightning:
+		_next_flash -= delta
 	if _next_flash <= 0.0:
 		_next_flash = _rng.randf_range(LIGHTNING_MIN, LIGHTNING_MAX)
 		_flash_left = 0.35

@@ -101,7 +101,7 @@ func _build_yard(g: Greybox) -> void:
 
 func _spawn_teams() -> void:
 	player = _spawn_body("You", 0)
-	player.set_avatar(str(Settings.get_value("profile", "avatar")))   # my look (AVA-002)
+	player.set_avatar(str(Settings.get_value("profile", "avatar")), true)   # my look (AVA-002)
 	player.add_to_group("local_player")
 	partner = _spawn_body(BOT_NAMES[0] + " (partner bot)", 0)
 	_add_brain(partner, 0.55).leader = player
@@ -133,7 +133,7 @@ func _spawn_body(body_name: String, team: int) -> PlayerBody:
 	add_child(b)
 	b.position = _spawn_point(team)
 	b.reset_physics_interpolation()
-	b.set_visor_color(TEAM_COLORS[team])
+	b.set_visor_color(ColourMode.team(team))
 	for path in WEAPONS:
 		b.give_weapon(load(path))
 	_starting_gear(b)
@@ -183,7 +183,7 @@ func _add_nameplate(b: PlayerBody, text: String) -> void:
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.font_size = 48
 	l.pixel_size = 0.006
-	l.modulate = TEAM_COLORS[0]
+	l.modulate = ColourMode.team(0)
 	l.no_depth_test = true
 	b.add_child(l)
 
@@ -203,6 +203,7 @@ func _on_died(victim: PlayerBody, by: Node) -> void:
 		kills += 1
 	if victim == player:
 		deaths += 1
+		hud.show_recap(DeathRecap.of(player, by))   # CBT-015
 	_respawns.append([RESPAWN_PLAYER if victim.team == 0 else RESPAWN_BOT, victim])
 
 

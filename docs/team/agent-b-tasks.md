@@ -676,6 +676,11 @@ The new stack test (L-5, PR #245) found `case_file_start` failing with "object i
 `mystery/store.ts` was created when the module loaded, and Nakama freezes those objects. The Lead fixed it (create
 on first use). **Rule from now on:** never create a mutable object or array at module level; start it as `null` and
 create it inside the function that first needs it. Please check `server/src/world/` for the same pattern.
+## Round 11c · Small server asks from the Lead's app work (PRs #239, #240)
+- **`mystery_my_cases {}` → `{cases: [{case_id, group_id, mode, title, status, secured, of, at}]}`** from
+  `social/<user>/mystery_cases` (newest first, max 50), so the app can list every case, not only the latest Clue Hunt.
+- **Board-note reports:** a "Report" on a board note files a normal report with `source: "board_note"`, the note
+  text and the case id (SYS-M5 safety row). The mod screen already tags these.
 
 ---
 *More tasks will be added here by the Lead.*

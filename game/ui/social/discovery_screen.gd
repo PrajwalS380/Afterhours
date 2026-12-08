@@ -14,6 +14,7 @@ var api = SocialApi.new()
 var mode := "just_play"
 var people: Array = []
 var cursor: Variant = null
+var rules_confirmed := false        ## SAF-014: read the rules this visit before Open to dating
 var _body: VBoxContainer
 var _message: Label
 
@@ -74,6 +75,10 @@ func _render() -> void:
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.add_child(UiKit.label(str(p.get("username", "?")), 22, UiKit.TEXT))
 		info.add_child(UiKit.label(person_line(p), 16, UiKit.MUTED))
+		if str(p.get("bio", "")) != "":   # PRO-002 AC3
+			var bio := UiKit.label(str(p.bio), 16, UiKit.TEXT)
+			bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			info.add_child(bio)
 		row.add_child(info)
 		var b := UiKit.button("Connect", 18, func() -> void: await connect_to(uid))
 		b.custom_minimum_size = Vector2(130, 54)
@@ -97,12 +102,29 @@ static func person_line(p: Dictionary) -> String:
 # ---------------------------------------------------------------- actions (also called by tests)
 
 func set_mode(m: String) -> void:
+	if m == "dating" and mode != "dating" and not rules_confirmed:
+		open_rules()   # SAF-014 AC2: the rules come first; agreeing switches the mode
+		_render()      # the toggle stays where it was until then
+		return
 	var r: Dictionary = await api.discovery_set(m)
 	if not r.ok:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		_render()                        # put the toggle back where it was
 		return
 	await reload()
+
+
+## SAF-014: Community rules before Open to dating.
+func open_rules() -> GuidelinesView:
+	var g := GuidelinesView.new()
+	g.ask_confirm = true
+	add_child(g)
+	g.closed.connect(g.queue_free)
+	g.agreed.connect(func() -> void:
+		g.queue_free()
+		rules_confirmed = true
+		await set_mode("dating"))
+	return g
 
 
 func browse(more: bool) -> void:

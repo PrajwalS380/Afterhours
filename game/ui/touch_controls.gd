@@ -41,6 +41,7 @@ const DEFAULT_LAYOUT := {
 	"ping": [Vector2(0.87, 0.26), 0.6, "PING"],
 	"chat": [Vector2(0.78, 0.26), 0.6, "CHAT"],
 	"menu": [Vector2(0.05, 0.09), 0.6, "MENU"],
+	"bag": [Vector2(0.21, 0.09), 0.6, "BAG"],   # CBT-014: the inventory, one tap
 }
 
 ## Buttons you can also drag to aim while holding them (fire while tracking a target).
@@ -51,7 +52,7 @@ var opacity := {}             ## button id → 0.15..1 (CBT-010); missing = 1
 var edit_mode := false        ## layout editor open: draw every button, contextual ones dimmed
 var highlight := ""           ## layout editor: the selected button gets a coloured ring
 var enabled := true           ## false while a menu/panel is open
-var hidden_buttons := {"interact": true, "bandage": true, "medkit": true, "adrenaline": true, "frag": true, "smoke": true, "flash": true, "ping": true, "chat": true}   ## contextual buttons only appear when usable
+var hidden_buttons := {"interact": true, "bandage": true, "medkit": true, "adrenaline": true, "frag": true, "smoke": true, "flash": true, "ping": true, "chat": true, "bag": true}   ## contextual buttons only appear when usable
 var move := Vector2.ZERO      ## x right, y forward, length ≤ 1
 var sprint_locked := false
 
@@ -198,7 +199,7 @@ func button_at(pos: Vector2, include_hidden: bool) -> String:
 	for id in layout:
 		if hidden_buttons.has(id) and not include_hidden:
 			continue
-		var centre: Vector2 = layout[id][0] * _screen()
+		var centre: Vector2 = _place(layout[id][0])
 		var r := _button_radius(id)
 		if pos.distance_to(centre) <= r and r < best_r:
 			best = id
@@ -218,6 +219,11 @@ func _screen() -> Vector2:
 	return get_viewport_rect().size
 
 
+## UX-005 AC3: buttons keep clear of notches and rounded corners.
+func _place(n: Vector2) -> Vector2:
+	return SafeArea.place(n, _screen(), SafeArea.current(_screen()))
+
+
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	for id in layout:
@@ -226,7 +232,7 @@ func _draw() -> void:
 			if not edit_mode:
 				continue
 			a *= 0.5   # contextual: only shows up in play when usable
-		var centre: Vector2 = layout[id][0] * _screen()
+		var centre: Vector2 = _place(layout[id][0])
 		var r := _button_radius(id)
 		var held := is_held(id)
 		draw_circle(centre, r, Color(1, 1, 1, (0.28 if held else 0.14) * a))

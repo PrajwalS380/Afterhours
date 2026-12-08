@@ -25,9 +25,26 @@ const RECAP_TEXTS: { [type: string]: { [lang: string]: string } } = {
   clue: { en: "{crew} secured a clue.", hi: "{crew} ने एक सुराग हासिल किया।", hinglish: "{crew} ne ek clue secure kiya." },
   clue_lost: { en: "A clue changed hands.", hi: "एक सुराग किसी और के हाथ गया।", hinglish: "Ek clue kisi aur ke haath gaya." },
   heat_up: { en: "{crew}'s Heat went up.", hi: "{crew} की हीट बढ़ी।", hinglish: "{crew} ki Heat badhi." },
+  point_taken: { en: "{crew} took {point}.", hi: "{crew} ने {point} पर कब्ज़ा किया।", hinglish: "{crew} ne {point} par kabza kiya." },
+  point_lost: { en: "{point} is nobody's now.", hi: "{point} अब किसी का नहीं है।", hinglish: "{point} ab kisi ka nahi hai." },
+  final_wrong: { en: "{crew} made a final accusation, and it was wrong.", hi: "{crew} ने आख़िरी आरोप लगाया, और वह ग़लत निकला।", hinglish: "{crew} ne aakhri accusation lagaya, aur woh galat nikla." },
+  final_right: { en: "{crew} solved the Great Mystery!", hi: "{crew} ने बड़ा रहस्य सुलझा लिया!", hinglish: "{crew} ne Great Mystery suljha li!" },
+  final_second: { en: "{crew} solved it too, just after.", hi: "{crew} ने भी इसे सुलझाया, ठीक बाद में।", hinglish: "{crew} ne bhi ise suljhaya, theek baad mein." },
+  drift_set: { en: "The Drift is coming. Watch the date.", hi: "ड्रिफ़्ट आ रहा है। तारीख़ देखते रहो।", hinglish: "Drift aa raha hai. Date dekhte raho." },
+  war_declared: { en: "{crew} declared war on {other}.", hi: "{crew} ने {other} के ख़िलाफ़ जंग छेड़ी।", hinglish: "{crew} ne {other} ke khilaaf jung chhedi." },
+  war_active: { en: "The war between {crew} and {other} has begun.", hi: "{crew} और {other} की जंग शुरू हो गई।", hinglish: "{crew} aur {other} ki jung shuru ho gayi." },
+  war_ended: { en: "The war between {crew} and {other} is over.", hi: "{crew} और {other} की जंग ख़त्म हुई।", hinglish: "{crew} aur {other} ki jung khatam hui." },
+  point_handed: { en: "{point} was handed over in a treaty.", hi: "संधि में {point} सौंप दिया गया।", hinglish: "Treaty mein {point} saunp diya gaya." },
+  drift_step: { en: "The Drift: {step}.", hi: "ड्रिफ़्ट: {step}।", hinglish: "Drift: {step}." },
+  siege_taken: { en: "{crew} took the Fort!", hi: "{crew} ने क़िला जीत लिया!", hinglish: "{crew} ne Qila jeet liya!" },
+  siege_held: { en: "{crew} held the Fort against every attack.", hi: "{crew} ने हर हमले के ख़िलाफ़ क़िला बचाए रखा।", hinglish: "{crew} ne har hamle ke khilaaf Qila bachaaye rakha." },
+  siege_unopposed: { en: "Nobody challenged {crew} for the Fort this week.", hi: "इस हफ़्ते किसी ने {crew} को क़िले के लिए चुनौती नहीं दी।", hinglish: "Is hafte kisi ne {crew} ko Qile ke liye challenge nahi kiya." },
+  war_siege_booked: { en: "{crew} will besiege {other}'s HQ.", hi: "{crew} जल्द ही {other} के अड्डे की घेराबंदी करेगा।", hinglish: "{crew} jald hi {other} ke adde ki gherabandi karega." },
+  war_siege_taken: { en: "{crew} stormed {other}'s HQ!", hi: "{crew} ने {other} के अड्डे पर धावा बोल दिया!", hinglish: "{crew} ne {other} ke adde par dhaava bol diya!" },
+  war_siege_held: { en: "{other} held their HQ against {crew}.", hi: "{other} ने {crew} से अपना अड्डा बचा लिया।", hinglish: "{other} ne {crew} se apna adda bacha liya." },
   heat_down: { en: "{crew}'s Heat cooled down.", hi: "{crew} की हीट कम हुई।", hinglish: "{crew} ki Heat kam hui." },
 };
-const RECAP_WEIGHT: { [type: string]: number } = { turf: 3, clue: 2, heat: 1 };
+const RECAP_WEIGHT: { [type: string]: number } = { turf: 3, turf_take: 3, turf_lost: 2, clue: 2, heat: 1, final_accusation: 6, drift_scheduled: 8, siege: 7, war_siege: 6 };
 
 // Who may see an event (AC2).
 function wldVisible(e: { [key: string]: any }, me: string, myCrew: string, admin: boolean): boolean {
@@ -58,13 +75,23 @@ function wldEventText(nk: nkruntime.Nakama, e: { [key: string]: any }, lang: str
   let key = "";
   if (e.type === "turf") { key = Number(d.delta) >= 0 ? "turf_gain" : "turf_loss"; }
   else if (e.type === "clue") { key = d.crew ? "clue" : "clue_lost"; }
+  else if (e.type === "turf_take") { key = "point_taken"; }
+  else if (e.type === "turf_transfer") { key = "point_handed"; }
+  else if (e.type === "drift_step") { key = "drift_step"; }
+  else if (e.type === "war_state") { key = d.to === "declared" ? "war_declared" : d.to === "active" ? "war_active" : d.to === "ended" ? "war_ended" : ""; }
+  else if (e.type === "final_accusation") { key = d.correct ? (d.first ? "final_right" : "final_second") : "final_wrong"; }
+  else if (e.type === "drift_scheduled" || (e.type === "drift_changed" && d.status === "scheduled")) { key = "drift_set"; }
+  else if (e.type === "turf_lost") { key = "point_lost"; }
+  else if (e.type === "war_siege") { key = d.outcome === "booked" ? "war_siege_booked" : d.outcome === "taken" ? "war_siege_taken" : "war_siege_held"; }
+  else if (e.type === "siege") { key = d.outcome === "taken" ? "siege_taken" : d.outcome === "unopposed" ? "siege_unopposed" : d.crew ? "siege_held" : ""; }
   else if (e.type === "heat") { key = Number(d.delta) >= 0 ? "heat_up" : "heat_down"; }
   if (key === "") {
     return { key: "", text: "" };
   }
   const l = MYS_LANGS.indexOf(lang) >= 0 ? lang : "en";
   const text = RECAP_TEXTS[key][l].replace("{crew}", d.crew ? wldCrewName(nk, String(d.crew), names) : "")
-    .replace("{district}", String(d.district || ""));
+    .replace("{district}", String(d.district || "")).replace("{point}", String(d.name || d.point || ""))
+    .replace("{other}", d.other ? wldCrewName(nk, String(d.other), names) : "").replace("{step}", String(d.id || "").replace(/_/g, " "));
   return { key: key, text: text };
 }
 

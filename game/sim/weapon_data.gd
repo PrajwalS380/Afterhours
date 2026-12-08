@@ -30,6 +30,7 @@ enum FireMode { SEMI, AUTO }
 @export var ads_fov := 55.0                 ## camera field of view while aiming
 @export var ads_time := 0.18                ## s to fully aim down sights
 @export var ads_move_factor := 0.7          ## movement speed × this while aiming
+@export var stun_s := 0.0                   ## > 0: non-lethal (a police taser, DR-058): a hit stuns this long, no damage
 
 
 func shot_interval() -> float:

@@ -25,12 +25,22 @@ const RETREAT_HEALTH := 35.0
 var view_range := VIEW_RANGE
 var fov_deg := FOV_DEG
 var reaction_bonus := 0.0
+## Teams this bot leaves alone for now (a siege's crews hold a truce until the wall falls, D-1107).
+var truce: Array = []
+var calm := false                   ## a guard on a quiet patrol: sees nobody, fights nobody (heist, DR-055)
+## Heist bots (D-1089): walk to a path corner instead of stopping short of it, cut a corner only when the next one is in
+## view (door jambs), and don't sprint while a med is being applied (sprinting cancels it). Off elsewhere until the
+## other modes' sims are re-tuned for bots that heal properly (L-55 follow-up).
+var careful := false
+var hold_fire_left := 0.0           ## s: holding fire and backing off (first-night tutorial, DR-007 AC6)
 
 var body: PlayerBody
 var leader: PlayerBody             ## partner bots stay close to this player
 var use_navigation := false        ## follow the navigation mesh (maps with buildings)
 var loot_hunting := false          ## walk to wanted loot when nothing better to do
 ## Optional: returns {"pos": Vector3} when the match wants this bot somewhere (extraction, safety), else {}.
+## Extra keys: "interact" (hold the use button there), "walk" (no sprinting), "pace" (0.2–1, slower steps),
+## "push" (keep moving there while fighting: a siege's assault, D-1107).
 var objective_provider: Callable
 var waypoints: Array[Vector3] = []
 var mode: Mode = Mode.PATROL
@@ -41,6 +51,7 @@ var _yaw := 0.0
 var _pitch := 0.0
 var _tick := 0
 var _sense_timer := 0.0
+var stagger := false                 ## spread sensing and path finding over the ticks (big matches, D-1112)
 var _visible := false
 var _seen_for := 0.0
 var _last_seen := Vector3.ZERO
@@ -81,6 +92,10 @@ func setup(new_body: PlayerBody, seed_value: int) -> void:
 	body.set_avatar(AvatarRecipe.random(look).to_code())
 	_yaw = body.rotation.y
 	body.damaged.connect(_on_damaged)
+	if stagger:   # big matches: spread the costly checks over the ticks instead of every bot on the same one
+		_sense_timer = look.randf_range(0.0, SENSE_INTERVAL)
+		_path_timer = look.randf_range(0.0, 2.0)
+		_objective_timer = look.randf_range(0.0, 0.5)
 
 
 # ---------------------------------------------------------------- difficulty → numbers
@@ -109,8 +124,12 @@ func recoil_control() -> float:
 func _physics_process(dt: float) -> void:
 	if body == null or body.is_out():
 		return
-	body.apply_command(think(dt), dt)
+	last_command = think(dt)
+	body.apply_command(last_command, dt)
 
+
+## The command applied last tick (sims check honest play against the cheat flags, SAF-016).
+var last_command: InputCommand
 
 ## Decides this tick's command. Public so tests can drive bots step by step.
 func think(dt: float) -> InputCommand:
@@ -124,12 +143,17 @@ func think(dt: float) -> InputCommand:
 		_think_downed(cmd)
 	else:
 		_choose_mode()
+		if hold_fire_left > 0.0 and target:
+			mode = Mode.RETREAT
 		match mode:
-			Mode.ENGAGE, Mode.RETREAT: _think_fight(cmd, dt)
+			Mode.ENGAGE, Mode.RETREAT:
+				_think_fight(cmd, dt)
+				if mode == Mode.ENGAGE and _objective.get("push", false) and body.global_position.distance_to(_objective.pos) > 1.5:
+					_move_towards(cmd, _objective.pos, 1.0, false)   # fire on the move, don't stop to trade shots
 			Mode.REVIVE: _think_revive(cmd)
 			Mode.SEARCH: _move_towards(cmd, _last_seen, 1.5, false)
 			Mode.FOLLOW: _think_follow(cmd)
-			Mode.OBJECTIVE: _move_towards(cmd, _objective.pos, 1.0, true)
+			Mode.OBJECTIVE: _think_objective(cmd)
 			Mode.LOOT: _think_loot(cmd)
 			_: _think_patrol(cmd, dt)
 	_throw_cooldown -= dt
@@ -137,10 +161,30 @@ func think(dt: float) -> InputCommand:
 		_maybe_throw(cmd)
 	_maybe_heal(cmd)
 	_apply_crouch(cmd)
+	if not body.is_downed() and _objective.get("surrender", false) != body.surrendered and (_objective.has("surrender") or body.surrendered):
+		cmd.action = InputCommand.Action.SURRENDER   # DR-058: hands up when the objective says so (and down after)
+	if hold_fire_left > 0.0:
+		hold_fire_left -= dt
+		cmd.buttons &= ~InputCommand.Flag.FIRE
 	cmd.yaw = _yaw
 	cmd.pitch = _pitch
 	cmd.quantize()
 	return cmd
+
+
+## Go to the objective; a "hold" objective (a vault terminal, LC-005) keeps Interact held once there.
+## Also: "walk" (no sprint) and "pace" (a calm walk, a courier who doesn't want to be noticed, DR-051), and
+## "interact" (a held button near the spot: a job's door panel, drill, loot bags, DR-016).
+func _think_objective(cmd: InputCommand) -> void:
+	var stop := 0.6 if _objective.get("hold", false) else 1.0
+	_move_towards(cmd, _objective.pos, stop, not _objective.get("walk", false))
+	if _objective.has("pace"):
+		cmd.move *= clampf(float(_objective.pace), 0.2, 1.0)
+	if _objective.get("interact", false) and body.global_position.distance_to(_objective.pos) < 1.6:
+		cmd.buttons |= InputCommand.Flag.INTERACT
+	if _objective.get("hold", false) and body.global_position.distance_to(_objective.pos) <= LastCallConfig.VAULT_TERMINAL_RANGE * 0.8:
+		cmd.move = Vector2.ZERO
+		cmd.buttons |= InputCommand.Flag.INTERACT
 
 
 func _choose_mode() -> void:
@@ -175,14 +219,18 @@ func _sense(dt: float) -> void:
 	if _sense_timer > 0.0:
 		return
 	_sense_timer = SENSE_INTERVAL
+	if calm:
+		_visible = false
+		target = null
+		return
 	# Prefer standing enemies: a downed player is only finished off when nobody else is a threat.
 	var best: PlayerBody = null
 	var best_d := INF
 	var best_standing := false
 	for n in body.get_tree().get_nodes_in_group("players"):
 		var p := n as PlayerBody
-		if p == null or p.team == body.team or p.is_out():
-			continue
+		if p == null or p.team == body.team or truce.has(p.team) or p.is_out() or p.is_restrained():
+			continue   # hands up, stunned or cuffed: not a threat (DR-058: shooting them is a violation)
 		var d := body.global_position.distance_to(p.global_position)
 		var standing := p.is_alive()
 		if d > view_range or (best_standing and not standing) or (standing == best_standing and d >= best_d):
@@ -225,7 +273,7 @@ func _can_see(p: PlayerBody) -> bool:
 
 func _on_damaged(_amount: float, from: Node) -> void:
 	# Getting shot reveals the shooter's direction, even from behind.
-	if from is PlayerBody and (from as PlayerBody).team != body.team:
+	if from is PlayerBody and (from as PlayerBody).team != body.team and not truce.has((from as PlayerBody).team):
 		if target != from:
 			_reset_aim_error()
 		target = from
@@ -243,6 +291,12 @@ func _think_fight(cmd: InputCommand, dt: float) -> void:
 
 	# Aim: perfect direction + an error that shrinks over time (but never to zero) + recoil control.
 	var aim_point := target.global_position + Vector3(0, target.eye_height() * 0.72, 0)
+	# Long shots fly (CBT-007): lead a moving target by part of its travel during the bullet's flight; better bots
+	# lead closer to right. Close up the flight is under a tick, so this changes nothing there.
+	if w and w.data.muzzle_velocity > 0.0:
+		var flight := body.eye_position().distance_to(aim_point) / w.data.muzzle_velocity
+		var v := target.velocity
+		aim_point += Vector3(v.x, 0.0, v.z) * flight * lerpf(0.4, 0.95, difficulty)
 	var d := (aim_point - body.eye_position()).normalized()
 	var want_yaw := atan2(-d.x, -d.z)
 	var want_pitch := asin(clampf(d.y, -1.0, 1.0))
@@ -388,6 +442,9 @@ static func lob_angles(space: PhysicsDirectSpaceState3D, eye: Vector3, goal: Vec
 
 
 func _maybe_heal(cmd: InputCommand) -> void:
+	if careful and body.using_med != "":
+		cmd.buttons &= ~InputCommand.Flag.SPRINT   # sprinting cancels a med: walk while patching up
+		return
 	if _visible or body.using_med != "" or not body.is_alive():
 		return
 	var hp := body.vitals.health
@@ -492,11 +549,12 @@ func _pick_waypoint() -> void:
 func _move_towards(cmd: InputCommand, point: Vector3, stop_at: float, sprint: bool) -> void:
 	if body.global_position.distance_to(point) <= stop_at:
 		return
+	var final := point
 	if use_navigation:
 		point = _next_path_point(point)
 	var to := point - body.global_position
 	to.y = 0.0
-	if to.length() <= stop_at:
+	if to.length() <= (stop_at if point == final or not careful else 0.05):   # careful: a corner is walked to, not stopped short of
 		return
 	var dir := to.normalized()
 	var want_yaw := atan2(-dir.x, -dir.z)
@@ -541,8 +599,17 @@ func _next_path_point(goal: Vector3) -> Vector3:
 		var flat := Vector2(corner.x - body.global_position.x, corner.z - body.global_position.z)
 		if flat.length() > 1.2:
 			return corner
+		# Near a corner: cut it only if the next one is in plain view (else a door jamb or wall end catches us).
+		if careful and flat.length() > 0.35 and _path_index + 1 < _path.size() and not _clear_to(_path[_path_index + 1]):
+			return corner
 		_path_index += 1
 	return goal
+
+
+func _clear_to(p: Vector3) -> bool:
+	var from := body.global_position + Vector3(0, 0.6, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, p + Vector3(0, 0.6, 0), ShotResolver.WORLD_MASK)
+	return body.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func _turn_towards(want_yaw: float, want_pitch: float, dt: float) -> void:

@@ -3,10 +3,11 @@ extends RefCounted
 ## Works out where one bullet goes and what it hits (CBT-003, CBT-007).
 ## - Spread is random but *seeded* (shooter, tick, shot number), so the server can reproduce it exactly.
 ## - The bullet follows a ballistic path with gravity: long shots drop (realistic, rewards skill).
-##   Flight time is not simulated yet — the path is checked instantly (T-20).
+## - Flight time (CBT-007, D-1054): `fly` moves a bullet for a given time, so a BulletSim can carry long shots
+##   over several ticks (moving targets need leading). `trace` is the whole flight at once (no BulletSim).
 
 const GRAVITY := 9.81
-const SEGMENT_TIME := 0.03      ## s of flight per ray segment (short enough to follow the curve)
+const SEGMENT_TIME := 1.0 / 60.0  ## s of flight per ray segment: two per 30 Hz tick, so flight keeps real time
 
 const WORLD_MASK := 1           ## layer 1: level geometry
 const HITBOX_MASK := 1 << 2     ## layer 3: hit zones of players and targets
@@ -35,10 +36,30 @@ static func shot_seed(shooter_id: int, tick: int, shot_index: int) -> int:
 ## Traces a bullet. Returns {hit: bool, position, distance, collider, zone ("" if not a hitbox)}.
 static func trace(space: PhysicsDirectSpaceState3D, origin: Vector3, direction: Vector3,
 		weapon: WeaponData, exclude: Array[RID]) -> Dictionary:
-	var pos := origin
-	var vel := direction.normalized() * weapon.muzzle_velocity
-	var travelled := 0.0
+	return fly(space, start(origin, direction, weapon), INF, weapon, exclude)
+
+
+## A bullet leaving the muzzle: {pos, vel, travelled, flown}.
+static func start(origin: Vector3, direction: Vector3, weapon: WeaponData) -> Dictionary:
+	return {"pos": origin, "vel": direction.normalized() * weapon.muzzle_velocity, "travelled": 0.0, "flown": 0.0}
+
+
+## Moves the bullet `bullet` (changed in place) for up to `seconds` of flight. Returns the trace result when it hits
+## something or reaches max range; {} if it is still in the air.
+static func fly(space: PhysicsDirectSpaceState3D, bullet: Dictionary, seconds: float, weapon: WeaponData,
+		exclude: Array[RID]) -> Dictionary:
+	var pos: Vector3 = bullet.pos
+	var vel: Vector3 = bullet.vel
+	var travelled: float = bullet.travelled
+	var budget := seconds
 	while travelled < weapon.max_range:
+		if budget < SEGMENT_TIME * 0.5:
+			bullet.pos = pos
+			bullet.vel = vel
+			bullet.travelled = travelled
+			return {}
+		budget -= SEGMENT_TIME
+		bullet.flown = float(bullet.flown) + SEGMENT_TIME
 		var next := pos + vel * SEGMENT_TIME + Vector3(0.0, -0.5 * GRAVITY * SEGMENT_TIME * SEGMENT_TIME, 0.0)
 		var query := PhysicsRayQueryParameters3D.create(pos, next, WORLD_MASK | HITBOX_MASK, exclude)
 		var hit := space.intersect_ray(query)

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="TutorTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/tutorial/tutor_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+difficulty_struggling = 0.05
+difficulty_normal = 0.15
+difficulty_skilled = 0.35
+reaction_bonus = 0.6
+enemies_struggling = 2
+enemies_normal = 2
+enemies_skilled = 3
+vest_struggling = 2
+vest_normal = 1
+vest_skilled = 1
+recover_health = 30.0
+back_off_s = 5.0
+hint_wait_s = 5.0
+hints_struggling = 6
+hints_normal = 4
+hints_skilled = 2
+skilled_vault_s = 4.0
+skilled_accuracy = 0.6
+skilled_min_shots = 5
+struggling_damage = 60.0
+struggling_idle_s = 12.0
+flank_after_s = 30.0
+meera_after_s = 60.0
+assist_cone_deg = 5.0
+assist_rate_deg_s = 6.0

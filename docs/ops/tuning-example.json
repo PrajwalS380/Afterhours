@@ -1,0 +1,7 @@
+{
+  "POWER_CUT_TIMES": [170, 350, 530, 710],
+  "EXTRACTIONS": {"heli": {"open": 620, "close": 720, "seats": 2}},
+  "LOOT_TABLES": {"low": {"bandage": 7, "kestrel_ar": 1}},
+  "VAULT_HOLD": 7,
+  "COURIER_CASH": 1400
+}

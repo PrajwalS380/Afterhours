@@ -123,7 +123,7 @@ const weekend = () => ({ id: "rain_weekend", name: "Rain Weekend", start: now() 
   ] });
 
 test("nothing configured: no season, no events", () => {
-  assert.deepStrictEqual(call("events_get", A), { season: null, events: [] });
+  assert.deepStrictEqual(call("events_get", A), { season: null, news: [], events: [] });
 });
 
 test("only valid events and challenges are used: store cosmetics only, never social stats, coins capped", () => {
@@ -186,6 +186,25 @@ test("a broken season is ignored", () => {
   assert.strictEqual(call("events_get", A).season, null);
   setConfig({ season: { id: "s3", start: now() - 1, end: now() + 400 * DAY } });
   assert.strictEqual(call("events_get", A).season, null, "longer than 180 days");
+});
+
+test("news board: server-driven posts, newest first, plain text only, inside their dates (HUB-006)", () => {
+  setConfig({ news: [
+    { id: "patch_12", title: "Patch 12 is live", body: "Rain nights are back.", start: now() - 2 * DAY },
+    { id: "welcome", title: "Welcome to Kalapur", body: "Read the community rules first." },
+    { id: "later", title: "Coming soon", body: "", start: now() + DAY },
+    { id: "gone", title: "Old news", body: "", start: now() - 9 * DAY, end: now() - DAY },
+    { id: "spam", title: "Free coins", body: "Visit http://example.com" },
+    { id: "spam2", title: "Free coins at freecoins.gg", body: "" },
+    { id: "Bad Id", title: "x", body: "" },
+    { id: "long", title: "x".repeat(61), body: "" },
+  ] });
+  const news = call("events_get", A).news;
+  assert.deepStrictEqual(news.map((x) => x.id), ["patch_12", "welcome"], "only valid, current posts; newest first");
+  assert.strictEqual(news[0].body, "Rain nights are back.");
+  setConfig({ news: Array.from({ length: 8 }, (_, i) => ({ id: "n" + i, title: "News " + i, body: "", start: now() - i })) });
+  assert.strictEqual(call("events_get", A).news.length, 5, "at most 5");
+  setConfig({});
 });
 
 console.log("SOCIAL EVENTS TESTS done (" + passed + ")");

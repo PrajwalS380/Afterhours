@@ -36,6 +36,11 @@ func profile_get(user_id := "") -> Dictionary:
 	return await _rpc("profile_get", {} if user_id == "" else {"user_id": user_id})
 
 
+## PRO-008: {earned: [{id, at}], shown: [ids], frame, frames_owned: [ids]}
+func badges_list() -> Dictionary:
+	return await _rpc("badges_list")
+
+
 func profile_update(fields: Dictionary) -> Dictionary:
 	return await _rpc("profile_update", fields)
 
@@ -141,12 +146,45 @@ func chat_threads() -> Dictionary:
 
 # ---------------------------------------------------------------- safety (SAF-001/002/003)
 
+## B-36: end any date/call with them, block them and file an urgent report, in one step. Returns help lines.
+func i_feel_unsafe(with_id: String, context: String) -> Dictionary:
+	return await _rpc("i_feel_unsafe", {"with": with_id, "context": context})
+
+
+## SAF-015: the helplines (remote config `help_lines`).
+func help_info() -> Dictionary:
+	return await _rpc("help_info")
+
+
 func block(target: String) -> Dictionary:
 	return await _rpc("block_player", {"target": target})
 
 
 func unblock(target: String) -> Dictionary:
 	return await _rpc("unblock_player", {"target": target})
+
+
+## SAF-002: mute hides their chat (not pings); they are never told. Use MuteList so every screen agrees.
+func mute(target: String) -> Dictionary:
+	return await _rpc("mute_player", {"target": target})
+
+
+func unmute(target: String) -> Dictionary:
+	return await _rpc("unmute_player", {"target": target})
+
+
+## In a match the app only knows the player's username.
+func mute_name(name: String) -> Dictionary:
+	return await _rpc("mute_player", {"name": name})
+
+
+func unmute_name(name: String) -> Dictionary:
+	return await _rpc("unmute_player", {"name": name})
+
+
+## {ids, names}
+func list_mutes() -> Dictionary:
+	return await _rpc("list_mutes")
 
 
 func report(target: String, category: String, note := "", match_id := "") -> Dictionary:
@@ -176,6 +214,61 @@ func date_end(date_id: String, report := {}, block := false) -> Dictionary:
 	if block:
 		payload.block = true
 	return await _rpc("date_end", payload)
+
+
+## Date room (B-35): both phones see the same card, turns and answers. Join is also the heartbeat.
+func date_room_join(date_id: String) -> Dictionary:
+	return await _rpc("date_room_join", {"date_id": date_id})
+
+
+func date_room_next(date_id: String) -> Dictionary:
+	return await _rpc("date_room_next", {"date_id": date_id})
+
+
+func date_room_answer(date_id: String, choice: int) -> Dictionary:
+	return await _rpc("date_room_answer", {"date_id": date_id, "choice": choice})
+
+
+## The rooftop (DATE-002): where I am ({x, z, yaw, pose, emote}); the room comes back with them_at.
+func date_room_move(date_id: String, spot: Dictionary) -> Dictionary:
+	var payload := spot.duplicate()
+	payload["date_id"] = date_id
+	return await _rpc("date_room_move", payload)
+
+
+## Personal space (HUB-004): true lets my date come inside my 1 m boundary (off by default).
+func date_room_space(date_id: String, let_close: bool) -> Dictionary:
+	return await _rpc("date_room_space", {"date_id": date_id, "let_close": let_close})
+
+
+## Photo mode (DATE-008): take a photo of us both from this camera ({x, y, z, yaw, pitch}) with a filter; the other
+## person is asked whether to keep it.
+func date_room_photo(date_id: String, filter: String, cam: Dictionary) -> Dictionary:
+	return await _rpc("date_room_photo", {"date_id": date_id, "filter": filter, "cam": cam})
+
+
+func date_room_photo_answer(date_id: String, id: String, keep: bool) -> Dictionary:
+	return await _rpc("date_room_photo_answer", {"date_id": date_id, "id": id, "keep": keep})
+
+
+## Duo date challenges (DATE-005): kind "escape" | "cans" | "lights"; act with {answer} / {hits} / {cell}.
+func date_challenge_start(date_id: String, kind: String) -> Dictionary:
+	return await _rpc("date_challenge_start", {"date_id": date_id, "kind": kind})
+
+
+func date_challenge_act(date_id: String, act: Dictionary) -> Dictionary:
+	var payload := act.duplicate()
+	payload["date_id"] = date_id
+	return await _rpc("date_challenge_act", payload)
+
+
+func date_challenge_quit(date_id: String) -> Dictionary:
+	return await _rpc("date_challenge_quit", {"date_id": date_id})
+
+
+## Gentle interactions (DATE-007): my switch. Paired emotes play only while both people have it on.
+func date_room_gentle(date_id: String, on: bool) -> Dictionary:
+	return await _rpc("date_room_gentle", {"date_id": date_id, "on": on})
 
 
 func date_prompts(date_id: String) -> Dictionary:
@@ -263,14 +356,411 @@ func crew_chat_history(before := 0) -> Dictionary:
 	return await _rpc("crew_chat_history", {"before": before} if before > 0 else {})
 
 
+# ---------------------------------------------------------------- crew offers and the trial job (DR-014, D-1049)
+
+## "off" | "played_with" | "open"
+func crew_offers_pref(offers: String) -> Dictionary:
+	return await _rpc("crew_offers_pref", {"offers": offers})
+
+
+func crew_recruit_list() -> Dictionary:
+	return await _rpc("crew_recruit_list")
+
+
+func crew_offer_send(target: String, pitch: String) -> Dictionary:
+	return await _rpc("crew_offer_send", {"target": target, "pitch": pitch})
+
+
+func crew_offers_list() -> Dictionary:
+	return await _rpc("crew_offers_list")
+
+
+func crew_offer_respond(offer_id: String, accept: bool) -> Dictionary:
+	return await _rpc("crew_offer_respond", {"offer_id": offer_id, "accept": accept})
+
+
+## The player decides for themself; a leader / officer passes the trial member's `user`.
+func crew_trial_decide(keep: bool, user := "") -> Dictionary:
+	return await _rpc("crew_trial_decide", {"keep": keep, "user": user} if user != "" else {"keep": keep})
+
+# ---------------------------------------------------------------- crew bank (DR-018, D-1051) — in-game money only
+
+func crew_bank_get(world_id: String) -> Dictionary:
+	return await _rpc("crew_bank_get", {"world_id": world_id})
+
+
+func crew_bank_withdraw(world_id: String, amount: int, dirty := false) -> Dictionary:
+	return await _rpc("crew_bank_withdraw", {"world_id": world_id, "amount": amount, "dirty": dirty})
+
+
+func crew_bank_approve(world_id: String, request_id: String) -> Dictionary:
+	return await _rpc("crew_bank_approve", {"world_id": world_id, "request_id": request_id})
+
+
+## rule: "equal" | "role" | "contribution"; bank_pct 0–100 stays in the bank first
+func crew_split_set(world_id: String, rule: String, bank_pct: int) -> Dictionary:
+	return await _rpc("crew_split_set", {"world_id": world_id, "rule": rule, "bank_pct": bank_pct})
+
+
+func crew_bank_freeze(world_id: String, user_id: String, frozen: bool) -> Dictionary:
+	return await _rpc("crew_bank_freeze", {"world_id": world_id, "user": user_id, "frozen": frozen})
+
+
+func crew_upgrade_buy(world_id: String, upgrade: String) -> Dictionary:
+	return await _rpc("crew_upgrade_buy", {"world_id": world_id, "upgrade": upgrade})
+
+# ---------------------------------------------------------------- the night clock (DR-049, Agent B's night.ts)
+
+## {night, prime, city_time, phase: {id, price, police, reward, heat}, starts_at, ends_at, midnight: {at, ...},
+## now, next: {id, at}}. All times are the server's (ms).
+func night_state(world_id: String) -> Dictionary:
+	return await _rpc("night_state", {"world_id": world_id})
+
+
+## Tonight's facts for the 8 PM radio: {night, prime, narrator, weather, my_heat, bounties_open, bounty_on_you,
+## midnight_at}. Never the midnight event's type (that's announced at 11:58).
+func night_briefing(world_id: String) -> Dictionary:
+	return await _rpc("night_briefing", {"world_id": world_id})
+
+
+## Tonight's 3 contracts (DR-051): {contracts: [{id, kind, district, pay, minutes, risk, lives}], done_today, crew_job_pay}.
+func night_contracts(world_id: String) -> Dictionary:
+	return await _rpc("night_contracts", {"world_id": world_id})
+
+
+## Starts one: {token, contract}. The game server reports the result; the phone never pays itself.
+func night_contract_start(world_id: String, contract_id: String) -> Dictionary:
+	return await _rpc("night_contract_start", {"world_id": world_id, "contract_id": contract_id})
+
+
+## Books a game server for a started contract (D-1085): {match: {host, port, token, cert, ticket, mode, kind}} or
+## {queued: true} while every server is busy. The game server reports the result and the city pays from that.
+func night_contract_play(world_id: String, token: String) -> Dictionary:
+	return await _rpc("night_contract_play", {"world_id": world_id, "token": token})
+
+
+## The Last Run (D-1086): {night, active, from_at, siren_at, now, caches: [{id, district, spot, taken}],
+## crew: {opened, max}, key: {have}, courier: {stopped}}. Caches only from 3:00 city time.
+func night_lastrun(world_id: String) -> Dictionary:
+	return await _rpc("night_lastrun", {"world_id": world_id})
+
+
+## The World's heist targets: [{target, name, security, ready, cooldown_until, vault, entries}] (DR-055/DR-056).
+## The weekly Siege of the Fort (DR-021, D-1109): the week, the holder and its flag colour, sign-ups, my side and order.
+func siege_board(world_id: String) -> Dictionary:
+	return await _rpc("siege_board", {"world_id": world_id})
+
+
+## "siege_signup" | "siege_withdraw" | "siege_ally_accept" (leaders and officers; the server checks).
+func siege_action(action: String, world_id: String) -> Dictionary:
+	return await _rpc(action, {"world_id": world_id})
+
+
+## The side's shopping list on the preparation day, paid from the crew bank (caps checked on the server).
+func siege_order(world_id: String, order: Dictionary) -> Dictionary:
+	return await _rpc("siege_order", {"world_id": world_id, "order": order})
+
+
+## The holder's leader: fill empty defender seats with bots (AC8).
+func siege_bots(world_id: String, on: bool) -> Dictionary:
+	return await _rpc("siege_bots", {"world_id": world_id, "on": on})
+
+
+## This week's siege is live: the siege server to join ({match: {host, port, token, cert, ticket, mode}} or {queued}).
+func siege_play(world_id: String) -> Dictionary:
+	return await _rpc("siege_play", {"world_id": world_id})
+
+
+## War sieges on an enemy HQ (DR-052, D-1113): my crew's wars, booking, the card, orders, bots, joining.
+func war_siege_list(world_id: String) -> Dictionary:
+	return await _rpc("war_siege_list", {"world_id": world_id})
+
+
+func war_siege_book(world_id: String, war_id: String, at: int) -> Dictionary:
+	return await _rpc("war_siege_book", {"world_id": world_id, "war_id": war_id, "at": at})
+
+
+func war_siege_board(world_id: String, war_id: String) -> Dictionary:
+	return await _rpc("war_siege_board", {"world_id": world_id, "war_id": war_id})
+
+
+func war_siege_order(world_id: String, war_id: String, order: Dictionary) -> Dictionary:
+	return await _rpc("war_siege_order", {"world_id": world_id, "war_id": war_id, "order": order})
+
+
+func war_siege_bots(world_id: String, war_id: String, on: bool) -> Dictionary:
+	return await _rpc("war_siege_bots", {"world_id": world_id, "war_id": war_id, "on": on})
+
+
+func war_siege_play(world_id: String, war_id: String) -> Dictionary:
+	return await _rpc("war_siege_play", {"world_id": world_id, "war_id": war_id})
+
+
+func heist_targets(world_id: String) -> Dictionary:
+	return await _rpc("heist_targets", {"world_id": world_id})
+
+
+## The crew's scouting and plan board on a target (D-1092): nights, findings, which plans are open, the chosen one.
+## Police life (DR-058, D-1096): {life_active, academy, on_duty, rank, title, tools, can_go_on_duty, why}.
+func police_status(world_id: String) -> Dictionary:
+	return await _rpc("police_status", {"world_id": world_id})
+
+
+## The academy night was finished on this phone (training only: no pay, no XP).
+func police_academy_pass(world_id: String) -> Dictionary:
+	return await _rpc("police_academy_pass", {"world_id": world_id})
+
+
+func police_duty_set(world_id: String, on: bool) -> Dictionary:
+	return await _rpc("police_duty_set", {"world_id": world_id, "on": on})
+
+
+## A crime scene from the radio (DR-058 AC6, D-1097): {token, items: [{id, type}], weather}; never who they point to.
+func crime_scene_open(world_id: String, scene: String) -> Dictionary:
+	return await _rpc("crime_scene_open", {"world_id": world_id, "scene": scene})
+
+
+## The bagged items and how carefully ([{id, care 0.1–1}]); the city applies them to its own quality.
+func crime_scene_bag(world_id: String, token: String, items: Array) -> Dictionary:
+	return await _rpc("crime_scene_bag", {"world_id": world_id, "token": token, "items": items})
+
+
+## Answers a radio call on a game server (D-1099): {match: {host, port, token, cert, ticket, mode}} or {queued: true}.
+func police_answer(world_id: String, call_id: String) -> Dictionary:
+	return await _rpc("police_answer", {"world_id": world_id, "call": call_id})
+
+
+## The dispatch radio, on duty only: {calls: [{id, kind, district, at, priority, from}], on_duty_count}.
+func police_calls(world_id: String) -> Dictionary:
+	return await _rpc("police_calls", {"world_id": world_id})
+
+
+func heist_scout_board(world_id: String, target: String) -> Dictionary:
+	return await _rpc("heist_scout_board", {"world_id": world_id, "target": target})
+
+
+## Starts a scouting run tonight: {token, layout (no twists), night, nights_used}.
+func heist_scout_start(world_id: String, target: String) -> Dictionary:
+	return await _rpc("heist_scout_start", {"world_id": world_id, "target": target})
+
+
+## Ends a scouting run with what was photographed; returns the board.
+func heist_scout_finish(world_id: String, target: String, token: String, found: Dictionary, caught: bool) -> Dictionary:
+	return await _rpc("heist_scout_finish", {"world_id": world_id, "target": target, "token": token, "found": found, "caught": caught})
+
+
+## Pays a worker (a fixed price shown first) to leave a staff uniform: the smart plan opens. Returns the board.
+func heist_scout_bribe(world_id: String, target: String) -> Dictionary:
+	return await _rpc("heist_scout_bribe", {"world_id": world_id, "target": target})
+
+
+## The crew's plan for the job (only an open one). Returns the board.
+func heist_plan_set(world_id: String, target: String, plan: String) -> Dictionary:
+	return await _rpc("heist_plan_set", {"world_id": world_id, "target": target, "plan": plan})
+
+
+## Books a game server for your crew's heist on a target: {match: {...}} or {queued: true} (D-1091).
+func heist_play(world_id: String, target: String) -> Dictionary:
+	return await _rpc("heist_play", {"world_id": world_id, "target": target})
+
+
+## My sentence in a World (DR-062): {in_jail, until, remaining_s, minutes, fine_to_skip, work_off_left_min}.
+func sentence_get(world_id: String) -> Dictionary:
+	return await _rpc("sentence_get", {"world_id": world_id})
+
+
+## Pays 1.5× the court fine instead of serving the time: {ok, paid}.
+func fine_pay(world_id: String) -> Dictionary:
+	return await _rpc("fine_pay", {"world_id": world_id})
+
+
+# ---------------------------------------------------------------- prison (DR-061 part 2, D-1118)
+
+func prison_state(world_id: String) -> Dictionary:
+	return await _rpc("prison_state", {"world_id": world_id})
+
+
+func prison_job_start(world_id: String, kind: String) -> Dictionary:
+	return await _rpc("prison_job_start", {"world_id": world_id, "kind": kind})
+
+
+func prison_job_finish(world_id: String, job_id: String) -> Dictionary:
+	return await _rpc("prison_job_finish", {"world_id": world_id, "job_id": job_id})
+
+
+func prison_lesson_start(world_id: String, lesson: String) -> Dictionary:
+	return await _rpc("prison_lesson_start", {"world_id": world_id, "lesson": lesson})
+
+
+func prison_lesson_finish(world_id: String, lesson_id: String) -> Dictionary:
+	return await _rpc("prison_lesson_finish", {"world_id": world_id, "lesson_id": lesson_id})
+
+
+func prison_buy(world_id: String, item: String) -> Dictionary:
+	return await _rpc("prison_buy", {"world_id": world_id, "item": item})
+
+
+func prison_caught(world_id: String, reason: String) -> Dictionary:
+	return await _rpc("prison_caught", {"world_id": world_id, "reason": reason})
+
+
+func prison_yard(world_id: String, won: bool) -> Dictionary:
+	return await _rpc("prison_yard", {"world_id": world_id, "won": won})
+
+
+func prison_safe_cell(world_id: String, note := "") -> Dictionary:
+	return await _rpc("prison_safe_cell", {"world_id": world_id, "note": note})
+
+
+func prison_leave(world_id: String) -> Dictionary:
+	return await _rpc("prison_leave", {"world_id": world_id})
+
+
+## DR-063 part 2: breakouts. The plan shows open/sealed routes, the cooldown and the bribe rules before choosing.
+func escape_plan(world_id: String) -> Dictionary:
+	return await _rpc("escape_plan", {"world_id": world_id})
+
+
+func escape_start(world_id: String, route: String, approach: String, bribe: String) -> Dictionary:
+	return await _rpc("escape_start", {"world_id": world_id, "route": route, "approach": approach, "bribe": bribe})
+
+
+func escape_finish(world_id: String, escape_id: String, result: String, how: String) -> Dictionary:
+	return await _rpc("escape_finish", {"world_id": world_id, "escape_id": escape_id, "result": result, "how": how})
+
+
+## The World's businesses (DR-071): {properties: [{id, district, name, kind, price, owner (username), open}]}.
+func property_list(world_id: String) -> Dictionary:
+	return await _rpc("property_list", {"world_id": world_id})
+
+
+## A business I own or work at (DR-070, D-1124): {kind, name, owner, closed, loops: [{id, pay, min_s, max_s, left_today}],
+## fortify: {upgrade: true}, upgrades: [{id, price, effect}], defence}.
+func business_life(world_id: String, property_id: String) -> Dictionary:
+	return await _rpc("business_life", {"world_id": world_id, "property_id": property_id})
+
+
+func business_loop_start(world_id: String, property_id: String, loop: String) -> Dictionary:
+	return await _rpc("business_loop_start", {"world_id": world_id, "property_id": property_id, "loop": loop})
+
+
+## {paid, to_owner}; "Not finished yet." while the server's minimum time hasn't passed (the phone tries again).
+func business_loop_finish(world_id: String, loop_id: String, done: bool) -> Dictionary:
+	return await _rpc("business_loop_finish", {"world_id": world_id, "loop_id": loop_id, "done": done})
+
+
+func business_fortify(world_id: String, property_id: String, upgrade: String) -> Dictionary:
+	return await _rpc("business_fortify", {"world_id": world_id, "property_id": property_id, "upgrade": upgrade})
+
+
+func business_defence(world_id: String, property_id: String, from_h: int, to_h: int) -> Dictionary:
+	return await _rpc("business_defence", {"world_id": world_id, "property_id": property_id, "from_h": from_h, "to_h": to_h})
+
+
+## Calls a raid (police with the police life) or an attack (a rival crew) on a business (D-1126):
+## {raid_id, fight: true} in the owner's defence hours, else {fight: false, search: {evidence, seized}}.
+func business_raid_call(world_id: String, property_id: String, kind: String) -> Dictionary:
+	return await _rpc("business_raid_call", {"world_id": world_id, "property_id": property_id, "kind": kind})
+
+
+## The owner's raid history: {raids: [{kind, at, status, evidence, damage, taken}], repair_due, in_hours}.
+func business_raids(world_id: String, property_id: String) -> Dictionary:
+	return await _rpc("business_raids", {"world_id": world_id, "property_id": property_id})
+
+
+func business_repair(world_id: String, property_id: String) -> Dictionary:
+	return await _rpc("business_repair", {"world_id": world_id, "property_id": property_id})
+
+
+## The partners' safehouse (DR-076, D-1127): the hidden places, ours, picking and fortifying it.
+func safehouse_spots(world_id: String) -> Dictionary:
+	return await _rpc("safehouse_spots", {"world_id": world_id})
+
+
+func safehouse_get(world_id: String) -> Dictionary:
+	return await _rpc("safehouse_get", {"world_id": world_id})
+
+
+func safehouse_pick(world_id: String, spot: String) -> Dictionary:
+	return await _rpc("safehouse_pick", {"world_id": world_id, "spot": spot})
+
+
+func safehouse_fortify(world_id: String, upgrade: String) -> Dictionary:
+	return await _rpc("safehouse_fortify", {"world_id": world_id, "upgrade": upgrade})
+
+
+## My crew's leads on other people's safehouses (no names): {leads: [{spot, name, district, clues, found}]}.
+func safehouse_leads(world_id: String) -> Dictionary:
+	return await _rpc("safehouse_leads", {"world_id": world_id})
+
+
+func safehouse_raid_call(world_id: String, spot: String) -> Dictionary:
+	return await _rpc("safehouse_raid_call", {"world_id": world_id, "spot": spot})
+
+
+## Goes down to the World's fight night (DR-019 part 3): {match: {...}} or {queued: true, message}.
+func fight_night_play(world_id: String) -> Dictionary:
+	return await _rpc("fight_night_play", {"world_id": world_id})
+
+
+## My fight record in a World: {rating, titles, nights, bouts, wins}.
+func fight_profile(world_id: String) -> Dictionary:
+	return await _rpc("fight_profile", {"world_id": world_id})
+
+
+## Books a game server for the Last Run: {match: {...}} or {queued: true}.
+func night_lastrun_play(world_id: String) -> Dictionary:
+	return await _rpc("night_lastrun_play", {"world_id": world_id})
+
+
+## The finished night's report: {night, items: [{type, text}], money_change}. Only your own and public events.
+func night_report(world_id: String, night: int) -> Dictionary:
+	return await _rpc("night_report", {"world_id": world_id, "night": night})
+
+
+# ---------------------------------------------------------------- tonight's plan (DR-015, D-1048)
+
+func crew_plan_get() -> Dictionary:
+	return await _rpc("crew_plan_get")
+
+
+## plan = {target, start_at (ms), slots: [{role, note}], note, backup}
+func crew_plan_pin(plan: Dictionary) -> Dictionary:
+	return await _rpc("crew_plan_pin", plan)
+
+
+func crew_plan_suggest(plan: Dictionary) -> Dictionary:
+	return await _rpc("crew_plan_suggest", plan)
+
+
+func crew_plan_approve() -> Dictionary:
+	return await _rpc("crew_plan_approve")
+
+
+## answer: "in" (with slot_id), "cant" or "out"
+func crew_plan_answer(answer: String, slot_id := "") -> Dictionary:
+	return await _rpc("crew_plan_answer", {"answer": answer, "slot_id": slot_id})
+
+
+func crew_plan_cancel() -> Dictionary:
+	return await _rpc("crew_plan_cancel")
+
+
+func crew_plan_finish(outcome: String, summary := "") -> Dictionary:
+	return await _rpc("crew_plan_finish", {"outcome": outcome, "summary": summary})
+
 # ---------------------------------------------------------------- party (Agent B's B-9, MM-004/005)
 
 func party_get() -> Dictionary:
 	return await _rpc("party_get")
 
 
-func party_invite(target: String) -> Dictionary:
-	return await _rpc("party_invite", {"target": target})
+## `match_id`: inviting someone from the same Afterparty room (MM-004).
+func party_invite(target: String, match_id := "") -> Dictionary:
+	return await _rpc("party_invite", {"target": target} if match_id == "" else {"target": target, "match_id": match_id})
+## HUB-002: {modes: {last_call|clue_hunt: {playing, searching, wait_s}}, servers_up}
+func mm_stats() -> Dictionary:
+	return await _rpc("mm_stats")
 
 
 func party_accept(invite_id: String) -> Dictionary:
@@ -287,6 +777,48 @@ func party_leave() -> Dictionary:
 
 func party_ready(ready: bool) -> Dictionary:
 	return await _rpc("party_ready", {"ready": ready})
+
+
+# ---------------------------------------------------------------- Night Market hub (HUB-003)
+
+## {host, port, token, cert, ticket, mode: "hub"}: the hub instance to connect to.
+func hub_find() -> Dictionary:
+	return await _rpc("hub_find")
+
+
+# ---------------------------------------------------------------- private rooms (MM-007)
+
+func room_create(bots := true) -> Dictionary:
+	return await _rpc("room_create", {"bots": bots})
+
+
+func room_join(code: String) -> Dictionary:
+	return await _rpc("room_join", {"code": code})
+
+
+func room_get() -> Dictionary:
+	return await _rpc("room_get")
+
+
+func room_leave() -> Dictionary:
+	return await _rpc("room_leave")
+
+
+## {"bots": bool} (owner) and/or {"team": 0..5} (your own seat).
+func room_set(changes: Dictionary) -> Dictionary:
+	return await _rpc("room_set", changes)
+
+
+func room_kick(user_id: String) -> Dictionary:
+	return await _rpc("room_kick", {"user_id": user_id})
+
+
+func room_new_code() -> Dictionary:
+	return await _rpc("room_new_code")
+
+
+func room_start() -> Dictionary:
+	return await _rpc("room_start")
 
 
 ## Both partners tap within 2 minutes → a party. Nothing is sent to the other player.
@@ -348,6 +880,15 @@ func mod_ban(user_id: String, feature: String, days: int, reason: String, report
 	return await _rpc("mod_ban", {"user": user_id, "feature": feature, "days": days, "reason": reason, "report_id": report_id})
 
 
+## ACC-009 AC3 (D-1028): carry out a deletion request from the web page (moderators). Same cleanup as account_delete.
+func mod_account_delete(username: String, reason: String, confirm: String) -> Dictionary:
+	return await _rpc("mod_account_delete", {"username": username, "reason": reason, "confirm": confirm})
+
+
+func mod_cheat_confirm(report_id: String, reason: String) -> Dictionary:
+	return await _rpc("mod_cheat_confirm", {"report_id": report_id, "reason": reason})
+
+
 func mod_appeals_list() -> Dictionary:
 	return await _rpc("mod_appeals_list")
 
@@ -357,6 +898,18 @@ func mod_appeal_decide(appeal_id: String, decision: String, note := "") -> Dicti
 
 
 ## Live server status for admins (OPS-014): servers up, matches running, players, queue.
+## DR-002: first-launch bootstrap (seed, tier, language, intro progress). Works before the age check.
+func intro_bootstrap(device: Dictionary, local_seed: String) -> Dictionary:
+	return await _rpc("intro_bootstrap", {"device": device, "local_seed": local_seed})
+
+
+func intro_progress_set(progress: Dictionary) -> Dictionary:
+	return await _rpc("intro_progress_set", progress)
+## LIVE-002 (admins): D1/D7/D30 per first-seen day and the onboarding funnel for the last `days` days (1–90).
+func retention_dashboard(days := 30) -> Dictionary:
+	return await _rpc("retention_dashboard", {"days": days})
+
+
 func ops_status() -> Dictionary:
 	return await _rpc("ops_status")
 
@@ -376,6 +929,14 @@ func afterparty_react(match_id: String, emote: String, to := "") -> Dictionary:
 	if to != "":
 		p["to"] = to
 	return await _rpc("afterparty_react", p)
+
+
+## CON-003: vote yes/no on a rematch → {ok, rematch: {yes, needed, ends_at, my_vote, result}}
+func afterparty_rematch(match_id: String, yes: bool) -> Dictionary:
+	return await _rpc("afterparty_rematch", {"match_id": match_id, "yes": yes})
+## CON-002: accept a toast or high five someone sent you (it only happens once you accept, within 30 s).
+func afterparty_accept(match_id: String, reaction_id: String) -> Dictionary:
+	return await _rpc("afterparty_accept", {"match_id": match_id, "reaction_id": reaction_id})
 
 
 func afterparty_leave(match_id: String) -> Dictionary:
@@ -414,6 +975,11 @@ func challenges_get() -> Dictionary:
 	return await _rpc("challenges_get")
 
 
+## SP-005 AC4: how much of the bot/offline reward caps you've used: {xp_day: {used, cap, resets_at}, coins_week: {…}}.
+func reward_caps() -> Dictionary:
+	return await _rpc("reward_caps")
+
+
 func challenge_claim(id: String) -> Dictionary:
 	return await _rpc("challenge_claim", {"id": id})
 
@@ -450,6 +1016,34 @@ func events_get() -> Dictionary:
 
 func event_claim(event_id: String, id: String) -> Dictionary:
 	return await _rpc("event_claim", {"event_id": event_id, "id": id})
+
+
+# ---------------------------------------------------------------- Night Shift (FUT-001, Lead's night_shift.ts)
+
+func ns_find() -> Dictionary:
+	return await _rpc("ns_find")
+
+
+func ns_get() -> Dictionary:
+	return await _rpc("ns_get")
+
+
+func ns_pick(round: int, yes: bool) -> Dictionary:
+	return await _rpc("ns_pick", {"round": round, "yes": yes})
+
+
+func ns_leave() -> Dictionary:
+	return await _rpc("ns_leave")
+
+
+# ---------------------------------------------------------------- Night Pass (PRG-005, Lead's pass.ts)
+
+func pass_get() -> Dictionary:
+	return await _rpc("pass_get")
+
+
+func pass_claim(tier: int, track := "free") -> Dictionary:
+	return await _rpc("pass_claim", {"tier": tier, "track": track})
 
 
 # ---------------------------------------------------------------- Closed beta (Agent B's B-26)
@@ -514,6 +1108,11 @@ func case_file_secure(case_id: String, clue_ids: Array) -> Dictionary:
 	return await _rpc("case_file_secure", {"case_id": case_id, "clue_ids": clue_ids})
 
 
+## PRG-004: every achievement with my progress (server counts only verified match numbers).
+func achievements_get() -> Dictionary:
+	return await _rpc("achievements_get")
+
+
 func leaderboard_get() -> Dictionary:
 	return await _rpc("leaderboard_get")
 
@@ -536,5 +1135,123 @@ func mod_trust_flag_clear(giver: String, receiver: String) -> Dictionary:
 	return await _rpc("mod_trust_flag_clear", {"giver": giver, "receiver": receiver})
 
 
+## ACC-008: where I'm signed in, and ending every session.
+func sessions_list() -> Dictionary:
+	return await _rpc("sessions_list", {"install_id": BackendService.get_install_id()})
+
+
+func sign_out_everywhere() -> Dictionary:
+	return await _rpc("sign_out_everywhere")
+
+
 func _rpc(name: String, payload: Dictionary = {}) -> Dictionary:
 	return await BackendService.call_rpc_ex(name, payload)
+
+
+# ---------------------------------------------------------------- Enter the Night (DR-004 → DR-005, DR-006)
+
+func consent_status() -> Dictionary:
+	return await _rpc("consent_status")
+
+
+func name_check(name: String) -> Dictionary:
+	return await _rpc("name_check", {"name": name})
+
+
+func name_set(name: String) -> Dictionary:
+	return await _rpc("name_set", {"name": name})
+
+
+## Only character settings (CharacterRecord.to_dict()), never a photo.
+func appearance_set(record: Dictionary) -> Dictionary:
+	return await _rpc("appearance_set", {"record": record})
+
+
+func appearance_get() -> Dictionary:
+	return await _rpc("appearance_get")
+
+
+# ---------------------------------------------------------------- first night (DR-007/009 → DR-008)
+
+func tutorial_checkpoint(step: String, data: Dictionary = {}, replay := false) -> Dictionary:
+	return await _rpc("tutorial_checkpoint", {"id": step, "data": data, "device_id": BackendService.get_device_id(),
+		"replay": replay})
+
+
+func tutorial_state() -> Dictionary:
+	return await _rpc("tutorial_state")
+
+
+## Planning to meet in real life (DATE-011): my mark needs every checklist tick; never any location.
+func meet_plan_status(with_user: String) -> Dictionary:
+	return await _rpc("meet_plan_status", {"with": with_user})
+
+
+func meet_plan_set(with_user: String, checks: Array) -> Dictionary:
+	return await _rpc("meet_plan_set", {"with": with_user, "checks": checks})
+
+
+func meet_plan_clear(with_user: String) -> Dictionary:
+	return await _rpc("meet_plan_clear", {"with": with_user})
+
+
+# ---------------------------------------------------------------- the Insider (DR-064/065/066)
+
+func insider_prefs(offers: bool) -> Dictionary:
+	return await _rpc("insider_prefs", {"offers": offers})
+
+
+func insider_offer(world_id: String) -> Dictionary:
+	return await _rpc("insider_offer", {"world_id": world_id})
+
+
+func insider_answer(world_id: String, offer_id: String, answer: String) -> Dictionary:
+	return await _rpc("insider_answer", {"world_id": world_id, "offer_id": offer_id, "answer": answer})
+
+
+func insider_quit(world_id: String) -> Dictionary:
+	return await _rpc("insider_quit", {"world_id": world_id})
+
+
+func insider_tasks(world_id: String) -> Dictionary:
+	return await _rpc("insider_tasks", {"world_id": world_id})
+
+
+func plan_variant_get(world_id: String) -> Dictionary:
+	return await _rpc("plan_variant_get", {"world_id": world_id})
+
+
+func info_copy(world_id: String, kind: String) -> Dictionary:
+	return await _rpc("info_copy", {"world_id": world_id, "kind": kind})
+
+
+func insider_mark_plan(world_id: String) -> Dictionary:
+	return await _rpc("insider_mark_plan", {"world_id": world_id})
+
+
+func insider_canary(world_id: String, suspect: String) -> Dictionary:
+	return await _rpc("insider_canary", {"world_id": world_id, "suspect": suspect})
+
+
+func insider_board(world_id: String) -> Dictionary:
+	return await _rpc("insider_board", {"world_id": world_id})
+
+
+func accuse_get(world_id: String) -> Dictionary:
+	return await _rpc("accuse_get", {"world_id": world_id})
+
+
+func accuse_open(world_id: String, accused: String, evidence: Array) -> Dictionary:
+	return await _rpc("accuse_open", {"world_id": world_id, "accused": accused, "evidence": evidence})
+
+
+func accuse_statement(world_id: String, text: String) -> Dictionary:
+	return await _rpc("accuse_statement", {"world_id": world_id, "text": text})
+
+
+func accuse_vote(world_id: String, vote: String) -> Dictionary:
+	return await _rpc("accuse_vote", {"world_id": world_id, "vote": vote})
+
+
+func accuse_result(world_id: String) -> Dictionary:
+	return await _rpc("accuse_result", {"world_id": world_id})

@@ -5,7 +5,13 @@ set -euo pipefail
 APK="$1"; SDK="$2"; KEYSTORE="$3"
 
 [[ -s "$APK" ]] || { echo "::error::APK was not produced: $APK"; exit 1; }
-echo "APK size: $(du -h "$APK" | cut -f1)"
+# GFX-006 AC3: the base APK stays under 150 MB (bigger content goes to download packs, OPS-012).
+MAX_MB="${MAX_APK_MB:-150}"
+BYTES="$(stat -c %s "$APK")"
+MB="$(awk -v b="$BYTES" 'BEGIN { printf "%.1f", b / 1048576 }')"
+echo "APK size: ${MB} MB (limit ${MAX_MB} MB)"
+[[ -n "${GITHUB_STEP_SUMMARY:-}" ]] && echo "**APK size:** ${MB} MB of ${MAX_MB} MB" >> "$GITHUB_STEP_SUMMARY"
+(( BYTES <= MAX_MB * 1048576 )) || { echo "::error::APK is ${MB} MB, over the ${MAX_MB} MB limit (GFX-006)"; exit 1; }
 
 LIBS="$(unzip -l "$APK" | awk '{print $4}' | grep '^lib/' | cut -d/ -f2 | sort -u)"
 echo "Native ABIs in APK: ${LIBS:-none}"

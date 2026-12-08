@@ -64,6 +64,22 @@ test("mute and unmute", () => {
   call("unmute_player", B, { target: C });
   assert.deepStrictEqual(call("list_mutes", B).ids, []);
 });
+
+test("SAF-002: mute by username (in a match) and list_mutes gives names", () => {
+  const SYSU = "00000000-0000-0000-0000-000000000000";
+  for (const [name, id] of [["bob", B], ["cat", C]]) {
+    store["usernames/" + SYSU + "/" + name] = { value: { userId: id } };
+    store["social/" + id + "/profile"] = { value: { username: name } };
+  }
+  call("mute_player", B, { name: "cat" });
+  const l = call("list_mutes", B);
+  assert.deepStrictEqual(l.ids, [C]);
+  assert.deepStrictEqual(l.names, ["cat"]);
+  assert.throws(() => call("mute_player", B, { name: "nobody" }), /Unknown player/);
+  assert.throws(() => call("mute_player", B, { name: "bob" }), /That's you/);
+  call("unmute_player", B, { name: "cat" });
+  assert.deepStrictEqual(call("list_mutes", B), { ids: [], names: [] });
+});
 test("reports need a known reason and land in the moderator queue", () => {
   assert.throws(() => call("report_player", A, { target: B, category: "rude" }), /reason/);
   const r = call("report_player", A, { target: B, category: "harassment", match_id: "m1", note: "x".repeat(900) });

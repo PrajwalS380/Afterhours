@@ -20,8 +20,11 @@ var case_file: Dictionary = {}
 
 ## Set by the menu just before opening this scene for an online match (connection already open).
 static var online_next := false
+var keep_tuning := false   ## tests/integration/last_call_sim.gd --tuning (LC-014)
 var online := false
 var client: ClientMatch
+var social_api = SocialApi.new()   ## tests pass a fake (SAF-002 mute)
+var _mute_button: Button
 var _waiting: Label
 var game: LastCallMatch
 var map: HarbourMap
@@ -39,6 +42,7 @@ var minimap: Minimap
 var _layer: CanvasLayer
 var _clock_label: Label
 var _event_label: Label
+var _clue_label: Label               ## Clue Hunt: what my duo carries
 var _banner: Label
 var _banner_timer := 0.0
 var _dark: ColorRect
@@ -55,6 +59,7 @@ func _ready() -> void:
 	EventBus.back_requested.connect(_on_back)
 	LiveOps.track("match_start", {"mode": "last_call" if online_next else ({"clue_hunt": "clue_hunt_bots", "case_file": "case_file"}
 		.get(mode_next, "bot_practice"))})
+	Settings.set_value("profile", "online_played" if online_next else "bot_match_done", true)   # ACC-007 first-match prompt
 	if online_next:
 		online_next = false
 		online = true
@@ -74,6 +79,7 @@ func _ready() -> void:
 	game.mode = mode
 	if mode == "case_file":
 		game.clue_drops = case_file.clues
+	game.keep_tuning = keep_tuning
 	game.bot_difficulty_min = bot_difficulty_min
 	game.bot_difficulty_max = bot_difficulty_max
 	add_child(game)
@@ -83,7 +89,7 @@ func _ready() -> void:
 	bodies = game.bodies
 	brains = game.brains
 	player = game.seat_body(0)
-	player.set_avatar(str(Settings.get_value("profile", "avatar")))   # my look (AVA-002)
+	player.set_avatar(str(Settings.get_value("profile", "avatar")), true)   # my look (AVA-002)
 	partner = game.seat_body(1)
 	partner_brain = game.brain_of.get(partner)
 	rig = RigScene.instantiate()
@@ -117,6 +123,8 @@ func _start_online() -> void:
 		BackendService.send_presence())
 	client = ClientMatch.new()
 	add_child(client)
+	if social_api.signed_in():
+		MuteList.refresh(social_api)   # SAF-002: mutes follow me into every match (not awaited: never delays joining)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	_waiting = Label.new()
@@ -133,6 +141,7 @@ func _start_online() -> void:
 	client.announced.connect(_on_announced)
 	client.results.connect(_on_match_ended)
 	client.team_message.connect(_on_team_message)
+	client.recap.connect(func(r: Dictionary) -> void: hud.show_recap(r))   # CBT-015
 	client.rescued_seat.connect(func(seat: int) -> void:
 		if seat == client.seat:
 			rig.target = player)
@@ -161,6 +170,8 @@ func _on_online_joined(waiting_layer: CanvasLayer) -> void:
 
 
 func _on_team_message(from: String, text: String, kind: String, pos: Vector3) -> void:
+	if MuteList.hides(from, kind):
+		return   # SAF-002: a muted player's chat is hidden; their pings still show (gameplay)
 	if kind == "ping" and pos != Vector3.INF:
 		_add_ping_marker(pos, false)
 		hud.feed("%s pinged a spot" % from)
@@ -195,7 +206,9 @@ func _build_ui() -> void:
 	touch.menu_pressed.connect(_to_menu)
 	player.died.connect(func(by: Node) -> void:
 		if by is PlayerBody and by != player:
-			_killer = by)
+			_killer = by
+		if not online:   # online the game server sends the recap (it saw the hit)
+			hud.show_recap(DeathRecap.of(player, by)))
 	# Out of the match: leave whenever you like (the match and your result go on without you).
 	_leave_button = Button.new()
 	_leave_button.text = UiKit.t("Leave match")
@@ -213,6 +226,7 @@ func _build_ui() -> void:
 	touch.button_pressed.connect(_on_touch_button)
 	touch.set_button_visible("ping", true)
 	touch.set_button_visible("chat", true)
+	touch.set_button_visible("bag", true)   # CBT-014
 	controller.extra_interact = _interact_label
 	_build_chat_row()
 	minimap = Minimap.new()
@@ -224,6 +238,8 @@ func _build_ui() -> void:
 	_clock_label = _top_label(0.06, 30)
 	_event_label = _top_label(0.17, 20)
 	_banner = _top_label(0.29, 30)
+	_clue_label = _top_label(0.22, 20)
+	_clue_label.add_theme_color_override("font_color", Color("fff1c9"))
 	for b in bodies:
 		b.downed.connect(func(by: Node) -> void: hud.feed("%s ▸ %s  (knocked)" % [_name(by), _name(b)]))
 		b.died.connect(func(by: Node) -> void: hud.feed("%s ▸ %s" % [_name(by) if by else "Bleed-out", _name(b)]))
@@ -250,6 +266,15 @@ func _process(delta: float) -> void:
 		return
 	_clock_label.text = LastCallConfig.clock_text(rules.time)
 	_event_label.text = _next_event_text()
+	if rules is ClueHuntRules:
+		var mine := player.carried_clues.size()
+		var mate := partner.carried_clues.size() if partner else 0
+		if online and client:   # phones don't simulate pickups: the server tells us (my duo only)
+			mine = int(client.team_clues.get(client.seat, 0))
+			mate = int(client.team_clues.get(client.seat ^ 1, 0))
+		var twist := HideoutLife.twist(HideoutLife.life())   # DR-010 AC6: the life changes the wording, not the fight
+		_clue_label.text = ("" if twist == "" else twist + "\n") + ClueHuntRules.hud_text(mine, mate, (rules as ClueHuntRules).revealed(player.team) if not online
+			else rules.alerts.any(func(a: Dictionary) -> bool: return a.get("kind", "") == "clue" and int(a.get("holder", -1)) in [player.shooter_id, partner.shooter_id if partner else -1]))
 	_banner_timer -= delta
 	if _banner_timer <= 0.0:
 		_banner.text = ""
@@ -344,8 +369,10 @@ func _on_match_ended(results: Dictionary) -> void:
 	_results.afterparty_requested.connect(func() -> void:
 		var room := AfterpartyScreen.new()
 		room.match_id = client.match_id()
+		room.mode = mode if mode != "" else "last_call"
 		_layer.add_child(room)
-		room.closed.connect(room.queue_free))
+		room.closed.connect(room.queue_free)
+		room.rematch_requested.connect(_to_menu))   # CON-003: the lobby queues the rematch at once
 	_results.play_again.connect(func() -> void:
 		if online:
 			_to_menu()
@@ -433,6 +460,22 @@ func _on_touch_button(id: String) -> void:
 		_ping_at_crosshair()
 	elif id == "chat":
 		_chat_row.visible = not _chat_row.visible
+		_update_mute_button()
+	elif id == "bag":
+		open_inventory()
+
+
+## CBT-014: the inventory over the match (the match keeps running). Drops go out with the next command.
+func open_inventory() -> InventoryPanel:
+	var panel := InventoryPanel.new()
+	panel.body = player
+	panel.drop_requested.connect(func(item_id: String) -> void: controller.request_drop(item_id))
+	panel.closed.connect(func() -> void:
+		panel.queue_free()
+		touch.enabled = true)
+	touch.enabled = false
+	_layer.add_child(panel)
+	return panel
 
 
 ## Label for the Interact button when standing at a vault terminal or a payphone (with a tag).
@@ -472,7 +515,7 @@ func _ping_at_crosshair() -> void:
 func _add_ping_marker(pos: Vector3, enemy: bool) -> void:
 	var marker := Label3D.new()
 	marker.text = UiKit.t("▼ ENEMY") if enemy else "▼ PING"
-	marker.modulate = Color("ff3d4f") if enemy else Color("3de0ff")
+	marker.modulate = ColourMode.get_color("enemy") if enemy else ColourMode.get_color("ally")
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	marker.no_depth_test = true
 	marker.font_size = 64
@@ -497,8 +540,39 @@ func _build_chat_row() -> void:
 		b.add_theme_font_size_override("font_size", 20)
 		b.pressed.connect(func() -> void: _quick_chat(phrase))
 		_chat_row.add_child(b)
+	if online:   # SAF-002: per-player mute in the match (only a human partner can chat to you)
+		_mute_button = Button.new()
+		_mute_button.custom_minimum_size = Vector2(170, 64)
+		_mute_button.add_theme_font_size_override("font_size", 20)
+		_mute_button.pressed.connect(func() -> void: await toggle_partner_mute())
+		_chat_row.add_child(_mute_button)
+		_update_mute_button()
 	_chat_row.visible = false
 	_layer.add_child(_chat_row)
+
+
+func _partner_name() -> String:
+	return partner.display_name if partner != null else ""
+
+
+func _update_mute_button() -> void:
+	if _mute_button:
+		var n := _partner_name()
+		_mute_button.text = (UiKit.t("Unmute %s") if MuteList.has_name(n) else UiKit.t("Mute %s")) % n
+		_mute_button.visible = n != ""
+
+
+## SAF-002: hides the partner's quick chat at once; kept for later matches when the server confirms.
+## They are never told. Their pings still show.
+func toggle_partner_mute() -> void:
+	var n := _partner_name()
+	if n == "":
+		return
+	var on := not MuteList.has_name(n)
+	_chat_row.visible = false
+	hud.feed(UiKit.t("Muted %s. They aren't told.") % n if on else UiKit.t("Unmuted %s.") % n)
+	await MuteList.set_muted_name(social_api, n, on)
+	_update_mute_button()
 
 
 ## Quick chat (LC-013). Team-only; your partner bot answers and acts on "Go extract!".

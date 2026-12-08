@@ -37,6 +37,17 @@ const EVENTS: { [name: string]: { [field: string]: any } } = {
   store_view: {},
   purchase: { item_type: ["outfit", "hair", "accessory", "weapon_skin", "emote", "frame", "pass"] },
   quality_tier: { tier: ["low", "medium", "high"] },
+  colour_mode: { mode: ["normal", "protanopia", "deuteranopia", "tritanopia"] },   // UX-004 (Lead)
+  low_data: { on: ["true", "false"] },
+  pack_download: { result: ["ok", "bad_checksum"] },   // OPS-012 (Lead)   // UX-008 (Lead)
+  night_bell: {},   // DR-049: the midnight bell rang on a phone (Lead)
+  night_clock_min: { on: ["true", "false"] },   // DR-049: HUD clock minimised (Lead)
+  night_report: { action: ["view", "share"] },   // DR-049: dawn report seen / image saved (Lead)
+  night_now_card: {},
+  night_briefing: { action: ["start", "skip"] },
+  contract_start: { kind: ["delivery", "escort", "recon", "recover", "stakeout"] },   // DR-051 (Lead)
+  contract_end: { kind: ["delivery", "escort", "recon", "recover", "stakeout"], ok: ["true", "false"] },   // DR-049: 8 PM radio briefing started / skipped (Lead)   // DR-049: "happening now" card shown on arrival (Lead)
+  match_data: { mb: [0, 500], low_data: ["true", "false"] },   // UX-008: whole MB per online match
   settings_changed: { setting: ["graphics", "controls", "audio", "privacy", "language"] },
 };
 

@@ -75,6 +75,7 @@ func test_open_to_meet_browse_more_and_connect() -> void:
 func test_dating_refusal_is_shown() -> void:
 	var api := FakeApi.new()
 	var s := await _open(api)
+	s.rules_confirmed = true   # the SAF-014 rules step is tested in test_guidelines.gd
 	await s.set_mode("dating")
 	assert_eq(s._message.text, "Open to dating needs selfie verification, which is coming soon.")
 	assert_eq(s.mode, "just_play")

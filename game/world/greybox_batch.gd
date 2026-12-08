@@ -14,6 +14,15 @@ var _material_overrides := {}     ## "chunk/material" → StandardMaterial3D (e.
 ## pieces fade out (GFX-005). Collision and materials still follow the chunk name.
 var cell_size := 0.0
 var no_fade_chunks := ["ground"]
+## Chunks drawn in cells even though they never fade (LC-002): the phone renderer lights each mesh with at most 8
+## lamps, so the ground has to be in pieces for street lamps along a road to light it (cells don't fade, D-1055).
+var split_chunks := ["ground"]
+## GFX-005 AC2: big solid boxes (walls, floors, containers) also become occluders, so the phone skips drawing what
+## they hide. One occluder mesh per drawn piece. Windows and doors stay open because walls are built from pieces.
+var occluders := true
+const OCCLUDER_MIN := Vector2(3.0, 2.0)          ## largest and second-largest side, in metres
+const SEE_THROUGH := ["glass", "water", "awning", "rail"]
+var _occ := {}                    ## draw chunk → [PackedVector3Array, PackedInt32Array]
 
 
 func _init(parent: Node3D, palette: Greybox) -> void:
@@ -27,7 +36,7 @@ func box(chunk: String, pos: Vector3, size: Vector3, material: String, rot_deg :
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	var draw_chunk := chunk
-	if cell_size > 0.0 and not no_fade_chunks.has(chunk):
+	if cell_size > 0.0 and (not no_fade_chunks.has(chunk) or split_chunks.has(chunk)):
 		draw_chunk = "%s@%d,%d" % [chunk, floori(pos.x / cell_size), floori(pos.z / cell_size)]
 	if not _chunks.has(draw_chunk):
 		_chunks[draw_chunk] = {}
@@ -37,6 +46,8 @@ func box(chunk: String, pos: Vector3, size: Vector3, material: String, rot_deg :
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		tools[material] = st
 	(tools[material] as SurfaceTool).append_from(mesh, 0, xform)
+	if solid and occluders and occludes(material, size):
+		_add_occluder(draw_chunk, xform, size)
 	if solid:
 		var cs := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
@@ -46,8 +57,35 @@ func box(chunk: String, pos: Vector3, size: Vector3, material: String, rot_deg :
 		_body(chunk).add_child(cs)
 
 
+## True when a solid box of this material and size is worth hiding things behind.
+static func occludes(material: String, size: Vector3) -> bool:
+	if SEE_THROUGH.has(material) or material.begins_with("neon"):
+		return false
+	var sides := [size.x, size.y, size.z]
+	sides.sort()
+	return sides[2] >= OCCLUDER_MIN.x and sides[1] >= OCCLUDER_MIN.y
+
+
+func _add_occluder(chunk: String, xform: Transform3D, size: Vector3) -> void:
+	if not _occ.has(chunk):
+		_occ[chunk] = [PackedVector3Array(), PackedInt32Array()]
+	var verts: PackedVector3Array = _occ[chunk][0]
+	var idx: PackedInt32Array = _occ[chunk][1]
+	var base := verts.size()
+	var h := size * 0.5
+	for i in 8:
+		verts.append(xform * Vector3(h.x * (1 if i & 1 else -1), h.y * (1 if i & 2 else -1), h.z * (1 if i & 4 else -1)))
+	for t in BOX_TRIS:
+		idx.append(base + t)
+	_occ[chunk] = [verts, idx]
+
+
+## 12 triangles over the 8 corners above (bit 0 = +x, bit 1 = +y, bit 2 = +z).
+const BOX_TRIS := [0, 2, 1, 1, 2, 3,  4, 5, 6, 5, 7, 6,  0, 1, 4, 1, 5, 4,  2, 6, 3, 3, 6, 7,  0, 4, 2, 2, 4, 6,  1, 3, 5, 3, 7, 5]
+
+
 ## A material used only in one chunk (so it can be switched off there, e.g. neon in a blacked-out sector).
-func chunk_material(chunk: String, material: String) -> StandardMaterial3D:
+func chunk_material(chunk: String, material: String) -> Material:
 	var key := chunk + "/" + material
 	if not _material_overrides.has(key):
 		_material_overrides[key] = _greybox.material_for(material).duplicate()
@@ -70,6 +108,14 @@ func finish() -> void:
 				mi.set_meta("far_fade", true)   # Graphics sets the fade distance per tier
 			_parent.add_child(mi)
 	_chunks.clear()
+	for chunk in _occ:
+		var occ := ArrayOccluder3D.new()
+		occ.set_arrays(_occ[chunk][0], _occ[chunk][1])
+		var oi := OccluderInstance3D.new()
+		oi.name = "occluder_" + chunk
+		oi.occluder = occ
+		_parent.add_child(oi)
+	_occ.clear()
 
 
 func _body(chunk: String) -> StaticBody3D:

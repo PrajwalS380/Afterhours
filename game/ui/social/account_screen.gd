@@ -7,6 +7,8 @@ extends Control
 ##   • Playing online (MM-009, B-18): a short wait after leaving matches early, or a warning after the first time.
 ##   • My reports and grievances (SAF-012, B-23): complaints to our grievance officer, with a reference number,
 ##     the deadline we work to, and our reply.
+##   • Where you're signed in (ACC-008, B-side D-166): each app install with when it was last used, and
+##     "Sign out everywhere" (ends every session; use it from another phone if one is lost).
 ##   • Your data (ACC-010, B-17): download everything that's yours (once a day). Phones can't save files for apps
 ##     without extra permissions, so the copy goes to the clipboard (paste it into notes or an e-mail) and into the
 ##     app's own folder (T-39).
@@ -30,6 +32,8 @@ var api = SocialApi.new()
 var trust := {}
 var restrictions := {}
 var grievances: Array = []
+var sessions: Array = []
+var _confirm_signout := false
 var grievance_category := "account_action"
 var exported_text := ""              ## the last export, as text (tests read it)
 var _body: VBoxContainer
@@ -56,6 +60,9 @@ func reload() -> void:
 	if api.has_method("grievance_list"):
 		var g: Dictionary = await api.grievance_list()
 		grievances = g.data.get("grievances", []) if g.ok and typeof(g.data) == TYPE_DICTIONARY else []
+	if api.has_method("sessions_list"):
+		var sl: Dictionary = await api.sessions_list()
+		sessions = sl.data.get("sessions", []) if sl.ok and typeof(sl.data) == TYPE_DICTIONARY else []
 	trust = t.data if t.ok and typeof(t.data) == TYPE_DICTIONARY else {}
 	restrictions = r.data if r.ok and typeof(r.data) == TYPE_DICTIONARY else {}
 	UiKit.set_message(_message, "" if t.ok and r.ok else str(t.get("error", r.get("error", ""))), UiKit.BAD)
@@ -109,6 +116,23 @@ func _render() -> void:
 	text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_body.add_child(text)
 	_body.add_child(UiKit.button("Send to the grievance officer", 19, func() -> void: await submit_grievance(grievance_category, text.text)))
+	# Where you're signed in (ACC-008)
+	_body.add_child(UiKit.section("Where you're signed in"))
+	for sess in sessions:
+		_body.add_child(UiKit.label(session_text(sess), 18, UiKit.OK if sess.get("current", false) else UiKit.TEXT))
+	_body.add_child(UiKit.label("Lost a phone, or see one you don't know? Sign out everywhere, then sign in again here.", 17, UiKit.MUTED))
+	if _confirm_signout:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.add_child(UiKit.button("Yes, sign out everywhere", 19, func() -> void: await sign_out_everywhere()))
+		row.add_child(UiKit.button("Cancel", 19, func() -> void:
+			_confirm_signout = false
+			_render()))
+		_body.add_child(row)
+	else:
+		_body.add_child(UiKit.button("Sign out everywhere", 19, func() -> void:
+			_confirm_signout = true
+			_render()))
 	# Your data
 	_body.add_child(UiKit.section("Your data"))
 	_body.add_child(UiKit.label("Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day.", 17, UiKit.MUTED))
@@ -198,6 +222,26 @@ func submit_appeal(ban_id: String, text: String) -> void:
 		return
 	UiKit.set_message(_message, "Appeal sent. A person on our team will look at it.", UiKit.OK)
 	await reload()
+
+
+## "Pixel 7 · this phone" / "Android phone · last used 3 days ago"
+static func session_text(s: Dictionary) -> String:
+	if s.get("current", false):
+		return UiKit.t("%s · this phone") % str(s.get("label", "Phone"))
+	return UiKit.t("%s · last used %s") % [str(s.get("label", "Phone")), ConnectionsScreen._ago(int(s.get("last_seen", 0)))]
+
+
+## Ends every session of the account, this one too (the server can't keep just one), then signs out here.
+func sign_out_everywhere() -> void:
+	var r: Dictionary = await api.sign_out_everywhere()
+	if not r.ok:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+		return
+	_confirm_signout = false
+	sessions = []
+	BackendService.sign_out()
+	_render()
+	UiKit.set_message(_message, "Signed out everywhere. Restart the app to sign in again on this phone.", UiKit.OK)
 
 
 func download() -> void:

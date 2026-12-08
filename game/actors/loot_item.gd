@@ -19,6 +19,9 @@ var net_id := 0                   ## online: the server's id for this item (Step
 var clue_id := ""                 ## clues (SYS-M3): the case's clue id, e.g. "c3"
 var clue_kind := ""               ## clues: document / phone / key / footage / witness
 
+var no_pickup_by: Node             ## CBT-014: whoever just dropped it…
+var no_pickup_until_ms := 0         ## …can't pick it straight back up until then
+
 ## Online sync: the server tells phones when items disappear (taken) and come back (respawned).
 signal taken_away
 signal came_back
@@ -34,6 +37,10 @@ static func spawn(parent: Node, id: String, pos: Vector3, count := -1, respawn :
 	parent.add_child(l)
 	l.global_position = pos
 	return l
+
+
+func blocked_for(body: Node) -> bool:
+	return body == no_pickup_by and Time.get_ticks_msec() < no_pickup_until_ms
 
 
 func info() -> Dictionary:

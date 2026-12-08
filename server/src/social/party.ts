@@ -371,6 +371,8 @@ function socFormDuos(entries: SocQueueEntry[], options: { [key: string]: any } |
 }
 
 // Builds formDuos entries from storage. `groups`: [{id, members: [user ids], waited_s}].
+const NEWCOMER_MMR_EXIT = 150;   // MM-002: this far above the start MMR → out of the newcomer pool early
+
 function socDuoEntries(nk: nkruntime.Nakama, groups: any[]): SocQueueEntry[] {
   return groups.map(function (g: any) {
     const members: string[] = (g.members || []).slice(0, 2);
@@ -390,7 +392,8 @@ function socDuoEntries(nk: nkruntime.Nakama, groups: any[]): SocQueueEntry[] {
       const u = members[0];
       const prog = socRead(nk, u, "progress");
       e.level = socLevelFromXp(Number(prog.xp || 0), socXpCurve(socTuning(nk))).level;
-      e.newcomer = Number(prog.matches || 0) < 10;
+      // MM-002: the first ~10 matches; edge case: a fast MMR rise (a smurf) moves them out of the newcomer pool.
+      e.newcomer = Number(prog.matches || 0) < 10 && mmrs[0] < MMR_START + NEWCOMER_MMR_EXIT;
       e.lang = String(socRead(nk, u, "settings").lang || "en");
       e.discovery = socDiscovery(nk, u).mode;
     }

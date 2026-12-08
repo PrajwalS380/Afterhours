@@ -23,6 +23,7 @@ PATTERNS = [
     re.compile(r'\.text\s*=\s*' + STR),
     re.compile(r'placeholder_text\s*=\s*' + STR),
     re.compile(r'\btr\(\s*' + STR),
+    re.compile(r'\btr_s\(\s*' + STR),     # static helpers (tr() isn't available in static functions)
     re.compile(r'UiKit\.t\(\s*' + STR),
     re.compile(r'set_message\([^,]+,\s*' + STR),
     re.compile(r'center_message\(\s*' + STR),

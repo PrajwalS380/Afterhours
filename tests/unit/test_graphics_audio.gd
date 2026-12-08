@@ -27,6 +27,19 @@ func test_manual_override_and_profiles() -> void:
 	Graphics.refresh()
 
 
+func test_texture_detail_per_tier() -> void:
+	var old := str(Settings.get_value("graphics", "quality_tier"))
+	var bias := {}
+	for name in ["low", "medium", "high"]:
+		Settings.set_value("graphics", "quality_tier", name)
+		Graphics.refresh()
+		bias[name] = get_viewport().texture_mipmap_bias
+	assert_true(bias.low > bias.medium and bias.medium > bias.high, "lower tiers sample smaller mipmaps (GFX-006)")
+	assert_near(bias.high, 0.0, 0.001, "High uses full texture detail")
+	Settings.set_value("graphics", "quality_tier", old)
+	Graphics.refresh()
+
+
 func test_apply_sets_shadows_and_far_fade() -> void:
 	var root := Node3D.new()
 	add_child(root)

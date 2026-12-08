@@ -12,6 +12,13 @@ var footstep_metal: AudioStreamWAV
 var thunder: AudioStreamWAV
 var rain_loop: AudioStreamWAV
 var hit_tick: AudioStreamWAV
+## DR-049: the clock-tower bell at midnight. Bell partials (hum, prime, tierce, quint, nominal) with long decays.
+var clock_bell: AudioStreamWAV
+## DR-049: radio static when the 8 PM briefing comes on.
+var radio_crackle: AudioStreamWAV
+var traffic_loop: AudioStreamWAV     ## UX-002: distant traffic rumble with slow swells
+var music_loop: AudioStreamWAV       ## UX-002: a muffled club beat through walls (never a gameplay cue)
+var hum_loop: AudioStreamWAV         ## UX-002: neon sign hum (50 Hz mains and its harmonics)
 
 
 func _ready() -> void:
@@ -27,6 +34,15 @@ func _ready() -> void:
 		return (rng.randf_range(-1, 1) * 0.4 + sin(TAU * 820.0 * t) * 0.5) * exp(-t * 35.0))
 	hit_tick = _make(0.05, func(t: float) -> float:
 		return sin(TAU * 1500.0 * t) * exp(-t * 90.0) * 0.5)
+	clock_bell = _make(3.2, func(t: float) -> float:
+		var f := 196.0
+		var v := sin(TAU * f * 0.5 * t) * exp(-t * 0.9) * 0.30 + sin(TAU * f * t) * exp(-t * 1.4) * 0.30 \
+			+ sin(TAU * f * 1.2 * t) * exp(-t * 1.9) * 0.18 + sin(TAU * f * 1.5 * t) * exp(-t * 2.4) * 0.12 \
+			+ sin(TAU * f * 2.0 * t) * exp(-t * 3.0) * 0.16 + sin(TAU * f * 2.74 * t) * exp(-t * 6.0) * 0.10
+		return v * minf(t * 400.0, 1.0), true)
+	radio_crackle = _make(0.6, func(t: float) -> float:
+		var pop := 0.9 if rng.randf() < 0.004 else 0.0
+		return (rng.randf_range(-1, 1) * 0.22 + pop * rng.randf_range(-1, 1)) * minf(t * 30.0, 1.0) * exp(-t * 3.5))
 	var brown := [0.0]
 	thunder = _make(2.6, func(t: float) -> float:
 		brown[0] = clampf(brown[0] + rng.randf_range(-0.06, 0.06), -1.0, 1.0)
@@ -35,6 +51,29 @@ func _ready() -> void:
 	rain_loop = _make(2.0, func(_t: float) -> float: return rng.randf_range(-1, 1) * 0.16, true)
 	rain_loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	rain_loop.loop_end = int(2.0 * RATE)
+	# UX-002 city ambience. Each loop is a whole number of its own cycles, so it repeats without a click.
+	var rumble := [0.0]
+	traffic_loop = _loop(4.0, func(t: float) -> float:
+		rumble[0] = clampf(rumble[0] * 0.995 + rng.randf_range(-0.02, 0.02), -1.0, 1.0)
+		var swell := 0.6 + 0.4 * sin(TAU * t / 4.0)       # a car passing far away every few seconds
+		return rumble[0] * 2.2 * swell, true)
+	music_loop = _loop(2.4, func(t: float) -> float:
+		var beat := fmod(t, 0.6)                          # 100 BPM kick, heard through a wall
+		var kick := sin(TAU * (45.0 + 60.0 * exp(-beat * 30.0)) * beat) * exp(-beat * 9.0)
+		var bar := int(t / 0.6) % 4
+		var root: float = [110.0, 110.0, 98.0, 130.0][bar]
+		var pad := (sin(TAU * root * t) + 0.5 * sin(TAU * root * 1.5 * t)) * 0.12
+		return (kick * 0.7 + pad) * 0.5, true)
+	hum_loop = _loop(1.0, func(t: float) -> float:
+		return (sin(TAU * 50.0 * t) * 0.5 + sin(TAU * 100.0 * t) * 0.3 + sin(TAU * 150.0 * t) * 0.12) * 0.35 \
+			+ rng.randf_range(-1, 1) * 0.01)
+
+
+func _loop(seconds: float, fn: Callable, smooth := false) -> AudioStreamWAV:
+	var s := _make(seconds, fn, smooth)
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_end = int(seconds * RATE)
+	return s
 
 
 ## Builds a mono 16-bit sound from a function of time. `smooth` = simple low-pass (duller sound).

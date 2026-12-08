@@ -119,11 +119,13 @@ func move_selected_to(pos: Vector2) -> void:
 	if selected == "":
 		return
 	var screen := get_viewport_rect().size
+	var safe := SafeArea.current(screen)          # UX-005: kept clear of notches too
 	var r := touch.button_radius(selected)
-	var p := Vector2(clampf(pos.x, r, screen.x - r), clampf(pos.y, r, screen.y - r))
+	var p := Vector2(clampf(pos.x, safe.left + r, screen.x - safe.right - r), clampf(pos.y, safe.top + r, screen.y - safe.bottom - r))
+	var n := SafeArea.unplace(p, screen, safe)
 	var e := _entry(selected)
-	e[0] = p.x / screen.x
-	e[1] = p.y / screen.y
+	e[0] = n.x
+	e[1] = n.y
 	_store(selected, e)
 
 
@@ -186,7 +188,7 @@ func _input(event: InputEvent) -> void:
 			select(id)
 			if id != "":
 				_drag_finger = t.index
-				_drag_offset = (touch.layout[id][0] as Vector2) * get_viewport_rect().size - t.position
+				_drag_offset = touch._place(touch.layout[id][0]) - t.position
 				get_viewport().set_input_as_handled()
 		elif t.index == _drag_finger:
 			_drag_finger = -1

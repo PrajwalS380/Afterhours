@@ -72,7 +72,7 @@ const ATTACHMENTS := {
 }
 
 ## Most rounds you can carry of each ammo type (outside the gun).
-const AMMO_LIMIT := {"9mm": 180, "rifle": 180, "marksman": 60, "shell": 40}
+const AMMO_LIMIT := {"9mm": 180, "rifle": 180, "marksman": 60, "shell": 40, "taser": 6}
 
 
 static func item(id: String) -> Dictionary:

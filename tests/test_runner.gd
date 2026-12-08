@@ -7,13 +7,10 @@ extends Node
 ## CI also fails the build if the log contains "SCRIPT ERROR" (a crash inside a test).
 
 const TEST_DIR := "res://tests/unit"
-const WATCHDOG_S := 240.0   ## a stuck (never-finishing) test fails the run instead of hanging CI
+const WATCHDOG_S := 240.0   ## a stuck (never-finishing) test fails the run instead of hanging CI (per test, game time)
 
 
 func _ready() -> void:
-	get_tree().create_timer(WATCHDOG_S, true, false, true).timeout.connect(func() -> void:
-		printerr("TESTS: watchdog — a test did not finish within %d s" % WATCHDOG_S)
-		get_tree().quit(1))
 	var passed := 0
 	var failed := 0
 	var files := _find_test_files()
@@ -35,7 +32,13 @@ func _ready() -> void:
 			if not method_name.begins_with("test_"):
 				continue
 			case.failures.clear()
+			var watchdog := get_tree().create_timer(WATCHDOG_S, true, false, true)
+			var stuck := func() -> void:
+				printerr("TESTS: watchdog — %s :: %s did not finish within %d s" % [path.get_file(), method_name, WATCHDOG_S])
+				get_tree().quit(1)
+			watchdog.timeout.connect(stuck)
 			await case.call(method_name)   # works for normal and async (await-ing) tests
+			watchdog.timeout.disconnect(stuck)
 			if case.failures.is_empty():
 				passed += 1
 				print("ok    ", path.get_file(), " :: ", method_name)

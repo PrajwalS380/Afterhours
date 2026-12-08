@@ -3,16 +3,20 @@ extends Control
 ## Crews (CRW-001/002/003, Agent B's B-16): a named group of up to 30 players with a crew chat.
 ## No crew yet → create one (name + how people join), and crew invites from Alerts show here with Join / No thanks.
 ## In a crew → tabs: MEMBERS (roles; leaders/officers can invite connections, make officers, remove members),
-## CHAT (same safety rules as one-to-one chat; refreshes while open) and REQUESTS (leaders/officers).
+## CHAT (same safety rules as one-to-one chat; refreshes while open), REQUESTS and RECRUIT (leaders/officers).
+## DR-014 (D-1049): without a crew, offers from crews that played with you (or that you opened yourself up to) show
+## here with "Try a job with them" / "No thanks", plus who may send offers. A trial member sees the crew with a
+## banner and decides after the trial job; officers decide on the Members tab. Declining leaves no record.
 ## Emits `closed`.
 
 signal closed
 
-enum Tab { MEMBERS, CHAT, REQUESTS }
+enum Tab { MEMBERS, CHAT, REQUESTS, RECRUIT }
 
 const JOIN_MODES := [["request", "Ask to join"], ["open", "Anyone can join"], ["invite", "Invite only"]]
 const ROLE_NAMES := {"leader": "Leader", "officer": "Officer", "member": "Member"}
 const CHAT_REFRESH_S := 5.0
+const OFFER_PREFS := [["played_with", "Crews I played with"], ["open", "Any crew"], ["off", "No offers"]]
 
 var api = SocialApi.new()
 var crew := {}                       ## {} = not in a crew
@@ -21,6 +25,10 @@ var requests: Array = []
 var messages: Array = []
 var tab := Tab.MEMBERS
 var join_mode := "request"
+var offers: Array = []               ## DR-014: [{offer_id, crew: {name, size}, pitch}]
+var offers_pref := "played_with"
+var recruits: Array = []             ## [{user_id, username, level, why}]
+var _pitch_input: LineEdit
 var chat_refresh_s := CHAT_REFRESH_S ## tests set 0
 var _body: VBoxContainer
 var _tabs: HBoxContainer
@@ -64,12 +72,62 @@ func reload() -> void:
 	UiKit.set_message(_message, "")
 	if crew.is_empty():
 		await _load_invites()
+		await _load_offers()
 	elif is_officer():
 		var q: Dictionary = await api.crew_requests()
 		requests = q.data.get("requests", []) if q.ok else []
 	if tab == Tab.CHAT and not crew.is_empty():
 		await load_chat()
 	_render()
+
+
+func is_trial() -> bool:
+	return str(crew.get("my_role", "")) == "trial"
+
+
+func _load_offers() -> void:
+	var r: Dictionary = await api.crew_offers_list()
+	offers = r.data.get("offers", []) if r.ok else []
+	offers_pref = str(r.data.get("pref", offers_pref)) if r.ok else offers_pref
+
+
+func load_recruits() -> void:
+	var r: Dictionary = await api.crew_recruit_list()
+	recruits = r.data.get("people", []) if r.ok else []
+
+
+func respond_offer(offer_id: String, accept: bool) -> void:
+	if await _done(await api.crew_offer_respond(offer_id, accept),
+			"Trial started: play the crew's next job with them, then both sides decide." if accept else ""):
+		offers = offers.filter(func(o: Dictionary) -> bool: return o.offer_id != offer_id)
+		if accept:
+			await reload()
+		else:
+			_render()
+
+
+func set_offers_pref(v: String) -> void:
+	if await _done(await api.crew_offers_pref(v), "No crew can send you offers now." if v == "off" else "Saved."):
+		offers_pref = v
+		if v == "off":
+			offers = []
+		_render()
+
+
+func send_offer(user_id: String, pitch: String) -> void:
+	if await _done(await api.crew_offer_send(user_id, pitch.strip_edges()), "Offer sent."):
+		recruits = recruits.filter(func(p: Dictionary) -> bool: return p.user_id != user_id)
+		_render()
+
+
+## keep / part ways after the trial job; `user` is set when an officer decides for the crew.
+func decide_trial(keep: bool, user := "") -> void:
+	var r: Dictionary = await api.crew_trial_decide(keep, user)
+	var res := str(r.data.get("result", "")) if r.ok else ""
+	var text: String = {"member": "Welcome to the crew!", "waiting": "Saved. Waiting for the other side.",
+		"parted": "The trial has ended. No hard feelings, and no record."}.get(res, "")
+	if await _done(r, text):
+		await reload()
 
 
 func is_officer() -> bool:
@@ -104,6 +162,7 @@ func _render() -> void:
 	var names := {Tab.MEMBERS: "Members %d/%d" % [int(crew.get("size", 0)), int(crew.get("max", 30))], Tab.CHAT: "Chat"}
 	if is_officer():
 		names[Tab.REQUESTS] = "Requests (%d)" % requests.size() if not requests.is_empty() else "Requests"
+		names[Tab.RECRUIT] = "Recruit"
 	for t in names:
 		var b := UiKit.button(names[t], 19, func() -> void: await open_tab(t))
 		b.toggle_mode = true
@@ -114,12 +173,15 @@ func _render() -> void:
 		Tab.MEMBERS: _render_members()
 		Tab.CHAT: _render_chat()
 		Tab.REQUESTS: _render_requests()
+		Tab.RECRUIT: _render_recruit()
 
 
 func open_tab(t: Tab) -> void:
 	tab = t
 	if t == Tab.CHAT:
 		await load_chat()
+	elif t == Tab.RECRUIT:
+		await load_recruits()
 	_render()
 
 
@@ -136,6 +198,20 @@ func _render_no_crew() -> void:
 		var row := _row("%s invited you to %s" % [str(inv.from.get("username", "Someone")), str(inv.name)])
 		row.add_child(UiKit.button("Join", 18, func() -> void: await respond_invite(id, true)))
 		row.add_child(UiKit.button("No thanks", 18, func() -> void: await respond_invite(id, false)))
+	if not offers.is_empty():
+		_body.add_child(UiKit.section("Crew offers"))
+	for o in offers:
+		var oid := str(o.offer_id)
+		var c: Dictionary = o.get("crew", {})
+		var row := _row(UiKit.t("%s (%d members): “%s”") % [str(c.get("name", "A crew")), int(c.get("size", 0)), str(o.get("pitch", ""))])
+		row.name = "Offer_" + oid
+		row.add_child(UiKit.button("Try a job with them", 18, func() -> void: await respond_offer(oid, true)))
+		row.add_child(UiKit.button("No thanks", 18, func() -> void: await respond_offer(oid, false)))
+	_body.add_child(UiKit.label("Who can send you crew offers", 18, UiKit.MUTED))
+	var prefs := UiKit.choice(OFFER_PREFS.map(func(m: Array) -> String: return m[0]),
+		OFFER_PREFS.map(func(m: Array) -> String: return m[1]), offers_pref, func(v: String) -> void: await set_offers_pref(v))
+	prefs.name = "OfferPrefs"
+	_body.add_child(prefs)
 	_body.add_child(UiKit.section("Start a crew"))
 	_body.add_child(UiKit.label("Up to 30 players. Pick a name (3–20 letters or numbers) and how people join.", 18, UiKit.MUTED))
 	_name_input = LineEdit.new()
@@ -149,13 +225,42 @@ func _render_no_crew() -> void:
 	_body.add_child(UiKit.button("Create crew", 22, func() -> void: await create(_name_input.text)))
 
 
+func invite_to_party(user_id: String) -> void:
+	var r: Dictionary = await api.party_invite(user_id)
+	UiKit.set_message(_message, "Party invite sent." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
+
+
 func _render_members() -> void:
 	var me := BackendService.user_id
+	if is_trial():
+		var banner := UiKit.card()
+		banner.name = "TrialBanner"
+		var col := VBoxContainer.new()
+		banner.add_child(col)
+		col.add_child(UiKit.label("You're on a trial with this crew. Play their next job (answer the role call on your phone), "
+			+ "then both sides decide. Trial members can chat and read plans, but not use the vault or armoury.", 18, UiKit.WARN))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		col.add_child(row)
+		row.add_child(UiKit.button("Keep me in", 19, func() -> void: await decide_trial(true)))
+		row.add_child(UiKit.button("Part ways", 19, func() -> void: await decide_trial(false)))
+		_body.add_child(banner)
+	for t in crew.get("trials", []):
+		var uid := str(t.get("user_id", ""))
+		var row := _row("")
+		row.name = "Trial_" + uid
+		(row.get_child(0) as Label).text = UiKit.t("Trial member · %s") % (UiKit.t("trial job done: keep them?")
+			if t.get("job_done", false) else UiKit.t("waiting for the trial job"))
+		if t.get("job_done", false) and t.get("crew_keep") == null:
+			row.add_child(UiKit.button("Keep", 18, func() -> void: await decide_trial(true, uid)))
+			row.add_child(UiKit.button("Part ways", 18, func() -> void: await decide_trial(false, uid)))
 	for m in crew.get("members", []):
 		var uid := str(m.get("user_id", ""))
 		var role := str(m.get("role", "member"))
 		var row := _row("%s%s" % [str(m.get("username", "?")), "  (you)" if uid == me else ""])
 		row.add_child(UiKit.label(ROLE_NAMES.get(role, role), 18, UiKit.CYAN if role != "member" else UiKit.MUTED))
+		if uid != me:   # MM-004: any crewmate can be invited to play
+			row.add_child(UiKit.button("Invite to party", 16, func() -> void: await invite_to_party(uid)))
 		if uid == me or role == "leader" or not is_officer():
 			continue
 		if str(crew.my_role) == "leader":
@@ -165,7 +270,7 @@ func _render_members() -> void:
 			row.add_child(UiKit.button("Remove", 16, func() -> void: await kick(uid)))
 	if is_officer():
 		_body.add_child(UiKit.label("Invite people from People → Connections: open their card and tap Invite to crew.", 17, UiKit.MUTED))
-	var leave := UiKit.button("Leave crew", 19, func() -> void: await leave_crew())
+	var leave := UiKit.button("End the trial" if is_trial() else "Leave crew", 19, func() -> void: await leave_crew())
 	leave.add_theme_color_override("font_color", UiKit.BAD)
 	_body.add_child(leave)
 
@@ -179,6 +284,25 @@ func _render_requests() -> void:
 		var row := _row(str(who.get("username", "?")) + " wants to join")
 		row.add_child(UiKit.button("Accept", 18, func() -> void: await respond_request(uid, true)))
 		row.add_child(UiKit.button("Decline", 18, func() -> void: await respond_request(uid, false)))
+
+
+func _render_recruit() -> void:
+	_body.add_child(UiKit.label("People your crew played with in the last 14 days, and players open to any crew. "
+		+ "One short pitch each; nobody sees who said no.", 18, UiKit.MUTED))
+	_pitch_input = LineEdit.new()
+	_pitch_input.name = "Pitch"
+	_pitch_input.placeholder_text = UiKit.t("Your pitch (up to 80 letters)")
+	_pitch_input.max_length = 80
+	_pitch_input.custom_minimum_size = Vector2(0, 60)
+	_body.add_child(_pitch_input)
+	if recruits.is_empty():
+		_body.add_child(UiKit.label("Nobody to recruit right now. Play with more people!", 18, UiKit.MUTED))
+	for p in recruits:
+		var uid := str(p.get("user_id", ""))
+		var why := UiKit.t("played with your crew") if str(p.get("why", "")) == "played_with" else UiKit.t("open to offers")
+		var row := _row(UiKit.t("%s · level %d · %s") % [str(p.get("username", "?")), int(p.get("level", 1)), why])
+		row.name = "Recruit_" + uid
+		row.add_child(UiKit.button("Send offer", 18, func() -> void: await send_offer(uid, _pitch_input.text)))
 
 
 func _render_chat() -> void:

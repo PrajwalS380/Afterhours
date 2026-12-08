@@ -224,12 +224,14 @@ test("hourly tick: Heat decays; unheld districts drift to neutral; servers only"
 });
 
 test("a late report counts for the night it belongs to", () => {
-  const at = (Math.floor(sandbox.__now / NIGHT) - 1) * NIGHT + 1000;   // inside the previous night
+  const w0 = plain(nk.storageRead([{ collection: "worlds", key: "kalapur", userId: SYS }])[0].value);
+  const at = sandbox.nightAt(w0, sandbox.__now).start - 1000;        // inside the previous night
   worldReport({ world_id: "kalapur", at, turf: [{ district: "temple", crew: "crew_rival", delta: 5 }] });
   const seq = nk.storageRead([{ collection: "worlds", key: "kalapur", userId: SYS }])[0].value.seq;
   const e = nk.storageRead([{ collection: "world_events", key: "kalapur_" + String(seq).padStart(10, "0"), userId: SYS }])[0].value;
-  assert.strictEqual(e.night, Math.floor(at / NIGHT));
-  assert.strictEqual(e.night, Math.floor(sandbox.__now / NIGHT) - 1);
+  const w = plain(nk.storageRead([{ collection: "worlds", key: "kalapur", userId: SYS }])[0].value);
+  assert.strictEqual(e.night, sandbox.nightAt(w, at).night, "the night clock's number for that time");
+  assert.strictEqual(e.night, sandbox.nightAt(w, sandbox.__now).night - 1, "the previous night, not the current one");
 });
 
 test("AC7: freeze holds changes in the log; unfreezing applies them; logged", () => {

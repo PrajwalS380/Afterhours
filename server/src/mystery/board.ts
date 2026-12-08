@@ -383,3 +383,38 @@ function mysBoardHideNote(nk: nkruntime.Nakama, caseId: string, groupId: string,
   } }]);
   return hit;
 }
+
+// Round 11c (SYS-M5 safety row): "Report" on a board note files a normal report (the same reports store and mod
+// screen as report_player) with source "board_note", the note text and the case id.
+//   mystery_note_report {case_id, note_id, category} → {ok, id}
+const MYS_NOTE_REPORT_CATEGORIES = ["harassment", "sexual_content", "hate", "scam", "underage", "impersonation", "other"];
+
+function rpcMysteryNoteReport(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socMe(ctx, nk);
+  const req = parseJson(payload);
+  const category = String(req.category || "");
+  if (MYS_NOTE_REPORT_CATEGORIES.indexOf(category) < 0) {
+    throw socError("Pick a report reason.", 3);
+  }
+  const f = mysBoardFor(nk, me, String(req.case_id || ""));   // only members of the group see, so only they report
+  const note = (mysBoardRead(nk, f.c.caseId, f.gid).notes || []).filter(function (n: any) { return n.id === String(req.note_id || ""); })[0];
+  if (!note || note.by === me) {
+    throw socError("Bad request.", 3);
+  }
+  const already = socRead(nk, me, "note_reports");
+  if ((already.ids || []).indexOf(note.id) >= 0) {
+    return JSON.stringify({ ok: true, duplicate: true });
+  }
+  socRateLimit(nk, me, "note_report", 20, SOC_DAY_MS, "You've sent a lot of reports today. Our team is on it — try again tomorrow.");
+  const id = nk.uuidv4();
+  const now = socNow();
+  const urgent = category === "underage";
+  nk.storageWrite([{ collection: REPORTS, key: id, userId: SYSTEM_USER, permissionRead: 0, permissionWrite: 0, value: {
+    id: id, reporter: me, target: String(note.by), category: category, priority: urgent ? "urgent" : "normal", matchId: "",
+    note: String(note.text).substring(0, 500), source: "board_note", case_id: f.c.caseId, note_id: note.id, createdAt: now, status: "open" } }]);
+  socUpdate(nk, [{ userId: me, key: "note_reports", edit: function (v) { v.ids = (socIsArray(v.ids) ? v.ids : []).concat([note.id]).slice(-200); } }]);
+  if (urgent) {
+    socUnderageSignal(nk, String(note.by), me, id);   // SAF-013 fast path, like report_player
+  }
+  return JSON.stringify({ ok: true, id: id });
+}

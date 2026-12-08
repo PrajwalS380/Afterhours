@@ -59,6 +59,9 @@ function socCrewNameProblem(name: string): string {
   if (name.length < 3 || name.length > 24 || !/^[A-Za-z0-9 ]+$/.test(name) || name.indexOf("  ") >= 0 || !/[A-Za-z]/.test(name)) {
     return "Use 3 to 24 letters, numbers and single spaces.";
   }
+  if (crewAccNameRefused(name)) {
+    return "That name isn't available.";   // DR-066 AC4
+  }
   const letters = name.toLowerCase().replace(/[^a-z]/g, "");
   for (let i = 0; i < RESERVED_CONTAINS.length; i++) {
     if (letters.indexOf(RESERVED_CONTAINS[i]) >= 0) {
@@ -263,6 +266,7 @@ function socCrewRemove(nk: nkruntime.Nakama, c: { [key: string]: any }, user: st
   const rest = (c.members || []).filter(function (m: any) { return m.id !== user; });
   socEditIfExists(nk, user, "crew", function (v) { if (v.id === c.id) { v.id = ""; } });
   if (rest.length === 0) {
+    wldCrewBanksDisband(nk, c);                      // DR-018 AC6: the bank is split before the crew goes
     nk.storageDelete([{ collection: CREWS, key: c.id, userId: SYSTEM_USER },
       { collection: CREW_NAMES, key: String(c.name).toLowerCase(), userId: SYSTEM_USER },
       { collection: CHAT, key: "crew_" + c.id, userId: SYSTEM_USER }]);

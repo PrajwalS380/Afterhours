@@ -315,4 +315,27 @@ test("a closed case's board is read-only and shows the answer and missed clues",
   fails("board_update", D, { case_id: xid, ops: [{ op: "note_add", text: "hm" }] }, /read-only/);
 });
 
+test("Round 11c: a Report on a board note files a normal report with source board_note", () => {
+  const b = call("board_get", A, { case_id: id });
+  const note = b.notes.find((n) => n.by && n.by.user_id === A) || upd(A, [{ op: "note_add", text: "rafiq did it at nine", x: 5, y: 5 }]).notes.pop();
+  fails("mystery_note_report", B, { case_id: id, note_id: note.id, category: "spam?" }, /report reason/);
+  fails("mystery_note_report", A, { case_id: id, note_id: note.id, category: "harassment" }, /Bad request/, "not your own note");
+  fails("mystery_note_report", E, { case_id: id, note_id: note.id, category: "harassment" }, /not in a group|No such case|group/);
+  const r = call("mystery_note_report", B, { case_id: id, note_id: note.id, category: "harassment" });
+  const rep = plain(nk.storageRead([{ collection: "reports", key: r.id, userId: SYS }])[0].value);
+  assert.deepStrictEqual([rep.source, rep.case_id, rep.target, rep.reporter, rep.note, rep.status], ["board_note", id, A, B, note.text, "open"]);
+  assert.strictEqual(call("mystery_note_report", B, { case_id: id, note_id: note.id, category: "harassment" }).duplicate, true);
+});
+
+test("Round 11c: mystery_my_cases lists every case of the player, newest first", () => {
+  const mine = call("mystery_my_cases", A, {}).cases;
+  assert.ok(mine.length >= 1);
+  const c = mine.find((x) => x.case_id === id);
+  assert.deepStrictEqual(Object.keys(c).sort(), ["at", "case_id", "group_id", "mode", "of", "secured", "status", "title"]);
+  assert.deepStrictEqual([c.group_id, c.mode, c.title, c.secured, c.of], [AB, "clue_hunt", "The Mehra Ledger", 3, 4]);
+  for (let i = 1; i < mine.length; i++) assert.ok(mine[i - 1].at >= mine[i].at);
+  assert.deepStrictEqual(call("mystery_my_cases", u(77), {}).cases, []);
+  noSecrets("my cases", mine);
+});
+
 console.log(`mystery board: ${passed} tests passed`);
