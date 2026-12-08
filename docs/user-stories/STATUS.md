@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 148 · 🟡 31 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 149 · 🟡 30 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -280,7 +280,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| GFX-001 | Quality tiers | P0 | 1 | 🟡 | Built: tiers from RAM/GPU, manual override, Compatibility fallback (#14) and the automatic fallback ladder (frame watch, 5 cuts per tier then the next tier, 60 s hysteresis, combat lock, fair fog, distance fog on every tier). Missing: the one-time "lowered some effects" note on screen (signal ready) and a phone-side thermal source (GFX-004). · New code merged 2026-12-08 (#268); acceptance check pending |
+| GFX-001 | Quality tiers | P0 | 1 | ✅ | Tiers from RAM/GPU, manual override, Compatibility fallback (#14); automatic fallback ladder (frame watch, 5 cuts per tier then the next tier, 60 s hysteresis, combat lock, fair distance fog on every tier); a one-time "Lowered some effects" note in the match HUD; Android thermal warnings step down once (GFX-004); tested (`test_thermal_note.gd` and the ladder tests). |
 | GFX-002 | Rain-night lighting | P0 | 1 | ✅ | #14, improved by #193 |
 | GFX-003 | Frame budgets | P0 | 1 | 🟡 | Built: performance overlay (#14) and sim timing in CI. Missing: checks on real mid-range phones (D-20). |
 | GFX-004 | Battery & heat | P1 | 2 | ✅ | Frame cap, slower menus, battery saver, Android thermal status → one quality step down with a one-time note (#101, #268). |
