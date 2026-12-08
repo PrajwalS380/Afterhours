@@ -81,7 +81,7 @@ test("with no config every default stays as it was", () => {
   assert.strictEqual(sandbox.socLevelFromXp(400).level, 2);
   assert.deepStrictEqual(clone(sandbox.socTrustLevels(t)[2]), { days: 7, matches: 10, vouchers: 3, verified: false });
   assert.deepStrictEqual(clone(sandbox.socTrustGates(t)), { message_strangers: 2, dates: 2, real_video: 3, share_numbers: 5 });
-  assert.deepStrictEqual(clone(sandbox.socMatchCoinTable(t)), { play: 10, extract: 15, first: 10, second: 5 });
+  assert.deepStrictEqual(clone(sandbox.socMatchCoinTable(t)), { play: 10, extract: 15, first: 10, second: 5, day: 150 });
   assert.deepStrictEqual(clone(sandbox.socDateCardsOff(t)), []);
 });
 
@@ -146,7 +146,7 @@ test("store prices and coins per match are tunable; the cosmetic guard and the d
   assert.strictEqual(price("outfit_harbour_hoodie"), 1, "never free or negative");
   assert.strictEqual(price("acc_round_glasses"), 80, "garbage keeps the default");
   items.forEach((it) => assert.deepStrictEqual(Object.keys(it).sort(), ["id", "name", "price", "type"]));
-  assert.deepStrictEqual(clone(sandbox.socMatchCoinTable(tuning())), { play: 100, extract: 0, first: 10, second: 5 });
+  assert.deepStrictEqual(clone(sandbox.socMatchCoinTable(tuning())), { play: 100, extract: 0, first: 10, second: 5, day: 150 });
   assert.strictEqual(vm.runInContext("MATCH_COINS_PER_DAY", sandbox), 150);
 });
 

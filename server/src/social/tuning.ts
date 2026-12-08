@@ -90,10 +90,11 @@ function socPrice(tuning: { [key: string]: any }, itemId: string, def: number): 
   return socTuneNum(socTuneObj(tuning.prices)[itemId], def, 1, 100000);
 }
 
-function socMatchCoinTable(tuning: { [key: string]: any }): { play: number; extract: number; first: number; second: number } {
+// `day` (ECO-002 AC1, D-1131): the most coins matches can pay one player in a UTC day (default 150, 0–1000).
+function socMatchCoinTable(tuning: { [key: string]: any }): { play: number; extract: number; first: number; second: number; day: number } {
   const o = socTuneObj(tuning.match_coins);
   return { play: socTuneNum(o.play, 10, 0, 100), extract: socTuneNum(o.extract, 15, 0, 100),
-    first: socTuneNum(o.first, 10, 0, 100), second: socTuneNum(o.second, 5, 0, 100) };
+    first: socTuneNum(o.first, 10, 0, 100), second: socTuneNum(o.second, 5, 0, 100), day: socTuneNum(o.day, 150, 0, 1000) };
 }
 
 // AH_ADMIN_IDS (Nakama runtime variable): comma-separated user ids of admins/moderators, set by the owner when the

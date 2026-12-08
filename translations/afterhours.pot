@@ -1544,6 +1544,10 @@ msgid "Coins from challenges today: %d of %d"
 msgstr ""
 
 #: game/ui/social/challenges_screen.gd
+msgid "Coins from online matches today: %d of %d (%d left) · resets in %d h"
+msgstr ""
+
+#: game/ui/social/challenges_screen.gd
 msgid "Coins this week: %d of %d"
 msgstr ""
 
@@ -4109,6 +4113,10 @@ msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "One crew holds the old Fort; up to 10 crews attack it through the outer walls, the courtyard and the clock tower. Attacking crews fight each other too: the crew holding the tower at the end wins."
+msgstr ""
+
+#: game/ui/social/challenges_screen.gd
+msgid "Online matches"
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
