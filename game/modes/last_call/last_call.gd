@@ -170,6 +170,9 @@ func _on_online_joined(waiting_layer: CanvasLayer) -> void:
 
 
 func _on_team_message(from: String, text: String, kind: String, pos: Vector3) -> void:
+	if kind == "refused":   # PHN-003: only I see this
+		hud.feed(UiKit.t("Not sent: keep it friendly, no contact details or money talk."))
+		return
 	if MuteList.hides(from, kind):
 		return   # SAF-002: a muted player's chat is hidden; their pings still show (gameplay)
 	if kind == "ping" and pos != Vector3.INF:
@@ -540,6 +543,15 @@ func _build_chat_row() -> void:
 		b.add_theme_font_size_override("font_size", 20)
 		b.pressed.connect(func() -> void: _quick_chat(phrase))
 		_chat_row.add_child(b)
+	if online and client and client.team_chat:   # PHN-003: free team chat when the owner has switched it on
+		var say := LineEdit.new()
+		say.name = "TeamSay"
+		say.max_length = ServerMatch.TEAM_TEXT_MAX
+		say.placeholder_text = UiKit.t("Message your partner")
+		say.custom_minimum_size = Vector2(320, 64)
+		say.add_theme_font_size_override("font_size", 20)
+		say.text_submitted.connect(func(t: String) -> void: send_team_text(say, t))
+		_chat_row.add_child(say)
 	if online:   # SAF-002: per-player mute in the match (only a human partner can chat to you)
 		_mute_button = Button.new()
 		_mute_button.custom_minimum_size = Vector2(170, 64)
@@ -549,6 +561,17 @@ func _build_chat_row() -> void:
 		_update_mute_button()
 	_chat_row.visible = false
 	_layer.add_child(_chat_row)
+
+
+## PHN-003: free text to my partner; the game server checks it (D-111) before it goes anywhere.
+func send_team_text(field: LineEdit, text: String) -> void:
+	var t := text.strip_edges()
+	if t == "":
+		return
+	NetService.send_event_to_server({"type": "say", "text": t.left(ServerMatch.TEAM_TEXT_MAX)})
+	hud.feed(UiKit.t("You: %s") % t.left(ServerMatch.TEAM_TEXT_MAX))
+	field.text = ""
+	_chat_row.visible = false
 
 
 func _partner_name() -> String:

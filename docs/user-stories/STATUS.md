@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 123 · 🟡 56 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 124 · 🟡 55 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -209,7 +209,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 |---|---|---|---|---|---|
 | PHN-001 | Phone shell | P0 | 3 | 🟡 | Built: phone with Chats, Calls, Dates, Memories, Contacts, Evidence board, Settings; read-only in combat; translated (#268). Missing: AC3 the realistic phone look (realism, later). |
 | PHN-002 | Text chat | P0 | 2 | ✅ | #48, #49 |
-| PHN-003 | Team & match chat | P1 | 2 | 🟡 | Built: preset phrases + pings (#26). Missing: free team chat in matches (filtered, mutable, off by default) — Lead next. |
+| PHN-003 | Team & match chat | P1 | 2 | ✅ | Preset phrases + pings (#26); free team chat to your partner when the owner switches on remote config `team_chat` (off by default), checked by the D-111 rule on Nakama before sending, 120 chars, partner mute (SAF-002) hides it. |
 | PHN-004 | Voice calls | P0 | 3 | ⬜ | Stage 3 |
 | PHN-005 | Avatar video call | P1 | 5 | ⬜ | Stage 5 |
 | PHN-006 | Real video call | P1 | 6 | ⬜ | Stage 6 |
