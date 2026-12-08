@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 141 · 🟡 38 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 142 · 🟡 37 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -112,7 +112,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| MM-001 | Solo queue with stranger pairing | P0 | 2 | 🟡 | Built: soft pairing by MMR, level, language, discovery mode and newcomer; blocked never paired; widening bands; pairs seated together. Missing: ping as a factor (one server region until Stage 4). |
+| MM-001 | Solo queue with stranger pairing | P0 | 2 | ✅ | Soft pairing by MMR, level, ping (D-1133), language, discovery mode and newcomer, never making anyone wait longer; blocked never paired; widening bands; pairs seated together; tested (`social_pairing_prefs`, matchmaking tests). |
 | MM-002 | Fair matches | P0 | 2 | ✅ | Widening bands, newcomer pool (<10 matches), party MMR weighted to the stronger player, bots fill within ~40 s (#56, #73, #268). |
 | MM-003 | Bot backfill | P0 | 1 | ✅ | #12, #73 |
 | MM-004 | Party up | P0 | 2 | ✅ | Invites from connections, recent teammates, Afterparty and crew; ready check; leader queues; blocked can't be invited (#59, #77, #268). |

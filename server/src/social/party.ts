@@ -232,6 +232,7 @@ interface SocQueueEntry {
   discovery?: string;               // just_play | friends | dating
   newcomer?: boolean;               // fewer than 10 matches played (MM-002 newcomer pool)
   dating?: string[];                // queued players whose dating preferences match this one's both ways (MM-008)
+  ping?: number;                    // ms, the phone's own round trip to the server (MM-001, D-1133); unknown = absent
 }
 
 // Pure: forms LAST CALL duos. Parties of 2 stay together. Solos are paired with a stranger of similar MMR: closest
@@ -244,7 +245,8 @@ interface SocQueueEntry {
 function formDuos(entries: SocQueueEntry[], options?: { [key: string]: any }): { duos: { members: string[]; mmr: number }[]; waiting: string[] } {
   const plainPairs = socFormDuos(entries, options, false);
   const hasSoft = entries.some(function (e) {
-    return e.level !== undefined || e.lang !== undefined || e.discovery !== undefined || e.newcomer !== undefined;
+    return e.level !== undefined || e.lang !== undefined || e.discovery !== undefined || e.newcomer !== undefined ||
+      e.ping !== undefined;
   });
   if (!hasSoft) {
     return plainPairs;
@@ -320,6 +322,9 @@ function socFormDuos(entries: SocQueueEntry[], options: { [key: string]: any } |
     if (a.discovery && b.discovery && a.discovery !== b.discovery) {
       score += 0.15;                              // MM-001: the same discovery mode
     }
+    if (a.ping !== undefined && b.ping !== undefined) {
+      score += socPingPenalty(a.ping, b.ping);    // MM-001 (D-1133): partners on a similar connection
+    }
     if (a.discovery === "dating" && b.discovery === "dating" && (a.dating || []).indexOf(b.members[0]) >= 0 &&
         (b.dating || []).indexOf(a.members[0]) >= 0) {
       score -= 0.35;                              // MM-008: both open to dating and a match both ways
@@ -373,6 +378,18 @@ function socFormDuos(entries: SocQueueEntry[], options: { [key: string]: any } |
 // Builds formDuos entries from storage. `groups`: [{id, members: [user ids], waited_s}].
 const NEWCOMER_MMR_EXIT = 150;   // MM-002: this far above the start MMR → out of the newcomer pool early
 
+// MM-001 (D-1133): how much a ping gap counts against a partner. Up to 60 ms apart is the same; then it grows to
+// 0.3 at 210 ms apart (as much as a big level gap), never more. Soft: it only chooses among partners in the band.
+function socPingPenalty(a: number, b: number): number {
+  return Math.min(0.3, Math.max(0, Math.abs(a - b) - 60) / 500);
+}
+
+// MM-001: a phone's reported round trip, kept only when it's a sane number (0–2000 ms), else undefined.
+function socCleanPing(v: any): number | undefined {
+  const n = Math.round(Number(v));
+  return typeof v === "number" && isFinite(n) && n >= 0 && n <= 2000 ? n : undefined;
+}
+
 function socDuoEntries(nk: nkruntime.Nakama, groups: any[]): SocQueueEntry[] {
   return groups.map(function (g: any) {
     const members: string[] = (g.members || []).slice(0, 2);
@@ -396,6 +413,10 @@ function socDuoEntries(nk: nkruntime.Nakama, groups: any[]): SocQueueEntry[] {
       e.newcomer = Number(prog.matches || 0) < 10 && mmrs[0] < MMR_START + NEWCOMER_MMR_EXIT;
       e.lang = String(socRead(nk, u, "settings").lang || "en");
       e.discovery = socDiscovery(nk, u).mode;
+      const ping = socCleanPing(g.ping);
+      if (ping !== undefined) {
+        e.ping = ping;
+      }
     }
     return e;
   }).map(function (e: SocQueueEntry, idx: number, all: SocQueueEntry[]) {

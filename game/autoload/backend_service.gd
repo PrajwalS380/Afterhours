@@ -21,6 +21,7 @@ var user_id := ""
 var presence := "online"            ## PRO-007: "online", or "in_match" while playing online (sent every minute)
 var _presence_timer: Timer
 var device_id_override := ""         ## tests: play as a specific (fake) device
+var _round_trips: Array[int] = []    ## MM-001: the last few request round trips to the server, in ms
 var requests_made := 0               ## SP-006 tests: offline modes must not make any
 
 
@@ -168,16 +169,37 @@ func _request(method: HTTPClient.Method, path: String, authorization: String, bo
 	http.timeout = REQUEST_TIMEOUT_S
 	add_child(http)
 	var headers := PackedStringArray(["Content-Type: application/json", "Authorization: " + authorization])
+	var sent_at := Time.get_ticks_msec()
 	var err := http.request(base_url + path, headers, method, body)
 	if err != OK:
 		http.queue_free()
 		return {"code": 0, "json": null, "error": "request error %d" % err}
 	var result: Array = await http.request_completed
 	http.queue_free()
+	if result[0] == HTTPRequest.RESULT_SUCCESS:
+		_round_trips.append(Time.get_ticks_msec() - sent_at)
+		if _round_trips.size() > PING_SAMPLES:
+			_round_trips.remove_at(0)
 	DataMeter.add_http(body.length(), (result[3] as PackedByteArray).size())   # UX-008
 	var text: String = (result[3] as PackedByteArray).get_string_from_utf8()
 	return {"code": result[1], "json": JSON.parse_string(text) if not text.is_empty() else null,
 		"error": "" if result[0] == HTTPRequest.RESULT_SUCCESS else "network error %d" % result[0]}
+
+
+const PING_SAMPLES := 10
+
+
+## MM-001 (D-1133): this phone's ping to the server, for pairing partners on a similar connection: the quickest of
+## the last few request round trips (the quickest shows the network best; slower ones include server work).
+## -1 when nothing was measured yet.
+func ping_ms() -> int:
+	return ping_from(_round_trips)
+
+
+static func ping_from(round_trips: Array) -> int:
+	if round_trips.is_empty():
+		return -1
+	return clampi(int(round_trips.min()), 0, 2000)
 
 
 func _describe(res: Dictionary) -> String:

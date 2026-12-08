@@ -147,6 +147,19 @@ test("MM-001: same language is preferred over a slightly closer rating", () => {
   assert.deepStrictEqual(r.waiting, ["b"]);
 });
 
+test("MM-001: a partner on a similar connection is preferred; ping stays soft (D-1133)", () => {
+  const r = form([solo("a", 1000, { ping: 40 }), solo("b", 1005, { ping: 320 }), solo("c", 1030, { ping: 60 })]);
+  assert.strictEqual(pairOf(r, "a"), "c", "40 ms pairs with 60 ms over a closer rating at 320 ms");
+  const near = form([solo("a", 1000, { ping: 40 }), solo("b", 1005, { ping: 90 }), solo("c", 1030, { ping: 60 })]);
+  assert.strictEqual(pairOf(near, "a"), "b", "50 ms apart counts as the same: the closer rating wins");
+  const only = form([solo("a", 1000, { ping: 30 }), solo("b", 1100, { ping: 900 })]);
+  assert.strictEqual(pairOf(only, "a"), "b", "never a longer wait for ping");
+  assert.strictEqual(sandbox.socPingPenalty(0, 2000), 0.3, "capped");
+  assert.strictEqual(sandbox.socCleanPing(-5), undefined);
+  assert.strictEqual(sandbox.socCleanPing("80"), undefined, "numbers only");
+  assert.strictEqual(sandbox.socCleanPing(80.4), 80);
+});
+
 test("never a longer wait: with only a different-language partner in the band, they are still paired", () => {
   const r = form([solo("a", 1000, { lang: "en", level: 1, discovery: "friends", newcomer: true }),
     solo("b", 1100, { lang: "hi", level: 60, discovery: "just_play", newcomer: false })]);

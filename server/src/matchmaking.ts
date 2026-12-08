@@ -55,7 +55,7 @@ function mmMode(payload: string): string {
   return mode;
 }
 
-interface MmGroup { id: string; members: string[]; joined: number; seen: number; }
+interface MmGroup { id: string; members: string[]; joined: number; seen: number; ping?: number; }
 interface MmAssignment { host: string; port: number; token: string; cert: string; duo: string; at: number;
   mode?: string; caseId?: string; groupId?: string; ranked?: boolean; }
 
@@ -78,7 +78,7 @@ function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   for (let attempt = 0; ; attempt++) {
     const found = nk.storageRead([{ collection: MM, key: qkey, userId: SYSTEM_USER }]);
     const q = found.length > 0 ? socPlain(found[0].value) : {};
-    const reply = mmStep(ctx, logger, nk, q, me, Date.now(), mode);
+    const reply = mmStep(ctx, logger, nk, q, me, Date.now(), mode, socCleanPing(parseJson(payload || "{}").ping_ms));
     try {
       nk.storageWrite([{ collection: MM, key: qkey, userId: SYSTEM_USER, value: q, permissionRead: 0, permissionWrite: 0,
         version: found.length > 0 ? found[0].version : "*" }]);
@@ -187,7 +187,7 @@ function mmGroupOf(nk: nkruntime.Nakama, me: string): { id: string; members: str
 
 // One poll: tidy the queue, add/refresh my group, form duos, hand out servers. Changes `q` in place.
 function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, q: { [key: string]: any },
-                me: string, now: number, mode?: string): { [key: string]: any } {
+                me: string, now: number, mode?: string, ping?: number): { [key: string]: any } {
   mode = mode || "last_call";
   q.groups = ((q.groups || []) as MmGroup[]).filter(function (g) { return now - Number(g.seen) < MM_GONE_MS; });
   q.assigned = q.assigned || {};
@@ -217,11 +217,14 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
   (mine as any).lobby = lobby.length > 1 ? "r" + (mysHash("rematch|" + lobby.slice().sort().join("|")) >>> 0).toString(16) : "";
   mine.seen = now;
   mine.members = group.members;
+  if (ping !== undefined) {
+    mine.ping = ping;                // MM-001 (D-1133): the latest round trip this phone measured to the server
+  }
 
   const soloWait = mmSoloWait(ctx);
   const groups = q.groups as MmGroup[];
   const entries = socDuoEntries(nk, groups.map(function (g) {
-    return { id: g.id, members: g.members, waited_s: (now - Number(g.joined)) / 1000 };
+    return { id: g.id, members: g.members, waited_s: (now - Number(g.joined)) / 1000, ping: g.ping };
   }));
   const formed = mode === "job" ? { duos: [], waiting: [] as string[] } : formDuos(entries);
   const ready: { members: string[]; mmr: number }[] = formed.duos.slice();

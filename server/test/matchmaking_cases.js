@@ -191,6 +191,17 @@ module.exports = function (sandbox, registered, logger) {
     assert.strictEqual(stats().modes.last_call.searching, 0);
     assert.throws(() => registered.rpc.mm_stats({ env: ENV, node: "t" }, logger, nk, ""), /Sign in/);
   });
+  test("MM-001: find_match keeps the phone's measured ping on its queue entry (sane numbers only)", () => {
+    store["matchmaking/" + SYSTEM + "/queue"] = { groups: [], assigned: {} };
+    Object.keys(store).filter((k) => k.startsWith("game_servers/")).forEach((k) => { delete store[k].token; store[k].state = "idle"; });
+    registered.rpc.find_match(player(U.b1), logger, nk, JSON.stringify({ ping_ms: 85 }));
+    const g = store["matchmaking/" + SYSTEM + "/queue"].groups.find((x) => x.members.includes(U.b1));
+    assert.ok(g, "queued");
+    assert.strictEqual(g.ping, 85);
+    registered.rpc.find_match(player(U.b1), logger, nk, JSON.stringify({ ping_ms: 99999 }));
+    assert.strictEqual(store["matchmaking/" + SYSTEM + "/queue"].groups.find((x) => x.members.includes(U.b1)).ping, 85, "junk is ignored");
+    registered.rpc.mm_cancel(player(U.b1), logger, nk, "");
+  });
   test("HUB-002: the typical wait is the median of recent waits", () => {
     assert.strictEqual(sandbox.mmTypicalWait([], 20), 20);
     assert.strictEqual(sandbox.mmTypicalWait([5, 40, 9], 20), 9);
