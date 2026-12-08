@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 146 · 🟡 33 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 148 · 🟡 31 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -77,10 +77,10 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | AVA-006 | Body proportions | P1 | 4 | ➡️ | SYS-W15 |
 | AVA-007 | Outfits & slots | P0 | 2 | 🟡 | Built: cosmetic outfits in the store (#74). Missing: real modular clothes on the shared skeleton (SYS-W15). |
 | AVA-008 | Outfit loadouts | P2 | 4 | ⬜ | Stage 4 |
-| AVA-009 | Emotes & animations | P1 | 2 | 🟡 | Built: Afterparty emotes (#93). Missing: the full emote set with animations (SYS-W15). · New code merged 2026-12-08 (#268); acceptance check pending |
+| AVA-009 | Emotes & animations | P1 | 2 | ✅ | Wave, toast, high five, laugh, salute, sit (Emotes); toast and high five are paired and need the other person to accept; laugh never near a downed player; in the lobby (solo ones) and the Afterparty (#93, #268). Realistic animations come with SYS-W15 (realism, later). |
 | AVA-010 | Avatar recipe sync | P0 | 2 | ✅ | #47 (looks in matches) |
 | AVA-011 | Avatar performance budget | P0 | 2 | 🟡 | Built: stand-in people at 2 draw calls (#28). Missing: the same budget for realistic avatars (SYS-W15). |
-| AVA-012 | Facial expressions | P1 | 3 | 🟡 | Stage 3; with SYS-W15 · New code merged 2026-12-08 (#268); acceptance check pending |
+| AVA-012 | Facial expressions | P1 | 3 | 🟡 | Built: smile, laugh, surprise, sad and wink on the stand-in face, triggered by emotes; Low tier keeps smile and laugh (`test_faces.gd`). Missing: AC4 a screenshot review at full strength (realism, later). |
 | AVA-013 | Masked look | P1 | 3 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 
 ## PRO
@@ -223,12 +223,12 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | DATE-001 | Date invite | P0 | 3 | ✅ | #66, #86 |
-| DATE-002 | Rooftop date spot | P0 | 3 | 🟡 | Stage 3 · New code merged 2026-12-08 (#268); acceptance check pending |
+| DATE-002 | Rooftop date spot | P0 | 3 | 🟡 | Built: private rooftop for the two invited people, sit/walk/emotes/text chat, End date always on screen (#268). Missing: voice (PHN-004, owner cost question) and AC4 the realism bar (realism, later). |
 | DATE-003 | End date instantly | P0 | 3 | ✅ | #66, #86 |
 | DATE-004 | Conversation games | P0 | 3 | ✅ | #66 |
 | DATE-005 | Duo date challenges | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | DATE-006 | More date spots | P1 | 4 | 🟡 | Built: Night Market stroll, beach bonfire and Ferris wheel spots with end/block/report (#268). Missing: AC3 realism bar (later, owner: realism last) and AC4 a check on a real mid-range phone. |
-| DATE-007 | Hold hands & paired emotes | P2 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
+| DATE-007 | Hold hands & paired emotes | P2 | 4 | ✅ | Hold hands, lean and high five only while both people switched "Gentle interactions" on (off by default, D-1065); either switch off stops them at once; no sexual animations; only inside the private date room; tested (`test_gentle.gd`, `social_date_room.test.js`). |
 | DATE-008 | Photo mode | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | DATE-009 | Memory Book | P1 | 4 | ✅ | #95 |
 | DATE-010 | Relationship status | P2 | 5 | ➡️ | DR-077 partner status |
