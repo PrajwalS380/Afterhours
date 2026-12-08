@@ -16,7 +16,7 @@
 
 const COIN = "after_coins";
 const DAILY_CLAIM = 10;
-const MATCH_COINS_PER_DAY = 150;           // D-124: cap on coins from matches per day
+const MATCH_COINS_PER_DAY = 150;           // D-124: default cap on coins from matches per day (remote config match_coins.day, D-1131)
 const COIN_TYPES = ["outfit", "hair", "accessory", "weapon_skin", "emote", "frame", "pass"];   // "pass" = ledger reason too (PRG-005)
 const CATALOG_FIELDS = ["id", "type", "name", "price"];    // ECO-006: the ONLY fields an item may have (no stats)
 
@@ -82,7 +82,7 @@ function socCoins(nk: nkruntime.Nakama, userId: string, change: number, reason: 
 
 // ECO-002: coins for a finished match (called by match_result for players seeing this match for the first time).
 // D-124: 10 for playing, +15 for extracting, +10 / +5 for 1st / 2nd place (tunable, D-127); at most 150 a day
-// from matches (fixed).
+// from matches (tunable as match_coins.day, 0–1000, D-1131).
 function socMatchCoins(nk: nkruntime.Nakama, r: SocResult, matchId: string, now: number): void {
   const t = socMatchCoinTable(socTuning(nk));
   const coins = t.play + (r.extracted ? t.extract : 0) + (r.placement === 1 ? t.first : r.placement === 2 ? t.second : 0);
@@ -90,7 +90,7 @@ function socMatchCoins(nk: nkruntime.Nakama, r: SocResult, matchId: string, now:
   let allowed = 0;
   socUpdate(nk, [{ userId: r.user_id, key: "earned", edit: function (v) {
     const used = v.day === day ? Number(v.matches || 0) : 0;
-    allowed = Math.max(0, Math.min(coins, MATCH_COINS_PER_DAY - used));
+    allowed = Math.max(0, Math.min(coins, t.day - used));
     v.day = day;
     v.matches = used + allowed;
   } }]);
@@ -178,7 +178,8 @@ function rpcStoreBuy(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
 // Enforced here on the server; tunable in remote config `sp_caps: {xp_day, coins_week}` (clamped); days and weeks
 // are UTC, weeks start on Monday. Offline play earns nothing until it is synced (answers are checked online).
 //
-//   reward_caps → {xp_day: {used, cap, resets_at}, coins_week: {used, cap, resets_at}}     (SP-005 AC4)
+//   reward_caps → {xp_day: {used, cap, resets_at}, coins_week: {used, cap, resets_at},     (SP-005 AC4)
+//                  match_coins_day: {used, cap, resets_at}}   coins from online matches today (ECO-002 AC3, D-1131)
 //
 // The counters live in the player's progress object, edited in the same versioned write that pays the XP:
 //   progress.sp = {day, xp, week, coins}
@@ -216,9 +217,12 @@ function rpcRewardCaps(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
   const day = Math.floor(now / SOC_DAY_MS);
   const week = socSpWeek(day);
   const sp = socRead(nk, me, "progress").sp || {};
+  const earned = socRead(nk, me, "earned");
   return JSON.stringify({
     xp_day: { used: sp.day === day ? Number(sp.xp || 0) : 0, cap: caps.xpDay, resets_at: (day + 1) * SOC_DAY_MS },
     coins_week: { used: sp.week === week ? Number(sp.coins || 0) : 0, cap: caps.coinsWeek, resets_at: ((week + 1) * 7 - 3) * SOC_DAY_MS },
+    match_coins_day: { used: earned.day === socDay(now) ? Number(earned.matches || 0) : 0, cap: socMatchCoinTable(socTuning(nk)).day,
+      resets_at: (day + 1) * SOC_DAY_MS },
   });
 }
 

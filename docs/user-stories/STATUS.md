@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 141 · 🟡 38 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 142 · 🟡 37 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -254,7 +254,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | ECO-001 | Wallet & ledger | P0 | 4 | ✅ | #67 |
-| ECO-002 | Earn free coins | P0 | 4 | 🟡 | Built: match coins with a daily cap, daily claim, challenges, events, SP-005 caps shown. Missing: AC1 match-coin cap from remote config (it is a constant) and AC3 showing today's match coins left — Agent B. |
+| ECO-002 | Earn free coins | P0 | 4 | ✅ | Match coins (amounts and the daily cap in remote config, D-124/D-127/D-1131), daily claim, challenges, events; bot/offline modes have their own caps (SP-005); the Challenges page shows coins left today from matches and the bot caps; no coins from social actions. |
 | ECO-003 | Buy coins | P0 | 5 | ⬜ | Stage 5, store goes live with owner approval (G4) |
 | ECO-004 | Refunds & chargebacks | P0 | 5 | ⬜ | Stage 5 |
 | ECO-005 | Cosmetic store | P0 | 4 | ✅ | Coin prices, no random items, featured items from remote config, preview on my own avatar before buying (#67, #74, #268). |

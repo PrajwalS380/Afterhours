@@ -1139,6 +1139,9 @@ msgstr ""
 msgid "Coins from challenges today: %d of %d"
 msgstr "आज चैलेंज से कॉइन: %d में से %d"
 
+msgid "Coins from online matches today: %d of %d (%d left) · resets in %d h"
+msgstr ""
+
 msgid "Coins this week: %d of %d"
 msgstr ""
 
@@ -3054,6 +3057,9 @@ msgid "One bounty is open across the city."
 msgstr ""
 
 msgid "One crew holds the old Fort; up to 10 crews attack it through the outer walls, the courtyard and the clock tower. Attacking crews fight each other too: the crew holding the tower at the end wins."
+msgstr ""
+
+msgid "Online matches"
 msgstr ""
 
 msgid "Only after you replied from the same email and the sender confirmed. This deletes the account for good, with the same clean-up as deleting it in the app."

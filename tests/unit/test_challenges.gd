@@ -48,6 +48,15 @@ func test_lines() -> void:
 		{"title": "B", "progress": 0, "target": 2}]}), ["B · 0 / 2", "A · 1 / 1 · claimed"], "unfinished first")
 
 
+func test_match_coins_left_today() -> void:
+	var now := 1_000_000_000
+	assert_eq(ChallengesScreen.match_coin_line({"match_coins_day": {"used": 40, "cap": 150, "resets_at": now + 5 * 3600000}}, now),
+		"Coins from online matches today: 40 of 150 (110 left) · resets in 5 h")
+	assert_eq(ChallengesScreen.match_coin_line({"match_coins_day": {"used": 150, "cap": 100, "resets_at": now}}, now),
+		"Coins from online matches today: 150 of 100 (0 left) · resets in 0 h", "never a negative amount left")
+	assert_eq(ChallengesScreen.match_coin_line({}, now), "", "older server: nothing shown")
+
+
 func test_offline_reward_caps_are_shown() -> void:
 	var now := 1_000_000_000
 	var lines := ChallengesScreen.cap_lines({"xp_day": {"used": 120, "cap": 600, "resets_at": now + 5 * 3600000},
