@@ -242,6 +242,24 @@ module.exports = function (sandbox, registered, logger) {
     assert.strictEqual(beat().team_chat, true, "switched on in remote config");
     store[key || ("liveops/" + SYSTEM + "/config")] = { version: 2, values: {}, flags: {} };
   });
+  test("D-111: a game server files an in-match chat report with the partner's lines; tickets prove who both are", () => {
+    const tok = "chat-match-1";
+    const t = (who) => sandbox.matchTicket(server(), nk, who, tok);
+    const send = (p) => JSON.parse(registered.rpc.team_chat_report(server(), logger, nk, JSON.stringify(p)));
+    const p = { token: tok, reporter: t(U.a1), target: t(U.a2), category: "harassment", texts: ["first", "x".repeat(300)] };
+    assert.throws(() => registered.rpc.team_chat_report(player(U.a1), logger, nk, JSON.stringify(p)), /Servers only/);
+    assert.throws(() => send(Object.assign({}, p, { target: t(U.a2).replace(/.$/, "Z") })), /Not a player/, "forged ticket");
+    assert.throws(() => send(Object.assign({}, p, { token: "another" })), /Not a player/, "another match's tickets");
+    assert.throws(() => send(Object.assign({}, p, { target: p.reporter })), /Not a player/, "not yourself");
+    assert.throws(() => send(Object.assign({}, p, { category: "cheating" })), /report reason/);
+    assert.deepStrictEqual(send(p), { ok: true, duplicate: false });
+    const rep = Object.values(store).find((v) => v && v.reporter === U.a1 && v.target === U.a2 && v.evidence && v.evidence.from === "game_server");
+    assert.ok(rep, "stored as a normal report");
+    assert.strictEqual(rep.category, "harassment");
+    assert.strictEqual(rep.evidence.lines, 2);
+    assert.ok(rep.evidence.text.startsWith("first\n") && rep.evidence.text.length <= 6 + 120, "each line cut to 120");
+    assert.strictEqual(send(p).duplicate, true, "the same partner again counts once");
+  });
   test("HUB-002: the typical wait is the median of recent waits", () => {
     assert.strictEqual(sandbox.mmTypicalWait([], 20), 20);
     assert.strictEqual(sandbox.mmTypicalWait([5, 40, 9], 20), 9);
