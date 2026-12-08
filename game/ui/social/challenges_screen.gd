@@ -69,12 +69,30 @@ func _render() -> void:
 		_body.add_child(UiKit.section("Today" if period == "daily" else "This week"))
 		for c in data.get(period, []):
 			_body.add_child(_card(c, int(rerolls.get(period, 0)) > 0))
-	if not caps.is_empty():
+	var match_line := match_coin_line(caps, int(Time.get_unix_time_from_system() * 1000.0))
+	if match_line != "":   # ECO-002 AC3: how much of today's match-coin cap is left
+		_body.add_child(UiKit.section("Online matches"))
+		var ml := UiKit.label(match_line, 18, UiKit.MUTED)
+		ml.name = "MatchCoinsToday"
+		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_body.add_child(ml)
+	if not caps.is_empty() and (caps.has("xp_day") or caps.has("coins_week")):
 		_body.add_child(UiKit.section("Bot and offline modes"))
 		for line_text in cap_lines(caps, int(Time.get_unix_time_from_system() * 1000.0)):
 			var l := UiKit.label(line_text, 18, UiKit.MUTED)
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_body.add_child(l)
+
+
+## ECO-002 AC3: "Coins from online matches today: 40 of 150 (110 left) · resets in 5 h", or "" when unknown.
+static func match_coin_line(c: Dictionary, now_ms: int) -> String:
+	var v: Variant = c.get("match_coins_day")
+	if not v is Dictionary:
+		return ""
+	var used := int(v.get("used", 0))
+	var cap := int(v.get("cap", 0))
+	var left_h := maxi(0, int(ceil((float(v.get("resets_at", 0)) - now_ms) / 3600000.0)))
+	return UiKit.t("Coins from online matches today: %d of %d (%d left) · resets in %d h") % [used, cap, maxi(0, cap - used), left_h]
 
 
 ## SP-005 AC4: "XP today: 120 of 600 · resets in 5 h" and the weekly coins, plus what happens at the cap.

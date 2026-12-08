@@ -138,6 +138,23 @@ test("at most 150 coins a day from matches", () => {
   assert.strictEqual(balance(A), 185, "a new day");
 });
 
+test("the daily match-coin cap comes from remote config, clamped; the app can see what's left (ECO-002, D-1131)", () => {
+  const C = u(7);
+  const caps = () => call("reward_caps", C).match_coins_day;
+  assert.deepStrictEqual([caps().used, caps().cap], [0, 150], "nothing yet, the default cap");
+  call("config_set", MOD, { values: { match_coins: { day: 50 } } });
+  play(C, 1, true);
+  play(C, 1, true);
+  assert.deepStrictEqual([caps().used, caps().cap], [50, 50], "35 + 15 of 50");
+  assert.ok(caps().resets_at > sandbox.__now && caps().resets_at - sandbox.__now <= DAY, "resets at the next UTC midnight");
+  const before = balance(C);
+  play(C, 1, true);
+  assert.strictEqual(balance(C), before, "nothing past the cap");
+  call("config_set", MOD, { values: { match_coins: { day: 99999 } } });
+  assert.strictEqual(caps().cap, 1000, "clamped to 1000");
+  call("config_set", MOD, { values: {} });
+});
+
 test("a daily claim, once a day", () => {
   assert.strictEqual(call("coins_claim_daily", A).added, 10);
   assert.throws(() => call("coins_claim_daily", A), /Already claimed/);
