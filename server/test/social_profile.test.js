@@ -208,7 +208,7 @@ test("profile_get on yourself includes your privacy settings", () => {
   const me = call("profile_get", A);
   assert.strictEqual(me.found, true);
   assert.strictEqual(me.has_username, true);
-  assert.deepStrictEqual(me.privacy, { online_status: "connections", crew: "everyone", match_history: "connections", connection_requests: "played_with", chat_filter: "standard", leaderboard: "show" });
+  assert.deepStrictEqual(me.privacy, { online_status: "connections", crew: "everyone", match_history: "connections", connection_requests: "played_with", chat_filter: "standard", leaderboard: "show", show_world: "nobody", public_figure: "auto", stranger_limits: "auto" });
 });
 
 test("a player without a username, or who doesn't exist, isn't found", () => {

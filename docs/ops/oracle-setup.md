@@ -111,6 +111,17 @@ Moderator tools (in the app: **More → Moderator tools**) only work for user id
 
 Nobody else becomes a moderator unless you add them here.
 
+## Account deletion page for the Play Store (ACC-009, D-1028)
+Google Play asks for a web link where people can delete their account without the app. The server already has one:
+`https://<your DuckDNS name>/delete-account`. It shows the in-app steps and what is deleted and kept.
+1. Pick an email address for deletion requests (not your personal one if you can avoid it).
+2. On the server, add one line to `/opt/afterhours/.env`: `AH_DELETION_CONTACT=<that email>`. It is not a secret.
+3. Run **Actions → Deploy dev → Run workflow** again, then open the link on your phone to check it.
+4. When you fill in the Play Console's "Data safety" form, paste the link as the account deletion URL.
+
+Until you set the email, the page only shows the in-app steps. Requests that come by email: check the username, reply from
+the same address, then delete the account in **More → Moderator tools → Deletion** within 7 days. It does the same clean-up as deleting in the app.
+
 ## Optional: Nakama admin console
 The console is never exposed to the internet. To open it from your phone you need an SSH tunnel
 (e.g. with **Termux**: `ssh -i afterhours.key -L 7351:127.0.0.1:7351 ubuntu@<IP>`, then open `http://localhost:7351`).

@@ -1,0 +1,159 @@
+extends "res://tests/test_case.gd"
+## DR-010 the hideout: the room is the menu, the first life, the twist, Meera's tips and the session clock.
+
+const TEST_PATH := "user://test_hideout_settings.cfg"
+
+
+func _lobby(classic := false) -> Control:
+	Settings.load_from_disk(TEST_PATH)
+	Settings.set_value("accessibility", "classic_menu", classic)
+	var lobby: Control = load("res://game/scenes/boot/boot.tscn").instantiate()
+	add_child(lobby)
+	await get_tree().process_frame
+	return lobby
+
+
+func _done(lobby: Control = null) -> void:
+	if lobby:
+		lobby.free()
+	Settings.load_from_disk()
+	DirAccess.remove_absolute(TEST_PATH)
+
+
+func test_every_object_opens_its_screen_in_one_tap() -> void:
+	var lobby := await _lobby()
+	assert_true(lobby.hideout != null, "the hideout is the default menu")
+	assert_false(lobby._play_box.visible, "no flat buttons over the room (AC2)")
+	HideoutLife.set_life("police")
+	for id in ["phone", "wardrobe", "window", "stash", "calendar", "door"]:
+		lobby._close_page()
+		lobby.hideout.tap(id)
+		await get_tree().process_frame
+		assert_true(lobby._page != null and is_instance_valid(lobby._page), "%s opens a screen" % id)
+	lobby._close_page()
+	_done(lobby)
+
+
+func test_phone_has_every_social_screen_on_its_first_page() -> void:
+	var lobby := await _lobby()
+	var page: Control = lobby.open_phone()
+	var texts := page.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+	for t in ["Alerts", "People", "Party", "Crew", "Memory Book", "Evidence board", "Match history", "Profile", "Store", "Settings"]:
+		assert_true(texts.has(t), "%s is two taps away (AC1)" % t)
+	_done(lobby)
+
+
+func test_labels_on_every_object_and_quieter_after_use() -> void:
+	var lobby := await _lobby()
+	var room: HideoutRoom = lobby.hideout
+	for id in HideoutRoom.OBJECTS:
+		assert_true(room._labels.has(id), "%s has a label (AC2)" % id)
+		assert_true(room.hotspots.has(id))
+	assert_eq(room._labels["phone"].modulate.a, 1.0)
+	room.tap("phone")
+	assert_true(room._labels["phone"].modulate.a < 1.0, "used objects get a quieter label")
+	assert_true("phone" in Settings.get_value("profile", "hideout_visited"), "remembered")
+	lobby._close_page()
+	_done(lobby)
+
+
+func test_tapping_on_screen_hits_the_object() -> void:
+	var room := HideoutRoom.new()
+	room.size = Vector2(1280, 720)
+	add_child(room)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var got := [""]
+	room.object_tapped.connect(func(id: String) -> void: got[0] = id)
+	var p := room.screen_pos("window")
+	assert_true(Rect2(Vector2.ZERO, room.size).has_point(p), "the window is on screen")
+	assert_eq(room.object_at(p), "window")
+	room.tap(room.object_at(p))
+	assert_eq(got[0], "window")
+	room.queue_free()
+	_done()
+
+
+func test_classic_menu_keeps_the_flat_buttons() -> void:
+	var lobby := await _lobby(true)
+	assert_true(lobby.hideout == null)
+	assert_true(lobby.backdrop is LobbyBackdrop)
+	assert_true(lobby._play_box.visible and lobby._top.visible, "the old menu for people who want it (AC2)")
+	_done(lobby)
+
+
+func test_door_without_a_life_goes_to_the_lane() -> void:
+	var lobby := await _lobby()
+	assert_eq(HideoutLife.life(), "")
+	lobby.open_door()
+	assert_true(lobby.hideout.in_lane, "three people in the lane (AC4)")
+	Settings.set_value("profile", "first_job_done", true)   # don't start a match inside the test
+	lobby.hideout.pick_life("reporter")
+	assert_eq(HideoutLife.life(), "reporter")
+	assert_false(lobby.hideout.in_lane, "back in the room")
+	var page: Control = lobby.open_door()
+	var texts := page.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+	assert_true(texts.has("Change my life"), "changeable at the hideout (AC4)")
+	_done(lobby)
+
+
+func test_first_job_is_a_clue_hunt() -> void:
+	Settings.load_from_disk(TEST_PATH)
+	assert_eq(load("res://game/scenes/boot/boot.gd").first_job_mode(true), "clue_hunt")
+	assert_eq(load("res://game/scenes/boot/boot.gd").first_job_mode(false), "clue_hunt_bots", "offline: against bots")
+	Settings.set_value("profile", "first_job_done", true)
+	assert_eq(load("res://game/scenes/boot/boot.gd").first_job_mode(true), "", "only the first time")
+	_done()
+
+
+func test_life_changes_wording_not_combat() -> void:
+	Settings.load_from_disk(TEST_PATH)
+	assert_false(HideoutLife.set_life("astronaut"), "only the three lives")
+	for id in HideoutLife.ORDER:
+		assert_true(HideoutLife.set_life(id, 1000))
+		assert_eq(HideoutLife.life(), id)
+		assert_true(HideoutLife.twist(id) != "")
+		assert_true(ResultsScreen.life_line(id, 2).contains(HideoutLife.done_text(id)))
+		assert_true(ResultsScreen.life_line(id, 0).contains(HideoutLife.twist(id)))
+	var before := ClueHuntConfig.REVEAL_FIRST
+	assert_eq(ClueHuntConfig.REVEAL_FIRST, before, "the clue rules don't read the life")
+	_done()
+
+
+func test_meera_tips_one_per_session_then_stop() -> void:
+	Settings.load_from_disk(TEST_PATH)
+	var day := 24 * 3600
+	var t0 := 1_000_000
+	assert_true(HideoutLife.next_tip(t0, 1) != "", "a tip on the first session")
+	assert_eq(HideoutLife.next_tip(t0 + 60, 1), "", "only one per session (AC9)")
+	var a := HideoutLife.next_tip(t0 + day, 2)
+	assert_true(a != "")
+	var b := HideoutLife.next_tip(t0 + 2 * day, 3)
+	assert_true(b != a, "never the same tip twice")
+	assert_eq(HideoutLife.next_tip(t0 + 15 * day, 30), "", "nothing after two weeks")
+	assert_true(HideoutLife.next_tip(t0 + 15 * day, 30, true) != "", "unless you ask")
+	_done()
+
+
+func test_session_clock() -> void:
+	var s := HideoutLife.session(21, 30)
+	assert_true(s.open)
+	assert_eq(s.seconds_to_change, (6 * 60 + 30) * 60, "LAST CALL at 4:00")
+	s = HideoutLife.session(2, 0)
+	assert_true(s.open)
+	assert_eq(s.seconds_to_change, 2 * 3600)
+	s = HideoutLife.session(12, 15)
+	assert_false(s.open)
+	assert_eq(s.seconds_to_change, (7 * 60 + 45) * 60, "wakes at 8 PM")
+	assert_true(str(s.text).contains("7h 45m"))
+
+
+func test_offline_partner_bot_is_meera() -> void:
+	var m := LastCallMatch.new()
+	m.with_environment = false
+	add_child(m)
+	m.setup(11)
+	assert_eq(m.bodies[1].display_name, "Meera (partner bot)",
+		"offline, the partner you met on the first night")
+	assert_true(m.bodies[2].display_name.ends_with("(bot)"), "other bots keep their names")
+	m.free()

@@ -9,9 +9,10 @@ const NEON := Color("ff3d7f")
 const CYAN := Color("3dd6ff")
 const TEXT := Color("e2e6f2")
 const MUTED := Color("8a92ab")
-const OK := Color("5dff9a")
-const WARN := Color("ffb03d")
-const BAD := Color("ff5d5d")
+## Status colours follow the colour-blind mode (UX-004): ColourMode.apply() sets them.
+static var OK := Color("5dff9a")
+static var WARN := Color("ffb03d")
+static var BAD := Color("ff5d5d")
 const ROW_H := 64.0
 
 
@@ -26,8 +27,8 @@ static func page(title_text: String) -> Dictionary:
 	root.add_child(bg)
 	var outer := MarginContainer.new()
 	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		outer.add_theme_constant_override("margin_" + side, 24 if side != "top" else 16)
+	apply_page_margins(outer)
+	outer.resized.connect(func() -> void: apply_page_margins(outer))
 	root.add_child(outer)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 12)
@@ -52,6 +53,14 @@ static func page(title_text: String) -> Dictionary:
 	body.add_theme_constant_override("separation", 14)
 	scroll.add_child(body)
 	return {"root": root, "body": body, "back": back, "column": col, "scroll": scroll}
+
+
+## Page margins plus the notch / rounded corners (UX-005 AC3). The background still fills the whole screen.
+static func apply_page_margins(outer: MarginContainer) -> void:
+	var canvas := outer.get_viewport_rect().size if outer.is_inside_tree() else Vector2(1280, 720)
+	var safe := SafeArea.current(canvas)
+	for side in ["left", "right", "top", "bottom"]:
+		outer.add_theme_constant_override("margin_" + side, int((24.0 if side != "top" else 16.0) + float(safe[side])))
 
 
 ## Translates on-screen text into the chosen language (UX-007); untranslated text stays English.

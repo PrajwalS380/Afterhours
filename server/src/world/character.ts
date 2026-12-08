@@ -29,8 +29,12 @@ function rpcCharacterCreate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
   const me = socMe(ctx, nk);
   socRequireReady(nk, me);
   const worldId = String(parseJson(payload).world_id || "");
-  if (!wldRecord(nk, worldId)) {
+  const w = wldRecord(nk, worldId);
+  if (!w) {
     throw socError("No such World.", 5);
+  }
+  if (w.legend) {
+    throw socError(LEGEND_READ_ONLY, 9);           // DR-048: no new characters in a Legend World
   }
   const now = socNow();
   const app = socAppearanceRead(nk, me);
@@ -98,6 +102,10 @@ function socCharEdit(nk: nkruntime.Nakama, userId: string, worldId: string, edit
   if (!wldChar(nk, userId, worldId)) {
     throw socError("You don't have a character in this World.", 5);
   }
+  const w = wldRecord(nk, worldId);
+  if (w && w.legend) {
+    throw socError(LEGEND_READ_ONLY, 9);           // DR-048 AC2: Legend characters are kept as they were
+  }
   socUpdate(nk, [{ collection: WORLD_CHARS, userId: userId, key: worldId, edit: edit }]);
 }
 
@@ -132,7 +140,10 @@ function wldCharactersFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, 
     const rep = Math.max(-100, Math.min(100, Math.round(Number(ch.reputation) || 0)));
     const key = matchId;
     let ledgerRows: any[] = [];
+    const rules = wldEconRules(nk);                // SYS-W10: match money is a source with a per-day cap
+    let earned = 0;
     socUpdate(nk, [{ collection: WORLD_CHARS, userId: user, key: worldId, edit: function (v) {
+      earned = 0;
       ledgerRows = [];
       const applied: string[] = socIsArray(v.applied) ? v.applied : [];
       if (applied.indexOf(key) >= 0) {
@@ -140,7 +151,11 @@ function wldCharactersFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, 
       }
       v.applied = applied.concat([key]).slice(-200);
       const before = Number(v.money || 0);
-      v.money = Math.max(0, before + money);
+      if (money > 0) {
+        earned = wldEarnInEdit(v, rules, "match", money, now);
+      } else {
+        v.money = Math.max(0, before + money);     // a loss in the match (dropped cash)
+      }
       if (v.money !== before) {
         ledgerRows.push({ at: now, change: v.money - before, balance: v.money, source: "match:" + matchId, reason: "match" });
       }
@@ -160,13 +175,17 @@ function wldCharactersFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, 
       });
       v.gear = gear;
       v.reputation = Math.max(-1000, Math.min(1000, Number(v.reputation || 0) + rep));
+      lifeFromMatch(nk, v, ch.life_events, matchId, now);   // DR-020: life XP from the signed report
       v.lastSeen = now;
+      const today = socDay(now);                     // DR-054: the days this character played (mercenary attendance)
+      v.playDays = (socIsArray(v.playDays) ? v.playDays : []).filter(function (d: string) { return d !== today; }).concat([today]).slice(-21);
     } }]);
     if (ledgerRows.length > 0) {
       socUpdate(nk, [{ collection: WORLD_LEDGER, userId: user, key: worldId, edit: function (l) {
         l.entries = (socIsArray(l.entries) ? l.entries : []).concat(ledgerRows).slice(-CHAR_LEDGER_KEEP);   // AC2
       } }]);
     }
+    wldEconDaily(nk, worldId, "in", "match", earned, now);
   }
 }
 

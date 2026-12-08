@@ -64,7 +64,15 @@ function socDeleteSocialData(nk: nkruntime.Nakama, me: string): void {
     nk.storageWrite(released);
   }
   socPartnerForget(nk, null, me);   // DR-078: a clean split for the partner first
+  socMentorsForget(nk, me);         // DR-036: mentorships end
+  socHousesForget(nk, me);          // DR-089: the House name is released
+  socLegendForget(nk, me);          // DR-048: carry-over records
+  socLegacyForget(nk, me);          // DR-090: retirement and Iron records
+  socCatchupForget(nk, me);         // DR-035: out of the (hashed) device index
+  socWorldHomeForget(nk, me);       // DR-011: free my World slot
   socWorldForget(nk, me);           // SYS-W14: no player id left in World events
+  socTimesForget(nk, me);           // DR-012: nor in Times editions
+  socHistoryForget(nk, me);         // DR-024: history records are anonymised
   socCharactersForget(nk, me);      // SYS-W5: every World character and ledger
   mysForget(nk, me);             // SYS-M5/M6: case groups and boards keep no link to the player
   // DR-002 / DR-006: first-launch data and the character record (owned by the player).
@@ -122,6 +130,7 @@ function socRemoveFromOthers(nk: nkruntime.Nakama, me: string): void {
     });
   }
   socLeaveParty(nk, me);   // B-9
+  wldCrewBankForget(nk, me);   // DR-018: before leaving, scrub me from the crew banks
   socCrewForget(nk, me);   // B-16: leave the crew, take my messages out of its chat
   for (let i = 0; i < contacts.length; i++) {
     socEditIfExists(nk, contacts[i], "crew_invites", function (v) {   // crew invites I sent

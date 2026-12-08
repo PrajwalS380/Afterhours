@@ -10,7 +10,7 @@ extends Node3D
 ##   • driven = true: a PlayerBody moves it; it measures its own speed and copies `pose`, `armed`,
 ##     `aim_pitch` (Step 1.11).
 
-enum Pose { STAND, CROUCH, PRONE, DOWNED }
+enum Pose { STAND, CROUCH, PRONE, DOWNED, SIT }
 
 const STRIDE := 1.5            ## m per full walk cycle (two steps)
 
@@ -36,12 +36,22 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var hair_style := "short"        ## AvatarRecipe.HAIR_STYLES
 @export var facial_hair := "none"        ## AvatarRecipe.FACIAL
 @export var build := "regular"           ## slim | regular | broad (looks only: hitboxes never change)
+@export var mask_style := ""             ## AVA-013: AvatarRecipe.MASKS, or "" = face shown
+@export var headwear := ""               ## "", "cap" or "glasses" (store previews, ECO-005; looks only)
+@export var gun_color := Color("1a1b1e")  ## weapon finish (store previews)
 
 var driven := false
+var emote := ""                           ## AVA-009 emotes, plus "wave", "laugh", "shrug", "peace" (DATE-002/008, Afterparty); "" = none
+var _emote_t := 0.0
 var pose: Pose = Pose.STAND
 var armed := false
 var aim_pitch := 0.0
+var expression := ""                      ## AVA-012: force a face ("smile", "laugh", "surprise", "sad", "wink"); "" = from the emote
+var reach_side := 1.0                     ## where my partner is for paired emotes (DATE-007): 1 = my right, −1 = left
 var sprinting := false
+var restraint := ""                       ## DR-058: "hands_up", "cuffed", "stunned"; "" = free
+var fight := ""                           ## DR-019 fists: "guard", "jab", "jab_hit", "heavy_load", "heavy_hit", "grab", "block",
+										##   "dodge", "stagger", "down", "ko"; "" = not fighting
 var animate := true                       ## false = frozen (far away, not worth animating)
 
 var _phase := 0.0
@@ -54,6 +64,12 @@ var _bone := {}                           ## bone name → index
 var _cur := {}                            ## current value of every animated channel
 var _gun_shown := false
 var _accent_mat: StandardMaterial3D
+var _face: MeshInstance3D                 ## AVA-012: eyes, lids, brows and mouth with blend shapes
+var _face_w := {}                         ## blend shape → current weight
+var _blink_in := 3.0
+var _low_tier := false
+var _flinch := 0.0                       ## a hit's jolt (DR-019 realism: procedural reaction on the hit bone), decays fast
+var _flinch_side := 1.0
 
 
 ## Builds the whole person as ONE skinned mesh on a small skeleton: 2 draw calls (body + glowing strap)
@@ -72,7 +88,7 @@ func _ready() -> void:
 	_skel.reset_bone_poses()
 
 	var shoe := Color("0d0d0f")
-	var gun := Color("1a1b1e")
+	var gun := gun_color
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
 	var w: float = {"slim": 0.88, "regular": 1.0, "broad": 1.14}.get(build, 1.0)   # body width (AVA-006 visuals)
 	var wide := Vector3(w, 1.0, w)
@@ -87,6 +103,8 @@ func _ready() -> void:
 		["gun", _box(Vector3(0.05, 0.16, 0.06)), Vector3(0, -0.11, -0.12), gun, Vector3.ONE, 0],
 	]
 	_add_hair(parts)
+	_add_mask(parts)
+	_add_headwear(parts)
 	for s in ["l", "r"]:
 		parts.append(["shoulder_" + s, _capsule(0.055, 0.32), Vector3(0, -0.15, 0), jacket, wide, 0])
 		parts.append(["elbow_" + s, _capsule(0.045, 0.28), Vector3(0, -0.13, 0), jacket, wide, 0])
@@ -123,6 +141,18 @@ func _ready() -> void:
 	_mesh.skin = _skel.create_skin_from_rest_transforms()
 	_mesh.extra_cull_margin = 1.0   # poses (prone, aiming) reach outside the rest-pose bounds
 	_show_gun(false)
+	_low_tier = Graphics.tier == Graphics.Tier.LOW
+	_face = MeshInstance3D.new()
+	_face.name = "Face"
+	_face.mesh = StandInFace.build(global_rest.head, _bone.head, skin, hair)
+	_skel.add_child(_face)
+	_face.skeleton = NodePath("..")
+	_face.skin = _mesh.skin
+	_face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_face.extra_cull_margin = 1.0
+	_face.visibility_range_end = FACE_RANGE_M
+	for sname in StandInFace.SHAPES:
+		_face_w[sname] = 0.0
 
 
 ## Hair style and facial hair (AVA-005 basics) as simple shapes on the head bone.
@@ -142,6 +172,36 @@ func _add_hair(parts: Array) -> void:
 		"stubble": parts.append(["head", _sphere(0.085), Vector3(0, 0.035, -0.045), skin.lerp(hair, 0.4), Vector3(1.0, 0.62, 0.78), 0])
 		"beard": parts.append(["head", _sphere(0.088), Vector3(0, 0.03, -0.05), hair, Vector3(1.0, 0.75, 0.82), 0])
 		"moustache": parts.append(["head", _box(Vector3(0.07, 0.016, 0.02)), Vector3(0, 0.06, -0.108), hair, Vector3.ONE, 0])
+
+
+## AVA-013: a stylised mask over the face (Slow Reveal). Purely visual; "neon" glows in the accent colour.
+const MASK_COLORS := {"fox": Color("d9622b"), "cat": Color("1b1b22"), "plain": Color("e8e4da"), "neon": Color("ff3d7f")}
+
+
+func _add_mask(parts: Array) -> void:
+	if not MASK_COLORS.has(mask_style):
+		return
+	var c: Color = MASK_COLORS[mask_style]
+	var glow := 1 if mask_style == "neon" else 0
+	if mask_style == "plain":
+		parts.append(["head", _box(Vector3(0.17, 0.2, 0.03)), Vector3(0, 0.08, -0.1), c, Vector3.ONE, 0])
+		return
+	parts.append(["head", _box(Vector3(0.18, 0.075, 0.03)), Vector3(0, 0.11, -0.1), c, Vector3.ONE, glow])
+	if mask_style == "fox" or mask_style == "cat":
+		var tall := 1.9 if mask_style == "fox" else 1.3
+		for side in [-1.0, 1.0]:
+			parts.append(["head", _sphere(0.03), Vector3(0.06 * side, 0.22, -0.01), c, Vector3(0.8, tall, 0.5), 0])
+## Cap or glasses (cosmetic accessories, ECO-005 previews) on the head bone.
+func _add_headwear(parts: Array) -> void:
+	match headwear:
+		"cap":
+			parts.append(["head", _sphere(0.115), Vector3(0, 0.17, 0.015), accent.darkened(0.3), Vector3(0.95, 0.6, 1.0), 0])
+			parts.append(["head", _box(Vector3(0.17, 0.015, 0.1)), Vector3(0, 0.15, -0.12), accent.darkened(0.45), Vector3.ONE, 0])
+		"glasses":
+			var frame := Color("1a1a1e")
+			for x in [-0.04, 0.04]:
+				parts.append(["head", _box(Vector3(0.055, 0.04, 0.012)), Vector3(x, 0.11, -0.1), frame, Vector3.ONE, 0])
+			parts.append(["head", _box(Vector3(0.2, 0.012, 0.012)), Vector3(0, 0.12, -0.095), frame, Vector3.ONE, 0])
 
 
 ## Adds one body part's triangles, placed at its bone and fully weighted to it.
@@ -173,12 +233,16 @@ func set_accent(c: Color) -> void:
 ## Render layers (the owner's own body is hidden from the first-person camera).
 func set_layers(mask: int) -> void:
 	_mesh.layers = mask
+	if _face:
+		_face.layers = mask
 
 
 ## Hidden beyond `d` metres from the camera (a simpler stand-in takes over there).
 func set_far_range(d: float) -> void:
 	_mesh.visibility_range_end = d
 	_mesh.visibility_range_end_margin = 2.0
+	if _face:
+		_face.visibility_range_end = minf(d, FACE_RANGE_M)
 
 
 func set_shadows(on: bool) -> void:
@@ -224,6 +288,7 @@ func _process(delta: float) -> void:
 	_phase = fposmod(_phase + _speed * delta / (STRIDE * (1.25 if sprinting else 1.0)), 1.0)
 	_idle += delta
 	_pose(delta)
+	_face_tick(delta)
 
 
 ## Moves every joint towards the pose for this moment (smoothly, so stance changes blend).
@@ -232,9 +297,12 @@ func _pose(delta: float) -> void:
 	var s := sin(_phase * TAU)
 	var c := cos(_phase * TAU)
 	var move := clampf(_speed / 4.0, 0.0, 1.0)   # 0 standing … 1 running
-	var arm_aim := armed and pose != Pose.DOWNED
+	var arm_aim := armed and pose != Pose.DOWNED and restraint == ""
 	t.hips_y = 0.95
 	t.hips_x = 0.0
+	t.arm_out_l = 0.0                          # arms out to the side (DATE-007); − is outward for the left arm
+	t.arm_out_r = 0.0
+	t.torso_roll = 0.0
 	t.hips_yaw = s * 0.08 * move
 	t.torso_x = -0.08 * move
 	t.torso_yaw = -s * 0.12 * move
@@ -280,6 +348,128 @@ func _pose(delta: float) -> void:
 			t.shoulder_r = 0.4 + s * 0.3
 			t.elbow_l = 1.2
 			t.elbow_r = 0.6
+		Pose.SIT:
+			t.hips_y = 0.5                     # on a bench or ledge about 0.48 m high
+			t.torso_x = 0.08
+			t.hip_l = 1.45
+			t.hip_r = 1.45
+			t.knee_l = -1.45
+			t.knee_r = -1.4
+			t.shoulder_l = 0.35
+			t.shoulder_r = 0.35
+			t.elbow_l = 0.9
+			t.elbow_r = 0.9
+	match emote:
+		"wave":
+			t.shoulder_r = 2.7
+			t.elbow_r = 0.5 + sin(_idle * 9.0) * 0.35
+		"laugh":
+			t.torso_x += 0.12 + sin(_idle * 14.0) * 0.06
+			t.shoulder_l = 0.25
+			t.shoulder_r = 0.25
+			t.elbow_l = 1.6
+			t.elbow_r = 1.6
+		"shrug":
+			t.shoulder_l = 0.35
+			t.shoulder_r = 0.35
+			t.elbow_l = 1.5
+			t.elbow_r = 1.5
+		"peace":                               # photo pose (DATE-008): hand up by the face
+			t.shoulder_r = 1.25
+			t.elbow_r = 2.1
+		# Hub and Afterparty emotes (HUB-003): readable from across the market. Arms in: left +, right −.
+		"clap":                                # hands meet in front of the chest
+			var clap_k := sin(_idle * 16.0) * 0.12
+			t.shoulder_l = 1.25
+			t.shoulder_r = 1.25
+			t.elbow_l = 1.25
+			t.elbow_r = 1.25
+			t.arm_out_l = 0.28 - clap_k
+			t.arm_out_r = -0.28 + clap_k
+		"fire":                                # both arms up, pumping
+			var f := sin(_idle * 10.0) * 0.18
+			t.shoulder_l = 2.75 + f
+			t.shoulder_r = 2.75 - f
+			t.elbow_l = 0.35
+			t.elbow_r = 0.35
+		"salute":                              # hand to the brow
+			t.shoulder_r = 2.15
+			t.elbow_r = 2.45
+			t.arm_out_r = 0.25
+		"toast":                               # glass raised
+			t.shoulder_r = 1.9
+			t.elbow_r = 1.35
+		"thanks":                              # palms together, a small bow
+			t.torso_x += 0.18
+			t.shoulder_l = 0.95
+			t.shoulder_r = 0.95
+			t.elbow_l = 2.0
+			t.elbow_r = 2.0
+			t.arm_out_l = 0.3
+			t.arm_out_r = -0.3
+		# Gentle paired emotes (DATE-007, D-1065): only ever shown when both people switched them on.
+		"hold_hands":                          # the arm on my partner's side reaches out and a little forward
+			if reach_side > 0.0:
+				t.arm_out_r = 0.5
+				t.shoulder_r = 0.18
+				t.elbow_r = 0.1
+			else:
+				t.arm_out_l = -0.5
+				t.shoulder_l = 0.18
+				t.elbow_l = 0.1
+		"lean":                                # lean towards my partner (sitting side by side)
+			t.torso_roll = -0.2 * reach_side
+			t.torso_x += 0.05
+		"high_five":                           # hand up towards my partner
+			if reach_side > 0.0:
+				t.shoulder_r = 2.5
+				t.arm_out_r = 0.35
+				t.elbow_r = 0.25
+			else:
+				t.shoulder_l = 2.5
+				t.arm_out_l = -0.35
+				t.elbow_l = 0.25
+	if fight != "":
+		_fight_pose(t)
+	match restraint:                           # DR-058: what everyone must read at a glance
+		"hands_up":                            # palms open, beside the head
+			t.shoulder_l = 2.55
+			t.shoulder_r = 2.55
+			t.elbow_l = 0.95
+			t.elbow_r = 0.95
+			t.arm_out_l = -0.4
+			t.arm_out_r = 0.4
+		"cuffed":                              # wrists together behind the back, head a little down
+			t.shoulder_l = -0.55
+			t.shoulder_r = -0.55
+			t.elbow_l = 0.75
+			t.elbow_r = 0.75
+			t.arm_out_l = 0.18
+			t.arm_out_r = -0.18
+			t.torso_x = 0.12
+		"stunned":                             # dropped to the ground, muscles locked, a small twitch
+			var tw := sin(_idle * 38.0) * 0.06
+			t.hips_y = 0.16
+			t.hips_x = -1.45
+			t.torso_x = 0.0
+			t.shoulder_l = 0.4 + tw
+			t.shoulder_r = 0.4 - tw
+			t.elbow_l = 1.3
+			t.elbow_r = 1.3
+			t.hip_l = 0.25
+			t.hip_r = 0.45
+			t.knee_l = -0.5
+			t.knee_r = -0.9
+	# AVA-009: an emote overrides the joints it moves; walking off, crouching, aiming or going down stops it.
+	if emote != "":
+		_emote_t += delta
+		var length: float = Emotes.LENGTH.get(emote, 2.0)
+		if _speed > 0.6 or pose != Pose.STAND or arm_aim or (length > 0.0 and _emote_t > length):
+			emote = ""
+		else:
+			var e := Emotes.pose(emote, _emote_t)
+			for key in e:
+				t[key] = e[key]
 	if arm_aim:
 		var lean: float = t.hips_x + t.torso_x
 		var up := clampf(aim_pitch, -1.2, 1.2) - lean   # keep the gun on the aim whatever the body does
@@ -290,6 +480,12 @@ func _pose(delta: float) -> void:
 	# Head keeps looking forward (and follows the aim a little) whatever the body is doing.
 	var aim_look := clampf(aim_pitch, -0.8, 0.8) * 0.5 if arm_aim else 0.0
 	t.head_x = clampf(aim_look - (t.hips_x + t.torso_x), -0.7, 1.4)
+	if _flinch > 0.0:                          # the head snaps back and the torso twists away from the blow
+		t.head_x -= 0.55 * _flinch
+		t.torso_x -= 0.25 * _flinch
+		t.torso_roll += 0.25 * _flinch * _flinch_side
+		t.head_yaw += 0.35 * _flinch * _flinch_side
+		_flinch = maxf(0.0, _flinch - delta * 5.0)
 	_show_gun(arm_aim)
 	t.gun_x = clampf(aim_pitch, -1.2, 1.2) - t.hips_x - t.torso_x if arm_aim else 0.0
 
@@ -300,11 +496,176 @@ func _pose(delta: float) -> void:
 		_cur[key] = lerpf(_cur.get(key, t[key]), t[key], k)
 	_skel.set_bone_pose_position(_bone.hips, Vector3(0, _cur.hips_y, 0))
 	_skel.set_bone_pose_rotation(_bone.hips, Quaternion.from_euler(Vector3(_cur.hips_x, _cur.hips_yaw, 0)))
-	_skel.set_bone_pose_rotation(_bone.torso, Quaternion.from_euler(Vector3(_cur.torso_x, _cur.torso_yaw, 0)))
+	_skel.set_bone_pose_rotation(_bone.torso, Quaternion.from_euler(Vector3(_cur.torso_x, _cur.torso_yaw, _cur.torso_roll)))
 	_skel.set_bone_pose_rotation(_bone.head, Quaternion.from_euler(Vector3(_cur.head_x, _cur.head_yaw, 0)))
 	for j in LIMB_JOINTS:
-		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], 0, 0)))
+		var out: float = _cur.arm_out_l if j == "shoulder_l" else _cur.arm_out_r if j == "shoulder_r" else 0.0
+		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], 0, out)))
 	_skel.set_bone_pose_rotation(_bone.gun, Quaternion.from_euler(Vector3(_cur.gun_x, 0, 0)))
+
+
+## A blow lands on this person: `strength` 0..1, `side` +1 from the right, −1 from the left.
+func flinch(strength: float, side := 1.0) -> void:
+	_flinch = clampf(maxf(_flinch, strength), 0.0, 1.0)
+	_flinch_side = signf(side) if side != 0.0 else 1.0
+
+
+## Hand-to-hand poses (DR-019): a fighter's guard, the jab with the lead (left) hand, the loaded and thrown cross with
+## the right, the clinch reach, the covered-up block, the slip back, the stagger, a throw to the floor and a knockout.
+## Arms in towards the body: left +, right −.
+func _fight_pose(t: Dictionary) -> void:
+	var bob := sin(_idle * 6.0) * 0.015
+	# The guard is the base for every move: knees soft, chin down, hands by the jaw.
+	t.hips_y = 0.9 + bob
+	t.torso_x = 0.14
+	t.hips_yaw = 0.22                          # bladed stance: left side forward
+	t.torso_yaw = -0.12
+	if _speed < 0.25:
+		t.hip_l = 0.32
+		t.hip_r = 0.18
+		t.knee_l = -0.5
+		t.knee_r = -0.42
+	t.shoulder_l = 1.25
+	t.shoulder_r = 1.05
+	t.elbow_l = 2.05
+	t.elbow_r = 2.25
+	t.arm_out_l = 0.3
+	t.arm_out_r = -0.32
+	match fight:
+		"jab":                                 # loading: lead hand drawn back a touch
+			t.elbow_l = 2.3
+			t.torso_yaw = -0.18
+		"jab_hit":                             # lead arm straight out, shoulder turned in
+			t.shoulder_l = 1.58
+			t.elbow_l = 0.08
+			t.arm_out_l = 0.12
+			t.torso_yaw = 0.18
+		"heavy_load":                          # rear hand cocked, weight back
+			t.torso_yaw = -0.5
+			t.hips_yaw = 0.35
+			t.shoulder_r = 0.95
+			t.elbow_r = 2.1
+			t.hips_y = 0.86
+		"heavy_hit":                           # the cross: hips and shoulders turn through, rear arm long
+			t.torso_yaw = 0.55
+			t.hips_yaw = -0.15
+			t.shoulder_r = 1.6
+			t.elbow_r = 0.12
+			t.arm_out_r = -0.05
+			t.torso_x = 0.24
+			t.knee_r = -0.25
+		"grab":                                # level change and both arms reach for the clinch
+			t.hips_y = 0.8
+			t.torso_x = 0.5
+			t.shoulder_l = 1.45
+			t.shoulder_r = 1.45
+			t.elbow_l = 0.45
+			t.elbow_r = 0.45
+			t.arm_out_l = 0.15
+			t.arm_out_r = -0.15
+			t.knee_l = -0.8
+			t.knee_r = -0.7
+		"block":                               # forearms high in front of the face, chin tucked
+			t.shoulder_l = 1.85
+			t.shoulder_r = 1.85
+			t.elbow_l = 2.45
+			t.elbow_r = 2.45
+			t.arm_out_l = 0.42
+			t.arm_out_r = -0.42
+			t.torso_x = 0.26
+			t.hips_yaw = 0.05
+		"dodge":                               # slip: weight back and to the side
+			t.torso_x = -0.22
+			t.torso_roll = 0.3
+			t.hips_y = 0.84
+		"stagger":                             # rocked: hands drop, head back, feet unsure
+			t.torso_x = -0.25
+			t.shoulder_l = 0.5
+			t.shoulder_r = 0.35
+			t.elbow_l = 0.9
+			t.elbow_r = 1.1
+			t.arm_out_l = -0.2
+			t.arm_out_r = 0.25
+			t.hip_l = 0.1
+			t.knee_r = -0.3
+		"down":                                # thrown: on one hip, propped on an elbow
+			t.hips_y = 0.2
+			t.hips_x = -1.15
+			t.torso_x = 0.45
+			t.hips_yaw = 0.0
+			t.torso_yaw = 0.0
+			t.hip_l = 1.1
+			t.hip_r = 0.8
+			t.knee_l = -0.9
+			t.knee_r = -0.5
+			t.shoulder_l = 0.6
+			t.shoulder_r = 0.2
+			t.elbow_l = 1.4
+			t.elbow_r = 0.4
+			t.arm_out_l = -0.3
+			t.arm_out_r = 0.3
+		"ko":                                  # out cold on the back, arms loose (no injury shown, D-1115)
+			t.hips_y = 0.13
+			t.hips_x = PI * 0.5 - 0.05
+			t.torso_x = 0.0
+			t.hips_yaw = 0.0
+			t.torso_yaw = 0.15
+			t.torso_roll = 0.0
+			t.hip_l = 0.05
+			t.hip_r = 0.3
+			t.knee_l = -0.1
+			t.knee_r = -0.6
+			t.shoulder_l = 0.3
+			t.shoulder_r = 0.6
+			t.elbow_l = 0.4
+			t.elbow_r = 0.2
+			t.arm_out_l = -0.8
+			t.arm_out_r = 0.7
+
+
+const FACE_RANGE_M := 18.0                ## faces aren't readable further away: the face mesh isn't drawn there
+
+
+## What the face shows now: neutral in combat or when downed (never mocking anyone), else the forced expression,
+## else the one that goes with the emote; Low tier keeps only smile and laugh (AC3).
+func face_expression() -> String:
+	if armed or pose == Pose.DOWNED:
+		return ""
+	var e := expression if expression != "" else StandInFace.expression_for(emote, _low_tier)
+	if _low_tier and e != "" and not StandInFace.LOW_TIER.has(e):
+		return "smile" if e == "wink" else ""
+	return e
+
+
+func face_weight(shape: String) -> float:
+	return float(_face_w.get(shape, 0.0))
+
+
+func _face_tick(delta: float) -> void:
+	if _face == null:
+		return
+	var want := face_expression()
+	var k := 1.0 - exp(-10.0 * delta)
+	_blink_in -= delta
+	var blink := 0.0
+	if _blink_in < 0.0:
+		blink = 1.0
+		if _blink_in < -0.12:
+			_blink_in = 2.5 + fposmod(_idle * 7.31, 2.5)   # every 2.5–5 s, never in step with others
+	for sname in StandInFace.SHAPES:
+		var target := 1.0 if sname == want else 0.0
+		if sname == "blink":
+			target = blink if want != "wink" else 0.0
+		var w: float = lerpf(float(_face_w[sname]), target, 1.0 if sname == "blink" else k)
+		_face_w[sname] = w
+		_face.set_blend_shape_value(StandInFace.SHAPES.find(sname), w)
+## AVA-009: starts an emote (unknown ones are ignored). Returns true if it started.
+func play_emote(id: String, downed_player_near := false) -> bool:
+	if not Emotes.allowed(id, downed_player_near) or pose != Pose.STAND:
+		return false
+	emote = id
+	_emote_t = 0.0
+	return true
 
 
 func _show_gun(on: bool) -> void:

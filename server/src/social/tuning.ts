@@ -12,6 +12,9 @@
 //   prices:         {"item_id": 1…100000}            store prices in coins (test mode, D-124)
 //   match_coins:    {play, extract, first, second}  each 0…100; the 150-a-day cap from matches stays in code
 //   leaver:         {fade_days: 1…30, forgive_after: 1…20, cooldowns_min: [0…240, …] (1–8 steps)}  (B-18, D-128)
+//                   + ranked_factor 1…10, ranked_min_min 0…240 (MM-011, D-1076)
+//   rank:           {placement_max, placement_min, extract, per_elim} (B-31) + min_level 1…100, max_party_gap 100…5000,
+//                   ranked_only true/false (MM-011, D-1076)
 //
 // Levels (XP) only show progress and unlock looks: nothing here can unlock social features or matchmaking advantages.
 

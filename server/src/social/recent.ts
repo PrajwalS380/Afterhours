@@ -26,7 +26,7 @@
 const RECENT_MAX_PEOPLE = 50;
 const RECENT_MAX_MATCHES = 20;                // CON-007: last 20 matches
 const ROSTER_MAX_PLAYERS = 100;               // room for bigger modes later (Blackout)
-const ROSTER_MODES = ["last_call", "clue_hunt"];   // clue_hunt: SYS-M4, with case_id (SYS-M6)
+const ROSTER_MODES = ["last_call", "clue_hunt", "job", "night_shift", "contract", "last_run", "heist", "police", "fight_club"];   // fight_club: DR-019 (Lead)   // heist: DR-055 (Lead)   // contract: DR-051 (Lead)   // night_shift: FUT-001 rounds (Lead)   // clue_hunt: SYS-M4, with case_id (SYS-M6); job: no placements, so no MMR (D-1052)
 
 function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   if (ctx.userId) {
@@ -51,9 +51,17 @@ function rpcMatchRoster(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     logger.warn("match_result refused: %s", String((e as any).message || e));
     throw e;
   }
-  if (parsed && socApplyResults(nk, parsed, req.events, matchId, mode, now)) {   // XP, MMR, match history (B-8)
+  const room = roomMatch(nk, String(req.token || ""));   // MM-007: private room → no MMR, limited XP (rooms.ts)
+  const ranked = !room && mmRankedMatch(nk, String(req.token || ""));   // MM-011: from the ranked queue
+  if (parsed && socApplyResults(nk, parsed, req.events, matchId, mode, now, room, ranked)) {   // XP, MMR, match history (B-8)
     socMetric(nk, now, function (v) { v.matches = Number(v.matches || 0) + 1; });   // reports per 1,000 matches (B-11)
   }
+  nsOnResult(nk, String(req.token || ""));   // FUT-001: a Night Shift round is over (Lead's night_shift.ts)
+  contractOnResult(nk, req);
+  policeOnResult(nk, req);    // DR-058: patrol XP and violations from a police call's signed report (police.ts)
+  fightOnResult(nk, req);     // DR-019: a fight night's purse, fighter XP, Heat and ratings, from this signed report (fight_club.ts)
+  heistOnResult(nk, req);     // DR-055: a heist's crew pay and the target's cooldown, from this signed report (heists.ts)
+  lastRunOnResult(nk, req);   // DR-051: the Last Run's courier, from this signed report (lastrun.ts)   // DR-051: an online night contract is over; pays from this signed report (contracts.ts)
   try {
     mysFromMatch(nk, logger, req, matchId, now);   // SYS-M6: groups and secured clues of this match's case
   } catch (e) {
@@ -115,14 +123,25 @@ function socResolveTickets(ctx: nkruntime.Context, nk: nkruntime.Nakama, req: { 
   }
   req.players = players;
   req.events = (socIsArray(req.events) ? req.events : []).slice(0, 500).filter(function (e: any) {
-    if (e && e.type === "clue_secured") {
-      return byTicket[String(e.by)] !== undefined;   // SYS-M6: {type, clue_id, group_id, by}
+    if (e && (e.type === "clue_secured" || e.type === "heist_evidence" || e.type === "police_violation" || e.type === "heist_hack")) {
+      return byTicket[String(e.by)] !== undefined;   // SYS-M6: {type, clue_id, group_id, by}; DR-055 AC8: {type, kind, at, room, by}
     }
     return e && byTicket[String(e.by)] !== undefined && byTicket[String(e.for)] !== undefined;
   }).map(function (e: any) {
     if (e.type === "clue_secured") {
       return { type: "clue_secured", by: byTicket[String(e.by)], clue_id: String(e.clue_id || "").substring(0, 20),
         group_id: String(e.group_id || "").substring(0, 64) };
+    }
+    if (e.type === "heist_evidence") {
+      return { type: "heist_evidence", by: byTicket[String(e.by)], kind: String(e.kind || "").substring(0, 20),
+        at: Math.max(0, Math.min(7200, Math.floor(Number(e.at) || 0))), room: Math.max(-1, Math.min(24, Math.floor(Number(e.room) || 0))) };
+    }
+    if (e.type === "heist_hack") {   // DR-057 (D-1102): a door panel hacked in a heist, by ticket
+      return { type: "heist_hack", by: byTicket[String(e.by)], panel: String(e.panel || "").substring(0, 12),
+        security: Math.max(0, Math.min(3, Math.floor(Number(e.security) || 0))), seconds: Math.max(0, Math.min(7200, Math.floor(Number(e.seconds) || 0))) };
+    }
+    if (e.type === "police_violation") {
+      return { type: "police_violation", by: byTicket[String(e.by)] };   // DR-058 AC5: the officer, by ticket
     }
     return { type: String(e.type), by: byTicket[String(e.by)], for: byTicket[String(e.for)] };
   });

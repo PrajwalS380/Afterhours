@@ -1,0 +1,75 @@
+extends "res://tests/test_case.gd"
+## AVA-012 (D-1067): faces with smile, laugh, surprise, sad and wink; emotes pick the matching face; Low tier keeps
+## smile and laugh; neutral in combat and when downed; faces aren't drawn far away.
+
+
+func _person() -> StandInHuman:
+	var h := StandInHuman.new()
+	add_child(h)
+	return h
+
+
+func test_five_expressions_and_blink() -> void:
+	var h := _person()
+	await get_tree().process_frame
+	var mesh := h._face.mesh as ArrayMesh
+	assert_eq(mesh.get_blend_shape_count(), 6)
+	for i in 6:
+		assert_eq(str(mesh.get_blend_shape_name(i)), StandInFace.SHAPES[i])
+	h.expression = "surprise"
+	for i in 40:
+		await get_tree().process_frame
+	assert_true(h.face_weight("surprise") > 0.9, "shows surprise")
+	assert_true(h.face_weight("smile") < 0.05)
+	h.free()
+
+
+func test_emotes_pick_the_face() -> void:
+	for e in ["gg", "wave", "clap", "laugh", "fire", "thanks", "salute", "nice_save", "rematch", "toast", "high_five"]:
+		assert_true(StandInFace.EMOTE_FACE.has(e), "Afterparty emote %s has a face (AC2)" % e)
+	assert_eq(StandInFace.expression_for("laugh"), "laugh")
+	assert_eq(StandInFace.expression_for("peace"), "wink")
+	assert_eq(StandInFace.expression_for("unknown"), "")
+	var h := _person()
+	h.emote = "wave"
+	for i in 40:
+		await get_tree().process_frame
+	assert_true(h.face_weight("smile") > 0.9, "waving smiles")
+	h.free()
+
+
+func test_low_tier_keeps_smile_and_laugh() -> void:
+	assert_eq(StandInFace.expression_for("laugh", true), "laugh")
+	assert_eq(StandInFace.expression_for("wave", true), "smile")
+	assert_eq(StandInFace.expression_for("fire", true), "", "surprise isn't on Low")
+	assert_eq(StandInFace.expression_for("peace", true), "smile", "wink becomes a smile on Low")
+	var h := _person()
+	await get_tree().process_frame
+	h._low_tier = true
+	h.expression = "sad"
+	assert_eq(h.face_expression(), "")
+	h.expression = "laugh"
+	assert_eq(h.face_expression(), "laugh")
+	h.free()
+
+
+func test_neutral_in_combat_and_when_downed() -> void:
+	var h := _person()
+	h.emote = "laugh"
+	h.armed = true
+	assert_eq(h.face_expression(), "", "combat: neutral")
+	h.armed = false
+	h.pose = StandInHuman.Pose.DOWNED
+	assert_eq(h.face_expression(), "", "never laughing while downed")
+	h.free()
+
+
+func test_faces_not_drawn_far_away() -> void:
+	var h := _person()
+	await get_tree().process_frame
+	assert_eq(h._face.visibility_range_end, StandInHuman.FACE_RANGE_M)
+	h.set_far_range(12.0)
+	assert_eq(h._face.visibility_range_end, 12.0)
+	h.set_layers(4)
+	assert_eq(h._face.layers, 4, "the first-person body hides its face too")
+	h.free()

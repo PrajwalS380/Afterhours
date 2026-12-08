@@ -208,4 +208,12 @@ test("socDuoEntries fills level, language, newcomer and discovery from storage; 
   assert.deepStrictEqual([e[0].lang, e[1].lang, e[0].newcomer, e[0].discovery, e[0].level], ["en", "hi", true, "just_play", 1]);
 });
 
+test("MM-002 edge case: a fast MMR rise moves a smurf out of the newcomer pool", () => {
+  const before = plain(sandbox.socDuoEntries(nk, [{ id: C, members: [C] }]))[0];
+  assert.strictEqual(before.newcomer, true, "a new player is a newcomer");
+  sandbox.socWrite(nk, C, "progress", { matches: 3, mmr: 1000 + sandbox.NEWCOMER_MMR_EXIT + 10, xp: 0 });
+  const after = plain(sandbox.socDuoEntries(nk, [{ id: C, members: [C] }]))[0];
+  assert.strictEqual(after.newcomer, false, "3 matches but already far above the start");
+});
+
 console.log(`pairing preferences: ${passed} tests passed`);

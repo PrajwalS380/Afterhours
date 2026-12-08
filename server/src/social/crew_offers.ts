@@ -5,7 +5,7 @@
 //       you in the last 14 days; open: also any crew (you're listed in the recruit list with your level).
 //   crew_recruit_list                       → {people: [{user_id, username, level, why: "played_with" | "open"}]}
 //   crew_offer_send {target, pitch}         → {ok}        leader / officers
-//   crew_offers_list                        → {offers: [{offer_id, crew: {crew_id, name, emblem, size}, pitch, at}]}
+//   crew_offers_list                        → {offers: [{offer_id, crew: {crew_id, name, emblem, size}, pitch, at}], pref}
 //   crew_offer_respond {offer_id, accept}   → {ok, trial?: {crew_id, expires}}   declining is silent
 //   crew_trial_decide {keep, user?}         → {ok, result: "waiting" | "member" | "parted"}
 //       The player decides for themself; a leader / officer passes `user`. Both "keep" → member; any "part ways" →
@@ -184,8 +184,9 @@ function rpcCrewOfferSend(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
 function rpcCrewOffersList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);
   const now = socNow();
-  if (socCrewOfferPref(nk, me) === "off") {
-    return JSON.stringify({ offers: [] });
+  const pref = socCrewOfferPref(nk, me);
+  if (pref === "off") {
+    return JSON.stringify({ offers: [], pref: pref });
   }
   const out: any[] = [];
   socItems(socRead(nk, me, "crew_offers")).forEach(function (o: any) {
@@ -195,7 +196,7 @@ function rpcCrewOffersList(ctx: nkruntime.Context, logger: nkruntime.Logger, nk:
     }
     out.push({ offer_id: o.id, crew: { crew_id: c.id, name: c.name, emblem: c.emblem, size: (c.members || []).length }, pitch: o.pitch, at: o.at });
   });
-  return JSON.stringify({ offers: out });
+  return JSON.stringify({ offers: out, pref: pref });
 }
 
 function rpcCrewOfferRespond(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {

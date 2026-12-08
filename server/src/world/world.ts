@@ -7,11 +7,13 @@
 //   world_state/<system>/<worldId>_districts {lastSeq, districts: {id: {owner: crewId | "", control: 0…100}}}
 //   world_state/<system>/<worldId>_clues     {lastSeq, clues: {clueId: {holder: crewId | "", at}}}
 //   world_state/<system>/<worldId>_crews     {lastSeq, crews: {crewId: {heat: 0…100, bank: n}}}
+//   world_state/<system>/<worldId>_points    {lastSeq, points: {pointId: {owner, since, held, …}}}   SYS-W7 turf
 // Writes are versioned (socUpdate): two matches reporting at once never overwrite each other (AC2). Events are written
 // in one versioned step with the World's sequence number; then each state object applies the events above its own
 // `lastSeq`, so applying twice changes nothing and a crash between the two steps is replayed later (AC4, step 7).
 //
-//   match_result {…, world: {world_id, at, turf: [{district, crew, delta}], clues: [{clue_id, crew}], heat: [{crew, delta}]}}
+//   match_result {…, world: {world_id, at, turf: [{district, crew, delta}], clues: [{clue_id, crew}], heat: [{crew, delta}],
+//                 points: [{point, crew}]}}
 //                                           (game servers; the block is optional; a match's events are stamped with the
 //                                            night of `at`, never the next one: edge case "late report")
 //   world_tick {world_id}                  game servers / cron only (http key): hourly slow rules (Heat −5, control
@@ -27,9 +29,8 @@
 const WORLDS = "worlds";
 const WORLD_EVENTS = "world_events";
 const WORLD_STATE = "world_state";
-const WORLD_NIGHT_MS = 2 * 60 * 60 * 1000;          // D-201: one city night ≈ 2 real hours, back to back
 const WORLD_EVENTS_PER_REPORT = 100;
-const WORLD_PARTS = ["districts", "clues", "crews"];
+const WORLD_PARTS = ["districts", "clues", "crews", "points"];   // points: SYS-W7 turf (turf.ts)
 
 function wldIdOk(id: string): boolean {
   return /^[a-z0-9_-]{1,40}$/.test(String(id));
@@ -43,9 +44,7 @@ function wldRecord(nk: nkruntime.Nakama, worldId: string): { [key: string]: any 
   return got.length > 0 ? socPlain(got[0].value) : null;
 }
 
-function wldNight(at: number): number {
-  return Math.floor(at / WORLD_NIGHT_MS);
-}
+// Night numbers come from the World's night clock (DR-050, night.ts): one source for every system.
 
 function wldSeqKey(worldId: string, seq: number): string {
   return worldId + "_" + ("000000000" + seq).slice(-10);
@@ -65,6 +64,9 @@ function wldAppend(nk: nkruntime.Nakama, worldId: string, events: { type: string
       throw socError("No such World.", 5);
     }
     const w = socPlain(got[0].value);
+    if (w.legend) {
+      throw socError(LEGEND_READ_ONLY, 9);         // DR-048: a Legend World's gameplay state never changes
+    }
     const first = Number(w.seq || 0) + 1;
     w.seq = first + events.length - 1;
     const writes: nkruntime.StorageWriteRequest[] = [{ collection: WORLDS, key: worldId, userId: SYSTEM_USER, value: w,
@@ -79,7 +81,7 @@ function wldAppend(nk: nkruntime.Nakama, worldId: string, events: { type: string
       seqs.push(first + i);
       writes.push({ collection: WORLD_EVENTS, key: wldSeqKey(worldId, first + i), userId: SYSTEM_USER, version: "*",
         permissionRead: 0, permissionWrite: 0,
-        value: { seq: first + i, eventId: wldSeqKey(worldId, first + i), worldId: worldId, type: e.type, at: e.at, night: wldNight(e.at),
+        value: { seq: first + i, eventId: wldSeqKey(worldId, first + i), worldId: worldId, type: e.type, at: e.at, night: nightAt(w, e.at).night,
           by: e.by, data: e.data, visibility: e.visibility || "staff", actors: e.actors || [] } });   // SYS-W14 shape
     }
     try {
@@ -99,6 +101,9 @@ function wldClamp(n: number, lo: number, hi: number): number {
 // Applies one event to one part of the state; returns the undo info (the values before) or null if it doesn't touch it.
 function wldApplyOne(part: string, s: { [key: string]: any }, e: { [key: string]: any }): any {
   const d = e.data || {};
+  if (part === "points") {
+    return turfApplyOne(s, e);
+  }
   if (part === "districts" && e.type === "turf") {
     s.districts = s.districts || {};
     const cur = s.districts[d.district] || { owner: "", control: 0 };
@@ -209,6 +214,10 @@ function wldFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, req: { [ke
     logger.warn("match_result: unknown world");
     return;
   }
+  if (w.legend) {
+    logger.warn("match_result: a Legend World is read-only");   // DR-048 AC2
+    return;
+  }
   const at = Number(b.at) > 0 && Number(b.at) <= now ? Number(b.at) : now;   // the night it belongs to (edge case)
   const by = String(req.match_id || "");
   const idOk = function (x: any) { return /^[A-Za-z0-9_-]{1,64}$/.test(String(x)); };
@@ -220,7 +229,8 @@ function wldFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, req: { [ke
     }
   });
   (socIsArray(b.clues) ? b.clues : []).forEach(function (c: any) {
-    if (c && idOk(c.clue_id) && (c.crew === "" || idOk(c.crew))) {
+    // SYS-W13: a Great Mystery clue moves only once it has unlocked (no early spawns, no leaks).
+    if (c && idOk(c.clue_id) && (c.crew === "" || idOk(c.crew)) && mysSeasonClueOk(nk, worldId, String(c.clue_id), at)) {
       events.push({ type: "clue", at: at, by: by, visibility: "crew", actors: c.crew ? [String(c.crew)] : [],
         data: { clue_id: String(c.clue_id), crew: String(c.crew || "") } });
     }
@@ -231,11 +241,16 @@ function wldFromMatch(nk: nkruntime.Nakama, logger: nkruntime.Logger, req: { [ke
         data: { crew: String(h.crew), delta: wldClamp(Math.round(Number(h.delta) || 0), -50, 50) } });
     }
   });
+  turfEventsFromMatch(nk, b, at, by).forEach(function (e) { events.push(e); });   // SYS-W7 turf points
+  warFromMatch(nk, worldId, b, by);                 // DR-053: war objectives
   // Who did it, for rollbacks of a cheater's events (AC7): the players of the report.
   const players: string[] = (socIsArray(req.players) ? req.players : []).map(function (p: any) { return String(p.user_id || ""); })
     .filter(function (u: string) { return SOC_UUID.test(u); });
   events.forEach(function (e) { e.data.players = players.slice(0, 20); });
   wldCharactersFromMatch(nk, logger, worldId, by, socIsArray(req.players) ? req.players : [], now);   // SYS-W5
+  const crewsSeen: string[] = [];
+  events.forEach(function (e) { (e.actors || []).forEach(function (c: string) { if (crewsSeen.indexOf(c) < 0) { crewsSeen.push(c); } }); });
+  mysSeasonSeen(nk, worldId, crewsSeen, at);       // SYS-W13: when each crew last played
   if (events.length === 0) {
     return;
   }
@@ -248,15 +263,36 @@ function rpcWorldTick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     throw socError("Servers only.", 7);
   }
   const worldId = String(parseJson(payload).world_id || "");
-  if (!wldRecord(nk, worldId)) {
+  const tw = wldRecord(nk, worldId);
+  if (!tw) {
     throw socError("No such World.", 5);
+  }
+  if (tw.legend) {
+    return JSON.stringify({ ok: true, applied: 0, legend: true });   // DR-048: nothing runs in a Legend World
   }
   const now = socNow();
   const t0 = Date.now();
   const o = socTuneObj(socTuning(nk).world_tick);
+  wldApplyPending(nk, worldId);
+  turfTick(nk, worldId, now);                      // SYS-W7: disbanded crews and upkeep, before the hold timer
+  mysSeasonTick(nk, logger, worldId, now);          // SYS-W13: clues of inactive or disbanded crews drop back
+  wldWarsTick(nk, worldId, now);                    // DR-053: war timers, upkeep, endings
+  wldSiegeTick(nk, worldId, now);                   // DR-021: the weekly siege rolls on (unopposed holds, crash resumes)
+  wldMercsTick(nk, worldId, now);                   // DR-054: mercenary day pay, no-shows, refunds
+  wldTrialsTick(nk, worldId, now);                  // DR-060: verdicts for trials nobody is watching
+  wldBusinessTick(nk, worldId, now);                // DR-071: upkeep, inactive and banned owners, stale shifts
+  wldEconTick(nk, worldId, now);                    // DR-072: the hourly economy numbers, snapshots and alerts
+  wldCatchupTick(nk, worldId, now);                 // DR-035: the World's average life XP for catch-up
+  driftAdvance(nk, worldId, now);                   // SYS-C1: a Drift never waits for a client to ask
+  wldClaimsTick(nk, worldId, now);                  // DR-029: waves, holding days, upkeep, disbanded crews
+  wldElectionsTick(nk, worldId, now);               // DR-032: cycles, counts, results at night start, deputies, recalls
+  wldCalendarTick(nk, worldId, now);
+  wldAccuseTick(nk, worldId, now);
+  wldSyndicateTick(nk, worldId, now);               // DR-080: idle Cell Leaders hand over                  // DR-066: accusations whose 24 h are up                // DR-068: events start and end, district states, rebuild rights
   wldAppend(nk, worldId, [{ type: "tick", at: now, by: "tick", visibility: "staff", actors: [], data: { heat_decay: socTuneNum(o.heat_decay, 5, 0, 50),
     control_drift: socTuneNum(o.control_drift, 2, 0, 50) } }]);
   const applied = wldApplyPending(nk, worldId);
+  wldTimesWake(nk, logger, ctx.env || null, worldId, now);   // DR-012: the wake-up push in the Prime Night's first hour
   logger.info("world tick ms=" + (Date.now() - t0));   // telemetry: tick duration
   return JSON.stringify({ ok: true, applied: applied });
 }
@@ -284,8 +320,8 @@ function rpcWorldGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
     if (clues[c].holder) { held[clues[c].holder] = Number(held[clues[c].holder] || 0) + 1; }
   }
   const out: { [key: string]: any } = {
-    world: { world_id: w.worldId, name: w.name, phase: w.phase || "open", night: wldNight(socNow()), population: Number(w.population || 0),
-      frozen: w.frozen === true },
+    world: { world_id: w.worldId, name: w.name, phase: w.phase || "open", night: nightAt(w, socNow()).night, population: Number(w.population || 0),
+      frozen: w.frozen === true, legend: w.legend ? true : false },
     districts: Object.keys(districts).sort().map(function (id) { return { district: id, owner: districts[id].owner, control: districts[id].control }; }),
     clues_held: held,                             // how many, never which clue or what it says
     my_crew: myCrew && crews[myCrew.id] ? { crew_id: myCrew.id, heat: crews[myCrew.id].heat, bank: crews[myCrew.id].bank } : null,
@@ -310,6 +346,12 @@ function rpcWorldCreate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     throw socError("That World already exists.", 6);
   }
   socAudit(nk, admin, "world_create", { world: worldId });
+  // SYS-W13: the World's Great Mystery is built when it opens (settings.season: a season template id, or "none").
+  const tpl = String(settings.season || "tidewater");
+  if (tpl !== "none") {
+    const w = wldRecord(nk, worldId);
+    mysSeasonCreate(nk, logger, worldId, Number(w ? w.seed : 0), tpl, socNow());
+  }
   return JSON.stringify({ ok: true });
 }
 
@@ -376,6 +418,8 @@ function rpcWorldRollback(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
           s.crews[u.crew] = { heat: Number(u.before.heat || 0), bank: Number(u.before.bank || 0) };
         } else if (part === "crews" && u.crews) {
           for (const c in u.crews) { s.crews[c] = u.crews[c]; }
+        } else if (part === "points") {
+          turfUndo(s, u);
         }
         delete s.undo[String(done[i])];
       }

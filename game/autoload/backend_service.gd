@@ -21,6 +21,7 @@ var user_id := ""
 var presence := "online"            ## PRO-007: "online", or "in_match" while playing online (sent every minute)
 var _presence_timer: Timer
 var device_id_override := ""         ## tests: play as a specific (fake) device
+var requests_made := 0               ## SP-006 tests: offline modes must not make any
 
 
 func status_name() -> String:
@@ -61,6 +62,7 @@ func sign_in_dev() -> bool:
 		return false
 	_set_status(Status.CONNECTED, "Signed in · server module %s" % health.get("module", "?"))
 	_start_presence()
+	call_rpc_ex("session_seen", {"install_id": get_install_id(), "label": device_label()})   # ACC-008 session list
 	return true
 
 
@@ -117,6 +119,32 @@ func call_rpc(rpc_id: String, payload: Dictionary = {}) -> Variant:
 	return JSON.parse_string(str(res.json.get("payload", "null")))
 
 
+## ACC-008: a random id for this app install, shown nowhere and NOT the sign-in device id (that one is a secret).
+func get_install_id() -> String:
+	var cfg := ConfigFile.new()
+	if FileAccess.file_exists(DEVICE_ID_PATH):
+		cfg.load(DEVICE_ID_PATH)
+	var existing := str(cfg.get_value("device", "install", ""))
+	if existing.length() >= 16:
+		return existing
+	var new_id := Crypto.new().generate_random_bytes(12).hex_encode()
+	cfg.set_value("device", "install", new_id)
+	cfg.save(DEVICE_ID_PATH)
+	return new_id
+
+
+## ACC-008: what the player would recognise in their session list ("Pixel 7"), 32 safe characters at most.
+static func device_label(model := OS.get_model_name(), os_name := OS.get_name()) -> String:
+	var clean := ""
+	for ch in model:
+		if ch.unicode_at(0) < 128 and (ch.is_valid_identifier() or ch in " .-()" or ch.is_valid_int()):
+			clean += ch
+	clean = clean.strip_edges().substr(0, 32)
+	if clean == "" or clean.to_lower() == "generic":
+		return "Android phone" if os_name == "Android" else (os_name + " device").substr(0, 32)
+	return clean
+
+
 ## Random ID created on first launch and kept on the phone. Not linked to the hardware (minimal data).
 func get_device_id() -> String:
 	if device_id_override != "":
@@ -135,6 +163,7 @@ func get_device_id() -> String:
 # ---------------------------------------------------------------- helpers
 
 func _request(method: HTTPClient.Method, path: String, authorization: String, body: String) -> Dictionary:
+	requests_made += 1
 	var http := HTTPRequest.new()
 	http.timeout = REQUEST_TIMEOUT_S
 	add_child(http)
@@ -145,6 +174,7 @@ func _request(method: HTTPClient.Method, path: String, authorization: String, bo
 		return {"code": 0, "json": null, "error": "request error %d" % err}
 	var result: Array = await http.request_completed
 	http.queue_free()
+	DataMeter.add_http(body.length(), (result[3] as PackedByteArray).size())   # UX-008
 	var text: String = (result[3] as PackedByteArray).get_string_from_utf8()
 	return {"code": result[1], "json": JSON.parse_string(text) if not text.is_empty() else null,
 		"error": "" if result[0] == HTTPRequest.RESULT_SUCCESS else "network error %d" % result[0]}

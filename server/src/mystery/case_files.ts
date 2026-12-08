@@ -64,6 +64,13 @@ function rpcCaseFileStart(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   if (MYS_CASE_FILE_TEMPLATES.indexOf(templateId) < 0) {
     throw socError("No such case.", 5);
   }
+  const band = socTuneObj(socTuneObj(socTuning(nk).mystery).bands)[templateId] || MYS_CASE_FILE_BANDS[templateId] || [0, 1e9];
+  return JSON.stringify(mysCaseFileBegin(nk, logger, me, templateId, req.duo === true, band));
+}
+
+// Starts a Case File run (also used for community cases, SYS-D8): a fresh seed, the solo or duo group, the offline case.
+function mysCaseFileBegin(nk: nkruntime.Nakama, logger: nkruntime.Logger, me: string, templateId: string, duo: boolean, band: number[]): { [key: string]: any } {
+  const req = { duo: duo };
   let members = [me];
   let groupId = "solo_" + nk.uuidv4().replace(/-/g, "").substring(0, 20);
   if (req.duo === true) {
@@ -79,7 +86,6 @@ function rpcCaseFileStart(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   }
   // A fresh seed each run (AC3), from the template's difficulty band when possible.
   const run = nk.uuidv4();
-  const band = socTuneObj(socTuneObj(socTuning(nk).mystery).bands)[templateId] || MYS_CASE_FILE_BANDS[templateId] || [0, 1e9];
   const salt = mysSalt(nk);
   let seed = 0;
   for (let k = 0; k < MYS_CASE_FILE_TRIES; k++) {
@@ -93,7 +99,7 @@ function rpcCaseFileStart(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: 
   const c = mysCaseLoad(nk, made.caseId) as any;
   mysGroupJoin(nk, c, groupId, members, "", socNow());
   logger.info("case file started template=" + templateId + (members.length > 1 ? " duo" : " solo"));   // telemetry, no ids
-  return JSON.stringify(mysOfflineCase(nk, c, socLang()));
+  return mysOfflineCase(nk, c, socLang());
 }
 
 function rpcCaseFileGet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {

@@ -110,18 +110,27 @@ function socFcmAccessToken(nk: nkruntime.Nakama, env: { [key: string]: string })
 // Called by socNotify (B-7) after a notification is stored. Best effort: never throws.
 function socPushSend(nk: nkruntime.Nakama, logger: nkruntime.Logger | null, env: { [key: string]: string } | null, to: string,
                      type: string, from: string, silent: boolean): number {
+  if (silent || !env || !socPushAvailable(nk, env)) {
+    return 0;
+  }
+  const fromName = from !== "" ? String(socRead(nk, from, "profile").username || "") : "";
+  return socPushSendText(nk, logger, env, to, type + ":" + from, socPushTitle(type, fromName), silent, type);
+}
+
+// Sends a fixed, server-written line (e.g. the DR-012 wake-up). `throttle` = one push a minute per key.
+function socPushSendText(nk: nkruntime.Nakama, logger: nkruntime.Logger | null, env: { [key: string]: string } | null, to: string,
+                         throttle: string, title: string, silent: boolean, kind?: string): number {
+  const type = kind || throttle;
   try {
     if (silent || !env || !socPushAvailable(nk, env)) {
       return 0;
     }
     const v = socRead(nk, to, "push");
     const phones: any[] = socIsArray(v.phones) ? v.phones : [];
-    const fromName = from !== "" ? String(socRead(nk, from, "profile").username || "") : "";
-    const title = socPushTitle(type, fromName);
     if (v.enabled !== true || phones.length === 0 || title === "") {
       return 0;
     }
-    const throttleKey = type + ":" + from;           // one push a minute per sender and kind (a chat burst = one buzz)
+    const throttleKey = throttle;                    // one push a minute per sender and kind (a chat burst = one buzz)
     const now = socNow();
     if (now - Number((v.last || {})[throttleKey] || 0) < 60000) {
       return 0;

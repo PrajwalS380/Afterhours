@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete your AFTERHOURS account</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg: #0b0d14; --panel: #151a26; --text: #e8eaf2; --muted: #8a92ab; --neon: #ff3d7f; --cyan: #3de0ff; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; margin: 8px 0 4px; }
+  h2 { font-size: 19px; margin: 28px 0 8px; color: var(--cyan); }
+  .card { background: var(--panel); border-radius: 14px; padding: 16px 18px; margin: 12px 0; }
+  .muted { color: var(--muted); font-size: 15px; }
+  ol, ul { padding-left: 22px; }
+  li { margin: 4px 0; }
+  a { color: var(--neon); }
+  code { background: #232a3b; padding: 1px 6px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<main>
+<p class="muted">AFTERHOURS · 18+</p>
+<h1>Delete your AFTERHOURS account</h1>
+<p>You can delete your account and its data at any time. Deleting is permanent and happens straight away.</p>
+
+<h2>Delete it in the app (fastest)</h2>
+<div class="card">
+<ol>
+  <li>Open AFTERHOURS and tap <b>Profile</b>.</li>
+  <li>Scroll down to <b>Delete account</b>.</li>
+  <li>Type <code>DELETE</code> in capitals and confirm.</li>
+</ol>
+<p class="muted">If you are in a match, finish it first. Your account is deleted the moment you confirm.</p>
+</div>
+
+<h2>Can't open the app?</h2>
+<div class="card">
+{{ $contact := env "AH_DELETION_CONTACT" }}{{ if $contact }}
+<p>Write to <a href="mailto:{{ $contact }}?subject=Delete%20my%20AFTERHOURS%20account">{{ $contact }}</a> with the subject
+<b>Delete my AFTERHOURS account</b> and your <b>username</b>. Don't send passwords, ID documents or photos: we never need them.</p>
+<p>We reply from the same address to check the request came from you, then delete the account within
+{{ env "AH_DELETION_DAYS" | default "7" }} days and tell you when it's done.</p>
+{{ else }}
+<p>Deletion requests by email open soon. Until then, please delete your account in the app (steps above).</p>
+{{ end }}
+</div>
+
+<h2>What is deleted</h2>
+<div class="card">
+<ul>
+  <li>Your profile, username link, privacy settings and online status.</li>
+  <li>Your connections, requests, chats, recently-played list and Chemistry, for both people.</li>
+  <li>Vouches you received, your block and mute lists, and the account itself.</li>
+</ul>
+</div>
+
+<h2>What we have to keep</h2>
+<div class="card">
+<ul>
+  <li>Reports filed by you or about you are kept for <b>180 days</b> after deletion, because Indian law
+    (IT Rules 2021) asks platforms to keep them for investigations. After that, the account id is removed from them.</li>
+  <li>Vouches you gave still count on the other person's badge, with nothing pointing back to you.</li>
+  <li>Your username stays reserved for 30 days so nobody can pretend to be you. It is not linked to you.</li>
+  <li>Encrypted server backups are kept for up to 8 weeks and then overwritten.</li>
+</ul>
+<p class="muted">Coins and items can't be cashed out or moved, and are gone with the account.</p>
+</div>
+</main>
+</body>
+</html>

@@ -35,6 +35,13 @@ function socLeaverRules(tuning: { [key: string]: any }): SocLeaverRules {
   return { fadeMs: socTuneNum(o.fade_days, 7, 1, 30) * SOC_DAY_MS, forgiveAfter: socTuneNum(o.forgive_after, 5, 1, 20), cooldownsMin: ladder };
 }
 
+// MM-011 AC4 (Lead, D-1076): leaving a ranked match → the cool-down is ranked_factor × longer (default 3) and at
+// least ranked_min_min minutes (default 10), even for a first strike. Remote config `leaver` {ranked_factor, ranked_min_min}.
+function socLeaverRankedRules(tuning: { [key: string]: any }): { factor: number; minMin: number } {
+  const o = socTuneObj(tuning.leaver);
+  return { factor: socTuneNum(o.ranked_factor, 3, 1, 10), minMin: socTuneNum(o.ranked_min_min, 10, 0, 240) };
+}
+
 function socIsAfk(r: SocResult): boolean {
   const afk = Number(r.afk_s || 0);
   return afk >= 120 && afk * 2 >= Number(r.alive_s || 0);
@@ -45,17 +52,20 @@ function socActiveStrikes(v: { [key: string]: any }, now: number, rules: SocLeav
   return socItems({ items: v.strikes }).filter(function (s: any) { return now - Number(s.at) < rules.fadeMs; });
 }
 
-function socLeaverCooldown(strikes: any[], rules: SocLeaverRules): number {
+function socLeaverCooldown(strikes: any[], rules: SocLeaverRules, ranked?: { factor: number; minMin: number }): number {
   if (strikes.length === 0) {
     return 0;
   }
   const ladder = rules.cooldownsMin;
-  const minutes = ladder[Math.min(strikes.length - 1, ladder.length - 1)];
+  let minutes = ladder[Math.min(strikes.length - 1, ladder.length - 1)];
+  if (strikes[strikes.length - 1].ranked === true && ranked) {
+    minutes = Math.max(minutes * ranked.factor, ranked.minMin);
+  }
   return minutes > 0 ? Number(strikes[strikes.length - 1].at) + minutes * 60 * 1000 : 0;
 }
 
 // Called by match_result once per player and match (fresh results only). Records a strike or a clean match.
-function socLeaverMatch(nk: nkruntime.Nakama, r: SocResult, matchId: string, now: number): void {
+function socLeaverMatch(nk: nkruntime.Nakama, r: SocResult, matchId: string, now: number, ranked?: boolean): void {
   const rules = socLeaverRules(socTuning(nk));
   const kind = r.left === true ? "left" : socIsAfk(r) ? "afk" : "";
   let notice: { [key: string]: any } | null = null;
@@ -68,10 +78,10 @@ function socLeaverMatch(nk: nkruntime.Nakama, r: SocResult, matchId: string, now
         v.clean = 0;
       }
     } else {
-      strikes.push({ at: now, match_id: matchId, kind: kind });
+      strikes.push(ranked ? { at: now, match_id: matchId, kind: kind, ranked: true } : { at: now, match_id: matchId, kind: kind });
       strikes = strikes.slice(-LEAVER_KEEP);
       v.clean = 0;
-      const until = socLeaverCooldown(strikes, rules);
+      const until = socLeaverCooldown(strikes, rules, socLeaverRankedRules(socTuning(nk)));
       notice = { kind: kind, strikes: strikes.length, until: until, warning: until === 0 };
     }
     v.strikes = strikes;
@@ -96,7 +106,7 @@ function socMatchmakingBlock(nk: nkruntime.Nakama, userId: string): { blocked: b
       message: socT("Matchmaking is paused on your account. See your account notices.") };
   }
   const rules = socLeaverRules(socTuning(nk));
-  const until = socLeaverCooldown(socActiveStrikes(socRead(nk, userId, "leaver"), now, rules), rules);
+  const until = socLeaverCooldown(socActiveStrikes(socRead(nk, userId, "leaver"), now, rules), rules, socLeaverRankedRules(socTuning(nk)));
   if (until > now) {
     const minutes = Math.ceil((until - now) / 60000);
     return { blocked: true, until: until, reason: "leaver",

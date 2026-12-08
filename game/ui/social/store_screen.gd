@@ -16,6 +16,8 @@ var featured: Array = []
 var owned: Array = []
 var balance := 0
 var confirming := ""                 ## item id waiting for the second tap
+var previewing := ""                 ## item id shown on my avatar (ECO-005 AC1)
+var preview: AvatarPreview
 var _body: VBoxContainer
 var _message: Label
 var _balance_label: Label
@@ -33,7 +35,7 @@ func _ready() -> void:
 	_balance_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(_balance_label)
 	top.add_child(UiKit.button("Daily coins", 19, func() -> void: await claim_daily()))
-	p.body.add_child(UiKit.label("Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Wearing items arrives with the new character art.", 16, UiKit.MUTED))
+	p.body.add_child(UiKit.label("Looks only — nothing here makes you stronger or changes who you meet. Coins come from playing. Tap Preview to see an item on you first.", 16, UiKit.MUTED))
 	_message = UiKit.label("Loading…", 19, UiKit.MUTED)
 	p.body.add_child(_message)
 	_body = VBoxContainer.new()
@@ -69,6 +71,10 @@ static func coin_text(coins: int) -> String:
 func _render() -> void:
 	for c in _body.get_children():
 		c.queue_free()
+	preview = null
+	var shown := items.filter(func(x: Dictionary) -> bool: return str(x.get("id")) == previewing)
+	if not shown.is_empty():
+		_body.add_child(_preview_card(shown[0]))
 	if not featured.is_empty():
 		_body.add_child(UiKit.section("Featured today"))
 		for it in items.filter(func(x: Dictionary) -> bool: return featured.has(x.get("id"))):
@@ -92,6 +98,7 @@ func _row(it: Dictionary) -> Control:
 	row.add_child(name)
 	var id := str(it.get("id", ""))
 	var price := int(it.get("price", 0))
+	row.add_child(UiKit.button("Preview", 19, func() -> void: show_preview(id)))
 	if owned.has(id):
 		row.add_child(UiKit.label("Owned ✓", 19, UiKit.OK))
 	elif confirming == id:
@@ -105,6 +112,47 @@ func _row(it: Dictionary) -> Control:
 			_render())
 		b.disabled = price > balance
 		row.add_child(b)
+	return card
+
+
+## Shows this item on my own avatar at the top of the list (ECO-005 AC1).
+func show_preview(item_id: String) -> void:
+	previewing = item_id
+	_render()
+
+
+func _preview_card(it: Dictionary) -> Control:
+	var card := UiKit.card()
+	var look := StorePreview.look_for(it)
+	if look.has("frame"):
+		var style := (card.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+		style.set_border_width_all(6)
+		style.border_color = look.frame
+		card.add_theme_stylebox_override("panel", style)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	card.add_child(row)
+	preview = AvatarPreview.new(Vector2i(260, 380))
+	preview.show_with(str(Settings.get_value("profile", "avatar")), look)
+	row.add_child(preview)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	col.add_child(UiKit.label(StorePreview.caption(it), 22, UiKit.TEXT))
+	var id := str(it.get("id", ""))
+	var price := int(it.get("price", 0))
+	if owned.has(id):
+		col.add_child(UiKit.label("Owned ✓", 19, UiKit.OK))
+	elif price > balance:
+		col.add_child(UiKit.label(UiKit.t("You need %d more coins.") % (price - balance), 18, UiKit.WARN))
+	else:
+		col.add_child(UiKit.button(UiKit.t("Buy · %d") % price, 19, func() -> void:
+			confirming = id
+			_render()))
+	col.add_child(UiKit.button("Close preview", 19, func() -> void:
+		previewing = ""
+		_render()))
 	return card
 
 

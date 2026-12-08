@@ -3,16 +3,27 @@ extends Node
 ## Saved to user://settings.cfg. Nothing personal is stored here.
 
 const SETTINGS_PATH := "user://settings.cfg"
+const UI_SCALES := [1.0, 1.15, 1.3]   ## UX-005
+const UI_SCALE_LABELS := ["Normal", "Large", "Extra large"]
 
 ## Every setting must have a default here, so a missing or broken file never crashes the game.
 const DEFAULTS := {
 	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false},
-	"audio": {"master_volume": 1.0, "sound_indicators": false},   ## UX-003: arcs showing where sounds come from
-	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "language": "en", "last_case": ""},   ## own look (AvatarRecipe code), also saved to the server profile when online
-	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}},   ## CBT-010, see HudLayouts
+	"ui": {"scale": 1.0},   ## UX-005: 1.0 / 1.15 / 1.3 (never smaller, so touch targets stay ≥ 48 dp)
+	"audio": {"master_volume": 1.0, "sound_indicators": false},
+	"accessibility": {"reduced_motion": false, "classic_menu": false, "reduced_blood": false, "colour_mode": "normal"},   ## CBT-017: Normal is the default   ## L-10: no camera swings or shake, softer flashes · DR-010 AC2: flat menu instead of the hideout room   ## UX-003: arcs showing where sounds come from
+	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "pending_name": "", "language": "en", "last_case": "",
+		"life": "", "life_set_at": 0, "first_open": 0, "tips_seen": [], "tip_session": 0, "hideout_visited": [], "app_sessions": 0, "first_job_done": false, "police_academy": false,
+		"play_day": "", "play_today_s": 0, "night_report_seen": {}, "night_now_seen": {}, "night_brief_heard": {},
+		"tutorial_step": 0, "intro_seen": false, "bot_match_done": false, "online_played": false, "online_prompt_off": false},   ## ACC-007 · own look (AvatarRecipe code), also saved to the server profile when online
+	"social": {"hub_hidden": false},
+	"network": {"low_data": false},   ## UX-008: low-data mode   ## HUB-003 AC3: hide from approaches in the Night Market
+	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}, "night_clock_min": false},   ## CBT-010, see HudLayouts
 	"controls": {
 		"look_sensitivity": 1.0, "ads_look_sensitivity": 0.7, "camera_view": "tpp",
-		"gyro_mode": "off", "gyro_sensitivity": 1.0, "gyro_ads_sensitivity": 1.0, "gyro_invert_y": false,
+		"gyro_mode": "off", "gyro_sensitivity": 1.0, "gyro_ads_sensitivity": 1.0, "gyro_invert_y": false, "gyro_invert_x": false,
+		"ads_look_reddot": 0.7, "ads_look_2x": 0.5, "ads_look_4x": 0.32,   ## CBT-011 AC2: touch look per scope
+		"gyro_reddot": 1.0, "gyro_2x": 0.75, "gyro_4x": 0.45,               ## CBT-011 AC2: gyro per scope
 		"haptics": true, "haptic_strength": 1.0,   ## UX-006
 	},
 }
@@ -24,6 +35,22 @@ var _path := SETTINGS_PATH
 func _ready() -> void:
 	load_from_disk()
 	apply_language()
+	ColourMode.apply()
+	apply_ui_scale()
+
+
+## UX-005: bigger text and buttons everywhere. Unknown values fall back to Normal.
+static func ui_scale_of(v: Variant) -> float:
+	var f := float(v) if (typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT) else 1.0
+	for s in UI_SCALES:
+		if is_equal_approx(f, s):
+			return s
+	return 1.0
+
+
+func apply_ui_scale() -> void:
+	if is_inside_tree():
+		get_tree().root.content_scale_factor = ui_scale_of(get_value("ui", "scale"))
 
 
 ## Language (UX-007, B-30): "en", "hi" or "hinglish". The app text uses Hindi for "hi" and English otherwise
@@ -65,3 +92,9 @@ func set_value(section: String, key: String, value: Variant) -> void:
 	if err != OK:
 		push_warning("Settings: could not save %s (error %d)." % [_path, err])
 	EventBus.settings_changed.emit("%s/%s" % [section, key], value)
+
+
+## Reduced motion and flashes (accessibility): cuts instead of camera swings, no camera turning by itself,
+## no flicker, and lightning that brightens gently instead of flashing.
+func reduced_motion() -> bool:
+	return bool(get_value("accessibility", "reduced_motion"))

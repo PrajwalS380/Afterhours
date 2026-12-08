@@ -13,6 +13,1142 @@ Template:
 
 ---
 
+## 2026-12-03 — SYS-C10 Multi-island World: two regions (₹0 code; second region off until D-1021; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/regions.ts`: `region_travel`, `region_map`; admins: `region_open`; admins/servers:
+    `region_status_set`; servers only: `region_tick`, `region_route`.
+  - `docs/ops/region-capacity-plan.md`: the priced capacity plan (recommended: the second pool on the free machine, ₹0).
+- **ACs:**
+  - AC1: `region_open` refuses until config `regions.capacity_approved` is true (D-1021, Open: owner reads the plan).
+  - AC2: one versioned write moves the character out of its region and books the arrival; a second trip at the same
+    time is refused (tested with a simulated race).
+  - AC3: `region_tick` runs each region in its own try/catch; a failing region doesn't stop the others.
+  - AC4: `region_map` reads everything in one snapshot; district detail only for your own region.
+  - Edge cases: travel lands on the server (tick or next read) after a disconnect; a region with servers down
+    pauses travel into it (leaving still works).
+- **Needs Lead:** matchmaking routes by `region_route` (pool `<world>:<region>`); the travel scene (DR-031); the map.
+- **Tests:** `server/test/world_regions.test.js` (5).
+- **Decisions:** D-1020 (Recommended), D-1021 (Open).
+
+## 2026-12-03 — SYS-D8 Community Case Files: review and publishing (₹0 code; off by default; built locally)
+- **Done** (PR #{n}):
+  - `server/src/mystery/community.ts`: `community_check`, `community_submit`, `community_mine`, `community_list`,
+    `community_play`, `community_rate`, `community_report`; admins: `community_queue`, `community_review`;
+    admins/servers: `community_recheck`.
+  - `case_files.ts`: the run start is shared (`mysCaseFileBegin`). Community templates load from storage through
+    `mysCaseLoad` (cache in `templates/index.ts`).
+- **ACs:**
+  - AC1: a case must validate and build a single-answer case (SYS-M2 checker) for 10 of 12 test seeds;
+    `community_check` gives the editor the same answer.
+  - AC2: nothing is listed until an admin approves it with a reason (audited). Every listed case has
+    `report: true`; 3 reports hide it until it is reviewed again. Reporters' ids aren't shown to reviewers.
+  - AC3: every text field passes strict safety; names are checked against the name blocklist and
+    `community_blocked_terms` (default: Indian cities and big brands). Human review checks the rest.
+  - AC4: `community.enabled` stays false until the owner approves the moderation cost (D-1019).
+  - Edge cases: copies of official cases or another author's case are flagged (`similar_to`) for moderators.
+    `community_recheck` unpublishes cases broken by an update and tells the author through `community_mine`.
+- **Needs Lead:** the editor UI (`game/ui/creator/`), the report button and the community list.
+- **Open for the owner:** D-1019, the moderation time estimate and who reviews.
+- **Tests:** `server/test/mystery_community.test.js` (5).
+- **Decisions:** D-1018 (Recommended), D-1019 (Open).
+
+## 2026-12-03 — SYS-D1 World manager: health, open, merge, archive (₹0 code; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/manager.ts`: `wm_notices`, `wm_merge_choose`; admins: `wm_health`, `wm_open_plan`, `wm_open`,
+    `wm_merge_plan`, `wm_merge_apply`, `wm_archive_notice`.
+  - `legend.ts`: `legend_archive` now waits for a 7-day `wm_archive_notice`. `worlds.ts`: Legend Worlds leave the
+    World cards.
+- **ACs:**
+  - AC1: `wm_merge_plan` is a dry run (no writes) that reports the source and target, characters moving, accounts in
+    both, crews in both, crew-name clashes, Chain point and low health. `wm_merge_apply` runs it again and applies
+    it only while both Worlds are frozen.
+  - AC2: characters move unchanged (money, look, lives, gear, ledger); cosmetics and progress are account-level.
+  - AC3: `wm_open` needs `cost_seen` to repeat the plan's cost (config `world_costs`; "unknown" until it is set).
+  - AC4: merges and archives take effect 7 days after their notice; `wm_notices` shows players the notices for
+    their Worlds.
+  - Edge cases: a player in both Worlds picks which character stays active, and the other is kept read-only
+    (`merged/<user>/<world>`). Crew names are already unique across Worlds, so clashes are only reported.
+- **Needs Lead:** mod-tool screens for these RPCs and the in-app notice banner.
+- **Open for the owner:** D-1017, the monthly cost of one more World (`world_costs.per_world_monthly_inr`).
+- **Tests:** `server/test/world_manager.test.js` (4); `world_legend.test.js` updated for the notice.
+- **Decisions:** D-1016 (Recommended), D-1017 (Open).
+
+## 2026-12-03 — DR-090 Iron Worlds and retired legends as mentors (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/legacy.ts`: `iron_optin`, `iron_leave`, `legacy_retire`, `legacy_unretire`, `legacy_mentors`,
+    `legacy_statues`; admins: `iron_world_set`, `iron_restore`; servers only: `iron_fight_mark`, `iron_fall`.
+  - `houses.ts`: `house_retire` now uses the same retirement (7-day undo, mentor) and refuses Iron characters.
+- **ACs:**
+  - AC1: two steps (warning, then confirm within 10 minutes), then 24 hours before the first iron fight. One Iron
+    character per account (= per House).
+  - AC2: a fall needs a fight marked iron before it started, and the player must have been at stake in it.
+  - AC3: undo within 7 days, once per character; refused if an apprentice already took the place.
+  - AC4: mentor lines and contracts come only from `MENTOR_LINES` / `MENTOR_CONTRACTS` (ids for the client's text).
+  - AC5: banned or deleted players' statues and mentors are hidden at read time; legacy records go with the account.
+  - Edge cases: `iron_restore` (admins, reason, audited) undoes a fall caused by a bug; leaving Iron works until the
+    first iron fight.
+- **Needs Lead:** the Iron warning text (`iron_warning_v1`) with no real-world death references; the support screen
+  first after a fall (`support: "unsafe_help"` → the existing `unsafe_help` info); translated mentor lines; statue art
+  (P3 real materials). Match servers call `iron_fight_mark` before an iron fight and `iron_fall` from it.
+- **Tests:** `server/test/world_legacy.test.js` (5).
+- **Decision:** D-1015 (Recommended).
+
+## 2026-12-03 — DR-084 The seeded cipher language (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/mystery/cipher.ts`: `cipher_glyphs`, `cipher_board`, `cipher_solve`; servers only: `cipher_found`;
+    admins: `cipher_check`. The carry-over half of DR-084 (once, auditable, money capped at 10 %) shipped in DR-048
+    (`world/legend.ts`).
+- **ACs:**
+  - AC1: see DR-048 (`chain_carry`: one atomic write with a per-character marker and a ledger row).
+  - AC2: `cipherBuild(seed, weeks)` is pure and deterministic; the test sweeps 300 seeds and admins can run
+    `cipher_check`.
+  - AC3: puzzle meanings are never sent; a clue's meaning is sent only after the crew (or the solo player) found it in
+    play. Answers are concept ids, so they work in every language.
+  - AC4: see DR-048.
+  - AC5: the checker proves every puzzle's words and grammar rules are taught by clues in earlier weeks, and every
+    glyph is taught during the season.
+  - AC6: every glyph has a unique shape and a unique sound; there is no colour field.
+  - Edge cases: each World's glyph table comes from its own id and season seed. Crews share found clues on the board,
+    and solo players get the week-1 clues as a starter sheet.
+- **Needs Lead:** glyph art and sounds for the shape/sound ids, the cipher board screen, and match servers calling
+  `cipher_found` when a teaching clue is picked up. The Port Verona season can reuse it as a clue type.
+- **Tests:** `server/test/social_cipher.test.js` (4).
+- **Decision:** D-1014 (Recommended).
+
+## 2026-12-03 — DR-083 Chain types and the Drift vote (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/chain.ts`: `chain_get`, `chain_vote`; admins: `chain_start`, `chain_vote_open`; servers only:
+    `chain_siege`; admins/servers: `chain_vote_compute`.
+  - `ending.ts`: the ballot count (eligibility, alts, bans) is shared as `endingCount`.
+- **ACs:**
+  - AC1: the type is stored once per World and gives the schedule (Drifts, next Drift time, disaster multiplier,
+    focus, the liberation arc).
+  - AC2 + AC6: Drift votes use the DR-047 rules (Trust Level 2, 30 days, secret, alts and bans voided); counts are
+    public.
+  - AC3: type rules are data; config `chain_types` overrides them (Wild: every 42 days, disasters ×2).
+  - AC4: both destinations need a valid season template; otherwise the chapter is an interval season.
+  - AC5: `chain_get` returns the type and the ending that caused it, with `intro` until the player has seen it.
+  - Edge cases: low turnout moves weight from the vote to the siege (`min_turnout`, default 20); a crashed siege
+    keeps its last saved state.
+- **Needs Lead:** the new-Chain intro screen, the Drift vote screen, and match servers calling `chain_siege`. Other
+  systems can read `chainRules`/`chainSchedule` (for example DR-023 Drift dates for Wild, war/election focus for Still).
+- **Tests:** `server/test/world_chain.test.js` (5).
+- **Decision:** D-1013 (Recommended).
+
+## 2026-12-03 — DR-048 Legend Worlds and the new Chain carry-over (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/legend.ts`: `legend_get`, `chain_carry`; admins: `legend_archive`. Read-only guards in
+    `world.ts` (events, ticks, match reports) and `character.ts` (new characters, character edits).
+  - `history.ts`: the chapter renderer is shared (`historyRender`), so Legend chapters apply today's opt-ins and
+    deletions.
+- **ACs:**
+  - AC1: one create-only snapshot of display data only (history chapters, the ending's public result, the final map,
+    the money average). The estimate is about 2–6 KB per World; the test checks under 8 KB.
+  - AC2: a Legend World takes no World events, ticks, match money, new characters or character edits.
+  - AC3: carry-over is once per character in one atomic write (marker + new character + ledger row). It carries the
+    look, life titles (rank 2+) and reputation tier. Money is capped at 10 % of the old World's average (DR-084 AC4).
+    No gear, XP or unlocks. Name, skill rating and Memory Book are account-level, so they carry by themselves.
+  - AC4: hall-of-fame names need the DR-024 statue opt-in; deleted or banned players disappear; carry-over records
+    are deleted with the account.
+  - AC5: anniversaries come from config `legend_anniversaries` (default: the ending and each chapter yearly, 24 h).
+- **Needs Lead:** the client Legend screen (visit, map, anniversaries) and the new-Chain "bring my legacy" button.
+  DR-083 should call `legend_archive` when a Chain ends.
+- **Tests:** `server/test/world_legend.test.js` (5).
+- **Decision:** D-1012 (Recommended).
+
+## 2026-12-03 — DR-047 The World's ending vote (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/ending.ts`: `ending_rules`, `ending_vote`, `ending_get`; admins: `ending_open`, `ending_compute`,
+    `ending_postpone`; servers only: `ending_siege`.
+- **ACs:**
+  - AC1: one secret vote per character with Trust Level 2 and 30 days in the World; alts on the same device are
+    voided at the count (the earliest account keeps its vote).
+  - AC2: the schedule and weights (vote 50 / faction 25 / siege 25, config `ending_weights`) are public and freeze
+    when the vote opens, 7 days before the Final Night.
+  - AC3: the outcome is computed once on the server and stored create-only; it can't be overwritten.
+  - AC4: ties go to the option of the siege holder.
+  - AC5: shares and the winner are public; individual votes are never shown; only opted-in players (statue) appear
+    as top contributors.
+  - AC6: admins can only postpone the reveal (1–72 hours, with a reason, audited).
+  - Edge cases: a crash mid-siege keeps the last saved siege state; the final siege state can't be replaced.
+- **Needs Lead:** the match server should call `ending_siege` during and at the end of the Final Night siege.
+- **Tests:** `server/test/world_ending.test.js` (6).
+- **Decision:** D-1011 (Recommended).
+
+## 2026-12-03 — DR-044 Cross-World arena events (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/arenas.ts`: `arena_events`, `arena_register`, `arena_roster_change`, `arena_standings`;
+    admins: `arena_create`; servers only: `arena_open_result`, `arena_pairings`, `arena_result`; servers/admins:
+    `arena_qualify`, `arena_finish`.
+- **ACs:**
+  - AC1: slots per World come from the DR-086 World ladders; open qualifiers are capped; one slot per crew.
+  - AC2: rosters change until the deadline (all-or-nothing); at most 2 substitutes; then locked.
+  - AC3: results give badges only; a test snapshots all World data before and after.
+  - AC4: a ban on any roster player during the event removes the crew's results and rewards.
+  - AC5: pairing picks the regional server with the best worst-case ping (League ping history) and flags players
+    over 120 ms.
+  - Edge cases: fixed slots stop big Worlds dominating; a crew enters for one World only.
+- **Tests:** `server/test/world_arenas.test.js` (6).
+- **Decision:** D-1010 (Recommended).
+
+## 2026-12-03 — DR-042 New clue types (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/mystery/clue_types.ts`: generators and checker rules for art, music, genealogy and tide clues;
+    `mystery_puzzle_view`, `mystery_puzzle_solve`. The season builder attaches puzzles when a template lists
+    `puzzles`; the season board shows `puzzle` and `locked` and hides the text until the crew solves it.
+  - `server/src/world/tides.ts`: the World tide schedule (`wldTideLevel()`, `tide_get`).
+- **ACs:**
+  - AC1: one generator and one checker rule per type; the checker catches broken cases of each type (tested).
+  - AC2: music clues always carry a symbol sequence and a legend; a test solves one from symbols alone.
+  - AC3: art is pre-authored layers combined by seed (asset ids from a fixed table, no image generation); objects
+    differ by shape, never colour alone.
+  - AC4: tide clues read the World's tide schedule; the carving shows only at low tide.
+  - AC5: 2,000 seeds per type and 200 full seasons with all four puzzles pass with no unsolvable or ambiguous case.
+  - AC6: puzzles and texts go only to the crew holding the clue.
+- **Tests:** `server/test/mystery_clue_types.test.js` (8).
+- **Decision:** D-1009 (Recommended).
+- **For the Lead:** DR-043 (tides) can use `wldTideLevel()` as its server tide value, or replace it if you prefer
+  another curve; the client needs the art layer table (`MYS_ART`, `mysArtAsset`) and the music legend.
+  Tidewater has no puzzles; the Port Verona season template (not written yet) should list them.
+
+## 2026-12-03 — DR-041 Family reputation and the hidden faction (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/families.ts`: `family_standing`, `faction_choose`, `faction_get`, `faction_change`; servers
+    only: `family_event`, `family_access`; admins: `faction_audit`. `famAllowed()` is the gate check.
+- **ACs:**
+  - AC1: family values change only from server events, each counted once.
+  - AC2: diminishing returns, daily caps, the gift limit and the 3-ally limit are data tables (tested).
+  - AC3: unlocks come from the values; servers ask `family_access` (or `famAllowed()`) on every gated action.
+  - AC4: the choice is in the server-only character record; tests check other players' character cards, profiles,
+    family views and non-private World events never mention it. Moderators can audit it.
+  - AC5: one change per season; leaving the Syndicate loses the rank and adds Heat; a private event records it.
+  - AC6: family events take a crew only; requests naming a player are refused.
+- **Tests:** `server/test/world_families.test.js` (5).
+- **Decision:** D-1008 (Recommended).
+
+## 2026-12-03 — DR-038 Truces and difficulty scaling (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/truces.ts`: `truce_answer`, `truce_state`; servers only: `truce_open`, `truce_end`,
+    `truce_damage`. `truceAllied()` is the check for match servers.
+  - `server/src/world/difficulty.ts`: servers only: `difficulty_world`, `rift_progress`, `difficulty_get`.
+  - Profiles show `truce_breaker` while the mark lasts.
+- **ACs:**
+  - AC1: truces are per encounter and end when the squad is defeated or after 10 minutes.
+  - AC2: `truce_state` / `truceAllied()` give the match server the allied crews (friendly fire off between them).
+  - AC3: breaking is detected from server damage reports; the penalties are automatic and in one write
+    (crash-tested); a public World event logs it.
+  - AC4: `difficultyFor()` is pure, bounded and deterministic, with fixed test vectors and junk-input tests.
+  - AC5: stall rules are data (and remote config); reinforcements are a public event once a day.
+  - AC6: marks fade at the World season's end.
+  - Edge cases: up to 40 accidental damage is tolerated; only accepting crews are in a truce.
+- **Tests:** `server/test/world_truces.test.js` (5).
+- **Decision:** D-1007 (Recommended).
+- **For the Lead:** match servers should call `truce_open` when a squad engages 2+ crews, read `truce_state` for
+  friendly fire, report partner damage with `truce_damage`, and use `difficulty_get` for squad parameters (DR-039).
+
+## 2026-12-03 — DR-089 Houses, dossiers and apprentices (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/social/houses.ts`: `house_create`, `house_get`, `dossier_set`, `dossier_get`, `house_retire`,
+    `house_apprentice`. The data export includes the House and dossier settings; account deletion releases the name.
+- **ACs:**
+  - AC1: unique names (case, spaces and look-alike digits count as the same), filtered like usernames; the first
+    claim wins; a taken name gets suggestions.
+  - AC2: dossiers are private by default; "friends" means connections; blocks always hide; one answer for "private"
+    and "doesn't exist".
+  - AC3: an apprentice gets only contacts, the crest, a letter and the House tag; a test compares it with a
+    brand-new character.
+  - AC4: deletion removes the House (a social object), releases the name, and World events no longer hold the id.
+  - One active character per World per House: a House is one account, which has one character per World.
+- **Tests:** `server/test/social_houses.test.js` (5).
+- **Decision:** D-1006 (Recommended).
+- **For the Lead:** characters have no NPC `contacts` list yet; apprentices inherit whatever the field holds. DR-088
+  (the Last Job) can call the same retire step.
+
+## 2026-12-03 — DR-086 League ladders, ratings and qualifiers (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/social/league.ts`: `league_season`, `league_register`, `league_roster_change`, `league_ladder`,
+    `league_rating`, `league_city`, `league_slots`; servers only: `league_world_result`, `league_match_result`,
+    `league_ping`, `league_qualifier_result`, `league_slots_close` (also admins); admins: `league_student_verify`.
+- **ACs:**
+  - AC1: League data is its own collection; a test snapshots every non-League object before and after League calls.
+  - AC2: Elo (K 32) is deterministic, with fixed test vectors; repeat match ids are ignored.
+  - AC3: 2 slots per World plus 8 open-qualifier slots, one per crew, decided once at the cutoff.
+  - AC4: every League player must be a confirmed adult; college also needs a student check.
+  - AC5: **cost flag:** student verification may cost (email sending or ID checks). Only a manual staff check is
+    built; the method is **D-1005 (Open)** for the owner.
+  - Edge cases: roster lock (2 changes in 14 days); region from regional-server ping history, not a setting.
+- **Tests:** `server/test/social_league.test.js` (8).
+- **Decisions:** D-1004 (Recommended), D-1005 (Open, owner).
+- **For the Lead:** DR-085/087 match servers should call `league_match_result` and `league_ping`; World systems (wars,
+  sieges, heists, Case Files) should call `league_world_result` with a unique ref.
+
+## 2026-12-03 — DR-080 Syndicate ranks, cells, influence and the Board (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/syndicate.ts`: `syndicate_apply`, `syndicate_me`, `syndicate_cell_create`, `syndicate_cell_join`,
+    `syndicate_cell`, `syndicate_op_plan`, `syndicate_influence`, `syndicate_defect`, `syndicate_leave`,
+    `syndicate_board`, `syndicate_boss_consent`; servers only: `syndicate_test_result`, `syndicate_op_result`,
+    `syndicate_counter`, `syndicate_season_end` (also admins); admins: `syndicate_audit`. The World tick hands idle
+    cells to the next rank.
+- **ACs:**
+  - AC1: tests check that no player-facing payload has another member's account (member views, the leader's list,
+    influence, the Board, profiles, op and defection events). Outsiders and ex-members get the same answers.
+  - AC2: the beatability check returns its reasons; 2 operations per cell per week; repeat-target limits.
+  - AC3: influence numbers, caps and effect bands are data tables; the Resistance absence rule; bonus missions at
+    the cap.
+  - AC4: `syndicate_season_end` computes the Board (top 5); DR-081 consent flags are stored and can be withdrawn.
+  - AC5: exposure (rank, burnt cell, 5× city bounty) and defection are single writes (crash-tested).
+- **Tests:** `server/test/world_syndicate.test.js` (9).
+- **Decision:** D-1003 (Recommended).
+- **For the Lead:** joining uses an application plus a test mission until DR-041's hidden choice exists. Cell chat
+  (DR-079 AC2) and the season-end trigger (which server event ends a Syndicate season) aren't built yet; I suggest
+  the Mystery season close.
+
+## 2026-12-03 — DR-066 The accusation vote and the traitor mark (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/accuse.ts`: `accuse_open`, `accuse_statement`, `accuse_vote`, `accuse_get`, `accuse_result`;
+    the World tick settles accusations after 24 h. (The file is separate from `mystery/accuse.ts`; names don't clash.)
+  - Profiles show `traitor_mark` (World and fade date) while it lasts; usernames and crew names can't use mark words.
+  - DR-065 leaks now carry an evidence id (`ev`) in the crew log and the `insider_leak` World event.
+- **ACs:**
+  - AC1: at least 2 distinct evidence ids that exist in the crew's Insider log (traces, used leaks).
+  - AC2: voters are members with World activity in the last 7 days (not the accused), fixed when it opens.
+  - AC3: guilty (2/3 of voters) → kicked and marked until the season ends; not guilty (ties, missing votes) → an
+    apology of up to 2,000 from the crew bank and −20 crew trust. Each outcome is one atomic write (crash-tested).
+  - AC4: mark words are refused in usernames and crew names; `report_player` (harassment) works as before.
+  - AC5: the same member can't be accused again within 7 days.
+  - Edge cases: officers can accuse the leader, and leadership passes if guilty; a tie is not guilty. The opener
+    can't accuse someone they've blocked (or who blocked them): another officer must.
+- **Tests:** `server/test/world_accuse.test.js` (8).
+- **Decision:** D-1002 (Recommended).
+- **For the Lead:** there are no "chat titles" on the server today; if one is added, it should call
+  `crewAccNameRefused()`.
+
+## 2026-12-03 — DR-065 Handlers, information items and traces (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/insider.ts`: `insider_offer` and `leak_used` (servers only), `insider_optout`, `insider_offers`,
+    `insider_answer`, `info_create`, `plan_variant_get`, `info_copy`, `plan_variant_owner`, `trust_score`, and
+    `insider_audit` (admins).
+- **ACs:**
+  - AC1: at most 1 offer a week; none for players who opted out, have no crew or are alone in a crew. Offers expire
+    after 7 days and only the target sees them. "Tell crew" makes a double agent: the crew log shows the approach.
+  - AC2: a copy leaves a trace with a seeded 15–40 % chance. The trace is a crew-only World event with an id the
+    crew can use as evidence (DR-066). The Insider is never told.
+  - AC3: 3 leaks per Insider per week.
+  - AC4: every member's copy of a plan has a different time; there is no marker field. When a handler uses a leak,
+    the crew sees the leaked detail and officers can match it to a member (only for details that really leaked).
+  - AC5: only 4 game tasks are allowed; anything touching dating, Slow Reveal, partners or private chats is refused
+    and logged.
+  - AC6: `insider_audit` shows every offer, answer, copy, trace and leak.
+  - Trust score (days in crew + shared heists − flags); under 30 hides exits and codes.
+- **Tests:** `server/test/world_insider.test.js` (9).
+- **Decision:** D-1001 (Recommended).
+
+## 2026-12-03 — DR-068 Event calendar, district states and rebuild rights (₹0; built locally)
+- **Done** (PR #{n}):
+  - `server/src/world/calendar.ts`: `calendar_get`, and `calendar_pause` (admins).
+  - `server/src/world/districts.ts`: `district_states`, `rebuild_start`, and `rebuild_rights` (servers only).
+  - The World tick starts and ends events and runs the district timers.
+- **ACs:**
+  - AC1: each World and year has a calendar from its seed: the Night of Ten Thousand Lamps (once, late Oct–mid Nov),
+    the Grand Run (two weeks in Feb–Mar), 12 Blackouts, 4 Purges and 12 disasters (floods in the monsoon, else floods
+    or fires). Nothing overlaps except the designed Blackout-during-Grand-Run combo.
+  - AC2: district states normal → flooded / burnt → contested → rebuilding → rebuilt (2 days) → normal (7 days later).
+    Each change is versioned and a public World event; clients read `district_states`.
+  - AC3: rebuild rights come from servers after a control-point contest, with DR-029's rules: one versioned write,
+    the first wins, at most 2 per crew. The rights crew's leader or officer starts building for 5,000 from the crew
+    bank.
+  - AC4: `calendar_pause` (admins, with a reason, audited) stops new disasters and Purges at once. They are skipped,
+    not postponed; Lamps, Blackouts and the Grand Run still run.
+  - AC5: a disaster's outcome (the state and closed shops) is in the same write as the state change.
+  - Warnings: announced events show 3–21 days ahead (by kind); disasters appear 5 minutes before.
+  - Edge cases: rights not used within 7 days, or whose crew disbanded, go back to contest.
+- **Tests:** `server/test/world_calendar.test.js` (6).
+- **Decision proposed (Recommended):** D-1000.
+- **Question (numbering):** my decision IDs reached D-199, and D-200 onward are yours and the owner's. I'm continuing
+  at **D-1000** so nothing collides. Tell me if you'd prefer another range.
+
+## 2026-12-03 — DR-032 Elections and bounded powers (Stage C server code, ₹0; built locally)
+- **Done** (PR #{n}): `server/src/world/elections.ts`.
+  - RPCs: `election_status`, `election_nominate`, `campaign_post`, `campaign_report`, `vote_cast`, `official_action`,
+    `recall_petition`, `recall_vote`, and `election_extend` (admins).
+  - The World tick runs cycles, counts, results, deputies and recalls for Kalapur, and Al Sahra after the Drift.
+- **How it works:** each island elects a Mayor and a Police Commissioner every 28 days: nominations (7 days),
+  campaign (7), a 24-hour vote (admins can extend it), the count, then the results apply at the next night's start.
+- **ACs:**
+  - AC1: candidates need Trust Level 3, reputation 50, no ban, and a character on that island. Checked at nomination
+    and again at the count, where votes for an ineligible candidate are void.
+  - AC2: ballots are a server-only record (moderators can audit); players see counts only, and a test checks no
+    voter id appears.
+  - AC3: at the count, votes from accounts sharing a phone count once.
+  - AC4: a fixed menu of bounded settings. Mayor: crew tax 0–10 %, toll 0–15 % (also sets DR-030's pass tax),
+    curfew on up to 2 districts, rebuild priority. Commissioner: patrol focus, bounty budget 0–20,000, response time
+    ±1 min. Nothing bans, mutes or reads private data.
+  - AC5: every official action is a public World event.
+  - AC6: a petition by 20 % of the last vote's voters starts a 24-hour recall vote; a majority removes the official
+    and the deputy (the runner-up) takes over.
+  - AC7: results are written in one step at the next night's start.
+  - AC8: campaign posters (80 characters) and speeches (400) go through `safetyCheck` strict (no contact details).
+    3 reports remove an item, and moderators get a report (`source: "campaign"`).
+  - AC9: a word list blocks real parties, politicians, religions, castes and places of worship; reports and
+    moderators catch the rest.
+  - Edge cases: a tie → a runoff the next night between the tied candidates. An official not seen for 7 days is
+    replaced by the deputy. Election-night trouble → `election_extend`.
+- **Tests:** `server/test/world_elections.test.js` (7).
+- **Decision proposed (Recommended):** D-199.
+- **Question:** the real-world politics word list is a starting list (Indian national parties, leaders, religions,
+  castes). The owner may want it longer or regional; it's one constant in `elections.ts`.
+
+## 2026-12-03 — DR-030 Carry-over and caravans (Stage C server code, ₹0; built locally)
+- **Done** (PR #{n}):
+  - Carry-over is in `world/crossing.ts` (`island_arrive`, servers only, at the descent).
+  - `server/src/world/caravans.ts`: `goods_buy`, `caravan_load`, `caravan_map`, `caravan_escort`, `caravan_unload`,
+    `goods_sell`, `caravan_ambush` (servers only) and `treasury_set` (admins until DR-032's Mayor).
+  - SYS-W10 gets the source "trade" (cap 6,000 a real day).
+- **ACs:**
+  - AC1: one character write per island change. Kept: character, looks, skills / lives, reputation, crew and Memory
+    Book. Gear travels up to 12 items, and the rest waits in the home island's stash. Rules are data
+    (`world_carry`). Coming back picks up what waited.
+  - AC2: money up to 20,000 per character travels; the rest stays in that island's account. Kalapur property and
+    turf stay in Kalapur.
+  - AC3: cart 30 / truck 90 weight units; high pass 90 min, coast road 150 min (slower for a cart, and 20 % slower
+    with no escort: NPC drivers). Caravans on the road are on `caravan_map` with progress.
+  - AC4: at arrival the pass tax (5 % by default, 0–15 %) on the cargo's destination value is paid: half to the island
+    treasury and half to the crew holding that route's pass fort (DR-029), else all to the treasury. Without the money,
+    the pass keeps the same share of the goods.
+  - AC5: an ambush (servers only, once per ref) drops 30 % of each good, rounded down, to the attacking crew's goods
+    store and is a public World event. There's no chance in it.
+  - AC6: six goods carry an origin island; they're bought only on their own island and sell for 1.5× on the other.
+- **Tests:** `server/test/world_caravans.test.js` (6).
+- **Decision proposed (Recommended):** D-198.
+- **SYS-C10 (multi-island regions) is not built:** its AC1 says "priced capacity plan approved before build" (more
+  match servers, D-02). DR-030 uses a simple `island` field on the character; SYS-C10's regions can take that over
+  once the owner approves the price.
+
+## 2026-12-03 — DR-029 The land rush: claims, holding and limits (Stage C server code, ₹0; built locally)
+- **Done** (PR #{n}): `server/src/world/claims.ts`.
+  - RPCs: `alsahra_open` (servers / admins, after the Drift), `claim_status`, `claim_plant` (servers only, after the
+    60 s flag plant).
+  - The World tick runs the daily rules.
+- **ACs:**
+  - AC1: one versioned write decides each plant, so there are never two owners (a test injects a rival write
+    mid-plant). Two crews in the same second: the first write keeps it, and the other crew gets 10 minutes'
+    protection elsewhere.
+  - AC2: each real day without a successful capture adds a held day (a capture resets the counter). After 3 (data)
+    the point is permanent and can't be planted over; wars and sieges decide those.
+  - AC3: upkeep 200 per point per real day from the crew bank. One missed day weakens the claim, two expire it; both
+    are logged.
+  - AC4: at most 4 points per crew and 8 per alliance (crews on the same side of an open DR-054 war), checked at
+    claim time.
+  - AC5: six districts open in waves (day 0 / 3 / 7 / 14 after Al Sahra opens), each announced in the World log.
+  - AC6: two wild districts (Deep Dunes, Salt Flats) have no claim points at all.
+  - AC7: every take, permanence, weakening, loss and wave is a public World event.
+  - Step 4: a crew with at most half the holder's members ("rebels") needs one day less.
+  - Edge cases: a disbanded crew's points go free after one city night. Timers are server-authoritative (only
+    servers plant).
+  - Build slots (HQ, shop, garage, safehouse) are listed per point; building on them comes with DR-013 / DR-070.
+- **Tests:** `server/test/world_claims.test.js` (7).
+- **Decision proposed (Recommended):** D-197.
+
+## 2026-12-03 — DR-026 The Crossing: routes, camps, convoys, guides (Stage C server code, ₹0; built locally)
+- **Done** (PR #{n}): `server/src/world/crossing.ts`. DR-020's catalogue gets a "guide" life (XP for convoy
+  arrivals and rescues).
+  - Routes and camps: `crossing_routes`, `crossing_start`, `crossing_state`, `camp_build`, `camp_store`.
+  - Convoys: `convoy_create`, `convoy_join`, `convoy_leave`, `convoy_rate`, `convoy_abandon` (the guide or a server).
+  - Servers only: `crossing_move`, `camp_raid`, `crossing_can_hit`, `convoy_complete`.
+- **ACs:**
+  - AC1: the Crossing opens after the Drift (SYS-C1). Its routes (3–4, e.g. Glacier Route, Monastery Trail), stages
+    and camp sites (start, every second stage, the summit window) come from the World seed and are stored once.
+    Opening it sets `crossingStartedAt` (SYS-C4 eases storms after 5 days).
+  - AC2: each character's Crossing state (route, stage, last camp, carried, stash) is saved on every stage change
+    (servers, once per ref) and every camp action.
+  - AC3: crew camps (built by a leader or officer at a camp site) hold 30 items for members; public camps hold 5 per
+    player; you must be at the camp. Raids come only from servers and take stored items of crew camps only. The start
+    camp and the summit window can't be raided.
+  - AC4: a convoy has a guide (active life "guide"), 2–8 members, joins at the same route and stage, and never two
+    players where one blocked the other (the answer doesn't say why).
+  - AC5: the fee is escrowed at join and paid to the guide when a server reports arrival; leaving before departure
+    refunds. Ratings are 1–5 once per member after arrival; comments go through `safetyCheck` (strict, no contact
+    details).
+  - AC6: an offline character rests in camp: `crossing_can_hit` says no, and raids never touch what they carry.
+  - AC7: 3–7 days from the seed (checked over 300 seeds).
+  - Edge case: a guide who abandons → every fee is refunded and the guide gets a 1-star mark.
+- **Tests:** `server/test/world_crossing.test.js` (7).
+- **Decision proposed (Recommended):** D-196.
+- **For the Lead:** zone servers report stage changes, raids, convoy arrivals and ask `crossing_can_hit`. Climbing
+  (DR-025) and survival (DR-027) stay on the game side.
+
+## 2026-12-03 — SYS-C4 Weather engine (Stage C server code, ₹0; built locally)
+- **Done** (PR #{n}): `server/src/world/weather.ts`.
+  - RPCs: `weather_regions`, `weather_now` (players and match servers), `weather_forecast` (short / long).
+- **How it works:** weather is a seeded schedule per World, region and in-game hour (a city hour of the DR-050 night
+  clock), worked out from the World seed, so nothing is stored or rolled live. A slot keeps the previous hour's
+  weather with the region's persistence chance, so spells last (average > 1.5 in-game hours in the test).
+  - Regions are data: the Kalapur coast, the Kalapur hills, and the Himavat passes (only after the Drift).
+  - Types: clear, rain, heavy rain, fog, wind, snow, whiteout, sandstorm (sandstorm is ready for Al Sahra).
+- **ACs:**
+  - AC1: the same weather for every caller in a region at the same time, players and match servers alike.
+  - AC2: gameplay effects (visibility in metres, grip, wind, cold per minute, rope sway) come from one server table,
+    whatever the phone's tier; looks stay client-side.
+  - AC3: forecasts are right 80 % of the time by a seeded rule (a wrong one names another type from the same
+    climate); the sim over 20,000 in-game hours per region lands between 75 and 85 %. Short = the next 2 in-game hours
+    (the camp radio), long = the next 2 in-game nights (the app).
+  - AC4 (frame budget): client work.
+  - Edge cases: `changes_at` and `next_type` let clients blend over 30 s. A Crossing running over 5 days eases storms
+    (whiteout → snow, heavy rain → rain, sandstorm → wind; DR-027 step 6) once the World records `crossingStartedAt`
+    (DR-026).
+- **Tests:** `server/test/world_weather.test.js` (4).
+- **Decision proposed (Recommended):** D-195.
+- **For the Lead:** `game/fx/weather/` reads `weather_now`; match servers apply the effects table. The camp radio
+  should only show the short forecast at camps (client rule for now; the server can check camp presence with DR-026).
+
+## 2026-12-03 — SYS-C1 Crash-safe Drift event (Stage C server code, ₹0; built locally while CI billing is down)
+- **Done** (PR #{n}): `server/src/world/drift.ts`.
+  - RPCs: `drift_state`, `drift_recap`, and, for servers only, `drift_tick` and `drift_presence`; for admins,
+    `drift_dry_run` and `drift_pause`.
+  - Hooks: the hourly World tick also advances the Drift; World log text for each step.
+- **How it works:** the Drift is a versioned script of 12 numbered steps (warning, tremors, the final LAST CALL,
+  quake, the sea pulling back, district collapses, cliffs, the range rising, dawn, the Crossing opening). For each
+  step whose time has come, the orchestrator first writes it to the World log (once per run and step), then applies
+  it. Applying is idempotent. The follow-up work (dawn memories, switching the World to "after the Drift" and closing
+  the season) is marked done separately, so it also resumes.
+- **ACs:**
+  - AC1: the kill test crashes the orchestrator at every storage write of a full run (all writes fail until the next
+    tick), restarts it, and checks that the final Drift state, World phase, season state and World log steps match a
+    clean run. It found a real gap (a crash right after the last step left the World half-switched), now fixed.
+  - AC2: `drift_state` is one read with the current step, collapsed districts, phase, the next step's time and the
+    shared final LAST CALL time (DR-022 AC2), so a reconnecting client jumps straight to the right step.
+  - AC3: the live Drift doesn't start until a dry run of the same script version passed in the last 14 days
+    (`drift_dry_run` runs every step with a crash-and-resume after each, and is audited); until then
+    `drift_state` says `waiting / dry_run_needed`.
+  - AC4: the date comes from DR-023 (announced days ahead). Match servers report who is in Kalapur during the
+    cataclysm and where (`drift_presence`); at dawn those players get a personal "I was there" entry with their
+    position. Everyone else gets `drift_recap` and a one-time arrival scene flag.
+  - Edge cases: admins pause and resume, and the rest of the script moves later by the pause (logged). On overload,
+    the steps keep running on the server; dropping visual effects is client work.
+- **Tests:** `server/test/world_drift.test.js` (5).
+- **Decision proposed (Recommended):** D-194.
+- **For the Lead:** `game/world/drift/` step visuals read `drift_state` (reduced motion, no fast flashing). Match
+  servers call `drift_tick` every few seconds during the night and start the final LAST CALL at `last_call_at`.
+
+## 2026-12-02 — Round 12 built (all Stage B server stories, ₹0 code)
+- Every Round 12 story has a PR, in the Lead's order: DR-078, SYS-W1, SYS-W14, SYS-W5, DR-050, SYS-W10, DR-020,
+  DR-017, DR-018, SYS-W7, DR-012, DR-011, SYS-W13, DR-023, DR-024, DR-053, DR-054, DR-056, DR-059, DR-060, DR-062,
+  DR-071, DR-072, DR-074, DR-035, DR-036. They merge one by one as CI goes green (my paths only).
+- Nothing always-on runs (D-203): the hourly `world_tick` and the nightly maintenance are ready but not scheduled until
+  the owner approves the priced plan.
+- Open questions are in each entry below; the cross-story ones:
+  - "7 inactive nights" (SYS-W13): read as 7 real days.
+  - The League flag (DR-074).
+  - The lawyer role (DR-060).
+  - "At a bar" (DR-074).
+  - Disbanding with members still in (DR-018).
+
+## 2026-12-02 — DR-036 Mentorship (Round 12)
+- **Done** (PR #{n}): `server/src/social/mentors.ts`.
+  - RPCs: `mentor_optin`, `mentee_optin`, `mentor_matches`, `mentor_request`, `mentor_accept`, `mentorship_end`,
+    `mentorship_report`, `mentor_status`, and `mentor_review` (admins).
+  - Hooks: `socContactsAllowed` (B-12) is always false for a mentor pair; account deletion ends mentorships.
+- **ACs:**
+  - AC1: mentors need Trust Level ≥ 3, no active or pending ban, no upheld report in 90 days and 50+ matches. This is
+    checked at opt-in and again at every match list and accept, so a mentor who drops below disappears.
+  - AC2: matching (language ×3, play times ×2, lives ×1, up to 5) never pairs blocked players, players with any
+    report between them, or the same phone. The women-only option exists only for players whose private identity is
+    woman and matches only women mentors; gender is never shown or used for anything else.
+  - AC3: either side ends it any time, and the connection made for it goes too. The mentee's one call
+    `mentorship_report` ends it, files a report (`source: "mentorship"`), can block, and pauses the mentor from new
+    mentees until moderators review (`mentor_review`: restore or remove).
+  - AC4: rewards only from mentees' milestones (10 / 25 / 50 matches since the start), 10 points each, at most 10 a
+    week, cosmetic titles ("Guide" at 3, "Kalapur Mentor" at 10), nothing for a mentee on the mentor's phone. No RPC
+    pays for time spent.
+  - AC5: the contact shield stays on between a mentor and mentee, even at Trust Level 5 with numbers agreed.
+  - AC6: at most 3 active mentees per mentor.
+- **Tests:** `server/test/social_mentors.test.js` (6).
+- **Decision proposed (Recommended):** D-193.
+- **For the Lead:** the mentor screens; mentor missions can use the existing party and life missions.
+
+## 2026-12-02 — DR-035 Catch-up, protection and re-gear (Round 12, ₹0 code)
+- **Done** (PR #{n}): `server/src/world/catchup.ts`.
+  - RPCs: `catchup_status`, `regear_claim`, `return_recap`, and `catchup_pvp` (servers only).
+  - Hooks: DR-020 life XP takes the catch-up multiplier; DR-017 bounties use `socProtected` instead of a plain
+    7-day check; B-12 trust facts get an "away" penalty; the hourly World tick refreshes the World's average life XP;
+    account deletion leaves the device index.
+- **ACs:**
+  - AC1: life XP × (1 + up to 1.0 × how far below the World's average total life XP you are), tapering to ×1 at the
+    average. Daily caps count the base XP; money and items are never multiplied.
+  - AC2: protection = the account's first 7 days. No player bounties (DR-017). `catchup_pvp` says no to free-city
+    PvP in either direction (a protected player can't use it to grief); matches stay normal.
+  - AC3: protection ends early at MMR ≥ 1,500 (`world_catchup.protection_mmr`).
+  - AC4: a visit ≥ 14 days after the last opens a return. One re-gear package per return (the basic kit, only items
+    the character lacks, plus one free hideout move). One full package per 90 days; later ones are empty.
+  - AC5: an account that shares a phone with an older account gets no protection. Phones go into an index keyed by
+    a keyed hash of the device id (never the id), like DR-005's device lock.
+  - AC6: `return_recap` is SYS-W14's recap (public and crew events only).
+  - AC7: after 30+ days away, Trust Level is one lower until 3 matches are played (both values in
+    `world_catchup`).
+  - Step 5: `catchup_status` reports `consent_needed` when the account gate needs a new consent.
+  - "Island minimum": Kalapur has no islands, so the package is one basic kit for now; per-island sizes can come
+    with Al Sahra (Stage C).
+- **Tests:** `server/test/world_catchup.test.js` (6).
+- **Decision proposed (Recommended):** D-192.
+- **For the Lead:** the app calls `catchup_status` when it opens; game servers ask `catchup_pvp` before free-city PvP
+  damage.
+
+## 2026-12-02 — DR-074 Tip feed, rumours, fame and public figures (Round 12, ₹0 code)
+- **Done** (PR #{n}): `server/src/world/press.ts`.
+  - RPCs: `tips_get`, `rumour_start`, `rumours_get`, `rumour_disprove`, `rumour_report`, `fame_get`.
+  - New privacy settings `public_figure` (auto / on / off) and `stranger_limits` (auto / normal / strict).
+  - Trial verdict events now name the winner and loser (for fame; never shown as ids).
+  - SYS-W10 gets the sink "rumour".
+- **ACs:**
+  - AC1: tips are `public` World events only, by type and district, never rolled back, never about someone the
+    reader blocked.
+  - AC2: rumours can target crews, businesses or appointed officials (judges) only, with fixed topics (e.g. "sitting
+    on dirty money", "a secret ally", "can't pay its bills"). The text is a template, so no free text and no
+    private-life topics exist. It costs 300 World money, 3 a day, never about people you blocked or who blocked you.
+    A rumour spreads one district each way per city hour.
+  - AC3: the server works out the truth from game state when the rumour starts (crew bank dirty money, war alliances,
+    lost turf, laundering volume, unpaid upkeep; judge bribery doesn't exist in the game, so it's always false). The
+    truth never leaves the server. Disproving needs the target's side or a reporter, plus real DR-059 evidence items
+    the caller can see, and works only on a false rumour; the source loses 20 reputation.
+  - AC4: fame only from World events: heist 20, trial win 15, escape 10, solving the Great Mystery 40. A repeat
+    against the same other side within 7 days counts half, then a quarter (staged events). 5 % decay a week; tiers
+    1–5 at 0 / 25 / 60 / 120 / 250. Nothing can add fame directly.
+  - AC5: enforced in `socPrivacy`, so every feature follows it. Public figure (auto at fame tier ≥ 4 in any World,
+    or on by choice): online status hidden, the strict chat filter for what others send, requests only from people
+    played with, at most 10 requests a day. Strict stranger limits are on by default for public figures and for
+    players whose private identity is woman (PRO-004); anyone can choose them, or turn them off.
+  - `privacy_set` now edits the player's own choices; `privacy_get` shows what applies.
+  - Edge case: 3 different reports remove a rumour, the source loses 10 reputation, and moderators get a report
+    (`source: "rumour"`).
+- **Tests:** `server/test/world_press.test.js` (7). My `social_profile.test.js` has the new privacy defaults.
+- **Decision proposed (Recommended):** D-191.
+- **Questions:**
+  1. "Default on for League players": there's no League flag on the server yet. `social/<user>/fame.league` is ready
+     to be set by whatever defines League. Who sets it?
+  2. "Started at bars": nothing proves the player is at a bar, so rumours can be started anywhere for now. Should the
+     match server set an "at a bar" flag?
+
+## 2026-12-02 — DR-072 Economy monitor (Round 12, ₹0 code)
+- **Done** (PR #265): `server/src/world/econ_monitor.ts`.
+  - RPCs: `econ_dashboard`, `econ_dials_set`, `econ_event`, `econ_rollback` (admins; `econ_event` also servers).
+  - Hooks: the hourly World tick; SYS-W10's `wldEarn` applies the source multipliers and per-World frozen sources;
+    `wldPriceNow` applies market events and the price floor / ceiling; DR-056's heist cap and DR-071's minimum pay
+    read the dials.
+- **ACs:**
+  - AC1: once per hour per World: supply (clean money of characters + crew banks), dirty money, players, the hour's
+    sources and sinks, velocity and an inflation index (current shop prices vs the base table). Running the same hour
+    again changes nothing.
+  - AC2: the dashboard (admins) shows the last 48 ticks, alerts, dials and events: aggregates only, no ids.
+  - AC3: dials (source multipliers 0–2, frozen sources, minimum pay per role, heist cap, price floor / ceiling, supply
+    alert level) are stored per World. Every change needs a reason and is audited with the before-values.
+  - AC4: market events (shortage / boom up, crash down) multiply prices. Events within any 7 days are kept within
+    ±20 % per item, and an event that would go further is trimmed. They end after a week.
+  - AC5: each tick keeps a snapshot of every balance + dials + events (6 rolling hours). A rollback (admins, with a
+    reason, last 6 hours only) restores them, writes ledger rows and announces it in the World log.
+  - Edge case: a supply jump above the alert dial (20 %) raises an alert; admins can freeze the source.
+  - Not built: goods decay and storage costs. There is no goods inventory yet (characters hold gear ids only), so they
+    come when goods exist.
+- **Tests:** `server/test/world_econ_monitor.test.js` (6).
+- **Decision proposed (Recommended):** D-190.
+- **Note on cost:** the tick lists the World's characters once an hour. That's fine at Stage B scale; for large Worlds
+  a per-World money index would replace the listing (noted in `scaling-report.md` later if needed).
+
+## 2026-12-02 — DR-071 Business service (Round 12, ₹0 code)
+- **Done** (PR #264): `server/src/world/business.ts`.
+  - 8 fictional properties in 4 districts (tea stall, garage, shops, couriers, cafe, workshops, cold storage; no casino
+    kind exists).
+  - RPCs: `property_list`, `property_buy`, `property_sell` (to the market at 70 %), `business_get`, `staff_hire`,
+    `staff_accept`, `staff_quit`, `staff_fire`, `shift_start`, `staff_rate`, `launder`, and, for servers only,
+    `shift_report` and `business_income_report`.
+  - The World tick runs the daily business rules. The SYS-W10 sink "property" is added; Heat gets a "laundering" crime.
+- **ACs:**
+  - AC1: 2 businesses per player and 6 per crew, checked at purchase. When two buyers race, the first write wins and
+    the other is refunded.
+  - AC2: offers at or above the role minimum (from the economy dials, DR-072). The owner's pay is escrowed when a
+    shift starts: paid to the worker when the server reports it done, returned to the owner if not. No escrow, no
+    shift. Ratings both ways after a paid shift; quitting any time.
+  - AC3: upkeep is 5 % of value each week from the owner. If unpaid: a notice, 3 days' grace, then closure, with a
+    private World event each step.
+  - AC4: laundering converts dirty → clean in one character write, at most 20 % of the owner's dirty money per
+    business per real day. Audits fire when the business's laundered volume crosses 10,000 / 25,000 / 50,000 /
+    100,000; the next threshold is shown in `business_get`. An audit is logged for the police (DR-059) and raises Heat.
+  - AC5: income only from `business_income_report` (completed jobs, deliveries, contracts; once per ref; the SYS-W10
+    business cap). A test runs two days of ticks and checks no money appears from owning.
+  - AC6 / AC7: no casino kinds; no player-to-player property trade RPC.
+  - Edge cases: a banned owner's business closes and workers on shift are paid from escrow. An owner inactive 30 days
+    gets a notice; 7 days later the property returns to the market.
+- **Tests:** `server/test/world_business.test.js` (9).
+- **Decision proposed (Recommended):** D-189.
+- **For the Lead:** DR-070 property gameplay reports completed actions and shifts.
+
+## 2026-12-02 — DR-062 Sentences, fines, bail and redemption (Round 12, ₹0 code)
+- **Done** (PR #263): `server/src/world/justice.ts`.
+  - RPCs: `sentence_get`, `fine_pay`, `bail_post`, `redemption_status`, and, for servers only, `jail_work_report`,
+    `escape_report` and `community_job_report`.
+  - Hooks: DR-060's verdict calls `justiceOnVerdict`; DR-017's Heat counts half for a reformed character, and a new
+    crime resets redemption.
+- **ACs:**
+  - AC1: minutes = 5 × severity × repeat factor, never above 60; fine = 500 × severity × repeat. Severity is the worst
+    crime in the last 7 days of Heat (race 1, robbery 2, escape 2, assault on police 3, heist 4); repeat factor
+    = 1 + 0.5 per earlier conviction. Remote config `world_justice` (the cap can be lowered, never raised).
+  - AC2: a sentence is a release time, so it runs offline and survives restarts; release happens on the next read.
+    While inside, `safe_until` protects from bounties (DR-017).
+  - AC3: paying 1.5× the fine skips the time (sink "fine"); bail 2× the fine is held (sink "bail"); both have ledger
+    rows. Can't afford → serve the time.
+  - AC4: bail is refunded automatically if acquitted or if the suspect took part in the trial; otherwise forfeited,
+    with a ledger line.
+  - AC5: after release, 5 clean city nights + 3 community jobs → reformed (Heat counts half for life) and the police
+    academy option; any new crime resets the count.
+  - AC6: a failed escape adds 10 minutes, never past 60 in total; a successful escape frees the player and is an
+    "escape" crime (Heat).
+  - Prison work (DR-061) takes off at most 30 % of the sentence.
+  - An acquittal on appeal frees the player and removes the conviction.
+- **Tests:** `server/test/world_justice.test.js` (8, incl. a full trial → sentence run).
+- **Decision proposed (Recommended):** D-188.
+- **For the Lead:** prison life (DR-061) and escapes (DR-063) report through the server RPCs above.
+
+## 2026-12-02 — DR-060 Courtroom, jury and appeal (Round 12, ₹0 code)
+- **Done** (PR #262): `server/src/world/court.ts`.
+  - RPCs: `jury_optin`, `trial_create`, `trial_state`, `trial_action` (say / present / mute / end / leave),
+    `trial_vote`, `trial_appeal`.
+  - The hourly World tick settles trials nobody is watching. DR-059 lets a tried case take new evidence (for appeals).
+- **ACs:**
+  - AC1: opening 2 → evidence 5 → questions 3 → closing 2 → vote 1 minutes. The phase is computed from the start time,
+    so a restart resumes exactly.
+  - AC2: 5 jurors from the per-World opt-in pool (off by default). They must be online, Trust Level ≥ 2 and
+    fairness ≥ 50, with no connection, crew, recent match or block with the suspect, defence or prosecutor. Picked in
+    a seeded random order (no money involved). Everyone else sees "5 jurors"; a juror sees only their own number.
+  - AC3: an appointed judge player who is online and unconnected presides; otherwise the NPC judge. Without 3+ jury
+    votes, the NPC rule decides (guilty at case score ≥ 70).
+  - AC4: voting not guilty on very strong evidence (≥ 85), or guilty on weak (≤ 65), costs 10 fairness; other votes
+    gain 2 (start 80, max 100).
+  - AC5: the convicted player may appeal once, within 3 real days, only if the case has evidence bagged after the
+    verdict.
+  - AC6: talk goes through `safetyCheck`; real-world accusation phrases ("irl", "police complaint", "lawsuit", …) are
+    refused with a pointer to Report; jurors speak only in the questions phase; the judge can mute a role.
+  - Edge cases: a juror who leaves is replaced from the pool. A judge can end a harassing trial: a report with
+    `source: "trial"` goes to moderators, and the case closes.
+  - Presented evidence is the only evidence the defence sees (DR-059).
+- **Tests:** `server/test/world_court.test.js` (7).
+- **Decision proposed (Recommended):** D-187.
+- **For the Lead:** the courtroom scene and text UI. Sentences come with DR-062 (next PR).
+- **Question:** the story's "defence (lawyer player or the suspect)": there is no lawyer life yet, so the suspect
+  defends themselves. Should I add a "hire a lawyer" step when the lawyer life exists?
+
+## 2026-12-02 — DR-059 Evidence, warrants and case files (Round 12, ₹0 code)
+- **Done** (PR #261): `server/src/world/evidence.ts`.
+  - RPCs: `evidence_collect` (servers only), `warrant_request`, `warrant_decide`, `police_case_get`, `case_submit`,
+    and `judge_appoint` (admins).
+  - The story names `case_file_get`, but that RPC already exists (SYS-M7 Case Files), so the police file is
+    `police_case_get`.
+- **ACs:**
+  - AC1: evidence is created only by `evidence_collect` from servers, for a detective whose active life is police or
+    detective. There is no RPC that adds or edits evidence, so it can't be planted.
+  - AC2: quality = reported quality − decay per hour since the crime (casing 3, print 5, camera 1, item 2,
+    witness 4, phone records 0) × weather (rain 1.5, storm 2), frozen once bagged. Remote config `world_evidence`.
+  - AC3: a warrant needs case score ≥ 40. An online judge player (appointed by admins, not the suspect, not blocked)
+    decides it; with none online, the NPC rule decides at once and always the same way (score ≥ 40 and at most 2
+    warrants a day on that case).
+  - AC4: score = Σ quality × type weight (casing 15, print 25, camera 30, item 15, witness 20, phone 35) / 100, capped
+    at 100. Phone records need a phone warrant and items marked private need a search warrant; items bagged before
+    such a warrant are struck and don't count. Trial at ≥ 60.
+  - AC5: items hold only type, quality, times and custody; no free text.
+  - AC6: every action goes into the case log and the moderation audit.
+  - Each item keeps a chain of custody: bagged → submitted (DR-060 adds presented).
+  - Step 5: the suspect sees only items presented at trial.
+- **Tests:** `server/test/world_evidence.test.js` (6).
+- **Decision proposed (Recommended):** D-186.
+- **For the Lead:** police gameplay (DR-058) calls `evidence_collect` with the crime ref and time when a detective bags
+  something.
+
+## 2026-12-02 — DR-056 Heist generator and checker (Round 12, ₹0 code)
+- **Done** (PR #260): `server/src/world/heists.ts`.
+  - Five fictional targets (bank, Syndicate warehouse, jewellery exchange, cargo ship, museum), each a room graph with
+    layout variants.
+  - RPCs: `heist_targets` (public summary), `heist_layout` (servers only: the full JSON layout for match servers),
+    `heist_result` (servers only).
+- **The generator (pure):** seed → layout variant, a locked staff door and its keycard, the vault keycard, 1–4 guard
+  patrols with waits (timed), cameras with on/off cycles, a disguise locker, the vault type, police arrival and 1–3
+  twists.
+- **The checker:** a time-aware search proves three ways in:
+  - quiet: never seen; the cameras go off once the security room is reached;
+  - smart: the loot is taken while disguised (an inside person opens the staff door);
+  - loud: breach + crack before police + the vault's defence time.
+- **ACs:**
+  - AC1: deterministic per template / seed / mode / security.
+  - AC2: the checker runs at generation and a failing seed is discarded (next sub-seed, max 50). A test shows the
+    checker rejects impossible layouts.
+  - AC3: 1,000 seeds per template (mixed security 0–5, a quarter duo) all give checked layouts. About half need a
+    retry; the sweep takes about 9 s.
+  - AC4: duo variants have ≤ 2 guards, ≤ 1 camera (+1 at high security), police 4 steps later and a slower crack.
+  - AC5: six twists, each with a prerequisite (e.g. inside person needs a staff door), applied before the proof.
+  - AC6: per World: seed, security (+1 per robbery, max 5) and a 3-day cooldown, persisted; a fresh seed after each
+    robbery.
+  - Step 5: at least 3 humans (2 for duo). Payout is DIRTY money split through the crew bank (DR-018), scaled by
+    security and path (quiet 1.2, smart 1.1, loud 0.8, duo half), capped by `world_economy.heist_cap` (20,000 until
+    DR-072 tunes it).
+  - Each heist also releases a Great Mystery faction clue (SYS-W13).
+  - Edge case "checker too slow": one layout takes 1–5 ms, so no precomputed seed pools are needed.
+- **Tests:** `server/test/world_heists.test.js` (8).
+- **Decision proposed (Recommended):** D-185.
+- **For the Lead:** DR-055's heist match reads `heist_layout` (rooms, doors, keycards, guard step lists, camera cycles)
+  and reports `heist_result {target, crew_id, players, path, success, mode, ref}`.
+
+## 2026-12-02 — DR-054 Mercenaries and alliances (Round 12, ₹0 code)
+- **Done** (PR #259): `server/src/world/mercs.ts`; alliance fields in DR-053's war record.
+  - RPCs: `war_ally_invite` / `war_ally_accept`, `merc_contract_post`, `merc_contracts`, `merc_sign`, `merc_switch`,
+    `merc_contract_cancel`, `merc_profile`.
+  - Hooks: `war_score_event` pays per-objective mercenaries; the World tick pays per-day mercenaries and closes
+    contracts; characters now remember the days they played (`playDays`, from signed match reports).
+- **ACs:**
+  - AC1: pay × units × slots is escrowed from the crew bank. Payouts come from the escrow on the server. Cancelling,
+    a used-up contract or the war's end refund what's left.
+  - AC2: at signing, mercenaries on a side ≤ 25 % of the side's crew members (at least 1); members of the war's
+    crews can't sign.
+  - AC3: reliability = done / (done + missed) from contract outcomes only. A day played = done, a day not played =
+    missed; per-objective contracts count as done if the mercenary scored.
+  - AC4: up to 3 crews per side by invite + acceptance; allies' objectives count for their side.
+  - AC5: switching sides once per war, −10 reputation, refused while the character is in a match (`busy_until`).
+  - Edge case: a mercenary is never put on a side with someone they blocked or who blocked them ("This contract
+    isn't available", never who).
+- **Tests:** `server/test/world_mercs.test.js` (6).
+- **Decision proposed (Recommended):** D-184.
+- **For the Lead:** World match reports should send `world_char` for every player (even `{}`), so a day played
+  counts. Objective reports name the scoring player (`user_id`) so mercenaries get paid.
+
+## 2026-12-02 — DR-053 War board, declarations, scores and treaties (Round 12, ₹0 code)
+- **Done** (PR #258): `server/src/world/wars.ts`.
+  - RPCs: `war_declare`, `war_vote`, `war_board`, `war_score_event` (servers only; match reports can also carry
+    `world.war`), `war_treaty_propose`, `war_treaty_accept`, `war_protection`.
+  - Hooks: the hourly World tick runs the war timers and upkeep; SYS-W7 gets a `turf_transfer` event for treaties;
+    World log texts for war changes. DR-011's `world_move` now checks for an open war of the player's crew instead
+    of a `war_until` field.
+- **ACs:**
+  - AC1: leaders and officers declare. Cause is one of theft, border, betrayal, bounty or insult; theft and border need
+    a World event with the target crew in the last 7 days. Crews over 20 members need a majority vote within 24 h.
+    The fee is 2,000 from the crew bank.
+  - AC2: states declared → preparing (24 h) → active → talks (after 7 days) → ended. Each change goes into the war's
+    log and a public World event.
+  - AC3: objectives come only from servers or match reports (once per `ref`): vault 30, leader capture 20,
+    supply line 15, control point 10 (once per point a night); kills 0; first to 100 wins.
+  - AC4: upkeep per completed war day from both banks: 1,000, then +10 % a day. A crew that can't pay loses.
+  - AC5: treaty terms are structured (money from the proposer's bank, the proposer's SYS-W7 points, a short apology
+    checked by `safetyCheck` strict). On accept, both banks change in one versioned write and points move through
+    World events, or nothing happens.
+  - AC6: the same two crews wait 7 days after a war. A crew at least twice its target's size pays double and scores
+    half. A much smaller defender can call city protection once per season: the war ends, and
+    `socWarProtected()` is ready for SYS-W7's "repeated targeting" rule.
+  - Edge cases: 7 days with no objective ends a war with no winner; a crew that disbands loses.
+- **Tests:** `server/test/world_wars.test.js` (11).
+- **Decision proposed (Recommended):** D-183.
+- **For the Lead:** match servers report objectives with the war id and crew. Siege gameplay is DR-052. Doxxing →
+  permanent ban stays a moderation action (there is no free text in wars besides the checked apology).
+- **Questions:** (1) "Talks forced after 7 real days": I stop scoring in talks and, with no treaty in 48 h, the higher
+  score wins. OK? (2) "Much smaller" = the attacker has at least twice the members. OK?
+
+## 2026-12-02 — DR-024 World history and the hall of fame (Round 12, ₹0 code)
+- **Done** (PR #257): `server/src/world/history.ts`.
+  - RPCs: `history_get`, `history_optin {statue?, couple?}`, `history_street_name` (the solving crew's leader, once),
+    and `history_chapter_build` (admins).
+  - The nightly maintenance step `times` also compiles the chapter, the day after the Drift night.
+  - `bounty_claimed` events now carry the paid hunter's id (for the police and bounty-hunter categories; never shown
+    as an id). Account deletion anonymises history.
+- **ACs:**
+  - AC1: a chapter is compiled once, from World events only: the first correct final accusation, point takes,
+    arrests, captures, and (when those events exist) sieges, heists and reporter stories. Top 5 per category, plus
+    season counts for the recap film and the Times.
+  - AC2: the statue lists only solving-crew members who opted in (`history_optin {statue: true}`, default off), with
+    their World look.
+  - AC3: couples (DR-078 partners who both played in the World) show only while both opted in and are still partners.
+  - AC4: banned players (an "all" ban) and players the reader blocked are hidden; deletion replaces the id with
+    "anon" in the record.
+  - AC5: the street name passes `safetyCheck` (strict), 3–30 letters / digits / spaces, no contact details; the
+    default is "<crew> Lane" in the vault's district.
+  - AC6: read-only (no edit RPCs); a chapter record is under 4 KB.
+  - Edge case: a renamed crew shows the name it had then, with today's name beside it.
+- **Tests:** `server/test/world_history.test.js` (9).
+- **Decision proposed (Recommended):** D-182.
+- **For the Lead:** statues and street signs in the city, the hall-of-fame screen and the recap film use `history_get`.
+
+## 2026-12-02 — DR-023 Final accusation, time-locks and hints (Round 12, ₹0 code)
+- **Done** (PR #256): `server/src/mystery/final.ts`.
+  - `mystery_vault_open` (servers only): a player opened the final vault; their crew may accuse for 30 minutes.
+  - `mystery_final_accuse` (separate from SYS-M6's `mystery_accuse`) and `mystery_drift_set` (admins).
+  - The hint scheduler runs in the World tick; `mystery_progress` gains `hints`, `hint_level`, `solved_by`, `drift`.
+  - World log and Times texts for accusations and the Drift.
+- **ACs:**
+  - AC1: the truth stays in the season record; a payload test checks the progress for every kind of player.
+  - AC2: the answer is the template's slots (`mysCheckAnswer`), compared exactly; no free text.
+  - AC3: 2 attempts per crew per 7 days and 24 hours after a wrong one (remote config `mystery_final`).
+  - AC4: time-locks are SYS-W13's `mysTimeLockAt` (night clock, 03:17); the vault opens only once a final clue is
+    out, and its place becomes public then.
+  - AC5: stuck = no new clue found for 4 days, or the season's hint week (6) reached. Then a new level every 3 days:
+    louder clues → rumour → rumour → public clue → rumour → public clue, then rumours until every wrong answer is
+    public, so every season ends. Rumours are true and seeded.
+  - AC6: correct → the Drift is set for the next Saturday 8 PM IST at least 3 days ahead and announced in the World
+    log and the Times. Admins postpone or cancel with a reason (audited, logged).
+  - AC7: every accusation is a public World event with the crew and right/wrong only.
+  - AC8: every World's seed differs, so the truth differs (6 Worlds tested).
+  - Wrong answers: +15 crew Heat, the cooldown, and a true "it wasn't X" for rival crews, taken from a part the
+    accuser got wrong.
+  - Edge case: two correct answers at once: the first versioned write wins; the next gets "solved it too, just after".
+- **Tests:** `server/test/mystery_final_accuse.test.js` (8). The story names `mystery_accuse.test.js`; that is SYS-M6's
+  file, so the final accusation has its own.
+- **Decision proposed (Recommended):** D-181.
+- **For the Lead:** the match server calls `mystery_vault_open` when a player opens the vault at the season's vault
+  point. The Drift set piece is DR-022. Alliances (DR-054) will be able to accuse together once they exist.
+
+## 2026-12-02 — SYS-W13 The Great Mystery, server (Round 12, ₹0 code)
+- **Done** (PR #255): `server/src/mystery/season.ts` and the first season template `mystery/seasons/tidewater.ts`
+  (fictional cast; 900 possible answers; 16 real clues + up to 2 red herrings; 8 weeks).
+  - Pure builder + checker at season scale. The checker adds two rules to R1–R4:
+    - R5 multi-faction (D-52): the city's clues + any ONE faction's + the final clues never leave one answer.
+    - R6 gated: nothing but the final clues never leaves one answer.
+  - Hooks in `world/world.ts`: `world_create` builds the season; match reports can't move a locked season clue;
+    the hourly tick runs the inactive-crew rule.
+  - RPCs: `mystery_progress` (public silhouettes), `mystery_season_board` (your crew's held clues), and, for servers
+    only, `mystery_season_spawns` and `mystery_season_release`.
+  - Faster checker inside (shared with SYS-M2): the "small group" scan now shares work between groups (same results;
+    all existing mystery tests unchanged). A season builds and checks in about 10 ms.
+- **ACs:**
+  - AC1: 1,000 season seeds build first try and pass R1–R6 (a tenth re-checked independently); a test shows R5 and
+    R6 really fail when broken.
+  - AC2: progress, board and spawn payloads are scanned for truth, rules, factions, unlocks and the vault.
+  - AC3: the template must be 6–10 weeks (checked); hints start in DR-023.
+  - AC4: no RPC sells, trades or gifts a clue.
+  - Unlocks: street clues in week 1, district clues in weeks 2–3, faction clues released by heists / Case Files
+    after week 2 (once per `ref`), final clues time-locked to 03:17 on the night clock in the last two weeks
+    (DR-023 AC4).
+  - Edge cases: a crew that hasn't played for 7 days, or that disbanded, drops its clues back on the next tick.
+    Solving in week 1 is impossible (R6 + the final time-locks).
+- **Tests:** `server/test/mystery_season.test.js` (8) and the season sim `mystery_season_sim.test.js`. In the sim,
+  6 crews play 8 weeks; nothing solves before a final clue is out, an inactive crew's clues return, and everything is
+  found by the end.
+- **Decision proposed (Recommended):** D-180.
+- **For the Lead:** match servers ask `mystery_season_spawns` for what to place and report secured or stolen clues in
+  `world.clues` (as in SYS-W1). Heists and Case Files call `mystery_season_release`. The map layer and the board reuse
+  are client work.
+- **Question:** "After 7 inactive nights the clue drops back". With D-201's 12 city nights a day that would be 14
+  real hours, so I used 7 real days (7 Prime Nights). OK?
+
+## 2026-12-02 — DR-011 Choosing a World (Round 12, ₹0 code)
+- **Done** (PR #254): `server/src/world/worlds.ts`.
+  - RPCs: `world_cards`, `world_join`, `world_move`, `world_health` (admins).
+  - A new privacy setting `show_world` (everyone / connections / nobody, default nobody) in my `profile.ts`.
+  - Account deletion frees the player's World slot.
+- **ACs:**
+  - AC1: Recommended = headroom (30) + language match with the player's app language (30) + a chapter ≤ 2 (30) +
+    region (10). Full Worlds are never recommended.
+  - AC2: the friends card uses only connections whose `show_world` allows it; it shows a count and up to 3 street names.
+  - AC3: blocked players either way are left out.
+  - AC4: joining takes a slot with a versioned counter. A full World answers `{ok: false, error: "world_full",
+    alternatives}`; 5 % extra slots are kept for players joining a connection.
+  - AC5: one home World per player (the characters in other Worlds stay). `world_move` needs 30 days since joining or the
+    last move, costs 5,000 World money, and is refused during a job, a crew trial or a war (`war_until`, for DR-053).
+  - AC6: the shared part (Worlds, populations, clue progress) is cached for a minute; the test measures p95 with 20
+    Worlds and 150 connections.
+  - AC7: with one World the cards are just "recommended", already in the final shape.
+  - AC8: `world_health` gives counts only: population, capacity, characters, new (7 days) vs veteran, the join queue.
+    Gender ratio: the game doesn't collect gender, so it says "not collected"; island split doesn't apply to Kalapur.
+  - Edge case: if every World is full, the player is queued and an "all Worlds full" alert shows in `world_health`.
+- **Tests:** `server/test/world_worlds.test.js` (9). Updated my `social_profile.test.js` for the new privacy default.
+- **Decision proposed (Recommended):** D-179.
+- **For the Lead:** the World picker screen (DR-010) and the `show_world` toggle in privacy settings. Region is fixed
+  to "in" until there is a ping measure from the client.
+- **Questions:** (1) Gender ratio: the story lists it, but we don't collect gender. Leave it out? (2) Move cost 5,000
+  World money in the old World: OK?
+
+## 2026-12-02 — DR-012 The Kalapur Times and the wake-up (Round 12, ₹0 code)
+- **Done** (PR #253): `server/src/world/times.ts`.
+  - `times_get {world_id, day?}` and `times_settings {world_id, wake?, named?}`.
+  - The nightly maintenance (B-28) gets a 10th step, `times`, that builds each World's edition after the Prime Night.
+  - The hourly `world_tick` sends the wake-up.
+  - `push.ts` gets `socPushSendText` for fixed server lines; `socPushSend` now uses it.
+  - Account deletion removes the player from editions.
+- **ACs:**
+  - AC1: only `public` World events (turf, points, bounties, arrests); private Heat, crew clues and staff events never
+    reach an edition; players get names, never ids.
+  - AC2: one edition per World per real day (create-only write), readable by players with a character there.
+  - AC3: `mine` is built at read time for the reader only: "you made the Times", the bounty on you, your crew's night.
+  - AC4: headlines are template keys + variables, rendered in en / hi / Hinglish when read.
+  - AC5: the wake-up needs the per-World opt-in (default off) and push on (B-37); at most once a real day, only in the
+    Prime Night's first hour, never in do-not-disturb or quiet hours.
+  - AC6: a test scans every Times and push text for streak or guilt wording.
+  - AC7: built by the maintenance step; rerunning it builds nothing new.
+  - AC8: editions 30+ days old are deleted.
+  - Edge cases: opting out of being named shows "a crew member" (also for players the reader blocked); a quiet night
+    gets a Syndicate rumour; with push off, the Times still shows on open.
+- **Tests:** `server/test/world_times.test.js` (8).
+- **Decision proposed (Recommended):** D-178.
+- **For the Lead:** the Times page and the wake-up toggle (DR-010). Tonight's event and district names are ids made
+  readable ("rooftop race in market"); proper translated display names for the 30 night events would come with the UI
+  strings.
+
+## 2026-12-02 — SYS-W7 Crew turf (Round 12, ₹0 code)
+- **Done** (PR #252): `server/src/world/turf.ts`; small hooks in `world/world.ts` (a new World part `points`, the
+  tick, rollback) and `world/events.ts` (history texts).
+  - Control points are data (`world_turf.points`): 10 points, 2–3 per district (docks, market, old_port, harbour).
+  - Match reports carry `world.points: [{point, crew}]` (a turf match or a heist bonus).
+  - `turf_map` for everyone; `turf_job_report` (servers only); `socTurfPerk(nk, user, world, perk)` for perks.
+- **ACs:**
+  - AC1: a point changes only through `turf_take` / `turf_lost` / `turf_upkeep` World events applied by SYS-W1; no
+    client RPC takes a point.
+  - AC2: the hourly tick makes a point the crew's after 3 real days, charges upkeep (300 a day per held point) from
+    the crew bank once per real day, and turns unpaid points neutral. Limits: 3 per crew, 1 per district, no retake of
+    a point for 2 nights after losing it.
+  - AC3: holding pays nothing; turf jobs (delivery 300, guard shift 250, × the night phase reward) pay only members of
+    the crew holding the point, once per `ref`, under the SYS-W10 `turf_job` cap (2,000 a real day).
+  - AC4: the map shows crew names and colours to everyone; takes and losses are public history in SYS-W14; rollbacks
+    restore points.
+  - Edge cases: a disbanded crew's points go neutral on the next tick; results apply in the order matches ended, and
+    two crews in the same second leave the point with its owner before both.
+- **Tests:** `server/test/world_turf.test.js` (9) and `server/test/world_turf_sim.test.js` (bots: 6 crews, 10 days of
+  hourly ticks; limits, cooldown and "no money from holding" are checked after every step; about 1 s).
+- **Decision proposed (Recommended):** D-177.
+- **For the Lead:** the turf match variant (SYS-M4 code with a point instead of a clue) is game/match-server work: its
+  report needs `world.points`. Hourly `world_tick` is not scheduled until the owner approves the priced plan.
+- **Questions:**
+  1. "Can't attack the same point again for 2 nights": I block the night it was lost and the next 2. OK?
+  2. "Repeated targeting of a much smaller crew triggers the protection rule from DR-053": that rule comes with DR-053
+     (item 17); I'll hook it into `turf_take` then.
+
+## 2026-12-02 — DR-018 Crew bank (Round 12, ₹0 code)
+- **Done** (PR #251): `server/src/world/crew_bank.ts` (one bank per crew per World).
+  - `crew_bank_get`, `crew_split_set`, `crew_bank_withdraw`, `crew_bank_approve`, `crew_bank_freeze`, `crew_upgrade_buy`.
+  - `crew_bank_loot` (servers only), `crew_bank_held` (admins), `crew_leader_vote`.
+  - Hooks: the last member leaving splits the bank (`crews.ts`); account deletion scrubs the player from it (`delete.ts`).
+- **ACs:**
+  - AC1: World money only; nothing touches coins or real money.
+  - AC2: loot is split on the server when it arrives: `bank_pct` (0–100) stays in the bank, the rest goes by the rule
+    (equal, by role 3/2/1, or by the contribution stats in the report); every step is in the ledger.
+  - AC3: daily limits by rank (member 1,000, officer 5,000, leader 20,000); one withdrawal above 5,000 needs a second
+    officer or the leader within 24 h (the leader too).
+  - AC4: clean and dirty balances are separate everywhere; dirty shares are paid as dirty.
+  - AC5: an upgrade's price and the upgrade are one write; a leader buys, an officer needs a second key; clean money only.
+  - AC6: a disband splits the whole bank by the current rule, dirty as dirty.
+  - AC7: every withdrawal is in the ledger; officers freeze members, the leader can freeze officers; members see only
+    their own entries.
+  - AC8: whole numbers only; flooring remainders stay in the bank.
+  - Edge cases: a banned member's share is held, then released or forfeited by staff; versioned writes stop overdrafts;
+    officers can replace a rogue leader (a majority of officers, at least two, within 24 h).
+- **Tests:** `server/test/world_crew_bank.test.js` (11). The story's test plan names `social_crew_bank.test.js`; Round 12
+  asks for `world_*` names and World code in `server/src/world/`, so I followed Round 12.
+- **Decision proposed (Recommended):** D-176.
+- **For the Lead:** job servers send `crew_bank_loot` with a unique `ref` and optional `contrib` stats. HQ upgrade
+  effects come with DR-013.
+- **Question:** a disband happens when the last member leaves, so they receive the whole bank. Should a crew be able to
+  disband while several members are still in it (a leader "disband" button)? If so, I'll add it.
+
+## 2026-12-02 — DR-017 Heat, wanted board and bounties (Round 12, ₹0 code)
+- **Done** (PR #250): `server/src/world/heat.ts`.
+  - `heat_event` (servers only), `heat_get`, `heat_bribe_quote`, `heat_bribe`, `heat_change_look`.
+  - `wanted_board`.
+  - `bounty_place`, `bounty_city` and `bounty_claim` (servers only).
+  - `heat_reset` (admins, audited).
+- **ACs:**
+  - AC1: Heat per crime (`heat_crimes` in remote config) × the night phase's heat factor; only servers write it, once per `ref`.
+  - AC2: stars 0–5 from points (0/20/50/100/200/350); one star off per quiet city night; the last 10 reasons are shown.
+    Bribes: price per star = officer price × (1 + stars), up to the officer's max stars, quoted before paying; you pay
+    only what the stars cost. Changing looks lowers recognition, not stars.
+  - AC3: the board shows street name, crew and stars (3★+); the district only at 4★+; no user ids.
+  - AC4: World money only, escrowed, refunded after 3 real days (checked whenever bounties are touched).
+  - AC5 / AC7: never yourself, your crew, a same-device account (B-29), or across a block in either direction.
+  - AC6: 3 bounties a day per player, one open per target per player, at most 3 open per target.
+  - AC8: not on players in their first 7 days or in safe status (`safe_until` on the character).
+  - AC9: every Heat and bounty change is a World event (a player's Heat is private; bounties are public).
+  - Edge cases: a payout to a hunter in the target's or placer's crew, or on the same device, is withheld and a report
+    is opened for moderators; stuck Heat has an admin reset.
+- **Tests:** `server/test/world_heat.test.js` (11).
+- **Decision proposed (Recommended):** D-175.
+- **For the Lead:** game servers send `heat_event` with the crime, district and a unique `ref`, and `bounty_claim`
+  after a down + arrest (police) or down + capture (hunter). Police density/aggression by stars is client/AI work
+  (DR-058). The jail/hideout code should set `safe_until`.
+- **Question:** the story says "payouts withheld for **repeated** self-dealing". I withhold on the first match of the
+  self-dealing signals and open a report, since a moderator can release it. Is that right, or only from the second time?
+
+## 2026-12-02 — DR-020 Lives, ranks and missions (Round 12, ₹0 code)
+- **Done** (PR #248): `server/src/world/lives.ts`.
+  - `lives_catalogue`, `life_get`, `life_set_active`.
+  - `life_xp_event` (servers only).
+  - `life_missions`, `life_check`.
+  - `socLifeGate(nk, user, world, tool)` for every gated action. Match reports can carry `world_char.life_events`.
+- **ACs:**
+  - AC1: the catalogue is data (defaults, or remote config).
+  - AC2: XP only from servers, once per ref, daily caps per life and source.
+  - AC3: ranks and unlocks are data; the gate is on the server.
+  - AC4: one-city-night switch cooldown; blocked during a job (`busy_until`) or a crew trial.
+  - AC5: no RPC sells XP or ranks.
+  - AC6: missions tracked on the server and paid once; the story chain moves on.
+  - AC7: lives live on the World character.
+  - A removed life keeps its XP as legacy.
+- **Tests:** `server/test/world_lives.test.js` (6).
+- **Decision proposed (Recommended):** D-174.
+- **For the Lead:** the hideout life switcher and the mission list. Services and game servers send life events with a
+  unique `ref`.
+- **Note:** DR-058's police conduct rules come with the police story.
+
+## 2026-12-02 — Round 11b + 11c: Clue Hunt is live (security fix, drops, case list, note reports)
+- **Done** (PR #249), all in my files (`mystery/accuse.ts`, `mystery/board.ts`):
+  - **Security fix (P0):** a reported `group_id` is now checked against the ticket-proven players:
+    - `pair_<hash>`: exactly its two players;
+    - `solo_<user>`: exactly that player;
+    - anything else is a party id, and every reported player must be in that party now.
+    A group that fails is dropped, and `clue_secured` events count only for groups that passed in the same report, so
+    nobody can write onto another party's board. Tests: an outsider claiming a party id, a mixed report, and solo ids.
+  - **`mystery_clue_drops`:**
+    - returns at most 5 drops, known kinds only (document / phone / key / footage / witness), real clues first;
+    - a test checks every Clue Hunt template fits in 5, and that 60 calls average far under 1 s.
+    - The stack timing (`tools/ci/stack_smoke.sh`) needs Docker, which this machine doesn't have. CI's stack job runs it.
+  - **`mode: "clue_hunt"`:** match_result already accepts it. A test shows a Clue Hunt report pays the same XP and
+    coins with 5 clues or none (SYS-M4 AC7: no coins for clue counts).
+  - **`mystery_my_cases {}`** → `{cases: [{case_id, group_id, mode, title, status, secured, of, at}]}`, newest first,
+    max 50, cases you were removed from left out.
+  - **`mystery_note_report {case_id, note_id, category}`:**
+    - files a normal report (same store and categories as `report_player`) with `source: "board_note"`, the note
+      text, `case_id` and `note_id`;
+    - group members only; not your own note; once per note; 20 a day; underage goes on the fast path.
+    - I added it as my own RPC because `report_player` is in your `safety.ts`. If you'd rather have
+      `report_player` take `source/case_id/note_id`, the app can call either.
+- **Decision:** none new.
+
+## 2026-12-02 — SYS-W10 World economy v1 (Round 12, ₹0 code)
+- **Done** (PR #247): `server/src/world/economy.ts`, `server/src/world/prices.ts`.
+  - `world_shop`, `world_buy`, `world_prices_set` (admins).
+  - Helpers for later stories: `wldEarn(nk, user, world, amount, source, ref)` (capped) and `wldSpend(…, sink, ref)`.
+  - Match money from SYS-W5 now counts as source `match` with its cap.
+- **ACs:**
+  - AC1: no coin, wallet or real-money path either way (code checks on both sides, and a purchase test).
+  - AC2: per-character per-real-day caps from remote config; frozen sources pay nothing.
+  - AC3: the versioned price table goes live through a logged admin call.
+  - AC4: `server/test/world_economy_sim.test.js` runs 1,000 players × 30 days with the server's own caps and prices;
+    CI prints p10/median/p90/top-10 %. Day 30: median 16,494, top 10 % hold 23 %.
+  - AC5: ledger rows with sources for every change; no trading.
+- **Daily totals:** in and out per source and sink, for DR-072.
+- **Tests:** `world_economy.test.js` (6) and the simulation.
+- **Paths:** the story names `prices.json` and `tools/sim/economy_sim.js`. Like the case templates (D-151), the table
+  is a `.ts` data file; the simulation lives in my test folder because `tools/` is yours. Move it if you prefer.
+- **Decision proposed (Recommended):** D-173 (the caps; owner to confirm).
+
+## 2026-12-02 — DR-050 Phase engine with the D-201 night clock (Round 12, ₹0 code)
+- **Done** (PR #246): `server/src/world/night.ts`.
+  - `night_state`, `night_cache_open`, `night_contracts`, `night_report`.
+  - `night_config_set` (admins).
+  - SYS-W1/W14 events now use this clock's night numbers, one source for every system.
+- **ACs:**
+  - AC1: a pure function of the stored World record and time; a second runtime gives the same answer (tested).
+  - AC2: the phase table is checked data and applies from the next night.
+  - AC3: 1,000 nights tested: no repeat within 5, never an HQ, 30+ types used.
+  - AC4: Last Run key and cap of 2 per crew, each cache once.
+  - AC5: the dawn report holds only own-crew and public events plus own money; kept 7 days.
+  - AC6: nothing in memory; 180 days of nights compute quickly.
+  - D-201: Prime Night = the day's first night, starting 20:00 IST.
+- **Tests:** `server/test/world_night.test.js` (8). `world_service.test.js` now checks nights with the night clock.
+- **Decision proposed (Recommended):** D-172.
+- **For the Lead:** the HUD clock and midnight banner from `night_state`, and the dawn report screen.
+  Contracts are completed by DR-051, which counts `contracts_done` per real day.
+- **Question:** "seeded 90–150" night lengths: I keep each real day exactly 24 h, so Prime Night always starts at
+  8 PM IST. With jitter on, the other nights vary. OK?
+
 ## 2026-12-02 — SYS-W5 Character persistence (Round 12, ₹0 code)
 - **Done** (PR #243): `server/src/world/character.ts`.
   - `character_create {world_id}`.

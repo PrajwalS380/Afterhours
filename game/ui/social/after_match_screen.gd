@@ -40,6 +40,8 @@ func _ready() -> void:
 
 
 func load_players() -> void:
+	if api.has_method("list_mutes"):
+		await MuteList.refresh(api)   # SAF-002: Mute or Unmute on each row
 	for attempt in RETRIES:
 		var r: Dictionary = await api.recently_played()
 		if not r.ok:
@@ -86,7 +88,9 @@ func _row(p: Dictionary) -> Control:
 			top.add_child(UiKit.label("Waiting for them…", 17, UiKit.WARN))
 		else:
 			top.add_child(_small("Play again", func() -> void: await play_again(uid)))
-	top.add_child(_small("Report", func() -> void: open_report(uid, str(p.get("username", "")))))
+	var uname := str(p.get("username", ""))
+	top.add_child(_small("Unmute" if MuteList.has_id(uid) else "Mute", func() -> void: await toggle_mute(uid, uname)))
+	top.add_child(_small("Report", func() -> void: open_report(uid, uname)))
 	# Vouch: one tag per person (TRU-001); shows what you gave.
 	var tags := HBoxContainer.new()
 	tags.add_theme_constant_override("separation", 6)
@@ -134,6 +138,16 @@ func play_again(user_id: String) -> void:
 		if play_again_poll <= 0.0 or Time.get_ticks_msec() - started > PLAY_AGAIN_MAX_S * 1000.0:
 			return
 		await get_tree().create_timer(play_again_poll).timeout
+
+
+## SAF-002: per-player mute from the people you just played with. They aren't told.
+func toggle_mute(user_id: String, name: String) -> void:
+	var on := not MuteList.has_id(user_id)
+	var r: Dictionary = await MuteList.set_muted(api, user_id, name, on)
+	if r.ok:
+		_render()
+	UiKit.set_message(_message, (UiKit.t("Muted %s. They aren't told.") % name if on else UiKit.t("Unmuted %s.") % name) if r.ok else r.error,
+		UiKit.OK if r.ok else UiKit.BAD)
 
 
 func connect_to(user_id: String) -> void:

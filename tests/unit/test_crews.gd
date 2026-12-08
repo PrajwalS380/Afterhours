@@ -54,6 +54,33 @@ class FakeApi:
 	func crew_chat_history(_before := 0) -> Dictionary:
 		return {"ok": true, "data": {"messages": msgs, "more": false}}
 
+	var offers: Array = [{"offer_id": "o1", "crew": {"crew_id": "c7", "name": "Night Shift", "size": 6}, "pitch": "We run the docks"}]
+
+	func crew_offers_list() -> Dictionary:
+		return {"ok": true, "data": {"offers": offers, "pref": "played_with"}}
+
+	func crew_offer_respond(id: String, accept: bool) -> Dictionary:
+		calls.append(["offer_respond", id, accept])
+		if accept:
+			crew = {"crew_id": "c7", "name": "Night Shift", "join": "invite", "size": 6, "max": 30, "my_role": "trial",
+				"members": [{"user_id": NOVA, "username": "nova", "role": "leader"}]}
+		return {"ok": true, "data": {"ok": true}}
+
+	func crew_offers_pref(v: String) -> Dictionary:
+		calls.append(["pref", v])
+		return {"ok": true, "data": {"ok": true, "offers": v}}
+
+	func crew_recruit_list() -> Dictionary:
+		return {"ok": true, "data": {"people": [{"user_id": MOTH, "username": "moth", "level": 4, "why": "played_with"}]}}
+
+	func crew_offer_send(target: String, pitch: String) -> Dictionary:
+		calls.append(["offer_send", target, pitch])
+		return {"ok": true, "data": {"ok": true}}
+
+	func crew_trial_decide(keep: bool, user := "") -> Dictionary:
+		calls.append(["trial_decide", keep, user])
+		return {"ok": true, "data": {"ok": true, "result": "waiting"}}
+
 	func crew_chat_send(text: String) -> Dictionary:
 		calls.append(["send", text])
 		msgs.append({"id": "m", "from_me": true, "at": 0, "text": text})
@@ -111,4 +138,51 @@ func test_leader_tools_requests_and_chat() -> void:
 	await s.leave_crew()
 	assert_eq(api.calls, [["role", NOVA, "officer"], ["request_respond", MOTH, true], ["send", "gg everyone"], ["leave"]])
 	assert_true(_buttons(s).has("Create crew"), "back to the start after leaving")
+	s.free()
+
+
+# ---------------------------------------------------------------- DR-014: crew offers and the trial job
+
+func test_offers_show_without_a_crew_and_accepting_starts_a_trial() -> void:
+	var api := FakeApi.new()
+	var s := await _screen(api)
+	assert_true(_labels(s).any(func(t: String) -> bool: return t.contains("Night Shift") and t.contains("We run the docks")))
+	assert_true(s.find_child("OfferPrefs", true, false) != null, "who may send offers is right there (AC4)")
+	await s.respond_offer("o1", true)
+	assert_eq(api.calls.back(), ["offer_respond", "o1", true])
+	assert_true(s.is_trial(), "the crew page now shows the trial crew")
+	await get_tree().process_frame
+	assert_true(s.find_child("TrialBanner", true, false) != null, "the trial banner says what a trial member can do")
+	await s.decide_trial(true)
+	assert_eq(api.calls.back(), ["trial_decide", true, ""])
+	s.free()
+
+
+func test_declining_an_offer_and_switching_offers_off() -> void:
+	var api := FakeApi.new()
+	var s := await _screen(api)
+	await s.respond_offer("o1", false)
+	assert_true(s.offers.is_empty(), "declined offers disappear, silently")
+	s.offers = [{"offer_id": "o2", "crew": {"name": "X", "size": 2}, "pitch": "hi"}]
+	await s.set_offers_pref("off")
+	assert_eq(api.calls.back(), ["pref", "off"])
+	assert_true(s.offers.is_empty(), "off: every pending offer goes at once")
+	s.free()
+
+
+func test_officers_recruit_and_decide_on_trial_members() -> void:
+	var api := FakeApi.new()
+	await (await _screen(api)).create("Rain Runners")
+	api.crew.trials = [{"user_id": MOTH, "expires": 0, "job_done": true, "crew_keep": null}]
+	var s := await _screen(api)
+	assert_true(s.find_child("Trial_" + MOTH, true, false) != null, "officers see trial members on the Members tab")
+	await s.decide_trial(false, MOTH)
+	assert_eq(api.calls.back(), ["trial_decide", false, MOTH])
+	await s.open_tab(CrewScreen.Tab.RECRUIT)
+	await get_tree().process_frame
+	assert_true(s.find_child("Recruit_" + MOTH, true, false) != null, "people the crew played with")
+	s._pitch_input.text = "Run with us"
+	await s.send_offer(MOTH, s._pitch_input.text)
+	assert_eq(api.calls.back(), ["offer_send", MOTH, "Run with us"])
+	assert_true(s.recruits.is_empty())
 	s.free()

@@ -36,10 +36,20 @@ func _ready() -> void:
 	# Test stacks only: short matches so CI can play one to the end (never set in real deployments).
 	host.match_seconds = float(args.get("match-seconds", OS.get_environment("MATCH_SECONDS")))
 	host.match_seed = int(args.get("seed", 0))
-	host.mode = "clue_hunt" if str(args.get("mode", "")) == "clue_hunt" else "last_call"   # tests; the allocator sets it too
+	var mode_arg := str(args.get("mode", ""))
+	host.mode = mode_arg if mode_arg in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run", "heist", "police", "siege", "fight_club"] else "last_call"   # tests; the allocator sets it too
+	host.approach = str(args.get("approach", ""))
+	if str(args.get("lineup", "")) != "":   # siege tests (D-1110): a line-up file in place of the city's siege_server
+		var lineup: Variant = JSON.parse_string(FileAccess.get_file_as_string(str(args.lineup)))
+		host.siege_info = lineup if lineup is Dictionary else {}
+	host.case_id = str(args.get("kind", ""))   # contract tests (DR-051): the contract kind; the allocator sends it as case_id
+	host.tuning_path = str(args.get("tuning", OS.get_environment("AH_TUNING_FILE")))   # LC-014: re-read every match   # job tests; otherwise the party leader's hello decides
 	add_child(host)
 	var heartbeat := ServerHeartbeat.from_environment(host, port)
 	add_child(heartbeat)
 	if heartbeat.active():
 		host.report_sink = heartbeat.send_report
+		host.hub_blocks_source = heartbeat.hub_blocks   # HUB-003
+		host.hub_report_sink = heartbeat.hub_report
+		host.cheat_sink = heartbeat.send_cheat_flags
 		print("SERVER using the match allocator as %s" % heartbeat.server_id)

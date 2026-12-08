@@ -10,6 +10,7 @@ const ConcreteShader := preload("res://game/art/shaders/concrete.gdshader")
 var person: StandInHuman
 var _viewport: SubViewport
 var _pivot: Node3D
+var party: PartyLineup
 var _grain: NoiseTexture2D
 
 
@@ -26,6 +27,9 @@ func _ready() -> void:
 	_grain.noise = n
 	_grain.seamless = true
 	_build()
+	var city := CityAmbience.new()   # UX-002: the city below the rooftop
+	city.district = "rooftop"
+	add_child(city)
 	show_avatar(str(Settings.get_value("profile", "avatar")))
 
 
@@ -133,6 +137,19 @@ func _build() -> void:
 
 
 ## Shows (or changes) the avatar standing on the roof (AvatarRecipe code; "" = default look).
+## Party members beside you (HUB-001): party_get's members; `me` (user id or username) is left out.
+func show_party(members: Array, me: String) -> void:
+	if party == null:
+		party = PartyLineup.new()
+		party.name = "Party"
+		party.spots = [Vector3(-1.0, 0.0, 0.1), Vector3(-1.9, 0.0, 0.45), Vector3(-2.8, 0.0, 0.8)]   # to your right on screen
+		_pivot.add_child(party)
+	party.show_members(members, me)
+## AVA-009: my avatar on the rooftop plays a solo emote.
+func play_emote(id: String) -> bool:
+	return person != null and is_instance_valid(person) and Emotes.solo().has(id) and person.play_emote(id)
+
+
 func show_avatar(code: String) -> void:
 	if person and is_instance_valid(person):
 		person.queue_free()

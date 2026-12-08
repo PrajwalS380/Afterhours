@@ -12,7 +12,7 @@ BIN="build/server/afterhours_server.${ARCH}"
 [[ -s server/build/index.js ]] || { echo "::error::missing server/build/index.js (run npm run build in server/)"; exit 1; }
 
 mkdir -p "$OUT/infra/game-server" "$OUT/server/build"
-cp -r infra/nakama infra/caddy "$OUT/infra/"
+cp -r infra/nakama infra/caddy infra/tuning "$OUT/infra/"   # tuning: live LAST CALL values (LC-014, D-1057)
 cp infra/docker-compose.yml infra/setup.sh infra/activate_release.sh infra/backup.sh infra/restore.sh "$OUT/infra/"
 cp infra/game-server/Dockerfile infra/game-server/.dockerignore "$OUT/infra/game-server/"
 cp "$BIN" "$OUT/infra/game-server/"

@@ -6,6 +6,7 @@ extends Control
 
 signal closed
 signal start
+signal private_room                  ## MM-007: "Private room with a code" (more than a duo)
 
 const POLL_S := 2.0
 
@@ -52,6 +53,8 @@ func reload(with_people: bool) -> void:
 	invites = r.data.get("invites", [])
 	if with_people and party.is_empty():
 		await _load_people()
+	if with_people and api.has_method("list_mutes"):
+		await MuteList.refresh(api)
 	_render()
 	if everyone_ready(party) and not _started:
 		_started = true
@@ -90,6 +93,9 @@ func _render() -> void:
 		row.add_child(UiKit.button("Join", 18, func() -> void: await accept(id)))
 		row.add_child(UiKit.button("No thanks", 18, func() -> void: await decline(id)))
 	if party.is_empty():
+		var pr := UiKit.button("Bigger group? Make or join a private room with a code", 19, func() -> void: private_room.emit())
+		pr.name = "PrivateRoom"
+		_body.add_child(pr)
 		_body.add_child(UiKit.section("Invite someone"))
 		if people.is_empty():
 			_body.add_child(UiKit.label("You can invite your connections and recent teammates. Play a match online to meet people.", 18, UiKit.MUTED))
@@ -105,6 +111,10 @@ func _render() -> void:
 		var line := "%s%s" % [str(m.get("username", "?")), "  (you)" if str(m.get("user_id", "")) == me else ""]
 		var row := _row(line)
 		row.add_child(UiKit.label("Ready ✓" if m.get("ready", false) else "Not ready", 18, UiKit.OK if m.get("ready", false) else UiKit.MUTED))
+		var mid := str(m.get("user_id", ""))
+		if mid != me and mid != "":   # SAF-002: mute in the lobby
+			var mname := str(m.get("username", ""))
+			row.add_child(UiKit.button("Unmute" if MuteList.has_id(mid) else "Mute", 18, func() -> void: await toggle_mute(mid, mname)))
 		if str(m.get("user_id", "")) == me:
 			my_ready = m.get("ready", false)
 	var members: Array = party.get("members", [])
@@ -129,6 +139,16 @@ func _row(text: String) -> HBoxContainer:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
 	return row
+
+
+## SAF-002: they aren't told.
+func toggle_mute(user_id: String, name: String) -> void:
+	var on := not MuteList.has_id(user_id)
+	var r: Dictionary = await MuteList.set_muted(api, user_id, name, on)
+	if r.ok:
+		_render()
+	UiKit.set_message(_message, (UiKit.t("Muted %s. They aren't told.") % name if on else UiKit.t("Unmuted %s.") % name) if r.ok else r.error,
+		UiKit.OK if r.ok else UiKit.BAD)
 
 
 func invite(user_id: String) -> void:

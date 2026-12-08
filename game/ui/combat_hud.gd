@@ -25,6 +25,9 @@ var _feed: Array = []            ## [time, text]
 var _arcs: Array = []            ## [time, world position of attacker]
 var _recent_damage: Array = []   ## [time, damage] for DPS
 var _whiteout: ColorRect            ## flashbang (CBT-009)
+var _recap_label: Label             ## CBT-015 death recap
+var _recap_until := 0.0
+const RECAP_TIME := 8.0
 
 
 func _ready() -> void:
@@ -42,6 +45,10 @@ func _ready() -> void:
 	_feed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_gear_label = _text(Vector2(0.17, 0.80), 20)
 	_toast_label = _text(Vector2(0.5, 0.62), 22)
+	_recap_label = _text(Vector2(0.5, 0.52), 28)
+	_recap_label.add_theme_color_override("font_color", Color(1, 0.55, 0.6, 0.95))
+	# GFX-001 edge case: when the automatic fallback lowers what the player picked by hand, say so once.
+	Graphics.auto_lowered.connect(func(text: String) -> void: toast(text, 5.0))
 
 
 func attach(new_body: PlayerBody, rig: CameraRig) -> void:
@@ -57,6 +64,8 @@ func attach(new_body: PlayerBody, rig: CameraRig) -> void:
 		var kind := str(info.get("kind", ""))
 		var text := "+%d %s" % [amount, info.get("name", item_id)] if kind in ["ammo", "med", "cash"] else "Picked up %s" % info.get("name", item_id)
 		_toasts.append([_now(), text]))
+	body.pickup_full.connect(func(item_id: String) -> void:
+		_toasts.append([_now(), full_text(item_id)]))
 	body.healed.connect(func(kind: String) -> void: _toasts.append([_now(), "%s used" % kind.capitalize()]))
 	body.damaged.connect(func(amount: float, from: Node) -> void:
 		Haptics.buzz(60 if amount < 30.0 else 110, 0.7)   # UX-006: a harder hit, a longer buzz
@@ -64,11 +73,34 @@ func attach(new_body: PlayerBody, rig: CameraRig) -> void:
 			_arcs.append([_now(), (from as Node3D).global_position]))
 
 
+func _update_toasts() -> void:
+	var now := _now()
+	_toasts = _toasts.filter(func(e: Array) -> bool: return now - e[0] < (float(e[2]) if e.size() > 2 else 2.0))
+	_toast_label.text = "\n".join(_toasts.map(func(e: Array) -> String: return e[1]))
+
+
+## A short line under the crosshair for `seconds` (pickups, heals, notes).
+func toast(text: String, seconds := 2.0) -> void:
+	_toasts.append([_now(), text, seconds])
+
+
 ## Adds a line to the kill feed, e.g. "Raven ▸ You (Kestrel AR)".
 func feed(text: String) -> void:
 	_feed.append([_now(), text])
 	while _feed.size() > FEED_LINES:
 		_feed.pop_front()
+
+
+## CBT-015 AC3: who, weapon, distance, for a few seconds after you're out.
+func show_recap(recap: Dictionary) -> void:
+	if recap.is_empty():
+		return
+	_recap_label.text = DeathRecap.text(recap)
+	_recap_until = _now() + RECAP_TIME
+
+
+func recap_text() -> String:
+	return _recap_label.text if _now() < _recap_until else ""
 
 
 func center_message(text: String) -> void:
@@ -85,6 +117,9 @@ func _on_shot(result: Dictionary) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _recap_label.text != "" and _now() >= _recap_until:
+		_recap_label.text = ""
+	_update_toasts()
 	if body == null:
 		return
 	if _whiteout == null:
@@ -116,8 +151,6 @@ func _process(_delta: float) -> void:
 	var inv := body.inventory
 	_gear_label.text = UiKit.t("Vest %s · Helmet %s · Cash %d") % [
 		("L%d" % inv.vest_level) if inv.vest_level > 0 else "—", ("L%d" % inv.helmet_level) if inv.helmet_level > 0 else "—", inv.cash]
-	_toasts = _toasts.filter(func(e: Array) -> bool: return now - e[0] < 2.0)
-	_toast_label.text = "\n".join(_toasts.map(func(e: Array) -> String: return e[1]))
 
 	if body.is_downed():
 		_status_label.text = UiKit.t("DOWNED — bleeding out in %d s%s") % [ceili(body.vitals.bleed_left),
@@ -146,10 +179,10 @@ func _draw() -> void:
 	var bar := Rect2(screen.x * 0.03, screen.y * 0.93, screen.x * 0.22, 14)
 	draw_rect(bar, Color(0, 0, 0, 0.5))
 	var frac := clampf(body.vitals.health / Vitals.MAX_HEALTH, 0.0, 1.0)
-	var col := Color("e8eef7") if frac > 0.35 else Color("ff3d7f")
+	var col := Color("e8eef7") if frac > 0.35 else ColourMode.get_color("danger")
 	if body.is_downed():
 		frac = clampf(body.vitals.down_health / Vitals.DOWN_HEALTH, 0.0, 1.0)
-		col = Color("ff3d7f")
+		col = ColourMode.get_color("danger")
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), col)
 	draw_string(ThemeDB.fallback_font, bar.position + Vector2(0, -6), "%d" % ceili(body.vitals.health),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.8))
@@ -164,7 +197,12 @@ func _draw() -> void:
 			var rel := angle_difference(cam_yaw, world_angle)   # 0 = in front, + = to the left
 			var screen_angle := -PI * 0.5 - rel
 			var alpha: float = 1.0 - (_now() - float(e[0])) / DAMAGE_ARC_TIME
-			draw_arc(centre, 90.0, screen_angle - 0.35, screen_angle + 0.35, 16, Color(1, 0.15, 0.3, 0.8 * alpha), 8.0)
+			draw_arc(centre, 90.0, screen_angle - 0.35, screen_angle + 0.35, 16, Color(ColourMode.get_color("danger"), 0.8 * alpha), 8.0)
+
+
+## CBT-014: "No room for Bandage · open the bag to drop something"
+static func full_text(item_id: String) -> String:
+	return UiKit.t("No room for %s · open the bag to drop something") % str(ItemTable.item(item_id).get("name", item_id))
 
 
 func _text(anchor: Vector2, font_size: int) -> Label:

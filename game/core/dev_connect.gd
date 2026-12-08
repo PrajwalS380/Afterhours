@@ -10,6 +10,7 @@ const RETRY_WAIT := 1.5               ## 8 × 1.5 s covers a slow first check-in
 
 const POLL_WAIT := 2.0                ## matchmaking queue (T-38): ask again every 2 s…
 const QUEUE_MAX_S := 120.0            ## …for up to 2 minutes
+const RANKED_MAX_S := 600.0           ## ranked has no bots (MM-011): waits can be longer, so up to 10 minutes
 
 ## Returns "" on success (game server connection started), otherwise a short reason.
 ## `on_status` (optional) gets queue messages like "Finding players… 6 s" to show while waiting.
@@ -26,12 +27,19 @@ static func run(on_status := Callable(), mode := "last_call") -> String:
 		info = r.data if typeof(r.data) == TYPE_DICTIONARY else {}
 		if info.has("host"):
 			break
-		if not info.get("queued", false) or Time.get_ticks_msec() - started > QUEUE_MAX_S * 1000.0:
+		var max_s := RANKED_MAX_S if mode == "ranked" else QUEUE_MAX_S
+		if not info.get("queued", false) or Time.get_ticks_msec() - started > max_s * 1000.0:
 			await BackendService.call_rpc_ex("mm_cancel")
 			return "No match found right now — try again in a moment."
 		if on_status.is_valid():
 			on_status.call("%s %d s" % [str(info.get("message", "Finding players…")), int(info.get("waited_s", 0))])
 		await Engine.get_main_loop().create_timer(POLL_WAIT).timeout
+	return await join(info)
+
+
+## Connects to a match the server already handed out (find_match, or a private room's start, MM-007):
+## {host, port, token, cert, ticket, duo, mode, case_id?, group_id?}. Returns "" or a short reason.
+static func join(info: Dictionary) -> String:
 	NetService.match_ticket = str(info.get("ticket", ""))
 	NetService.match_duo = str(info.get("duo", ""))
 	NetService.match_mode = str(info.get("mode", "last_call"))

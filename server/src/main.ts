@@ -8,6 +8,24 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("dev_game_server", rpcDevGameServer);
   initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
   initializer.registerRpc("find_match", rpcFindMatch);
+  initializer.registerRpc("ns_find", rpcNsFind);              // FUT-001 Night Shift (night_shift.ts)
+  initializer.registerRpc("ns_get", rpcNsGet);
+  initializer.registerRpc("ns_pick", rpcNsPick);
+  initializer.registerRpc("ns_leave", rpcNsLeave);
+  initializer.registerRpc("pass_get", rpcPassGet);            // PRG-005 Night Pass (pass.ts)
+  initializer.registerRpc("pass_claim", rpcPassClaim);
+  initializer.registerRpc("room_create", rpcRoomCreate);      // MM-007 private rooms (rooms.ts)
+  initializer.registerRpc("room_join", rpcRoomJoin);
+  initializer.registerRpc("room_get", rpcRoomGet);
+  initializer.registerRpc("room_leave", rpcRoomLeave);
+  initializer.registerRpc("room_set", rpcRoomSet);
+  initializer.registerRpc("room_kick", rpcRoomKick);
+  initializer.registerRpc("room_new_code", rpcRoomNewCode);
+  initializer.registerRpc("room_start", rpcRoomStart);
+  initializer.registerRpc("hub_find", rpcHubFind);            // HUB-003 Night Market hub (hub.ts)
+  initializer.registerRpc("hub_blocks", rpcHubBlocks);        // game servers only
+  initializer.registerRpc("hub_report", rpcHubReport);        // game servers only
+  initializer.registerRpc("mm_stats", rpcMmStats);
   initializer.registerRpc("mm_cancel", rpcMmCancel);
   initializer.registerRpc("ops_status", rpcOpsStatus);
   // Account gate (ACC-004/005): src/account.ts
@@ -185,6 +203,17 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("date_room_get", rpcDateRoomGet);
   initializer.registerRpc("date_room_next", rpcDateRoomNext);
   initializer.registerRpc("date_room_answer", rpcDateRoomAnswer);
+  initializer.registerRpc("date_room_move", rpcDateRoomMove);   // DATE-002 rooftop positions
+  initializer.registerRpc("date_room_space", rpcDateRoomSpace);   // HUB-004 let my date come close
+  initializer.registerRpc("date_room_photo", rpcDateRoomPhoto);   // DATE-008 photo mode
+  initializer.registerRpc("date_room_photo_answer", rpcDateRoomPhotoAnswer);
+  initializer.registerRpc("date_room_gentle", rpcDateRoomGentle);   // DATE-007 gentle interactions
+  initializer.registerRpc("meet_plan_status", rpcMeetPlanStatus);   // DATE-011 planning to meet
+  initializer.registerRpc("meet_plan_set", rpcMeetPlanSet);
+  initializer.registerRpc("meet_plan_clear", rpcMeetPlanClear);
+  initializer.registerRpc("date_challenge_start", rpcDateChallengeStart);   // DATE-005 duo challenges
+  initializer.registerRpc("date_challenge_act", rpcDateChallengeAct);
+  initializer.registerRpc("date_challenge_quit", rpcDateChallengeQuit);
   // B-34: voice-call signalling (offer, answer, ICE; the audio is phone to phone).
   initializer.registerRpc("call_start", rpcCallStart);
   initializer.registerRpc("call_answer", rpcCallAnswer);
@@ -236,6 +265,14 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("crew_offers_list", rpcCrewOffersList);
   initializer.registerRpc("crew_offer_respond", rpcCrewOfferRespond);
   initializer.registerRpc("crew_trial_decide", rpcCrewTrialDecide);
+  // DR-015: tonight's plan and the role call (social/crew_plan.ts)
+  initializer.registerRpc("crew_plan_get", rpcCrewPlanGet);
+  initializer.registerRpc("crew_plan_pin", rpcCrewPlanPin);
+  initializer.registerRpc("crew_plan_suggest", rpcCrewPlanSuggest);
+  initializer.registerRpc("crew_plan_approve", rpcCrewPlanApprove);
+  initializer.registerRpc("crew_plan_answer", rpcCrewPlanAnswer);
+  initializer.registerRpc("crew_plan_cancel", rpcCrewPlanCancel);
+  initializer.registerRpc("crew_plan_finish", rpcCrewPlanFinish);
   // CON-002 / CON-003: paired emotes and the rematch vote in the Afterparty (social/afterparty.ts)
   initializer.registerRpc("afterparty_accept", rpcAfterpartyAccept);
   initializer.registerRpc("afterparty_rematch", rpcAfterpartyRematch);
@@ -287,7 +324,437 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("character_look_set", rpcCharacterLookSet);
   initializer.registerRpc("character_settings_set", rpcCharacterSettingsSet);
   initializer.registerRpc("character_ledger", rpcCharacterLedger);
+  // DR-050: night clock, phases, midnight events, Last Run, contracts, dawn report (world/night.ts)
+  initializer.registerRpc("night_state", rpcNightState);
+  initializer.registerRpc("night_cache_open", rpcNightCacheOpen);
+  initializer.registerRpc("night_contracts", rpcNightContracts);
+  initializer.registerRpc("night_report", rpcNightReport);
+  initializer.registerRpc("night_config_set", rpcNightConfigSet);
+  initializer.registerRpc("night_briefing", rpcNightBriefing);   // DR-049 AC5: the 8 PM radio briefing (world/briefing.ts, Lead)
+  initializer.registerRpc("night_contract_start", rpcNightContractStart);   // DR-051 (world/contracts.ts, Lead)
+  initializer.registerRpc("night_contract_result", rpcNightContractResult);
+  initializer.registerRpc("night_contract_play", rpcNightContractPlay);
+  initializer.registerRpc("night_lastrun", rpcNightLastRun);                // DR-051 Last Run (world/lastrun.ts, Lead)
+  initializer.registerRpc("night_lastrun_play", rpcNightLastRunPlay);
+  initializer.registerRpc("night_lastrun_server", rpcNightLastRunServer);
+  initializer.registerRpc("night_cache_claim", rpcNightCacheClaim);     // DR-051 part 2: book a game server
+  // SYS-W10: World economy v1 (world/economy.ts, world/prices.ts)
+  initializer.registerRpc("world_shop", rpcWorldShop);
+  initializer.registerRpc("world_buy", rpcWorldBuy);
+  initializer.registerRpc("world_prices_set", rpcWorldPricesSet);
+  // DR-020: lives, ranks and missions (world/lives.ts)
+  initializer.registerRpc("lives_catalogue", rpcLivesCatalogue);
+  initializer.registerRpc("life_get", rpcLifeGet);
+  initializer.registerRpc("life_set_active", rpcLifeSetActive);
+  initializer.registerRpc("life_xp_event", rpcLifeXpEvent);
+  initializer.registerRpc("life_missions", rpcLifeMissions);
+  initializer.registerRpc("life_check", rpcLifeCheck);
+  // Round 11c: the case list and board-note reports
+  initializer.registerRpc("mystery_my_cases", rpcMysteryMyCases);
+  initializer.registerRpc("mystery_note_report", rpcMysteryNoteReport);
+  // DR-017: Heat, wanted board, bounties (world/heat.ts)
+  initializer.registerRpc("heat_event", rpcHeatEvent);
+  initializer.registerRpc("heat_get", rpcHeatGet);
+  initializer.registerRpc("heat_bribe_quote", rpcHeatBribeQuote);
+  initializer.registerRpc("heat_bribe", rpcHeatBribe);
+  initializer.registerRpc("heat_change_look", rpcHeatChangeLook);
+  initializer.registerRpc("wanted_board", rpcWantedBoard);
+  initializer.registerRpc("bounty_place", rpcBountyPlace);
+  initializer.registerRpc("bounty_city", rpcBountyCity);
+  initializer.registerRpc("bounty_claim", rpcBountyClaim);
+  initializer.registerRpc("heat_reset", rpcHeatReset);
+  // DR-018: crew banks (world/crew_bank.ts)
+  initializer.registerRpc("crew_bank_get", rpcCrewBankGet);
+  initializer.registerRpc("crew_bank_loot", rpcCrewBankLoot);
+  initializer.registerRpc("crew_split_set", rpcCrewSplitSet);
+  initializer.registerRpc("crew_bank_withdraw", rpcCrewBankWithdraw);
+  initializer.registerRpc("crew_bank_approve", rpcCrewBankApprove);
+  initializer.registerRpc("crew_bank_freeze", rpcCrewBankFreeze);
+  initializer.registerRpc("crew_upgrade_buy", rpcCrewUpgradeBuy);
+  initializer.registerRpc("crew_bank_held", rpcCrewBankHeld);
+  initializer.registerRpc("crew_leader_vote", rpcCrewLeaderVote);
+  // SYS-W7: crew turf (world/turf.ts)
+  initializer.registerRpc("turf_map", rpcTurfMap);
+  initializer.registerRpc("turf_job_report", rpcTurfJobReport);
+  // DR-012: the Kalapur Times (world/times.ts)
+  initializer.registerRpc("times_get", rpcTimesGet);
+  initializer.registerRpc("times_settings", rpcTimesSettings);
+  // DR-011: choosing a World (world/worlds.ts)
+  initializer.registerRpc("world_cards", rpcWorldCards);
+  initializer.registerRpc("world_join", rpcWorldJoin);
+  initializer.registerRpc("world_move", rpcWorldMove);
+  initializer.registerRpc("world_health", rpcWorldHealth);
+  // SYS-W13: the Great Mystery (mystery/season.ts)
+  initializer.registerRpc("mystery_progress", rpcMysteryProgress);
+  initializer.registerRpc("mystery_season_board", rpcMysterySeasonBoard);
+  initializer.registerRpc("mystery_season_spawns", rpcMysterySeasonSpawns);
+  initializer.registerRpc("mystery_season_release", rpcMysterySeasonRelease);
+  // DR-023: final accusation, hints, the Drift date (mystery/final.ts)
+  initializer.registerRpc("mystery_vault_open", rpcMysteryVaultOpen);
+  initializer.registerRpc("mystery_final_accuse", rpcMysteryFinalAccuse);
+  initializer.registerRpc("mystery_drift_set", rpcMysteryDriftSet);
+  // DR-024: World history and the hall of fame (world/history.ts)
+  initializer.registerRpc("history_get", rpcHistoryGet);
+  initializer.registerRpc("history_optin", rpcHistoryOptin);
+  initializer.registerRpc("history_street_name", rpcHistoryStreetName);
+  initializer.registerRpc("history_chapter_build", rpcHistoryChapterBuild);
+  // DR-053: crew wars (world/wars.ts)
+  initializer.registerRpc("war_declare", rpcWarDeclare);
+  initializer.registerRpc("war_vote", rpcWarVote);
+  initializer.registerRpc("war_board", rpcWarBoard);
+  initializer.registerRpc("war_score_event", rpcWarScoreEvent);
+  initializer.registerRpc("war_treaty_propose", rpcWarTreatyPropose);
+  initializer.registerRpc("war_treaty_accept", rpcWarTreatyAccept);
+  initializer.registerRpc("war_protection", rpcWarProtection);
+  // DR-054: mercenaries and alliances (world/mercs.ts)
+  initializer.registerRpc("war_ally_invite", rpcWarAllyInvite);
+  initializer.registerRpc("war_ally_accept", rpcWarAllyAccept);
+  initializer.registerRpc("merc_contract_post", rpcMercContractPost);
+  initializer.registerRpc("merc_contracts", rpcMercContracts);
+  initializer.registerRpc("merc_sign", rpcMercSign);
+  initializer.registerRpc("merc_switch", rpcMercSwitch);
+  initializer.registerRpc("merc_contract_cancel", rpcMercContractCancel);
+  initializer.registerRpc("merc_profile", rpcMercProfile);
+  // DR-056: heist targets, generator and checker (world/heists.ts)
+  // DR-021 (Lead): the weekly Siege of the Fort (world/siege.ts)
+  initializer.registerRpc("siege_board", rpcSiegeBoard);
+  initializer.registerRpc("siege_signup", rpcSiegeSignup);
+  initializer.registerRpc("siege_withdraw", rpcSiegeWithdraw);
+  initializer.registerRpc("siege_ally_invite", rpcSiegeAllyInvite);
+  initializer.registerRpc("siege_ally_accept", rpcSiegeAllyAccept);
+  initializer.registerRpc("siege_order", rpcSiegeOrder);
+  initializer.registerRpc("siege_bots", rpcSiegeBots);
+  initializer.registerRpc("siege_server", rpcSiegeServer);           // servers only
+  initializer.registerRpc("siege_play", rpcSiegePlay);
+  initializer.registerRpc("siege_who", rpcSiegeWho);           // servers only
+  initializer.registerRpc("war_siege_list", rpcWarSiegeList);
+  initializer.registerRpc("war_siege_book", rpcWarSiegeBook);
+  initializer.registerRpc("war_siege_board", rpcWarSiegeBoard);
+  initializer.registerRpc("war_siege_order", rpcWarSiegeOrder);
+  initializer.registerRpc("war_siege_bots", rpcWarSiegeBots);
+  initializer.registerRpc("war_siege_play", rpcWarSiegePlay);
+  initializer.registerRpc("siege_checkpoint", rpcSiegeCheckpoint);   // servers only
+  initializer.registerRpc("fight_night_play", rpcFightNightPlay);   // DR-019 fight nights (Lead)
+  initializer.registerRpc("fight_night_who", rpcFightNightWho);     // servers only
+  initializer.registerRpc("fight_profile", rpcFightProfile);
+  initializer.registerRpc("prison_state", rpcPrisonState);           // DR-061 part 2 (Lead, D-1118): life inside
+  initializer.registerRpc("prison_job_start", rpcPrisonJobStart);
+  initializer.registerRpc("prison_job_finish", rpcPrisonJobFinish);
+  initializer.registerRpc("prison_lesson_start", rpcPrisonLessonStart);
+  initializer.registerRpc("prison_lesson_finish", rpcPrisonLessonFinish);
+  initializer.registerRpc("prison_buy", rpcPrisonBuy);
+  initializer.registerRpc("prison_caught", rpcPrisonCaught);
+  initializer.registerRpc("prison_yard", rpcPrisonYard);
+  initializer.registerRpc("prison_safe_cell", rpcPrisonSafeCell);
+  initializer.registerRpc("prison_leave", rpcPrisonLeave);
+  initializer.registerRpc("escape_plan", rpcEscapePlan);
+  initializer.registerRpc("escape_start", rpcEscapeStart);
+  initializer.registerRpc("escape_finish", rpcEscapeFinish);
+  initializer.registerRpc("insider_prefs", rpcInsiderPrefs);
+  initializer.registerRpc("insider_offer", rpcInsiderOffer);
+  initializer.registerRpc("insider_answer", rpcInsiderAnswer);
+  initializer.registerRpc("insider_quit", rpcInsiderQuit);
+  initializer.registerRpc("insider_tasks", rpcInsiderTasks);
+  initializer.registerRpc("plan_variant_get", rpcPlanVariantGet);
+  initializer.registerRpc("info_copy", rpcInfoCopy);
+  initializer.registerRpc("insider_report", rpcInsiderReport);
+  initializer.registerRpc("insider_mark_plan", rpcInsiderMarkPlan);
+  initializer.registerRpc("insider_canary", rpcInsiderCanary);
+  initializer.registerRpc("insider_board", rpcInsiderBoard);
+  initializer.registerRpc("trust_score", rpcTrustScore);
+  initializer.registerRpc("insider_audit", rpcInsiderAudit);
+  initializer.registerRpc("accuse_open", rpcAccuseOpen);
+  initializer.registerRpc("accuse_get", rpcAccuseGet);
+  initializer.registerRpc("accuse_statement", rpcAccuseStatement);
+  initializer.registerRpc("accuse_vote", rpcAccuseVote);
+  initializer.registerRpc("accuse_result", rpcAccuseResult);
+  initializer.registerRpc("traitor_mark", rpcTraitorMark);
+  initializer.registerRpc("business_life", rpcBusinessLife);
+  initializer.registerRpc("business_loop_start", rpcBusinessLoopStart);
+  initializer.registerRpc("business_loop_finish", rpcBusinessLoopFinish);
+  initializer.registerRpc("business_fortify", rpcBusinessFortify);
+  initializer.registerRpc("business_defence", rpcBusinessDefence);
+  initializer.registerRpc("business_raid_call", rpcBusinessRaidCall);
+  initializer.registerRpc("business_raids", rpcBusinessRaids);
+  initializer.registerRpc("business_raid_report", rpcBusinessRaidReport);
+  initializer.registerRpc("business_repair", rpcBusinessRepair);
+  initializer.registerRpc("safehouse_spots", rpcSafehouseSpots);
+  initializer.registerRpc("safehouse_get", rpcSafehouseGet);
+  initializer.registerRpc("safehouse_pick", rpcSafehousePick);
+  initializer.registerRpc("safehouse_fortify", rpcSafehouseFortify);
+  initializer.registerRpc("safehouse_sighting", rpcSafehouseSighting);
+  initializer.registerRpc("safehouse_leads", rpcSafehouseLeads);
+  initializer.registerRpc("safehouse_raid_call", rpcSafehouseRaidCall);
+  initializer.registerRpc("safehouse_raid_report", rpcSafehouseRaidReport);
+  initializer.registerRpc("siege_result", rpcSiegeResult);           // servers only
+  initializer.registerRpc("fort_job_report", rpcFortJobReport);      // servers only
+  initializer.registerRpc("heist_targets", rpcHeistTargets);
+  initializer.registerRpc("heist_layout", rpcHeistLayout);
+  initializer.registerRpc("heist_result", rpcHeistResult);
+  initializer.registerRpc("heist_play", rpcHeistPlay);       // DR-055 (Lead): a crew books its heist on a game server
+  initializer.registerRpc("heist_server", rpcHeistServer);   // servers only: the booked heist's layout
+  initializer.registerRpc("heist_scout_board", rpcHeistScoutBoard);   // DR-055 scouting + plan board (D-1092)
+  initializer.registerRpc("heist_scout_start", rpcHeistScoutStart);
+  initializer.registerRpc("heist_scout_finish", rpcHeistScoutFinish);
+  initializer.registerRpc("heist_scout_bribe", rpcHeistScoutBribe);
+  initializer.registerRpc("heist_plan_set", rpcHeistPlanSet);
+  initializer.registerRpc("police_status", rpcPoliceStatus);                // DR-058 academy, duty, dispatch, arrests (D-1096)
+  initializer.registerRpc("police_academy_pass", rpcPoliceAcademyPass);
+  initializer.registerRpc("police_duty_set", rpcPoliceDutySet);
+  initializer.registerRpc("police_calls", rpcPoliceCalls);
+  initializer.registerRpc("police_arrest", rpcPoliceArrest);
+  initializer.registerRpc("crime_scene_open", rpcCrimeSceneOpen);
+  initializer.registerRpc("crime_scene_bag", rpcCrimeSceneBag);
+  initializer.registerRpc("police_answer", rpcPoliceAnswer);
+  // DR-059: evidence, warrants, case files (world/evidence.ts)
+  initializer.registerRpc("evidence_collect", rpcEvidenceCollect);
+  initializer.registerRpc("warrant_request", rpcWarrantRequest);
+  initializer.registerRpc("warrant_decide", rpcWarrantDecide);
+  initializer.registerRpc("police_case_get", rpcPoliceCaseGet);
+  initializer.registerRpc("case_submit", rpcCaseSubmit);
+  initializer.registerRpc("judge_appoint", rpcJudgeAppoint);
+  // DR-060: courtroom trials (world/court.ts)
+  initializer.registerRpc("jury_optin", rpcJuryOptin);
+  initializer.registerRpc("trial_create", rpcTrialCreate);
+  initializer.registerRpc("trial_state", rpcTrialState);
+  initializer.registerRpc("trial_action", rpcTrialAction);
+  initializer.registerRpc("trial_vote", rpcTrialVote);
+  initializer.registerRpc("trial_appeal", rpcTrialAppeal);
+  // DR-062: sentences, fines, bail, redemption (world/justice.ts)
+  initializer.registerRpc("sentence_get", rpcSentenceGet);
+  initializer.registerRpc("fine_pay", rpcFinePay);
+  initializer.registerRpc("bail_post", rpcBailPost);
+  initializer.registerRpc("redemption_status", rpcRedemptionStatus);
+  initializer.registerRpc("jail_work_report", rpcJailWorkReport);
+  initializer.registerRpc("escape_report", rpcEscapeReport);
+  initializer.registerRpc("community_job_report", rpcCommunityJobReport);
+  // DR-071: businesses (world/business.ts)
+  initializer.registerRpc("property_list", rpcPropertyList);
+  initializer.registerRpc("property_buy", rpcPropertyBuy);
+  initializer.registerRpc("property_sell", rpcPropertySell);
+  initializer.registerRpc("business_get", rpcBusinessGet);
+  initializer.registerRpc("staff_hire", rpcStaffHire);
+  initializer.registerRpc("staff_accept", rpcStaffAccept);
+  initializer.registerRpc("staff_quit", rpcStaffQuit);
+  initializer.registerRpc("staff_fire", rpcStaffFire);
+  initializer.registerRpc("shift_start", rpcShiftStart);
+  initializer.registerRpc("shift_report", rpcShiftReport);
+  initializer.registerRpc("staff_rate", rpcStaffRate);
+  initializer.registerRpc("business_income_report", rpcBusinessIncomeReport);
+  initializer.registerRpc("launder", rpcLaunder);
+  // DR-072: the economy monitor (world/econ_monitor.ts)
+  initializer.registerRpc("econ_dashboard", rpcEconDashboard);
+  initializer.registerRpc("econ_dials_set", rpcEconDialsSet);
+  initializer.registerRpc("econ_event", rpcEconEvent);
+  initializer.registerRpc("econ_rollback", rpcEconRollback);
+  // DR-074: tips, rumours, fame, public figures (world/press.ts)
+  initializer.registerRpc("tips_get", rpcTipsGet);
+  initializer.registerRpc("rumour_start", rpcRumourStart);
+  initializer.registerRpc("rumours_get", rpcRumoursGet);
+  initializer.registerRpc("rumour_disprove", rpcRumourDisprove);
+  initializer.registerRpc("rumour_report", rpcRumourReport);
+  initializer.registerRpc("fame_get", rpcFameGet);
+  // DR-035: catch-up, protection, returners (world/catchup.ts)
+  initializer.registerRpc("catchup_status", rpcCatchupStatus);
+  initializer.registerRpc("regear_claim", rpcRegearClaim);
+  initializer.registerRpc("return_recap", rpcReturnRecap);
+  initializer.registerRpc("catchup_pvp", rpcCatchupPvp);
+  // DR-036: mentorship (social/mentors.ts)
+  initializer.registerRpc("mentor_optin", rpcMentorOptin);
+  initializer.registerRpc("mentee_optin", rpcMenteeOptin);
+  initializer.registerRpc("mentor_matches", rpcMentorMatches);
+  initializer.registerRpc("mentor_request", rpcMentorRequest);
+  initializer.registerRpc("mentor_accept", rpcMentorAccept);
+  initializer.registerRpc("mentorship_end", rpcMentorshipEnd);
+  initializer.registerRpc("mentorship_report", rpcMentorshipReport);
+  initializer.registerRpc("mentor_review", rpcMentorReview);
+  initializer.registerRpc("mentor_status", rpcMentorStatus);
+  // SYS-C1: the crash-safe Drift (world/drift.ts)
+  initializer.registerRpc("drift_state", rpcDriftState);
+  initializer.registerRpc("drift_tick", rpcDriftTick);
+  initializer.registerRpc("drift_presence", rpcDriftPresence);
+  initializer.registerRpc("drift_recap", rpcDriftRecap);
+  initializer.registerRpc("drift_dry_run", rpcDriftDryRun);
+  initializer.registerRpc("drift_pause", rpcDriftPause);
+  // SYS-C4: the weather engine (world/weather.ts)
+  initializer.registerRpc("weather_regions", rpcWeatherRegions);
+  initializer.registerRpc("weather_now", rpcWeatherNow);
+  initializer.registerRpc("weather_forecast", rpcWeatherForecast);
+  // DR-026: the Crossing (world/crossing.ts)
+  initializer.registerRpc("crossing_routes", rpcCrossingRoutes);
+  initializer.registerRpc("crossing_start", rpcCrossingStart);
+  initializer.registerRpc("crossing_state", rpcCrossingState);
+  initializer.registerRpc("crossing_move", rpcCrossingMove);
+  initializer.registerRpc("camp_build", rpcCampBuild);
+  initializer.registerRpc("camp_store", rpcCampStore);
+  initializer.registerRpc("camp_raid", rpcCampRaid);
+  initializer.registerRpc("crossing_can_hit", rpcCrossingCanHit);
+  initializer.registerRpc("convoy_create", rpcConvoyCreate);
+  initializer.registerRpc("convoy_join", rpcConvoyJoin);
+  initializer.registerRpc("convoy_leave", rpcConvoyLeave);
+  initializer.registerRpc("convoy_complete", rpcConvoyComplete);
+  initializer.registerRpc("convoy_abandon", rpcConvoyAbandon);
+  initializer.registerRpc("convoy_rate", rpcConvoyRate);
+  // DR-029: the Al Sahra land rush (world/claims.ts)
+  initializer.registerRpc("alsahra_open", rpcAlsahraOpen);
+  initializer.registerRpc("claim_status", rpcClaimStatus);
+  initializer.registerRpc("claim_plant", rpcClaimPlant);
+  // DR-030: carry-over and caravans (world/crossing.ts, world/caravans.ts)
+  initializer.registerRpc("island_arrive", rpcIslandArrive);
+  initializer.registerRpc("goods_buy", rpcGoodsBuy);
+  initializer.registerRpc("caravan_load", rpcCaravanLoad);
+  initializer.registerRpc("caravan_map", rpcCaravanMap);
+  initializer.registerRpc("caravan_escort", rpcCaravanEscort);
+  initializer.registerRpc("caravan_ambush", rpcCaravanAmbush);
+  initializer.registerRpc("caravan_unload", rpcCaravanUnload);
+  initializer.registerRpc("goods_sell", rpcGoodsSell);
+  initializer.registerRpc("treasury_set", rpcTreasurySet);
+  // DR-032: elections and bounded powers (world/elections.ts)
+  initializer.registerRpc("election_status", rpcElectionStatus);
+  initializer.registerRpc("election_nominate", rpcElectionNominate);
+  initializer.registerRpc("campaign_post", rpcCampaignPost);
+  initializer.registerRpc("campaign_report", rpcCampaignReport);
+  initializer.registerRpc("vote_cast", rpcVoteCast);
+  initializer.registerRpc("official_action", rpcOfficialAction);
+  initializer.registerRpc("recall_petition", rpcRecallPetition);
+  initializer.registerRpc("recall_vote", rpcRecallVote);
+  initializer.registerRpc("election_extend", rpcElectionExtend);
+  // DR-068: event calendar, district states, rebuild rights (world/calendar.ts, world/districts.ts)
+  initializer.registerRpc("calendar_get", rpcCalendarGet);
+  initializer.registerRpc("calendar_pause", rpcCalendarPause);
+  initializer.registerRpc("district_states", rpcDistrictStates);
+  initializer.registerRpc("rebuild_rights", rpcRebuildRights);
+  initializer.registerRpc("rebuild_start", rpcRebuildStart);
+  // DR-065 / DR-066: Insiders and crew accusations are registered above (the Lead's versions, used by the app).
+  // DR-080: the Syndicate (world/syndicate.ts)
+  initializer.registerRpc("syndicate_apply", rpcSyndicateApply);
+  initializer.registerRpc("syndicate_test_result", rpcSyndicateTestResult);
+  initializer.registerRpc("syndicate_me", rpcSyndicateMe);
+  initializer.registerRpc("syndicate_cell_create", rpcSyndicateCellCreate);
+  initializer.registerRpc("syndicate_cell_join", rpcSyndicateCellJoin);
+  initializer.registerRpc("syndicate_cell", rpcSyndicateCell);
+  initializer.registerRpc("syndicate_op_plan", rpcSyndicateOpPlan);
+  initializer.registerRpc("syndicate_op_result", rpcSyndicateOpResult);
+  initializer.registerRpc("syndicate_counter", rpcSyndicateCounter);
+  initializer.registerRpc("syndicate_influence", rpcSyndicateInfluence);
+  initializer.registerRpc("syndicate_defect", rpcSyndicateDefect);
+  initializer.registerRpc("syndicate_leave", rpcSyndicateLeave);
+  initializer.registerRpc("syndicate_season_end", rpcSyndicateSeasonEnd);
+  initializer.registerRpc("syndicate_board", rpcSyndicateBoard);
+  initializer.registerRpc("syndicate_boss_consent", rpcSyndicateBossConsent);
+  initializer.registerRpc("syndicate_audit", rpcSyndicateAudit);
+  // DR-086: the League of Worlds (social/league.ts)
+  initializer.registerRpc("league_season", rpcLeagueSeason);
+  initializer.registerRpc("league_register", rpcLeagueRegister);
+  initializer.registerRpc("league_roster_change", rpcLeagueRosterChange);
+  initializer.registerRpc("league_world_result", rpcLeagueWorldResult);
+  initializer.registerRpc("league_ladder", rpcLeagueLadder);
+  initializer.registerRpc("league_match_result", rpcLeagueMatchResult);
+  initializer.registerRpc("league_rating", rpcLeagueRating);
+  initializer.registerRpc("league_ping", rpcLeaguePing);
+  initializer.registerRpc("league_city", rpcLeagueCity);
+  initializer.registerRpc("league_qualifier_result", rpcLeagueQualifierResult);
+  initializer.registerRpc("league_slots_close", rpcLeagueSlotsClose);
+  initializer.registerRpc("league_slots", rpcLeagueSlots);
+  initializer.registerRpc("league_student_verify", rpcLeagueStudentVerify);
+  // DR-089: Houses, dossiers, apprentices (social/houses.ts)
+  initializer.registerRpc("house_create", rpcHouseCreate);
+  initializer.registerRpc("house_get", rpcHouseGet);
+  initializer.registerRpc("dossier_set", rpcDossierSet);
+  initializer.registerRpc("dossier_get", rpcDossierGet);
+  initializer.registerRpc("house_retire", rpcHouseRetire);
+  initializer.registerRpc("house_apprentice", rpcHouseApprentice);
+  // DR-038: truces and Rift difficulty (world/truces.ts, world/difficulty.ts)
+  initializer.registerRpc("truce_open", rpcTruceOpen);
+  initializer.registerRpc("truce_answer", rpcTruceAnswer);
+  initializer.registerRpc("truce_state", rpcTruceState);
+  initializer.registerRpc("truce_end", rpcTruceEnd);
+  initializer.registerRpc("truce_damage", rpcTruceDamage);
+  initializer.registerRpc("difficulty_world", rpcDifficultyWorld);
+  initializer.registerRpc("rift_progress", rpcRiftProgress);
+  initializer.registerRpc("difficulty_get", rpcDifficultyGet);
+  // DR-041: families and the hidden faction (world/families.ts)
+  initializer.registerRpc("family_event", rpcFamilyEvent);
+  initializer.registerRpc("family_standing", rpcFamilyStanding);
+  initializer.registerRpc("family_access", rpcFamilyAccess);
+  initializer.registerRpc("faction_choose", rpcFactionChoose);
+  initializer.registerRpc("faction_get", rpcFactionGet);
+  initializer.registerRpc("faction_change", rpcFactionChange);
+  initializer.registerRpc("faction_audit", rpcFactionAudit);
+  // DR-042: new clue types and the World tide (mystery/clue_types.ts, world/tides.ts)
+  initializer.registerRpc("tide_get", rpcTideGet);
+  initializer.registerRpc("mystery_puzzle_view", rpcMysteryPuzzleView);
+  initializer.registerRpc("mystery_puzzle_solve", rpcMysteryPuzzleSolve);
+  // DR-044: cross-World arenas (world/arenas.ts)
+  initializer.registerRpc("arena_create", rpcArenaCreate);
+  initializer.registerRpc("arena_events", rpcArenaEvents);
+  initializer.registerRpc("arena_open_result", rpcArenaOpenResult);
+  initializer.registerRpc("arena_qualify", rpcArenaQualify);
+  initializer.registerRpc("arena_register", rpcArenaRegister);
+  initializer.registerRpc("arena_roster_change", rpcArenaRosterChange);
+  initializer.registerRpc("arena_pairings", rpcArenaPairings);
+  initializer.registerRpc("arena_result", rpcArenaResult);
+  initializer.registerRpc("arena_standings", rpcArenaStandings);
+  initializer.registerRpc("arena_finish", rpcArenaFinish);
+  // DR-047: the World's ending vote (world/ending.ts)
+  initializer.registerRpc("ending_open", rpcEndingOpen);
+  initializer.registerRpc("ending_rules", rpcEndingRules);
+  initializer.registerRpc("ending_vote", rpcEndingVote);
+  initializer.registerRpc("ending_siege", rpcEndingSiege);
+  initializer.registerRpc("ending_compute", rpcEndingCompute);
+  initializer.registerRpc("ending_get", rpcEndingGet);
+  initializer.registerRpc("ending_postpone", rpcEndingPostpone);
+  initializer.registerRpc("legend_archive", rpcLegendArchive);
+  initializer.registerRpc("legend_get", rpcLegendGet);
+  initializer.registerRpc("chain_carry", rpcChainCarry);
+  initializer.registerRpc("chain_start", rpcChainStart);
+  initializer.registerRpc("chain_get", rpcChainGet);
+  initializer.registerRpc("chain_vote_open", rpcChainVoteOpen);
+  initializer.registerRpc("chain_vote", rpcChainVote);
+  initializer.registerRpc("chain_siege", rpcChainSiege);
+  initializer.registerRpc("chain_vote_compute", rpcChainVoteCompute);
+  initializer.registerRpc("cipher_glyphs", rpcCipherGlyphs);
+  initializer.registerRpc("cipher_board", rpcCipherBoard);
+  initializer.registerRpc("cipher_found", rpcCipherFound);
+  initializer.registerRpc("cipher_solve", rpcCipherSolve);
+  initializer.registerRpc("cipher_check", rpcCipherCheck);
+  initializer.registerRpc("iron_world_set", rpcIronWorldSet);
+  initializer.registerRpc("iron_optin", rpcIronOptin);
+  initializer.registerRpc("iron_leave", rpcIronLeave);
+  initializer.registerRpc("iron_fight_mark", rpcIronFightMark);
+  initializer.registerRpc("iron_fall", rpcIronFall);
+  initializer.registerRpc("iron_restore", rpcIronRestore);
+  initializer.registerRpc("legacy_retire", rpcLegacyRetire);
+  initializer.registerRpc("legacy_unretire", rpcLegacyUnretire);
+  initializer.registerRpc("legacy_mentors", rpcLegacyMentors);
+  initializer.registerRpc("legacy_statues", rpcLegacyStatues);
+  initializer.registerRpc("wm_health", rpcWmHealth);
+  initializer.registerRpc("wm_open_plan", rpcWmOpenPlan);
+  initializer.registerRpc("wm_open", rpcWmOpen);
+  initializer.registerRpc("wm_merge_plan", rpcWmMergePlan);
+  initializer.registerRpc("wm_merge_choose", rpcWmMergeChoose);
+  initializer.registerRpc("wm_merge_apply", rpcWmMergeApply);
+  initializer.registerRpc("wm_archive_notice", rpcWmArchiveNotice);
+  initializer.registerRpc("wm_notices", rpcWmNotices);
+  initializer.registerRpc("community_check", rpcCommunityCheck);
+  initializer.registerRpc("community_submit", rpcCommunitySubmit);
+  initializer.registerRpc("community_mine", rpcCommunityMine);
+  initializer.registerRpc("community_queue", rpcCommunityQueue);
+  initializer.registerRpc("community_review", rpcCommunityReview);
+  initializer.registerRpc("community_list", rpcCommunityList);
+  initializer.registerRpc("community_play", rpcCommunityPlay);
+  initializer.registerRpc("community_rate", rpcCommunityRate);
+  initializer.registerRpc("community_report", rpcCommunityReport);
+  initializer.registerRpc("community_recheck", rpcCommunityRecheck);
+  initializer.registerRpc("region_open", rpcRegionOpen);
+  initializer.registerRpc("region_status_set", rpcRegionStatusSet);
+  initializer.registerRpc("region_travel", rpcRegionTravel);
+  initializer.registerRpc("region_tick", rpcRegionTick);
+  initializer.registerRpc("region_map", rpcRegionMap);
+  initializer.registerRpc("region_route", rpcRegionRoute);
   // ---- AGENT B BLOCK (end)
+  // ACC-009 AC3 (D-1028): moderators carry out deletion requests sent from the web page (src/admin_delete.ts).
+  initializer.registerRpc("mod_account_delete", rpcModAccountDelete);
   initializer.registerBeforeAuthenticateDevice(beforeAuthenticateDevice);
   // T-40: Nakama's own client APIs for storage, friends, groups, chat channels, matchmaking, parties and status
   // would skip our block / privacy / safety rules (and let a client write records our code trusts). The app uses
@@ -387,8 +854,14 @@ interface GameServer {
   mode?: string;   // "last_call" | "clue_hunt" (L-2): the mode this match runs
   caseId?: string; // Clue Hunt: the case of this match (Agent B's mysCaseForMatch, SYS-M6)
   lobby?: string;  // a rematch lobby (CON-003): duos with the same key go to the same match
+  mmrSum?: number; // LC-012: sum of the hidden MMR of every player sent here (never leaves Nakama)
+  mmrCount?: number;
   _v?: string;     // storage version when read (not stored): lets find_match write only if unchanged   // seats handed out by find_match for the current token (T-38)
   cert?: string;   // the server's DTLS certificate (public); phones accept only this one (T-32)
+  room?: boolean;  // a private room's match (MM-007): only the room's players, no MMR
+  ranked?: boolean; // a ranked queue match (MM-011): no bots, rank points, stricter leaver cool-down
+  bots?: boolean;  // room matches: false = no bot teams (a lone player still gets a partner bot)
+  handed?: number[];   // hub (HUB-003): when hub_find handed out seats (they count as taken for a short while)
 }
 
 function validCert(c: unknown): string {
@@ -441,11 +914,13 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     // A fresh process (state idle, 0 players) forgets any old assignment.
     if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
       s.token = prev.token; s.seed = prev.seed; s.assigned = prev.assigned; s.humansExpected = prev.humansExpected; s.reserved = prev.reserved;
-      s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby;
+      s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby; s.room = prev.room; s.ranked = prev.ranked; s.bots = prev.bots; s.handed = prev.handed;
+      s.mmrSum = prev.mmrSum; s.mmrCount = prev.mmrCount;
     }
     if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
       return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
-        case_id: s.caseId || "" } : {});
+        case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true,
+        bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START) } : {});
     }
   }
   throw Error("Busy, check in again.");

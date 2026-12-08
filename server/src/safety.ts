@@ -3,7 +3,8 @@
 //
 // RPCs (signed-in players only):
 //   block_player {target}     unblock_player {target}    list_blocks → {ids}
-//   mute_player {target}      unmute_player {target}     list_mutes  → {ids}
+//   mute_player {target|name} unmute_player {target|name} list_mutes  → {ids, names}
+//   (`name` = a username: in a match the app only knows names, SAF-002)
 //   report_player {target, category, match_id?, note?} → {ok, id}
 
 const SAFETY = "safety";               // per-user lists (blocks, mutes, report log), readable only by the server
@@ -34,18 +35,36 @@ function rpcListBlocks(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkr
 
 function rpcMutePlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);   // B-30: answers in the player's language
-  editList(nk, me, "mutes", targetFrom(payload, me), true);
+  editList(nk, me, "mutes", muteTargetFrom(nk, payload, me), true);
   return JSON.stringify({ ok: true });
 }
 
 function rpcUnmutePlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);   // B-30: answers in the player's language
-  editList(nk, me, "mutes", targetFrom(payload, me), false);
+  editList(nk, me, "mutes", muteTargetFrom(nk, payload, me), false);
   return JSON.stringify({ ok: true });
 }
 
+// SAF-002: the ids plus the current usernames, so the app can hide quick chat by the name a match shows.
 function rpcListMutes(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
-  return JSON.stringify({ ids: readList(nk, socMe(ctx, nk), "mutes") });
+  const ids = readList(nk, socMe(ctx, nk), "mutes");
+  const profiles = socProfiles(nk, ids);
+  const names = ids.map((id) => String((profiles[id] || {}).username || "")).filter((n) => n !== "");
+  return JSON.stringify({ ids: ids, names: names });
+}
+
+// `target` (a user id) or `name` (a username). An unknown name gets the same answer as an unknown id.
+function muteTargetFrom(nk: nkruntime.Nakama, payload: string, me: string): string {
+  const req = parseJson(payload);
+  if (req.target === undefined && typeof req.name === "string" && req.name !== "") {
+    const entry = socNameOwner(nk, String(req.name).slice(0, 40).toLowerCase());
+    const owner = entry && entry.value && !entry.value.releasedAt ? String(entry.value.userId || "") : "";
+    if (owner === "") {
+      throw socError("Unknown player.", 3);
+    }
+    return targetFrom(JSON.stringify({ target: owner }), me);
+  }
+  return targetFrom(payload, me);
 }
 
 function rpcReportPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
