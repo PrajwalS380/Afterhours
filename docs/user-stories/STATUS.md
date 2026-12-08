@@ -101,7 +101,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | HUB-001 | Main lobby | P0 | 2 | 🟡 | Built: lobby with avatar, Play, mode select, phone, store, profile, battery saver, all screen sizes. Missing: AC2 load time measured on a mid-range phone (D-20). |
-| HUB-002 | Mode select | P0 | 2 | 🟡 | Built: all modes, counts and typical waits from mm_stats, last choice remembered. Missing: AC4 modes from remote config (the list is in code). |
+| HUB-002 | Mode select | P0 | 2 | ✅ | All modes, counts and typical waits (mm_stats), last choice remembered, modes shown/hidden/ordered by remote config (`mode_<id>` flags, `mode_order` value; LAST CALL vs bots always stays). |
 | HUB-003 | Social hub district | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | HUB-004 | Personal space | P0 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | HUB-005 | Notifications center | P1 | 2 | 🟡 | Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Missing: push notifications (needs B-37). |
