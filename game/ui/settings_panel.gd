@@ -139,6 +139,7 @@ func _ready() -> void:
 	classic.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "classic_menu", on))
 	box.add_child(classic)
 	_add_colour_modes(box)
+	_add_volumes(box)
 	var low := CheckButton.new()          # UX-008: nothing downloads by itself; data per match on the results screen
 	low.name = "LowData"
 	low.text = UiKit.t("Low-data mode (nothing downloads without asking)")
@@ -418,3 +419,27 @@ func reset_aim() -> void:
 		Settings.set_value("controls", key, v)
 		if _sliders.has(key):
 			(_sliders[key] as HSlider).value = v
+
+
+## Sound: master and city ambience (UX-002 AC3), saved and applied at once.
+func _add_volumes(box: VBoxContainer) -> void:
+	box.add_child(_label("Sound", 26))
+	for v in [["master_volume", "Master volume"], ["ambience_volume", "City ambience"]]:
+		var row := HBoxContainer.new()
+		var name_label := _label(v[1], 22)
+		name_label.custom_minimum_size = Vector2(380, 0)
+		row.add_child(name_label)
+		var slider := HSlider.new()
+		slider.name = "Volume_" + v[0]
+		slider.min_value = 0.0
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.value = float(Settings.get_value("audio", v[0]))
+		slider.custom_minimum_size = Vector2(240, 56)
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var key: String = v[0]
+		slider.value_changed.connect(func(x: float) -> void:
+			Settings.set_value("audio", key, x)
+			Settings.apply_audio())
+		row.add_child(slider)
+		box.add_child(row)

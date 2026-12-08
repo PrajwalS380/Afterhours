@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 149 · 🟡 30 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 152 · 🟡 27 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -101,7 +101,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | HUB-001 | Main lobby | P0 | 2 | 🟡 | Built: lobby with avatar, Play, mode select, phone, store, profile, battery saver, all screen sizes. Missing: AC2 load time measured on a mid-range phone (D-20). |
-| HUB-002 | Mode select | P0 | 2 | 🟡 | Built: all modes, counts and typical waits from mm_stats, last choice remembered. Missing: AC4 modes from remote config (the list is in code). |
+| HUB-002 | Mode select | P0 | 2 | ✅ | All modes, counts and typical waits (mm_stats), last choice remembered, modes shown/hidden/ordered by remote config (`mode_<id>` flags, `mode_order` value; LAST CALL vs bots always stays). |
 | HUB-003 | Social hub district | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | HUB-004 | Personal space | P0 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | HUB-005 | Notifications center | P1 | 2 | 🟡 | Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Missing: push notifications (needs B-37). |
@@ -209,7 +209,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 |---|---|---|---|---|---|
 | PHN-001 | Phone shell | P0 | 3 | 🟡 | Built: phone with Chats, Calls, Dates, Memories, Contacts, Evidence board, Settings; read-only in combat; translated (#268). Missing: AC3 the realistic phone look (realism, later). |
 | PHN-002 | Text chat | P0 | 2 | ✅ | #48, #49 |
-| PHN-003 | Team & match chat | P1 | 2 | 🟡 | Built: preset phrases + pings (#26). Missing: free team chat in matches (filtered, mutable, off by default) — Lead next. |
+| PHN-003 | Team & match chat | P1 | 2 | ✅ | Preset phrases + pings (#26); free team chat to your partner when the owner switches on remote config `team_chat` (off by default), checked by the D-111 rule on Nakama before sending, 120 chars, partner mute (SAF-002) hides it. |
 | PHN-004 | Voice calls | P0 | 3 | ⬜ | Stage 3 |
 | PHN-005 | Avatar video call | P1 | 5 | ⬜ | Stage 5 |
 | PHN-006 | Real video call | P1 | 6 | ⬜ | Stage 6 |
@@ -294,7 +294,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | UX-001 | Positional combat audio | P0 | 1 | ✅ | #14 |
-| UX-002 | City ambience | P1 | 2 | 🟡 | Built: generated rain/city audio and per-district layers (#268). Missing: AC3 a separate ambience volume setting (Lead, in progress). |
+| UX-002 | City ambience | P1 | 2 | ✅ | Generated rain/traffic/music/hum mixed per district, quieter indoors, combat stays on top, its own Ambience bus and volume slider (Settings → Sound), cheap looping streams (T-25, #268). |
 | UX-003 | Visual sound indicators | P1 | 2 | ✅ | #112 |
 | UX-004 | Colorblind modes | P2 | 4 | ✅ | Protanopia, deuteranopia and tritanopia palettes (D-1072) for markers, HUD, minimap, team colours and UiKit status colours; shapes and words carry meaning too (ENEMY pings, hollow closed exits, head-hit ring); live preview chips in Settings; tested (`test_colour_mode.gd`). |
 | UX-005 | Readable UI on small screens | P1 | 2 | ✅ | UI size setting (Normal/Large/Extra large), touch targets ≥ 48 dp, notch-safe layout, screens tested at phone sizes (#21, #90, #268). |

@@ -3519,6 +3519,10 @@ msgstr ""
 msgid "Message your crew"
 msgstr ""
 
+#: game/modes/last_call/last_call.gd
+msgid "Message your partner"
+msgstr ""
+
 #: game/ui/social/phone_shell.gd
 msgid "Messages with your connections"
 msgstr ""
@@ -3965,6 +3969,10 @@ msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
 msgid "Not saved."
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "Not sent: keep it friendly, no contact details or money talk."
 msgstr ""
 
 #: game/modes/contracts/contract_run.gd
@@ -7477,6 +7485,10 @@ msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd
 msgid "You: #%d · %s · %d RP"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "You: %s"
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd game/ui/social/dates_screen.gd

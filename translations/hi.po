@@ -2642,6 +2642,9 @@ msgstr "%s को मैसेज करें"
 msgid "Message your crew"
 msgstr "अपनी क्रू को मैसेज करें"
 
+msgid "Message your partner"
+msgstr ""
+
 msgid "Messages with your connections"
 msgstr ""
 
@@ -2976,6 +2979,9 @@ msgid "Not ready"
 msgstr "तैयार नहीं"
 
 msgid "Not saved."
+msgstr ""
+
+msgid "Not sent: keep it friendly, no contact details or money talk."
 msgstr ""
 
 msgid "Not this time. Try again!"
@@ -5610,6 +5616,9 @@ msgid "You've marked it. If %s marks it too, it goes in your Memory Book."
 msgstr "आपने मार्क कर दिया है। अगर %s भी मार्क करते हैं, तो यह आपकी मेमोरी बुक में जुड़ जाएगा।"
 
 msgid "You: #%d · %s · %d RP"
+msgstr ""
+
+msgid "You: %s"
 msgstr ""
 
 msgid "You: %s · %s: %s"
