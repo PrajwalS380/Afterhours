@@ -22,11 +22,9 @@ static func install(root: Node3D, camera_follow: Node3D, listener: PlayerBody, b
 		shots = ShotFx.new()   # muzzle flashes, tracers, impacts, hit mist (CBT-017)
 		root.add_child(shots)
 		shots.watch(bodies)
-	Graphics.apply(root)
-	return {"weather": weather, "audio": audio, "shots": shots}
 	var city := CityAmbience.new()   # UX-002
 	city.district = district
 	city.audio = audio
 	root.add_child(city)
 	Graphics.apply(root)
-	return {"weather": weather, "audio": audio, "city": city}
+	return {"weather": weather, "audio": audio, "shots": shots, "city": city}
