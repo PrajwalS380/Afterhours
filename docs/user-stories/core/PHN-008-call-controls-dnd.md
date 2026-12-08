@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 13 Phone | Lead (app) + Agent B (server) | 3 | P0 | 🟡 Partly built | — | D-134 |
+| 13 Phone | Lead (app) + Agent B (server) | 3 | P0 | ✅ Done | — | D-134 |
 
 ## Story
 As **a player**, I want **to block all calls or set quiet hours**, so that **I'm never disturbed**.
@@ -42,4 +42,4 @@ Share of players using quiet hours / calls off.
 Push delivery (PHN-009).
 
 ## Status
-🟡 Partly built — Built: do-not-disturb and quiet hours (#98). Missing: call controls (calls not built).
+✅ Done — DND and quiet hours (#98); per-contact "Calls off" on each connection; `socCallAllowed` in `call_invite`. Tested in `test_dnd.gd` and `test_people_screens.gd`.

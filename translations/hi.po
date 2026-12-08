@@ -74,6 +74,9 @@ msgstr ""
 msgid "%d crew offers waiting"
 msgstr ""
 
+msgid "%d days"
+msgstr ""
+
 msgid "%d defenders · crews of %s · everyone else is a bot"
 msgstr ""
 
@@ -87,6 +90,9 @@ msgid "%d h ago"
 msgstr ""
 
 msgid "%d here"
+msgstr ""
+
+msgid "%d hours"
 msgstr ""
 
 msgid "%d min"
@@ -269,6 +275,9 @@ msgstr ""
 msgid "%s · ends %s"
 msgstr ""
 
+msgid "%s · ends in %s"
+msgstr ""
+
 msgid "%s · last day"
 msgstr ""
 
@@ -291,6 +300,9 @@ msgid "%s · ready"
 msgstr ""
 
 msgid "%s · secured by %s"
+msgstr ""
+
+msgid "%s · starts in %s"
 msgstr ""
 
 msgid "%s · this phone"
@@ -338,7 +350,13 @@ msgstr ""
 msgid "1 crew offer waiting"
 msgstr ""
 
+msgid "1 day"
+msgstr ""
+
 msgid "1 here"
+msgstr ""
+
+msgid "1 hour"
 msgstr ""
 
 msgid "1 more guard round"
@@ -975,6 +993,9 @@ msgid "Calling %s back… %.1f s"
 msgstr "%s को वापस बुला रहे हैं… %.1f s"
 
 msgid "Calls"
+msgstr ""
+
+msgid "Calls from them are off. They won't be told."
 msgstr ""
 
 msgid "Camera cycle logged."
@@ -1968,6 +1989,9 @@ msgid "Help, any time"
 msgstr ""
 
 msgid "Hidden from approaches"
+msgstr ""
+
+msgid "Hide"
 msgstr ""
 
 msgid "Hide from approaches"

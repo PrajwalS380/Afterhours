@@ -95,6 +95,10 @@ msgstr ""
 msgid "%d crew offers waiting"
 msgstr ""
 
+#: game/ui/social/events_screen.gd
+msgid "%d days"
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "%d defenders · crews of %s · everyone else is a bot"
 msgstr ""
@@ -113,6 +117,10 @@ msgstr ""
 
 #: game/scenes/hub/hub.gd
 msgid "%d here"
+msgstr ""
+
+#: game/ui/social/events_screen.gd
+msgid "%d hours"
 msgstr ""
 
 #: game/crew/planning_table.gd game/ui/social/siege_planning_screen.gd
@@ -356,6 +364,10 @@ msgid "%s · ends %s"
 msgstr ""
 
 #: game/ui/social/events_screen.gd
+msgid "%s · ends in %s"
+msgstr ""
+
+#: game/ui/social/events_screen.gd
 msgid "%s · last day"
 msgstr ""
 
@@ -385,6 +397,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "%s · secured by %s"
+msgstr ""
+
+#: game/ui/social/events_screen.gd
+msgid "%s · starts in %s"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -447,8 +463,16 @@ msgstr ""
 msgid "1 crew offer waiting"
 msgstr ""
 
+#: game/ui/social/events_screen.gd
+msgid "1 day"
+msgstr ""
+
 #: game/scenes/hub/hub.gd
 msgid "1 here"
+msgstr ""
+
+#: game/ui/social/events_screen.gd
+msgid "1 hour"
 msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
@@ -1297,6 +1321,10 @@ msgstr ""
 
 #: game/ui/social/phone_shell.gd
 msgid "Calls"
+msgstr ""
+
+#: game/ui/social/connections_screen.gd
+msgid "Calls from them are off. They won't be told."
 msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
@@ -2621,6 +2649,10 @@ msgstr ""
 
 #: game/scenes/hub/hub.gd
 msgid "Hidden from approaches"
+msgstr ""
+
+#: game/ui/social/events_screen.gd
+msgid "Hide"
 msgstr ""
 
 #: game/scenes/hub/hub.gd

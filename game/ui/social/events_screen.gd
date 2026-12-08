@@ -47,13 +47,39 @@ static func running(d: Dictionary) -> Dictionary:
 	return {}
 
 
-## "Rain Weekend · ends in 2 days" / "… · starts in 5 hours"
+## "Rain Weekend · ends in 2 days" / "… · starts in 5 hours" (translated; the name comes from the server in the
+## player's language when the owner wrote one, HUB-006 AC3)
 static func banner_text(e: Dictionary, now_ms: int) -> String:
 	var active: bool = e.get("active", false)
 	var left := maxi(0, int(e.get("end" if active else "start", 0)) - now_ms) / 1000
-	var when := "%d day%s" % [left / 86400, "" if left / 86400 == 1 else "s"] if left >= 86400 else \
-		"%d hour%s" % [maxi(1, left / 3600), "" if left / 3600 == 1 else "s"]
-	return "%s · %s %s" % [str(e.get("name", "Event")), "ends in" if active else "starts in", when]
+	var days := left / 86400
+	var hours := maxi(1, left / 3600)
+	var when := (UiKit.t("1 day") if days == 1 else UiKit.t("%d days") % days) if left >= 86400 else \
+		(UiKit.t("1 hour") if hours == 1 else UiKit.t("%d hours") % hours)
+	var name := str(e.get("name", "Event"))
+	return (UiKit.t("%s · ends in %s") if active else UiKit.t("%s · starts in %s")) % [name, when]
+
+
+const NEWS_HIDDEN_MAX := 50
+
+
+## HUB-006 AC4: news cards the player dismissed stay hidden (kept on this phone).
+static func hidden_news() -> Array:
+	var v: Variant = Settings.get_value("profile", "news_hidden")
+	return v if v is Array else []
+
+
+static func hide_news(id: String) -> void:
+	var list := hidden_news().duplicate()
+	if id == "" or id in list:
+		return
+	list.append(id)
+	Settings.set_value("profile", "news_hidden", list.slice(-NEWS_HIDDEN_MAX))
+
+
+static func visible_news(d: Dictionary) -> Array:
+	var hidden := hidden_news()
+	return (d.get("news", []) as Array).filter(func(n) -> bool: return n is Dictionary and not str(n.get("id", "")) in hidden)
 
 
 ## HUB-006: "Season 1 · 40 days left", or "" with no season running.
@@ -71,7 +97,7 @@ static func lobby_banner(d: Dictionary, now_ms: int) -> String:
 	var e := running(d)
 	if not e.is_empty():
 		return banner_text(e, now_ms)
-	var news: Array = d.get("news", [])
+	var news := visible_news(d)
 	if not news.is_empty():
 		return UiKit.t("What's new: %s") % str(news[0].get("title", ""))
 	return ""
@@ -94,14 +120,24 @@ func _render() -> void:
 	var season := season_text(data, now)
 	if season != "":
 		_body.add_child(UiKit.label(season, 20, UiKit.CYAN))
-	var news: Array = data.get("news", [])
+	var news := visible_news(data)
 	if not news.is_empty():
 		_body.add_child(UiKit.section("What's new"))
 		for n in news:
 			var card := UiKit.card()
 			var col := VBoxContainer.new()
 			card.add_child(col)
-			col.add_child(UiKit.label(str(n.get("title", "")), 21, UiKit.TEXT))
+			var top := HBoxContainer.new()
+			col.add_child(top)
+			var title := UiKit.label(str(n.get("title", "")), 21, UiKit.TEXT)
+			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			top.add_child(title)
+			var nid := str(n.get("id", ""))
+			var hide := UiKit.button("Hide", 17, func() -> void:
+				hide_news(nid)
+				_render())
+			hide.name = "HideNews_" + nid
+			top.add_child(hide)
 			if str(n.get("body", "")) != "":
 				var body := UiKit.label(str(n.body), 17, UiKit.MUTED)
 				body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

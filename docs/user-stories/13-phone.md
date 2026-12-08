@@ -11,6 +11,6 @@ Each story is a full file in [core/](core/) (same template as the Drift stories:
 | [PHN-005](core/PHN-005-avatar-video-call.md) | Avatar video call | P1 | 5 | ⬜ |
 | [PHN-006](core/PHN-006-real-video-call.md) | Real video call | P1 | 6 | ⬜ |
 | [PHN-007](core/PHN-007-share-numbers.md) | Share numbers | P0 | 3 | ✅ |
-| [PHN-008](core/PHN-008-call-controls-dnd.md) | Call controls & DND | P0 | 3 | 🟡 |
+| [PHN-008](core/PHN-008-call-controls-dnd.md) | Call controls & DND | P0 | 3 | ✅ |
 | [PHN-009](core/PHN-009-push-notifications-for-messages.md) | Push notifications for messages | P1 | 3 | ⬜ |
 | [PHN-010](core/PHN-010-phone-app-name.md) | Phone app name | P2 | 3 | ⬜ |
