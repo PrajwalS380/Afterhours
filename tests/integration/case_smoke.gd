@@ -65,9 +65,11 @@ func _run() -> String:
 		eb.picks[str(slot.id)] = str(slot.candidates[0].id)
 	await eb.move_card(str(ids[0]), Vector2(500, 300))
 	await eb.propose()
-	if not eb.board.get("proposal") is Dictionary:
+	# A group of one agrees with itself, so the server checks the answer at once; a duo or crew gets a vote first.
+	if eb.board.get("proposal") is Dictionary:
+		await eb.vote(true)
+	elif not eb._message.text.contains("right") and not eb._message.text.contains("Solved"):
 		return "proposal: " + eb._message.text
-	await eb.vote(true)
 	var status: String = str(eb.board.get("status", ""))
 	if status == "open" and int(eb.board.get("attempts_left", 3)) != 2:
 		return "wrong answer didn't use an attempt (status %s, left %s)" % [status, eb.board.get("attempts_left")]
