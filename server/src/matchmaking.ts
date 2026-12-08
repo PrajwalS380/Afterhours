@@ -34,7 +34,6 @@ const MM_ASSIGN_KEEP_MS = 60000;     // a found match waits 60 s for its player 
 const MM_SOLO_WAIT_DEFAULT_S = 20;   // T-38 (Recommended): then a bot partner
 const MM_MODES = ["last_call", "clue_hunt", "job", "ranked"];   // "ranked": LAST CALL's ranked queue (MM-011)
 const MM_JOB_CREW = 4;               // job (DR-016, D-1052): the party is the crew; crew bots fill the other seats
-const MM_MODES = ["last_call", "clue_hunt"];
 const MM_WAITS_KEPT = 20;            // HUB-002: recent waits per mode for the typical-wait estimate
 const MM_CLUE_HUNT_TEMPLATES = ["pier4_breakin", "stopped_clock"];   // Case-File templates usable in Clue Hunt (SYS-M4)
 

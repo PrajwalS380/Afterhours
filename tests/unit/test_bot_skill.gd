@@ -15,7 +15,7 @@ func _brains(skill: float) -> Array:
 	sm.bot_skill = skill
 	add_child(sm)
 	sm._start()
-	var out := sm.game.find_children("*", "BotBrain", true, false).map(func(b: BotBrain) -> float: return b.difficulty)
+	var out: Array = sm.game.find_children("*", "BotBrain", true, false).map(func(b: BotBrain) -> float: return b.difficulty)
 	sm.free()
 	return out
 

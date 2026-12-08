@@ -49,7 +49,6 @@ var clue_drops: Array = []           ## Clue Hunt: [{clueId, kind, spawnTag}] fr
 var game                            ## LastCallMatch, or JobMatch when mode == "job" (DR-016)
 var approach := ""                   ## job: "quiet" | "loud"; "" = what the party leader's hello asks for
 var bot_skill := 0.4                 ## LC-012: from the allocator (the lobby's hidden MMR → 0.15–0.75); bots spread ±0.1
-var game: LastCallMatch
 var started := false
 var tick := 0
 
@@ -621,8 +620,7 @@ func _hand_to_bot(seat: int) -> void:
 		game._add_brain(body, 0.6)   # a crew bot carries on with the plan
 		print("SERVER heist seat %d handed to a bot" % seat)
 		return
-	var brain: BotBrain = game._add_brain(body, 0.4)
-	var brain := game._add_brain(body, bot_skill)
+	var brain: BotBrain = game._add_brain(body, bot_skill)
 	brain.leader = game.bodies[seat ^ 1]
 	print("SERVER seat %d handed to a bot" % seat)
 
@@ -679,7 +677,7 @@ func _setup_report(humans: Dictionary) -> void:
 
 ## CBT-015: the death recap goes only to the player who went out (a bot has no phone).
 func _send_recap(victim: PlayerBody, by: Node) -> void:
-	var seat := game.bodies.find(victim)
+	var seat: int = game.bodies.find(victim)
 	if _peer_of.has(seat):
 		NetService.send_event(_peer_of[seat], {"type": "recap", "recap": DeathRecap.of(victim, by)})
 ## Did this shot land on a player of another team? (aim-snap check)

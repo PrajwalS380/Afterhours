@@ -62,6 +62,11 @@ func show_party(members: Array, me: String) -> void:
 	party.show_members(members, me)
 
 
+## AVA-009: the lobby's emote bar plays solo emotes on my character here too (paired ones need someone else).
+func play_emote(id: String) -> bool:
+	return person != null and is_instance_valid(person) and Emotes.solo().has(id) and person.play_emote(id)
+
+
 func show_avatar(code: String) -> void:
 	if person and is_instance_valid(person):
 		person.queue_free()

@@ -174,11 +174,12 @@ module.exports = function (sandbox, registered, logger) {
       assert.notStrictEqual(other.host, r.host, "another crew never joins a running job");
     }
     registered.rpc.mm_cancel(player(U.b2), logger, nk, "");
+  });
   test("HUB-002: mm_stats gives counts and a typical wait per mode, never who", () => {
     const stats = () => JSON.parse(registered.rpc.mm_stats(player(U.b1), logger, nk, ""));
     hb("gs-stats", "in_match", 3);
     let s = stats();
-    assert.deepStrictEqual(Object.keys(s.modes).sort(), ["clue_hunt", "last_call"]);
+    assert.deepStrictEqual(Object.keys(s.modes).sort(), ["clue_hunt", "job", "last_call", "ranked"]);
     assert.ok(s.modes.last_call.playing >= 3, "players in running LAST CALL matches");
     assert.strictEqual(typeof s.modes.last_call.wait_s, "number");
     assert.ok(s.modes.last_call.wait_s >= 0 && s.modes.last_call.wait_s <= 20, "recent waits, or the bot-partner wait");
@@ -193,6 +194,7 @@ module.exports = function (sandbox, registered, logger) {
   test("HUB-002: the typical wait is the median of recent waits", () => {
     assert.strictEqual(sandbox.mmTypicalWait([], 20), 20);
     assert.strictEqual(sandbox.mmTypicalWait([5, 40, 9], 20), 9);
+  });
   test("bots get harder with the lobby's hidden MMR, and only a 0-1 skill reaches the game server (LC-012)", () => {
     assert.strictEqual(sandbox.mmBotSkill(1000), 0.4, "a new player's lobby: the old middle");
     assert.strictEqual(sandbox.mmBotSkill(1400), 0.6);

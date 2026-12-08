@@ -763,10 +763,6 @@ func mm_stats() -> Dictionary:
 	return await _rpc("mm_stats")
 
 
-func party_invite(target: String) -> Dictionary:
-	return await _rpc("party_invite", {"target": target})
-
-
 func party_accept(invite_id: String) -> Dictionary:
 	return await _rpc("party_accept", {"invite_id": invite_id})
 

@@ -153,13 +153,6 @@ func think(dt: float) -> InputCommand:
 			Mode.REVIVE: _think_revive(cmd)
 			Mode.SEARCH: _move_towards(cmd, _last_seen, 1.5, false)
 			Mode.FOLLOW: _think_follow(cmd)
-			Mode.OBJECTIVE:
-				_move_towards(cmd, _objective.pos, 1.0, not _objective.get("walk", false))
-				if _objective.has("pace"):   # a calm walk (a courier who doesn't want to be noticed, DR-051)
-					cmd.move *= clampf(float(_objective.pace), 0.2, 1.0)
-				# Objectives that need a held button (a job's door panel, drill, loot bags: DR-016).
-				if _objective.get("interact", false) and body.global_position.distance_to(_objective.pos) < 1.6:
-					cmd.buttons |= InputCommand.Flag.INTERACT
 			Mode.OBJECTIVE: _think_objective(cmd)
 			Mode.LOOT: _think_loot(cmd)
 			_: _think_patrol(cmd, dt)
@@ -180,9 +173,15 @@ func think(dt: float) -> InputCommand:
 
 
 ## Go to the objective; a "hold" objective (a vault terminal, LC-005) keeps Interact held once there.
+## Also: "walk" (no sprint) and "pace" (a calm walk, a courier who doesn't want to be noticed, DR-051), and
+## "interact" (a held button near the spot: a job's door panel, drill, loot bags, DR-016).
 func _think_objective(cmd: InputCommand) -> void:
 	var stop := 0.6 if _objective.get("hold", false) else 1.0
-	_move_towards(cmd, _objective.pos, stop, true)
+	_move_towards(cmd, _objective.pos, stop, not _objective.get("walk", false))
+	if _objective.has("pace"):
+		cmd.move *= clampf(float(_objective.pace), 0.2, 1.0)
+	if _objective.get("interact", false) and body.global_position.distance_to(_objective.pos) < 1.6:
+		cmd.buttons |= InputCommand.Flag.INTERACT
 	if _objective.get("hold", false) and body.global_position.distance_to(_objective.pos) <= LastCallConfig.VAULT_TERMINAL_RANGE * 0.8:
 		cmd.move = Vector2.ZERO
 		cmd.buttons |= InputCommand.Flag.INTERACT

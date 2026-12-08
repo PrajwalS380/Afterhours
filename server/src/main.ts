@@ -915,16 +915,12 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
       s.token = prev.token; s.seed = prev.seed; s.assigned = prev.assigned; s.humansExpected = prev.humansExpected; s.reserved = prev.reserved;
       s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby; s.room = prev.room; s.ranked = prev.ranked; s.bots = prev.bots; s.handed = prev.handed;
-    }
-    if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
-      return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
-        case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true } : {});
-      s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby;
       s.mmrSum = prev.mmrSum; s.mmrCount = prev.mmrCount;
     }
     if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
       return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
-        case_id: s.caseId || "", bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START) } : {});
+        case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true,
+        bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START) } : {});
     }
   }
   throw Error("Busy, check in again.");

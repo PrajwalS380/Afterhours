@@ -732,7 +732,8 @@ func open_party() -> PartyScreen:
 	return screen
 
 
-func open_phone() -> PhoneShell:
+## PHN-001: the six-app phone shell (the lobby's "phone" page is open_phone below).
+func open_phone_shell() -> PhoneShell:
 	var phone := PhoneShell.new()
 	phone.api = api
 	_show_page(phone)
@@ -897,6 +898,10 @@ func open_job_approach(online := false, from_party := false) -> Control:
 		b.custom_minimum_size = Vector2(0, 100)
 		body.add_child(b)
 	(p.back as Button).pressed.connect(_close_page)
+	_show_page(p.root)
+	return p.root
+
+
 ## Solo Contracts (SP-004): this week's three, with this phone's best stars. Start opens the run.
 func open_contracts() -> Control:
 	var p := UiKit.page("Solo Contracts")

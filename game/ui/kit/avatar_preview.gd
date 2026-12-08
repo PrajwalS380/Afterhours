@@ -76,10 +76,6 @@ func show_with(code: String, look: Dictionary) -> void:
 	_pivot.add_child(person)
 
 
-func show_code(code: String) -> void:
-	show_recipe(AvatarRecipe.from_code(code) if code != "" else AvatarRecipe.new())
-
-
 func _process(delta: float) -> void:
 	_pivot.rotation.y += delta * turn_speed
 	if dancing:

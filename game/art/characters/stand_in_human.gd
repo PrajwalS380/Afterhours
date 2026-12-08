@@ -41,11 +41,10 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var gun_color := Color("1a1b1e")  ## weapon finish (store previews)
 
 var driven := false
-var emote := ""                           ## AVA-009: playing now ("" = none); see Emotes
+var emote := ""                           ## AVA-009 emotes, plus "wave", "laugh", "shrug", "peace" (DATE-002/008, Afterparty); "" = none
 var _emote_t := 0.0
 var pose: Pose = Pose.STAND
 var armed := false
-var emote := ""                           ## "wave", "laugh", "shrug", "peace" (DATE-002/008, Afterparty); "" = none
 var aim_pitch := 0.0
 var expression := ""                      ## AVA-012: force a face ("smile", "laugh", "surprise", "sad", "wink"); "" = from the emote
 var reach_side := 1.0                     ## where my partner is for paired emotes (DATE-007): 1 = my right, −1 = left
@@ -461,7 +460,6 @@ func _pose(delta: float) -> void:
 			t.hip_r = 0.45
 			t.knee_l = -0.5
 			t.knee_r = -0.9
-	if arm_aim and emote == "":
 	# AVA-009: an emote overrides the joints it moves; walking off, crouching, aiming or going down stops it.
 	if emote != "":
 		_emote_t += delta
