@@ -66,6 +66,10 @@ tools/ci/check_log.sh social-smoke.log
 godot --headless --path . res://tests/integration/contract_smoke.tscn -- --backend http://127.0.0.1:80 2>&1 | tee contract-smoke.log
 grep -q "CONTRACT SMOKE PASS" contract-smoke.log
 tools/ci/check_log.sh contract-smoke.log
+# One case end to end (L-5, SYS-M6/M7): Case Files → clues secured → real evidence board → accusation → verdict.
+godot --headless --path . res://tests/integration/case_smoke.tscn -- --backend http://127.0.0.1:80 2>&1 | tee case-smoke.log
+grep -q "CASE SMOKE PASS" case-smoke.log
+tools/ci/check_log.sh case-smoke.log
 # A whole (short) online match through the real allocator and game server: both players must then see each
 # other in "recently played" — tickets → match report → Nakama → app (T-35, Agent B's B-3).
 TAG=$RANDOM

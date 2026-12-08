@@ -671,6 +671,11 @@ Write a priced plan input for the Lead in `docs/team/scaling-report.md` (from B-
 - The report now has `mode: "clue_hunt"`. Make sure LAST CALL-only reward code (Cash XP etc.) still handles it, and
   that SYS-M4 AC7 holds: no coins for clue counts.
 
+## Lead note (2026-12-02): module-level objects are frozen in Nakama
+The new stack test (L-5, PR #245) found `case_file_start` failing with "object is not extensible": `mysSafeMemo` in
+`mystery/store.ts` was created when the module loaded, and Nakama freezes those objects. The Lead fixed it (create
+on first use). **Rule from now on:** never create a mutable object or array at module level; start it as `null` and
+create it inside the function that first needs it. Please check `server/src/world/` for the same pattern.
 ## Round 11c · Small server asks from the Lead's app work (PRs #239, #240)
 - **`mystery_my_cases {}` → `{cases: [{case_id, group_id, mode, title, status, secured, of, at}]}`** from
   `social/<user>/mystery_cases` (newest first, max 50), so the app can list every case, not only the latest Clue Hunt.
