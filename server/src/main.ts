@@ -7,6 +7,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("healthcheck", rpcHealthcheck);
   initializer.registerRpc("dev_game_server", rpcDevGameServer);
   initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
+  initializer.registerRpc("team_chat_check", rpcTeamChatCheck);   // PHN-003: the game server checks free team chat
   initializer.registerRpc("find_match", rpcFindMatch);
   initializer.registerRpc("ns_find", rpcNsFind);              // FUT-001 Night Shift (night_shift.ts)
   initializer.registerRpc("ns_get", rpcNsGet);
@@ -920,7 +921,8 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
       return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
         case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true,
-        bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START) } : {});
+        bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START),
+        team_chat: (socConfig(nk).values || {}).team_chat === true } : {});   // PHN-003: free team chat, off by default
     }
   }
   throw Error("Busy, check in again.");
@@ -956,4 +958,20 @@ function matchTicketSig(ctx: nkruntime.Context, nk: nkruntime.Nakama, userId: st
     return "";
   }
   return nk.base64UrlEncode(nk.hmacSha256Hash("ticket|" + userId + "|" + matchToken, secret), false);
+}
+
+
+// ---------------------------------------------------------------- free team chat (PHN-003, D-111)
+// team_chat_check {text} → {allowed, text}   game servers only: the D-111 rule (teamChatAllowed in social/chat.ts).
+// Contact details and masked words come back hidden; threats, sexual harassment, underage hints and money requests
+// are not allowed. Only the verdict is logged, never the text.
+function rpcTeamChatCheck(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  if (ctx.userId) {
+    throw socError("Servers only.", 7);
+  }
+  const r = teamChatAllowed(String(parseJson(payload).text || "").substring(0, 400));
+  if (!r.allowed) {
+    logger.info("team chat refused: " + r.reasons.join(","));
+  }
+  return JSON.stringify({ allowed: r.allowed, text: r.text });
 }
