@@ -112,3 +112,39 @@ func test_block_only_dialog() -> void:
 	assert_true(api.calls.has(["block", A]))
 	assert_false(api.calls.any(func(c: Array) -> bool: return c[0] == "report"))
 	s.free()
+
+
+class DndApi:
+	extends FakeApi
+	var off: Array = []
+
+	func dnd_get() -> Dictionary:
+		return {"ok": true, "data": {"dnd": false, "calls_off": off.duplicate(), "active": false}}
+
+	func dnd_set(fields: Dictionary) -> Dictionary:
+		calls.append(["dnd_set", fields])
+		if fields.has("calls_off_add"):
+			off.append(fields.calls_off_add)
+		if fields.has("calls_off_remove"):
+			off.erase(fields.calls_off_remove)
+		return {"ok": true, "data": {"dnd": false, "calls_off": off.duplicate(), "active": false}}
+
+
+func _button_texts(s: Control) -> Array:
+	return s.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+
+
+func test_calls_off_per_contact() -> void:   # PHN-008 AC1
+	var api := DndApi.new()
+	var s := await _screen(api)
+	assert_true(_button_texts(s).has("Calls off"), "each connection has a Calls off switch")
+	await s.set_calls_off(A, true)
+	assert_true(api.calls.has(["dnd_set", {"calls_off_add": A}]), "saved on the server")
+	assert_eq(s.calls_off, [A])
+	assert_true(s._message.text.contains("won't be told"))
+	await get_tree().process_frame
+	assert_true(_button_texts(s).has("Allow calls"), "the switch shows it is off")
+	await s.set_calls_off(A, false)
+	assert_true(api.calls.has(["dnd_set", {"calls_off_remove": A}]))
+	assert_eq(s.calls_off, [])
+	s.free()
