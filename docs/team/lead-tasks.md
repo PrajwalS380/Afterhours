@@ -1,5 +1,7 @@
 # Lead (Agent A) — task queue
 
+**Owner, 2026-12-08: core features first; realism (looks) comes last (Docks realism PR #272 parked as a draft).**
+
 The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks.md`. Both agents work continuously.
 
 ## Round L1 (2026-12-02) · hand-offs from Agent B + Stage A client, in order

@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 96 · 🟡 83 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 110 · 🟡 69 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -38,7 +38,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ACC-004 | 18+ gate | P0 | 2 | ✅ | #46 |
 | ACC-005 | Consent & terms | P0 | 2 | ✅ | #46 |
 | ACC-006 | Username | P0 | 2 | ✅ | #44 |
-| ACC-007 | Onboarding flow | P0 | 2 | 🟡 | Built: age → consent → username order (#46) and the 8-step tutorial with "Play vs bots" (#58). Missing: the intro step, tutorial replay from settings, and the first-online-match prompt. · New code merged 2026-12-08 (#268); acceptance check pending |
+| ACC-007 | Onboarding flow | P0 | 2 | ✅ | Order enforced, first match in minutes, Just Play default, tutorial replay from Settings (#46, #58, #268). |
 | ACC-008 | Account security | P1 | 3 | 🟡 | Built: Google account linking (#111). Missing: Play Integrity check and the session list with "sign out everywhere". · New code merged 2026-12-08 (#268); acceptance check pending |
 | ACC-009 | Delete account | P0 | 3 | 🟡 | Built: in-app deletion, server side (#39) and confirmation screen. Missing: the web deletion page for the store listing (AC3). · New code merged 2026-12-08 (#268); acceptance check pending |
 | ACC-010 | Data export | P2 | 5 | ✅ | #69, #75 |
@@ -49,19 +49,19 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | SAF-001 | Block | P0 | 2 | ✅ | #30, #45 |
-| SAF-002 | Mute | P0 | 2 | 🟡 | Built: server mute list (#30); muted senders don't count as unread. Missing: mute buttons in the app (scoreboard, chat, player card). · New code merged 2026-12-08 (#268); acceptance check pending |
+| SAF-002 | Mute | P0 | 2 | ✅ | Mute from the match, party/lobby, player card and after-match; persists; silent; unmute anytime (#30, #268). |
 | SAF-003 | Report | P0 | 2 | ✅ | #30, #45, #57 |
 | SAF-004 | Chat filter | P0 | 2 | ✅ | #29 |
 | SAF-005 | Contact-detail shield | P0 | 3 | ✅ | #29 |
 | SAF-006 | Scam warning | P0 | 3 | ✅ | #29, #49 |
-| SAF-007 | Rate limits | P0 | 2 | 🟡 | Built: request limits (#36), chat spam limit (#26). Missing: broadcast detection (B-38). |
+| SAF-007 | Rate limits | P0 | 2 | 🟡 | Built: request caps (trust-scaled), chat per-minute/day caps, a 20/hour call cap, broadcast detection (B-38). Missing: a first-message cap (new conversations per day) and trust-scaled call caps (AC2, AC3) — Agent B. |
 | SAF-008 | Selfie liveness & age estimation | P0 | 3 | ⬜ | Waiting for the owner's choice of provider (may cost money). |
 | SAF-009 | Admin & moderation console | P0 | 3 | ✅ | #63, #89, #121 |
 | SAF-010 | Feature bans | P1 | 3 | ✅ | #63 |
 | SAF-011 | Appeals | P1 | 4 | ✅ | #63, #75 |
 | SAF-012 | Grievance officer & timelines | P0 | 5 | 🟡 | Built: grievance tracking (#97). Missing: appointing the officer and confirming timelines (owner/legal). |
 | SAF-013 | Underage report fast path | P0 | 3 | ✅ | #89 |
-| SAF-014 | Community guidelines | P0 | 2 | 🟡 | Built: guidelines in `game/data/legal_texts.gd`, shown and accepted at consent (#46). Missing: a link in settings and showing them again before Open to Dating. · New code merged 2026-12-08 (#268); acceptance check pending |
+| SAF-014 | Community guidelines | P0 | 2 | ✅ | Rules at onboarding and before Open to dating, translated, versioned, Settings link (#46, #268). |
 | SAF-015 | Safety center | P1 | 3 | 🟡 | Stage 3 · New code merged 2026-12-08 (#268); acceptance check pending |
 | SAF-016 | Cheat detection | P1 | 4 | 🟡 | Built: server authority (T-26), vouch/Chemistry abuse checks (#115). Missing: cheat flags. · New code merged 2026-12-08 (#268); acceptance check pending |
 
@@ -100,8 +100,8 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| HUB-001 | Main lobby | P0 | 2 | 🟡 | Built: night rooftop lobby with my avatar, PLAY + mode, People/Look/Profile/Alerts, Store and Party buttons (#53, #74, #77). Missing: party members' avatars on the rooftop and the phone entry (PHN-001). · New code merged 2026-12-08 (#268); acceptance check pending |
-| HUB-002 | Mode select | P0 | 2 | 🟡 | Built: mode picker, remembered choice (#53). Missing: player counts and wait times (need server data). · New code merged 2026-12-08 (#268); acceptance check pending |
+| HUB-001 | Main lobby | P0 | 2 | 🟡 | Built: lobby with avatar, Play, mode select, phone, store, profile, battery saver, all screen sizes. Missing: AC2 load time measured on a mid-range phone (D-20). |
+| HUB-002 | Mode select | P0 | 2 | 🟡 | Built: all modes, counts and typical waits from mm_stats, last choice remembered. Missing: AC4 modes from remote config (the list is in code). |
 | HUB-003 | Social hub district | P1 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
 | HUB-004 | Personal space | P0 | 4 | 🟡 | Stage 4. Applies to the hub, the hideout when friends visit (DR-010) and date spots. · New code merged 2026-12-08 (#268); acceptance check pending |
 | HUB-005 | Notifications center | P1 | 2 | 🟡 | Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Missing: push notifications (needs B-37). |
@@ -112,10 +112,10 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| MM-001 | Solo queue with stranger pairing | P0 | 2 | 🟡 | Built: `formDuos()` pairs solos by MMR band widening with wait, never pairing blocked players; pairs seated together (#59, #73). Missing: level band, ping/region, language and discovery-mode preferences. · New code merged 2026-12-08 (#268); acceptance check pending |
-| MM-002 | Fair matches | P0 | 2 | 🟡 | Built: hidden MMR (#56) and widening bands 0/30/60/90 s (#73). Missing: the newcomer pool for the first ~10 matches. · New code merged 2026-12-08 (#268); acceptance check pending |
+| MM-001 | Solo queue with stranger pairing | P0 | 2 | 🟡 | Built: soft pairing by MMR, level, language, discovery mode and newcomer; blocked never paired; widening bands; pairs seated together. Missing: ping as a factor (one server region until Stage 4). |
+| MM-002 | Fair matches | P0 | 2 | ✅ | Widening bands, newcomer pool (<10 matches), party MMR weighted to the stronger player, bots fill within ~40 s (#56, #73, #268). |
 | MM-003 | Bot backfill | P0 | 1 | ✅ | #12, #73 |
-| MM-004 | Party up | P0 | 2 | 🟡 | Built: party invites from connections and recent teammates, ready check, leader queues (#59, #77). Missing: invites from the Afterparty and crew screens. · New code merged 2026-12-08 (#268); acceptance check pending |
+| MM-004 | Party up | P0 | 2 | ✅ | Invites from connections, recent teammates, Afterparty and crew; ready check; leader queues; blocked can't be invited (#59, #77, #268). |
 | MM-005 | Play again | P0 | 2 | ✅ | #59, #77 |
 | MM-006 | Ping-based region | P1 | 4 | ⬜ | One server region until Stage 4. |
 | MM-007 | Private rooms | P1 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
@@ -128,7 +128,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| CBT-001 | Character movement | P0 | 1 | 🟡 | Built: walk, sprint, crouch, prone, jump, slide, vault/mantle (#8, #19). Missing: ladders and real animations. · New code merged 2026-12-08 (#268); acceptance check pending |
+| CBT-001 | Character movement | P0 | 1 | ✅ | All moves incl. ladders; stride-locked walk cycle (no foot sliding); deterministic apply_command (#8, #19, #268). Real animations come with realism later. |
 | CBT-002 | Client prediction & reconciliation | P0 | 1 | ✅ | #15, #16 |
 | CBT-003 | Server-authoritative shooting | P0 | 1 | ✅ | #15 |
 | CBT-004 | Damage, armor & hit zones | P0 | 1 | ✅ | #9, #11 |
@@ -138,11 +138,11 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | CBT-008 | Attachments | P1 | 2 | ✅ | #106 |
 | CBT-009 | Gadgets & throwables | P1 | 2 | ✅ | #102, #104, #105 |
 | CBT-010 | Customizable HUD controls | P0 | 1 | ✅ | #20 |
-| CBT-011 | Gyroscope aiming | P0 | 1 | 🟡 | Built: gyro off/on/ADS-only, hip/ADS sensitivity, invert (#9). Missing: per-scope sensitivity (scopes exist since #106). · New code merged 2026-12-08 (#268); acceptance check pending |
-| CBT-012 | Sensitivity settings | P0 | 1 | 🟡 | Built: camera and ADS sliders in the SET panel, testable in the Training Range (#9). Missing: per-scope sliders. |
+| CBT-011 | Gyroscope aiming | P0 | 1 | ✅ | Off/always/ADS-only, per-scope gyro (red dot, 2×, 4×), invert X and Y, gyro + drag together (#9, #268). |
+| CBT-012 | Sensitivity settings | P0 | 1 | ✅ | Camera, ADS and per-scope sliders, saved, testable in the Training Range (#9, #268); reset-to-defaults in #270. |
 | CBT-013 | Healing & meds | P0 | 1 | ✅ | #11 |
-| CBT-014 | Inventory in match | P0 | 1 | 🟡 | Built: auto-pickup, slot/carry limits, PICK UP button (#11). Missing: swipe-to-drop and the inventory screen. · New code merged 2026-12-08 (#268); acceptance check pending |
-| CBT-015 | Kill feed & damage feedback | P0 | 1 | 🟡 | Built: hit markers, damage arcs, kill feed. Missing: death recap. · New code merged 2026-12-08 (#268); acceptance check pending |
+| CBT-014 | Inventory in match | P0 | 1 | ✅ | Auto-pickup, limits, one-tap BAG inventory with swipe-to-drop, sent as an InputCommand so the server agrees (#11, #268). |
+| CBT-015 | Kill feed & damage feedback | P0 | 1 | ✅ | Damage arcs, kill feed, death recap with name, weapon and distance, online too (#268). |
 | CBT-016 | Spectate after death | P1 | 2 | ✅ | #107 |
 | CBT-017 | Blood settings | P2 | 2 | 🟡 | Not needed yet: the game has no blood. Build the setting together with the first blood effect. · New code merged 2026-12-08 (#268); acceptance check pending |
 
@@ -154,14 +154,14 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | LC-002 | Harbour District art pass | P0 | 2 | 🟡 | Built: Docks hero block (#193, R3). Missing: the other Harbour sectors (SYS-W4). · New code merged 2026-12-08 (#268); acceptance check pending |
 | LC-003 | Match setup | P0 | 1 | ✅ | #12 |
 | LC-004 | Loot & Cash spawns | P0 | 1 | ✅ | #12 |
-| LC-005 | Two-Key Vaults | P0 | 1 | 🟡 | Built: 3 two-terminal vaults, 6 s hold, 30 s map alarm, Cash + top loot (#13). Missing: bots using vaults (AC4). · New code merged 2026-12-08 (#268); acceptance check pending |
+| LC-005 | Two-Key Vaults | P0 | 1 | ✅ | Vaults, alarm, config rewards, and bots that hold terminals with their partner (#13, #268). |
 | LC-006 | Power cuts (zone) | P0 | 1 | ✅ | #12 |
 | LC-007 | Bounty ping | P1 | 1 | ✅ | #13 |
 | LC-008 | Extraction windows | P0 | 1 | ✅ | #12 |
 | LC-009 | Payphone Rescue | P1 | 1 | ✅ | #13 |
 | LC-010 | End of match & results | P0 | 1 | ✅ | #12, #61 |
 | LC-011 | Chemistry event logging | P0 | 2 | ✅ | match report + Chemistry #38, #42 |
-| LC-012 | Bot behaviour | P0 | 1 | 🟡 | Built: loot, fight, retreat, search, revive, follow, vault obstacles, extract; aim wobble never 0 (#10, #23). Missing: difficulty from MMR (today a random 0.3–0.5 dial, partner bots 0.55). · New code merged 2026-12-08 (#268); acceptance check pending |
+| LC-012 | Bot behaviour | P0 | 1 | ✅ | All bot behaviours; difficulty from the lobby's hidden MMR online; aim wobble never 0; InputCommands only (#10, #23, #268). |
 | LC-013 | Quick chat & pings | P0 | 1 | ✅ | #13, #26 |
 | LC-014 | Spawn & loot tuning data | P1 | 1 | 🟡 | Built: all tuning in `last_call_config.gd` and `.tres` data, checked by the sim (T-23). Missing: loading new values for the next match without a new build (needs remote config, LIVE-004). · New code merged 2026-12-08 (#268); acceptance check pending |
 
@@ -169,11 +169,11 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| SP-001 | Interactive tutorial | P0 | 2 | 🟡 | Built: 8 guided steps (move, look, sprint, crouch, prone, vault, shoot, reload) then "Play vs bots" (#58). Missing: healing, reviving with an AI partner and extracting (AC3), and replay from settings. · New code merged 2026-12-08 (#268); acceptance check pending |
+| SP-001 | Interactive tutorial | P0 | 2 | ✅ | Under 6 min, skippable, teaches healing, reviving an AI partner and extracting, replay from Settings (#58, #268). |
 | SP-002 | Training Range | P0 | 1 | ✅ | #8 |
 | SP-003 | LAST CALL vs Bots | P1 | 2 | 🟡 | Built: LAST CALL vs bots with an AI partner and AI duos (#10, #12). Missing: the daily XP cap and coin limit (AC3/AC4, needs SP-005). |
 | SP-004 | Solo Contracts | P1 | 4 | ➡️ | DR-051 contracts + SYS-M7 Case Files |
-| SP-005 | Offline reward caps | P0 | 2 | 🟡 | Not started. Needed before bot modes give rewards; also required by Case Files (SYS-M7 AC4). · New code merged 2026-12-08 (#268); acceptance check pending |
+| SP-005 | Offline reward caps | P0 | 2 | ✅ | Server daily XP and weekly coin caps for bot/offline play, shown on the Challenges screen (#268). |
 | SP-006 | Offline play | P2 | 4 | 🟡 | Built: Training, Bot Practice and LAST CALL vs bots run without network; lobby shows "Offline" (#8, #10, #12). Missing: a clear rule and test that no rewards are granted offline. · New code merged 2026-12-08 (#268); acceptance check pending |
 
 ## CON
