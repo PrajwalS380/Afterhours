@@ -191,6 +191,64 @@ module.exports = function (sandbox, registered, logger) {
     assert.strictEqual(stats().modes.last_call.searching, 0);
     assert.throws(() => registered.rpc.mm_stats({ env: ENV, node: "t" }, logger, nk, ""), /Sign in/);
   });
+  test("OPS-007 AC3: while a deploy drains, no new match is handed out; running ones are counted; it ends by itself", () => {
+    const drain = (on) => JSON.parse(registered.rpc.server_drain(server(), logger, nk, JSON.stringify({ on: on })));
+    assert.throws(() => registered.rpc.server_drain(player(U.b1), logger, nk, JSON.stringify({ on: true })), /Servers only/);
+    Object.keys(store).filter((k) => k.startsWith("game_servers/")).forEach((k) => { delete store[k].token; store[k].state = "idle"; });
+    store["matchmaking/" + SYSTEM + "/queue"] = { groups: [], assigned: {} };
+    registered.rpc.unblock_player(player(U.b1), logger, nk, JSON.stringify({ target: U.b2 }));
+    hb("gs-busy", "in_match", 4);
+    const on = drain(true);
+    assert.strictEqual(on.on, true);
+    assert.ok(on.busy >= 1, "the running match is counted, so the deploy waits for it");
+    find(U.b1);
+    assert.ok(!find(U.b2).host, "no new match while draining");
+    assert.strictEqual(drain(false).on, false);
+    find(U.b1);
+    assert.ok(find(U.b2).host || find(U.b1).host, "matches resume once the deploy is done");
+    registered.rpc.mm_cancel(player(U.b1), logger, nk, "");
+    registered.rpc.mm_cancel(player(U.b2), logger, nk, "");
+    drain(true);
+    store["allocator/" + SYSTEM + "/drain"] = { until: Date.now() - 1 };   // a deploy that crashed mid-drain
+    assert.ok(!sandbox.mmDraining(nk, Date.now()), "drain ends by itself");
+    drain(false);
+  });
+  test("PHN-003: game servers check free team chat (D-111); team chat is off until the owner switches it on", () => {
+    const check = (text) => JSON.parse(registered.rpc.team_chat_check(server(), logger, nk, JSON.stringify({ text: text })));
+    assert.throws(() => registered.rpc.team_chat_check(player(U.b1), logger, nk, JSON.stringify({ text: "hi" })), /Servers only/);
+    assert.deepStrictEqual(check("go left, I cover"), { allowed: true, text: "go left, I cover" });
+    const phone = check("text me on 9876543210");
+    assert.ok(phone.allowed && phone.text.indexOf("9876543210") < 0, "contact details are hidden");
+    assert.strictEqual(check("x".repeat(121)).allowed, false, "too long");
+    assert.strictEqual(check("").allowed, false);
+    Object.keys(store).filter((k) => k.startsWith("game_servers/")).forEach((k) => { store[k].token = "t"; });
+    const beat = () => JSON.parse(hb("gs-chat", "lobby", 0));
+    store["game_servers/" + SYSTEM + "/gs-chat"] = Object.assign(store["game_servers/" + SYSTEM + "/gs-chat"] || {}, { token: "t" });
+    hb("gs-chat", "lobby", 0);
+    const key = Object.keys(store).find((k) => k.startsWith("liveops/") && k.endsWith("/config"));
+    assert.ok(!beat().team_chat, "off by default");
+    store[key || ("liveops/" + SYSTEM + "/config")] = { version: 1, values: { team_chat: true }, flags: {} };
+    assert.strictEqual(beat().team_chat, true, "switched on in remote config");
+    store[key || ("liveops/" + SYSTEM + "/config")] = { version: 2, values: {}, flags: {} };
+  });
+  test("D-111: a game server files an in-match chat report with the partner's lines; tickets prove who both are", () => {
+    const tok = "chat-match-1";
+    const t = (who) => sandbox.matchTicket(server(), nk, who, tok);
+    const send = (p) => JSON.parse(registered.rpc.team_chat_report(server(), logger, nk, JSON.stringify(p)));
+    const p = { token: tok, reporter: t(U.a1), target: t(U.a2), category: "harassment", texts: ["first", "x".repeat(300)] };
+    assert.throws(() => registered.rpc.team_chat_report(player(U.a1), logger, nk, JSON.stringify(p)), /Servers only/);
+    assert.throws(() => send(Object.assign({}, p, { target: t(U.a2).replace(/.$/, "Z") })), /Not a player/, "forged ticket");
+    assert.throws(() => send(Object.assign({}, p, { token: "another" })), /Not a player/, "another match's tickets");
+    assert.throws(() => send(Object.assign({}, p, { target: p.reporter })), /Not a player/, "not yourself");
+    assert.throws(() => send(Object.assign({}, p, { category: "cheating" })), /report reason/);
+    assert.deepStrictEqual(send(p), { ok: true, duplicate: false });
+    const rep = Object.values(store).find((v) => v && v.reporter === U.a1 && v.target === U.a2 && v.evidence && v.evidence.from === "game_server");
+    assert.ok(rep, "stored as a normal report");
+    assert.strictEqual(rep.category, "harassment");
+    assert.strictEqual(rep.evidence.lines, 2);
+    assert.ok(rep.evidence.text.startsWith("first\n") && rep.evidence.text.length <= 6 + 120, "each line cut to 120");
+    assert.strictEqual(send(p).duplicate, true, "the same partner again counts once");
+  });
   test("HUB-002: the typical wait is the median of recent waits", () => {
     assert.strictEqual(sandbox.mmTypicalWait([], 20), 20);
     assert.strictEqual(sandbox.mmTypicalWait([5, 40, 9], 20), 9);

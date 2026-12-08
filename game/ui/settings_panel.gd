@@ -20,6 +20,7 @@ const SLIDERS := [
 	["gyro_2x", "Gyro: 2× scope", 0.1, 4.0],
 	["gyro_4x", "Gyro: 4× scope", 0.1, 4.0],
 ]
+var _sliders := {}                 ## setting key → HSlider (reset_aim moves them back)
 const GYRO_MODES := [["off", "Gyro off"], ["always", "Gyro always"], ["ads", "Gyro only when aiming"]]
 
 
@@ -50,7 +51,7 @@ func _ready() -> void:
 		var slider := HSlider.new()
 		slider.min_value = s[2]
 		slider.max_value = s[3]
-		slider.step = 0.05
+		slider.step = 0.01   # fine enough for every default (the 4× scope is 0.32)
 		slider.value = float(Settings.get_value("controls", s[0]))
 		slider.custom_minimum_size = Vector2(240, 56)
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -63,6 +64,15 @@ func _ready() -> void:
 		row.add_child(slider)
 		row.add_child(value_label)
 		box.add_child(row)
+		_sliders[key] = slider
+	# CBT-012 edge case: one tap puts every aim slider back to its default.
+	var reset := Button.new()
+	reset.name = "ResetAim"
+	reset.text = UiKit.t("Reset aim to defaults")
+	reset.custom_minimum_size = Vector2(0, 64)
+	reset.add_theme_font_size_override("font_size", 20)
+	reset.pressed.connect(reset_aim)
+	box.add_child(reset)
 
 	var modes := HBoxContainer.new()
 	modes.add_theme_constant_override("separation", 10)
@@ -129,6 +139,7 @@ func _ready() -> void:
 	classic.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "classic_menu", on))
 	box.add_child(classic)
 	_add_colour_modes(box)
+	_add_volumes(box)
 	var low := CheckButton.new()          # UX-008: nothing downloads by itself; data per match on the results screen
 	low.name = "LowData"
 	low.text = UiKit.t("Low-data mode (nothing downloads without asking)")
@@ -398,3 +409,37 @@ func _fill_colour_preview(preview: HFlowContainer) -> void:
 		sw.custom_minimum_size = Vector2(26, 26)
 		teams.add_child(sw)
 	preview.add_child(teams)
+
+
+## CBT-012 edge case: every aim slider back to its default (saved, sliders moved, numbers updated).
+func reset_aim() -> void:
+	for s in SLIDERS:
+		var key: String = s[0]
+		var v: float = Settings.DEFAULTS.controls[key]
+		Settings.set_value("controls", key, v)
+		if _sliders.has(key):
+			(_sliders[key] as HSlider).value = v
+
+
+## Sound: master and city ambience (UX-002 AC3), saved and applied at once.
+func _add_volumes(box: VBoxContainer) -> void:
+	box.add_child(_label("Sound", 26))
+	for v in [["master_volume", "Master volume"], ["ambience_volume", "City ambience"]]:
+		var row := HBoxContainer.new()
+		var name_label := _label(v[1], 22)
+		name_label.custom_minimum_size = Vector2(380, 0)
+		row.add_child(name_label)
+		var slider := HSlider.new()
+		slider.name = "Volume_" + v[0]
+		slider.min_value = 0.0
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.value = float(Settings.get_value("audio", v[0]))
+		slider.custom_minimum_size = Vector2(240, 56)
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var key: String = v[0]
+		slider.value_changed.connect(func(x: float) -> void:
+			Settings.set_value("audio", key, x)
+			Settings.apply_audio())
+		row.add_child(slider)
+		box.add_child(row)

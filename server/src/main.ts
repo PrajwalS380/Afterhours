@@ -7,6 +7,9 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("healthcheck", rpcHealthcheck);
   initializer.registerRpc("dev_game_server", rpcDevGameServer);
   initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
+  initializer.registerRpc("server_drain", rpcServerDrain);   // OPS-007 AC3: deploys wait for matches to end
+  initializer.registerRpc("team_chat_check", rpcTeamChatCheck);   // PHN-003: the game server checks free team chat
+  initializer.registerRpc("team_chat_report", rpcTeamChatReport);   // PHN-003: a player reports their duo partner in a match
   initializer.registerRpc("find_match", rpcFindMatch);
   initializer.registerRpc("ns_find", rpcNsFind);              // FUT-001 Night Shift (night_shift.ts)
   initializer.registerRpc("ns_get", rpcNsGet);
@@ -920,7 +923,8 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
       return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
         case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true,
-        bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START) } : {});
+        bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START),
+        team_chat: (socConfig(nk).values || {}).team_chat === true } : {});   // PHN-003: free team chat, off by default
     }
   }
   throw Error("Busy, check in again.");
@@ -956,4 +960,49 @@ function matchTicketSig(ctx: nkruntime.Context, nk: nkruntime.Nakama, userId: st
     return "";
   }
   return nk.base64UrlEncode(nk.hmacSha256Hash("ticket|" + userId + "|" + matchToken, secret), false);
+}
+
+
+// ---------------------------------------------------------------- free team chat (PHN-003, D-111)
+// team_chat_check {text} → {allowed, text}   game servers only: the D-111 rule (teamChatAllowed in social/chat.ts).
+// Contact details and masked words come back hidden; threats, sexual harassment, underage hints and money requests
+// are not allowed. Only the verdict is logged, never the text.
+function rpcTeamChatCheck(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  if (ctx.userId) {
+    throw socError("Servers only.", 7);
+  }
+  const r = teamChatAllowed(String(parseJson(payload).text || "").substring(0, 400));
+  if (!r.allowed) {
+    logger.info("team chat refused: " + r.reasons.join(","));
+  }
+  return JSON.stringify({ allowed: r.allowed, text: r.text });
+}
+
+
+// team_chat_report {token, reporter, target, category, texts} → {ok}   game servers only (D-111's report button).
+// A player reported their duo partner from inside the match. Both are named by their signed tickets for this match
+// (matchTicketUser), so a game server can't file reports for people who weren't there, and the phone never learns
+// anyone's account id. `texts` = the partner's last free-text lines as the game server forwarded them: kept as
+// server-only evidence. Same limits as the report screen (one per target per gap, a daily cap).
+const TEAM_REPORT_CATEGORIES = ["harassment", "sexual_content", "hate", "scam", "underage", "other"];
+
+function rpcTeamChatReport(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  if (ctx.userId) {
+    throw socError("Servers only.", 7);
+  }
+  const p = parseJson(payload || "{}");
+  const token = String(p.token || "").substring(0, 200);
+  const reporter = matchTicketUser(ctx, nk, String(p.reporter || "").substring(0, 200), token);
+  const target = matchTicketUser(ctx, nk, String(p.target || "").substring(0, 200), token);
+  const category = String(p.category || "");
+  if (reporter === "" || target === "" || reporter === target) {
+    throw socError("Not a player in this match.", 3);
+  }
+  if (TEAM_REPORT_CATEGORIES.indexOf(category) < 0) {
+    throw socError("Pick a report reason.", 3);
+  }
+  const texts: string[] = (socIsArray(p.texts) ? p.texts : []).slice(-5).map(function (t: any) { return String(t || "").substring(0, 120); });
+  const r = socFileReport(nk, logger, reporter, target, category, "chat-" + token.substring(0, 8), "in-match chat",
+    { text: texts.join("\n").substring(0, 700), lines: texts.length, at: Date.now(), from: "game_server" });
+  return JSON.stringify({ ok: true, duplicate: r.duplicate === true });
 }

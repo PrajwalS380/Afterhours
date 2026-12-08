@@ -15,8 +15,12 @@ var _best_stage := 0
 var _seen_awake := false
 var _results := {}
 
+var _t_start := 0                       ## when this phone started
+var _t_join := 0                        ## when its join arrived (a slow runner may spend a while loading first)
+
 
 func _ready() -> void:
+	_t_start = Time.get_ticks_msec()
 	var args := Cmdline.current()
 	_seconds = float(args.get("seconds", 90))
 	_name = str(args.get("name", "Bot"))
@@ -36,6 +40,7 @@ func _ready() -> void:
 
 
 func _on_joined() -> void:
+	_t_join = Time.get_ticks_msec()
 	_brain = BotBrain.new()
 	_brain.difficulty = 0.6
 	add_child(_brain)
@@ -57,7 +62,10 @@ func _physics_process(_dt: float) -> void:
 
 
 func _finish() -> void:
-	var expected := (_seconds - 12.0) * 30.0 * 0.6
+	# Snapshots can only arrive after my join: 60 % of 30 a second, less a few seconds' slack (as in siege_net_sim).
+	var in_match := (Time.get_ticks_msec() - _t_join) / 1000.0 if _t_join > 0 else 0.0
+	var expected := maxf(in_match - 4.0, 5.0) * 30.0 * 0.6
+	print("JOB NET CLIENT %s: joined after %.1f s, %.1f s in the match" % [_name, (_t_join - _t_start) / 1000.0 if _t_join > 0 else -1.0, in_match])
 	var parked := 0
 	for i in _client.bodies.size():
 		if _client.bodies[i].extracted:

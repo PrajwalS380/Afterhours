@@ -10,6 +10,8 @@ signal afterparty_requested
 
 ## Online matches: show "People from this match" (connect, vouch, report — Step 2.7).
 var show_people := false
+## SP-006: a match played on the phone (vs bots, offline): the XP below is only a score; nothing is given or saved.
+var practice := false
 var _progress: Label
 
 
@@ -73,8 +75,11 @@ func show_results(results: Dictionary, you: String) -> void:
 		box.add_child(_label("You: %d eliminations · %d knocks · %d revives · %d damage · $%d carried out" % [
 			mine.kills, mine.downs, mine.revives, mine.damage, mine.cash], 22, Color.WHITE))
 		var xp: Dictionary = mine.xp
-		box.add_child(_label("XP  %d   (extraction %d · Cash %d · eliminations %d · revives %d · damage %d)" % [
-			xp.total, xp.extracted, xp.cash, xp.eliminations, xp.revives, xp.damage], 20, Color("7dff9a")))
+		var head := (UiKit.t("Practice score") if practice else "XP") + "  %d" % int(xp.total)
+		box.add_child(_label(head + "   (extraction %d · Cash %d · eliminations %d · revives %d · damage %d)" % [
+			xp.extracted, xp.cash, xp.eliminations, xp.revives, xp.damage], 20, UiKit.MUTED if practice else Color("7dff9a")))
+	if practice:
+		box.add_child(_label(UiKit.t("Practice match: no XP, coins or rank are given, and nothing is saved."), 20, Color("fff1c9")))
 
 	if DataMeter.in_match:   # UX-008 AC3: mobile data this online match used
 		var used := DataMeter.end_match()

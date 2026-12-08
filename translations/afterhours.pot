@@ -95,6 +95,10 @@ msgstr ""
 msgid "%d crew offers waiting"
 msgstr ""
 
+#: game/ui/social/events_screen.gd
+msgid "%d days"
+msgstr ""
+
 #: game/ui/social/siege_planning_screen.gd
 msgid "%d defenders · crews of %s · everyone else is a bot"
 msgstr ""
@@ -113,6 +117,10 @@ msgstr ""
 
 #: game/scenes/hub/hub.gd
 msgid "%d here"
+msgstr ""
+
+#: game/ui/social/events_screen.gd
+msgid "%d hours"
 msgstr ""
 
 #: game/crew/planning_table.gd game/ui/social/siege_planning_screen.gd
@@ -356,6 +364,10 @@ msgid "%s · ends %s"
 msgstr ""
 
 #: game/ui/social/events_screen.gd
+msgid "%s · ends in %s"
+msgstr ""
+
+#: game/ui/social/events_screen.gd
 msgid "%s · last day"
 msgstr ""
 
@@ -385,6 +397,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "%s · secured by %s"
+msgstr ""
+
+#: game/ui/social/events_screen.gd
+msgid "%s · starts in %s"
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -447,8 +463,16 @@ msgstr ""
 msgid "1 crew offer waiting"
 msgstr ""
 
+#: game/ui/social/events_screen.gd
+msgid "1 day"
+msgstr ""
+
 #: game/scenes/hub/hub.gd
 msgid "1 here"
+msgstr ""
+
+#: game/ui/social/events_screen.gd
+msgid "1 hour"
 msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
@@ -1299,6 +1323,10 @@ msgstr ""
 msgid "Calls"
 msgstr ""
 
+#: game/ui/social/connections_screen.gd
+msgid "Calls from them are off. They won't be told."
+msgstr ""
+
 #: game/modes/heist/heist_scout_scene.gd
 msgid "Camera cycle logged."
 msgstr ""
@@ -1331,7 +1359,7 @@ msgstr ""
 msgid "Can't do that for this person right now."
 msgstr ""
 
-#: game/scenes/dates/rooftop_date.gd game/ui/social/account_screen.gd game/ui/social/evidence_board_screen.gd
+#: game/modes/last_call/last_call.gd game/scenes/dates/rooftop_date.gd game/ui/social/account_screen.gd
 msgid "Cancel"
 msgstr ""
 
@@ -2623,6 +2651,10 @@ msgstr ""
 msgid "Hidden from approaches"
 msgstr ""
 
+#: game/ui/social/events_screen.gd
+msgid "Hide"
+msgstr ""
+
 #: game/scenes/hub/hub.gd
 msgid "Hide from approaches"
 msgstr ""
@@ -3491,6 +3523,10 @@ msgstr ""
 msgid "Message your crew"
 msgstr ""
 
+#: game/modes/last_call/last_call.gd
+msgid "Message your partner"
+msgstr ""
+
 #: game/ui/social/phone_shell.gd
 msgid "Messages with your connections"
 msgstr ""
@@ -3937,6 +3973,10 @@ msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
 msgid "Not saved."
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "Not sent: keep it friendly, no contact details or money talk."
 msgstr ""
 
 #: game/modes/contracts/contract_run.gd
@@ -4599,6 +4639,10 @@ msgstr ""
 msgid "Practice defending it"
 msgstr ""
 
+#: game/ui/results_screen.gd
+msgid "Practice match: no XP, coins or rank are given, and nothing is saved."
+msgstr ""
+
 #: game/ui/social/fight_club_screen.gd
 msgid "Practice night (bots)"
 msgstr ""
@@ -4625,6 +4669,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "Practice scene: nothing goes to a case file."
+msgstr ""
+
+#: game/ui/results_screen.gd
+msgid "Practice score"
 msgstr ""
 
 #: game/ui/social/heist_targets_screen.gd
@@ -4943,8 +4991,12 @@ msgstr ""
 msgid "Report"
 msgstr ""
 
-#: game/ui/social/report_dialog.gd
+#: game/modes/last_call/last_call.gd game/ui/social/report_dialog.gd
 msgid "Report %s"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "Report sent. Thank you. Our team will look at it."
 msgstr ""
 
 #: game/hideout/hideout_life.gd game/ui/social/contracts_screen.gd
@@ -4953,6 +5005,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Reporter path: stories, sources, the front page."
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "Reset aim to defaults"
 msgstr ""
 
 #: game/data/legal_texts.gd
@@ -7445,6 +7501,10 @@ msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd
 msgid "You: #%d · %s · %d RP"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "You: %s"
 msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd game/ui/social/dates_screen.gd

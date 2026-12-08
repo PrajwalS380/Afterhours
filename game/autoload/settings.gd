@@ -10,12 +10,12 @@ const UI_SCALE_LABELS := ["Normal", "Large", "Extra large"]
 const DEFAULTS := {
 	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false},
 	"ui": {"scale": 1.0},   ## UX-005: 1.0 / 1.15 / 1.3 (never smaller, so touch targets stay ≥ 48 dp)
-	"audio": {"master_volume": 1.0, "sound_indicators": false},
+	"audio": {"master_volume": 1.0, "ambience_volume": 1.0, "sound_indicators": false},   ## UX-002 AC3: ambience has its own volume
 	"accessibility": {"reduced_motion": false, "classic_menu": false, "reduced_blood": false, "colour_mode": "normal"},   ## CBT-017: Normal is the default   ## L-10: no camera swings or shake, softer flashes · DR-010 AC2: flat menu instead of the hideout room   ## UX-003: arcs showing where sounds come from
 	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "pending_name": "", "language": "en", "last_case": "",
 		"life": "", "life_set_at": 0, "first_open": 0, "tips_seen": [], "tip_session": 0, "hideout_visited": [], "app_sessions": 0, "first_job_done": false, "police_academy": false,
 		"play_day": "", "play_today_s": 0, "night_report_seen": {}, "night_now_seen": {}, "night_brief_heard": {},
-		"tutorial_step": 0, "intro_seen": false, "bot_match_done": false, "online_played": false, "online_prompt_off": false},   ## ACC-007 · own look (AvatarRecipe code), also saved to the server profile when online
+		"tutorial_step": 0, "intro_seen": false, "bot_match_done": false, "online_played": false, "online_prompt_off": false, "news_hidden": []},   ## ACC-007 · own look (AvatarRecipe code), also saved to the server profile when online
 	"social": {"hub_hidden": false},
 	"network": {"low_data": false},   ## UX-008: low-data mode   ## HUB-003 AC3: hide from approaches in the Night Market
 	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}, "night_clock_min": false},   ## CBT-010, see HudLayouts
@@ -37,6 +37,7 @@ func _ready() -> void:
 	apply_language()
 	ColourMode.apply()
 	apply_ui_scale()
+	apply_audio()
 
 
 ## UX-005: bigger text and buttons everywhere. Unknown values fall back to Normal.
@@ -55,6 +56,29 @@ func apply_ui_scale() -> void:
 
 ## Language (UX-007, B-30): "en", "hi" or "hinglish". The app text uses Hindi for "hi" and English otherwise
 ## (untranslated text stays English); the server's messages follow the same choice (sync_language_to_server).
+## Master and ambience volume (0–1) onto the audio buses. The "Ambience" bus is made here if missing; city ambience
+## (UX-002) plays on it and it sends to "World", so it still gets the street reverb.
+func apply_audio() -> void:
+	AudioServer.set_bus_volume_db(0, _db(get_value("audio", "master_volume")))
+	AudioServer.set_bus_volume_db(ambience_bus(), _db(get_value("audio", "ambience_volume")))
+
+
+static func ambience_bus() -> int:
+	var idx := AudioServer.get_bus_index("Ambience")
+	if idx < 0:
+		var world := CombatAudio._world_bus()
+		AudioServer.add_bus()
+		idx = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, "Ambience")
+		AudioServer.set_bus_send(idx, AudioServer.get_bus_name(world))
+	return idx
+
+
+static func _db(v: Variant) -> float:
+	var f := clampf(float(v) if (typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT) else 1.0, 0.0, 1.0)
+	return -80.0 if f <= 0.001 else linear_to_db(f)
+
+
 func apply_language() -> void:
 	TranslationServer.set_locale("hi" if str(get_value("profile", "language")) == "hi" else "en")
 

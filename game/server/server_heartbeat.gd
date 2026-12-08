@@ -83,6 +83,8 @@ func _beat() -> void:
 	var reply: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8())
 	if typeof(reply) == TYPE_DICTIONARY and reply.has("bot_skill") and not host_match.started:
 		host_match.bot_skill = clean_bot_skill(reply.bot_skill)   # LC-012: changes as players join the lobby
+	if typeof(reply) == TYPE_DICTIONARY:
+		host_match.team_chat = reply.get("team_chat") == true   # PHN-003: the owner's switch, read every beat
 	if typeof(reply) == TYPE_DICTIONARY and reply.has("token") and str(reply.token) != token:
 		token = str(reply.token)
 		NetService.set_match_token(token)
@@ -256,6 +258,45 @@ func send_cheat_flags(payload: Dictionary) -> void:
 
 ## Sends the end-of-match report to Nakama (Agent B's match_roster RPC, T-35). Retries a few times: Nakama
 ## counts the same match_id only once, so repeating is safe.
+## PHN-003: one free team-chat message through Nakama's D-111 rule → {allowed, text}. Any failure → not allowed
+## (a message that can't be checked is never sent).
+func check_team_text(text: String) -> Dictionary:
+	var http := HTTPRequest.new()
+	http.timeout = 4.0
+	add_child(http)
+	var err := http.request("%s/v2/rpc/team_chat_check?http_key=%s&unwrap" % [url, http_key.uri_encode()],
+		PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, JSON.stringify({"text": text}))
+	if err != OK:
+		http.queue_free()
+		return {"allowed": false, "text": ""}
+	var result: Array = await http.request_completed
+	http.queue_free()
+	var reply: Variant = JSON.parse_string((result[3] as PackedByteArray).get_string_from_utf8()) if result[1] == 200 else null
+	if typeof(reply) != TYPE_DICTIONARY or reply.get("allowed") != true or typeof(reply.get("text")) != TYPE_STRING:
+		return {"allowed": false, "text": ""}
+	return {"allowed": true, "text": str(reply.text).left(ServerMatch.TEAM_TEXT_MAX)}
+
+
+## D-111: one in-match chat report (tickets + the partner's last lines). Fire and forget, a couple of retries.
+func report_team_chat(payload: Dictionary) -> void:
+	var body := JSON.stringify(payload)
+	for attempt in 3:
+		var http := HTTPRequest.new()
+		http.timeout = 6.0
+		add_child(http)
+		var err := http.request("%s/v2/rpc/team_chat_report?http_key=%s&unwrap" % [url, http_key.uri_encode()],
+			PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, body)
+		var code := 0
+		if err == OK:
+			var result: Array = await http.request_completed
+			code = int(result[1])
+		http.queue_free()
+		if code == 200 or (code >= 400 and code < 500):
+			return   # done, or refused for good (fake ticket, daily limit): retrying won't help
+		await get_tree().create_timer(2.0 * (attempt + 1)).timeout
+	print("SERVER chat report not delivered")
+
+
 func send_report(payload: Dictionary) -> void:
 	var body := JSON.stringify(payload)
 	for attempt in 4:

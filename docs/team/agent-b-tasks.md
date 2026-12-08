@@ -671,6 +671,11 @@ Write a priced plan input for the Lead in `docs/team/scaling-report.md` (from B-
 - The report now has `mode: "clue_hunt"`. Make sure LAST CALL-only reward code (Cash XP etc.) still handles it, and
   that SYS-M4 AC7 holds: no coins for clue counts.
 
+## Lead note (2026-12-02): module-level objects are frozen in Nakama
+The new stack test (L-5, PR #245) found `case_file_start` failing with "object is not extensible": `mysSafeMemo` in
+`mystery/store.ts` was created when the module loaded, and Nakama freezes those objects. The Lead fixed it (create
+on first use). **Rule from now on:** never create a mutable object or array at module level; start it as `null` and
+create it inside the function that first needs it. Please check `server/src/world/` for the same pattern.
 ## Round 11c · Small server asks from the Lead's app work (PRs #239, #240)
 - **`mystery_my_cases {}` → `{cases: [{case_id, group_id, mode, title, status, secured, of, at}]}`** from
   `social/<user>/mystery_cases` (newest first, max 50), so the app can list every case, not only the latest Clue Hunt.
@@ -688,6 +693,16 @@ Your chain (DR-074 → SYS-C10) was cherry-picked onto main together with the Le
    **Please review both files** and port anything from your version that is missing (info_create, leak_used, opt-out,
    your 2-pieces-of-evidence rule), with tests.
 3. **Never create a mutable object at module level** (Nakama freezes them; this crashed `case_file_start`).
+
+## Round 13 · Core first (owner, 2026-12-08: core features before realism and before more Stage C/D)
+Finish the core stories that are only partly built, server side. Start each branch from the newest `main`.
+1. **SAF-007 AC2/AC3:** a **first-message cap** (new conversations started per day, the receiver hasn't replied yet)
+   and **call caps that scale with Trust Level** like `socLimit` does for requests (Level 0 = half, Level 5 = more).
+   Friendly refusal text; tests; translations in `social/messages.ts`.
+2. **ECO-002 AC1/AC3:** the match-coin daily cap (`MATCH_COINS_PER_DAY`) from remote config (clamped), and
+   `coins_today {used, cap, resets_at}` in an RPC (or added to `reward_caps`) so the app can show what's left.
+3. Then review the Lead's DR-065/DR-066 versions (see the note above) before any new Stage C/D work.
+Stage C/D server work (SYS-C*, SYS-D*, DR-026+) is paused until the core list is done; the Lead will say when.
 
 ---
 *More tasks will be added here by the Lead.*
