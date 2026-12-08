@@ -3728,6 +3728,9 @@ msgstr "रिपोर्ट"
 msgid "Report %s"
 msgstr "%s को रिपोर्ट करें"
 
+msgid "Report sent. Thank you. Our team will look at it."
+msgstr ""
+
 msgid "Reporter"
 msgstr ""
 
