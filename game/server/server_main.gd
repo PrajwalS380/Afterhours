@@ -50,6 +50,7 @@ func _ready() -> void:
 	if heartbeat.active():
 		host.report_sink = heartbeat.send_report
 		host.team_text_check = heartbeat.check_team_text   # PHN-003
+		host.team_chat_report = heartbeat.report_team_chat   # D-111
 		host.hub_blocks_source = heartbeat.hub_blocks   # HUB-003
 		host.hub_report_sink = heartbeat.hub_report
 		host.cheat_sink = heartbeat.send_cheat_flags
