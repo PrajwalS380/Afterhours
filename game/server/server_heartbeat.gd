@@ -256,22 +256,13 @@ func send_cheat_flags(payload: Dictionary) -> void:
 
 ## Sends the end-of-match report to Nakama (Agent B's match_roster RPC, T-35). Retries a few times: Nakama
 ## counts the same match_id only once, so repeating is safe.
-## SAF-016: a player's cheat flags for moderators (cheat_flag RPC, D-167). Same retries as the match report.
-func send_cheat_flags(payload: Dictionary) -> void:
-	await _post("cheat_flag", payload, "cheat flags sent (%d)" % (payload.flags as Array).size())
-
-
 func send_report(payload: Dictionary) -> void:
-	await _post("match_roster", payload, "match report sent (%d players, %d events)" % [payload.players.size(), payload.events.size()])
-
-
-func _post(rpc: String, payload: Dictionary, what: String) -> void:
 	var body := JSON.stringify(payload)
 	for attempt in 4:
 		var http := HTTPRequest.new()
 		http.timeout = 8.0
 		add_child(http)
-		var err := http.request("%s/v2/rpc/%s?http_key=%s&unwrap" % [url, rpc, http_key.uri_encode()],
+		var err := http.request("%s/v2/rpc/match_roster?http_key=%s&unwrap" % [url, http_key.uri_encode()],
 			PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, body)
 		var code := 0
 		if err == OK:
@@ -279,7 +270,7 @@ func _post(rpc: String, payload: Dictionary, what: String) -> void:
 			code = int(result[1])
 		http.queue_free()
 		if code == 200:
-			print("SERVER " + what)
+			print("SERVER match report sent (%d players, %d events)" % [payload.players.size(), payload.events.size()])
 			return
-		print("SERVER %s attempt %d failed (HTTP %d)" % [rpc, attempt + 1, code])
+		print("SERVER match report attempt %d failed (HTTP %d)" % [attempt + 1, code])
 		await get_tree().create_timer(2.0 * (attempt + 1)).timeout
