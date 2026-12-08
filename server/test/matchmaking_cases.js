@@ -213,6 +213,24 @@ module.exports = function (sandbox, registered, logger) {
     assert.ok(!sandbox.mmDraining(nk, Date.now()), "drain ends by itself");
     drain(false);
   });
+  test("PHN-003: game servers check free team chat (D-111); team chat is off until the owner switches it on", () => {
+    const check = (text) => JSON.parse(registered.rpc.team_chat_check(server(), logger, nk, JSON.stringify({ text: text })));
+    assert.throws(() => registered.rpc.team_chat_check(player(U.b1), logger, nk, JSON.stringify({ text: "hi" })), /Servers only/);
+    assert.deepStrictEqual(check("go left, I cover"), { allowed: true, text: "go left, I cover" });
+    const phone = check("text me on 9876543210");
+    assert.ok(phone.allowed && phone.text.indexOf("9876543210") < 0, "contact details are hidden");
+    assert.strictEqual(check("x".repeat(121)).allowed, false, "too long");
+    assert.strictEqual(check("").allowed, false);
+    Object.keys(store).filter((k) => k.startsWith("game_servers/")).forEach((k) => { store[k].token = "t"; });
+    const beat = () => JSON.parse(hb("gs-chat", "lobby", 0));
+    store["game_servers/" + SYSTEM + "/gs-chat"] = Object.assign(store["game_servers/" + SYSTEM + "/gs-chat"] || {}, { token: "t" });
+    hb("gs-chat", "lobby", 0);
+    const key = Object.keys(store).find((k) => k.startsWith("liveops/") && k.endsWith("/config"));
+    assert.ok(!beat().team_chat, "off by default");
+    store[key || ("liveops/" + SYSTEM + "/config")] = { version: 1, values: { team_chat: true }, flags: {} };
+    assert.strictEqual(beat().team_chat, true, "switched on in remote config");
+    store[key || ("liveops/" + SYSTEM + "/config")] = { version: 2, values: {}, flags: {} };
+  });
   test("HUB-002: the typical wait is the median of recent waits", () => {
     assert.strictEqual(sandbox.mmTypicalWait([], 20), 20);
     assert.strictEqual(sandbox.mmTypicalWait([5, 40, 9], 20), 9);
