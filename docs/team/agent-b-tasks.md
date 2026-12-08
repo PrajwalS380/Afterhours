@@ -699,7 +699,9 @@ Finish the core stories that are only partly built, server side. Start each bran
 1. **SAF-007 AC2/AC3:** a **first-message cap** (new conversations started per day, the receiver hasn't replied yet)
    and **call caps that scale with Trust Level** like `socLimit` does for requests (Level 0 = half, Level 5 = more).
    Friendly refusal text; tests; translations in `social/messages.ts`.
-2. Then review the Lead's DR-065/DR-066 versions (see the note above) before any new Stage C/D work.
+2. **ECO-002 AC1/AC3:** the match-coin daily cap (`MATCH_COINS_PER_DAY`) from remote config (clamped), and
+   `coins_today {used, cap, resets_at}` in an RPC (or added to `reward_caps`) so the app can show what's left.
+3. Then review the Lead's DR-065/DR-066 versions (see the note above) before any new Stage C/D work.
 Stage C/D server work (SYS-C*, SYS-D*, DR-026+) is paused until the core list is done; the Lead will say when.
 
 ---
