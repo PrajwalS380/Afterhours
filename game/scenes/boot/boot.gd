@@ -34,12 +34,18 @@ func _ready() -> void:
 		# Same project, two roles (OPS-004): the server build skips all UI.
 		get_tree().change_scene_to_file.call_deferred("res://game/server/server_main.tscn")
 		return
+	print("AFTERHOURS boot: ", build_summary())
+	# First launch "3:17" (DR-001/003): the intro opens before anything else, once per app start (its short version
+	# on later launches). Only when the lobby is the running scene, so tests that build the lobby stay in it.
+	if get_tree().current_scene == self and not IntroScene.shown_this_run:
+		IntroScene.shown_this_run = true
+		get_tree().change_scene_to_file.call_deferred("res://game/scenes/intro/intro.tscn")
+		return
 	_build_ui()
 	EventBus.backend_status_changed.connect(_on_status_changed)
 	EventBus.net_status_changed.connect(_on_status_changed)
 	EventBus.net_latency_changed.connect(func(_ms: int) -> void: _refresh_status())
 	_refresh_status()
-	print("AFTERHOURS boot: ", build_summary())
 	_sign_in_and_load.call_deferred()
 
 
@@ -50,9 +56,13 @@ static func build_summary() -> String:
 ## Modes for the Play button (HUB-002): id, name, details. Player counts and wait times come from the server later.
 const MODES := [
 	["online", "LAST CALL · Online", "Duos with real players · 12 players · extract before 4:00 AM"],
+	["ranked", "LAST CALL · Ranked", "Level 10+ · real players only, no bots · rank points · leaving costs more"],   # MM-011
 	["bots", "LAST CALL · vs bots", "The full match against bots — no server needed"],
+	["night_shift", "Night Shift · Online", "Short rounds, a new partner each round · privately pick who you'd play with again"],   # FUT-001
 	["clue_hunt", "Clue Hunt · Online", "Duos race for one case's 5 clues · get out with them to decode"],
 	["clue_hunt_bots", "Clue Hunt · vs bots", "Race bot duos for the case's 5 clues and get out with them"],
+	["job", "The Glass Towers Job · Online", "Your party is the crew (up to 4) · crew bots fill empty seats"],
+	["job_bots", "The Glass Towers Job · vs bots", "Your crew of four: approach, breach, hold the vault, escape"],
 	["practice", "Bot Practice", "Short fights against bots to warm up"],
 	["training", "Training Range", "Try weapons, movement and controls"],
 ]
@@ -60,7 +70,10 @@ const MODES := [
 var _mode := "bots"
 var _play_button: Button
 var _mode_label: Label
-var backdrop: LobbyBackdrop
+var backdrop                         ## HideoutRoom (DR-010) or, with the classic menu on, LobbyBackdrop
+var hideout: HideoutRoom             ## null with the classic menu
+var _play_box: Control
+var _top: Control
 
 
 ## The lobby (HUB-001): a rooftop at night with your avatar, a big Play button with the chosen mode,
@@ -71,7 +84,13 @@ func _build_ui() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	backdrop = LobbyBackdrop.new()
+	if classic_menu():
+		backdrop = LobbyBackdrop.new()
+	else:
+		hideout = HideoutRoom.new()
+		hideout.object_tapped.connect(_on_hideout_object)
+		hideout.life_picked.connect(_on_life_picked)
+		backdrop = hideout
 	add_child(backdrop)
 
 	var brand := VBoxContainer.new()
@@ -101,6 +120,7 @@ func _build_ui() -> void:
 	play_box.alignment = BoxContainer.ALIGNMENT_END
 	play_box.add_theme_constant_override("separation", 8)
 	add_child(play_box)
+	_play_box = play_box
 	_play_button = Button.new()
 	_play_button.text = UiKit.t("PLAY")
 	_play_button.custom_minimum_size = Vector2(0, 104)
@@ -199,6 +219,23 @@ func _build_ui() -> void:
 	look_button.pressed.connect(_open_avatar_creator)
 	top.add_child(look_button)
 	top.add_child(_me_button)
+	_top = top
+	# DR-049: the city clock, top centre, once the player has a World.
+	night_clock = NightClockWidget.new()
+	night_clock.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	night_clock.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	night_clock.offset_top = 92 if not hideout else 18
+	add_child(night_clock)
+	night_clock.first_sync.connect(_on_night_first_sync)
+	night_clock.clock.dawn.connect(func(_n: int) -> void: show_night_report.call_deferred())
+	night_clock.clock.phase_changed.connect(func(id: String) -> void:
+		if id == "dusk":   # a new night starts while the menu is open
+			play_radio_briefing.call_deferred())
+	if hideout:   # the room is the menu: the flat buttons only come back with the classic menu (AC2)
+		play_box.visible = false
+		top.visible = false
+		more.visible = false
+		_show_tip.call_deferred()
 
 
 ## Android back on the start menu: a second press within 2 s closes the app (no accidental exits).
@@ -234,26 +271,25 @@ func _sign_in_and_load() -> void:
 	if not st.ok:
 		_set_me("Offline")
 		return
-	if int(st.data.get("blocked_until", 0)) > 0:
-		_show_adults_only()
+	# Enter the Night (DR-004): age at the door, papers at the table, and for a new player the mirror, the wall and
+	# the jacket, all as scenes. A returning player whose papers changed sees only the table with those papers.
+	var now_ms := int(Time.get_unix_time_from_system() * 1000.0)
+	var blocked := int(st.data.get("blocked_until", 0))
+	if blocked > 0 or OnboardingFlow.locked_until() > now_ms:
+		if blocked > 0:
+			OnboardingFlow.save_lock(blocked)
+		EnterNight.start(get_tree(), {"blocked_until": maxi(blocked, OnboardingFlow.locked_until())})
 		return
-	if not st.data.get("adult", false):
-		var gate := AgeGate.new()
-		gate.api = api
-		_show_page(gate)
-		gate.passed.connect(func() -> void:
-			_close_page()
-			_sign_in_and_load())
-		gate.blocked.connect(func(_until: int) -> void: _show_adults_only())
-		return
-	if not st.data.get("consent_ok", false):
-		var consent := ConsentScreen.new()
-		consent.api = api
-		consent.versions = st.data.get("versions", {})
-		_show_page(consent)
-		consent.accepted.connect(func() -> void:
-			_close_page()
-			_sign_in_and_load())
+	var adult := bool(st.data.get("adult", false))
+	if not adult or not st.data.get("consent_ok", false):
+		var need: Array = OnboardingFlow.PAPERS.duplicate()
+		if adult:
+			var cs: Dictionary = await api.consent_status()
+			if cs.ok:
+				need = cs.data.get("need", need)
+		# A player who never passed the door has no name or look yet: one walk through every scene.
+		EnterNight.start(get_tree(), {"adult": adult, "need": need, "versions": st.data.get("versions", {}),
+			"has_name": adult, "has_look": adult})
 		return
 	# Closed beta (B-26): after age and consent, a new tester enters an invite code while the playtest is closed.
 	if api.has_method("beta_status"):
@@ -281,13 +317,14 @@ func _sign_in_and_load() -> void:
 	if server_look.begins_with("v") and str(Settings.get_value("profile", "avatar")) == "":
 		Settings.set_value("profile", "avatar", server_look)
 		backdrop.show_avatar(server_look)
-	if not r.data.get("has_username", false):
-		_open_username_picker()
-	elif server_look == "" and str(Settings.get_value("profile", "avatar")) == "":
-		_set_me(str(r.data.username))
-		_open_avatar_creator(true)   # onboarding: quick avatar right after the name (ACC-007)
+	var has_look := server_look != "" or str(Settings.get_value("profile", "avatar")) != ""
+	if not r.data.get("has_username", false) or not has_look:
+		EnterNight.start(get_tree(), {"adult": true, "need": [], "has_name": r.data.get("has_username", false),
+			"has_look": has_look})       # the mirror and/or the wall, then the jacket (DR-004)
 	else:
 		_set_me(str(r.data.username))
+		if TutorialProgress.in_progress():   # the first night was cut short: carry on at the last checkpoint
+			get_tree().change_scene_to_file.call_deferred(TutorialProgress.next_scene())
 
 
 ## Under 18: the whole app stays closed (it's an 18+ product), with a clear, kind message.
@@ -310,15 +347,19 @@ func _set_me(name: String) -> void:
 	_alerts_button.disabled = _username == ""
 	_party_button.disabled = _username == ""
 	_store_button.disabled = _username == ""
-	if _username != "" and PartyScreen.open_on_menu:   # "Play again" just formed a party
+	if _username != "" and NightShiftScreen.open_on_menu:   # FUT-001: back between Night Shift rounds
+		open_night_shift()
+	elif _username != "" and PartyScreen.open_on_menu:   # "Play again" just formed a party
 		PartyScreen.open_on_menu = false
 		open_party()
 	if _username != "":
 		_start_alerts()
+		refresh_party()
 		_load_level()
 		_load_coins()
 		_load_challenges()
 		_load_event()
+		start_night_clock()
 
 
 ## Coin counter on the Store button (ECO-001).
@@ -424,6 +465,130 @@ func _start_alerts() -> void:
 	refresh_alerts()
 
 
+## DR-049: the night clock shows only when signed in with a World chosen; it hides itself until the server answers.
+var night_clock: NightClockWidget
+
+
+func start_night_clock() -> void:
+	if night_clock == null:
+		return
+	var w = Settings.get_value("profile", "world_id")
+	night_clock.api = api
+	night_clock.world_id = str(w) if w != null and _username != "" else ""
+	if night_clock.world_id == "":
+		night_clock.visible = false
+		return
+	night_clock.refresh()
+
+
+## AC8 / AC7 on arrival: the "happening now" card after 8:30 PM, and the last finished night's report if not seen yet.
+func _on_night_first_sync() -> void:
+	var c := night_clock.clock
+	await show_night_report()
+	if await play_radio_briefing():
+		return
+	if not NightNowCard.should_show(c, Time.get_ticks_msec(), night_clock.world_id) or is_instance_valid(_page):
+		return
+	NightNowCard.mark_seen(c, night_clock.world_id)
+	var plan := ""
+	if api.has_method("crew_plan_get"):
+		var r: Dictionary = await api.crew_plan_get()
+		var p = r.data.get("plan") if r.ok and r.data is Dictionary else null
+		if p is Dictionary:
+			plan = str(p.get("target", ""))
+	if not is_instance_valid(night_clock) or is_instance_valid(_page):
+		return
+	var card := NightNowCard.new()
+	card.clock = c
+	card.plan_text = plan
+	card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.offset_top = night_clock.offset_top + 130
+	add_child(card)
+
+
+## AC5: the 8 PM radio briefing, in the first half hour of the night, once per night per World. True when it played.
+func play_radio_briefing() -> bool:
+	if night_clock == null or night_clock.world_id == "" or not api.has_method("night_briefing"):
+		return false
+	var c := night_clock.clock
+	var world := night_clock.world_id
+	var heard = Settings.get_value("profile", "night_brief_heard")
+	var d: Dictionary = (heard as Dictionary).duplicate() if heard is Dictionary else {}
+	if not c.synced() or c.city_minutes(Time.get_ticks_msec()) >= 30.0 or int(d.get(world, -1)) == int(c.state.get("night", -1)) \
+			or is_instance_valid(_page) or get_node_or_null("RadioBriefing") != null:
+		return false
+	d[world] = int(c.state.get("night", -1))
+	Settings.set_value("profile", "night_brief_heard", d)
+	var r: Dictionary = await api.night_briefing(world)
+	if not r.ok or not r.data is Dictionary or not is_instance_valid(self):
+		return false
+	var plan := ""
+	if api.has_method("crew_plan_get"):
+		var pr: Dictionary = await api.crew_plan_get()
+		var p = pr.data.get("plan") if pr.ok and pr.data is Dictionary else null
+		if p is Dictionary:
+			plan = str(p.get("target", ""))
+	var radio := RadioBriefing.new()
+	radio.brief = r.data
+	radio.plan_text = plan
+	radio.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	radio.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	radio.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	radio.offset_bottom = -30
+	add_child(radio)
+	return true
+
+
+## AC7: the report of the night that just ended (at dawn, or at the next login). Nights with nothing of yours in them
+## are only marked seen.
+func show_night_report() -> void:
+	if night_clock == null or night_clock.world_id == "" or not api.has_method("night_report") or not night_clock.clock.synced():
+		return
+	var world := night_clock.world_id
+	var last := int(night_clock.clock.state.get("night", 0)) - 1
+	var seen = Settings.get_value("profile", "night_report_seen")
+	var d: Dictionary = (seen as Dictionary).duplicate() if seen is Dictionary else {}
+	if last < 0 or int(d.get(world, -1)) >= last:
+		return
+	var r: Dictionary = await api.night_report(world, last)
+	if not r.ok or not r.data is Dictionary:
+		return
+	d[world] = last
+	Settings.set_value("profile", "night_report_seen", d)
+	if not NightReportCard.has_content(r.data) or not is_instance_valid(self):
+		return
+	var card := NightReportCard.new()
+	card.report = r.data
+	add_child(card)
+
+
+## HUB-001: party members stand next to you in the lobby. Checked on sign-in, after closing a page and every 20 s
+## (60 s in low-data mode) while the menu is open.
+var _party_timer: Timer
+
+
+func refresh_party() -> void:
+	if _party_timer == null:
+		_party_timer = Timer.new()
+		_party_timer.name = "PartyTimer"
+		add_child(_party_timer)
+		_party_timer.timeout.connect(refresh_party)
+	_party_timer.start(60.0 if DataMeter.low_data() else 20.0)
+	if backdrop == null or not backdrop.has_method("show_party"):
+		return
+	if _username == "":
+		backdrop.show_party([], "")
+		return
+	if not api.has_method("party_get"):   # test doubles without parties
+		return
+	var r: Dictionary = await api.party_get()
+	if not is_instance_valid(backdrop):
+		return
+	var party = r.data.get("party") if r.ok and typeof(r.data) == TYPE_DICTIONARY else null
+	backdrop.show_party(party.get("members", []) if typeof(party) == TYPE_DICTIONARY else [], _username)
+
+
 func refresh_alerts() -> void:
 	if _username == "":
 		return
@@ -442,6 +607,15 @@ func _open_alerts() -> void:
 		_close_page()
 		refresh_alerts())
 	screen.open_requested.connect(func(kind: String, it: Dictionary) -> void:
+		if kind == "night_shift_mutual":   # FUT-001: their card, where the normal Connect rules apply
+			var card := PlayerCard.new()
+			card.api = api
+			card.user_id = str(it.get("from", {}).get("user_id", ""))
+			_show_page(card)
+			card.closed.connect(func() -> void:
+				_close_page()
+				refresh_alerts())
+			return
 		var people := ConnectionsScreen.new()
 		people.api = api
 		people.tab = ConnectionsScreen.Tab.REQUESTS if kind == "connection_request" else ConnectionsScreen.Tab.CHATS
@@ -493,15 +667,37 @@ func _open_profile() -> void:
 		_set_me("Offline"))
 
 
+## Night Shift (FUT-001): the screen polls for the session; each round it hands us the match to join.
+func open_night_shift() -> NightShiftScreen:
+	var screen := NightShiftScreen.new()
+	screen.api = api
+	_show_page(screen)
+	screen.closed.connect(_close_page)
+	screen.join.connect(func(m: Dictionary) -> void:
+		NetService.player_name = _username
+		var problem: String = await DevConnect.join(m)
+		if not problem.is_empty():
+			_error_label.text = problem
+			return
+		var LastCallScene := load("res://game/modes/last_call/last_call.gd")
+		LastCallScene.online_next = true
+		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
+	return screen
+
+
 ## Party + ready check (MM-004). When everyone is ready, every member's app starts matchmaking.
 func open_party() -> PartyScreen:
 	var screen := PartyScreen.new()
 	screen.api = api
 	_show_page(screen)
 	screen.closed.connect(_close_page)
+	screen.private_room.connect(func() -> void: open_private_room())
 	screen.start.connect(func() -> void:
 		_close_page()
-		await _on_online_pressed(true))
+		if _mode == "job":
+			open_job_approach(true, true)   # the leader's pick travels in the hello; the server uses the first crew member's
+		else:
+			await _on_online_pressed(true, _mode if _mode in ["clue_hunt", "ranked"] else "last_call"))
 	return screen
 
 
@@ -521,6 +717,7 @@ func _show_page(page: Control) -> void:
 func _close_page() -> void:
 	if _page and is_instance_valid(_page):
 		_page.queue_free()
+		refresh_party()   # the party may have changed on that page
 	_page = null
 
 
@@ -565,12 +762,41 @@ func play() -> void:
 	match _mode:
 		"online": _on_online_pressed()
 		"clue_hunt": _on_online_pressed(false, "clue_hunt")
+		"ranked": _on_online_pressed(false, "ranked")
+		"night_shift": open_night_shift()
 		"practice": get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn")
 		"training": get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
+		"job_bots": open_job_approach()
+		"job": open_job_approach(true)
 		"clue_hunt_bots":
 			load("res://game/modes/last_call/last_call.gd").mode_next = "clue_hunt"
 			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
 		_: get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
+
+
+## The heist (DR-016): pick the approach, then go (AC2). Quiet: fewer guards, the alarm is the threat. Loud: charges,
+## faster, the police come sooner.
+func open_job_approach(online := false, from_party := false) -> Control:
+	var p := UiKit.page("How do you go in?")
+	var body: VBoxContainer = p.body
+	body.add_child(UiKit.label("The Glass Towers bank vault. Four bags of cash, a drill, guards, and the police on their way.", 20, UiKit.TEXT))
+	for a in [["quiet", "Quiet night entry", "Fewer guards. Hack the door panel. The alarm is the threat."],
+			["loud", "Loud entry", "Blow the door with a charge. Faster, but the police come sooner."]]:
+		var id: String = a[0]
+		var b := UiKit.button("%s\n%s" % [UiKit.t(a[1]), UiKit.t(a[2])], 20, func() -> void:
+			_close_page()
+			if online:
+				NetService.match_approach = id
+				await _on_online_pressed(from_party, "job")
+				return
+			load("res://game/modes/job/job_scene.gd").approach_next = id
+			get_tree().change_scene_to_file.call_deferred("res://game/modes/job/job.tscn"))
+		b.name = "Approach_" + id
+		b.custom_minimum_size = Vector2(0, 100)
+		body.add_child(b)
+	(p.back as Button).pressed.connect(_close_page)
+	_show_page(p.root)
+	return p.root
 
 
 func set_mode(id: String) -> void:
@@ -585,7 +811,7 @@ func _show_mode() -> void:
 			_mode_label.text = m[1]
 			return
 	_mode = "bots"
-	_mode_label.text = MODES[1][1]
+	_mode_label.text = MODES[2][1]
 
 
 func open_mode_select() -> Control:
@@ -668,6 +894,42 @@ func _on_connect_pressed() -> void:
 	_connect_button.text = UiKit.t("Reconnect")
 
 
+## The Night Market hub (HUB-003): find an instance, connect, then walk in.
+func open_hub() -> void:
+	_close_page()
+	_error_label.text = UiKit.t("Finding the Night Market…")
+	NetService.player_name = _username if _username != "" else "Player-" + BackendService.get_device_id().right(4)
+	var r: Dictionary = await api.hub_find()
+	if not r.ok:
+		_error_label.text = str(r.error)
+		return
+	var problem: String = await DevConnect.join(r.data)
+	if not problem.is_empty():
+		_error_label.text = problem
+		return
+	get_tree().change_scene_to_file.call_deferred("res://game/scenes/hub/hub.tscn")
+
+
+## Private room (MM-007): when the owner starts, everyone's app joins the room's match.
+func open_private_room() -> PrivateRoomScreen:
+	var screen := PrivateRoomScreen.new()
+	screen.api = api
+	_show_page(screen)
+	screen.closed.connect(_close_page)
+	screen.start.connect(func(info: Dictionary) -> void:
+		_close_page()
+		_error_label.text = UiKit.t("Joining your room's match…")
+		NetService.player_name = _username if _username != "" else "Player-" + BackendService.get_device_id().right(4)
+		var problem: String = await DevConnect.join(info)
+		if not problem.is_empty():
+			_error_label.text = problem
+			return
+		var LastCallScene := load("res://game/modes/last_call/last_call.gd")
+		LastCallScene.online_next = true
+		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
+	return screen
+
+
 ## Online LAST CALL (Step 1.7): sign in, get the game server from Nakama, connect, then open the match.
 func _on_online_pressed(from_party := false, mode := "last_call") -> void:
 	_error_label.text = ""
@@ -681,6 +943,10 @@ func _on_online_pressed(from_party := false, mode := "last_call") -> void:
 		return
 	if from_party:
 		await api.party_ready(false)   # next match needs a fresh ready check
+	if mode == "job":
+		load("res://game/modes/job/job_scene.gd").online_next = true
+		get_tree().change_scene_to_file.call_deferred("res://game/modes/job/job.tscn")
+		return
 	var LastCallScene := load("res://game/modes/last_call/last_call.gd")
 	LastCallScene.online_next = true
 	get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
@@ -697,3 +963,372 @@ func _refresh_status() -> void:
 	]
 	if NetService.latency_ms >= 0:
 		_status_label.text += " · ping %d ms" % NetService.latency_ms
+
+
+# ---------------------------------------------------------------- the hideout (DR-010): the room is the menu
+
+static func classic_menu() -> bool:
+	return bool(Settings.get_value("accessibility", "classic_menu"))
+
+
+## Every object opens an existing screen; inside, the feature is on the first row (≤ 2 taps, AC1).
+func _on_hideout_object(id: String) -> void:
+	match id:
+		"phone": open_phone()
+		"wardrobe": _open_avatar_creator()
+		"window": open_window()
+		"stash": open_store()
+		"calendar": open_events()
+		"door": open_door()
+
+
+## The phone on the bed: messages, people, crew, the Memory Book, the evidence board, settings.
+func open_phone() -> Control:
+	var p := UiKit.page("Phone")
+	var body: VBoxContainer = p.body
+	var online := _username != ""
+	_add_role_call(body, online)
+	_add_crew_offers(body, online)
+	var rows := [
+		["Alerts", _open_alerts, true], ["People", _open_people, true], ["Party", open_party, true],
+		["Crew", func() -> void: _open_screen(CrewScreen.new()), true],
+		["Memory Book", open_memory_book, false],
+		["Notes", func() -> void: _open_screen(NotesApp.new()), false],   # DR-064: a notepad (and the Insider's drafts)
+		["Evidence board", func() -> void:
+			var e := EvidenceBoardScreen.new()
+			e.case_id = str(Settings.get_value("profile", "last_case"))
+			_open_screen(e), true],
+		["Match history", func() -> void: _open_screen(MatchHistoryScreen.new()), true],
+		["Contracts", func() -> void: _open_screen(ContractsScreen.new()), true],   # DR-051
+		["Heists", func() -> void: _open_screen(HeistTargetsScreen.new()), false],   # DR-055 (practice works offline)
+		["Police", func() -> void: _open_screen(PoliceScreen.new()), false],   # DR-058 (academy and practice calls offline)
+		["Hacking", func() -> void: _open_screen(HackPracticeScreen.new()), false],   # DR-057 (practice deck offline)
+		["Siege", func() -> void: _open_screen(SiegePlanningScreen.new()), false],   # DR-021 (practice siege offline)
+		["Wars", func() -> void: _open_screen(WarsScreen.new()), true],   # DR-052/053: my crew's wars and HQ sieges
+		["Fight club", func() -> void: _open_screen(FightClubScreen.new()), false],   # DR-019 (practice night offline)
+		["Prison", func() -> void: _open_screen(PrisonScreen.new()), false],   # DR-061 (practice stay offline)
+		["Business", func() -> void:
+			var b := BusinessScreen.new()
+			b.my_name = _username
+			_open_screen(b), false],   # DR-070 (practice shifts offline)
+		["Safehouse", func() -> void: _open_screen(SafehouseScreen.new()), false],   # DR-076 (practice raids offline)
+		["Night Pass", func() -> void: _open_screen(NightPassScreen.new()), true],   # PRG-005
+		["Profile", _open_profile, true],
+		["Store", open_store, true],
+		["Settings", open_settings, false],
+		["More", open_more, false],
+	]
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	body.add_child(grid)
+	for r in rows:
+		var b := UiKit.button(r[0], 22)
+		b.name = "Phone_" + str(r[0]).replace(" ", "")
+		b.custom_minimum_size = Vector2(300, 84)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = bool(r[2]) and not online
+		var call_it: Callable = r[1]
+		b.pressed.connect(func() -> void: call_it.call())
+		grid.add_child(b)
+	if not online:
+		body.add_child(UiKit.label("No signal: messages, people and crews need the server.", 18, UiKit.MUTED))
+	body.add_child(UiKit.button("Ask Meera for a tip", 20, func() -> void:
+		_close_page()
+		_show_tip(true)))
+	(p.back as Button).pressed.connect(_close_page)
+	_show_page(p.root)
+	return p.root
+
+
+## Tonight's plan at the top of the phone (DR-015 AC4): "I'm in" / "Can't tonight" are the second tap. Offline: the
+## last copy, read-only (AC10). Nothing is shown when there's no plan.
+func _add_role_call(body: VBoxContainer, online: bool) -> void:
+	var cached := PlanningTableScreen.cached_plan()
+	var card := RoleCallCard.new(cached, true)
+	card.read_only = not online
+	card.cached_at = PlanningTableScreen.cached_at()
+	card.visible = not cached.is_empty() and str(cached.get("status", "")) == "pinned"
+	card.render()
+	body.add_child(card)
+	card.answered.connect(func(what: String, sid: String) -> void:
+		var r: Dictionary = await api.crew_plan_answer(what, sid)
+		if r.ok and is_instance_valid(card):
+			PlanningTableScreen.save_cache(r.data.get("plan", {}))
+			card.set_plan(r.data.get("plan", {})))
+	card.start_job.connect(_start_planned_job)
+	if not online:
+		return
+	var r: Dictionary = await api.crew_plan_get()
+	if not is_instance_valid(card):
+		return
+	var plan: Dictionary = r.data.get("plan") if r.ok and r.data.get("plan") is Dictionary else {}
+	if r.ok:
+		PlanningTableScreen.save_cache(plan)
+	elif r.get("error", "") != "":
+		plan = cached                     # not in a crew or no signal: keep what we had
+	card.visible = not plan.is_empty() and str(plan.get("status", "")) == "pinned"
+	card.set_plan(plan)
+
+
+## Crew offers on the hideout phone (DR-014): one button to the crew page while offers wait. Hidden when none.
+func _add_crew_offers(body: VBoxContainer, online: bool) -> void:
+	var b := UiKit.button("", 21, func() -> void: _open_screen(CrewScreen.new()))
+	b.name = "Phone_CrewOffers"
+	b.custom_minimum_size = Vector2(0, 72)
+	b.add_theme_color_override("font_color", UiKit.WARN)
+	b.visible = false
+	body.add_child(b)
+	if not online:
+		return
+	var r: Dictionary = await api.crew_offers_list()
+	if not is_instance_valid(b) or not r.ok:
+		return
+	var n := (r.data.get("offers", []) as Array).size()
+	b.text = UiKit.t("1 crew offer waiting") if n == 1 else UiKit.t("%d crew offers waiting") % n
+	b.visible = n > 0
+
+
+## The plan's start (AC6): pick the plan's mode and open the party, where the ready check launches the crew.
+func _start_planned_job(target: String) -> void:
+	set_mode({"last_call": "online", "job": "job"}.get(target, "clue_hunt"))
+	for c in get_children():
+		if c is PlanningTableScreen:
+			c.queue_free()
+	open_party()
+
+
+func _open_screen(screen: Control) -> void:
+	screen.set("api", api)
+	_show_page(screen)
+	screen.connect("closed", _close_page)
+
+
+func open_settings() -> void:
+	var s := SettingsPanel.new()
+	_show_page(s)
+	s.closed.connect(_close_page)
+
+
+## My own Memory Book (DR-010 AC5): the first night once it's done, then the people I've met.
+func open_memory_book() -> Control:
+	var p := UiKit.page("Memory Book")
+	var body: VBoxContainer = p.body
+	for m in MemoryMoments.all():   # moments I chose to keep (DR-061: walking out of prison)
+		var mc := UiKit.card()
+		var mcol := VBoxContainer.new()
+		mc.add_child(mcol)
+		mcol.add_child(UiKit.label(str(m.title), 22, UiKit.TEXT))
+		mcol.add_child(UiKit.label(str(m.get("text", "")), 18, UiKit.MUTED))
+		body.add_child(mc)
+	if TutorialProgress.has("dawn"):
+		var card := UiKit.card()
+		var col := VBoxContainer.new()
+		card.add_child(col)
+		col.add_child(UiKit.label("The night it started", 24, UiKit.TEXT))
+		col.add_child(UiKit.label("3:17 AM. A ledger, a container, a boat at dawn. Meera was there.", 18, UiKit.MUTED))
+		body.add_child(card)
+	elif MemoryMoments.all().is_empty():
+		body.add_child(UiKit.label("Nothing yet. Nights you live through end up here.", 19, UiKit.MUTED))
+	body.add_child(UiKit.label("Memories with other people live on their cards in People.", 18, UiKit.MUTED))
+	var people := UiKit.button("People", 20, func() -> void: _open_people())
+	people.disabled = _username == ""
+	body.add_child(people)
+	(p.back as Button).pressed.connect(_close_page)
+	_show_page(p.root)
+	return p.root
+
+
+## The window: is the city awake (Stage A fixed session), my life, and tonight's Clue Hunt results.
+func open_window() -> Control:
+	var p := UiKit.page("Tonight")
+	var body: VBoxContainer = p.body
+	var now := Time.get_time_dict_from_system()
+	var ses := HideoutLife.session(int(now.hour), int(now.minute))
+	body.add_child(UiKit.label(ses.text, 24, UiKit.OK if ses.open else UiKit.MUTED))
+	var life := HideoutLife.life()
+	if life != "":
+		var i := HideoutLife.info(life)
+		body.add_child(UiKit.label(UiKit.t("Your life: %s · %s") % [i.name, i.twist], 19, UiKit.TEXT))
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	body.add_child(list)
+	(p.back as Button).pressed.connect(_close_page)
+	_show_page(p.root)
+	if _username == "":
+		list.add_child(UiKit.label("Out there tonight: sign in to see the city's results.", 18, UiKit.MUTED))
+		return p.root
+	var r: Dictionary = await api.match_history()
+	if not is_instance_valid(list):
+		return p.root
+	var hunts: Array = []
+	if r.get("ok", false):
+		for m in (r.get("data", {}) as Dictionary).get("matches", []):
+			if str(m.get("mode", "")) == "clue_hunt":
+				hunts.append(m)
+	if hunts.is_empty():
+		list.add_child(UiKit.label("No Clue Hunts for you yet tonight.", 18, UiKit.MUTED))
+	for m in hunts.slice(0, 5):
+		list.add_child(UiKit.label(MatchHistoryScreen.summary(m), 18, UiKit.TEXT))
+	return p.root
+
+
+## The door: no life yet → the lane and the three job-givers (AC4); otherwise, go out on a job.
+func open_door() -> Control:
+	if HideoutLife.life() == "" and hideout:
+		hideout.show_lane()
+		return null
+	var p := UiKit.page("Go out")
+	var body: VBoxContainer = p.body
+	var life := HideoutLife.life()
+	if life != "":
+		body.add_child(UiKit.label(UiKit.t("Tonight's job (%s): %s") % [HideoutLife.info(life).name, HideoutLife.twist(life)], 20, UiKit.TEXT))
+	var hq := UiKit.button("Crew HQ · the garage in the Chawl Lanes", 21, func() -> void: await open_crew_hq())
+	hq.name = "Go_crew_hq"
+	hq.custom_minimum_size = Vector2(0, 80)
+	hq.disabled = _username == ""
+	body.add_child(hq)
+	var hub_b := UiKit.button("Night Market · walk around and meet people between matches", 21, func() -> void: await open_hub())
+	hub_b.name = "Go_hub"
+	hub_b.custom_minimum_size = Vector2(0, 80)
+	hub_b.disabled = _username == ""
+	body.add_child(hub_b)
+	var pr := UiKit.button("Private room · play with your group using a code", 21, func() -> void: open_private_room())
+	pr.name = "Go_private_room"
+	pr.custom_minimum_size = Vector2(0, 80)
+	pr.disabled = _username == ""
+	body.add_child(pr)
+	for m in MODES:
+		var id: String = m[0]
+		var b := UiKit.button("%s\n%s" % [m[1], m[2]], 20)
+		b.name = "Go_" + id
+		b.custom_minimum_size = Vector2(0, 92)
+		b.pressed.connect(func() -> void:
+			set_mode(id)
+			_close_page()
+			play())
+		body.add_child(b)
+	if hideout:
+		body.add_child(UiKit.button("Change my life", 19, func() -> void:
+			_close_page()
+			hideout.show_lane()))
+	(p.back as Button).pressed.connect(_close_page)
+	_show_page(p.root)
+	return p.root
+
+
+## A life was picked in the lane: the first job is a Clue Hunt (online when signed in, else against bots).
+func _on_life_picked(_id: String) -> void:
+	hideout.show_room()
+	var mode := first_job_mode(_username != "")
+	if mode != "":
+		Settings.set_value("profile", "first_job_done", true)
+		set_mode(mode)
+		play()
+
+
+## The first job after picking a life (AC4): a Clue Hunt, online when signed in. "" once it's been done.
+static func first_job_mode(signed_in: bool) -> String:
+	if bool(Settings.get_value("profile", "first_job_done")):
+		return ""
+	return "clue_hunt" if signed_in else "clue_hunt_bots"
+
+
+## Meera texts a tip on the phone (AC9): at most one per session in week 1, tapering, none after 2 weeks unless asked.
+func _show_tip(asked := false) -> void:
+	if hideout == null:
+		return
+	var text := HideoutLife.next_tip(int(Time.get_unix_time_from_system()), HideoutLife.this_session(), asked)
+	hideout.show_tip(text)
+
+
+# ---------------------------------------------------------------- crew HQ (DR-013, Stage A): the crew's garage is its menu
+
+var crew_hq: CrewHQ
+
+
+## Door → Crew HQ (2 taps from the hideout, AC1). No crew yet: the crew page, to found or join one.
+func open_crew_hq() -> Control:
+	var r: Dictionary = await api.crew_get()
+	var crew = r.data.get("crew") if r.ok and typeof(r.data) == TYPE_DICTIONARY else null
+	if not crew is Dictionary:
+		_open_screen(CrewScreen.new())
+		return null
+	# DR-018: each HQ upgrade bought from the crew bank raises the HQ a level (only once the crew plays in a World).
+	var world := str(Settings.get_value("profile", "world_id") if Settings.get_value("profile", "world_id") != null else "")
+	if world != "":
+		var b: Dictionary = await api.crew_bank_get(world)
+		if b.ok:
+			crew["hq_level"] = CrewBankScreen.hq_level(b.data.get("upgrades", []))
+	return show_crew_hq(crew)
+
+
+func show_crew_hq(crew: Dictionary) -> Control:
+	var root := Control.new()
+	root.name = "CrewHQPage"
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	crew_hq = CrewHQ.new()
+	crew_hq.crew_name = str(crew.get("name", ""))
+	crew_hq.emblem = maxi(int(str(crew.get("emblem", "emblem_1")).trim_prefix("emblem_")) - 1, 0)
+	crew_hq.level = clampi(int(crew.get("hq_level", 1)), 1, 4)   # bought with the crew bank (DR-018)
+	crew_hq.object_tapped.connect(_on_hq_station)
+	root.add_child(crew_hq)
+	var bar := HBoxContainer.new()
+	bar.position = Vector2(24, 16)
+	bar.add_theme_constant_override("separation", 16)
+	root.add_child(bar)
+	var back := UiKit.button("‹ Back", 22, _close_page)
+	back.custom_minimum_size = Vector2(150, 60)
+	bar.add_child(back)
+	var title := UiKit.label(UiKit.t("%s · %s · %d members") % [crew_hq.crew_name, crew_hq.level_name(),
+		(crew.get("members", []) as Array).size()], 26, UiKit.TEXT)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	title.add_theme_constant_override("outline_size", 6)
+	bar.add_child(title)
+	_show_page(root)
+	return root
+
+
+## A station's screen opens over the HQ; closing it goes back to the HQ.
+func _on_hq_station(id: String) -> void:
+	var screen: Control
+	match id:
+		"planning":
+			var t := PlanningTableScreen.new()
+			t.start_job.connect(_start_planned_job)
+			screen = t
+		"evidence":
+			var e := EvidenceBoardScreen.new()
+			e.case_id = str(Settings.get_value("profile", "last_case"))
+			screen = e
+		"workbench":
+			get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
+			return
+		"armoury": screen = CrewBankScreen.new()        # the lockers hold the crew bank (DR-018)
+		"trophies":
+			screen = _hq_info("Trophy shelf", [tr("Trophies are earned on jobs: solved cases, heists and wars. Nothing is bought."),
+				tr("Members choose which of their Memory Book highlights to show here.")])
+	if screen == null:
+		return
+	screen.set("api", api)
+	add_child(screen)
+	screen.connect("closed", screen.queue_free)
+
+
+func _hq_info(title: String, lines: Array) -> Control:
+	var p := UiKit.page(title)
+	var wrap := InfoPage.new()
+	wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	wrap.add_child(p.root)
+	for line in lines:
+		(p.body as VBoxContainer).add_child(UiKit.label(str(line), 20, UiKit.TEXT))
+	(p.back as Button).pressed.connect(func() -> void: wrap.closed.emit())
+	return wrap
+
+
+## A plain page that says when it's closed (for _on_hq_station).
+class InfoPage extends Control:
+	signal closed
+	var api

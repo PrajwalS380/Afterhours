@@ -116,7 +116,7 @@ test("date RPCs need sign-in; spots and times are checked", () => {
   for (const name of ["date_invite", "date_respond", "date_list", "date_end", "date_prompts"]) {
     assert.throws(() => rpc[name]({ env: {}, node: "t" }, logger, nk, "{}"), /Sign in/, name);
   }
-  assert.throws(() => call("date_invite", A, { to: B, spot: "ferris_wheel" }), /isn't open yet/);
+  assert.throws(() => call("date_invite", A, { to: B, spot: "old_cinema" }), /isn't open yet/, "DATE-006: cinema and drive come later");
   assert.throws(() => call("date_invite", A, { to: B, at: sandbox.__now + 8 * DAY }), /next 7 days/);
   assert.throws(() => call("date_invite", A, { to: A }), /Unknown player/);
 });

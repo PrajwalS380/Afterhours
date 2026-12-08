@@ -13,6 +13,12 @@ const SLIDERS := [
 	["ads_look_sensitivity", "Aiming (ADS) look sensitivity", 0.2, 3.0],
 	["gyro_sensitivity", "Gyro sensitivity", 0.2, 4.0],
 	["gyro_ads_sensitivity", "Gyro sensitivity while aiming", 0.2, 4.0],
+	["ads_look_reddot", "Look: red dot", 0.1, 3.0],      # CBT-011 AC2: each scope has its own
+	["ads_look_2x", "Look: 2× scope", 0.1, 3.0],
+	["ads_look_4x", "Look: 4× scope", 0.1, 3.0],
+	["gyro_reddot", "Gyro: red dot", 0.1, 4.0],
+	["gyro_2x", "Gyro: 2× scope", 0.1, 4.0],
+	["gyro_4x", "Gyro: 4× scope", 0.1, 4.0],
 ]
 const GYRO_MODES := [["off", "Gyro off"], ["always", "Gyro always"], ["ads", "Gyro only when aiming"]]
 
@@ -81,6 +87,56 @@ func _ready() -> void:
 	invert.button_pressed = bool(Settings.get_value("controls", "gyro_invert_y"))
 	invert.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "gyro_invert_y", on))
 	box.add_child(invert)
+	var invert_x := CheckButton.new()     # CBT-011 AC3: each axis
+	invert_x.name = "GyroInvertX"
+	invert_x.text = UiKit.t("Invert gyro left/right")
+	invert_x.add_theme_font_size_override("font_size", 22)
+	invert_x.button_pressed = Settings.get_value("controls", "gyro_invert_x") == true
+	invert_x.toggled.connect(func(on: bool) -> void: Settings.set_value("controls", "gyro_invert_x", on))
+	box.add_child(invert_x)
+
+	var replay_intro := UiKit.button("Replay intro", 20, func() -> void:   # DR-003 AC9
+		IntroScene.replay = true
+		get_tree().change_scene_to_file.call_deferred("res://game/scenes/intro/intro.tscn"))
+	replay_intro.custom_minimum_size = Vector2(0, 60)
+	box.add_child(replay_intro)
+	var calm := CheckButton.new()
+	calm.text = UiKit.t("Reduced motion and flashes")
+	calm.add_theme_font_size_override("font_size", 22)
+	calm.button_pressed = Settings.reduced_motion()
+	calm.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "reduced_motion", on))
+	box.add_child(calm)
+	var blood := CheckButton.new()        # CBT-017: hits show a grey puff instead of red mist (Normal is the default)
+	blood.name = "ReducedBlood"
+	blood.text = UiKit.t("Reduced blood")
+	blood.add_theme_font_size_override("font_size", 22)
+	blood.button_pressed = ShotFx.reduced_blood()
+	blood.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "reduced_blood", on))
+	box.add_child(blood)
+	var offers := CheckButton.new()       # DR-064 AC8: handler offers can be switched off entirely
+	offers.name = "HandlerOffers"
+	offers.text = UiKit.t("Secret offers from handlers (the Insider game)")
+	offers.add_theme_font_size_override("font_size", 22)
+	offers.button_pressed = Settings.get_value("privacy", "insider_offers") != false
+	offers.toggled.connect(func(on: bool) -> void:
+		Settings.set_value("privacy", "insider_offers", on)
+		SocialApi.new().insider_prefs(on))
+	box.add_child(offers)
+	var classic := CheckButton.new()      # DR-010 AC2: the same features as a plain list
+	classic.text = UiKit.t("Classic menu (instead of the hideout room)")
+	classic.add_theme_font_size_override("font_size", 22)
+	classic.button_pressed = bool(Settings.get_value("accessibility", "classic_menu"))
+	classic.toggled.connect(func(on: bool) -> void: Settings.set_value("accessibility", "classic_menu", on))
+	box.add_child(classic)
+	_add_colour_modes(box)
+	var low := CheckButton.new()          # UX-008: nothing downloads by itself; data per match on the results screen
+	low.name = "LowData"
+	low.text = UiKit.t("Low-data mode (nothing downloads without asking)")
+	low.add_theme_font_size_override("font_size", 22)
+	low.button_pressed = DataMeter.low_data()
+	low.toggled.connect(func(on: bool) -> void: DataMeter.set_low_data(on))
+	box.add_child(low)
+	box.add_child(UiKit.label(UiKit.t("Data used this session: %s") % DataMeter.pretty(DataMeter.session_bytes), 18, UiKit.MUTED))
 
 	var lang_row := HBoxContainer.new()
 	lang_row.add_theme_constant_override("separation", 10)
@@ -213,3 +269,66 @@ func _label(text: String, size: int) -> Label:
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	return l
+
+
+## UX-004: colour-blind presets with a live preview of the marks the game uses (each with its own shape too).
+
+
+func _add_colour_modes(box: VBoxContainer) -> void:
+	box.add_child(UiKit.label(UiKit.t("Colour mode"), 22, UiKit.TEXT))
+	var row := HFlowContainer.new()
+	row.name = "ColourModes"
+	row.add_theme_constant_override("h_separation", 10)
+	row.add_theme_constant_override("v_separation", 10)
+	box.add_child(row)
+	var preview := HFlowContainer.new()
+	preview.name = "ColourPreview"
+	preview.add_theme_constant_override("h_separation", 10)
+	preview.add_theme_constant_override("v_separation", 8)
+	var group := ButtonGroup.new()
+	for m in ColourMode.MODES:
+		var b := Button.new()
+		b.name = "Mode_" + m
+		b.text = ColourMode.display_name(m)
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = ColourMode.mode() == m
+		b.custom_minimum_size = Vector2(0, 56)
+		b.add_theme_font_size_override("font_size", 20)
+		b.pressed.connect(func() -> void:
+			ColourMode.set_mode(m)
+			_fill_colour_preview(preview))
+		row.add_child(b)
+	box.add_child(preview)
+	_fill_colour_preview(preview)
+
+
+func _fill_colour_preview(preview: HFlowContainer) -> void:
+	for c in preview.get_children():
+		preview.remove_child(c)
+		c.queue_free()
+	var items := [["enemy", "▼ " + UiKit.t("ENEMY")], ["ally", "✕ " + UiKit.t("PING")], ["objective", "◆ " + UiKit.t("BOUNTY")],
+		["safe", "● " + UiKit.t("EXIT OPEN")], ["danger", "◢ " + UiKit.t("HIT")], ["warn", "! " + UiKit.t("WARNING")]]
+	for item in items:
+		var chip := PanelContainer.new()
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.03, 0.04, 0.07, 0.95)
+		st.border_color = ColourMode.get_color(item[0])
+		st.set_border_width_all(2)
+		st.set_corner_radius_all(8)
+		st.content_margin_left = 12
+		st.content_margin_right = 12
+		st.content_margin_top = 6
+		st.content_margin_bottom = 6
+		chip.add_theme_stylebox_override("panel", st)
+		chip.add_child(UiKit.label(item[1], 18, ColourMode.get_color(item[0])))
+		preview.add_child(chip)
+	var teams := HBoxContainer.new()
+	teams.add_theme_constant_override("separation", 6)
+	teams.add_child(UiKit.label(UiKit.t("Teams"), 18, UiKit.MUTED))
+	for i in 6:
+		var sw := ColorRect.new()
+		sw.color = ColourMode.team(i)
+		sw.custom_minimum_size = Vector2(26, 26)
+		teams.add_child(sw)
+	preview.add_child(teams)

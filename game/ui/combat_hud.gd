@@ -146,10 +146,10 @@ func _draw() -> void:
 	var bar := Rect2(screen.x * 0.03, screen.y * 0.93, screen.x * 0.22, 14)
 	draw_rect(bar, Color(0, 0, 0, 0.5))
 	var frac := clampf(body.vitals.health / Vitals.MAX_HEALTH, 0.0, 1.0)
-	var col := Color("e8eef7") if frac > 0.35 else Color("ff3d7f")
+	var col := Color("e8eef7") if frac > 0.35 else ColourMode.get_color("danger")
 	if body.is_downed():
 		frac = clampf(body.vitals.down_health / Vitals.DOWN_HEALTH, 0.0, 1.0)
-		col = Color("ff3d7f")
+		col = ColourMode.get_color("danger")
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), col)
 	draw_string(ThemeDB.fallback_font, bar.position + Vector2(0, -6), "%d" % ceili(body.vitals.health),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.8))
@@ -164,7 +164,7 @@ func _draw() -> void:
 			var rel := angle_difference(cam_yaw, world_angle)   # 0 = in front, + = to the left
 			var screen_angle := -PI * 0.5 - rel
 			var alpha: float = 1.0 - (_now() - float(e[0])) / DAMAGE_ARC_TIME
-			draw_arc(centre, 90.0, screen_angle - 0.35, screen_angle + 0.35, 16, Color(1, 0.15, 0.3, 0.8 * alpha), 8.0)
+			draw_arc(centre, 90.0, screen_angle - 0.35, screen_angle + 0.35, 16, Color(ColourMode.get_color("danger"), 0.8 * alpha), 8.0)
 
 
 func _text(anchor: Vector2, font_size: int) -> Label:

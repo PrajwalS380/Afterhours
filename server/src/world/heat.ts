@@ -98,7 +98,8 @@ function rpcHeatEvent(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     stars = v.heat;
   });
   if (fresh) {
-    heatLog(nk, worldId, "player_heat", "private", [user], { crime: crime, points: points, stars: stars });   // AC9
+    heatLog(nk, worldId, "player_heat", "private", [user], { crime: crime, points: points, stars: stars,
+      district: /^[a-z0-9_]{1,30}$/.test(String(req.district || "")) ? String(req.district) : "" });   // DR-058 dispatch   // AC9
     socUpdate(nk, [{ collection: WORLD_STATE, userId: SYSTEM_USER, key: worldId + "_wanted", edit: function (v) {
       v.players = v.players || {};
       if (stars >= 3) { v.players[user] = { at: now }; } else { delete v.players[user]; }

@@ -277,6 +277,7 @@ function rpcWorldTick(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   turfTick(nk, worldId, now);                      // SYS-W7: disbanded crews and upkeep, before the hold timer
   mysSeasonTick(nk, logger, worldId, now);          // SYS-W13: clues of inactive or disbanded crews drop back
   wldWarsTick(nk, worldId, now);                    // DR-053: war timers, upkeep, endings
+  wldSiegeTick(nk, worldId, now);                   // DR-021: the weekly siege rolls on (unopposed holds, crash resumes)
   wldMercsTick(nk, worldId, now);                   // DR-054: mercenary day pay, no-shows, refunds
   wldTrialsTick(nk, worldId, now);                  // DR-060: verdicts for trials nobody is watching
   wldBusinessTick(nk, worldId, now);                // DR-071: upkeep, inactive and banned owners, stale shifts

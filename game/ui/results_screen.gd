@@ -43,6 +43,7 @@ func show_results(results: Dictionary, you: String) -> void:
 	box.add_child(_label("CLUE HUNT — 4:00 AM" if clue_hunt else "LAST CALL — 4:00 AM", 36, Color("ff3d7f")))
 
 	var mine := {}
+	var my_clues := 0
 	for row in results.teams:
 		var names := ", ".join(row.members.map(func(m: Dictionary) -> String: return m.name))
 		var outcome := ", ".join(row.members.map(func(m: Dictionary) -> String: return m.status))
@@ -51,6 +52,8 @@ func show_results(results: Dictionary, you: String) -> void:
 		if clue_hunt:
 			line += UiKit.t("   ·   %d clue(s) secured") % int(row.get("clues", 0))
 		box.add_child(_label(line, 19, Color("3de0ff") if is_you else Color(1, 1, 1, 0.85)))
+		if is_you:
+			my_clues = int(row.get("clues", 0))
 		for m in row.members:
 			if m.name == you:
 				mine = m
@@ -58,6 +61,9 @@ func show_results(results: Dictionary, you: String) -> void:
 	if clue_hunt:   # SYS-M4 step 7: extra rows for clues secured and clues stolen
 		box.add_child(_label(UiKit.t("Clues secured this match: %d of 5 · taken from rivals: %d") % [int(results.get("clues_secured", 0)),
 			int(results.get("clue_steals", 0))], 20, Color("fff1c9")))
+		var life := HideoutLife.life()
+		if life != "":   # DR-010 AC6: what your life made of the clues you got out
+			box.add_child(_label(life_line(life, my_clues), 20, Color("fff1c9")))
 	if not mine.is_empty():
 		box.add_child(_label(" ", 8, Color.WHITE))
 		box.add_child(_label("You: %d eliminations · %d knocks · %d revives · %d damage · $%d carried out" % [
@@ -65,6 +71,11 @@ func show_results(results: Dictionary, you: String) -> void:
 		var xp: Dictionary = mine.xp
 		box.add_child(_label("XP  %d   (extraction %d · Cash %d · eliminations %d · revives %d · damage %d)" % [
 			xp.total, xp.extracted, xp.cash, xp.eliminations, xp.revives, xp.damage], 20, Color("7dff9a")))
+
+	if DataMeter.in_match:   # UX-008 AC3: mobile data this online match used
+		var used := DataMeter.end_match()
+		box.add_child(_label(DataMeter.match_line(used), 18, UiKit.MUTED))
+		LiveOps.track("match_data", {"mb": int(used / 1048576), "low_data": DataMeter.low_data()})
 
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 16)
@@ -85,6 +96,14 @@ func show_results(results: Dictionary, you: String) -> void:
 	_progress = _label("", 24, Color("7dff9a"))
 	box.add_child(_progress)
 	box.move_child(_progress, box.get_child_count() - 2)   # just above the buttons
+
+
+## "Police · 2 clues · Logged as evidence", or the life's objective if none got out.
+static func life_line(life: String, clues: int) -> String:
+	var i := HideoutLife.info(life)
+	if clues > 0:
+		return UiKit.t("%s · %d clue(s) · %s") % [i.name, clues, i.done]
+	return UiKit.t("%s · nothing got out tonight · %s") % [i.name, i.twist]
 
 
 func _label(text: String, font_size: int, color: Color) -> Label:

@@ -1,7 +1,7 @@
 class_name SceneFx
 extends RefCounted
 ## One call that gives a gameplay scene its atmosphere and sound: quality-tier settings (Graphics),
-## rain + lightning (Weather) and positional combat audio (CombatAudio).
+## rain + lightning (Weather), positional combat audio (CombatAudio) and shot effects (ShotFx).
 
 static func install(root: Node3D, camera_follow: Node3D, listener: PlayerBody, bodies: Array) -> Dictionary:
 	var env: Environment = null
@@ -16,5 +16,10 @@ static func install(root: Node3D, camera_follow: Node3D, listener: PlayerBody, b
 	root.add_child(audio)
 	audio.watch(bodies)
 	audio.watch_weather(weather)
+	var shots: ShotFx = null
+	if DisplayServer.get_name() != "headless":   # looks only: servers and sims skip it
+		shots = ShotFx.new()   # muzzle flashes, tracers, impacts, hit mist (CBT-017)
+		root.add_child(shots)
+		shots.watch(bodies)
 	Graphics.apply(root)
-	return {"weather": weather, "audio": audio}
+	return {"weather": weather, "audio": audio, "shots": shots}

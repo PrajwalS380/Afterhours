@@ -24,6 +24,14 @@ func _ready() -> void:
 	_timer.autostart = true
 	_timer.timeout.connect(flush)
 	add_child(_timer)
+	# DR-049 AC9: count today's play time on the phone (never sent; one gentle line in the night report). The timer
+	# doesn't run while the app is in the background, so only time with the game open counts.
+	if not NetService.is_server_mode() and DisplayServer.get_name() != "headless":
+		var play := Timer.new()
+		play.wait_time = 300.0
+		play.autostart = true
+		play.timeout.connect(func() -> void: PlayToday.add(300))
+		add_child(play)
 
 
 func _notification(what: int) -> void:

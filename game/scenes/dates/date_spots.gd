@@ -1,0 +1,443 @@
+class_name DateSpots
+extends RefCounted
+## The date spots (DATE-002, DATE-006, D-1063). Each is a private place for exactly two people, built in code so it
+## can be changed from a phone. Every spot has the same date controls (End date / block / report, sit, emotes,
+## cards, chat, photo, personal space) because they all run inside RooftopDate; only the place changes.
+## Walkable areas must match SPOT_HALF in server/src/social/date_room.ts. Each spot stays under 8 real lights.
+
+const INFO := {
+	"rooftop": {"name": "Rooftop", "half": Vector2(9.0, 7.0), "spawn": [Vector3(2.0, 0, 3.0), Vector3(-2.0, 0, 3.0)]},
+	"night_market": {"name": "Night market", "half": Vector2(2.6, 14.0), "spawn": [Vector3(0.8, 0, 11.0), Vector3(-0.8, 0, 11.0)]},
+	"bonfire": {"name": "Beach bonfire", "half": Vector2(10.0, 8.0), "spawn": [Vector3(2.5, 0, 4.0), Vector3(-2.5, 0, 4.0)]},
+	"ferris_wheel": {"name": "Ferris wheel", "half": Vector2(1.05, 0.85), "spawn": [Vector3(0.3, 0, 0.0), Vector3(-0.3, 0, 0.0)]},
+}
+
+
+static func valid(id: String) -> String:
+	return id if INFO.has(id) else "rooftop"
+
+
+static func label(id: String) -> String:
+	return str(INFO[valid(id)].name)
+
+
+static func half(id: String) -> Vector2:
+	return INFO[valid(id)].half
+
+
+static func spawn(id: String, index: int) -> Vector3:
+	return INFO[valid(id)].spawn[clampi(index, 0, 1)]
+
+
+static func build(root: Node3D, id: String) -> void:
+	match valid(id):
+		"night_market":
+			_market(root)
+		"bonfire":
+			_bonfire(root)
+		"ferris_wheel":
+			_ferris(root)
+		_:
+			RooftopDate.build_world(root)
+
+
+static func _real() -> bool:
+	return DisplayServer.get_name() != "headless"
+
+
+static func _env(root: Node3D, weather: String) -> Environment:
+	var we := WorldEnvironment.new()
+	we.environment = NightKit.environment(weather, Graphics.profile()) if _real() else Environment.new()
+	root.add_child(we)
+	return we.environment
+
+
+static func _moon(root: Node3D, energy: float, shadows := true) -> void:
+	var moon := DirectionalLight3D.new()
+	moon.light_color = Color(0.62, 0.7, 0.95)
+	moon.light_energy = energy
+	moon.rotation_degrees = Vector3(-38, 150, 0)
+	moon.shadow_enabled = shadows
+	root.add_child(moon)
+
+
+static func _seat(root: Node3D, name: String, pos: Vector3, yaw: float) -> void:
+	var seat := Node3D.new()
+	seat.name = name
+	seat.add_to_group(PlayerBody.SEAT_GROUP)
+	root.add_child(seat)
+	seat.position = pos
+	seat.rotation.y = yaw          # a seated person faces the seat's −Z
+
+
+static func _walls(root: Node3D, h: Vector2, height: float, mat: Material) -> void:
+	for side in [-1.0, 1.0]:
+		RooftopDate._solid(root, Vector3(0, height * 0.5, side * (h.y + 0.15)), Vector3(h.x * 2 + 0.6, height, 0.3), mat)
+		RooftopDate._solid(root, Vector3(side * (h.x + 0.15), height * 0.5, 0), Vector3(0.3, height, h.y * 2 + 0.6), mat)
+
+
+static func _invisible_walls(root: Node3D, h: Vector2) -> void:
+	for side in [-1.0, 1.0]:
+		for size_pos in [[Vector3(h.x * 2 + 0.6, 3.0, 0.3), Vector3(0, 1.5, side * (h.y + 0.15))],
+				[Vector3(0.3, 3.0, h.y * 2 + 0.6), Vector3(side * (h.x + 0.15), 1.5, 0)]]:
+			var body := StaticBody3D.new()
+			body.position = size_pos[1]
+			var cs := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = size_pos[0]
+			cs.shape = box
+			body.add_child(cs)
+			root.add_child(body)
+
+
+static func _bulbs(root: Node3D, a: Vector3, b: Vector3, count: int, sag: float, color: Color) -> void:
+	var bulb := SphereMesh.new()   # one draw for the whole strand (MultiMesh)
+	bulb.radius = 0.05
+	bulb.height = 0.1
+	bulb.radial_segments = 8
+	bulb.rings = 4
+	bulb.material = NightKit.glow_mat(color, 5.0)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = bulb
+	mm.instance_count = count
+	for i in count:
+		var t := (i + 0.5) / count
+		mm.set_instance_transform(i, Transform3D(Basis(), a.lerp(b, t) - Vector3(0, sin(t * PI) * sag, 0)))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mmi)
+
+
+# ---------------------------------------------------------------- Night market stroll
+
+## A lane of food stalls after closing time, only the chai stall still lit: tarp awnings in faded colours, crates,
+## hanging bulbs, steam from the kettle, a bench by the chai stall, shop houses on both sides with lit windows.
+static func _market(root: Node3D) -> void:
+	var h: Vector2 = INFO.night_market.half
+	_env(root, "humid haze")
+	_moon(root, 0.12, false)
+	var ground: Material = NightKit.wet_road(0.45) if _real() else StandardMaterial3D.new()
+	RooftopDate._solid(root, Vector3(0, -0.2, 0), Vector3(h.x * 2 + 9, 0.4, h.y * 2 + 4), ground)
+	_invisible_walls(root, h)
+	var wood := NightKit.paint(Color(0.33, 0.21, 0.12), 0.75)
+	var steel := NightKit.paint(Color(0.32, 0.33, 0.34), 0.45, 0.6)
+	var tarps := [Color(0.55, 0.12, 0.1), Color(0.1, 0.3, 0.45), Color(0.6, 0.45, 0.08), Color(0.15, 0.38, 0.2)]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6006
+	for side in [-1.0, 1.0]:
+		for i in 6:
+			var z := -12.0 + i * 4.6
+			var x: float = side * (h.x + 1.6)
+			RooftopDate._solid(root, Vector3(x, 0.5, z), Vector3(2.4, 1.0, 3.4), wood)                       # counter
+			for px in [-1.0, 1.0]:
+				for pz in [-1.0, 1.0]:
+					RooftopDate._solid(root, Vector3(x + px * 1.15, 1.2, z + pz * 1.6), Vector3(0.08, 2.4, 0.08), steel)
+			var tarp := BoxMesh.new()
+			tarp.size = Vector3(3.0, 0.04, 3.8)
+			NightKit.mesh(root, tarp, NightKit.paint(tarps[(i + int(side > 0)) % tarps.size()], 0.9), Vector3(x - side * 0.25, 2.45, z),
+				Vector3(0, 0, side * 0.14))
+			for c in rng.randi_range(1, 3):                                                                    # crates
+				RooftopDate._solid(root, Vector3(x + rng.randf_range(-0.6, 0.6), 1.15, z + rng.randf_range(-1.2, 1.2)),
+					Vector3(0.5, 0.3, 0.4), NightKit.paint(Color(0.45, 0.33, 0.18), 0.85))
+			var back := Vector3(side * (h.x + 6.5), 6.0, z)                                                     # shop houses
+			var house := BoxMesh.new()
+			house.size = Vector3(7.0, 12.0, 4.5)
+			var mat: Material = NightKit.brick(Color("5a3328") if i % 2 == 0 else Color("4a4f5a"), 0.4) if _real() else StandardMaterial3D.new()
+			NightKit.mesh(root, house, mat, back)
+	# The chai stall (east side, near the start) is the one still open: warm light, a kettle glow, a bench for two.
+	var chai := Vector3(h.x + 1.6, 0, 8.8)
+	RooftopDate._solid(root, chai + Vector3(-0.6, 1.25, 0), Vector3(0.3, 0.3, 0.3), NightKit.glow_mat(Color(1.0, 0.5, 0.2), 2.5))
+	var sign := Label3D.new()
+	sign.text = "CHAI"
+	sign.font_size = 96
+	sign.pixel_size = 0.01
+	sign.modulate = Color(1.0, 0.85, 0.4)
+	sign.position = chai + Vector3(-1.3, 2.7, 0)
+	sign.rotation.y = -PI / 2
+	root.add_child(sign)
+	RooftopDate._solid(root, Vector3(h.x - 0.35, 0.42, 6.0), Vector3(0.5, 0.08, 2.0), wood)                   # bench
+	RooftopDate._solid(root, Vector3(h.x - 0.1, 0.75, 6.0), Vector3(0.06, 0.5, 2.0), wood)
+	_seat(root, "Seat0", Vector3(h.x - 0.55, 0, 5.4), PI / 2)     # facing −X: across the lane
+	_seat(root, "Seat1", Vector3(h.x - 0.55, 0, 6.6), PI / 2)
+	# Hanging bulbs zig-zag over the lane; five real lights carry them.
+	for i in 7:
+		var z0 := -13.0 + i * 4.0
+		_bulbs(root, Vector3(-h.x - 0.5, 2.9, z0), Vector3(h.x + 0.5, 2.9, z0 + 2.0), 9, 0.35, Color(1.0, 0.8, 0.5))
+	for z in [-10.0, -3.0, 4.0, 10.5]:
+		RooftopDate._light(root, Vector3(0, 2.5, z), Color(1.0, 0.75, 0.45), 2.4, 8.0)
+	RooftopDate._light(root, chai + Vector3(-0.8, 2.0, 0), Color(1.0, 0.62, 0.3), 2.6, 6.0)
+	RooftopDate._light(root, Vector3(-h.x - 1.0, 2.2, -8.0), Color(0.4, 0.75, 1.0), 1.2, 5.0)   # a shut stall's blue tube
+	if _real():
+		var steam := CPUParticles3D.new()      # from the kettle
+		steam.amount = 14
+		steam.lifetime = 2.6
+		steam.direction = Vector3.UP
+		steam.spread = 12.0
+		steam.initial_velocity_min = 0.3
+		steam.initial_velocity_max = 0.5
+		steam.gravity = Vector3(0, 0.05, 0)
+		steam.scale_amount_min = 0.3
+		steam.scale_amount_max = 0.7
+		var puff := QuadMesh.new()
+		puff.size = Vector2(0.4, 0.4)
+		var pm := StandardMaterial3D.new()
+		pm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pm.albedo_color = Color(1, 0.92, 0.85, 0.12)
+		puff.material = pm
+		steam.mesh = puff
+		steam.position = chai + Vector3(-0.6, 1.45, 0)
+		root.add_child(steam)
+
+
+# ---------------------------------------------------------------- Beach bonfire
+
+## A quiet stretch of beach after midnight: soft sand, the sea breathing in the dark, a bonfire with two driftwood
+## logs to sit on, a few coconut palms, the city's lights strung along the bay.
+static func _bonfire(root: Node3D) -> void:
+	var h: Vector2 = INFO.bonfire.half
+	var env := _env(root, "clear")
+	if _real():
+		env.fog_density = NightKit.fog_density(1500.0)
+	_moon(root, 0.3)
+	var sand := NightKit.paint(Color(0.5, 0.44, 0.34), 0.95)
+	RooftopDate._solid(root, Vector3(0, -0.2, 0), Vector3(80, 0.4, 40), sand)
+	_invisible_walls(root, h)
+	var sea := PlaneMesh.new()
+	sea.size = Vector2(900, 400)
+	var water := StandardMaterial3D.new()
+	water.albedo_color = Color(0.02, 0.04, 0.07)
+	water.roughness = 0.08
+	water.metallic = 0.3
+	NightKit.mesh(root, sea, water, Vector3(0, -0.15, -220))
+	var foam := BoxMesh.new()   # the waterline
+	foam.size = Vector3(80, 0.02, 0.6)
+	NightKit.mesh(root, foam, NightKit.paint(Color(0.7, 0.75, 0.78), 0.6), Vector3(0, 0.0, -20.2))
+	# The fire: stones in a ring, crossed logs, flames, embers, one flickering light.
+	var stone := NightKit.paint(Color(0.25, 0.24, 0.23), 0.9)
+	for i in 10:
+		var a := TAU * i / 10.0
+		RooftopDate._solid(root, Vector3(cos(a) * 0.75, 0.1, sin(a) * 0.75 - 2.0), Vector3(0.28, 0.2, 0.24), stone)
+	var log_mat := NightKit.paint(Color(0.2, 0.13, 0.08), 0.9)
+	for a in [0.4, -0.5, 1.6]:
+		var lg := CylinderMesh.new()
+		lg.top_radius = 0.07
+		lg.bottom_radius = 0.07
+		lg.height = 1.0
+		NightKit.mesh(root, lg, log_mat, Vector3(0, 0.15, -2.0), Vector3(PI / 2 - 0.25, a, 0))
+	var flame := CylinderMesh.new()
+	flame.top_radius = 0.0
+	flame.bottom_radius = 0.32
+	flame.height = 0.9
+	var flame_mat := NightKit.glow_mat(Color(1.0, 0.45, 0.1), 4.0)
+	flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flame_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	flame_mat.albedo_color.a = 0.55
+	flame_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for k in 3:   # three crossed, slightly turned flame cones read as a moving fire, not a solid cone
+		var f := NightKit.mesh(root, flame, flame_mat, Vector3(0.05 * (k - 1), 0.5 + 0.05 * k, -2.0), Vector3(0.12 * (k - 1), k * 1.1, 0.1 * (1 - k)))
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var core := CylinderMesh.new()
+	core.top_radius = 0.0
+	core.bottom_radius = 0.18
+	core.height = 0.6
+	NightKit.mesh(root, core, NightKit.glow_mat(Color(1.0, 0.85, 0.4), 9.0), Vector3(0, 0.4, -2.0))
+	var fire := OmniLight3D.new()
+	fire.name = "FireLight"
+	fire.light_color = Color(1.0, 0.55, 0.22)
+	fire.light_energy = 3.0
+	fire.omni_range = 11.0
+	fire.omni_attenuation = 1.3
+	fire.shadow_enabled = _real()
+	fire.position = Vector3(0, 1.0, -2.0)
+	fire.set_script(preload("res://game/scenes/dates/fire_flicker.gd"))
+	root.add_child(fire)
+	if _real():
+		var embers := CPUParticles3D.new()
+		embers.amount = 24
+		embers.lifetime = 2.2
+		embers.direction = Vector3.UP
+		embers.spread = 20.0
+		embers.initial_velocity_min = 0.8
+		embers.initial_velocity_max = 1.6
+		embers.gravity = Vector3(0.15, 0.1, 0)
+		var spark := SphereMesh.new()
+		spark.radius = 0.015
+		spark.height = 0.03
+		spark.material = NightKit.glow_mat(Color(1.0, 0.5, 0.1), 8.0)
+		embers.mesh = spark
+		embers.position = Vector3(0, 0.7, -2.0)
+		root.add_child(embers)
+	# Two driftwood logs to sit on, either side of the fire, both looking at it and the sea beyond.
+	for side in [-1.0, 1.0]:
+		var lg := CylinderMesh.new()
+		lg.top_radius = 0.2
+		lg.bottom_radius = 0.22
+		lg.height = 2.0
+		var body_pos := Vector3(side * 0.9, 0.22, 0.25)   # the seat is 0.2 m in front of the log
+		NightKit.mesh(root, lg, NightKit.paint(Color(0.42, 0.36, 0.3), 0.85), body_pos, Vector3(0, 0, PI / 2))
+	_seat(root, "Seat0", Vector3(-0.9, 0, 0.05), 0.0)       # facing −Z: the fire, then the sea
+	_seat(root, "Seat1", Vector3(0.9, 0, 0.05), 0.0)
+	# Palms.
+	var trunk := NightKit.paint(Color(0.3, 0.24, 0.17), 0.9)
+	var frond := NightKit.paint(Color(0.08, 0.16, 0.07), 0.8)
+	for p in [Vector3(-8, 0, 5), Vector3(7.5, 0, 6.5), Vector3(-12, 0, -4), Vector3(13, 0, 1)]:
+		var t := CylinderMesh.new()
+		t.top_radius = 0.12
+		t.bottom_radius = 0.2
+		t.height = 6.5
+		NightKit.mesh(root, t, trunk, p + Vector3(0, 3.25, 0), Vector3(0, 0, 0.12))
+		for k in 7:
+			var leaf := BoxMesh.new()
+			leaf.size = Vector3(2.6, 0.04, 0.5)
+			NightKit.mesh(root, leaf, frond, p + Vector3(0.4, 6.4, 0), Vector3(0, TAU * k / 7.0, -0.35))
+	# The bay: a line of city lights far across the water, and a lighthouse blinking at the point.
+	if _real():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 3133
+		var dot := SphereMesh.new()
+		dot.radius = 0.6
+		dot.height = 1.2
+		var warm := NightKit.glow_mat(Color(1.0, 0.78, 0.45), 6.0)
+		for i in 70:
+			var x := rng.randf_range(-260, 260)
+			NightKit.mesh(root, dot, warm, Vector3(x, rng.randf_range(1, 14), -300 - rng.randf_range(0, 40)))
+		var towers := [NightKit.brick(Color("3f4652"), 0.5), NightKit.brick(Color("4a4f5a"), 0.4)]
+		for i in 14:
+			var tw := BoxMesh.new()
+			tw.size = Vector3(rng.randf_range(16, 30), rng.randf_range(30, 80), 16)
+			var mi := NightKit.mesh(root, tw, towers[i % 2], Vector3(-200 + i * 30 + rng.randf_range(-8, 8), tw.size.y * 0.5, -340))
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+# ---------------------------------------------------------------- Ferris wheel
+
+## A gondola on the big wheel at the seafront fair. Two benches facing each other, glass all round; the wheel turns
+## slowly (one turn in six minutes), so the fair and the city sink away and come back. The cabin stays still and the
+## world outside moves, so walking and sitting work exactly as on the ground.
+static func _ferris(root: Node3D) -> void:
+	var h: Vector2 = INFO.ferris_wheel.half
+	_env(root, "clear")
+	_moon(root, 0.25, false)
+	var cabin_paint := NightKit.paint(Color(0.55, 0.08, 0.1), 0.45, 0.3)
+	var steel := NightKit.paint(Color(0.75, 0.75, 0.72), 0.35, 0.7)
+	RooftopDate._solid(root, Vector3(0, -0.1, 0), Vector3(h.x * 2 + 0.6, 0.2, h.y * 2 + 0.6), NightKit.paint(Color(0.22, 0.2, 0.2), 0.8))
+	# Low painted walls, then glass to the roof (glass is see-through, the walls hold you in).
+	for side in [-1.0, 1.0]:
+		RooftopDate._solid(root, Vector3(0, 0.45, side * (h.y + 0.15)), Vector3(h.x * 2 + 0.6, 0.9, 0.3), cabin_paint)
+		RooftopDate._solid(root, Vector3(side * (h.x + 0.15), 0.45, 0), Vector3(0.3, 0.9, h.y * 2 + 0.6), cabin_paint)
+	_invisible_walls(root, h)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.7, 0.8, 0.9, 0.08)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.05
+	glass.metallic = 0.2
+	for side in [-1.0, 1.0]:
+		var pane := BoxMesh.new()
+		pane.size = Vector3(h.x * 2 + 0.6, 1.25, 0.02)
+		NightKit.mesh(root, pane, glass, Vector3(0, 1.52, side * (h.y + 0.25)))
+		var pane2 := BoxMesh.new()
+		pane2.size = Vector3(0.02, 1.25, h.y * 2 + 0.6)
+		NightKit.mesh(root, pane2, glass, Vector3(side * (h.x + 0.25), 1.52, 0))
+	for cx in [-1.0, 1.0]:          # corner posts and roof
+		for cz in [-1.0, 1.0]:
+			RooftopDate._solid(root, Vector3(cx * (h.x + 0.25), 1.5, cz * (h.y + 0.25)), Vector3(0.06, 1.3, 0.06), steel)
+	RooftopDate._solid(root, Vector3(0, 2.2, 0), Vector3(h.x * 2 + 0.8, 0.12, h.y * 2 + 0.8), cabin_paint)
+	# Two benches facing each other along X; you look out sideways over the sea and the city.
+	for side in [-1.0, 1.0]:
+		RooftopDate._solid(root, Vector3(0.0, 0.42, side * 0.62), Vector3(1.6, 0.08, 0.4), NightKit.paint(Color(0.3, 0.2, 0.12), 0.7))
+	_seat(root, "Seat0", Vector3(0.36, 0, -0.42), PI)      # on the −Z bench facing +Z, and across from it…
+	_seat(root, "Seat1", Vector3(-0.36, 0, 0.42), 0.0)     # …the +Z bench facing −Z (1.1 m apart: personal space)
+	var lamp := OmniLight3D.new()                          # a small warm lamp in the roof
+	lamp.light_color = Color(1.0, 0.78, 0.5)
+	lamp.light_energy = 1.3
+	lamp.omni_range = 3.5
+	lamp.position = Vector3(0, 2.0, 0)
+	root.add_child(lamp)
+	NightKit.mesh(root, _ball(0.08), NightKit.glow_mat(Color(1.0, 0.8, 0.55), 4.0), Vector3(0, 2.1, 0))
+	# Everything outside lives under one node that the ride moves.
+	var outside := Node3D.new()
+	outside.name = "Outside"
+	outside.set_script(preload("res://game/scenes/dates/wheel_ride.gd"))
+	root.add_child(outside)
+	var radius := 24.0
+	outside.set("radius", radius)
+	var plane_z := -3.5
+	var wheel := Node3D.new()                # turns about the hub, so the rim always meets the cabin
+	wheel.name = "Wheel"
+	outside.add_child(wheel)
+	wheel.position = Vector3(0, radius + 2.2, plane_z)
+	outside.set("wheel", wheel)
+	# The wheel: rim of lit segments, spokes to the hub, the A-frame legs.
+	var rim_mat := NightKit.glow_mat(Color(0.95, 0.4, 0.85), 3.5)
+	var bulb_mat := NightKit.glow_mat(Color(1.0, 0.85, 0.5), 5.0)
+	for i in 48:
+		var a := TAU * i / 48.0
+		var p := Vector3(sin(a) * radius, -cos(a) * radius, 0)
+		var seg := BoxMesh.new()
+		seg.size = Vector3(radius * TAU / 48.0, 0.25, 0.25)
+		NightKit.mesh(wheel, seg, rim_mat if i % 2 == 0 else steel, p, Vector3(0, 0, a))
+		NightKit.mesh(wheel, _ball(0.12), bulb_mat, p + Vector3(0, 0, 0.2))
+	for i in 16:
+		var a := TAU * i / 16.0
+		var spoke := BoxMesh.new()
+		spoke.size = Vector3(0.12, radius, 0.12)
+		NightKit.mesh(wheel, spoke, steel, Vector3(sin(a), -cos(a), 0) * radius * 0.5, Vector3(0, 0, a))
+	for side in [-1.0, 1.0]:
+		var leg := BoxMesh.new()
+		leg.size = Vector3(0.5, radius + 6, 0.5)
+		NightKit.mesh(outside, leg, steel, Vector3(side * 7.0, (radius + 2.2) * 0.5 - 2.5, plane_z - 1.5), Vector3(0, 0, side * 0.28))
+	# The fair below and the seafront city: lit stalls, a carousel glow, towers with windows, the dark sea.
+	var ground := BoxMesh.new()
+	ground.size = Vector3(400, 0.2, 400)
+	NightKit.mesh(outside, ground, NightKit.paint(Color(0.12, 0.11, 0.1), 0.9), Vector3(0, -3.0, 0))
+	var sea := PlaneMesh.new()
+	sea.size = Vector2(900, 500)
+	var water := StandardMaterial3D.new()
+	water.albedo_color = Color(0.02, 0.04, 0.07)
+	water.roughness = 0.08
+	water.metallic = 0.3
+	NightKit.mesh(outside, sea, water, Vector3(0, -3.2, 450))
+	if _real():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7117
+		var stall_cols := [Color(1.0, 0.35, 0.3), Color(0.3, 0.8, 1.0), Color(1.0, 0.85, 0.3), Color(0.5, 1.0, 0.5)]
+		for i in 40:
+			var p := Vector3(rng.randf_range(-60, 60), -2.4, rng.randf_range(-70, 40))
+			if absf(p.x) < 9 and absf(p.z) < 9:
+				continue
+			NightKit.mesh(outside, _box(Vector3(3, 1.2, 2.5)), NightKit.glow_mat(stall_cols[i % 4], 1.6), p)
+		var carousel := CylinderMesh.new()
+		carousel.top_radius = 5.0
+		carousel.bottom_radius = 5.0
+		carousel.height = 3.0
+		NightKit.mesh(outside, carousel, NightKit.glow_mat(Color(1.0, 0.7, 0.35), 2.2), Vector3(-25, -1.5, -30))
+		var towers := [NightKit.brick(Color("4a4f5a"), 0.45), NightKit.brick(Color("5a3328"), 0.35), NightKit.brick(Color("3f4652"), 0.55)]
+		for i in 30:
+			var a := lerpf(-PI * 0.95, -PI * 0.05, i / 29.0) + rng.randf_range(-0.03, 0.03)
+			var dist := rng.randf_range(110, 230)
+			var size := Vector3(rng.randf_range(16, 30), rng.randf_range(30, 90), rng.randf_range(14, 24))
+			var mi := NightKit.mesh(outside, _box(size), towers[i % 3], Vector3(cos(a) * dist, -3 + size.y * 0.5, sin(a) * dist), Vector3(0, a, 0))
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var fair := OmniLight3D.new()
+	fair.light_color = Color(1.0, 0.6, 0.85)
+	fair.light_energy = 2.0
+	fair.omni_range = 30.0
+	fair.position = Vector3(0, 1.0, -8.0)
+	outside.add_child(fair)
+
+
+static func _ball(r: float) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = r
+	m.height = r * 2.0
+	return m
+
+
+static func _box(size: Vector3) -> BoxMesh:
+	var m := BoxMesh.new()
+	m.size = size
+	return m

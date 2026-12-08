@@ -145,6 +145,7 @@ func _request(method: HTTPClient.Method, path: String, authorization: String, bo
 		return {"code": 0, "json": null, "error": "request error %d" % err}
 	var result: Array = await http.request_completed
 	http.queue_free()
+	DataMeter.add_http(body.length(), (result[3] as PackedByteArray).size())   # UX-008
 	var text: String = (result[3] as PackedByteArray).get_string_from_utf8()
 	return {"code": result[1], "json": JSON.parse_string(text) if not text.is_empty() else null,
 		"error": "" if result[0] == HTTPRequest.RESULT_SUCCESS else "network error %d" % result[0]}

@@ -19,6 +19,7 @@ signal rejected(text: String)
 const PlayerScene := preload("res://game/actors/player.tscn")
 const INTERP_TICKS := 3.0              ## draw others 100 ms behind the newest snapshot
 const CORRECT_THRESHOLD := 0.08        ## m of disagreement before we correct
+const HIDE_AFTER := 18                 ## ticks without news of a far body (interest management) before it is hidden
 const SEND_REDUNDANCY := 3             ## each packet repeats the last 3 commands (survives packet loss)
 const DT := 1.0 / 30.0
 
@@ -99,6 +100,12 @@ func _on_join(ev: Dictionary) -> void:
 		return   # a reconnect: keep the world we already have
 	seat = int(ev.seat)
 	match_seed = int(ev.get("seed", 0))
+	# The server's live tuning for this match (LC-014, D-1057), so timers and loot on screen match the server.
+	var tuning: Variant = ev.get("tuning", {})
+	var tuning_errors := LastCallTuning.apply(tuning if tuning is Dictionary else {})
+	if not tuning_errors.is_empty():
+		push_warning("server tuning not applied: %s" % "; ".join(tuning_errors))
+	print("CLIENT tuning %s" % LastCallTuning.tuning_id())
 	map = HarbourMap.new()
 	add_child(map)
 	map.build(2026)
@@ -119,7 +126,7 @@ func _on_join(ev: Dictionary) -> void:
 		b.puppet = i != seat
 		add_child(b)
 		b.global_position = HarbourMap.INSERTIONS[0]
-		b.set_visor_color(LastCallMatch.TEAM_COLORS[b.team])
+		b.set_visor_color(ColourMode.team(b.team))
 		bodies.append(b)
 	me = bodies[seat]
 	me.give_weapon(load(LastCallConfig.START_WEAPON))
@@ -242,6 +249,8 @@ func _apply_self(snap: Dictionary) -> void:
 	var s: Dictionary = snap.self
 	var server: Dictionary = snap.bodies[seat]
 	me.set_net_state(server.stance, server.life, server.extracted, false)
+	NetProtocol.apply_restraint(me, server, bodies)   # before any replay: unacked hands-up presses apply on top
+	NetProtocol.apply_melee(me, server, true)
 	# Position: compare with what we predicted for the same command.
 	var ack: int = snap.ack
 	if not _placed:
@@ -322,6 +331,8 @@ func _apply_self_state(s: Dictionary) -> void:
 	me.carried_tags.clear()
 	for i in s.tags:
 		me.carried_tags.append(bodies[seat ^ 1])
+	if rules == null:
+		return   # the job (JobClientMatch) has no extraction seats
 	if s.extract_progress > 0.0:
 		rules.extract_progress[me] = s.extract_progress
 	else:
@@ -360,12 +371,31 @@ func _update_puppets() -> void:
 		var p := bodies[i]
 		var sa: Dictionary = a.bodies[i]
 		var sb: Dictionary = b.bodies[i]
+		if sb.get("hidden", false) or sa.get("hidden", false):
+			# Interest management (D-1110): a far body comes a few times a second, or not at all when out of range.
+			# Hold its last pose; after HIDE_AFTER ticks without news it is out of sight altogether.
+			var newest := _newest_shown(i)
+			p.visible = not newest.is_empty() and latest_tick - int(newest.tick) < HIDE_AFTER
+			if not newest.is_empty() and not sb.get("hidden", false):
+				sa = sb
+			elif not newest.is_empty():
+				var nb: Dictionary = newest.body
+				p.global_position = p.global_position.lerp(nb.pos, 0.25)   # glide to the latest news, no snapping
+				p.rotation.y = lerp_angle(p.rotation.y, nb.yaw, 0.25)
+				p.set_net_state(nb.stance, nb.life, nb.extracted)
+				p.sync_hitboxes()
+				continue
+			else:
+				continue
+		p.visible = true
 		p.set_net_state(sb.stance, sb.life, sb.extracted)
 		p.global_position = (sa.pos as Vector3).lerp(sb.pos, t)
 		p.rotation.y = lerp_angle(sa.yaw, sb.yaw, t)
 		p.pitch = lerpf(sa.pitch, sb.pitch, t)
 		p.is_ads = sb.ads
 		p.is_sprinting = sb.sprint
+		NetProtocol.apply_restraint(p, sb, bodies)
+		NetProtocol.apply_melee(p, sb)
 		p.sync_hitboxes()
 		if sb.weapon != "" and (p.weapons.is_empty() or p.current_weapon().data.id != sb.weapon):
 			p.weapons.clear()
@@ -373,6 +403,19 @@ func _update_puppets() -> void:
 			p.give_weapon(load(NetProtocol.WEAPON_PATHS[sb.weapon]))
 
 
+## The newest buffered snapshot that carried body i: {tick, body}, or {}.
+func _newest_shown(i: int) -> Dictionary:
+	for k in range(_snaps.size() - 1, -1, -1):
+		var bs: Array = _snaps[k].bodies
+		if i < bs.size() and not bs[i].get("hidden", false):
+			return {"tick": _snaps[k].tick, "body": bs[i]}
+	return {}
+
+
 ## Average size of server corrections so far (m) — for tests and the performance overlay.
 func average_correction() -> float:
 	return correction_total / maxf(corrections, 1)
+
+
+func _exit_tree() -> void:
+	LastCallTuning.reset()   # the server's live tuning was for that match only (D-1057)

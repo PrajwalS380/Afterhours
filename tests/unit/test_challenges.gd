@@ -14,6 +14,10 @@ class FakeApi:
 			"weekly": [{"id": "w_win3", "title": "Win 3 matches", "progress": 1, "target": 3, "done": false, "claimed": false, "coins": 100}],
 			"rerolls": {"daily": 1, "weekly": 1}, "coins_today": 20 if claimed else 0, "coins_cap": 200}}
 
+	func reward_caps() -> Dictionary:
+		return {"ok": true, "data": {"xp_day": {"used": 120, "cap": 600, "resets_at": 0},
+			"coins_week": {"used": 300, "cap": 300, "resets_at": 0}}}
+
 	func challenge_claim(id: String) -> Dictionary:
 		calls.append(["claim", id])
 		if claimed:
@@ -42,6 +46,24 @@ func test_lines() -> void:
 	assert_eq(ChallengesScreen.line({"title": "Win", "progress": 3, "target": 3, "done": true}), "Win · 3 / 3 · done!")
 	assert_eq(ChallengesScreen.summary_lines({"daily": [{"title": "A", "progress": 1, "target": 1, "done": true, "claimed": true},
 		{"title": "B", "progress": 0, "target": 2}]}), ["B · 0 / 2", "A · 1 / 1 · claimed"], "unfinished first")
+
+
+func test_offline_reward_caps_are_shown() -> void:
+	var now := 1_000_000_000
+	var lines := ChallengesScreen.cap_lines({"xp_day": {"used": 120, "cap": 600, "resets_at": now + 5 * 3600000},
+		"coins_week": {"used": 40, "cap": 300, "resets_at": now + 4 * 86400000}}, now)
+	assert_eq(lines[0], "XP today: 120 of 600 · resets in 5 h")
+	assert_eq(lines[1], "Coins this week: 40 of 300 · resets in 4 days")
+	assert_eq(lines.size(), 3, "and what the cap means")
+	assert_eq(ChallengesScreen.cap_lines({}, now), [], "unknown caps: nothing shown")
+	var s := ChallengesScreen.new()
+	s.api = FakeApi.new()
+	add_child(s)
+	for i in 3:
+		await get_tree().process_frame
+	assert_true(_labels(s).any(func(t: String) -> bool: return t.begins_with("Coins this week: 300 of 300")), "on the screen (SP-005 AC4)")
+	s.queue_free()
+	await get_tree().process_frame
 
 
 func test_claim_and_swap() -> void:

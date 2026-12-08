@@ -57,11 +57,13 @@ func test_layers_and_far_range_apply_to_every_part() -> void:
 	h.set_layers(2)
 	h.set_far_range(40.0)
 	var meshes := h.find_children("*", "MeshInstance3D", true, false)
-	assert_eq(meshes.size(), 1, "one skinned mesh for the whole person")
-	var m := meshes[0] as MeshInstance3D
+	assert_eq(meshes.size(), 2, "one skinned body + the face (AVA-012)")
+	var m := h._mesh
 	assert_eq(m.layers, 2)
 	assert_near(m.visibility_range_end, 40.0, 0.001)
 	assert_eq(m.mesh.get_surface_count(), 2, "2 draw calls: body + strap")
+	assert_eq(h._face.layers, 2)
+	assert_near(h._face.visibility_range_end, StandInHuman.FACE_RANGE_M, 0.001, "face hidden sooner")
 	h.free()
 
 

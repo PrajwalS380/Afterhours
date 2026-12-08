@@ -1,6 +1,5 @@
-// DR-065: Insiders. Offers 1/week and never to a crew of one or opted-out players (AC1); traces 15–40 % as crew World
-// events with an evidence id (AC2); 3 leaks a week (AC3); marked plan variants with no marker (AC4); the wall from
-// dating, Slow Reveal, partners and private chats (AC5); the audit trail (AC6); trust scores.
+// DR-065 (D-1121): handlers, information items, traces and marked plans. Offer rate and opt-out, the leak cap,
+// traces in the crew log, per-member plan versions, canaries, trust, the wall from dating and private data, audit.
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -139,132 +138,189 @@ nk.storageWrite([{ collection: "admin", key: "admins", userId: SYS, value: { ids
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
-[A, B, C, D, E, F].forEach((id, i) => call("username_set", id, { name: "crewman" + i }));
-sandbox.__now = Date.UTC(2027, 0, 1, 0, 0, 0);
+[A, B, C, D, E, F].forEach((id, i) => call("username_set", id, { name: "inmate" + i }));
+sandbox.__now = Date.UTC(2026, 11, 5, 14, 30, 0);
 const W = "kalapur";
 call("world_create", ADMIN, { world_id: W, name: "Kalapur" });
-const X = call("crew_create", A, { name: "Night Owls", join: "open" }).crew.crew_id;
-[B, C, D].forEach((id) => call("crew_join", id, { crew_id: X }));
-const SOLO = call("crew_create", E, { name: "Lone Wolf", join: "open" }).crew.crew_id;
-const offer = (user, task, extra) => server("insider_offer", Object.assign({ world_id: W, user_id: user, handler: "police", task: task || "copy_plan", pay: 5000 }, extra || {}));
-const audit = (user) => call("insider_audit", ADMIN, { world_id: W, user_id: user || "" }).items;
-const crewEvents = () => plain(sandbox.wldReadEvents(nk, W, 1, plain(sandbox.wldRecord(nk, W)).seq));
-const plan = (time) => call("info_create", A, { world_id: W, kind: "plan", target: "jewel_store", details: { entry: "roof", time: time || 120, exit: "drain" } }).item_id;
+[A, B, C, D].forEach((id) => call("character_create", id, { world_id: W }));
+const ck = (id) => ({ collection: "world_chars", key: W, userId: id });
+const ch = (id) => plain(nk.storageRead([ck(id)])[0].value);
+const patch = (id, p) => nk.storageWrite([{ ...ck(id), value: { ...ch(id), ...p } }]);
+patch(A, { lives: { active: "police" } });
+let r = 0;
+const crime = (id, c) => server("heat_event", { world_id: W, user_id: id, crime: c, ref: "h" + (++r) });
+const verdict = (suspect, guilty, extra) => sandbox.justiceOnVerdict(nk, W, Object.assign({ suspect, caseId: "case-" + suspect.slice(-2), verdict: { guilty }, present: [], appeal: false }, extra || {}));
+const sentence = (id) => call("sentence_get", id, { world_id: W });
+const wledger = (id) => (plain(nk.storageRead([{ collection: "world_ledger", key: W, userId: id }])[0] || { value: { entries: [] } }).value.entries || []);
+[E, F].forEach((id) => call("character_create", id, { world_id: W }));
+const owls = call("crew_create", A, { name: "Dock Owls", join: "open" }).crew.crew_id;
+[B, C, D].forEach((id) => call("crew_join", id, { crew_id: owls }));
+call("crew_role", A, { user: B, role: "officer" });
+call("crew_create", E, { name: "Lone Wolf", join: "invite" });
+const pin = () => call("crew_plan_pin", A, { target: "job", start_at: sandbox.__now + 2 * HOUR, note: "Back door at the docks",
+  slots: [{ role: "scout", note: "watch the gate" }, { role: "carrier" }, { role: "driver" }] }).plan;
+const offer = (id) => call("insider_offer", id, { world_id: W });
+const answer = (id, o, a) => call("insider_answer", id, { world_id: W, offer_id: o, answer: a });
+const tasks = (id) => call("insider_tasks", id, { world_id: W });
+const view = (id) => call("plan_variant_get", id, { world_id: W });
+const copy = (id, kind) => call("info_copy", id, { world_id: W, kind: kind || "plan" });
+const board = (id) => call("insider_board", id, { world_id: W });
+const events = (type) => Object.values(store).filter((o) => o.collection === "world_events").map((o) => plain(o.value)).filter((e) => e.type === type);
+// uuidv4 here ends in a decimal counter read as hex; pick a counter whose hex value % 100 is the wanted roll.
+const rollTo = (want) => { for (let i = n + 1; ; i++) { if (parseInt(String(i).padStart(12, "0").slice(-8), 16) % 100 === want) { n = i - 1; return; } } };
 
-test("AC1: one offer a week; never to a crew of one, players with no crew, or players who opted out", () => {
-  fails("insider_offer", B, { world_id: W, user_id: B, handler: "police", task: "copy_plan" }, /Servers only/);
-  assert.strictEqual(offer(E).reason, "not_eligible");          // crew of one
-  assert.strictEqual(offer(F).ok === true, false);
-  call("insider_optout", C, { on: true });
-  assert.strictEqual(offer(C).reason, "not_eligible");
-  const o = offer(B);
-  assert.ok(o.ok && o.offer_id);
-  assert.strictEqual(offer(B, "plant_tracker").ok, false);       // second in the same week
+test("AC1: one offer a week, and none at all once switched off or without a real crew", () => {
+  assert.strictEqual(offer(E).reason, "no_crew", "a crew of one has no Insider");
+  const o = offer(C).offer;
+  assert.ok(o && o.handler && o.ask && o.pay > 0 && o.risk.includes("trace"));
+  assert.strictEqual(offer(C).offer.id, o.id, "the same offer all week");
+  answer(C, o.id, "refuse");
+  assert.strictEqual(offer(C).offer, null, "refused: nothing more this week");
+  fails("insider_answer", C, { world_id: W, offer_id: o.id, answer: "accept" }, /isn't open/);
   later(7 * DAY);
-  assert.strictEqual(offer(B, "plant_tracker").ok, true);
-  const mine = call("insider_offers", B).offers;
-  assert.strictEqual(mine.length, 1);                            // a week-old offer has expired
-  assert.strictEqual(mine[0].task, "plant_tracker");
-  assert.strictEqual(call("insider_offers", A).offers.length, 0);   // only the target sees it
-  assert.throws(() => offer(D, "copy_plan", { handler: "aliens" }), /Bad request/);
+  assert.ok(offer(C).offer.id !== o.id, "a new week, a new offer");
+  assert.deepStrictEqual(call("insider_prefs", D, { offers: false }), { offers: false });
+  assert.strictEqual(offer(D).reason, "off");
+  call("insider_prefs", D, { offers: true });
 });
 
-test("AC5: the wall: tasks touching dating, Slow Reveal, partners or private chats are refused", () => {
-  ["read_private_chat", "slow_reveal_peek", "partner_vault", "dating_profile", "dm_logs", "steal_phone_number", "anything"].forEach((t) =>
-    assert.throws(() => offer(D, t), /isn't allowed/, t));
-  assert.ok(audit().some((i) => i.kind === "offer_refused_by_wall"));
+test("the Insider's tasks come from real crew activity, and every one passes the wall", () => {
+  const o = offer(C).offer;
+  assert.strictEqual(answer(C, o.id, "accept").status, "insider");
+  assert.deepStrictEqual(tasks(C).tasks, []);
+  const plan = pin();
+  const t = tasks(C);
+  assert.deepStrictEqual(t.tasks.map((x) => x.kind), ["plan", "plant_tracker", "open_door"]);
+  assert.strictEqual(t.leaks_left_week, 3);
+  assert.ok(t.tasks.every((x) => !/phone|number|instagram|name|date|partner/i.test(x.text)), "AC7: never real-world info");
+  assert.ok(plan.id);
 });
 
-let leakItem = "";
-test("AC4: marked plan variants: one detail differs per member and nothing marks the copy", () => {
-  fails("info_create", B, { world_id: W, kind: "plan", target: "x" }, /leader and officers/);
-  leakItem = plan(120);
-  const views = [A, B, C, D].map((id) => call("plan_variant_get", id, { world_id: W, item_id: leakItem }));
-  const times = views.map((v) => v.time);
-  assert.strictEqual(new Set(times).size, 4, "every member sees a different time");
-  views.forEach((v) => {
-    assert.deepStrictEqual(Object.keys(v).filter((k) => !["item_id", "kind", "target", "entry", "time", "exit", "code"].includes(k)), []);
-    assert.strictEqual(v.entry, "roof");
-  });
-  fails("plan_variant_get", E, { world_id: W, item_id: leakItem }, /isn't yours/);
-});
-
-test("trust score: time in the crew + shared heists; low trust sees fewer details", () => {
-  assert.ok(call("trust_score", B, { world_id: W }).score < 30);
-  assert.strictEqual(call("plan_variant_get", B, { world_id: W, item_id: leakItem }).exit, undefined);
-  for (let i = 0; i < 4; i++) sandbox.wldAppend(nk, W, [{ type: "heist_done", at: sandbox.__now, by: "game", visibility: "crew", actors: [X], data: { crew: X, players: [B] } }]);
-  later(12 * DAY);
-  assert.ok(call("trust_score", B, { world_id: W }).score >= 30);
-  assert.strictEqual(call("plan_variant_get", B, { world_id: W, item_id: leakItem }).exit, "drain");
-  fails("trust_score", F, { world_id: W }, /not in a crew/);
-});
-
-test("answers: accept makes an Insider; tell_crew shows the approach to the crew (double agent)", () => {
-  fails("info_copy", B, { world_id: W, item_id: leakItem }, /Bad request/);   // not an Insider yet
-  const [o1] = call("insider_offers", B).offers;
-  call("insider_answer", B, { world_id: W, offer_id: o1.offer_id, choice: "accept" });
-  fails("insider_answer", B, { world_id: W, offer_id: o1.offer_id, choice: "accept" }, /Bad request/);
-  later(8 * DAY);
-  const o3 = offer(D);
-  call("insider_answer", D, { world_id: W, offer_id: o3.offer_id, choice: "tell_crew" });
-  const log = plain(sandbox.insRead(nk, W, X)).log;
-  assert.ok(log.some((l) => l.kind === "approach_reported" && l.user === D));
-});
-
-test("AC3 + AC2: 3 leaks a week; traces 15–40 % (seeded), as crew World events with an evidence id", () => {
-  const ids = [];
-  let traced = 0;
-  let copies = 0;
-  for (let week = 0; week < 8; week++) {
-    for (let i = 0; i < 3; i++) {
-      const item = plan(100 + i);
-      ids.push(call("info_copy", B, { world_id: W, item_id: item, careful: week % 2 === 0 }).leak_id);
-      copies++;
-    }
-    fails("info_copy", B, { world_id: W, item_id: leakItem }, /enough from you this week/);
-    later(7 * DAY);
+test("AC5: the wall — dating, partners, matches and private chats are never part of the spy game", () => {
+  for (const kind of ["date", "partner", "slow_reveal", "private_chat", "matches", "phone_number", "real_name", "photo", "dm"]) {
+    fails("info_copy", C, { world_id: W, kind }, /never part of the spy game/);
   }
-  const copiesAudit = audit(B).filter((i) => i.kind === "copy");
-  assert.strictEqual(copiesAudit.length, copies);
-  copiesAudit.forEach((c) => { assert.ok(c.chance >= 15 && c.chance <= 40, "chance " + c.chance); if (c.traced) traced++; });
-  const traces = crewEvents().filter((e) => e.type === "insider_trace");
-  assert.strictEqual(traces.length, traced);
-  assert.ok(traced > 0 && traced < copies, "some copies leave traces, not all");
-  traces.forEach((e) => { assert.strictEqual(e.visibility, "crew"); assert.ok(e.data.trace); assert.deepStrictEqual(e.actors, [X]); });
-  // The Insider is never told whether they left a trace.
-  assert.deepStrictEqual(Object.keys(call("info_copy", B, { world_id: W, item_id: leakItem })).sort(), ["leak_id", "ok"]);
+  fails("info_copy", C, { world_id: W, kind: "vault" }, /Bad request/);
+  assert.throws(() => server("insider_report", { world_id: W, user_id: C, task: "partner_vault", match_id: "m1" }), /never part/);
 });
 
-test("the leak is used: the crew sees the detail and officers match it to the member's copy", () => {
-  const leaks = plain(sandbox.insRead(nk, W, X)).leaks;
-  const leakId = Object.keys(leaks).find((id) => leaks[id].item === leakItem);
-  fails("leak_used", A, { world_id: W, crew: X, leak_id: leakId }, /Servers only/);
-  fails("plan_variant_owner", A, { world_id: W, item_id: leakItem, detail: leaks[leakId].variant }, /Bad request/);   // not leaked yet
-  assert.strictEqual(server("leak_used", { world_id: W, crew: X, leak_id: leakId }).used, true);
-  assert.strictEqual(server("leak_used", { world_id: W, crew: X, leak_id: leakId }).used, false);
-  assert.ok(crewEvents().some((e) => e.type === "insider_leak" && e.visibility === "crew"));
-  fails("plan_variant_owner", C, { world_id: W, item_id: leakItem, detail: leaks[leakId].variant }, /leader and officers/);
-  const who = call("plan_variant_owner", A, { world_id: W, item_id: leakItem, detail: leaks[leakId].variant });
-  assert.strictEqual(who.user_id, B);
-  assert.strictEqual(who.member, "crewman1");
-  // Details that never leaked can't be used to probe members' copies.
-  const other = call("plan_variant_get", C, { world_id: W, item_id: leakItem }).time;
-  fails("plan_variant_owner", A, { world_id: W, item_id: leakItem, detail: other }, /Bad request/);
+test("AC4: a marked plan shows each member a different meeting point, with nothing marking it", () => {
+  const seen = [A, B, C, D].map((id) => view(id));
+  const meets = seen.map((x) => x.meet.place + "|" + x.meet.minutes_before);
+  assert.strictEqual(new Set(meets).size, 4, "one version per member");
+  assert.deepStrictEqual(Object.keys(seen[0].meet).sort(), ["minutes_before", "place"]);
+  assert.deepStrictEqual(Object.keys(seen[2].plan).sort(), Object.keys(seen[0].plan).sort(), "the same shape for everyone");
+  // Uniqueness holds for a full crew of 30 too.
+  const ids = Array.from({ length: 30 }, (_, i) => u(200 + i));
+  const all = ids.map((id) => JSON.stringify(sandbox.insiderMeet("plan-x", ids, id, false)));
+  assert.strictEqual(new Set(all).size, 30);
 });
 
-test("AC6: moderators audit every action; players can't", () => {
-  const kinds = new Set(audit().map((i) => i.kind));
-  ["offer", "answer", "copy", "leak_used", "offer_refused_by_wall"].forEach((kd) => assert.ok(kinds.has(kd), kd));
+test("copying needs the planning table; a trace names the Insider in the crew's log", () => {
+  later(11 * MIN);
+  fails("info_copy", C, { world_id: W, kind: "plan" }, /Open the planning table/);
+  view(C);
+  rollTo(5);                                       // under the 40 % chance of a new Insider
+  const r = copy(C);
+  assert.deepStrictEqual([r.traced, r.paid > 0, r.leaks_left_week], [true, true, 2]);
+  fails("info_copy", C, { world_id: W, kind: "plan" }, /already passed/);
+  const tr = events("insider_trace");
+  assert.strictEqual(tr.length, 1);
+  assert.strictEqual(tr[0].visibility, "crew");
+  assert.ok(tr[0].actors.includes(owls) && tr[0].data.user === C, "AC2: evidence the crew can use");
+  const b = board(B);
+  assert.strictEqual(b.leaks.length, 1);
+  assert.strictEqual(b.leaks[0].how, "trace");
+  assert.strictEqual(b.leaks[0].source.user_id || b.leaks[0].source.id, C);
+  assert.ok(b.views.some((x) => (x.user.user_id || x.user.id) === C), "who opened the plan board, and when");
+  fails("insider_board", D, { world_id: W }, /leaders and officers/);
+});
+
+test("an untraced copy of an unmarked plan shows only the detail; a marked one names its viewer", () => {
+  call("crew_plan_cancel", A, {});
+  const p2 = pin();
+  call("insider_mark_plan", B, { world_id: W });
+  later(MIN);
+  view(C);
+  rollTo(90);
+  const r = copy(C);
+  assert.strictEqual(r.traced, false);
+  const leak = board(A).leaks.slice(-1)[0];
+  assert.strictEqual(leak.how, "marked_plan");
+  assert.strictEqual(leak.source.user_id || leak.source.id, C, "the version leaked was shown to one member");
+  assert.strictEqual(leak.meet.place, view(C).meet.place);
+  assert.ok(p2.id);
+});
+
+test("AC3: three leaks a week", () => {
+  // A war target to leak: the crew goes to war.
+  const war = { id: "w1", world: W, attacker: owls, defender: "other", state: "active" };
+  nk.storageWrite([{ collection: "world_state", key: W + "_war_w1", userId: SYS, value: war }, { collection: "world_state", key: W + "_wars", userId: SYS, value: { open: ["w1"], recent: [], pairs: {}, protection: {} } }]);
+  assert.ok(tasks(C).tasks.some((x) => x.kind === "war_target"));
+  rollTo(90);
+  assert.strictEqual(copy(C, "war_target").leaks_left_week, 0);
+  assert.throws(() => server("insider_report", { world_id: W, user_id: C, task: "open_door", match_id: "m9" }), /enough for this week/);
+  later(7 * DAY + MIN);
+  rollTo(90);
+  assert.strictEqual(server("insider_report", { world_id: W, user_id: C, task: "open_door", match_id: "m9" }).ok, true, "a game server validates in-match tasks");
+  fails("insider_report", C, { world_id: W, user_id: C, task: "open_door", match_id: "m10" }, /Servers only/);
+});
+
+test("canaries: a suspect sees a fake plan; counter-intel is limited and rate-limited", () => {
+  pin();                                           // the last plan lapsed during the week that went by
+  fails("insider_canary", C, { world_id: W, suspect: D }, /leaders and officers/);
+  call("insider_canary", A, { world_id: W, suspect: C });
+  const fake = view(C);
+  const real = view(D);
+  assert.notStrictEqual(fake.plan.target, real.plan.target, "the fake plan");
+  assert.deepStrictEqual(Object.keys(fake.plan).sort(), Object.keys(real.plan).sort(), "it looks like any other");
+  rollTo(90);
+  copy(C);
+  const leak = board(A).leaks.slice(-1)[0];
+  assert.strictEqual(leak.how, "canary");
+  assert.strictEqual(leak.source.user_id || leak.source.id, C);
+  call("insider_canary", B, { world_id: W, suspect: D });
+  fails("insider_canary", A, { world_id: W, suspect: B }, /2 times this week/);
+  call("insider_mark_plan", A, { world_id: W });
+  call("insider_mark_plan", A, { world_id: W });     // the same plan twice uses one
+  for (let i = 0; i < 2; i++) {
+    call("crew_plan_cancel", A, {});
+    pin();
+    call("insider_mark_plan", A, { world_id: W });
+  }
+  call("crew_plan_cancel", A, {});
+  pin();
+  fails("insider_mark_plan", A, { world_id: W }, /3 times this week/);
+});
+
+test("trust: new members see less of the plan", () => {
+  call("crew_join", F, { crew_id: owls });
+  const t = call("trust_score", F, { world_id: W });
+  assert.strictEqual(t.limited, true);
+  const v = view(F);
+  assert.strictEqual(v.plan.limited, true);
+  assert.strictEqual(v.plan.note, "");
+  assert.ok(v.plan.slots.every((s) => s.note === ""));
+  assert.strictEqual(view(A).plan.note, "Back door at the docks", "the leader sees everything");
+  assert.ok(call("trust_score", A, { world_id: W }).trust > t.trust);
+});
+
+test("telling the crew: a double agent, and the crew hears about it", () => {
+  later(7 * DAY);
+  const o = offer(D).offer;
+  assert.strictEqual(answer(D, o.id, "tell_crew").status, "double");
+  const ev = events("insider_reported");
+  assert.strictEqual(ev.length, 1);
+  assert.ok(ev[0].actors.includes(owls));
+  assert.strictEqual(call("insider_quit", D, { world_id: W }).status, "none");
+});
+
+test("AC6: moderators can audit every Insider action", () => {
   fails("insider_audit", A, { world_id: W }, /./);
-  assert.ok(audit(B).every((i) => i.user === B));
+  const items = call("insider_audit", ADMIN, { world_id: W }).items;
+  const actions = items.map((x) => x.action);
+  ["answer", "leak", "mark_plan", "canary", "quit"].forEach((a) => assert.ok(actions.includes(a), a));
+  assert.ok(events("insider_action").every((e) => e.visibility === "staff"));
 });
 
-test("opting out clears open offers", () => {
-  later(8 * DAY);
-  call("insider_optout", D, { on: false });
-  assert.ok(offer(D).ok);
-  call("insider_optout", D, { on: true });
-  assert.strictEqual(call("insider_offers", D).offers.length, 0);
-});
-
-console.log("ALL INSIDER TESTS PASSED (" + passed + ")");
+console.log("world insider: " + passed + " passed");

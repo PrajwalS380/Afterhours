@@ -7,12 +7,19 @@ const SETTINGS_PATH := "user://settings.cfg"
 ## Every setting must have a default here, so a missing or broken file never crashes the game.
 const DEFAULTS := {
 	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false},
-	"audio": {"master_volume": 1.0, "sound_indicators": false},   ## UX-003: arcs showing where sounds come from
-	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "language": "en", "last_case": ""},   ## own look (AvatarRecipe code), also saved to the server profile when online
-	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}},   ## CBT-010, see HudLayouts
+	"audio": {"master_volume": 1.0, "sound_indicators": false},
+	"accessibility": {"reduced_motion": false, "classic_menu": false, "reduced_blood": false, "colour_mode": "normal"},   ## CBT-017: Normal is the default   ## L-10: no camera swings or shake, softer flashes · DR-010 AC2: flat menu instead of the hideout room   ## UX-003: arcs showing where sounds come from
+	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "pending_name": "", "language": "en", "last_case": "",
+		"life": "", "life_set_at": 0, "first_open": 0, "tips_seen": [], "tip_session": 0, "hideout_visited": [], "app_sessions": 0, "first_job_done": false, "police_academy": false,
+		"play_day": "", "play_today_s": 0, "night_report_seen": {}, "night_now_seen": {}, "night_brief_heard": {}},   ## own look (AvatarRecipe code), also saved to the server profile when online
+	"social": {"hub_hidden": false},
+	"network": {"low_data": false},   ## UX-008: low-data mode   ## HUB-003 AC3: hide from approaches in the Night Market
+	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}, "night_clock_min": false},   ## CBT-010, see HudLayouts
 	"controls": {
 		"look_sensitivity": 1.0, "ads_look_sensitivity": 0.7, "camera_view": "tpp",
-		"gyro_mode": "off", "gyro_sensitivity": 1.0, "gyro_ads_sensitivity": 1.0, "gyro_invert_y": false,
+		"gyro_mode": "off", "gyro_sensitivity": 1.0, "gyro_ads_sensitivity": 1.0, "gyro_invert_y": false, "gyro_invert_x": false,
+		"ads_look_reddot": 0.7, "ads_look_2x": 0.5, "ads_look_4x": 0.32,   ## CBT-011 AC2: touch look per scope
+		"gyro_reddot": 1.0, "gyro_2x": 0.75, "gyro_4x": 0.45,               ## CBT-011 AC2: gyro per scope
 		"haptics": true, "haptic_strength": 1.0,   ## UX-006
 	},
 }
@@ -24,6 +31,7 @@ var _path := SETTINGS_PATH
 func _ready() -> void:
 	load_from_disk()
 	apply_language()
+	ColourMode.apply()
 
 
 ## Language (UX-007, B-30): "en", "hi" or "hinglish". The app text uses Hindi for "hi" and English otherwise
@@ -65,3 +73,9 @@ func set_value(section: String, key: String, value: Variant) -> void:
 	if err != OK:
 		push_warning("Settings: could not save %s (error %d)." % [_path, err])
 	EventBus.settings_changed.emit("%s/%s" % [section, key], value)
+
+
+## Reduced motion and flashes (accessibility): cuts instead of camera swings, no camera turning by itself,
+## no flicker, and lightning that brightens gently instead of flashing.
+func reduced_motion() -> bool:
+	return bool(get_value("accessibility", "reduced_motion"))

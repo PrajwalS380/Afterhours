@@ -54,8 +54,11 @@ func _draw() -> void:
 			continue
 		drawn[e.at] = true
 		var p := _to_map(e.pos)
-		var c := Color("7dff9a") if e.open else Color(1, 1, 1, 0.75 if e.opens_in < 90.0 else 0.35)
-		draw_circle(p, 6.0, c)
+		var c := ColourMode.get_color("safe") if e.open else Color(1, 1, 1, 0.75 if e.opens_in < 90.0 else 0.35)
+		if e.open:
+			draw_circle(p, 6.0, c)          # open: filled dot
+		else:
+			draw_arc(p, 5.0, 0, TAU, 16, c, 2.0)   # closed: hollow ring (shape, not only colour: UX-004 AC3)
 		draw_string(font, p + Vector2(8, 5), "%s %d" % [str(e.name).substr(0, 1), e.seats], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, c)
 	# Clue Hunt (SYS-M4): rough search circles for clues nobody has touched yet — never the exact spot.
 	if rules is ClueHuntRules:
@@ -64,16 +67,16 @@ func _draw() -> void:
 	# Alarms and bounties seen by everyone, and your team's pings.
 	for a in rules.alerts:
 		var p := _to_map(a.pos)
-		var c := Color("ffcc33") if a.kind == "bounty" else (Color("fff1c9") if a.kind == "clue" else Color("ff3d4f"))
+		var c := ColourMode.get_color("objective") if a.kind == "bounty" else (ColourMode.get_color("clue") if a.kind == "clue" else ColourMode.get_color("enemy"))
 		draw_arc(p, 6.0 + 3.0 * sin(_pulse * 8.0), 0, TAU, 16, c, 2.0)
 		draw_string(font, p + Vector2(-4, -9), str(a.text), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, c)
 	for pg in pings:
 		var p := _to_map(pg.pos)
-		draw_line(p + Vector2(-4, -4), p + Vector2(4, 4), Color("3de0ff"), 2.0)
-		draw_line(p + Vector2(-4, 4), p + Vector2(4, -4), Color("3de0ff"), 2.0)
+		draw_line(p + Vector2(-4, -4), p + Vector2(4, 4), ColourMode.get_color("ally"), 2.0)
+		draw_line(p + Vector2(-4, 4), p + Vector2(4, -4), ColourMode.get_color("ally"), 2.0)
 	# Partner and player.
 	if partner and not partner.is_out():
-		draw_circle(_to_map(partner.global_position), 4.0, Color("3de0ff"))
+		draw_circle(_to_map(partner.global_position), 4.0, ColourMode.get_color("ally"))
 	if player and not player.is_out():
 		var p := _to_map(player.global_position)
 		var fwd := Vector2(-sin(player.rotation.y), -cos(player.rotation.y))

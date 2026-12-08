@@ -1,5 +1,5 @@
-// DR-066: crew accusations. Evidence (AC1), active voters (AC2), atomic outcomes and season marks (AC3), names and
-// reports (AC4), the 7-day cooldown (AC5); statements, ties, the leader as the accused, the tick.
+// DR-066 (D-1122): the accusation vote. Evidence needed, active members vote, two-thirds to convict, outcomes once,
+// marks until the season ends, an apology and a crew trust cost for a wrong accusation, 7-day cooldown per member.
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -138,162 +138,142 @@ nk.storageWrite([{ collection: "admin", key: "admins", userId: SYS, value: { ids
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
-[A, B, C, D, E, F].forEach((id, i) => call("username_set", id, { name: "member" + i }));
-sandbox.__now = Date.UTC(2027, 0, 1, 0, 0, 0);
+[A, B, C, D, E, F].forEach((id, i) => call("username_set", id, { name: "inmate" + i }));
+sandbox.__now = Date.UTC(2026, 11, 5, 14, 30, 0);
 const W = "kalapur";
 call("world_create", ADMIN, { world_id: W, name: "Kalapur" });
-[A, B, C, D, F].forEach((id) => call("character_create", id, { world_id: W }));   // E never plays this World
-const X = call("crew_create", A, { name: "Night Owls", join: "open" }).crew.crew_id;
-[B, C, D, E].forEach((id) => call("crew_join", id, { crew_id: X }));
+[A, B, C, D].forEach((id) => call("character_create", id, { world_id: W }));
+const ck = (id) => ({ collection: "world_chars", key: W, userId: id });
+const ch = (id) => plain(nk.storageRead([ck(id)])[0].value);
+const patch = (id, p) => nk.storageWrite([{ ...ck(id), value: { ...ch(id), ...p } }]);
+patch(A, { lives: { active: "police" } });
+let r = 0;
+const crime = (id, c) => server("heat_event", { world_id: W, user_id: id, crime: c, ref: "h" + (++r) });
+const verdict = (suspect, guilty, extra) => sandbox.justiceOnVerdict(nk, W, Object.assign({ suspect, caseId: "case-" + suspect.slice(-2), verdict: { guilty }, present: [], appeal: false }, extra || {}));
+const sentence = (id) => call("sentence_get", id, { world_id: W });
+const wledger = (id) => (plain(nk.storageRead([{ collection: "world_ledger", key: W, userId: id }])[0] || { value: { entries: [] } }).value.entries || []);
+[E, F].forEach((id) => call("character_create", id, { world_id: W }));
+const owls = call("crew_create", A, { name: "Dock Owls", join: "open" }).crew.crew_id;
+[B, C, D, E].forEach((id) => call("crew_join", id, { crew_id: owls }));
 call("crew_role", A, { user: B, role: "officer" });
-server("crew_bank_loot", { world_id: W, crew_id: X, clean: 50000, dirty: 0, ref: "l1" });
-const crew = () => plain(sandbox.socCrew(nk, X));
-const inCrew = (id) => crew().members.some((m) => m.id === id);
-const events = () => plain(sandbox.wldReadEvents(nk, W, 1, plain(sandbox.wldRecord(nk, W)).seq));
-const money = (id) => plain(sandbox.wldChar(nk, id, W)).money;
-// Evidence: one real leak (DR-065: an Insider copies a plan, the handler uses it) and traces in the crew's log.
-const offer = server("insider_offer", { world_id: W, user_id: D, handler: "police", task: "copy_plan", pay: 1000 });
-call("insider_answer", D, { world_id: W, offer_id: offer.offer_id, choice: "accept" });
-const item = call("info_create", A, { world_id: W, kind: "plan", target: "bank", details: { time: 60 } }).item_id;
-const leak = call("info_copy", D, { world_id: W, item_id: item }).leak_id;
-server("leak_used", { world_id: W, crew: X, leak_id: leak });
-const leakEv = events().find((e) => e.type === "insider_leak").data.ev;
-let tn = 0;
-const trace = () => { const id = "trace-" + (++tn); sandbox.insEdit(nk, W, X, (v) => { v.log.push({ at: sandbox.__now, kind: "trace", trace: id, user: D, item }); }); return id; };
-const open = (by, who, ev) => call("accuse_open", by, { world_id: W, user: who, evidence: ev || [leakEv, trace()] });
-const vote = (id, accId, guilty) => call("accuse_vote", id, { world_id: W, accusation_id: accId, guilty });
+[A, B, C, D, E].forEach((id) => call("presence_update", id, { status: "online" }));
+const pin = () => call("crew_plan_pin", A, { target: "job", start_at: sandbox.__now + 2 * HOUR,
+  slots: [{ role: "scout" }, { role: "carrier" }] }).plan;
+const rollTo = (want) => { for (let i = n + 1; ; i++) { if (parseInt(String(i).padStart(12, "0").slice(-8), 16) % 100 === want) { n = i - 1; return; } } };
+const get = (id) => call("accuse_get", id, { world_id: W });
+const open = (id, accused, evidence) => call("accuse_open", id, { world_id: W, accused, evidence }).accusation;
+const vote = (id, v) => call("accuse_vote", id, { world_id: W, vote: v }).accusation;
+const result = (id) => call("accuse_result", id, { world_id: W }).accusation;
+const money = (id) => ch(id).money || 0;
+const isMemberOf = (viewer, id) => call("crew_get", viewer, {}).crew.members.some((m) => (m.user_id || m.id) === id);
+const isMember = (id) => call("crew_get", A, {}).crew.members.some((m) => (m.user_id || m.id) === id);
 
-test("AC1: only leaders/officers, never yourself, and at least 2 real evidence items from the crew's log", () => {
-  fails("accuse_open", C, { world_id: W, user: D, evidence: [leakEv, trace()] }, /leader and officers/);
-  fails("accuse_open", F, { world_id: W, user: D, evidence: [leakEv, trace()] }, /leader and officers/);
-  fails("accuse_open", B, { world_id: W, user: D, evidence: [leakEv] }, /at least 2 pieces/);
-  fails("accuse_open", B, { world_id: W, user: D, evidence: [leakEv, leakEv] }, /at least 2 pieces/);
-  fails("accuse_open", B, { world_id: W, user: D, evidence: [leakEv, "made-up"] }, /at least 2 pieces/);
-  fails("accuse_open", B, { world_id: W, user: B, evidence: [leakEv, trace()] }, /Bad request/);
-  fails("accuse_open", B, { world_id: W, user: F, evidence: [leakEv, trace()] }, /Bad request/);
-  call("block_player", D, { target: B });
-  fails("accuse_open", B, { world_id: W, user: D, evidence: [leakEv, trace()] }, /isn't available/);
-  call("unblock_player", D, { target: B });
+// C works for a handler: copies a plan (traced) and leaves plan-board visits behind.
+const o = call("insider_offer", C, { world_id: W }).offer;
+call("insider_answer", C, { world_id: W, offer_id: o.id, answer: "accept" });
+pin();
+call("plan_variant_get", C, { world_id: W });
+rollTo(3);
+call("info_copy", C, { world_id: W, kind: "plan" });
+const intel = call("insider_board", B, { world_id: W });
+const leakId = intel.leaks[0].id;
+const viewId = "view:" + intel.views.find((v) => (v.user.user_id || v.user.id) === C).at;
+
+test("AC1: an accusation needs two pieces of the crew's own evidence, and an officer", () => {
+  fails("accuse_open", C, { world_id: W, accused: D, evidence: [leakId, viewId] }, /leaders and officers/);
+  fails("accuse_open", B, { world_id: W, accused: C, evidence: [leakId] }, /at least 2/);
+  fails("accuse_open", B, { world_id: W, accused: C, evidence: [leakId, leakId, "made-up"] }, /at least 2/);
+  fails("accuse_open", B, { world_id: W, accused: F, evidence: [leakId, viewId] }, /in your crew/);
+  fails("accuse_open", B, { world_id: W, accused: D, evidence: [leakId, viewId] }, /at least 2/, "views must be the accused's own");
 });
 
-let first = "";
-test("AC2 + statement: active members vote; voting opens after the accused's filtered statement (or 2 h)", () => {
-  const o = open(B, D);
-  first = o.accusation_id;
-  assert.strictEqual(o.voters, 3);                 // A, B, C: not D (accused), not E (no activity in this World)
-  assert.strictEqual(o.needed, 2);
-  fails("accuse_vote", E, { world_id: W, accusation_id: first, guilty: true }, /can't vote/);
-  fails("accuse_vote", D, { world_id: W, accusation_id: first, guilty: false }, /can't vote/);
-  fails("accuse_vote", A, { world_id: W, accusation_id: first, guilty: true }, /Voting opens after/);
-  fails("accuse_statement", A, { world_id: W, accusation_id: first, text: "hi" }, /Bad request/);
-  fails("accuse_statement", D, { world_id: W, accusation_id: first, text: "call me on 9876543210" }, /can't be posted/);
-  assert.strictEqual(call("accuse_statement", D, { world_id: W, accusation_id: first, text: "I was framed" }).ok, true);
-  fails("accuse_statement", D, { world_id: W, accusation_id: first, text: "again" }, /Bad request/);
-  assert.strictEqual(vote(A, first, true).state, "open");
-  fails("accuse_vote", A, { world_id: W, accusation_id: first, guilty: true }, /Bad request/);   // once
-  const view = call("accuse_get", C, { world_id: W }).items[0];
-  assert.strictEqual(view.statement, "I was framed");
-  assert.strictEqual(view.votes_cast, 1);
-  assert.strictEqual(view.guilty_votes, undefined);   // secret while open
-  assert.ok(!JSON.stringify(view).includes(A + '":'), "no per-voter votes");
+test("AC2: members active in the last 7 days vote; the accused speaks once", () => {
+  later(8 * DAY);                                    // E goes quiet
+  [A, B, C, D].forEach((id) => call("presence_update", id, { status: "online" }));
+  const a = open(B, C, [leakId, viewId]);
+  assert.strictEqual(a.eligible, 3, "A, B, D (not C, not E)");
+  fails("accuse_open", A, { world_id: W, accused: C, evidence: [leakId, viewId] }, /already has an accusation/);
+  fails("accuse_vote", C, { world_id: W, vote: "not_guilty" }, /can't vote/);
+  fails("accuse_vote", E, { world_id: W, vote: "guilty" }, /can't vote/);
+  fails("accuse_statement", D, { world_id: W, text: "Not me" }, /Only the accused/);
+  assert.strictEqual(call("accuse_statement", C, { world_id: W, text: "I was at the docks all night." }).accusation.statement, "I was at the docks all night.");
+  fails("accuse_statement", C, { world_id: W, text: "again" }, /already said/);
+  assert.strictEqual(get(C).accusation.i_am_accused, true);
 });
 
-test("AC3: guilty → kicked and a traitor mark on the profile until the season ends; one atomic write", () => {
-  assert.strictEqual(vote(B, first, true).state, "guilty");
-  assert.ok(!inCrew(D));
-  fails("accuse_get", D, { world_id: W }, /not in a crew/);
-  const prof = call("profile_get", A, { user_id: D });
-  assert.strictEqual(prof.traitor_mark.world_id, W);
-  assert.ok(events().some((e) => e.type === "crew_accusation_result" && e.data.result === "guilty" && e.visibility === "crew"));
-  // The World's season is running: the mark fades when it ends.
-  const st = plain(sandbox.mysSeasonLoad(nk, W));
-  const end = st.opened + plain(sandbox.mysSeasonTemplateById(st.season.templateId)).weeks * 7 * DAY;
-  assert.strictEqual(prof.traitor_mark.fades, new Date(end).toISOString().substring(0, 10));
-  const keep = sandbox.__now;
-  sandbox.__now = end + MIN;
-  assert.strictEqual(call("profile_get", A, { user_id: D }).traitor_mark, null);
-  sandbox.__now = keep;
-  later(DAY);
+test("AC3: guilty by two-thirds — kicked, a traitor mark, the handler drops them", () => {
+  vote(A, "guilty");
+  vote(B, "guilty");
+  fails("accuse_result", A, { world_id: W }, /still open/);
+  vote(D, "not_guilty");
+  const r = result(D);
+  assert.strictEqual(r.outcome, "guilty");
+  assert.deepStrictEqual(r.tally, { guilty: 2, not_guilty: 1 });
+  fails("accuse_result", A, { world_id: W }, /no open accusation/);
+  assert.strictEqual(isMember(C), false);
+  const mark = call("traitor_mark", A, { world_id: W, user: C });
+  assert.strictEqual(mark.marked, true);
+  assert.strictEqual(mark.crew, "Dock Owls");
+  assert.ok(mark.until - sandbox.__now <= 30 * DAY + 1000);
+  assert.strictEqual(call("insider_tasks", C, { world_id: W }).status, "none");
+  later(31 * DAY);
+  assert.strictEqual(call("traitor_mark", A, { world_id: W, user: C }).marked, false, "marks expire");
 });
 
-test("AC5: the same member can't be accused again within 7 days", () => {
+test("not guilty: an apology to the accused and a trust cost for the crew; a tie is not guilty", () => {
+  [A, B, D, E].forEach((id) => call("presence_update", id, { status: "online" }));
+  const before = call("trust_score", D, { world_id: W }).trust;
+  const leak2 = intel.leaks[0].id;
+  // Evidence against D: two of D's own plan-board visits.
+  pin();
+  call("plan_variant_get", D, { world_id: W });
+  later(MIN);
+  call("plan_variant_get", D, { world_id: W });
+  const views = call("insider_board", A, { world_id: W }).views.filter((v) => v.user && (v.user.user_id || v.user.id) === D).map((v) => "view:" + v.at);
+  const a = open(A, D, views.concat([leak2]));
+  assert.strictEqual(a.eligible, 3, "A, B, E");
+  vote(A, "guilty");
+  vote(B, "not_guilty");
+  later(25 * HOUR);
+  fails("accuse_vote", E, { world_id: W, vote: "guilty" }, /vote is over/);
+  const cash = money(D);
+  const r = result(A);
+  assert.strictEqual(r.outcome, "not_guilty", "1 of 3 isn't two-thirds");
+  assert.strictEqual(money(D), cash + 1000, "the apology");
+  assert.strictEqual(isMember(D), true);
+  assert.strictEqual(call("trust_score", D, { world_id: W }).trust, before - 20, "the crew's trust drops 20");
+  assert.strictEqual(call("traitor_mark", A, { world_id: W, user: D }).marked, false);
+  // AC5: not the same person again within 7 days.
+  fails("accuse_open", B, { world_id: W, accused: D, evidence: views }, /last 7 days/);
   later(7 * DAY);
-  call("crew_join", D, { crew_id: X });
-  [A, B, C, D].forEach((id) => sandbox.socCharEdit(nk, id, W, (v) => { v.lastSeen = sandbox.__now; }));
-  const a = open(B, D).accusation_id;
-  call("accuse_statement", D, { world_id: W, accusation_id: a, text: "" });
-  vote(A, a, false); vote(C, a, false);             // 2 of 3 say no: guilty is no longer possible
-  assert.strictEqual(call("accuse_result", B, { world_id: W, accusation_id: a }).result, "not_guilty");
-  later(6 * DAY);
-  fails("accuse_open", A, { world_id: W, user: D, evidence: [leakEv, trace()] }, /last 7 days/);
-  later(DAY + MIN);
-  [A, B, C, D].forEach((id) => sandbox.socCharEdit(nk, id, W, (v) => { v.lastSeen = sandbox.__now; }));
-  assert.ok(open(A, D).accusation_id);
+  [A, B, D, E].forEach((id) => call("presence_update", id, { status: "online" }));
+  assert.ok(open(B, D, views).id, "a week later it can be asked again");
 });
 
-test("not guilty → an apology from the crew bank and −20 crew trust; ties and the 24 h limit are not guilty", () => {
-  const before = call("accuse_get", A, { world_id: W }).crew_trust;
-  assert.strictEqual(before, 80);                   // the previous not-guilty already cost 20
-  const a = open(B, C).accusation_id;               // voters A, B, D (3), need 2
-  const m = money(C);
-  later(2 * HOUR + MIN);                            // no statement: voting opens after 2 h
-  vote(A, a, true);
-  later(23 * HOUR);
-  server("world_tick", { world_id: W });             // the tick settles it after 24 h with 1 of 2 needed
-  const r = call("accuse_result", A, { world_id: W, accusation_id: a });
-  assert.strictEqual(r.result, "not_guilty");
-  assert.strictEqual(r.guilty_votes, 1);
-  assert.strictEqual(money(C), m + 2000);
-  assert.strictEqual(plain(sandbox.bankRead(nk, W, X)).ledger.slice(-1)[0].kind, "apology");
-  // The tick also settled the unvoted accusation of D from the last test: two not-guilty results, −40.
-  assert.strictEqual(call("accuse_get", A, { world_id: W }).crew_trust, 40);
-  assert.strictEqual(call("accuse_get", A, { world_id: W }).items.filter((i) => i.state === "open").length, 0);
-  assert.ok(inCrew(C));
-  // A tie: 4 voters need 3; 2–2 is not guilty.
-  [A, B, C, D, E].forEach((id) => { try { call("character_create", id, { world_id: W }); } catch (e) { /* has one */ } sandbox.socCharEdit(nk, id, W, (v) => { v.lastSeen = sandbox.__now; }); });
-  const t = open(A, E);
-  assert.strictEqual(t.voters, 4);
-  assert.strictEqual(t.needed, 3);
-  call("accuse_statement", E, { world_id: W, accusation_id: t.accusation_id, text: "no" });
-  vote(A, t.accusation_id, true); vote(B, t.accusation_id, true); vote(C, t.accusation_id, false);
-  assert.strictEqual(vote(D, t.accusation_id, false).state, "not_guilty");
-  assert.ok(inCrew(E));
+test("AC4: 'traitor' can't be used in names", () => {
+  fails("username_set", F, { name: "TheTraitor" }, /isn't available/);
+  fails("crew_create", F, { name: "Traitor Club", join: "open" }, /isn't available/);
 });
 
-test("AC3: a crash in the outcome write leaves nothing half-done", () => {
-  const a = open(A, B).accusation_id;               // voters A, C, D, E (4), need 3
-  call("accuse_statement", B, { world_id: W, accusation_id: a, text: "ok" });
-  vote(A, a, true); vote(C, a, true);
-  const real = nk.storageWrite;
-  nk.storageWrite = (objs) => { if (objs.length > 1) throw new Error("crash"); return real(objs); };
-  assert.strictEqual(vote(D, a, true).state, "open");   // the vote is saved; the outcome write failed
-  nk.storageWrite = real;
-  assert.ok(inCrew(B));
-  assert.ok(crew().officers.includes(B));
-  const st = call("accuse_get", A, { world_id: W }).items.find((i) => i.accusation_id === a);
-  assert.strictEqual(st.state, "open");
-  assert.strictEqual(call("accuse_result", A, { world_id: W, accusation_id: a }).result, "guilty");   // D's vote was saved
-  assert.ok(!inCrew(B) && !crew().officers.includes(B));
+test("a leader found guilty hands the crew on", () => {
+  later(25 * HOUR);
+  result(A);                                         // close D's second accusation (no votes: not guilty)
+  call("crew_role", A, { user: D, role: "officer" });
+  call("presence_update", A, { status: "online" });
+  const intelA = call("insider_board", B, { world_id: W });
+  pin();
+  call("plan_variant_get", A, { world_id: W });
+  later(MIN);
+  call("plan_variant_get", A, { world_id: W });
+  const views = call("insider_board", B, { world_id: W }).views.filter((v) => v.user && (v.user.user_id || v.user.id) === A).map((v) => "view:" + v.at);
+  [B, D, E].forEach((id) => call("presence_update", id, { status: "online" }));
+  open(B, A, views);
+  [B, D, E].forEach((id) => vote(id, "guilty"));
+  assert.strictEqual(result(B).outcome, "guilty");
+  const lead = call("crew_get", B, {}).crew.members.find((m) => m.role === "leader");
+  assert.ok([B, D].includes(lead.user_id || lead.id), "an officer leads now");
+  assert.strictEqual(isMemberOf(B, A), false);
+  assert.ok(intelA);
 });
 
-test("edge case: the leader can be accused by an officer; guilty passes leadership", () => {
-  call("crew_role", A, { user: C, role: "officer" });
-  [A, C, D, E].forEach((id) => sandbox.socCharEdit(nk, id, W, (v) => { v.lastSeen = sandbox.__now; }));
-  const a = open(C, A).accusation_id;               // voters C, D, E
-  call("accuse_statement", A, { world_id: W, accusation_id: a, text: "" });
-  vote(C, a, true);
-  assert.strictEqual(vote(D, a, true).state, "guilty");
-  assert.strictEqual(crew().leader, C);
-  assert.ok(!inCrew(A));
-});
-
-test("AC4: marks can't be used in names; harassment about them is reportable", () => {
-  ["TheTraitor", "tra1tor_99", "gaddar", "Ghaddaar", "snitch.x"].forEach((n) =>
-    fails("username_set", F, { name: n }, /isn't available/, n));
-  assert.throws(() => call("crew_create", F, { name: "Gaddar Gang", join: "open" }), /isn't available/);
-  assert.ok(call("username_set", F, { name: "pirate_ratan" }).ok);   // ordinary names still work
-  const r = call("report_player", A, { target: F, category: "harassment", note: "mocking my mark" });
-  assert.ok(r.ok && r.id);
-});
-
-console.log("ALL ACCUSE TESTS PASSED (" + passed + ")");
+console.log("world accuse: " + passed + " passed");

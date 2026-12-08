@@ -17,11 +17,15 @@ const HUMAN_RANGE := 40.0          ## m: closer than this you see the animated s
 
 ## Every bullet this body fires: where it went and what it hit (effects, hit markers, DPS readout).
 signal shot_fired(result: Dictionary)
+## The trigger was pulled (once per shot, at the muzzle, not when the bullet lands): muzzle flash and tracers (CBT-017).
+signal fired(origin: Vector3, direction: Vector3, weapon_id: String)
 ## This body was hit. `from` is the shooter (for damage-direction arrows).
 signal damaged(amount: float, from: Node)
 signal downed(by: Node)
 signal died(by: Node)
 signal revived(by: Node)
+## First night only (DR-007 AC6): a hit that would end the run leaves the player at `safety_health` instead.
+signal saved_from_down(by: Node)
 ## Something was picked up (for the HUD), e.g. ("ammo_rifle", 30).
 signal picked_up(item_id: String, amount: int)
 ## A med finished (for the HUD).
@@ -30,6 +34,9 @@ signal healed(kind: String)
 signal threw(kind: String, pos: Vector3, vel: Vector3)
 ## Left the match safely through an extraction (LAST CALL).
 signal extracted_out
+signal surrender_changed(on: bool)
+signal stunned(by: Node)
+signal cuffed_by(by: Node)
 ## A footstep (UX-001): surface "hard"/"metal", loudness 0–1 (sprint loud, crouch quiet).
 signal footstep(surface: String, loudness: float)
 
@@ -45,6 +52,10 @@ const HITBOXES := [
 
 var display_name := "Player"
 var team := 0
+var tutorial_safety := false          ## offline first night: no game over, ever
+var safety_health := 30.0
+var fists_up := true                  ## false: hands down until a punch or guard (DR-061: inmates going about their day)
+var outfit := {}                      ## {jacket: Color, trousers: Color} over the avatar (DR-061 jumpsuits and uniforms)
 var is_bot := false                  ## bots never take part in social features (MM-003, LC rules)
 var vitals := Vitals.new()
 var inventory := Inventory.new()
@@ -59,6 +70,9 @@ var _slide_dir := Vector3.ZERO
 var _mantle_path := PackedVector3Array()   ## climb path: start, up/over points, landing
 var _mantle_done := 0.0              ## m travelled along the climb path
 var _mantle_exit := Vector3.ZERO     ## velocity when the climb ends (vaults keep some speed)
+var seated := false                  ## sitting on a seat (DATE-002): any move or JUMP stands up
+var emote := ""                      ## looks only: "wave", "laugh", "shrug" (set by the scene, never by input)
+var _ladder: Array = []              ## [bottom, top, out] of the ladder being climbed (empty = not on one)
 var pitch := 0.0
 var shooter_id := 1                  ## seeds bullet spread; unique per player in a match
 var weapons: Array[WeaponState] = []
@@ -66,6 +80,9 @@ var current_slot := 0
 var ads_amount := 0.0                ## 0 = hip, 1 = fully aiming down sights
 var is_ads := false
 var reviving: PlayerBody = null      ## teammate this body is reviving right now (for HUD)
+## Spawn protection (DR-021/DR-052 AC4/AC5, D-1105): seconds left in which hits do nothing. Set and counted down by
+## the mode's rules (the authority); 0 everywhere else.
+var shield_left := 0.0
 var extracted := false               ## left the match safely (LAST CALL extraction)
 ## Online roles (Step 1.7). authority = this copy decides damage, pickups, meds and revives (offline or
 ## the server). A predicted body (your own, on your phone) only moves/aims/shoots for feel; a puppet
@@ -76,6 +93,15 @@ var replaying := false               ## re-simulating old commands after a serve
 var interact_held := false           ## INTERACT held this tick (vault terminals, payphones)
 var carried_tags: Array[PlayerBody] = []   ## eliminated teammates' tags (Payphone Rescue)
 var carried_clues: Array = []              ## Clue Hunt (SYS-M3): [{id, kind, from_team}] picked up, not yet secured
+var carry_slow := 0.0                ## carried-weight modifier (DR-016 loot bags): speed × (1 − carry_slow), max 0.6
+## Police life (DR-058): hands up (the SURRENDER action), stunned by a taser, cuffed by an officer (then led by them).
+var surrendered := false
+var stun_left := 0.0
+var melee: MeleeState                ## hand-to-hand (DR-019): set for fighters; used while no weapon is in hand
+var cuffed := false
+var escort: PlayerBody = null
+const SURRENDER_SPEED := 0.4         ## × walk speed with your hands up
+const ESCORT_GAP := 1.8              ## m: a cuffed suspect walks after the officer leading them, this far behind
 const MAX_CLUES := 5
 var _step_distance := 0.0
 var _prev_buttons := 0
@@ -109,6 +135,18 @@ func _ready() -> void:
 		_hitboxes.append(hb)
 	_setup_visuals()
 	_apply_height(Tuning.STAND_HEIGHT)
+	damaged.connect(_flinch_from)
+
+
+## A blow jolts the stand-in person on the side it came from (DR-019 realism: hit reactions). Only on screens.
+func _flinch_from(amount: float, from: Node) -> void:
+	if human == null or amount <= 0.0:
+		return
+	var side := 1.0
+	if from is Node3D:
+		var local := global_transform.basis.inverse() * ((from as Node3D).global_position - global_position)
+		side = 1.0 if local.x >= 0.0 else -1.0
+	human.flinch(clampf(amount / 18.0, 0.3, 1.0), side)
 
 
 ## Capsule parts go under one node that crouch/downed squash; a stand-in person (Step 1.11) is shown up close.
@@ -142,6 +180,10 @@ func _build_human() -> void:
 	human.driven = true
 	if avatar_code != "":
 		AvatarRecipe.from_code(avatar_code).apply_to(human)
+	if outfit.get("jacket") is Color:
+		human.jacket = outfit.jacket
+	if outfit.get("trousers") is Color:
+		human.trousers = outfit.trousers
 	_visual.add_child(human)
 	human.set_layers(1 << (OWN_BODY_RENDER_LAYER - 1))
 	human.set_far_range(HUMAN_RANGE)
@@ -153,11 +195,14 @@ func _build_human() -> void:
 func _process(_delta: float) -> void:
 	if human == null or not visible:
 		return
-	human.pose = StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
+	human.emote = emote
+	human.pose = StandInHuman.Pose.SIT if seated else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
 		StandInHuman.Pose.PRONE if stance == Stance.PRONE else (
 		StandInHuman.Pose.CROUCH if stance == Stance.CROUCH else StandInHuman.Pose.STAND))
 	human.armed = current_weapon() != null and using_med == ""
+	human.restraint = "cuffed" if cuffed else ("stunned" if stun_left > 0.0 else ("hands_up" if surrendered else ""))
 	human.aim_pitch = -0.7 if is_sprinting else pitch   # sprinting: gun held low
+	human.fight = melee_pose() if _fists() else ""
 	human.sprinting = is_sprinting
 	var cam := get_viewport().get_camera_3d()
 	human.animate = cam != null and cam.global_position.distance_to(global_position) < HUMAN_RANGE + 5.0
@@ -174,13 +219,34 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	_tick = cmd.tick
 	interact_held = cmd.is_held(InputCommand.Flag.INTERACT)
 	var downed_now := vitals.life == Vitals.Life.DOWNED
+	stun_left = maxf(stun_left - dt, 0.0)
+	if cuffed or stun_left > 0.0:
+		_restrained_tick(cmd, dt)
+		return
+	if cmd.action == InputCommand.Action.SURRENDER and not downed_now:
+		set_surrender(not surrendered)
 
-	rotation.y = cmd.yaw
 	pitch = clampf(cmd.pitch, -Tuning.MAX_PITCH, Tuning.MAX_PITCH)
+	# Sitting: the body stays put facing the way the seat faces (you can still look around); moving stands up.
+	if seated:
+		if cmd.move.length() > 0.3 or (pressed & InputCommand.Flag.JUMP) != 0 or downed_now:
+			seated = false
+		else:
+			velocity = Vector3.ZERO
+			return
+	rotation.y = cmd.yaw
+	if cmd.action == InputCommand.Action.SIT and not downed_now and _try_sit():
+		return
 
 	# Climbing over something: the body follows the climb path; no other movement or shooting until done.
 	if is_mantling():
 		_mantle_tick(dt)
+		sync_hitboxes()
+		return
+
+	# On a ladder: climb, step off at the top or let go; no shooting or other moves until off it.
+	if is_climbing():
+		_ladder_tick(cmd, pressed, dt, downed_now)
 		sync_hitboxes()
 		return
 
@@ -193,7 +259,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	elif not downed_now:
 		if cmd.action == InputCommand.Action.PRONE and on_floor:
 			_toggle_prone()
-		elif pressed & InputCommand.Flag.CROUCH:
+		elif pressed & InputCommand.Flag.CROUCH and not _fists():   # with empty hands CROUCH is the dodge
 			if is_sprinting and on_floor and horizontal_speed() >= Tuning.SLIDE_MIN_SPEED:
 				_start_slide()
 			else:
@@ -206,7 +272,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 
 	# Reviving: hold Interact next to a downed teammate, standing still and not shooting.
 	reviving = null
-	if authority and not downed_now and cmd.is_held(InputCommand.Flag.INTERACT) and not cmd.is_held(InputCommand.Flag.FIRE):
+	if authority and not downed_now and not surrendered and cmd.is_held(InputCommand.Flag.INTERACT) and not cmd.is_held(InputCommand.Flag.FIRE):
 		var target := downed_teammate_in_reach()
 		if target:
 			reviving = target
@@ -215,13 +281,13 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 			if target.receive_revive(dt, self):
 				reviving = null
 
-	if not downed_now and authority:
+	if not downed_now and authority and not surrendered:
 		_item_tick(cmd, pressed, dt)
 
 	var weapon := current_weapon()
-	var firing := weapon != null and cmd.is_held(InputCommand.Flag.FIRE) and not downed_now
-	is_ads = weapon != null and not downed_now and cmd.is_held(InputCommand.Flag.ADS) and not weapon.is_reloading()
-	is_sprinting = not downed_now and cmd.is_held(InputCommand.Flag.SPRINT) and stance == Stance.STAND \
+	var firing := weapon != null and cmd.is_held(InputCommand.Flag.FIRE) and not downed_now and not surrendered
+	is_ads = weapon != null and not downed_now and not surrendered and cmd.is_held(InputCommand.Flag.ADS) and not weapon.is_reloading()
+	is_sprinting = not downed_now and not surrendered and cmd.is_held(InputCommand.Flag.SPRINT) and stance == Stance.STAND \
 		and cmd.move.y >= Tuning.SPRINT_MIN_FORWARD and not firing and not is_ads
 	var speed := Tuning.WALK_SPEED
 	if downed_now:
@@ -236,9 +302,22 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		speed *= lerpf(1.0, weapon.data.ads_move_factor, ads_amount)
 	if using_med != "":
 		speed *= 0.5   # walk slowly while patching up
+	if carry_slow > 0.0:
+		speed *= 1.0 - clampf(carry_slow, 0.0, 0.6)   # loot bags (DR-016 AC5): only here, never in other movement code
+	if surrendered:
+		speed *= SURRENDER_SPEED
+	var push := Vector3.ZERO
+	if _fists() and not downed_now and not surrendered:   # strikes slow you; a dodge or a throw moves you (DR-019)
+		var m := melee.motion() if replaying else melee.tick(cmd, pressed, dt)   # a replay moves, never re-throws
+		speed *= float(m.speed)
+		push = m.push
+		is_sprinting = is_sprinting and melee.free_to_act() and not melee.blocking
 
 	var accel := Tuning.GROUND_ACCEL if on_floor else Tuning.AIR_ACCEL
 	var target_velocity := wish * speed
+	if push != Vector3.ZERO:
+		target_velocity = push
+		accel = 1000.0 if on_floor else Tuning.AIR_ACCEL
 	if _slide_left > 0.0:
 		# Sliding: keep going the way you were running; speed fades to a crouch walk.
 		_slide_left = maxf(_slide_left - dt, 0.0)
@@ -248,6 +327,10 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target_velocity, accel * dt)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
+
+	if not downed_now and stance != Stance.PRONE and _slide_left <= 0.0 and cmd.move.y > 0.5 and _try_ladder():
+		sync_hitboxes()
+		return
 
 	var jump_now := (pressed & InputCommand.Flag.JUMP) != 0 and not downed_now
 	if jump_now and stance != Stance.PRONE and _try_mantle():
@@ -267,10 +350,11 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 
 	var before := global_position
 	move_and_slide()
+	_keep_personal_space()
 	sync_hitboxes()
 	if not replaying:
 		_footsteps(before, downed_now)
-	if not downed_now and using_med == "" and not replaying:
+	if not downed_now and using_med == "" and not replaying and not surrendered:
 		_weapon_tick(cmd, pressed, dt)
 
 
@@ -297,8 +381,13 @@ func _footsteps(before: Vector3, downed_now: bool) -> void:
 
 ## Called by a bullet. Damage already includes armor. Returns true if this hit downed or killed us.
 func take_hit(damage: float, _zone: String, from: Node) -> bool:
-	if vitals.life == Vitals.Life.DEAD:
+	if vitals.life == Vitals.Life.DEAD or shield_left > 0.0:
 		return false
+	if tutorial_safety and vitals.life == Vitals.Life.ALIVE and damage >= vitals.health:
+		vitals.health = safety_health
+		damaged.emit(damage, from)
+		saved_from_down.emit(from)
+		return true
 	var before := vitals.life
 	var after := vitals.take_damage(damage, has_standing_teammate())
 	damaged.emit(damage, from)
@@ -317,6 +406,119 @@ func take_hit(damage: float, _zone: String, from: Node) -> bool:
 	elif after == Vitals.Life.DEAD:
 		_die(from)
 	return true
+
+
+# ---------------------------------------------------------------- police life (DR-058)
+
+## Hands up or down. Only standing, free people can surrender.
+func set_surrender(on: bool) -> void:
+	if on == surrendered or (on and (not is_alive() or cuffed)):
+		return
+	surrendered = on
+	if on:
+		is_ads = false
+		ads_amount = 0.0
+		is_sprinting = false
+		using_med = ""
+	surrender_changed.emit(on)
+
+
+## A taser hit: down on the floor and unable to act for `seconds`. Never hurts.
+func stun(seconds: float, by: Node) -> void:
+	if not is_alive() or cuffed:
+		return
+	var was := surrendered
+	stun_left = maxf(stun_left, seconds)
+	surrendered = false
+	is_ads = false
+	ads_amount = 0.0
+	using_med = ""
+	_slide_left = 0.0
+	stunned.emit(by)
+	if was:
+		surrender_changed.emit(false)
+
+
+## Only a downed, stunned or surrendered person can be cuffed (AC4).
+func can_be_cuffed() -> bool:
+	return not cuffed and not extracted and (is_downed() or (is_alive() and (surrendered or stun_left > 0.0)))
+
+
+## Cuffs on (police rules call this after the officer's timed action). A downed suspect is patched up enough to walk.
+func cuff(by: PlayerBody) -> void:
+	if not can_be_cuffed():
+		return
+	if is_downed():
+		vitals.life = Vitals.Life.ALIVE
+		vitals.health = maxf(vitals.health, 20.0)
+		_apply_height(Tuning.STAND_HEIGHT)
+	cuffed = true
+	surrendered = false
+	stun_left = 0.0
+	escort = by
+	using_med = ""
+	is_ads = false
+	ads_amount = 0.0
+	is_sprinting = false
+	cuffed_by.emit(by)
+
+
+func uncuff() -> void:
+	cuffed = false
+	escort = null
+
+
+## What the stand-in person shows for the hand-to-hand state (DR-019): guard, the move's two halves, block, dodge …
+func melee_pose() -> String:
+	if melee == null:
+		return ""
+	match melee.phase:
+		MeleeState.Phase.KO: return "ko"
+		MeleeState.Phase.DOWN: return "down"
+		MeleeState.Phase.STAGGER: return "stagger"
+		MeleeState.Phase.DODGE: return "dodge"
+		MeleeState.Phase.WINDUP:
+			return "jab" if melee.move == "light" else ("heavy_load" if melee.move == "heavy" else "grab")
+		MeleeState.Phase.ACTIVE, MeleeState.Phase.RECOVER:
+			match melee.move:
+				"light": return "jab_hit"
+				"heavy": return "heavy_hit"
+				"grapple": return "grab"
+	return "block" if melee.blocking else "guard"
+
+
+## Fighting with empty hands: a fighter (melee set) with no weapon in hand.
+func _fists() -> bool:
+	return melee != null and current_weapon() == null and (fists_up or melee.phase != MeleeState.Phase.IDLE or melee.blocking)
+
+
+## Neither cuffed, stunned nor with hands up: someone who can still fight back.
+func is_restrained() -> bool:
+	return cuffed or surrendered or stun_left > 0.0
+
+
+## Cuffed or stunned: no shooting, items or reviving. A cuffed person walks after the officer leading them; a stunned
+## one lies still. Part of apply_command (T-19): the only movement code.
+func _restrained_tick(cmd: InputCommand, dt: float) -> void:
+	interact_held = false
+	reviving = null
+	is_sprinting = false
+	pitch = clampf(cmd.pitch, -Tuning.MAX_PITCH, Tuning.MAX_PITCH)
+	var wish := Vector3.ZERO
+	if cuffed and escort and is_instance_valid(escort) and not escort.is_out():
+		var to := escort.global_position - global_position
+		to.y = 0.0
+		if to.length() > ESCORT_GAP:
+			wish = to.normalized()
+			rotation.y = atan2(-to.x, -to.z)
+	var target_velocity := wish * Tuning.WALK_SPEED * 0.95
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(target_velocity, Tuning.GROUND_ACCEL * dt)
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+	if not is_on_floor():
+		velocity.y -= Tuning.GRAVITY * dt
+	move_and_slide()
+	sync_hitboxes()
 
 
 func is_alive() -> bool:
@@ -394,6 +596,8 @@ func set_net_state(net_stance: int, life: int, now_extracted: bool, apply_stance
 	if now_extracted and not extracted:
 		extract()
 		return
+	if extracted and not now_extracted:
+		respawn(global_position)              # a pooled body put into play (DR-016 job: guards, police, rivals)
 	var old_life := vitals.life
 	vitals.life = life
 	if life == Vitals.Life.DEAD:
@@ -437,6 +641,8 @@ func set_visor_color(c: Color) -> void:
 
 ## Puts the body back in play with full health (practice modes, tests).
 func respawn(at: Vector3) -> void:
+	_ladder = []
+	seated = false
 	vitals.reset()
 	extracted = false
 	carried_tags.clear()
@@ -461,6 +667,8 @@ func respawn(at: Vector3) -> void:
 
 
 func _die(by: Node) -> void:
+	_ladder = []
+	seated = false
 	vitals.life = Vitals.Life.DEAD
 	collision_layer = 0
 	for hb in _hitboxes:
@@ -557,13 +765,31 @@ func _weapon_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 		for pellet in w.data.pellets:   # shotguns fire several pellets per shot
 			var dir := aim if w.data.pellets == 1 else ShotResolver.spread_direction(aim, w.data.pellet_spread_deg, seed + pellet + 1)
 			_fire_bullet(space, dir, w, exclude)
+		if not replaying:
+			fired.emit(eye_position(), aim, w.data.id)
 		w.add_shot_recoil()
 
 
+## Online: how many ticks behind the server this phone was looking when it fired (set by ServerMatch for lag
+## compensation of bullets in flight, CBT-007 AC4). 0 offline.
+var view_lag_ticks := 0
+
+
 func _fire_bullet(space: PhysicsDirectSpaceState3D, dir: Vector3, w: WeaponState, exclude: Array[RID]) -> void:
-	var result := ShotResolver.trace(space, eye_position(), dir, w.data, exclude)
+	var bullet := ShotResolver.start(eye_position(), dir, w.data)
+	var sim := BulletSim.find(self)
+	var result := ShotResolver.fly(space, bullet, BulletSim.TICK if sim else INF, w.data, exclude)
+	if result.is_empty():
+		sim.launch(self, w.data, bullet, exclude, view_lag_ticks)   # still in the air: lands in a later tick
+		return
+	resolve_bullet(result, w.data, float(bullet.flown))
+
+
+## Where a bullet landed (now or after its flight): damage only from the authority body, then shot_fired.
+func resolve_bullet(result: Dictionary, data: WeaponData, flight_s := 0.0) -> void:
 	result["origin"] = eye_position()
-	result["weapon"] = w.data.id
+	result["weapon"] = data.id
+	result["flight_s"] = flight_s
 	result["damage"] = 0.0
 	result["killed"] = false
 	if result.hit and result.collider is Hitbox:
@@ -576,7 +802,12 @@ func _fire_bullet(space: PhysicsDirectSpaceState3D, dir: Vector3, w: WeaponState
 			if target is PlayerBody:
 				vest = (target as PlayerBody).inventory.vest_level
 				helmet = (target as PlayerBody).inventory.helmet_level
-			var dmg := DamageRules.damage_for(w.data, hb.zone, result.distance, vest, helmet)
+			if data.stun_s > 0.0:   # a taser (DR-058): stuns, never hurts
+				if target is PlayerBody:
+					(target as PlayerBody).stun(data.stun_s, self)
+				shot_fired.emit(result)
+				return
+			var dmg := DamageRules.damage_for(data, hb.zone, result.distance, vest, helmet)
 			result["damage"] = dmg
 			if target and target.has_method("take_hit"):
 				result["killed"] = target.take_hit(dmg, hb.zone, self)
@@ -796,6 +1027,132 @@ func is_sliding() -> bool:
 	return _slide_left > 0.0
 
 
+const SEAT_GROUP := "seat"
+const SEAT_REACH := 1.6                 ## m from a seat to sit on it
+
+
+## Sits on the nearest free seat in reach (a Node3D in the "seat" group, facing its −Z). DATE-002.
+func _try_sit() -> bool:
+	if not is_inside_tree() or vitals.life != Vitals.Life.ALIVE:
+		return false
+	var best: Node3D = null
+	var best_d := SEAT_REACH
+	for n in get_tree().get_nodes_in_group(SEAT_GROUP):
+		var seat := n as Node3D
+		var d := Vector2(seat.global_position.x - global_position.x, seat.global_position.z - global_position.z).length()
+		if d < best_d and not seat.has_meta("taken_by") and not _inside_someones_space(seat.global_position):
+			best = seat
+			best_d = d
+	if best == null:
+		return false
+	_set_stance_forced(Stance.STAND)
+	_slide_left = 0.0
+	is_sprinting = false
+	velocity = Vector3.ZERO
+	global_position = best.global_position
+	rotation.y = best.global_rotation.y
+	seated = true
+	return true
+
+
+## Personal space (HUB-004, D-1061): in social spaces only (date spots now; the hub later) the scene lists the
+## people whose boundary I must keep out of. Never set in a match, so it never applies in combat (AC4). The server
+## applies the same rule to the spots it shares, so a modified phone can't crowd anyone either.
+const PERSONAL_SPACE_M := 1.0
+var keep_out_of: Array[Node3D] = []
+
+
+func _inside_someones_space(at: Vector3) -> bool:
+	for n in keep_out_of:
+		if is_instance_valid(n) and n.visible and Vector2(at.x - n.global_position.x, at.z - n.global_position.z).length() < PERSONAL_SPACE_M:
+			return true
+	return false
+
+
+func _keep_personal_space() -> void:
+	for n in keep_out_of:
+		if not is_instance_valid(n) or not n.visible:
+			continue
+		var away := Vector2(global_position.x - n.global_position.x, global_position.z - n.global_position.z)
+		if away.length() >= PERSONAL_SPACE_M:
+			continue
+		if away.length() < 0.01:
+			away = Vector2(sin(rotation.y), cos(rotation.y))   # exactly on top: step back the way I'm facing from
+		away = away.normalized() * PERSONAL_SPACE_M
+		global_position = Vector3(n.global_position.x + away.x, global_position.y, n.global_position.z + away.y)
+
+
+func is_climbing() -> bool:
+	return not _ladder.is_empty()
+
+
+## Grabs a ladder we are walking into while facing it (CBT-001).
+func _try_ladder() -> bool:
+	if not is_inside_tree() or vitals.life != Vitals.Life.ALIVE or reviving != null:
+		return false
+	var fwd := -global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var feet := global_position
+	for n in get_tree().get_nodes_in_group(Ladder.GROUP):
+		var d: Array = (n as Ladder).data()
+		var bottom: Vector3 = d[0]
+		var top: Vector3 = d[1]
+		var out: Vector3 = d[2]
+		var rel := Vector3(feet.x - bottom.x, 0.0, feet.z - bottom.z)
+		var ahead := rel.dot(out)
+		if ahead < 0.0 or ahead > Tuning.RADIUS + Tuning.LADDER_REACH or absf(rel.dot(out.cross(Vector3.UP))) > Ladder.WIDTH:
+			continue
+		if feet.y < bottom.y - 0.3 or feet.y > top.y - 0.6 or fwd.dot(-out) < 0.6:
+			continue
+		_ladder = d
+		_set_stance_forced(Stance.STAND)
+		_slide_left = 0.0
+		is_sprinting = false
+		is_ads = false
+		ads_amount = 0.0
+		velocity = Vector3.ZERO
+		var snap := bottom + out * (Tuning.RADIUS + Tuning.LADDER_GAP)
+		global_position = Vector3(snap.x, maxf(feet.y, bottom.y), snap.z)
+		return true
+	return false
+
+
+func _ladder_tick(cmd: InputCommand, pressed: int, dt: float, downed_now: bool) -> void:
+	var bottom: Vector3 = _ladder[0]
+	var top: Vector3 = _ladder[1]
+	var out: Vector3 = _ladder[2]
+	is_sprinting = false
+	if downed_now or (pressed & InputCommand.Flag.JUMP) != 0:
+		_ladder = []                       # let go: knocked down falls, a jump pushes off the ladder
+		velocity = Vector3.ZERO if downed_now else out * Tuning.LADDER_PUSH + Vector3(0, 1.5, 0)
+		move_and_slide()
+		return
+	var before := global_position
+	var p := before
+	p.y += clampf(cmd.move.y, -1.0, 1.0) * Tuning.CLIMB_SPEED * dt
+	if p.y >= top.y - 0.05:
+		# Step off onto the ledge with the climb-over path.
+		_ladder = []
+		var onto := top - out * (Tuning.RADIUS + 0.35)
+		_mantle_path = PackedVector3Array([before, Vector3(before.x, top.y + 0.08, before.z), onto + Vector3(0, 0.02, 0)])
+		_mantle_done = 0.0
+		_mantle_exit = Vector3.ZERO
+		velocity = Vector3.ZERO
+		_mantle_tick(dt)
+		return
+	if p.y <= bottom.y and cmd.move.y < 0.0:
+		p.y = bottom.y
+		_ladder = []                       # feet on the ground: off the ladder
+	global_position = p
+	velocity = Vector3.ZERO
+	if not replaying:
+		_step_distance += absf(p.y - before.y)
+		if _step_distance >= 0.6:          # a hand-and-foot clank every couple of rungs
+			_step_distance = 0.0
+			footstep.emit("metal", 0.5)
+
+
 func is_mantling() -> bool:
 	return not _mantle_path.is_empty()
 
@@ -929,7 +1286,7 @@ func _ray(space: PhysicsDirectSpaceState3D, from: Vector3, along: Vector3) -> Di
 ## Everything about movement that carries from one tick to the next, besides position and velocity.
 ## Online prediction saves it per tick and puts it back before re-simulating (Step 1.7/1.8).
 func get_move_state() -> Array:
-	return [stance, _slide_left, _slide_dir, _mantle_path, _mantle_done, _mantle_exit, _prev_buttons, is_sprinting]
+	return [stance, _slide_left, _slide_dir, _mantle_path, _mantle_done, _mantle_exit, _prev_buttons, is_sprinting, _ladder, seated]
 
 
 func set_move_state(m: Array) -> void:
@@ -941,6 +1298,8 @@ func set_move_state(m: Array) -> void:
 	_mantle_exit = m[5]
 	_prev_buttons = m[6]
 	is_sprinting = m[7]
+	_ladder = m[8] if m.size() > 8 else []
+	seated = m[9] if m.size() > 9 else false
 
 
 func _apply_height(height: float) -> void:

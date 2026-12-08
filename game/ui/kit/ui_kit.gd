@@ -9,9 +9,10 @@ const NEON := Color("ff3d7f")
 const CYAN := Color("3dd6ff")
 const TEXT := Color("e2e6f2")
 const MUTED := Color("8a92ab")
-const OK := Color("5dff9a")
-const WARN := Color("ffb03d")
-const BAD := Color("ff5d5d")
+## Status colours follow the colour-blind mode (UX-004): ColourMode.apply() sets them.
+static var OK := Color("5dff9a")
+static var WARN := Color("ffb03d")
+static var BAD := Color("ff5d5d")
 const ROW_H := 64.0
 
 

@@ -11,6 +11,15 @@
 //             → {queued: true, waited_s, message}            still looking: call again in ~2 s
 //   mm_cancel  → {ok}                                         leave the queue
 // A solo player nobody fits after MM_SOLO_WAIT_S seconds (default 20) plays with a bot partner.
+//
+// Ranked (MM-011, D-1076): find_match {mode: "ranked"} → a LAST CALL match marked ranked (reply mode "last_call").
+//   • Only from level RANKED_MIN_LEVEL (remote config rank.min_level, default 10).
+//   • No bots at all: no bot teams, and a solo player waits for a human partner (no bot partner), however long.
+//     The reply says so honestly ("Ranked has no bots, so it can take longer").
+//   • A party's two players may be at most rank.max_party_gap RP apart (default 900, about two tiers).
+//   • The match needs RANKED_HUMANS players (env, default 4) before it starts.
+//   • The token is remembered (matchmaking/<sys>/rk_<token>) so match_result knows the match was ranked: leaving it
+//     gives a longer cool-down (leaver.ts), and with rank.ranked_only on, only ranked matches change rank points.
 // `duo` is a random key both partners send in their hello, so the game server seats them as teammates.
 //
 // Storage: matchmaking/<system>/queue {groups: [{id, members, joined, seen}], assigned: {userId: {...}}}.
@@ -22,7 +31,8 @@ const MM_QUEUE = "queue";
 const MM_GONE_MS = 15000;            // a group that hasn't polled for 15 s has left the queue
 const MM_ASSIGN_KEEP_MS = 60000;     // a found match waits 60 s for its player to pick it up
 const MM_SOLO_WAIT_DEFAULT_S = 20;   // T-38 (Recommended): then a bot partner
-const MM_MODES = ["last_call", "clue_hunt"];
+const MM_MODES = ["last_call", "clue_hunt", "job", "ranked"];   // "ranked": LAST CALL's ranked queue (MM-011)
+const MM_JOB_CREW = 4;               // job (DR-016, D-1052): the party is the crew; crew bots fill the other seats
 const MM_CLUE_HUNT_TEMPLATES = ["pier4_breakin", "stopped_clock"];   // Case-File templates usable in Clue Hunt (SYS-M4)
 
 function mmQueueKey(mode: string): string {
@@ -45,7 +55,7 @@ function mmMode(payload: string): string {
 
 interface MmGroup { id: string; members: string[]; joined: number; seen: number; }
 interface MmAssignment { host: string; port: number; token: string; cert: string; duo: string; at: number;
-  mode?: string; caseId?: string; groupId?: string; }
+  mode?: string; caseId?: string; groupId?: string; ranked?: boolean; }
 
 function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
   const me = socMe(ctx, nk);   // signed-in players only; answers in their language (B-30)
@@ -59,6 +69,9 @@ function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     throw socError(block.message, 9);
   }
   const mode = mmMode(payload);
+  if (mode === "ranked") {
+    mmRankedGate(nk, me);
+  }
   const qkey = mmQueueKey(mode);
   for (let attempt = 0; ; attempt++) {
     const found = nk.storageRead([{ collection: MM, key: qkey, userId: SYSTEM_USER }]);
@@ -104,6 +117,51 @@ function mmCancelIn(nk: nkruntime.Nakama, qkey: string, me: string): void {
       // changed meanwhile: try again
     }
   }
+}
+
+const RANKED_MIN_LEVEL_DEFAULT = 10;
+const RANKED_MAX_GAP_DEFAULT = 900;
+const RANKED_HUMANS_DEFAULT = 4;
+
+function mmRankedRules(nk: nkruntime.Nakama): { minLevel: number; maxGap: number; rankedOnly: boolean } {
+  const o = socTuneObj(socTuning(nk).rank);
+  return { minLevel: socTuneNum(o.min_level, RANKED_MIN_LEVEL_DEFAULT, 1, 100), maxGap: socTuneNum(o.max_party_gap, RANKED_MAX_GAP_DEFAULT, 100, 5000),
+    rankedOnly: o.ranked_only === true };
+}
+
+function mmLevelOf(nk: nkruntime.Nakama, userId: string): number {
+  return socLevelFromXp(Number(socRead(nk, userId, "progress").xp || 0), socXpCurve(socTuning(nk))).level;
+}
+
+// AC1 + party gap rule: throws with a clear reason when this player (or their party) can't queue ranked.
+function mmRankedGate(nk: nkruntime.Nakama, me: string): void {
+  const rules = mmRankedRules(nk);
+  if (mmLevelOf(nk, me) < rules.minLevel) {
+    throw socError("Ranked opens at level " + rules.minLevel + ". Play a few more matches first.", 9);
+  }
+  const p = socPartyOf(nk, me);
+  if (p && socIsArray(p.members) && p.members.length >= 2) {
+    const season = socSeasonId(nk);
+    const members: string[] = p.members.slice(0, 2);
+    for (const m of members) {
+      if (m !== me && mmLevelOf(nk, m) < rules.minLevel) {
+        throw socError("Your partner needs level " + rules.minLevel + " for ranked.", 9);
+      }
+    }
+    const a = socRankNow(nk, members[0], season).rp;
+    const b = socRankNow(nk, members[1], season).rp;
+    if (Math.abs(a - b) > rules.maxGap) {
+      throw socError("Your ranks are too far apart for ranked (at most " + rules.maxGap + " points). Play a normal match together instead.", 9);
+    }
+  }
+}
+
+// MM-011: was this match token handed out by the ranked queue?
+function mmRankedMatch(nk: nkruntime.Nakama, token: string): boolean {
+  if (!/^[A-Za-z0-9]{8,64}$/.test(token)) {
+    return false;
+  }
+  return nk.storageRead([{ collection: MM, key: "rk_" + token, userId: SYSTEM_USER }]).length > 0;
 }
 
 // My ready party (everyone ready, everyone allowed to play), or just me.
@@ -163,10 +221,12 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
   const entries = socDuoEntries(nk, groups.map(function (g) {
     return { id: g.id, members: g.members, waited_s: (now - Number(g.joined)) / 1000 };
   }));
-  const formed = formDuos(entries);
+  const formed = mode === "job" ? { duos: [], waiting: [] as string[] } : formDuos(entries);
   const ready: { members: string[]; mmr: number }[] = formed.duos.slice();
   for (const e of entries) {
-    if (formed.waiting.indexOf(e.id) >= 0 && e.waited_s >= soloWait) {
+    if (mode === "job") {
+      ready.push({ members: e.members.slice(0, MM_JOB_CREW), mmr: e.mmr });   // a crew never waits for strangers
+    } else if (mode !== "ranked" && formed.waiting.indexOf(e.id) >= 0 && e.waited_s >= soloWait) {
       ready.push({ members: e.members, mmr: e.mmr });   // nobody fits yet: play with a bot partner
     }
   }
@@ -184,7 +244,7 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
     const groupId = mmGroupIdFor(groups, duo.members);
     for (const m of duo.members) {
       q.assigned[m] = { host: s.host, port: s.port, token: s.token || "", cert: s.cert || "", duo: key, at: now,
-        mode: mode, caseId: s.caseId || "", groupId: groupId };
+        mode: mode === "ranked" ? "last_call" : mode, caseId: s.caseId || "", groupId: groupId, ranked: mode === "ranked" };
     }
     q.groups = (q.groups as MmGroup[]).filter(function (g) {
       return g.members.every(function (m) { return duo.members.indexOf(m) < 0; });
@@ -193,15 +253,16 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
   if (q.assigned[me]) {
     return mmPickUp(ctx, nk, q, me);
   }
-  return { queued: true, waited_s: Math.floor((now - mine.joined) / 1000),
-    message: full ? "No game server is free right now — still trying…" : "Finding players…" };
+  return { queued: true, waited_s: Math.floor((now - mine.joined) / 1000), ranked: mode === "ranked",
+    message: full ? "No game server is free right now — still trying…"
+      : mode === "ranked" ? "Finding ranked players… Ranked has no bots, so it can take longer." : "Finding players…" };
 }
 
 function mmPickUp(ctx: nkruntime.Context, nk: nkruntime.Nakama, q: { [key: string]: any }, me: string): { [key: string]: any } {
   const a = q.assigned[me] as MmAssignment;
   delete q.assigned[me];
   return { host: a.host, port: a.port, token: a.token, cert: a.cert, duo: a.duo, ticket: matchTicket(ctx, nk, me, a.token),
-    mode: a.mode || "last_call", case_id: a.caseId || "", group_id: a.groupId || "" };
+    mode: a.mode || "last_call", case_id: a.caseId || "", group_id: a.groupId || "", ranked: a.ranked === true };
 }
 
 // SYS-M6 group id for a duo: the party id if they queued as a party, pair_<hash> for two strangers, solo_<user>
@@ -248,10 +309,13 @@ function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: Gam
                       mode?: string, lobbyKey?: string): GameServer | null {
   mode = mode || "last_call";
   lobbyKey = lobbyKey || "";
+  const ranked = mode === "ranked";
+  const gameMode = ranked ? "last_call" : mode;   // a ranked match is a LAST CALL match
   let pick: GameServer | null = null;
   const fits = function (s: GameServer): boolean {
     const room = Number(s.humansExpected || MAX_HUMANS);
-    return !!s.token && s.state !== "in_match" && s.state !== "ended" && (s.mode || "last_call") === mode &&
+    return !!s.token && s.state !== "in_match" && s.state !== "ended" && (s.mode || "last_call") === gameMode &&
+      (s.ranked === true) === ranked &&
       Math.max(s.players, Number(s.reserved || 0)) + size <= room;
   };
   // A rematch lobby goes back together (CON-003); otherwise any gathering match of this mode with room.
@@ -269,11 +333,20 @@ function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: Gam
         s.token = nk.uuidv4().replace(/-/g, "");
         s.seed = Math.floor(Math.random() * 1000000) + 1;
         s.assigned = now;
-        s.humansExpected = Math.max(1, Math.min(MAX_HUMANS, Number(ctx.env["MATCH_HUMANS"] || "2")));
+        s.humansExpected = mode === "job" ? size   // the whole crew joins; nobody else is added to a job
+          : ranked ? Math.max(2, Math.min(MAX_HUMANS, Number(ctx.env["RANKED_HUMANS"] || String(RANKED_HUMANS_DEFAULT))))
+          : Math.max(1, Math.min(MAX_HUMANS, Number(ctx.env["MATCH_HUMANS"] || "2")));
         s.reserved = 0;
-        s.mode = mode;
+        s.mode = gameMode;
+        s.ranked = ranked;
         s.lobby = lobbyKey;
         s.caseId = "";
+        s.room = false;   // only room_start makes room matches (MM-007)
+        s.bots = !ranked; // MM-011 AC3: ranked has no bots
+        if (ranked) {
+          nk.storageWrite([{ collection: MM, key: "rk_" + s.token, userId: SYSTEM_USER, value: { at: now },
+            permissionRead: 0, permissionWrite: 0 }]);
+        }
         if (mode === "clue_hunt") {
           // One case per match (SYS-M6 hand-off): the same template set as Case Files, picked by the match seed.
           s.caseId = mysCaseForMatch(nk, "m" + s.token.substring(0, 24), MM_CLUE_HUNT_TEMPLATES[s.seed % MM_CLUE_HUNT_TEMPLATES.length]);

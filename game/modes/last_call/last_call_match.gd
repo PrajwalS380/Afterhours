@@ -17,6 +17,11 @@ var with_environment := true        ## night sky + moon (clients); a headless se
 var human_seats := {0: "You"}
 ## "last_call" or "clue_hunt" (SYS-M4). Clue Hunt is LAST CALL plus evidence: same map, cuts and extractions.
 var mode := "last_call"
+## Keep the live tuning already loaded (game server, sim --tuning); otherwise a match starts on built-in values (D-1057).
+var keep_tuning := false
+## false (a private room with bots off, MM-007): only the teams with a human are spawned. A human without a human
+## partner still gets a partner bot. Humans take the first seats, so seat numbers don't change.
+var fill_bots := true
 ## Clue Hunt: the case's clue drops from Nakama ([{clueId, kind, spawnTag}]); empty = offline stand-ins.
 var clue_drops: Array = []
 
@@ -26,18 +31,22 @@ var bodies: Array[PlayerBody] = []       ## index = seat
 var brains: Array[BotBrain] = []
 var brain_of := {}                        ## body → BotBrain
 var throwables := Throwables.new()       ## grenades in flight and smoke clouds (CBT-009)
+var bullets := BulletSim.new()           ## long shots fly and need leading (CBT-007, D-1054)
 var _rng := RandomNumberGenerator.new()
 
 
 func setup(seed_value: int) -> void:
 	match_seed = seed_value
 	_rng.seed = match_seed
+	if not keep_tuning:
+		LastCallTuning.reset()
 	map = HarbourMap.new()
 	add_child(map)
 	map.build(2026)   # the district layout is fixed; the match seed varies loot, insertions and cuts
 	if with_environment:
 		map.palette.night_environment()
 	add_child(throwables)
+	add_child(bullets)
 	_spawn_teams()
 	for b in bodies:
 		var thrower := b
@@ -67,13 +76,15 @@ func _spawn_teams() -> void:
 		insertions[i] = insertions[j]
 		insertions[j] = tmp
 	var n := 0
-	for team in LastCallConfig.TEAMS:
+	for team in team_count():
 		for seat in LastCallConfig.TEAM_SIZE:
 			var index := team * LastCallConfig.TEAM_SIZE + seat
 			var human := human_seats.has(index)
 			var mate_index := team * LastCallConfig.TEAM_SIZE + (1 - seat)
 			var body_name: String = human_seats[index] if human else "%s (%sbot)" % [BOT_NAMES[n % BOT_NAMES.size()],
 				"partner " if human_seats.has(mate_index) else ""]
+			if not human and human_seats.size() == 1 and human_seats.has(mate_index):
+				body_name = "Meera (partner bot)"   # DR-010: offline, your partner is the Meera you met on the first night
 			if not human:
 				n += 1
 			_spawn_body(body_name, team, insertions[team] + Vector3(seat * 2.0 - 1.0, 0, 0))
@@ -89,6 +100,16 @@ func _spawn_teams() -> void:
 			brain.leader = mate
 
 
+## Teams in this match: all of them, or (bots off) up to the last team with a human in it.
+func team_count() -> int:
+	if fill_bots:
+		return LastCallConfig.TEAMS
+	var last := 0
+	for seat in human_seats:
+		last = maxi(last, int(seat) / LastCallConfig.TEAM_SIZE)
+	return mini(last + 1, LastCallConfig.TEAMS)
+
+
 func _spawn_body(body_name: String, team: int, at: Vector3) -> PlayerBody:
 	var b: PlayerBody = PlayerScene.instantiate()
 	b.display_name = body_name
@@ -98,7 +119,7 @@ func _spawn_body(body_name: String, team: int, at: Vector3) -> PlayerBody:
 	b.global_position = at
 	b.rotation.y = atan2(at.x, at.z)   # face roughly towards the centre
 	b.reset_physics_interpolation()
-	b.set_visor_color(TEAM_COLORS[team])
+	b.set_visor_color(ColourMode.team(team))
 	b.give_weapon(load(LastCallConfig.START_WEAPON))
 	b.inventory.vest_level = LastCallConfig.START_VEST
 	for t in LastCallConfig.START_AMMO:

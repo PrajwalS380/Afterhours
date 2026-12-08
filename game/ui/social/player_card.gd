@@ -12,6 +12,7 @@ var api = SocialApi.new()
 var user_id := ""
 var match_id := ""                   ## when opened after a match (connect/report carry it)
 var profile := {}
+var date_spot := "rooftop"             ## where a date invite goes (DATE-006)
 var _body: VBoxContainer
 var _message: Label
 var _dialog: ReportDialog
@@ -81,11 +82,19 @@ func _build() -> void:
 	var name := str(profile.get("username", ""))
 	if profile.get("connected", false):
 		actions.add_child(UiKit.button("Message", 20, func() -> void: chat_requested.emit(uid, name)))
+		var where := OptionButton.new()   # DATE-006: where the date is
+		where.name = "DateSpot"
+		for id in DateSpots.INFO:
+			where.add_item(UiKit.t(DateSpots.label(id)))
+			where.set_item_metadata(where.item_count - 1, id)
+		where.item_selected.connect(func(i: int) -> void: date_spot = str(where.get_item_metadata(i)))
+		actions.add_child(where)
 		actions.add_child(UiKit.button("Date: now", 20, func() -> void: await invite_date(0)))
 		actions.add_child(UiKit.button("Date: 9 PM", 20, func() -> void:
 			await invite_date(DatesScreen.next_evening_ms(int(Time.get_unix_time_from_system() * 1000), DatesScreen._bias()))))
 		actions.add_child(UiKit.button("Reveal", 20, func() -> void: open_reveal()))
 		actions.add_child(UiKit.button("Memory Book", 20, func() -> void: open_memory_book()))   # B-21
+		actions.add_child(UiKit.button("Planning to meet?", 20, func() -> void: open_meet_checklist()))   # DATE-011
 		actions.add_child(UiKit.button("Invite to crew", 20, func() -> void: await invite_to_crew()))
 	elif profile.get("can_request", false):
 		actions.add_child(UiKit.button("Connect", 20, func() -> void: await connect_to()))
@@ -97,6 +106,9 @@ func _build() -> void:
 		h.closed.connect(h.queue_free)))
 	actions.add_child(UiKit.button("Block", 20, func() -> void: open_dialog(true)))
 	actions.add_child(UiKit.button("Report", 20, func() -> void: open_dialog(false)))
+	var unsafe := UiKit.button("I feel unsafe", 20, func() -> void: open_unsafe())
+	unsafe.add_theme_color_override("font_color", UiKit.BAD)
+	actions.add_child(unsafe)
 
 
 ## "3 people: Great teammate" lines, most first. Counts only — never who.
@@ -109,9 +121,10 @@ static func vouch_lines(v: Dictionary) -> Array:
 	return rows.map(func(r: Array) -> String: return "%d %s: %s" % [r[0], "person" if r[0] == 1 else "people", r[1]])
 
 
-## Date invite to the rooftop (B-14). Needs both at Trust Level 2 and some chemistry; the server explains if not.
+## Date invite (B-14) to the chosen spot (DATE-006). Needs both at Trust Level 2 and some chemistry; the server
+## explains if not.
 func invite_date(at_ms: int) -> void:
-	var r: Dictionary = await api.date_invite(user_id, "rooftop", at_ms)
+	var r: Dictionary = await api.date_invite(user_id, date_spot, at_ms)
 	UiKit.set_message(_message, "Date invite sent. It lasts 24 hours." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
 
 
@@ -124,6 +137,17 @@ func open_reveal() -> RevealScreen:
 	add_child(r)
 	r.closed.connect(r.queue_free)
 	return r
+
+
+## Planning to meet this connection in real life (DATE-011): the safety checklist comes first, every time.
+func open_meet_checklist() -> MeetChecklist:
+	var m := MeetChecklist.new()
+	m.api = api
+	m.other_id = user_id
+	m.other_name = str(profile.get("username", ""))
+	add_child(m)
+	m.closed.connect(m.queue_free)
+	return m
 
 
 ## Memory Book with this connection (B-21): only the two of you can see it.
@@ -148,6 +172,21 @@ func connect_to() -> void:
 		UiKit.OK if r.ok else UiKit.BAD)
 	if r.ok:
 		await reload()
+
+
+## B-36: first tap opens the confirm; "Yes, do it now" is the second.
+func open_unsafe() -> UnsafePanel:
+	var u := UnsafePanel.new()
+	u.api = api
+	u.with_id = user_id
+	u.with_name = str(profile.get("username", "this player"))
+	u.context = "card"
+	add_child(u)
+	u.closed.connect(func() -> void:
+		u.queue_free()
+		if u.finished:
+			await reload())
+	return u
 
 
 func open_dialog(block_only: bool) -> ReportDialog:

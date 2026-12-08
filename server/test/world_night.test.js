@@ -225,7 +225,7 @@ test("AC4: Last Run caches need a key, only from 3:00, at most 2 per crew, each 
 
 test("contracts: 3 per player per night, seeded; pay halves after 6 done in a real day", () => {
   const c = call("night_contracts", A, { world_id: "kalapur" });
-  assert.strictEqual(c.contracts.length, 3);
+  assert.strictEqual(c.contracts.filter((x) => !x.key).length, 3, "3 contracts (plus the 3 AM key contract when you have no key, D-1086)");
   assert.deepStrictEqual(call("night_contracts", A, { world_id: "kalapur" }).contracts, c.contracts, "the same all night");
   const full = c.contracts[0].pay;
   nk.storageWrite([{ collection: "social", key: "contracts_done", userId: A, value: { day: sandbox.socDay(sandbox.__now), count: { kalapur: 6 } } }]);

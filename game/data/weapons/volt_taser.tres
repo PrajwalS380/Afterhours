@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/sim/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+id = "volt_t2"
+display_name = "Volt T2"
+fire_mode = 0
+slot = "sidearm"
+ammo_type = "taser"
+rpm = 60.0
+damage = 0.0
+falloff_start = 9.0
+falloff_end = 10.0
+falloff_min = 1.0
+mag_size = 1
+reload_time = 2.2
+muzzle_velocity = 160.0
+max_range = 10.0
+hip_spread_deg = 1.2
+ads_spread_deg = 0.4
+move_spread_deg = 1.0
+recoil_vertical_deg = 0.6
+recoil_horizontal_deg = 0.1
+recoil_recovery_deg_s = 9.0
+ads_fov = 62.0
+ads_time = 0.12
+ads_move_factor = 0.85
+stun_s = 5.0

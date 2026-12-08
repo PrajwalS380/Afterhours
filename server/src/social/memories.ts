@@ -8,6 +8,8 @@
 // connect. Entries are written by the server:
 //   connected                       {matches, extractions}   what they had already played together by then
 //   date                            {spot, at, first}         a date they agreed on (never why one ended)
+//   photo                           {id, spot, filter, cam, people: [{id, spot}]}   DATE-008: a date photo both kept
+//   challenge                       {kind, score}             DATE-005: a duo date challenge they finished
 //   chemistry                       {percent: 25 | 50 | 75 | 90}
 //   matches_together                {count: 10 | 25 | 50 | 100}
 //   extractions_together            {count: 1 | 10 | 25}
@@ -163,6 +165,7 @@ function socMemoryDate(nk: nkruntime.Nakama, a: string, b: string, spot: string,
 }
 
 function socMemoryForget(nk: nkruntime.Nakama, a: string, b: string): void {
+  socMeetForget(nk, a, b);   // DATE-011: a plan to meet goes with the connection
   const key = { collection: MEMORY, key: socPairKey(a, b), userId: SYSTEM_USER };
   if (nk.storageRead([key]).length > 0) {
     nk.storageDelete([key]);

@@ -17,6 +17,7 @@ static var mode_next := ""
 
 ## Set by the menu just before opening this scene for an online match (connection already open).
 static var online_next := false
+var keep_tuning := false   ## tests/integration/last_call_sim.gd --tuning (LC-014)
 var online := false
 var client: ClientMatch
 var _waiting: Label
@@ -64,6 +65,7 @@ func _ready() -> void:
 		mode_next = ""
 	game = LastCallMatch.new()
 	game.mode = mode
+	game.keep_tuning = keep_tuning
 	game.bot_difficulty_min = bot_difficulty_min
 	game.bot_difficulty_max = bot_difficulty_max
 	add_child(game)
@@ -248,7 +250,8 @@ func _process(delta: float) -> void:
 		if online and client:   # phones don't simulate pickups: the server tells us (my duo only)
 			mine = int(client.team_clues.get(client.seat, 0))
 			mate = int(client.team_clues.get(client.seat ^ 1, 0))
-		_clue_label.text = ClueHuntRules.hud_text(mine, mate, (rules as ClueHuntRules).revealed(player.team) if not online
+		var twist := HideoutLife.twist(HideoutLife.life())   # DR-010 AC6: the life changes the wording, not the fight
+		_clue_label.text = ("" if twist == "" else twist + "\n") + ClueHuntRules.hud_text(mine, mate, (rules as ClueHuntRules).revealed(player.team) if not online
 			else rules.alerts.any(func(a: Dictionary) -> bool: return a.get("kind", "") == "clue" and int(a.get("holder", -1)) in [player.shooter_id, partner.shooter_id if partner else -1]))
 	_banner_timer -= delta
 	if _banner_timer <= 0.0:
@@ -455,7 +458,7 @@ func _ping_at_crosshair() -> void:
 func _add_ping_marker(pos: Vector3, enemy: bool) -> void:
 	var marker := Label3D.new()
 	marker.text = UiKit.t("▼ ENEMY") if enemy else "▼ PING"
-	marker.modulate = Color("ff3d4f") if enemy else Color("3de0ff")
+	marker.modulate = ColourMode.get_color("enemy") if enemy else ColourMode.get_color("ally")
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	marker.no_depth_test = true
 	marker.font_size = 64

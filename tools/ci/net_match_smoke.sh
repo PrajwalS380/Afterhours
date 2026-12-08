@@ -35,4 +35,10 @@ for log in "$A_LOG" "$B_LOG" "$C_LOG" "$SERVER_LOG"; do tools/ci/check_log.sh "$
 grep -q "NET CLIENT Alpha PASS" "$A_LOG" || { echo "::error::client Alpha failed"; exit 1; }
 grep -q "NET CLIENT Bravo PASS" "$B_LOG" || { echo "::error::client Bravo failed"; exit 1; }
 grep -q "ONLINE SCENE PASS" "$C_LOG" || { echo "::error::online LAST CALL screen failed"; tail -n 30 "$C_LOG"; exit 1; }
+if [[ -n "${AH_TUNING_FILE:-}" ]]; then   # LC-014: the server's live tuning reached the real online screen
+  TUNING_ID=$(sed -n 's/.*SERVER match .* tuning \([0-9a-f]*\)$/\1/p' "$SERVER_LOG" | head -1)
+  [[ -n "$TUNING_ID" && "$TUNING_ID" != "default" ]] || { echo "::error::server did not load $AH_TUNING_FILE"; exit 1; }
+  grep -q "CLIENT tuning $TUNING_ID" "$C_LOG" || { echo "::error::the phone did not get tuning $TUNING_ID"; exit 1; }
+  echo "Live tuning $TUNING_ID used by the server and the phone."
+fi
 echo "Online match smoke test passed."

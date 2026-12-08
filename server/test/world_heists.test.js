@@ -228,7 +228,7 @@ const dirtyOf = (id) => plain(sandbox.wldChar(nk, id, W)).dirty || 0;
 test("AC6: every template is a target per World; layouts only for servers; summaries never show routes", () => {
   const t = targets();
   assert.deepStrictEqual(t.map((x) => x.target), templates);
-  assert.ok(t.every((x) => x.security === 0 && x.ready && x.twists.length >= 1));
+  assert.ok(t.every((x) => x.security === 0 && x.ready && x.twists === undefined), "twists stay secret until the job (DR-055 AC4, D-1092)");
   assert.ok(!JSON.stringify(t).includes("steps") && !JSON.stringify(t).includes("keycards"));
   fails("heist_layout", A, { world_id: W, target: "bank_vault" }, /Servers only/);
   const l = server("heist_layout", { world_id: W, target: "bank_vault" }).layout;

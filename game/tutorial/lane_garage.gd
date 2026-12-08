@@ -1,0 +1,915 @@
+class_name LaneGarage
+extends Node3D
+## First night, step 3 (DR-007): the wet lane and the garage. The player learns to move, sneak, vault, slide,
+## sprint, pick up, shoot, reload and use cover by doing it inside the story. No tutorial screens: a hint only ever
+## appears as a glowing ring on the control itself, once, and only if the player didn't use it in time (AC3).
+##
+## One scene holds both sets (D-1035): the lane runs straight into the garage, so there is no loading cut.
+## Movement is only ever PlayerBody.apply_command() (T-19, AC1); enemies are normal BotBrain bots (AC2).
+
+signal beat(id: String)                ## story beats, in order (tests and the sim listen)
+signal finished_scene
+
+const PlayerScene := preload("res://game/actors/player.tscn")
+const RigScene := preload("res://game/camera/camera_rig.tscn")
+const PISTOL := "res://game/data/weapons/vesper9.tres"   ## fictional sidearm (AC10)
+const NEXT := "res://game/tutorial/docks_night.tscn"      ## DR-009: Meera, the container yard, the last boat
+
+# Layout along the lane (the player walks towards -Z).
+const START := Vector3(0.0, 0.0, 2.0)
+const LIGHT_ZONE := Vector2(-13.0, -25.0)       ## z range the searchlight sweeps
+const CART := Vector3(1.35, 0.0, -20.0)        ## leaves a 1.1 m gap to the wall to hide in
+const WALL_Z := -29.0                           ## broken wall: vault it
+const WALL_HEIGHT := 1.0
+const SHUTTER_Z := -36.0                        ## half-open shutter: slide under it
+const SHUTTER_GAP := 1.3                        ## standing is 1.8 m, crouching 1.2 m
+const ROAD := Vector2(-41.0, -53.0)             ## main road z range: sprint between headlights
+const GARAGE_Z := -56.0                         ## garage front (lane_done checkpoint)
+const GARAGE_BACK := -78.0
+const CAR_COVER := Vector3(0.0, 0.0, -67.0)
+const STASH := Vector3(4.6, 0.0, -75.2)
+const EXIT := Vector3(-4.0, 0.0, -77.4)
+const SEEN_RADIUS := 2.5
+const FOLLOW_S := 3.0
+const CAUGHT_GRACE_S := 4.0                     ## after a catch, the light needs a moment to find you again
+const MAX_CATCHES := 3                          ## then the jeep drives off: nobody gets stuck here (AC4)
+const NEAR_SHOT_M := 2.5
+
+enum Beat { LANE, LIGHT, VAULT, SHUTTER, ROAD, GARAGE, STASH, FIGHT, CLEAR, DONE }
+
+var tuning: TutorTuning = preload("res://game/tutorial/tutor_tuning.tres")
+var tutor: AdaptiveTutor
+var api = SocialApi.new()
+var with_backend := true               ## tests: false (no server calls, no scene change)
+var reduced := false
+var stage: Beat = Beat.LANE
+var player: PlayerBody
+var rig: CameraRig
+var controller: LocalInput
+var touch: TouchControls
+var hud: CombatHud
+var hints: HintOverlay
+var brains: Array[BotBrain] = []
+var enemies: Array[PlayerBody] = []
+var params := {}
+var caption := ""
+var short_path := false
+var forced_reload := false             ## AC5: the gun ran dry and the player reloaded
+var near_shots := 0
+var downs_saved := 0
+var meera_early := false
+var game_over_shown := false           ## must stay false (AC6)
+var times := {}                        ## beat name → seconds since start
+var clock := 0.0
+
+var _layer: CanvasLayer
+var _caption: Label
+var _caption_left := 0.0
+var _fade: ColorRect
+var _env: Environment
+var _road_mat: ShaderMaterial
+var _lamps: Array = []
+var _search: SpotLight3D
+var _search_shaft: MeshInstance3D
+var _search_z := -19.0
+var _search_t := 0.0
+var _follow_left := 0.0
+var _hide_pending := false
+var _grace_left := 0.0
+var _jeep_gone := false
+var _footprints: Array[MeshInstance3D] = []
+var _shutter: Node3D
+var _cars: Array[Node3D] = []
+var _car_t := 0.0
+var _dog: Node3D
+var _dog_gone := false
+var _cover_glow: MeshInstance3D
+var _back_door: Node3D
+var _stash_panel: MeshInstance3D
+var _vault_from := -1.0
+var _fight_t := 0.0
+var _last_player_shot := 0.0
+var _flanked := false
+var _had_weapon := false
+var _forced_dry := false
+var _tube: OmniLight3D
+var _audio: CombatAudio
+var _weather: Weather
+
+
+func _ready() -> void:
+	process_physics_priority = -10        # the light aim assist runs before LocalInput builds the command
+	reduced = Settings.reduced_motion()
+	tutor = AdaptiveTutor.new(tuning)
+	params = tutor.params()
+	_build_environment()
+	_build_lane()
+	_build_road()
+	_build_garage()
+	_spawn_player()
+	_build_ui()
+	if is_inside_tree() and not Engine.is_editor_hint():
+		var fx := SceneFx.install(self, rig, player, [player])
+		_audio = fx.get("audio")
+		_weather = fx.get("weather")
+		if _weather:
+			_weather.lit_streaks = true
+	if TutorialProgress.has("lane_done"):      # AC9: a crash resumes at the last checkpoint
+		_resume_at_garage()
+	else:
+		_say(tr("Docks. Before 4. Stay off the main road."), 5.0)
+		Haptics.buzz(120, 0.5)
+		_mark("lane")
+
+
+## Where everything starts after a crash past the lane: the garage door.
+func _resume_at_garage() -> void:
+	player.global_position = Vector3(0, 0, GARAGE_Z - 1.5)
+	player.reset_physics_interpolation()
+	for f in _footprints:
+		f.visible = false
+	_enter_garage()
+
+
+# ---------------------------------------------------------------- tick
+
+func _physics_process(dt: float) -> void:
+	if player == null:
+		return
+	clock += dt
+	_watch_controls()
+	_tick_tutor(dt)
+	_tick_search(dt)
+	_tick_cars(dt)
+	_tick_dog(dt)
+	_tick_footprints()
+	_tick_stage(dt)
+	if _weather and rig:
+		_weather.indoors = in_garage(rig.global_position)
+	if stage == Beat.FIGHT:
+		_tick_fight(dt)
+		_assist(dt)
+	if _caption_left > 0.0:
+		_caption_left -= dt
+		if _caption_left <= 0.0 and _caption:
+			_caption.text = ""
+			caption = ""
+
+
+func _tick_stage(_dt: float) -> void:
+	var z := player.global_position.z
+	match stage:
+		Beat.LANE:
+			if z < LIGHT_ZONE.x:
+				stage = Beat.LIGHT
+				_mark("light")
+				hints.need("crouch")
+		Beat.LIGHT:
+			if z < LIGHT_ZONE.y:
+				stage = Beat.VAULT
+				_vault_from = clock
+				_mark("vault")
+				hints.need("jump")
+		Beat.VAULT:
+			if z < WALL_Z - 0.6:
+				tutor.vault_s = clock - _vault_from
+				hints.used("jump")
+				stage = Beat.SHUTTER
+				_mark("shutter")
+				params = tutor.params()
+				short_path = bool(params.short_path)
+				if short_path:            # AC8: skilled players get the shorter way through
+					_raise_shutter()
+				else:
+					hints.need("crouch")
+				hints.max_hints = int(params.hints)
+		Beat.SHUTTER:
+			if z < SHUTTER_Z - 0.8:
+				stage = Beat.ROAD
+				_mark("road")
+				_say(tr("Headlights. Run."), 2.5)
+				hints.need("sprint")
+		Beat.ROAD:
+			if z < GARAGE_Z:
+				_enter_garage()
+		Beat.GARAGE:
+			if player.current_weapon() != null:
+				_on_armed()
+		Beat.STASH:
+			pass
+		Beat.CLEAR:
+			if player.global_position.distance_to(EXIT) < 1.6:
+				finish()
+
+
+func _watch_controls() -> void:
+	if player.stance == PlayerBody.Stance.CROUCH or player.is_sliding():
+		hints.used("crouch")
+	if player.is_mantling():
+		hints.used("jump")
+	if player.is_sprinting:
+		hints.used("sprint")
+	var w := player.current_weapon()
+	if w and w.reload_left > 0.0:
+		hints.used("reload")
+		if _forced_dry:
+			forced_reload = true
+	if w and stage == Beat.FIGHT and w.ammo == 0 and w.reload_left <= 0.0:
+		hints.need("reload")
+
+
+func _tick_tutor(dt: float) -> void:
+	if stage < Beat.FIGHT and stage != Beat.GARAGE and player.horizontal_speed() < 0.2:
+		tutor.idle_s += dt
+	if stage == Beat.FIGHT and clock - _last_player_shot > 1.0:
+		tutor.idle_s += dt * 0.25
+
+
+# ---------------------------------------------------------------- the searchlight (AC4)
+
+## Is the player in the beam right now? Crouching under it keeps you hidden.
+static func seen_by_light(pos: Vector3, crouched: bool, beam_z: float) -> bool:
+	if crouched or hidden_by_cart(pos):
+		return false
+	if pos.z > LIGHT_ZONE.x + 1.0 or pos.z < LIGHT_ZONE.y - 1.0:
+		return false
+	return absf(pos.z - beam_z) < SEEN_RADIUS
+
+
+## Under the garage roof (the rain stops; it keeps drumming on the shutter outside).
+static func in_garage(pos: Vector3) -> bool:
+	return pos.z < GARAGE_Z - 0.2 and pos.z > GARAGE_BACK and absf(pos.x) < 6.0
+
+
+## Behind the cart (between it and the wall), out of the beam's line.
+static func hidden_by_cart(pos: Vector3) -> bool:
+	return pos.x > CART.x + 0.3 and absf(pos.z - CART.z) < 1.6
+
+
+func _tick_search(dt: float) -> void:
+	_search_t += dt * (0.35 if reduced else 0.55)
+	var sweep_z := lerpf(LIGHT_ZONE.x - 1.0, LIGHT_ZONE.y + 1.0, 0.5 + 0.5 * sin(_search_t))
+	var crouched := player.stance != PlayerBody.Stance.STAND
+	if _follow_left > 0.0:
+		_follow_left -= dt
+		_search_z = lerpf(_search_z, player.global_position.z, minf(1.0, dt * 4.0))
+		if hidden_by_cart(player.global_position) or crouched:
+			_hide_pending = false
+		if _follow_left <= 0.0:
+			if _hide_pending:
+				_say(tr("Too close. Keep low."), 2.0)
+			_hide_pending = false
+	else:
+		_grace_left -= dt
+		_search_z = lerpf(_search_z, sweep_z, minf(1.0, dt * 2.0))
+		if not _jeep_gone and _grace_left <= 0.0 and stage in [Beat.LIGHT, Beat.LANE] \
+				and seen_by_light(player.global_position, crouched, _search_z):
+			_caught()
+	if _search:
+		var target := Vector3(2.9, 0.0, _search_z)
+		_search.look_at(target, Vector3.UP)
+		if _search_shaft:
+			var dir := (target - _search.global_position)
+			_search_shaft.global_position = _search.global_position + dir * 0.5
+			_search_shaft.look_at(target, Vector3.UP)
+			_search_shaft.rotate_object_local(Vector3.RIGHT, -PI / 2.0)
+			_search_shaft.scale = Vector3(1, dir.length() / 10.0, 1)
+
+
+## Seen: a whistle, the light sticks to you for 3 s, the player ducks behind the cart. Never a fail (AC4).
+func _caught() -> void:
+	tutor.seen += 1
+	_follow_left = FOLLOW_S
+	_grace_left = FOLLOW_S + CAUGHT_GRACE_S
+	if tutor.seen >= MAX_CATCHES:
+		_jeep_gone = true
+		_say(tr("The jeep pulls away. Go, now."), 3.0)
+		get_tree().create_timer(FOLLOW_S).timeout.connect(func() -> void:
+			if is_instance_valid(_search):
+				_search.visible = false
+				_search_shaft.visible = false)
+		beat.emit("seen")
+		return
+	_hide_pending = true
+	_say(tr("A whistle. Hide behind the cart!"), FOLLOW_S)
+	Haptics.buzz(60, 0.4)
+	beat.emit("seen")
+
+
+# ---------------------------------------------------------------- the garage fight (AC2, AC5, AC6)
+
+func _enter_garage() -> void:
+	stage = Beat.GARAGE
+	params = tutor.params()
+	_set_hint_cap()
+	_mark("garage")
+	TutorialProgress.report(api if with_backend else null, "lane_done", tutor.summary())
+	_say(tr("The loose panel. Behind the car."), 4.0)
+	hints.need("interact")
+
+
+func _on_armed() -> void:
+	stage = Beat.STASH
+	hints.used("interact")
+	_had_weapon = true
+	var w := player.current_weapon()
+	w.ammo = mini(w.ammo, 3)         # AC5: the first fight runs the gun dry on purpose
+	_forced_dry = true
+	player.inventory.vest_level = maxi(player.inventory.vest_level, int(params.vest))
+	_mark("armed")
+	_say(tr("Voices outside. \"Where's the one from the chawl?\""), 3.5)
+	get_tree().create_timer(2.5).timeout.connect(_start_fight)
+
+
+func _start_fight() -> void:
+	if stage != Beat.STASH:
+		return
+	stage = Beat.FIGHT
+	_fight_t = 0.0
+	_last_player_shot = clock
+	params = tutor.params()
+	_set_hint_cap()
+	var count := clampi(int(params.enemies), 1, 3)
+	for i in count:
+		_spawn_enemy(i, float(params.difficulty))
+	hints.need("fire")
+	_mark("fight")
+
+
+func _spawn_enemy(i: int, difficulty: float) -> void:
+	var b: PlayerBody = PlayerScene.instantiate()
+	b.display_name = ["Shetty", "Babu", "Kaalia"][i]
+	b.team = 1
+	b.shooter_id = 50 + i
+	b.is_bot = true
+	add_child(b)
+	b.global_position = Vector3(-2.5 + i * 2.5, 0.0, GARAGE_Z - 1.0)
+	b.rotation.y = 0.0
+	b.reset_physics_interpolation()
+	b.set_visor_color(Color(0.9, 0.35, 0.2))
+	b.give_weapon(load(PISTOL))
+	b.inventory.infinite_ammo = true
+	b.shot_fired.connect(_on_enemy_shot)
+	b.died.connect(func(_by: Node) -> void: _check_clear())
+	var brain := BotBrain.new()
+	brain.difficulty = difficulty
+	brain.reaction_bonus = tuning.reaction_bonus
+	brain.view_range = 30.0
+	brain.waypoints.assign([CAR_COVER + Vector3(-3, 0, 2), CAR_COVER + Vector3(3, 0, 2)])
+	add_child(brain)
+	brain.setup(b, 4100 + i * 31)
+	brain.target = player
+	brains.append(brain)
+	enemies.append(b)
+	if _audio:
+		_audio.watch([b])          # sound indicators work in the garage fight (AC12)
+
+
+## A bot's bullet landed: if it was close, that's when the cover hint is worth showing (AC5).
+func _on_enemy_shot(result: Dictionary) -> void:
+	var at: Vector3 = result.get("position", Vector3.INF)
+	if at == Vector3.INF or player == null:
+		return
+	if at.distance_to(player.global_position + Vector3(0, 1.0, 0)) < NEAR_SHOT_M:
+		near_shots += 1
+		if near_shots == 1:
+			_show_cover()
+
+
+func _show_cover() -> void:
+	hints.need("cover")
+	if _cover_glow:
+		_cover_glow.visible = true
+		get_tree().create_timer(5.0).timeout.connect(func() -> void:
+			if is_instance_valid(_cover_glow):
+				_cover_glow.visible = false)
+
+
+## Went down in the tutorial: no game over (AC6). 30% health, Meera's voice, the bots back off for 5 s.
+func _on_saved(_by: Node) -> void:
+	downs_saved += 1
+	tutor.downs += 1
+	_say(tr("Meera: \"Get up. Now.\""), 3.0)
+	_play_voice("tut_meera_get_up")
+	Haptics.buzz(200, 0.8)
+	for brain in brains:
+		brain.hold_fire_left = tuning.back_off_s
+	params = tutor.params()
+	_set_hint_cap()
+
+
+## Hint budget follows the tutor (struggling players get more, skilled fewer), never below what was already shown.
+func _set_hint_cap() -> void:
+	hints.max_hints = maxi(hints.shown.size(), int(params.hints))
+
+
+func _tick_fight(dt: float) -> void:
+	_fight_t += dt
+	if not _flanked and clock - _last_player_shot > tuning.flank_after_s:
+		_flanked = true                    # hesitating behind cover: they come round the sides
+		for i in brains.size():
+			if is_instance_valid(brains[i]):
+				brains[i].order_move(CAR_COVER + Vector3(-3.5 if i % 2 == 0 else 3.5, 0, -2.5), 15.0)
+	if _fight_t > tuning.meera_after_s:
+		meera_early = true                 # nobody stays stuck: Meera's people arrive and the men run
+		_say(tr("Headlights outside. They run."), 3.0)
+		for b in enemies:
+			if is_instance_valid(b):
+				b.queue_free()
+		for brain in brains:
+			if is_instance_valid(brain):
+				brain.queue_free()
+		enemies.clear()
+		brains.clear()
+		_clear()
+
+
+func _check_clear() -> void:
+	for b in enemies:
+		if is_instance_valid(b) and b.is_alive():
+			return
+	_clear()
+
+
+func _clear() -> void:
+	if stage != Beat.FIGHT:
+		return
+	stage = Beat.CLEAR
+	_mark("clear")
+	hints.pending.clear()
+	if _back_door:
+		var tw := create_tween()
+		tw.tween_property(_back_door, "position:y", 2.6, 0.8)
+	_say(tr("Out the back. The docks."), 4.0)
+	Haptics.buzz(80, 0.4)
+
+
+## Light aim assist (D-200: this offline fight only, never with other players): when a bot is inside a small cone
+## round the crosshair, the aim drifts slowly towards its chest. It never snaps and never pulls past the target.
+static func assist_step(yaw: float, pitch: float, eye: Vector3, target: Vector3, cone_deg: float, rate_deg_s: float,
+		dt: float) -> Vector2:
+	var to := target - eye
+	if to.length() < 0.5:
+		return Vector2(yaw, pitch)
+	var want_yaw := atan2(-to.x, -to.z)
+	var want_pitch := atan2(to.y, Vector2(to.x, to.z).length())
+	var dy := wrapf(want_yaw - yaw, -PI, PI)
+	var dp := want_pitch - pitch
+	if Vector2(dy, dp).length() > deg_to_rad(cone_deg):
+		return Vector2(yaw, pitch)
+	var step := deg_to_rad(rate_deg_s) * dt
+	return Vector2(yaw + clampf(dy, -step, step), pitch + clampf(dp, -step, step))
+
+
+func _assist(dt: float) -> void:
+	if controller == null or not player.is_alive():
+		return
+	var best: PlayerBody = null
+	var best_d := INF
+	for b in enemies:
+		if is_instance_valid(b) and b.is_alive():
+			var d := b.global_position.distance_to(player.global_position)
+			if d < best_d:
+				best_d = d
+				best = b
+	if best == null:
+		return
+	var a := assist_step(controller.yaw, controller.pitch, player.eye_position(),
+		best.global_position + Vector3(0, 1.3, 0), tuning.assist_cone_deg, tuning.assist_rate_deg_s, dt)
+	controller.yaw = a.x
+	controller.pitch = a.y
+
+
+# ---------------------------------------------------------------- beats, captions, finish
+
+func _mark(id: String) -> void:
+	times[id] = snappedf(clock, 0.1)
+	beat.emit(id)
+
+
+func _say(text: String, seconds: float) -> void:
+	caption = text
+	_caption_left = seconds
+	if _caption:
+		_caption.text = text
+
+
+func _play_voice(id: String) -> void:
+	var s := VoiceLines.stream(id)
+	if s == null or not is_inside_tree():
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = s
+	p.bus = VoiceLines.phone_bus()
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+
+
+func finish() -> void:
+	if stage == Beat.DONE:
+		return
+	stage = Beat.DONE
+	_mark("done")
+	var data := tutor.summary()
+	data["seconds"] = roundi(clock)
+	data["short_path"] = short_path
+	data["meera_early"] = meera_early
+	TutorialProgress.report(api if with_backend else null, "garage_done", data)
+	finished_scene.emit()
+	if with_backend:
+		get_tree().change_scene_to_file.call_deferred(NEXT)
+
+
+# ---------------------------------------------------------------- player + UI
+
+func _spawn_player() -> void:
+	player = PlayerScene.instantiate()
+	player.set_avatar(str(Settings.get_value("profile", "avatar")))
+	player.display_name = "You"
+	player.tutorial_safety = true          # AC6
+	player.safety_health = tuning.recover_health
+	add_child(player)
+	player.global_position = START
+	player.reset_physics_interpolation()
+	player.saved_from_down.connect(_on_saved)
+	player.damaged.connect(func(amount: float, _from: Node) -> void: tutor.damage += amount)
+	player.shot_fired.connect(func(r: Dictionary) -> void:
+		_last_player_shot = clock
+		_flanked = false
+		hints.used("fire")
+		tutor.on_shot(str(r.get("zone", "")) != ""))
+
+	rig = RigScene.instantiate()
+	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
+	add_child(rig)
+	rig.target = player
+
+	controller = LocalInput.new()
+	controller.body = player
+	controller.rig = rig
+	add_child(controller)
+
+
+func _build_ui() -> void:
+	_layer = CanvasLayer.new()
+	add_child(_layer)
+	hud = CombatHud.new()
+	_layer.add_child(hud)
+	hud.attach(player, rig)
+	touch = TouchControls.new()
+	_layer.add_child(touch)
+	controller.connect_touch(touch)
+	touch.menu_pressed.connect(func() -> void: pass)    # no quitting the first night from the HUD menu
+	touch.view_pressed.connect(func() -> void: rig.toggle_view())
+
+	hints = HintOverlay.new()
+	hints.touch = touch
+	hints.wait_s = tuning.hint_wait_s
+	hints.max_hints = int(params.hints)
+	hints.reduced = reduced
+	_layer.add_child(hints)
+
+	_caption = Label.new()
+	_caption.anchor_left = 0.0
+	_caption.anchor_right = 1.0
+	_caption.anchor_top = 0.08
+	_caption.anchor_bottom = 0.08
+	_caption.offset_left = 220.0
+	_caption.offset_right = -220.0
+	_caption.offset_bottom = 60.0
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_caption.add_theme_font_size_override("font_size", 26)
+	_caption.add_theme_color_override("font_color", Color(0.96, 0.93, 0.86))
+	_caption.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_caption.add_theme_constant_override("outline_size", 6)
+	_layer.add_child(_caption)
+
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 1)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(_fade)
+	if is_inside_tree():
+		create_tween().tween_property(_fade, "color:a", 0.0, 0.2 if reduced else 1.2)
+
+
+# ---------------------------------------------------------------- world: helpers
+
+func _solid(node_name: String, pos: Vector3, size: Vector3, mat: Material, rot_deg := Vector3.ZERO) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = pos
+	body.rotation_degrees = rot_deg
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = size
+	shape.shape = b
+	body.add_child(shape)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	body.add_child(mi)
+	add_child(body)
+	return body
+
+
+func _deco(m: Mesh, mat: Material, pos: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
+	return NightKit.mesh(self, m, mat, pos, rot)
+
+
+func _box_mesh(size: Vector3) -> BoxMesh:
+	var bm := BoxMesh.new()
+	bm.size = size
+	return bm
+
+
+# ---------------------------------------------------------------- world: environment and lane
+
+func _build_environment() -> void:
+	var prof: Dictionary = Graphics.profile()
+	_env = NightKit.environment("steady rain", prof)
+	NightKit.set_sky(_env, 1.0, 0.0)
+	var we := WorldEnvironment.new()
+	we.environment = _env
+	add_child(we)
+
+
+func _build_lane() -> void:
+	# Ground: one wet surface for the whole walk (puddles, rain rings, lamp streaks).
+	_road_mat = NightKit.wet_road(0.6)
+	_solid("ground", Vector3(0, -0.5, -38), Vector3(60, 1, 90), _road_mat)
+	var kerb := NightKit.concrete(Color(0.34, 0.33, 0.31))
+	var brick := NightKit.brick(Color(0.36, 0.2, 0.15), 0.25)
+	var plaster := NightKit.plaster(Color(0.52, 0.6, 0.56), 0.0, 0.5)
+	# Lane walls: chawl backs on the left, brick godown on the right, with a gap for the main road.
+	_solid("lane_wall_l", Vector3(-3.2, 4.0, -19.5), Vector3(0.4, 8.0, 43.0), plaster)
+	_solid("lane_wall_r", Vector3(3.2, 3.0, -19.5), Vector3(0.4, 6.0, 43.0), brick)
+	_solid("lane_end_back", Vector3(0, 4.0, 3.4), Vector3(6.8, 8.0, 0.4), plaster)
+	_solid("gutter_l", Vector3(-2.75, 0.06, -19.5), Vector3(0.5, 0.12, 43.0), kerb)
+	_solid("gutter_r", Vector3(2.75, 0.06, -19.5), Vector3(0.5, 0.12, 43.0), kerb)
+	# Pipes and cables: the clutter that makes a Kalapur lane read as real.
+	var pipe_mat := NightKit.paint(Color(0.22, 0.24, 0.23), 0.4, 0.5)
+	for i in 6:
+		var pipe := CylinderMesh.new()
+		pipe.top_radius = 0.05
+		pipe.bottom_radius = 0.05
+		pipe.height = 7.6
+		_deco(pipe, pipe_mat, Vector3(-2.93, 3.8, -2.0 - i * 6.5))
+	for i in 5:
+		var cable := CylinderMesh.new()
+		cable.top_radius = 0.015
+		cable.bottom_radius = 0.015
+		cable.height = 6.4
+		_deco(cable, NightKit.paint(Color(0.05, 0.05, 0.05), 0.6), Vector3(0, 5.6 + 0.2 * (i % 2), -4.0 - i * 7.0),
+			Vector3(0, 0, 90 + (i % 3) * 2))
+	# Two sodium lamps and a tube light over a doorway.
+	_lamps.append(NightKit.street_lamp(self, Vector3(2.9, 0, -6.0), NightKit.SODIUM, 5.5, -1.0, 0.7))
+	_lamps.append(NightKit.street_lamp(self, Vector3(-2.9, 0, -32.0), NightKit.SODIUM, 5.5, 1.0, 0.7))
+	var tube := OmniLight3D.new()
+	tube.light_color = Color(0.75, 0.95, 0.85)
+	tube.light_energy = 0.9
+	tube.omni_range = 6.0
+	tube.position = Vector3(-2.6, 2.6, -11.0)
+	add_child(tube)
+	_deco(_box_mesh(Vector3(0.06, 0.05, 1.0)), NightKit.glow_mat(Color(0.75, 0.95, 0.85), 4.0), Vector3(-2.95, 2.7, -11.0))
+	NightKit.set_road_lights(_road_mat, _lamps)
+
+	_build_footprints()
+	_build_searchlight()
+	_build_cart()
+	_build_wall_and_shutter()
+	_build_dog()
+
+
+## Glowing wet footprints lead the way and fade once the player moves well.
+func _build_footprints() -> void:
+	var mat := NightKit.glow_mat(Color(0.5, 0.85, 1.0), 1.6)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color.a = 0.55
+	var foot := _box_mesh(Vector3(0.11, 0.004, 0.26))
+	var z := START.z - 1.2
+	var i := 0
+	while z > LIGHT_ZONE.x:
+		var x := 0.14 if i % 2 == 0 else -0.14
+		_footprints.append(_deco(foot, mat, Vector3(x - 0.3 * sin(z * 0.2), 0.005, z)))
+		z -= 0.75
+		i += 1
+
+
+func _tick_footprints() -> void:
+	var pz := player.global_position.z
+	for f in _footprints:
+		if f.visible and f.position.z > pz + 0.5:
+			f.visible = false
+
+
+func _build_searchlight() -> void:
+	# A police jeep's roof light from the far end of the lane, sweeping the right wall.
+	_search = SpotLight3D.new()
+	_search.light_color = Color(0.85, 0.92, 1.0)
+	_search.light_energy = 9.0
+	_search.spot_range = 22.0
+	_search.spot_angle = 9.0
+	_search.spot_attenuation = 0.6
+	_search.shadow_enabled = bool(Graphics.profile().get("shadows", false))
+	_search.position = Vector3(-2.5, 6.8, -27.5)
+	add_child(_search)
+	_search_shaft = NightKit.shaft(Color(0.85, 0.92, 1.0), 10.0, 1.4, 0.22)
+	add_child(_search_shaft)
+	_deco(_box_mesh(Vector3(0.5, 0.3, 0.5)), NightKit.paint(Color(0.1, 0.1, 0.12), 0.4, 0.6), _search.position)
+
+
+func _build_cart() -> void:
+	var wood := NightKit.paint(Color(0.32, 0.22, 0.14), 0.8)
+	_solid("cart", CART + Vector3(0, 0.65, 0), Vector3(1.0, 1.3, 2.0), wood)
+	var tarp := NightKit.paint(Color(0.12, 0.25, 0.38), 0.35)
+	_deco(_box_mesh(Vector3(1.1, 0.06, 2.1)), tarp, CART + Vector3(0, 1.33, 0), Vector3(0, 0, -4))
+	var wheel := CylinderMesh.new()
+	wheel.top_radius = 0.35
+	wheel.bottom_radius = 0.35
+	wheel.height = 0.08
+	for s in [-1.0, 1.0]:
+		_deco(wheel, NightKit.paint(Color(0.15, 0.12, 0.1), 0.7), CART + Vector3(-0.55, 0.35, s * 0.6), Vector3(0, 0, 90))
+
+
+func _build_wall_and_shutter() -> void:
+	var brick := NightKit.brick(Color(0.4, 0.24, 0.18), 0.0, false)
+	_solid("broken_wall", Vector3(0, WALL_HEIGHT / 2.0, WALL_Z), Vector3(5.6, WALL_HEIGHT, 0.4), brick)
+	for i in 4:    # broken chunks on top so it reads as rubble, not a bench
+		_deco(_box_mesh(Vector3(0.5, 0.25 + 0.1 * (i % 2), 0.38)), brick, Vector3(-2.2 + i * 1.5, WALL_HEIGHT + 0.12, WALL_Z),
+			Vector3(0, 0, 8 - i * 5))
+	# Shutter: rolled half-down, the bottom edge at 1.3 m.
+	_shutter = Node3D.new()
+	add_child(_shutter)
+	var metal := NightKit.paint(Color(0.35, 0.37, 0.36), 0.35, 0.8)
+	var top := _solid("shutter", Vector3(0, SHUTTER_GAP + 1.6, SHUTTER_Z), Vector3(5.6, 3.2, 0.12), metal)
+	top.reparent(_shutter)
+	var rust := NightKit.paint(Color(0.45, 0.22, 0.1), 0.9)
+	for i in 8:
+		_deco(_box_mesh(Vector3(5.58, 0.03, 0.14)), rust, Vector3(0, SHUTTER_GAP + 0.15 + i * 0.4, SHUTTER_Z)).reparent(_shutter)
+	_solid("shutter_frame_top", Vector3(0, 5.0, SHUTTER_Z), Vector3(6.4, 0.6, 0.6), NightKit.concrete(Color(0.3, 0.3, 0.29)))
+
+
+func _raise_shutter() -> void:
+	var tw := create_tween()
+	tw.tween_property(_shutter, "position:y", 1.2, 0.6)
+
+
+func _build_dog() -> void:
+	# A stray. Not a target: no collision, no hitbox; it runs off when you come close.
+	_dog = Node3D.new()
+	_dog.position = Vector3(-1.6, 0, -4.5)
+	add_child(_dog)
+	var fur := NightKit.paint(Color(0.42, 0.31, 0.2), 0.9)
+	NightKit.mesh(_dog, _box_mesh(Vector3(0.28, 0.26, 0.72)), fur, Vector3(0, 0.5, 0))
+	NightKit.mesh(_dog, _box_mesh(Vector3(0.2, 0.2, 0.26)), fur, Vector3(0, 0.68, -0.44))
+	for p in [Vector3(-0.1, 0.19, -0.28), Vector3(0.1, 0.19, -0.28), Vector3(-0.1, 0.19, 0.28), Vector3(0.1, 0.19, 0.28)]:
+		NightKit.mesh(_dog, _box_mesh(Vector3(0.07, 0.38, 0.07)), fur, p)
+
+
+func _tick_dog(dt: float) -> void:
+	if _dog == null:
+		return
+	if not _dog_gone and player.global_position.distance_to(_dog.position) < 3.0:
+		_dog_gone = true
+	if _dog_gone:
+		_dog.position += Vector3(0.4, 0, -1).normalized() * 6.0 * dt
+		_dog.rotation.y = atan2(-0.4, 1.0)
+		if _dog.position.z < -12.0:
+			_dog.queue_free()
+			_dog = null
+
+
+# ---------------------------------------------------------------- world: the main road
+
+func _build_road() -> void:
+	var asphalt := NightKit.concrete(Color(0.16, 0.16, 0.17))
+	var mid := (ROAD.x + ROAD.y) / 2.0
+	# Building fronts either side of the road so the lane mouth is a real gap.
+	var brick := NightKit.brick(Color(0.3, 0.22, 0.2), 0.3)
+	_solid("road_bldg_l", Vector3(-17.2, 6.0, -40.0), Vector3(28.0, 12.0, 2.0), brick)
+	_solid("road_bldg_r", Vector3(17.2, 5.0, -40.0), Vector3(28.0, 10.0, 2.0), brick)
+	_solid("road_far_l", Vector3(-17.0, 6.0, -55.0), Vector3(22.0, 12.0, 2.0), brick)
+	_solid("road_far_r", Vector3(17.0, 5.0, -55.0), Vector3(22.0, 10.0, 2.0), brick)
+	_solid("road_end_w", Vector3(-28.5, 3.0, mid), Vector3(1.0, 6.0, 14.0), asphalt)
+	_solid("road_end_e", Vector3(28.5, 3.0, mid), Vector3(1.0, 6.0, 14.0), asphalt)
+	var line := NightKit.glow_mat(Color(0.9, 0.85, 0.6), 0.25)
+	for i in 10:
+		_deco(_box_mesh(Vector3(1.4, 0.01, 0.12)), line, Vector3(-24.0 + i * 5.2, 0.006, mid))
+	_lamps.append(NightKit.street_lamp(self, Vector3(-7.0, 0, ROAD.y + 0.8), NightKit.LED, 7.0, 1.0, 0.6))
+	_lamps.append(NightKit.street_lamp(self, Vector3(8.0, 0, ROAD.y + 0.8), NightKit.LED, 7.0, 1.0, 0.6))
+	# Traffic: headlights only (no collision, no damage). They tell you to run, they can't hurt you.
+	for i in 2:
+		var car := Node3D.new()
+		car.position = Vector3(-26.0 if i == 0 else 26.0, 0, mid + (2.6 if i == 0 else -2.6))
+		add_child(car)
+		var body_col: Color = [Color(0.65, 0.62, 0.15), Color(0.12, 0.13, 0.16)][i]
+		NightKit.mesh(car, _box_mesh(Vector3(4.2, 0.75, 1.75)), NightKit.paint(body_col, 0.3, 0.6), Vector3(0, 0.6, 0))
+		NightKit.mesh(car, _box_mesh(Vector3(2.2, 0.55, 1.6)), NightKit.paint(Color(0.05, 0.06, 0.07), 0.1, 0.4),
+			Vector3(-0.2, 1.22, 0))
+		var dir := 1.0 if i == 0 else -1.0
+		for s in [-0.6, 0.6]:
+			NightKit.mesh(car, _box_mesh(Vector3(0.05, 0.12, 0.3)), NightKit.glow_mat(Color(1, 0.95, 0.85), 8.0),
+				Vector3(2.1 * dir, 0.65, s))
+		var beam := SpotLight3D.new()
+		beam.light_color = Color(1, 0.95, 0.85)
+		beam.light_energy = 6.0
+		beam.spot_range = 18.0
+		beam.spot_angle = 24.0
+		beam.position = Vector3(2.2 * dir, 0.7, 0)
+		beam.rotation.y = -PI / 2.0 * dir
+		car.add_child(beam)
+		car.set_meta("dir", dir)
+		_cars.append(car)
+
+
+func _tick_cars(dt: float) -> void:
+	_car_t += dt
+	for car in _cars:
+		var dir: float = car.get_meta("dir")
+		car.position.x += dir * 11.0 * dt
+		if absf(car.position.x) > 27.0:
+			car.position.x = -27.0 * dir
+	if _road_mat and _cars.size() > 0:
+		var lights: Array = []
+		for car in _cars:          # headlights first: they are the closest, brightest thing on the road
+			var dir: float = car.get_meta("dir")
+			lights.append({"pos": car.position + Vector3(2.2 * dir, 0.7, 0), "color": Color(1, 0.95, 0.85), "energy": 1.4})
+		lights.append_array(_lamps)
+		NightKit.set_road_lights(_road_mat, lights)
+
+
+# ---------------------------------------------------------------- world: the garage
+
+func _build_garage() -> void:
+	var wall := NightKit.plaster(Color(0.44, 0.43, 0.4), 0.0, 0.6)
+	var conc := NightKit.concrete(Color(0.27, 0.27, 0.26))
+	var depth := GARAGE_Z - GARAGE_BACK
+	var mid := (GARAGE_Z + GARAGE_BACK) / 2.0
+	_solid("garage_l", Vector3(-6.2, 2.5, mid), Vector3(0.4, 5.0, depth), wall)
+	_solid("garage_r", Vector3(6.2, 2.5, mid), Vector3(0.4, 5.0, depth), wall)
+	_solid("garage_front_l", Vector3(-4.2, 2.5, GARAGE_Z), Vector3(4.0, 5.0, 0.4), wall)
+	_solid("garage_front_r", Vector3(4.2, 2.5, GARAGE_Z), Vector3(4.0, 5.0, 0.4), wall)
+	_solid("garage_front_top", Vector3(0, 4.2, GARAGE_Z), Vector3(4.4, 1.6, 0.4), wall)
+	_solid("garage_back_r", Vector3(1.0, 2.5, GARAGE_BACK), Vector3(10.4, 5.0, 0.4), wall)
+	_solid("garage_back_l", Vector3(-5.7, 2.5, GARAGE_BACK), Vector3(1.0, 5.0, 0.4), wall)
+	_solid("garage_roof", Vector3(0, 5.2, mid), Vector3(12.8, 0.4, depth + 0.4), conc)
+	_solid("garage_floor", Vector3(0, 0.01, mid), Vector3(12.0, 0.02, depth), NightKit.concrete(Color(0.22, 0.22, 0.21)))
+	# Back door (opens once the fight is over).
+	_back_door = _solid("back_door", Vector3(-4.0, 1.2, GARAGE_BACK), Vector3(2.0, 2.4, 0.3),
+		NightKit.paint(Color(0.2, 0.32, 0.3), 0.5, 0.5))
+	# The car: low cover to crouch behind (AC5).
+	var car_col := NightKit.paint(Color(0.55, 0.08, 0.07), 0.25, 0.7)
+	_solid("car_cover", CAR_COVER + Vector3(0, 0.62, 0), Vector3(4.3, 1.24, 1.8), car_col)
+	_deco(_box_mesh(Vector3(2.2, 0.5, 1.6)), NightKit.paint(Color(0.04, 0.05, 0.06), 0.08, 0.3), CAR_COVER + Vector3(0.2, 1.48, 0))
+	var wheel := CylinderMesh.new()
+	wheel.top_radius = 0.33
+	wheel.bottom_radius = 0.33
+	wheel.height = 0.22
+	for wx in [-1.4, 1.4]:
+		for wz in [-0.85, 0.85]:
+			_deco(wheel, NightKit.paint(Color(0.05, 0.05, 0.05), 0.8), CAR_COVER + Vector3(wx, 0.33, wz), Vector3(90, 0, 0))
+	_cover_glow = _deco(_box_mesh(Vector3(4.5, 0.04, 2.0)), NightKit.glow_mat(Color(0.24, 0.84, 1.0), 1.5),
+		CAR_COVER + Vector3(0, 0.02, 0))
+	_cover_glow.visible = false
+	# Clutter: oil drums, tyres, a workbench.
+	var drum := CylinderMesh.new()
+	drum.top_radius = 0.3
+	drum.bottom_radius = 0.3
+	drum.height = 0.9
+	for p in [Vector3(-5.3, 0.45, -60.0), Vector3(-4.6, 0.45, -60.4), Vector3(5.2, 0.45, -63.0)]:
+		_solid("drum", p, Vector3(0.6, 0.9, 0.6), NightKit.paint(Color(0.15, 0.3, 0.45), 0.5, 0.4))
+	_solid("bench", Vector3(-5.4, 0.45, -71.0), Vector3(1.0, 0.9, 3.0), NightKit.paint(Color(0.3, 0.24, 0.18), 0.8))
+	# The stash: a loose panel in the back-right corner.
+	_stash_panel = _deco(_box_mesh(Vector3(1.0, 1.2, 0.05)), NightKit.paint(Color(0.38, 0.38, 0.35), 0.6, 0.3),
+		STASH + Vector3(0.0, 0.8, -2.0 + 0.95), Vector3(0, 0, 6))
+	LootItem.spawn(self, "vesper9", STASH + Vector3(-0.4, 0.0, 0.0))
+	LootItem.spawn(self, "ammo_9mm", STASH + Vector3(0.3, 0.0, 0.0), 30)
+	LootItem.spawn(self, "vest_1", STASH + Vector3(0.0, 0.0, 0.8))
+	# Light: one flickery tube over the car, a work lamp at the stash.
+	_tube = OmniLight3D.new()
+	_tube.light_color = Color(0.82, 0.95, 0.9)
+	_tube.light_energy = 3.2
+	_tube.omni_range = 13.0
+	_tube.position = CAR_COVER + Vector3(0, 4.4, 0)
+	_tube.shadow_enabled = bool(Graphics.profile().get("shadows", false))
+	add_child(_tube)
+	_deco(_box_mesh(Vector3(1.2, 0.05, 0.08)), NightKit.glow_mat(Color(0.82, 0.95, 0.9), 5.0), CAR_COVER + Vector3(0, 4.95, 0))
+	var spill := OmniLight3D.new()           # street light spilling in through the open front
+	spill.light_color = NightKit.SODIUM
+	spill.light_energy = 1.4
+	spill.omni_range = 9.0
+	spill.position = Vector3(0, 3.0, GARAGE_Z - 1.5)
+	add_child(spill)
+	var work := OmniLight3D.new()
+	work.light_color = NightKit.SODIUM
+	work.light_energy = 1.2
+	work.omni_range = 5.0
+	work.position = STASH + Vector3(-0.5, 2.2, 0.5)
+	add_child(work)

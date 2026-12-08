@@ -169,6 +169,9 @@ function socSeasonOnMatch(v: { [key: string]: any }, season: { [key: string]: an
     return "";
   }
   if (v.season !== season.id) {
+    if (v.season !== undefined) {
+      v.last_season = { id: v.season, xp: Number(v.season_xp || 0) };   // PRG-005 (Lead): Night Pass settles it later
+    }
     if (v.season !== undefined && v.mmr !== undefined) {
       v.mmr = MMR_START + (Number(v.mmr) - MMR_START) / 2;    // soft reset: halfway back to the start
     }
