@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 110 · 🟡 69 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 123 · 🟡 56 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -39,8 +39,8 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ACC-005 | Consent & terms | P0 | 2 | ✅ | #46 |
 | ACC-006 | Username | P0 | 2 | ✅ | #44 |
 | ACC-007 | Onboarding flow | P0 | 2 | ✅ | Order enforced, first match in minutes, Just Play default, tutorial replay from Settings (#46, #58, #268). |
-| ACC-008 | Account security | P1 | 3 | 🟡 | Built: Google account linking (#111). Missing: Play Integrity check and the session list with "sign out everywhere". · New code merged 2026-12-08 (#268); acceptance check pending |
-| ACC-009 | Delete account | P0 | 3 | 🟡 | Built: in-app deletion, server side (#39) and confirmation screen. Missing: the web deletion page for the store listing (AC3). · New code merged 2026-12-08 (#268); acceptance check pending |
+| ACC-008 | Account security | P1 | 3 | ✅ | Server Play Integrity check (flags, never auto-bans), session list and sign out everywhere in the account screen (#111, #268). |
+| ACC-009 | Delete account | P0 | 3 | ✅ | In-app deletion with confirmation, immediate server deletion keeping only legal records, web deletion page served by Caddy at /delete-account for the store listing (#39, #268). |
 | ACC-010 | Data export | P2 | 5 | ✅ | #69, #75 |
 | ACC-011 | Language selection | P1 | 5 | ✅ | #118 (one language setting) |
 
@@ -62,7 +62,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | SAF-012 | Grievance officer & timelines | P0 | 5 | 🟡 | Built: grievance tracking (#97). Missing: appointing the officer and confirming timelines (owner/legal). |
 | SAF-013 | Underage report fast path | P0 | 3 | ✅ | #89 |
 | SAF-014 | Community guidelines | P0 | 2 | ✅ | Rules at onboarding and before Open to dating, translated, versioned, Settings link (#46, #268). |
-| SAF-015 | Safety center | P1 | 3 | 🟡 | Stage 3 · New code merged 2026-12-08 (#268); acceptance check pending |
+| SAF-015 | Safety center | P1 | 3 | ✅ | Safety center: how-tos, meeting checklist, scams, India helplines; works offline; from Profile (#268). |
 | SAF-016 | Cheat detection | P1 | 4 | 🟡 | Built: server authority (T-26), vouch/Chemistry abuse checks (#115). Missing: cheat flags. · New code merged 2026-12-08 (#268); acceptance check pending |
 
 ## AVA
@@ -88,11 +88,11 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | PRO-001 | Player profile | P0 | 2 | ✅ | #44, #57 |
-| PRO-002 | Bio & vibe tags | P1 | 3 | 🟡 | Built: vibe tags (#94). Missing: the 150-character bio. · New code merged 2026-12-08 (#268); acceptance check pending |
+| PRO-002 | Bio & vibe tags | P1 | 3 | ✅ | 150-character filtered bio (contacts refused), vibe tags, shown on profile and Discover, edits rate-limited (#94, #268). |
 | PRO-003 | Discovery mode | P0 | 2 | ✅ | #94 |
 | PRO-004 | Dating preferences | P0 | 3 | 🟡 | Built: server preferences and two-way match (#94). Missing: dating gate, which needs SAF-008. |
 | PRO-005 | Privacy controls | P0 | 2 | ✅ | #44 |
-| PRO-006 | Shared mission history | P1 | 3 | 🟡 | Built: shared matches between a connected pair in the Memory Book (#95). Missing: match highlights. · New code merged 2026-12-08 (#268); acceptance check pending |
+| PRO-006 | Shared mission history | P1 | 3 | ✅ | Shared matches for a connected pair, private to the two, each with a highlight, gone when the connection is removed (#95, #268). |
 | PRO-007 | Online status | P1 | 2 | ✅ | #33, #44 |
 | PRO-008 | Profile frames & badges | P2 | 4 | 🟡 | Built: badges (#57, #120). Missing: frames. · New code merged 2026-12-08 (#268); acceptance check pending |
 
@@ -134,7 +134,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | CBT-004 | Damage, armor & hit zones | P0 | 1 | ✅ | #9, #11 |
 | CBT-005 | Downed, revive & bleed out | P0 | 1 | ✅ | #10 |
 | CBT-006 | Weapons set v1 | P0 | 1 | ✅ | #11 |
-| CBT-007 | Ballistics | P1 | 1 | 🟡 | Built: ballistic path with gravity drop from muzzle velocity (`shot_resolver.gd`, #9). Missing: bullet flight time (hits are resolved at once). · New code merged 2026-12-08 (#268); acceptance check pending |
+| CBT-007 | Ballistics | P1 | 1 | ✅ | Gravity drop from muzzle velocity, long shots fly and land a few ticks later, server decides hits with lag compensation at the firing moment (#9, #268). |
 | CBT-008 | Attachments | P1 | 2 | ✅ | #106 |
 | CBT-009 | Gadgets & throwables | P1 | 2 | ✅ | #102, #104, #105 |
 | CBT-010 | Customizable HUD controls | P0 | 1 | ✅ | #20 |
@@ -163,7 +163,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | LC-011 | Chemistry event logging | P0 | 2 | ✅ | match report + Chemistry #38, #42 |
 | LC-012 | Bot behaviour | P0 | 1 | ✅ | All bot behaviours; difficulty from the lobby's hidden MMR online; aim wobble never 0; InputCommands only (#10, #23, #268). |
 | LC-013 | Quick chat & pings | P0 | 1 | ✅ | #13, #26 |
-| LC-014 | Spawn & loot tuning data | P1 | 1 | 🟡 | Built: all tuning in `last_call_config.gd` and `.tres` data, checked by the sim (T-23). Missing: loading new values for the next match without a new build (needs remote config, LIVE-004). · New code merged 2026-12-08 (#268); acceptance check pending |
+| LC-014 | Spawn & loot tuning data | P1 | 1 | ✅ | All tuning in data, no numbers in rules code, game servers load new tuning per match (LastCallTuning), CI sims print rates (T-23, #268). |
 
 ## SP
 
@@ -171,7 +171,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 |---|---|---|---|---|---|
 | SP-001 | Interactive tutorial | P0 | 2 | ✅ | Under 6 min, skippable, teaches healing, reviving an AI partner and extracting, replay from Settings (#58, #268). |
 | SP-002 | Training Range | P0 | 1 | ✅ | #8 |
-| SP-003 | LAST CALL vs Bots | P1 | 2 | 🟡 | Built: LAST CALL vs bots with an AI partner and AI duos (#10, #12). Missing: the daily XP cap and coin limit (AC3/AC4, needs SP-005). |
+| SP-003 | LAST CALL vs Bots | P1 | 2 | ✅ | Full LAST CALL vs bots with an AI partner; daily XP and weekly coin caps on the server (SP-005) (#10, #12, #268). |
 | SP-004 | Solo Contracts | P1 | 4 | ➡️ | DR-051 contracts + SYS-M7 Case Files |
 | SP-005 | Offline reward caps | P0 | 2 | ✅ | Server daily XP and weekly coin caps for bot/offline play, shown on the Challenges screen (#268). |
 | SP-006 | Offline play | P2 | 4 | 🟡 | Built: Training, Bot Practice and LAST CALL vs bots run without network; lobby shows "Offline" (#8, #10, #12). Missing: a clear rule and test that no rewards are granted offline. · New code merged 2026-12-08 (#268); acceptance check pending |
@@ -181,7 +181,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | CON-001 | Afterparty lounge | P0 | 2 | ✅ | #93 |
-| CON-002 | Afterparty interactions | P1 | 2 | 🟡 | Built: fixed emotes in the Afterparty (#93). Missing: paired interactions that need the other person to accept (high-five). · New code merged 2026-12-08 (#268); acceptance check pending |
+| CON-002 | Afterparty interactions | P1 | 2 | ✅ | Toast, wave, high-five; paired ones need acceptance; rate-limited; blocked can't interact (#93, #268). |
 | CON-003 | Rematch vote | P2 | 4 | 🟡 | Built: rematch option in the Afterparty (#93). Missing: requeueing the same lobby. · New code merged 2026-12-08 (#268); acceptance check pending |
 | CON-004 | Send connection | P0 | 2 | ✅ | #45, #51 |
 | CON-005 | Receive & respond | P0 | 2 | ✅ | #36, #45 |
@@ -207,9 +207,9 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| PHN-001 | Phone shell | P0 | 3 | 🟡 | Stage 3: phone UI wrapping the chat/dates screens · New code merged 2026-12-08 (#268); acceptance check pending |
+| PHN-001 | Phone shell | P0 | 3 | 🟡 | Built: phone with Chats, Calls, Dates, Memories, Contacts, Evidence board, Settings; read-only in combat; translated (#268). Missing: AC3 the realistic phone look (realism, later). |
 | PHN-002 | Text chat | P0 | 2 | ✅ | #48, #49 |
-| PHN-003 | Team & match chat | P1 | 2 | 🟡 | Built: preset phrases + pings (#26). Missing: free team chat (rule ready, switched off). |
+| PHN-003 | Team & match chat | P1 | 2 | 🟡 | Built: preset phrases + pings (#26). Missing: free team chat in matches (filtered, mutable, off by default) — Lead next. |
 | PHN-004 | Voice calls | P0 | 3 | ⬜ | Stage 3 |
 | PHN-005 | Avatar video call | P1 | 5 | ⬜ | Stage 5 |
 | PHN-006 | Real video call | P1 | 6 | ⬜ | Stage 6 |
@@ -254,11 +254,11 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | ECO-001 | Wallet & ledger | P0 | 4 | ✅ | #67 |
-| ECO-002 | Earn free coins | P0 | 4 | 🟡 | Built: match coins (150/day cap), daily claim, challenges and event rewards (#67, #96, #100). Missing: caps for single-player modes (SP-005). |
+| ECO-002 | Earn free coins | P0 | 4 | 🟡 | Built: match coins with a daily cap, daily claim, challenges, events, SP-005 caps shown. Missing: AC1 match-coin cap from remote config (it is a constant) and AC3 showing today's match coins left — Agent B. |
 | ECO-003 | Buy coins | P0 | 5 | ⬜ | Stage 5, store goes live with owner approval (G4) |
 | ECO-004 | Refunds & chargebacks | P0 | 5 | ⬜ | Stage 5 |
-| ECO-005 | Cosmetic store | P0 | 4 | 🟡 | Built: store with coin prices, no random rewards, featured items from remote config (#67, #74, test mode). Missing: previewing an item on my avatar before buying (AC1). · New code merged 2026-12-08 (#268); acceptance check pending |
-| ECO-006 | No pay-to-win guard | P0 | 4 | 🟡 | Built: code guard + test that only cosmetics are sellable. Missing: the review checklist for new store items. · New code merged 2026-12-08 (#268); acceptance check pending |
+| ECO-005 | Cosmetic store | P0 | 4 | ✅ | Coin prices, no random items, featured items from remote config, preview on my own avatar before buying (#67, #74, #268). |
+| ECO-006 | No pay-to-win guard | P0 | 4 | ✅ | Server test fails on any stat field; written review checklist docs/ops/store-item-review.md; cosmetics only (#67, #268). |
 | ECO-007 | No gifting or trading at launch | P0 | 4 | ✅ | no gifting/trading exists |
 | ECO-008 | Date spot & couple cosmetics | P2 | 5 | ⬜ | Stage 5 |
 | ECO-009 | Regional pricing | P2 | 6 | ⬜ | Stage 6 |
@@ -283,7 +283,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | GFX-001 | Quality tiers | P0 | 1 | 🟡 | Built: tiers from RAM/GPU, manual override, Compatibility fallback (#14) and the automatic fallback ladder (frame watch, 5 cuts per tier then the next tier, 60 s hysteresis, combat lock, fair fog, distance fog on every tier). Missing: the one-time "lowered some effects" note on screen (signal ready) and a phone-side thermal source (GFX-004). · New code merged 2026-12-08 (#268); acceptance check pending |
 | GFX-002 | Rain-night lighting | P0 | 1 | ✅ | #14, improved by #193 |
 | GFX-003 | Frame budgets | P0 | 1 | 🟡 | Built: performance overlay (#14) and sim timing in CI. Missing: checks on real mid-range phones (D-20). |
-| GFX-004 | Battery & heat | P1 | 2 | 🟡 | Built: frame cap, cooler menus, battery saver (#101), and `Graphics.thermal_warning()` that steps the GFX-001 ladder. Missing: the Android thermal-status hook that calls it. · New code merged 2026-12-08 (#268); acceptance check pending |
+| GFX-004 | Battery & heat | P1 | 2 | ✅ | Frame cap, slower menus, battery saver, Android thermal status → one quality step down with a one-time note (#101, #268). |
 | GFX-005 | LOD & culling | P0 | 1 | 🟡 | Built: tiered fade distances and batching on map pieces (#14). Missing: auto-generated LODs, occluders and per-tier draw-call budgets for real meshes; streaming is SYS-W3. · New code merged 2026-12-08 (#268); acceptance check pending |
 | GFX-006 | Texture compression & size | P1 | 2 | 🟡 | Built: VRAM compression + mipmaps for CC0 textures (#193). Missing: per-tier texture sizes and a CI check of import settings and APK size. · New code merged 2026-12-08 (#268); acceptance check pending |
 | GFX-007 | Realism review (gate G1) | P0 | 1 | 🟡 | Built: look test and art corner (#21, #22). Missing: the owner's G1 decision (D-43). |
@@ -294,10 +294,10 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | UX-001 | Positional combat audio | P0 | 1 | ✅ | #14 |
-| UX-002 | City ambience | P1 | 2 | 🟡 | Built: generated rain/city audio (T-25). Missing: per-district layers. · New code merged 2026-12-08 (#268); acceptance check pending |
+| UX-002 | City ambience | P1 | 2 | 🟡 | Built: generated rain/city audio and per-district layers (#268). Missing: AC3 a separate ambience volume setting (Lead, in progress). |
 | UX-003 | Visual sound indicators | P1 | 2 | ✅ | #112 |
 | UX-004 | Colorblind modes | P2 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
-| UX-005 | Readable UI on small screens | P1 | 2 | 🟡 | Built: screens tested at phone sizes (#21, #90). Missing: the UI scale setting. · New code merged 2026-12-08 (#268); acceptance check pending |
+| UX-005 | Readable UI on small screens | P1 | 2 | ✅ | UI size setting (Normal/Large/Extra large), touch targets ≥ 48 dp, notch-safe layout, screens tested at phone sizes (#21, #90, #268). |
 | UX-006 | Haptics | P2 | 2 | ✅ | #112 |
 | UX-007 | Localization-ready UI | P0 | 2 | ✅ | #114, #117, #124 |
 | UX-008 | Low-data mode | P2 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
