@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 141 · 🟡 38 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 142 · 🟡 37 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -34,7 +34,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 |---|---|---|---|---|---|
 | ACC-001 | Cinematic intro | P1 | 2 | ➡️ | DR-001 … DR-003 (intro "3:17") |
 | ACC-002 | Sign in with Google | P0 | 2 | 🟡 | Built: server Google auth + linking (#111). Missing: app sign-in button, which needs the owner's Google client IDs (#122). |
-| ACC-003 | Guest play for training | P2 | 4 | 🟡 | Built: Training Range and Bot Practice work before sign-in. Missing: a guest account that carries progress over (DR-002). |
+| ACC-003 | Guest play for training | P2 | 4 | ✅ | Without an account (or network) only Training, Bot Practice, LAST CALL vs bots and the first night work; every social call is refused on the phone without a session; no personal data is collected (guest intro data deleted after 30 days, D-156). At sign-in the first night played as a guest moves to the account (furthest step sent when the server is behind; one-time rewards once per account and device, D-1129); settings stay on the phone and the language goes to the server; tested (`test_guest_progress.gd`). |
 | ACC-004 | 18+ gate | P0 | 2 | ✅ | #46 |
 | ACC-005 | Consent & terms | P0 | 2 | ✅ | #46 |
 | ACC-006 | Username | P0 | 2 | ✅ | #44 |
