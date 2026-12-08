@@ -21,7 +21,10 @@ static func run(on_status := Callable(), mode := "last_call") -> String:
 	var info := {}
 	var started := Time.get_ticks_msec()
 	while true:
-		var r: Dictionary = await BackendService.call_rpc_ex("find_match", {"mode": mode})
+		var ask := {"mode": mode}
+		if BackendService.ping_ms() >= 0:
+			ask["ping_ms"] = BackendService.ping_ms()   # MM-001: partners on a similar connection (soft)
+		var r: Dictionary = await BackendService.call_rpc_ex("find_match", ask)
 		if not r.ok:
 			return str(r.error)
 		info = r.data if typeof(r.data) == TYPE_DICTIONARY else {}
