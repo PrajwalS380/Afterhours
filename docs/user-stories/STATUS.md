@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 141 · 🟡 38 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 146 · 🟡 33 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -94,7 +94,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | PRO-005 | Privacy controls | P0 | 2 | ✅ | #44 |
 | PRO-006 | Shared mission history | P1 | 3 | ✅ | Shared matches for a connected pair, private to the two, each with a highlight, gone when the connection is removed (#95, #268). |
 | PRO-007 | Online status | P1 | 2 | ✅ | #33, #44 |
-| PRO-008 | Profile frames & badges | P2 | 4 | 🟡 | Built: badges (#57, #120). Missing: frames. · New code merged 2026-12-08 (#268); acceptance check pending |
+| PRO-008 | Profile frames & badges | P2 | 4 | ✅ | Earned badges on the profile; frames are store/event cosmetics; the player picks up to 3 badges and one frame; a frame can never look like an earned badge (D-163, checked in tests). |
 
 ## HUB
 
@@ -105,7 +105,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | HUB-003 | Social hub district | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | HUB-004 | Personal space | P0 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | HUB-005 | Notifications center | P1 | 2 | 🟡 | Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Missing: push notifications (needs B-37). |
-| HUB-006 | News & events board | P2 | 4 | 🟡 | Built: events banner (#100). Missing: the full news board. · New code merged 2026-12-08 (#268); acceptance check pending |
+| HUB-006 | News & events board | P2 | 4 | ✅ | News posts, events and season from remote config (no app update), lobby banner, translated (app words + owner-written versions per language, D-1130), Hide on each card (kept on the phone); tested (`test_news_board.gd`, `social_events.test.js`). |
 | HUB-007 | Settings | P0 | 1 | ✅ | settings panel, #27 |
 
 ## MM
@@ -144,7 +144,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | CBT-014 | Inventory in match | P0 | 1 | ✅ | Auto-pickup, limits, one-tap BAG inventory with swipe-to-drop, sent as an InputCommand so the server agrees (#11, #268). |
 | CBT-015 | Kill feed & damage feedback | P0 | 1 | ✅ | Damage arcs, kill feed, death recap with name, weapon and distance, online too (#268). |
 | CBT-016 | Spectate after death | P1 | 2 | ✅ | #107 |
-| CBT-017 | Blood settings | P2 | 2 | 🟡 | Not needed yet: the game has no blood. Build the setting together with the first blood effect. · New code merged 2026-12-08 (#268); acceptance check pending |
+| CBT-017 | Blood settings | P2 | 2 | ✅ | Built with the first hit effect (D-1059): a short mist on body hits, never gore, decals or dismemberment; "Reduced blood" turns it grey; Normal is the default; tested (`test_shot_fx.gd`). |
 
 ## LC
 
@@ -296,11 +296,11 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | UX-001 | Positional combat audio | P0 | 1 | ✅ | #14 |
 | UX-002 | City ambience | P1 | 2 | 🟡 | Built: generated rain/city audio and per-district layers (#268). Missing: AC3 a separate ambience volume setting (Lead, in progress). |
 | UX-003 | Visual sound indicators | P1 | 2 | ✅ | #112 |
-| UX-004 | Colorblind modes | P2 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
+| UX-004 | Colorblind modes | P2 | 4 | ✅ | Protanopia, deuteranopia and tritanopia palettes (D-1072) for markers, HUD, minimap, team colours and UiKit status colours; shapes and words carry meaning too (ENEMY pings, hollow closed exits, head-hit ring); live preview chips in Settings; tested (`test_colour_mode.gd`). |
 | UX-005 | Readable UI on small screens | P1 | 2 | ✅ | UI size setting (Normal/Large/Extra large), touch targets ≥ 48 dp, notch-safe layout, screens tested at phone sizes (#21, #90, #268). |
 | UX-006 | Haptics | P2 | 2 | ✅ | #112 |
 | UX-007 | Localization-ready UI | P0 | 2 | ✅ | #114, #117, #124 |
-| UX-008 | Low-data mode | P2 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
+| UX-008 | Low-data mode | P2 | 4 | ✅ | Switch in Settings (saved); in low-data mode every download asks first and polling slows; mobile data used per online match on the results screen; tested (`test_data_meter.gd`). |
 
 ## LIVE
 

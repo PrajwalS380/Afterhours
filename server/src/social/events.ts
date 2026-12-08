@@ -16,6 +16,9 @@
 //
 // HUB-006 (Lead, D-1024): `news: [{id, title, body, start?, end?}]` in remote config is the lobby news board: at most
 // 5 shown, title 1–60 characters, body up to 400, plain text only (no links, so nobody can be sent off the app).
+// Translations (HUB-006 AC3, D-1130): any of these text fields may come with a version per language, e.g.
+// `title_hi`, `body_hinglish`, an event's or season's `name_hi`. The player gets their language's version when it is
+// there and valid (same length and no-link rules), else the English one.
 //
 // Rules:
 //   • Event challenges count only match-report stats (the same list as B-22: never social actions) and only while
@@ -39,7 +42,7 @@ function socSeason(tuning: { [key: string]: any }, now: number): { [key: string]
   if (!/^[a-z0-9_]{1,40}$/.test(String(s.id)) || !(start < end) || end - start > SEASON_MAX_MS || now < start || now >= end) {
     return null;
   }
-  return { id: String(s.id), name: String(s.name || s.id).substring(0, 60), start: start, end: end };
+  return { id: String(s.id), name: evLocal(s, "name", String(s.name || s.id).substring(0, 60), 60), start: start, end: end };
 }
 
 // Valid events from config (running or starting soon).
@@ -73,7 +76,7 @@ function socEvents(nk: nkruntime.Nakama, tuning: { [key: string]: any }, now: nu
     }
     const modifiers = (socIsArray(e.modifiers) ? e.modifiers : []).slice(0, 5).map(function (m: any) { return String(m); })
       .filter(function (m: string) { return /^[a-z0-9_]{1,30}$/.test(m); });
-    out.push({ id: String(e.id), name: String(e.name || e.id).substring(0, 60), start: start, end: end,
+    out.push({ id: String(e.id), name: evLocal(e, "name", String(e.name || e.id).substring(0, 60), 60), start: start, end: end,
       active: now >= start, modifiers: modifiers, challenges: challenges });
   }
   return out;
@@ -108,6 +111,18 @@ function socEventsFromMatch(nk: nkruntime.Nakama, r: SocResult, matchEvents: any
 }
 
 const NEWS_MAX = 5;
+const EV_LINK = /https?:|www\.|\.(com|in|net|org|gg|io)\b/i;
+
+// The player's language version of o[field] (`<field>_<lang>`) when it's valid, else `fallback` (D-1130).
+function evLocal(o: { [key: string]: any }, field: string, fallback: string, max: number): string {
+  const lang = socLang();
+  if (lang === "en") {
+    return fallback;
+  }
+  const v = o[field + "_" + lang];
+  const t = typeof v === "string" ? v.trim() : "";
+  return t.length >= 1 && t.length <= max && !EV_LINK.test(t) ? t : fallback;
+}
 
 function socNews(tuning: { [key: string]: any }, now: number): { [key: string]: any }[] {
   const list: any[] = socIsArray(tuning.news) ? tuning.news.slice(0, 20) : [];
@@ -122,7 +137,8 @@ function socNews(tuning: { [key: string]: any }, now: number): { [key: string]: 
         /https?:|www\.|\.(com|in|net|org|gg|io)\b/i.test(title + " " + body) || !(start <= now) || !(now < end)) {
       return;                                    // invalid, a link, or not showing now: skipped whole
     }
-    out.push({ id: String(n.id), title: title, body: body, start: start });
+    out.push({ id: String(n.id), title: evLocal(n, "title", title, 60), body: body === "" ? "" : evLocal(n, "body", body, 400),
+      start: start });
   });
   out.sort(function (a, b) { return b.start - a.start; });
   return out.slice(0, NEWS_MAX);

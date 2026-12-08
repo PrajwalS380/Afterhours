@@ -15,7 +15,7 @@ const DEFAULTS := {
 	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "pending_name": "", "language": "en", "last_case": "",
 		"life": "", "life_set_at": 0, "first_open": 0, "tips_seen": [], "tip_session": 0, "hideout_visited": [], "app_sessions": 0, "first_job_done": false, "police_academy": false,
 		"play_day": "", "play_today_s": 0, "night_report_seen": {}, "night_now_seen": {}, "night_brief_heard": {},
-		"tutorial_step": 0, "intro_seen": false, "bot_match_done": false, "online_played": false, "online_prompt_off": false},   ## ACC-007 · own look (AvatarRecipe code), also saved to the server profile when online
+		"tutorial_step": 0, "intro_seen": false, "bot_match_done": false, "online_played": false, "online_prompt_off": false, "news_hidden": []},   ## ACC-007 · own look (AvatarRecipe code), also saved to the server profile when online
 	"social": {"hub_hidden": false},
 	"network": {"low_data": false},   ## UX-008: low-data mode   ## HUB-003 AC3: hide from approaches in the Night Market
 	"hud": {"active_layout": 0, "layout_0": {}, "layout_1": {}, "layout_2": {}, "night_clock_min": false},   ## CBT-010, see HudLayouts
