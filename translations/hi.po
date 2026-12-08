@@ -3719,6 +3719,9 @@ msgstr ""
 msgid "Reporter path: stories, sources, the front page."
 msgstr ""
 
+msgid "Reset aim to defaults"
+msgstr ""
+
 msgid "Respect people: no hate, no harassment, no cheating. Block and report any time."
 msgstr ""
 
