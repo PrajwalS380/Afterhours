@@ -75,12 +75,20 @@ function rpcReportPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
   if (REPORT_CATEGORIES.indexOf(category) < 0) {
     throw socError("Pick a report reason.", 3);
   }
+  return JSON.stringify(socFileReport(nk, logger, me, target, category, String(req.match_id || ""), String(req.note || ""), null));
+}
+
+// Files one report from `me` about `target` (shared by the report screen and the in-match chat report, D-111).
+// Same-target reports within SAME_TARGET_GAP_MS count once; at most REPORTS_PER_DAY a day. `evidence` (optional) is
+// text the GAME SERVER vouches for, kept server-only like chat evidence (and cleared after retention, D-109).
+function socFileReport(nk: nkruntime.Nakama, logger: nkruntime.Logger, me: string, target: string, category: string,
+    matchId: string, note: string, evidence: any): any {
   const now = Date.now();
   const logObj = readObj(nk, me, "report_log");
   const recent: any[] = (logObj.items || []).filter(function (r: any) { return now - Number(r.at) < 24 * 60 * 60 * 1000; });
   for (let i = 0; i < recent.length; i++) {
     if (recent[i].target === target && now - Number(recent[i].at) < SAME_TARGET_GAP_MS) {
-      return JSON.stringify({ ok: true, id: recent[i].id, duplicate: true });   // already reported; don't double-count
+      return { ok: true, id: recent[i].id, duplicate: true };   // already reported; don't double-count
     }
   }
   if (recent.length >= REPORTS_PER_DAY) {
@@ -88,11 +96,14 @@ function rpcReportPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
   }
   const id = nk.uuidv4();
   const urgent = category === "underage";   // SAF-013 fast path
-  nk.storageWrite([{ collection: REPORTS, key: id, userId: SYSTEM_USER, permissionRead: 0, permissionWrite: 0, value: {
+  const value: any = {
     id: id, reporter: me, target: target, category: category, priority: urgent ? "urgent" : "normal",
-    matchId: String(req.match_id || "").substring(0, 64), note: String(req.note || "").substring(0, 500),
-    createdAt: now, status: "open",
-  } }]);
+    matchId: matchId.substring(0, 64), note: note.substring(0, 500), createdAt: now, status: "open",
+  };
+  if (evidence) {
+    value.evidence = evidence;
+  }
+  nk.storageWrite([{ collection: REPORTS, key: id, userId: SYSTEM_USER, permissionRead: 0, permissionWrite: 0, value: value }]);
   recent.push({ id: id, target: target, at: now });
   writeObj(nk, me, "report_log", { items: recent });
   if (urgent) {
@@ -100,7 +111,7 @@ function rpcReportPlayer(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: n
     // SAF-013 (D-120): reports from 2 different players within 7 days restrict social features at once, pending review.
     socUnderageSignal(nk, target, me, id);
   }
-  return JSON.stringify({ ok: true, id: id });
+  return { ok: true, id: id };
 }
 
 // True if either player has blocked the other. Use before any social contact between two players.

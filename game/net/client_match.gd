@@ -97,6 +97,8 @@ func _on_event(_peer: int, ev: Dictionary) -> void:
 				ev.get("pos", Vector3.INF))
 		"chat_refused":   # PHN-003: my free text wasn't sent (only I hear this)
 			team_message.emit("", "", "refused", Vector3.INF)
+		"chat_reported":   # D-111: my report of my partner's chat was received
+			team_message.emit("", "", "reported", Vector3.INF)
 
 
 ## The id the game server uses for this match in its report to Nakama (same formula as ServerMatch).

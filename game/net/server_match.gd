@@ -74,6 +74,11 @@ var _ended := false
 ## every heartbeat); every message is checked by Nakama's rule first, and a message that can't be checked is dropped.
 var team_chat := false
 var team_text_check: Callable                 ## ServerHeartbeat.check_team_text (unset on dev servers → no free text)
+var team_chat_report: Callable       ## (payload) → posts team_chat_report to Nakama (D-111 report button)
+const REPORT_CATEGORIES := ["harassment", "sexual_content", "hate", "scam", "underage", "other"]
+const REPORT_KEEP := 5                ## lines my partner sent me that go with a report as evidence
+var _chat_heard := {}                ## seat → last REPORT_KEEP free-text lines its partner sent it
+var _reported := {}                  ## seat → true once it reported its partner this match
 const TEAM_TEXT_MAX := 120
 var match_seconds := 0.0             ## > 0: end matches early (CI only, env MATCH_SECONDS)
 var report := MatchReport.new()      ## end-of-match report for Nakama (T-35)
@@ -506,6 +511,9 @@ func _on_event(peer: int, raw: Dictionary) -> void:
 	if mode == "heist" and str(raw.get("type", "")) == "hack":
 		_heist_hack(peer, seat, raw, Time.get_ticks_msec())
 		return
+	if str(raw.get("type", "")) == "report_chat":   # D-111: report my partner's chat, with what they sent me
+		_report_chat(peer, seat, str(raw.get("category", "")))
+		return
 	if str(raw.get("type", "")) == "say":   # PHN-003: free team chat, checked by Nakama first
 		var said := clean_say(raw, team_chat)
 		if not said.is_empty() and allow_event(seat, Time.get_ticks_msec()):
@@ -591,8 +599,34 @@ func _team_say(peer: int, seat: int, text: String) -> void:
 		NetService.send_event(peer, {"type": "chat_refused"})
 		return
 	if _peer_of.has(mate_seat):
+		var heard: Array = _chat_heard.get(mate_seat, [])
+		heard.append(str(r.text))
+		_chat_heard[mate_seat] = heard.slice(-REPORT_KEEP)
 		NetService.send_event(_peer_of[mate_seat], {"type": "chat", "from": (game.bodies[seat] as PlayerBody).display_name,
 			"text": str(r.text), "free": true})
+
+
+## D-111: a player reports their partner from the match. The game server vouches for who both are (their signed
+## tickets) and for the free text the partner sent (the last REPORT_KEEP lines), so the phone never needs anyone's
+## account id and can't invent evidence. Once per player per match; the reporter is told it was received.
+func _report_chat(peer: int, seat: int, category: String) -> void:
+	var mate_seat := seat ^ 1
+	if _reported.has(seat) or not category in REPORT_CATEGORIES or mate_seat >= game.bodies.size():
+		return
+	var me_ticket := str(report.tickets.get(game.bodies[seat], "")) if report else ""
+	var mate_ticket := str(report.tickets.get(game.bodies[mate_seat], "")) if report else ""
+	if me_ticket == "" or mate_ticket == "":
+		return   # a bot partner, or no tickets (offline tests): nobody to report
+	_reported[seat] = true
+	if team_chat_report.is_valid():
+		team_chat_report.call(report_chat_payload(NetService.match_token(), me_ticket, mate_ticket, category,
+			_chat_heard.get(seat, [])))
+	NetService.send_event(peer, {"type": "chat_reported"})
+
+
+static func report_chat_payload(token: String, reporter: String, target: String, category: String, heard: Array) -> Dictionary:
+	return {"token": token, "reporter": reporter, "target": target, "category": category,
+		"texts": heard.slice(-REPORT_KEEP).map(func(t) -> String: return str(t).left(TEAM_TEXT_MAX))}
 
 
 ## Spam limit: at most EVENT_BURST team events per EVENT_WINDOW_MS for each player.

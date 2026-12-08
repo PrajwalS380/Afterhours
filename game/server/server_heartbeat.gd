@@ -277,6 +277,26 @@ func check_team_text(text: String) -> Dictionary:
 	return {"allowed": true, "text": str(reply.text).left(ServerMatch.TEAM_TEXT_MAX)}
 
 
+## D-111: one in-match chat report (tickets + the partner's last lines). Fire and forget, a couple of retries.
+func report_team_chat(payload: Dictionary) -> void:
+	var body := JSON.stringify(payload)
+	for attempt in 3:
+		var http := HTTPRequest.new()
+		http.timeout = 6.0
+		add_child(http)
+		var err := http.request("%s/v2/rpc/team_chat_report?http_key=%s&unwrap" % [url, http_key.uri_encode()],
+			PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, body)
+		var code := 0
+		if err == OK:
+			var result: Array = await http.request_completed
+			code = int(result[1])
+		http.queue_free()
+		if code == 200 or (code >= 400 and code < 500):
+			return   # done, or refused for good (fake ticket, daily limit): retrying won't help
+		await get_tree().create_timer(2.0 * (attempt + 1)).timeout
+	print("SERVER chat report not delivered")
+
+
 func send_report(payload: Dictionary) -> void:
 	var body := JSON.stringify(payload)
 	for attempt in 4:
