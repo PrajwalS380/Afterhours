@@ -4,6 +4,10 @@
 # - Remembers the release that was running as "previous" (used by the Rollback workflow).
 # - If the new release does not become healthy, the previous release is started again automatically.
 # - Keeps the 5 newest releases on disk (plus current and previous).
+# - OPS-007 AC3: before restarting, asks Nakama to stop handing out new matches and waits (up to AH_DRAIN_WAIT_S,
+#   default 25 min) until no game server is in a match, so players are never cut off mid-match. Draining is always
+#   switched off again afterwards; Nakama also ends it by itself after 40 minutes. A release without the drain RPC,
+#   or a stack that isn't running, is simply not drained.
 # Volumes (database etc.) belong to the compose project "afterhours", so they survive every release.
 set -euo pipefail
 
@@ -20,6 +24,38 @@ compose_up() {
     up -d --build --remove-orphans --wait --wait-timeout 240
 }
 
+# ---------------------------------------------------------------- drain (OPS-007 AC3)
+# Calls Nakama's server_drain through Caddy on this machine. The HTTP key goes to curl through stdin (-K -), so it
+# never appears in a command line or in the log. Prints the reply's "busy" count, or nothing if the call failed.
+env_value() { grep -E "^$1=" "$ENV_FILE" | head -n1 | cut -d= -f2- | tr -d '"'; }
+drain() {
+  local on="$1" site key url extra=""
+  site="$(env_value AH_SITE_ADDRESS)"; key="$(env_value NAKAMA_HTTP_KEY)"
+  [[ -n "$site" && -n "$key" ]] || return 0
+  if [[ "$site" == :* ]]; then
+    url="http://127.0.0.1${site}/v2/rpc/server_drain?http_key=${key}&unwrap"
+  else
+    url="https://${site}/v2/rpc/server_drain?http_key=${key}&unwrap"
+    extra="resolve = \"${site}:443:127.0.0.1\""
+  fi
+  printf 'url = "%s"\n%s\n' "$url" "$extra" | curl -s -m 10 -X POST -H 'Content-Type: application/json' \
+    -d "{\"on\": $on}" -K - 2>/dev/null | grep -o '"busy": *[0-9]*' | grep -o '[0-9]*$' || true
+}
+wait_for_matches() {
+  local waited=0 limit="${AH_DRAIN_WAIT_S:-1500}" busy
+  busy="$(drain true)"
+  if [[ -z "$busy" ]]; then
+    log "Not draining (no running stack, or its Nakama has no drain yet)."; return 0
+  fi
+  trap 'drain false >/dev/null' EXIT   # whatever happens next, matches resume
+  while [[ "$busy" -gt 0 && "$waited" -lt "$limit" ]]; do
+    log "Waiting for $busy game server(s) to finish their match… (${waited}s)"
+    sleep 15; waited=$((waited + 15))
+    busy="$(drain true)"; busy="${busy:-0}"
+  done
+  [[ "$busy" -gt 0 ]] && log "Still $busy busy after ${limit}s; restarting anyway." || log "No match running; restarting."
+}
+
 OLD=""
 [[ -L "$AH_DIR/current" ]] && OLD="$(readlink -f "$AH_DIR/current")"
 
@@ -30,6 +66,7 @@ for attempt in 1 2 3 4; do
   log "Image download failed (attempt $attempt); retrying in $((attempt * 15)) s…"; sleep $((attempt * 15))
 done
 
+[[ -n "$OLD" ]] && wait_for_matches
 log "Starting release $(basename "$REL")…"
 if compose_up "$REL"; then
   if [[ -n "$OLD" && "$OLD" != "$REL" ]]; then ln -sfn "$OLD" "$AH_DIR/previous"; fi

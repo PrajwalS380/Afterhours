@@ -3479,6 +3479,9 @@ msgstr ""
 msgid "Practice defending it"
 msgstr ""
 
+msgid "Practice match: no XP, coins or rank are given, and nothing is saved."
+msgstr ""
+
 msgid "Practice night (bots)"
 msgstr ""
 
@@ -3498,6 +3501,9 @@ msgid "Practice run: pay %d is only added when contracts run online."
 msgstr ""
 
 msgid "Practice scene: nothing goes to a case file."
+msgstr ""
+
+msgid "Practice score"
 msgstr ""
 
 msgid "Practice scouting"
