@@ -1331,7 +1331,7 @@ msgstr ""
 msgid "Can't do that for this person right now."
 msgstr ""
 
-#: game/scenes/dates/rooftop_date.gd game/ui/social/account_screen.gd game/ui/social/evidence_board_screen.gd
+#: game/modes/last_call/last_call.gd game/scenes/dates/rooftop_date.gd game/ui/social/account_screen.gd
 msgid "Cancel"
 msgstr ""
 
@@ -4951,8 +4951,12 @@ msgstr ""
 msgid "Report"
 msgstr ""
 
-#: game/ui/social/report_dialog.gd
+#: game/modes/last_call/last_call.gd game/ui/social/report_dialog.gd
 msgid "Report %s"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "Report sent. Thank you. Our team will look at it."
 msgstr ""
 
 #: game/hideout/hideout_life.gd game/ui/social/contracts_screen.gd

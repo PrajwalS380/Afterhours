@@ -25,6 +25,11 @@ var online := false
 var client: ClientMatch
 var social_api = SocialApi.new()   ## tests pass a fake (SAF-002 mute)
 var _mute_button: Button
+var _report_button: Button
+var _report_row: HBoxContainer         ## D-111: the report reasons, shown instead of the chat row
+var chat_reported := false             ## I reported my partner this match (once per match)
+const REPORT_REASONS := [["harassment", "Harassment"], ["sexual_content", "Sexual messages"], ["hate", "Hate"],
+	["scam", "Scam or money"], ["underage", "May be under 18"], ["other", "Something else"]]
 var _waiting: Label
 var game: LastCallMatch
 var map: HarbourMap
@@ -170,6 +175,9 @@ func _on_online_joined(waiting_layer: CanvasLayer) -> void:
 
 
 func _on_team_message(from: String, text: String, kind: String, pos: Vector3) -> void:
+	if kind == "reported":   # D-111: only I see this
+		hud.feed(UiKit.t("Report sent. Thank you. Our team will look at it."))
+		return
 	if kind == "refused":   # PHN-003: only I see this
 		hud.feed(UiKit.t("Not sent: keep it friendly, no contact details or money talk."))
 		return
@@ -559,6 +567,15 @@ func _build_chat_row() -> void:
 		_mute_button.pressed.connect(func() -> void: await toggle_partner_mute())
 		_chat_row.add_child(_mute_button)
 		_update_mute_button()
+	if online and client and client.team_chat:   # D-111: free chat comes with a report button
+		_report_button = Button.new()
+		_report_button.name = "ReportChat"
+		_report_button.custom_minimum_size = Vector2(170, 64)
+		_report_button.add_theme_font_size_override("font_size", 20)
+		_report_button.pressed.connect(open_chat_report)
+		_chat_row.add_child(_report_button)
+		_build_report_row()
+		_update_mute_button()
 	_chat_row.visible = false
 	_layer.add_child(_chat_row)
 
@@ -574,6 +591,50 @@ func send_team_text(field: LineEdit, text: String) -> void:
 	_chat_row.visible = false
 
 
+func _build_report_row() -> void:
+	_report_row = HBoxContainer.new()
+	_report_row.name = "ReportReasons"
+	_report_row.anchor_left = 0.5
+	_report_row.anchor_right = 0.5
+	_report_row.anchor_top = 0.40
+	_report_row.anchor_bottom = 0.40
+	_report_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_report_row.add_theme_constant_override("separation", 8)
+	for r in REPORT_REASONS:
+		var b := Button.new()
+		b.name = "Reason_" + str(r[0])
+		b.text = UiKit.t(str(r[1]))
+		b.custom_minimum_size = Vector2(150, 64)
+		b.add_theme_font_size_override("font_size", 18)
+		b.pressed.connect(func() -> void: send_chat_report(str(r[0])))
+		_report_row.add_child(b)
+	var cancel := Button.new()
+	cancel.text = UiKit.t("Cancel")
+	cancel.custom_minimum_size = Vector2(120, 64)
+	cancel.add_theme_font_size_override("font_size", 18)
+	cancel.pressed.connect(func() -> void: _report_row.visible = false)
+	_report_row.add_child(cancel)
+	_report_row.visible = false
+	_layer.add_child(_report_row)
+
+
+## D-111: pick a reason for reporting my partner's chat.
+func open_chat_report() -> void:
+	_chat_row.visible = false
+	if _report_row and not chat_reported:
+		_report_row.visible = true
+
+
+## D-111: the game server attaches what my partner sent me and who we both are; I only send the reason.
+func send_chat_report(category: String) -> void:
+	if chat_reported:
+		return
+	chat_reported = true
+	_report_row.visible = false
+	NetService.send_event_to_server({"type": "report_chat", "category": category})
+	_update_mute_button()
+
+
 func _partner_name() -> String:
 	return partner.display_name if partner != null else ""
 
@@ -583,6 +644,9 @@ func _update_mute_button() -> void:
 		var n := _partner_name()
 		_mute_button.text = (UiKit.t("Unmute %s") if MuteList.has_name(n) else UiKit.t("Mute %s")) % n
 		_mute_button.visible = n != ""
+	if _report_button:
+		_report_button.text = UiKit.t("Report %s") % _partner_name()
+		_report_button.visible = _partner_name() != "" and not chat_reported
 
 
 ## SAF-002: hides the partner's quick chat at once; kept for later matches when the server confirms.
