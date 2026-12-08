@@ -11,6 +11,9 @@
 //             → {queued: true, waited_s, message}            still looking: call again in ~2 s
 //   mm_cancel  → {ok}                                         leave the queue
 //   mm_stats   → {modes: {<mode>: {playing, searching, wait_s}}}   HUB-002: counts and a typical wait (no names)
+//   server_drain {on} → {on, busy}   deploys only (runtime http key, OPS-007 AC3): while on, no new match is handed
+//              out, so running matches can finish before game servers restart. busy = servers still in a match or
+//              gathering players. Switches itself off after MM_DRAIN_MAX_MS, so a broken deploy never blocks play.
 // A solo player nobody fits after MM_SOLO_WAIT_S seconds (default 20) plays with a bot partner.
 //
 // Ranked (MM-011, D-1076): find_match {mode: "ranked"} → a LAST CALL match marked ranked (reply mode "last_call").
@@ -317,8 +320,36 @@ function mmServers(nk: nkruntime.Nakama, now: number): GameServer[] {
 
 // A server already gathering players with room for this group, else an idle one with a brand-new match token.
 // Room = the humans the match waits for (MATCH_HUMANS); seats handed out but not joined yet count as taken.
+// ---------------------------------------------------------------- deploy drain (OPS-007 AC3)
+
+const MM_ALLOCATOR = "allocator";
+const MM_DRAIN_MAX_MS = 40 * 60 * 1000;   // a 16-minute match plus lobby and slack; then drain ends by itself
+
+function mmDraining(nk: nkruntime.Nakama, now: number): boolean {
+  const got = nk.storageRead([{ collection: MM_ALLOCATOR, key: "drain", userId: SYSTEM_USER }]);
+  return got.length > 0 && Number((got[0].value as any).until || 0) > now;
+}
+
+function rpcServerDrain(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  if (ctx.userId) {
+    throw socError("Servers only.", 7);
+  }
+  const req = parseJson(payload);
+  const now = Date.now();
+  nk.storageWrite([{ collection: MM_ALLOCATOR, key: "drain", userId: SYSTEM_USER,
+    value: { until: req.on === true ? now + MM_DRAIN_MAX_MS : 0 }, permissionRead: 0, permissionWrite: 0 }]);
+  const busy = mmServers(nk, now).filter(function (s) {
+    return s.state === "in_match" || (s.state === "lobby" && s.players > 0);
+  }).length;
+  logger.info("allocator drain=" + (req.on === true) + " busy=" + busy);
+  return JSON.stringify({ on: req.on === true, busy: busy });
+}
+
 function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: GameServer[], size: number, now: number,
                       mode?: string, lobbyKey?: string, mmr?: number): GameServer | null {
+  if (mmDraining(nk, now)) {
+    return null;   // a deploy is waiting for running matches to end; players keep queueing until it's done
+  }
   mode = mode || "last_call";
   lobbyKey = lobbyKey || "";
   const ranked = mode === "ranked";
