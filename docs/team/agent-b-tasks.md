@@ -677,5 +677,17 @@ Write a priced plan input for the Lead in `docs/team/scaling-report.md` (from B-
 - **Board-note reports:** a "Report" on a board note files a normal report with `source: "board_note"`, the note
   text and the case id (SYS-M5 safety row). The mod screen already tags these.
 
+## Lead note (2026-12-08): your 27 waiting stories are merged through PR #268
+GitHub CI stopped on 2026-12-02 (free private-repo minutes ran out); the owner made the repo public for now (D-21).
+Your chain (DR-074 → SYS-C10) was cherry-picked onto main together with the Lead's work in PR #268.
+1. **Start every new branch from the newest `main`**, never from an older branch of yours. Stacked branches on an
+   old base almost undid recent Lead code.
+2. **DR-065 / DR-066 were built twice** (by you and by the Lead). The app's screens call the Lead's RPCs
+   (`insider_prefs/tasks/mark_plan/canary/board`, `traitor_mark`), so the Lead's `world/insider.ts` and
+   `world/accuse.ts` stay. Your helpers `crewAccNameRefused`, `crewAccMarkUntil` and `wldAccuseTick` were kept on top.
+   **Please review both files** and port anything from your version that is missing (info_create, leak_used, opt-out,
+   your 2-pieces-of-evidence rule), with tests.
+3. **Never create a mutable object at module level** (Nakama freezes them; this crashed `case_file_start`).
+
 ---
 *More tasks will be added here by the Lead.*

@@ -31,7 +31,7 @@ Status key:
 | D-18 | Name of the in-game phone app. | Open | Suggestions: **Nightline**, **AH Phone**, **Signal Flare**. |
 | D-19 | Languages at launch: English first, Hindi next, regional later. | Assumed | |
 | D-20 | Playtest group: owner's friends with Android phones (4–12 people). | Open | Needed from Stage 1. **Recommended addition:** the group must include at least one **mid-range** phone (≈6 GB RAM, Snapdragon 6/7-series or Dimensity 7000-class) and one **budget** phone (≈4 GB RAM), because the owner's phone is flagship-class (D-29) and gate G1 must judge performance on phones players actually own. |
-| D-21 | Repository is **private** (safety logic, anti-cheat and dating design stay non-public). Builds kept lean to fit GitHub's 2,000 free private-repo minutes/month: cached Godot templates, arm64 only, APK built only on PRs to `main`. | Confirmed | Repo switched to private by the owner on 2026-12-01 (verified via GitHub API). |
+| D-21 | Repository is **private** (safety logic, anti-cheat and dating design stay non-public). Builds kept lean to fit GitHub's 2,000 free private-repo minutes/month: cached Godot templates, arm64 only, APK built only on PRs to `main`. | Confirmed | Repo switched to private by the owner on 2026-12-01 (verified via GitHub API). **Temporarily public (owner, 2026-12-08):** the free private-repo CI minutes ran out (jobs refused since 2026-12-02 23:43 UTC), so the owner made the repo public to unblock CI. Switch back to private when the monthly minutes reset. Before switching, the history was scanned: no real secrets (only fake test keys); the owner accepted that commit author emails and the code are visible while public. |
 | D-22 | Android application ID: **`com.afterhoursgame.app`** (release); dev builds **`com.afterhoursgame.app.dev`**. | Confirmed | Permanent once published on Google Play. Checked 2026-12-01: Google Play returns "not found" (404) for both IDs (control `com.whatsapp` returned 200). Re-check just before the first Play upload (Stage 2). |
 | D-23 | A **debug-only** signing key is committed (`tools/android/afterhours-debug.keystore`) so every CI APK installs over the previous one. The release key will only ever be a GitHub secret. | Confirmed | Debug keys cannot publish to Google Play. `.gitignore` blocks all other keystores. CI checks every APK is signed with this key. |
 | D-24 | Dev server HTTPS name via **DuckDNS** (free). The name stays the same if the server IP changes. | Confirmed | ₹0. Owner creates a free DuckDNS account (sign in with GitHub/Google) in OPS-006. |
@@ -546,6 +546,7 @@ Status key:
 - 2026-12-02 — D-166 recommended (Agent B, ACC-008 Play Integrity flagging and session list).
 - 2026-12-02 — D-167 recommended (Agent B, SAF-016 cheat flags into moderation, confirmed → device ban).
 - 2026-12-02 — D-147 recommended (Agent B, B-37 push-notification sender, switched off).
+- 2026-12-08 — D-21 temporarily changed by the owner: repo public until the free CI minutes reset, then private again.
 - 2026-12-02 — D-202 (year+month of birth) and D-203 (Stage B code at ₹0 before price approval) recommended.
 - 2026-12-02 — D-145 recommended (Agent B, B-35 Date Night session state).
 - 2026-12-02 — D-144 recommended (Agent B, B-34 voice-call signalling).
