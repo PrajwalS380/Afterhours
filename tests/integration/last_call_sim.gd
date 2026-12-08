@@ -16,6 +16,8 @@ var _ended := false
 ## "last_call" or "clue_hunt" (clue_hunt_sim.gd sets it; `--mode clue_hunt` works too).
 var mode := "last_call"
 var _clues := {"picked": 0, "stolen": 0, "secured": 0}
+## case_file_sim.gd: the case to play (shape of case_file_start's reply).
+var sim_case := {}
 ## SAF-016: the server's cheat flags watch every bot. Bots play fair, so any flag is a false positive and fails.
 var _cheats := CheatWatch.new()
 var _brains: Array = []
@@ -28,6 +30,8 @@ func _ready() -> void:
 	lc.match_seed = int(args.get("seed", 7))
 	mode = str(args.get("mode", mode))
 	lc.mode = mode
+	if mode == "case_file":
+		lc.get_script().case_next = sim_case
 	if args.has("tuning"):   # LC-014 AC4: try a tuning file before putting it on the servers
 		var errors := LastCallTuning.load_file(str(args.tuning))
 		if not errors.is_empty():
@@ -81,7 +85,7 @@ func _ready() -> void:
 	lc.rules.vault_opened.connect(func(v: Dictionary, team: int) -> void:   # LC-005 AC4
 		print("  vault %s opened by team %d at %.0f s" % [v.id, team, lc.rules.time]))
 	lc.rules.match_ended.connect(func(results: Dictionary) -> void: _report(lc, results))
-	var limit := int((LastCallConfig.DURATION + 10.0) * 30.0)
+	var limit := int((lc.rules.duration + 10.0) * 30.0)
 	for i in limit:
 		await get_tree().physics_frame
 		_physics_ms_total += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
@@ -119,7 +123,7 @@ func _report(lc: Node, results: Dictionary) -> void:
 	var avg_ms := _physics_ms_total / maxf(_physics_samples, 1.0)
 	print("LC SIM performance: %.2f ms per physics tick on average (budget %.0f ms)" % [avg_ms, PHYSICS_BUDGET_MS])
 	print("LC SIM EXTRACTED %d" % extracted)
-	if mode == "clue_hunt":
+	if mode in ["clue_hunt", "case_file"]:
 		# Counted with ClueHuntRules' own numbers too, so the signal wiring and the results agree.
 		print("CH SIM clues: %d picked, %d stolen, %d secured (results: %d secured, %d steals)" % [_clues.picked, _clues.stolen,
 			_clues.secured, int(results.get("clues_secured", -1)), int(results.get("clue_steals", -1))])
@@ -134,6 +138,6 @@ func _report(lc: Node, results: Dictionary) -> void:
 			print("  cheat flag (false positive) on %s: %s" % [(b as PlayerBody).display_name, f])
 	print("LC SIM cheat flags on fair bots: %d %s" % [_cheats.count(), kinds])
 	var allow_wipe := Cmdline.current().has("allow-wipe")
-	var ok: bool = (mode != "clue_hunt" or (_clues.picked > 0 and int(results.get("clues_secured", -1)) == _clues.secured)) and (extracted > 0 or allow_wipe) and _counts.hits > 0 and lc.rules.cut_sectors.size() > 0 and avg_ms < PHYSICS_BUDGET_MS and _cheats.count() == 0
+	var ok: bool = (not mode in ["clue_hunt", "case_file"] or (_clues.picked > 0 and int(results.get("clues_secured", -1)) == _clues.secured)) and (extracted > 0 or allow_wipe) and _counts.hits > 0 and lc.rules.cut_sectors.size() > 0 and avg_ms < PHYSICS_BUDGET_MS and _cheats.count() == 0
 	print("LC SIM %s" % ("PASS" if ok else "FAIL"))
 	get_tree().quit(0 if ok else 1)

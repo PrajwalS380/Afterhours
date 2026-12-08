@@ -20,6 +20,12 @@ msgstr ""
 msgid " dirty"
 msgstr ""
 
+msgid " · %d waiting to send"
+msgstr ""
+
+msgid " · closed"
+msgstr ""
+
 msgid " · frozen"
 msgstr ""
 
@@ -243,6 +249,9 @@ msgid "%s · %d days left"
 msgstr ""
 
 msgid "%s · %d each · %d/%d"
+msgstr ""
+
+msgid "%s · %d of %d clues found"
 msgstr ""
 
 msgid "%s · %d tokens"
@@ -1005,6 +1014,9 @@ msgid "Careful: there's a price on your head tonight."
 msgstr ""
 
 msgid "Carry the order across the street to the corner."
+msgstr ""
+
+msgid "Case Files"
 msgstr ""
 
 msgid "Cash %d"
@@ -2729,6 +2741,9 @@ msgstr "अपनी लाइव लोकेशन या घर का पत
 msgid "New best on this phone!"
 msgstr ""
 
+msgid "New case"
+msgstr ""
+
 msgid "New code"
 msgstr ""
 
@@ -3005,6 +3020,9 @@ msgstr ""
 msgid "Officer attacked"
 msgstr ""
 
+msgid "Offline: you can play the cases already on this phone."
+msgstr ""
+
 msgid "Old Port"
 msgstr ""
 
@@ -3027,6 +3045,9 @@ msgid "On the radio call. Find the suspect."
 msgstr ""
 
 msgid "On their map %d s · uploading %d%%"
+msgstr ""
+
+msgid "On this phone"
 msgstr ""
 
 msgid "One bounty is open across the city."
@@ -3956,6 +3977,9 @@ msgstr ""
 msgid "Shopping, numbers to remember, whatever…"
 msgstr ""
 
+msgid "Short cases against bots. Find the clues, get out with them, then work out who did it."
+msgstr ""
+
 msgid "Short lessons from the volunteer teacher. Read, then answer two questions. A skill you learn here stays with your character."
 msgstr ""
 
@@ -4131,6 +4155,9 @@ msgid "Stand up"
 msgstr ""
 
 msgid "Start"
+msgstr ""
+
+msgid "Start (solo)"
 msgstr ""
 
 msgid "Start a crew"
@@ -4653,6 +4680,9 @@ msgid "The screws"
 msgstr ""
 
 msgid "The season ended: your unclaimed Night Pass rewards were added (%d)"
+msgstr ""
+
+msgid "The server sent a case this app can't read."
 msgstr ""
 
 msgid "The shackle"
@@ -5402,6 +5432,9 @@ msgstr ""
 msgid "You dropped it. Pick it back up."
 msgstr ""
 
+msgid "You got out with %d clue(s). Open Case Files → Evidence board to work out who did it."
+msgstr ""
+
 msgid "You got out with nothing."
 msgstr ""
 
@@ -5520,6 +5553,9 @@ msgid "You're not on the board yet (play a match, or check Privacy)."
 msgstr ""
 
 msgid "You're offline. Training Range, Bot Practice and the vs-bots matches still work, but nothing offline earns XP, coins or achievements."
+msgstr ""
+
+msgid "You're offline. Your clues will be sent when you're back online."
 msgstr ""
 
 msgid "You're on a trial with this crew. Play their next job (answer the role call on your phone), "

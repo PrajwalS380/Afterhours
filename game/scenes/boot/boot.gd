@@ -69,6 +69,7 @@ const MODES := [
 	["bots", "LAST CALL · vs bots", "The full match against bots — no server needed"],
 	["night_shift", "Night Shift · Online", "Short rounds, a new partner each round · privately pick who you'd play with again"],   # FUT-001
 	["clue_hunt", "Clue Hunt · Online", "Duos race for one case's 5 clues · get out with them to decode"],
+	["case_files", "Case Files", "Short cases against bots: find the clues, then work out who did it"],
 	["clue_hunt_bots", "Clue Hunt · vs bots", "Race bot duos for the case's 5 clues and get out with them"],
 	["job", "The Glass Towers Job · Online", "Your party is the crew (up to 4) · crew bots fill empty seats"],
 	["job_bots", "The Glass Towers Job · vs bots", "Your crew of four: approach, breach, hold the vault, escape"],
@@ -868,6 +869,7 @@ func play() -> void:
 		"night_shift": open_night_shift()
 		"practice": get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn")
 		"training": get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
+		"case_files": open_case_files()
 		"job_bots": open_job_approach()
 		"job": open_job_approach(true)
 		"contracts": open_contracts()
@@ -875,6 +877,19 @@ func play() -> void:
 			load("res://game/modes/last_call/last_call.gd").mode_next = "clue_hunt"
 			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
 		_: get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
+
+
+## Case Files (SYS-M7): pick or continue a case, then play it against bots.
+func open_case_files() -> CaseFilesScreen:
+	var cf := CaseFilesScreen.new()
+	add_child(cf)
+	cf.closed.connect(cf.queue_free)
+	cf.play_requested.connect(func(c: Dictionary) -> void:
+		var LastCallScene := load("res://game/modes/last_call/last_call.gd")
+		LastCallScene.mode_next = "case_file"
+		LastCallScene.case_next = c
+		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
+	return cf
 
 
 ## The heist (DR-016): pick the approach, then go (AC2). Quiet: fewer guards, the alarm is the threat. Loud: charges,

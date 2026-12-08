@@ -39,8 +39,12 @@ func show_results(results: Dictionary, you: String) -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
-	var clue_hunt: bool = str(results.get("mode", "")) == "clue_hunt"
-	box.add_child(_label("CLUE HUNT — 4:00 AM" if clue_hunt else "LAST CALL — 4:00 AM", 36, Color("ff3d7f")))
+	var clue_hunt: bool = str(results.get("mode", "")) in ["clue_hunt", "case_file"]
+	var title := {"clue_hunt": "CLUE HUNT — 4:00 AM", "case_file": "CASE FILE — case closed for tonight"}
+	box.add_child(_label(str(title.get(str(results.get("mode", "")), "LAST CALL — 4:00 AM")), 36, Color("ff3d7f")))
+	if results.has("case_file_found"):
+		box.add_child(_label(UiKit.t("You got out with %d clue(s). Open Case Files → Evidence board to work out who did it.")
+			% int(results.case_file_found), 20, Color("fff1c9")))
 
 	var mine := {}
 	var my_clues := 0

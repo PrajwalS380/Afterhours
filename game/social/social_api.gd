@@ -1094,6 +1094,20 @@ func board_vote(case_id: String, proposal_id: String, yes: bool) -> Dictionary:
 	return await _rpc("board_vote", {"case_id": case_id, "proposal_id": proposal_id, "yes": yes})
 
 
+# ---------------------------------------------------------------- Case Files (SYS-M7, Agent B's case_files.ts)
+
+func case_file_templates() -> Dictionary:
+	return await _rpc("case_file_templates")
+
+
+func case_file_start(template_id: String) -> Dictionary:
+	return await _rpc("case_file_start", {"template_id": template_id})
+
+
+func case_file_secure(case_id: String, clue_ids: Array) -> Dictionary:
+	return await _rpc("case_file_secure", {"case_id": case_id, "clue_ids": clue_ids})
+
+
 ## PRG-004: every achievement with my progress (server counts only verified match numbers).
 func achievements_get() -> Dictionary:
 	return await _rpc("achievements_get")

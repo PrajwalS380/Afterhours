@@ -134,6 +134,17 @@ jobs:
           if [ "$secured" -lt 1 ]; then echo "::error::no clue was secured in either match"; exit 1; fi
           if [ "$stolen" -lt 1 ]; then echo "::error::no clue changed hands in either match"; exit 1; fi
 
+      - name: Case Files — two all-bot case runs (SYS-M7 AC7)
+        run: |
+          for seed in 11 7; do
+            godot --headless --fixed-fps 30 --path . res://tests/integration/case_file_sim.tscn -- --seed $seed --allow-wipe 2>&1 | tee cfsim-$seed.log
+            tools/ci/check_log.sh cfsim-$seed.log
+            grep -q "LC SIM PASS" cfsim-$seed.log
+          done
+          secured=$(cat cfsim-11.log cfsim-7.log | sed -n 's/^CH SIM SECURED //p' | awk '{s+=$1} END {print s+0}')
+          echo "Case File clues secured: $secured"
+          if [ "$secured" -lt 1 ]; then echo "::error::bots secured no clue in either case run"; exit 1; fi
+
       - name: Night contracts — three contract types played by a bot (DR-051)
         run: |
           for kind in delivery recover escort; do

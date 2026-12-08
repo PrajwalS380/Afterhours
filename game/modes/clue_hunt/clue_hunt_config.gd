@@ -11,6 +11,7 @@ const REVEAL_AT := 2                  ## a duo holding this many clues or more i
 const REVEAL_FIRST := 60.0            ## s shown when they first reach REVEAL_AT (the vault-alarm rule, D-39)
 const REVEAL_EVERY := 90.0            ## s between later reveals while they keep holding
 const REVEAL_SHOW := 10.0             ## s each later reveal lasts
+const CASE_FILE_DURATION := 720.0    ## s: Case Files (SYS-M7) end at 12 minutes (the last boat and the helicopter)
 const BOT_HUNT_UNTIL := 420.0         ## s: bots walk to search circles until then, then think about getting out
 const BOT_SEARCH_NEAR := 10.0         ## m from a circle's centre: a bot stops walking and looks around (loot search)
 

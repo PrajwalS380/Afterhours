@@ -23,6 +23,14 @@ msgstr ""
 msgid " dirty"
 msgstr ""
 
+#: game/ui/social/case_files_screen.gd
+msgid " · %d waiting to send"
+msgstr ""
+
+#: game/ui/social/case_files_screen.gd
+msgid " · closed"
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid " · frozen"
 msgstr ""
@@ -321,6 +329,10 @@ msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "%s · %d each · %d/%d"
+msgstr ""
+
+#: game/ui/social/case_files_screen.gd
+msgid "%s · %d of %d clues found"
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
@@ -1339,6 +1351,10 @@ msgstr ""
 msgid "Carry the order across the street to the corner."
 msgstr ""
 
+#: game/ui/social/case_files_screen.gd
+msgid "Case Files"
+msgstr ""
+
 #: game/ui/inventory_panel.gd
 msgid "Cash %d"
 msgstr ""
@@ -2111,7 +2127,7 @@ msgstr ""
 msgid "Evidence bagged: %d of %d"
 msgstr ""
 
-#: game/ui/social/profile_screen.gd
+#: game/ui/social/case_files_screen.gd game/ui/social/profile_screen.gd
 msgid "Evidence board"
 msgstr ""
 
@@ -3635,6 +3651,10 @@ msgstr ""
 msgid "New best on this phone!"
 msgstr ""
 
+#: game/ui/social/case_files_screen.gd
+msgid "New case"
+msgstr ""
+
 #: game/ui/social/private_room_screen.gd
 msgid "New code"
 msgstr ""
@@ -4003,6 +4023,10 @@ msgstr ""
 msgid "Officer attacked"
 msgstr ""
 
+#: game/ui/social/case_files_screen.gd
+msgid "Offline: you can play the cases already on this phone."
+msgstr ""
+
 #: game/ui/social/police_screen.gd
 msgid "Old Port"
 msgstr ""
@@ -4033,6 +4057,10 @@ msgstr ""
 
 #: game/tutorial/docks_night.gd
 msgid "On their map %d s · uploading %d%%"
+msgstr ""
+
+#: game/ui/social/case_files_screen.gd
+msgid "On this phone"
 msgstr ""
 
 #: game/ui/radio_briefing.gd
@@ -4439,7 +4467,7 @@ msgstr ""
 msgid "Planning to meet?"
 msgstr ""
 
-#: game/scenes/dates/rooftop_date.gd
+#: game/scenes/dates/rooftop_date.gd game/ui/social/case_files_screen.gd
 msgid "Play"
 msgstr ""
 
@@ -5271,6 +5299,10 @@ msgstr ""
 msgid "Shopping, numbers to remember, whatever…"
 msgstr ""
 
+#: game/ui/social/case_files_screen.gd
+msgid "Short cases against bots. Find the clues, get out with them, then work out who did it."
+msgstr ""
+
 #: game/modes/prison/prison_scene.gd
 msgid "Short lessons from the volunteer teacher. Read, then answer two questions. A skill you learn here stays with your character."
 msgstr ""
@@ -5505,6 +5537,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd game/ui/social/contracts_screen.gd
 msgid "Start"
+msgstr ""
+
+#: game/ui/social/case_files_screen.gd
+msgid "Start (solo)"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -6201,6 +6237,10 @@ msgstr ""
 
 #: game/ui/social/notifications_screen.gd
 msgid "The season ended: your unclaimed Night Pass rewards were added (%d)"
+msgstr ""
+
+#: game/ui/social/case_files_screen.gd
+msgid "The server sent a case this app can't read."
 msgstr ""
 
 #: game/modes/prison/prison_day.gd
@@ -7199,6 +7239,10 @@ msgstr ""
 msgid "You dropped it. Pick it back up."
 msgstr ""
 
+#: game/ui/results_screen.gd
+msgid "You got out with %d clue(s). Open Case Files → Evidence board to work out who did it."
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "You got out with nothing."
 msgstr ""
@@ -7357,6 +7401,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "You're offline. Training Range, Bot Practice and the vs-bots matches still work, but nothing offline earns XP, coins or achievements."
+msgstr ""
+
+#: game/ui/social/case_files_screen.gd
+msgid "You're offline. Your clues will be sent when you're back online."
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
