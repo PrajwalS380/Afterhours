@@ -93,6 +93,7 @@ const SOC_MESSAGES: string[][] = [
   ["They can't take a call right now.", "वो अभी कॉल नहीं ले सकते।", "Wo abhi call nahi le sakte."],
   ["This call has ended.", "ये कॉल ख़त्म हो गई।", "Ye call khatam ho gayi."],
   ["Too many calls. Wait a little.", "बहुत सारी कॉल। थोड़ा रुको।", "Bahut saari calls. Thoda ruko."],
+  ["You've started a lot of new conversations today. Wait for replies, or try again tomorrow.", "आज तुमने बहुत सारी नई बातचीत शुरू की है। जवाब का इंतज़ार करो, या कल फिर कोशिश करो।", "Aaj tumne bahut saari nayi baatcheet shuru ki hai. Jawaab ka intezaar karo, ya kal phir try karo."],
   ["You're already in a call.", "तुम पहले से एक कॉल में हो।", "Tum pehle se ek call mein ho."],
   ["Pick a member and a role (officer or member).", "एक सदस्य और रोल (officer या member) चुनो।", "Ek member aur role (officer ya member) choose karo."],
   ["Pick a member of your crew.", "अपनी क्रू का कोई सदस्य चुनो।", "Apni crew ka koi member choose karo."],

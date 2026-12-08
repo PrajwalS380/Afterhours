@@ -22,7 +22,7 @@ const UPHELD_WINDOW_MS = 90 * SOC_DAY_MS;       // an upheld report lowers your 
 const TRUST_GATES: { [gate: string]: number } = { message_strangers: 2, dates: 2, real_video: 3, share_numbers: 5 };
 // How much the D-105 limits grow per level (Level 0 = half, Level 1 = normal …).
 const TRUST_LIMIT_SCALE = [0.5, 1, 1.5, 2, 3, 3];
-const TRUST_SCALED_LIMITS = ["requests_per_day", "pending_out"];   // pending_in protects the receiver: never scaled
+const TRUST_SCALED_LIMITS = ["requests_per_day", "pending_out", "first_messages_per_day", "calls_per_hour"];   // pending_in protects the receiver: never scaled
 
 interface SocTrustFacts { days: number; matches: number; vouchers: number; verified: boolean; upheld: number;
   banned: boolean; restricted: boolean; ready: boolean; away?: number;

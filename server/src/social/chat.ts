@@ -65,6 +65,7 @@ function rpcChatSend(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrun
 
   const now = socNow();
   socSpamCheck(nk, logger, me, to, text, now);   // B-38: broadcasts, link/number spam, new accounts writing to many
+  socFirstMessageCap(nk, me, to, now);           // SAF-007: new conversations nobody answered yet (after the spam check, so it still flags)
   const check = safetyCheck(text, { shieldContacts: true, filter: "standard" });
   const id = nk.uuidv4();
   const muted = readList(nk, to, "mutes").indexOf(me) >= 0;
@@ -258,3 +259,31 @@ function teamChatAllowed(raw: string): { allowed: boolean; text: string; reasons
   }
   return reasons.length > 0 ? { allowed: false, text: "", reasons: reasons } : { allowed: true, text: r.text, reasons: [] };
 }
+
+// SAF-007 AC2/AC3 (D-1132): a message to someone who has never written back counts as opening a conversation. You
+// can open at most socLimit("first_messages_per_day") different ones in 24 hours (20 at Trust Level 1; half at
+// Level 0, more higher up); more messages to someone already counted today, or to anyone who has answered you, are
+// never limited by this (the per-minute and per-day message caps still apply).
+function socFirstMessageCap(nk: nkruntime.Nakama, me: string, to: string, now: number): void {
+  const found = nk.storageRead([{ collection: CHAT, key: socPairKey(me, to), userId: SYSTEM_USER }]);
+  const msgs: any[] = found.length > 0 && socIsArray((found[0].value as any).msgs) ? (found[0].value as any).msgs : [];
+  for (let i = 0; i < msgs.length; i++) {
+    if (msgs[i] && msgs[i].from === to) {
+      return;                                    // they've written to me: a conversation, not an opener
+    }
+  }
+  const limits = socRead(nk, me, "limits");
+  const openers: any[] = (socIsArray(limits.first_msg) ? limits.first_msg : []).filter(function (o: any) {
+    return o && now - Number(o.at) < SOC_DAY_MS;
+  });
+  if (openers.some(function (o: any) { return o.to === to; })) {
+    return;
+  }
+  if (openers.length >= socLimit(nk, me, "first_messages_per_day")) {
+    throw socError("You've started a lot of new conversations today. Wait for replies, or try again tomorrow.", 8);
+  }
+  openers.push({ to: to, at: now });
+  limits.first_msg = openers;
+  socWrite(nk, me, "limits", limits);
+}
+

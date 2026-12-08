@@ -697,8 +697,9 @@ Your chain (DR-074 → SYS-C10) was cherry-picked onto main together with the Le
 ## Round 13 · Core first (owner, 2026-12-08: core features before realism and before more Stage C/D)
 Finish the core stories that are only partly built, server side. Start each branch from the newest `main`.
 > **Lead, 2026-12-08: items 1 and 2 are taken by the Lead** (no Agent B activity since 2026-12-03; the owner wants core
-> work to keep moving). ECO-002 → PR "Daily match-coin cap from remote config" (D-1131); SAF-007 → the Lead's next PR.
-> **Do not build them again.** If you're back, start with item 3, then ask for the next core list in your status file.
+> work to keep moving). ECO-002 → D-1131; SAF-007 → D-1132 (first-message cap in `chat.ts`, trust-scaled call cap in
+> `calls.ts`, both through `socLimit`). **Do not build them again.** If you're back, start with item 3, then ask for
+> the next core list in your status file.
 1. **SAF-007 AC2/AC3:** a **first-message cap** (new conversations started per day, the receiver hasn't replied yet)
    and **call caps that scale with Trust Level** like `socLimit` does for requests (Level 0 = half, Level 5 = more).
    Friendly refusal text; tests; translations in `social/messages.ts`.

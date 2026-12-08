@@ -54,7 +54,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | SAF-004 | Chat filter | P0 | 2 | ✅ | #29 |
 | SAF-005 | Contact-detail shield | P0 | 3 | ✅ | #29 |
 | SAF-006 | Scam warning | P0 | 3 | ✅ | #29, #49 |
-| SAF-007 | Rate limits | P0 | 2 | 🟡 | Built: request caps (trust-scaled), chat per-minute/day caps, a 20/hour call cap, broadcast detection (B-38). Missing: a first-message cap (new conversations per day) and trust-scaled call caps (AC2, AC3) — Agent B. |
+| SAF-007 | Rate limits | P0 | 2 | ✅ | Request caps (trust-scaled), chat per-minute/day caps, a cap on new conversations nobody answered (20/day at Level 1) and call caps (20/hour at Level 1), all scaled by Trust Level (D-121, D-1132); broadcast detection flags for review (B-38); tested (`social_chat`, `social_spam`). |
 | SAF-008 | Selfie liveness & age estimation | P0 | 3 | ⬜ | Waiting for the owner's choice of provider (may cost money). |
 | SAF-009 | Admin & moderation console | P0 | 3 | ✅ | #63, #89, #121 |
 | SAF-010 | Feature bans | P1 | 3 | ✅ | #63 |
