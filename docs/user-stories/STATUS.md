@@ -77,10 +77,10 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | AVA-006 | Body proportions | P1 | 4 | ➡️ | SYS-W15 |
 | AVA-007 | Outfits & slots | P0 | 2 | 🟡 | Built: cosmetic outfits in the store (#74). Missing: real modular clothes on the shared skeleton (SYS-W15). |
 | AVA-008 | Outfit loadouts | P2 | 4 | ⬜ | Stage 4 |
-| AVA-009 | Emotes & animations | P1 | 2 | 🟡 | Built: Afterparty emotes (#93). Missing: the full emote set with animations (SYS-W15). · New code merged 2026-12-08 (#268); acceptance check pending |
+| AVA-009 | Emotes & animations | P1 | 2 | ✅ | Wave, toast, high five, laugh, salute, sit (Emotes); toast and high five are paired and need the other person to accept; laugh never near a downed player; in the lobby (solo ones) and the Afterparty (#93, #268). Realistic animations come with SYS-W15 (realism, later). |
 | AVA-010 | Avatar recipe sync | P0 | 2 | ✅ | #47 (looks in matches) |
 | AVA-011 | Avatar performance budget | P0 | 2 | 🟡 | Built: stand-in people at 2 draw calls (#28). Missing: the same budget for realistic avatars (SYS-W15). |
-| AVA-012 | Facial expressions | P1 | 3 | 🟡 | Stage 3; with SYS-W15 · New code merged 2026-12-08 (#268); acceptance check pending |
+| AVA-012 | Facial expressions | P1 | 3 | 🟡 | Built: smile, laugh, surprise, sad and wink on the stand-in face, triggered by emotes; Low tier keeps smile and laugh (`test_faces.gd`). Missing: AC4 a screenshot review at full strength (realism, later). |
 | AVA-013 | Masked look | P1 | 3 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 
 ## PRO
@@ -94,7 +94,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | PRO-005 | Privacy controls | P0 | 2 | ✅ | #44 |
 | PRO-006 | Shared mission history | P1 | 3 | ✅ | Shared matches for a connected pair, private to the two, each with a highlight, gone when the connection is removed (#95, #268). |
 | PRO-007 | Online status | P1 | 2 | ✅ | #33, #44 |
-| PRO-008 | Profile frames & badges | P2 | 4 | 🟡 | Built: badges (#57, #120). Missing: frames. · New code merged 2026-12-08 (#268); acceptance check pending |
+| PRO-008 | Profile frames & badges | P2 | 4 | ✅ | Earned badges on the profile; frames are store/event cosmetics; the player picks up to 3 badges and one frame; a frame can never look like an earned badge (D-163, checked in tests). |
 
 ## HUB
 
@@ -105,7 +105,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | HUB-003 | Social hub district | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | HUB-004 | Personal space | P0 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | HUB-005 | Notifications center | P1 | 2 | 🟡 | Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Missing: push notifications (needs B-37). |
-| HUB-006 | News & events board | P2 | 4 | 🟡 | Built: events banner (#100). Missing: the full news board. · New code merged 2026-12-08 (#268); acceptance check pending |
+| HUB-006 | News & events board | P2 | 4 | ✅ | News posts, events and season from remote config (no app update), lobby banner, translated (app words + owner-written versions per language, D-1130), Hide on each card (kept on the phone); tested (`test_news_board.gd`, `social_events.test.js`). |
 | HUB-007 | Settings | P0 | 1 | ✅ | settings panel, #27 |
 
 ## MM
@@ -144,7 +144,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | CBT-014 | Inventory in match | P0 | 1 | ✅ | Auto-pickup, limits, one-tap BAG inventory with swipe-to-drop, sent as an InputCommand so the server agrees (#11, #268). |
 | CBT-015 | Kill feed & damage feedback | P0 | 1 | ✅ | Damage arcs, kill feed, death recap with name, weapon and distance, online too (#268). |
 | CBT-016 | Spectate after death | P1 | 2 | ✅ | #107 |
-| CBT-017 | Blood settings | P2 | 2 | 🟡 | Not needed yet: the game has no blood. Build the setting together with the first blood effect. · New code merged 2026-12-08 (#268); acceptance check pending |
+| CBT-017 | Blood settings | P2 | 2 | ✅ | Built with the first hit effect (D-1059): a short mist on body hits, never gore, decals or dismemberment; "Reduced blood" turns it grey; Normal is the default; tested (`test_shot_fx.gd`). |
 
 ## LC
 
@@ -223,12 +223,12 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | DATE-001 | Date invite | P0 | 3 | ✅ | #66, #86 |
-| DATE-002 | Rooftop date spot | P0 | 3 | 🟡 | Stage 3 · New code merged 2026-12-08 (#268); acceptance check pending |
+| DATE-002 | Rooftop date spot | P0 | 3 | 🟡 | Built: private rooftop for the two invited people, sit/walk/emotes/text chat, End date always on screen (#268). Missing: voice (PHN-004, owner cost question) and AC4 the realism bar (realism, later). |
 | DATE-003 | End date instantly | P0 | 3 | ✅ | #66, #86 |
 | DATE-004 | Conversation games | P0 | 3 | ✅ | #66 |
 | DATE-005 | Duo date challenges | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | DATE-006 | More date spots | P1 | 4 | 🟡 | Built: Night Market stroll, beach bonfire and Ferris wheel spots with end/block/report (#268). Missing: AC3 realism bar (later, owner: realism last) and AC4 a check on a real mid-range phone. |
-| DATE-007 | Hold hands & paired emotes | P2 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
+| DATE-007 | Hold hands & paired emotes | P2 | 4 | ✅ | Hold hands, lean and high five only while both people switched "Gentle interactions" on (off by default, D-1065); either switch off stops them at once; no sexual animations; only inside the private date room; tested (`test_gentle.gd`, `social_date_room.test.js`). |
 | DATE-008 | Photo mode | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | DATE-009 | Memory Book | P1 | 4 | ✅ | #95 |
 | DATE-010 | Relationship status | P2 | 5 | ➡️ | DR-077 partner status |
@@ -280,7 +280,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| GFX-001 | Quality tiers | P0 | 1 | 🟡 | Built: tiers from RAM/GPU, manual override, Compatibility fallback (#14) and the automatic fallback ladder (frame watch, 5 cuts per tier then the next tier, 60 s hysteresis, combat lock, fair fog, distance fog on every tier). Missing: the one-time "lowered some effects" note on screen (signal ready) and a phone-side thermal source (GFX-004). · New code merged 2026-12-08 (#268); acceptance check pending |
+| GFX-001 | Quality tiers | P0 | 1 | ✅ | Tiers from RAM/GPU, manual override, Compatibility fallback (#14); automatic fallback ladder (frame watch, 5 cuts per tier then the next tier, 60 s hysteresis, combat lock, fair distance fog on every tier); a one-time "Lowered some effects" note in the match HUD; Android thermal warnings step down once (GFX-004); tested (`test_thermal_note.gd` and the ladder tests). |
 | GFX-002 | Rain-night lighting | P0 | 1 | ✅ | #14, improved by #193 |
 | GFX-003 | Frame budgets | P0 | 1 | 🟡 | Built: performance overlay (#14) and sim timing in CI. Missing: checks on real mid-range phones (D-20). |
 | GFX-004 | Battery & heat | P1 | 2 | ✅ | Frame cap, slower menus, battery saver, Android thermal status → one quality step down with a one-time note (#101, #268). |
@@ -296,11 +296,11 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | UX-001 | Positional combat audio | P0 | 1 | ✅ | #14 |
 | UX-002 | City ambience | P1 | 2 | ✅ | Generated rain/traffic/music/hum mixed per district, quieter indoors, combat stays on top, its own Ambience bus and volume slider (Settings → Sound), cheap looping streams (T-25, #268). |
 | UX-003 | Visual sound indicators | P1 | 2 | ✅ | #112 |
-| UX-004 | Colorblind modes | P2 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
+| UX-004 | Colorblind modes | P2 | 4 | ✅ | Protanopia, deuteranopia and tritanopia palettes (D-1072) for markers, HUD, minimap, team colours and UiKit status colours; shapes and words carry meaning too (ENEMY pings, hollow closed exits, head-hit ring); live preview chips in Settings; tested (`test_colour_mode.gd`). |
 | UX-005 | Readable UI on small screens | P1 | 2 | ✅ | UI size setting (Normal/Large/Extra large), touch targets ≥ 48 dp, notch-safe layout, screens tested at phone sizes (#21, #90, #268). |
 | UX-006 | Haptics | P2 | 2 | ✅ | #112 |
 | UX-007 | Localization-ready UI | P0 | 2 | ✅ | #114, #117, #124 |
-| UX-008 | Low-data mode | P2 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
+| UX-008 | Low-data mode | P2 | 4 | ✅ | Switch in Settings (saved); in low-data mode every download asks first and polling slows; mobile data used per online match on the results screen; tested (`test_data_meter.gd`). |
 
 ## LIVE
 
