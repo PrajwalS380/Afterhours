@@ -357,6 +357,9 @@ func _on_match_ended(results: Dictionary) -> void:
 	controller.body = null
 	_results = ResultsScreen.new()
 	_results.show_people = online and BackendService.status == BackendService.Status.CONNECTED
+	# SP-006: a match on the phone (vs bots, offline) gives nothing. A Case File's reward comes from the accusation
+	# on the server (SP-005 caps), not from the match, so its screen keeps its own wording.
+	_results.practice = not online and mode != "case_file"
 	_layer.add_child(_results)
 	if mode == "case_file":
 		_save_case_clues(results)
