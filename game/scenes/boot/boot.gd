@@ -945,13 +945,43 @@ func set_mode(id: String) -> void:
 	_show_mode()
 
 
+## Modes that ship switched off: they only appear once the owner turns on the flag `mode_<id>` (HUB-002 AC4).
+const MODES_OFF_BY_DEFAULT: Array = []
+
+
+## HUB-002 AC4: the modes to show, from remote config, without a new app release. A flag `mode_<id>` = false hides a
+## mode (true shows one that ships off); a value `mode_order` = ["clue_hunt", "online", …] puts those first.
+## LAST CALL vs bots always stays, so there is always something to play. Pure: tests pass the config in.
+static func visible_modes(modes: Array, flags: Dictionary, values: Dictionary) -> Array:
+	var out := []
+	for m in modes:
+		var id: String = m[0]
+		var key := "mode_" + id
+		var on: bool = bool(flags[key]) if flags.has(key) else not MODES_OFF_BY_DEFAULT.has(id)
+		if on or id == "bots":
+			out.append(m)
+	var order: Array = values.get("mode_order", []) if values.get("mode_order") is Array else []
+	if not order.is_empty():
+		var rank := func(m: Array) -> int:
+			var i := order.find(m[0])
+			return i if i >= 0 else order.size() + modes.find(m)
+		out.sort_custom(func(a: Array, b: Array) -> bool: return rank.call(a) < rank.call(b))
+	return out
+
+
+func _modes() -> Array:
+	return visible_modes(MODES, LiveOps.config.get("flags", {}), LiveOps.config.get("values", {}))
+
+
 func _show_mode() -> void:
-	for m in MODES:
+	for m in _modes():
 		if m[0] == _mode:
 			_mode_label.text = m[1]
 			return
-	_mode = "bots"
-	_mode_label.text = MODES[2][1]
+	_mode = "bots"   # the remembered mode was switched off: fall back to the one that always stays
+	for m in MODES:
+		if m[0] == "bots":
+			_mode_label.text = m[1]
 
 
 ## Online modes → the server's queue name (HUB-002 stats).
@@ -984,7 +1014,7 @@ func open_mode_select() -> Control:
 		var l := UiKit.label(note, 18, UiKit.WARN)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		(p.body as VBoxContainer).add_child(l)
-	for m in MODES:
+	for m in _modes():
 		var card := UiKit.button("%s\n%s" % [m[1], m[2]], 20)
 		card.custom_minimum_size = Vector2(0, 96)
 		card.toggle_mode = true

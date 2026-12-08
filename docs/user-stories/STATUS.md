@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 96 · 🟡 83 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 97 · 🟡 82 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -101,7 +101,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | HUB-001 | Main lobby | P0 | 2 | 🟡 | Built: night rooftop lobby with my avatar, PLAY + mode, People/Look/Profile/Alerts, Store and Party buttons (#53, #74, #77). Missing: party members' avatars on the rooftop and the phone entry (PHN-001). · New code merged 2026-12-08 (#268); acceptance check pending |
-| HUB-002 | Mode select | P0 | 2 | 🟡 | Built: mode picker, remembered choice (#53). Missing: player counts and wait times (need server data). · New code merged 2026-12-08 (#268); acceptance check pending |
+| HUB-002 | Mode select | P0 | 2 | ✅ | All modes, counts and typical waits (mm_stats), last choice remembered, modes shown/hidden/ordered by remote config (`mode_<id>` flags, `mode_order` value; LAST CALL vs bots always stays). |
 | HUB-003 | Social hub district | P1 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
 | HUB-004 | Personal space | P0 | 4 | 🟡 | Stage 4. Applies to the hub, the hideout when friends visit (DR-010) and date spots. · New code merged 2026-12-08 (#268); acceptance check pending |
 | HUB-005 | Notifications center | P1 | 2 | 🟡 | Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Missing: push notifications (needs B-37). |
