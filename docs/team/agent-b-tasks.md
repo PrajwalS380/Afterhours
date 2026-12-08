@@ -694,5 +694,13 @@ Your chain (DR-074 → SYS-C10) was cherry-picked onto main together with the Le
    your 2-pieces-of-evidence rule), with tests.
 3. **Never create a mutable object at module level** (Nakama freezes them; this crashed `case_file_start`).
 
+## Round 13 · Core first (owner, 2026-12-08: core features before realism and before more Stage C/D)
+Finish the core stories that are only partly built, server side. Start each branch from the newest `main`.
+1. **SAF-007 AC2/AC3:** a **first-message cap** (new conversations started per day, the receiver hasn't replied yet)
+   and **call caps that scale with Trust Level** like `socLimit` does for requests (Level 0 = half, Level 5 = more).
+   Friendly refusal text; tests; translations in `social/messages.ts`.
+2. Then review the Lead's DR-065/DR-066 versions (see the note above) before any new Stage C/D work.
+Stage C/D server work (SYS-C*, SYS-D*, DR-026+) is paused until the core list is done; the Lead will say when.
+
 ---
 *More tasks will be added here by the Lead.*
