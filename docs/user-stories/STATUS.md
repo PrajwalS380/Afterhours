@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 142 · 🟡 37 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 143 · 🟡 36 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -17,7 +17,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | OPS-004 | Dedicated server build | P0 | 0 | ✅ | #2 |
 | OPS-005 | Nakama + Postgres stack | P0 | 0 | ✅ | #3 |
 | OPS-006 | Oracle free VM provisioning | P0 | 0 | 🟡 | Built: setup script + phone guide (#4). Missing: the live VM, which waits for playtests (D-31). |
-| OPS-007 | Deploy workflow | P0 | 0 | 🟡 | #5: deploy, verify, auto-rollback and manual rollback built. Not built: AC3, a deploy still restarts game servers without waiting for running matches to end (drain). |
+| OPS-007 | Deploy workflow | P0 | 0 | ✅ | #5: deploy, verify, auto-rollback, manual rollback; drain: deploys stop new matches (`server_drain`) and wait up to 25 min for running ones to end, then always resume (self-expires after 40 min). |
 | OPS-008 | Match allocator | P0 | 1 | ✅ | #18 |
 | OPS-009 | BackendService abstraction | P1 | 1 | ✅ | `game/autoload/backend_service.gd` |
 | OPS-010 | Error tracking | P1 | 1 | ✅ | #17 (off until a DSN is set) |
