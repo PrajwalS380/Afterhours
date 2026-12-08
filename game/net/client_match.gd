@@ -10,6 +10,7 @@ extends Node3D
 signal joined
 signal announced(text: String, kind: String)
 signal team_message(from: String, text: String, kind: String, pos: Vector3)
+var team_chat := false                 ## PHN-003: free team chat switched on for this match (from the join event)
 signal results(results: Dictionary)
 signal lobby(players: int, needed: int, starts_in: float)
 signal hit_confirmed(shot: Dictionary)
@@ -92,7 +93,10 @@ func _on_event(_peer: int, ev: Dictionary) -> void:
 			if not r.is_empty():
 				recap.emit(r)
 		"chat", "ping":
-			team_message.emit(str(ev.get("from", "")), str(ev.get("text", "")), str(ev.type), ev.get("pos", Vector3.INF))
+			team_message.emit(str(ev.get("from", "")), str(ev.get("text", "")).left(ServerMatch.TEAM_TEXT_MAX), str(ev.type),
+				ev.get("pos", Vector3.INF))
+		"chat_refused":   # PHN-003: my free text wasn't sent (only I hear this)
+			team_message.emit("", "", "refused", Vector3.INF)
 
 
 ## The id the game server uses for this match in its report to Nakama (same formula as ServerMatch).
@@ -105,6 +109,7 @@ func _on_join(ev: Dictionary) -> void:
 		return   # a reconnect: keep the world we already have
 	seat = int(ev.seat)
 	match_seed = int(ev.get("seed", 0))
+	team_chat = ev.get("team_chat") == true
 	# The server's live tuning for this match (LC-014, D-1057), so timers and loot on screen match the server.
 	var tuning: Variant = ev.get("tuning", {})
 	var tuning_errors := LastCallTuning.apply(tuning if tuning is Dictionary else {})

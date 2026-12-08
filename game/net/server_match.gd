@@ -70,6 +70,11 @@ var _next_loot_id := 1
 var _state_timer := 0.0
 const JOB_STATE_EVERY := 0.25        ## job: stage, progress bars and bags 4 times a second
 var _ended := false
+## PHN-003 (D-111): free team chat. Off unless the owner switches it on (remote config value `team_chat`, sent with
+## every heartbeat); every message is checked by Nakama's rule first, and a message that can't be checked is dropped.
+var team_chat := false
+var team_text_check: Callable                 ## ServerHeartbeat.check_team_text (unset on dev servers → no free text)
+const TEAM_TEXT_MAX := 120
 var match_seconds := 0.0             ## > 0: end matches early (CI only, env MATCH_SECONDS)
 var report := MatchReport.new()      ## end-of-match report for Nakama (T-35)
 var cheats := CheatWatch.new()       ## SAF-016 flags for moderators (L-8); never an automatic ban
@@ -291,7 +296,7 @@ func _send_join(peer: int) -> void:
 			loot.append([id, l.item_id, l.global_position, l.count()] + _clue_info(l))
 	var ev := {"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"cut_order": game.rules.cut_order, "loot": loot, "tick": tick, "time": game.rules.time,
-		"vaults_open": game.rules.vault_open.keys(), "mode": mode, "tuning": LastCallTuning.current}
+		"vaults_open": game.rules.vault_open.keys(), "mode": mode, "tuning": LastCallTuning.current, "team_chat": team_chat}
 	if game.rules is ClueHuntRules:
 		# Phones get the rough circles only, never the exact spots (SYS-M4 step 2). Clue items themselves are
 		# synced as loot (they have to be seen to be picked up), with their kind for the label.
@@ -501,6 +506,11 @@ func _on_event(peer: int, raw: Dictionary) -> void:
 	if mode == "heist" and str(raw.get("type", "")) == "hack":
 		_heist_hack(peer, seat, raw, Time.get_ticks_msec())
 		return
+	if str(raw.get("type", "")) == "say":   # PHN-003: free team chat, checked by Nakama first
+		var said := clean_say(raw, team_chat)
+		if not said.is_empty() and allow_event(seat, Time.get_ticks_msec()):
+			_team_say(peer, seat, said.text)
+		return
 	var ev := clean_team_event(raw)
 	if ev.is_empty() or not allow_event(seat, Time.get_ticks_msec()):
 		return
@@ -557,6 +567,32 @@ static func clean_team_event(ev: Dictionary) -> Dictionary:
 					and absf(pos.z) <= HarbourMap.HALF + 20.0 and pos.y > -10.0 and pos.y < 80.0:
 				return {"type": "ping", "pos": pos, "enemy": ev.get("enemy") == true}
 	return {}
+
+
+## PHN-003: a free text message from the app, or {} (team chat off, not text, empty or over 120 characters).
+static func clean_say(ev: Dictionary, enabled: bool) -> Dictionary:
+	var text: Variant = ev.get("text")
+	if not enabled or typeof(text) != TYPE_STRING:
+		return {}
+	var t := (text as String).strip_edges()
+	if t == "" or t.length() > TEAM_TEXT_MAX:
+		return {}
+	return {"type": "say", "text": t}
+
+
+## Sends checked free text to my human partner only (duo modes). Refused → only the sender hears it wasn't sent.
+func _team_say(peer: int, seat: int, text: String) -> void:
+	if not team_text_check.is_valid() or not mode in ["last_call", "clue_hunt", "case_file", "ranked"]:
+		NetService.send_event(peer, {"type": "chat_refused"})
+		return
+	var r: Dictionary = await team_text_check.call(text)
+	var mate_seat := seat ^ 1
+	if r.get("allowed") != true:
+		NetService.send_event(peer, {"type": "chat_refused"})
+		return
+	if _peer_of.has(mate_seat):
+		NetService.send_event(_peer_of[mate_seat], {"type": "chat", "from": (game.bodies[seat] as PlayerBody).display_name,
+			"text": str(r.text), "free": true})
 
 
 ## Spam limit: at most EVENT_BURST team events per EVENT_WINDOW_MS for each player.
