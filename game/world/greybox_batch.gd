@@ -92,6 +92,11 @@ func chunk_material(chunk: String, material: String) -> Material:
 	return _material_overrides[key]
 
 
+## Replaces one chunk's material (e.g. the Docks' photoscanned walls, realism pass). Looks only: collision is unchanged.
+func set_chunk_material(chunk: String, material: String, m: Material) -> void:
+	_material_overrides[chunk + "/" + material] = m
+
+
 ## Creates the merged meshes. Call once after adding every box.
 func finish() -> void:
 	for chunk in _chunks:

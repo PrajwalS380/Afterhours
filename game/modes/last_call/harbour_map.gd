@@ -484,6 +484,9 @@ func _docks(c: Vector3) -> void:
 	extraction_points["boat"] = pier + Vector3(0, 0, 10)
 	# The pier opening in the sea wall.
 	_lamp(pier + Vector3(3, 0, -10), Color("3de0ff"), "docks")
+	if palette.realistic:   # realism pass: photoscanned materials and props, screens on Medium/High only
+		DocksDressing.materials(_batch)
+		DocksDressing.dress(self, c, pier, WATER_Z)
 
 
 # ---------------------------------------------------------------- vaults & payphones (LC-005, LC-009)
