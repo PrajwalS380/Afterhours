@@ -214,7 +214,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | PHN-005 | Avatar video call | P1 | 5 | ⬜ | Stage 5 |
 | PHN-006 | Real video call | P1 | 6 | ⬜ | Stage 6 |
 | PHN-007 | Share numbers | P0 | 3 | ✅ | #65, #79 |
-| PHN-008 | Call controls & DND | P0 | 3 | 🟡 | Built: do-not-disturb and quiet hours (#98). Missing: call controls (calls not built). |
+| PHN-008 | Call controls & DND | P0 | 3 | ✅ | Calls off for everyone (do-not-disturb), per contact ("Calls off" on each connection) and quiet hours on the phone's own clock, crossing midnight; saved on the server; `socCallAllowed` checked before every call invite (`test_dnd.gd`, `test_people_screens.gd`). |
 | PHN-009 | Push notifications for messages | P1 | 3 | ⬜ | The push sender (B-37) is not built yet; it needs Firebase setup by the owner once built. |
 | PHN-010 | Phone app name | P2 | 3 | ⬜ | Stage 3 |
 

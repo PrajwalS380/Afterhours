@@ -1323,6 +1323,10 @@ msgstr ""
 msgid "Calls"
 msgstr ""
 
+#: game/ui/social/connections_screen.gd
+msgid "Calls from them are off. They won't be told."
+msgstr ""
+
 #: game/modes/heist/heist_scout_scene.gd
 msgid "Camera cycle logged."
 msgstr ""

@@ -995,6 +995,9 @@ msgstr "%s को वापस बुला रहे हैं… %.1f s"
 msgid "Calls"
 msgstr ""
 
+msgid "Calls from them are off. They won't be told."
+msgstr ""
+
 msgid "Camera cycle logged."
 msgstr ""
 
