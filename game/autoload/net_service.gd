@@ -240,7 +240,10 @@ func disconnect_from_server() -> void:
 	_connect_timer.stop()
 	latency_ms = -1
 	if multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
-		if not is_server and multiplayer.multiplayer_peer is ENetMultiplayerPeer and (multiplayer.multiplayer_peer as ENetMultiplayerPeer).host != null:
+		# Only an open connection has a host; asking a closed one prints an engine error (UX-008 data meter).
+		if not is_server and multiplayer.multiplayer_peer is ENetMultiplayerPeer \
+				and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED \
+				and (multiplayer.multiplayer_peer as ENetMultiplayerPeer).host != null:
 			DataMeter.poll((multiplayer.multiplayer_peer as ENetMultiplayerPeer).host)   # count the last bytes
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
