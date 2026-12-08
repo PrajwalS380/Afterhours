@@ -30,6 +30,8 @@ const SOC_LIMITS: { [name: string]: number } = {
   requests_per_day: 20,      // connection requests sent in any 24 hours
   pending_out: 30,           // requests waiting for an answer at the same time
   pending_in: 100,           // requests one player can have waiting (protects people from floods)
+  first_messages_per_day: 20, // SAF-007 (D-1132): connections you can write to in 24 h who have never answered you
+  calls_per_hour: 20,        // SAF-007 (D-1132): calls you can start in an hour
 };
 
 // The single place where limits scale with Trust Level (TRU-002, B-12, D-121): Level 0 = half, 1 = normal, 2 = ×1.5 …

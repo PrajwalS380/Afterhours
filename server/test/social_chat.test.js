@@ -229,6 +229,26 @@ test("deleting an account deletes its chats", () => {
   assert.ok(reports().length > 0, "evidence reports are kept (D-109)");
 });
 
+test("SAF-007: a daily cap on new conversations nobody answered, scaled by Trust Level (D-1132)", () => {
+  const P = u(20);
+  call("username_set", P, { name: "opener" });
+  const cap = sandbox.socLimit(nk, P, "first_messages_per_day");
+  assert.ok(cap >= 1 && cap <= 20, "a new player gets the base or less: " + cap);
+  const people = Array.from({ length: cap + 1 }, (_, i) => u(30 + i));
+  people.forEach((id, i) => { call("username_set", id, { name: "listener" + i }); connect(id, P); });
+  const MIN = 60 * 1000;   // a minute apart, so B-38's burst check stays out of the way
+  for (let i = 0; i < cap; i++) { later(MIN); send(P, people[i], "hi number " + i + " " + "abcdefghijklmnopqrstuvwxyz"[i]); }
+  later(MIN); send(P, people[0], "still me");
+  later(MIN);
+  assert.throws(() => send(P, people[cap], "hello?"), /new conversations today/, "one too many openers");
+  send(people[cap], P, "hey there");
+  later(MIN); send(P, people[cap], "oh hi!");
+  later(24 * 60 * 60 * 1000 + 1);
+  send(P, u(30 + cap), "a new day");
+  assert.strictEqual(sandbox.socLimit(nk, P, "calls_per_hour") <= 20, true);
+  assert.ok(vm.runInContext("TRUST_SCALED_LIMITS", sandbox).indexOf("calls_per_hour") >= 0, "call caps scale with Trust Level");
+});
+
 test("teamChatAllowed: the rule for free text between strangers in a match", () => {
   const ok = sandbox.teamChatAllowed("  push left, add me on insta: rahul_99 ");
   assert.strictEqual(ok.allowed, true);

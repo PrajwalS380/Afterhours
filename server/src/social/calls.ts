@@ -106,7 +106,7 @@ function rpcCallStart(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   if (!accountReady(nk, to) || hasBan(nk, to, "calls") || !socCallAllowed(nk, me, to) || socCurrentCall(nk, to, now) !== "") {
     throw socError("They can't take a call right now.", 9);   // the same answer whatever the reason
   }
-  socRateLimit(nk, me, "call_start", 20, 60 * 60 * 1000, "Too many calls. Wait a little.");
+  socRateLimit(nk, me, "call_start", socLimit(nk, me, "calls_per_hour"), 60 * 60 * 1000, "Too many calls. Wait a little.");   // SAF-007: scales with Trust Level
   const id = nk.uuidv4();
   nk.storageWrite([{ collection: CALLS, key: id, userId: SYSTEM_USER, version: "*", permissionRead: 0, permissionWrite: 0,
     value: { id: id, from: me, to: to, state: "ringing", created_at: now, offer: offer, answer: "", ice_from: [], ice_to: [] } }]);
