@@ -18,6 +18,8 @@ var _results := {}
 var _done := false
 var _t0 := 0
 var _late := 0.0
+var _t_join := 0                        ## when the join arrived (a slow runner may spend a while loading first)
+var _t_results := 0
 
 
 func _ready() -> void:
@@ -49,6 +51,7 @@ func _ready() -> void:
 				_hidden += 1)
 	_client.results.connect(func(r: Dictionary) -> void:
 		_results = r
+		_t_results = Time.get_ticks_msec()
 		get_tree().create_timer(2.0).timeout.connect(_finish))   # the server closes soon after the end
 	NetService.connect_to_server(str(args.get("host", "127.0.0.1")), int(args.get("port", 7799)), str(args.get("token", "")),
 		NetService.cert_from_args(args))
@@ -56,6 +59,7 @@ func _ready() -> void:
 
 
 func _on_joined() -> void:
+	_t_join = Time.get_ticks_msec()
 	_brain = BotBrain.new()
 	_brain.difficulty = 0.6
 	_brain.use_navigation = true
@@ -76,12 +80,17 @@ func _finish() -> void:
 		return
 	_done = true
 	var played := (Time.get_ticks_msec() - _t0) / 1000.0
-	var expected := (played - 12.0 - _late) * 30.0 * 0.6
+	# Snapshots can only arrive between my join and the results (or now): 60 % of 30 a second, less a few seconds' slack.
+	var t_end := _t_results if _t_results > 0 else Time.get_ticks_msec()
+	var in_match := (t_end - _t_join) / 1000.0 if _t_join > 0 else 0.0
+	var expected := maxf(in_match - 4.0, 5.0) * 30.0 * 0.6
 	var leaks: Array = []
 	if _client.joined_ok:
 		for b in _client.siege.actions:   # nobody else's action bar ever reaches this phone
 			if b != _client.me:
 				leaks.append("actions")
+	print("SIEGE NET CLIENT %s: joined after %.1f s, %.1f s in the match, played %.1f s" % [_name,
+		(_t_join - _t0) / 1000.0 if _t_join > 0 else -1.0, in_match, played])
 	print("SIEGE NET CLIENT %s: seat %d, %d snapshots, %d corrections (avg %.2f m), %d siege events, %d own, %d hidden, leaks %s, results %s" % [
 		_name, _client.seat, _client.snapshots_received, _client.corrections, _client.average_correction(), _events, _me_events,
 		_hidden, leaks, "%s in the %s" % [_results.get("winner", ""), _results.get("phase", "")] if not _results.is_empty() else "none yet"])
