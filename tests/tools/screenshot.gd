@@ -18,6 +18,10 @@ func _ready() -> void:
 		await _last_call(out, view)
 		get_tree().quit()
 		return
+	if str(args.get("scene", "")) == "docks":
+		await _docks(out)
+		get_tree().quit()
+		return
 	if str(args.get("scene", "")) == "social":
 		await _social(out)
 		get_tree().quit()
@@ -154,6 +158,30 @@ func _last_call(out: String, view: String) -> void:
 	lc.add_child(sun)
 	await _frames(3)
 	_save(out.path_join("lastcall_map.png"))
+
+
+## The match map's Docks at night from three fixed spots (realism pass: before/after shots from the same place).
+func _docks(out: String) -> void:
+	var lc: Node = load("res://game/modes/last_call/last_call.tscn").instantiate()
+	lc.match_seed = 11
+	add_child(lc)
+	await _frames(10)
+	lc._layer.visible = false
+	var c := HarbourMap.sector_center("docks")
+	var pier := Vector3(c.x + 30, 0, HarbourMap.WATER_Z + 15)
+	var cam := Camera3D.new()
+	cam.far = 600.0
+	cam.fov = 70.0
+	lc.add_child(cam)
+	cam.current = true
+	for shot in [["docks_street", c + Vector3(8, 1.7, 6), c + Vector3(-45, 4, -40)],
+			["docks_yard", c + Vector3(-20, 1.7, 52), c + Vector3(0, 0.8, 28)],
+			["docks_pier", pier + Vector3(0, 1.7, -22), pier + Vector3(0, 1.0, 20)],
+			["docks_warehouse", c + Vector3(-33, 1.7, -14), c + Vector3(-47, 2.0, -31)]]:
+		cam.global_position = shot[1]
+		cam.look_at(shot[2])
+		await _frames(8)
+		_save(out.path_join(str(shot[0]) + ".png"))
 
 
 ## Social screens (Stage 2) with a fake server: profile + privacy, then the first-time username picker.

@@ -116,11 +116,20 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | C-9 | Match-coin daily cap from remote config + coins left today (D-1131; taken from Agent B's Round 13) | ECO-002 | PR #285 |
 | C-10 | First-message cap + trust-scaled call caps (D-1132; taken from Agent B's Round 13) | SAF-007 | PR #286 |
 | C-11 | Ping as a soft pairing factor (D-1133) | MM-001 | PR #287 |
+| C-12 | Per-contact "Calls off" switch | PHN-008 | PR #289 |
+| C-13 | Job + match online smoke tests count snapshots from the join (CI flake) | — | PR #290 |
+| C-14 | Story totals counted by `docs/user-stories/totals.py`, not typed (stopped every open PR conflicting) | — | PR #291 |
 
 **What's left in the 219 core stories after Round C1** is waiting on something outside the code: the owner (Google
 client IDs ACC-002, a verification provider SAF-008 → PRO-004, Firebase push HUB-005, photo storage TRU-007, hosting
 cost OPS-012, the grievance officer SAF-012, the G1 look decision GFX-007, the live VM OPS-006, the voice/TURN cost
-PHN-004 → PHN-008 and DATE-002 voice), a real mid-range phone (HUB-001 load time, GFX-003), Stage B map streaming
+PHN-004 → DATE-002 voice), a real mid-range phone (HUB-001 load time, GFX-003), Stage B map streaming
 (GFX-005 AC4), or realism (AVA-004/005/007/011/012, LC-002, PHN-001 look, DATE-006 AC3). **Next after the merges:
-realism, starting with the parked Docks pass (#272).**
+realism, starting with the parked Docks pass (#272, now ready).**
 
+
+### Open CI reliability items (found 2026-12-08, not yet fixed)
+| # | What | What we know | Next step |
+|---|---|---|---|
+| CI-1 | `job_sim` seed 7 sometimes ends differently in CI (rival takes 0 bags, CI needs ≥1) | Locally it is the same every run, and most CI runs match. The run drifts right after the vault door opens and the map rebakes its nav mesh: `navigation/world/region_use_async_iterations` (Godot 4.5 default **on**) lets the new mesh arrive a load-dependent number of frames later. Switching it **off** removes the drift but broke other bot sims badly (all three contracts failed, Case Files and Clue Hunt secured 0), so bots currently depend on the async timing somewhere. | Find what breaks with sync region updates (likely a region rebake every frame or a stale path cache), fix that, then turn async off. |
+| CI-2 | `siege_net_smoke` defender phone sometimes gets ~60 snapshots instead of ~900 | Its per-frame counters were ~6% of normal: the phone process was starved for CPU (server + three phones on a 2-core runner), not a network fault. | Count expected snapshots from frames the phone actually ran (or give each phone process lower `--fixed-fps`) so a starved phone doesn't fail the check, while a real network fault still does. |
