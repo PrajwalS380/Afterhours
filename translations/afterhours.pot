@@ -4599,6 +4599,10 @@ msgstr ""
 msgid "Practice defending it"
 msgstr ""
 
+#: game/ui/results_screen.gd
+msgid "Practice match: no XP, coins or rank are given, and nothing is saved."
+msgstr ""
+
 #: game/ui/social/fight_club_screen.gd
 msgid "Practice night (bots)"
 msgstr ""
@@ -4625,6 +4629,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "Practice scene: nothing goes to a case file."
+msgstr ""
+
+#: game/ui/results_screen.gd
+msgid "Practice score"
 msgstr ""
 
 #: game/ui/social/heist_targets_screen.gd

@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 141 · 🟡 38 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 142 · 🟡 37 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -174,7 +174,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | SP-003 | LAST CALL vs Bots | P1 | 2 | ✅ | Full LAST CALL vs bots with an AI partner; daily XP and weekly coin caps on the server (SP-005) (#10, #12, #268). |
 | SP-004 | Solo Contracts | P1 | 4 | ➡️ | DR-051 contracts + SYS-M7 Case Files |
 | SP-005 | Offline reward caps | P0 | 2 | ✅ | Server daily XP and weekly coin caps for bot/offline play, shown on the Challenges screen (#268). |
-| SP-006 | Offline play | P2 | 4 | 🟡 | Built: Training, Bot Practice and LAST CALL vs bots run without network; lobby shows "Offline" (#8, #10, #12). Missing: a clear rule and test that no rewards are granted offline. · New code merged 2026-12-08 (#268); acceptance check pending |
+| SP-006 | Offline play | P2 | 4 | ✅ | Training, Bot Practice and LAST CALL vs bots run without network; lobby shows "Offline" (#8, #10, #12); losing the network mid-match is handled (DataMeter guard, reconnect). Rule D-1129: offline play earns nothing; the results screen shows a practice score and says so; tested (`test_offline_rewards.gd`). |
 
 ## CON
 
