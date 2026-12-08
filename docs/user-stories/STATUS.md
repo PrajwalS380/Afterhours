@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 123 · 🟡 56 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 124 · 🟡 55 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -294,7 +294,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | UX-001 | Positional combat audio | P0 | 1 | ✅ | #14 |
-| UX-002 | City ambience | P1 | 2 | 🟡 | Built: generated rain/city audio and per-district layers (#268). Missing: AC3 a separate ambience volume setting (Lead, in progress). |
+| UX-002 | City ambience | P1 | 2 | ✅ | Generated rain/traffic/music/hum mixed per district, quieter indoors, combat stays on top, its own Ambience bus and volume slider (Settings → Sound), cheap looping streams (T-25, #268). |
 | UX-003 | Visual sound indicators | P1 | 2 | ✅ | #112 |
 | UX-004 | Colorblind modes | P2 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
 | UX-005 | Readable UI on small screens | P1 | 2 | ✅ | UI size setting (Normal/Large/Extra large), touch targets ≥ 48 dp, notch-safe layout, screens tested at phone sizes (#21, #90, #268). |
