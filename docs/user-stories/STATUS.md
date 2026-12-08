@@ -5,7 +5,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 ✅ built · 🟡 partly built · ⬜ not started · ➡️ replaced by a Drift (DR) or system (SYS) story. `#n` = merged PR.
 
-**Totals:** ✅ 123 · 🟡 56 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
+**Totals:** ✅ 141 · 🟡 38 · ⬜ 24 · ➡️ 16 (of 219). Updated 2026-12-08 after #268: rows marked "acceptance check pending" have new code that hasn't been checked against every AC yet.
 
 ## OPS
 
@@ -22,7 +22,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | OPS-009 | BackendService abstraction | P1 | 1 | ✅ | `game/autoload/backend_service.gd` |
 | OPS-010 | Error tracking | P1 | 1 | ✅ | #17 (off until a DSN is set) |
 | OPS-011 | Automated tests | P0 | 1 | ✅ | CI: unit tests, sims, online smoke, stack smoke |
-| OPS-012 | Content packs on R2 | P1 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
+| OPS-012 | Content packs on R2 | P1 | 4 | 🟡 | Built: content packs with manifest, checksums, resumable downloads, Wi-Fi-only for big packs (#268). Missing: AC5 hosting cost approval by the owner (D-02). |
 | OPS-013 | Backups | P0 | 2 | ✅ | #91 |
 | OPS-014 | Monitoring & alerts | P1 | 2 | ✅ | #99 |
 | OPS-015 | Environment separation | P1 | 4 | ⬜ | Stage 4 |
@@ -63,7 +63,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | SAF-013 | Underage report fast path | P0 | 3 | ✅ | #89 |
 | SAF-014 | Community guidelines | P0 | 2 | ✅ | Rules at onboarding and before Open to dating, translated, versioned, Settings link (#46, #268). |
 | SAF-015 | Safety center | P1 | 3 | ✅ | Safety center: how-tos, meeting checklist, scams, India helplines; works offline; from Profile (#268). |
-| SAF-016 | Cheat detection | P1 | 4 | 🟡 | Built: server authority (T-26), vouch/Chemistry abuse checks (#115). Missing: cheat flags. · New code merged 2026-12-08 (#268); acceptance check pending |
+| SAF-016 | Cheat detection | P1 | 4 | ✅ | Server authority; game-server flags for movement, fire rate and aim snaps; mod review with match data; confirm-cheat → matchmaking ban + device ban (#115, #239, #268). |
 
 ## AVA
 
@@ -81,7 +81,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | AVA-010 | Avatar recipe sync | P0 | 2 | ✅ | #47 (looks in matches) |
 | AVA-011 | Avatar performance budget | P0 | 2 | 🟡 | Built: stand-in people at 2 draw calls (#28). Missing: the same budget for realistic avatars (SYS-W15). |
 | AVA-012 | Facial expressions | P1 | 3 | 🟡 | Stage 3; with SYS-W15 · New code merged 2026-12-08 (#268); acceptance check pending |
-| AVA-013 | Masked look | P1 | 3 | 🟡 | Stage 3 · New code merged 2026-12-08 (#268); acceptance check pending |
+| AVA-013 | Masked look | P1 | 3 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 
 ## PRO
 
@@ -102,8 +102,8 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 |---|---|---|---|---|---|
 | HUB-001 | Main lobby | P0 | 2 | 🟡 | Built: lobby with avatar, Play, mode select, phone, store, profile, battery saver, all screen sizes. Missing: AC2 load time measured on a mid-range phone (D-20). |
 | HUB-002 | Mode select | P0 | 2 | 🟡 | Built: all modes, counts and typical waits from mm_stats, last choice remembered. Missing: AC4 modes from remote config (the list is in code). |
-| HUB-003 | Social hub district | P1 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
-| HUB-004 | Personal space | P0 | 4 | 🟡 | Stage 4. Applies to the hub, the hideout when friends visit (DR-010) and date spots. · New code merged 2026-12-08 (#268); acceptance check pending |
+| HUB-003 | Social hub district | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
+| HUB-004 | Personal space | P0 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | HUB-005 | Notifications center | P1 | 2 | 🟡 | Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Missing: push notifications (needs B-37). |
 | HUB-006 | News & events board | P2 | 4 | 🟡 | Built: events banner (#100). Missing: the full news board. · New code merged 2026-12-08 (#268); acceptance check pending |
 | HUB-007 | Settings | P0 | 1 | ✅ | settings panel, #27 |
@@ -118,11 +118,11 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | MM-004 | Party up | P0 | 2 | ✅ | Invites from connections, recent teammates, Afterparty and crew; ready check; leader queues; blocked can't be invited (#59, #77, #268). |
 | MM-005 | Play again | P0 | 2 | ✅ | #59, #77 |
 | MM-006 | Ping-based region | P1 | 4 | ⬜ | One server region until Stage 4. |
-| MM-007 | Private rooms | P1 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
-| MM-008 | Social duo suggestions | P1 | 4 | 🟡 | Built: partners seated together (#73). Missing: the Chemistry-based soft preference. · New code merged 2026-12-08 (#268); acceptance check pending |
+| MM-007 | Private rooms | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
+| MM-008 | Social duo suggestions | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | MM-009 | Queue dodging & AFK penalties | P1 | 4 | ✅ | #83, #87, #92 |
 | MM-010 | Reconnect | P0 | 1 | ✅ | #15 |
-| MM-011 | Ranked queue | P1 | 5 | 🟡 | Built: visible season ranks (#120). Missing: the ranked queue. · New code merged 2026-12-08 (#268); acceptance check pending |
+| MM-011 | Ranked queue | P1 | 5 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 
 ## CBT
 
@@ -182,7 +182,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 |---|---|---|---|---|---|
 | CON-001 | Afterparty lounge | P0 | 2 | ✅ | #93 |
 | CON-002 | Afterparty interactions | P1 | 2 | ✅ | Toast, wave, high-five; paired ones need acceptance; rate-limited; blocked can't interact (#93, #268). |
-| CON-003 | Rematch vote | P2 | 4 | 🟡 | Built: rematch option in the Afterparty (#93). Missing: requeueing the same lobby. · New code merged 2026-12-08 (#268); acceptance check pending |
+| CON-003 | Rematch vote | P2 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | CON-004 | Send connection | P0 | 2 | ✅ | #45, #51 |
 | CON-005 | Receive & respond | P0 | 2 | ✅ | #36, #45 |
 | CON-006 | Friends list | P0 | 2 | ✅ | #45 |
@@ -197,7 +197,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | TRU-001 | Vouches | P0 | 2 | ✅ | #38, #51 |
 | TRU-002 | Trust Level | P0 | 3 | ✅ | #64 |
 | TRU-003 | Chemistry score | P0 | 2 | ✅ | #38 |
-| TRU-004 | Chemistry milestones | P1 | 4 | 🟡 | Built: milestones tracked on the server. Missing: duo badges. · New code merged 2026-12-08 (#268); acceptance check pending |
+| TRU-004 | Chemistry milestones | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | TRU-005 | Reveal levels engine | P0 | 3 | ✅ | #65, #79 |
 | TRU-006 | First name reveal | P0 | 3 | ✅ | #65 |
 | TRU-007 | Photo reveal | P1 | 3 | 🟡 | Built: reveal screen. Missing: photo storage and moderation (owner decision, may cost). |
@@ -226,13 +226,13 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | DATE-002 | Rooftop date spot | P0 | 3 | 🟡 | Stage 3 · New code merged 2026-12-08 (#268); acceptance check pending |
 | DATE-003 | End date instantly | P0 | 3 | ✅ | #66, #86 |
 | DATE-004 | Conversation games | P0 | 3 | ✅ | #66 |
-| DATE-005 | Duo date challenges | P1 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
-| DATE-006 | More date spots | P1 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
+| DATE-005 | Duo date challenges | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
+| DATE-006 | More date spots | P1 | 4 | 🟡 | Built: Night Market stroll, beach bonfire and Ferris wheel spots with end/block/report (#268). Missing: AC3 realism bar (later, owner: realism last) and AC4 a check on a real mid-range phone. |
 | DATE-007 | Hold hands & paired emotes | P2 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
-| DATE-008 | Photo mode | P1 | 4 | 🟡 | Stage 4 · New code merged 2026-12-08 (#268); acceptance check pending |
+| DATE-008 | Photo mode | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | DATE-009 | Memory Book | P1 | 4 | ✅ | #95 |
 | DATE-010 | Relationship status | P2 | 5 | ➡️ | DR-077 partner status |
-| DATE-011 | Meet-in-real-life checklist | P1 | 5 | 🟡 | Stage 5 · New code merged 2026-12-08 (#268); acceptance check pending |
+| DATE-011 | Meet-in-real-life checklist | P1 | 5 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | DATE-012 | Date check-in | P2 | 6 | ⬜ | Stage 6 |
 | DATE-013 | Our Place | P2 | 6 | ➡️ | DR-076 shared safehouse |
 
@@ -243,8 +243,8 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | PRG-001 | XP & levels | P0 | 2 | ✅ | #56, #61 |
 | PRG-002 | Rank titles | P0 | 4 | ✅ | #120 |
 | PRG-003 | Daily & weekly challenges | P1 | 4 | ✅ | #96 |
-| PRG-004 | Achievements | P1 | 4 | 🟡 | Built: badges (#120). Missing: the full achievement list. · New code merged 2026-12-08 (#268); acceptance check pending |
-| PRG-005 | Night Pass (season track) | P1 | 4 | 🟡 | Night Pass not built · New code merged 2026-12-08 (#268); acceptance check pending |
+| PRG-004 | Achievements | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
+| PRG-005 | Night Pass (season track) | P1 | 4 | ✅ | Free and premium tracks, cosmetics only, every reward visible; premium shown but not on sale until gate G4 (#268). |
 | PRG-006 | Hidden MMR | P0 | 2 | ✅ | #56 |
 | PRG-007 | Ranked tiers | P1 | 5 | ✅ | #120: tiers, rank points from matches only, soft reset (half RP), top-100 leaderboard with hide option. The ranked queue itself is MM-011. |
 | PRG-008 | Match history | P1 | 2 | ✅ | #56, #61 |
@@ -269,7 +269,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| CRW-001 | Create & join crews | P1 | 4 | 🟡 | Built: create/join, open/request/invite-only, 30 members, filtered names (#68, #78); blocked members' chat hidden. Missing: refusing a join when the player and a member have blocked each other (AC4). |
+| CRW-001 | Create & join crews | P1 | 4 | ✅ | 30 members, open/request/invite-only, filtered names and emblems, join refused if anyone blocked anyone (#68, #78, #268). |
 | CRW-002 | Crew roles | P1 | 4 | ✅ | #68, #78 |
 | CRW-003 | Crew chat | P1 | 4 | ✅ | #68, #78 |
 | CRW-004 | Crew challenges & XP | P2 | 5 | ⬜ | Stage 5 |
@@ -284,8 +284,8 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | GFX-002 | Rain-night lighting | P0 | 1 | ✅ | #14, improved by #193 |
 | GFX-003 | Frame budgets | P0 | 1 | 🟡 | Built: performance overlay (#14) and sim timing in CI. Missing: checks on real mid-range phones (D-20). |
 | GFX-004 | Battery & heat | P1 | 2 | ✅ | Frame cap, slower menus, battery saver, Android thermal status → one quality step down with a one-time note (#101, #268). |
-| GFX-005 | LOD & culling | P0 | 1 | 🟡 | Built: tiered fade distances and batching on map pieces (#14). Missing: auto-generated LODs, occluders and per-tier draw-call budgets for real meshes; streaming is SYS-W3. · New code merged 2026-12-08 (#268); acceptance check pending |
-| GFX-006 | Texture compression & size | P1 | 2 | 🟡 | Built: VRAM compression + mipmaps for CC0 textures (#193). Missing: per-tier texture sizes and a CI check of import settings and APK size. · New code merged 2026-12-08 (#268); acceptance check pending |
+| GFX-005 | LOD & culling | P0 | 1 | 🟡 | Built: fade distances, batching, occluders, LOD import check, per-tier draw-call budgets checked in CI (#14, #268). Missing: AC4 loading big maps in parts (SYS-W3, Stage B). |
+| GFX-006 | Texture compression & size | P1 | 2 | ✅ | VRAM compression + mipmaps, per-tier texture detail, CI import-settings check, APK size check (#193, #268). |
 | GFX-007 | Realism review (gate G1) | P0 | 1 | 🟡 | Built: look test and art corner (#21, #22). Missing: the owner's G1 decision (D-43). |
 | GFX-008 | Weather system | P2 | 4 | ➡️ | SYS-C4 weather engine |
 
@@ -307,7 +307,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | LIVE-001 | Core analytics events | P0 | 2 | ✅ | #62, #76 |
-| LIVE-002 | Retention dashboard | P1 | 4 | 🟡 | Built: retention counters on the server. Missing: the dashboard. · New code merged 2026-12-08 (#268); acceptance check pending |
+| LIVE-002 | Retention dashboard | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | LIVE-003 | Safety metrics | P0 | 3 | ✅ | #63 |
 | LIVE-004 | Remote config | P1 | 4 | ✅ | #62, #76 |
 | LIVE-005 | Limited-time events | P2 | 5 | ✅ | #100 |
@@ -318,7 +318,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| FUT-001 | Night Shift | P1 | 4 | 🟡 | Stage 4; a social speed-meeting mode (not replaced) · New code merged 2026-12-08 (#268); acceptance check pending |
+| FUT-001 | Night Shift | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | FUT-002 | The Heist (4v4) | P1 | 4 | ➡️ | DR-016 + DR-055 heists |
 | FUT-003 | The Insider | P2 | 5 | ➡️ | DR-064 … DR-066 Insider |
 | FUT-004 | Two Keys (co-op) | P2 | 5 | ➡️ | DR-076/077 duo missions, two-key vault |
