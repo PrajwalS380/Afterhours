@@ -7,6 +7,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("healthcheck", rpcHealthcheck);
   initializer.registerRpc("dev_game_server", rpcDevGameServer);
   initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
+  initializer.registerRpc("server_drain", rpcServerDrain);   // OPS-007 AC3: deploys wait for matches to end
   initializer.registerRpc("find_match", rpcFindMatch);
   initializer.registerRpc("ns_find", rpcNsFind);              // FUT-001 Night Shift (night_shift.ts)
   initializer.registerRpc("ns_get", rpcNsGet);

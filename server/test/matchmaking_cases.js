@@ -191,6 +191,28 @@ module.exports = function (sandbox, registered, logger) {
     assert.strictEqual(stats().modes.last_call.searching, 0);
     assert.throws(() => registered.rpc.mm_stats({ env: ENV, node: "t" }, logger, nk, ""), /Sign in/);
   });
+  test("OPS-007 AC3: while a deploy drains, no new match is handed out; running ones are counted; it ends by itself", () => {
+    const drain = (on) => JSON.parse(registered.rpc.server_drain(server(), logger, nk, JSON.stringify({ on: on })));
+    assert.throws(() => registered.rpc.server_drain(player(U.b1), logger, nk, JSON.stringify({ on: true })), /Servers only/);
+    Object.keys(store).filter((k) => k.startsWith("game_servers/")).forEach((k) => { delete store[k].token; store[k].state = "idle"; });
+    store["matchmaking/" + SYSTEM + "/queue"] = { groups: [], assigned: {} };
+    registered.rpc.unblock_player(player(U.b1), logger, nk, JSON.stringify({ target: U.b2 }));
+    hb("gs-busy", "in_match", 4);
+    const on = drain(true);
+    assert.strictEqual(on.on, true);
+    assert.ok(on.busy >= 1, "the running match is counted, so the deploy waits for it");
+    find(U.b1);
+    assert.ok(!find(U.b2).host, "no new match while draining");
+    assert.strictEqual(drain(false).on, false);
+    find(U.b1);
+    assert.ok(find(U.b2).host || find(U.b1).host, "matches resume once the deploy is done");
+    registered.rpc.mm_cancel(player(U.b1), logger, nk, "");
+    registered.rpc.mm_cancel(player(U.b2), logger, nk, "");
+    drain(true);
+    store["allocator/" + SYSTEM + "/drain"] = { until: Date.now() - 1 };   // a deploy that crashed mid-drain
+    assert.ok(!sandbox.mmDraining(nk, Date.now()), "drain ends by itself");
+    drain(false);
+  });
   test("HUB-002: the typical wait is the median of recent waits", () => {
     assert.strictEqual(sandbox.mmTypicalWait([], 20), 20);
     assert.strictEqual(sandbox.mmTypicalWait([5, 40, 9], 20), 9);
