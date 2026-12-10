@@ -50,6 +50,12 @@ var facial_hair := "none"
 var hood := false                ## masked looks keep the hair shell flat under the mask
 var style := "jacket"            ## AVA-007 top: AvatarRecipe.TOP_STYLES (jacket, tee, hoodie, kurta)
 var face := {}                   ## AVA-003: slider → −1 … 1 (asymmetry 0 … 1); {} = the default face
+var lod := 0                     ## AVA-011: 1 = the far version (about half the triangles, small details left out)
+
+
+## AVA-011: a segment count for this level of detail (the far version uses about half).
+func _q(n: int) -> int:
+	return n if lod == 0 else maxi(6, (n + 1) / 2)
 
 
 func _f(name: String) -> float:
@@ -351,8 +357,8 @@ static func head_theta(s: float) -> float:
 func _head() -> void:
 	var at: Vector3 = head_at()
 	var w := _blend("head", "head", 0.0)
-	var rows := 24
-	var cols := 32
+	var rows := _q(24)
+	var cols := _q(32)
 	var rings := []
 	var stubble := facial_hair in ["stubble", "beard", "full_beard", "goatee", "chin_strap"]
 	for i in range(1, rows):
@@ -454,8 +460,8 @@ func _hair() -> void:
 		return
 	var at: Vector3 = head_at()
 	var w := _blend("head", "head", 0.0)
-	var rows := 9
-	var cols := 22
+	var rows := _q(9)
+	var cols := _q(22)
 	var rings := []
 	var top_lift := 0.0
 	for i in range(1, rows + 1):
@@ -516,9 +522,10 @@ func _tail(at: Vector3) -> void:
 ## `wave` gives the locks a gentle S-wave.
 func _hair_curtain(at: Vector3, w: Array, length := 0.3, wave := 0.0, flare := 0.35) -> void:
 	var rows := []
-	var cols := 19
-	for i in 8:
-		var t := float(i) / 7.0
+	var cols := _q(19)
+	var n_rows := _q(8)
+	for i in n_rows:
+		var t := float(i) / (n_rows - 1)
 		var pts := PackedVector3Array()
 		var cols_c := PackedColorArray()
 		for j in cols:
@@ -605,6 +612,7 @@ func _blend(a: String, b: String, t: float) -> Array:
 ## width (rx) is across it. `axis_hint` is the loft direction when the rings aren't stacked vertically.
 func _loft(rings: Array, front: Vector3, sides: int, cap_start: bool, cap_end: bool,
 		_axis_hint := Vector3.ZERO) -> void:
+	sides = _q(sides)
 	var rows := []
 	for i in rings.size():
 		var r: Dictionary = rings[i]

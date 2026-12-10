@@ -73,6 +73,7 @@ var _bone := {}                           ## bone name → index
 var _cur := {}                            ## current value of every animated channel
 var _gun_shown := false
 var _accent_mat: StandardMaterial3D
+var _far: MeshInstance3D                  ## AVA-011: the lighter version drawn beyond LOD_M (sculpted people)
 var _face: MeshInstance3D                 ## AVA-012: eyes, lids, brows and mouth with blend shapes
 var _face_w := {}                         ## blend shape → current weight
 var _blink_in := 3.0
@@ -130,12 +131,7 @@ func _ready() -> void:
 
 	var key := var_to_str([sculpted, figure, build, skin, jacket, trousers, hair, hair_style, facial_hair, mask_style,
 		headwear, gun_color, face, top_style, skin_detail])
-	var mesh: ArrayMesh = _mesh_cache.get(key)
-	if mesh == null:
-		mesh = _build_mesh(parts, global_rest)
-		if _mesh_cache.size() > 64:
-			_mesh_cache.clear()
-		_mesh_cache[key] = mesh
+	var mesh := _cached_mesh(key, parts, global_rest, 0)
 	_accent_mat = StandardMaterial3D.new()
 	_accent_mat.albedo_color = accent
 	_accent_mat.roughness = 0.5
@@ -150,6 +146,21 @@ func _ready() -> void:
 	_mesh.skeleton = NodePath("..")
 	_mesh.skin = _skel.create_skin_from_rest_transforms()
 	_mesh.extra_cull_margin = 1.0   # poses (prone, aiming) reach outside the rest-pose bounds
+	if sculpted:
+		# AVA-011: past LOD_M the same person is drawn from a lighter mesh (same skeleton, skin and materials).
+		_far = MeshInstance3D.new()
+		_far.name = "Far"
+		_far.mesh = _cached_mesh(key, parts, global_rest, 1)
+		_far.set_surface_override_material(0, _body_material())
+		_far.set_surface_override_material(1, _accent_mat)
+		_skel.add_child(_far)
+		_far.skeleton = NodePath("..")
+		_far.skin = _mesh.skin
+		_far.extra_cull_margin = 1.0
+		_far.visibility_range_begin = lod_distance()
+		_far.visibility_range_begin_margin = 1.0
+		_mesh.visibility_range_end = lod_distance()
+		_mesh.visibility_range_end_margin = 1.0
 	_show_gun(false)
 	_low_tier = Graphics.tier == Graphics.Tier.LOW
 	_face = MeshInstance3D.new()
@@ -178,10 +189,27 @@ static var _face_cache := {}
 static var _body_mats := {}
 
 
-func _build_mesh(parts: Array, global_rest: Dictionary) -> ArrayMesh:
+## AVA-011: where the far version takes over (nearer on the Low tier).
+static func lod_distance() -> float:
+	return LOD_M_LOW if Graphics.tier == Graphics.Tier.LOW else LOD_M
+
+
+func _cached_mesh(key: String, parts: Array, global_rest: Dictionary, lod: int) -> ArrayMesh:
+	var k := key + "|lod%d" % lod
+	var mesh: ArrayMesh = _mesh_cache.get(k)
+	if mesh == null:
+		mesh = _build_mesh(parts, global_rest, lod)
+		if _mesh_cache.size() > 128:
+			_mesh_cache.clear()
+		_mesh_cache[k] = mesh
+	return mesh
+
+
+func _build_mesh(parts: Array, global_rest: Dictionary, lod := 0) -> ArrayMesh:
 	var sculpt: BodySculpt = null
 	if sculpted:
 		sculpt = BodySculpt.new()
+		sculpt.lod = lod
 		sculpt.bone = _bone
 		sculpt.rest = global_rest
 		sculpt.figure = figure if BodySculpt.FIGURES.has(figure) else "one"
@@ -299,24 +327,37 @@ func set_accent(c: Color) -> void:
 ## Render layers (the owner's own body is hidden from the first-person camera).
 func set_layers(mask: int) -> void:
 	_mesh.layers = mask
+	if _far:
+		_far.layers = mask
 	if _face:
 		_face.layers = mask
 
 
 ## Hidden beyond `d` metres from the camera (a simpler stand-in takes over there).
 func set_far_range(d: float) -> void:
-	_mesh.visibility_range_end = d
-	_mesh.visibility_range_end_margin = 2.0
+	_mesh.visibility_range_end = minf(d, lod_distance()) if _far else d
+	if _far:
+		_far.visibility_range_end = d
+		_far.visibility_range_end_margin = 2.0
+	else:
+		_mesh.visibility_range_end_margin = 2.0
 	if _face:
 		_face.visibility_range_end = minf(d, FACE_RANGE_M)
 
 
 func set_shadows(on: bool) -> void:
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if _far:
+		_far.cast_shadow = _mesh.cast_shadow
 
 
 func mesh_instance() -> MeshInstance3D:
 	return _mesh
+
+
+## AVA-011: the far version (null for the old capsule stand-in).
+func far_instance() -> MeshInstance3D:
+	return _far
 
 
 ## For tests and debugging: current hips height (m) and forward tilt (rad), and whether the gun shows.
@@ -689,6 +730,8 @@ func _fight_pose(t: Dictionary) -> void:
 			t.arm_out_r = 0.7
 
 
+const LOD_M := 12.0                       ## AVA-011: beyond this the lighter far mesh is drawn
+const LOD_M_LOW := 8.0
 const FACE_RANGE_M := 18.0                ## faces aren't readable further away: the face mesh isn't drawn there
 
 

@@ -276,6 +276,13 @@ jobs:
           grep "^DRAW CALLS .* worst" drawcalls.log
           grep -q "DRAW CALL CHECK PASS" drawcalls.log
 
+      - name: Avatar performance budget, 12 people on Low and High (AVA-011 AC4; software Vulkan, ~30 s)
+        run: |
+          export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
+          timeout 300 xvfb-run -a godot --path . --resolution 320x180 res://tests/tools/avatar_perf.tscn 2>&1 | tee avatarperf.log
+          grep "^AVATAR PERF" avatarperf.log
+          grep -q "AVATAR PERF PASS" avatarperf.log
+
       - name: Export debug APK
         run: |
           mkdir -p build/android

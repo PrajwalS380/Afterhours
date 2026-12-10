@@ -2,7 +2,8 @@ extends Node
 ## Hero renders of six people (SYS-W15 AC1 / test plan): a full-body line-up, two chest-up portraits and an action
 ## shot, lit like a street at night (warm key, cool rim, a wet floor). For the owner's realism review on the phone.
 ##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --resolution 1280x720 \
-##     res://tests/tools/avatar_hero.tscn -- --out /tmp/hero [--tier low|medium|high]
+##     res://tests/tools/avatar_hero.tscn -- --out /tmp/hero [--tier low|medium|high] [--lod 1]
+## `--lod 1` shows the far version (AVA-011) up close, to check it still reads as the same person.
 
 const Cmdline := preload("res://game/core/cmdline.gd")
 ## Six looks: AvatarRecipe codes covering every skin range, both figures, each hair style, facial hair and every
@@ -28,6 +29,8 @@ func _ready() -> void:
 		add_child(h)
 		h.position = Vector3((i - 2.5) * 0.72, 0, 0)
 		_people.append(h)
+		if str(args.get("lod", "0")) == "1":
+			h.mesh_instance().mesh = h.far_instance().mesh
 	var cam := Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)
