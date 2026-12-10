@@ -45,6 +45,21 @@ static func _real() -> bool:
 	return DisplayServer.get_name() != "headless"
 
 
+## A photoscanned CC0 material on Medium/High screens (DATE-006 AC3, D-1140); `plain` on Low, servers, tests, or when
+## the file is missing. Looks only: shapes and collisions never change.
+static func _photo(id: String, uv: float, opts: Dictionary, plain: Material) -> Material:
+	if not Greybox.use_realism():
+		return plain
+	var m: Material = DocksDressing.new().surface(id, uv, opts)
+	return m if m else plain
+
+
+## Small props from the Docks kit, outside the walkable area only (never where the two of you walk or sit).
+static func _prop(root: Node3D, id: String, pos: Vector3, yaw := 0.0) -> void:
+	if Greybox.use_realism():
+		DocksDressing.new()._model(root, id, pos, yaw)
+
+
 static func _env(root: Node3D, weather: String) -> Environment:
 	var we := WorldEnvironment.new()
 	we.environment = NightKit.environment(weather, Graphics.profile()) if _real() else Environment.new()
@@ -121,7 +136,8 @@ static func _market(root: Node3D) -> void:
 	var ground: Material = NightKit.wet_road(0.45) if _real() else StandardMaterial3D.new()
 	RooftopDate._solid(root, Vector3(0, -0.2, 0), Vector3(h.x * 2 + 9, 0.4, h.y * 2 + 4), ground)
 	_invisible_walls(root, h)
-	var wood := NightKit.paint(Color(0.33, 0.21, 0.12), 0.75)
+	var wood := _photo("weathered_planks", 0.7, {"wetness": 0.45, "porosity": 0.6, "tint": Color(0.55, 0.38, 0.24), "tint_amount": 0.35},
+		NightKit.paint(Color(0.33, 0.21, 0.12), 0.75))
 	var steel := NightKit.paint(Color(0.32, 0.33, 0.34), 0.45, 0.6)
 	var tarps := [Color(0.55, 0.12, 0.1), Color(0.1, 0.3, 0.45), Color(0.6, 0.45, 0.08), Color(0.15, 0.38, 0.2)]
 	var rng := RandomNumberGenerator.new()
@@ -141,14 +157,36 @@ static func _market(root: Node3D) -> void:
 			for c in rng.randi_range(1, 3):                                                                    # crates
 				RooftopDate._solid(root, Vector3(x + rng.randf_range(-0.6, 0.6), 1.15, z + rng.randf_range(-1.2, 1.2)),
 					Vector3(0.5, 0.3, 0.4), NightKit.paint(Color(0.45, 0.33, 0.18), 0.85))
+			if i % 2 == 0:   # stock behind the counter, on the vendor's side (outside the lane)
+				_prop(root, "plastic_crate_01", Vector3(side * (h.x + 3.3), 0, z - 0.8), rng.randf_range(-0.4, 0.4))
+				_prop(root, "trashbag" if i % 4 == 0 else "wooden_crate_02", Vector3(side * (h.x + 3.3), 0, z + 0.9), rng.randf_range(-0.5, 0.5))
 			var back := Vector3(side * (h.x + 6.5), 6.0, z)                                                     # shop houses
 			var house := BoxMesh.new()
 			house.size = Vector3(7.0, 12.0, 4.5)
 			var mat: Material = NightKit.brick(Color("5a3328") if i % 2 == 0 else Color("4a4f5a"), 0.4) if _real() else StandardMaterial3D.new()
 			NightKit.mesh(root, house, mat, back)
+	# Both ends of the lane close on shop houses across it (no black void behind you): brick, a shuttered shop front
+	# with its tube light still on, one lit window upstairs.
+	for end in [-1.0, 1.0]:
+		var z_end: float = end * (h.y + 5.5)
+		var front := BoxMesh.new()
+		front.size = Vector3(h.x * 2 + 20.0, 12.0, 3.0)
+		var fm: Material = NightKit.brick(Color("4f3a33") if end > 0 else Color("4a4f5a"), 0.35) if _real() else StandardMaterial3D.new()
+		NightKit.mesh(root, front, fm, Vector3(0, 6.0, z_end))
+		var shutter := BoxMesh.new()
+		shutter.size = Vector3(3.6, 2.6, 0.06)
+		NightKit.mesh(root, shutter, NightKit.paint(Color(0.36, 0.37, 0.38), 0.55, 0.6), Vector3(-1.2 * end, 1.3, z_end - end * 1.53))
+		var tube := BoxMesh.new()
+		tube.size = Vector3(1.2, 0.05, 0.05)
+		NightKit.mesh(root, tube, NightKit.glow_mat(Color(0.75, 0.9, 1.0), 3.0), Vector3(-1.2 * end, 2.85, z_end - end * 1.58))
+		var win := BoxMesh.new()
+		win.size = Vector3(1.3, 1.5, 0.04)
+		NightKit.mesh(root, win, NightKit.glow_mat(Color(1.0, 0.78, 0.5), 1.4), Vector3(2.4 * end, 6.8, z_end - end * 1.53))
 	# The chai stall (east side, near the start) is the one still open: warm light, a kettle glow, a bench for two.
 	var chai := Vector3(h.x + 1.6, 0, 8.8)
 	RooftopDate._solid(root, chai + Vector3(-0.6, 1.25, 0), Vector3(0.3, 0.3, 0.3), NightKit.glow_mat(Color(1.0, 0.5, 0.2), 2.5))
+	_prop(root, "propane_tank", chai + Vector3(1.1, 0, -0.9), 0.4)        # the chai stall's gas cylinder, behind the counter
+	_prop(root, "plastic_monobloc_chair_01", chai + Vector3(1.3, 0, 1.0), 2.6)
 	var sign := Label3D.new()
 	sign.text = "CHAI"
 	sign.font_size = 96
@@ -203,7 +241,7 @@ static func _bonfire(root: Node3D) -> void:
 	if _real():
 		env.fog_density = NightKit.fog_density(1500.0)
 	_moon(root, 0.3)
-	var sand := NightKit.paint(Color(0.5, 0.44, 0.34), 0.95)
+	var sand := _photo("coast_sand_01", 0.35, {"wetness": 0.12, "porosity": 0.8}, NightKit.paint(Color(0.5, 0.44, 0.34), 0.95))
 	RooftopDate._solid(root, Vector3(0, -0.2, 0), Vector3(80, 0.4, 40), sand)
 	_invisible_walls(root, h)
 	var sea := PlaneMesh.new()
@@ -218,10 +256,17 @@ static func _bonfire(root: Node3D) -> void:
 	NightKit.mesh(root, foam, NightKit.paint(Color(0.7, 0.75, 0.78), 0.6), Vector3(0, 0.0, -20.2))
 	# The fire: stones in a ring, crossed logs, flames, embers, one flickering light.
 	var stone := NightKit.paint(Color(0.25, 0.24, 0.23), 0.9)
+	var pebble := SphereMesh.new()   # round beach stones, each a little different, blackened by the fire
+	pebble.radius = 0.15
+	pebble.height = 0.2
+	pebble.radial_segments = 10
+	pebble.rings = 5
 	for i in 10:
 		var a := TAU * i / 10.0
-		RooftopDate._solid(root, Vector3(cos(a) * 0.75, 0.1, sin(a) * 0.75 - 2.0), Vector3(0.28, 0.2, 0.24), stone)
-	var log_mat := NightKit.paint(Color(0.2, 0.13, 0.08), 0.9)
+		RooftopDate._solid(root, Vector3(cos(a) * 0.75, 0.04, sin(a) * 0.75 - 2.0), Vector3(0.2, 0.08, 0.16), stone)   # its footprint, hidden inside
+		var st := NightKit.mesh(root, pebble, stone, Vector3(cos(a) * 0.75, 0.07, sin(a) * 0.75 - 2.0), Vector3(0, a, 0))
+		st.scale = Vector3(1.0 + 0.25 * sin(i * 2.3), 0.8 + 0.2 * cos(i * 1.7), 0.9 + 0.2 * sin(i * 3.1))
+	var log_mat := _photo("bark_brown_02", 2.0, {"wetness": 0.05, "porosity": 0.9, "brightness": 0.8}, NightKit.paint(Color(0.2, 0.13, 0.08), 0.9))
 	for a in [0.4, -0.5, 1.6]:
 		var lg := CylinderMesh.new()
 		lg.top_radius = 0.07
@@ -271,18 +316,21 @@ static func _bonfire(root: Node3D) -> void:
 		embers.mesh = spark
 		embers.position = Vector3(0, 0.7, -2.0)
 		root.add_child(embers)
-	# Two driftwood logs to sit on, either side of the fire, both looking at it and the sea beyond.
+	# Two driftwood logs to sit on, either side of the fire, both looking at it and the sea beyond. Driftwood is
+	# sea-bleached: the willow bark, greyed.
+	var driftwood := _photo("bark_willow", 1.2, {"wetness": 0.05, "porosity": 0.9, "tint": Color(0.62, 0.58, 0.52), "tint_amount": 0.55},
+		NightKit.paint(Color(0.42, 0.36, 0.3), 0.85))
 	for side in [-1.0, 1.0]:
 		var lg := CylinderMesh.new()
 		lg.top_radius = 0.2
 		lg.bottom_radius = 0.22
 		lg.height = 2.0
 		var body_pos := Vector3(side * 0.9, 0.22, 0.25)   # the seat is 0.2 m in front of the log
-		NightKit.mesh(root, lg, NightKit.paint(Color(0.42, 0.36, 0.3), 0.85), body_pos, Vector3(0, 0, PI / 2))
+		NightKit.mesh(root, lg, driftwood, body_pos, Vector3(0, 0, PI / 2))
 	_seat(root, "Seat0", Vector3(-0.9, 0, 0.05), 0.0)       # facing −Z: the fire, then the sea
 	_seat(root, "Seat1", Vector3(0.9, 0, 0.05), 0.0)
 	# Palms.
-	var trunk := NightKit.paint(Color(0.3, 0.24, 0.17), 0.9)
+	var trunk := _photo("bark_brown_02", 1.0, {"wetness": 0.05, "porosity": 0.9}, NightKit.paint(Color(0.3, 0.24, 0.17), 0.9))
 	var frond := NightKit.paint(Color(0.08, 0.16, 0.07), 0.8)
 	for p in [Vector3(-8, 0, 5), Vector3(7.5, 0, 6.5), Vector3(-12, 0, -4), Vector3(13, 0, 1)]:
 		var t := CylinderMesh.new()
@@ -324,7 +372,8 @@ static func _ferris(root: Node3D) -> void:
 	_moon(root, 0.25, false)
 	var cabin_paint := NightKit.paint(Color(0.55, 0.08, 0.1), 0.45, 0.3)
 	var steel := NightKit.paint(Color(0.75, 0.75, 0.72), 0.35, 0.7)
-	RooftopDate._solid(root, Vector3(0, -0.1, 0), Vector3(h.x * 2 + 0.6, 0.2, h.y * 2 + 0.6), NightKit.paint(Color(0.22, 0.2, 0.2), 0.8))
+	RooftopDate._solid(root, Vector3(0, -0.1, 0), Vector3(h.x * 2 + 0.6, 0.2, h.y * 2 + 0.6),
+		_photo("metal_plate", 1.2, {"wetness": 0.0, "metal": 0.7, "brightness": 0.7}, NightKit.paint(Color(0.22, 0.2, 0.2), 0.8)))   # a chequer-plate floor
 	# Low painted walls, then glass to the roof (glass is see-through, the walls hold you in).
 	for side in [-1.0, 1.0]:
 		RooftopDate._solid(root, Vector3(0, 0.45, side * (h.y + 0.15)), Vector3(h.x * 2 + 0.6, 0.9, 0.3), cabin_paint)

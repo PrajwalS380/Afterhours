@@ -9,7 +9,12 @@
     {"id": "green_metal_rust"},
     {"id": "concrete_wall_008"},
     {"id": "dirty_concrete"},
-    {"id": "brick_wall_09"}
+    {"id": "brick_wall_09"},
+    {"id": "coast_sand_01"},
+    {"id": "bark_brown_02"},
+    {"id": "bark_willow"},
+    {"id": "weathered_planks"},
+    {"id": "metal_plate"}
   ],
   "models": [
     {"id": "street_lamp_01"},

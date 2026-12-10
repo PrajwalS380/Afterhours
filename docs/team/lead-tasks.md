@@ -106,6 +106,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-98 | Harbour realism, north and west: Warehouses, Apartments, Metro | LC-002 | **done** (branch `realism/lc-002-harbour-north`, stacked on `realism/lc-002-harbour-sectors`, D-1137). Next: Market Square, Nightclub, Rooftops. |
 | L-99 | Harbour realism, centre and east: Market Square, Nightclub, Rooftops | LC-002 | **done** (branch `realism/lc-002-harbour-centre`, stacked on `realism/lc-002-harbour-north`, D-1138). All nine sectors dressed. Left for LC-002: a check on a real mid-range phone (owner). |
 | L-100 | The realistic phone look | PHN-001 (AC3) | **done** (branch `realism/phn-001-phone-look`, stacked on `realism/lc-002-harbour-centre`, D-1139): `game/ui/phone/phone_kit.gd` (handset frame, status bar, wallpaper and glare shaders, `AppIcon` with pictograms) used by `PhoneShell` and the hideout phone; test in `test_phone_shell.gd`. |
+| L-101 | The date spots at the realism bar | DATE-006 (AC3) | **done** (branch `realism/date-006-spots`, stacked on `realism/phn-001-phone-look`, D-1140): `DateSpots._photo` / `_prop`, five more CC0 textures in the manifest. Left: AC4 on a real phone (owner). |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
