@@ -31,9 +31,13 @@ const FACE_STEPS := 7
 ## AVA-006 height: visual only, 7 steps of 3 % round the default 1.78 m (about 1.62 – 1.94 m).
 const HEIGHT_STEPS := 7
 const HEIGHT_STEP := 0.03
-## v2 codes pack the whole look into one base-36 number (fits the 32-character profile field with a face).
-## The order and sizes are fixed for v2: if a list above grows, that needs a v3.
-const V2_RADIX := [8, 6, 8, 4, 8, 6, 3, 4, 2, 8, 7]
+## AVA-007: the cut of the top (the colour is `top`). "jacket" is the look every older code had.
+const TOP_STYLES := ["jacket", "tee", "hoodie", "kurta"]
+## v2 codes: "v2-<look>-<shape>", two base-36 numbers — the look's choices (V2_RADIX order) and the face sliders
+## with the height. They fit the 32-character profile field. Order and sizes are fixed for v2: a list that
+## grows needs a v3.
+const V2_RADIX := [8, 6, 8, 4, 8, 6, 3, 4, 2, 8, 4]
+const B36 := "0123456789abcdefghijklmnopqrstuvwxyz"
 
 var skin := 3
 var hair_style := 0
@@ -46,6 +50,7 @@ var mask := 0
 var figure := 0                     ## BodySculpt.FIGURES (SYS-W15); old codes without "-g" are figure 0
 var eye_color := 0                  ## AVA-003: EYE_COLORS
 var height := HEIGHT_STEPS / 2      ## AVA-006: 0 … HEIGHT_STEPS-1, middle = 1.78 m
+var top_style := 0                  ## AVA-007: TOP_STYLES
 var face := default_face()          ## AVA-003: one level (0 … FACE_STEPS-1) per FACE_SLIDERS
 
 
@@ -88,8 +93,8 @@ func set_face(name: String, level: int) -> void:
 static func from_code(code: String) -> AvatarRecipe:
 	var r := AvatarRecipe.new()
 	var parts := code.split("-")
-	if parts.size() == 2 and parts[0] == "v2":
-		return _from_v2(parts[1])
+	if parts.size() == 3 and parts[0] == "v2":
+		return _from_v2(parts[1], parts[2])
 	if parts.is_empty() or parts[0] != VERSION:
 		return r
 	for p in parts.slice(1):
@@ -106,6 +111,7 @@ static func from_code(code: String) -> AvatarRecipe:
 			"b": r.build = _pick(n, BUILDS.size(), r.build)
 			"m": r.mask = _pick(n, MASKS.size(), r.mask)
 			"g": r.figure = _pick(n, BodySculpt.FIGURES.size(), r.figure)
+			"o": r.top_style = _pick(n, TOP_STYLES.size(), r.top_style)
 	return r
 
 
@@ -113,29 +119,47 @@ static func _pick(n: int, size: int, fallback: int) -> int:
 	return n if n >= 0 and n < size else fallback
 
 
-## The look's values in V2_RADIX order, then the face sliders.
+## The look's values in V2_RADIX order.
 func _v2_values() -> Array:
-	return [skin, hair_style, hair_color, facial, top, bottom, build, mask, figure, eye_color, height]
+	return [skin, hair_style, hair_color, facial, top, bottom, build, mask, figure, eye_color, top_style]
 
 
-static func _from_v2(text: String) -> AvatarRecipe:
-	var r := AvatarRecipe.new()
+static func _b36_decode(text: String) -> int:
 	if text.length() == 0 or text.length() > 12:   # 36^12 still fits a 64-bit number
-		return r
+		return -1
 	var n := 0
 	for ch in text:
-		var d := "0123456789abcdefghijklmnopqrstuvwxyz".find(ch)
+		var d := B36.find(ch)
 		if d < 0:
-			return AvatarRecipe.new()
+			return -1
 		n = n * 36 + d
-	for i in range(FACE_SLIDERS.size() - 1, -1, -1):
-		r.face[i] = n % FACE_STEPS
-		n /= FACE_STEPS
+	return n
+
+
+static func _b36(n: int) -> String:
+	var out := ""
+	while n > 0:
+		out = B36[n % 36] + out
+		n /= 36
+	return out if out != "" else "0"
+
+
+static func _from_v2(look_text: String, shape_text: String) -> AvatarRecipe:
+	var r := AvatarRecipe.new()
+	var look := _b36_decode(look_text)
+	var shape := _b36_decode(shape_text)
+	if look < 0 or shape < 0:
+		return r
 	var vals := []
 	for i in range(V2_RADIX.size() - 1, -1, -1):
-		vals.push_front(n % V2_RADIX[i])
-		n /= V2_RADIX[i]
-	if n != 0:
+		vals.push_front(look % V2_RADIX[i])
+		look /= V2_RADIX[i]
+	for i in range(FACE_SLIDERS.size() - 1, -1, -1):
+		r.face[i] = shape % FACE_STEPS
+		shape /= FACE_STEPS
+	var h := shape % HEIGHT_STEPS
+	shape /= HEIGHT_STEPS
+	if look != 0 or shape != 0:
 		return AvatarRecipe.new()   # too big: not a code we made
 	r.skin = vals[0]
 	r.hair_style = vals[1]
@@ -147,22 +171,20 @@ static func _from_v2(text: String) -> AvatarRecipe:
 	r.mask = vals[7]
 	r.figure = vals[8]
 	r.eye_color = vals[9]
-	r.height = vals[10]
+	r.top_style = vals[10]
+	r.height = h
 	return r
 
 
 func _to_v2() -> String:
-	var n := 0
+	var look := 0
 	var vals := _v2_values()
 	for i in V2_RADIX.size():
-		n = n * V2_RADIX[i] + clampi(vals[i], 0, V2_RADIX[i] - 1)
+		look = look * V2_RADIX[i] + clampi(vals[i], 0, V2_RADIX[i] - 1)
+	var shape := height
 	for v in face:
-		n = n * FACE_STEPS + v
-	var out := ""
-	while n > 0:
-		out = "0123456789abcdefghijklmnopqrstuvwxyz"[n % 36] + out
-		n /= 36
-	return "v2-" + (out if out != "" else "0")
+		shape = shape * FACE_STEPS + v
+	return "v2-%s-%s" % [_b36(look), _b36(shape)]
 
 
 func to_code() -> String:
@@ -173,6 +195,8 @@ func to_code() -> String:
 		code += "-m%d" % mask   # old codes stay the same
 	if figure != 0:
 		code += "-g%d" % figure
+	if top_style != 0:
+		code += "-o%d" % top_style
 	return code
 
 
@@ -230,6 +254,7 @@ func apply_to(h: StandInHuman) -> void:
 	h.figure = BodySculpt.FIGURES[figure]
 	h.eye_color = EYE_COLORS[eye_color]
 	h.height_scale = height_scale()
+	h.top_style = TOP_STYLES[top_style]
 	var f := {}
 	for name in FACE_SLIDERS:
 		f[name] = face_value(name)

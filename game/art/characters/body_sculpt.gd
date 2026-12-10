@@ -48,6 +48,7 @@ var sole := Color("d8d4cc")
 var hair_style := "short"
 var facial_hair := "none"
 var hood := false                ## masked looks keep the hair shell flat under the mask
+var style := "jacket"            ## AVA-007 top: AvatarRecipe.TOP_STYLES (jacket, tee, hoodie, kurta)
 var face := {}                   ## AVA-003: slider → −1 … 1 (asymmetry 0 … 1); {} = the default face
 
 
@@ -75,31 +76,81 @@ func build_all() -> void:
 func _torso() -> void:
 	var rings := []
 	var table: Array = TORSO.get(figure, TORSO.one)
+	var bulk := _bulk()
 	for i in table.size():
 		var r: Array = table[i]
 		var y: float = r[0]
 		var cloth := top if y > WAIST_Y else bottom
 		var mat := MAT_CLOTH if y > WAIST_Y else MAT_DENIM
+		var g := bulk if y > WAIST_Y else 1.0
+		if style == "kurta" and y > 0.85:
+			cloth = top
+			mat = MAT_CLOTH
+			g = maxf(g, lerpf(1.16, 1.04, inverse_lerp(0.88, 1.03, y)))   # loose over the hips (thighs stay inside)
+		if style == "tee" and y > 1.53:
+			cloth = skin   # crew neck: the base of the neck shows
+			mat = MAT_SKIN
 		var w := _blend("hips", "torso", inverse_lerp(0.92, 1.1, y))
 		if y > 1.5:
 			w = _blend("torso", "neck", inverse_lerp(1.5, 1.6, y) * 0.5)
-		rings.append(_ring(Vector3(0, y, 0), r[1] * width, r[2] * width, r[3] * width, cloth, mat, w))
-	# The hem: the top hangs 1 cm over the trousers.
-	var hem_lo: Dictionary = _lerp_ring(rings, WAIST_Y - 0.012, bottom, MAT_DENIM)
-	var hem_hi: Dictionary = _lerp_ring(rings, WAIST_Y + 0.002, top, MAT_CLOTH, 1.06)
-	rings.append(hem_lo)
-	rings.append(hem_hi)
+		var ring := _ring(Vector3(0, y, 0), r[1] * width * g, r[2] * width * g, r[3] * width * g, cloth, mat, w)
+		if style == "jacket" and y > WAIST_Y and y < 1.5:
+			ring.col_f = top.darkened(0.45)    # the zip down the front
+		if style == "hoodie" and y > 1.0 and y < 1.14:
+			ring.col_f = top.darkened(0.18)    # the front pocket
+		rings.append(ring)
+	if style == "kurta":
+		# A long tunic: flares from the hips to mid-thigh over the trousers, with a band at the hem.
+		var hip: Dictionary = rings[1]
+		for k in [[0.78, 1.04], [0.70, 1.08], [0.64, 1.11], [0.625, 1.11]]:
+			var flare: Dictionary = hip.duplicate()
+			flare.c = Vector3(0, k[0], 0)
+			flare.rx = hip.rx * k[1]
+			flare.rf = hip.rf * k[1] * 1.1
+			flare.rb = hip.rb * k[1]
+			flare.col = top.darkened(0.25) if k[0] < 0.65 else top
+			flare.mat = MAT_CLOTH
+			flare.w = _blend("hips", "hips", 0.0)
+			rings.append(flare)
+		rings = rings.filter(func(r: Dictionary) -> bool: return r.c.y > 0.85 or r.c.y < 0.8)
+	else:
+		# The hem: the top hangs 1 cm over the trousers.
+		var hem_lo: Dictionary = _lerp_ring(rings, WAIST_Y - 0.012, bottom, MAT_DENIM)
+		var hem_hi: Dictionary = _lerp_ring(rings, WAIST_Y + 0.002, top.darkened(0.08), MAT_CLOTH, 1.06)
+		rings.append(hem_lo)
+		rings.append(hem_hi)
 	rings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.c.y < b.c.y)
-	# Collar: a raised band round the neck.
 	var top_ring: Dictionary = rings[rings.size() - 1]
-	var collar: Dictionary = top_ring.duplicate()
-	collar.c = top_ring.c + Vector3(0, 0.025, 0.004)
-	collar.rx = top_ring.rx * 1.2
-	collar.rf = top_ring.rf * 1.25
-	collar.rb = top_ring.rb * 1.15
-	collar.col = top.darkened(0.12)
-	rings.append(collar)
+	if style != "tee":
+		# Collar: a raised band round the neck (a mandarin band on the kurta).
+		var collar: Dictionary = top_ring.duplicate()
+		collar.c = top_ring.c + Vector3(0, 0.025 if style != "kurta" else 0.018, 0.004)
+		collar.rx = top_ring.rx * 1.2
+		collar.rf = top_ring.rf * 1.25
+		collar.rb = top_ring.rb * 1.15
+		collar.col = top.darkened(0.12)
+		collar.erase("col_f")
+		rings.append(collar)
 	_loft(rings, Vector3(0, 0, -1), 20, true, true)
+	if style == "hoodie":
+		_hood()
+
+
+## The hoodie's hood lying bunched behind the neck and over the shoulders.
+func _hood() -> void:
+	var rings := []
+	var w := _blend("torso", "neck", 0.3)
+	for k in 9:
+		var a := lerpf(-1.9, 1.9, k / 8.0)   # round the back of the neck, 0 = straight back
+		var r := 0.03 * sin(PI * (k / 8.0)) + 0.012
+		var c := Vector3(sin(a) * 0.085 * width, 1.535 + 0.02 * cos(a), cos(a) * 0.075 * width + 0.01)
+		rings.append(_ring(c, r, r * 0.8, r, top.darkened(0.06), MAT_CLOTH, w))
+	_loft(rings, Vector3(0, 1, 0), 10, true, true, Vector3(1, 0, 0))
+
+
+## How much bigger than the body the top is (AVA-007 cuts).
+func _bulk() -> float:
+	return {"hoodie": 1.07, "jacket": 1.03, "kurta": 1.04}.get(style, 1.0)
 
 
 ## The front depth of the torso at height y and side offset x (for things laid on the chest).
@@ -110,8 +161,8 @@ func torso_front(y: float, x: float) -> float:
 		var b: Array = table[i + 1]
 		if a[0] <= y and b[0] >= y:
 			var t := inverse_lerp(a[0], b[0], y)
-			var rx := lerpf(a[1], b[1], t) * width
-			var rf := lerpf(a[2], b[2], t) * width
+			var rx := lerpf(a[1], b[1], t) * width * _bulk()
+			var rf := lerpf(a[2], b[2], t) * width * _bulk()
 			return rf * sqrt(maxf(0.0, 1.0 - pow(x / rx, 2.0)))
 	return 0.1
 
@@ -209,10 +260,21 @@ func _arm(s: String) -> void:
 			w = _blend("elbow_" + s, "elbow_" + s, 0.0)
 		var is_skin: bool = r[4] == 1
 		var rs := k if is_skin else k * width
+		if style == "tee" and not is_skin and y < 1.24:
+			is_skin = true   # short sleeves: bare forearms
+			rs = k * (0.92 + (width - 1.0) * 0.5)
+		elif not is_skin:
+			rs *= {"hoodie": 1.07, "kurta": 1.04 + 0.08 * inverse_lerp(1.2, 0.96, y)}.get(style, 1.0)
 		# The hand: palm faces the thigh (thin across x), and the fingers curl slightly forward.
 		var cz := -0.012 * inverse_lerp(0.88, 0.74, y) if y < 0.88 else 0.0
 		rings.append(_ring(Vector3(x, y, cz), r[1] * rs, r[2] * rs, r[3] * rs,
 			skin if is_skin else top, MAT_SKIN if is_skin else MAT_CLOTH, w))
+		if style == "tee" and y > 1.24 and y < 1.33:
+			# The sleeve hem, just above the elbow.
+			rings.append(_ring(Vector3(x, 1.25, 0), 0.047 * k * width, 0.049 * k * width, 0.047 * k * width,
+				top.darkened(0.08), MAT_CLOTH, _blend("shoulder_" + s, "shoulder_" + s, 0.0)))
+			rings.append(_ring(Vector3(x, 1.243, 0), 0.041 * k, 0.043 * k, 0.041 * k, skin, MAT_SKIN,
+				_blend("shoulder_" + s, "shoulder_" + s, 0.0)))
 	_loft(rings, Vector3(0, 0, -1), SIDES, true, true)
 	# Thumb.
 	var ew := _blend("elbow_" + s, "elbow_" + s, 0.0)
@@ -482,7 +544,10 @@ func _loft(rings: Array, front: Vector3, sides: int, cap_start: bool, cap_end: b
 			var ca := cos(a)
 			var depth: float = r.rf if ca > 0.0 else r.rb
 			pts.append(r.c + sd * sin(a) * r.rx + f * ca * depth)
-			cols.append(r.get("col_b", r.col) if ca < -0.45 else r.col)
+			var col: Color = r.get("col_b", r.col) if ca < -0.45 else r.col
+			if r.has("col_f") and ca > (0.985 if style == "jacket" else 0.55):
+				col = r.col_f
+			cols.append(col)
 		rows.append({"pts": pts, "cols": cols, "c": r.c, "mat": r.mat, "w": r.w})
 	var first: Dictionary = rings[0]
 	var last: Dictionary = rings[rings.size() - 1]

@@ -54,6 +54,7 @@ func test_codes_stay_small_and_round_trip() -> void:
 		r.figure = rng.randi() % 2
 		r.eye_color = rng.randi() % 8
 		r.height = rng.randi() % AvatarRecipe.HEIGHT_STEPS
+		r.top_style = rng.randi() % AvatarRecipe.TOP_STYLES.size()
 		for k in AvatarRecipe.FACE_SLIDERS.size():
 			r.face[k] = rng.randi() % AvatarRecipe.FACE_STEPS
 		var code := r.to_code()
@@ -63,9 +64,11 @@ func test_codes_stay_small_and_round_trip() -> void:
 		assert_eq(back.face, r.face)
 		assert_eq(back.eye_color, r.eye_color)
 		assert_eq(back.height, r.height)
-	assert_eq(AvatarRecipe.from_code("v2-zzzzzzzzzzzzz").to_code(), AvatarRecipe.new().to_code(), "too long → default")
-	assert_eq(AvatarRecipe.from_code("v2-zzzzzzzzzzzz").to_code(), AvatarRecipe.new().to_code(), "too big → default")
-	assert_eq(AvatarRecipe.from_code("v2-ab!c").to_code(), AvatarRecipe.new().to_code(), "junk → default")
+		assert_eq(back.top_style, r.top_style)
+	assert_eq(AvatarRecipe.from_code("v2-zzzzzzzzzzzzz-0").to_code(), AvatarRecipe.new().to_code(), "too long → default")
+	assert_eq(AvatarRecipe.from_code("v2-0-zzzzzzzzzzzz").to_code(), AvatarRecipe.new().to_code(), "too big → default")
+	assert_eq(AvatarRecipe.from_code("v2-ab!c-1").to_code(), AvatarRecipe.new().to_code(), "junk → default")
+	assert_eq(AvatarRecipe.from_code("v2-abc").to_code(), AvatarRecipe.new().to_code(), "missing part → default")
 
 
 func test_faces_are_symmetric_unless_asked() -> void:

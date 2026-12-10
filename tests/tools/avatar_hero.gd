@@ -5,9 +5,10 @@ extends Node
 ##     res://tests/tools/avatar_hero.tscn -- --out /tmp/hero [--tier low|medium|high]
 
 const Cmdline := preload("res://game/core/cmdline.gd")
-## Six looks: AvatarRecipe codes covering every skin range, both figures, each hair style and facial hair.
-const LOOKS := ["v1-s0-h2-c3-f0-t4-p1-b0-g1", "v1-s3-h0-c0-f1-t0-p0-b1", "v1-s5-h3-c0-f0-t5-p4-b1-g1",
-	"v1-s7-h4-c0-f2-t1-p2-b2", "v1-s2-h1-c1-f3-t3-p3-b1", "v1-s4-h2-c0-f0-t2-p1-b0-g1"]
+## Six looks: AvatarRecipe codes covering every skin range, both figures, each hair style, facial hair and every
+## cut of top (AVA-007: kurta, jacket, hoodie, tee).
+const LOOKS := ["v1-s0-h2-c3-f0-t4-p1-b0-g1-o3", "v1-s3-h0-c0-f1-t0-p0-b1", "v1-s5-h3-c0-f0-t5-p4-b1-g1-o2",
+	"v1-s7-h4-c0-f2-t1-p2-b2-o1", "v1-s2-h1-c1-f3-t3-p3-b1-o2", "v1-s4-h2-c0-f0-t7-p1-b0-g1-o1"]
 
 var _people: Array[StandInHuman] = []
 

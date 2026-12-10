@@ -41,6 +41,7 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var figure := "one"              ## BodySculpt.FIGURES: "one" straighter, "two" waist and hips (looks only)
 @export var sculpted := true             ## SYS-W15 realistic body; false = the old capsule stand-in
 @export var eye_color := Color("2b1a10")   ## AVA-003
+@export var top_style := "jacket"         ## AVA-007: AvatarRecipe.TOP_STYLES
 @export var height_scale := 1.0           ## AVA-006: the whole person scaled (looks only), clamped to 0.9 … 1.1
 var face := {}                            ## AVA-003: slider → −1 … 1 (AvatarRecipe.face_value); {} = default face
 @export var mask_style := ""             ## AVA-013: AvatarRecipe.MASKS, or "" = face shown
@@ -127,7 +128,7 @@ func _ready() -> void:
 		parts.append(["knee_" + s, _box(Vector3(0.1, 0.08, 0.26)), Vector3(0, -0.43, -0.04), shoe, Vector3.ONE, 0])
 
 	var key := var_to_str([sculpted, figure, build, skin, jacket, trousers, hair, hair_style, facial_hair, mask_style,
-		headwear, gun_color, face])
+		headwear, gun_color, face, top_style])
 	var mesh: ArrayMesh = _mesh_cache.get(key)
 	if mesh == null:
 		mesh = _build_mesh(parts, global_rest)
@@ -192,6 +193,7 @@ func _build_mesh(parts: Array, global_rest: Dictionary) -> ArrayMesh:
 		sculpt.facial_hair = facial_hair
 		sculpt.hood = mask_style != "" or headwear == "cap"
 		sculpt.face = face
+		sculpt.style = top_style if AvatarRecipe.TOP_STYLES.has(top_style) else "jacket"
 	var mesh := ArrayMesh.new()
 	for surface in 2:
 		var out := BodySculpt.Out.new()

@@ -109,6 +109,7 @@ func apply_to(h: StandInHuman) -> void:
 	h.jacket = OUTFIT_RGB.get(str(data.outfit.outfit), Color("1d2230"))
 	h.build = build()
 	h.face = sculpt_face()   # SYS-W15: the record's face sliders now shape the sculpted head
+	h.top_style = top_style()
 
 
 ## The record's 18 face sliders as the sculpted head's controls (AvatarRecipe.FACE_SLIDERS, −1 … 1). Where the
@@ -117,6 +118,12 @@ const SCULPT_FROM := {"face_width": ["face_width"], "jaw": ["jaw_width", "jaw_an
 	"chin": ["chin_length"], "nose_length": ["nose_length", "nose_bridge"], "nose_width": ["nose_width"],
 	"eye_size": ["eye_size"], "eye_tilt": ["eye_tilt"], "brows": ["brow_height", "brow_thickness"],
 	"lips": ["lip_fullness", "mouth_width"], "ears": ["ear_size"]}
+
+
+## AVA-007: the record's outfit as the cut of the top.
+func top_style() -> String:
+	return {"outfit_basic_tee": "tee", "outfit_basic_jacket": "jacket", "outfit_basic_hoodie": "hoodie",
+		"outfit_basic_kurta": "kurta"}.get(str(data.outfit.outfit), "jacket")
 
 
 func sculpt_face() -> Dictionary:
@@ -146,6 +153,7 @@ func to_code() -> String:
 		"short_beard": "beard", "full_beard": "beard"}.get(str(data.hair.facial), "none"))
 	r.top = {"outfit_basic_tee": 6, "outfit_basic_jacket": 0, "outfit_basic_hoodie": 2, "outfit_basic_kurta": 7}.get(str(data.outfit.outfit), 0)
 	r.build = AvatarRecipe.BUILDS.find(build())
+	r.top_style = AvatarRecipe.TOP_STYLES.find(top_style())
 	# SYS-W15: the face and height travel in the short code too (rounded to the recipe's steps).
 	var f := sculpt_face()
 	for k in f:
