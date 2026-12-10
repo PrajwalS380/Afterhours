@@ -40,10 +40,19 @@ const HEIGHT_STEPS := 7
 const HEIGHT_STEP := 0.03
 ## AVA-007: the cut of the top (the colour is `top`). "jacket" is the look every older code had.
 const TOP_STYLES := ["jacket", "tee", "hoodie", "kurta"]
+## AVA-007 wardrobe slots (index 0 is what every older code wears). Fictional, unbranded items only.
+const BOTTOM_STYLES := ["jeans", "trousers", "cargo", "shorts"]
+const SHOE_STYLES := ["sneaker", "boot", "loafer"]
+const OUTERS := ["none", "open", "bomber"]           ## a jacket worn over the top
+const OUTER_COLORS := [Color("2b2f3a"), Color("4a3524"), Color("1c2a22"), Color("5b2a2a"), Color("c8b79a"),
+	Color("101012"), Color("3c4a63"), Color("6b6f75")]
+const HEADWEAR := ["none", "cap", "beanie"]
+const GLASSES := ["none", "round", "square", "shades"]
+const ACCESSORIES := ["none", "watch", "chain", "earrings"]
 ## v2 codes: "v2-<look>-<shape>", two base-36 numbers — the look's choices (V2_RADIX order) and the face sliders
 ## with the height. They fit the 32-character profile field. Order and sizes are fixed for v2: a list that
 ## grows needs a v3.
-const V2_RADIX := [12, 16, 8, 8, 8, 6, 3, 4, 2, 8, 4, 3, 16]
+const V2_RADIX := [12, 16, 8, 8, 8, 6, 3, 4, 2, 8, 4, 3, 16, 8, 4, 4, 8, 4, 4, 8]
 const B36 := "0123456789abcdefghijklmnopqrstuvwxyz"
 
 var skin := 3
@@ -60,6 +69,13 @@ var height := HEIGHT_STEPS / 2      ## AVA-006: 0 … HEIGHT_STEPS-1, middle = 1
 var top_style := 0                  ## AVA-007: TOP_STYLES
 var undertone := 0                  ## AVA-004: UNDERTONES
 var skin_detail := 0                ## AVA-004: bits of SKIN_DETAILS
+var bottom_style := 0               ## AVA-007 slots: BOTTOM_STYLES, SHOE_STYLES, OUTERS (+ OUTER_COLORS),
+var shoe_style := 0                 ## HEADWEAR, GLASSES, ACCESSORIES
+var outer := 0
+var outer_color := 0
+var headwear := 0
+var glasses := 0
+var accessory := 0
 var face := default_face()          ## AVA-003: one level (0 … FACE_STEPS-1) per FACE_SLIDERS
 
 
@@ -140,6 +156,13 @@ static func from_code(code: String) -> AvatarRecipe:
 			"o": r.top_style = _pick(n, TOP_STYLES.size(), r.top_style)
 			"u": r.undertone = _pick(n, UNDERTONES.size(), r.undertone)
 			"k": r.skin_detail = _pick(n, 1 << SKIN_DETAILS.size(), r.skin_detail)
+			"q": r.bottom_style = _pick(n, BOTTOM_STYLES.size(), r.bottom_style)
+			"z": r.shoe_style = _pick(n, SHOE_STYLES.size(), r.shoe_style)
+			"j": r.outer = _pick(n, OUTERS.size(), r.outer)
+			"x": r.outer_color = _pick(n, OUTER_COLORS.size(), r.outer_color)
+			"w": r.headwear = _pick(n, HEADWEAR.size(), r.headwear)
+			"y": r.glasses = _pick(n, GLASSES.size(), r.glasses)
+			"a": r.accessory = _pick(n, ACCESSORIES.size(), r.accessory)
 	return r
 
 
@@ -150,7 +173,7 @@ static func _pick(n: int, size: int, fallback: int) -> int:
 ## The look's values in V2_RADIX order.
 func _v2_values() -> Array:
 	return [skin, hair_style, hair_color, facial, top, bottom, build, mask, figure, eye_color, top_style, undertone,
-		skin_detail]
+		skin_detail, bottom_style, shoe_style, outer, outer_color, headwear, glasses, accessory]
 
 
 static func _b36_decode(text: String) -> int:
@@ -203,6 +226,13 @@ static func _from_v2(look_text: String, shape_text: String) -> AvatarRecipe:
 	r.top_style = vals[10]
 	r.undertone = vals[11]
 	r.skin_detail = vals[12]
+	r.bottom_style = _pick(vals[13], BOTTOM_STYLES.size(), 0)
+	r.shoe_style = _pick(vals[14], SHOE_STYLES.size(), 0)
+	r.outer = _pick(vals[15], OUTERS.size(), 0)
+	r.outer_color = _pick(vals[16], OUTER_COLORS.size(), 0)
+	r.headwear = _pick(vals[17], HEADWEAR.size(), 0)
+	r.glasses = _pick(vals[18], GLASSES.size(), 0)
+	r.accessory = _pick(vals[19], ACCESSORIES.size(), 0)
 	r.height = h
 	return r
 
@@ -232,6 +262,10 @@ func to_code() -> String:
 		code += "-u%d" % undertone
 	if skin_detail != 0:
 		code += "-k%d" % skin_detail
+	for slot in [["q", bottom_style], ["z", shoe_style], ["j", outer], ["x", outer_color], ["w", headwear],
+			["y", glasses], ["a", accessory]]:
+		if slot[1] != 0:
+			code += "-%s%d" % slot
 	return code
 
 
@@ -262,6 +296,15 @@ static func random(rng: RandomNumberGenerator) -> AvatarRecipe:
 	r.eye_color = [0, 1, 0, 2, 1, 0, 3, 7][(r.skin + r.hair_color) % 8]
 	for i in FACE_SLIDERS.size() - 1:
 		r.face[i] = 2 + (r.skin * 7 + r.top * 3 + r.hair_color * 5 + r.bottom + i * 11) % 5
+	# AVA-007: a varied wardrobe, again derived (no extra draws); hats, glasses and jackets on some people only.
+	r.top_style = (r.skin * 3 + r.top) % TOP_STYLES.size()
+	r.bottom_style = [0, 0, 1, 2, 3, 1][(r.top + r.bottom * 5) % 6]
+	r.shoe_style = (r.hair_style + r.bottom) % SHOE_STYLES.size()
+	r.outer = [0, 0, 1, 2][(r.skin + r.build * 3 + r.top) % 4]
+	r.outer_color = (r.bottom + r.hair_color * 3) % OUTER_COLORS.size()
+	r.headwear = [0, 0, 0, 1, 2][(r.top * 7 + r.skin) % 5]
+	r.glasses = [0, 0, 0, 1, 2, 3][(r.hair_style * 5 + r.bottom) % 6]
+	r.accessory = (r.skin + r.hair_style * 3) % ACCESSORIES.size()
 	return r
 
 
@@ -291,6 +334,13 @@ func apply_to(h: StandInHuman) -> void:
 	h.eye_color = EYE_COLORS[eye_color]
 	h.height_scale = height_scale()
 	h.top_style = TOP_STYLES[top_style]
+	h.bottom_style = BOTTOM_STYLES[bottom_style]
+	h.shoe_style = SHOE_STYLES[shoe_style]
+	h.outer = OUTERS[outer]
+	h.outer_color = OUTER_COLORS[outer_color]
+	h.headwear = "" if headwear == 0 else HEADWEAR[headwear]
+	h.glasses = "" if glasses == 0 else GLASSES[glasses]
+	h.accessory = "" if accessory == 0 else ACCESSORIES[accessory]
 	var f := {}
 	for name in FACE_SLIDERS:
 		f[name] = face_value(name)

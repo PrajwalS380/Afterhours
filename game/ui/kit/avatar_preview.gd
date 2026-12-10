@@ -76,7 +76,7 @@ func show_recipe(r: AvatarRecipe, masked := false) -> void:
 func show_code(code: String, masked := false) -> void:
 	show_recipe(AvatarRecipe.from_code(code) if code != "" else AvatarRecipe.new(), masked)
 ## Shows a look with store-item changes on top (ECO-005): keys of StorePreview.look_for (jacket, hair, hair_style,
-## accent, headwear, gun_color, armed).
+## accent, headwear, glasses, outer_color, gun_color, armed).
 func show_with(code: String, look: Dictionary) -> void:
 	if person and is_instance_valid(person):
 		person.queue_free()

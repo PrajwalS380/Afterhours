@@ -11,6 +11,11 @@ const Cmdline := preload("res://game/core/cmdline.gd")
 const LOOKS := ["v1-s0-h2-c3-f0-t4-p1-b0-g1-o3", "v1-s3-h0-c0-f1-t0-p0-b1", "v1-s5-h3-c0-f0-t5-p4-b1-g1-o2",
 	"v1-s7-h4-c0-f2-t1-p2-b2-o1", "v1-s2-h1-c1-f3-t3-p3-b1-o2", "v1-s4-h2-c0-f0-t7-p1-b0-g1-o1"]
 
+## AVA-007: bottoms (q), shoes (z), a jacket over the top (j, colour x), headwear (w), glasses (y), accessory (a).
+const WARDROBE := ["v1-s2-h0-c0-f0-t6-p1-b1-o1-q1-z2-j1-x1", "v1-s5-h2-c1-f0-t7-p3-b0-g1-o1-q3-z0-y1-a3",
+	"v1-s8-h1-c3-f2-t0-p0-b2-q2-z1-j2-x6-w1", "v1-s10-h3-c0-f0-t4-p2-b1-g1-o0-q0-z1-j1-x4-y3-a1",
+	"v1-s3-h13-c2-f0-t5-p4-b1-g1-o2-q1-z2-w2-a2", "v1-s11-h10-c0-f5-t3-p0-b2-o3-q2-z1-j2-x5-y2"]
+
 var _people: Array[StandInHuman] = []
 
 
@@ -107,6 +112,25 @@ func _ready() -> void:
 		cam.position = Vector3(0, 1.78, -2.9)
 		cam.look_at(Vector3(0, 1.62, 0))
 		await _shot(out, "hero_hair%d_%s.png" % [sheet, tier])
+	# AVA-007 wardrobe: bottoms, shoes and a jacket over the top, full body.
+	for c in get_children():
+		if c is StandInHuman:
+			c.queue_free()
+	await get_tree().process_frame
+	for k in WARDROBE.size():
+		var h := StandInHuman.new()
+		AvatarRecipe.from_code(WARDROBE[k]).apply_to(h)
+		add_child(h)
+		h.position = Vector3((2.5 - k) * 0.72, 0, 0)
+		h.rotation.y = 0.35 if k % 2 == 0 else -0.35
+	cam.fov = 40.0
+	cam.position = Vector3(0, 1.1, -6.0)
+	cam.look_at(Vector3(0, 0.9, 0))
+	await _shot(out, "hero_wardrobe_%s.png" % tier)
+	cam.fov = 30.0
+	cam.position = Vector3(-0.9, 1.75, -2.9)
+	cam.look_at(Vector3(0, 1.5, 0))
+	await _shot(out, "hero_wardrobe_close_%s.png" % tier)
 	print("RENDER hero ", tier)
 	get_tree().quit()
 

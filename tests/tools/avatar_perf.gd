@@ -54,12 +54,14 @@ func _ready() -> void:
 		var with := await _measure(60)
 		var calls: float = (with.calls - base.calls) / PEOPLE
 		var tris: float = (with.tris - base.tris) / PEOPLE
-		# CPU: the same people animated vs frozen (the frame's other work cancels out).
-		for h in stage.get_children():
-			if h is StandInHuman:
-				h.animate = false
-		var frozen := await _measure(60)
-		var cpu: float = with.cpu - frozen.cpu
+		# CPU: the twelve people's animation step timed directly. (Frame process time on a software renderer
+		# swings with the renderer's own threads, so it can't be compared run to run.)
+		var people := stage.get_children().filter(func(n: Node) -> bool: return n is StandInHuman)
+		var c0 := Time.get_ticks_usec()
+		for f in 60:
+			for h: StandInHuman in people:
+				h._process(1.0 / 30.0)
+		var cpu: float = (Time.get_ticks_usec() - c0) / 1000.0 / 60.0
 		print("AVATAR PERF %s draw calls each %.2f (with shadows %s), triangles each %d, cpu %.2f ms, build worst %.1f ms (all %.0f ms)" % [
 			tier, calls, str(Graphics.profile().shadows), roundi(tris), cpu, built, all_ms])
 		var calls_cap := MAX_CALLS_EACH * (2.0 if bool(Graphics.profile().shadows) else 1.0)   # + one shadow pass
@@ -82,19 +84,17 @@ func _ready() -> void:
 	get_tree().quit(0 if failed == 0 else 1)
 
 
-## Average draw calls, triangles and process time (ms) over `frames` frames.
+## Average draw calls and triangles over `frames` frames.
 func _measure(frames: int) -> Dictionary:
 	for i in 30:
 		await get_tree().process_frame
 	var calls := 0.0
 	var tris := 0.0
-	var cpu := 0.0
 	for i in frames:
 		await get_tree().process_frame
 		calls += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 		tris += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
-		cpu += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
-	return {"calls": calls / frames, "tris": tris / frames, "cpu": cpu / frames}
+	return {"calls": calls / frames, "tris": tris / frames}
 
 
 func _stage() -> Node3D:

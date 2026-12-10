@@ -65,6 +65,14 @@ func _ready() -> void:
 	_row(right, "Facial hair", "facial", [], AvatarRecipe.FACIAL)
 	_row(right, "Top", "top", AvatarRecipe.TOP_COLORS, [])
 	_row(right, "Trousers", "bottom", AvatarRecipe.BOTTOM_COLORS, [])
+	# AVA-007 wardrobe slots (the starter wardrobe: all free, looks only).
+	_row(right, "Trouser cut", "bottom_style", [], AvatarRecipe.BOTTOM_STYLES)
+	_row(right, "Shoes", "shoe_style", [], AvatarRecipe.SHOE_STYLES)
+	_row(right, "Jacket over the top", "outer", [], AvatarRecipe.OUTERS)
+	_row(right, "Jacket and cap colour", "outer_color", AvatarRecipe.OUTER_COLORS, [])
+	_row(right, "Headwear", "headwear", [], AvatarRecipe.HEADWEAR)
+	_row(right, "Glasses", "glasses", [], AvatarRecipe.GLASSES)
+	_row(right, "Accessory", "accessory", [], AvatarRecipe.ACCESSORIES)
 	_row(right, "Build", "build", [], AvatarRecipe.BUILDS)
 	_face_section(right)
 	_row(right, "Mask (what people see until you connect)", "mask", [], AvatarRecipe.MASKS)   # AVA-013

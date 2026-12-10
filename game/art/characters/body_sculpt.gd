@@ -49,6 +49,14 @@ var hair_style := "short"
 var facial_hair := "none"
 var hood := false                ## masked looks keep the hair shell flat under the mask
 var style := "jacket"            ## AVA-007 top: AvatarRecipe.TOP_STYLES (jacket, tee, hoodie, kurta)
+var bottom_style := "jeans"      ## AVA-007: AvatarRecipe.BOTTOM_STYLES (jeans, trousers, cargo, shorts)
+var shoe_style := "sneaker"      ## AVA-007: AvatarRecipe.SHOE_STYLES (sneaker, boot, loafer)
+var outer := "none"              ## AVA-007 jacket worn over the top: AvatarRecipe.OUTERS (none, open, bomber)
+var outer_color := Color("2b2f3a")
+var headwear := ""               ## AVA-007: "", "cap", "beanie" (sets `hood`: the hair lies flat under it)
+var hat_color := Color("1f2a44")
+var glasses := ""                ## AVA-007: "", "round", "square", "shades"
+var accessory := ""              ## AVA-007: "", "watch", "chain", "earrings"
 var face := {}                   ## AVA-003: slider → −1 … 1 (asymmetry 0 … 1); {} = the default face
 var lod := 0                     ## AVA-011: 1 = the far version (about half the triangles, small details left out)
 
@@ -75,6 +83,9 @@ func build_all() -> void:
 	_neck()
 	_head()
 	_hair()
+	_headwear()
+	_glasses()
+	_accessory()
 
 
 # ---------------------------------------------------------------- body
@@ -87,7 +98,7 @@ func _torso() -> void:
 		var r: Array = table[i]
 		var y: float = r[0]
 		var cloth := top if y > WAIST_Y else bottom
-		var mat := MAT_CLOTH if y > WAIST_Y else MAT_DENIM
+		var mat := MAT_CLOTH if y > WAIST_Y else _bottom_mat()
 		var g := bulk if y > WAIST_Y else 1.0
 		if style == "kurta" and y > 0.85:
 			cloth = top
@@ -99,10 +110,20 @@ func _torso() -> void:
 		var w := _blend("hips", "torso", inverse_lerp(0.92, 1.1, y))
 		if y > 1.5:
 			w = _blend("torso", "neck", inverse_lerp(1.5, 1.6, y) * 0.5)
+		var worn_over := outer != "none" and y > WAIST_Y and y < 1.53
+		if worn_over:
+			cloth = outer_color   # the jacket over the top; open ones show the top down the front
+			mat = MAT_CLOTH
 		var ring := _ring(Vector3(0, y, 0), r[1] * width * g, r[2] * width * g, r[3] * width * g, cloth, mat, w)
-		if style == "jacket" and y > WAIST_Y and y < 1.5:
+		if worn_over:
+			if outer == "open":
+				ring.col_f = top
+				ring.col_f_cut = 0.86
+			elif y < WAIST_Y + 0.04:
+				ring.col = outer_color.darkened(0.25)   # the bomber's ribbed waistband
+		elif style == "jacket" and y > WAIST_Y and y < 1.5:
 			ring.col_f = top.darkened(0.45)    # the zip down the front
-		if style == "hoodie" and y > 1.0 and y < 1.14:
+		elif style == "hoodie" and y > 1.0 and y < 1.14:
 			ring.col_f = top.darkened(0.18)    # the front pocket
 		rings.append(ring)
 	if style == "kurta":
@@ -121,20 +142,37 @@ func _torso() -> void:
 		rings = rings.filter(func(r: Dictionary) -> bool: return r.c.y > 0.85 or r.c.y < 0.8)
 	else:
 		# The hem: the top hangs 1 cm over the trousers.
-		var hem_lo: Dictionary = _lerp_ring(rings, WAIST_Y - 0.012, bottom, MAT_DENIM)
-		var hem_hi: Dictionary = _lerp_ring(rings, WAIST_Y + 0.002, top.darkened(0.08), MAT_CLOTH, 1.06)
+		var hem_lo: Dictionary = _lerp_ring(rings, WAIST_Y - 0.012, bottom, _bottom_mat())
+		var hem_col := top.darkened(0.08)
+		if outer == "bomber":
+			hem_col = outer_color.darkened(0.25)
+		var hem_hi: Dictionary = _lerp_ring(rings, WAIST_Y + 0.002, hem_col, MAT_CLOTH, 1.06)
 		rings.append(hem_lo)
 		rings.append(hem_hi)
+		if outer == "open":
+			# An open jacket hangs to the hips, open at the front over the trousers.
+			var hip: Dictionary = _lerp_ring(rings, 0.9, outer_color, MAT_CLOTH, 1.07)
+			hip.col_f = bottom
+			hip.col_f_cut = 0.8
+			var hem: Dictionary = _lerp_ring(rings, 0.885, outer_color.darkened(0.15), MAT_CLOTH, 1.08)
+			hem.col_f = bottom
+			hem.col_f_cut = 0.8
+			rings = rings.filter(func(r: Dictionary) -> bool: return r.c.y > WAIST_Y - 0.013 or r.c.y < 0.88)
+			rings.append(hip)
+			rings.append(hem)
 	rings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.c.y < b.c.y)
 	var top_ring: Dictionary = rings[rings.size() - 1]
-	if style != "tee":
-		# Collar: a raised band round the neck (a mandarin band on the kurta).
+	if style != "tee" or outer != "none":
+		# Collar: a raised band round the neck (a mandarin band on the kurta; the jacket's own over a tee).
 		var collar: Dictionary = top_ring.duplicate()
 		collar.c = top_ring.c + Vector3(0, 0.025 if style != "kurta" else 0.018, 0.004)
 		collar.rx = top_ring.rx * 1.2
 		collar.rf = top_ring.rf * 1.25
 		collar.rb = top_ring.rb * 1.15
-		collar.col = top.darkened(0.12)
+		collar.col = top.darkened(0.12) if outer == "none" else outer_color.darkened(0.12)
+		if outer != "none":
+			collar.rx *= 1.06
+			collar.rf *= 1.08
 		collar.erase("col_f")
 		rings.append(collar)
 	_loft(rings, Vector3(0, 0, -1), 20, true, true)
@@ -156,7 +194,15 @@ func _hood() -> void:
 
 ## How much bigger than the body the top is (AVA-007 cuts).
 func _bulk() -> float:
-	return {"hoodie": 1.07, "jacket": 1.03, "kurta": 1.04}.get(style, 1.0)
+	var b: float = {"hoodie": 1.07, "jacket": 1.03, "kurta": 1.04}.get(style, 1.0)
+	if outer != "none":
+		b = maxf(b, 1.0) * {"open": 1.05, "bomber": 1.07}.get(outer, 1.0)   # a jacket goes over the top
+	return b
+
+
+## Denim for jeans, plain cloth for the rest (AVA-007 bottoms).
+func _bottom_mat() -> float:
+	return MAT_DENIM if bottom_style == "jeans" else MAT_CLOTH
 
 
 ## The front depth of the torso at height y and side offset x (for things laid on the chest).
@@ -213,16 +259,43 @@ func _leg(s: String) -> void:
 		else:
 			w = _blend("knee_" + s, "knee_" + s, 0.0)
 		var sx := signf(x) * (0.006 if y < 0.5 else 0.0)   # knees and shins sit slightly inside the hips
-		rings.append(_ring(Vector3(x - sx, y, 0.0), r[1] * width * t, r[2] * width * t, r[3] * width * t,
-			bottom, MAT_DENIM, w))
-	# Trouser hem over the shoe.
+		var g: float = {"trousers": 0.98, "cargo": 1.07}.get(bottom_style, 1.0)
+		var col := bottom
+		var mat := _bottom_mat()
+		if bottom_style == "shorts" and y < 0.55:
+			col = skin   # bare knees and shins
+			mat = MAT_SKIN
+			g = 0.9
+		var ring := _ring(Vector3(x - sx, y, 0.0), r[1] * width * t * g, r[2] * width * t * g, r[3] * width * t * g,
+			col, mat, w)
+		if bottom_style == "cargo" and y > 0.6 and y < 0.75:
+			ring.rx *= 1.1   # side pockets on the thighs
+			ring.col_b = bottom.darkened(0.06)
+		rings.append(ring)
+		if bottom_style == "shorts" and y > 0.55 and y < 0.6:
+			# The shorts' hem just above the knee, then the leg.
+			var hy := 0.56
+			rings.append(_ring(Vector3(x, hy, 0.0), 0.063 * width * t, 0.065 * width * t, 0.064 * width * t,
+				bottom.darkened(0.1), mat, w))
+			rings.append(_ring(Vector3(x, hy - 0.006, 0.0), 0.054 * width * t, 0.056 * width * t, 0.054 * width * t,
+				skin, MAT_SKIN, w))
 	var last: Dictionary = rings[rings.size() - 1]
-	var hem: Dictionary = last.duplicate()
-	hem.c = last.c + Vector3(0, -0.035, 0)
-	hem.rx *= 1.12
-	hem.rf *= 1.12
-	hem.rb *= 1.12
-	rings.append(hem)
+	if shoe_style == "boot":
+		pass   # the trousers go into the boot shaft
+	elif bottom_style == "shorts":
+		var sock: Dictionary = last.duplicate()   # a short sock above the shoe
+		sock.c = last.c + Vector3(0, -0.035, 0)
+		sock.col = Color(0.9, 0.9, 0.88)
+		sock.mat = MAT_CLOTH
+		rings.append(sock)
+	else:
+		# Trouser hem over the shoe.
+		var hem: Dictionary = last.duplicate()
+		hem.c = last.c + Vector3(0, -0.035, 0)
+		hem.rx *= 1.12
+		hem.rf *= 1.12
+		hem.rb *= 1.12
+		rings.append(hem)
 	_loft(rings, Vector3(0, 0, -1), SIDES, false, true)
 	# Shoe: a loft from heel to toe, sole below.
 	var knee := _blend("knee_" + s, "knee_" + s, 0.0)
@@ -230,13 +303,24 @@ func _leg(s: String) -> void:
 	var foot := [[0.075, 0.034, 0.034, 0.040], [0.040, 0.044, 0.050, 0.040], [0.0, 0.046, 0.048, 0.038],
 		[-0.06, 0.048, 0.040, 0.036], [-0.12, 0.047, 0.032, 0.034], [-0.17, 0.040, 0.026, 0.030],
 		[-0.20, 0.028, 0.018, 0.024]]
+	var upper: Color = {"boot": Color("3b2618"), "loafer": Color("2a1a12")}.get(shoe_style, shoe)
+	var bottom_col: Color = {"boot": Color("17110c"), "loafer": Color("1e130d")}.get(shoe_style, sole)
+	var lo := 0.86 if shoe_style == "loafer" else 1.0
 	for f in foot:
 		var z: float = f[0]
-		var c := Vector3(x - signf(x) * 0.006, f[3] + 0.002, z)
-		var ring := _ring(c, f[1], f[2], f[3], shoe, MAT_SHOE, knee)
-		ring.col_b = sole
+		var c := Vector3(x - signf(x) * 0.006, f[3] * lo + 0.002, z)
+		var ring := _ring(c, f[1] * (0.96 if shoe_style == "loafer" else 1.0), f[2] * lo, f[3] * lo, upper, MAT_SHOE, knee)
+		ring.col_b = bottom_col
 		shoe_rings.append(ring)
 	_loft(shoe_rings, Vector3(0, 1, 0), SIDES, true, true, Vector3(0, 0, -1))
+	if shoe_style == "boot":
+		# The boot's shaft round the ankle, over the trouser legs, with a darker top band.
+		var cx := x - signf(x) * 0.006
+		var shaft := []
+		for b in [[0.03, 0.047, upper], [0.11, 0.048, upper], [0.165, 0.050, upper], [0.18, 0.051, upper.darkened(0.3)],
+				[0.19, 0.046, upper.darkened(0.3)]]:
+			shaft.append(_ring(Vector3(cx, b[0], 0.004), b[1] * width, b[1] * width * 1.05, b[1] * width, b[2], MAT_SHOE, knee))
+		_loft(shaft, Vector3(0, 0, -1), SIDES, true, true)
 
 
 func _arm(s: String) -> void:
@@ -266,7 +350,11 @@ func _arm(s: String) -> void:
 			w = _blend("elbow_" + s, "elbow_" + s, 0.0)
 		var is_skin: bool = r[4] == 1
 		var rs := k if is_skin else k * width
-		if style == "tee" and not is_skin and y < 1.24:
+		var sleeve := top
+		if outer != "none" and not is_skin:
+			sleeve = outer_color.darkened(0.25) if outer == "bomber" and y < 0.99 else outer_color   # ribbed cuffs
+			rs *= {"hoodie": 1.07, "kurta": 1.04}.get(style, 1.0) * 1.07
+		elif style == "tee" and not is_skin and y < 1.24:
 			is_skin = true   # short sleeves: bare forearms
 			rs = k * (0.92 + (width - 1.0) * 0.5)
 		elif not is_skin:
@@ -274,8 +362,8 @@ func _arm(s: String) -> void:
 		# The hand: palm faces the thigh (thin across x), and the fingers curl slightly forward.
 		var cz := -0.012 * inverse_lerp(0.88, 0.74, y) if y < 0.88 else 0.0
 		rings.append(_ring(Vector3(x, y, cz), r[1] * rs, r[2] * rs, r[3] * rs,
-			skin if is_skin else top, MAT_SKIN if is_skin else MAT_CLOTH, w))
-		if style == "tee" and y > 1.24 and y < 1.33:
+			skin if is_skin else sleeve, MAT_SKIN if is_skin else MAT_CLOTH, w))
+		if style == "tee" and outer == "none" and y > 1.24 and y < 1.33:
 			# The sleeve hem, just above the elbow.
 			rings.append(_ring(Vector3(x, 1.25, 0), 0.047 * k * width, 0.049 * k * width, 0.047 * k * width,
 				top.darkened(0.08), MAT_CLOTH, _blend("shoulder_" + s, "shoulder_" + s, 0.0)))
@@ -578,6 +666,147 @@ func _facial() -> void:
 		_loft(m, Vector3(0, 0, -1), 8, true, true, Vector3(1, 0, 0))
 
 
+# ---------------------------------------------------------------- wardrobe extras (AVA-007)
+
+## A cap (crown and a curved peak) or a knitted beanie with a folded band, over the flattened hair.
+func _headwear() -> void:
+	if headwear == "":
+		return
+	var at: Vector3 = head_at()
+	var w := _blend("head", "head", 0.0)
+	var beanie := headwear == "beanie"
+	var rows := _q(8)
+	var cols := _q(22)
+	var rings := []
+	var edge := PackedVector3Array()
+	for i in range(1, rows + 1):
+		var t := float(i) / rows
+		var pts := PackedVector3Array()
+		var cols_c := PackedColorArray()
+		for j in cols:
+			var phi := head_phi(float(j) / cols)
+			var a := absf(wrapf(phi, -PI, PI))
+			var reach := (_hairline(phi) + 0.1) if beanie else (0.98 + 0.3 * smoothstep(0.0, PI, a))
+			var theta := reach * t
+			var base := head_point(theta, phi)
+			var n := (base - HEAD_C).normalized()
+			var lift := 0.014 + (0.012 * (1.0 - t) if beanie else 0.004 * (1.0 - t))
+			if beanie and t > 0.78:
+				lift += 0.004   # the folded band
+			var col := hat_color.darkened(0.12) if beanie and t > 0.78 else hat_color
+			if not beanie and i == rows:
+				col = hat_color.darkened(0.2)
+			pts.append(at + base + n * lift)
+			cols_c.append(col.lightened(0.03 * sin(phi * 30.0)) if beanie else col)
+			if i == rows:
+				edge.append(at + base + n * lift)
+		rings.append({"pts": pts, "cols": cols_c, "c": at + HEAD_C, "mat": MAT_CLOTH, "w": w})
+	_grid(rings, true, true, false, at + HEAD_C + Vector3(0, HEAD_R.y + (0.027 if beanie else 0.019), 0), Vector3.ZERO)
+	if beanie:
+		return
+	# The peak: from the cap's front edge, forward and a little down, curved across.
+	var peak := []
+	for k in 3:
+		var f := float(k) / 2.0
+		var pts := PackedVector3Array()
+		var cols_c := PackedColorArray()
+		for j in 11:
+			var u := float(j) / 10.0 * 2.0 - 1.0
+			var phi := u * 1.05
+			var src := at + head_point(0.98, phi) + (head_point(0.98, phi) - HEAD_C).normalized() * 0.014
+			var fwd := Vector3(sin(phi) * 0.5, -0.16, -1.0).normalized()
+			var p := src + fwd * 0.07 * f * (1.0 - 0.35 * u * u)
+			p.y -= 0.006 * f * u * u   # curved down at the sides
+			pts.append(p)
+			cols_c.append(hat_color.darkened(0.15))
+		peak.append({"pts": pts, "cols": cols_c, "c": at + HEAD_C + Vector3(0, 0.3, 0), "mat": MAT_CLOTH, "w": w})
+	_grid(peak, false, false, false, Vector3.ZERO, Vector3.ZERO, true)
+
+
+## A thin tube along `path` (frames, chains, bands): rings of radius r, `front` across the path.
+func _tube(path: Array, r: float, col: Color, mat: float, w: Array, front: Vector3) -> void:
+	var rings := []
+	for p in path:
+		rings.append(_ring(p, r, r, r, col, mat, w))
+	_loft(rings, front, 6, true, true)
+
+
+## Glasses: two frames in front of the eyes, a bridge and arms back to the ears; shades have dark lenses.
+func _glasses() -> void:
+	if glasses == "":
+		return
+	var at: Vector3 = head_at()
+	var w := _blend("head", "head", 0.0)
+	var frame: Color = {"round": Color("b08d57"), "square": Color("161616"), "shades": Color("101010")}.get(glasses, Color("161616"))
+	var mat := MAT_HARD if glasses == "round" else MAT_SHOE
+	var ey := 0.118
+	var lw := 0.021 if glasses != "shades" else 0.024
+	var lh := 0.016 if glasses != "shades" else 0.018
+	for side in [-1.0, 1.0]:
+		var cx: float = side * 0.033
+		var c := at + StandInFace.on_head(cx, ey, 0.013)
+		var loop := []
+		for k in 21:
+			var a := TAU * k / 20.0
+			var ox := cos(a) * lw
+			var oy := sin(a) * lh
+			if glasses == "square":
+				ox = clampf(cos(a) * lw * 1.35, -lw, lw)
+				oy = clampf(sin(a) * lh * 1.35, -lh, lh)
+			loop.append(c + Vector3(ox, oy, 0.002 * absf(cos(a))))
+		_tube(loop, 0.0016, frame, mat, w, Vector3(0, 0, -1))
+		if glasses == "shades":
+			var lens := [_ring(c + Vector3(0, 0, -0.0005), lw * 0.96, 0.0005, 0.0005, Color(0.05, 0.06, 0.07), MAT_HARD, w),
+				_ring(c + Vector3(0, 0, 0.0005), lw * 0.96, 0.0005, 0.0005, Color(0.05, 0.06, 0.07), MAT_HARD, w)]
+			lens[0].rx = lw * 0.96
+			for l in lens:
+				l.rf = lh * 0.96
+				l.rb = lh * 0.96
+			_loft(lens, Vector3(0, 1, 0), 12, true, true, Vector3(0, 0, 1))
+		# The arm: from the outer edge of the frame back over the ear.
+		var hinge: Vector3 = c + Vector3(side * lw, 0.004, 0.0)
+		var ear := at + Vector3(side * (HEAD_R.x + 0.004), ey + 0.006, HEAD_C.z + 0.01)
+		_tube([hinge, hinge.lerp(ear, 0.5) + Vector3(side * 0.006, 0, 0), ear], 0.0014, frame, mat, w, Vector3(0, 1, 0))
+	var bl := at + StandInFace.on_head(-0.012, ey + 0.004, 0.015)
+	var br := at + StandInFace.on_head(0.012, ey + 0.004, 0.015)
+	_tube([bl, (bl + br) * 0.5 + Vector3(0, 0.003, -0.002), br], 0.0014, frame, mat, w, Vector3(0, 0, -1))
+
+
+## Accessories: a watch on the left wrist, a thin chain over the top, or small hoops in the ears.
+func _accessory() -> void:
+	match accessory:
+		"watch":
+			var x: float = (rest["shoulder_l"] as Vector3).x * (1.0 + (width - 1.0) * 0.8)
+			var k := 0.9 if figure == "two" else 1.0
+			var rs := k * (1.0 if style == "tee" and outer == "none" else 1.0)
+			var band := [_ring(Vector3(x, 0.968, 0), 0.037 * rs, 0.040 * rs, 0.037 * rs, Color("1c1c1e"), MAT_HARD,
+				_blend("elbow_l", "elbow_l", 0.0)),
+				_ring(Vector3(x, 0.952, 0), 0.037 * rs, 0.040 * rs, 0.037 * rs, Color("1c1c1e"), MAT_HARD,
+				_blend("elbow_l", "elbow_l", 0.0))]
+			for b in band:
+				b.col_f = Color("c9ccd1")   # the steel face
+				b.col_f_cut = 0.75
+			_loft(band, Vector3(0, 0, -1), _q(12), true, true)
+		"chain":
+			var path := []
+			for k in 13:
+				var a := lerpf(-1.15, 1.15, k / 12.0)
+				var x := sin(a) * 0.075 * width
+				var y := 1.5 - 0.075 * cos(a)
+				path.append(Vector3(x, y, -torso_front(y, x) - 0.004))
+			_tube(path, 0.0022, Color("c9a24a"), MAT_HARD, _blend("torso", "torso", 0.0), Vector3(0, 0, -1))
+		"earrings":
+			var at: Vector3 = head_at()
+			var w := _blend("head", "head", 0.0)
+			for side in [-1.0, 1.0]:
+				var ex: float = side * (HEAD_R.x * 0.93 * (1.0 + 0.06 * _f("face_width")) + 0.006)
+				var hoop := []
+				for k in 13:
+					var a := TAU * k / 12.0
+					hoop.append(at + Vector3(ex, 0.064 + 0.007 * sin(a), 0.012 + 0.007 * cos(a)))
+				_tube(hoop, 0.0011, Color("d4b25a"), MAT_HARD, w, Vector3(side, 0, 0))
+
+
 # ---------------------------------------------------------------- building blocks
 
 ## A cross-section ring: centre, half width (side), front and back depth, colour, material, bone weights.
@@ -632,7 +861,7 @@ func _loft(rings: Array, front: Vector3, sides: int, cap_start: bool, cap_end: b
 			var depth: float = r.rf if ca > 0.0 else r.rb
 			pts.append(r.c + sd * sin(a) * r.rx + f * ca * depth)
 			var col: Color = r.get("col_b", r.col) if ca < -0.45 else r.col
-			if r.has("col_f") and ca > (0.985 if style == "jacket" else 0.55):
+			if r.has("col_f") and ca > r.get("col_f_cut", 0.985 if style == "jacket" else 0.55):
 				col = r.col_f
 			cols.append(col)
 		rows.append({"pts": pts, "cols": cols, "c": r.c, "mat": r.mat, "w": r.w})

@@ -44,6 +44,12 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var eye_color := Color("2b1a10")   ## AVA-003
 @export var skin_detail := 0              ## AVA-004: bits of AvatarRecipe.SKIN_DETAILS (freckles, moles, scar, age)
 @export var top_style := "jacket"         ## AVA-007: AvatarRecipe.TOP_STYLES
+@export var bottom_style := "jeans"       ## AVA-007 slots (looks only): AvatarRecipe.BOTTOM_STYLES,
+@export var shoe_style := "sneaker"       ## SHOE_STYLES, OUTERS with OUTER_COLORS, GLASSES ("" = none),
+@export var outer := "none"               ## ACCESSORIES ("" = none); headwear below
+@export var outer_color := Color("2b2f3a")
+@export var glasses := ""
+@export var accessory := ""
 @export var height_scale := 1.0           ## AVA-006: the whole person scaled (looks only), clamped to 0.9 … 1.1
 var face := {}                            ## AVA-003: slider → −1 … 1 (AvatarRecipe.face_value); {} = default face
 @export var mask_style := ""             ## AVA-013: AvatarRecipe.MASKS, or "" = face shown
@@ -119,7 +125,8 @@ func _ready() -> void:
 		])
 		_add_hair(parts)
 	_add_mask(parts)
-	_add_headwear(parts)
+	if not sculpted:
+		_add_headwear(parts)   # the sculpt builds its own (AVA-007)
 	for s in ["l", "r"]:
 		if sculpted:
 			break
@@ -131,7 +138,8 @@ func _ready() -> void:
 		parts.append(["knee_" + s, _box(Vector3(0.1, 0.08, 0.26)), Vector3(0, -0.43, -0.04), shoe, Vector3.ONE, 0])
 
 	var key := var_to_str([sculpted, figure, build, skin, jacket, trousers, hair, hair_style, facial_hair, mask_style,
-		headwear, gun_color, face, top_style, skin_detail])
+		headwear, gun_color, face, top_style, skin_detail, bottom_style, shoe_style, outer, outer_color, glasses,
+		accessory])
 	var mesh := _cached_mesh(key, parts, global_rest, 0)
 	_accent_mat = StandardMaterial3D.new()
 	_accent_mat.albedo_color = accent
@@ -223,9 +231,18 @@ func _build_mesh(parts: Array, global_rest: Dictionary, lod := 0) -> ArrayMesh:
 		sculpt.hair = hair
 		sculpt.hair_style = hair_style
 		sculpt.facial_hair = facial_hair
-		sculpt.hood = mask_style != "" or headwear == "cap"
+		sculpt.hood = mask_style != "" or headwear in ["cap", "beanie"]
+		sculpt.headwear = headwear if headwear in ["cap", "beanie"] else ""
+		sculpt.hat_color = outer_color   # part of the look (the cached mesh), not the team colour
+		# Store previews still say headwear "glasses" (ECO-005): round frames.
+		sculpt.glasses = glasses if glasses != "" else ("round" if headwear == "glasses" else "")
+		sculpt.accessory = accessory
 		sculpt.face = face
 		sculpt.style = top_style if AvatarRecipe.TOP_STYLES.has(top_style) else "jacket"
+		sculpt.bottom_style = bottom_style if AvatarRecipe.BOTTOM_STYLES.has(bottom_style) else "jeans"
+		sculpt.shoe_style = shoe_style if AvatarRecipe.SHOE_STYLES.has(shoe_style) else "sneaker"
+		sculpt.outer = outer if AvatarRecipe.OUTERS.has(outer) else "none"
+		sculpt.outer_color = outer_color
 	var mesh := ArrayMesh.new()
 	for surface in 2:
 		var out := BodySculpt.Out.new()
