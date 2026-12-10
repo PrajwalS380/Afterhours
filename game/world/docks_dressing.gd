@@ -140,6 +140,59 @@ func _lights(root: Node3D, c: Vector3, pier: Vector3) -> void:
 	bulb.position = p + Vector3(0.35, 3.78 * 2.3 - 0.35 + 0.12, 0)
 	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(bulb)
+	_light_pool(root, p + Vector3(0.35, 0, 0), Vector3(9, 9.5, 9), 1.6)   # the pier pole's own pool (hand truck, crate)
+	# Two wall lamps over the props on the warehouse's south face, each with its pool.
+	var wh := c + Vector3(-45, 0, -40)
+	for x in [-10.5, 8.5]:
+		var at := Vector3(wh.x + x, 0, wh.z + 8.0)
+		_wall_lamp(root, at + Vector3(0, 3.4, 0.18))
+		_light_pool(root, at + Vector3(0, 0, 1.6), Vector3(7, 4.2, 4.4), 1.3)
+
+
+## A warm glow projected onto everything under a lamp (ground, wall, props) without a real light: a Decal with only
+## an emission texture. Decals don't count towards the phone's 8 lights per mesh and add no draw calls; the
+## Mobile renderer shows up to 8 per mesh (Medium/High only, like the rest of this file).
+func _light_pool(root: Node3D, base: Vector3, size: Vector3, energy: float) -> void:
+	var g := Gradient.new()
+	g.set_color(0, Color(SODIUM, 1.0))
+	g.set_color(1, Color(0, 0, 0, 0))
+	g.add_point(0.45, Color(SODIUM * 0.45, 0.6))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 64
+	tex.height = 64
+	var d := Decal.new()
+	d.name = "LightPool"
+	d.size = size
+	d.texture_emission = tex
+	d.emission_energy = energy
+	d.modulate = Color(1, 1, 1, 1)
+	d.normal_fade = 0.0              # walls and the sides of props catch it too
+	d.upper_fade = 0.15
+	d.lower_fade = 0.15
+	d.cull_mask = 1
+	d.position = base + Vector3(0, size.y * 0.5, 0)
+	root.add_child(d)
+
+
+## A small caged bulkhead lamp on a wall: an emissive box (no light of its own; the pool under it does the lighting).
+func _wall_lamp(root: Node3D, pos: Vector3) -> void:
+	var lamp := MeshInstance3D.new()
+	var m := BoxMesh.new()
+	m.size = Vector3(0.36, 0.22, 0.2)
+	lamp.mesh = m
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = SODIUM
+	glow.emission_enabled = true
+	glow.emission = SODIUM
+	glow.emission_energy_multiplier = 10.0
+	lamp.material_override = glow
+	lamp.position = pos
+	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(lamp)
 
 
 func _model(root: Node3D, id: String, pos: Vector3, rot_y := 0.0, scale_f := 1.0) -> Node3D:
