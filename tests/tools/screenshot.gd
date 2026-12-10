@@ -177,7 +177,10 @@ func _docks(out: String) -> void:
 	for shot in [["docks_street", c + Vector3(8, 1.7, 6), c + Vector3(-45, 4, -40)],
 			["docks_yard", c + Vector3(-20, 1.7, 52), c + Vector3(0, 0.8, 28)],
 			["docks_pier", pier + Vector3(0, 1.7, -22), pier + Vector3(0, 1.0, 20)],
-			["docks_warehouse", c + Vector3(-33, 1.7, -14), c + Vector3(-47, 2.0, -31)]]:
+			["docks_warehouse", c + Vector3(-33, 1.7, -14), c + Vector3(-47, 2.0, -31)],
+			# Close-ups of the realism props (DocksDressing): the warehouse's south wall and the quay by the pier.
+			["docks_wall_props", c + Vector3(-41, 1.6, -24), c + Vector3(-50, 0.5, -31.4)],
+			["docks_quay_props", Vector3(pier.x - 13, 1.6, HarbourMap.WATER_Z - 7), Vector3(pier.x - 4, 0.5, HarbourMap.WATER_Z - 1.2)]]:
 		cam.global_position = shot[1]
 		cam.look_at(shot[2])
 		await _frames(8)
