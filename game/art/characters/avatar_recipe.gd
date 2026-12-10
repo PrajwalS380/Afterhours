@@ -20,6 +20,7 @@ const BOTTOM_COLORS := [Color("23252b"), Color("1c2a44"), Color("3b3226"), Color
 const BUILDS := ["slim", "regular", "broad"]
 ## AVA-013: the mask others see before Reveal Level 1 (not connected yet). Picked in the avatar creator.
 const MASKS := ["fox", "cat", "plain", "neon"]
+const FIGURE_NAMES := ["Body 1", "Body 2"]   ## shown in the creator for BodySculpt.FIGURES
 
 var skin := 3
 var hair_style := 0
@@ -29,6 +30,7 @@ var top := 0
 var bottom := 0
 var build := 1
 var mask := 0
+var figure := 0                     ## BodySculpt.FIGURES (SYS-W15); old codes without "-g" are figure 0
 
 
 static func from_code(code: String) -> AvatarRecipe:
@@ -49,6 +51,7 @@ static func from_code(code: String) -> AvatarRecipe:
 			"p": r.bottom = _pick(n, BOTTOM_COLORS.size(), r.bottom)
 			"b": r.build = _pick(n, BUILDS.size(), r.build)
 			"m": r.mask = _pick(n, MASKS.size(), r.mask)
+			"g": r.figure = _pick(n, BodySculpt.FIGURES.size(), r.figure)
 	return r
 
 
@@ -58,7 +61,11 @@ static func _pick(n: int, size: int, fallback: int) -> int:
 
 func to_code() -> String:
 	var code := "%s-s%d-h%d-c%d-f%d-t%d-p%d-b%d" % [VERSION, skin, hair_style, hair_color, facial, top, bottom, build]
-	return code if mask == 0 else code + "-m%d" % mask   # old codes stay the same
+	if mask != 0:
+		code += "-m%d" % mask   # old codes stay the same
+	if figure != 0:
+		code += "-g%d" % figure
+	return code
 
 
 ## AVA-013: should a viewer at this Reveal Level see me masked? Level 1 (mutual connection) shows the avatar.
@@ -83,15 +90,16 @@ static func random(rng: RandomNumberGenerator) -> AvatarRecipe:
 	r.bottom = rng.randi() % BOTTOM_COLORS.size()
 	r.build = rng.randi() % BUILDS.size()
 	r.mask = rng.randi() % MASKS.size()
+	r.figure = (r.skin + r.top + r.hair_style) % BodySculpt.FIGURES.size()   # no extra draw: sims stay the same
 	return r
 
 
 ## 12 ready-made looks (AVA-002): different skin tones, hair and builds.
 static func presets() -> Array[AvatarRecipe]:
-	var codes := ["v1-s0-h0-c3-f0-t0-p1-b1", "v1-s1-h2-c4-f0-t4-p0-b0", "v1-s2-h4-c0-f2-t1-p2-b2",
-		"v1-s3-h3-c0-f0-t2-p3-b0", "v1-s4-h1-c0-f1-t3-p0-b1", "v1-s5-h2-c1-f0-t5-p4-b1",
-		"v1-s6-h5-c0-f2-t6-p3-b2", "v1-s7-h4-c0-f0-t7-p1-b0", "v1-s2-h0-c2-f3-t0-p5-b1",
-		"v1-s4-h3-c6-f0-t4-p0-b0", "v1-s5-h1-c0-f1-t1-p2-b2", "v1-s1-h2-c7-f0-t2-p4-b1"]
+	var codes := ["v1-s0-h0-c3-f0-t0-p1-b1", "v1-s1-h2-c4-f0-t4-p0-b0-g1", "v1-s2-h4-c0-f2-t1-p2-b2",
+		"v1-s3-h3-c0-f0-t2-p3-b0-g1", "v1-s4-h1-c0-f1-t3-p0-b1", "v1-s5-h2-c1-f0-t5-p4-b1-g1",
+		"v1-s6-h5-c0-f2-t6-p3-b2", "v1-s7-h4-c0-f0-t7-p1-b0-g1", "v1-s2-h0-c2-f3-t0-p5-b1",
+		"v1-s4-h3-c6-f0-t4-p0-b0-g1", "v1-s5-h1-c0-f1-t1-p2-b2", "v1-s1-h2-c7-f0-t2-p4-b1-g1"]
 	var out: Array[AvatarRecipe] = []
 	for c in codes:
 		out.append(from_code(c))
@@ -107,4 +115,5 @@ func apply_to(h: StandInHuman) -> void:
 	h.hair_style = HAIR_STYLES[hair_style]
 	h.facial_hair = FACIAL[facial]
 	h.build = BUILDS[build]
+	h.figure = BodySculpt.FIGURES[figure]
 	h.mask_style = ""

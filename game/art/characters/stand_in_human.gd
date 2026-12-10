@@ -12,6 +12,8 @@ extends Node3D
 
 enum Pose { STAND, CROUCH, PRONE, DOWNED, SIT }
 
+const BODY_SHADER := preload("res://game/art/shaders/avatar_body.gdshader")
+const HEAD_DROP := 0.035       ## the sculpted head sits this much lower on its bone (real 1.78 m proportions)
 const STRIDE := 1.5            ## m per full walk cycle (two steps)
 
 ## Skeleton: [bone, parent, position relative to the parent at rest]. Feet at the origin.
@@ -36,6 +38,8 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var hair_style := "short"        ## AvatarRecipe.HAIR_STYLES
 @export var facial_hair := "none"        ## AvatarRecipe.FACIAL
 @export var build := "regular"           ## slim | regular | broad (looks only: hitboxes never change)
+@export var figure := "one"              ## BodySculpt.FIGURES: "one" straighter, "two" waist and hips (looks only)
+@export var sculpted := true             ## SYS-W15 realistic body; false = the old capsule stand-in
 @export var mask_style := ""             ## AVA-013: AvatarRecipe.MASKS, or "" = face shown
 @export var headwear := ""               ## "", "cap" or "glasses" (store previews, ECO-005; looks only)
 @export var gun_color := Color("1a1b1e")  ## weapon finish (store previews)
@@ -94,18 +98,23 @@ func _ready() -> void:
 	var wide := Vector3(w, 1.0, w)
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
 	var parts := [
+		["gun", _box(Vector3(0.06, 0.11, 0.72)), Vector3(0, 0, -0.28), gun, Vector3.ONE, 0, BodySculpt.MAT_HARD],
+		["gun", _box(Vector3(0.05, 0.16, 0.06)), Vector3(0, -0.11, -0.12), gun, Vector3.ONE, 0, BodySculpt.MAT_HARD],
+	]
+	if not sculpted:
+		parts.append_array([
 		["torso", _capsule(0.17, 0.62), Vector3(0, 0.3, 0), jacket, Vector3(1.0, 1.0, 0.62) * wide, 0],
 		["hips", _capsule(0.16, 0.34), Vector3.ZERO, trousers, Vector3(1.05, 1.0, 0.7) * wide, 0],
 		["torso", _box(Vector3(0.05, 0.42, 0.02)), Vector3(0.07, 0.36, -0.105 * w), Color.WHITE, Vector3.ONE, 1],
 		["neck", _capsule(0.05, 0.14), Vector3(0, 0.04, 0), skin, Vector3.ONE, 0],
 		["head", _sphere(0.105), Vector3(0, 0.1, -0.005), skin, Vector3(0.88, 1.08, 1.0), 0],
-		["gun", _box(Vector3(0.06, 0.11, 0.72)), Vector3(0, 0, -0.28), gun, Vector3.ONE, 0],
-		["gun", _box(Vector3(0.05, 0.16, 0.06)), Vector3(0, -0.11, -0.12), gun, Vector3.ONE, 0],
-	]
-	_add_hair(parts)
+		])
+		_add_hair(parts)
 	_add_mask(parts)
 	_add_headwear(parts)
 	for s in ["l", "r"]:
+		if sculpted:
+			break
 		parts.append(["shoulder_" + s, _capsule(0.055, 0.32), Vector3(0, -0.15, 0), jacket, wide, 0])
 		parts.append(["elbow_" + s, _capsule(0.045, 0.28), Vector3(0, -0.13, 0), jacket, wide, 0])
 		parts.append(["elbow_" + s, _sphere(0.045), Vector3(0, -0.29, 0), skin, Vector3(0.8, 1.1, 0.6), 0])
@@ -113,29 +122,24 @@ func _ready() -> void:
 		parts.append(["knee_" + s, _capsule(0.06, 0.44), Vector3(0, -0.2, 0), trousers, wide, 0])
 		parts.append(["knee_" + s, _box(Vector3(0.1, 0.08, 0.26)), Vector3(0, -0.43, -0.04), shoe, Vector3.ONE, 0])
 
-	var mesh := ArrayMesh.new()
-	for surface in 2:
-		var st := SurfaceTool.new()
-		st.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for part in parts:
-			if part[5] == surface:
-				_add_part(st, part, global_rest[part[0]])
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
-	var body := StandardMaterial3D.new()
-	body.vertex_color_use_as_albedo = true
-	body.vertex_color_is_srgb = true   # our colours are normal (sRGB) colours
-	body.roughness = 0.65
-	mesh.surface_set_material(0, body)
+	var key := var_to_str([sculpted, figure, build, skin, jacket, trousers, hair, hair_style, facial_hair, mask_style,
+		headwear, gun_color])
+	var mesh: ArrayMesh = _mesh_cache.get(key)
+	if mesh == null:
+		mesh = _build_mesh(parts, global_rest)
+		if _mesh_cache.size() > 64:
+			_mesh_cache.clear()
+		_mesh_cache[key] = mesh
 	_accent_mat = StandardMaterial3D.new()
 	_accent_mat.albedo_color = accent
 	_accent_mat.roughness = 0.5
 	_accent_mat.emission_enabled = true
 	_accent_mat.emission = accent
 	_accent_mat.emission_energy_multiplier = 0.6
-	mesh.surface_set_material(1, _accent_mat)
 	_mesh = MeshInstance3D.new()
 	_mesh.mesh = mesh
+	_mesh.set_surface_override_material(0, _body_material())
+	_mesh.set_surface_override_material(1, _accent_mat)
 	_skel.add_child(_mesh)
 	_mesh.skeleton = NodePath("..")
 	_mesh.skin = _skel.create_skin_from_rest_transforms()
@@ -144,7 +148,13 @@ func _ready() -> void:
 	_low_tier = Graphics.tier == Graphics.Tier.LOW
 	_face = MeshInstance3D.new()
 	_face.name = "Face"
-	_face.mesh = StandInFace.build(global_rest.head, _bone.head, skin, hair)
+	var face_key := var_to_str([sculpted, skin, hair])
+	if not _face_cache.has(face_key):
+		if _face_cache.size() > 64:
+			_face_cache.clear()
+		_face_cache[face_key] = StandInFace.build(global_rest.head - Vector3(0, HEAD_DROP if sculpted else 0.0, 0),
+			_bone.head, skin, hair)
+	_face.mesh = _face_cache[face_key]
 	_skel.add_child(_face)
 	_face.skeleton = NodePath("..")
 	_face.skin = _mesh.skin
@@ -153,6 +163,55 @@ func _ready() -> void:
 	_face.visibility_range_end = FACE_RANGE_M
 	for sname in StandInFace.SHAPES:
 		_face_w[sname] = 0.0
+
+
+## Built meshes by look: people who look the same share one mesh (bots, crowds, a re-opened lobby), so building
+## people is cheap after the first of each look. The materials stay per person (team colours).
+static var _mesh_cache := {}
+static var _face_cache := {}
+static var _body_mats := {}
+
+
+func _build_mesh(parts: Array, global_rest: Dictionary) -> ArrayMesh:
+	var sculpt: BodySculpt = null
+	if sculpted:
+		sculpt = BodySculpt.new()
+		sculpt.bone = _bone
+		sculpt.rest = global_rest
+		sculpt.figure = figure if BodySculpt.FIGURES.has(figure) else "one"
+		sculpt.width = {"slim": 0.9, "regular": 1.0, "broad": 1.12}.get(build, 1.0)
+		sculpt.skin = skin
+		sculpt.top = jacket
+		sculpt.bottom = trousers
+		sculpt.hair = hair
+		sculpt.hair_style = hair_style
+		sculpt.facial_hair = facial_hair
+		sculpt.hood = mask_style != "" or headwear == "cap"
+	var mesh := ArrayMesh.new()
+	for surface in 2:
+		var out := BodySculpt.Out.new()
+		if sculpt:
+			sculpt.out = out
+			if surface == 0:
+				sculpt.build_all()
+			else:
+				sculpt.sash()
+		for part in parts:
+			if part[5] == surface:
+				_add_part(out, part, global_rest[part[0]])
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out.arrays())
+	return mesh
+
+
+## One body material per tier (Low skips the fine detail).
+static func _body_material() -> ShaderMaterial:
+	var low := Graphics.tier == Graphics.Tier.LOW
+	if not _body_mats.has(low):
+		var m := ShaderMaterial.new()
+		m.shader = BODY_SHADER
+		m.set_shader_parameter("detail", 0.0 if low else 1.0)
+		_body_mats[low] = m
+	return _body_mats[low]
 
 
 ## Hair style and facial hair (AVA-005 basics) as simple shapes on the head bone.
@@ -205,21 +264,15 @@ func _add_headwear(parts: Array) -> void:
 
 
 ## Adds one body part's triangles, placed at its bone and fully weighted to it.
-func _add_part(st: SurfaceTool, part: Array, bone_pos: Vector3) -> void:
-	var arrays: Array = (part[1] as PrimitiveMesh).get_mesh_arrays()
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var scale_by: Vector3 = part[4]
+func _add_part(out: BodySculpt.Out, part: Array, bone_pos: Vector3) -> void:
 	var at: Vector3 = bone_pos + (part[2] as Vector3)
-	var bones := PackedInt32Array([_bone[part[0]], 0, 0, 0])
-	var weights := PackedFloat32Array([1.0, 0.0, 0.0, 0.0])
-	for i in indices:
-		st.set_color(part[3])
-		st.set_normal((normals[i] / scale_by).normalized())
-		st.set_bones(bones)
-		st.set_weights(weights)
-		st.add_vertex(at + verts[i] * scale_by)
+	if sculpted and part[0] == "head":
+		at.y -= HEAD_DROP
+	var mat: float = part[6] if part.size() > 6 else (BodySculpt.MAT_HAIR if part[3] == hair else BodySculpt.MAT_CLOTH)
+	if part[3] == skin:
+		mat = BodySculpt.MAT_SKIN
+	var weights := [PackedInt32Array([_bone[part[0]], 0, 0, 0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0])]
+	out.primitive((part[1] as PrimitiveMesh).get_mesh_arrays(), at, part[4], part[3], mat, weights)
 
 
 ## Team colour on the strap (like the visor on the capsule).

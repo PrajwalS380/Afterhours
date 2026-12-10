@@ -1,0 +1,603 @@
+class_name BodySculpt
+extends RefCounted
+## The realistic person's body (SYS-W15 v1, D-1142), sculpted in code: one smooth skin of rings (torso, limbs,
+## hands, shoes, neck), a shaped head (jaw, chin, nose, cheekbones, ears) and hair as shells over the scalp. Ring
+## weights blend between neighbouring bones, so shoulders, elbows, hips and knees bend smoothly instead of showing
+## separate capsules. Two figures ("one" straighter, "two" with a waist and hips), three builds, always clothed.
+## Everything is on the SAME skeleton (StandInHuman.BONES) and surface, so animation, hitboxes and draw calls
+## (body + strap) don't change. UV.x carries the material (skin, cloth, hair, shoe, hard) for avatar_body.gdshader;
+## UV2 carries rest-pose coordinates in metres for its fine detail (weave, pores, strands).
+
+const MAT_SKIN := 0.0
+const MAT_CLOTH := 1.0
+const MAT_HAIR := 2.0
+const MAT_SHOE := 3.0
+const MAT_HARD := 4.0
+const MAT_DENIM := 5.0
+
+const SIDES := 14                 ## around each ring (limbs); the torso and head use more
+const HEAD_C := StandInFace.HEAD_C
+const HEAD_R := StandInFace.HEAD_R
+
+## Torso rings per figure: [height (m), half width, front depth, back depth]. Figure "two" has a waist, hips and
+## a modest clothed bust; "one" is straighter with broader shoulders.
+const TORSO := {
+	"one": [[0.80, 0.150, 0.095, 0.105], [0.88, 0.164, 0.100, 0.116], [0.95, 0.160, 0.096, 0.106],
+		[1.03, 0.146, 0.092, 0.092], [1.13, 0.150, 0.100, 0.095], [1.24, 0.158, 0.112, 0.100],
+		[1.34, 0.166, 0.110, 0.100], [1.41, 0.178, 0.100, 0.098], [1.45, 0.196, 0.086, 0.088],
+		[1.475, 0.192, 0.072, 0.076], [1.51, 0.13, 0.064, 0.068], [1.55, 0.074, 0.060, 0.062]],
+	"two": [[0.80, 0.155, 0.095, 0.110], [0.88, 0.172, 0.100, 0.126], [0.95, 0.164, 0.095, 0.110],
+		[1.04, 0.130, 0.085, 0.086], [1.13, 0.138, 0.093, 0.088], [1.22, 0.145, 0.120, 0.092],
+		[1.30, 0.150, 0.114, 0.092], [1.38, 0.158, 0.094, 0.088], [1.44, 0.182, 0.080, 0.080],
+		[1.47, 0.178, 0.068, 0.070], [1.505, 0.115, 0.058, 0.062], [1.545, 0.064, 0.054, 0.056]],
+}
+const WAIST_Y := 0.965           ## where the top meets the trousers
+const FIGURES := ["one", "two"]
+
+var out: Out                      ## where triangles go (one per surface)
+var bone: Dictionary             ## bone name → index
+var rest: Dictionary             ## bone name → rest position (model space)
+var figure := "one"
+var width := 1.0                 ## build: slim 0.9, regular 1, broad 1.12
+var skin := Color("a8785a")
+var top := Color("1d2230")
+var bottom := Color("23252b")
+var hair := Color("16110e")
+var shoe := Color("121214")
+var sole := Color("d8d4cc")
+var hair_style := "short"
+var facial_hair := "none"
+var hood := false                ## masked looks keep the hair shell flat under the mask
+
+
+## Where the head is built: the head bone's rest, a little lower (StandInHuman.HEAD_DROP).
+func head_at() -> Vector3:
+	return (rest.head as Vector3) - Vector3(0, StandInHuman.HEAD_DROP, 0)
+
+
+func build_all() -> void:
+	_torso()
+	for s in ["l", "r"]:
+		_leg(s)
+		_arm(s)
+	_neck()
+	_head()
+	_hair()
+
+
+# ---------------------------------------------------------------- body
+
+func _torso() -> void:
+	var rings := []
+	var table: Array = TORSO.get(figure, TORSO.one)
+	for i in table.size():
+		var r: Array = table[i]
+		var y: float = r[0]
+		var cloth := top if y > WAIST_Y else bottom
+		var mat := MAT_CLOTH if y > WAIST_Y else MAT_DENIM
+		var w := _blend("hips", "torso", inverse_lerp(0.92, 1.1, y))
+		if y > 1.5:
+			w = _blend("torso", "neck", inverse_lerp(1.5, 1.6, y) * 0.5)
+		rings.append(_ring(Vector3(0, y, 0), r[1] * width, r[2] * width, r[3] * width, cloth, mat, w))
+	# The hem: the top hangs 1 cm over the trousers.
+	var hem_lo: Dictionary = _lerp_ring(rings, WAIST_Y - 0.012, bottom, MAT_DENIM)
+	var hem_hi: Dictionary = _lerp_ring(rings, WAIST_Y + 0.002, top, MAT_CLOTH, 1.06)
+	rings.append(hem_lo)
+	rings.append(hem_hi)
+	rings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.c.y < b.c.y)
+	# Collar: a raised band round the neck.
+	var top_ring: Dictionary = rings[rings.size() - 1]
+	var collar: Dictionary = top_ring.duplicate()
+	collar.c = top_ring.c + Vector3(0, 0.025, 0.004)
+	collar.rx = top_ring.rx * 1.12
+	collar.rf = top_ring.rf * 1.12
+	collar.rb = top_ring.rb * 1.15
+	collar.col = top.darkened(0.12)
+	rings.append(collar)
+	_loft(rings, Vector3(0, 0, -1), 20, true, true)
+
+
+## The front depth of the torso at height y and side offset x (for things laid on the chest).
+func torso_front(y: float, x: float) -> float:
+	var table: Array = TORSO.get(figure, TORSO.one)
+	for i in table.size() - 1:
+		var a: Array = table[i]
+		var b: Array = table[i + 1]
+		if a[0] <= y and b[0] >= y:
+			var t := inverse_lerp(a[0], b[0], y)
+			var rx := lerpf(a[1], b[1], t) * width
+			var rf := lerpf(a[2], b[2], t) * width
+			return rf * sqrt(maxf(0.0, 1.0 - pow(x / rx, 2.0)))
+	return 0.1
+
+
+## The team-colour sash across the chest (surface 1), from the left shoulder to the right hip, on the cloth.
+func sash() -> void:
+	var rows := []
+	for i in 9:
+		var t := float(i) / 8.0
+		var y := lerpf(1.43, 1.0, t)
+		var x := lerpf(-0.1, 0.11, t) * width
+		var pts := PackedVector3Array()
+		var cols := PackedColorArray()
+		for dx in [-0.018, 0.018]:
+			var px: float = x + dx
+			pts.append(Vector3(px, y + dx * 0.6, -torso_front(y, px) - 0.005))
+			cols.append(Color.WHITE)
+		rows.append({"pts": pts, "cols": cols, "c": Vector3(0, y, 0), "mat": MAT_CLOTH,
+			"w": _blend("hips", "torso", inverse_lerp(0.92, 1.1, y))})
+	_grid(rows, false, false, false, Vector3.ZERO, Vector3.ZERO)
+
+
+func _leg(s: String) -> void:
+	var hip: Vector3 = rest["hip_" + s]
+	var x := hip.x * width
+	var fig2 := figure == "two"
+	var t := 1.06 if fig2 else 1.0
+	# [height, radius side, front, back]
+	var table := [[0.93, 0.090, 0.092, 0.100], [0.84, 0.085, 0.085, 0.095], [0.70, 0.072, 0.074, 0.078],
+		[0.57, 0.060, 0.062, 0.060], [0.48, 0.053, 0.058, 0.052], [0.40, 0.054, 0.052, 0.064],
+		[0.30, 0.050, 0.046, 0.058], [0.20, 0.042, 0.040, 0.044], [0.12, 0.040, 0.040, 0.042]]
+	var rings := []
+	for r in table:
+		var y: float = r[0]
+		var w: Array
+		if y > 0.86:
+			w = _blend("hips", "hip_" + s, inverse_lerp(0.95, 0.86, y))
+		elif y > 0.53:
+			w = _blend("hip_" + s, "hip_" + s, 0.0)
+		elif y > 0.42:
+			w = _blend("hip_" + s, "knee_" + s, inverse_lerp(0.53, 0.42, y))
+		else:
+			w = _blend("knee_" + s, "knee_" + s, 0.0)
+		var sx := signf(x) * (0.006 if y < 0.5 else 0.0)   # knees and shins sit slightly inside the hips
+		rings.append(_ring(Vector3(x - sx, y, 0.0), r[1] * width * t, r[2] * width * t, r[3] * width * t,
+			bottom, MAT_DENIM, w))
+	# Trouser hem over the shoe.
+	var last: Dictionary = rings[rings.size() - 1]
+	var hem: Dictionary = last.duplicate()
+	hem.c = last.c + Vector3(0, -0.035, 0)
+	hem.rx *= 1.12
+	hem.rf *= 1.12
+	hem.rb *= 1.12
+	rings.append(hem)
+	_loft(rings, Vector3(0, 0, -1), SIDES, false, true)
+	# Shoe: a loft from heel to toe, sole below.
+	var knee := _blend("knee_" + s, "knee_" + s, 0.0)
+	var shoe_rings := []
+	var foot := [[0.075, 0.034, 0.034, 0.040], [0.040, 0.044, 0.050, 0.040], [0.0, 0.046, 0.048, 0.038],
+		[-0.06, 0.048, 0.040, 0.036], [-0.12, 0.047, 0.032, 0.034], [-0.17, 0.040, 0.026, 0.030],
+		[-0.20, 0.028, 0.018, 0.024]]
+	for f in foot:
+		var z: float = f[0]
+		var c := Vector3(x - signf(x) * 0.006, f[3] + 0.002, z)
+		var ring := _ring(c, f[1], f[2], f[3], shoe, MAT_SHOE, knee)
+		ring.col_b = sole
+		shoe_rings.append(ring)
+	_loft(shoe_rings, Vector3(0, 1, 0), SIDES, true, true, Vector3(0, 0, -1))
+
+
+func _arm(s: String) -> void:
+	var sh: Vector3 = rest["shoulder_" + s]
+	var x := sh.x * (1.0 + (width - 1.0) * 0.8)
+	var fig2 := figure == "two"
+	var k := 0.9 if fig2 else 1.0
+	# [height, side radius, front, back, colour 0 sleeve / 1 skin]
+	var table := [[1.468, 0.012, 0.014, 0.016, 0], [1.462, 0.032, 0.034, 0.036, 0], [1.45, 0.046, 0.048, 0.050, 0],
+		[1.425, 0.052, 0.053, 0.053, 0], [1.39, 0.050, 0.048, 0.050, 0],
+		[1.32, 0.045, 0.047, 0.044, 0], [1.22, 0.040, 0.042, 0.040, 0], [1.16, 0.038, 0.040, 0.038, 0],
+		[1.07, 0.040, 0.042, 0.038, 0], [0.98, 0.033, 0.036, 0.033, 0], [0.955, 0.035, 0.038, 0.035, 0],
+		[0.94, 0.026, 0.030, 0.026, 1], [0.915, 0.022, 0.033, 0.030, 1], [0.88, 0.020, 0.044, 0.040, 1],
+		[0.835, 0.019, 0.046, 0.042, 1], [0.80, 0.016, 0.042, 0.036, 1], [0.765, 0.013, 0.034, 0.028, 1],
+		[0.74, 0.009, 0.022, 0.018, 1]]
+	var rings := []
+	for r in table:
+		var y: float = r[0]
+		var w: Array
+		if y > 1.42:
+			w = _blend("torso", "shoulder_" + s, inverse_lerp(1.47, 1.40, y) * 0.6 + 0.4)
+		elif y > 1.23:
+			w = _blend("shoulder_" + s, "shoulder_" + s, 0.0)
+		elif y > 1.12:
+			w = _blend("shoulder_" + s, "elbow_" + s, inverse_lerp(1.23, 1.12, y))
+		else:
+			w = _blend("elbow_" + s, "elbow_" + s, 0.0)
+		var is_skin: bool = r[4] == 1
+		var rs := k if is_skin else k * width
+		# The hand: palm faces the thigh (thin across x), and the fingers curl slightly forward.
+		var cz := -0.012 * inverse_lerp(0.88, 0.74, y) if y < 0.88 else 0.0
+		rings.append(_ring(Vector3(x, y, cz), r[1] * rs, r[2] * rs, r[3] * rs,
+			skin if is_skin else top, MAT_SKIN if is_skin else MAT_CLOTH, w))
+	_loft(rings, Vector3(0, 0, -1), SIDES, true, true)
+	# Thumb.
+	var ew := _blend("elbow_" + s, "elbow_" + s, 0.0)
+	var side := signf(x)
+	var thumb := [_ring(Vector3(x - side * 0.004, 0.905, -0.03), 0.011, 0.012, 0.012, skin, MAT_SKIN, ew),
+		_ring(Vector3(x - side * 0.008, 0.87, -0.045), 0.010, 0.010, 0.010, skin, MAT_SKIN, ew),
+		_ring(Vector3(x - side * 0.010, 0.845, -0.05), 0.007, 0.007, 0.007, skin, MAT_SKIN, ew)]
+	_loft(thumb, Vector3(0, 0, -1), 8, false, true)
+
+
+func _neck() -> void:
+	var rings := []
+	var nr := 0.066 if figure == "one" else 0.055
+	for y in [1.52, 1.57, 1.62, 1.66]:
+		var w := _blend("torso", "neck", inverse_lerp(1.53, 1.6, y)) if y < 1.61 else _blend("neck", "head", 0.5)
+		# The front of the neck runs up into the underside of the jaw (no gap under the chin).
+		var fwd := smoothstep(1.57, 1.66, y)
+		rings.append(_ring(Vector3(0, y, 0.005 - 0.012 * fwd), nr * (1.05 + 0.1 * fwd), nr * (1.0 + 0.45 * fwd),
+			nr * 1.05, skin, MAT_SKIN, w))
+	_loft(rings, Vector3(0, 0, -1), SIDES, false, false)
+
+
+# ---------------------------------------------------------------- head
+
+## A point of the sculpted head for direction (theta from the top, phi round from the face), in head-bone space.
+func head_point(theta: float, phi: float) -> Vector3:
+	var d := Vector3(sin(theta) * sin(phi), cos(theta), -sin(theta) * cos(phi))
+	var p := HEAD_C + d * HEAD_R
+	var y := p.y   # head-local height: eyes 0.117, mouth 0.056, chin ~0
+	var fig2 := figure == "two"
+	# Back of the skull a little fuller; the face a little flatter.
+	if d.z > 0.0:
+		p.z += d.z * 0.012
+	# Jaw: narrows below the cheekbones to the chin.
+	var jaw := clampf((0.07 - y) / 0.08, 0.0, 1.0)
+	jaw = jaw * jaw * (3.0 - 2.0 * jaw)
+	p.x *= 1.0 - jaw * (0.22 if fig2 else 0.14)
+
+	# Cheekbones.
+	p.x *= 1.0 + 0.04 * exp(-pow((y - 0.095) / 0.02, 2.0)) * absf(d.z)
+	if d.z < 0.0:
+		var front := -d.z
+		# Chin forward, a soft cleft line under the lip.
+		p.z -= 0.01 * clampf((0.04 - y) / 0.04, 0.0, 1.0) * front
+		# Nose: bridge from the brow to the tip, narrow.
+		var nx := exp(-pow(p.x / (0.011 if fig2 else 0.013), 2.0))
+		var ny := clampf((0.125 - y) / 0.042, 0.0, 1.0) * clampf((y - 0.077) / 0.008, 0.0, 1.0)
+		p.z -= (0.003 + 0.013 * ny * ny) * nx * front * (1.0 if y < 0.125 else 0.0)
+		# Nostril wings and the philtrum.
+		p.z -= 0.005 * exp(-pow(p.x / 0.018, 2.0) - pow((y - 0.081) / 0.007, 2.0)) * front
+
+		# Brow ridge.
+		p.z -= 0.004 * exp(-pow((y - 0.135) / 0.01, 2.0)) * front
+		# Eye sockets: a slight hollow under the brow so the eyes sit in, not on, the face.
+		for ex in [-0.032, 0.032]:
+			p.z += 0.003 * exp(-pow((p.x - ex) / 0.016, 2.0) - pow((y - 0.117) / 0.012, 2.0)) * front
+	return p
+
+
+## Grid spacing for the head: denser across the face (nose, lips) than over the back and top.
+static func head_phi(u: float) -> float:
+	var k := u * 2.0 - 1.0   # -1 … 1, 0 = the face
+	return PI * signf(k) * pow(absf(k), 1.6)
+
+
+static func head_theta(s: float) -> float:
+	return PI * (s + 0.12 * sin(TAU * s))
+
+
+func _head() -> void:
+	var at: Vector3 = head_at()
+	var w := _blend("head", "head", 0.0)
+	var rows := 24
+	var cols := 32
+	var rings := []
+	var stubble := facial_hair in ["stubble", "beard"]
+	for i in range(1, rows):
+		var theta := head_theta(float(i) / rows)
+		var pts := PackedVector3Array()
+		var cols_c := PackedColorArray()
+		for j in cols:
+			var phi := head_phi(float(j) / cols)
+			var p := head_point(theta, phi)
+			pts.append(at + p)
+			var c := skin
+			if stubble and p.y < 0.078 and p.z < HEAD_C.z and absf(p.x) < 0.085:
+				var shade := 0.45 if facial_hair == "stubble" else 0.75
+				# Leave the lips clear.
+				var lips := exp(-pow(p.x / 0.03, 2.0) - pow((p.y - 0.056) / 0.008, 2.0))
+				c = skin.lerp(hair, shade * (1.0 - lips) * clampf((0.078 - p.y) / 0.012, 0.0, 1.0))
+			cols_c.append(c)
+		rings.append({"pts": pts, "cols": cols_c, "c": at + HEAD_C + Vector3(0, cos(theta) * HEAD_R.y, 0),
+			"mat": MAT_SKIN, "w": w})
+	_grid(rings, true, true, true, at + HEAD_C + Vector3(0, HEAD_R.y, 0), at + HEAD_C - Vector3(0, HEAD_R.y, 0))
+	# Ears.
+	for side in [-1.0, 1.0]:
+		var ear := []
+		var ex: float = side * (HEAD_R.x * 0.93)
+		for e in [[0.128, 0.004], [0.118, 0.016], [0.100, 0.018], [0.082, 0.012], [0.072, 0.004]]:
+			ear.append(_ring(at + Vector3(ex + side * e[1] * 0.4, e[0], 0.012), e[1] * 0.45, e[1], e[1] * 0.8,
+				skin.darkened(0.04), MAT_SKIN, w))
+		_loft(ear, Vector3(0, 0, -1), 8, true, true)
+
+
+# ---------------------------------------------------------------- hair
+
+## The hairline: how far down from the top (theta) hair grows at angle phi round the head (0 = the face).
+func _hairline(phi: float) -> float:
+	var a := absf(wrapf(phi, -PI, PI))          # 0 at the face, PI at the back
+	return 0.84 + 0.52 * smoothstep(0.0, 1.65, a) + 0.72 * smoothstep(1.65, PI, a)
+
+
+func _hair() -> void:
+	if hair_style == "bald":
+		_facial()
+		return
+	var at: Vector3 = head_at()
+	var w := _blend("head", "head", 0.0)
+	var thick: float = {"buzz": 0.003, "short": 0.012, "long": 0.010, "bun": 0.009, "curly": 0.026}.get(hair_style, 0.01)
+	if hood:
+		thick = minf(thick, 0.006)
+	var rows := 9
+	var cols := 22
+	var rings := []
+	for i in range(1, rows + 1):
+		var t := float(i) / rows
+		var pts := PackedVector3Array()
+		var cols_c := PackedColorArray()
+		for j in cols:
+			var phi := head_phi(float(j) / cols)
+			var theta := _hairline(phi) * t
+			var base := head_point(theta, phi)
+			var n := (base - HEAD_C).normalized()
+			var lift := thick * (1.0 - smoothstep(0.7, 1.0, t)) + 0.0025
+			if hair_style == "short" and theta < 0.9:
+				lift += 0.008 * (1.0 - theta / 0.9)   # volume on top
+			if hair_style == "curly":
+				lift += 0.006 * sin(phi * 7.0 + t * 9.0) * sin(t * 11.0) * (1.0 - t)
+			if hair_style == "long" or hair_style == "bun":
+				lift += 0.004 * (1.0 - t)
+			pts.append(at + base + n * lift)
+			cols_c.append(hair.lightened(0.05 * sin(phi * 13.0)))
+		rings.append({"pts": pts, "cols": cols_c, "c": at + HEAD_C, "mat": MAT_HAIR, "w": w})
+	_grid(rings, true, true, false, at + HEAD_C + Vector3(0, HEAD_R.y + thick + 0.01, 0), Vector3.ZERO)
+	match hair_style:
+		"long":
+			_hair_curtain(at, w)
+		"bun":
+			var bun := []
+			for b in [[0.0, 0.012], [0.02, 0.034], [0.045, 0.04], [0.07, 0.03], [0.085, 0.0]]:
+				bun.append(_ring(at + Vector3(0, 0.205 + b[0] * 0.3, 0.085 + b[0]), b[1], b[1], b[1], hair,
+					MAT_HAIR, w))
+			_loft(bun, Vector3(0, 1, 0), 12, true, true, Vector3(0, 0, 1))
+	_facial()
+
+
+## Long hair: locks falling from the hairline at the temples and round the back, past the shoulders, framing
+## the face. Each column starts on the scalp shell's edge and hangs down, flaring out over the neck and shoulders.
+func _hair_curtain(at: Vector3, w: Array) -> void:
+	var rows := []
+	var cols := 19
+	var length := 0.3
+	for i in 8:
+		var t := float(i) / 7.0
+		var pts := PackedVector3Array()
+		var cols_c := PackedColorArray()
+		for j in cols:
+			var phi := lerpf(0.62, TAU - 0.62, float(j) / (cols - 1))   # round the back, from temple to temple
+			var top := head_point(_hairline(phi) * 0.93, phi)
+			var horiz := Vector2(top.x, top.z - HEAD_C.z)
+			var side := absf(sin(phi))
+			# Fall: straight down; spread out to clear the jaw, neck and then the shoulders.
+			var spread := 1.0 + 0.10 * smoothstep(0.0, 0.4, t) + 0.35 * smoothstep(0.45, 1.0, t) * side
+			var y := top.y - length * t * (0.85 + 0.15 * side)
+			var p := Vector3(horiz.x * spread, y, HEAD_C.z + horiz.y * spread)
+			# Over the shoulders the locks are pushed forward a little; down the back they hang straight.
+			p.z -= 0.03 * smoothstep(0.5, 1.0, t) * side * signf(cos(phi) + 0.0001) * -1.0
+			pts.append(at + p + (p - HEAD_C).normalized() * 0.006)
+			cols_c.append(hair.lightened(0.05 * sin(phi * 11.0 + t * 4.0)))
+		rows.append({"pts": pts, "cols": cols_c, "c": at + Vector3(0, lerpf(0.06, -0.2, t), HEAD_C.z),
+			"mat": MAT_HAIR, "w": _blend("head", "neck", smoothstep(0.2, 1.0, t) * 0.7)})
+	_grid(rows, false, false, false, Vector3.ZERO, Vector3.ZERO, true)
+
+
+## Beard as a shell round the jaw (stubble is shading on the skin, see _head); moustache over the lip.
+func _facial() -> void:
+	var at: Vector3 = head_at()
+	var w := _blend("head", "head", 0.0)
+	if facial_hair == "beard":
+		var rows := []
+		for i in 5:
+			var t := float(i) / 4.0
+			var theta := lerpf(2.15, 2.58, t)
+			var pts := PackedVector3Array()
+			var cols_c := PackedColorArray()
+			for j in 11:
+				var phi := lerpf(-1.5, 1.5, float(j) / 10.0)
+				var base := head_point(theta, phi)
+				var n := (base - HEAD_C).normalized()
+				pts.append(at + base + n * (0.007 * sin(t * PI) + 0.002 + 0.004 * (1.0 - absf(phi) / 1.5)))
+				cols_c.append(hair)
+			rows.append({"pts": pts, "cols": cols_c, "c": at + HEAD_C, "mat": MAT_HAIR, "w": w})
+		_grid(rows, false, false, false, Vector3.ZERO, Vector3.ZERO, true)
+	if facial_hair in ["moustache", "beard"]:
+		var m := []
+		for x in [-0.026, -0.012, 0.0, 0.012, 0.026]:
+			var p := StandInFace.on_head(x, 0.066 + 0.004 * (1.0 - absf(x) / 0.026), 0.003)
+			m.append(_ring(at + p, 0.003, 0.003, 0.002, hair, MAT_HAIR, w))
+		_loft(m, Vector3(0, 0, -1), 8, true, true, Vector3(1, 0, 0))
+
+
+# ---------------------------------------------------------------- building blocks
+
+## A cross-section ring: centre, half width (side), front and back depth, colour, material, bone weights.
+func _ring(c: Vector3, rx: float, rf: float, rb: float, col: Color, mat: float, w: Array) -> Dictionary:
+	return {"c": c, "rx": rx, "rf": rf, "rb": rb, "col": col, "mat": mat, "w": w}
+
+
+## A ring between two of `rings` at height y (they must be sorted by height), recoloured, optionally fattened.
+func _lerp_ring(rings: Array, y: float, col: Color, mat: float, grow := 1.0) -> Dictionary:
+	for i in rings.size() - 1:
+		var a: Dictionary = rings[i]
+		var b: Dictionary = rings[i + 1]
+		if a.c.y <= y and b.c.y >= y:
+			var t := inverse_lerp(a.c.y, b.c.y, y)
+			var w: Array = a.w if t < 0.5 else b.w
+			return _ring(a.c.lerp(b.c, t), lerpf(a.rx, b.rx, t) * grow, lerpf(a.rf, b.rf, t) * grow,
+				lerpf(a.rb, b.rb, t) * grow, col, mat, w)
+	return rings[0]
+
+
+## Weights: `t` of the way from bone a to bone b.
+func _blend(a: String, b: String, t: float) -> Array:
+	t = clampf(t, 0.0, 1.0)
+	if a == b or t <= 0.0:
+		return [PackedInt32Array([bone[a], 0, 0, 0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0])]
+	if t >= 1.0:
+		return [PackedInt32Array([bone[b], 0, 0, 0]), PackedFloat32Array([1.0, 0.0, 0.0, 0.0])]
+	return [PackedInt32Array([bone[a], bone[b], 0, 0]), PackedFloat32Array([1.0 - t, t, 0.0, 0.0])]
+
+
+## Lofts rings along their centres. `front` is the direction the front depth (rf) points to; the side half
+## width (rx) is across it. `axis_hint` is the loft direction when the rings aren't stacked vertically.
+func _loft(rings: Array, front: Vector3, sides: int, cap_start: bool, cap_end: bool,
+		_axis_hint := Vector3.ZERO) -> void:
+	var rows := []
+	for i in rings.size():
+		var r: Dictionary = rings[i]
+		var prev: Dictionary = rings[maxi(i - 1, 0)]
+		var next: Dictionary = rings[mini(i + 1, rings.size() - 1)]
+		var t: Vector3 = (next.c - prev.c)
+		if t.length() < 0.0001:
+			t = _axis_hint if _axis_hint != Vector3.ZERO else Vector3.UP
+		t = t.normalized()
+		var f := (front - t * front.dot(t)).normalized()
+		var sd := t.cross(f).normalized()
+		var pts := PackedVector3Array()
+		var cols := PackedColorArray()
+		for j in sides:
+			var a := TAU * float(j) / sides
+			var ca := cos(a)
+			var depth: float = r.rf if ca > 0.0 else r.rb
+			pts.append(r.c + sd * sin(a) * r.rx + f * ca * depth)
+			cols.append(r.get("col_b", r.col) if ca < -0.45 else r.col)
+		rows.append({"pts": pts, "cols": cols, "c": r.c, "mat": r.mat, "w": r.w})
+	var first: Dictionary = rings[0]
+	var last: Dictionary = rings[rings.size() - 1]
+	_grid(rows, true, cap_start, cap_end, first.c, last.c)
+
+
+## Emits a grid of rows (each a ring or an open strip of points) as smooth-shaded, indexed triangles, with caps
+## closing the first and last ring at the given tips. Normals come from the grid's neighbours and face away from
+## the row centre. Two-sided sheets (long hair) get a second, flipped copy.
+func _grid(rows: Array, wrap: bool, cap_first: bool, cap_last: bool, first_tip: Vector3, last_tip: Vector3,
+		two_sided := false) -> void:
+	var n_rows := rows.size()
+	var n_cols: int = (rows[0].pts as PackedVector3Array).size()
+	var ids := []        # per row: PackedInt32Array of vertex ids
+	var back_ids := []
+	for i in n_rows:
+		var row: Dictionary = rows[i]
+		var pts: PackedVector3Array = row.pts
+		var up: PackedVector3Array = rows[mini(i + 1, n_rows - 1)].pts
+		var dn: PackedVector3Array = rows[maxi(i - 1, 0)].pts
+		var cols: PackedColorArray = row.cols
+		var c: Vector3 = row.c
+		var w: Array = row.w
+		var mat: float = row.mat
+		var r_ids := PackedInt32Array()
+		var b_ids := PackedInt32Array()
+		for j in n_cols:
+			var jl := (j - 1 + n_cols) % n_cols if wrap else maxi(j - 1, 0)
+			var jr := (j + 1) % n_cols if wrap else mini(j + 1, n_cols - 1)
+			var nrm := (pts[jr] - pts[jl]).cross(up[j] - dn[j])
+			var outward := pts[j] - c
+			if nrm.length_squared() < 1e-14:
+				nrm = outward
+			nrm = nrm.normalized()
+			if nrm.dot(outward) < 0.0:
+				nrm = -nrm
+			r_ids.append(out.add(pts[j], nrm, cols[j], mat, w))
+			if two_sided:
+				b_ids.append(out.add(pts[j], -nrm, cols[j], mat, w))
+		ids.append(r_ids)
+		back_ids.append(b_ids)
+	var last_col := n_cols if wrap else n_cols - 1
+	for i in n_rows - 1:
+		var a_row: PackedInt32Array = ids[i]
+		var b_row: PackedInt32Array = ids[i + 1]
+		for j in last_col:
+			var j2 := (j + 1) % n_cols
+			out.quad(a_row[j], a_row[j2], b_row[j2], b_row[j])
+			if two_sided:
+				var ba: PackedInt32Array = back_ids[i]
+				var bb: PackedInt32Array = back_ids[i + 1]
+				out.quad(ba[j], ba[j2], bb[j2], bb[j])
+	if cap_first:
+		_cap(rows[0], ids[0], first_tip, wrap)
+	if cap_last:
+		_cap(rows[n_rows - 1], ids[n_rows - 1], last_tip, wrap)
+
+
+func _cap(row: Dictionary, ring: PackedInt32Array, tip: Vector3, wrap: bool) -> void:
+	var pts: PackedVector3Array = row.pts
+	var centre := Vector3.ZERO
+	for p in pts:
+		centre += p
+	centre /= pts.size()
+	var axis := tip - centre
+	var nrm := axis.normalized() if axis.length() > 0.0001 else (centre - (row.c as Vector3)).normalized()
+	var t := out.add(tip, nrm, (row.cols as PackedColorArray)[0], row.mat, row.w)
+	var n := ring.size()
+	var last := n if wrap else n - 1
+	for j in last:
+		out.tri(ring[j], ring[(j + 1) % n], t)
+
+
+## Indexed mesh arrays with the skinning and material channels the body uses. Triangles are wound so their
+## front faces outwards (Godot: clockwise seen from the front), judged by the vertex normals.
+class Out:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var b := PackedInt32Array()
+	var w := PackedFloat32Array()
+	var idx := PackedInt32Array()
+
+	func add(p: Vector3, nrm: Vector3, col: Color, mat: float, weights: Array) -> int:
+		v.append(p)
+		n.append(nrm)
+		c.append(col)
+		uv.append(Vector2(mat, 0.0))
+		uv2.append(Vector2(p.x + p.z, p.y))
+		b.append_array(weights[0])
+		w.append_array(weights[1])
+		return v.size() - 1
+
+	func tri(i0: int, i1: int, i2: int) -> void:
+		var hint := n[i0] + n[i1] + n[i2]
+		if (v[i1] - v[i0]).cross(v[i2] - v[i0]).dot(hint) > 0.0:
+			idx.append_array([i0, i2, i1])
+		else:
+			idx.append_array([i0, i1, i2])
+
+	func quad(i0: int, i1: int, i2: int, i3: int) -> void:
+		tri(i0, i1, i2)
+		tri(i0, i2, i3)
+
+	## Appends a primitive mesh's own (already outward-wound) triangles, moved and scaled, on one bone.
+	func primitive(arrays: Array, at: Vector3, scale_by: Vector3, col: Color, mat: float, weights: Array) -> void:
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var base := v.size()
+		for k in verts.size():
+			add(at + verts[k] * scale_by, (normals[k] / scale_by).normalized(), col, mat, weights)
+		var src: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for k in src:
+			idx.append(base + k)
+
+	func arrays() -> Array:
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_NORMAL] = n
+		a[Mesh.ARRAY_COLOR] = c
+		a[Mesh.ARRAY_TEX_UV] = uv
+		a[Mesh.ARRAY_TEX_UV2] = uv2
+		a[Mesh.ARRAY_BONES] = b
+		a[Mesh.ARRAY_WEIGHTS] = w
+		a[Mesh.ARRAY_INDEX] = idx
+		return a
