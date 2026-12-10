@@ -1,7 +1,8 @@
 class_name HarbourDressing
 extends RefCounted
 ## Realism pass for the Harbour sectors (LC-002): the Containers yard and the Fish Market beside the Docks (D-1136),
-## then the north and west: Warehouses, Apartments and Metro (D-1137). They get the same photoscanned CC0 materials and
+## then the north and west: Warehouses, Apartments and Metro (D-1137), then the centre and east: Market Square,
+## Nightclub and Rooftops (D-1138). They get the same photoscanned CC0 materials and
 ## props the Docks proved out (DocksDressing, D-1135). Same rules:
 ##   • Medium/High on a real screen only (Greybox.realistic); Low, servers, tests and sims keep the plain look.
 ##   • Nothing collides or changes the nav mesh: props stand against walls, on the quay edge or beside crane legs,
@@ -35,6 +36,10 @@ static func materials(batch: GreyboxBatch) -> void:
 	# Docks' warehouse; the metro keeps its tiled station.)
 	put.call("apartments", "wall", h._d.surface("concrete_wall_008", 0.3, {"wetness": 0.6, "porosity": 0.7,
 		"tint": Color("8f8a80"), "tint_amount": 0.3}))
+	# Market Square's shops and the fountain block: old painted plaster gone grey.
+	put.call("market", "wall", h._d.surface("dirty_concrete", 0.3, {"wetness": 0.65, "porosity": 0.6,
+		"tint": Color("9a8b70"), "tint_amount": 0.35}))
+	put.call("rooftops", "wall", h._d.surface("concrete_wall_008", 0.3, {"wetness": 0.6, "porosity": 0.7}))
 
 
 ## Props for both sectors. `water_z` is the shoreline.
@@ -49,6 +54,9 @@ static func dress(map: Node3D, water_z: float) -> Node3D:
 	h._warehouses(root, HarbourMap.sector_center("warehouses"))
 	h._apartments(root, HarbourMap.sector_center("apartments"))
 	h._metro(root, HarbourMap.sector_center("metro"))
+	h._market(root, HarbourMap.sector_center("market"))
+	h._nightclub(root, HarbourMap.sector_center("nightclub"))
+	h._rooftops(root, HarbourMap.sector_center("rooftops"))
 	return root
 
 
@@ -118,3 +126,35 @@ func _metro(root: Node3D, c: Vector3) -> void:
 	var hall := c + Vector3(0, 0, -45)
 	_along(root, hall, 64, 34, "s", [["concrete_road_barrier", -24.0], ["metal_trash_can", -12.0], ["metal_trash_can", 12.0],
 		["concrete_road_barrier", 24.0]])
+
+
+## Market Square: crates of stock behind every other stall in the ring (against its back, on the vendor's side),
+## bins and chairs along the two shop blocks.
+func _market(root: Node3D, c: Vector3) -> void:
+	for i in 12:
+		if i % 2 == 1:
+			continue
+		var a := i * TAU / 12.0
+		var back := c + Vector3(cos(a), 0, sin(a)) * 33.0
+		_d._model(root, "plastic_crate_01", back, -a + _d._rng.randf_range(-0.3, 0.3))
+		_d._model(root, "wooden_crate_02" if i % 4 == 0 else "trashbag", back + Vector3(-sin(a), 0, cos(a)) * 0.9, -a)
+	_along(root, c + Vector3(-60, 0, -60), 24, 18, "n", [["metal_trash_can", -6.0], ["trashbag", -5.2], ["utility_box_01", 7.0]])
+	_along(root, c + Vector3(62, 0, 58), 22, 18, "s", [["plastic_monobloc_chair_01", -6.0], ["plastic_monobloc_chair_01", -4.9],
+		["metal_trash_can", 6.5]])
+
+
+## The Nightclub (40 × 30, doors west and south): the back of a club: bins, bags, empty crates and the generator box
+## along its blank north and east walls; two chairs by the south door where the bouncers sit.
+func _nightclub(root: Node3D, c: Vector3) -> void:
+	var club := c + Vector3(0, 0, -15)
+	_along(root, club, 40, 30, "n", [["metal_trash_can", -14.0], ["metal_trash_can", -12.9], ["trashbag", -11.5], ["trashbag", -10.8],
+		["plastic_crate_01", 6.0], ["plastic_crate_01", 6.8], ["utility_box_01", 14.0]])
+	_along(root, club, 40, 30, "e", [["propane_tank", -8.0], ["barrel_03", 5.0], ["trashbag", 9.0]])
+	_along(root, club, 40, 30, "s", [["plastic_monobloc_chair_01", 3.4], ["plastic_monobloc_chair_01", 4.5]])
+
+
+## The Rooftops' tower (22 × 22, doors south and west) and its neighbours: bins and a utility box at street level.
+func _rooftops(root: Node3D, c: Vector3) -> void:
+	_along(root, c + Vector3(0, 0, -10), 22, 22, "n", [["utility_box_01", -6.0], ["metal_trash_can", 5.0], ["trashbag", 5.9]])
+	_along(root, c + Vector3(0, 0, -10), 22, 22, "e", [["old_tyre", -4.0], ["barrel_03", 6.0]])
+	_along(root, c + Vector3(-55, 0, 40), 18, 20, "w", [["metal_trash_can", 4.0], ["trashbag", -5.0]])

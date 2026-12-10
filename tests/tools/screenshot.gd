@@ -207,7 +207,10 @@ func _harbour(out: String) -> void:
 			["fish_inside", fish + Vector3(-30, 1.7, -4), fish + Vector3(10, 1.0, -12)],
 			["warehouses", HarbourMap.sector_center("warehouses") + Vector3(-30, 1.7, -14), HarbourMap.sector_center("warehouses") + Vector3(-45, 2.0, -31)],
 			["apartments", HarbourMap.sector_center("apartments") + Vector3(8, 1.7, -24), HarbourMap.sector_center("apartments") + Vector3(0, 3.0, -45)],
-			["metro", HarbourMap.sector_center("metro") + Vector3(18, 1.7, -14), HarbourMap.sector_center("metro") + Vector3(0, 3.0, -45)]]:
+			["metro", HarbourMap.sector_center("metro") + Vector3(18, 1.7, -14), HarbourMap.sector_center("metro") + Vector3(0, 3.0, -45)],
+			["market", HarbourMap.sector_center("market") + Vector3(-12, 1.7, 44), HarbourMap.sector_center("market") + Vector3(14, 1.0, 26)],
+			["nightclub", HarbourMap.sector_center("nightclub") + Vector3(32, 1.7, -46), HarbourMap.sector_center("nightclub") + Vector3(0, 2.0, -31)],
+			["rooftops", HarbourMap.sector_center("rooftops") + Vector3(24, 1.7, -36), HarbourMap.sector_center("rooftops") + Vector3(0, 4.0, -10)]]:
 		cam.global_position = shot[1]
 		cam.look_at(shot[2])
 		await _frames(8)

@@ -104,6 +104,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-96 | Realism assets reach the phone | LC-002, GFX-006 | **done** (branch `realism/phone-assets`, D-1135): CI caches and fetches the Poly Haven assets (`polyhaven_fetch.py --build`), import size limits (1024 px materials, 512 px props), no displacement maps or HDRIs in the build, servers exclude `game/art/third_party/`. Found while picking up Agent A's "next: realism" (Round C1): before this the APK had none of the Docks dressing. |
 | L-97 | Harbour realism beside the Docks: Containers yard and Fish Market | LC-002 | **done** (branch `realism/lc-002-harbour-sectors`, stacked on `realism/phone-assets`, D-1136): `game/world/harbour_dressing.gd`, screenshot spots `--scene harbour`. Next: the other six sectors. |
 | L-98 | Harbour realism, north and west: Warehouses, Apartments, Metro | LC-002 | **done** (branch `realism/lc-002-harbour-north`, stacked on `realism/lc-002-harbour-sectors`, D-1137). Next: Market Square, Nightclub, Rooftops. |
+| L-99 | Harbour realism, centre and east: Market Square, Nightclub, Rooftops | LC-002 | **done** (branch `realism/lc-002-harbour-centre`, stacked on `realism/lc-002-harbour-north`, D-1138). All nine sectors dressed. Left for LC-002: a check on a real mid-range phone (owner). |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
