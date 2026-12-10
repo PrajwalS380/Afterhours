@@ -16,6 +16,8 @@ var _person: StandInHuman            ## the person shown in the preview (tests r
 var _message: Label
 var _rows := {}                      ## part → Array[Button] (to show the current choice)
 var _sliders := {}                   ## AVA-003: face slider name → HSlider
+var _height: HSlider
+var _height_text: Label
 
 
 func _ready() -> void:
@@ -51,6 +53,7 @@ func _ready() -> void:
 	right.add_child(presets)
 	right.add_child(UiKit.button("Randomize", 20, randomize_look))
 	_row(right, "Body", "figure", [], AvatarRecipe.FIGURE_NAMES)   # SYS-W15: two figures, neither labelled by gender
+	_height_row(right)
 	_row(right, "Skin tone", "skin", AvatarRecipe.SKIN, [])
 	_row(right, "Hair", "hair_style", [], AvatarRecipe.HAIR_STYLES)
 	_row(right, "Hair colour", "hair_color", AvatarRecipe.HAIR_COLORS, [])
@@ -92,6 +95,32 @@ func _row(parent: Control, title: String, part: String, colors: Array, names: Ar
 		buttons.append(b)
 	_rows[part] = buttons
 	parent.add_child(row)
+
+
+## AVA-006: height, looks only (the hitbox and camera are the same for everyone).
+func _height_row(parent: Control) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.add_child(UiKit.label("Height", 18, UiKit.TEXT))
+	_height = HSlider.new()
+	_height.name = "Height"
+	_height.min_value = 0
+	_height.max_value = AvatarRecipe.HEIGHT_STEPS - 1
+	_height.step = 1
+	_height.custom_minimum_size = Vector2(240, 48)
+	_height.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_height.value_changed.connect(func(v: float) -> void: set_height(int(v)))
+	row.add_child(_height)
+	_height_text = UiKit.label("", 17, UiKit.MUTED)
+	row.add_child(_height_text)
+	parent.add_child(row)
+
+
+func set_height(level: int) -> void:
+	recipe.set_height(level)
+	preview_masked = false
+	_refresh()
+	_preview.focus_face(false)
 
 
 ## AVA-003: the face — eye colour swatches and one slider per face control. Touching any of them zooms the
@@ -191,6 +220,9 @@ func _refresh() -> void:
 			(buttons[i] as Button).set_pressed_no_signal(i == current)
 	for slider_id in _sliders:
 		(_sliders[slider_id] as HSlider).set_value_no_signal(recipe.face[AvatarRecipe.FACE_SLIDERS.find(slider_id)])
+	if _height:
+		_height.set_value_no_signal(recipe.height)
+		_height_text.text = "%.2f m" % (1.78 * recipe.height_scale())
 	_preview.show_recipe(recipe, preview_masked)
 	_person = _preview.person
 

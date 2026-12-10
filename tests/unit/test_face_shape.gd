@@ -53,6 +53,7 @@ func test_codes_stay_small_and_round_trip() -> void:
 		r.mask = rng.randi() % 4
 		r.figure = rng.randi() % 2
 		r.eye_color = rng.randi() % 8
+		r.height = rng.randi() % AvatarRecipe.HEIGHT_STEPS
 		for k in AvatarRecipe.FACE_SLIDERS.size():
 			r.face[k] = rng.randi() % AvatarRecipe.FACE_STEPS
 		var code := r.to_code()
@@ -61,7 +62,9 @@ func test_codes_stay_small_and_round_trip() -> void:
 		assert_eq(back.to_code(), code)
 		assert_eq(back.face, r.face)
 		assert_eq(back.eye_color, r.eye_color)
-	assert_eq(AvatarRecipe.from_code("v2-zzzzzzzzzzzzz").to_code(), AvatarRecipe.new().to_code(), "too big → default")
+		assert_eq(back.height, r.height)
+	assert_eq(AvatarRecipe.from_code("v2-zzzzzzzzzzzzz").to_code(), AvatarRecipe.new().to_code(), "too long → default")
+	assert_eq(AvatarRecipe.from_code("v2-zzzzzzzzzzzz").to_code(), AvatarRecipe.new().to_code(), "too big → default")
 	assert_eq(AvatarRecipe.from_code("v2-ab!c").to_code(), AvatarRecipe.new().to_code(), "junk → default")
 
 
@@ -121,10 +124,37 @@ func test_creator_face_sliders_zoom_and_save() -> void:
 	var sl: HSlider = c.find_child("Face_nose_width", true, false)
 	assert_true(sl != null, "a slider per face control")
 	assert_eq(c._sliders.size(), AvatarRecipe.FACE_SLIDERS.size())
-	sl.value = 7
-	assert_eq(c.recipe.face[AvatarRecipe.FACE_SLIDERS.find("nose_width")], 7)
+	sl.value = 5
+	assert_eq(c.recipe.face[AvatarRecipe.FACE_SLIDERS.find("nose_width")], 5)
 	assert_true(c._preview._face_focus, "the preview zooms to the face")
 	assert_true(c.recipe.to_code().begins_with("v2-"))
 	c.set_part("top", 2)
 	assert_false(c._preview._face_focus, "body choices zoom back out")
 	c.free()
+
+
+func test_height_is_bounded_and_looks_only() -> void:
+	# AVA-006 AC1/AC2: bounded, and the gameplay body is identical whatever the height.
+	var shapes := []
+	for level in [0, AvatarRecipe.HEIGHT_STEPS - 1]:
+		var r := AvatarRecipe.new()
+		r.set_height(level)
+		assert_between(r.height_scale(), 0.9, 1.1)
+		var h := _person(r)
+		assert_between(h._skel.scale.y, 0.9, 1.1)
+		h.free()
+		var b: PlayerBody = preload("res://game/actors/player.tscn").instantiate()
+		add_child(b)
+		b.set_avatar(r.to_code())
+		var hit := []
+		for n in b.find_children("*", "CollisionShape3D", true, false):
+			hit.append([(n as CollisionShape3D).global_transform, var_to_str((n as CollisionShape3D).shape)])
+		shapes.append(hit)
+		b.free()
+	assert_true(shapes[0].size() > 0)
+	assert_eq(var_to_str(shapes[0]), var_to_str(shapes[1]), "hitboxes don't change with height")
+	var r2 := AvatarRecipe.new()
+	r2.set_height(99)
+	assert_eq(r2.height, AvatarRecipe.HEIGHT_STEPS - 1, "clamped")
+	assert_true(r2.to_code().begins_with("v2-"))
+	assert_eq(AvatarRecipe.from_code(r2.to_code()).height, r2.height)

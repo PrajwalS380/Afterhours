@@ -27,10 +27,13 @@ const EYE_COLORS := [Color("2b1a10"), Color("4a2c18"), Color("6b4a2a"), Color("8
 	Color("6b7480"), Color("3f6a96"), Color("1c120c")]
 const FACE_SLIDERS := ["face_width", "jaw", "cheeks", "chin", "nose_length", "nose_width", "eye_size", "eye_tilt",
 	"brows", "lips", "ears", "asymmetry"]
-const FACE_STEPS := 9
+const FACE_STEPS := 7
+## AVA-006 height: visual only, 7 steps of 3 % round the default 1.78 m (about 1.62 – 1.94 m).
+const HEIGHT_STEPS := 7
+const HEIGHT_STEP := 0.03
 ## v2 codes pack the whole look into one base-36 number (fits the 32-character profile field with a face).
 ## The order and sizes are fixed for v2: if a list above grows, that needs a v3.
-const V2_RADIX := [8, 6, 8, 4, 8, 6, 3, 4, 2, 8]
+const V2_RADIX := [8, 6, 8, 4, 8, 6, 3, 4, 2, 8, 7]
 
 var skin := 3
 var hair_style := 0
@@ -42,6 +45,7 @@ var build := 1
 var mask := 0
 var figure := 0                     ## BodySculpt.FIGURES (SYS-W15); old codes without "-g" are figure 0
 var eye_color := 0                  ## AVA-003: EYE_COLORS
+var height := HEIGHT_STEPS / 2      ## AVA-006: 0 … HEIGHT_STEPS-1, middle = 1.78 m
 var face := default_face()          ## AVA-003: one level (0 … FACE_STEPS-1) per FACE_SLIDERS
 
 
@@ -63,7 +67,16 @@ func face_value(name: String) -> float:
 
 
 func face_is_default() -> bool:
-	return eye_color == 0 and face == default_face()
+	return eye_color == 0 and face == default_face() and height == HEIGHT_STEPS / 2
+
+
+## AVA-006: how much the person is scaled (looks only: hitboxes and the camera never change).
+func height_scale() -> float:
+	return 1.0 + (height - HEIGHT_STEPS / 2) * HEIGHT_STEP
+
+
+func set_height(level: int) -> void:
+	height = clampi(level, 0, HEIGHT_STEPS - 1)
 
 
 func set_face(name: String, level: int) -> void:
@@ -102,12 +115,12 @@ static func _pick(n: int, size: int, fallback: int) -> int:
 
 ## The look's values in V2_RADIX order, then the face sliders.
 func _v2_values() -> Array:
-	return [skin, hair_style, hair_color, facial, top, bottom, build, mask, figure, eye_color]
+	return [skin, hair_style, hair_color, facial, top, bottom, build, mask, figure, eye_color, height]
 
 
 static func _from_v2(text: String) -> AvatarRecipe:
 	var r := AvatarRecipe.new()
-	if text.length() == 0 or text.length() > 13:
+	if text.length() == 0 or text.length() > 12:   # 36^12 still fits a 64-bit number
 		return r
 	var n := 0
 	for ch in text:
@@ -134,6 +147,7 @@ static func _from_v2(text: String) -> AvatarRecipe:
 	r.mask = vals[7]
 	r.figure = vals[8]
 	r.eye_color = vals[9]
+	r.height = vals[10]
 	return r
 
 
@@ -215,6 +229,7 @@ func apply_to(h: StandInHuman) -> void:
 	h.build = BUILDS[build]
 	h.figure = BodySculpt.FIGURES[figure]
 	h.eye_color = EYE_COLORS[eye_color]
+	h.height_scale = height_scale()
 	var f := {}
 	for name in FACE_SLIDERS:
 		f[name] = face_value(name)

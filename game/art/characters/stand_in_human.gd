@@ -41,6 +41,7 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var figure := "one"              ## BodySculpt.FIGURES: "one" straighter, "two" waist and hips (looks only)
 @export var sculpted := true             ## SYS-W15 realistic body; false = the old capsule stand-in
 @export var eye_color := Color("2b1a10")   ## AVA-003
+@export var height_scale := 1.0           ## AVA-006: the whole person scaled (looks only), clamped to 0.9 … 1.1
 var face := {}                            ## AVA-003: slider → −1 … 1 (AvatarRecipe.face_value); {} = default face
 @export var mask_style := ""             ## AVA-013: AvatarRecipe.MASKS, or "" = face shown
 @export var headwear := ""               ## "", "cap" or "glasses" (store previews, ECO-005; looks only)
@@ -92,6 +93,7 @@ func _ready() -> void:
 		_skel.set_bone_rest(idx, Transform3D(Basis(), b[2]))
 		global_rest[b[0]] = (global_rest.get(b[1], Vector3.ZERO) as Vector3) + (b[2] as Vector3)
 	_skel.reset_bone_poses()
+	_skel.scale = Vector3.ONE * clampf(height_scale, 0.9, 1.1)
 
 	var shoe := Color("0d0d0f")
 	var gun := gun_color

@@ -60,9 +60,9 @@ func _ready() -> void:
 	for h in _people:
 		h.queue_free()
 	await get_tree().process_frame
-	var shapes := [{}, {"jaw": 8, "cheeks": 1, "nose_length": 7, "brows": 6}, {"face_width": 1, "eye_size": 8, "lips": 7},
-		{"chin": 8, "nose_width": 8, "eye_tilt": 2, "ears": 8}, {"cheeks": 8, "eye_tilt": 7, "lips": 2, "jaw": 1},
-		{"asymmetry": 8, "nose_length": 1, "face_width": 8}]
+	var shapes := [{}, {"jaw": 6, "cheeks": 1, "nose_length": 5, "brows": 6}, {"face_width": 1, "eye_size": 6, "lips": 5},
+		{"chin": 6, "nose_width": 6, "eye_tilt": 2, "ears": 6}, {"cheeks": 6, "eye_tilt": 5, "lips": 2, "jaw": 1},
+		{"asymmetry": 6, "nose_length": 1, "face_width": 6}]
 	for i in shapes.size():
 		var r := AvatarRecipe.from_code(LOOKS[i])
 		r.facial = 0

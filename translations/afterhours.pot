@@ -2667,6 +2667,10 @@ msgstr ""
 msgid "Headlights. Run."
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Height"
+msgstr ""
+
 #: game/ui/social/police_screen.gd
 msgid "Heist alarm"
 msgstr ""
