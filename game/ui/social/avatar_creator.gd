@@ -16,6 +16,8 @@ var _person: StandInHuman            ## the person shown in the preview (tests r
 var _message: Label
 var _rows := {}                      ## part → Array[Button] (to show the current choice)
 var _sliders := {}                   ## AVA-003: face slider name → HSlider
+var _row_values := {}                ## part → the value each button sets, when not its position
+var _detail_buttons := {}            ## AVA-004: skin detail id → toggle Button
 var _height: HSlider
 var _height_text: Label
 
@@ -54,7 +56,10 @@ func _ready() -> void:
 	right.add_child(UiKit.button("Randomize", 20, randomize_look))
 	_row(right, "Body", "figure", [], AvatarRecipe.FIGURE_NAMES)   # SYS-W15: two figures, neither labelled by gender
 	_height_row(right)
-	_row(right, "Skin tone", "skin", AvatarRecipe.SKIN, [])
+	_row(right, "Skin tone", "skin", AvatarRecipe.SKIN_ORDER.map(func(i: int) -> Color: return AvatarRecipe.SKIN[i]), [],
+		AvatarRecipe.SKIN_ORDER)
+	_row(right, "Undertone", "undertone", [], AvatarRecipe.UNDERTONES)   # AVA-004
+	_details_row(right)
 	_row(right, "Hair", "hair_style", [], AvatarRecipe.HAIR_STYLES)
 	_row(right, "Hair colour", "hair_color", AvatarRecipe.HAIR_COLORS, [])
 	_row(right, "Facial hair", "facial", [], AvatarRecipe.FACIAL)
@@ -77,7 +82,9 @@ func _build_preview() -> Control:
 	return _preview
 
 
-func _row(parent: Control, title: String, part: String, colors: Array, names: Array) -> void:
+## A row of choices for one recipe part. `values` (optional) is the recipe value each button sets, in button
+## order (the skin tones are shown light to dark).
+func _row(parent: Control, title: String, part: String, colors: Array, names: Array, values: Array = []) -> void:
 	parent.add_child(UiKit.label(title, 18, UiKit.TEXT))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -89,12 +96,47 @@ func _row(parent: Control, title: String, part: String, colors: Array, names: Ar
 		if colors.is_empty():
 			b.custom_minimum_size = Vector2(0, 52)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var idx := i
+		var idx: int = values[i] if i < values.size() else i
 		b.pressed.connect(func() -> void: set_part(part, idx))
 		row.add_child(b)
 		buttons.append(b)
 	_rows[part] = buttons
+	if not values.is_empty():
+		_row_values[part] = values
 	parent.add_child(row)
+
+
+## AVA-004: skin detail toggles (none are on unless the player picks them).
+func _details_row(parent: Control) -> void:
+	parent.add_child(UiKit.label("Skin details", 18, UiKit.TEXT))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	for id in AvatarRecipe.SKIN_DETAILS:
+		var b := UiKit.button(_detail_label(id), 17)
+		b.name = "Detail_" + id
+		b.toggle_mode = true
+		b.custom_minimum_size = Vector2(0, 52)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.toggled.connect(func(on: bool) -> void: set_detail(id, on))
+		row.add_child(b)
+		_detail_buttons[id] = b
+	parent.add_child(row)
+
+
+func _detail_label(id: String) -> String:
+	match id:
+		"freckles": return tr("Freckles")
+		"moles": return tr("Moles")
+		"scar": return tr("Scar")
+		"age": return tr("Age lines")
+	return id.capitalize()
+
+
+func set_detail(id: String, on: bool) -> void:
+	recipe.set_detail(id, on)
+	preview_masked = false
+	_refresh()
+	_preview.focus_face(true)
 
 
 ## AVA-006: height, looks only (the hitbox and camera are the same for everyone).
@@ -216,8 +258,11 @@ func _refresh() -> void:
 	for part in _rows:
 		var current: int = recipe.get(part)
 		var buttons: Array = _rows[part]
+		var vals: Array = _row_values.get(part, [])
 		for i in buttons.size():
-			(buttons[i] as Button).set_pressed_no_signal(i == current)
+			(buttons[i] as Button).set_pressed_no_signal((vals[i] if i < vals.size() else i) == current)
+	for id in _detail_buttons:
+		(_detail_buttons[id] as Button).set_pressed_no_signal(recipe.has_detail(id))
 	for slider_id in _sliders:
 		(_sliders[slider_id] as HSlider).set_value_no_signal(recipe.face[AvatarRecipe.FACE_SLIDERS.find(slider_id)])
 	if _height:

@@ -6,9 +6,15 @@ shader_type spatial;
 uniform float detail : hint_range(0.0, 1.0) = 1.0;
 
 varying float v_mat;
+varying float v_detail;   // AVA-004 skin detail bits: 1 freckles, 2 moles, 4 scar, 8 age lines
 
 void vertex() {
 	v_mat = UV.x;
+	v_detail = UV.y;
+}
+
+bool bit(float bits, float b) {
+	return mod(floor(bits / b + 0.001), 2.0) > 0.5;
 }
 
 float hash(vec2 p) {
@@ -34,8 +40,35 @@ void fragment() {
 		// Skin: a little mottling, soft sheen, light through thin skin (ears, nose, fingers) on the warm side.
 		float n = mix(0.5, vnoise(d * 160.0) * 0.6 + vnoise(d * 900.0) * 0.4, detail);
 		c *= 0.94 + 0.1 * n;
-		rough = 0.5 + 0.12 * n;
-		spec = 0.32;
+		float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+		rough = 0.5 + 0.12 * n - 0.08 * (1.0 - smoothstep(0.02, 0.2, lum));   // deep tones keep a sheen at night
+		spec = 0.32 + 0.16 * (1.0 - smoothstep(0.02, 0.2, lum));
+		bool face = d.y > 1.62;
+		if (bit(v_detail, 1.0) && face) {
+			float f = vnoise(d * 420.0);
+			c *= 1.0 - 0.22 * smoothstep(0.72, 0.8, f) * smoothstep(1.66, 1.72, d.y);
+		}
+		if (bit(v_detail, 2.0)) {
+			c *= 1.0 - 0.45 * smoothstep(0.955, 0.97, vnoise(d * 95.0 + 7.3));
+		}
+		if (bit(v_detail, 4.0) && face) {
+			// A healed scar across the left cheek: a thin, slightly lighter line.
+			vec2 a = vec2(-0.135, 1.705);
+			vec2 b = vec2(-0.105, 1.675);
+			vec2 pa = d - a;
+			vec2 ba = b - a;
+			float t = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+			float line = 1.0 - smoothstep(0.0008, 0.0022, length(pa - ba * t));
+			c = mix(c, c * vec3(1.18, 1.05, 1.02), line);
+			rough += 0.15 * line;
+		}
+		if (bit(v_detail, 8.0) && face) {
+			// Age: fine lines on the forehead and at the eyes, a little less colour.
+			float bands = smoothstep(0.75, 1.0, sin(d.y * 900.0)) * smoothstep(1.765, 1.775, d.y) * (1.0 - smoothstep(1.8, 1.81, d.y));
+			float crow = smoothstep(0.8, 1.0, sin((d.x + d.y) * 1400.0)) * (1.0 - smoothstep(0.0, 0.012, abs(d.y - 1.73)));
+			c *= 1.0 - 0.12 * (bands + crow * 0.6) * detail;
+			c = mix(c, vec3(dot(c, vec3(0.33))), 0.12);
+		}
 		BACKLIGHT = c * vec3(0.55, 0.2, 0.12) * detail;
 		RIM = 0.15 * detail;
 		RIM_TINT = 0.6;

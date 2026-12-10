@@ -8,7 +8,12 @@ extends RefCounted
 const VERSION := "v1"
 
 const SKIN := [Color("f1d3bc"), Color("e0b48f"), Color("c99a72"), Color("a8785a"), Color("8d5d3e"), Color("6e452c"),
-	Color("553420"), Color("3d2416")]
+	Color("553420"), Color("3d2416"), Color("f6dfcc"), Color("b98b69"), Color("7b4c33"), Color("2b170d")]
+## AVA-004: the creator shows the tones light to dark (the four added later are appended so old codes keep theirs).
+const SKIN_ORDER := [8, 0, 1, 2, 9, 3, 4, 10, 5, 6, 7, 11]
+const UNDERTONES := ["neutral", "warm", "cool"]
+## AVA-004 skin detail toggles, one bit each.
+const SKIN_DETAILS := ["freckles", "moles", "scar", "age"]
 const HAIR_STYLES := ["short", "buzz", "long", "bun", "curly", "bald"]
 const HAIR_COLORS := [Color("16110e"), Color("3a2516"), Color("6a4325"), Color("a27445"), Color("c9a46a"),
 	Color("7a7a7a"), Color("a4243b"), Color("2e4b8f")]
@@ -36,7 +41,7 @@ const TOP_STYLES := ["jacket", "tee", "hoodie", "kurta"]
 ## v2 codes: "v2-<look>-<shape>", two base-36 numbers — the look's choices (V2_RADIX order) and the face sliders
 ## with the height. They fit the 32-character profile field. Order and sizes are fixed for v2: a list that
 ## grows needs a v3.
-const V2_RADIX := [8, 6, 8, 4, 8, 6, 3, 4, 2, 8, 4]
+const V2_RADIX := [12, 6, 8, 4, 8, 6, 3, 4, 2, 8, 4, 3, 16]
 const B36 := "0123456789abcdefghijklmnopqrstuvwxyz"
 
 var skin := 3
@@ -51,6 +56,8 @@ var figure := 0                     ## BodySculpt.FIGURES (SYS-W15); old codes w
 var eye_color := 0                  ## AVA-003: EYE_COLORS
 var height := HEIGHT_STEPS / 2      ## AVA-006: 0 … HEIGHT_STEPS-1, middle = 1.78 m
 var top_style := 0                  ## AVA-007: TOP_STYLES
+var undertone := 0                  ## AVA-004: UNDERTONES
+var skin_detail := 0                ## AVA-004: bits of SKIN_DETAILS
 var face := default_face()          ## AVA-003: one level (0 … FACE_STEPS-1) per FACE_SLIDERS
 
 
@@ -78,6 +85,23 @@ func face_is_default() -> bool:
 ## AVA-006: how much the person is scaled (looks only: hitboxes and the camera never change).
 func height_scale() -> float:
 	return 1.0 + (height - HEIGHT_STEPS / 2) * HEIGHT_STEP
+
+
+## AVA-004: a tone with a warm (golden) or cool (pink-olive) undertone; neutral is the tone itself.
+static func skin_with_undertone(c: Color, under: String) -> Color:
+	match under:
+		"warm": return c.lerp(Color(c.r * 1.04, c.g * 0.985, c.b * 0.9), 0.6)
+		"cool": return c.lerp(Color(c.r * 0.97, c.g * 0.985, c.b * 1.05), 0.6)
+	return c
+
+
+func has_detail(id: String) -> bool:
+	return skin_detail & (1 << SKIN_DETAILS.find(id)) != 0
+
+
+func set_detail(id: String, on: bool) -> void:
+	var bit := 1 << SKIN_DETAILS.find(id)
+	skin_detail = (skin_detail | bit) if on else (skin_detail & ~bit)
 
 
 func set_height(level: int) -> void:
@@ -112,6 +136,8 @@ static func from_code(code: String) -> AvatarRecipe:
 			"m": r.mask = _pick(n, MASKS.size(), r.mask)
 			"g": r.figure = _pick(n, BodySculpt.FIGURES.size(), r.figure)
 			"o": r.top_style = _pick(n, TOP_STYLES.size(), r.top_style)
+			"u": r.undertone = _pick(n, UNDERTONES.size(), r.undertone)
+			"k": r.skin_detail = _pick(n, 1 << SKIN_DETAILS.size(), r.skin_detail)
 	return r
 
 
@@ -121,7 +147,8 @@ static func _pick(n: int, size: int, fallback: int) -> int:
 
 ## The look's values in V2_RADIX order.
 func _v2_values() -> Array:
-	return [skin, hair_style, hair_color, facial, top, bottom, build, mask, figure, eye_color, top_style]
+	return [skin, hair_style, hair_color, facial, top, bottom, build, mask, figure, eye_color, top_style, undertone,
+		skin_detail]
 
 
 static func _b36_decode(text: String) -> int:
@@ -172,6 +199,8 @@ static func _from_v2(look_text: String, shape_text: String) -> AvatarRecipe:
 	r.figure = vals[8]
 	r.eye_color = vals[9]
 	r.top_style = vals[10]
+	r.undertone = vals[11]
+	r.skin_detail = vals[12]
 	r.height = h
 	return r
 
@@ -197,6 +226,10 @@ func to_code() -> String:
 		code += "-g%d" % figure
 	if top_style != 0:
 		code += "-o%d" % top_style
+	if undertone != 0:
+		code += "-u%d" % undertone
+	if skin_detail != 0:
+		code += "-k%d" % skin_detail
 	return code
 
 
@@ -244,7 +277,8 @@ static func presets() -> Array[AvatarRecipe]:
 
 ## Applies this look to a stand-in person before it is built (StandInHuman reads these in _ready).
 func apply_to(h: StandInHuman) -> void:
-	h.skin = SKIN[skin]
+	h.skin = skin_with_undertone(SKIN[skin], UNDERTONES[undertone])
+	h.skin_detail = skin_detail
 	h.hair = HAIR_COLORS[hair_color]
 	h.jacket = TOP_COLORS[top]
 	h.trousers = BOTTOM_COLORS[bottom]

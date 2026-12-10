@@ -68,6 +68,10 @@ func _ready() -> void:
 		var r := AvatarRecipe.from_code(LOOKS[i])
 		r.facial = 0
 		r.eye_color = i
+		r.skin_detail = [0, 1, 0, 4, 2, 8][i]   # AVA-004: freckles, scar, moles, age lines
+		r.undertone = i % 3
+		if i == 2:
+			r.skin = 11   # the deepest tone, under night light
 		for k in shapes[i]:
 			r.set_face(k, shapes[i][k])
 		var h := StandInHuman.new()

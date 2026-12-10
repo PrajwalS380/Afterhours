@@ -624,6 +624,7 @@ func _cap(row: Dictionary, ring: PackedInt32Array, tip: Vector3, wrap: bool) -> 
 ## Indexed mesh arrays with the skinning and material channels the body uses. Triangles are wound so their
 ## front faces outwards (Godot: clockwise seen from the front), judged by the vertex normals.
 class Out:
+	var detail := 0.0                ## AVA-004 skin detail bits, carried in UV.y for the shader
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
@@ -637,7 +638,7 @@ class Out:
 		v.append(p)
 		n.append(nrm)
 		c.append(col)
-		uv.append(Vector2(mat, 0.0))
+		uv.append(Vector2(mat, detail))
 		uv2.append(Vector2(p.x + p.z, p.y))
 		b.append_array(weights[0])
 		w.append_array(weights[1])

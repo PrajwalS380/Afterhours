@@ -799,6 +799,10 @@ msgstr ""
 msgid "Afterparty"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Age lines"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Agree"
 msgstr ""
@@ -2395,6 +2399,10 @@ msgstr ""
 msgid "Frame: %s"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Freckles"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Free. Spray it."
 msgstr ""
@@ -3617,6 +3625,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Moderator tools (team only)"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Moles"
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
@@ -5267,6 +5279,10 @@ msgstr ""
 msgid "Scams to watch for"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Scar"
+msgstr ""
+
 #: game/ui/social/heist_targets_screen.gd
 msgid "Scout & plan with your crew"
 msgstr ""
@@ -5501,6 +5517,10 @@ msgstr ""
 
 #: game/art/characters/emotes.gd game/scenes/dates/rooftop_date.gd
 msgid "Sit"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Skin details"
 msgstr ""
 
 #: game/scenes/boot/boot.gd game/scenes/intro/intro.gd game/ui/radio_briefing.gd

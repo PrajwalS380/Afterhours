@@ -602,6 +602,9 @@ msgstr "जब आप दोनों हाँ कह दें, तब आप 
 msgid "Afterparty"
 msgstr "आफ़्टरपार्टी"
 
+msgid "Age lines"
+msgstr ""
+
 msgid "Agree"
 msgstr ""
 
@@ -1799,6 +1802,9 @@ msgstr ""
 msgid "Frame: %s"
 msgstr ""
 
+msgid "Freckles"
+msgstr ""
+
 msgid "Free. Spray it."
 msgstr ""
 
@@ -2715,6 +2721,9 @@ msgid "Moderator tools"
 msgstr ""
 
 msgid "Moderator tools (team only)"
+msgstr ""
+
+msgid "Moles"
 msgstr ""
 
 msgid "Moments"
@@ -3953,6 +3962,9 @@ msgstr ""
 msgid "Scams to watch for"
 msgstr ""
 
+msgid "Scar"
+msgstr ""
+
 msgid "Scout & plan with your crew"
 msgstr ""
 
@@ -4128,6 +4140,9 @@ msgid "Sirens down the road. They scatter."
 msgstr ""
 
 msgid "Sit"
+msgstr ""
+
+msgid "Skin details"
 msgstr ""
 
 msgid "Skip"

@@ -83,9 +83,10 @@ func toggle_mark(kind: String, id: String) -> void:
 # ---------------------------------------------------------------- looks
 
 static func skin_color(tone: float, undertone: String) -> Color:
-	var k := clampf(tone, 0.0, 1.0) * (AvatarRecipe.SKIN.size() - 1)
+	var order := AvatarRecipe.SKIN_ORDER   # light to dark (AVA-004 appended tones sit in their place)
+	var k := clampf(tone, 0.0, 1.0) * (order.size() - 1)
 	var i := int(floor(k))
-	var c: Color = (AvatarRecipe.SKIN[i] as Color).lerp(AvatarRecipe.SKIN[mini(i + 1, AvatarRecipe.SKIN.size() - 1)], k - i)
+	var c: Color = (AvatarRecipe.SKIN[order[i]] as Color).lerp(AvatarRecipe.SKIN[order[mini(i + 1, order.size() - 1)]], k - i)
 	match undertone:
 		"warm": c = c.lerp(Color(c.r * 1.04, c.g * 0.98, c.b * 0.9), 0.6)
 		"cool": c = c.lerp(Color(c.r * 0.97, c.g * 0.98, c.b * 1.05), 0.6)
@@ -109,6 +110,7 @@ func apply_to(h: StandInHuman) -> void:
 	h.jacket = OUTFIT_RGB.get(str(data.outfit.outfit), Color("1d2230"))
 	h.build = build()
 	h.face = sculpt_face()   # SYS-W15: the record's face sliders now shape the sculpted head
+	h.skin_detail = skin_detail_bits()
 	h.top_style = top_style()
 
 
@@ -118,6 +120,15 @@ const SCULPT_FROM := {"face_width": ["face_width"], "jaw": ["jaw_width", "jaw_an
 	"chin": ["chin_length"], "nose_length": ["nose_length", "nose_bridge"], "nose_width": ["nose_width"],
 	"eye_size": ["eye_size"], "eye_tilt": ["eye_tilt"], "brows": ["brow_height", "brow_thickness"],
 	"lips": ["lip_fullness", "mouth_width"], "ears": ["ear_size"]}
+
+
+## AVA-004: the record's freckles, scars and wrinkles as the skin shader's detail toggles.
+func skin_detail_bits() -> int:
+	var r := AvatarRecipe.new()
+	r.set_detail("freckles", float(data.skin.freckles) > 0.2)
+	r.set_detail("scar", not (data.skin.scars as Array).is_empty())
+	r.set_detail("age", float(data.skin.wrinkles) > 0.3)
+	return r.skin_detail
 
 
 ## AVA-007: the record's outfit as the cut of the top.
@@ -145,7 +156,8 @@ func height_scale() -> float:
 ## The short look code used by the rest of the game (lobby, match, profile).
 func to_code() -> String:
 	var r := AvatarRecipe.new()
-	r.skin = clampi(roundi(float(data.skin.tone) * (AvatarRecipe.SKIN.size() - 1)), 0, AvatarRecipe.SKIN.size() - 1)
+	r.skin = AvatarRecipe.SKIN_ORDER[clampi(roundi(float(data.skin.tone) * (AvatarRecipe.SKIN_ORDER.size() - 1)), 0,
+		AvatarRecipe.SKIN_ORDER.size() - 1)]
 	r.hair_style = AvatarRecipe.HAIR_STYLES.find({"hair_short": "short", "hair_long": "long", "hair_buzz": "buzz",
 		"hair_bun": "bun", "hair_curly": "curly", "hair_side_part": "short"}.get(str(data.hair.style), "short"))
 	r.hair_color = {"black": 0, "dark_brown": 1, "brown": 2, "grey": 5, "white": 4, "henna": 6, "blue_tint": 7}.get(str(data.hair.color), 0)
@@ -154,6 +166,8 @@ func to_code() -> String:
 	r.top = {"outfit_basic_tee": 6, "outfit_basic_jacket": 0, "outfit_basic_hoodie": 2, "outfit_basic_kurta": 7}.get(str(data.outfit.outfit), 0)
 	r.build = AvatarRecipe.BUILDS.find(build())
 	r.top_style = AvatarRecipe.TOP_STYLES.find(top_style())
+	r.undertone = AvatarRecipe.UNDERTONES.find(str(data.skin.undertone)) if AvatarRecipe.UNDERTONES.has(str(data.skin.undertone)) else 0
+	r.skin_detail = skin_detail_bits()
 	# SYS-W15: the face and height travel in the short code too (rounded to the recipe's steps).
 	var f := sculpt_face()
 	for k in f:
