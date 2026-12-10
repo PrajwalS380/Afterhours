@@ -20,6 +20,14 @@ var _t0 := 0
 var _late := 0.0
 var _t_join := 0                        ## when the join arrived (a slow runner may spend a while loading first)
 var _t_results := 0
+var _f_join := 0                         ## process frames at the join and at the results (CI-2: a starved phone runs few)
+var _f_results := 0
+var _stall_ms := 0                       ## test only: sleep this long every frame, like a phone starved of CPU (CI-2)
+
+
+func _process(_delta: float) -> void:
+	if _stall_ms > 0:
+		OS.delay_msec(_stall_ms)
 
 
 func _ready() -> void:
@@ -30,6 +38,7 @@ func _ready() -> void:
 	NetService.player_name = _name
 	NetService.match_ticket = str(args.get("ticket", ""))   # line-up tests: "<user>.x" (no city to check it)
 	_late = float(args.get("late", 0))
+	_stall_ms = int(args.get("stall-ms", 0))
 	if _late > 0.0:
 		await get_tree().create_timer(_late).timeout   # arrives after the start: takes the seat kept for them
 	_client = SiegeClientMatch.new()
@@ -52,6 +61,7 @@ func _ready() -> void:
 	_client.results.connect(func(r: Dictionary) -> void:
 		_results = r
 		_t_results = Time.get_ticks_msec()
+		_f_results = Engine.get_process_frames()
 		get_tree().create_timer(2.0).timeout.connect(_finish))   # the server closes soon after the end
 	NetService.connect_to_server(str(args.get("host", "127.0.0.1")), int(args.get("port", 7799)), str(args.get("token", "")),
 		NetService.cert_from_args(args))
@@ -60,6 +70,7 @@ func _ready() -> void:
 
 func _on_joined() -> void:
 	_t_join = Time.get_ticks_msec()
+	_f_join = Engine.get_process_frames()
 	_brain = BotBrain.new()
 	_brain.difficulty = 0.6
 	_brain.use_navigation = true
@@ -81,9 +92,18 @@ func _finish() -> void:
 	_done = true
 	var played := (Time.get_ticks_msec() - _t0) / 1000.0
 	# Snapshots can only arrive between my join and the results (or now): 60 % of 30 a second, less a few seconds' slack.
+	# A phone only takes in snapshots on the frames it runs, so when CI starves this process of CPU (server + three
+	# phones on two cores, CI-2) the count follows its frames instead: a starved phone isn't a network fault, but a
+	# phone that ran normally and still missed snapshots fails as before.
 	var t_end := _t_results if _t_results > 0 else Time.get_ticks_msec()
 	var in_match := (t_end - _t_join) / 1000.0 if _t_join > 0 else 0.0
-	var expected := maxf(in_match - 4.0, 5.0) * 30.0 * 0.6
+	var by_time := maxf(in_match - 4.0, 5.0) * 30.0 * 0.6
+	var frames := ((_f_results if _f_results > 0 else Engine.get_process_frames()) - _f_join) if _t_join > 0 else 0
+	var by_frames := maxf(float(frames) - 60.0, 20.0) * 0.5    # starved, each poll brings about one snapshot
+	var expected := minf(by_time, by_frames)
+	if by_frames < by_time:
+		print("::warning::SIEGE NET CLIENT %s ran %d frames in %.1f s (starved of CPU): expecting %d snapshots, not %d" % [
+			_name, frames, in_match, int(by_frames), int(by_time)])
 	var leaks: Array = []
 	if _client.joined_ok:
 		for b in _client.siege.actions:   # nobody else's action bar ever reaches this phone
