@@ -13,6 +13,8 @@ static func apps() -> Array:
 		["contacts", UiKit.t("Contacts"), UiKit.t("Connections, requests, recently played")], ["settings", UiKit.t("Settings"), UiKit.t("Profile and privacy")]]
 
 
+const GLYPH_OF := {"chats": "chat", "calls": "call", "dates": "heart", "memories": "book", "contacts": "person", "settings": "gear"}
+
 var api = SocialApi.new()
 var in_match := false
 var app := ""                        ## the open app ("" = home screen); tests read it
@@ -23,7 +25,7 @@ var _child: Control
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var p := UiKit.page("Phone")
+	var p := PhoneKit.frame(UiKit.t("Phone"))   # the realistic handset (AC3, D-1139)
 	add_child(p.root)
 	(p.back as Button).pressed.connect(func() -> void: closed.emit())
 	_message = UiKit.label("", 18, UiKit.MUTED)
@@ -42,15 +44,17 @@ func _home() -> void:
 	for c in _body.get_children():
 		c.queue_free()
 	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 14)
 	_body.add_child(grid)
 	for a in apps():
 		var id: String = a[0]
-		var tile := UiKit.button("%s\n%s" % [a[1], a[2]], 19, func() -> void: await open_app(id))
-		tile.custom_minimum_size = Vector2(260, 120)
-		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var glyph: String = GLYPH_OF[id]
+		var tile := PhoneKit.app_icon("%s\n%s" % [a[1], a[2]], glyph, PhoneKit.TILES[glyph])
+		tile.name = "App_" + id
+		tile.tooltip_text = a[2]
+		tile.pressed.connect(func() -> void: await open_app(id))
 		grid.add_child(tile)
 
 

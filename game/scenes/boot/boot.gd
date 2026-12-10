@@ -1210,7 +1210,7 @@ func _on_hideout_object(id: String) -> void:
 
 ## The phone on the bed: messages, people, crew, the Memory Book, the evidence board, settings.
 func open_phone() -> Control:
-	var p := UiKit.page("Phone")
+	var p := PhoneKit.frame(UiKit.t("Phone"))   # the realistic handset (PHN-001 AC3, D-1139)
 	var body: VBoxContainer = p.body
 	var online := _username != ""
 	_add_role_call(body, online)
@@ -1245,15 +1245,13 @@ func open_phone() -> Control:
 		["More", open_more, false],
 	]
 	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
+	grid.columns = 8
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 12)
 	body.add_child(grid)
 	for r in rows:
-		var b := UiKit.button(r[0], 22)
+		var b := PhoneKit.icon_for(r[0])
 		b.name = "Phone_" + str(r[0]).replace(" ", "")
-		b.custom_minimum_size = Vector2(300, 84)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = bool(r[2]) and not online
 		var call_it: Callable = r[1]
 		b.pressed.connect(func() -> void: call_it.call())

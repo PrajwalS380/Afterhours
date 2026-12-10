@@ -74,3 +74,20 @@ func test_in_a_match_only_read_only_chats() -> void:
 	assert_eq(await p.open_app("dates"), null, "other apps stay closed in a match")
 	assert_eq(p.app, "chats")
 	p.free()
+
+
+func test_it_looks_like_a_phone() -> void:
+	var p := await _phone(Api.new())
+	assert_true(p.find_child("Handset", true, false) != null, "a handset, not a page (AC3)")
+	assert_true(p.find_child("Wallpaper", true, false) != null)
+	assert_true(p.find_child("HomeBar", true, false) != null)
+	var clock := p.find_child("Clock", true, false) as Label
+	assert_true(clock != null and RegEx.create_from_string("^\\d\\d:\\d\\d$").search(clock.text) != null, "the status bar clock")
+	var chats := p.find_child("App_chats", true, false) as PhoneKit.AppIcon
+	assert_true(chats != null and chats.glyph == "chat", "apps are icons with pictograms")
+	assert_true(chats.get_combined_minimum_size().x < 140.0, "an icon's size never comes from its hidden text")
+	for pair in [["Settings", "gear"], ["Something new", ""]]:   # unknown rows fall back to a letter
+		var icon := PhoneKit.icon_for(pair[0])
+		assert_eq(icon.glyph, pair[1])
+		icon.free()
+	p.free()

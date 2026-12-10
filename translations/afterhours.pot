@@ -8131,7 +8131,7 @@ msgstr ""
 msgid "×%s rewards"
 msgstr ""
 
-#: game/scenes/boot/boot.gd
+#: game/scenes/boot/boot.gd game/ui/phone/phone_kit.gd
 msgid "‹ Back"
 msgstr ""
 
