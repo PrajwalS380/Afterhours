@@ -80,6 +80,7 @@ var _path := PackedVector3Array()
 var _path_goal := Vector3.INF
 var _path_index := 0
 var _path_timer := 0.0
+var _nav_ok := false                ## the map has a built region (once true it stays true: a rebake keeps the old one)
 
 
 func setup(new_body: PlayerBody, seed_value: int) -> void:
@@ -585,8 +586,10 @@ func _unblock(cmd: InputCommand) -> void:
 func _next_path_point(goal: Vector3) -> Vector3:
 	_path_timer -= 1.0 / 30.0
 	var nav := body.get_world_3d().navigation_map
-	if NavigationServer3D.map_get_iteration_id(nav) < 2:
-		return goal   # navigation not ready yet: walk straight
+	if not _nav_ok:
+		_nav_ok = nav_ready(nav)
+		if not _nav_ok:
+			return goal   # navigation not ready yet: walk straight
 	if _path_goal.distance_to(goal) > 3.0 or _path_timer <= 0.0 or _path.is_empty():
 		_path_goal = goal
 		_path_timer = 2.0
@@ -604,6 +607,18 @@ func _next_path_point(goal: Vector3) -> Vector3:
 			return corner
 		_path_index += 1
 	return goal
+
+
+## True once the map has synced a region with its polygons built. Not "iteration id >= 2": that only held while
+## region updates were async (an empty first sync, then the region). With sync updates the first sync already has
+## it, the id stays 1 and bots would never path (CI-1).
+static func nav_ready(nav: RID) -> bool:
+	if NavigationServer3D.map_get_iteration_id(nav) < 1:
+		return false
+	for r in NavigationServer3D.map_get_regions(nav):
+		if NavigationServer3D.region_get_iteration_id(r) > 0:
+			return true
+	return false
 
 
 func _clear_to(p: Vector3) -> bool:

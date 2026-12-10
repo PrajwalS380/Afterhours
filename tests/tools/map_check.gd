@@ -19,7 +19,7 @@ func _ready() -> void:
 	var nav := map.get_navigation_map()
 	for i in 200:
 		await get_tree().physics_frame
-		if NavigationServer3D.map_get_iteration_id(nav) > 1:
+		if BotBrain.nav_ready(nav):
 			break
 	var ok := 0
 	var tried := 0
