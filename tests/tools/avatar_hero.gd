@@ -131,6 +131,26 @@ func _ready() -> void:
 	cam.position = Vector3(-0.9, 1.75, -2.9)
 	cam.look_at(Vector3(0, 1.5, 0))
 	await _shot(out, "hero_wardrobe_close_%s.png" % tier)
+	# SYS-W15 AC5: the movement poses — stand, jump/fall, slide, ladder, climbing over, crouch — side on.
+	for c in get_children():
+		if c is StandInHuman:
+			c.queue_free()
+	await get_tree().process_frame
+	var motions := ["", "air", "slide", "ladder", "mantle", "crouch"]
+	for k in motions.size():
+		var h := StandInHuman.new()
+		AvatarRecipe.from_code(LOOKS[k]).apply_to(h)
+		h.driven = true
+		h.motion = motions[k] if motions[k] != "crouch" else ""
+		if motions[k] == "crouch":
+			h.pose = StandInHuman.Pose.CROUCH
+		add_child(h)
+		h.position = Vector3((2.5 - k) * 0.9, 0, 0)
+		h.rotation.y = PI * 0.5   # side on to the camera
+	cam.fov = 40.0
+	cam.position = Vector3(0, 1.0, -6.5)
+	cam.look_at(Vector3(0, 0.8, 0))
+	await _shot(out, "hero_motion_%s.png" % tier)
 	print("RENDER hero ", tier)
 	get_tree().quit()
 

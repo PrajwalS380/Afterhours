@@ -65,6 +65,11 @@ var aim_pitch := 0.0
 var expression := ""                      ## AVA-012: force a face ("smile", "laugh", "surprise", "sad", "wink"); "" = from the emote
 var reach_side := 1.0                     ## where my partner is for paired emotes (DATE-007): 1 = my right, −1 = left
 var sprinting := false
+## SYS-W15 AC5: what the body is doing beyond its stance — "" (on its feet), "air" (jumping or falling), "slide",
+## "ladder" or "mantle" (climbing over something). Set by PlayerBody from its movement state; looks only.
+var motion := ""
+var _climb_phase := 0.0
+var _last_y := INF
 var restraint := ""                       ## DR-058: "hands_up", "cuffed", "stunned"; "" = free
 var fight := ""                           ## DR-019 fists: "guard", "jab", "jab_hit", "heavy_load", "heavy_hit", "grab", "block",
 										##   "dodge", "stagger", "down", "ko"; "" = not fighting
@@ -418,13 +423,69 @@ func _process(delta: float) -> void:
 	_face_tick(delta)
 
 
+## SYS-W15 AC5: jumping or falling, sliding, climbing a ladder, climbing over — on top of the stance pose.
+func _motion_pose(t: Dictionary, _delta: float) -> void:
+	var y := global_position.y if is_inside_tree() else 0.0
+	var dy := 0.0 if _last_y == INF else absf(y - _last_y)
+	_last_y = y
+	match motion:
+		"air":                                 # knees drawn up, arms out for balance
+			t.hip_l = 0.6
+			t.hip_r = 0.3
+			t.knee_l = -1.05
+			t.knee_r = -0.55
+			t.shoulder_l = 0.55
+			t.shoulder_r = 0.45
+			t.elbow_l = 0.45
+			t.elbow_r = 0.45
+			t.arm_out_l = -0.35
+			t.arm_out_r = 0.35
+			t.torso_x = 0.1
+		"slide":                               # low, leaning back, lead leg out, a hand trailing on the ground
+			t.hips_y = 0.42
+			t.hips_x = 0.42
+			t.torso_x = 0.28
+			t.hip_l = 1.35
+			t.knee_l = -0.15
+			t.hip_r = 0.75
+			t.knee_r = -1.7
+			t.shoulder_l = 0.6
+			t.elbow_l = 0.8
+			t.shoulder_r = -0.45
+			t.elbow_r = 0.2
+			t.arm_out_r = 0.25
+		"ladder":                              # hand over hand, knees stepping up, one cycle per 0.6 m climbed
+			_climb_phase = fposmod(_climb_phase + dy / 0.6, 1.0)
+			var k := sin(_climb_phase * TAU)
+			t.shoulder_l = 2.45 + 0.35 * k
+			t.shoulder_r = 2.45 - 0.35 * k
+			t.elbow_l = 0.65 - 0.3 * k
+			t.elbow_r = 0.65 + 0.3 * k
+			t.hip_l = 0.55 + 0.45 * k
+			t.hip_r = 0.55 - 0.45 * k
+			t.knee_l = -(0.9 + 0.6 * k)
+			t.knee_r = -(0.9 - 0.6 * k)
+			t.torso_x = 0.1
+			t.head_yaw = 0.0
+		"mantle":                              # hands pushing down on the ledge, one leg up and over
+			t.torso_x = 0.45
+			t.shoulder_l = 1.5
+			t.shoulder_r = 1.5
+			t.elbow_l = 0.9
+			t.elbow_r = 0.9
+			t.hip_l = 1.35
+			t.knee_l = -1.6
+			t.hip_r = 0.15
+			t.knee_r = -0.35
+
+
 ## Moves every joint towards the pose for this moment (smoothly, so stance changes blend).
 func _pose(delta: float) -> void:
 	var t := {}   # target values
 	var s := sin(_phase * TAU)
 	var c := cos(_phase * TAU)
 	var move := clampf(_speed / 4.0, 0.0, 1.0)   # 0 standing … 1 running
-	var arm_aim := armed and pose != Pose.DOWNED and restraint == ""
+	var arm_aim := armed and pose != Pose.DOWNED and restraint == "" and not motion in ["ladder", "mantle", "slide"]
 	t.hips_y = 0.95
 	t.hips_x = 0.0
 	t.arm_out_l = 0.0                          # arms out to the side (DATE-007); − is outward for the left arm
@@ -486,6 +547,7 @@ func _pose(delta: float) -> void:
 			t.shoulder_r = 0.35
 			t.elbow_l = 0.9
 			t.elbow_r = 0.9
+	_motion_pose(t, delta)
 	match emote:
 		"wave":
 			t.shoulder_r = 2.7

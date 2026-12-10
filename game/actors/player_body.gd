@@ -215,6 +215,13 @@ func _process(_delta: float) -> void:
 	human.aim_pitch = -0.7 if is_sprinting else pitch   # sprinting: gun held low
 	human.fight = melee_pose() if _fists() else ""
 	human.sprinting = is_sprinting
+	# SYS-W15 AC5: the movement state for the animation (looks only). Online, other players' bodies (puppets) don't
+	# get it in snapshots yet, so they stay on their stance pose rather than guess.
+	if puppet:
+		human.motion = ""
+	else:
+		human.motion = "ladder" if is_climbing() else ("mantle" if is_mantling() else ("slide" if is_sliding() else (
+			"air" if not is_on_floor() and not seated and vitals.life != Vitals.Life.DOWNED else "")))
 	var cam := get_viewport().get_camera_3d()
 	human.animate = cam != null and cam.global_position.distance_to(global_position) < HUMAN_RANGE + 5.0
 
