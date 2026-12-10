@@ -108,6 +108,26 @@ func apply_to(h: StandInHuman) -> void:
 		"full_beard": "beard"}.get(str(data.hair.facial), "none")
 	h.jacket = OUTFIT_RGB.get(str(data.outfit.outfit), Color("1d2230"))
 	h.build = build()
+	h.face = sculpt_face()   # SYS-W15: the record's face sliders now shape the sculpted head
+
+
+## The record's 18 face sliders as the sculpted head's controls (AvatarRecipe.FACE_SLIDERS, −1 … 1). Where the
+## record has two sliders for one control (cheek height and width), they are averaged.
+const SCULPT_FROM := {"face_width": ["face_width"], "jaw": ["jaw_width", "jaw_angle"], "cheeks": ["cheek_width", "cheek_height"],
+	"chin": ["chin_length"], "nose_length": ["nose_length", "nose_bridge"], "nose_width": ["nose_width"],
+	"eye_size": ["eye_size"], "eye_tilt": ["eye_tilt"], "brows": ["brow_height", "brow_thickness"],
+	"lips": ["lip_fullness", "mouth_width"], "ears": ["ear_size"]}
+
+
+func sculpt_face() -> Dictionary:
+	var out := {}
+	for k in SCULPT_FROM:
+		var sum := 0.0
+		for src in SCULPT_FROM[k]:
+			sum += clampf(float((data.face as Dictionary).get(src, 0.0)), -1.0, 1.0)
+		out[k] = sum / (SCULPT_FROM[k] as Array).size()
+	out["asymmetry"] = 0.0
+	return out
 
 
 ## Visual height in the mirror only: 0.94–1.06 × (the game body is the same size for everyone).
@@ -126,6 +146,12 @@ func to_code() -> String:
 		"short_beard": "beard", "full_beard": "beard"}.get(str(data.hair.facial), "none"))
 	r.top = {"outfit_basic_tee": 6, "outfit_basic_jacket": 0, "outfit_basic_hoodie": 2, "outfit_basic_kurta": 7}.get(str(data.outfit.outfit), 0)
 	r.build = AvatarRecipe.BUILDS.find(build())
+	# SYS-W15: the face and height travel in the short code too (rounded to the recipe's steps).
+	var f := sculpt_face()
+	for k in f:
+		var level := roundi((float(f[k]) + 1.0) * 0.5 * (AvatarRecipe.FACE_STEPS - 1)) if k != "asymmetry" else 0
+		r.set_face(k, level)
+	r.set_height(roundi((height_scale() - 1.0) / AvatarRecipe.HEIGHT_STEP) + AvatarRecipe.HEIGHT_STEPS / 2)
 	return r.to_code()
 
 

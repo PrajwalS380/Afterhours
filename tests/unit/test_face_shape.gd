@@ -158,3 +158,26 @@ func test_height_is_bounded_and_looks_only() -> void:
 	assert_eq(r2.height, AvatarRecipe.HEIGHT_STEPS - 1, "clamped")
 	assert_true(r2.to_code().begins_with("v2-"))
 	assert_eq(AvatarRecipe.from_code(r2.to_code()).height, r2.height)
+
+
+func test_character_record_faces_reach_the_sculpt_and_the_code() -> void:
+	# DR-006 records carry 18 face sliders; the sculpted head shows them and the short code carries them.
+	var r := CharacterRecord.new()
+	r.set_value("face/jaw_width", 1.0)
+	r.set_value("face/jaw_angle", 1.0)
+	r.set_value("face/nose_length", -1.0)
+	r.set_value("face/nose_bridge", -1.0)
+	r.set_value("body/height", 1.0)
+	var h := StandInHuman.new()
+	r.apply_to(h)
+	assert_near(float(h.face.jaw), 1.0, 0.001)
+	assert_near(float(h.face.nose_length), -1.0, 0.001)
+	h.free()
+	var back := AvatarRecipe.from_code(r.to_code())
+	assert_eq(back.face[AvatarRecipe.FACE_SLIDERS.find("jaw")], AvatarRecipe.FACE_STEPS - 1)
+	assert_eq(back.face[AvatarRecipe.FACE_SLIDERS.find("nose_length")], 0)
+	assert_eq(back.height, AvatarRecipe.HEIGHT_STEPS / 2 + 2, "1.06 × → two steps up")
+	var codes := {}
+	for p in CharacterRecord.presets():
+		codes[p.to_code()] = true
+	assert_eq(codes.size(), 12, "the 12 presets have 12 different faces")
