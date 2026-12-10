@@ -13,6 +13,7 @@ extends Node3D
 enum Pose { STAND, CROUCH, PRONE, DOWNED, SIT }
 
 const BODY_SHADER := preload("res://game/art/shaders/avatar_body.gdshader")
+const FACE_SHADER := preload("res://game/art/shaders/avatar_face.gdshader")
 const HEAD_DROP := 0.035       ## the sculpted head sits this much lower on its bone (real 1.78 m proportions)
 const STRIDE := 1.5            ## m per full walk cycle (two steps)
 
@@ -172,6 +173,8 @@ func _ready() -> void:
 		_face_cache[face_key] = StandInFace.build(global_rest.head - Vector3(0, HEAD_DROP if sculpted else 0.0, 0),
 			_bone.head, skin, hair, face, eye_color)
 	_face.mesh = _face_cache[face_key]
+	if sculpted:
+		_face.set_surface_override_material(0, _body_material(true))   # lids and lips shaded like the skin round them
 	_skel.add_child(_face)
 	_face.skeleton = NodePath("..")
 	_face.skin = _mesh.skin
@@ -240,15 +243,15 @@ func _build_mesh(parts: Array, global_rest: Dictionary, lod := 0) -> ArrayMesh:
 	return mesh
 
 
-## One body material per tier (Low skips the fine detail).
-static func _body_material() -> ShaderMaterial:
-	var low := Graphics.tier == Graphics.Tier.LOW
-	if not _body_mats.has(low):
+## One body material per tier (Low skips the fine detail); `face` is the face features' variant.
+static func _body_material(face := false) -> ShaderMaterial:
+	var key := [Graphics.tier == Graphics.Tier.LOW, face]
+	if not _body_mats.has(key):
 		var m := ShaderMaterial.new()
-		m.shader = BODY_SHADER
-		m.set_shader_parameter("detail", 0.0 if low else 1.0)
-		_body_mats[low] = m
-	return _body_mats[low]
+		m.shader = FACE_SHADER if face else BODY_SHADER
+		m.set_shader_parameter("detail", 0.0 if key[0] else 1.0)
+		_body_mats[key] = m
+	return _body_mats[key]
 
 
 ## Hair style and facial hair (AVA-005 basics) as simple shapes on the head bone.

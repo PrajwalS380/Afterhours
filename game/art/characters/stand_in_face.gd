@@ -21,6 +21,7 @@ const HEAD_R := Vector3(0.0924, 0.1134, 0.105)
 const MOUTH_W := 0.024
 const MOUTH_Y := 0.056
 const SEG := 10
+const MAT_EYE := 6.0      ## the body shader's glossy eye branch (the rest use BodySculpt.MAT_*)
 
 
 ## A point on the front of the head at (x, y), pushed `out` metres off the skin.
@@ -47,7 +48,10 @@ static func build(head_pos: Vector3, head_bone: int, skin: Color, hair: Color, f
 	f.at = head_pos
 	f.bone = head_bone
 	var white := Color(0.92, 0.9, 0.86)
-	var lip := skin.darkened(0.45).lerp(Color(0.45, 0.12, 0.12), 0.35)
+	# Lips: the skin tone pulled towards rose, a deeper rose-brown on deeper tones (bright pink on a deep tone
+	# looked painted on).
+	var depth := 1.0 - skin.get_luminance()
+	var lip := skin.darkened(0.12).lerp(Color(0.66, 0.26, 0.25).darkened(0.6 * depth), 0.38 - 0.1 * depth)
 	var lid := skin.darkened(0.08)
 	var size := 1.0 + 0.12 * float(face.get("eye_size", 0.0))
 	var tilt := 0.14 * float(face.get("eye_tilt", 0.0))
@@ -59,12 +63,16 @@ static func build(head_pos: Vector3, head_bone: int, skin: Color, hair: Color, f
 		var ex: float = side * 0.032
 		var ey := 0.117 - (0.0015 * asym if side < 0.0 else 0.0)
 		f.tilt = tilt * side
+		f.mat = MAT_EYE
 		f.ellipsoid(on_head(ex, ey, -0.004), Vector3(0.016, 0.011, 0.008) * size, white, "eye")
 		f.ellipsoid(on_head(ex, ey, 0.0035), Vector3(0.0085, 0.0095, 0.003) * size, iris, "iris")
-		f.lid(on_head(ex, ey + 0.0155 * size, 0.004), side, lid, size)
+		f.mat = BodySculpt.MAT_SKIN
+		f.lid(on_head(ex, ey, -0.004) + Vector3(0, 0.0105 * size, 0.0), side, lid, size)   # same depth as the eye
 		f.tilt = 0.0
+		f.mat = BodySculpt.MAT_HAIR
 		f.brow(Vector3(ex, 0.14 + brow_up + (0.003 * asym if side < 0.0 else 0.0), 0), side, hair,
 			1.0 + 0.3 * float(face.get("brows", 0.0)))
+	f.mat = BodySculpt.MAT_SKIN
 	f.mouth(lip)
 	return f.commit()
 
@@ -76,6 +84,8 @@ class _Face:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	var mats := PackedFloat32Array()    ## BodySculpt.MAT_* (or MAT_EYE) per vertex: the body shader's branch
+	var mat := 0.0                      ## the material for what is being added now
 	var moves := {}                     ## shape → Array[Vector3] (offset per vertex, same order as verts)
 	var tilt := 0.0                     ## AVA-003 eye tilt: the eye and lid turn round the view axis
 	var lip_scale := 1.0
@@ -85,13 +95,20 @@ class _Face:
 		verts.append(at + p)
 		normals.append(n)
 		colors.append(c)
+		mats.append(mat)
 		for s in StandInFace.SHAPES:
 			if not moves.has(s):
 				moves[s] = []
 			moves[s].append(offs.get(s, Vector3.ZERO))
 
 	func _tri(a: Array, b: Array, c: Array) -> void:   # each: [pos, normal, color, offsets]
-		for v in [a, b, c]:
+		# Clockwise seen from the normal's side (Godot's front face), whichever order the caller gave: the
+		# mirrored right brow used to be wound backwards, so it was lit from behind and looked a different colour.
+		var hint: Vector3 = a[1] + b[1] + c[1]
+		var order := [a, b, c]
+		if ((b[0] as Vector3) - (a[0] as Vector3)).cross((c[0] as Vector3) - (a[0] as Vector3)).dot(hint) > 0.0:
+			order = [a, c, b]
+		for v in order:
 			_add(v[0], v[1], v[2], v[3])
 
 	func ellipsoid(center: Vector3, r: Vector3, c: Color, kind: String) -> void:
@@ -110,8 +127,10 @@ class _Face:
 				offs["surprise"] = Vector3(0, 0.0012, 0)
 			_add(center + (vs[i] * r).rotated(Vector3.BACK, tilt), (ns[i] / r).normalized(), c, offs)
 
-	## The upper eyelid: a skin-coloured cap resting above the eye; blink (and wink on the left eye) lowers it
-	## over the eye; surprise lifts it; laugh and smile lower it a little (smiling eyes).
+	## The upper eyelid: a skin-coloured shell hugging the top of the eyeball (covering the top of the iris a
+	## little, like a real lid), with a dark lash line on its lower edge. Blink (and wink on the left eye) pulls
+	## the lower half down over the eye while the top stays in the crease; surprise lifts it; laugh and smile
+	## lower it a little (smiling eyes).
 	func lid(center: Vector3, side: float, c: Color, size := 1.0) -> void:
 		var m := SphereMesh.new()
 		m.radius = 1.0
@@ -122,14 +141,16 @@ class _Face:
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-		var r := Vector3(0.018, 0.0065, 0.009) * size
+		var r := Vector3(0.0172, 0.0055, 0.0094) * size
+		var lash := Color(0.07, 0.045, 0.035)
 		for i in idx:
 			var p: Vector3 = vs[i]
-			var down := Vector3(0, -0.017, 0)
-			var offs := {"blink": down, "smile": down * 0.25, "laugh": down * 0.5, "surprise": Vector3(0, 0.003, 0), "sad": down * 0.2}
+			var down := Vector3(0, -0.0165 * size, 0) * (1.0 - clampf(p.y, 0.0, 1.0))
+			var offs := {"blink": down, "smile": down * 0.22, "laugh": down * 0.4, "surprise": Vector3(0, 0.0025, 0), "sad": down * 0.18}
 			if side < 0.0:
 				offs["wink"] = down
-			_add(center + (p * r).rotated(Vector3.BACK, tilt), (ns[i] / r).normalized(), c, offs)
+			var col := lash if p.y < -0.3 else c.darkened(0.06 * (1.0 - p.y))
+			_add(center + (p * r).rotated(Vector3.BACK, tilt), (ns[i] / r).normalized(), col, offs)
 
 	## An eyebrow: a thin bar that lifts (surprise), tilts up at the inner end (sad) or lowers a little (laugh).
 	func brow(base: Vector3, side: float, c: Color, thick := 1.0) -> void:
@@ -173,16 +194,25 @@ class _Face:
 		for i in StandInFace.SEG:
 			_tri(rows[i][0], rows[i + 1][0], rows[i][1])
 			_tri(rows[i + 1][0], rows[i + 1][1], rows[i][1])
-		# The lips: a thin band above and below the opening that moves with it.
+		# The lips: a band above and below the opening that moves with it — the upper lip thinner and a touch darker
+		# (it faces down, away from the light), the lower one fuller and lighter; both taper to the corners and
+		# curve away from the mouth line, so they read as lips and not as painted stripes.
 		for edge in [0, 1]:
+			var up: bool = edge == 0
+			var col := c.darkened(0.08) if up else c.lightened(0.05)
+			var nrm := Vector3(0, -0.45, -1).normalized() if up else Vector3(0, 0.55, -1).normalized()
 			for i in StandInFace.SEG:
 				var a: Array = rows[i][edge]
 				var b: Array = rows[i + 1][edge]
-				var lift := Vector3(0, 0.0028 if edge == 0 else -0.0028, -0.0004) * Vector3(1, lip_scale, 1)
-				var a2 := [a[0] + lift, a[1], c, a[3]]
-				var b2 := [b[0] + lift, b[1], c, b[3]]
-				var a1 := [a[0], a[1], c, a[3]]
-				var b1 := [b[0], b[1], c, b[3]]
+				var ua := float(i) / StandInFace.SEG * 2.0 - 1.0
+				var ub := float(i + 1) / StandInFace.SEG * 2.0 - 1.0
+				var h := (0.0024 if up else 0.0034) * lip_scale
+				var la := Vector3(0, (h if up else -h) * (1.0 - 0.7 * ua * ua), 0.0006 * (1.0 - ua * ua))
+				var lb := Vector3(0, (h if up else -h) * (1.0 - 0.7 * ub * ub), 0.0006 * (1.0 - ub * ub))
+				var a1 := [a[0], Vector3(0, 0, -1), col, a[3]]
+				var b1 := [b[0], Vector3(0, 0, -1), col, b[3]]
+				var a2 := [a[0] + la, nrm, col.darkened(0.04), a[3]]
+				var b2 := [b[0] + lb, nrm, col.darkened(0.04), b[3]]
 				_tri(a1, b1, a2)
 				_tri(b1, b2, a2)
 
@@ -192,6 +222,14 @@ class _Face:
 		arrays[Mesh.ARRAY_VERTEX] = verts
 		arrays[Mesh.ARRAY_NORMAL] = normals
 		arrays[Mesh.ARRAY_COLOR] = colors
+		# For the body shader (D-1149): UV.x is the material, UV2 the rest position, as on the body.
+		var uv := PackedVector2Array()
+		var uv2 := PackedVector2Array()
+		for i in verts.size():
+			uv.append(Vector2(mats[i], 0.0))
+			uv2.append(Vector2(verts[i].x + verts[i].z, verts[i].y))
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		arrays[Mesh.ARRAY_TEX_UV2] = uv2
 		var bones := PackedInt32Array()
 		var weights := PackedFloat32Array()
 		for i in verts.size():
@@ -219,5 +257,8 @@ class _Face:
 		mat.vertex_color_is_srgb = true
 		mat.roughness = 0.55
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # thin lips and the mouth opening are seen from the front only
+		# The features sit a millimetre or two off the head, inside the shadow map's precision: receiving shadows
+		# put them in the head's own shadow (cold grey lips and eye whites). The head's shading carries the light.
+		mat.disable_receive_shadows = true
 		mesh.surface_set_material(0, mat)
 		return mesh
