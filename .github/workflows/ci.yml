@@ -61,6 +61,15 @@ jobs:
           SENTRY_DSN: ${{ vars.SENTRY_DSN }}
         run: tools/ci/write_build_info.sh "${{ github.run_number }}" "${{ github.event.pull_request.head.sha || github.sha }}" "${{ vars.AH_DOMAIN }}"
 
+      - name: Cache the realism assets (CC0 Poly Haven, D-1135)
+        uses: actions/cache@v5
+        with:
+          path: game/art/third_party
+          key: polyhaven-${{ hashFiles('tools/assets/polyhaven.manifest.json', 'tools/assets/polyhaven_fetch.py') }}
+
+      - name: Fetch the realism assets the phone build ships (phone-sized on import; skipped if cached)
+        run: python3 tools/assets/polyhaven_fetch.py --build
+
       - name: Import project
         run: |
           godot --headless --path . --import 2>&1 | tee import.log
