@@ -695,6 +695,9 @@ msgstr ""
 msgid "Ask to swap numbers"
 msgstr "नंबर बदलने के लिए पूछें"
 
+msgid "Asymmetry"
+msgstr ""
+
 msgid "At least 3 characters."
 msgstr "कम से कम 3 अक्षर।"
 
@@ -908,6 +911,9 @@ msgstr ""
 msgid "Broke out of Kalapur Central (%s)."
 msgstr ""
 
+msgid "Brows"
+msgstr ""
+
 msgid "Build what the blueprint shows, part by part. A finished job takes %d minutes off your time (work can cut at most 30 %% of a sentence) and pays %d tokens."
 msgstr ""
 
@@ -1094,8 +1100,14 @@ msgstr ""
 msgid "Checkpoint %d of %d. Hold USE there."
 msgstr ""
 
+msgid "Cheekbones"
+msgstr ""
+
 msgid "Chemistry %d%% · %d matches · %d extractions together"
 msgstr "केमिस्ट्री %d%% · %d मैच · %d बार साथ निकले"
+
+msgid "Chin"
+msgstr ""
 
 msgid "Choose"
 msgstr ""
@@ -1562,6 +1574,9 @@ msgstr ""
 msgid "Earn badges by playing: season ranks, achievements and events. Nothing sells a badge."
 msgstr ""
 
+msgid "Ears"
+msgstr ""
+
 msgid "East gate"
 msgstr ""
 
@@ -1640,6 +1655,12 @@ msgstr ""
 msgid "Extra large"
 msgstr ""
 
+msgid "Eye size"
+msgstr ""
+
+msgid "Eye tilt"
+msgstr ""
+
 msgid "FEB"
 msgstr ""
 
@@ -1647,6 +1668,12 @@ msgid "FIX"
 msgstr ""
 
 msgid "FREE"
+msgstr ""
+
+msgid "Face"
+msgstr ""
+
+msgid "Face width"
 msgstr ""
 
 msgid "Fake staff"
@@ -2189,6 +2216,9 @@ msgstr ""
 msgid "JUN"
 msgstr ""
 
+msgid "Jaw"
+msgstr ""
+
 msgid "Job done: %d minutes off and %d tokens."
 msgstr ""
 
@@ -2406,6 +2436,9 @@ msgid "Lights out. %s tonight; the crew: %s."
 msgstr ""
 
 msgid "Link two cards"
+msgstr ""
+
+msgid "Lips"
 msgstr ""
 
 msgid "Listen again"
@@ -2967,6 +3000,12 @@ msgid "Normal"
 msgstr ""
 
 msgid "North gate"
+msgstr ""
+
+msgid "Nose length"
+msgstr ""
+
+msgid "Nose width"
 msgstr ""
 
 msgid "Not enough space for this pack (%s). Remove packs you don't use, or free up space."

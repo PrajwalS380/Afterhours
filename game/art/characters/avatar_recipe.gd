@@ -21,6 +21,16 @@ const BUILDS := ["slim", "regular", "broad"]
 ## AVA-013: the mask others see before Reveal Level 1 (not connected yet). Picked in the avatar creator.
 const MASKS := ["fox", "cat", "plain", "neon"]
 const FIGURE_NAMES := ["Body 1", "Body 2"]   ## shown in the creator for BodySculpt.FIGURES
+## AVA-003 face: natural eye colours and the face sliders (FACE_STEPS levels each; the middle is the default,
+## except asymmetry, which starts at 0 = symmetric, AC3). Ranges keep every combination human.
+const EYE_COLORS := [Color("2b1a10"), Color("4a2c18"), Color("6b4a2a"), Color("8a6a2e"), Color("4f6a3a"),
+	Color("6b7480"), Color("3f6a96"), Color("1c120c")]
+const FACE_SLIDERS := ["face_width", "jaw", "cheeks", "chin", "nose_length", "nose_width", "eye_size", "eye_tilt",
+	"brows", "lips", "ears", "asymmetry"]
+const FACE_STEPS := 9
+## v2 codes pack the whole look into one base-36 number (fits the 32-character profile field with a face).
+## The order and sizes are fixed for v2: if a list above grows, that needs a v3.
+const V2_RADIX := [8, 6, 8, 4, 8, 6, 3, 4, 2, 8]
 
 var skin := 3
 var hair_style := 0
@@ -31,11 +41,42 @@ var bottom := 0
 var build := 1
 var mask := 0
 var figure := 0                     ## BodySculpt.FIGURES (SYS-W15); old codes without "-g" are figure 0
+var eye_color := 0                  ## AVA-003: EYE_COLORS
+var face := default_face()          ## AVA-003: one level (0 … FACE_STEPS-1) per FACE_SLIDERS
+
+
+static func default_face() -> PackedInt32Array:
+	var f := PackedInt32Array()
+	for name in FACE_SLIDERS:
+		f.append(0 if name == "asymmetry" else FACE_STEPS / 2)
+	return f
+
+
+## A slider as a number for the sculpt: −1 … 1 around the default (asymmetry 0 … 1).
+func face_value(name: String) -> float:
+	var i := FACE_SLIDERS.find(name)
+	if i < 0:
+		return 0.0
+	if name == "asymmetry":
+		return float(face[i]) / (FACE_STEPS - 1)
+	return float(face[i] - FACE_STEPS / 2) / float(FACE_STEPS / 2)
+
+
+func face_is_default() -> bool:
+	return eye_color == 0 and face == default_face()
+
+
+func set_face(name: String, level: int) -> void:
+	var i := FACE_SLIDERS.find(name)
+	if i >= 0:
+		face[i] = clampi(level, 0, FACE_STEPS - 1)
 
 
 static func from_code(code: String) -> AvatarRecipe:
 	var r := AvatarRecipe.new()
 	var parts := code.split("-")
+	if parts.size() == 2 and parts[0] == "v2":
+		return _from_v2(parts[1])
 	if parts.is_empty() or parts[0] != VERSION:
 		return r
 	for p in parts.slice(1):
@@ -59,7 +100,60 @@ static func _pick(n: int, size: int, fallback: int) -> int:
 	return n if n >= 0 and n < size else fallback
 
 
+## The look's values in V2_RADIX order, then the face sliders.
+func _v2_values() -> Array:
+	return [skin, hair_style, hair_color, facial, top, bottom, build, mask, figure, eye_color]
+
+
+static func _from_v2(text: String) -> AvatarRecipe:
+	var r := AvatarRecipe.new()
+	if text.length() == 0 or text.length() > 13:
+		return r
+	var n := 0
+	for ch in text:
+		var d := "0123456789abcdefghijklmnopqrstuvwxyz".find(ch)
+		if d < 0:
+			return AvatarRecipe.new()
+		n = n * 36 + d
+	for i in range(FACE_SLIDERS.size() - 1, -1, -1):
+		r.face[i] = n % FACE_STEPS
+		n /= FACE_STEPS
+	var vals := []
+	for i in range(V2_RADIX.size() - 1, -1, -1):
+		vals.push_front(n % V2_RADIX[i])
+		n /= V2_RADIX[i]
+	if n != 0:
+		return AvatarRecipe.new()   # too big: not a code we made
+	r.skin = vals[0]
+	r.hair_style = vals[1]
+	r.hair_color = vals[2]
+	r.facial = vals[3]
+	r.top = vals[4]
+	r.bottom = vals[5]
+	r.build = vals[6]
+	r.mask = vals[7]
+	r.figure = vals[8]
+	r.eye_color = vals[9]
+	return r
+
+
+func _to_v2() -> String:
+	var n := 0
+	var vals := _v2_values()
+	for i in V2_RADIX.size():
+		n = n * V2_RADIX[i] + clampi(vals[i], 0, V2_RADIX[i] - 1)
+	for v in face:
+		n = n * FACE_STEPS + v
+	var out := ""
+	while n > 0:
+		out = "0123456789abcdefghijklmnopqrstuvwxyz"[n % 36] + out
+		n /= 36
+	return "v2-" + (out if out != "" else "0")
+
+
 func to_code() -> String:
+	if not face_is_default():
+		return _to_v2()   # AVA-003: a shaped face needs the compact form; plain looks keep their v1 code
 	var code := "%s-s%d-h%d-c%d-f%d-t%d-p%d-b%d" % [VERSION, skin, hair_style, hair_color, facial, top, bottom, build]
 	if mask != 0:
 		code += "-m%d" % mask   # old codes stay the same
@@ -91,6 +185,10 @@ static func random(rng: RandomNumberGenerator) -> AvatarRecipe:
 	r.build = rng.randi() % BUILDS.size()
 	r.mask = rng.randi() % MASKS.size()
 	r.figure = (r.skin + r.top + r.hair_style) % BodySculpt.FIGURES.size()   # no extra draw: sims stay the same
+	# Varied but moderate faces, also without extra draws.
+	r.eye_color = [0, 1, 0, 2, 1, 0, 3, 7][(r.skin + r.hair_color) % 8]
+	for i in FACE_SLIDERS.size() - 1:
+		r.face[i] = 2 + (r.skin * 7 + r.top * 3 + r.hair_color * 5 + r.bottom + i * 11) % 5
 	return r
 
 
@@ -116,4 +214,9 @@ func apply_to(h: StandInHuman) -> void:
 	h.facial_hair = FACIAL[facial]
 	h.build = BUILDS[build]
 	h.figure = BodySculpt.FIGURES[figure]
+	h.eye_color = EYE_COLORS[eye_color]
+	var f := {}
+	for name in FACE_SLIDERS:
+		f[name] = face_value(name)
+	h.face = f
 	h.mask_style = ""

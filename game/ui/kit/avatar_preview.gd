@@ -9,6 +9,8 @@ var dancing := false                 ## emote previews: a little bounce
 var _t := 0.0
 var _viewport: SubViewport
 var _pivot: Node3D
+var _cam: Camera3D
+var _face_focus := false
 
 
 func _init(size_px := Vector2i(380, 560)) -> void:
@@ -44,9 +46,20 @@ func _init(size_px := Vector2i(380, 560)) -> void:
 	var eye := Vector3(0, 1.0, 3.9)
 	cam.transform = Transform3D(Basis.looking_at(Vector3(0, 0.9, 0) - eye), eye)   # works before it's in the tree
 	_viewport.add_child(cam)
+	_cam = cam
 	_pivot = Node3D.new()
 	_pivot.rotation.y = PI   # people face -Z; turn them towards the camera to start
 	_viewport.add_child(_pivot)
+
+
+## AVA-003: zoom to the face (and stop turning, facing the camera) while the face is being shaped.
+func focus_face(on: bool) -> void:
+	_face_focus = on
+	var eye := Vector3(0, 1.66, 0.95) if on else Vector3(0, 1.0, 3.9)
+	var target := Vector3(0, 1.62, 0) if on else Vector3(0, 0.9, 0)
+	_cam.transform = Transform3D(Basis.looking_at(target - eye), eye)
+	if on:
+		_pivot.rotation.y = PI
 
 
 func show_recipe(r: AvatarRecipe, masked := false) -> void:
@@ -77,6 +90,9 @@ func show_with(code: String, look: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	if _face_focus:
+		_pivot.rotation.y = PI + sin(Time.get_ticks_msec() / 1400.0) * 0.35   # a gentle look left and right
+		return
 	_pivot.rotation.y += delta * turn_speed
 	if dancing:
 		_t += delta

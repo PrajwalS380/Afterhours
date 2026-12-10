@@ -48,6 +48,11 @@ var sole := Color("d8d4cc")
 var hair_style := "short"
 var facial_hair := "none"
 var hood := false                ## masked looks keep the hair shell flat under the mask
+var face := {}                   ## AVA-003: slider → −1 … 1 (asymmetry 0 … 1); {} = the default face
+
+
+func _f(name: String) -> float:
+	return float(face.get(name, 0.0))
 
 
 ## Where the head is built: the head bone's rest, a little lower (StandInHuman.HEAD_DROP).
@@ -89,8 +94,8 @@ func _torso() -> void:
 	var top_ring: Dictionary = rings[rings.size() - 1]
 	var collar: Dictionary = top_ring.duplicate()
 	collar.c = top_ring.c + Vector3(0, 0.025, 0.004)
-	collar.rx = top_ring.rx * 1.12
-	collar.rf = top_ring.rf * 1.12
+	collar.rx = top_ring.rx * 1.2
+	collar.rf = top_ring.rf * 1.25
 	collar.rb = top_ring.rb * 1.15
 	collar.col = top.darkened(0.12)
 	rings.append(collar)
@@ -224,7 +229,7 @@ func _neck() -> void:
 	for y in [1.52, 1.57, 1.62, 1.66]:
 		var w := _blend("torso", "neck", inverse_lerp(1.53, 1.6, y)) if y < 1.61 else _blend("neck", "head", 0.5)
 		# The front of the neck runs up into the underside of the jaw (no gap under the chin).
-		var fwd := smoothstep(1.57, 1.66, y)
+		var fwd := smoothstep(1.61, 1.67, y)
 		rings.append(_ring(Vector3(0, y, 0.005 - 0.012 * fwd), nr * (1.05 + 0.1 * fwd), nr * (1.0 + 0.45 * fwd),
 			nr * 1.05, skin, MAT_SKIN, w))
 	_loft(rings, Vector3(0, 0, -1), SIDES, false, false)
@@ -241,24 +246,28 @@ func head_point(theta: float, phi: float) -> Vector3:
 	# Back of the skull a little fuller; the face a little flatter.
 	if d.z > 0.0:
 		p.z += d.z * 0.012
+	# Face width (AVA-003): mostly the sides, so the eyes and mouth stay on the face mesh's surface.
+	p.x *= 1.0 + 0.06 * _f("face_width") * pow(absf(d.x), 2.0)
 	# Jaw: narrows below the cheekbones to the chin.
 	var jaw := clampf((0.07 - y) / 0.08, 0.0, 1.0)
 	jaw = jaw * jaw * (3.0 - 2.0 * jaw)
-	p.x *= 1.0 - jaw * (0.22 if fig2 else 0.14)
-
+	p.x *= 1.0 - jaw * ((0.22 if fig2 else 0.14) - 0.08 * _f("jaw"))
 	# Cheekbones.
-	p.x *= 1.0 + 0.04 * exp(-pow((y - 0.095) / 0.02, 2.0)) * absf(d.z)
+	p.x *= 1.0 + (0.04 + 0.035 * _f("cheeks")) * exp(-pow((y - 0.095) / 0.02, 2.0)) * absf(d.z)
 	if d.z < 0.0:
 		var front := -d.z
-		# Chin forward, a soft cleft line under the lip.
-		p.z -= 0.01 * clampf((0.04 - y) / 0.04, 0.0, 1.0) * front
+		var asym := _f("asymmetry")
+		# Chin forward (and a little longer or shorter).
+		p.z -= (0.01 + 0.008 * _f("chin")) * clampf((0.04 - y) / 0.04, 0.0, 1.0) * front
+		p.y -= 0.007 * _f("chin") * clampf((0.03 - y) / 0.04, 0.0, 1.0) * front
 		# Nose: bridge from the brow to the tip, narrow.
-		var nx := exp(-pow(p.x / (0.011 if fig2 else 0.013), 2.0))
+		var nose_x := p.x - 0.002 * asym
+		var nw := 1.0 + 0.3 * _f("nose_width")
+		var nx := exp(-pow(nose_x / ((0.011 if fig2 else 0.013) * nw), 2.0))
 		var ny := clampf((0.125 - y) / 0.042, 0.0, 1.0) * clampf((y - 0.077) / 0.008, 0.0, 1.0)
-		p.z -= (0.003 + 0.013 * ny * ny) * nx * front * (1.0 if y < 0.125 else 0.0)
-		# Nostril wings and the philtrum.
-		p.z -= 0.005 * exp(-pow(p.x / 0.018, 2.0) - pow((y - 0.081) / 0.007, 2.0)) * front
-
+		p.z -= (0.003 + 0.013 * (1.0 + 0.35 * _f("nose_length")) * ny * ny) * nx * front * (1.0 if y < 0.125 else 0.0)
+		# Nostril wings.
+		p.z -= 0.005 * exp(-pow(nose_x / (0.018 * nw), 2.0) - pow((y - 0.081) / 0.007, 2.0)) * front
 		# Brow ridge.
 		p.z -= 0.004 * exp(-pow((y - 0.135) / 0.01, 2.0)) * front
 		# Eye sockets: a slight hollow under the brow so the eyes sit in, not on, the face.
@@ -302,13 +311,15 @@ func _head() -> void:
 		rings.append({"pts": pts, "cols": cols_c, "c": at + HEAD_C + Vector3(0, cos(theta) * HEAD_R.y, 0),
 			"mat": MAT_SKIN, "w": w})
 	_grid(rings, true, true, true, at + HEAD_C + Vector3(0, HEAD_R.y, 0), at + HEAD_C - Vector3(0, HEAD_R.y, 0))
-	# Ears.
+	# Ears (AVA-003 size).
+	var es := 1.0 + 0.2 * _f("ears")
 	for side in [-1.0, 1.0]:
 		var ear := []
-		var ex: float = side * (HEAD_R.x * 0.93)
+		var ex: float = side * (HEAD_R.x * 0.93 * (1.0 + 0.06 * _f("face_width")))
 		for e in [[0.128, 0.004], [0.118, 0.016], [0.100, 0.018], [0.082, 0.012], [0.072, 0.004]]:
-			ear.append(_ring(at + Vector3(ex + side * e[1] * 0.4, e[0], 0.012), e[1] * 0.45, e[1], e[1] * 0.8,
-				skin.darkened(0.04), MAT_SKIN, w))
+			var ey: float = 0.1 + (e[0] - 0.1) * es
+			ear.append(_ring(at + Vector3(ex + side * e[1] * 0.4 * es, ey, 0.012), e[1] * 0.45 * es, e[1] * es,
+				e[1] * 0.8 * es, skin.darkened(0.04), MAT_SKIN, w))
 		_loft(ear, Vector3(0, 0, -1), 8, true, true)
 
 

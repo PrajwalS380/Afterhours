@@ -15,6 +15,7 @@ var _preview: AvatarPreview
 var _person: StandInHuman            ## the person shown in the preview (tests read it)
 var _message: Label
 var _rows := {}                      ## part → Array[Button] (to show the current choice)
+var _sliders := {}                   ## AVA-003: face slider name → HSlider
 
 
 func _ready() -> void:
@@ -57,6 +58,7 @@ func _ready() -> void:
 	_row(right, "Top", "top", AvatarRecipe.TOP_COLORS, [])
 	_row(right, "Trousers", "bottom", AvatarRecipe.BOTTOM_COLORS, [])
 	_row(right, "Build", "build", [], AvatarRecipe.BUILDS)
+	_face_section(right)
 	_row(right, "Mask (what people see until you connect)", "mask", [], AvatarRecipe.MASKS)   # AVA-013
 	_message = UiKit.label("Looks only — your hitbox and abilities are the same for everyone.", 17, UiKit.MUTED)
 	right.add_child(_message)
@@ -92,6 +94,57 @@ func _row(parent: Control, title: String, part: String, colors: Array, names: Ar
 	parent.add_child(row)
 
 
+## AVA-003: the face — eye colour swatches and one slider per face control. Touching any of them zooms the
+## preview to the face.
+func _face_section(parent: Control) -> void:
+	parent.add_child(UiKit.section("Face"))
+	_row(parent, "Eye colour", "eye_color", AvatarRecipe.EYE_COLORS, [])
+	for b in _rows["eye_color"]:
+		(b as Button).pressed.connect(func() -> void: _preview.focus_face(true))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	parent.add_child(grid)
+	for i in AvatarRecipe.FACE_SLIDERS.size():
+		var slider_id: String = AvatarRecipe.FACE_SLIDERS[i]
+		grid.add_child(UiKit.label(_face_label(slider_id), 17, UiKit.TEXT))
+		var sl := HSlider.new()
+		sl.name = "Face_" + slider_id
+		sl.min_value = 0
+		sl.max_value = AvatarRecipe.FACE_STEPS - 1
+		sl.step = 1
+		sl.custom_minimum_size = Vector2(220, 48)
+		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sl.value_changed.connect(func(v: float) -> void: set_face(slider_id, int(v)))
+		grid.add_child(sl)
+		_sliders[slider_id] = sl
+
+
+## Slider names on screen (written out here so they are found for translation).
+func _face_label(slider_id: String) -> String:
+	match slider_id:
+		"face_width": return tr("Face width")
+		"jaw": return tr("Jaw")
+		"cheeks": return tr("Cheekbones")
+		"chin": return tr("Chin")
+		"nose_length": return tr("Nose length")
+		"nose_width": return tr("Nose width")
+		"eye_size": return tr("Eye size")
+		"eye_tilt": return tr("Eye tilt")
+		"brows": return tr("Brows")
+		"lips": return tr("Lips")
+		"ears": return tr("Ears")
+		"asymmetry": return tr("Asymmetry")
+	return slider_id.capitalize()
+
+
+func set_face(slider_id: String, level: int) -> void:
+	recipe.set_face(slider_id, level)
+	preview_masked = false
+	_refresh()
+	_preview.focus_face(true)
+
+
 func _swatch(c: Color, text: String) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -113,6 +166,8 @@ func _swatch(c: Color, text: String) -> Button:
 
 func set_part(part: String, index: int) -> void:
 	recipe.set(part, index)
+	if _preview and part != "eye_color":
+		_preview.focus_face(false)
 	preview_masked = part == "mask"   # picking a mask shows it on; anything else shows the face
 	_refresh()
 
@@ -134,6 +189,8 @@ func _refresh() -> void:
 		var buttons: Array = _rows[part]
 		for i in buttons.size():
 			(buttons[i] as Button).set_pressed_no_signal(i == current)
+	for slider_id in _sliders:
+		(_sliders[slider_id] as HSlider).set_value_no_signal(recipe.face[AvatarRecipe.FACE_SLIDERS.find(slider_id)])
 	_preview.show_recipe(recipe, preview_masked)
 	_person = _preview.person
 

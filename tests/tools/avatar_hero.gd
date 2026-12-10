@@ -56,6 +56,27 @@ func _ready() -> void:
 	cam.position = Vector3(-0.6, 1.3, -4.0)
 	cam.look_at(Vector3(-0.2, 0.9, 0))
 	await _shot(out, "hero_action_%s.png" % tier, 40)
+	# AVA-003: six faces from the same base look with different sliders, side by side.
+	for h in _people:
+		h.queue_free()
+	await get_tree().process_frame
+	var shapes := [{}, {"jaw": 8, "cheeks": 1, "nose_length": 7, "brows": 6}, {"face_width": 1, "eye_size": 8, "lips": 7},
+		{"chin": 8, "nose_width": 8, "eye_tilt": 2, "ears": 8}, {"cheeks": 8, "eye_tilt": 7, "lips": 2, "jaw": 1},
+		{"asymmetry": 8, "nose_length": 1, "face_width": 8}]
+	for i in shapes.size():
+		var r := AvatarRecipe.from_code(LOOKS[i])
+		r.facial = 0
+		r.eye_color = i
+		for k in shapes[i]:
+			r.set_face(k, shapes[i][k])
+		var h := StandInHuman.new()
+		r.apply_to(h)
+		add_child(h)
+		h.position = Vector3((i - 2.5) * 0.3, 0, 0)
+	cam.fov = 30.0
+	cam.position = Vector3(0, 1.72, -1.75)
+	cam.look_at(Vector3(0, 1.69, 0))
+	await _shot(out, "hero_faces_%s.png" % tier)
 	print("RENDER hero ", tier)
 	get_tree().quit()
 

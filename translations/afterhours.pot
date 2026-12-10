@@ -923,6 +923,10 @@ msgstr ""
 msgid "Ask to swap numbers"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Asymmetry"
+msgstr ""
+
 #: game/onboarding/enter_night.gd game/ui/social/username_picker.gd
 msgid "At least 3 characters."
 msgstr ""
@@ -1207,6 +1211,10 @@ msgstr ""
 msgid "Broke out of Kalapur Central (%s)."
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Brows"
+msgstr ""
+
 #: game/modes/prison/prison_scene.gd
 msgid "Build what the blueprint shows, part by part. A finished job takes %d minutes off your time (work can cut at most 30 %% of a sentence) and pays %d tokens."
 msgstr ""
@@ -1455,8 +1463,16 @@ msgstr ""
 msgid "Checkpoint %d of %d. Hold USE there."
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Cheekbones"
+msgstr ""
+
 #: game/ui/social/memory_book_screen.gd
 msgid "Chemistry %d%% · %d matches · %d extractions together"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Chin"
 msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
@@ -2079,6 +2095,10 @@ msgstr ""
 msgid "Earn badges by playing: season ranks, achievements and events. Nothing sells a badge."
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Ears"
+msgstr ""
+
 #: game/modes/siege/siege_scene.gd
 msgid "East gate"
 msgstr ""
@@ -2183,6 +2203,14 @@ msgstr ""
 msgid "Extra large"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Eye size"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Eye tilt"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "FEB"
 msgstr ""
@@ -2193,6 +2221,14 @@ msgstr ""
 
 #: game/modes/prison/escape_scene.gd
 msgid "FREE"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Face"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Face width"
 msgstr ""
 
 #: game/ui/social/safety_center.gd
@@ -2915,6 +2951,10 @@ msgstr ""
 msgid "JUN"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Jaw"
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "Job done: %d minutes off and %d tokens."
 msgstr ""
@@ -3205,6 +3245,10 @@ msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
 msgid "Link two cards"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Lips"
 msgstr ""
 
 #: game/ui/social/police_screen.gd
@@ -3953,6 +3997,14 @@ msgstr ""
 
 #: game/modes/siege/siege_scene.gd
 msgid "North gate"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Nose length"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Nose width"
 msgstr ""
 
 #: game/net/pack_manager.gd

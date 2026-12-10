@@ -40,21 +40,31 @@ static func expression_for(emote: String, low_tier := false) -> String:
 
 
 ## Builds the face mesh for a head bone at `head_pos` (rest, model space). Returns the ArrayMesh with blend shapes.
-static func build(head_pos: Vector3, head_bone: int, skin: Color, hair: Color) -> ArrayMesh:
+## `face` (AVA-003): slider → −1 … 1 from AvatarRecipe.face_value — eye size and tilt, brows, lips, asymmetry.
+static func build(head_pos: Vector3, head_bone: int, skin: Color, hair: Color, face := {},
+		iris := Color(0.16, 0.1, 0.06)) -> ArrayMesh:
 	var f := _Face.new()
 	f.at = head_pos
 	f.bone = head_bone
 	var white := Color(0.92, 0.9, 0.86)
-	var iris := Color(0.16, 0.1, 0.06)
 	var lip := skin.darkened(0.45).lerp(Color(0.45, 0.12, 0.12), 0.35)
 	var lid := skin.darkened(0.08)
+	var size := 1.0 + 0.12 * float(face.get("eye_size", 0.0))
+	var tilt := 0.14 * float(face.get("eye_tilt", 0.0))
+	var asym := float(face.get("asymmetry", 0.0))
+	var brow_up := 0.004 * float(face.get("brows", 0.0))
+	f.lip_scale = 1.0 + 0.5 * float(face.get("lips", 0.0))
+	f.mouth_scale = 1.0 + 0.1 * float(face.get("lips", 0.0))
 	for side in [-1.0, 1.0]:
 		var ex: float = side * 0.032
-		var ey := 0.117
-		f.ellipsoid(on_head(ex, ey, -0.004), Vector3(0.016, 0.011, 0.008), white, "eye")
-		f.ellipsoid(on_head(ex, ey, 0.0035), Vector3(0.0085, 0.0095, 0.003), iris, "iris")
-		f.lid(on_head(ex, ey + 0.0155, 0.004), side, lid)
-		f.brow(Vector3(ex, 0.14, 0), side, hair)
+		var ey := 0.117 - (0.0015 * asym if side < 0.0 else 0.0)
+		f.tilt = tilt * side
+		f.ellipsoid(on_head(ex, ey, -0.004), Vector3(0.016, 0.011, 0.008) * size, white, "eye")
+		f.ellipsoid(on_head(ex, ey, 0.0035), Vector3(0.0085, 0.0095, 0.003) * size, iris, "iris")
+		f.lid(on_head(ex, ey + 0.0155 * size, 0.004), side, lid, size)
+		f.tilt = 0.0
+		f.brow(Vector3(ex, 0.14 + brow_up + (0.003 * asym if side < 0.0 else 0.0), 0), side, hair,
+			1.0 + 0.3 * float(face.get("brows", 0.0)))
 	f.mouth(lip)
 	return f.commit()
 
@@ -67,6 +77,9 @@ class _Face:
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var moves := {}                     ## shape → Array[Vector3] (offset per vertex, same order as verts)
+	var tilt := 0.0                     ## AVA-003 eye tilt: the eye and lid turn round the view axis
+	var lip_scale := 1.0
+	var mouth_scale := 1.0
 
 	func _add(p: Vector3, n: Vector3, c: Color, offs: Dictionary) -> void:
 		verts.append(at + p)
@@ -95,11 +108,11 @@ class _Face:
 			var offs := {}
 			if kind == "iris":     # the eyes follow the expression a touch (look up when surprised)
 				offs["surprise"] = Vector3(0, 0.0012, 0)
-			_add(center + vs[i] * r, (ns[i] / r).normalized(), c, offs)
+			_add(center + (vs[i] * r).rotated(Vector3.BACK, tilt), (ns[i] / r).normalized(), c, offs)
 
 	## The upper eyelid: a skin-coloured cap resting above the eye; blink (and wink on the left eye) lowers it
 	## over the eye; surprise lifts it; laugh and smile lower it a little (smiling eyes).
-	func lid(center: Vector3, side: float, c: Color) -> void:
+	func lid(center: Vector3, side: float, c: Color, size := 1.0) -> void:
 		var m := SphereMesh.new()
 		m.radius = 1.0
 		m.height = 2.0
@@ -109,17 +122,17 @@ class _Face:
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-		var r := Vector3(0.018, 0.0065, 0.009)
+		var r := Vector3(0.018, 0.0065, 0.009) * size
 		for i in idx:
 			var p: Vector3 = vs[i]
 			var down := Vector3(0, -0.017, 0)
 			var offs := {"blink": down, "smile": down * 0.25, "laugh": down * 0.5, "surprise": Vector3(0, 0.003, 0), "sad": down * 0.2}
 			if side < 0.0:
 				offs["wink"] = down
-			_add(center + p * r, (ns[i] / r).normalized(), c, offs)
+			_add(center + (p * r).rotated(Vector3.BACK, tilt), (ns[i] / r).normalized(), c, offs)
 
 	## An eyebrow: a thin bar that lifts (surprise), tilts up at the inner end (sad) or lowers a little (laugh).
-	func brow(base: Vector3, side: float, c: Color) -> void:
+	func brow(base: Vector3, side: float, c: Color, thick := 1.0) -> void:
 		var n := 6
 		for i in n:
 			var t0 := float(i) / n
@@ -128,7 +141,7 @@ class _Face:
 			for t in [t0, t1]:
 				var x: float = base.x + side * lerpf(-0.014, 0.016, t)   # t 0 = inner end
 				var arch: float = sin(t * PI) * 0.003
-				for dy in [0.0, 0.0045]:
+				for dy in [0.0, 0.0045 * thick]:
 					var p := StandInFace.on_head(x, base.y + arch + dy - 0.002 * t, 0.0025)
 					var inner: float = 1.0 - t
 					quad.append([p, Vector3(0, 0.2, -1).normalized(), c, {
@@ -144,7 +157,7 @@ class _Face:
 		var rows := []
 		for i in StandInFace.SEG + 1:
 			var u := float(i) / StandInFace.SEG * 2.0 - 1.0       # −1 … 1 across the mouth
-			var x := u * StandInFace.MOUTH_W
+			var x := u * StandInFace.MOUTH_W * mouth_scale
 			var curve := u * u
 			var open := 1.0 - curve
 			var top := StandInFace.on_head(x, StandInFace.MOUTH_Y + 0.0022, 0.002)
@@ -165,7 +178,7 @@ class _Face:
 			for i in StandInFace.SEG:
 				var a: Array = rows[i][edge]
 				var b: Array = rows[i + 1][edge]
-				var lift := Vector3(0, 0.0028 if edge == 0 else -0.0028, -0.0004)
+				var lift := Vector3(0, 0.0028 if edge == 0 else -0.0028, -0.0004) * Vector3(1, lip_scale, 1)
 				var a2 := [a[0] + lift, a[1], c, a[3]]
 				var b2 := [b[0] + lift, b[1], c, b[3]]
 				var a1 := [a[0], a[1], c, a[3]]

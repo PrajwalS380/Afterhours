@@ -40,6 +40,8 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var build := "regular"           ## slim | regular | broad (looks only: hitboxes never change)
 @export var figure := "one"              ## BodySculpt.FIGURES: "one" straighter, "two" waist and hips (looks only)
 @export var sculpted := true             ## SYS-W15 realistic body; false = the old capsule stand-in
+@export var eye_color := Color("2b1a10")   ## AVA-003
+var face := {}                            ## AVA-003: slider → −1 … 1 (AvatarRecipe.face_value); {} = default face
 @export var mask_style := ""             ## AVA-013: AvatarRecipe.MASKS, or "" = face shown
 @export var headwear := ""               ## "", "cap" or "glasses" (store previews, ECO-005; looks only)
 @export var gun_color := Color("1a1b1e")  ## weapon finish (store previews)
@@ -123,7 +125,7 @@ func _ready() -> void:
 		parts.append(["knee_" + s, _box(Vector3(0.1, 0.08, 0.26)), Vector3(0, -0.43, -0.04), shoe, Vector3.ONE, 0])
 
 	var key := var_to_str([sculpted, figure, build, skin, jacket, trousers, hair, hair_style, facial_hair, mask_style,
-		headwear, gun_color])
+		headwear, gun_color, face])
 	var mesh: ArrayMesh = _mesh_cache.get(key)
 	if mesh == null:
 		mesh = _build_mesh(parts, global_rest)
@@ -148,12 +150,12 @@ func _ready() -> void:
 	_low_tier = Graphics.tier == Graphics.Tier.LOW
 	_face = MeshInstance3D.new()
 	_face.name = "Face"
-	var face_key := var_to_str([sculpted, skin, hair])
+	var face_key := var_to_str([sculpted, skin, hair, face, eye_color])
 	if not _face_cache.has(face_key):
 		if _face_cache.size() > 64:
 			_face_cache.clear()
 		_face_cache[face_key] = StandInFace.build(global_rest.head - Vector3(0, HEAD_DROP if sculpted else 0.0, 0),
-			_bone.head, skin, hair)
+			_bone.head, skin, hair, face, eye_color)
 	_face.mesh = _face_cache[face_key]
 	_skel.add_child(_face)
 	_face.skeleton = NodePath("..")
@@ -187,6 +189,7 @@ func _build_mesh(parts: Array, global_rest: Dictionary) -> ArrayMesh:
 		sculpt.hair_style = hair_style
 		sculpt.facial_hair = facial_hair
 		sculpt.hood = mask_style != "" or headwear == "cap"
+		sculpt.face = face
 	var mesh := ArrayMesh.new()
 	for surface in 2:
 		var out := BodySculpt.Out.new()
