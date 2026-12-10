@@ -217,6 +217,12 @@ jobs:
             grep -q "^RAID fortified $kind on a garage: \(held\|lost\)" raid-$kind.log
           done
 
+      - name: Last stand — two partners hold their safehouse against waves (DR-076, D-1134)
+        run: |
+          godot --headless --fixed-fps 30 --path . res://tests/integration/duo_sim.tscn -- --seed 5 2>&1 | tee duo.log
+          tools/ci/check_log.sh duo.log
+          grep -q "^DUO last stand in a basement: \(won\|lost\)" duo.log
+
       - name: Police call — bot officers answer a robbery, taser, cuff and book the suspect (DR-058, D-1094)
         run: |
           for run in "11" "7 --armed"; do

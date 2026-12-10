@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## SP-006 (D-1129): play without network earns nothing. A match on the phone shows its score as a practice score with
+## SP-006 (D-1134): play without network earns nothing. A match on the phone shows its score as a practice score with
 ## a clear note, and the app can't reach any reward call without a server session.
 
 const RESULTS := {"mode": "last_call", "teams": [{"place": 1, "cash": 4200, "members": [{"name": "You", "status": "Extracted",

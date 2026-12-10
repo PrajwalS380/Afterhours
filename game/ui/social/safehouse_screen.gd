@@ -3,12 +3,15 @@ extends Control
 ## The phone's Safehouse page (DR-076 part 2, D-1128). For partners: our hidden place in this World (pick one, move it,
 ## buy upgrades), how many crews are watching it (never who), its raids, and a practice raid on it. For anyone in a
 ## crew: the leads the crew has on other people's safehouses (places only, no names, AC3) and a Raid button once
-## found. Without a partner it explains what a safehouse is. Emits `closed`.
+## found. Without a partner it explains what a safehouse is, lists partner requests to answer and the connections you
+## could ask (DR-077's rules apply on the server: it gives one answer for every "no"). With a partner: the duo missions
+## (DR-076 part 3, D-1134), the last stand and the pair's record and titles. Emits `closed`.
 
 signal closed
 
 const RaidScene := preload("res://game/business/raid_scene.gd")
 const C := preload("res://game/business/business_config.gd")
+const DuoScene := preload("res://game/business/duo_scene.gd")
 
 var api = SocialApi.new()
 var world_id := ""
@@ -17,6 +20,13 @@ var partnered := false
 var spots: Array = []
 var leads: Array = []
 var moving := false
+var partner_name := ""
+var requests: Array = []                  ## partner requests to answer
+var connections: Array = []               ## people we could ask
+var duo := {}                             ## duo_record
+## Opens a practice last stand; tests replace it.
+var start_duo := func() -> void:
+	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred("res://game/business/duo.tscn")
 ## Opens a practice raid; tests replace it.
 var start_raid := func() -> void:
 	(Engine.get_main_loop() as SceneTree).change_scene_to_file.call_deferred("res://game/business/raid.tscn")
@@ -57,6 +67,28 @@ func reload() -> void:
 		if not is_inside_tree():
 			return
 		spots = s.data.get("spots", []) if s.ok and s.data is Dictionary else []
+	var pg: Dictionary = await api.partner_get()
+	if not is_inside_tree():
+		return
+	var pd = pg.data.get("partner") if pg.ok and pg.data is Dictionary else null
+	partner_name = str(pd.get("username", "")) if pd is Dictionary else ""
+	requests = []
+	connections = []
+	duo = {}
+	if pd is Dictionary:
+		var d: Dictionary = await api.duo_record(world_id)
+		if not is_inside_tree():
+			return
+		duo = d.data if d.ok and d.data is Dictionary else {}
+	else:
+		var rq: Dictionary = await api.partner_requests()
+		if not is_inside_tree():
+			return
+		requests = rq.data.get("requests", []) if rq.ok and rq.data is Dictionary else []
+		var cl: Dictionary = await api.connection_list()
+		if not is_inside_tree():
+			return
+		connections = cl.data.get("connections", []) if cl.ok and cl.data is Dictionary else []
 	var l: Dictionary = await api.safehouse_leads(world_id)
 	if not is_inside_tree():
 		return
@@ -87,7 +119,8 @@ func _render() -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	if world_id != "" and not partnered:
-		_list.add_child(_wrap(UiKit.label(UiKit.t("A safehouse is for partners. Asking someone to be your partner comes to the phone soon; until then the crew leads below still work."), 18, UiKit.TEXT)))
+		_list.add_child(_wrap(UiKit.label(UiKit.t("A safehouse is for partners. Partners are two connections who have played a duo match together and got to know each other; the crew leads below work without one."), 18, UiKit.TEXT)))
+		_partner_asks()
 	elif house is Dictionary and not moving:
 		_list.add_child(_house_card(house))
 	elif partnered:
@@ -104,6 +137,8 @@ func _render() -> void:
 				_render())
 			back.name = "StayPut"
 			_list.add_child(back)
+	if partner_name != "" or (partnered and world_id != ""):
+		_duo_card()
 	_list.add_child(UiKit.section(UiKit.t("Your crew's leads")))
 	if leads.is_empty():
 		_list.add_child(UiKit.label(UiKit.t("No leads. Sightings come from seeing people go into a place."), 16, UiKit.MUTED))
@@ -127,6 +162,57 @@ func _render() -> void:
 			practice_raid(kind, {"shutters": true, "cameras": true, "trap": true}))
 		b.name = "Practice_" + kind
 		row.add_child(b)
+
+
+## Partner requests to answer, and connections to ask.
+func _partner_asks() -> void:
+	if not requests.is_empty():
+		_list.add_child(UiKit.section(UiKit.t("Asked to be your partner")))
+	for r in requests:
+		var from := str(r.get("from", ""))
+		var row := HFlowContainer.new()
+		row.name = "Request_" + from
+		row.add_theme_constant_override("h_separation", 8)
+		row.add_child(UiKit.label(str(r.get("username", "")), 18, UiKit.TEXT))
+		var yes := UiKit.button(UiKit.t("Accept"), 18, func() -> void: await respond(from, true))
+		yes.name = "Accept_" + from
+		row.add_child(yes)
+		var no := UiKit.button(UiKit.t("Decline"), 18, func() -> void: await respond(from, false))
+		no.name = "Decline_" + from
+		row.add_child(no)
+		_list.add_child(row)
+	var people := connections.filter(func(c) -> bool: return c is Dictionary and str(c.get("user_id", "")) != "")
+	if people.is_empty():
+		return
+	_list.add_child(UiKit.section(UiKit.t("Ask a connection")))
+	for c in people:
+		var id := str(c.get("user_id", ""))
+		var b := UiKit.button(UiKit.t("Ask %s") % str(c.get("username", "")), 18, func() -> void: await ask(id))
+		b.name = "Ask_" + id
+		_list.add_child(b)
+
+
+## The duo missions: the last stand, the pair's record and titles.
+func _duo_card() -> void:
+	_list.add_child(UiKit.section(UiKit.t("Duo missions")))
+	var rec := duo_line(duo)
+	var l := _wrap(UiKit.label(rec, 17, UiKit.MUTED))
+	l.name = "DuoRecord"
+	_list.add_child(l)
+	var b := UiKit.button(UiKit.t("Last stand: back to back (practice)"), 19, func() -> void: practice_stand())
+	b.name = "LastStand"
+	_list.add_child(b)
+
+
+## The pair's record in words (also used by tests).
+static func duo_line(d: Dictionary) -> String:
+	var ls: Dictionary = (d.get("modes", {}) as Dictionary).get("last_stand", {}) if d.get("modes") is Dictionary else {}
+	var out := UiKit.t("Last stand: not played yet.") if ls.is_empty() else \
+		UiKit.t("Last stand: %d played, %d won, best %d waves.") % [int(ls.get("plays", 0)), int(ls.get("wins", 0)), int(ls.get("best", 0))]
+	var titles: Array = d.get("titles", []) if d.get("titles") is Array else []
+	if not titles.is_empty():
+		out += " " + UiKit.t("Titles: %s") % ", ".join(PackedStringArray(titles.map(func(x) -> String: return str(x))))
+	return out
 
 
 func _house_card(h: Dictionary) -> Control:
@@ -195,6 +281,28 @@ func call_raid(spot: String) -> void:
 	UiKit.set_message(_message, text, UiKit.OK if r.ok else UiKit.BAD)
 	if r.ok:
 		await reload()
+
+
+func ask(target: String) -> void:
+	var r: Dictionary = await api.partner_request(target)
+	if not is_inside_tree():
+		return
+	UiKit.set_message(_message, UiKit.t("Asked. If they say yes, you'll share a safehouse.") if r.ok else str(r.get("error", "")), UiKit.OK if r.ok else UiKit.BAD)
+
+
+func respond(from: String, accept: bool) -> void:
+	var r: Dictionary = await api.partner_respond(from, accept)
+	if not is_inside_tree():
+		return
+	await reload()
+	UiKit.set_message(_message, (UiKit.t("You're partners now.") if accept else UiKit.t("Declined. They aren't told.")) if r.ok else str(r.get("error", "")),
+		UiKit.OK if r.ok else UiKit.BAD)
+
+
+func practice_stand() -> void:
+	DuoScene.safehouse_next = str(house.get("kind", "basement")) if house is Dictionary else "basement"
+	DuoScene.partner_next = partner_name
+	start_duo.call()
 
 
 func practice_raid(kind: String, fort: Dictionary) -> void:

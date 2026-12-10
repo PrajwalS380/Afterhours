@@ -698,6 +698,28 @@ func safehouse_raid_call(world_id: String, spot: String) -> Dictionary:
 	return await _rpc("safehouse_raid_call", {"world_id": world_id, "spot": spot})
 
 
+## Partners (DR-077, phone UI in DR-076 part 3): ask a connection, see and answer requests, see the partner.
+func partner_request(target: String) -> Dictionary:
+	return await _rpc("partner_request", {"target": target})
+
+
+func partner_requests() -> Dictionary:
+	return await _rpc("partner_requests")
+
+
+func partner_respond(from: String, accept: bool) -> Dictionary:
+	return await _rpc("partner_respond", {"from": from, "accept": accept})
+
+
+func partner_get() -> Dictionary:
+	return await _rpc("partner_get")
+
+
+## The pair's duo missions in a World (D-1134): {modes: {last_stand: {plays, wins, best}}, titles: [...]}.
+func duo_record(world_id: String) -> Dictionary:
+	return await _rpc("duo_record", {"world_id": world_id})
+
+
 ## Goes down to the World's fight night (DR-019 part 3): {match: {...}} or {queued: true, message}.
 func fight_night_play(world_id: String) -> Dictionary:
 	return await _rpc("fight_night_play", {"world_id": world_id})

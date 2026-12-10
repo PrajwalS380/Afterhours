@@ -83,3 +83,11 @@ const RAID_EXIT := Vector3(-6.3, 0, 2.6)       ## inside the escape exit
 const RAID_DEF_SPOTS := [Vector3(2.4, 0, -1.4), Vector3(4.6, 0, -2.6), Vector3(0.0, 0, -2.6)]
 const RAID_TRAP_STUN_S := 4.0          ## the safehouse trap (DR-076)
 const RAID_SAFEHOUSE_ATTACKERS := 3   ## a crew of three against the two partners
+
+# ---------------------------------------------------------------- the last stand (DR-076 part 3, D-1134)
+const LAST_STAND_WAVES := [2, 2, 3, 3]          ## attackers per wave; from wave 3 one comes through the alley
+const LAST_STAND_BREATHER_S := 8.0              ## between waves: patch up, reload
+const LAST_STAND_CAP_S := 420.0                 ## the whole stand, at most
+const LAST_STAND_SPOTS := [Vector3(-1.0, 0, -0.6), Vector3(1.0, 0, 0.4)]   ## back to back, mid-floor
+const LAST_STAND_ALLEY := Vector3(-5.6, 0, 2.6) ## just in through the back exit (they came up the alley)
+const LAST_STAND_RAIDER_SKILL := 0.3          ## bot raiders, a little below raid attackers

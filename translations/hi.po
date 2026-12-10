@@ -95,6 +95,9 @@ msgstr ""
 msgid "%d hours"
 msgstr ""
 
+msgid "%d left"
+msgstr ""
+
 msgid "%d min"
 msgstr ""
 
@@ -464,6 +467,9 @@ msgstr ""
 msgid "A practice shift: every job works, nothing is paid."
 msgstr ""
 
+msgid "A practice stand: nothing is paid."
+msgstr ""
+
 msgid "A practice stay: nothing is saved."
 msgstr ""
 
@@ -473,7 +479,7 @@ msgstr ""
 msgid "A rumour"
 msgstr ""
 
-msgid "A safehouse is for partners. Asking someone to be your partner comes to the phone soon; until then the crew leads below still work."
+msgid "A safehouse is for partners. Partners are two connections who have played a duo match together and got to know each other; the crew leads below work without one."
 msgstr ""
 
 msgid "A search with no fight: evidence found, %d dirty money seized."
@@ -689,11 +695,23 @@ msgstr ""
 msgid "Art corner →"
 msgstr ""
 
+msgid "Ask %s"
+msgstr ""
+
 msgid "Ask Meera for a tip"
+msgstr ""
+
+msgid "Ask a connection"
 msgstr ""
 
 msgid "Ask to swap numbers"
 msgstr "नंबर बदलने के लिए पूछें"
+
+msgid "Asked to be your partner"
+msgstr ""
+
+msgid "Asked. If they say yes, you'll share a safehouse."
+msgstr ""
 
 msgid "At least 3 characters."
 msgstr "कम से कम 3 अक्षर।"
@@ -726,6 +744,9 @@ msgid "Back in %d s"
 msgstr ""
 
 msgid "Back inside"
+msgstr ""
+
+msgid "Back to back. They're coming."
 msgstr ""
 
 msgid "Back to dates"
@@ -1394,6 +1415,9 @@ msgstr ""
 msgid "Decline"
 msgstr "मना करें"
 
+msgid "Declined. They aren't told."
+msgstr ""
+
 msgid "Decoded the first clue"
 msgstr ""
 
@@ -1524,6 +1548,9 @@ msgid "Drop"
 msgstr ""
 
 msgid "Duo badges"
+msgstr ""
+
+msgid "Duo missions"
 msgstr ""
 
 msgid "Dusk"
@@ -2315,6 +2342,9 @@ msgstr ""
 msgid "LAST CALL. The siren is going."
 msgstr ""
 
+msgid "LAST STAND"
+msgstr ""
+
 msgid "LOCKDOWN: doors sealed, guards searching"
 msgstr ""
 
@@ -2334,6 +2364,15 @@ msgid "Last Run. Caches are out."
 msgstr ""
 
 msgid "Last season's unclaimed rewards were added for you (%d)."
+msgstr ""
+
+msgid "Last stand: %d played, %d won, best %d waves."
+msgstr ""
+
+msgid "Last stand: back to back (practice)"
+msgstr ""
+
+msgid "Last stand: not played yet."
 msgstr ""
 
 msgid "Later"
@@ -2801,6 +2840,9 @@ msgstr "अगला कार्ड (%d/%d)"
 msgid "Next change on %s"
 msgstr "अगला बदलाव %s को"
 
+msgid "Next wave in %d s"
+msgstr ""
+
 msgid "Next: %s, %d m"
 msgstr ""
 
@@ -3090,6 +3132,9 @@ msgid "One crew holds the old Fort; up to 10 crews attack it through the outer w
 msgstr ""
 
 msgid "Online matches"
+msgstr ""
+
+msgid "Online, each of you is paid %d a wave held."
 msgstr ""
 
 msgid "Only after you replied from the same email and the sender confirmed. This deletes the account for good, with the same clean-up as deleting it in the app."
@@ -3648,6 +3693,9 @@ msgid "Raid it"
 msgstr ""
 
 msgid "Raid: %s"
+msgstr ""
+
+msgid "Raider %d"
 msgstr ""
 
 msgid "Randomize"
@@ -4442,6 +4490,9 @@ msgstr ""
 msgid "That version of the plan was shown only to %s."
 msgstr ""
 
+msgid "That was the last of them. You held, together."
+msgstr ""
+
 msgid "That's the end of the shift. Thanks for playing!"
 msgstr ""
 
@@ -4793,10 +4844,16 @@ msgstr "उनका नंबर: %s"
 msgid "Their statement: \"%s\""
 msgstr ""
 
+msgid "They got through."
+msgstr ""
+
 msgid "They knew the meeting point: %s, %d min before."
 msgstr ""
 
 msgid "They know your face. Change it."
+msgstr ""
+
+msgid "They pull back before the end."
 msgstr ""
 
 msgid "They pull back. You held."
@@ -5288,6 +5345,18 @@ msgstr ""
 msgid "Wave"
 msgstr ""
 
+msgid "Wave %d of %d"
+msgstr ""
+
+msgid "Wave %d of %d: %d of them."
+msgstr ""
+
+msgid "Wave cleared. Patch up: %d s."
+msgstr ""
+
+msgid "Waves held: %d of %d"
+msgstr ""
+
 msgid "We couldn't reach our server: %s If you are in danger, call 112 now."
 msgstr ""
 
@@ -5498,6 +5567,9 @@ msgstr ""
 msgid "You held the safehouse together."
 msgstr ""
 
+msgid "You held, together."
+msgstr ""
+
 msgid "You learned: %s"
 msgstr ""
 
@@ -5585,6 +5657,9 @@ msgstr ""
 msgid "You won: %s."
 msgstr ""
 
+msgid "You're both down."
+msgstr ""
+
 msgid "You're in as %s."
 msgstr ""
 
@@ -5619,6 +5694,9 @@ msgid "You're out of the bracket. Keep sparring in the ropes, or leave from the 
 msgstr ""
 
 msgid "You're out. Sirens start somewhere behind you."
+msgstr ""
+
+msgid "You're partners now."
 msgstr ""
 
 msgid "You're ready."
@@ -5979,6 +6057,12 @@ msgid "or start from a stranger:"
 msgstr ""
 
 msgid "or tap HACK (quiet)"
+msgstr ""
+
+msgid "partner down: get to them"
+msgstr ""
+
+msgid "partner up"
 msgstr ""
 
 msgid "played with your crew"

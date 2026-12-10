@@ -67,7 +67,7 @@ static func report(api, step: String, data: Dictionary = {}) -> void:
 
 ## ACC-003 AC3: the first night played as a guest (no account or no network yet) moves to the account at sign-in.
 ## Sends the furthest step done on this phone when the server is behind (the server treats a later step as all the
-## earlier ones, and gives the one-time first-night rewards only once per account and device, D-1129). Returns the
+## earlier ones, and gives the one-time first-night rewards only once per account and device, D-1134). Returns the
 ## step sent, or "" when there was nothing to send.
 static func sync_to_account(api) -> String:
 	if replay or api == null or not api.has_method("tutorial_state"):

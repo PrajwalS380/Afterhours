@@ -123,6 +123,10 @@ msgstr ""
 msgid "%d hours"
 msgstr ""
 
+#: game/business/duo_scene.gd
+msgid "%d left"
+msgstr ""
+
 #: game/crew/planning_table.gd game/ui/social/siege_planning_screen.gd
 msgid "%d min"
 msgstr ""
@@ -615,6 +619,10 @@ msgstr ""
 msgid "A practice shift: every job works, nothing is paid."
 msgstr ""
 
+#: game/business/duo_scene.gd
+msgid "A practice stand: nothing is paid."
+msgstr ""
+
 #: game/modes/prison/prison_scene.gd
 msgid "A practice stay: nothing is saved."
 msgstr ""
@@ -628,7 +636,7 @@ msgid "A rumour"
 msgstr ""
 
 #: game/ui/social/safehouse_screen.gd
-msgid "A safehouse is for partners. Asking someone to be your partner comes to the phone soon; until then the crew leads below still work."
+msgid "A safehouse is for partners. Partners are two connections who have played a duo match together and got to know each other; the crew leads below work without one."
 msgstr ""
 
 #: game/ui/social/business_screen.gd
@@ -763,7 +771,7 @@ msgstr ""
 msgid "Academy: passed. Practice calls are open."
 msgstr ""
 
-#: game/ui/social/crew_screen.gd game/ui/social/dates_screen.gd
+#: game/ui/social/crew_screen.gd game/ui/social/dates_screen.gd game/ui/social/safehouse_screen.gd
 msgid "Accept"
 msgstr ""
 
@@ -915,12 +923,28 @@ msgstr ""
 msgid "Art corner →"
 msgstr ""
 
+#: game/ui/social/safehouse_screen.gd
+msgid "Ask %s"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Ask Meera for a tip"
 msgstr ""
 
+#: game/ui/social/safehouse_screen.gd
+msgid "Ask a connection"
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "Ask to swap numbers"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Asked to be your partner"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Asked. If they say yes, you'll share a safehouse."
 msgstr ""
 
 #: game/onboarding/enter_night.gd game/ui/social/username_picker.gd
@@ -965,6 +989,10 @@ msgstr ""
 
 #: game/hideout/hideout_room.gd
 msgid "Back inside"
+msgstr ""
+
+#: game/business/duo_scene.gd game/business/last_stand_match.gd
+msgid "Back to back. They're coming."
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
@@ -1851,8 +1879,12 @@ msgstr ""
 msgid "Day"
 msgstr ""
 
-#: game/scenes/intro/intro.gd game/ui/social/crew_screen.gd
+#: game/scenes/intro/intro.gd game/ui/social/crew_screen.gd game/ui/social/safehouse_screen.gd
 msgid "Decline"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Declined. They aren't told."
 msgstr ""
 
 #: game/ui/social/retention_screen.gd
@@ -2029,6 +2061,10 @@ msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
 msgid "Duo badges"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Duo missions"
 msgstr ""
 
 #: game/world/night_clock.gd
@@ -3083,6 +3119,10 @@ msgstr ""
 msgid "LAST CALL. The siren is going."
 msgstr ""
 
+#: game/business/duo_scene.gd
+msgid "LAST STAND"
+msgstr ""
+
 #: game/modes/prison/escape_scene.gd
 msgid "LOCKDOWN: doors sealed, guards searching"
 msgstr ""
@@ -3109,6 +3149,18 @@ msgstr ""
 
 #: game/ui/social/night_pass_screen.gd
 msgid "Last season's unclaimed rewards were added for you (%d)."
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Last stand: %d played, %d won, best %d waves."
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Last stand: back to back (practice)"
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "Last stand: not played yet."
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -3731,6 +3783,10 @@ msgstr ""
 msgid "Next change on %s"
 msgstr ""
 
+#: game/business/duo_scene.gd
+msgid "Next wave in %d s"
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "Next: %s, %d m"
 msgstr ""
@@ -4119,6 +4175,10 @@ msgstr ""
 msgid "Online matches"
 msgstr ""
 
+#: game/business/duo_scene.gd
+msgid "Online, each of you is paid %d a wave held."
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Only after you replied from the same email and the sender confirmed. This deletes the account for good, with the same clean-up as deleting it in the app."
 msgstr ""
@@ -4287,7 +4347,7 @@ msgstr ""
 msgid "POLICE RAID"
 msgstr ""
 
-#: game/business/raid_scene.gd game/modes/prison/escape_scene.gd
+#: game/business/duo_scene.gd game/business/raid_scene.gd game/modes/prison/escape_scene.gd
 msgid "PRACTICE"
 msgstr ""
 
@@ -4311,7 +4371,7 @@ msgstr ""
 msgid "Part ways"
 msgstr ""
 
-#: game/business/raid_match.gd
+#: game/business/last_stand_match.gd game/business/raid_match.gd
 msgid "Partner"
 msgstr ""
 
@@ -4861,6 +4921,10 @@ msgstr ""
 
 #: game/ui/social/safehouse_screen.gd
 msgid "Raid: %s"
+msgstr ""
+
+#: game/business/last_stand_match.gd
+msgid "Raider %d"
 msgstr ""
 
 #: game/ui/social/avatar_creator.gd
@@ -5919,6 +5983,10 @@ msgstr ""
 msgid "That version of the plan was shown only to %s."
 msgstr ""
 
+#: game/business/last_stand_match.gd
+msgid "That was the last of them. You held, together."
+msgstr ""
+
 #: game/ui/social/night_shift_screen.gd
 msgid "That's the end of the shift. Thanks for playing!"
 msgstr ""
@@ -6387,12 +6455,20 @@ msgstr ""
 msgid "Their statement: \"%s\""
 msgstr ""
 
+#: game/business/duo_scene.gd
+msgid "They got through."
+msgstr ""
+
 #: game/crew/counter_intel.gd
 msgid "They knew the meeting point: %s, %d min before."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "They know your face. Change it."
+msgstr ""
+
+#: game/business/last_stand_match.gd
+msgid "They pull back before the end."
 msgstr ""
 
 #: game/business/raid_match.gd
@@ -6563,7 +6639,7 @@ msgstr ""
 msgid "Time: %d:%02d"
 msgstr ""
 
-#: game/modes/fight_club/fight_club_scene.gd game/ui/social/fight_club_screen.gd
+#: game/modes/fight_club/fight_club_scene.gd game/ui/social/fight_club_screen.gd game/ui/social/safehouse_screen.gd
 msgid "Titles: %s"
 msgstr ""
 
@@ -7047,6 +7123,22 @@ msgstr ""
 msgid "Wave"
 msgstr ""
 
+#: game/business/duo_scene.gd
+msgid "Wave %d of %d"
+msgstr ""
+
+#: game/business/last_stand_match.gd
+msgid "Wave %d of %d: %d of them."
+msgstr ""
+
+#: game/business/last_stand_match.gd
+msgid "Wave cleared. Patch up: %d s."
+msgstr ""
+
+#: game/business/duo_scene.gd
+msgid "Waves held: %d of %d"
+msgstr ""
+
 #: game/ui/social/unsafe_panel.gd
 msgid "We couldn't reach our server: %s If you are in danger, call 112 now."
 msgstr ""
@@ -7243,7 +7335,7 @@ msgstr ""
 msgid "Yes, sign out everywhere"
 msgstr ""
 
-#: game/business/business_scene.gd game/business/raid_match.gd game/modes/fight_club/fight_club_scene.gd
+#: game/business/business_scene.gd game/business/last_stand_match.gd game/business/raid_match.gd
 msgid "You"
 msgstr ""
 
@@ -7325,6 +7417,10 @@ msgstr ""
 
 #: game/business/raid_scene.gd
 msgid "You held the safehouse together."
+msgstr ""
+
+#: game/business/duo_scene.gd
+msgid "You held, together."
 msgstr ""
 
 #: game/modes/prison/prison_day.gd
@@ -7443,6 +7539,10 @@ msgstr ""
 msgid "You won: %s."
 msgstr ""
 
+#: game/business/last_stand_match.gd
+msgid "You're both down."
+msgstr ""
+
 #: game/crew/role_call_card.gd
 msgid "You're in as %s."
 msgstr ""
@@ -7489,6 +7589,10 @@ msgstr ""
 
 #: game/modes/prison/escape_match.gd
 msgid "You're out. Sirens start somewhere behind you."
+msgstr ""
+
+#: game/ui/social/safehouse_screen.gd
+msgid "You're partners now."
 msgstr ""
 
 #: game/ui/tutorial_guide.gd
@@ -7969,6 +8073,14 @@ msgstr ""
 
 #: game/modes/heist/heist_scene.gd
 msgid "or tap HACK (quiet)"
+msgstr ""
+
+#: game/business/duo_scene.gd
+msgid "partner down: get to them"
+msgstr ""
+
+#: game/business/duo_scene.gd
+msgid "partner up"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
