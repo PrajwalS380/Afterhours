@@ -85,6 +85,9 @@ func build(seed_value: int) -> void:
 	for p in [Vector3(-92, 0, -160), Vector3(108, 0, -40), Vector3(-160, 0, 108), Vector3(40, 0, -92),
 			Vector3(92, 0, 160), Vector3(-108, 0, 40)]:
 		_payphone(p)
+	if palette.realistic:   # realism pass beside the Docks (D-1136): photoscanned materials and props, screens only
+		HarbourDressing.materials(_batch)
+		HarbourDressing.dress(self, WATER_Z)
 	var t0 := Time.get_ticks_msec()
 	_batch.finish()
 	var t1 := Time.get_ticks_msec()

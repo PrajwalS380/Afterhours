@@ -3,6 +3,7 @@ extends Node
 ## checked visually without a phone. Not part of the game build (tests/ is excluded from export).
 ## Usage (needs a display; in CI/containers use xvfb-run + Mesa's software Vulkan):
 ##   godot --path . --resolution 1280x720 res://tests/tools/screenshot.tscn -- --out /tmp/shots --view tpp
+##   … -- --scene docks | harbour --out /tmp/shots   (realism spots: the Docks; the Containers yard and Fish Market)
 ## Saves <out>/<view>_start.png and <view>_walked.png.
 
 const Cmdline := preload("res://game/core/cmdline.gd")
@@ -20,6 +21,8 @@ func _ready() -> void:
 		return
 	if str(args.get("scene", "")) == "docks":
 		await _docks(out)
+	if str(args.get("scene", "")) == "harbour":
+		await _harbour(out)
 		get_tree().quit()
 		return
 	if str(args.get("scene", "")) == "social":
@@ -178,6 +181,30 @@ func _docks(out: String) -> void:
 			["docks_yard", c + Vector3(-20, 1.7, 52), c + Vector3(0, 0.8, 28)],
 			["docks_pier", pier + Vector3(0, 1.7, -22), pier + Vector3(0, 1.0, 20)],
 			["docks_warehouse", c + Vector3(-33, 1.7, -14), c + Vector3(-47, 2.0, -31)]]:
+		cam.global_position = shot[1]
+		cam.look_at(shot[2])
+		await _frames(8)
+		_save(out.path_join(str(shot[0]) + ".png"))
+
+
+## The Containers yard and the Fish Market from fixed spots (realism pass beside the Docks, D-1136).
+func _harbour(out: String) -> void:
+	var lc: Node = load("res://game/modes/last_call/last_call.tscn").instantiate()
+	lc.match_seed = 11
+	add_child(lc)
+	await _frames(10)
+	lc._layer.visible = false
+	var yard := HarbourMap.sector_center("containers")
+	var fish := HarbourMap.sector_center("fish_market")
+	var cam := Camera3D.new()
+	cam.far = 600.0
+	cam.fov = 70.0
+	lc.add_child(cam)
+	cam.current = true
+	for shot in [["yard_crane", yard + Vector3(30, 1.7, -60), yard + Vector3(40, 3.0, -80)],
+			["yard_quay", yard + Vector3(0, 1.7, 55), yard + Vector3(30, 0.8, 68)],
+			["fish_south", fish + Vector3(-12, 1.7, 14), fish + Vector3(-24, 1.0, 3.6)],
+			["fish_inside", fish + Vector3(-30, 1.7, -4), fish + Vector3(10, 1.0, -12)]]:
 		cam.global_position = shot[1]
 		cam.look_at(shot[2])
 		await _frames(8)
