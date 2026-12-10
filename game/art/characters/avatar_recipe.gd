@@ -14,10 +14,12 @@ const SKIN_ORDER := [8, 0, 1, 2, 9, 3, 4, 10, 5, 6, 7, 11]
 const UNDERTONES := ["neutral", "warm", "cool"]
 ## AVA-004 skin detail toggles, one bit each.
 const SKIN_DETAILS := ["freckles", "moles", "scar", "age"]
-const HAIR_STYLES := ["short", "buzz", "long", "bun", "curly", "bald"]
+## AVA-005: styles added later are appended so older codes keep theirs.
+const HAIR_STYLES := ["short", "buzz", "long", "bun", "curly", "bald", "side_part", "pixie", "undercut", "mohawk",
+	"afro", "bob", "wavy", "ponytail", "braid"]
 const HAIR_COLORS := [Color("16110e"), Color("3a2516"), Color("6a4325"), Color("a27445"), Color("c9a46a"),
 	Color("7a7a7a"), Color("a4243b"), Color("2e4b8f")]
-const FACIAL := ["none", "stubble", "beard", "moustache"]
+const FACIAL := ["none", "stubble", "beard", "moustache", "goatee", "full_beard", "chin_strap"]
 const TOP_COLORS := [Color("1d2230"), Color("3a2a1f"), Color("2a1730"), Color("111a24"), Color("5a1d22"),
 	Color("1f3a2b"), Color("4a4a50"), Color("d9d4c7")]
 const BOTTOM_COLORS := [Color("23252b"), Color("1c2a44"), Color("3b3226"), Color("111111"), Color("4d4f55"),
@@ -41,7 +43,7 @@ const TOP_STYLES := ["jacket", "tee", "hoodie", "kurta"]
 ## v2 codes: "v2-<look>-<shape>", two base-36 numbers — the look's choices (V2_RADIX order) and the face sliders
 ## with the height. They fit the 32-character profile field. Order and sizes are fixed for v2: a list that
 ## grows needs a v3.
-const V2_RADIX := [12, 6, 8, 4, 8, 6, 3, 4, 2, 8, 4, 3, 16]
+const V2_RADIX := [12, 16, 8, 8, 8, 6, 3, 4, 2, 8, 4, 3, 16]
 const B36 := "0123456789abcdefghijklmnopqrstuvwxyz"
 
 var skin := 3

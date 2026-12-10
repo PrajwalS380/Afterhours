@@ -104,9 +104,9 @@ func apply_to(h: StandInHuman) -> void:
 	h.skin = skin_color(float(data.skin.tone), str(data.skin.undertone))
 	h.hair = HAIR_RGB.get(str(data.hair.color), Color("16110e"))
 	h.hair_style = {"hair_short": "short", "hair_long": "long", "hair_buzz": "buzz", "hair_bun": "bun",
-		"hair_curly": "curly", "hair_side_part": "short"}.get(str(data.hair.style), "short")
+		"hair_curly": "curly", "hair_side_part": "side_part"}.get(str(data.hair.style), "short")
 	h.facial_hair = {"none": "none", "stubble": "stubble", "moustache": "moustache", "short_beard": "beard",
-		"full_beard": "beard"}.get(str(data.hair.facial), "none")
+		"full_beard": "full_beard"}.get(str(data.hair.facial), "none")
 	h.jacket = OUTFIT_RGB.get(str(data.outfit.outfit), Color("1d2230"))
 	h.build = build()
 	h.face = sculpt_face()   # SYS-W15: the record's face sliders now shape the sculpted head
@@ -159,10 +159,10 @@ func to_code() -> String:
 	r.skin = AvatarRecipe.SKIN_ORDER[clampi(roundi(float(data.skin.tone) * (AvatarRecipe.SKIN_ORDER.size() - 1)), 0,
 		AvatarRecipe.SKIN_ORDER.size() - 1)]
 	r.hair_style = AvatarRecipe.HAIR_STYLES.find({"hair_short": "short", "hair_long": "long", "hair_buzz": "buzz",
-		"hair_bun": "bun", "hair_curly": "curly", "hair_side_part": "short"}.get(str(data.hair.style), "short"))
+		"hair_bun": "bun", "hair_curly": "curly", "hair_side_part": "side_part"}.get(str(data.hair.style), "short"))
 	r.hair_color = {"black": 0, "dark_brown": 1, "brown": 2, "grey": 5, "white": 4, "henna": 6, "blue_tint": 7}.get(str(data.hair.color), 0)
 	r.facial = AvatarRecipe.FACIAL.find({"none": "none", "stubble": "stubble", "moustache": "moustache",
-		"short_beard": "beard", "full_beard": "beard"}.get(str(data.hair.facial), "none"))
+		"short_beard": "beard", "full_beard": "full_beard"}.get(str(data.hair.facial), "none"))
 	r.top = {"outfit_basic_tee": 6, "outfit_basic_jacket": 0, "outfit_basic_hoodie": 2, "outfit_basic_kurta": 7}.get(str(data.outfit.outfit), 0)
 	r.build = AvatarRecipe.BUILDS.find(build())
 	r.top_style = AvatarRecipe.TOP_STYLES.find(top_style())

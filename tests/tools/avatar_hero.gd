@@ -82,6 +82,28 @@ func _ready() -> void:
 	cam.position = Vector3(0, 1.72, -1.75)
 	cam.look_at(Vector3(0, 1.69, 0))
 	await _shot(out, "hero_faces_%s.png" % tier)
+	# AVA-005: every hair style (two sheets), turned a little so fringes, tails and buns show; facial hair cycles.
+	for sheet in 2:
+		for c in get_children():
+			if c is StandInHuman:
+				c.queue_free()
+		await get_tree().process_frame
+		var first := sheet * 8
+		var n := mini(8, AvatarRecipe.HAIR_STYLES.size() - first)
+		for k in n:
+			var r := AvatarRecipe.from_code(LOOKS[k % LOOKS.size()])
+			r.hair_style = first + k
+			r.hair_color = (first + k) % 5
+			r.facial = (first + k) % AvatarRecipe.FACIAL.size() if (first + k) % 2 == 0 else 0
+			var h := StandInHuman.new()
+			r.apply_to(h)
+			add_child(h)
+			h.position = Vector3((k - 3.5) * 0.36, 0, 0)
+			h.rotation.y = 0.6 if k % 2 == 0 else -0.6
+		cam.fov = 40.0
+		cam.position = Vector3(0, 1.78, -2.9)
+		cam.look_at(Vector3(0, 1.62, 0))
+		await _shot(out, "hero_hair%d_%s.png" % [sheet, tier])
 	print("RENDER hero ", tier)
 	get_tree().quit()
 

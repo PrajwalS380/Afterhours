@@ -86,15 +86,17 @@ func _build_preview() -> Control:
 ## order (the skin tones are shown light to dark).
 func _row(parent: Control, title: String, part: String, colors: Array, names: Array, values: Array = []) -> void:
 	parent.add_child(UiKit.label(title, 18, UiKit.TEXT))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	# Wraps onto more lines when there are many choices (15 hair styles fit a phone screen).
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
 	var buttons: Array[Button] = []
 	var count := colors.size() if not colors.is_empty() else names.size()
 	for i in count:
 		var b: Button = _swatch(colors[i], "") if not colors.is_empty() else UiKit.button(str(names[i]).capitalize(), 17)
 		b.toggle_mode = true
 		if colors.is_empty():
-			b.custom_minimum_size = Vector2(0, 52)
+			b.custom_minimum_size = Vector2(118, 52)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var idx: int = values[i] if i < values.size() else i
 		b.pressed.connect(func() -> void: set_part(part, idx))

@@ -354,7 +354,7 @@ func _head() -> void:
 	var rows := 24
 	var cols := 32
 	var rings := []
-	var stubble := facial_hair in ["stubble", "beard"]
+	var stubble := facial_hair in ["stubble", "beard", "full_beard", "goatee", "chin_strap"]
 	for i in range(1, rows):
 		var theta := head_theta(float(i) / rows)
 		var pts := PackedVector3Array()
@@ -366,6 +366,10 @@ func _head() -> void:
 			var c := skin
 			if stubble and p.y < 0.078 and p.z < HEAD_C.z and absf(p.x) < 0.085:
 				var shade := 0.45 if facial_hair == "stubble" else 0.75
+				if facial_hair == "goatee":
+					shade *= 1.0 - smoothstep(0.022, 0.04, absf(p.x))   # chin and lip only
+				elif facial_hair == "chin_strap":
+					shade *= 0.35
 				# Leave the lips clear.
 				var lips := exp(-pow(p.x / 0.03, 2.0) - pow((p.y - 0.056) / 0.008, 2.0))
 				c = skin.lerp(hair, shade * (1.0 - lips) * clampf((0.078 - p.y) / 0.012, 0.0, 1.0))
@@ -393,71 +397,142 @@ func _hairline(phi: float) -> float:
 	return 0.84 + 0.52 * smoothstep(0.0, 1.65, a) + 0.72 * smoothstep(1.65, PI, a)
 
 
+## Hair styles (AVA-005): a shaped shell over the scalp, plus locks, a tail or a bun where the style has them.
+## Each style is a thickness profile over the head (theta from the crown down, phi round from the face).
+const HAIR_THICK := {"buzz": 0.003, "short": 0.012, "long": 0.010, "bun": 0.009, "curly": 0.026,
+	"side_part": 0.013, "pixie": 0.011, "undercut": 0.003, "mohawk": 0.003, "afro": 0.075, "bob": 0.011,
+	"wavy": 0.012, "ponytail": 0.006, "braid": 0.006}
+
+
+func _hair_lift(theta: float, phi: float, t: float, base: Vector3) -> float:
+	var thick: float = HAIR_THICK.get(hair_style, 0.01)
+	var big := not hood   # under a mask's hood the volume lies flat (hat-hair variant)
+	if hood:
+		thick = minf(thick, 0.006)
+	var lift := thick * (1.0 - smoothstep(0.7, 1.0, t)) + 0.0025
+	match hair_style:
+		"short":
+			if theta < 0.9:
+				lift += 0.008 * (1.0 - theta / 0.9)   # volume on top
+		"curly":
+			lift += 0.006 * sin(phi * 7.0 + t * 9.0) * sin(t * 11.0) * (1.0 - t)
+		"long", "bun", "wavy", "bob":
+			lift += 0.004 * (1.0 - t)
+		"side_part":
+			# Swept from a parting on the left: fuller on the right, a small groove along the parting.
+			var x := base.x
+			lift += 0.006 * smoothstep(-0.03, 0.08, x) * (1.0 - t)
+			lift -= 0.006 * (1.0 - smoothstep(0.0, 0.012, absf(x + 0.035))) * (1.0 - smoothstep(0.4, 1.0, t))
+		"pixie":
+			lift += 0.005 * (1.0 - t) + 0.003 * sin(phi * 9.0 + t * 6.0) * (1.0 - t)
+		"undercut":
+			if big and theta < 0.95:
+				lift += 0.016 * (1.0 - smoothstep(0.6, 0.95, theta))   # long on top, clipped sides
+		"mohawk":
+			if big:
+				lift += 0.038 * (1.0 - smoothstep(0.012, 0.03, absf(base.x))) * (1.0 - smoothstep(0.8, 1.0, t))
+		"afro":
+			if big:
+				lift += 0.004 * sin(phi * 11.0 + t * 13.0) * sin(t * 17.0) * (1.0 - t)
+	return lift
+
+
+## How far down the head the shell goes for a style (the pixie has a fringe over the forehead).
+func _hair_reach(phi: float) -> float:
+	var h := _hairline(phi)
+	match hair_style:
+		"pixie", "bob":
+			h += 0.14 * (1.0 - smoothstep(0.0, 0.9, absf(wrapf(phi, -PI, PI))))
+		"afro":
+			h += 0.06
+	return h
+
+
 func _hair() -> void:
 	if hair_style == "bald":
 		_facial()
 		return
 	var at: Vector3 = head_at()
 	var w := _blend("head", "head", 0.0)
-	var thick: float = {"buzz": 0.003, "short": 0.012, "long": 0.010, "bun": 0.009, "curly": 0.026}.get(hair_style, 0.01)
-	if hood:
-		thick = minf(thick, 0.006)
 	var rows := 9
 	var cols := 22
 	var rings := []
+	var top_lift := 0.0
 	for i in range(1, rows + 1):
 		var t := float(i) / rows
 		var pts := PackedVector3Array()
 		var cols_c := PackedColorArray()
 		for j in cols:
 			var phi := head_phi(float(j) / cols)
-			var theta := _hairline(phi) * t
+			var theta := _hair_reach(phi) * t
 			var base := head_point(theta, phi)
 			var n := (base - HEAD_C).normalized()
-			var lift := thick * (1.0 - smoothstep(0.7, 1.0, t)) + 0.0025
-			if hair_style == "short" and theta < 0.9:
-				lift += 0.008 * (1.0 - theta / 0.9)   # volume on top
-			if hair_style == "curly":
-				lift += 0.006 * sin(phi * 7.0 + t * 9.0) * sin(t * 11.0) * (1.0 - t)
-			if hair_style == "long" or hair_style == "bun":
-				lift += 0.004 * (1.0 - t)
+			var lift := _hair_lift(theta, phi, t, base)
+			if i == 1:
+				top_lift = maxf(top_lift, lift)
 			pts.append(at + base + n * lift)
 			cols_c.append(hair.lightened(0.05 * sin(phi * 13.0)))
 		rings.append({"pts": pts, "cols": cols_c, "c": at + HEAD_C, "mat": MAT_HAIR, "w": w})
-	_grid(rings, true, true, false, at + HEAD_C + Vector3(0, HEAD_R.y + thick + 0.01, 0), Vector3.ZERO)
+	_grid(rings, true, true, false, at + HEAD_C + Vector3(0, HEAD_R.y + top_lift + 0.008, 0), Vector3.ZERO)
 	match hair_style:
 		"long":
-			_hair_curtain(at, w)
+			_hair_curtain(at, w, 0.3, 0.0, 0.35)
+		"wavy":
+			_hair_curtain(at, w, 0.26, 0.012, 0.3)
+		"bob":
+			_hair_curtain(at, w, 0.13, 0.0, 0.0)
 		"bun":
 			var bun := []
 			for b in [[0.0, 0.012], [0.02, 0.034], [0.045, 0.04], [0.07, 0.03], [0.085, 0.0]]:
 				bun.append(_ring(at + Vector3(0, 0.205 + b[0] * 0.3, 0.085 + b[0]), b[1], b[1], b[1], hair,
 					MAT_HAIR, w))
 			_loft(bun, Vector3(0, 1, 0), 12, true, true, Vector3(0, 0, 1))
+		"ponytail", "braid":
+			_tail(at)
 	_facial()
 
 
-## Long hair: locks falling from the hairline at the temples and round the back, past the shoulders, framing
-## the face. Each column starts on the scalp shell's edge and hangs down, flaring out over the neck and shoulders.
-func _hair_curtain(at: Vector3, w: Array) -> void:
+## A ponytail or a braid: gathered at the back of the head, hanging down between the shoulder blades. The braid
+## is longer, with plaited bulges; the lower part follows the neck so it moves with the body.
+func _tail(at: Vector3) -> void:
+	var braid := hair_style == "braid"
+	var tail := []
+	var n := 12 if braid else 8
+	var length := 0.34 if braid else 0.24
+	tail.append(_ring(at + Vector3(0, 0.17, 0.1), 0.012, 0.012, 0.012, hair.darkened(0.2), MAT_HAIR, _blend("head", "head", 0.0)))
+	for k in n:
+		var t := float(k) / (n - 1)
+		var r := (0.022 - 0.012 * t) if not braid else (0.017 - 0.006 * t) * (1.0 + 0.22 * absf(sin(t * PI * 6.0)))
+		if k == n - 1:
+			r = 0.004
+		var c := Vector3(0, 0.15 - length * t, 0.118 + 0.035 * sin(minf(t * 2.2, 1.0) * PI * 0.5))
+		tail.append(_ring(at + c, r, r * 0.8, r * 0.8, hair.lightened(0.04 * sin(t * 20.0)), MAT_HAIR,
+			_blend("head", "neck", smoothstep(0.1, 0.6, t))))
+	_loft(tail, Vector3(0, 0, 1), 8, true, true, Vector3(0, -1, 0))
+
+
+## Long hair: locks falling from the hairline at the temples and round the back, framing the face. Each column
+## starts on the scalp shell's edge and hangs down, flaring out over the neck (and the shoulders when `flare`).
+## `wave` gives the locks a gentle S-wave.
+func _hair_curtain(at: Vector3, w: Array, length := 0.3, wave := 0.0, flare := 0.35) -> void:
 	var rows := []
 	var cols := 19
-	var length := 0.3
 	for i in 8:
 		var t := float(i) / 7.0
 		var pts := PackedVector3Array()
 		var cols_c := PackedColorArray()
 		for j in cols:
 			var phi := lerpf(0.62, TAU - 0.62, float(j) / (cols - 1))   # round the back, from temple to temple
-			var top := head_point(_hairline(phi) * 0.93, phi)
+			var top := head_point(_hair_reach(phi) * 0.93, phi)
 			var horiz := Vector2(top.x, top.z - HEAD_C.z)
 			var side := absf(sin(phi))
 			# Fall: straight down; spread out to clear the jaw, neck and then the shoulders.
-			var spread := 1.0 + 0.10 * smoothstep(0.0, 0.4, t) + 0.35 * smoothstep(0.45, 1.0, t) * side
+			var spread := 1.0 + 0.10 * smoothstep(0.0, 0.4, t) + flare * smoothstep(0.45, 1.0, t) * side
+			spread += wave * 6.0 * sin(t * PI * 3.0 + phi * 2.0) * t
 			var y := top.y - length * t * (0.85 + 0.15 * side)
 			var p := Vector3(horiz.x * spread, y, HEAD_C.z + horiz.y * spread)
 			# Over the shoulders the locks are pushed forward a little; down the back they hang straight.
-			p.z -= 0.03 * smoothstep(0.5, 1.0, t) * side * signf(cos(phi) + 0.0001) * -1.0
+			p.z -= 0.03 * smoothstep(0.5, 1.0, t) * side * signf(cos(phi) + 0.0001) * -1.0 * (flare / 0.35)
 			pts.append(at + p + (p - HEAD_C).normalized() * 0.006)
 			cols_c.append(hair.lightened(0.05 * sin(phi * 11.0 + t * 4.0)))
 		rows.append({"pts": pts, "cols": cols_c, "c": at + Vector3(0, lerpf(0.06, -0.2, t), HEAD_C.z),
@@ -469,22 +544,26 @@ func _hair_curtain(at: Vector3, w: Array) -> void:
 func _facial() -> void:
 	var at: Vector3 = head_at()
 	var w := _blend("head", "head", 0.0)
-	if facial_hair == "beard":
+	# Shells round the jaw: [theta from, theta to, half width round the face (phi), thickness].
+	var shell: Array = {"beard": [2.15, 2.58, 1.5, 0.007], "full_beard": [2.02, 2.64, 1.62, 0.013],
+		"goatee": [2.3, 2.62, 0.42, 0.007], "chin_strap": [2.42, 2.6, 1.62, 0.004]}.get(facial_hair, [])
+	if not shell.is_empty():
 		var rows := []
 		for i in 5:
 			var t := float(i) / 4.0
-			var theta := lerpf(2.15, 2.58, t)
+			var theta: float = lerpf(shell[0], shell[1], t)
 			var pts := PackedVector3Array()
 			var cols_c := PackedColorArray()
 			for j in 11:
-				var phi := lerpf(-1.5, 1.5, float(j) / 10.0)
+				var phi: float = lerpf(-shell[2], shell[2], float(j) / 10.0)
 				var base := head_point(theta, phi)
 				var n := (base - HEAD_C).normalized()
-				pts.append(at + base + n * (0.007 * sin(t * PI) + 0.002 + 0.004 * (1.0 - absf(phi) / 1.5)))
+				var edge: float = 1.0 - absf(phi) / float(shell[2])
+				pts.append(at + base + n * (shell[3] * sin(t * PI) + 0.002 + 0.004 * edge))
 				cols_c.append(hair)
 			rows.append({"pts": pts, "cols": cols_c, "c": at + HEAD_C, "mat": MAT_HAIR, "w": w})
 		_grid(rows, false, false, false, Vector3.ZERO, Vector3.ZERO, true)
-	if facial_hair in ["moustache", "beard"]:
+	if facial_hair in ["moustache", "beard", "full_beard", "goatee"]:
 		var m := []
 		for x in [-0.026, -0.012, 0.0, 0.012, 0.026]:
 			var p := StandInFace.on_head(x, 0.066 + 0.004 * (1.0 - absf(x) / 0.026), 0.003)

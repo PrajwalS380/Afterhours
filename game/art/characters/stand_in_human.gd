@@ -225,7 +225,11 @@ static func _body_material() -> ShaderMaterial:
 
 ## Hair style and facial hair (AVA-005 basics) as simple shapes on the head bone.
 func _add_hair(parts: Array) -> void:
-	match hair_style:
+	# The simple shapes only know the first styles; newer ones use the closest of them.
+	var hs: String = {"side_part": "short", "pixie": "short", "undercut": "buzz", "mohawk": "buzz", "afro": "curly",
+		"bob": "long", "wavy": "long", "ponytail": "bun", "braid": "bun"}.get(hair_style, hair_style)
+	var fh: String = {"full_beard": "beard", "goatee": "beard", "chin_strap": "stubble"}.get(facial_hair, facial_hair)
+	match hs:
 		"short": parts.append(["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.92, 0.75, 1.0), 0])
 		"buzz": parts.append(["head", _sphere(0.107), Vector3(0, 0.135, 0.015), hair, Vector3(0.9, 0.62, 0.96), 0])
 		"long":
@@ -236,7 +240,7 @@ func _add_hair(parts: Array) -> void:
 			parts.append(["head", _sphere(0.05), Vector3(0, 0.215, 0.09), hair, Vector3.ONE, 0])
 		"curly": parts.append(["head", _sphere(0.125), Vector3(0, 0.155, 0.02), hair, Vector3(1.0, 0.85, 1.05), 0])
 		_: pass   # bald
-	match facial_hair:
+	match fh:
 		"stubble": parts.append(["head", _sphere(0.085), Vector3(0, 0.035, -0.045), skin.lerp(hair, 0.4), Vector3(1.0, 0.62, 0.78), 0])
 		"beard": parts.append(["head", _sphere(0.088), Vector3(0, 0.03, -0.05), hair, Vector3(1.0, 0.75, 0.82), 0])
 		"moustache": parts.append(["head", _box(Vector3(0.07, 0.016, 0.02)), Vector3(0, 0.06, -0.108), hair, Vector3.ONE, 0])
