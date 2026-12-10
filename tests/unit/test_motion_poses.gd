@@ -90,3 +90,25 @@ func test_guns_are_put_away_while_climbing() -> void:
 	_frames(h, 10)
 	assert_true(h.gun_shown())
 	h.free()
+
+
+func test_other_players_see_the_movement_state_online() -> void:
+	var world := Node3D.new()
+	add_child(world)
+	var bodies := []
+	for i in 2:
+		var b: PlayerBody = preload("res://game/actors/player.tscn").instantiate()
+		world.add_child(b)
+		bodies.append(b)
+	bodies[0]._slide_left = 0.5
+	var snap := NetProtocol.decode_snapshot(NetProtocol.encode_snapshot(10, 9, bodies, 1, [], null))
+	assert_eq(snap.bodies[0].motion, "slide", "the slide travels in the snapshot")
+	assert_false(snap.bodies[0].surrendered, "motion bits don't look like hands up")
+	assert_eq(snap.bodies[0].melee, -1, "or like a fist fight")
+	var puppet: PlayerBody = bodies[1]
+	puppet.puppet = true
+	puppet.net_motion = snap.bodies[0].motion
+	puppet._process(1.0 / 30.0)
+	if puppet.human:
+		assert_eq(puppet.human.motion, "slide", "a puppet shows the server's movement state")
+	world.free()

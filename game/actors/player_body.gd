@@ -93,6 +93,8 @@ var extracted := false               ## left the match safely (LAST CALL extract
 ## (everyone else on your phone) is placed from server snapshots and never simulated.
 var authority := true
 var puppet := false
+## Online puppets: the movement state the server last sent ("", air, slide, ladder, mantle), for the animation.
+var net_motion := ""
 var replaying := false               ## re-simulating old commands after a server correction: no effects
 var interact_held := false           ## INTERACT held this tick (vault terminals, payphones)
 var carried_tags: Array[PlayerBody] = []   ## eliminated teammates' tags (Payphone Rescue)
@@ -215,13 +217,9 @@ func _process(_delta: float) -> void:
 	human.aim_pitch = -0.7 if is_sprinting else pitch   # sprinting: gun held low
 	human.fight = melee_pose() if _fists() else ""
 	human.sprinting = is_sprinting
-	# SYS-W15 AC5: the movement state for the animation (looks only). Online, other players' bodies (puppets) don't
-	# get it in snapshots yet, so they stay on their stance pose rather than guess.
-	if puppet:
-		human.motion = ""
-	else:
-		human.motion = "ladder" if is_climbing() else ("mantle" if is_mantling() else ("slide" if is_sliding() else (
-			"air" if not is_on_floor() and not seated and vitals.life != Vitals.Life.DOWNED else "")))
+	# SYS-W15 AC5: the movement state for the animation (looks only). Online, other players' bodies (puppets) take
+	# it from the server's snapshot (net_motion).
+	human.motion = net_motion if puppet else motion_state()
 	var cam := get_viewport().get_camera_3d()
 	human.animate = cam != null and cam.global_position.distance_to(global_position) < HUMAN_RANGE + 5.0
 
@@ -1389,3 +1387,17 @@ func _apply_height(height: float) -> void:
 		var pos: Vector3 = spec[2]
 		((_hitboxes[i].get_child(0) as CollisionShape3D).shape as BoxShape3D).size = Vector3(size.x, size.y * k, size.z)
 		_hitboxes[i].position = Vector3(pos.x, pos.y * k, pos.z)
+
+
+## The movement state the body animation shows (SYS-W15 AC5): "ladder", "mantle", "slide", "air" or "".
+func motion_state() -> String:
+	if is_climbing():
+		return "ladder"
+	if is_mantling():
+		return "mantle"
+	if is_sliding():
+		return "slide"
+	# Off the floor AND moving up or down: a body that was only placed (never moved) isn't "jumping".
+	if not is_on_floor() and absf(velocity.y) > 0.3 and not seated and vitals.life == Vitals.Life.ALIVE and not extracted:
+		return "air"
+	return ""

@@ -19,6 +19,8 @@ const MEDS := ["bandage", "medkit", "adrenaline"]
 const AMMO_SYNC := ["9mm", "rifle", "marksman", "shell", "taser"]
 const THROWABLES := ["frag", "smoke", "flash"]
 const ZONES := ["", "head", "torso", "limb"]
+## Movement states for other players' animation (SYS-W15 AC5), sent in bits 4-6 of the held byte.
+const MOTIONS := ["", "air", "slide", "ladder", "mantle"]
 
 
 # ---------------------------------------------------------------- commands
@@ -189,7 +191,7 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		if shown[i] == 0:   # out of this phone's interest this tick: same keys, marked hidden
 			snap.bodies.append({"hidden": true, "pos": Vector3.ZERO, "yaw": 0.0, "pitch": 0.0, "life": 0, "crouch": false,
 				"stance": PlayerBody.Stance.STAND, "ads": false, "sprint": false, "extracted": false, "weapon": "",
-				"surrendered": false, "stunned": false, "cuffed": false, "escort": -1, "melee": -1, "stamina": 0})
+				"surrendered": false, "stunned": false, "cuffed": false, "escort": -1, "melee": -1, "stamina": 0, "motion": ""})
 			continue
 		var pos := Vector3(b.get_float(), b.get_float(), b.get_float())
 		var yaw := b.get_u16() / 65535.0 * TAU
@@ -211,7 +213,7 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 			"ads": flags & 8 != 0, "sprint": flags & 16 != 0, "extracted": flags & 32 != 0,
 			"weapon": WEAPONS[weapon] if weapon < WEAPONS.size() else "",
 			"surrendered": held & 1 != 0, "stunned": held & 2 != 0, "cuffed": held & 4 != 0, "escort": escort if escort < n else -1,
-			"melee": melee, "stamina": stamina})
+			"melee": melee, "stamina": stamina, "motion": MOTIONS[(held >> 4) & 7] if (held >> 4) & 7 < MOTIONS.size() else ""})
 	var me := b.get_u8()
 	snap["me"] = -1 if me == 255 else me
 	if me != 255:
@@ -293,7 +295,8 @@ static func attachments_from_mask(mask: int) -> Array:
 
 ## DR-058: 1 hands up, 2 stunned, 4 cuffed (0 = free; the common case costs nothing on the wire).
 static func restraint_bits(p: PlayerBody) -> int:
-	return (1 if p.surrendered else 0) | (2 if p.stun_left > 0.0 else 0) | (4 if p.cuffed else 0) | (8 if p.melee != null else 0)
+	return (1 if p.surrendered else 0) | (2 if p.stun_left > 0.0 else 0) | (4 if p.cuffed else 0) | (8 if p.melee != null else 0) \
+		| (maxi(MOTIONS.find(p.motion_state()), 0) << 4)
 
 
 const MELEE_MOVES := ["", "light", "heavy", "grapple", "dodge"]

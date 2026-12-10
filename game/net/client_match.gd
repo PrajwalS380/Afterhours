@@ -407,6 +407,7 @@ func _update_puppets() -> void:
 		p.pitch = lerpf(sa.pitch, sb.pitch, t)
 		p.is_ads = sb.ads
 		p.is_sprinting = sb.sprint
+		p.net_motion = sb.get("motion", "")
 		NetProtocol.apply_restraint(p, sb, bodies)
 		NetProtocol.apply_melee(p, sb)
 		p.sync_hitboxes()
