@@ -2120,6 +2120,9 @@ msgstr ""
 msgid "HOLD"
 msgstr ""
 
+msgid "HOLD\nMIC"
+msgstr ""
+
 msgid "HQ siege booked"
 msgstr ""
 
@@ -2715,6 +2718,12 @@ msgid "MAR"
 msgstr ""
 
 msgid "MAY"
+msgstr ""
+
+msgid "MIC\nOFF"
+msgstr ""
+
+msgid "MIC\nON"
 msgstr ""
 
 msgid "Make %s"
@@ -3881,6 +3890,9 @@ msgstr ""
 msgid "Purse share: %d (from the organiser's purse of %d)"
 msgstr ""
 
+msgid "Push to talk (hold the mic button)"
+msgstr ""
+
 msgid "Put it to a vote"
 msgstr ""
 
@@ -4508,6 +4520,9 @@ msgstr ""
 msgid "Spawn protection (firing ends it)"
 msgstr ""
 
+msgid "Speaking: %s"
+msgstr ""
+
 msgid "Split rule (leader)"
 msgstr ""
 
@@ -4521,6 +4536,9 @@ msgid "Spotted! Catch the courier."
 msgstr ""
 
 msgid "Spray it"
+msgstr ""
+
+msgid "Squad voice in matches"
 msgstr ""
 
 msgid "Staff %d"
@@ -4653,6 +4671,9 @@ msgid "TAKE"
 msgstr ""
 
 msgid "TAKEN"
+msgstr ""
+
+msgid "TALK"
 msgstr ""
 
 msgid "THE DRIFT — a district is going under."
@@ -5610,6 +5631,9 @@ msgid "Voice calls arrive in a later update. For now, message your connections f
 msgstr ""
 
 msgid "Voice on. You'll hear each other when they switch theirs on too."
+msgstr ""
+
+msgid "Voice with players not in my party"
 msgstr ""
 
 msgid "Voice: off"

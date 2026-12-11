@@ -9,6 +9,10 @@ extends RefCounted
 
 const CMDS := 1
 const SNAP := 2
+## FUT-009 squad voice (D-1203): phone → server [VOICE] + one VoiceCodec packet; server → teammate
+## [VOICE, speaker seat] + the same packet. The server never decodes or keeps it.
+const VOICE := 3
+const VOICE_MAX := 400
 
 ## Weapon ids by index (snapshots send a byte, not a string).
 const WEAPONS := ["vesper9", "mamba", "kestrel_ar", "longshot", "breaker", "volt_t2"]
@@ -43,6 +47,28 @@ static func decode_commands(data: PackedByteArray) -> Array[InputCommand]:
 			break
 		out.append(InputCommand.from_bytes(data.slice(start, start + 20)))
 	return out
+
+
+# ---------------------------------------------------------------- squad voice (FUT-009)
+
+static func encode_voice(packet: PackedByteArray) -> PackedByteArray:
+	var b := PackedByteArray([VOICE])
+	b.append_array(packet)
+	return b
+
+
+## Server side: the same packet with the speaker's seat in front, for their teammates.
+static func voice_from(seat: int, data: PackedByteArray) -> PackedByteArray:
+	var b := PackedByteArray([VOICE, seat & 0xff])
+	b.append_array(data.slice(1))
+	return b
+
+
+## Phone side: {seat, packet} or {} for anything else.
+static func decode_voice(data: PackedByteArray) -> Dictionary:
+	if data.size() < 3 or data[0] != VOICE or data.size() > VOICE_MAX + 2:
+		return {}
+	return {"seat": int(data[1]), "packet": data.slice(2)}
 
 
 # ---------------------------------------------------------------- snapshots

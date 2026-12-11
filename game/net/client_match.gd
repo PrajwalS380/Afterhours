@@ -10,6 +10,8 @@ extends Node3D
 signal joined
 signal announced(text: String, kind: String)
 signal team_message(from: String, text: String, kind: String, pos: Vector3)
+signal voice_packet(data: PackedByteArray)   ## FUT-009: a teammate's voice ([VOICE, seat] + packet)
+var squad_voice := false               ## FUT-009: squad voice switched on for this match (from the join event)
 var team_chat := false                 ## PHN-003: free team chat switched on for this match (from the join event)
 signal results(results: Dictionary)
 signal lobby(players: int, needed: int, starts_in: float)
@@ -113,6 +115,7 @@ func _on_join(ev: Dictionary) -> void:
 	seat = int(ev.seat)
 	match_seed = int(ev.get("seed", 0))
 	team_chat = ev.get("team_chat") == true
+	squad_voice = ev.get("squad_voice") == true
 	WeatherRules.apply(str(ev.get("weather", "")))   # the match's weather: same grip as the server, same look (SYS-C4)
 	Weather.apply_shared({"type": WeatherRules.current})
 	# The server's live tuning for this match (LC-014, D-1057), so timers and loot on screen match the server.
@@ -234,6 +237,9 @@ func _advance_render_clock() -> void:
 # ---------------------------------------------------------------- snapshots
 
 func _on_packet(_peer: int, data: PackedByteArray) -> void:
+	if joined_ok and not data.is_empty() and data[0] == NetProtocol.VOICE:
+		voice_packet.emit(data)
+		return
 	if not joined_ok or data.is_empty() or data[0] != NetProtocol.SNAP:
 		return
 	var snap := NetProtocol.decode_snapshot(data)

@@ -28,6 +28,9 @@ var _mute_button: Button
 var _report_button: Button
 var _report_row: HBoxContainer         ## D-111: the report reasons, shown instead of the chat row
 var chat_reported := false             ## I reported my partner this match (once per match)
+var squad_voice: SquadVoice            ## FUT-009: in-match voice with my partner (when the server has it switched on)
+var _mic_button: Button
+var _speaking_label: Label
 const REPORT_REASONS := [["harassment", "Harassment"], ["sexual_content", "Sexual messages"], ["hate", "Hate"],
 	["scam", "Scam or money"], ["underage", "May be under 18"], ["other", "Something else"]]
 var _waiting: Label
@@ -170,6 +173,8 @@ func _on_online_joined(waiting_layer: CanvasLayer) -> void:
 	add_child(controller)
 	client.input_source = controller.build_command
 	_build_ui()
+	if client.squad_voice:
+		start_squad_voice()
 	client.hit_confirmed.connect(func(shot: Dictionary) -> void: hud._on_shot(shot))
 	SceneFx.install(self, rig, player, bodies)
 
@@ -570,7 +575,7 @@ func _build_chat_row() -> void:
 		_mute_button.pressed.connect(func() -> void: await toggle_partner_mute())
 		_chat_row.add_child(_mute_button)
 		_update_mute_button()
-	if online and client and client.team_chat:   # D-111: free chat comes with a report button
+	if online and client and (client.team_chat or client.squad_voice):   # D-111 / FUT-009 AC4: chat or voice → a report button
 		_report_button = Button.new()
 		_report_button.name = "ReportChat"
 		_report_button.custom_minimum_size = Vector2(170, 64)
@@ -636,6 +641,76 @@ func send_chat_report(category: String) -> void:
 	_report_row.visible = false
 	NetService.send_event_to_server({"type": "report_chat", "category": category})
 	_update_mute_button()
+
+
+## FUT-009: squad voice. A mic button (hold to talk, or tap for open mic in Settings) and who is speaking.
+func start_squad_voice(test_mode := false) -> void:
+	if squad_voice:
+		return
+	squad_voice = SquadVoice.new()
+	squad_voice.connect_mic = not test_mode
+	squad_voice.name_of = func(seat: int) -> String:
+		return (bodies[seat] as PlayerBody).display_name if seat >= 0 and seat < bodies.size() else ""
+	if test_mode:
+		squad_voice.send_packet = func(_b: PackedByteArray) -> void: pass
+		squad_voice.send_prefs = func(_p: Dictionary) -> void: pass
+	add_child(squad_voice)
+	if client:
+		client.voice_packet.connect(squad_voice.on_packet)
+	_mic_button = Button.new()
+	_mic_button.name = "MicButton"
+	_mic_button.anchor_left = 1.0
+	_mic_button.anchor_right = 1.0
+	_mic_button.offset_left = -444     # a round HUD button left of CHAT, matching the touch buttons
+	_mic_button.offset_right = -376
+	_mic_button.offset_top = 152
+	_mic_button.offset_bottom = 220
+	_mic_button.add_theme_font_size_override("font_size", 13)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.1, 0.1, 0.12, 0.55) if state != "pressed" else Color(1.0, 0.24, 0.5, 0.45)
+		sb.set_corner_radius_all(34)
+		sb.set_border_width_all(2)
+		sb.border_color = Color(0.85, 0.85, 0.9, 0.8)
+		_mic_button.add_theme_stylebox_override(state, sb)
+	_mic_button.button_down.connect(func() -> void:
+		if SquadVoice.push_to_talk():
+			squad_voice.set_holding(true)
+		_update_mic_button())
+	_mic_button.button_up.connect(func() -> void:
+		if SquadVoice.push_to_talk():
+			squad_voice.set_holding(false)
+		else:
+			Settings.set_value("audio", "squad_voice", not SquadVoice.enabled())
+			squad_voice.set_holding(false)
+		_update_mic_button())
+	_layer.add_child(_mic_button)
+	_speaking_label = Label.new()
+	_speaking_label.anchor_left = 1.0
+	_speaking_label.anchor_right = 1.0
+	_speaking_label.offset_left = -640
+	_speaking_label.offset_right = -376
+	_speaking_label.offset_top = 224
+	_speaking_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_speaking_label.add_theme_font_size_override("font_size", 18)
+	_speaking_label.add_theme_color_override("font_color", UiKit.CYAN)
+	_layer.add_child(_speaking_label)
+	squad_voice.speaking_changed.connect(func(names: Array) -> void:
+		_speaking_label.text = (UiKit.t("Speaking: %s") % ", ".join(names)) if not names.is_empty() else "")
+	_update_mic_button()
+	tree_exiting.connect(squad_voice.stop)
+
+
+func _update_mic_button() -> void:
+	if not _mic_button:
+		return
+	if not SquadVoice.enabled():
+		_mic_button.text = UiKit.t("MIC\nOFF")
+	elif SquadVoice.push_to_talk():
+		_mic_button.text = UiKit.t("TALK") if squad_voice.holding else UiKit.t("HOLD\nMIC")
+	else:
+		_mic_button.text = UiKit.t("MIC\nON")
+	_mic_button.add_theme_color_override("font_color", UiKit.NEON if squad_voice.live() else UiKit.TEXT)
 
 
 func _partner_name() -> String:

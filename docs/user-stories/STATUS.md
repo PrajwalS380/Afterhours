@@ -326,7 +326,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | FUT-006 | Last Train | P2 | 6 | ⬜ | Stage 6 |
 | FUT-007 | Territory Zero (6v6) | P2 | 6 | ⬜ | Stage 6 |
 | FUT-008 | Blackout (32 → 60 → 100 players) | P1 | 6+ | ➡️ | DR-069 Blackout |
-| FUT-009 | Squad voice chat | P1 | 6 | ⬜ | Stage 6 |
+| FUT-009 | Squad voice chat | P1 | 6 | 🟡 | Built switched off (D-1203): voice through our own game server, push-to-talk, team only, strangers off by default, mute drops voice, reports mark voice. Left: the button in the other modes, a try on phones. |
 | FUT-010 | iOS release | P1 | 6 | ⬜ | Stage 6 |
 | FUT-011 | Creator Mode | P2 | 8 | ➡️ | SYS-D8 creator tools |
 | FUT-012 | Partner venues | P2 | 7+ | ⬜ | Stage 7+ |

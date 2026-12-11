@@ -783,5 +783,10 @@ The call screen sends `LiveOps.track("avatar_call", {"seconds": n})` when an ava
 (counts only: no user ids or faces in the props). Add `avatar_call: { seconds: [0, 7200] }` to the allowed events in
 `server/src/social/liveops.ts`; until then the server drops it, which is harmless.
 
+## B-52 · Mark voice in in-match reports (FUT-009 AC4, D-1203)
+A game server's `team_chat_report` payload can now carry `voice: true` when the reported partner spoke to the
+reporter by squad voice that match (no audio is recorded or sent). Keep it on the stored report and show
+"spoke by voice" in the moderator view, so moderators know the report may be about voice.
+
 ---
 *More tasks will be added here by the Lead.*

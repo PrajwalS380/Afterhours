@@ -198,6 +198,16 @@ func _ready() -> void:
 	sounds.button_pressed = bool(Settings.get_value("audio", "sound_indicators"))
 	sounds.toggled.connect(func(on: bool) -> void: Settings.set_value("audio", "sound_indicators", on))
 	box.add_child(sounds)
+	# FUT-009: squad voice. Voice with players you didn't queue with stays off unless you turn it on (AC3).
+	for row in [["squad_voice", UiKit.t("Squad voice in matches")], ["voice_ptt", UiKit.t("Push to talk (hold the mic button)")],
+			["voice_strangers", UiKit.t("Voice with players not in my party")]]:
+		var vb := CheckButton.new()
+		vb.name = "Voice_" + str(row[0])
+		vb.text = str(row[1])
+		vb.add_theme_font_size_override("font_size", 22)
+		vb.button_pressed = bool(Settings.get_value("audio", str(row[0])))
+		vb.toggled.connect(func(on: bool) -> void: Settings.set_value("audio", str(row[0]), on))
+		box.add_child(vb)
 
 	if touch and BackendService.status == BackendService.Status.CONNECTED:
 		var phone := Button.new()   # PHN-001: in a match the phone is read only

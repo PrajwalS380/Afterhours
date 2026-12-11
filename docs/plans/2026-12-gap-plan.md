@@ -76,6 +76,7 @@ marked **(cost)** below.
 | PHN-005, PHN-006 | Avatar video call (Stage 5), real video (Stage 6) after voice works. **PHN-005 built switched off (D-1202):** face numbers through the voice room, voice-driven mouth and tap expressions; left: the on-phone tracker plugin. PHN-006 stays Stage 6. |
 | ECO-010 | Membership: write the evaluation only (what's in it, what is never in it: no advantage). **Built:** `docs/plans/membership-evaluation.md` (D-1201). Left: the owner's decision at G4. |
 | FUT-006 Last Train | Reuse the SYS-W11 train: a fight on a moving train. Stage 6. |
+| FUT-009 | **Built switched off (D-1203):** squad voice relayed by the game server (₹0), push-to-talk, strangers off by default. |
 | FUT-007, FUT-010, FUT-012 | 6v6 mode, iOS, partner venues: Stage 6/7, no work now. |
 | AVA-008 extra slots, OPS-015 prod | Covered above. |
 

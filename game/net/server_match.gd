@@ -83,6 +83,15 @@ const REPORT_KEEP := 5                ## lines my partner sent me that go with a
 var _chat_heard := {}                ## seat → last REPORT_KEEP free-text lines its partner sent it
 var _reported := {}                  ## seat → true once it reported its partner this match
 const TEAM_TEXT_MAX := 120
+## FUT-009 squad voice (D-1203): teammates talk through this server. Off unless the owner switches it on (remote config
+## `squad_voice`, sent with every heartbeat). Each phone says whether its voice is on and whether it talks with
+## strangers (off by default, AC3); partners from the same party (same duo key) count as friends. Nothing is recorded.
+var squad_voice := false
+const VOICE_PER_SECOND := 30          ## a phone sends 25 packets a second while someone speaks
+var _voice_prefs := {}               ## seat → {on, strangers}
+var _voice_count := {}               ## seat → [window start ms, packets]
+var _voice_heard := {}               ## seat → {speaker seat: true}, for reports
+var voice_out: Callable              ## (peer, bytes) → tests; unset = NetService.send_packet
 var match_seconds := 0.0             ## > 0: end matches early (CI only, env MATCH_SECONDS)
 var report := MatchReport.new()      ## end-of-match report for Nakama (T-35)
 var cheats := CheatWatch.new()       ## SAF-016 flags for moderators (L-8); never an automatic ban
@@ -318,7 +327,7 @@ func _send_join(peer: int) -> void:
 	var ev := {"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"cut_order": game.rules.cut_order, "loot": loot, "tick": tick, "time": game.rules.time,
 		"vaults_open": game.rules.vault_open.keys(), "mode": mode, "tuning": LastCallTuning.current, "team_chat": team_chat,
-		"weather": WeatherRules.current}
+		"weather": WeatherRules.current, "squad_voice": squad_voice}
 	if game.rules is ClueHuntRules:
 		# Phones get the rough circles only, never the exact spots (SYS-M4 step 2). Clue items themselves are
 		# synced as loot (they have to be seen to be picked up), with their kind for the label.
@@ -498,6 +507,9 @@ func _on_packet(peer: int, data: PackedByteArray) -> void:
 		if hub:
 			hub.on_packet(peer, data)
 		return
+	if started and _seat_of.has(peer) and not data.is_empty() and data[0] == NetProtocol.VOICE:
+		relay_voice(_seat_of[peer], data, Time.get_ticks_msec())
+		return
 	if not started or not _seat_of.has(peer) or data.is_empty() or data[0] != NetProtocol.CMDS:
 		return
 	var seat: int = _seat_of[peer]
@@ -527,6 +539,10 @@ func _on_event(peer: int, raw: Dictionary) -> void:
 	var seat: int = _seat_of[peer]
 	if mode == "heist" and str(raw.get("type", "")) == "hack":
 		_heist_hack(peer, seat, raw, Time.get_ticks_msec())
+		return
+	if str(raw.get("type", "")) == "voice_prefs":   # FUT-009: my voice on/off and strangers on/off
+		if allow_event(seat, Time.get_ticks_msec()):
+			_voice_prefs[seat] = {"on": raw.get("on") == true, "strangers": raw.get("strangers") == true}
 		return
 	if str(raw.get("type", "")) == "report_chat":   # D-111: report my partner's chat, with what they sent me
 		_report_chat(peer, seat, str(raw.get("category", "")))
@@ -636,14 +652,61 @@ func _report_chat(peer: int, seat: int, category: String) -> void:
 		return   # a bot partner, or no tickets (offline tests): nobody to report
 	_reported[seat] = true
 	if team_chat_report.is_valid():
-		team_chat_report.call(report_chat_payload(NetService.match_token(), me_ticket, mate_ticket, category,
-			_chat_heard.get(seat, [])))
+		var payload := report_chat_payload(NetService.match_token(), me_ticket, mate_ticket, category, _chat_heard.get(seat, []))
+		if (_voice_heard.get(seat, {}) as Dictionary).has(mate_seat):
+			payload["voice"] = true   # FUT-009 AC4: they spoke to me by voice this match (nothing recorded)
+		team_chat_report.call(payload)
 	NetService.send_event(peer, {"type": "chat_reported"})
 
 
 static func report_chat_payload(token: String, reporter: String, target: String, category: String, heard: Array) -> Dictionary:
 	return {"token": token, "reporter": reporter, "target": target, "category": category,
 		"texts": heard.slice(-REPORT_KEEP).map(func(t) -> String: return str(t).left(TEAM_TEXT_MAX))}
+
+
+## FUT-009: may voice go from seat a to seat b? Same team, both have voice on, and either the same party (duo key)
+## or both chose to talk with strangers. A block between them is handled by the phones' mute lists (SAF-002).
+func voice_allowed(a: int, b: int) -> bool:
+	if a == b or a >= game.bodies.size() or b >= game.bodies.size():
+		return false
+	if (game.bodies[a] as PlayerBody).team != (game.bodies[b] as PlayerBody).team:
+		return false
+	var pa: Dictionary = _voice_prefs.get(a, {})
+	var pb: Dictionary = _voice_prefs.get(b, {})
+	if pa.get("on") != true or pb.get("on") != true:
+		return false
+	var ka := str(NetService.peer_hello.get(_peer_of.get(a, -1), {}).get("duo", ""))
+	var kb := str(NetService.peer_hello.get(_peer_of.get(b, -1), {}).get("duo", ""))
+	if ka != "" and ka == kb:
+		return true
+	return pa.get("strangers") == true and pb.get("strangers") == true
+
+
+## FUT-009: passes one voice packet to the speaker's teammates who may hear it. Too big or too many → dropped.
+## Returns how many phones it went to.
+func relay_voice(seat: int, data: PackedByteArray, now_ms: int) -> int:
+	if not squad_voice or data.size() < 2 or data.size() > NetProtocol.VOICE_MAX + 1:
+		return 0
+	var c: Array = _voice_count.get(seat, [now_ms, 0])
+	if now_ms - int(c[0]) >= 1000:
+		c = [now_ms, 0]
+	c[1] = int(c[1]) + 1
+	_voice_count[seat] = c
+	if int(c[1]) > VOICE_PER_SECOND:
+		return 0
+	var out := NetProtocol.voice_from(seat, data)
+	var sent := 0
+	for other in _peer_of:
+		if voice_allowed(seat, other):
+			if voice_out.is_valid():
+				voice_out.call(_peer_of[other], out)
+			else:
+				NetService.send_packet(_peer_of[other], out)
+			var heard: Dictionary = _voice_heard.get(other, {})
+			heard[seat] = true
+			_voice_heard[other] = heard
+			sent += 1
+	return sent
 
 
 ## Spam limit: at most EVENT_BURST team events per EVENT_WINDOW_MS for each player.

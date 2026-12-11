@@ -227,8 +227,10 @@ module.exports = function (sandbox, registered, logger) {
     hb("gs-chat", "lobby", 0);
     const key = Object.keys(store).find((k) => k.startsWith("liveops/") && k.endsWith("/config"));
     assert.ok(!beat().team_chat, "off by default");
-    store[key || ("liveops/" + SYSTEM + "/config")] = { version: 1, values: { team_chat: true }, flags: {} };
+    assert.ok(!beat().squad_voice, "FUT-009: squad voice off by default");
+    store[key || ("liveops/" + SYSTEM + "/config")] = { version: 1, values: { team_chat: true, squad_voice: true }, flags: {} };
     assert.strictEqual(beat().team_chat, true, "switched on in remote config");
+    assert.strictEqual(beat().squad_voice, true, "FUT-009: switched on in remote config");
     store[key || ("liveops/" + SYSTEM + "/config")] = { version: 2, values: {}, flags: {} };
   });
   test("D-111: a game server files an in-match chat report with the partner's lines; tickets prove who both are", () => {

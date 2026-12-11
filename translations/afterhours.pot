@@ -2823,6 +2823,10 @@ msgstr ""
 msgid "HOLD"
 msgstr ""
 
+#: game/modes/last_call/last_call.gd
+msgid "HOLD\nMIC"
+msgstr ""
+
 #: game/ui/social/wars_screen.gd
 msgid "HQ siege booked"
 msgstr ""
@@ -3617,6 +3621,14 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "MAY"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "MIC\nOFF"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "MIC\nON"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -5171,6 +5183,10 @@ msgstr ""
 msgid "Purse share: %d (from the organiser's purse of %d)"
 msgstr ""
 
+#: game/ui/settings_panel.gd
+msgid "Push to talk (hold the mic button)"
+msgstr ""
+
 #: game/crew/counter_intel.gd
 msgid "Put it to a vote"
 msgstr ""
@@ -6007,6 +6023,10 @@ msgstr ""
 msgid "Spawn protection (firing ends it)"
 msgstr ""
 
+#: game/modes/last_call/last_call.gd
+msgid "Speaking: %s"
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid "Split rule (leader)"
 msgstr ""
@@ -6025,6 +6045,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Spray it"
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "Squad voice in matches"
 msgstr ""
 
 #: game/business/raid_match.gd
@@ -6201,6 +6225,10 @@ msgstr ""
 
 #: game/modes/last_run/last_run_match.gd
 msgid "TAKEN"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd
+msgid "TALK"
 msgstr ""
 
 #: game/world/drift/drift_look.gd
@@ -7477,6 +7505,10 @@ msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
 msgid "Voice on. You'll hear each other when they switch theirs on too."
+msgstr ""
+
+#: game/ui/settings_panel.gd
+msgid "Voice with players not in my party"
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd

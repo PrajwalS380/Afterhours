@@ -87,6 +87,7 @@ func _beat() -> void:
 		host_match.bot_skill = clean_bot_skill(reply.bot_skill)   # LC-012: changes as players join the lobby
 	if typeof(reply) == TYPE_DICTIONARY:
 		host_match.team_chat = reply.get("team_chat") == true   # PHN-003: the owner's switch, read every beat
+		host_match.squad_voice = reply.get("squad_voice") == true   # FUT-009: the owner's switch for squad voice
 	if typeof(reply) == TYPE_DICTIONARY and reply.has("token") and str(reply.token) != token:
 		token = str(reply.token)
 		NetService.set_match_token(token)

@@ -963,7 +963,8 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
       return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
         case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true, weather: s.weather || "",
         bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START),
-        team_chat: (socConfig(nk).values || {}).team_chat === true } : {});   // PHN-003: free team chat, off by default
+        team_chat: (socConfig(nk).values || {}).team_chat === true,   // PHN-003: free team chat, off by default
+        squad_voice: (socConfig(nk).values || {}).squad_voice === true } : {});   // FUT-009: squad voice, off by default
     }
   }
   throw Error("Busy, check in again.");
