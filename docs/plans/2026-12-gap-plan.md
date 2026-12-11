@@ -32,7 +32,7 @@ marked **(cost)** below.
 | OPS-015 | Dev and prod kept apart | Build flavours: debug builds talk to dev, release builds always to prod; separate secrets per environment in deploy workflows; a test that a release build can't point at dev. **Prod server itself = cost** (see OPS-016). | Lead |
 | OPS-003 | Release AAB with signing | Release workflow written and tested with a throwaway key; it runs only when the owner adds the real signing secrets. | Lead (Ready, off) |
 | SYS-W11 | Riding the train | Stations on the line; get on and off at stations only; the ride is a short scene, not free roam. **Built (D-1185).** | Lead |
-| SYS-C1 | Drift sound | Low rumble, distant sirens (slow), falling rubble — quiet with reduced motion. | Lead |
+| SYS-C1 | Drift sound | Low rumble, distant sirens (slow), falling rubble — quiet with reduced motion. **Built (D-1182).** | Lead |
 | SYS-C4 | Each World's own weather in matches | The allocator passes the World's region weather to the match server (server: `--weather` already exists). **Built (D-1188).** | Lead |
 
 ### Ready, off (code built, owner switches on)
