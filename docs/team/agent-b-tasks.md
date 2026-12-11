@@ -734,5 +734,11 @@ the theme; never prompt the other partner to buy.
 When the allocator books a match server, pass the World's region weather (`weather_now`) so the server starts with
 `--weather <type>` (the flag exists, D-1168).
 
+## B-45 · Block spending while coins are owed after a refund (ECO-004 AC3)
+The Lead's billing code (D-1186, `server/src/billing.ts`) keeps coins owed after a Google refund in
+`social/<user>/coin_debt {owed}`. In `store_buy` (and any other coin spending), refuse while `owed > 0` with
+"Coins are owed from a refunded purchase. They come off your next coins." and let free coins (daily, matches)
+pay the debt first. Add `coin_debt` to `account_export`.
+
 ---
 *More tasks will be added here by the Lead.*

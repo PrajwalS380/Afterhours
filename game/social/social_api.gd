@@ -458,6 +458,16 @@ func crew_progress_get() -> Dictionary:
 	return await _rpc("crew_progress_get", {})
 
 
+## ECO-003 (D-1186): the coin packs on sale ({enabled: false} while buying coins is switched off).
+func coin_packs_get() -> Dictionary:
+	return await _rpc("coin_packs_get", {})
+
+
+## ECO-003: the server checks a Google Play receipt and adds the pack's coins once.
+func coin_pack_verify(receipt: String, price_micros: int, currency: String) -> Dictionary:
+	return await _rpc("coin_pack_verify", {"receipt": receipt, "price_micros": price_micros, "currency": currency})
+
+
 ## SYS-C1: the Drift's current step (one read is enough to jump to it after a reconnect): {status, step, step_id,
 ## kind, started_at, step_at, next_at, collapsed, phase, server_time}.
 func drift_state(world_id: String) -> Dictionary:

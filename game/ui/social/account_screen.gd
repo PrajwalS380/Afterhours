@@ -151,7 +151,7 @@ func _render() -> void:
 	if purchases.is_empty():
 		_body.add_child(UiKit.label("No purchases yet. Coins you earn by playing aren't listed here.", 17, UiKit.MUTED))
 	for pr in purchases:
-		var refunded: bool = pr.get("refunded", false) or str(pr.get("kind", "")) == "refund"
+		var refunded: bool = pr.get("refunded", false) or str(pr.get("kind", "")) in ["refund", "reversal"]
 		var l := UiKit.label(purchase_text(pr), 18, UiKit.WARN if refunded else UiKit.TEXT)
 		l.name = "Purchase"
 		_body.add_child(l)
@@ -204,6 +204,8 @@ static func purchase_text(p: Dictionary) -> String:
 			what = UiKit.t("Night Pass")
 		"refund":
 			what = UiKit.t("Refund: %s") % what
+		"reversal":
+			what = UiKit.t("Coins taken back after a Google Play refund")
 	var line := "%s · %s · %s" % [when, what, UiKit.t("%d coins") % coins]
 	if kind == "coins" and int(p.get("amount", 0)) > 0:
 		var cur := str(p.get("currency", "INR"))

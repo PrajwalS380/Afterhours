@@ -74,6 +74,15 @@ msgstr ""
 msgid "%d coins"
 msgstr ""
 
+msgid "%d coins added (%d went to coins owed from a refund)."
+msgstr ""
+
+msgid "%d coins added."
+msgstr ""
+
+msgid "%d coins from an earlier purchase were added."
+msgstr ""
+
 msgid "%d crew XP · %d to level %d"
 msgstr ""
 
@@ -423,6 +432,9 @@ msgid "A crew that found your safehouse"
 msgstr ""
 
 msgid "A crowd"
+msgstr ""
+
+msgid "A fixed number of coins for a fixed price from Google Play. Nothing is random, coins never turn back into money, and they only buy looks."
 msgstr ""
 
 msgid "A foothold on the walls!"
@@ -965,6 +977,9 @@ msgstr ""
 msgid "Buy · %d"
 msgstr "खरीदें · %d"
 
+msgid "Buying coins isn't available in this version of the app."
+msgstr ""
+
 msgid "By the book: no violations."
 msgstr ""
 
@@ -1215,6 +1230,9 @@ msgid "Coins from challenges today: %d of %d"
 msgstr "आज चैलेंज से कॉइन: %d में से %d"
 
 msgid "Coins from online matches today: %d of %d (%d left) · resets in %d h"
+msgstr ""
+
+msgid "Coins taken back after a Google Play refund"
 msgstr ""
 
 msgid "Coins this week: %d of %d"
@@ -1919,6 +1937,9 @@ msgstr ""
 msgid "Get clear of the deal"
 msgstr ""
 
+msgid "Get coins"
+msgstr ""
+
 msgid "Get help"
 msgstr ""
 
@@ -2001,6 +2022,9 @@ msgid "Good night"
 msgstr ""
 
 msgid "Good. Now you look like nobody. Meet me at the docks before 4."
+msgstr ""
+
+msgid "Google Play couldn't finish the purchase."
 msgstr ""
 
 msgid "Google account linked. Sign in with it on any phone."
@@ -3335,6 +3359,9 @@ msgstr ""
 msgid "Opened the plan board %s"
 msgstr ""
 
+msgid "Opening Google Play…"
+msgstr ""
+
 msgid "Opening the cache… %d%%"
 msgstr ""
 
@@ -3465,6 +3492,9 @@ msgid "Pay for this shopping list (crew bank)"
 msgstr ""
 
 msgid "Paying the jury"
+msgstr ""
+
+msgid "Payment pending. We'll add the coins when Google Play confirms it."
 msgstr ""
 
 msgid "Pays %d a job."
@@ -4407,6 +4437,9 @@ msgid "Someone's home: the fight is on. Get there."
 msgstr ""
 
 msgid "Someone's safehouse: %s"
+msgstr ""
+
+msgid "Something went wrong with Google Play. You weren't charged twice; try again."
 msgstr ""
 
 msgid "Something wrong that a report doesn't cover? Tell our grievance officer. You get a reference number and a reply by the date shown."

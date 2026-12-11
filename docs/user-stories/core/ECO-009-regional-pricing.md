@@ -46,3 +46,5 @@ Prices for India (set at G4).
 
 ## Gap plan (2026-12-11, D-1173)
 **Owner.** Prices come from Play Console templates; the server only stores coin amounts. Waits for ECO-003. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built switched off (D-1186, L-148):** The server keeps only coin amounts per product; prices come from Play's country templates set by the owner.

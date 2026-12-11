@@ -95,6 +95,18 @@ msgstr ""
 msgid "%d coins"
 msgstr ""
 
+#: game/ui/social/store_screen.gd
+msgid "%d coins added (%d went to coins owed from a refund)."
+msgstr ""
+
+#: game/ui/social/store_screen.gd
+msgid "%d coins added."
+msgstr ""
+
+#: game/ui/social/store_screen.gd
+msgid "%d coins from an earlier purchase were added."
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "%d crew XP · %d to level %d"
 msgstr ""
@@ -561,6 +573,10 @@ msgstr ""
 
 #: game/modes/prison/prison_day.gd
 msgid "A crowd"
+msgstr ""
+
+#: game/ui/social/store_screen.gd
+msgid "A fixed number of coins for a fixed price from Google Play. Nothing is random, coins never turn back into money, and they only buy looks."
 msgstr ""
 
 #: game/modes/siege/siege_rules.gd
@@ -1283,6 +1299,10 @@ msgstr ""
 msgid "Buy · %d"
 msgstr ""
 
+#: game/net/play_billing.gd
+msgid "Buying coins isn't available in this version of the app."
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "By the book: no violations."
 msgstr ""
@@ -1617,6 +1637,10 @@ msgstr ""
 
 #: game/ui/social/challenges_screen.gd
 msgid "Coins from online matches today: %d of %d (%d left) · resets in %d h"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Coins taken back after a Google Play refund"
 msgstr ""
 
 #: game/ui/social/challenges_screen.gd
@@ -2555,6 +2579,10 @@ msgstr ""
 msgid "Get clear of the deal"
 msgstr ""
 
+#: game/ui/social/store_screen.gd
+msgid "Get coins"
+msgstr ""
+
 #: game/autoload/check_in_watch.gd game/ui/social/check_in_panel.gd
 msgid "Get help"
 msgstr ""
@@ -2665,6 +2693,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Good. Now you look like nobody. Meet me at the docks before 4."
+msgstr ""
+
+#: game/net/play_billing.gd
+msgid "Google Play couldn't finish the purchase."
 msgstr ""
 
 #: game/ui/social/account_screen.gd
@@ -4443,6 +4475,10 @@ msgstr ""
 msgid "Opened the plan board %s"
 msgstr ""
 
+#: game/ui/social/store_screen.gd
+msgid "Opening Google Play…"
+msgstr ""
+
 #: game/modes/last_run/last_run_scene.gd
 msgid "Opening the cache… %d%%"
 msgstr ""
@@ -4617,6 +4653,10 @@ msgstr ""
 
 #: game/modes/prison/prison_day.gd
 msgid "Paying the jury"
+msgstr ""
+
+#: game/ui/social/store_screen.gd
+msgid "Payment pending. We'll add the coins when Google Play confirms it."
 msgstr ""
 
 #: game/ui/social/notes_app.gd
@@ -5873,6 +5913,10 @@ msgstr ""
 
 #: game/ui/social/safehouse_screen.gd
 msgid "Someone's safehouse: %s"
+msgstr ""
+
+#: game/net/play_billing.gd
+msgid "Something went wrong with Google Play. You weren't charged twice; try again."
 msgstr ""
 
 #: game/ui/social/account_screen.gd

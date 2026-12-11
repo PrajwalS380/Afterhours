@@ -44,7 +44,7 @@ marked **(cost)** below.
 | PRO-004, SAF-008 | Dating gate (age check) | The gate flow with a provider slot: "Verify to use Dates" screen, status from the server, and a **manual review** fallback (an admin looks at the selfie and deletes it within 24 h). Provider stays empty. | Choose a provider **(cost)** or approve the manual-review fallback (₹0, but takes admin time). Recommended: manual review for the closed beta. |
 | TRU-007 | Photo storage | Upload, moderation queue and auto-delete built against a storage slot. Recommended slot: Cloudflare R2 free tier (10 GB free, no egress fees). | Create the R2 bucket (free tier) or pick another. |
 | OPS-012 AC5 | Content pack hosting | Built (#268). Recommended host: same R2 free tier. | Say yes to R2 free tier. |
-| ECO-003, ECO-004, ECO-009 | Buying coins, refunds, regional prices | Google Play Billing wrapper, server receipt check and refund handling, all switched off. Price templates prepared. | Buy Play Console near Stage 2 (one-time USD 25, **cost**), set up the merchant account, approve prices (G4). |
+| ECO-003, ECO-004, ECO-009 | Buying coins, refunds, regional prices | Google Play Billing wrapper, server receipt check and refund handling, all switched off. Price templates prepared. **Built off (D-1186)**; the Android plugin is still to build. | Buy Play Console near Stage 2 (one-time USD 25, **cost**), set up the merchant account, approve prices (G4). |
 
 ### Owner decisions (recommendations written, nothing spent)
 
