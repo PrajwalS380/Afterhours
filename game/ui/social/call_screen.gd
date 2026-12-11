@@ -263,5 +263,5 @@ class _Ring:
 		draw_circle(c, r + 18.0 + 24.0 * clampf(level * 12.0, 0.0, 1.0), Color(UiKit.CYAN, 0.10 + 0.08 * pulse))
 		draw_circle(c, r, Color("1a2030"))
 		draw_arc(c, r, 0.0, TAU, 96, Color(UiKit.CYAN, 0.8), 3.0, true)
-		draw_circle(c + Vector2(0, -r * 0.18), r * 0.30, Color("3a4458"))
-		draw_circle(c + Vector2(0, r * 0.55), r * 0.52, Color("3a4458"))
+		draw_circle(c + Vector2(0, -r * 0.22), r * 0.28, Color("3a4458"))
+		draw_circle(c + Vector2(0, r * 0.46), r * 0.40, Color("3a4458"))
