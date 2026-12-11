@@ -83,6 +83,23 @@ func _ready() -> void:
 		print("saved shots")
 		get_tree().quit()
 		return
+	if only == "street" or only == "building":   # D-1220 / D-1218: a junction at eye height; a building up close
+		var at := Vector3(92.0, 1.7, 118.0) if only == "street" else Vector3(-60.0, 1.7, -75.0)
+		var look := Vector3(100.0, 0.0, 100.0) if only == "street" else Vector3(-60.0, 3.0, -62.0)
+		if args.has("at"):
+			var v := str(args.at).split_floats(",")
+			at = Vector3(v[0], v[1], v[2])
+		if args.has("look"):
+			var v := str(args.look).split_floats(",")
+			look = Vector3(v[0], v[1], v[2])
+		cam.global_position = at
+		cam.look_at(look)
+		for f in 30:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out_path(out, tier, only))
+		print("saved ", only)
+		get_tree().quit()
+		return
 	if only == "ladder":   # CBT-001: a container stack with its ladder, close up
 		var c := HarbourMap.sector_center("containers")
 		var lad: Ladder = map.ladders[0]

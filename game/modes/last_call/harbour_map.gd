@@ -97,6 +97,7 @@ func build(seed_value: int) -> void:
 		SectorLamps.add_all(self, sector_lights)   # light pools inside the sectors (D-1157)
 		HarbourDetail.add(self, buildings, lamp_feet)   # tanks, AC units, hoardings, wires: looks only (D-1196)
 		BuildingParts.add(self, openings, ramps, buildings)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
+		StreetSurface.add(self, WATER_Z)   # kerbs, road markings, patches, manholes, drain grates (D-1220)
 		streamer = _stream_props()
 	var t0 := Time.get_ticks_msec()
 	_batch.finish()
