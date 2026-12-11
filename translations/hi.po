@@ -1277,6 +1277,9 @@ msgstr "कॉपी हो गया। इसे एक दोस्त को
 msgid "Copy"
 msgstr "कॉपी करें"
 
+msgid "Copy report"
+msgstr ""
+
 msgid "Copy results"
 msgstr ""
 
@@ -1463,6 +1466,9 @@ msgstr ""
 msgid "Dev build  "
 msgstr ""
 
+msgid "Device check"
+msgstr ""
+
 msgid "Dirty cash for the crew: %d (in-game money; it needs laundering later)"
 msgstr ""
 
@@ -1506,6 +1512,9 @@ msgid "Done."
 msgstr ""
 
 msgid "Done. %s is blocked and our safety team will look at this urgently."
+msgstr ""
+
+msgid "Done. Copy the report and paste it in the chat."
 msgstr ""
 
 msgid "Done. The customer is paying."
@@ -2574,6 +2583,9 @@ msgid "Matches together"
 msgstr "साथ में मैच"
 
 msgid "Max tier"
+msgstr ""
+
+msgid "Measuring: %s…"
 msgstr ""
 
 msgid "Medium risk"
@@ -3869,6 +3881,9 @@ msgstr ""
 msgid "Roles (tap to add; tap a role in the list to remove it)"
 msgstr ""
 
+msgid "Rooftop date"
+msgstr ""
+
 msgid "Room code"
 msgstr ""
 
@@ -5030,6 +5045,9 @@ msgstr ""
 msgid "Time: %d:%02d"
 msgstr ""
 
+msgid "Timing the lobby…"
+msgstr ""
+
 msgid "Titles: %s"
 msgstr ""
 
@@ -5199,6 +5217,9 @@ msgid "Unmute %s"
 msgstr ""
 
 msgid "Unmuted %s."
+msgstr ""
+
+msgid "Unplug the charger and keep the screen on. It takes about a minute."
 msgstr ""
 
 msgid "Up"

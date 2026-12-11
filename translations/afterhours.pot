@@ -1699,6 +1699,10 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
+#: game/scenes/device_check/device_check.gd
+msgid "Copy report"
+msgstr ""
+
 #: game/scenes/art_corner/art_corner.gd game/scenes/look_test/look_test.gd
 msgid "Copy results"
 msgstr ""
@@ -1947,6 +1951,10 @@ msgstr ""
 msgid "Dev build  "
 msgstr ""
 
+#: game/scenes/device_check/device_check.gd game/ui/settings_panel.gd
+msgid "Device check"
+msgstr ""
+
 #: game/modes/job/job_scene.gd
 msgid "Dirty cash for the crew: %d (in-game money; it needs laundering later)"
 msgstr ""
@@ -2005,6 +2013,10 @@ msgstr ""
 
 #: game/ui/social/unsafe_panel.gd
 msgid "Done. %s is blocked and our safety team will look at this urgently."
+msgstr ""
+
+#: game/scenes/device_check/device_check.gd
+msgid "Done. Copy the report and paste it in the chat."
 msgstr ""
 
 #: game/business/business_loop.gd
@@ -2671,7 +2683,7 @@ msgstr ""
 msgid "Happening now"
 msgstr ""
 
-#: game/ui/social/police_screen.gd
+#: game/scenes/device_check/device_check.gd game/ui/social/police_screen.gd
 msgid "Harbour"
 msgstr ""
 
@@ -3431,6 +3443,10 @@ msgstr ""
 msgid "Max tier"
 msgstr ""
 
+#: game/scenes/device_check/device_check.gd
+msgid "Measuring: %s…"
+msgstr ""
+
 #: game/ui/social/contracts_screen.gd
 msgid "Medium risk"
 msgstr ""
@@ -3815,7 +3831,7 @@ msgstr ""
 msgid "Next: a full LAST CALL match against bots. Grab Cash, survive the blackouts, extract before 4:00 AM."
 msgstr ""
 
-#: game/scenes/hub/hub.gd
+#: game/scenes/device_check/device_check.gd game/scenes/hub/hub.gd
 msgid "Night Market"
 msgstr ""
 
@@ -5153,6 +5169,10 @@ msgstr ""
 
 #: game/crew/planning_table.gd
 msgid "Roles (tap to add; tap a role in the list to remove it)"
+msgstr ""
+
+#: game/scenes/device_check/device_check.gd
+msgid "Rooftop date"
 msgstr ""
 
 #: game/ui/social/private_room_screen.gd
@@ -6703,6 +6723,10 @@ msgstr ""
 msgid "Time: %d:%02d"
 msgstr ""
 
+#: game/scenes/device_check/device_check.gd
+msgid "Timing the lobby…"
+msgstr ""
+
 #: game/modes/fight_club/fight_club_scene.gd game/ui/social/fight_club_screen.gd
 msgid "Titles: %s"
 msgstr ""
@@ -6929,6 +6953,10 @@ msgstr ""
 
 #: game/modes/last_call/last_call.gd game/ui/social/after_match_screen.gd game/ui/social/party_screen.gd
 msgid "Unmuted %s."
+msgstr ""
+
+#: game/scenes/device_check/device_check.gd
+msgid "Unplug the charger and keep the screen on. It takes about a minute."
 msgstr ""
 
 #: game/onboarding/flip_wheel.gd
@@ -8295,7 +8323,7 @@ msgstr ""
 msgid "×%s rewards"
 msgstr ""
 
-#: game/scenes/boot/boot.gd game/scenes/drift/drift_memory.gd game/ui/phone/phone_kit.gd
+#: game/scenes/boot/boot.gd game/scenes/device_check/device_check.gd game/scenes/drift/drift_memory.gd
 msgid "‹ Back"
 msgstr ""
 

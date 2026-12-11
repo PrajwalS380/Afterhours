@@ -110,6 +110,11 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred("res://game/scenes/intro/intro.tscn"))
 	replay_intro.custom_minimum_size = Vector2(0, 60)
 	box.add_child(replay_intro)
+	var check := UiKit.button("Device check", 20, func() -> void:   # D-1174: measure this phone (HUB-001, GFX-003)
+		get_tree().change_scene_to_file.call_deferred("res://game/scenes/device_check/device_check.tscn"))
+	check.name = "DeviceCheck"
+	check.custom_minimum_size = Vector2(0, 60)
+	box.add_child(check)
 	var calm := CheckButton.new()
 	calm.text = UiKit.t("Reduced motion and flashes")
 	calm.add_theme_font_size_override("font_size", 22)
