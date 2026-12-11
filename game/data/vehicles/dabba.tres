@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="VehicleData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/actors/vehicles/vehicle_data.gd" id="1_vd"]
+
+[resource]
+script = ExtResource("1_vd")
+id = "dabba"
+display_name = "Dabba"
+kind = "car"
+length = 4.3
+width = 1.72
+wheelbase = 2.5
+wheel_radius = 0.3
+track = 1.46
+mass = 1450.0
+max_speed = 31.0
+reverse_speed = 6.0
+accel = 3.3
+brake = 8.0
+steer_max = 0.6
+grip = 0.86
+health = 800.0
+seats = Array[Vector3]([Vector3(0.38, 0.65, -1), Vector3(-0.38, 0.65, -1), Vector3(-0.38, 0.65, 0), Vector3(0.38, 0.65, 0), Vector3(0, 0.65, 1)])
+body_profile = PackedVector2Array(-2.15, 0.3, 2.15, 0.3, 2.18, 0.6, 2.05, 0.95, 1.6, 1.05, -2.15, 1.12, -2.18, 0.6)
+cabin_profile = PackedVector2Array(1.55, 1.05, 1.05, 1.86, -2.12, 1.9, -2.15, 1.12)
+paint = Color(0.8471, 0.8314, 0.7843, 1)
+cabin_material = "glass"

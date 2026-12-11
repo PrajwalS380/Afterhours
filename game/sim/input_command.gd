@@ -15,7 +15,7 @@ var buttons := 0
 var action := 0            ## one-shot item action this tick (Action enum)
 var view_tick := 0         ## online: the server tick the player was looking at (lag compensation, CBT-003)
 
-enum Action { NONE = 0, USE_BANDAGE = 1, USE_MEDKIT = 2, USE_ADRENALINE = 3, PRONE = 4, THROW_FRAG = 5, THROW_SMOKE = 6, THROW_FLASH = 7, SIT = 8, SURRENDER = 9 }   ## PRONE toggles lying flat · SIT: sit on the nearest seat (DATE-002) · SURRENDER: hands up / down (DR-058)
+enum Action { NONE = 0, USE_BANDAGE = 1, USE_MEDKIT = 2, USE_ADRENALINE = 3, PRONE = 4, THROW_FRAG = 5, THROW_SMOKE = 6, THROW_FLASH = 7, SIT = 8, SURRENDER = 9, VEHICLE = 10 }   ## PRONE toggles lying flat · SIT: sit on the nearest seat (DATE-002) · SURRENDER: hands up / down (DR-058) · VEHICLE: get in the nearest vehicle, or out of the one you're in (SYS-W12)
 
 ## CBT-014: dropping an item is an action too (DROP_FIRST + index here), so the server applies the same rule.
 ## Order matters: it is the network value. Append only.

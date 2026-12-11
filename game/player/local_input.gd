@@ -51,6 +51,9 @@ func _on_touch_button(id: String) -> void:
 		"adrenaline": _pending_action = InputCommand.Action.USE_ADRENALINE
 		"frag", "smoke", "flash": aiming_throw = id   # hold to aim (arc shown), release to throw
 		"prone": _pending_action = InputCommand.Action.PRONE
+		"interact":
+			if vehicle_context() != "":
+				_pending_action = InputCommand.Action.VEHICLE
 		"swap":
 			_pressed_once |= InputCommand.Flag.SWITCH
 			ads_toggled = false
@@ -152,6 +155,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pending_action = InputCommand.Action.USE_ADRENALINE
 	elif event.is_action_pressed("ah_prone"):
 		_pending_action = InputCommand.Action.PRONE
+	elif event.is_action_pressed("ah_interact") and vehicle_context() != "":
+		_pending_action = InputCommand.Action.VEHICLE
 	elif event.is_action_pressed("ah_swap"):
 		_pressed_once |= InputCommand.Flag.SWITCH
 		ads_toggled = false
@@ -250,11 +255,32 @@ func _show_arc(points: PackedVector3Array) -> void:
 	m.surface_end()
 
 
+## SYS-W12: "out" in a vehicle, "drive" / "ride" next to one with a free seat, "" otherwise. Reviving a teammate and
+## picking up a weapon come first: Interact does those when they're possible.
+func vehicle_context() -> String:
+	if body == null or not body.is_alive():
+		return ""
+	if body.vehicle:
+		return "out"
+	if body.downed_teammate_in_reach() or body.weapon_loot_in_reach():
+		return ""
+	var v := body.vehicle_in_reach()
+	if v == null:
+		return ""
+	return "drive" if v.free_seat() == 0 else "ride"
+
+
 ## REVIVE / PICK UP and med buttons only show when they would do something.
 func _update_contextual_buttons() -> void:
 	var mate := body.downed_teammate_in_reach() if body.is_alive() else null
 	var weapon_loot := body.weapon_loot_in_reach() if body.is_alive() else null
 	var extra := str(extra_interact.call()) if extra_interact.is_valid() and body.is_alive() else ""
+	var ride := vehicle_context()
+	if ride != "":
+		touch.set_button_label("interact", {"out": UiKit.t("GET OUT"), "drive": UiKit.t("DRIVE"),
+				"ride": UiKit.t("GET IN")}[ride])
+		touch.set_button_visible("interact", true)
+		return
 	if mate:
 		touch.set_button_label("interact", "REVIVE")
 	elif weapon_loot:

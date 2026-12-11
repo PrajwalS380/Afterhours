@@ -85,3 +85,24 @@ func _process(delta: float) -> void:
 	var shown := View.FPP if (view == View.FPP or ads > 0.5) else View.TPP
 	if shown != _effective_view:
 		_apply_view(shown)
+	_drive_view(delta)
+
+
+## SYS-W12: driving pulls the camera back and centres it behind the vehicle (the vehicle never blocks it).
+var _riding: Vehicle
+
+
+func _drive_view(delta: float) -> void:
+	var v: Vehicle = target.vehicle
+	if v != _riding:
+		if _riding and is_instance_valid(_riding):
+			_arm.remove_excluded_object(_riding.get_rid())
+		_riding = v
+		if v:
+			_arm.add_excluded_object(v.get_rid())
+		else:
+			_apply_view(_effective_view)
+	if v == null or _effective_view != View.TPP:
+		return
+	_arm.spring_length = lerpf(_arm.spring_length, v.data.length * 0.9 + 2.6, clampf(delta * 3.0, 0.0, 1.0))
+	_arm.position = _arm.position.lerp(Vector3(0, 0.75, 0), clampf(delta * 4.0, 0.0, 1.0))

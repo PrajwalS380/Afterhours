@@ -67,6 +67,10 @@ msgstr ""
 msgid "%d FPS · %.1f m/s · %s%s · %s"
 msgstr ""
 
+#: game/scenes/training/training_range.gd
+msgid "%d FPS · %s · %d km/h · %d%%"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "%d attempts left"
 msgstr ""
@@ -1807,6 +1811,10 @@ msgstr ""
 msgid "DOWNED — bleeding out in %d s%s"
 msgstr ""
 
+#: game/player/local_input.gd
+msgid "DRIVE"
+msgstr ""
+
 #: game/ui/social/store_screen.gd
 msgid "Daily coins"
 msgstr ""
@@ -2381,6 +2389,14 @@ msgstr ""
 
 #: game/modes/prison/prison_scene.gd
 msgid "GATE"
+msgstr ""
+
+#: game/player/local_input.gd
+msgid "GET IN"
+msgstr ""
+
+#: game/player/local_input.gd
+msgid "GET OUT"
 msgstr ""
 
 #: game/scenes/glass_towers/glass_towers_map.gd
@@ -6813,6 +6829,10 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "Using %s… %.1f s"
+msgstr ""
+
+#: game/scenes/training/training_range.gd
+msgid "VEHICLES — walk up and tap DRIVE · jump = handbrake"
 msgstr ""
 
 #: game/police/police_scene.gd

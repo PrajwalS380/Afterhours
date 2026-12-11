@@ -207,7 +207,8 @@ func _process(_delta: float) -> void:
 	if human == null or not visible:
 		return
 	human.emote = emote
-	human.pose = StandInHuman.Pose.SIT if seated else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
+	human.visible = vehicle == null or vehicle.data.kind != "car"   # behind a car's tinted glass; on a bike you're seen
+	human.pose = StandInHuman.Pose.SIT if seated or vehicle else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
 		StandInHuman.Pose.PRONE if stance == Stance.PRONE else (
 		StandInHuman.Pose.CROUCH if stance == Stance.CROUCH else StandInHuman.Pose.STAND))
 	human.armed = current_weapon() != null and using_med == ""
@@ -238,6 +239,12 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		set_surrender(not surrendered)
 
 	pitch = clampf(cmd.pitch, -Tuning.MAX_PITCH, Tuning.MAX_PITCH)
+	# In a vehicle (SYS-W12): the driver's command drives it; everyone stays in their seat until they get out.
+	if vehicle:
+		_vehicle_tick(cmd, dt, downed_now)
+		return
+	if cmd.action == InputCommand.Action.VEHICLE and not downed_now and not surrendered and _try_enter_vehicle():
+		return
 	# Sitting: the body stays put facing the way the seat faces (you can still look around); moving stands up.
 	if seated:
 		if cmd.move.length() > 0.3 or (pressed & InputCommand.Flag.JUMP) != 0 or downed_now:
@@ -655,6 +662,8 @@ func set_visor_color(c: Color) -> void:
 
 ## Puts the body back in play with full health (practice modes, tests).
 func respawn(at: Vector3) -> void:
+	if vehicle:
+		leave_vehicle(true)
 	_ladder = []
 	seated = false
 	vitals.reset()
@@ -681,6 +690,8 @@ func respawn(at: Vector3) -> void:
 
 
 func _die(by: Node) -> void:
+	if vehicle:
+		leave_vehicle(true)
 	_ladder = []
 	seated = false
 	vitals.life = Vitals.Life.DEAD
@@ -1045,6 +1056,8 @@ func _auto_pickup(pressed: int) -> void:
 
 ## Eye height above the feet for the current state (cameras ease towards it).
 func eye_height() -> float:
+	if vehicle:
+		return VEHICLE_EYE
 	if vitals.life == Vitals.Life.DOWNED:
 		return Tuning.DOWNED_EYE
 	match stance:
@@ -1091,6 +1104,113 @@ func _try_stand() -> void:
 
 func is_sliding() -> bool:
 	return _slide_left > 0.0
+
+
+# ---------------------------------------------------------------- vehicles (SYS-W12)
+
+const VEHICLE_EYE := 1.2                ## m above the feet, seated in a vehicle
+var vehicle: Vehicle                    ## the vehicle I'm in (null = on foot)
+var vehicle_seat := -1                  ## 0 = driving
+var _foot_layers := Vector2i.ZERO       ## collision layer and mask to restore when I get out
+
+
+## The nearest vehicle with a free seat whose door I can reach (null = none).
+func vehicle_in_reach() -> Vehicle:
+	if not is_inside_tree() or vehicle or vitals.life != Vitals.Life.ALIVE:
+		return null
+	var best: Vehicle = null
+	var best_d := INF
+	for n in get_tree().get_nodes_in_group(Vehicle.GROUP):
+		var v := n as Vehicle
+		if v.free_seat() < 0 or not v.in_reach(global_position):
+			continue
+		var d := v.global_position.distance_squared_to(global_position)
+		if d < best_d:
+			best = v
+			best_d = d
+	return best
+
+
+func _try_enter_vehicle() -> bool:
+	var v := vehicle_in_reach()
+	if v == null:
+		return false
+	enter_vehicle(v, v.free_seat())
+	return true
+
+
+## Into `seat` of `v` (0 = the driver's seat). Weapons are lowered; nothing collides with me while inside.
+func enter_vehicle(v: Vehicle, seat: int) -> void:
+	if v.occupants[seat] != null:
+		return
+	_set_stance_forced(Stance.STAND)
+	_slide_left = 0.0
+	_ladder = []
+	seated = false
+	is_sprinting = false
+	is_ads = false
+	reviving = null
+	vehicle = v
+	vehicle_seat = seat
+	v.occupants[seat] = self
+	_foot_layers = Vector2i(collision_layer, collision_mask)
+	collision_layer = 0
+	collision_mask = 0
+	var t := v.seat_transform(seat)
+	global_position = t.origin
+	rotation.y = v.global_rotation.y
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+
+
+## Out of the vehicle by the nearest free door (`forced`: water, death, a respawn — out wherever possible).
+func leave_vehicle(forced := false) -> bool:
+	if vehicle == null:
+		return false
+	var v := vehicle
+	var spot := Vector3.INF
+	for p: Vector3 in v.exit_points(vehicle_seat):
+		if _space_free(p):
+			spot = p
+			break
+	if spot == Vector3.INF:
+		if not forced:
+			return false                   # boxed in: stay inside
+		spot = v.exit_points(vehicle_seat)[3]
+	v.occupants[vehicle_seat] = null
+	vehicle = null
+	vehicle_seat = -1
+	collision_layer = _foot_layers.x
+	collision_mask = _foot_layers.y
+	global_position = spot
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	return true
+
+
+## True when a standing body fits at `feet` (no walls, no other people).
+func _space_free(feet: Vector3) -> bool:
+	if not is_inside_tree():
+		return true
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.7
+	q.shape = cap
+	q.transform = Transform3D(Basis.IDENTITY, feet + Vector3(0, 0.95, 0))
+	q.collision_mask = 1 | (1 << (PLAYER_LAYER - 1))
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+func _vehicle_tick(cmd: InputCommand, dt: float, downed_now: bool) -> void:
+	if (cmd.action == InputCommand.Action.VEHICLE or downed_now) and leave_vehicle(downed_now):
+		return
+	if vehicle_seat == 0:
+		vehicle.drive(cmd, dt)
+	global_position = vehicle.seat_transform(vehicle_seat).origin
+	rotation.y = vehicle.global_rotation.y
+	velocity = Vector3.ZERO
+	sync_hitboxes()
 
 
 const SEAT_GROUP := "seat"

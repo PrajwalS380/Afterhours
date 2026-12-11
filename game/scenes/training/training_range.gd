@@ -32,6 +32,7 @@ func _ready() -> void:
 	_build_world()
 	_spawn_targets()
 	_spawn_rack()
+	_spawn_vehicles()
 	_spawn_player()
 	_build_ui()
 	SceneFx.install(self, rig, player, [player], "range")
@@ -96,7 +97,11 @@ func _process(_delta: float) -> void:
 	# The tutorial partner waits for you: no bleeding out while you learn to revive.
 	if tutorial_partner and tutorial_partner.is_downed():
 		tutorial_partner.vitals.bleed_left = Vitals.BLEED_OUT_TIME
-	if _hud_label:
+	if _hud_label and player.vehicle:
+		var v := player.vehicle
+		_hud_label.text = UiKit.t("%d FPS · %s · %d km/h · %d%%") % [Engine.get_frames_per_second(),
+				v.data.display_name, v.kmh(), roundi(100.0 * v.health / v.data.health)]
+	elif _hud_label:
 		_hud_label.text = UiKit.t("%d FPS · %.1f m/s · %s%s · %s") % [
 			Engine.get_frames_per_second(), player.horizontal_speed(),
 			PlayerBody.Stance.keys()[player.stance], " · SPRINT" if player.is_sprinting else "",
@@ -168,6 +173,39 @@ func _spawn_rack() -> void:
 	sign.pixel_size = 0.004
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sign.position = SPAWN + Vector3(6, 1.8, 2)
+	add_child(sign)
+
+
+## Vehicle lot beside the spawn (SYS-W12): one of each model, nose out; walk up and tap DRIVE.
+const VEHICLES := ["pikoo", "saranga", "dabba", "tez", "tuk"]
+var vehicles: Array[Vehicle] = []
+
+
+func _spawn_vehicles() -> void:
+	var g := _greybox
+	for i in VEHICLES.size():
+		var v := Vehicle.create(load("res://game/data/vehicles/%s.tres" % VEHICLES[i]))
+		v.position = Vector3(26.0 + i * 3.6, 0.05, 36.0)
+		add_child(v)
+		vehicles.append(v)
+		var line := MeshInstance3D.new()          # painted bay lines, not neon
+		var lm := BoxMesh.new()
+		lm.size = Vector3(0.1, 0.01, 5.0)
+		line.mesh = lm
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = Color(0.75, 0.74, 0.68)
+		paint.roughness = 0.6
+		line.material_override = paint
+		line.position = Vector3(24.2 + i * 3.6, 0.005, 36.0)
+		add_child(line)
+	for x in [29.0, 40.0]:                        # sodium lamps over the lot
+		g.light(Vector3(x, 5.5, 37.5), Color(1.0, 0.72, 0.42), 4.0, 14.0)
+	var sign := Label3D.new()
+	sign.text = UiKit.t("VEHICLES — walk up and tap DRIVE · jump = handbrake")
+	sign.font_size = 40
+	sign.pixel_size = 0.004
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign.position = Vector3(33, 2.6, 39.5)
 	add_child(sign)
 
 

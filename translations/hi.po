@@ -53,6 +53,9 @@ msgstr ""
 msgid "%d FPS · %.1f m/s · %s%s · %s"
 msgstr ""
 
+msgid "%d FPS · %s · %d km/h · %d%%"
+msgstr ""
+
 msgid "%d attempts left"
 msgstr ""
 
@@ -1358,6 +1361,9 @@ msgstr ""
 msgid "DOWNED — bleeding out in %d s%s"
 msgstr "गिर गए — %d s में खेल खत्म%s"
 
+msgid "DRIVE"
+msgstr ""
+
 msgid "Daily coins"
 msgstr "रोज़ के कॉइन"
 
@@ -1788,6 +1794,12 @@ msgid "G1 tests: look test + art corner"
 msgstr ""
 
 msgid "GATE"
+msgstr ""
+
+msgid "GET IN"
+msgstr ""
+
+msgid "GET OUT"
 msgstr ""
 
 msgid "GLASS TOWERS BANK"
@@ -5113,6 +5125,9 @@ msgstr ""
 
 msgid "Using %s… %.1f s"
 msgstr "%s इस्तेमाल हो रहा है… %.1f s"
+
+msgid "VEHICLES — walk up and tap DRIVE · jump = handbrake"
+msgstr ""
 
 msgid "VIOLATION: you fired at someone who had given up. It is on your record."
 msgstr ""
