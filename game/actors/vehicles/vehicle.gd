@@ -58,8 +58,8 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(40.0)
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	var top := _top()
-	var bottom := data.wheel_radius * 0.6   # ground clearance: kerbs pass under the body
+	var top := belt()                       # the painted body only: glass doesn't stop bullets (people inside can be hit)
+	var bottom := 0.02                      # rests on its wheels: the box reaches the ground (the look keeps the clearance)
 	box.size = Vector3(data.width, top - bottom, data.length)
 	shape.shape = box
 	shape.position = Vector3(0, (top + bottom) * 0.5, 0)
@@ -67,6 +67,31 @@ func _ready() -> void:
 	if _with_look and DisplayServer.get_name() != "headless":
 		look = VehicleLook.build(data)
 		add_child(look)
+
+
+## The top of the painted body (the window line).
+func belt() -> float:
+	var top := 0.0
+	for p in data.body_profile:
+		top = maxf(top, p.y)
+	return top
+
+
+## SYS-W12 part 3: can someone in `seat` shoot toward `yaw` (world)? The driver never (both hands on the wheel);
+## a car passenger out of their own window; a pillion rider anywhere but forward through the rider; the middle seat
+## of a van not at all.
+func can_shoot_from(seat: int, yaw: float) -> bool:
+	if seat <= 0 or seat >= data.seats.size():
+		return false
+	var aim := Vector3(-sin(yaw), 0, -cos(yaw))
+	var fwd := -global_transform.basis.z
+	if data.kind != "car":
+		return aim.dot(fwd) < cos(deg_to_rad(35.0))
+	var sx := data.seats[seat].x
+	if absf(sx) < 0.05:
+		return false
+	var side := global_transform.basis.x * signf(sx)
+	return aim.dot(side) > 0.35
 
 
 func _top() -> float:

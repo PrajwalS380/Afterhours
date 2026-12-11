@@ -109,6 +109,7 @@ const ESCORT_GAP := 1.8              ## m: a cuffed suspect walks after the offi
 const MAX_CLUES := 5
 var _step_distance := 0.0
 var _prev_buttons := 0
+var _prev_buttons_before := 0
 var _tick := 0
 var _revive_frame := -10             ## physics frame when a teammate last worked on reviving us
 var _hitboxes: Array[Hitbox] = []
@@ -207,7 +208,9 @@ func _process(_delta: float) -> void:
 	if human == null or not visible:
 		return
 	human.emote = emote
-	human.visible = vehicle == null or vehicle.data.kind != "car"   # behind a car's tinted glass; on a bike you're seen
+	# Behind a car's tinted glass you're hidden, unless you're turned to shoot out of the window; on a bike, seen.
+	human.visible = vehicle == null or vehicle.data.kind != "car" \
+		or absf(angle_difference(rotation.y, vehicle.global_rotation.y)) > 0.35
 	human.pose = StandInHuman.Pose.SIT if seated or vehicle else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
 		StandInHuman.Pose.PRONE if stance == Stance.PRONE else (
 		StandInHuman.Pose.CROUCH if stance == Stance.CROUCH else StandInHuman.Pose.STAND))
@@ -227,6 +230,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		return
 	blind_left = maxf(blind_left - dt, 0.0)
 	var pressed := cmd.buttons & ~_prev_buttons   # buttons that went down this tick
+	_prev_buttons_before = _prev_buttons
 	_prev_buttons = cmd.buttons
 	_tick = cmd.tick
 	interact_held = cmd.is_held(InputCommand.Flag.INTERACT)
@@ -1222,9 +1226,15 @@ func _vehicle_tick(cmd: InputCommand, dt: float, downed_now: bool) -> void:
 	if vehicle_seat == 0:
 		vehicle.drive(cmd, dt)
 	global_position = vehicle.seat_transform(vehicle_seat).origin
-	rotation.y = vehicle.global_rotation.y
 	velocity = Vector3.ZERO
+	# Passengers can shoot within their arc (SYS-W12 part 3): they turn to aim; out of the arc, weapon down.
+	var weapon := current_weapon()
+	var can_aim := weapon != null and not downed_now and not surrendered and vehicle.can_shoot_from(vehicle_seat, cmd.yaw)
+	rotation.y = cmd.yaw if can_aim else vehicle.global_rotation.y
+	is_ads = can_aim and cmd.is_held(InputCommand.Flag.ADS) and not weapon.is_reloading()
 	sync_hitboxes()
+	if can_aim and not replaying:
+		_weapon_tick(cmd, cmd.buttons & ~_prev_buttons_before, dt)
 
 
 const SEAT_GROUP := "seat"

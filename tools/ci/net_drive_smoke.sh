@@ -12,7 +12,7 @@ PORT=7792
 export GAME_SERVER_TOKEN="ci-net-$RANDOM"
 SERVER_LOG="$(mktemp)"; A_LOG="$(mktemp)"; B_LOG="$(mktemp)"
 
-godot --headless --path . -- --server --port "$PORT" --humans 2 --lobby-wait 8 --seed 11 "${NET_ARGS[@]}" > "$SERVER_LOG" 2>&1 &
+godot --headless --path . -- --server --port "$PORT" --humans 2 --lobby-wait 8 --seed 11 --drive-test "${NET_ARGS[@]}" > "$SERVER_LOG" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true; echo "--- server ---"; tail -n 25 "$SERVER_LOG"' EXIT
 for _ in $(seq 1 60); do grep -q "SERVER READY" "$SERVER_LOG" && break; sleep 0.5; done

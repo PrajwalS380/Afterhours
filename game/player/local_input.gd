@@ -270,11 +270,39 @@ func vehicle_context() -> String:
 	return "drive" if v.free_seat() == 0 else "ride"
 
 
+## SYS-W12 part 3 (AC3): in a vehicle the same buttons drive. The stick steers and sets the speed (down = brake,
+## then reverse) and JUMP becomes HANDBRAKE; the driver's weapon buttons go away, a passenger keeps theirs (they
+## can shoot out of the window); nobody inside crouches or lies down. The HUD editor moves and sizes these buttons
+## like any others, since they are the same buttons. Changed only when getting in or out, so scenes that hide
+## buttons for their own reasons keep them hidden.
+var _ui_seat := -1
+
+
+func _vehicle_buttons() -> void:
+	var now := body.vehicle_seat if body.vehicle else -1
+	if now == _ui_seat:
+		return
+	var was := _ui_seat
+	_ui_seat = now
+	var driving := now == 0
+	var riding := now >= 0
+	if was == -1 or now == -1 or (was == 0) != driving:
+		for id in ["fire", "fire_left", "ads", "reload", "swap"]:
+			touch.set_button_visible(id, not driving)
+		for id in ["crouch", "prone"]:
+			touch.set_button_visible(id, not riding)
+		touch.set_button_visible("jump", driving or not riding)
+		touch.set_button_label("jump", UiKit.t("HANDBRAKE") if driving else "JUMP")
+		if driving:
+			ads_toggled = false
+
+
 ## REVIVE / PICK UP and med buttons only show when they would do something.
 func _update_contextual_buttons() -> void:
 	var mate := body.downed_teammate_in_reach() if body.is_alive() else null
 	var weapon_loot := body.weapon_loot_in_reach() if body.is_alive() else null
 	var extra := str(extra_interact.call()) if extra_interact.is_valid() and body.is_alive() else ""
+	_vehicle_buttons()
 	var ride := vehicle_context()
 	if ride != "":
 		touch.set_button_label("interact", {"out": UiKit.t("GET OUT"), "drive": UiKit.t("DRIVE"),

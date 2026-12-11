@@ -242,3 +242,77 @@ func test_rewind_and_replay_gives_the_same_path() -> void:
 		await _drive(v, c, 1)
 	assert_true((v.get_state()[0] as Vector3).distance_to(first[0]) < 0.01, "replay lands where it did")
 	assert_true(absf(float(v.get_state()[1]) - float(first[1])) < 0.001, "same heading")
+
+
+func test_shooting_arcs() -> void:
+	_make_world()
+	var car := _vehicle("saranga", Vector3(0, 0.05, 0))      # facing −z; seat 0 right (driver), 1 left, 2 rear left
+	var bike := _vehicle("tez", Vector3(50, 0.05, 0))
+	await get_tree().physics_frame
+	var left := PI * 0.5                                     # yaw looking −x
+	var right := -PI * 0.5
+	assert_true(not car.can_shoot_from(0, right), "the driver never shoots")
+	assert_true(car.can_shoot_from(1, left), "left passenger out of the left window")
+	assert_true(not car.can_shoot_from(1, right), "not across the car")
+	assert_true(not car.can_shoot_from(1, 0.0), "not through the windscreen")
+	assert_true(car.can_shoot_from(2, left), "rear left too")
+	assert_true(bike.can_shoot_from(1, PI), "pillion: backwards")
+	assert_true(bike.can_shoot_from(1, right), "pillion: sideways")
+	assert_true(not bike.can_shoot_from(1, 0.0), "not through the rider")
+
+
+func test_only_passengers_in_their_arc_fire() -> void:
+	_make_world()
+	var v := _vehicle("saranga", Vector3(0, 0.05, 0), false)
+	var driver := _body(Vector3(2.3, 0.1, 0))
+	var rider := _body(Vector3(-2.3, 0.1, 0))
+	for b: PlayerBody in [driver, rider]:
+		b.give_weapon(load("res://game/data/weapons/vesper9.tres"))
+	await get_tree().physics_frame
+	await _apply(driver, _cmd(Vector2.ZERO, 0, InputCommand.Action.VEHICLE))
+	await _apply(rider, _cmd(Vector2.ZERO, 0, InputCommand.Action.VEHICLE))
+	var fire := _cmd(Vector2.ZERO, InputCommand.Flag.FIRE)
+	fire.yaw = PI * 0.5
+	var full := driver.current_weapon().ammo
+	await _apply(driver, fire, 15)
+	assert_eq(driver.current_weapon().ammo, full, "the driver's hands are on the wheel")
+	var forward := _cmd(Vector2.ZERO, InputCommand.Flag.FIRE)
+	await _apply(rider, forward, 15)
+	assert_eq(rider.current_weapon().ammo, full, "no shooting through the windscreen")
+	await _apply(rider, fire, 15)
+	assert_true(rider.current_weapon().ammo < full, "out of the window")
+	assert_true(absf(rider.rotation.y - PI * 0.5) < 0.01, "turned to aim")
+
+
+func test_glass_does_not_stop_bullets() -> void:
+	_make_world()
+	var v := _vehicle("saranga", Vector3(0, 0.05, 0))
+	await get_tree().physics_frame
+	var shape := v.get_child(0) as CollisionShape3D
+	var top := shape.position.y + (shape.shape as BoxShape3D).size.y * 0.5
+	assert_true(absf(top - v.belt()) < 0.001, "the solid part ends at the window line")
+	assert_true(v.seat_transform(1).origin.y + PlayerBody.VEHICLE_EYE > top, "a passenger's head is above it")
+
+
+func test_touch_buttons_drive() -> void:
+	_make_world()
+	var v := _vehicle("saranga", Vector3(0, 0.05, 0), false)
+	var b := _body(Vector3(2.3, 0.1, 0))
+	var touch := TouchControls.new()
+	_world.add_child(touch)
+	var input := LocalInput.new()
+	input.body = b
+	input.touch = touch
+	input.drive = false
+	_world.add_child(input)
+	await get_tree().physics_frame
+	await _apply(b, _cmd(Vector2.ZERO, 0, InputCommand.Action.VEHICLE))
+	await get_tree().physics_frame
+	assert_true(touch.hidden_buttons.has("fire"), "the driver's fire button goes")
+	assert_true(touch.hidden_buttons.has("crouch"))
+	assert_eq(touch.layout["jump"][2], UiKit.t("HANDBRAKE"))
+	assert_eq(input.vehicle_context(), "out")
+	await _apply(b, _cmd(Vector2.ZERO, 0, InputCommand.Action.VEHICLE))
+	await get_tree().physics_frame
+	assert_true(not touch.hidden_buttons.has("fire"), "back on foot")
+	assert_eq(touch.layout["jump"][2], "JUMP")

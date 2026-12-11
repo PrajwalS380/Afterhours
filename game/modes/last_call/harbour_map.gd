@@ -105,7 +105,7 @@ func build(seed_value: int) -> void:
 ## between the street lamps. Added after the navigation bake: they move, so bots path around them live.
 const VEHICLE_SPOTS := [["pikoo", Vector3(-94.5, 0.05, -235), 0.0], ["tez", Vector3(105.5, 0.05, -232), PI],
 	["saranga", Vector3(-245, 0.05, 105.5), PI * 0.5], ["dabba", Vector3(245, 0.05, -94.5), -PI * 0.5],
-	["tuk", Vector3(94.5, 0.05, 215), 0.0]]
+	["tuk", Vector3(94.5, 0.05, 160), 0.0]]
 
 
 func _park_vehicles() -> void:

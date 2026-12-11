@@ -2587,6 +2587,10 @@ msgstr ""
 msgid "HACK"
 msgstr ""
 
+#: game/player/local_input.gd
+msgid "HANDBRAKE"
+msgstr ""
+
 #: game/business/raid_match.gd
 msgid "HIDE"
 msgstr ""

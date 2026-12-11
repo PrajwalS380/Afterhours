@@ -23,6 +23,7 @@ var lobby_wait := 20.0
 var match_seed := 0
 var mode := "last_call"              ## "clue_hunt" from the allocator (L-2) or --mode (tests)
 var case_id := ""                    ## Clue Hunt: the case (from the allocator)
+var drive_test := false              ## tests only (net_drive_smoke.sh): park the sedan beside seat 0 at the start
 var fill_bots := true                ## false: a private room with bots off (MM-007, from the allocator)
 var hub: HubServer                   ## mode "hub" (HUB-003): the Night Market hub runs here instead of a match
 ## Set by server_main when the allocator is used: Nakama's hub_blocks and hub_report for the hub.
@@ -215,6 +216,11 @@ func _start() -> void:
 	add_child(game)
 	game.setup(match_seed)
 	_rewind_bullets()
+	if drive_test and game.map and game.map.vehicles.size() > 2 and not game.bodies.is_empty():
+		var car: Vehicle = game.map.vehicles[2]
+		var at: Vector3 = (game.bodies[0] as PlayerBody).global_position
+		car.global_position = Vector3(at.x + 3.5, 0.05, at.z - 1.0)
+		car.rotation.y = 0.0
 	for i in humans:
 		_attach(_lobby[i], i)
 		var look := str(NetService.peer_hello.get(_lobby[i], {}).get("avatar", ""))
