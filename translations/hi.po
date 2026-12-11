@@ -1205,6 +1205,9 @@ msgstr ""
 msgid "Colour mode"
 msgstr ""
 
+msgid "Combat"
+msgstr ""
+
 msgid "Combination vault"
 msgstr ""
 
@@ -1407,6 +1410,9 @@ msgid "Damage to repair: %d%%"
 msgstr ""
 
 msgid "Data used this session: %s"
+msgstr ""
+
+msgid "Date"
 msgstr ""
 
 msgid "Date ended%s. Take care."
@@ -1626,6 +1632,9 @@ msgid "Eliminations %d   ·   Deaths %d"
 msgstr "एलिमिनेशन %d   ·   मौतें %d"
 
 msgid "Emote"
+msgstr ""
+
+msgid "Empty"
 msgstr ""
 
 msgid "End & block"
@@ -4037,13 +4046,22 @@ msgstr ""
 msgid "Save contact"
 msgstr ""
 
+msgid "Save here"
+msgstr ""
+
 msgid "Save image"
 msgstr ""
 
 msgid "Save look"
 msgstr "लुक सेव करें"
 
+msgid "Saved as your %s outfit."
+msgstr ""
+
 msgid "Saved on this phone."
+msgstr ""
+
+msgid "Saved outfits"
 msgstr ""
 
 msgid "Saved to the phone's game folder."
@@ -5530,6 +5548,9 @@ msgstr ""
 
 msgid "We've had a video call, so I know they're the person in their photos."
 msgstr "हमारी वीडियो कॉल हो चुकी है, इसलिए मुझे पता है कि वे वही हैं जो उनकी फ़ोटो में हैं।"
+
+msgid "Wear"
+msgstr ""
 
 msgid "Weather"
 msgstr ""

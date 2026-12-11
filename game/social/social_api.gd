@@ -439,6 +439,15 @@ func push_unregister(token: String) -> Dictionary:
 	return await _rpc("push_unregister", {"token": token})
 
 
+## AVA-008 (D-1181): saved outfits {slots: {combat, date, crew}} ("" = empty); a slot holds a whole look's code.
+func outfit_slots_get() -> Dictionary:
+	return await _rpc("outfit_slots_get", {})
+
+
+func outfit_slot_save(slot: String, code: String) -> Dictionary:
+	return await _rpc("outfit_slot_save", {"slot": slot, "code": code})
+
+
 ## SYS-C1: the Drift's current step (one read is enough to jump to it after a reconnect): {status, step, step_id,
 ## kind, started_at, step_at, next_at, collapsed, phase, server_time}.
 func drift_state(world_id: String) -> Dictionary:

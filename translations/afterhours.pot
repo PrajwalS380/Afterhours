@@ -1603,6 +1603,10 @@ msgstr ""
 msgid "Colour mode"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Combat"
+msgstr ""
+
 #: game/ui/social/heist_targets_screen.gd
 msgid "Combination vault"
 msgstr ""
@@ -1763,7 +1767,7 @@ msgstr ""
 msgid "Create crew"
 msgstr ""
 
-#: game/hideout/hideout_life.gd game/ui/social/connections_screen.gd game/ui/social/crew_screen.gd
+#: game/hideout/hideout_life.gd game/ui/social/avatar_creator.gd game/ui/social/connections_screen.gd
 msgid "Crew"
 msgstr ""
 
@@ -1873,6 +1877,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Data used this session: %s"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Date"
 msgstr ""
 
 #: game/ui/social/dates_screen.gd
@@ -2165,6 +2173,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Emote"
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Empty"
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd game/ui/social/dates_screen.gd
@@ -5379,6 +5391,10 @@ msgstr ""
 msgid "Save contact"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Save here"
+msgstr ""
+
 #: game/ui/night_report_card.gd
 msgid "Save image"
 msgstr ""
@@ -5387,8 +5403,16 @@ msgstr ""
 msgid "Save look"
 msgstr ""
 
+#: game/ui/social/avatar_creator.gd
+msgid "Saved as your %s outfit."
+msgstr ""
+
 #: game/ui/social/check_in_panel.gd
 msgid "Saved on this phone."
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Saved outfits"
 msgstr ""
 
 #: game/ui/night_report_card.gd
@@ -7369,6 +7393,10 @@ msgstr ""
 
 #: game/ui/social/meet_checklist.gd
 msgid "We've had a video call, so I know they're the person in their photos."
+msgstr ""
+
+#: game/ui/social/avatar_creator.gd
+msgid "Wear"
 msgstr ""
 
 #: game/ui/social/phone_shell.gd

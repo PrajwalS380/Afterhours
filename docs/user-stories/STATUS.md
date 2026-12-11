@@ -76,7 +76,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | AVA-005 | Hair & facial hair | P0 | 2 | 🟡 | Built: 6 simple hair styles, 8 colours and facial hair on the stand-in (#47). Missing: 10+ real hair-card styles (SYS-W15). |
 | AVA-006 | Body proportions | P1 | 4 | ➡️ | SYS-W15 |
 | AVA-007 | Outfits & slots | P0 | 2 | 🟡 | Built: cosmetic outfits in the store (#74). Missing: real modular clothes on the shared skeleton (SYS-W15). |
-| AVA-008 | Outfit loadouts | P2 | 4 | ⬜ | Stage 4 |
+| AVA-008 | Outfit loadouts | P2 | 4 | ✅ | Three free slots (Combat, Date, Crew), one-tap Wear, kept on the account (D-1181). Data export entry: B-40. |
 | AVA-009 | Emotes & animations | P1 | 2 | ✅ | Wave, toast, high five, laugh, salute, sit (Emotes); toast and high five are paired and need the other person to accept; laugh never near a downed player; in the lobby (solo ones) and the Afterparty (#93, #268). Realistic animations come with SYS-W15 (realism, later). |
 | AVA-010 | Avatar recipe sync | P0 | 2 | ✅ | #47 (looks in matches) |
 | AVA-011 | Avatar performance budget | P0 | 2 | 🟡 | Built: stand-in people at 2 draw calls (#28). Missing: the same budget for realistic avatars (SYS-W15). |

@@ -36,6 +36,9 @@ func _ready() -> void:
 	right.add_theme_constant_override("separation", 10)
 	split.add_child(right)
 
+	_outfits = VBoxContainer.new()   # AVA-008: saved outfits first, so switching is one tap from the top
+	_outfits.add_theme_constant_override("separation", 6)
+	right.add_child(_outfits)
 	right.add_child(UiKit.section("Ready-made looks"))
 	var presets := GridContainer.new()
 	presets.columns = 6
@@ -61,6 +64,92 @@ func _ready() -> void:
 	right.add_child(_message)
 	right.add_child(UiKit.button("Save look", 24, save))
 	_refresh()
+	if not first_time:
+		await load_outfits()
+
+
+## AVA-008 (D-1181): three free outfit slots, kept on the account. One tap wears one.
+const OUTFIT_SLOTS := ["combat", "date", "crew"]
+var outfit_slots := {}               ## slot → look code ("" = empty)
+var _outfits: VBoxContainer
+
+
+static func slot_name(slot: String) -> String:
+	match slot:
+		"combat":
+			return UiKit.t("Combat")
+		"date":
+			return UiKit.t("Date")
+		"crew":
+			return UiKit.t("Crew")
+	return slot
+
+
+func load_outfits() -> void:
+	if not api.has_method("outfit_slots_get") or not api.signed_in():
+		return
+	var r: Dictionary = await api.outfit_slots_get()
+	if not is_inside_tree() or not r.ok:
+		return
+	outfit_slots = r.data.get("slots", {})
+	_render_outfits()
+
+
+func _render_outfits() -> void:
+	for c in _outfits.get_children():
+		c.queue_free()
+	_outfits.add_child(UiKit.section("Saved outfits"))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_outfits.add_child(row)
+	for slot: String in OUTFIT_SLOTS:
+		var code := str(outfit_slots.get(slot, ""))
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(1, 1, 1, 0.05)
+		sb.set_corner_radius_all(10)
+		sb.set_content_margin_all(8)
+		if code != "":
+			sb.border_color = AvatarRecipe.TOP_COLORS[AvatarRecipe.from_code(code).top % AvatarRecipe.TOP_COLORS.size()].lightened(0.3)
+			sb.border_width_left = 4
+		card.add_theme_stylebox_override("panel", sb)
+		row.add_child(card)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 4)
+		card.add_child(col)
+		col.add_child(UiKit.label(slot_name(slot), 18, UiKit.TEXT if code != "" else UiKit.MUTED))
+		if code != "":
+			var wear := UiKit.button("Wear", 18, func() -> void: await wear_outfit(slot))
+			wear.name = "Wear_" + slot
+			col.add_child(wear)
+		else:
+			col.add_child(UiKit.label("Empty", 16, UiKit.MUTED))
+		var keep := UiKit.button("Save here", 15, func() -> void: await save_outfit(slot))
+		keep.name = "Keep_" + slot
+		col.add_child(keep)
+
+
+## Keeps the look on screen in a slot.
+func save_outfit(slot: String) -> void:
+	var r: Dictionary = await api.outfit_slot_save(slot, recipe.to_code())
+	if not is_inside_tree():
+		return
+	if r.ok:
+		outfit_slots = r.data.get("slots", outfit_slots)
+		UiKit.set_message(_message, UiKit.t("Saved as your %s outfit.") % slot_name(slot), UiKit.OK)
+		_render_outfits()
+	else:
+		UiKit.set_message(_message, r.error, UiKit.BAD)
+
+
+## AC3: one tap puts the saved outfit on and saves it as the current look.
+func wear_outfit(slot: String) -> void:
+	var code := str(outfit_slots.get(slot, ""))
+	if code == "":
+		return
+	set_recipe(AvatarRecipe.from_code(code))
+	await save()
 
 
 var preview_masked := false          ## AVA-013: the preview shows the mask (after picking one)

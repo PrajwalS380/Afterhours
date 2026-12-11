@@ -711,9 +711,9 @@ Stage C/D server work (SYS-C*, SYS-D*, DR-026+) is paused until the core list is
 ## Round G — the gap plan (2026-12-11, D-1173)
 The owner asked for every open gap to be planned and built (`docs/plans/2026-12-gap-plan.md`). Server parts for you:
 
-## B-40 · Outfit loadouts storage (AVA-008)
-3 free outfit slots (combat, date, crew) stored with the avatar recipe (AVA-010): `outfit_slots_get`, `outfit_slot_save
-{slot, recipe}`, `outfit_slot_wear {slot}`. Only items the player owns; kept across phones. No paid slots.
+## B-40 · Outfit loadouts in the data export (AVA-008)
+The Lead built the slots (`server/src/outfits.ts`, D-1181: `outfit_slots_get`, `outfit_slot_save`, stored in your
+`social` collection under key `outfits`). Please only add `outfits` to the data export (ACC-010, `export.ts`).
 
 ## B-41 · Purchase history (ECO-011)
 `purchases_list {cursor?}` from the coin ledger: item purchases, coin packs (real-money amount when billing exists),
