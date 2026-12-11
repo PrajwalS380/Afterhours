@@ -116,6 +116,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-125 | Bullets damage vehicles; engine smoke and wrecks | SYS-W12 | **done** (branch `core/sys-w12-damage`, stacked on `core/sys-w12-passengers`): `PlayerBody.resolve_bullet` → `Vehicle.take_bullet`, `VehicleLook._show_damage`; test in `test_vehicles.gd`. D-1163. |
 | L-126 | Ambient crowd in the Night Market hub | SYS-W11 | **done** (branch `core/sys-w11-crowd`, stacked on `core/sys-w12-damage`): `game/world/life/crowd.gd`, `HubDistrict.add_crowd`, hub draw-call check includes it; `tests/unit/test_crowd.gd`. D-1164. Next: traffic beyond the arches, the local train (server-owned). |
 | L-127 | Street and ambient traffic beyond the hub's north arch | SYS-W11 | **done** (branch `core/sys-w11-traffic`, stacked on `core/sys-w11-crowd`): `game/world/life/traffic.gd`, `HubDistrict.add_street`, `Vehicle.ambient`; draw-call check steps traffic; `tests/unit/test_traffic.gd`. D-1165. Next: the local train (server-owned). |
+| L-128 | Local train on a shared timetable above the hub's north street | SYS-W11 | **done** (branch `core/sys-w11-train`, stacked on `core/sys-w11-traffic`): `game/world/life/train.gd`, `HubDistrict.add_train`; draw-call check and hub render show it mid-pass; `tests/unit/test_train.gd`. D-1166. Next: boarding and stations once the free-roam city exists (server-owned). |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -41,6 +41,8 @@ func _ready() -> void:
 			"flags": HubProtocol.FLAG_SIT if i == 4 else 0, "emote": emotes[i], "line": 1 if i == 0 else (6 if i == 3 else 0)})
 	hub.apply_snapshot({"tick": 1, "people": people})
 	hub.player.rotation.y = 0.0
+	if hub.train:                         # show the local train crossing beyond the arch
+		hub.train.time_source = func() -> float: return Train.PERIOD * 2.0 + 140.0 / Train.SPEED
 	hub.controller.yaw = 0.0
 	for i in 60:
 		await get_tree().process_frame

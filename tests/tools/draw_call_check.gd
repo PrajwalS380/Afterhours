@@ -89,6 +89,11 @@ func _ready() -> void:
 		var street := HubDistrict.add_street(hub)
 		for i in 300:
 			street.step(1.0 / 30.0)        # traffic on the road
+		var train := Train.new()             # the train mid-pass in front of the arch (its worst case)
+		train.time_source = func() -> float: return Train.PERIOD * 2.0 + 150.0 / Train.SPEED
+		hub.remove_child(HubDistrict.add_train(hub))
+		train.tracks = {1: Vector3(0, HubDistrict.RAIL_TOP, HubDistrict.RAIL_Z - 1.5), -1: Vector3(0, HubDistrict.RAIL_TOP, HubDistrict.RAIL_Z + 1.5)}
+		hub.add_child(train)
 		var view := Camera3D.new()
 		view.fov = 70.0
 		view.far = 900.0

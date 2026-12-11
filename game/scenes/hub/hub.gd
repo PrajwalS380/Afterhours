@@ -25,6 +25,7 @@ var send_event: Callable = NetService.send_event_to_server
 var send_packet: Callable = NetService.send_packet
 var player: PlayerBody
 var traffic: Traffic                     ## cars passing beyond the north arch (SYS-W11)
+var train: Train                         ## the local train on the line above that street (SYS-W11)
 var crowd: Crowd                         ## ambient shoppers (SYS-W11); null on servers and in headless tests
 var rig: CameraRig
 var controller: LocalInput
@@ -60,6 +61,7 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		crowd = HubDistrict.add_crowd(self, func() -> Array: return _people_positions())
 		traffic = HubDistrict.add_street(self)
+		train = HubDistrict.add_train(self)
 	Graphics.apply(self)
 	PhaseLook.install(self)   # DR-049 AC3: the market's light follows the World's night clock
 	NetService.event_received.connect(on_event)

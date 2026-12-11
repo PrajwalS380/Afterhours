@@ -197,6 +197,41 @@ static func add_street(root: Node3D) -> Traffic:
 	return t
 
 
+## The elevated local-train line over the far side of the street (SYS-W11, D-1166): concrete piers, a deck with
+## parapets, two tracks and overhead wire masts; trains keep left like the traffic below. Screens only.
+const RAIL_Z := STREET_Z - 6.2
+const RAIL_TOP := 8.55
+
+
+static func add_train(root: Node3D) -> Train:
+	var b := _Batch.new(root)
+	var concrete: Material = NightKit.concrete(Color(0.42, 0.41, 0.39))
+	var steel := NightKit.paint(Color(0.18, 0.19, 0.2), 0.4, 0.7)
+	b.box(concrete, Vector3(0, 8.0, RAIL_Z), Vector3(320, 0.8, 6.4), false)                   # the deck
+	for side in [-1.0, 1.0]:
+		b.box(concrete, Vector3(0, 8.85, RAIL_Z + side * 3.05), Vector3(320, 0.9, 0.3), false) # parapets
+		for rz in [-0.75, 0.75]:                                                               # two rails per track
+			b.box(steel, Vector3(0, 8.47, RAIL_Z + side * 1.5 + rz), Vector3(320, 0.14, 0.08), false)
+	var x := -153.0
+	while x <= 153.0:
+		b.box(concrete, Vector3(x, 3.8, RAIL_Z), Vector3(1.1, 7.6, 1.3), false)               # pier
+		b.box(concrete, Vector3(x, 7.35, RAIL_Z), Vector3(1.4, 0.5, 5.6), false)              # its crosshead
+		x += 18.0
+	x = -144.0
+	while x <= 144.0:                                                                          # overhead wire masts
+		b.box(steel, Vector3(x, 11.4, RAIL_Z - 3.0), Vector3(0.22, 6.0, 0.22), false)
+		b.box(steel, Vector3(x, 14.2, RAIL_Z - 1.3), Vector3(0.12, 0.12, 3.6), false)
+		x += 36.0
+	for side in [-1.0, 1.0]:                                                                   # contact wires
+		b.box(steel, Vector3(0, 13.6, RAIL_Z + side * 1.5), Vector3(320, 0.03, 0.03), false)
+	b.finish()
+	var t := Train.new()
+	t.name = "Train"
+	t.tracks = {1: Vector3(0, RAIL_TOP, RAIL_Z - 1.5), -1: Vector3(0, RAIL_TOP, RAIL_Z + 1.5)}
+	root.add_child(t)
+	return t
+
+
 static func _walls(root: Node3D) -> void:
 	for spec in [[Vector3(0.4, 3.0, HALF.y * 2.0 + 4.0), Vector3(-HALF.x - 0.6, 1.5, 0)], [Vector3(0.4, 3.0, HALF.y * 2.0 + 4.0), Vector3(HALF.x + 0.6, 1.5, 0)],
 			[Vector3(HALF.x * 2.0 + 2.0, 3.0, 0.4), Vector3(0, 1.5, -HALF.y - 0.6)], [Vector3(HALF.x * 2.0 + 2.0, 3.0, 0.4), Vector3(0, 1.5, HALF.y + 0.6)]]:
