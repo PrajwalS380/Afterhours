@@ -356,8 +356,12 @@ static func _puff() -> Texture2D:
 ## Every frame: wheels roll with the speed and steer, brake lights flare, the body leans in turns.
 func animate(v: Vehicle, delta: float) -> void:
 	_show_damage(v)
-	if (v.driver() != null) != _engine_on:
-		set_engine(v.driver() != null)
+	var running := v.driver() != null or v.ambient
+	if running != _engine_on:
+		set_engine(running)
+		if v.ambient:
+			for b in _beams:
+				b.visible = false              # traffic: glowing lamps only, no real lights
 	if _engine_on:
 		_tail_mat.emission_energy_multiplier = 4.0 if v.braking else 1.4
 	_spin = fmod(_spin + v.speed / data.wheel_radius * delta, TAU)

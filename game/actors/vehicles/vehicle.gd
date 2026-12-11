@@ -64,6 +64,10 @@ func _ready() -> void:
 	shape.shape = box
 	shape.position = Vector3(0, (top + bottom) * 0.5, 0)
 	add_child(shape)
+	if ambient:
+		collision_layer = 0
+		collision_mask = 0
+		remove_from_group(GROUP)              # not a vehicle anyone can use
 	if _with_look and DisplayServer.get_name() != "headless":
 		look = VehicleLook.build(data)
 		add_child(look)
@@ -115,7 +119,7 @@ func is_empty() -> bool:
 
 
 func free_seat() -> int:
-	if lost:
+	if lost or ambient:
 		return -1
 	for i in occupants.size():
 		if occupants[i] == null:
@@ -166,7 +170,7 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if net_puppet:
+	if net_puppet or ambient:
 		return
 	if driver() == null:
 		coast(delta)
@@ -269,6 +273,8 @@ func _lose() -> void:
 
 ## On a phone, vehicles are the server's: they don't coast on their own; the driver predicts the one they drive.
 var net_puppet := false
+## City traffic (SYS-W11): moved by Traffic, engine on, nothing collides with it, nobody gets in.
+var ambient := false
 
 
 ## Everything the drive model needs to carry on from a moment: [pos, yaw, speed, slip, steer, vy, health].

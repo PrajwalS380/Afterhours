@@ -150,6 +150,53 @@ static func add_crowd(root: Node3D, people: Callable) -> Crowd:
 	return c
 
 
+## The street beyond the north arch (SYS-W11, D-1165): a two-lane road, pavements, a row of shop houses with lit
+## windows and one sodium lamp (the district stays at 8 real lights), with traffic passing both ways (on the left,
+## as in India). Seen through the arch; nobody can walk out to it (the lane's walls). Screens only.
+const STREET_Z := -(HALF.y + 9.0)
+
+
+static func add_street(root: Node3D) -> Traffic:
+	var b := _Batch.new(root)
+	var road: Material = NightKit.wet_road(0.6)
+	var kerb := NightKit.paint(Color(0.32, 0.31, 0.3), 0.7)
+	var walk := NightKit.paint(Color(0.24, 0.23, 0.22), 0.35)
+	b.box(road, Vector3(0, -0.2, STREET_Z), Vector3(140, 0.4, 9.0), false)
+	for side in [-1.0, 1.0]:
+		b.box(kerb, Vector3(0, 0.07, STREET_Z + side * 4.6), Vector3(140, 0.15, 0.2), false)
+		b.box(walk, Vector3(0, 0.06, STREET_Z + side * 6.2), Vector3(140, 0.12, 3.0), false)
+	var line := NightKit.paint(Color(0.7, 0.68, 0.6), 0.6)
+	for i in 23:                                    # dashed centre line
+		b.box(line, Vector3(-66 + i * 6.0, 0.005, STREET_Z), Vector3(3.0, 0.01, 0.12), false)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4410
+	var bricks := [NightKit.brick(Color("5a3328"), 0.45), NightKit.brick(Color("4a4f5a"), 0.35),
+			NightKit.brick(Color("6a5a44"), 0.5)]                 # shared: one draw call per material, not per house
+	var warm := NightKit.glow_mat(Color(1.0, 0.68, 0.38), 0.45)
+	var cool := NightKit.glow_mat(Color(0.55, 0.8, 1.0), 0.45)
+	var x := -70.0
+	while x < 70.0:                                 # the far side: shop houses of different widths and heights
+		var w := rng.randf_range(7.0, 12.0)
+		var h := rng.randf_range(10.0, 18.0)
+		b.box(bricks[rng.randi() % bricks.size()],
+				Vector3(x + w * 0.5, h * 0.5, STREET_Z - 13.5), Vector3(w - 0.3, h, 8.0), false)
+		if rng.randf() < 0.55:                      # some shops still open: a shutter left half-up, a dim glow inside
+			var sw := w * rng.randf_range(0.3, 0.5)
+			var sh := rng.randf_range(0.9, 1.6)
+			b.box(warm if rng.randf() < 0.7 else cool,
+					Vector3(x + w * rng.randf_range(0.3, 0.7), sh * 0.5 + 0.1, STREET_Z - 9.45), Vector3(sw, sh, 0.05), false)
+		x += w
+	b.finish()
+	NightKit.street_lamp(root, Vector3(4.0, 0, STREET_Z - 7.4), NightKit.SODIUM, 7.0, 1.0)
+	var t := Traffic.new()
+	t.name = "Traffic"
+	t.lanes = [{"from": Vector3(-72, 0.05, STREET_Z - 2.2), "to": Vector3(72, 0.05, STREET_Z - 2.2)},
+			{"from": Vector3(72, 0.05, STREET_Z + 2.2), "to": Vector3(-72, 0.05, STREET_Z + 2.2)}]
+	root.add_child(t)
+	t.start(4410)
+	return t
+
+
 static func _walls(root: Node3D) -> void:
 	for spec in [[Vector3(0.4, 3.0, HALF.y * 2.0 + 4.0), Vector3(-HALF.x - 0.6, 1.5, 0)], [Vector3(0.4, 3.0, HALF.y * 2.0 + 4.0), Vector3(HALF.x + 0.6, 1.5, 0)],
 			[Vector3(HALF.x * 2.0 + 2.0, 3.0, 0.4), Vector3(0, 1.5, -HALF.y - 0.6)], [Vector3(HALF.x * 2.0 + 2.0, 3.0, 0.4), Vector3(0, 1.5, HALF.y + 0.6)]]:
