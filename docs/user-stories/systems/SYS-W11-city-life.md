@@ -49,3 +49,5 @@ Drivable vehicles (SYS-W12); disguise and suspicion (DR-040, D4).
 
 ## Gap plan (2026-12-11, D-1173)
 Built: traffic and the local train (D-1165, D-1166). **Still to build:** stations on the line; get on and off only at stations; the ride is a short scene, not free roam. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built (D-1185, L-147):** Sodium Bay station in front of the Night Market, the train stopping there on the shared timetable, boarding only while its doors are open, and the ride as a short scene (calls at Harbour Road, back to Sodium Bay). Still later: more stations and server-owned rides with the free-roam city (SYS-W3/W4).

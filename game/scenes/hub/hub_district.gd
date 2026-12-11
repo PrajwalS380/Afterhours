@@ -224,12 +224,67 @@ static func add_train(root: Node3D) -> Train:
 		x += 36.0
 	for side in [-1.0, 1.0]:                                                                   # contact wires
 		b.box(steel, Vector3(0, 13.6, RAIL_Z + side * 1.5), Vector3(320, 0.03, 0.03), false)
+	_station(root, b, concrete, steel)
 	b.finish()
 	var t := Train.new()
 	t.name = "Train"
 	t.tracks = {1: Vector3(0, RAIL_TOP, RAIL_Z - 1.5), -1: Vector3(0, RAIL_TOP, RAIL_Z + 1.5)}
+	t.station_x = STATION_X
 	root.add_child(t)
 	return t
+
+
+## Sodium Bay station (SYS-W11, D-1185): two side platforms on the deck in front of the north arch, a long tin
+## canopy on steel posts, yellow edge lines, tube-light strips, the station boards and a stair down to the street.
+## Batched like the rest (no real lights).
+const STATION_X := 0.0
+const STATION_NAME := "SODIUM BAY"
+const PLATFORM_LEN := 90.0
+
+
+static func _station(root: Node3D, b: _Batch, concrete: Material, steel: Material) -> void:
+	var deck_top := 8.4
+	var plat_y := RAIL_TOP + 1.05                                  # the coach floor, so people step straight in
+	var tin := NightKit.paint(Color(0.3, 0.33, 0.32), 0.45, 0.6)
+	var yellow := NightKit.glow_mat(Color(1.0, 0.82, 0.1), 0.35)
+	var tube := NightKit.glow_mat(Color(0.85, 0.95, 0.9), 2.2)
+	for side in [-1.0, 1.0]:
+		var z: float = RAIL_Z + side * 4.6
+		b.box(concrete, Vector3(STATION_X, (deck_top + plat_y) * 0.5 - 0.2, z), Vector3(PLATFORM_LEN, plat_y - deck_top + 0.4, 3.0), false)
+		b.box(concrete, Vector3(STATION_X, plat_y * 0.5, z + side * 1.2), Vector3(PLATFORM_LEN, plat_y, 0.6), false)   # its wall
+		b.box(yellow, Vector3(STATION_X, plat_y + 0.01, z - side * 1.35), Vector3(PLATFORM_LEN, 0.02, 0.18), false)
+		var x := STATION_X - PLATFORM_LEN * 0.5 + 4.0
+		while x <= STATION_X + PLATFORM_LEN * 0.5 - 4.0:
+			b.box(steel, Vector3(x, plat_y + 1.7, z + side * 0.9), Vector3(0.18, 3.4, 0.18), false)              # canopy post
+			b.box(tube, Vector3(x + 4.0, plat_y + 3.2, z), Vector3(1.6, 0.06, 0.1), false)                      # tube light
+			x += 8.0
+		b.box(tin, Vector3(STATION_X, plat_y + 3.5, z + side * 0.2), Vector3(PLATFORM_LEN, 0.08, 4.4), false, Vector3(side * 6.0, 0, 0))
+		for bx in [-24.0, 0.0, 24.0]:                                   # station boards, both ways along the platform
+			b.box(NightKit.paint(Color(0.92, 0.86, 0.2), 0.6), Vector3(STATION_X + bx, plat_y + 2.6, z + side * 0.9), Vector3(4.2, 0.8, 0.08), false)
+			var board := Label3D.new()
+			board.name = "Board_%d_%d" % [int(side), int(bx)]
+			board.text = STATION_NAME
+			board.font_size = 96
+			board.pixel_size = 0.0042
+			board.modulate = Color(0.08, 0.08, 0.1)
+			board.outline_size = 0
+			board.position = Vector3(STATION_X + bx, plat_y + 2.6, z + side * 0.9 - side * 0.06)
+			board.rotation.y = 0.0 if side < 0 else PI
+			root.add_child(board)
+	# The stair down to the street on the near side, and the entrance sign over it.
+	var near_z := RAIL_Z + 4.6 + 1.6
+	for k in 12:
+		var y := plat_y - (k + 0.5) * plat_y / 12.0
+		b.box(concrete, Vector3(STATION_X + 14.0 + k * 0.32, y * 0.5, near_z + 0.9 + k * 0.45), Vector3(3.0, y, 0.5), false)
+	var entry := Label3D.new()
+	entry.name = "StationEntrance"
+	entry.text = STATION_NAME + "  ·  LINE 1"
+	entry.font_size = 96
+	entry.pixel_size = 0.009
+	entry.modulate = Color(1.0, 0.85, 0.35) * 1.6
+	entry.outline_size = 0
+	entry.position = Vector3(STATION_X, plat_y + 4.3, RAIL_Z + 6.3)   # above the canopy, clear of the arch
+	root.add_child(entry)
 
 
 static func _walls(root: Node3D) -> void:

@@ -26,6 +26,12 @@ var send_packet: Callable = NetService.send_packet
 var player: PlayerBody
 var traffic: Traffic                     ## cars passing beyond the north arch (SYS-W11)
 var train: Train                         ## the local train on the line above that street (SYS-W11)
+var ride: TrainRide                      ## SYS-W11 (D-1185): the train ride while it plays
+var station_clock: Callable              ## () → seconds; empty = the shared clock (tests set it)
+var _station_card: PanelContainer
+var _station_text: Label
+var _station_btn: Button
+var _station_left := 0.0
 var drift: DriftLook                     ## the Drift, when it happens (SYS-C1)
 var crowd: Crowd                         ## ambient shoppers (SYS-W11); null on servers and in headless tests
 var rig: CameraRig
@@ -259,6 +265,10 @@ func _process(dt: float) -> void:
 			_since_send = 0.0
 			send_position()
 	_update_prompt()
+	_station_left -= dt
+	if _station_left <= 0.0:
+		_station_left = 0.5
+		update_station()
 	if _toast_left > 0.0:
 		_toast_left -= dt
 		_toast.visible = _toast_left > 0.0
@@ -325,6 +335,51 @@ func _update_prompt() -> void:
 		return
 	near_id = id
 	_render_prompt()
+
+
+# ---------------------------------------------------------------- the station (SYS-W11, D-1185)
+
+## Near the north arch: when the next train opens its doors at Sodium Bay, and boarding while they are open.
+func update_station() -> void:
+	if _station_card == null or player == null:
+		return
+	var near := player.global_position.z < -HubDistrict.HALF.y + 5.0 and ride == null
+	_station_card.visible = near
+	if not near:
+		return
+	var now := float(station_clock.call()) if station_clock.is_valid() else Train.clock_now()
+	var p := Train.stopping(now, Vector2(-150.0, 150.0), HubDistrict.STATION_X)
+	if not p.is_empty() and p.get("doors_open", false):
+		_station_text.text = UiKit.t("Sodium Bay · Line 1 is at the platform. Doors close in %d s.") % ceili(float(p.leaves_in) - Train.DOOR_MARGIN)
+		_station_btn.disabled = false
+	else:
+		var wait := Train.next_doors_in(now, Vector2(-150.0, 150.0), HubDistrict.STATION_X)
+		_station_text.text = UiKit.t("Sodium Bay · next train in %s") % ("%d:%02d" % [int(wait) / 60, int(wait) % 60])
+		_station_btn.disabled = true
+
+
+## Gets on the train (only while its doors are open at the platform) and plays the ride.
+func board_train() -> void:
+	if ride != null or _station_btn.disabled:
+		return
+	ride = TrainRide.new()
+	ride.name = "TrainRide"
+	ride.finished.connect(_off_train)
+	touch.visible = false
+	_station_card.visible = false
+	_layer.add_child(ride)
+
+
+func _off_train() -> void:
+	if ride != null:
+		ride.queue_free()
+		ride = null
+	touch.visible = true
+	# Down the station stair and back under the north arch.
+	player.global_position = HubDistrict.clamp_walkable(Vector3(0.0, player.global_position.y, -HubDistrict.HALF.y + 1.5))
+	_toast.text = UiKit.t("Back at the Night Market.")
+	_toast_left = 2.5
+	_toast.visible = true
 
 
 # ---------------------------------------------------------------- actions
@@ -499,6 +554,24 @@ func _build_ui() -> void:
 	_prompt.add_theme_constant_override("separation", 8)
 	_prompt.visible = false
 	_layer.add_child(_prompt)
+	# SYS-W11 (D-1185): Sodium Bay station, above the north arch.
+	_station_card = UiKit.card()
+	_station_card.name = "StationCard"
+	_station_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_station_card.position = Vector2(-280, -250)
+	_station_card.custom_minimum_size = Vector2(560, 0)
+	_station_card.visible = false
+	var srow := HBoxContainer.new()
+	srow.add_theme_constant_override("separation", 10)
+	_station_card.add_child(srow)
+	_station_text = UiKit.label("", 18, UiKit.TEXT)
+	_station_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	srow.add_child(_station_text)
+	_station_btn = UiKit.button("Board the train", 18, board_train)
+	_station_btn.name = "BoardTrain"
+	_station_btn.custom_minimum_size = Vector2(190, 52)
+	srow.add_child(_station_btn)
+	_layer.add_child(_station_card)
 	_toast = UiKit.label("", 20, UiKit.OK)
 	_toast.name = "Toast"
 	_toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER)

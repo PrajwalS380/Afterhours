@@ -3,8 +3,11 @@ extends Node3D
 ## City life (SYS-W11, D-1166): the local train. Four coaches in a fictional livery (AC4: maroon and cream, no
 ## real railway's name or logo) cross an elevated line on a fixed timetable. The timetable is worked out from the
 ## server's clock (NightClock, AC3), so every phone sees the same train in the same place at the same moment; before
-## the clock has synced, the phone's own clock stands in. Ambient for now: nobody can board it (there is only one
-## station-less line in the hub). Riding between stations comes with the free-roam city and is server-owned.
+## the clock has synced, the phone's own clock stands in.
+## Stations (D-1185): with `station_x` set, every pass brakes into the station (the train's middle stops at
+## station_x), waits DWELL seconds with its doors open, then pulls away — the same for every phone. People get on
+## and off only while it waits at a station (`stopping()` → at_station); the ride itself is a short scene
+## (TrainRide), not free roam.
 ## Two draw calls for the whole train (painted body; lit windows and lamps), no shadows, no real lights.
 
 const PERIOD := 150.0                  ## s between passes; they alternate direction
@@ -13,9 +16,13 @@ const COACHES := 4
 const COACH := Vector3(19.4, 3.5, 3.0)  ## length, height, width of one coach
 const GAP := 0.6                       ## between coaches
 const LENGTH := COACHES * (COACH.x + GAP)
+const BRAKE := 1.6                     ## m/s² slowing into and leaving a station
+const DWELL := 20.0                    ## s at the platform, doors open
+const DOOR_MARGIN := 2.0               ## doors open this long after stopping and close this long before leaving
 
 var line_x := Vector2(-150.0, 150.0)   ## where the line enters and leaves the view (x)
 var tracks := {1: Vector3.ZERO, -1: Vector3.ZERO}   ## dir → the track's centre (y = rail top, z = track); x unused
+var station_x := NAN                   ## NAN = no station on this stretch (the train runs straight through)
 var time_source: Callable              ## () → seconds; empty = the server clock (or this phone's clock)
 var body: MeshInstance3D
 var lamps: MeshInstance3D
@@ -34,6 +41,11 @@ func _process(_delta: float) -> void:
 func now_s() -> float:
 	if time_source.is_valid():
 		return float(time_source.call())
+	return clock_now()
+
+
+## The shared clock in seconds (server time once synced, else this phone's).
+static func clock_now() -> float:
 	var c: NightClock = NightClock.current
 	if c != null and c.synced():
 		return c.server_now(Time.get_ticks_msec()) / 1000.0
@@ -42,7 +54,60 @@ func now_s() -> float:
 
 ## Where the train is at time t: {index, dir (+1 east / −1 west), head_x}, or {} while no train is on the line.
 func pass_at(t: float) -> Dictionary:
-	return timetable(t, line_x)
+	return timetable(t, line_x) if is_nan(station_x) else stopping(t, line_x, station_x)
+
+
+## The timetable with one station stop: {index, dir, head_x, speed, at_station, doors_open, leaves_in}, or {}.
+static func stopping(t: float, line: Vector2, stop_x: float) -> Dictionary:
+	var k := floori(t / PERIOD)
+	var s := t - k * PERIOD
+	var dir := 1 if posmod(k, 2) == 0 else -1
+	var total := (line.y - line.x) + LENGTH
+	var d_stop := (stop_x + LENGTH * 0.5 - line.x) if dir > 0 else (line.y - (stop_x - LENGTH * 0.5))
+	var tb := SPEED / BRAKE
+	var b := SPEED * tb * 0.5
+	var t1 := (d_stop - b) / SPEED
+	var d := 0.0
+	var v := SPEED
+	var at_station := false
+	var leaves_in := 0.0
+	if s < t1:
+		d = s * SPEED
+	elif s < t1 + tb:
+		var u := s - t1
+		d = d_stop - b + SPEED * u - BRAKE * u * u * 0.5
+		v = SPEED - BRAKE * u
+	elif s < t1 + tb + DWELL:
+		d = d_stop
+		v = 0.0
+		at_station = true
+		leaves_in = t1 + tb + DWELL - s
+	elif s < t1 + tb * 2.0 + DWELL:
+		var u := s - (t1 + tb + DWELL)
+		d = d_stop + BRAKE * u * u * 0.5
+		v = BRAKE * u
+	else:
+		d = d_stop + b + (s - (t1 + tb * 2.0 + DWELL)) * SPEED
+	if d > total:
+		return {}
+	var doors := at_station and leaves_in > DOOR_MARGIN and leaves_in < DWELL - DOOR_MARGIN
+	return {"index": k, "dir": dir, "head_x": line.x + d if dir > 0 else line.y - d, "speed": v,
+		"at_station": at_station, "doors_open": doors, "leaves_in": leaves_in}
+
+
+## Seconds until the next train's doors open at the station (0 while they are open).
+static func next_doors_in(t: float, line: Vector2, stop_x: float) -> float:
+	var k := floori(t / PERIOD)
+	for i in 3:
+		var kk := k + i
+		var dir := 1 if posmod(kk, 2) == 0 else -1
+		var d_stop := (stop_x + LENGTH * 0.5 - line.x) if dir > 0 else (line.y - (stop_x - LENGTH * 0.5))
+		var tb := SPEED / BRAKE
+		var opens := kk * PERIOD + (d_stop - SPEED * tb * 0.5) / SPEED + tb + DOOR_MARGIN
+		var closes := opens + DWELL - DOOR_MARGIN * 2.0
+		if t < closes:
+			return maxf(0.0, opens - t)
+	return PERIOD
 
 
 static func timetable(t: float, line: Vector2) -> Dictionary:

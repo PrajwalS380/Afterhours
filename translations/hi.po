@@ -710,6 +710,9 @@ msgstr ""
 msgid "Armoury"
 msgstr ""
 
+msgid "Arriving at %s"
+msgstr ""
+
 msgid "Art corner →"
 msgstr ""
 
@@ -744,6 +747,9 @@ msgid "BOUNTY"
 msgstr ""
 
 msgid "Back"
+msgstr ""
+
+msgid "Back at the Night Market."
 msgstr ""
 
 msgid "Back in %d s"
@@ -873,6 +879,9 @@ msgid "Blueprints: photographed"
 msgstr ""
 
 msgid "Blueprints: yes"
+msgstr ""
+
+msgid "Board the train"
 msgstr ""
 
 msgid "Boarding %d s"
@@ -1574,6 +1583,9 @@ msgstr ""
 msgid "Door · go out"
 msgstr ""
 
+msgid "Doors closing. Please stand clear."
+msgstr ""
+
 msgid "Down"
 msgstr ""
 
@@ -1910,6 +1922,9 @@ msgstr ""
 msgid "Get help"
 msgstr ""
 
+msgid "Get off at Sodium Bay"
+msgstr ""
+
 msgid "Get the bag to the getaway car"
 msgstr ""
 
@@ -2082,6 +2097,9 @@ msgid "Harbour"
 msgstr ""
 
 msgid "Harbour Line · Fast"
+msgstr ""
+
+msgid "Harbour Road. This station opens with the free-roam city; nobody gets on or off here yet."
 msgstr ""
 
 msgid "Headlights outside. They run."
@@ -2448,6 +2466,12 @@ msgid "Knockouts, never injuries: nobody dies in a fight club."
 msgstr ""
 
 msgid "LAST CALL. The siren is going."
+msgstr ""
+
+msgid "LINE 1 · %s"
+msgstr ""
+
+msgid "LINE 1 · NEXT: %s"
 msgstr ""
 
 msgid "LOCKDOWN: doors sealed, guards searching"
@@ -2955,6 +2979,9 @@ msgid "Next change on %s"
 msgstr "अगला बदलाव %s को"
 
 msgid "Next night"
+msgstr ""
+
+msgid "Next station: %s"
 msgstr ""
 
 msgid "Next: %s"
@@ -4304,6 +4331,9 @@ msgstr ""
 msgid "Skip"
 msgstr "छोड़ें"
 
+msgid "Skip the ride"
+msgstr ""
+
 msgid "Slide until the peak locks, then hold."
 msgstr ""
 
@@ -4320,6 +4350,15 @@ msgid "Smooth: no evidence left behind."
 msgstr ""
 
 msgid "Snow"
+msgstr ""
+
+msgid "Sodium Bay · Line 1 is at the platform. Doors close in %d s."
+msgstr ""
+
+msgid "Sodium Bay · next train in %s"
+msgstr ""
+
+msgid "Sodium Bay, for the Night Market. Doors open."
 msgstr ""
 
 msgid "Sold to the fixer"

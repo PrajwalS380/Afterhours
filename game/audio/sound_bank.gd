@@ -100,6 +100,37 @@ func drift_sounds() -> Dictionary:
 	return _drift
 
 
+## SYS-W11 (D-1185): the train ride, made on first use: {run: wheels rolling with the ta-dum ta-dum of the rail
+## joints (a 2.4 s loop), horn: two-tone, doors: a hiss and a clunk}.
+var _train := {}
+
+
+func train_sounds() -> Dictionary:
+	if not _train.is_empty():
+		return _train
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var low := [0.0]
+	var run := _loop(2.4, func(t: float) -> float:
+		low[0] = low[0] * 0.97 + rng.randf_range(-1, 1) * 0.03
+		var roll: float = low[0] * 2.2 + sin(TAU * 47.0 * t) * 0.05
+		var clack := 0.0
+		for at in [0.1, 0.24, 1.3, 1.44]:                     # two bogies over one joint, twice per loop
+			if t > at:
+				clack += sin(TAU * 180.0 * (t - at)) * exp(-(t - at) * 40.0) * 0.55
+		return roll + clack, true)
+	var horn := _make(1.6, func(t: float) -> float:
+		var f := 330.0 if t < 0.7 else 277.0
+		var env := minf(1.0, t * 20.0) * (1.0 if t < 1.45 else (1.6 - t) / 0.15)
+		return (sin(TAU * f * t) * 0.4 + sin(TAU * f * 2.0 * t) * 0.18 + sin(TAU * f * 3.0 * t) * 0.08) * env * 0.7)
+	var doors := _make(1.2, func(t: float) -> float:
+		var hiss := rng.randf_range(-1, 1) * 0.25 * exp(-t * 2.5)
+		var clunk := sin(TAU * 70.0 * (t - 0.9)) * exp(-(t - 0.9) * 18.0) * 0.8 if t > 0.9 else 0.0
+		return hiss + clunk, true)
+	_train = {"run": run, "horn": horn, "doors": doors}
+	return _train
+
+
 func _loop(seconds: float, fn: Callable, smooth := false) -> AudioStreamWAV:
 	var s := _make(seconds, fn, smooth)
 	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
