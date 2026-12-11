@@ -799,6 +799,10 @@ msgstr ""
 msgid "Adults only"
 msgstr ""
 
+#: game/world/drift/drift_look.gd
+msgid "After the Drift — the crossing is open."
+msgstr ""
+
 #: game/ui/social/reveal_screen.gd
 msgid "After you've both said yes, you can share yours:"
 msgstr ""
@@ -1819,6 +1823,10 @@ msgstr ""
 msgid "DOWNED — bleeding out in %d s%s"
 msgstr ""
 
+#: game/scenes/drift/drift_memory.gd
+msgid "DRIFT MEMORY"
+msgstr ""
+
 #: game/player/local_input.gd
 msgid "DRIVE"
 msgstr ""
@@ -2033,6 +2041,10 @@ msgstr ""
 
 #: game/ui/hud_editor.gd
 msgid "Drag a button to move it · tap one to change its size and opacity"
+msgstr ""
+
+#: game/ui/social/phone_shell.gd
+msgid "Drift"
 msgstr ""
 
 #: game/modes/job/job_scene.gd
@@ -3791,6 +3803,10 @@ msgstr ""
 msgid "Next night"
 msgstr ""
 
+#: game/world/drift/drift_look.gd
+msgid "Next: %s"
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "Next: %s, %d m"
 msgstr ""
@@ -5051,6 +5067,10 @@ msgstr ""
 msgid "Replay intro"
 msgstr ""
 
+#: game/ui/social/phone_shell.gd
+msgid "Replay the night the island moved"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Replay tutorial"
 msgstr ""
@@ -5815,6 +5835,42 @@ msgstr ""
 msgid "TAKEN"
 msgstr ""
 
+#: game/world/drift/drift_look.gd
+msgid "THE DRIFT — a district is going under."
+msgstr ""
+
+#: game/world/drift/drift_look.gd
+msgid "THE DRIFT — a new range rises from the sea."
+msgstr ""
+
+#: game/world/drift/drift_look.gd
+msgid "THE DRIFT — dawn over a changed island."
+msgstr ""
+
+#: game/world/drift/drift_look.gd
+msgid "THE DRIFT — get to high ground. The island is moving."
+msgstr ""
+
+#: game/world/drift/drift_look.gd
+msgid "THE DRIFT — the big quake. Hold on."
+msgstr ""
+
+#: game/world/drift/drift_look.gd
+msgid "THE DRIFT — the cliffs have split."
+msgstr ""
+
+#: game/world/drift/drift_look.gd
+msgid "THE DRIFT — the final LAST CALL is on in every district."
+msgstr ""
+
+#: game/world/drift/drift_look.gd
+msgid "THE DRIFT — the sea is pulling back."
+msgstr ""
+
+#: game/world/drift/drift_look.gd
+msgid "THE DRIFT — tremors. Stay away from the waterfront."
+msgstr ""
+
 #: game/ui/social/contracts_screen.gd
 msgid "THE LAST RUN"
 msgstr ""
@@ -5997,6 +6053,10 @@ msgstr ""
 
 #: game/ui/social/night_shift_screen.gd
 msgid "That's the end of the shift. Thanks for playing!"
+msgstr ""
+
+#: game/scenes/drift/drift_memory.gd
+msgid "The Drift, as Kalapur saw it."
 msgstr ""
 
 #: game/modes/siege/siege_scene.gd
@@ -7443,6 +7503,10 @@ msgstr ""
 msgid "You may appeal a guilty verdict once. New evidence is what wins an appeal."
 msgstr ""
 
+#: game/scenes/drift/drift_memory.gd
+msgid "You missed it. This is how it went."
+msgstr ""
+
 #: game/ui/social/store_screen.gd
 msgid "You need %d more coins."
 msgstr ""
@@ -7525,6 +7589,10 @@ msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
 msgid "You were seen. The target is on alert: police will come sooner on the job."
+msgstr ""
+
+#: game/scenes/drift/drift_memory.gd
+msgid "You were there."
 msgstr ""
 
 #: game/modes/fight_club/fight_club_scene.gd
@@ -8227,7 +8295,7 @@ msgstr ""
 msgid "×%s rewards"
 msgstr ""
 
-#: game/scenes/boot/boot.gd game/ui/phone/phone_kit.gd
+#: game/scenes/boot/boot.gd game/scenes/drift/drift_memory.gd game/ui/phone/phone_kit.gd
 msgid "‹ Back"
 msgstr ""
 

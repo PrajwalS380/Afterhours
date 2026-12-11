@@ -422,6 +422,18 @@ func weather_now(world_id: String, region: String) -> Dictionary:
 	return await _rpc("weather_now", {"world_id": world_id, "region": region})
 
 
+## SYS-C1: the Drift's current step (one read is enough to jump to it after a reconnect): {status, step, step_id,
+## kind, started_at, step_at, next_at, collapsed, phase, server_time}.
+func drift_state(world_id: String) -> Dictionary:
+	return await _rpc("drift_state", {"world_id": world_id})
+
+
+## SYS-C1 AC4: the Drift for someone who missed it: {status, steps: [{id, kind, district, at}], collapsed, i_was_there,
+## where, arrival_scene}.
+func drift_recap(world_id: String) -> Dictionary:
+	return await _rpc("drift_recap", {"world_id": world_id})
+
+
 ## SYS-C4: kind "short" (next 2 in-game hours) or "long" (next 2 nights): {kind, accuracy, slots: [...]}.
 func weather_forecast(world_id: String, region: String, kind := "short") -> Dictionary:
 	return await _rpc("weather_forecast", {"world_id": world_id, "region": region, "kind": kind})

@@ -26,6 +26,7 @@ var send_packet: Callable = NetService.send_packet
 var player: PlayerBody
 var traffic: Traffic                     ## cars passing beyond the north arch (SYS-W11)
 var train: Train                         ## the local train on the line above that street (SYS-W11)
+var drift: DriftLook                     ## the Drift, when it happens (SYS-C1)
 var crowd: Crowd                         ## ambient shoppers (SYS-W11); null on servers and in headless tests
 var rig: CameraRig
 var controller: LocalInput
@@ -63,7 +64,9 @@ func _ready() -> void:
 		traffic = HubDistrict.add_street(self)
 		train = HubDistrict.add_train(self)
 	Graphics.apply(self)
-	PhaseLook.install(self)   # DR-049 AC3: the market's light follows the World's night clock
+	var pl := PhaseLook.install(self)   # DR-049 AC3: the market's light follows the World's night clock
+	if auto_connect:
+		drift = DriftLook.install(self, pl, rig)   # SYS-C1: asks for the current step now and after reconnects
 	NetService.event_received.connect(on_event)
 	NetService.packet_received.connect(_on_packet)
 	EventBus.net_status_changed.connect(_on_net_status)
@@ -164,6 +167,8 @@ func _on_net_status(_status: int, _message: String) -> void:
 		my_id = -1
 		_set_status("Lost the connection. Reconnecting…")
 		await rejoin()
+		if drift and is_inside_tree():
+			drift.poll_now()   # SYS-C1 AC2: back on the current Drift step at once
 
 
 ## Who I may see. Anyone missing from the roster (left, or blocked either way) is removed at once.

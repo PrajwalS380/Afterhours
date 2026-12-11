@@ -24,6 +24,8 @@ var target: PlayerBody:
 			_arm.add_excluded_object(target.get_rid())
 			_eye = target.eye_height()
 
+var shake := 0.0                 ## 0…1, the ground shaking (the Drift, SYS-C1); DriftLook keeps it 0 with reduced motion
+var _shake_t := 0.0
 var _eye := 1.62
 var _effective_view: View = View.TPP
 const BASE_FOV := 70.0
@@ -86,6 +88,18 @@ func _process(delta: float) -> void:
 	if shown != _effective_view:
 		_apply_view(shown)
 	_drive_view(delta)
+	_shake_view(delta)
+
+
+## A slow, rolling sway (a few centimetres), not a jitter: two low frequencies on each axis.
+func _shake_view(delta: float) -> void:
+	if shake <= 0.0 and camera.h_offset == 0.0 and camera.v_offset == 0.0:
+		return
+	_shake_t += delta
+	var t := _shake_t
+	var a := 0.07 * shake
+	camera.h_offset = a * (sin(t * 7.3) * 0.6 + sin(t * 12.1 + 1.3) * 0.4)
+	camera.v_offset = a * (sin(t * 8.7 + 0.5) * 0.6 + sin(t * 14.3 + 2.1) * 0.4)
 
 
 ## SYS-W12: driving pulls the camera back and centres it behind the vehicle (the vehicle never blocks it).

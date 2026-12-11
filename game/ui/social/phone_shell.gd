@@ -1,7 +1,8 @@
 class_name PhoneShell
 extends Control
 ## The in-game phone (PHN-001): one place for the social apps — Chats, Calls, Dates, Memories, Contacts, Evidence
-## (Case Files and their evidence boards, AC1), Weather (the forecast, SYS-C4) and Settings.
+## (Case Files and their evidence boards, AC1), Weather (the forecast, SYS-C4), Drift (the Drift memory,
+## SYS-C1) and Settings.
 ## Opens from the lobby. In a match it opens limited (`in_match`): only Chats, read only — no typing in a fight.
 ## Each app opens over the phone and comes back to it. Emits `closed`; `case_play_requested(case)` when a case from
 ## the Evidence app should start (the lobby starts the match, as from the Case Files screen).
@@ -16,14 +17,17 @@ static func apps() -> Array:
 		["contacts", UiKit.t("Contacts"), UiKit.t("Connections, requests, recently played")],
 		["evidence", UiKit.t("Evidence"), UiKit.t("Case Files and evidence boards")],
 		["weather", UiKit.t("Weather"), UiKit.t("Tonight and the next night, hour by hour")],
+		["drift", UiKit.t("Drift"), UiKit.t("Replay the night the island moved")],
 		["settings", UiKit.t("Settings"), UiKit.t("Profile and privacy")]]
 
 
 const GLYPH_OF := {"chats": "chat", "calls": "call", "dates": "heart", "memories": "book", "contacts": "person",
-	"evidence": "board", "weather": "cloud", "settings": "gear"}
+	"evidence": "board", "weather": "cloud", "drift": "wave",
+	"settings": "gear"}
 
 var api = SocialApi.new()
 var in_match := false
+var drift_scene := "res://game/scenes/drift/drift_memory.tscn"   ## tests set ""
 var app := ""                        ## the open app ("" = home screen); tests read it
 var _body: VBoxContainer
 var _message: Label
@@ -51,8 +55,8 @@ func _home() -> void:
 	for c in _body.get_children():
 		c.queue_free()
 	var grid := GridContainer.new()
-	grid.columns = 8   # one row on the sideways handset
-	grid.add_theme_constant_override("h_separation", 18)
+	grid.columns = 9   # one row on the sideways handset
+	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 14)
 	_body.add_child(grid)
 	for a in apps():
@@ -100,6 +104,9 @@ func open_app(id: String) -> Control:
 			w.world_id = str(world) if world != null else ""
 			w.back.connect(_home)
 			_body.add_child(w)
+		"drift":   # SYS-C1 AC4: the Drift memory, offline
+			if is_inside_tree() and drift_scene != "":
+				get_tree().change_scene_to_file(drift_scene)
 		"calls":
 			for c in _body.get_children():
 				c.queue_free()

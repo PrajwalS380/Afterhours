@@ -602,6 +602,9 @@ msgstr ""
 msgid "Adults only"
 msgstr "सिर्फ़ वयस्क"
 
+msgid "After the Drift — the crossing is open."
+msgstr ""
+
 msgid "After you've both said yes, you can share yours:"
 msgstr "जब आप दोनों हाँ कह दें, तब आप अपना शेयर कर सकते हैं:"
 
@@ -1367,6 +1370,9 @@ msgstr ""
 msgid "DOWNED — bleeding out in %d s%s"
 msgstr "गिर गए — %d s में खेल खत्म%s"
 
+msgid "DRIFT MEMORY"
+msgstr ""
+
 msgid "DRIVE"
 msgstr ""
 
@@ -1528,6 +1534,9 @@ msgstr ""
 
 msgid "Drag a button to move it · tap one to change its size and opacity"
 msgstr "बटन खिसकाने के लिए खींचें · आकार और पारदर्शिता के लिए टैप करें"
+
+msgid "Drift"
+msgstr ""
 
 msgid "Drill %d%% · %s"
 msgstr ""
@@ -2846,6 +2855,9 @@ msgstr "अगला बदलाव %s को"
 msgid "Next night"
 msgstr ""
 
+msgid "Next: %s"
+msgstr ""
+
 msgid "Next: %s, %d m"
 msgstr ""
 
@@ -3791,6 +3803,9 @@ msgstr ""
 msgid "Replay intro"
 msgstr ""
 
+msgid "Replay the night the island moved"
+msgstr ""
+
 msgid "Replay tutorial"
 msgstr ""
 
@@ -4364,6 +4379,33 @@ msgstr ""
 msgid "TAKEN"
 msgstr ""
 
+msgid "THE DRIFT — a district is going under."
+msgstr ""
+
+msgid "THE DRIFT — a new range rises from the sea."
+msgstr ""
+
+msgid "THE DRIFT — dawn over a changed island."
+msgstr ""
+
+msgid "THE DRIFT — get to high ground. The island is moving."
+msgstr ""
+
+msgid "THE DRIFT — the big quake. Hold on."
+msgstr ""
+
+msgid "THE DRIFT — the cliffs have split."
+msgstr ""
+
+msgid "THE DRIFT — the final LAST CALL is on in every district."
+msgstr ""
+
+msgid "THE DRIFT — the sea is pulling back."
+msgstr ""
+
+msgid "THE DRIFT — tremors. Stay away from the waterfront."
+msgstr ""
+
 msgid "THE LAST RUN"
 msgstr ""
 
@@ -4500,6 +4542,9 @@ msgid "That version of the plan was shown only to %s."
 msgstr ""
 
 msgid "That's the end of the shift. Thanks for playing!"
+msgstr ""
+
+msgid "The Drift, as Kalapur saw it."
 msgstr ""
 
 msgid "The Fort fell."
@@ -5585,6 +5630,9 @@ msgstr ""
 msgid "You may appeal a guilty verdict once. New evidence is what wins an appeal."
 msgstr ""
 
+msgid "You missed it. This is how it went."
+msgstr ""
+
 msgid "You need %d more coins."
 msgstr ""
 
@@ -5646,6 +5694,9 @@ msgid "You went out in the first round."
 msgstr ""
 
 msgid "You were seen. The target is on alert: police will come sooner on the job."
+msgstr ""
+
+msgid "You were there."
 msgstr ""
 
 msgid "You were thrown out for fighting outside the ring."

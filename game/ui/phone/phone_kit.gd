@@ -251,13 +251,13 @@ const GLYPHS := {"Alerts": "bell", "People": "people", "Party": "people", "Crew"
 	"Heists": "lock", "Police": "badge", "Hacking": "code", "Siege": "flag", "Wars": "flag", "Fight club": "star",
 	"Prison": "lock", "Business": "bag", "Safehouse": "home", "Night Pass": "star", "Profile": "person",
 	"Store": "bag", "Settings": "gear", "More": "dots", "Chats": "chat", "Calls": "call", "Dates": "heart",
-	"Contacts": "person", "Weather": "cloud"}
+	"Contacts": "person", "Weather": "cloud", "Drift": "wave"}
 const TILES := {"chat": Color("2fbf71"), "call": Color("34c759"), "heart": Color("ff3d7f"), "book": Color("c8873a"),
 	"person": Color("5b7cfa"), "people": Color("3d8bfd"), "gear": Color("6b7280"), "bell": Color("ff6b3d"),
 	"flag": Color("b33a3a"), "note": Color("e0b43a"), "board": Color("8a5a3a"), "clock": Color("475569"),
 	"doc": Color("0e9f8e"), "lock": Color("3f3f46"), "badge": Color("1e3a8a"), "code": Color("16a34a"),
 	"star": Color("a855f7"), "bag": Color("f59e0b"), "home": Color("0ea5e9"), "dots": Color("52525b"),
-	"cloud": Color("2563a8")}
+	"cloud": Color("2563a8"), "wave": Color("c2410c")}
 
 
 ## An icon for a phone row by its English name (the label is translated).
@@ -411,6 +411,14 @@ static func draw_glyph(ci: CanvasItem, g: String, c: Vector2, s: float, col: Col
 			ci.draw_rect(Rect2(p.call(-10, -2), Vector2(21, 5) * u), col)
 			for x in [-6.0, 0.0, 6.0]:
 				ci.draw_line(p.call(x, 6), p.call(x - 2, 11), col, maxf(1.0, w * 0.7))
+		"wave":   # a breaking wave over a cracked ground line
+			var pts := PackedVector2Array()
+			for i in 13:
+				var x := -11.0 + i * 22.0 / 12.0
+				pts.append(p.call(x, -1.0 - 5.0 * sin((x + 11.0) / 22.0 * PI) + 2.0 * sin(x * 0.9)))
+			ci.draw_polyline(pts, col, w)
+			ci.draw_circle(p.call(6, -5), 2.6 * u, col)
+			ci.draw_polyline(PackedVector2Array([p.call(-11, 7), p.call(-3, 7), p.call(0, 4), p.call(2, 9), p.call(11, 7)]), col, w)
 		_:
 			var font := ThemeDB.fallback_font
 			var t := fallback.substr(0, 1).to_upper()
