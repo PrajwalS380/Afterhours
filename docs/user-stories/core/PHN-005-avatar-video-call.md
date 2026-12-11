@@ -56,3 +56,9 @@ Real video (PHN-006).
 - Screen: `AvatarCallView` — head and shoulders, warm key light, blurred night-city lights behind, your own small in the corner.
 - Telemetry: `avatar_call {seconds}` (B-51 allows it).
 - Left: the tracker plugin (Android build step, owner OK), and AC4 on a mid-range phone.
+
+## Built (2026-12-11, D-1209, L-172): head tracking on the phone
+- `AfterhoursFace` (in `tools/android/plugins/afterhours_phone/`): the front camera at its smallest size, about 8 looks a second, Android's built-in face finder; only `{found, yaw, pitch}` leaves it. Frames are dropped right after measuring; nothing is stored or sent.
+- `FaceSource.begin()` asks for the camera only when the player switches Avatar video on; while they decide it retries every 2 s for a minute; `stop()` closes the camera (Avatar video off, call over); the plugin also closes it when the app goes to the background.
+- The head follows the tracker; the mouth still follows the voice; taps still choose Smile/Laugh/Surprise. Too dark or no face → the head goes back to straight (edge case).
+- Left: full expression tracking from the camera (ML Kit can replace this class later in CI; extra shape keys are already accepted), and AC4 on a real phone. Tests: `tests/unit/test_avatar_video.gd`.

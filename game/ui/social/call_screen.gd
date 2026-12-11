@@ -237,6 +237,11 @@ func toggle_face() -> void:
 		return
 	face_mine = not face_mine
 	voice.set_face_on(face_mine)
+	if face_source:
+		if face_mine:
+			face_source.begin()       # the camera is asked for only now (D-1209)
+		else:
+			face_source.stop()
 	await _update_views()
 	_render()
 

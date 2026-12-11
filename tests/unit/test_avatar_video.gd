@@ -113,3 +113,52 @@ func test_both_must_switch_it_on() -> void:
 	await c.hang_up()
 	c.queue_free()
 	sock.queue_free()
+
+
+class FakeTracker:
+	var allowed := false
+	var starts := 0
+	var running := false
+	var face := "{\"found\": true, \"yaw\": 0.4, \"pitch\": -0.2}"
+
+	func start() -> bool:
+		starts += 1
+		running = allowed
+		return allowed
+
+	func getFace() -> String:
+		return face
+
+	func stop() -> void:
+		running = false
+
+
+## D-1209: the on-phone tracker moves the head; the voice still moves the mouth; the camera is asked for only when
+## Avatar video is switched on, retried while the player decides, and closed again when it's switched off.
+func test_head_tracker_turns_the_head_and_keeps_the_voice_mouth() -> void:
+	var t := FakeTracker.new()
+	FaceSource.plugin_override = t
+	var src := FaceSource.new()
+	add_child(src)
+	assert_eq(t.starts, 0, "no camera question just for joining a voice call")
+	src.begin()
+	assert_eq(t.starts, 1)
+	assert_false(src.tracking, "camera not allowed yet: voice face")
+	t.allowed = true
+	src._process(FaceSource.RETRY_S + 0.1)
+	assert_true(src.tracking, "the player allowed the camera: tracking starts without another tap")
+	src.set_mic(0.12)
+	var f := src.read(0.1)
+	assert_true(absf(float(f.yaw) - 0.4) < 0.001 and absf(float(f.pitch) + 0.2) < 0.001, "the head follows")
+	assert_true(float(f.talk) > 0.5, "the mouth still follows the voice")
+	t.face = "{\"found\": false, \"dark\": true}"
+	f = src.read(0.1)
+	assert_false(f.has("yaw"), "too dark or no face: the head goes back to straight")
+	assert_true(float(f.talk) > 0.5)
+	src.stop()
+	assert_false(t.running, "Avatar video off: the camera closes")
+	var before := t.starts
+	src._process(FaceSource.RETRY_S + 0.1)
+	assert_eq(t.starts, before, "no retries after stop")
+	FaceSource.plugin_override = null
+	src.queue_free()

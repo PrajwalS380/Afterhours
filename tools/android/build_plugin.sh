@@ -37,9 +37,15 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/classes" "$WORK/aar"
 # Java 11 bytecode: works with every Android Gradle Plugin version Godot 4.x templates use.
-javac -nowarn -Xlint:-options --release 11 -d "$WORK/classes" \
-  -cp "$ANDROID_JAR:$GODOT_CLASSES" $(find "$SRC/src" -name '*.java' | sort) 2>&1 | grep -v "^Picked up" || true
-test -s "$WORK/classes/com/afterhours/phone/AfterhoursPhone.class"
+if ! javac -nowarn -Xlint:-options --release 11 -d "$WORK/classes" \
+    -cp "$ANDROID_JAR:$GODOT_CLASSES" $(find "$SRC/src" -name '*.java' | sort) > "$WORK/javac.log" 2>&1; then
+  grep -v "^Picked up" "$WORK/javac.log" >&2
+  echo "The Android plugin did not compile." >&2
+  exit 1
+fi
+for c in AfterhoursPhone AfterhoursFace ReminderReceiver; do
+  test -s "$WORK/classes/com/afterhours/phone/$c.class"
+done
 (cd "$WORK/classes" && jar cf "$WORK/aar/classes.jar" .)
 cp "$SRC/AndroidManifest.xml" "$WORK/aar/AndroidManifest.xml"
 : > "$WORK/aar/R.txt"
