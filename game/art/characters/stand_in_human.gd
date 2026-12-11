@@ -91,13 +91,11 @@ func _ready() -> void:
 	var gun := gun_color
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
 	var w: float = {"slim": 0.88, "regular": 1.0, "broad": 1.14}.get(build, 1.0)   # body width (AVA-006 visuals)
-	var wide := Vector3(w, 1.0, w)
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
+	# The body, arms, legs, hands and shoes are one shaped skin (BodyLoft, SYS-W15 v1); only the head, hair, the
+	# strap, masks, headwear and the gun are still simple shapes.
 	var parts := [
-		["torso", _capsule(0.17, 0.62), Vector3(0, 0.3, 0), jacket, Vector3(1.0, 1.0, 0.62) * wide, 0],
-		["hips", _capsule(0.16, 0.34), Vector3.ZERO, trousers, Vector3(1.05, 1.0, 0.7) * wide, 0],
-		["torso", _box(Vector3(0.05, 0.42, 0.02)), Vector3(0.07, 0.36, -0.105 * w), Color.WHITE, Vector3.ONE, 1],
-		["neck", _capsule(0.05, 0.14), Vector3(0, 0.04, 0), skin, Vector3.ONE, 0],
+		["torso", _box(Vector3(0.028, 0.4, 0.012)), Vector3(0.075, 0.36, -0.123 * w), Color.WHITE, Vector3.ONE, 1],   # bag strap
 		["head", _sphere(0.105), Vector3(0, 0.1, -0.005), skin, Vector3(0.88, 1.08, 1.0), 0],
 		["gun", _box(Vector3(0.06, 0.11, 0.72)), Vector3(0, 0, -0.28), gun, Vector3.ONE, 0],
 		["gun", _box(Vector3(0.05, 0.16, 0.06)), Vector3(0, -0.11, -0.12), gun, Vector3.ONE, 0],
@@ -105,13 +103,7 @@ func _ready() -> void:
 	_add_hair(parts)
 	_add_mask(parts)
 	_add_headwear(parts)
-	for s in ["l", "r"]:
-		parts.append(["shoulder_" + s, _capsule(0.055, 0.32), Vector3(0, -0.15, 0), jacket, wide, 0])
-		parts.append(["elbow_" + s, _capsule(0.045, 0.28), Vector3(0, -0.13, 0), jacket, wide, 0])
-		parts.append(["elbow_" + s, _sphere(0.045), Vector3(0, -0.29, 0), skin, Vector3(0.8, 1.1, 0.6), 0])
-		parts.append(["hip_" + s, _capsule(0.075, 0.46), Vector3(0, -0.21, 0), trousers, wide, 0])
-		parts.append(["knee_" + s, _capsule(0.06, 0.44), Vector3(0, -0.2, 0), trousers, wide, 0])
-		parts.append(["knee_" + s, _box(Vector3(0.1, 0.08, 0.26)), Vector3(0, -0.43, -0.04), shoe, Vector3.ONE, 0])
+	var colors := {"skin": skin, "top": jacket, "bottom": trousers, "shoe": shoe}
 
 	var mesh := ArrayMesh.new()
 	for surface in 2:
@@ -121,6 +113,9 @@ func _ready() -> void:
 		for part in parts:
 			if part[5] == surface:
 				_add_part(st, part, global_rest[part[0]])
+		if surface == 0:
+			for loft in BodyLoft.all(w):
+				BodyLoft.add(st, loft[0], loft[1], _bone, colors)
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
 	var body := StandardMaterial3D.new()
 	body.vertex_color_use_as_albedo = true
@@ -132,7 +127,7 @@ func _ready() -> void:
 	_accent_mat.roughness = 0.5
 	_accent_mat.emission_enabled = true
 	_accent_mat.emission = accent
-	_accent_mat.emission_energy_multiplier = 0.6
+	_accent_mat.emission_energy_multiplier = 0.35
 	mesh.surface_set_material(1, _accent_mat)
 	_mesh = MeshInstance3D.new()
 	_mesh.mesh = mesh

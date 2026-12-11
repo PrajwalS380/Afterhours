@@ -62,7 +62,7 @@ marked **(cost)** below.
 
 | Story | Gap | Plan |
 |---|---|---|
-| AVA-004, AVA-005, AVA-007, AVA-011 | Realistic people (SYS-W15) | One shared body, skin shader with detail toggle per tier, 10+ hair-card styles, modular clothes on the shared skeleton, kept inside the people draw-call budget per tier. |
+| AVA-004, AVA-005, AVA-007, AVA-011 | Realistic people (SYS-W15) | One shared body (**built, D-1191**: a shaped skin in code), skin shader with detail toggle per tier, 10+ hair-card styles, modular clothes on the shared skeleton, kept inside the people draw-call budget per tier. |
 | AVA-012 AC4 | Faces at full strength | Screenshot review of all expressions at High; tune until they read at phone size. |
 | LC-002 | The rest of the Harbour (SYS-W4) | Art passes sector by sector after the Docks: Old Port, Fish Market, Container Yard, Cliffs. |
 | PHN-001 AC3 | Realistic phone look | **Built.** D-1139 handset frame; the wallpaper is now a night skyline with lit windows and lens bokeh, the glass has a glare, a top sheen and darker edges, and the battery icon is drawn properly. Left: the owner's look on a phone. |

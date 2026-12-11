@@ -1,0 +1,88 @@
+extends Node
+## Full-body hero renders of six people (SYS-W15 AC1 and test plan): standing, walking, crouched, armed, sitting
+## and waving, in warm key light and cool fill, from the front and from a three-quarter view.
+##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --resolution 1280x720 \
+##     res://tests/tools/people_render.tscn -- --out /tmp/people [--tier low]
+
+const Cmdline := preload("res://game/core/cmdline.gd")
+
+
+func _ready() -> void:
+	var args := Cmdline.current()
+	var out := str(args.get("out", "user://people"))
+	DirAccess.make_dir_recursive_absolute(out)
+	Settings.set_value("graphics", "quality_tier", str(args.get("tier", "medium")))
+	Graphics.refresh()
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.05, 0.05, 0.07)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.3, 0.33, 0.4)
+	env.environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+	add_child(env)
+	var key := DirectionalLight3D.new()
+	key.light_color = Color(1.0, 0.82, 0.65)
+	key.light_energy = 1.5
+	key.shadow_enabled = true
+	key.rotation_degrees = Vector3(-30, -35, 0)
+	add_child(key)
+	var rim := DirectionalLight3D.new()
+	rim.light_color = Color(0.5, 0.65, 1.0)
+	rim.light_energy = 0.35
+	rim.rotation_degrees = Vector3(-15, 150, 0)
+	add_child(rim)
+	var floor_mesh := PlaneMesh.new()
+	floor_mesh.size = Vector2(20, 20)
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.08, 0.08, 0.09)
+	fm.roughness = 0.6
+	var fl := MeshInstance3D.new()
+	fl.mesh = floor_mesh
+	fl.material_override = fm
+	add_child(fl)
+	# [skin, hair, style, facial, jacket, trousers, build, what they do]
+	var people := [
+		["a8785a", "16110e", "short", "stubble", "1d2230", "23252b", "regular", "stand"],
+		["6b4630", "0d0a08", "curly", "none", "5a2a22", "2c3340", "slim", "walk"],
+		["c99a78", "3a2a1e", "long", "none", "d8d2c4", "1e1f24", "slim", "wave"],
+		["8a5a40", "120d0a", "buzz", "beard", "2f3a2a", "3a3226", "broad", "armed"],
+		["b07f60", "2a1d14", "bun", "none", "3a2440", "202028", "regular", "crouch"],
+		["5e3d2a", "0a0806", "short", "moustache", "7a6a50", "2a2a2e", "regular", "laugh"],
+	]
+	for i in people.size():
+		var p: Array = people[i]
+		var h := StandInHuman.new()
+		h.skin = Color(p[0])
+		h.hair = Color(p[1])
+		h.hair_style = p[2]
+		h.facial_hair = p[3]
+		h.jacket = Color(p[4])
+		h.trousers = Color(p[5])
+		h.build = p[6]
+		add_child(h)
+		h.position = Vector3((i - 2.5) * 0.85, 0, 0)
+		h.rotation.y = PI   # face the camera (people face −Z)
+		match p[7]:
+			"walk":
+				h.walking = true
+			"wave", "laugh":
+				h.play_emote(p[7])
+			"armed":
+				h.armed = true
+			"crouch":
+				h.pose = StandInHuman.Pose.CROUCH
+	var cam := Camera3D.new()
+	cam.fov = 40.0
+	add_child(cam)
+	cam.current = true
+	var shots := {"front": [Vector3(0, 1.05, 6.4), Vector3(-4, 0, 0)], "three_quarter": [Vector3(3.6, 1.4, 4.4), Vector3(-9, 38, 0)],
+		"close": [Vector3(-1.3, 1.35, 2.2), Vector3(-6, 0, 0)]}
+	for name in shots:
+		cam.position = shots[name][0]
+		cam.rotation_degrees = shots[name][1]
+		for f in 30:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out.path_join(name + ".png"))
+		print("saved ", out.path_join(name + ".png"))
+	get_tree().quit()

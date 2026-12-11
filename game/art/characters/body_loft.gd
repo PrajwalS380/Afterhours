@@ -1,0 +1,185 @@
+class_name BodyLoft
+extends RefCounted
+## The shaped body for StandInHuman (SYS-W15 v1, D-1191): one continuous skin of lofted rings instead of capsules
+## stuck together. Each ring is an ellipse with real body measurements (thigh, knee, calf bulge, ankle, waist,
+## chest, deltoid, forearm, wrist), and rings near a joint are weighted to both bones, so knees and elbows bend
+## smoothly with no gaps. Clothes are the same rings in the clothes' colour, with a hem or cuff step where they end
+## (the jacket over the trousers, the sleeve at the wrist, the trousers at the shoe). Hands and shoes are shaped
+## too. Rest pose: feet at the origin, facing −Z, arms down. All in code; no files, no extra draw calls (the rings
+## go into the body surface the old parts used).
+
+const SIDES := 14                ## points around each ring
+
+## A ring: [centre at rest, half-width (X), half-depth (Z), colour key, {bone: weight}].
+## Colour keys: "skin", "top" (jacket), "bottom" (trousers), "shoe".
+
+
+static func torso(w: float) -> Array:
+	# Bottom of the hips up to the shoulders, then the neck. Depth is front-to-back.
+	return [
+		[Vector3(0, 0.80, 0.004), 0.060 * w, 0.050 * w, "bottom", {"hips": 1.0}],     # the crotch, tucked between the thighs
+		[Vector3(0, 0.84, 0.0), 0.120 * w, 0.090 * w, "bottom", {"hips": 1.0}],
+		[Vector3(0, 0.90, 0.0), 0.160 * w, 0.110 * w, "bottom", {"hips": 1.0}],
+		[Vector3(0, 0.97, 0.0), 0.162 * w, 0.108 * w, "bottom", {"hips": 1.0}],
+		[Vector3(0, 1.02, 0.0), 0.150 * w, 0.100 * w, "bottom", {"hips": 0.6, "torso": 0.4}],
+		# the jacket's hem: a step out over the trousers
+		[Vector3(0, 1.00, 0.0), 0.158 * w, 0.108 * w, "top", {"hips": 0.6, "torso": 0.4}],
+		[Vector3(0, 1.08, 0.0), 0.150 * w, 0.104 * w, "top", {"hips": 0.3, "torso": 0.7}],
+		[Vector3(0, 1.17, -0.004), 0.152 * w, 0.106 * w, "top", {"torso": 1.0}],
+		[Vector3(0, 1.28, -0.010), 0.166 * w, 0.116 * w, "top", {"torso": 1.0}],
+		[Vector3(0, 1.38, -0.008), 0.178 * w, 0.118 * w, "top", {"torso": 1.0}],
+		[Vector3(0, 1.45, 0.000), 0.182 * w, 0.104 * w, "top", {"torso": 1.0}],
+		[Vector3(0, 1.50, 0.005), 0.130 * w, 0.085 * w, "top", {"torso": 1.0}],
+		# the collar, then the neck
+		[Vector3(0, 1.53, 0.008), 0.068, 0.066, "top", {"torso": 0.7, "neck": 0.3}],
+		[Vector3(0, 1.53, 0.008), 0.052, 0.054, "skin", {"torso": 0.6, "neck": 0.4}],
+		[Vector3(0, 1.60, 0.004), 0.047, 0.050, "skin", {"neck": 1.0}],
+		[Vector3(0, 1.66, -0.002), 0.050, 0.052, "skin", {"neck": 0.4, "head": 0.6}],
+	]
+
+
+## One leg, `s` = −1 left, +1 right. Top joins inside the hips; ends at the ankle, into the shoe.
+static func leg(s: float, w: float) -> Array:
+	var x := 0.095 * s
+	var hip := "hip_" + ("l" if s < 0 else "r")
+	var knee := "knee_" + ("l" if s < 0 else "r")
+	return [
+		[Vector3(x * 0.9, 0.94, 0.0), 0.088 * w, 0.094 * w, "bottom", {"hips": 0.5, hip: 0.5}],
+		[Vector3(x, 0.84, 0.0), 0.084 * w, 0.090 * w, "bottom", {hip: 1.0}],
+		[Vector3(x, 0.72, -0.004), 0.072 * w, 0.078 * w, "bottom", {hip: 1.0}],
+		[Vector3(x, 0.58, -0.004), 0.060 * w, 0.064 * w, "bottom", {hip: 0.85, knee: 0.15}],
+		[Vector3(x, 0.48, -0.006), 0.054 * w, 0.058 * w, "bottom", {hip: 0.5, knee: 0.5}],
+		[Vector3(x, 0.40, 0.004), 0.054 * w, 0.060 * w, "bottom", {hip: 0.15, knee: 0.85}],
+		[Vector3(x, 0.31, 0.012), 0.056 * w, 0.064 * w, "bottom", {knee: 1.0}],   # calf, fuller at the back
+		[Vector3(x, 0.19, 0.006), 0.045 * w, 0.048 * w, "bottom", {knee: 1.0}],
+		[Vector3(x, 0.10, 0.004), 0.044 * w, 0.046 * w, "bottom", {knee: 1.0}],    # trouser hem, over the shoe
+		[Vector3(x, 0.10, 0.004), 0.034, 0.036, "shoe", {knee: 1.0}],
+		[Vector3(x, 0.07, 0.004), 0.036, 0.040, "shoe", {knee: 1.0}],
+	]
+
+
+## One shoe, lofted heel to toe (rings face along −Z). Weighted to the shin, like the old shoe.
+static func shoe(s: float) -> Array:
+	var x := 0.095 * s
+	var knee := "knee_" + ("l" if s < 0 else "r")
+	return [
+		[Vector3(x, 0.050, 0.055), 0.030, 0.035, "shoe", {knee: 1.0}],
+		[Vector3(x, 0.050, 0.040), 0.040, 0.050, "shoe", {knee: 1.0}],
+		[Vector3(x, 0.045, -0.020), 0.045, 0.045, "shoe", {knee: 1.0}],
+		[Vector3(x, 0.040, -0.100), 0.048, 0.040, "shoe", {knee: 1.0}],
+		[Vector3(x, 0.035, -0.160), 0.044, 0.032, "shoe", {knee: 1.0}],
+		[Vector3(x, 0.030, -0.195), 0.030, 0.024, "shoe", {knee: 1.0}],
+	]
+
+
+## One arm from the shoulder to the fingertips; the sleeve ends in a cuff at the wrist.
+static func arm(s: float, w: float) -> Array:
+	var x := 0.2 * s
+	var sh := "shoulder_" + ("l" if s < 0 else "r")
+	var el := "elbow_" + ("l" if s < 0 else "r")
+	return [
+		[Vector3(x * 0.88, 1.49, 0.0), 0.060 * w, 0.064 * w, "top", {"torso": 0.5, sh: 0.5}],
+		[Vector3(x, 1.44, 0.0), 0.058 * w, 0.062 * w, "top", {"torso": 0.15, sh: 0.85}],    # deltoid
+		[Vector3(x, 1.34, 0.0), 0.050 * w, 0.054 * w, "top", {sh: 1.0}],
+		[Vector3(x, 1.25, 0.0), 0.045 * w, 0.048 * w, "top", {sh: 0.8, el: 0.2}],
+		[Vector3(x, 1.18, 0.0), 0.042 * w, 0.044 * w, "top", {sh: 0.5, el: 0.5}],          # elbow
+		[Vector3(x, 1.11, -0.004), 0.044 * w, 0.044 * w, "top", {sh: 0.15, el: 0.85}],     # forearm
+		[Vector3(x, 1.01, -0.004), 0.038 * w, 0.036 * w, "top", {el: 1.0}],
+		[Vector3(x, 0.94, -0.004), 0.036 * w, 0.034 * w, "top", {el: 1.0}],                # cuff
+		[Vector3(x, 0.94, -0.004), 0.025, 0.021, "skin", {el: 1.0}],                       # wrist
+		[Vector3(x, 0.91, -0.006), 0.026, 0.018, "skin", {el: 1.0}],
+		[Vector3(x, 0.86, -0.008), 0.040, 0.017, "skin", {el: 1.0}],                       # palm, flat
+		[Vector3(x, 0.81, -0.010), 0.038, 0.015, "skin", {el: 1.0}],                       # knuckles
+		[Vector3(x, 0.77, -0.008), 0.032, 0.012, "skin", {el: 1.0}],                       # fingers, curled a little
+		[Vector3(x, 0.745, -0.002), 0.022, 0.009, "skin", {el: 1.0}],
+	]
+
+
+## A thumb: a short loft from the palm, angled forward and in.
+static func thumb(s: float) -> Array:
+	var x := 0.2 * s
+	var el := "elbow_" + ("l" if s < 0 else "r")
+	return [
+		[Vector3(x - 0.018 * s, 0.885, -0.018), 0.012, 0.012, "skin", {el: 1.0}],
+		[Vector3(x - 0.026 * s, 0.85, -0.030), 0.010, 0.010, "skin", {el: 1.0}],
+		[Vector3(x - 0.028 * s, 0.82, -0.034), 0.007, 0.007, "skin", {el: 1.0}],
+	]
+
+
+## All the body's lofts: [rings, axis]. The axis is the direction the rings run along (it fixes their plane).
+static func all(w: float) -> Array:
+	var out := [[torso(w), Vector3.UP]]
+	for s in [-1.0, 1.0]:
+		out.append([leg(s, w), Vector3.DOWN])
+		out.append([shoe(s), Vector3.FORWARD])
+		out.append([arm(s, w), Vector3.DOWN])
+		out.append([thumb(s), Vector3.DOWN])
+	return out
+
+
+## Adds one loft's triangles (with end caps) to `st`. `bones` maps bone name → index, `colors` colour key → Color.
+static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary, colors: Dictionary) -> void:
+	var side := Vector3.RIGHT
+	var front := axis.cross(side).normalized()
+	if front.length() < 0.5:
+		side = Vector3.UP
+		front = axis.cross(side).normalized()
+	var pts: Array = []      # per ring: [positions, normals]
+	for r in rings:
+		var p: Array[Vector3] = []
+		var n: Array[Vector3] = []
+		for k in SIDES:
+			var a := TAU * k / SIDES
+			var c := cos(a)
+			var sn := sin(a)
+			p.append((r[0] as Vector3) + side * c * float(r[1]) + front * sn * float(r[2]))
+			n.append((side * c / float(r[1]) + front * sn / float(r[2])).normalized())
+		pts.append([p, n])
+	for i in rings.size() - 1:
+		var ra: Array = rings[i]
+		var rb: Array = rings[i + 1]
+		for k in SIDES:
+			var k2 := (k + 1) % SIDES
+			_vert(st, pts[i][0][k], pts[i][1][k], ra, bones, colors)
+			_vert(st, pts[i][0][k2], pts[i][1][k2], ra, bones, colors)
+			_vert(st, pts[i + 1][0][k], pts[i + 1][1][k], rb, bones, colors)
+			_vert(st, pts[i][0][k2], pts[i][1][k2], ra, bones, colors)
+			_vert(st, pts[i + 1][0][k2], pts[i + 1][1][k2], rb, bones, colors)
+			_vert(st, pts[i + 1][0][k], pts[i + 1][1][k], rb, bones, colors)
+	# Caps: a fan at each end, facing out along the axis.
+	for end in [0, rings.size() - 1]:
+		var r: Array = rings[end]
+		var out_n := -axis if end == 0 else axis
+		var centre: Vector3 = r[0]
+		for k in SIDES:
+			var k2 := (k + 1) % SIDES
+			var a: Vector3 = pts[end][0][k]
+			var b: Vector3 = pts[end][0][k2]
+			if end == 0:
+				_vert(st, centre, out_n, r, bones, colors)
+				_vert(st, b, out_n, r, bones, colors)
+				_vert(st, a, out_n, r, bones, colors)
+			else:
+				_vert(st, centre, out_n, r, bones, colors)
+				_vert(st, a, out_n, r, bones, colors)
+				_vert(st, b, out_n, r, bones, colors)
+
+
+static func _vert(st: SurfaceTool, p: Vector3, n: Vector3, ring: Array, bones: Dictionary, colors: Dictionary) -> void:
+	var ids := PackedInt32Array([0, 0, 0, 0])
+	var ws := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+	var i := 0
+	var total := 0.0
+	for b in (ring[4] as Dictionary):
+		if i < 4:
+			ids[i] = int(bones[b])
+			ws[i] = float(ring[4][b])
+			total += ws[i]
+			i += 1
+	for j in 4:
+		ws[j] /= maxf(total, 0.0001)
+	st.set_color(colors[ring[3]])
+	st.set_normal(n)
+	st.set_bones(ids)
+	st.set_weights(ws)
+	st.add_vertex(p)

@@ -53,3 +53,5 @@ Hero renders in CI (artifacts), perf capture with 12 avatars, recipe migration t
 
 ## Gap plan (2026-12-11, D-1173)
 **Realism, after the Build list.** One shared body; skin shader with per-tier detail; 10+ hair-card styles; modular clothes; inside the people draw-call budget per tier (covers AVA-004/005/007/011). Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built, part 1 (2026-12-11, D-1191):** one shaped body skin (`BodyLoft`) replaces the capsules: real measurements, joints weighted to two bones, hands with a thumb, shaped shoes, hems and cuffs; same skeleton, animation and 2 draw calls. Hero renders: `tests/tools/people_render.tscn` (six people: standing, walking, waving, armed, crouched, laughing). Next: skin material per tier, hair cards, fabric detail; a downloaded CC0 body stays possible later behind the same skeleton (needs a desktop once).
