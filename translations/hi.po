@@ -650,6 +650,9 @@ msgstr "सभी चैलेंज"
 msgid "All collected. Back to work."
 msgstr ""
 
+msgid "Allow notifications for AFTERHOURS in your phone's settings, then try again."
+msgstr ""
+
 msgid "Also block them"
 msgstr "उन्हें ब्लॉक भी करें"
 
@@ -1299,6 +1302,9 @@ msgid "Copy results"
 msgstr ""
 
 msgid "Cost: %d of %d"
+msgstr ""
+
+msgid "Couldn't set up notifications. Try again."
 msgstr ""
 
 msgid "Counter-intel"
@@ -2759,6 +2765,9 @@ msgstr "अपनी क्रू को मैसेज करें"
 msgid "Message your partner"
 msgstr ""
 
+msgid "Messages show only who wrote, never what they wrote. Quiet hours apply."
+msgstr ""
+
 msgid "Messages with your connections"
 msgstr ""
 
@@ -3147,6 +3156,12 @@ msgid "Nothing yet."
 msgstr ""
 
 msgid "Nothing yet. Nights you live through end up here."
+msgstr ""
+
+msgid "Notifications aren't available in this version of the app."
+msgstr ""
+
+msgid "Notifications on this phone"
 msgstr ""
 
 msgid "Now tap the second card."

@@ -219,10 +219,42 @@ func _build_dnd() -> void:
 	sw.add_theme_font_size_override("font_size", 19)
 	sw.toggled.connect(func(on: bool) -> void: await set_dnd({"dnd": on, "until": 0}))
 	_body.add_child(sw)
+	await _build_push()
 	_body.add_child(UiKit.label("Quiet hours every day", 20))
 	var current := quiet_value(dnd.get("quiet"))
 	_body.add_child(UiKit.choice(QUIET_PRESETS, QUIET_LABELS, current if QUIET_PRESETS.has(current) else "off",
 		func(value: String) -> void: await set_quiet(value)))
+
+
+## HUB-005 / PHN-009 (D-1180): "Notifications on this phone", only when the app and the server both support it.
+func _build_push() -> void:
+	if not PushClient.has_plugin() or not api.has_method("push_get"):
+		return
+	var r: Dictionary = await api.push_get()
+	if not r.ok or not bool(r.data.get("available", false)):
+		return
+	var sw := CheckButton.new()
+	sw.name = "PushSwitch"
+	sw.text = UiKit.t("Notifications on this phone")
+	sw.button_pressed = bool(r.data.get("enabled", false)) and str(Settings.get_value("notifications", "push_token")) not in ["", "<null>"]
+	sw.custom_minimum_size = Vector2(0, 56)
+	sw.add_theme_font_size_override("font_size", 19)
+	sw.toggled.connect(func(on: bool) -> void: await set_push(on, sw))
+	_body.add_child(sw)
+	_body.add_child(UiKit.label("Messages show only who wrote, never what they wrote. Quiet hours apply.", 17, UiKit.MUTED))
+
+
+func set_push(on: bool, sw: CheckButton = null) -> void:
+	var r: Dictionary
+	if on:
+		r = await PushClient.enable(api)
+	else:
+		r = await PushClient.disable(api)
+	if not is_inside_tree():
+		return
+	if not r.ok and sw:
+		sw.set_pressed_no_signal(not on)
+	UiKit.set_message(_message, "" if r.ok else str(r.error), UiKit.BAD)
 
 
 func set_quiet(value: String) -> void:

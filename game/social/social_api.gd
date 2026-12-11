@@ -422,6 +422,23 @@ func weather_now(world_id: String, region: String) -> Dictionary:
 	return await _rpc("weather_now", {"world_id": world_id, "region": region})
 
 
+## HUB-005 / PHN-009 (B-37): push notifications. push_get → {enabled, phones, available}.
+func push_get() -> Dictionary:
+	return await _rpc("push_get", {})
+
+
+func push_settings(enabled: bool) -> Dictionary:
+	return await _rpc("push_settings", {"enabled": enabled})
+
+
+func push_register(token: String) -> Dictionary:
+	return await _rpc("push_register", {"token": token, "platform": "android"})
+
+
+func push_unregister(token: String) -> Dictionary:
+	return await _rpc("push_unregister", {"token": token})
+
+
 ## SYS-C1: the Drift's current step (one read is enough to jump to it after a reconnect): {status, step, step_id,
 ## kind, started_at, step_at, next_at, collapsed, phase, server_time}.
 func drift_state(world_id: String) -> Dictionary:

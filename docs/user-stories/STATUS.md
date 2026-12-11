@@ -104,7 +104,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | HUB-002 | Mode select | P0 | 2 | ✅ | All modes, counts and typical waits (mm_stats), last choice remembered, modes shown/hidden/ordered by remote config (`mode_<id>` flags, `mode_order` value; LAST CALL vs bots always stays). |
 | HUB-003 | Social hub district | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | HUB-004 | Personal space | P0 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
-| HUB-005 | Notifications center | P1 | 2 | 🟡 | Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Missing: push notifications (needs B-37). |
+| HUB-005 | Notifications center | P1 | 2 | 🟡 | Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Push: server sender built (B-37) and app opt-in switch built, hidden until switched on (D-1180). Missing: the Android push plugin and the owner's Firebase project. |
 | HUB-006 | News & events board | P2 | 4 | ✅ | News posts, events and season from remote config (no app update), lobby banner, translated (app words + owner-written versions per language, D-1130), Hide on each card (kept on the phone); tested (`test_news_board.gd`, `social_events.test.js`). |
 | HUB-007 | Settings | P0 | 1 | ✅ | settings panel, #27 |
 
@@ -215,7 +215,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | PHN-006 | Real video call | P1 | 6 | ⬜ | Stage 6 |
 | PHN-007 | Share numbers | P0 | 3 | ✅ | #65, #79 |
 | PHN-008 | Call controls & DND | P0 | 3 | ✅ | Calls off for everyone (do-not-disturb), per contact ("Calls off" on each connection) and quiet hours on the phone's own clock, crossing midnight; saved on the server; `socCallAllowed` checked before every call invite (`test_dnd.gd`, `test_people_screens.gd`). |
-| PHN-009 | Push notifications for messages | P1 | 3 | ⬜ | The push sender (B-37) is not built yet; it needs Firebase setup by the owner once built. |
+| PHN-009 | Push notifications for messages | P1 | 3 | 🟡 | Built: server sender (B-37, no message text) and the app's opt-in switch (D-1180). Missing: the Android push plugin and the owner's Firebase project. |
 | PHN-010 | Phone app name | P2 | 3 | ⬜ | Stage 3 |
 
 ## DATE

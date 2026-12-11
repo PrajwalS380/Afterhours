@@ -44,3 +44,16 @@ To switch pushes off at once for everyone, set `kill: true` on that flag. Nothin
 ## Questions for the owner
 - Which kinds should push? My default: messages, connection requests and accepts, date invites and accepts, party and
   crew invites, incoming calls, and an anonymous vouch. Never report outcomes or moderation.
+
+## The app side (D-1180)
+- Profile → Do not disturb shows **"Notifications on this phone"** only when the app has the push plugin **and** the
+  server says pushes are available (Firebase key set, flag `push` on). Opt-in: off until the player turns it on.
+- Turning it on asks Android for permission (Android 13+), gets the phone's push token, registers it
+  (`push_register`) and opts in (`push_settings`). Turning it off removes the token from the server.
+
+## Android plugin (Lead, still to build)
+A Godot Android plugin (v2, AAR) named **`AfterhoursPush`**, using Firebase Cloud Messaging:
+- `requestPermission()` → signal `permission_result(granted: bool)` (POST_NOTIFICATIONS on Android 13+).
+- `getToken()` → signal `token_ready(token: String, error: String)`.
+It needs `google-services.json` from the owner's free Firebase project (as a CI secret, never in git) and the gradle
+(release) build (D-1178). The same plugin can later show the date check-in reminder while the app is closed (D-1175).

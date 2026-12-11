@@ -863,6 +863,10 @@ msgstr ""
 msgid "All collected. Back to work."
 msgstr ""
 
+#: game/net/push_client.gd
+msgid "Allow notifications for AFTERHOURS in your phone's settings, then try again."
+msgstr ""
+
 #: game/ui/social/report_dialog.gd
 msgid "Also block them"
 msgstr ""
@@ -1729,6 +1733,10 @@ msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "Cost: %d of %d"
+msgstr ""
+
+#: game/net/push_client.gd
+msgid "Couldn't set up notifications. Try again."
 msgstr ""
 
 #: game/crew/counter_intel.gd game/crew/planning_table.gd
@@ -3675,6 +3683,10 @@ msgstr ""
 msgid "Message your partner"
 msgstr ""
 
+#: game/ui/social/profile_screen.gd
+msgid "Messages show only who wrote, never what they wrote. Quiet hours apply."
+msgstr ""
+
 #: game/ui/social/phone_shell.gd
 msgid "Messages with your connections"
 msgstr ""
@@ -4193,6 +4205,14 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Nothing yet. Nights you live through end up here."
+msgstr ""
+
+#: game/net/push_client.gd
+msgid "Notifications aren't available in this version of the app."
+msgstr ""
+
+#: game/ui/social/profile_screen.gd
+msgid "Notifications on this phone"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
