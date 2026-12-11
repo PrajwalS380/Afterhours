@@ -188,7 +188,25 @@ msgstr ""
 msgid "%s attack you"
 msgstr ""
 
+msgid "%s called %s back. Get on before the doors close!"
+msgstr ""
+
+msgid "%s fell from the train."
+msgstr ""
+
 msgid "%s goes down. The yard saw that."
+msgstr ""
+
+msgid "%s got off at %s with the strongbox!"
+msgstr ""
+
+msgid "%s got off at %s."
+msgstr ""
+
+msgid "%s got off with the strongbox."
+msgstr ""
+
+msgid "%s has the strongbox!"
 msgstr ""
 
 msgid "%s has work for you."
@@ -243,6 +261,12 @@ msgid "%s wants to buy %s"
 msgstr ""
 
 msgid "%s wants to take %d%s"
+msgstr ""
+
+msgid "%s was knocked off the roof by a bridge."
+msgstr ""
+
+msgid "%s was knocked off the roof in the tunnel."
 msgstr ""
 
 msgid "%s waved at you"
@@ -348,6 +372,12 @@ msgid "%s's photo"
 msgstr ""
 
 msgid "%s, %s, will talk to you now. There's work for you outside."
+msgstr ""
+
+msgid "%s. Doors open on the platform side."
+msgstr ""
+
+msgid "%s. Get on the train before the doors close!"
 msgstr ""
 
 msgid "%s. Stay out of sight."
@@ -749,6 +779,9 @@ msgstr ""
 msgid "Ask to swap numbers"
 msgstr "नंबर बदलने के लिए पूछें"
 
+msgid "At %s · doors close in %d s"
+msgstr ""
+
 msgid "At least 3 characters."
 msgstr "कम से कम 3 अक्षर।"
 
@@ -959,6 +992,15 @@ msgstr ""
 msgid "Bribe a worker (%d money): a staff uniform is left for your crew"
 msgstr ""
 
+msgid "Bridge ahead. Get down on the roof!"
+msgstr ""
+
+msgid "Bridge in %d s: crouch!"
+msgstr ""
+
+msgid "Bridge! Duck on the roof."
+msgstr ""
+
 msgid "Bring cuffed suspects to the van to book them."
 msgstr ""
 
@@ -1053,6 +1095,9 @@ msgid "Call %s · %s"
 msgstr ""
 
 msgid "Call it off"
+msgstr ""
+
+msgid "Call your partner back: hold use at the payphone on the platform."
 msgstr ""
 
 msgid "Calling %s back… %.1f s"
@@ -1382,6 +1427,9 @@ msgstr ""
 msgid "Courtyard taken: %d/%d s"
 msgstr ""
 
+msgid "Cover your partner to the next station."
+msgstr ""
+
 msgid "Crack the vault door (loud)"
 msgstr ""
 
@@ -1634,6 +1682,9 @@ msgstr ""
 msgid "Doors closing. Please stand clear."
 msgstr ""
 
+msgid "Doors closing. The train is moving."
+msgstr ""
+
 msgid "Down"
 msgstr ""
 
@@ -1730,6 +1781,9 @@ msgstr "डेट खत्म करें"
 msgid "End of round %d"
 msgstr ""
 
+msgid "End of the line. Nobody got the strongbox off the train."
+msgstr ""
+
 msgid "End the trial"
 msgstr ""
 
@@ -1797,6 +1851,9 @@ msgid "FREE"
 msgstr ""
 
 msgid "Fake staff"
+msgstr ""
+
+msgid "Falls from the train: %d"
 msgstr ""
 
 msgid "False flag (no action)"
@@ -1974,6 +2031,9 @@ msgid "Get help"
 msgstr ""
 
 msgid "Get off at Sodium Bay"
+msgstr ""
+
+msgid "Get on the train before the doors close!"
 msgstr ""
 
 msgid "Get the bag to the getaway car"
@@ -2303,6 +2363,9 @@ msgstr ""
 msgid "In a real sentence this moves you to the protected wing and a moderator reads it."
 msgstr ""
 
+msgid "In a tunnel"
+msgstr ""
+
 msgid "In your selfie:"
 msgstr ""
 
@@ -2526,6 +2589,12 @@ msgid "Knockouts, never injuries: nobody dies in a fight club."
 msgstr ""
 
 msgid "LAST CALL. The siren is going."
+msgstr ""
+
+msgid "LAST TRAIN"
+msgstr ""
+
+msgid "LAST TRAIN. The strongbox rides in the front coach."
 msgstr ""
 
 msgid "LINE 1 · %s"
@@ -3050,6 +3119,12 @@ msgstr ""
 msgid "Next station: %s"
 msgstr ""
 
+msgid "Next stop %s in %d:%02d"
+msgstr ""
+
+msgid "Next stop: %s."
+msgstr ""
+
 msgid "Next: %s"
 msgstr ""
 
@@ -3204,6 +3279,9 @@ msgid "Nobody holds the Fort yet: the defenders are bots."
 msgstr ""
 
 msgid "Nobody home. You tossed the place; they'll have to move."
+msgstr ""
+
+msgid "Nobody is left on the train."
 msgstr ""
 
 msgid "Nobody new to show right now. Check back later."
@@ -3408,6 +3486,9 @@ msgid "Opening Google Play…"
 msgstr ""
 
 msgid "Opening the cache… %d%%"
+msgstr ""
+
+msgid "Opening the cage… %d%%"
 msgstr ""
 
 msgid "Optional (ACC-005)"
@@ -3831,6 +3912,9 @@ msgid "Practice with bot crew mates: nothing is paid."
 msgstr ""
 
 msgid "Practice: no time added."
+msgstr ""
+
+msgid "Practice: nothing is earned offline."
 msgstr ""
 
 msgid "Practice: nothing was sent. A real breakout starts a 30-minute manhunt."
@@ -4607,7 +4691,13 @@ msgstr ""
 msgid "Step %d of %d"
 msgstr "स्टेप %d / %d"
 
+msgid "Step off onto the platform with the strongbox!"
+msgstr ""
+
 msgid "Still 3:17. Always 3:17."
+msgstr ""
+
+msgid "Stop %s: they have the strongbox."
 msgstr ""
 
 msgid "Stop the courier van"
@@ -4629,6 +4719,18 @@ msgid "Street race"
 msgstr ""
 
 msgid "Strong wind"
+msgstr ""
+
+msgid "Strongbox: %s"
+msgstr ""
+
+msgid "Strongbox: dropped"
+msgstr ""
+
+msgid "Strongbox: in its cage"
+msgstr ""
+
+msgid "Strongbox: off the train"
 msgstr ""
 
 msgid "Style:"
@@ -4755,6 +4857,9 @@ msgid "Take the selfie"
 msgstr ""
 
 msgid "Take the stolen goods back from the lockup"
+msgstr ""
+
+msgid "Take the strongbox: hold use at it for %d s."
 msgstr ""
 
 msgid "Take the vault card to the vault door"
@@ -5162,6 +5267,21 @@ msgstr ""
 msgid "The siren went. You made it through the Last Run."
 msgstr ""
 
+msgid "The strongbox is back in its cage."
+msgstr ""
+
+msgid "The strongbox was dropped."
+msgstr ""
+
+msgid "The strongbox went off the train. It will be back in its cage soon."
+msgstr ""
+
+msgid "The strongbox's cage is open. Front coach!"
+msgstr ""
+
+msgid "The strongbox's cage opens in %d s. Front coach."
+msgstr ""
+
 msgid "The suspect got away."
 msgstr ""
 
@@ -5463,6 +5583,18 @@ msgid "Try again"
 msgstr ""
 
 msgid "Try it"
+msgstr ""
+
+msgid "Tunnel ahead. Lie flat or get inside!"
+msgstr ""
+
+msgid "Tunnel in %d s: lie flat!"
+msgstr ""
+
+msgid "Tunnel soon"
+msgstr ""
+
+msgid "Tunnel! Lie flat on the roof."
 msgstr ""
 
 msgid "Turf moves %d · Clues %d · Heat changes %d"
@@ -5975,6 +6107,9 @@ msgstr ""
 msgid "You got out with nothing."
 msgstr ""
 
+msgid "You have the strongbox. Get off at the next station."
+msgstr ""
+
 msgid "You have tonight's key"
 msgstr ""
 
@@ -5988,6 +6123,9 @@ msgid "You held the safehouse together."
 msgstr ""
 
 msgid "You learned: %s"
+msgstr ""
+
+msgid "You left LAST TRAIN."
 msgstr ""
 
 msgid "You left the Last Run."
@@ -6093,6 +6231,9 @@ msgid "You're no longer in the room."
 msgstr ""
 
 msgid "You're not on the board yet (play a match, or check Privacy)."
+msgstr ""
+
+msgid "You're off the train. Your partner can call you back from a station payphone."
 msgstr ""
 
 msgid "You're offline. Training Range, Bot Practice and the vs-bots matches still work, but nothing offline earns XP, coins or achievements."
@@ -6211,6 +6352,12 @@ msgstr "आपका डेटा (%d KB) कॉपी हो गया — र�
 
 msgid "Your dates"
 msgstr "आपकी डेट"
+
+msgid "Your duo got off with the strongbox. You win!"
+msgstr ""
+
+msgid "Your duo: %d of 2 made it"
+msgstr ""
 
 msgid "Your first name"
 msgstr "आपका पहला नाम"

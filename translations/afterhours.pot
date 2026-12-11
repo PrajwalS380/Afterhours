@@ -247,8 +247,32 @@ msgstr ""
 msgid "%s attack you"
 msgstr ""
 
+#: game/modes/last_train/last_train_rules.gd
+msgid "%s called %s back. Get on before the doors close!"
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "%s fell from the train."
+msgstr ""
+
 #: game/modes/prison/prison_match.gd
 msgid "%s goes down. The yard saw that."
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "%s got off at %s with the strongbox!"
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "%s got off at %s."
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "%s got off with the strongbox."
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "%s has the strongbox!"
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
@@ -321,6 +345,14 @@ msgstr ""
 
 #: game/crew/crew_bank_screen.gd
 msgid "%s wants to take %d%s"
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "%s was knocked off the roof by a bridge."
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "%s was knocked off the roof in the tunnel."
 msgstr ""
 
 #: game/scenes/hub/hub.gd
@@ -461,6 +493,14 @@ msgstr ""
 
 #: game/modes/prison/prison_day.gd
 msgid "%s, %s, will talk to you now. There's work for you outside."
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "%s. Doors open on the platform side."
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "%s. Get on the train before the doors close!"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -995,6 +1035,10 @@ msgstr ""
 msgid "Ask to swap numbers"
 msgstr ""
 
+#: game/modes/last_train/last_train_scene.gd
+msgid "At %s · doors close in %d s"
+msgstr ""
+
 #: game/onboarding/enter_night.gd game/ui/social/username_picker.gd
 msgid "At least 3 characters."
 msgstr ""
@@ -1275,6 +1319,18 @@ msgstr ""
 msgid "Bribe a worker (%d money): a staff uniform is left for your crew"
 msgstr ""
 
+#: game/modes/last_train/last_train_rules.gd
+msgid "Bridge ahead. Get down on the roof!"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Bridge in %d s: crouch!"
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "Bridge! Duck on the roof."
+msgstr ""
+
 #: game/ui/social/police_screen.gd
 msgid "Bring cuffed suspects to the van to book them."
 msgstr ""
@@ -1401,6 +1457,10 @@ msgstr ""
 
 #: game/crew/planning_table.gd
 msgid "Call it off"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Call your partner back: hold use at the payphone on the platform."
 msgstr ""
 
 #: game/modes/last_call/last_call.gd
@@ -1839,6 +1899,10 @@ msgstr ""
 msgid "Courtyard taken: %d/%d s"
 msgstr ""
 
+#: game/modes/last_train/last_train_scene.gd
+msgid "Cover your partner to the next station."
+msgstr ""
+
 #: game/modes/heist/heist_rules.gd
 msgid "Crack the vault door (loud)"
 msgstr ""
@@ -2175,6 +2239,10 @@ msgstr ""
 msgid "Doors closing. Please stand clear."
 msgstr ""
 
+#: game/modes/last_train/last_train_rules.gd
+msgid "Doors closing. The train is moving."
+msgstr ""
+
 #: game/onboarding/flip_wheel.gd
 msgid "Down"
 msgstr ""
@@ -2303,6 +2371,10 @@ msgstr ""
 msgid "End of round %d"
 msgstr ""
 
+#: game/modes/last_train/last_train_scene.gd
+msgid "End of the line. Nobody got the strongbox off the train."
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "End the trial"
 msgstr ""
@@ -2393,6 +2465,10 @@ msgstr ""
 
 #: game/ui/social/safety_center.gd
 msgid "Fake staff"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Falls from the train: %d"
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -2629,6 +2705,10 @@ msgstr ""
 
 #: game/scenes/train_ride/train_ride.gd
 msgid "Get off at Sodium Bay"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Get on the train before the doors close!"
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -3067,6 +3147,10 @@ msgstr ""
 msgid "In a real sentence this moves you to the protected wing and a moderator reads it."
 msgstr ""
 
+#: game/modes/last_train/last_train_scene.gd
+msgid "In a tunnel"
+msgstr ""
+
 #: game/ui/social/verify_screen.gd
 msgid "In your selfie:"
 msgstr ""
@@ -3365,6 +3449,14 @@ msgstr ""
 
 #: game/modes/last_run/last_run_rules.gd
 msgid "LAST CALL. The siren is going."
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "LAST TRAIN"
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "LAST TRAIN. The strongbox rides in the front coach."
 msgstr ""
 
 #: game/scenes/train_ride/train_ride.gd
@@ -4063,6 +4155,14 @@ msgstr ""
 msgid "Next station: %s"
 msgstr ""
 
+#: game/modes/last_train/last_train_scene.gd
+msgid "Next stop %s in %d:%02d"
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "Next stop: %s."
+msgstr ""
+
 #: game/world/drift/drift_look.gd
 msgid "Next: %s"
 msgstr ""
@@ -4269,6 +4369,10 @@ msgstr ""
 
 #: game/ui/social/safehouse_screen.gd
 msgid "Nobody home. You tossed the place; they'll have to move."
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Nobody is left on the train."
 msgstr ""
 
 #: game/ui/social/discovery_screen.gd
@@ -4541,6 +4645,10 @@ msgstr ""
 
 #: game/modes/last_run/last_run_scene.gd
 msgid "Opening the cache… %d%%"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Opening the cage… %d%%"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -5105,6 +5213,10 @@ msgstr ""
 
 #: game/modes/prison/escape_scene.gd
 msgid "Practice: no time added."
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Practice: nothing is earned offline."
 msgstr ""
 
 #: game/modes/prison/escape_scene.gd
@@ -6139,8 +6251,16 @@ msgstr ""
 msgid "Step %d of %d"
 msgstr ""
 
+#: game/modes/last_train/last_train_scene.gd
+msgid "Step off onto the platform with the strongbox!"
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "Still 3:17. Always 3:17."
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Stop %s: they have the strongbox."
 msgstr ""
 
 #: game/modes/last_run/last_run_scene.gd
@@ -6169,6 +6289,22 @@ msgstr ""
 
 #: game/ui/night_clock_widget.gd
 msgid "Strong wind"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Strongbox: %s"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Strongbox: dropped"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Strongbox: in its cage"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Strongbox: off the train"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -6337,6 +6473,10 @@ msgstr ""
 
 #: game/modes/contracts/contract_config.gd
 msgid "Take the stolen goods back from the lockup"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Take the strongbox: hold use at it for %d s."
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd
@@ -6879,6 +7019,26 @@ msgstr ""
 msgid "The siren went. You made it through the Last Run."
 msgstr ""
 
+#: game/modes/last_train/last_train_rules.gd
+msgid "The strongbox is back in its cage."
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "The strongbox was dropped."
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd game/modes/last_train/last_train_scene.gd
+msgid "The strongbox went off the train. It will be back in its cage soon."
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "The strongbox's cage is open. Front coach!"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "The strongbox's cage opens in %d s. Front coach."
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "The suspect got away."
 msgstr ""
@@ -7281,6 +7441,22 @@ msgstr ""
 
 #: game/scenes/dates/date_challenge_panel.gd
 msgid "Try it"
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "Tunnel ahead. Lie flat or get inside!"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Tunnel in %d s: lie flat!"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Tunnel soon"
+msgstr ""
+
+#: game/modes/last_train/last_train_rules.gd
+msgid "Tunnel! Lie flat on the roof."
 msgstr ""
 
 #: game/ui/night_report_card.gd
@@ -7963,6 +8139,10 @@ msgstr ""
 msgid "You got out with nothing."
 msgstr ""
 
+#: game/modes/last_train/last_train_scene.gd
+msgid "You have the strongbox. Get off at the next station."
+msgstr ""
+
 #: game/ui/social/contracts_screen.gd
 msgid "You have tonight's key"
 msgstr ""
@@ -7981,6 +8161,10 @@ msgstr ""
 
 #: game/modes/prison/prison_day.gd
 msgid "You learned: %s"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "You left LAST TRAIN."
 msgstr ""
 
 #: game/modes/last_run/last_run_scene.gd
@@ -8121,6 +8305,10 @@ msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd
 msgid "You're not on the board yet (play a match, or check Privacy)."
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "You're off the train. Your partner can call you back from a station payphone."
 msgstr ""
 
 #: game/scenes/boot/boot.gd
@@ -8277,6 +8465,14 @@ msgstr ""
 
 #: game/ui/social/dates_screen.gd
 msgid "Your dates"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Your duo got off with the strongbox. You win!"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Your duo: %d of 2 made it"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
