@@ -61,6 +61,13 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("verify_review_list", rpcVerifyReviewList);
   initializer.registerRpc("verify_review_decide", rpcVerifyReviewDecide);
   initializer.registerRpc("verify_provider_result", rpcVerifyProviderResult);
+  // Photo reveal storage (TRU-007, D-1198): src/photos.ts. Off until AH_PHOTOS=on.
+  initializer.registerRpc("photo_status", rpcPhotoStatus);
+  initializer.registerRpc("photo_upload", rpcPhotoUpload);
+  initializer.registerRpc("photo_delete", rpcPhotoDelete);
+  initializer.registerRpc("photo_view", rpcPhotoView);
+  initializer.registerRpc("photo_review_list", rpcPhotoReviewList);
+  initializer.registerRpc("photo_review_decide", rpcPhotoReviewDecide);
   // ---- AGENT B BLOCK (begin): social RPCs and hooks (server/src/social/). Agent B owns the lines between
   // these markers. Nakama finds functions only when they are registered directly inside InitModule —
   // never from a helper function — so every registration must be written here.

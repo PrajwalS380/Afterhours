@@ -761,5 +761,10 @@ The Lead built `server/src/verify.ts` (switched off). Passing writes `social/ver
 3. A notice to the player when a moderator decides (`verify_decide` is in the audit log; a hook or a call
    from `rpcVerifyReviewDecide` — ask the Lead to add the call if you'd rather not read the audit).
 
+## B-48 · Delete reveal photos with the account (TRU-007 AC4, D-1198)
+The Lead built `server/src/photos.ts` (switched off). In `socDeleteSocialData`, also call `photosForget(nk, userId)`
+so a deleted account's photos go at once. Nothing else is needed: `photo_view` already checks your
+`socRevealLevel` on every view, so lowering the level or blocking hides the photo straight away.
+
 ---
 *More tasks will be added here by the Lead.*

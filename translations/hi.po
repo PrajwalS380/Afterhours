@@ -338,6 +338,9 @@ msgstr ""
 msgid "%s · with:"
 msgstr "%s · साथ में:"
 
+msgid "%s's photo"
+msgstr ""
+
 msgid "%s, %s, will talk to you now. There's work for you outside."
 msgstr ""
 
@@ -1175,6 +1178,9 @@ msgstr ""
 msgid "Choose a mode"
 msgstr "मोड चुनें"
 
+msgid "Choose a photo"
+msgstr ""
+
 msgid "Chosen"
 msgstr ""
 
@@ -1526,10 +1532,16 @@ msgstr "अकाउंट डिलीट करें"
 msgid "Delete my account"
 msgstr "मेरा अकाउंट डिलीट करें"
 
+msgid "Delete my photo"
+msgstr ""
+
 msgid "Delete this account"
 msgstr ""
 
 msgid "Deleted automatically in %d h"
+msgstr ""
+
+msgid "Deleted."
 msgstr ""
 
 msgid "Deletion request from the web page"
@@ -3590,6 +3602,12 @@ msgstr ""
 msgid "Photographing… %d%%"
 msgstr ""
 
+msgid "Photos"
+msgstr ""
+
+msgid "Photos open with an app update that blocks screenshots."
+msgstr ""
+
 msgid "Pick a hidden place"
 msgstr ""
 
@@ -4229,6 +4247,9 @@ msgstr ""
 msgid "Security %d of 5 · %s · %d street doors"
 msgstr ""
 
+msgid "See %s's photo"
+msgstr ""
+
 msgid "Seen"
 msgstr "देख लिया"
 
@@ -4261,6 +4282,9 @@ msgstr ""
 
 msgid "Send to the grievance officer"
 msgstr "शिकायत अधिकारी को भेजें"
+
+msgid "Sent for a check."
+msgstr ""
 
 msgid "Sent to the case file: %d items."
 msgstr ""
@@ -4300,6 +4324,9 @@ msgstr ""
 
 msgid "Share my number"
 msgstr "मेरा नंबर शेयर करें"
+
+msgid "Shared only with you, because you both chose Level 3. Either of you can step back any time."
+msgstr ""
 
 msgid "Sharpshooter"
 msgstr ""
@@ -4790,6 +4817,9 @@ msgstr ""
 msgid "That photo didn't work. Take it again."
 msgstr ""
 
+msgid "That photo didn't work. Try another."
+msgstr ""
+
 msgid "That version of the plan was shown only to %s."
 msgstr ""
 
@@ -5205,6 +5235,9 @@ msgid "This camera has its own battery. It never switches off."
 msgstr ""
 
 msgid "This date has ended."
+msgstr ""
+
+msgid "This device can't open photos from here."
 msgstr ""
 
 msgid "This device can't open the camera from here."
@@ -6156,6 +6189,9 @@ msgid "Your party"
 msgstr "आपकी पार्टी"
 
 msgid "Your phone has everyone you've met. Wave back, it's how crews start."
+msgstr ""
+
+msgid "Your photo"
 msgstr ""
 
 msgid "Your photo would stay on this phone; only shape settings are saved. Face scan isn't ready yet, so pick a stranger for now."

@@ -1230,6 +1230,32 @@ func verify_review_list() -> Dictionary:
 	return await _rpc("verify_review_list")
 
 
+# Photo reveal storage (TRU-007, D-1198; Lead, server/src/photos.ts)
+
+func photo_status() -> Dictionary:
+	return await _rpc("photo_status")
+
+
+func photo_upload(image_b64: String) -> Dictionary:
+	return await _rpc("photo_upload", {"image": image_b64})
+
+
+func photo_delete() -> Dictionary:
+	return await _rpc("photo_delete")
+
+
+func photo_view(user_id: String) -> Dictionary:
+	return await _rpc("photo_view", {"user_id": user_id})
+
+
+func photo_review_list() -> Dictionary:
+	return await _rpc("photo_review_list")
+
+
+func photo_review_decide(user_id: String, approve: bool, reason := "") -> Dictionary:
+	return await _rpc("photo_review_decide", {"user_id": user_id, "approve": approve, "reason": reason})
+
+
 func verify_review_decide(user_id: String, passed: bool, reason := "") -> Dictionary:
 	return await _rpc("verify_review_decide", {"user_id": user_id, "pass": passed, "reason": reason})
 

@@ -9,7 +9,7 @@ signal closed
 
 const LEVELS := ["", "Avatar, username and chat", "First name and voice calls", "Real photo (both selfie-verified)",
 	"Avatar video, then real video", "Phone numbers (both must agree)"]
-const CAPS := {"verification": "Level 3 and up need both of you to verify with a selfie. That arrives in a later update.",
+const CAPS := {"verification": "Level 3 and up need both of you to pass the selfie check (Discover → Verify to use Dates).",
 	"trust_level": "Phone numbers need both of you at Trust Level 5."}
 
 var api = SocialApi.new()
@@ -59,6 +59,13 @@ func _render() -> void:
 		_body.add_child(UiKit.label(UiKit.t("You asked for Level %d — waiting for %s.") % [mine, other_name], 18, UiKit.MUTED))
 	if CAPS.has(str(state.get("capped_by", ""))):
 		_body.add_child(UiKit.label(CAPS[state.capped_by], 17, UiKit.MUTED))
+	if level >= 3:   # TRU-007 (D-1198): real photos, checked by a moderator, screenshots blocked
+		_body.add_child(UiKit.section("Photos"))
+		var photos := HBoxContainer.new()
+		photos.add_theme_constant_override("separation", 10)
+		photos.add_child(UiKit.button(UiKit.t("See %s's photo") % other_name, 19, func() -> void: open_photo()))
+		photos.add_child(UiKit.button("Your photo", 19, func() -> void: open_my_photo()))
+		_body.add_child(photos)
 	_body.add_child(UiKit.section("How much do you want to share?"))
 	_body.add_child(UiKit.label("Going further needs both of you. Stepping back is instant, and they aren't told.", 17, UiKit.MUTED))
 	for l in range(1, 6):
@@ -109,6 +116,24 @@ func _render_numbers() -> void:
 	_confirm.add_theme_font_size_override("font_size", 18)
 	_body.add_child(_confirm)
 	_body.add_child(UiKit.button("Share my number", 19, func() -> void: await share_number(_number.text, _confirm.button_pressed)))
+
+
+func open_photo() -> PhotoViewer:
+	var v := PhotoViewer.new()
+	v.api = api
+	v.other_id = other_id
+	v.other_name = other_name
+	add_child(v)
+	v.closed.connect(v.queue_free)
+	return v
+
+
+func open_my_photo() -> MyPhotoScreen:
+	var v := MyPhotoScreen.new()
+	v.api = api
+	add_child(v)
+	v.closed.connect(v.queue_free)
+	return v
 
 
 func _done(r: Dictionary, ok_text := "") -> bool:

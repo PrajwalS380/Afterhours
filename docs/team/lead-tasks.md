@@ -148,6 +148,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-157 | Faces at full strength: review and fixes | AVA-012 | **done** (branch `core/gap-faces`, stacked on `core/gap-clothes`): nose and ears on every head, fuller neck, darker hair strands; D-1195; test in `tests/unit/test_faces.gd`. |
 | L-158 | Harbour: tanks, AC units, hoardings, wires; sector review | LC-002, SYS-W4 | **done** (branch `core/gap-harbour-review`, stacked on `core/gap-faces`): `game/world/harbour_detail.gd`; D-1196; `tests/unit/test_harbour_detail.gd`. Waiting on the owner: a denser layout (changes cover). |
 | L-159 | Verify to use Dates: gate, manual review, provider slot | SAF-008, PRO-004 | **done** (branch `core/gap-dating-gate`, stacked on `core/gap-harbour-review`): `server/src/verify.ts` (7 RPCs, `server/test/verify.test.js`), `game/ui/social/verify_screen.gd`, Discovery "Verify to use Dates" button, moderator "Selfies" tab; D-1197. Off until the owner says yes. |
+| L-160 | Photo reveal: storage, moderation, viewer with screenshot block | TRU-007 | **done** (branch `core/gap-photo-reveal`, stacked on `core/gap-dating-gate`): `server/src/photos.ts` (6 RPCs, `server/test/photos.test.js`), `my_photo_screen.gd`, `photo_viewer.gd`, `secure_screen.gd` (FLAG_SECURE through Godot's Android bridge, checked; not yet tried on a phone), moderator "Photos" tab; D-1198. Off until the owner says yes. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

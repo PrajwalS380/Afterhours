@@ -200,7 +200,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | TRU-004 | Chemistry milestones | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | TRU-005 | Reveal levels engine | P0 | 3 | ✅ | #65, #79 |
 | TRU-006 | First name reveal | P0 | 3 | ✅ | #65 |
-| TRU-007 | Photo reveal | P1 | 3 | 🟡 | Built: reveal screen. Missing: photo storage and moderation (owner decision, may cost). |
+| TRU-007 | Photo reveal | P1 | 3 | 🟡 | Built switched off (D-1198): photo upload, moderator approval, viewer at Level 3, stored in the game server's own database (₹0). Screenshot block built, not yet tried on a phone (photos stay hidden if it fails). Missing: the owner's yes. |
 | TRU-008 | Hide again | P0 | 3 | ✅ | #65 |
 
 ## PHN

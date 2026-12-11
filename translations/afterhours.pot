@@ -447,6 +447,10 @@ msgstr ""
 msgid "%s · with:"
 msgstr ""
 
+#: game/ui/social/photo_viewer.gd
+msgid "%s's photo"
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "%s, %s, will talk to you now. There's work for you outside."
 msgstr ""
@@ -951,7 +955,7 @@ msgstr ""
 msgid "Appeal sent. A person on our team will look at it."
 msgstr ""
 
-#: game/crew/crew_bank_screen.gd
+#: game/crew/crew_bank_screen.gd game/ui/social/mod_tools_screen.gd
 msgid "Approve"
 msgstr ""
 
@@ -1563,6 +1567,10 @@ msgstr ""
 msgid "Choose a mode"
 msgstr ""
 
+#: game/ui/social/my_photo_screen.gd
+msgid "Choose a photo"
+msgstr ""
+
 #: game/ui/social/heist_plan_screen.gd
 msgid "Chosen"
 msgstr ""
@@ -2031,12 +2039,20 @@ msgstr ""
 msgid "Delete my account"
 msgstr ""
 
+#: game/ui/social/my_photo_screen.gd
+msgid "Delete my photo"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Delete this account"
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
 msgid "Deleted automatically in %d h"
+msgstr ""
+
+#: game/ui/social/my_photo_screen.gd
+msgid "Deleted."
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -4783,6 +4799,14 @@ msgstr ""
 msgid "Photographing… %d%%"
 msgstr ""
 
+#: game/ui/social/reveal_screen.gd
+msgid "Photos"
+msgstr ""
+
+#: game/ui/social/photo_viewer.gd
+msgid "Photos open with an app update that blocks screenshots."
+msgstr ""
+
 #: game/ui/social/safehouse_screen.gd
 msgid "Pick a hidden place"
 msgstr ""
@@ -5635,6 +5659,10 @@ msgstr ""
 msgid "Security %d of 5 · %s · %d street doors"
 msgstr ""
 
+#: game/ui/social/reveal_screen.gd
+msgid "See %s's photo"
+msgstr ""
+
 #: game/ui/social/chat_screen.gd
 msgid "Seen"
 msgstr ""
@@ -5677,6 +5705,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Send to the grievance officer"
+msgstr ""
+
+#: game/ui/social/my_photo_screen.gd
+msgid "Sent for a check."
 msgstr ""
 
 #: game/police/police_scene.gd
@@ -5729,6 +5761,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "Share my number"
+msgstr ""
+
+#: game/ui/social/photo_viewer.gd
+msgid "Shared only with you, because you both chose Level 3. Either of you can step back any time."
 msgstr ""
 
 #: game/modes/contracts/solo_contracts.gd
@@ -6383,6 +6419,10 @@ msgstr ""
 msgid "That photo didn't work. Take it again."
 msgstr ""
 
+#: game/ui/social/my_photo_screen.gd
+msgid "That photo didn't work. Try another."
+msgstr ""
+
 #: game/crew/counter_intel.gd
 msgid "That version of the plan was shown only to %s."
 msgstr ""
@@ -6937,6 +6977,10 @@ msgstr ""
 
 #: game/ui/social/dates_screen.gd
 msgid "This date has ended."
+msgstr ""
+
+#: game/ui/social/my_photo_screen.gd
+msgid "This device can't open photos from here."
 msgstr ""
 
 #: game/ui/social/verify_screen.gd
@@ -8205,6 +8249,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "Your phone has everyone you've met. Wave back, it's how crews start."
+msgstr ""
+
+#: game/ui/social/my_photo_screen.gd game/ui/social/reveal_screen.gd
+msgid "Your photo"
 msgstr ""
 
 #: game/onboarding/enter_night.gd

@@ -167,14 +167,20 @@ func start() -> void:
 
 ## Opens the phone's photo picker (the camera is one of its choices on Android).
 func pick_photo() -> void:
-	if not DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
+	if not open_picker(UiKit.t("Your selfie"), func(img: Image) -> void: await use_photo(img)):
 		UiKit.set_message(_message, "This device can't open the camera from here.", UiKit.BAD)
-		return
-	DisplayServer.file_dialog_show(UiKit.t("Your selfie"), "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
+
+
+## The phone's own photo picker; `on_image` gets the chosen Image. False when the device has none.
+static func open_picker(title: String, on_image: Callable) -> bool:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
+		return false
+	DisplayServer.file_dialog_show(title, "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
 		PackedStringArray(["*.jpg, *.jpeg, *.png;Photos"]),
 		func(ok: bool, paths: PackedStringArray, _filter: int) -> void:
 			if ok and not paths.is_empty():
-				await use_photo(Image.load_from_file(paths[0])))
+				on_image.call(Image.load_from_file(paths[0])))
+	return true
 
 
 func use_photo(img: Image) -> void:
