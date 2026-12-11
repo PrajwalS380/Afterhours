@@ -95,6 +95,9 @@ func _ready() -> void:
 	if args.has("guns"):
 		await _guns(out)
 		return
+	if args.has("loot"):
+		await _loot(out)
+		return
 	if args.has("armed"):
 		await _armed(out, str(args.get("armed", "kestrel_ar")))
 		return
@@ -189,3 +192,45 @@ func _armed(out: String, gun: String) -> void:
 		get_viewport().get_texture().get_image().save_png(path)
 		print("saved ", path)
 	get_tree().quit()
+
+
+## Every ground item laid out on the floor (realism pass, D-1215): an overview, then a close look at each group.
+func _loot(out: String) -> void:
+	var groups := [["ammo_9mm", "ammo_rifle", "ammo_marksman", "ammo_shell"], ["bandage", "medkit", "adrenaline", "cash_small"],
+		["frag", "smoke", "flash", "cash_bundle"], ["optic_reddot", "optic_2x", "optic_4x", "muzzle_comp"],
+		["grip_vertical", "mag_ext", "tag", "kestrel_ar"], ["vest_2", "helmet_1", "helmet_2", "helmet_3"],
+		["clue:document", "clue:phone", "clue:key", "clue:footage"], ["clue:witness", "vest_1", "vest_3", "mamba"]]
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.current = true
+	for gi in groups.size():
+		var row: Array = groups[gi]
+		for i in row.size():
+			var id := str(row[i])
+			var ck := ""
+			if id.begins_with("clue:"):
+				ck = id.substr(5)
+				id = "clue"
+			var m := LootLook.build(id, str(ItemTable.item(id).get("kind", "")), ck)
+			add_child(m)
+			m.position = Vector3(-0.75 + i * 0.5, 0.0, -2.0 + gi * 0.55)
+	cam.fov = 50.0
+	cam.position = Vector3(0, 3.2, 2.4)
+	cam.look_at(Vector3(0, 0, -0.2))
+	for f in 20:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.path_join("loot_all.png"))
+	print("saved ", out.path_join("loot_all.png"))
+	for gi in groups.size():
+		var z := -2.0 + gi * 0.55
+		cam.fov = 40.0
+		cam.position = Vector3(0.0, 0.42, z + 0.62)
+		cam.look_at(Vector3(0.0, 0.02, z))
+		cam.fov = 62.0
+		for f in 12:
+			await get_tree().process_frame
+		var path := out.path_join("loot_%d.png" % gi)
+		get_viewport().get_texture().get_image().save_png(path)
+		print("saved ", path)
+	get_tree().quit()
+
