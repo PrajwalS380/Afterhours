@@ -10,11 +10,13 @@
 //   room_join {code}             → room view                 blocked pairs, kicked players and full rooms: refused
 //   room_get                     → room view | {room: null}  the app polls ~every 2 s; marks you as here
 //   room_leave                   → {ok}                      the owner role passes to the next member
-//   room_set {bots?, team?}      → room view                 bots: owner only; team: your own team 0..5
+//   room_set {bots?, team?, mode?} → room view               bots, mode: owner only; team: your own team
+//                                                            mode "last_call" (6 teams of 2) or "territory" (FUT-007,
+//                                                            D-1206: 2 teams of 6, bots always fill empty seats)
 //   room_kick {user_id}          → room view                 owner only; they can't come back to this room
 //   room_new_code                → room view                 owner only; the old code stops working
 //   room_start                   → room view                 owner only; picks an idle game server for the room
-// Room view: {room: {id, code, mine (am I the owner), bots, max, members: [{user_id, username, avatar_id, team,
+// Room view: {room: {id, code, mine (am I the owner), bots, max, mode, teams, team_size, members: [{user_id, username, avatar_id, team,
 //   owner, here}], match: {host, port, token, cert, ticket, duo, mode} | null}}
 //   `match` is there for ~60 s after the owner starts: each phone connects once per token.
 //
@@ -35,6 +37,14 @@ const ROOM_HERE_MS = 15000;                    // polled in the last 15 s = "her
 const ROOM_MATCH_KEEP_MS = 60000;              // the match details stay in the room for 60 s
 const ROOM_CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";   // no 0/O, 1/I/L
 const ROOM_CODE_LEN = 6;
+const ROOM_MODES: { [mode: string]: { teams: number; size: number } } = {
+  last_call: { teams: ROOM_TEAMS, size: ROOM_TEAM_SIZE },
+  territory: { teams: 2, size: 6 },        // FUT-007 TERRITORY ZERO (D-1206)
+};
+
+function roomShape(room: { [key: string]: any }): { teams: number; size: number } {
+  return ROOM_MODES[String(room.mode || "last_call")] || ROOM_MODES.last_call;
+}
 const ROOM_JOINS_PER_HOUR = 20;                // guessing codes is slow
 const ROOM_XP_SHARE = 0.5;                     // AC3: limited XP
 const ROOM_XP_PER_DAY = 600;
@@ -165,12 +175,18 @@ function roomForgetMine(nk: nkruntime.Nakama, user: string, id: string): void {
 }
 
 function roomFreeTeam(room: { [key: string]: any }): number {
-  for (let t = 0; t < ROOM_TEAMS; t++) {
-    if (roomTeamCount(room, t) < ROOM_TEAM_SIZE) {
+  const shape = roomShape(room);
+  let best = 0;
+  for (let t = 0; t < shape.teams; t++) {
+    if (room.mode === "territory") {   // two big teams: the emptier one
+      if (roomTeamCount(room, t) < roomTeamCount(room, best)) {
+        best = t;
+      }
+    } else if (roomTeamCount(room, t) < shape.size) {
       return t;
     }
   }
-  return 0;
+  return best;
 }
 
 function roomTeamCount(room: { [key: string]: any }, team: number): number {
@@ -193,11 +209,12 @@ function roomView(ctx: nkruntime.Context, nk: nkruntime.Nakama, room: { [key: st
   let match: { [key: string]: any } | null = null;
   const a = (room.assigned || {})[me];
   if (a && now - Number(a.at) < ROOM_MATCH_KEEP_MS) {
-    match = { host: a.host, port: a.port, token: a.token, cert: a.cert, duo: a.duo, mode: "last_call",
+    match = { host: a.host, port: a.port, token: a.token, cert: a.cert, duo: a.duo, mode: String(a.mode || "last_call"),
       ticket: matchTicket(ctx, nk, me, a.token), group_id: "room_" + room.id };
   }
   return JSON.stringify({ room: {
     id: room.id, code: room.code, mine: room.owner === me, bots: room.bots !== false, max: ROOM_MAX,
+    mode: String(room.mode || "last_call"), teams: roomShape(room).teams, team_size: roomShape(room).size,
     members: room.members.map(function (m: any) {
       const person = socPerson(m.user, profiles[m.user]);
       person.team = m.team;
@@ -322,21 +339,38 @@ function rpcRoomSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   if (p.bots !== undefined && room.owner !== me) {
     throw socError("Only the room owner can switch bots on or off.", 7);
   }
+  if (p.mode !== undefined && room.owner !== me) {
+    throw socError("Only the room owner can change the mode.", 7);
+  }
+  if (p.mode !== undefined && !ROOM_MODES[String(p.mode)]) {
+    throw socError("Pick LAST CALL or TERRITORY ZERO.", 3);
+  }
   let team = -1;
   if (p.team !== undefined) {
     team = Math.floor(Number(p.team));
-    if (!(team >= 0 && team < ROOM_TEAMS)) {
-      throw socError("Pick a team from 1 to 6.", 3);
+    const teams = roomShape(p.mode !== undefined ? { mode: p.mode } : room).teams;
+    if (!(team >= 0 && team < teams)) {
+      throw socError("Pick a team from 1 to " + String(teams) + ".", 3);
     }
   }
   const next = roomEdit(nk, room.id, function (r) {
     if (p.bots !== undefined) {
       r.bots = p.bots === true;
     }
+    if (p.mode !== undefined && String(p.mode) !== String(r.mode || "last_call")) {
+      r.mode = String(p.mode);
+      // Everyone gets a seat in the new shape, in join order (the owner's own team pick below still applies).
+      const old = (r.members || []).slice();
+      r.members = [];
+      for (const m of old) {
+        m.team = roomFreeTeam(r);
+        r.members.push(m);
+      }
+    }
     if (team >= 0) {
       const m = (r.members || []).filter(function (x: any) { return x.user === me; })[0];
       if (m && m.team !== team) {
-        if (roomTeamCount(r, team) >= ROOM_TEAM_SIZE) {
+        if (roomTeamCount(r, team) >= roomShape(r).size) {
           throw socError("That team is full.", 9);
         }
         m.team = team;
@@ -397,9 +431,13 @@ function rpcRoomStart(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     r.assigned = {};
     for (const m of here) {
       if (keys[m.team] === undefined) {
-        keys[m.team] = roomTeamCount({ members: here }, m.team) >= 2 ? nk.uuidv4().replace(/-/g, "").substring(0, 12) : "";
+        // A team key seats teammates together (a lone LAST CALL player gets a partner bot instead; in TERRITORY ZERO
+        // even one person's team needs its key so the server keeps the room's two teams apart).
+        keys[m.team] = roomTeamCount({ members: here }, m.team) >= 2 || r.mode === "territory"
+          ? nk.uuidv4().replace(/-/g, "").substring(20) : "";
       }
-      r.assigned[m.user] = { host: s.host, port: s.port, token: s.token || "", cert: s.cert || "", duo: keys[m.team], at: now };
+      r.assigned[m.user] = { host: s.host, port: s.port, token: s.token || "", cert: s.cert || "", duo: keys[m.team], at: now,
+        mode: String(r.mode || "last_call") };
     }
     r.started = Number(r.started || 0) + 1;
   });
@@ -421,7 +459,7 @@ function roomPickServer(nk: nkruntime.Nakama, size: number, room: { [key: string
     s.assigned = now;
     s.humansExpected = size;
     s.reserved = size;
-    s.mode = "last_call";
+    s.mode = String(room.mode || "last_call");
     s.lobby = "room_" + room.id;
     s.caseId = "";
     s.room = true;

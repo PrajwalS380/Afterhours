@@ -12,6 +12,8 @@ const IDS := ["A", "B", "C"]
 var match_seed := 1
 var with_environment := true
 var player_is_bot := false
+var people: Array[int] = [0]             ## seats played by people (offline: you in seat 0); the rest are bots
+var names := {}                          ## seat → a person's name (online)
 var map: TerritoryMap
 var rules: TerritoryRules
 var player: PlayerBody
@@ -31,7 +33,12 @@ func setup(seed_value: int) -> void:
 	map.build(true, with_environment)
 	for team in 2:
 		for k in C.TEAM_SIZE:
-			var nm := UiKit.t("You") if team == 0 and k == 0 else "%s %d" % [str(C.TEAM_NAMES[team]).get_slice(" ", 0), k + 1]
+			var seat := team * C.TEAM_SIZE + k
+			var nm := "%s %d" % [str(C.TEAM_NAMES[team]).get_slice(" ", 0), k + 1]
+			if names.has(seat):
+				nm = str(names[seat])
+			elif seat == 0 and not player_is_bot and people.has(0):
+				nm = UiKit.t("You")
 			_body(nm, team)
 	player = bodies[0]
 	rules = TerritoryRules.new()
@@ -39,9 +46,9 @@ func setup(seed_value: int) -> void:
 	rules.point_changed.connect(func(id: String) -> void:
 		if id != "": map.show_point(id, int(rules.points[id].owner)))
 	rules.start(bodies)
-	for b in bodies:
-		if b != player or player_is_bot:
-			_brain(b, 0.5)
+	for i in bodies.size():
+		if player_is_bot or not people.has(i):
+			_brain(bodies[i], 0.5)
 
 
 func _body(body_name: String, team: int) -> PlayerBody:
@@ -63,6 +70,25 @@ func _body(body_name: String, team: int) -> PlayerBody:
 	b.threw.connect(func(kind: String, pos: Vector3, vel: Vector3) -> void: throwables.throw(kind, pos, vel, thrower))
 	bodies.append(b)
 	return b
+
+
+## A seat whose player left for good: a bot carries on.
+func add_brain(b: PlayerBody) -> BotBrain:
+	return brain_of[b] if brain_of.has(b) else _brain(b, 0.5)
+
+
+func teams() -> Array:
+	return bodies.map(func(b: PlayerBody) -> int: return b.team)
+
+
+## The match's state for the phones (never node references), 4 times a second and in the join.
+static func state_event(r: TerritoryRules) -> Dictionary:
+	var pts := {}
+	for id in r.points:
+		var pt: Dictionary = r.points[id]
+		pts[id] = [int(pt.owner), snappedf(float(pt.prog), 0.001), pt.contested == true]
+	return {"type": "territory", "time": r.time, "score": [snappedf(float(r.score[0]), 0.01), snappedf(float(r.score[1]), 0.01)],
+		"next_wave": r.next_wave, "points": pts, "caps": r.caps.duplicate()}
 
 
 func _brain(b: PlayerBody, difficulty: float) -> BotBrain:

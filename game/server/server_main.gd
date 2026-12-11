@@ -37,7 +37,7 @@ func _ready() -> void:
 	host.match_seconds = float(args.get("match-seconds", OS.get_environment("MATCH_SECONDS")))
 	host.match_seed = int(args.get("seed", 0))
 	var mode_arg := str(args.get("mode", ""))
-	host.mode = mode_arg if mode_arg in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run", "heist", "police", "siege", "fight_club"] else "last_call"   # tests; the allocator sets it too
+	host.mode = mode_arg if mode_arg in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run", "heist", "police", "siege", "fight_club", "territory"] else "last_call"   # tests; the allocator sets it too
 	host.approach = str(args.get("approach", ""))
 	host.weather = str(args.get("weather", ""))   # SYS-C4 tests: clear, fog, snow, …; the allocator sends it too
 	host.drive_boat = args.has("drive-boat")   # SYS-D3 tests: start by the speedboat at the Docks pier

@@ -170,3 +170,56 @@ func test_six_against_six_with_bots() -> void:
 	assert_true(owned >= 1, "bots take points (%d held after 25 s)" % owned)
 	assert_true(g.rules.score[0] + g.rules.score[1] > 0.0)
 	g.queue_free()
+
+
+func test_online_seats_keep_room_teams_together() -> void:
+	var seats := ServerMatch.territory_seats(["red", "red", "blue", "", "red"])
+	assert_eq(seats, [0, 1, 6, 7, 2], "a room team sits together; a stranger goes to the smaller team")
+	var many := []
+	for i in 13:
+		many.append("")
+	var full := ServerMatch.territory_seats(many)
+	assert_eq(full.filter(func(x: int) -> bool: return x >= 0).size(), 12)
+	assert_eq(full[12], -1, "no thirteenth seat")
+	var big := []
+	for i in 8:
+		big.append("one")
+	assert_eq(ServerMatch.territory_seats(big).slice(6), [6, 7], "a team over six spills to the other side")
+
+
+func test_phone_mirror_follows_the_server() -> void:
+	var g := TerritoryMatch.new()
+	g.player_is_bot = true
+	g.with_environment = false
+	add_child(g)
+	g.setup(3)
+	g.rules.set_physics_process(false)
+	for b in g.bodies:
+		b.set_physics_process(false)
+	g.rules.points.B.owner = 1
+	g.rules.points.B.prog = -1.0
+	g.rules.score = [12.0, 40.0]
+	var ev := TerritoryMatch.state_event(g.rules)
+	ev.merge({"type": "join", "seed": 3, "seat": 7, "names": g.bodies.map(func(b: PlayerBody) -> String: return b.display_name),
+		"avatars": [], "teams": g.teams(), "tick": 10, "mode": "territory"}, true)
+	var c := TerritoryClientMatch.new()
+	c.with_environment = false
+	add_child(c)
+	c._on_join(ev)
+	assert_true(c.joined_ok)
+	assert_eq(c.me.team, 1)
+	assert_eq(c.bodies.size(), 12)
+	assert_eq(int(c.territory.points.B.owner), 1)
+	assert_eq(int(c.territory.score[1]), 40)
+	assert_eq(TerritoryScene.point_tag(c.territory, "B", 1), "B")
+	var changed := [[]]
+	c.points_changed.connect(func(ids: Array) -> void: changed[0] = ids)
+	g.rules.points.A.owner = 1
+	c._on_event(1, TerritoryMatch.state_event(g.rules))
+	assert_eq(changed[0], ["A"])
+	c._on_event(1, {"type": "territory", "score": [1e9, -5], "points": {"A": [7, 99, true], "Z": [1, 0, false]}})
+	assert_eq(float(c.territory.score[0]), float(TerritoryConfig.WIN_SCORE), "odd values are clamped")
+	assert_eq(int(c.territory.points.A.owner), 1)
+	assert_false(c.territory.points.has("Z"))
+	c.queue_free()
+	g.queue_free()

@@ -171,6 +171,10 @@ msgstr ""
 msgid "%d more guard rounds"
 msgstr ""
 
+#: game/ui/social/private_room_screen.gd
+msgid "%d more seats: bots"
+msgstr ""
+
 #: game/ui/social/retention_screen.gd
 msgid "%d new"
 msgstr ""
@@ -1553,6 +1557,10 @@ msgstr ""
 
 #: game/scenes/dates/cans_game.gd
 msgid "Cans: %d"
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "Capture and hold three points. Empty seats are played by bots. No rank change; half XP (up to 600 a day)."
 msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
@@ -4011,6 +4019,10 @@ msgstr ""
 msgid "Mode"
 msgstr ""
 
+#: game/ui/social/private_room_screen.gd
+msgid "Mode: TERRITORY ZERO · 6v6"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Moderator tools"
 msgstr ""
@@ -5051,12 +5063,12 @@ msgstr ""
 msgid "Play"
 msgstr ""
 
-#: game/ui/tutorial_guide.gd
-msgid "Play LAST CALL vs bots"
+#: game/ui/social/private_room_screen.gd
+msgid "Play LAST CALL or TERRITORY ZERO with your own group. Room matches don't change your rank and give less XP."
 msgstr ""
 
-#: game/ui/social/private_room_screen.gd
-msgid "Play LAST CALL with your own group. Room matches don't change your rank and give less XP."
+#: game/ui/tutorial_guide.gd
+msgid "Play LAST CALL vs bots"
 msgstr ""
 
 #: game/ui/social/night_shift_screen.gd
@@ -5313,6 +5325,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Private room · play with your group using a code"
+msgstr ""
+
+#: game/modes/territory/territory_scene.gd
+msgid "Private room: no rank change, room XP only."
 msgstr ""
 
 #: game/ui/social/phone_shell.gd
@@ -7279,6 +7295,10 @@ msgstr ""
 msgid "This looks like a real full name. A street name keeps you private."
 msgstr ""
 
+#: game/net/territory_client_match.gd
+msgid "This match couldn't be loaded."
+msgstr ""
+
 #: game/net/data_meter.gd
 msgid "This needs a %s download. Download now?"
 msgstr ""
@@ -7803,12 +7823,20 @@ msgstr ""
 msgid "Waiting for %s to join…"
 msgstr ""
 
+#: game/modes/territory/territory_scene.gd
+msgid "Waiting for TERRITORY ZERO to start…"
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid "Waiting for a second key"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd
 msgid "Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)"
+msgstr ""
+
+#: game/modes/territory/territory_scene.gd
+msgid "Waiting for players… %d of %d here (starts in %d s)"
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd

@@ -131,6 +131,9 @@ msgstr ""
 msgid "%d more guard rounds"
 msgstr ""
 
+msgid "%d more seats: bots"
+msgstr ""
+
 msgid "%d new"
 msgstr ""
 
@@ -1167,6 +1170,9 @@ msgid "Cancel the check-in"
 msgstr ""
 
 msgid "Cans: %d"
+msgstr ""
+
+msgid "Capture and hold three points. Empty seats are played by bots. No rank change; half XP (up to 600 a day)."
 msgstr ""
 
 msgid "Cards"
@@ -3011,6 +3017,9 @@ msgstr ""
 msgid "Mode"
 msgstr "मोड"
 
+msgid "Mode: TERRITORY ZERO · 6v6"
+msgstr ""
+
 msgid "Moderator tools"
 msgstr ""
 
@@ -3791,11 +3800,11 @@ msgstr "मिलने का प्लान?"
 msgid "Play"
 msgstr ""
 
+msgid "Play LAST CALL or TERRITORY ZERO with your own group. Room matches don't change your rank and give less XP."
+msgstr ""
+
 msgid "Play LAST CALL vs bots"
 msgstr "बॉट्स के ख़िलाफ़ LAST CALL खेलें"
-
-msgid "Play LAST CALL with your own group. Room matches don't change your rank and give less XP."
-msgstr ""
 
 msgid "Play again with them?"
 msgstr ""
@@ -3987,6 +3996,9 @@ msgid "Private room"
 msgstr ""
 
 msgid "Private room · play with your group using a code"
+msgstr ""
+
+msgid "Private room: no rank change, room XP only."
 msgstr ""
 
 msgid "Profile and privacy"
@@ -5462,6 +5474,9 @@ msgstr ""
 msgid "This looks like a real full name. A street name keeps you private."
 msgstr ""
 
+msgid "This match couldn't be loaded."
+msgstr ""
+
 msgid "This needs a %s download. Download now?"
 msgstr ""
 
@@ -5855,11 +5870,17 @@ msgstr ""
 msgid "Waiting for %s to join…"
 msgstr ""
 
+msgid "Waiting for TERRITORY ZERO to start…"
+msgstr ""
+
 msgid "Waiting for a second key"
 msgstr ""
 
 msgid "Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)"
 msgstr "खिलाड़ियों का इंतज़ार: %d / %d\n%d s में शुरू (खाली जगह बॉट भरेंगे)"
+
+msgid "Waiting for players… %d of %d here (starts in %d s)"
+msgstr ""
 
 msgid "Waiting for the match report…"
 msgstr "मैच रिपोर्ट का इंतज़ार…"

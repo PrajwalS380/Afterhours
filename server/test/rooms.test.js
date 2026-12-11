@@ -164,4 +164,24 @@ test("the owner role passes on; an empty room closes after 5 minutes", () => {
   assert.strictEqual(nk.storageRead([{ collection: "rooms", key: "c_" + code, userId: SYS }]).length, 0, "the code is freed");
 });
 
+test("TERRITORY ZERO rooms (FUT-007, D-1206): two teams of six, owner picks the mode, every team gets its key", () => {
+  call("room_create", D);
+  const c2 = call("room_get", D).room.code;
+  assert.strictEqual(call("room_join", E, { code: c2 }).room.members[1].team, 0, "LAST CALL: E fills D's duo");
+  assert.throws(() => call("room_set", E, { mode: "territory" }), /Only the room owner can change the mode/);
+  assert.throws(() => call("room_set", D, { mode: "battle_royale" }), /LAST CALL or TERRITORY ZERO/);
+  const r = call("room_set", D, { mode: "territory" }).room;
+  assert.deepStrictEqual([r.mode, r.teams, r.team_size], ["territory", 2, 6]);
+  assert.deepStrictEqual(r.members.map((m) => m.team), [0, 1], "re-seated across the two big teams");
+  assert.throws(() => call("room_set", E, { team: 2 }), /from 1 to 2/);
+  assert.strictEqual(call("room_set", E, { team: 0 }).room.members[1].team, 0, "six seats a team");
+  call("room_set", E, { team: 1 });
+  hb("gs-2");
+  const m = call("room_start", D).room.match;
+  const me = call("room_get", E).room.match;
+  assert.strictEqual(m.mode, "territory");
+  assert.ok(m.duo !== "" && me.duo !== "" && m.duo !== me.duo, "one key per team, even a team of one");
+  assert.strictEqual(hb("gs-2").mode, "territory", "the game server runs TERRITORY ZERO");
+});
+
 console.log("ROOM TESTS done (" + passed + ")");

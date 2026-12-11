@@ -788,5 +788,11 @@ A game server's `team_chat_report` payload can now carry `voice: true` when the 
 reporter by squad voice that match (no audio is recorded or sent). Keep it on the stored report and show
 "spoke by voice" in the moderator view, so moderators know the report may be about voice.
 
+### B-53 — Accept TERRITORY ZERO results (FUT-007, D-1206)
+Mode `territory` comes from private rooms only for now. In `server/src/social/recent.ts`, add `"territory"` to `ROSTER_MODES`.
+The game server's report has `players` with `team` (no placements) and an extra `territory` block
+(`{winner_team, score: [a, b], captures: [a, b], seconds}`). Treat it like a job: no MMR; room XP as D-1068 (half, capped);
+recently played works as for other modes. Test: one `match_result` with mode `territory` gives room XP and changes no MMR.
+
 ---
 *More tasks will be added here by the Lead.*

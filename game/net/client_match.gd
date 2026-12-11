@@ -394,12 +394,13 @@ func _apply_shots(snap: Dictionary) -> void:
 func _sync_my_seat(snap: Dictionary, ack: int) -> Dictionary:
 	var where := {}
 	var list: Array = snap.get("vehicles", [])
-	for i in mini(list.size(), map.vehicles.size()):
+	var vehicles := _map_vehicles()
+	for i in mini(list.size(), vehicles.size()):
 		var k: int = (list[i].seats as Array).find(seat)
 		if k >= 0:
 			where = {"index": i, "seat": k, "state": list[i].state}
 	if ack >= _vehicle_cmd_tick:
-		var v: Vehicle = map.vehicles[where.index] if not where.is_empty() else null
+		var v: Vehicle = vehicles[where.index] if not where.is_empty() else null
 		if v != me.vehicle or (v and me.vehicle_seat != where.seat):
 			if me.vehicle:
 				me.leave_vehicle(true)
@@ -408,12 +409,18 @@ func _sync_my_seat(snap: Dictionary, ack: int) -> Dictionary:
 	return where if not where.is_empty() and where.seat == 0 else {}
 
 
+## The map's vehicles (only the Harbour has them; other modes' phones have no HarbourMap).
+func _map_vehicles() -> Array:
+	return map.vehicles if map else []
+
+
 ## Vehicles nobody here drives: drawn between snapshots like people; who sits where comes from the server.
 func _update_vehicles(a: Dictionary, b: Dictionary, t: float) -> void:
 	var va: Array = a.get("vehicles", [])
 	var vb: Array = b.get("vehicles", [])
-	for i in mini(mini(va.size(), vb.size()), map.vehicles.size()):
-		var v: Vehicle = map.vehicles[i]
+	var vehicles := _map_vehicles()
+	for i in mini(mini(va.size(), vb.size()), vehicles.size()):
+		var v: Vehicle = vehicles[i]
 		var sb: Dictionary = vb[i]
 		for k in (sb.seats as Array).size():
 			var who: int = sb.seats[k]

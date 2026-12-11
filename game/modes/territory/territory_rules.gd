@@ -21,6 +21,7 @@ var kills := {}                      ## body → kills
 var deaths := {}                     ## body → deaths
 var caps := [0, 0]                   ## captures per team
 var next_wave := C.WAVE_S
+var duration := C.MATCH_S            ## shorter only in CI (the server's --match-seconds)
 var _results := {}
 var _spawned := 0
 var _downed_by := {}                 ## body → who downed it (a bleed-out counts for them)
@@ -28,8 +29,7 @@ var _downed_by := {}                 ## body → who downed it (a bleed-out coun
 
 func start(list: Array[PlayerBody]) -> void:
 	bodies = list
-	for id in C.POINTS:
-		points[id] = {"owner": -1, "prog": 0.0, "contested": false}
+	reset_points()
 	var k := [0, 0]
 	for b in bodies:
 		b.died.connect(_on_died.bind(b))
@@ -39,6 +39,11 @@ func start(list: Array[PlayerBody]) -> void:
 		k[b.team] += 1
 	running = true
 	announced.emit(UiKit.t("TERRITORY ZERO. Take and hold the points."), "stage")
+
+
+func reset_points() -> void:
+	for id in C.POINTS:
+		points[id] = {"owner": -1, "prog": 0.0, "contested": false}
 
 
 func _physics_process(dt: float) -> void:
@@ -98,6 +103,31 @@ func _points(dt: float) -> void:
 			score[int(pt.owner)] += C.SCORE_PER_S * dt
 
 
+## The phone's mirror (online): the server's state event onto these fields. Never stepped on a phone. Odd values are
+## clamped or ignored. Returns the ids of points that changed hands.
+func apply_state(ev: Dictionary) -> Array:
+	var changed := []
+	time = clampf(float(ev.get("time", time)), 0.0, C.MATCH_S + 60.0)
+	var sc: Variant = ev.get("score")
+	if sc is Array and (sc as Array).size() == 2:
+		score = [clampf(float(sc[0]), 0.0, C.WIN_SCORE), clampf(float(sc[1]), 0.0, C.WIN_SCORE)]
+	next_wave = clampf(float(ev.get("next_wave", next_wave)), 0.0, C.MATCH_S + C.WAVE_S)
+	var cp: Variant = ev.get("caps")
+	if cp is Array and (cp as Array).size() == 2:
+		caps = [clampi(int(cp[0]), 0, 999), clampi(int(cp[1]), 0, 999)]
+	var pts: Variant = ev.get("points")
+	if pts is Dictionary:
+		for id in points:
+			var v: Variant = (pts as Dictionary).get(id)
+			if not (v is Array) or (v as Array).size() != 3:
+				continue
+			var o := clampi(int(v[0]), -1, 1)
+			if o != int(points[id].owner):
+				changed.append(id)
+			points[id] = {"owner": o, "prog": clampf(float(v[1]), -1.0, 1.0), "contested": v[2] == true}
+	return changed
+
+
 ## How far a point is towards a team (0–1), for the HUD.
 func capture_of(id: String, team: int) -> float:
 	var p := float(points[id].prog)
@@ -152,7 +182,7 @@ func _end_check() -> void:
 	var reason := ""
 	if score[0] >= C.WIN_SCORE or score[1] >= C.WIN_SCORE:
 		reason = "score"
-	elif time >= C.MATCH_S:
+	elif time >= duration:
 		reason = "time"
 	if reason != "":
 		_end(reason)
@@ -170,6 +200,8 @@ func _end(reason: String) -> void:
 		if best == null or int(kills.get(b, 0)) > int(kills.get(best, 0)):
 			best = b
 	_results = {"reason": reason, "winner_team": winner, "score": [int(score[0]), int(score[1])], "time": time,
-		"captures": caps.duplicate(), "best": best.display_name if best else "", "best_kills": int(kills.get(best, 0))}
+		"captures": caps.duplicate(), "best": best.display_name if best else "", "best_kills": int(kills.get(best, 0)),
+		"kills": bodies.map(func(b: PlayerBody) -> int: return int(kills.get(b, 0))),
+		"deaths": bodies.map(func(b: PlayerBody) -> int: return int(deaths.get(b, 0)))}
 	announced.emit(UiKit.t("%s win TERRITORY ZERO.") % C.TEAM_NAMES[winner] if winner >= 0 else UiKit.t("A draw."), "win")
 	match_ended.emit(_results)

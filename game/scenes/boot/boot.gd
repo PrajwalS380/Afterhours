@@ -1160,6 +1160,10 @@ func open_private_room() -> PrivateRoomScreen:
 		if not problem.is_empty():
 			_error_label.text = problem
 			return
+		if str(info.get("mode", "")) == "territory":   # FUT-007 (D-1206): a TERRITORY ZERO room
+			load("res://game/modes/territory/territory_scene.gd").online_next = true
+			get_tree().change_scene_to_file.call_deferred("res://game/modes/territory/territory.tscn")
+			return
 		var LastCallScene := load("res://game/modes/last_call/last_call.gd")
 		LastCallScene.online_next = true
 		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))

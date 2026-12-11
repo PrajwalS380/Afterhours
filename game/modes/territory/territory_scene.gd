@@ -7,6 +7,7 @@ const RigScene := preload("res://game/camera/camera_rig.tscn")
 const C := preload("res://game/modes/territory/territory_config.gd")
 
 static var seed_next := 0
+static var online_next := false          ## the private room started a match on the game server (D-1206)
 
 var game: TerritoryMatch
 var rules: TerritoryRules
@@ -22,9 +23,18 @@ var banner: Label
 var _banner_t := 0.0
 var _layer: CanvasLayer
 var _weather: Weather
+var online := false
+var client: TerritoryClientMatch
+var squad_voice: SquadVoice             ## FUT-009
+var _waiting: Label
 
 
 func _ready() -> void:
+	if online_next:
+		online_next = false
+		online = true
+		_start_online()
+		return
 	var seed_value := seed_next if seed_next > 0 else randi() % 1000000 + 1
 	seed_next = 0
 	game = TerritoryMatch.new()
@@ -49,6 +59,63 @@ func _ready() -> void:
 	rules.match_ended.connect(_on_ended)
 	_weather = SceneFx.install(self, rig, player, game.bodies).weather
 	LiveOps.track("territory_start", {"practice": true})
+
+
+# ---------------------------------------------------------------- online: the game server runs it (D-1206)
+
+func _start_online() -> void:
+	BackendService.presence = "in_match"
+	BackendService.send_presence()
+	tree_exiting.connect(func() -> void:
+		BackendService.presence = "online"
+		BackendService.send_presence())
+	client = TerritoryClientMatch.new()
+	add_child(client)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_waiting = UiKit.label(UiKit.t("Waiting for TERRITORY ZERO to start…"), 30, UiKit.TEXT)
+	_waiting.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_waiting.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(_waiting)
+	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
+	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
+		_waiting.text = UiKit.t("Waiting for players… %d of %d here (starts in %d s)") % [players, needed, int(starts_in)])
+	client.joined.connect(_on_online_joined.bind(layer))
+	client.announced.connect(func(text: String, kind: String) -> void:
+		if hud:
+			_on_announced(text, kind))
+	client.results.connect(func(res: Dictionary) -> void:
+		if rules:
+			_on_ended(res))
+
+
+func _on_online_joined(waiting_layer: CanvasLayer) -> void:
+	waiting_layer.queue_free()
+	rules = client.territory
+	player = client.me
+	rig = RigScene.instantiate()
+	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
+	add_child(rig)
+	rig.target = player
+	controller = LocalInput.new()
+	controller.body = player
+	controller.drive = false          # TerritoryClientMatch predicts and sends the commands
+	controller.rig = rig
+	controller.yaw = 0.0 if player.team == 0 else PI
+	add_child(controller)
+	client.input_source = controller.build_command
+	_build_ui()
+	client.hit_confirmed.connect(func(shot: Dictionary) -> void: hud._on_shot(shot))
+	if client.squad_voice:   # FUT-009: squad voice with my team (when switched on)
+		squad_voice = SquadVoice.attach(self, _layer, client, func() -> Array: return client.bodies)
+	_weather = SceneFx.install(self, rig, player, client.bodies).weather
+	LiveOps.track("territory_start", {"practice": false})
+
+
+## The map: the offline match's, or the phone's copy online.
+func map() -> TerritoryMap:
+	return client.pier if online else game.map
 
 
 func _build_ui() -> void:
@@ -107,7 +174,7 @@ func _process(dt: float) -> void:
 	if rules == null:
 		return
 	if _weather and rig:
-		_weather.indoors = game.map.is_indoors(rig.global_position)
+		_weather.indoors = map().is_indoors(rig.global_position)
 	score_label.text = score_line(rules)
 	for id in point_labels:
 		var o := int(rules.points[id].owner)
@@ -122,7 +189,7 @@ func _process(dt: float) -> void:
 
 ## "Harbour Six 34 · 6:12 · 21 Signal Six" (also used by tests).
 static func score_line(r: TerritoryRules) -> String:
-	var left := maxf(0.0, C.MATCH_S - r.time)
+	var left := maxf(0.0, r.duration - r.time)
 	return "%s %d  ·  %d:%02d  ·  %d %s" % [UiKit.t(C.TEAM_NAMES[0]), int(r.score[0]), int(left) / 60, int(left) % 60,
 		int(r.score[1]), UiKit.t(C.TEAM_NAMES[1])]
 
@@ -183,16 +250,21 @@ func _on_ended(res: Dictionary) -> void:
 	p.root.name = "TerritoryResults"
 	_layer.add_child(p.root)
 	(p.back as Button).pressed.connect(_leave)
-	for line in result_lines(res, player.team, int(rules.kills.get(player, 0)), int(rules.deaths.get(player, 0))):
+	var i := (client.seat if online else game.bodies.find(player))
+	var k: Array = res.get("kills", []) if res.get("kills") is Array else []
+	var d: Array = res.get("deaths", []) if res.get("deaths") is Array else []
+	for line in result_lines(res, player.team, int(k[i]) if i >= 0 and i < k.size() else 0, int(d[i]) if i >= 0 and i < d.size() else 0, online):
 		p.body.add_child(UiKit.label(line, 21, UiKit.TEXT))
 
 
 func _leave() -> void:
+	if online:
+		NetService.disconnect_from_server()
 	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")
 
 
 ## The result card (also used by tests).
-static func result_lines(res: Dictionary, my_team: int, kills: int, deaths: int) -> Array[String]:
+static func result_lines(res: Dictionary, my_team: int, kills: int, deaths: int, online_result := false) -> Array[String]:
 	var out: Array[String] = []
 	var w := int(res.get("winner_team", -1))
 	var sc: Array = res.get("score", [0, 0])
@@ -206,5 +278,5 @@ static func result_lines(res: Dictionary, my_team: int, kills: int, deaths: int)
 	out.append(UiKit.t("You: %d out, %d times out") % [kills, deaths])
 	if str(res.get("best", "")) != "":
 		out.append(UiKit.t("Most players out: %s (%d)") % [res.best, int(res.get("best_kills", 0))])
-	out.append(UiKit.t("Practice: nothing is earned offline."))
+	out.append(UiKit.t("Practice: nothing is earned offline.") if not online_result else UiKit.t("Private room: no rank change, room XP only."))
 	return out
