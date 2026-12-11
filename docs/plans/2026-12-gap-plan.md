@@ -85,7 +85,7 @@ marked **(cost)** below.
 
 1. Device check (unblocks 3 phone-only checks).
 2. Outfit loadouts, date check-in, ping and regions, dev/prod split.
-3. Ready-but-off: release signing, Google sign-in, push, dating gate, photo storage, billing.
+3. Ready-but-off: release signing, Google sign-in, push, dating gate, photo storage, billing. **Android plugins:** our own plugin and its build step exist now (D-1208: check-in reminders; D-1209: avatar head tracking). The sign-in, push and billing plugins follow the same pattern but need Google's libraries (Credential Manager, Firebase, Play Billing), which only the CI machines can download; they are written and tried together with the owner's accounts (Google client IDs, Firebase project, Play Console), because without those accounts they can't be tested at all.
 4. Train stations, Drift sound.
 5. Realism list.
 
