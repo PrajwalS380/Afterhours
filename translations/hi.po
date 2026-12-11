@@ -290,6 +290,9 @@ msgstr ""
 msgid "%s · %s · bags %d · revives %d · hack %d s · vault defence %d"
 msgstr ""
 
+msgid "%s · asked: %s"
+msgstr ""
+
 msgid "%s · built"
 msgstr ""
 
@@ -471,6 +474,9 @@ msgid "A member"
 msgstr ""
 
 msgid "A member's suggestion"
+msgstr ""
+
+msgid "A moderator looks at it, usually within a day. You'll get a notice."
 msgstr ""
 
 msgid "A night city for adults (18+)."
@@ -1523,6 +1529,9 @@ msgstr "मेरा अकाउंट डिलीट करें"
 msgid "Delete this account"
 msgstr ""
 
+msgid "Deleted automatically in %d h"
+msgstr ""
+
 msgid "Deletion request from the web page"
 msgstr ""
 
@@ -2268,6 +2277,9 @@ msgid "In a match the phone is read only. Reply after the match."
 msgstr ""
 
 msgid "In a real sentence this moves you to the protected wing and a moderator reads it."
+msgstr ""
+
+msgid "In your selfie:"
 msgstr ""
 
 msgid "Incoming call…"
@@ -3482,6 +3494,9 @@ msgstr ""
 msgid "Pass the academy night to go on duty."
 msgstr ""
 
+msgid "Pass: a real adult doing the gesture"
+msgstr ""
+
 msgid "Pay %d"
 msgstr ""
 
@@ -4253,6 +4268,9 @@ msgstr ""
 msgid "Sent. %d paid."
 msgstr ""
 
+msgid "Sent. We'll tell you when it's checked."
+msgstr ""
+
 msgid "Sent. Your reference is %s."
 msgstr "भेज दिया। आपका रेफ़रेंस %s है।"
 
@@ -4658,6 +4676,9 @@ msgstr ""
 msgid "Take down all %d targets before the time runs out."
 msgstr ""
 
+msgid "Take it within 10 minutes. Your whole face and the gesture must show."
+msgstr ""
+
 msgid "Take money out"
 msgstr ""
 
@@ -4671,6 +4692,9 @@ msgid "Take the courtyard: outnumber them there"
 msgstr ""
 
 msgid "Take the order from the counter."
+msgstr ""
+
+msgid "Take the selfie"
 msgstr ""
 
 msgid "Take the stolen goods back from the lockup"
@@ -4761,6 +4785,9 @@ msgid "That didn't work."
 msgstr ""
 
 msgid "That name isn't allowed. Pick another one."
+msgstr ""
+
+msgid "That photo didn't work. Take it again."
 msgstr ""
 
 msgid "That version of the plan was shown only to %s."
@@ -5180,6 +5207,9 @@ msgstr ""
 msgid "This date has ended."
 msgstr ""
 
+msgid "This device can't open the camera from here."
+msgstr ""
+
 msgid "This exit is sealed tonight. Find another way out."
 msgstr ""
 
@@ -5262,6 +5292,9 @@ msgid "Time: %d:%02d"
 msgstr ""
 
 msgid "Timing the lobby…"
+msgstr ""
+
+msgid "Tips"
 msgstr ""
 
 msgid "Titles: %s"
@@ -5504,6 +5537,9 @@ msgstr "वॉल्ट चाबी… %.1f / %.0f s%s"
 msgid "Vault: %s"
 msgstr ""
 
+msgid "Verify to use Dates"
+msgstr ""
+
 msgid "Vest %s · Helmet %s · Cash %d"
 msgstr "जैकेट %s · हेलमेट %s · कैश %d"
 
@@ -5742,6 +5778,12 @@ msgid "Window · tonight"
 msgstr ""
 
 msgid "Withdraw"
+msgstr ""
+
+msgid "Withdraw and delete my photo"
+msgstr ""
+
+msgid "Withdrawn. Your photo is deleted."
 msgstr ""
 
 msgid "Work has cut %d minutes; it can cut %d more."
@@ -6008,6 +6050,9 @@ msgstr ""
 msgid "You've marked it. If %s marks it too, it goes in your Memory Book."
 msgstr "आपने मार्क कर दिया है। अगर %s भी मार्क करते हैं, तो यह आपकी मेमोरी बुक में जुड़ जाएगा।"
 
+msgid "You've tried 3 times today. Try again tomorrow."
+msgstr ""
+
 msgid "You: #%d · %s · %d RP"
 msgstr ""
 
@@ -6123,6 +6168,9 @@ msgid "Your player id: "
 msgstr "आपकी प्लेयर आईडी: "
 
 msgid "Your purchases"
+msgstr ""
+
+msgid "Your selfie"
 msgstr ""
 
 msgid "Your sentence"

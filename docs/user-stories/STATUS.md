@@ -55,7 +55,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | SAF-005 | Contact-detail shield | P0 | 3 | ✅ | #29 |
 | SAF-006 | Scam warning | P0 | 3 | ✅ | #29, #49 |
 | SAF-007 | Rate limits | P0 | 2 | ✅ | Request caps (trust-scaled), chat per-minute/day caps, a cap on new conversations nobody answered (20/day at Level 1) and call caps (20/hour at Level 1), all scaled by Trust Level (D-121, D-1132); broadcast detection flags for review (B-38); tested (`social_chat`, `social_spam`). |
-| SAF-008 | Selfie liveness & age estimation | P0 | 3 | ⬜ | Waiting for the owner's choice of provider (may cost money). |
+| SAF-008 | Selfie liveness & age estimation | P0 | 3 | 🟡 | Built switched off (D-1197): "Verify to use Dates" screen, manual review with a random gesture (selfie deleted within 24 h), moderator Selfies tab, provider slot. Waiting for the owner: yes to manual review, or a provider (cost). |
 | SAF-009 | Admin & moderation console | P0 | 3 | ✅ | #63, #89, #121 |
 | SAF-010 | Feature bans | P1 | 3 | ✅ | #63 |
 | SAF-011 | Appeals | P1 | 4 | ✅ | #63, #75 |
@@ -90,7 +90,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | PRO-001 | Player profile | P0 | 2 | ✅ | #44, #57 |
 | PRO-002 | Bio & vibe tags | P1 | 3 | ✅ | 150-character filtered bio (contacts refused), vibe tags, shown on profile and Discover, edits rate-limited (#94, #268). |
 | PRO-003 | Discovery mode | P0 | 2 | ✅ | #94 |
-| PRO-004 | Dating preferences | P0 | 3 | 🟡 | Built: server preferences and two-way match (#94). Missing: dating gate, which needs SAF-008. |
+| PRO-004 | Dating preferences | P0 | 3 | 🟡 | Built: server preferences and two-way match (#94). Dating gate built switched off (SAF-008, D-1197): Discovery shows "Verify to use Dates". Opens when the owner switches the check on. |
 | PRO-005 | Privacy controls | P0 | 2 | ✅ | #44 |
 | PRO-006 | Shared mission history | P1 | 3 | ✅ | Shared matches for a connected pair, private to the two, each with a highlight, gone when the connection is removed (#95, #268). |
 | PRO-007 | Online status | P1 | 2 | ✅ | #33, #44 |

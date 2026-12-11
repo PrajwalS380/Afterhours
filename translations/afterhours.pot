@@ -383,6 +383,10 @@ msgstr ""
 msgid "%s · %s · bags %d · revives %d · hack %d s · vault defence %d"
 msgstr ""
 
+#: game/ui/social/mod_tools_screen.gd
+msgid "%s · asked: %s"
+msgstr ""
+
 #: game/ui/social/business_screen.gd game/ui/social/safehouse_screen.gd
 msgid "%s · built"
 msgstr ""
@@ -625,6 +629,10 @@ msgstr ""
 
 #: game/crew/planning_table.gd
 msgid "A member's suggestion"
+msgstr ""
+
+#: game/ui/social/verify_screen.gd
+msgid "A moderator looks at it, usually within a day. You'll get a notice."
 msgstr ""
 
 #: game/ui/social/intro_screen.gd
@@ -2028,6 +2036,10 @@ msgid "Delete this account"
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
+msgid "Deleted automatically in %d h"
+msgstr ""
+
+#: game/ui/social/mod_tools_screen.gd
 msgid "Deletion request from the web page"
 msgstr ""
 
@@ -3021,6 +3033,10 @@ msgstr ""
 
 #: game/modes/prison/prison_scene.gd
 msgid "In a real sentence this moves you to the protected wing and a moderator reads it."
+msgstr ""
+
+#: game/ui/social/verify_screen.gd
+msgid "In your selfie:"
 msgstr ""
 
 #: game/scenes/intro/intro.gd
@@ -4639,6 +4655,10 @@ msgstr ""
 msgid "Pass the academy night to go on duty."
 msgstr ""
 
+#: game/ui/social/mod_tools_screen.gd
+msgid "Pass: a real adult doing the gesture"
+msgstr ""
+
 #: game/ui/social/contracts_screen.gd
 msgid "Pay %d"
 msgstr ""
@@ -5667,6 +5687,10 @@ msgstr ""
 msgid "Sent. %d paid."
 msgstr ""
 
+#: game/ui/social/verify_screen.gd
+msgid "Sent. We'll tell you when it's checked."
+msgstr ""
+
 #: game/ui/social/account_screen.gd
 msgid "Sent. Your reference is %s."
 msgstr ""
@@ -5987,7 +6011,7 @@ msgstr ""
 msgid "Stand up"
 msgstr ""
 
-#: game/scenes/boot/boot.gd game/ui/social/contracts_screen.gd
+#: game/scenes/boot/boot.gd game/ui/social/contracts_screen.gd game/ui/social/verify_screen.gd
 msgid "Start"
 msgstr ""
 
@@ -6207,6 +6231,10 @@ msgstr ""
 msgid "Take down all %d targets before the time runs out."
 msgstr ""
 
+#: game/ui/social/verify_screen.gd
+msgid "Take it within 10 minutes. Your whole face and the gesture must show."
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid "Take money out"
 msgstr ""
@@ -6225,6 +6253,10 @@ msgstr ""
 
 #: game/business/business_loop.gd
 msgid "Take the order from the counter."
+msgstr ""
+
+#: game/ui/social/verify_screen.gd
+msgid "Take the selfie"
 msgstr ""
 
 #: game/modes/contracts/contract_config.gd
@@ -6345,6 +6377,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "That name isn't allowed. Pick another one."
+msgstr ""
+
+#: game/ui/social/verify_screen.gd
+msgid "That photo didn't work. Take it again."
 msgstr ""
 
 #: game/crew/counter_intel.gd
@@ -6903,6 +6939,10 @@ msgstr ""
 msgid "This date has ended."
 msgstr ""
 
+#: game/ui/social/verify_screen.gd
+msgid "This device can't open the camera from here."
+msgstr ""
+
 #: game/modes/heist/heist_rules.gd
 msgid "This exit is sealed tonight. Find another way out."
 msgstr ""
@@ -7013,6 +7053,10 @@ msgstr ""
 
 #: game/scenes/device_check/device_check.gd
 msgid "Timing the lobby…"
+msgstr ""
+
+#: game/ui/social/verify_screen.gd
+msgid "Tips"
 msgstr ""
 
 #: game/modes/fight_club/fight_club_scene.gd game/ui/social/fight_club_screen.gd
@@ -7335,6 +7379,10 @@ msgstr ""
 msgid "Vault: %s"
 msgstr ""
 
+#: game/ui/social/discovery_screen.gd game/ui/social/verify_screen.gd
+msgid "Verify to use Dates"
+msgstr ""
+
 #: game/ui/combat_hud.gd
 msgid "Vest %s · Helmet %s · Cash %d"
 msgstr ""
@@ -7653,6 +7701,14 @@ msgstr ""
 
 #: game/crew/crew_bank_screen.gd
 msgid "Withdraw"
+msgstr ""
+
+#: game/ui/social/verify_screen.gd
+msgid "Withdraw and delete my photo"
+msgstr ""
+
+#: game/ui/social/verify_screen.gd
+msgid "Withdrawn. Your photo is deleted."
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd
@@ -8007,6 +8063,10 @@ msgstr ""
 msgid "You've marked it. If %s marks it too, it goes in your Memory Book."
 msgstr ""
 
+#: game/ui/social/verify_screen.gd
+msgid "You've tried 3 times today. Try again tomorrow."
+msgstr ""
+
 #: game/ui/social/leaderboard_screen.gd
 msgid "You: #%d · %s · %d RP"
 msgstr ""
@@ -8161,6 +8221,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Your purchases"
+msgstr ""
+
+#: game/ui/social/verify_screen.gd
+msgid "Your selfie"
 msgstr ""
 
 #: game/ui/social/prison_screen.gd

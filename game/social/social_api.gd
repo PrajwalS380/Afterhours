@@ -1208,6 +1208,32 @@ func mod_trust_flag_clear(giver: String, receiver: String) -> Dictionary:
 	return await _rpc("mod_trust_flag_clear", {"giver": giver, "receiver": receiver})
 
 
+# ---------------------------------------------------------------- Verify to use Dates (SAF-008, D-1197; Lead, server/src/verify.ts)
+
+func verify_status() -> Dictionary:
+	return await _rpc("verify_status")
+
+
+func verify_start() -> Dictionary:
+	return await _rpc("verify_start")
+
+
+func verify_submit(image_b64: String) -> Dictionary:
+	return await _rpc("verify_submit", {"image": image_b64})
+
+
+func verify_withdraw() -> Dictionary:
+	return await _rpc("verify_withdraw")
+
+
+func verify_review_list() -> Dictionary:
+	return await _rpc("verify_review_list")
+
+
+func verify_review_decide(user_id: String, passed: bool, reason := "") -> Dictionary:
+	return await _rpc("verify_review_decide", {"user_id": user_id, "pass": passed, "reason": reason})
+
+
 ## ACC-008: where I'm signed in, and ending every session.
 func sessions_list() -> Dictionary:
 	return await _rpc("sessions_list", {"install_id": BackendService.get_install_id()})

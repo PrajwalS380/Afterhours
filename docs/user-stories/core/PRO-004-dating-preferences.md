@@ -43,7 +43,13 @@ Pool sizes (aggregated).
 Dating gate (SAF-008).
 
 ## Status
-🟡 Partly built — Built: server preferences and two-way match (#94). Missing: dating gate, which needs SAF-008.
+🟡 Partly built — Built: server preferences and two-way match (#94). Dating gate built switched off (D-1197).
 
 ## Gap plan (2026-12-11, D-1173)
 **Ready, off.** Waits for the dating gate (SAF-008 plan): the gate is built with the manual-review fallback, then Dates opens to verified players. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built (2026-12-11, L-159, D-1197), switched off:** `server/src/verify.ts` (status, start with a random gesture,
+submit a JPEG selfie, withdraw, moderator list/decide, provider result slot), `game/ui/social/verify_screen.gd`,
+a "Selfies" tab in moderator tools, and a "Verify to use Dates" button in Discovery. The selfie is deleted when it
+is decided and always within 24 hours; only the result is kept. Turn on with `AH_VERIFY_MANUAL=on` once the owner
+says yes, or set `AH_VERIFY_PROVIDER` when a provider is chosen.

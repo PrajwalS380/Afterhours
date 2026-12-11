@@ -53,6 +53,14 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("unmute_player", rpcUnmutePlayer);
   initializer.registerRpc("list_mutes", rpcListMutes);
   initializer.registerRpc("report_player", rpcReportPlayer);
+  // Verify to use Dates (SAF-008, D-1197): src/verify.ts. Off until AH_VERIFY_MANUAL / AH_VERIFY_PROVIDER are set.
+  initializer.registerRpc("verify_status", rpcVerifyStatus);
+  initializer.registerRpc("verify_start", rpcVerifyStart);
+  initializer.registerRpc("verify_submit", rpcVerifySubmit);
+  initializer.registerRpc("verify_withdraw", rpcVerifyWithdraw);
+  initializer.registerRpc("verify_review_list", rpcVerifyReviewList);
+  initializer.registerRpc("verify_review_decide", rpcVerifyReviewDecide);
+  initializer.registerRpc("verify_provider_result", rpcVerifyProviderResult);
   // ---- AGENT B BLOCK (begin): social RPCs and hooks (server/src/social/). Agent B owns the lines between
   // these markers. Nakama finds functions only when they are registered directly inside InitModule —
   // never from a helper function — so every registration must be written here.
@@ -918,6 +926,7 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
   if (typeof hb.id !== "string" || !/^[a-z0-9-]{1,40}$/.test(hb.id)) {
     throw Error("Bad server id.");
   }
+  verifySweep(nk);   // SAF-008: waiting selfies never outlive 24 hours
   const now = Date.now();
   for (let attempt = 0; attempt < 5; attempt++) {
     const found = nk.storageRead([{ collection: SERVERS, key: hb.id, userId: SYSTEM_USER }]);

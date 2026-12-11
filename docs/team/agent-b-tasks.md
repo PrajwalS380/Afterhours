@@ -751,5 +751,15 @@ cut is sold (a store outfit whose id contains `tee`, `hoodie` or `kurta` maps to
 make the recipe save in `server/src/social/appearance.ts` fall back to `-k0` for a cut the player doesn't own,
 like other unowned items.
 
+## B-47 · Hook the selfie check into Dating, account deletion and notices (SAF-008, D-1197)
+The Lead built `server/src/verify.ts` (switched off). Passing writes `social/verification.selfie = true` with
+`method` and `band`, which your gates already read. Three small things in `server/src/social/`:
+1. `discovery.ts`: change "Open to dating needs selfie verification, which is coming soon." to
+   "Open to dating needs a selfie check first." (the app now shows a "Verify to use Dates" button under it).
+2. `socDeleteSocialData`: also call `verifyForget(nk, userId)` so a deleted account's waiting selfie and
+   verify state go at once (they are swept within 24 hours anyway).
+3. A notice to the player when a moderator decides (`verify_decide` is in the audit log; a hook or a call
+   from `rpcVerifyReviewDecide` — ask the Lead to add the call if you'd rather not read the audit).
+
 ---
 *More tasks will be added here by the Lead.*

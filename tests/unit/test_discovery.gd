@@ -79,4 +79,6 @@ func test_dating_refusal_is_shown() -> void:
 	await s.set_mode("dating")
 	assert_eq(s._message.text, "Open to dating needs selfie verification, which is coming soon.")
 	assert_eq(s.mode, "just_play")
+	var verify := s.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Verify to use Dates")
+	assert_eq(verify.size(), 1, "SAF-008: the way to the selfie check")
 	s.queue_free()
