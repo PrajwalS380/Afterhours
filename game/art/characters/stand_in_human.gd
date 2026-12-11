@@ -96,7 +96,7 @@ func _ready() -> void:
 	# strap, masks, headwear and the gun are still simple shapes.
 	var parts := [
 		["torso", _box(Vector3(0.028, 0.4, 0.012)), Vector3(0.075, 0.36, -0.123 * w), Color.WHITE, Vector3.ONE, 1],   # bag strap
-		["head", _sphere(0.105), Vector3(0, 0.1, -0.005), skin, Vector3(0.88, 1.08, 1.0), 0],
+		["head", _sphere(0.105), Vector3(0, 0.1, -0.005), Color(skin, BodyLoft.KIND.skin), Vector3(0.88, 1.08, 1.0), 0],
 		["gun", _box(Vector3(0.06, 0.11, 0.72)), Vector3(0, 0, -0.28), gun, Vector3.ONE, 0],
 		["gun", _box(Vector3(0.05, 0.16, 0.06)), Vector3(0, -0.11, -0.12), gun, Vector3.ONE, 0],
 	]
@@ -116,12 +116,9 @@ func _ready() -> void:
 		if surface == 0:
 			for loft in BodyLoft.all(w):
 				BodyLoft.add(st, loft[0], loft[1], _bone, colors)
+			st.generate_tangents()   # the cloth weave is a normal map (PEOPLE shader)
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
-	var body := StandardMaterial3D.new()
-	body.vertex_color_use_as_albedo = true
-	body.vertex_color_is_srgb = true   # our colours are normal (sRGB) colours
-	body.roughness = 0.65
-	mesh.surface_set_material(0, body)
+	mesh.surface_set_material(0, body_material(Graphics.tier == Graphics.Tier.LOW))
 	_accent_mat = StandardMaterial3D.new()
 	_accent_mat.albedo_color = accent
 	_accent_mat.roughness = 0.5
@@ -150,8 +147,84 @@ func _ready() -> void:
 		_face_w[sname] = 0.0
 
 
+## The body's one material. Medium/High: the PEOPLE shader (skin, cloth, shoes and hair each shade their own way);
+## Low: one plain material (cheapest on budget phones, SYS-W15 "simpler skin per tier").
+static func body_material(low: bool) -> Material:
+	if low:
+		var plain := StandardMaterial3D.new()
+		plain.vertex_color_use_as_albedo = true
+		plain.vertex_color_is_srgb = true   # our colours are normal (sRGB) colours
+		plain.roughness = 0.65
+		return plain
+	if _people_shader == null:
+		_people_shader = Shader.new()
+		_people_shader.code = PEOPLE
+	var m := ShaderMaterial.new()
+	m.shader = _people_shader
+	return m
+
+
+static var _people_shader: Shader
+
+const PEOPLE := """
+shader_type spatial;
+// People (SYS-W15, D-1192). The vertex colour is the colour (sRGB); its alpha says what the surface is:
+// 0.8 skin, 0.6 top, 0.4 bottom, 0.2 shoe, 0.0 hair, 1.0 plain. UV is in metres on the body (round, along).
+varying float kind;
+void vertex() {
+	kind = COLOR.a;
+}
+vec3 to_linear(vec3 c) {
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
+float weave(vec2 uv, float f) {
+	return sin(uv.x * f) * sin(uv.y * f * 1.1);
+}
+void fragment() {
+	vec3 base = to_linear(COLOR.rgb);
+	ALBEDO = base;
+	ROUGHNESS = 0.65;
+	SPECULAR = 0.4;
+	if (kind > 0.9) {
+		// plain parts (gun, masks, headwear): as before
+	} else if (kind > 0.7) {
+		// Skin: soft, a little sheen at grazing angles, warm light bleeding through the edges (a cheap stand-in for
+		// subsurface scattering, which phones can't afford).
+		ROUGHNESS = 0.5;
+		SPECULAR = 0.35;
+		RIM = 0.15;
+		RIM_TINT = 0.6;
+		BACKLIGHT = base * vec3(0.25, 0.08, 0.05);
+	} else if (kind > 0.1) {
+		// Cloth: a fine weave in the normal and soft fuzz at the edges; trousers a coarser twill; shoes smooth leather.
+		bool shoe = kind < 0.3;
+		bool bottom = kind > 0.3 && kind < 0.5;
+		float f = bottom ? 700.0 : 1000.0;
+		float e = 0.001;
+		float h = weave(UV, f);
+		// The weave fades out once it is smaller than a pixel (no shimmering dots at a distance).
+		float fade = 1.0 - smoothstep(0.6, 1.6, fwidth(UV.x * f) + fwidth(UV.y * f));
+		vec2 slope = vec2(weave(UV + vec2(e, 0.0), f) - h, weave(UV + vec2(0.0, e), f) - h) * (shoe ? 0.0 : 0.5 * fade);
+		NORMAL_MAP = normalize(vec3(-slope, 1.0)) * 0.5 + 0.5;
+		NORMAL_MAP_DEPTH = 0.6;
+		ROUGHNESS = shoe ? 0.38 : (bottom ? 0.78 : 0.86);
+		SPECULAR = shoe ? 0.5 : 0.3;
+		RIM = shoe ? 0.0 : 0.35;
+		RIM_TINT = 0.9;
+	} else {
+		// Hair: a soft sheen.
+		ROUGHNESS = 0.45;
+		SPECULAR = 0.55;
+		RIM = 0.3;
+		RIM_TINT = 0.4;
+	}
+}
+"""
+
+
 ## Hair style and facial hair (AVA-005 basics) as simple shapes on the head bone.
 func _add_hair(parts: Array) -> void:
+	var hair := Color(self.hair, BodyLoft.KIND.hair)   # shaded as hair (PEOPLE shader)
 	match hair_style:
 		"short": parts.append(["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.92, 0.75, 1.0), 0])
 		"buzz": parts.append(["head", _sphere(0.107), Vector3(0, 0.135, 0.015), hair, Vector3(0.9, 0.62, 0.96), 0])
@@ -164,7 +237,7 @@ func _add_hair(parts: Array) -> void:
 		"curly": parts.append(["head", _sphere(0.125), Vector3(0, 0.155, 0.02), hair, Vector3(1.0, 0.85, 1.05), 0])
 		_: pass   # bald
 	match facial_hair:
-		"stubble": parts.append(["head", _sphere(0.085), Vector3(0, 0.035, -0.045), skin.lerp(hair, 0.4), Vector3(1.0, 0.62, 0.78), 0])
+		"stubble": parts.append(["head", _sphere(0.085), Vector3(0, 0.035, -0.045), Color(skin.lerp(hair, 0.4), BodyLoft.KIND.hair), Vector3(1.0, 0.62, 0.78), 0])
 		"beard": parts.append(["head", _sphere(0.088), Vector3(0, 0.03, -0.05), hair, Vector3(1.0, 0.75, 0.82), 0])
 		"moustache": parts.append(["head", _box(Vector3(0.07, 0.016, 0.02)), Vector3(0, 0.06, -0.108), hair, Vector3.ONE, 0])
 
@@ -211,6 +284,7 @@ func _add_part(st: SurfaceTool, part: Array, bone_pos: Vector3) -> void:
 	var weights := PackedFloat32Array([1.0, 0.0, 0.0, 0.0])
 	for i in indices:
 		st.set_color(part[3])
+		st.set_uv(Vector2.ZERO)
 		st.set_normal((normals[i] / scale_by).normalized())
 		st.set_bones(bones)
 		st.set_weights(weights)

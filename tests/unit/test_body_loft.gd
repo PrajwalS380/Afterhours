@@ -44,3 +44,18 @@ func test_build_changes_width_only() -> void:
 	var broad: Array = BodyLoft.torso(1.14)
 	assert_true(float(broad[3][1]) > float(slim[3][1]), "broad is wider")
 	assert_eq((broad[3][0] as Vector3).y, (slim[3][0] as Vector3).y, "same height")
+
+
+func test_skin_cloth_and_shoes_shade_differently_in_one_draw() -> void:
+	assert_true(StandInHuman.body_material(false) is ShaderMaterial, "Medium/High: the people shader")
+	assert_true(StandInHuman.body_material(true) is StandardMaterial3D, "Low: one plain material")
+	var h := StandInHuman.new()
+	add_child(h)
+	var arrays := h.mesh_instance().mesh.surface_get_arrays(0)
+	var kinds := {}
+	for c: Color in arrays[Mesh.ARRAY_COLOR]:
+		kinds[roundi(c.a * 10.0)] = true
+	for k in [8, 6, 4, 2, 0]:
+		assert_true(kinds.has(k), "surface kind 0.%d is in the body" % k)
+	assert_true(arrays[Mesh.ARRAY_TANGENT] != null, "tangents for the cloth weave")
+	h.queue_free()

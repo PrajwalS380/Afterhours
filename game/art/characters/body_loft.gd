@@ -9,6 +9,10 @@ extends RefCounted
 ## go into the body surface the old parts used).
 
 const SIDES := 14                ## points around each ring
+## What each surface is, carried in the vertex colour's alpha so skin, cloth, shoes and hair shade differently in
+## ONE draw call (PEOPLE shader in StandInHuman): 1.0 plain part (gun, mask…), 0.8 skin, 0.6 top, 0.4 bottom,
+## 0.2 shoe, 0.0 hair.
+const KIND := {"plain": 1.0, "skin": 0.8, "top": 0.6, "bottom": 0.4, "shoe": 0.2, "hair": 0.0}
 
 ## A ring: [centre at rest, half-width (X), half-depth (Z), colour key, {bone: weight}].
 ## Colour keys: "skin", "top" (jacket), "bottom" (trousers), "shoe".
@@ -125,7 +129,13 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 		side = Vector3.UP
 		front = axis.cross(side).normalized()
 	var pts: Array = []      # per ring: [positions, normals]
+	var vs: Array[float] = []   # distance along the loft (metres): the cloth pattern's v
+	var u_len: Array[float] = []   # ring's distance round (metres): the cloth pattern's u
 	for r in rings:
+		vs.append((r[0] as Vector3).dot(axis))
+		var ra := float(r[1])
+		var rb := float(r[2])
+		u_len.append(PI * (3.0 * (ra + rb) - sqrt((3.0 * ra + rb) * (ra + 3.0 * rb))))   # Ramanujan
 		var p: Array[Vector3] = []
 		var n: Array[Vector3] = []
 		for k in SIDES:
@@ -140,12 +150,18 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 		var rb: Array = rings[i + 1]
 		for k in SIDES:
 			var k2 := (k + 1) % SIDES
-			_vert(st, pts[i][0][k], pts[i][1][k], ra, bones, colors)
-			_vert(st, pts[i][0][k2], pts[i][1][k2], ra, bones, colors)
-			_vert(st, pts[i + 1][0][k], pts[i + 1][1][k], rb, bones, colors)
-			_vert(st, pts[i][0][k2], pts[i][1][k2], ra, bones, colors)
-			_vert(st, pts[i + 1][0][k2], pts[i + 1][1][k2], rb, bones, colors)
-			_vert(st, pts[i + 1][0][k], pts[i + 1][1][k], rb, bones, colors)
+			var ua := float(k) / SIDES
+			var ub := float(k + 1) / SIDES
+			var a0 := Vector2(ua * u_len[i], vs[i])
+			var a1 := Vector2(ub * u_len[i], vs[i])
+			var b0 := Vector2(ua * u_len[i + 1], vs[i + 1])
+			var b1 := Vector2(ub * u_len[i + 1], vs[i + 1])
+			_vert(st, pts[i][0][k], pts[i][1][k], ra, bones, colors, a0)
+			_vert(st, pts[i][0][k2], pts[i][1][k2], ra, bones, colors, a1)
+			_vert(st, pts[i + 1][0][k], pts[i + 1][1][k], rb, bones, colors, b0)
+			_vert(st, pts[i][0][k2], pts[i][1][k2], ra, bones, colors, a1)
+			_vert(st, pts[i + 1][0][k2], pts[i + 1][1][k2], rb, bones, colors, b1)
+			_vert(st, pts[i + 1][0][k], pts[i + 1][1][k], rb, bones, colors, b0)
 	# Caps: a fan at each end, facing out along the axis.
 	for end in [0, rings.size() - 1]:
 		var r: Array = rings[end]
@@ -165,7 +181,7 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 				_vert(st, b, out_n, r, bones, colors)
 
 
-static func _vert(st: SurfaceTool, p: Vector3, n: Vector3, ring: Array, bones: Dictionary, colors: Dictionary) -> void:
+static func _vert(st: SurfaceTool, p: Vector3, n: Vector3, ring: Array, bones: Dictionary, colors: Dictionary, uv := Vector2.ZERO) -> void:
 	var ids := PackedInt32Array([0, 0, 0, 0])
 	var ws := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 	var i := 0
@@ -178,7 +194,10 @@ static func _vert(st: SurfaceTool, p: Vector3, n: Vector3, ring: Array, bones: D
 			i += 1
 	for j in 4:
 		ws[j] /= maxf(total, 0.0001)
-	st.set_color(colors[ring[3]])
+	var c: Color = colors[ring[3]]
+	c.a = KIND[ring[3]]
+	st.set_color(c)
+	st.set_uv(uv)
 	st.set_normal(n)
 	st.set_bones(ids)
 	st.set_weights(ws)

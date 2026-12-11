@@ -142,6 +142,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-151 | The phone's name in one place, ready for the owner's choice | PHN-010 | **done** (branch `core/gap-phone-name`, stacked on `core/gap-match-weather`): `PhoneKit.app_name()`; D-1189 (D-18 still Open) |
 | L-152 | Realism pass on the date spots and the phone | DATE-006, DATE-002, PHN-001 | **done** (branches `core/gap-phone-glare` then `core/gap-date-realism`, stacked on `core/gap-phone-name`): moon, stars and moon path at the bonfire; market bulbs, kettle and steam; Ferris cabin on an arm beside the wheel; phone wallpaper and glass; D-1190; `tests/unit/test_date_realism.gd`. |
 | L-153 | People: a shaped body instead of capsules | SYS-W15, AVA-004 | **done** (branch `core/gap-people`, stacked on `core/gap-date-realism`): `game/art/characters/body_loft.gd`, StandInHuman uses it; hero renders `tests/tools/people_render.tscn`; D-1191; `tests/unit/test_body_loft.gd`. Next: skin material, hair cards, fabric detail. |
+| L-154 | People: skin and cloth materials per tier | SYS-W15, AVA-004, AVA-011 | **done** (branch `core/gap-people-skin`, stacked on `core/gap-people`): PEOPLE shader in `stand_in_human.gd`, Low keeps a plain material; D-1192; tests in `tests/unit/test_body_loft.gd`. Next: hair cards. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
