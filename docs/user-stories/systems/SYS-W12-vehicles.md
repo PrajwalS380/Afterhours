@@ -50,3 +50,19 @@ Vehicle sim + online smoke in CI; touch-layout screenshot.
 
 ## Out of scope
 Boats (SYS-D3), aircraft (none planned).
+
+## Built (2026-12-11, D-1210, L-173): the Tez 160 part by part
+- `BikeLook` (`game/actors/vehicles/bike_look.gd`) replaces the bike's pushed-out side outline with a real
+  motorcycle built from parts with `PartKit`: wheels (tyre with tread and sidewall rings, machined rim lip, five twin
+  spokes, hub, axle nuts, valve stem, wave-cut drilled discs on carriers, 42-tooth sprocket), a steering head that
+  turns on the raked axis (chromed fork in cast sliders with dust seals and pinch bolts, triple clamps, tapered bar
+  on risers, ribbed grips, bar-end weights, levers, reservoir with sight glass, switch pods, mirrors, lit meter, LED
+  headlight, small screen, mudguard with stripe, indicators, twin-piston caliper, hose and cables), a steel frame,
+  a finned air-cooled engine with clutch and stator covers ringed with bolts, a heat-tinted header and muffler with
+  heat shield and end cap, box swingarm with chain adjusters, mono-shock with its spring, chain links, tank with
+  knee pads, shrouds and a locking cap, stitched split seat, side panels, tail lamp, plate, grab rails, pegs,
+  pedals and side stand.
+- Phone cost: about 32k triangles beyond 14 m (51k up close), 15 surfaces; lower-detail versions are made
+  automatically; a second bike reuses the first one's meshes. Draw-call check passes on every tier.
+- Renders: `tests/tools/vehicle_render.tscn -- --vehicle tez`. Tests: `tests/unit/test_bike_look.gd`.
+- Cars, the auto-rickshaw and boats follow (`docs/plans/realism-detail-pass.md`).

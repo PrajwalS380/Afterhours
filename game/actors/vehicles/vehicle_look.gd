@@ -25,7 +25,7 @@ static var _mats := {}
 
 
 static func build(d: VehicleData) -> VehicleLook:
-	var l := VehicleLook.new()
+	var l: VehicleLook = BikeLook.new() if d.kind == "bike" else VehicleLook.new()
 	l.name = "Look"
 	l.data = d
 	l._build()

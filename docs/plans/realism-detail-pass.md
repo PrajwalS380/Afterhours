@@ -1,0 +1,33 @@
+# Realism detail pass: every object, part by part (D-1210)
+
+The owner's direction (2026-12-11): what we have is about 1% of BGMI's realism. Every object in the game is to be
+built part by part, down to the screws, then the bigger parts, then the outer shell. This page lists every object a
+player sees, in the order we rebuild them, and what "done" means for each.
+
+## How we build (₹0, from a phone, no desktop editor)
+- **PartKit** (`game/art/part_kit.gd`): code-made hard-surface parts: tubes, turned parts, lofted shells, rounded
+  blocks, plates cut to an outline, hex bolts, springs, rings, wave-cut discs.
+- **One material per object.** Each vertex carries its own finish (clear-coated paint, chrome, machined metal, cast
+  aluminium with a sandy grain, polymer with stipple, rubber, leather), so a part-rich object stays a few draw calls.
+- **Close-up layer.** Bolts, chain links, tyre tread, stitching, cables sit in a second mesh drawn only within 14 m
+  (and not built on the Low tier).
+- **Automatic lower-detail versions** of every main mesh, chosen by the renderer with distance.
+- **Built once per model**: the second bike of a model reuses the first one's meshes (1 ms instead of ~0.4 s).
+- **Check by render**: `tests/tools/vehicle_render.tscn` (studio, 9 close shots per vehicle). Each object gets
+  before/after renders before it's called done.
+
+## Order (most screen time first)
+
+| # | Object | What "part by part" means | Status |
+|---|---|---|---|
+| 1 | **Tez 160 bike** | wheels (tyre, tread, rim lip, 5 twin spokes, hub, axle nuts, valve, wave discs, sprocket), steering head on the raked axis (fork, seals, clamps, bar, grips, levers, reservoir, switches, mirrors, meter, LED headlight, screen, mudguard, indicators, caliper, hose, cables), frame, finned engine with covers and bolt rings, heat-tinted exhaust, swingarm, mono-shock spring, chain links, tank with shrouds and cap, stitched seat, tail lamp, plate, pegs, pedals, stand | **Built** (D-1210) |
+| 2 | Guns in hand: Kestrel AR, Mamba SMG, Vesper 9 pistol, Breaker shotgun, Longshot rifle, Volt T2 taser | receiver halves with pins and screws, barrel with muzzle device, handguard with vents, rails with slots, sights, bolt/charging handle, trigger and guard, grip with texture, stock with buttpad, magazine with ribs and follower, sling points; attachments (red dot, compensator, vertical grip, extended mag) as real parts | Next |
+| 3 | Cars: Pikoo hatch, Saranga sedan, Dabba van; Tuk-Lite auto-rickshaw | panels with shut-lines, door handles, mirrors, wipers, grille, lamps with reflectors, glass with frames, interior (seats, dash, wheel), wheels as on the bike, exhaust, number plates | Planned |
+| 4 | Boats: Bijli 330, Doonga 15 | hull planking/strakes, rubbing strip, cleats, rails, outboard motor (cowl, leg, prop), seats, fuel tank | Planned |
+| 5 | Loot on the ground: ammo boxes, meds (bandage, medkit, adrenaline), grenades (frag, smoke, flash), attachments, cash | each a real object (printed box with flaps, roll of bandage, kit case with latches, syringe, grenade body with lever and pin) instead of a coloured box | Planned |
+| 6 | Gear on people: helmet, vest, backpack, holster | shells with straps, buckles, pouches, stitching | Planned |
+| 7 | Street props: lamps, barrels, crates, barriers, poles, bins, gas cylinders, carts, AC units, signs | Poly Haven models where they exist; the rest part by part | Planned |
+| 8 | Buildings: doors, windows, shutters, railings, stairs, wiring, pipes, balconies | frames, glass, hinges, handles, gutters | Planned |
+
+Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
+done during the map's loading screen.

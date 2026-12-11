@@ -1,0 +1,40 @@
+shader_type spatial;
+// One material for every PartKit object (D-1210). Each vertex carries its own finish, so a bike, a gun or a crate
+// with dozens of finishes (clear-coated paint, chrome, cast aluminium, rubber, leather, polymer) is one draw call.
+//   COLOR.rgb = colour
+//   UV2       = (metallic, roughness)
+//   UV        = (clear coat amount, grain strength)
+// Grain: a fine bump (sand-cast metal, stippled polymer, leather) from a small noise map, projected along the
+// surface's main axis in the object's own metres, so it needs no UVs and stays the same size on every object.
+
+uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
+uniform float grain_scale = 24.0;
+
+varying vec3 obj_pos;
+varying vec3 obj_n;
+
+void vertex() {
+	obj_pos = VERTEX;
+	obj_n = NORMAL;
+}
+
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	METALLIC = UV2.x;
+	ROUGHNESS = UV2.y;
+	CLEARCOAT = UV.x;
+	CLEARCOAT_ROUGHNESS = 0.07;
+	if (UV.y > 0.001) {
+		vec3 an = abs(obj_n);
+		vec2 p;
+		vec3 a;
+		vec3 b;
+		if (an.x > an.y && an.x > an.z) { p = obj_pos.yz; a = vec3(0.0, 1.0, 0.0); b = vec3(0.0, 0.0, 1.0); }
+		else if (an.y > an.z) { p = obj_pos.xz; a = vec3(1.0, 0.0, 0.0); b = vec3(0.0, 0.0, 1.0); }
+		else { p = obj_pos.xy; a = vec3(1.0, 0.0, 0.0); b = vec3(0.0, 1.0, 0.0); }
+		vec2 g = texture(grain_tex, p * grain_scale).xy * 2.0 - 1.0;
+		g += (texture(grain_tex, p * grain_scale * 2.7 + 0.37).xy * 2.0 - 1.0) * 0.5;
+		vec3 off = (a * g.x + b * g.y) * UV.y * 0.35;
+		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * (mat3(MODEL_MATRIX) * off));
+	}
+}
