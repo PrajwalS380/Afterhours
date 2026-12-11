@@ -65,7 +65,7 @@ marked **(cost)** below.
 | AVA-004, AVA-005, AVA-007, AVA-011 | Realistic people (SYS-W15) | One shared body, skin shader with detail toggle per tier, 10+ hair-card styles, modular clothes on the shared skeleton, kept inside the people draw-call budget per tier. |
 | AVA-012 AC4 | Faces at full strength | Screenshot review of all expressions at High; tune until they read at phone size. |
 | LC-002 | The rest of the Harbour (SYS-W4) | Art passes sector by sector after the Docks: Old Port, Fish Market, Container Yard, Cliffs. |
-| PHN-001 AC3 | Realistic phone look | Done in part (D-1139 handset frame); finish with screen glare and the home-screen wallpaper. |
+| PHN-001 AC3 | Realistic phone look | **Built.** D-1139 handset frame; the wallpaper is now a night skyline with lit windows and lens bokeh, the glass has a glare, a top sheen and darker edges, and the battery icon is drawn properly. Left: the owner's look on a phone. |
 | DATE-002 AC4, DATE-006 AC3 | Date spots to the realism bar | Light and material passes on the rooftop, Night Market stroll, beach bonfire and Ferris wheel. |
 | GFX-005 AC4 | Big maps loaded in parts (SYS-W3) | **Already built** (`CellLoader`/`CellGrid`, the Harbour streams its props in 100 m cells with baked impostors). Left: the AC1/AC2 numbers on the owner's phone, which the Device check screen measures. |
 

@@ -16,26 +16,68 @@ const MAX_H := 660.0
 
 const WALLPAPER := """
 shader_type canvas_item;
-// Night-city wallpaper: a deep gradient with soft out-of-focus lights low down (bokeh), and rounded screen corners.
+// Night-city wallpaper (PHN-001 AC3): a dusk-to-night sky, two layers of skyline with lit windows, warm haze over the
+// city, and out-of-focus street lights in front (bokeh with a brighter rim, as a real lens draws them). Rounded
+// screen corners. One pass, no textures.
 uniform vec4 top : source_color;
 uniform vec4 mid : source_color;
 uniform vec4 bottom : source_color;
 uniform vec2 size = vec2(1000.0, 600.0);
 uniform float radius = 34.0;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Height of the skyline (0..1 of the screen, from the bottom) for building column `col` of a layer.
+float roof(float col, float seed, float base, float spread) {
+	float h = hash(vec2(col, seed));
+	float tower = step(0.88, hash(vec2(col, seed + 9.0))) * 0.12;
+	return base + spread * h * h + tower;
+}
 void fragment() {
 	vec2 px = UV * size;
 	vec2 q = abs(px - size * 0.5) - (size * 0.5 - vec2(radius));
 	float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
 	float inside = 1.0 - smoothstep(-1.0, 0.5, d);
+	float up = 1.0 - UV.y;   // 0 at the bottom of the screen, 1 at the top
 	vec3 c = UV.y < 0.55 ? mix(top.rgb, mid.rgb, UV.y / 0.55) : mix(mid.rgb, bottom.rgb, (UV.y - 0.55) / 0.45);
+	// A few stars high up.
+	vec2 sc = floor(px / 3.0);
+	c += vec3(0.8, 0.85, 1.0) * step(0.9985, hash(sc)) * smoothstep(0.55, 0.9, up) * 0.6;
+	// Warm city haze just above the skyline.
+	c += vec3(0.55, 0.22, 0.18) * exp(-pow((up - 0.36) / 0.12, 2.0)) * 0.35;
+	// Far skyline: narrow columns, flat colour, a few dim windows.
+	float wf = 0.018 * size.x / size.y;
+	float cf = floor(UV.x / (wf * 0.6));
+	float rf = roof(cf, 2.0, 0.28, 0.16);
+	if (up < rf) {
+		c = mix(c, vec3(0.07, 0.06, 0.13), 0.85);
+		vec2 cell = floor(vec2(px.x / 5.0, px.y / 7.0));
+		c += vec3(1.0, 0.75, 0.45) * step(0.93, hash(cell + 3.1)) * step(0.5, fract(px.y / 7.0)) * 0.22;
+	}
+	// Near skyline: wider buildings, darker, more lit windows (warm and a few cold ones).
+	float cn = floor(UV.x / wf);
+	float rn = roof(cn, 5.0, 0.16, 0.2);
+	if (up < rn) {
+		c = vec3(0.025, 0.022, 0.045);
+		vec2 wp = vec2(px.x / 9.0, px.y / 12.0);
+		vec2 cell = floor(wp);
+		vec2 inn = fract(wp);
+		float lit = step(0.74, hash(cell + cn * 1.7)) * step(0.25, inn.x) * step(inn.x, 0.75) * step(0.3, inn.y) * step(inn.y, 0.8);
+		vec3 tint = mix(vec3(1.0, 0.72, 0.38), vec3(0.6, 0.8, 1.0), step(0.85, hash(cell + 7.7)));
+		c += tint * lit * (0.22 + 0.3 * hash(cell + 1.3)) * smoothstep(0.0, 0.08, up);
+		// A thin lit edge on the roofline from the haze.
+		c += vec3(0.4, 0.2, 0.2) * (1.0 - smoothstep(0.0, 0.006, rn - up)) * 0.5;
+	}
+	// The street: out-of-focus lights in front of everything, a brighter rim like real lens bokeh.
 	vec3 glow = vec3(0.0);
-	for (int i = 0; i < 18; i++) {
-		vec2 o = vec2(hash(vec2(float(i), 1.0)), 0.58 + 0.3 * hash(vec2(float(i), 7.0)));
-		float r = (0.025 + 0.05 * hash(vec2(float(i), 3.0))) * size.y;
-		float k = 1.0 - smoothstep(r * 0.4, r, length(px - o * size));
-		vec3 tint = mix(vec3(1.0, 0.62, 0.28), vec3(0.35, 0.75, 1.0), step(0.6, hash(vec2(float(i), 5.0))));
-		glow += tint * k * 0.22;
+	for (int i = 0; i < 22; i++) {
+		float fi = float(i);
+		vec2 o = vec2(hash(vec2(fi, 1.0)), 0.7 + 0.28 * hash(vec2(fi, 7.0)));
+		float r = (0.03 + 0.06 * hash(vec2(fi, 3.0))) * size.y;
+		float dist = length(px - o * size);
+		float disc = 1.0 - smoothstep(r - 1.5, r, dist);
+		float rim = disc * smoothstep(r * 0.55, r, dist);
+		vec3 tint = mix(vec3(1.0, 0.6, 0.25), vec3(0.35, 0.72, 1.0), step(0.62, hash(vec2(fi, 5.0))));
+		tint = mix(tint, vec3(1.0, 0.25, 0.3), step(0.9, hash(vec2(fi, 11.0))));
+		glow += tint * (disc * 0.11 + rim * 0.06);
 	}
 	COLOR = vec4(c + glow, inside);
 }
@@ -43,10 +85,18 @@ void fragment() {
 
 const GLARE := """
 shader_type canvas_item;
-// Glass: one soft diagonal glare across the screen.
+// Glass (PHN-001 AC3): a soft diagonal glare, a faint sheen along the top edge, and the screen falling a little
+// darker at its edges, as a real screen looks under a room light. Very faint so text stays easy to read.
+uniform vec2 size = vec2(1000.0, 600.0);
 void fragment() {
 	float band = 1.0 - smoothstep(0.0, 0.16, abs(UV.x * 0.7 + UV.y * 0.55 - 0.42));
-	COLOR = vec4(1.0, 1.0, 1.0, band * 0.045);
+	float band2 = 1.0 - smoothstep(0.0, 0.05, abs(UV.x * 0.7 + UV.y * 0.55 - 0.62));
+	float sheen = (1.0 - smoothstep(0.0, 22.0, UV.y * size.y)) * smoothstep(0.1, 0.5, UV.x) * (1.0 - smoothstep(0.6, 0.95, UV.x));
+	vec2 e = min(UV, 1.0 - UV) * size;
+	float edge = 1.0 - smoothstep(0.0, 40.0, min(e.x, e.y));
+	float white = band * 0.05 + band2 * 0.03 + sheen * 0.05;
+	// Premultiplied-style mix: brighten where the glare is, darken a little at the edges.
+	COLOR = vec4(mix(vec3(0.0), vec3(1.0), white / max(white + edge * 0.18, 0.0001)), white + edge * 0.18);
 }
 """
 
@@ -161,6 +211,7 @@ static func frame(title_text: String) -> Dictionary:
 		_glare_shader.code = GLARE
 	gm.shader = _glare_shader
 	glare.material = gm
+	glare.resized.connect(func() -> void: gm.set_shader_parameter("size", glare.size))
 	screen.add_child(glare)
 	return {"root": root, "body": body, "back": back, "column": col, "scroll": scroll, "phone": phone,
 		"clock": status.get_node("Clock")}
@@ -218,6 +269,9 @@ static func _status_bar() -> HBoxContainer:
 	var bat := StatusGlyphs.new()
 	bat.kind = "battery"
 	bat.custom_minimum_size = Vector2(30, 16)
+	bat.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for g in [sig, cam]:
+		g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	right.add_child(bat)
 	return row
 
@@ -447,11 +501,20 @@ class StatusGlyphs extends Control:
 				for i in 4:
 					var h := 4.0 + i * 3.5
 					draw_rect(Rect2(Vector2(i * 5.5, size.y - h - 1.0), Vector2(3.5, h)), Color(1, 1, 1, 1.0 if i < 3 else 0.35))
-			"battery":
-				var r := Rect2(Vector2(0, 3), Vector2(size.x - 4, size.y - 6))
-				draw_rect(r, Color(1, 1, 1, 0.8), false, 1.5)
-				draw_rect(Rect2(r.position + Vector2(2.5, 2.5), Vector2((r.size.x - 5) * 0.78, r.size.y - 5)), Color(1, 1, 1, 0.92))
-				draw_rect(Rect2(Vector2(size.x - 3.5, size.y * 0.5 - 2.5), Vector2(2.5, 5)), Color(1, 1, 1, 0.8))
+			"battery":   # a rounded outline, a gap, then the charge (78%), and the nub
+				var h := minf(size.y, 13.0)
+				var r := Rect2(Vector2(0, (size.y - h) * 0.5), Vector2(size.x - 4, h))
+				var outline := StyleBoxFlat.new()
+				outline.draw_center = false
+				outline.set_border_width_all(1)
+				outline.border_color = Color(1, 1, 1, 0.75)
+				outline.set_corner_radius_all(3)
+				draw_style_box(outline, r)
+				var fill := StyleBoxFlat.new()
+				fill.bg_color = Color(1, 1, 1, 0.95)
+				fill.set_corner_radius_all(2)
+				draw_style_box(fill, Rect2(r.position + Vector2(2.5, 2.5), Vector2((r.size.x - 5) * 0.78, r.size.y - 5)))
+				draw_rect(Rect2(Vector2(size.x - 3.0, size.y * 0.5 - 2.5), Vector2(2.0, 5)), Color(1, 1, 1, 0.6))
 			"camera":
 				draw_circle(size * 0.5, 7.0, Color("020203"))
 				draw_circle(size * 0.5 + Vector2(-1.5, -1.5), 2.0, Color(0.25, 0.3, 0.45, 0.8))
