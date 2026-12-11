@@ -91,7 +91,7 @@ msgstr ""
 msgid "%d clues"
 msgstr ""
 
-#: game/ui/social/night_pass_screen.gd
+#: game/ui/social/account_screen.gd game/ui/social/night_pass_screen.gd
 msgid "%d coins"
 msgstr ""
 
@@ -449,6 +449,10 @@ msgstr ""
 
 #: game/scenes/intro/intro.gd
 msgid "(The phone stops ringing. Outside, the city is waiting.)"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "(refunded)"
 msgstr ""
 
 #: game/ui/social/private_room_screen.gd
@@ -1581,6 +1585,10 @@ msgstr ""
 
 #: game/ui/social/private_room_screen.gd
 msgid "Code copied. Send it to your group."
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Coin pack"
 msgstr ""
 
 #: game/ui/social/challenges_screen.gd
@@ -3927,7 +3935,7 @@ msgstr ""
 msgid "Night Market · walk around and meet people between matches"
 msgstr ""
 
-#: game/ui/social/night_pass_screen.gd
+#: game/ui/social/account_screen.gd game/ui/social/night_pass_screen.gd
 msgid "Night Pass"
 msgstr ""
 
@@ -4045,6 +4053,10 @@ msgstr ""
 
 #: game/crew/role_call_card.gd
 msgid "No plan for tonight yet."
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "No purchases yet. Coins you earn by playing aren't listed here."
 msgstr ""
 
 #: game/ui/social/memory_book_screen.gd
@@ -5147,6 +5159,10 @@ msgstr ""
 msgid "Reduced motion and flashes"
 msgstr ""
 
+#: game/ui/social/account_screen.gd
+msgid "Refund: %s"
+msgstr ""
+
 #: game/business/business_scene.gd
 msgid "Regular"
 msgstr ""
@@ -5617,6 +5633,10 @@ msgstr ""
 
 #: game/ui/social/discovery_screen.gd
 msgid "Show more"
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Show older purchases"
 msgstr ""
 
 #: game/crew/counter_intel.gd
@@ -7997,6 +8017,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "Your player id: "
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Your purchases"
 msgstr ""
 
 #: game/ui/social/prison_screen.gd

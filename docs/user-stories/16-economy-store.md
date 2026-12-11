@@ -14,4 +14,4 @@ Each story is a full file in [core/](core/) (same template as the Drift stories:
 | [ECO-008](core/ECO-008-date-spot-couple-cosmetics.md) | Date spot & couple cosmetics | P2 | 5 | ⬜ |
 | [ECO-009](core/ECO-009-regional-pricing.md) | Regional pricing | P2 | 6 | ⬜ |
 | [ECO-010](core/ECO-010-afterhours-membership-evaluation.md) | AFTERHOURS+ membership (evaluation) | P2 | 5 | ⬜ |
-| [ECO-011](core/ECO-011-purchase-history.md) | Purchase history | P1 | 5 | ⬜ |
+| [ECO-011](core/ECO-011-purchase-history.md) | Purchase history | P1 | 5 | ✅ |

@@ -448,6 +448,11 @@ func outfit_slot_save(slot: String, code: String) -> Dictionary:
 	return await _rpc("outfit_slot_save", {"slot": slot, "code": code})
 
 
+## ECO-011: your purchases, newest first: {purchases: [{at, kind, item_id, item, coins, refunded, amount?, currency?}], cursor}.
+func purchases_list(cursor: String = "") -> Dictionary:
+	return await _rpc("purchases_list", {"cursor": cursor})
+
+
 ## SYS-C1: the Drift's current step (one read is enough to jump to it after a reconnect): {status, step, step_id,
 ## kind, started_at, step_at, next_at, collapsed, phase, server_time}.
 func drift_state(world_id: String) -> Dictionary:

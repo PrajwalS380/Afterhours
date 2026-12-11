@@ -341,6 +341,9 @@ msgstr ""
 msgid "(The phone stops ringing. Outside, the city is waiting.)"
 msgstr ""
 
+msgid "(refunded)"
+msgstr ""
+
 msgid "+ Sit here"
 msgstr ""
 
@@ -1188,6 +1191,9 @@ msgid "Clues: you %d · partner %d"
 msgstr ""
 
 msgid "Code copied. Send it to your group."
+msgstr ""
+
+msgid "Coin pack"
 msgstr ""
 
 msgid "Coins from challenges today: %d of %d"
@@ -3038,6 +3044,9 @@ msgstr ""
 msgid "No plan for tonight yet."
 msgstr ""
 
+msgid "No purchases yet. Coins you earn by playing aren't listed here."
+msgstr ""
+
 msgid "No recent matches as teammates."
 msgstr "हाल में साथी बनकर कोई मैच नहीं।"
 
@@ -3863,6 +3872,9 @@ msgstr ""
 msgid "Reduced motion and flashes"
 msgstr ""
 
+msgid "Refund: %s"
+msgstr ""
+
 msgid "Regular"
 msgstr ""
 
@@ -4216,6 +4228,9 @@ msgstr ""
 
 msgid "Show more"
 msgstr "और दिखाएँ"
+
+msgid "Show older purchases"
+msgstr ""
 
 msgid "Show one suspect a fake plan (%d left this week):"
 msgstr ""
@@ -6001,6 +6016,9 @@ msgstr ""
 
 msgid "Your player id: "
 msgstr "आपकी प्लेयर आईडी: "
+
+msgid "Your purchases"
+msgstr ""
 
 msgid "Your sentence"
 msgstr ""

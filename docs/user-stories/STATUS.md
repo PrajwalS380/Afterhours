@@ -263,7 +263,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ECO-008 | Date spot & couple cosmetics | P2 | 5 | ⬜ | Stage 5 |
 | ECO-009 | Regional pricing | P2 | 6 | ⬜ | Stage 6 |
 | ECO-010 | AFTERHOURS+ membership (evaluation) | P2 | 5 | ⬜ | Stage 5 evaluation |
-| ECO-011 | Purchase history | P1 | 5 | ⬜ | Stage 5 |
+| ECO-011 | Purchase history | P1 | 5 | ✅ | Account → Your purchases from the coin ledger; refunds marked; in the data export (D-1183) |
 
 ## CRW
 

@@ -10,6 +10,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("mm_regions", rpcMmRegions);
   initializer.registerRpc("outfit_slots_get", rpcOutfitSlotsGet);   // AVA-008 (D-1181)
   initializer.registerRpc("outfit_slot_save", rpcOutfitSlotSave);
+  initializer.registerRpc("purchases_list", rpcPurchasesList);   // ECO-011 (D-1183)
   initializer.registerRpc("server_drain", rpcServerDrain);   // OPS-007 AC3: deploys wait for matches to end
   initializer.registerRpc("team_chat_check", rpcTeamChatCheck);   // PHN-003: the game server checks free team chat
   initializer.registerRpc("team_chat_report", rpcTeamChatReport);   // PHN-003: a player reports their duo partner in a match

@@ -716,8 +716,10 @@ The Lead built the slots (`server/src/outfits.ts`, D-1181: `outfit_slots_get`, `
 `social` collection under key `outfits`). Please only add `outfits` to the data export (ACC-010, `export.ts`).
 
 ## B-41 · Purchase history (ECO-011)
-`purchases_list {cursor?}` from the coin ledger: item purchases, coin packs (real-money amount when billing exists),
-refunds marked. Add it to the data export (ACC-010).
+**Changed by the Lead (D-1183):** `purchases_list` is built (Lead-owned `server/src/purchases.ts`, uses your ledger),
+and the app already adds the list to "Download my data". Left for you: add the same list to `account_export`
+(ACC-010) on the server, so a copy made outside the app has it too. When you write a coin-pack ledger row (ECO-003),
+put `amount` (paise) and `currency` in its metadata; the list reads them.
 
 ## B-42 · Crew XP, levels and weekly challenges (CRW-004)
 Crew XP from members' match results (capped per member per day), crew level from XP, 3 weekly challenges with

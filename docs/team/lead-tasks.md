@@ -133,6 +133,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-142 | Push notifications app side, hidden until plugin + server support | HUB-005, PHN-009 | **done** (branch `core/gap-push-client`, stacked on `core/gap-google-sign-in`): `game/net/push_client.gd`, `SocialApi.push_*`, switch in ProfileScreen; D-1180. **Next:** the `AfterhoursPush` Android plugin |
 | L-143 | Saved outfits: 3 free slots, one-tap wear, on the account | AVA-008 | **done** (branch `core/gap-outfit-slots`, stacked on `core/gap-push-client`): `server/src/outfits.ts`, AvatarCreator "Saved outfits"; D-1181. B-40 now only adds them to the data export |
 | L-144 | The Drift's sound: rumble, slow siren, rubble | SYS-C1 | **done** (branch `core/gap-drift-sound`, stacked on `core/gap-outfit-slots`): `SoundBank.drift_sounds`, `DriftLook.sound_levels`; D-1182 |
+| L-145 | Purchase history: Account → Your purchases, refunds marked, in the data export | ECO-011 | **done** (branch `core/gap-purchase-history`, stacked on `core/gap-drift-sound`): `purchases_list` (server/src/purchases.ts), `AccountScreen.purchase_text`; D-1183 |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
