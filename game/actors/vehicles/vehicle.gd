@@ -231,6 +231,13 @@ func _step(t: float, steer_in: float, handbrake: bool, dt: float) -> void:
 	_seat_occupants()
 
 
+const BULLET_FACTOR := 0.5           ## a bullet does this share of its body-shot damage to a vehicle
+
+
+func take_bullet(damage: float) -> void:
+	_damage(damage * BULLET_FACTOR)
+
+
 func _damage(amount: float) -> void:
 	if health <= 0.0:
 		return

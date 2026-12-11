@@ -316,3 +316,25 @@ func test_touch_buttons_drive() -> void:
 	await get_tree().physics_frame
 	assert_true(not touch.hidden_buttons.has("fire"), "back on foot")
 	assert_eq(touch.layout["jump"][2], "JUMP")
+
+
+func test_bullets_wear_a_vehicle_down() -> void:
+	_make_world()
+	var v := _vehicle("tez", Vector3(0, 0.05, 0))
+	var shooter := _body(Vector3(0, 0.1, 12))
+	await get_tree().physics_frame
+	var gun: WeaponData = load("res://game/data/weapons/kestrel_ar.tres")
+	var shots := 0
+	while v.health > 0.0 and shots < 200:
+		shooter.resolve_bullet({"hit": true, "position": v.global_position, "distance": 12.0, "collider": v, "zone": ""}, gun)
+		shots += 1
+	assert_true(shots > 5 and shots < 200, "a bike takes %d rounds" % shots)
+	v.speed = 0.0
+	await _drive(v, _cmd(Vector2(0, 1)), 20)
+	assert_eq(v.speed, 0.0, "a shot-up bike won't start")
+	var puppet := _body(Vector3(5, 0.1, 12))
+	puppet.authority = false
+	var v2 := _vehicle("pikoo", Vector3(30, 0.05, 0))
+	await get_tree().physics_frame
+	puppet.resolve_bullet({"hit": true, "position": v2.global_position, "distance": 12.0, "collider": v2, "zone": ""}, gun)
+	assert_eq(v2.health, v2.data.health, "only the server's bodies do damage")

@@ -841,6 +841,9 @@ func resolve_bullet(result: Dictionary, data: WeaponData, flight_s := 0.0) -> vo
 			if target and target.has_method("take_hit"):
 				result["killed"] = target.take_hit(dmg, hb.zone, self, data.display_name) if target is PlayerBody \
 					else target.take_hit(dmg, hb.zone, self)
+	elif result.hit and result.collider is Vehicle and authority and data.stun_s <= 0.0:
+		# SYS-W12 part 4: bullets on the painted body wear the vehicle down (a wreck won't drive); no player damage.
+		(result.collider as Vehicle).take_bullet(DamageRules.damage_for(data, "torso", result.distance, 0, 0))
 	shot_fired.emit(result)
 
 

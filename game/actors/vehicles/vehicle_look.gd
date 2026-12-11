@@ -291,8 +291,71 @@ func set_engine(on: bool) -> void:
 		b.visible = on
 
 
+## Damage you can see: grey smoke from the engine below a third of health, black smoke and dull paint when wrecked.
+var _smoke: CPUParticles3D
+var _wreck_shown := false
+
+
+func _show_damage(v: Vehicle) -> void:
+	var share := v.health / maxf(data.health, 1.0)
+	if share < 0.34 and _smoke == null:
+		_smoke = CPUParticles3D.new()
+		_smoke.amount = 18
+		_smoke.lifetime = 2.2
+		_smoke.local_coords = false
+		_smoke.direction = Vector3.UP
+		_smoke.spread = 18.0
+		_smoke.initial_velocity_min = 0.8
+		_smoke.initial_velocity_max = 1.6
+		_smoke.gravity = Vector3(0, 0.4, 0)
+		_smoke.scale_amount_min = 0.5
+		_smoke.scale_amount_max = 1.3
+		var q := QuadMesh.new()
+		q.size = Vector2(0.9, 0.9)
+		var m := StandardMaterial3D.new()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.vertex_color_use_as_albedo = true
+		m.albedo_color = Color(0.3, 0.3, 0.31, 0.45)
+		m.albedo_texture = _puff()
+		q.material = m
+		_smoke.mesh = q
+		var fade := Gradient.new()
+		fade.set_color(0, Color(1, 1, 1, 0.8))
+		fade.set_color(1, Color(1, 1, 1, 0.0))
+		_smoke.color_ramp = fade
+		var front := _end_point(true)
+		_smoke.position = Vector3(0, front.y + 0.2, front.z + 0.6)
+		_smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_smoke)
+	if v.health <= 0.0 and not _wreck_shown:
+		_wreck_shown = true
+		_body_mat.albedo_color = data.paint.darkened(0.6)
+		_body_mat.clearcoat = 0.1
+		_body_mat.roughness = 0.8
+		if _smoke:
+			((_smoke.mesh as QuadMesh).material as StandardMaterial3D).albedo_color = Color(0.05, 0.05, 0.05, 0.55)
+			_smoke.amount = 28
+
+
+## A soft round puff (bright middle fading to nothing), shared.
+static func _puff() -> Texture2D:
+	if _mats.has("puff"):
+		return _mats["puff"]
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in 32:
+		for x in 32:
+			var d := Vector2(x - 15.5, y - 15.5).length() / 15.5
+			img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d, 0.0, 1.0) ** 1.6))
+	var t := ImageTexture.create_from_image(img)
+	_mats["puff"] = t
+	return t
+
+
 ## Every frame: wheels roll with the speed and steer, brake lights flare, the body leans in turns.
 func animate(v: Vehicle, delta: float) -> void:
+	_show_damage(v)
 	if (v.driver() != null) != _engine_on:
 		set_engine(v.driver() != null)
 	if _engine_on:
