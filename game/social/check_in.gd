@@ -4,7 +4,8 @@ extends RefCounted
 ## time the app shows a quiet "Are you okay?" card; no answer in 10 minutes → a second, firmer card (edge case). All of
 ## it lives only on this phone: the time, and an optional trusted contact (name + number) the player types in. Nothing
 ## goes to the server, and no location is ever read (AC3). The help screen works offline (AC4).
-## While the app is closed nothing can pop up yet: an Android local-notification plugin is "ready, off" work.
+## While the app is closed, the AfterhoursPhone plugin shows the same question as a phone notification (PhoneReminders,
+## D-1208); builds without the plugin keep the in-app card only.
 
 const SECOND_AFTER_S := 600              ## no answer → a second prompt 10 minutes later
 const CHOICES := [30, 60, 90]            ## minutes
@@ -20,12 +21,15 @@ static func schedule(minutes: int, now := -1) -> void:
 	now = now_s() if now < 0 else now
 	Settings.set_value(SECTION, "check_in_at", now + minutes * 60)
 	Settings.set_value(SECTION, "check_in_second", false)
+	PhoneReminders.ask_permission()
+	PhoneReminders.set_check_in(now + minutes * 60, SECOND_AFTER_S)
 	_count("scheduled")
 
 
 static func cancel() -> void:
 	Settings.set_value(SECTION, "check_in_at", 0)
 	Settings.set_value(SECTION, "check_in_second", false)
+	PhoneReminders.clear_check_in()
 
 
 ## When the next check-in is (unix seconds), 0 = none.

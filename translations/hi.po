@@ -743,6 +743,9 @@ msgstr ""
 msgid "Allow notifications for AFTERHOURS in your phone's settings, then try again."
 msgstr ""
 
+msgid "Allow notifications for AFTERHOURS so this reaches you even when the app is closed."
+msgstr ""
+
 msgid "Also block them"
 msgstr "उन्हें ब्लॉक भी करें"
 
@@ -1236,6 +1239,9 @@ msgid "Checked. Next checkpoint."
 msgstr ""
 
 msgid "Checking again: are you okay?"
+msgstr ""
+
+msgid "Checking again: are you okay? Tap to answer."
 msgstr ""
 
 msgid "Checking with the court…"
@@ -4029,6 +4035,9 @@ msgid "Put your gloves on"
 msgstr ""
 
 msgid "Quarter-final"
+msgstr ""
+
+msgid "Quick check: are you okay? Tap to answer."
 msgstr ""
 
 msgid "Quiet"

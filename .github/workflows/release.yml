@@ -95,6 +95,10 @@ jobs:
         if: steps.cfg.outputs.ready == 'true'
         run: python3 tools/assets/polyhaven_fetch.py --build
 
+      - name: Build the AfterhoursPhone Android plugin (local check-in reminders, D-1208)
+        if: steps.cfg.outputs.ready == 'true'
+        run: tools/android/build_plugin.sh
+
       - name: Import project and install the Android build template
         if: steps.cfg.outputs.ready == 'true'
         run: |

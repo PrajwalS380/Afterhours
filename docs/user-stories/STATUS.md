@@ -233,7 +233,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | DATE-009 | Memory Book | P1 | 4 | ✅ | #95 |
 | DATE-010 | Relationship status | P2 | 5 | ➡️ | DR-077 partner status |
 | DATE-011 | Meet-in-real-life checklist | P1 | 5 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
-| DATE-012 | Date check-in | P2 | 6 | 🟡 | Built: "Check on me" in Dates, the "Are you okay?" card with a second prompt, offline help with 112 first and a trusted contact kept on the phone (D-1175). Missing: a reminder while the app is closed (Android local notifications). |
+| DATE-012 | Date check-in | P2 | 6 | ✅ | Built: "Check on me" in Dates, the "Are you okay?" card with a second prompt, offline help with 112 first and a trusted contact kept on the phone (D-1175); with the app closed the same question arrives as a phone notification through our AfterhoursPhone plugin (D-1208, release builds). |
 | DATE-013 | Our Place | P2 | 6 | ➡️ | DR-076 shared safehouse |
 
 ## PRG

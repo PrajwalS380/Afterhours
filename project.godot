@@ -63,3 +63,7 @@ textures/vram_compression/import_etc2_astc=true
 [internationalization]
 
 locale/translations=PackedStringArray("res://translations/hi.po")
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/afterhours_phone/plugin.cfg")

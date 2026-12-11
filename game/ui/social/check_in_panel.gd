@@ -40,6 +40,11 @@ func render() -> void:
 	if at > CheckIn.now_s():
 		var left := (at - CheckIn.now_s() + 59) / 60
 		_body.add_child(UiKit.label(UiKit.t("We'll check on you in %d min.") % left, 20, UiKit.OK))
+		if PhoneReminders.available() and not PhoneReminders.can_notify():
+			var hint := UiKit.label(UiKit.t("Allow notifications for AFTERHOURS so this reaches you even when the app is closed."), 17, UiKit.WARN)
+			hint.name = "NotifyHint"
+			hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_body.add_child(hint)
 		_body.add_child(UiKit.button("Cancel the check-in", 20, func() -> void:
 			CheckIn.cancel()
 			render()))

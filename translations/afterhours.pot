@@ -987,6 +987,10 @@ msgstr ""
 msgid "Allow notifications for AFTERHOURS in your phone's settings, then try again."
 msgstr ""
 
+#: game/ui/social/check_in_panel.gd
+msgid "Allow notifications for AFTERHOURS so this reaches you even when the app is closed."
+msgstr ""
+
 #: game/ui/social/report_dialog.gd
 msgid "Also block them"
 msgstr ""
@@ -1645,6 +1649,10 @@ msgstr ""
 
 #: game/autoload/check_in_watch.gd
 msgid "Checking again: are you okay?"
+msgstr ""
+
+#: game/social/phone_reminders.gd
+msgid "Checking again: are you okay? Tap to answer."
 msgstr ""
 
 #: game/ui/social/prison_screen.gd
@@ -5369,6 +5377,10 @@ msgstr ""
 
 #: game/modes/fight_club/fight_club_match.gd
 msgid "Quarter-final"
+msgstr ""
+
+#: game/social/phone_reminders.gd
+msgid "Quick check: are you okay? Tap to answer."
 msgstr ""
 
 #: game/modes/heist/heist_scene.gd

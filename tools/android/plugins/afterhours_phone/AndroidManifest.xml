@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AfterhoursPhone (DATE-012, D-1208): local reminders only. No internet, no location, no contacts. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.afterhours.phone">
+    <uses-sdk android:minSdkVersion="24" />
+    <!-- Android 13+ asks the player before any notification is shown. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <application>
+        <meta-data
+            android:name="org.godotengine.plugin.v2.AfterhoursPhone"
+            android:value="com.afterhours.phone.AfterhoursPhone" />
+        <receiver android:name="com.afterhours.phone.ReminderReceiver" android:exported="false" />
+    </application>
+</manifest>

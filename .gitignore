@@ -24,3 +24,6 @@ client.log
 
 # Downloaded CC0 assets (re-download with tools/assets/polyhaven_fetch.py)
 game/art/third_party/
+
+# Android plugin output (built by tools/android/build_plugin.sh)
+addons/afterhours_phone/bin/
