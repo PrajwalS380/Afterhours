@@ -989,7 +989,7 @@ func _send_job_join(peer: int) -> void:
 	var ev := job_state(game)
 	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"teams": game.teams(), "kinds": game.bodies.map(func(b: PlayerBody) -> String: return str(b.get_meta("job_kind", "crew"))),
-		"tick": tick, "mode": "job", "approach": game.approach}, true)
+		"tick": tick, "mode": "job", "approach": game.approach, "squad_voice": squad_voice}, true)
 	NetService.send_event(peer, ev)
 
 
@@ -1381,7 +1381,7 @@ func _send_siege_join(peer: int) -> void:
 	var ev := SiegeMatch.state_event(r)
 	ev.merge({"type": "join", "mode": "siege", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"teams": game.teams(), "crew_names": r.crew_names.duplicate(), "props": props, "tick": tick,
-		"stages": r.stages.map(func(st: Dictionary) -> Array: return [str(st.id), float(st.max_s)])}, true)
+		"stages": r.stages.map(func(st: Dictionary) -> Array: return [str(st.id), float(st.max_s)]), "squad_voice": squad_voice}, true)
 	NetService.send_event(peer, ev)
 
 
@@ -1579,7 +1579,7 @@ func _send_heist_join(peer: int) -> void:
 	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"teams": game.teams(), "kinds": game.kinds(), "tick": tick, "mode": "heist", "layout": game.layout.public_dict(),
 		"entry": game.building.getaway_entry, "police_after": game.rules.police_after, "intel": _heist_intel,
-		"smart_ok": game.rules.smart_ok}, true)
+		"smart_ok": game.rules.smart_ok, "squad_voice": squad_voice}, true)
 	NetService.send_event(peer, ev)
 
 
@@ -1743,7 +1743,7 @@ func _send_police_join(peer: int) -> void:
 	var g: PoliceCallMatch = game
 	var ev := police_state(g)
 	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
-		"teams": g.teams(), "kinds": g.kinds(), "tick": tick, "mode": "police"}, true)
+		"teams": g.teams(), "kinds": g.kinds(), "tick": tick, "mode": "police", "squad_voice": squad_voice}, true)
 	NetService.send_event(peer, ev)
 
 

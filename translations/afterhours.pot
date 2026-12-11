@@ -2823,7 +2823,7 @@ msgstr ""
 msgid "HOLD"
 msgstr ""
 
-#: game/modes/last_call/last_call.gd
+#: game/audio/squad_voice.gd
 msgid "HOLD\nMIC"
 msgstr ""
 
@@ -3623,11 +3623,11 @@ msgstr ""
 msgid "MAY"
 msgstr ""
 
-#: game/modes/last_call/last_call.gd
+#: game/audio/squad_voice.gd
 msgid "MIC\nOFF"
 msgstr ""
 
-#: game/modes/last_call/last_call.gd
+#: game/audio/squad_voice.gd
 msgid "MIC\nON"
 msgstr ""
 
@@ -6023,7 +6023,7 @@ msgstr ""
 msgid "Spawn protection (firing ends it)"
 msgstr ""
 
-#: game/modes/last_call/last_call.gd
+#: game/audio/squad_voice.gd
 msgid "Speaking: %s"
 msgstr ""
 
@@ -6227,7 +6227,7 @@ msgstr ""
 msgid "TAKEN"
 msgstr ""
 
-#: game/modes/last_call/last_call.gd
+#: game/audio/squad_voice.gd
 msgid "TALK"
 msgstr ""
 

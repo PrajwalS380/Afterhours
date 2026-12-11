@@ -63,7 +63,9 @@ func _ready() -> void:
 
 func _on_event(_peer: int, ev: Dictionary) -> void:
 	match str(ev.get("type", "")):
-		"join": _on_join(ev)
+		"join":
+			squad_voice = ev.get("squad_voice") == true   # FUT-009: every mode's join carries the switch
+			_on_join(ev)
 		"lobby": lobby.emit(int(ev.players), int(ev.needed), float(ev.starts_in))
 		"full": rejected.emit(str(ev.get("text", "")))
 		"announce": announced.emit(str(ev.text), str(ev.kind))

@@ -58,4 +58,5 @@ Voice with strangers by default; recordings (never).
 - AC4: the in-match report says if the partner spoke by voice (B-52 shows it to moderators). Nothing is recorded.
 - Bad network: the jitter buffer drops late packets; at most 30 packets a second per player.
 - Tests: `tests/unit/test_squad_voice.gd`, heartbeat switch in `server/test/matchmaking_cases.js`.
-- Left: the mic button in the other modes' screens (jobs, heist, siege), a try on two phones.
+- The same button in Jobs, Heist and Siege (`SquadVoice.attach`); every mode's join carries the switch.
+- Left: a try on two phones.

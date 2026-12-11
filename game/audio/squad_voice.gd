@@ -17,6 +17,8 @@ var send_prefs: Callable              ## Dictionary → (to the game server); de
 var connect_mic := true               ## tests switch the real microphone off
 var holding := false                  ## push-to-talk button held
 var mic: VoiceCall
+var mic_button: Button                ## the HUD button (build_hud)
+var speaking_label: Label
 var players := {}                     ## seat → VoiceCall (playback only)
 var dropped_muted := 0
 var _last_heard := {}                 ## seat → ms
@@ -37,6 +39,82 @@ func _ready() -> void:
 		mic.start_mic()
 	_update_mic()
 	_sync_prefs(true)
+
+
+## Makes the squad voice for a match screen: listens to the client's voice packets, names come from the bodies,
+## and the HUD button goes on `layer` (offset from the top-right corner, left of CHAT by default).
+static func attach(host: Node, layer: CanvasLayer, client: ClientMatch, bodies_of: Callable, test_mode := false,
+		at := Vector2(-444, 152)) -> SquadVoice:
+	var v := SquadVoice.new()
+	v.connect_mic = not test_mode
+	v.name_of = func(seat: int) -> String:
+		var list: Array = bodies_of.call()
+		return (list[seat] as PlayerBody).display_name if seat >= 0 and seat < list.size() and list[seat] is PlayerBody else ""
+	if test_mode:
+		v.send_packet = func(_b: PackedByteArray) -> void: pass
+		v.send_prefs = func(_p: Dictionary) -> void: pass
+	host.add_child(v)
+	if client:
+		client.voice_packet.connect(v.on_packet)
+	if layer:
+		v.build_hud(layer, at)
+	host.tree_exiting.connect(v.stop)
+	return v
+
+
+## A round HUD button matching the touch buttons, and the "Speaking: …" line under it.
+func build_hud(layer: CanvasLayer, at: Vector2) -> void:
+	mic_button = Button.new()
+	mic_button.name = "MicButton"
+	mic_button.anchor_left = 1.0
+	mic_button.anchor_right = 1.0
+	mic_button.offset_left = at.x
+	mic_button.offset_right = at.x + 68
+	mic_button.offset_top = at.y
+	mic_button.offset_bottom = at.y + 68
+	mic_button.add_theme_font_size_override("font_size", 13)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.1, 0.1, 0.12, 0.55) if state != "pressed" else Color(1.0, 0.24, 0.5, 0.45)
+		sb.set_corner_radius_all(34)
+		sb.set_border_width_all(2)
+		sb.border_color = Color(0.85, 0.85, 0.9, 0.8)
+		mic_button.add_theme_stylebox_override(state, sb)
+	mic_button.button_down.connect(func() -> void:
+		if push_to_talk():
+			set_holding(true)
+		update_button())
+	mic_button.button_up.connect(func() -> void:
+		if not push_to_talk():
+			Settings.set_value("audio", "squad_voice", not enabled())
+		set_holding(false)
+		update_button())
+	layer.add_child(mic_button)
+	speaking_label = Label.new()
+	speaking_label.anchor_left = 1.0
+	speaking_label.anchor_right = 1.0
+	speaking_label.offset_left = at.x - 196
+	speaking_label.offset_right = at.x + 68
+	speaking_label.offset_top = at.y + 72
+	speaking_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	speaking_label.add_theme_font_size_override("font_size", 18)
+	speaking_label.add_theme_color_override("font_color", UiKit.CYAN)
+	layer.add_child(speaking_label)
+	speaking_changed.connect(func(names: Array) -> void:
+		speaking_label.text = (UiKit.t("Speaking: %s") % ", ".join(names)) if not names.is_empty() else "")
+	update_button()
+
+
+func update_button() -> void:
+	if not mic_button:
+		return
+	if not enabled():
+		mic_button.text = UiKit.t("MIC\nOFF")
+	elif push_to_talk():
+		mic_button.text = UiKit.t("TALK") if holding else UiKit.t("HOLD\nMIC")
+	else:
+		mic_button.text = UiKit.t("MIC\nON")
+	mic_button.add_theme_color_override("font_color", UiKit.NEON if live() else UiKit.TEXT)
 
 
 static func enabled() -> bool:
@@ -92,6 +170,7 @@ func _process(delta: float) -> void:
 		_prefs_t = PREFS_EVERY
 		_sync_prefs(false)
 		_update_mic()
+		update_button()
 	var now := Time.get_ticks_msec()
 	var names: Array = []
 	for seat in _last_heard:
