@@ -1,11 +1,12 @@
 class_name StandInFace
 extends RefCounted
 ## The stand-in person's face (AVA-012, D-1067), built in code: eyes with irises, upper eyelids, eyebrows and a
-## mouth, all on the head bone, with five blend shapes — smile, laugh, surprise, sad, wink — plus "blink".
+## mouth, all on the head bone, with five blend shapes — smile, laugh, surprise, sad, wink — plus "blink" and
+## "talk" (the jaw opening, driven by speech or face tracking in avatar video calls, PHN-005).
 ## It is its own small mesh so it can fade out with distance (faces aren't readable past ~18 m), keeping crowds
 ## cheap. Shapes are deliberately gentle: no shape goes far enough to look stretched or mocking (AC4).
 
-const SHAPES := ["smile", "laugh", "surprise", "sad", "wink", "blink"]
+const SHAPES := ["smile", "laugh", "surprise", "sad", "wink", "blink", "talk"]
 ## Expressions each emote shows (AC2: the Afterparty ids and the date/photo emotes). Anything else = neutral.
 const EMOTE_FACE := {
 	"laugh": "laugh", "wave": "smile", "gg": "smile", "clap": "smile", "fire": "surprise", "thanks": "smile",
@@ -153,9 +154,11 @@ class _Face:
 			var narrow := Vector3(-x * 0.45, 0, 0)
 			rows.append([
 				[top, Vector3(0, 0, -1), c, {"smile": Vector3(0, 0.0085 * curve, 0) + widen, "laugh": Vector3(0, 0.008 * curve + 0.0015 * open, 0) + widen,
-					"surprise": Vector3(0, 0.004 * open, 0) + narrow, "sad": Vector3(0, -0.006 * curve, 0), "wink": Vector3(0, 0.005 * curve * (1.0 if u < 0.0 else 0.3), 0)}],
+					"surprise": Vector3(0, 0.004 * open, 0) + narrow, "sad": Vector3(0, -0.006 * curve, 0), "wink": Vector3(0, 0.005 * curve * (1.0 if u < 0.0 else 0.3), 0),
+					"talk": Vector3(0, 0.0012 * open, 0) + narrow * 0.15}],
 				[bot, Vector3(0, 0, -1), dark, {"smile": Vector3(0, 0.0085 * curve, 0) + widen, "laugh": Vector3(0, 0.008 * curve - 0.011 * open, 0) + widen,
-					"surprise": Vector3(0, -0.011 * open, 0) + narrow, "sad": Vector3(0, -0.006 * curve + 0.001 * open, 0), "wink": Vector3(0, 0.005 * curve * (1.0 if u < 0.0 else 0.3), 0)}],
+					"surprise": Vector3(0, -0.011 * open, 0) + narrow, "sad": Vector3(0, -0.006 * curve + 0.001 * open, 0), "wink": Vector3(0, 0.005 * curve * (1.0 if u < 0.0 else 0.3), 0),
+					"talk": Vector3(0, -0.0095 * open, 0) + narrow * 0.15}],
 			])
 		for i in StandInFace.SEG:
 			_tri(rows[i][0], rows[i + 1][0], rows[i][1])

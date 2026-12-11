@@ -5,9 +5,13 @@ extends Node
 ## almost no data). Muting stops sending at once. Nothing is recorded.
 
 signal level(mic: float)                ## for the speaking ring on the call screen
+signal face(frame: Dictionary)          ## PHN-005: the other person's avatar face (FaceFrame keys)
+signal face_on(on: bool)                ## PHN-005: the other person switched avatar video on/off
 
 const OP_AUDIO := 1
 const OP_MUTE := 2
+const OP_FACE := 3                      ## PHN-005: one FaceFrame (11 bytes; the server drops anything over 16)
+const OP_FACE_ON := 4                   ## PHN-005: 1 = my avatar video is on
 const GATE := 0.012                     ## RMS below this is silence (not sent)
 const HANG_FRAMES := 8                  ## keep sending 320 ms after speech, so words don't clip
 const START_AFTER := 3                  ## start playing once 120 ms are queued
@@ -17,6 +21,8 @@ const MIC_BUS := "VoiceMic"
 var socket                              ## NakamaSocket (or a test double with send_data and a `data` signal)
 var muted := false
 var other_muted := false
+var other_face_on := false
+var sent_faces := 0
 var sent_packets := 0
 var played_packets := 0
 var queue: Array = []                   ## decoded frames waiting to play
@@ -101,9 +107,32 @@ func push_mic(samples: PackedFloat32Array) -> void:
 		sent_packets += 1
 
 
+## PHN-005: tells the other phone my avatar video is on or off.
+func set_face_on(on: bool) -> void:
+	if socket:
+		socket.send_data(OP_FACE_ON, PackedByteArray([1 if on else 0]))
+
+
+## PHN-005: sends one face moment — FaceFrame numbers only, never a picture.
+func send_face(f: Dictionary) -> void:
+	var bytes := FaceFrame.encode(f)
+	if socket:
+		socket.send_data(OP_FACE, bytes)
+	sent_faces += 1
+
+
 func _on_data(op: int, bytes: PackedByteArray, _sender: String) -> void:
 	if op == OP_MUTE:
 		other_muted = bytes.size() > 0 and bytes[0] == 1
+		return
+	if op == OP_FACE_ON:
+		other_face_on = bytes.size() > 0 and bytes[0] == 1
+		face_on.emit(other_face_on)
+		return
+	if op == OP_FACE:
+		var f := FaceFrame.decode(bytes)
+		if not f.is_empty():
+			face.emit(f)
 		return
 	if op != OP_AUDIO:
 		return

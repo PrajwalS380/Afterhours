@@ -778,5 +778,10 @@ hair colour, facial hair, top, bottom, build, mask, cut, headwear, eyewear, shoe
 profile's `^[a-z0-9_-]{0,32}$` check. When `appearance.ts` reads a look code (B-46), read v2 codes too, and when a
 slot item is sold later, fall back to index 0 for an item the player doesn't own, like the cut in B-46.
 
+## B-51 · Allow the "avatar_call" count event (PHN-005 telemetry, D-1202)
+The call screen sends `LiveOps.track("avatar_call", {"seconds": n})` when an avatar video part of a call ends
+(counts only: no user ids or faces in the props). Add `avatar_call: { seconds: [0, 7200] }` to the allowed events in
+`server/src/social/liveops.ts`; until then the server drops it, which is harmless.
+
 ---
 *More tasks will be added here by the Lead.*

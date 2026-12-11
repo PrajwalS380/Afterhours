@@ -11,7 +11,10 @@
 //                               Each person switches their own voice on; you only hear each other when both did.
 //
 // Match messages (op codes): 1 audio packet (≤ 1,200 bytes, ≤ 40 a second), 2 "muted"/"unmuted". The server only
-// forwards each to the other person. It ends the match when the call ends (checked every second), when someone is
+// forwards each to the other person.
+// PHN-005 avatar video (D-1202): 4 "my avatar video is on/off" (1 byte) and 3 a face frame — ten small numbers
+// (mouth open, smile, …, head turn), never a camera picture; ≤ 16 bytes. Only on calls at Reveal Level 4, and op 3
+// is forwarded only while BOTH people have switched avatar video on; either can switch it off at any moment. It ends the match when the call ends (checked every second), when someone is
 // blocked, after 2 hours, or 30 seconds after the room is empty.
 
 const VOICE_ROOMS = "voice_rooms";     // call id → match id, owned by the system user
@@ -22,6 +25,10 @@ const VOICE_MAX_MS = 2 * 60 * 60 * 1000;
 const VOICE_EMPTY_MS = 30 * 1000;
 const VOICE_OP_AUDIO = 1;
 const VOICE_OP_MUTE = 2;
+const VOICE_OP_FACE = 3;
+const VOICE_OP_FACE_ON = 4;
+const VOICE_FACE_MAX_BYTES = 16;
+const VOICE_FACE_LEVEL = 4;
 
 function voiceOn(ctx: nkruntime.Context): boolean {
   return String(ctx.env["AH_VOICE"] || "") === "on";
@@ -53,7 +60,8 @@ function rpcVoiceJoin(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   if (c.state !== "active") {
     throw socError("This call has ended.", 9);
   }
-  return JSON.stringify({ match_id: voiceRoom(nk, "call", String(c.id), String(c.from), String(c.to)) });
+  const face = socRevealLevel(nk, String(c.from), String(c.to)).level >= VOICE_FACE_LEVEL;
+  return JSON.stringify({ match_id: voiceRoom(nk, "call", String(c.id), String(c.from), String(c.to)), face: face });
 }
 
 function rpcVoiceJoinDate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
@@ -94,13 +102,19 @@ function voiceRoom(nk: nkruntime.Nakama, kind: string, id: string, a: string, b:
 interface VoiceState {
   kind: string; call_id: string; a: string; b: string; started: number; empty_since: number;
   here: { [userId: string]: nkruntime.Presence }; sent: { [userId: string]: number }; ended: boolean;
+  face_ok: boolean; face_on: { [userId: string]: boolean };
+}
+
+// Avatar video is for calls between two people at Reveal Level 4 (never on dates, never across a block).
+function voiceFaceAllowed(nk: nkruntime.Nakama, s: VoiceState): boolean {
+  return s.kind === "call" && socRevealLevel(nk, s.a, s.b).level >= VOICE_FACE_LEVEL;
 }
 
 function voiceMatchInit(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, params: { [key: string]: string }):
     { state: VoiceState; tickRate: number; label: string } {
   const now = socNow();
   return { state: { kind: String(params.kind || "call"), call_id: String(params.call_id), a: String(params.a), b: String(params.b), started: now, empty_since: now,
-    here: {}, sent: {}, ended: false }, tickRate: VOICE_TICK, label: "voice" };
+    here: {}, sent: {}, ended: false, face_ok: false, face_on: {} }, tickRate: VOICE_TICK, label: "voice" };
 }
 
 function voiceCallLive(nk: nkruntime.Nakama, s: VoiceState): boolean {
@@ -125,12 +139,13 @@ function voiceMatchJoinAttempt(ctx: nkruntime.Context, logger: nkruntime.Logger,
 function voiceMatchJoin(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, dispatcher: nkruntime.MatchDispatcher,
     tick: number, state: VoiceState, presences: nkruntime.Presence[]): { state: VoiceState } {
   presences.forEach(function (p) { state.here[p.userId] = p; });
+  state.face_ok = voiceFaceAllowed(nk, state);
   return { state: state };
 }
 
 function voiceMatchLeave(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, dispatcher: nkruntime.MatchDispatcher,
     tick: number, state: VoiceState, presences: nkruntime.Presence[]): { state: VoiceState } {
-  presences.forEach(function (p) { delete state.here[p.userId]; });
+  presences.forEach(function (p) { delete state.here[p.userId]; state.face_on[p.userId] = false; });
   if (Object.keys(state.here).length === 0) {
     state.empty_since = socNow();
   }
@@ -148,18 +163,39 @@ function voiceMatchLoop(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
       nk.storageDelete([{ collection: VOICE_ROOMS, key: state.kind + ":" + state.call_id, userId: SYSTEM_USER }]);
       return null;
     }
+    const wasOk = state.face_ok;
+    state.face_ok = voiceFaceAllowed(nk, state);
+    if (wasOk && !state.face_ok) {
+      // Someone stepped back below Level 4: avatar video stops for both at once.
+      state.face_on = {};
+      const both = Object.keys(state.here).map(function (id) { return state.here[id]; });
+      if (both.length > 0) {
+        dispatcher.broadcastMessage(VOICE_OP_FACE_ON, "\u0000", both, null, true);
+      }
+    }
   }
   messages.forEach(function (m) {
     const from = m.sender.userId;
     const to = from === state.a ? state.b : (from === state.b ? state.a : "");
     const other = to !== "" ? state.here[to] : undefined;
-    if (!other || (m.opCode !== VOICE_OP_AUDIO && m.opCode !== VOICE_OP_MUTE)) {
+    const face = m.opCode === VOICE_OP_FACE || m.opCode === VOICE_OP_FACE_ON;
+    if (!other || (m.opCode !== VOICE_OP_AUDIO && m.opCode !== VOICE_OP_MUTE && !face)) {
       return;
     }
     const size = m.data ? (m.data as any).byteLength !== undefined ? (m.data as any).byteLength : String(m.data).length : 0;
     state.sent[from] = (state.sent[from] || 0) + 1;
-    if (size > VOICE_MAX_BYTES || state.sent[from] > VOICE_MAX_PER_SECOND) {
+    if (size > (face ? VOICE_FACE_MAX_BYTES : VOICE_MAX_BYTES) || state.sent[from] > VOICE_MAX_PER_SECOND) {
       return;   // too big or too many: dropped, never stored
+    }
+    if (face && !state.face_ok) {
+      return;   // below Level 4: no avatar video
+    }
+    if (m.opCode === VOICE_OP_FACE_ON) {
+      const raw = m.data as any;
+      const first = raw && raw.byteLength !== undefined ? new Uint8Array(raw)[0] : String(raw || "").charCodeAt(0);
+      state.face_on[from] = first === 1;
+    } else if (m.opCode === VOICE_OP_FACE && !(state.face_on[from] && state.face_on[to])) {
+      return;   // both people must have switched avatar video on
     }
     dispatcher.broadcastMessage(m.opCode, m.data, [other], m.sender, true);
   });

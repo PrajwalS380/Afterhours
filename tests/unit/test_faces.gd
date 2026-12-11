@@ -13,8 +13,8 @@ func test_five_expressions_and_blink() -> void:
 	var h := _person()
 	await get_tree().process_frame
 	var mesh := h._face.mesh as ArrayMesh
-	assert_eq(mesh.get_blend_shape_count(), 6)
-	for i in 6:
+	assert_eq(mesh.get_blend_shape_count(), 7)   # + "talk" for avatar video calls (PHN-005)
+	for i in 7:
 		assert_eq(str(mesh.get_blend_shape_name(i)), StandInFace.SHAPES[i])
 	h.expression = "surprise"
 	for i in 40:

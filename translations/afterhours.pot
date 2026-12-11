@@ -47,6 +47,10 @@ msgstr ""
 msgid " · they muted"
 msgstr ""
 
+#: game/ui/social/call_screen.gd
+msgid " · they turned on avatar video"
+msgstr ""
+
 #: game/modes/clue_hunt/clue_hunt_rules.gd
 msgid " · you're on everyone's map"
 msgstr ""

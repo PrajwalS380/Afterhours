@@ -38,6 +38,9 @@ msgstr ""
 msgid " · they muted"
 msgstr ""
 
+msgid " · they turned on avatar video"
+msgstr ""
+
 msgid " · you're on everyone's map"
 msgstr ""
 

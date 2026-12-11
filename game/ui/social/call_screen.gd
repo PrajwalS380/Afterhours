@@ -22,9 +22,23 @@ var connect_audio := true               ## tests switch the real socket and micr
 var speaker := true
 var _title: Label
 var _sub: Label
-var _buttons: HBoxContainer
+var _buttons: HFlowContainer
 var _poll := 0.0
 var _ring: Control
+## PHN-005 avatar video (D-1202): at Reveal Level 4 either person can switch it on; you see each other's avatar
+## faces only while BOTH have it on. Only face numbers travel (FaceFrame), never camera pictures.
+var face_allowed := false               ## the server said we're at Level 4 (voice_join → face)
+var face_mine := false
+var face_source: FaceSource
+var view: AvatarCallView                ## the other person
+var self_view: AvatarCallView           ## me, small, so I see what they see
+var other_avatar := ""
+var face_started_ms := 0
+var _face_send := 0.0
+var _views: Control
+const FACE_HZ := 10.0
+const VIEW_SIZE := Vector2i(660, 380)   ## landscape picture of them; mine sits in its corner
+const SELF_SIZE := Vector2i(150, 170)
 
 
 ## Starts an outgoing call to `id`.
@@ -59,15 +73,20 @@ func _ready() -> void:
 	_ring = _Ring.new()
 	_ring.custom_minimum_size = Vector2(0, 220)
 	col.add_child(_ring)
+	_views = CenterContainer.new()
+	_views.custom_minimum_size = Vector2(0, VIEW_SIZE.y)
+	_views.visible = false
+	col.add_child(_views)
 	_title = UiKit.label(other_name, 40, UiKit.TEXT)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_title)
 	_sub = UiKit.label("", 22, UiKit.MUTED)
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_sub)
-	_buttons = HBoxContainer.new()
-	_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	_buttons.add_theme_constant_override("separation", 16)
+	_buttons = HFlowContainer.new()
+	_buttons.alignment = FlowContainer.ALIGNMENT_CENTER
+	_buttons.add_theme_constant_override("h_separation", 16)
+	_buttons.add_theme_constant_override("v_separation", 12)
 	col.add_child(_buttons)
 	if phase == Phase.CALLING and call_id == "":
 		await start()
@@ -98,6 +117,12 @@ func _render() -> void:
 		Phase.TALKING:
 			_add("Unmute" if voice and voice.muted else "Mute", UiKit.TEXT, toggle_mute)
 			_add("Speaker on" if speaker else "Speaker off", UiKit.TEXT, toggle_speaker)
+			if face_allowed:
+				_add("Avatar video off" if face_mine else "Avatar video", UiKit.NEON if face_mine else UiKit.TEXT, toggle_face)
+			if face_live():
+				_add("Smile", UiKit.TEXT, func() -> void: face_source.tap("smile"))
+				_add("Laugh", UiKit.TEXT, func() -> void: face_source.tap("laugh"))
+				_add("Surprise", UiKit.TEXT, func() -> void: face_source.tap("surprise"))
 			_add("Hang up", UiKit.BAD, hang_up)
 			_add("Report", UiKit.WARN, report)
 			_add("Block", UiKit.WARN, block)
@@ -107,7 +132,7 @@ func _render() -> void:
 
 func _add(text: String, color: Color, fn: Callable) -> void:
 	var b := UiKit.button(text, 22, fn)
-	b.custom_minimum_size = Vector2(170, 84)
+	b.custom_minimum_size = Vector2(170, 64 if view else 84)
 	b.add_theme_color_override("font_color", color)
 	_buttons.add_child(b)
 
@@ -115,7 +140,20 @@ func _add(text: String, color: Color, fn: Callable) -> void:
 func _process(delta: float) -> void:
 	if phase == Phase.TALKING:
 		var s := (Time.get_ticks_msec() - started_ms) / 1000
-		_sub.text = "%d:%02d%s" % [s / 60, s % 60, UiKit.t(" · they muted") if voice and voice.other_muted else ""]
+		var note := UiKit.t(" · they muted") if voice and voice.other_muted else ""
+		if face_allowed and voice and voice.other_face_on and not face_mine:
+			note += UiKit.t(" · they turned on avatar video")
+		_sub.text = "%d:%02d%s" % [s / 60, s % 60, note]
+		if face_live():
+			_face_send -= delta
+			if _face_send <= 0.0:
+				_face_send = 1.0 / FACE_HZ
+				var f := face_source.current().duplicate()
+				if voice.muted:
+					f["talk"] = 0.0
+				voice.send_face(f)
+				if self_view:
+					self_view.apply(f)
 	if phase == Phase.ENDED or call_id == "":
 		return
 	_poll -= delta
@@ -159,7 +197,17 @@ func _talk() -> void:
 			socket.open(BackendService.base_url, BackendService.session_token)
 			socket.join(str(j.data.get("match_id", "")))
 			voice.socket = socket
+			face_allowed = bool(j.data.get("face", false))
 	add_child(voice)
+	face_source = FaceSource.new()
+	add_child(face_source)
+	voice.level.connect(func(l: float) -> void: face_source.set_mic(0.0 if voice.muted else l))
+	voice.face.connect(func(f: Dictionary) -> void:
+		if view:
+			view.apply(f))
+	voice.face_on.connect(func(_on: bool) -> void:
+		_update_views()
+		_render())
 	if connect_audio:
 		voice.start_mic()
 	voice.level.connect(func(l: float) -> void: (_ring as _Ring).level = l)
@@ -176,6 +224,58 @@ func hang_up() -> void:
 	if call_id != "":
 		await api.call_hangup(call_id)
 	_end("Call ended.")
+
+
+## True while both people have avatar video on.
+func face_live() -> bool:
+	return phase == Phase.TALKING and face_allowed and face_mine and voice != null and voice.other_face_on
+
+
+## PHN-005: switches my avatar video on or off (either person, any moment).
+func toggle_face() -> void:
+	if not face_allowed or voice == null:
+		return
+	face_mine = not face_mine
+	voice.set_face_on(face_mine)
+	await _update_views()
+	_render()
+
+
+## Shows the two avatars while both have avatar video on, else the ring.
+func _update_views() -> void:
+	var live := face_live()
+	if live and view == null:
+		if other_avatar == "":
+			var p: Dictionary = await api.profile_get(other_id)
+			if p.ok:
+				other_avatar = str(p.data.get("avatar_id", ""))
+		if not face_live() or view != null:
+			return
+		var frame := Control.new()
+		frame.custom_minimum_size = Vector2(VIEW_SIZE)
+		_views.add_child(frame)
+		view = AvatarCallView.new(VIEW_SIZE)
+		frame.add_child(view)
+		view.show_person(other_avatar)
+		self_view = AvatarCallView.new(SELF_SIZE)
+		self_view.position = Vector2(VIEW_SIZE - SELF_SIZE) - Vector2(14, 14)
+		frame.add_child(self_view)
+		self_view.show_person(str(Settings.get_value("profile", "avatar")))
+		face_started_ms = Time.get_ticks_msec()
+	elif not live and view != null:
+		_track_face()
+		for c in _views.get_children():
+			c.queue_free()
+		view = null
+		self_view = null
+	_views.visible = view != null
+	_ring.visible = view == null
+
+
+func _track_face() -> void:
+	if face_started_ms > 0:
+		LiveOps.track("avatar_call", {"seconds": int((Time.get_ticks_msec() - face_started_ms) / 1000)})
+		face_started_ms = 0
 
 
 func toggle_mute() -> void:
@@ -231,6 +331,16 @@ func _end(text: String) -> void:
 	if phase == Phase.ENDED:
 		return
 	phase = Phase.ENDED
+	_track_face()
+	if face_source:
+		face_source.stop()
+	if is_instance_valid(_views):
+		for c in _views.get_children():
+			c.queue_free()
+		view = null
+		self_view = null
+		_views.visible = false
+		_ring.visible = true
 	if voice:
 		voice.stop()
 	if socket:

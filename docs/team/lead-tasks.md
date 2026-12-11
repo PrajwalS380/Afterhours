@@ -153,6 +153,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-162 | Voice on dates | DATE-002, DATE-006 | **done** (branch `core/gap-date-voice`, stacked on `core/gap-voice`): `voice_join_date` in `server/src/voice.ts`, "Voice: on/off" in every date spot (`rooftop_date.gd`); D-1199. Off until `AH_VOICE=on`. |
 | L-163 | Wardrobe slots: shoes, headwear, eyewear, accessories | AVA-007 | **done** (branch `core/gap-wardrobe-slots`, stacked on `core/gap-date-voice`): `AvatarRecipe` slots + v2 code, `BodyLoft` shoe styles, `StandInHuman` headwear/eyewear/accessories (parts can now be turned), creator rows, wardrobe row in `people_render`; `tests/unit/test_wardrobe_slots.gd`; D-1200. |
 | L-164 | Membership evaluation | ECO-010 | **done** (branch `core/gap-membership-eval`, stacked on `core/gap-wardrobe-slots`): `docs/plans/membership-evaluation.md`; D-1201. Owner decides at G4. |
+| L-165 | Avatar video calls | PHN-005 | **done** (branch `core/gap-avatar-video`, stacked on `core/gap-membership-eval`): face messages in `server/src/voice.ts` (+1 test), `game/audio/face_frame.gd`, `face_source.gd`, `game/ui/social/avatar_call_view.gd`, call screen "Avatar video", face shape "talk"; `tests/unit/test_avatar_video.gd`; D-1202, B-51. Left: the on-phone tracker plugin (owner OK + Android build). |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -78,7 +78,7 @@ const created = [];
 nk.matchCreate = (module, params) => { created.push({ module, params }); return "match-" + created.length; };
 const P = (uid) => ({ userId: uid, sessionId: "s-" + uid, username: uid.slice(-2), node: "t" });
 const sent = [];
-const dispatcher = { broadcastMessage: (op, data, to, from) => sent.push({ op, data, to: to.map((p) => p.userId), from: from.userId }), matchKick() {} };
+const dispatcher = { broadcastMessage: (op, data, to, from) => sent.push({ op, data, to: to.map((p) => p.userId), from: from ? from.userId : "" }), matchKick() {} };
 const RELAY = "relay:adpcm-12k";
 
 let passed = 0;
@@ -172,6 +172,36 @@ test("dates: voice for the two people on a live date at Level 2, ended with the 
   call("reveal_set", B, { with: A, level: 2 });
   call("date_end", A, { date_id: D });
   assert.throws(() => call("voice_join_date", A, { date_id: D }), /ended|not found/);
+});
+
+test("avatar video (PHN-005): Level 4 only, both must switch it on, only small face frames", () => {
+  nk.storageWrite([{ collection: "social", key: "verification", userId: A, value: { selfie: true } }, { collection: "social", key: "verification", userId: B, value: { selfie: true } }]);
+  const id3 = call("call_start", A, { to: B, offer: RELAY }).call_id;
+  call("call_answer", B, { call_id: id3, answer: RELAY });
+  assert.strictEqual(call("voice_join", A, { call_id: id3 }).face, false, "Level 2: no avatar video");
+  const ctx = as(A);
+  const msg = (from, op, data) => ({ sender: P(from), opCode: op, data: data, reliable: false, receiveTimeMs: 0 });
+  let s4 = handler.matchInit(ctx, logger, nk, created[created.length - 1].params).state;
+  s4 = handler.matchJoin(ctx, logger, nk, dispatcher, 1, s4, [P(A), P(B)]).state;
+  sent.length = 0;
+  handler.matchLoop(ctx, logger, nk, dispatcher, 2, s4, [msg(A, 4, "\u0001"), msg(B, 4, "\u0001"), msg(A, 3, "x".repeat(10))]);
+  assert.strictEqual(sent.length, 0, "nothing below Level 4");
+  [A, B].forEach((x) => call("reveal_set", x, { with: x === A ? B : A, level: 4 }));
+  assert.strictEqual(call("voice_join", B, { call_id: id3 }).face, true);
+  handler.matchLoop(ctx, logger, nk, dispatcher, 20, s4, []);   // the next second notices Level 4
+  handler.matchLoop(ctx, logger, nk, dispatcher, 21, s4, [msg(A, 4, "\u0001"), msg(A, 3, "x".repeat(10))]);
+  assert.strictEqual(JSON.stringify(sent.map((x) => [x.op, x.to])), JSON.stringify([[4, [B]]]), "only A agreed: the face frame waits");
+  sent.length = 0;
+  handler.matchLoop(ctx, logger, nk, dispatcher, 22, s4, [msg(B, 4, "\u0001"), msg(A, 3, "x".repeat(10)), msg(A, 3, "x".repeat(200))]);
+  assert.strictEqual(JSON.stringify(sent.map((x) => [x.op, x.to])), JSON.stringify([[4, [A]], [3, [B]]]), "both on: small frames pass, a picture-sized one never does");
+  sent.length = 0;
+  handler.matchLoop(ctx, logger, nk, dispatcher, 23, s4, [msg(B, 4, "\u0000"), msg(A, 3, "x".repeat(10))]);
+  assert.strictEqual(JSON.stringify(sent.map((x) => x.op)), JSON.stringify([4]), "either can switch it off at once");
+  handler.matchLoop(ctx, logger, nk, dispatcher, 24, s4, [msg(B, 4, "\u0001")]);
+  sent.length = 0;
+  call("reveal_set", B, { with: A, level: 3 });
+  handler.matchLoop(ctx, logger, nk, dispatcher, 40, s4, [msg(A, 3, "x".repeat(10))]);
+  assert.strictEqual(JSON.stringify(sent.map((x) => [x.op, x.to.length])), JSON.stringify([[4, 2]]), "stepping back below 4 switches it off for both");
 });
 
 console.log(`ALL ${passed} VOICE TESTS PASSED`);

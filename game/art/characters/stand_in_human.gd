@@ -51,6 +51,7 @@ var _emote_t := 0.0
 var pose: Pose = Pose.STAND
 var armed := false
 var aim_pitch := 0.0
+var live_face := {}                      ## PHN-005: shape → weight from an avatar video call; overrides the expression
 var expression := ""                      ## AVA-012: force a face ("smile", "laugh", "surprise", "sad", "wink"); "" = from the emote
 var reach_side := 1.0                     ## where my partner is for paired emotes (DATE-007): 1 = my right, −1 = left
 var sprinting := false
@@ -828,11 +829,14 @@ func _face_tick(delta: float) -> void:
 		blink = 1.0
 		if _blink_in < -0.12:
 			_blink_in = 2.5 + fposmod(_idle * 7.31, 2.5)   # every 2.5–5 s, never in step with others
+	var live := not live_face.is_empty()
 	for sname in StandInFace.SHAPES:
 		var target := 1.0 if sname == want else 0.0
+		if live:
+			target = clampf(float(live_face.get(sname, 0.0)), 0.0, 1.0)
 		if sname == "blink":
-			target = blink if want != "wink" else 0.0
-		var w: float = lerpf(float(_face_w[sname]), target, 1.0 if sname == "blink" else k)
+			target = maxf(blink, target) if want != "wink" or live else 0.0
+		var w: float = lerpf(float(_face_w[sname]), target, 1.0 if sname == "blink" else (1.0 - exp(-18.0 * delta) if live else k))
 		_face_w[sname] = w
 		_face.set_blend_shape_value(StandInFace.SHAPES.find(sname), w)
 ## AVA-009: starts an emote (unknown ones are ignored). Returns true if it started.
