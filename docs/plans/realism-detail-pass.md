@@ -28,8 +28,8 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 6 | Gear on people: helmet, vest, backpack, holster | shells with straps, buckles, pouches, stitching (ground versions D-1215; worn vest and helmet D-1216; backpack and holster wait for those items to exist) | **Built** (D-1216) |
 | 7 | Street props: lamps, barrels, crates, barriers, poles, bins, gas cylinders, carts, AC units, signs | Poly Haven models where they exist; the rest part by part (D-1217) | **Built** (D-1217) |
 | 8 | Buildings: doors, windows, shutters, railings, stairs, wiring, pipes, balconies | frames, glass, hinges, handles, gutters (D-1218; balconies left out, see there) | **Built** (D-1218) |
-| 9 | Inside rooms: ceiling fans, tube lights, switchboards, wall shelves, calendars, wall clocks | only things on walls and ceilings, so nothing blocks movement or hides loot; one instanced mesh per kind | Next |
-| 10 | Street surface: kerbs, manhole covers, storm-drain grates, road markings, speed breakers | flat or kerb-height only, so cars and people are not affected | Planned |
+| 9 | Inside rooms: ceiling fans, tube lights, switchboards, wall shelves, calendars, wall clocks | only things on walls and ceilings, so nothing blocks movement or hides loot; one instanced mesh per kind | **Built** (D-1219) |
+| 10 | Street surface: kerbs, manhole covers, storm-drain grates, road markings, speed breakers | flat or kerb-height only, so cars and people are not affected | Next |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

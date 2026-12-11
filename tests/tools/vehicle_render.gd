@@ -341,7 +341,10 @@ func _parts(out: String) -> void:
 		["parts_door", 45.0, Vector3(1.5, 1.7, 7.0), Vector3(0, 1.3, 4.0)],
 		["parts_shutter", 45.0, Vector3(11.0, 1.8, 1.5), Vector3(6.0, 1.6, 0)],
 		["parts_stairs", 50.0, Vector3(14.5, 3.0, 5.5), Vector3(11, 1.0, 0.5)],
-		["parts_slide", 40.0, Vector3(10.5, 4.6, -2.0), Vector3(6, 4.2, 0)]]
+		["parts_slide", 40.0, Vector3(10.5, 4.6, -2.0), Vector3(6, 4.2, 0)],
+		["parts_room_n", 70.0, Vector3(2.5, 1.6, 3.2), Vector3(0, 2.0, -4)],
+		["parts_room_w", 70.0, Vector3(3.0, 1.6, 0.5), Vector3(-6, 1.5, -1.2)],
+		["parts_room_e", 70.0, Vector3(-3.0, 1.6, 0.5), Vector3(6, 1.6, -1.6)]]
 	for sh in shots:
 		cam.fov = sh[1]
 		cam.position = sh[2]

@@ -74,8 +74,10 @@ static func unit_mesh(id: String) -> ArrayMesh:
 			_pipe_top(k)
 		"pipe_shoe":
 			_pipe_shoe(k)
-		_:
+		"band":
 			k.box("paint_matte", CONCRETE.lightened(0.15), Vector3(0, 0, 0), Vector3(1.0, 0.12, WALL_T + 0.1))
+		_:
+			RoomParts.build(k, id)                            # fans, tubes and wall parts inside the rooms (D-1219)
 	var tmp := Node3D.new()
 	var mi: MeshInstance3D = k.commit(tmp, "U", FAR_M)[0]
 	var mesh := mi.mesh as ArrayMesh
@@ -121,7 +123,7 @@ class Batch:
 	var _inst := {}                    ## sector → unit id → Array[Transform3D]
 
 	func put(sector: String, id: String, xf: Transform3D) -> void:
-		if not id in BuildingParts.MERGED:
+		if not (id in BuildingParts.MERGED or id in RoomParts.MERGED):
 			if not _inst.has(sector):
 				_inst[sector] = {}
 			if not _inst[sector].has(id):
@@ -208,6 +210,7 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array) -
 		b.put(r.sector, "stair_l" if r.side > 0.0 else "stair_r", Transform3D(Basis(), r.pos))
 	for bd: Dictionary in buildings:
 		_walls(b, bd)
+		RoomParts.place(b.put, bd)
 	return b.finish(root)
 
 

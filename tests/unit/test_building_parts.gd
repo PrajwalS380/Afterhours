@@ -42,7 +42,7 @@ func test_one_mesh_per_sector_in_the_right_place() -> void:
 	var merged := root.get_node("BuildingParts_market") as MeshInstance3D
 	var box := merged.mesh.get_aabb()
 	assert_true(box.position.y > -0.3 and box.end.y < 6.5, "pipes and bands stay on the building")
-	assert_true(merged.mesh.get_surface_count() == 1, "one draw call for them")
+	assert_true(merged.mesh.get_surface_count() <= 2, "one draw call for them (two with the shelf and clock glass)")
 	assert_eq(BuildingParts.door_style(openings[2]), "door_shutter", "shops and stations get rolling shutters")
 	assert_eq(BuildingParts.door_style({"sector": "apartments", "style": "wall"}), "door_wood", "homes get wooden doors")
 	root.queue_free()
@@ -61,3 +61,25 @@ func test_the_map_records_every_opening_and_ramp() -> void:
 			assert_eq(o.floor, 0, "doors only on the ground floor")
 	assert_true(doors > 10, "doors are recorded")
 	map.queue_free()
+
+
+func test_rooms_get_fans_tubes_and_wall_parts() -> void:
+	for id in RoomParts.IDS:
+		var m := BuildingParts.unit_mesh(id)
+		assert_true(m != null and m.get_surface_count() > 0, "%s builds" % id)
+	var lit := BuildingParts.unit_mesh("tube_on")
+	var names := []
+	for i in lit.get_surface_count():
+		names.append(lit.surface_get_name(i))
+	assert_true("tube_lamp" in names, "a lit tube glows")
+	var placed := []
+	var bd := {"sector": "apartments", "c": Vector3(0, 0, 0), "w": 16.0, "d": 12.0, "height": 9.0, "roof_access": false}
+	RoomParts.place(func(sector: String, id: String, xf: Transform3D) -> void: placed.append([id, xf]), bd)
+	var fans := placed.filter(func(p: Array) -> bool: return p[0] == "fan")
+	assert_eq(fans.size(), 3, "a fan in every room")
+	for p: Array in placed:
+		var o: Vector3 = (p[1] as Transform3D).origin
+		assert_true(absf(o.x) <= 8.0 and absf(o.z) <= 6.0, "%s inside the building" % p[0])
+		if p[0] != "fan":
+			var into: Vector3 = (p[1] as Transform3D).basis * Vector3.BACK
+			assert_true(into.dot(-o.normalized()) > 0.0 or o.length() < 2.0, "%s faces into the room" % p[0])

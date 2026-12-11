@@ -170,6 +170,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-179 | Worn vest and helmet | CBT-014, AVA-007 | **done** (branch `core/realism-gear`): `game/art/characters/gear_look.gd`, `StandInHuman.set_gear()`, `PlayerBody` hook, `NetProtocol.body_bytes` packs levels, `tests/unit/test_gear_look.gd`, `vehicle_render.tscn -- --armed kestrel_ar --gear 2,3`. |
 | L-180 | Part-built street props | SYS-W12, GFX-007 | **done** (branch `core/realism-props`): `game/art/props/street_props.gd`, hooked into `DocksDressing._model` and placed by `HarbourDressing`, `tests/unit/test_street_props.gd`, `vehicle_render.tscn -- --props 1`. |
 | L-181 | Building parts: windows, doors, shutters, stairs, pipes | SYS-W12, GFX-007 | **done** (branch `core/realism-buildings`): `game/art/props/building_parts.gd`, `HarbourMap.openings`/`ramps`, `tests/unit/test_building_parts.gd`, `vehicle_render.tscn -- --parts 1`. |
+| L-182 | Room parts: fans, tube lights, switchboards, shelves, calendars, clocks | SYS-W12, GFX-007 | **done** (branch `core/realism-rooms`): `game/art/props/room_parts.gd`, placed by `BuildingParts.add`, `tests/unit/test_building_parts.gd`, `vehicle_render.tscn -- --parts 1` (room shots). |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
