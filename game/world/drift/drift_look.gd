@@ -43,6 +43,11 @@ var _banner: PanelContainer
 var _caption: Label
 var _next: Label
 var _plumes := {}                    ## district → CPUParticles3D
+var _rumble: AudioStreamPlayer       ## SYS-C1 sound (D-1182): volume follows the shaking
+var _siren: AudioStreamPlayer        ## the slow warning wail while the look has a siren
+var _rubble: AudioStreamPlayer       ## one crash when a collapse, the cliffs or the range begins
+var _last_kind := ""
+var sound_on := true                 ## tests and headless runs set false
 
 
 ## Puts the Drift on a World scene, next to its PhaseLook and camera.
@@ -59,7 +64,7 @@ static func install(root: Node, pl: PhaseLook = null, camera_rig: CameraRig = nu
 ## siren (0…1, slow pulse), dust (0…1 plumes on the skyline) and the caption.
 static func look(kind: String, since: float, reduced_motion := false) -> Dictionary:
 	var l := {"shake": 0.0, "tint": DRIFT_TINT, "tint_amount": 0.0, "ambient": 1.0, "siren": 0.0, "dust": 0.0,
-		"caption": caption(kind)}
+		"caption": caption(kind), "kind": kind}
 	since = maxf(since, 0.0)
 	var pulse := 0.5 + 0.5 * sin(TAU * SIREN_HZ * since)
 	match kind:
@@ -139,6 +144,8 @@ static func step_of(id: String) -> Array:
 func _ready() -> void:
 	reduced = Settings.reduced_motion()
 	_build_banner()
+	if DisplayServer.get_name() == "headless":
+		sound_on = false
 	if auto_poll and world_id == "":
 		var w = Settings.get_value("profile", "world_id")
 		world_id = str(w) if w != null else ""
@@ -224,8 +231,56 @@ func _show(local_ms: int) -> void:
 	_apply(l, (next_at - now) / 1000.0 if next_at > 0 else -1.0)
 
 
+## Sound levels for a look (dB, -80 = silent). Reduced motion keeps everything 6 dB quieter (D-1173 plan).
+static func sound_levels(l: Dictionary, reduced_motion := false) -> Dictionary:
+	if l.is_empty():
+		return {"rumble": -80.0, "siren": -80.0}
+	var quiet := -6.0 if reduced_motion else 0.0
+	var shake := float(l.get("shake", 0.0))
+	var dust := float(l.get("dust", 0.0))
+	var r := maxf(shake, dust * 0.4)
+	return {"rumble": -80.0 if r < 0.02 else lerpf(-26.0, -4.0, clampf(r, 0.0, 1.0)) + quiet,
+		"siren": -80.0 if float(l.get("siren", 0.0)) <= 0.0 else -16.0 + quiet}
+
+
+func _sound(l: Dictionary) -> void:
+	if not sound_on:
+		return
+	if _rumble == null:
+		var bank: Dictionary = SoundBank.drift_sounds()
+		_rumble = _player(bank.rumble)
+		_siren = _player(bank.siren)
+		_rubble = _player(bank.rubble)
+	var lv := sound_levels(l, reduced)
+	for pair in [[_rumble, lv.rumble], [_siren, lv.siren]]:
+		var p := pair[0] as AudioStreamPlayer
+		var db := float(pair[1])
+		if db <= -79.0:
+			if p.playing:
+				p.stop()
+		else:
+			p.volume_db = lerpf(p.volume_db, db, 0.1) if p.playing else db
+			if not p.playing:
+				p.play()
+	var kind := str(l.get("kind", ""))
+	if kind != _last_kind and kind in ["quake", "collapse", "cliffs", "range"]:
+		_rubble.volume_db = -8.0 + (-6.0 if reduced else 0.0)
+		_rubble.play()
+	_last_kind = kind
+
+
+func _player(stream: AudioStream) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = stream
+	if AudioServer.get_bus_index("World") >= 0:
+		p.bus = "World"
+	add_child(p)
+	return p
+
+
 func _apply(l: Dictionary, next_in: float) -> void:
 	current = l
+	_sound(l)
 	var on := not l.is_empty()
 	if rig:
 		rig.shake = float(l.get("shake", 0.0))

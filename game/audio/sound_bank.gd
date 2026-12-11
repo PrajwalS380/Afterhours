@@ -69,6 +69,37 @@ func _ready() -> void:
 			+ rng.randf_range(-1, 1) * 0.01)
 
 
+## SYS-C1 (D-1182): the Drift's sounds, made on first use (most sessions never hear them):
+## {rumble: deep ground roar loop, siren: a slow rising-falling wail loop (one cycle per 4 s), rubble: falling stone}.
+var _drift := {}
+
+
+func drift_sounds() -> Dictionary:
+	if not _drift.is_empty():
+		return _drift
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var deep := [0.0, 0.0]
+	var rumble := _loop(4.0, func(t: float) -> float:
+		deep[0] = clampf(deep[0] * 0.998 + rng.randf_range(-0.03, 0.03), -1.0, 1.0)   # brown noise: the ground
+		deep[1] = deep[1] * 0.9 + deep[0] * 0.1                                      # and lower still
+		return (deep[1] * 3.0 + sin(TAU * 31.0 * t) * 0.15) * (0.75 + 0.25 * sin(TAU * t / 2.0)), true)
+	var phase := [0.0]
+	var siren := _loop(4.0, func(t: float) -> float:
+		var f := 430.0 + 260.0 * (0.5 - 0.5 * cos(TAU * t / 4.0))                     # up and down once every 4 s
+		phase[0] += TAU * f / RATE
+		return (sin(phase[0]) * 0.5 + sin(phase[0] * 2.0) * 0.12) * 0.45, true)
+	var rubble := _make(2.6, func(t: float) -> float:
+		var hits := 0.0
+		for k in 6:
+			var at := 0.05 + k * 0.33 + 0.07 * sin(k * 3.1)
+			if t > at:
+				hits += rng.randf_range(-1, 1) * exp(-(t - at) * (9.0 + k)) * (1.0 - k * 0.12)
+		return hits * 0.7 + rng.randf_range(-1, 1) * 0.15 * exp(-t * 1.2), true)
+	_drift = {"rumble": rumble, "siren": siren, "rubble": rubble}
+	return _drift
+
+
 func _loop(seconds: float, fn: Callable, smooth := false) -> AudioStreamWAV:
 	var s := _make(seconds, fn, smooth)
 	s.loop_mode = AudioStreamWAV.LOOP_FORWARD

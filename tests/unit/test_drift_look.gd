@@ -115,3 +115,20 @@ func test_drift_memory_replays_offline() -> void:
 	assert_eq(str(m.drift.current.get("caption", "")), DriftLook.caption("collapse"))
 	assert_true(PhoneShell.apps().any(func(a: Array) -> bool: return a[0] == "drift"))
 	m.free()
+
+
+func test_sound_follows_the_shaking_and_is_quieter_with_reduced_motion() -> void:
+	var silent := DriftLook.sound_levels({})
+	assert_eq(silent, {"rumble": -80.0, "siren": -80.0}, "no Drift, no sound")
+	var warn := DriftLook.sound_levels(DriftLook.look("warning", 1.0))
+	assert_eq(warn.rumble, -80.0, "the warning has no rumble")
+	assert_true(float(warn.siren) > -80.0, "but the siren wails")
+	var quake := DriftLook.sound_levels(DriftLook.look("quake", 0.5))
+	var calm := DriftLook.sound_levels(DriftLook.look("quake", 0.5, true), true)
+	assert_true(float(quake.rumble) > -10.0, "the big quake is loud")
+	assert_true(float(calm.rumble) < float(quake.rumble) - 5.0, "reduced motion: quieter")
+	var bank: Dictionary = SoundBank.drift_sounds()
+	for k in ["rumble", "siren", "rubble"]:
+		assert_true(bank[k] is AudioStreamWAV and (bank[k] as AudioStreamWAV).data.size() > 20000, k)
+	assert_eq((bank.siren as AudioStreamWAV).loop_mode, AudioStreamWAV.LOOP_FORWARD)
+	assert_true(SoundBank.drift_sounds() == bank, "made once")
