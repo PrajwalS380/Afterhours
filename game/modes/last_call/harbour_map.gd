@@ -88,6 +88,7 @@ func build(seed_value: int) -> void:
 	if palette.realistic:   # realism pass beside the Docks (D-1136): photoscanned materials and props, screens only
 		HarbourDressing.materials(_batch)
 		HarbourDressing.dress(self, WATER_Z)
+		SectorLamps.add_all(self, sector_lights)   # light pools inside the sectors (D-1157)
 	var t0 := Time.get_ticks_msec()
 	_batch.finish()
 	var t1 := Time.get_ticks_msec()
