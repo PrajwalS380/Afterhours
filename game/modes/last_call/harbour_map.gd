@@ -44,6 +44,8 @@ var palette: Greybox
 var _batch: GreyboxBatch
 var vehicles: Array[Vehicle] = []     ## parked at the road edges near the insertions (SYS-W12), same on server and phones
 var streamer: CellLoader              ## streams the realistic props around the camera (SYS-W3); null on Low/servers
+var buildings: Array = []             ## {sector, c, w, d, height, roof_access}: for the look-only detail pass (D-1196)
+var lamp_feet: Array[Vector3] = []    ## street lamp poles in the order placed (overhead wires, D-1196)
 var _rng := RandomNumberGenerator.new()
 
 
@@ -91,6 +93,7 @@ func build(seed_value: int) -> void:
 		HarbourDressing.materials(_batch)
 		HarbourDressing.dress(self, WATER_Z)
 		SectorLamps.add_all(self, sector_lights)   # light pools inside the sectors (D-1157)
+		HarbourDetail.add(self, buildings, lamp_feet)   # tanks, AC units, hoardings, wires: looks only (D-1196)
 		streamer = _stream_props()
 	var t0 := Time.get_ticks_msec()
 	_batch.finish()
@@ -295,6 +298,7 @@ const LAMP_DETAIL_M := 90.0   ## street lamp poles, arms and rain shafts are dra
 
 
 func _street_lamp(pos: Vector3, yaw: float) -> void:
+	lamp_feet.append(pos)
 	var lamp := NightKit.street_lamp(self, pos, NightKit.SODIUM, 7.0, 1.0, 0.6)
 	(lamp.light as OmniLight3D).omni_range = 19.0            # a wide pool on the road and the pavement
 	(lamp.light as OmniLight3D).light_energy = 3.2
@@ -341,6 +345,7 @@ func _building(sector: String, c: Vector3, w: float, d: float, floors: int, door
 		roof_access := false, safe := false, material := "wall") -> float:
 	var height := floors * FLOOR_H
 	var tier: String = RISK[sector]
+	buildings.append({"sector": sector, "c": c, "w": w, "d": d, "height": height, "roof_access": roof_access})
 	for side in ["n", "s", "e", "w"]:
 		_facade(sector, c, w, d, floors, side, doors.has(side), material)
 	# Floors: slab at each level, with a hole where the ramp from below arrives.

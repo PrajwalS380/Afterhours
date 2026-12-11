@@ -151,7 +151,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | LC-001 | Harbour District greybox | P0 | 1 | ✅ | #12 |
-| LC-002 | Harbour District art pass | P0 | 2 | 🟡 | Built: Docks hero block (#193, R3). Missing: the other Harbour sectors (SYS-W4). · New code merged 2026-12-08 (#268); acceptance check pending |
+| LC-002 | Harbour District art pass | P0 | 2 | 🟡 | Built: Docks hero block (#193, R3); all nine sectors dressed (#268); lived-in detail: roof tanks, AC units, hoardings, wires (D-1196). Missing: owner's yes on a denser layout (changes cover); acceptance look on a phone. |
 | LC-003 | Match setup | P0 | 1 | ✅ | #12 |
 | LC-004 | Loot & Cash spawns | P0 | 1 | ✅ | #12 |
 | LC-005 | Two-Key Vaults | P0 | 1 | ✅ | Vaults, alarm, config rewards, and bots that hold terminals with their partner (#13, #268). |

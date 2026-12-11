@@ -146,6 +146,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-155 | People: hair as cards, 11 styles | SYS-W15, AVA-005 | **done** (branch `core/gap-hair-cards`, stacked on `core/gap-people-skin`): `game/art/characters/hair_cards.gd`, 5 new styles in `AvatarRecipe.HAIR_STYLES`; D-1193; `tests/unit/test_hair_cards.gd`. Next: clothes as layers (AVA-007), owner review of renders (AC1). |
 | L-156 | Clothes with a real cut: jacket, tee, hoodie, kurta; shoe soles | AVA-007, SYS-W15 | **done** (branch `core/gap-clothes`, stacked on `core/gap-hair-cards`): `BodyLoft.CUTS`, `AvatarRecipe.cut` (`-kN`), Top style row, store previews; D-1194; `tests/unit/test_clothes.gd`. |
 | L-157 | Faces at full strength: review and fixes | AVA-012 | **done** (branch `core/gap-faces`, stacked on `core/gap-clothes`): nose and ears on every head, fuller neck, darker hair strands; D-1195; test in `tests/unit/test_faces.gd`. |
+| L-158 | Harbour: tanks, AC units, hoardings, wires; sector review | LC-002, SYS-W4 | **done** (branch `core/gap-harbour-review`, stacked on `core/gap-faces`): `game/world/harbour_detail.gd`; D-1196; `tests/unit/test_harbour_detail.gd`. Waiting on the owner: a denser layout (changes cover). |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

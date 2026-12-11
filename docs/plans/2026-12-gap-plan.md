@@ -64,7 +64,7 @@ marked **(cost)** below.
 |---|---|---|
 | AVA-004, AVA-005, AVA-007, AVA-011 | Realistic people (SYS-W15) | One shared body (**built, D-1191**: a shaped skin in code), skin shader with detail toggle per tier (**built, D-1192**), 10+ hair-card styles (**built, D-1193**: 11), modular clothes on the shared skeleton, kept inside the people draw-call budget per tier. |
 | AVA-012 AC4 | Faces at full strength | **Built (D-1195).** Review done: expressions read; nose, ears and a fuller neck added. Left: the owner's look on a phone. |
-| LC-002 | The rest of the Harbour (SYS-W4) | Art passes sector by sector after the Docks: Old Port, Fish Market, Container Yard, Cliffs. |
+| LC-002 | The rest of the Harbour (SYS-W4) | All nine sectors are dressed; **review and lived-in detail built (D-1196)**. Left, **owner**: a denser layout along the roads (changes cover and sightlines). |
 | PHN-001 AC3 | Realistic phone look | **Built.** D-1139 handset frame; the wallpaper is now a night skyline with lit windows and lens bokeh, the glass has a glare, a top sheen and darker edges, and the battery icon is drawn properly. Left: the owner's look on a phone. |
 | DATE-002 AC4, DATE-006 AC3 | Date spots to the realism bar | **Built (D-1190).** Screenshot review of all four spots; fixes at the bonfire (moon, stars, moon path, waterline, fire bounce), market (bulbs, kettle, steam) and Ferris wheel (cabin beside the wheel, colours, stalls). Rooftop already passed. Left: the owner's look. |
 | GFX-005 AC4 | Big maps loaded in parts (SYS-W3) | **Already built** (`CellLoader`/`CellGrid`, the Harbour streams its props in 100 m cells with baked impostors). Left: the AC1/AC2 numbers on the owner's phone, which the Device check screen measures. |
