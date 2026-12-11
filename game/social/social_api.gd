@@ -1262,6 +1262,10 @@ func voice_join(call_id: String) -> Dictionary:
 	return await _rpc("voice_join", {"call_id": call_id})
 
 
+func voice_join_date(date_id: String) -> Dictionary:
+	return await _rpc("voice_join_date", {"date_id": date_id})
+
+
 # Photo reveal storage (TRU-007, D-1198; Lead, server/src/photos.ts)
 
 func photo_status() -> Dictionary:

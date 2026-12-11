@@ -7471,6 +7471,18 @@ msgstr ""
 msgid "Voice calls arrive in a later update. For now, message your connections from Chats."
 msgstr ""
 
+#: game/scenes/dates/rooftop_date.gd
+msgid "Voice on. You'll hear each other when they switch theirs on too."
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Voice: off"
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Voice: on"
+msgstr ""
+
 #: game/tutorial/lane_garage.gd
 msgid "Voices outside. \"Where's the one from the chawl?\""
 msgstr ""

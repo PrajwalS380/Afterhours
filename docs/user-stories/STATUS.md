@@ -223,7 +223,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | DATE-001 | Date invite | P0 | 3 | ✅ | #66, #86 |
-| DATE-002 | Rooftop date spot | P0 | 3 | 🟡 | Built: private rooftop for the two invited people, sit/walk/emotes/text chat, End date always on screen (#268). Missing: voice (PHN-004, owner cost question) and AC4 the realism bar (realism, later). |
+| DATE-002 | Rooftop date spot | P0 | 3 | 🟡 | Built: private rooftop for the two invited people, sit/walk/emotes/text chat, End date always on screen (#268). Voice built switched off (D-1199, "Voice: on/off", Level 2, both choose it). Missing: the owner's yes for voice, and AC4 the realism bar (renders improved, D-1190; owner G1 review). |
 | DATE-003 | End date instantly | P0 | 3 | ✅ | #66, #86 |
 | DATE-004 | Conversation games | P0 | 3 | ✅ | #66 |
 | DATE-005 | Duo date challenges | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |

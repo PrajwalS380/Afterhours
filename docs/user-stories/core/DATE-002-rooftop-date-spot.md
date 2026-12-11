@@ -51,3 +51,7 @@ More spots (DATE-006).
 **Owner / Realism.** Voice follows the PHN-004 plan; AC4 realism pass on the rooftop after the Build list. Whole list: `docs/plans/2026-12-gap-plan.md`.
 
 **Built (2026-12-11, D-1190):** AC4 screenshot review: the rooftop already meets the bar (lit towers, wet roof, string lights, the CHAI sign), so nothing changed there. Voice still follows PHN-004.
+
+**Voice built (2026-12-11, L-162, D-1199), switched off:** "Voice: off/on" in every date spot. Each person switches
+their own on; you hear each other only when both did, at Reveal Level 2. It stops at once on End date, a block, or
+stepping back to Level 1. The audio goes through our own server and is never recorded.

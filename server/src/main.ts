@@ -71,6 +71,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   // Voice for calls (PHN-004, D-1199): src/voice.ts. Off until AH_VOICE=on. The audio is relayed by a "voice" match.
   initializer.registerRpc("voice_current", rpcVoiceCurrent);
   initializer.registerRpc("voice_join", rpcVoiceJoin);
+  initializer.registerRpc("voice_join_date", rpcVoiceJoinDate);
   if (initializer.registerMatch) {   // always there in Nakama; most unit-test fakes leave it out
     initializer.registerMatch("voice", {
       matchInit: voiceMatchInit, matchJoinAttempt: voiceMatchJoinAttempt, matchJoin: voiceMatchJoin, matchLeave: voiceMatchLeave,

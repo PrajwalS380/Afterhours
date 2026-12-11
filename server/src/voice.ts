@@ -7,6 +7,8 @@
 //
 //   voice_current → {enabled, call?: {call_id, state, from_me, other, other_name}}   what the phone polls for rings
 //   voice_join {call_id} → {match_id}   only the two people in an ACTIVE call; the match admits only them
+//   voice_join_date {date_id} → {match_id}   DATE-002: talking on a date (both at Reveal Level 2, the date not ended).
+//                               Each person switches their own voice on; you only hear each other when both did.
 //
 // Match messages (op codes): 1 audio packet (≤ 1,200 bytes, ≤ 40 a second), 2 "muted"/"unmuted". The server only
 // forwards each to the other person. It ends the match when the call ends (checked every second), when someone is
@@ -51,17 +53,37 @@ function rpcVoiceJoin(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   if (c.state !== "active") {
     throw socError("This call has ended.", 9);
   }
-  const id = String(c.id);
+  return JSON.stringify({ match_id: voiceRoom(nk, "call", String(c.id), String(c.from), String(c.to)) });
+}
+
+function rpcVoiceJoinDate(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  const me = socMe(ctx, nk);
+  if (!voiceOn(ctx)) {
+    throw socError("Voice isn't open yet.", 9);
+  }
+  const d = socRoomDate(nk, me, payload);   // the two people on the date, never across a block
+  if (d.status === "ended") {
+    throw socError("This date has ended.", 9);
+  }
+  if (socRevealLevel(nk, String(d.a), String(d.b)).level < 2) {
+    throw socError("Voice opens at Reveal Level 2, when you both choose it.", 7);
+  }
+  return JSON.stringify({ match_id: voiceRoom(nk, "date", String(d.id), String(d.a), String(d.b)) });
+}
+
+// The one voice room for this call or date (created by whichever phone asks first).
+function voiceRoom(nk: nkruntime.Nakama, kind: string, id: string, a: string, b: string): string {
+  const key = kind + ":" + id;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const found = nk.storageRead([{ collection: VOICE_ROOMS, key: id, userId: SYSTEM_USER }]);
+    const found = nk.storageRead([{ collection: VOICE_ROOMS, key: key, userId: SYSTEM_USER }]);
     if (found.length > 0) {
-      return JSON.stringify({ match_id: String(socPlain(found[0].value).match_id) });
+      return String(socPlain(found[0].value).match_id);
     }
-    const matchId = nk.matchCreate("voice", { call_id: id, a: String(c.from), b: String(c.to) });
+    const matchId = nk.matchCreate("voice", { kind: kind, call_id: id, a: a, b: b });
     try {
-      nk.storageWrite([{ collection: VOICE_ROOMS, key: id, userId: SYSTEM_USER, version: "*", permissionRead: 0, permissionWrite: 0,
+      nk.storageWrite([{ collection: VOICE_ROOMS, key: key, userId: SYSTEM_USER, version: "*", permissionRead: 0, permissionWrite: 0,
         value: { match_id: matchId, at: socNow() } }]);
-      return JSON.stringify({ match_id: matchId });
+      return matchId;
     } catch (e) {
       // The other phone created it at the same moment: use theirs (this empty match ends by itself in 30 s).
     }
@@ -70,18 +92,23 @@ function rpcVoiceJoin(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
 }
 
 interface VoiceState {
-  call_id: string; a: string; b: string; started: number; empty_since: number;
+  kind: string; call_id: string; a: string; b: string; started: number; empty_since: number;
   here: { [userId: string]: nkruntime.Presence }; sent: { [userId: string]: number }; ended: boolean;
 }
 
 function voiceMatchInit(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, params: { [key: string]: string }):
     { state: VoiceState; tickRate: number; label: string } {
   const now = socNow();
-  return { state: { call_id: String(params.call_id), a: String(params.a), b: String(params.b), started: now, empty_since: now,
+  return { state: { kind: String(params.kind || "call"), call_id: String(params.call_id), a: String(params.a), b: String(params.b), started: now, empty_since: now,
     here: {}, sent: {}, ended: false }, tickRate: VOICE_TICK, label: "voice" };
 }
 
 function voiceCallLive(nk: nkruntime.Nakama, s: VoiceState): boolean {
+  if (s.kind === "date") {
+    const f = nk.storageRead([{ collection: DATES, key: s.call_id, userId: SYSTEM_USER }]);
+    const d = f.length > 0 ? socPlain(f[0].value) : null;
+    return !!d && d.status !== "ended" && !isBlocked(nk, s.a, s.b) && socRevealLevel(nk, s.a, s.b).level >= 2;
+  }
   const c = socCallRead(nk, s.call_id);
   return !!c && socCallNow(c, socNow()).state === "active" && !isBlocked(nk, s.a, s.b);
 }
@@ -118,7 +145,7 @@ function voiceMatchLoop(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
     const empty = Object.keys(state.here).length === 0;
     if (!voiceCallLive(nk, state) || now - state.started > VOICE_MAX_MS || (empty && now - state.empty_since > VOICE_EMPTY_MS)) {
       state.ended = true;
-      nk.storageDelete([{ collection: VOICE_ROOMS, key: state.call_id, userId: SYSTEM_USER }]);
+      nk.storageDelete([{ collection: VOICE_ROOMS, key: state.kind + ":" + state.call_id, userId: SYSTEM_USER }]);
       return null;
     }
   }

@@ -54,6 +54,9 @@ var _photo_bar: VBoxContainer
 var _overlay: Control
 var _asked_id := ""            ## the photo of theirs I was last asked about
 var _result_id := ""           ## the result of mine I last showed
+var voice: VoiceCall           ## DATE-002 voice (D-1199): only while I switched mine on
+var voice_audio := true        ## tests switch the real socket and microphone off
+var _voice_socket: NakamaSocket
 
 
 func _ready() -> void:
@@ -288,7 +291,46 @@ func end_date(report := {}, block := false) -> void:
 	leave()
 
 
+## DATE-002 voice (D-1199): my own switch. We hear each other only when both switched it on (Reveal Level 2+).
+func toggle_voice() -> void:
+	var b := _layer.find_child("Voice", true, false) as Button if _layer else null
+	if voice:
+		_stop_voice()
+		if b:
+			b.text = UiKit.t("Voice: off")
+		return
+	if voice_audio:
+		var r: Dictionary = await api.voice_join_date(date_id())
+		if not r.ok:
+			_status.text = str(r.error)
+			return
+		_voice_socket = NakamaSocket.new()
+		add_child(_voice_socket)
+		_voice_socket.open(BackendService.base_url, BackendService.session_token)
+		_voice_socket.join(str(r.data.get("match_id", "")))
+	voice = VoiceCall.new()
+	voice.socket = _voice_socket
+	add_child(voice)
+	if voice_audio:
+		voice.start_mic()
+	if b:
+		b.text = UiKit.t("Voice: on")
+	_status.text = UiKit.t("Voice on. You'll hear each other when they switch theirs on too.")
+
+
+func _stop_voice() -> void:
+	if voice:
+		voice.stop()
+		voice.queue_free()
+		voice = null
+	if _voice_socket:
+		_voice_socket.close()
+		_voice_socket.queue_free()
+		_voice_socket = null
+
+
 func leave() -> void:
+	_stop_voice()
 	_left = true
 	if is_inside_tree() and leave_to != "":
 		get_tree().change_scene_to_file.call_deferred(leave_to)
@@ -373,6 +415,10 @@ func _build_ui() -> void:
 	var chat := UiKit.button("Chat", 19, func() -> void: open_chat())
 	chat.custom_minimum_size = Vector2(156, 48)
 	side.add_child(chat)
+	var talk := UiKit.button("Voice: off", 17, func() -> void: await toggle_voice())
+	talk.name = "Voice"
+	talk.custom_minimum_size = Vector2(156, 48)
+	side.add_child(talk)
 	_layer.add_child(side)
 	var row := HBoxContainer.new()        # DATE-007: shown only while both have Gentle on
 	row.name = "GentleRow"

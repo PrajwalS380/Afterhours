@@ -148,4 +148,30 @@ test("hanging up ends the room within a second; a block does too", () => {
   assert.strictEqual(handler.matchLoop(ctx, logger, nk, dispatcher, 20, s2, []), null);
 });
 
+test("dates: voice for the two people on a live date at Level 2, ended with the date", () => {
+  call("unblock_player", B, { target: A });
+  call("connection_request", A, { target: B });
+  call("connection_respond", B, { request_id: call("connection_requests_incoming", B).requests[0].request_id, accept: true });
+  call("reveal_set", A, { with: B, level: 2 });
+  call("reveal_set", B, { with: A, level: 2 });
+  const D = "dddddddd-0000-4000-8000-000000000001";
+  nk.storageWrite([{ collection: "dates", key: D, userId: vm.runInContext("SYSTEM_USER", sandbox), value: { id: D, a: A, b: B, spot: "rooftop", status: "scheduled" } }]);
+  assert.throws(() => call("voice_join_date", A, { date_id: D }, {}), /isn't open yet/);
+  assert.throws(() => call("voice_join_date", C, { date_id: D }), /not found/);
+  const m = call("voice_join_date", A, { date_id: D }).match_id;
+  assert.strictEqual(call("voice_join_date", B, { date_id: D }).match_id, m);
+  const params = created[created.length - 1].params;
+  assert.strictEqual(params.kind, "date");
+  const ctx = as(A);
+  const s3 = handler.matchInit(ctx, logger, nk, params).state;
+  assert.strictEqual(handler.matchJoinAttempt(ctx, logger, nk, dispatcher, 1, s3, P(C), {}).accept, false);
+  assert.strictEqual(handler.matchJoinAttempt(ctx, logger, nk, dispatcher, 1, s3, P(B), {}).accept, true);
+  call("reveal_set", B, { with: A, level: 1 });
+  assert.strictEqual(handler.matchLoop(ctx, logger, nk, dispatcher, 20, s3, []), null, "stepping back to Level 1 ends voice at once");
+  assert.throws(() => call("voice_join_date", A, { date_id: D }), /Level 2/);
+  call("reveal_set", B, { with: A, level: 2 });
+  call("date_end", A, { date_id: D });
+  assert.throws(() => call("voice_join_date", A, { date_id: D }), /ended|not found/);
+});
+
 console.log(`ALL ${passed} VOICE TESTS PASSED`);

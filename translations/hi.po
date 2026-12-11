@@ -5606,6 +5606,15 @@ msgstr ""
 msgid "Voice calls arrive in a later update. For now, message your connections from Chats."
 msgstr ""
 
+msgid "Voice on. You'll hear each other when they switch theirs on too."
+msgstr ""
+
+msgid "Voice: off"
+msgstr ""
+
+msgid "Voice: on"
+msgstr ""
+
 msgid "Voices outside. \"Where's the one from the chawl?\""
 msgstr ""
 
