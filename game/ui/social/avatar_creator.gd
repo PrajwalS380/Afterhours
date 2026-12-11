@@ -59,6 +59,10 @@ func _ready() -> void:
 	_row(right, "Top style", "cut", [], ["Jacket", "Tee", "Hoodie", "Kurta"])   # BodyLoft.CUTS order (AVA-007)
 	_row(right, "Top", "top", AvatarRecipe.TOP_COLORS, [])
 	_row(right, "Trousers", "bottom", AvatarRecipe.BOTTOM_COLORS, [])
+	_row(right, "Shoes", "shoes", [], ["Trainers", "Boots", "Loafers"])                  # AVA-007 slots (D-1200)
+	_row(right, "Headwear", "headwear", [], ["None", "Cap", "Beanie", "Headband"])
+	_row(right, "Eyewear", "eyewear", [], ["None", "Glasses", "Shades"])
+	_row(right, "Accessory", "accessory", [], ["None", "Watch", "Chain", "Earrings"])
 	_row(right, "Build", "build", [], AvatarRecipe.BUILDS)
 	_row(right, "Mask (what people see until you connect)", "mask", [], AvatarRecipe.MASKS)   # AVA-013
 	_message = UiKit.label("Looks only — your hitbox and abilities are the same for everyone.", 17, UiKit.MUTED)

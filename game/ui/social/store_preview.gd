@@ -11,7 +11,7 @@ const LOOKS := {
 	"outfit_night_market_tee": {"jacket": Color("d9962b"), "accent": Color("ffd166"), "top_cut": "tee"},
 	"hair_undercut_teal": {"hair_style": "undercut", "hair": Color("1fb5a8")},
 	"hair_braid_silver": {"hair_style": "braid", "hair": Color("c8ccd4")},
-	"acc_round_glasses": {"headwear": "glasses"},
+	"acc_round_glasses": {"eyewear": "glasses"},
 	"acc_sodium_cap": {"headwear": "cap", "accent": Color("ff9a3d")},
 	"skin_vesper_chrome": {"armed": true, "gun_color": Color("c8ccd4")},
 	"skin_kestrel_rainwash": {"armed": true, "gun_color": Color("4a6a8a")},

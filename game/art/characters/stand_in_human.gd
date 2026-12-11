@@ -39,7 +39,10 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var top_cut := "jacket"          ## BodyLoft.CUTS: jacket | tee | hoodie | kurta (AVA-007; looks only)
 @export var sole := Color("d8d6d0")       ## trainer soles
 @export var mask_style := ""             ## AVA-013: AvatarRecipe.MASKS, or "" = face shown
-@export var headwear := ""               ## "", "cap" or "glasses" (store previews, ECO-005; looks only)
+@export var headwear := ""               ## AvatarRecipe.HEADWEAR: "", cap, beanie, headband ("glasses" = old name for eyewear)
+@export var eyewear := ""                ## AvatarRecipe.EYEWEAR: "", glasses, shades (AVA-007, D-1200)
+@export var shoes := "trainer"           ## AvatarRecipe.SHOES: trainer, boot, loafer
+@export var accessory := ""              ## AvatarRecipe.ACCESSORIES: "", watch, chain, earrings
 @export var gun_color := Color("1a1b1e")  ## weapon finish (store previews)
 
 var driven := false
@@ -90,7 +93,8 @@ func _ready() -> void:
 		global_rest[b[0]] = (global_rest.get(b[1], Vector3.ZERO) as Vector3) + (b[2] as Vector3)
 	_skel.reset_bone_poses()
 
-	var shoe := Color("0d0d0f")
+	var shoe: Color = {"boot": Color("3b2718"), "loafer": Color("4a2716")}.get(shoes, Color("0d0d0f"))
+	var sole_c: Color = {"boot": Color("17120e"), "loafer": Color("2a170d")}.get(shoes, sole)
 	var gun := gun_color
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
 	var w: float = {"slim": 0.88, "regular": 1.0, "broad": 1.14}.get(build, 1.0)   # body width (AVA-006 visuals)
@@ -114,7 +118,8 @@ func _ready() -> void:
 	_add_hair(parts)
 	_add_mask(parts)
 	_add_headwear(parts)
-	var colors := {"skin": skin, "top": jacket, "bottom": trousers, "shoe": shoe, "sole": sole}
+	_add_wearables(parts, global_rest)
+	var colors := {"skin": skin, "top": jacket, "bottom": trousers, "shoe": shoe, "sole": sole_c}
 
 	var mesh := ArrayMesh.new()
 	for surface in 2:
@@ -125,7 +130,7 @@ func _ready() -> void:
 			if part[5] == surface:
 				_add_part(st, part, global_rest[part[0]])
 		if surface == 0:
-			for loft in BodyLoft.all(w, top_cut if top_cut in BodyLoft.CUTS else "jacket"):
+			for loft in BodyLoft.all(w, top_cut if top_cut in BodyLoft.CUTS else "jacket", shoes if shoes in BodyLoft.SHOE_STYLES else "trainer"):
 				BodyLoft.add(st, loft[0], loft[1], _bone, colors)
 			st.generate_tangents()   # the cloth weave is a normal map (PEOPLE shader)
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
@@ -159,7 +164,7 @@ func _ready() -> void:
 	if HairCards.has_cards(hair_style):
 		_hair = MeshInstance3D.new()
 		_hair.name = "HairCards"
-		_hair.mesh = HairCards.build(global_rest.head, _bone.head, hair_style, hair, headwear == "cap")
+		_hair.mesh = HairCards.build(global_rest.head, _bone.head, hair_style, hair, headwear in ["cap", "beanie"])
 		_skel.add_child(_hair)
 		_hair.skeleton = NodePath("..")
 		_hair.skin = _mesh.skin
@@ -290,17 +295,67 @@ func _add_mask(parts: Array) -> void:
 		var tall := 1.9 if mask_style == "fox" else 1.3
 		for side in [-1.0, 1.0]:
 			parts.append(["head", _sphere(0.03), Vector3(0.06 * side, 0.22, -0.01), c, Vector3(0.8, tall, 0.5), 0])
-## Cap or glasses (cosmetic accessories, ECO-005 previews) on the head bone.
+## Headwear and eyewear on the head bone (AVA-007 slots, D-1200; ECO-005 store previews). Looks only.
 func _add_headwear(parts: Array) -> void:
 	match headwear:
 		"cap":
 			parts.append(["head", _sphere(0.115), Vector3(0, 0.17, 0.015), accent.darkened(0.3), Vector3(0.95, 0.6, 1.0), 0])
 			parts.append(["head", _box(Vector3(0.17, 0.015, 0.1)), Vector3(0, 0.15, -0.12), accent.darkened(0.45), Vector3.ONE, 0])
-		"glasses":
-			var frame := Color("1a1a1e")
-			for x in [-0.04, 0.04]:
-				parts.append(["head", _box(Vector3(0.055, 0.04, 0.012)), Vector3(x, 0.11, -0.1), frame, Vector3.ONE, 0])
-			parts.append(["head", _box(Vector3(0.2, 0.012, 0.012)), Vector3(0, 0.12, -0.095), frame, Vector3.ONE, 0])
+		"beanie":   # knitted: a snug dome and a folded cuff above the brows
+			var knit := Color(accent.darkened(0.35), BodyLoft.KIND.top)   # shaded like cloth, with the weave
+			parts.append(["head", _sphere(0.117), Vector3(0, 0.175, 0.02), knit, Vector3(0.95, 0.78, 1.0), 0])
+			parts.append(["head", _torus(0.088, 0.112), Vector3(0, 0.15, 0.012), knit.darkened(0.12), Vector3(0.98, 1.6, 1.08), 0])
+		"headband":
+			parts.append(["head", _torus(0.093, 0.104), Vector3(0, 0.165, 0.012), Color(accent, BodyLoft.KIND.top), Vector3(0.97, 1.4, 1.1), 0])
+	var eyes := eyewear if eyewear != "" else ("glasses" if headwear == "glasses" else "")
+	if eyes == "":
+		return
+	# Thin round rims facing forward, a bridge, and arms back to the ears.
+	var frame := Color("1a1a1e") if eyes == "glasses" else Color("101012")
+	var face := Basis(Vector3.RIGHT, PI / 2)   # a torus lies flat; turn it to stand up facing forward
+	for x in [-0.038, 0.038]:
+		if eyes == "shades":   # dark lenses inside the rims
+			parts.append(["head", _cylinder(0.0205, 0.003), Vector3(x, 0.108, -0.106), Color("060608"), Vector3.ONE, 0, face])
+		parts.append(["head", _torus(0.019, 0.0235), Vector3(x, 0.108, -0.105), frame, Vector3(1.0, 1.0, 0.85), 0, face])
+	parts.append(["head", _box(Vector3(0.016, 0.004, 0.006)), Vector3(0, 0.113, -0.107), frame, Vector3.ONE, 0])
+	for x in [-0.075, 0.075]:   # hinges, then the arms back to the ears
+		parts.append(["head", _box(Vector3(0.022, 0.006, 0.006)), Vector3(x * 0.82, 0.112, -0.102), frame, Vector3.ONE, 0])
+		parts.append(["head", _box(Vector3(0.005, 0.006, 0.1)), Vector3(x * 1.2, 0.113, -0.05), frame, Vector3.ONE, 0])
+
+
+## A watch on the left wrist, a thin chain at the neck, or small earrings (AVA-007 accessories, D-1200).
+func _add_wearables(parts: Array, rest: Dictionary) -> void:
+	var gold := Color("c9a34e")
+	match accessory:
+		"watch":
+			var at := Vector3(-0.2, 0.955, -0.004) - (rest["elbow_l"] as Vector3)
+			parts.append(["elbow_l", _torus(0.024, 0.031), at, Color("1c1c20"), Vector3(1.0, 0.45, 0.85), 0])
+			parts.append(["elbow_l", _box(Vector3(0.012, 0.03, 0.026)), at + Vector3(-0.028, 0, 0), Color("b9bcc4"), Vector3.ONE, 0])
+		"chain":
+			# just above the collar, resting on the neck (the neck bone sits at the collar line)
+			parts.append(["neck", _torus(0.0575, 0.0625), Vector3(0, 0.012, 0.006), gold, Vector3(1.0, 1.0, 1.06), 0])
+		"earrings":
+			for x in [-0.091, 0.091]:
+				parts.append(["head", _sphere(0.0065), Vector3(x, 0.07, -0.004), gold, Vector3.ONE, 0])
+
+
+static func _cylinder(r: float, h: float) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = h
+	c.radial_segments = 16
+	c.rings = 1
+	return c
+
+
+static func _torus(inner: float, outer: float) -> TorusMesh:
+	var t := TorusMesh.new()
+	t.inner_radius = inner
+	t.outer_radius = outer
+	t.rings = 24
+	t.ring_segments = 8
+	return t
 
 
 ## Adds one body part's triangles, placed at its bone and fully weighted to it.
@@ -313,13 +368,14 @@ func _add_part(st: SurfaceTool, part: Array, bone_pos: Vector3) -> void:
 	var at: Vector3 = bone_pos + (part[2] as Vector3)
 	var bones := PackedInt32Array([_bone[part[0]], 0, 0, 0])
 	var weights := PackedFloat32Array([1.0, 0.0, 0.0, 0.0])
+	var turn: Basis = part[6] if part.size() > 6 else Basis.IDENTITY   # optional turn (glasses' rims face forward)
 	for i in indices:
 		st.set_color(part[3])
 		st.set_uv(Vector2.ZERO)
-		st.set_normal((normals[i] / scale_by).normalized())
+		st.set_normal(turn * (normals[i] / scale_by).normalized())
 		st.set_bones(bones)
 		st.set_weights(weights)
-		st.add_vertex(at + verts[i] * scale_by)
+		st.add_vertex(at + turn * (verts[i] * scale_by))
 
 
 ## Team colour on the strap (like the visor on the capsule).

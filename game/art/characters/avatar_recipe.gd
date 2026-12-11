@@ -21,6 +21,11 @@ const BOTTOM_COLORS := [Color("23252b"), Color("1c2a44"), Color("3b3226"), Color
 const BUILDS := ["slim", "regular", "broad"]
 ## AVA-013: the mask others see before Reveal Level 1 (not connected yet). Picked in the avatar creator.
 const MASKS := ["fox", "cat", "plain", "neon"]
+## AVA-007 wardrobe slots (D-1200). Index 0 is the default; while all four are 0 the code stays "v1", so old codes don't change.
+const HEADWEAR := ["", "cap", "beanie", "headband"]
+const EYEWEAR := ["", "glasses", "shades"]
+const SHOES := ["trainer", "boot", "loafer"]
+const ACCESSORIES := ["", "watch", "chain", "earrings"]
 
 var skin := 3
 var hair_style := 0
@@ -31,10 +36,33 @@ var bottom := 0
 var build := 1
 var mask := 0
 var cut := 0          ## BodyLoft.CUTS index (AVA-007, D-1194); "k" in the code, left out when 0 so old codes stay the same
+var headwear := 0     ## HEADWEAR index (any slot set → the compact "v2" code)
+var eyewear := 0      ## EYEWEAR index
+var shoes := 0        ## SHOES index
+var accessory := 0    ## ACCESSORIES index
+
+
+## The compact form (D-1200): "v2-" and one base-36 character per field, in FIELDS order (16 characters). Used
+## when a look has wardrobe slots, which would push the "v1" form past the profile's 32 characters.
+const VERSION2 := "v2"
+const FIELDS := ["skin", "hair_style", "hair_color", "facial", "top", "bottom", "build", "mask", "cut", "headwear", "eyewear",
+	"shoes", "accessory"]
+const DIGITS := "0123456789abcdefghijklmnopqrstuvwxyz"
+
+
+static func _sizes() -> Array:
+	return [SKIN.size(), HAIR_STYLES.size(), HAIR_COLORS.size(), FACIAL.size(), TOP_COLORS.size(), BOTTOM_COLORS.size(),
+		BUILDS.size(), MASKS.size(), BodyLoft.CUTS.size(), HEADWEAR.size(), EYEWEAR.size(), SHOES.size(), ACCESSORIES.size()]
 
 
 static func from_code(code: String) -> AvatarRecipe:
 	var r := AvatarRecipe.new()
+	if code.begins_with(VERSION2 + "-"):
+		var body := code.substr(3)
+		var sizes := _sizes()
+		for i in mini(body.length(), FIELDS.size()):
+			r.set(FIELDS[i], _pick(DIGITS.find(body[i]), sizes[i], int(r.get(FIELDS[i]))))
+		return r
 	var parts := code.split("-")
 	if parts.is_empty() or parts[0] != VERSION:
 		return r
@@ -60,6 +88,11 @@ static func _pick(n: int, size: int, fallback: int) -> int:
 
 
 func to_code() -> String:
+	if headwear != 0 or eyewear != 0 or shoes != 0 or accessory != 0:
+		var out := VERSION2 + "-"
+		for f in FIELDS:
+			out += DIGITS[clampi(int(get(f)), 0, 35)]
+		return out
 	var code := "%s-s%d-h%d-c%d-f%d-t%d-p%d-b%d" % [VERSION, skin, hair_style, hair_color, facial, top, bottom, build]
 	if mask != 0:
 		code += "-m%d" % mask   # old codes stay the same
@@ -91,6 +124,10 @@ static func random(rng: RandomNumberGenerator) -> AvatarRecipe:
 	r.build = rng.randi() % BUILDS.size()
 	r.mask = rng.randi() % MASKS.size()
 	r.cut = rng.randi() % BodyLoft.CUTS.size()
+	r.headwear = 0 if rng.randf() < 0.7 else rng.randi() % HEADWEAR.size()   # most people go bare-headed
+	r.eyewear = 0 if rng.randf() < 0.75 else rng.randi() % EYEWEAR.size()
+	r.shoes = rng.randi() % SHOES.size()
+	r.accessory = 0 if rng.randf() < 0.6 else rng.randi() % ACCESSORIES.size()
 	return r
 
 
@@ -116,4 +153,8 @@ func apply_to(h: StandInHuman) -> void:
 	h.facial_hair = FACIAL[facial]
 	h.build = BUILDS[build]
 	h.top_cut = BodyLoft.CUTS[cut]
+	h.headwear = HEADWEAR[headwear]
+	h.eyewear = EYEWEAR[eyewear]
+	h.shoes = SHOES[shoes]
+	h.accessory = ACCESSORIES[accessory]
 	h.mask_style = ""

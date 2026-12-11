@@ -66,10 +66,32 @@ static func leg(s: float, w: float) -> Array:
 	]
 
 
+## Shoe styles (AVA-007, D-1200): a trainer, a chunky boot with a heel, a slim low loafer.
+const SHOE_STYLES := ["trainer", "boot", "loafer"]
+
+
 ## One shoe, lofted heel to toe (rings face along −Z). Weighted to the shin, like the old shoe.
-static func shoe(s: float) -> Array:
+static func shoe(s: float, style := "trainer") -> Array:
 	var x := 0.095 * s
 	var knee := "knee_" + ("l" if s < 0 else "r")
+	if style == "boot":   # taller at the ankle, a rounder, higher toe box, a little wider all over
+		return [
+			[Vector3(x, 0.085, 0.050), 0.034, 0.036, "shoe", {knee: 1.0}],
+			[Vector3(x, 0.070, 0.048), 0.046, 0.052, "shoe", {knee: 1.0}],
+			[Vector3(x, 0.060, -0.020), 0.050, 0.052, "shoe", {knee: 1.0}],
+			[Vector3(x, 0.052, -0.100), 0.052, 0.046, "shoe", {knee: 1.0}],
+			[Vector3(x, 0.046, -0.165), 0.048, 0.038, "shoe", {knee: 1.0}],
+			[Vector3(x, 0.040, -0.205), 0.032, 0.026, "shoe", {knee: 1.0}],
+		]
+	if style == "loafer":   # low and slim, the foot's top shows the trouser hem
+		return [
+			[Vector3(x, 0.042, 0.055), 0.028, 0.030, "shoe", {knee: 1.0}],
+			[Vector3(x, 0.040, 0.040), 0.038, 0.040, "shoe", {knee: 1.0}],
+			[Vector3(x, 0.036, -0.020), 0.042, 0.036, "shoe", {knee: 1.0}],
+			[Vector3(x, 0.032, -0.100), 0.044, 0.032, "shoe", {knee: 1.0}],
+			[Vector3(x, 0.028, -0.165), 0.038, 0.025, "shoe", {knee: 1.0}],
+			[Vector3(x, 0.024, -0.200), 0.024, 0.018, "shoe", {knee: 1.0}],
+		]
 	return [
 		[Vector3(x, 0.050, 0.055), 0.030, 0.035, "shoe", {knee: 1.0}],
 		[Vector3(x, 0.050, 0.040), 0.040, 0.050, "shoe", {knee: 1.0}],
@@ -115,12 +137,12 @@ static func thumb(s: float) -> Array:
 
 
 ## All the body's lofts: [rings, axis]. The axis is the direction the rings run along (it fixes their plane).
-static func all(w: float, cut := "jacket") -> Array:
+static func all(w: float, cut := "jacket", shoe_style := "trainer") -> Array:
 	var out := [[torso(w), Vector3.UP]]
 	for s in [-1.0, 1.0]:
 		out.append([leg(s, w), Vector3.DOWN])
-		out.append([shoe(s), Vector3.FORWARD])
-		out.append([sole(s), Vector3.FORWARD])
+		out.append([shoe(s, shoe_style), Vector3.FORWARD])
+		out.append([sole(s, shoe_style), Vector3.FORWARD])
 		var a := arm(s, w)
 		if cut == "tee":
 			a = bare_below(a, 1.30, 0.9)
@@ -178,16 +200,21 @@ static func kurta(w: float) -> Array:
 
 
 ## A thin, slightly wider sole under each shoe (lighter than the upper, like a trainer's).
-static func sole(s: float) -> Array:
+static func sole(s: float, style := "trainer") -> Array:
 	var x := 0.095 * s
 	var knee := "knee_" + ("l" if s < 0 else "r")
-	return [
+	var t := {"boot": 2.2, "loafer": 0.7}.get(style, 1.0) as float   # sole thickness: lug sole on boots, thin on loafers
+	var rings := [
 		[Vector3(x, 0.012, 0.060), 0.034, 0.012, "sole", {knee: 1.0}],
 		[Vector3(x, 0.012, 0.040), 0.046, 0.013, "sole", {knee: 1.0}],
 		[Vector3(x, 0.012, -0.100), 0.052, 0.013, "sole", {knee: 1.0}],
 		[Vector3(x, 0.014, -0.170), 0.046, 0.013, "sole", {knee: 1.0}],
 		[Vector3(x, 0.018, -0.205), 0.028, 0.012, "sole", {knee: 1.0}],
 	]
+	for r: Array in rings:
+		r[2] = float(r[2]) * t
+		r[0] = Vector3((r[0] as Vector3).x, (r[0] as Vector3).y * t, (r[0] as Vector3).z)
+	return rings
 
 
 ## Adds one loft's triangles (with end caps) to `st`. `bones` maps bone name → index, `colors` colour key → Color.

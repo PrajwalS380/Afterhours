@@ -33,7 +33,7 @@ func _ready() -> void:
 	rim.rotation_degrees = Vector3(-15, 150, 0)
 	add_child(rim)
 	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(20, 20)
+	floor_mesh.size = Vector2(200, 200)
 	var fm := StandardMaterial3D.new()
 	fm.albedo_color = Color(0.08, 0.08, 0.09)
 	fm.roughness = 0.6
@@ -83,12 +83,31 @@ func _ready() -> void:
 		add_child(h)
 		h.position = Vector3((i - 2.5) * 0.6, 0, -40.0)
 		h.rotation.y = PI * (0.75 if i % 2 == 0 else 1.25)
+	# A third row: the wardrobe slots (AVA-007, D-1200), full body.
+	var looks := [{"headwear": "beanie", "eyewear": "shades", "shoes": "boot", "accessory": "chain", "hair_style": "long"},
+		{"headwear": "cap", "eyewear": "glasses", "shoes": "trainer", "accessory": "watch", "hair_style": "short"},
+		{"headwear": "headband", "shoes": "loafer", "accessory": "earrings", "hair_style": "ponytail"},
+		{"eyewear": "glasses", "shoes": "boot", "accessory": "chain", "hair_style": "undercut", "top_cut": "tee"},
+		{"headwear": "beanie", "shoes": "loafer", "accessory": "watch", "hair_style": "curly", "top_cut": "kurta"}]
+	for i in looks.size():
+		var h := StandInHuman.new()
+		h.skin = Color(["a8785a", "e0b48f", "6e452c", "c99a78", "553420"][i])
+		h.hair = Color(["16110e", "3a2516", "0d0a08", "6a4325", "16110e"][i])
+		h.jacket = Color(["2a1730", "1d2230", "5a1d22", "d9d4c7", "1f3a2b"][i])
+		h.accent = Color(["7a2a3a", "2e4b8f", "d9622b", "ff3d7f", "c9a46a"][i])
+		for k in looks[i]:
+			h.set(k, looks[i][k])
+		add_child(h)
+		h.position = Vector3((i - 2.0) * 0.85, 0, -80.0)
+		h.rotation.y = PI
 	var cam := Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)
 	cam.current = true
 	var shots := {"front": [Vector3(0, 1.05, 6.4), Vector3(-4, 0, 0)], "three_quarter": [Vector3(3.6, 1.4, 4.4), Vector3(-9, 38, 0)],
-		"close": [Vector3(-1.3, 1.35, 2.2), Vector3(-6, 0, 0)], "hair": [Vector3(0, 1.62, -37.6), Vector3(-2, 0, 0)]}
+		"close": [Vector3(-1.3, 1.35, 2.2), Vector3(-6, 0, 0)], "hair": [Vector3(0, 1.62, -37.6), Vector3(-2, 0, 0)],
+		"wardrobe": [Vector3(0, 1.0, -74.8), Vector3(-4, 0, 0)], "wardrobe_close": [Vector3(-0.85, 1.5, -78.3), Vector3(-4, 0, 0)],
+		"wardrobe_feet": [Vector3(0.4, 0.35, -78.0), Vector3(-12, 0, 0)]}
 	for name in shots:
 		cam.position = shots[name][0]
 		cam.rotation_degrees = shots[name][1]
