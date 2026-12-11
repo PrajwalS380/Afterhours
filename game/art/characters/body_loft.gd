@@ -12,7 +12,11 @@ const SIDES := 14                ## points around each ring
 ## What each surface is, carried in the vertex colour's alpha so skin, cloth, shoes and hair shade differently in
 ## ONE draw call (PEOPLE shader in StandInHuman): 1.0 plain part (gun, mask…), 0.8 skin, 0.6 top, 0.4 bottom,
 ## 0.2 shoe, 0.0 hair.
-const KIND := {"plain": 1.0, "skin": 0.8, "top": 0.6, "bottom": 0.4, "shoe": 0.2, "hair": 0.0}
+const KIND := {"plain": 1.0, "skin": 0.8, "top": 0.6, "bottom": 0.4, "shoe": 0.2, "sole": 0.2, "hair": 0.0}
+## Garment cuts for the top (AVA-007, D-1194): a jacket (long sleeves, hem at the waist), a tee (short sleeves, bare
+## forearms), a hoodie (long sleeves, the hood bunched behind the neck), a kurta (long sleeves, down to the knees,
+## open at the sides so the legs move freely). Looks only: hitboxes never change.
+const CUTS := ["jacket", "tee", "hoodie", "kurta"]
 
 ## A ring: [centre at rest, half-width (X), half-depth (Z), colour key, {bone: weight}].
 ## Colour keys: "skin", "top" (jacket), "bottom" (trousers), "shoe".
@@ -111,14 +115,79 @@ static func thumb(s: float) -> Array:
 
 
 ## All the body's lofts: [rings, axis]. The axis is the direction the rings run along (it fixes their plane).
-static func all(w: float) -> Array:
+static func all(w: float, cut := "jacket") -> Array:
 	var out := [[torso(w), Vector3.UP]]
 	for s in [-1.0, 1.0]:
 		out.append([leg(s, w), Vector3.DOWN])
 		out.append([shoe(s), Vector3.FORWARD])
-		out.append([arm(s, w), Vector3.DOWN])
+		out.append([sole(s), Vector3.FORWARD])
+		var a := arm(s, w)
+		if cut == "tee":
+			a = bare_below(a, 1.30, 0.9)
+		out.append([a, Vector3.DOWN])
 		out.append([thumb(s), Vector3.DOWN])
+	match cut:
+		"hoodie":
+			out.append([hood(w), Vector3.UP])
+		"kurta":
+			out.append([kurta(w), Vector3.DOWN])
 	return out
+
+
+## Short sleeves: the "top" rings below `y` become bare arm (a little thinner than the sleeve), with a hem step
+## where the sleeve ends.
+static func bare_below(rings: Array, y: float, thin: float) -> Array:
+	var out: Array = []
+	var hemmed := false
+	for r: Array in rings:
+		var c: Vector3 = r[0]
+		if r[3] == "top" and c.y < y:
+			if not hemmed:
+				hemmed = true
+				var last: Array = out[-1]
+				out.append([Vector3(c.x, y, c.z), float(last[1]) * 1.04, float(last[2]) * 1.04, "top", last[4]])   # the hem
+				out.append([Vector3(c.x, y, c.z), float(last[1]) * thin, float(last[2]) * thin, "skin", last[4]])
+			out.append([c, float(r[1]) * thin, float(r[2]) * thin, "skin", r[4]])
+		elif r[3] == "skin" and hemmed and out[-1][3] == "skin" and is_equal_approx(c.y, (out[-1][0] as Vector3).y):
+			continue   # the old cuff/wrist pair: the arm is already bare
+		else:
+			out.append(r)
+	return out
+
+
+## The hood of a hoodie, bunched behind and round the neck.
+static func hood(w: float) -> Array:
+	return [
+		[Vector3(0, 1.47, 0.020), 0.120 * w, 0.090 * w, "top", {"torso": 1.0}],
+		[Vector3(0, 1.52, 0.030), 0.105, 0.095, "top", {"torso": 0.8, "neck": 0.2}],
+		[Vector3(0, 1.57, 0.050), 0.085, 0.080, "top", {"torso": 0.5, "neck": 0.5}],
+		[Vector3(0, 1.59, 0.070), 0.050, 0.045, "top", {"torso": 0.4, "neck": 0.6}],
+	]
+
+
+## The long body of a kurta below the waist, flaring a little to the knees; the lower part follows both thighs half
+## each (real kurtas are slit at the sides, so a leg showing through when you walk is right).
+static func kurta(w: float) -> Array:
+	return [
+		[Vector3(0, 1.03, 0.0), 0.156 * w, 0.106 * w, "top", {"hips": 0.6, "torso": 0.4}],
+		[Vector3(0, 0.92, 0.0), 0.172 * w, 0.120 * w, "top", {"hips": 1.0}],
+		[Vector3(0, 0.78, 0.0), 0.185 * w, 0.132 * w, "top", {"hips": 0.6, "hip_l": 0.2, "hip_r": 0.2}],
+		[Vector3(0, 0.62, 0.0), 0.196 * w, 0.140 * w, "top", {"hips": 0.3, "hip_l": 0.35, "hip_r": 0.35}],
+		[Vector3(0, 0.56, 0.0), 0.198 * w, 0.141 * w, "top", {"hips": 0.3, "hip_l": 0.35, "hip_r": 0.35}],
+	]
+
+
+## A thin, slightly wider sole under each shoe (lighter than the upper, like a trainer's).
+static func sole(s: float) -> Array:
+	var x := 0.095 * s
+	var knee := "knee_" + ("l" if s < 0 else "r")
+	return [
+		[Vector3(x, 0.012, 0.060), 0.034, 0.012, "sole", {knee: 1.0}],
+		[Vector3(x, 0.012, 0.040), 0.046, 0.013, "sole", {knee: 1.0}],
+		[Vector3(x, 0.012, -0.100), 0.052, 0.013, "sole", {knee: 1.0}],
+		[Vector3(x, 0.014, -0.170), 0.046, 0.013, "sole", {knee: 1.0}],
+		[Vector3(x, 0.018, -0.205), 0.028, 0.012, "sole", {knee: 1.0}],
+	]
 
 
 ## Adds one loft's triangles (with end caps) to `st`. `bones` maps bone name → index, `colors` colour key → Color.

@@ -22,6 +22,9 @@ const HAIR_RGB := {"black": Color("16110e"), "dark_brown": Color("3a2516"), "bro
 	"grey": Color("7a7a7a"), "white": Color("d8d6d0"), "henna": Color("8a2e1c"), "blue_tint": Color("1f2a44")}
 const OUTFIT_RGB := {"outfit_basic_tee": Color("4a4a50"), "outfit_basic_jacket": Color("1d2230"),
 	"outfit_basic_hoodie": Color("2a1730"), "outfit_basic_kurta": Color("d9d4c7")}
+## The cut each starter outfit has (AVA-007, D-1194).
+const OUTFIT_CUT := {"outfit_basic_tee": "tee", "outfit_basic_jacket": "jacket", "outfit_basic_hoodie": "hoodie",
+	"outfit_basic_kurta": "kurta"}
 const PRESET_NAMES := ["Street", "College", "Office", "Traditional", "Workwear", "Night shift", "Docks", "Market",
 	"Studio", "Rider", "Elder", "Courier"]
 
@@ -103,10 +106,11 @@ func apply_to(h: StandInHuman) -> void:
 	h.skin = skin_color(float(data.skin.tone), str(data.skin.undertone))
 	h.hair = HAIR_RGB.get(str(data.hair.color), Color("16110e"))
 	h.hair_style = {"hair_short": "short", "hair_long": "long", "hair_buzz": "buzz", "hair_bun": "bun",
-		"hair_curly": "curly", "hair_side_part": "short"}.get(str(data.hair.style), "short")
+		"hair_curly": "curly", "hair_side_part": "side_part"}.get(str(data.hair.style), "short")
 	h.facial_hair = {"none": "none", "stubble": "stubble", "moustache": "moustache", "short_beard": "beard",
 		"full_beard": "beard"}.get(str(data.hair.facial), "none")
 	h.jacket = OUTFIT_RGB.get(str(data.outfit.outfit), Color("1d2230"))
+	h.top_cut = OUTFIT_CUT.get(str(data.outfit.outfit), "jacket")
 	h.build = build()
 
 
@@ -126,6 +130,7 @@ func to_code() -> String:
 		"short_beard": "beard", "full_beard": "beard"}.get(str(data.hair.facial), "none"))
 	r.top = {"outfit_basic_tee": 6, "outfit_basic_jacket": 0, "outfit_basic_hoodie": 2, "outfit_basic_kurta": 7}.get(str(data.outfit.outfit), 0)
 	r.build = AvatarRecipe.BUILDS.find(build())
+	r.cut = maxi(0, BodyLoft.CUTS.find(OUTFIT_CUT.get(str(data.outfit.outfit), "jacket")))
 	return r.to_code()
 
 

@@ -48,3 +48,5 @@ Loadouts (AVA-008).
 
 ## Gap plan (2026-12-11, D-1173)
 **Realism.** Modular clothes on the shared skeleton (SYS-W15), after the Build list. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built, part (2026-12-11, D-1194):** tops have a real cut on the shared body (jacket, tee with bare forearms, hoodie, kurta to the knees) and shoes have soles; the cut is in the look code (`-kN`, old codes unchanged), the avatar creator (Top style) and store previews. Left: separate shoe, headwear and accessory slots worn together, and the server checking owned cuts (B-46).

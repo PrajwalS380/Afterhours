@@ -744,5 +744,12 @@ The Lead's billing code (D-1186, `server/src/billing.ts`) keeps coins owed after
 "Coins are owed from a refunded purchase. They come off your next coins." and let free coins (daily, matches)
 pay the debt first. Add `coin_debt` to `account_export`.
 
+## B-46 · Check the top's cut against what the player owns (AVA-007 AC3)
+The look code now carries the top's cut as `-kN` (D-1194; `BodyLoft.CUTS` = jacket 0, tee 1, hoodie 2, kurta 3;
+left out when 0). The four starter outfits give all four cuts for free today, so nothing is blocked yet. When a
+cut is sold (a store outfit whose id contains `tee`, `hoodie` or `kurta` maps to that cut, `StorePreview.cut_for`),
+make the recipe save in `server/src/social/appearance.ts` fall back to `-k0` for a cut the player doesn't own,
+like other unowned items.
+
 ---
 *More tasks will be added here by the Lead.*

@@ -60,6 +60,7 @@ func _ready() -> void:
 		h.jacket = Color(p[4])
 		h.trousers = Color(p[5])
 		h.build = p[6]
+		h.top_cut = BodyLoft.CUTS[i % 4]   # jacket, tee, hoodie, kurta, jacket, tee
 		add_child(h)
 		h.position = Vector3((i - 2.5) * 0.85, 0, 0)
 		h.rotation.y = PI   # face the camera (people face −Z)

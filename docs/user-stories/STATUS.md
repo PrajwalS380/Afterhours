@@ -75,7 +75,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | AVA-004 | Skin | P1 | 4 | 🟡 | Built: skin tones (#47); a shaped body and a skin material per tier (D-1191, D-1192). Missing: the owner's look on a phone (SYS-W15 AC1). |
 | AVA-005 | Hair & facial hair | P0 | 2 | ✅ | Built: 11 hair styles as cards over the cap (D-1193), 8 colours and facial hair. |
 | AVA-006 | Body proportions | P1 | 4 | ➡️ | SYS-W15 |
-| AVA-007 | Outfits & slots | P0 | 2 | 🟡 | Built: cosmetic outfits in the store (#74). Missing: real modular clothes on the shared skeleton (SYS-W15). |
+| AVA-007 | Outfits & slots | P0 | 2 | 🟡 | Built: cosmetic outfits in the store (#74); tops with a real cut on the shared body (jacket, tee, hoodie, kurta) and shoe soles (D-1194). Missing: separate shoe/headwear/accessory slots, server check of owned cuts (B-46). |
 | AVA-008 | Outfit loadouts | P2 | 4 | ✅ | Three free slots (Combat, Date, Crew), one-tap Wear, kept on the account (D-1181). Data export entry: B-40. |
 | AVA-009 | Emotes & animations | P1 | 2 | ✅ | Wave, toast, high five, laugh, salute, sit (Emotes); toast and high five are paired and need the other person to accept; laugh never near a downed player; in the lobby (solo ones) and the Afterparty (#93, #268). Realistic animations come with SYS-W15 (realism, later). |
 | AVA-010 | Avatar recipe sync | P0 | 2 | ✅ | #47 (looks in matches) |

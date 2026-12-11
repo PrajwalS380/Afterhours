@@ -59,3 +59,5 @@ Hero renders in CI (artifacts), perf capture with 12 avatars, recipe migration t
 **Built, part 2 (2026-12-11, D-1192):** skin, tops, trousers, shoes and hair each shade their own way in the body's one draw call (PEOPLE shader; Low tier keeps a plain material).
 
 **Built, part 3 (2026-12-11, D-1193):** hair cards over the cap with a strand texture made in code; 11 styles (side part, wavy, ponytail, undercut and braid added at the end of the list, so old codes keep their hair); drawn within 18 m only, no shadows. Left for v1: clothes as layers (AVA-007) and the owner's review of six hero renders (AC1).
+
+**Built, part 4 (2026-12-11, D-1194):** clothes have a real cut (jacket, tee, hoodie, kurta) and shoes have soles, on the same body (AVA-007).

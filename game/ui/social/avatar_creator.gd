@@ -56,6 +56,7 @@ func _ready() -> void:
 	_row(right, "Hair", "hair_style", [], AvatarRecipe.HAIR_STYLES)
 	_row(right, "Hair colour", "hair_color", AvatarRecipe.HAIR_COLORS, [])
 	_row(right, "Facial hair", "facial", [], AvatarRecipe.FACIAL)
+	_row(right, "Top style", "cut", [], ["Jacket", "Tee", "Hoodie", "Kurta"])   # BodyLoft.CUTS order (AVA-007)
 	_row(right, "Top", "top", AvatarRecipe.TOP_COLORS, [])
 	_row(right, "Trousers", "bottom", AvatarRecipe.BOTTOM_COLORS, [])
 	_row(right, "Build", "build", [], AvatarRecipe.BUILDS)

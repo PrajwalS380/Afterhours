@@ -30,6 +30,7 @@ var top := 0
 var bottom := 0
 var build := 1
 var mask := 0
+var cut := 0          ## BodyLoft.CUTS index (AVA-007, D-1194); "k" in the code, left out when 0 so old codes stay the same
 
 
 static func from_code(code: String) -> AvatarRecipe:
@@ -50,6 +51,7 @@ static func from_code(code: String) -> AvatarRecipe:
 			"p": r.bottom = _pick(n, BOTTOM_COLORS.size(), r.bottom)
 			"b": r.build = _pick(n, BUILDS.size(), r.build)
 			"m": r.mask = _pick(n, MASKS.size(), r.mask)
+			"k": r.cut = _pick(n, BodyLoft.CUTS.size(), r.cut)
 	return r
 
 
@@ -59,7 +61,11 @@ static func _pick(n: int, size: int, fallback: int) -> int:
 
 func to_code() -> String:
 	var code := "%s-s%d-h%d-c%d-f%d-t%d-p%d-b%d" % [VERSION, skin, hair_style, hair_color, facial, top, bottom, build]
-	return code if mask == 0 else code + "-m%d" % mask   # old codes stay the same
+	if mask != 0:
+		code += "-m%d" % mask   # old codes stay the same
+	if cut != 0:
+		code += "-k%d" % cut
+	return code
 
 
 ## AVA-013: should a viewer at this Reveal Level see me masked? Level 1 (mutual connection) shows the avatar.
@@ -84,6 +90,7 @@ static func random(rng: RandomNumberGenerator) -> AvatarRecipe:
 	r.bottom = rng.randi() % BOTTOM_COLORS.size()
 	r.build = rng.randi() % BUILDS.size()
 	r.mask = rng.randi() % MASKS.size()
+	r.cut = rng.randi() % BodyLoft.CUTS.size()
 	return r
 
 
@@ -108,4 +115,5 @@ func apply_to(h: StandInHuman) -> void:
 	h.hair_style = HAIR_STYLES[hair_style]
 	h.facial_hair = FACIAL[facial]
 	h.build = BUILDS[build]
+	h.top_cut = BodyLoft.CUTS[cut]
 	h.mask_style = ""

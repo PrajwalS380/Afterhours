@@ -36,6 +36,8 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var hair_style := "short"        ## AvatarRecipe.HAIR_STYLES
 @export var facial_hair := "none"        ## AvatarRecipe.FACIAL
 @export var build := "regular"           ## slim | regular | broad (looks only: hitboxes never change)
+@export var top_cut := "jacket"          ## BodyLoft.CUTS: jacket | tee | hoodie | kurta (AVA-007; looks only)
+@export var sole := Color("d8d6d0")       ## trainer soles
 @export var mask_style := ""             ## AVA-013: AvatarRecipe.MASKS, or "" = face shown
 @export var headwear := ""               ## "", "cap" or "glasses" (store previews, ECO-005; looks only)
 @export var gun_color := Color("1a1b1e")  ## weapon finish (store previews)
@@ -104,7 +106,7 @@ func _ready() -> void:
 	_add_hair(parts)
 	_add_mask(parts)
 	_add_headwear(parts)
-	var colors := {"skin": skin, "top": jacket, "bottom": trousers, "shoe": shoe}
+	var colors := {"skin": skin, "top": jacket, "bottom": trousers, "shoe": shoe, "sole": sole}
 
 	var mesh := ArrayMesh.new()
 	for surface in 2:
@@ -115,7 +117,7 @@ func _ready() -> void:
 			if part[5] == surface:
 				_add_part(st, part, global_rest[part[0]])
 		if surface == 0:
-			for loft in BodyLoft.all(w):
+			for loft in BodyLoft.all(w, top_cut if top_cut in BodyLoft.CUTS else "jacket"):
 				BodyLoft.add(st, loft[0], loft[1], _bone, colors)
 			st.generate_tangents()   # the cloth weave is a normal map (PEOPLE shader)
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
