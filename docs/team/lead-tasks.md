@@ -128,6 +128,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-137 | Date check-in: "Check on me", "Are you okay?" card, offline help | DATE-012 | **done** (branch `core/gap-date-check-in`, stacked on `core/gap-device-check`): `game/social/check_in.gd`, `game/ui/social/check_in_panel.gd`, autoload `CheckInWatch`; D-1175 |
 | L-138 | Regions and ping: measure, show, pick the closest region with a server | MM-001, MM-006 | **done** (branch `core/gap-ping-regions`, stacked on `core/gap-date-check-in`): `mm_regions`, `mmFormByRegion`, `game/net/region_ping.gd`, heartbeat `GAME_REGION`; D-1176 |
 | L-139 | Dev and prod apart: prod build channel, URL lock, separate deploy workflow and secrets | OPS-015 | **done** (branch `core/gap-env-split`, stacked on `core/gap-ping-regions`): `write_build_info.sh … prod`, `BackendService.may_point_at`, `.github/workflows/deploy-prod.yml`; D-1177 |
+| L-140 | Signed release AAB workflow, off until the key exists | OPS-003 | **done** (branch `core/gap-release-signing`, stacked on `core/gap-env-split`): preset "Android Release", `.github/workflows/release.yml`, `tools/ci/verify_release.sh`, `docs/ops/release-signing.md`; D-1178. Gradle export not yet run (no key) |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

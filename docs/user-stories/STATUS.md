@@ -13,7 +13,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 |---|---|---|---|---|---|
 | OPS-001 | Godot project skeleton | P0 | 0 | ✅ | #1 |
 | OPS-002 | CI: Android debug build | P0 | 0 | ✅ | #1 |
-| OPS-003 | CI: release AAB with signing | P1 | 2 | ⬜ | release signing waits for Play Console (Stage 2 end, owner approval) |
+| OPS-003 | CI: release AAB with signing | P1 | 2 | 🟡 | Built, switched off: release preset (AAB, arm64), hand-run/tag workflow, signature check that refuses the debug key (D-1178). Missing: the owner's upload key and the first real run (Play Console near Stage 2). |
 | OPS-004 | Dedicated server build | P0 | 0 | ✅ | #2 |
 | OPS-005 | Nakama + Postgres stack | P0 | 0 | ✅ | #3 |
 | OPS-006 | Oracle free VM provisioning | P0 | 0 | 🟡 | Built: setup script + phone guide (#4). Missing: the live VM, which waits for playtests (D-31). |
