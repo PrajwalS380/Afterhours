@@ -22,7 +22,7 @@ const BONES := [
 	["shoulder_r", "torso", Vector3(0.2, 0.52, 0)], ["elbow_r", "shoulder_r", Vector3(0, -0.29, 0)],
 	["hip_l", "hips", Vector3(-0.095, -0.05, 0)], ["knee_l", "hip_l", Vector3(0, -0.43, 0)],
 	["hip_r", "hips", Vector3(0.095, -0.05, 0)], ["knee_r", "hip_r", Vector3(0, -0.43, 0)],
-	["gun", "torso", Vector3(0.1, 0.4, -0.18)],
+	["gun", "torso", Vector3(0.15, 0.49, -0.06)],    # the right shoulder pocket, where a stock sits (D-1210)
 ]
 const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r"]
 
@@ -69,6 +69,10 @@ var _mesh: MeshInstance3D
 var _bone := {}                           ## bone name → index
 var _cur := {}                            ## current value of every animated channel
 var _gun_shown := false
+var gun_attachments := {}
+var gun_id := "": set = set_gun_id          ## which gun the hands hold (WeaponData id); "" = the Kestrel
+var _gun_mount: BoneAttachment3D
+var _gun: GunLook
 var _accent_mat: StandardMaterial3D
 var _face: MeshInstance3D                 ## AVA-012: eyes, lids, brows and mouth with blend shapes
 var _face_w := {}                         ## blend shape → current weight
@@ -96,12 +100,11 @@ func _ready() -> void:
 
 	var shoe: Color = {"boot": Color("3b2718"), "loafer": Color("4a2716")}.get(shoes, Color("0d0d0f"))
 	var sole_c: Color = {"boot": Color("17120e"), "loafer": Color("2a170d")}.get(shoes, sole)
-	var gun := gun_color
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
 	var w: float = {"slim": 0.88, "regular": 1.0, "broad": 1.14}.get(build, 1.0)   # body width (AVA-006 visuals)
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
 	# The body, arms, legs, hands and shoes are one shaped skin (BodyLoft, SYS-W15 v1); only the head, hair, the
-	# strap, masks, headwear and the gun are still simple shapes.
+	# strap, masks and headwear are still simple shapes. The gun is a real model on the hands' bone (GunLook, D-1210).
 	var parts := [
 		["torso", _box(Vector3(0.028, 0.4, 0.012)), Vector3(0.075, 0.36, -0.123 * w), Color.WHITE, Vector3.ONE, 1],   # bag strap
 		["head", _sphere(0.105), Vector3(0, 0.1, -0.005), Color(skin, BodyLoft.KIND.skin), Vector3(0.88, 1.08, 1.0), 0],
@@ -113,8 +116,6 @@ func _ready() -> void:
 		["head", _sphere(0.0072), Vector3(0.0105, 0.076, -0.105), Color(skin.darkened(0.04), BodyLoft.KIND.skin), Vector3.ONE, 0],
 		["head", _sphere(0.03), Vector3(-0.09, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3(0.3, 1.0, 0.62), 0],
 		["head", _sphere(0.03), Vector3(0.09, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3(0.3, 1.0, 0.62), 0],
-		["gun", _box(Vector3(0.06, 0.11, 0.72)), Vector3(0, 0, -0.28), gun, Vector3.ONE, 0],
-		["gun", _box(Vector3(0.05, 0.16, 0.06)), Vector3(0, -0.11, -0.12), gun, Vector3.ONE, 0],
 	]
 	_add_hair(parts)
 	_add_mask(parts)
@@ -149,6 +150,7 @@ func _ready() -> void:
 	_mesh.skeleton = NodePath("..")
 	_mesh.skin = _skel.create_skin_from_rest_transforms()
 	_mesh.extra_cull_margin = 1.0   # poses (prone, aiming) reach outside the rest-pose bounds
+	_mount_gun()
 	_show_gun(false)
 	_low_tier = Graphics.tier == Graphics.Tier.LOW
 	_face = MeshInstance3D.new()
@@ -463,6 +465,9 @@ func _pose(delta: float) -> void:
 	t.hips_x = 0.0
 	t.arm_out_l = 0.0                          # arms out to the side (DATE-007); − is outward for the left arm
 	t.arm_out_r = 0.0
+	t.arm_yaw_l = 0.0                          # arms swung in across the body (holding a gun's fore-end)
+	t.arm_yaw_r = 0.0
+	t.gun_y = 0.0                              # the gun turned back against a bladed torso
 	t.torso_roll = 0.0
 	t.hips_yaw = s * 0.08 * move
 	t.torso_x = -0.08 * move
@@ -648,12 +653,20 @@ func _pose(delta: float) -> void:
 			for key in e:
 				t[key] = e[key]
 	if arm_aim:
+		# Hands on the gun (D-1210): the right palm on the grip, the left on the fore-end or pump, whatever the gun
+		# and the aim. Each arm is solved as shoulder (pitch + swing) and elbow; elbows hang down as people hold guns.
 		var lean: float = t.hips_x + t.torso_x
-		var up := clampf(aim_pitch, -1.2, 1.2) - lean   # keep the gun on the aim whatever the body does
-		t.shoulder_r = 1.15 + up * 0.85
-		t.elbow_r = 0.55
-		t.shoulder_l = 1.35 + up * 0.85
-		t.elbow_l = 0.35
+		var gx := clampf(aim_pitch, -1.2, 1.2) - lean   # keep the gun on the aim whatever the body does
+		var hold := GunLook.hold(gun_id if gun_id != "" else "kestrel_ar")
+		# Side-on stance: the upper body turns (left shoulder forward), the gun and the head turn back to the aim.
+		var blade: float = hold.blade
+		t.torso_yaw = -blade
+		t.head_yaw = blade * 0.85
+		t.gun_y = blade
+		var rb := Basis.from_euler(Vector3(gx, blade, 0))
+		var rest: Vector3 = BONES[BONES.size() - 1][2]
+		_reach(t, "r", rest + rb * (hold.grip as Vector3))
+		_reach(t, "l", rest + rb * (hold.fore as Vector3))
 	# Head keeps looking forward (and follows the aim a little) whatever the body is doing.
 	var aim_look := clampf(aim_pitch, -0.8, 0.8) * 0.5 if arm_aim else 0.0
 	t.head_x = clampf(aim_look - (t.hips_x + t.torso_x), -0.7, 1.4)
@@ -677,8 +690,39 @@ func _pose(delta: float) -> void:
 	_skel.set_bone_pose_rotation(_bone.head, Quaternion.from_euler(Vector3(_cur.head_x, _cur.head_yaw, 0)))
 	for j in LIMB_JOINTS:
 		var out: float = _cur.arm_out_l if j == "shoulder_l" else _cur.arm_out_r if j == "shoulder_r" else 0.0
-		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], 0, out)))
-	_skel.set_bone_pose_rotation(_bone.gun, Quaternion.from_euler(Vector3(_cur.gun_x, 0, 0)))
+		var yaw: float = _cur.arm_yaw_l if j == "shoulder_l" else _cur.arm_yaw_r if j == "shoulder_r" else 0.0
+		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], yaw, out)))
+	_skel.set_bone_pose_rotation(_bone.gun, Quaternion.from_euler(Vector3(_cur.gun_x, _cur.gun_y, 0)))
+
+
+const UPPER_ARM := 0.29
+const FOREARM := 0.32                     ## elbow to the middle of the palm
+
+
+## Two-bone reach: puts the palm of arm `side` ("l"/"r") on `target` (torso space). The shoulder swings toward the
+## target and pitches; the elbow bends in that plane, below the line (elbows down).
+func _reach(t: Dictionary, side: String, target: Vector3) -> void:
+	var sh := Vector3(0.2 if side == "r" else -0.2, 0.52, 0.0)
+	var d3 := target - sh
+	var h := Vector2(d3.x, d3.z).length()
+	var swing := atan2(-d3.x, -d3.z)
+	var d := clampf(d3.length(), 0.08, UPPER_ARM + FOREARM - 0.004)
+	var phi := atan2(h, -d3.y)
+	var alpha := acos(clampf((UPPER_ARM * UPPER_ARM + d * d - FOREARM * FOREARM) / (2.0 * UPPER_ARM * d), -1.0, 1.0))
+	var beta := acos(clampf((UPPER_ARM * UPPER_ARM + FOREARM * FOREARM - d * d) / (2.0 * UPPER_ARM * FOREARM), -1.0, 1.0))
+	t["shoulder_" + side] = phi - alpha
+	t["elbow_" + side] = PI - beta
+	t["arm_yaw_" + side] = swing
+	t["arm_out_" + side] = 0.0
+
+
+## Where arm `side`'s palm is now (torso space), from its joint angles (tests).
+func palm(side: String) -> Vector3:
+	var sh := Vector3(0.2 if side == "r" else -0.2, 0.52, 0.0)
+	var b := Basis.from_euler(Vector3(_cur["shoulder_" + side], _cur["arm_yaw_" + side], _cur["arm_out_" + side]))
+	var elbow := sh + b * Vector3(0, -UPPER_ARM, 0)
+	var b2 := b * Basis.from_euler(Vector3(_cur["elbow_" + side], 0, 0))
+	return elbow + b2 * Vector3(0, -FOREARM, 0)
 
 
 ## A blow lands on this person: `strength` 0..1, `side` +1 from the right, −1 from the left.
@@ -846,6 +890,42 @@ func play_emote(id: String, downed_player_near := false) -> bool:
 	emote = id
 	_emote_t = 0.0
 	return true
+
+
+## The held gun's attachments (slot → id, as `WeaponState.attachments`), shown as real parts.
+func set_gun_attachments(slots: Dictionary) -> void:
+	gun_attachments = slots.duplicate()
+	if _gun:
+		_gun.set_attachments(gun_attachments)
+
+
+func set_gun_id(id: String) -> void:
+	if id == gun_id and _gun:
+		return
+	gun_id = id
+	if _skel:
+		_mount_gun()
+
+
+## The held gun, built part by part (GunLook), riding the hands' bone. Hidden with the bone when not aiming.
+func _mount_gun() -> void:
+	if _gun_mount == null:
+		_gun_mount = BoneAttachment3D.new()
+		_gun_mount.name = "GunMount"
+		_gun_mount.bone_name = "gun"
+		_skel.add_child(_gun_mount)
+	if _gun:
+		_gun.queue_free()
+	_gun = GunLook.build(gun_id if gun_id != "" else "kestrel_ar")
+	_gun.position = GunLook.hold(_gun.weapon_id).at
+	_gun_mount.add_child(_gun)
+	_gun.set_attachments(gun_attachments)
+	if gun_color != Color("1a1b1e"):
+		_gun.tint(gun_color)
+
+
+func held_gun() -> GunLook:
+	return _gun
 
 
 func _show_gun(on: bool) -> void:

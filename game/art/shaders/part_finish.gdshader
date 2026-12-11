@@ -9,6 +9,7 @@ shader_type spatial;
 
 uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
 uniform float grain_scale = 24.0;
+instance uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);   // weapon skins: recolour toward tint.rgb by tint.a
 
 varying vec3 obj_pos;
 varying vec3 obj_n;
@@ -20,6 +21,10 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = COLOR.rgb;
+	if (tint.a > 0.0) {
+		float lum = dot(COLOR.rgb, vec3(0.3, 0.59, 0.11));
+		ALBEDO = mix(COLOR.rgb, tint.rgb * clamp(0.55 + lum * 2.5, 0.0, 1.4), tint.a);
+	}
 	METALLIC = UV2.x;
 	ROUGHNESS = UV2.y;
 	CLEARCOAT = UV.x;

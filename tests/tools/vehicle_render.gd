@@ -78,6 +78,12 @@ func _ready() -> void:
 	fl.material_override = fm
 	fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(fl)
+	if args.has("guns"):
+		await _guns(out)
+		return
+	if args.has("armed"):
+		await _armed(out, str(args.get("armed", "kestrel_ar")))
+		return
 	var id := str(args.get("vehicle", "tez"))
 	var data: VehicleData = load("res://game/data/vehicles/%s.tres" % id)
 	var look: Node3D = BoatLook.build(data) if data.kind == "boat" else VehicleLook.build(data)
@@ -98,6 +104,74 @@ func _ready() -> void:
 		for f in 20:
 			await get_tree().process_frame
 		var path := out.path_join("%s_%s.png" % [id, name])
+		get_viewport().get_texture().get_image().save_png(path)
+		print("saved ", path)
+	get_tree().quit()
+
+
+## Every gun side by side (right side, then left), plus a close three-quarter of each.
+func _guns(out: String) -> void:
+	var ids := ["kestrel_ar", "mamba", "vesper9", "breaker", "longshot", "volt_t2"]
+	# --atts optic_4x,muzzle_comp,... puts those attachments on every gun they fit (realism pass check)
+	var atts := {}
+	var ua := OS.get_cmdline_user_args()
+	var ai := ua.find("--atts")
+	if ai >= 0 and ai + 1 < ua.size():
+		for a in ua[ai + 1].split(","):
+			atts[str(ItemTable.ATTACHMENTS[a].slot)] = a
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.current = true
+	var guns := []
+	for i in ids.size():
+		var g := GunLook.build(ids[i])
+		add_child(g)
+		g.position = Vector3(0, 1.62 - i * 0.25, 0.0)    # stacked, muzzles pointing to −z
+		if not atts.is_empty():
+			g.set_attachments(atts)
+		guns.append(g)
+	cam.fov = 36.0
+	cam.position = Vector3(2.5, 1.0, -0.15)
+	cam.look_at(Vector3(0.0, 1.0, -0.15))
+	for f in 20:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.path_join("guns_all.png"))
+	print("saved ", out.path_join("guns_all.png"))
+	for i in ids.size():
+		var g: Node3D = guns[i]
+		var c := g.global_position + Vector3(0.0, 0.0, 0.0)
+		cam.fov = 38.0
+		cam.position = c + Vector3(0.62, 0.14, 0.18)
+		cam.look_at(c + Vector3(0.0, -0.02, -0.15))
+		for f in 12:
+			await get_tree().process_frame
+		var path := out.path_join("gun_%s.png" % ids[i])
+		get_viewport().get_texture().get_image().save_png(path)
+		print("saved ", path)
+	get_tree().quit()
+
+
+## A person holding a gun, aiming: from behind over the shoulder (the match view) and from the side.
+func _armed(out: String, gun: String) -> void:
+	var h := StandInHuman.new()
+	h.armed = true
+	h.gun_id = gun
+	add_child(h)
+	h.rotation.y = 0.0
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.current = true
+	var shots := {"over_shoulder": [Vector3(0.55, 1.75, 1.6), Vector3(0.1, 1.35, -2.0), 55.0],
+		"side": [Vector3(2.0, 1.4, -0.3), Vector3(0, 1.3, -0.3), 40.0],
+		"front": [Vector3(-0.8, 1.5, -2.2), Vector3(0, 1.35, 0), 40.0]}
+	for name in shots:
+		var s: Array = shots[name]
+		cam.position = s[0]
+		cam.look_at(s[1])
+		cam.fov = s[2]
+		for f in 25:
+			await get_tree().process_frame
+		var path := out.path_join("armed_%s_%s.png" % [gun, name])
 		get_viewport().get_texture().get_image().save_png(path)
 		print("saved ", path)
 	get_tree().quit()

@@ -217,6 +217,10 @@ func _process(_delta: float) -> void:
 		StandInHuman.Pose.PRONE if stance == Stance.PRONE else (
 		StandInHuman.Pose.CROUCH if stance == Stance.CROUCH else StandInHuman.Pose.STAND))
 	human.armed = current_weapon() != null and using_med == ""
+	if current_weapon() and current_weapon().data and human.gun_id != current_weapon().data.id:
+		human.gun_id = current_weapon().data.id
+	if current_weapon() and human.gun_attachments != current_weapon().attachments:
+		human.set_gun_attachments(current_weapon().attachments)
 	human.restraint = "cuffed" if cuffed else ("stunned" if stun_left > 0.0 else ("hands_up" if surrendered else ""))
 	human.aim_pitch = -0.7 if is_sprinting else pitch   # sprinting: gun held low
 	human.fight = melee_pose() if _fists() else ""
