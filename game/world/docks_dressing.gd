@@ -144,10 +144,14 @@ func _lights(root: Node3D, c: Vector3, pier: Vector3) -> void:
 
 
 func _model(root: Node3D, id: String, pos: Vector3, rot_y := 0.0, scale_f := 1.0, fade := true) -> Node3D:
-	var p := PH + "models/%s/%s_1k.gltf" % [id, id]
-	if not ResourceLoader.exists(p):
-		return null
-	var n: Node3D = (load(p) as PackedScene).instantiate()
+	var n: Node3D
+	if id in StreetProps.IDS:                  # part-built Indian street props (D-1217)
+		n = StreetProps.build(id)
+	else:
+		var p := PH + "models/%s/%s_1k.gltf" % [id, id]
+		if not ResourceLoader.exists(p):
+			return null
+		n = (load(p) as PackedScene).instantiate()
 	n.name = id
 	n.position = pos
 	n.rotation.y = rot_y

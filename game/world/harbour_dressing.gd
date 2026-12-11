@@ -99,7 +99,8 @@ func _along(root: Node3D, b: Vector3, w: float, d: float, side: String, items: A
 		if absf(t) < 2.0:
 			continue
 		var p := b + (Vector3(t, 0, out) if along_x else Vector3(out, 0, t))
-		_d._model(root, it[0], p, face_yaw + _d._rng.randf_range(-0.5, 0.5))
+		var jitter := 0.0 if StreetProps.is_wall(it[0]) or it[0] == "food_cart" else _d._rng.randf_range(-0.5, 0.5)
+		_d._model(root, it[0], p, face_yaw + jitter)
 
 
 ## The warehouses (34 × 18, doors north, south and east): drums, pallets of crates, tyres and a utility box on the
@@ -119,6 +120,10 @@ func _apartments(root: Node3D, c: Vector3) -> void:
 			_along(root, c + Vector3(x, 0, z), 20, 18, "s", [["metal_trash_can", -6.5], ["trashbag", -5.6],
 				["plastic_monobloc_chair_01", 4.0], ["plastic_monobloc_chair_01", 5.1]])
 			_along(root, c + Vector3(x, 0, z), 20, 18, "n", [["trashbag", 6.0], ["old_tyre", -7.0]])
+			# what Indian apartment walls carry: AC units by the flats, the meter box by the door, a gas cylinder
+			_along(root, c + Vector3(x, 0, z), 20, 18, "s", [["ac_unit", -8.0], ["ac_unit", 7.5], ["meter_box", 2.6],
+				["lpg_cylinder", 3.4]])
+			_along(root, c + Vector3(x, 0, z), 20, 18, "e", [["ac_unit", -4.0], ["ac_unit", 4.5]])
 
 
 ## The metro hall (64 × 34, open to the south): barriers and bins along its blank north-facing walls outside.
@@ -138,9 +143,11 @@ func _market(root: Node3D, c: Vector3) -> void:
 		var back := c + Vector3(cos(a), 0, sin(a)) * 33.0
 		_d._model(root, "plastic_crate_01", back, -a + _d._rng.randf_range(-0.3, 0.3))
 		_d._model(root, "wooden_crate_02" if i % 4 == 0 else "trashbag", back + Vector3(-sin(a), 0, cos(a)) * 0.9, -a)
-	_along(root, c + Vector3(-60, 0, -60), 24, 18, "n", [["metal_trash_can", -6.0], ["trashbag", -5.2], ["utility_box_01", 7.0]])
+	_along(root, c + Vector3(-60, 0, -60), 24, 18, "n", [["metal_trash_can", -6.0], ["trashbag", -5.2], ["utility_box_01", 7.0],
+		["shop_sign_a", -7.5], ["shop_sign_b", 5.5], ["food_cart", 9.5]])
+	_along(root, c + Vector3(-60, 0, -60), 24, 18, "e", [["ac_unit", -5.0], ["meter_box", 4.0]])
 	_along(root, c + Vector3(62, 0, 58), 22, 18, "s", [["plastic_monobloc_chair_01", -6.0], ["plastic_monobloc_chair_01", -4.9],
-		["metal_trash_can", 6.5]])
+		["metal_trash_can", 6.5], ["shop_sign_b", -6.0], ["shop_sign_a", 6.0], ["food_cart", -8.8]])
 
 
 ## The Nightclub (40 × 30, doors west and south): the back of a club: bins, bags, empty crates and the generator box
@@ -148,7 +155,8 @@ func _market(root: Node3D, c: Vector3) -> void:
 func _nightclub(root: Node3D, c: Vector3) -> void:
 	var club := c + Vector3(0, 0, -15)
 	_along(root, club, 40, 30, "n", [["metal_trash_can", -14.0], ["metal_trash_can", -12.9], ["trashbag", -11.5], ["trashbag", -10.8],
-		["plastic_crate_01", 6.0], ["plastic_crate_01", 6.8], ["utility_box_01", 14.0]])
+		["plastic_crate_01", 6.0], ["plastic_crate_01", 6.8], ["utility_box_01", 14.0], ["ac_unit", -6.0], ["ac_unit", 3.0],
+		["meter_box", 12.0]])
 	_along(root, club, 40, 30, "e", [["propane_tank", -8.0], ["barrel_03", 5.0], ["trashbag", 9.0]])
 	_along(root, club, 40, 30, "s", [["plastic_monobloc_chair_01", 3.4], ["plastic_monobloc_chair_01", 4.5]])
 
@@ -156,5 +164,5 @@ func _nightclub(root: Node3D, c: Vector3) -> void:
 ## The Rooftops' tower (22 × 22, doors south and west) and its neighbours: bins and a utility box at street level.
 func _rooftops(root: Node3D, c: Vector3) -> void:
 	_along(root, c + Vector3(0, 0, -10), 22, 22, "n", [["utility_box_01", -6.0], ["metal_trash_can", 5.0], ["trashbag", 5.9]])
-	_along(root, c + Vector3(0, 0, -10), 22, 22, "e", [["old_tyre", -4.0], ["barrel_03", 6.0]])
+	_along(root, c + Vector3(0, 0, -10), 22, 22, "e", [["old_tyre", -4.0], ["barrel_03", 6.0], ["ac_unit", 3.0], ["lpg_cylinder", -6.5]])
 	_along(root, c + Vector3(-55, 0, 40), 18, 20, "w", [["metal_trash_can", 4.0], ["trashbag", -5.0]])

@@ -95,6 +95,9 @@ func _ready() -> void:
 	if args.has("guns"):
 		await _guns(out)
 		return
+	if args.has("props"):
+		await _props(out)
+		return
 	if args.has("loot"):
 		await _loot(out)
 		return
@@ -234,5 +237,43 @@ func _loot(out: String) -> void:
 		var path := out.path_join("loot_%d.png" % gi)
 		get_viewport().get_texture().get_image().save_png(path)
 		print("saved ", path)
+	get_tree().quit()
+
+
+## The part-built street props in a row against a wall (realism pass, D-1217).
+func _props(out: String) -> void:
+	var wall := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(16, 5, 0.3)
+	wall.mesh = bm
+	var wm := StandardMaterial3D.new()
+	wm.albedo_color = Color(0.55, 0.5, 0.44)
+	wall.material_override = wm
+	wall.position = Vector3(0, 2.5, -0.75)
+	add_child(wall)
+	var ids := StreetProps.IDS
+	for i in ids.size():
+		var n := StreetProps.build(ids[i])
+		n.position = Vector3(-6.0 + i * 2.5, 0, 0)
+		add_child(n)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.current = true
+	cam.fov = 60.0
+	cam.position = Vector3(0, 2.2, 7.5)
+	cam.look_at(Vector3(0, 1.4, 0))
+	for f in 20:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(out.path_join("props_all.png"))
+	print("saved props_all")
+	for i in ids.size():
+		var x := -6.0 + i * 2.5
+		cam.fov = 45.0
+		cam.position = Vector3(x + 1.2, 2.0, 2.6)
+		cam.look_at(Vector3(x, 1.5 if StreetProps.is_wall(ids[i]) else 0.8, -0.2))
+		for f in 12:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out.path_join("prop_%s.png" % ids[i]))
+		print("saved ", ids[i])
 	get_tree().quit()
 

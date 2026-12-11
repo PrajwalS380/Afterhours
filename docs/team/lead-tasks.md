@@ -168,6 +168,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-177 | Boats part by part; parts-kit face winding fix | SYS-D3 | **done** (branch `core/realism-boats`): `game/actors/vehicles/boat_look.gd` (hull bands, cockpit, consoles, dinghy inside, outboard with tilt/steer and spinning prop), `PartKit.fan()` winding, `tests/unit/test_boat_look.gd`, `vehicle_render.tscn --vehicle bijli --shots boat34,boat_rear34,boat_side,boat_motor,boat_top`. |
 | L-178 | Ground loot part by part | CBT-014, LC-004 | **done** (branch `core/realism-loot`): `game/art/loot_look.gd`, `LootItem` uses it (no spin/bob, no model on a server), `tests/unit/test_loot_look.gd`, `vehicle_render.tscn -- --loot 1`. Playtest check: is loot easy enough to spot at night (D-1215 fallback). |
 | L-179 | Worn vest and helmet | CBT-014, AVA-007 | **done** (branch `core/realism-gear`): `game/art/characters/gear_look.gd`, `StandInHuman.set_gear()`, `PlayerBody` hook, `NetProtocol.body_bytes` packs levels, `tests/unit/test_gear_look.gd`, `vehicle_render.tscn -- --armed kestrel_ar --gear 2,3`. |
+| L-180 | Part-built street props | SYS-W12, GFX-007 | **done** (branch `core/realism-props`): `game/art/props/street_props.gd`, hooked into `DocksDressing._model` and placed by `HarbourDressing`, `tests/unit/test_street_props.gd`, `vehicle_render.tscn -- --props 1`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
