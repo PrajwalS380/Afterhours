@@ -17,6 +17,14 @@ const SHOTS := {   ## name: [camera position, look-at point, fov]
 	"wheel": [Vector3(-0.9, 0.55, -1.4), Vector3(0, 0.35, -0.65), 48.0],
 	"cockpit": [Vector3(0.0, 1.55, 0.45), Vector3(0, 0.95, -0.45), 60.0],
 	"tail": [Vector3(0.8, 1.2, 1.8), Vector3(0, 0.75, 0.7), 48.0],
+	# cars (realism pass): whole car, straight on, wheel and the driver's seat
+	"car34": [Vector3(-3.4, 1.7, -4.3), Vector3(0, 0.7, 0), 40.0],
+	"car_rear34": [Vector3(3.4, 1.8, 4.3), Vector3(0, 0.7, 0), 40.0],
+	"car_front": [Vector3(0.0, 1.0, -5.4), Vector3(0, 0.7, 0), 32.0],
+	"car_rear": [Vector3(0.0, 1.1, 5.4), Vector3(0, 0.7, 0), 32.0],
+	"car_side": [Vector3(5.6, 1.0, 0.0), Vector3(0, 0.75, 0), 42.0],
+	"car_wheel": [Vector3(-1.75, 0.6, -2.3), Vector3(-0.7, 0.35, -1.2), 40.0],
+	"car_inside": [Vector3(0.36, 1.12, 0.05), Vector3(0.28, 0.98, -1.0), 72.0],
 }
 
 

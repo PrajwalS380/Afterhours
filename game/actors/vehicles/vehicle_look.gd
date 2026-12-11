@@ -25,11 +25,24 @@ static var _mats := {}
 
 
 static func build(d: VehicleData) -> VehicleLook:
-	var l: VehicleLook = BikeLook.new() if d.kind == "bike" else VehicleLook.new()
+	var l: VehicleLook = BikeLook.new() if d.kind == "bike" else (CarLook.new() if d.kind == "car" else (AutoLook.new() if d.kind == "auto" else VehicleLook.new()))
 	l.name = "Look"
 	l.data = d
 	l._build()
 	return l
+
+
+## Builds each listed model's look once and throws it away, so its meshes are cached before anyone sees it
+## (a part-built car takes ~0.4 s the first time on a desktop, more on a phone; a copy after that is free).
+static func prewarm(ids: Array) -> void:
+	var done := {}
+	for id: String in ids:
+		if done.has(id):
+			continue
+		done[id] = true
+		var d := load("res://game/data/vehicles/%s.tres" % id) as VehicleData
+		if d and d.kind != "boat":
+			build(d).free()
 
 
 func _build() -> void:

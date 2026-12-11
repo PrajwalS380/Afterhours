@@ -24,6 +24,8 @@ func start(seed_value: int, cap := -1) -> void:
 		var g: Node = get_node_or_null("/root/Graphics")
 		cap = MAX.get(int(g.get("tier")) if g else 1, 4)
 	max_cars = cap
+	if DisplayServer.get_name() != "headless":
+		VehicleLook.prewarm(MODELS)     # build each model's meshes now, while the scene loads, not mid-drive
 	_next_in.clear()
 	for l in lanes:
 		_next_in.append(_rng.randf_range(0.0, GAP_S.y))
