@@ -14,6 +14,9 @@ func _check(root: Node3D, c: Vector3, label: String, sector := "") -> void:
 		if gi.get_parent() != root:
 			assert_true(gi.visibility_range_end > 0.0, "%s: %s fades out" % [label, gi.name])
 	var lights := root.find_children("*", "OmniLight3D", true, false)
+	if (sector if sector != "" else label) == "market":
+		assert_eq(lights.size(), 0, "market: no new lamps (every ground piece there already has 8)")
+		return
 	assert_true(lights.size() >= 2, "%s: real lamps" % label)
 	for l: OmniLight3D in lights:
 		# The ground pieces on the far side of the centre already carry 8 lamps (the roads): stay on the free side.
@@ -43,12 +46,12 @@ func test_fish_market_dressing() -> void:
 	map.free()
 
 
-func test_warehouses_and_apartments_dressing() -> void:
-	for id in ["warehouses", "apartments"]:
+func test_town_sectors_dressing() -> void:
+	for id in ["warehouses", "apartments", "metro", "rooftops", "market", "nightclub"]:
 		var map := Node3D.new()
 		add_child(map)
 		var c := HarbourMap.sector_center(id)
-		var root := SectorDressing.dress_warehouses(map, c) if id == "warehouses" else SectorDressing.dress_apartments(map, c)
+		var root: Node3D = Callable(SectorDressing, "dress_" + id).call(map, c)
 		_check(root, c, id)
 		map.free()
 

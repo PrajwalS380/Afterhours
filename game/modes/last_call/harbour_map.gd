@@ -380,6 +380,9 @@ func _metro(c: Vector3) -> void:
 		loot_points.append({"pos": hall + Vector3(x + 3, 0, 4), "tier": "high", "kind": "register"})
 	_props("metro", c + Vector3(0, 0, 45), 8, 60)
 	_lamp(hall + Vector3(0, 0, 25), Color("3de0ff"), "metro")
+	if palette.realistic:   # realism pass (LC-002)
+		SectorDressing.metro_materials(_batch)
+		SectorDressing.dress_metro(self, c)
 
 
 func _rooftops(c: Vector3) -> void:
@@ -391,6 +394,9 @@ func _rooftops(c: Vector3) -> void:
 	_building("rooftops", c + Vector3(50, 0, -55), 16, 16, 3, ["s"], false, true)
 	_props("rooftops", c, 8, 80)
 	_lamp(c + Vector3(-20, 0, 20), Color("ff3d7f"), "rooftops")
+	if palette.realistic:   # realism pass (LC-002)
+		SectorDressing.rooftop_materials(_batch)
+		SectorDressing.dress_rooftops(self, c)
 
 
 func _apartments(c: Vector3) -> void:
@@ -422,6 +428,9 @@ func _market(c: Vector3) -> void:
 	_props("market", c + Vector3(0, 0, 60), 6, 40)
 	_lamp(c + Vector3(20, 0, -20), Color("ff3d7f"), "market")
 	_lamp(c + Vector3(-20, 0, 20), Color("3de0ff"), "market")
+	if palette.realistic:   # realism pass (LC-002)
+		SectorDressing.market_materials(_batch)
+		SectorDressing.dress_market(self, c)
 
 
 func _nightclub(c: Vector3) -> void:
@@ -435,6 +444,9 @@ func _nightclub(c: Vector3) -> void:
 	_props("nightclub", c + Vector3(50, 0, 40), 6, 30)
 	_lamp(c + Vector3(-30, 0, 10), Color("ff3d7f"), "nightclub")
 	_lamp(c + Vector3(30, 0, 30), Color("3de0ff"), "nightclub")
+	if palette.realistic:   # realism pass (LC-002)
+		SectorDressing.nightclub_materials(_batch)
+		SectorDressing.dress_nightclub(self, c)
 
 
 func _containers(c: Vector3) -> void:
