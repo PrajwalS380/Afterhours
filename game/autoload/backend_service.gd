@@ -74,6 +74,26 @@ func sign_in_dev() -> bool:
 	return true
 
 
+## ACC-002 (D-1179): signs in with a Google ID token (from GoogleSignIn). Same checks as the device sign-in.
+func sign_in_google(id_token: String) -> bool:
+	if not is_configured():
+		_set_status(Status.NOT_CONFIGURED, "Dev server not set up yet (OPS-006).")
+		return false
+	_set_status(Status.CONNECTING, "Signing in with Google…")
+	var auth := "Basic " + Marshalls.utf8_to_base64(server_key + ":")
+	var res := await _request(HTTPClient.METHOD_POST, "/v2/account/authenticate/google?create=true",
+		auth, JSON.stringify({"token": id_token}))
+	if res.code != 200 or typeof(res.json) != TYPE_DICTIONARY or not res.json.has("token"):
+		_set_status(Status.FAILED, "Google sign-in failed (%s)." % _describe(res))
+		return false
+	session_token = res.json["token"]
+	user_id = _user_id_from_token(session_token)
+	_set_status(Status.CONNECTED, "Signed in with Google")
+	_start_presence()
+	call_rpc_ex("session_seen", {"install_id": get_install_id(), "label": device_label()})   # ACC-008 session list
+	return true
+
+
 ## Forgets the session (after deleting the account, or to switch users in tests).
 func sign_out() -> void:
 	session_token = ""

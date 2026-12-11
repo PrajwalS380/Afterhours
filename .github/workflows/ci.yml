@@ -59,6 +59,7 @@ jobs:
       - name: Stamp build number
         env:
           SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          AH_GOOGLE_WEB_CLIENT_ID: ${{ vars.AH_GOOGLE_WEB_CLIENT_ID }}
         run: tools/ci/write_build_info.sh "${{ github.run_number }}" "${{ github.event.pull_request.head.sha || github.sha }}" "${{ vars.AH_DOMAIN }}"
 
       - name: Cache the realism assets (CC0 Poly Haven, D-1135)

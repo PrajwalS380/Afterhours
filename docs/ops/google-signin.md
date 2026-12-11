@@ -62,3 +62,20 @@ To switch Google sign-in off again, set the variable to `false` or remove it.
 - When should device sign-in be switched off, so only Google accounts can play? My recommendation: at the public
   launch, not during the closed beta.
 - Do testers need a way to unlink Google? It's not built yet.
+
+## The app side (D-1179)
+- Put the **Web client ID** from step 3 into GitHub → Settings → Secrets and variables → Actions → **Variables** as
+  `AH_GOOGLE_WEB_CLIENT_ID`. It is public by design, so it's a variable, not a secret. CI writes it into
+  `game/core/google_config.gd`.
+- The app shows "I already play: sign in with Google" on the first screen and "Link my Google account" under
+  Trust & account **only** when both the client ID and the Android plugin are in the build. Until then nothing
+  changes for players.
+
+## Android plugin (Lead, still to build)
+The game calls a Godot Android plugin (v2, AAR) named **`AfterhoursGoogleSignIn`** with one method and one signal:
+- `signIn(webClientId: String)` — starts Android **Credential Manager** with "Sign in with Google"
+  (`GetSignInWithGoogleOption` with the Web client ID); no extra permissions.
+- signal `sign_in_done(idToken: String, error: String)` — exactly once: the ID token on success, or an empty token and
+  a short message (empty message = the player cancelled).
+Android plugins need the gradle build, so the plugin ships in the **release** build (D-1178) first; the dev APK keeps
+device sign-in.

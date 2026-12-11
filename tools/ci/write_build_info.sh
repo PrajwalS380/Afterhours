@@ -46,6 +46,12 @@ else
   echo "Dev backend: not set (GitHub variable AH_DOMAIN is empty) — the app will say the server is not set up."
 fi
 
+if [[ -n "${AH_GOOGLE_WEB_CLIENT_ID:-}" ]]; then   # ACC-002 (D-1179): public, not a secret
+  [[ "$AH_GOOGLE_WEB_CLIENT_ID" =~ ^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$ ]] || { echo "::error::AH_GOOGLE_WEB_CLIENT_ID does not look like a Google Web client ID"; exit 1; }
+  sed -i -E "s#^const WEB_CLIENT_ID := .*#const WEB_CLIENT_ID := \"${AH_GOOGLE_WEB_CLIENT_ID}\"#" game/core/google_config.gd
+  echo "Google sign-in client: set"
+fi
+
 if [[ -n "${SENTRY_DSN:-}" ]]; then
   [[ "$SENTRY_DSN" =~ ^https://[0-9a-f]+@[A-Za-z0-9.-]+/[0-9]+$ ]] || { echo "::error::SENTRY_DSN does not look like a Sentry DSN"; exit 1; }
   sed -i -E "s#^const SENTRY_DSN := .*#const SENTRY_DSN := \"${SENTRY_DSN}\"#" game/core/error_config.gd

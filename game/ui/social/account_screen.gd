@@ -133,10 +133,23 @@ func _render() -> void:
 		_body.add_child(UiKit.button("Sign out everywhere", 19, func() -> void:
 			_confirm_signout = true
 			_render()))
+	# ACC-002: keep this account on a new phone (shown only when Google sign-in is switched on).
+	if GoogleSignIn.available():
+		var g := UiKit.button("Link my Google account", 19, func() -> void: await link_google())
+		g.name = "LinkGoogle"
+		_body.add_child(g)
 	# Your data
 	_body.add_child(UiKit.section("Your data"))
 	_body.add_child(UiKit.label("Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day.", 17, UiKit.MUTED))
 	_body.add_child(UiKit.button("Download my data", 20, func() -> void: await download()))
+
+
+## ACC-002: links Google to this account (progress, name and coins follow it to a new phone).
+func link_google() -> void:
+	var r: Dictionary = await GoogleSignIn.link()
+	if is_inside_tree():
+		UiKit.set_message(_message, UiKit.t("Google account linked. Sign in with it on any phone.") if r.ok else str(r.error),
+			UiKit.OK if r.ok else UiKit.BAD)
 
 
 ## "✓ Dates" for unlocked features, "Level 2: Dates" style hints for the rest.

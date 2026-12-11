@@ -1952,6 +1952,15 @@ msgstr ""
 msgid "Good. Now you look like nobody. Meet me at the docks before 4."
 msgstr ""
 
+msgid "Google account linked. Sign in with it on any phone."
+msgstr ""
+
+msgid "Google sign-in isn't switched on yet."
+msgstr ""
+
+msgid "Google sign-in was cancelled."
+msgstr ""
+
 msgid "Got an invite code?"
 msgstr "इनवाइट कोड है?"
 
@@ -2133,6 +2142,9 @@ msgid "How much do you want to share?"
 msgstr "आप कितना शेयर करना चाहते हैं?"
 
 msgid "I agree"
+msgstr ""
+
+msgid "I already play: sign in with Google"
 msgstr ""
 
 msgid "I checked whether they're verified (the ✓ on their card)."
@@ -2490,6 +2502,9 @@ msgid "Lights out, 12 minutes to the morning count. Caught: +10 minutes. Free: a
 msgstr ""
 
 msgid "Lights out. %s tonight; the crew: %s."
+msgstr ""
+
+msgid "Link my Google account"
 msgstr ""
 
 msgid "Link two cards"

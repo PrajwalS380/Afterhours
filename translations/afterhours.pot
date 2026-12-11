@@ -2599,6 +2599,18 @@ msgstr ""
 msgid "Good. Now you look like nobody. Meet me at the docks before 4."
 msgstr ""
 
+#: game/ui/social/account_screen.gd
+msgid "Google account linked. Sign in with it on any phone."
+msgstr ""
+
+#: game/net/google_sign_in.gd
+msgid "Google sign-in isn't switched on yet."
+msgstr ""
+
+#: game/net/google_sign_in.gd
+msgid "Google sign-in was cancelled."
+msgstr ""
+
 #: game/ui/social/invite_code_screen.gd
 msgid "Got an invite code?"
 msgstr ""
@@ -2841,6 +2853,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "I agree"
+msgstr ""
+
+#: game/ui/social/intro_screen.gd
+msgid "I already play: sign in with Google"
 msgstr ""
 
 #: game/ui/social/meet_checklist.gd
@@ -3317,6 +3333,10 @@ msgstr ""
 
 #: game/modes/prison/escape_match.gd
 msgid "Lights out. %s tonight; the crew: %s."
+msgstr ""
+
+#: game/ui/social/account_screen.gd
+msgid "Link my Google account"
 msgstr ""
 
 #: game/ui/social/evidence_board_screen.gd
