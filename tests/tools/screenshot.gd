@@ -4,7 +4,7 @@ extends Node
 ## Usage (needs a display; in CI/containers use xvfb-run + Mesa's software Vulkan):
 ##   godot --path . --resolution 1280x720 res://tests/tools/screenshot.tscn -- --out /tmp/shots --view tpp
 ##   … -- --scene docks | harbour --out /tmp/shots   (realism spots: the Docks; the Containers yard and Fish Market)
-## Saves <out>/<view>_start.png and <view>_walked.png.
+## Saves <out>/<view>_start.png and <view>_walked.png. `--weather snow` draws a server weather type (SYS-C4).
 
 const Cmdline := preload("res://game/core/cmdline.gd")
 
@@ -15,6 +15,8 @@ func _ready() -> void:
 	var view := str(args.get("view", "tpp"))
 	DirAccess.make_dir_recursive_absolute(out)
 	Settings.set_value("controls", "camera_view", view)
+	if args.has("weather"):               # SYS-C4: draw a server weather type (snow, fog, sandstorm, …)
+		Weather.apply_shared({"type": str(args.weather)})
 	if str(args.get("scene", "")) == "lastcall":
 		await _last_call(out, view)
 		get_tree().quit()

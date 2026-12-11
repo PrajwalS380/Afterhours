@@ -417,6 +417,16 @@ func night_state(world_id: String) -> Dictionary:
 	return await _rpc("night_state", {"world_id": world_id})
 
 
+## SYS-C4: the weather in a region now: {type, effects, slot, changes_at, next_type}.
+func weather_now(world_id: String, region: String) -> Dictionary:
+	return await _rpc("weather_now", {"world_id": world_id, "region": region})
+
+
+## SYS-C4: kind "short" (next 2 in-game hours) or "long" (next 2 nights): {kind, accuracy, slots: [...]}.
+func weather_forecast(world_id: String, region: String, kind := "short") -> Dictionary:
+	return await _rpc("weather_forecast", {"world_id": world_id, "region": region, "kind": kind})
+
+
 ## Tonight's facts for the 8 PM radio: {night, prime, narrator, weather, my_heat, bounties_open, bounty_on_you,
 ## midnight_at}. Never the midnight event's type (that's announced at 11:58).
 func night_briefing(world_id: String) -> Dictionary:

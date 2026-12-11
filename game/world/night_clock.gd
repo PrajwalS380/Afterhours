@@ -57,6 +57,14 @@ func city_minutes(local_ms: int) -> float:
 	return clampf((server_now(local_ms) - float(state.starts_at)) / span * CITY_MINUTES, 0.0, CITY_MINUTES)
 
 
+## Minutes since 20:00 city time at a server time (ms), e.g. when the weather changes.
+func city_minutes_at(server_ms: float) -> float:
+	if not _synced:
+		return 0.0
+	var span := maxf(1.0, float(state.ends_at) - float(state.starts_at))
+	return clampf((server_ms - float(state.starts_at)) / span * CITY_MINUTES, 0.0, CITY_MINUTES)
+
+
 ## 12-hour city time, like "11:42 PM".
 static func city_text(minutes_since_8pm: float) -> String:
 	var m := (20 * 60 + int(minutes_since_8pm)) % 1440

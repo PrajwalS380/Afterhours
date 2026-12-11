@@ -351,6 +351,10 @@ msgstr ""
 msgid "%s · %d tokens"
 msgstr ""
 
+#: game/ui/night_clock_widget.gd
+msgid "%s · %s from %s"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "%s · %s · %d members"
 msgstr ""
@@ -1511,7 +1515,7 @@ msgstr ""
 msgid "Clean: no mistakes."
 msgstr ""
 
-#: game/scenes/dates/date_challenge_panel.gd
+#: game/scenes/dates/date_challenge_panel.gd game/ui/night_clock_widget.gd
 msgid "Clear"
 msgstr ""
 
@@ -2351,6 +2355,10 @@ msgstr ""
 msgid "Fixed. Next fault."
 msgstr ""
 
+#: game/ui/night_clock_widget.gd
+msgid "Fog"
+msgstr ""
+
 #: game/scenes/intro/intro.gd
 msgid "Follow the footprints."
 msgstr ""
@@ -2657,6 +2665,10 @@ msgstr ""
 
 #: game/tutorial/lane_garage.gd
 msgid "Headlights. Run."
+msgstr ""
+
+#: game/ui/night_clock_widget.gd
+msgid "Heavy rain"
 msgstr ""
 
 #: game/ui/social/police_screen.gd
@@ -4891,6 +4903,10 @@ msgstr ""
 msgid "Raid: %s"
 msgstr ""
 
+#: game/ui/night_clock_widget.gd
+msgid "Rain"
+msgstr ""
+
 #: game/ui/social/avatar_creator.gd
 msgid "Randomize"
 msgstr ""
@@ -5193,6 +5209,10 @@ msgstr ""
 
 #: game/art/characters/emotes.gd
 msgid "Salute"
+msgstr ""
+
+#: game/ui/night_clock_widget.gd
+msgid "Sandstorm"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd game/ui/social/reveal_screen.gd game/ui/social/username_picker.gd
@@ -5499,6 +5519,10 @@ msgstr ""
 msgid "Smooth: no evidence left behind."
 msgstr ""
 
+#: game/ui/night_clock_widget.gd
+msgid "Snow"
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "Sold to the fixer"
 msgstr ""
@@ -5709,6 +5733,10 @@ msgstr ""
 
 #: game/ui/social/police_screen.gd
 msgid "Street race"
+msgstr ""
+
+#: game/ui/night_clock_widget.gd
+msgid "Strong wind"
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -7173,6 +7201,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "While it's on, alerts arrive silently and date invites wait. Nobody else can see this."
+msgstr ""
+
+#: game/ui/night_clock_widget.gd
+msgid "Whiteout"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
