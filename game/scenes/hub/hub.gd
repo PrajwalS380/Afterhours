@@ -24,6 +24,7 @@ var auto_connect := true                 ## tests set false (no network)
 var send_event: Callable = NetService.send_event_to_server
 var send_packet: Callable = NetService.send_packet
 var player: PlayerBody
+var crowd: Crowd                         ## ambient shoppers (SYS-W11); null on servers and in headless tests
 var rig: CameraRig
 var controller: LocalInput
 var touch: TouchControls
@@ -55,6 +56,8 @@ func _ready() -> void:
 	hidden = Settings.get_value("social", "hub_hidden") == true
 	_spawn_me()
 	_build_ui()
+	if DisplayServer.get_name() != "headless":
+		crowd = HubDistrict.add_crowd(self, func() -> Array: return _people_positions())
 	Graphics.apply(self)
 	PhaseLook.install(self)   # DR-049 AC3: the market's light follows the World's night clock
 	NetService.event_received.connect(on_event)
@@ -611,3 +614,15 @@ func open_people() -> void:
 			row.add_child(_small("Wave", func() -> void: wave_at(pid), "Wave"))
 		row.add_child(_small("Block", func() -> void: open_safety(pid, true), "Block"))
 		row.add_child(_small("Report", func() -> void: open_safety(pid, false), "Report"))
+
+
+## Where the real people are, so the ambient crowd steps around them (SYS-W11).
+func _people_positions() -> Array:
+	var out := []
+	if player:
+		out.append(player.global_position)
+	for id in others:
+		var o: PlayerBody = others[id]
+		if is_instance_valid(o) and o.visible:
+			out.append(o.global_position)
+	return out

@@ -85,6 +85,7 @@ func _ready() -> void:
 			hub.add_child(b)
 			b.global_position = HubDistrict.clamp_walkable(Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-20, 20)))
 			b.emote = HubProtocol.EMOTES[1 + i % (HubProtocol.EMOTES.size() - 1)]
+		HubDistrict.add_crowd(hub, func() -> Array: return [])   # the ambient shoppers too (SYS-W11)
 		var view := Camera3D.new()
 		view.fov = 70.0
 		view.far = 900.0

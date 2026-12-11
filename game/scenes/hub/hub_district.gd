@@ -133,6 +133,23 @@ static func build(root: Node3D) -> void:
 		_light(root, Vector3(side * (STALL_X - 1.6), 2.1, slot_z(int(OPEN[id][1]))), Color(1.0, 0.62, 0.3) if id == "chai" else Color(0.6, 0.85, 1.0), 2.2, 6.5)
 
 
+## Ambient shoppers in the lane (SYS-W11, D-1164): browsing the open stalls, never in the fountain, leaving and
+## coming back through the arches. Screens only; the server never knows about them.
+static func add_crowd(root: Node3D, people: Callable) -> Crowd:
+	var c := Crowd.new()
+	c.name = "Crowd"
+	c.area = Rect2(-HALF.x + 0.8, -HALF.y + 1.0, HALF.x * 2.0 - 1.6, HALF.y * 2.0 - 2.0)
+	c.exits = [Vector3(0, 0, -HALF.y - 0.2), Vector3(0, 0, HALF.y + 0.2)]
+	c.keep_clear = [[Vector3.ZERO, FOUNTAIN_R + 0.3]]
+	for id in OPEN:
+		var side: float = OPEN[id][0]
+		c.browse_spots.append([Vector3(side * (STALL_X - 2.3), 0, slot_z(int(OPEN[id][1]))), -side * PI * 0.5])
+	c.avoid = people
+	root.add_child(c)
+	c.populate(6031)
+	return c
+
+
 static func _walls(root: Node3D) -> void:
 	for spec in [[Vector3(0.4, 3.0, HALF.y * 2.0 + 4.0), Vector3(-HALF.x - 0.6, 1.5, 0)], [Vector3(0.4, 3.0, HALF.y * 2.0 + 4.0), Vector3(HALF.x + 0.6, 1.5, 0)],
 			[Vector3(HALF.x * 2.0 + 2.0, 3.0, 0.4), Vector3(0, 1.5, -HALF.y - 0.6)], [Vector3(HALF.x * 2.0 + 2.0, 3.0, 0.4), Vector3(0, 1.5, HALF.y + 0.6)]]:
