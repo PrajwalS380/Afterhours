@@ -36,7 +36,7 @@ var _child: Control
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var p := PhoneKit.frame(UiKit.t("Phone"))   # the realistic handset (AC3, D-1139)
+	var p := PhoneKit.frame(PhoneKit.app_name())   # the realistic handset (AC3, D-1139)
 	add_child(p.root)
 	(p.back as Button).pressed.connect(func() -> void: closed.emit())
 	_message = UiKit.label("", 18, UiKit.MUTED)

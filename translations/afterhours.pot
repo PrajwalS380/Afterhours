@@ -4695,7 +4695,7 @@ msgstr ""
 msgid "People your crew played with in the last 14 days, and players open to any crew. "
 msgstr ""
 
-#: game/hideout/hideout_room.gd game/scenes/boot/boot.gd game/ui/social/phone_shell.gd
+#: game/ui/phone/phone_kit.gd
 msgid "Phone"
 msgstr ""
 

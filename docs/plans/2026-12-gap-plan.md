@@ -50,7 +50,7 @@ marked **(cost)** below.
 
 | Story | Question | Recommendation |
 |---|---|---|
-| PHN-010 (D-18) | The phone's name | **Nightline** — fictional, short, fits the night theme. Used on every phone screen once confirmed. |
+| PHN-010 (D-18) | The phone's name | **Nightline** — fictional, short, fits the night theme. Used on every phone screen once confirmed. Ready: one line in `PhoneKit.app_name()` (D-1189). |
 | GFX-007 (D-43) | Gate G1: is the realism good enough? | A side-by-side page from the look test and the latest renders; the owner says yes or names what's missing. |
 | SAF-012 | Grievance officer and timelines | Fill the template page (name, email, address) — the law needs a real person. Timelines from the IT Rules: acknowledge in 24 h, resolve in 15 days; 72 h for takedown of intimate content. Ask a lawyer to confirm before launch. |
 | OPS-006 | The live free VM | Create it when the first playtest is booked (guide `docs/ops/oracle-setup.md`). ₹0. |
@@ -67,7 +67,7 @@ marked **(cost)** below.
 | LC-002 | The rest of the Harbour (SYS-W4) | Art passes sector by sector after the Docks: Old Port, Fish Market, Container Yard, Cliffs. |
 | PHN-001 AC3 | Realistic phone look | Done in part (D-1139 handset frame); finish with screen glare and the home-screen wallpaper. |
 | DATE-002 AC4, DATE-006 AC3 | Date spots to the realism bar | Light and material passes on the rooftop, Night Market stroll, beach bonfire and Ferris wheel. |
-| GFX-005 AC4 | Big maps loaded in parts (SYS-W3) | Split the Harbour into cells that load and unload around the player; needed before maps get bigger. |
+| GFX-005 AC4 | Big maps loaded in parts (SYS-W3) | **Already built** (`CellLoader`/`CellGrid`, the Harbour streams its props in 100 m cells with baked impostors). Left: the AC1/AC2 numbers on the owner's phone, which the Device check screen measures. |
 
 ### Later stages (short plan kept, no build now)
 

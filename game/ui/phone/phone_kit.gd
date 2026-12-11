@@ -55,6 +55,13 @@ static var _glare_shader: Shader
 
 
 ## A page inside the phone: {root, body, back, column, scroll, phone, clock}.
+## The in-game phone's name, everywhere it is shown (PHN-010, D-1189). D-18 is still Open: the recommendation is
+## "Nightline". When the owner confirms a name, change ONLY the text below, run tools/i18n/extract.py, and every
+## phone button, title and room label follows (and gets translated).
+static func app_name() -> String:
+	return UiKit.t("Phone")
+
+
 static func frame(title_text: String) -> Dictionary:
 	var root := Control.new()
 	root.name = "PhoneFrame"

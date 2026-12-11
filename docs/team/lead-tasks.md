@@ -139,6 +139,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-148 | Buying coins with Google Play and refunds, switched off | ECO-003, ECO-004, ECO-009 | **done** (branch `core/gap-coin-billing`, stacked on `core/gap-train-stations`): `server/src/billing.ts`, `PlayBilling`, Store → Get coins; plugin `AfterhoursBilling` still to build; D-1186 |
 | L-149 | Date-spot themes: lanterns, marigold and diyas, neon rain | ECO-008 | **done (app side)** (branch `core/gap-date-themes`, stacked on `core/gap-coin-billing`): `DateThemes`, theme picker on the player card, theme in the date; store items are B-43; D-1187 |
 | L-150 | Each World's weather in its matches | SYS-C4 | **done** (branch `core/gap-match-weather`, stacked on `core/gap-date-themes`): `mmMatchWeather`, heartbeat `weather`, find_match `world_id`; D-1188 |
+| L-151 | The phone's name in one place, ready for the owner's choice | PHN-010 | **done** (branch `core/gap-phone-name`, stacked on `core/gap-match-weather`): `PhoneKit.app_name()`; D-1189 (D-18 still Open) |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

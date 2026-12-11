@@ -226,7 +226,7 @@ func _build_ui() -> void:
 	top.add_child(_party_button)
 	top.add_child(_people_button)
 	_phone_button = Button.new()   # PHN-001: the in-game phone
-	_phone_button.text = UiKit.t("Phone")
+	_phone_button.text = PhoneKit.app_name()
 	_phone_button.custom_minimum_size = Vector2(130, 60)
 	_phone_button.add_theme_font_size_override("font_size", 20)
 	_phone_button.add_theme_color_override("font_color", UiKit.CYAN)
@@ -1225,7 +1225,7 @@ func _on_hideout_object(id: String) -> void:
 
 ## The phone on the bed: messages, people, crew, the Memory Book, the evidence board, settings.
 func open_phone() -> Control:
-	var p := PhoneKit.frame(UiKit.t("Phone"))   # the realistic handset (PHN-001 AC3, D-1139)
+	var p := PhoneKit.frame(PhoneKit.app_name())   # the realistic handset (PHN-001 AC3, D-1139)
 	var body: VBoxContainer = p.body
 	var online := _username != ""
 	_add_role_call(body, online)
