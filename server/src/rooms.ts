@@ -11,8 +11,9 @@
 //   room_get                     → room view | {room: null}  the app polls ~every 2 s; marks you as here
 //   room_leave                   → {ok}                      the owner role passes to the next member
 //   room_set {bots?, team?, mode?} → room view               bots, mode: owner only; team: your own team
-//                                                            mode "last_call" (6 teams of 2) or "territory" (FUT-007,
-//                                                            D-1206: 2 teams of 6, bots always fill empty seats)
+//                                                            mode "last_call" (6 teams of 2), "territory" (FUT-007,
+//                                                            D-1206: 2 teams of 6) or "last_train" (FUT-006, D-1207:
+//                                                            3 duos); in those two, bots always fill empty seats
 //   room_kick {user_id}          → room view                 owner only; they can't come back to this room
 //   room_new_code                → room view                 owner only; the old code stops working
 //   room_start                   → room view                 owner only; picks an idle game server for the room
@@ -40,6 +41,7 @@ const ROOM_CODE_LEN = 6;
 const ROOM_MODES: { [mode: string]: { teams: number; size: number } } = {
   last_call: { teams: ROOM_TEAMS, size: ROOM_TEAM_SIZE },
   territory: { teams: 2, size: 6 },        // FUT-007 TERRITORY ZERO (D-1206)
+  last_train: { teams: 3, size: 2 },       // FUT-006 LAST TRAIN (D-1207): three duos on the train
 };
 
 function roomShape(room: { [key: string]: any }): { teams: number; size: number } {
@@ -343,7 +345,7 @@ function rpcRoomSet(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
     throw socError("Only the room owner can change the mode.", 7);
   }
   if (p.mode !== undefined && !ROOM_MODES[String(p.mode)]) {
-    throw socError("Pick LAST CALL or TERRITORY ZERO.", 3);
+    throw socError("Pick LAST CALL, TERRITORY ZERO or LAST TRAIN.", 3);
   }
   let team = -1;
   if (p.team !== undefined) {
@@ -431,9 +433,9 @@ function rpcRoomStart(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     r.assigned = {};
     for (const m of here) {
       if (keys[m.team] === undefined) {
-        // A team key seats teammates together (a lone LAST CALL player gets a partner bot instead; in TERRITORY ZERO
-        // even one person's team needs its key so the server keeps the room's two teams apart).
-        keys[m.team] = roomTeamCount({ members: here }, m.team) >= 2 || r.mode === "territory"
+        // A team key seats teammates together (a lone LAST CALL player gets a partner bot instead; in TERRITORY ZERO and
+        // LAST TRAIN even one person's team needs its key so the server keeps the room's teams apart).
+        keys[m.team] = roomTeamCount({ members: here }, m.team) >= 2 || (r.mode && r.mode !== "last_call")
           ? nk.uuidv4().replace(/-/g, "").substring(20) : "";
       }
       r.assigned[m.user] = { host: s.host, port: s.port, token: s.token || "", cert: s.cert || "", duo: keys[m.team], at: now,

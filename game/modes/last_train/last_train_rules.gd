@@ -18,6 +18,7 @@ signal case_changed
 var line := TrainLine.new()
 var time := 0.0
 var running := false
+var duration := 0.0                   ## > 0: end at this many seconds (CI only, the server's --match-seconds)
 var bodies: Array[PlayerBody] = []
 var case_state := "cage"              ## cage | carried | dropped | lost | off (gone with a winning duo)
 var case_carrier: PlayerBody
@@ -42,6 +43,29 @@ func start(list: Array[PlayerBody]) -> void:
 		b.died.connect(_on_died.bind(b))
 		b.shield_left = float(LastTrainConfig.SCHEDULE[0][1])   # nobody can be hurt while boarding
 	announced.emit(UiKit.t("LAST TRAIN. The strongbox rides in the front coach."), "stage")
+
+
+## The phone's mirror (online): the server's state event onto these fields. Never stepped on a phone; odd values are
+## clamped or ignored. `time` keeps running between events (the scene advances it) and snaps back if it drifts.
+func apply_state(ev: Dictionary) -> void:
+	var t := clampf(float(ev.get("time", time)), 0.0, LastTrainConfig.total_s() + 30.0)
+	if absf(t - time) > 0.25:
+		time = t
+	var cs := str(ev.get("case", case_state))
+	case_state = cs if cs in ["cage", "carried", "dropped", "lost", "off"] else case_state
+	var c := int(ev.get("carrier", -1))
+	case_carrier = bodies[c] if c >= 0 and c < bodies.size() and case_state == "carried" else null
+	var p: Variant = ev.get("case_pos")
+	if p is Vector3 and (p as Vector3).length() < 500.0:
+		case_pos = p
+	case_hold.clear()
+	var hold: Variant = ev.get("hold")
+	if hold is Dictionary:
+		for k in hold:
+			var i := int(k)
+			if (k is int or k is float) and i >= 0 and i < bodies.size():
+				case_hold[bodies[i]] = clampf(float(hold[k]), 0.0, LastTrainConfig.CASE_HOLD_S)
+	running = true
 
 
 func state() -> Dictionary:
@@ -300,7 +324,7 @@ func _end_check(st: Dictionary) -> void:
 	if not running:
 		return
 	var reason := ""
-	if st.kind == "end":
+	if st.kind == "end" or (duration > 0.0 and time >= duration):
 		reason = "last_stop"
 	elif winner_team >= 0:
 		reason = "strongbox"

@@ -9,6 +9,8 @@ const WEAPONS := ["res://game/data/weapons/mamba.tres", "res://game/data/weapons
 
 var match_seed := 1
 var player_is_bot := false
+var people: Array[int] = [0]             ## seats played by people (offline: you in seat 0); seat = team * 2 + k
+var names := {}                          ## seat → a person's name (online)
 var with_environment := true
 var map: LastTrainMap
 var rules: LastTrainRules
@@ -34,22 +36,59 @@ func setup(seed_value: int) -> void:
 	for team in LastTrainConfig.TEAMS:
 		var spots := LastTrainConfig.spawns(team)
 		for k in 2:
-			var label := "You" if team == 0 and k == 0 else ("%s %d" % [LastTrainConfig.TEAM_NAMES[team], k + 1] if team > 0 else "Partner")
+			var seat := team * 2 + k
+			var label := "You" if seat == 0 else ("%s %d" % [LastTrainConfig.TEAM_NAMES[team], k + 1] if team > 0 else "Partner")
+			if names.has(seat):
+				label = str(names[seat])
 			var b := _body(label, team, spots[k])
-			b.give_weapon(load(WEAPONS[rng.randi() % WEAPONS.size()] if not (team == 0 and k == 0) else WEAPONS[0]))
+			b.give_weapon(load(weapon_for(seat, rng)))
 			b.give_weapon(load("res://game/data/weapons/vesper9.tres"))
 			b.inventory.add_ammo("9mm", 150)
 			b.inventory.add_ammo("shell", 40)
 			b.inventory.add_med("bandage", 3)
-			if team == 0 and k == 0:
-				player = b
-				if player_is_bot:
-					_brain(b, 0.5)
-			else:
-				var brain := _brain(b, 0.35 + rng.randf() * 0.3)
-				if team == 0:
-					brain.leader = player
+	player = bodies[0]
+	for seat in bodies.size():
+		var b := bodies[seat]
+		if player_is_bot or not people.has(seat):
+			var brain := _brain(b, 0.5 if seat == 0 else 0.35 + rng.randf() * 0.3)
+			var mate := bodies[seat ^ 1]
+			if people.has(seat ^ 1) and not player_is_bot:
+				brain.leader = mate   # a partner bot sticks with its person
 	rules.start(bodies)
+
+
+## Each seat's main gun: seat 0 the Mamba; the rest from the match seed. Phones pick the same (they know the seed).
+static func weapon_for(seat: int, rng: RandomNumberGenerator) -> String:
+	var roll := rng.randi()
+	return WEAPONS[0] if seat == 0 else WEAPONS[roll % WEAPONS.size()]
+
+
+## Every seat's main gun for a seed, in seat order (the phone's copy of setup()'s choice).
+static func weapons_for(seed_value: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var out := []
+	for seat in LastTrainConfig.TEAMS * 2:
+		out.append(weapon_for(seat, rng))
+	return out
+
+
+## A seat whose player left for good: a bot carries on.
+func add_brain(b: PlayerBody) -> BotBrain:
+	return brain_of[b] if brain_of.has(b) else _brain(b, 0.5)
+
+
+func teams() -> Array:
+	return bodies.map(func(b: PlayerBody) -> int: return b.team)
+
+
+## The match's state for the phones (never node references), 4 times a second and in the join.
+static func state_event(r: LastTrainRules) -> Dictionary:
+	var hold := {}
+	for b in r.case_hold:
+		hold[r.bodies.find(b)] = snappedf(float(r.case_hold[b]), 0.01)
+	return {"type": "last_train", "time": r.time, "case": r.case_state, "carrier": r.bodies.find(r.case_carrier),
+		"case_pos": r.case_pos, "hold": hold, "falls": r.fell.size()}
 
 
 func _body(body_name: String, team: int, at: Vector3) -> PlayerBody:

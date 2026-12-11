@@ -8,6 +8,7 @@ class_name LastTrainScene
 const RigScene := preload("res://game/camera/camera_rig.tscn")
 
 static var seed_next := 0
+static var online_next := false          ## a private room started a match on the game server (D-1207)
 
 var game: LastTrainMatch
 var rules: LastTrainRules
@@ -23,9 +24,18 @@ var _banner_t := 0.0
 var _layer: CanvasLayer
 var _weather: Weather
 var _ended := false
+var online := false
+var client: LastTrainClientMatch
+var squad_voice: SquadVoice             ## FUT-009
+var _waiting: Label
 
 
 func _ready() -> void:
+	if online_next:
+		online_next = false
+		online = true
+		_start_online()
+		return
 	var seed_value := seed_next if seed_next > 0 else randi() % 1000000 + 1
 	seed_next = 0
 	game = LastTrainMatch.new()
@@ -50,6 +60,63 @@ func _ready() -> void:
 	rules.match_ended.connect(_on_ended)
 	_weather = SceneFx.install(self, rig, player, game.bodies).weather
 	LiveOps.track("last_train_start", {"practice": true})
+
+
+# ---------------------------------------------------------------- online: the game server runs it (D-1207)
+
+func _start_online() -> void:
+	BackendService.presence = "in_match"
+	BackendService.send_presence()
+	tree_exiting.connect(func() -> void:
+		BackendService.presence = "online"
+		BackendService.send_presence())
+	client = LastTrainClientMatch.new()
+	add_child(client)
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_waiting = UiKit.label(UiKit.t("Waiting for the LAST TRAIN…"), 30, UiKit.TEXT)
+	_waiting.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_waiting.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layer.add_child(_waiting)
+	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
+	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
+		_waiting.text = UiKit.t("Waiting for players… %d of %d here (starts in %d s)") % [players, needed, int(starts_in)])
+	client.joined.connect(_on_online_joined.bind(layer))
+	client.announced.connect(func(text: String, kind: String) -> void:
+		if hud:
+			_on_announced(text, kind))
+	client.results.connect(func(res: Dictionary) -> void:
+		if rules and not _ended:
+			_on_ended(res))
+
+
+func _on_online_joined(waiting_layer: CanvasLayer) -> void:
+	waiting_layer.queue_free()
+	rules = client.train
+	player = client.me
+	rig = RigScene.instantiate()
+	rig.view = CameraRig.View.FPP if Settings.get_value("controls", "camera_view") == "fpp" else CameraRig.View.TPP
+	add_child(rig)
+	rig.target = player
+	controller = LocalInput.new()
+	controller.body = player
+	controller.drive = false          # LastTrainClientMatch predicts and sends the commands
+	controller.rig = rig
+	controller.yaw = -PI * 0.5
+	add_child(controller)
+	client.input_source = controller.build_command
+	_build_ui()
+	client.hit_confirmed.connect(func(shot: Dictionary) -> void: hud._on_shot(shot))
+	if client.squad_voice:   # FUT-009: squad voice with my partner (when switched on)
+		squad_voice = SquadVoice.attach(self, _layer, client, func() -> Array: return client.bodies)
+	_weather = SceneFx.install(self, rig, player, client.bodies).weather
+	LiveOps.track("last_train_start", {"practice": false})
+
+
+## The map: the offline match's, or the phone's copy online.
+func map() -> LastTrainMap:
+	return client.line_map if online else game.map
 
 
 func _build_ui() -> void:
@@ -94,7 +161,7 @@ func _process(dt: float) -> void:
 	if rules == null:
 		return
 	if _weather and rig:
-		_weather.indoors = game.map.is_indoors(rig.global_position)
+		_weather.indoors = map().is_indoors(rig.global_position)
 	_place_strongbox()
 	objective.text = objective_line(rules, player) if rules.running else ""
 	detail.text = status_line(rules)
@@ -105,7 +172,7 @@ func _process(dt: float) -> void:
 
 ## The strongbox model: in its cage, on the floor where it dropped, or carried at the carrier's side.
 func _place_strongbox() -> void:
-	var node := game.map.case_node
+	var node := map().case_node
 	node.visible = rules.case_state in ["cage", "dropped", "carried"]
 	if rules.case_state == "carried" and rules.case_carrier:
 		var c := rules.case_carrier
@@ -189,16 +256,18 @@ func _on_ended(res: Dictionary) -> void:
 	p.root.name = "LastTrainResults"
 	_layer.add_child(p.root)
 	(p.back as Button).pressed.connect(_leave)
-	for line in result_lines(res, player.team):
+	for line in result_lines(res, player.team, online):
 		p.body.add_child(UiKit.label(line, 21, UiKit.TEXT))
 
 
 func _leave() -> void:
+	if online:
+		NetService.disconnect_from_server()
 	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")
 
 
 ## The result card (also used by tests).
-static func result_lines(res: Dictionary, my_team: int) -> Array[String]:
+static func result_lines(res: Dictionary, my_team: int, online_result := false) -> Array[String]:
 	var out: Array[String] = []
 	var winner := int(res.get("winner_team", -1))
 	match str(res.get("reason", "")):
@@ -211,5 +280,5 @@ static func result_lines(res: Dictionary, my_team: int) -> Array[String]:
 	var survived: Dictionary = res.get("survived", {})
 	out.append(UiKit.t("Your duo: %d of 2 made it") % int(survived.get(my_team, 0)))
 	out.append(UiKit.t("Falls from the train: %d") % int(res.get("falls", 0)))
-	out.append(UiKit.t("Practice: nothing is earned offline."))
+	out.append(UiKit.t("Private room: no rank change, room XP only.") if online_result else UiKit.t("Practice: nothing is earned offline."))
 	return out

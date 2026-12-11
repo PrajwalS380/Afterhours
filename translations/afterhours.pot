@@ -4019,10 +4019,6 @@ msgstr ""
 msgid "Mode"
 msgstr ""
 
-#: game/ui/social/private_room_screen.gd
-msgid "Mode: TERRITORY ZERO · 6v6"
-msgstr ""
-
 #: game/ui/social/mod_tools_screen.gd
 msgid "Moderator tools"
 msgstr ""
@@ -5327,7 +5323,7 @@ msgstr ""
 msgid "Private room · play with your group using a code"
 msgstr ""
 
-#: game/modes/territory/territory_scene.gd
+#: game/modes/last_train/last_train_scene.gd game/modes/territory/territory_scene.gd
 msgid "Private room: no rank change, room XP only."
 msgstr ""
 
@@ -7295,7 +7291,7 @@ msgstr ""
 msgid "This looks like a real full name. A street name keeps you private."
 msgstr ""
 
-#: game/net/territory_client_match.gd
+#: game/net/last_train_client_match.gd game/net/territory_client_match.gd
 msgid "This match couldn't be loaded."
 msgstr ""
 
@@ -7337,6 +7333,10 @@ msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "This week's siege is over"
+msgstr ""
+
+#: game/ui/social/private_room_screen.gd
+msgid "Three duos on a moving train: get off at a station with the strongbox. Empty seats are played by bots. No rank change; half XP (up to 600 a day)."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -7835,8 +7835,12 @@ msgstr ""
 msgid "Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)"
 msgstr ""
 
-#: game/modes/territory/territory_scene.gd
+#: game/modes/last_train/last_train_scene.gd game/modes/territory/territory_scene.gd
 msgid "Waiting for players… %d of %d here (starts in %d s)"
+msgstr ""
+
+#: game/modes/last_train/last_train_scene.gd
+msgid "Waiting for the LAST TRAIN…"
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd

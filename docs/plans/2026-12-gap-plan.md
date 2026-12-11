@@ -75,7 +75,7 @@ marked **(cost)** below.
 |---|---|
 | PHN-005, PHN-006 | Avatar video call (Stage 5), real video (Stage 6) after voice works. **PHN-005 built switched off (D-1202):** face numbers through the voice room, voice-driven mouth and tap expressions; left: the on-phone tracker plugin. PHN-006 stays Stage 6. |
 | ECO-010 | Membership: write the evaluation only (what's in it, what is never in it: no advantage). **Built:** `docs/plans/membership-evaluation.md` (D-1201). Left: the owner's decision at G4. |
-| FUT-006 Last Train | **Built offline vs bots (D-1204):** the train stands still and the world moves past it on a timetable, so no moving-platform netcode. Left: online version, phone frame check. |
+| FUT-006 Last Train | **Built vs bots (D-1204) and online in private rooms (D-1207):** the train stands still and the world moves past it on a timetable, so phones only share the server's clock. Left: B-54, phone frame check, a public queue later. |
 | FUT-009 | **Built switched off (D-1203):** squad voice relayed by the game server (₹0), push-to-talk, strangers off by default. |
 | FUT-007 | **Built vs bots (D-1205) and online in private rooms (D-1206).** Left: B-53, a public queue later. |
 | FUT-010, FUT-012 | iOS, partner venues: Stage 6/7, no work now. |

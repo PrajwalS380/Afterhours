@@ -6,6 +6,7 @@ extends ClientMatch
 
 signal points_changed(ids: Array)
 
+const PLACE_JUMP_M := 6.0
 const C := preload("res://game/modes/territory/territory_config.gd")
 
 var pier: TerritoryMap
@@ -74,6 +75,14 @@ func apply_territory_state(ev: Dictionary) -> void:
 		pier.show_point(id, int(territory.points[id].owner))
 	if not changed.is_empty():
 		points_changed.emit(changed)
+
+
+## A respawn (or a payphone call-back) moves me far in one step: that's a placement, not a prediction miss.
+func _apply_self(snap: Dictionary) -> void:
+	var server: Dictionary = snap.bodies[seat]
+	if _placed and (server.pos as Vector3).distance_to(me.global_position) > PLACE_JUMP_M:
+		_placed = false
+	super(snap)
 
 
 func _apply_match_state(_snap: Dictionary) -> void:

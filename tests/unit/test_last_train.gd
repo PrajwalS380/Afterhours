@@ -202,3 +202,48 @@ func test_bots_board_and_ride() -> void:
 	assert_true(aboard >= 5, "bots get on the train at Dock Gate (%d of 6 aboard)" % aboard)
 	assert_false(LastTrainScene.status_line(g.rules).is_empty())
 	g.queue_free()
+
+
+func test_online_seats_keep_room_duos_together() -> void:
+	assert_eq(ServerMatch.train_seats(["a", "b", "a", "b"]), [0, 2, 1, 3], "each room duo sits together")
+	assert_eq(ServerMatch.train_seats(["a", "", ""]), [0, 2, 3], "players without a key pair up away from a keyed duo")
+	assert_eq(ServerMatch.train_seats(["a", "b", "c", "d", "", "", ""]).slice(3), [1, 3, 5, -1], "seven people: no seat for the last")
+	assert_eq(LastTrainMatch.weapons_for(7).size(), 6)
+	assert_eq(LastTrainMatch.weapons_for(7), LastTrainMatch.weapons_for(7), "the phone picks the same guns as the server")
+
+
+func test_phone_mirror_follows_the_server() -> void:
+	var g := LastTrainMatch.new()
+	g.player_is_bot = true
+	g.with_environment = false
+	add_child(g)
+	g.setup(4)
+	g.rules.set_physics_process(false)
+	for b in g.bodies:
+		b.set_physics_process(false)
+	assert_eq(str(g.bodies[3].current_weapon().data.resource_path), str(LastTrainMatch.weapons_for(4)[3]))
+	g.rules.time = 70.0
+	g.rules.case_state = "carried"
+	g.rules.case_carrier = g.bodies[3]
+	var ev := LastTrainMatch.state_event(g.rules)
+	ev.merge({"type": "join", "seed": 4, "seat": 2, "names": g.bodies.map(func(b: PlayerBody) -> String: return b.display_name),
+		"avatars": [], "teams": g.teams(), "tick": 5, "mode": "last_train"}, true)
+	var c := LastTrainClientMatch.new()
+	c.with_environment = false
+	add_child(c)
+	c._on_join(ev)
+	assert_true(c.joined_ok)
+	assert_eq(c.me.team, 1)
+	assert_eq(c.train.case_carrier, c.bodies[3])
+	assert_near(c.train.time, 70.0, 0.01)
+	assert_true(LastTrainScene.objective_line(c.train, c.me).contains("partner"), "my partner has it")
+	c.train.time = 70.1
+	c._on_event(1, {"type": "last_train", "time": 70.0, "case": "cage", "carrier": 3})
+	assert_near(c.train.time, 70.1, 0.01, "small drift is kept (smooth)")
+	assert_eq(c.train.case_carrier, null, "a carrier only while carried")
+	c._on_event(1, {"type": "last_train", "time": 90.0, "case": "nonsense", "case_pos": Vector3(9999, 0, 0)})
+	assert_near(c.train.time, 90.0, 0.01, "a big gap snaps to the server")
+	assert_eq(c.train.case_state, "cage", "odd values are ignored")
+	assert_true(c.train.case_pos.length() < 500.0)
+	c.queue_free()
+	g.queue_free()

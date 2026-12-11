@@ -189,14 +189,18 @@ func _render_room() -> void:
 	# Rules.
 	_body.add_child(UiKit.section("Rules"))
 	if am_owner():
-		var mode := UiKit.choice(["last_call", "territory"], ["LAST CALL · duos", "TERRITORY ZERO · 6v6"],
+		var mode := UiKit.choice(["last_call", "territory", "last_train"], ["LAST CALL · duos", "TERRITORY ZERO · 6v6", "LAST TRAIN · 3 duos"],
 			str(room.get("mode", "last_call")), func(v: String) -> void: await set_mode(v))
 		mode.name = "Mode"
 		_body.add_child(mode)
 	else:
-		_body.add_child(UiKit.label("Mode: TERRITORY ZERO · 6v6" if territory() else "Mode: LAST CALL · duos", 19, UiKit.TEXT))
+		_body.add_child(UiKit.label({"territory": "Mode: TERRITORY ZERO · 6v6", "last_train": "Mode: LAST TRAIN · 3 duos"}.get(
+			str(room.get("mode", "")), "Mode: LAST CALL · duos"), 19, UiKit.TEXT))
 	if territory():
 		_body.add_child(UiKit.label("Capture and hold three points. Empty seats are played by bots. No rank change; half XP (up to 600 a day).", 17, UiKit.MUTED))
+		return
+	if str(room.get("mode", "")) == "last_train":
+		_body.add_child(UiKit.label("Three duos on a moving train: get off at a station with the strongbox. Empty seats are played by bots. No rank change; half XP (up to 600 a day).", 17, UiKit.MUTED))
 		return
 	var bots_on := bool(room.get("bots", true))
 	if am_owner():

@@ -3017,9 +3017,6 @@ msgstr ""
 msgid "Mode"
 msgstr "मोड"
 
-msgid "Mode: TERRITORY ZERO · 6v6"
-msgstr ""
-
 msgid "Moderator tools"
 msgstr ""
 
@@ -5507,6 +5504,9 @@ msgstr ""
 msgid "This week's siege is over"
 msgstr ""
 
+msgid "Three duos on a moving train: get off at a station with the strongbox. Empty seats are played by bots. No rank change; half XP (up to 600 a day)."
+msgstr ""
+
 msgid "Three papers and a pen. Read them, tick them, sign."
 msgstr ""
 
@@ -5880,6 +5880,9 @@ msgid "Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)"
 msgstr "खिलाड़ियों का इंतज़ार: %d / %d\n%d s में शुरू (खाली जगह बॉट भरेंगे)"
 
 msgid "Waiting for players… %d of %d here (starts in %d s)"
+msgstr ""
+
+msgid "Waiting for the LAST TRAIN…"
 msgstr ""
 
 msgid "Waiting for the match report…"

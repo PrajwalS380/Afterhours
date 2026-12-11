@@ -16,9 +16,9 @@ trap 'kill $SERVER 2>/dev/null || true; echo "--- server ---"; tail -n 25 "$SERV
 for _ in $(seq 1 60); do grep -q "SERVER READY" "$SERVER_LOG" && break; sleep 0.5; done
 CERT="$(sed -n 's/^SERVER CERT //p' "$SERVER_LOG")"
 [[ -n "$CERT" ]] || { echo "::error::server printed no certificate"; exit 1; }
-godot --headless --path . res://tests/integration/territory_net_sim.tscn -- --port "$PORT" --token "$GAME_SERVER_TOKEN" --cert-b64 "$CERT" --name Alpha --duo red --seconds "$SECONDS_TO_PLAY" > "$A_LOG" 2>&1 &
+godot --headless --path . res://tests/integration/territory_net_sim.tscn -- --port "$PORT" --token "$GAME_SERVER_TOKEN" --cert-b64 "$CERT" --name Alpha --duo a1a1 --seconds "$SECONDS_TO_PLAY" > "$A_LOG" 2>&1 &
 P1=$!
-godot --headless --path . res://tests/integration/territory_net_sim.tscn -- --port "$PORT" --token "$GAME_SERVER_TOKEN" --cert-b64 "$CERT" --name Bravo --duo blue --seconds "$SECONDS_TO_PLAY" > "$B_LOG" 2>&1 &
+godot --headless --path . res://tests/integration/territory_net_sim.tscn -- --port "$PORT" --token "$GAME_SERVER_TOKEN" --cert-b64 "$CERT" --name Bravo --duo b2b2 --seconds "$SECONDS_TO_PLAY" > "$B_LOG" 2>&1 &
 P2=$!
 wait $P1 || true
 wait $P2 || true

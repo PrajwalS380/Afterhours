@@ -1164,6 +1164,10 @@ func open_private_room() -> PrivateRoomScreen:
 			load("res://game/modes/territory/territory_scene.gd").online_next = true
 			get_tree().change_scene_to_file.call_deferred("res://game/modes/territory/territory.tscn")
 			return
+		if str(info.get("mode", "")) == "last_train":   # FUT-006 (D-1207): a LAST TRAIN room
+			load("res://game/modes/last_train/last_train_scene.gd").online_next = true
+			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_train/last_train.tscn")
+			return
 		var LastCallScene := load("res://game/modes/last_call/last_call.gd")
 		LastCallScene.online_next = true
 		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))

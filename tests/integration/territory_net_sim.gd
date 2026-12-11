@@ -1,7 +1,7 @@
 extends Node
 ## A headless phone in an online TERRITORY ZERO (FUT-007 part 2, D-1206). Its body is played by a bot that goes for
 ## the points its team doesn't hold (from the phone's mirror of the match state).
-## godot --headless --path . res://tests/integration/territory_net_sim.tscn -- --port 7802 --token t --cert-b64 <c> --name A --duo red --seconds 90
+## godot --headless --path . res://tests/integration/territory_net_sim.tscn -- --port 7802 --token t --cert-b64 <c> --name A --duo a1a1 --seconds 90
 ## Prints "TERRITORY NET CLIENT <name> PASS/FAIL": joined Pier Zero, snapshots and the match state arrived, my body
 ## followed the server and the results came with a score.
 

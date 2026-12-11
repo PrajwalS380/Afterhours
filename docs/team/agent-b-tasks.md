@@ -794,5 +794,10 @@ The game server's report has `players` with `team` (no placements) and an extra 
 (`{winner_team, score: [a, b], captures: [a, b], seconds}`). Treat it like a job: no MMR; room XP as D-1068 (half, capped);
 recently played works as for other modes. Test: one `match_result` with mode `territory` gives room XP and changes no MMR.
 
+### B-54 — Accept LAST TRAIN results (FUT-006, D-1207)
+Like B-53, for mode `last_train` (private rooms only for now): add it to `ROSTER_MODES`. The report has `players` with `team`
+and a `last_train` block (`{winner_team, reason, falls, seconds}`). No MMR; room XP as D-1068. Test: a `last_train`
+`match_result` gives room XP and changes no MMR.
+
 ---
 *More tasks will be added here by the Lead.*
