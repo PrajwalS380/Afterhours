@@ -45,3 +45,6 @@ Marketing pushes (only with the optional news consent, ACC-005).
 
 ## Status
 ⬜ Not started — The push sender (B-37) is not built yet; it needs Firebase setup by the owner once built.
+
+## Gap plan (2026-12-11, D-1173)
+**Ready, off.** Same as HUB-005: pushes for new messages never show the message text ('New message from {name}'). Whole list: `docs/plans/2026-12-gap-plan.md`.

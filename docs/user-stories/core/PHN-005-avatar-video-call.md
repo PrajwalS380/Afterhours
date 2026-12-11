@@ -45,3 +45,6 @@ Real video (PHN-006).
 
 ## Status
 ⬜ Not started — Stage 5
+
+## Gap plan (2026-12-11, D-1173)
+**Later stage (5).** After voice calls work. Whole list: `docs/plans/2026-12-gap-plan.md`.

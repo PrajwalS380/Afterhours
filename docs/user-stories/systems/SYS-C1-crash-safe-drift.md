@@ -47,3 +47,6 @@ Kill-resume test (AC1), reconnect test (AC2), dry-run checklist.
 
 ## Out of scope
 The set piece content (DR-022).
+
+## Gap plan (2026-12-11, D-1173)
+Built on the client (D-1172): current step on open and reconnect, haze, dust, slow sway, Drift memory. **Still to build:** the Drift's sound (low rumble, slow distant sirens, falling rubble; quieter with reduced motion). The dry run and kill test are server-side (done by Agent B). Whole list: `docs/plans/2026-12-gap-plan.md`.

@@ -44,3 +44,6 @@ Realistic avatars (SYS-W15) must keep this budget.
 
 ## Status
 🟡 Partly built — Built: stand-in people at 2 draw calls (#28). Missing: the same budget for realistic avatars (SYS-W15).
+
+## Gap plan (2026-12-11, D-1173)
+**Realism.** The realistic people keep the per-tier draw-call budget; CI checks it as for the stand-ins. Whole list: `docs/plans/2026-12-gap-plan.md`.

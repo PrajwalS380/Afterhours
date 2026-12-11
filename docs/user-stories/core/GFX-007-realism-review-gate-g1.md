@@ -44,3 +44,6 @@ Engine change (only if G1 fails).
 
 ## Status
 🟡 Partly built — Built: look test and art corner (#21, #22). Missing: the owner's G1 decision (D-43).
+
+## Gap plan (2026-12-11, D-1173)
+**Owner.** A side-by-side page of the look test and the latest renders; the owner says yes or names what's missing (D-43). Whole list: `docs/plans/2026-12-gap-plan.md`.

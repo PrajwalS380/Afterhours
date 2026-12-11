@@ -45,3 +45,6 @@ Video (PHN-005/006).
 
 ## Status
 ⬜ Not started — Stage 3
+
+## Gap plan (2026-12-11, D-1173)
+**Owner.** Recommended: direct phone-to-phone voice (free STUN), with a TURN relay on the free VM only for calls that can't connect directly. ₹0 at playtest size. Built after the Build list once the owner agrees. Whole list: `docs/plans/2026-12-gap-plan.md`.

@@ -48,3 +48,6 @@ Other providers (Apple at iOS launch, FUT-010).
 
 ## Status
 🟡 Partly built — Built: server Google auth + linking (#111). Missing: app sign-in button, which needs the owner's Google client IDs (#122).
+
+## Gap plan (2026-12-11, D-1173)
+**Ready, off.** The Lead builds the sign-in button and the Android sign-in wrapper; the button stays hidden while no client ID is set. Owner step: create the free Google OAuth client IDs and paste them in. Whole list: `docs/plans/2026-12-gap-plan.md`.

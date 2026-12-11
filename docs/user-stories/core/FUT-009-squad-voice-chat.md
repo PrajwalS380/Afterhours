@@ -46,3 +46,6 @@ Voice with strangers by default; recordings (never).
 
 ## Status
 ⬜ Not started — Stage 6
+
+## Gap plan (2026-12-11, D-1173)
+**Later stage (6).** Reuses the voice plan from PHN-004. Whole list: `docs/plans/2026-12-gap-plan.md`.

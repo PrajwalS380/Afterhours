@@ -44,3 +44,6 @@ Calls (PHN-004); the phone as an item in matches (DR stories).
 
 ## Status
 ⬜ Not started — Stage 3: phone UI wrapping the chat/dates screens
+
+## Gap plan (2026-12-11, D-1173)
+**Realism.** AC3: the handset frame is done (D-1139); add screen glare and the wallpaper, then a screenshot review. Whole list: `docs/plans/2026-12-gap-plan.md`.

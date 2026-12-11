@@ -45,3 +45,6 @@ ID document checks.
 
 ## Status
 ⬜ Not started — Waiting for the owner's choice of provider (may cost money).
+
+## Gap plan (2026-12-11, D-1173)
+**Ready, off / Owner.** The Lead builds the 'Verify to use Dates' gate with an empty provider slot and a manual-review fallback (an admin checks the selfie, it is deleted within 24 h). Recommended for the closed beta: manual review (₹0). A paid provider is the owner's choice. Whole list: `docs/plans/2026-12-gap-plan.md`.

@@ -56,3 +56,6 @@ Headless streaming walk in CI; screenshot test at cell borders; online smoke acr
 
 ## Out of scope
 Building the districts themselves (SYS-W4).
+
+## Gap plan (2026-12-11, D-1173)
+**Realism.** Split the Harbour into cells that load and unload around the player before maps get bigger (covers GFX-005 AC4). Whole list: `docs/plans/2026-12-gap-plan.md`.

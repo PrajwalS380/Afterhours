@@ -43,3 +43,6 @@ Anything that gives power, access to people or visibility (never).
 
 ## Status
 ⬜ Not started — Stage 5 evaluation
+
+## Gap plan (2026-12-11, D-1173)
+**Later stage (5).** Write the evaluation only: what a membership could include, and that it never gives an advantage. Whole list: `docs/plans/2026-12-gap-plan.md`.

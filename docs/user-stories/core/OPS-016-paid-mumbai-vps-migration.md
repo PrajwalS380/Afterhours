@@ -44,3 +44,6 @@ Multiple regions.
 
 ## Status
 ⬜ Not started — Stage 4, needs owner approval (cost)
+
+## Gap plan (2026-12-11, D-1173)
+**Owner (cost).** Only at Stage 4 if the free VM is full; about ₹800–1,000/month. Nothing is bought without approval. Whole list: `docs/plans/2026-12-gap-plan.md`.

@@ -45,3 +45,6 @@ Tattoos (later cosmetics).
 
 ## Status
 🟡 Partly built — Built: skin tones in the quick avatar (#47). Missing: realistic skin and detail toggles (SYS-W15).
+
+## Gap plan (2026-12-11, D-1173)
+**Realism.** Skin shader with a per-tier detail toggle on the shared body (SYS-W15), after the Build list. Whole list: `docs/plans/2026-12-gap-plan.md`.

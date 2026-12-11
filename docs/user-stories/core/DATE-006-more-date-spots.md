@@ -44,3 +44,6 @@ Paid themes (ECO-008).
 
 ## Status
 ⬜ Not started — Stage 4
+
+## Gap plan (2026-12-11, D-1173)
+**Phone check / Realism.** AC4 through the Device check screen (it visits a date spot); AC3 realism passes later. Whole list: `docs/plans/2026-12-gap-plan.md`.

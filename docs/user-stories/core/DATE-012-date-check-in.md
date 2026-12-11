@@ -44,3 +44,6 @@ Contacting authorities on the player's behalf.
 
 ## Status
 ⬜ Not started — Stage 6
+
+## Gap plan (2026-12-11, D-1173)
+**Build now.** 'Check on me in 30/60/90 min' before a date; a quiet 'Are you okay?' card at that time with 'I'm fine' / 'Get help'. Help screen with helplines works offline. No location is tracked. A trusted contact is stored only on the phone. Whole list: `docs/plans/2026-12-gap-plan.md`.

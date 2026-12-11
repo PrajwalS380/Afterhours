@@ -46,3 +46,6 @@ Video (PHN-006).
 
 ## Status
 🟡 Partly built — Built: reveal screen. Missing: photo storage and moderation (owner decision, may cost).
+
+## Gap plan (2026-12-11, D-1173)
+**Ready, off.** Upload, moderation queue and auto-delete built against a storage slot. Recommended slot: Cloudflare R2 free tier (₹0). Owner creates the bucket. Whole list: `docs/plans/2026-12-gap-plan.md`.

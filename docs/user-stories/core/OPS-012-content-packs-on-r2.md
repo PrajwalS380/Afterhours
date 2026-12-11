@@ -46,3 +46,6 @@ Streaming within a session (SYS-W3).
 
 ## Status
 ⬜ Not started — Stage 4
+
+## Gap plan (2026-12-11, D-1173)
+**Owner.** AC5: recommended host is the Cloudflare R2 free tier (10 GB, no egress fees, ₹0). Owner says yes and creates the bucket. Whole list: `docs/plans/2026-12-gap-plan.md`.

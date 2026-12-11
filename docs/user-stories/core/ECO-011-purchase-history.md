@@ -43,3 +43,6 @@ Spending limits (owner decision).
 
 ## Status
 ⬜ Not started — Stage 5
+
+## Gap plan (2026-12-11, D-1173)
+**Build now.** Account → Purchases from the existing coin ledger, refunds marked, included in the data export. Agent B: the RPC (B-41). Lead: the screen. Whole list: `docs/plans/2026-12-gap-plan.md`.

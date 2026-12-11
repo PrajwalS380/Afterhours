@@ -47,3 +47,6 @@ Uploading to Play automatically (manual at first).
 
 ## Status
 ⬜ Not started — waits for the Play Console purchase near the end of Stage 2 (owner approval, D-02).
+
+## Gap plan (2026-12-11, D-1173)
+**Ready, off.** The Lead writes the release workflow (signed AAB) and tests it with a throwaway key. It runs only when the owner adds the real signing secrets, near Stage 2 with Play Console (owner approval, one-time cost). Whole list: `docs/plans/2026-12-gap-plan.md`.

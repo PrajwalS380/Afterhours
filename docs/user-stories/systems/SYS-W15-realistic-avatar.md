@@ -50,3 +50,6 @@ Hero renders in CI (artifacts), perf capture with 12 avatars, recipe migration t
 
 ## Out of scope
 "Use my face" (DR-004, P1 per review §4.5).
+
+## Gap plan (2026-12-11, D-1173)
+**Realism, after the Build list.** One shared body; skin shader with per-tier detail; 10+ hair-card styles; modular clothes; inside the people draw-call budget per tier (covers AVA-004/005/007/011). Whole list: `docs/plans/2026-12-gap-plan.md`.

@@ -45,3 +45,6 @@ Loadouts (AVA-008).
 
 ## Status
 🟡 Partly built — Built: cosmetic outfits in the store (#74). Missing: real modular clothes on the shared skeleton (SYS-W15).
+
+## Gap plan (2026-12-11, D-1173)
+**Realism.** Modular clothes on the shared skeleton (SYS-W15), after the Build list. Whole list: `docs/plans/2026-12-gap-plan.md`.

@@ -708,5 +708,28 @@ Finish the core stories that are only partly built, server side. Start each bran
 3. Then review the Lead's DR-065/DR-066 versions (see the note above) before any new Stage C/D work.
 Stage C/D server work (SYS-C*, SYS-D*, DR-026+) is paused until the core list is done; the Lead will say when.
 
+## Round G — the gap plan (2026-12-11, D-1173)
+The owner asked for every open gap to be planned and built (`docs/plans/2026-12-gap-plan.md`). Server parts for you:
+
+## B-40 · Outfit loadouts storage (AVA-008)
+3 free outfit slots (combat, date, crew) stored with the avatar recipe (AVA-010): `outfit_slots_get`, `outfit_slot_save
+{slot, recipe}`, `outfit_slot_wear {slot}`. Only items the player owns; kept across phones. No paid slots.
+
+## B-41 · Purchase history (ECO-011)
+`purchases_list {cursor?}` from the coin ledger: item purchases, coin packs (real-money amount when billing exists),
+refunds marked. Add it to the data export (ACC-010).
+
+## B-42 · Crew XP, levels and weekly challenges (CRW-004)
+Crew XP from members' match results (capped per member per day), crew level from XP, 3 weekly challenges with
+cosmetic rewards only, never asking for social actions (no "message X", no "date Y").
+
+## B-43 · Date-spot themes and couple outfits (ECO-008)
+Store items: cosmetic date-spot themes and matching outfit pairs. Every spot works without them; both partners see
+the theme; never prompt the other partner to buy.
+
+## B-44 · Each World's weather in matches (SYS-C4)
+When the allocator books a match server, pass the World's region weather (`weather_now`) so the server starts with
+`--weather <type>` (the flag exists, D-1168).
+
 ---
 *More tasks will be added here by the Lead.*

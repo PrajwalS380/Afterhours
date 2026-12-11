@@ -44,3 +44,6 @@ Push delivery (PHN-009).
 
 ## Status
 🟡 Partly built — Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Missing: push notifications (needs B-37).
+
+## Gap plan (2026-12-11, D-1173)
+**Ready, off.** Settings switch 'Notifications on this phone', registration with `push_register` (B-37 is built) and the Android push wrapper. Owner step: a free Firebase project (`docs/ops/push.md`). Whole list: `docs/plans/2026-12-gap-plan.md`.

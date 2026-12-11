@@ -44,3 +44,6 @@ Multi-region.
 
 ## Status
 ⬜ Not started — Stage 4
+
+## Gap plan (2026-12-11, D-1173)
+**Build now (₹0 part).** Debug builds talk to dev, release builds always to prod (a test checks a release build can't point at dev); deploy workflows name their environment and use separate secrets. The prod server itself is a cost (OPS-016) and waits for the owner. Whole list: `docs/plans/2026-12-gap-plan.md`.

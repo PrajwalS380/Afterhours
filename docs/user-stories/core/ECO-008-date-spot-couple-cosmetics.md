@@ -44,3 +44,6 @@ Date spots themselves (DATE-002, DATE-006).
 
 ## Status
 ⬜ Not started — Stage 5
+
+## Gap plan (2026-12-11, D-1173)
+**Build now.** Cosmetic-only date-spot themes and couple outfits; every spot works fully without them; both partners see them; no 'your partner should buy' prompts. Agent B: the store items (B-43). Lead: the looks. Whole list: `docs/plans/2026-12-gap-plan.md`.

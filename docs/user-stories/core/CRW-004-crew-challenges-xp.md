@@ -44,3 +44,6 @@ Crew bank and money (DR-018).
 
 ## Status
 ⬜ Not started — Stage 5
+
+## Gap plan (2026-12-11, D-1173)
+**Build now.** Crew XP from members' match results, crew levels, weekly challenges with cosmetic rewards only, none asking for social actions. Agent B: server (B-42). Lead: crew screen. Whole list: `docs/plans/2026-12-gap-plan.md`.

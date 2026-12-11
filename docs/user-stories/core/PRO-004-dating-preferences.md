@@ -44,3 +44,6 @@ Dating gate (SAF-008).
 
 ## Status
 🟡 Partly built — Built: server preferences and two-way match (#94). Missing: dating gate, which needs SAF-008.
+
+## Gap plan (2026-12-11, D-1173)
+**Ready, off.** Waits for the dating gate (SAF-008 plan): the gate is built with the manual-review fallback, then Dates opens to verified players. Whole list: `docs/plans/2026-12-gap-plan.md`.

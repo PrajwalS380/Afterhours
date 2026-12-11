@@ -45,3 +45,6 @@ Train traffic in the open city (SYS-W11).
 
 ## Status
 ⬜ Not started — Stage 6
+
+## Gap plan (2026-12-11, D-1173)
+**Later stage (6).** Reuse the SYS-W11 train: a fight on a moving train. Whole list: `docs/plans/2026-12-gap-plan.md`.
