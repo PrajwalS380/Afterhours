@@ -89,9 +89,10 @@ func test_ferris_wheel_turns_with_the_clock() -> void:
 	ride.ride_to(ride.TURN_S * 0.25)
 	assert_true(absf(ride.height() - ride.radius) < 0.01)
 	assert_true(absf(ride.wheel.rotation.z - PI / 2) < 0.001, "the wheel turns too")
-	# The rim always meets the cabin: the rim point at the ride's angle sits where the cabin is (x 0, height 2.2 below hub).
+	# The rim always meets the cabin's arm: the rim point at the ride's angle sits right above the cabin (x 0, the
+	# hanger 1.2 m over the 2.2 m roof, D-1190).
 	var rim: Vector3 = ride.wheel.global_transform * Vector3(0, -ride.radius, 0)
-	assert_true(Vector2(rim.x, rim.y).distance_to(Vector2(0, 2.2)) < 0.01, "rim at the cabin: %s" % rim)
+	assert_true(Vector2(rim.x, rim.y).distance_to(Vector2(0, 3.4)) < 0.01, "rim at the cabin's arm: %s" % rim)
 	root.free()
 
 

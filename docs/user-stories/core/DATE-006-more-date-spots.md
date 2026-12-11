@@ -47,3 +47,5 @@ Paid themes (ECO-008).
 
 ## Gap plan (2026-12-11, D-1173)
 **Phone check / Realism.** AC4 through the Device check screen (it visits a date spot); AC3 realism passes later. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built (2026-12-11, D-1190):** AC3 realism pass from screenshots: bonfire moon, stars, moon path on the sea, waterline and fire bounce light; market bulbs, kettle and steam; Ferris cabin beside the wheel with calmer colours. Test: `tests/unit/test_date_realism.gd`. Left: AC4 numbers from the Device check on the owner's phone.

@@ -66,7 +66,7 @@ marked **(cost)** below.
 | AVA-012 AC4 | Faces at full strength | Screenshot review of all expressions at High; tune until they read at phone size. |
 | LC-002 | The rest of the Harbour (SYS-W4) | Art passes sector by sector after the Docks: Old Port, Fish Market, Container Yard, Cliffs. |
 | PHN-001 AC3 | Realistic phone look | **Built.** D-1139 handset frame; the wallpaper is now a night skyline with lit windows and lens bokeh, the glass has a glare, a top sheen and darker edges, and the battery icon is drawn properly. Left: the owner's look on a phone. |
-| DATE-002 AC4, DATE-006 AC3 | Date spots to the realism bar | Light and material passes on the rooftop, Night Market stroll, beach bonfire and Ferris wheel. |
+| DATE-002 AC4, DATE-006 AC3 | Date spots to the realism bar | **Built (D-1190).** Screenshot review of all four spots; fixes at the bonfire (moon, stars, moon path, waterline, fire bounce), market (bulbs, kettle, steam) and Ferris wheel (cabin beside the wheel, colours, stalls). Rooftop already passed. Left: the owner's look. |
 | GFX-005 AC4 | Big maps loaded in parts (SYS-W3) | **Already built** (`CellLoader`/`CellGrid`, the Harbour streams its props in 100 m cells with baked impostors). Left: the AC1/AC2 numbers on the owner's phone, which the Device check screen measures. |
 
 ### Later stages (short plan kept, no build now)
