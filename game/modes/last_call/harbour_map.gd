@@ -42,6 +42,7 @@ var courier_route: Array[Vector3] = [Vector3(-100, 0, -100), Vector3(100, 0, -10
 var palette: Greybox
 
 var _batch: GreyboxBatch
+var streamer: CellLoader              ## streams the realistic props around the camera (SYS-W3); null on Low/servers
 var _rng := RandomNumberGenerator.new()
 
 
@@ -89,12 +90,28 @@ func build(seed_value: int) -> void:
 		HarbourDressing.materials(_batch)
 		HarbourDressing.dress(self, WATER_Z)
 		SectorLamps.add_all(self, sector_lights)   # light pools inside the sectors (D-1157)
+		streamer = _stream_props()
 	var t0 := Time.get_ticks_msec()
 	_batch.finish()
 	var t1 := Time.get_ticks_msec()
 	_bake()
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--map-timing"):
 		print("MAP timing: merge %d ms, bake %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
+
+
+## World streaming (SYS-W3, D-1159): the props of every dressing go into 100 m cells and load around the camera.
+func _stream_props() -> CellLoader:
+	var loader := CellLoader.new()
+	loader.name = "CellLoader"
+	var ml := Engine.get_main_loop() as SceneTree
+	var g: Node = ml.root.get_node_or_null("Graphics") if ml else null
+	loader.tier = int(g.get("tier")) if g else 1
+	for root_name in ["DocksDressing", "HarbourDressing", "SectorLamps"]:
+		var root := get_node_or_null(root_name)
+		if root:
+			loader.adopt(root)
+	add_child(loader)
+	return loader
 
 
 func _bake() -> void:

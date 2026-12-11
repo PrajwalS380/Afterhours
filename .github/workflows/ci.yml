@@ -129,6 +129,17 @@ jobs:
           echo "Extractions across both matches: $total"
           if [ "$total" -lt 1 ]; then echo "::error::nobody extracted in either match"; exit 1; fi
 
+      - name: World streaming — sprint and drive across the Harbour, impostors up to date (SYS-W3)
+        run: |
+          godot --headless --fixed-fps 30 --path . res://tests/tools/streaming_check.tscn 2>&1 | tee streaming.log
+          tools/ci/check_log.sh streaming.log
+          grep -q "STREAMING CHECK PASS" streaming.log
+          godot --headless --path . res://tests/tools/bake_impostors.tscn 2>&1 | tee impostors.log
+          tools/ci/check_log.sh impostors.log
+          if [ -n "$(git status --porcelain game/world/cells)" ]; then
+            echo "::error::impostors are stale: run tests/tools/bake_impostors.tscn and commit game/world/cells"; exit 1
+          fi
+
       - name: Clue Hunt — two full all-bot match simulations (SYS-M4 AC3)
         run: |
           # Across seeds 11 and 7: at least one clue secured by extracting, and at least one taken from a rival.
