@@ -919,6 +919,10 @@ msgstr ""
 msgid "Approve %s's plan"
 msgstr ""
 
+#: game/autoload/check_in_watch.gd
+msgid "Are you okay?"
+msgstr ""
+
 #: game/crew/crew_hq.gd
 msgid "Armoury"
 msgstr ""
@@ -1319,7 +1323,11 @@ msgstr ""
 msgid "Calendar · events"
 msgstr ""
 
-#: game/ui/social/safety_center.gd game/ui/social/unsafe_panel.gd
+#: game/ui/social/check_in_panel.gd
+msgid "Call %s"
+msgstr ""
+
+#: game/ui/social/check_in_panel.gd game/ui/social/safety_center.gd game/ui/social/unsafe_panel.gd
 msgid "Call %s · %s"
 msgstr ""
 
@@ -1373,6 +1381,10 @@ msgstr ""
 
 #: game/modes/last_call/last_call.gd game/scenes/dates/rooftop_date.gd game/ui/social/account_screen.gd
 msgid "Cancel"
+msgstr ""
+
+#: game/ui/social/check_in_panel.gd
+msgid "Cancel the check-in"
 msgstr ""
 
 #: game/scenes/dates/cans_game.gd
@@ -1447,12 +1459,20 @@ msgstr ""
 msgid "Check it every second"
 msgstr ""
 
+#: game/ui/social/dates_screen.gd
+msgid "Check on me"
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "Check they're breathing"
 msgstr ""
 
 #: game/business/business_loop.gd
 msgid "Checked. Next checkpoint."
+msgstr ""
+
+#: game/autoload/check_in_watch.gd
+msgid "Checking again: are you okay?"
 msgstr ""
 
 #: game/ui/social/prison_screen.gd
@@ -2471,6 +2491,10 @@ msgstr ""
 msgid "Get clear of the deal"
 msgstr ""
 
+#: game/autoload/check_in_watch.gd game/ui/social/check_in_panel.gd
+msgid "Get help"
+msgstr ""
+
 #: game/modes/heist/heist_scene.gd
 msgid "Get the bag to the getaway car"
 msgstr ""
@@ -2719,7 +2743,7 @@ msgstr ""
 msgid "Helmet level %d"
 msgstr ""
 
-#: game/ui/social/safety_center.gd game/ui/social/unsafe_panel.gd
+#: game/ui/social/check_in_panel.gd game/ui/social/safety_center.gd game/ui/social/unsafe_panel.gd
 msgid "Help, any time"
 msgstr ""
 
@@ -2839,6 +2863,14 @@ msgstr ""
 msgid "I'll tell a friend who I'm meeting, where and when, and check in after."
 msgstr ""
 
+#: game/autoload/check_in_watch.gd
+msgid "I'm fine"
+msgstr ""
+
+#: game/ui/social/check_in_panel.gd
+msgid "I'm not okay. Please call me."
+msgstr ""
+
 #: game/ui/social/guidelines_view.gd
 msgid "I've read them — continue"
 msgstr ""
@@ -2849,6 +2881,10 @@ msgstr ""
 
 #: game/ui/social/after_match_screen.gd
 msgid "If your partner taps Play again too, you'll be teamed up."
+msgstr ""
+
+#: game/ui/social/check_in_panel.gd
+msgid "In %d min"
 msgstr ""
 
 #: game/ui/social/safety_center.gd
@@ -3571,6 +3607,10 @@ msgstr ""
 msgid "Meeting someone in real life"
 msgstr ""
 
+#: game/ui/social/check_in_panel.gd
+msgid "Meeting someone? We'll ask if you're okay at the time you pick. It stays on this phone: no location, nothing sent."
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Members choose which of their Memory Book highlights to show here."
 msgstr ""
@@ -3753,6 +3793,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "NOV"
+msgstr ""
+
+#: game/ui/social/check_in_panel.gd
+msgid "Name"
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -4485,6 +4529,10 @@ msgstr ""
 
 #: game/ui/settings_panel.gd
 msgid "Phone (read only in a match)"
+msgstr ""
+
+#: game/ui/social/check_in_panel.gd
+msgid "Phone number"
 msgstr ""
 
 #: game/ui/social/reveal_screen.gd
@@ -5283,12 +5331,20 @@ msgstr ""
 msgid "Save badges and frame"
 msgstr ""
 
+#: game/ui/social/check_in_panel.gd
+msgid "Save contact"
+msgstr ""
+
 #: game/ui/night_report_card.gd
 msgid "Save image"
 msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Save look"
+msgstr ""
+
+#: game/ui/social/check_in_panel.gd
+msgid "Saved on this phone."
 msgstr ""
 
 #: game/ui/night_report_card.gd
@@ -6045,6 +6101,10 @@ msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
 msgid "Test the alarm (risky: police come sooner on the job)"
+msgstr ""
+
+#: game/ui/social/check_in_panel.gd
+msgid "Text %s"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -6851,6 +6911,10 @@ msgstr ""
 msgid "Trust and your data"
 msgstr ""
 
+#: game/ui/social/check_in_panel.gd
+msgid "Trusted contact (only on this phone)"
+msgstr ""
+
 #: game/ui/social/crew_screen.gd
 msgid "Try a job with them"
 msgstr ""
@@ -6965,6 +7029,10 @@ msgstr ""
 
 #: game/ui/social/crew_screen.gd
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
+msgstr ""
+
+#: game/ui/social/safety_center.gd
+msgid "Use \"Check on me\" in Dates: we'll ask if you're okay at the time you pick. It stays on your phone."
 msgstr ""
 
 #: game/onboarding/enter_night.gd
@@ -7235,6 +7303,10 @@ msgstr ""
 msgid "We plan to meet"
 msgstr ""
 
+#: game/ui/social/check_in_panel.gd
+msgid "We'll check on you in %d min."
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "We'll check your name when you're online."
 msgstr ""
@@ -7445,6 +7517,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "You asked for Level %d — waiting for %s."
+msgstr ""
+
+#: game/autoload/check_in_watch.gd
+msgid "You asked us to check on you."
 msgstr ""
 
 #: game/ui/social/wars_screen.gd

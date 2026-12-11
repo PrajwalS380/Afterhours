@@ -125,6 +125,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-134 | The Drift on screen: current step after reconnect, haze/dust/shake, Drift memory replay | SYS-C1 | **done** (branch `core/sys-c1-drift-client`, stacked on `core/sys-d3-swimming`): `game/world/drift/drift_look.gd` (DriftLook), `game/scenes/drift/drift_memory.tscn`, phone app "Drift", `CameraRig.shake`, `PhaseLook.set_drift`, `SocialApi.drift_state/drift_recap`; D-1172 |
 | L-135 | Plan for every open gap; Gap plan section in each open story | all open stories | **done** (branch `core/gaps-plan`): `docs/plans/2026-12-gap-plan.md`, B-40–B-44 for Agent B; D-1173 |
 | L-136 | Device check screen: lobby load and frame rate on a real phone | HUB-001, GFX-003, DATE-006 | **done** (branch `core/gap-device-check`, stacked on `core/gaps-plan`): `game/scenes/device_check/`, Settings button; D-1174 |
+| L-137 | Date check-in: "Check on me", "Are you okay?" card, offline help | DATE-012 | **done** (branch `core/gap-date-check-in`, stacked on `core/gap-device-check`): `game/social/check_in.gd`, `game/ui/social/check_in_panel.gd`, autoload `CheckInWatch`; D-1175 |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

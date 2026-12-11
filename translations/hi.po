@@ -692,6 +692,9 @@ msgstr ""
 msgid "Approve %s's plan"
 msgstr ""
 
+msgid "Are you okay?"
+msgstr ""
+
 msgid "Armoury"
 msgstr ""
 
@@ -992,6 +995,9 @@ msgstr ""
 msgid "Calendar · events"
 msgstr ""
 
+msgid "Call %s"
+msgstr ""
+
 msgid "Call %s · %s"
 msgstr ""
 
@@ -1033,6 +1039,9 @@ msgstr ""
 
 msgid "Cancel"
 msgstr "रद्द करें"
+
+msgid "Cancel the check-in"
+msgstr ""
 
 msgid "Cans: %d"
 msgstr ""
@@ -1088,10 +1097,16 @@ msgstr ""
 msgid "Check it every second"
 msgstr ""
 
+msgid "Check on me"
+msgstr ""
+
 msgid "Check they're breathing"
 msgstr ""
 
 msgid "Checked. Next checkpoint."
+msgstr ""
+
+msgid "Checking again: are you okay?"
 msgstr ""
 
 msgid "Checking with the court…"
@@ -1856,6 +1871,9 @@ msgstr ""
 msgid "Get clear of the deal"
 msgstr ""
 
+msgid "Get help"
+msgstr ""
+
 msgid "Get the bag to the getaway car"
 msgstr ""
 
@@ -2132,6 +2150,12 @@ msgstr "मैं समझता/समझती हूँ कि शेयर 
 msgid "I'll tell a friend who I'm meeting, where and when, and check in after."
 msgstr "मैं किसी दोस्त को बताऊँगा/बताऊँगी कि किससे, कहाँ और कब मिल रहा/रही हूँ, और बाद में उन्हें ख़बर दूँगा/दूँगी।"
 
+msgid "I'm fine"
+msgstr ""
+
+msgid "I'm not okay. Please call me."
+msgstr ""
+
 msgid "I've read them — continue"
 msgstr ""
 
@@ -2140,6 +2164,9 @@ msgstr ""
 
 msgid "If your partner taps Play again too, you'll be teamed up."
 msgstr "अगर आपका पार्टनर भी फिर से खेलें दबाए, तो आप एक टीम में होंगे।"
+
+msgid "In %d min"
+msgstr ""
 
 msgid "In a chat or on a player card. Two taps end any date or call with them, block them and send an urgent report at once."
 msgstr ""
@@ -2681,6 +2708,9 @@ msgstr ""
 msgid "Meeting someone in real life"
 msgstr ""
 
+msgid "Meeting someone? We'll ask if you're okay at the time you pick. It stays on this phone: no location, nothing sent."
+msgstr ""
+
 msgid "Members choose which of their Memory Book highlights to show here."
 msgstr ""
 
@@ -2817,6 +2847,9 @@ msgid "NO POWER — get out of this sector"
 msgstr "बिजली नहीं — इस इलाके से निकलो"
 
 msgid "NOV"
+msgstr ""
+
+msgid "Name"
 msgstr ""
 
 msgid "Need a shooter for a dock job. You in?"
@@ -3366,6 +3399,9 @@ msgid "Phone"
 msgstr ""
 
 msgid "Phone (read only in a match)"
+msgstr ""
+
+msgid "Phone number"
 msgstr ""
 
 msgid "Phone numbers"
@@ -3965,11 +4001,17 @@ msgstr "सेव करें"
 msgid "Save badges and frame"
 msgstr ""
 
+msgid "Save contact"
+msgstr ""
+
 msgid "Save image"
 msgstr ""
 
 msgid "Save look"
 msgstr "लुक सेव करें"
+
+msgid "Saved on this phone."
+msgstr ""
 
 msgid "Saved to the phone's game folder."
 msgstr ""
@@ -4536,6 +4578,9 @@ msgid "Terms"
 msgstr ""
 
 msgid "Test the alarm (risky: police come sooner on the job)"
+msgstr ""
+
+msgid "Text %s"
 msgstr ""
 
 msgid "Text and button size"
@@ -5141,6 +5186,9 @@ msgstr "ट्रस्ट लेवल 5 में से %d"
 msgid "Trust and your data"
 msgstr "भरोसा और आपका डेटा"
 
+msgid "Trusted contact (only on this phone)"
+msgstr ""
+
 msgid "Try a job with them"
 msgstr ""
 
@@ -5227,6 +5275,9 @@ msgstr ""
 
 msgid "Up to 30 players. Pick a name (3–20 letters or numbers) and how people join."
 msgstr "30 खिलाड़ियों तक। नाम चुनें (3–20 अक्षर या अंक) और लोग कैसे जुड़ेंगे।"
+
+msgid "Use \"Check on me\" in Dates: we'll ask if you're okay at the time you pick. It stays on your phone."
+msgstr ""
 
 msgid "Use my face"
 msgstr ""
@@ -5429,6 +5480,9 @@ msgstr ""
 msgid "We plan to meet"
 msgstr "हम मिलने का प्लान बना रहे हैं"
 
+msgid "We'll check on you in %d min."
+msgstr ""
+
 msgid "We'll check your name when you're online."
 msgstr ""
 
@@ -5587,6 +5641,9 @@ msgstr ""
 
 msgid "You asked for Level %d — waiting for %s."
 msgstr "आपने लेवल %d माँगा — %s का इंतज़ार है।"
+
+msgid "You asked us to check on you."
+msgstr ""
 
 msgid "You attack %s"
 msgstr ""

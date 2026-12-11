@@ -24,6 +24,7 @@ Graphics="*res://game/autoload/graphics.gd"
 SoundBank="*res://game/audio/sound_bank.gd"
 ErrorReporter="*res://game/autoload/error_reporter.gd"
 LiveOps="*res://game/autoload/live_ops.gd"
+CheckInWatch="*res://game/autoload/check_in_watch.gd"
 
 [display]
 
