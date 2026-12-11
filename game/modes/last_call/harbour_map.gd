@@ -434,6 +434,7 @@ func _nightclub(c: Vector3) -> void:
 func _containers(c: Vector3) -> void:
 	var colors := ["container_red", "container_blue", "container_green"]
 	var k := 0
+	var stacks := []   # ground-level boxes, for the realism pass's props
 	for row in range(-70, 71, 20):
 		for col in range(-75, 76, 15):
 			if _rng.randf() < 0.3:
@@ -442,6 +443,7 @@ func _containers(c: Vector3) -> void:
 			var size := Vector3(2.4, 2.6, 6.0) if turned else Vector3(6.0, 2.6, 2.4)
 			var p := c + Vector3(col, 1.3, row)
 			_batch.box("containers", p, size, colors[k % 3])
+			stacks.append({"pos": p, "size": size, "turned": turned})
 			if _rng.randf() < 0.25:
 				_batch.box("containers", p + Vector3(0, 2.6, 0), size, colors[(k + 1) % 3])
 				# A ladder up the long side of every stack (CBT-001): a 5.2 m lookout over the yard.
@@ -455,6 +457,9 @@ func _containers(c: Vector3) -> void:
 	_batch.box("containers", c + Vector3(40, 18.5, -80), Vector3(30, 1.2, 10), "crane")
 	_ladder(c + Vector3(52, 0, -75), 19.1, Vector3(0, 0, 1))   # up to the crane deck: the yard's sniper perch
 	_lamp(c + Vector3(0, 0, 0), Color("ffd27a"), "containers")
+	if palette.realistic:   # realism pass (LC-002): photoscanned steel and props, screens on Medium/High only
+		SectorDressing.container_materials(_batch)
+		SectorDressing.dress_containers(self, c, stacks)
 
 
 func _fish_market(c: Vector3) -> void:
@@ -468,6 +473,9 @@ func _fish_market(c: Vector3) -> void:
 		_car("fish_market", c + Vector3(-30 + i * 25, 0, 40), 0.0)   # delivery trucks
 	_props("fish_market", c + Vector3(0, 0, 45), 8, 50)
 	_lamp(c + Vector3(0, 0, 25), Color("9fb4ff"), "fish_market")
+	if palette.realistic:   # realism pass (LC-002)
+		SectorDressing.fish_market_materials(_batch)
+		SectorDressing.dress_fish_market(self, c)
 
 
 func _docks(c: Vector3) -> void:

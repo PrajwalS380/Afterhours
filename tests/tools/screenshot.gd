@@ -22,6 +22,10 @@ func _ready() -> void:
 		await _docks(out)
 		get_tree().quit()
 		return
+	if SECTOR_SHOTS.has(str(args.get("scene", ""))):
+		await _sector(out, str(args.get("scene", "")))
+		get_tree().quit()
+		return
 	if str(args.get("scene", "")) == "social":
 		await _social(out)
 		get_tree().quit()
@@ -161,6 +165,39 @@ func _last_call(out: String, view: String) -> void:
 
 
 ## The match map's Docks at night from three fixed spots (realism pass: before/after shots from the same place).
+## Fixed camera spots per Harbour sector (LC-002 realism pass): [name, eye offset, look-at offset] from the centre.
+const SECTOR_SHOTS := {
+	"containers": [["yard_street", Vector3(-92, 1.7, -5), Vector3(-40, 2.5, 0)],
+		["yard_aisle", Vector3(-7.5, 1.7, 62), Vector3(-7.5, 1.6, -20)],
+		["yard_crane", Vector3(8, 1.7, -46), Vector3(40, 12, -80)],
+		["yard_south", Vector3(-45, 1.7, 30), Vector3(-67.5, 1.0, 48)]],
+	"fish_market": [["fish_front", Vector3(-12, 1.7, 30), Vector3(0, 2.5, -10)],
+		["fish_hall", Vector3(-33, 1.7, -4), Vector3(10, 1.0, -12)],
+		["fish_trucks", Vector3(-48, 1.7, 58), Vector3(-5, 1.0, 40)],
+		["fish_yard", Vector3(-8, 1.7, 30), Vector3(-25, 2.0, 2)]],
+}
+
+
+## The match map's sector at night from its fixed spots (before/after shots from the same place).
+func _sector(out: String, id: String) -> void:
+	var lc: Node = load("res://game/modes/last_call/last_call.tscn").instantiate()
+	lc.match_seed = 11
+	add_child(lc)
+	await _frames(10)
+	lc._layer.visible = false
+	var c := HarbourMap.sector_center(id)
+	var cam := Camera3D.new()
+	cam.far = 600.0
+	cam.fov = 70.0
+	lc.add_child(cam)
+	cam.current = true
+	for shot in SECTOR_SHOTS[id]:
+		cam.global_position = c + shot[1]
+		cam.look_at(c + shot[2])
+		await _frames(8)
+		_save(out.path_join(str(shot[0]) + ".png"))
+
+
 func _docks(out: String) -> void:
 	var lc: Node = load("res://game/modes/last_call/last_call.tscn").instantiate()
 	lc.match_seed = 11
