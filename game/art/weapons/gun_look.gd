@@ -454,7 +454,7 @@ func _longshot(k: PartKit) -> void:
 	k.loft("polymer", OLIVE, st, [Vector4(0.02, 0.016, 0.4, 0), Vector4(0.023, 0.024, 0.35, -0.004),
 		Vector4(0.024, 0.03, 0.35, -0.01), Vector4(0.02, 0.028, 0.35, -0.02), Vector4(0.022, 0.042, 0.3, -0.015),
 		Vector4(0.023, 0.05, 0.3, -0.01)], Vector3.RIGHT, 16)
-	k.blob("polymer", OLIVE.darkened(0.1), P(-0.3, by + 0.03), Vector3(0.019, 0.012, 0.08), Basis(), 0.3)
+	k.blob("polymer", OLIVE.darkened(0.1), P(-0.3, by - 0.012), Vector3(0.019, 0.014, 0.08), Basis(), 0.3)   # cheek riser
 	k.blob("rubber", RUBBER, P(-0.428, by - 0.05), Vector3(0.024, 0.054, 0.01), Basis(), 0.25)
 	_grip(k, P(-0.05, -0.04), 0.09, 22.0, 0.015, 0.022, OLIVE)
 	_trigger(k, -0.0, -0.035)
@@ -491,11 +491,11 @@ func _volt(k: PartKit) -> void:
 
 ## Mount points per gun, in the gun's frame: [f, y] (and for a mag, its half width and half length).
 const MOUNTS := {
-	"kestrel_ar": {"optic": [0.07, 0.062], "muzzle": [0.63, 0.022, 0.0125], "grip": [0.42, -0.018], "mag": [0.233, -0.229, 0.012, 0.032]},
-	"mamba": {"muzzle": [0.37, 0.024, 0.011], "grip": [0.26, -0.012], "mag": [0.135, -0.207, 0.011, 0.023]},
+	"kestrel_ar": {"optic": [0.07, 0.062], "muzzle": [0.63, 0.022, 0.0125], "grip": [0.42, -0.004], "mag": [0.233, -0.229, 0.012, 0.032]},
+	"mamba": {"muzzle": [0.37, 0.018, 0.011], "grip": [0.27, 0.001], "mag": [0.135, -0.207, 0.011, 0.023]},
 	"vesper9": {"optic": [0.055, 0.038], "muzzle": [0.185, 0.026, 0.0], "mag": [0.0, -0.118, 0.015, 0.032]},
-	"breaker": {"optic": [0.2, 0.041], "muzzle": [0.62, 0.02, 0.012], "grip": [0.34, -0.03], "mag": [0.56, -0.006, 0.0, 0.0]},
-	"longshot": {"muzzle": [0.72, 0.02, 0.015], "grip": [0.3, -0.045], "mag": [0.075, -0.104, 0.016, 0.03]},
+	"breaker": {"optic": [0.2, 0.041], "muzzle": [0.62, 0.02, 0.012], "grip": [0.34, -0.026], "mag": [0.56, 0.02, 0.0, 0.0]},
+	"longshot": {"muzzle": [0.72, 0.02, 0.015], "grip": [0.3, -0.029], "mag": [0.075, -0.104, 0.016, 0.03]},
 }
 
 var _att := {}          ## slot → attachment id now shown
@@ -674,6 +674,11 @@ func _vgrip(k: PartKit) -> void:
 	k.push(clamp)
 	_clamp(k, 0.0, 0.04, 0.024)
 	k.pop()
+	k.box("metal_dark", ANOD, P(0.0, -0.001), Vector3(0.02, 0.003, 0.056))       # rail section bolted to the slots
+	k.fine = true
+	for f: float in [-0.02, 0.02]:
+		k.bolt(P(f, -0.0026), Vector3.DOWN, 0.002, STEEL)
+	k.fine = false
 	var path := PackedVector3Array()
 	var secs := []
 	for i in 7:

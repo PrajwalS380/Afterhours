@@ -396,6 +396,8 @@ func set_layers(mask: int) -> void:
 		_face.layers = mask
 	if _hair:
 		_hair.layers = mask
+	_gun_layers = mask
+	_style_gun()
 
 
 ## Hidden beyond `d` metres from the camera (a simpler stand-in takes over there).
@@ -406,10 +408,32 @@ func set_far_range(d: float) -> void:
 		_face.visibility_range_end = minf(d, FACE_RANGE_M)
 	if _hair:
 		_hair.visibility_range_end = minf(d, HairCards.NEAR_M)
+	_gun_far = d
+	_style_gun()
 
 
 func set_shadows(on: bool) -> void:
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_gun_shadows = on
+	_style_gun()
+
+
+var _gun_layers := 1
+var _gun_far := 0.0
+var _gun_shadows := true
+
+
+## The held gun and its attachments follow the body's layers (hidden from your own first-person camera), far
+## range and shadow setting.
+func _style_gun() -> void:
+	if _gun == null:
+		return
+	for m in _gun.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		mi.layers = _gun_layers
+		if _gun_far > 0.0 and (mi.visibility_range_end == 0.0 or mi.visibility_range_end > _gun_far):
+			mi.visibility_range_end = _gun_far
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _gun_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func mesh_instance() -> MeshInstance3D:
@@ -897,6 +921,7 @@ func set_gun_attachments(slots: Dictionary) -> void:
 	gun_attachments = slots.duplicate()
 	if _gun:
 		_gun.set_attachments(gun_attachments)
+		_style_gun()
 
 
 func set_gun_id(id: String) -> void:
@@ -914,12 +939,14 @@ func _mount_gun() -> void:
 		_gun_mount.name = "GunMount"
 		_gun_mount.bone_name = "gun"
 		_skel.add_child(_gun_mount)
+		_gun_mount.visible = _gun_shown
 	if _gun:
 		_gun.queue_free()
 	_gun = GunLook.build(gun_id if gun_id != "" else "kestrel_ar")
 	_gun.position = GunLook.hold(_gun.weapon_id).at
 	_gun_mount.add_child(_gun)
 	_gun.set_attachments(gun_attachments)
+	_style_gun()
 	if gun_color != Color("1a1b1e"):
 		_gun.tint(gun_color)
 
@@ -932,6 +959,8 @@ func _show_gun(on: bool) -> void:
 	if on != _gun_shown or _cur.is_empty():
 		_gun_shown = on
 		_skel.set_bone_pose_scale(_bone.gun, Vector3.ONE if on else Vector3.ONE * 0.001)
+		if _gun_mount:
+			_gun_mount.visible = on        # a put-away gun costs no draw calls
 
 
 func _capsule(r: float, h: float) -> CapsuleMesh:
