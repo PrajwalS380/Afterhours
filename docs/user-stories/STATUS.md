@@ -25,7 +25,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | OPS-012 | Content packs on R2 | P1 | 4 | 🟡 | Built: content packs with manifest, checksums, resumable downloads, Wi-Fi-only for big packs (#268). Missing: AC5 hosting cost approval by the owner (D-02). |
 | OPS-013 | Backups | P0 | 2 | ✅ | #91 |
 | OPS-014 | Monitoring & alerts | P1 | 2 | ✅ | #99 |
-| OPS-015 | Environment separation | P1 | 4 | ⬜ | Stage 4 |
+| OPS-015 | Environment separation | P1 | 4 | 🟡 | Built: prod build channel with its own URL and key (refused if they are dev's), prod builds can't be pointed elsewhere, separate hand-run prod deploy workflow with PROD_* secrets (D-1177). Missing: AC4 the production server's cost (OPS-016, owner). |
 | OPS-016 | Paid Mumbai VPS migration | P0 | 4 | ⬜ | Stage 4, needs owner approval (cost) |
 
 ## ACC

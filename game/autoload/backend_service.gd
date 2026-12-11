@@ -32,8 +32,16 @@ func is_configured() -> bool:
 	return not base_url.is_empty()
 
 
-## Points the app at a different backend (tests, CI, future build flavors).
+## OPS-015 AC2: a production build only ever talks to the production server it was built with.
+static func may_point_at(environment: String, built_url: String, new_url: String) -> bool:
+	return environment != "prod" or new_url.trim_suffix("/") == built_url.trim_suffix("/")
+
+
+## Points the app at a different backend (tests, CI, dev builds). Refused in production builds (OPS-015).
 func configure(new_base_url: String, new_server_key: String = BackendConfig.SERVER_KEY) -> void:
+	if not may_point_at(BackendConfig.ENVIRONMENT, BackendConfig.BASE_URL, new_base_url):
+		push_warning("Production builds always use the production server.")
+		return
 	base_url = new_base_url.trim_suffix("/")
 	server_key = new_server_key
 	session_token = ""
