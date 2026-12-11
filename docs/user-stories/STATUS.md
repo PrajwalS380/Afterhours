@@ -72,14 +72,14 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | AVA-001 | Base body pipeline | P0 | 2 | ➡️ | SYS-W15 realistic avatar v1 |
 | AVA-002 | Quick avatar | P0 | 2 | ✅ | #47 |
 | AVA-003 | Face customization | P1 | 4 | ➡️ | SYS-W15 |
-| AVA-004 | Skin | P1 | 4 | 🟡 | Built: skin tones in the quick avatar (#47). Missing: realistic skin and detail toggles (SYS-W15). |
-| AVA-005 | Hair & facial hair | P0 | 2 | 🟡 | Built: 6 simple hair styles, 8 colours and facial hair on the stand-in (#47). Missing: 10+ real hair-card styles (SYS-W15). |
+| AVA-004 | Skin | P1 | 4 | 🟡 | Built: skin tones (#47); a shaped body and a skin material per tier (D-1191, D-1192). Missing: the owner's look on a phone (SYS-W15 AC1). |
+| AVA-005 | Hair & facial hair | P0 | 2 | ✅ | Built: 11 hair styles as cards over the cap (D-1193), 8 colours and facial hair. |
 | AVA-006 | Body proportions | P1 | 4 | ➡️ | SYS-W15 |
 | AVA-007 | Outfits & slots | P0 | 2 | 🟡 | Built: cosmetic outfits in the store (#74). Missing: real modular clothes on the shared skeleton (SYS-W15). |
 | AVA-008 | Outfit loadouts | P2 | 4 | ✅ | Three free slots (Combat, Date, Crew), one-tap Wear, kept on the account (D-1181). Data export entry: B-40. |
 | AVA-009 | Emotes & animations | P1 | 2 | ✅ | Wave, toast, high five, laugh, salute, sit (Emotes); toast and high five are paired and need the other person to accept; laugh never near a downed player; in the lobby (solo ones) and the Afterparty (#93, #268). Realistic animations come with SYS-W15 (realism, later). |
 | AVA-010 | Avatar recipe sync | P0 | 2 | ✅ | #47 (looks in matches) |
-| AVA-011 | Avatar performance budget | P0 | 2 | 🟡 | Built: stand-in people at 2 draw calls (#28). Missing: the same budget for realistic avatars (SYS-W15). |
+| AVA-011 | Avatar performance budget | P0 | 2 | 🟡 | Built: people at 2 draw calls beyond 18 m, +face and hair cards up close (D-1191–D-1193); draw-call check passes. Missing: the 12-people frame time on the owner's phone (Device check). |
 | AVA-012 | Facial expressions | P1 | 3 | 🟡 | Built: smile, laugh, surprise, sad and wink on the stand-in face, triggered by emotes; Low tier keeps smile and laugh (`test_faces.gd`). Missing: AC4 a screenshot review at full strength (realism, later). |
 | AVA-013 | Masked look | P1 | 3 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 

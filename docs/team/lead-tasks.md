@@ -143,6 +143,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-152 | Realism pass on the date spots and the phone | DATE-006, DATE-002, PHN-001 | **done** (branches `core/gap-phone-glare` then `core/gap-date-realism`, stacked on `core/gap-phone-name`): moon, stars and moon path at the bonfire; market bulbs, kettle and steam; Ferris cabin on an arm beside the wheel; phone wallpaper and glass; D-1190; `tests/unit/test_date_realism.gd`. |
 | L-153 | People: a shaped body instead of capsules | SYS-W15, AVA-004 | **done** (branch `core/gap-people`, stacked on `core/gap-date-realism`): `game/art/characters/body_loft.gd`, StandInHuman uses it; hero renders `tests/tools/people_render.tscn`; D-1191; `tests/unit/test_body_loft.gd`. Next: skin material, hair cards, fabric detail. |
 | L-154 | People: skin and cloth materials per tier | SYS-W15, AVA-004, AVA-011 | **done** (branch `core/gap-people-skin`, stacked on `core/gap-people`): PEOPLE shader in `stand_in_human.gd`, Low keeps a plain material; D-1192; tests in `tests/unit/test_body_loft.gd`. Next: hair cards. |
+| L-155 | People: hair as cards, 11 styles | SYS-W15, AVA-005 | **done** (branch `core/gap-hair-cards`, stacked on `core/gap-people-skin`): `game/art/characters/hair_cards.gd`, 5 new styles in `AvatarRecipe.HAIR_STYLES`; D-1193; `tests/unit/test_hair_cards.gd`. Next: clothes as layers (AVA-007), owner review of renders (AC1). |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -120,7 +120,7 @@ func to_code() -> String:
 	var r := AvatarRecipe.new()
 	r.skin = clampi(roundi(float(data.skin.tone) * (AvatarRecipe.SKIN.size() - 1)), 0, AvatarRecipe.SKIN.size() - 1)
 	r.hair_style = AvatarRecipe.HAIR_STYLES.find({"hair_short": "short", "hair_long": "long", "hair_buzz": "buzz",
-		"hair_bun": "bun", "hair_curly": "curly", "hair_side_part": "short"}.get(str(data.hair.style), "short"))
+		"hair_bun": "bun", "hair_curly": "curly", "hair_side_part": "side_part"}.get(str(data.hair.style), "short"))
 	r.hair_color = {"black": 0, "dark_brown": 1, "brown": 2, "grey": 5, "white": 4, "henna": 6, "blue_tint": 7}.get(str(data.hair.color), 0)
 	r.facial = AvatarRecipe.FACIAL.find({"none": "none", "stubble": "stubble", "moustache": "moustache",
 		"short_beard": "beard", "full_beard": "beard"}.get(str(data.hair.facial), "none"))

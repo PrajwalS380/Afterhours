@@ -9,7 +9,8 @@ const VERSION := "v1"
 
 const SKIN := [Color("f1d3bc"), Color("e0b48f"), Color("c99a72"), Color("a8785a"), Color("8d5d3e"), Color("6e452c"),
 	Color("553420"), Color("3d2416")]
-const HAIR_STYLES := ["short", "buzz", "long", "bun", "curly", "bald"]
+## New styles are only ever added at the end, so old codes keep their hair (SYS-W15 part 3 added the last five).
+const HAIR_STYLES := ["short", "buzz", "long", "bun", "curly", "bald", "side_part", "wavy", "ponytail", "undercut", "braid"]
 const HAIR_COLORS := [Color("16110e"), Color("3a2516"), Color("6a4325"), Color("a27445"), Color("c9a46a"),
 	Color("7a7a7a"), Color("a4243b"), Color("2e4b8f")]
 const FACIAL := ["none", "stubble", "beard", "moustache"]

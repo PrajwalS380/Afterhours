@@ -48,3 +48,5 @@ Tattoos (later cosmetics).
 
 ## Gap plan (2026-12-11, D-1173)
 **Realism.** Skin shader with a per-tier detail toggle on the shared body (SYS-W15), after the Build list. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built (2026-12-11, D-1191, D-1192):** a shaped body and a skin material per tier (SYS-W15 parts 1–2): soft skin with warm edges on Medium/High, a plain material on Low.

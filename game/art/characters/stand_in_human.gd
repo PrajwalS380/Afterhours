@@ -66,6 +66,7 @@ var _gun_shown := false
 var _accent_mat: StandardMaterial3D
 var _face: MeshInstance3D                 ## AVA-012: eyes, lids, brows and mouth with blend shapes
 var _face_w := {}                         ## blend shape → current weight
+var _hair: MeshInstance3D                 ## SYS-W15: hair cards over the cap, up close only (HairCards)
 var _blink_in := 3.0
 var _low_tier := false
 var _flinch := 0.0                       ## a hit's jolt (DR-019 realism: procedural reaction on the hit bone), decays fast
@@ -145,6 +146,16 @@ func _ready() -> void:
 	_face.visibility_range_end = FACE_RANGE_M
 	for sname in StandInFace.SHAPES:
 		_face_w[sname] = 0.0
+	if HairCards.has_cards(hair_style):
+		_hair = MeshInstance3D.new()
+		_hair.name = "HairCards"
+		_hair.mesh = HairCards.build(global_rest.head, _bone.head, hair_style, hair, headwear == "cap")
+		_skel.add_child(_hair)
+		_hair.skeleton = NodePath("..")
+		_hair.skin = _mesh.skin
+		_hair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_hair.extra_cull_margin = 1.0
+		_hair.visibility_range_end = HairCards.NEAR_M
 
 
 ## The body's one material. Medium/High: the PEOPLE shader (skin, cloth, shoes and hair each shade their own way);
@@ -212,9 +223,9 @@ void fragment() {
 		RIM = shoe ? 0.0 : 0.35;
 		RIM_TINT = 0.9;
 	} else {
-		// Hair: a soft sheen.
-		ROUGHNESS = 0.45;
-		SPECULAR = 0.55;
+		// Hair: a soft sheen, not a glossy helmet.
+		ROUGHNESS = 0.72;
+		SPECULAR = 0.3;
 		RIM = 0.3;
 		RIM_TINT = 0.4;
 	}
@@ -235,6 +246,16 @@ func _add_hair(parts: Array) -> void:
 			parts.append(["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.92, 0.75, 1.0), 0])
 			parts.append(["head", _sphere(0.05), Vector3(0, 0.215, 0.09), hair, Vector3.ONE, 0])
 		"curly": parts.append(["head", _sphere(0.125), Vector3(0, 0.155, 0.02), hair, Vector3(1.0, 0.85, 1.05), 0])
+		"side_part", "wavy": parts.append(["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.93, 0.76, 1.0), 0])
+		"ponytail":
+			parts.append(["head", _sphere(0.107), Vector3(0, 0.145, 0.02), hair, Vector3(0.9, 0.72, 0.98), 0])
+			parts.append(["head", _sphere(0.022), Vector3(0, 0.12, 0.115), hair.darkened(0.3), Vector3.ONE, 0])   # the tie
+		"undercut": parts.append(["head", _sphere(0.107), Vector3(0, 0.135, 0.015), hair, Vector3(0.9, 0.62, 0.96), 0])
+		"braid":   # a tight cap and one braid down the back, as a chain of small knots
+			parts.append(["head", _sphere(0.107), Vector3(0, 0.145, 0.02), hair, Vector3(0.9, 0.72, 0.98), 0])
+			for k in 9:
+				parts.append(["head", _sphere(0.026 - k * 0.0012), Vector3(0.006 * (1 if k % 2 == 0 else -1), 0.08 - k * 0.042, 0.118 + k * 0.004),
+					hair, Vector3(1.0, 1.35, 0.85), 0])
 		_: pass   # bald
 	match facial_hair:
 		"stubble": parts.append(["head", _sphere(0.085), Vector3(0, 0.035, -0.045), Color(skin.lerp(hair, 0.4), BodyLoft.KIND.hair), Vector3(1.0, 0.62, 0.78), 0])
@@ -304,6 +325,8 @@ func set_layers(mask: int) -> void:
 	_mesh.layers = mask
 	if _face:
 		_face.layers = mask
+	if _hair:
+		_hair.layers = mask
 
 
 ## Hidden beyond `d` metres from the camera (a simpler stand-in takes over there).
@@ -312,6 +335,8 @@ func set_far_range(d: float) -> void:
 	_mesh.visibility_range_end_margin = 2.0
 	if _face:
 		_face.visibility_range_end = minf(d, FACE_RANGE_M)
+	if _hair:
+		_hair.visibility_range_end = minf(d, HairCards.NEAR_M)
 
 
 func set_shadows(on: bool) -> void:

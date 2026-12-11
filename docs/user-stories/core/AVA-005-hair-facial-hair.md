@@ -47,3 +47,7 @@ Hair physics.
 
 ## Gap plan (2026-12-11, D-1173)
 **Realism.** 10+ hair-card styles on the shared body (SYS-W15), after the Build list. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built (2026-12-11, D-1193):** hair as cards over the cap, 11 styles (SYS-W15 part 3).
+
+**Built (2026-12-11, D-1193):** hair as cards over the cap, 11 styles (SYS-W15 part 3).

@@ -72,12 +72,22 @@ func _ready() -> void:
 				h.armed = true
 			"crouch":
 				h.pose = StandInHuman.Pose.CROUCH
+	# A second row: the other hair styles, heads only (SYS-W15 part 3).
+	var styles := ["side_part", "wavy", "ponytail", "undercut", "braid", "long"]
+	for i in styles.size():
+		var h := StandInHuman.new()
+		h.skin = Color(["c99a78", "8a5a40", "e0b48f", "6e452c", "a8785a", "553420"][i])
+		h.hair = Color(["16110e", "3a2516", "6a4325", "16110e", "0d0a08", "a27445"][i])
+		h.hair_style = styles[i]
+		add_child(h)
+		h.position = Vector3((i - 2.5) * 0.6, 0, -40.0)
+		h.rotation.y = PI * (0.75 if i % 2 == 0 else 1.25)
 	var cam := Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)
 	cam.current = true
 	var shots := {"front": [Vector3(0, 1.05, 6.4), Vector3(-4, 0, 0)], "three_quarter": [Vector3(3.6, 1.4, 4.4), Vector3(-9, 38, 0)],
-		"close": [Vector3(-1.3, 1.35, 2.2), Vector3(-6, 0, 0)]}
+		"close": [Vector3(-1.3, 1.35, 2.2), Vector3(-6, 0, 0)], "hair": [Vector3(0, 1.62, -37.6), Vector3(-2, 0, 0)]}
 	for name in shots:
 		cam.position = shots[name][0]
 		cam.rotation_degrees = shots[name][1]
