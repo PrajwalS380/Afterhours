@@ -309,6 +309,60 @@ static func random(rng: RandomNumberGenerator) -> AvatarRecipe:
 
 
 ## 12 ready-made looks (AVA-002): different skin tones, hair and builds.
+# ---------------------------------------------------------------- saved outfits (AVA-008)
+
+## The clothes in a look, in a fixed order (an outfit never holds body, face, skin or hair).
+const OUTFIT_FIELDS := ["top", "top_style", "bottom", "bottom_style", "shoe_style", "outer", "outer_color", "headwear",
+	"glasses", "accessory"]
+const OUTFIT_PREFIX := "o1-"
+
+
+## How many choices each outfit field has (a value past the end is no longer offered).
+static func outfit_choices(field: String) -> int:
+	match field:
+		"top": return TOP_COLORS.size()
+		"top_style": return TOP_STYLES.size()
+		"bottom": return BOTTOM_COLORS.size()
+		"bottom_style": return BOTTOM_STYLES.size()
+		"shoe_style": return SHOE_STYLES.size()
+		"outer": return OUTERS.size()
+		"outer_color": return OUTER_COLORS.size()
+		"headwear": return HEADWEAR.size()
+		"glasses": return GLASSES.size()
+		"accessory": return ACCESSORIES.size()
+	return 1
+
+
+## "o1-" and one base-36 letter per clothing choice, e.g. "o1-3010020100".
+func outfit_code() -> String:
+	var out := OUTFIT_PREFIX
+	for f: String in OUTFIT_FIELDS:
+		out += B36[clampi(int(get(f)), 0, 35)]
+	return out
+
+
+static func is_outfit_code(code: String) -> bool:
+	if not code.begins_with(OUTFIT_PREFIX) or code.length() != OUTFIT_PREFIX.length() + OUTFIT_FIELDS.size():
+		return false
+	for ch in code.substr(OUTFIT_PREFIX.length()):
+		if B36.find(ch) < 0:
+			return false
+	return true
+
+
+## Puts the outfit's clothes on this look; body, face, skin and hair stay. A choice that is no longer offered
+## (e.g. an item that left the wardrobe) shows the starter item instead. Returns false for a broken code.
+func wear_outfit(code: String) -> bool:
+	if not is_outfit_code(code):
+		return false
+	var letters := code.substr(OUTFIT_PREFIX.length())
+	for i in OUTFIT_FIELDS.size():
+		var f: String = OUTFIT_FIELDS[i]
+		var v := B36.find(letters[i])
+		set(f, v if v < outfit_choices(f) else 0)
+	return true
+
+
 static func presets() -> Array[AvatarRecipe]:
 	var codes := ["v1-s0-h0-c3-f0-t0-p1-b1", "v1-s1-h2-c4-f0-t4-p0-b0-g1", "v1-s2-h4-c0-f2-t1-p2-b2",
 		"v1-s3-h3-c0-f0-t2-p3-b0-g1", "v1-s4-h1-c0-f1-t3-p0-b1", "v1-s5-h2-c1-f0-t5-p4-b1-g1",

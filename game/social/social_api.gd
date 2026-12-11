@@ -45,6 +45,16 @@ func profile_update(fields: Dictionary) -> Dictionary:
 	return await _rpc("profile_update", fields)
 
 
+## AVA-008: {slots, outfits: [{slot, name, code}]}
+func outfits_get() -> Dictionary:
+	return await _rpc("outfits_get")
+
+
+## AVA-008: code "" empties the slot. → {ok, outfits}
+func outfits_set(slot: int, name: String, code: String) -> Dictionary:
+	return await _rpc("outfits_set", {"slot": slot, "name": name, "code": code})
+
+
 func username_check(name: String) -> Dictionary:
 	return await _rpc("username_check", {"name": name})
 

@@ -15,6 +15,8 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("ns_get", rpcNsGet);
   initializer.registerRpc("ns_pick", rpcNsPick);
   initializer.registerRpc("ns_leave", rpcNsLeave);
+  initializer.registerRpc("outfits_get", rpcOutfitsGet);      // AVA-008 saved outfits (outfits.ts)
+  initializer.registerRpc("outfits_set", rpcOutfitsSet);
   initializer.registerRpc("pass_get", rpcPassGet);            // PRG-005 Night Pass (pass.ts)
   initializer.registerRpc("pass_claim", rpcPassClaim);
   initializer.registerRpc("room_create", rpcRoomCreate);      // MM-007 private rooms (rooms.ts)

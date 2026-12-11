@@ -243,6 +243,10 @@ msgstr ""
 msgid "%s in %d min"
 msgstr ""
 
+#: game/ui/social/outfits_panel.gd
+msgid "%s is already saved there. Tap again to replace it."
+msgstr ""
+
 #: game/modes/fight_club/fight_club_match.gd
 msgid "%s left the venue"
 msgstr ""
@@ -2119,6 +2123,10 @@ msgstr ""
 msgid "Emote"
 msgstr ""
 
+#: game/ui/social/outfits_panel.gd
+msgid "Empty slot %d"
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd game/ui/social/dates_screen.gd
 msgid "End & block"
 msgstr ""
@@ -3731,6 +3739,10 @@ msgstr ""
 msgid "NOV"
 msgstr ""
 
+#: game/ui/social/outfits_panel.gd
+msgid "Name for the outfit (optional)"
+msgstr ""
+
 #: game/hideout/hideout_life.gd
 msgid "Need a shooter for a dock job. You in?"
 msgstr ""
@@ -4329,6 +4341,10 @@ msgstr ""
 
 #: game/modes/prison/escape_scene.gd
 msgid "Out."
+msgstr ""
+
+#: game/ui/social/outfits_panel.gd
+msgid "Outfit %d"
 msgstr ""
 
 #: game/modes/prison/escape_scene.gd
@@ -5243,12 +5259,28 @@ msgstr ""
 msgid "Save badges and frame"
 msgstr ""
 
+#: game/ui/social/outfits_panel.gd
+msgid "Save here"
+msgstr ""
+
 #: game/ui/night_report_card.gd
 msgid "Save image"
 msgstr ""
 
 #: game/ui/social/avatar_creator.gd
 msgid "Save look"
+msgstr ""
+
+#: game/ui/social/outfits_panel.gd
+msgid "Saved as %s."
+msgstr ""
+
+#: game/ui/social/outfits_panel.gd
+msgid "Saved on this phone; the account will get it next time."
+msgstr ""
+
+#: game/ui/social/outfits_panel.gd
+msgid "Saved outfits"
 msgstr ""
 
 #: game/ui/night_report_card.gd
@@ -5913,6 +5945,10 @@ msgstr ""
 
 #: game/ui/social/heist_plan_screen.gd
 msgid "Tap again to pay %d money"
+msgstr ""
+
+#: game/ui/social/outfits_panel.gd
+msgid "Tap again to replace"
 msgstr ""
 
 #: game/hideout/hideout_life.gd
@@ -7153,6 +7189,14 @@ msgstr ""
 
 #: game/ui/social/meet_checklist.gd
 msgid "We've had a video call, so I know they're the person in their photos."
+msgstr ""
+
+#: game/ui/social/outfits_panel.gd
+msgid "Wear"
+msgstr ""
+
+#: game/ui/social/outfits_panel.gd
+msgid "Wearing %s."
 msgstr ""
 
 #: game/ui/social/intro_screen.gd

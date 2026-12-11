@@ -185,6 +185,9 @@ msgstr ""
 msgid "%s in %d min"
 msgstr ""
 
+msgid "%s is already saved there. Tap again to replace it."
+msgstr ""
+
 msgid "%s left the venue"
 msgstr ""
 
@@ -1592,6 +1595,9 @@ msgstr "एलिमिनेशन %d   ·   मौतें %d"
 msgid "Emote"
 msgstr ""
 
+msgid "Empty slot %d"
+msgstr ""
+
 msgid "End & block"
 msgstr "खत्म करें और ब्लॉक करें"
 
@@ -2801,6 +2807,9 @@ msgstr "बिजली नहीं — इस इलाके से निक
 msgid "NOV"
 msgstr ""
 
+msgid "Name for the outfit (optional)"
+msgstr ""
+
 msgid "Need a shooter for a dock job. You in?"
 msgstr ""
 
@@ -3249,6 +3258,9 @@ msgid "Out under the laundry."
 msgstr ""
 
 msgid "Out."
+msgstr ""
+
+msgid "Outfit %d"
 msgstr ""
 
 msgid "Over the wall"
@@ -3935,11 +3947,23 @@ msgstr "सेव करें"
 msgid "Save badges and frame"
 msgstr ""
 
+msgid "Save here"
+msgstr ""
+
 msgid "Save image"
 msgstr ""
 
 msgid "Save look"
 msgstr "लुक सेव करें"
+
+msgid "Saved as %s."
+msgstr ""
+
+msgid "Saved on this phone; the account will get it next time."
+msgstr ""
+
+msgid "Saved outfits"
+msgstr ""
 
 msgid "Saved to the phone's game folder."
 msgstr ""
@@ -4437,6 +4461,9 @@ msgid "Tap a tile to turn it. Route power ⏻ to ⚑."
 msgstr ""
 
 msgid "Tap again to pay %d money"
+msgstr ""
+
+msgid "Tap again to replace"
 msgstr ""
 
 msgid "Tap the door when you're ready. One job a night is enough to matter."
@@ -5368,6 +5395,12 @@ msgstr ""
 
 msgid "We've had a video call, so I know they're the person in their photos."
 msgstr "हमारी वीडियो कॉल हो चुकी है, इसलिए मुझे पता है कि वे वही हैं जो उनकी फ़ोटो में हैं।"
+
+msgid "Wear"
+msgstr ""
+
+msgid "Wearing %s."
+msgstr ""
 
 msgid "Welcome to AFTERHOURS"
 msgstr ""

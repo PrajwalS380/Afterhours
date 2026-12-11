@@ -20,6 +20,7 @@ var _row_values := {}                ## part → the value each button sets, whe
 var _detail_buttons := {}            ## AVA-004: skin detail id → toggle Button
 var _height: HSlider
 var _height_text: Label
+var outfits: OutfitsPanel            ## AVA-008 (not on the first-time screen)
 
 
 func _ready() -> void:
@@ -41,6 +42,14 @@ func _ready() -> void:
 	right.add_theme_constant_override("separation", 10)
 	split.add_child(right)
 
+	if not first_time:   # AVA-008: saved outfits first, so switching is one tap after opening the wardrobe
+		outfits = OutfitsPanel.new()
+		outfits.api = api
+		outfits.get_recipe = func() -> AvatarRecipe: return recipe
+		outfits.wear = func(r: AvatarRecipe) -> void:
+			set_recipe(r)
+			await save()          # applies at once: saved and shown in the lobby
+		right.add_child(outfits)
 	right.add_child(UiKit.section("Ready-made looks"))
 	var presets := GridContainer.new()
 	presets.columns = 6
