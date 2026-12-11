@@ -56,7 +56,7 @@ static func material() -> StandardMaterial3D:
 	m.roughness = 0.7
 	m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
 	m.rim_enabled = true
-	m.rim = 0.25
+	m.rim = 0.1
 	m.rim_tint = 0.4
 	return m
 
@@ -75,7 +75,7 @@ static func texture() -> ImageTexture:
 	var ends: Array[float] = []
 	for x in w:
 		strand.append(1.0 if rng.randf() < 0.62 else 0.0)
-		shade.append(rng.randf_range(0.72, 1.0))
+		shade.append(rng.randf_range(0.6, 0.85))   # a little darker than the cap: strands are in each other's shade
 		ends.append(rng.randf_range(0.6, 1.0))         # where this strand stops
 	for y in h:
 		var v := float(y) / (h - 1)

@@ -100,6 +100,14 @@ func _ready() -> void:
 	var parts := [
 		["torso", _box(Vector3(0.028, 0.4, 0.012)), Vector3(0.075, 0.36, -0.123 * w), Color.WHITE, Vector3.ONE, 1],   # bag strap
 		["head", _sphere(0.105), Vector3(0, 0.1, -0.005), Color(skin, BodyLoft.KIND.skin), Vector3(0.88, 1.08, 1.0), 0],
+		# The face's shape (AVA-012 AC4 review, D-1195): a nose (bridge, tip, the wings of the nostrils) and ears.
+		# Skin like the head, in the body's one draw.
+		["head", _capsule(0.0075, 0.04), Vector3(0, 0.098, -0.104), Color(skin, BodyLoft.KIND.skin), Vector3(1.0, 1.0, 1.0), 0],
+		["head", _sphere(0.012), Vector3(0, 0.08, -0.111), Color(skin, BodyLoft.KIND.skin), Vector3(1.05, 0.9, 1.0), 0],
+		["head", _sphere(0.0072), Vector3(-0.0105, 0.076, -0.105), Color(skin.darkened(0.04), BodyLoft.KIND.skin), Vector3.ONE, 0],
+		["head", _sphere(0.0072), Vector3(0.0105, 0.076, -0.105), Color(skin.darkened(0.04), BodyLoft.KIND.skin), Vector3.ONE, 0],
+		["head", _sphere(0.03), Vector3(-0.09, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3(0.3, 1.0, 0.62), 0],
+		["head", _sphere(0.03), Vector3(0.09, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3(0.3, 1.0, 0.62), 0],
 		["gun", _box(Vector3(0.06, 0.11, 0.72)), Vector3(0, 0, -0.28), gun, Vector3.ONE, 0],
 		["gun", _box(Vector3(0.05, 0.16, 0.06)), Vector3(0, -0.11, -0.12), gun, Vector3.ONE, 0],
 	]

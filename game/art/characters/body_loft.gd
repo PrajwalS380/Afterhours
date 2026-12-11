@@ -39,10 +39,10 @@ static func torso(w: float) -> Array:
 		[Vector3(0, 1.45, 0.000), 0.182 * w, 0.104 * w, "top", {"torso": 1.0}],
 		[Vector3(0, 1.50, 0.005), 0.130 * w, 0.085 * w, "top", {"torso": 1.0}],
 		# the collar, then the neck
-		[Vector3(0, 1.53, 0.008), 0.068, 0.066, "top", {"torso": 0.7, "neck": 0.3}],
-		[Vector3(0, 1.53, 0.008), 0.052, 0.054, "skin", {"torso": 0.6, "neck": 0.4}],
-		[Vector3(0, 1.60, 0.004), 0.047, 0.050, "skin", {"neck": 1.0}],
-		[Vector3(0, 1.66, -0.002), 0.050, 0.052, "skin", {"neck": 0.4, "head": 0.6}],
+		[Vector3(0, 1.54, 0.008), 0.072, 0.070, "top", {"torso": 0.7, "neck": 0.3}],
+		[Vector3(0, 1.54, 0.008), 0.058, 0.060, "skin", {"torso": 0.6, "neck": 0.4}],
+		[Vector3(0, 1.60, 0.006), 0.054, 0.057, "skin", {"neck": 1.0}],
+		[Vector3(0, 1.66, 0.000), 0.055, 0.058, "skin", {"neck": 0.4, "head": 0.6}],
 	]
 
 

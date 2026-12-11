@@ -73,3 +73,21 @@ func test_faces_not_drawn_far_away() -> void:
 	h.set_layers(4)
 	assert_eq(h._face.layers, 4, "the first-person body hides its face too")
 	h.free()
+
+
+func test_faces_have_a_nose_and_ears() -> void:
+	# AVA-012 AC4 review (D-1195): the head is no longer an egg — a nose stands out of the face and ears out of the
+	# sides, in the body's one draw.
+	var h := StandInHuman.new()
+	add_child(h)
+	var verts: PackedVector3Array = h.mesh_instance().mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var nose := false
+	var ears := 0
+	for v in verts:
+		if v.y > 1.70 and v.y < 1.76 and v.z < -0.118 and absf(v.x) < 0.02:
+			nose = true
+		if v.y > 1.72 and v.y < 1.78 and absf(v.x) > 0.095 and absf(v.z) < 0.02:
+			ears += 1
+	assert_true(nose, "a nose in front of the face")
+	assert_true(ears > 10, "ears at the sides")
+	h.queue_free()

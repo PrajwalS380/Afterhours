@@ -80,7 +80,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | AVA-009 | Emotes & animations | P1 | 2 | ✅ | Wave, toast, high five, laugh, salute, sit (Emotes); toast and high five are paired and need the other person to accept; laugh never near a downed player; in the lobby (solo ones) and the Afterparty (#93, #268). Realistic animations come with SYS-W15 (realism, later). |
 | AVA-010 | Avatar recipe sync | P0 | 2 | ✅ | #47 (looks in matches) |
 | AVA-011 | Avatar performance budget | P0 | 2 | 🟡 | Built: people at 2 draw calls beyond 18 m, +face and hair cards up close (D-1191–D-1193); draw-call check passes. Missing: the 12-people frame time on the owner's phone (Device check). |
-| AVA-012 | Facial expressions | P1 | 3 | 🟡 | Built: smile, laugh, surprise, sad and wink on the stand-in face, triggered by emotes; Low tier keeps smile and laugh (`test_faces.gd`). Missing: AC4 a screenshot review at full strength (realism, later). |
+| AVA-012 | Facial expressions | P1 | 3 | ✅ | Built: smile, laugh, surprise, sad and wink on the stand-in face, triggered by emotes; Low tier keeps smile and laugh (`test_faces.gd`); AC4 review done, nose and ears added (D-1195). |
 | AVA-013 | Masked look | P1 | 3 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 
 ## PRO
