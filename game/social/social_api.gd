@@ -453,6 +453,11 @@ func purchases_list(cursor: String = "") -> Dictionary:
 	return await _rpc("purchases_list", {"cursor": cursor})
 
 
+## CRW-004: your crew's XP, level, this week's crew challenges and banners won ({crew_id: ""} when not in a crew).
+func crew_progress_get() -> Dictionary:
+	return await _rpc("crew_progress_get", {})
+
+
 ## SYS-C1: the Drift's current step (one read is enough to jump to it after a reconnect): {status, step, step_id,
 ## kind, started_at, step_at, next_at, collapsed, phase, server_time}.
 func drift_state(world_id: String) -> Dictionary:

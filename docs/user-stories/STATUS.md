@@ -272,7 +272,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | CRW-001 | Create & join crews | P1 | 4 | ✅ | 30 members, open/request/invite-only, filtered names and emblems, join refused if anyone blocked anyone (#68, #78, #268). |
 | CRW-002 | Crew roles | P1 | 4 | ✅ | #68, #78 |
 | CRW-003 | Crew chat | P1 | 4 | ✅ | #68, #78 |
-| CRW-004 | Crew challenges & XP | P2 | 5 | ⬜ | Stage 5 |
+| CRW-004 | Crew challenges & XP | P2 | 5 | ✅ | Crew XP from members' matches, levels, 3 weekly crew challenges with banner rewards (D-1184) |
 | CRW-005 | Crew Hideout | P2 | 6 | ➡️ | DR-013 crew HQ |
 | CRW-006 | City Takeover | P2 | 7 | ➡️ | SYS-W7 turf + DR-029 |
 

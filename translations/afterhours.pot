@@ -95,6 +95,14 @@ msgstr ""
 msgid "%d coins"
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "%d crew XP · %d to level %d"
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "%d crew XP · top level"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "%d crew offers waiting"
 msgstr ""
@@ -1783,6 +1791,10 @@ msgstr ""
 msgid "Crew HQ · the garage in the Chawl Lanes"
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "Crew XP comes from every member's matches. Each of you adds up to 600 a day."
+msgstr ""
+
 #: game/modes/job/job_scene.gd
 msgid "Crew arriving: %d / %d\nStarting in %d s"
 msgstr ""
@@ -1791,12 +1803,20 @@ msgstr ""
 msgid "Crew bank"
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "Crew banners won"
+msgstr ""
+
 #: game/ui/social/player_card.gd
 msgid "Crew invite sent."
 msgstr ""
 
 #: game/ui/social/contracts_screen.gd
 msgid "Crew jobs pay up to %d."
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "Crew level %d"
 msgstr ""
 
 #: game/ui/social/crew_screen.gd
@@ -3347,6 +3367,10 @@ msgstr ""
 msgid "Let them come close"
 msgstr ""
 
+#: game/ui/social/crew_screen.gd
+msgid "Level %d"
+msgstr ""
+
 #: game/ui/social/mod_tools_screen.gd
 msgid "Lift it"
 msgstr ""
@@ -4137,6 +4161,10 @@ msgstr ""
 
 #: game/ui/social/dates_screen.gd
 msgid "Nobody was here for a while, so the date ended."
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "None yet. Finish a crew challenge to win one."
 msgstr ""
 
 #: game/ui/colour_mode.gd game/ui/settings_panel.gd
@@ -5265,6 +5293,10 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "Reviving %s… %d%%"
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "Reward: %s crew banner · %d of you helped"
 msgstr ""
 
 #: game/business/raid_match.gd
@@ -6821,6 +6853,10 @@ msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
 msgid "This week"
+msgstr ""
+
+#: game/ui/social/crew_screen.gd
+msgid "This week's crew challenges"
 msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd

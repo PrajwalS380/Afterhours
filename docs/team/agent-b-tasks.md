@@ -722,8 +722,9 @@ and the app already adds the list to "Download my data". Left for you: add the s
 put `amount` (paise) and `currency` in its metadata; the list reads them.
 
 ## B-42 · Crew XP, levels and weekly challenges (CRW-004)
-Crew XP from members' match results (capped per member per day), crew level from XP, 3 weekly challenges with
-cosmetic rewards only, never asking for social actions (no "message X", no "date Y").
+**Done by the Lead (D-1184), nothing left for you:** `crew_progress_get` in Lead-owned `server/src/crew_progress.ts`
+reads your crews and match history. If you later add crew banners to the crew view or the data export, the won
+banners are in storage `crew_progress/<system>/<crewId>.unlocked`.
 
 ## B-43 · Date-spot themes and couple outfits (ECO-008)
 Store items: cosmetic date-spot themes and matching outfit pairs. Every spot works without them; both partners see

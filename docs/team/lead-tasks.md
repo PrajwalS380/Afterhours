@@ -134,6 +134,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-143 | Saved outfits: 3 free slots, one-tap wear, on the account | AVA-008 | **done** (branch `core/gap-outfit-slots`, stacked on `core/gap-push-client`): `server/src/outfits.ts`, AvatarCreator "Saved outfits"; D-1181. B-40 now only adds them to the data export |
 | L-144 | The Drift's sound: rumble, slow siren, rubble | SYS-C1 | **done** (branch `core/gap-drift-sound`, stacked on `core/gap-outfit-slots`): `SoundBank.drift_sounds`, `DriftLook.sound_levels`; D-1182 |
 | L-145 | Purchase history: Account → Your purchases, refunds marked, in the data export | ECO-011 | **done** (branch `core/gap-purchase-history`, stacked on `core/gap-drift-sound`): `purchases_list` (server/src/purchases.ts), `AccountScreen.purchase_text`; D-1183 |
+| L-146 | Crew XP, crew level and weekly crew challenges | CRW-004 | **done** (branch `core/gap-crew-xp`, stacked on `core/gap-purchase-history`): `crew_progress_get` (server/src/crew_progress.ts), crew LEVEL tab; D-1184 |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

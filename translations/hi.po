@@ -74,6 +74,12 @@ msgstr ""
 msgid "%d coins"
 msgstr ""
 
+msgid "%d crew XP · %d to level %d"
+msgstr ""
+
+msgid "%d crew XP · top level"
+msgstr ""
+
 msgid "%d crew offers waiting"
 msgstr ""
 
@@ -1340,16 +1346,25 @@ msgstr "क्रू"
 msgid "Crew HQ · the garage in the Chawl Lanes"
 msgstr ""
 
+msgid "Crew XP comes from every member's matches. Each of you adds up to 600 a day."
+msgstr ""
+
 msgid "Crew arriving: %d / %d\nStarting in %d s"
 msgstr ""
 
 msgid "Crew bank"
 msgstr ""
 
+msgid "Crew banners won"
+msgstr ""
+
 msgid "Crew invite sent."
 msgstr "क्रू इनवाइट भेज दिया।"
 
 msgid "Crew jobs pay up to %d."
+msgstr ""
+
+msgid "Crew level %d"
 msgstr ""
 
 msgid "Crew name"
@@ -2513,6 +2528,9 @@ msgstr ""
 msgid "Let them come close"
 msgstr ""
 
+msgid "Level %d"
+msgstr ""
+
 msgid "Lift it"
 msgstr "हटा दें"
 
@@ -3105,6 +3123,9 @@ msgid "Nobody trusts you yet. Respect from the yard and the workshop opens doors
 msgstr ""
 
 msgid "Nobody was here for a while, so the date ended."
+msgstr ""
+
+msgid "None yet. Finish a crew challenge to win one."
 msgstr ""
 
 msgid "Normal"
@@ -3952,6 +3973,9 @@ msgstr "रिवील · "
 
 msgid "Reviving %s… %d%%"
 msgstr "%s को उठा रहे हैं… %d%%"
+
+msgid "Reward: %s crew banner · %d of you helped"
+msgstr ""
 
 msgid "Rival %d"
 msgstr ""
@@ -5118,6 +5142,9 @@ msgid "This siege couldn't be loaded."
 msgstr ""
 
 msgid "This week"
+msgstr ""
+
+msgid "This week's crew challenges"
 msgstr ""
 
 msgid "This week's siege is over"
