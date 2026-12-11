@@ -73,6 +73,14 @@ static func build(id: String) -> GunLook:
 			_:
 				g._kestrel(k)
 	var made := k.commit(g, "Body", 80.0, key)
+	if id == "kestrel_ar":
+		var ki := PartKit.new(true)
+		if not PartKit.cached(key + ":irons"):
+			g._kestrel_irons(ki)
+		var irons := Node3D.new()
+		irons.name = "Irons"
+		g.add_child(irons)
+		made.append_array(ki.commit(irons, "Body", 30.0, key + ":irons"))
 	for m in made:
 		if m:
 			(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -250,15 +258,18 @@ func _kestrel(k: PartKit) -> void:
 	# barrel, gas port hidden; muzzle brake
 	k.cyl("metal_dark", STEEL, P(0.53, by), P(0.63, by), 0.0095, -1.0, 14)
 	_brake(k, 0.63, 0.69, by, 0.0125)
-	# folding sights: rear over the receiver, front at the handguard's end
+	# folding sights: a rear peep (a ring between two ears) over the receiver, a front post between two guard ears
+	# at the handguard's end; the eye line runs through the peep to the post's tip (y 0.09).
 	for f_s: float in [0.005, 0.5]:
-		var tall := 0.032 if f_s > 0.1 else 0.026
 		k.box("metal_dark", BLACK, P(f_s, 0.062), Vector3(0.02, 0.012, 0.03))
-		k.plate("metal_dark", BLACK, P(f_s, 0.068), Vector3.RIGHT, Vector3.UP, PackedVector2Array([
-			Vector2(-0.012, 0.0), Vector2(0.012, 0.0), Vector2(0.01, tall), Vector2(-0.01, tall)]), 0.004)
-		k.fine = true
-		k.box("metal_dark", Color(0.6, 0.6, 0.58), P(f_s, 0.068 + tall * 0.75, 0.0), Vector3(0.006, 0.006, 0.0048))
-		k.fine = false
+	for side: float in [-1.0, 1.0]:
+		k.plate("metal_dark", BLACK, P(0.5, 0.068, side * 0.0085), Vector3.FORWARD, Vector3.UP, PackedVector2Array([
+			Vector2(-0.008, 0.0), Vector2(0.008, 0.0), Vector2(0.005, 0.03), Vector2(-0.005, 0.03)]), 0.003)
+	k.plate("metal_dark", BLACK, P(0.5, 0.068), Vector3.RIGHT, Vector3.UP, PackedVector2Array([
+		Vector2(-0.0016, 0.0), Vector2(0.0016, 0.0), Vector2(0.0012, 0.022), Vector2(-0.0012, 0.022)]), 0.004)   # post
+	k.fine = true
+	k.box("metal_dark", Color(0.6, 0.6, 0.58), P(0.5, 0.0875), Vector3(0.0022, 0.003, 0.0048))   # lit post tip
+	k.fine = false
 	# magazine, grip, trigger
 	_mag(k, P(0.15, -0.065), P(0.19, -0.22), 0.04, 0.012, 0.03, POLY)
 	_grip(k, P(0.09, -0.04), 0.105, 20.0, 0.014, 0.022, TAN)
@@ -275,6 +286,15 @@ func _kestrel(k: PartKit) -> void:
 	_pin(k, 0.1, -0.02, 0.0235, 0.002)
 	_pin(k, 0.12, -0.02, 0.0235, 0.002)
 	_sling(k, P(0.51, by - 0.03))
+
+
+## The Kestrel's rear peep: its own small part, folded flat when an optic is fitted (as on a real flip-up sight).
+func _kestrel_irons(k: PartKit) -> void:
+	for side: float in [-1.0, 1.0]:
+		k.plate("metal_dark", BLACK, P(0.005, 0.068, side * 0.0085), Vector3.FORWARD, Vector3.UP, PackedVector2Array([
+			Vector2(-0.008, 0.0), Vector2(0.008, 0.0), Vector2(0.005, 0.03), Vector2(-0.005, 0.03)]), 0.003)
+	k.annulus("metal_dark", BLACK, P(0.005, 0.09), FWD(), 0.0026, 0.0068, 0.004, 16)            # rear peep
+	k.box("metal_dark", BLACK, P(0.005, 0.0775), Vector3(0.004, 0.019, 0.004))                    # its stem
 
 
 # ========================================================================================================= Mamba
@@ -431,9 +451,9 @@ func _longshot(k: PartKit) -> void:
 	k.blob("polymer", BLACK, P(-0.014, by - 0.036, 0.052), Vector3(0.011, 0.011, 0.011), Basis(), 0.8)
 	# scope: tube, objective and eye bells, turrets, rings, glass
 	var sy := by + 0.06
-	var scope := PackedVector2Array([Vector2(0.0, -0.13), Vector2(0.021, -0.128), Vector2(0.021, -0.09),
-		Vector2(0.015, -0.07), Vector2(0.0145, 0.12), Vector2(0.024, 0.17), Vector2(0.024, 0.22), Vector2(0.0, 0.222)])
-	k.lathe("metal_dark", ANOD, P(0.08, sy), FWD(), scope, 20)
+	var scope := PackedVector2Array([Vector2(0.018, -0.13), Vector2(0.021, -0.128), Vector2(0.021, -0.09),
+		Vector2(0.015, -0.07), Vector2(0.0145, 0.12), Vector2(0.024, 0.17), Vector2(0.024, 0.22), Vector2(0.021, 0.222)])
+	k.lathe("metal_dark", ANOD, P(0.08, sy), FWD(), scope, 20, 0.0, false)     # open ends: you can look through it
 	k.blob("metal_dark", ANOD, P(0.06, sy + 0.016), Vector3(0.016, 0.02, 0.016), Basis(), 0.6)
 	k.blob("metal_dark", ANOD, P(0.06, sy, 0.018), Vector3(0.02, 0.014, 0.014), Basis(), 0.6)
 	k.fine = true
@@ -442,8 +462,8 @@ func _longshot(k: PartKit) -> void:
 		k.box("metal_dark", Color(0.02, 0.02, 0.022), P(0.06 + cos(a) * 0.0155, sy + 0.022, sin(a) * 0.0155),
 			Vector3(0.002, 0.012, 0.002))
 	k.fine = false
-	k.blob("glass", Color(0.25, 0.4, 0.45, 0.6), P(0.301, sy), Vector3(0.022, 0.022, 0.001), Basis(), 1.0)
-	k.blob("glass", Color(0.25, 0.4, 0.45, 0.6), P(-0.05, sy), Vector3(0.019, 0.019, 0.001), Basis(), 1.0)
+	k.blob("glass", Color(0.25, 0.4, 0.45, 0.2), P(0.298, sy), Vector3(0.021, 0.021, 0.001), Basis(), 1.0)
+	k.blob("glass", Color(0.25, 0.4, 0.45, 0.2), P(-0.047, sy), Vector3(0.018, 0.018, 0.001), Basis(), 1.0)
 	for f_r: float in [0.0, 0.14]:
 		k.torus("metal_dark", BLACK, P(f_r, sy), FWD(), 0.0165, 0.004, 20, 6)
 		k.box("metal_dark", BLACK, P(f_r, sy - 0.03), Vector3(0.02, 0.035, 0.014))
@@ -501,6 +521,18 @@ const MOUNTS := {
 var _att := {}          ## slot → attachment id now shown
 
 
+## Where the eye line passes through an optic, from its rail mount (the window, or a scope's eyepiece).
+static func optic_eye(id: String) -> Vector3:
+	match id:
+		"optic_reddot":
+			return P(0.0, 0.031)
+		"optic_2x":
+			return P(-0.055, 0.032 + 0.019 * 0.4)
+		"optic_4x":
+			return P(-0.1, 0.032 + 0.024 * 0.4)
+	return Vector3.ZERO
+
+
 ## Shows the attachments in `slots` (slot → id, as `WeaponState.attachments`); others are taken off.
 func set_attachments(slots: Dictionary) -> void:
 	if slots == _att:
@@ -511,6 +543,9 @@ func set_attachments(slots: Dictionary) -> void:
 			remove_child(c)
 			c.queue_free()
 	var m: Dictionary = MOUNTS.get(weapon_id, {})
+	var irons := get_node_or_null("Irons") as Node3D
+	if irons:                                         # folded flat under an optic (hidden), up otherwise
+		irons.visible = not (m.has("optic") and str(slots.get("optic", "")).begins_with("optic_"))
 	for slot: String in slots:
 		var id := str(slots[slot])
 		if not m.has(slot) or (slot == "optic" and not id.begins_with("optic_")):
@@ -588,7 +623,7 @@ func _red_dot(k: PartKit) -> void:
 		hood.append(P(0.012, 0.022 + sin(a) * 0.02, cos(a) * 0.017))
 	k.tube("metal_dark", ANOD, hood, 0.0028, 6, true)                                               # hood
 	k.box("metal_dark", ANOD, P(0.012, 0.022), Vector3(0.037, 0.004, 0.008))
-	k.blob("glass", Color(0.45, 0.65, 0.6, 0.4), P(0.012, 0.031), Vector3(0.015, 0.016, 0.0012),
+	k.blob("glass", Color(0.45, 0.65, 0.6, 0.22), P(0.012, 0.031), Vector3(0.015, 0.016, 0.0012),
 		Basis(Vector3.RIGHT, -0.12), 0.5)                                                           # window
 	k.blob("metal_dark", BLACK, P(-0.02, 0.027), Vector3(0.004, 0.004, 0.003), Basis(), 0.4)          # emitter
 	k.cyl("metal_dark", ANOD, P(-0.01, 0.019, 0.016), P(-0.01, 0.019, 0.022), 0.006, -1.0, 12)        # knob
@@ -618,12 +653,12 @@ func _scope(k: PartKit, length: float, tube_r: float, bell_r: float) -> void:
 	var y := 0.032 + bell_r * 0.4
 	_clamp(k, 0.0, length * 0.55)
 	var half := length * 0.5
-	var prof := PackedVector2Array([Vector2(0.0, 0.0), Vector2(bell_r * 0.9, 0.0), Vector2(bell_r, 0.006),
+	var prof := PackedVector2Array([Vector2(bell_r * 0.82, 0.0), Vector2(bell_r * 0.9, 0.0), Vector2(bell_r, 0.006),
 		Vector2(bell_r, length * 0.18), Vector2(tube_r, length * 0.3), Vector2(tube_r, length * 0.68),
-		Vector2(bell_r * 1.05, length * 0.84), Vector2(bell_r * 1.05, length), Vector2(0.0, length)])
+		Vector2(bell_r * 1.05, length * 0.84), Vector2(bell_r * 1.05, length), Vector2(bell_r * 0.9, length)])
 	k.lathe("metal_dark", ANOD, P(-half, y), FWD(), prof, 20, 0.0, false)
-	k.blob("glass", Color(0.2, 0.3, 0.5, 0.55), P(-half - 0.0005, y), Vector3(bell_r * 0.85, bell_r * 0.85, 0.0015), Basis(), 1.0, 14, 6)
-	k.blob("glass", Color(0.2, 0.3, 0.5, 0.55), P(half + 0.0005, y), Vector3(bell_r * 0.95, bell_r * 0.95, 0.0015), Basis(), 1.0, 14, 6)
+	k.blob("glass", Color(0.2, 0.3, 0.5, 0.18), P(-half + 0.003, y), Vector3(bell_r * 0.82, bell_r * 0.82, 0.0015), Basis(), 1.0, 14, 6)
+	k.blob("glass", Color(0.2, 0.3, 0.5, 0.18), P(half - 0.003, y), Vector3(bell_r * 0.9, bell_r * 0.9, 0.0015), Basis(), 1.0, 14, 6)
 	for f: float in [-length * 0.2, length * 0.2]:                                                    # rings
 		k.annulus("metal_dark", ANOD, P(f, y), FWD(), tube_r, tube_r + 0.004, 0.012, 16, 0, 0.0)
 		k.box("metal_dark", ANOD, P(f, (y - tube_r + 0.008) * 0.5), Vector3(0.016, y - tube_r - 0.004, 0.012))

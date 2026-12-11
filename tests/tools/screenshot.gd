@@ -84,6 +84,9 @@ func _hud_editor(range_scene: Node, out: String) -> void:
 ## Shoots the 25 m dummy: once from the hip (TPP/FPP), once aiming down sights mid-burst.
 func _shoot(range_scene: Node, out: String, view: String) -> void:
 	var body: PlayerBody = range_scene.player
+	var extra := str(Cmdline.current().get("attach", ""))     # --attach optic_4x,muzzle_comp: fit these first
+	for a in extra.split(",", false):
+		body.current_weapon().attach(a, true)
 	body.global_position = range_scene.SPAWN
 	body.reset_physics_interpolation()
 	var target: Vector3 = range_scene.SPAWN + Vector3(2.0, 1.25, -25.0)

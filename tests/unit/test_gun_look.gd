@@ -119,3 +119,15 @@ func test_attachments_show_as_real_parts_where_they_fit() -> void:
 	add_child(h)
 	assert_true(h.held_gun().attachments_shown().has("mag"), "the hands' gun shows what the weapon carries")
 	h.queue_free()
+
+
+func test_the_rear_sight_folds_away_under_an_optic() -> void:
+	var g := GunLook.build("kestrel_ar")
+	add_child(g)
+	var irons := g.get_node("Irons") as Node3D
+	assert_true(irons.visible, "iron sights up with no optic")
+	g.set_attachments({"optic": "optic_reddot"})
+	assert_false(irons.visible, "folded so it doesn't block the red dot")
+	g.set_attachments({})
+	assert_true(irons.visible)
+	g.queue_free()

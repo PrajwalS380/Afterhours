@@ -1,0 +1,247 @@
+class_name ViewModel
+extends Node3D
+## First-person gun and hands (realism pass, D-1212). Shown on the local camera whenever the view is first person
+## (FPP, or aiming down sights from TPP) and a gun is out. It is the same part-built gun the body holds
+## (GunLook, with its attachments), plus gloved hands wrapped round the grip and the handguard and sleeves running
+## out of view.
+##   hip  — the gun low and to the right, angled a little in;
+##   ADS  — the gun's real sight line on the eye: the iron sights' post in the notch, the red dot's lit dot in its
+##          window, a scope's reticle in its eyepiece (with the dark ring round it);
+##   life — it lags behind fast turns, bobs with each step, kicks back and up on every shot, dips and rolls while
+##          reloading, drops away while sprinting and comes up when a gun is drawn.
+## Built at 0.35 scale and that much nearer the eye, so it looks the same size but sits inside the player's own
+## capsule and doesn't poke through walls. Looks only: aim, spread and recoil rules don't read it (T-19).
+
+const SCALE := 0.35
+const LAYER := 11                    ## render layer of the first-person gun (only its own fill light reaches it)
+## Where the sight point sits at the hip (camera space, metres at full scale), and how the gun is angled.
+const HIP := Vector3(0.12, -0.115, -0.44)
+const HIP_ROT := Vector3(0.02, 0.015, -0.06)
+const RELIEF := 0.2                  ## eye to the rear sight / dot window when aiming
+const SCOPE_RELIEF := 0.16           ## eye to a scope's eyepiece
+
+## The eye line through each gun's own sights (gun frame, P(f, y)): the iron sights or built-in optic.
+const SIGHTS := {
+	"kestrel_ar": [0.005, 0.09], "mamba": [0.093, 0.092], "vesper9": [0.01, 0.047],
+	"breaker": [0.0, 0.043], "longshot": [-0.05, 0.08], "volt_t2": [0.03, 0.05],
+}
+const SCOPED := {"longshot": true}   ## guns whose own sight is a scope
+
+var body: PlayerBody
+var camera: Camera3D
+var shown := false
+
+var _gun: GunLook
+var _gun_id := ""
+var _atts := {}
+var _hands: Node3D
+var _dot: MeshInstance3D            ## the red dot's lit dot (unshaded, so it glows at night)
+var _reticle: Node3D                 ## a scope's crosshair and the dark ring round the eyepiece
+var _sight := Vector3.ZERO           ## the eye line point now in use (gun frame)
+var _scope := false
+var _relief := RELIEF
+
+var _kick := 0.0
+var _kick_v := 0.0
+var _raise := 0.0                    ## 0 = just drawn (low), 1 = up
+var _bob := 0.0
+var _sway := Vector2.ZERO
+var _last_basis := Basis()
+var _reload := 0.0
+var _sprint := 0.0
+
+
+func _ready() -> void:
+	_last_basis = global_basis
+
+
+func attach(to_body: PlayerBody, cam: Camera3D) -> void:
+	body = to_body
+	camera = cam
+	if body and not body.fired.is_connected(_on_fired):
+		body.fired.connect(_on_fired)
+
+
+func _on_fired(_o: Vector3, _d: Vector3, _id: String) -> void:
+	_kick_v += 30.0
+
+
+## True when the hands should show a gun: first person, a gun out, on foot and free.
+func wants_gun(first_person: bool) -> bool:
+	if not first_person or body == null or body.current_weapon() == null or body.current_weapon().data == null:
+		return false
+	return (body.using_med == "" and body.vehicle == null and not body.swimming and not body.cuffed
+		and not body.surrendered and body.stun_left <= 0.0 and body.vitals.life == Vitals.Life.ALIVE)
+
+
+func update(first_person: bool, delta: float) -> void:
+	shown = wants_gun(first_person)
+	visible = shown
+	if not shown:
+		_raise = 0.0
+		return
+	var w := body.current_weapon()
+	if w.data.id != _gun_id:
+		_build(w.data.id)
+		_raise = 0.0
+	if w.attachments != _atts:
+		_atts = w.attachments.duplicate()
+		_gun.set_attachments(_atts)
+		_style(_gun)
+		_pick_sight()
+	_animate(delta, w)
+
+
+func _build(id: String) -> void:
+	_gun_id = id
+	for c in get_children():
+		if c.name != "Fill":
+			c.queue_free()
+	_gun = GunLook.build(id)
+	add_child(_gun)
+	_gun.set_attachments(_atts)
+	_hands = ViewHands.build(id)
+	_gun.add_child(_hands)
+	_dot = MeshInstance3D.new()
+	var dm := SphereMesh.new()
+	dm.radius = 0.0009
+	dm.height = 0.0018
+	dm.radial_segments = 8
+	dm.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.12, 0.08)
+	dm.material = mat
+	_dot.mesh = dm
+	_gun.add_child(_dot)
+	_reticle = _make_reticle()
+	add_child(_reticle)                   # not under the gun: it stays when the gun hides behind the scope view
+	_style(_gun)
+	_pick_sight()
+	if get_node_or_null("Fill") == null:
+		# a soft light near the eye, lighting only the hands' gun, so it reads at night as in any shooter
+		var l := OmniLight3D.new()
+		l.name = "Fill"
+		l.light_cull_mask = 1 << (LAYER - 1)
+		l.omni_range = 1.2
+		l.light_energy = 0.28
+		l.light_color = Color(0.85, 0.88, 1.0)
+		l.shadow_enabled = false
+		l.position = Vector3(-0.08, 0.12, 0.05)
+		add_child(l)
+
+
+## Close to the eye: no shadows, never culled by distance.
+func _style(n: Node) -> void:
+	for m in n.find_children("*", "GeometryInstance3D", true, false):
+		var g := m as GeometryInstance3D
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.visibility_range_end = 0.0
+		g.extra_cull_margin = 0.5
+		g.layers = 1 << (LAYER - 1)
+		g.lod_bias = 8.0                   # tiny and close: always the full-detail version
+
+
+## Which sight the eye looks through: a fitted optic, else the gun's own.
+func _pick_sight() -> void:
+	var own: Array = SIGHTS.get(_gun_id, [0.0, 0.06])
+	_sight = GunLook.P(own[0], own[1])
+	_scope = SCOPED.has(_gun_id)
+	var optic := str(_atts.get("optic", ""))
+	var m: Dictionary = GunLook.MOUNTS.get(_gun_id, {})
+	var has_dot := _gun_id == "mamba"
+	if optic != "" and m.has("optic") and _gun.attachments_shown().has("optic"):
+		var at: Array = m.optic
+		var o := GunLook.optic_eye(optic)
+		_sight = GunLook.P(at[0], at[1]) + o
+		_scope = optic != "optic_reddot"
+		has_dot = optic == "optic_reddot"
+	_relief = SCOPE_RELIEF if _scope else RELIEF
+	_dot.visible = has_dot
+	_dot.position = _sight + GunLook.P(0.012, 0.0)
+	_reticle.visible = _scope
+
+
+## A crosshair with a thicker lower post, and a black ring out to the screen edge round the eyepiece.
+func _make_reticle() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Reticle"
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.0, 0.0, 0.0)
+	var lines := [[Vector3(0, 0, 0), Vector3(0.03, 0.00012, 0.0001)], [Vector3(0, 0, 0), Vector3(0.00012, 0.03, 0.0001)],
+		[Vector3(0, -0.009, 0), Vector3(0.0005, 0.012, 0.0001)]]
+	for l: Array in lines:
+		var mi := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = l[1]
+		b.material = mat
+		mi.mesh = b
+		mi.position = l[0]
+		n.add_child(mi)
+	var ring := MeshInstance3D.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r0 := 0.018
+	var r1 := 0.3
+	for i in 48:
+		var a0 := TAU * i / 48.0
+		var a1 := TAU * (i + 1) / 48.0
+		var p := [Vector3(cos(a0) * r0, sin(a0) * r0, 0), Vector3(cos(a0) * r1, sin(a0) * r1, 0),
+			Vector3(cos(a1) * r1, sin(a1) * r1, 0), Vector3(cos(a1) * r0, sin(a1) * r0, 0)]
+		for idx: int in [0, 2, 1, 0, 3, 2]:
+			st.add_vertex(p[idx])
+	ring.mesh = st.commit()
+	var rm := mat.duplicate() as StandardMaterial3D
+	rm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ring.material_override = rm
+	n.add_child(ring)
+	return n
+
+
+func _animate(delta: float, w: WeaponState) -> void:
+	var ads := clampf(body.ads_amount, 0.0, 1.0)
+	var e := ads * ads * (3.0 - 2.0 * ads)           # eased
+	_raise = minf(1.0, _raise + delta * 3.5)
+	_reload = move_toward(_reload, 1.0 if w.is_reloading() else 0.0, delta * 5.0)
+	_sprint = move_toward(_sprint, 1.0 if body.is_sprinting else 0.0, delta * 4.0)
+	# recoil: a spring, kicked by each shot
+	_kick_v += (-_kick * 300.0 - _kick_v * 20.0) * delta
+	_kick += _kick_v * delta
+	_kick = clampf(_kick, -0.3, 1.5)
+	# sway: the gun lags behind turns
+	var b := global_basis
+	var f0 := -_last_basis.z
+	var f1 := -b.z
+	var turn_yaw := f0.cross(f1).y                   # > 0 turning left
+	var turn_pitch := f1.y - f0.y                    # > 0 looking up
+	_last_basis = b
+	_sway = _sway.lerp(Vector2(clampf(-turn_yaw * 2.5, -0.06, 0.06), clampf(-turn_pitch * 2.5, -0.05, 0.05)),
+		clampf(delta * 12.0, 0.0, 1.0))
+	_sway = _sway.lerp(Vector2.ZERO, clampf(delta * 6.0, 0.0, 1.0))
+	# bob: with each step
+	var speed := Vector2(body.velocity.x, body.velocity.z).length()
+	_bob += delta * speed * 2.1
+	var bob_amt := clampf(speed / 5.0, 0.0, 1.0) * lerpf(1.0, 0.12, e)
+	var bob := Vector3(sin(_bob) * 0.008, -absf(cos(_bob)) * 0.01, 0.0) * bob_amt
+	# where the sight point goes, and how the gun is turned
+	var eye := Vector3(0.0, 0.0, -_relief)
+	var p := HIP.lerp(eye, e) + bob
+	var rot := HIP_ROT.lerp(Vector3.ZERO, e)
+	rot += Vector3(_sway.y, _sway.x, _sway.x * 0.6) * lerpf(1.0, 0.3, e)
+	p += Vector3(-_sway.x * 0.1, _sway.y * 0.1, 0.0) * lerpf(1.0, 0.3, e)
+	rot.x += _kick * lerpf(0.06, 0.025, e)
+	p.z += _kick * lerpf(0.035, 0.022, e)
+	# reload: down and rolled; sprint: down and turned in; drawing: up from below
+	rot += Vector3(-0.35, 0.15, 0.55) * _reload + Vector3(-0.45, 0.65, 0.25) * _sprint
+	p += Vector3(-0.02, -0.06, 0.04) * _reload + Vector3(-0.06, -0.08, 0.06) * _sprint
+	p.y -= (1.0 - _raise) * (1.0 - _raise) * 0.25
+	var basis := Basis.from_euler(rot)
+	var origin := p - basis * _sight
+	_gun.transform = Transform3D(basis, origin)
+	scale = Vector3.ONE * SCALE
+	position = Vector3.ZERO
+	var through := _scope and ads > 0.85
+	_reticle.visible = through
+	_reticle.transform = _gun.transform * Transform3D(Basis(), _sight + GunLook.P(-0.001, 0.0))
+	_gun.visible = not through            # fully aimed through a scope: only the scope's view (ring + reticle)
