@@ -2,7 +2,7 @@
 # Online driving (SYS-W12 AC1): a game server + two headless phones that walk to a vehicle, get in and drive.
 # LAST CALL screen in online mode,
 # over real UDP on this machine. Both phones must join, receive snapshots and stay in sync.
-# Usage: net_match_smoke.sh [seconds] [extra args, e.g. --net-latency 75 --net-loss 0.02]
+# Usage: net_drive_smoke.sh [seconds] [extra args, e.g. --net-latency 75 --net-loss 0.02; --drive-boat: the speedboat (SYS-D3)]
 # Extra args are passed to the server AND every phone (each side delays its own outgoing packets).
 set -euo pipefail
 SECONDS_TO_PLAY="${1:-40}"

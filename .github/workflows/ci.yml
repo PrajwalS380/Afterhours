@@ -291,6 +291,9 @@ jobs:
       - name: Online driving on a bad mobile network (2 phones walk to a vehicle, get in, drive; 150 ms, 2 % loss; SYS-W12 AC1)
         run: tools/ci/net_drive_smoke.sh 45 --net-latency 75 --net-jitter 10 --net-loss 0.02
 
+      - name: Online boat on a bad mobile network (2 phones board the speedboat from the pier and drive it; SYS-D3 AC2)
+        run: tools/ci/net_drive_smoke.sh 45 --drive-boat --net-latency 75 --net-jitter 10 --net-loss 0.02
+
       - name: Draw-call budget per quality tier on the Harbour (GFX-005 AC3; software Vulkan, ~1 min)
         run: |
           sudo apt-get install -y -qq xvfb mesa-vulkan-drivers > /dev/null

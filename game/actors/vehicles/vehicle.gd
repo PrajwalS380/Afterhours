@@ -10,6 +10,10 @@ extends CharacterBody3D
 ##   • Hits: running into something takes the lost speed as damage; at 0 health the engine dies (no explosions).
 ##   • Engine on (someone in the driver's seat): headlights and tail lights on.
 ## Players get in and out with InputCommand.Action.VEHICLE (PlayerBody.enter_vehicle / leave_vehicle).
+## Boats (SYS-D3, D-1170) are vehicles too (kind "boat"): the same commands, seats and online code, a water drive model
+## (_boat_step): the hull rides a fixed surface (Waves.SEA_Y), propeller thrust and water drag, a rudder that needs
+## speed to bite, a hull that slides in turns. People get out only onto something solid (a pier, the shore); at 0
+## health a boat sinks and everyone aboard is put on the nearest shore (no swimming yet).
 
 const GROUP := "vehicles"
 const WET := 0.78                 ## Kalapur's roads are wet: tyres hold this much of their dry grip
@@ -33,7 +37,12 @@ var slip := 0.0                   ## m/s sideways (a slide)
 var steer := 0.0                  ## rad, front wheels now
 var health := 0.0
 var occupants: Array = []         ## PlayerBody per seat (null = free)
-var lost := false                 ## in the water or wrecked: nobody can drive it
+var lost := false:                ## in the water or wrecked: nobody can drive it
+	set(v):
+		lost = v
+		if v and data and data.kind == "boat":
+			collision_layer = 0           # a sunk boat is under the water: nothing hits it
+			collision_mask = 0
 var throttle := 0.0               ## the last command's throttle (sound and lights read it)
 var braking := false
 var look: VehicleLook             ## null on servers and headless runs
@@ -62,6 +71,8 @@ func _ready() -> void:
 	var box := BoxShape3D.new()
 	var top := belt()                       # the painted body only: glass doesn't stop bullets (people inside can be hit)
 	var bottom := 0.02                      # rests on its wheels: the box reaches the ground (the look keeps the clearance)
+	if is_boat():
+		top = maxf(top, data.draft + 1.0)   # tall enough to meet the quay's edge and the pier (it can't run aground)
 	box.size = Vector3(data.width, top - bottom, data.length)
 	shape.shape = box
 	shape.position = Vector3(0, (top + bottom) * 0.5, 0)
@@ -71,7 +82,7 @@ func _ready() -> void:
 		collision_mask = 0
 		remove_from_group(GROUP)              # not a vehicle anyone can use
 	if _with_look and DisplayServer.get_name() != "headless":
-		look = VehicleLook.build(data)
+		look = BoatLook.build(data) if is_boat() else VehicleLook.build(data)
 		add_child(look)
 
 
@@ -138,6 +149,8 @@ func seat_transform(seat: int) -> Transform3D:
 
 ## Doors to get out by, nearest first for `seat`: its own side, the other side, behind, on the roof.
 func exit_points(seat: int) -> Array:
+	if is_boat():
+		return _boat_exits(seat)
 	var side := signf(data.seats[seat].x) if absf(data.seats[seat].x) > 0.05 else 1.0
 	var half := data.width * 0.5 + 0.6
 	var z := data.seats[seat].z
@@ -176,11 +189,14 @@ func _physics_process(delta: float) -> void:
 		return
 	if driver() == null:
 		coast(delta)
-	if not lost and global_position.y < DROWN_Y:
+	if not lost and global_position.y < DROWN_Y and not is_boat():
 		_lose()
 
 
 func _step(t: float, steer_in: float, handbrake: bool, dt: float) -> void:
+	if is_boat():
+		_boat_step(t, steer_in, dt)
+		return
 	var top := data.max_speed
 	# Throttle, brake and reverse: pushing against the way you're rolling brakes first.
 	braking = false
@@ -250,6 +266,8 @@ func _damage(amount: float) -> void:
 	health = maxf(health - amount, 0.0)
 	if health <= 0.0:
 		wrecked.emit()
+		if is_boat() and not lost:
+			_lose()                            # a boat at 0 health sinks (AC4)
 
 
 ## People inside follow their seats (their own apply_command does the same; this covers the ticks between).
@@ -262,7 +280,7 @@ func _seat_occupants() -> void:
 			o.velocity = Vector3.ZERO
 
 
-## Into the water: everyone gets out and the vehicle is gone for this match (SYS-W12 edge case).
+## Into the water (or a boat sunk): everyone gets out and the vehicle is gone for this match (SYS-W12 edge case).
 func _lose() -> void:
 	lost = true
 	speed = 0.0
@@ -297,3 +315,89 @@ func set_state(st: Array) -> void:
 ## The speedometer: km/h.
 func kmh() -> int:
 	return roundi(absf(speed) * 3.6)
+
+
+# ---------------------------------------------------------------- boats (SYS-D3)
+
+const WATER_DRAG := 0.001            ## hull drag: speed² × this (m/s²), so top speed is near data.max_speed
+const BOAT_IDLE_DRAG := 2.0          ## m/s² more with the throttle closed (the hull comes off the plane)
+## Where people from a sunk boat go when nothing solid is near (the map sets it; no swimming yet): (pos) → feet.
+static var shore: Callable
+
+
+func is_boat() -> bool:
+	return data != null and data.kind == "boat"
+
+
+## Thrust and water drag, a rudder that needs speed to turn the hull (a little turning from the propeller wash even
+## when slow), and the hull sliding wide in hard turns. Height is fixed: the waves only move the look.
+func _boat_step(t: float, steer_in: float, dt: float) -> void:
+	var top := data.max_speed
+	braking = false
+	if t > 0.05:
+		speed += data.accel * t * clampf(1.0 - speed / top, 0.0, 1.0) * dt
+	elif t < -0.05:
+		braking = speed > 0.3
+		speed = maxf(speed - data.accel * 0.8 * -t * dt, -data.reverse_speed)   # reverse thrust also stops it
+	else:
+		speed = move_toward(speed, 0.0, BOAT_IDLE_DRAG * dt)
+	speed -= speed * absf(speed) * WATER_DRAG * dt
+	steer = move_toward(steer, -steer_in * data.steer_max, STEER_RATE * dt)
+	var bite := clampf(absf(speed) / 3.0, 0.0, 1.0)
+	var yaw_rate := speed * tan(steer) / data.wheelbase * bite + tan(steer) * 0.35 * absf(t) * (1.0 - bite)
+	var lat := speed * yaw_rate
+	slip += lat * (1.0 - data.grip) * 0.5 * dt             # the hull skids out of a hard turn
+	slip = move_toward(slip, 0.0, (1.2 + data.grip * 3.0) * dt)
+	rotation.y += yaw_rate * dt
+	var fwd := -global_transform.basis.z
+	var right := global_transform.basis.x
+	velocity = fwd * speed + right * slip
+	global_position.y = Waves.SEA_Y - data.draft
+	var before := speed
+	move_and_slide()
+	global_position.y = Waves.SEA_Y - data.draft
+	if get_slide_collision_count() > 0:
+		var kept := velocity.dot(fwd)
+		if absf(kept) < absf(speed):
+			speed = kept
+		slip = velocity.dot(right)
+		var impact := absf(before - speed)
+		if impact > IMPACT_SAFE:
+			_damage((impact - IMPACT_SAFE) * IMPACT_DAMAGE * data.mass / 1000.0)
+			hit.emit(impact)
+	_seat_occupants()
+
+
+## Where someone can step off a boat: solid ground (a pier, steps, the quay) within a couple of metres of the
+## hull, nearest to their seat first. Empty when there's only water around.
+func _boat_exits(seat: int) -> Array:
+	var out := []
+	if not is_inside_tree():
+		return out
+	var side := signf(data.seats[seat].x) if absf(data.seats[seat].x) > 0.05 else 1.0
+	var z := data.seats[seat].z
+	var space := get_world_3d().direct_space_state
+	for d: float in [0.7, 1.3, 1.9, 2.6]:
+		var half := data.width * 0.5 + d
+		for p: Vector3 in [Vector3(side * half, 0, z), Vector3(-side * half, 0, z),
+				Vector3(side * half, 0, z - 1.2), Vector3(-side * half, 0, z - 1.2),
+				Vector3(0, 0, -data.length * 0.5 - d), Vector3(0, 0, data.length * 0.5 + d)]:
+			var g := to_global(p)
+			var q := PhysicsRayQueryParameters3D.create(Vector3(g.x, Waves.SEA_Y + 4.5, g.z), Vector3(g.x, Waves.SEA_Y - 0.5, g.z), 1)
+			q.exclude = [get_rid()]
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty() and (hit.normal as Vector3).y > 0.7 and (hit.position as Vector3).y > Waves.SEA_Y + 0.4:
+				out.append((hit.position as Vector3) + Vector3(0, 0.05, 0))
+	return out
+
+
+## Out no matter what (water, death, a respawn): a door, or for a boat the nearest shore.
+func forced_exit(seat: int) -> Vector3:
+	if is_boat():
+		var ex := _boat_exits(seat)
+		if not ex.is_empty():
+			return ex[0]
+		if shore.is_valid():
+			return shore.call(global_position)
+		return global_position + Vector3(0, data.draft + 1.2, 0)   # stand on the wreck (a map without a shore)
+	return exit_points(seat)[3]

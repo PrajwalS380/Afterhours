@@ -2,11 +2,14 @@ class_name VehicleData
 extends Resource
 ## One vehicle model (SYS-W12): how it drives and how it looks. One `.tres` per model in game/data/vehicles/.
 ## All names are fictional (AC5); shapes are generic, no real car's lines or badges.
-## Lengths in metres, speeds in m/s, the side profile with x forward (front = +x) and y up, from the ground.
+## Lengths in metres, speeds in m/s, the side profile with x forward (front = +x) and y up, from the ground (a
+## boat: from the bottom of its hull). Boats use `wheelbase` as their turning length and `grip` as how well the hull
+## holds a line in the water (low = slides).
 
 @export var id := ""
 @export var display_name := ""
-@export_enum("car", "bike", "auto") var kind := "car"
+@export_enum("car", "bike", "auto", "boat") var kind := "car"
+@export var draft := 0.0                  ## boats (SYS-D3): how far the hull sits below the waterline
 @export var length := 4.0
 @export var width := 1.7
 @export var wheelbase := 2.5

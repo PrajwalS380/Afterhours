@@ -1183,7 +1183,7 @@ func leave_vehicle(forced := false) -> bool:
 	if spot == Vector3.INF:
 		if not forced:
 			return false                   # boxed in: stay inside
-		spot = v.exit_points(vehicle_seat)[3]
+		spot = v.forced_exit(vehicle_seat)
 	v.occupants[vehicle_seat] = null
 	vehicle = null
 	vehicle_seat = -1

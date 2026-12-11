@@ -17,6 +17,7 @@ var _drive_mode := false               ## --drive (SYS-W12 AC1): walk to the nea
 var _drive_start := Vector3.INF
 var _drive_far := 0.0                  ## furthest the vehicle got from where I got in
 var _drive_ticks := 0
+var _reach_ticks := 0
 var _drive_corr_before := 0
 var _drive_corr_total_before := 0.0
 var _press_cd := 0
@@ -89,7 +90,8 @@ func _drive_command() -> InputCommand:
 		cmd.yaw = atan2(-to.x, -to.z)
 		cmd.move = Vector2(0, 1)
 		cmd.buttons |= InputCommand.Flag.SPRINT
-		if best.in_reach(me.global_position) and _press_cd <= 0:
+		_reach_ticks = _reach_ticks + 1 if best.in_reach(me.global_position) else 0
+		if _reach_ticks > 6 and _press_cd <= 0:     # well in reach (not on the edge, where the server may see us a step short)
 			cmd.action = InputCommand.Action.VEHICLE
 			_press_cd = 30
 		cmd.quantize()
@@ -106,6 +108,10 @@ func _drive_command() -> InputCommand:
 	_drive_far = maxf(_drive_far, me.vehicle.global_position.distance_to(_drive_start))
 	cmd.yaw = me.vehicle.global_rotation.y
 	cmd.move = Vector2(sin(_drive_ticks / 45.0) * 0.7, 1.0 if _drive_ticks % 300 < 250 else -1.0)
+	if me.vehicle.is_boat():                   # a boat: wide circles in the harbour, away from the pier (SYS-D3)
+		cmd.move = Vector2(0.45, 1.0)
+		cmd.quantize()
+		return cmd
 	if _drive_ticks % 300 > 270:
 		cmd.buttons |= InputCommand.Flag.JUMP
 		cmd.move.x = 1.0

@@ -105,16 +105,44 @@ func build(seed_value: int) -> void:
 ## between the street lamps. Added after the navigation bake: they move, so bots path around them live.
 const VEHICLE_SPOTS := [["pikoo", Vector3(-94.5, 0.05, -235), 0.0], ["tez", Vector3(105.5, 0.05, -232), PI],
 	["saranga", Vector3(-245, 0.05, 105.5), PI * 0.5], ["dabba", Vector3(245, 0.05, -94.5), -PI * 0.5],
-	["tuk", Vector3(94.5, 0.05, 160), 0.0]]
+	["tuk", Vector3(94.5, 0.05, 160), 0.0],
+	# Boats (SYS-D3) moored either side of the Docks pier, bows out to sea; y = the waterline less their draft.
+	["doonga", Vector3(224.5, Waves.SEA_Y - 0.32, 284.0), PI], ["bijli", Vector3(235.8, Waves.SEA_Y - 0.42, 286.0), PI]]
+const PIER := Rect2(226.5, 271.0, 7.0, 28.0)   ## the Docks pier's deck (x, z) inside its railings
 
 
 func _park_vehicles() -> void:
+	Vehicle.shore = shore_point
+	_water_bounds()
 	for spot: Array in VEHICLE_SPOTS:
 		var v := Vehicle.create(load("res://game/data/vehicles/%s.tres" % spot[0]))
 		v.position = spot[1]
 		v.rotation.y = spot[2]
 		add_child(v)
 		vehicles.append(v)
+
+
+## Where people from a sunk boat stand (no swimming yet, SYS-D3): on the pier when it's near, else the quay.
+static func shore_point(p: Vector3) -> Vector3:
+	if absf(p.x - PIER.get_center().x) < 18.0 and p.z < PIER.end.y + 12.0:
+		return Vector3(clampf(p.x, PIER.position.x, PIER.end.x), 0.05, clampf(p.z, PIER.position.y, PIER.end.y))
+	return Vector3(clampf(p.x, -HALF + 2.0, HALF - 2.0), 0.05, WATER_Z - 1.5)
+
+
+## Boats stay in the harbour: low invisible walls under the water's edge of the map (people never get there).
+func _water_bounds() -> void:
+	for spec in [[Vector3(0, -1.5, WATER_Z + 58.0), Vector3(HALF * 2.0, 3.0, 1.0)],
+			[Vector3(-HALF + 0.5, -1.5, WATER_Z + 30.0), Vector3(1.0, 3.0, 60.0)],
+			[Vector3(HALF - 0.5, -1.5, WATER_Z + 30.0), Vector3(1.0, 3.0, 60.0)]]:
+		var body := StaticBody3D.new()
+		body.name = "WaterBound"
+		body.position = spec[0]
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = spec[1]
+		cs.shape = box
+		body.add_child(cs)
+		add_child(body)
 
 
 ## World streaming (SYS-W3, D-1159): the props of every dressing go into 100 m cells and load around the camera.

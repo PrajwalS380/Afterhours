@@ -24,6 +24,7 @@ var match_seed := 0
 var mode := "last_call"              ## "clue_hunt" from the allocator (L-2) or --mode (tests)
 var case_id := ""                    ## Clue Hunt: the case (from the allocator)
 var weather := ""                    ## SYS-C4: this match's weather (allocator or --weather); "" = the default
+var drive_boat := false              ## tests only (--drive-boat): the first two players start on the pier by the speedboat
 var drive_test := false              ## tests only (net_drive_smoke.sh): park the sedan beside seat 0 at the start
 var fill_bots := true                ## false: a private room with bots off (MM-007, from the allocator)
 var hub: HubServer                   ## mode "hub" (HUB-003): the Night Market hub runs here instead of a match
@@ -223,6 +224,13 @@ func _start() -> void:
 		var at: Vector3 = (game.bodies[0] as PlayerBody).global_position
 		car.global_position = Vector3(at.x + 3.5, 0.05, at.z - 1.0)
 		car.rotation.y = 0.0
+	if drive_boat and game.map:
+		for v: Vehicle in game.map.vehicles:
+			if v.data.id == "bijli":
+				v.global_position = Vector3(224.2, Waves.SEA_Y - v.data.draft, 293.0)
+				v.rotation.y = PI
+		for i in mini(2, game.bodies.size()):
+			(game.bodies[i] as PlayerBody).global_position = Vector3(226.6, 0.05, 292.0 + i * 2.5)
 	for i in humans:
 		_attach(_lobby[i], i)
 		var look := str(NetService.peer_hello.get(_lobby[i], {}).get("avatar", ""))

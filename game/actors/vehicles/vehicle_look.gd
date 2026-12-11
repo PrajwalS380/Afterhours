@@ -339,6 +339,15 @@ func _show_damage(v: Vehicle) -> void:
 			_smoke.amount = 28
 
 
+## A small lamp's glowing material (its own, so it can be switched on and off).
+static func _glow_mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c.darkened(0.6)
+	m.emission_enabled = true
+	m.emission = c
+	return m
+
+
 ## A soft round puff (bright middle fading to nothing), shared.
 static func _puff() -> Texture2D:
 	if _mats.has("puff"):
