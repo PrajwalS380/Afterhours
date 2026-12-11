@@ -260,7 +260,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ECO-005 | Cosmetic store | P0 | 4 | ✅ | Coin prices, no random items, featured items from remote config, preview on my own avatar before buying (#67, #74, #268). |
 | ECO-006 | No pay-to-win guard | P0 | 4 | ✅ | Server test fails on any stat field; written review checklist docs/ops/store-item-review.md; cosmetics only (#67, #268). |
 | ECO-007 | No gifting or trading at launch | P0 | 4 | ✅ | no gifting/trading exists |
-| ECO-008 | Date spot & couple cosmetics | P2 | 5 | ⬜ | Stage 5 |
+| ECO-008 | Date spot & couple cosmetics | P2 | 5 | 🟡 | Theme looks and picker built (D-1187); store items and couple outfits are B-43 |
 | ECO-009 | Regional pricing | P2 | 6 | 🟡 | Server keeps coin amounts only; prices from Play templates (D-1186), owner sets them |
 | ECO-010 | AFTERHOURS+ membership (evaluation) | P2 | 5 | ⬜ | Stage 5 evaluation |
 | ECO-011 | Purchase history | P1 | 5 | ✅ | Account → Your purchases from the coin ledger; refunds marked; in the data export (D-1183) |

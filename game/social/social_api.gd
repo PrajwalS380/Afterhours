@@ -194,8 +194,13 @@ func report(target: String, category: String, note := "", match_id := "") -> Dic
 # ---------------------------------------------------------------- dates (Agent B's B-14)
 
 ## `at` = when, in ms since 1970 (0 = now); up to 7 days ahead.
-func date_invite(to: String, spot: String, at := 0) -> Dictionary:
-	return await _rpc("date_invite", {"to": to, "spot": spot, "at": at} if at > 0 else {"to": to, "spot": spot})
+func date_invite(to: String, spot: String, at := 0, theme := "") -> Dictionary:
+	var body := {"to": to, "spot": spot}
+	if at > 0:
+		body["at"] = at
+	if theme != "":
+		body["theme"] = theme   # ECO-008: the server keeps it only if I own it (B-43)
+	return await _rpc("date_invite", body)
 
 
 func date_respond(invite_id: String, accept: bool) -> Dictionary:

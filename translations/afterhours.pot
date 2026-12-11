@@ -4191,6 +4191,10 @@ msgstr ""
 msgid "No thanks"
 msgstr ""
 
+#: game/ui/social/player_card.gd
+msgid "No theme"
+msgstr ""
+
 #: game/crew/counter_intel.gd
 msgid "No trace. Compare meeting points with your crew."
 msgstr ""
@@ -6821,6 +6825,10 @@ msgstr ""
 
 #: game/crew/accusation_card.gd
 msgid "Their statement: \"%s\""
+msgstr ""
+
+#: game/scenes/dates/rooftop_date.gd
+msgid "Theme: %s"
 msgstr ""
 
 #: game/crew/counter_intel.gd

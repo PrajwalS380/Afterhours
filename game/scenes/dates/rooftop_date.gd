@@ -25,6 +25,7 @@ static var date_next := {}
 
 var date := {}
 var spot := "rooftop"                    ## which date spot (DATE-006): see DateSpots
+var theme := ""                          ## ECO-008 (D-1187): the inviter's optional theme, "" = none
 var api = SocialApi.new()
 var room := {}
 var send_every := SEND_EVERY             ## tests set 0 and call sync() themselves
@@ -61,6 +62,8 @@ func _ready() -> void:
 	date_next = {}
 	spot = DateSpots.valid(str(date.get("spot", "rooftop")))
 	DateSpots.build(self, spot)
+	theme = DateThemes.valid(str(date.get("theme", "")))
+	DateThemes.apply(self, spot, theme)   # ECO-008: both people see the same theme; looks only
 	for n in find_children("*", "Node3D", true, false):
 		if n.is_in_group(PlayerBody.SEAT_GROUP):
 			seats.append(n)
@@ -324,6 +327,14 @@ func _build_ui() -> void:
 	_status.custom_minimum_size = Vector2(600, 0)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_layer.add_child(_status)
+	if theme != "":   # just the name: no store link, never a nudge to buy (ECO-008 AC4)
+		var tl := UiKit.label(UiKit.t("Theme: %s") % UiKit.t(DateThemes.label(theme)), 15, UiKit.MUTED)
+		tl.name = "ThemeName"
+		tl.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		tl.position = Vector2(-300, 106)
+		tl.custom_minimum_size = Vector2(600, 0)
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_layer.add_child(tl)
 	# Date actions: right side, clear of the move stick.
 	var side := GridContainer.new()      # two compact columns under VIEW, clear of the jump button
 	side.name = "DateActions"

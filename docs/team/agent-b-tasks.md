@@ -727,8 +727,12 @@ reads your crews and match history. If you later add crew banners to the crew vi
 banners are in storage `crew_progress/<system>/<crewId>.unlocked`.
 
 ## B-43 · Date-spot themes and couple outfits (ECO-008)
-Store items: cosmetic date-spot themes and matching outfit pairs. Every spot works without them; both partners see
-the theme; never prompt the other partner to buy.
+**App side done by the Lead (D-1187).** Left for you: (1) store items of a new cosmetic type `date_theme`:
+`theme_lanterns` "Paper lanterns", `theme_marigold` "Marigold and diyas", `theme_neon_rain` "Neon rain" (add the type
+to COIN_TYPES; prices are placeholders until G4); (2) `date_invite` accepts `theme` and keeps it only if the inviter
+owns that item (otherwise drop it silently); return `theme` with the date (`dates_list` / date view) so both people
+see it; (3) couple outfits as ordinary outfit items sold in matching pairs (each person buys and keeps their own;
+never notify the other person to buy). Every spot works without any of this.
 
 ## B-44 · Each World's weather in matches (SYS-C4)
 When the allocator books a match server, pass the World's region weather (`weather_now`) so the server starts with

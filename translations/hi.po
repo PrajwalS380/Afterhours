@@ -3146,6 +3146,9 @@ msgstr ""
 msgid "No thanks"
 msgstr "नहीं, धन्यवाद"
 
+msgid "No theme"
+msgstr ""
+
 msgid "No trace. Compare meeting points with your crew."
 msgstr ""
 
@@ -5118,6 +5121,9 @@ msgid "Their number: %s"
 msgstr "उनका नंबर: %s"
 
 msgid "Their statement: \"%s\""
+msgstr ""
+
+msgid "Theme: %s"
 msgstr ""
 
 msgid "They knew the meeting point: %s, %d min before."
