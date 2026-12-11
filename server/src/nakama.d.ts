@@ -119,3 +119,22 @@ declare namespace nkruntime {
     registerPurchaseNotificationGoogle(fn: PurchaseNotificationGoogleFunction): void;
   }
 }
+
+// ---- Added by the Lead for voice calls (PHN-004, server/src/voice.ts): authoritative matches.
+declare namespace nkruntime {
+  interface Presence { userId: string; sessionId: string; username: string; node: string; }
+  interface MatchMessage { sender: Presence; opCode: number; data: any; reliable: boolean; receiveTimeMs: number; }
+  interface MatchDispatcher {
+    broadcastMessage(opCode: number, data: any, presences?: Presence[] | null, sender?: Presence | null, reliable?: boolean): void;
+    matchKick(presences: Presence[]): void;
+  }
+  interface Nakama {
+    matchCreate(module: string, params?: { [key: string]: any }): string;
+  }
+  interface MatchHandler {
+    matchInit: any; matchJoinAttempt: any; matchJoin: any; matchLeave: any; matchLoop: any; matchTerminate: any; matchSignal: any;
+  }
+  interface Initializer {
+    registerMatch(name: string, handler: MatchHandler): void;
+  }
+}

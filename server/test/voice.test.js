@@ -1,0 +1,151 @@
+// PHN-004 (D-1199): voice relay for calls. In-memory Nakama fake that behaves like the real one (conditional writes, wrapped values,
+// paged storageList, storageDelete, accountDeleteId).
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const assert = require("assert");
+
+const sandbox = { __now: Date.UTC(2026, 11, 1, 10, 0, 0) };
+vm.createContext(sandbox);
+vm.runInContext("Date.now = function () { return __now; };", sandbox);
+vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "build", "index.js"), "utf8"), sandbox);
+const rpc = {};
+const handlers = {};
+sandbox.InitModule({ env: {}, node: "t" }, { info() {}, warn() {}, error() {} }, {}, {
+  registerRpc: (id, fn) => { rpc[id] = fn; }, registerMatch: (name, h) => { handlers[name] = h; }, registerBeforeAuthenticateDevice: () => {}, registerBeforeUpdateAccount: () => {}, registerBeforeDeleteAccount: () => {}, registerBeforeWriteStorageObjects: () => {}, registerBeforeDeleteStorageObjects: () => {}, registerBeforeAddFriends: () => {}, registerBeforeCreateGroup: () => {}, registerBeforeJoinGroup: () => {}, registerBeforeAddGroupUsers: () => {}, registerRtBefore: () => {}, registerBeforeAuthenticateGoogle: () => {},
+});
+
+const clone = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
+const goValue = (stored) => new Proxy(clone(stored), {
+  get: (t, key) => (typeof key === "string" && t[key] !== null && typeof t[key] === "object" ? clone(t[key]) : t[key]),
+  set: (t, key, v) => { t[key] = clone(v); return true; },
+});
+const store = {};
+const k = (o) => o.collection + "/" + o.userId + "/" + o.key;
+let n = 0;
+let ver = 0;
+const deletedAccounts = [];
+const nk = {
+  storageRead: (keys) => keys.filter((x) => store[k(x)]).map((x) => ({
+    collection: x.collection, key: x.key, userId: x.userId, version: store[k(x)].version, value: goValue(store[k(x)].value),
+  })),
+  storageWrite: (objs) => {
+    for (const o of objs) {
+      const cur = store[k(o)];
+      if (o.version === "*" && cur) throw new Error("version check failed");
+      if (o.version && o.version !== "*" && (!cur || cur.version !== o.version)) throw new Error("version check failed");
+    }
+    objs.forEach((o) => { store[k(o)] = { ...clone(o), version: "v" + (++ver) }; });
+  },
+  // Pages of 2 so the paging loop is exercised.
+  storageList: (userId, collection, limit, cursor) => {
+    const all = Object.keys(store).filter((key) => key.indexOf(collection + "/" + userId + "/") === 0).sort();
+    const from = Number(cursor || 0);
+    const page = all.slice(from, from + 2).map((key) => ({ ...store[key], value: goValue(store[key].value) }));
+    return { objects: page, cursor: from + 2 < all.length ? String(from + 2) : "" };
+  },
+  storageDelete: (keys) => keys.forEach((x) => { delete store[k(x)]; }),
+  hmacSha256Hash: (input, key) => require("crypto").createHmac("sha256", key).update(input).digest(),
+  base64UrlEncode: (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
+  uuidv4: () => "aaaaaaaa-0000-0000-0000-" + String(++n).padStart(12, "0"),
+  accountUpdateId: () => {},
+  accountDeleteId: (id) => { deletedAccounts.push(id); },
+};
+const logs = [];
+// B-0: players have passed the account gate (adult + current terms) unless a test stores a different gate.
+const _realRead = nk.storageRead;
+nk.storageRead = (keys) => {
+  const found = _realRead(keys);
+  const versions = vm.runInContext("CONSENT_VERSIONS", sandbox);
+  for (const x of keys) {
+    if (x.collection === "account" && x.key === "gate" && !found.some((f) => f.collection === "account" && f.userId === x.userId)) {
+      const consent = {};
+      for (const d in versions) consent[d] = { version: versions[d], at: 1 };
+      found.push({ collection: "account", key: "gate", userId: x.userId, version: "ready", value: { adult: true, consent } });
+    }
+  }
+  return found;
+};
+const logger = { info: (...a) => logs.push(a), warn: (...a) => logs.push(a), error: (...a) => logs.push(a) };
+const u = (i) => "dddddddd-4444-4444-4444-" + String(i).padStart(12, "0");
+const [A, B, C, D] = [1, 2, 3, 4].map(u);
+
+
+const ON = { AH_VOICE: "on" };
+const as = (uid, env) => ({ env: env || ON, node: "t", userId: uid });
+const call = (name, uid, body, env) => JSON.parse(rpc[name](as(uid, env), logger, nk, JSON.stringify(body || {})));
+const created = [];
+nk.matchCreate = (module, params) => { created.push({ module, params }); return "match-" + created.length; };
+const P = (uid) => ({ userId: uid, sessionId: "s-" + uid, username: uid.slice(-2), node: "t" });
+const sent = [];
+const dispatcher = { broadcastMessage: (op, data, to, from) => sent.push({ op, data, to: to.map((p) => p.userId), from: from.userId }), matchKick() {} };
+const RELAY = "relay:adpcm-12k";
+
+let passed = 0;
+function test(name, fn) { fn(); passed++; console.log("ok   ", name); }
+
+[A, B, C].forEach((id, i) => { call("username_set", id, { name: "voice" + i }); call("privacy_set", id, { connection_requests: "everyone" }); });
+call("connection_request", A, { target: B });
+call("connection_respond", B, { request_id: call("connection_requests_incoming", B).requests[0].request_id, accept: true });
+call("reveal_set", A, { with: B, level: 2 });
+call("reveal_set", B, { with: A, level: 2 });
+
+let callId = "";
+test("off by default: nothing to poll, nothing to join", () => {
+  assert.deepStrictEqual(call("voice_current", A, {}, {}), { enabled: false });
+  callId = call("call_start", A, { to: B, offer: RELAY }).call_id;
+  assert.throws(() => call("voice_join", A, { call_id: callId }, {}), /aren't open yet/);
+});
+
+test("the person called sees the ring by polling voice_current", () => {
+  const cur = call("voice_current", B).call;
+  assert.strictEqual(cur.call_id, callId);
+  assert.strictEqual(cur.state, "ringing");
+  assert.strictEqual(cur.from_me, false);
+  assert.strictEqual(cur.other, A);
+  assert.strictEqual(cur.other_name, "voice0");
+  assert.strictEqual(call("voice_current", C).call, undefined);
+});
+
+let handler, state;
+test("only an answered call gets a voice room, one per call, for the two of them", () => {
+  assert.throws(() => call("voice_join", A, { call_id: callId }), /ended/);
+  call("call_answer", B, { call_id: callId, answer: RELAY });
+  const m1 = call("voice_join", A, { call_id: callId }).match_id;
+  const m2 = call("voice_join", B, { call_id: callId }).match_id;
+  assert.strictEqual(m1, m2);
+  assert.strictEqual(created.length, 1);
+  assert.throws(() => call("voice_join", C, { call_id: callId }), /not found/);
+  handler = handlers.voice;
+  state = handler.matchInit(as(A), logger, nk, created[0].params).state;
+  const ctx = as(A);
+  assert.strictEqual(handler.matchJoinAttempt(ctx, logger, nk, dispatcher, 1, state, P(C), {}).accept, false, "a stranger can't listen in");
+  assert.strictEqual(handler.matchJoinAttempt(ctx, logger, nk, dispatcher, 1, state, P(A), {}).accept, true);
+  state = handler.matchJoin(ctx, logger, nk, dispatcher, 1, state, [P(A), P(B)]).state;
+});
+
+test("audio goes only to the other person; too big or too many is dropped", () => {
+  const ctx = as(A);
+  const msg = (from, op, len) => ({ sender: P(from), opCode: op, data: "x".repeat(len), reliable: false, receiveTimeMs: 0 });
+  handler.matchLoop(ctx, logger, nk, dispatcher, 3, state, [msg(A, 1, 300), msg(B, 2, 5), msg(A, 9, 10), msg(A, 1, 5000)]);
+  assert.strictEqual(JSON.stringify(sent.map((s) => [s.op, s.from, s.to])), JSON.stringify([[1, A, [B]], [2, B, [A]]]));
+  sent.length = 0;
+  handler.matchLoop(ctx, logger, nk, dispatcher, 4, state, Array.from({ length: 60 }, () => msg(A, 1, 100)));
+  assert.ok(sent.length <= 40, "at most 40 packets a second: " + sent.length);
+});
+
+test("hanging up ends the room within a second; a block does too", () => {
+  const ctx = as(A);
+  assert.ok(handler.matchLoop(ctx, logger, nk, dispatcher, 20, state, []) !== null, "still live");
+  call("call_hangup", B, { call_id: callId });
+  assert.strictEqual(handler.matchLoop(ctx, logger, nk, dispatcher, 40, state, []), null);
+  assert.strictEqual(handler.matchJoinAttempt(ctx, logger, nk, dispatcher, 41, state, P(A), {}).accept, false);
+  const id2 = call("call_start", A, { to: B, offer: RELAY }).call_id;
+  call("call_answer", B, { call_id: id2, answer: RELAY });
+  call("voice_join", A, { call_id: id2 });
+  const s2 = handler.matchInit(ctx, logger, nk, created[created.length - 1].params).state;
+  call("block_player", B, { target: A });
+  assert.strictEqual(handler.matchLoop(ctx, logger, nk, dispatcher, 20, s2, []), null);
+});
+
+console.log(`ALL ${passed} VOICE TESTS PASSED`);

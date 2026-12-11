@@ -68,6 +68,15 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("photo_view", rpcPhotoView);
   initializer.registerRpc("photo_review_list", rpcPhotoReviewList);
   initializer.registerRpc("photo_review_decide", rpcPhotoReviewDecide);
+  // Voice for calls (PHN-004, D-1199): src/voice.ts. Off until AH_VOICE=on. The audio is relayed by a "voice" match.
+  initializer.registerRpc("voice_current", rpcVoiceCurrent);
+  initializer.registerRpc("voice_join", rpcVoiceJoin);
+  if (initializer.registerMatch) {   // always there in Nakama; most unit-test fakes leave it out
+    initializer.registerMatch("voice", {
+      matchInit: voiceMatchInit, matchJoinAttempt: voiceMatchJoinAttempt, matchJoin: voiceMatchJoin, matchLeave: voiceMatchLeave,
+      matchLoop: voiceMatchLoop, matchTerminate: voiceMatchTerminate, matchSignal: voiceMatchSignal,
+    });
+  }
   // ---- AGENT B BLOCK (begin): social RPCs and hooks (server/src/social/). Agent B owns the lines between
   // these markers. Nakama finds functions only when they are registered directly inside InitModule —
   // never from a helper function — so every registration must be written here.

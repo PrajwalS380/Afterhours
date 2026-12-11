@@ -35,6 +35,9 @@ msgstr ""
 msgid " · hidden"
 msgstr ""
 
+msgid " · they muted"
+msgstr ""
+
 msgid " · you're on everyone's map"
 msgstr ""
 
@@ -1051,6 +1054,9 @@ msgstr ""
 
 msgid "Calling %s back… %.1f s"
 msgstr "%s को वापस बुला रहे हैं… %.1f s"
+
+msgid "Calling…"
+msgstr ""
 
 msgid "Calls"
 msgstr ""
@@ -5591,6 +5597,9 @@ msgstr ""
 msgid "Violations on your record: %d"
 msgstr ""
 
+msgid "Voice call %s"
+msgstr ""
+
 msgid "Voice calls"
 msgstr ""
 
@@ -6378,6 +6387,9 @@ msgid "hidden in a cart · the truck leaves in %d s"
 msgstr ""
 
 msgid "interrupted"
+msgstr ""
+
+msgid "is calling you"
 msgstr ""
 
 msgid "it went wrong"

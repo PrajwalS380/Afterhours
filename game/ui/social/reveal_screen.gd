@@ -53,6 +53,8 @@ func _render() -> void:
 	_body.add_child(UiKit.label(UiKit.t("You share Level %d: %s") % [level, LEVELS[clampi(level, 1, 5)]], 24, UiKit.NEON))
 	if str(state.get("first_name", "")) != "":
 		_body.add_child(UiKit.label(UiKit.t("Their first name: %s") % state.first_name, 20, UiKit.TEXT))
+	if level >= 2:   # PHN-004 (D-1199): voice calls from Level 2
+		_body.add_child(UiKit.button(UiKit.t("Voice call %s") % other_name, 20, func() -> void: start_call()))
 	if state.get("theirs_waiting", false):
 		_body.add_child(UiKit.label(UiKit.t("%s would like to share more. Pick a higher level below if you're comfortable.") % other_name, 18, UiKit.WARN))
 	elif mine > level:
@@ -116,6 +118,12 @@ func _render_numbers() -> void:
 	_confirm.add_theme_font_size_override("font_size", 18)
 	_body.add_child(_confirm)
 	_body.add_child(UiKit.button("Share my number", 19, func() -> void: await share_number(_number.text, _confirm.button_pressed)))
+
+
+func start_call() -> CallScreen:
+	var c := CallScreen.calling(other_id, other_name, api)
+	CallWatch.show_call(c)
+	return c
 
 
 func open_photo() -> PhotoViewer:

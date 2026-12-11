@@ -766,5 +766,11 @@ The Lead built `server/src/photos.ts` (switched off). In `socDeleteSocialData`, 
 so a deleted account's photos go at once. Nothing else is needed: `photo_view` already checks your
 `socRevealLevel` on every view, so lowering the level or blocking hides the photo straight away.
 
+## B-49 · Relay calls don't need STUN (PHN-004, D-1199)
+The Lead's `server/src/voice.ts` carries call audio through the server, and the app sends the fixed offer and answer
+`relay:adpcm-12k`. In `server/src/social/calls.ts`: when the offer is exactly that, return `ice_servers: []` from
+`call_start` (the phones never contact a STUN server, so nobody outside learns their address), and update the header
+comment (the audio is relayed by `voice.ts`, not phone to phone). Everything else stays as it is.
+
 ---
 *More tasks will be added here by the Lead.*

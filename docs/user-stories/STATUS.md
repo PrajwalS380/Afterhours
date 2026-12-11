@@ -210,7 +210,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | PHN-001 | Phone shell | P0 | 3 | 🟡 | Built: phone with Chats, Calls, Dates, Memories, Contacts, Evidence board, Settings; read-only in combat; translated (#268). Missing: AC3 the realistic phone look (realism, later). |
 | PHN-002 | Text chat | P0 | 2 | ✅ | #48, #49 |
 | PHN-003 | Team & match chat | P1 | 2 | ✅ | Preset phrases + pings (#26); free team chat to your partner when the owner switches on remote config `team_chat` (off by default), checked by the D-111 rule on Nakama before sending, 120 chars, partner mute (SAF-002) hides it. |
-| PHN-004 | Voice calls | P0 | 3 | ⬜ | Stage 3 |
+| PHN-004 | Voice calls | P0 | 3 | 🟡 | Built switched off (D-1199): audio relayed by our own server (₹0), call screen with Mute, Speaker, Hang up, Report, Block, calls from Reveal Level 2, ringing anywhere in the app, declined during matches. Missing: a try on two real phones and the owner's yes. |
 | PHN-005 | Avatar video call | P1 | 5 | ⬜ | Stage 5 |
 | PHN-006 | Real video call | P1 | 6 | ⬜ | Stage 6 |
 | PHN-007 | Share numbers | P0 | 3 | ✅ | #65, #79 |

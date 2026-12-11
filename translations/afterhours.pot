@@ -43,6 +43,10 @@ msgstr ""
 msgid " · hidden"
 msgstr ""
 
+#: game/ui/social/call_screen.gd
+msgid " · they muted"
+msgstr ""
+
 #: game/modes/clue_hunt/clue_hunt_rules.gd
 msgid " · you're on everyone's map"
 msgstr ""
@@ -1397,6 +1401,10 @@ msgstr ""
 
 #: game/modes/last_call/last_call.gd
 msgid "Calling %s back… %.1f s"
+msgstr ""
+
+#: game/ui/social/call_screen.gd
+msgid "Calling…"
 msgstr ""
 
 #: game/ui/social/phone_shell.gd
@@ -7451,6 +7459,10 @@ msgstr ""
 msgid "Violations on your record: %d"
 msgstr ""
 
+#: game/ui/social/reveal_screen.gd
+msgid "Voice call %s"
+msgstr ""
+
 #: game/ui/social/phone_shell.gd
 msgid "Voice calls"
 msgstr ""
@@ -8501,6 +8513,10 @@ msgstr ""
 
 #: game/modes/job/job_scene.gd
 msgid "interrupted"
+msgstr ""
+
+#: game/ui/social/call_screen.gd
+msgid "is calling you"
 msgstr ""
 
 #: game/crew/planning_table.gd game/crew/role_call_card.gd

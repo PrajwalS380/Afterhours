@@ -55,7 +55,7 @@ marked **(cost)** below.
 | SAF-012 | Grievance officer and timelines | Fill the template page (name, email, address) — the law needs a real person. Timelines from the IT Rules: acknowledge in 24 h, resolve in 15 days; 72 h for takedown of intimate content. Ask a lawyer to confirm before launch. |
 | OPS-006 | The live free VM | Create it when the first playtest is booked (guide `docs/ops/oracle-setup.md`). ₹0. |
 | OPS-016 | Paid Mumbai server | Only at Stage 4 if the free VM is full; about ₹800–1,000/month, inside the ₹1,000 cap only if nothing else costs money. **(cost)** |
-| PHN-004, DATE-002 voice, FUT-009 | Voice calls need a relay (TURN) server | Direct phone-to-phone voice first (free STUN), and a TURN relay on the same free VM only for calls that can't connect directly. ₹0 at playtest size. |
+| PHN-004, DATE-002 voice, FUT-009 | Voice calls need a relay (TURN) server | Direct phone-to-phone voice first (free STUN), and a TURN relay on the same free VM only for calls that can't connect directly. ₹0 at playtest size. **Built off (D-1199, L-161)** with a simpler ₹0 route: the audio goes through our own Nakama server, so no STUN/TURN is needed. |
 | D-1159 – D-1173 | The Lead's recent Recommended decisions | Listed in `docs/decisions.md`; each needs a yes or a change. |
 
 ### Realism (work through in order, after the Build list)

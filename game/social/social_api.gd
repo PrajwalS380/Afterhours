@@ -1230,6 +1230,38 @@ func verify_review_list() -> Dictionary:
 	return await _rpc("verify_review_list")
 
 
+# Voice calls (PHN-004, D-1199): Agent B's ringing (B-34, calls.ts) + the Lead's audio relay (voice.ts)
+
+const CALL_RELAY := "relay:adpcm-12k"   ## what we send as the "offer"/"answer": the audio goes through the server
+
+func call_start(to: String) -> Dictionary:
+	return await _rpc("call_start", {"to": to, "offer": CALL_RELAY})
+
+
+func call_answer(call_id: String) -> Dictionary:
+	return await _rpc("call_answer", {"call_id": call_id, "answer": CALL_RELAY})
+
+
+func call_decline(call_id: String) -> Dictionary:
+	return await _rpc("call_decline", {"call_id": call_id})
+
+
+func call_get(call_id: String) -> Dictionary:
+	return await _rpc("call_get", {"call_id": call_id})
+
+
+func call_hangup(call_id: String) -> Dictionary:
+	return await _rpc("call_hangup", {"call_id": call_id})
+
+
+func voice_current() -> Dictionary:
+	return await _rpc("voice_current")
+
+
+func voice_join(call_id: String) -> Dictionary:
+	return await _rpc("voice_join", {"call_id": call_id})
+
+
 # Photo reveal storage (TRU-007, D-1198; Lead, server/src/photos.ts)
 
 func photo_status() -> Dictionary:

@@ -14,6 +14,10 @@ config/icon="res://icon.svg"
 run/flush_stdout_on_print=true
 config/quit_on_go_back=false
 
+[audio]
+
+driver/enable_input=true
+
 [autoload]
 
 EventBus="*res://game/autoload/event_bus.gd"
@@ -25,6 +29,7 @@ SoundBank="*res://game/audio/sound_bank.gd"
 ErrorReporter="*res://game/autoload/error_reporter.gd"
 LiveOps="*res://game/autoload/live_ops.gd"
 CheckInWatch="*res://game/autoload/check_in_watch.gd"
+CallWatch="*res://game/autoload/call_watch.gd"
 
 [display]
 
