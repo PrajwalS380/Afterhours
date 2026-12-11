@@ -227,7 +227,13 @@ msgstr ""
 msgid "%s in %d min"
 msgstr ""
 
+msgid "%s is contested: clear it!"
+msgstr ""
+
 msgid "%s left the venue"
+msgstr ""
+
+msgid "%s lost %s."
 msgstr ""
 
 msgid "%s offers you a %s"
@@ -251,6 +257,9 @@ msgstr ""
 msgid "%s take the Fort!"
 msgstr ""
 
+msgid "%s took %s."
+msgstr ""
+
 msgid "%s took a photo of you both (%s). Keep it in your Memory Books?"
 msgstr ""
 
@@ -270,6 +279,12 @@ msgid "%s was knocked off the roof in the tunnel."
 msgstr ""
 
 msgid "%s waved at you"
+msgstr ""
+
+msgid "%s win TERRITORY ZERO."
+msgstr ""
+
+msgid "%s win, %d to %d."
 msgstr ""
 
 msgid "%s wins by knockout"
@@ -474,6 +489,12 @@ msgid "A crew that found your safehouse"
 msgstr ""
 
 msgid "A crowd"
+msgstr ""
+
+msgid "A draw, %d each."
+msgstr ""
+
+msgid "A draw."
 msgstr ""
 
 msgid "A fixed number of coins for a fixed price from Google Play. Nothing is random, coins never turn back into money, and they only buy looks."
@@ -813,6 +834,9 @@ msgid "Back at the Night Market."
 msgstr ""
 
 msgid "Back in %d s"
+msgstr ""
+
+msgid "Back in the next wave: %d s"
 msgstr ""
 
 msgid "Back inside"
@@ -2303,6 +2327,9 @@ msgstr ""
 msgid "Hold use: %d%%"
 msgstr ""
 
+msgid "Holding %s."
+msgstr ""
+
 msgid "House rules"
 msgstr ""
 
@@ -3006,6 +3033,9 @@ msgid "More"
 msgstr "और"
 
 msgid "Morning count in %s"
+msgstr ""
+
+msgid "Most players out: %s (%d)"
 msgstr ""
 
 msgid "Move (free)"
@@ -3796,6 +3826,9 @@ msgstr ""
 
 msgid "Please agree to continue."
 msgstr "आगे बढ़ने के लिए सहमति दें।"
+
+msgid "Points taken by your team: %d"
+msgstr ""
 
 msgid "Police"
 msgstr ""
@@ -4604,6 +4637,9 @@ msgstr ""
 msgid "Spawn protection (firing ends it)"
 msgstr ""
 
+msgid "Spawn protection: %d s (firing ends it)"
+msgstr ""
+
 msgid "Speaking: %s"
 msgstr ""
 
@@ -4778,6 +4814,12 @@ msgstr ""
 msgid "TALK"
 msgstr ""
 
+msgid "TERRITORY ZERO"
+msgstr ""
+
+msgid "TERRITORY ZERO. Take and hold the points."
+msgstr ""
+
 msgid "THE DRIFT — a district is going under."
 msgstr ""
 
@@ -4832,6 +4874,9 @@ msgstr ""
 msgid "Tailing %d%%"
 msgstr ""
 
+msgid "Take and hold the points: stand in the ring."
+msgstr ""
+
 msgid "Take down all %d targets before the time runs out."
 msgstr ""
 
@@ -4875,6 +4920,9 @@ msgid "Take your time. Meet only when you both want to, and never because someon
 msgstr ""
 
 msgid "Taken out by the blackout"
+msgstr ""
+
+msgid "Taking %s… %d%%"
 msgstr ""
 
 msgid "Tap Mute on their card, in the Afterparty or in your party. You stop seeing their chat; they're not told."
@@ -5331,6 +5379,9 @@ msgid "Their statement: \"%s\""
 msgstr ""
 
 msgid "Theme: %s"
+msgstr ""
+
+msgid "They hold more points. Take one back!"
 msgstr ""
 
 msgid "They knew the meeting point: %s, %d min before."
@@ -6122,6 +6173,9 @@ msgstr ""
 msgid "You held the safehouse together."
 msgstr ""
 
+msgid "You hold every point. Defend them!"
+msgstr ""
+
 msgid "You learned: %s"
 msgstr ""
 
@@ -6218,10 +6272,16 @@ msgstr ""
 msgid "You won: %s."
 msgstr ""
 
+msgid "You're down. A teammate can pick you up."
+msgstr ""
+
 msgid "You're in as %s."
 msgstr ""
 
 msgid "You're in the cage. Knock them out or win the judges' points."
+msgstr ""
+
+msgid "You're in their spawn: get out!"
 msgstr ""
 
 msgid "You're in. Welcome!"
@@ -6273,6 +6333,9 @@ msgid "You've tried 3 times today. Try again tomorrow."
 msgstr ""
 
 msgid "You: #%d · %s · %d RP"
+msgstr ""
+
+msgid "You: %d out, %d times out"
 msgstr ""
 
 msgid "You: %s"
@@ -6420,6 +6483,9 @@ msgid "Your story starts here. Play together to fill it."
 msgstr "आपकी कहानी यहीं से शुरू होती है। साथ खेलकर इसे भरें।"
 
 msgid "Your street name"
+msgstr ""
+
+msgid "Your team wins, %d to %d."
 msgstr ""
 
 msgid "Your time is served. Your things are in a paper bag at the window."

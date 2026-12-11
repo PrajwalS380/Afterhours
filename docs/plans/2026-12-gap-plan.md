@@ -77,7 +77,8 @@ marked **(cost)** below.
 | ECO-010 | Membership: write the evaluation only (what's in it, what is never in it: no advantage). **Built:** `docs/plans/membership-evaluation.md` (D-1201). Left: the owner's decision at G4. |
 | FUT-006 Last Train | **Built offline vs bots (D-1204):** the train stands still and the world moves past it on a timetable, so no moving-platform netcode. Left: online version, phone frame check. |
 | FUT-009 | **Built switched off (D-1203):** squad voice relayed by the game server (₹0), push-to-talk, strangers off by default. |
-| FUT-007, FUT-010, FUT-012 | 6v6 mode, iOS, partner venues: Stage 6/7, no work now. |
+| FUT-007 | **Built offline vs bots (D-1205):** 6v6 capture-and-hold in Pier Zero. Left: online and private rooms. |
+| FUT-010, FUT-012 | iOS, partner venues: Stage 6/7, no work now. |
 | AVA-008 extra slots, OPS-015 prod | Covered above. |
 
 ## Order of work

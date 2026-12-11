@@ -324,7 +324,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | FUT-004 | Two Keys (co-op) | P2 | 5 | ➡️ | DR-076/077 duo missions, two-key vault |
 | FUT-005 | Vehicles | P1 | 6 | ➡️ | SYS-W12 vehicles |
 | FUT-006 | Last Train | P2 | 6 | 🟡 | Built offline vs bots (D-1204): three duos on a 4-coach train, the world moves past it on a timetable; strongbox cage in the front coach, get off at a station with it; crouch under bridges, lie flat in tunnels; falls and payphone rescues. Left: online version, frame check on a phone. |
-| FUT-007 | Territory Zero (6v6) | P2 | 6 | ⬜ | Stage 6 |
+| FUT-007 | Territory Zero (6v6) | P2 | 6 | 🟡 | Built offline vs bots (D-1205): Pier Zero container yard, 3 points, capture/contest, score over time, waves every 10 s, protected spawns, bots fill teams. Left: online and private rooms. |
 | FUT-008 | Blackout (32 → 60 → 100 players) | P1 | 6+ | ➡️ | DR-069 Blackout |
 | FUT-009 | Squad voice chat | P1 | 6 | 🟡 | Built switched off (D-1203): voice through our own game server, push-to-talk, team only, strangers off by default, mute drops voice, reports mark voice; in LAST CALL, Clue Hunt, Jobs, Heist and Siege. Left: a try on two phones. |
 | FUT-010 | iOS release | P1 | 6 | ⬜ | Stage 6 |

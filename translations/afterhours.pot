@@ -299,8 +299,16 @@ msgstr ""
 msgid "%s in %d min"
 msgstr ""
 
+#: game/modes/territory/territory_scene.gd
+msgid "%s is contested: clear it!"
+msgstr ""
+
 #: game/modes/fight_club/fight_club_match.gd
 msgid "%s left the venue"
+msgstr ""
+
+#: game/modes/territory/territory_rules.gd
+msgid "%s lost %s."
 msgstr ""
 
 #: game/ui/social/afterparty_screen.gd
@@ -331,6 +339,10 @@ msgstr ""
 msgid "%s take the Fort!"
 msgstr ""
 
+#: game/modes/territory/territory_rules.gd
+msgid "%s took %s."
+msgstr ""
+
 #: game/scenes/dates/rooftop_date.gd
 msgid "%s took a photo of you both (%s). Keep it in your Memory Books?"
 msgstr ""
@@ -357,6 +369,14 @@ msgstr ""
 
 #: game/scenes/hub/hub.gd
 msgid "%s waved at you"
+msgstr ""
+
+#: game/modes/territory/territory_rules.gd
+msgid "%s win TERRITORY ZERO."
+msgstr ""
+
+#: game/modes/territory/territory_scene.gd
+msgid "%s win, %d to %d."
 msgstr ""
 
 #: game/modes/fight_club/fight_club_match.gd
@@ -629,6 +649,14 @@ msgstr ""
 
 #: game/modes/prison/prison_day.gd
 msgid "A crowd"
+msgstr ""
+
+#: game/modes/territory/territory_scene.gd
+msgid "A draw, %d each."
+msgstr ""
+
+#: game/modes/territory/territory_rules.gd
+msgid "A draw."
 msgstr ""
 
 #: game/ui/social/store_screen.gd
@@ -1081,6 +1109,10 @@ msgstr ""
 
 #: game/modes/siege/siege_scene.gd
 msgid "Back in %d s"
+msgstr ""
+
+#: game/modes/territory/territory_scene.gd
+msgid "Back in the next wave: %d s"
 msgstr ""
 
 #: game/hideout/hideout_room.gd
@@ -3067,6 +3099,10 @@ msgstr ""
 msgid "Hold use: %d%%"
 msgstr ""
 
+#: game/modes/territory/territory_scene.gd
+msgid "Holding %s."
+msgstr ""
+
 #: game/ui/social/fight_club_screen.gd
 msgid "House rules"
 msgstr ""
@@ -4005,6 +4041,10 @@ msgstr ""
 
 #: game/modes/prison/escape_scene.gd
 msgid "Morning count in %s"
+msgstr ""
+
+#: game/modes/territory/territory_scene.gd
+msgid "Most players out: %s (%d)"
 msgstr ""
 
 #: game/ui/social/safehouse_screen.gd
@@ -5059,6 +5099,10 @@ msgstr ""
 msgid "Please agree to continue."
 msgstr ""
 
+#: game/modes/territory/territory_scene.gd
+msgid "Points taken by your team: %d"
+msgstr ""
+
 #: game/hideout/hideout_life.gd game/ui/social/contracts_screen.gd game/ui/social/police_screen.gd
 msgid "Police"
 msgstr ""
@@ -5215,7 +5259,7 @@ msgstr ""
 msgid "Practice: no time added."
 msgstr ""
 
-#: game/modes/last_train/last_train_scene.gd
+#: game/modes/last_train/last_train_scene.gd game/modes/territory/territory_scene.gd
 msgid "Practice: nothing is earned offline."
 msgstr ""
 
@@ -6135,6 +6179,10 @@ msgstr ""
 msgid "Spawn protection (firing ends it)"
 msgstr ""
 
+#: game/modes/territory/territory_scene.gd
+msgid "Spawn protection: %d s (firing ends it)"
+msgstr ""
+
 #: game/audio/squad_voice.gd
 msgid "Speaking: %s"
 msgstr ""
@@ -6367,6 +6415,14 @@ msgstr ""
 msgid "TALK"
 msgstr ""
 
+#: game/modes/territory/territory_scene.gd
+msgid "TERRITORY ZERO"
+msgstr ""
+
+#: game/modes/territory/territory_rules.gd
+msgid "TERRITORY ZERO. Take and hold the points."
+msgstr ""
+
 #: game/world/drift/drift_look.gd
 msgid "THE DRIFT — a district is going under."
 msgstr ""
@@ -6439,6 +6495,10 @@ msgstr ""
 msgid "Tailing %d%%"
 msgstr ""
 
+#: game/modes/territory/territory_scene.gd
+msgid "Take and hold the points: stand in the ring."
+msgstr ""
+
 #: game/modes/contracts/solo_contracts.gd
 msgid "Take down all %d targets before the time runs out."
 msgstr ""
@@ -6497,6 +6557,10 @@ msgstr ""
 
 #: game/ui/death_recap.gd
 msgid "Taken out by the blackout"
+msgstr ""
+
+#: game/modes/territory/territory_scene.gd
+msgid "Taking %s… %d%%"
 msgstr ""
 
 #: game/ui/social/safety_center.gd
@@ -7105,6 +7169,10 @@ msgstr ""
 
 #: game/scenes/dates/rooftop_date.gd
 msgid "Theme: %s"
+msgstr ""
+
+#: game/modes/territory/territory_scene.gd
+msgid "They hold more points. Take one back!"
 msgstr ""
 
 #: game/crew/counter_intel.gd
@@ -8159,6 +8227,10 @@ msgstr ""
 msgid "You held the safehouse together."
 msgstr ""
 
+#: game/modes/territory/territory_scene.gd
+msgid "You hold every point. Defend them!"
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "You learned: %s"
 msgstr ""
@@ -8287,12 +8359,20 @@ msgstr ""
 msgid "You won: %s."
 msgstr ""
 
+#: game/modes/territory/territory_scene.gd
+msgid "You're down. A teammate can pick you up."
+msgstr ""
+
 #: game/crew/role_call_card.gd
 msgid "You're in as %s."
 msgstr ""
 
 #: game/modes/fight_club/fight_club_scene.gd
 msgid "You're in the cage. Knock them out or win the judges' points."
+msgstr ""
+
+#: game/modes/territory/territory_scene.gd
+msgid "You're in their spawn: get out!"
 msgstr ""
 
 #: game/ui/social/invite_code_screen.gd
@@ -8361,6 +8441,10 @@ msgstr ""
 
 #: game/ui/social/leaderboard_screen.gd
 msgid "You: #%d · %s · %d RP"
+msgstr ""
+
+#: game/modes/territory/territory_scene.gd
+msgid "You: %d out, %d times out"
 msgstr ""
 
 #: game/modes/last_call/last_call.gd
@@ -8557,6 +8641,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "Your street name"
+msgstr ""
+
+#: game/modes/territory/territory_scene.gd
+msgid "Your team wins, %d to %d."
 msgstr ""
 
 #: game/modes/prison/prison_scene.gd

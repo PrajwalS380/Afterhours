@@ -74,6 +74,7 @@ const MODES := [
 	["job", "The Glass Towers Job · Online", "Your party is the crew (up to 4) · crew bots fill empty seats"],
 	["job_bots", "The Glass Towers Job · vs bots", "Your crew of four: approach, breach, hold the vault, escape"],
 	["last_train_bots", "LAST TRAIN · vs bots", "Three duos on a moving train · get off at a station with the strongbox"],   # FUT-006
+	["territory_bots", "TERRITORY ZERO · vs bots", "6v6 capture-and-hold in a container yard · respawn in waves"],   # FUT-007
 	["practice", "Bot Practice", "Short fights against bots to warm up"],
 	["training", "Training Range", "Try weapons, movement and controls"],
 	["contracts", "Solo Contracts", "This week's three challenges · offline, for stars only"],
@@ -877,6 +878,7 @@ func play() -> void:
 		"job_bots": open_job_approach()
 		"job": open_job_approach(true)
 		"contracts": open_contracts()
+		"territory_bots": get_tree().change_scene_to_file.call_deferred("res://game/modes/territory/territory.tscn")
 		"last_train_bots": get_tree().change_scene_to_file.call_deferred("res://game/modes/last_train/last_train.tscn")
 		"clue_hunt_bots":
 			load("res://game/modes/last_call/last_call.gd").mode_next = "clue_hunt"
