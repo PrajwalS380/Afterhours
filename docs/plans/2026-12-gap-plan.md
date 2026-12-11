@@ -74,7 +74,7 @@ marked **(cost)** below.
 | Story | Plan |
 |---|---|
 | PHN-005, PHN-006 | Avatar video call (Stage 5), real video (Stage 6) after voice works. |
-| ECO-010 | Membership: write the evaluation only (what's in it, what is never in it: no advantage). |
+| ECO-010 | Membership: write the evaluation only (what's in it, what is never in it: no advantage). **Built:** `docs/plans/membership-evaluation.md` (D-1201). Left: the owner's decision at G4. |
 | FUT-006 Last Train | Reuse the SYS-W11 train: a fight on a moving train. Stage 6. |
 | FUT-007, FUT-010, FUT-012 | 6v6 mode, iOS, partner venues: Stage 6/7, no work now. |
 | AVA-008 extra slots, OPS-015 prod | Covered above. |

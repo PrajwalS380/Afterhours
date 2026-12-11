@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 16 Economy & store | Lead | 5 | P2 | ⬜ Not started | — | G4 |
+| 16 Economy & store | Lead | 5 | P2 | 🟡 Evaluation written | — | G4 |
 
 ## Story
 As **the owner**, I want **a membership experiment**, so that **we learn if it's worth offering**.
@@ -42,7 +42,9 @@ Only if launched: sign-ups, cancellations, retention of members vs non-members.
 Anything that gives power, access to people or visibility (never).
 
 ## Status
-⬜ Not started — Stage 5 evaluation
+🟡 Evaluation written — owner decides at G4
 
 ## Gap plan (2026-12-11, D-1173)
 **Later stage (5).** Write the evaluation only: what a membership could include, and that it never gives an advantage. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built (2026-12-11, L-164, D-1201):** the evaluation is in `docs/plans/membership-evaluation.md` — benefits (cosmetic/convenience only), the never-list, how it sits next to the Night Pass, prices to test, cancel/lapse/price-change rules and a suggested G4 bar. Left: the owner's decision at G4.

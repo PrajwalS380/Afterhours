@@ -207,7 +207,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| PHN-001 | Phone shell | P0 | 3 | 🟡 | Built: phone with Chats, Calls, Dates, Memories, Contacts, Evidence board, Settings; read-only in combat; translated (#268). Missing: AC3 the realistic phone look (realism, later). |
+| PHN-001 | Phone shell | P0 | 3 | 🟡 | Built: phone with Chats, Calls, Dates, Memories, Contacts, Evidence board, Settings; read-only in combat; translated (#268). AC3 realistic phone look built (D-1139: handset frame, night-skyline wallpaper, glass glare). Left: the owner's look on a phone. |
 | PHN-002 | Text chat | P0 | 2 | ✅ | #48, #49 |
 | PHN-003 | Team & match chat | P1 | 2 | ✅ | Preset phrases + pings (#26); free team chat to your partner when the owner switches on remote config `team_chat` (off by default), checked by the D-111 rule on Nakama before sending, 120 chars, partner mute (SAF-002) hides it. |
 | PHN-004 | Voice calls | P0 | 3 | 🟡 | Built switched off (D-1199): audio relayed by our own server (₹0), call screen with Mute, Speaker, Hang up, Report, Block, calls from Reveal Level 2, ringing anywhere in the app, declined during matches. Missing: a try on two real phones and the owner's yes. |
@@ -262,7 +262,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ECO-007 | No gifting or trading at launch | P0 | 4 | ✅ | no gifting/trading exists |
 | ECO-008 | Date spot & couple cosmetics | P2 | 5 | 🟡 | Theme looks and picker built (D-1187); store items and couple outfits are B-43 |
 | ECO-009 | Regional pricing | P2 | 6 | 🟡 | Server keeps coin amounts only; prices from Play templates (D-1186), owner sets them |
-| ECO-010 | AFTERHOURS+ membership (evaluation) | P2 | 5 | ⬜ | Stage 5 evaluation |
+| ECO-010 | AFTERHOURS+ membership (evaluation) | P2 | 5 | 🟡 | Evaluation written (`docs/plans/membership-evaluation.md`, D-1201). Left: the owner's decision at G4. |
 | ECO-011 | Purchase history | P1 | 5 | ✅ | Account → Your purchases from the coin ledger; refunds marked; in the data export (D-1183) |
 
 ## CRW
@@ -284,7 +284,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | GFX-002 | Rain-night lighting | P0 | 1 | ✅ | #14, improved by #193 |
 | GFX-003 | Frame budgets | P0 | 1 | 🟡 | Built: performance overlay (#14) and sim timing in CI. Missing: checks on real mid-range phones (D-20). |
 | GFX-004 | Battery & heat | P1 | 2 | ✅ | Frame cap, slower menus, battery saver, Android thermal status → one quality step down with a one-time note (#101, #268). |
-| GFX-005 | LOD & culling | P0 | 1 | 🟡 | Built: fade distances, batching, occluders, LOD import check, per-tier draw-call budgets checked in CI (#14, #268). Missing: AC4 loading big maps in parts (SYS-W3, Stage B). |
+| GFX-005 | LOD & culling | P0 | 1 | 🟡 | Built: fade distances, batching, occluders, LOD import check, per-tier draw-call budgets checked in CI (#14, #268). AC4 built: big maps load in 100 m cells (`CellLoader`/`CellGrid`). Left: AC1/AC2 numbers on the owner's phone (Device check screen). |
 | GFX-006 | Texture compression & size | P1 | 2 | ✅ | VRAM compression + mipmaps, per-tier texture detail, CI import-settings check, APK size check (#193, #268). |
 | GFX-007 | Realism review (gate G1) | P0 | 1 | 🟡 | Built: look test and art corner (#21, #22). Missing: the owner's G1 decision (D-43). |
 | GFX-008 | Weather system | P2 | 4 | ➡️ | SYS-C4 weather engine |
