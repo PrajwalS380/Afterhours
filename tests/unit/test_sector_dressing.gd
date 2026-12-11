@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 ## lamps only in ground pieces with spare lamp slots, and every prop fades out with distance.
 
 
-func _check(root: Node3D, c: Vector3, label: String) -> void:
+func _check(root: Node3D, c: Vector3, label: String, sector := "") -> void:
 	assert_eq(root.find_children("*", "CollisionObject3D", true, false).size(), 0, "%s: nothing collides" % label)
 	var props := root.get_child_count()
 	assert_true(props > 10, "%s: props placed (%d)" % [label, props])
@@ -16,8 +16,9 @@ func _check(root: Node3D, c: Vector3, label: String) -> void:
 	var lights := root.find_children("*", "OmniLight3D", true, false)
 	assert_true(lights.size() >= 2, "%s: real lamps" % label)
 	for l: OmniLight3D in lights:
-		# The ground pieces north of the sector centre already carry 8 lamps (the east–west road): stay south of it.
-		assert_true(l.position.z - l.omni_range >= c.z, "%s: lamp light stays in the south ground pieces" % label)
+		# The ground pieces on the far side of the centre already carry 8 lamps (the roads): stay on the free side.
+		var side: Vector3 = SectorDressing.LAMP_SIDE[sector if sector != "" else label]
+		assert_true((l.position - c).dot(side) - l.omni_range >= 0.0, "%s: lamp light stays in the free ground pieces" % label)
 		assert_false(l.shadow_enabled, "%s: no lamp shadows (phone budget)" % label)
 
 
@@ -38,8 +39,18 @@ func test_fish_market_dressing() -> void:
 	var map := Node3D.new()
 	add_child(map)
 	var c := HarbourMap.sector_center("fish_market")
-	_check(SectorDressing.dress_fish_market(map, c), c, "fish market")
+	_check(SectorDressing.dress_fish_market(map, c), c, "fish market", "fish_market")
 	map.free()
+
+
+func test_warehouses_and_apartments_dressing() -> void:
+	for id in ["warehouses", "apartments"]:
+		var map := Node3D.new()
+		add_child(map)
+		var c := HarbourMap.sector_center(id)
+		var root := SectorDressing.dress_warehouses(map, c) if id == "warehouses" else SectorDressing.dress_apartments(map, c)
+		_check(root, c, id)
+		map.free()
 
 
 func test_lamps_join_the_power_cut() -> void:

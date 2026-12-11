@@ -167,6 +167,12 @@ func _last_call(out: String, view: String) -> void:
 ## The match map's Docks at night from three fixed spots (realism pass: before/after shots from the same place).
 ## Fixed camera spots per Harbour sector (LC-002 realism pass): [name, eye offset, look-at offset] from the centre.
 const SECTOR_SHOTS := {
+	"warehouses": [["wh_west", Vector3(-75, 1.7, -30), Vector3(-62, 1.5, -40)],
+		["wh_yard", Vector3(-10, 1.7, -22), Vector3(-45, 2.0, -31)],
+		["wh_lane", Vector3(-80, 1.7, 0), Vector3(-30, 2.0, -40)]],
+	"apartments": [["apt_door", Vector3(-46, 1.7, -28), Vector3(-50, 1.5, -36)],
+		["apt_street", Vector3(-25, 1.7, 5), Vector3(-50, 3.0, 40)],
+		["apt_side", Vector3(-72, 1.7, -30), Vector3(-60, 1.0, -45)]],
 	"containers": [["yard_street", Vector3(-92, 1.7, -5), Vector3(-40, 2.5, 0)],
 		["yard_aisle", Vector3(-7.5, 1.7, 62), Vector3(-7.5, 1.6, -20)],
 		["yard_crane", Vector3(8, 1.7, -46), Vector3(40, 12, -80)],

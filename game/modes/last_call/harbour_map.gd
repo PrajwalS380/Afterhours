@@ -349,10 +349,13 @@ func _car(sector: String, p: Vector3, rot := 0.0) -> void:
 # ---------------------------------------------------------------- sectors
 
 func _warehouses(c: Vector3) -> void:
-	for p in [Vector3(-45, 0, -40), Vector3(40, 0, -45), Vector3(-40, 0, 45), Vector3(45, 0, 40)]:
+	for p in SectorDressing.WAREHOUSES:
 		_building("warehouses", c + p, 34, 18, 2, ["s", "n", "e"], false, p.x > 0 and p.z > 0, "warehouse")
 	_props("warehouses", c, 14, 80)
 	_lamp(c + Vector3(0, 0, 0), Color("9fb4ff"), "warehouses")
+	if palette.realistic:   # realism pass (LC-002)
+		SectorDressing.warehouse_materials(_batch)
+		SectorDressing.dress_warehouses(self, c)
 
 
 func _metro(c: Vector3) -> void:
@@ -399,6 +402,9 @@ func _apartments(c: Vector3) -> void:
 	for p in [Vector3(-25, 0, 0), Vector3(25, 0, -5), Vector3(-75, 0, 80)]:
 		_car("apartments", c + p, _rng.randf_range(0, 180))
 	_lamp(c + Vector3(0, 0, 0), Color("ffd27a"), "apartments")
+	if palette.realistic:   # realism pass (LC-002)
+		SectorDressing.apartment_materials(_batch)
+		SectorDressing.dress_apartments(self, c)
 
 
 func _market(c: Vector3) -> void:

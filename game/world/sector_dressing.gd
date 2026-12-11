@@ -77,6 +77,10 @@ static func dress_containers(map: Node3D, c: Vector3, stacks: Array) -> Node3D:
 	return root
 
 
+## Which way from the sector centre each sector's new lamps must stay (their light must not reach the full ground
+## pieces on the other side). Checked by tests/unit/test_sector_dressing.gd.
+const LAMP_SIDE := {"containers": Vector3(0, 0, 1), "fish_market": Vector3(0, 0, 1), "warehouses": Vector3(0, 0, -1),
+	"apartments": Vector3(-1, 0, 0)}
 ## Yard lamps (offsets from the sector centre): in aisles, and far enough south that their light stays in the ground
 ## pieces with spare lamp slots.
 const YARD_LAMPS := [Vector3(-67.5, 0, 40), Vector3(-30, 0, 40), Vector3(37.5, 0, 40)]
@@ -123,7 +127,7 @@ static func dress_fish_market(map: Node3D, c: Vector3) -> Node3D:
 		d._prop(root, id, Vector3(hall.x + x, 0, south), d._rng.randf_range(-0.3, 0.3))
 	# Rolling shutters on the south facade (closed stalls), flush with the wall, clear of the door.
 	for x in [-24.0, -20.0, 18.0, 22.0]:
-		d._prop(root, "rollershutter_door", Vector3(hall.x + x, 0, hall.z + 13.0 + 0.02), PI, 1.15)
+		d._prop(root, "rollershutter_door", Vector3(hall.x + x, 0, hall.z + 13.15 + 0.02), 0.0, 1.15)   # front faces out
 	# Two lamps over the delivery yard, lighting the hall's south front and the trucks.
 	for at in MARKET_LAMPS:
 		d._pole(root, c + at, -PI * 0.5, map, "fish_market")
@@ -134,6 +138,95 @@ static func dress_fish_market(map: Node3D, c: Vector3) -> Node3D:
 		for row in [-6.0, 2.0]:
 			d._glow(root, c + Vector3(-28 + i * 11, 2.9, -10 + row), Vector3(2.4, 0.06, 0.12), FLUORESCENT, 6.0)
 	return root
+
+
+# ---------------------------------------------------------------- Warehouses
+
+## Wet timber on the ramps and loading crates; the brick keeps its procedural windows (as at the Docks).
+static func warehouse_materials(batch: GreyboxBatch) -> void:
+	var d := SectorDressing.new()
+	d._rng.seed = 271
+	var crate := d.surface("weathered_planks", 0.6, {"wetness": 0.7, "porosity": 0.6})
+	if crate:
+		batch.set_chunk_material("warehouses", "crate", crate)
+	var wall := d.surface("concrete_wall_008", 0.3, {"wetness": 0.6, "porosity": 0.7})
+	if wall:
+		batch.set_chunk_material("warehouses", "wall", wall)
+
+
+## Loading-bay clutter along the warehouses' door-less west walls and beside their doors, rolling shutters on the
+## west walls, utility boxes, and lamps in the north half. `c` is the sector centre.
+static func dress_warehouses(map: Node3D, c: Vector3) -> Node3D:
+	var d := SectorDressing.new()
+	d._rng.seed = 271
+	var root := Node3D.new()
+	root.name = "WarehousesDressing"
+	map.add_child(root)
+	for p: Vector3 in WAREHOUSES:   # 34 × 18, doors s/n/e in the middle of each side
+		var b := c + p
+		var west: float = b.x - 17.0 - 0.15
+		for z in [-5.0, 0.0, 5.0]:
+			d._prop(root, "rollershutter_door", Vector3(west - 0.02, 0, b.z + z), -PI * 0.5, 1.4)
+		d._prop(root, "utility_box_01", Vector3(west - 0.3, 0, b.z - 7.5), -PI * 0.5)
+		d._row(root, Vector3(west - 0.5, 0, b.z + 2.6), Vector3(0, 0, 1), -PI * 0.5,
+			["barrel_03", "barrel_03", "propane_tank"])
+		# Beside the south door, both sides: pallets and bags waiting for the truck.
+		var south: float = b.z + 9.0 + 0.15 + 0.5
+		d._row(root, Vector3(b.x - 4.0, 0, south), Vector3(-1, 0, 0), 0.0, ["wooden_crate_02", "plastic_crate_01", "trashbag"])
+		d._row(root, Vector3(b.x + 4.0, 0, south), Vector3(1, 0, 0), 0.0, ["hand_truck", "trashbag", "metal_trash_can"])
+	for at in WAREHOUSE_LAMPS:
+		d._pole(root, c + at, PI * 0.5, map, "warehouses")
+	return root
+
+
+const WAREHOUSES := [Vector3(-45, 0, -40), Vector3(40, 0, -45), Vector3(-40, 0, 45), Vector3(45, 0, 40)]
+## North half only: the ground pieces south of the centre already have 8 lamps.
+const WAREHOUSE_LAMPS := [Vector3(-70, 0, -22), Vector3(0, 0, -50), Vector3(70, 0, -24)]
+
+
+# ---------------------------------------------------------------- Apartments
+
+## Painted, rain-stained render on the blocks (Kalapur's old housing) and photoscanned concrete for the low walls.
+static func apartment_materials(batch: GreyboxBatch) -> void:
+	var d := SectorDressing.new()
+	d._rng.seed = 613
+	var wall := d.surface("concrete_wall_008", 0.35, {"wetness": 0.65, "porosity": 0.8, "tint": Color("9a8a6c"),
+		"tint_amount": 0.45})
+	if wall:
+		batch.set_chunk_material("apartments", "wall", wall)
+	var crate := d.surface("weathered_planks", 0.6, {"wetness": 0.6})
+	if crate:
+		batch.set_chunk_material("apartments", "crate", crate)
+
+
+## Life outside the blocks: chairs and crates by the doors, bins and bags at the corners, a covered car against a
+## side wall, and lamps in the west half. `c` is the sector centre.
+static func dress_apartments(map: Node3D, c: Vector3) -> Node3D:
+	var d := SectorDressing.new()
+	d._rng.seed = 613
+	var root := Node3D.new()
+	root.name = "ApartmentsDressing"
+	map.add_child(root)
+	for p: Vector3 in APARTMENTS:   # 20 × 18, doors n/s in the middle
+		var b := c + p
+		for sgn in [-1.0, 1.0]:   # both door sides
+			var face: float = b.z + sgn * (9.0 + 0.15 + 0.5)
+			d._prop(root, "plastic_monobloc_chair_01", Vector3(b.x - 2.4, 0, face), (0.0 if sgn > 0 else PI) + d._rng.randf_range(-0.6, 0.6))
+			d._prop(root, "plastic_monobloc_chair_01", Vector3(b.x - 3.3, 0, face), (0.0 if sgn > 0 else PI) + d._rng.randf_range(-0.6, 0.6))
+			d._row(root, Vector3(b.x + 6.5, 0, face), Vector3(1, 0, 0), 0.0, ["metal_trash_can", "trashbag", "trashbag"])
+		d._prop(root, "plastic_crate_01", Vector3(b.x + 2.6, 0, b.z + 9.65), 0.2)
+		d._prop(root, "plastic_crate_01", Vector3(b.x + 2.6, 0.265, b.z + 9.65), -0.1)
+	# A covered car parked tight against the west block's side wall.
+	d._prop(root, "covered_car", c + APARTMENTS[0] + Vector3(-10.15 - 1.1, 0.3, 0), 0.0)
+	for at in APARTMENT_LAMPS:
+		d._pole(root, c + at, 0.0, map, "apartments")
+	return root
+
+
+const APARTMENTS := [Vector3(-50, 0, -45), Vector3(-50, 0, 40), Vector3(0, 0, -45), Vector3(0, 0, 40),
+	Vector3(50, 0, -45), Vector3(50, 0, 40)]
+## West half only: the ground pieces east of the centre already have 8 or more lamps.
+const APARTMENT_LAMPS := [Vector3(-28, 0, -45), Vector3(-28, 0, 40), Vector3(-75, 0, 0)]
 
 
 # ---------------------------------------------------------------- helpers
@@ -151,6 +244,12 @@ func _prop(root: Node3D, id: String, pos: Vector3, rot_y := 0.0, scale_f := 1.0,
 		gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
+
+
+## Models in a line from `start` along `dir`, ~0.8 m apart, turned to `yaw` (small random twists).
+func _row(root: Node3D, start: Vector3, dir: Vector3, yaw: float, ids: Array) -> void:
+	for i in ids.size():
+		_prop(root, ids[i], start + dir * 0.8 * i, yaw + _rng.randf_range(-0.3, 0.3))
 
 
 ## A glowing box (lamp head, tube, warning light): emission only, no light source.
