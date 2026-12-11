@@ -23,7 +23,11 @@ static func run(on_status := Callable(), mode := "last_call") -> String:
 	if RegionPing.measured_ms == 0:
 		await RegionPing.refresh()   # MM-006: once per app run, so the matchmaker knows the closest region
 	while true:
-		var r: Dictionary = await BackendService.call_rpc_ex("find_match", {"mode": mode, "pings": RegionPing.pings})
+		var body := {"mode": mode, "pings": RegionPing.pings}
+		var world = Settings.get_value("profile", "world_id")   # SYS-C4: my World's weather comes to the match
+		if world != null and str(world) != "":
+			body["world_id"] = str(world)
+		var r: Dictionary = await BackendService.call_rpc_ex("find_match", body)
 		if not r.ok:
 			return str(r.error)
 		info = r.data if typeof(r.data) == TYPE_DICTIONARY else {}

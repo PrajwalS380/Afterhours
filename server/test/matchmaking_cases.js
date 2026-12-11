@@ -313,5 +313,25 @@ module.exports = function (sandbox, registered, logger) {
     registered.rpc.mm_cancel(player(U.a1), logger, nk, "");
     delete store["liveops/" + SYSTEM + "/config"];
   });
+  test("SYS-C4: a match starts with its World's coast weather (the same as the phone's weather app)", () => {
+    const ADMIN = "aaaaaaaa-0000-0000-0000-0000000000ad";
+    nk.storageWrite([{ collection: "admin", key: "admins", userId: SYSTEM, value: { ids: [ADMIN] }, permissionRead: 0, permissionWrite: 0 }]);
+    registered.rpc.world_create(player(ADMIN), logger, nk, JSON.stringify({ world_id: "kalapur-1", name: "Kalapur" }));
+    Object.keys(store).filter((k) => k.startsWith("game_servers/")).forEach((k) => { delete store[k].token; delete store[k].weather; store[k].state = "idle"; });
+    store["matchmaking/" + SYSTEM + "/queue"] = { groups: [], assigned: {} };
+    const now = JSON.parse(registered.rpc.weather_now(player(U.a1), logger, nk, JSON.stringify({ world_id: "kalapur-1", region: "coast" }))).type;
+    const at = (uid, body) => JSON.parse(registered.rpc.find_match(player(uid), logger, nk, JSON.stringify(body)));
+    at(U.a1, { world_id: "kalapur-1" });
+    const r = at(U.a2, { world_id: "kalapur-1" });
+    assert.ok(r.host, "paired");
+    const srv = Object.values(store).find((v) => v && v.token && v.host === r.host);
+    assert.strictEqual(srv.weather, now);
+    const beat = JSON.parse(hb(srv.id, "lobby", 2));
+    assert.strictEqual(beat.weather, now, "the game server is told the weather");
+    assert.strictEqual(sandbox.mmWorldOf(nk, JSON.stringify({ world_id: "no-such-world" })), "", "unknown Worlds are ignored");
+    assert.strictEqual(sandbox.mmMatchWeather(nk, "", Date.now()), "", "no World: the default weather");
+    registered.rpc.mm_cancel(player(U.a1), logger, nk, "");
+    registered.rpc.mm_cancel(player(U.a2), logger, nk, "");
+  });
   console.log(`MATCHMAKING TESTS: ${passed} passed`);
 };

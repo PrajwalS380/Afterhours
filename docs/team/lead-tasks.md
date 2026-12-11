@@ -138,6 +138,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-147 | Train stations: Sodium Bay, board while the doors are open, the ride scene | SYS-W11 | **done** (branch `core/gap-train-stations`, stacked on `core/gap-crew-xp`): `Train.stopping`, `HubDistrict._station`, `TrainRide`; D-1185 |
 | L-148 | Buying coins with Google Play and refunds, switched off | ECO-003, ECO-004, ECO-009 | **done** (branch `core/gap-coin-billing`, stacked on `core/gap-train-stations`): `server/src/billing.ts`, `PlayBilling`, Store → Get coins; plugin `AfterhoursBilling` still to build; D-1186 |
 | L-149 | Date-spot themes: lanterns, marigold and diyas, neon rain | ECO-008 | **done (app side)** (branch `core/gap-date-themes`, stacked on `core/gap-coin-billing`): `DateThemes`, theme picker on the player card, theme in the date; store items are B-43; D-1187 |
+| L-150 | Each World's weather in its matches | SYS-C4 | **done** (branch `core/gap-match-weather`, stacked on `core/gap-date-themes`): `mmMatchWeather`, heartbeat `weather`, find_match `world_id`; D-1188 |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

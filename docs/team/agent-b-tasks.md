@@ -735,8 +735,8 @@ see it; (3) couple outfits as ordinary outfit items sold in matching pairs (each
 never notify the other person to buy). Every spot works without any of this.
 
 ## B-44 · Each World's weather in matches (SYS-C4)
-When the allocator books a match server, pass the World's region weather (`weather_now`) so the server starts with
-`--weather <type>` (the flag exists, D-1168).
+**Done by the Lead (D-1188), nothing left for you:** the matchmaker (Lead-owned `server/src/matchmaking.ts`) reads
+the World's coast weather with your `weatherAt`/`weatherSlot` and the heartbeat reply carries it to the game server.
 
 ## B-45 · Block spending while coins are owed after a refund (ECO-004 AC3)
 The Lead's billing code (D-1186, `server/src/billing.ts`) keeps coins owed after a Google refund in

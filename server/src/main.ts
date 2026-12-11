@@ -873,6 +873,7 @@ interface GameServer {
   cert?: string;   // the server's DTLS certificate (public); phones accept only this one (T-32)
   room?: boolean;  // a private room's match (MM-007): only the room's players, no MMR
   region?: string; // MM-006: where this game server runs (heartbeat, default "in-west")
+  weather?: string; // SYS-C4 (D-1188): the weather this match starts with ("" = the default)
   ranked?: boolean; // a ranked queue match (MM-011): no bots, rank points, stricter leaver cool-down
   bots?: boolean;  // room matches: false = no bot teams (a lone player still gets a partner bot)
   handed?: number[];   // hub (HUB-003): when hub_find handed out seats (they count as taken for a short while)
@@ -930,11 +931,11 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {
       s.token = prev.token; s.seed = prev.seed; s.assigned = prev.assigned; s.humansExpected = prev.humansExpected; s.reserved = prev.reserved;
       s.mode = prev.mode; s.caseId = prev.caseId; s.lobby = prev.lobby; s.room = prev.room; s.ranked = prev.ranked; s.bots = prev.bots; s.handed = prev.handed;
-      s.mmrSum = prev.mmrSum; s.mmrCount = prev.mmrCount;
+      s.mmrSum = prev.mmrSum; s.mmrCount = prev.mmrCount; s.weather = prev.weather;
     }
     if (writeServerIf(nk, s, found.length > 0 ? found[0].version : "*")) {
       return JSON.stringify(s.token ? { token: s.token, seed: s.seed, humans: s.humansExpected, mode: s.mode || "last_call",
-        case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true,
+        case_id: s.caseId || "", bots: s.bots !== false, room: s.room === true, weather: s.weather || "",
         bot_skill: mmBotSkill(Number(s.mmrCount || 0) > 0 ? Number(s.mmrSum) / Number(s.mmrCount) : MMR_START),
         team_chat: (socConfig(nk).values || {}).team_chat === true } : {});   // PHN-003: free team chat, off by default
     }

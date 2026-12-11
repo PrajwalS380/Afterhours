@@ -58,7 +58,7 @@ function mmMode(payload: string): string {
   return mode;
 }
 
-interface MmGroup { id: string; members: string[]; joined: number; seen: number; region?: string; }
+interface MmGroup { id: string; members: string[]; joined: number; seen: number; region?: string; world?: string; }
 
 // ---------------------------------------------------------------- regions and ping (MM-001, MM-006, D-1176)
 // mm_regions → {regions: [{id, name, ping_url, servers}], default}   the phone pings each one (ping_url, or the
@@ -150,7 +150,7 @@ function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
   for (let attempt = 0; ; attempt++) {
     const found = nk.storageRead([{ collection: MM, key: qkey, userId: SYSTEM_USER }]);
     const q = found.length > 0 ? socPlain(found[0].value) : {};
-    const reply = mmStep(ctx, logger, nk, q, me, Date.now(), mode, region);
+    const reply = mmStep(ctx, logger, nk, q, me, Date.now(), mode, region, mmWorldOf(nk, payload));
     try {
       nk.storageWrite([{ collection: MM, key: qkey, userId: SYSTEM_USER, value: q, permissionRead: 0, permissionWrite: 0,
         version: found.length > 0 ? found[0].version : "*" }]);
@@ -259,7 +259,7 @@ function mmGroupOf(nk: nkruntime.Nakama, me: string): { id: string; members: str
 
 // One poll: tidy the queue, add/refresh my group, form duos, hand out servers. Changes `q` in place.
 function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, q: { [key: string]: any },
-                me: string, now: number, mode?: string, region?: string): { [key: string]: any } {
+                me: string, now: number, mode?: string, region?: string, world?: string): { [key: string]: any } {
   mode = mode || "last_call";
   region = region && MM_REGION_RE.test(region) ? region : MM_DEFAULT_REGION;
   q.groups = ((q.groups || []) as MmGroup[]).filter(function (g) { return now - Number(g.seen) < MM_GONE_MS; });
@@ -291,6 +291,7 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
   mine.seen = now;
   mine.members = group.members;
   mine.region = region;   // MM-006: where this group plays (its best region with a server, refreshed every poll)
+  mine.world = world || "";   // SYS-C4: the World the group plays in (its weather goes to the match server)
 
   const soloWait = mmSoloWait(ctx);
   const groups = q.groups as MmGroup[];
@@ -310,7 +311,8 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
   let full = false;
   for (const duo of ready) {
     const lobbyKey = mmLobbyOf(groups, duo.members);
-    const s = mmPickServer(ctx, nk, servers, duo.members.length, now, mode, lobbyKey, duo.mmr, mmRegionFor(groups, duo.members));
+    const s = mmPickServer(ctx, nk, servers, duo.members.length, now, mode, lobbyKey, duo.mmr, mmRegionFor(groups, duo.members),
+      mmWorldFor(groups, duo.members));
     if (!s) {
       logger.warn("find_match: no game server free (%s known)", String(servers.length));
       full = true;
@@ -445,6 +447,31 @@ function mmFormByRegion(entries: SocQueueEntry[], groups: MmGroup[]): { duos: { 
 }
 
 // The region of the group holding the first of these members.
+// SYS-C4 (D-1188): find_match {world_id} names the player's World; a World that doesn't exist is ignored.
+function mmWorldOf(nk: nkruntime.Nakama, payload: string): string {
+  const id = String(parseJson(payload).world_id || "");
+  return id !== "" && wldRecord(nk, id) ? id : "";
+}
+
+function mmWorldFor(groups: MmGroup[], members: string[]): string {
+  for (const g of groups) {
+    if (g.members.indexOf(members[0]) >= 0) { return g.world || ""; }
+  }
+  return "";
+}
+
+// The weather a new match starts with: the World's coast region (the Harbour) now, from the seeded schedule
+// (world/weather.ts), so the match matches what players see on their phones' weather app. "" = the default.
+const MM_MATCH_WEATHER_REGION = "coast";
+
+function mmMatchWeather(nk: nkruntime.Nakama, worldId: string, now: number): string {
+  const w = worldId !== "" ? wldRecord(nk, worldId) : null;
+  if (!w || !weatherRegionOk(w, MM_MATCH_WEATHER_REGION)) {
+    return "";
+  }
+  return weatherAt(String(w.seed), MM_MATCH_WEATHER_REGION, weatherSlot(w, now).slot, weatherEase(w, now));
+}
+
 function mmRegionFor(groups: MmGroup[], members: string[]): string {
   for (const g of groups) {
     if (g.members.indexOf(members[0]) >= 0) { return g.region || MM_DEFAULT_REGION; }
@@ -453,14 +480,14 @@ function mmRegionFor(groups: MmGroup[], members: string[]): string {
 }
 
 function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: GameServer[], size: number, now: number,
-                      mode?: string, lobbyKey?: string, mmr?: number, region?: string): GameServer | null {
+                      mode?: string, lobbyKey?: string, mmr?: number, region?: string, world?: string): GameServer | null {
   if (mmDraining(nk, now)) {
     return null;   // a deploy is waiting for running matches to end; players keep queueing until it's done
   }
   if (region) {
     // MM-006: a server in the group's region if one fits; otherwise any region (AC3 fallback).
     const local = servers.filter(function (s) { return mmRegionOf(s) === region; });
-    const picked = local.length > 0 && local.length < servers.length ? mmPickServer(ctx, nk, local, size, now, mode, lobbyKey, mmr) : null;
+    const picked = local.length > 0 && local.length < servers.length ? mmPickServer(ctx, nk, local, size, now, mode, lobbyKey, mmr, undefined, world) : null;
     if (picked) {
       return picked;
     }
@@ -489,6 +516,7 @@ function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: Gam
     for (const s of servers) {
       if (!s.token && s.state === "idle") {
         s.token = nk.uuidv4().replace(/-/g, "");
+        s.weather = mmMatchWeather(nk, world || "", now);   // SYS-C4 (D-1188): the World's coast weather right now
         s.seed = Math.floor(Math.random() * 1000000) + 1;
         s.assigned = now;
         s.humansExpected = mode === "job" ? size   // the whole crew joins; nobody else is added to a job

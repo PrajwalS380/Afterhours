@@ -48,3 +48,5 @@ Avalanches and survival rules (DR-027).
 
 ## Gap plan (2026-12-11, D-1173)
 Built: weather engine, match effects, forecast app (D-1167–D-1169). **Still to build:** the allocator passes each World's region weather to the match server (Agent B, B-44; the server's `--weather` flag exists). Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built (D-1188, L-150):** a match starts with its World's coast weather at that moment (find_match sends the World; the matchmaker passes the weather to the game server).
