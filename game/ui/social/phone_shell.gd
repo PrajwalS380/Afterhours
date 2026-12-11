@@ -1,7 +1,7 @@
 class_name PhoneShell
 extends Control
 ## The in-game phone (PHN-001): one place for the social apps — Chats, Calls, Dates, Memories, Contacts, Evidence
-## (Case Files and their evidence boards, AC1) and Settings.
+## (Case Files and their evidence boards, AC1), Weather (the forecast, SYS-C4) and Settings.
 ## Opens from the lobby. In a match it opens limited (`in_match`): only Chats, read only — no typing in a fight.
 ## Each app opens over the phone and comes back to it. Emits `closed`; `case_play_requested(case)` when a case from
 ## the Evidence app should start (the lobby starts the match, as from the Case Files screen).
@@ -14,11 +14,13 @@ static func apps() -> Array:
 	return [["chats", UiKit.t("Chats"), UiKit.t("Messages with your connections")], ["calls", UiKit.t("Calls"), UiKit.t("Voice calls")],
 		["dates", UiKit.t("Dates"), UiKit.t("Invites and your dates")], ["memories", UiKit.t("Memories"), UiKit.t("Memory Books with your connections")],
 		["contacts", UiKit.t("Contacts"), UiKit.t("Connections, requests, recently played")],
-		["evidence", UiKit.t("Evidence"), UiKit.t("Case Files and evidence boards")], ["settings", UiKit.t("Settings"), UiKit.t("Profile and privacy")]]
+		["evidence", UiKit.t("Evidence"), UiKit.t("Case Files and evidence boards")],
+		["weather", UiKit.t("Weather"), UiKit.t("Tonight and the next night, hour by hour")],
+		["settings", UiKit.t("Settings"), UiKit.t("Profile and privacy")]]
 
 
 const GLYPH_OF := {"chats": "chat", "calls": "call", "dates": "heart", "memories": "book", "contacts": "person",
-	"evidence": "board", "settings": "gear"}
+	"evidence": "board", "weather": "cloud", "settings": "gear"}
 
 var api = SocialApi.new()
 var in_match := false
@@ -49,7 +51,7 @@ func _home() -> void:
 	for c in _body.get_children():
 		c.queue_free()
 	var grid := GridContainer.new()
-	grid.columns = 7   # one row on the sideways handset
+	grid.columns = 8   # one row on the sideways handset
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 14)
 	_body.add_child(grid)
@@ -89,6 +91,15 @@ func open_app(id: String) -> Control:
 			return _open(cf)
 		"memories":
 			await _memories()
+		"weather":
+			for c in _body.get_children():
+				c.queue_free()
+			var w := WeatherApp.new()
+			w.api = api
+			var world = Settings.get_value("profile", "world_id")
+			w.world_id = str(world) if world != null else ""
+			w.back.connect(_home)
+			_body.add_child(w)
 		"calls":
 			for c in _body.get_children():
 				c.queue_free()

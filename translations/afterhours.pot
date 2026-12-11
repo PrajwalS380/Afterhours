@@ -1475,6 +1475,10 @@ msgstr ""
 msgid "Choose"
 msgstr ""
 
+#: game/ui/phone/weather_app.gd
+msgid "Choose a World to see its weather."
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Choose a mode"
 msgstr ""
@@ -2371,6 +2375,10 @@ msgstr ""
 msgid "Force the staff door (loud)"
 msgstr ""
 
+#: game/ui/phone/weather_app.gd
+msgid "Forecasts are right about %d%% of the time."
+msgstr ""
+
 #: game/modes/intro/intro_seed.gd
 msgid "Fort · Slow"
 msgstr ""
@@ -3035,6 +3043,14 @@ msgstr ""
 msgid "Kalapur Central"
 msgstr ""
 
+#: game/ui/phone/weather_app.gd
+msgid "Kalapur coast"
+msgstr ""
+
+#: game/ui/phone/weather_app.gd
+msgid "Kalapur coast · now: %s"
+msgstr ""
+
 #: game/onboarding/enter_night.gd
 msgid "Kalapur doesn't let kids in after dark. When were you born?"
 msgstr ""
@@ -3151,7 +3167,7 @@ msgstr ""
 msgid "Last season's unclaimed rewards were added for you (%d)."
 msgstr ""
 
-#: game/scenes/boot/boot.gd
+#: game/scenes/boot/boot.gd game/ui/phone/weather_app.gd
 msgid "Later"
 msgstr ""
 
@@ -3769,6 +3785,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "Next change on %s"
+msgstr ""
+
+#: game/ui/phone/weather_app.gd
+msgid "Next night"
 msgstr ""
 
 #: game/police/police_scene.gd
@@ -6163,6 +6183,10 @@ msgstr ""
 msgid "The fake plan was shown only to %s."
 msgstr ""
 
+#: game/ui/phone/weather_app.gd
+msgid "The forecast isn't available right now."
+msgstr ""
+
 #: game/modes/prison/prison_scene.gd
 msgid "The foreman checks your units… %d s"
 msgstr ""
@@ -6655,8 +6679,12 @@ msgstr ""
 msgid "Tokens %d · Respect %d"
 msgstr ""
 
-#: game/scenes/boot/boot.gd
+#: game/scenes/boot/boot.gd game/ui/phone/weather_app.gd
 msgid "Tonight"
+msgstr ""
+
+#: game/ui/social/phone_shell.gd
+msgid "Tonight and the next night, hour by hour"
 msgstr ""
 
 #: game/ui/social/fight_club_screen.gd
@@ -7137,6 +7165,10 @@ msgstr ""
 
 #: game/ui/social/meet_checklist.gd
 msgid "We've had a video call, so I know they're the person in their photos."
+msgstr ""
+
+#: game/ui/social/phone_shell.gd
+msgid "Weather"
 msgstr ""
 
 #: game/ui/social/intro_screen.gd
@@ -8199,7 +8231,7 @@ msgstr ""
 msgid "‹ Back"
 msgstr ""
 
-#: game/ui/social/phone_shell.gd
+#: game/ui/phone/weather_app.gd game/ui/social/phone_shell.gd
 msgid "‹ Phone"
 msgstr ""
 

@@ -1109,6 +1109,9 @@ msgstr "केमिस्ट्री %d%% · %d मैच · %d बार स�
 msgid "Choose"
 msgstr ""
 
+msgid "Choose a World to see its weather."
+msgstr ""
+
 msgid "Choose a mode"
 msgstr "मोड चुनें"
 
@@ -1781,6 +1784,9 @@ msgstr ""
 msgid "Force the staff door (loud)"
 msgstr ""
 
+msgid "Forecasts are right about %d%% of the time."
+msgstr ""
+
 msgid "Fort · Slow"
 msgstr ""
 
@@ -2277,6 +2283,12 @@ msgid "Kabir on the late frequency. It's 8 PM and the lights are coming on."
 msgstr ""
 
 msgid "Kalapur Central"
+msgstr ""
+
+msgid "Kalapur coast"
+msgstr ""
+
+msgid "Kalapur coast · now: %s"
 msgstr ""
 
 msgid "Kalapur doesn't let kids in after dark. When were you born?"
@@ -2830,6 +2842,9 @@ msgstr "अगला कार्ड (%d/%d)"
 
 msgid "Next change on %s"
 msgstr "अगला बदलाव %s को"
+
+msgid "Next night"
+msgstr ""
 
 msgid "Next: %s, %d m"
 msgstr ""
@@ -4625,6 +4640,9 @@ msgstr ""
 msgid "The fake plan was shown only to %s."
 msgstr ""
 
+msgid "The forecast isn't available right now."
+msgstr ""
+
 msgid "The foreman checks your units… %d s"
 msgstr ""
 
@@ -4997,6 +5015,9 @@ msgstr ""
 msgid "Tonight"
 msgstr ""
 
+msgid "Tonight and the next night, hour by hour"
+msgstr ""
+
 msgid "Tonight in the city"
 msgstr ""
 
@@ -5356,6 +5377,9 @@ msgstr ""
 
 msgid "We've had a video call, so I know they're the person in their photos."
 msgstr "हमारी वीडियो कॉल हो चुकी है, इसलिए मुझे पता है कि वे वही हैं जो उनकी फ़ोटो में हैं।"
+
+msgid "Weather"
+msgstr ""
 
 msgid "Welcome to AFTERHOURS"
 msgstr ""
