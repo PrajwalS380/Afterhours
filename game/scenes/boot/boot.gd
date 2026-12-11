@@ -336,6 +336,7 @@ func _sign_in_and_load() -> void:
 	TutorialProgress.sync_to_account(api)   # ACC-003: a first night played as a guest moves to the account
 	LiveOps.track("app_open")
 	LiveOps.fetch_config()
+	_measure_ping()
 	var r: Dictionary = await api.profile_get()
 	if not r.ok:
 		_set_me("Offline")
@@ -1187,6 +1188,13 @@ func _on_status_changed(_status: int, _message: String) -> void:
 	_refresh_status()
 
 
+## MM-006 AC4: measure the ping to each region in the background and show it.
+func _measure_ping() -> void:
+	await RegionPing.refresh()
+	if is_inside_tree():
+		_refresh_status()
+
+
 func _refresh_status() -> void:
 	_status_label.text = UiKit.t("Backend: %s — %s\nGame server: %s — %s") % [
 		BackendService.status_name(), BackendService.status_message,
@@ -1194,6 +1202,8 @@ func _refresh_status() -> void:
 	]
 	if NetService.latency_ms >= 0:
 		_status_label.text += " · ping %d ms" % NetService.latency_ms
+	elif RegionPing.label() != "":
+		_status_label.text += " · " + RegionPing.label()   # MM-006 AC4: the ping before a match
 
 
 # ---------------------------------------------------------------- the hideout (DR-010): the room is the menu

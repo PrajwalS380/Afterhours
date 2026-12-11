@@ -7,6 +7,7 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("healthcheck", rpcHealthcheck);
   initializer.registerRpc("dev_game_server", rpcDevGameServer);
   initializer.registerRpc("server_heartbeat", rpcServerHeartbeat);
+  initializer.registerRpc("mm_regions", rpcMmRegions);
   initializer.registerRpc("server_drain", rpcServerDrain);   // OPS-007 AC3: deploys wait for matches to end
   initializer.registerRpc("team_chat_check", rpcTeamChatCheck);   // PHN-003: the game server checks free team chat
   initializer.registerRpc("team_chat_report", rpcTeamChatReport);   // PHN-003: a player reports their duo partner in a match
@@ -862,6 +863,7 @@ interface GameServer {
   _v?: string;     // storage version when read (not stored): lets find_match write only if unchanged   // seats handed out by find_match for the current token (T-38)
   cert?: string;   // the server's DTLS certificate (public); phones accept only this one (T-32)
   room?: boolean;  // a private room's match (MM-007): only the room's players, no MMR
+  region?: string; // MM-006: where this game server runs (heartbeat, default "in-west")
   ranked?: boolean; // a ranked queue match (MM-011): no bots, rank points, stricter leaver cool-down
   bots?: boolean;  // room matches: false = no bot teams (a lone player still gets a partner bot)
   handed?: number[];   // hub (HUB-003): when hub_find handed out seats (they count as taken for a short while)
@@ -913,6 +915,7 @@ function rpcServerHeartbeat(ctx: nkruntime.Context, logger: nkruntime.Logger, nk
     const s: GameServer = {
       id: hb.id, host: String(hb.host || ""), port: Math.floor(Number(hb.port)) || 7777, state: String(hb.state || "idle"),
       players: Math.max(0, Math.floor(Number(hb.players)) || 0), lastSeen: now, cert: validCert(hb.cert),
+      region: /^[a-z0-9-]{1,24}$/.test(String(hb.region || "")) ? String(hb.region) : undefined,
     };
     // A fresh process (state idle, 0 players) forgets any old assignment.
     if (prev && prev.token && !(s.state === "idle" && s.players === 0 && prev.assigned && now - prev.assigned > 30000)) {

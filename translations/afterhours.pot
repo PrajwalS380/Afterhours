@@ -4639,6 +4639,10 @@ msgstr ""
 msgid "Pin the plan"
 msgstr ""
 
+#: game/net/region_ping.gd
+msgid "Ping %d ms · %s"
+msgstr ""
+
 #: game/modes/prison/prison_day.gd
 msgid "Pins inside the cylinder must line up for the plug to turn. Worn locks have loose pins."
 msgstr ""

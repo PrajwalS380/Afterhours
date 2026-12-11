@@ -112,12 +112,12 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| MM-001 | Solo queue with stranger pairing | P0 | 2 | 🟡 | Built: soft pairing by MMR, level, language, discovery mode and newcomer; blocked never paired; widening bands; pairs seated together. Missing: ping as a factor (one server region until Stage 4). |
+| MM-001 | Solo queue with stranger pairing | P0 | 2 | 🟡 | Built: soft pairing by MMR, level, language, discovery mode and newcomer; blocked never paired; widening bands; pairs seated together. Ping as a factor: pairs form inside the closest region first (D-1176). Acceptance check pending: a second region exists only from Stage 4. |
 | MM-002 | Fair matches | P0 | 2 | ✅ | Widening bands, newcomer pool (<10 matches), party MMR weighted to the stronger player, bots fill within ~40 s (#56, #73, #268). |
 | MM-003 | Bot backfill | P0 | 1 | ✅ | #12, #73 |
 | MM-004 | Party up | P0 | 2 | ✅ | Invites from connections, recent teammates, Afterparty and crew; ready check; leader queues; blocked can't be invited (#59, #77, #268). |
 | MM-005 | Play again | P0 | 2 | ✅ | #59, #77 |
-| MM-006 | Ping-based region | P1 | 4 | ⬜ | One server region until Stage 4. |
+| MM-006 | Ping-based region | P1 | 4 | 🟡 | Built: region list, ping per region shown in the lobby, best region with a server, fallback (D-1176). Missing: a second real region (OPS-016, cost). |
 | MM-007 | Private rooms | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | MM-008 | Social duo suggestions | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | MM-009 | Queue dodging & AFK penalties | P1 | 4 | ✅ | #83, #87, #92 |

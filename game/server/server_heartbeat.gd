@@ -15,6 +15,7 @@ var url := ""
 var http_key := ""
 var server_id := ""
 var public_host := ""
+var region := ""                         ## MM-006: where this server runs (GAME_REGION; empty = the allocator's default)
 var port := 7777
 var token := ""
 var _timer := 0.0
@@ -29,6 +30,7 @@ static func from_environment(match_host: ServerMatch, game_port: int) -> ServerH
 	hb.http_key = OS.get_environment("NAKAMA_HTTP_KEY")
 	hb.server_id = OS.get_environment("SERVER_ID")
 	hb.public_host = OS.get_environment("GAME_SERVER_PUBLIC_HOST")
+	hb.region = OS.get_environment("GAME_REGION")
 	hb.port = game_port
 	return hb
 
@@ -65,7 +67,7 @@ func _beat() -> void:
 	if host_match.hub:
 		players = host_match.hub.people.size()
 	var payload := JSON.stringify({"id": server_id, "host": public_host, "port": port, "state": state(), "players": players,
-		"cert": NetService.server_cert_pem})
+		"cert": NetService.server_cert_pem, "region": region})
 	var http := HTTPRequest.new()
 	http.timeout = 5.0
 	add_child(http)

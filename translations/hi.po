@@ -3482,6 +3482,9 @@ msgstr ""
 msgid "Pin the plan"
 msgstr ""
 
+msgid "Ping %d ms · %s"
+msgstr ""
+
 msgid "Pins inside the cylinder must line up for the plug to turn. Worn locks have loose pins."
 msgstr ""
 

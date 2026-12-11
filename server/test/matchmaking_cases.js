@@ -275,5 +275,43 @@ module.exports = function (sandbox, registered, logger) {
     delete store["social/" + U.b1 + "/progress"];
     delete store["social/" + U.b2 + "/progress"];
   });
+  test("MM-006: regions come from remote config; the phone's pings pick the best region with a server", () => {
+    assert.deepStrictEqual(sandbox.mmChooseRegion({ "in-west": 40, "in-south": 25 }, ["in-west", "in-south"], ["in-west", "in-south"]), "in-south");
+    assert.strictEqual(sandbox.mmChooseRegion({ "in-west": 40, "in-south": 25 }, ["in-west"], ["in-west", "in-south"]), "in-west",
+      "AC3: a region without servers is skipped");
+    assert.strictEqual(sandbox.mmChooseRegion({}, [], ["in-west"]), "in-west");
+    assert.strictEqual(JSON.stringify(sandbox.mmPings(JSON.stringify({ pings: { "in-west": 41.4, evil: 3, "in-south": -1 } }), ["in-west", "in-south"])), JSON.stringify({ "in-west": 41 }));
+    const one = JSON.parse(registered.rpc.mm_regions(player(U.a1), logger, nk, ""));
+    assert.strictEqual(one.regions.length, 1, "one region until Stage 4");
+    assert.strictEqual(one.regions[0].id, "in-west");
+    assert.ok(one.regions[0].servers >= 1);
+    store["liveops/" + SYSTEM + "/config"] = { version: 1, values: { regions: [{ id: "in-west", name: "Mumbai", ping_url: "" },
+      { id: "in-south", name: "Chennai", ping_url: "https://south.example/healthcheck" }, { id: "BAD ID" }] }, flags: {}, history: [] };
+    const two = JSON.parse(registered.rpc.mm_regions(player(U.a1), logger, nk, ""));
+    assert.deepStrictEqual(two.regions.map((r) => r.id), ["in-west", "in-south"]);
+    assert.strictEqual(two.regions[1].servers, 0);
+  });
+  test("MM-001: pairs form inside a region first; a long wait pairs across regions", () => {
+    Object.keys(store).filter((k) => k.startsWith("game_servers/")).forEach((k) => { delete store[k].token; store[k].state = "idle"; });
+    registered.rpc.server_heartbeat(server(), logger, nk, JSON.stringify({ id: "gs-south", host: "h-south", port: 7777, state: "idle", players: 0, region: "in-south" }));
+    store["matchmaking/" + SYSTEM + "/queue"] = { groups: [], assigned: {} };
+    const at = (uid, pings) => JSON.parse(registered.rpc.find_match(player(uid), logger, nk, JSON.stringify({ pings: pings })));
+    const south = { "in-west": 60, "in-south": 20 };
+    const west = { "in-west": 20, "in-south": 60 };
+    assert.strictEqual(at(U.b1, west).queued, true);
+    assert.strictEqual(at(U.a1, south).queued, true, "not paired with the far player at once");
+    const r = at(U.a2, south);
+    assert.strictEqual(r.host, "h-south", "two southern players play on the southern server");
+    assert.strictEqual(at(U.a1, south).host, "h-south");
+    const e = (id, waited) => ({ id: id, members: [id], mmr: 1000, waited_s: waited, blocked: [] });
+    const groups = [{ id: "w", members: ["w"], region: "in-west" }, { id: "s", members: ["s"], region: "in-south" }];
+    assert.strictEqual(sandbox.mmFormByRegion([e("w", 2), e("s", 2)], groups).duos.length, 0, "fresh: each waits in its region");
+    const later = sandbox.mmFormByRegion([e("w", 30), e("s", 30)], groups);
+    assert.strictEqual(later.duos.length, 1, "after a long wait they pair across regions");
+    assert.strictEqual(later.waiting.length, 0);
+    registered.rpc.mm_cancel(player(U.b1), logger, nk, "");
+    registered.rpc.mm_cancel(player(U.a1), logger, nk, "");
+    delete store["liveops/" + SYSTEM + "/config"];
+  });
   console.log(`MATCHMAKING TESTS: ${passed} passed`);
 };
