@@ -1202,6 +1202,20 @@ func _space_free(feet: Vector3) -> bool:
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
+## Online, for people drawn from snapshots (puppets): just who sits where, no physics changes (SYS-W12 part 2).
+func net_seat(v: Vehicle, seat: int) -> void:
+	if vehicle == v and vehicle_seat == seat:
+		return
+	if vehicle and vehicle_seat >= 0 and vehicle.occupants[vehicle_seat] == self:
+		vehicle.occupants[vehicle_seat] = null
+	vehicle = v
+	vehicle_seat = seat
+	if v:
+		v.occupants[seat] = self
+	# Inside, nothing bumps into me (the driver's phone moves the vehicle ahead of my drawn position).
+	collision_layer = 0 if v else (1 << (PLAYER_LAYER - 1) if vitals.life != Vitals.Life.DEAD else 0)
+
+
 func _vehicle_tick(cmd: InputCommand, dt: float, downed_now: bool) -> void:
 	if (cmd.action == InputCommand.Action.VEHICLE or downed_now) and leave_vehicle(downed_now):
 		return

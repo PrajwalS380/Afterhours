@@ -44,6 +44,7 @@ var correction_total := 0.0
 
 var _loot := {}                        ## net id → LootItem
 var _snaps: Array = []                 ## recent snapshots, oldest first
+var _vehicle_cmd_tick := -1          ## my last get-in/out press: the server's seats win only once it has seen it
 var _history: Array = []               ## [{tick, cmd, pos}] commands not yet confirmed
 var _sent: Array[InputCommand] = []
 var _client_tick := 0
@@ -121,6 +122,8 @@ func _on_join(ev: Dictionary) -> void:
 	map = HarbourMap.new()
 	add_child(map)
 	map.build(2026)
+	for v in map.vehicles:
+		v.net_puppet = true          # the server's; the phone only predicts the one it drives
 	throwables.visual_only = true   # the server deals the damage; we only show the same arc and blast
 	add_child(throwables)
 	if with_environment:
@@ -207,6 +210,8 @@ func _physics_process(_dt: float) -> void:
 		var cmd: InputCommand = input_source.call()
 		cmd.tick = _client_tick
 		cmd.view_tick = int(_render_tick)
+		if cmd.action == InputCommand.Action.VEHICLE:
+			_vehicle_cmd_tick = cmd.tick
 		me.apply_command(cmd, DT)
 		_history.append({"tick": cmd.tick, "cmd": cmd, "pos": me.global_position, "move": me.get_move_state()})
 		_sent.append(cmd)
@@ -266,6 +271,7 @@ func _apply_self(snap: Dictionary) -> void:
 	NetProtocol.apply_melee(me, server, true)
 	# Position: compare with what we predicted for the same command.
 	var ack: int = snap.ack
+	var my_vehicle := _sync_my_seat(snap, ack)
 	if not _placed:
 		_placed = true
 		me.global_position = server.pos
@@ -280,7 +286,9 @@ func _apply_self(snap: Dictionary) -> void:
 		if h.tick == ack:
 			predicted = h.pos
 			predicted_move = h.move
-	if predicted != null and me.is_alive():
+	if me.vehicle and me.vehicle_seat > 0:
+		pass                               # a passenger sits where the (interpolated) vehicle puts them
+	elif predicted != null and me.is_alive():
 		var err: float = (predicted as Vector3).distance_to(server.pos)
 		var stance_wrong: bool = predicted_move[0] != server.stance
 		if err > CORRECT_THRESHOLD or stance_wrong:
@@ -292,6 +300,8 @@ func _apply_self(snap: Dictionary) -> void:
 			me.set_net_state(server.stance, server.life, server.extracted)
 			me.global_position = server.pos
 			me.velocity = s.vel
+			if not my_vehicle.is_empty():      # driving: the car goes back to the server's state too
+				(map.vehicles[my_vehicle.index] as Vehicle).set_state(my_vehicle.state)
 			me.replaying = true
 			for h in _history:   # replay what the server hasn't seen yet
 				me.apply_command(h.cmd, DT)
@@ -365,6 +375,55 @@ func _apply_shots(snap: Dictionary) -> void:
 			"weapon": w.data.id if w else "kestrel_ar", "hit": true, "distance": b.global_position.distance_to(shot.pos)})
 
 
+## SYS-W12 part 2: puts me in the seat the server has me in (once it has seen my last get-in/out press). Returns
+## {index, state} of the vehicle I drive in this snapshot, or {}.
+func _sync_my_seat(snap: Dictionary, ack: int) -> Dictionary:
+	var where := {}
+	var list: Array = snap.get("vehicles", [])
+	for i in mini(list.size(), map.vehicles.size()):
+		var k: int = (list[i].seats as Array).find(seat)
+		if k >= 0:
+			where = {"index": i, "seat": k, "state": list[i].state}
+	if ack >= _vehicle_cmd_tick:
+		var v: Vehicle = map.vehicles[where.index] if not where.is_empty() else null
+		if v != me.vehicle or (v and me.vehicle_seat != where.seat):
+			if me.vehicle:
+				me.leave_vehicle(true)
+			if v and v.occupants[where.seat] == null:
+				me.enter_vehicle(v, where.seat)
+	return where if not where.is_empty() and where.seat == 0 else {}
+
+
+## Vehicles nobody here drives: drawn between snapshots like people; who sits where comes from the server.
+func _update_vehicles(a: Dictionary, b: Dictionary, t: float) -> void:
+	var va: Array = a.get("vehicles", [])
+	var vb: Array = b.get("vehicles", [])
+	for i in mini(mini(va.size(), vb.size()), map.vehicles.size()):
+		var v: Vehicle = map.vehicles[i]
+		var sb: Dictionary = vb[i]
+		for k in (sb.seats as Array).size():
+			var who: int = sb.seats[k]
+			if who >= 0 and who != seat and who < bodies.size():
+				bodies[who].net_seat(v, k)
+		for k in v.occupants.size():
+			var o: PlayerBody = v.occupants[k]
+			if o and o != me and int(sb.seats[k]) != bodies.find(o):
+				o.net_seat(null, -1)
+		v.lost = sb.lost
+		if v == me.vehicle and me.vehicle_seat == 0:
+			continue                           # mine: predicted from my own commands
+		var sa_st: Array = va[i].state
+		var sb_st: Array = sb.state
+		v.global_position = (sa_st[0] as Vector3).lerp(sb_st[0], t)
+		v.rotation.y = lerp_angle(sa_st[1], sb_st[1], t)
+		v.speed = lerpf(sa_st[2], sb_st[2], t)
+		v.steer = sb_st[4]
+		v.braking = absf(sb_st[2]) < absf(sa_st[2]) - 0.05
+		v.health = sb_st[6]
+		if me.vehicle == v:
+			me.global_position = v.seat_transform(me.vehicle_seat).origin
+
+
 ## Others: drawn between the two snapshots around our (slightly delayed) render time.
 func _update_puppets() -> void:
 	if _snaps.size() < 2:
@@ -378,6 +437,7 @@ func _update_puppets() -> void:
 			break
 	var span := maxf(float(b.tick - a.tick), 1.0)
 	var t := clampf((_render_tick - a.tick) / span, 0.0, 1.0)
+	_update_vehicles(a, b, t)
 	for i in bodies.size():
 		if i == seat or i >= a.bodies.size():
 			continue
@@ -403,6 +463,8 @@ func _update_puppets() -> void:
 		p.visible = true
 		p.set_net_state(sb.stance, sb.life, sb.extracted)
 		p.global_position = (sa.pos as Vector3).lerp(sb.pos, t)
+		if p.vehicle and p.vehicle == me.vehicle and me.vehicle_seat == 0:
+			p.global_position = p.vehicle.seat_transform(p.vehicle_seat).origin   # riding in the car I drive (predicted)
 		p.rotation.y = lerp_angle(sa.yaw, sb.yaw, t)
 		p.pitch = lerpf(sa.pitch, sb.pitch, t)
 		p.is_ads = sb.ads

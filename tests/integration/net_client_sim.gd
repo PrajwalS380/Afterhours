@@ -13,6 +13,14 @@ var _name := "Bot"
 var _ticks := 0
 var _prone_ticks := 0
 
+var _drive_mode := false               ## --drive (SYS-W12 AC1): walk to the nearest vehicle, get in, drive a course
+var _drive_start := Vector3.INF
+var _drive_far := 0.0                  ## furthest the vehicle got from where I got in
+var _drive_ticks := 0
+var _drive_corr_before := 0
+var _drive_corr_total_before := 0.0
+var _press_cd := 0
+var _last_seat := -1
 var _t_start := 0                       ## when this phone started
 var _t_join := 0                        ## when its join arrived (a slow runner may spend a while loading first)
 
@@ -21,6 +29,7 @@ func _ready() -> void:
 	_t_start = Time.get_ticks_msec()
 	var args := Cmdline.current()
 	_seconds = float(args.get("seconds", 40))
+	_drive_mode = args.has("drive")
 	_name = str(args.get("name", "Bot"))
 	NetService.player_name = _name
 	_client = ClientMatch.new()
@@ -47,6 +56,8 @@ func _on_joined() -> void:
 ## The bot's command, plus Step 1.8 moves now and then so prediction is tested with them too:
 ## lie down for 2 s every 9 s, and press JUMP every 4 s (vaults when a crate is ahead).
 func _next_command() -> InputCommand:
+	if _drive_mode:
+		return _drive_command()
 	var cmd := _brain.think(1.0 / 30.0)
 	_ticks += 1
 	var phase := _ticks % 270
@@ -56,6 +67,49 @@ func _next_command() -> InputCommand:
 		cmd.buttons |= InputCommand.Flag.JUMP
 	if _client.me.stance == PlayerBody.Stance.PRONE:
 		_prone_ticks += 1
+	return cmd
+
+
+## Walk straight at the nearest free vehicle, press get-in when close, then drive: full throttle with slow S-bends,
+## a handbrake turn now and then (the hardest case for prediction).
+func _drive_command() -> InputCommand:
+	var cmd := InputCommand.new()
+	var me := _client.me
+	_ticks += 1
+	_press_cd -= 1
+	if me.vehicle == null:
+		var best: Vehicle = null
+		for v in _client.map.vehicles:
+			if v.free_seat() >= 0 and (best == null or v.global_position.distance_to(me.global_position)
+					< best.global_position.distance_to(me.global_position)):
+				best = v
+		if best == null:
+			return cmd
+		var to := best.global_position - me.global_position
+		cmd.yaw = atan2(-to.x, -to.z)
+		cmd.move = Vector2(0, 1)
+		cmd.buttons |= InputCommand.Flag.SPRINT
+		if best.in_reach(me.global_position) and _press_cd <= 0:
+			cmd.action = InputCommand.Action.VEHICLE
+			_press_cd = 30
+		cmd.quantize()
+		return cmd
+	if me.vehicle_seat != _last_seat:          # the server may move me to another seat: count from there
+		_last_seat = me.vehicle_seat
+		_drive_start = Vector3.INF
+	if _drive_start == Vector3.INF:
+		_drive_start = me.vehicle.global_position
+		_drive_corr_before = _client.corrections
+		_drive_corr_total_before = _client.correction_total
+		print("NET CLIENT %s in %s seat %d" % [_name, me.vehicle.data.id, me.vehicle_seat])
+	_drive_ticks += 1 if _client.latest_tick > 0 else 0
+	_drive_far = maxf(_drive_far, me.vehicle.global_position.distance_to(_drive_start))
+	cmd.yaw = me.vehicle.global_rotation.y
+	cmd.move = Vector2(sin(_drive_ticks / 45.0) * 0.7, 1.0 if _drive_ticks % 300 < 250 else -1.0)
+	if _drive_ticks % 300 > 270:
+		cmd.buttons |= InputCommand.Flag.JUMP
+		cmd.move.x = 1.0
+	cmd.quantize()
 	return cmd
 
 
@@ -69,6 +123,16 @@ func _finish() -> void:
 		_name, _client.seat, _client.snapshots_received, _client.corrections, _client.average_correction(), _hits,
 		_client.me.global_position if _client.me else Vector3.ZERO])
 	print("NET CLIENT %s: %d ticks lying prone" % [_name, _prone_ticks])
+	if _drive_mode:
+		# SYS-W12 AC1: in a vehicle (the server agrees: my seat survived its snapshots), it moved, and driving
+		# needed no more correction on average than walking may.
+		var n := _client.corrections - _drive_corr_before
+		var avg := (_client.correction_total - _drive_corr_total_before) / maxf(n, 1.0)
+		var me := _client.me
+		print("NET CLIENT %s: drove %d ticks in %s seat %d, %.0f m from the start, %d corrections (avg %.2f m)" % [
+			_name, _drive_ticks, me.vehicle.data.id if me.vehicle else "-", me.vehicle_seat, _drive_far, n, avg])
+		var driver_ok := me.vehicle_seat != 0 or _drive_far > 25.0
+		ok = ok and me.vehicle != null and _drive_ticks > 150 and driver_ok and avg < 1.0
 	if Cmdline.current().get("mode", "") == "clue_hunt":
 		# Clue Hunt online (SYS-M4 AC6): the match is Clue Hunt, the circles arrived, and clue items are mirrored
 		# with their kind (some may already be picked up by now, so at least one must still be visible or carried).

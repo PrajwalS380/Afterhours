@@ -42,6 +42,7 @@ var courier_route: Array[Vector3] = [Vector3(-100, 0, -100), Vector3(100, 0, -10
 var palette: Greybox
 
 var _batch: GreyboxBatch
+var vehicles: Array[Vehicle] = []     ## parked at the road edges near the insertions (SYS-W12), same on server and phones
 var streamer: CellLoader              ## streams the realistic props around the camera (SYS-W3); null on Low/servers
 var _rng := RandomNumberGenerator.new()
 
@@ -95,8 +96,25 @@ func build(seed_value: int) -> void:
 	_batch.finish()
 	var t1 := Time.get_ticks_msec()
 	_bake()
+	_park_vehicles()
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--map-timing"):
 		print("MAP timing: merge %d ms, bake %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
+
+
+## Vehicles (SYS-W12 part 2, D-1161): one of each model parked at a road edge a short run from an insertion point,
+## between the street lamps. Added after the navigation bake: they move, so bots path around them live.
+const VEHICLE_SPOTS := [["pikoo", Vector3(-94.5, 0.05, -235), 0.0], ["tez", Vector3(105.5, 0.05, -232), PI],
+	["saranga", Vector3(-245, 0.05, 105.5), PI * 0.5], ["dabba", Vector3(245, 0.05, -94.5), -PI * 0.5],
+	["tuk", Vector3(94.5, 0.05, 215), 0.0]]
+
+
+func _park_vehicles() -> void:
+	for spot: Array in VEHICLE_SPOTS:
+		var v := Vehicle.create(load("res://game/data/vehicles/%s.tres" % spot[0]))
+		v.position = spot[1]
+		v.rotation.y = spot[2]
+		add_child(v)
+		vehicles.append(v)
 
 
 ## World streaming (SYS-W3, D-1159): the props of every dressing go into 100 m cells and load around the camera.

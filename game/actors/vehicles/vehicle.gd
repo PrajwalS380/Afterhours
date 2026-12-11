@@ -141,6 +141,8 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if net_puppet:
+		return
 	if driver() == null:
 		coast(delta)
 	if not lost and global_position.y < DROWN_Y:
@@ -229,6 +231,27 @@ func _lose() -> void:
 	for o in occupants.duplicate():
 		if o and is_instance_valid(o):
 			(o as PlayerBody).leave_vehicle(true)
+
+
+# ---------------------------------------------------------------- online (SYS-W12 part 2)
+
+## On a phone, vehicles are the server's: they don't coast on their own; the driver predicts the one they drive.
+var net_puppet := false
+
+
+## Everything the drive model needs to carry on from a moment: [pos, yaw, speed, slip, steer, vy, health].
+func get_state() -> Array:
+	return [global_position, rotation.y, speed, slip, steer, velocity.y, health]
+
+
+func set_state(st: Array) -> void:
+	global_position = st[0]
+	rotation.y = st[1]
+	speed = st[2]
+	slip = st[3]
+	steer = st[4]
+	velocity = Vector3(0, st[5], 0)
+	health = st[6]
 
 
 ## The speedometer: km/h.

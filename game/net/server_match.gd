@@ -375,7 +375,7 @@ func _physics_process(dt: float) -> void:
 		var seat: int = _seat_of[peer]
 		var relevant := SiegeMatch.relevance(game.bodies, seat, tick) if mode == "siege" else PackedByteArray()
 		NetService.send_packet(peer, NetProtocol.encode_snapshot(tick, _acks[seat], game.bodies, seat, _shots,
-			game.rules if game.rules is LastCallRules else null, relevant, pre))
+			game.rules if game.rules is LastCallRules else null, relevant, pre, _vehicles()))
 	_shots.clear()
 	_state_timer -= dt
 	if mode == "siege":
@@ -656,6 +656,8 @@ func _on_peer_left(peer: int) -> void:
 	_seat_of.erase(peer)
 	_peer_of.erase(seat)
 	_orphaned[seat] = 0.0
+	if seat < game.bodies.size() and (game.bodies[seat] as PlayerBody).vehicle:
+		(game.bodies[seat] as PlayerBody).leave_vehicle(true)   # SYS-W12: a dropped driver's vehicle brakes to a stop
 	var body: PlayerBody = game.bodies[seat]
 	if body.is_alive() and body.stance == PlayerBody.Stance.STAND:
 		body._toggle_crouch()   # stay in the world, crouched, while the player reconnects
@@ -1672,3 +1674,9 @@ static func police_state(g: PoliceCallMatch) -> Dictionary:
 		prog[g.bodies.find(o)] = float(g.rules.progress[o].s)
 	return {"type": "police", "time": g.time, "stage": g.stage, "call": str(g.call.get("text", "")),
 		"call_at": float(g.call.get("at", -1.0)), "progress": prog, "violations": g.rules.violations.size()}
+
+
+## The map's vehicles (SYS-W12 part 2): only the Harbour has them so far.
+func _vehicles() -> Array:
+	var m = game.get("map") if game else null
+	return (m as HarbourMap).vehicles if m is HarbourMap else []

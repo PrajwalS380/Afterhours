@@ -83,7 +83,7 @@ static func body_bytes(bodies: Array) -> Array:
 
 
 static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: Array, rules: LastCallRules,
-		relevant := PackedByteArray(), pre: Array = []) -> PackedByteArray:
+		relevant := PackedByteArray(), pre: Array = [], vehicles: Array = []) -> PackedByteArray:
 	var b := StreamPeerBuffer.new()
 	b.put_u8(SNAP)
 	b.put_u32(tick)
@@ -135,7 +135,50 @@ static func encode_snapshot(tick: int, ack: int, bodies: Array, me: int, shots: 
 		b.put_float(s.pos.z)
 		b.put_u8(maxi(ZONES.find(str(s.zone)), 0) | (16 if s.killed else 0))
 		b.put_u8(clampi(roundi(float(s.damage)), 0, 255))
+	_put_vehicles(b, vehicles, bodies)
 	return b.data_array
+
+
+## Vehicles (SYS-W12 part 2): the full drive state (the driver's phone rewinds to it) and who sits where.
+## Only sent when the map has vehicles; older snapshots simply end before this part.
+static func _put_vehicles(b: StreamPeerBuffer, vehicles: Array, bodies: Array) -> void:
+	if vehicles.is_empty():
+		return
+	b.put_u8(vehicles.size())
+	for v: Vehicle in vehicles:
+		var st := v.get_state()
+		var pos: Vector3 = st[0]
+		b.put_float(pos.x)
+		b.put_float(pos.y)
+		b.put_float(pos.z)
+		b.put_float(st[1])
+		b.put_float(st[2])
+		b.put_float(st[3])
+		b.put_float(st[4])
+		b.put_float(st[5])
+		b.put_u16(clampi(ceili(float(st[6])), 0, 65535))
+		b.put_u8(1 if v.lost else 0)
+		b.put_u8(v.occupants.size())
+		for o in v.occupants:
+			var i := bodies.find(o) if o != null else -1
+			b.put_u8(i if i >= 0 else 255)
+
+
+static func _get_vehicles(b: StreamPeerBuffer) -> Array:
+	var out := []
+	if b.get_position() >= b.get_size():
+		return out
+	var n := b.get_u8()
+	for i in n:
+		var pos := Vector3(b.get_float(), b.get_float(), b.get_float())
+		var st := [pos, b.get_float(), b.get_float(), b.get_float(), b.get_float(), b.get_float(), float(b.get_u16())]
+		var lost := b.get_u8() == 1
+		var seats := []
+		for k in b.get_u8():
+			var who := b.get_u8()
+			seats.append(-1 if who == 255 else who)
+		out.append({"state": st, "lost": lost, "seats": seats})
+	return out
 
 
 static func _put_self(b: StreamPeerBuffer, p: PlayerBody, rules: LastCallRules) -> void:
@@ -268,6 +311,7 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		var dmg := b.get_u8()
 		snap.shots.append({"seat": seat, "pos": pos, "zone": ZONES[zk & 15] if (zk & 15) < ZONES.size() else "",
 			"killed": zk & 16 != 0, "damage": dmg})
+	snap["vehicles"] = _get_vehicles(b)
 	return snap
 
 

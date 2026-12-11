@@ -202,3 +202,43 @@ func test_dying_inside_leaves_the_seat() -> void:
 	b._die(null)
 	assert_true(v.occupants[0] == null, "seat freed")
 	assert_true(b.vehicle == null)
+
+
+func test_snapshot_carries_vehicles() -> void:
+	_make_world()
+	var v := _vehicle("saranga", Vector3(10, 0.05, 20))
+	var b := _body(Vector3(12.3, 0.1, 20))
+	await get_tree().physics_frame
+	await _apply(b, _cmd(Vector2.ZERO, 0, InputCommand.Action.VEHICLE))
+	v.speed = 12.5
+	v.slip = -0.75
+	var data := NetProtocol.encode_snapshot(5, 4, [b], 0, [], null, PackedByteArray(), [], [v])
+	var snap := NetProtocol.decode_snapshot(data)
+	assert_eq(snap.vehicles.size(), 1)
+	var st: Array = snap.vehicles[0].state
+	assert_true((st[0] as Vector3).distance_to(v.global_position) < 0.001, "position")
+	assert_eq(st[2], 12.5)
+	assert_eq(st[3], -0.75)
+	assert_eq(snap.vehicles[0].seats[0], 0, "body 0 drives")
+	assert_eq(snap.vehicles[0].seats[1], -1)
+	var plain := NetProtocol.decode_snapshot(NetProtocol.encode_snapshot(5, 4, [b], 0, [], null))
+	assert_eq(plain.vehicles.size(), 0, "maps without vehicles send nothing extra")
+
+
+func test_rewind_and_replay_gives_the_same_path() -> void:
+	# The driver's phone rewinds to the server's state and replays its commands (prediction, AC2).
+	_make_world()
+	var v := _vehicle("pikoo", Vector3(0, 0.05, 0))
+	await _drive(v, _cmd(Vector2(0, 1)), 20)
+	var saved := v.get_state()
+	var cmds := []
+	for i in 40:
+		cmds.append(_cmd(Vector2(sin(i * 0.2), 1.0), InputCommand.Flag.JUMP if i > 30 else 0))
+	for c in cmds:
+		await _drive(v, c, 1)
+	var first := v.get_state()
+	v.set_state(saved)
+	for c in cmds:
+		await _drive(v, c, 1)
+	assert_true((v.get_state()[0] as Vector3).distance_to(first[0]) < 0.01, "replay lands where it did")
+	assert_true(absf(float(v.get_state()[1]) - float(first[1])) < 0.001, "same heading")
