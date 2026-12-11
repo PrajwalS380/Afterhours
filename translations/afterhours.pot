@@ -1383,6 +1383,10 @@ msgstr ""
 msgid "Case Files"
 msgstr ""
 
+#: game/ui/social/phone_shell.gd
+msgid "Case Files and evidence boards"
+msgstr ""
+
 #: game/ui/inventory_panel.gd
 msgid "Cash %d"
 msgstr ""
@@ -2153,6 +2157,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
+msgstr ""
+
+#: game/ui/social/phone_shell.gd
+msgid "Evidence"
 msgstr ""
 
 #: game/police/police_scene.gd

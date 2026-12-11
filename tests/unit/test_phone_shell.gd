@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## PHN-001: the phone — Chats, Calls, Dates, Memories, Contacts, Settings; read-only chats in a match.
+## PHN-001: the phone — Chats, Calls, Dates, Memories, Contacts, Evidence, Settings; read-only chats in a match.
 
 const NOVA := "11111111-1111-1111-1111-111111111111"
 
@@ -20,6 +20,9 @@ class Api:
 	func memory_book(_other: String) -> Dictionary:
 		return {"ok": true, "data": {"entries": []}}
 
+	func case_file_templates() -> Dictionary:
+		return {"ok": true, "data": {"templates": []}}
+
 
 func _texts(n: Node, cls: String) -> Array:
 	return n.find_children("*", cls, true, false).filter(func(c: Node) -> bool: return not c.is_queued_for_deletion()) \
@@ -36,10 +39,10 @@ func _phone(api: Api, in_match := false) -> PhoneShell:
 	return p
 
 
-func test_home_has_the_six_apps() -> void:
+func test_home_has_the_seven_apps() -> void:
 	var p := await _phone(Api.new())
 	var b := _texts(p, "Button")
-	for app in ["Chats", "Calls", "Dates", "Memories", "Contacts", "Settings"]:
+	for app in ["Chats", "Calls", "Dates", "Memories", "Contacts", "Evidence", "Settings"]:
 		assert_true(b.any(func(t: String) -> bool: return t.begins_with(app + "\n")), app)
 	p.free()
 
@@ -90,4 +93,16 @@ func test_it_looks_like_a_phone() -> void:
 		var icon := PhoneKit.icon_for(pair[0])
 		assert_eq(icon.glyph, pair[1])
 		icon.free()
+	p.free()
+
+
+## AC1: the Evidence app opens Case Files (and from there the boards); a case started there starts the match.
+func test_evidence_opens_case_files() -> void:
+	var p := await _phone(Api.new())
+	var cf: Control = await p.open_app("evidence")
+	assert_true(cf is CaseFilesScreen)
+	var got := [{}]
+	p.case_play_requested.connect(func(c: Dictionary) -> void: got[0] = c)
+	cf.play_requested.emit({"id": "pier4"})
+	assert_eq(got[0].get("id", ""), "pier4", "the lobby gets the case to start")
 	p.free()

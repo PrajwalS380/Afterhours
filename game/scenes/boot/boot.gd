@@ -740,6 +740,7 @@ func open_phone_shell() -> PhoneShell:
 	phone.api = api
 	_show_page(phone)
 	phone.closed.connect(_close_page)
+	phone.case_play_requested.connect(_play_case)
 	return phone
 ## AVA-009: a row of solo emotes above the Play button; tap one to play it, tap Emote again to hide the row.
 var emote_bar: HBoxContainer
@@ -885,12 +886,16 @@ func open_case_files() -> CaseFilesScreen:
 	var cf := CaseFilesScreen.new()
 	add_child(cf)
 	cf.closed.connect(cf.queue_free)
-	cf.play_requested.connect(func(c: Dictionary) -> void:
-		var LastCallScene := load("res://game/modes/last_call/last_call.gd")
-		LastCallScene.mode_next = "case_file"
-		LastCallScene.case_next = c
-		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
+	cf.play_requested.connect(_play_case)
 	return cf
+
+
+## Starts a Case Files match (from the Case Files screen or the phone's Evidence app).
+func _play_case(c: Dictionary) -> void:
+	var LastCallScene := load("res://game/modes/last_call/last_call.gd")
+	LastCallScene.mode_next = "case_file"
+	LastCallScene.case_next = c
+	get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
 
 
 ## The heist (DR-016): pick the approach, then go (AC2). Quiet: fewer guards, the alarm is the threat. Loud: charges,

@@ -1,19 +1,24 @@
 class_name PhoneShell
 extends Control
-## The in-game phone (PHN-001): one place for the social apps — Chats, Calls, Dates, Memories, Contacts, Settings.
+## The in-game phone (PHN-001): one place for the social apps — Chats, Calls, Dates, Memories, Contacts, Evidence
+## (Case Files and their evidence boards, AC1) and Settings.
 ## Opens from the lobby. In a match it opens limited (`in_match`): only Chats, read only — no typing in a fight.
-## Each app opens over the phone and comes back to it. Emits `closed`.
+## Each app opens over the phone and comes back to it. Emits `closed`; `case_play_requested(case)` when a case from
+## the Evidence app should start (the lobby starts the match, as from the Case Files screen).
 
 signal closed
+signal case_play_requested(case: Dictionary)
 
 ## id, name, what it is
 static func apps() -> Array:
 	return [["chats", UiKit.t("Chats"), UiKit.t("Messages with your connections")], ["calls", UiKit.t("Calls"), UiKit.t("Voice calls")],
 		["dates", UiKit.t("Dates"), UiKit.t("Invites and your dates")], ["memories", UiKit.t("Memories"), UiKit.t("Memory Books with your connections")],
-		["contacts", UiKit.t("Contacts"), UiKit.t("Connections, requests, recently played")], ["settings", UiKit.t("Settings"), UiKit.t("Profile and privacy")]]
+		["contacts", UiKit.t("Contacts"), UiKit.t("Connections, requests, recently played")],
+		["evidence", UiKit.t("Evidence"), UiKit.t("Case Files and evidence boards")], ["settings", UiKit.t("Settings"), UiKit.t("Profile and privacy")]]
 
 
-const GLYPH_OF := {"chats": "chat", "calls": "call", "dates": "heart", "memories": "book", "contacts": "person", "settings": "gear"}
+const GLYPH_OF := {"chats": "chat", "calls": "call", "dates": "heart", "memories": "book", "contacts": "person",
+	"evidence": "board", "settings": "gear"}
 
 var api = SocialApi.new()
 var in_match := false
@@ -44,7 +49,7 @@ func _home() -> void:
 	for c in _body.get_children():
 		c.queue_free()
 	var grid := GridContainer.new()
-	grid.columns = 6
+	grid.columns = 7   # one row on the sideways handset
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 14)
 	_body.add_child(grid)
@@ -78,6 +83,10 @@ func open_app(id: String) -> Control:
 			return _open(DatesScreen.new())
 		"settings":
 			return _open(ProfileScreen.new())
+		"evidence":
+			var cf := CaseFilesScreen.new()
+			cf.play_requested.connect(func(c: Dictionary) -> void: case_play_requested.emit(c))
+			return _open(cf)
 		"memories":
 			await _memories()
 		"calls":

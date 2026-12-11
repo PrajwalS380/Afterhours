@@ -1040,6 +1040,9 @@ msgstr ""
 msgid "Case Files"
 msgstr ""
 
+msgid "Case Files and evidence boards"
+msgstr ""
+
 msgid "Cash %d"
 msgstr ""
 
@@ -1618,6 +1621,9 @@ msgstr ""
 
 msgid "Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day."
 msgstr "जो कुछ आपका है: प्रोफ़ाइल, सेटिंग, कनेक्शन, आपके मैसेज, मैच और कॉइन। दिन में एक बार।"
+
+msgid "Evidence"
+msgstr ""
 
 msgid "Evidence bagged: %d of %d"
 msgstr ""

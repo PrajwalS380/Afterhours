@@ -107,6 +107,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-99 | Harbour realism, centre and east: Market Square, Nightclub, Rooftops | LC-002 | **done** (branch `realism/lc-002-harbour-centre`, stacked on `realism/lc-002-harbour-north`, D-1138). All nine sectors dressed. Left for LC-002: a check on a real mid-range phone (owner). |
 | L-100 | The realistic phone look | PHN-001 (AC3) | **done** (branch `realism/phn-001-phone-look`, stacked on `realism/lc-002-harbour-centre`, D-1139): `game/ui/phone/phone_kit.gd` (handset frame, status bar, wallpaper and glare shaders, `AppIcon` with pictograms) used by `PhoneShell` and the hideout phone; test in `test_phone_shell.gd`. |
 | L-101 | The date spots at the realism bar | DATE-006 (AC3) | **done** (branch `realism/date-006-spots`, stacked on `realism/phn-001-phone-look`, D-1140): `DateSpots._photo` / `_prop`, five more CC0 textures in the manifest. Left: AC4 on a real phone (owner). |
+| L-118 | Evidence app on the phone | PHN-001 AC1 | **done** (branch `realism/phn-001-evidence-app`, stacked on `realism/date-006-spots`): `PhoneShell` evidence app + `case_play_requested`; boot `_play_case`; grid 7 columns; `test_phone_shell.gd` +1 test. D-1156. (IDs D-1141–D-1155 and L-102–L-117 are used on the Lead's avatar/realism branches.) |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
