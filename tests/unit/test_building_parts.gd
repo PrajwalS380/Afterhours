@@ -1,0 +1,63 @@
+extends "res://tests/test_case.gd"
+## Window frames, doors, shutters, sunshades, stairs and rainwater pipes on the Harbour's buildings (D-1218).
+
+
+func test_every_unit_builds() -> void:
+	for id in BuildingParts.UNITS:
+		var u := BuildingParts.unit(id)
+		assert_true(u.has("solid"), "%s has solid parts" % id)
+		var n := 0
+		for s in u:
+			n += (u[s][Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		assert_true(n > 30 and n < 20000, "%s vertex count is sane (%d)" % [id, n])
+	assert_true(BuildingParts.unit("win_case").has("glass"), "casement leaves are glazed")
+	assert_true(BuildingParts.unit("win_slide").has("glass"), "sliding sashes are glazed")
+
+
+func test_one_mesh_per_sector_in_the_right_place() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var openings := [
+		{"sector": "market", "pos": Vector3(10, 4, 0), "yaw": PI * 0.5, "door": false, "floor": 1, "style": "wall"},
+		{"sector": "market", "pos": Vector3(10, 0, 0), "yaw": PI * 0.5, "door": true, "floor": 0, "style": "wall"},
+		{"sector": "metro", "pos": Vector3(-50, 0, 0), "yaw": 0.0, "door": true, "floor": 0, "style": "station"}]
+	var ramps := [{"sector": "market", "pos": Vector3(5, 0, 3), "side": 1.0}]
+	var bld := [{"sector": "market", "c": Vector3(0, 0, 0), "w": 12.0, "d": 8.0, "height": 6.0, "roof_access": false}]
+	var added := BuildingParts.add(root, openings, ramps, bld)
+	var names := []
+	for n: Node in added:
+		names.append(n.name)
+		assert_eq((n as GeometryInstance3D).cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "no shadow cost")
+	assert_true("BuildingParts_market" in names, "pipes and bands merged per sector")
+	for id in ["door_shutter", "stair_l"]:
+		assert_true("BuildingParts_market_" + id in names, "%s drawn instanced" % id)
+	assert_true("BuildingParts_metro_door_shutter" in names, "each sector draws its own")
+	var win := root.find_child("BuildingParts_market_win_*", false, false) as MultiMeshInstance3D
+	assert_true(win != null and win.multimesh.instance_count == 1, "one window copy")
+	var b := BuildingParts.Batch.new()          # (headless runs don't keep MultiMesh buffers: read the batch)
+	b.put("market", "win_case", Transform3D(Basis(Vector3.UP, openings[0].yaw), openings[0].pos))
+	var at: Transform3D = b._inst["market"]["win_case"][0]
+	assert_true(at.origin.is_equal_approx(Vector3(10, 4, 0)), "the window sits in its opening")
+	assert_true((at.basis * Vector3.BACK).is_equal_approx(Vector3.RIGHT), "and faces out of the wall")
+	var merged := root.get_node("BuildingParts_market") as MeshInstance3D
+	var box := merged.mesh.get_aabb()
+	assert_true(box.position.y > -0.3 and box.end.y < 6.5, "pipes and bands stay on the building")
+	assert_true(merged.mesh.get_surface_count() == 1, "one draw call for them")
+	assert_eq(BuildingParts.door_style(openings[2]), "door_shutter", "shops and stations get rolling shutters")
+	assert_eq(BuildingParts.door_style({"sector": "apartments", "style": "wall"}), "door_wood", "homes get wooden doors")
+	root.queue_free()
+
+
+func test_the_map_records_every_opening_and_ramp() -> void:
+	var map := HarbourMap.new()
+	add_child(map)
+	map.build(2026)
+	assert_true(map.openings.size() > 100, "doors and windows are recorded (%d)" % map.openings.size())
+	assert_true(map.ramps.size() > 5, "ramps are recorded (%d)" % map.ramps.size())
+	var doors := 0
+	for o: Dictionary in map.openings:
+		if o.door:
+			doors += 1
+			assert_eq(o.floor, 0, "doors only on the ground floor")
+	assert_true(doors > 10, "doors are recorded")
+	map.queue_free()

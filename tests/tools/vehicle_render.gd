@@ -97,6 +97,8 @@ func _ready() -> void:
 		return
 	if args.has("props"):
 		await _props(out)
+	if args.has("parts"):
+		await _parts(out)
 		return
 	if args.has("loot"):
 		await _loot(out)
@@ -277,3 +279,75 @@ func _props(out: String) -> void:
 		print("saved ", ids[i])
 	get_tree().quit()
 
+
+
+## A small two-floor building made like HarbourMap's, dressed with BuildingParts, and a loose ramp with its stairs
+## (realism pass, D-1218).
+func _parts(out: String) -> void:
+	var wm := StandardMaterial3D.new()
+	wm.albedo_color = Color(0.55, 0.52, 0.47)
+	var box := func(pos: Vector3, size: Vector3, rot := Vector3.ZERO) -> void:
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = size
+		m.mesh = bm
+		m.material_override = wm
+		m.position = pos
+		m.rotation_degrees = rot
+		add_child(m)
+	var c := Vector3.ZERO
+	var w := 12.0
+	var d := 8.0
+	var openings := []
+	var styles := {"s": "wall", "e": "warehouse"}
+	for side in ["s", "e", "n", "w"]:
+		var along_x: bool = side == "n" or side == "s"
+		var length := w if along_x else d
+		var offset := Vector3(0, 0, (-d if side == "n" else d) * 0.5) if along_x else Vector3((-w if side == "w" else w) * 0.5, 0, 0)
+		for f in 2:
+			var y0 := f * 3.0
+			var door: bool = f == 0 and side in ["s", "e"]
+			var gap := 2.2 if door else 1.6
+			var gb := 0.0 if door else 1.0
+			var gt := 2.4 if door else 2.2
+			var seg := (length - gap) * 0.5
+			for sgn in [-1.0, 1.0]:
+				var al: float = sgn * (gap * 0.5 + seg * 0.5)
+				box.call(c + offset + (Vector3(al, 0, 0) if along_x else Vector3(0, 0, al)) + Vector3(0, y0 + 1.5, 0),
+					Vector3(seg, 3.0, 0.3) if along_x else Vector3(0.3, 3.0, seg))
+			if gb > 0.0:
+				box.call(c + offset + Vector3(0, y0 + gb * 0.5, 0), Vector3(gap, gb, 0.3) if along_x else Vector3(0.3, gb, gap))
+			box.call(c + offset + Vector3(0, y0 + gt + (3.0 - gt) * 0.5, 0), Vector3(gap, 3.0 - gt, 0.3) if along_x else Vector3(0.3, 3.0 - gt, gap))
+			var yaw: float = {"s": 0.0, "n": PI, "e": PI * 0.5, "w": -PI * 0.5}[side]
+			openings.append({"sector": "apartments" if side != "e" else "market", "pos": c + offset + Vector3(0, y0 + gb, 0),
+				"yaw": yaw, "door": door, "floor": f, "style": styles.get(side, "wall")})
+	box.call(Vector3(0, 6.0 - 0.125, 0), Vector3(w, 0.25, d))
+	box.call(Vector3(0, 3.0 - 0.125, -1.0), Vector3(w, 0.25, d - 2.0))
+	# A loose ramp outside to show the stairs.
+	var ramp_x := 11.0
+	var z_low := 3.0
+	var ang := rad_to_deg(atan2(3.0, 4.8))
+	box.call(Vector3(ramp_x, 1.5 - 0.106, z_low - 2.4), Vector3(2.4, 0.25, sqrt(4.8 * 4.8 + 9.0)), Vector3(ang, 0, 0))
+	var ramps := [{"sector": "apartments", "pos": Vector3(ramp_x, 0, z_low + 0.066), "side": 1.0}]
+	var blds := [{"sector": "apartments", "c": c, "w": w, "d": d, "height": 6.0, "roof_access": false}]
+	var holder := Node3D.new()
+	add_child(holder)
+	BuildingParts.add(holder, openings, ramps, blds)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.current = true
+	var shots := [["parts_all", 60.0, Vector3(14, 4.0, 16), Vector3(2, 2.5, 0)],
+		["parts_window", 40.0, Vector3(2.2, 4.6, 6.5), Vector3(0, 4.4, 4.0)],
+		["parts_door", 45.0, Vector3(1.5, 1.7, 7.0), Vector3(0, 1.3, 4.0)],
+		["parts_shutter", 45.0, Vector3(11.0, 1.8, 1.5), Vector3(6.0, 1.6, 0)],
+		["parts_stairs", 50.0, Vector3(14.5, 3.0, 5.5), Vector3(11, 1.0, 0.5)],
+		["parts_slide", 40.0, Vector3(10.5, 4.6, -2.0), Vector3(6, 4.2, 0)]]
+	for sh in shots:
+		cam.fov = sh[1]
+		cam.position = sh[2]
+		cam.look_at(sh[3])
+		for f in 12:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out.path_join("%s.png" % sh[0]))
+		print("saved ", sh[0])
+	get_tree().quit()
