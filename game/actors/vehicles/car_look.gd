@@ -537,12 +537,12 @@ func _inside(k: PartKit) -> void:
 		k.box("polymer", Color(0.03, 0.03, 0.03), V(dx - 0.2, belt - 0.0, s * (w - 0.15)), Vector3(0.1, 0.035, 0.004))
 	# steering wheel on its column (right-hand drive, in front of seat 0)
 	var seat0: Vector3 = data.seats[0] if data.seats.size() > 0 else Vector3(0.36, 0.55, -0.05)
-	var hub := Vector3(seat0.x, belt + 0.02, -minf(-seat0.z + 0.5, _cab1 - 0.42))   # in front of the seat, behind the screen
+	var hub := Vector3(seat0.x, belt + 0.02, -minf(-seat0.z + 0.5, dx - 0.18 - 0.1))   # in front of the seat, clear of the dash
 	var tilt := Basis(Vector3.RIGHT, deg_to_rad(64.0))
 	var axis := tilt * Vector3.UP
 	k.torus("leather", Color(0.04, 0.04, 0.04), hub, axis, 0.17, 0.016, 28, 8)
 	k.blob("polymer", BLACK, hub, Vector3(0.05, 0.05, 0.025), tilt, 0.4)
-	for a: float in [0.0, PI * 0.5 + 0.3, PI * 1.5 - 0.3]:
+	for a: float in [0.0, PI, PI * 0.5]:                 # three-spoke T: left, right, down
 		var d := tilt * Vector3(cos(a), 0, sin(a))
 		k.cyl("polymer", BLACK, hub, hub + d * 0.16, 0.014, 0.012, 8)
 	k.cyl("polymer", BLACK, hub - axis * 0.02, hub - axis * 0.32, 0.03, 0.04, 10)

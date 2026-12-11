@@ -180,10 +180,10 @@ func fan(bucket: String, col: Color, pts: PackedVector3Array, inside: Vector3) -
 	for i in pts.size():
 		var a := pts[i]
 		var b := pts[(i + 1) % pts.size()]
-		if flip:
-			_tri(st, col, c, a, b, n, n, n)
-		else:
+		if flip:              # front faces wind clockwise seen from outside, as everywhere else in the kit
 			_tri(st, col, c, b, a, n, n, n)
+		else:
+			_tri(st, col, c, a, b, n, n, n)
 
 
 static func _centre(row: Array) -> Vector3:

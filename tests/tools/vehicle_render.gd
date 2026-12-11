@@ -25,6 +25,12 @@ const SHOTS := {   ## name: [camera position, look-at point, fov]
 	"car_side": [Vector3(5.6, 1.0, 0.0), Vector3(0, 0.75, 0), 42.0],
 	"car_wheel": [Vector3(-1.75, 0.6, -2.3), Vector3(-0.7, 0.35, -1.2), 40.0],
 	"car_inside": [Vector3(0.36, 1.12, 0.05), Vector3(0.28, 0.98, -1.0), 72.0],
+	# boats (realism pass): whole boat, stern with the motor, the cockpit from above
+	"boat34": [Vector3(-5.2, 2.6, -6.2), Vector3(0, 0.6, 0), 40.0],
+	"boat_rear34": [Vector3(4.6, 2.3, 6.4), Vector3(0, 0.6, 0.4), 40.0],
+	"boat_side": [Vector3(8.5, 1.3, 0.0), Vector3(0, 0.6, 0), 42.0],
+	"boat_motor": [Vector3(1.9, 1.3, 5.2), Vector3(0, 0.5, 2.6), 40.0],
+	"boat_top": [Vector3(0.0, 4.8, 4.2), Vector3(0, 0.5, -0.2), 50.0],
 }
 
 
