@@ -97,7 +97,9 @@ static func body_bytes(bodies: Array) -> Array:
 		if held != 0: flags |= 128
 		b.put_u8(flags)
 		var w := p.current_weapon()
-		b.put_u8(WEAPONS.find(w.data.id) if w else 255)
+		# held weapon in the low 4 bits (15 = none), worn vest and helmet levels (0–3) in the top 4 (D-1216)
+		var wi := WEAPONS.find(w.data.id) if w else 15
+		b.put_u8((wi if wi >= 0 else 15) | (mini(p.inventory.vest_level, 3) << 4) | (mini(p.inventory.helmet_level, 3) << 6))
 		if held != 0:   # DR-058: hands up / stunned / cuffed, and who leads a cuffed person
 			b.put_u8(held)
 			b.put_u8(bodies.find(p.escort) if p.cuffed and p.escort in bodies else 255)
@@ -258,13 +260,14 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 		if shown[i] == 0:   # out of this phone's interest this tick: same keys, marked hidden
 			snap.bodies.append({"hidden": true, "pos": Vector3.ZERO, "yaw": 0.0, "pitch": 0.0, "life": 0, "crouch": false,
 				"stance": PlayerBody.Stance.STAND, "ads": false, "sprint": false, "extracted": false, "weapon": "",
-				"surrendered": false, "stunned": false, "cuffed": false, "escort": -1, "melee": -1, "stamina": 0})
+				"surrendered": false, "stunned": false, "cuffed": false, "escort": -1, "melee": -1, "stamina": 0, "vest": 0, "helmet": 0})
 			continue
 		var pos := Vector3(b.get_float(), b.get_float(), b.get_float())
 		var yaw := b.get_u16() / 65535.0 * TAU
 		var pitch := b.get_16() / 32767.0 * 1.5
 		var flags := b.get_u8()
-		var weapon := b.get_u8()
+		var held_byte := b.get_u8()
+		var weapon := held_byte & 15
 		var held := 0
 		var escort := 255
 		if flags & 128:
@@ -280,7 +283,7 @@ static func decode_snapshot(data: PackedByteArray) -> Dictionary:
 			"ads": flags & 8 != 0, "sprint": flags & 16 != 0, "extracted": flags & 32 != 0,
 			"weapon": WEAPONS[weapon] if weapon < WEAPONS.size() else "",
 			"surrendered": held & 1 != 0, "stunned": held & 2 != 0, "cuffed": held & 4 != 0, "escort": escort if escort < n else -1,
-			"melee": melee, "stamina": stamina})
+			"melee": melee, "stamina": stamina, "vest": (held_byte >> 4) & 3, "helmet": held_byte >> 6})
 	var me := b.get_u8()
 	snap["me"] = -1 if me == 255 else me
 	if me != 255:

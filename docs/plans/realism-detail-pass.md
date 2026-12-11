@@ -25,8 +25,8 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 3 | Cars: Pikoo hatch, Saranga sedan, Dabba van; Tuk-Lite auto-rickshaw | panels with shut-lines, door handles, mirrors, wipers, grille, lamps with reflectors, glass with frames, interior (seats, dash, wheel), wheels as on the bike, exhaust, number plates; on the auto: front panel, canvas hood on hoops with seams, single-sided front fork, louvred engine cover, spare wheel | **Built** (D-1213) |
 | 4 | Boats: Bijli 330, Doonga 15 | hull planking/strakes, rubbing strip, cleats, rails, outboard motor (cowl, leg, prop), seats, fuel tank; banded paint, strakes, rubbing strip, cockpit, consoles, windscreens; dinghy planks, ribs, thwarts, oars | **Built** (D-1214) |
 | 5 | Loot on the ground: ammo boxes, meds (bandage, medkit, adrenaline), grenades (frag, smoke, flash), attachments, cash | each a real object (printed box with flaps, roll of bandage, kit case with latches, syringe, grenade body with lever and pin) instead of a coloured box; also weapons, attachments, cash, vests, helmets, partner tags and clues, all resting on the ground | **Built** (D-1215) |
-| 6 | Gear on people: helmet, vest, backpack, holster | shells with straps, buckles, pouches, stitching (ground versions done in D-1215; worn versions next) | Next |
-| 7 | Street props: lamps, barrels, crates, barriers, poles, bins, gas cylinders, carts, AC units, signs | Poly Haven models where they exist; the rest part by part | Planned |
+| 6 | Gear on people: helmet, vest, backpack, holster | shells with straps, buckles, pouches, stitching (ground versions D-1215; worn vest and helmet D-1216; backpack and holster wait for those items to exist) | **Built** (D-1216) |
+| 7 | Street props: lamps, barrels, crates, barriers, poles, bins, gas cylinders, carts, AC units, signs | Poly Haven models where they exist; the rest part by part | Next |
 | 8 | Buildings: doors, windows, shutters, railings, stairs, wiring, pipes, balconies | frames, glass, hinges, handles, gutters | Planned |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is

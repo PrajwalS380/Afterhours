@@ -173,6 +173,8 @@ func _armed(out: String, gun: String) -> void:
 	var h := StandInHuman.new()
 	h.armed = true
 	h.gun_id = gun
+	var gear := str(Cmdline.current().get("gear", "0,0")).split(",")     # --gear 2,3 = vest L2, helmet L3
+	h.set_gear(int(gear[0]), int(gear[1]) if gear.size() > 1 else 0)
 	add_child(h)
 	h.rotation.y = 0.0
 	var cam := Camera3D.new()

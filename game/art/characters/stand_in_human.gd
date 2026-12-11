@@ -174,6 +174,7 @@ func _ready() -> void:
 		_hair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_hair.extra_cull_margin = 1.0
 		_hair.visibility_range_end = HairCards.NEAR_M
+	_mount_gear()
 
 
 ## The body's one material. Medium/High: the PEOPLE shader (skin, cloth, shoes and hair each shade their own way);
@@ -426,9 +427,15 @@ var _gun_shadows := true
 ## The held gun and its attachments follow the body's layers (hidden from your own first-person camera), far
 ## range and shadow setting.
 func _style_gun() -> void:
-	if _gun == null:
-		return
-	for m in _gun.find_children("*", "MeshInstance3D", true, false):
+	var roots: Array[Node] = []
+	if _gun:
+		roots.append(_gun)
+	for mount in _gear_mounts:
+		roots.append(mount)
+	var meshes := []
+	for r in roots:
+		meshes.append_array(r.find_children("*", "MeshInstance3D", true, false))
+	for m in meshes:
 		var mi := m as MeshInstance3D
 		mi.layers = _gun_layers
 		if _gun_far > 0.0 and (mi.visibility_range_end == 0.0 or mi.visibility_range_end > _gun_far):
@@ -949,6 +956,50 @@ func _mount_gun() -> void:
 	_style_gun()
 	if gun_color != Color("1a1b1e"):
 		_gun.tint(gun_color)
+
+
+var gear_vest := 0                        ## worn armour levels (D-1216): 0 = none
+var gear_helmet := 0
+var _gear_mounts: Array[BoneAttachment3D] = []
+
+
+## Worn vest and helmet (looks only; protection is the inventory's). Rebuilt only when a level changes.
+func set_gear(vest_level: int, helmet_level: int) -> void:
+	if vest_level == gear_vest and helmet_level == gear_helmet:
+		return
+	gear_vest = vest_level
+	gear_helmet = helmet_level
+	if _skel:
+		_mount_gear()
+
+
+## The vest on the torso bone and the helmet on the head bone, each a part-built mesh shared by everyone wearing it.
+func _mount_gear() -> void:
+	for m in _gear_mounts:
+		m.get_parent().remove_child(m)
+		m.queue_free()
+	_gear_mounts.clear()
+	var w: float = {"slim": 0.88, "regular": 1.0, "broad": 1.14}.get(build, 1.0)
+	for spec: Array in [["Vest", "torso", gear_vest], ["Helmet", "head", gear_helmet]]:
+		var level: int = spec[2]
+		if level <= 0:
+			continue
+		var mount := BoneAttachment3D.new()
+		mount.name = str(spec[0]) + "Mount"
+		mount.bone_name = spec[1]
+		_skel.add_child(mount)
+		_gear_mounts.append(mount)
+		var k := PartKit.new(Greybox.use_realism() or OS.get_name() != "Android")
+		var key := "gear:%s:%d:%s" % [spec[0], level, build if spec[0] == "Vest" else ""]
+		if not PartKit.cached(key):
+			if spec[0] == "Vest":
+				GearLook.vest(k, level, w)
+			else:
+				GearLook.helmet(k, level)
+		k.commit(mount, "Body", 80.0, key)
+	if _hair:
+		_hair.visible = gear_helmet <= 0          # hair cards would poke through the shell
+	_style_gun()
 
 
 func held_gun() -> GunLook:

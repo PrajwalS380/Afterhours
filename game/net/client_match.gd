@@ -493,6 +493,8 @@ func _update_puppets() -> void:
 		NetProtocol.apply_restraint(p, sb, bodies)
 		NetProtocol.apply_melee(p, sb)
 		p.sync_hitboxes()
+		p.inventory.vest_level = int(sb.get("vest", 0))       # worn armour, for how they look (D-1216)
+		p.inventory.helmet_level = int(sb.get("helmet", 0))
 		if sb.weapon != "" and (p.weapons.is_empty() or p.current_weapon().data.id != sb.weapon):
 			p.weapons.clear()
 			p.current_slot = 0
