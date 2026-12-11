@@ -113,7 +113,9 @@ const PIER := Rect2(226.5, 271.0, 7.0, 28.0)   ## the Docks pier's deck (x, z) i
 
 func _park_vehicles() -> void:
 	Vehicle.shore = shore_point
+	Waves.areas = [Rect2(-HALF, WATER_Z + 0.6, HALF * 2.0, 60.0)]   # the harbour: swimmable (SYS-D3)
 	_water_bounds()
+	_water_ladders()
 	for spot: Array in VEHICLE_SPOTS:
 		var v := Vehicle.create(load("res://game/data/vehicles/%s.tres" % spot[0]))
 		v.position = spot[1]
@@ -129,9 +131,11 @@ static func shore_point(p: Vector3) -> Vector3:
 	return Vector3(clampf(p.x, -HALF + 2.0, HALF - 2.0), 0.05, WATER_Z - 1.5)
 
 
-## Boats stay in the harbour: low invisible walls under the water's edge of the map (people never get there).
+## Boats and swimmers stay in the harbour: low walls under the water at the map's edges, and the quay's face
+## under the water (so nobody swims in under the land).
 func _water_bounds() -> void:
 	for spec in [[Vector3(0, -1.5, WATER_Z + 58.0), Vector3(HALF * 2.0, 3.0, 1.0)],
+			[Vector3(0, -2.6, WATER_Z + 0.3), Vector3(HALF * 2.0, 4.0, 0.6)],
 			[Vector3(-HALF + 0.5, -1.5, WATER_Z + 30.0), Vector3(1.0, 3.0, 60.0)],
 			[Vector3(HALF - 0.5, -1.5, WATER_Z + 30.0), Vector3(1.0, 3.0, 60.0)]]:
 		var body := StaticBody3D.new()
@@ -143,6 +147,20 @@ func _water_bounds() -> void:
 		cs.shape = box
 		body.add_child(cs)
 		add_child(body)
+
+
+## Ladders out of the water (SYS-D3): up the quay wall every 100 m or so, and up the pier's sides and end.
+func _water_ladders() -> void:
+	for x in [-230.0, -130.0, -30.0, 70.0, 170.0, 265.0]:
+		_ladder(Vector3(x, Waves.SEA_Y - 1.5, WATER_Z + 0.6), 1.2 - (Waves.SEA_Y - 1.5), Vector3(0, 0, 1))
+	var pier_top := 1.0                                       # over the railing
+	_ladder(Vector3(PIER.position.x - 0.85, Waves.SEA_Y - 1.5, 292.0), pier_top - (Waves.SEA_Y - 1.5), Vector3(-1, 0, 0))
+	_ladder(Vector3(PIER.end.x + 0.85, Waves.SEA_Y - 1.5, 278.0), pier_top - (Waves.SEA_Y - 1.5), Vector3(1, 0, 0))
+	_ladder(Vector3(PIER.get_center().x, Waves.SEA_Y - 1.5, PIER.end.y + 1.35), pier_top - (Waves.SEA_Y - 1.5), Vector3(0, 0, 1))
+
+
+func _exit_tree() -> void:
+	Waves.areas = []
 
 
 ## World streaming (SYS-W3, D-1159): the props of every dressing go into 100 m cells and load around the camera.

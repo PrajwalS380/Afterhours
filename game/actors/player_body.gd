@@ -208,10 +208,12 @@ func _process(_delta: float) -> void:
 	if human == null or not visible:
 		return
 	human.emote = emote
+	if puppet:
+		swimming = in_water()                 # others drawn from snapshots: the pose follows where they are
 	# Behind a car's tinted glass you're hidden, unless you're turned to shoot out of the window; on a bike, seen.
 	human.visible = vehicle == null or vehicle.data.kind != "car" \
 		or absf(angle_difference(rotation.y, vehicle.global_rotation.y)) > 0.35
-	human.pose = StandInHuman.Pose.SIT if seated or vehicle else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
+	human.pose = StandInHuman.Pose.SWIM if swimming else StandInHuman.Pose.SIT if seated or vehicle else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
 		StandInHuman.Pose.PRONE if stance == Stance.PRONE else (
 		StandInHuman.Pose.CROUCH if stance == Stance.CROUCH else StandInHuman.Pose.STAND))
 	human.armed = current_weapon() != null and using_med == ""
@@ -269,6 +271,13 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	# On a ladder: climb, step off at the top or let go; no shooting or other moves until off it.
 	if is_climbing():
 		_ladder_tick(cmd, pressed, dt, downed_now)
+		sync_hitboxes()
+		return
+
+	# In deep water: swim at the surface (SYS-D3). No weapons; out by a ladder or into a boat.
+	swimming = in_water()
+	if swimming:
+		_swim_tick(cmd, dt, downed_now)
 		sync_hitboxes()
 		return
 
@@ -1168,6 +1177,54 @@ func enter_vehicle(v: Vehicle, seat: int) -> void:
 	rotation.y = v.global_rotation.y
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
+
+
+# ---------------------------------------------------------------- swimming (SYS-D3, D-1171)
+
+const SWIM_FEET := 1.35                 ## m below the surface: the head stays above the water
+const SWIM_SPEED := 1.3                 ## m/s (sprint: SWIM_SPRINT)
+const SWIM_SPRINT := 1.9
+const SWIM_ACCEL := 3.0
+var swimming := false                   ## worked out from where the body is each tick (the same on every machine)
+
+
+## Deep water here (the map's water areas, deeper than chest height)? Nobody drowns.
+func in_water(p := global_position) -> bool:
+	return vehicle == null and p.y < Waves.SEA_Y - 0.9 and Waves.is_water(p.x, p.z)
+
+
+## A tick in the water: float up to the surface, swim slowly (a bit faster with sprint), always standing (treading
+## water); no shooting, items or stances. A downed swimmer still floats (their bleed-out timer runs as on land).
+func _swim_tick(cmd: InputCommand, dt: float, downed_now: bool) -> void:
+	if downed_now and authority:
+		var being_revived := Engine.get_physics_frames() - _revive_frame <= 1
+		if vitals.tick(dt, being_revived) == Vitals.Life.DEAD:
+			_die(null)
+			return
+	if stance != Stance.STAND:
+		_set_stance_forced(Stance.STAND)
+	_slide_left = 0.0
+	seated = false
+	is_ads = false
+	ads_amount = 0.0
+	reviving = null
+	rotation.y = cmd.yaw
+	var wish := Vector3(cmd.move.x, 0.0, -cmd.move.y)
+	if wish.length_squared() > 1.0:
+		wish = wish.normalized()
+	wish = Basis(Vector3.UP, cmd.yaw) * wish
+	is_sprinting = not downed_now and cmd.is_held(InputCommand.Flag.SPRINT) and cmd.move.y >= Tuning.SPRINT_MIN_FORWARD
+	var speed := SWIM_SPRINT if is_sprinting else SWIM_SPEED
+	if downed_now:
+		speed *= 0.4
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(wish * speed, SWIM_ACCEL * dt)
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+	velocity.y = clampf((Waves.SEA_Y - SWIM_FEET - global_position.y) * 3.0, -4.0, 2.0)
+	if not downed_now and cmd.move.y > 0.5 and _try_ladder():
+		return
+	move_and_slide()
+	_keep_personal_space()
 
 
 ## Out of the vehicle by the nearest free door (`forced`: water, death, a respawn — out wherever possible).

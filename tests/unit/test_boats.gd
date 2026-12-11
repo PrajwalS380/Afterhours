@@ -158,3 +158,90 @@ func test_harbour_moors_two_boats_at_the_pier() -> void:
 		assert_true(absf(p.x - HarbourMap.PIER.get_center().x) < 8.0, "alongside the pier")
 	var on := HarbourMap.shore_point(Vector3(224.5, -1.6, 284.0))
 	assert_true(HarbourMap.PIER.has_point(Vector2(on.x, on.z)) or is_equal_approx(on.x, HarbourMap.PIER.position.x), "a sunk boat's people go onto the pier")
+
+
+# ---------------------------------------------------------------- swimming (D-1171)
+
+func _swim_cmd(move: Vector2, yaw := 0.0, buttons := 0, action := 0) -> InputCommand:
+	var c := InputCommand.new()
+	c.move = move
+	c.yaw = yaw
+	c.buttons = buttons
+	c.action = action
+	return c
+
+
+func test_swimmers_float_and_swim_slowly() -> void:
+	_fresh()
+	var old := Waves.areas
+	Waves.areas = [Rect2(-500, -500, 1000, 1000)]
+	var b: PlayerBody = PlayerScene.instantiate()
+	b.position = Vector3(300, 2.0, 300)                 # jumped in from a pier
+	_world.add_child(b)
+	await get_tree().physics_frame
+	for i in 90:
+		b.apply_command(_swim_cmd(Vector2.ZERO), DT)
+	assert_true(b.swimming)
+	assert_true(absf(b.global_position.y - (Waves.SEA_Y - PlayerBody.SWIM_FEET)) < 0.1, "at the surface: %.2f" % b.global_position.y)
+	var start := b.global_position
+	for i in 60:
+		b.apply_command(_swim_cmd(Vector2(0, 1), 0.0, InputCommand.Flag.SPRINT | InputCommand.Flag.FIRE), DT)
+	var moved := Vector2(b.global_position.x - start.x, b.global_position.z - start.z).length()
+	assert_true(moved > 1.0 and moved < PlayerBody.SWIM_SPRINT * 2.0 + 0.1, "slow: %.2f m in 2 s" % moved)
+	assert_eq(b.stance, PlayerBody.Stance.STAND)
+	assert_false(b.is_ads)
+	b.queue_free()
+	Waves.areas = old
+
+
+func test_out_by_a_ladder() -> void:
+	_fresh()
+	var old := Waves.areas
+	Waves.areas = [Rect2(-500, 380, 1000, 200)]
+	_box(Vector3(400, -0.5, 375), Vector3(20, 1, 10))   # a quay: top at 0, its face at z 380
+	_box(Vector3(400, -2.5, 380.3), Vector3(20, 4, 0.6))   # and the face under the water
+	var l := Ladder.new()
+	l.height = 1.2 - (Waves.SEA_Y - 1.5) - 1.2
+	_world.add_child(l)
+	l.position = Vector3(400, Waves.SEA_Y - 1.5, 380.6)
+	l.basis = Basis.looking_at(Vector3(0, 0, -1), Vector3.UP)
+	var b: PlayerBody = PlayerScene.instantiate()
+	b.position = Vector3(400, Waves.SEA_Y - PlayerBody.SWIM_FEET, 383.0)
+	_world.add_child(b)
+	await get_tree().physics_frame
+	for i in 30 * 8:
+		b.apply_command(_swim_cmd(Vector2(0, 1), 0.0), DT)   # yaw 0 faces −z: toward the quay
+		await get_tree().physics_frame
+		if b.global_position.z < 378.5 and b.is_on_floor():
+			break
+	assert_false(b.swimming, "climbed out")
+	assert_true(b.global_position.y > -0.1 and b.global_position.z < 380.0, "on the quay: %s" % b.global_position)
+	b.queue_free()
+	Waves.areas = old
+
+
+func test_over_the_side_and_back_aboard() -> void:
+	_fresh()
+	var old := Waves.areas
+	Waves.areas = [Rect2(-500, -500, 1000, 1000)]
+	var v := _boat("doonga", Vector3(-300, 0, 0))
+	var b: PlayerBody = PlayerScene.instantiate()
+	b.position = Vector3(-300, 3, 6)
+	_world.add_child(b)
+	await get_tree().physics_frame
+	b.enter_vehicle(v, 1)
+	assert_true(b.leave_vehicle(), "open water: over the side")
+	b.apply_command(_swim_cmd(Vector2.ZERO), DT)
+	assert_true(b.swimming)
+	assert_true(v.in_reach(b.global_position), "the boat is right there")
+	b.apply_command(_swim_cmd(Vector2.ZERO, 0.0, 0, InputCommand.Action.VEHICLE), DT)
+	assert_eq(b.vehicle, v, "climbed back aboard from the water")
+	for i in 100:
+		v.take_bullet(30.0)
+	assert_true(v.lost)
+	assert_eq(b.vehicle, null)
+	b.apply_command(_swim_cmd(Vector2.ZERO), DT)
+	assert_true(b.swimming, "a sunk boat leaves you swimming, not dead")
+	assert_true(b.vitals.life == Vitals.Life.ALIVE)
+	b.queue_free()
+	Waves.areas = old

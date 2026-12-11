@@ -13,7 +13,7 @@ extends CharacterBody3D
 ## Boats (SYS-D3, D-1170) are vehicles too (kind "boat"): the same commands, seats and online code, a water drive model
 ## (_boat_step): the hull rides a fixed surface (Waves.SEA_Y), propeller thrust and water drag, a rudder that needs
 ## speed to bite, a hull that slides in turns. People get out only onto something solid (a pier, the shore); at 0
-## health a boat sinks and everyone aboard is put on the nearest shore (no swimming yet).
+## health a boat sinks and everyone aboard ends up swimming beside it (on a map without water areas: the shore).
 
 const GROUP := "vehicles"
 const WET := 0.78                 ## Kalapur's roads are wet: tyres hold this much of their dry grip
@@ -369,7 +369,7 @@ func _boat_step(t: float, steer_in: float, dt: float) -> void:
 
 
 ## Where someone can step off a boat: solid ground (a pier, steps, the quay) within a couple of metres of the
-## hull, nearest to their seat first. Empty when there's only water around.
+## hull, nearest to their seat first; then over the side into the water (they swim). Empty on a map with no water.
 func _boat_exits(seat: int) -> Array:
 	var out := []
 	if not is_inside_tree():
@@ -388,6 +388,12 @@ func _boat_exits(seat: int) -> Array:
 			var hit := space.intersect_ray(q)
 			if not hit.is_empty() and (hit.normal as Vector3).y > 0.7 and (hit.position as Vector3).y > Waves.SEA_Y + 0.4:
 				out.append((hit.position as Vector3) + Vector3(0, 0.05, 0))
+	# Nothing solid near: over the side into the water (swimming), on the seat's side first.
+	for p: Vector3 in [Vector3(side * (data.width * 0.5 + 0.9), 0, z), Vector3(-side * (data.width * 0.5 + 0.9), 0, z),
+			Vector3(0, 0, data.length * 0.5 + 1.0)]:
+		var g := to_global(p)
+		if Waves.is_water(g.x, g.z):
+			out.append(Vector3(g.x, Waves.SEA_Y - PlayerBody.SWIM_FEET, g.z))
 	return out
 
 

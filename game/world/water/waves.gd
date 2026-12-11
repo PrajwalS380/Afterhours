@@ -10,6 +10,17 @@ const SEA_Y := -1.3                  ## the Harbour's still-water surface (the w
 const TRAINS := [[170.0, 22.0, 0.09, 4.2], [140.0, 9.0, 0.04, 2.6], [205.0, 5.5, 0.025, 2.0]]
 
 
+## Where there is deep water (x, z rectangles), set by the map (SYS-D3 swimming); empty = no water anywhere.
+static var areas: Array[Rect2] = []
+
+
+static func is_water(x: float, z: float) -> bool:
+	for r in areas:
+		if r.has_point(Vector2(x, z)):
+			return true
+	return false
+
+
 ## Height above SEA_Y at (x, z) at time t (s).
 static func height(x: float, z: float, t: float) -> float:
 	var h := 0.0

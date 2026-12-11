@@ -10,7 +10,7 @@ extends Node3D
 ##   • driven = true: a PlayerBody moves it; it measures its own speed and copies `pose`, `armed`,
 ##     `aim_pitch` (Step 1.11).
 
-enum Pose { STAND, CROUCH, PRONE, DOWNED, SIT }
+enum Pose { STAND, CROUCH, PRONE, DOWNED, SIT, SWIM }
 
 const STRIDE := 1.5            ## m per full walk cycle (two steps)
 
@@ -348,6 +348,22 @@ func _pose(delta: float) -> void:
 			t.shoulder_r = 0.4 + s * 0.3
 			t.elbow_l = 1.2
 			t.elbow_r = 0.6
+		Pose.SWIM:                             # breaststroke when moving, treading water when still (SYS-D3)
+			var k := sin(_idle * (5.0 if move > 0.1 else 2.6))
+			var kc := cos(_idle * (5.0 if move > 0.1 else 2.6))
+			t.hips_x = -0.95 * move            # leaning into the stroke
+			t.torso_x = -0.1 * move
+			t.head_yaw = 0.0
+			t.shoulder_l = 1.4 + k * 0.7
+			t.shoulder_r = 1.4 + k * 0.7
+			t.arm_out_l = -0.35 - maxf(0.0, kc) * 0.5
+			t.arm_out_r = 0.35 + maxf(0.0, kc) * 0.5
+			t.elbow_l = 0.5 + maxf(0.0, -k) * 0.9
+			t.elbow_r = 0.5 + maxf(0.0, -k) * 0.9
+			t.hip_l = 0.25 + kc * 0.3
+			t.hip_r = 0.25 + kc * 0.3
+			t.knee_l = -0.4 - maxf(0.0, k) * 0.9
+			t.knee_r = -0.4 - maxf(0.0, k) * 0.9
 		Pose.SIT:
 			t.hips_y = 0.5                     # on a bench or ledge about 0.48 m high
 			t.torso_x = 0.08
