@@ -23,6 +23,7 @@ var lobby_wait := 20.0
 var match_seed := 0
 var mode := "last_call"              ## "clue_hunt" from the allocator (L-2) or --mode (tests)
 var case_id := ""                    ## Clue Hunt: the case (from the allocator)
+var weather := ""                    ## SYS-C4: this match's weather (allocator or --weather); "" = the default
 var drive_test := false              ## tests only (net_drive_smoke.sh): park the sedan beside seat 0 at the start
 var fill_bots := true                ## false: a private room with bots off (MM-007, from the allocator)
 var hub: HubServer                   ## mode "hub" (HUB-003): the Night Market hub runs here instead of a match
@@ -169,6 +170,7 @@ func _broadcast_lobby() -> void:
 
 
 func _start() -> void:
+	WeatherRules.apply(weather)   # before the map and bots exist: grip and bot sight follow it (SYS-C4)
 	if mode == "police":
 		_start_police()
 		return
@@ -307,7 +309,8 @@ func _send_join(peer: int) -> void:
 			loot.append([id, l.item_id, l.global_position, l.count()] + _clue_info(l))
 	var ev := {"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"cut_order": game.rules.cut_order, "loot": loot, "tick": tick, "time": game.rules.time,
-		"vaults_open": game.rules.vault_open.keys(), "mode": mode, "tuning": LastCallTuning.current, "team_chat": team_chat}
+		"vaults_open": game.rules.vault_open.keys(), "mode": mode, "tuning": LastCallTuning.current, "team_chat": team_chat,
+		"weather": WeatherRules.current}
 	if game.rules is ClueHuntRules:
 		# Phones get the rough circles only, never the exact spots (SYS-M4 step 2). Clue items themselves are
 		# synced as loot (they have to be seen to be picked up), with their kind for the label.

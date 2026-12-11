@@ -13,6 +13,8 @@ extends CharacterBody3D
 
 const GROUP := "vehicles"
 const WET := 0.78                 ## Kalapur's roads are wet: tyres hold this much of their dry grip
+## The road under the tyres in this match's weather (WeatherRules sets it; heavy rain = WET).
+static var road_grip := WET
 const HANDBRAKE_GRIP := 0.35      ## rear grip with the handbrake on
 const STEER_RATE := 2.6           ## rad/s the front wheels turn
 const ROLL_DRAG := 1.2            ## m/s² when coasting
@@ -184,13 +186,13 @@ func _step(t: float, steer_in: float, handbrake: bool, dt: float) -> void:
 	braking = false
 	if t > 0.05:
 		if speed < -0.3:
-			speed = minf(speed + data.brake * WET * t * dt, 0.0)
+			speed = minf(speed + data.brake * road_grip * t * dt, 0.0)
 			braking = true
 		else:
 			speed += data.accel * t * clampf(1.0 - speed / top, 0.0, 1.0) * dt
 	elif t < -0.05:
 		if speed > 0.3:
-			speed = maxf(speed - data.brake * WET * -t * dt, 0.0)
+			speed = maxf(speed - data.brake * road_grip * -t * dt, 0.0)
 			braking = true
 		else:
 			speed = maxf(speed - data.accel * 0.6 * -t * dt, -data.reverse_speed)
@@ -204,7 +206,7 @@ func _step(t: float, steer_in: float, handbrake: bool, dt: float) -> void:
 	steer = move_toward(steer, -steer_in * lock, STEER_RATE * dt)
 	var yaw_rate := speed * tan(steer) / data.wheelbase
 	# Grip: the turn asks for sideways acceleration; past what the wet tyres give, the car runs wide and slides.
-	var grip_g := data.grip * WET * (HANDBRAKE_GRIP if handbrake else 1.0)
+	var grip_g := data.grip * road_grip * (HANDBRAKE_GRIP if handbrake else 1.0)
 	var max_lat := grip_g * 9.81
 	var lat := speed * yaw_rate
 	if absf(lat) > max_lat:

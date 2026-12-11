@@ -113,6 +113,8 @@ func _on_join(ev: Dictionary) -> void:
 	seat = int(ev.seat)
 	match_seed = int(ev.get("seed", 0))
 	team_chat = ev.get("team_chat") == true
+	WeatherRules.apply(str(ev.get("weather", "")))   # the match's weather: same grip as the server, same look (SYS-C4)
+	Weather.apply_shared({"type": WeatherRules.current})
 	# The server's live tuning for this match (LC-014, D-1057), so timers and loot on screen match the server.
 	var tuning: Variant = ev.get("tuning", {})
 	var tuning_errors := LastCallTuning.apply(tuning if tuning is Dictionary else {})
@@ -288,6 +290,10 @@ func _apply_self(snap: Dictionary) -> void:
 			predicted_move = h.move
 	if me.vehicle and me.vehicle_seat > 0:
 		pass                               # a passenger sits where the (interpolated) vehicle puts them
+	elif ack < _vehicle_cmd_tick:
+		# Getting in or out: the server hasn't seen my press yet; which seat I really got (or whether) comes with
+		# its answer one round trip later.
+		pass
 	elif predicted != null and me.is_alive():
 		var err: float = (predicted as Vector3).distance_to(server.pos)
 		var stance_wrong: bool = predicted_move[0] != server.stance
@@ -494,3 +500,4 @@ func average_correction() -> float:
 
 func _exit_tree() -> void:
 	LastCallTuning.reset()   # the server's live tuning was for that match only (D-1057)
+	WeatherRules.reset()

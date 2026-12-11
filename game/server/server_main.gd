@@ -39,6 +39,7 @@ func _ready() -> void:
 	var mode_arg := str(args.get("mode", ""))
 	host.mode = mode_arg if mode_arg in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run", "heist", "police", "siege", "fight_club"] else "last_call"   # tests; the allocator sets it too
 	host.approach = str(args.get("approach", ""))
+	host.weather = str(args.get("weather", ""))   # SYS-C4 tests: clear, fog, snow, …; the allocator sends it too
 	host.drive_test = args.has("drive-test")   # SYS-W12 test stacks only: a car parked beside the first player
 	if str(args.get("lineup", "")) != "":   # siege tests (D-1110): a line-up file in place of the city's siege_server
 		var lineup: Variant = JSON.parse_string(FileAccess.get_file_as_string(str(args.lineup)))

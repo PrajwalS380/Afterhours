@@ -142,7 +142,7 @@ func _add_brain(b: PlayerBody, difficulty: float) -> BotBrain:
 	brain.loot_hunting = true
 	brain.waypoints.assign(map.loot_points.map(func(p: Dictionary) -> Vector3: return p.pos).filter(func(v: Vector3) -> bool: return v.y < 1.0))
 	brain.objective_provider = bot_objective
-	brain.view_range = LastCallConfig.BOT_VIEW_RANGE
+	brain.view_range = WeatherRules.bot_sight(LastCallConfig.BOT_VIEW_RANGE)   # fog and storms shorten it (SYS-C4)
 	brain.fov_deg = LastCallConfig.BOT_FOV_DEG
 	brain.reaction_bonus = LastCallConfig.BOT_REACTION_BONUS
 	add_child(brain)
