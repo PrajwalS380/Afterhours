@@ -279,7 +279,7 @@ func _add_hair(parts: Array) -> void:
 					hair, Vector3(1.0, 1.35, 0.85), 0])
 		_: pass   # bald
 	match facial_hair:
-		"stubble": parts.append(["head", _sphere(0.085), Vector3(0, 0.035, -0.045), Color(skin.lerp(hair, 0.4), BodyLoft.KIND.hair), Vector3(1.0, 0.62, 0.78), 0])
+		"stubble": parts.append(["head", _sphere(0.086), Vector3(0, 0.032, -0.047), Color(skin.lerp(hair, 0.4), BodyLoft.KIND.hair), Vector3(1.0, 0.72, 0.8), 0])   # covers the jaw
 		"beard": parts.append(["head", _sphere(0.088), Vector3(0, 0.03, -0.05), hair, Vector3(1.0, 0.75, 0.82), 0])
 		"moustache": parts.append(["head", _box(Vector3(0.07, 0.016, 0.02)), Vector3(0, 0.06, -0.108), hair, Vector3.ONE, 0])
 

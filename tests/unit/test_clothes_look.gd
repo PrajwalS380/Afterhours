@@ -82,6 +82,8 @@ func test_body_skin_faces_outwards() -> void:
 		var face := (vs[i1] - vs[i0]).cross(vs[i2] - vs[i0])
 		if face.length() < 1e-8:
 			continue
+		if absf(vs[i0].y - vs[i1].y) < 0.0001 and absf(vs[i0].y - vs[i2].y) < 0.0001:
+			continue   # a flat step between two rings at one height (a collar's base): a ledge, facing up or down
 		var cosv := face.normalized().dot((ns[i0] + ns[i1] + ns[i2]).normalized())
 		if absf(cosv) < 0.3:
 			continue   # a flat step (a cuff): its normals point sideways and can't tell in from out
@@ -110,3 +112,21 @@ func test_hands_have_fingers_and_sleeves_have_cuffs() -> void:
 	# The hand hangs palm in: deeper front to back than it is wide.
 	var palm: Array = arm.filter(func(r: Array) -> bool: return is_equal_approx((r[0] as Vector3).y, 0.86))[0]
 	assert_true(float(palm[2]) > float(palm[1]) * 2.0, "the palm faces the thigh")
+
+
+func test_collars_stand_and_every_head_has_a_jaw() -> void:
+	for cut in BodyLoft.CUTS:
+		var lofts: Array = BodyLoft.all(1.0, cut)
+		var torso: Array = lofts[0][0]
+		var trim := torso.filter(func(r: Array) -> bool: return r[3] == "trim").map(func(r: Array) -> float: return (r[0] as Vector3).y)
+		if cut == "jacket" or cut == "kurta":
+			assert_true(trim.max() - trim.min() > 0.025, "%s: a collar standing round the neck" % cut)
+		else:
+			assert_true(trim.is_empty(), "%s: no standing collar" % cut)
+		var jaws := lofts.filter(func(l: Array) -> bool: return (l[0][0] as Array)[4].has("head") and (l[0][0][0] as Vector3).y < 1.66)
+		assert_eq(jaws.size(), 1, "%s: a jaw under the head" % cut)
+		# The chin sits a little behind the lips (StandInFace's mouth, on the head's ellipsoid).
+		var chin: Array = jaws[0][0].filter(func(r: Array) -> bool: return is_equal_approx((r[0] as Vector3).y, 1.668))[0]
+		var chin_front := (chin[0] as Vector3).z - float(chin[2])
+		var lips := StandInFace.on_head(0.0, StandInFace.MOUTH_Y).z
+		assert_between(chin_front, lips, lips + 0.02, "%s: chin just behind the lips" % cut)

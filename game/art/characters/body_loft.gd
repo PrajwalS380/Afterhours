@@ -184,7 +184,45 @@ static func all(w: float, cut := "jacket", shoe_style := "trainer") -> Array:
 			out.append([hood(w), Vector3.UP])
 		"kurta":
 			out.append([kurta(w), Vector3.DOWN])
+	if cut == "jacket" or cut == "kurta":
+		out[0][0] = stand_collar(out[0][0], 0.055 if cut == "jacket" else 0.032)   # a jacket's collar, a kurta's mandarin
+	out.append([jaw(), Vector3.UP])
 	return out
+
+
+## A standing collar: the flat collar ring at the neck becomes a band `h` metres tall round the neck, in the trim
+## colour, a little narrower at the top where it hugs the neck.
+static func stand_collar(rings: Array, h: float) -> Array:
+	var out: Array = []
+	for r: Array in rings:
+		var c: Vector3 = r[0]
+		if is_equal_approx(c.y, 1.54) and r[3] == "top":
+			var base := Vector3(c.x, 1.53, c.z)
+			var top := Vector3(c.x, 1.53 + h, c.z)
+			out.append([base, 0.076, 0.074, "top", r[4]])
+			out.append([base, 0.0775, 0.0755, "trim", r[4]])
+			out.append([top, 0.068, 0.068, "trim", {"torso": 0.4, "neck": 0.6}])
+			out.append([top, 0.0555, 0.0585, "skin", {"torso": 0.3, "neck": 0.7}])
+		elif is_equal_approx(c.y, 1.54) and r[3] == "skin":
+			continue   # the neck comes out of the collar's top instead
+		elif r[3] == "skin" and c.y < 1.53 + h + 0.005:
+			continue   # inside the collar
+		else:
+			out.append(r)
+	return out
+
+
+## The jaw and chin under the head's ellipsoid (which alone narrows to a point and makes the neck look long): a
+## jaw line about as wide as the cheeks and a chin a little behind the lips. Skin, on the head bone.
+static func jaw() -> Array:
+	return [
+		[Vector3(0, 1.632, -0.048), 0.016, 0.020, "skin", {"head": 1.0}],
+		[Vector3(0, 1.640, -0.044), 0.032, 0.042, "skin", {"head": 1.0}],    # under the jaw
+		[Vector3(0, 1.652, -0.040), 0.045, 0.050, "skin", {"head": 1.0}],    # the jaw line
+		[Vector3(0, 1.668, -0.034), 0.052, 0.056, "skin", {"head": 1.0}],    # chin
+		[Vector3(0, 1.690, -0.030), 0.058, 0.062, "skin", {"head": 1.0}],
+		[Vector3(0, 1.705, -0.026), 0.058, 0.060, "skin", {"head": 1.0}],    # into the head
+	]
 
 
 ## Short sleeves: the "top" rings below `y` become bare arm (a little thinner than the sleeve), with a hem step
@@ -272,6 +310,23 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 			p.append((r[0] as Vector3) + side * c * float(r[1]) + front * sn * float(r[2]))
 			n.append((side * c / float(r[1]) + front * sn / float(r[2])).normalized())
 		pts.append([p, n])
+	# Tilt each normal to follow the surface along the loft (a shoulder's slope, the underside of the jaw), so the
+	# light falls on slopes as it should. At a step (two rings at one height: a hem, a cuff) each side keeps its own.
+	for i in rings.size():
+		var at: float = vs[i]
+		var prev := i - 1 if i > 0 and absf(vs[i - 1] - at) > 0.0005 else i
+		var next := i + 1 if i < rings.size() - 1 and absf(vs[i + 1] - at) > 0.0005 else i
+		if prev == next:
+			continue
+		for k in SIDES:
+			var t: Vector3 = (pts[next][0][k] as Vector3) - (pts[prev][0][k] as Vector3)
+			if t.length() < 1e-6:
+				continue
+			t = t.normalized()
+			var n0: Vector3 = pts[i][1][k]
+			var n1 := n0 - t * n0.dot(t)
+			if n1.length() > 0.2:
+				pts[i][1][k] = n1.normalized()
 	# Which way round the sides go depends on the loft's direction (up the torso, down the legs): decide it once from
 	# the quad that shows it most clearly, so flat steps (a sleeve's cuff) wind the same way as their neighbours.
 	var flip := false

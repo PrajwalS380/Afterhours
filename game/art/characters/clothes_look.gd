@@ -2,12 +2,13 @@ class_name ClothesLook
 extends RefCounted
 ## Clothes part by part (realism pass, D-1224): the details that make a lofted top and trousers read as real
 ## garments, laid exactly on the body's surface (the same 14-sided rings as BodyLoft.torso()).
-##   • jacket: a centre-front zip (tape, teeth, slider and pull), a standing collar, two hip pockets with flaps, a
+##   • jacket: a centre-front zip (tape, teeth, slider and pull), two hip pockets with flaps, a
 ##     yoke seam across the chest, a hem band;
 ##   • tee: a ribbed crew neck, a stitched hem;
 ##   • hoodie: a kangaroo pocket with stitched edges, two drawstrings with metal aglets, a ribbed hem;
-##   • kurta: a mandarin collar and a button placket (five buttons);
+##   • kurta: a button placket (five buttons);
 ##   • trousers (under any top but the kurta): a stitched fly, slanted front pocket openings, two back pockets.
+## (The jacket's and kurta's standing collars are rings in the body's skin: BodyLoft.stand_collar.)
 ## Top parts ride the torso bone, trouser parts the hips bone. One mesh per cut, build and colours, shared by
 ## everyone dressed the same. Looks only, drawn within NEAR_M, no shadows.
 
@@ -134,8 +135,6 @@ static func top(k: PartKit, cut: String, w: float, col: Color) -> void:
 			var pull := at(rs, 0.0, 1.43, 0.008)
 			k.box("metal", Color(0.6, 0.6, 0.62), pull, Vector3(0.009, 0.014, 0.004))
 			k.box("polymer", Color(0.08, 0.08, 0.08), pull + Vector3(0, -0.018, -0.001), Vector3(0.008, 0.022, 0.003))
-			_round(k, rs, 1.5, 0.006, 0.012, col.darkened(0.12), "fabric", 0.12)        # standing collar
-			_round(k, rs, 1.525, 0.012, 0.006, col.darkened(0.18), "fabric", 0.12)
 			for sx: float in [-1.0, 1.0]:
 				var fx0 := sx * 0.05
 				var fx1 := sx * 0.13
@@ -158,7 +157,6 @@ static func top(k: PartKit, cut: String, w: float, col: Color) -> void:
 				k.cyl("metal", Color(0.6, 0.6, 0.62), path[2], path[2] + Vector3(0, -0.02, 0), 0.0034, -1.0, 6)   # aglet
 			_round(k, rs, 1.03, 0.002, 0.012, col.darkened(0.12))                                         # ribbed hem
 		"kurta":
-			_round(k, rs, 1.505, 0.004, 0.01, col.darkened(0.1), "fabric", 0.05)                          # mandarin collar
 			_line(k, rs, -0.008, 1.3, -0.008, 1.49, 0.0035, col.darkened(0.15), "fabric", 0.001)       # placket edges
 			_line(k, rs, 0.012, 1.3, 0.012, 1.49, 0.0035, col.darkened(0.15), "fabric", 0.001)
 			for i in 5:
