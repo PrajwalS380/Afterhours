@@ -221,8 +221,17 @@ func _ground_and_bounds() -> void:
 	_batch.box("ground", Vector3(0, 3, -HALF - 0.5), Vector3(HALF * 2, 6, 1), "wall")
 	_batch.box("ground", Vector3(-HALF - 0.5, 3, 0), Vector3(1, 6, HALF * 2), "wall")
 	_batch.box("ground", Vector3(HALF + 0.5, 3, 0), Vector3(1, 6, HALF * 2), "wall")
-	_batch.box("ground", Vector3(-35, 0.6, WATER_Z + 0.3), Vector3(530, 1.2, 0.6), "wall")   # sea wall
-	_batch.box("ground", Vector3(268, 0.6, WATER_Z + 0.3), Vector3(56, 1.2, 0.6), "wall")
+	var quay := GreyboxBatch.INVISIBLE if palette.realistic else "wall"
+	_batch.box("ground", Vector3(-35, 0.6, WATER_Z + 0.3), Vector3(530, 1.2, 0.6), quay)   # sea wall
+	_batch.box("ground", Vector3(268, 0.6, WATER_Z + 0.3), Vector3(56, 1.2, 0.6), quay)
+	if palette.realistic:   # the sea wall in 5 m bays, part by part (D-1246)
+		for run: Array in [[-300.0, 530.0], [240.0, 56.0]]:
+			var bays := int(round(run[1] / 5.0))
+			var len_x: float = run[1] / bays
+			for i in bays:
+				var x: float = run[0] + len_x * (i + 0.5)
+				models.append({"sector": sector_at(Vector3(x, 0, WATER_Z - 1.0)), "id": "quay_wall_ring" if i % 6 == 3 else "quay_wall",
+					"xf": Transform3D(Basis.IDENTITY.scaled(Vector3(len_x / 5.0, 1, 1)), Vector3(x, 0, WATER_Z + 0.3))})
 
 
 func _roads() -> void:
@@ -685,9 +694,18 @@ func _docks(c: Vector3) -> void:
 	# Pier into the water at the east end; the boat extraction waits at its tip.
 	var pier := Vector3(c.x + 30, 0, WATER_Z + 15)
 	_batch.box("docks", pier + Vector3(0, -0.15, 0), Vector3(8, 0.3, 30), "pier")
-	_batch.box("docks", pier + Vector3(-4.2, 0.5, 0), Vector3(0.3, 1.0, 30), "wall")
-	_batch.box("docks", pier + Vector3(4.2, 0.5, 0), Vector3(0.3, 1.0, 30), "wall")
-	_batch.box("docks", pier + Vector3(0, 0.5, 15.2), Vector3(8, 1.0, 0.3), "wall")
+	var rail := GreyboxBatch.INVISIBLE if palette.realistic else "wall"
+	_batch.box("docks", pier + Vector3(-4.2, 0.5, 0), Vector3(0.3, 1.0, 30), rail)
+	_batch.box("docks", pier + Vector3(4.2, 0.5, 0), Vector3(0.3, 1.0, 30), rail)
+	_batch.box("docks", pier + Vector3(0, 0.5, 15.2), Vector3(8, 1.0, 0.3), rail)
+	if palette.realistic:   # galvanised railings on timber piles (D-1246)
+		for side: float in [-1.0, 1.0]:
+			for i in 15:
+				models.append({"sector": "docks", "id": "pier_rail_pile" if i % 2 == 0 else "pier_rail",
+					"xf": Transform3D(Basis(Vector3.UP, PI * 0.5 * side), pier + Vector3(4.2 * side, 0, -14.0 + i * 2.0))})
+		for i in 4:
+			models.append({"sector": "docks", "id": "pier_rail_pile" if i % 2 == 0 else "pier_rail",
+				"xf": Transform3D(Basis.IDENTITY, pier + Vector3(-3.0 + i * 2.0, 0, 15.2))})
 	if palette.realistic:   # the trawler that waits for the boat extraction, part by part (D-1240)
 		var boat := Trawler.build()
 		boat.position = Vector3(pier.x, Waves.SEA_Y, pier.z + 22.0)

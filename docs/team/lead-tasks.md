@@ -197,6 +197,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-206 | Payphones and vaults part by part | GFX-002, LC-005, LC-009 | **done** (branch `core/realism-heist-objects`): `game/art/props/heist_parts.gd`. |
 | L-207 | Fountain, bar counter and metro kiosks part by part | GFX-002, LC-001 | **done** (branch `core/realism-fixtures`): `game/art/props/fixture_parts.gd`. |
 | L-208 | Sector lamp posts part by part | GFX-002 | **done** (branch `core/realism-lamp-posts`): `FixtureParts._lamp_post`. |
+| L-209 | Sea wall and pier railings part by part | GFX-002, LC-001 | **done** (branch `core/realism-quay`): `FixtureParts._quay`, `_pier_rail`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

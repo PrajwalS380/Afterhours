@@ -329,3 +329,24 @@ func test_sector_lamps_are_lamp_posts_lit_in_their_colour() -> void:
 		if mesh.surface_get_name(s) == "lens":
 			lens = mesh.surface_get_material(s)
 	assert_true(lens is StandardMaterial3D and (lens as StandardMaterial3D).emission.b > 0.8, "the lantern glows cyan")
+
+
+func test_the_sea_wall_and_pier_railings_are_built_in_bays() -> void:
+	# The sea wall in 5 m bays and the pier's railings in 2 m bays, over the same collision (D-1246).
+	var quay := BuildingParts.unit_mesh("quay_wall").get_aabb()
+	assert_true(absf(quay.size.x - 5.0) < 0.05 and quay.end.y > 1.15 and quay.end.y < 1.25, "a 5 m bay of quay (%s)" % quay)
+	assert_true(quay.position.y < -1.3, "the quay face runs down into the sea")
+	var rail := BuildingParts.unit_mesh("pier_rail").get_aabb()
+	assert_true(absf(rail.size.x - 2.05) < 0.1 and absf(rail.end.y - 1.0) < 0.05, "a 2 m bay of railing (%s)" % rail)
+	assert_true(BuildingParts.unit_mesh("pier_rail_pile").get_aabb().position.y < -3.0, "piles stand in the sea")
+	var was := Greybox.force_realism
+	Greybox.force_realism = true
+	var map := HarbourMap.new()
+	add_child(map)
+	map.build(2026)
+	Greybox.force_realism = was
+	var bays := map.models.filter(func(m: Dictionary) -> bool: return (m.id as String).begins_with("quay_wall"))
+	var rails := map.models.filter(func(m: Dictionary) -> bool: return (m.id as String).begins_with("pier_rail"))
+	assert_eq(bays.size(), 106 + 11, "the whole sea wall is built")
+	assert_eq(rails.size(), 34, "both sides and the end of the pier")
+	map.queue_free()

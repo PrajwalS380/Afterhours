@@ -11,7 +11,7 @@ extends RefCounted
 ##   • metro_kiosk (4 × 2 × 1.2 m, the metro hall; front −z): two ticket machines (lit screens, card readers, ticket
 ##     slots) and a drinks machine (lit front with rows of cans), on one plinth.
 
-const IDS := ["fountain", "bar_counter", "metro_kiosk"]
+const IDS := ["fountain", "bar_counter", "metro_kiosk", "quay_wall", "quay_wall_ring", "pier_rail", "pier_rail_pile"]
 const STONE := Color(0.17, 0.155, 0.13)
 const DARK := Color(0.02, 0.02, 0.022)
 const BRASS := Color(0.55, 0.38, 0.12)
@@ -43,6 +43,10 @@ static func build(k: PartKit, id: String) -> void:
 			_bar(k)
 		"metro_kiosk":
 			_kiosk(k)
+		"quay_wall", "quay_wall_ring":
+			_quay(k, id == "quay_wall_ring")
+		"pier_rail", "pier_rail_pile":
+			_pier_rail(k, id == "pier_rail_pile")
 
 
 static func _glow(key: String, c: Color, e: float) -> StandardMaterial3D:
@@ -250,3 +254,46 @@ static func _lamp_post(k: PartKit, glow: Color) -> void:
 		k.cyl("metal_dark", iron, c + Vector3(0, 5.65, 0), c + Vector3(0, 6.26, 0), 0.015, -1.0, 6)
 	k.lathe("metal_dark", iron, Vector3(0, 6.25, 0), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.3, 0.0),
 		Vector2(0.3, 0.03), Vector2(0.05, 0.22), Vector2(0.04, 0.3), Vector2(0.06, 0.33), Vector2(0.0, 0.4)]), 8)
+
+
+static func _quay(k: PartKit, ring: bool) -> void:
+	var conc := Color(0.085, 0.082, 0.075)
+	var sea := 1.3                                          # still water is 1.3 m below the quay
+	k.box("paint_matte", conc, Vector3(0, 0.52, 0), Vector3(4.98, 1.04, 0.56))
+	k.box("paint_matte", conc.darkened(0.1), Vector3(0, -(sea + 0.4) * 0.5, 0.26), Vector3(4.98, sea + 0.4, 0.1))  # face into the sea
+	k.box("paint_matte", Color(0.035, 0.04, 0.03), Vector3(0, -sea + 0.25, 0.315), Vector3(4.98, 0.5, 0.012))     # wet tide band
+	k.box("fabric", Color(0.02, 0.05, 0.015), Vector3(0, -sea + 0.06, 0.322), Vector3(4.98, 0.14, 0.012))         # weed at the waterline
+	for x: float in [-1.9, 0.6]:                                                                                  # rust streaks
+		k.box("paint_matte", Color(0.14, 0.06, 0.02), Vector3(x, 0.55, 0.282), Vector3(0.05, 0.7, 0.004))
+	for x: float in [-1.25, 1.25]:                                                                                # weep holes
+		k.cyl("rubber", Color(0.01, 0.01, 0.01), Vector3(x, 0.15, 0.27), Vector3(x, 0.15, 0.29), 0.035, -1.0, 8)
+	for i in 4:                                                                                                    # granite coping slabs
+		var x := -1.875 + i * 1.25
+		k.box("paint_matte", Color(0.11, 0.105, 0.1) if i % 2 else Color(0.1, 0.097, 0.092), Vector3(x, 1.12, 0), Vector3(1.235, 0.16, 0.7))
+	k.box("rubber", Color(0.01, 0.01, 0.01), Vector3(2.49, 0.52, 0), Vector3(0.02, 1.04, 0.57))                    # expansion joint
+	if ring:
+		var p := Vector3(0, -0.4, 0.33)
+		k.box("metal", Color(0.12, 0.06, 0.03), p + Vector3(0, 0.12, 0), Vector3(0.14, 0.14, 0.04))
+		k.torus("metal", Color(0.14, 0.07, 0.03), p + Vector3(0, -0.02, 0.04), Vector3.FORWARD, 0.12, 0.016, 16, 6)
+		k.box("rubber", Color(0.02, 0.02, 0.02), Vector3(1.5, -0.55, 0.38), Vector3(0.3, 0.9, 0.16))              # fender
+		for y: float in [-0.2, -0.9]:
+			k.cyl("metal", Color(0.12, 0.06, 0.03), Vector3(1.5, y, 0.29), Vector3(1.5, y, 0.47), 0.012, -1.0, 6)
+
+
+static func _pier_rail(k: PartKit, pile: bool) -> void:
+	var galv := Color(0.21, 0.22, 0.21)
+	k.box("paint", galv, Vector3(-0.95, 0.5, 0), Vector3(0.06, 1.0, 0.06))                                       # post
+	k.box("paint", galv.darkened(0.2), Vector3(-0.95, 0.01, 0), Vector3(0.16, 0.02, 0.16))                        # base plate
+	k.box("paint_matte", Color(0.13, 0.06, 0.02), Vector3(-0.95, 0.05, 0), Vector3(0.065, 0.08, 0.065))           # rust at the foot
+	for b in 4:
+		k.cyl("metal", Color(0.3, 0.3, 0.3), Vector3(-0.95 + (b % 2 - 0.5) * 0.11, 0.02, (b / 2 - 0.5) * 0.11),
+			Vector3(-0.95 + (b % 2 - 0.5) * 0.11, 0.04, (b / 2 - 0.5) * 0.11), 0.01, -1.0, 6)
+	k.cyl("paint", galv, Vector3(-1.0, 0.98, 0), Vector3(1.0, 0.98, 0), 0.024, -1.0, 10)                         # top rail
+	k.cyl("paint", galv, Vector3(-1.0, 0.52, 0), Vector3(1.0, 0.52, 0), 0.016, -1.0, 8)                          # mid rail
+	k.box("paint", galv.darkened(0.1), Vector3(0, 0.08, 0), Vector3(1.86, 0.12, 0.008))                          # kick plate
+	if pile:
+		var wood := Color(0.035, 0.024, 0.015)
+		k.cyl("wood", wood, Vector3(0, -0.3, 0.1), Vector3(0, -3.2, 0.1), 0.17, 0.16, 10)
+		k.cyl("paint_matte", Color(0.02, 0.025, 0.012), Vector3(0, -1.25, 0.1), Vector3(0, -1.6, 0.1), 0.175, -1.0, 10)         # tide-line slime
+		k.box("wood", wood.lightened(0.05), Vector3(0, -0.45, 0.1), Vector3(2.0, 0.22, 0.12))                     # waler under the deck edge
+		k.cyl("wood", wood, Vector3(-0.9, -0.5, 0.1), Vector3(0.0, -1.25, 0.1), 0.05, -1.0, 6)                    # brace
