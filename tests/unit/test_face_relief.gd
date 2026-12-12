@@ -74,3 +74,8 @@ func test_a_relaxed_hand_curls_and_has_nails() -> void:
 		assert_eq(nails.size(), 4)
 		for n: Array in nails:
 			assert_true(((n[0] as Vector3).x - 0.2 * s) * s > -0.02, "nails on the back of the fingers")
+
+
+func test_skin_has_pores_and_blotches() -> void:
+	# Skin isn't one flat colour (D-1254): the people shader carries pores and tone variation.
+	assert_true(StandInHuman.PEOPLE.contains("pore_fade") and StandInHuman.PEOPLE.contains("blot"), "skin detail in the shader")

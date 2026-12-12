@@ -226,6 +226,16 @@ vec3 to_linear(vec3 c) {
 float weave(vec2 uv, float f) {
 	return sin(uv.x * f) * sin(uv.y * f * 1.1);
 }
+// Value noise for skin (D-1254): pores in the normal, blotches in the tone.
+float hash2(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 void fragment() {
 	vec3 base = to_linear(COLOR.rgb);
 	ALBEDO = base;
@@ -236,7 +246,18 @@ void fragment() {
 	} else if (kind > 0.7) {
 		// Skin: soft, a little sheen at grazing angles, warm light bleeding through the edges (a cheap stand-in for
 		// subsurface scattering, which phones can't afford).
-		ROUGHNESS = 0.5;
+		// Skin detail (D-1254): faint blotches in the tone (a little redder in places, a little paler in others),
+		// pores in the normal that fade out once they are smaller than a pixel, and a sheen that varies with them.
+		float blot = vnoise(UV * 22.0) * 0.6 + vnoise(UV * 61.0) * 0.4;
+		ALBEDO = base * mix(vec3(1.03, 0.985, 0.975), vec3(0.97, 1.01, 1.015), blot);
+		float pf = 1400.0;
+		float pore_fade = 1.0 - smoothstep(0.5, 1.4, fwidth(UV.x * pf) + fwidth(UV.y * pf));
+		float e = 0.0004;
+		float h = vnoise(UV * pf);
+		vec2 slope = vec2(vnoise((UV + vec2(e, 0.0)) * pf) - h, vnoise((UV + vec2(0.0, e)) * pf) - h) * 0.35 * pore_fade;
+		NORMAL_MAP = normalize(vec3(-slope, 1.0)) * 0.5 + 0.5;
+		NORMAL_MAP_DEPTH = 0.5;
+		ROUGHNESS = 0.46 + 0.14 * blot + 0.08 * h * pore_fade;
 		SPECULAR = 0.35;
 		RIM = 0.15;
 		RIM_TINT = 0.6;
