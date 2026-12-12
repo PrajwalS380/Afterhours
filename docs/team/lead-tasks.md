@@ -216,6 +216,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-225 | Weathered walls: repeat broken, damp, streaks, patches, cracks | GFX-002 | **done** (branch `core/realism-wall-weathering`): `kalapur_surface.gdshader`. |
 | L-226 | Idle life: breathing, weight shifts, uneven arms, own timing | SYS-W15 | **done** (branch `core/realism-idle-life`): `StandInHuman._idle_life`. |
 | L-227 | Feet roll heel to toe on ankle bones; shoes ride the ankle | SYS-W15 | **done** (branch `core/realism-feet`): `StandInHuman._feet`, `foot_pitch`. |
+| L-228 | Rooms behind the blind windows' glass (interior mapping), old wavy dusty glass | SYS-W15 | **done** (branch `core/realism-window-rooms`): `window_pane.gdshader`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

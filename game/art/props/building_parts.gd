@@ -401,6 +401,11 @@ static func _win_blind(k: PartKit) -> void:
 		_pane_mat.shader = preload("res://game/art/shaders/window_pane.gdshader")
 		_pane_mat.set_shader_parameter("pane", Vector2(w - 0.14, h - 0.14))
 		_pane_mat.set_shader_parameter("origin", Vector2(-(w - 0.14) * 0.5, 0.07))
+		_pane_mat.set_shader_parameter("face_z", FACE + 0.014)   # the room behind the glass (D-1265)
+		_pane_mat.set_shader_parameter("transom", (h * 0.72 - 0.07) / (h - 0.14))
+		_pane_mat.set_shader_parameter("floor_y", -0.95)        # a 3 m storey: sill 0.95 above the floor,
+		_pane_mat.set_shader_parameter("ceil_y", 1.85)          # the slab 0.2 thick above
+		_pane_mat.set_shader_parameter("room_depth", 3.4)
 	k.custom_mats["pane"] = _pane_mat
 	_frame(k, "paint", CREAM.darkened(0.1), w, h, 0.07, 0.06, FACE + 0.03)
 	k.box("paint", CREAM.darkened(0.1), Vector3(0, h * 0.5, FACE + 0.035), Vector3(0.045, h - 0.14, 0.04))      # mullion
