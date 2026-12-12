@@ -10,10 +10,10 @@ an OAuth client is free. Don't turn on billing; it isn't needed.
   and coins.
 - Our code stores nothing from the Google account (no email, name or photo).
 
-**Server switch (done by the Lead):** on the server, add two lines to `/opt/afterhours/.env`:
-`GOOGLE_CLIENT_IDS=<the Web client ID from step 3>` and `AH_ALLOW_GOOGLE_AUTH=true`, then run the Deploy workflow
-again. The server refuses to start with the switch on but no client ID, because otherwise it would accept Google
-sign-ins made for other apps.
+**Server switch (automatic, D-1278):** the Deploy dev server workflow reads the GitHub variable
+`AH_GOOGLE_WEB_CLIENT_ID` and `infra/setup.sh` writes `GOOGLE_CLIENT_IDS` and `AH_ALLOW_GOOGLE_AUTH=true` into the
+server's `.env`. The server refuses to start with the switch on but no client ID, because otherwise it would accept
+Google sign-ins made for other apps.
 
 **What still needs the Lead:** the Android Google sign-in plugin in the app. Do steps 1–4 below first; then tell the Lead the **Web client ID** from step 3.
 

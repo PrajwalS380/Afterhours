@@ -39,4 +39,6 @@ exec /nakama/nakama --config /nakama/data/config.yml \
   --runtime.env "AH_VERIFY_PROVIDER=${AH_VERIFY_PROVIDER:-}" \
   --runtime.env "AH_PHOTOS=${AH_PHOTOS:-on}" \
   --runtime.env "AH_VOICE=${AH_VOICE:-on}" \
+  --runtime.env "AH_FCM_PROJECT=${AH_FCM_PROJECT:-}" \
+  --runtime.env "AH_FCM_SERVICE_ACCOUNT=${AH_FCM_SERVICE_ACCOUNT:-}" \
   $GOOGLE_FLAGS

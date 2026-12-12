@@ -19,17 +19,25 @@ buzzes at most once a minute.
    Google Analytics: **off** (we don't need it).
 3. In the project: **Build → Cloud Messaging** is on by default. Nothing to pay.
 
-## 2. Add the Android app (needed later by the Lead's plugin)
+## 2. Add the Android app (for the app's push plugin, later)
 1. Project overview → **Add app → Android**.
-2. Package name: the app's package name (ask the Lead).
-3. Download `google-services.json` and give it to the Lead. **Don't put it in git**; it's set up through CI secrets.
+2. Package name: `com.afterhoursgame.app.dev` (the dev APK). Nickname `afterhours-dev`. SHA-1 (debug key):
+   `16:ED:8A:F6:48:BF:C5:45:06:27:48:37:17:FD:2D:07:56:3B:56:0A`.
+3. Download `google-services.json`. Skip the "Add Firebase SDK" steps.
+4. GitHub → Settings → Secrets and variables → Actions → **Secrets** → New repository secret
+   `AH_GOOGLE_SERVICES_JSON`; the value is the whole text of the file. **Don't put it in git or chat.**
 
 ## 3. The server key (a service account)
-1. Project settings (gear icon) → **Service accounts** → **Generate new private key**. A `.json` file downloads.
-2. **This file is a secret.** Never paste it into chat, an issue or git.
-3. Ask the Lead to add two Nakama runtime variables on the dev server, in the server's `.env` file, which isn't in git:
-   - `AH_FCM_PROJECT` = the project ID (Project settings → General);
-   - `AH_FCM_SERVICE_ACCOUNT` = the whole contents of the `.json` file, on one line.
+1. Project settings (gear icon) → **General**: note the **Project ID**.
+2. **Service accounts** → **Generate new private key**. A `.json` file downloads. **It is a secret.** Never paste it
+   into chat, an issue or git.
+3. GitHub → Settings → Secrets and variables → Actions:
+   - **Secrets** → New repository secret `AH_FCM_SERVICE_ACCOUNT`; the value is the whole text of the `.json` file
+     (copy it from a text editor app).
+   - **Variables** → New repository variable `AH_FCM_PROJECT` = the Project ID.
+4. Nothing else to do: the **Deploy dev server** workflow hands both to the server through SSH stdin, `infra/setup.sh`
+   saves them in the server's `.env` (never printed), and Nakama gets them as runtime variables (D-1278). To change
+   the key, replace the secret and run the deploy again.
 
 ## 4. Switch it on
 With an admin account, set the remote-config flag `push` to on (`config_set` with `flags: {"push": {"enabled": true}}`).

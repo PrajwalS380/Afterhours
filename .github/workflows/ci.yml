@@ -398,5 +398,20 @@ jobs:
           docker compose version
           echo "setup.sh is repeatable and keeps secrets."
 
+      - name: setup.sh saves the owner's Firebase key and Google client IDs (fake values; D-1278)
+        run: |
+          sa='{"type":"service_account","project_id":"ah-ci-test","private_key":"-----BEGIN PRIVATE KEY-----\nAAA=\n-----END PRIVATE KEY-----\n"}'
+          sudo AH_DOMAIN=ci-test.duckdns.org AH_USER=runner AH_DIR=/opt/afterhours AH_FCM_PROJECT=ah-ci-test \
+            AH_FCM_SERVICE_ACCOUNT="$sa" GOOGLE_CLIENT_IDS=123-abc.apps.googleusercontent.com infra/setup.sh > setup3.log
+          ! grep -q "AAA=" setup3.log || { echo "::error::setup.sh printed the key"; exit 1; }
+          grep -q "^AH_ALLOW_GOOGLE_AUTH='true'$" /opt/afterhours/.env
+          [[ "$(stat -c '%a %U' /opt/afterhours/.env)" == "600 runner" ]] || { echo "::error::.env must stay mode 600"; exit 1; }
+          sudo docker compose -f infra/docker-compose.yml --env-file /opt/afterhours/.env config --format json \
+            | python3 -c "import json,sys; e=json.load(sys.stdin)['services']['nakama']['environment']; assert json.loads(e['AH_FCM_SERVICE_ACCOUNT'])['project_id']=='ah-ci-test'; assert e['GOOGLE_CLIENT_IDS'].startswith('123-abc')"
+          before=$(sudo sha256sum /opt/afterhours/.env)
+          sudo AH_DOMAIN=ci-test.duckdns.org AH_USER=runner AH_DIR=/opt/afterhours infra/setup.sh > /dev/null
+          [[ "$before" == "$(sudo sha256sum /opt/afterhours/.env)" ]] || { echo "::error::a run without keys changed them"; exit 1; }
+          echo "Keys reach Nakama's environment and survive a run without them."
+
       - name: Compose file is valid with a generated .env
         run: sudo docker compose -f infra/docker-compose.yml --env-file /opt/afterhours/.env config --quiet

@@ -228,6 +228,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-237 | Beach bonfire part by part: stones, ash, glowing char, split-log teepee, shader flames and smoke, driftwood seats (D-1274) | DATE-006 | **done** (branch `core/realism-bonfire`): `CampfireParts`, `campfire_flame/ember/smoke.gdshader`, `DateSpots._bonfire`. |
 | L-238 | Night-market date stalls from the part-built market stall models, instanced (D-1275) | DATE-006 | **done** (branch `core/realism-date-market`): `DateSpots._market` via `BuildingParts.Batch`. |
 | L-239 | Ferris wheel part by part: laced lit wheel, lattice towers, fifteen level-hanging gondolas (D-1276) | DATE-006 | **done** (branch `core/realism-ferris-wheel`): `FerrisParts`, `WheelRide.gondolas`, `DateSpots._ferris`; `tests/unit/test_ferris_wheel.gd`. |
+| L-241 | Firebase key and Google client IDs from GitHub to the server (D-1278) | ACC-002, push | **done** (branch `core/server-fcm-google-keys`): `infra/setup.sh` 4b, `remote.sh setup` stdin, `deploy-dev.yml`, compose and `start.sh` runtime variables, CI setup check, `docs/ops/push.md`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
