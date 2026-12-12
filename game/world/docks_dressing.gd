@@ -29,7 +29,7 @@ static func materials(batch: GreyboxBatch) -> void:
 			batch.set_chunk_material("docks", kind, m)
 	# The warehouse keeps its procedural brick: it draws the windows (and the lit ones) on the facade, which the
 	# photoscan can't. Checked in before/after shots (2026-12-08).
-	put.call("wall", d.surface("concrete_wall_008", 0.3, {"wetness": 0.6, "porosity": 0.7}))
+	put.call("wall", d.surface("concrete_wall_008", 0.3, {"wetness": 0.6, "porosity": 0.7, "weathering": 1.0}))
 	put.call("pier", d.surface("cracked_concrete", 0.3, {"wetness": 0.9, "puddles": 0.45}))
 	put.call("crate", d.surface("container_side", 0.4, {"wetness": 0.7, "metal": 0.6,
 		"tint": PAINTS[d._rng.randi() % PAINTS.size()], "tint_amount": 0.8}))
@@ -67,6 +67,7 @@ func surface(id: String, uv_scale: float, opts: Dictionary = {}) -> ShaderMateri
 	m.set_shader_parameter("puddles", opts.get("puddles", 0.0))
 	m.set_shader_parameter("metal", opts.get("metal", 0.0))
 	m.set_shader_parameter("brightness", opts.get("brightness", 1.0))
+	m.set_shader_parameter("weathering", opts.get("weathering", 0.0))
 	if opts.has("tint"):
 		m.set_shader_parameter("tint", opts.tint)
 		m.set_shader_parameter("tint_amount", opts.get("tint_amount", 0.8))

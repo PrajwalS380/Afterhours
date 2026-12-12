@@ -31,15 +31,15 @@ static func materials(batch: GreyboxBatch) -> void:
 	# The Fish Market hall: stained concrete walls under its cold lamp. (Its roof is a "floor" box, so the floor
 	# material stays plain: a cracked floor texture read as a cracked ceiling, checked in shots 2026-12-10.)
 	put.call("fish_market", "market_hall", h._d.surface("dirty_concrete", 0.3, {"wetness": 0.6, "porosity": 0.7,
-		"tint": Color("8a7a5c"), "tint_amount": 0.45, "brightness": 0.9}))
+		"tint": Color("8a7a5c"), "tint_amount": 0.45, "brightness": 0.9, "weathering": 0.8}))
 	# The apartment blocks: weathered concrete. (The warehouses keep their procedural brick with lit windows, like the
 	# Docks' warehouse; the metro keeps its tiled station.)
 	put.call("apartments", "wall", h._d.surface("concrete_wall_008", 0.3, {"wetness": 0.6, "porosity": 0.7,
-		"tint": Color("8f8a80"), "tint_amount": 0.3}))
+		"tint": Color("8f8a80"), "tint_amount": 0.3, "weathering": 1.0}))
 	# Market Square's shops and the fountain block: old painted plaster gone grey.
 	put.call("market", "wall", h._d.surface("dirty_concrete", 0.3, {"wetness": 0.65, "porosity": 0.6,
-		"tint": Color("9a8b70"), "tint_amount": 0.35}))
-	put.call("rooftops", "wall", h._d.surface("concrete_wall_008", 0.3, {"wetness": 0.6, "porosity": 0.7}))
+		"tint": Color("9a8b70"), "tint_amount": 0.35, "weathering": 1.0}))
+	put.call("rooftops", "wall", h._d.surface("concrete_wall_008", 0.3, {"wetness": 0.6, "porosity": 0.7, "weathering": 1.0}))
 
 
 ## Props for both sectors. `water_z` is the shoreline.
