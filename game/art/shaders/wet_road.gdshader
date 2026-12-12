@@ -42,6 +42,24 @@ vec2 rings(vec2 p, float t) {
 	return acc;
 }
 
+// Splashes (D-1231): where a drop lands, a tiny bright crown for a few hundredths of a second. Two layers of
+// cells; each cell takes one drop at its own random moment.
+float splashes(vec2 p, float t) {
+	float acc = 0.0;
+	for (int k = 0; k < 2; k++) {
+		vec2 g = p * (5.0 + float(k) * 3.0) + float(k) * 3.1;
+		vec2 id = floor(g);
+		vec2 f = fract(g) - 0.5;
+		float n = h21(id + 17.0);
+		vec2 c = vec2(fract(n * 31.0), fract(n * 57.0)) - 0.5;
+		float life = fract(t * (1.3 + n * 0.8) + n * 5.0);
+		float r = length(f - c * 0.7);
+		float size = 0.04 + life * 0.5;
+		acc += smoothstep(size, size * 0.4, r) * (1.0 - smoothstep(0.0, 0.07, life));
+	}
+	return acc;
+}
+
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -85,5 +103,9 @@ void fragment() {
 		acc += light_col[i].rgb * light_pos[i].w * s / (1.0 + dist * 0.06);
 	}
 	float sky_face = puddle * fres;
-	EMISSION = (acc * mix(0.35, 1.0, puddle) * film * (0.35 + 0.65 * fres) * streak + sky_glow * sky_face * 0.35);
+	float near = 1.0 - smoothstep(8.0, 14.0, length(CAMERA_POSITION_WORLD - world_pos));   // sub-pixel further out
+	float splash = near > 0.0 ? splashes(p, TIME) * rain * wet * near : 0.0;
+	ALBEDO = mix(ALBEDO, vec3(0.5, 0.52, 0.55), clamp(splash, 0.0, 1.0) * 0.5);
+	EMISSION = (acc * mix(0.35, 1.0, puddle) * film * (0.35 + 0.65 * fres) * streak + sky_glow * sky_face * 0.35)
+			+ (sky_glow + vec3(0.06)) * splash * 0.6;
 }
