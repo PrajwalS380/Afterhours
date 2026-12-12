@@ -47,6 +47,7 @@ var streamer: CellLoader              ## streams the realistic props around the 
 var buildings: Array = []             ## {sector, c, w, d, height, roof_access}: for the look-only detail pass (D-1196)
 var openings: Array = []             ## {sector, pos, yaw, door, floor, style}: doors and windows for BuildingParts (D-1218)
 var ramps: Array = []                ## {sector, pos, side}: the foot of every ramp, for the stairs laid over it (D-1218)
+var blinds: Array = []               ## {sector, pos, yaw, floor}: windows on solid stretches of wall, looks only (D-1232)
 var lamp_feet: Array[Vector3] = []    ## street lamp poles in the order placed (overhead wires, D-1196)
 var _rng := RandomNumberGenerator.new()
 
@@ -96,7 +97,7 @@ func build(seed_value: int) -> void:
 		HarbourDressing.dress(self, WATER_Z)
 		SectorLamps.add_all(self, sector_lights)   # light pools inside the sectors (D-1157)
 		HarbourDetail.add(self, buildings, lamp_feet)   # tanks, AC units, hoardings, wires: looks only (D-1196)
-		BuildingParts.add(self, openings, ramps, buildings)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
+		BuildingParts.add(self, openings, ramps, buildings, blinds)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
 		StreetSurface.add(self, WATER_Z)   # kerbs, road markings, patches, manholes, drain grates (D-1220)
 		streamer = _stream_props()
 	var t0 := Time.get_ticks_msec()
@@ -410,6 +411,20 @@ func _facade(sector: String, c: Vector3, w: float, d: float, floors: int, side: 
 		var yaw: float = {"s": 0.0, "n": PI, "e": PI * 0.5, "w": -PI * 0.5}[side]
 		openings.append({"sector": sector, "pos": c + offset + Vector3(0, y0 + gap_bottom, 0), "yaw": yaw,
 			"door": door and f == 0, "floor": f, "style": material})
+		# Windows on the solid stretches either side (looks only: the wall stays solid), every ~3.2 m, clear of the
+		# opening and the corners. Not on industrial ground floors.
+		if not (f == 0 and material in ["warehouse", "station"]):
+			var inner := gap * 0.5 + 1.7                       # nearest a window's centre may be to the opening
+			var outer := length * 0.5 - 1.25                   # and to the corner
+			var room := outer - inner
+			if room >= 0.0:
+				var count := int(floor(room / 3.2)) + 1
+				var step := room / maxf(1.0, float(count - 1)) if count > 1 else 0.0
+				for sgn in [-1.0, 1.0]:
+					for i in count:
+						var along: float = sgn * (inner + (step * i if count > 1 else room * 0.5))
+						blinds.append({"sector": sector, "yaw": yaw, "floor": f,
+							"pos": c + offset + (Vector3(along, 0, 0) if along_x else Vector3(0, 0, along)) + Vector3(0, y0 + 1.0, 0)})
 		var lintel_h := FLOOR_H - gap_top
 		var lintel := c + offset + Vector3(0, y0 + gap_top + lintel_h * 0.5, 0)
 		_batch.box(sector, lintel, Vector3(gap, lintel_h, WALL) if along_x else Vector3(WALL, lintel_h, gap), material)

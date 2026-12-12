@@ -118,3 +118,22 @@ func test_fans_turn_and_tubes_can_flicker() -> void:
 		if m and m.shader.resource_path.ends_with("tube_lamp.gdshader"):
 			flicker = true
 	assert_true(flicker, "lit tubes use the flicker shader")
+
+
+func test_solid_walls_get_blind_windows_clear_of_openings() -> void:
+	var u := BuildingParts.unit("win_blind")
+	assert_true(u.size() >= 2, "a frame and a separate pane surface")
+	var map := HarbourMap.new()
+	add_child(map)
+	map.build(2026)
+	assert_true(map.blinds.size() > 50, "solid wall stretches get windows (%d)" % map.blinds.size())
+	for b: Dictionary in map.blinds:
+		for o: Dictionary in map.openings:
+			if o.sector != b.sector or o.floor != b.floor or absf(o.yaw - b.yaw) > 0.01:
+				continue
+			var d: Vector3 = b.pos - o.pos
+			if absf(d.y) > 2.0:
+				continue
+			assert_true(Vector2(d.x, d.z).length() > 1.2 or absf(d.y) > 2.0,
+				"blind window clear of a real opening (%.2f m)" % Vector2(d.x, d.z).length())
+	map.queue_free()

@@ -30,7 +30,7 @@ const DOOR_H := 2.4
 const RISE := 3.0 / 17.0
 const RUN := 4.8 / 17.0
 const STAIR_W := 2.4
-const UNITS := ["win_case", "win_slide", "door_wood", "door_shutter", "stair_l", "stair_r", "pipe_seg", "pipe_top",
+const UNITS := ["win_case", "win_slide", "win_blind", "door_wood", "door_shutter", "stair_l", "stair_r", "pipe_seg", "pipe_top",
 	"pipe_shoe", "band"]
 const SHUTTER_SECTORS := ["market", "fish_market", "docks", "warehouses", "metro"]
 
@@ -60,6 +60,8 @@ static func unit_mesh(id: String) -> ArrayMesh:
 			_win_case(k)
 		"win_slide":
 			_win_slide(k)
+		"win_blind":
+			_win_blind(k)
 		"door_wood":
 			_door_wood(k)
 		"door_shutter":
@@ -221,11 +223,13 @@ class Batch:
 
 ## The whole map. `openings`: {sector, pos, yaw, door, style} from HarbourMap._facade; `ramps`: {sector, pos, side};
 ## `buildings`: {sector, c, w, d, height, roof_access}. Returns the nodes added.
-static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array) -> Array:
+static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, blinds: Array = []) -> Array:
 	var b := Batch.new()
 	for o: Dictionary in openings:
 		var xf := Transform3D(Basis(Vector3.UP, o.yaw), o.pos)
 		b.put(o.sector, window_style(o) if not o.door else door_style(o), xf)
+	for o: Dictionary in blinds:
+		b.put(o.sector, "win_blind", Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
 	for r: Dictionary in ramps:
 		b.put(r.sector, "stair_l" if r.side > 0.0 else "stair_r", Transform3D(Basis(), r.pos))
 	var doors := {}
@@ -336,6 +340,27 @@ static func _win_case(k: PartKit) -> void:
 		var a := 0.55 if i % 2 == 0 else -0.55
 		k.box("fabric", cloth if i % 2 == 0 else cloth.darkened(0.25), Vector3(x, h * 0.5 - 0.05, -FACE - 0.1),
 			Vector3(0.1, h + 0.25, 0.01), Basis(Vector3.UP, a))
+
+
+## A window on a solid stretch of wall (D-1232): a frame standing proud of the face with glazing bars, the sill and
+## sunshade, and a pane whose shader lights some rooms and leaves others dark. Looks only: there is no hole.
+static func _win_blind(k: PartKit) -> void:
+	var w := WIN_W
+	var h := WIN_H
+	if _pane_mat == null:
+		_pane_mat = ShaderMaterial.new()
+		_pane_mat.shader = preload("res://game/art/shaders/window_pane.gdshader")
+		_pane_mat.set_shader_parameter("pane", Vector2(w - 0.14, h - 0.14))
+		_pane_mat.set_shader_parameter("origin", Vector2(-(w - 0.14) * 0.5, 0.07))
+	k.custom_mats["pane"] = _pane_mat
+	_frame(k, "paint", CREAM.darkened(0.1), w, h, 0.07, 0.06, FACE + 0.03)
+	k.box("paint", CREAM.darkened(0.1), Vector3(0, h * 0.5, FACE + 0.035), Vector3(0.045, h - 0.14, 0.04))      # mullion
+	k.box("paint", CREAM.darkened(0.1), Vector3(0, h * 0.72, FACE + 0.035), Vector3(w - 0.14, 0.04, 0.04))    # transom
+	k.box("pane", Color.WHITE, Vector3(0, h * 0.5, FACE + 0.012), Vector3(w - 0.14, h - 0.14, 0.004))
+	_sill_and_shade(k, w, h)
+
+
+static var _pane_mat: ShaderMaterial
 
 
 static func _win_slide(k: PartKit) -> void:

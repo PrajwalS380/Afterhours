@@ -183,6 +183,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-192 | Cross-body sling | AVA-007, GFX-007 | **done** (branch `core/realism-sling`): `ClothesLook.sling`, `StandInHuman._add_sling`, `tests/unit/test_clothes_look.gd`. |
 | L-193 | Soft rain streaks | GFX-002, GFX-007 | **done** (branch `core/realism-rain`): `game/art/shaders/rain_streak.gdshader`, `Weather._ready`, `tests/unit/test_weather_engine.gd`. |
 | L-194 | Rain splashes on the road | GFX-002, GFX-007 | **done** (branch `core/realism-splashes`): `game/art/shaders/wet_road.gdshader` `splashes()`. |
+| L-195 | Windows on blank walls | GFX-002, GFX-007 | **done** (branch `core/realism-windows`): `game/art/shaders/window_pane.gdshader`, `BuildingParts._win_blind`, `HarbourMap.blinds`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
