@@ -109,12 +109,11 @@ func _ready() -> void:
 	_rain.process_material = pm
 	_rain_pm = pm
 	var streak := QuadMesh.new()
-	streak.size = Vector2(0.012, 0.42)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX if lit_streaks else BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.8, 0.85, 0.95, 0.5) if lit_streaks else Color(0.7, 0.8, 1.0, 0.35)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	streak.size = Vector2(0.011, 0.46)
+	# Soft streaks: bright at the drop, fading up the tail, none at the lens (D-1230).
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://game/art/shaders/rain_streak.gdshader")
+	m.set_shader_parameter("tint", Color(0.8, 0.85, 0.95, 0.5) if lit_streaks else Color(0.72, 0.8, 0.95, 0.38))
 	streak.material = m
 	_rain.draw_pass_1 = streak
 	add_child(_rain)

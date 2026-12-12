@@ -74,6 +74,8 @@ func test_weather_node_draws_the_look() -> void:
 	w.show_look(Weather.look_of({"from": "heavy_rain", "to": "heavy_rain", "t": 1.0}))
 	assert_true(is_equal_approx(env.fog_density, 0.01), "heavy rain is the scene's own look")
 	assert_true(w._rain.emitting)
+	var m := (w._rain.draw_pass_1 as QuadMesh).material as ShaderMaterial
+	assert_true(m != null and m.shader.resource_path.ends_with("rain_streak.gdshader"), "soft streaks, faded at the lens (D-1230)")
 	w.queue_free()
 
 
