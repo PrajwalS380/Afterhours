@@ -37,6 +37,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 15 | Buildings: windows on blank walls, curtains, lit rooms, then balconies, grilles, AC units, signs | blind windows with curtained lit/dark panes (D-1232); the rest next | In progress |
 | 16 | Market and loose props: stalls, fish counters, crates and pallets, the bar counter | stalls built (D-1233); loaded pallets for the loose boxes (D-1234); container frames and doors (D-1241); the gantry crane (D-1242); parked cars are the real cars (D-1235); fish counters (D-1236); metro kiosks and the bar next | In progress |
 | 17 | Vehicles in the world: parked cars, the metro train, delivery trucks, boats | parked cars (D-1235); the metro train and its rails (D-1238); the station's void and lit platform (D-1239); the extraction trawler (D-1240) | In progress |
+| 18 | Things you use in LAST CALL: payphones, vault doors and terminals | built (D-1243) | **Built** |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

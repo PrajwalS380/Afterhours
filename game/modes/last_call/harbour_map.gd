@@ -705,13 +705,23 @@ func _vault(sector: String, door_pos: Vector3, title: String) -> void:
 	mesh.mesh = bm
 	mesh.material_override = palette.material_for("safe")
 	door.add_child(mesh)
+	if palette.realistic:   # the round vault door part by part; it goes with the body when the vault opens (D-1243)
+		mesh.visible = false
+		var look := MeshInstance3D.new()
+		look.name = "Look"
+		look.mesh = BuildingParts.unit_mesh("vault_door")
+		look.position = Vector3(0, -1.5, 0)
+		look.visibility_range_end = BuildingParts.FAR_M
+		door.add_child(look)
 	door.position = door_pos + Vector3(0, 1.5, 0)
 	add_child(door)
 	_batch.box(sector, door_pos + Vector3(0, 3.2, 0), Vector3(4.4, 0.2, 1.2), "neon_cyan", Vector3.ZERO, false)
 	var t1 := door_pos + Vector3(-7.5, 0, -6)
 	var t2 := door_pos + Vector3(7.5, 0, -6)
 	for t in [t1, t2]:
-		_batch.box(sector, t + Vector3(0, 0.6, 0), Vector3(0.6, 1.2, 0.4), "safe")
+		_batch.box(sector, t + Vector3(0, 0.6, 0), Vector3(0.6, 1.2, 0.4), GreyboxBatch.INVISIBLE if palette.realistic else "safe")
+		if palette.realistic:
+			models.append({"sector": sector, "id": "vault_terminal", "xf": Transform3D(Basis(), t)})
 		_batch.box(sector, t + Vector3(0, 1.25, 0), Vector3(0.6, 0.1, 0.4), "neon_cyan", Vector3.ZERO, false)
 	vaults.append({"id": sector, "sector": sector, "name": title, "door": door,
 		"front": door_pos + Vector3(0, 0, -2.0), "terminals": [t1, t2]})
@@ -719,6 +729,8 @@ func _vault(sector: String, door_pos: Vector3, title: String) -> void:
 
 func _payphone(pos: Vector3) -> void:
 	var sector := sector_at(pos)
-	_batch.box(sector, pos + Vector3(0, 1.0, 0), Vector3(0.8, 2.0, 0.6), "station")
+	_batch.box(sector, pos + Vector3(0, 1.0, 0), Vector3(0.8, 2.0, 0.6), GreyboxBatch.INVISIBLE if palette.realistic else "station")
+	if palette.realistic:   # a street phone booth part by part (D-1243)
+		models.append({"sector": sector, "id": "payphone", "xf": Transform3D(Basis(), pos)})
 	_batch.box(sector, pos + Vector3(0, 2.05, 0), Vector3(0.9, 0.1, 0.7), "neon_cyan", Vector3.ZERO, false)
 	payphones.append(pos + Vector3(0, 0, -1.0))

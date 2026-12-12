@@ -194,6 +194,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-203 | Extraction trawler part by part | GFX-002, GFX-007 | **done** (branch `core/realism-trawler`): `game/art/props/trawler.gd`. |
 | L-204 | Container frames and doors | GFX-002, GFX-007 | **done** (branch `core/realism-containers`): `CargoParts.container_frame`. |
 | L-205 | Gantry crane part by part | GFX-002, GFX-007 | **done** (branch `core/realism-crane`): `game/art/props/gantry_crane.gd`. |
+| L-206 | Payphones and vaults part by part | GFX-002, LC-005, LC-009 | **done** (branch `core/realism-heist-objects`): `game/art/props/heist_parts.gd`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

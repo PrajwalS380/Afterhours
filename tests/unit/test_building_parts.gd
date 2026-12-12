@@ -267,3 +267,17 @@ func test_the_crane_is_dressed_around_its_collision() -> void:
 		names.append((mi.mesh as ArrayMesh).surface_get_name(s))
 	assert_true("red_lamp" in names and "glass" in names, "aviation lamps and the cab's glass")
 	cr.queue_free()
+
+
+func test_heist_objects_stand_over_their_boxes() -> void:
+	var sizes := {"payphone": Vector3(0.8, 2.0, 0.6), "vault_terminal": Vector3(0.6, 1.2, 0.4), "vault_door": Vector3(4.0, 3.0, 1.0)}
+	for id: String in sizes:
+		var box := BuildingParts.unit_mesh(id).get_aabb()
+		var want: Vector3 = sizes[id]
+		assert_true(box.size.x > want.x * 0.85 and box.size.x < want.x * 1.25, "%s width (%.2f)" % [id, box.size.x])
+		assert_true(box.end.y > want.y * 0.85 and box.end.y < want.y * 1.15 and box.position.y > -0.02, "%s height (%.2f)" % [id, box.end.y])
+	var door := BuildingParts.unit_mesh("vault_door")
+	var names := []
+	for s in door.get_surface_count():
+		names.append(door.surface_get_name(s))
+	assert_true("screen" in names, "the vault keypad is lit")
