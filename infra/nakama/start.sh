@@ -35,8 +35,8 @@ exec /nakama/nakama --config /nakama/data/config.yml \
   --runtime.env "AH_ADMIN_IDS=${AH_ADMIN_IDS:-}" \
   --runtime.env "AH_ALLOW_GOOGLE_AUTH=${AH_ALLOW_GOOGLE_AUTH:-false}" \
   --runtime.env "MM_SOLO_WAIT_S=${MM_SOLO_WAIT_S:-20}" \
-  --runtime.env "AH_VERIFY_MANUAL=${AH_VERIFY_MANUAL:-off}" \
+  --runtime.env "AH_VERIFY_MANUAL=${AH_VERIFY_MANUAL:-on}" \
   --runtime.env "AH_VERIFY_PROVIDER=${AH_VERIFY_PROVIDER:-}" \
-  --runtime.env "AH_PHOTOS=${AH_PHOTOS:-off}" \
-  --runtime.env "AH_VOICE=${AH_VOICE:-off}" \
+  --runtime.env "AH_PHOTOS=${AH_PHOTOS:-on}" \
+  --runtime.env "AH_VOICE=${AH_VOICE:-on}" \
   $GOOGLE_FLAGS
