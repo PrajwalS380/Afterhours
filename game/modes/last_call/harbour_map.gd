@@ -660,7 +660,12 @@ func _docks(c: Vector3) -> void:
 	_batch.box("docks", pier + Vector3(-4.2, 0.5, 0), Vector3(0.3, 1.0, 30), "wall")
 	_batch.box("docks", pier + Vector3(4.2, 0.5, 0), Vector3(0.3, 1.0, 30), "wall")
 	_batch.box("docks", pier + Vector3(0, 0.5, 15.2), Vector3(8, 1.0, 0.3), "wall")
-	_batch.box("docks", pier + Vector3(0, -0.3, 22), Vector3(4, 1.2, 9), "boat", Vector3.ZERO, false)
+	if palette.realistic:   # the trawler that waits for the boat extraction, part by part (D-1240)
+		var boat := Trawler.build()
+		boat.position = Vector3(pier.x, Waves.SEA_Y, pier.z + 22.0)
+		add_child(boat)
+	else:
+		_batch.box("docks", pier + Vector3(0, -0.3, 22), Vector3(4, 1.2, 9), "boat", Vector3.ZERO, false)
 	extraction_points["boat"] = pier + Vector3(0, 0, 10)
 	# The pier opening in the sea wall.
 	_lamp(pier + Vector3(3, 0, -10), Color("3de0ff"), "docks")

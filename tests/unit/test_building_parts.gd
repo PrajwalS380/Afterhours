@@ -231,3 +231,17 @@ func test_the_metro_hall_has_a_void_over_the_tracks() -> void:
 		if absf(q.y - 3.0) < 0.1 and absf(q.x - hall.x) < 32.0 and q.z < hall.z - 17.0 + 7.6:
 			assert_true(false, "no first-floor loot over the void (%s)" % q)
 	map.queue_free()
+
+
+func test_the_trawler_fits_its_berth_and_rides_the_swell() -> void:
+	var t := Trawler.build()
+	add_child(t)
+	var hull := t.get_node("Hull") as MeshInstance3D
+	var box := hull.mesh.get_aabb()
+	assert_true(box.size.z > 8.5 and box.size.z < 9.8, "about 9 m long (%.2f)" % box.size.z)
+	assert_true(box.size.x < 4.2, "within the old 4 m box, tyres and all (%.2f)" % box.size.x)
+	assert_true(box.position.y < -0.6 and box.end.y > 4.0, "below the waterline and a mast above it")
+	var y0 := t.position.y
+	t._process(1.3)
+	assert_true(absf(t.position.y - y0) > 0.001, "it bobs")
+	t.queue_free()

@@ -83,17 +83,18 @@ func _ready() -> void:
 		print("saved shots")
 		get_tree().quit()
 		return
-	if only in ["street", "building", "stall", "parking", "fish", "train"]:
+	if only in ["street", "building", "stall", "parking", "fish", "train", "boat"]:
 		if map.metro_train:
 			map.metro_train.visible = true   # D-1220 / D-1218 / D-1233 / D-1235
 		var mc := HarbourMap.sector_center("market")
 		var nc := HarbourMap.sector_center("nightclub")
 		var fc := HarbourMap.sector_center("fish_market")
 		var mt := HarbourMap.sector_center("metro") + Vector3(0, 0, -45)
+		var bt := Vector3(HarbourMap.sector_center("docks").x + 30, 0, HarbourMap.WATER_Z + 15 + 22)
 		var at := {"street": Vector3(92.0, 1.7, 118.0), "building": Vector3(-60.0, 1.7, -75.0),
-			"stall": mc + Vector3(30.4, 1.55, 3.6), "parking": nc + Vector3(-45.5, 1.6, 39.0), "fish": fc + Vector3(-15.2, 1.65, -7.2), "train": mt + Vector3(-23.0, 1.7, -7.6)}[only] as Vector3
+			"stall": mc + Vector3(30.4, 1.55, 3.6), "parking": nc + Vector3(-45.5, 1.6, 39.0), "fish": fc + Vector3(-15.2, 1.65, -7.2), "train": mt + Vector3(-23.0, 1.7, -7.6), "boat": bt + Vector3(-4.5, 2.6, -8.5)}[only] as Vector3
 		var look := {"street": Vector3(100.0, 0.0, 100.0), "building": Vector3(-60.0, 3.0, -62.0),
-			"stall": mc + Vector3(32.0, 1.2, 0.0), "parking": nc + Vector3(-36.0, 0.7, 46.0), "fish": fc + Vector3(-17.0, 1.0, -10.0), "train": mt + Vector3(-29.0, 1.6, -13.0)}[only] as Vector3
+			"stall": mc + Vector3(32.0, 1.2, 0.0), "parking": nc + Vector3(-36.0, 0.7, 46.0), "fish": fc + Vector3(-17.0, 1.0, -10.0), "train": mt + Vector3(-29.0, 1.6, -13.0), "boat": bt + Vector3(0, -0.4, 0.5)}[only] as Vector3
 		if args.has("at"):
 			var v := str(args.at).split_floats(",")
 			at = Vector3(v[0], v[1], v[2])
