@@ -24,11 +24,23 @@ if [ -z "${ANDROID_JAR:-}" ] || [ ! -s "$ANDROID_JAR" ]; then
   exit 1
 fi
 
+# Maven Central sometimes rate-limits shared CI machines (HTTP 429). Google runs an official mirror of it, so a
+# Maven Central download that fails is tried there too.
+MIRROR="https://maven-central.storage-download.googleapis.com/maven2/"
+fetch() {   # URL OUT
+  curl -fsSL --retry 3 --retry-delay 5 -o "$2" "$1" && return 0
+  if [[ "$1" == https://repo1.maven.org/maven2/* ]]; then
+    echo "Maven Central refused $(basename "$1"); trying Google's mirror." >&2
+    curl -fsSL --retry 3 --retry-delay 5 -o "$2" "$MIRROR${1#https://repo1.maven.org/maven2/}" && return 0
+  fi
+  return 1
+}
+
 GODOT_CLASSES="$CACHE/godot-lib-$GODOT_VERSION/classes.jar"
 if [ ! -s "$GODOT_CLASSES" ]; then
   mkdir -p "$(dirname "$GODOT_CLASSES")"
   AAR_URL="https://repo1.maven.org/maven2/org/godotengine/godot/$GODOT_VERSION.$GODOT_STATUS/godot-$GODOT_VERSION.$GODOT_STATUS.aar"
-  curl -fsSL --retry 3 -o "$CACHE/godot-lib.aar" "$AAR_URL"
+  fetch "$AAR_URL" "$CACHE/godot-lib.aar"
   unzip -o -q "$CACHE/godot-lib.aar" classes.jar -d "$(dirname "$GODOT_CLASSES")"
   rm -f "$CACHE/godot-lib.aar"
 fi
@@ -48,7 +60,7 @@ if [ -z "${PLUGIN_LIBS:-}" ]; then
     name=$(basename "$url")
     jar="$CACHE/plugin-libs/${name%.*}.jar"
     if [ ! -s "$jar" ]; then
-      curl -fsSL --retry 3 -o "$CACHE/plugin-libs/$name.dl" "$url"
+      fetch "$url" "$CACHE/plugin-libs/$name.dl"
       if [[ "$name" == *.aar ]]; then
         unzip -p "$CACHE/plugin-libs/$name.dl" classes.jar > "$jar"
         rm -f "$CACHE/plugin-libs/$name.dl"

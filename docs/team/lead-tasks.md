@@ -230,6 +230,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-239 | Ferris wheel part by part: laced lit wheel, lattice towers, fifteen level-hanging gondolas (D-1276) | DATE-006 | **done** (branch `core/realism-ferris-wheel`): `FerrisParts`, `WheelRide.gondolas`, `DateSpots._ferris`; `tests/unit/test_ferris_wheel.gd`. |
 | L-240 | Google sign-in plugin and gradle dev APK (D-1277) | ACC-002 | **done** (branch `core/google-signin-plugin`): `AfterhoursGoogleSignIn.java`, manifest entry, `export_plugin.gd` dependencies, `build_plugin.sh` compile libs, CI gradle steps, `verify_apk.sh` plugin check, `GoogleSignIn.error_text`. |
 | L-241 | Firebase key and Google client IDs from GitHub to the server (D-1278) | ACC-002, push | **done** (branch `core/server-fcm-google-keys`): `infra/setup.sh` 4b, `remote.sh setup` stdin, `deploy-dev.yml`, compose and `start.sh` runtime variables, CI setup check, `docs/ops/push.md`. |
+| L-242 | Heist sim seed 11 is not the same on every machine: it wiped at 91 s in one CI run (2026-12-12, run 48990770526) but succeeds locally and on re-run; 1 failure in the last 40 runs. Find what depends on machine speed (bots, physics, shots in flight) and make it deterministic. | DR-016 | **open** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
