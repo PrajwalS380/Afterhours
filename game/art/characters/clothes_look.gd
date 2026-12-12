@@ -174,3 +174,128 @@ static func trousers(k: PartKit, w: float, col: Color) -> void:
 	for sx: float in [-1.0, 1.0]:
 		_line(k, rs, sx * 0.09, 0.975, sx * 0.145, 0.9, 0.0028, dark, "fabric", 0.0025)               # pocket mouth
 		_patch(k, rs, minf(sx * 0.03, sx * 0.12), maxf(sx * 0.03, sx * 0.12), 0.86, 0.95, 0.003, col.darkened(0.04), true)
+
+
+## A cross-body sling in the team colour (D-1229): a webbing strap from the left shoulder across the chest to a
+## small bag on the right hip, and from the shoulder down the back to the bag's side; a slide adjuster and a buckle;
+## the bag has a flap and a zip. Returned as triangles [[position, normal, colour], …] in the rest pose, to go into
+## the body's accent surface (its colour multiplies the team colour: white = the team colour itself).
+static func sling(w: float) -> Array:
+	if _sling_cache.has(w):
+		return _sling_cache[w]
+	var rs := rings(w, "top")
+	var tris: Array = []
+	var web := Color(1, 1, 1)
+	var edge := Color(0.8, 0.8, 0.8)
+	var hw := 0.017                                   # half the strap's width
+	var lift := 0.010                                 # clear of zips and pockets
+	var front := PackedVector3Array()
+	var front_n := PackedVector3Array()
+	var n := 14
+	for i in n + 1:
+		var t := float(i) / n
+		var x := lerpf(-0.105, 0.125, t)
+		var y := lerpf(1.488, 1.06, t)
+		front.append(at(rs, x, y, lift))
+		front_n.append(normal_at(rs, x, y))
+	var back := PackedVector3Array()
+	var back_n := PackedVector3Array()
+	for i in n + 1:
+		var t := float(i) / n
+		var x := lerpf(-0.105, 0.15, t)
+		var y := lerpf(1.488, 1.07, t)
+		back.append(at(rs, x, y, lift, true))
+		back_n.append(normal_at(rs, x, y, true))
+	# Over the shoulder: from the back's top, up over the top of the shoulder, down to the front's top.
+	var top := Vector3(-0.105 * w, 1.522, 0.004)
+	var path := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	for i in range(back.size() - 1, -1, -1):
+		path.append(back[i])
+		nrm.append(back_n[i])
+	path.append(top)
+	nrm.append(Vector3.UP)
+	path.append_array(front)
+	nrm.append_array(front_n)
+	_ribbon(tris, path, nrm, hw, 0.0025, web, edge)
+	# The slide adjuster on the chest and the buckle near the bag.
+	for spec: Array in [[0.35, Color(0.18, 0.18, 0.19)], [0.82, Color(0.14, 0.14, 0.15)]]:
+		var i := int(float(spec[0]) * n)
+		var c := front[i] + front_n[i] * 0.003
+		var along := (front[i + 1] - front[i - 1]).normalized()
+		_block(tris, c, along, front_n[i], Vector2(hw * 2.5, 0.022), 0.005, spec[1])
+	# The bag: on the right hip, its back against the body.
+	var hip := at(rs, 0.135, 1.05, 0.0)
+	var hn := normal_at(rs, 0.135, 1.05)
+	var up := Vector3.UP
+	var side := up.cross(hn).normalized()
+	var body := Color(0.62, 0.62, 0.62)
+	var c := hip + hn * 0.032 + Vector3(0, -0.01, 0)
+	_block(tris, c, up, hn, Vector2(0.15, 0.10), 0.056, body, side)                          # the bag
+	_block(tris, c + up * 0.032 + hn * 0.029, up, hn, Vector2(0.152, 0.042), 0.004, Color(0.5, 0.5, 0.5), side)   # flap
+	_block(tris, c - up * 0.02 + hn * 0.0285, up, hn, Vector2(0.11, 0.004), 0.002, Color(0.15, 0.15, 0.15), side)  # zip
+	_block(tris, c - up * 0.02 + hn * 0.03 + side * 0.05, up, hn, Vector2(0.008, 0.016), 0.004, Color(0.25, 0.25, 0.26), side)  # pull
+	_sling_cache[w] = tris
+	return tris
+
+
+static var _sling_cache := {}
+
+
+## A flat strap along `path` (normals `nrm`), `hw` half wide and `th` thick, with darker edges.
+static func _ribbon(tris: Array, path: PackedVector3Array, nrm: PackedVector3Array, hw: float, th: float, col: Color, edge: Color) -> void:
+	var rows := []
+	for i in path.size():
+		var a := path[maxi(i - 1, 0)]
+		var b := path[mini(i + 1, path.size() - 1)]
+		var t := (b - a).normalized()
+		var nn := (nrm[i] - t * nrm[i].dot(t)).normalized()
+		var s := t.cross(nn).normalized() * hw
+		rows.append([path[i] - s, path[i] + s, nn, s.normalized()])
+	for i in path.size() - 1:
+		var r0: Array = rows[i]
+		var r1: Array = rows[i + 1]
+		var lo0: Vector3 = r0[0]
+		var hi0: Vector3 = r0[1]
+		var lo1: Vector3 = r1[0]
+		var hi1: Vector3 = r1[1]
+		var n0: Vector3 = r0[2]
+		var n1: Vector3 = r1[2]
+		_quad(tris, lo0 + n0 * th, hi0 + n0 * th, hi1 + n1 * th, lo1 + n1 * th, n0, col)                 # the face
+		_quad(tris, lo0, lo0 + n0 * th, lo1 + n1 * th, lo1, -(r0[3] as Vector3), edge)                     # the edges
+		_quad(tris, hi0 + n0 * th, hi0, hi1, hi1 + n1 * th, r0[3], edge)
+
+
+## A box centred at c: `along` and `out` set its up and outward directions, `size` its width (across) and height
+## (along), `depth` how far it stands out.
+static func _block(tris: Array, c: Vector3, along: Vector3, out: Vector3, size: Vector2, depth: float, col: Color,
+		across := Vector3.ZERO) -> void:
+	var o := (out - along * out.dot(along)).normalized()
+	var s := across if across != Vector3.ZERO else along.cross(o).normalized()
+	var u := o.cross(s).normalized()
+	var hx := s * size.x * 0.5
+	var hy := u * size.y * 0.5
+	var hz := o * depth * 0.5
+	var faces := [[o, hx, hy], [-o, -hx, hy], [s, -hz, hy], [-s, hz, hy], [u, hx, -hz], [-u, hx, hz]]
+	for f: Array in faces:
+		var fn: Vector3 = f[0]
+		var e1: Vector3 = f[1]
+		var e2: Vector3 = f[2]
+		var dist := absf(fn.dot(hx)) + absf(fn.dot(hy)) + absf(fn.dot(hz))
+		var fc := c + fn * dist
+		_quad(tris, fc - e1 - e2, fc + e1 - e2, fc + e1 + e2, fc - e1 + e2, fn, col)
+
+
+## Two triangles, wound so they face `n` (Godot: clockwise from the front).
+static func _quad(tris: Array, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, col: Color) -> void:
+	for t: Array in [[a, b, c], [a, c, d]]:
+		var p0: Vector3 = t[0]
+		var p1: Vector3 = t[1]
+		var p2: Vector3 = t[2]
+		if (p1 - p0).cross(p2 - p0).dot(n) > 0.0:
+			var tmp := p1
+			p1 = p2
+			p2 = tmp
+		tris.append([p0, n, col])
+		tris.append([p1, n, col])
+		tris.append([p2, n, col])

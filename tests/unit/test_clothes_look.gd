@@ -143,3 +143,23 @@ func test_face_proportions_and_material() -> void:
 	assert_between(base_y - mouth_y, 0.01, 0.022, "about 1.5 cm from the nose to the lips")
 	assert_true(StandInHuman.face_material() is ShaderMaterial, "lids and lips shade like skin on Medium/High")
 	assert_true((StandInHuman.face_material() as ShaderMaterial).shader.code.contains("cull_disabled"), "thin lips seen from both sides")
+
+
+func test_sling_crosses_the_body_to_a_bag() -> void:
+	var tris: Array = ClothesLook.sling(1.0)
+	assert_true(tris.size() % 3 == 0 and tris.size() > 300, "a strap, a bag and its fittings")
+	var lo := Vector3(9, 9, 9)
+	var hi := Vector3(-9, -9, -9)
+	for v: Array in tris:
+		lo = lo.min(v[0])
+		hi = hi.max(v[0])
+	assert_true(lo.x < -0.08 and hi.x > 0.15, "from the left shoulder across to the right hip")
+	assert_true(hi.y > 1.5 and lo.y < 1.02, "over the shoulder and down to the bag")
+	assert_true(lo.z < -0.1 and hi.z > 0.08, "on the front and down the back")
+	var faced := 0
+	for i in range(0, tris.size(), 3):
+		var a: Vector3 = tris[i][0]
+		var f := (tris[i + 1][0] as Vector3 - a).cross(tris[i + 2][0] as Vector3 - a)
+		if f.length() > 1e-10 and f.dot(tris[i][1]) < 0.0:
+			faced += 1
+	assert_true(faced > tris.size() / 3 * 0.95, "faces wound to face out")

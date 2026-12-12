@@ -104,9 +104,8 @@ func _ready() -> void:
 	var w: float = {"slim": 0.88, "regular": 1.0, "broad": 1.14}.get(build, 1.0)   # body width (AVA-006 visuals)
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
 	# The body, head, nose, arms, legs, hands and shoes are one shaped skin (BodyLoft, SYS-W15 v1); only the ears, hair, the
-	# strap, masks and headwear are still simple shapes. The gun is a real model on the hands' bone (GunLook, D-1210).
+	# sling (ClothesLook.sling), masks and headwear are still simple shapes. The gun is a real model on the hands' bone (GunLook, D-1210).
 	var parts := [
-		["torso", _box(Vector3(0.028, 0.4, 0.012)), Vector3(0.075, 0.36, -0.123 * w), Color.WHITE, Vector3.ONE, 1],   # bag strap
 		# The ears (AVA-012 AC4 review, D-1195); the head itself and the nose are lofts (BodyLoft.head, nose: D-1227).
 		["head", _sphere(0.03), Vector3(-0.09, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3(0.3, 1.0, 0.62), 0],
 		["head", _sphere(0.03), Vector3(0.09, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3(0.3, 1.0, 0.62), 0],
@@ -125,6 +124,8 @@ func _ready() -> void:
 		for part in parts:
 			if part[5] == surface:
 				_add_part(st, part, global_rest[part[0]])
+		if surface == 1:
+			_add_sling(st, w)
 		if surface == 0:
 			for loft in BodyLoft.all(w, top_cut if top_cut in BodyLoft.CUTS else "jacket", shoes if shoes in BodyLoft.SHOE_STYLES else "trainer"):
 				BodyLoft.add(st, loft[0], loft[1], _bone, colors, loft[2] if loft.size() > 2 else BodyLoft.SIDES)
@@ -133,6 +134,7 @@ func _ready() -> void:
 	mesh.surface_set_material(0, body_material(Graphics.tier == Graphics.Tier.LOW))
 	_accent_mat = StandardMaterial3D.new()
 	_accent_mat.albedo_color = accent
+	_accent_mat.vertex_color_use_as_albedo = true   # the sling's buckles and flap are shades of the team colour
 	_accent_mat.roughness = 0.5
 	_accent_mat.emission_enabled = true
 	_accent_mat.emission = accent
@@ -391,6 +393,19 @@ func _add_part(st: SurfaceTool, part: Array, bone_pos: Vector3) -> void:
 		st.set_bones(bones)
 		st.set_weights(weights)
 		st.add_vertex(at + turn * (verts[i] * scale_by))
+
+
+## The cross-body sling (ClothesLook.sling) on the torso bone, in the accent surface.
+func _add_sling(st: SurfaceTool, w: float) -> void:
+	var bones := PackedInt32Array([_bone.torso, 0, 0, 0])
+	var weights := PackedFloat32Array([1.0, 0.0, 0.0, 0.0])
+	for v: Array in ClothesLook.sling(w):
+		st.set_color(v[2])
+		st.set_uv(Vector2.ZERO)
+		st.set_normal(v[1])
+		st.set_bones(bones)
+		st.set_weights(weights)
+		st.add_vertex(v[0])
 
 
 ## Team colour on the strap (like the visor on the capsule).
