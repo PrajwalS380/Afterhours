@@ -350,3 +350,21 @@ func test_the_sea_wall_and_pier_railings_are_built_in_bays() -> void:
 	assert_eq(bays.size(), 106 + 11, "the whole sea wall is built")
 	assert_eq(rails.size(), 34, "both sides and the end of the pier")
 	map.queue_free()
+
+
+func test_the_boundary_wall_is_built_in_bays_facing_the_map() -> void:
+	# The 6 m boundary wall in 5 m precast bays with wire on top, face flush with the collision (D-1247).
+	var bay := BuildingParts.unit_mesh("perimeter_wall").get_aabb()
+	assert_true(bay.size.x > 4.95 and bay.size.x < 5.3 and bay.end.y > 6.0 and bay.end.y < 6.6, "a 5 m bay with wire on top (%s)" % bay)
+	var was := Greybox.force_realism
+	Greybox.force_realism = true
+	var map := HarbourMap.new()
+	add_child(map)
+	map.build(2026)
+	Greybox.force_realism = was
+	var bays := map.models.filter(func(m: Dictionary) -> bool: return (m.id as String).begins_with("perimeter_wall"))
+	assert_eq(bays.size(), 120 + 2 * 114, "north wall and both side walls up to the shore")
+	for m: Dictionary in bays:
+		var face: Vector3 = (m.xf as Transform3D) * Vector3(0, 0, 0.5)
+		assert_true(absf(face.x) <= 300.01 and face.z >= -300.01, "the face is on the map's edge (%s)" % face)
+	map.queue_free()

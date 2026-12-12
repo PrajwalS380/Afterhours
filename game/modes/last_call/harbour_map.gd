@@ -218,9 +218,21 @@ func _ground_and_bounds() -> void:
 			_batch.box("ground", Vector3(-HALF + ix * 50.0 + 25.0, -0.5, z0 + depth * 0.5), Vector3(50, 1, depth), "floor")
 	_batch.box("ground", Vector3(0, -1.4, WATER_Z + 30), Vector3(HALF * 2, 0.2, 60), "water", Vector3.ZERO, false)
 	# Fences around the land; the shoreline is blocked except for the pier.
-	_batch.box("ground", Vector3(0, 3, -HALF - 0.5), Vector3(HALF * 2, 6, 1), "wall")
-	_batch.box("ground", Vector3(-HALF - 0.5, 3, 0), Vector3(1, 6, HALF * 2), "wall")
-	_batch.box("ground", Vector3(HALF + 0.5, 3, 0), Vector3(1, 6, HALF * 2), "wall")
+	var edge := GreyboxBatch.INVISIBLE if palette.realistic else "wall"
+	_batch.box("ground", Vector3(0, 3, -HALF - 0.5), Vector3(HALF * 2, 6, 1), edge)
+	_batch.box("ground", Vector3(-HALF - 0.5, 3, 0), Vector3(1, 6, HALF * 2), edge)
+	_batch.box("ground", Vector3(HALF + 0.5, 3, 0), Vector3(1, 6, HALF * 2), edge)
+	if palette.realistic:   # the boundary wall in 5 m precast bays, its face toward the map (D-1247)
+		for i in 120:
+			var along := -HALF + 2.5 + i * 5.0
+			var id := "perimeter_wall_b" if i % 7 == 3 else "perimeter_wall"
+			models.append({"sector": sector_at(Vector3(along, 0, -HALF + 1.0)), "id": id,
+				"xf": Transform3D(Basis.IDENTITY, Vector3(along, 0, -HALF - 0.5))})
+			if along < WATER_Z:   # the side walls stop at the shore
+				models.append({"sector": sector_at(Vector3(-HALF + 1.0, 0, along)), "id": id,
+					"xf": Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-HALF - 0.5, 0, along))})
+				models.append({"sector": sector_at(Vector3(HALF - 1.0, 0, along)), "id": id,
+					"xf": Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(HALF + 0.5, 0, along))})
 	var quay := GreyboxBatch.INVISIBLE if palette.realistic else "wall"
 	_batch.box("ground", Vector3(-35, 0.6, WATER_Z + 0.3), Vector3(530, 1.2, 0.6), quay)   # sea wall
 	_batch.box("ground", Vector3(268, 0.6, WATER_Z + 0.3), Vector3(56, 1.2, 0.6), quay)

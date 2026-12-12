@@ -11,7 +11,7 @@ extends RefCounted
 ##   • metro_kiosk (4 × 2 × 1.2 m, the metro hall; front −z): two ticket machines (lit screens, card readers, ticket
 ##     slots) and a drinks machine (lit front with rows of cans), on one plinth.
 
-const IDS := ["fountain", "bar_counter", "metro_kiosk", "quay_wall", "quay_wall_ring", "pier_rail", "pier_rail_pile"]
+const IDS := ["fountain", "bar_counter", "metro_kiosk", "quay_wall", "quay_wall_ring", "pier_rail", "pier_rail_pile", "perimeter_wall", "perimeter_wall_b"]
 const STONE := Color(0.17, 0.155, 0.13)
 const DARK := Color(0.02, 0.02, 0.022)
 const BRASS := Color(0.55, 0.38, 0.12)
@@ -47,6 +47,8 @@ static func build(k: PartKit, id: String) -> void:
 			_quay(k, id == "quay_wall_ring")
 		"pier_rail", "pier_rail_pile":
 			_pier_rail(k, id == "pier_rail_pile")
+		"perimeter_wall", "perimeter_wall_b":
+			_perimeter(k, id == "perimeter_wall_b")
 
 
 static func _glow(key: String, c: Color, e: float) -> StandardMaterial3D:
@@ -297,3 +299,44 @@ static func _pier_rail(k: PartKit, pile: bool) -> void:
 		k.cyl("paint_matte", Color(0.02, 0.025, 0.012), Vector3(0, -1.25, 0.1), Vector3(0, -1.6, 0.1), 0.175, -1.0, 10)         # tide-line slime
 		k.box("wood", wood.lightened(0.05), Vector3(0, -0.45, 0.1), Vector3(2.0, 0.22, 0.12))                     # waler under the deck edge
 		k.cyl("wood", wood, Vector3(-0.9, -0.5, 0.1), Vector3(0.0, -1.25, 0.1), 0.05, -1.0, 6)                    # brace
+
+
+static func _perimeter(k: PartKit, b: bool) -> void:
+	var conc := Color(0.07, 0.068, 0.063)
+	var f := 0.5                                            # the map-side face
+	k.box("paint_matte", conc, Vector3(0, 2.8, 0.25), Vector3(4.6, 5.6, 0.5))                                    # panel
+	for y in 8:                                                                                                    # formwork lines
+		k.box("paint_matte", conc.darkened(0.25), Vector3(0, 0.55 + y * 0.66, f + 0.002), Vector3(4.6, 0.02, 0.004))
+	k.box("paint_matte", conc.lightened(0.08), Vector3(2.5, 3.0, 0.2), Vector3(0.45, 6.0, 0.7))                  # pilaster
+	k.box("paint_matte", conc.lightened(0.04), Vector3(0, 5.75, 0.25), Vector3(5.0, 0.3, 0.6))                  # coping
+	k.box("paint_matte", conc.lightened(0.06), Vector3(0, 5.92, 0.25), Vector3(5.0, 0.05, 0.66))
+	k.box("paint_matte", conc.darkened(0.15), Vector3(0, 0.12, f + 0.02), Vector3(5.0, 0.24, 0.05))             # footing
+	k.box("fabric", Color(0.02, 0.028, 0.012), Vector3(0, 0.3, f + 0.004), Vector3(4.6, 0.36, 0.004))          # damp and moss
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77 if b else 31
+	for i in 5:                                                                                                    # rain stains
+		var x := rng.randf_range(-2.1, 2.1)
+		var l := rng.randf_range(1.0, 3.2)
+		var w := rng.randf_range(0.04, 0.16)
+		k.box("paint_matte", conc.darkened(0.18), Vector3(x, 5.6 - l * 0.5, f + 0.003), Vector3(w, l, 0.004))
+		k.box("paint_matte", conc.darkened(0.3), Vector3(x, 5.6 - l * 0.25, f + 0.004), Vector3(w * 0.5, l * 0.5, 0.004))
+	# Brackets leaning in over the map with three strands of barbed wire, and a coil of razor wire on the coping.
+	var dark := Color(0.06, 0.06, 0.06)
+	var lean := Vector3(0, 0.55, 0.45)
+	k.cyl("metal_dark", dark, Vector3(2.5, 5.95, 0.3), Vector3(2.5, 5.95, 0.3) + lean, 0.02, -1.0, 6)
+	for w in 3:
+		var t := (w + 1) / 3.0
+		var p := Vector3(0, 5.95, 0.3) + lean * t
+		var pts := PackedVector3Array()
+		for j in 9:
+			pts.append(Vector3(-2.5 + j * 0.625, p.y - 0.03 * sin(PI * j / 8.0), p.z))
+		k.tube("metal_dark", dark, pts, 0.004, 3, false)
+		for j in 8:                                                                                                # barbs
+			var q := Vector3(-2.2 + j * 0.625, p.y, p.z)
+			k.box("metal_dark", dark, q, Vector3(0.012, 0.04, 0.012), Basis(Vector3.RIGHT, 0.7))
+	k.spring("paint", Color(0.18, 0.18, 0.18), Vector3(-2.5, 6.15, 0.25), Vector3(2.5, 6.15, 0.25), 0.2, 0.004, 11.0, 3)
+	if b:
+		k.cyl("paint", Color(0.1, 0.1, 0.11), Vector3(-1.5, 5.6, f + 0.1), Vector3(-1.5, 0.15, f + 0.1), 0.05, -1.0, 8)  # drain pipe
+		for y: float in [1.2, 3.0, 4.8]:
+			k.box("metal_dark", dark, Vector3(-1.5, y, f + 0.05), Vector3(0.14, 0.04, 0.1))
+		k.box("paint_matte", Color(0.13, 0.125, 0.115), Vector3(1.0, 1.6, f + 0.005), Vector3(1.1, 0.8, 0.008))  # rendered patch
