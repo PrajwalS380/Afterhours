@@ -24,24 +24,45 @@ var _sliders := {}                 ## setting key → HSlider (reset_aim moves t
 const GYRO_MODES := [["off", "Gyro off"], ["always", "Gyro always"], ["ads", "Gyro only when aiming"]]
 
 
+var _scroll: ScrollContainer
+
+
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	# Centred on screen and growing evenly both ways, so it never slides off an edge (owner's phone test,
+	# 2026-12-12: it opened bottom-right with "Done" out of reach).
 	custom_minimum_size = Vector2(760, 0)
+	resized.connect(_centre)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.04, 0.05, 0.09, 0.94)
+	style.bg_color = Color(0.04, 0.05, 0.09, 0.97)
 	style.set_corner_radius_all(18)
 	style.set_content_margin_all(28)
 	add_theme_stylebox_override("panel", style)
 
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(760, 600)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
+	var frame := VBoxContainer.new()
+	frame.add_theme_constant_override("separation", 14)
+	add_child(frame)
+	# Header stays put while the list scrolls: the title and a close button on the right.
+	var header := HBoxContainer.new()
+	var title := _label("Aim settings", 30)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var x := CloseButton.new()
+	x.name = "Close"
+	x.tooltip_text = UiKit.t("Close")
+	x.pressed.connect(func() -> void: closed.emit())
+	header.add_child(x)
+	frame.add_child(header)
+
+	_scroll = ScrollContainer.new()
+	_scroll.custom_minimum_size = Vector2(760, 600)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	frame.add_child(_scroll)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(box)
-	box.add_child(_label("Aim settings", 30))
+	_scroll.add_child(box)
+	_fit()
+	get_viewport().size_changed.connect(_fit)
 
 	for s in SLIDERS:
 		var row := HBoxContainer.new()
@@ -317,6 +338,38 @@ func _ready() -> void:
 	close.add_theme_font_size_override("font_size", 26)
 	close.pressed.connect(func() -> void: closed.emit())
 	box.add_child(close)
+
+
+## The list is as tall as the screen allows (header and margins stay visible), at most 600.
+func _fit() -> void:
+	if _scroll == null or not is_inside_tree():
+		return
+	var h := get_viewport_rect().size.y
+	_scroll.custom_minimum_size.y = clampf(h - 56.0 - 72.0 - 14.0 - 48.0, 240.0, 600.0)
+	reset_size()
+	_centre()
+
+
+func _centre() -> void:
+	if is_inside_tree():
+		position = ((get_viewport_rect().size - size) / 2.0).round()
+
+
+## A round "✕" drawn with lines, so it shows on every font.
+class CloseButton extends Button:
+	func _init() -> void:
+		custom_minimum_size = Vector2(72, 72)
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) * 0.42
+		draw_circle(c, r, Color(1, 1, 1, 0.22 if is_hovered() or button_pressed else 0.12))
+		var d := r * 0.45
+		var col := Color(1, 1, 1, 0.95)
+		draw_line(c + Vector2(-d, -d), c + Vector2(d, d), col, 4.0, true)
+		draw_line(c + Vector2(d, -d), c + Vector2(-d, d), col, 4.0, true)
 
 
 ## UX-005: saved on the phone and applied at once to every screen.
