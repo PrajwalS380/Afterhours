@@ -36,7 +36,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 14 | Weather: rain streaks, splashes, drips, and no rain or puddles under roofs | soft streaks (D-1230); splashes on the road (D-1231); dry under cover (D-1237); drips off the roofs (D-1253) | **Built** |
 | 15 | Buildings: windows on blank walls, curtains, lit rooms, then balconies, grilles, AC units, signs | blind windows with curtained lit/dark panes (D-1232); AC units and grilles (D-1252); balconies and signs next | In progress |
 | 16 | Market and loose props: stalls, fish counters, crates and pallets, the bar counter | stalls built (D-1233); loaded pallets for the loose boxes (D-1234); container frames and doors (D-1241); the gantry crane (D-1242); parked cars are the real cars (D-1235); fish counters (D-1236); the fountain, bar counter and metro kiosks (D-1244) | **Built** |
-| 17 | Vehicles in the world: parked cars, the metro train, delivery trucks, boats | parked cars (D-1235); the metro train and its rails (D-1238); the station's void and lit platform (D-1239); the extraction trawler (D-1240) | In progress |
+| 17 | Vehicles in the world: parked cars, the metro train, delivery trucks, boats | parked cars (D-1235); the metro train and its rails (D-1238); the station's void and lit platform (D-1239); the extraction trawler (D-1240); the fish market's delivery trucks are the parked vans (D-1235) | **Built** |
 | 18 | Things you use in LAST CALL: payphones, vault doors and terminals | built (D-1243) | **Built** |
 | 19 | Fixed fittings: the Market fountain, the Nightclub bar, the metro kiosks | built (D-1244) | **Built** |
 | 20 | Sector lamp posts: base, pole, lantern lit in its colour | built (D-1245) | **Built** |
@@ -46,6 +46,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 24 | People's shoulders (deltoid, trapezius) and the fall of long hair | built (D-1249) | **Built** |
 | 25 | Facial hair: beard, stubble, moustache grown over the jaw and lip | built (D-1250) | **Built** |
 | 26 | Hands: curled fingers, knuckles and joints, fingernails | built (D-1251) | **Built** |
+| 27 | The training range: pallets, concrete walls, platform, tunnel, boundary bays | built (D-1255) | **Built** |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

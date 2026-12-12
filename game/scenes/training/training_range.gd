@@ -116,7 +116,11 @@ func _build_world() -> void:
 	for i in 4:   # perimeter walls
 		var side := Vector3.FORWARD.rotated(Vector3.UP, i * PI * 0.5)
 		var size := Vector3(100, 4, 1) if absf(side.z) > 0.5 else Vector3(1, 4, 100)
-		g.box("wall", side * 50.0 + Vector3(0, 2, 0), size, "wall")
+		var wall := g.box("wall", side * 50.0 + Vector3(0, 2, 0), size, "wall")
+		if g.realistic:   # precast bays with wire on top, facing in (D-1255; the Harbour's boundary wall, D-1247)
+			_hide_box(wall)
+	if g.realistic:
+		_perimeter_bays()
 
 	# Distance lane: markers every 10 m from the spawn point.
 	for k in range(1, 9):
@@ -139,22 +143,87 @@ func _build_world() -> void:
 		[Vector3(4, 1.0, 15), Vector3(1.2, 2, 1.2)], [Vector3(-4, 1.0, 5), Vector3(1.2, 2, 1.2)],
 		[Vector3(3, 0.6, -5), Vector3(2.4, 1.2, 1.2)],
 	]
-	for c in crates:
-		g.box("crate", c[0], c[1], "crate")
+	for i in crates.size():
+		var c: Array = crates[i]
+		var body := g.box("crate", c[0], c[1], "crate")
+		if not g.realistic:
+			continue
+		# On screens, part by part over the same box (D-1255): the thin ones are low concrete walls, the rest are
+		# loaded pallets like the Harbour's.
+		var size: Vector3 = c[1]
+		var base: Vector3 = c[0] - Vector3(0, size.y * 0.5, 0)
+		_hide_box(body)
+		if size.z < 0.5:
+			_look(body, "quay_wall", Transform3D(Basis().scaled(Vector3(size.x / 5.0, size.y / 1.2, size.z / 0.6)), base))
+		else:
+			_look(body, CargoParts.IDS[i % CargoParts.IDS.size()], Transform3D(Basis(Vector3.UP, PI * (i % 2)).scaled(size), base))
 
 	# Ramp (about 20°) up to a 2 m platform.
 	g.box("ramp", Vector3(15, 1.0, 16.5), Vector3(4, 0.3, 5.8), "wall", Vector3(20, 0, 0))
-	g.box("platform", Vector3(15, 1.0, 9), Vector3(6, 2, 10), "crate")
+	var platform := g.box("platform", Vector3(15, 1.0, 9), Vector3(6, 2, 10), "pier" if g.realistic else "crate")
+	if g.realistic:   # a cast concrete block: wall bays round its sides under a concrete top (D-1255)
+		for side in 4:
+			var yaw := side * PI * 0.5
+			var along_x := side % 2 == 0
+			var length := 6.0 if along_x else 10.0
+			var half_other := 5.0 if along_x else 3.0
+			var bays := 1 if along_x else 2
+			for k in bays:
+				var t := -length * 0.5 + length / bays * (k + 0.5)
+				var basis := Basis(Vector3.UP, yaw)
+				var at := Vector3(15, 0, 9) + basis * Vector3(t, 0, half_other - 0.31)
+				_look(platform, "quay_wall", Transform3D(basis.scaled(Vector3(length / bays / 5.0, 2.0 / 1.2, 1.0)), at))
 	g.box("neon_edge", Vector3(15, 2.02, 4.1), Vector3(6, 0.04, 0.08), "neon_pink")
 
 	# Low tunnel: 1.4 m roof — you must crouch to get through.
-	g.box("tunnel_l", Vector3(-21, 0.7, 10), Vector3(0.4, 1.4, 6), "wall")
-	g.box("tunnel_r", Vector3(-19, 0.7, 10), Vector3(0.4, 1.4, 6), "wall")
+	for x: float in [-21.0, -19.0]:
+		var side_wall := g.box("tunnel_l" if x < -20.0 else "tunnel_r", Vector3(x, 0.7, 10), Vector3(0.4, 1.4, 6), "wall")
+		if g.realistic:   # concrete walls under the roof (D-1255), their good face outward
+			_hide_box(side_wall)
+			var yaw := -PI * 0.5 if x < -20.0 else PI * 0.5
+			_look(side_wall, "quay_wall", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(6.0 / 5.0, 1.4 / 1.2, 0.4 / 0.6)), Vector3(x, 0, 10)))
 	g.box("tunnel_roof", Vector3(-20, 1.6, 10), Vector3(2.4, 0.4, 6), "crate")
 	g.box("tunnel_sign", Vector3(-20, 1.82, 13.05), Vector3(2.0, 0.06, 0.06), "neon_pink")
 
 	g.light(Vector3(-13, 3, 28), Color("ff3d7f"))
 	g.light(Vector3(15, 4, 6), Color("3de0ff"))
+
+
+## The box's own mesh hides; a detailed model stands in for it (D-1255). Collision is unchanged.
+func _hide_box(body: StaticBody3D) -> void:
+	for ch in body.get_children():
+		if ch is MeshInstance3D:
+			(ch as MeshInstance3D).visible = false
+
+
+## A detailed model (BuildingParts.unit_mesh) at a world transform, under the box it dresses.
+func _look(body: StaticBody3D, id: String, xf: Transform3D) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Look%d" % body.get_child_count()
+	mi.mesh = BuildingParts.unit_mesh(id)
+	body.add_child(mi)
+	mi.global_transform = xf
+
+
+## The range's 4 m wall in 5 m precast bays, scaled to its height, all facing in: one MultiMesh.
+func _perimeter_bays() -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = BuildingParts.unit_mesh("perimeter_wall")
+	var xfs: Array[Transform3D] = []
+	for side in 4:
+		var yaw := side * PI * 0.5
+		var basis := Basis(Vector3.UP, yaw)
+		for i in 20:
+			var along := -47.5 + i * 5.0
+			xfs.append(Transform3D(basis.scaled(Vector3(1, 4.0 / 6.0, 1)), basis * Vector3(along, 0, -50.0)))
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "PerimeterBays"
+	mi.multimesh = mm
+	add_child(mi)
 
 
 ## Weapon rack + armor + meds next to the spawn: walk over to try everything (items reappear).

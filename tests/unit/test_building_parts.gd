@@ -383,3 +383,26 @@ func test_windows_get_ac_units_and_grilles_but_never_a_grille_you_can_see_throug
 	assert_true(ac.end.y < 0.0 and ac.end.z > BuildingParts.FACE + 0.2, "the AC hangs under the sill, off the wall (%s)" % ac)
 	var grille := BuildingParts.unit_mesh("win_grille").get_aabb()
 	assert_true(grille.size.x > BuildingParts.WIN_W and grille.size.y > BuildingParts.WIN_H, "the grille covers the window")
+
+
+func test_the_training_range_is_dressed_on_screens() -> void:
+	# The range's crates, low walls, tunnel, platform and boundary are drawn part by part on screens (D-1255);
+	# headless it stays plain boxes and the collision is the same either way.
+	var was := Greybox.force_realism
+	Greybox.force_realism = true
+	var range_scene: Node = load("res://game/scenes/training/training_range.tscn").instantiate()
+	add_child(range_scene)
+	Greybox.force_realism = was
+	await get_tree().physics_frame
+	var looks := range_scene.find_children("*Look*", "MeshInstance3D", true, false)
+	assert_true(looks.size() >= 7 + 2 + 6, "crates, tunnel walls and the platform's facings (%d)" % looks.size())
+	assert_true(range_scene.get_node_or_null("PerimeterBays") != null, "the boundary in precast bays")
+	var dressed := 0
+	for body in range_scene.find_children("*", "StaticBody3D", true, false):
+		for ch in body.get_children():
+			if ch is CollisionShape3D:
+				if body.find_children("Look*", "MeshInstance3D", false, false).size() > 0:
+					dressed += 1
+				break
+	assert_true(dressed >= 7 + 2 + 1, "every dressed box still collides (%d)" % dressed)
+	range_scene.queue_free()
