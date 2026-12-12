@@ -46,3 +46,35 @@ func test_brands_are_fictional() -> void:
 	for b: Array in HarbourDetail.BRANDS:
 		for real in ["COCA", "PEPSI", "AIRTEL", "JIO", "TATA", "AMUL", "SAMSUNG", "VODAFONE"]:
 			assert_false(str(b[0]).contains(real), "%s is not a real brand" % b[0])
+
+
+func test_hoardings_are_lit_by_their_lamps_not_glowing_boxes() -> void:
+	# D-1272: the face is brightest under its three lamps and falls off down and along it, and never blows out.
+	var root := Node3D.new()
+	add_child(root)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var glow := SurfaceTool.new()
+	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
+	HarbourDetail._hoarding(root, st, glow, Vector3.ZERO, 12.0, ["TEST", Color(1, 1, 1)], 0.0)
+	var arrays := glow.commit_to_arrays()
+	var cols: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var hi := 0.0
+	var lo := 9.0
+	var top_sum := 0.0
+	var bottom_sum := 0.0
+	for i in cols.size():
+		if absf(verts[i].z + 0.08) > 0.001:
+			continue   # the lamps' lenses, not the face
+		var b := cols[i].r
+		hi = maxf(hi, b)
+		lo = minf(lo, b)
+		if verts[i].y > 3.9:
+			top_sum += b
+		elif verts[i].y < 2.4:
+			bottom_sum += b
+	assert_true(hi <= 0.75, "the face never blows out (%.2f)" % hi)
+	assert_true(hi > lo * 1.8, "pools of light under the lamps (%.2f … %.2f)" % [lo, hi])
+	assert_true(top_sum > bottom_sum, "brighter near the lamps at the top")
+	root.free()

@@ -86,17 +86,57 @@ static func add(root: Node3D, buildings: Array, lamps: Array[Vector3]) -> Array:
 	return added
 
 
-## A hoarding on a roof: two steel legs, a frame, a lit panel and the brand's name.
+## A hoarding on a roof: a lit printed face on a braced steel truss, flood lamps on arms, a walkway (D-1272).
 ## `yaw` turns it so its lit side faces the middle of the sector, where people are.
 static func _hoarding(root: Node3D, st: SurfaceTool, glow: SurfaceTool, top: Vector3, w: float, brand: Array, yaw: float) -> Array:
+	# Part by part (D-1272): a printed flex face on a steel truss with braces, lit from three flood lamps on arms
+	# over its top edge (brightest under each lamp, falling off down the face — not a glowing box), and a
+	# maintenance walkway with a railing along its foot.
 	var width := minf(w * 0.6, 9.0)
 	var base := top
 	var rot := Basis(Vector3.UP, yaw)
 	var steel := Color("2c2e31")
-	for x in [-width * 0.35, width * 0.35]:
-		_prim(st, _box(Vector3(0.18, 2.0, 0.18)), Transform3D(rot, base + rot * Vector3(x, 1.0, 0)), steel)
-	_prim(st, _box(Vector3(width + 0.3, 2.3, 0.2)), Transform3D(rot, base + rot * Vector3(0, 3.15, 0.05)), steel)
-	_prim(glow, _box(Vector3(width, 2.0, 0.05)), Transform3D(rot, base + rot * Vector3(0, 3.15, -0.08)), brand[1])
+	var rust := Color("4a3426")
+	var face_h := 2.0
+	var face_y := 3.15                                     # centre of the face above the roof
+	var y0 := face_y - face_h * 0.5
+	var y1 := face_y + face_h * 0.5
+	# Legs and back truss: verticals, top and bottom chords, diagonal braces between them.
+	var posts := maxi(2, int(ceil(width / 2.5)) + 1)
+	for i in posts:
+		var x := -width * 0.5 + width * i / float(posts - 1)
+		_prim(st, _box(Vector3(0.1, y1 + 0.1, 0.1)), Transform3D(rot, base + rot * Vector3(x, (y1 + 0.1) * 0.5, 0.45)), steel)
+		_prim(st, _box(Vector3(0.08, y0, 0.08)), Transform3D(rot, base + rot * Vector3(x, y0 * 0.5, 0.0)), steel)
+		_prim(st, _box(Vector3(0.06, 0.06, 0.5)), Transform3D(rot, base + rot * Vector3(x, y1 - 0.1, 0.22)), steel)
+		if i < posts - 1:   # a brace across each bay, rust weeping from its welds
+			var bay := width / float(posts - 1)
+			var len := sqrt(bay * bay + face_h * face_h)
+			var ang := atan2(face_h, bay) * (1.0 if i % 2 == 0 else -1.0)
+			_prim(st, _box(Vector3(len, 0.05, 0.05)), Transform3D(rot * Basis(Vector3.BACK, ang),
+				base + rot * Vector3(x + bay * 0.5, face_y, 0.45)), rust if i % 3 == 1 else steel)
+	for y: float in [y0 + 0.05, y1 - 0.05]:
+		_prim(st, _box(Vector3(width + 0.1, 0.08, 0.08)), Transform3D(rot, base + rot * Vector3(0, y, 0.45)), steel)
+	# The frame round the face, then the face itself (in the glow mesh), lit from above.
+	_prim(st, _box(Vector3(width + 0.3, face_h + 0.3, 0.12)), Transform3D(rot, base + rot * Vector3(0, face_y, 0.06)), steel)
+	_lit_face(glow, base, rot, width, face_h, face_y, brand[1])
+	# Three flood lamps on arms reaching out over the top edge, their lenses glowing.
+	for k in 3:
+		var x := (k - 1) * width * 0.33
+		_prim(st, _box(Vector3(0.05, 0.05, 1.0)), Transform3D(rot, base + rot * Vector3(x, y1 + 0.2, -0.45)), steel)
+		_prim(st, _box(Vector3(0.05, 0.25, 0.05)), Transform3D(rot, base + rot * Vector3(x, y1 + 0.05, 0.0)), steel)
+		var head := base + rot * Vector3(x, y1 + 0.16, -0.95)
+		var tilt := Basis(Vector3.RIGHT, 0.85)   # aimed back down at the face
+		_prim(st, _box(Vector3(0.32, 0.2, 0.12)), Transform3D(rot * tilt, head), Color("1d1f22"))
+		_prim(glow, _box(Vector3(0.26, 0.14, 0.02)), Transform3D(rot * tilt, head + rot * (tilt * Vector3(0, 0, 0.065))),
+			Color(1.0, 0.92, 0.78))
+	# Walkway hung under the face: a grating, posts and a top rail just below the print.
+	var wy := y0 - 0.95
+	_prim(st, _box(Vector3(width, 0.04, 0.6)), Transform3D(rot, base + rot * Vector3(0, wy, -0.3)), Color("3b3d40"))
+	for i in posts:
+		var x := -width * 0.5 + width * i / float(posts - 1)
+		_prim(st, _box(Vector3(0.04, 0.9, 0.04)), Transform3D(rot, base + rot * Vector3(x, wy + 0.45, -0.58)), steel)
+	_prim(st, _box(Vector3(width, 0.04, 0.04)), Transform3D(rot, base + rot * Vector3(0, wy + 0.9, -0.58)), steel)
+	_prim(st, _box(Vector3(width, 0.03, 0.03)), Transform3D(rot, base + rot * Vector3(0, wy + 0.45, -0.58)), steel)
 	var label := Label3D.new()
 	label.name = "Hoarding"
 	label.text = brand[0]
@@ -104,12 +144,42 @@ static func _hoarding(root: Node3D, st: SurfaceTool, glow: SurfaceTool, top: Vec
 	label.pixel_size = clampf(width / (float(str(brand[0]).length()) * 62.0), 0.006, 0.02)
 	label.modulate = Color(0.06, 0.05, 0.06)
 	label.outline_size = 0
-	label.position = base + rot * Vector3(0, 3.15, -0.12)
+	label.position = base + rot * Vector3(0, face_y, -0.12)
 	label.rotation.y = yaw + PI    # faces the same way as the panel's lit side
 	label.double_sided = false
 	label.visibility_range_end = DETAIL_M
 	root.add_child(label)
 	return [label]
+
+
+## The printed face as a grid, each vertex as bright as the three lamps above make it: a pool of light under each,
+## falling off down the face and toward its ends, a little grime streaked down from the top edge (D-1272).
+static func _lit_face(glow: SurfaceTool, base: Vector3, rot: Basis, width: float, face_h: float, face_y: float, col: Color) -> void:
+	var nx := 18
+	var ny := 8
+	var n := rot * Vector3(0, 0, -1)
+	var pts := []
+	for j in ny + 1:
+		var row := []
+		for i in nx + 1:
+			var x := -width * 0.5 + width * i / float(nx)
+			var down := face_h * j / float(ny)        # metres down from the top edge
+			var lit := 0.0
+			for k in 3:
+				var dx := (x - (k - 1) * width * 0.33) / (width * 0.2)
+				lit += exp(-dx * dx) * exp(-down * 0.55)
+			var grime := 0.9 + 0.1 * sin(x * 7.3 + j) * (1.0 - down / face_h)
+			var b := clampf(0.28 + 0.62 * lit, 0.0, 1.0) * grime
+			row.append([base + rot * Vector3(x, face_y + face_h * 0.5 - down, -0.08), Color(col.r * b, col.g * b, col.b * b) * 0.7])
+		pts.append(row)
+	for j in ny:
+		for i in nx:
+			var q: Array = [pts[j][i], pts[j][i + 1], pts[j + 1][i + 1], pts[j + 1][i]]
+			for t: Array in [[q[0], q[2], q[1]], [q[0], q[3], q[2]]]:
+				for v: Array in t:
+					glow.set_color(v[1])
+					glow.set_normal(n)
+					glow.add_vertex(v[0])
 
 
 ## Overhead wires between neighbouring lamp poles: three power lines 6.4–7 m up and, under them, a slacker bundle of
