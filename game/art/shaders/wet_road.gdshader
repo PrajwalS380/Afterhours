@@ -20,6 +20,8 @@ uniform vec3 sky_glow : source_color = vec3(0.30, 0.15, 0.07);
 
 varying vec3 world_pos;
 
+#include "res://game/art/shaders/rain_cover.gdshaderinc"
+
 float h21(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -66,15 +68,22 @@ void vertex() {
 
 void fragment() {
 	vec2 p = world_pos.xz;
+	// Dry under a roof and on anything facing down, i.e. ceilings (D-1237).
+	float down = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	float indoor = rain_covered(world_pos);
+	float open_sky = (1.0 - indoor) * step(-0.5, down);
+	float wet_here = wet * open_sky;
+	float rain_here = rain * open_sky;
 	float n = texture(puddle_noise, p * 0.035).r;
 	float grain = texture(grain_noise, p * 0.45).r;
-	float puddle = smoothstep(puddle_level, puddle_level + 0.04, n) * wet;
+	float puddle = smoothstep(puddle_level, puddle_level + 0.04, n) * wet_here;
 	float damp = smoothstep(puddle_level - 0.2, puddle_level, n);
-	float film = wet * (0.55 + 0.45 * damp);                    // a thin water film everywhere, thicker near puddles
+	float film = wet_here * (0.55 + 0.45 * damp);                    // a thin water film everywhere, thicker near puddles
 	ALBEDO = base_color * (0.7 + 0.6 * grain) * mix(1.0, 0.5, max(puddle, film * 0.5));
+	ALBEDO = mix(ALBEDO, vec3(0.13, 0.125, 0.115) * (0.8 + 0.4 * grain), indoor);   // indoors: dry, swept concrete
 	ROUGHNESS = mix(mix(0.68 + 0.2 * grain, 0.28, film), 0.03, puddle);
 	SPECULAR = 0.5;
-	vec2 ring = rings(p, TIME) * rain * puddle;
+	vec2 ring = rings(p, TIME) * rain_here * puddle;
 	vec3 grit = texture(ripple_normal, p * 2.7).rgb;
 	vec3 nm = mix(mix(vec3(0.5, 0.5, 1.0), grit, 0.35 * (1.0 - puddle)), vec3(0.5, 0.5, 1.0), puddle);
 	NORMAL_MAP = normalize(nm + vec3(ring * 0.35, 0.0));
@@ -104,7 +113,7 @@ void fragment() {
 	}
 	float sky_face = puddle * fres;
 	float near = 1.0 - smoothstep(8.0, 14.0, length(CAMERA_POSITION_WORLD - world_pos));   // sub-pixel further out
-	float splash = near > 0.0 ? splashes(p, TIME) * rain * wet * near : 0.0;
+	float splash = near > 0.0 ? splashes(p, TIME) * rain_here * wet_here * near : 0.0;
 	ALBEDO = mix(ALBEDO, vec3(0.5, 0.52, 0.55), clamp(splash, 0.0, 1.0) * 0.5);
 	EMISSION = (acc * mix(0.35, 1.0, puddle) * film * (0.35 + 0.65 * fres) * streak + sky_glow * sky_face * 0.35)
 			+ (sky_glow + vec3(0.06)) * splash * 0.6;

@@ -4,8 +4,11 @@ shader_type spatial;
 // not a giant bar) and fading into the distance. Unshaded and cheap: one draw call for all the rain.
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
+#include "res://game/art/shaders/rain_cover.gdshaderinc"
+
 uniform vec4 tint : source_color = vec4(0.72, 0.8, 0.95, 0.34);
 varying float cam_d;
+varying float open_sky;
 
 void vertex() {
 	// Stand upright and turn to face the camera (a fixed-Y billboard).
@@ -16,6 +19,7 @@ void vertex() {
 			MODEL_MATRIX[3]);
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 	cam_d = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	open_sky = 1.0 - rain_covered(MODEL_MATRIX[3].xyz);   // no rain under roofs (D-1237)
 }
 
 void fragment() {
@@ -26,5 +30,5 @@ void fragment() {
 	float near = smoothstep(0.9, 3.0, cam_d);
 	float far = 1.0 - smoothstep(16.0, 24.0, cam_d);
 	ALBEDO = tint.rgb;
-	ALPHA = tint.a * body * across * near * far;
+	ALPHA = tint.a * body * across * near * far * open_sky;
 }

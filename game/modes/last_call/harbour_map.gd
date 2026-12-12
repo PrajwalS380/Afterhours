@@ -98,6 +98,10 @@ func build(seed_value: int) -> void:
 		HarbourDressing.dress(self, WATER_Z)
 		SectorLamps.add_all(self, sector_lights)   # light pools inside the sectors (D-1157)
 		HarbourDetail.add(self, buildings, lamp_feet)   # tanks, AC units, hoardings, wires: looks only (D-1196)
+		var roofs := []
+		for bd: Dictionary in buildings:
+			roofs.append({"c": bd.c, "w": bd.w, "d": bd.d, "top": bd.height})
+		RainCover.build(roofs)   # no rain and dry floors under roofs (D-1237)
 		BuildingParts.add(self, openings, ramps, buildings, blinds, models)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
 		StreetSurface.add(self, WATER_Z)   # kerbs, road markings, patches, manholes, drain grates (D-1220)
 		streamer = _stream_props()
@@ -170,6 +174,7 @@ func _water_ladders() -> void:
 
 func _exit_tree() -> void:
 	Waves.areas = []
+	RainCover.clear()
 
 
 ## World streaming (SYS-W3, D-1159): the props of every dressing go into 100 m cells and load around the camera.

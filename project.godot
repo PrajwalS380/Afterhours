@@ -60,6 +60,17 @@ renderer/rendering_method="mobile"
 occlusion_culling/use_occlusion_culling=true
 textures/vram_compression/import_etc2_astc=true
 
+[shader_globals]
+
+rain_cover={
+"type": "sampler2D",
+"value": ""
+}
+rain_cover_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
 [internationalization]
 
 locale/translations=PackedStringArray("res://translations/hi.po")
