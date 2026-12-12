@@ -28,6 +28,35 @@ func test_detail_is_looks_only_and_off_the_ground() -> void:
 	root.queue_free()
 
 
+func test_tanks_and_ac_units_are_shared_part_models() -> void:
+	# D-1273: rooftop water tanks and window AC units are one modelled part set each, drawn as instances — not boxes,
+	# and not one merged copy per building.
+	var root := Node3D.new()
+	add_child(root)
+	var lamps: Array[Vector3] = []
+	var added := HarbourDetail.add(root, _buildings(), lamps)
+	var tanks := 0
+	var acs := 0
+	for n in added:
+		if n is MultiMeshInstance3D:
+			var mm := (n as MultiMeshInstance3D).multimesh
+			var nm := str(n.name)
+			if nm.begins_with("BuildingParts_apartments_roof_tank"):
+				tanks += mm.instance_count
+			elif nm == "BuildingParts_apartments_win_ac":
+				acs += mm.instance_count
+			assert_true((n as GeometryInstance3D).visibility_range_end > 0.0, "drawn up close only")
+	assert_true(tanks >= 1 and tanks <= 3, "one to three tanks on the closed roof only (the open roof has none)")
+	assert_true(acs >= 1, "AC units under the upper windows")
+	var tank := BuildingParts.unit_mesh("roof_tank")
+	assert_true(tank.get_faces().size() / 3 > 400, "a modelled tank (ribs, lid, pipes, valve), not a cylinder")
+	var box := tank.get_aabb()
+	assert_true(box.position.y >= -0.01 and box.size.y > 1.2 and box.size.y < 2.4, "stands on the roof, tank height")
+	assert_true(BuildingParts.unit_mesh("roof_tank_b") != tank, "a blue tank as well as black")
+	assert_eq(root.find_children("*", "CollisionObject3D", true, false).size(), 0, "nothing collides")
+	root.queue_free()
+
+
 func test_wires_join_neighbouring_lamps_only() -> void:
 	var root := Node3D.new()
 	add_child(root)

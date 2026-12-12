@@ -13,7 +13,7 @@ extends RefCounted
 ##   • shop_sign_N (door frame of BuildingParts: origin at the door's foot, front +z): a backlit flex board over a
 ##     shop's shutter, its fictional name in raised letters, in a steel angle frame on brackets, with its cable.
 
-const IDS := ["fountain", "bar_counter", "metro_kiosk", "quay_wall", "quay_wall_ring", "pier_rail", "pier_rail_pile", "perimeter_wall", "perimeter_wall_b", "win_ac", "win_grille", "win_box", "win_box_b"]
+const IDS := ["fountain", "bar_counter", "metro_kiosk", "quay_wall", "quay_wall_ring", "pier_rail", "pier_rail_pile", "perimeter_wall", "perimeter_wall_b", "win_ac", "win_grille", "win_box", "win_box_b", "roof_tank", "roof_tank_b"]
 const STONE := Color(0.17, 0.155, 0.13)
 const DARK := Color(0.02, 0.02, 0.022)
 const BRASS := Color(0.55, 0.38, 0.12)
@@ -56,6 +56,8 @@ static func build(k: PartKit, id: String) -> void:
 			_perimeter(k, id == "perimeter_wall_b")
 		"win_ac":
 			_win_ac(k)
+		"roof_tank", "roof_tank_b":   # rooftop water tanks (D-1273)
+			_water_tank(k, Color("15171a") if id == "roof_tank" else Color("1f4c8a"))
 		"win_grille":
 			_win_grille(k)
 		"win_box", "win_box_b":
@@ -618,3 +620,45 @@ static func _sign_mark(k: PartKit, mark: String, c: Vector3, px: float) -> void:
 			k.plate("ink", ink, c, Vector3.RIGHT, Vector3.UP, outline, 0.01)
 			k.plate("ink", ink, c, Vector3.RIGHT, Vector3.UP, PackedVector2Array([Vector2(-px * 1.6, 0),
 				Vector2(-px * 3.2, px * 1.4), Vector2(-px * 3.2, -px * 1.4)]), 0.01)
+
+
+## A black (or blue) moulded rooftop water tank, part by part (D-1273): a ribbed drum on a low plinth, its shoulder
+## rounding into a domed top with a threaded lid; the inlet pipe arching in over the top, the outlet with a valve at
+## the foot, an overflow pipe, a stain where it has run down the plinth. Origin at the plinth's foot.
+static func _water_tank(k: PartKit, col: Color) -> void:
+	var plinth := Color(0.36, 0.35, 0.33)
+	k.box("paint_matte", plinth, Vector3(0, 0.15, 0), Vector3(1.4, 0.3, 1.4))
+	k.box("paint_matte", plinth.darkened(0.35), Vector3(0.71, 0.13, 0.25), Vector3(0.004, 0.26, 0.35))   # run-off stain
+	var prof := PackedVector2Array([Vector2(0.0, 0.3), Vector2(0.6, 0.3), Vector2(0.63, 0.33)])
+	var y := 0.33
+	for i in 6:   # horizontal ribs round the drum
+		prof.append(Vector2(0.64, y + 0.02))
+		prof.append(Vector2(0.655, y + 0.05))
+		prof.append(Vector2(0.655, y + 0.09))
+		prof.append(Vector2(0.64, y + 0.12))
+		prof.append(Vector2(0.632, y + 0.165))
+		y += 0.165
+	prof.append_array(PackedVector2Array([Vector2(0.62, y + 0.06), Vector2(0.55, y + 0.14), Vector2(0.4, y + 0.2),
+		Vector2(0.24, y + 0.23), Vector2(0.235, y + 0.24)]))
+	k.lathe("plastic_gloss", col, Vector3.ZERO, Vector3.UP, prof, 28)
+	var top := y + 0.24
+	# The lid: a threaded cap with grip ribs.
+	k.lathe("polymer", col.lightened(0.04), Vector3(0, top, 0), Vector3.UP, PackedVector2Array([Vector2(0.235, 0.0),
+		Vector2(0.235, 0.05), Vector2(0.22, 0.065), Vector2(0.0, 0.07)]), 24)
+	for i in 12:
+		var a := TAU * i / 12.0
+		k.box("polymer", col, Vector3(cos(a) * 0.236, top + 0.028, sin(a) * 0.236), Vector3(0.012, 0.045, 0.02), Basis(Vector3.UP, -a))
+	# Pipes: grey PVC inlet up from the roof and over into the top, the outlet and its valve, an overflow.
+	var pvc := Color(0.55, 0.56, 0.55)
+	k.tube("plastic_gloss", pvc, PackedVector3Array([Vector3(0.8, 0.0, -0.3), Vector3(0.8, top + 0.15, -0.3),
+		Vector3(0.62, top + 0.22, -0.2), Vector3(0.3, top + 0.08, -0.15)]), 0.022, 8, true)
+	k.tube("plastic_gloss", pvc, PackedVector3Array([Vector3(0.0, 0.45, -0.63), Vector3(0.0, 0.45, -0.85),
+		Vector3(0.0, 0.0, -0.85)]), 0.025, 8, true)
+	k.cyl("metal", Color(0.6, 0.45, 0.2), Vector3(-0.05, 0.45, -0.74), Vector3(0.05, 0.45, -0.74), 0.034, -1.0, 10)   # brass valve
+	k.box("paint", Color(0.7, 0.12, 0.1), Vector3(0.0, 0.5, -0.74), Vector3(0.11, 0.015, 0.03))                        # its handle
+	k.tube("plastic_gloss", pvc.darkened(0.1), PackedVector3Array([Vector3(-0.45, top - 0.2, 0.43),
+		Vector3(-0.58, top - 0.2, 0.56), Vector3(-0.58, 0.3, 0.56)]), 0.016, 6, true)
+
+
+## A hoarding on a roof: a lit printed face on a braced steel truss, flood lamps on arms, a walkway (D-1272).
+## `yaw` turns it so its lit side faces the middle of the sector, where people are.

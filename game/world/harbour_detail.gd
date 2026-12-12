@@ -29,6 +29,7 @@ static func add(root: Node3D, buildings: Array, lamps: Array[Vector3]) -> Array:
 			by_sector[b.sector] = []
 		by_sector[b.sector].append(b)
 	var brand_i := 0
+	var batch := BuildingParts.Batch.new()   # tanks and AC units: one shared model each, instanced (D-1273)
 	for sector in by_sector:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -46,8 +47,7 @@ static func add(root: Node3D, buildings: Array, lamps: Array[Vector3]) -> Array:
 				for k in rng.randi_range(1, 3):
 					var p := c + Vector3(rng.randf_range(-w * 0.35, w * 0.35), h, rng.randf_range(-d * 0.35, d * 0.35))
 					var col := TANK if rng.randf() < 0.75 else TANK_BLUE
-					_prim(st, _cyl(0.65, 1.3), Transform3D(Basis(), p + Vector3(0, 0.95, 0)), col)
-					_prim(st, _box(Vector3(1.4, 0.3, 1.4)), Transform3D(Basis(), p + Vector3(0, 0.15, 0)), Color("3a3a3c"))
+					batch.put(sector, "roof_tank" if col == TANK else "roof_tank_b", Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p))
 				if not hoarding_done:
 					hoarding_done = true
 					var brand: Array = BRANDS[brand_i % BRANDS.size()]
@@ -64,12 +64,14 @@ static func add(root: Node3D, buildings: Array, lamps: Array[Vector3]) -> Array:
 					if rng.randf() < 0.45:
 						continue
 					var along_x: bool = side == "n" or side == "s"
-					var out := Vector3(0, 0, (-d if side == "n" else d) * 0.5 + (-0.3 if side == "n" else 0.3)) if along_x \
-						else Vector3((-w if side == "w" else w) * 0.5 + (-0.3 if side == "w" else 0.3), 0, 0)
 					var shift := rng.randf_range(1.6, 2.6) * (1.0 if rng.randf() < 0.5 else -1.0)
-					var p := c + out + (Vector3(shift, 0, 0) if along_x else Vector3(0, 0, shift)) + Vector3(0, f * 3.0 + 0.7, 0)
-					var size := Vector3(0.85, 0.55, 0.32) if along_x else Vector3(0.32, 0.55, 0.85)
-					_prim(st, _box(size), Transform3D(Basis(), p), AC)
+					# The window AC unit part by part (FixtureParts "win_ac", D-1252): its body centred on the old box,
+					# turned to face out of this side, its brackets into the wall.
+					var normal := Vector3(0, 0, -1 if side == "n" else 1) if along_x else Vector3(-1 if side == "w" else 1, 0, 0)
+					var yaw := atan2(normal.x, normal.z)
+					var face_pt := c + normal * ((d if along_x else w) * 0.5) + (Vector3(shift, 0, 0) if along_x else Vector3(0, 0, shift))
+					var turn := Basis(Vector3.UP, yaw)
+					batch.put(sector, "win_ac", Transform3D(turn, face_pt + Vector3(0, f * 3.0 + 1.0 + 0.5, 0) + turn * Vector3(-0.38, 0.0, -BuildingParts.FACE)))
 		var mi := _finish(st, _paint(), "Detail_" + sector)
 		if mi:
 			root.add_child(mi)
@@ -79,6 +81,7 @@ static func add(root: Node3D, buildings: Array, lamps: Array[Vector3]) -> Array:
 			if gm:
 				root.add_child(gm)
 				added.append(gm)
+	added.append_array(batch.finish(root))
 	if lamps.size() > 1:
 		var wires := _wires(lamps)
 		root.add_child(wires)
@@ -86,8 +89,6 @@ static func add(root: Node3D, buildings: Array, lamps: Array[Vector3]) -> Array:
 	return added
 
 
-## A hoarding on a roof: a lit printed face on a braced steel truss, flood lamps on arms, a walkway (D-1272).
-## `yaw` turns it so its lit side faces the middle of the sector, where people are.
 static func _hoarding(root: Node3D, st: SurfaceTool, glow: SurfaceTool, top: Vector3, w: float, brand: Array, yaw: float) -> Array:
 	# Part by part (D-1272): a printed flex face on a steel truss with braces, lit from three flood lamps on arms
 	# over its top edge (brightest under each lamp, falling off down the face — not a glowing box), and a
@@ -243,7 +244,7 @@ static func _wire_seg(st: SurfaceTool, a: Vector3, b: Vector3, free_a: float, fr
 
 static func _finish(st: SurfaceTool, mat: Material, name: String) -> MeshInstance3D:
 	var arrays := st.commit_to_arrays()
-	if (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+	if arrays.is_empty() or arrays[Mesh.ARRAY_VERTEX] == null or (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 		return null
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
