@@ -1,0 +1,176 @@
+class_name FerrisParts
+extends RefCounted
+## The seafront Ferris wheel, part by part (D-1276), for the Ferris wheel date spot:
+##   • the wheel: two outer rims and two inner rings of steel tube, laced together by diagonal struts and ties; the
+##     hub, a drum with flanges, bolt circles and the axle through it; spokes from each hub flange to its own rim, so
+##     they cross seen from the side; a bulb every few metres round the rim and a pink neon strip on every fourth bay;
+##   • the stand: two A-frame towers of lattice truss (chords, rungs and diagonals) leaning in to the axle bearings,
+##     on concrete footings, with a service ladder up one leg;
+##   • the gondolas: an enamelled cabin with a domed roof, a glazed window band, cream trim, a lamp lit inside, and
+##     the hanger yoke to its pivot on the rim. They hang level as the wheel turns (WheelRide keeps them so).
+## The wheel turns about its hub's z axis; its frame has the hub at the origin, the rim's bottom at (0, -radius, 0).
+## Colours are linear, as the finish shader reads them.
+
+const STEEL := Color(0.42, 0.43, 0.42)
+const STEEL_DARK := Color(0.12, 0.12, 0.12)
+const CABIN := Color(0.012, 0.07, 0.07)       ## deep sea-green enamel
+const TRIM := Color(0.55, 0.48, 0.34)          ## cream
+const CONCRETE := Color(0.2, 0.19, 0.18)
+const RIM_GAP := 0.6                            ## half the gap between the front and back rims (m)
+const SLOTS := 16                               ## gondolas round the wheel
+
+
+static func _glow(c: Color, energy: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(0.3, 0.3, 0.3)
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = energy
+	return m
+
+
+## Where gondola `slot` hangs from, in the wheel's own frame.
+static func pivot(slot: int, radius: float) -> Vector3:
+	var a := TAU * slot / SLOTS
+	return Vector3(sin(a), -cos(a), 0.0) * radius
+
+
+## Where gondola `slot` hangs as the wheel (hub at `hub`) has turned `angle`: at its pivot, level.
+static func hang(slot: int, hub: Vector3, angle: float, radius: float) -> Transform3D:
+	return Transform3D(Basis(), hub + Basis(Vector3.BACK, angle) * pivot(slot, radius))
+
+
+static func wheel(k: PartKit, radius: float) -> void:
+	k.custom_mats["bulb"] = _glow(Color(1.0, 0.84, 0.55), 7.0)
+	k.custom_mats["neon"] = _glow(Color(0.95, 0.4, 0.85), 4.0)
+	var inner := radius * 0.86
+	var bays := 64
+	for z in [-RIM_GAP, RIM_GAP]:
+		k.torus("metal", STEEL, Vector3(0, 0, z), Vector3.BACK, radius, 0.1, bays, 8)
+		k.torus("metal", STEEL, Vector3(0, 0, z), Vector3.BACK, inner, 0.07, bays, 6)
+	for i in bays:
+		var a := TAU * i / bays
+		var a2 := TAU * (i + 1) / bays
+		var o := Vector3(sin(a), -cos(a), 0)
+		var o2 := Vector3(sin(a2), -cos(a2), 0)
+		for z in [-RIM_GAP, RIM_GAP]:
+			# The rim truss in each face: a rung from inner ring to rim, and a diagonal across the bay.
+			k.cyl("metal", STEEL, o * inner + Vector3(0, 0, z), o * radius + Vector3(0, 0, z), 0.035, -1.0, 5, false)
+			k.cyl("metal", STEEL, o * inner + Vector3(0, 0, z), o2 * radius + Vector3(0, 0, z), 0.03, -1.0, 5, false)
+		if i % 2 == 0:   # ties across the two faces, and a cross brace between them
+			k.cyl("metal", STEEL_DARK, o * radius + Vector3(0, 0, -RIM_GAP), o * radius + Vector3(0, 0, RIM_GAP), 0.04, -1.0, 5, false)
+			k.cyl("metal", STEEL_DARK, o * inner + Vector3(0, 0, -RIM_GAP), o2 * radius + Vector3(0, 0, RIM_GAP), 0.025, -1.0, 4, false)
+		# Bulbs on the rim's outer face, and a neon strip on every fourth bay.
+		k.blob("bulb", Color(1, 1, 1), o * (radius + 0.12) + Vector3(0, 0, RIM_GAP + 0.05), Vector3.ONE * 0.16, Basis.IDENTITY, 1.0, 6, 4)
+	# Neon rings round both faces of the rim and the inner ring (the wheel's outline at night).
+	for z in [-RIM_GAP - 0.1, RIM_GAP + 0.1]:
+		k.torus("neon", Color(1, 1, 1), Vector3(0, 0, z), Vector3.BACK, radius - 0.16, 0.05, bays, 6)
+		k.torus("bulb", Color(1, 1, 1), Vector3(0, 0, z), Vector3.BACK, inner + 0.1, 0.03, bays, 5)
+	# The hub: a drum, flanges with bolt circles, and the axle running through to the bearings.
+	k.cyl("metal", STEEL, Vector3(0, 0, -1.0), Vector3(0, 0, 1.0), 0.75, -1.0, 20)
+	k.cyl("metal_dark", STEEL_DARK, Vector3(0, 0, -3.4), Vector3(0, 0, 3.4), 0.28, -1.0, 14)
+	for z in [-1.05, 1.05]:
+		k.annulus("metal", STEEL, Vector3(0, 0, z), Vector3.BACK, 0.3, 1.25, 0.08, 28)
+		for b in 12:
+			var ba := TAU * b / 12.0
+			k.bolt(Vector3(cos(ba), sin(ba), 0) * 1.05 + Vector3(0, 0, z + signf(z) * 0.04), Vector3(0, 0, signf(z)), 0.035)
+	# Spokes: from each flange to the far side's ring, so front and back spokes cross (a tension wheel).
+	var spokes := 24
+	for i in spokes:
+		var a := TAU * (i + 0.5) / spokes
+		var o := Vector3(sin(a), -cos(a), 0)
+		var ha := a + (PI / spokes if i % 2 == 0 else -PI / spokes)
+		var h := Vector3(sin(ha), -cos(ha), 0) * 1.15
+		var hz := -1.05 if i % 2 == 0 else 1.05
+		var from := h + Vector3(0, 0, hz)
+		var to := o * inner + Vector3(0, 0, -hz * RIM_GAP / 1.05)
+		k.cyl("metal", STEEL, from, to, 0.045, -1.0, 6, false)
+		k.cyl("bulb", Color(1, 1, 1), from.lerp(to, 0.12) + Vector3(0, 0, signf(hz) * 0.06), to + Vector3(0, 0, signf(hz) * 0.06), 0.018, -1.0, 4, false)   # LED strip
+	# The pivots: a short pin across the two rims at every gondola, with a bracket each side.
+	for s in SLOTS:
+		var p := pivot(s, radius)
+		k.cyl("metal_dark", STEEL_DARK, p + Vector3(0, 0, -RIM_GAP - 0.1), p + Vector3(0, 0, RIM_GAP + 0.1), 0.06, -1.0, 8)
+		for z in [-RIM_GAP, RIM_GAP]:
+			k.box("metal", STEEL, p * 0.995 + Vector3(0, 0, z), Vector3(0.3, 0.3, 0.06), Basis(Vector3.BACK, TAU * s / SLOTS))
+
+
+## The two A-frame towers, in the stand's frame: the axle at (0, hub_y, 0), feet on y = 0, wheel plane z = 0.
+static func stand(k: PartKit, hub_y: float) -> void:
+	for side in [-1.0, 1.0]:
+		var top := Vector3(0, hub_y, side * 3.2)
+		for leg in [-1.0, 1.0]:
+			var foot := Vector3(leg * hub_y * 0.42, 0.0, side * 4.6)
+			_truss_leg(k, foot, top, 0.55)
+			k.box("raw", CONCRETE, foot + Vector3(0, 0.3, 0), Vector3(1.8, 0.6, 1.8))           # footing
+			for bx in [-0.6, 0.6]:
+				for bz in [-0.6, 0.6]:
+					k.bolt(foot + Vector3(bx, 0.6, bz), Vector3.UP, 0.04)
+		# A tie across the two legs, a third of the way up.
+		var lo_a := Vector3(-hub_y * 0.42, 0, side * 4.6).lerp(top, 0.33)
+		var lo_b := Vector3(hub_y * 0.42, 0, side * 4.6).lerp(top, 0.33)
+		k.cyl("metal", STEEL, lo_a, lo_b, 0.14, -1.0, 10)
+		# The bearing housing at the top.
+		k.cyl("metal_dark", STEEL_DARK, top + Vector3(0, 0, -0.35), top + Vector3(0, 0, 0.35), 0.55, -1.0, 16)
+		k.box("metal", STEEL, top + Vector3(0, -0.6, 0), Vector3(1.6, 0.25, 0.9))
+	# A service ladder up one leg (rails and rungs).
+	var f := Vector3(-hub_y * 0.42, 0, -4.6) + Vector3(0.0, 0.0, -0.45)
+	var t := Vector3(0, hub_y - 1.0, -3.2) + Vector3(0.0, 0.0, -0.45)
+	var across := Vector3(1, 0, 0) * 0.22
+	k.cyl("metal", STEEL, f - across, t - across, 0.025, -1.0, 5)
+	k.cyl("metal", STEEL, f + across, t + across, 0.025, -1.0, 5)
+	var rungs := int((t - f).length() / 0.3)
+	for r in rungs:
+		var p := f.lerp(t, (r + 0.5) / rungs)
+		k.cyl("metal", STEEL, p - across, p + across, 0.015, -1.0, 4, false)
+
+
+## A lattice truss leg of square section `w` from `a` to `b`: four chords, rungs and diagonals on each face.
+static func _truss_leg(k: PartKit, a: Vector3, b: Vector3, w: float) -> void:
+	var d := (b - a).normalized()
+	var s := d.cross(Vector3.BACK).normalized()
+	if s.length() < 0.1:
+		s = Vector3.RIGHT
+	var t := d.cross(s).normalized()
+	var corners := [(s + t) * w * 0.5, (s - t) * w * 0.5, (-s - t) * w * 0.5, (-s + t) * w * 0.5]
+	for c: Vector3 in corners:
+		k.cyl("metal", STEEL, a + c, b + c, 0.06, -1.0, 6)
+	var n := int((b - a).length() / 1.1)
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		var p2 := a.lerp(b, float(i + 1) / n)
+		for j in 4:
+			var c0: Vector3 = corners[j]
+			var c1: Vector3 = corners[(j + 1) % 4]
+			k.cyl("metal", STEEL, p + c0, p + c1, 0.03, -1.0, 4, false)
+			if i < n:
+				k.cyl("metal", STEEL, p + c0, p2 + c1, 0.025, -1.0, 4, false)
+
+
+## One gondola, hanging from its pivot at the origin: the yoke, the cabin below it.
+static func gondola(k: PartKit) -> void:
+	k.custom_mats["lamp"] = _glow(Color(1.0, 0.78, 0.5), 2.0)
+	k.custom_mats["room"] = _glow(Color(1.0, 0.7, 0.42), 0.45)   # the lamp's light on the inside walls, seen through the glass
+	var top := -1.1                  # roof peak below the pivot
+	# Hanger: two flat bars from the pin down to the roof, and a cross bar.
+	for z in [-0.45, 0.45]:
+		k.box("metal", STEEL, Vector3(0, top * 0.5, z), Vector3(0.12, -top, 0.05))
+	k.cyl("metal_dark", STEEL_DARK, Vector3(0, -0.05, -0.55), Vector3(0, -0.05, 0.55), 0.07, -1.0, 8)
+	# Domed roof with a finial and a cream band.
+	k.blob("paint", CABIN, Vector3(0, top - 0.25, 0), Vector3(1.05, 0.3, 0.85), Basis.IDENTITY, 0.45, 18, 8)
+	k.cyl("paint", TRIM, Vector3(0, top + 0.02, 0), Vector3(0, top + 0.18, 0), 0.06, 0.03, 8)
+	k.box("paint", TRIM, Vector3(0, top - 0.48, 0), Vector3(2.0, 0.07, 1.6))
+	# Body: low walls, a window band of dark glass between corner posts, a floor pan.
+	var y0 := top - 2.4
+	k.box("paint", CABIN, Vector3(0, y0 + 0.45, 0), Vector3(1.9, 0.9, 1.5))
+	k.box("paint", TRIM, Vector3(0, y0 + 0.92, 0), Vector3(1.94, 0.06, 1.54))
+	k.box("glass", Color(0.06, 0.08, 0.1, 0.55), Vector3(0, y0 + 1.45, 0), Vector3(1.86, 1.0, 1.46))
+	for cx in [-0.92, 0.92]:
+		for cz in [-0.72, 0.72]:
+			k.box("paint", CABIN, Vector3(cx, y0 + 1.45, cz), Vector3(0.07, 1.04, 0.07))
+	k.box("metal_dark", STEEL_DARK, Vector3(0, y0 - 0.04, 0), Vector3(1.8, 0.08, 1.4))
+	k.box("room", Color(1, 1, 1), Vector3(0, y0 + 1.42, 0), Vector3(1.7, 0.9, 1.3))
+	# Inside: the lamp under the roof and two bench backs seen through the glass.
+	k.blob("lamp", Color(1, 1, 1), Vector3(0, y0 + 1.85, 0), Vector3.ONE * 0.08, Basis.IDENTITY, 1.0, 8, 5)
+	for z in [-0.55, 0.55]:
+		k.box("wood", Color(0.12, 0.07, 0.035), Vector3(0, y0 + 0.75, z), Vector3(1.5, 0.5, 0.08))

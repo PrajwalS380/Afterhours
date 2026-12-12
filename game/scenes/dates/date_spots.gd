@@ -528,25 +528,28 @@ static func _ferris(root: Node3D) -> void:
 	outside.add_child(wheel)
 	wheel.position = Vector3(0, radius + 3.4, plane_z)
 	outside.set("wheel", wheel)
-	# The wheel: rim of lit segments, spokes to the hub, the A-frame legs.
-	var rim_mat := NightKit.glow_mat(Color(0.95, 0.4, 0.85), 2.0)
-	var bulb_mat := NightKit.glow_mat(Color(1.0, 0.85, 0.5), 3.0)
-	for i in 48:
-		var a := TAU * i / 48.0
-		var p := Vector3(sin(a) * radius, -cos(a) * radius, 0)
-		var seg := BoxMesh.new()
-		seg.size = Vector3(radius * TAU / 48.0, 0.18, 0.18)
-		NightKit.mesh(wheel, seg, rim_mat if i % 4 == 0 else steel, p, Vector3(0, 0, a))
-		NightKit.mesh(wheel, _ball(0.12), bulb_mat, p + Vector3(0, 0, 0.2))
-	for i in 16:
-		var a := TAU * i / 16.0
-		var spoke := BoxMesh.new()
-		spoke.size = Vector3(0.12, radius, 0.12)
-		NightKit.mesh(wheel, spoke, steel, Vector3(sin(a), -cos(a), 0) * radius * 0.5, Vector3(0, 0, a))
-	for side in [-1.0, 1.0]:
-		var leg := BoxMesh.new()
-		leg.size = Vector3(0.5, radius + 6, 0.5)
-		NightKit.mesh(outside, leg, steel, Vector3(side * 7.0, (radius + 3.4) * 0.5 - 2.5, plane_z + 1.5), Vector3(0, 0, side * 0.28))
+	# The wheel part by part (D-1276): laced double rims with bulbs and neon, crossed spokes, the hub and axle; two
+	# lattice A-frame towers on footings; fifteen more gondolas that hang level as it turns (ours is the sixteenth).
+	var wk := PartKit.new(_real())
+	FerrisParts.wheel(wk, radius)
+	wk.commit(wheel, "WheelParts", 500.0)
+	var sk := PartKit.new(_real())
+	sk.push(Transform3D(Basis(), Vector3(0, -2.9, plane_z)))
+	FerrisParts.stand(sk, radius + 3.4 + 2.9)
+	sk.pop()
+	sk.commit(outside, "WheelStand", 500.0)
+	var gk := PartKit.new(false)
+	FerrisParts.gondola(gk)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = gk.mesh()
+	mm.instance_count = FerrisParts.SLOTS - 1
+	var gondolas := MultiMeshInstance3D.new()
+	gondolas.name = "Gondolas"
+	gondolas.multimesh = mm
+	gondolas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	outside.add_child(gondolas)
+	outside.set("gondolas", gondolas)
 	# The fair below and the seafront city: lit stalls, a carousel glow, towers with windows, the dark sea.
 	var ground := BoxMesh.new()
 	ground.size = Vector3(400, 0.2, 400)
