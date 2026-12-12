@@ -162,3 +162,13 @@ func test_market_stalls_stand_over_their_counters() -> void:
 	assert_eq(meshes.size(), 0, "nothing drawn for a collision-only box")
 	assert_eq(shapes.size(), 1, "but it still collides")
 	root.queue_free()
+
+
+func test_cargo_fills_the_box_it_stands_in_for() -> void:
+	for id in CargoParts.IDS:
+		var box := BuildingParts.unit_mesh(id).get_aabb()
+		assert_true(box.position.y > -0.01 and box.end.y > 0.95 and box.end.y < 1.04, "%s fills the box's height" % id)
+		for v in [box.position.x, box.position.z]:
+			assert_true(v < -0.48 and v > -0.56, "%s fills the box's footprint (%.3f)" % [id, v])
+		for v in [box.end.x, box.end.z]:
+			assert_true(v > 0.48 and v < 0.56, "%s stays inside the box (%.3f)" % [id, v])

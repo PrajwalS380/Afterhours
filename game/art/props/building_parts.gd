@@ -81,6 +81,8 @@ static func unit_mesh(id: String) -> ArrayMesh:
 		_:
 			if id in MarketParts.IDS:
 				MarketParts.build(k, id)                      # market stalls (D-1233)
+			elif id in CargoParts.IDS:
+				CargoParts.build(k, id)                       # loaded pallets (D-1234)
 			else:
 				RoomParts.build(k, id)                        # fans, tubes and wall parts inside the rooms (D-1219)
 	var tmp := Node3D.new()
@@ -226,9 +228,9 @@ class Batch:
 
 ## The whole map. `openings`: {sector, pos, yaw, door, style} from HarbourMap._facade; `ramps`: {sector, pos, side};
 ## `buildings`: {sector, c, w, d, height, roof_access}. Returns the nodes added.
-static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, blinds: Array = [], stalls: Array = []) -> Array:
+static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, blinds: Array = [], models: Array = []) -> Array:
 	var b := Batch.new()
-	for o: Dictionary in stalls:
+	for o: Dictionary in models:
 		b.put(o.sector, o.id, o.xf)
 	for o: Dictionary in openings:
 		var xf := Transform3D(Basis(Vector3.UP, o.yaw), o.pos)

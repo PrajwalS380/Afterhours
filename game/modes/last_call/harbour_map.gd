@@ -47,7 +47,7 @@ var streamer: CellLoader              ## streams the realistic props around the 
 var buildings: Array = []             ## {sector, c, w, d, height, roof_access}: for the look-only detail pass (D-1196)
 var openings: Array = []             ## {sector, pos, yaw, door, floor, style}: doors and windows for BuildingParts (D-1218)
 var ramps: Array = []                ## {sector, pos, side}: the foot of every ramp, for the stairs laid over it (D-1218)
-var stalls: Array = []               ## {sector, id, xf}: detailed market stalls over their counters (D-1233)
+var models: Array = []               ## {sector, id, xf}: detailed models over collision-only boxes (stalls D-1233, cargo D-1234)
 var blinds: Array = []               ## {sector, pos, yaw, floor}: windows on solid stretches of wall, looks only (D-1232)
 var lamp_feet: Array[Vector3] = []    ## street lamp poles in the order placed (overhead wires, D-1196)
 var _rng := RandomNumberGenerator.new()
@@ -98,7 +98,7 @@ func build(seed_value: int) -> void:
 		HarbourDressing.dress(self, WATER_Z)
 		SectorLamps.add_all(self, sector_lights)   # light pools inside the sectors (D-1157)
 		HarbourDetail.add(self, buildings, lamp_feet)   # tanks, AC units, hoardings, wires: looks only (D-1196)
-		BuildingParts.add(self, openings, ramps, buildings, blinds, stalls)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
+		BuildingParts.add(self, openings, ramps, buildings, blinds, models)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
 		StreetSurface.add(self, WATER_Z)   # kerbs, road markings, patches, manholes, drain grates (D-1220)
 		streamer = _stream_props()
 	var t0 := Time.get_ticks_msec()
@@ -450,7 +450,13 @@ func _props(sector: String, c: Vector3, count: int, area: float, material := "cr
 	for i in count:
 		var p := c + Vector3(_rng.randf_range(-area, area), 0, _rng.randf_range(-area, area))
 		var s := Vector3(_rng.randf_range(1, 2.5), _rng.randf_range(0.8, 1.6), _rng.randf_range(1, 2.5))
-		_batch.box(sector, p + Vector3(0, s.y * 0.5, 0), s, material)
+		# Realism pass: a loaded pallet stretched to the box, which is then collision only (D-1234).
+		var detailed := palette.realistic and material == "crate"
+		_batch.box(sector, p + Vector3(0, s.y * 0.5, 0), s, GreyboxBatch.INVISIBLE if detailed else material)
+		if detailed:
+			var turn := 0.0 if i % 2 == 0 else PI
+			models.append({"sector": sector, "id": CargoParts.IDS[(i + sector.length()) % CargoParts.IDS.size()],
+				"xf": Transform3D(Basis(Vector3.UP, turn).scaled(s), p)})
 		if i % 3 == 0:
 			loot_points.append({"pos": p + Vector3(s.x * 0.5 + 0.8, 0, 0), "tier": RISK[sector], "kind": "floor"})
 
@@ -526,7 +532,7 @@ func _market(c: Vector3) -> void:
 		_batch.box("market", p + Vector3(0, 0.55, 0), Vector3(3, 1.1, 1.2), GreyboxBatch.INVISIBLE if detailed else "stall",
 			Vector3(0, -rad_to_deg(a), 0))
 		if detailed:
-			stalls.append({"sector": "market", "id": "stall_fruit" if i % 2 == 0 else "stall_veg",
+			models.append({"sector": "market", "id": "stall_fruit" if i % 2 == 0 else "stall_veg",
 				"xf": Transform3D(Basis(Vector3.UP, -a), p)})
 		else:
 			_batch.box("market", p + Vector3(0, 2.6, 0), Vector3(3.6, 0.15, 2.6), "awning", Vector3(0, -rad_to_deg(a), 0), false)
