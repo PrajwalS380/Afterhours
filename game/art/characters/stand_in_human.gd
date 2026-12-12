@@ -289,6 +289,19 @@ void fragment() {
 	} else {
 		// Hair: a soft sheen, not a glossy helmet. Only a faint rim: the long hair's fall is thin, so seen edge-on
 		// all of it is "grazing" and a strong rim lit it as a white sheet (D-1249).
+		// The scalp (D-1260) carries UVs round the head (x) and down from the crown (y): fine strands of slightly
+		// different shade run along y, catching the light strand by strand; they fade out when smaller than a pixel.
+		if (abs(UV.x) + abs(UV.y) > 0.0) {
+			float sf = 2200.0;
+			float fade = 1.0 - smoothstep(0.5, 1.4, fwidth(UV.x * sf));
+			float s = vnoise(vec2(UV.x * sf, UV.y * 30.0));
+			float clump = vnoise(vec2(UV.x * 160.0, UV.y * 5.0)) * 0.65 + vnoise(vec2(UV.x * 420.0, UV.y * 12.0)) * 0.35;
+			ALBEDO = base * mix(1.0, mix(0.72, 1.18, s), fade) * mix(0.68, 1.22, clump);
+			float e = 0.0006;
+			float ds = vnoise(vec2((UV.x + e) * sf, UV.y * 30.0)) - s;
+			NORMAL_MAP = normalize(vec3(-ds * 0.9 * fade, 0.0, 1.0)) * 0.5 + 0.5;
+			NORMAL_MAP_DEPTH = 0.6;
+		}
 		ROUGHNESS = 0.78;
 		SPECULAR = 0.2;
 		RIM = 0.05;
@@ -301,30 +314,24 @@ void fragment() {
 ## Hair style and facial hair (AVA-005 basics) as simple shapes on the head bone.
 func _add_hair(parts: Array) -> void:
 	var hair := Color(self.hair, BodyLoft.KIND.hair)   # shaded as hair (PEOPLE shader)
+	# The hair on the scalp follows the head to a real hairline and thins into the skin there (HairCards.scalp,
+	# D-1260); the bun, the long fall, the ponytail's tie and the braid are still shapes on top of it.
+	if HairCards.SCALP_DEPTH.has(hair_style):
+		parts.append(["head", HairCards.scalp(hair_style, self.hair, skin), Vector3.ZERO, hair, Vector3.ONE, 0])
 	match hair_style:
-		"short": parts.append(["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.92, 0.75, 1.0), 0])
-		"buzz": parts.append(["head", _sphere(0.107), Vector3(0, 0.135, 0.015), hair, Vector3(0.9, 0.62, 0.96), 0])
 		"long":
-			parts.append(["head", _sphere(0.11), Vector3(0, 0.15, 0.02), hair, Vector3(0.94, 0.78, 1.02), 0])
 			# The fall of hair down the back: rounded and thinning towards the ends, as stretched spheres (as capsules it
 			# rendered as a glaring white sheet seen side-on, D-1249).
 			parts.append(["head", _sphere(0.088), Vector3(0, -0.005, 0.062), hair, Vector3(1.0, 1.7, 0.5), 0])
 			parts.append(["head", _sphere(0.07), Vector3(0, -0.07, 0.07), hair.darkened(0.08), Vector3(1.0, 1.43, 0.42), 0])
 		"bun":
-			parts.append(["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.92, 0.75, 1.0), 0])
 			parts.append(["head", _sphere(0.05), Vector3(0, 0.215, 0.09), hair, Vector3.ONE, 0])
-		"curly": parts.append(["head", _sphere(0.125), Vector3(0, 0.155, 0.02), hair, Vector3(1.0, 0.85, 1.05), 0])
-		"side_part", "wavy": parts.append(["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.93, 0.76, 1.0), 0])
 		"ponytail":
-			parts.append(["head", _sphere(0.107), Vector3(0, 0.145, 0.02), hair, Vector3(0.9, 0.72, 0.98), 0])
 			parts.append(["head", _sphere(0.022), Vector3(0, 0.12, 0.115), hair.darkened(0.3), Vector3.ONE, 0])   # the tie
-		"undercut": parts.append(["head", _sphere(0.107), Vector3(0, 0.135, 0.015), hair, Vector3(0.9, 0.62, 0.96), 0])
-		"braid":   # a tight cap and one braid down the back, as a chain of small knots
-			parts.append(["head", _sphere(0.107), Vector3(0, 0.145, 0.02), hair, Vector3(0.9, 0.72, 0.98), 0])
+		"braid":   # one braid down the back, as a chain of small knots
 			for k in 9:
 				parts.append(["head", _sphere(0.026 - k * 0.0012), Vector3(0.006 * (1 if k % 2 == 0 else -1), 0.08 - k * 0.042, 0.118 + k * 0.004),
 					hair, Vector3(1.0, 1.35, 0.85), 0])
-		_: pass   # bald
 	match facial_hair:
 		# Shells grown over the shaped jaw, chin and upper lip, thinning out at their edges (StandInFace.beard, D-1250).
 		"stubble": parts.append(["head", StandInFace.beard("stubble", skin.lerp(hair, 0.55), skin), Vector3.ZERO, Color(skin.lerp(hair, 0.55), BodyLoft.KIND.hair), Vector3.ONE, 0])
@@ -425,9 +432,10 @@ func _add_part(st: SurfaceTool, part: Array, bone_pos: Vector3) -> void:
 	var turn: Basis = part[6] if part.size() > 6 else Basis.IDENTITY   # optional turn (glasses' rims face forward)
 	var tints: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 	var shaded := (part[1] as Mesh).has_meta("own_colors") and tints.size() == verts.size()   # a beard's own colours (D-1250)
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if (part[1] as Mesh).has_meta("own_uv") and arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
 	for i in indices:
 		st.set_color(Color(tints[i], (part[3] as Color).a) if shaded else part[3])
-		st.set_uv(Vector2.ZERO)
+		st.set_uv(uvs[i] if uvs.size() == verts.size() else Vector2.ZERO)   # the scalp's strands run along its UVs (D-1260)
 		st.set_normal(turn * (normals[i] / scale_by).normalized())
 		st.set_bones(bones)
 		st.set_weights(weights)

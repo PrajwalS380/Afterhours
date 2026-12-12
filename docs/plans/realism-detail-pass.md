@@ -49,6 +49,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 27 | The training range: pallets, concrete walls, platform, tunnel, boundary bays | built (D-1255) | **Built** |
 | 28 | Eyes: wet ball, ringed iris and pupil, lids that close along the eye, lashes, brow hairs | built (D-1258) | **Built** |
 | 29 | Nose: blended into the face, bridge, rounded tip, nostril wings and creases, nostrils | built (D-1259) | **Built** |
+| 30 | Hair: scalp shell to a real hairline (temples, ears, sideburns, nape), strands and clumps | built (D-1260) | **Built** |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

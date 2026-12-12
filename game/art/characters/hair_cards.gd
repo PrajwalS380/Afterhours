@@ -17,6 +17,108 @@ const HEAD_OFFSET := Vector3(0, 0.1, -0.005)
 const HEAD_R := Vector3(0.092, 0.113, 0.105)
 
 
+## The hair on the scalp (D-1260): a shell that follows the head from the crown to the hairline, thick where the
+## hair has volume and thinning into the skin at the hairline (going round the ears, with sideburns in front of
+## them), in place of the old scaled sphere caps with a hard edge. Its UVs run round the head (x) and down from the
+## crown (y), in metres, so the PEOPLE shader draws fine strands along them.
+const SCALP_DEPTH := {"buzz": 0.0025, "undercut": 0.003, "short": 0.009, "side_part": 0.01, "wavy": 0.012, "long": 0.01,
+	"bun": 0.007, "ponytail": 0.006, "braid": 0.006, "curly": 0.022}
+const FEATHER := 9.0                ## degrees over which the hair thins out into the skin at the hairline
+static var _scalps := {}
+
+
+## How far down from the crown (degrees) the scalp's hair comes at azimuth `th`: a forehead line, a notch round each
+## ear, sideburns in front of them, down to the nape.
+static func scalp_line(th: float) -> float:
+	var a := absf(wrapf(th, -180.0, 180.0))
+	for i in SCALP_KEYS.size() - 1:
+		var k0: Vector2 = SCALP_KEYS[i]
+		var k1: Vector2 = SCALP_KEYS[i + 1]
+		if a <= k1.x:
+			var t := smoothstep(0.0, 1.0, (a - k0.x) / (k1.x - k0.x))
+			return lerpf(k0.y, k1.y, t)
+	return SCALP_KEYS[-1].y
+
+
+## [azimuth from the back (degrees), how far down from the crown] round to the face: nape, behind the ear, over the
+## ear (its top is ~3.5 cm above the head bone's eye line), the sideburn in front of it, the temple, the forehead.
+const SCALP_KEYS := [Vector2(0, 112), Vector2(40, 108), Vector2(70, 100), Vector2(80, 73), Vector2(99, 72),
+	Vector2(106, 92), Vector2(113, 92), Vector2(124, 62), Vector2(142, 50), Vector2(162, 38), Vector2(180, 34)]
+
+
+## The scalp shell for a style, in the head bone's frame (head-local, as StandInFace), with its own colours (hair,
+## into the skin at the edge) and UVs. Empty for bald.
+static func scalp(style: String, hair: Color, skin: Color) -> ArrayMesh:
+	var key := "%s/%s/%s" % [style, hair.to_html(false), skin.to_html(false)]
+	if _scalps.has(key):
+		return _scalps[key]
+	var depth: float = SCALP_DEPTH.get(style, 0.0)
+	var mesh := ArrayMesh.new()
+	if depth <= 0.0:
+		_scalps[key] = mesh
+		return mesh
+	var nth := 72
+	var nphi := 44
+	var c := StandInFace.HEAD_C
+	var r := StandInFace.HEAD_R
+	var pts := []
+	var cols := []
+	var uvs := []
+	for j in nphi + 1:
+		var row := []
+		var crow := []
+		var urow := []
+		for i in nth + 1:
+			var th := -180.0 + 360.0 * i / nth
+			var line := scalp_line(th) + FEATHER * 0.35
+			var phi := line * (1.0 - pow(1.0 - float(j) / nphi, 1.7))   # rows closer together toward the hairline
+			var d := dir(phi, th)
+			var n := (d / r).normalized()
+			var p := c + d * r
+			p.z -= StandInFace.relief(p.x, p.y) * clampf(-n.z * 1.6, 0.0, 1.0)
+			var edge := smoothstep(line, line - FEATHER, phi)          # 1 inside, 0 at the very edge
+			var volume := 0.75 + 0.5 * cos(deg_to_rad(phi))           # fuller on top
+			if style == "curly":
+				volume *= 0.85 + 0.15 * sin(th * 0.21) * sin(phi * 0.37)
+			row.append(p + n * (0.0004 + depth * volume * edge))
+			crow.append(skin.lerp(hair, 0.25 + 0.75 * edge).darkened(0.08 * (1.0 - edge)))
+			urow.append(Vector2(deg_to_rad(th) * r.x * sin(deg_to_rad(phi)), deg_to_rad(phi) * r.y))
+		pts.append(row)
+		cols.append(crow)
+		uvs.append(urow)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var mid := c
+	for j in nphi:
+		for i in nth:
+			var q := [[j, i], [j, i + 1], [j + 1, i + 1], [j + 1, i]]
+			for t: Array in [[0, 1, 2], [0, 2, 3]]:
+				var vs := []
+				for k in t:
+					vs.append(q[k])
+				var v0: Vector3 = pts[vs[0][0]][vs[0][1]]
+				var v1: Vector3 = pts[vs[1][0]][vs[1][1]]
+				var v2: Vector3 = pts[vs[2][0]][vs[2][1]]
+				var face := (v1 - v0).cross(v2 - v0)
+				if face.length() < 1e-12:
+					continue   # the crown, where the rows meet
+				if face.dot((v0 + v1 + v2) / 3.0 - mid) > 0.0:   # Godot's front faces are clockwise (BodyLoft._tri)
+					var sw = vs[1]
+					vs[1] = vs[2]
+					vs[2] = sw
+				for v: Array in vs:
+					st.set_color(cols[v[0]][v[1]])
+					st.set_uv(uvs[v[0]][v[1]])
+					st.add_vertex(pts[v[0]][v[1]])
+	st.index()
+	st.generate_normals()
+	mesh = st.commit()
+	mesh.set_meta("own_colors", true)
+	mesh.set_meta("own_uv", true)
+	_scalps[key] = mesh
+	return mesh
+
+
 ## Which styles have cards ("buzz" and "bald" are the cap only; "braid" is built from shapes in StandInHuman).
 static func has_cards(style: String) -> bool:
 	return not (style in ["buzz", "bald", "braid", ""])
