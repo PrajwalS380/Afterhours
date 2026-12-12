@@ -10,6 +10,8 @@ extends RefCounted
 ##     a till, six stools along the front;
 ##   • metro_kiosk (4 × 2 × 1.2 m, the metro hall; front −z): two ticket machines (lit screens, card readers, ticket
 ##     slots) and a drinks machine (lit front with rows of cans), on one plinth.
+##   • shop_sign_N (door frame of BuildingParts: origin at the door's foot, front +z): a backlit flex board over a
+##     shop's shutter, its fictional name in raised letters, in a steel angle frame on brackets, with its cable.
 
 const IDS := ["fountain", "bar_counter", "metro_kiosk", "quay_wall", "quay_wall_ring", "pier_rail", "pier_rail_pile", "perimeter_wall", "perimeter_wall_b", "win_ac", "win_grille"]
 const STONE := Color(0.17, 0.155, 0.13)
@@ -20,7 +22,7 @@ static var _mats := {}
 
 
 static func is_fixture(id: String) -> bool:
-	return id in IDS or id.begins_with("lamp_post_")
+	return id in IDS or id.begins_with("lamp_post_") or id.begins_with("shop_sign_")
 
 
 static func lamp_id(color: Color) -> String:
@@ -30,6 +32,9 @@ static func lamp_id(color: Color) -> String:
 static func build(k: PartKit, id: String) -> void:
 	if id.begins_with("lamp_post_"):
 		_lamp_post(k, Color.html(id.trim_prefix("lamp_post_")))
+		return
+	if id.begins_with("shop_sign_"):
+		_shop_sign(k, int(id.trim_prefix("shop_sign_")))
 		return
 	k.custom_mats["water"] = _water()
 	k.custom_mats["stream"] = _stream()
@@ -393,3 +398,138 @@ static func _win_grille(k: PartKit) -> void:
 		k.cyl("metal_dark", steel, Vector3(x, y0, f + d), Vector3(x, y0 + h, f + d), 0.008, -1.0, 6)
 	for i in 3:
 		k.box("paint_matte", Color(0.14, 0.06, 0.02), Vector3(-w * 0.5 + 0.2 + i * 0.6, y0 + 0.02, f + d + 0.016), Vector3(0.1, 0.012, 0.004))  # rust
+
+
+# ---------------------------------------------------------------- shop signs (D-1256)
+
+## Fictional shop names (no real brands), the board's lit colour, the letters' colour, and a mark beside the name.
+const SIGNS := [
+	["SAGAR FISH CO", Color(0.05, 0.32, 0.62), Color(0.96, 0.92, 0.2), "fish"],
+	["LAXMI HARDWARE", Color(0.75, 0.62, 0.08), Color(0.55, 0.05, 0.04), "none"],
+	["STAR MOBILES", Color(0.62, 0.06, 0.08), Color(0.97, 0.97, 0.95), "star"],
+	["ANAND MEDICAL", Color(0.9, 0.9, 0.88), Color(0.05, 0.4, 0.12), "cross"],
+	["GANESH TEA", Color(0.08, 0.42, 0.16), Color(0.98, 0.85, 0.3), "none"],
+	["BOMBAY BAKERS", Color(0.55, 0.2, 0.05), Color(0.98, 0.94, 0.82), "none"],
+]
+
+## A 5 × 7 pixel font, enough for the names above (each row left to right, "#" = lit).
+const FONT := {
+	"A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+	"B": ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
+	"C": [".####", "#....", "#....", "#....", "#....", "#....", ".####"],
+	"D": ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+	"E": ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+	"F": ["#####", "#....", "#....", "####.", "#....", "#....", "#...."],
+	"G": [".####", "#....", "#....", "#.###", "#...#", "#...#", ".###."],
+	"H": ["#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+	"I": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####"],
+	"K": ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
+	"L": ["#....", "#....", "#....", "#....", "#....", "#....", "#####"],
+	"M": ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+	"N": ["#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#"],
+	"O": [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+	"R": ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+	"S": [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
+	"T": ["#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."],
+	"W": ["#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#"],
+	"X": ["#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"],
+	"Y": ["#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#.."],
+}
+
+
+## Which sign (or −1 for none) a shop door at `pos` gets: fixed by where it is, about four in five shops. The fish
+## market hall is one business, so every door of it carries its name.
+static func sign_for(pos: Vector3, sector := "") -> int:
+	if sector == "fish_market":
+		return 0
+	var h := absi((int(round(pos.x)) * 73856093) ^ (int(round(pos.z)) * 19349663)) / 7
+	return -1 if h % 5 == 0 else h % SIGNS.size()
+
+
+## The lit pixels of `text` as runs [column, row, length] (row 0 at the top), so each run is one raised bar.
+static func letter_runs(text: String) -> Array:
+	var runs := []
+	for i in text.length():
+		var rows: Array = FONT.get(text[i], [])
+		for r in rows.size():
+			var row: String = rows[r]
+			var start := -1
+			for x in 6:
+				var lit := x < 5 and row[x] == "#"
+				if lit and start < 0:
+					start = x
+				elif not lit and start >= 0:
+					runs.append([i * 6 + start, r, x - start])
+					start = -1
+	return runs
+
+
+static func _shop_sign(k: PartKit, n: int) -> void:
+	var spec: Array = SIGNS[n % SIGNS.size()]
+	var text: String = spec[0]
+	var back: Color = spec[1]
+	var ink: Color = spec[2]
+	var mark: String = spec[3]
+	k.custom_mats["flex"] = _glow("flex_%d" % n, back.darkened(0.25), 0.35)
+	k.custom_mats["ink"] = _glow("ink_%d" % n, ink, 0.9)   # the printed letters glow through the flex, brighter
+	var f := BuildingParts.FACE
+	var w := BuildingParts.DOOR_W + 0.9
+	var h := 0.72
+	var y0 := 2.92                                          # just above the shutter's housing, under the floor line
+	var z := f + 0.16                                       # the board's face
+	var mid := Vector3(0, y0 + h * 0.5, 0)
+	var steel := Color(0.09, 0.09, 0.09)
+	# The lit flex face, and the steel box behind it.
+	k.box("flex", Color.WHITE, mid + Vector3(0, 0, z), Vector3(w - 0.06, h - 0.06, 0.006))
+	k.box("paint", Color(0.12, 0.12, 0.12), mid + Vector3(0, 0, z - 0.06), Vector3(w, h, 0.11))
+	# Angle-iron frame round the face, with a drip lip on top.
+	for sy: float in [-1.0, 1.0]:
+		k.box("metal_dark", steel, mid + Vector3(0, sy * (h * 0.5 - 0.015), z + 0.008), Vector3(w + 0.02, 0.035, 0.02))
+	for sx: float in [-1.0, 1.0]:
+		k.box("metal_dark", steel, mid + Vector3(sx * (w * 0.5 - 0.015), 0, z + 0.008), Vector3(0.035, h, 0.02))
+	k.box("metal_dark", steel, mid + Vector3(0, h * 0.5 + 0.01, z - 0.04), Vector3(w + 0.06, 0.012, 0.2))
+	# Brackets into the wall and their bolts; the cable from the board's corner into the wall.
+	for sx: float in [-0.4, 0.4]:
+		var bx := sx * w
+		k.box("metal_dark", steel, Vector3(bx, y0 + 0.08, (f + z) * 0.5 - 0.06), Vector3(0.04, 0.04, z - f))
+		k.box("metal_dark", steel, Vector3(bx, y0 + 0.08, f + 0.004), Vector3(0.1, 0.1, 0.008))
+		for by: float in [-0.03, 0.03]:
+			k.cyl("metal", Color(0.3, 0.3, 0.3), Vector3(bx, y0 + 0.08 + by, f + 0.008), Vector3(bx, y0 + 0.08 + by, f + 0.016), 0.008, -1.0, 6)
+	var cx := w * 0.5 - 0.1
+	k.tube("rubber", Color(0.03, 0.03, 0.03), PackedVector3Array([Vector3(cx, y0, z - 0.1), Vector3(cx, y0 - 0.06, z - 0.12),
+		Vector3(cx + 0.15, y0 - 0.12, f + 0.04), Vector3(cx + 0.35, y0 - 0.1, f + 0.012)]), 0.006, 6)
+	# The name in raised letters (and the mark beside it), centred on the face.
+	var cols := text.length() * 6 - 1 + (8 if mark != "none" else 0)
+	var px := minf(0.065, (w - 0.3) / cols)
+	var left := -cols * px * 0.5
+	var top := mid.y + 3.5 * px
+	if mark != "none":
+		_sign_mark(k, mark, Vector3(left + 3.0 * px, mid.y, z + 0.006), px)
+		left += 8 * px
+	for run: Array in letter_runs(text):
+		var x0: float = left + (run[0] + run[2] * 0.5) * px
+		var y: float = top - (run[1] + 0.5) * px
+		k.box("ink", Color.WHITE, Vector3(x0, y, z + 0.008), Vector3(run[2] * px + px * 0.12, px * 1.12, 0.01))   # bold
+
+
+static func _sign_mark(k: PartKit, mark: String, c: Vector3, px: float) -> void:
+	var ink := Color.WHITE
+	match mark:
+		"cross":
+			k.box("ink", ink, c + Vector3(0, 0, 0.002), Vector3(px * 6, px * 2, 0.01))
+			k.box("ink", ink, c + Vector3(0, 0, 0.002), Vector3(px * 2, px * 6, 0.01))
+		"star":
+			var outline := PackedVector2Array()
+			for i in 10:
+				var a := PI * 0.5 + TAU * i / 10.0
+				var r := px * (3.4 if i % 2 == 0 else 1.4)
+				outline.append(Vector2(cos(a), sin(a)) * r)
+			k.plate("ink", ink, c, Vector3.RIGHT, Vector3.UP, outline, 0.01)
+		"fish":
+			var outline := PackedVector2Array()
+			for i in 16:
+				var a := TAU * i / 16.0
+				outline.append(Vector2(cos(a) * px * 2.6 + px * 0.6, sin(a) * px * 1.3))
+			k.plate("ink", ink, c, Vector3.RIGHT, Vector3.UP, outline, 0.01)
+			k.plate("ink", ink, c, Vector3.RIGHT, Vector3.UP, PackedVector2Array([Vector2(-px * 1.6, 0),
+				Vector2(-px * 3.2, px * 1.4), Vector2(-px * 3.2, -px * 1.4)]), 0.01)

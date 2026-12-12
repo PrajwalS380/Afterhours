@@ -207,6 +207,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-216 | Drips off the roofs in the rain | GFX-002 | **done** (branch `core/realism-roof-drips`): `game/fx/roof_drips.gd`, `roof_drip.gdshader`. |
 | L-217 | Skin detail: pores, tone, sheen | SYS-W15 | **done** (branch `core/realism-skin`): PEOPLE shader. |
 | L-218 | The training range part by part | SYS-W15 | **done** (branch `core/realism-training-range`): `training_range.gd`. |
+| L-219 | Shop signs: backlit name boards over the shutters | SYS-W15 | **done** (branch `core/realism-shop-signs`): `FixtureParts._shop_sign`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

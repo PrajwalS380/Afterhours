@@ -33,6 +33,7 @@ const STAIR_W := 2.4
 const UNITS := ["win_case", "win_slide", "win_blind", "door_wood", "door_shutter", "stair_l", "stair_r", "pipe_seg", "pipe_top",
 	"pipe_shoe", "band"]
 const SHUTTER_SECTORS := ["market", "fish_market", "docks", "warehouses", "metro"]
+const SIGN_SECTORS := ["market", "fish_market", "docks"]
 
 const TEAL := Color(0.16, 0.38, 0.36)
 const CREAM := Color(0.8, 0.77, 0.68)
@@ -257,6 +258,12 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 	for o: Dictionary in openings:
 		var xf := Transform3D(Basis(Vector3.UP, o.yaw), o.pos)
 		b.put(o.sector, window_style(o) if not o.door else door_style(o), xf)
+	# A backlit name board over most shop shutters in the Market, Fish Market and Docks (D-1256).
+	for o: Dictionary in openings:
+		if o.door and door_style(o) == "door_shutter" and o.sector in SIGN_SECTORS and o.get("style", "") not in ["warehouse", "station"]:
+			var n := FixtureParts.sign_for(o.pos, o.sector)
+			if n >= 0:
+				b.put(o.sector, "shop_sign_%d" % n, Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
 	for o: Dictionary in blinds:
 		b.put(o.sector, "win_blind", Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
 	# Outdoor AC units under some windows, grilles over some blind ones (D-1252). Never a grille over a window you

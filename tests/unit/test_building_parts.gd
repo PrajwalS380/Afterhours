@@ -406,3 +406,24 @@ func test_the_training_range_is_dressed_on_screens() -> void:
 				break
 	assert_true(dressed >= 7 + 2 + 1, "every dressed box still collides (%d)" % dressed)
 	range_scene.queue_free()
+
+
+func test_shop_signs_spell_their_names() -> void:
+	# Shop signs (D-1256): every letter of every name is in the font, the runs light exactly the font's pixels, the
+	# fish market's doors all carry its name, and each board builds into a mesh.
+	for spec: Array in FixtureParts.SIGNS:
+		var text: String = spec[0]
+		var lit := 0
+		for ch in text:
+			assert_true(ch == " " or FixtureParts.FONT.has(ch), "the font has '%s'" % ch)
+			for row: String in FixtureParts.FONT.get(ch, []):
+				lit += row.count("#")
+		var in_runs := 0
+		for run: Array in FixtureParts.letter_runs(text):
+			in_runs += int(run[2])
+		assert_eq(in_runs, lit, "%s lights every pixel once" % text)
+	assert_eq(FixtureParts.sign_for(Vector3(35, 0, 190), "fish_market"), 0, "the fish market's own name")
+	for i in FixtureParts.SIGNS.size():
+		assert_true(FixtureParts.is_fixture("shop_sign_%d" % i), "sign %d is a fixture" % i)
+		var mesh := BuildingParts.unit_mesh("shop_sign_%d" % i)
+		assert_true(mesh != null and mesh.get_surface_count() >= 2, "sign %d builds" % i)
