@@ -536,6 +536,11 @@ func _mesh_for(fine_layer: bool, lods: bool) -> ArrayMesh:
 	return im.get_mesh()
 
 
+## The built main mesh on its own (no node, no lower-detail versions): for MultiMesh pools (D-1269).
+func mesh() -> ArrayMesh:
+	return _mesh_for(false, false)
+
+
 ## The material for a surface: the shared finish shader, glass, or the caller's own.
 func material(bucket: String) -> Material:
 	if custom_mats.has(bucket):

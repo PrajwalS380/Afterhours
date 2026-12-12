@@ -220,6 +220,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-229 | Cloth creases at knees, elbows, lap, hem and waist (D-1266) | SYS-W15 | **done** (branch `core/realism-cloth-creases`): `BodyLoft.crease`, PEOPLE shader `crease()`. |
 | L-230 | Walk and run cycle: knee timing, pelvic dip, steady head, a real run (D-1267) | SYS-W15 | **done** (branch `core/realism-walk-cycle`): `StandInHuman.knee_bend`. |
 | L-231 | Range mannequins, trestle tables, steel ramp, slab roof, marker posts (D-1268) | SP-002 | **done** (branch `core/realism-range-fittings`): `RangeDummy`, `RangeFittings`. |
+| L-232 | Spent cases (brass, shotgun hulls) and a shaped muzzle flash (D-1269) | CBT-017 | **done** (branch `core/realism-cases-flash`): `ShotFx.eject`, `muzzle_flash.gdshader`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

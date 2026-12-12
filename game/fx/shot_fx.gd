@@ -2,7 +2,8 @@ class_name ShotFx
 extends Node3D
 ## What a gunshot looks like (CBT-017, D-1059): a muzzle flash that briefly lights the rain, tracers on some shots,
 ## dust and sparks where bullets hit the world, and a short mist where they hit a person. Never gore, never decals
-## or dismemberment, on any setting. "Reduced blood" (Settings → Accessibility) turns the mist grey; Normal is the
+## or dismemberment, on any setting. Spent cases fly out of the right of the gun, bounce and lie on the ground a
+## few seconds (D-1269): brass for the pistol, SMG and rifles, a red hull for the shotgun, none for the taser. "Reduced blood" (Settings → Accessibility) turns the mist grey; Normal is the
 ## default. Pure looks: built on phones only, never on servers or headless runs, and it changes no gameplay.
 
 const FLASH_TIME := 0.05          ## s a muzzle flash is lit
@@ -12,6 +13,12 @@ const TRACER_MAX := 160.0         ## m
 const LIGHTS := 3
 const TRACERS := 12
 const PUFFS := 12
+
+const CASINGS := 24               ## spent cases in flight or on the ground at once (oldest reused)
+const CASE_REST := 5.0            ## s a case lies on the ground
+## Per weapon: [kind (0 brass, 1 shotgun hull), size against the rifle case (diameter, length)].
+const CASE_OF := {"vesper9": [0, Vector2(1.0, 0.42)], "mamba": [0, Vector2(1.0, 0.42)],
+	"kestrel_ar": [0, Vector2(1.0, 1.0)], "longshot": [0, Vector2(1.25, 1.45)], "breaker": [1, Vector2(1.0, 1.0)]}
 
 const DUST := Color(0.5, 0.48, 0.44, 0.75)
 const SPARK := Color(1.0, 0.72, 0.35, 1.0)
@@ -29,13 +36,17 @@ var _mist: Array[CPUParticles3D] = []
 var _next := {"light": 0, "tracer": 0, "puff": 0}
 var _count := {}                  ## body → shots, for every-Nth tracers
 var _low := false
+var _case_mm: Array[MultiMeshInstance3D] = []   ## [brass, hulls]
+var _cases: Array[Dictionary] = []             ## each: kind, pos, vel, axis, ang, spin, life, ground, size, rest, yaw
+var _next_case := 0
 var flash_time := FLASH_TIME      ## the render tool holds effects still for a picture
 var tracer_speed := TRACER_SPEED
 
 
 func _ready() -> void:
 	_low = Graphics.tier == Graphics.Tier.LOW
-	var flash_mat := _glow(Color(1.0, 0.78, 0.45), 12.0)
+	var flash_mat := ShaderMaterial.new()   # a shaped flash: petals along the shot, a tongue from the side (D-1269)
+	flash_mat.shader = preload("res://game/art/shaders/muzzle_flash.gdshader")
 	for i in LIGHTS:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.72, 0.4)
@@ -48,12 +59,23 @@ func _ready() -> void:
 		_light_left.append(0.0)
 		var q := MeshInstance3D.new()
 		var qm := QuadMesh.new()
-		qm.size = Vector2(0.55, 0.55)
+		qm.size = Vector2(0.36, 0.36)
 		q.mesh = qm
 		q.material_override = flash_mat
 		q.visible = false
 		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(q)
+		# Two tongues of flame crossed along the shot (local −Z after look_at), so it reads from any side.
+		for turn in 2:
+			var tq := MeshInstance3D.new()
+			var tm := QuadMesh.new()
+			tm.size = Vector2(0.6, 0.2)
+			tq.mesh = tm
+			tq.material_override = flash_mat
+			tq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			tq.transform = Transform3D(Basis(Vector3.BACK, PI * 0.5 * turn) * Basis(Vector3.UP, PI * 0.5), Vector3(0, 0, -0.3))
+			tq.set_instance_shader_parameter("mode", 1.0)
+			q.add_child(tq)
 		_flash_quads.append(q)
 	var tracer_mat := _glow(Color(1.0, 0.85, 0.55), 10.0)
 	for i in TRACERS:
@@ -72,13 +94,18 @@ func _ready() -> void:
 		_dust.append(_puff(DUST, n, 0.45, 1.6, 0.05, false))
 		_sparks.append(_puff(SPARK, n / 2, 0.18, 5.0, 0.02, true))
 		_mist.append(_puff(MIST, n, 0.3, 1.2, 0.06, false))
+	if not _low:
+		_build_cases()
 
 
 ## Hooks up every player body in the scene (call after spawning them).
 func watch(bodies: Array) -> void:
 	for b in bodies:
 		var body := b as PlayerBody
-		body.fired.connect(func(origin: Vector3, dir: Vector3, _w: String) -> void: _on_fired(body, origin, dir))
+		body.fired.connect(func(origin: Vector3, dir: Vector3, w: String) -> void:
+			_on_fired(body, origin, dir)
+			if not body.puppet:
+				eject(w, muzzle_of(body, dir), dir))
 		body.shot_fired.connect(func(r: Dictionary) -> void: _on_landed(body, r))
 
 
@@ -89,6 +116,7 @@ func _process(dt: float) -> void:
 			if _light_left[i] <= 0.0:
 				_lights[i].visible = false
 				_flash_quads[i].visible = false
+	_step_cases(dt)
 	for i in _tracers.size():
 		var st: Array = _tracer_state[i]
 		if st.is_empty():
@@ -124,6 +152,7 @@ func _on_landed(body: PlayerBody, r: Dictionary) -> void:
 		var dir := (at - body.eye_position()).normalized()
 		var muzzle := muzzle_of(body, dir)
 		_flash(muzzle, dir)
+		eject(str(r.get("weapon", "")), muzzle, dir)
 		if _tracer_due(body):
 			_tracer(muzzle, at)
 	var on_person := float(r.get("damage", 0.0)) > 0.0 or r.get("collider") is Hitbox
@@ -136,6 +165,123 @@ func _on_landed(body: PlayerBody, r: Dictionary) -> void:
 	else:
 		_burst(_dust[i], at)
 		_burst(_sparks[i], at)
+
+
+# ---------------------------------------------------------------- spent cases (D-1269)
+
+## The two case meshes (a bottlenecked rifle case, a shotgun hull), each one MultiMesh for every case in the air.
+func _build_cases() -> void:
+	for kind in 2:
+		var k := PartKit.new(false)
+		if kind == 0:   # 45 mm rifle case along +Y: rim, extractor groove, tapered body, shoulder, neck; the primer
+			k.lathe("metal_bright", Color(0.78, 0.6, 0.3), Vector3.ZERO, Vector3.UP, PackedVector2Array([
+				Vector2(0.0, 0.0), Vector2(0.0048, 0.0), Vector2(0.0048, 0.0012), Vector2(0.004, 0.0014),
+				Vector2(0.004, 0.0024), Vector2(0.0048, 0.0028), Vector2(0.0045, 0.036), Vector2(0.0031, 0.0395),
+				Vector2(0.0029, 0.045), Vector2(0.0025, 0.045)]), 10, 0.0, false)
+			k.annulus("metal_bright", Color(0.72, 0.45, 0.3), Vector3(0, -0.0002, 0), Vector3.UP, 0.0, 0.0019, 0.0004, 10)
+		else:            # 70 mm shotgun hull: a brass head, a ribbed red plastic tube opened at the crimp
+			k.lathe("metal_bright", Color(0.75, 0.58, 0.32), Vector3.ZERO, Vector3.UP, PackedVector2Array([
+				Vector2(0.0, 0.0), Vector2(0.0112, 0.0), Vector2(0.0112, 0.0015), Vector2(0.0104, 0.002),
+				Vector2(0.0104, 0.013), Vector2(0.0102, 0.013)]), 14, 0.0, false)
+			k.lathe("polymer", Color(0.62, 0.08, 0.07), Vector3(0, 0.013, 0), Vector3.UP, PackedVector2Array([
+				Vector2(0.0102, 0.0), Vector2(0.0102, 0.05), Vector2(0.0108, 0.056), Vector2(0.0096, 0.057)]), 14, 0.0, false)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = k.mesh()
+		mm.instance_count = CASINGS
+		for i in CASINGS:
+			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "Brass" if kind == 0 else "Hulls"
+		mi.multimesh = mm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		mi.top_level = true
+		add_child(mi)
+		_case_mm.append(mi)
+
+
+## A spent case leaves the gun's ejection port (a little behind and right of the muzzle), thrown right and up,
+## tumbling. The ground under it is found once; it bounces twice at most and then lies there.
+func eject(weapon: String, muzzle: Vector3, dir: Vector3) -> void:
+	if _case_mm.is_empty() or not CASE_OF.has(weapon):
+		return
+	var spec: Array = CASE_OF[weapon]
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	flat = flat.normalized() if flat.length() > 0.01 else Vector3.FORWARD
+	var right := flat.cross(Vector3.UP)
+	var port := muzzle - dir * (0.5 if spec[0] == 0 else 0.35) + right * 0.05 + Vector3.UP * 0.03
+	var shotgun: bool = spec[0] == 1
+	var vel := right * randf_range(1.6, 2.2) + Vector3.UP * randf_range(0.8, 1.3) if shotgun \
+		else right * randf_range(2.2, 3.4) + Vector3.UP * randf_range(1.2, 2.2) - flat * randf_range(0.2, 0.8)
+	var ground := port.y - 1.4
+	if is_inside_tree():
+		var hit := get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(port, port + Vector3.DOWN * 3.0, 1))
+		if hit:
+			ground = (hit.position as Vector3).y
+	var axis := Vector3(randf_range(-1, 1), randf_range(-0.3, 0.3), randf_range(-1, 1))
+	var c := {"kind": spec[0], "pos": port, "vel": vel, "axis": axis.normalized() if axis.length() > 0.01 else Vector3.RIGHT,
+		"ang": 0.0, "spin": randf_range(14.0, 28.0), "life": CASE_REST, "ground": ground, "size": spec[1],
+		"rest": false, "bounces": 0, "yaw": randf() * TAU}
+	if _cases.size() < CASINGS:
+		_cases.append(c)
+	else:
+		_cases[_next_case] = c
+		_next_case = (_next_case + 1) % CASINGS
+
+
+func _step_cases(dt: float) -> void:
+	if _case_mm.is_empty():
+		return
+	var used := [0, 0]
+	for i in _cases.size():
+		var c := _cases[i]
+		if c.life <= 0.0:
+			continue
+		var size: Vector2 = c.size
+		var radius := 0.0048 * size.x * (2.3 if c.kind == 1 else 1.0)
+		if c.rest:
+			c.life -= dt
+		else:
+			c.vel += Vector3.DOWN * 9.8 * dt
+			c.pos += c.vel * dt
+			c.ang += c.spin * dt
+			if c.pos.y <= c.ground + radius and c.vel.y < 0.0:
+				if c.bounces < 2 and absf(c.vel.y) > 0.7:   # brass rings off the ground: up a little, slower
+					c.vel = Vector3(c.vel.x * 0.45, -c.vel.y * 0.3, c.vel.z * 0.45)
+					c.spin *= 0.5
+					c.bounces += 1
+					c.pos.y = c.ground + radius
+				else:
+					c.rest = true
+					c.pos.y = c.ground + radius
+	# Write the transforms: one MultiMesh per kind, unused slots squashed to nothing.
+	for kind in 2:
+		var mm := _case_mm[kind].multimesh
+		var n := 0
+		for c: Dictionary in _cases:
+			if c.kind != kind or c.life <= 0.0:
+				continue
+			mm.set_instance_transform(n, case_transform(c))
+			n += 1
+		used[kind] = n
+		for j in range(n, CASINGS):
+			mm.set_instance_transform(j, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+		_case_mm[kind].visible = n > 0
+
+
+## Where a case is drawn: tumbling about its own axis in the air, lying on its side once it rests.
+static func case_transform(c: Dictionary) -> Transform3D:
+	var size: Vector2 = c.size
+	var scale := Basis.from_scale(Vector3(size.x, size.y, size.x))
+	var basis: Basis
+	if c.rest:
+		basis = Basis(Vector3.UP, c.yaw) * Basis(Vector3.BACK, PI * 0.5)
+	else:
+		basis = Basis(c.axis, c.ang)
+	var half := 0.0225 * size.y if c.kind == 0 else 0.035   # the case turns about its middle, not its base
+	return Transform3D(basis * scale, (c.pos as Vector3) - basis * Vector3(0, half, 0))
 
 
 static func reduced_blood() -> bool:
@@ -166,6 +312,10 @@ func _flash(at: Vector3, dir: Vector3) -> void:
 	if absf(dir.y) < 0.99:
 		q.look_at(at + dir, Vector3.UP)   # the star faces along the shot, seen from the side as a flare
 	q.rotate_object_local(Vector3.FORWARD, randf() * TAU)
+	var seed := randf() * 100.0
+	q.set_instance_shader_parameter("seed", seed)
+	for tq in q.get_children():
+		(tq as GeometryInstance3D).set_instance_shader_parameter("seed", seed + 1.7)
 	q.visible = true
 	_light_left[i] = flash_time
 
