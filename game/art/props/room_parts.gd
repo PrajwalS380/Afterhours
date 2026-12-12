@@ -19,7 +19,16 @@ const STEEL := Color(0.55, 0.56, 0.57)
 const WHITE := Color(0.88, 0.88, 0.85)
 const WOOD := Color(0.4, 0.25, 0.13)
 
-static var _tube_mat: StandardMaterial3D
+static var _tube_mat: ShaderMaterial
+static var _fan_mat: ShaderMaterial
+
+
+## The turning material for fans (part_finish with `spin`, D-1222); set on the fan mesh's solid surface.
+static func fan_material() -> ShaderMaterial:
+	if _fan_mat == null:
+		_fan_mat = (PartKit.shared("solid") as ShaderMaterial).duplicate()
+		_fan_mat.set_shader_parameter("spin", 7.0)
+	return _fan_mat
 
 
 static func build(k: PartKit, id: String) -> void:
@@ -91,9 +100,8 @@ static func _tube(k: PartKit, on: bool) -> void:
 		k.box("polymer", WHITE.darkened(0.1), Vector3(sx, y - 0.01, 0.06), Vector3(0.04, 0.05, 0.04))
 	if on:
 		if _tube_mat == null:
-			_tube_mat = StandardMaterial3D.new()
-			_tube_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			_tube_mat.albedo_color = Color(1.6, 1.7, 1.75)
+			_tube_mat = ShaderMaterial.new()
+			_tube_mat.shader = preload("res://game/art/shaders/tube_lamp.gdshader")
 		k.custom_mats["tube_lamp"] = _tube_mat
 		k.cyl("tube_lamp", Color.WHITE, Vector3(-0.58, y - 0.01, 0.065), Vector3(0.58, y - 0.01, 0.065), 0.014, -1.0, 8)
 	else:

@@ -82,6 +82,10 @@ static func unit_mesh(id: String) -> ArrayMesh:
 	var mi: MeshInstance3D = k.commit(tmp, "U", FAR_M)[0]
 	var mesh := mi.mesh as ArrayMesh
 	tmp.free()
+	if id == "fan":
+		for i in mesh.get_surface_count():
+			if mesh.surface_get_name(i) == "solid":
+				mesh.surface_set_material(i, RoomParts.fan_material())   # fans turn (D-1222)
 	_meshes[id] = mesh
 	return mesh
 

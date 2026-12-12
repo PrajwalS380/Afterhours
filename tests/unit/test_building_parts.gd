@@ -98,3 +98,23 @@ func test_wall_wear_is_merged_and_breaks_at_doors() -> void:
 		assert_true(v.y >= -0.01 and v.y < 2.6, "wear stays at street level")
 		if absf(v.z - (4.0 + BuildingParts.FACE)) < 0.02 and v.y < 0.2:
 			assert_true(absf(v.x) >= 1.19, "the plinth band stops at the door")
+
+
+func test_fans_turn_and_tubes_can_flicker() -> void:
+	var fan := BuildingParts.unit_mesh("fan")
+	var spins := false
+	for i in fan.get_surface_count():
+		var m := fan.surface_get_material(i) as ShaderMaterial
+		var v = m.get_shader_parameter("spin") if m else null
+		if v != null and float(v) > 0.0:
+			spins = true
+	assert_true(spins, "the fan's material turns it")
+	var still = PartKit.shared("solid").get_shader_parameter("spin")
+	assert_true(still == null or float(still) == 0.0, "nothing else turns")
+	var tube := BuildingParts.unit_mesh("tube_on")
+	var flicker := false
+	for i in tube.get_surface_count():
+		var m := tube.surface_get_material(i) as ShaderMaterial
+		if m and m.shader.resource_path.ends_with("tube_lamp.gdshader"):
+			flicker = true
+	assert_true(flicker, "lit tubes use the flicker shader")

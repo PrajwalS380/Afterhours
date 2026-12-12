@@ -10,11 +10,25 @@ shader_type spatial;
 uniform sampler2D grain_tex : filter_linear_mipmap, repeat_enable;
 uniform float grain_scale = 24.0;
 instance uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);   // weapon skins: recolour toward tint.rgb by tint.a
+// Ceiling fans (D-1222): turn the whole mesh about its own vertical axis at `spin` rad/s. Each copy gets its own
+// speed and phase from where it stands, and about one in four is switched off. 0 = still (everything else).
+uniform float spin = 0.0;
 
 varying vec3 obj_pos;
 varying vec3 obj_n;
 
 void vertex() {
+	if (spin > 0.0) {
+		vec3 at = MODEL_MATRIX[3].xyz;
+		float h = fract(sin(dot(at.xz, vec2(12.9898, 78.233))) * 43758.5453);
+		float rate = h < 0.25 ? 0.0 : spin * (0.7 + 0.6 * h);
+		float a = TIME * rate + h * 6.2832;
+		float c = cos(a);
+		float s = sin(a);
+		mat2 r = mat2(vec2(c, s), vec2(-s, c));
+		VERTEX.xz = r * VERTEX.xz;
+		NORMAL.xz = r * NORMAL.xz;
+	}
 	obj_pos = VERTEX;
 	obj_n = NORMAL;
 }

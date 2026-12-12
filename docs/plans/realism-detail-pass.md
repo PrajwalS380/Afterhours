@@ -31,7 +31,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 9 | Inside rooms: ceiling fans, tube lights, switchboards, wall shelves, calendars, wall clocks | only things on walls and ceilings, so nothing blocks movement or hides loot; one instanced mesh per kind | **Built** (D-1219) |
 | 10 | Street surface: kerbs, manhole covers, storm-drain grates, road markings, speed breakers | flat or kerb-height only, so cars and people are not affected | **Built** (D-1220; speed breakers left out) |
 | 11 | Litter and wear: paper and plastic litter, leaves, cigarette ends, wet stains, torn posters on walls, paan stains | flat decals only, merged per stretch; fits the ~40 draw calls left on Medium | **Built** (D-1221; no extra draw calls) |
-| 12 | Moving details: ceiling fans turning, tube lights flickering, wires and cloth swaying | vertex shaders on the existing meshes, no new draw calls | Next |
+| 12 | Moving details: ceiling fans turning, tube lights flickering, wires and cloth swaying | vertex shaders on the existing meshes, no new draw calls | **Built** (D-1222; fans and tubes; wires and cloth later) |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.
