@@ -45,6 +45,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 23 | People's faces: brow, sockets, cheekbones, lips, chin; real ears; hair without glare | built (D-1248) | **Built** |
 | 24 | People's shoulders (deltoid, trapezius) and the fall of long hair | built (D-1249) | **Built** |
 | 25 | Facial hair: beard, stubble, moustache grown over the jaw and lip | built (D-1250) | **Built** |
+| 26 | Hands: curled fingers, knuckles and joints, fingernails | built (D-1251) | **Built** |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

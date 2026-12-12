@@ -111,6 +111,10 @@ func _ready() -> void:
 		["head", StandInFace.ear(-1.0), Vector3(-0.086, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3.ONE, 0, Basis(Vector3.RIGHT, -0.22)],
 		["head", StandInFace.ear(1.0), Vector3(0.086, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3.ONE, 0, Basis(Vector3.RIGHT, -0.22)],
 	]
+	for side in [-1.0, 1.0]:   # fingernails, a little paler than the skin (D-1251)
+		var el := "elbow_l" if side < 0.0 else "elbow_r"
+		for n: Array in BodyLoft.nails(side):
+			parts.append([el, _nail, (n[0] as Vector3) - global_rest[el], Color(skin.lerp(Color(0.93, 0.78, 0.74), 0.4), BodyLoft.KIND.skin), n[1], 0])
 	_add_hair(parts)
 	_add_mask(parts)
 	_add_headwear(parts)
@@ -1101,6 +1105,16 @@ func _show_gun(on: bool) -> void:
 		_skel.set_bone_pose_scale(_bone.gun, Vector3.ONE if on else Vector3.ONE * 0.001)
 		if _gun_mount:
 			_gun_mount.visible = on        # a put-away gun costs no draw calls
+
+
+static var _nail := _coarse_sphere()
+
+
+static func _coarse_sphere() -> SphereMesh:   # a fingernail is tiny: 8 × 4 is plenty
+	var s := SphereMesh.new()
+	s.radial_segments = 8
+	s.rings = 4
+	return s
 
 
 func _sphere(r: float) -> SphereMesh:

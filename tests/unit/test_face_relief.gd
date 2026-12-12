@@ -57,3 +57,20 @@ func test_beards_grow_over_the_jaw_and_leave_the_lips_clear() -> void:
 	assert_true(beard.end.y < 0.125 and beard.position.y > -0.03, "on the lower face (%s)" % beard)
 	assert_true(StandInFace.beard("beard").has_meta("own_colors"), "it carries its own skin-to-hair colours")
 	assert_eq(StandInFace.beard("none").get_surface_count(), 0)
+
+
+func test_a_relaxed_hand_curls_and_has_nails() -> void:
+	# Fingers curl in toward the palm, the little finger most, and carry nails on their backs (D-1251).
+	for s: float in [-1.0, 1.0]:
+		var curls: Array[float] = []
+		for f: Array in BodyLoft.fingers(s):
+			var knuckle: Vector3 = f[0][0]
+			var tip: Vector3 = f[f.size() - 1][0]
+			curls.append((knuckle.x - tip.x) * s)
+		for c in curls:
+			assert_true(c > 0.015, "each finger curls toward the palm (%.3f)" % c)
+		assert_true(curls[3] >= curls[0], "the little finger curls most")
+		var nails := BodyLoft.nails(s)
+		assert_eq(nails.size(), 4)
+		for n: Array in nails:
+			assert_true(((n[0] as Vector3).x - 0.2 * s) * s > -0.02, "nails on the back of the fingers")

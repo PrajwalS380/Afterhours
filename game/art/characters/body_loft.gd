@@ -140,8 +140,11 @@ static func fingers(s: float) -> Array:
 	var el := "elbow_" + ("l" if s < 0 else "r")
 	var out := []
 	# [offset front to back (index at the front, by the thumb), tip height, width, curl towards the palm]
-	for f: Array in [[-0.026, 0.740, 0.0090, 0.010], [-0.009, 0.730, 0.0094, 0.012], [0.008, 0.736, 0.0090, 0.013],
-			[0.024, 0.753, 0.0078, 0.011]]:
+	# A relaxed hand (D-1251): the fingers curl in toward the palm, the little finger most, and are a touch slimmer so
+	# they read as four (at 9 mm they overlapped and looked fused). Each has its knuckle and middle joint a little
+	# fuller than the bone between.
+	for f: Array in [[-0.0255, 0.741, 0.0084, 0.017], [-0.0085, 0.731, 0.0087, 0.021], [0.0083, 0.737, 0.0084, 0.024],
+			[0.0242, 0.754, 0.0073, 0.025]]:
 		var fz := -0.010 + float(f[0])
 		var tip := float(f[1])
 		var r := float(f[2])
@@ -149,12 +152,25 @@ static func fingers(s: float) -> Array:
 		var top := 0.812
 		var span := top - tip
 		out.append([
-			[Vector3(x, top, fz), r * 0.88, r, "skin", {el: 1.0}],                                   # knuckle
-			[Vector3(x + curl * 0.15, top - span * 0.4, fz), r * 0.8, r * 0.9, "skin", {el: 1.0}],     # middle joint
-			[Vector3(x + curl * 0.5, top - span * 0.75, fz), r * 0.72, r * 0.8, "skin", {el: 1.0}],
-			[Vector3(x + curl * 0.85, tip + 0.004, fz), r * 0.56, r * 0.62, "skin", {el: 1.0}],         # fingertip
+			[Vector3(x, top, fz), r * 0.92, r * 1.02, "skin", {el: 1.0}],                                    # knuckle
+			[Vector3(x + curl * 0.06, top - span * 0.2, fz), r * 0.8, r * 0.88, "skin", {el: 1.0}],
+			[Vector3(x + curl * 0.2, top - span * 0.42, fz), r * 0.84, r * 0.92, "skin", {el: 1.0}],         # middle joint
+			[Vector3(x + curl * 0.42, top - span * 0.62, fz), r * 0.72, r * 0.8, "skin", {el: 1.0}],
+			[Vector3(x + curl * 0.62, top - span * 0.78, fz), r * 0.7, r * 0.78, "skin", {el: 1.0}],         # end joint
+			[Vector3(x + curl * 0.85, tip + 0.004, fz), r * 0.58, r * 0.64, "skin", {el: 1.0}],              # fingertip
 			[Vector3(x + curl, tip, fz), r * 0.28, r * 0.3, "skin", {el: 1.0}],
 		])
+	return out
+
+
+## Where each fingernail sits on one hand (D-1251): [centre, half sizes] on the back of each fingertip, in the
+## body's rest frame.
+static func nails(s: float) -> Array:
+	var out := []
+	for f: Array in fingers(s):
+		var tip: Array = f[f.size() - 2]
+		var c: Vector3 = tip[0]
+		out.append([c + Vector3(s * float(tip[1]) * 0.78, 0.0035, 0), Vector3(0.0016, 0.0062, float(tip[2]) * 0.78)])
 	return out
 
 

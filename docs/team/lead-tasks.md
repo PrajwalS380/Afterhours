@@ -202,6 +202,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-211 | Faces with bone structure, shaped ears, hair-card glare fix | AVA-012, SYS-W15 | **done** (branch `core/realism-face-relief`): `StandInFace.relief`, `StandInFace.ear`. |
 | L-212 | Shoulders slope into the neck; long hair without the white sheet | SYS-W15, AVA-005 | **done** (branch `core/realism-upper-body`). |
 | L-213 | Beards, stubble and moustaches as shells on the face | AVA-005 | **done** (branch `core/realism-beards`): `StandInFace.beard`. |
+| L-214 | Relaxed hands: curled fingers, joints, nails | SYS-W15 | **done** (branch `core/realism-fingers`): `BodyLoft.fingers`, `nails`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
