@@ -212,6 +212,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-221 | Eyes part by part: ball, iris, lids, lashes, brow hairs | SYS-W15 | **done** (branch `core/realism-eyes`): `StandInFace`. |
 | L-222 | The nose part by part: bridge, tip, wings, nostrils; head 64 sides | SYS-W15 | **done** (branch `core/realism-nose`): `StandInFace.nose_mesh`. |
 | L-223 | Hair on the scalp: real hairline, thickness per style, strands | SYS-W15 | **done** (branch `core/realism-hair`): `HairCards.scalp`, PEOPLE shader. |
+| L-224 | Box grilles with plants or washing over upstairs blind windows | SYS-W15 | **done** (branch `core/realism-box-grilles`): `FixtureParts._win_box`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

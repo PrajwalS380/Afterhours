@@ -372,13 +372,20 @@ func test_the_boundary_wall_is_built_in_bays_facing_the_map() -> void:
 
 func test_windows_get_ac_units_and_grilles_but_never_a_grille_you_can_see_through() -> void:
 	# Outdoor AC units under some windows and steel grilles over some blind ones (D-1252).
-	var counts := {"win_ac": 0, "win_grille": 0, "": 0}
+	var counts := {"win_ac": 0, "win_grille": 0, "win_box": 0, "win_box_b": 0, "": 0}
 	for i in 200:
 		var p := Vector3(i * 3.7, 1.0 + (i % 4) * 3.0, -i * 2.3)
 		counts[BuildingParts.window_extra(p, false)] += 1
-		assert_true(BuildingParts.window_extra(p, true) != "win_grille", "no grille over a real window")
+		assert_true(BuildingParts.window_extra(p, true) in ["win_ac", ""], "no grille or box over a real window")
+		if p.y < 2.0:
+			assert_true(not BuildingParts.window_extra(p, false).begins_with("win_box"), "no box at head height on the ground floor")
 	assert_true(counts.win_ac > 30 and counts.win_ac < 90, "about three in ten get an AC (%d)" % counts.win_ac)
-	assert_true(counts.win_grille > 30 and counts.win_grille < 90, "about three in ten blind ones a grille (%d)" % counts.win_grille)
+	assert_true(counts.win_grille > 15 and counts.win_grille < 80, "about two in ten blind ones a grille (%d)" % counts.win_grille)
+	assert_true(counts.win_box + counts.win_box_b > 10 and counts.win_box + counts.win_box_b < 70, "and a box grille (%d)" % (counts.win_box + counts.win_box_b))
+	for id in ["win_box", "win_box_b"]:
+		var box := BuildingParts.unit_mesh(id).get_aabb()
+		assert_true(box.end.z > BuildingParts.FACE + 0.4 and box.end.z < BuildingParts.FACE + 0.55, "%s stands out under the sunshade (%s)" % [id, box])
+		assert_true(box.end.y < BuildingParts.WIN_H + 0.12, "%s stays under the sunshade" % id)
 	var ac := BuildingParts.unit_mesh("win_ac").get_aabb()
 	assert_true(ac.end.y < 0.0 and ac.end.z > BuildingParts.FACE + 0.2, "the AC hangs under the sill, off the wall (%s)" % ac)
 	var grille := BuildingParts.unit_mesh("win_grille").get_aabb()

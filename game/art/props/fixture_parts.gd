@@ -13,7 +13,7 @@ extends RefCounted
 ##   • shop_sign_N (door frame of BuildingParts: origin at the door's foot, front +z): a backlit flex board over a
 ##     shop's shutter, its fictional name in raised letters, in a steel angle frame on brackets, with its cable.
 
-const IDS := ["fountain", "bar_counter", "metro_kiosk", "quay_wall", "quay_wall_ring", "pier_rail", "pier_rail_pile", "perimeter_wall", "perimeter_wall_b", "win_ac", "win_grille"]
+const IDS := ["fountain", "bar_counter", "metro_kiosk", "quay_wall", "quay_wall_ring", "pier_rail", "pier_rail_pile", "perimeter_wall", "perimeter_wall_b", "win_ac", "win_grille", "win_box", "win_box_b"]
 const STONE := Color(0.17, 0.155, 0.13)
 const DARK := Color(0.02, 0.02, 0.022)
 const BRASS := Color(0.55, 0.38, 0.12)
@@ -58,6 +58,8 @@ static func build(k: PartKit, id: String) -> void:
 			_win_ac(k)
 		"win_grille":
 			_win_grille(k)
+		"win_box", "win_box_b":
+			_win_box(k, id == "win_box_b")
 
 
 static func _glow(key: String, c: Color, e: float) -> StandardMaterial3D:
@@ -398,6 +400,89 @@ static func _win_grille(k: PartKit) -> void:
 		k.cyl("metal_dark", steel, Vector3(x, y0, f + d), Vector3(x, y0 + h, f + d), 0.008, -1.0, 6)
 	for i in 3:
 		k.box("paint_matte", Color(0.14, 0.06, 0.02), Vector3(-w * 0.5 + 0.2 + i * 0.6, y0 + 0.02, f + d + 0.016), Vector3(0.1, 0.012, 0.004))  # rust
+
+
+## A box grille (D-1261): the steel cage Indian flats build out over a window in place of a balcony — a sheet-steel
+## tray on two brackets, bars round the front and sides with a band of rings, a lid under the sunshade — holding
+## potted plants (win_box) or the washing on a line (win_box_b). Only over blind windows, and closed on every side,
+## so it never reads as a ledge you could stand on.
+static func _win_box(k: PartKit, washing: bool) -> void:
+	var f := BuildingParts.FACE
+	var w := BuildingParts.WIN_W + 0.2
+	var h := BuildingParts.WIN_H + 0.12
+	var d := 0.46
+	var y0 := -0.1
+	var steel := Color(0.05, 0.055, 0.05) if not washing else Color(0.1, 0.2, 0.17)   # black or painted green
+	var z1 := f + d
+	# The tray and its angle-iron rim, and the brackets under it into the wall.
+	k.box("paint", steel.lightened(0.05), Vector3(0, y0 - 0.01, f + d * 0.5), Vector3(w, 0.012, d))
+	k.box("metal_dark", steel, Vector3(0, y0, z1), Vector3(w + 0.03, 0.04, 0.03))
+	for x: float in [-w * 0.5, w * 0.5]:
+		k.box("metal_dark", steel, Vector3(x, y0, f + d * 0.5), Vector3(0.03, 0.04, d))
+	for x: float in [-w * 0.35, w * 0.35]:
+		k.tube("metal_dark", steel, PackedVector3Array([Vector3(x, y0 - 0.02, z1 - 0.04), Vector3(x, y0 - 0.34, f + 0.01)]), 0.012, 6)
+		k.box("metal_dark", steel, Vector3(x, y0 - 0.34, f + 0.005), Vector3(0.07, 0.09, 0.01))
+		k.box("paint_matte", Color(0.15, 0.06, 0.02), Vector3(x, y0 - 0.52, f + 0.002), Vector3(0.03, 0.3, 0.003))   # rust run
+	# Corner posts and the top frame (under the sunshade), and a thin lid.
+	for x: float in [-w * 0.5, w * 0.5]:
+		k.box("metal_dark", steel, Vector3(x, y0 + h * 0.5, z1), Vector3(0.03, h, 0.03))
+		k.box("metal_dark", steel, Vector3(x, y0 + h, f + d * 0.5), Vector3(0.03, 0.03, d))
+	k.box("metal_dark", steel, Vector3(0, y0 + h, z1), Vector3(w + 0.03, 0.03, 0.03))
+	k.box("paint", steel.lightened(0.08), Vector3(0, y0 + h + 0.02, f + d * 0.5), Vector3(w + 0.04, 0.008, d + 0.02))
+	# Bars: front and both sides, broken by a band of rings between two rails a third of the way up.
+	var band := y0 + h * 0.3
+	for y: float in [band - 0.06, band + 0.06]:
+		k.box("metal_dark", steel, Vector3(0, y, z1), Vector3(w, 0.02, 0.012))
+		for x: float in [-w * 0.5, w * 0.5]:
+			k.box("metal_dark", steel, Vector3(x, y, f + d * 0.5), Vector3(0.012, 0.02, d))
+	var n := 14
+	for i in n - 1:
+		var x := -w * 0.5 + w * (i + 1) / n
+		k.cyl("metal_dark", steel, Vector3(x, y0, z1), Vector3(x, band - 0.06, z1), 0.007, -1.0, 5, false)
+		k.cyl("metal_dark", steel, Vector3(x, band + 0.06, z1), Vector3(x, y0 + h, z1), 0.007, -1.0, 5, false)
+		k.torus("metal_dark", steel, Vector3(x + w / n * 0.5, band, z1), Vector3.BACK, 0.045, 0.005, 12, 4)
+	for sx: float in [-1.0, 1.0]:
+		for i in 3:
+			var z := f + d * (i + 1) / 4.0
+			k.cyl("metal_dark", steel, Vector3(sx * w * 0.5, y0, z), Vector3(sx * w * 0.5, y0 + h, z), 0.007, -1.0, 5, false)
+	if washing:
+		# A line across under the lid with the washing pegged on it: a towel, a shirt, a dupatta.
+		var ly := y0 + h - 0.06
+		k.cyl("fabric", Color(0.75, 0.73, 0.68), Vector3(-w * 0.5, ly, f + d * 0.55), Vector3(w * 0.5, ly, f + d * 0.55), 0.002, -1.0, 4, false)
+		var items := [[-0.5, 0.32, 0.55, Color(0.45, 0.08, 0.06)], [-0.05, 0.42, 0.62, Color(0.55, 0.6, 0.66)],
+			[0.45, 0.2, 0.85, Color(0.62, 0.42, 0.04)]]
+		for it: Array in items:
+			var cx := float(it[0]) * w * 0.5 / 0.6
+			var cw := float(it[1])
+			var ch := float(it[2])
+			k.box("fabric", it[3], Vector3(cx, ly - ch * 0.5, f + d * 0.55), Vector3(cw, ch, 0.008), Basis(Vector3.UP, 0.08 * cx))
+			if cw > 0.4:   # the shirt's sleeves
+				for sx: float in [-1.0, 1.0]:
+					k.box("fabric", it[3], Vector3(cx + sx * cw * 0.55, ly - 0.12, f + d * 0.55), Vector3(0.12, 0.2, 0.007), Basis(Vector3.BACK, sx * 0.5))
+			for px: float in [-cw * 0.4, cw * 0.4]:
+				k.box("plastic_gloss", Color(0.1, 0.35, 0.7), Vector3(cx + px, ly - 0.005, f + d * 0.55), Vector3(0.012, 0.04, 0.014))
+	else:
+		# Pots on the tray: terracotta, each with a rim and a plant.
+		var pots := [[-0.55, 0.11, 0.15], [-0.15, 0.09, 0.12], [0.3, 0.13, 0.17], [0.65, 0.08, 0.11]]
+		for i in pots.size():
+			var pt: Array = pots[i]
+			var c := Vector3(float(pt[0]) * w * 0.5 / 0.7, y0, f + d * (0.45 + 0.1 * (i % 2)))
+			var r := float(pt[1])
+			var ph := float(pt[2])
+			var clay := Color(0.42, 0.14, 0.06) if i % 3 != 2 else Color(0.08, 0.09, 0.1)   # one black plastic pot
+			k.cyl("paint_matte", clay, c, c + Vector3(0, ph, 0), r * 0.72, r, 12)
+			k.cyl("paint_matte", clay.lightened(0.08), c + Vector3(0, ph - 0.02, 0), c + Vector3(0, ph + 0.01, 0), r * 1.08, -1.0, 12)
+			k.cyl("paint_matte", Color(0.08, 0.05, 0.03), c + Vector3(0, ph - 0.012, 0), c + Vector3(0, ph - 0.008, 0), r * 0.95, -1.0, 12)  # soil
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 77 + i
+			var leaves := 9 if i != 1 else 14
+			for j in leaves:
+				var a := rng.randf() * TAU
+				var up := rng.randf_range(0.08, 0.32) * (1.4 if i == 2 else 1.0)
+				var tip := c + Vector3(cos(a) * r * rng.randf_range(0.3, 1.3), ph + up, sin(a) * r * rng.randf_range(0.3, 1.0))
+				k.tube("leather", Color(0.1, 0.2, 0.05), PackedVector3Array([c + Vector3(0, ph, 0), (c + Vector3(0, ph, 0)).lerp(tip, 0.6) + Vector3(0, 0.04, 0)]), 0.004, 4, false)
+				k.blob("leather", Color(0.06, 0.24, 0.04).lerp(Color(0.2, 0.3, 0.05), rng.randf()), tip,
+					Vector3(0.05, 0.012, 0.025) * rng.randf_range(0.7, 1.2), Basis(Vector3.UP, a) * Basis(Vector3.FORWARD, rng.randf_range(-0.6, 0.6)), 0.5, 8, 4)
 
 
 # ---------------------------------------------------------------- shop signs (D-1256)

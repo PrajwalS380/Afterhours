@@ -240,14 +240,19 @@ class Batch:
 
 ## The whole map. `openings`: {sector, pos, yaw, door, style} from HarbourMap._facade; `ramps`: {sector, pos, side};
 ## `buildings`: {sector, c, w, d, height, roof_access}. Returns the nodes added.
-## Which extra a window gets (D-1252): "win_ac" for about three in ten, "win_grille" for about three in ten blind
-## windows (`real` = a window you can see through: never a grille), else "". Fixed by where the window is.
+## Which extra a window gets (D-1252, D-1261): "win_ac" for about three in ten, "win_grille" for about two in ten
+## blind windows and a box grille ("win_box" plants, "win_box_b" washing) for another two in ten (`real` = a window
+## you can see through: never a grille or box), else "". Fixed by where the window is.
 static func window_extra(pos: Vector3, real: bool) -> String:
 	var h := absi(int(round(pos.x * 7.0)) * 31 + int(round(pos.z * 7.0)) * 17 + int(round(pos.y)) * 5) % 10
 	if h < 3:
 		return "win_ac"
-	if h < 6 and not real:
+	if h < 5 and not real:
 		return "win_grille"
+	if h < 7 and not real:   # a box grille out over the window, with plants or the washing (D-1261) — upstairs only:
+		if pos.y < 2.0:       # on the ground floor people walk past at its height, so a flat grille there
+			return "win_grille"
+		return "win_box" if h == 5 else "win_box_b"
 	return ""
 
 
