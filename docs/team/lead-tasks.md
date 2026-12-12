@@ -193,6 +193,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-202 | Metro station void and platform | GFX-002, LC-001 | **done** (branch `core/realism-metro-station`): `HarbourMap._void_north`, `MetroTrain._platform_edge`. |
 | L-203 | Extraction trawler part by part | GFX-002, GFX-007 | **done** (branch `core/realism-trawler`): `game/art/props/trawler.gd`. |
 | L-204 | Container frames and doors | GFX-002, GFX-007 | **done** (branch `core/realism-containers`): `CargoParts.container_frame`. |
+| L-205 | Gantry crane part by part | GFX-002, GFX-007 | **done** (branch `core/realism-crane`): `game/art/props/gantry_crane.gd`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

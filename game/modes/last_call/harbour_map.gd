@@ -636,6 +636,10 @@ func _containers(c: Vector3) -> void:
 		_batch.box("containers", c + Vector3(40, 9, -80) + leg, Vector3(0.8, 18, 0.8), "crane")
 	_batch.box("containers", c + Vector3(40, 18.5, -80), Vector3(30, 1.2, 10), "crane")
 	_ladder(c + Vector3(52, 0, -75), 19.1, Vector3(0, 0, 1))   # up to the crane deck: the yard's sniper perch
+	if palette.realistic:   # the crane's bracing, bogies, rails, cab, hoist and lamps (D-1242)
+		var crane := GantryCrane.build()
+		crane.position = c + Vector3(40, 0, -80)
+		add_child(crane)
 	_lamp(c + Vector3(0, 0, 0), Color("ffd27a"), "containers")
 
 

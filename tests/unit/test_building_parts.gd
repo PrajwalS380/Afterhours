@@ -252,3 +252,18 @@ func test_containers_get_frames_and_doors() -> void:
 		var box := BuildingParts.unit_mesh("container_frame_" + c).get_aabb()
 		assert_true(box.size.x > 6.0 and box.size.x < 6.25, "%s frame wraps the 6 m box (%.2f)" % [c, box.size.x])
 		assert_true(box.size.z > 2.4 and box.size.z < 2.5 and absf(box.size.y - 2.6) < 0.02, "%s: 2.4 wide, 2.6 tall" % c)
+
+
+func test_the_crane_is_dressed_around_its_collision() -> void:
+	var cr := GantryCrane.build()
+	add_child(cr)
+	var mi := cr.get_node("Crane") as MeshInstance3D
+	var box := mi.mesh.get_aabb()
+	assert_true(box.position.y > -0.05 and box.end.y < 22.0, "from the yard to the machinery house on the deck (%.2f)" % box.end.y)
+	assert_true(box.size.x > 29.0 and box.size.x < 31.0, "the 30 m deck (%.1f)" % box.size.x)
+	assert_true(box.size.z > 39.0, "the rails run out along the yard")
+	var names := []
+	for s in mi.mesh.get_surface_count():
+		names.append((mi.mesh as ArrayMesh).surface_get_name(s))
+	assert_true("red_lamp" in names and "glass" in names, "aviation lamps and the cab's glass")
+	cr.queue_free()
