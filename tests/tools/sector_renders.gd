@@ -83,9 +83,12 @@ func _ready() -> void:
 		print("saved shots")
 		get_tree().quit()
 		return
-	if only == "street" or only == "building":   # D-1220 / D-1218: a junction at eye height; a building up close
-		var at := Vector3(92.0, 1.7, 118.0) if only == "street" else Vector3(-60.0, 1.7, -75.0)
-		var look := Vector3(100.0, 0.0, 100.0) if only == "street" else Vector3(-60.0, 3.0, -62.0)
+	if only in ["street", "building", "stall"]:   # D-1220 / D-1218 / D-1233: a junction; a building; a market stall
+		var mc := HarbourMap.sector_center("market")
+		var at := {"street": Vector3(92.0, 1.7, 118.0), "building": Vector3(-60.0, 1.7, -75.0),
+			"stall": mc + Vector3(30.4, 1.55, 3.6)}[only] as Vector3
+		var look := {"street": Vector3(100.0, 0.0, 100.0), "building": Vector3(-60.0, 3.0, -62.0),
+			"stall": mc + Vector3(32.0, 1.2, 0.0)}[only] as Vector3
 		if args.has("at"):
 			var v := str(args.at).split_floats(",")
 			at = Vector3(v[0], v[1], v[2])

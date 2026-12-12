@@ -137,3 +137,28 @@ func test_solid_walls_get_blind_windows_clear_of_openings() -> void:
 			assert_true(Vector2(d.x, d.z).length() > 1.2 or absf(d.y) > 2.0,
 				"blind window clear of a real opening (%.2f m)" % Vector2(d.x, d.z).length())
 	map.queue_free()
+
+
+func test_market_stalls_stand_over_their_counters() -> void:
+	for id in MarketParts.IDS:
+		var m := BuildingParts.unit_mesh(id)
+		var box := m.get_aabb()
+		assert_true(box.position.x < -1.5 and box.end.x > 1.5 and box.position.z < -0.6 and box.end.z > 0.6,
+			"%s covers the 3 x 1.2 m counter the map collides with" % id)
+		assert_true(box.position.y > -0.05 and box.end.y < 3.0, "%s stands on the ground, roof under 3 m" % id)
+		assert_true(absf(box.position.x) < 2.0 and absf(box.end.z) < 1.6, "%s stays near its counter" % id)
+		var names := []
+		for s in m.get_surface_count():
+			names.append(m.surface_get_name(s))
+		assert_true("solid" in names and "bulb" in names, "%s: one solid surface and the bulb" % id)
+	# The counter box becomes collision only: it collides but draws nothing.
+	var root := Node3D.new()
+	add_child(root)
+	var batch := GreyboxBatch.new(root, Greybox.new(root))
+	batch.box("market", Vector3(0, 0.55, 0), Vector3(3, 1.1, 1.2), GreyboxBatch.INVISIBLE)
+	batch.finish()
+	var meshes := root.find_children("*", "MeshInstance3D", true, false)
+	var shapes := root.find_children("*", "CollisionShape3D", true, false)
+	assert_eq(meshes.size(), 0, "nothing drawn for a collision-only box")
+	assert_eq(shapes.size(), 1, "but it still collides")
+	root.queue_free()

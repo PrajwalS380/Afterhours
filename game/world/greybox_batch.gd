@@ -21,7 +21,9 @@ var split_chunks := ["ground"]
 ## they hide. One occluder mesh per drawn piece. Windows and doors stay open because walls are built from pieces.
 var occluders := true
 const OCCLUDER_MIN := Vector2(3.0, 2.0)          ## largest and second-largest side, in metres
-const SEE_THROUGH := ["glass", "water", "awning", "rail"]
+const SEE_THROUGH := ["glass", "water", "awning", "rail", INVISIBLE]
+## Collision only: nothing drawn (a detailed model stands in its place, e.g. market stalls, D-1233).
+const INVISIBLE := "invisible"
 var _occ := {}                    ## draw chunk → [PackedVector3Array, PackedInt32Array]
 
 
@@ -38,14 +40,15 @@ func box(chunk: String, pos: Vector3, size: Vector3, material: String, rot_deg :
 	var draw_chunk := chunk
 	if cell_size > 0.0 and (not no_fade_chunks.has(chunk) or split_chunks.has(chunk)):
 		draw_chunk = "%s@%d,%d" % [chunk, floori(pos.x / cell_size), floori(pos.z / cell_size)]
-	if not _chunks.has(draw_chunk):
-		_chunks[draw_chunk] = {}
-	var tools: Dictionary = _chunks[draw_chunk]
-	if not tools.has(material):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		tools[material] = st
-	(tools[material] as SurfaceTool).append_from(mesh, 0, xform)
+	if material != INVISIBLE:
+		if not _chunks.has(draw_chunk):
+			_chunks[draw_chunk] = {}
+		var tools: Dictionary = _chunks[draw_chunk]
+		if not tools.has(material):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			tools[material] = st
+		(tools[material] as SurfaceTool).append_from(mesh, 0, xform)
 	if solid and occluders and occludes(material, size):
 		_add_occluder(draw_chunk, xform, size)
 	if solid:

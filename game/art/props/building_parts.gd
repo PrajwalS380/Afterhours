@@ -79,7 +79,10 @@ static func unit_mesh(id: String) -> ArrayMesh:
 		"band":
 			k.box("paint_matte", CONCRETE.lightened(0.15), Vector3(0, 0, 0), Vector3(1.0, 0.12, WALL_T + 0.1))
 		_:
-			RoomParts.build(k, id)                            # fans, tubes and wall parts inside the rooms (D-1219)
+			if id in MarketParts.IDS:
+				MarketParts.build(k, id)                      # market stalls (D-1233)
+			else:
+				RoomParts.build(k, id)                        # fans, tubes and wall parts inside the rooms (D-1219)
 	var tmp := Node3D.new()
 	var mi: MeshInstance3D = k.commit(tmp, "U", FAR_M)[0]
 	var mesh := mi.mesh as ArrayMesh
@@ -223,8 +226,10 @@ class Batch:
 
 ## The whole map. `openings`: {sector, pos, yaw, door, style} from HarbourMap._facade; `ramps`: {sector, pos, side};
 ## `buildings`: {sector, c, w, d, height, roof_access}. Returns the nodes added.
-static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, blinds: Array = []) -> Array:
+static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, blinds: Array = [], stalls: Array = []) -> Array:
 	var b := Batch.new()
+	for o: Dictionary in stalls:
+		b.put(o.sector, o.id, o.xf)
 	for o: Dictionary in openings:
 		var xf := Transform3D(Basis(Vector3.UP, o.yaw), o.pos)
 		b.put(o.sector, window_style(o) if not o.door else door_style(o), xf)

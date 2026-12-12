@@ -1,0 +1,362 @@
+class_name MarketParts
+extends RefCounted
+## The Market's stalls, part by part (realism pass, D-1233). Each stall stands over the counter box the map already
+## collides with (3 m along x, 1.2 m deep, 1.1 m high), so play, cover, bots and the sims are unchanged:
+##   • the counter: four square legs, a top of six planks with gaps and nail heads, vertical boards on the front and
+##     ends, a low shelf behind with stacked plastic crates (slotted sides) and a jute sack;
+##   • the frame: four bamboo poles with their nodes, a top pole along each side and rafters across, tied with rope;
+##   • the roof: a tarpaulin sagging between the poles (both faces), with a valance hanging along the front and the
+##     corners lashed down to the poles;
+##   • the goods: wide woven baskets heaped with produce (a mound and a top layer of single fruits), a pan balance
+##     with its weights, a slate price board on a stick, a bunch of bananas (fruit stall) or chilli strings (veg)
+##     hanging from the front pole, and a bare bulb on its flex that glows at night.
+## Two looks: stall_veg (blue tarp, tomatoes, onions, potatoes, gourds) and stall_fruit (striped canvas, oranges,
+## apples, pomegranates, mangoes). Unit frame: origin at the counter's ground centre, +z the customers' side.
+
+const IDS := ["stall_veg", "stall_fruit"]
+const HALF := Vector3(1.5, 1.1, 0.6)          ## the counter the map collides with (half x, full height, half z)
+const POST := Vector2(1.72, 1.22)              ## pole positions (x, z)
+const ROOF_BACK := 2.78
+const ROOF_FRONT := 2.42
+
+const TIMBER := Color(0.2, 0.11, 0.05)          ## part_finish reads vertex colours as linear
+const TIMBER_OLD := Color(0.13, 0.085, 0.05)
+const BAMBOO := Color(0.38, 0.27, 0.1)
+const ROPE := Color(0.36, 0.28, 0.15)
+const CRATE := Color(0.02, 0.1, 0.28)
+const JUTE := Color(0.3, 0.2, 0.09)
+const WICKER := Color(0.36, 0.22, 0.08)
+const NAIL := Color(0.25, 0.24, 0.22)
+
+static var _bulb_mat: StandardMaterial3D
+
+
+static func build(k: PartKit, id: String) -> void:
+	var fruit := id == "stall_fruit"
+	_counter(k)
+	_frame(k)
+	_roof(k, fruit)
+	_goods(k, fruit)
+	_bulb(k)
+
+
+## The square-leg counter with its plank top and boarded front.
+static func _counter(k: PartKit) -> void:
+	var top := HALF.y
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box("wood", TIMBER_OLD, Vector3(sx * (HALF.x - 0.06), (top - 0.04) * 0.5, sz * (HALF.z - 0.06)),
+				Vector3(0.07, top - 0.04, 0.07))
+	# Rails under the top and near the ground, all round.
+	for y: float in [top - 0.09, 0.12]:
+		for sz: float in [-1.0, 1.0]:
+			k.box("wood", TIMBER_OLD, Vector3(0, y, sz * (HALF.z - 0.06)), Vector3(HALF.x * 2.0 - 0.1, 0.06, 0.05))
+		for sx: float in [-1.0, 1.0]:
+			k.box("wood", TIMBER_OLD, Vector3(sx * (HALF.x - 0.06), y, 0), Vector3(0.05, 0.06, HALF.z * 2.0 - 0.1))
+	# Six planks along x, small gaps, each a slightly different shade and a few millimetres proud or sunk.
+	var n := 6
+	var pw := (HALF.z * 2.0 + 0.04) / n
+	for i in n:
+		var z := -HALF.z - 0.02 + pw * (i + 0.5)
+		var shade := TIMBER.lightened(0.06 * ((i * 7) % 3)).darkened(0.05 * ((i * 5) % 2))
+		k.box("wood", shade, Vector3(0.01 * ((i % 3) - 1), top - 0.017 + 0.002 * (i % 2), z),
+			Vector3(HALF.x * 2.0 + 0.04, 0.034, pw - 0.007))
+		for sx: float in [-1.0, 1.0]:
+			for dz: float in [-0.25, 0.25]:
+				k.cyl("metal_dark", NAIL, Vector3(sx * (HALF.x - 0.06), top, z + dz * pw),
+					Vector3(sx * (HALF.x - 0.06), top + 0.003, z + dz * pw), 0.006, -1.0, 5)
+	# Vertical boards: the customers' side and both ends; the vendor's side stays open over the shelf.
+	var bw := 0.142
+	var nb := int((HALF.x * 2.0) / bw)
+	for i in nb:
+		var x := -HALF.x + bw * (i + 0.5)
+		var h := top - 0.12 - 0.015 * ((i * 3) % 2)
+		var shade := TIMBER.darkened(0.08 + 0.05 * ((i * 11) % 3))
+		k.box("wood", shade, Vector3(x, 0.08 + h * 0.5, HALF.z - 0.01), Vector3(bw - 0.008, h, 0.018))
+		for y: float in [top - 0.09, 0.12]:
+			k.cyl("metal_dark", NAIL, Vector3(x, y, HALF.z), Vector3(x, y, HALF.z + 0.004), 0.006, -1.0, 5)
+	for sx: float in [-1.0, 1.0]:
+		var nz := int((HALF.z * 2.0) / bw)
+		for i in nz:
+			var z := -HALF.z + 0.02 + (HALF.z * 2.0 - 0.04) / nz * (i + 0.5)
+			k.box("wood", TIMBER.darkened(0.1 + 0.04 * (i % 2)), Vector3(sx * (HALF.x - 0.01), 0.08 + (top - 0.12) * 0.5, z),
+				Vector3(0.018, top - 0.12, (HALF.z * 2.0 - 0.04) / nz - 0.008))
+	# The shelf behind, a hand off the ground.
+	k.box("wood", TIMBER_OLD.lightened(0.05), Vector3(0, 0.18, -0.08), Vector3(HALF.x * 2.0 - 0.14, 0.025, HALF.z * 2.0 - 0.3))
+	# Two plastic crates stacked on it, and one beside: slotted sides (dark slots inset in the walls), a rim.
+	for c: Vector3 in [Vector3(-0.85, 0.193, -0.12), Vector3(-0.85, 0.473, -0.12), Vector3(-0.2, 0.193, -0.12)]:
+		_crate(k, c, CRATE if c.x < -0.5 else Color(0.42, 0.04, 0.02))
+	# A jute sack slumped against the right leg, its neck tied.
+	k.blob("fabric", JUTE, Vector3(0.75, 0.42, -0.1), Vector3(0.24, 0.24, 0.2), Basis(Vector3.FORWARD, 0.08), 0.6, 12, 8)
+	k.cyl("fabric", JUTE.darkened(0.1), Vector3(0.75, 0.64, -0.1), Vector3(0.74, 0.74, -0.1), 0.06, 0.08, 10)
+	k.torus("fabric", ROPE.darkened(0.2), Vector3(0.75, 0.67, -0.1), Vector3.UP, 0.062, 0.008, 12, 5)
+
+
+static func _crate(k: PartKit, base: Vector3, col: Color) -> void:
+	var s := Vector3(0.5, 0.27, 0.36)
+	var c := base + Vector3(0, s.y * 0.5, 0)
+	k.box("polymer", col, c, s)
+	k.box("polymer", col.lightened(0.08), c + Vector3(0, s.y * 0.5 - 0.012, 0), s + Vector3(0.016, 0.024, 0.016))  # rim
+	var dark := col.darkened(0.7)
+	for i in 5:                                        # slots on the long sides
+		var x := -0.18 + 0.09 * i
+		for sz: float in [-1.0, 1.0]:
+			k.box("polymer", dark, c + Vector3(x, -0.01, sz * (s.z * 0.5 + 0.001)), Vector3(0.05, 0.15, 0.004))
+	for i in 3:                                        # and the ends, with a hand hole above
+		var z := -0.1 + 0.1 * i
+		for sx: float in [-1.0, 1.0]:
+			k.box("polymer", dark, c + Vector3(sx * (s.x * 0.5 + 0.001), -0.02, z), Vector3(0.004, 0.13, 0.05))
+	for sx: float in [-1.0, 1.0]:
+		k.box("polymer", dark, c + Vector3(sx * (s.x * 0.5 + 0.001), 0.085, 0), Vector3(0.004, 0.035, 0.14))
+
+
+## Four bamboo poles with nodes, a top pole along front and back, three rafters, rope lashings at every joint.
+static func _frame(k: PartKit) -> void:
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var top := (ROOF_FRONT if sz > 0.0 else ROOF_BACK) + 0.08
+			var p := Vector3(sx * POST.x, 0, sz * POST.y)
+			k.cyl("wood", BAMBOO.darkened(0.05 * (1.0 + sx * sz)), p, p + Vector3(0.01 * sx, top, 0), 0.032, 0.028, 9)
+			var y := 0.35
+			while y < top - 0.1:
+				k.torus("wood", BAMBOO.darkened(0.25), p + Vector3(0.01 * sx * y / top, y, 0), Vector3.UP, 0.031, 0.005, 10, 4)
+				y += 0.42 + 0.03 * sx
+			k.cyl("rubber", Color(0.12, 0.11, 0.1), p, p + Vector3(0, 0.06, 0), 0.045, 0.04, 9)   # set in a tyre-rubber shoe
+	for sz: float in [-1.0, 1.0]:
+		var y := (ROOF_FRONT if sz > 0.0 else ROOF_BACK) - 0.02
+		k.cyl("wood", BAMBOO, Vector3(-POST.x - 0.12, y, sz * POST.y), Vector3(POST.x + 0.12, y, sz * POST.y), 0.026, -1.0, 9)
+		for sx: float in [-1.0, 1.0]:
+			_lash(k, Vector3(sx * POST.x, y, sz * POST.y), Vector3.RIGHT)
+	for x: float in [-POST.x + 0.02, 0.0, POST.x - 0.02]:
+		var a := Vector3(x, ROOF_BACK + 0.03, -POST.y - 0.1)
+		var b := Vector3(x, ROOF_FRONT + 0.03, POST.y + 0.1)
+		k.cyl("wood", BAMBOO.lightened(0.05), a, b, 0.02, -1.0, 8)
+	# A cross-tie low across the back so the frame does not rack.
+	k.cyl("wood", BAMBOO.darkened(0.1), Vector3(-POST.x, 0.55, -POST.y), Vector3(POST.x, 1.45, -POST.y), 0.018, -1.0, 7)
+
+
+## A few turns of rope round a joint.
+static func _lash(k: PartKit, c: Vector3, along: Vector3) -> void:
+	for i in 3:
+		k.torus("fabric", ROPE, c + along * (i - 1) * 0.014, along, 0.033, 0.006, 10, 4)
+
+
+## The sagging roof sheet (top and underside), its valance along the front, and corner ties.
+static func _roof(k: PartKit, fruit: bool) -> void:
+	var col := Color(0.72, 0.2, 0.025) if fruit else Color(0.015, 0.075, 0.32)
+	var under := col.darkened(0.35)
+	var nx := 12
+	var nz := 8
+	var top_rows := []
+	var low_rows := []
+	for j in nz + 1:
+		var tz := float(j) / nz
+		var z := lerpf(-POST.y - 0.14, POST.y + 0.14, tz)
+		var row := []
+		var low := []
+		for i in nx + 1:
+			var tx := float(i) / nx
+			var x := lerpf(-POST.x - 0.12, POST.x + 0.12, tx)
+			var y := lerpf(ROOF_BACK, ROOF_FRONT, tz) + 0.06
+			# Sag between the rafters (x) and between the top poles (z); a ripple so it reads as cloth.
+			var bay := absf(sin(tx * PI * 2.0))
+			y -= 0.07 * sin(tz * PI) * (0.35 + 0.65 * bay) + 0.008 * sin(tx * 31.0 + tz * 17.0)
+			row.append(Vector3(x, y, z))
+			low.append(Vector3(x, y - 0.004, z))
+		top_rows.append(row)
+		low_rows.append(low)
+	k.grid("fabric", col, top_rows, false, false, func(_p: Vector3) -> Vector3: return Vector3.UP)
+	k.grid("fabric", under, low_rows, false, false, func(_p: Vector3) -> Vector3: return Vector3.DOWN)
+	if fruit:   # stripes on the canvas: lighter bands laid just over the top face
+		for i in 5:
+			var x0 := -POST.x - 0.12 + (POST.x * 2.0 + 0.24) * (i * 2 + 1) / 11.0
+			var x1 := x0 + (POST.x * 2.0 + 0.24) / 11.0
+			var band := []
+			for row: Array in top_rows:
+				var r := []
+				for tx in 3:
+					var x := lerpf(x0, x1, tx / 2.0)
+					r.append(_on_sheet(row, x) + Vector3(0, 0.003, 0))
+				band.append(r)
+			k.grid("fabric", Color(0.8, 0.7, 0.48), band, false, false, func(_p: Vector3) -> Vector3: return Vector3.UP)
+	# The valance: a strip hanging from the front edge with a scalloped hem, both faces.
+	var front: Array = top_rows[nz]
+	var hem := 0.2
+	var outer := []
+	var inner := []
+	for i in nx * 3 + 1:
+		var x := lerpf(-POST.x - 0.12, POST.x + 0.12, float(i) / (nx * 3))
+		var e := _on_sheet(front, x)
+		var drop := hem - 0.045 * (1.0 - absf(sin(float(i) / 3.0 * PI)))
+		outer.append([e + Vector3(0, 0, 0.004), e + Vector3(0, -drop, 0.012)])
+		inner.append([e + Vector3(0, 0, -0.0), e + Vector3(0, -drop, 0.008)])
+	var r0 := []
+	var r1 := []
+	var q0 := []
+	var q1 := []
+	for p: Array in outer:
+		r0.append(p[0])
+		r1.append(p[1])
+	for p: Array in inner:
+		q0.append(p[0])
+		q1.append(p[1])
+	var vcol := Color(0.8, 0.7, 0.48) if fruit else Color(0.5, 0.03, 0.02)
+	k.grid("fabric", vcol, [r0, r1], false, false, func(_p: Vector3) -> Vector3: return Vector3.BACK)
+	k.grid("fabric", vcol.darkened(0.3), [q0, q1], false, false, func(_p: Vector3) -> Vector3: return Vector3.FORWARD)
+	# Eyelets on the valance and rope ties from each roof corner down to its pole.
+	for i in 7:
+		var x := lerpf(-POST.x, POST.x, i / 6.0)
+		k.torus("metal", Color(0.7, 0.68, 0.6), _on_sheet(front, x) + Vector3(0, -0.03, 0.014), Vector3.BACK, 0.009, 0.0025, 8, 4)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var corner := Vector3(sx * (POST.x + 0.1), (ROOF_FRONT if sz > 0.0 else ROOF_BACK) + 0.04, sz * (POST.y + 0.12))
+			var pole := Vector3(sx * POST.x, (ROOF_FRONT if sz > 0.0 else ROOF_BACK) - 0.35, sz * POST.y)
+			var mid := (corner + pole) * 0.5 + Vector3(0, -0.02, 0)
+			k.tube("fabric", ROPE, PackedVector3Array([corner, mid, pole]), 0.005, 5, false)
+
+
+## The point on a sheet row at x (rows run along x from left to right).
+static func _on_sheet(row: Array, x: float) -> Vector3:
+	for i in row.size() - 1:
+		var a: Vector3 = row[i]
+		var b: Vector3 = row[i + 1]
+		if x <= b.x or i == row.size() - 2:
+			return a.lerp(b, clampf((x - a.x) / maxf(b.x - a.x, 1e-4), 0.0, 1.0))
+	return row[0]
+
+
+## Baskets of produce, the pan balance, the price board, and what hangs from the front pole.
+static func _goods(k: PartKit, fruit: bool) -> void:
+	var top := HALF.y
+	var kinds: Array = [
+		[Color(0.72, 0.62, 0.12), 0.046, 1.0], [Color(0.78, 0.12, 0.08), 0.038, 1.0],
+		[Color(0.55, 0.08, 0.12), 0.044, 1.0], [Color(0.85, 0.55, 0.1), 0.05, 1.25]] if fruit else [
+		[Color(0.75, 0.1, 0.06), 0.034, 1.0], [Color(0.5, 0.22, 0.25), 0.038, 0.9],
+		[Color(0.6, 0.46, 0.28), 0.04, 0.8], [Color(0.3, 0.45, 0.15), 0.032, 2.6]]
+	var at: Array[Vector3] = [Vector3(-1.08, top, 0.12), Vector3(-0.36, top, 0.16), Vector3(0.36, top, 0.12), Vector3(1.08, top, 0.16)]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77 if fruit else 41
+	for i in at.size():
+		var c: Vector3 = at[i]
+		var kind: Array = kinds[i]
+		_basket(k, c, 0.3, 0.1)
+		var col: Color = kind[0]
+		var r: float = kind[1]
+		var stretch: float = kind[2]
+		# The heap: a low mound of the same produce, then single pieces on top of it in two rings and a crown.
+		k.blob("polymer", col.darkened(0.25), c + Vector3(0, 0.1, 0), Vector3(0.25, 0.1, 0.25), Basis.IDENTITY, 0.8, 12, 6)
+		for ring in 3:
+			var rad := [0.2, 0.12, 0.0][ring] as float
+			var count := [10, 6, 1][ring] as int
+			var h := 0.1 + [0.045, 0.11, 0.155][ring] as float
+			for j in count:
+				var ang := TAU * j / count + ring * 0.4 + rng.randf() * 0.3
+				var p := c + Vector3(cos(ang) * rad, h + rng.randf_range(-0.008, 0.008), sin(ang) * rad)
+				var shade := col.lightened(rng.randf_range(-0.08, 0.12))
+				var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.4, 0.4))
+				k.blob("plastic_gloss" if not (fruit and i == 3) else "polymer", shade, p,
+					Vector3(r, r * (0.92 if stretch <= 1.0 else 0.9), r * stretch), b, 0.9 if stretch <= 1.0 else 0.75, 8, 6)
+				if fruit and i == 1:     # apple stalks
+					k.cyl("wood", Color(0.3, 0.2, 0.1), p + Vector3(0, r * 0.85, 0), p + Vector3(0.004, r * 1.2, 0), 0.0025, -1.0, 4, false)
+				elif fruit and i == 2:   # pomegranate crowns
+					k.cyl("polymer", shade.darkened(0.3), p + Vector3(0, r * 0.8, 0), p + Vector3(0, r * 1.15, 0), 0.012, 0.016, 6)
+				elif not fruit and i == 0:   # tomato calyx
+					k.blob("polymer", Color(0.18, 0.35, 0.1), p + Vector3(0, r * 0.92, 0), Vector3(r * 0.45, 0.004, r * 0.45),
+						Basis.IDENTITY, 0.5, 6, 3)
+	# The pan balance at the customers' edge: base, pillar, beam, two hanging pans and a few weights.
+	var s := Vector3(0.0, top, 0.45)
+	k.box("metal_dark", Color(0.2, 0.21, 0.2), s + Vector3(0, 0.012, 0), Vector3(0.3, 0.024, 0.09))
+	k.cyl("metal", Color(0.55, 0.5, 0.38), s + Vector3(0, 0.024, 0), s + Vector3(0, 0.34, 0), 0.01, 0.008, 8)
+	k.box("metal", Color(0.55, 0.5, 0.38), s + Vector3(0, 0.345, 0), Vector3(0.42, 0.012, 0.012))
+	k.cyl("metal_bright", Color(0.8, 0.78, 0.7), s + Vector3(0, 0.35, 0), s + Vector3(0, 0.4, 0), 0.004, 0.0015, 5)   # needle
+	for sx: float in [-1.0, 1.0]:
+		var hook := s + Vector3(sx * 0.2, 0.345, 0)
+		var pan := s + Vector3(sx * 0.2, 0.1, 0)
+		for a in 3:
+			var ang := TAU * a / 3.0
+			k.cyl("metal_dark", Color(0.3, 0.3, 0.28), hook, pan + Vector3(cos(ang) * 0.085, 0.02, sin(ang) * 0.085), 0.0015, -1.0, 4, false)
+		k.lathe("metal", Color(0.62, 0.6, 0.55), pan, Vector3.UP,
+			PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.06, 0.004), Vector2(0.09, 0.022), Vector2(0.092, 0.026)]), 16)
+	for j in 3:   # stacked iron weights beside it
+		var w := s + Vector3(0.3, 0.0, -0.04)
+		k.lathe("metal_dark", Color(0.18, 0.18, 0.17), w + Vector3(0, j * 0.03, 0), Vector3.UP,
+			PackedVector2Array([Vector2(0.03 - j * 0.006, 0.0), Vector2(0.03 - j * 0.006, 0.026), Vector2(0.008, 0.03)]), 10)
+	# A slate on a stick pushed into the second basket, chalk strokes for the price.
+	var st: Vector3 = at[1] + Vector3(0.18, 0.0, 0.1)
+	k.cyl("wood", Color(0.5, 0.38, 0.22), st + Vector3(0, 0.08, 0), st + Vector3(0, 0.36, 0), 0.005, -1.0, 5)
+	k.box("wood", Color(0.35, 0.25, 0.15), st + Vector3(0, 0.4, 0), Vector3(0.2, 0.13, 0.012))
+	k.box("paint_matte", Color(0.08, 0.09, 0.09), st + Vector3(0, 0.4, 0.007), Vector3(0.18, 0.11, 0.003))
+	for j in 3:
+		k.box("paint_matte", Color(0.85, 0.85, 0.82), st + Vector3(-0.05 + j * 0.035, 0.42, 0.0092),
+			Vector3(0.018, 0.04, 0.001), Basis(Vector3.BACK, 0.2 * (j - 1)))
+	k.box("paint_matte", Color(0.85, 0.85, 0.82), st + Vector3(0, 0.37, 0.0092), Vector3(0.12, 0.006, 0.001))
+	# Hanging from the front top pole.
+	var bar := ROOF_FRONT - 0.02
+	if fruit:
+		_bananas(k, Vector3(-0.9, bar, POST.y))
+		_bananas(k, Vector3(0.95, bar, POST.y))
+	else:
+		for x: float in [-1.1, -0.95, 1.0]:
+			_chilli_string(k, Vector3(x, bar, POST.y), rng)
+
+
+static func _basket(k: PartKit, c: Vector3, r: float, h: float) -> void:
+	k.lathe("wood", WICKER, c, Vector3.UP, PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(r * 0.7, 0.0), Vector2(r * 0.92, h * 0.5), Vector2(r, h), Vector2(r * 0.97, h + 0.012),
+		Vector2(r * 0.88, h + 0.004)]), 18, 0.0, false)
+	for j in 3:   # woven bands
+		k.torus("wood", WICKER.darkened(0.2 + 0.1 * (j % 2)), c + Vector3(0, h * (0.3 + j * 0.3), 0), Vector3.UP,
+			r * (0.79 + 0.065 * (j + 1)), 0.005, 18, 4)
+	k.torus("wood", WICKER.darkened(0.15), c + Vector3(0, h + 0.008, 0), Vector3.UP, r * 0.985, 0.01, 18, 5)   # rim
+
+
+## A bunch of bananas hanging on a cord from the pole: a crown stalk and three hands of curved fingers.
+static func _bananas(k: PartKit, hook: Vector3) -> void:
+	var top := hook + Vector3(0, -0.28, 0.02)
+	k.cyl("fabric", ROPE, hook, top, 0.004, -1.0, 5, false)
+	k.cyl("wood", Color(0.35, 0.3, 0.15), top, top + Vector3(0, -0.42, 0), 0.018, 0.014, 7)
+	for hand in 3:
+		var y := -0.1 - hand * 0.12
+		var n := 7 - hand
+		for f in n:
+			var ang := -1.2 + 2.4 * f / (n - 1) + hand * 0.4
+			var d := Vector3(cos(ang + PI * 0.5) * 0.4, 0, sin(ang + PI * 0.5))
+			var root := top + Vector3(0, y, 0) + d * 0.02
+			var path := PackedVector3Array()
+			for t in 5:
+				var u := t / 4.0
+				path.append(root + d * (0.03 + 0.12 * u) + Vector3(0, 0.02 * u + 0.08 * u * u, 0))
+			k.tube("polymer", Color(0.85, 0.72, 0.12).darkened(0.08 * hand), path,
+				PackedFloat32Array([0.008, 0.016, 0.018, 0.015, 0.006]), 6, true)
+
+
+## A string of dried chillies and a lemon at its foot (to ward off the evil eye), on a cord from the pole.
+static func _chilli_string(k: PartKit, hook: Vector3, rng: RandomNumberGenerator) -> void:
+	var drop := 0.34 + rng.randf() * 0.08
+	k.cyl("fabric", Color(0.9, 0.88, 0.8), hook, hook + Vector3(0, -drop, 0), 0.0015, -1.0, 4, false)
+	for i in 6:
+		var y := -0.06 - i * (drop - 0.08) / 6.0
+		var ang := i * 2.1
+		var tip := Vector3(cos(ang) * 0.045, -0.025, sin(ang) * 0.045)
+		k.tube("polymer", Color(0.6, 0.06, 0.04) if i > 0 else Color(0.25, 0.5, 0.12), PackedVector3Array([
+			hook + Vector3(0, y, 0), hook + Vector3(0, y, 0) + tip * 0.5, hook + Vector3(0, y, 0) + tip]),
+			PackedFloat32Array([0.006, 0.007, 0.002]), 5, true)
+	k.blob("plastic_gloss", Color(0.85, 0.8, 0.15), hook + Vector3(0, -drop - 0.02, 0), Vector3(0.022, 0.028, 0.022),
+		Basis.IDENTITY, 0.85, 8, 6)
+
+
+## A bare bulb on its flex from the middle rafter, over the vendor's side.
+static func _bulb(k: PartKit) -> void:
+	if _bulb_mat == null:
+		_bulb_mat = StandardMaterial3D.new()
+		_bulb_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_bulb_mat.albedo_color = Color(1.0, 0.86, 0.6)
+		_bulb_mat.emission_enabled = true
+		_bulb_mat.emission = Color(1.0, 0.78, 0.45)
+		_bulb_mat.emission_energy_multiplier = 3.0
+	k.custom_mats["bulb"] = _bulb_mat
+	var hook := Vector3(0.0, lerpf(ROOF_BACK, ROOF_FRONT, 0.38) + 0.02, -0.25)
+	var hold := hook + Vector3(0, -0.42, 0)
+	k.cyl("rubber", Color(0.08, 0.08, 0.08), hook, hold, 0.0035, -1.0, 5, false)
+	k.cyl("polymer", Color(0.1, 0.1, 0.1), hold, hold + Vector3(0, -0.04, 0), 0.016, 0.014, 8)
+	k.blob("bulb", Color.WHITE, hold + Vector3(0, -0.08, 0), Vector3(0.03, 0.04, 0.03), Basis.IDENTITY, 0.9, 10, 8)
