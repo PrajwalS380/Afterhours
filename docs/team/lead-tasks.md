@@ -179,6 +179,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-188 | Fingers, palm-in hands, sleeve cuffs | AVA-007, GFX-007 | **done** (branch `core/realism-hands`): `BodyLoft.fingers`, `thumb`, `arm` (cuff "trim" rings), `tests/unit/test_clothes_look.gd`, `people_render.tscn` shot `hands`. |
 | L-189 | Jaw and chin, standing collars, sloped body normals | AVA-007, AVA-012, GFX-007 | **done** (branch `core/realism-face`): `BodyLoft.jaw`, `stand_collar`, normal tilt in `BodyLoft.add`, `tests/unit/test_clothes_look.gd`. |
 | L-190 | The face part by part | AVA-012, GFX-007 | **done** (branch `core/realism-face2`): `BodyLoft.head`, `nose`, `HEAD_SIDES`; `StandInFace` eyes, pupils, lids, nostrils, lips; `StandInHuman.face_material`; `people_render.tscn` shot `face`. |
+| L-191 | Round shoulders, long hair's fall | AVA-005, GFX-007 | **done** (branch `core/realism-shoulders`): `BodyLoft.arm` shoulder dome, `StandInHuman._add_hair` "long". |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

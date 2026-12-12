@@ -109,6 +109,9 @@ static func arm(s: float, w: float) -> Array:
 	var sh := "shoulder_" + ("l" if s < 0 else "r")
 	var el := "elbow_" + ("l" if s < 0 else "r")
 	return [
+		# the top of the shoulder, domed into the torso (the sleeve began with a flat lid, which read as boxy)
+		[Vector3(x * 0.80, 1.513, 0.0), 0.030 * w, 0.036 * w, "top", {"torso": 0.6, sh: 0.4}],
+		[Vector3(x * 0.85, 1.503, 0.0), 0.050 * w, 0.056 * w, "top", {"torso": 0.55, sh: 0.45}],
 		[Vector3(x * 0.88, 1.49, 0.0), 0.060 * w, 0.064 * w, "top", {"torso": 0.5, sh: 0.5}],
 		[Vector3(x, 1.44, 0.0), 0.058 * w, 0.062 * w, "top", {"torso": 0.15, sh: 0.85}],    # deltoid
 		[Vector3(x, 1.34, 0.0), 0.050 * w, 0.054 * w, "top", {sh: 1.0}],

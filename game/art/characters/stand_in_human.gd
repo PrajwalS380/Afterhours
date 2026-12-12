@@ -269,7 +269,9 @@ func _add_hair(parts: Array) -> void:
 		"buzz": parts.append(["head", _sphere(0.107), Vector3(0, 0.135, 0.015), hair, Vector3(0.9, 0.62, 0.96), 0])
 		"long":
 			parts.append(["head", _sphere(0.11), Vector3(0, 0.15, 0.02), hair, Vector3(0.94, 0.78, 1.02), 0])
-			parts.append(["head", _box(Vector3(0.19, 0.28, 0.06)), Vector3(0, -0.01, 0.085), hair, Vector3.ONE, 0])
+			# The fall of hair down the back: rounded and thinning towards the ends (it was a flat box).
+			parts.append(["head", _capsule(0.088, 0.30), Vector3(0, -0.005, 0.062), hair, Vector3(1.0, 1.0, 0.5), 0])
+			parts.append(["head", _capsule(0.07, 0.2), Vector3(0, -0.07, 0.07), hair.darkened(0.08), Vector3(1.0, 1.0, 0.42), 0])
 		"bun":
 			parts.append(["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.92, 0.75, 1.0), 0])
 			parts.append(["head", _sphere(0.05), Vector3(0, 0.215, 0.09), hair, Vector3.ONE, 0])
