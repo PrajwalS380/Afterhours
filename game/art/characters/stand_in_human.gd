@@ -231,6 +231,12 @@ vec3 to_linear(vec3 c) {
 float weave(vec2 uv, float f) {
 	return sin(uv.x * f) * sin(uv.y * f * 1.1);
 }
+// Cloth creases (D-1266): uv in metres (round the limb, along it); -1 valley .. 1 ridge.
+float crease(vec2 uv) {
+	float a = sin(uv.y * 110.0 + uv.x * 22.0 + sin(uv.x * 31.0) * 1.4);
+	float b = sin(uv.y * 80.0 - uv.x * 30.0 + 1.3 + sin(uv.x * 17.0 + uv.y * 9.0) * 1.1);
+	return a * 0.6 + b * 0.4;
+}
 // Value noise for skin (D-1254): pores in the normal, blotches in the tone.
 float hash2(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -283,6 +289,16 @@ void fragment() {
 		// The weave fades out once it is smaller than a pixel (no shimmering dots at a distance).
 		float fade = 1.0 - smoothstep(0.6, 1.6, fwidth(UV.x * f) + fwidth(UV.y * f));
 		vec2 slope = vec2(weave(UV + vec2(e, 0.0), f) - h, weave(UV + vec2(0.0, e), f) - h) * (shoe ? 0.0 : 0.5 * fade);
+		// Creases where the cloth bends (D-1266): UV2.x says how much (joints, the hem, the lap, the waist); two sets
+		// of soft wavy ridges a few centimetres apart, slanting across the limb, darker in their valleys.
+		float fold = UV2.x;
+		if (fold > 0.01) {
+			float ce = 0.002;
+			float c0 = crease(UV);
+			vec2 cs = vec2(crease(UV + vec2(ce, 0.0)) - c0, crease(UV + vec2(0.0, ce)) - c0) / ce;
+			slope += cs * fold * 0.012;
+			ALBEDO *= 1.0 - 0.5 * fold * smoothstep(-0.2, -0.95, c0);
+		}
 		NORMAL_MAP = normalize(vec3(-slope, 1.0)) * 0.5 + 0.5;
 		NORMAL_MAP_DEPTH = 0.6;
 		ROUGHNESS = shoe ? 0.38 : (bottom ? 0.78 : 0.86);
@@ -439,6 +455,7 @@ func _add_part(st: SurfaceTool, part: Array, bone_pos: Vector3) -> void:
 	for i in indices:
 		st.set_color(Color(tints[i], (part[3] as Color).a) if shaded else part[3])
 		st.set_uv(uvs[i] if uvs.size() == verts.size() else Vector2.ZERO)   # the scalp's strands run along its UVs (D-1260)
+		st.set_uv2(Vector2.ZERO)   # no creases (D-1266)
 		st.set_normal(turn * (normals[i] / scale_by).normalized())
 		st.set_bones(bones)
 		st.set_weights(weights)
@@ -452,6 +469,7 @@ func _add_sling(st: SurfaceTool, w: float) -> void:
 	for v: Array in ClothesLook.sling(w):
 		st.set_color(v[2])
 		st.set_uv(Vector2.ZERO)
+		st.set_uv2(Vector2.ZERO)
 		st.set_normal(v[1])
 		st.set_bones(bones)
 		st.set_weights(weights)

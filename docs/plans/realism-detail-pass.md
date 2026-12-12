@@ -54,6 +54,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 32 | People standing still: breathing, weight shifts from leg to leg, arms hanging unevenly | built (D-1263) | **Built** |
 | 33 | People's feet: ankle bones, heel strike, flat stance, toe-off, toes up in the swing, flat when standing | built (D-1264) | **Built** |
 | 34 | Window glass: a room behind each blind window (walls, tiles, fan, doorway, calendar, almirah, bulb or tube light, a TV in some dark rooms); wavy, dusty old glass | built (D-1265) | **Built** |
+| 35 | Clothes: creases behind the knees, inside the elbows, across the lap, stacked at the hem, round the waist | built (D-1266) | **Built** |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

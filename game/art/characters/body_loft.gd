@@ -445,6 +445,35 @@ static func _tri(st: SurfaceTool, a: Array, b: Array, c: Array, bones: Dictionar
 		_vert(st, v[0], v[1], v[2], bones, colors, v[3])
 
 
+## How creased the cloth is at a ring point (D-1266), carried in UV2.x for the PEOPLE shader: cloth bunches where it
+## bends, so a ring shared between two bones (a joint) creases most when it is shared half and half. Where the creases
+## fall round the joint follows the bend: behind the knee, inside the elbow, across the lap at the top of the thigh;
+## all round at the trouser hem (the leg stacks on the shoe) and a little all round the waist. Skin, shoes and the
+## shoulders' slope never crease.
+static func crease(ring: Array, n: Vector3) -> float:
+	if ring[3] not in ["top", "trim", "bottom"]:
+		return 0.0
+	var ws: Dictionary = ring[4]
+	if ws.size() < 2:
+		return 0.0
+	var names: Array = ws.keys()
+	var a: String = names[0]
+	var b: String = names[1]
+	var share := 4.0 * float(ws[a]) * float(ws[b])
+	var pair := a + "+" + b
+	if "knee" in pair and "ankle" in pair:
+		return share * 0.9                                           # the hem stacking on the shoe
+	if "knee" in pair:
+		return share * (0.25 + 0.75 * clampf(n.z * 1.5, 0.0, 1.0))  # behind the knee (the front is -Z)
+	if "elbow" in pair:
+		return share * (0.25 + 0.75 * clampf(-n.z * 1.5, 0.0, 1.0)) # inside the elbow
+	if "hip_" in pair:
+		return share * 0.7 * (0.3 + 0.7 * clampf(-n.z * 1.5, 0.0, 1.0))   # the lap
+	if "hips" in pair and "torso" in pair:
+		return share * 0.45                                          # the waist
+	return 0.0
+
+
 static func _vert(st: SurfaceTool, p: Vector3, n: Vector3, ring: Array, bones: Dictionary, colors: Dictionary, uv := Vector2.ZERO) -> void:
 	var ids := PackedInt32Array([0, 0, 0, 0])
 	var ws := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
@@ -462,6 +491,7 @@ static func _vert(st: SurfaceTool, p: Vector3, n: Vector3, ring: Array, bones: D
 	c.a = KIND[ring[3]]
 	st.set_color(c)
 	st.set_uv(uv)
+	st.set_uv2(Vector2(crease(ring, n), 0.0))
 	st.set_normal(n)
 	st.set_bones(ids)
 	st.set_weights(ws)
