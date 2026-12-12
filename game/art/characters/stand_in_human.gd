@@ -103,17 +103,11 @@ func _ready() -> void:
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
 	var w: float = {"slim": 0.88, "regular": 1.0, "broad": 1.14}.get(build, 1.0)   # body width (AVA-006 visuals)
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
-	# The body, arms, legs, hands and shoes are one shaped skin (BodyLoft, SYS-W15 v1); only the head, hair, the
+	# The body, head, nose, arms, legs, hands and shoes are one shaped skin (BodyLoft, SYS-W15 v1); only the ears, hair, the
 	# strap, masks and headwear are still simple shapes. The gun is a real model on the hands' bone (GunLook, D-1210).
 	var parts := [
 		["torso", _box(Vector3(0.028, 0.4, 0.012)), Vector3(0.075, 0.36, -0.123 * w), Color.WHITE, Vector3.ONE, 1],   # bag strap
-		["head", _sphere(0.105), Vector3(0, 0.1, -0.005), Color(skin, BodyLoft.KIND.skin), Vector3(0.88, 1.08, 1.0), 0],
-		# The face's shape (AVA-012 AC4 review, D-1195): a nose (bridge, tip, the wings of the nostrils) and ears.
-		# Skin like the head, in the body's one draw.
-		["head", _capsule(0.0075, 0.04), Vector3(0, 0.098, -0.104), Color(skin, BodyLoft.KIND.skin), Vector3(1.0, 1.0, 1.0), 0],
-		["head", _sphere(0.012), Vector3(0, 0.08, -0.111), Color(skin, BodyLoft.KIND.skin), Vector3(1.05, 0.9, 1.0), 0],
-		["head", _sphere(0.0072), Vector3(-0.0105, 0.076, -0.105), Color(skin.darkened(0.04), BodyLoft.KIND.skin), Vector3.ONE, 0],
-		["head", _sphere(0.0072), Vector3(0.0105, 0.076, -0.105), Color(skin.darkened(0.04), BodyLoft.KIND.skin), Vector3.ONE, 0],
+		# The ears (AVA-012 AC4 review, D-1195); the head itself and the nose are lofts (BodyLoft.head, nose: D-1227).
 		["head", _sphere(0.03), Vector3(-0.09, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3(0.3, 1.0, 0.62), 0],
 		["head", _sphere(0.03), Vector3(0.09, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3(0.3, 1.0, 0.62), 0],
 	]
@@ -133,7 +127,7 @@ func _ready() -> void:
 				_add_part(st, part, global_rest[part[0]])
 		if surface == 0:
 			for loft in BodyLoft.all(w, top_cut if top_cut in BodyLoft.CUTS else "jacket", shoes if shoes in BodyLoft.SHOE_STYLES else "trainer"):
-				BodyLoft.add(st, loft[0], loft[1], _bone, colors)
+				BodyLoft.add(st, loft[0], loft[1], _bone, colors, loft[2] if loft.size() > 2 else BodyLoft.SIDES)
 			st.generate_tangents()   # the cloth weave is a normal map (PEOPLE shader)
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
 	mesh.surface_set_material(0, body_material(Graphics.tier == Graphics.Tier.LOW))
@@ -156,6 +150,8 @@ func _ready() -> void:
 	_face = MeshInstance3D.new()
 	_face.name = "Face"
 	_face.mesh = StandInFace.build(global_rest.head, _bone.head, skin, hair)
+	if Graphics.tier != Graphics.Tier.LOW:
+		_face.material_override = face_material()   # lids and lips shade like the skin they sit on
 	_skel.add_child(_face)
 	_face.skeleton = NodePath("..")
 	_face.skin = _mesh.skin
@@ -197,6 +193,17 @@ static func body_material(low: bool) -> Material:
 
 
 static var _people_shader: Shader
+static var _face_mat: ShaderMaterial
+
+
+## The face's material on Medium/High: the PEOPLE shader, drawn from both sides (the lips are thin strips).
+static func face_material() -> Material:
+	if _face_mat == null:
+		var sh := Shader.new()
+		sh.code = PEOPLE.replace("shader_type spatial;\n", "shader_type spatial;\nrender_mode cull_disabled;\n")
+		_face_mat = ShaderMaterial.new()
+		_face_mat.shader = sh
+	return _face_mat
 
 const PEOPLE := """
 shader_type spatial;

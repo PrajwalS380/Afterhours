@@ -109,7 +109,8 @@ func _ready() -> void:
 		"wardrobe": [Vector3(0, 1.0, -74.8), Vector3(-4, 0, 0)], "wardrobe_close": [Vector3(-0.85, 1.5, -78.3), Vector3(-4, 0, 0)],
 		"wardrobe_feet": [Vector3(0.4, 0.35, -78.0), Vector3(-12, 0, 0)], "shoes": [Vector3(-0.4, 0.42, -79.0), Vector3(-28, 0, 0)],
 		"shoes_side": [Vector3(0.95, 0.28, -79.35), Vector3(-14, 55, 0)],
-		"hands": [Vector3(-0.9, 0.93, -79.45), Vector3(-8, 17, 0)]}
+		"hands": [Vector3(-0.9, 0.93, -79.45), Vector3(-8, 17, 0)],
+		"face": [Vector3(0.12, 1.74, -79.62), Vector3(-2, 16, 0)]}
 	for name in shots:
 		cam.position = shots[name][0]
 		cam.rotation_degrees = shots[name][1]

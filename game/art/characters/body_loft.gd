@@ -9,6 +9,7 @@ extends RefCounted
 ## go into the body surface the old parts used).
 
 const SIDES := 14                ## points around each ring
+const HEAD_SIDES := 28           ## the head's rings: seen up close, so rounder
 ## What each surface is, carried in the vertex colour's alpha so skin, cloth, shoes and hair shade differently in
 ## ONE draw call (PEOPLE shader in StandInHuman): 1.0 plain part (gun, mask…), 0.8 skin, 0.6 top, 0.4 bottom,
 ## 0.2 shoe, 0.0 hair.
@@ -186,7 +187,8 @@ static func all(w: float, cut := "jacket", shoe_style := "trainer") -> Array:
 			out.append([kurta(w), Vector3.DOWN])
 	if cut == "jacket" or cut == "kurta":
 		out[0][0] = stand_collar(out[0][0], 0.055 if cut == "jacket" else 0.032)   # a jacket's collar, a kurta's mandarin
-	out.append([jaw(), Vector3.UP])
+	out.append([head(), Vector3.UP, HEAD_SIDES])
+	out.append([nose(), Vector3.DOWN])
 	return out
 
 
@@ -212,16 +214,36 @@ static func stand_collar(rings: Array, h: float) -> Array:
 	return out
 
 
-## The jaw and chin under the head's ellipsoid (which alone narrows to a point and makes the neck look long): a
-## jaw line about as wide as the cheeks and a chin a little behind the lips. Skin, on the head bone.
-static func jaw() -> Array:
+## The head as one smooth skin, from under the jaw to the crown. Above the mouth it is exactly the old head
+## ellipsoid (StandInFace.HEAD_C / HEAD_R on the head bone), so the face, hair, hats and glasses still sit on it;
+## below, a jaw line about as wide as the cheeks and a chin just behind the lips (an ellipsoid alone narrowed to a
+## point there, which made every neck look long). Finer rings than the body: it is seen close up.
+static func head() -> Array:
+	var c := Vector3(0, 1.65, 0) + StandInFace.HEAD_C
+	var r := StandInFace.HEAD_R
+	var out := [
+		[Vector3(0, 1.632, -0.030), 0.030, 0.038, "skin", {"head": 1.0}],    # under the chin, closed inside the neck
+		[Vector3(0, 1.640, -0.0125), 0.046, 0.0675, "skin", {"head": 1.0}],  # under the jaw
+		[Vector3(0, 1.652, -0.014), 0.052, 0.074, "skin", {"head": 1.0}],    # the jaw line
+		[Vector3(0, 1.668, -0.011), 0.060, 0.079, "skin", {"head": 1.0}],    # chin
+	]
+	for y: float in [1.69, 1.71, 1.735, 1.765, 1.795, 1.82, 1.84, 1.855, 1.8625]:
+		var v := (y - c.y) / r.y
+		var f := sqrt(maxf(0.0, 1.0 - v * v))
+		out.append([Vector3(0, y, c.z), r.x * f, r.z * f, "skin", {"head": 1.0}])
+	return out
+
+
+## The nose: a bridge from between the eyes down to a rounded tip, the wings of the nostrils either side, closed
+## underneath. Skin, on the head bone.
+static func nose() -> Array:
 	return [
-		[Vector3(0, 1.632, -0.048), 0.016, 0.020, "skin", {"head": 1.0}],
-		[Vector3(0, 1.640, -0.044), 0.032, 0.042, "skin", {"head": 1.0}],    # under the jaw
-		[Vector3(0, 1.652, -0.040), 0.045, 0.050, "skin", {"head": 1.0}],    # the jaw line
-		[Vector3(0, 1.668, -0.034), 0.052, 0.056, "skin", {"head": 1.0}],    # chin
-		[Vector3(0, 1.690, -0.030), 0.058, 0.062, "skin", {"head": 1.0}],
-		[Vector3(0, 1.705, -0.026), 0.058, 0.060, "skin", {"head": 1.0}],    # into the head
+		[Vector3(0, 1.772, -0.100), 0.0065, 0.008, "skin", {"head": 1.0}],     # the root, between the eyes
+		[Vector3(0, 1.755, -0.1065), 0.0072, 0.0085, "skin", {"head": 1.0}],   # bridge
+		[Vector3(0, 1.735, -0.1105), 0.0088, 0.0115, "skin", {"head": 1.0}],
+		[Vector3(0, 1.722, -0.1115), 0.0118, 0.0128, "skin", {"head": 1.0}],   # the tip
+		[Vector3(0, 1.713, -0.1045), 0.0148, 0.0105, "skin", {"head": 1.0}],   # nostril wings
+		[Vector3(0, 1.707, -0.1000), 0.0095, 0.0060, "skin", {"head": 1.0}],   # closed underneath
 	]
 
 
@@ -287,7 +309,7 @@ static func sole(s: float, style := "trainer") -> Array:
 
 
 ## Adds one loft's triangles (with end caps) to `st`. `bones` maps bone name → index, `colors` colour key → Color.
-static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary, colors: Dictionary) -> void:
+static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary, colors: Dictionary, sides := SIDES) -> void:
 	var side := Vector3.RIGHT
 	var front := axis.cross(side).normalized()
 	if front.length() < 0.5:
@@ -303,8 +325,8 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 		u_len.append(PI * (3.0 * (ra + rb) - sqrt((3.0 * ra + rb) * (ra + 3.0 * rb))))   # Ramanujan
 		var p: Array[Vector3] = []
 		var n: Array[Vector3] = []
-		for k in SIDES:
-			var a := TAU * k / SIDES
+		for k in sides:
+			var a := TAU * k / sides
 			var c := cos(a)
 			var sn := sin(a)
 			p.append((r[0] as Vector3) + side * c * float(r[1]) + front * sn * float(r[2]))
@@ -318,7 +340,7 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 		var next := i + 1 if i < rings.size() - 1 and absf(vs[i + 1] - at) > 0.0005 else i
 		if prev == next:
 			continue
-		for k in SIDES:
+		for k in sides:
 			var t: Vector3 = (pts[next][0][k] as Vector3) - (pts[prev][0][k] as Vector3)
 			if t.length() < 1e-6:
 				continue
@@ -332,8 +354,8 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 	var flip := false
 	var best := 0.0
 	for i in rings.size() - 1:
-		for k in SIDES:
-			var k2 := (k + 1) % SIDES
+		for k in sides:
+			var k2 := (k + 1) % sides
 			var p0: Vector3 = pts[i][0][k]
 			var face := ((pts[i][0][k2] as Vector3) - p0).cross((pts[i + 1][0][k] as Vector3) - p0)
 			var d := face.normalized().dot((pts[i][1][k] as Vector3) + (pts[i][1][k2] as Vector3)) if face.length() > 1e-9 else 0.0
@@ -343,10 +365,10 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 	for i in rings.size() - 1:
 		var ra: Array = rings[i]
 		var rb: Array = rings[i + 1]
-		for k in SIDES:
-			var k2 := (k + 1) % SIDES
-			var ua := float(k) / SIDES
-			var ub := float(k + 1) / SIDES
+		for k in sides:
+			var k2 := (k + 1) % sides
+			var ua := float(k) / sides
+			var ub := float(k + 1) / sides
 			var a0 := Vector2(ua * u_len[i], vs[i])
 			var a1 := Vector2(ub * u_len[i], vs[i])
 			var b0 := Vector2(ua * u_len[i + 1], vs[i + 1])
@@ -363,8 +385,8 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 		var r: Array = rings[end]
 		var out_n := -axis if end == 0 else axis
 		var centre: Vector3 = r[0]
-		for k in SIDES:
-			var k2 := (k + 1) % SIDES
+		for k in sides:
+			var k2 := (k + 1) % sides
 			var a: Vector3 = pts[end][0][k]
 			var b: Vector3 = pts[end][0][k2]
 			_tri(st, [centre, out_n, r, Vector2.ZERO], [a, out_n, r, Vector2.ZERO], [b, out_n, r, Vector2.ZERO], bones, colors)

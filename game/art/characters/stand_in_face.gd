@@ -20,7 +20,7 @@ const LOW_TIER := ["smile", "laugh"]
 const HEAD_C := Vector3(0, 0.1, -0.005)
 const HEAD_R := Vector3(0.0924, 0.1134, 0.105)
 const MOUTH_W := 0.024
-const MOUTH_Y := 0.056
+const MOUTH_Y := 0.041               ## ~1.5 cm under the nose (BodyLoft.nose), the lips' meeting line
 const SEG := 10
 
 
@@ -47,16 +47,24 @@ static func build(head_pos: Vector3, head_bone: int, skin: Color, hair: Color) -
 	f.bone = head_bone
 	var white := Color(0.92, 0.9, 0.86)
 	var iris := Color(0.16, 0.1, 0.06)
-	var lip := skin.darkened(0.45).lerp(Color(0.45, 0.12, 0.12), 0.35)
-	var lid := skin.darkened(0.08)
+	# Lips: the skin a shade darker and redder (relative to the skin, so they read on every skin tone).
+	# The colour's alpha says how the PEOPLE shader shades it (BodyLoft.KIND): lids, lips and nostrils as skin, brows
+	# as hair, the eyes plain.
+	var lip := Color(skin.r * 0.86 + 0.03, skin.g * 0.66, skin.b * 0.68, BodyLoft.KIND.skin)
+	var lid := Color(skin.darkened(0.03), BodyLoft.KIND.skin)
+	hair = Color(hair, BodyLoft.KIND.hair)
 	for side in [-1.0, 1.0]:
 		var ex: float = side * 0.032
 		var ey := 0.117
-		f.ellipsoid(on_head(ex, ey, -0.004), Vector3(0.016, 0.011, 0.008), white, "eye")
-		f.ellipsoid(on_head(ex, ey, 0.0035), Vector3(0.0085, 0.0095, 0.003), iris, "iris")
-		f.lid(on_head(ex, ey + 0.0155, 0.004), side, lid)
+		# Real proportions: the eye opening ~29 mm wide, the iris ~12 mm across with a ~4 mm pupil.
+		f.ellipsoid(on_head(ex, ey, -0.004), Vector3(0.0145, 0.0085, 0.008), white, "eye")
+		f.ellipsoid(on_head(ex, ey, 0.0032), Vector3(0.0061, 0.0063, 0.0025), iris, "iris")
+		f.ellipsoid(on_head(ex, ey, 0.0046), Vector3(0.0022, 0.0022, 0.0012), Color(0.02, 0.015, 0.012), "iris")   # pupil
+		f.lid(on_head(ex, ey + 0.0098, 0.0012), side, lid)
 		f.brow(Vector3(ex, 0.14, 0), side, hair)
-	f.mouth(lip)
+	for side in [-1.0, 1.0]:   # the nostrils, under the nose's tip (BodyLoft.nose)
+		f.ellipsoid(Vector3(side * 0.0058, 0.0625, -0.1075), Vector3(0.0032, 0.0012, 0.0045), Color(skin.darkened(0.6), BodyLoft.KIND.skin), "nostril")
+	f.mouth(lip, skin)
 	return f.commit()
 
 
@@ -110,10 +118,10 @@ class _Face:
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-		var r := Vector3(0.018, 0.0065, 0.009)
+		var r := Vector3(0.0155, 0.0045, 0.0075)
 		for i in idx:
 			var p: Vector3 = vs[i]
-			var down := Vector3(0, -0.017, 0)
+			var down := Vector3(0, -0.0135, 0)
 			var offs := {"blink": down, "smile": down * 0.25, "laugh": down * 0.5, "surprise": Vector3(0, 0.003, 0), "sad": down * 0.2}
 			if side < 0.0:
 				offs["wink"] = down
@@ -138,9 +146,10 @@ class _Face:
 			_tri(quad[0], quad[2], quad[1])
 			_tri(quad[1], quad[2], quad[3])
 
-	## The mouth: a strip whose top and bottom edges move — corners up (smile), open (laugh), round O (surprise),
-	## corners down (sad). Closed it is a soft line of lip colour.
-	func mouth(c: Color) -> void:
+	## The mouth: an opening whose top and bottom edges move — corners up (smile), open (laugh), round O (surprise),
+	## corners down (sad) — between two lips. Closed, the opening is a thin dark line; the lips have volume (fuller in
+	## the middle, the upper lip with a slight bow, the lower one fuller) and fade into the skin at their outer edge.
+	func mouth(c: Color, skin: Color) -> void:
 		var dark := Color(0.12, 0.04, 0.04)
 		var rows := []
 		for i in StandInFace.SEG + 1:
@@ -148,33 +157,47 @@ class _Face:
 			var x := u * StandInFace.MOUTH_W
 			var curve := u * u
 			var open := 1.0 - curve
-			var top := StandInFace.on_head(x, StandInFace.MOUTH_Y + 0.0022, 0.002)
-			var bot := StandInFace.on_head(x, StandInFace.MOUTH_Y - 0.0022, 0.002)
+			var top := StandInFace.on_head(x, StandInFace.MOUTH_Y + 0.0006, 0.0028 * open + 0.0012)
+			var bot := StandInFace.on_head(x, StandInFace.MOUTH_Y - 0.0006, 0.0028 * open + 0.0012)
 			var widen := Vector3(x * 0.12, 0, 0)
 			var narrow := Vector3(-x * 0.45, 0, 0)
 			rows.append([
-				[top, Vector3(0, 0, -1), c, {"smile": Vector3(0, 0.0085 * curve, 0) + widen, "laugh": Vector3(0, 0.008 * curve + 0.0015 * open, 0) + widen,
-					"surprise": Vector3(0, 0.004 * open, 0) + narrow, "sad": Vector3(0, -0.006 * curve, 0), "wink": Vector3(0, 0.005 * curve * (1.0 if u < 0.0 else 0.3), 0),
-					"talk": Vector3(0, 0.0012 * open, 0) + narrow * 0.15}],
-				[bot, Vector3(0, 0, -1), dark, {"smile": Vector3(0, 0.0085 * curve, 0) + widen, "laugh": Vector3(0, 0.008 * curve - 0.011 * open, 0) + widen,
-					"surprise": Vector3(0, -0.011 * open, 0) + narrow, "sad": Vector3(0, -0.006 * curve + 0.001 * open, 0), "wink": Vector3(0, 0.005 * curve * (1.0 if u < 0.0 else 0.3), 0),
-					"talk": Vector3(0, -0.0095 * open, 0) + narrow * 0.15}],
+				[top, Vector3(0, 0, -1), dark, {"smile": Vector3(0, 0.0085 * curve, 0) + widen, "laugh": Vector3(0, 0.008 * curve + 0.0031 * open, 0) + widen,
+					"surprise": Vector3(0, 0.0056 * open, 0) + narrow, "sad": Vector3(0, -0.006 * curve, 0), "wink": Vector3(0, 0.005 * curve * (1.0 if u < 0.0 else 0.3), 0),
+					"talk": Vector3(0, 0.0028 * open, 0) + narrow * 0.15}],
+				[bot, Vector3(0, 0, -1), dark, {"smile": Vector3(0, 0.0085 * curve, 0) + widen, "laugh": Vector3(0, 0.008 * curve - 0.0126 * open, 0) + widen,
+					"surprise": Vector3(0, -0.0126 * open, 0) + narrow, "sad": Vector3(0, -0.006 * curve + 0.001 * open, 0), "wink": Vector3(0, 0.005 * curve * (1.0 if u < 0.0 else 0.3), 0),
+					"talk": Vector3(0, -0.0111 * open, 0) + narrow * 0.15}],
 			])
 		for i in StandInFace.SEG:
 			_tri(rows[i][0], rows[i + 1][0], rows[i][1])
 			_tri(rows[i + 1][0], rows[i + 1][1], rows[i][1])
-		# The lips: a thin band above and below the opening that moves with it.
+		# The lips: from the opening, out over a rounded middle, back down to the skin, each row moving with the edge.
+		var edge_c := Color(c.lerp(skin, 0.55), c.a)
 		for edge in [0, 1]:
+			var up := 1.0 if edge == 0 else -1.0
+			var bands := []
+			for i in StandInFace.SEG + 1:
+				var u := float(i) / StandInFace.SEG * 2.0 - 1.0
+				var curve := u * u
+				var h := (0.0042 if edge == 0 else 0.0052) * (1.0 - 0.45 * curve)
+				if edge == 0:
+					h += 0.0008 * (1.0 - absf(sin(u * PI * 1.5)))   # the bow of the upper lip
+				var x := u * StandInFace.MOUTH_W * (1.0 + 0.04 * (1.0 - curve))
+				var rim: Array = rows[i][edge]
+				var full := 0.0022 * (1.0 - curve) + 0.0006
+				var mid := StandInFace.on_head(x, StandInFace.MOUTH_Y + up * (0.0006 + h * 0.45), 0.0012 + full)
+				var out := StandInFace.on_head(x, StandInFace.MOUTH_Y + up * (0.0006 + h), 0.0008)
+				# Each lip rolls in to the opening (facing it) and out to the skin (facing away from it).
+				bands.append([
+					[rim[0], Vector3(0, -up * 0.6, -1).normalized(), c, rim[3]],
+					[mid, Vector3(0, 0, -1), c, rim[3]],
+					[out, Vector3(0, up * 0.5, -1).normalized(), edge_c, rim[3]],
+				])
 			for i in StandInFace.SEG:
-				var a: Array = rows[i][edge]
-				var b: Array = rows[i + 1][edge]
-				var lift := Vector3(0, 0.0028 if edge == 0 else -0.0028, -0.0004)
-				var a2 := [a[0] + lift, a[1], c, a[3]]
-				var b2 := [b[0] + lift, b[1], c, b[3]]
-				var a1 := [a[0], a[1], c, a[3]]
-				var b1 := [b[0], b[1], c, b[3]]
-				_tri(a1, b1, a2)
-				_tri(b1, b2, a2)
+				for j in 2:
+					_tri(bands[i][j], bands[i + 1][j], bands[i][j + 1])
+					_tri(bands[i + 1][j], bands[i + 1][j + 1], bands[i][j + 1])
 
 	func commit() -> ArrayMesh:
 		var arrays := []
