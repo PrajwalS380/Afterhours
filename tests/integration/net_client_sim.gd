@@ -22,6 +22,14 @@ var _drive_corr_before := 0
 var _drive_corr_total_before := 0.0
 var _press_cd := 0
 var _last_seat := -1
+## When both phones press "get in" together, the server gives one of them another seat and its body snaps there.
+## That snap is a seat change, not a prediction error, so corrections in the few ticks after it are left out of the
+## walking average (CI run 49001179641: one 1.11 m seat-swap snap failed an otherwise clean phone).
+var _swap_window := 0
+var _prev_corr := 0
+var _prev_corr_total := 0.0
+var _swap_corr := 0
+var _swap_corr_total := 0.0
 var _t_start := 0                       ## when this phone started
 var _t_join := 0                        ## when its join arrived (a slow runner may spend a while loading first)
 
@@ -78,6 +86,14 @@ func _drive_command() -> InputCommand:
 	var me := _client.me
 	_ticks += 1
 	_press_cd -= 1
+	if me.vehicle != null and me.vehicle_seat != _last_seat and _last_seat >= 0:
+		_swap_window = 3                       # moved to another seat by the server
+	if _swap_window > 0:
+		_swap_window -= 1
+		_swap_corr += _client.corrections - _prev_corr
+		_swap_corr_total += _client.correction_total - _prev_corr_total
+	_prev_corr = _client.corrections
+	_prev_corr_total = _client.correction_total
 	if me.vehicle == null:
 		var best: Vehicle = null
 		for v in _client.map.vehicles:
@@ -124,7 +140,11 @@ func _finish() -> void:
 	var in_match := (Time.get_ticks_msec() - _t_join) / 1000.0 if _t_join > 0 else 0.0
 	var expected := maxf(in_match - 4.0, 5.0) * 30.0 * 0.6
 	print("NET CLIENT %s: joined after %.1f s, %.1f s in the match" % [_name, (_t_join - _t_start) / 1000.0 if _t_join > 0 else -1.0, in_match])
-	var ok: bool = _client.joined_ok and _client.snapshots_received > expected and _client.average_correction() < 1.0
+	var walk_n := _client.corrections - _swap_corr
+	var walk_avg := (_client.correction_total - _swap_corr_total) / maxf(walk_n, 1.0)
+	if _swap_corr > 0:
+		print("NET CLIENT %s: %d seat-change snaps left out (%.2f m in all)" % [_name, _swap_corr, _swap_corr_total])
+	var ok: bool = _client.joined_ok and _client.snapshots_received > expected and walk_avg < 1.0
 	print("NET CLIENT %s: seat %d, %d snapshots, %d corrections (avg %.2f m), %d confirmed hits, at %s" % [
 		_name, _client.seat, _client.snapshots_received, _client.corrections, _client.average_correction(), _hits,
 		_client.me.global_position if _client.me else Vector3.ZERO])
