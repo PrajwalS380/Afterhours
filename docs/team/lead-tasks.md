@@ -199,6 +199,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-208 | Sector lamp posts part by part | GFX-002 | **done** (branch `core/realism-lamp-posts`): `FixtureParts._lamp_post`. |
 | L-209 | Sea wall and pier railings part by part | GFX-002, LC-001 | **done** (branch `core/realism-quay`): `FixtureParts._quay`, `_pier_rail`. |
 | L-210 | Boundary wall part by part | GFX-002 | **done** (branch `core/realism-perimeter`): `FixtureParts._perimeter`. |
+| L-211 | Faces with bone structure, shaped ears, hair-card glare fix | AVA-012, SYS-W15 | **done** (branch `core/realism-face-relief`): `StandInFace.relief`, `StandInFace.ear`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

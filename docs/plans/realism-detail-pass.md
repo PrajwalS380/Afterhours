@@ -42,6 +42,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 20 | Sector lamp posts: base, pole, lantern lit in its colour | built (D-1245) | **Built** |
 | 21 | The waterfront: sea wall bays, pier railings and piles | built (D-1246) | **Built** |
 | 22 | The map's boundary wall: precast bays, stains, barbed and razor wire | built (D-1247) | **Built** |
+| 23 | People's faces: brow, sockets, cheekbones, lips, chin; real ears; hair without glare | built (D-1248) | **Built** |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

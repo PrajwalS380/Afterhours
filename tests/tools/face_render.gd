@@ -55,4 +55,13 @@ func _ready() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join("faces_%s.png" % tier))
 	print("RENDER faces ", tier)
+	# A three-quarter portrait of two of them under the warm key from the side (D-1248: the face's relief).
+	key.rotation_degrees = Vector3(-20, 60, 0)
+	cam.fov = 30.0
+	cam.position = Vector3(0.42, 1.78, -0.62)
+	cam.look_at(Vector3(0.0, 1.74, 0))
+	for i in 10:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out.path_join("portrait_%s.png" % tier))
 	get_tree().quit()

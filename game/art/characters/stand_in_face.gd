@@ -24,12 +24,43 @@ const MOUTH_Y := 0.041               ## ~1.5 cm under the nose (BodyLoft.nose), 
 const SEG := 10
 
 
-## A point on the front of the head at (x, y), pushed `out` metres off the skin.
+## A point on the front of the head at (x, y), pushed `out` metres off the skin. The skin carries the face's relief
+## (`relief`), so the eyes sit in their sockets and the lips on the curve of the teeth.
 static func on_head(x: float, y: float, out := 0.0015) -> Vector3:
 	var u := x / HEAD_R.x
 	var v := (y - HEAD_C.y) / HEAD_R.y
 	var k := sqrt(maxf(0.0, 1.0 - u * u - v * v))
-	return Vector3(x, y, HEAD_C.z - HEAD_R.z * k - out)
+	return Vector3(x, y, HEAD_C.z - HEAD_R.z * k - out - relief(x, y))
+
+
+## The face's bone structure over the head's ellipsoid (D-1248), in metres toward the front (−z) at head-local
+## (x, y): the brow ridge, eye sockets under it, temples, cheekbones and the hollows beneath them, the forward curve
+## of the teeth that the lips lie on, the upper and lower lip, the dip above the chin and the chin itself. The head
+## loft (BodyLoft, `relief` lofts) and everything placed with on_head use this one function, so they stay together.
+const RELIEF := [
+	# [x, y, sigma x, sigma y, height (+ out, − in), mirrored]
+	[0.0, 0.139, 0.045, 0.0075, 0.0042, false],     # brow ridge
+	[0.032, 0.118, 0.0165, 0.0105, -0.0072, true],  # eye sockets
+	[0.0, 0.122, 0.006, 0.008, -0.0015, false],     # the bridge between the eyes sits back a little
+	[0.074, 0.128, 0.012, 0.02, -0.0025, true],     # temples
+	[0.052, 0.093, 0.017, 0.011, 0.0042, true],     # cheekbones
+	[0.054, 0.062, 0.016, 0.014, -0.003, true],    # hollows under the cheekbones
+	[0.0, 0.04, 0.03, 0.017, 0.0055, false],        # the curve of the teeth (the muzzle)
+	[0.0, 0.0475, 0.013, 0.0038, 0.0018, false],    # upper lip
+	[0.0, 0.0335, 0.012, 0.0042, 0.0024, false],    # lower lip
+	[0.0, 0.0245, 0.014, 0.0035, -0.0018, false],   # the dip above the chin
+	[0.0, 0.012, 0.016, 0.009, 0.0035, false],      # chin
+]
+
+
+static func relief(x: float, y: float) -> float:
+	var h := 0.0
+	for r: Array in RELIEF:
+		var dy := (y - float(r[1])) / float(r[3])
+		for sx: float in ([-1.0, 1.0] if r[5] else [1.0]):
+			var dx := (x - sx * float(r[0])) / float(r[2])
+			h += float(r[4]) * exp(-0.5 * (dx * dx + dy * dy))
+	return h
 
 
 ## Which expression to show for an emote on this tier.
@@ -63,7 +94,7 @@ static func build(head_pos: Vector3, head_bone: int, skin: Color, hair: Color) -
 		f.lid(on_head(ex, ey + 0.0098, 0.0012), side, lid)
 		f.brow(Vector3(ex, 0.14, 0), side, hair)
 	for side in [-1.0, 1.0]:   # the nostrils, under the nose's tip (BodyLoft.nose)
-		f.ellipsoid(Vector3(side * 0.0058, 0.0625, -0.1075), Vector3(0.0032, 0.0012, 0.0045), Color(skin.darkened(0.6), BodyLoft.KIND.skin), "nostril")
+		f.ellipsoid(Vector3(side * 0.0058, 0.0625, -0.1075 - relief(0.0, 0.0625)), Vector3(0.0032, 0.0012, 0.0045), Color(skin.darkened(0.6), BodyLoft.KIND.skin), "nostril")
 	f.mouth(lip, skin)
 	return f.commit()
 
@@ -234,3 +265,57 @@ class _Face:
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # thin lips and the mouth opening are seen from the front only
 		mesh.surface_set_material(0, mat)
 		return mesh
+
+
+static var _ears := {}
+
+
+## An ear (D-1248), in the head bone's frame relative to where it joins the head, for side −1 (left) or +1: a shell
+## that flares out from the head toward its rim and dips into the bowl (concha), the rolled rim (helix) round the top
+## and back, the inner fold (antihelix), the lobe and the little flap in front of the ear hole (tragus). About 6 cm
+## tall, standing ~1.8 cm off the head at the back. One indexed surface of plain geometry (the body's material).
+static func ear(side: float) -> ArrayMesh:
+	if _ears.has(side):
+		return _ears[side]
+	var k := PartKit.new(false)
+	var c := Color.WHITE
+	var ry := 0.031
+	var outline := func(t: float) -> Vector3:   # t: 0 = front-bottom, round the top and back to the lobe
+		var a := lerpf(-PI * 0.62, PI * 1.25, t)
+		var rz := 0.0165 + 0.004 * maxf(0.0, sin(a))
+		return Vector3(0, ry * sin(a) + 0.002, -rz * cos(a) + 0.003)
+	var lift := func(p: Vector3, s: float) -> Vector3:   # how far out from the head: more at the back and top
+		var back := clampf((p.z + 0.012) / 0.03, 0.0, 1.0)
+		var x := (0.002 + 0.016 * s * s) * (0.3 + 0.7 * back) - 0.004 * (1.0 - s) * (1.0 - s)
+		return Vector3(side * x, p.y, p.z)
+	var n := 22
+	for face: float in [1.0, -1.0]:                # the front of the ear and its back, a skin's thickness apart
+		var rows := []
+		for j in 6:
+			var s := j / 5.0
+			var row := []
+			for i in n + 1:
+				var o: Vector3 = outline.call(float(i) / n)
+				var p: Vector3 = lift.call(Vector3(0, o.y * s, 0.003 + (o.z - 0.003) * s), s)
+				row.append(p + Vector3(side * (0.0 if face > 0.0 else -0.0022), 0, 0))
+			rows.append(row)
+		k.grid("paint_matte", c, rows, false, false, func(_m: Vector3) -> Vector3: return Vector3(side * face, 0, 0))
+	var rim := PackedVector3Array()
+	for i in 17:
+		var t := 0.12 + 0.86 * i / 16.0
+		var o: Vector3 = outline.call(t)
+		rim.append((lift.call(o, 1.0) as Vector3) + Vector3(side * 0.0006, 0, 0))
+	k.tube("paint_matte", c, rim, 0.0032, 8, true)                                                         # helix
+	var fold := PackedVector3Array()
+	for i in 9:
+		var t := 0.35 + 0.5 * i / 8.0
+		var o: Vector3 = outline.call(t)
+		fold.append((lift.call(Vector3(0, o.y * 0.58, 0.003 + (o.z - 0.003) * 0.58), 0.58) as Vector3) + Vector3(side * 0.0028, 0, 0))
+	k.tube("paint_matte", c, fold, PackedFloat32Array([0.0012, 0.002, 0.0024, 0.0024, 0.0024, 0.0022, 0.002, 0.0016, 0.0012]), 6, true)  # antihelix
+	k.blob("paint_matte", c, Vector3(side * 0.006, -0.027, 0.006), Vector3(0.0042, 0.0085, 0.0075), Basis.IDENTITY, 1.0, 10, 6)   # lobe
+	k.blob("paint_matte", c, Vector3(side * 0.0055, -0.004, -0.011), Vector3(0.003, 0.0048, 0.0032), Basis.IDENTITY, 1.0, 8, 5)   # tragus
+	var tmp := Node3D.new()
+	var mesh := (k.commit(tmp, "Ear", 30.0)[0] as MeshInstance3D).mesh as ArrayMesh
+	tmp.free()
+	_ears[side] = mesh
+	return mesh

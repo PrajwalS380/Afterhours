@@ -107,8 +107,9 @@ func _ready() -> void:
 	# sling (ClothesLook.sling), masks and headwear are still simple shapes. The gun is a real model on the hands' bone (GunLook, D-1210).
 	var parts := [
 		# The ears (AVA-012 AC4 review, D-1195); the head itself and the nose are lofts (BodyLoft.head, nose: D-1227).
-		["head", _sphere(0.03), Vector3(-0.09, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3(0.3, 1.0, 0.62), 0],
-		["head", _sphere(0.03), Vector3(0.09, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3(0.3, 1.0, 0.62), 0],
+		# Shaped ears (rim, fold, bowl, lobe, tragus: StandInFace.ear, D-1248), tilted back a little as real ears are.
+		["head", StandInFace.ear(-1.0), Vector3(-0.086, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3.ONE, 0, Basis(Vector3.RIGHT, -0.22)],
+		["head", StandInFace.ear(1.0), Vector3(0.086, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3.ONE, 0, Basis(Vector3.RIGHT, -0.22)],
 	]
 	_add_hair(parts)
 	_add_mask(parts)
@@ -128,7 +129,7 @@ func _ready() -> void:
 			_add_sling(st, w)
 		if surface == 0:
 			for loft in BodyLoft.all(w, top_cut if top_cut in BodyLoft.CUTS else "jacket", shoes if shoes in BodyLoft.SHOE_STYLES else "trainer"):
-				BodyLoft.add(st, loft[0], loft[1], _bone, colors, loft[2] if loft.size() > 2 else BodyLoft.SIDES)
+				BodyLoft.add(st, loft[0], loft[1], _bone, colors, loft[2] if loft.size() > 2 else BodyLoft.SIDES, loft.size() > 2)
 			st.generate_tangents()   # the cloth weave is a normal map (PEOPLE shader)
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
 	mesh.surface_set_material(0, body_material(Graphics.tier == Graphics.Tier.LOW))
@@ -377,7 +378,7 @@ static func _torus(inner: float, outer: float) -> TorusMesh:
 
 ## Adds one body part's triangles, placed at its bone and fully weighted to it.
 func _add_part(st: SurfaceTool, part: Array, bone_pos: Vector3) -> void:
-	var arrays: Array = (part[1] as PrimitiveMesh).get_mesh_arrays()
+	var arrays: Array = (part[1] as PrimitiveMesh).get_mesh_arrays() if part[1] is PrimitiveMesh else (part[1] as ArrayMesh).surface_get_arrays(0)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]

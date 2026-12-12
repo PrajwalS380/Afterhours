@@ -54,10 +54,7 @@ static func material() -> StandardMaterial3D:
 	m.alpha_scissor_threshold = 0.45
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 0.7
-	m.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
-	m.rim_enabled = true
-	m.rim = 0.1
-	m.rim_tint = 0.4
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED   # a highlight on cards seen edge-on flared white (D-1248)
 	return m
 
 

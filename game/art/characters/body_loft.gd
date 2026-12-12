@@ -9,7 +9,7 @@ extends RefCounted
 ## go into the body surface the old parts used).
 
 const SIDES := 14                ## points around each ring
-const HEAD_SIDES := 28           ## the head's rings: seen up close, so rounder
+const HEAD_SIDES := 40           ## the head's rings: seen up close, and carrying the face's relief (D-1248)
 ## What each surface is, carried in the vertex colour's alpha so skin, cloth, shoes and hair shade differently in
 ## ONE draw call (PEOPLE shader in StandInHuman): 1.0 plain part (gun, mask…), 0.8 skin, 0.6 top, 0.4 bottom,
 ## 0.2 shoe, 0.0 hair.
@@ -226,11 +226,11 @@ static func head() -> Array:
 	var r := StandInFace.HEAD_R
 	var out := [
 		[Vector3(0, 1.632, -0.030), 0.030, 0.038, "skin", {"head": 1.0}],    # under the chin, closed inside the neck
-		[Vector3(0, 1.640, -0.0125), 0.046, 0.0675, "skin", {"head": 1.0}],  # under the jaw
-		[Vector3(0, 1.652, -0.014), 0.052, 0.074, "skin", {"head": 1.0}],    # the jaw line
-		[Vector3(0, 1.668, -0.011), 0.060, 0.079, "skin", {"head": 1.0}],    # chin
+		[Vector3(0, 1.640, -0.0125), 0.05, 0.0675, "skin", {"head": 1.0}],  # under the jaw
+		[Vector3(0, 1.652, -0.014), 0.058, 0.074, "skin", {"head": 1.0}],    # the jaw line
+		[Vector3(0, 1.668, -0.011), 0.066, 0.079, "skin", {"head": 1.0}],    # chin
 	]
-	for y: float in [1.69, 1.71, 1.735, 1.765, 1.795, 1.82, 1.84, 1.855, 1.8625]:
+	for y: float in [1.68, 1.69, 1.7, 1.71, 1.72, 1.73, 1.74, 1.75, 1.76, 1.77, 1.78, 1.79, 1.8, 1.81, 1.82, 1.84, 1.855, 1.8625]:
 		var v := (y - c.y) / r.y
 		var f := sqrt(maxf(0.0, 1.0 - v * v))
 		out.append([Vector3(0, y, c.z), r.x * f, r.z * f, "skin", {"head": 1.0}])
@@ -240,7 +240,7 @@ static func head() -> Array:
 ## The nose: a bridge from between the eyes down to a rounded tip, the wings of the nostrils either side, closed
 ## underneath. Skin, on the head bone.
 static func nose() -> Array:
-	return [
+	var out := [
 		[Vector3(0, 1.772, -0.100), 0.0065, 0.008, "skin", {"head": 1.0}],     # the root, between the eyes
 		[Vector3(0, 1.755, -0.1065), 0.0072, 0.0085, "skin", {"head": 1.0}],   # bridge
 		[Vector3(0, 1.735, -0.1105), 0.0088, 0.0115, "skin", {"head": 1.0}],
@@ -248,6 +248,9 @@ static func nose() -> Array:
 		[Vector3(0, 1.713, -0.1045), 0.0148, 0.0105, "skin", {"head": 1.0}],   # nostril wings
 		[Vector3(0, 1.707, -0.1000), 0.0095, 0.0060, "skin", {"head": 1.0}],   # closed underneath
 	]
+	for r: Array in out:   # on the face's relief, like everything else on the face
+		r[0] = (r[0] as Vector3) + Vector3(0, 0, -StandInFace.relief(0.0, (r[0] as Vector3).y - 1.65))
+	return out
 
 
 ## Short sleeves: the "top" rings below `y` become bare arm (a little thinner than the sleeve), with a hem step
@@ -312,7 +315,8 @@ static func sole(s: float, style := "trainer") -> Array:
 
 
 ## Adds one loft's triangles (with end caps) to `st`. `bones` maps bone name → index, `colors` colour key → Color.
-static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary, colors: Dictionary, sides := SIDES) -> void:
+static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary, colors: Dictionary, sides := SIDES,
+		with_relief := false) -> void:
 	var side := Vector3.RIGHT
 	var front := axis.cross(side).normalized()
 	if front.length() < 0.5:
@@ -335,13 +339,15 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 			p.append((r[0] as Vector3) + side * c * float(r[1]) + front * sn * float(r[2]))
 			n.append((side * c / float(r[1]) + front * sn / float(r[2])).normalized())
 		pts.append([p, n])
+	if with_relief:
+		_relief(pts, sides)
 	# Tilt each normal to follow the surface along the loft (a shoulder's slope, the underside of the jaw), so the
 	# light falls on slopes as it should. At a step (two rings at one height: a hem, a cuff) each side keeps its own.
 	for i in rings.size():
 		var at: float = vs[i]
 		var prev := i - 1 if i > 0 and absf(vs[i - 1] - at) > 0.0005 else i
 		var next := i + 1 if i < rings.size() - 1 and absf(vs[i + 1] - at) > 0.0005 else i
-		if prev == next:
+		if prev == next or with_relief:
 			continue
 		for k in sides:
 			var t: Vector3 = (pts[next][0][k] as Vector3) - (pts[prev][0][k] as Vector3)
@@ -393,6 +399,34 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 			var a: Vector3 = pts[end][0][k]
 			var b: Vector3 = pts[end][0][k2]
 			_tri(st, [centre, out_n, r, Vector2.ZERO], [a, out_n, r, Vector2.ZERO], [b, out_n, r, Vector2.ZERO], bones, colors)
+
+
+## The head loft takes on the face's relief (StandInFace.relief, D-1248): each point on the front of the head moves
+## toward the front by the relief there (fading out round the sides), then the normals are worked out again from the
+## moved points so the brow, sockets and cheekbones catch the light.
+static func _relief(pts: Array, sides: int) -> void:
+	for ring: Array in pts:
+		for k in sides:
+			var p: Vector3 = ring[0][k]
+			var n: Vector3 = ring[1][k]
+			var front := clampf(-n.z * 1.6, 0.0, 1.0)
+			ring[0][k] = p + Vector3(0, 0, -StandInFace.relief(p.x, p.y - 1.65) * front)
+	for i in pts.size():
+		var lo := maxi(i - 1, 0)
+		var hi := mini(i + 1, pts.size() - 1)
+		var fresh: Array[Vector3] = []
+		for k in sides:
+			var around: Vector3 = (pts[i][0][(k + 1) % sides] as Vector3) - (pts[i][0][(k + sides - 1) % sides] as Vector3)
+			var along: Vector3 = (pts[hi][0][k] as Vector3) - (pts[lo][0][k] as Vector3)
+			var n := around.cross(along)
+			var old: Vector3 = pts[i][1][k]
+			if n.length() < 1e-9:
+				fresh.append(old)
+				continue
+			n = n.normalized()
+			fresh.append(n if n.dot(old) >= 0.0 else -n)
+		for k in sides:
+			pts[i][1][k] = fresh[k]
 
 
 ## One triangle, wound so its front face looks out along the vertices' normals (Godot's front faces are clockwise).
