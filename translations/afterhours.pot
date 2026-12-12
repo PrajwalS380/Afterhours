@@ -2872,6 +2872,18 @@ msgid "Google account linked. Sign in with it on any phone."
 msgstr ""
 
 #: game/net/google_sign_in.gd
+msgid "Google sign-in didn't work. Try again."
+msgstr ""
+
+#: game/net/google_sign_in.gd
+msgid "Google sign-in is already open."
+msgstr ""
+
+#: game/net/google_sign_in.gd
+msgid "Google sign-in isn't available on this phone."
+msgstr ""
+
+#: game/net/google_sign_in.gd
 msgid "Google sign-in isn't switched on yet."
 msgstr ""
 
@@ -4257,6 +4269,10 @@ msgstr ""
 
 #: game/scenes/boot/boot.gd
 msgid "No Clue Hunts for you yet tonight."
+msgstr ""
+
+#: game/net/google_sign_in.gd
+msgid "No Google account on this phone. Add one in Android Settings, then try again."
 msgstr ""
 
 #: game/ui/social/wars_screen.gd

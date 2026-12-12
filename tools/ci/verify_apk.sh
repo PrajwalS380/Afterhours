@@ -24,4 +24,13 @@ EXPECTED="$(keytool -list -v -keystore "$KEYSTORE" -storepass android -alias and
 echo "Signer SHA-256: $ACTUAL"
 [[ -n "$ACTUAL" && "$ACTUAL" == "$EXPECTED" ]] || {
   echo "::error::APK not signed with the shared debug key (D-23). Expected $EXPECTED"; exit 1; }
+# D-1277: the dev APK is a gradle build with the AfterhoursPhone plugin, including Google sign-in and its library.
+if [[ "${EXPECT_PLUGIN:-1}" == "1" ]]; then
+  DEX="$(unzip -p "$APK" 'classes*.dex' | strings -n 8)"
+  for c in com/afterhours/phone/AfterhoursGoogleSignIn com/afterhours/phone/AfterhoursPhone \
+           com/google/android/libraries/identity/googleid/GetSignInWithGoogleOption; do
+    grep -q "$c" <<< "$DEX" || { echo "::error::APK is missing $c (plugin or gradle dependency not packed)"; exit 1; }
+  done
+  echo "Android plugin: present (reminders, avatar video, Google sign-in)"
+fi
 echo "APK OK"

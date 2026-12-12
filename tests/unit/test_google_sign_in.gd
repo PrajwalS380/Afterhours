@@ -47,6 +47,12 @@ func test_token_and_cancel() -> void:
 	r = await GoogleSignIn.id_token()
 	assert_false(r.ok)
 	assert_eq(r.error, "Google sign-in was cancelled.")
+	p.reply = ["", "no_account"]
+	r = await GoogleSignIn.id_token()
+	assert_eq(r.error, "No Google account on this phone. Add one in Android Settings, then try again.")
+	p.reply = ["", "something-new"]
+	r = await GoogleSignIn.id_token()
+	assert_eq(r.error, "Google sign-in didn't work. Try again.", "unknown codes get the general message")
 	_reset()
 	r = await GoogleSignIn.id_token()
 	assert_eq(r.error, "Google sign-in isn't switched on yet.")

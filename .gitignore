@@ -27,3 +27,6 @@ game/art/third_party/
 
 # Android plugin output (built by tools/android/build_plugin.sh)
 addons/afterhours_phone/bin/
+
+# Android build template (installed by CI: godot --install-android-build-template)
+/android/

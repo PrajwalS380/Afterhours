@@ -2156,6 +2156,15 @@ msgstr ""
 msgid "Google account linked. Sign in with it on any phone."
 msgstr ""
 
+msgid "Google sign-in didn't work. Try again."
+msgstr ""
+
+msgid "Google sign-in is already open."
+msgstr ""
+
+msgid "Google sign-in isn't available on this phone."
+msgstr ""
+
 msgid "Google sign-in isn't switched on yet."
 msgstr ""
 
@@ -3195,6 +3204,9 @@ msgid "No"
 msgstr "नहीं"
 
 msgid "No Clue Hunts for you yet tonight."
+msgstr ""
+
+msgid "No Google account on this phone. Add one in Android Settings, then try again."
 msgstr ""
 
 msgid "No HQ siege booked"
