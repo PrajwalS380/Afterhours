@@ -33,6 +33,7 @@ var _tracer_state: Array = []     ## per tracer: [from, dir, length, travelled]
 var _dust: Array[CPUParticles3D] = []
 var _sparks: Array[CPUParticles3D] = []
 var _mist: Array[CPUParticles3D] = []
+var _chips: Array[CPUParticles3D] = []
 var _next := {"light": 0, "tracer": 0, "puff": 0}
 var _count := {}                  ## body → shots, for every-Nth tracers
 var _low := false
@@ -94,6 +95,11 @@ func _ready() -> void:
 		_dust.append(_puff(DUST, n, 0.45, 1.6, 0.05, false))
 		_sparks.append(_puff(SPARK, n / 2, 0.18, 5.0, 0.02, true))
 		_mist.append(_puff(MIST, n, 0.3, 1.2, 0.06, false))
+		var chip := _puff(DUST, n / 2, 0.7, 3.2, 0.008, false)   # flung chips and splinters (D-1270)
+		chip.gravity = Vector3(0, -9.8, 0)
+		chip.damping_min = 0.5
+		chip.damping_max = 1.0
+		_chips.append(chip)
 	if not _low:
 		_build_cases()
 
@@ -163,8 +169,21 @@ func _on_landed(body: PlayerBody, r: Dictionary) -> void:
 		m.color = MIST_REDUCED if reduced_blood() else MIST
 		_burst(m, at)
 	else:
-		_burst(_dust[i], at)
-		_burst(_sparks[i], at)
+		var kind := surface_of(r)
+		var look: Array = IMPACTS[kind]
+		var normal: Vector3 = r.get("normal", Vector3.UP)
+		var d := _dust[i]
+		d.color = look[0]
+		_aim(d, normal, 50.0)
+		_burst(d, at + normal * 0.02)
+		if look[2] != null:
+			var ch := _chips[i]
+			ch.color = look[2]
+			_aim(ch, normal, 35.0)
+			_burst(ch, at + normal * 0.02)
+		if look[1]:
+			_aim(_sparks[i], normal, 60.0)
+			_burst(_sparks[i], at + normal * 0.01)
 
 
 # ---------------------------------------------------------------- spent cases (D-1269)
@@ -282,6 +301,51 @@ static func case_transform(c: Dictionary) -> Transform3D:
 		basis = Basis(c.axis, c.ang)
 	var half := 0.0225 * size.y if c.kind == 0 else 0.035   # the case turns about its middle, not its base
 	return Transform3D(basis * scale, (c.pos as Vector3) - basis * Vector3(0, half, 0))
+
+
+## What a bullet strikes (D-1270), from the shape it hit: "metal", "wood", "soft" (earth, sandbags, canvas), "glass",
+## "water", "plaster" or "concrete" (everything else). Vehicles are metal.
+static func surface_of(r: Dictionary) -> String:
+	var col: Object = r.get("collider")
+	if col is Vehicle:
+		return "metal"
+	var mat := ""
+	if col is CollisionObject3D and r.has("shape"):
+		var co := col as CollisionObject3D
+		var owner_id := co.shape_find_owner(int(r.shape))
+		if owner_id >= 0:
+			var node := co.shape_owner_get_owner(owner_id) as Node
+			if node:
+				mat = str(node.get_meta("mat", ""))
+	if mat.begins_with("container") or mat in ["crane", "iron", "safe", "rail", "train", "car", "boat"]:
+		return "metal"
+	if mat in ["crate", "stall", "pier", "timber"]:
+		return "wood"
+	if mat in ["sandbag", "earth", "fight_mat", "rope", "awning"]:
+		return "soft"
+	if mat in ["glass", "water"]:
+		return mat
+	if mat in ["plaster", "tile", "prison_paint", "club"]:
+		return "plaster"
+	return "concrete"
+
+
+## Per surface: [dust colour, sparks?, chips colour or null].
+const IMPACTS := {
+	"concrete": [Color(0.52, 0.5, 0.46, 0.75), false, Color(0.4, 0.39, 0.36)],
+	"plaster": [Color(0.72, 0.7, 0.64, 0.75), false, Color(0.8, 0.78, 0.72)],
+	"metal": [Color(0.3, 0.28, 0.26, 0.45), true, null],
+	"wood": [Color(0.45, 0.33, 0.2, 0.7), false, Color(0.55, 0.4, 0.22)],
+	"soft": [Color(0.38, 0.3, 0.22, 0.8), false, Color(0.3, 0.24, 0.17)],
+	"glass": [Color(0.8, 0.85, 0.88, 0.5), false, Color(0.85, 0.92, 0.95)],
+	"water": [Color(0.75, 0.8, 0.85, 0.7), false, null],
+}
+
+
+## Points a burst out of the surface it came from, spread `deg` around the normal.
+static func _aim(p: CPUParticles3D, normal: Vector3, deg: float) -> void:
+	p.direction = normal if normal.length() > 0.1 else Vector3.UP
+	p.spread = deg
 
 
 static func reduced_blood() -> bool:

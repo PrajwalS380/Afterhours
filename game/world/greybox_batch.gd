@@ -57,6 +57,7 @@ func box(chunk: String, pos: Vector3, size: Vector3, material: String, rot_deg :
 		shape.size = size
 		cs.shape = shape
 		cs.transform = xform
+		cs.set_meta("mat", material)   # what a bullet strikes here (dust, chips or sparks, D-1270)
 		_body(chunk).add_child(cs)
 
 

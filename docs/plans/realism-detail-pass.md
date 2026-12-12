@@ -58,6 +58,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 36 | Walking and running: knee bends in the swing, gives at heel strike; pelvis dips; steady head; running bob, knee drive, lean, bent arms | built (D-1267) | **Built** |
 | 37 | Training range: target mannequins (scoring rings, tape patches, steel stand), trestle tables, steel ramp, slab roof, marker posts | built (D-1268) | **Built** |
 | 38 | Shooting: spent cases thrown, bouncing and lying on the ground; a muzzle flash shaped as petals and a tongue of flame | built (D-1269) | **Built** |
+| 39 | Bullet impacts by surface: sparks only off metal, dust in the surface's colour, chips and splinters, thrown out of the surface | built (D-1270) | **Built** |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

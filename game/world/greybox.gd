@@ -43,6 +43,7 @@ func box(node_name: String, pos: Vector3, size: Vector3, material: String, rot_d
 	var b := BoxShape3D.new()
 	b.size = size
 	shape.shape = b
+	shape.set_meta("mat", material)   # what a bullet strikes here (D-1270)
 	body.add_child(shape)
 	var mesh := MeshInstance3D.new()
 	var bm := BoxMesh.new()
