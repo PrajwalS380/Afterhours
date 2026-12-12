@@ -172,6 +172,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-181 | Building parts: windows, doors, shutters, stairs, pipes | SYS-W12, GFX-007 | **done** (branch `core/realism-buildings`): `game/art/props/building_parts.gd`, `HarbourMap.openings`/`ramps`, `tests/unit/test_building_parts.gd`, `vehicle_render.tscn -- --parts 1`. |
 | L-182 | Room parts: fans, tube lights, switchboards, shelves, calendars, clocks | SYS-W12, GFX-007 | **done** (branch `core/realism-rooms`): `game/art/props/room_parts.gd`, placed by `BuildingParts.add`, `tests/unit/test_building_parts.gd`, `vehicle_render.tscn -- --parts 1` (room shots). |
 | L-183 | Street surface: kerbs, markings, manholes, drain grates | SYS-W12, GFX-007 | **done** (branch `core/realism-street`): `game/art/props/street_surface.gd`, called from `HarbourMap.build`, `tests/unit/test_street_surface.gd`, `sector_renders.tscn -- --only street`. |
+| L-184 | Litter and wall wear | SYS-W12, GFX-007 | **done** (branch `core/realism-wear`): `StreetSurface._litter`, `game/art/props/wall_wear.gd`, `BuildingParts.Batch.tri`, tests in `test_street_surface.gd` / `test_building_parts.gd`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

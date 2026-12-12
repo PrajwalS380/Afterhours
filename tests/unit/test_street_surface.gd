@@ -15,7 +15,7 @@ func test_the_roads_are_dressed() -> void:
 		assert_eq(mi.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "no shadow cost")
 		var box := mi.mesh.get_aabb()
 		assert_true(box.end.y <= StreetSurface.KERB_H + 0.001, "nothing taller than a kerb (cars and people unaffected)")
-	assert_true(verts < 120000, "light on memory (%d vertices)" % verts)
+	assert_true(verts < 150000, "light on memory, about 5 MB with the litter (%d vertices)" % verts)
 	var man := root.get_node("Manholes") as MultiMeshInstance3D
 	var gr := root.get_node("DrainGrates") as MultiMeshInstance3D
 	assert_true(int(man.get_meta("count")) > 20, "manholes along the lanes")

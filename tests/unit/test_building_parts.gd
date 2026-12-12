@@ -83,3 +83,18 @@ func test_rooms_get_fans_tubes_and_wall_parts() -> void:
 		if p[0] != "fan":
 			var into: Vector3 = (p[1] as Transform3D).basis * Vector3.BACK
 			assert_true(into.dot(-o.normalized()) > 0.0 or o.length() < 2.0, "%s faces into the room" % p[0])
+
+
+func test_wall_wear_is_merged_and_breaks_at_doors() -> void:
+	var b := BuildingParts.Batch.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var bd := {"sector": "market", "c": Vector3(0, 0, 0), "w": 12.0, "d": 8.0, "height": 3.0, "roof_access": false}
+	WallWear.add(b, bd, {Vector3i(0, 0, 4): true}, rng)
+	assert_true(b._parts.has("market"), "wear goes into the sector's merged mesh (no extra draw calls)")
+	var verts: PackedVector3Array = b._parts["market"]["solid"][0]
+	assert_true(verts.size() > 30, "plinth, posters and stains are drawn")
+	for v in verts:
+		assert_true(v.y >= -0.01 and v.y < 2.6, "wear stays at street level")
+		if absf(v.z - (4.0 + BuildingParts.FACE)) < 0.02 and v.y < 0.2:
+			assert_true(absf(v.x) >= 1.19, "the plinth band stops at the door")

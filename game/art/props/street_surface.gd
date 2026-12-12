@@ -143,6 +143,95 @@ static func _segment(st: SurfaceTool, w: Callable, a: float, b: float, rng: Rand
 		var lw := rng.randf_range(0.8, 2.2)
 		var ll := rng.randf_range(1.0, 3.5)
 		_flat(st, w, at, at + ll, across, across + lw, PATCH, Y - 0.003)
+	_litter(st, w, a, b, rng)
+
+
+## Litter in the gutters and on the pavement (D-1221): leaves in drifts, paper scraps and crumpled balls, plastic
+## wrappers, cigarette ends, bottle caps. Flat (or a few cm), merged into the stretch's mesh: no extra draw calls.
+static func _litter(st: SurfaceTool, w: Callable, a: float, b: float, rng: RandomNumberGenerator) -> void:
+	for side: float in [-1.0, 1.0]:
+		var s := a + rng.randf_range(0.0, 1.0)
+		while s < b - 0.5:
+			s += rng.randf_range(0.6, 2.4)
+			if _near_junction(s, 1.0):
+				continue
+			var gutter := rng.randf() < 0.6
+			var across := side * (rng.randf_range(6.62, 6.95) if gutter else rng.randf_range(7.4, 9.5))
+			var y := (0.0215 if gutter else 0.002) + rng.randf_range(0.0, 0.0015)
+			var p: Vector3 = w.call(s, across, y)
+			var yaw := rng.randf_range(0.0, TAU)
+			var roll := rng.randf()
+			if roll < 0.35:
+				for k in rng.randi_range(2, 3):
+					var leaf := Color(0.32, 0.22, 0.08).lerp(Color(0.25, 0.3, 0.1), rng.randf()).darkened(rng.randf_range(0.0, 0.3))
+					var q := p + Vector3(rng.randf_range(-0.12, 0.12), 0.0003 * k, rng.randf_range(-0.12, 0.12))
+					var l := rng.randf_range(0.04, 0.08)
+					_shape(st, q, rng.randf_range(0.0, TAU), PackedVector2Array([Vector2(-l, 0), Vector2(0, l * 0.35),
+						Vector2(l, 0), Vector2(0, -l * 0.35)]), leaf)
+			elif roll < 0.6:
+				var paper: Color = [Color(0.85, 0.84, 0.8), Color(0.75, 0.72, 0.62), Color(0.6, 0.6, 0.58)][rng.randi() % 3]
+				if rng.randf() < 0.5:
+					var pw := rng.randf_range(0.06, 0.16)
+					var ph := rng.randf_range(0.05, 0.12)
+					_shape(st, p, yaw, PackedVector2Array([Vector2(-pw, -ph), Vector2(pw, -ph * 0.8), Vector2(pw * 0.9, ph),
+						Vector2(-pw * 0.7, ph * 0.9)]), paper)
+				else:
+					_crumple(st, p, rng.randf_range(0.025, 0.045), paper)
+			elif roll < 0.8:
+				var wrap: Color = [Color(0.1, 0.3, 0.75), Color(0.85, 0.2, 0.45), Color(0.9, 0.9, 0.9), Color(0.05, 0.05, 0.05),
+					Color(0.9, 0.7, 0.1)][rng.randi() % 5]
+				var outline := PackedVector2Array()
+				var r := rng.randf_range(0.06, 0.16)
+				for i in 7:
+					var ang := TAU * i / 7.0
+					outline.append(Vector2(cos(ang), sin(ang) * 0.6) * r * rng.randf_range(0.6, 1.0))
+				_shape(st, p, yaw, outline, wrap)
+			elif roll < 0.9:
+				_shape(st, p, yaw, PackedVector2Array([Vector2(-0.016, -0.004), Vector2(0.0, -0.004), Vector2(0.0, 0.004),
+					Vector2(-0.016, 0.004)]), Color(0.85, 0.5, 0.2))
+				_shape(st, p, yaw, PackedVector2Array([Vector2(0.0, -0.004), Vector2(0.02, -0.004), Vector2(0.02, 0.004),
+					Vector2(0.0, 0.004)]), Color(0.92, 0.92, 0.9))
+			else:
+				var cap := PackedVector2Array()
+				for i in 8:
+					cap.append(Vector2(cos(TAU * i / 8.0), sin(TAU * i / 8.0)) * 0.014)
+				_shape(st, p + Vector3(0, 0.002, 0), 0.0, cap, [Color(0.75, 0.1, 0.1), Color(0.7, 0.7, 0.72)][rng.randi() % 2])
+
+
+## A flat shape lying on the ground at `p`, turned by `yaw`.
+static func _shape(st: SurfaceTool, p: Vector3, yaw: float, outline: PackedVector2Array, col: Color) -> void:
+	var tris := Geometry2D.triangulate_polygon(outline)
+	var bs := Basis(Vector3.UP, yaw)
+	for i in range(0, tris.size(), 3):
+		var q := []
+		for j in 3:
+			var v: Vector2 = outline[tris[i + j]]
+			q.append(p + bs * Vector3(v.x, 0.0, v.y))
+		_tri(st, q[0], q[1], q[2], Vector3.UP, col)
+
+
+## A crumpled paper ball: a low, lumpy pyramid.
+static func _crumple(st: SurfaceTool, p: Vector3, r: float, col: Color) -> void:
+	var top := p + Vector3(0, r * 1.2, 0)
+	var ring := []
+	for i in 5:
+		var ang := TAU * i / 5.0
+		ring.append(p + Vector3(cos(ang) * r, r * 0.3, sin(ang) * r))
+	for i in 5:
+		var a2: Vector3 = ring[i]
+		var b2: Vector3 = ring[(i + 1) % 5]
+		var n := (b2 - a2).cross(top - a2).normalized()
+		if n.dot((a2 + b2) * 0.5 - p) < 0.0:
+			n = -n
+		_tri(st, a2, b2, top, n, col.darkened(0.05 * i))
+		var n2 := (a2 - p).normalized() + Vector3.DOWN * 0.3
+		_tri(st, a2, b2, p + ((a2 + b2) * 0.5 - p) * 0.9 - Vector3(0, r * 0.3, 0), n2.normalized(), col.darkened(0.1))
+
+
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3, col: Color) -> void:
+	var pts := [a, c, b] if (b - a).cross(c - a).dot(n) > 0.0 else [a, b, c]
+	for q: Vector3 in pts:
+		_vert(st, q, n, col)
 
 
 ## Lengths of road between a and b that are not inside a junction (with `margin` past its edge).

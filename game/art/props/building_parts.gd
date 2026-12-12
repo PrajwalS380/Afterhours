@@ -146,6 +146,22 @@ class Batch:
 			acc[3].append_array(a[Mesh.ARRAY_TEX_UV])
 			acc[4].append_array(a[Mesh.ARRAY_TEX_UV2])
 
+	## One flat-shaded triangle merged into `sector`'s mesh, front face toward `n` (wall wear, D-1221).
+	func tri(sector: String, a: Vector3, bb: Vector3, cc: Vector3, n: Vector3, col: Color) -> void:
+		if not _parts.has(sector):
+			_parts[sector] = {}
+		if not _parts[sector].has("solid"):
+			_parts[sector]["solid"] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(),
+				PackedVector2Array(), PackedVector2Array()]
+		var acc: Array = _parts[sector]["solid"]
+		var pts := [a, cc, bb] if (bb - a).cross(cc - a).dot(n) > 0.0 else [a, bb, cc]
+		for p: Vector3 in pts:
+			acc[0].append(p)
+			acc[1].append(n)
+			acc[2].append(col)
+			acc[3].append(Vector2(0.0, 0.3))
+			acc[4].append(Vector2(0.0, 0.7))
+
 	func finish(root: Node3D) -> Array:
 		var added := []
 		var sectors: Array = _parts.keys()
@@ -208,9 +224,16 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array) -
 		b.put(o.sector, window_style(o) if not o.door else door_style(o), xf)
 	for r: Dictionary in ramps:
 		b.put(r.sector, "stair_l" if r.side > 0.0 else "stair_r", Transform3D(Basis(), r.pos))
+	var doors := {}
+	for o: Dictionary in openings:
+		if o.door:
+			doors[Vector3i((o.pos as Vector3).round())] = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5150
 	for bd: Dictionary in buildings:
 		_walls(b, bd)
 		RoomParts.place(b.put, bd)
+		WallWear.add(b, bd, doors, rng)
 	return b.finish(root)
 
 
