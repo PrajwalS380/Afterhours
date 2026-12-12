@@ -90,6 +90,8 @@ static func unit_mesh(id: String) -> ArrayMesh:
 				CargoParts.container_frame(k, id)             # container frames and doors (D-1241)
 			elif id in HeistParts.IDS:
 				HeistParts.build(k, id)                       # payphones and vaults (D-1243)
+			elif id in FixtureParts.IDS:
+				FixtureParts.build(k, id)                     # fountain, bar counter, kiosks (D-1244)
 			elif id in MetroTrain.IDS:
 				MetroTrain.build_part(k, id)                  # the station's platform (D-1239)
 			else:

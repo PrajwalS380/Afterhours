@@ -281,3 +281,37 @@ func test_heist_objects_stand_over_their_boxes() -> void:
 	for s in door.get_surface_count():
 		names.append(door.surface_get_name(s))
 	assert_true("screen" in names, "the vault keypad is lit")
+
+
+func test_fixtures_stand_over_their_boxes() -> void:
+	# The fountain, the nightclub's bar and the metro kiosks are drawn part by part over the boxes the map collides
+	# with (D-1244); each must cover its box and not stray far outside it.
+	var sizes := {"fountain": Vector3(8.0, 1.2, 8.0), "bar_counter": Vector3(12.0, 1.2, 1.5), "metro_kiosk": Vector3(4.0, 2.0, 1.2)}
+	for id: String in sizes:
+		var box := BuildingParts.unit_mesh(id).get_aabb()
+		var want: Vector3 = sizes[id]
+		assert_true(box.size.x > want.x * 0.95 and box.size.x < want.x * 1.1, "%s width (%.2f)" % [id, box.size.x])
+		assert_true(box.end.y > want.y * 0.95 and box.end.y < 3.4 and box.position.y > -0.02, "%s height (%.2f)" % [id, box.end.y])
+	var names := []
+	var fountain := BuildingParts.unit_mesh("fountain")
+	for s in fountain.get_surface_count():
+		names.append(fountain.surface_get_name(s))
+	assert_true("water" in names and "stream" in names, "the fountain has water and falling streams")
+	# With the realistic map you wade into the fountain: the basin floor is below the water, the wall still stops you.
+	var was := Greybox.force_realism
+	Greybox.force_realism = true
+	var map := HarbourMap.new()
+	add_child(map)
+	map.build(2026)
+	Greybox.force_realism = was
+	await get_tree().physics_frame
+	var ids := map.models.map(func(m: Dictionary) -> String: return m.id)
+	for id: String in sizes:
+		assert_true(id in ids, "%s is placed" % id)
+	var c := HarbourMap.sector_center("market")
+	var space := map.get_world_3d().direct_space_state
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(c + Vector3(2, 5, 2), c + Vector3(2, -1, 2)))
+	assert_true(not hit.is_empty() and (hit.position as Vector3).y < 0.5, "the basin floor is under the water")
+	hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(c + Vector3(6, 0.8, 0), c + Vector3(2, 0.8, 0)))
+	assert_true(not hit.is_empty(), "the basin wall still blocks")
+	map.queue_free()

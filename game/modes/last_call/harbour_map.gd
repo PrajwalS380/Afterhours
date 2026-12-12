@@ -544,7 +544,9 @@ func _metro(c: Vector3) -> void:
 	add_child(metro_train)
 	_neon_strip("metro", hall + Vector3(0, 5.6, 17.2), Vector3(30, 0.3, 0.1))
 	for x in [-20.0, 0.0, 20.0]:
-		_batch.box("metro", hall + Vector3(x, 1.0, 4), Vector3(4, 2, 1.2), "crate")   # kiosks / benches
+		_batch.box("metro", hall + Vector3(x, 1.0, 4), Vector3(4, 2, 1.2), GreyboxBatch.INVISIBLE if palette.realistic else "crate")   # kiosks
+		if palette.realistic:   # ticket and drinks machines over the box (D-1244)
+			models.append({"sector": "metro", "id": "metro_kiosk", "xf": Transform3D(Basis(Vector3.UP, PI), hall + Vector3(x, 0, 4))})
 		loot_points.append({"pos": hall + Vector3(x + 3, 0, 4), "tier": "high", "kind": "register"})
 	_props("metro", c + Vector3(0, 0, 45), 8, 60)
 	_lamp(hall + Vector3(0, 0, 25), Color("3de0ff"), "metro")
@@ -573,8 +575,16 @@ func _apartments(c: Vector3) -> void:
 
 
 func _market(c: Vector3) -> void:
-	_batch.box("market", c + Vector3(0, 0.6, 0), Vector3(8, 1.2, 8), "wall")   # fountain block in the square
-	_neon_strip("market", c + Vector3(0, 1.25, 0), Vector3(8.2, 0.06, 8.2))
+	if palette.realistic:   # the fountain part by part over the box (D-1244)
+		for side in 4:   # the basin wall, its floor under the water and the column: you can wade in it
+			var bs := Basis(Vector3.UP, side * PI * 0.5)
+			_batch.box("market", c + bs * Vector3(0, 0.6, 3.7), Vector3(8, 1.2, 0.6) if side % 2 == 0 else Vector3(0.6, 1.2, 8), GreyboxBatch.INVISIBLE)
+		_batch.box("market", c + Vector3(0, 0.15, 0), Vector3(7.4, 0.3, 7.4), GreyboxBatch.INVISIBLE)
+		_batch.box("market", c + Vector3(0, 1.6, 0), Vector3(0.9, 3.2, 0.9), GreyboxBatch.INVISIBLE)
+		models.append({"sector": "market", "id": "fountain", "xf": Transform3D(Basis.IDENTITY, c)})
+	else:
+		_batch.box("market", c + Vector3(0, 0.6, 0), Vector3(8, 1.2, 8), "wall")   # fountain block in the square
+		_neon_strip("market", c + Vector3(0, 1.25, 0), Vector3(8.2, 0.06, 8.2))
 	for i in 12:   # stalls in a ring: counter + roof
 		var a := i * TAU / 12.0
 		var p := c + Vector3(cos(a) * 32, 0, sin(a) * 32)
@@ -600,7 +610,9 @@ func _nightclub(c: Vector3) -> void:
 	_building("nightclub", c + Vector3(0, 0, -15), 40, 30, 2, ["w", "s"], true, true, "club")
 	_neon_strip("nightclub", c + Vector3(-20.2, 4.0, -15), Vector3(0.1, 0.4, 26))
 	_neon_strip("nightclub", c + Vector3(0, 6.2, 0.2), Vector3(36, 0.3, 0.1))
-	_batch.box("nightclub", c + Vector3(10, 0.6, -24), Vector3(12, 1.2, 1.5), "stall")   # bar counter
+	_batch.box("nightclub", c + Vector3(10, 0.6, -24), Vector3(12, 1.2, 1.5), GreyboxBatch.INVISIBLE if palette.realistic else "stall")   # bar counter
+	if palette.realistic:   # panels, taps, bottles and stools (D-1244); customers on the dance-floor side
+		models.append({"sector": "nightclub", "id": "bar_counter", "xf": Transform3D(Basis(Vector3.UP, PI), c + Vector3(10, 0, -24))})
 	loot_points.append({"pos": c + Vector3(10, 0, -22.5), "tier": "high", "kind": "register"})
 	for i in 8:   # parking lot
 		_car("nightclub", c + Vector3(-40 + (i % 4) * 7, 0, 45 + int(i / 4) * 10), 90.0)

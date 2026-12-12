@@ -1,0 +1,206 @@
+class_name FixtureParts
+extends RefCounted
+## Fixed pieces of the Harbour that were single boxes, part by part (realism pass, D-1244), each over the box the
+## map already collides with. Unit frames: origin on the ground at the box's centre.
+##   • fountain (8 × 1.2 × 8 m, the Market square; the map collides with its wall, basin floor and column so you can
+##     wade in it): a stone basin wall with a moulded coping and panels, dark water
+##     with a sheen, a three-tier column in the middle with spouts, falling water and splash rings, coins;
+##   • bar_counter (12 × 1.2 × 1.5 m, the Nightclub; customers at −z): a panelled front with an amber light line
+##     under the lip, a polished top, a brass foot rail on brackets, beer taps and drip trays, bottles, glasses and
+##     a till, six stools along the front;
+##   • metro_kiosk (4 × 2 × 1.2 m, the metro hall; front −z): two ticket machines (lit screens, card readers, ticket
+##     slots) and a drinks machine (lit front with rows of cans), on one plinth.
+
+const IDS := ["fountain", "bar_counter", "metro_kiosk"]
+const STONE := Color(0.17, 0.155, 0.13)
+const DARK := Color(0.02, 0.02, 0.022)
+const BRASS := Color(0.55, 0.38, 0.12)
+
+static var _mats := {}
+
+
+static func build(k: PartKit, id: String) -> void:
+	k.custom_mats["water"] = _water()
+	k.custom_mats["stream"] = _stream()
+	k.custom_mats["amber"] = _glow("amber", Color(1.0, 0.55, 0.15), 2.0)
+	k.custom_mats["screen"] = _glow("screen", Color(0.3, 0.7, 1.0), 1.4)
+	k.custom_mats["vend"] = _glow("vend", Color(0.95, 0.95, 1.0), 1.2)
+	match id:
+		"fountain":
+			_fountain(k)
+		"bar_counter":
+			_bar(k)
+		"metro_kiosk":
+			_kiosk(k)
+
+
+static func _glow(key: String, c: Color, e: float) -> StandardMaterial3D:
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = c
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = e
+	_mats[key] = m
+	return m
+
+
+static func _water() -> StandardMaterial3D:
+	if _mats.has("water"):
+		return _mats["water"]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.02, 0.04, 0.05)
+	m.metallic = 0.6
+	m.roughness = 0.04
+	_mats["water"] = m
+	return m
+
+
+static func _stream() -> StandardMaterial3D:
+	if _mats.has("stream"):
+		return _mats["stream"]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.75, 0.85, 0.9, 0.35)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.1
+	m.emission_enabled = true
+	m.emission = Color(0.15, 0.2, 0.25)
+	_mats["stream"] = m
+	return m
+
+
+static func _fountain(k: PartKit) -> void:
+	var h := 4.0
+	# Basin wall: four sides with a plinth, sunk panels and a moulded coping that overhangs both faces.
+	for side in 4:
+		var b := Basis(Vector3.UP, side * PI * 0.5)
+		k.box("paint_matte", STONE, b * Vector3(0, 0.525, h - 0.2), Vector3(8.0, 1.05, 0.4), b)
+		k.box("paint_matte", STONE.darkened(0.15), b * Vector3(0, 0.06, h + 0.04), Vector3(8.1, 0.12, 0.1), b)        # plinth
+		for i in 4:
+			k.box("paint_matte", STONE.darkened(0.08), b * Vector3(-3.0 + i * 2.0, 0.55, h + 0.005), Vector3(1.6, 0.6, 0.02), b)
+		k.box("paint_matte", STONE.lightened(0.12), b * Vector3(0, 1.12, h - 0.2), Vector3(8.2, 0.14, 0.6), b)         # coping
+		k.box("paint_matte", STONE.lightened(0.05), b * Vector3(0, 1.2, h - 0.2), Vector3(8.0, 0.02, 0.5), b)
+	# The water, a little below the coping, and coins on the floor of the basin under it.
+	k.box("water", Color.WHITE, Vector3(0, 0.82, 0), Vector3(7.2, 0.02, 7.2))
+	k.box("paint_matte", Color(0.08, 0.1, 0.1), Vector3(0, 0.3, 0), Vector3(7.2, 0.02, 7.2))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 808
+	for i in 30:
+		var p := Vector3(rng.randf_range(-3.4, 3.4), 0.315, rng.randf_range(-3.4, 3.4))
+		k.cyl("paint", Color(0.6, 0.5, 0.3) if i % 3 else Color(0.6, 0.6, 0.6), p, p + Vector3(0, 0.003, 0), 0.012, -1.0, 8)
+	# The column: three tiers of bowls on a fluted shaft, a finial.
+	var c := Vector3.ZERO
+	k.lathe("paint_matte", STONE.lightened(0.05), c, Vector3.UP, PackedVector2Array([
+		Vector2(0.0, 0.3), Vector2(0.55, 0.3), Vector2(0.5, 0.5), Vector2(0.32, 0.6), Vector2(0.26, 1.4), Vector2(0.3, 1.5),
+		Vector2(1.2, 1.55), Vector2(1.25, 1.7), Vector2(0.9, 1.65), Vector2(0.2, 1.7), Vector2(0.17, 2.3), Vector2(0.2, 2.35),
+		Vector2(0.75, 2.4), Vector2(0.8, 2.52), Vector2(0.5, 2.48), Vector2(0.12, 2.52), Vector2(0.1, 2.9), Vector2(0.18, 3.0),
+		Vector2(0.08, 3.15), Vector2(0.0, 3.2)]), 24)
+	for i in 8:                                             # flutes on the shaft
+		var a := TAU * i / 8.0
+		k.box("paint_matte", STONE.darkened(0.2), Vector3(cos(a) * 0.265, 1.0, sin(a) * 0.265), Vector3(0.03, 0.75, 0.03))
+	k.cyl("water", Color.WHITE, Vector3(0, 1.66, 0), Vector3(0, 1.665, 0), 1.15, -1.0, 24)                           # water in the bowls
+	k.cyl("water", Color.WHITE, Vector3(0, 2.46, 0), Vector3(0, 2.465, 0), 0.72, -1.0, 20)
+	# Water falling over the lips of the bowls in sheets, and from four spouts into the basin; rings where it lands.
+	for i in 12:
+		var a := TAU * (i + 0.5) / 12.0
+		var d := Vector3(cos(a), 0, sin(a))
+		k.tube("stream", Color.WHITE, PackedVector3Array([d * 1.27 + Vector3(0, 1.68, 0), d * 1.36 + Vector3(0, 1.4, 0),
+			d * 1.42 + Vector3(0, 0.84, 0)]), PackedFloat32Array([0.03, 0.025, 0.02]), 5, false)
+	for i in 8:
+		var a := TAU * i / 8.0
+		var d := Vector3(cos(a), 0, sin(a))
+		k.tube("stream", Color.WHITE, PackedVector3Array([d * 0.82 + Vector3(0, 2.5, 0), d * 0.9 + Vector3(0, 2.2, 0),
+			d * 0.95 + Vector3(0, 1.67, 0)]), PackedFloat32Array([0.02, 0.018, 0.015]), 5, false)
+	for i in 4:
+		var a := TAU * i / 4.0 + PI * 0.25
+		var d := Vector3(cos(a), 0, sin(a))
+		k.cyl("paint_matte", STONE.darkened(0.1), d * 0.25 + Vector3(0, 1.2, 0), d * 0.45 + Vector3(0, 1.15, 0), 0.05, 0.035, 8)   # spout
+		var path := PackedVector3Array()
+		for t in 6:
+			var u := t / 5.0
+			path.append(d * (0.45 + 1.6 * u) + Vector3(0, 1.15 + 0.25 * u - 0.6 * u * u, 0))
+		k.tube("stream", Color.WHITE, path, 0.022, 5, false)
+		k.torus("stream", Color.WHITE, d * 2.05 + Vector3(0, 0.84, 0), Vector3.UP, 0.18, 0.01, 16, 4)
+	for i in 6:
+		k.torus("stream", Color.WHITE, Vector3(0, 0.84, 0), Vector3.UP, 1.5 + i * 0.002, 0.008, 40, 3)
+
+
+static func _bar(k: PartKit) -> void:
+	var hx := 6.0
+	var hz := 0.75
+	var top := 1.2
+	var wood := Color(0.1, 0.03, 0.015)
+	# The front: raised panels between pilasters, an amber light line under the top's lip, a kick plate.
+	k.box("wood", wood, Vector3(0, (top - 0.05) * 0.5, 0.05), Vector3(hx * 2.0 - 0.04, top - 0.05, hz * 2.0 - 0.14))
+	var n := 8
+	for i in n + 1:
+		var x := -hx + i * (hx * 2.0 / n)
+		k.box("wood", wood.darkened(0.3), Vector3(x, 0.55, -hz + 0.06), Vector3(0.1, 1.0, 0.04))
+		if i < n:
+			k.box("wood", wood.lightened(0.05), Vector3(x + hx / n, 0.6, -hz + 0.07), Vector3(hx * 2.0 / n - 0.3, 0.7, 0.02))
+	k.box("paint", Color(0.5, 0.5, 0.5), Vector3(0, 0.06, -hz + 0.05), Vector3(hx * 2.0, 0.12, 0.02))
+	k.box("amber", Color.WHITE, Vector3(0, top - 0.08, -hz + 0.02), Vector3(hx * 2.0, 0.015, 0.01))
+	# The top: polished, a bullnose edge toward the customers.
+	k.box("plastic_gloss", Color(0.03, 0.03, 0.035), Vector3(0, top - 0.025, 0), Vector3(hx * 2.0 + 0.1, 0.05, hz * 2.0 + 0.1))
+	k.cyl("plastic_gloss", Color(0.03, 0.03, 0.035), Vector3(-hx - 0.05, top - 0.025, -hz - 0.05), Vector3(hx + 0.05, top - 0.025, -hz - 0.05), 0.03, -1.0, 10)
+	# Brass foot rail on brackets.
+	k.cyl("paint", BRASS, Vector3(-hx + 0.2, 0.22, -hz - 0.2), Vector3(hx - 0.2, 0.22, -hz - 0.2), 0.025, -1.0, 12)
+	for i in 7:
+		var x := -hx + 0.4 + i * ((hx * 2.0 - 0.8) / 6.0)
+		k.cyl("paint", BRASS, Vector3(x, 0.22, -hz - 0.2), Vector3(x, 0.22, -hz + 0.07), 0.015, -1.0, 8)
+	# Taps with drip trays, bottles and glasses, a till.
+	for tx: float in [-1.0, 1.5]:
+		k.box("paint", Color(0.6, 0.6, 0.6), Vector3(tx, top + 0.01, 0.1), Vector3(0.7, 0.02, 0.22))
+		k.box("paint", Color(0.6, 0.6, 0.6), Vector3(tx, top + 0.2, 0.25), Vector3(0.7, 0.4, 0.06))
+		for t in 3:
+			var p := Vector3(tx - 0.22 + t * 0.22, top + 0.33, 0.18)
+			k.cyl("paint", Color(0.65, 0.65, 0.65), p, p + Vector3(0, -0.12, -0.08), 0.015, -1.0, 6)
+			k.cyl("plastic_gloss", [Color(0.5, 0.02, 0.02), Color(0.02, 0.02, 0.02), Color(0.5, 0.35, 0.02)][t], p + Vector3(0, 0.0, 0.0), p + Vector3(0, 0.16, 0.0), 0.015, 0.02, 8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 51
+	for i in 9:
+		var p := Vector3(-4.6 + i * 0.35 + rng.randf() * 0.1, top, 0.35)
+		var col := [Color(0.02, 0.15, 0.03, 1), Color(0.3, 0.12, 0.02, 1), Color(0.6, 0.6, 0.62, 1)][i % 3] as Color
+		k.lathe("plastic_gloss", col, p, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.04, 0.0), Vector2(0.04, 0.2),
+			Vector2(0.015, 0.26), Vector2(0.013, 0.32), Vector2(0.0, 0.32)]), 10)
+	for i in 6:
+		var p := Vector3(-3.5 + i * 1.3, top, -0.45 + 0.15 * (i % 2))
+		k.lathe("glass", Color(0.7, 0.75, 0.8, 0.35), p, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.035, 0.0),
+			Vector2(0.04, 0.13), Vector2(0.0, 0.13)]), 10)
+	k.box("plastic_gloss", Color(0.05, 0.05, 0.05), Vector3(4.5, top + 0.1, 0.2), Vector3(0.4, 0.2, 0.35))           # till
+	k.box("screen", Color.WHITE, Vector3(4.5, top + 0.24, 0.12), Vector3(0.3, 0.12, 0.01), Basis(Vector3.RIGHT, -0.4))
+	# Six stools along the front.
+	for i in 6:
+		var s := Vector3(-4.5 + i * 1.8, 0, -hz - 0.65)
+		k.cyl("metal_dark", DARK, s, s + Vector3(0, 0.02, 0), 0.22, -1.0, 16)
+		k.cyl("paint", Color(0.6, 0.6, 0.6), s, s + Vector3(0, 0.72, 0), 0.03, -1.0, 8)
+		k.torus("paint", Color(0.6, 0.6, 0.6), s + Vector3(0, 0.3, 0), Vector3.UP, 0.17, 0.012, 16, 4)
+		k.blob("leather", Color(0.15, 0.03, 0.02), s + Vector3(0, 0.77, 0), Vector3(0.19, 0.05, 0.19), Basis.IDENTITY, 0.5, 14, 6)
+
+
+static func _kiosk(k: PartKit) -> void:
+	k.box("metal_dark", DARK, Vector3(0, 0.05, 0), Vector3(4.0, 0.1, 1.2))
+	for i in 3:
+		var x := -1.35 + i * 1.35
+		var vend := i == 2
+		var body := Color(0.26, 0.27, 0.29) if not vend else Color(0.25, 0.012, 0.01)
+		k.box("paint", body, Vector3(x, 1.05, 0.05), Vector3(1.25, 1.9, 1.0))
+		k.box("paint", body.darkened(0.3), Vector3(x, 1.95, -0.48), Vector3(1.25, 0.12, 0.06))                       # header
+		if not vend:
+			k.box("rubber", DARK, Vector3(x, 1.45, -0.46), Vector3(0.7, 0.5, 0.02))
+			k.box("screen", Color.WHITE, Vector3(x, 1.45, -0.472), Vector3(0.62, 0.42, 0.004))
+			k.box("metal_dark", DARK, Vector3(x - 0.3, 1.05, -0.47), Vector3(0.18, 0.12, 0.04))                       # card reader
+			k.box("metal_dark", DARK, Vector3(x + 0.2, 1.05, -0.462), Vector3(0.25, 0.015, 0.01))                     # coin slot
+			k.box("metal_dark", DARK, Vector3(x, 0.55, -0.46), Vector3(0.4, 0.12, 0.04))                              # ticket tray
+			k.box("plastic_gloss", Color(0.02, 0.1, 0.4), Vector3(x, 1.8, -0.462), Vector3(1.1, 0.12, 0.01))          # line colour band
+		else:
+			k.box("vend", Color.WHITE, Vector3(x - 0.15, 1.25, -0.462), Vector3(0.8, 1.2, 0.004))
+			for r in 5:
+				for c in 5:
+					var can := Vector3(x - 0.47 + c * 0.16, 0.8 + r * 0.22, -0.47)
+					var col := [Color(0.6, 0.02, 0.02), Color(0.02, 0.2, 0.5), Color(0.6, 0.45, 0.02), Color(0.02, 0.35, 0.05), Color(0.6, 0.6, 0.6)][(r + c) % 5] as Color
+					k.cyl("paint", col, can, can + Vector3(0, 0.12, 0), 0.03, -1.0, 8)
+			k.box("metal_dark", DARK, Vector3(x + 0.43, 1.3, -0.47), Vector3(0.2, 0.45, 0.03))                        # keypad panel
+			k.box("metal_dark", DARK, Vector3(x - 0.15, 0.4, -0.47), Vector3(0.7, 0.18, 0.04))                        # flap
