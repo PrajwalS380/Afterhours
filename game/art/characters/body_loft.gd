@@ -9,7 +9,7 @@ extends RefCounted
 ## go into the body surface the old parts used).
 
 const SIDES := 14                ## points around each ring
-const HEAD_SIDES := 40           ## the head's rings: seen up close, and carrying the face's relief (D-1248)
+const HEAD_SIDES := 64           ## the head's rings: seen up close, and carrying the face's relief (D-1248)
 ## What each surface is, carried in the vertex colour's alpha so skin, cloth, shoes and hair shade differently in
 ## ONE draw call (PEOPLE shader in StandInHuman): 1.0 plain part (gun, mask…), 0.8 skin, 0.6 top, 0.4 bottom,
 ## 0.2 shoe, 0.0 hair.
@@ -208,8 +208,7 @@ static func all(w: float, cut := "jacket", shoe_style := "trainer") -> Array:
 	if cut == "jacket" or cut == "kurta":
 		out[0][0] = stand_collar(out[0][0], 0.055 if cut == "jacket" else 0.032)   # a jacket's collar, a kurta's mandarin
 	out.append([head(), Vector3.UP, HEAD_SIDES])
-	out.append([nose(), Vector3.DOWN])
-	return out
+	return out   # the nose is its own patch of skin over the face now (StandInFace.nose_mesh, D-1259)
 
 
 ## A standing collar: the flat collar ring at the neck becomes a band `h` metres tall round the neck, in the trim
@@ -251,22 +250,6 @@ static func head() -> Array:
 		var v := (y - c.y) / r.y
 		var f := sqrt(maxf(0.0, 1.0 - v * v))
 		out.append([Vector3(0, y, c.z), r.x * f, r.z * f, "skin", {"head": 1.0}])
-	return out
-
-
-## The nose: a bridge from between the eyes down to a rounded tip, the wings of the nostrils either side, closed
-## underneath. Skin, on the head bone.
-static func nose() -> Array:
-	var out := [
-		[Vector3(0, 1.772, -0.100), 0.0065, 0.008, "skin", {"head": 1.0}],     # the root, between the eyes
-		[Vector3(0, 1.755, -0.1065), 0.0072, 0.0085, "skin", {"head": 1.0}],   # bridge
-		[Vector3(0, 1.735, -0.1105), 0.0088, 0.0115, "skin", {"head": 1.0}],
-		[Vector3(0, 1.722, -0.1115), 0.0118, 0.0128, "skin", {"head": 1.0}],   # the tip
-		[Vector3(0, 1.713, -0.1045), 0.0148, 0.0105, "skin", {"head": 1.0}],   # nostril wings
-		[Vector3(0, 1.707, -0.1000), 0.0095, 0.0060, "skin", {"head": 1.0}],   # closed underneath
-	]
-	for r: Array in out:   # on the face's relief, like everything else on the face
-		r[0] = (r[0] as Vector3) + Vector3(0, 0, -StandInFace.relief(0.0, (r[0] as Vector3).y - 1.65))
 	return out
 
 

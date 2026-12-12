@@ -106,10 +106,12 @@ func _ready() -> void:
 	# The body, head, nose, arms, legs, hands and shoes are one shaped skin (BodyLoft, SYS-W15 v1); only the ears, hair, the
 	# sling (ClothesLook.sling), masks and headwear are still simple shapes. The gun is a real model on the hands' bone (GunLook, D-1210).
 	var parts := [
-		# The ears (AVA-012 AC4 review, D-1195); the head itself and the nose are lofts (BodyLoft.head, nose: D-1227).
+		# The ears (AVA-012 AC4 review, D-1195); the head itself is a loft (BodyLoft.head, D-1227).
 		# Shaped ears (rim, fold, bowl, lobe, tragus: StandInFace.ear, D-1248), tilted back a little as real ears are.
 		["head", StandInFace.ear(-1.0), Vector3(-0.086, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3.ONE, 0, Basis(Vector3.RIGHT, -0.22)],
 		["head", StandInFace.ear(1.0), Vector3(0.086, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3.ONE, 0, Basis(Vector3.RIGHT, -0.22)],
+		# The nose grows out of the face's skin: bridge, rounded tip, nostril wings and nostrils (D-1259).
+		["head", StandInFace.nose_mesh(skin), Vector3.ZERO, Color(skin, BodyLoft.KIND.skin), Vector3.ONE, 0],
 	]
 	for side in [-1.0, 1.0]:   # fingernails, a little paler than the skin (D-1251)
 		var el := "elbow_l" if side < 0.0 else "elbow_r"

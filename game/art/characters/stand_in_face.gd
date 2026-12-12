@@ -20,7 +20,7 @@ const LOW_TIER := ["smile", "laugh"]
 const HEAD_C := Vector3(0, 0.1, -0.005)
 const HEAD_R := Vector3(0.0924, 0.1134, 0.105)
 const MOUTH_W := 0.024
-const MOUTH_Y := 0.041               ## ~1.5 cm under the nose (BodyLoft.nose), the lips' meeting line
+const MOUTH_Y := 0.041               ## ~1.8 cm under the nose's base (NOSE_PROFILE), the lips' meeting line
 const SEG := 10
 ## The eyes (D-1258): centre of each eye's opening at (±EYE_X, EYE_Y) on the head; the ball is an ellipsoid of EYE_R
 ## centred EYE_IN behind the skin there. The colour alpha KIND_EYE shades it wet (PEOPLE shader).
@@ -134,8 +134,6 @@ static func build(head_pos: Vector3, head_bone: int, skin: Color, hair: Color) -
 			Vector3(0.0019, 0.0016, 0.0011), Color(skin.r * 0.95 + 0.1, skin.g * 0.62 + 0.02, skin.b * 0.62 + 0.02, KIND_EYE), "caruncle")
 		f.brow(Vector3(ex, 0.14, 0), side, Color(skin.lerp(hair, 0.35), BodyLoft.KIND.skin))
 		f.brow_hairs(Vector3(ex, 0.14, 0), side, hair)
-	for side in [-1.0, 1.0]:   # the nostrils, under the nose's tip (BodyLoft.nose)
-		f.ellipsoid(Vector3(side * 0.0058, 0.0625, -0.1075 - relief(0.0, 0.0625)), Vector3(0.0032, 0.0012, 0.0045), Color(skin.darkened(0.6), BodyLoft.KIND.skin), "nostril")
 	f.mouth(lip, skin)
 	return f.commit()
 
@@ -496,6 +494,119 @@ class _Face:
 
 
 static var _ears := {}
+static var _noses := {}
+
+## The nose's profile down its middle (D-1259): [head-local y, height off the face, lateral half-width]. From the
+## root between the eyes, down the bridge to the rounded tip, then under it to where it meets the upper lip.
+const NOSE_PROFILE := [
+	[0.128, 0.0, 0.006], [0.118, 0.0035, 0.0058], [0.105, 0.0075, 0.0062], [0.092, 0.0108, 0.007],
+	[0.081, 0.0142, 0.0085], [0.074, 0.0172, 0.0098], [0.069, 0.018, 0.0105], [0.0655, 0.0162, 0.011],
+	[0.063, 0.0118, 0.0118], [0.0612, 0.0062, 0.0122], [0.0598, 0.0022, 0.0124], [0.0588, 0.0, 0.0125],
+]
+const NOSE_HALF := 0.027             ## half the width of the patch that carries it (it fades to nothing there)
+
+
+## The nose's height off the face at head-local (x, y on the profile row `v`, 0 … 1): the middle ridge with rounded
+## sides, the nostril wings either side near its base, the crease round each wing, and the nostrils pressed in under
+## the tip.
+static func nose_height(x: float, v: float) -> float:
+	var p := _nose_row(v)
+	var ax := absf(x)
+	var h := float(p[1]) * exp(-pow(ax / float(p[2]), 2.6))
+	var y := float(p[0])
+	var wing := 0.0085 * smoothstep(0.082, 0.068, y) * smoothstep(0.0586, 0.062, y)
+	h += wing * exp(-pow((ax - 0.0128) / 0.0047, 2.0))
+	h -= 0.0009 * exp(-pow((ax - 0.0192) / 0.0021, 2.0)) * smoothstep(0.082, 0.07, y) * smoothstep(0.0575, 0.0615, y)
+	return h
+
+
+## The point where the nostrils sit (dark, pressed in): 0 … 1 at head-local (x, y) on the nose's underside.
+static func nostril(x: float, y: float) -> float:
+	var d := pow((absf(x) - 0.0062) / 0.0033, 2.0) + pow((y - 0.0618) / 0.0019, 2.0)
+	return 1.0 - smoothstep(0.55, 1.0, d)
+
+
+static func _nose_row(v: float) -> Array:
+	var n := NOSE_PROFILE.size() - 1
+	var f := clampf(v, 0.0, 1.0) * n
+	var i := mini(int(f), n - 1)
+	var t := f - i
+	var a: Array = NOSE_PROFILE[maxi(i - 1, 0)]
+	var b: Array = NOSE_PROFILE[i]
+	var c: Array = NOSE_PROFILE[i + 1]
+	var d: Array = NOSE_PROFILE[mini(i + 2, n)]
+	var out := []
+	for k in 3:   # Catmull-Rom through the profile, so the nose has no kinks
+		var p0 := float(a[k])
+		var p1 := float(b[k])
+		var p2 := float(c[k])
+		var p3 := float(d[k])
+		out.append(0.5 * (2.0 * p1 + (p2 - p0) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t * t + (3.0 * p1 - p0 - 3.0 * p2 + p3) * t * t * t))
+	out[1] = maxf(float(out[1]), 0.0)
+	return out
+
+
+## The nose (D-1259), in the head bone's frame: a patch of skin over the face that rises out of it — so it blends in
+## with no edge — into the bridge, the rounded tip and the nostril wings, and turns under the tip to the nostrils and
+## the upper lip. Its own colours (the skin; the nostrils dark), cached per skin colour.
+static func nose_mesh(skin: Color) -> ArrayMesh:
+	var key := skin.to_html()
+	if _noses.has(key):
+		return _noses[key]
+	var cols := 29
+	var rows := 56
+	var grid := []
+	for j in rows + 1:
+		var v := float(j) / rows
+		var p := _nose_row(v)
+		var row := []
+		for i in cols + 1:
+			var x := lerpf(-NOSE_HALF, NOSE_HALF, float(i) / cols)
+			x = signf(x) * pow(absf(x) / NOSE_HALF, 1.35) * NOSE_HALF   # finer near the middle
+			var y := float(p[0])
+			var h := nose_height(x, v) - 0.0016 * nostril(x, y) * smoothstep(0.066, 0.063, y)
+			row.append(on_head(x, y, h + 0.0002))
+		grid.append(row)
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var out := Vector3(0, -0.35, -1).normalized()
+	for j in rows + 1:
+		for i in cols + 1:
+			var p: Vector3 = grid[j][i]
+			var a: Vector3 = grid[j][mini(i + 1, cols)] - grid[j][maxi(i - 1, 0)]
+			var b: Vector3 = grid[mini(j + 1, rows)][i] - grid[maxi(j - 1, 0)][i]
+			var n := a.cross(b).normalized()
+			if n.dot(out) < 0.0:
+				n = -n
+			verts.append(p)
+			normals.append(n)
+			var dark := nostril(p.x, p.y) * smoothstep(0.066, 0.063, p.y)
+			var tip := exp(-pow(p.x / 0.009, 2.0) - pow((p.y - 0.07) / 0.007, 2.0))   # the tip a touch redder
+			var c := skin.lerp(Color(skin.r * 1.02, skin.g * 0.9, skin.b * 0.88), tip * 0.5)
+			colors.append(c.lerp(Color(skin.r * 0.25, skin.g * 0.15, skin.b * 0.14), dark))
+	var idx := PackedInt32Array()
+	for j in rows:
+		for i in cols:
+			var q := [j * (cols + 1) + i, j * (cols + 1) + i + 1, (j + 1) * (cols + 1) + i, (j + 1) * (cols + 1) + i + 1]
+			for t in [[q[0], q[2], q[1]], [q[1], q[2], q[3]]]:
+				var fa: Vector3 = verts[t[0]]
+				var fn := (verts[t[1]] - fa).cross(verts[t[2]] - fa)
+				if fn.dot(normals[t[0]] + normals[t[1]] + normals[t[2]]) > 0.0:   # the body's winding (BodyLoft._tri)
+					idx.append_array([t[0], t[2], t[1]])
+				else:
+					idx.append_array([t[0], t[1], t[2]])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.set_meta("own_colors", true)
+	_noses[key] = mesh
+	return mesh
 
 
 ## An ear (D-1248), in the head bone's frame relative to where it joins the head, for side −1 (left) or +1: a shell

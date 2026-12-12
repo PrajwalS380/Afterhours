@@ -114,3 +114,21 @@ func test_eyes_close_along_their_own_curve() -> void:
 	assert_true(absf(biggest - (gap - 0.0003)) < 0.0012, "a blink closes the eye (%.4f)" % biggest)
 	var whole := StandInFace.build(Vector3(0, 1.65, 0), 0, Color(0.5, 0.35, 0.25), Color(0.1, 0.08, 0.06))
 	assert_true(whole.surface_get_array_len(0) > 4000, "lids, lashes, iris and brow hairs (%d)" % whole.surface_get_array_len(0))
+
+
+func test_the_nose_grows_out_of_the_face() -> void:
+	# The nose part by part (D-1259): nothing at the patch's edges (so no seam with the face), most of it at the tip
+	# about 1.8 cm out, nostril wings either side of its base, and dark nostrils underneath.
+	assert_true(absf(StandInFace.nose_height(StandInFace.NOSE_HALF, 0.5)) < 0.0002, "fades out at its sides")
+	assert_true(StandInFace.nose_height(0.0, 0.0) < 0.0002, "and at its root")
+	assert_true(StandInFace.nose_height(0.0, 1.0) < 0.0002, "and where it meets the lip")
+	var tip := 0.0
+	for i in 21:
+		tip = maxf(tip, StandInFace.nose_height(0.0, i / 20.0))
+	assert_between(tip, 0.016, 0.021, "the tip stands out")
+	var v_wing := 0.75
+	assert_true(StandInFace.nose_height(0.0128, v_wing) > StandInFace.nose_height(0.0128, 0.3) + 0.003, "the wings flare near the base")
+	assert_true(StandInFace.nostril(0.0062, 0.0618) > 0.9 and StandInFace.nostril(0.0, 0.0618) < 0.1, "two nostrils, apart")
+	var mesh := StandInFace.nose_mesh(Color(0.5, 0.35, 0.25))
+	assert_true(mesh.has_meta("own_colors"), "its own colours: the nostrils dark")
+	assert_true(mesh == StandInFace.nose_mesh(Color(0.5, 0.35, 0.25)), "one mesh per skin colour")

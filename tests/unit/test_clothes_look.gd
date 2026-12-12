@@ -137,10 +137,8 @@ func test_face_proportions_and_material() -> void:
 	var heads := lofts.filter(func(l: Array) -> bool: return l.size() > 2)
 	assert_eq(heads.size(), 1, "the head is the one finer loft")
 	assert_eq(int(heads[0][2]), BodyLoft.HEAD_SIDES)
-	var nose: Array = BodyLoft.nose()
-	var base_y := (nose[-1][0] as Vector3).y
-	var mouth_y := 1.65 + StandInFace.MOUTH_Y   # the head bone's height at rest
-	assert_between(base_y - mouth_y, 0.01, 0.022, "about 1.5 cm from the nose to the lips")
+	var base_y := float(StandInFace.NOSE_PROFILE[-1][0])   # where the nose meets the upper lip (D-1259)
+	assert_between(base_y - StandInFace.MOUTH_Y, 0.01, 0.022, "about 1.5–2 cm from the nose to the lips")
 	assert_true(StandInHuman.face_material() is ShaderMaterial, "lids and lips shade like skin on Medium/High")
 	assert_true((StandInHuman.face_material() as ShaderMaterial).shader.code.contains("cull_disabled"), "thin lips seen from both sides")
 
