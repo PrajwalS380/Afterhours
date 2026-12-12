@@ -980,3 +980,4 @@ Status key:
 - 2026-12-12 — D-1275 recommended (Lead acting, night-market date stalls part by part).
 - 2026-12-12 — D-1276 recommended (Lead acting, Ferris wheel part by part).
 - 2026-12-12 — Owner decisions: D-1197 (manual selfie review), D-1198 (photos on), D-1199 (voice on), D-1196 (denser Harbour: yes) confirmed; D-1239 and D-1244 left to the Lead and kept. No spending for now: content packs (OPS-012) stay off paid hosting; Play Console (OPS-003) later; intro voice lines (D-1029) wait for the owner.
+- 2026-12-12 — Owner made the Google Cloud project, consent screen and OAuth clients (Web + Android, debug key) and set `AH_GOOGLE_WEB_CLIENT_ID` in GitHub (ACC-002). Left: the Android sign-in plugin (Lead) and the dev server (OPS-006).

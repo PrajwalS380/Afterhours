@@ -79,3 +79,13 @@ The game calls a Godot Android plugin (v2, AAR) named **`AfterhoursGoogleSignIn`
   a short message (empty message = the player cancelled).
 Android plugins need the gradle build, so the plugin ships in the **release** build (D-1178) first; the dev APK keeps
 device sign-in.
+
+## Our client IDs (set up by the owner, 2026-12-12)
+Not secret (they ship in the app). Project: `afterhours`, consent screen in **Testing**.
+- **Web** (`afterhours-server`): `545494067451-07onum2akpomj7g8g1mu5knq2pi141lc.apps.googleusercontent.com`
+  — saved as the GitHub Actions variable `AH_GOOGLE_WEB_CLIENT_ID`.
+- **Android** (`afterhours-android`, package `com.afterhoursgame.app.dev`, debug-key SHA-1
+  `16:ED:8A:F6:48:BF:C5:45:06:27:48:37:17:FD:2D:07:56:3B:56:0A`):
+  `545494067451-n2c4o0fl3jgbfi964onh56u7isncgdbo.apps.googleusercontent.com`
+- When the dev server exists, its `.env` gets `GOOGLE_CLIENT_IDS=<web>,<android>` and `AH_ALLOW_GOOGLE_AUTH=true`.
+- The release build (`com.afterhoursgame.app`, release key) will need its own Android client later.
