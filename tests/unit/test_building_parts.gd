@@ -315,3 +315,17 @@ func test_fixtures_stand_over_their_boxes() -> void:
 	hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(c + Vector3(6, 0.8, 0), c + Vector3(2, 0.8, 0)))
 	assert_true(not hit.is_empty(), "the basin wall still blocks")
 	map.queue_free()
+
+
+func test_sector_lamps_are_lamp_posts_lit_in_their_colour() -> void:
+	# Each sector light stands on a cast-iron post whose lantern glass glows in the light's own colour (D-1245).
+	var id := FixtureParts.lamp_id(Color("3de0ff"))
+	assert_true(FixtureParts.is_fixture(id), "lamp posts are fixtures")
+	var mesh := BuildingParts.unit_mesh(id)
+	var box := mesh.get_aabb()
+	assert_true(box.end.y > 6.3 and box.end.y < 6.9 and box.size.x < 0.8, "a 6 m post with its lantern (%s)" % box)
+	var lens: Material = null
+	for s in mesh.get_surface_count():
+		if mesh.surface_get_name(s) == "lens":
+			lens = mesh.surface_get_material(s)
+	assert_true(lens is StandardMaterial3D and (lens as StandardMaterial3D).emission.b > 0.8, "the lantern glows cyan")

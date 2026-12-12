@@ -39,6 +39,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 17 | Vehicles in the world: parked cars, the metro train, delivery trucks, boats | parked cars (D-1235); the metro train and its rails (D-1238); the station's void and lit platform (D-1239); the extraction trawler (D-1240) | In progress |
 | 18 | Things you use in LAST CALL: payphones, vault doors and terminals | built (D-1243) | **Built** |
 | 19 | Fixed fittings: the Market fountain, the Nightclub bar, the metro kiosks | built (D-1244) | **Built** |
+| 20 | Sector lamp posts: base, pole, lantern lit in its colour | built (D-1245) | **Built** |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

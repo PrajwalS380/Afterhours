@@ -19,7 +19,18 @@ const BRASS := Color(0.55, 0.38, 0.12)
 static var _mats := {}
 
 
+static func is_fixture(id: String) -> bool:
+	return id in IDS or id.begins_with("lamp_post_")
+
+
+static func lamp_id(color: Color) -> String:
+	return "lamp_post_" + color.to_html(false)
+
+
 static func build(k: PartKit, id: String) -> void:
+	if id.begins_with("lamp_post_"):
+		_lamp_post(k, Color.html(id.trim_prefix("lamp_post_")))
+		return
 	k.custom_mats["water"] = _water()
 	k.custom_mats["stream"] = _stream()
 	k.custom_mats["amber"] = _glow("amber", Color(1.0, 0.55, 0.15), 2.0)
@@ -204,3 +215,38 @@ static func _kiosk(k: PartKit) -> void:
 					k.cyl("paint", col, can, can + Vector3(0, 0.12, 0), 0.03, -1.0, 8)
 			k.box("metal_dark", DARK, Vector3(x + 0.43, 1.3, -0.47), Vector3(0.2, 0.45, 0.03))                        # keypad panel
 			k.box("metal_dark", DARK, Vector3(x - 0.15, 0.4, -0.47), Vector3(0.7, 0.18, 0.04))                        # flap
+
+
+static func _lamp_post(k: PartKit, glow: Color) -> void:
+	var key := "lamp_" + glow.to_html(false)
+	k.custom_mats["lens"] = _glow(key, glow.lerp(Color.WHITE, 0.35), 2.2)
+	var iron := Color(0.03, 0.035, 0.035)
+	# Cast base: an octagonal plinth with a moulded top, an access door and four foot bolts.
+	k.lathe("metal_dark", iron, Vector3.ZERO, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.26, 0.0),
+		Vector2(0.26, 0.08), Vector2(0.2, 0.12), Vector2(0.18, 0.55), Vector2(0.22, 0.6), Vector2(0.14, 0.7),
+		Vector2(0.1, 0.8), Vector2(0.0, 0.8)]), 8)
+	k.box("metal_dark", iron.lightened(0.04), Vector3(0, 0.33, -0.18), Vector3(0.14, 0.3, 0.02))
+	k.box("metal_dark", Color(0.08, 0.08, 0.08), Vector3(0.04, 0.33, -0.192), Vector3(0.02, 0.03, 0.01))
+	for i in 4:
+		var a := TAU * (i + 0.5) / 4.0
+		var b := Vector3(cos(a) * 0.2, 0.08, sin(a) * 0.2)
+		k.cyl("metal", Color(0.3, 0.28, 0.25), b, b + Vector3(0, 0.03, 0), 0.02, -1.0, 6)
+	# The pole, tapering, with collars and the ladder bar a lamp fitter leans on.
+	k.cyl("metal_dark", iron, Vector3(0, 0.8, 0), Vector3(0, 5.35, 0), 0.075, 0.05, 12)
+	for y: float in [0.85, 2.6, 5.3]:
+		k.torus("metal_dark", iron, Vector3(0, y, 0), Vector3.UP, 0.07, 0.02, 12, 5)
+	k.cyl("metal_dark", iron, Vector3(-0.32, 4.6, 0), Vector3(0.32, 4.6, 0), 0.02, -1.0, 6)
+	for x: float in [-0.32, 0.32]:
+		k.blob("metal_dark", iron, Vector3(x, 4.6, 0), Vector3(0.03, 0.03, 0.03), Basis.IDENTITY, 0.5, 8, 4)
+	# Lantern: a tapered seat, four corner posts round glowing panes, a hipped cap and a finial.
+	k.lathe("metal_dark", iron, Vector3(0, 5.35, 0), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.06, 0.0),
+		Vector2(0.2, 0.25), Vector2(0.22, 0.3), Vector2(0.0, 0.3)]), 8)
+	for i in 4:
+		var a := TAU * i / 4.0
+		var d := Vector3(cos(a), 0, sin(a))
+		var t := Vector3(-d.z, 0, d.x)
+		k.box("lens", Color.WHITE, d * 0.155 + Vector3(0, 5.95, 0), d.abs() * 0.01 + t.abs() * 0.26 + Vector3(0, 0.58, 0))
+		var c := (d + t) * 0.16
+		k.cyl("metal_dark", iron, c + Vector3(0, 5.65, 0), c + Vector3(0, 6.26, 0), 0.015, -1.0, 6)
+	k.lathe("metal_dark", iron, Vector3(0, 6.25, 0), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.3, 0.0),
+		Vector2(0.3, 0.03), Vector2(0.05, 0.22), Vector2(0.04, 0.3), Vector2(0.06, 0.33), Vector2(0.0, 0.4)]), 8)

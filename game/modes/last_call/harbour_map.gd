@@ -334,7 +334,9 @@ func _street_lamp(pos: Vector3, yaw: float) -> void:
 
 
 func _lamp(pos: Vector3, color: Color, sector: String) -> void:
-	_batch.box(sector, pos + Vector3(0, 3, 0), Vector3(0.25, 6, 0.25), "wall")
+	_batch.box(sector, pos + Vector3(0, 3, 0), Vector3(0.25, 6, 0.25), GreyboxBatch.INVISIBLE if palette.realistic else "wall")
+	if palette.realistic:   # a cast-iron lamp post with a lantern lit in the light's colour (D-1245)
+		models.append({"sector": sector, "id": FixtureParts.lamp_id(color), "xf": Transform3D(Basis.IDENTITY, pos)})
 	var l := OmniLight3D.new()
 	l.position = pos + Vector3(0, 6, 0)
 	l.light_color = color
