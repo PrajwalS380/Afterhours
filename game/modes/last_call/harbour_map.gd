@@ -71,6 +71,7 @@ static func sector_center(id: String) -> Vector3:
 func build(seed_value: int) -> void:
 	_rng.seed = seed_value
 	palette = Greybox.new(self)
+	palette.sea_dir = Vector2(0, 1)   # the shore is to the south (+Z): the sky is darker out over the sea (D-1271)
 	_batch = GreyboxBatch.new(self, palette)
 	_batch.cell_size = 100.0   # draw in 100 m pieces so far pieces can be skipped/faded (GFX-005)
 	for id in RISK:

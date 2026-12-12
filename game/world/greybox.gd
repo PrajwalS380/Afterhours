@@ -11,6 +11,7 @@ const WALL_CONCRETE := preload("res://game/art/shaders/wall_concrete.gdshader")
 
 var root: Node3D
 var realistic := false                ## procedural materials + night sky (see above)
+var sea_dir := Vector2.ZERO           ## where the sea is (x, z): less city glow in the sky that way (D-1271)
 var _materials := {}
 
 
@@ -96,6 +97,8 @@ func _real_night() -> void:
 	var env := NightKit.environment("steady rain", g.call("profile") if g else {})
 	env.ambient_light_energy = 2.8          # gameplay: people must read against walls in every sector (GFX-002)
 	env.tonemap_exposure = 1.7
+	if env.sky and env.sky.sky_material is ShaderMaterial:
+		(env.sky.sky_material as ShaderMaterial).set_shader_parameter("sea_dir", sea_dir)
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	root.add_child(world_env)

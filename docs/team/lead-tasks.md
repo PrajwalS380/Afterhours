@@ -222,6 +222,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-231 | Range mannequins, trestle tables, steel ramp, slab roof, marker posts (D-1268) | SP-002 | **done** (branch `core/realism-range-fittings`): `RangeDummy`, `RangeFittings`. |
 | L-232 | Spent cases (brass, shotgun hulls) and a shaped muzzle flash (D-1269) | CBT-017 | **done** (branch `core/realism-cases-flash`): `ShotFx.eject`, `muzzle_flash.gdshader`. |
 | L-233 | Impacts by surface: sparks off metal only, coloured dust, chips and splinters, out of the surface (D-1270) | CBT-017 | **done** (branch `core/realism-impacts`): `ShotFx.surface_of`, shapes carry `mat`. |
+| L-234 | Night sky: lit cloud deck, rain shafts, darker over the sea, no banding (D-1271) | GFX-002 | **done** (branch `core/realism-sky`): `night_sky.gdshader`, `Greybox.sea_dir`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
