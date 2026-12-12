@@ -125,7 +125,9 @@ func _build_world() -> void:
 	# Distance lane: markers every 10 m from the spawn point.
 	for k in range(1, 9):
 		var z := SPAWN.z - 10.0 * k
-		g.box("post", Vector3(-6, 0.5, z), Vector3(0.2, 1, 0.2), "neon_cyan")
+		var post := g.box("post", Vector3(-6, 0.5, z), Vector3(0.2, 1, 0.2), "neon_cyan")
+		if g.realistic:   # a galvanised marker post (D-1268)
+			_fitting(post, "range_post", func(k: PartKit) -> void: RangeFittings.post(k))
 		var label := Label3D.new()
 		label.text = "%d m" % (10 * k)
 		label.font_size = 96
@@ -159,7 +161,9 @@ func _build_world() -> void:
 			_look(body, CargoParts.IDS[i % CargoParts.IDS.size()], Transform3D(Basis(Vector3.UP, PI * (i % 2)).scaled(size), base))
 
 	# Ramp (about 20°) up to a 2 m platform.
-	g.box("ramp", Vector3(15, 1.0, 16.5), Vector3(4, 0.3, 5.8), "wall", Vector3(20, 0, 0))
+	var ramp := g.box("ramp", Vector3(15, 1.0, 16.5), Vector3(4, 0.3, 5.8), "wall", Vector3(20, 0, 0))
+	if g.realistic:   # a steel ramp (D-1268)
+		_fitting(ramp, "range_ramp", func(k: PartKit) -> void: RangeFittings.ramp(k, Vector3(4, 0.3, 5.8)))
 	var platform := g.box("platform", Vector3(15, 1.0, 9), Vector3(6, 2, 10), "pier" if g.realistic else "crate")
 	if g.realistic:   # a cast concrete block: wall bays round its sides under a concrete top (D-1255)
 		for side in 4:
@@ -182,7 +186,9 @@ func _build_world() -> void:
 			_hide_box(side_wall)
 			var yaw := -PI * 0.5 if x < -20.0 else PI * 0.5
 			_look(side_wall, "quay_wall", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(6.0 / 5.0, 1.4 / 1.2, 0.4 / 0.6)), Vector3(x, 0, 10)))
-	g.box("tunnel_roof", Vector3(-20, 1.6, 10), Vector3(2.4, 0.4, 6), "crate")
+	var roof := g.box("tunnel_roof", Vector3(-20, 1.6, 10), Vector3(2.4, 0.4, 6), "crate")
+	if g.realistic:   # a precast slab with hazard stripes on its low ends (D-1268)
+		_fitting(roof, "range_slab", func(k: PartKit) -> void: RangeFittings.slab(k, Vector3(2.4, 0.4, 6)))
 	g.box("tunnel_sign", Vector3(-20, 1.82, 13.05), Vector3(2.0, 0.06, 0.06), "neon_pink")
 
 	g.light(Vector3(-13, 3, 28), Color("ff3d7f"))
@@ -203,6 +209,18 @@ func _look(body: StaticBody3D, id: String, xf: Transform3D) -> void:
 	mi.mesh = BuildingParts.unit_mesh(id)
 	body.add_child(mi)
 	mi.global_transform = xf
+
+
+## A fitting built part by part in the box's own space (RangeFittings, D-1268), the box's plain mesh hidden; the
+## same fitting built once and shared by every box that uses `key`.
+func _fitting(body: StaticBody3D, key: String, build: Callable) -> void:
+	_hide_box(body)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	var made := k.commit(body, "Look%d" % body.get_child_count(), 160.0, key)
+	if made[1]:
+		(made[1] as Node).name = "LookFine%d" % body.get_child_count()
 
 
 ## The range's 4 m wall in 5 m precast bays, scaled to its height, all facing in: one MultiMesh.
@@ -229,7 +247,9 @@ func _perimeter_bays() -> void:
 ## Weapon rack + armor + meds next to the spawn: walk over to try everything (items reappear).
 func _spawn_rack() -> void:
 	var g := _greybox
-	g.box("rack_table", SPAWN + Vector3(6, 0.4, 2), Vector3(1.2, 0.8, 9), "crate")
+	var table := g.box("rack_table", SPAWN + Vector3(6, 0.4, 2), Vector3(1.2, 0.8, 9), "crate")
+	if g.realistic:   # steel trestle tables with plywood tops (D-1268)
+		_fitting(table, "range_table", func(k: PartKit) -> void: RangeFittings.table(k, Vector3(1.2, 0.8, 9)))
 	var items := ["vesper9", "mamba", "kestrel_ar", "longshot", "breaker"]
 	for i in items.size():
 		LootItem.spawn(self, items[i], SPAWN + Vector3(6, 0.82, -1.5 + i * 1.6), -1, 2.0)

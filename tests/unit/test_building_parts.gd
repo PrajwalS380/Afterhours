@@ -412,6 +412,8 @@ func test_the_training_range_is_dressed_on_screens() -> void:
 					dressed += 1
 				break
 	assert_true(dressed >= 7 + 2 + 1, "every dressed box still collides (%d)" % dressed)
+	# D-1268: the eight marker posts, the ramp, the tunnel's roof and the rack table are fittings part by part too.
+	assert_true(dressed >= 7 + 2 + 1 + 8 + 3, "the marker posts, ramp, roof and table are dressed too (%d)" % dressed)
 	range_scene.queue_free()
 
 
