@@ -140,7 +140,7 @@ func test_solid_walls_get_blind_windows_clear_of_openings() -> void:
 
 
 func test_market_stalls_stand_over_their_counters() -> void:
-	for id in MarketParts.IDS:
+	for id in ["stall_veg", "stall_fruit"]:
 		var m := BuildingParts.unit_mesh(id)
 		var box := m.get_aabb()
 		assert_true(box.position.x < -1.5 and box.end.x > 1.5 and box.position.z < -0.6 and box.end.z > 0.6,
@@ -184,3 +184,11 @@ func test_parked_cars_are_the_real_cars_baked_into_one_mesh() -> void:
 		assert_true(box.size.x < 2.1, "%s fits the 1.9 m box it stands in (%.2f)" % [id, box.size.x])
 	assert_true(ParkedCars.pick("fish_market", 0).begins_with("car_dabba"), "delivery vans at the fish market")
 	assert_true(BuildingParts.unit_mesh("car_pikoo_red") != BuildingParts.unit_mesh("car_pikoo_white"), "each paint its own mesh")
+
+
+func test_fish_counters_fill_their_box() -> void:
+	var box := BuildingParts.unit_mesh("fish_counter").get_aabb()
+	assert_true(box.position.x < -2.95 and box.end.x > 2.95 and box.position.z < -0.95 and box.end.z > 0.95,
+		"the counter covers the 6 x 2 m box the map collides with")
+	assert_true(box.position.y > -0.05 and box.end.y < 2.3, "on the ground; the scale arm under 2.3 m")
+	assert_true(box.end.z < 1.2 and box.position.x > -3.2 and box.end.x < 3.3, "nothing sticks into the aisle")

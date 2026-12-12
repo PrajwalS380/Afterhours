@@ -597,7 +597,9 @@ func _fish_market(c: Vector3) -> void:
 	_batch.box("fish_market", c + Vector3(0, 3.1, -10), Vector3(70, 0.25, 26), "floor")   # hall roof
 	for i in 6:   # fish counters
 		var p := c + Vector3(-28 + i * 11, 0, -10)
-		_batch.box("fish_market", p + Vector3(0, 0.5, 0), Vector3(6, 1.0, 2), "stall")
+		_batch.box("fish_market", p + Vector3(0, 0.5, 0), Vector3(6, 1.0, 2), GreyboxBatch.INVISIBLE if palette.realistic else "stall")
+		if palette.realistic:   # a detailed fish counter over the same box (D-1236)
+			models.append({"sector": "fish_market", "id": "fish_counter", "xf": Transform3D(Basis(), p)})
 		loot_points.append({"pos": p + Vector3(0, 0, 2.2), "tier": "medium", "kind": "register" if i % 2 == 0 else "floor"})
 	for i in 3:
 		_car("fish_market", c + Vector3(-30 + i * 25, 0, 40), 0.0)   # delivery trucks

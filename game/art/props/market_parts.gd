@@ -12,8 +12,12 @@ extends RefCounted
 ##     hanging from the front pole, and a bare bulb on its flex that glows at night.
 ## Two looks: stall_veg (blue tarp, tomatoes, onions, potatoes, gourds) and stall_fruit (striped canvas, oranges,
 ## apples, pomegranates, mangoes). Unit frame: origin at the counter's ground centre, +z the customers' side.
+## fish_counter (the fish market's six 6 × 2 × 1 m counters): a tiled masonry base with a steel kick plate, a sloped
+## steel top with a raised lip and a drain channel, a bed of crushed ice with rows of fish (lofted bodies, dark backs,
+## fins and tails, an eye), heaps of prawns, a wooden chopping block with a cleaver, blue tubs, a hanging pan scale
+## and a hose coiled on a hook.
 
-const IDS := ["stall_veg", "stall_fruit"]
+const IDS := ["stall_veg", "stall_fruit", "fish_counter"]
 const HALF := Vector3(1.5, 1.1, 0.6)          ## the counter the map collides with (half x, full height, half z)
 const POST := Vector2(1.72, 1.22)              ## pole positions (x, z)
 const ROOF_BACK := 2.78
@@ -32,6 +36,9 @@ static var _bulb_mat: StandardMaterial3D
 
 
 static func build(k: PartKit, id: String) -> void:
+	if id == "fish_counter":
+		_fish_counter(k)
+		return
 	var fruit := id == "stall_fruit"
 	_counter(k)
 	_frame(k)
@@ -360,3 +367,146 @@ static func _bulb(k: PartKit) -> void:
 	k.cyl("rubber", Color(0.08, 0.08, 0.08), hook, hold, 0.0035, -1.0, 5, false)
 	k.cyl("polymer", Color(0.1, 0.1, 0.1), hold, hold + Vector3(0, -0.04, 0), 0.016, 0.014, 8)
 	k.blob("bulb", Color.WHITE, hold + Vector3(0, -0.08, 0), Vector3(0.03, 0.04, 0.03), Basis.IDENTITY, 0.9, 10, 8)
+
+
+const TILE := Color(0.42, 0.45, 0.44)
+const GROUT := Color(0.22, 0.23, 0.22)
+const STEEL := Color(0.5, 0.52, 0.54)
+const ICE := Color(0.3, 0.36, 0.4)
+
+
+static func _fish_counter(k: PartKit) -> void:
+	var hx := 3.0
+	var hz := 1.0
+	var top := 1.0
+	# Masonry base: tiled faces (tiles as slightly proud squares over the grout), a steel kick plate at the foot.
+	k.box("paint_matte", GROUT, Vector3(0, (top - 0.06) * 0.5, 0), Vector3(hx * 2.0 - 0.02, top - 0.06, hz * 2.0 - 0.02))
+	var t := 0.15
+	for face: Vector3 in [Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
+		var along := Vector3(1, 0, 0) if face.x == 0.0 else Vector3(0, 0, 1)
+		var half := hx if face.x == 0.0 else hz
+		var n := int(round(half * 2.0 / t))
+		for i in n:
+			for j in range(1, 6):
+				var y := 0.12 + (j - 0.5) * t
+				var c := face * ((hz if face.x == 0.0 else hx) - 0.005) + along * (-half + (i + 0.5) * (half * 2.0 / n)) + Vector3(0, y, 0)
+				var shade := TILE.darkened(0.04 * ((i * 3 + j * 5) % 3)).lerp(Color(0.38, 0.4, 0.36), 0.25 * float((i + j * 7) % 11 == 0))
+				var size := along * (half * 2.0 / n - 0.008) + Vector3(0, t - 0.008, 0) + face.abs() * 0.008
+				k.box("plastic_gloss", shade, c, size)
+		k.box("metal", STEEL.darkened(0.2), face * ((hz if face.x == 0.0 else hx) + 0.002) + Vector3(0, 0.06, 0),
+			along * (half * 2.0) + Vector3(0, 0.12, 0) + face.abs() * 0.006)
+	# Sloped steel top: a slab, a raised lip on three sides, a drain channel along the customers' edge.
+	var slope := Basis(Vector3.RIGHT, 0.05)
+	k.box("metal", STEEL, Vector3(0, top - 0.03, 0), Vector3(hx * 2.0 + 0.06, 0.04, hz * 2.0 + 0.06), slope)
+	for sx: float in [-1.0, 1.0]:
+		k.box("metal", STEEL.lightened(0.1), Vector3(sx * (hx + 0.02), top + 0.03, 0), Vector3(0.025, 0.08, hz * 2.0 + 0.06), slope)
+	k.box("metal", STEEL.lightened(0.1), Vector3(0, top + 0.04, -hz - 0.02), Vector3(hx * 2.0 + 0.06, 0.09, 0.025))
+	k.box("metal_dark", STEEL.darkened(0.5), Vector3(0, top - 0.05, hz - 0.03), Vector3(hx * 2.0, 0.015, 0.05))
+	# The ice bed: a long low heap, lumpy on top.
+	k.box("plastic_gloss", ICE.darkened(0.1), Vector3(0, top + 0.01, -0.08), Vector3(hx * 2.0 - 0.1, 0.04, hz * 2.0 - 0.22), slope)
+	var lumps := RandomNumberGenerator.new()
+	lumps.seed = 66
+	for i in 90:                                       # crushed-ice lumps scattered over the bed
+		var p := Vector3(lumps.randf_range(-hx + 0.1, hx - 0.1), 0.0, lumps.randf_range(-hz + 0.15, hz - 0.15))
+		p.y = top + 0.03 - p.z * 0.05
+		k.blob("plastic_gloss", ICE.lightened(lumps.randf_range(0.0, 0.25)), p, Vector3(0.03, 0.012, 0.03) * lumps.randf_range(0.7, 1.6),
+			Basis(Vector3.UP, lumps.randf() * TAU), 0.5, 6, 3)
+	# Rows of fish on the ice, laid head to the customers, each a little turned.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2207
+	var kinds := [[0.42, 0.09, Color(0.62, 0.64, 0.66), Color(0.08, 0.1, 0.13)],       # pomfret-like: silver, deep
+		[0.5, 0.06, Color(0.45, 0.48, 0.42), Color(0.04, 0.08, 0.06)],                    # mackerel-like: dark back
+		[0.38, 0.055, Color(0.6, 0.16, 0.1), Color(0.25, 0.03, 0.02)]]                    # red snapper-like
+	for row in 3:
+		var kind: Array = kinds[row]
+		var z := -0.55 + row * 0.5
+		var x := -hx + 0.35
+		while x < hx - 0.35:
+			if row == 1 and absf(x) < 0.6:           # leave room for the prawns in the middle
+				x += 1.2
+				continue
+			var y := top + 0.05 - z * 0.05
+			_fish(k, Vector3(x, y, z), rng.randf_range(-0.25, 0.25) + PI * 0.5, kind, rng)
+			x += (kind[1] as float) * 2.2 + 0.03
+	for side: float in [-1.0, 1.0]:                      # heaps of prawns
+		var c := Vector3(side * 0.3, top + 0.06, -0.18)
+		for i in 26:
+			var a := rng.randf() * TAU
+			var r := sqrt(rng.randf()) * 0.22
+			var p := c + Vector3(cos(a) * r, 0.03 * (1.0 - r / 0.22) + rng.randf() * 0.02, sin(a) * r)
+			_prawn(k, p, rng.randf() * TAU)
+	# The chopping block at the vendor's corner, a cleaver bitten into it.
+	var cb := Vector3(hx - 0.45, top, -hz + 0.35)
+	k.lathe("wood", Color(0.3, 0.17, 0.08), cb, Vector3.UP, PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(0.2, 0.0), Vector2(0.21, 0.08), Vector2(0.2, 0.15), Vector2(0.0, 0.15)]), 16)
+	k.annulus("wood", Color(0.42, 0.26, 0.12), cb + Vector3(0, 0.151, 0), Vector3.UP, 0.05, 0.12, 0.001, 20)   # rings
+	var blade := cb + Vector3(0.02, 0.2, 0)
+	k.plate("metal_bright", Color(0.62, 0.63, 0.64), blade, Vector3(1, 0, 0), Vector3(0, 1, 0), PackedVector2Array([
+		Vector2(-0.1, -0.06), Vector2(0.1, -0.06), Vector2(0.1, 0.05), Vector2(-0.07, 0.05)]), 0.004)
+	k.cyl("wood", Color(0.1, 0.06, 0.04), blade + Vector3(-0.08, 0.04, 0), blade + Vector3(-0.22, 0.07, 0), 0.014, 0.016, 8)
+	# Blue tubs on the floor behind, one with water.
+	for i in 3:
+		var tc := Vector3(-2.3 + i * 0.55, 0.0, -hz - 0.45)
+		k.lathe("polymer", Color(0.02, 0.12, 0.42), tc, Vector3.UP, PackedVector2Array([
+			Vector2(0.0, 0.0), Vector2(0.2, 0.0), Vector2(0.24, 0.3), Vector2(0.255, 0.31), Vector2(0.235, 0.31)]), 16, 0.0, false)
+		if i == 1:
+			k.cyl("plastic_gloss", Color(0.05, 0.08, 0.09), tc + Vector3(0, 0.24, 0), tc + Vector3(0, 0.245, 0), 0.225, -1.0, 16)
+	# A hanging pan scale on a chain from a hook arm, a coiled hose.
+	var arm := Vector3(-hx + 0.4, top + 1.05, -hz + 0.1)
+	k.cyl("metal_dark", STEEL.darkened(0.4), Vector3(-hx + 0.4, top - 0.02, -hz + 0.05), arm, 0.015, -1.0, 8)
+	k.cyl("metal_dark", STEEL.darkened(0.4), arm, arm + Vector3(0, 0, 0.45), 0.012, -1.0, 8)
+	var hook := arm + Vector3(0, -0.02, 0.42)
+	k.cyl("metal", Color(0.55, 0.5, 0.4), hook, hook + Vector3(0, -0.12, 0), 0.004, -1.0, 4)
+	k.box("paint", Color(0.7, 0.68, 0.6), hook + Vector3(0, -0.2, 0), Vector3(0.1, 0.16, 0.04))
+	k.cyl("plastic_gloss", Color(0.9, 0.9, 0.88), hook + Vector3(0, -0.2, 0.021), hook + Vector3(0, -0.2, 0.024), 0.04, -1.0, 16)
+	for a in 3:
+		var ang := TAU * a / 3.0
+		k.cyl("metal_dark", STEEL, hook + Vector3(0, -0.28, 0), hook + Vector3(cos(ang) * 0.13, -0.52, sin(ang) * 0.13), 0.0015, -1.0, 4, false)
+	k.lathe("metal", STEEL.lightened(0.1), hook + Vector3(0, -0.56, 0), Vector3.UP, PackedVector2Array([
+		Vector2(0.0, 0.0), Vector2(0.1, 0.005), Vector2(0.15, 0.04), Vector2(0.152, 0.045)]), 16)
+	var hose := Vector3(hx + 0.012, 0.55, -0.6)
+	for turn in 3:
+		k.torus("rubber", Color(0.12, 0.3, 0.1), hose + Vector3(0.025 * turn, -0.01 * turn, 0), Vector3.RIGHT, 0.16 - 0.01 * turn, 0.011, 16, 5)
+
+
+## One fish lying on its side: a lofted body (dark back, pale belly as two lofts), a tail and dorsal fin, an eye.
+static func _fish(k: PartKit, at: Vector3, yaw: float, kind: Array, rng: RandomNumberGenerator) -> void:
+	var length: float = kind[0] * rng.randf_range(0.9, 1.1)
+	var depth: float = kind[1] * 1.6
+	var belly: Color = kind[2]
+	var back: Color = kind[3]
+	k.push(Transform3D(Basis(Vector3.UP, yaw), at))
+	var path := PackedVector3Array()
+	var secs := []
+	var profile := [0.0, 0.55, 0.9, 1.0, 0.85, 0.55, 0.25, 0.12]
+	for i in profile.size():
+		var u := float(i) / (profile.size() - 1)
+		path.append(Vector3(-length * 0.5 + u * length * 0.82, 0, 0))
+		secs.append(Vector4(depth * 0.5 * profile[i] + 0.002, depth * 0.17 * profile[i] + 0.002, 0.85, 0.0))
+	# side = z (the fish's height lies flat on the ice), up = y (its thickness)
+	k.loft("plastic_gloss", belly, path, secs, Vector3(0, 0, 1), 10)
+	var spine := PackedVector3Array()
+	var spine_secs := []
+	for i in range(1, profile.size() - 1):
+		spine.append(path[i] + Vector3(0, 0.001, -depth * 0.25 * profile[i]))
+		spine_secs.append(Vector4(depth * 0.24 * profile[i] + 0.001, depth * 0.15 * profile[i] + 0.001, 0.85, 0.0))
+	k.loft("plastic_gloss", back, spine, spine_secs, Vector3(0, 0, 1), 8)
+	var tail := path[path.size() - 1]
+	k.plate("polymer", back.lerp(belly, 0.3), tail, Vector3(1, 0, 0), Vector3(0, 0, 1), PackedVector2Array([
+		Vector2(0.0, -0.01), Vector2(length * 0.2, -depth * 0.55), Vector2(length * 0.16, 0.0), Vector2(length * 0.2, depth * 0.55),
+		Vector2(0.0, 0.01)]), 0.003)
+	k.plate("polymer", back, path[3] + Vector3(0, 0, -depth * 0.45), Vector3(1, 0, 0), Vector3(0, 0, 1), PackedVector2Array([
+		Vector2(-length * 0.12, 0.0), Vector2(length * 0.12, 0.0), Vector2(-length * 0.05, -depth * 0.28)]), 0.002)
+	var eye := path[1] + Vector3(-length * 0.03, depth * 0.17 * 0.55 + 0.002, -depth * 0.08)
+	k.blob("plastic_gloss", Color(0.75, 0.72, 0.6), eye, Vector3(0.008, 0.002, 0.008), Basis.IDENTITY, 0.9, 8, 4)
+	k.blob("plastic_gloss", Color(0.01, 0.01, 0.01), eye + Vector3(0, 0.0015, 0), Vector3(0.004, 0.0015, 0.004), Basis.IDENTITY, 0.9, 6, 3)
+	k.pop()
+
+
+## A prawn: a curled tube of shell segments with a fan tail.
+static func _prawn(k: PartKit, at: Vector3, yaw: float) -> void:
+	var path := PackedVector3Array()
+	for i in 6:
+		var a := PI * 0.9 * i / 5.0
+		path.append(at + Basis(Vector3.UP, yaw) * Vector3(cos(a) * 0.03, 0.006 * sin(a), sin(a) * 0.03))
+	k.tube("plastic_gloss", Color(0.6, 0.32, 0.22), path, PackedFloat32Array([0.009, 0.011, 0.01, 0.008, 0.006, 0.004]), 6, true)
