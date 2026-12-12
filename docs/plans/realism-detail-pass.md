@@ -62,6 +62,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 40 | Night sky: rolling cloud deck lit from below, dark gaps, rain shafts at the horizon, darker over the sea, no banding | built (D-1271) | **Built** |
 | 41 | Rooftop hoardings: printed face lit in pools by three flood lamps, braced steel truss, walkway; no more glowing boxes | built (D-1272) | **Built** |
 | 42 | Roof water tanks (ribbed drum, lid, pipes, valve, plinth) and window AC units as shared instanced part models | built (D-1273) | **Built** |
+| 43 | Beach bonfire: lumpy ring stones, ash, glowing charcoal, split-log teepee with charred feet, shader flame tongues and smoke, grooved driftwood seats | built (D-1274) | **Built** |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

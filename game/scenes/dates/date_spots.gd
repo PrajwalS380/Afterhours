@@ -365,42 +365,17 @@ static func _bonfire(root: Node3D) -> void:
 		var foam := BoxMesh.new()
 		foam.size = Vector3(80, 0.02, 0.35 - k * 0.12)
 		NightKit.mesh(root, foam, foam_mat, Vector3(0, 0.0, -20.2 - k * 2.6), Vector3(0, 0.01 * (k * 2 - 1), 0))
-	# The fire: stones in a ring, crossed logs, flames, embers, one flickering light.
+	# The fire, part by part (D-1274): stones, ash, glowing charcoal, a teepee of split logs, flames and smoke.
 	var stone := NightKit.paint(Color(0.25, 0.24, 0.23), 0.9)
-	var pebble := SphereMesh.new()   # round beach stones, each a little different, blackened by the fire
-	pebble.radius = 0.15
-	pebble.height = 0.2
-	pebble.radial_segments = 10
-	pebble.rings = 5
-	for i in 10:
+	for i in 10:   # the ring's footprint (hidden inside the stones), as before
 		var a := TAU * i / 10.0
-		RooftopDate._solid(root, Vector3(cos(a) * 0.75, 0.04, sin(a) * 0.75 - 2.0), Vector3(0.2, 0.08, 0.16), stone)   # its footprint, hidden inside
-		var st := NightKit.mesh(root, pebble, stone, Vector3(cos(a) * 0.75, 0.07, sin(a) * 0.75 - 2.0), Vector3(0, a, 0))
-		st.scale = Vector3(1.0 + 0.25 * sin(i * 2.3), 0.8 + 0.2 * cos(i * 1.7), 0.9 + 0.2 * sin(i * 3.1))
-	var log_mat := _photo("bark_brown_02", 2.0, {"wetness": 0.05, "porosity": 0.9, "brightness": 0.8}, NightKit.paint(Color(0.2, 0.13, 0.08), 0.9))
-	for a in [0.4, -0.5, 1.6]:
-		var lg := CylinderMesh.new()
-		lg.top_radius = 0.07
-		lg.bottom_radius = 0.07
-		lg.height = 1.0
-		NightKit.mesh(root, lg, log_mat, Vector3(0, 0.15, -2.0), Vector3(PI / 2 - 0.25, a, 0))
-	var flame := CylinderMesh.new()
-	flame.top_radius = 0.0
-	flame.bottom_radius = 0.32
-	flame.height = 0.9
-	var flame_mat := NightKit.glow_mat(Color(1.0, 0.45, 0.1), 4.0)
-	flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	flame_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	flame_mat.albedo_color.a = 0.55
-	flame_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for k in 3:   # three crossed, slightly turned flame cones read as a moving fire, not a solid cone
-		var f := NightKit.mesh(root, flame, flame_mat, Vector3(0.05 * (k - 1), 0.5 + 0.05 * k, -2.0), Vector3(0.12 * (k - 1), k * 1.1, 0.1 * (1 - k)))
-		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var core := CylinderMesh.new()
-	core.top_radius = 0.0
-	core.bottom_radius = 0.18
-	core.height = 0.6
-	NightKit.mesh(root, core, NightKit.glow_mat(Color(1.0, 0.85, 0.4), 9.0), Vector3(0, 0.4, -2.0))
+		RooftopDate._solid(root, Vector3(cos(a) * 0.75, 0.04, sin(a) * 0.75 - 2.0), Vector3(0.2, 0.08, 0.16), stone)
+	var kit := PartKit.new(_real())
+	kit.push(Transform3D(Basis(), Vector3(0, 0, -2.0)))
+	CampfireParts.build_fire(kit)
+	kit.pop()
+	kit.commit(root, "Campfire", 60.0)
+	CampfireParts.flames(root, Vector3(0, 0, -2.0))
 	var fire := OmniLight3D.new()
 	fire.name = "FireLight"
 	fire.light_color = Color(1.0, 0.55, 0.22)
@@ -436,15 +411,13 @@ static func _bonfire(root: Node3D) -> void:
 		root.add_child(embers)
 	# Two driftwood logs to sit on, either side of the fire, both looking at it and the sea beyond. Driftwood is
 	# sea-bleached: the willow bark, greyed.
-	var driftwood := _photo("bark_willow", 1.2, {"wetness": 0.05, "porosity": 0.9, "tint": Color(0.62, 0.58, 0.52), "tint_amount": 0.55},
-		NightKit.paint(Color(0.42, 0.36, 0.3), 0.85))
+	var seats := PartKit.new(_real())
 	for side in [-1.0, 1.0]:
-		var lg := CylinderMesh.new()
-		lg.top_radius = 0.2
-		lg.bottom_radius = 0.22
-		lg.height = 2.0
-		var body_pos := Vector3(side * 0.9, 0.22, 0.25)   # the seat is 0.2 m in front of the log
-		NightKit.mesh(root, lg, driftwood, body_pos, Vector3(0, 0, PI / 2))
+		# The seat is 0.2 m in front of the log; a sawn end out, the worn end toward the other log (D-1274).
+		seats.push(Transform3D(Basis(Vector3.UP, 0.0 if side < 0.0 else PI), Vector3(side * 0.9, 0.0, 0.25)))
+		CampfireParts.driftwood(seats, Vector3(0, 0.21, 0), 1.6, 0.21, 51 if side < 0.0 else 77)
+		seats.pop()
+	seats.commit(root, "Driftwood", 60.0)
 	_seat(root, "Seat0", Vector3(-0.9, 0, 0.05), 0.0)       # facing −Z: the fire, then the sea
 	_seat(root, "Seat1", Vector3(0.9, 0, 0.05), 0.0)
 	# Palms.
