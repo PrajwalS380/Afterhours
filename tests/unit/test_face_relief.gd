@@ -42,3 +42,18 @@ func test_shoulders_slope_into_the_neck() -> void:
 	var arm: Array = BodyLoft.arm(1.0, 1.0)
 	var deltoid: Array = arm.filter(func(r: Array) -> bool: return is_equal_approx((r[0] as Vector3).y, 1.44))[0]
 	assert_true((deltoid[0] as Vector3).x + float(deltoid[1]) < 0.25, "shoulders not wider than real ones")
+
+
+func test_beards_grow_over_the_jaw_and_leave_the_lips_clear() -> void:
+	# Beards, stubble and moustaches are shells over the shaped skin, not a ball over the jaw (D-1250).
+	assert_true(StandInFace.beard_cover("beard", PI * 0.5, 0.01) > 0.9, "the chin is covered")
+	assert_true(StandInFace.beard_cover("beard", PI * 0.5, 0.04) < 0.1, "the lips are clear")
+	assert_true(StandInFace.beard_cover("beard", PI * 0.5, 0.052) > 0.9, "a moustache over the upper lip")
+	assert_true(StandInFace.beard_cover("beard", PI * 0.5, 0.11) < 0.01, "nothing on the cheeks under the eyes")
+	assert_true(StandInFace.beard_cover("moustache", PI * 0.5, 0.01) < 0.01, "a moustache alone leaves the chin bare")
+	var beard := StandInFace.beard("beard").get_aabb()
+	var stubble := StandInFace.beard("stubble").get_aabb()
+	assert_true(beard.position.z < stubble.position.z - 0.004, "a beard stands proud of stubble")
+	assert_true(beard.end.y < 0.125 and beard.position.y > -0.03, "on the lower face (%s)" % beard)
+	assert_true(StandInFace.beard("beard").has_meta("own_colors"), "it carries its own skin-to-hair colours")
+	assert_eq(StandInFace.beard("none").get_surface_count(), 0)

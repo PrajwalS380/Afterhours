@@ -293,9 +293,10 @@ func _add_hair(parts: Array) -> void:
 					hair, Vector3(1.0, 1.35, 0.85), 0])
 		_: pass   # bald
 	match facial_hair:
-		"stubble": parts.append(["head", _sphere(0.086), Vector3(0, 0.032, -0.047), Color(skin.lerp(hair, 0.4), BodyLoft.KIND.hair), Vector3(1.0, 0.72, 0.8), 0])   # covers the jaw
-		"beard": parts.append(["head", _sphere(0.088), Vector3(0, 0.03, -0.05), hair, Vector3(1.0, 0.75, 0.82), 0])
-		"moustache": parts.append(["head", _box(Vector3(0.07, 0.016, 0.02)), Vector3(0, 0.06, -0.108), hair, Vector3.ONE, 0])
+		# Shells grown over the shaped jaw, chin and upper lip, thinning out at their edges (StandInFace.beard, D-1250).
+		"stubble": parts.append(["head", StandInFace.beard("stubble", skin.lerp(hair, 0.55), skin), Vector3.ZERO, Color(skin.lerp(hair, 0.55), BodyLoft.KIND.hair), Vector3.ONE, 0])
+		"beard": parts.append(["head", StandInFace.beard("beard", self.hair, skin), Vector3.ZERO, hair, Vector3.ONE, 0])
+		"moustache": parts.append(["head", StandInFace.beard("moustache", self.hair, skin), Vector3.ZERO, hair, Vector3.ONE, 0])
 
 
 ## AVA-013: a stylised mask over the face (Slow Reveal). Purely visual; "neon" glows in the accent colour.
@@ -389,8 +390,10 @@ func _add_part(st: SurfaceTool, part: Array, bone_pos: Vector3) -> void:
 	var bones := PackedInt32Array([_bone[part[0]], 0, 0, 0])
 	var weights := PackedFloat32Array([1.0, 0.0, 0.0, 0.0])
 	var turn: Basis = part[6] if part.size() > 6 else Basis.IDENTITY   # optional turn (glasses' rims face forward)
+	var tints: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+	var shaded := (part[1] as Mesh).has_meta("own_colors") and tints.size() == verts.size()   # a beard's own colours (D-1250)
 	for i in indices:
-		st.set_color(part[3])
+		st.set_color(Color(tints[i], (part[3] as Color).a) if shaded else part[3])
 		st.set_uv(Vector2.ZERO)
 		st.set_normal(turn * (normals[i] / scale_by).normalized())
 		st.set_bones(bones)

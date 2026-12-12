@@ -319,3 +319,117 @@ static func ear(side: float) -> ArrayMesh:
 	tmp.free()
 	_ears[side] = mesh
 	return mesh
+
+
+static var _beards := {}
+
+
+## A point on the head's skin at ring angle `a` (radians, π/2 = the front, 0 = the right side, as BodyLoft lays its
+## rings) and head-local height `y`, from the head loft's own rings (chin and jaw included) with the face's relief.
+static func skin_at(a: float, y: float) -> Vector3:
+	var rings: Array = BodyLoft.head()
+	var lo: Array = rings[0]
+	var hi: Array = rings[rings.size() - 1]
+	for i in rings.size() - 1:
+		if (rings[i + 1][0] as Vector3).y - 1.65 >= y:
+			lo = rings[i]
+			hi = rings[i + 1]
+			break
+	var y0 := (lo[0] as Vector3).y - 1.65
+	var y1 := (hi[0] as Vector3).y - 1.65
+	var t := clampf((y - y0) / maxf(y1 - y0, 0.0001), 0.0, 1.0)
+	var c := ((lo[0] as Vector3).lerp(hi[0], t)) - Vector3(0, 1.65, 0)
+	var rx := lerpf(float(lo[1]), float(hi[1]), t)
+	var rz := lerpf(float(lo[2]), float(hi[2]), t)
+	var p := Vector3(c.x + cos(a) * rx, y, c.z - sin(a) * rz)
+	var front := clampf(sin(a) * 1.6, 0.0, 1.0)
+	return p + Vector3(0, 0, -relief(p.x, y) * front)
+
+
+## How much beard grows at (a, y): 0 none, 1 full. "beard": the jaw, chin, cheeks below a line from the sideburns to
+## the mouth's corners, the moustache, and under the chin, with the lips left clear; "stubble" the same, shorter;
+## "moustache" only over the upper lip. Soft at the edges so it thins out into the skin.
+static func beard_cover(kind: String, a: float, y: float) -> float:
+	var p := skin_at(a, y)
+	var lips := smoothstep(0.022, 0.03, absf(p.x)) if y > 0.029 and y < 0.049 else 1.0
+	var tache := (1.0 - smoothstep(0.026, 0.034, absf(p.x))) * smoothstep(0.046, 0.049, y) * (1.0 - smoothstep(0.055, 0.059, y))
+	if kind == "moustache":
+		return tache
+	var s := sin(a)
+	if s < 0.0:
+		return 0.0
+	var cheek_line := lerpf(0.112, 0.062, smoothstep(0.25, 0.9, s))     # the sideburns high, down to the mouth's corners
+	var below := 1.0 - smoothstep(cheek_line - 0.012, cheek_line, y)
+	var sides := smoothstep(0.0, 0.12, s)                               # stops at the sideburns, in front of the ears
+	return maxf(below * sides * lips, tache)
+
+
+## The beard, stubble or moustache as a shell over the skin (D-1250), in the head bone's frame: thickest at the chin,
+## clumped a little, thinning to nothing at its edges. Coloured and shaded as hair by the body material.
+static func beard(kind: String, hair := Color(0.08, 0.06, 0.05), skin := Color(0.6, 0.45, 0.35)) -> ArrayMesh:
+	var key := "%s/%s/%s" % [kind, hair.to_html(false), skin.to_html(false)]
+	if _beards.has(key):
+		return _beards[key]
+	var depth: float = {"beard": 0.0075, "stubble": 0.0012, "moustache": 0.004}.get(kind, 0.0)
+	var mesh := ArrayMesh.new()
+	if depth <= 0.0:
+		_beards[key] = mesh
+		return mesh
+	var na := 48
+	var ny := 40
+	var y_lo := -0.019
+	var y_hi := 0.118
+	var pts := []
+	var cover := []
+	for j in ny + 1:
+		var y := lerpf(y_lo, y_hi, float(j) / ny)
+		var row := []
+		var crow := []
+		for i in na + 1:
+			var a := lerpf(-0.05, PI + 0.05, float(i) / na)
+			var m := beard_cover(kind, a, y)
+			var on := skin_at(a, y)
+			var out := (on - skin_at(a, y + 0.002)).cross(skin_at(a + 0.02, y) - on) * -1.0
+			out = out.normalized() if out.length() > 1e-9 else Vector3.FORWARD
+			if out.dot(on - Vector3(0, 0.06, -0.005)) < 0.0:   # away from the middle of the head
+				out = -out
+			var chin := 1.0 + 0.6 * (1.0 - smoothstep(0.0, 0.05, y)) * sin(a)
+			var clump := 0.85 + 0.15 * sin(a * 23.0 + y * 310.0)
+			row.append(on + out * (0.0006 + depth * m * chin * clump))
+			crow.append(m)
+		pts.append(row)
+		cover.append(crow)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in ny:
+		for i in na:
+			if minf(minf(cover[j][i], cover[j][i + 1]), minf(cover[j + 1][i], cover[j + 1][i + 1])) < 0.05:
+				continue
+			var q := [pts[j][i], pts[j][i + 1], pts[j + 1][i + 1], pts[j + 1][i]]
+			for t: Array in [[0, 1, 2], [0, 2, 3]]:
+				var v0: Vector3 = q[t[0]]
+				var v1: Vector3 = q[t[1]]
+				var v2: Vector3 = q[t[2]]
+				var centre := (v0 + v1 + v2) / 3.0
+				var face := (v1 - v0).cross(v2 - v0)
+				var head_out := centre - Vector3(0, 0.06, -0.005)
+				if face.dot(head_out) > 0.0:   # Godot's front faces are clockwise (as BodyLoft._tri)
+					var sw := v1
+					v1 = v2
+					v2 = sw
+				for v: Vector3 in [v0, v1, v2]:   # the colour thins from hair into the skin toward the edges
+					var thick := clampf((v - _nearest_skin(v)).length() / maxf(depth * 0.6, 0.0008), 0.0, 1.0)
+					st.set_color(skin.lerp(hair, 0.35 + 0.65 * thick))
+					st.add_vertex(v)
+	st.index()
+	st.generate_normals()
+	mesh = st.commit()
+	mesh.set_meta("own_colors", true)   # StandInHuman keeps these colours (skin into hair at the edges)
+	_beards[key] = mesh
+	return mesh
+
+
+## The skin point under `v` (straight in toward the head's middle): near enough for how thick the beard is there.
+static func _nearest_skin(v: Vector3) -> Vector3:
+	var a := atan2(-(v.z + 0.005), v.x)
+	return skin_at(a, v.y)
