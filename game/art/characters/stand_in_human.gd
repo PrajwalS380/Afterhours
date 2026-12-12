@@ -598,6 +598,21 @@ func foot_pitch(phase: float, left: bool) -> float:
 	return lerpf(-0.45, 0.25, smoothstep(0.0, 0.6, v))
 
 
+## The knee through a step (D-1267), negative = bent. Just after the heel lands the knee gives a little to take the
+## weight, then straightens as the body passes over it; it starts to bend before the toes leave the ground, bends
+## most early in the swing (more the faster the step) and straightens again to reach for the next heel strike.
+## Same timing as foot_pitch: the left heel lands at phase 0.25, its toes leave at 0.75.
+func knee_bend(phase: float, left: bool, move: float) -> float:
+	var sn := sin(phase * TAU) * (1.0 if left else -1.0)
+	var cs := cos(phase * TAU) * (1.0 if left else -1.0)
+	var swing := -maxf(0.0, -sin(phase * TAU + (0.0 if left else PI) - 1.257)) * (0.5 + 0.9 * move)
+	var load := 0.0
+	if cs < 0.0:
+		var u := (1.0 - sn) * 0.5   # 0 heel strike … 1 toe-off
+		load = -0.2 * sin(PI * clampf(u / 0.4, 0.0, 1.0)) * (0.6 + 0.4 * move)
+	return swing + load
+
+
 func _feet(t: Dictionary) -> void:
 	for side in ["l", "r"]:
 		var leg: float = float(t.get("hips_x", 0.0)) + float(t["hip_" + side]) + float(t["knee_" + side])
@@ -658,18 +673,27 @@ func _pose(delta: float) -> void:
 	t.hips_yaw = s * 0.08 * move
 	t.torso_x = -0.08 * move
 	t.torso_yaw = -s * 0.12 * move
-	t.head_yaw = 0.0 if move > 0.1 else sin(_idle * 0.9) * 0.2
+	# The head holds its gaze while the shoulders turn under it (D-1267): it undoes the torso's net turn.
+	t.head_yaw = s * 0.04 * move if move > 0.1 else sin(_idle * 0.9) * 0.2
 	var swing := lerpf(0.15, 0.6, move) if _speed > 0.25 else 0.0
-	t.hip_l = s * swing
-	t.hip_r = -s * swing
-	t.knee_l = -maxf(0.0, -sin(_phase * TAU + 0.6)) * (0.4 + 0.9 * move) if _speed > 0.25 else 0.0
-	t.knee_r = -maxf(0.0, sin(_phase * TAU + 0.6)) * (0.4 + 0.9 * move) if _speed > 0.25 else 0.0
+	var run := smoothstep(0.55, 0.85, move)
+	t.hip_l = s * swing + run * 0.3 * maxf(0.0, s)    # running, the knee drives up in front more than the leg
+	t.hip_r = -s * swing + run * 0.3 * maxf(0.0, -s)  # reaches back
+	t.torso_x -= 0.1 * run                             # and the body leans into it
+	t.knee_l = knee_bend(_phase, true, move) if _speed > 0.25 else 0.0
+	t.knee_r = knee_bend(_phase, false, move) if _speed > 0.25 else 0.0
 	t.shoulder_l = -s * swing * 0.7
 	t.shoulder_r = s * swing * 0.7
-	t.elbow_l = 0.2 + maxf(0.0, -s) * 0.4 * move
-	t.elbow_r = 0.2 + maxf(0.0, s) * 0.4 * move
+	t.elbow_l = 0.2 + maxf(0.0, -s) * 0.4 * move + run * 1.0   # runners carry their arms bent near a right angle
+	t.elbow_r = 0.2 + maxf(0.0, s) * 0.4 * move + run * 1.0
 	if _speed > 0.25:
-		t.hips_y += absf(c) * 0.035 * (0.5 + move)
+		# Walking, the body vaults over the straight stance leg (highest as the legs pass); running, it is lowest
+		# then (the leg takes the landing) and highest in the flight between steps (D-1267).
+		t.hips_y += lerpf(absf(c) * 0.035 * (0.5 + move), (1.0 - absf(c)) * 0.05, run)
+		# The pelvis dips on the swinging leg's side and the shoulders tilt back against it.
+		var walk := clampf(_speed, 0.0, 1.0) * (1.0 - run * 0.6)
+		t.hips_roll = -c * 0.07 * walk
+		t.torso_roll = c * 0.04 * walk
 
 	match pose:
 		Pose.CROUCH:

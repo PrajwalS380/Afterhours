@@ -100,6 +100,24 @@ func _ready() -> void:
 		add_child(h)
 		h.position = Vector3((i - 2.0) * 0.85, 0, -80.0)
 		h.rotation.y = PI
+	# A fourth and fifth row (D-1267): one stride walking and one running, eight frames each, seen from the side.
+	var strips := []
+	for row in 2:
+		for i in 8:
+			var h := StandInHuman.new()
+			h.top_cut = "tee"
+			add_child(h)
+			h.position = Vector3((i - 3.5) * 0.75, 0, -120.0 - row * 10.0)
+			h.rotation.y = PI * 0.5   # walking to the left of the picture
+			strips.append([h, 1.4 if row == 0 else 4.6, i / 8.0])
+	await get_tree().process_frame
+	for st: Array in strips:
+		var h: StandInHuman = st[0]
+		h.animate = false
+		for k in 20:
+			h._speed = st[1]
+			h._phase = st[2]
+			h._pose(0.5)
 	var cam := Camera3D.new()
 	cam.fov = 40.0
 	add_child(cam)
@@ -110,7 +128,8 @@ func _ready() -> void:
 		"wardrobe_feet": [Vector3(0.4, 0.35, -78.0), Vector3(-12, 0, 0)], "shoes": [Vector3(-0.4, 0.42, -79.0), Vector3(-28, 0, 0)],
 		"shoes_side": [Vector3(0.95, 0.28, -79.35), Vector3(-14, 55, 0)],
 		"hands": [Vector3(-0.9, 0.93, -79.45), Vector3(-8, 17, 0)],
-		"face": [Vector3(0.12, 1.74, -79.62), Vector3(-2, 16, 0)]}
+		"face": [Vector3(0.12, 1.74, -79.62), Vector3(-2, 16, 0)],
+		"walk_strip": [Vector3(0, 0.95, -112.0), Vector3(-2, 0, 0)], "run_strip": [Vector3(0, 0.95, -122.0), Vector3(-2, 0, 0)]}
 	for name in shots:
 		cam.position = shots[name][0]
 		cam.rotation_degrees = shots[name][1]
