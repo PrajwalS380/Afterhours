@@ -22,9 +22,10 @@ const BONES := [
 	["shoulder_r", "torso", Vector3(0.2, 0.52, 0)], ["elbow_r", "shoulder_r", Vector3(0, -0.29, 0)],
 	["hip_l", "hips", Vector3(-0.095, -0.05, 0)], ["knee_l", "hip_l", Vector3(0, -0.43, 0)],
 	["hip_r", "hips", Vector3(0.095, -0.05, 0)], ["knee_r", "hip_r", Vector3(0, -0.43, 0)],
+	["ankle_l", "knee_l", Vector3(0, -0.39, 0)], ["ankle_r", "knee_r", Vector3(0, -0.39, 0)],   # the feet roll (D-1264)
 	["gun", "torso", Vector3(0.15, 0.49, -0.06)],    # the right shoulder pocket, where a stock sits (D-1210)
 ]
-const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r"]
+const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r", "ankle_l", "ankle_r"]
 
 @export var walking := false
 @export var speed := 1.35                 ## m/s when walking by itself
@@ -565,6 +566,37 @@ func _process(delta: float) -> void:
 	_face_tick(delta)
 
 
+## The feet (D-1264): how each foot is pitched against the ground (+ toes up), turned into an ankle angle against
+## the leg above it. Walking, a foot lands on its heel with the toes up, rolls flat and stays flat while the body
+## passes over it, pushes off with the heel up, then swings through with the toes lifted clear. Standing, both feet
+## stay flat whatever the knees do; lying face down, they point back.
+func foot_pitch(phase: float, left: bool) -> float:
+	var sn := sin(phase * TAU) * (1.0 if left else -1.0)
+	var cs := cos(phase * TAU) * (1.0 if left else -1.0)
+	if cs < 0.0:   # stance: from heel strike (leg forward) to toe-off (leg back)
+		var u := (1.0 - sn) * 0.5
+		return 0.25 * (1.0 - smoothstep(0.0, 0.15, u)) - 0.45 * smoothstep(0.7, 1.0, u)
+	var v := (sn + 1.0) * 0.5   # swing: from toe-off back round to the next heel strike
+	return lerpf(-0.45, 0.25, smoothstep(0.0, 0.6, v))
+
+
+func _feet(t: Dictionary) -> void:
+	for side in ["l", "r"]:
+		var leg: float = float(t.get("hips_x", 0.0)) + float(t["hip_" + side]) + float(t["knee_" + side])
+		var pitch := 0.0
+		match pose:
+			Pose.PRONE:
+				pitch = leg - 0.6        # toes pointing back
+			Pose.SWIM:
+				pitch = leg - 0.5
+			Pose.DOWNED, Pose.SIT:
+				pitch = leg * 0.3
+			_:
+				if _speed > 0.25:
+					pitch = foot_pitch(_phase, side == "l") * clampf(_speed / 2.0, 0.4, 1.0)
+		t["ankle_" + side] = pitch - leg
+
+
 ## Standing still, a person is never frozen (D-1263): they breathe (the chest rises and the shoulders with it, about
 ## every 4 s), shift their weight from one leg to the other every so often (the free knee bends, the hip drops on
 ## that side and the shoulders tilt back against it), and their arms hang a little apart and unevenly. Each person
@@ -817,6 +849,7 @@ func _pose(delta: float) -> void:
 	_show_gun(arm_aim)
 	t.gun_x = clampf(aim_pitch, -1.2, 1.2) - t.hips_x - t.torso_x if arm_aim else 0.0
 
+	_feet(t)
 	var k := 1.0 - exp(-14.0 * delta)
 	if _cur.is_empty():
 		_cur = t.duplicate()
@@ -1081,7 +1114,7 @@ func set_gear(vest_level: int, helmet_level: int) -> void:
 		_mount_gear()
 
 
-## Part-built shoes over the lofted ones (D-1223), one on each shin bone, on screens with the realistic look only.
+## Part-built shoes over the lofted ones (D-1223), one on each ankle bone (D-1264), on screens with the realistic look only.
 ## One mesh per style and colours, shared by both feet and everyone wearing the same.
 func _mount_shoes(global_rest: Dictionary) -> void:
 	if not Greybox.use_realism():
@@ -1092,16 +1125,16 @@ func _mount_shoes(global_rest: Dictionary) -> void:
 	for side in ["l", "r"]:
 		var mount := BoneAttachment3D.new()
 		mount.name = "Shoe_" + side
-		mount.bone_name = "knee_" + side
+		mount.bone_name = "ankle_" + side
 		_skel.add_child(mount)
 		_shoe_mounts.append(mount)
 		var k := PartKit.new(false)
 		if not PartKit.cached(key):
 			ShoeLook.build(k, style, upper, sole)
-		var knee: Vector3 = global_rest["knee_" + side]
+		var ankle: Vector3 = global_rest["ankle_" + side]
 		for mi in k.commit(mount, "Body", ShoeLook.NEAR_M, key):
 			if mi:
-				(mi as MeshInstance3D).position = Vector3(0, -knee.y, 0)
+				(mi as MeshInstance3D).position = Vector3(0, -ankle.y, 0)
 
 
 ## Clothing details (D-1224): the top's on the torso bone, the trousers' on the hips bone (hidden under a kurta).

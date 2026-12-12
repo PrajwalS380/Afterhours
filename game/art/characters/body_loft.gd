@@ -53,6 +53,7 @@ static func leg(s: float, w: float) -> Array:
 	var x := 0.095 * s
 	var hip := "hip_" + ("l" if s < 0 else "r")
 	var knee := "knee_" + ("l" if s < 0 else "r")
+	var ankle := "ankle_" + ("l" if s < 0 else "r")
 	return [
 		[Vector3(x * 0.9, 0.94, 0.0), 0.088 * w, 0.094 * w, "bottom", {"hips": 0.5, hip: 0.5}],
 		[Vector3(x, 0.84, 0.0), 0.084 * w, 0.090 * w, "bottom", {hip: 1.0}],
@@ -62,9 +63,9 @@ static func leg(s: float, w: float) -> Array:
 		[Vector3(x, 0.40, 0.004), 0.054 * w, 0.060 * w, "bottom", {hip: 0.15, knee: 0.85}],
 		[Vector3(x, 0.31, 0.012), 0.056 * w, 0.064 * w, "bottom", {knee: 1.0}],   # calf, fuller at the back
 		[Vector3(x, 0.19, 0.006), 0.045 * w, 0.048 * w, "bottom", {knee: 1.0}],
-		[Vector3(x, 0.10, 0.004), 0.044 * w, 0.046 * w, "bottom", {knee: 1.0}],    # trouser hem, over the shoe
-		[Vector3(x, 0.10, 0.004), 0.034, 0.036, "shoe", {knee: 1.0}],
-		[Vector3(x, 0.07, 0.004), 0.036, 0.040, "shoe", {knee: 1.0}],
+		[Vector3(x, 0.10, 0.004), 0.044 * w, 0.046 * w, "bottom", {knee: 0.7, ankle: 0.3}],    # trouser hem, over the shoe
+		[Vector3(x, 0.10, 0.004), 0.034, 0.036, "shoe", {knee: 0.4, ankle: 0.6}],
+		[Vector3(x, 0.07, 0.004), 0.036, 0.040, "shoe", {ankle: 1.0}],
 	]
 
 
@@ -72,35 +73,35 @@ static func leg(s: float, w: float) -> Array:
 const SHOE_STYLES := ["trainer", "boot", "loafer"]
 
 
-## One shoe, lofted heel to toe (rings face along −Z). Weighted to the shin, like the old shoe.
+## One shoe, lofted heel to toe (rings face along −Z). Weighted to the ankle (D-1264).
 static func shoe(s: float, style := "trainer") -> Array:
 	var x := 0.095 * s
-	var knee := "knee_" + ("l" if s < 0 else "r")
+	var ankle := "ankle_" + ("l" if s < 0 else "r")   # the foot rolls on the ankle (D-1264)
 	if style == "boot":   # taller at the ankle, a rounder, higher toe box, a little wider all over
 		return [
-			[Vector3(x, 0.085, 0.050), 0.034, 0.036, "shoe", {knee: 1.0}],
-			[Vector3(x, 0.070, 0.048), 0.046, 0.052, "shoe", {knee: 1.0}],
-			[Vector3(x, 0.060, -0.020), 0.050, 0.052, "shoe", {knee: 1.0}],
-			[Vector3(x, 0.052, -0.100), 0.052, 0.046, "shoe", {knee: 1.0}],
-			[Vector3(x, 0.046, -0.165), 0.048, 0.038, "shoe", {knee: 1.0}],
-			[Vector3(x, 0.040, -0.205), 0.032, 0.026, "shoe", {knee: 1.0}],
+			[Vector3(x, 0.085, 0.050), 0.034, 0.036, "shoe", {ankle: 1.0}],
+			[Vector3(x, 0.070, 0.048), 0.046, 0.052, "shoe", {ankle: 1.0}],
+			[Vector3(x, 0.060, -0.020), 0.050, 0.052, "shoe", {ankle: 1.0}],
+			[Vector3(x, 0.052, -0.100), 0.052, 0.046, "shoe", {ankle: 1.0}],
+			[Vector3(x, 0.046, -0.165), 0.048, 0.038, "shoe", {ankle: 1.0}],
+			[Vector3(x, 0.040, -0.205), 0.032, 0.026, "shoe", {ankle: 1.0}],
 		]
 	if style == "loafer":   # low and slim, the foot's top shows the trouser hem
 		return [
-			[Vector3(x, 0.042, 0.055), 0.028, 0.030, "shoe", {knee: 1.0}],
-			[Vector3(x, 0.040, 0.040), 0.038, 0.040, "shoe", {knee: 1.0}],
-			[Vector3(x, 0.036, -0.020), 0.042, 0.036, "shoe", {knee: 1.0}],
-			[Vector3(x, 0.032, -0.100), 0.044, 0.032, "shoe", {knee: 1.0}],
-			[Vector3(x, 0.028, -0.165), 0.038, 0.025, "shoe", {knee: 1.0}],
-			[Vector3(x, 0.024, -0.200), 0.024, 0.018, "shoe", {knee: 1.0}],
+			[Vector3(x, 0.042, 0.055), 0.028, 0.030, "shoe", {ankle: 1.0}],
+			[Vector3(x, 0.040, 0.040), 0.038, 0.040, "shoe", {ankle: 1.0}],
+			[Vector3(x, 0.036, -0.020), 0.042, 0.036, "shoe", {ankle: 1.0}],
+			[Vector3(x, 0.032, -0.100), 0.044, 0.032, "shoe", {ankle: 1.0}],
+			[Vector3(x, 0.028, -0.165), 0.038, 0.025, "shoe", {ankle: 1.0}],
+			[Vector3(x, 0.024, -0.200), 0.024, 0.018, "shoe", {ankle: 1.0}],
 		]
 	return [
-		[Vector3(x, 0.050, 0.055), 0.030, 0.035, "shoe", {knee: 1.0}],
-		[Vector3(x, 0.050, 0.040), 0.040, 0.050, "shoe", {knee: 1.0}],
-		[Vector3(x, 0.045, -0.020), 0.045, 0.045, "shoe", {knee: 1.0}],
-		[Vector3(x, 0.040, -0.100), 0.048, 0.040, "shoe", {knee: 1.0}],
-		[Vector3(x, 0.035, -0.160), 0.044, 0.032, "shoe", {knee: 1.0}],
-		[Vector3(x, 0.030, -0.195), 0.030, 0.024, "shoe", {knee: 1.0}],
+		[Vector3(x, 0.050, 0.055), 0.030, 0.035, "shoe", {ankle: 1.0}],
+		[Vector3(x, 0.050, 0.040), 0.040, 0.050, "shoe", {ankle: 1.0}],
+		[Vector3(x, 0.045, -0.020), 0.045, 0.045, "shoe", {ankle: 1.0}],
+		[Vector3(x, 0.040, -0.100), 0.048, 0.040, "shoe", {ankle: 1.0}],
+		[Vector3(x, 0.035, -0.160), 0.044, 0.032, "shoe", {ankle: 1.0}],
+		[Vector3(x, 0.030, -0.195), 0.030, 0.024, "shoe", {ankle: 1.0}],
 	]
 
 
@@ -299,14 +300,14 @@ static func kurta(w: float) -> Array:
 ## A thin, slightly wider sole under each shoe (lighter than the upper, like a trainer's).
 static func sole(s: float, style := "trainer") -> Array:
 	var x := 0.095 * s
-	var knee := "knee_" + ("l" if s < 0 else "r")
+	var ankle := "ankle_" + ("l" if s < 0 else "r")   # the foot rolls on the ankle (D-1264)
 	var t := {"boot": 2.2, "loafer": 0.7}.get(style, 1.0) as float   # sole thickness: lug sole on boots, thin on loafers
 	var rings := [
-		[Vector3(x, 0.012, 0.060), 0.034, 0.012, "sole", {knee: 1.0}],
-		[Vector3(x, 0.012, 0.040), 0.046, 0.013, "sole", {knee: 1.0}],
-		[Vector3(x, 0.012, -0.100), 0.052, 0.013, "sole", {knee: 1.0}],
-		[Vector3(x, 0.014, -0.170), 0.046, 0.013, "sole", {knee: 1.0}],
-		[Vector3(x, 0.018, -0.205), 0.028, 0.012, "sole", {knee: 1.0}],
+		[Vector3(x, 0.012, 0.060), 0.034, 0.012, "sole", {ankle: 1.0}],
+		[Vector3(x, 0.012, 0.040), 0.046, 0.013, "sole", {ankle: 1.0}],
+		[Vector3(x, 0.012, -0.100), 0.052, 0.013, "sole", {ankle: 1.0}],
+		[Vector3(x, 0.014, -0.170), 0.046, 0.013, "sole", {ankle: 1.0}],
+		[Vector3(x, 0.018, -0.205), 0.028, 0.012, "sole", {ankle: 1.0}],
 	]
 	for r: Array in rings:
 		r[2] = float(r[2]) * t

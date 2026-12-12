@@ -52,6 +52,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 30 | Hair: scalp shell to a real hairline (temples, ears, sideburns, nape), strands and clumps | built (D-1260) | **Built** |
 | 31 | Building walls: photoscan repeat broken; rising damp, ledge streaks, plaster patches, cracks | built (D-1262) | **Built** |
 | 32 | People standing still: breathing, weight shifts from leg to leg, arms hanging unevenly | built (D-1263) | **Built** |
+| 33 | People's feet: ankle bones, heel strike, flat stance, toe-off, toes up in the swing, flat when standing | built (D-1264) | **Built** |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

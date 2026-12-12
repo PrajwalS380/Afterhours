@@ -22,9 +22,9 @@ func test_shoes_sit_on_the_lofted_shoes() -> void:
 		h.shoes = style
 		add_child(h)
 		var mount := h.find_child("Shoe_r", true, false) as BoneAttachment3D
-		assert_true(mount != null and mount.bone_name == "knee_r", "%s: rides the right shin" % style)
+		assert_true(mount != null and mount.bone_name == "ankle_r", "%s: rides the right ankle (D-1264)" % style)
 		var mi := mount.get_child(0) as MeshInstance3D
-		var ov := (Transform3D(Basis(), Vector3(0.095, 0.47, 0)) * mi.transform) * mi.mesh.get_aabb()   # rest pose
+		var ov := (Transform3D(Basis(), Vector3(0.095, 0.08, 0)) * mi.transform) * mi.mesh.get_aabb()   # rest pose (the ankle)
 		var loft := _loft_shoe_box(h)
 		assert_true(absf(ov.position.z - loft.position.z) < 0.03, "%s: toe ends where the shoe does" % style)
 		assert_true(absf(ov.end.z - loft.end.z) < 0.03, "%s: heel ends where the shoe does" % style)
