@@ -102,7 +102,8 @@ func build(seed_value: int) -> void:
 		for bd: Dictionary in buildings:
 			roofs.append({"c": bd.c, "w": bd.w, "d": bd.d, "top": bd.height})
 		RainCover.build(roofs)   # no rain and dry floors under roofs (D-1237)
-		BuildingParts.add(self, openings, ramps, buildings, blinds, models)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
+		BuildingParts.add(self, openings, ramps, buildings, blinds, models)
+		RoofDrips.build(self, buildings)   # water dripping off the roof edges in the rain (D-1253)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
 		StreetSurface.add(self, WATER_Z)   # kerbs, road markings, patches, manholes, drain grates (D-1220)
 		streamer = _stream_props()
 	var t0 := Time.get_ticks_msec()

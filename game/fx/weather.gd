@@ -175,6 +175,7 @@ func show_look(look: Dictionary) -> void:
 	_look = look
 	var wind := float(look.wind)
 	_rain.amount_ratio = clampf(float(look.rain), 0.0, 1.0)
+	RenderingServer.global_shader_parameter_set("rain_amount", clampf(float(look.rain), 0.0, 1.0))   # roof drips (D-1253)
 	_rain.emitting = look.rain > 0.01
 	_rain_pm.direction = Vector3(0.08 + wind * 0.03, -1, 0.04 + wind * 0.01).normalized()
 	if look.snow > 0.01 and _snow == null:
