@@ -241,6 +241,19 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 			p.append((r[0] as Vector3) + side * c * float(r[1]) + front * sn * float(r[2]))
 			n.append((side * c / float(r[1]) + front * sn / float(r[2])).normalized())
 		pts.append([p, n])
+	# Which way round the sides go depends on the loft's direction (up the torso, down the legs): decide it once from
+	# the quad that shows it most clearly, so flat steps (a sleeve's cuff) wind the same way as their neighbours.
+	var flip := false
+	var best := 0.0
+	for i in rings.size() - 1:
+		for k in SIDES:
+			var k2 := (k + 1) % SIDES
+			var p0: Vector3 = pts[i][0][k]
+			var face := ((pts[i][0][k2] as Vector3) - p0).cross((pts[i + 1][0][k] as Vector3) - p0)
+			var d := face.normalized().dot((pts[i][1][k] as Vector3) + (pts[i][1][k2] as Vector3)) if face.length() > 1e-9 else 0.0
+			if absf(d) > best:
+				best = absf(d)
+				flip = d > 0.0
 	for i in rings.size() - 1:
 		var ra: Array = rings[i]
 		var rb: Array = rings[i + 1]
@@ -252,12 +265,13 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 			var a1 := Vector2(ub * u_len[i], vs[i])
 			var b0 := Vector2(ua * u_len[i + 1], vs[i + 1])
 			var b1 := Vector2(ub * u_len[i + 1], vs[i + 1])
-			_vert(st, pts[i][0][k], pts[i][1][k], ra, bones, colors, a0)
-			_vert(st, pts[i][0][k2], pts[i][1][k2], ra, bones, colors, a1)
-			_vert(st, pts[i + 1][0][k], pts[i + 1][1][k], rb, bones, colors, b0)
-			_vert(st, pts[i][0][k2], pts[i][1][k2], ra, bones, colors, a1)
-			_vert(st, pts[i + 1][0][k2], pts[i + 1][1][k2], rb, bones, colors, b1)
-			_vert(st, pts[i + 1][0][k], pts[i + 1][1][k], rb, bones, colors, b0)
+			var v00 := [pts[i][0][k], pts[i][1][k], ra, a0]
+			var v01 := [pts[i][0][k2], pts[i][1][k2], ra, a1]
+			var v10 := [pts[i + 1][0][k], pts[i + 1][1][k], rb, b0]
+			var v11 := [pts[i + 1][0][k2], pts[i + 1][1][k2], rb, b1]
+			for tri: Array in ([[v00, v10, v01], [v01, v10, v11]] if flip else [[v00, v01, v10], [v01, v11, v10]]):
+				for v: Array in tri:
+					_vert(st, v[0], v[1], v[2], bones, colors, v[3])
 	# Caps: a fan at each end, facing out along the axis.
 	for end in [0, rings.size() - 1]:
 		var r: Array = rings[end]
@@ -267,14 +281,22 @@ static func add(st: SurfaceTool, rings: Array, axis: Vector3, bones: Dictionary,
 			var k2 := (k + 1) % SIDES
 			var a: Vector3 = pts[end][0][k]
 			var b: Vector3 = pts[end][0][k2]
-			if end == 0:
-				_vert(st, centre, out_n, r, bones, colors)
-				_vert(st, b, out_n, r, bones, colors)
-				_vert(st, a, out_n, r, bones, colors)
-			else:
-				_vert(st, centre, out_n, r, bones, colors)
-				_vert(st, a, out_n, r, bones, colors)
-				_vert(st, b, out_n, r, bones, colors)
+			_tri(st, [centre, out_n, r, Vector2.ZERO], [a, out_n, r, Vector2.ZERO], [b, out_n, r, Vector2.ZERO], bones, colors)
+
+
+## One triangle, wound so its front face looks out along the vertices' normals (Godot's front faces are clockwise).
+## A fixed vertex order turned lofts that run up the body inside out: they still looked lit (the normals are set by
+## hand) but the depth was the far wall's, so anything worn on the near side showed through the body.
+static func _tri(st: SurfaceTool, a: Array, b: Array, c: Array, bones: Dictionary, colors: Dictionary) -> void:
+	var pa: Vector3 = a[0]
+	var face := ((b[0] as Vector3) - pa).cross((c[0] as Vector3) - pa)
+	var out: Vector3 = (a[1] as Vector3) + (b[1] as Vector3) + (c[1] as Vector3)
+	if face.dot(out) > 0.0:
+		var t := b
+		b = c
+		c = t
+	for v: Array in [a, b, c]:
+		_vert(st, v[0], v[1], v[2], bones, colors, v[3])
 
 
 static func _vert(st: SurfaceTool, p: Vector3, n: Vector3, ring: Array, bones: Dictionary, colors: Dictionary, uv := Vector2.ZERO) -> void:

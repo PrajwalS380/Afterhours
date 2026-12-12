@@ -175,6 +175,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-184 | Litter and wall wear | SYS-W12, GFX-007 | **done** (branch `core/realism-wear`): `StreetSurface._litter`, `game/art/props/wall_wear.gd`, `BuildingParts.Batch.tri`, tests in `test_street_surface.gd` / `test_building_parts.gd`. |
 | L-185 | Turning fans, flickering tubes | SYS-W12, GFX-007 | **done** (branch `core/realism-motion`): `part_finish.gdshader` `spin`, `game/art/shaders/tube_lamp.gdshader`, `RoomParts.fan_material`, test in `test_building_parts.gd`. |
 | L-186 | Shoes part by part | AVA-007, GFX-007 | **done** (branch `core/realism-shoes`): `game/art/characters/shoe_look.gd`, `StandInHuman._mount_shoes`, `tests/unit/test_shoe_look.gd`, `people_render.tscn` shots `shoes`, `shoes_side`. |
+| L-187 | Clothes part by part; body winding fix | AVA-007, GFX-007 | **done** (branch `core/realism-clothes`): `game/art/characters/clothes_look.gd`, `StandInHuman._mount_clothes`, `BodyLoft._tri` / per-loft winding, `tests/unit/test_clothes_look.gd`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -175,6 +175,7 @@ func _ready() -> void:
 		_hair.extra_cull_margin = 1.0
 		_hair.visibility_range_end = HairCards.NEAR_M
 	_mount_shoes(global_rest)
+	_mount_clothes(global_rest)
 	_mount_gear()
 
 
@@ -1001,6 +1002,34 @@ func _mount_shoes(global_rest: Dictionary) -> void:
 		for mi in k.commit(mount, "Body", ShoeLook.NEAR_M, key):
 			if mi:
 				(mi as MeshInstance3D).position = Vector3(0, -knee.y, 0)
+
+
+## Clothing details (D-1224): the top's on the torso bone, the trousers' on the hips bone (hidden under a kurta).
+func _mount_clothes(global_rest: Dictionary) -> void:
+	if not Greybox.use_realism():
+		return
+	var w: float = {"slim": 0.88, "regular": 1.0, "broad": 1.14}.get(build, 1.0)
+	var cut := top_cut if top_cut in BodyLoft.CUTS else "jacket"
+	var parts := [["ClothesTop", "torso", "top:%s:%s:%s" % [cut, build, jacket.to_html(false)]]]
+	if cut != "kurta":
+		parts.append(["ClothesBottom", "hips", "bottom:%s:%s" % [build, trousers.to_html(false)]])
+	for spec: Array in parts:
+		var mount := BoneAttachment3D.new()
+		mount.name = spec[0]
+		mount.bone_name = spec[1]
+		_skel.add_child(mount)
+		_shoe_mounts.append(mount)                    # styled like the shoes: no shadow, the body's layers
+		var k := PartKit.new(false)
+		var key := "clothes:" + str(spec[2])
+		if not PartKit.cached(key):
+			if spec[0] == "ClothesTop":
+				ClothesLook.top(k, cut, w, jacket)
+			else:
+				ClothesLook.trousers(k, w, trousers)
+		var bone_y: float = (global_rest[spec[1]] as Vector3).y
+		for mi in k.commit(mount, "Body", ClothesLook.NEAR_M, key):
+			if mi:
+				(mi as MeshInstance3D).position = Vector3(0, -bone_y, 0)
 
 
 ## The vest on the torso bone and the helmet on the head bone, each a part-built mesh shared by everyone wearing it.
