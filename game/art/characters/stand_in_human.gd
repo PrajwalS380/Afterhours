@@ -254,11 +254,12 @@ void fragment() {
 		RIM = shoe ? 0.0 : 0.35;
 		RIM_TINT = 0.9;
 	} else {
-		// Hair: a soft sheen, not a glossy helmet.
-		ROUGHNESS = 0.72;
-		SPECULAR = 0.3;
-		RIM = 0.3;
-		RIM_TINT = 0.4;
+		// Hair: a soft sheen, not a glossy helmet. Only a faint rim: the long hair's fall is thin, so seen edge-on
+		// all of it is "grazing" and a strong rim lit it as a white sheet (D-1249).
+		ROUGHNESS = 0.78;
+		SPECULAR = 0.2;
+		RIM = 0.05;
+		RIM_TINT = 0.2;
 	}
 }
 """
@@ -272,9 +273,10 @@ func _add_hair(parts: Array) -> void:
 		"buzz": parts.append(["head", _sphere(0.107), Vector3(0, 0.135, 0.015), hair, Vector3(0.9, 0.62, 0.96), 0])
 		"long":
 			parts.append(["head", _sphere(0.11), Vector3(0, 0.15, 0.02), hair, Vector3(0.94, 0.78, 1.02), 0])
-			# The fall of hair down the back: rounded and thinning towards the ends (it was a flat box).
-			parts.append(["head", _capsule(0.088, 0.30), Vector3(0, -0.005, 0.062), hair, Vector3(1.0, 1.0, 0.5), 0])
-			parts.append(["head", _capsule(0.07, 0.2), Vector3(0, -0.07, 0.07), hair.darkened(0.08), Vector3(1.0, 1.0, 0.42), 0])
+			# The fall of hair down the back: rounded and thinning towards the ends, as stretched spheres (as capsules it
+			# rendered as a glaring white sheet seen side-on, D-1249).
+			parts.append(["head", _sphere(0.088), Vector3(0, -0.005, 0.062), hair, Vector3(1.0, 1.7, 0.5), 0])
+			parts.append(["head", _sphere(0.07), Vector3(0, -0.07, 0.07), hair.darkened(0.08), Vector3(1.0, 1.43, 0.42), 0])
 		"bun":
 			parts.append(["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.92, 0.75, 1.0), 0])
 			parts.append(["head", _sphere(0.05), Vector3(0, 0.215, 0.09), hair, Vector3.ONE, 0])
@@ -1096,15 +1098,6 @@ func _show_gun(on: bool) -> void:
 		_skel.set_bone_pose_scale(_bone.gun, Vector3.ONE if on else Vector3.ONE * 0.001)
 		if _gun_mount:
 			_gun_mount.visible = on        # a put-away gun costs no draw calls
-
-
-func _capsule(r: float, h: float) -> CapsuleMesh:
-	var c := CapsuleMesh.new()
-	c.radius = r
-	c.height = maxf(h, r * 2.0)
-	c.radial_segments = 12
-	c.rings = 4
-	return c
 
 
 func _sphere(r: float) -> SphereMesh:

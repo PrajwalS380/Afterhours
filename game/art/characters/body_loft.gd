@@ -38,7 +38,8 @@ static func torso(w: float) -> Array:
 		[Vector3(0, 1.28, -0.010), 0.166 * w, 0.116 * w, "top", {"torso": 1.0}],
 		[Vector3(0, 1.38, -0.008), 0.178 * w, 0.118 * w, "top", {"torso": 1.0}],
 		[Vector3(0, 1.45, 0.000), 0.182 * w, 0.104 * w, "top", {"torso": 1.0}],
-		[Vector3(0, 1.50, 0.005), 0.130 * w, 0.085 * w, "top", {"torso": 1.0}],
+		[Vector3(0, 1.49, 0.004), 0.165 * w, 0.094 * w, "top", {"torso": 1.0}],     # the trapezius slopes from the
+		[Vector3(0, 1.515, 0.006), 0.125 * w, 0.082 * w, "top", {"torso": 1.0}],    # shoulders up to the neck
 		# the collar, then the neck
 		[Vector3(0, 1.54, 0.008), 0.072, 0.070, "top", {"torso": 0.7, "neck": 0.3}],
 		[Vector3(0, 1.54, 0.008), 0.058, 0.060, "skin", {"torso": 0.6, "neck": 0.4}],
@@ -111,10 +112,10 @@ static func arm(s: float, w: float) -> Array:
 	return [
 		# the top of the shoulder, domed into the torso (the sleeve began with a flat lid, which read as boxy)
 		[Vector3(x * 0.80, 1.513, 0.0), 0.030 * w, 0.036 * w, "top", {"torso": 0.6, sh: 0.4}],
-		[Vector3(x * 0.85, 1.503, 0.0), 0.050 * w, 0.056 * w, "top", {"torso": 0.55, sh: 0.45}],
-		[Vector3(x * 0.88, 1.49, 0.0), 0.060 * w, 0.064 * w, "top", {"torso": 0.5, sh: 0.5}],
-		[Vector3(x, 1.44, 0.0), 0.058 * w, 0.062 * w, "top", {"torso": 0.15, sh: 0.85}],    # deltoid
-		[Vector3(x, 1.34, 0.0), 0.050 * w, 0.054 * w, "top", {sh: 1.0}],
+		[Vector3(x * 0.85, 1.503, 0.0), 0.046 * w, 0.054 * w, "top", {"torso": 0.55, sh: 0.45}],
+		[Vector3(x * 0.9, 1.488, 0.0), 0.052 * w, 0.06 * w, "top", {"torso": 0.5, sh: 0.5}],
+		[Vector3(x * 0.975, 1.44, 0.0), 0.051 * w, 0.058 * w, "top", {"torso": 0.15, sh: 0.85}],    # deltoid
+		[Vector3(x, 1.36, 0.0), 0.046 * w, 0.05 * w, "top", {sh: 1.0}],
 		[Vector3(x, 1.25, 0.0), 0.045 * w, 0.048 * w, "top", {sh: 0.8, el: 0.2}],
 		[Vector3(x, 1.18, 0.0), 0.042 * w, 0.044 * w, "top", {sh: 0.5, el: 0.5}],          # elbow
 		[Vector3(x, 1.11, -0.004), 0.044 * w, 0.044 * w, "top", {sh: 0.15, el: 0.85}],     # forearm

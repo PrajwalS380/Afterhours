@@ -43,6 +43,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 21 | The waterfront: sea wall bays, pier railings and piles | built (D-1246) | **Built** |
 | 22 | The map's boundary wall: precast bays, stains, barbed and razor wire | built (D-1247) | **Built** |
 | 23 | People's faces: brow, sockets, cheekbones, lips, chin; real ears; hair without glare | built (D-1248) | **Built** |
+| 24 | People's shoulders (deltoid, trapezius) and the fall of long hair | built (D-1249) | **Built** |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

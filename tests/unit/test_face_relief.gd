@@ -27,3 +27,18 @@ func test_ears_are_shaped_and_mirrored() -> void:
 func test_hair_cards_have_no_glare() -> void:
 	# A highlight on cards seen edge-on flared white; hair cards are matte.
 	assert_eq(HairCards.material().specular_mode, BaseMaterial3D.SPECULAR_DISABLED)
+
+
+func test_shoulders_slope_into_the_neck() -> void:
+	# The torso narrows in steps from the shoulder to the neck (the trapezius), and the deltoid is no ball (D-1249).
+	var torso: Array = BodyLoft.torso(1.0)
+	var at := func(y: float) -> float:
+		for r: Array in torso:
+			if absf((r[0] as Vector3).y - y) < 0.0005 and r[3] == "top":
+				return float(r[1])
+		return -1.0
+	assert_true(at.call(1.49) > 0.0 and at.call(1.515) > 0.0, "rings for the slope of the shoulders")
+	assert_true(at.call(1.45) > at.call(1.49) and at.call(1.49) > at.call(1.515), "narrowing to the neck")
+	var arm: Array = BodyLoft.arm(1.0, 1.0)
+	var deltoid: Array = arm.filter(func(r: Array) -> bool: return is_equal_approx((r[0] as Vector3).y, 1.44))[0]
+	assert_true((deltoid[0] as Vector3).x + float(deltoid[1]) < 0.25, "shoulders not wider than real ones")
