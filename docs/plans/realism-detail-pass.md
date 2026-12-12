@@ -36,6 +36,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 14 | Weather: rain streaks, splashes, drips, and no rain or puddles under roofs | soft streaks (D-1230); splashes on the road (D-1231); dry under cover (D-1237); drips from roofs next | In progress |
 | 15 | Buildings: windows on blank walls, curtains, lit rooms, then balconies, grilles, AC units, signs | blind windows with curtained lit/dark panes (D-1232); the rest next | In progress |
 | 16 | Market and loose props: stalls, fish counters, crates and pallets, the bar counter | stalls built (D-1233); loaded pallets for the loose boxes (D-1234); parked cars are the real cars (D-1235); fish counters (D-1236); metro kiosks and the bar next | In progress |
+| 17 | Vehicles in the world: parked cars, the metro train, delivery trucks, boats | parked cars (D-1235); the metro train and its rails (D-1238); station lighting, the boat and trucks next | In progress |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

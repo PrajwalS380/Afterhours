@@ -192,3 +192,22 @@ func test_fish_counters_fill_their_box() -> void:
 		"the counter covers the 6 x 2 m box the map collides with")
 	assert_true(box.position.y > -0.05 and box.end.y < 2.3, "on the ground; the scale arm under 2.3 m")
 	assert_true(box.end.z < 1.2 and box.position.x > -3.2 and box.end.x < 3.3, "nothing sticks into the aisle")
+
+
+func test_the_metro_train_is_built_part_by_part() -> void:
+	var t := MetroTrain.build()
+	add_child(t)
+	var mi := t.get_node("Train") as MeshInstance3D
+	var box := mi.mesh.get_aabb()
+	assert_true(box.size.x > 55.0 and box.size.x < 60.0, "three cars, about 57 m (%.1f)" % box.size.x)
+	assert_true(box.size.z < 3.3 and box.end.y < 5.4 and box.position.y > -0.05, "within the old 3.2 m gauge, on the rails")
+	var names := []
+	for s in mi.mesh.get_surface_count():
+		names.append((mi.mesh as ArrayMesh).surface_get_name(s))
+	for want in ["solid", "glass", "cabin_light", "head", "tail"]:
+		assert_true(want in names, "has %s" % want)
+	assert_eq(t.find_children("*", "OmniLight3D", true, false).size(), 3, "one saloon light a car")
+	t.queue_free()
+	var track := MetroTrain.track(60.0)
+	assert_true(track.get_child_count() >= 1, "the track builds")
+	track.free()

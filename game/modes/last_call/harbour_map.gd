@@ -495,13 +495,21 @@ func _metro(c: Vector3) -> void:
 	_batch.box("metro", hall + Vector3(0, -0.4, -13), Vector3(60, 0.2, 4), "rail", Vector3.ZERO, false)
 	extraction_points["metro"] = hall + Vector3(0, 0, -8)
 	metro_train = Node3D.new()
-	var train := MeshInstance3D.new()
-	var tm := BoxMesh.new()
-	tm.size = Vector3(56, 3.2, 3.2)
-	train.mesh = tm
-	train.material_override = palette.material_for("train")
-	train.position = hall + Vector3(0, 1.6, -13.5)
-	metro_train.add_child(train)
+	if palette.realistic:   # the train and its track part by part (D-1238)
+		var cars := MetroTrain.build()
+		cars.position = hall + Vector3(0, 0.04, -13.0)      # on the rail heads
+		metro_train.add_child(cars)
+		var track := MetroTrain.track(60.0)
+		track.position = hall + Vector3(0, -0.14, -13.0)    # ballast laid on the track bed
+		add_child(track)
+	else:
+		var train := MeshInstance3D.new()
+		var tm := BoxMesh.new()
+		tm.size = Vector3(56, 3.2, 3.2)
+		train.mesh = tm
+		train.material_override = palette.material_for("train")
+		train.position = hall + Vector3(0, 1.6, -13.5)
+		metro_train.add_child(train)
 	metro_train.visible = false
 	add_child(metro_train)
 	_neon_strip("metro", hall + Vector3(0, 5.6, 17.2), Vector3(30, 0.3, 0.1))

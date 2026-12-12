@@ -83,14 +83,17 @@ func _ready() -> void:
 		print("saved shots")
 		get_tree().quit()
 		return
-	if only in ["street", "building", "stall", "parking", "fish"]:   # D-1220 / D-1218 / D-1233 / D-1235
+	if only in ["street", "building", "stall", "parking", "fish", "train"]:
+		if map.metro_train:
+			map.metro_train.visible = true   # D-1220 / D-1218 / D-1233 / D-1235
 		var mc := HarbourMap.sector_center("market")
 		var nc := HarbourMap.sector_center("nightclub")
 		var fc := HarbourMap.sector_center("fish_market")
+		var mt := HarbourMap.sector_center("metro") + Vector3(0, 0, -45)
 		var at := {"street": Vector3(92.0, 1.7, 118.0), "building": Vector3(-60.0, 1.7, -75.0),
-			"stall": mc + Vector3(30.4, 1.55, 3.6), "parking": nc + Vector3(-45.5, 1.6, 39.0), "fish": fc + Vector3(-15.2, 1.65, -7.2)}[only] as Vector3
+			"stall": mc + Vector3(30.4, 1.55, 3.6), "parking": nc + Vector3(-45.5, 1.6, 39.0), "fish": fc + Vector3(-15.2, 1.65, -7.2), "train": mt + Vector3(-23.0, 1.7, -7.6)}[only] as Vector3
 		var look := {"street": Vector3(100.0, 0.0, 100.0), "building": Vector3(-60.0, 3.0, -62.0),
-			"stall": mc + Vector3(32.0, 1.2, 0.0), "parking": nc + Vector3(-36.0, 0.7, 46.0), "fish": fc + Vector3(-17.0, 1.0, -10.0)}[only] as Vector3
+			"stall": mc + Vector3(32.0, 1.2, 0.0), "parking": nc + Vector3(-36.0, 0.7, 46.0), "fish": fc + Vector3(-17.0, 1.0, -10.0), "train": mt + Vector3(-29.0, 1.6, -13.0)}[only] as Vector3
 		if args.has("at"):
 			var v := str(args.at).split_floats(",")
 			at = Vector3(v[0], v[1], v[2])
@@ -99,6 +102,12 @@ func _ready() -> void:
 			look = Vector3(v[0], v[1], v[2])
 		cam.global_position = at
 		cam.look_at(look)
+		if args.has("lamp"):   # inspection only: a fill light at the camera to see detail in dark scenes
+			var fill := OmniLight3D.new()
+			fill.omni_range = 30.0
+			fill.light_energy = 2.0
+			add_child(fill)
+			fill.global_position = at + Vector3(0, 1.0, 0)
 		for f in 30:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(out_path(out, tier, only))
