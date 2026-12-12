@@ -310,7 +310,8 @@ jobs:
           grep -q "DRAW CALL CHECK PASS" drawcalls.log
 
       # The dev APK uses the gradle build (D-1277) so the AfterhoursPhone plugin (reminders, avatar video and
-      # Google sign-in) is inside it. Gradle downloads are cached; a warm build adds about 3-5 minutes.
+      # Google sign-in) is inside it. --install-android-build-template unpacks Godot's gradle project (android_source.zip,
+      # tools/ci/install_godot.sh) during the export. Gradle downloads are cached; a warm build adds about 3-5 minutes.
       - name: Build the AfterhoursPhone Android plugin (reminders, avatar video, Google sign-in)
         run: tools/android/build_plugin.sh
 
@@ -322,13 +323,10 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('tools/ci/godot-version.env', 'addons/afterhours_phone/export_plugin.gd') }}
 
-      - name: Install the Android build template
-        run: godot --headless --path . --install-android-build-template --quit 2>&1 | tee template.log
-
       - name: Export debug APK
         run: |
           mkdir -p build/android
-          godot --headless --path . --export-debug "Android Dev" build/android/afterhours-dev.apk 2>&1 | tee export.log
+          godot --headless --path . --install-android-build-template --export-debug "Android Dev" build/android/afterhours-dev.apk 2>&1 | tee export.log
           tools/ci/check_log.sh export.log
 
       - name: Verify APK (arm64 only, shared debug key)
