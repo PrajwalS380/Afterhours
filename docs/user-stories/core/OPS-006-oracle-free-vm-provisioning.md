@@ -46,3 +46,6 @@ Paid server (OPS-016).
 
 ## Status
 🟡 Partly built — Built: setup script + phone guide (#4). Missing: the live VM, which waits for playtests (D-31).
+
+## Gap plan (2026-12-11, D-1173)
+**Owner.** Code and guide are done. Create the free VM when the first playtest is booked (`docs/ops/oracle-setup.md`). ₹0. Whole list: `docs/plans/2026-12-gap-plan.md`.

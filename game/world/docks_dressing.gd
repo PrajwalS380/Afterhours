@@ -11,6 +11,7 @@ extends RefCounted
 const PH := "res://game/art/third_party/polyhaven/"
 const SURFACE := preload("res://game/art/shaders/kalapur_surface.gdshader")
 const SODIUM := Color(1.0, 0.56, 0.24)
+const PROP_DETAIL_M := 55.0              ## props are drawn up to this far (GFX-005: each is its own draw call, D-1137)
 const GROUND_TILES := 4                  ## the ground overlay in 4×4 pieces: each piece is lit by its nearby lamps
 ## Container-style paints for the cargo boxes (as in the hero block): oxide red, navy, teal, mustard, grey.
 const PAINTS := [Color("8c3b2e"), Color("27384f"), Color("2f5f5c"), Color("8a6a24"), Color("55585c")]
@@ -28,7 +29,7 @@ static func materials(batch: GreyboxBatch) -> void:
 			batch.set_chunk_material("docks", kind, m)
 	# The warehouse keeps its procedural brick: it draws the windows (and the lit ones) on the facade, which the
 	# photoscan can't. Checked in before/after shots (2026-12-08).
-	put.call("wall", d.surface("concrete_wall_008", 0.3, {"wetness": 0.6, "porosity": 0.7}))
+	put.call("wall", d.surface("concrete_wall_008", 0.3, {"wetness": 0.6, "porosity": 0.7, "weathering": 1.0}))
 	put.call("pier", d.surface("cracked_concrete", 0.3, {"wetness": 0.9, "puddles": 0.45}))
 	put.call("crate", d.surface("container_side", 0.4, {"wetness": 0.7, "metal": 0.6,
 		"tint": PAINTS[d._rng.randi() % PAINTS.size()], "tint_amount": 0.8}))
@@ -66,6 +67,7 @@ func surface(id: String, uv_scale: float, opts: Dictionary = {}) -> ShaderMateri
 	m.set_shader_parameter("puddles", opts.get("puddles", 0.0))
 	m.set_shader_parameter("metal", opts.get("metal", 0.0))
 	m.set_shader_parameter("brightness", opts.get("brightness", 1.0))
+	m.set_shader_parameter("weathering", opts.get("weathering", 0.0))
 	if opts.has("tint"):
 		m.set_shader_parameter("tint", opts.tint)
 		m.set_shader_parameter("tint_amount", opts.get("tint_amount", 0.8))
@@ -125,7 +127,7 @@ func _props(root: Node3D, c: Vector3, pier: Vector3, water_z: float) -> void:
 ## (60 meshes) was dropped for the same draw-call reason.
 func _lights(root: Node3D, c: Vector3, pier: Vector3) -> void:
 	var p := Vector3(pier.x - 6.5, 0, pier.z - 16)
-	if _model(root, "street_lamp_01", p, PI * 0.5, 2.3) == null:
+	if _model(root, "street_lamp_01", p, PI * 0.5, 2.3, false) == null:   # a landmark: drawn at any distance, like its glow
 		return
 	var bulb := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -142,14 +144,32 @@ func _lights(root: Node3D, c: Vector3, pier: Vector3) -> void:
 	root.add_child(bulb)
 
 
-func _model(root: Node3D, id: String, pos: Vector3, rot_y := 0.0, scale_f := 1.0) -> Node3D:
-	var p := PH + "models/%s/%s_1k.gltf" % [id, id]
-	if not ResourceLoader.exists(p):
-		return null
-	var n: Node3D = (load(p) as PackedScene).instantiate()
+func _model(root: Node3D, id: String, pos: Vector3, rot_y := 0.0, scale_f := 1.0, fade := true) -> Node3D:
+	var n: Node3D
+	if id in StreetProps.IDS:                  # part-built Indian street props (D-1217)
+		n = StreetProps.build(id)
+	else:
+		var p := PH + "models/%s/%s_1k.gltf" % [id, id]
+		if not ResourceLoader.exists(p):
+			return null
+		n = (load(p) as PackedScene).instantiate()
 	n.name = id
 	n.position = pos
 	n.rotation.y = rot_y
 	n.scale = Vector3.ONE * scale_f
 	root.add_child(n)
+	if fade:
+		_fade(n)
 	return n
+
+
+## Small props stop drawing beyond PROP_DETAIL_M (fading out over the last 5 m), so a view across several sectors
+## doesn't pay for hundreds of barrels it can't see (draw-call budget, D-1137).
+static func _fade(n: Node) -> void:
+	if n is GeometryInstance3D:
+		var g := n as GeometryInstance3D
+		g.visibility_range_end = PROP_DETAIL_M
+		g.visibility_range_end_margin = 5.0
+		g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	for ch in n.get_children():
+		_fade(ch)

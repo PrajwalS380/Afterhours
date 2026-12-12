@@ -10,7 +10,7 @@ extends Node3D
 ##   • driven = true: a PlayerBody moves it; it measures its own speed and copies `pose`, `armed`,
 ##     `aim_pitch` (Step 1.11).
 
-enum Pose { STAND, CROUCH, PRONE, DOWNED, SIT }
+enum Pose { STAND, CROUCH, PRONE, DOWNED, SIT, SWIM }
 
 const STRIDE := 1.5            ## m per full walk cycle (two steps)
 
@@ -22,9 +22,10 @@ const BONES := [
 	["shoulder_r", "torso", Vector3(0.2, 0.52, 0)], ["elbow_r", "shoulder_r", Vector3(0, -0.29, 0)],
 	["hip_l", "hips", Vector3(-0.095, -0.05, 0)], ["knee_l", "hip_l", Vector3(0, -0.43, 0)],
 	["hip_r", "hips", Vector3(0.095, -0.05, 0)], ["knee_r", "hip_r", Vector3(0, -0.43, 0)],
-	["gun", "torso", Vector3(0.1, 0.4, -0.18)],
+	["ankle_l", "knee_l", Vector3(0, -0.39, 0)], ["ankle_r", "knee_r", Vector3(0, -0.39, 0)],   # the feet roll (D-1264)
+	["gun", "torso", Vector3(0.15, 0.49, -0.06)],    # the right shoulder pocket, where a stock sits (D-1210)
 ]
-const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r"]
+const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r", "ankle_l", "ankle_r"]
 
 @export var walking := false
 @export var speed := 1.35                 ## m/s when walking by itself
@@ -36,8 +37,13 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var hair_style := "short"        ## AvatarRecipe.HAIR_STYLES
 @export var facial_hair := "none"        ## AvatarRecipe.FACIAL
 @export var build := "regular"           ## slim | regular | broad (looks only: hitboxes never change)
+@export var top_cut := "jacket"          ## BodyLoft.CUTS: jacket | tee | hoodie | kurta (AVA-007; looks only)
+@export var sole := Color("d8d6d0")       ## trainer soles
 @export var mask_style := ""             ## AVA-013: AvatarRecipe.MASKS, or "" = face shown
-@export var headwear := ""               ## "", "cap" or "glasses" (store previews, ECO-005; looks only)
+@export var headwear := ""               ## AvatarRecipe.HEADWEAR: "", cap, beanie, headband ("glasses" = old name for eyewear)
+@export var eyewear := ""                ## AvatarRecipe.EYEWEAR: "", glasses, shades (AVA-007, D-1200)
+@export var shoes := "trainer"           ## AvatarRecipe.SHOES: trainer, boot, loafer
+@export var accessory := ""              ## AvatarRecipe.ACCESSORIES: "", watch, chain, earrings
 @export var gun_color := Color("1a1b1e")  ## weapon finish (store previews)
 
 var driven := false
@@ -46,6 +52,7 @@ var _emote_t := 0.0
 var pose: Pose = Pose.STAND
 var armed := false
 var aim_pitch := 0.0
+var live_face := {}                      ## PHN-005: shape → weight from an avatar video call; overrides the expression
 var expression := ""                      ## AVA-012: force a face ("smile", "laugh", "surprise", "sad", "wink"); "" = from the emote
 var reach_side := 1.0                     ## where my partner is for paired emotes (DATE-007): 1 = my right, −1 = left
 var sprinting := false
@@ -56,6 +63,7 @@ var animate := true                       ## false = frozen (far away, not worth
 
 var _phase := 0.0
 var _idle := 0.0
+var _life := 0.0                          ## this person's own timing for breathing and shifting weight (D-1263)
 var _speed := 0.0
 var _last_pos := Vector3.INF
 var _skel: Skeleton3D
@@ -63,9 +71,14 @@ var _mesh: MeshInstance3D
 var _bone := {}                           ## bone name → index
 var _cur := {}                            ## current value of every animated channel
 var _gun_shown := false
+var gun_attachments := {}
+var gun_id := "": set = set_gun_id          ## which gun the hands hold (WeaponData id); "" = the Kestrel
+var _gun_mount: BoneAttachment3D
+var _gun: GunLook
 var _accent_mat: StandardMaterial3D
 var _face: MeshInstance3D                 ## AVA-012: eyes, lids, brows and mouth with blend shapes
 var _face_w := {}                         ## blend shape → current weight
+var _hair: MeshInstance3D                 ## SYS-W15: hair cards over the cap, up close only (HairCards)
 var _blink_in := 3.0
 var _low_tier := false
 var _flinch := 0.0                       ## a hit's jolt (DR-019 realism: procedural reaction on the hit bone), decays fast
@@ -75,6 +88,7 @@ var _flinch_side := 1.0
 ## Builds the whole person as ONE skinned mesh on a small skeleton: 2 draw calls (body + glowing strap)
 ## instead of one per body part — matters on phones when several people are close.
 func _ready() -> void:
+	_life = float(get_instance_id() % 997) * 0.0137
 	_skel = Skeleton3D.new()
 	add_child(_skel)
 	var global_rest := {}
@@ -87,31 +101,30 @@ func _ready() -> void:
 		global_rest[b[0]] = (global_rest.get(b[1], Vector3.ZERO) as Vector3) + (b[2] as Vector3)
 	_skel.reset_bone_poses()
 
-	var shoe := Color("0d0d0f")
-	var gun := gun_color
+	var shoe: Color = {"boot": Color("3b2718"), "loafer": Color("4a2716")}.get(shoes, Color("0d0d0f"))
+	var sole_c: Color = {"boot": Color("17120e"), "loafer": Color("2a170d")}.get(shoes, sole)
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
 	var w: float = {"slim": 0.88, "regular": 1.0, "broad": 1.14}.get(build, 1.0)   # body width (AVA-006 visuals)
-	var wide := Vector3(w, 1.0, w)
 	# [bone, mesh, offset from the bone, colour, scale, surface (0 body, 1 strap)]
+	# The body, head, nose, arms, legs, hands and shoes are one shaped skin (BodyLoft, SYS-W15 v1); only the ears, hair, the
+	# sling (ClothesLook.sling), masks and headwear are still simple shapes. The gun is a real model on the hands' bone (GunLook, D-1210).
 	var parts := [
-		["torso", _capsule(0.17, 0.62), Vector3(0, 0.3, 0), jacket, Vector3(1.0, 1.0, 0.62) * wide, 0],
-		["hips", _capsule(0.16, 0.34), Vector3.ZERO, trousers, Vector3(1.05, 1.0, 0.7) * wide, 0],
-		["torso", _box(Vector3(0.05, 0.42, 0.02)), Vector3(0.07, 0.36, -0.105 * w), Color.WHITE, Vector3.ONE, 1],
-		["neck", _capsule(0.05, 0.14), Vector3(0, 0.04, 0), skin, Vector3.ONE, 0],
-		["head", _sphere(0.105), Vector3(0, 0.1, -0.005), skin, Vector3(0.88, 1.08, 1.0), 0],
-		["gun", _box(Vector3(0.06, 0.11, 0.72)), Vector3(0, 0, -0.28), gun, Vector3.ONE, 0],
-		["gun", _box(Vector3(0.05, 0.16, 0.06)), Vector3(0, -0.11, -0.12), gun, Vector3.ONE, 0],
+		# The ears (AVA-012 AC4 review, D-1195); the head itself is a loft (BodyLoft.head, D-1227).
+		# Shaped ears (rim, fold, bowl, lobe, tragus: StandInFace.ear, D-1248), tilted back a little as real ears are.
+		["head", StandInFace.ear(-1.0), Vector3(-0.086, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3.ONE, 0, Basis(Vector3.RIGHT, -0.22)],
+		["head", StandInFace.ear(1.0), Vector3(0.086, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3.ONE, 0, Basis(Vector3.RIGHT, -0.22)],
+		# The nose grows out of the face's skin: bridge, rounded tip, nostril wings and nostrils (D-1259).
+		["head", StandInFace.nose_mesh(skin), Vector3.ZERO, Color(skin, BodyLoft.KIND.skin), Vector3.ONE, 0],
 	]
+	for side in [-1.0, 1.0]:   # fingernails, a little paler than the skin (D-1251)
+		var el := "elbow_l" if side < 0.0 else "elbow_r"
+		for n: Array in BodyLoft.nails(side):
+			parts.append([el, _nail, (n[0] as Vector3) - global_rest[el], Color(skin.lerp(Color(0.93, 0.78, 0.74), 0.4), BodyLoft.KIND.skin), n[1], 0])
 	_add_hair(parts)
 	_add_mask(parts)
 	_add_headwear(parts)
-	for s in ["l", "r"]:
-		parts.append(["shoulder_" + s, _capsule(0.055, 0.32), Vector3(0, -0.15, 0), jacket, wide, 0])
-		parts.append(["elbow_" + s, _capsule(0.045, 0.28), Vector3(0, -0.13, 0), jacket, wide, 0])
-		parts.append(["elbow_" + s, _sphere(0.045), Vector3(0, -0.29, 0), skin, Vector3(0.8, 1.1, 0.6), 0])
-		parts.append(["hip_" + s, _capsule(0.075, 0.46), Vector3(0, -0.21, 0), trousers, wide, 0])
-		parts.append(["knee_" + s, _capsule(0.06, 0.44), Vector3(0, -0.2, 0), trousers, wide, 0])
-		parts.append(["knee_" + s, _box(Vector3(0.1, 0.08, 0.26)), Vector3(0, -0.43, -0.04), shoe, Vector3.ONE, 0])
+	_add_wearables(parts, global_rest)
+	var colors := {"skin": skin, "top": jacket, "trim": jacket.darkened(0.12), "bottom": trousers, "shoe": shoe, "sole": sole_c}
 
 	var mesh := ArrayMesh.new()
 	for surface in 2:
@@ -121,18 +134,21 @@ func _ready() -> void:
 		for part in parts:
 			if part[5] == surface:
 				_add_part(st, part, global_rest[part[0]])
+		if surface == 1:
+			_add_sling(st, w)
+		if surface == 0:
+			for loft in BodyLoft.all(w, top_cut if top_cut in BodyLoft.CUTS else "jacket", shoes if shoes in BodyLoft.SHOE_STYLES else "trainer"):
+				BodyLoft.add(st, loft[0], loft[1], _bone, colors, loft[2] if loft.size() > 2 else BodyLoft.SIDES, loft.size() > 2)
+			st.generate_tangents()   # the cloth weave is a normal map (PEOPLE shader)
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
-	var body := StandardMaterial3D.new()
-	body.vertex_color_use_as_albedo = true
-	body.vertex_color_is_srgb = true   # our colours are normal (sRGB) colours
-	body.roughness = 0.65
-	mesh.surface_set_material(0, body)
+	mesh.surface_set_material(0, body_material(Graphics.tier == Graphics.Tier.LOW))
 	_accent_mat = StandardMaterial3D.new()
 	_accent_mat.albedo_color = accent
+	_accent_mat.vertex_color_use_as_albedo = true   # the sling's buckles and flap are shades of the team colour
 	_accent_mat.roughness = 0.5
 	_accent_mat.emission_enabled = true
 	_accent_mat.emission = accent
-	_accent_mat.emission_energy_multiplier = 0.6
+	_accent_mat.emission_energy_multiplier = 0.35
 	mesh.surface_set_material(1, _accent_mat)
 	_mesh = MeshInstance3D.new()
 	_mesh.mesh = mesh
@@ -140,11 +156,14 @@ func _ready() -> void:
 	_mesh.skeleton = NodePath("..")
 	_mesh.skin = _skel.create_skin_from_rest_transforms()
 	_mesh.extra_cull_margin = 1.0   # poses (prone, aiming) reach outside the rest-pose bounds
+	_mount_gun()
 	_show_gun(false)
 	_low_tier = Graphics.tier == Graphics.Tier.LOW
 	_face = MeshInstance3D.new()
 	_face.name = "Face"
 	_face.mesh = StandInFace.build(global_rest.head, _bone.head, skin, hair)
+	if Graphics.tier != Graphics.Tier.LOW:
+		_face.material_override = face_material()   # lids and lips shade like the skin they sit on
 	_skel.add_child(_face)
 	_face.skeleton = NodePath("..")
 	_face.skin = _mesh.skin
@@ -153,25 +172,190 @@ func _ready() -> void:
 	_face.visibility_range_end = FACE_RANGE_M
 	for sname in StandInFace.SHAPES:
 		_face_w[sname] = 0.0
+	if HairCards.has_cards(hair_style):
+		_hair = MeshInstance3D.new()
+		_hair.name = "HairCards"
+		_hair.mesh = HairCards.build(global_rest.head, _bone.head, hair_style, hair, headwear in ["cap", "beanie"])
+		_skel.add_child(_hair)
+		_hair.skeleton = NodePath("..")
+		_hair.skin = _mesh.skin
+		_hair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_hair.extra_cull_margin = 1.0
+		_hair.visibility_range_end = HairCards.NEAR_M
+	_mount_shoes(global_rest)
+	_mount_clothes(global_rest)
+	_mount_gear()
+
+
+## The body's one material. Medium/High: the PEOPLE shader (skin, cloth, shoes and hair each shade their own way);
+## Low: one plain material (cheapest on budget phones, SYS-W15 "simpler skin per tier").
+static func body_material(low: bool) -> Material:
+	if low:
+		var plain := StandardMaterial3D.new()
+		plain.vertex_color_use_as_albedo = true
+		plain.vertex_color_is_srgb = true   # our colours are normal (sRGB) colours
+		plain.roughness = 0.65
+		return plain
+	if _people_shader == null:
+		_people_shader = Shader.new()
+		_people_shader.code = PEOPLE
+	var m := ShaderMaterial.new()
+	m.shader = _people_shader
+	return m
+
+
+static var _people_shader: Shader
+static var _face_mat: ShaderMaterial
+
+
+## The face's material on Medium/High: the PEOPLE shader, drawn from both sides (the lips are thin strips).
+static func face_material() -> Material:
+	if _face_mat == null:
+		var sh := Shader.new()
+		sh.code = PEOPLE.replace("shader_type spatial;\n", "shader_type spatial;\nrender_mode cull_disabled;\n")
+		_face_mat = ShaderMaterial.new()
+		_face_mat.shader = sh
+	return _face_mat
+
+const PEOPLE := """
+shader_type spatial;
+// People (SYS-W15, D-1192). The vertex colour is the colour (sRGB); its alpha says what the surface is:
+// 0.8 skin, 0.6 top, 0.4 bottom, 0.2 shoe, 0.0 hair, 1.0 plain, 0.95 eyes. UV is in metres on the body (round, along).
+varying float kind;
+void vertex() {
+	kind = COLOR.a;
+}
+vec3 to_linear(vec3 c) {
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
+float weave(vec2 uv, float f) {
+	return sin(uv.x * f) * sin(uv.y * f * 1.1);
+}
+// Cloth creases (D-1266): uv in metres (round the limb, along it); -1 valley .. 1 ridge.
+float crease(vec2 uv) {
+	float a = sin(uv.y * 110.0 + uv.x * 22.0 + sin(uv.x * 31.0) * 1.4);
+	float b = sin(uv.y * 80.0 - uv.x * 30.0 + 1.3 + sin(uv.x * 17.0 + uv.y * 9.0) * 1.1);
+	return a * 0.6 + b * 0.4;
+}
+// Value noise for skin (D-1254): pores in the normal, blotches in the tone.
+float hash2(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void fragment() {
+	vec3 base = to_linear(COLOR.rgb);
+	ALBEDO = base;
+	ROUGHNESS = 0.65;
+	SPECULAR = 0.4;
+	if (kind > 0.9) {
+		// plain parts (gun, masks, headwear): as before. Eyes (0.95, D-1258): wet, so they catch a sharp highlight.
+		if (kind < 0.975) {
+			ROUGHNESS = 0.08;
+			SPECULAR = 0.5;
+			CLEARCOAT = 0.6;
+			CLEARCOAT_ROUGHNESS = 0.03;
+		}
+	} else if (kind > 0.7) {
+		// Skin: soft, a little sheen at grazing angles, warm light bleeding through the edges (a cheap stand-in for
+		// subsurface scattering, which phones can't afford).
+		// Skin detail (D-1254): faint blotches in the tone (a little redder in places, a little paler in others),
+		// pores in the normal that fade out once they are smaller than a pixel, and a sheen that varies with them.
+		float blot = vnoise(UV * 22.0) * 0.6 + vnoise(UV * 61.0) * 0.4;
+		ALBEDO = base * mix(vec3(1.03, 0.985, 0.975), vec3(0.97, 1.01, 1.015), blot);
+		float pf = 1400.0;
+		float pore_fade = 1.0 - smoothstep(0.5, 1.4, fwidth(UV.x * pf) + fwidth(UV.y * pf));
+		float e = 0.0004;
+		float h = vnoise(UV * pf);
+		vec2 slope = vec2(vnoise((UV + vec2(e, 0.0)) * pf) - h, vnoise((UV + vec2(0.0, e)) * pf) - h) * 0.35 * pore_fade;
+		NORMAL_MAP = normalize(vec3(-slope, 1.0)) * 0.5 + 0.5;
+		NORMAL_MAP_DEPTH = 0.5;
+		ROUGHNESS = 0.46 + 0.14 * blot + 0.08 * h * pore_fade;
+		SPECULAR = 0.35;
+		RIM = 0.15;
+		RIM_TINT = 0.6;
+		BACKLIGHT = base * vec3(0.25, 0.08, 0.05);
+	} else if (kind > 0.1) {
+		// Cloth: a fine weave in the normal and soft fuzz at the edges; trousers a coarser twill; shoes smooth leather.
+		bool shoe = kind < 0.3;
+		bool bottom = kind > 0.3 && kind < 0.5;
+		float f = bottom ? 700.0 : 1000.0;
+		float e = 0.001;
+		float h = weave(UV, f);
+		// The weave fades out once it is smaller than a pixel (no shimmering dots at a distance).
+		float fade = 1.0 - smoothstep(0.6, 1.6, fwidth(UV.x * f) + fwidth(UV.y * f));
+		vec2 slope = vec2(weave(UV + vec2(e, 0.0), f) - h, weave(UV + vec2(0.0, e), f) - h) * (shoe ? 0.0 : 0.5 * fade);
+		// Creases where the cloth bends (D-1266): UV2.x says how much (joints, the hem, the lap, the waist); two sets
+		// of soft wavy ridges a few centimetres apart, slanting across the limb, darker in their valleys.
+		float fold = UV2.x;
+		if (fold > 0.01) {
+			float ce = 0.002;
+			float c0 = crease(UV);
+			vec2 cs = vec2(crease(UV + vec2(ce, 0.0)) - c0, crease(UV + vec2(0.0, ce)) - c0) / ce;
+			slope += cs * fold * 0.012;
+			ALBEDO *= 1.0 - 0.5 * fold * smoothstep(-0.2, -0.95, c0);
+		}
+		NORMAL_MAP = normalize(vec3(-slope, 1.0)) * 0.5 + 0.5;
+		NORMAL_MAP_DEPTH = 0.6;
+		ROUGHNESS = shoe ? 0.38 : (bottom ? 0.78 : 0.86);
+		SPECULAR = shoe ? 0.5 : 0.3;
+		RIM = shoe ? 0.0 : 0.35;
+		RIM_TINT = 0.9;
+	} else {
+		// Hair: a soft sheen, not a glossy helmet. Only a faint rim: the long hair's fall is thin, so seen edge-on
+		// all of it is "grazing" and a strong rim lit it as a white sheet (D-1249).
+		// The scalp (D-1260) carries UVs round the head (x) and down from the crown (y): fine strands of slightly
+		// different shade run along y, catching the light strand by strand; they fade out when smaller than a pixel.
+		if (abs(UV.x) + abs(UV.y) > 0.0) {
+			float sf = 2200.0;
+			float fade = 1.0 - smoothstep(0.5, 1.4, fwidth(UV.x * sf));
+			float s = vnoise(vec2(UV.x * sf, UV.y * 30.0));
+			float clump = vnoise(vec2(UV.x * 160.0, UV.y * 5.0)) * 0.65 + vnoise(vec2(UV.x * 420.0, UV.y * 12.0)) * 0.35;
+			ALBEDO = base * mix(1.0, mix(0.72, 1.18, s), fade) * mix(0.68, 1.22, clump);
+			float e = 0.0006;
+			float ds = vnoise(vec2((UV.x + e) * sf, UV.y * 30.0)) - s;
+			NORMAL_MAP = normalize(vec3(-ds * 0.9 * fade, 0.0, 1.0)) * 0.5 + 0.5;
+			NORMAL_MAP_DEPTH = 0.6;
+		}
+		ROUGHNESS = 0.78;
+		SPECULAR = 0.2;
+		RIM = 0.05;
+		RIM_TINT = 0.2;
+	}
+}
+"""
 
 
 ## Hair style and facial hair (AVA-005 basics) as simple shapes on the head bone.
 func _add_hair(parts: Array) -> void:
+	var hair := Color(self.hair, BodyLoft.KIND.hair)   # shaded as hair (PEOPLE shader)
+	# The hair on the scalp follows the head to a real hairline and thins into the skin there (HairCards.scalp,
+	# D-1260); the bun, the long fall, the ponytail's tie and the braid are still shapes on top of it.
+	if HairCards.SCALP_DEPTH.has(hair_style):
+		parts.append(["head", HairCards.scalp(hair_style, self.hair, skin), Vector3.ZERO, hair, Vector3.ONE, 0])
 	match hair_style:
-		"short": parts.append(["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.92, 0.75, 1.0), 0])
-		"buzz": parts.append(["head", _sphere(0.107), Vector3(0, 0.135, 0.015), hair, Vector3(0.9, 0.62, 0.96), 0])
 		"long":
-			parts.append(["head", _sphere(0.11), Vector3(0, 0.15, 0.02), hair, Vector3(0.94, 0.78, 1.02), 0])
-			parts.append(["head", _box(Vector3(0.19, 0.28, 0.06)), Vector3(0, -0.01, 0.085), hair, Vector3.ONE, 0])
+			# The fall of hair down the back: rounded and thinning towards the ends, as stretched spheres (as capsules it
+			# rendered as a glaring white sheet seen side-on, D-1249).
+			parts.append(["head", _sphere(0.088), Vector3(0, -0.005, 0.062), hair, Vector3(1.0, 1.7, 0.5), 0])
+			parts.append(["head", _sphere(0.07), Vector3(0, -0.07, 0.07), hair.darkened(0.08), Vector3(1.0, 1.43, 0.42), 0])
 		"bun":
-			parts.append(["head", _sphere(0.108), Vector3(0, 0.15, 0.02), hair, Vector3(0.92, 0.75, 1.0), 0])
 			parts.append(["head", _sphere(0.05), Vector3(0, 0.215, 0.09), hair, Vector3.ONE, 0])
-		"curly": parts.append(["head", _sphere(0.125), Vector3(0, 0.155, 0.02), hair, Vector3(1.0, 0.85, 1.05), 0])
-		_: pass   # bald
+		"ponytail":
+			parts.append(["head", _sphere(0.022), Vector3(0, 0.12, 0.115), hair.darkened(0.3), Vector3.ONE, 0])   # the tie
+		"braid":   # one braid down the back, as a chain of small knots
+			for k in 9:
+				parts.append(["head", _sphere(0.026 - k * 0.0012), Vector3(0.006 * (1 if k % 2 == 0 else -1), 0.08 - k * 0.042, 0.118 + k * 0.004),
+					hair, Vector3(1.0, 1.35, 0.85), 0])
 	match facial_hair:
-		"stubble": parts.append(["head", _sphere(0.085), Vector3(0, 0.035, -0.045), skin.lerp(hair, 0.4), Vector3(1.0, 0.62, 0.78), 0])
-		"beard": parts.append(["head", _sphere(0.088), Vector3(0, 0.03, -0.05), hair, Vector3(1.0, 0.75, 0.82), 0])
-		"moustache": parts.append(["head", _box(Vector3(0.07, 0.016, 0.02)), Vector3(0, 0.06, -0.108), hair, Vector3.ONE, 0])
+		# Shells grown over the shaped jaw, chin and upper lip, thinning out at their edges (StandInFace.beard, D-1250).
+		"stubble": parts.append(["head", StandInFace.beard("stubble", skin.lerp(hair, 0.55), skin), Vector3.ZERO, Color(skin.lerp(hair, 0.55), BodyLoft.KIND.hair), Vector3.ONE, 0])
+		"beard": parts.append(["head", StandInFace.beard("beard", self.hair, skin), Vector3.ZERO, hair, Vector3.ONE, 0])
+		"moustache": parts.append(["head", StandInFace.beard("moustache", self.hair, skin), Vector3.ZERO, hair, Vector3.ONE, 0])
 
 
 ## AVA-013: a stylised mask over the face (Slow Reveal). Purely visual; "neon" glows in the accent colour.
@@ -191,22 +375,72 @@ func _add_mask(parts: Array) -> void:
 		var tall := 1.9 if mask_style == "fox" else 1.3
 		for side in [-1.0, 1.0]:
 			parts.append(["head", _sphere(0.03), Vector3(0.06 * side, 0.22, -0.01), c, Vector3(0.8, tall, 0.5), 0])
-## Cap or glasses (cosmetic accessories, ECO-005 previews) on the head bone.
+## Headwear and eyewear on the head bone (AVA-007 slots, D-1200; ECO-005 store previews). Looks only.
 func _add_headwear(parts: Array) -> void:
 	match headwear:
 		"cap":
 			parts.append(["head", _sphere(0.115), Vector3(0, 0.17, 0.015), accent.darkened(0.3), Vector3(0.95, 0.6, 1.0), 0])
 			parts.append(["head", _box(Vector3(0.17, 0.015, 0.1)), Vector3(0, 0.15, -0.12), accent.darkened(0.45), Vector3.ONE, 0])
-		"glasses":
-			var frame := Color("1a1a1e")
-			for x in [-0.04, 0.04]:
-				parts.append(["head", _box(Vector3(0.055, 0.04, 0.012)), Vector3(x, 0.11, -0.1), frame, Vector3.ONE, 0])
-			parts.append(["head", _box(Vector3(0.2, 0.012, 0.012)), Vector3(0, 0.12, -0.095), frame, Vector3.ONE, 0])
+		"beanie":   # knitted: a snug dome and a folded cuff above the brows
+			var knit := Color(accent.darkened(0.35), BodyLoft.KIND.top)   # shaded like cloth, with the weave
+			parts.append(["head", _sphere(0.117), Vector3(0, 0.175, 0.02), knit, Vector3(0.95, 0.78, 1.0), 0])
+			parts.append(["head", _torus(0.088, 0.112), Vector3(0, 0.15, 0.012), knit.darkened(0.12), Vector3(0.98, 1.6, 1.08), 0])
+		"headband":
+			parts.append(["head", _torus(0.093, 0.104), Vector3(0, 0.165, 0.012), Color(accent, BodyLoft.KIND.top), Vector3(0.97, 1.4, 1.1), 0])
+	var eyes := eyewear if eyewear != "" else ("glasses" if headwear == "glasses" else "")
+	if eyes == "":
+		return
+	# Thin round rims facing forward, a bridge, and arms back to the ears.
+	var frame := Color("1a1a1e") if eyes == "glasses" else Color("101012")
+	var face := Basis(Vector3.RIGHT, PI / 2)   # a torus lies flat; turn it to stand up facing forward
+	for x in [-0.038, 0.038]:
+		if eyes == "shades":   # dark lenses inside the rims
+			parts.append(["head", _cylinder(0.0205, 0.003), Vector3(x, 0.108, -0.106), Color("060608"), Vector3.ONE, 0, face])
+		parts.append(["head", _torus(0.019, 0.0235), Vector3(x, 0.108, -0.105), frame, Vector3(1.0, 1.0, 0.85), 0, face])
+	parts.append(["head", _box(Vector3(0.016, 0.004, 0.006)), Vector3(0, 0.113, -0.107), frame, Vector3.ONE, 0])
+	for x in [-0.075, 0.075]:   # hinges, then the arms back to the ears
+		parts.append(["head", _box(Vector3(0.022, 0.006, 0.006)), Vector3(x * 0.82, 0.112, -0.102), frame, Vector3.ONE, 0])
+		parts.append(["head", _box(Vector3(0.005, 0.006, 0.1)), Vector3(x * 1.2, 0.113, -0.05), frame, Vector3.ONE, 0])
+
+
+## A watch on the left wrist, a thin chain at the neck, or small earrings (AVA-007 accessories, D-1200).
+func _add_wearables(parts: Array, rest: Dictionary) -> void:
+	var gold := Color("c9a34e")
+	match accessory:
+		"watch":
+			var at := Vector3(-0.2, 0.955, -0.004) - (rest["elbow_l"] as Vector3)
+			parts.append(["elbow_l", _torus(0.024, 0.031), at, Color("1c1c20"), Vector3(1.0, 0.45, 0.85), 0])
+			parts.append(["elbow_l", _box(Vector3(0.012, 0.03, 0.026)), at + Vector3(-0.028, 0, 0), Color("b9bcc4"), Vector3.ONE, 0])
+		"chain":
+			# just above the collar, resting on the neck (the neck bone sits at the collar line)
+			parts.append(["neck", _torus(0.0575, 0.0625), Vector3(0, 0.012, 0.006), gold, Vector3(1.0, 1.0, 1.06), 0])
+		"earrings":
+			for x in [-0.091, 0.091]:
+				parts.append(["head", _sphere(0.0065), Vector3(x, 0.07, -0.004), gold, Vector3.ONE, 0])
+
+
+static func _cylinder(r: float, h: float) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = h
+	c.radial_segments = 16
+	c.rings = 1
+	return c
+
+
+static func _torus(inner: float, outer: float) -> TorusMesh:
+	var t := TorusMesh.new()
+	t.inner_radius = inner
+	t.outer_radius = outer
+	t.rings = 24
+	t.ring_segments = 8
+	return t
 
 
 ## Adds one body part's triangles, placed at its bone and fully weighted to it.
 func _add_part(st: SurfaceTool, part: Array, bone_pos: Vector3) -> void:
-	var arrays: Array = (part[1] as PrimitiveMesh).get_mesh_arrays()
+	var arrays: Array = (part[1] as PrimitiveMesh).get_mesh_arrays() if part[1] is PrimitiveMesh else (part[1] as ArrayMesh).surface_get_arrays(0)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
@@ -214,12 +448,32 @@ func _add_part(st: SurfaceTool, part: Array, bone_pos: Vector3) -> void:
 	var at: Vector3 = bone_pos + (part[2] as Vector3)
 	var bones := PackedInt32Array([_bone[part[0]], 0, 0, 0])
 	var weights := PackedFloat32Array([1.0, 0.0, 0.0, 0.0])
+	var turn: Basis = part[6] if part.size() > 6 else Basis.IDENTITY   # optional turn (glasses' rims face forward)
+	var tints: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+	var shaded := (part[1] as Mesh).has_meta("own_colors") and tints.size() == verts.size()   # a beard's own colours (D-1250)
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] if (part[1] as Mesh).has_meta("own_uv") and arrays[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
 	for i in indices:
-		st.set_color(part[3])
-		st.set_normal((normals[i] / scale_by).normalized())
+		st.set_color(Color(tints[i], (part[3] as Color).a) if shaded else part[3])
+		st.set_uv(uvs[i] if uvs.size() == verts.size() else Vector2.ZERO)   # the scalp's strands run along its UVs (D-1260)
+		st.set_uv2(Vector2.ZERO)   # no creases (D-1266)
+		st.set_normal(turn * (normals[i] / scale_by).normalized())
 		st.set_bones(bones)
 		st.set_weights(weights)
-		st.add_vertex(at + verts[i] * scale_by)
+		st.add_vertex(at + turn * (verts[i] * scale_by))
+
+
+## The cross-body sling (ClothesLook.sling) on the torso bone, in the accent surface.
+func _add_sling(st: SurfaceTool, w: float) -> void:
+	var bones := PackedInt32Array([_bone.torso, 0, 0, 0])
+	var weights := PackedFloat32Array([1.0, 0.0, 0.0, 0.0])
+	for v: Array in ClothesLook.sling(w):
+		st.set_color(v[2])
+		st.set_uv(Vector2.ZERO)
+		st.set_uv2(Vector2.ZERO)
+		st.set_normal(v[1])
+		st.set_bones(bones)
+		st.set_weights(weights)
+		st.add_vertex(v[0])
 
 
 ## Team colour on the strap (like the visor on the capsule).
@@ -235,6 +489,10 @@ func set_layers(mask: int) -> void:
 	_mesh.layers = mask
 	if _face:
 		_face.layers = mask
+	if _hair:
+		_hair.layers = mask
+	_gun_layers = mask
+	_style_gun()
 
 
 ## Hidden beyond `d` metres from the camera (a simpler stand-in takes over there).
@@ -243,10 +501,45 @@ func set_far_range(d: float) -> void:
 	_mesh.visibility_range_end_margin = 2.0
 	if _face:
 		_face.visibility_range_end = minf(d, FACE_RANGE_M)
+	if _hair:
+		_hair.visibility_range_end = minf(d, HairCards.NEAR_M)
+	_gun_far = d
+	_style_gun()
 
 
 func set_shadows(on: bool) -> void:
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_gun_shadows = on
+	_style_gun()
+
+
+var _gun_layers := 1
+var _gun_far := 0.0
+var _gun_shadows := true
+
+
+## The held gun and its attachments follow the body's layers (hidden from your own first-person camera), far
+## range and shadow setting.
+func _style_gun() -> void:
+	var roots: Array[Node] = []
+	if _gun:
+		roots.append(_gun)
+	for mount in _gear_mounts:
+		roots.append(mount)
+	for mount in _shoe_mounts:
+		roots.append(mount)
+	var meshes := []
+	for r in roots:
+		meshes.append_array(r.find_children("*", "MeshInstance3D", true, false))
+	for m in meshes:
+		var mi := m as MeshInstance3D
+		mi.layers = _gun_layers
+		if _gun_far > 0.0 and (mi.visibility_range_end == 0.0 or mi.visibility_range_end > _gun_far):
+			mi.visibility_range_end = _gun_far
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _gun_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for mount in _shoe_mounts:                     # shoe detail is too small to be worth a shadow
+		for m in mount.find_children("*", "MeshInstance3D", true, false):
+			(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func mesh_instance() -> MeshInstance3D:
@@ -291,6 +584,76 @@ func _process(delta: float) -> void:
 	_face_tick(delta)
 
 
+## The feet (D-1264): how each foot is pitched against the ground (+ toes up), turned into an ankle angle against
+## the leg above it. Walking, a foot lands on its heel with the toes up, rolls flat and stays flat while the body
+## passes over it, pushes off with the heel up, then swings through with the toes lifted clear. Standing, both feet
+## stay flat whatever the knees do; lying face down, they point back.
+func foot_pitch(phase: float, left: bool) -> float:
+	var sn := sin(phase * TAU) * (1.0 if left else -1.0)
+	var cs := cos(phase * TAU) * (1.0 if left else -1.0)
+	if cs < 0.0:   # stance: from heel strike (leg forward) to toe-off (leg back)
+		var u := (1.0 - sn) * 0.5
+		return 0.25 * (1.0 - smoothstep(0.0, 0.15, u)) - 0.45 * smoothstep(0.7, 1.0, u)
+	var v := (sn + 1.0) * 0.5   # swing: from toe-off back round to the next heel strike
+	return lerpf(-0.45, 0.25, smoothstep(0.0, 0.6, v))
+
+
+## The knee through a step (D-1267), negative = bent. Just after the heel lands the knee gives a little to take the
+## weight, then straightens as the body passes over it; it starts to bend before the toes leave the ground, bends
+## most early in the swing (more the faster the step) and straightens again to reach for the next heel strike.
+## Same timing as foot_pitch: the left heel lands at phase 0.25, its toes leave at 0.75.
+func knee_bend(phase: float, left: bool, move: float) -> float:
+	var sn := sin(phase * TAU) * (1.0 if left else -1.0)
+	var cs := cos(phase * TAU) * (1.0 if left else -1.0)
+	var swing := -maxf(0.0, -sin(phase * TAU + (0.0 if left else PI) - 1.257)) * (0.5 + 0.9 * move)
+	var load := 0.0
+	if cs < 0.0:
+		var u := (1.0 - sn) * 0.5   # 0 heel strike … 1 toe-off
+		load = -0.2 * sin(PI * clampf(u / 0.4, 0.0, 1.0)) * (0.6 + 0.4 * move)
+	return swing + load
+
+
+func _feet(t: Dictionary) -> void:
+	for side in ["l", "r"]:
+		var leg: float = float(t.get("hips_x", 0.0)) + float(t["hip_" + side]) + float(t["knee_" + side])
+		var pitch := 0.0
+		match pose:
+			Pose.PRONE:
+				pitch = leg - 0.6        # toes pointing back
+			Pose.SWIM:
+				pitch = leg - 0.5
+			Pose.DOWNED, Pose.SIT:
+				pitch = leg * 0.3
+			_:
+				if _speed > 0.25:
+					pitch = foot_pitch(_phase, side == "l") * clampf(_speed / 2.0, 0.4, 1.0)
+		t["ankle_" + side] = pitch - leg
+
+
+## Standing still, a person is never frozen (D-1263): they breathe (the chest rises and the shoulders with it, about
+## every 4 s), shift their weight from one leg to the other every so often (the free knee bends, the hip drops on
+## that side and the shoulders tilt back against it), and their arms hang a little apart and unevenly. Each person
+## on their own timing, so a crowd never moves in step. Looks only: the body's position and hitboxes don't move.
+func _idle_life(t: Dictionary, arm_aim: bool) -> void:
+	var breath := sin((_idle + _life * 10.0) * TAU / 4.2)
+	var w := smoothstep(-0.45, 0.45, sin((_idle + _life * 37.0) * 0.5))   # 0: on the right leg … 1: on the left
+	t.knee_r = -0.17 * w
+	t.knee_l = -0.17 * (1.0 - w)
+	t.hip_r = 0.06 * w
+	t.hip_l = 0.06 * (1.0 - w)
+	t.hips_y -= 0.006
+	if not arm_aim:   # holding a gun, the upper body stays steady (the aim and the first-person view don't drift)
+		t.torso_x += 0.014 * breath
+		t.hips_roll = 0.05 * (w - 0.5)
+		t.torso_roll = -0.035 * (w - 0.5)
+		t.shoulder_l += 0.02 * breath + 0.02
+		t.shoulder_r += 0.02 * breath - 0.01
+		t.elbow_l += 0.08
+		t.elbow_r += 0.03
+		t.arm_out_l -= 0.06
+		t.arm_out_r += 0.05
+
+
 ## Moves every joint towards the pose for this moment (smoothly, so stance changes blend).
 func _pose(delta: float) -> void:
 	var t := {}   # target values
@@ -302,22 +665,35 @@ func _pose(delta: float) -> void:
 	t.hips_x = 0.0
 	t.arm_out_l = 0.0                          # arms out to the side (DATE-007); − is outward for the left arm
 	t.arm_out_r = 0.0
+	t.arm_yaw_l = 0.0                          # arms swung in across the body (holding a gun's fore-end)
+	t.arm_yaw_r = 0.0
+	t.gun_y = 0.0                              # the gun turned back against a bladed torso
 	t.torso_roll = 0.0
+	t.hips_roll = 0.0
 	t.hips_yaw = s * 0.08 * move
 	t.torso_x = -0.08 * move
 	t.torso_yaw = -s * 0.12 * move
-	t.head_yaw = 0.0 if move > 0.1 else sin(_idle * 0.9) * 0.2
+	# The head holds its gaze while the shoulders turn under it (D-1267): it undoes the torso's net turn.
+	t.head_yaw = s * 0.04 * move if move > 0.1 else sin(_idle * 0.9) * 0.2
 	var swing := lerpf(0.15, 0.6, move) if _speed > 0.25 else 0.0
-	t.hip_l = s * swing
-	t.hip_r = -s * swing
-	t.knee_l = -maxf(0.0, -sin(_phase * TAU + 0.6)) * (0.4 + 0.9 * move) if _speed > 0.25 else 0.0
-	t.knee_r = -maxf(0.0, sin(_phase * TAU + 0.6)) * (0.4 + 0.9 * move) if _speed > 0.25 else 0.0
+	var run := smoothstep(0.55, 0.85, move)
+	t.hip_l = s * swing + run * 0.3 * maxf(0.0, s)    # running, the knee drives up in front more than the leg
+	t.hip_r = -s * swing + run * 0.3 * maxf(0.0, -s)  # reaches back
+	t.torso_x -= 0.1 * run                             # and the body leans into it
+	t.knee_l = knee_bend(_phase, true, move) if _speed > 0.25 else 0.0
+	t.knee_r = knee_bend(_phase, false, move) if _speed > 0.25 else 0.0
 	t.shoulder_l = -s * swing * 0.7
 	t.shoulder_r = s * swing * 0.7
-	t.elbow_l = 0.2 + maxf(0.0, -s) * 0.4 * move
-	t.elbow_r = 0.2 + maxf(0.0, s) * 0.4 * move
+	t.elbow_l = 0.2 + maxf(0.0, -s) * 0.4 * move + run * 1.0   # runners carry their arms bent near a right angle
+	t.elbow_r = 0.2 + maxf(0.0, s) * 0.4 * move + run * 1.0
 	if _speed > 0.25:
-		t.hips_y += absf(c) * 0.035 * (0.5 + move)
+		# Walking, the body vaults over the straight stance leg (highest as the legs pass); running, it is lowest
+		# then (the leg takes the landing) and highest in the flight between steps (D-1267).
+		t.hips_y += lerpf(absf(c) * 0.035 * (0.5 + move), (1.0 - absf(c)) * 0.05, run)
+		# The pelvis dips on the swinging leg's side and the shoulders tilt back against it.
+		var walk := clampf(_speed, 0.0, 1.0) * (1.0 - run * 0.6)
+		t.hips_roll = -c * 0.07 * walk
+		t.torso_roll = c * 0.04 * walk
 
 	match pose:
 		Pose.CROUCH:
@@ -348,6 +724,22 @@ func _pose(delta: float) -> void:
 			t.shoulder_r = 0.4 + s * 0.3
 			t.elbow_l = 1.2
 			t.elbow_r = 0.6
+		Pose.SWIM:                             # breaststroke when moving, treading water when still (SYS-D3)
+			var k := sin(_idle * (5.0 if move > 0.1 else 2.6))
+			var kc := cos(_idle * (5.0 if move > 0.1 else 2.6))
+			t.hips_x = -0.95 * move            # leaning into the stroke
+			t.torso_x = -0.1 * move
+			t.head_yaw = 0.0
+			t.shoulder_l = 1.4 + k * 0.7
+			t.shoulder_r = 1.4 + k * 0.7
+			t.arm_out_l = -0.35 - maxf(0.0, kc) * 0.5
+			t.arm_out_r = 0.35 + maxf(0.0, kc) * 0.5
+			t.elbow_l = 0.5 + maxf(0.0, -k) * 0.9
+			t.elbow_r = 0.5 + maxf(0.0, -k) * 0.9
+			t.hip_l = 0.25 + kc * 0.3
+			t.hip_r = 0.25 + kc * 0.3
+			t.knee_l = -0.4 - maxf(0.0, k) * 0.9
+			t.knee_r = -0.4 - maxf(0.0, k) * 0.9
 		Pose.SIT:
 			t.hips_y = 0.5                     # on a bench or ledge about 0.48 m high
 			t.torso_x = 0.08
@@ -359,6 +751,8 @@ func _pose(delta: float) -> void:
 			t.shoulder_r = 0.35
 			t.elbow_l = 0.9
 			t.elbow_r = 0.9
+	if pose == Pose.STAND and _speed < 0.25 and emote == "" and fight == "" and restraint == "":
+		_idle_life(t, arm_aim)
 	match emote:
 		"wave":
 			t.shoulder_r = 2.7
@@ -471,12 +865,20 @@ func _pose(delta: float) -> void:
 			for key in e:
 				t[key] = e[key]
 	if arm_aim:
+		# Hands on the gun (D-1210): the right palm on the grip, the left on the fore-end or pump, whatever the gun
+		# and the aim. Each arm is solved as shoulder (pitch + swing) and elbow; elbows hang down as people hold guns.
 		var lean: float = t.hips_x + t.torso_x
-		var up := clampf(aim_pitch, -1.2, 1.2) - lean   # keep the gun on the aim whatever the body does
-		t.shoulder_r = 1.15 + up * 0.85
-		t.elbow_r = 0.55
-		t.shoulder_l = 1.35 + up * 0.85
-		t.elbow_l = 0.35
+		var gx := clampf(aim_pitch, -1.2, 1.2) - lean   # keep the gun on the aim whatever the body does
+		var hold := GunLook.hold(gun_id if gun_id != "" else "kestrel_ar")
+		# Side-on stance: the upper body turns (left shoulder forward), the gun and the head turn back to the aim.
+		var blade: float = hold.blade
+		t.torso_yaw = -blade
+		t.head_yaw = blade * 0.85
+		t.gun_y = blade
+		var rb := Basis.from_euler(Vector3(gx, blade, 0))
+		var rest: Vector3 = BONES[BONES.size() - 1][2]
+		_reach(t, "r", rest + rb * (hold.grip as Vector3))
+		_reach(t, "l", rest + rb * (hold.fore as Vector3))
 	# Head keeps looking forward (and follows the aim a little) whatever the body is doing.
 	var aim_look := clampf(aim_pitch, -0.8, 0.8) * 0.5 if arm_aim else 0.0
 	t.head_x = clampf(aim_look - (t.hips_x + t.torso_x), -0.7, 1.4)
@@ -489,19 +891,51 @@ func _pose(delta: float) -> void:
 	_show_gun(arm_aim)
 	t.gun_x = clampf(aim_pitch, -1.2, 1.2) - t.hips_x - t.torso_x if arm_aim else 0.0
 
+	_feet(t)
 	var k := 1.0 - exp(-14.0 * delta)
 	if _cur.is_empty():
 		_cur = t.duplicate()
 	for key in t:
 		_cur[key] = lerpf(_cur.get(key, t[key]), t[key], k)
 	_skel.set_bone_pose_position(_bone.hips, Vector3(0, _cur.hips_y, 0))
-	_skel.set_bone_pose_rotation(_bone.hips, Quaternion.from_euler(Vector3(_cur.hips_x, _cur.hips_yaw, 0)))
+	_skel.set_bone_pose_rotation(_bone.hips, Quaternion.from_euler(Vector3(_cur.hips_x, _cur.hips_yaw, _cur.get("hips_roll", 0.0))))
 	_skel.set_bone_pose_rotation(_bone.torso, Quaternion.from_euler(Vector3(_cur.torso_x, _cur.torso_yaw, _cur.torso_roll)))
 	_skel.set_bone_pose_rotation(_bone.head, Quaternion.from_euler(Vector3(_cur.head_x, _cur.head_yaw, 0)))
 	for j in LIMB_JOINTS:
 		var out: float = _cur.arm_out_l if j == "shoulder_l" else _cur.arm_out_r if j == "shoulder_r" else 0.0
-		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], 0, out)))
-	_skel.set_bone_pose_rotation(_bone.gun, Quaternion.from_euler(Vector3(_cur.gun_x, 0, 0)))
+		var yaw: float = _cur.arm_yaw_l if j == "shoulder_l" else _cur.arm_yaw_r if j == "shoulder_r" else 0.0
+		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], yaw, out)))
+	_skel.set_bone_pose_rotation(_bone.gun, Quaternion.from_euler(Vector3(_cur.gun_x, _cur.gun_y, 0)))
+
+
+const UPPER_ARM := 0.29
+const FOREARM := 0.32                     ## elbow to the middle of the palm
+
+
+## Two-bone reach: puts the palm of arm `side` ("l"/"r") on `target` (torso space). The shoulder swings toward the
+## target and pitches; the elbow bends in that plane, below the line (elbows down).
+func _reach(t: Dictionary, side: String, target: Vector3) -> void:
+	var sh := Vector3(0.2 if side == "r" else -0.2, 0.52, 0.0)
+	var d3 := target - sh
+	var h := Vector2(d3.x, d3.z).length()
+	var swing := atan2(-d3.x, -d3.z)
+	var d := clampf(d3.length(), 0.08, UPPER_ARM + FOREARM - 0.004)
+	var phi := atan2(h, -d3.y)
+	var alpha := acos(clampf((UPPER_ARM * UPPER_ARM + d * d - FOREARM * FOREARM) / (2.0 * UPPER_ARM * d), -1.0, 1.0))
+	var beta := acos(clampf((UPPER_ARM * UPPER_ARM + FOREARM * FOREARM - d * d) / (2.0 * UPPER_ARM * FOREARM), -1.0, 1.0))
+	t["shoulder_" + side] = phi - alpha
+	t["elbow_" + side] = PI - beta
+	t["arm_yaw_" + side] = swing
+	t["arm_out_" + side] = 0.0
+
+
+## Where arm `side`'s palm is now (torso space), from its joint angles (tests).
+func palm(side: String) -> Vector3:
+	var sh := Vector3(0.2 if side == "r" else -0.2, 0.52, 0.0)
+	var b := Basis.from_euler(Vector3(_cur["shoulder_" + side], _cur["arm_yaw_" + side], _cur["arm_out_" + side]))
+	var elbow := sh + b * Vector3(0, -UPPER_ARM, 0)
+	var b2 := b * Basis.from_euler(Vector3(_cur["elbow_" + side], 0, 0))
+	return elbow + b2 * Vector3(0, -FOREARM, 0)
 
 
 ## A blow lands on this person: `strength` 0..1, `side` +1 from the right, −1 from the left.
@@ -652,11 +1086,14 @@ func _face_tick(delta: float) -> void:
 		blink = 1.0
 		if _blink_in < -0.12:
 			_blink_in = 2.5 + fposmod(_idle * 7.31, 2.5)   # every 2.5–5 s, never in step with others
+	var live := not live_face.is_empty()
 	for sname in StandInFace.SHAPES:
 		var target := 1.0 if sname == want else 0.0
+		if live:
+			target = clampf(float(live_face.get(sname, 0.0)), 0.0, 1.0)
 		if sname == "blink":
-			target = blink if want != "wink" else 0.0
-		var w: float = lerpf(float(_face_w[sname]), target, 1.0 if sname == "blink" else k)
+			target = maxf(blink, target) if want != "wink" or live else 0.0
+		var w: float = lerpf(float(_face_w[sname]), target, 1.0 if sname == "blink" else (1.0 - exp(-18.0 * delta) if live else k))
 		_face_w[sname] = w
 		_face.set_blend_shape_value(StandInFace.SHAPES.find(sname), w)
 ## AVA-009: starts an emote (unknown ones are ignored). Returns true if it started.
@@ -668,19 +1105,157 @@ func play_emote(id: String, downed_player_near := false) -> bool:
 	return true
 
 
+## The held gun's attachments (slot → id, as `WeaponState.attachments`), shown as real parts.
+func set_gun_attachments(slots: Dictionary) -> void:
+	gun_attachments = slots.duplicate()
+	if _gun:
+		_gun.set_attachments(gun_attachments)
+		_style_gun()
+
+
+func set_gun_id(id: String) -> void:
+	if id == gun_id and _gun:
+		return
+	gun_id = id
+	if _skel:
+		_mount_gun()
+
+
+## The held gun, built part by part (GunLook), riding the hands' bone. Hidden with the bone when not aiming.
+func _mount_gun() -> void:
+	if _gun_mount == null:
+		_gun_mount = BoneAttachment3D.new()
+		_gun_mount.name = "GunMount"
+		_gun_mount.bone_name = "gun"
+		_skel.add_child(_gun_mount)
+		_gun_mount.visible = _gun_shown
+	if _gun:
+		_gun.queue_free()
+	_gun = GunLook.build(gun_id if gun_id != "" else "kestrel_ar")
+	_gun.position = GunLook.hold(_gun.weapon_id).at
+	_gun_mount.add_child(_gun)
+	_gun.set_attachments(gun_attachments)
+	_style_gun()
+	if gun_color != Color("1a1b1e"):
+		_gun.tint(gun_color)
+
+
+var gear_vest := 0                        ## worn armour levels (D-1216): 0 = none
+var gear_helmet := 0
+var _gear_mounts: Array[BoneAttachment3D] = []
+var _shoe_mounts: Array[BoneAttachment3D] = []
+
+
+## Worn vest and helmet (looks only; protection is the inventory's). Rebuilt only when a level changes.
+func set_gear(vest_level: int, helmet_level: int) -> void:
+	if vest_level == gear_vest and helmet_level == gear_helmet:
+		return
+	gear_vest = vest_level
+	gear_helmet = helmet_level
+	if _skel:
+		_mount_gear()
+
+
+## Part-built shoes over the lofted ones (D-1223), one on each ankle bone (D-1264), on screens with the realistic look only.
+## One mesh per style and colours, shared by both feet and everyone wearing the same.
+func _mount_shoes(global_rest: Dictionary) -> void:
+	if not Greybox.use_realism():
+		return
+	var style := shoes if shoes in BodyLoft.SHOE_STYLES else "trainer"
+	var upper: Color = {"boot": Color("3b2718"), "loafer": Color("4a2716")}.get(style, Color("0d0d0f"))
+	var key := "shoe:%s:%s:%s" % [style, upper.to_html(false), sole.to_html(false)]
+	for side in ["l", "r"]:
+		var mount := BoneAttachment3D.new()
+		mount.name = "Shoe_" + side
+		mount.bone_name = "ankle_" + side
+		_skel.add_child(mount)
+		_shoe_mounts.append(mount)
+		var k := PartKit.new(false)
+		if not PartKit.cached(key):
+			ShoeLook.build(k, style, upper, sole)
+		var ankle: Vector3 = global_rest["ankle_" + side]
+		for mi in k.commit(mount, "Body", ShoeLook.NEAR_M, key):
+			if mi:
+				(mi as MeshInstance3D).position = Vector3(0, -ankle.y, 0)
+
+
+## Clothing details (D-1224): the top's on the torso bone, the trousers' on the hips bone (hidden under a kurta).
+func _mount_clothes(global_rest: Dictionary) -> void:
+	if not Greybox.use_realism():
+		return
+	var w: float = {"slim": 0.88, "regular": 1.0, "broad": 1.14}.get(build, 1.0)
+	var cut := top_cut if top_cut in BodyLoft.CUTS else "jacket"
+	var parts := [["ClothesTop", "torso", "top:%s:%s:%s" % [cut, build, jacket.to_html(false)]]]
+	if cut != "kurta":
+		parts.append(["ClothesBottom", "hips", "bottom:%s:%s" % [build, trousers.to_html(false)]])
+	for spec: Array in parts:
+		var mount := BoneAttachment3D.new()
+		mount.name = spec[0]
+		mount.bone_name = spec[1]
+		_skel.add_child(mount)
+		_shoe_mounts.append(mount)                    # styled like the shoes: no shadow, the body's layers
+		var k := PartKit.new(false)
+		var key := "clothes:" + str(spec[2])
+		if not PartKit.cached(key):
+			if spec[0] == "ClothesTop":
+				ClothesLook.top(k, cut, w, jacket)
+			else:
+				ClothesLook.trousers(k, w, trousers)
+		var bone_y: float = (global_rest[spec[1]] as Vector3).y
+		for mi in k.commit(mount, "Body", ClothesLook.NEAR_M, key):
+			if mi:
+				(mi as MeshInstance3D).position = Vector3(0, -bone_y, 0)
+
+
+## The vest on the torso bone and the helmet on the head bone, each a part-built mesh shared by everyone wearing it.
+func _mount_gear() -> void:
+	for m in _gear_mounts:
+		m.get_parent().remove_child(m)
+		m.queue_free()
+	_gear_mounts.clear()
+	var w: float = {"slim": 0.88, "regular": 1.0, "broad": 1.14}.get(build, 1.0)
+	for spec: Array in [["Vest", "torso", gear_vest], ["Helmet", "head", gear_helmet]]:
+		var level: int = spec[2]
+		if level <= 0:
+			continue
+		var mount := BoneAttachment3D.new()
+		mount.name = str(spec[0]) + "Mount"
+		mount.bone_name = spec[1]
+		_skel.add_child(mount)
+		_gear_mounts.append(mount)
+		var k := PartKit.new(Greybox.use_realism() or OS.get_name() != "Android")
+		var key := "gear:%s:%d:%s" % [spec[0], level, build if spec[0] == "Vest" else ""]
+		if not PartKit.cached(key):
+			if spec[0] == "Vest":
+				GearLook.vest(k, level, w)
+			else:
+				GearLook.helmet(k, level)
+		k.commit(mount, "Body", 80.0, key)
+	if _hair:
+		_hair.visible = gear_helmet <= 0          # hair cards would poke through the shell
+	_style_gun()
+
+
+func held_gun() -> GunLook:
+	return _gun
+
+
 func _show_gun(on: bool) -> void:
 	if on != _gun_shown or _cur.is_empty():
 		_gun_shown = on
 		_skel.set_bone_pose_scale(_bone.gun, Vector3.ONE if on else Vector3.ONE * 0.001)
+		if _gun_mount:
+			_gun_mount.visible = on        # a put-away gun costs no draw calls
 
 
-func _capsule(r: float, h: float) -> CapsuleMesh:
-	var c := CapsuleMesh.new()
-	c.radius = r
-	c.height = maxf(h, r * 2.0)
-	c.radial_segments = 12
-	c.rings = 4
-	return c
+static var _nail := _coarse_sphere()
+
+
+static func _coarse_sphere() -> SphereMesh:   # a fingernail is tiny: 8 × 4 is plenty
+	var s := SphereMesh.new()
+	s.radial_segments = 8
+	s.rings = 4
+	return s
 
 
 func _sphere(r: float) -> SphereMesh:

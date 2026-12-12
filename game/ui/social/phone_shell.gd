@@ -1,20 +1,33 @@
 class_name PhoneShell
 extends Control
-## The in-game phone (PHN-001): one place for the social apps — Chats, Calls, Dates, Memories, Contacts, Settings.
+## The in-game phone (PHN-001): one place for the social apps — Chats, Calls, Dates, Memories, Contacts, Evidence
+## (Case Files and their evidence boards, AC1), Weather (the forecast, SYS-C4), Drift (the Drift memory,
+## SYS-C1) and Settings.
 ## Opens from the lobby. In a match it opens limited (`in_match`): only Chats, read only — no typing in a fight.
-## Each app opens over the phone and comes back to it. Emits `closed`.
+## Each app opens over the phone and comes back to it. Emits `closed`; `case_play_requested(case)` when a case from
+## the Evidence app should start (the lobby starts the match, as from the Case Files screen).
 
 signal closed
+signal case_play_requested(case: Dictionary)
 
 ## id, name, what it is
 static func apps() -> Array:
 	return [["chats", UiKit.t("Chats"), UiKit.t("Messages with your connections")], ["calls", UiKit.t("Calls"), UiKit.t("Voice calls")],
 		["dates", UiKit.t("Dates"), UiKit.t("Invites and your dates")], ["memories", UiKit.t("Memories"), UiKit.t("Memory Books with your connections")],
-		["contacts", UiKit.t("Contacts"), UiKit.t("Connections, requests, recently played")], ["settings", UiKit.t("Settings"), UiKit.t("Profile and privacy")]]
+		["contacts", UiKit.t("Contacts"), UiKit.t("Connections, requests, recently played")],
+		["evidence", UiKit.t("Evidence"), UiKit.t("Case Files and evidence boards")],
+		["weather", UiKit.t("Weather"), UiKit.t("Tonight and the next night, hour by hour")],
+		["drift", UiKit.t("Drift"), UiKit.t("Replay the night the island moved")],
+		["settings", UiKit.t("Settings"), UiKit.t("Profile and privacy")]]
 
+
+const GLYPH_OF := {"chats": "chat", "calls": "call", "dates": "heart", "memories": "book", "contacts": "person",
+	"evidence": "board", "weather": "cloud", "drift": "wave",
+	"settings": "gear"}
 
 var api = SocialApi.new()
 var in_match := false
+var drift_scene := "res://game/scenes/drift/drift_memory.tscn"   ## tests set ""
 var app := ""                        ## the open app ("" = home screen); tests read it
 var _body: VBoxContainer
 var _message: Label
@@ -23,7 +36,7 @@ var _child: Control
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var p := UiKit.page("Phone")
+	var p := PhoneKit.frame(PhoneKit.app_name())   # the realistic handset (AC3, D-1139)
 	add_child(p.root)
 	(p.back as Button).pressed.connect(func() -> void: closed.emit())
 	_message = UiKit.label("", 18, UiKit.MUTED)
@@ -42,15 +55,17 @@ func _home() -> void:
 	for c in _body.get_children():
 		c.queue_free()
 	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
+	grid.columns = 9   # one row on the sideways handset
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 14)
 	_body.add_child(grid)
 	for a in apps():
 		var id: String = a[0]
-		var tile := UiKit.button("%s\n%s" % [a[1], a[2]], 19, func() -> void: await open_app(id))
-		tile.custom_minimum_size = Vector2(260, 120)
-		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var glyph: String = GLYPH_OF[id]
+		var tile := PhoneKit.app_icon("%s\n%s" % [a[1], a[2]], glyph, PhoneKit.TILES[glyph])
+		tile.name = "App_" + id
+		tile.tooltip_text = a[2]
+		tile.pressed.connect(func() -> void: await open_app(id))
 		grid.add_child(tile)
 
 
@@ -74,8 +89,24 @@ func open_app(id: String) -> Control:
 			return _open(DatesScreen.new())
 		"settings":
 			return _open(ProfileScreen.new())
+		"evidence":
+			var cf := CaseFilesScreen.new()
+			cf.play_requested.connect(func(c: Dictionary) -> void: case_play_requested.emit(c))
+			return _open(cf)
 		"memories":
 			await _memories()
+		"weather":
+			for c in _body.get_children():
+				c.queue_free()
+			var w := WeatherApp.new()
+			w.api = api
+			var world = Settings.get_value("profile", "world_id")
+			w.world_id = str(world) if world != null else ""
+			w.back.connect(_home)
+			_body.add_child(w)
+		"drift":   # SYS-C1 AC4: the Drift memory, offline
+			if is_inside_tree() and drift_scene != "":
+				get_tree().change_scene_to_file(drift_scene)
 		"calls":
 			for c in _body.get_children():
 				c.queue_free()

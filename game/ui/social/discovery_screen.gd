@@ -110,8 +110,18 @@ func set_mode(m: String) -> void:
 	if not r.ok:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		_render()                        # put the toggle back where it was
+		if m == "dating":                # SAF-008 (D-1197): the way in, when the selfie check is what's missing
+			_body.add_child(UiKit.button("Verify to use Dates", 19, func() -> void: open_verify()))
 		return
 	await reload()
+
+
+func open_verify() -> VerifyScreen:
+	var v := VerifyScreen.new()
+	v.api = api
+	add_child(v)
+	v.closed.connect(v.queue_free)
+	return v
 
 
 ## SAF-014: Community rules before Open to dating.

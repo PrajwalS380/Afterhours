@@ -59,7 +59,17 @@ jobs:
       - name: Stamp build number
         env:
           SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          AH_GOOGLE_WEB_CLIENT_ID: ${{ vars.AH_GOOGLE_WEB_CLIENT_ID }}
         run: tools/ci/write_build_info.sh "${{ github.run_number }}" "${{ github.event.pull_request.head.sha || github.sha }}" "${{ vars.AH_DOMAIN }}"
+
+      - name: Cache the realism assets (CC0 Poly Haven, D-1135)
+        uses: actions/cache@v5
+        with:
+          path: game/art/third_party
+          key: polyhaven-${{ hashFiles('tools/assets/polyhaven.manifest.json', 'tools/assets/polyhaven_fetch.py') }}
+
+      - name: Fetch the realism assets the phone build ships (phone-sized on import; skipped if cached)
+        run: python3 tools/assets/polyhaven_fetch.py --build
 
       - name: Import project
         run: |
@@ -119,6 +129,17 @@ jobs:
           total=$(cat lcsim-11.log lcsim-7.log | sed -n 's/^LC SIM EXTRACTED //p' | awk '{s+=$1} END {print s+0}')
           echo "Extractions across both matches: $total"
           if [ "$total" -lt 1 ]; then echo "::error::nobody extracted in either match"; exit 1; fi
+
+      - name: World streaming — sprint and drive across the Harbour, impostors up to date (SYS-W3)
+        run: |
+          godot --headless --fixed-fps 30 --path . res://tests/tools/streaming_check.tscn 2>&1 | tee streaming.log
+          tools/ci/check_log.sh streaming.log
+          grep -q "STREAMING CHECK PASS" streaming.log
+          godot --headless --path . res://tests/tools/bake_impostors.tscn 2>&1 | tee impostors.log
+          tools/ci/check_log.sh impostors.log
+          if [ -n "$(git status --porcelain game/world/cells)" ]; then
+            echo "::error::impostors are stale: run tests/tools/bake_impostors.tscn and commit game/world/cells"; exit 1
+          fi
 
       - name: Clue Hunt — two full all-bot match simulations (SYS-M4 AC3)
         run: |
@@ -262,11 +283,23 @@ jobs:
       - name: Online police call over real UDP (server + 2 bot officers' phones; taser, cuffs, booking; DR-058, D-1099)
         run: tools/ci/police_net_smoke.sh 90
 
+      - name: Online TERRITORY ZERO over real UDP (server + 2 bot phones in two room teams, 10 bots; FUT-007, D-1206)
+        run: tools/ci/territory_net_smoke.sh 90
+
+      - name: Online LAST TRAIN over real UDP (server + 2 bot phones in two room duos, 4 bots, shared clock; FUT-006, D-1207)
+        run: tools/ci/last_train_net_smoke.sh 100
+
       - name: Night Market hub over real UDP (hub server + 2 phones; emotes, lines, personal space; HUB-003, 20 s)
         run: tools/ci/hub_smoke.sh 20
 
       - name: Online LAST CALL on a bad mobile network (150 ms round trip, ±10 ms jitter, 2 % loss) with live tuning (LC-014)
         run: AH_TUNING_FILE=docs/ops/tuning-example.json tools/ci/net_match_smoke.sh 40 --net-latency 75 --net-jitter 10 --net-loss 0.02
+
+      - name: Online driving on a bad mobile network (2 phones walk to a vehicle, get in, drive; 150 ms, 2 % loss; SYS-W12 AC1)
+        run: tools/ci/net_drive_smoke.sh 45 --net-latency 75 --net-jitter 10 --net-loss 0.02
+
+      - name: Online boat on a bad mobile network (2 phones board the speedboat from the pier and drive it; SYS-D3 AC2)
+        run: tools/ci/net_drive_smoke.sh 45 --drive-boat --net-latency 75 --net-jitter 10 --net-loss 0.02
 
       - name: Draw-call budget per quality tier on the Harbour (GFX-005 AC3; software Vulkan, ~1 min)
         run: |
@@ -275,6 +308,22 @@ jobs:
           timeout 600 xvfb-run -a godot --path . --resolution 320x180 res://tests/tools/draw_call_check.tscn 2>&1 | tee drawcalls.log
           grep "^DRAW CALLS .* worst" drawcalls.log
           grep -q "DRAW CALL CHECK PASS" drawcalls.log
+
+      # The dev APK uses the gradle build (D-1277) so the AfterhoursPhone plugin (reminders, avatar video and
+      # Google sign-in) is inside it. Gradle downloads are cached; a warm build adds about 3-5 minutes.
+      - name: Build the AfterhoursPhone Android plugin (reminders, avatar video, Google sign-in)
+        run: tools/android/build_plugin.sh
+
+      - name: Cache gradle downloads
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('tools/ci/godot-version.env', 'addons/afterhours_phone/export_plugin.gd') }}
+
+      - name: Install the Android build template
+        run: godot --headless --path . --install-android-build-template --quit 2>&1 | tee template.log
 
       - name: Export debug APK
         run: |
@@ -364,6 +413,21 @@ jobs:
           sudo iptables -C INPUT -p tcp --dport 443 -j ACCEPT
           docker compose version
           echo "setup.sh is repeatable and keeps secrets."
+
+      - name: setup.sh saves the owner's Firebase key and Google client IDs (fake values; D-1278)
+        run: |
+          sa='{"type":"service_account","project_id":"ah-ci-test","private_key":"-----BEGIN PRIVATE KEY-----\nAAA=\n-----END PRIVATE KEY-----\n"}'
+          sudo AH_DOMAIN=ci-test.duckdns.org AH_USER=runner AH_DIR=/opt/afterhours AH_FCM_PROJECT=ah-ci-test \
+            AH_FCM_SERVICE_ACCOUNT="$sa" GOOGLE_CLIENT_IDS=123-abc.apps.googleusercontent.com infra/setup.sh > setup3.log
+          ! grep -q "AAA=" setup3.log || { echo "::error::setup.sh printed the key"; exit 1; }
+          grep -q "^AH_ALLOW_GOOGLE_AUTH='true'$" /opt/afterhours/.env
+          [[ "$(stat -c '%a %U' /opt/afterhours/.env)" == "600 runner" ]] || { echo "::error::.env must stay mode 600"; exit 1; }
+          sudo docker compose -f infra/docker-compose.yml --env-file /opt/afterhours/.env config --format json \
+            | python3 -c "import json,sys; e=json.load(sys.stdin)['services']['nakama']['environment']; assert json.loads(e['AH_FCM_SERVICE_ACCOUNT'])['project_id']=='ah-ci-test'; assert e['GOOGLE_CLIENT_IDS'].startswith('123-abc')"
+          before=$(sudo sha256sum /opt/afterhours/.env)
+          sudo AH_DOMAIN=ci-test.duckdns.org AH_USER=runner AH_DIR=/opt/afterhours infra/setup.sh > /dev/null
+          [[ "$before" == "$(sudo sha256sum /opt/afterhours/.env)" ]] || { echo "::error::a run without keys changed them"; exit 1; }
+          echo "Keys reach Nakama's environment and survive a run without them."
 
       - name: Compose file is valid with a generated .env
         run: sudo docker compose -f infra/docker-compose.yml --env-file /opt/afterhours/.env config --quiet

@@ -11,6 +11,7 @@ const WALL_CONCRETE := preload("res://game/art/shaders/wall_concrete.gdshader")
 
 var root: Node3D
 var realistic := false                ## procedural materials + night sky (see above)
+var sea_dir := Vector2.ZERO           ## where the sea is (x, z): less city glow in the sky that way (D-1271)
 var _materials := {}
 
 
@@ -20,7 +21,12 @@ func _init(parent: Node3D) -> void:
 
 
 ## Medium/High tier on a real screen. Servers, tests and Low phones get the plain look.
+static var force_realism := false   ## the impostor bake tool builds the realistic map without a screen
+
+
 static func use_realism() -> bool:
+	if force_realism:
+		return true
 	if DisplayServer.get_name() == "headless":
 		return false
 	var g: Node = Engine.get_main_loop().root.get_node_or_null("/root/Graphics") if Engine.get_main_loop() else null
@@ -38,6 +44,7 @@ func box(node_name: String, pos: Vector3, size: Vector3, material: String, rot_d
 	var b := BoxShape3D.new()
 	b.size = size
 	shape.shape = b
+	shape.set_meta("mat", material)   # what a bullet strikes here (D-1270)
 	body.add_child(shape)
 	var mesh := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -90,6 +97,8 @@ func _real_night() -> void:
 	var env := NightKit.environment("steady rain", g.call("profile") if g else {})
 	env.ambient_light_energy = 2.8          # gameplay: people must read against walls in every sector (GFX-002)
 	env.tonemap_exposure = 1.7
+	if env.sky and env.sky.sky_material is ShaderMaterial:
+		(env.sky.sky_material as ShaderMaterial).set_shader_parameter("sea_dir", sea_dir)
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	root.add_child(world_env)

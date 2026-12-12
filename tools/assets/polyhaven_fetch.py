@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Downloads the CC0 Poly Haven assets listed in tools/assets/polyhaven.manifest.json (Realism Book Ch 6, 7).
 
-Everything lands in game/art/third_party/polyhaven/<kind>/<id>/ (git-ignored for now; re-download any time).
+Everything lands in game/art/third_party/polyhaven/<kind>/<id>/ (git-ignored; CI fetches and caches it for the APK).
 Poly Haven assets are CC0 (https://polyhaven.com/license). A licence record is written next to each asset.
 
 Usage:  python3 tools/assets/polyhaven_fetch.py            # fetch everything missing
         python3 tools/assets/polyhaven_fetch.py --force    # re-download
+        python3 tools/assets/polyhaven_fetch.py --build    # what the phone build ships: no HDRIs (CI, D-1135)
+
+Phone size (D-1135): the APK must stay under 150 MB (GFX-006), so Godot shrinks textures on import: material
+textures to at most 1024 px, a prop's own textures to at most 512 px (props are small on a phone screen).
 """
 import json, os, sys, urllib.request
 
@@ -14,7 +18,8 @@ MANIFEST = os.path.join(ROOT, "tools", "assets", "polyhaven.manifest.json")
 OUT = os.path.join(ROOT, "game", "art", "third_party", "polyhaven")
 API = "https://api.polyhaven.com/files/"
 UA = {"User-Agent": "afterhours-asset-fetch/1.0"}
-TEX_MAPS = {"Diffuse": "diff", "nor_gl": "nor_gl", "Rough": "rough", "AO": "ao", "Metal": "metal", "Displacement": "disp"}
+SIZE_LIMIT = {"textures": 1024, "models": 512}   ## px, applied on import (D-1135)
+TEX_MAPS = {"Diffuse": "diff", "nor_gl": "nor_gl", "Rough": "rough", "AO": "ao", "Metal": "metal"}   ## no displacement: nothing uses it
 
 
 def get(url):
@@ -42,6 +47,10 @@ def import_params(path):
     if not name.endswith((".jpg", ".jpeg", ".png", ".webp")):
         return None
     params = {"compress/mode": "2", "mipmaps/generate": "true", "detect_3d/compress_to": "0"}
+    parts = path.replace("\\", "/").split("/")
+    for kind, px in SIZE_LIMIT.items():
+        if kind in parts:
+            params["process/size_limit"] = str(px)
     if "_nor" in name or "normal" in name:
         params["compress/normal_map"] = "1"
     elif "_rough" in name:
@@ -90,9 +99,10 @@ def fetch(kind, asset_id, res, force):
 
 def main():
     force = "--force" in sys.argv
+    kinds = ("textures", "models") if "--build" in sys.argv else ("textures", "models", "hdris")
     manifest = json.load(open(MANIFEST))
     grand = 0
-    for kind in ("textures", "models", "hdris"):
+    for kind in kinds:
         for item in manifest.get(kind, []):
             asset_id, res = item["id"], item.get("res", manifest["default_res"][kind])
             try:
@@ -101,6 +111,7 @@ def main():
                 print(f"{kind:9} {asset_id:32} {res:3} {n / 1e6:6.1f} MB")
             except Exception as e:  # keep going; report at the end
                 print(f"{kind:9} {asset_id:32} FAILED: {e}")
+                print(f"::warning::Poly Haven asset {asset_id} not fetched; the build skips it ({e})")
     print(f"downloaded {grand / 1e6:.1f} MB")
 
 

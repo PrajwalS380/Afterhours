@@ -19,6 +19,7 @@ static func meeting_checklist() -> Array:
 		UiKit.t("Take your time. Meet only when you both want to, and never because someone pushes you."),
 		UiKit.t("Meet in a busy public place, in the daytime if you can."),
 		UiKit.t("Tell a friend where you're going, who you're meeting and when you'll be back."),
+		UiKit.t("Use \"Check on me\" in Dates: we'll ask if you're okay at the time you pick. It stays on your phone."),
 		UiKit.t("Get there and home on your own. Don't share your home address."),
 		UiKit.t("Keep your phone charged and stay in control of your drinks."),
 		UiKit.t("Leave whenever you feel uncomfortable. You don't owe anyone an explanation."),

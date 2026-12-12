@@ -36,6 +36,15 @@ func _ready() -> void:
 	_part("limb", Vector3(0.16, 0.85, 0.18), Vector3(0.12, 0.45, 0), _mat_body)
 	_part("limb", Vector3(0.13, 0.6, 0.15), Vector3(-0.32, 1.2, 0), _mat_body)
 	_part("limb", Vector3(0.13, 0.6, 0.15), Vector3(0.32, 1.2, 0), _mat_body)
+	if Greybox.use_realism():   # a range mannequin part by part over the same hit boxes (D-1268)
+		for hb in _figure.get_children():
+			for ch in hb.get_children():
+				if ch is MeshInstance3D:
+					(ch as MeshInstance3D).visible = false
+		var k := PartKit.new()
+		if not PartKit.cached("range_dummy"):
+			RangeDummy.build(k)
+		k.commit(_figure, "Mannequin", 160.0, "range_dummy")
 	_label = Label3D.new()
 	_label.position = Vector3(0, 2.1, 0)
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED

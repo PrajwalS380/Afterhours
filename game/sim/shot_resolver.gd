@@ -69,7 +69,8 @@ static func fly(space: PhysicsDirectSpaceState3D, bullet: Dictionary, seconds: f
 			var zone := ""
 			if collider is Hitbox:
 				zone = (collider as Hitbox).zone
-			return {"hit": true, "position": hit.position, "distance": d, "collider": collider, "zone": zone}
+			return {"hit": true, "position": hit.position, "distance": d, "collider": collider, "zone": zone,
+				"shape": hit.shape, "normal": hit.normal}
 		travelled += pos.distance_to(next)
 		pos = next
 		vel.y -= GRAVITY * SEGMENT_TIME

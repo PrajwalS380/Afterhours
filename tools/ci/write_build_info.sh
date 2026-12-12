@@ -1,12 +1,21 @@
 #!/usr/bin/env bash
 # Stamps build identity into the game and the Android version fields.
-# Usage: write_build_info.sh <build_number> <commit_sha> [dev_server_domain]
-# If dev_server_domain is given (GitHub variable AH_DOMAIN, OPS-006), the app's dev backend URL is set to it.
+# Usage: write_build_info.sh <build_number> <commit_sha> [server_domain] [channel]
+# channel "dev" (default): server_domain is the dev server (GitHub variable AH_DOMAIN, OPS-006), may be empty.
+# channel "prod" (OPS-015, D-1177): server_domain is the production server (variable AH_PROD_DOMAIN) and is required;
+#   it must differ from AH_DOMAIN (passed in the environment), and AH_PROD_SERVER_KEY (environment) replaces the
+#   dev server key, so a release build can never reach the dev server or share its key.
 # If SENTRY_DSN is set in the environment (GitHub variable), error reporting is switched on (OPS-010).
 # versionCode = build number (always increases, so a newer APK installs over an older one).
 set -euo pipefail
 BUILD_NUMBER="$1"; COMMIT="${2:0:7}"
-VERSION="$(tr -d '[:space:]' < VERSION)-dev.${BUILD_NUMBER}"
+CHANNEL="${4:-dev}"
+[[ "$CHANNEL" == "dev" || "$CHANNEL" == "prod" ]] || { echo "::error::channel must be dev or prod"; exit 1; }
+if [[ "$CHANNEL" == "prod" ]]; then
+  VERSION="$(tr -d '[:space:]' < VERSION)"
+else
+  VERSION="$(tr -d '[:space:]' < VERSION)-dev.${BUILD_NUMBER}"
+fi
 BUILT_AT="$(date -u +'%Y-%m-%d %H:%M UTC')"
 
 cat > game/core/build_info.gd <<GD
@@ -17,16 +26,30 @@ const VERSION := "${VERSION}"
 const BUILD_NUMBER := ${BUILD_NUMBER}
 const COMMIT := "${COMMIT}"
 const BUILT_AT := "${BUILT_AT}"
-const CHANNEL := "dev"
+const CHANNEL := "${CHANNEL}"
 GD
 
 DOMAIN="${3:-}"
+if [[ "$CHANNEL" == "prod" ]]; then
+  [[ -n "$DOMAIN" ]] || { echo "::error::a prod build needs the production domain (AH_PROD_DOMAIN)"; exit 1; }
+  [[ "$DOMAIN" != "${AH_DOMAIN:-}" ]] || { echo "::error::the production domain must not be the dev server's (OPS-015)"; exit 1; }
+  [[ "${AH_PROD_SERVER_KEY:-}" =~ ^[A-Za-z0-9_-]{16,64}$ ]] || { echo "::error::AH_PROD_SERVER_KEY missing or malformed"; exit 1; }
+  grep -q "\"${AH_PROD_SERVER_KEY}\"" game/core/backend_config.gd && { echo "::error::prod must not reuse the dev server key"; exit 1; }
+  sed -i -E "s#^const SERVER_KEY := .*#const SERVER_KEY := \"${AH_PROD_SERVER_KEY}\"#" game/core/backend_config.gd
+  sed -i -E "s#^const ENVIRONMENT := .*#const ENVIRONMENT := \"prod\"#" game/core/backend_config.gd
+fi
 if [[ -n "$DOMAIN" ]]; then
   [[ "$DOMAIN" =~ ^[a-z0-9.-]+$ ]] || { echo "::error::AH_DOMAIN '$DOMAIN' is not a valid host name"; exit 1; }
   sed -i -E "s#^const BASE_URL := .*#const BASE_URL := \"https://${DOMAIN}\"#" game/core/backend_config.gd
-  echo "Dev backend: https://${DOMAIN}"
+  echo "Backend (${CHANNEL}): https://${DOMAIN}"
 else
   echo "Dev backend: not set (GitHub variable AH_DOMAIN is empty) — the app will say the server is not set up."
+fi
+
+if [[ -n "${AH_GOOGLE_WEB_CLIENT_ID:-}" ]]; then   # ACC-002 (D-1179): public, not a secret
+  [[ "$AH_GOOGLE_WEB_CLIENT_ID" =~ ^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$ ]] || { echo "::error::AH_GOOGLE_WEB_CLIENT_ID does not look like a Google Web client ID"; exit 1; }
+  sed -i -E "s#^const WEB_CLIENT_ID := .*#const WEB_CLIENT_ID := \"${AH_GOOGLE_WEB_CLIENT_ID}\"#" game/core/google_config.gd
+  echo "Google sign-in client: set"
 fi
 
 if [[ -n "${SENTRY_DSN:-}" ]]; then

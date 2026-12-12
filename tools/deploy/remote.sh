@@ -5,7 +5,8 @@
 #   remote.sh deploy <bundle> <id>    → uploads a release and activates it
 #   remote.sh rollback [id]           → activates the previous release (or releases/<id>)
 #   remote.sh status                  → shows releases and running containers
-# Environment: DEPLOY_HOST, DEPLOY_USER, SSH_KEY_FILE, DEPLOY_PORT (default 22), AH_DOMAIN, DUCKDNS_TOKEN (setup only).
+# Environment: DEPLOY_HOST, DEPLOY_USER, SSH_KEY_FILE, DEPLOY_PORT (default 22), AH_DOMAIN, and for setup only:
+# DUCKDNS_TOKEN, AH_FCM_PROJECT, AH_FCM_SERVICE_ACCOUNT, GOOGLE_CLIENT_IDS (all optional).
 set -euo pipefail
 : "${DEPLOY_HOST:?}" "${DEPLOY_USER:?}" "${SSH_KEY_FILE:?}"
 AH_DIR=/opt/afterhours
@@ -26,8 +27,14 @@ case "${1:-}" in
     : "${AH_DOMAIN:?}"
     [[ "$AH_DOMAIN" =~ ^[a-z0-9.-]+$ ]] || { echo "::error::AH_DOMAIN is not a valid host name"; exit 1; }
     scp "${SSH_OPTS[@]}" -P "$PORT" -q infra/setup.sh "$DEPLOY_USER@$DEPLOY_HOST:/tmp/afterhours-setup.sh"
-    # The DuckDNS token goes through stdin, so it never appears in a command line on either machine.
-    printf '%s\n' "${DUCKDNS_TOKEN:-}" | ssh_run "sudo bash -c 'IFS= read -r t; DUCKDNS_TOKEN=\"\$t\" AH_DOMAIN=$AH_DOMAIN AH_USER=$DEPLOY_USER bash /tmp/afterhours-setup.sh'"
+    # Tokens and keys go through stdin, so they never appear in a command line on either machine (D-1278):
+    # DuckDNS token, Firebase project, Firebase service-account key (squeezed to one line), Google client IDs.
+    sa=""
+    if [[ -n "${AH_FCM_SERVICE_ACCOUNT:-}" ]]; then
+      sa=$(printf '%s' "$AH_FCM_SERVICE_ACCOUNT" | jq -c .) || { echo "::error::AH_FCM_SERVICE_ACCOUNT is not valid JSON"; exit 1; }
+    fi
+    printf '%s\n%s\n%s\n%s\n' "${DUCKDNS_TOKEN:-}" "${AH_FCM_PROJECT:-}" "$sa" "${GOOGLE_CLIENT_IDS:-}" \
+      | ssh_run "sudo bash -c 'IFS= read -r t; IFS= read -r fp; IFS= read -r fs; IFS= read -r g; DUCKDNS_TOKEN=\"\$t\" AH_FCM_PROJECT=\"\$fp\" AH_FCM_SERVICE_ACCOUNT=\"\$fs\" GOOGLE_CLIENT_IDS=\"\$g\" AH_DOMAIN=$AH_DOMAIN AH_USER=$DEPLOY_USER bash /tmp/afterhours-setup.sh'"
     ;;
   deploy)
     bundle="${2:?bundle dir}"; id="${3:?release id}"; valid_id "$id"

@@ -73,6 +73,8 @@ const MODES := [
 	["clue_hunt_bots", "Clue Hunt · vs bots", "Race bot duos for the case's 5 clues and get out with them"],
 	["job", "The Glass Towers Job · Online", "Your party is the crew (up to 4) · crew bots fill empty seats"],
 	["job_bots", "The Glass Towers Job · vs bots", "Your crew of four: approach, breach, hold the vault, escape"],
+	["last_train_bots", "LAST TRAIN · vs bots", "Three duos on a moving train · get off at a station with the strongbox"],   # FUT-006
+	["territory_bots", "TERRITORY ZERO · vs bots", "6v6 capture-and-hold in a container yard · respawn in waves"],   # FUT-007
 	["practice", "Bot Practice", "Short fights against bots to warm up"],
 	["training", "Training Range", "Try weapons, movement and controls"],
 	["contracts", "Solo Contracts", "This week's three challenges · offline, for stars only"],
@@ -226,7 +228,7 @@ func _build_ui() -> void:
 	top.add_child(_party_button)
 	top.add_child(_people_button)
 	_phone_button = Button.new()   # PHN-001: the in-game phone
-	_phone_button.text = UiKit.t("Phone")
+	_phone_button.text = PhoneKit.app_name()
 	_phone_button.custom_minimum_size = Vector2(130, 60)
 	_phone_button.add_theme_font_size_override("font_size", 20)
 	_phone_button.add_theme_color_override("font_color", UiKit.CYAN)
@@ -336,6 +338,7 @@ func _sign_in_and_load() -> void:
 	TutorialProgress.sync_to_account(api)   # ACC-003: a first night played as a guest moves to the account
 	LiveOps.track("app_open")
 	LiveOps.fetch_config()
+	_measure_ping()
 	var r: Dictionary = await api.profile_get()
 	if not r.ok:
 		_set_me("Offline")
@@ -740,6 +743,7 @@ func open_phone_shell() -> PhoneShell:
 	phone.api = api
 	_show_page(phone)
 	phone.closed.connect(_close_page)
+	phone.case_play_requested.connect(_play_case)
 	return phone
 ## AVA-009: a row of solo emotes above the Play button; tap one to play it, tap Emote again to hide the row.
 var emote_bar: HBoxContainer
@@ -874,6 +878,8 @@ func play() -> void:
 		"job_bots": open_job_approach()
 		"job": open_job_approach(true)
 		"contracts": open_contracts()
+		"territory_bots": get_tree().change_scene_to_file.call_deferred("res://game/modes/territory/territory.tscn")
+		"last_train_bots": get_tree().change_scene_to_file.call_deferred("res://game/modes/last_train/last_train.tscn")
 		"clue_hunt_bots":
 			load("res://game/modes/last_call/last_call.gd").mode_next = "clue_hunt"
 			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
@@ -885,12 +891,16 @@ func open_case_files() -> CaseFilesScreen:
 	var cf := CaseFilesScreen.new()
 	add_child(cf)
 	cf.closed.connect(cf.queue_free)
-	cf.play_requested.connect(func(c: Dictionary) -> void:
-		var LastCallScene := load("res://game/modes/last_call/last_call.gd")
-		LastCallScene.mode_next = "case_file"
-		LastCallScene.case_next = c
-		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
+	cf.play_requested.connect(_play_case)
 	return cf
+
+
+## Starts a Case Files match (from the Case Files screen or the phone's Evidence app).
+func _play_case(c: Dictionary) -> void:
+	var LastCallScene := load("res://game/modes/last_call/last_call.gd")
+	LastCallScene.mode_next = "case_file"
+	LastCallScene.case_next = c
+	get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
 
 
 ## The heist (DR-016): pick the approach, then go (AC2). Quiet: fewer guards, the alarm is the threat. Loud: charges,
@@ -1150,6 +1160,14 @@ func open_private_room() -> PrivateRoomScreen:
 		if not problem.is_empty():
 			_error_label.text = problem
 			return
+		if str(info.get("mode", "")) == "territory":   # FUT-007 (D-1206): a TERRITORY ZERO room
+			load("res://game/modes/territory/territory_scene.gd").online_next = true
+			get_tree().change_scene_to_file.call_deferred("res://game/modes/territory/territory.tscn")
+			return
+		if str(info.get("mode", "")) == "last_train":   # FUT-006 (D-1207): a LAST TRAIN room
+			load("res://game/modes/last_train/last_train_scene.gd").online_next = true
+			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_train/last_train.tscn")
+			return
 		var LastCallScene := load("res://game/modes/last_call/last_call.gd")
 		LastCallScene.online_next = true
 		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
@@ -1182,6 +1200,13 @@ func _on_status_changed(_status: int, _message: String) -> void:
 	_refresh_status()
 
 
+## MM-006 AC4: measure the ping to each region in the background and show it.
+func _measure_ping() -> void:
+	await RegionPing.refresh()
+	if is_inside_tree():
+		_refresh_status()
+
+
 func _refresh_status() -> void:
 	_status_label.text = UiKit.t("Backend: %s — %s\nGame server: %s — %s") % [
 		BackendService.status_name(), BackendService.status_message,
@@ -1189,6 +1214,8 @@ func _refresh_status() -> void:
 	]
 	if NetService.latency_ms >= 0:
 		_status_label.text += " · ping %d ms" % NetService.latency_ms
+	elif RegionPing.label() != "":
+		_status_label.text += " · " + RegionPing.label()   # MM-006 AC4: the ping before a match
 
 
 # ---------------------------------------------------------------- the hideout (DR-010): the room is the menu
@@ -1210,7 +1237,7 @@ func _on_hideout_object(id: String) -> void:
 
 ## The phone on the bed: messages, people, crew, the Memory Book, the evidence board, settings.
 func open_phone() -> Control:
-	var p := UiKit.page("Phone")
+	var p := PhoneKit.frame(PhoneKit.app_name())   # the realistic handset (PHN-001 AC3, D-1139)
 	var body: VBoxContainer = p.body
 	var online := _username != ""
 	_add_role_call(body, online)
@@ -1245,15 +1272,13 @@ func open_phone() -> Control:
 		["More", open_more, false],
 	]
 	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
+	grid.columns = 8
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 12)
 	body.add_child(grid)
 	for r in rows:
-		var b := UiKit.button(r[0], 22)
+		var b := PhoneKit.icon_for(r[0])
 		b.name = "Phone_" + str(r[0]).replace(" ", "")
-		b.custom_minimum_size = Vector2(300, 84)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = bool(r[2]) and not online
 		var call_it: Callable = r[1]
 		b.pressed.connect(func() -> void: call_it.call())

@@ -9,6 +9,8 @@ extends Control
 ##     the deadline we work to, and our reply.
 ##   • Where you're signed in (ACC-008, B-side D-166): each app install with when it was last used, and
 ##     "Sign out everywhere" (ends every session; use it from another phone if one is lost).
+##   • Your purchases (ECO-011, D-1183): every item bought, Night Pass, coin pack (with the real-money amount) and
+##     refund, newest first; refunded items are marked. "Show older" pages back through the ledger.
 ##   • Your data (ACC-010, B-17): download everything that's yours (once a day). Phones can't save files for apps
 ##     without extra permissions, so the copy goes to the clipboard (paste it into notes or an e-mail) and into the
 ##     app's own folder (T-39).
@@ -33,6 +35,8 @@ var trust := {}
 var restrictions := {}
 var grievances: Array = []
 var sessions: Array = []
+var purchases: Array = []
+var purchases_cursor := ""
 var _confirm_signout := false
 var grievance_category := "account_action"
 var exported_text := ""              ## the last export, as text (tests read it)
@@ -63,6 +67,10 @@ func reload() -> void:
 	if api.has_method("sessions_list"):
 		var sl: Dictionary = await api.sessions_list()
 		sessions = sl.data.get("sessions", []) if sl.ok and typeof(sl.data) == TYPE_DICTIONARY else []
+	if api.has_method("purchases_list"):
+		var pl: Dictionary = await api.purchases_list()
+		purchases = pl.data.get("purchases", []) if pl.ok and typeof(pl.data) == TYPE_DICTIONARY else []
+		purchases_cursor = str(pl.data.get("cursor", "")) if pl.ok and typeof(pl.data) == TYPE_DICTIONARY else ""
 	trust = t.data if t.ok and typeof(t.data) == TYPE_DICTIONARY else {}
 	restrictions = r.data if r.ok and typeof(r.data) == TYPE_DICTIONARY else {}
 	UiKit.set_message(_message, "" if t.ok and r.ok else str(t.get("error", r.get("error", ""))), UiKit.BAD)
@@ -133,10 +141,86 @@ func _render() -> void:
 		_body.add_child(UiKit.button("Sign out everywhere", 19, func() -> void:
 			_confirm_signout = true
 			_render()))
+	# ACC-002: keep this account on a new phone (shown only when Google sign-in is switched on).
+	if GoogleSignIn.available():
+		var g := UiKit.button("Link my Google account", 19, func() -> void: await link_google())
+		g.name = "LinkGoogle"
+		_body.add_child(g)
+	# Your purchases (ECO-011)
+	_body.add_child(UiKit.section("Your purchases"))
+	if purchases.is_empty():
+		_body.add_child(UiKit.label("No purchases yet. Coins you earn by playing aren't listed here.", 17, UiKit.MUTED))
+	for pr in purchases:
+		var refunded: bool = pr.get("refunded", false) or str(pr.get("kind", "")) in ["refund", "reversal"]
+		var l := UiKit.label(purchase_text(pr), 18, UiKit.WARN if refunded else UiKit.TEXT)
+		l.name = "Purchase"
+		_body.add_child(l)
+	if purchases_cursor != "":
+		_body.add_child(UiKit.button("Show older purchases", 18, func() -> void: await load_older_purchases()))
 	# Your data
 	_body.add_child(UiKit.section("Your data"))
 	_body.add_child(UiKit.label("Everything that's yours: profile, settings, connections, your messages, matches and coins. Once a day.", 17, UiKit.MUTED))
 	_body.add_child(UiKit.button("Download my data", 20, func() -> void: await download()))
+
+
+## ECO-011: the next page of purchases (older ones).
+func load_older_purchases() -> void:
+	var pl: Dictionary = await api.purchases_list(purchases_cursor)
+	if not pl.ok or typeof(pl.data) != TYPE_DICTIONARY:
+		return
+	purchases.append_array(pl.data.get("purchases", []))
+	purchases_cursor = str(pl.data.get("cursor", ""))
+	if is_inside_tree():
+		_render()
+
+
+## Every purchase on the account (all pages, at most 40 pages as a safety stop).
+func all_purchases() -> Array:
+	var out: Array = []
+	var cursor := ""
+	for i in 40:
+		var pl: Dictionary = await api.purchases_list(cursor)
+		if not pl.ok or typeof(pl.data) != TYPE_DICTIONARY:
+			break
+		out.append_array(pl.data.get("purchases", []))
+		cursor = str(pl.data.get("cursor", ""))
+		if cursor == "":
+			break
+	return out
+
+
+## One line per purchase: "12 Dec 2026 · Night Market Tee · 120 coins", "… · 500 coins · ₹89.00", "(refunded)".
+static func purchase_text(p: Dictionary) -> String:
+	var d := Time.get_datetime_dict_from_unix_time(int(float(p.get("at", 0)) / 1000.0))
+	const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+	var when := "%d %s %d" % [int(d.day), MONTHS[clampi(int(d.month) - 1, 0, 11)], int(d.year)]
+	var coins := absi(int(p.get("coins", 0)))
+	var kind := str(p.get("kind", ""))
+	var what := str(p.get("item", ""))
+	match kind:
+		"coins":
+			what = UiKit.t("Coin pack")
+		"pass":
+			what = UiKit.t("Night Pass")
+		"refund":
+			what = UiKit.t("Refund: %s") % what
+		"reversal":
+			what = UiKit.t("Coins taken back after a Google Play refund")
+	var line := "%s · %s · %s" % [when, what, UiKit.t("%d coins") % coins]
+	if kind == "coins" and int(p.get("amount", 0)) > 0:
+		var cur := str(p.get("currency", "INR"))
+		line += " · %s%.2f" % ["₹" if cur == "INR" else cur + " ", int(p.amount) / 100.0]
+	if p.get("refunded", false):
+		line += " " + UiKit.t("(refunded)")
+	return line
+
+
+## ACC-002: links Google to this account (progress, name and coins follow it to a new phone).
+func link_google() -> void:
+	var r: Dictionary = await GoogleSignIn.link()
+	if is_inside_tree():
+		UiKit.set_message(_message, UiKit.t("Google account linked. Sign in with it on any phone.") if r.ok else str(r.error),
+			UiKit.OK if r.ok else UiKit.BAD)
 
 
 ## "✓ Dates" for unlocked features, "Level 2: Dates" style hints for the rest.
@@ -249,7 +333,11 @@ func download() -> void:
 	if not r.ok:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		return
-	exported_text = JSON.stringify(r.data, "  ")
+	var data: Variant = r.data
+	# ECO-011 AC3: the full purchase list goes into the copy (until the server export carries it itself, B-41).
+	if typeof(data) == TYPE_DICTIONARY and not data.has("purchases") and api.has_method("purchases_list"):
+		data["purchases"] = await all_purchases()
+	exported_text = JSON.stringify(data, "  ")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(EXPORT_PATH.get_base_dir()))
 	var f := FileAccess.open(EXPORT_PATH, FileAccess.WRITE)
 	if f:

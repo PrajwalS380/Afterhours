@@ -36,6 +36,10 @@ class FakeApi:
 			room.bots = changes.bots
 		if changes.has("team"):
 			room.members[0].team = changes.team
+		if changes.has("mode"):
+			room.mode = changes.mode
+			room.teams = 2 if changes.mode == "territory" else 6
+			room.team_size = 6 if changes.mode == "territory" else 2
 		return _view()
 
 	func room_kick(uid: String) -> Dictionary:
@@ -87,6 +91,21 @@ func test_make_a_room_and_share_the_code() -> void:
 	assert_eq(api.calls[-1], ["set", {"bots": false}])
 	await s.kick("friend")
 	assert_eq(api.room.members.size(), 1)
+	s.free()
+
+
+func test_territory_zero_room() -> void:
+	var api := FakeApi.new()
+	var s := _screen(api)
+	await get_tree().process_frame
+	await s.create()
+	assert_true(s.find_child("Mode", true, false) != null, "the owner picks the mode (FUT-007)")
+	await s.set_mode("territory")
+	assert_eq(api.calls[-1], ["set", {"mode": "territory"}])
+	assert_eq((s.find_child("Teams", true, false) as GridContainer).get_child_count(), 2, "two teams of six")
+	assert_true(s.find_child("Bots", true, false) == null, "bots always fill TERRITORY ZERO's empty seats")
+	var texts := s.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	assert_true(texts.has("5 more seats: bots"))
 	s.free()
 
 

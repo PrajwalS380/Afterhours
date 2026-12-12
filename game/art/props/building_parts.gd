@@ -1,0 +1,558 @@
+class_name BuildingParts
+extends RefCounted
+## The parts that make a Harbour building read as a real Indian building (realism pass, D-1218), built once with
+## PartKit and stamped into every opening, ramp and wall:
+##   • win_case: a painted wooden window frame with a centre post, two glazed casement leaves standing open on
+##     their hinges (stiles, rails, a glazing bar, a handle), a cast sill and a concrete sunshade (chajja) above,
+##     a curtain on a rod inside;
+##   • win_slide: an aluminium sliding window, both glass sashes pushed to one side (handles, tracks), with the
+##     same sill and sunshade and no curtain;
+##   • door_wood: a door frame with two panelled leaves swung open into the room (hinges, knob, tower bolt), a
+##     marble threshold, a wall lamp and a doorbell beside it;
+##   • door_shutter: a shop's rolling steel shutter, rolled up into its housing over the door, its last slats and
+##     bottom bar with handles and a lock hasp showing, guide channels down both sides;
+##   • stair_l / stair_r: concrete steps with dark nosings laid over a ramp, a steel handrail on posts on the open
+##     side (l = rail on −x);
+##   • pipe_seg / pipe_top / pipe_shoe: a rainwater pipe, one floor long with a clamp, its roof outlet and the
+##     bend at the bottom; band: a concrete string course along each floor line and the roof edge.
+## Unit frame: origin at the bottom centre of the opening on the wall's centre line, +z out of the building, y up.
+## Looks only: nothing collides (the openings, ramps and walls do), so play, bots and the sims are unchanged.
+## Windows, doors and stairs are drawn instanced (one MultiMesh per sector and unit: the mesh is stored once); the
+## pipes and bands are merged into one mesh per sector. All drawn within FAR_M, no shadows.
+
+const FAR_M := 110.0
+const WALL_T := 0.3
+const FACE := WALL_T * 0.5             ## outer face of the wall in unit space
+const WIN_W := 1.6
+const WIN_H := 1.2
+const DOOR_W := 2.2
+const DOOR_H := 2.4
+const RISE := 3.0 / 17.0
+const RUN := 4.8 / 17.0
+const STAIR_W := 2.4
+const UNITS := ["win_case", "win_slide", "win_blind", "door_wood", "door_shutter", "stair_l", "stair_r", "pipe_seg", "pipe_top",
+	"pipe_shoe", "band"]
+const SHUTTER_SECTORS := ["market", "fish_market", "docks", "warehouses", "metro"]
+const SIGN_SECTORS := ["market", "fish_market", "docks"]
+
+const TEAL := Color(0.16, 0.38, 0.36)
+const CREAM := Color(0.8, 0.77, 0.68)
+const CONCRETE := Color(0.5, 0.49, 0.46)
+const ALU := Color(0.7, 0.71, 0.72)
+const STEEL := Color(0.3, 0.31, 0.32)
+const GLASS := Color(0.08, 0.11, 0.13, 0.55)
+const WOOD := Color(0.36, 0.2, 0.1)
+const PVC := Color(0.34, 0.35, 0.36)
+
+## Small parts merged into one mesh per sector; the rest are drawn instanced (one copy in memory per unit).
+const MERGED := ["pipe_seg", "pipe_top", "pipe_shoe", "band", "platform_edge"]
+
+static var _units := {}
+static var _meshes := {}
+
+
+## Unit `id` as one mesh (solid and glass surfaces, with LODs), shared by every copy.
+static func unit_mesh(id: String) -> ArrayMesh:
+	if _meshes.has(id):
+		return _meshes[id]
+	if ParkedCars.is_car(id):
+		_meshes[id] = ParkedCars.mesh(id)                    # parked cars (D-1235)
+		return _meshes[id]
+	var k := PartKit.new(false)
+	match id:
+		"win_case":
+			_win_case(k)
+		"win_slide":
+			_win_slide(k)
+		"win_blind":
+			_win_blind(k)
+		"door_wood":
+			_door_wood(k)
+		"door_shutter":
+			_door_shutter(k)
+		"stair_l":
+			_stair(k, -1.0)
+		"stair_r":
+			_stair(k, 1.0)
+		"pipe_seg":
+			_pipe_seg(k)
+		"pipe_top":
+			_pipe_top(k)
+		"pipe_shoe":
+			_pipe_shoe(k)
+		"band":
+			k.box("paint_matte", CONCRETE.lightened(0.15), Vector3(0, 0, 0), Vector3(1.0, 0.12, WALL_T + 0.1))
+		_:
+			if id in MarketParts.IDS:
+				MarketParts.build(k, id)                      # market stalls (D-1233)
+			elif id in CargoParts.IDS:
+				CargoParts.build(k, id)                       # loaded pallets (D-1234)
+			elif CargoParts.is_container(id):
+				CargoParts.container_frame(k, id)             # container frames and doors (D-1241)
+			elif id in HeistParts.IDS:
+				HeistParts.build(k, id)                       # payphones and vaults (D-1243)
+			elif FixtureParts.is_fixture(id):
+				FixtureParts.build(k, id)                     # fountain, bar counter, kiosks (D-1244)
+			elif id in MetroTrain.IDS:
+				MetroTrain.build_part(k, id)                  # the station's platform (D-1239)
+			else:
+				RoomParts.build(k, id)                        # fans, tubes and wall parts inside the rooms (D-1219)
+	var tmp := Node3D.new()
+	var mi: MeshInstance3D = k.commit(tmp, "U", FAR_M)[0]
+	var mesh := mi.mesh as ArrayMesh
+	tmp.free()
+	if id == "fan":
+		for i in mesh.get_surface_count():
+			if mesh.surface_get_name(i) == "solid":
+				mesh.surface_set_material(i, RoomParts.fan_material())   # fans turn (D-1222)
+	_meshes[id] = mesh
+	return mesh
+
+
+## Unit `id` as flat (unindexed) arrays per surface name, for merging: {"solid": arrays, "glass": arrays}.
+static func unit(id: String) -> Dictionary:
+	if _units.has(id):
+		return _units[id]
+	var mesh := unit_mesh(id)
+	var out := {}
+	for s in mesh.get_surface_count():
+		out[mesh.surface_get_name(s)] = _flat(mesh.surface_get_arrays(s))
+	_units[id] = out
+	return out
+
+
+static func _flat(a: Array) -> Array:
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	for slot in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+		var src = a[slot]
+		if src == null:
+			continue
+		if idx.is_empty():
+			out[slot] = src
+			continue
+		var dst = src.duplicate()
+		dst.resize(idx.size())
+		for i in idx.size():
+			dst[i] = src[idx[i]]
+		out[slot] = dst
+	return out
+
+
+## Collects placed copies: small parts merged into one mesh per sector, the rest as one MultiMesh per sector and unit.
+class Batch:
+	var _parts := {}                   ## sector → surface name → [verts, normals, colors, uv, uv2]
+	var _inst := {}                    ## sector → unit id → Array[Transform3D]
+
+	func put(sector: String, id: String, xf: Transform3D) -> void:
+		if not (id in BuildingParts.MERGED or id in RoomParts.MERGED):
+			if not _inst.has(sector):
+				_inst[sector] = {}
+			if not _inst[sector].has(id):
+				_inst[sector][id] = []
+			_inst[sector][id].append(xf)
+			return
+		var u := BuildingParts.unit(id)
+		if not _parts.has(sector):
+			_parts[sector] = {}
+		var nb := Transform3D(xf.basis.orthonormalized(), Vector3.ZERO)
+		for surf: String in u:
+			var a: Array = u[surf]
+			if not _parts[sector].has(surf):
+				_parts[sector][surf] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(),
+					PackedVector2Array(), PackedVector2Array()]
+			var acc: Array = _parts[sector][surf]
+			acc[0].append_array(xf * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+			acc[1].append_array(nb * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+			acc[2].append_array(a[Mesh.ARRAY_COLOR])
+			acc[3].append_array(a[Mesh.ARRAY_TEX_UV])
+			acc[4].append_array(a[Mesh.ARRAY_TEX_UV2])
+
+	## One flat-shaded triangle merged into `sector`'s mesh, front face toward `n` (wall wear, D-1221).
+	func tri(sector: String, a: Vector3, bb: Vector3, cc: Vector3, n: Vector3, col: Color) -> void:
+		if not _parts.has(sector):
+			_parts[sector] = {}
+		if not _parts[sector].has("solid"):
+			_parts[sector]["solid"] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(),
+				PackedVector2Array(), PackedVector2Array()]
+		var acc: Array = _parts[sector]["solid"]
+		var pts := [a, cc, bb] if (bb - a).cross(cc - a).dot(n) > 0.0 else [a, bb, cc]
+		for p: Vector3 in pts:
+			acc[0].append(p)
+			acc[1].append(n)
+			acc[2].append(col)
+			acc[3].append(Vector2(0.0, 0.3))
+			acc[4].append(Vector2(0.0, 0.7))
+
+	func finish(root: Node3D) -> Array:
+		var added := []
+		var sectors: Array = _parts.keys()
+		sectors.sort()
+		for sector: String in sectors:
+			var mesh := ArrayMesh.new()
+			var names: Array = _parts[sector].keys()
+			names.sort()
+			for surf: String in names:
+				var acc: Array = _parts[sector][surf]
+				var arrays := []
+				arrays.resize(Mesh.ARRAY_MAX)
+				arrays[Mesh.ARRAY_VERTEX] = acc[0]
+				arrays[Mesh.ARRAY_NORMAL] = acc[1]
+				arrays[Mesh.ARRAY_COLOR] = acc[2]
+				arrays[Mesh.ARRAY_TEX_UV] = acc[3]
+				arrays[Mesh.ARRAY_TEX_UV2] = acc[4]
+				mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+				mesh.surface_set_name(mesh.get_surface_count() - 1, surf)
+				mesh.surface_set_material(mesh.get_surface_count() - 1, PartKit.shared(surf))
+			var mi := MeshInstance3D.new()
+			mi.name = "BuildingParts_" + sector
+			mi.mesh = mesh
+			_far(mi)
+			root.add_child(mi)
+			added.append(mi)
+		sectors = _inst.keys()
+		sectors.sort()
+		for sector: String in sectors:
+			var ids: Array = _inst[sector].keys()
+			ids.sort()
+			for id: String in ids:
+				var xfs: Array = _inst[sector][id]
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = BuildingParts.unit_mesh(id)
+				mm.instance_count = xfs.size()
+				for i in xfs.size():
+					mm.set_instance_transform(i, xfs[i])
+				var mmi := MultiMeshInstance3D.new()
+				mmi.name = "BuildingParts_%s_%s" % [sector, id]
+				mmi.multimesh = mm
+				_far(mmi)
+				root.add_child(mmi)
+				added.append(mmi)
+		return added
+
+	func _far(g: GeometryInstance3D) -> void:
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.visibility_range_end = BuildingParts.FAR_M
+		g.visibility_range_end_margin = 10.0
+
+
+## The whole map. `openings`: {sector, pos, yaw, door, style} from HarbourMap._facade; `ramps`: {sector, pos, side};
+## `buildings`: {sector, c, w, d, height, roof_access}. Returns the nodes added.
+## Which extra a window gets (D-1252, D-1261): "win_ac" for about three in ten, "win_grille" for about two in ten
+## blind windows and a box grille ("win_box" plants, "win_box_b" washing) for another two in ten (`real` = a window
+## you can see through: never a grille or box), else "". Fixed by where the window is.
+static func window_extra(pos: Vector3, real: bool) -> String:
+	var h := absi(int(round(pos.x * 7.0)) * 31 + int(round(pos.z * 7.0)) * 17 + int(round(pos.y)) * 5) % 10
+	if h < 3:
+		return "win_ac"
+	if h < 5 and not real:
+		return "win_grille"
+	if h < 7 and not real:   # a box grille out over the window, with plants or the washing (D-1261) — upstairs only:
+		if pos.y < 2.0:       # on the ground floor people walk past at its height, so a flat grille there
+			return "win_grille"
+		return "win_box" if h == 5 else "win_box_b"
+	return ""
+
+
+static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, blinds: Array = [], models: Array = []) -> Array:
+	var b := Batch.new()
+	for o: Dictionary in models:
+		b.put(o.sector, o.id, o.xf)
+	for o: Dictionary in openings:
+		var xf := Transform3D(Basis(Vector3.UP, o.yaw), o.pos)
+		b.put(o.sector, window_style(o) if not o.door else door_style(o), xf)
+	# A backlit name board over most shop shutters in the Market, Fish Market and Docks (D-1256).
+	for o: Dictionary in openings:
+		if o.door and door_style(o) == "door_shutter" and o.sector in SIGN_SECTORS and o.get("style", "") not in ["warehouse", "station"]:
+			var n := FixtureParts.sign_for(o.pos, o.sector)
+			if n >= 0:
+				b.put(o.sector, "shop_sign_%d" % n, Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
+	for o: Dictionary in blinds:
+		b.put(o.sector, "win_blind", Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
+	# Outdoor AC units under some windows, grilles over some blind ones (D-1252). Never a grille over a window you
+	# can see or shoot through: it would look solid and stop nothing.
+	for o: Dictionary in openings + blinds:
+		if o.get("door", false):
+			continue
+		var pick := window_extra(o.pos, o.has("door"))
+		if pick != "":
+			b.put(o.sector, pick, Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
+	for r: Dictionary in ramps:
+		b.put(r.sector, "stair_l" if r.side > 0.0 else "stair_r", Transform3D(Basis(), r.pos))
+	var doors := {}
+	for o: Dictionary in openings:
+		if o.door:
+			doors[Vector3i((o.pos as Vector3).round())] = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5150
+	for bd: Dictionary in buildings:
+		_walls(b, bd)
+		RoomParts.place(b.put, bd)
+		WallWear.add(b, bd, doors, rng)
+	return b.finish(root)
+
+
+static func window_style(o: Dictionary) -> String:
+	var p: Vector3 = o.pos
+	var h := absi(int(floor(p.x * 0.37)) * 7 + int(floor(p.z * 0.29)) * 13 + int(o.get("floor", 0)) * 5)
+	return "win_case" if h % 3 != 0 else "win_slide"
+
+
+static func door_style(o: Dictionary) -> String:
+	return "door_shutter" if o.sector in SHUTTER_SECTORS or o.get("style", "") in ["warehouse", "station"] else "door_wood"
+
+
+## String courses at each floor line and the roof edge, and two rainwater pipes at opposite corners.
+static func _walls(b: Batch, bd: Dictionary) -> void:
+	var c: Vector3 = bd.c
+	var w: float = bd.w
+	var d: float = bd.d
+	var h: float = bd.height
+	var floors := int(round(h / 3.0))
+	var top := h + (1.0 if bd.roof_access else 0.0)
+	var lines: Array[float] = []
+	for f in range(1, floors):
+		lines.append(f * 3.0 - 0.05)
+	lines.append(top + 0.06)
+	for y in lines:
+		for s in 4:
+			var along_x := s < 2
+			var span := (w if along_x else d) + WALL_T + 0.1
+			var yaw: float = [0.0, PI, PI * 0.5, -PI * 0.5][s]
+			var off: Vector3 = [Vector3(0, 0, d * 0.5), Vector3(0, 0, -d * 0.5), Vector3(w * 0.5, 0, 0), Vector3(-w * 0.5, 0, 0)][s]
+			var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(span, 1.0 if y != top + 0.06 else 0.7, 1.0))
+			b.put(bd.sector, "band", Transform3D(basis, c + off + Vector3(0, y, 0)))
+	# Pipes: on the south face near the east corner and the north face near the west corner.
+	for p in [[Vector3(w * 0.5 - 0.45, 0, d * 0.5), 0.0], [Vector3(-w * 0.5 + 0.45, 0, -d * 0.5), PI]]:
+		var base: Vector3 = c + (p[0] as Vector3)
+		var rot := Basis(Vector3.UP, p[1])
+		b.put(bd.sector, "pipe_shoe", Transform3D(rot, base))
+		for f in range(0, int(ceil(top / 3.0))):
+			if f * 3.0 + 0.3 < top - 0.4:
+				var seg_h := minf(3.0, top - 0.4 - (f * 3.0 + 0.3))
+				b.put(bd.sector, "pipe_seg", Transform3D(rot * Basis.from_scale(Vector3(1, seg_h / 3.0, 1)),
+					base + Vector3(0, f * 3.0 + 0.3, 0)))
+		b.put(bd.sector, "pipe_top", Transform3D(rot, base + Vector3(0, top - 0.4, 0)))
+
+
+# ---------------------------------------------------------------- windows
+
+static func _sill_and_shade(k: PartKit, w: float, h: float) -> void:
+	k.box("paint_matte", CONCRETE.lightened(0.1), Vector3(0, -0.035, FACE - 0.02 + 0.06), Vector3(w + 0.2, 0.07, 0.2))
+	k.box("paint_matte", CONCRETE, Vector3(0, -0.075, FACE + 0.11), Vector3(w + 0.2, 0.012, 0.02))   # drip edge
+	# Sunshade (chajja): a tapered concrete slab out of the wall, its top falling away from the wall.
+	var prof := PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.0, 0.14), Vector2(0.58, 0.07), Vector2(0.58, 0.02)])
+	k.plate("paint_matte", CONCRETE.lightened(0.05), Vector3(0, h + 0.12, FACE), Vector3.BACK, Vector3.UP, prof, w + 0.6)
+	k.box("paint_matte", CONCRETE.darkened(0.2), Vector3(0, h + 0.135, FACE + 0.57), Vector3(w + 0.6, 0.012, 0.012))
+
+
+static func _frame(k: PartKit, bucket: String, col: Color, w: float, h: float, bar: float, depth: float, z: float,
+		cx := 0.0) -> void:
+	k.box(bucket, col, Vector3(cx - w * 0.5 + bar * 0.5, h * 0.5, z), Vector3(bar, h, depth))
+	k.box(bucket, col, Vector3(cx + w * 0.5 - bar * 0.5, h * 0.5, z), Vector3(bar, h, depth))
+	k.box(bucket, col, Vector3(cx, h - bar * 0.5, z), Vector3(w - bar * 2.0, bar, depth))
+	k.box(bucket, col, Vector3(cx, bar * 0.5, z), Vector3(w - bar * 2.0, bar, depth))
+
+
+## A glazed leaf `lw` × `lh` lying in the plane of `along` (from the hinge) and up, hinge foot at `at`.
+static func _leaf(k: PartKit, at: Vector3, along: Vector3, lw: float, lh: float, col: Color) -> void:
+	var n := along.cross(Vector3.UP).normalized()
+	var basis := Basis(along, Vector3.UP, n)
+	k.push(Transform3D(basis, at))
+	_frame(k, "paint", col, lw, lh, 0.05, 0.04, 0.0, lw * 0.5)
+	k.box("paint", col, Vector3(lw * 0.5, lh * 0.5, 0), Vector3(lw - 0.1, 0.03, 0.03))       # glazing bar
+	k.box("glass", GLASS, Vector3(lw * 0.5, lh * 0.5, 0), Vector3(lw - 0.1, lh - 0.1, 0.006))
+	k.box("metal_bright", ALU, Vector3(lw - 0.03, lh * 0.45, 0.03), Vector3(0.015, 0.12, 0.015))  # handle
+	k.pop()
+	for y in [0.15, lh - 0.15]:
+		k.cyl("metal", STEEL, at + Vector3(0, y - 0.05, 0), at + Vector3(0, y + 0.05, 0), 0.008, -1.0, 6)
+
+
+static func _win_case(k: PartKit) -> void:
+	var w := WIN_W
+	var h := WIN_H
+	_frame(k, "paint", TEAL, w, h, 0.07, 0.1, 0.05)
+	k.box("paint", TEAL, Vector3(0, h * 0.5, 0.05), Vector3(0.05, h - 0.14, 0.1))       # centre post
+	var lw := w * 0.5 - 0.07
+	for sx: float in [-1.0, 1.0]:
+		var hinge := Vector3(sx * (w * 0.5 - 0.07), 0.04, FACE + 0.02)
+		var along := Vector3(sx * cos(deg_to_rad(28.0)), 0, sin(deg_to_rad(28.0)))   # opened out, 28° off the wall
+		_leaf(k, hinge, along, lw, h - 0.08, TEAL)
+	_sill_and_shade(k, w, h)
+	# Curtain on a rod inside, drawn to one side: folds as a zig-zag of cloth.
+	k.cyl("metal", STEEL, Vector3(-w * 0.5 - 0.1, h + 0.1, -FACE - 0.08), Vector3(w * 0.5 + 0.1, h + 0.1, -FACE - 0.08), 0.01, -1.0, 6)
+	var cloth := Color(0.45, 0.12, 0.14)
+	for i in 7:
+		var x := -w * 0.5 - 0.02 + i * 0.085
+		var a := 0.55 if i % 2 == 0 else -0.55
+		k.box("fabric", cloth if i % 2 == 0 else cloth.darkened(0.25), Vector3(x, h * 0.5 - 0.05, -FACE - 0.1),
+			Vector3(0.1, h + 0.25, 0.01), Basis(Vector3.UP, a))
+
+
+## A window on a solid stretch of wall (D-1232): a frame standing proud of the face with glazing bars, the sill and
+## sunshade, and a pane whose shader lights some rooms and leaves others dark. Looks only: there is no hole.
+static func _win_blind(k: PartKit) -> void:
+	var w := WIN_W
+	var h := WIN_H
+	if _pane_mat == null:
+		_pane_mat = ShaderMaterial.new()
+		_pane_mat.shader = preload("res://game/art/shaders/window_pane.gdshader")
+		_pane_mat.set_shader_parameter("pane", Vector2(w - 0.14, h - 0.14))
+		_pane_mat.set_shader_parameter("origin", Vector2(-(w - 0.14) * 0.5, 0.07))
+		_pane_mat.set_shader_parameter("face_z", FACE + 0.014)   # the room behind the glass (D-1265)
+		_pane_mat.set_shader_parameter("transom", (h * 0.72 - 0.07) / (h - 0.14))
+		_pane_mat.set_shader_parameter("floor_y", -0.95)        # a 3 m storey: sill 0.95 above the floor,
+		_pane_mat.set_shader_parameter("ceil_y", 1.85)          # the slab 0.2 thick above
+		_pane_mat.set_shader_parameter("room_depth", 3.4)
+	k.custom_mats["pane"] = _pane_mat
+	_frame(k, "paint", CREAM.darkened(0.1), w, h, 0.07, 0.06, FACE + 0.03)
+	k.box("paint", CREAM.darkened(0.1), Vector3(0, h * 0.5, FACE + 0.035), Vector3(0.045, h - 0.14, 0.04))      # mullion
+	k.box("paint", CREAM.darkened(0.1), Vector3(0, h * 0.72, FACE + 0.035), Vector3(w - 0.14, 0.04, 0.04))    # transom
+	k.box("pane", Color.WHITE, Vector3(0, h * 0.5, FACE + 0.012), Vector3(w - 0.14, h - 0.14, 0.004))
+	_sill_and_shade(k, w, h)
+
+
+static var _pane_mat: ShaderMaterial
+
+
+static func _win_slide(k: PartKit) -> void:
+	var w := WIN_W
+	var h := WIN_H
+	_frame(k, "metal", ALU, w, h, 0.05, 0.1, 0.06)
+	k.box("metal", ALU.darkened(0.2), Vector3(0, 0.055, 0.06), Vector3(w - 0.1, 0.012, 0.08))   # track
+	for i in 2:
+		var z := 0.04 + i * 0.04
+		var x := -w * 0.25 + 0.02 - i * 0.03
+		k.push(Transform3D(Basis(), Vector3(x, 0.05, z)))
+		var sw := w * 0.5
+		var sh := h - 0.1
+		k.box("metal", ALU, Vector3(-sw * 0.5 + 0.0175, sh * 0.5, 0), Vector3(0.035, sh, 0.03))
+		k.box("metal", ALU, Vector3(sw * 0.5 - 0.0175, sh * 0.5, 0), Vector3(0.035, sh, 0.03))
+		k.box("metal", ALU, Vector3(0, sh - 0.0175, 0), Vector3(sw - 0.07, 0.035, 0.03))
+		k.box("metal", ALU, Vector3(0, 0.0175, 0), Vector3(sw - 0.07, 0.035, 0.03))
+		k.box("glass", Color(0.1, 0.14, 0.16, 0.5), Vector3(0, sh * 0.5, 0), Vector3(sw - 0.07, sh - 0.07, 0.005))
+		k.box("polymer", Color(0.1, 0.1, 0.1), Vector3(sw * 0.5 - 0.02, sh * 0.5, 0.02), Vector3(0.02, 0.1, 0.012))
+		k.pop()
+	_sill_and_shade(k, w, h)
+
+
+# ---------------------------------------------------------------- doors
+
+static func _door_wood(k: PartKit) -> void:
+	var w := DOOR_W
+	var h := DOOR_H
+	for sx: float in [-1.0, 1.0]:
+		k.box("wood", WOOD.darkened(0.15), Vector3(sx * (w * 0.5 - 0.05), h * 0.5, 0.0), Vector3(0.1, h, 0.14))
+	k.box("wood", WOOD.darkened(0.15), Vector3(0, h - 0.05, 0.0), Vector3(w - 0.2, 0.1, 0.14))
+	k.box("paint_matte", Color(0.78, 0.76, 0.72), Vector3(0, 0.012, 0.05), Vector3(w + 0.1, 0.024, 0.5))   # marble threshold
+	var lw := w * 0.5 - 0.1
+	for sx: float in [-1.0, 1.0]:
+		var hinge := Vector3(sx * (w * 0.5 - 0.1), 0.03, -0.07)
+		var along := Vector3(sx * sin(deg_to_rad(8.0)), 0, -cos(deg_to_rad(8.0)))   # swung into the room
+		var n := along.cross(Vector3.UP).normalized()
+		k.push(Transform3D(Basis(along, Vector3.UP, n), hinge))
+		var lh := h - 0.14
+		_frame(k, "wood", WOOD, lw, lh, 0.11, 0.045, 0.0, lw * 0.5)
+		k.box("wood", WOOD, Vector3(lw * 0.5, lh * 0.5, 0), Vector3(lw - 0.2, 0.12, 0.045))      # lock rail
+		k.box("wood", WOOD, Vector3(lw * 0.5, lh * 0.5, 0), Vector3(0.09, lh - 0.2, 0.045))      # muntin
+		for px: float in [0.27, 0.73]:
+			for py: float in [0.27, 0.75]:
+				k.box("wood", WOOD.lightened(0.06), Vector3(lw * px, lh * py, 0), Vector3(lw * 0.32, lh * 0.36, 0.05))
+		k.box("metal_bright", Color(0.75, 0.62, 0.3), Vector3(lw - 0.07, lh * 0.48, 0.035), Vector3(0.03, 0.2, 0.012))
+		k.cyl("metal_bright", Color(0.75, 0.62, 0.3), Vector3(lw - 0.07, lh * 0.48, 0.04), Vector3(lw - 0.07, lh * 0.48, 0.08), 0.022, -1.0, 10)
+		k.box("metal", STEEL, Vector3(lw - 0.1, lh - 0.08, 0.03), Vector3(0.14, 0.025, 0.015))   # tower bolt
+		k.pop()
+		for y in [0.25, h * 0.5, h - 0.35]:
+			k.cyl("metal", STEEL, hinge + Vector3(0, y - 0.06, 0), hinge + Vector3(0, y + 0.06, 0), 0.011, -1.0, 6)
+	# Wall lamp and doorbell outside.
+	var lamp := Vector3(w * 0.5 + 0.35, h + 0.25, FACE)
+	k.box("metal_dark", STEEL, lamp + Vector3(0, 0, 0.01), Vector3(0.1, 0.16, 0.02))
+	k.cyl("metal_dark", STEEL, lamp + Vector3(0, 0, 0.02), lamp + Vector3(0, 0.02, 0.16), 0.012, -1.0, 6)
+	k.lathe("glass", Color(0.9, 0.85, 0.7, 0.7), lamp + Vector3(0, -0.02, 0.16), Vector3.DOWN,
+		PackedVector2Array([Vector2(0.05, 0.0), Vector2(0.06, 0.06), Vector2(0.03, 0.12), Vector2(0.0, 0.13)]), 12)
+	var bell := Vector3(w * 0.5 + 0.25, 1.35, FACE + 0.008)
+	k.box("plastic_gloss", Color(0.9, 0.9, 0.88), bell, Vector3(0.08, 0.1, 0.016))
+	k.cyl("plastic_gloss", Color(0.85, 0.2, 0.15), bell, bell + Vector3(0, 0, 0.014), 0.014, -1.0, 10)
+
+
+static func _door_shutter(k: PartKit) -> void:
+	var w := DOOR_W
+	var h := DOOR_H
+	var z := FACE + 0.05
+	for sx: float in [-1.0, 1.0]:                               # guide channels
+		var x := sx * (w * 0.5 + 0.03)
+		k.box("metal_dark", STEEL, Vector3(x, h * 0.5, z - 0.02), Vector3(0.07, h, 0.01))
+		k.box("metal_dark", STEEL, Vector3(x - sx * 0.03, h * 0.5, z + 0.01), Vector3(0.01, h, 0.06))
+		k.box("metal_dark", STEEL, Vector3(x + sx * 0.03, h * 0.5, z + 0.01), Vector3(0.01, h, 0.06))
+	# Housing: a steel hood over the roll.
+	var hy := h + 0.27
+	k.loft("metal_dark", Color(0.36, 0.37, 0.36), PackedVector3Array([Vector3(-w * 0.5 - 0.1, hy, FACE + 0.17),
+		Vector3(w * 0.5 + 0.1, hy, FACE + 0.17)]), [Vector4(0.2, 0.17, 3.0, 0.0), Vector4(0.2, 0.17, 3.0, 0.0)], Vector3.UP, 16)
+	for sx: float in [-1.0, 1.0]:
+		k.box("metal_dark", STEEL, Vector3(sx * (w * 0.5 + 0.1), hy, FACE + 0.17), Vector3(0.012, 0.36, 0.36))
+	# The last slats hanging below the housing and the bottom bar.
+	var bottom := h - 0.32
+	for i in 7:
+		var y := bottom + 0.06 + i * 0.045
+		k.box("metal", Color(0.5, 0.52, 0.5), Vector3(0, y, z + (0.006 if i % 2 == 0 else 0.0)), Vector3(w, 0.04, 0.012))
+	k.box("metal_dark", STEEL, Vector3(0, bottom + 0.03, z), Vector3(w, 0.06, 0.03))
+	for sx: float in [-0.6, 0.6]:
+		k.tube("metal", STEEL, PackedVector3Array([Vector3(sx - 0.06, bottom + 0.03, z + 0.015), Vector3(sx - 0.06, bottom - 0.02, z + 0.05),
+			Vector3(sx + 0.06, bottom - 0.02, z + 0.05), Vector3(sx + 0.06, bottom + 0.03, z + 0.015)]), 0.008, 6)
+	k.box("metal", STEEL, Vector3(0, bottom + 0.0, z + 0.02), Vector3(0.05, 0.08, 0.01))     # lock hasp
+	k.box("paint_matte", Color(0.4, 0.4, 0.38), Vector3(0, 0.012, 0.05), Vector3(w + 0.2, 0.024, 0.5))
+
+
+# ---------------------------------------------------------------- stairs
+
+## Steps over a ramp that rises toward −z: 17 risers of 0.176 m on 0.282 m treads. `rail` is the open side.
+static func _stair(k: PartKit, rail: float) -> void:
+	for i in 17:
+		var top := (i + 1) * RISE - 0.02
+		var z0 := -i * RUN
+		k.box("paint_matte", CONCRETE.lightened(0.08 if i % 2 == 0 else 0.04), Vector3(0, top - 0.11, z0 - RUN * 0.5),
+			Vector3(STAIR_W, 0.22, RUN))
+		k.box("metal_dark", Color(0.12, 0.12, 0.12), Vector3(0, top - 0.004, z0 - 0.025), Vector3(STAIR_W - 0.02, 0.01, 0.05))
+	var x := rail * (STAIR_W * 0.5 - 0.06)
+	var path := PackedVector3Array()
+	for i in [0, 4, 8, 12, 16]:
+		var z: float = -(i + 0.5) * RUN
+		var y: float = (i + 1) * RISE
+		k.cyl("metal_dark", STEEL, Vector3(x, y, z), Vector3(x, y + 0.9, z), 0.02, -1.0, 8)
+		path.append(Vector3(x, y + 0.9, z))
+	path.insert(0, Vector3(x, 0.9, 0.15))
+	k.tube("metal", STEEL, path, 0.025, 8)
+	var mid := PackedVector3Array()
+	for p in path:
+		mid.append(p - Vector3(0, 0.45, 0))
+	k.tube("metal_dark", STEEL, mid, 0.012, 6)
+	# Stringer along the open side.
+	var outline := PackedVector2Array([Vector2(0.0, -0.25), Vector2(0.0, 0.05), Vector2(-4.8, 3.05), Vector2(-4.8, 2.75)])
+	k.plate("paint_matte", CONCRETE.darkened(0.1), Vector3(rail * (STAIR_W * 0.5 + 0.03), 0, 0), Vector3.FORWARD * -1.0,
+		Vector3.UP, outline, 0.06)
+
+
+# ---------------------------------------------------------------- rainwater pipes
+
+const PIPE_Z := FACE + 0.08
+
+
+static func _pipe_seg(k: PartKit) -> void:
+	k.cyl("polymer", PVC, Vector3(0, 0, PIPE_Z), Vector3(0, 3.0, PIPE_Z), 0.05, -1.0, 6, false)
+	k.box("metal", STEEL, Vector3(0, 1.5, PIPE_Z), Vector3(0.115, 0.03, 0.115))                    # clamp
+	k.box("metal", STEEL, Vector3(0, 1.5, (FACE + PIPE_Z) * 0.5), Vector3(0.05, 0.02, PIPE_Z - FACE))   # bracket
+	k.cyl("polymer", PVC.darkened(0.15), Vector3(0, 2.92, PIPE_Z), Vector3(0, 3.0, PIPE_Z), 0.058, -1.0, 6, false)   # socket
+
+
+static func _pipe_top(k: PartKit) -> void:
+	k.cyl("polymer", PVC, Vector3(0, 0, PIPE_Z), Vector3(0, 0.25, PIPE_Z), 0.05, -1.0, 6, false)
+	k.lathe("polymer", PVC.darkened(0.1), Vector3(0, 0.25, PIPE_Z), Vector3.UP,
+		PackedVector2Array([Vector2(0.05, 0.0), Vector2(0.12, 0.14), Vector2(0.12, 0.24)]), 6, 0.0, false)
+	k.tube("polymer", PVC, PackedVector3Array([Vector3(0, 0.4, PIPE_Z), Vector3(0, 0.46, FACE + 0.01), Vector3(0, 0.46, -0.05)]), 0.04, 6)
+
+
+static func _pipe_shoe(k: PartKit) -> void:
+	k.tube("polymer", PVC, PackedVector3Array([Vector3(0, 0.32, PIPE_Z), Vector3(0, 0.12, PIPE_Z), Vector3(0, 0.06, PIPE_Z + 0.2)]), 0.05, 6)
+	k.box("paint_matte", CONCRETE.darkened(0.15), Vector3(0, 0.015, PIPE_Z + 0.25), Vector3(0.3, 0.03, 0.3))   # splash slab

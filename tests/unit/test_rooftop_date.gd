@@ -155,3 +155,20 @@ func test_boundary_never_in_a_match() -> void:
 	var b: PlayerBody = preload("res://game/actors/player.tscn").instantiate()
 	assert_true(b.keep_out_of.is_empty(), "off unless a social scene sets it (AC4)")
 	b.free()
+
+
+func test_voice_is_my_own_switch_and_stops_when_leaving() -> void:
+	var api := Api.new()
+	var d := await _open(api)
+	d.voice_audio = false
+	assert_true(_buttons(d).has("Voice: off"), "off until I switch it on")
+	assert_true(d.voice == null)
+	await d.toggle_voice()
+	assert_true(d.voice != null)
+	assert_true(_buttons(d).has("Voice: on"))
+	await d.toggle_voice()
+	assert_true(d.voice == null)
+	await d.toggle_voice()
+	d.leave()
+	assert_true(d.voice == null, "leaving the date stops voice")
+	d.free()

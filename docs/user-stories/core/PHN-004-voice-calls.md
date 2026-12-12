@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 13 Phone | Lead (app) + Agent B (server) | 3 | P0 | ⬜ Not started | — | D-02 |
+| 13 Phone | Lead (app) + Agent B (server) | 3 | P0 | 🟡 Built, off | — | D-02 |
 
 ## Story
 As **a Level 2 pair**, we want **voice calls**, so that **we can talk naturally**.
@@ -44,4 +44,15 @@ Call success, length.
 Video (PHN-005/006).
 
 ## Status
-⬜ Not started — Stage 3
+🟡 Built switched off (D-1199) — waiting for a try on two real phones and the owner's yes.
+
+## Gap plan (2026-12-11, D-1173)
+**Owner.** Recommended: direct phone-to-phone voice (free STUN), with a TURN relay on the free VM only for calls that can't connect directly. ₹0 at playtest size. Built after the Build list once the owner agrees. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built (2026-12-11, L-161, D-1199), switched off:** instead of LiveKit or phone-to-phone WebRTC, the audio goes
+through a small server match on the Nakama we already run (`server/src/voice.ts`), ₹0 and no phone learns the
+other's address. 12 kHz ADPCM voice packets (`game/audio/voice_codec.gd`, `voice_call.gd`), Nakama's socket
+(`game/net/nakama_socket.gd`), the call screen (`game/ui/social/call_screen.gd`: Mute, Speaker, Hang up, Report,
+Block — AC2), "Voice call" in Reveal at Level 2, and `CallWatch` rings anywhere and declines calls during a match
+(AC3 do-not-disturb is checked by Agent B's `call_start`). Nothing is recorded. Turn on with `AH_VOICE=on`.
+Still to do: try it on two real phones on 4G (AC1).

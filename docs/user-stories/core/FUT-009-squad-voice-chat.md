@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 21 Future modes | Lead (game) + Agent B (server) | 6 | P1 | ⬜ Not started | — | D-02 |
+| 21 Future modes | Lead (game) + Agent B (server) | 6 | P1 | 🟡 Built switched off | — | D-02 |
 
 ## Story
 As **a squad**, we want **in-match voice**, so that **we coordinate fast**.
@@ -45,4 +45,18 @@ Voice use.
 Voice with strangers by default; recordings (never).
 
 ## Status
-⬜ Not started — Stage 6
+🟡 Built switched off (D-1203)
+
+## Gap plan (2026-12-11, D-1173)
+**Later stage (6).** Reuses the voice plan from PHN-004. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built (2026-12-11, L-166, D-1203), off until remote config `squad_voice: true`:**
+- AC1: voice goes phone → our game server → teammates over the match's encrypted connection (`NetProtocol.VOICE`, `ServerMatch.relay_voice`), with the call codec (12 kHz ADPCM). No LiveKit or other paid service: ₹0.
+- Push-to-talk by default (HOLD MIC on the HUD, left of CHAT); "open mic" in Settings. Who is speaking shows under the button.
+- AC2: the SAF-002 mute drops a player's voice on my phone at once (`SquadVoice.on_packet`).
+- AC3: the server passes voice between people who didn't queue together only if **both** turned on "Voice with players not in my party" (off by default); never to the other team.
+- AC4: the in-match report says if the partner spoke by voice (B-52 shows it to moderators). Nothing is recorded.
+- Bad network: the jitter buffer drops late packets; at most 30 packets a second per player.
+- Tests: `tests/unit/test_squad_voice.gd`, heartbeat switch in `server/test/matchmaking_cases.js`.
+- The same button in Jobs, Heist and Siege (`SquadVoice.attach`); every mode's join carries the switch.
+- Left: a try on two phones.

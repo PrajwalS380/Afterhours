@@ -43,3 +43,8 @@ Chargebacks on other stores (iOS later, FUT-010).
 
 ## Status
 ⬜ Not started — Stage 5
+
+## Gap plan (2026-12-11, D-1173)
+**Ready, off.** Refund notifications reverse coins with a ledger entry; negative balance blocks spending. Built with ECO-003, switched off. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built switched off (D-1186, L-148):** Google refund notices take the coins back with a ledger row; spent coins become a debt paid from the next pack. Blocking spending while in debt is Agent B's B-45.

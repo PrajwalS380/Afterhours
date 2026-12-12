@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="VehicleData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/actors/vehicles/vehicle_data.gd" id="1_vd"]
+
+[resource]
+script = ExtResource("1_vd")
+id = "bijli"
+display_name = "Bijli 330"
+kind = "boat"
+draft = 0.42
+length = 6.6
+width = 2.35
+wheelbase = 3.3
+wheel_radius = 0.3
+track = 0.0
+mass = 1350.0
+max_speed = 21.0
+reverse_speed = 3.0
+accel = 3.8
+brake = 4.0
+steer_max = 0.45
+grip = 0.42
+health = 640.0
+seats = Array[Vector3]([Vector3(0.48, 0.82, 0.55), Vector3(-0.48, 0.82, 0.55), Vector3(-0.55, 0.78, 2.15), Vector3(0.55, 0.78, 2.15)])
+body_profile = PackedVector2Array(-3.3, 0.05, 1.9, 0.05, 3.3, 0.75, 3.3, 1.18, -3.3, 1.02)
+cabin_profile = PackedVector2Array()
+paint = Color(0.62, 0.1, 0.1, 1)
+cabin_material = "glass"

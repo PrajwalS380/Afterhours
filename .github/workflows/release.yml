@@ -1,0 +1,137 @@
+name: Release build (signed AAB)
+
+# OPS-003 (D-1178): builds the Play Store bundle (AAB), signed with the release key, pointed at production
+# (OPS-015). Only by hand (Actions → Release build → Run workflow) or on a version tag (v1.2.3).
+# Switched off until the owner adds the release key and a production server; until then it skips green with a note.
+# Secrets: ANDROID_RELEASE_KEYSTORE_B64 (the .jks file, base64), ANDROID_RELEASE_KEY_ALIAS,
+# ANDROID_RELEASE_KEY_PASSWORD; plus AH_PROD_SERVER_KEY and variable AH_PROD_DOMAIN. Guide: docs/ops/release-signing.md.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  GODOT_CACHE: /home/runner/.godot-ci
+
+jobs:
+  aab:
+    name: Signed AAB
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Is the release key set up?
+        id: cfg
+        env:
+          HAS_KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE_B64 != '' }}
+          HAS_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS != '' }}
+          HAS_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD != '' }}
+          HAS_PROD_KEY: ${{ secrets.AH_PROD_SERVER_KEY != '' }}
+          PROD_DOMAIN: ${{ vars.AH_PROD_DOMAIN }}
+        run: |
+          if [[ "$HAS_KEYSTORE$HAS_ALIAS$HAS_PASSWORD$HAS_PROD_KEY" == "truetruetruetrue" && -n "$PROD_DOMAIN" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## ⏭️ Release build skipped — not set up yet"
+              echo "Needs the release key (ANDROID_RELEASE_KEYSTORE_B64, ANDROID_RELEASE_KEY_ALIAS, ANDROID_RELEASE_KEY_PASSWORD),"
+              echo "AH_PROD_SERVER_KEY and the variable AH_PROD_DOMAIN. See docs/ops/release-signing.md."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/checkout@v6
+        if: steps.cfg.outputs.ready == 'true'
+
+      - uses: actions/setup-java@v5
+        if: steps.cfg.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Godot + Android templates
+        if: steps.cfg.outputs.ready == 'true'
+        uses: actions/cache@v5
+        with:
+          path: ~/.godot-ci
+          key: godot-${{ hashFiles('tools/ci/godot-version.env', 'tools/ci/install_godot.sh') }}
+
+      - name: Install Godot
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          tools/ci/install_godot.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Release key (kept outside the repository, deleted at the end)
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_B64 }}
+        run: |
+          install -d -m 700 "$RUNNER_TEMP/release"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release/release.jks"
+          chmod 600 "$RUNNER_TEMP/release/release.jks"
+          echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/release/release.jks" >> "$GITHUB_ENV"
+
+      - name: Configure Android export
+        if: steps.cfg.outputs.ready == 'true'
+        run: tools/ci/write_editor_settings.sh "$ANDROID_HOME" "$JAVA_HOME" "$GITHUB_WORKSPACE/tools/android/afterhours-debug.keystore"
+
+      - name: Stamp a production build (OPS-015)
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          AH_DOMAIN: ${{ vars.AH_DOMAIN }}
+          AH_PROD_SERVER_KEY: ${{ secrets.AH_PROD_SERVER_KEY }}
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          AH_GOOGLE_WEB_CLIENT_ID: ${{ vars.AH_GOOGLE_WEB_CLIENT_ID }}
+        run: tools/ci/write_build_info.sh "${{ github.run_number }}" "${{ github.sha }}" "${{ vars.AH_PROD_DOMAIN }}" prod
+
+      - name: Fetch the realism assets the phone build ships
+        if: steps.cfg.outputs.ready == 'true'
+        run: python3 tools/assets/polyhaven_fetch.py --build
+
+      - name: Build the AfterhoursPhone Android plugin (local check-in reminders, D-1208)
+        if: steps.cfg.outputs.ready == 'true'
+        run: tools/android/build_plugin.sh
+
+      - name: Import project and install the Android build template
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          godot --headless --path . --import > import.log 2>&1 || true
+          tools/ci/check_log.sh import.log
+          godot --headless --path . --install-android-build-template --quit 2>&1 | tee template.log
+
+      - name: Export signed AAB
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: |
+          mkdir -p build/release
+          godot --headless --path . --export-release "Android Release" build/release/afterhours.aab 2>&1 | tee export.log
+          tools/ci/check_log.sh export.log
+          test -s build/release/afterhours.aab
+
+      - name: Check the signature and the production settings
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+        run: tools/ci/verify_release.sh build/release/afterhours.aab "$KEY_ALIAS"
+
+      - name: Remove the release key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/release"
+
+      - name: Upload AAB
+        if: steps.cfg.outputs.ready == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: afterhours-release-${{ github.run_number }}
+          path: build/release/afterhours.aab
+          retention-days: 7
+          compression-level: 0

@@ -45,3 +45,13 @@ Loadouts (AVA-008).
 
 ## Status
 🟡 Partly built — Built: cosmetic outfits in the store (#74). Missing: real modular clothes on the shared skeleton (SYS-W15).
+
+## Gap plan (2026-12-11, D-1173)
+**Realism.** Modular clothes on the shared skeleton (SYS-W15), after the Build list. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built, part (2026-12-11, D-1194):** tops have a real cut on the shared body (jacket, tee with bare forearms, hoodie, kurta to the knees) and shoes have soles; the cut is in the look code (`-kN`, old codes unchanged), the avatar creator (Top style) and store previews. Left: separate shoe, headwear and accessory slots worn together, and the server checking owned cuts (B-46).
+
+**Built (2026-12-11, L-163, D-1200):** shoes (trainers, boots, loafers), headwear (cap, beanie, headband), eyewear
+(glasses, shades) and accessories (watch, chain, earrings) as slots on the shared body, all free starter items (AC2),
+all in the body's one draw call. Cap and beanie tuck the hair (AC1). Looks with slots use a compact "v2" code that fits
+the profile's 32 characters. Left: the server's ownership check (AC3, B-46/B-50).

@@ -133,6 +133,160 @@ static func build(root: Node3D) -> void:
 		_light(root, Vector3(side * (STALL_X - 1.6), 2.1, slot_z(int(OPEN[id][1]))), Color(1.0, 0.62, 0.3) if id == "chai" else Color(0.6, 0.85, 1.0), 2.2, 6.5)
 
 
+## Ambient shoppers in the lane (SYS-W11, D-1164): browsing the open stalls, never in the fountain, leaving and
+## coming back through the arches. Screens only; the server never knows about them.
+static func add_crowd(root: Node3D, people: Callable) -> Crowd:
+	var c := Crowd.new()
+	c.name = "Crowd"
+	c.area = Rect2(-HALF.x + 0.8, -HALF.y + 1.0, HALF.x * 2.0 - 1.6, HALF.y * 2.0 - 2.0)
+	c.exits = [Vector3(0, 0, -HALF.y - 0.2), Vector3(0, 0, HALF.y + 0.2)]
+	c.keep_clear = [[Vector3.ZERO, FOUNTAIN_R + 0.3]]
+	for id in OPEN:
+		var side: float = OPEN[id][0]
+		c.browse_spots.append([Vector3(side * (STALL_X - 2.3), 0, slot_z(int(OPEN[id][1]))), -side * PI * 0.5])
+	c.avoid = people
+	root.add_child(c)
+	c.populate(6031)
+	return c
+
+
+## The street beyond the north arch (SYS-W11, D-1165): a two-lane road, pavements, a row of shop houses with lit
+## windows and one sodium lamp (the district stays at 8 real lights), with traffic passing both ways (on the left,
+## as in India). Seen through the arch; nobody can walk out to it (the lane's walls). Screens only.
+const STREET_Z := -(HALF.y + 9.0)
+
+
+static func add_street(root: Node3D) -> Traffic:
+	var b := _Batch.new(root)
+	var road: Material = NightKit.wet_road(0.6)
+	var kerb := NightKit.paint(Color(0.32, 0.31, 0.3), 0.7)
+	var walk := NightKit.paint(Color(0.24, 0.23, 0.22), 0.35)
+	b.box(road, Vector3(0, -0.2, STREET_Z), Vector3(140, 0.4, 9.0), false)
+	for side in [-1.0, 1.0]:
+		b.box(kerb, Vector3(0, 0.07, STREET_Z + side * 4.6), Vector3(140, 0.15, 0.2), false)
+		b.box(walk, Vector3(0, 0.06, STREET_Z + side * 6.2), Vector3(140, 0.12, 3.0), false)
+	var line := NightKit.paint(Color(0.7, 0.68, 0.6), 0.6)
+	for i in 23:                                    # dashed centre line
+		b.box(line, Vector3(-66 + i * 6.0, 0.005, STREET_Z), Vector3(3.0, 0.01, 0.12), false)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4410
+	var bricks := [NightKit.brick(Color("5a3328"), 0.45), NightKit.brick(Color("4a4f5a"), 0.35),
+			NightKit.brick(Color("6a5a44"), 0.5)]                 # shared: one draw call per material, not per house
+	var warm := NightKit.glow_mat(Color(1.0, 0.68, 0.38), 0.45)
+	var cool := NightKit.glow_mat(Color(0.55, 0.8, 1.0), 0.45)
+	var x := -70.0
+	while x < 70.0:                                 # the far side: shop houses of different widths and heights
+		var w := rng.randf_range(7.0, 12.0)
+		var h := rng.randf_range(10.0, 18.0)
+		b.box(bricks[rng.randi() % bricks.size()],
+				Vector3(x + w * 0.5, h * 0.5, STREET_Z - 13.5), Vector3(w - 0.3, h, 8.0), false)
+		if rng.randf() < 0.55:                      # some shops still open: a shutter left half-up, a dim glow inside
+			var sw := w * rng.randf_range(0.3, 0.5)
+			var sh := rng.randf_range(0.9, 1.6)
+			b.box(warm if rng.randf() < 0.7 else cool,
+					Vector3(x + w * rng.randf_range(0.3, 0.7), sh * 0.5 + 0.1, STREET_Z - 9.45), Vector3(sw, sh, 0.05), false)
+		x += w
+	b.finish()
+	NightKit.street_lamp(root, Vector3(4.0, 0, STREET_Z - 7.4), NightKit.SODIUM, 7.0, 1.0)
+	var t := Traffic.new()
+	t.name = "Traffic"
+	t.lanes = [{"from": Vector3(-72, 0.05, STREET_Z - 2.2), "to": Vector3(72, 0.05, STREET_Z - 2.2)},
+			{"from": Vector3(72, 0.05, STREET_Z + 2.2), "to": Vector3(-72, 0.05, STREET_Z + 2.2)}]
+	root.add_child(t)
+	t.start(4410)
+	return t
+
+
+## The elevated local-train line over the far side of the street (SYS-W11, D-1166): concrete piers, a deck with
+## parapets, two tracks and overhead wire masts; trains keep left like the traffic below. Screens only.
+const RAIL_Z := STREET_Z - 6.2
+const RAIL_TOP := 8.55
+
+
+static func add_train(root: Node3D) -> Train:
+	var b := _Batch.new(root)
+	var concrete: Material = NightKit.concrete(Color(0.42, 0.41, 0.39))
+	var steel := NightKit.paint(Color(0.18, 0.19, 0.2), 0.4, 0.7)
+	b.box(concrete, Vector3(0, 8.0, RAIL_Z), Vector3(320, 0.8, 6.4), false)                   # the deck
+	for side in [-1.0, 1.0]:
+		b.box(concrete, Vector3(0, 8.85, RAIL_Z + side * 3.05), Vector3(320, 0.9, 0.3), false) # parapets
+		for rz in [-0.75, 0.75]:                                                               # two rails per track
+			b.box(steel, Vector3(0, 8.47, RAIL_Z + side * 1.5 + rz), Vector3(320, 0.14, 0.08), false)
+	var x := -153.0
+	while x <= 153.0:
+		b.box(concrete, Vector3(x, 3.8, RAIL_Z), Vector3(1.1, 7.6, 1.3), false)               # pier
+		b.box(concrete, Vector3(x, 7.35, RAIL_Z), Vector3(1.4, 0.5, 5.6), false)              # its crosshead
+		x += 18.0
+	x = -144.0
+	while x <= 144.0:                                                                          # overhead wire masts
+		b.box(steel, Vector3(x, 11.4, RAIL_Z - 3.0), Vector3(0.22, 6.0, 0.22), false)
+		b.box(steel, Vector3(x, 14.2, RAIL_Z - 1.3), Vector3(0.12, 0.12, 3.6), false)
+		x += 36.0
+	for side in [-1.0, 1.0]:                                                                   # contact wires
+		b.box(steel, Vector3(0, 13.6, RAIL_Z + side * 1.5), Vector3(320, 0.03, 0.03), false)
+	_station(root, b, concrete, steel)
+	b.finish()
+	var t := Train.new()
+	t.name = "Train"
+	t.tracks = {1: Vector3(0, RAIL_TOP, RAIL_Z - 1.5), -1: Vector3(0, RAIL_TOP, RAIL_Z + 1.5)}
+	t.station_x = STATION_X
+	root.add_child(t)
+	return t
+
+
+## Sodium Bay station (SYS-W11, D-1185): two side platforms on the deck in front of the north arch, a long tin
+## canopy on steel posts, yellow edge lines, tube-light strips, the station boards and a stair down to the street.
+## Batched like the rest (no real lights).
+const STATION_X := 0.0
+const STATION_NAME := "SODIUM BAY"
+const PLATFORM_LEN := 90.0
+
+
+static func _station(root: Node3D, b: _Batch, concrete: Material, steel: Material) -> void:
+	var deck_top := 8.4
+	var plat_y := RAIL_TOP + 1.05                                  # the coach floor, so people step straight in
+	var tin := NightKit.paint(Color(0.3, 0.33, 0.32), 0.45, 0.6)
+	var yellow := NightKit.glow_mat(Color(1.0, 0.82, 0.1), 0.35)
+	var tube := NightKit.glow_mat(Color(0.85, 0.95, 0.9), 2.2)
+	for side in [-1.0, 1.0]:
+		var z: float = RAIL_Z + side * 4.6
+		b.box(concrete, Vector3(STATION_X, (deck_top + plat_y) * 0.5 - 0.2, z), Vector3(PLATFORM_LEN, plat_y - deck_top + 0.4, 3.0), false)
+		b.box(concrete, Vector3(STATION_X, plat_y * 0.5, z + side * 1.2), Vector3(PLATFORM_LEN, plat_y, 0.6), false)   # its wall
+		b.box(yellow, Vector3(STATION_X, plat_y + 0.01, z - side * 1.35), Vector3(PLATFORM_LEN, 0.02, 0.18), false)
+		var x := STATION_X - PLATFORM_LEN * 0.5 + 4.0
+		while x <= STATION_X + PLATFORM_LEN * 0.5 - 4.0:
+			b.box(steel, Vector3(x, plat_y + 1.7, z + side * 0.9), Vector3(0.18, 3.4, 0.18), false)              # canopy post
+			b.box(tube, Vector3(x + 4.0, plat_y + 3.2, z), Vector3(1.6, 0.06, 0.1), false)                      # tube light
+			x += 8.0
+		b.box(tin, Vector3(STATION_X, plat_y + 3.5, z + side * 0.2), Vector3(PLATFORM_LEN, 0.08, 4.4), false, Vector3(side * 6.0, 0, 0))
+		for bx in [-24.0, 0.0, 24.0]:                                   # station boards, both ways along the platform
+			b.box(NightKit.paint(Color(0.92, 0.86, 0.2), 0.6), Vector3(STATION_X + bx, plat_y + 2.6, z + side * 0.9), Vector3(4.2, 0.8, 0.08), false)
+			var board := Label3D.new()
+			board.name = "Board_%d_%d" % [int(side), int(bx)]
+			board.text = STATION_NAME
+			board.font_size = 96
+			board.pixel_size = 0.0042
+			board.modulate = Color(0.08, 0.08, 0.1)
+			board.outline_size = 0
+			board.position = Vector3(STATION_X + bx, plat_y + 2.6, z + side * 0.9 - side * 0.06)
+			board.rotation.y = 0.0 if side < 0 else PI
+			root.add_child(board)
+	# The stair down to the street on the near side, and the entrance sign over it.
+	var near_z := RAIL_Z + 4.6 + 1.6
+	for k in 12:
+		var y := plat_y - (k + 0.5) * plat_y / 12.0
+		b.box(concrete, Vector3(STATION_X + 14.0 + k * 0.32, y * 0.5, near_z + 0.9 + k * 0.45), Vector3(3.0, y, 0.5), false)
+	var entry := Label3D.new()
+	entry.name = "StationEntrance"
+	entry.text = STATION_NAME + "  ·  LINE 1"
+	entry.font_size = 96
+	entry.pixel_size = 0.009
+	entry.modulate = Color(1.0, 0.85, 0.35) * 1.6
+	entry.outline_size = 0
+	entry.position = Vector3(STATION_X, plat_y + 4.3, RAIL_Z + 6.3)   # above the canopy, clear of the arch
+	root.add_child(entry)
+
+
 static func _walls(root: Node3D) -> void:
 	for spec in [[Vector3(0.4, 3.0, HALF.y * 2.0 + 4.0), Vector3(-HALF.x - 0.6, 1.5, 0)], [Vector3(0.4, 3.0, HALF.y * 2.0 + 4.0), Vector3(HALF.x + 0.6, 1.5, 0)],
 			[Vector3(HALF.x * 2.0 + 2.0, 3.0, 0.4), Vector3(0, 1.5, -HALF.y - 0.6)], [Vector3(HALF.x * 2.0 + 2.0, 3.0, 0.4), Vector3(0, 1.5, HALF.y + 0.6)]]:

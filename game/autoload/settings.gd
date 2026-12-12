@@ -10,7 +10,8 @@ const UI_SCALE_LABELS := ["Normal", "Large", "Extra large"]
 const DEFAULTS := {
 	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false},
 	"ui": {"scale": 1.0},   ## UX-005: 1.0 / 1.15 / 1.3 (never smaller, so touch targets stay ≥ 48 dp)
-	"audio": {"master_volume": 1.0, "ambience_volume": 1.0, "sound_indicators": false},   ## UX-002 AC3: ambience has its own volume
+	"audio": {"master_volume": 1.0, "ambience_volume": 1.0, "sound_indicators": false,
+		"squad_voice": true, "voice_strangers": false, "voice_ptt": true},   ## FUT-009: strangers off by default (AC3)   ## UX-002 AC3: ambience has its own volume
 	"accessibility": {"reduced_motion": false, "classic_menu": false, "reduced_blood": false, "colour_mode": "normal"},   ## CBT-017: Normal is the default   ## L-10: no camera swings or shake, softer flashes · DR-010 AC2: flat menu instead of the hideout room   ## UX-003: arcs showing where sounds come from
 	"profile": {"avatar": "", "mode": "bots", "tutorial_done": false, "pending_name": "", "language": "en", "last_case": "",
 		"life": "", "life_set_at": 0, "first_open": 0, "tips_seen": [], "tip_session": 0, "hideout_visited": [], "app_sessions": 0, "first_job_done": false, "police_academy": false,

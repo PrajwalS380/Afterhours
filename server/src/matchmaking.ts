@@ -58,7 +58,73 @@ function mmMode(payload: string): string {
   return mode;
 }
 
-interface MmGroup { id: string; members: string[]; joined: number; seen: number; }
+interface MmGroup { id: string; members: string[]; joined: number; seen: number; region?: string; world?: string; }
+
+// ---------------------------------------------------------------- regions and ping (MM-001, MM-006, D-1176)
+// mm_regions → {regions: [{id, name, ping_url, servers}], default}   the phone pings each one (ping_url, or the
+//   backend itself when empty), shows the ping and sends {pings: {<region>: ms}} with find_match.
+// A group queues on the best region that has a game server (AC2/AC3); pairs form inside a region first, and only a
+// group that has waited MM_REGION_MERGE_S pairs across regions. With one region (today) nothing changes.
+// Regions come from remote config `regions` ([{id, name, ping_url}]); game servers say theirs in the heartbeat
+// (GAME_REGION / --region, default "in-west").
+const MM_DEFAULT_REGION = "in-west";
+const MM_REGION_MERGE_S = 12;
+const MM_REGION_RE = /^[a-z0-9-]{1,24}$/;
+
+function mmRegionList(nk: nkruntime.Nakama): { id: string; name: string; ping_url: string }[] {
+  const cfg = (socConfig(nk).values || {}).regions;
+  const out: { id: string; name: string; ping_url: string }[] = [];
+  if (socIsArray(cfg)) {
+    for (const r of cfg as any[]) {
+      const id = String((r && r.id) || "");
+      const url = String((r && r.ping_url) || "");
+      if (MM_REGION_RE.test(id) && (url === "" || url.indexOf("https://") === 0) && out.length < 8) {
+        out.push({ id: id, name: String(r.name || id).substring(0, 30), ping_url: url });
+      }
+    }
+  }
+  return out.length > 0 ? out : [{ id: MM_DEFAULT_REGION, name: "Mumbai", ping_url: "" }];
+}
+
+function mmRegionOf(s: GameServer): string {
+  return s.region && MM_REGION_RE.test(s.region) ? s.region : MM_DEFAULT_REGION;
+}
+
+// The phone's pings, cleaned: only known region ids, whole milliseconds 1–5000.
+function mmPings(payload: string, known: string[]): { [region: string]: number } {
+  const raw = parseJson(payload).pings;
+  const out: { [region: string]: number } = {};
+  if (raw && typeof raw === "object") {
+    for (const id of known) {
+      const ms = Math.round(Number(raw[id]));
+      if (isFinite(ms) && ms >= 1 && ms <= 5000) {
+        out[id] = ms;
+      }
+    }
+  }
+  return out;
+}
+
+// The best region: lowest ping among regions with a game server; without pings, the first region with one.
+function mmChooseRegion(pings: { [region: string]: number }, withServers: string[], all: string[]): string {
+  let best = "";
+  let bestMs = Infinity;
+  for (const id of withServers) {
+    const ms = pings[id] !== undefined ? pings[id] : 4000 + all.indexOf(id);
+    if (ms < bestMs) { best = id; bestMs = ms; }
+  }
+  return best !== "" ? best : (all[0] || MM_DEFAULT_REGION);
+}
+
+function rpcMmRegions(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, payload: string): string {
+  socMe(ctx, nk);
+  const servers = mmServers(nk, Date.now());
+  const list = mmRegionList(nk);
+  return JSON.stringify({ default: list[0].id, regions: list.map(function (r) {
+    return { id: r.id, name: r.name, ping_url: r.ping_url,
+      servers: servers.filter(function (s) { return mmRegionOf(s) === r.id; }).length };
+  }) });
+}
 interface MmAssignment { host: string; port: number; token: string; cert: string; duo: string; at: number;
   mode?: string; caseId?: string; groupId?: string; ranked?: boolean; }
 
@@ -78,10 +144,13 @@ function rpcFindMatch(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkru
     mmRankedGate(nk, me);
   }
   const qkey = mmQueueKey(mode);
+  const regionIds = mmRegionList(nk).map(function (r) { return r.id; });
+  const live = mmServers(nk, Date.now()).map(mmRegionOf);
+  const region = mmChooseRegion(mmPings(payload, regionIds), regionIds.filter(function (id) { return live.indexOf(id) >= 0; }), regionIds);
   for (let attempt = 0; ; attempt++) {
     const found = nk.storageRead([{ collection: MM, key: qkey, userId: SYSTEM_USER }]);
     const q = found.length > 0 ? socPlain(found[0].value) : {};
-    const reply = mmStep(ctx, logger, nk, q, me, Date.now(), mode);
+    const reply = mmStep(ctx, logger, nk, q, me, Date.now(), mode, region, mmWorldOf(nk, payload));
     try {
       nk.storageWrite([{ collection: MM, key: qkey, userId: SYSTEM_USER, value: q, permissionRead: 0, permissionWrite: 0,
         version: found.length > 0 ? found[0].version : "*" }]);
@@ -190,8 +259,9 @@ function mmGroupOf(nk: nkruntime.Nakama, me: string): { id: string; members: str
 
 // One poll: tidy the queue, add/refresh my group, form duos, hand out servers. Changes `q` in place.
 function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.Nakama, q: { [key: string]: any },
-                me: string, now: number, mode?: string): { [key: string]: any } {
+                me: string, now: number, mode?: string, region?: string, world?: string): { [key: string]: any } {
   mode = mode || "last_call";
+  region = region && MM_REGION_RE.test(region) ? region : MM_DEFAULT_REGION;
   q.groups = ((q.groups || []) as MmGroup[]).filter(function (g) { return now - Number(g.seen) < MM_GONE_MS; });
   q.assigned = q.assigned || {};
   for (const uid in q.assigned) {
@@ -220,13 +290,15 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
   (mine as any).lobby = lobby.length > 1 ? "r" + (mysHash("rematch|" + lobby.slice().sort().join("|")) >>> 0).toString(16) : "";
   mine.seen = now;
   mine.members = group.members;
+  mine.region = region;   // MM-006: where this group plays (its best region with a server, refreshed every poll)
+  mine.world = world || "";   // SYS-C4: the World the group plays in (its weather goes to the match server)
 
   const soloWait = mmSoloWait(ctx);
   const groups = q.groups as MmGroup[];
   const entries = socDuoEntries(nk, groups.map(function (g) {
     return { id: g.id, members: g.members, waited_s: (now - Number(g.joined)) / 1000 };
   }));
-  const formed = mode === "job" ? { duos: [], waiting: [] as string[] } : formDuos(entries);
+  const formed = mode === "job" ? { duos: [], waiting: [] as string[] } : mmFormByRegion(entries, groups);
   const ready: { members: string[]; mmr: number }[] = formed.duos.slice();
   for (const e of entries) {
     if (mode === "job") {
@@ -239,7 +311,8 @@ function mmStep(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkruntime.
   let full = false;
   for (const duo of ready) {
     const lobbyKey = mmLobbyOf(groups, duo.members);
-    const s = mmPickServer(ctx, nk, servers, duo.members.length, now, mode, lobbyKey, duo.mmr);
+    const s = mmPickServer(ctx, nk, servers, duo.members.length, now, mode, lobbyKey, duo.mmr, mmRegionFor(groups, duo.members),
+      mmWorldFor(groups, duo.members));
     if (!s) {
       logger.warn("find_match: no game server free (%s known)", String(servers.length));
       full = true;
@@ -342,10 +415,82 @@ function rpcServerDrain(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nk
   return JSON.stringify({ on: req.on === true, busy: busy });
 }
 
+// MM-001: pairs form inside each region first; a group that has waited MM_REGION_MERGE_S may pair across regions.
+function mmFormByRegion(entries: SocQueueEntry[], groups: MmGroup[]): { duos: { members: string[]; mmr: number }[]; waiting: string[] } {
+  const regionOf: { [id: string]: string } = {};
+  for (const g of groups) { regionOf[g.id] = g.region || MM_DEFAULT_REGION; }
+  const regions: string[] = [];
+  for (const e of entries) {
+    const r = regionOf[e.id] || MM_DEFAULT_REGION;
+    if (regions.indexOf(r) < 0) { regions.push(r); }
+  }
+  if (regions.length <= 1) {
+    return formDuos(entries);   // one region (today): exactly the old pairing
+  }
+  const duos: { members: string[]; mmr: number }[] = [];
+  let left: string[] = [];
+  for (const r of regions) {
+    const f = formDuos(entries.filter(function (e) { return (regionOf[e.id] || MM_DEFAULT_REGION) === r; }));
+    for (const d of f.duos) { duos.push(d); }
+    left = left.concat(f.waiting);
+  }
+  const patient = entries.filter(function (e) { return left.indexOf(e.id) >= 0 && e.waited_s >= MM_REGION_MERGE_S; });
+  const cross = formDuos(patient);
+  for (const d of cross.duos) { duos.push(d); }
+  const paired: string[] = [];
+  for (const d of cross.duos) {
+    for (const e of patient) {
+      if (e.members.some(function (m) { return d.members.indexOf(m) >= 0; })) { paired.push(e.id); }
+    }
+  }
+  return { duos: duos, waiting: left.filter(function (id) { return paired.indexOf(id) < 0; }) };
+}
+
+// The region of the group holding the first of these members.
+// SYS-C4 (D-1188): find_match {world_id} names the player's World; a World that doesn't exist is ignored.
+function mmWorldOf(nk: nkruntime.Nakama, payload: string): string {
+  const id = String(parseJson(payload).world_id || "");
+  return id !== "" && wldRecord(nk, id) ? id : "";
+}
+
+function mmWorldFor(groups: MmGroup[], members: string[]): string {
+  for (const g of groups) {
+    if (g.members.indexOf(members[0]) >= 0) { return g.world || ""; }
+  }
+  return "";
+}
+
+// The weather a new match starts with: the World's coast region (the Harbour) now, from the seeded schedule
+// (world/weather.ts), so the match matches what players see on their phones' weather app. "" = the default.
+const MM_MATCH_WEATHER_REGION = "coast";
+
+function mmMatchWeather(nk: nkruntime.Nakama, worldId: string, now: number): string {
+  const w = worldId !== "" ? wldRecord(nk, worldId) : null;
+  if (!w || !weatherRegionOk(w, MM_MATCH_WEATHER_REGION)) {
+    return "";
+  }
+  return weatherAt(String(w.seed), MM_MATCH_WEATHER_REGION, weatherSlot(w, now).slot, weatherEase(w, now));
+}
+
+function mmRegionFor(groups: MmGroup[], members: string[]): string {
+  for (const g of groups) {
+    if (g.members.indexOf(members[0]) >= 0) { return g.region || MM_DEFAULT_REGION; }
+  }
+  return MM_DEFAULT_REGION;
+}
+
 function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: GameServer[], size: number, now: number,
-                      mode?: string, lobbyKey?: string, mmr?: number): GameServer | null {
+                      mode?: string, lobbyKey?: string, mmr?: number, region?: string, world?: string): GameServer | null {
   if (mmDraining(nk, now)) {
     return null;   // a deploy is waiting for running matches to end; players keep queueing until it's done
+  }
+  if (region) {
+    // MM-006: a server in the group's region if one fits; otherwise any region (AC3 fallback).
+    const local = servers.filter(function (s) { return mmRegionOf(s) === region; });
+    const picked = local.length > 0 && local.length < servers.length ? mmPickServer(ctx, nk, local, size, now, mode, lobbyKey, mmr, undefined, world) : null;
+    if (picked) {
+      return picked;
+    }
   }
   mode = mode || "last_call";
   lobbyKey = lobbyKey || "";
@@ -371,6 +516,7 @@ function mmPickServer(ctx: nkruntime.Context, nk: nkruntime.Nakama, servers: Gam
     for (const s of servers) {
       if (!s.token && s.state === "idle") {
         s.token = nk.uuidv4().replace(/-/g, "");
+        s.weather = mmMatchWeather(nk, world || "", now);   // SYS-C4 (D-1188): the World's coast weather right now
         s.seed = Math.floor(Math.random() * 1000000) + 1;
         s.assigned = now;
         s.humansExpected = mode === "job" ? size   // the whole crew joins; nobody else is added to a job

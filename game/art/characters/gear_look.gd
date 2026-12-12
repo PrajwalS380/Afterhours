@@ -1,0 +1,121 @@
+class_name GearLook
+extends RefCounted
+## Armour worn on a person (realism pass, D-1216), built part by part with PartKit and riding the body's bones
+## (StandInHuman.set_gear). Shapes follow the body's own measurements (BodyLoft) so they sit on the chest and head.
+##   • vest L1: a soft vest (front and back panels, side straps, a velcro panel);
+##   • vest L2/L3: a plate carrier: front and back plates, padded shoulder straps, cummerbund, webbing rows, an ID
+##     patch, three magazine pouches with flaps; L3 adds a neck collar and a radio pouch with an antenna;
+##   • helmet L1: a light open shell; L2: a combat helmet with side rails and a night-vision shroud; L3: a high-cut
+##     shell with rails, shroud and a counterweight pouch; all with edge trim and a chin strap.
+## Fictional, no brand marks. Looks only: protection comes from the inventory levels (damage_rules.gd).
+
+const ARMOR := {1: Color(0.5, 0.46, 0.36), 2: Color(0.2, 0.23, 0.15), 3: Color(0.07, 0.07, 0.075)}
+const DARK := Color(0.04, 0.04, 0.045)
+## The torso's rings (BodyLoft.torso): height, half width, half depth, centre z.
+const RINGS := [[1.08, 0.150, 0.104, 0.0], [1.17, 0.152, 0.106, -0.004], [1.28, 0.166, 0.116, -0.010],
+	[1.38, 0.178, 0.118, -0.008], [1.45, 0.182, 0.104, 0.0]]
+const TORSO_Y := 0.95                  ## the torso bone's height at rest (feet at 0)
+
+
+static func _ring_at(y: float) -> Array:
+	for i in range(1, RINGS.size()):
+		if y <= float(RINGS[i][0]) or i == RINGS.size() - 1:
+			var a: Array = RINGS[i - 1]
+			var b: Array = RINGS[i]
+			var t := clampf((y - float(a[0])) / (float(b[0]) - float(a[0])), 0.0, 1.0)
+			return [lerpf(a[1], b[1], t), lerpf(a[2], b[2], t), lerpf(a[3], b[3], t)]
+	return [0.16, 0.11, 0.0]
+
+
+## The vest in the torso bone's frame. w: the body's width factor (slim / regular / broad).
+static func vest(k: PartKit, level: int, w: float) -> void:
+	var col: Color = ARMOR.get(level, ARMOR[1])
+	var web := col.darkened(0.25)
+	var soft := level <= 1
+	var thick := 0.02 if soft else 0.032
+	var y0 := 1.1
+	var y1 := 1.44
+	var path := PackedVector3Array()
+	var secs := []
+	for i in 7:
+		var y := lerpf(y0, y1, i / 6.0)
+		var r := _ring_at(y)
+		path.append(Vector3(0, y - TORSO_Y, 0))
+		secs.append(Vector4(float(r[0]) * w + 0.012, float(r[1]) * w + thick, 0.62, float(r[2])))
+	k.loft("fabric", col, path, secs, Vector3.RIGHT, 24)
+	var front := func(y: float) -> float: return float(_ring_at(y)[2]) - float(_ring_at(y)[1]) * w - thick
+	var back := func(y: float) -> float: return float(_ring_at(y)[2]) + float(_ring_at(y)[1]) * w + thick
+	# padded shoulder straps over to the back
+	for s: float in [-1.0, 1.0]:
+		var x := s * 0.1 * w
+		var sp := PackedVector3Array([Vector3(x, 1.43 - TORSO_Y, front.call(1.43) + 0.012), Vector3(x * 1.05, 1.5 - TORSO_Y, -0.07),
+			Vector3(x * 1.08, 1.535 - TORSO_Y, 0.0), Vector3(x * 1.05, 1.5 - TORSO_Y, 0.07), Vector3(x, 1.43 - TORSO_Y, back.call(1.43) - 0.012)])
+		var ss := []
+		for i in sp.size():
+			ss.append(Vector4(0.032 if soft else 0.038, 0.007 if soft else 0.011, 0.5, 0.0))
+		k.loft("fabric", col.darkened(0.04), sp, ss, Vector3.RIGHT, 8)
+	if soft:
+		k.box("fabric", web, Vector3(0, 1.36 - TORSO_Y, front.call(1.36) - 0.002), Vector3(0.12, 0.05, 0.004))   # velcro panel
+		for s: float in [-1.0, 1.0]:      # side straps
+			for y: float in [1.18, 1.28]:
+				var r := _ring_at(y)
+				k.box("fabric", DARK, Vector3(s * (float(r[0]) * w + 0.014), y - TORSO_Y, float(r[2])), Vector3(0.006, 0.03, 0.08))
+		return
+	# plates front and back
+	k.blob("fabric", col, Vector3(0, 1.31 - TORSO_Y, front.call(1.31) + 0.002), Vector3(0.13 * w, 0.14, 0.018), Basis(), 0.22)
+	k.blob("fabric", col, Vector3(0, 1.31 - TORSO_Y, back.call(1.31) - 0.002), Vector3(0.13 * w, 0.14, 0.018), Basis(), 0.22)
+	k.box("fabric", web.darkened(0.1), Vector3(0, 1.41 - TORSO_Y, front.call(1.41) - 0.014), Vector3(0.09, 0.04, 0.004))   # ID patch
+	# three magazine pouches with flaps and snaps on the lower front
+	for i in 3:
+		var x := (-0.075 + i * 0.075) * w
+		var fz: float = front.call(1.17)
+		k.blob("fabric", col.darkened(0.08), Vector3(x, 1.17 - TORSO_Y, fz - 0.02), Vector3(0.032, 0.06, 0.022), Basis(), 0.25)
+		k.blob("fabric", col.darkened(0.12), Vector3(x, 1.225 - TORSO_Y, fz - 0.024), Vector3(0.034, 0.022, 0.024), Basis(), 0.3)
+		k.box("polymer", DARK, Vector3(x, 1.215 - TORSO_Y, fz - 0.049), Vector3(0.012, 0.01, 0.004))
+	# side buckles of the cummerbund
+	for s: float in [-1.0, 1.0]:
+		var r := _ring_at(1.22)
+		k.box("polymer", DARK, Vector3(s * (float(r[0]) * w + 0.014), 1.22 - TORSO_Y, float(r[2]) - 0.03), Vector3(0.008, 0.035, 0.03))
+	k.fine = true
+	for row in 3:                                  # webbing rows across the front plate
+		var y := 1.25 + row * 0.04
+		var fz: float = front.call(y) - 0.016
+		k.box("fabric", web, Vector3(0, y - TORSO_Y, fz), Vector3(0.24 * w, 0.01, 0.003))
+		for c in 6:
+			k.box("fabric", web.darkened(0.2), Vector3((-0.1 + c * 0.04) * w, y - TORSO_Y, fz - 0.001), Vector3(0.002, 0.01, 0.003))
+	k.fine = false
+	if level >= 3:
+		# neck collar
+		var cp := PackedVector3Array([Vector3(0, 1.47 - TORSO_Y, 0.005), Vector3(0, 1.53 - TORSO_Y, 0.01)])
+		k.loft("fabric", col, cp, [Vector4(0.1, 0.095, 0.7, 0.0), Vector4(0.09, 0.085, 0.7, 0.0)], Vector3.RIGHT, 20, false)
+		# radio pouch on the left chest and its antenna
+		var rz: float = front.call(1.36) - 0.02
+		k.blob("fabric", col.darkened(0.08), Vector3(-0.09 * w, 1.36 - TORSO_Y, rz), Vector3(0.028, 0.05, 0.02), Basis(), 0.3)
+		k.cyl("polymer", DARK, Vector3(-0.1 * w, 1.41 - TORSO_Y, rz), Vector3(-0.11 * w, 1.58 - TORSO_Y, rz + 0.02), 0.004, 0.002, 6)
+
+
+## The helmet in the head bone's frame (the head's centre is 10 cm above the bone).
+static func helmet(k: PartKit, level: int) -> void:
+	var col: Color = ARMOR.get(level, ARMOR[1]) if level > 1 else Color(0.74, 0.74, 0.7)
+	var tilt := Basis(Vector3.RIGHT, 0.12)         # brim higher at the front, lower at the nape
+	k.push(Transform3D(tilt.scaled(Vector3(0.9, 1.0, 1.0)), Vector3(0, 0.122, 0.004)))
+	k.lathe("paint_matte" if level > 1 else "plastic_gloss", col, Vector3.ZERO, Vector3.UP, PackedVector2Array([
+		Vector2(0.124, 0.0), Vector2(0.126, 0.018), Vector2(0.12, 0.052), Vector2(0.103, 0.086), Vector2(0.074, 0.11),
+		Vector2(0.038, 0.123), Vector2(0.0, 0.127)]), 28, 0.0, false)
+	k.torus("rubber", DARK, Vector3(0, 0.001, 0), Vector3.UP, 0.124, 0.005, 36, 6)                 # edge trim
+	k.pop()
+	# chin strap from both sides under the chin
+	var strap := PackedVector3Array([Vector3(-0.1, 0.13, 0.01), Vector3(-0.088, 0.06, -0.02), Vector3(-0.05, 0.01, -0.06),
+		Vector3(0.0, 0.0, -0.075), Vector3(0.05, 0.01, -0.06), Vector3(0.088, 0.06, -0.02), Vector3(0.1, 0.13, 0.01)])
+	k.tube("fabric", DARK, strap, 0.0045, 5, false)
+	if level >= 2:
+		for s: float in [-1.0, 1.0]:      # side rails
+			k.box("polymer", col.darkened(0.25), Vector3(s * 0.112, 0.15, 0.0), Vector3(0.012, 0.022, 0.12), Basis(Vector3.BACK, s * 0.22))
+		k.blob("polymer", DARK, Vector3(0, 0.205, -0.115), Vector3(0.026, 0.02, 0.008), Basis(Vector3.RIGHT, 0.5), 0.2)   # NVG shroud
+		k.fine = true
+		for s: float in [-1.0, 1.0]:
+			k.bolt(Vector3(s * 0.116, 0.15, 0.0), Vector3(s, 0.25, 0), 0.004)
+		k.fine = false
+	if level >= 3:
+		k.blob("fabric", Color(0.1, 0.1, 0.1), Vector3(0, 0.16, 0.12), Vector3(0.045, 0.028, 0.014), Basis(Vector3.RIGHT, -0.45), 0.3)   # counterweight
+		k.box("fabric", Color(0.12, 0.12, 0.12), Vector3(0, 0.248, -0.005), Vector3(0.07, 0.003, 0.1))                                  # velcro top

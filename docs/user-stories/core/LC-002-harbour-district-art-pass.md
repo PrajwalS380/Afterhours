@@ -44,3 +44,6 @@ New districts (SYS-W4).
 
 ## Status
 🟡 Partly built — Built: Docks hero block (#193, R3). Missing: the other Harbour sectors (SYS-W4).
+
+## Gap plan (2026-12-11, D-1173)
+**Realism.** Art passes sector by sector after the Docks: Old Port, Fish Market, Container Yard, Cliffs (SYS-W4). Whole list: `docs/plans/2026-12-gap-plan.md`.

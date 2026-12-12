@@ -42,6 +42,12 @@ func _ready() -> void:
 	_end_bar.add_theme_constant_override("separation", 8)
 	(p.column as VBoxContainer).add_child(_end_bar)
 	(p.column as VBoxContainer).move_child(_end_bar, 1)
+	var check := UiKit.button("Check on me", 18, func() -> void:   # DATE-012: "are you okay?" at a time you pick
+		var c := CheckInPanel.new()
+		c.closed.connect(func() -> void: c.queue_free())
+		add_child(c))
+	check.name = "CheckOnMe"
+	p.body.add_child(check)
 	_message = UiKit.label("Loading…", 19, UiKit.MUTED)
 	p.body.add_child(_message)
 	_body = VBoxContainer.new()

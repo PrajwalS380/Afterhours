@@ -48,7 +48,7 @@ func object_names() -> Dictionary:
 
 
 static func labels() -> Dictionary:
-	return {"phone": tr_s("Phone"), "wardrobe": tr_s("Wardrobe"), "window": tr_s("Window · tonight"),
+	return {"phone": PhoneKit.app_name(), "wardrobe": tr_s("Wardrobe"), "window": tr_s("Window · tonight"),
 		"stash": tr_s("Stash box"), "door": tr_s("Door · go out"), "calendar": tr_s("Calendar · events")}
 
 

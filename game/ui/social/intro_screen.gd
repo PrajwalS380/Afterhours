@@ -16,6 +16,26 @@ func _ready() -> void:
 	body.add_child(UiKit.label("Meet people you actually played with. You choose who can find you, and you can block or report anyone.", 21, UiKit.TEXT))
 	body.add_child(UiKit.label("Nothing that gives an advantage is ever sold.", 21, UiKit.TEXT))
 	body.add_child(UiKit.button("Continue", 24, finish))
+	# ACC-002: a player on a new phone signs back in to their account (only when Google sign-in is switched on).
+	if GoogleSignIn.available():
+		var g := UiKit.button("I already play: sign in with Google", 20, func() -> void: await google())
+		g.name = "Google"
+		body.add_child(g)
+		_message = UiKit.label("", 18, UiKit.MUTED)
+		body.add_child(_message)
+
+
+var _message: Label
+
+
+func google() -> void:
+	var r: Dictionary = await GoogleSignIn.sign_in()
+	if not is_inside_tree():
+		return
+	if r.ok:
+		finish()
+	else:
+		UiKit.set_message(_message, str(r.error), UiKit.BAD)
 
 
 func finish() -> void:

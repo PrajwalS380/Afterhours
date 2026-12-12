@@ -42,6 +42,14 @@ var courier_route: Array[Vector3] = [Vector3(-100, 0, -100), Vector3(100, 0, -10
 var palette: Greybox
 
 var _batch: GreyboxBatch
+var vehicles: Array[Vehicle] = []     ## parked at the road edges near the insertions (SYS-W12), same on server and phones
+var streamer: CellLoader              ## streams the realistic props around the camera (SYS-W3); null on Low/servers
+var buildings: Array = []             ## {sector, c, w, d, height, roof_access}: for the look-only detail pass (D-1196)
+var openings: Array = []             ## {sector, pos, yaw, door, floor, style}: doors and windows for BuildingParts (D-1218)
+var ramps: Array = []                ## {sector, pos, side}: the foot of every ramp, for the stairs laid over it (D-1218)
+var models: Array = []               ## {sector, id, xf}: detailed models over collision-only boxes (stalls D-1233, cargo D-1234)
+var blinds: Array = []               ## {sector, pos, yaw, floor}: windows on solid stretches of wall, looks only (D-1232)
+var lamp_feet: Array[Vector3] = []    ## street lamp poles in the order placed (overhead wires, D-1196)
 var _rng := RandomNumberGenerator.new()
 
 
@@ -63,6 +71,7 @@ static func sector_center(id: String) -> Vector3:
 func build(seed_value: int) -> void:
 	_rng.seed = seed_value
 	palette = Greybox.new(self)
+	palette.sea_dir = Vector2(0, 1)   # the shore is to the south (+Z): the sky is darker out over the sea (D-1271)
 	_batch = GreyboxBatch.new(self, palette)
 	_batch.cell_size = 100.0   # draw in 100 m pieces so far pieces can be skipped/faded (GFX-005)
 	for id in RISK:
@@ -85,12 +94,104 @@ func build(seed_value: int) -> void:
 	for p in [Vector3(-92, 0, -160), Vector3(108, 0, -40), Vector3(-160, 0, 108), Vector3(40, 0, -92),
 			Vector3(92, 0, 160), Vector3(-108, 0, 40)]:
 		_payphone(p)
+	if palette.realistic:   # realism pass beside the Docks (D-1136): photoscanned materials and props, screens only
+		HarbourDressing.materials(_batch)
+		HarbourDressing.dress(self, WATER_Z)
+		SectorLamps.add_all(self, sector_lights)   # light pools inside the sectors (D-1157)
+		HarbourDetail.add(self, buildings, lamp_feet)   # tanks, AC units, hoardings, wires: looks only (D-1196)
+		var roofs := []
+		for bd: Dictionary in buildings:
+			roofs.append({"c": bd.c, "w": bd.w, "d": bd.d, "top": bd.height})
+		RainCover.build(roofs)   # no rain and dry floors under roofs (D-1237)
+		BuildingParts.add(self, openings, ramps, buildings, blinds, models)
+		RoofDrips.build(self, buildings)   # water dripping off the roof edges in the rain (D-1253)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
+		StreetSurface.add(self, WATER_Z)   # kerbs, road markings, patches, manholes, drain grates (D-1220)
+		streamer = _stream_props()
 	var t0 := Time.get_ticks_msec()
 	_batch.finish()
 	var t1 := Time.get_ticks_msec()
 	_bake()
+	_park_vehicles()
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--map-timing"):
 		print("MAP timing: merge %d ms, bake %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
+
+
+## Vehicles (SYS-W12 part 2, D-1161): one of each model parked at a road edge a short run from an insertion point,
+## between the street lamps. Added after the navigation bake: they move, so bots path around them live.
+const VEHICLE_SPOTS := [["pikoo", Vector3(-94.5, 0.05, -235), 0.0], ["tez", Vector3(105.5, 0.05, -232), PI],
+	["saranga", Vector3(-245, 0.05, 105.5), PI * 0.5], ["dabba", Vector3(245, 0.05, -94.5), -PI * 0.5],
+	["tuk", Vector3(94.5, 0.05, 160), 0.0],
+	# Boats (SYS-D3) moored either side of the Docks pier, bows out to sea; y = the waterline less their draft.
+	["doonga", Vector3(224.5, Waves.SEA_Y - 0.32, 284.0), PI], ["bijli", Vector3(235.8, Waves.SEA_Y - 0.42, 286.0), PI]]
+const PIER := Rect2(226.5, 271.0, 7.0, 28.0)   ## the Docks pier's deck (x, z) inside its railings
+
+
+func _park_vehicles() -> void:
+	Vehicle.shore = shore_point
+	Waves.areas = [Rect2(-HALF, WATER_Z + 0.6, HALF * 2.0, 60.0)]   # the harbour: swimmable (SYS-D3)
+	_water_bounds()
+	_water_ladders()
+	for spot: Array in VEHICLE_SPOTS:
+		var v := Vehicle.create(load("res://game/data/vehicles/%s.tres" % spot[0]))
+		v.position = spot[1]
+		v.rotation.y = spot[2]
+		add_child(v)
+		vehicles.append(v)
+
+
+## Where people from a sunk boat stand (no swimming yet, SYS-D3): on the pier when it's near, else the quay.
+static func shore_point(p: Vector3) -> Vector3:
+	if absf(p.x - PIER.get_center().x) < 18.0 and p.z < PIER.end.y + 12.0:
+		return Vector3(clampf(p.x, PIER.position.x, PIER.end.x), 0.05, clampf(p.z, PIER.position.y, PIER.end.y))
+	return Vector3(clampf(p.x, -HALF + 2.0, HALF - 2.0), 0.05, WATER_Z - 1.5)
+
+
+## Boats and swimmers stay in the harbour: low walls under the water at the map's edges, and the quay's face
+## under the water (so nobody swims in under the land).
+func _water_bounds() -> void:
+	for spec in [[Vector3(0, -1.5, WATER_Z + 58.0), Vector3(HALF * 2.0, 3.0, 1.0)],
+			[Vector3(0, -2.6, WATER_Z + 0.3), Vector3(HALF * 2.0, 4.0, 0.6)],
+			[Vector3(-HALF + 0.5, -1.5, WATER_Z + 30.0), Vector3(1.0, 3.0, 60.0)],
+			[Vector3(HALF - 0.5, -1.5, WATER_Z + 30.0), Vector3(1.0, 3.0, 60.0)]]:
+		var body := StaticBody3D.new()
+		body.name = "WaterBound"
+		body.position = spec[0]
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = spec[1]
+		cs.shape = box
+		body.add_child(cs)
+		add_child(body)
+
+
+## Ladders out of the water (SYS-D3): up the quay wall every 100 m or so, and up the pier's sides and end.
+func _water_ladders() -> void:
+	for x in [-230.0, -130.0, -30.0, 70.0, 170.0, 265.0]:
+		_ladder(Vector3(x, Waves.SEA_Y - 1.5, WATER_Z + 0.6), 1.2 - (Waves.SEA_Y - 1.5), Vector3(0, 0, 1))
+	var pier_top := 1.0                                       # over the railing
+	_ladder(Vector3(PIER.position.x - 0.85, Waves.SEA_Y - 1.5, 292.0), pier_top - (Waves.SEA_Y - 1.5), Vector3(-1, 0, 0))
+	_ladder(Vector3(PIER.end.x + 0.85, Waves.SEA_Y - 1.5, 278.0), pier_top - (Waves.SEA_Y - 1.5), Vector3(1, 0, 0))
+	_ladder(Vector3(PIER.get_center().x, Waves.SEA_Y - 1.5, PIER.end.y + 1.35), pier_top - (Waves.SEA_Y - 1.5), Vector3(0, 0, 1))
+
+
+func _exit_tree() -> void:
+	Waves.areas = []
+	RainCover.clear()
+
+
+## World streaming (SYS-W3, D-1159): the props of every dressing go into 100 m cells and load around the camera.
+func _stream_props() -> CellLoader:
+	var loader := CellLoader.new()
+	loader.name = "CellLoader"
+	var ml := Engine.get_main_loop() as SceneTree
+	var g: Node = ml.root.get_node_or_null("Graphics") if ml else null
+	loader.tier = int(g.get("tier")) if g else 1
+	for root_name in ["DocksDressing", "HarbourDressing", "SectorLamps"]:
+		var root := get_node_or_null(root_name)
+		if root:
+			loader.adopt(root)
+	add_child(loader)
+	return loader
 
 
 func _bake() -> void:
@@ -119,11 +220,32 @@ func _ground_and_bounds() -> void:
 			_batch.box("ground", Vector3(-HALF + ix * 50.0 + 25.0, -0.5, z0 + depth * 0.5), Vector3(50, 1, depth), "floor")
 	_batch.box("ground", Vector3(0, -1.4, WATER_Z + 30), Vector3(HALF * 2, 0.2, 60), "water", Vector3.ZERO, false)
 	# Fences around the land; the shoreline is blocked except for the pier.
-	_batch.box("ground", Vector3(0, 3, -HALF - 0.5), Vector3(HALF * 2, 6, 1), "wall")
-	_batch.box("ground", Vector3(-HALF - 0.5, 3, 0), Vector3(1, 6, HALF * 2), "wall")
-	_batch.box("ground", Vector3(HALF + 0.5, 3, 0), Vector3(1, 6, HALF * 2), "wall")
-	_batch.box("ground", Vector3(-35, 0.6, WATER_Z + 0.3), Vector3(530, 1.2, 0.6), "wall")   # sea wall
-	_batch.box("ground", Vector3(268, 0.6, WATER_Z + 0.3), Vector3(56, 1.2, 0.6), "wall")
+	var edge := GreyboxBatch.INVISIBLE if palette.realistic else "wall"
+	_batch.box("ground", Vector3(0, 3, -HALF - 0.5), Vector3(HALF * 2, 6, 1), edge)
+	_batch.box("ground", Vector3(-HALF - 0.5, 3, 0), Vector3(1, 6, HALF * 2), edge)
+	_batch.box("ground", Vector3(HALF + 0.5, 3, 0), Vector3(1, 6, HALF * 2), edge)
+	if palette.realistic:   # the boundary wall in 5 m precast bays, its face toward the map (D-1247)
+		for i in 120:
+			var along := -HALF + 2.5 + i * 5.0
+			var id := "perimeter_wall_b" if i % 7 == 3 else "perimeter_wall"
+			models.append({"sector": sector_at(Vector3(along, 0, -HALF + 1.0)), "id": id,
+				"xf": Transform3D(Basis.IDENTITY, Vector3(along, 0, -HALF - 0.5))})
+			if along < WATER_Z:   # the side walls stop at the shore
+				models.append({"sector": sector_at(Vector3(-HALF + 1.0, 0, along)), "id": id,
+					"xf": Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-HALF - 0.5, 0, along))})
+				models.append({"sector": sector_at(Vector3(HALF - 1.0, 0, along)), "id": id,
+					"xf": Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(HALF + 0.5, 0, along))})
+	var quay := GreyboxBatch.INVISIBLE if palette.realistic else "wall"
+	_batch.box("ground", Vector3(-35, 0.6, WATER_Z + 0.3), Vector3(530, 1.2, 0.6), quay)   # sea wall
+	_batch.box("ground", Vector3(268, 0.6, WATER_Z + 0.3), Vector3(56, 1.2, 0.6), quay)
+	if palette.realistic:   # the sea wall in 5 m bays, part by part (D-1246)
+		for run: Array in [[-300.0, 530.0], [240.0, 56.0]]:
+			var bays := int(round(run[1] / 5.0))
+			var len_x: float = run[1] / bays
+			for i in bays:
+				var x: float = run[0] + len_x * (i + 0.5)
+				models.append({"sector": sector_at(Vector3(x, 0, WATER_Z - 1.0)), "id": "quay_wall_ring" if i % 6 == 3 else "quay_wall",
+					"xf": Transform3D(Basis.IDENTITY.scaled(Vector3(len_x / 5.0, 1, 1)), Vector3(x, 0, WATER_Z + 0.3))})
 
 
 func _roads() -> void:
@@ -210,6 +332,7 @@ const LAMP_DETAIL_M := 90.0   ## street lamp poles, arms and rain shafts are dra
 
 
 func _street_lamp(pos: Vector3, yaw: float) -> void:
+	lamp_feet.append(pos)
 	var lamp := NightKit.street_lamp(self, pos, NightKit.SODIUM, 7.0, 1.0, 0.6)
 	(lamp.light as OmniLight3D).omni_range = 19.0            # a wide pool on the road and the pavement
 	(lamp.light as OmniLight3D).light_energy = 3.2
@@ -234,7 +357,9 @@ func _street_lamp(pos: Vector3, yaw: float) -> void:
 
 
 func _lamp(pos: Vector3, color: Color, sector: String) -> void:
-	_batch.box(sector, pos + Vector3(0, 3, 0), Vector3(0.25, 6, 0.25), "wall")
+	_batch.box(sector, pos + Vector3(0, 3, 0), Vector3(0.25, 6, 0.25), GreyboxBatch.INVISIBLE if palette.realistic else "wall")
+	if palette.realistic:   # a cast-iron lamp post with a lantern lit in the light's colour (D-1245)
+		models.append({"sector": sector, "id": FixtureParts.lamp_id(color), "xf": Transform3D(Basis.IDENTITY, pos)})
 	var l := OmniLight3D.new()
 	l.position = pos + Vector3(0, 6, 0)
 	l.light_color = color
@@ -256,6 +381,7 @@ func _building(sector: String, c: Vector3, w: float, d: float, floors: int, door
 		roof_access := false, safe := false, material := "wall") -> float:
 	var height := floors * FLOOR_H
 	var tier: String = RISK[sector]
+	buildings.append({"sector": sector, "c": c, "w": w, "d": d, "height": height, "roof_access": roof_access})
 	for side in ["n", "s", "e", "w"]:
 		_facade(sector, c, w, d, floors, side, doors.has(side), material)
 	# Floors: slab at each level, with a hole where the ramp from below arrives.
@@ -274,6 +400,7 @@ func _building(sector: String, c: Vector3, w: float, d: float, floors: int, door
 		var length := sqrt(RAMP_RUN * RAMP_RUN + FLOOR_H * FLOOR_H)
 		var angle := rad_to_deg(atan2(FLOOR_H, RAMP_RUN))
 		var centre := Vector3(x, k * FLOOR_H + FLOOR_H * 0.5 - 0.106, z_low - RAMP_RUN * 0.5)
+		ramps.append({"sector": sector, "pos": Vector3(x, k * FLOOR_H, z_low + 0.066), "side": side})
 		_batch.box(sector, centre, Vector3(RAMP_W, 0.25, length), "crate", Vector3(angle, 0, 0))
 	if roof_access:
 		for s in [[Vector3(0, 0.5, -d * 0.5), Vector3(w, 1, 0.3)], [Vector3(0, 0.5, d * 0.5), Vector3(w, 1, 0.3)],
@@ -284,6 +411,8 @@ func _building(sector: String, c: Vector3, w: float, d: float, floors: int, door
 	for level in levels:
 		for i in 2:
 			var p := c + Vector3(_rng.randf_range(-w * 0.3, w * 0.15), level * FLOOR_H, _rng.randf_range(-d * 0.35, d * 0.05))
+			if level == 1 and _void_north > 0.0:   # not over the void
+				p.z = maxf(p.z, c.z - d * 0.5 + _void_north + 1.0)
 			loot_points.append({"pos": p, "tier": tier, "kind": "floor"})
 	if safe:
 		var top := (floors - 1) * FLOOR_H
@@ -312,12 +441,34 @@ func _facade(sector: String, c: Vector3, w: float, d: float, floors: int, side: 
 		if gap_bottom > 0.0:
 			var sill := c + offset + Vector3(0, y0 + gap_bottom * 0.5, 0)
 			_batch.box(sector, sill, Vector3(gap, gap_bottom, WALL) if along_x else Vector3(WALL, gap_bottom, gap), material)
+		var yaw: float = {"s": 0.0, "n": PI, "e": PI * 0.5, "w": -PI * 0.5}[side]
+		openings.append({"sector": sector, "pos": c + offset + Vector3(0, y0 + gap_bottom, 0), "yaw": yaw,
+			"door": door and f == 0, "floor": f, "style": material})
+		# Windows on the solid stretches either side (looks only: the wall stays solid), every ~3.2 m, clear of the
+		# opening and the corners. Not on industrial ground floors.
+		if not (f == 0 and material in ["warehouse", "station"]):
+			var inner := gap * 0.5 + 1.7                       # nearest a window's centre may be to the opening
+			var outer := length * 0.5 - 1.25                   # and to the corner
+			var room := outer - inner
+			if room >= 0.0:
+				var count := int(floor(room / 3.2)) + 1
+				var step := room / maxf(1.0, float(count - 1)) if count > 1 else 0.0
+				for sgn in [-1.0, 1.0]:
+					for i in count:
+						var along: float = sgn * (inner + (step * i if count > 1 else room * 0.5))
+						blinds.append({"sector": sector, "yaw": yaw, "floor": f,
+							"pos": c + offset + (Vector3(along, 0, 0) if along_x else Vector3(0, 0, along)) + Vector3(0, y0 + 1.0, 0)})
 		var lintel_h := FLOOR_H - gap_top
 		var lintel := c + offset + Vector3(0, y0 + gap_top + lintel_h * 0.5, 0)
 		_batch.box(sector, lintel, Vector3(gap, lintel_h, WALL) if along_x else Vector3(WALL, lintel_h, gap), material)
 
 
 ## Floor slab at height y. hole_side ±1 = leave a ramp hole near the +Z wall on that x side; 0 = solid.
+## Metres along a building's north side left open in its first-floor slab (the metro hall's void over the tracks,
+## D-1239); 0 for every other building.
+var _void_north := 0.0
+
+
 func _slab(sector: String, c: Vector3, w: float, d: float, y: float, hole_side: float) -> void:
 	var t := 0.25
 	if hole_side == 0.0:
@@ -325,8 +476,12 @@ func _slab(sector: String, c: Vector3, w: float, d: float, y: float, hole_side: 
 		return
 	var hole_d := RAMP_RUN + 0.6
 	var hole_w := RAMP_W + 0.6
-	var main_d := d - hole_d - WALL
-	_batch.box(sector, c + Vector3(0, y - t * 0.5, -d * 0.5 + main_d * 0.5), Vector3(w, t, main_d), "floor")
+	var main_d := d - hole_d - WALL - _void_north
+	_batch.box(sector, c + Vector3(0, y - t * 0.5, -d * 0.5 + _void_north + main_d * 0.5), Vector3(w, t, main_d), "floor")
+	if _void_north > 0.0:   # the mezzanine's edge over the void: a glass balustrade on a steel kerb (D-1239)
+		var edge := c + Vector3(0, y, -d * 0.5 + _void_north + 0.1)
+		_batch.box(sector, edge + Vector3(0, 0.08, 0), Vector3(w - WALL * 2.0, 0.16, 0.2), "rail")
+		_batch.box(sector, edge + Vector3(0, 0.6, 0), Vector3(w - WALL * 2.0, 0.9, 0.04), "glass")
 	var strip_w := w - hole_w - WALL
 	var strip_x := -hole_side * (w * 0.5 - strip_w * 0.5)
 	_batch.box(sector, c + Vector3(strip_x, y - t * 0.5, d * 0.5 - (hole_d + WALL) * 0.5), Vector3(strip_w, t, hole_d + WALL), "floor")
@@ -336,14 +491,28 @@ func _props(sector: String, c: Vector3, count: int, area: float, material := "cr
 	for i in count:
 		var p := c + Vector3(_rng.randf_range(-area, area), 0, _rng.randf_range(-area, area))
 		var s := Vector3(_rng.randf_range(1, 2.5), _rng.randf_range(0.8, 1.6), _rng.randf_range(1, 2.5))
-		_batch.box(sector, p + Vector3(0, s.y * 0.5, 0), s, material)
+		# Realism pass: a loaded pallet stretched to the box, which is then collision only (D-1234).
+		var detailed := palette.realistic and material == "crate"
+		_batch.box(sector, p + Vector3(0, s.y * 0.5, 0), s, GreyboxBatch.INVISIBLE if detailed else material)
+		if detailed:
+			var turn := 0.0 if i % 2 == 0 else PI
+			models.append({"sector": sector, "id": CargoParts.IDS[(i + sector.length()) % CargoParts.IDS.size()],
+				"xf": Transform3D(Basis(Vector3.UP, turn).scaled(s), p)})
 		if i % 3 == 0:
 			loot_points.append({"pos": p + Vector3(s.x * 0.5 + 0.8, 0, 0), "tier": RISK[sector], "kind": "floor"})
 
 
 func _car(sector: String, p: Vector3, rot := 0.0) -> void:
-	_batch.box(sector, p + Vector3(0, 0.6, 0), Vector3(1.9, 1.2, 4.4), "car", Vector3(0, rot, 0))
-	_batch.box(sector, p + Vector3(0, 1.45, 0), Vector3(1.7, 0.6, 2.4), "car", Vector3(0, rot, 0))
+	# Realism pass: a parked part-built car over the two boxes, which are then collision only (D-1235).
+	var mat := GreyboxBatch.INVISIBLE if palette.realistic else "car"
+	_batch.box(sector, p + Vector3(0, 0.6, 0), Vector3(1.9, 1.2, 4.4), mat, Vector3(0, rot, 0))
+	_batch.box(sector, p + Vector3(0, 1.45, 0), Vector3(1.7, 0.6, 2.4), mat, Vector3(0, rot, 0))
+	if palette.realistic:
+		var n := 0
+		for m: Dictionary in models:
+			n += int(m.sector == sector and ParkedCars.is_car(m.id))
+		models.append({"sector": sector, "id": ParkedCars.pick(sector, n),
+			"xf": Transform3D(Basis(Vector3.UP, deg_to_rad(rot)), p)})
 
 
 # ---------------------------------------------------------------- sectors
@@ -358,22 +527,51 @@ func _warehouses(c: Vector3) -> void:
 func _metro(c: Vector3) -> void:
 	# Station hall (open to the south) with the platform and tracks along its north side.
 	var hall := c + Vector3(0, 0, -45)
+	_void_north = 7.6   # the first floor stops short of the tracks: a mezzanine over the train (D-1239)
 	_building("metro", hall, 64, 34, 2, ["s", "e", "w"], false, false, "station")
+	_void_north = 0.0
 	_batch.box("metro", hall + Vector3(0, -0.4, -13), Vector3(60, 0.2, 4), "rail", Vector3.ZERO, false)
 	extraction_points["metro"] = hall + Vector3(0, 0, -8)
 	metro_train = Node3D.new()
-	var train := MeshInstance3D.new()
-	var tm := BoxMesh.new()
-	tm.size = Vector3(56, 3.2, 3.2)
-	train.mesh = tm
-	train.material_override = palette.material_for("train")
-	train.position = hall + Vector3(0, 1.6, -13.5)
-	metro_train.add_child(train)
+	if palette.realistic:   # the train and its track part by part (D-1238)
+		var cars := MetroTrain.build()
+		cars.position = hall + Vector3(0, 0.04, -13.0)      # on the rail heads
+		metro_train.add_child(cars)
+		var track := MetroTrain.track(60.0)
+		track.position = hall + Vector3(0, -0.14, -13.0)    # rails set into the floor
+		add_child(track)
+		# The platform (D-1239): its edge along the track, tube lights along the back wall on both levels, and two
+		# lamps over the platform so the waiting train and the edge can be seen.
+		var x := -28.0
+		while x <= 28.0:
+			models.append({"sector": "metro", "id": "platform_edge", "xf": Transform3D(Basis(Vector3.UP, PI), hall + Vector3(x, 0, -11.15))})
+			x += 4.0
+		for tx: float in [-24.0, -12.0, 0.0, 12.0, 24.0]:
+			for y0: float in [0.0, FLOOR_H]:
+				models.append({"sector": "metro", "id": "tube_on", "xf": Transform3D(Basis(), hall + Vector3(tx, y0, -16.85))})
+		for lx: float in [-14.0, 14.0]:
+			var lamp := OmniLight3D.new()
+			lamp.light_color = Color(0.9, 0.95, 1.0)
+			lamp.light_energy = 1.6
+			lamp.omni_range = 16.0
+			lamp.shadow_enabled = false
+			lamp.position = hall + Vector3(lx, 2.6, -10.5)
+			add_child(lamp)
+	else:
+		var train := MeshInstance3D.new()
+		var tm := BoxMesh.new()
+		tm.size = Vector3(56, 3.2, 3.2)
+		train.mesh = tm
+		train.material_override = palette.material_for("train")
+		train.position = hall + Vector3(0, 1.6, -13.5)
+		metro_train.add_child(train)
 	metro_train.visible = false
 	add_child(metro_train)
 	_neon_strip("metro", hall + Vector3(0, 5.6, 17.2), Vector3(30, 0.3, 0.1))
 	for x in [-20.0, 0.0, 20.0]:
-		_batch.box("metro", hall + Vector3(x, 1.0, 4), Vector3(4, 2, 1.2), "crate")   # kiosks / benches
+		_batch.box("metro", hall + Vector3(x, 1.0, 4), Vector3(4, 2, 1.2), GreyboxBatch.INVISIBLE if palette.realistic else "crate")   # kiosks
+		if palette.realistic:   # ticket and drinks machines over the box (D-1244)
+			models.append({"sector": "metro", "id": "metro_kiosk", "xf": Transform3D(Basis(Vector3.UP, PI), hall + Vector3(x, 0, 4))})
 		loot_points.append({"pos": hall + Vector3(x + 3, 0, 4), "tier": "high", "kind": "register"})
 	_props("metro", c + Vector3(0, 0, 45), 8, 60)
 	_lamp(hall + Vector3(0, 0, 25), Color("3de0ff"), "metro")
@@ -402,13 +600,28 @@ func _apartments(c: Vector3) -> void:
 
 
 func _market(c: Vector3) -> void:
-	_batch.box("market", c + Vector3(0, 0.6, 0), Vector3(8, 1.2, 8), "wall")   # fountain block in the square
-	_neon_strip("market", c + Vector3(0, 1.25, 0), Vector3(8.2, 0.06, 8.2))
+	if palette.realistic:   # the fountain part by part over the box (D-1244)
+		for side in 4:   # the basin wall, its floor under the water and the column: you can wade in it
+			var bs := Basis(Vector3.UP, side * PI * 0.5)
+			_batch.box("market", c + bs * Vector3(0, 0.6, 3.7), Vector3(8, 1.2, 0.6) if side % 2 == 0 else Vector3(0.6, 1.2, 8), GreyboxBatch.INVISIBLE)
+		_batch.box("market", c + Vector3(0, 0.15, 0), Vector3(7.4, 0.3, 7.4), GreyboxBatch.INVISIBLE)
+		_batch.box("market", c + Vector3(0, 1.6, 0), Vector3(0.9, 3.2, 0.9), GreyboxBatch.INVISIBLE)
+		models.append({"sector": "market", "id": "fountain", "xf": Transform3D(Basis.IDENTITY, c)})
+	else:
+		_batch.box("market", c + Vector3(0, 0.6, 0), Vector3(8, 1.2, 8), "wall")   # fountain block in the square
+		_neon_strip("market", c + Vector3(0, 1.25, 0), Vector3(8.2, 0.06, 8.2))
 	for i in 12:   # stalls in a ring: counter + roof
 		var a := i * TAU / 12.0
 		var p := c + Vector3(cos(a) * 32, 0, sin(a) * 32)
-		_batch.box("market", p + Vector3(0, 0.55, 0), Vector3(3, 1.1, 1.2), "stall", Vector3(0, -rad_to_deg(a), 0))
-		_batch.box("market", p + Vector3(0, 2.6, 0), Vector3(3.6, 0.15, 2.6), "awning", Vector3(0, -rad_to_deg(a), 0), false)
+		# Realism pass: a detailed stall stands over the same counter (D-1233); the box is then collision only.
+		var detailed := palette.realistic
+		_batch.box("market", p + Vector3(0, 0.55, 0), Vector3(3, 1.1, 1.2), GreyboxBatch.INVISIBLE if detailed else "stall",
+			Vector3(0, -rad_to_deg(a), 0))
+		if detailed:
+			models.append({"sector": "market", "id": "stall_fruit" if i % 2 == 0 else "stall_veg",
+				"xf": Transform3D(Basis(Vector3.UP, -a), p)})
+		else:
+			_batch.box("market", p + Vector3(0, 2.6, 0), Vector3(3.6, 0.15, 2.6), "awning", Vector3(0, -rad_to_deg(a), 0), false)
 		if i % 2 == 0:
 			loot_points.append({"pos": p + Vector3(cos(a) * -1.6, 0, sin(a) * -1.6), "tier": "high", "kind": "register"})
 	_building("market", c + Vector3(-60, 0, -60), 24, 18, 3, ["s", "e"], true, true)
@@ -422,7 +635,9 @@ func _nightclub(c: Vector3) -> void:
 	_building("nightclub", c + Vector3(0, 0, -15), 40, 30, 2, ["w", "s"], true, true, "club")
 	_neon_strip("nightclub", c + Vector3(-20.2, 4.0, -15), Vector3(0.1, 0.4, 26))
 	_neon_strip("nightclub", c + Vector3(0, 6.2, 0.2), Vector3(36, 0.3, 0.1))
-	_batch.box("nightclub", c + Vector3(10, 0.6, -24), Vector3(12, 1.2, 1.5), "stall")   # bar counter
+	_batch.box("nightclub", c + Vector3(10, 0.6, -24), Vector3(12, 1.2, 1.5), GreyboxBatch.INVISIBLE if palette.realistic else "stall")   # bar counter
+	if palette.realistic:   # panels, taps, bottles and stools (D-1244); customers on the dance-floor side
+		models.append({"sector": "nightclub", "id": "bar_counter", "xf": Transform3D(Basis(Vector3.UP, PI), c + Vector3(10, 0, -24))})
 	loot_points.append({"pos": c + Vector3(10, 0, -22.5), "tier": "high", "kind": "register"})
 	for i in 8:   # parking lot
 		_car("nightclub", c + Vector3(-40 + (i % 4) * 7, 0, 45 + int(i / 4) * 10), 90.0)
@@ -442,8 +657,12 @@ func _containers(c: Vector3) -> void:
 			var size := Vector3(2.4, 2.6, 6.0) if turned else Vector3(6.0, 2.6, 2.4)
 			var p := c + Vector3(col, 1.3, row)
 			_batch.box("containers", p, size, colors[k % 3])
+			if palette.realistic:   # the frame, castings and doors over the box (D-1241)
+				_container_frame(p, turned, colors[k % 3], k)
 			if _rng.randf() < 0.25:
 				_batch.box("containers", p + Vector3(0, 2.6, 0), size, colors[(k + 1) % 3])
+				if palette.realistic:
+					_container_frame(p + Vector3(0, 2.6, 0), turned, colors[(k + 1) % 3], k + 1)
 				# A ladder up the long side of every stack (CBT-001): a 5.2 m lookout over the yard.
 				var face := Vector3(1.2, 0, 0) if turned else Vector3(0, 0, 1.2)
 				_ladder(p - Vector3(0, 1.3, 0) + face, 5.2, face.normalized())
@@ -454,7 +673,17 @@ func _containers(c: Vector3) -> void:
 		_batch.box("containers", c + Vector3(40, 9, -80) + leg, Vector3(0.8, 18, 0.8), "crane")
 	_batch.box("containers", c + Vector3(40, 18.5, -80), Vector3(30, 1.2, 10), "crane")
 	_ladder(c + Vector3(52, 0, -75), 19.1, Vector3(0, 0, 1))   # up to the crane deck: the yard's sniper perch
+	if palette.realistic:   # the crane's bracing, bogies, rails, cab, hoist and lamps (D-1242)
+		var crane := GantryCrane.build()
+		crane.position = c + Vector3(40, 0, -80)
+		add_child(crane)
 	_lamp(c + Vector3(0, 0, 0), Color("ffd27a"), "containers")
+
+
+func _container_frame(p: Vector3, turned: bool, material: String, k: int) -> void:
+	var yaw := (PI * 0.5 if turned else 0.0) + (PI if k % 2 == 1 else 0.0)   # doors face either way
+	models.append({"sector": "containers", "id": "container_frame_" + material.trim_prefix("container_"),
+		"xf": Transform3D(Basis(Vector3.UP, yaw), p)})
 
 
 func _fish_market(c: Vector3) -> void:
@@ -462,7 +691,9 @@ func _fish_market(c: Vector3) -> void:
 	_batch.box("fish_market", c + Vector3(0, 3.1, -10), Vector3(70, 0.25, 26), "floor")   # hall roof
 	for i in 6:   # fish counters
 		var p := c + Vector3(-28 + i * 11, 0, -10)
-		_batch.box("fish_market", p + Vector3(0, 0.5, 0), Vector3(6, 1.0, 2), "stall")
+		_batch.box("fish_market", p + Vector3(0, 0.5, 0), Vector3(6, 1.0, 2), GreyboxBatch.INVISIBLE if palette.realistic else "stall")
+		if palette.realistic:   # a detailed fish counter over the same box (D-1236)
+			models.append({"sector": "fish_market", "id": "fish_counter", "xf": Transform3D(Basis(), p)})
 		loot_points.append({"pos": p + Vector3(0, 0, 2.2), "tier": "medium", "kind": "register" if i % 2 == 0 else "floor"})
 	for i in 3:
 		_car("fish_market", c + Vector3(-30 + i * 25, 0, 40), 0.0)   # delivery trucks
@@ -477,10 +708,24 @@ func _docks(c: Vector3) -> void:
 	# Pier into the water at the east end; the boat extraction waits at its tip.
 	var pier := Vector3(c.x + 30, 0, WATER_Z + 15)
 	_batch.box("docks", pier + Vector3(0, -0.15, 0), Vector3(8, 0.3, 30), "pier")
-	_batch.box("docks", pier + Vector3(-4.2, 0.5, 0), Vector3(0.3, 1.0, 30), "wall")
-	_batch.box("docks", pier + Vector3(4.2, 0.5, 0), Vector3(0.3, 1.0, 30), "wall")
-	_batch.box("docks", pier + Vector3(0, 0.5, 15.2), Vector3(8, 1.0, 0.3), "wall")
-	_batch.box("docks", pier + Vector3(0, -0.3, 22), Vector3(4, 1.2, 9), "boat", Vector3.ZERO, false)
+	var rail := GreyboxBatch.INVISIBLE if palette.realistic else "wall"
+	_batch.box("docks", pier + Vector3(-4.2, 0.5, 0), Vector3(0.3, 1.0, 30), rail)
+	_batch.box("docks", pier + Vector3(4.2, 0.5, 0), Vector3(0.3, 1.0, 30), rail)
+	_batch.box("docks", pier + Vector3(0, 0.5, 15.2), Vector3(8, 1.0, 0.3), rail)
+	if palette.realistic:   # galvanised railings on timber piles (D-1246)
+		for side: float in [-1.0, 1.0]:
+			for i in 15:
+				models.append({"sector": "docks", "id": "pier_rail_pile" if i % 2 == 0 else "pier_rail",
+					"xf": Transform3D(Basis(Vector3.UP, PI * 0.5 * side), pier + Vector3(4.2 * side, 0, -14.0 + i * 2.0))})
+		for i in 4:
+			models.append({"sector": "docks", "id": "pier_rail_pile" if i % 2 == 0 else "pier_rail",
+				"xf": Transform3D(Basis.IDENTITY, pier + Vector3(-3.0 + i * 2.0, 0, 15.2))})
+	if palette.realistic:   # the trawler that waits for the boat extraction, part by part (D-1240)
+		var boat := Trawler.build()
+		boat.position = Vector3(pier.x, Waves.SEA_Y, pier.z + 22.0)
+		add_child(boat)
+	else:
+		_batch.box("docks", pier + Vector3(0, -0.3, 22), Vector3(4, 1.2, 9), "boat", Vector3.ZERO, false)
 	extraction_points["boat"] = pier + Vector3(0, 0, 10)
 	# The pier opening in the sea wall.
 	_lamp(pier + Vector3(3, 0, -10), Color("3de0ff"), "docks")
@@ -506,13 +751,23 @@ func _vault(sector: String, door_pos: Vector3, title: String) -> void:
 	mesh.mesh = bm
 	mesh.material_override = palette.material_for("safe")
 	door.add_child(mesh)
+	if palette.realistic:   # the round vault door part by part; it goes with the body when the vault opens (D-1243)
+		mesh.visible = false
+		var look := MeshInstance3D.new()
+		look.name = "Look"
+		look.mesh = BuildingParts.unit_mesh("vault_door")
+		look.position = Vector3(0, -1.5, 0)
+		look.visibility_range_end = BuildingParts.FAR_M
+		door.add_child(look)
 	door.position = door_pos + Vector3(0, 1.5, 0)
 	add_child(door)
 	_batch.box(sector, door_pos + Vector3(0, 3.2, 0), Vector3(4.4, 0.2, 1.2), "neon_cyan", Vector3.ZERO, false)
 	var t1 := door_pos + Vector3(-7.5, 0, -6)
 	var t2 := door_pos + Vector3(7.5, 0, -6)
 	for t in [t1, t2]:
-		_batch.box(sector, t + Vector3(0, 0.6, 0), Vector3(0.6, 1.2, 0.4), "safe")
+		_batch.box(sector, t + Vector3(0, 0.6, 0), Vector3(0.6, 1.2, 0.4), GreyboxBatch.INVISIBLE if palette.realistic else "safe")
+		if palette.realistic:
+			models.append({"sector": sector, "id": "vault_terminal", "xf": Transform3D(Basis(), t)})
 		_batch.box(sector, t + Vector3(0, 1.25, 0), Vector3(0.6, 0.1, 0.4), "neon_cyan", Vector3.ZERO, false)
 	vaults.append({"id": sector, "sector": sector, "name": title, "door": door,
 		"front": door_pos + Vector3(0, 0, -2.0), "terminals": [t1, t2]})
@@ -520,6 +775,8 @@ func _vault(sector: String, door_pos: Vector3, title: String) -> void:
 
 func _payphone(pos: Vector3) -> void:
 	var sector := sector_at(pos)
-	_batch.box(sector, pos + Vector3(0, 1.0, 0), Vector3(0.8, 2.0, 0.6), "station")
+	_batch.box(sector, pos + Vector3(0, 1.0, 0), Vector3(0.8, 2.0, 0.6), GreyboxBatch.INVISIBLE if palette.realistic else "station")
+	if palette.realistic:   # a street phone booth part by part (D-1243)
+		models.append({"sector": sector, "id": "payphone", "xf": Transform3D(Basis(), pos)})
 	_batch.box(sector, pos + Vector3(0, 2.05, 0), Vector3(0.9, 0.1, 0.7), "neon_cyan", Vector3.ZERO, false)
 	payphones.append(pos + Vector3(0, 0, -1.0))

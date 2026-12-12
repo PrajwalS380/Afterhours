@@ -4,6 +4,9 @@ extends RefCounted
 ## while empty, the Connect button explains that the server is not set up yet.
 ## Tests and CI can point the app elsewhere with BackendService.configure().
 
+## "dev" or "prod" (OPS-015, D-1177): CI writes "prod" into release builds together with the production URL and key.
+const ENVIRONMENT := "dev"
+
 ## Example: "https://afterhours-dev.duckdns.org"
 const BASE_URL := ""
 

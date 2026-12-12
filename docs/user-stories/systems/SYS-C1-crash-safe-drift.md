@@ -47,3 +47,8 @@ Kill-resume test (AC1), reconnect test (AC2), dry-run checklist.
 
 ## Out of scope
 The set piece content (DR-022).
+
+## Gap plan (2026-12-11, D-1173)
+Built on the client (D-1172): current step on open and reconnect, haze, dust, slow sway, Drift memory. **Still to build:** the Drift's sound (low rumble, slow distant sirens, falling rubble; quieter with reduced motion). The dry run and kill test are server-side (done by Agent B). Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built (D-1182, L-144):** the Drift's sound, made in code on first use: a ground rumble that follows the shaking, a slow siren (once every 4 s) during warnings, and a falling-rubble crash when a collapse begins; 6 dB quieter with reduced motion. Played live and in the Drift memory.

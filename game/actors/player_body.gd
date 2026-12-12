@@ -109,6 +109,7 @@ const ESCORT_GAP := 1.8              ## m: a cuffed suspect walks after the offi
 const MAX_CLUES := 5
 var _step_distance := 0.0
 var _prev_buttons := 0
+var _prev_buttons_before := 0
 var _tick := 0
 var _revive_frame := -10             ## physics frame when a teammate last worked on reviving us
 var _hitboxes: Array[Hitbox] = []
@@ -207,10 +208,20 @@ func _process(_delta: float) -> void:
 	if human == null or not visible:
 		return
 	human.emote = emote
-	human.pose = StandInHuman.Pose.SIT if seated else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
+	if puppet:
+		swimming = in_water()                 # others drawn from snapshots: the pose follows where they are
+	# Behind a car's tinted glass you're hidden, unless you're turned to shoot out of the window; on a bike, seen.
+	human.visible = vehicle == null or vehicle.data.kind != "car" \
+		or absf(angle_difference(rotation.y, vehicle.global_rotation.y)) > 0.35
+	human.pose = StandInHuman.Pose.SWIM if swimming else StandInHuman.Pose.SIT if seated or vehicle else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
 		StandInHuman.Pose.PRONE if stance == Stance.PRONE else (
 		StandInHuman.Pose.CROUCH if stance == Stance.CROUCH else StandInHuman.Pose.STAND))
 	human.armed = current_weapon() != null and using_med == ""
+	if current_weapon() and current_weapon().data and human.gun_id != current_weapon().data.id:
+		human.gun_id = current_weapon().data.id
+	if current_weapon() and human.gun_attachments != current_weapon().attachments:
+		human.set_gun_attachments(current_weapon().attachments)
+	human.set_gear(inventory.vest_level, inventory.helmet_level)
 	human.restraint = "cuffed" if cuffed else ("stunned" if stun_left > 0.0 else ("hands_up" if surrendered else ""))
 	human.aim_pitch = -0.7 if is_sprinting else pitch   # sprinting: gun held low
 	human.fight = melee_pose() if _fists() else ""
@@ -226,6 +237,7 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		return
 	blind_left = maxf(blind_left - dt, 0.0)
 	var pressed := cmd.buttons & ~_prev_buttons   # buttons that went down this tick
+	_prev_buttons_before = _prev_buttons
 	_prev_buttons = cmd.buttons
 	_tick = cmd.tick
 	interact_held = cmd.is_held(InputCommand.Flag.INTERACT)
@@ -238,6 +250,12 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 		set_surrender(not surrendered)
 
 	pitch = clampf(cmd.pitch, -Tuning.MAX_PITCH, Tuning.MAX_PITCH)
+	# In a vehicle (SYS-W12): the driver's command drives it; everyone stays in their seat until they get out.
+	if vehicle:
+		_vehicle_tick(cmd, dt, downed_now)
+		return
+	if cmd.action == InputCommand.Action.VEHICLE and not downed_now and not surrendered and _try_enter_vehicle():
+		return
 	# Sitting: the body stays put facing the way the seat faces (you can still look around); moving stands up.
 	if seated:
 		if cmd.move.length() > 0.3 or (pressed & InputCommand.Flag.JUMP) != 0 or downed_now:
@@ -258,6 +276,13 @@ func apply_command(cmd: InputCommand, dt: float) -> void:
 	# On a ladder: climb, step off at the top or let go; no shooting or other moves until off it.
 	if is_climbing():
 		_ladder_tick(cmd, pressed, dt, downed_now)
+		sync_hitboxes()
+		return
+
+	# In deep water: swim at the surface (SYS-D3). No weapons; out by a ladder or into a boat.
+	swimming = in_water()
+	if swimming:
+		_swim_tick(cmd, dt, downed_now)
 		sync_hitboxes()
 		return
 
@@ -655,6 +680,8 @@ func set_visor_color(c: Color) -> void:
 
 ## Puts the body back in play with full health (practice modes, tests).
 func respawn(at: Vector3) -> void:
+	if vehicle:
+		leave_vehicle(true)
 	_ladder = []
 	seated = false
 	vitals.reset()
@@ -681,6 +708,8 @@ func respawn(at: Vector3) -> void:
 
 
 func _die(by: Node) -> void:
+	if vehicle:
+		leave_vehicle(true)
 	_ladder = []
 	seated = false
 	vitals.life = Vitals.Life.DEAD
@@ -826,6 +855,9 @@ func resolve_bullet(result: Dictionary, data: WeaponData, flight_s := 0.0) -> vo
 			if target and target.has_method("take_hit"):
 				result["killed"] = target.take_hit(dmg, hb.zone, self, data.display_name) if target is PlayerBody \
 					else target.take_hit(dmg, hb.zone, self)
+	elif result.hit and result.collider is Vehicle and authority and data.stun_s <= 0.0:
+		# SYS-W12 part 4: bullets on the painted body wear the vehicle down (a wreck won't drive); no player damage.
+		(result.collider as Vehicle).take_bullet(DamageRules.damage_for(data, "torso", result.distance, 0, 0))
 	shot_fired.emit(result)
 
 
@@ -1045,6 +1077,8 @@ func _auto_pickup(pressed: int) -> void:
 
 ## Eye height above the feet for the current state (cameras ease towards it).
 func eye_height() -> float:
+	if vehicle:
+		return VEHICLE_EYE
 	if vitals.life == Vitals.Life.DOWNED:
 		return Tuning.DOWNED_EYE
 	match stance:
@@ -1091,6 +1125,181 @@ func _try_stand() -> void:
 
 func is_sliding() -> bool:
 	return _slide_left > 0.0
+
+
+# ---------------------------------------------------------------- vehicles (SYS-W12)
+
+const VEHICLE_EYE := 1.2                ## m above the feet, seated in a vehicle
+var vehicle: Vehicle                    ## the vehicle I'm in (null = on foot)
+var vehicle_seat := -1                  ## 0 = driving
+var _foot_layers := Vector2i.ZERO       ## collision layer and mask to restore when I get out
+
+
+## The nearest vehicle with a free seat whose door I can reach (null = none).
+func vehicle_in_reach() -> Vehicle:
+	if not is_inside_tree() or vehicle or vitals.life != Vitals.Life.ALIVE:
+		return null
+	var best: Vehicle = null
+	var best_d := INF
+	for n in get_tree().get_nodes_in_group(Vehicle.GROUP):
+		var v := n as Vehicle
+		if v.free_seat() < 0 or not v.in_reach(global_position):
+			continue
+		var d := v.global_position.distance_squared_to(global_position)
+		if d < best_d:
+			best = v
+			best_d = d
+	return best
+
+
+func _try_enter_vehicle() -> bool:
+	var v := vehicle_in_reach()
+	if v == null:
+		return false
+	enter_vehicle(v, v.free_seat())
+	return true
+
+
+## Into `seat` of `v` (0 = the driver's seat). Weapons are lowered; nothing collides with me while inside.
+func enter_vehicle(v: Vehicle, seat: int) -> void:
+	if v.occupants[seat] != null:
+		return
+	_set_stance_forced(Stance.STAND)
+	_slide_left = 0.0
+	_ladder = []
+	seated = false
+	is_sprinting = false
+	is_ads = false
+	reviving = null
+	vehicle = v
+	vehicle_seat = seat
+	v.occupants[seat] = self
+	_foot_layers = Vector2i(collision_layer, collision_mask)
+	collision_layer = 0
+	collision_mask = 0
+	var t := v.seat_transform(seat)
+	global_position = t.origin
+	rotation.y = v.global_rotation.y
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+
+
+# ---------------------------------------------------------------- swimming (SYS-D3, D-1171)
+
+const SWIM_FEET := 1.35                 ## m below the surface: the head stays above the water
+const SWIM_SPEED := 1.3                 ## m/s (sprint: SWIM_SPRINT)
+const SWIM_SPRINT := 1.9
+const SWIM_ACCEL := 3.0
+var swimming := false                   ## worked out from where the body is each tick (the same on every machine)
+
+
+## Deep water here (the map's water areas, deeper than chest height)? Nobody drowns.
+func in_water(p := global_position) -> bool:
+	return vehicle == null and p.y < Waves.SEA_Y - 0.9 and Waves.is_water(p.x, p.z)
+
+
+## A tick in the water: float up to the surface, swim slowly (a bit faster with sprint), always standing (treading
+## water); no shooting, items or stances. A downed swimmer still floats (their bleed-out timer runs as on land).
+func _swim_tick(cmd: InputCommand, dt: float, downed_now: bool) -> void:
+	if downed_now and authority:
+		var being_revived := Engine.get_physics_frames() - _revive_frame <= 1
+		if vitals.tick(dt, being_revived) == Vitals.Life.DEAD:
+			_die(null)
+			return
+	if stance != Stance.STAND:
+		_set_stance_forced(Stance.STAND)
+	_slide_left = 0.0
+	seated = false
+	is_ads = false
+	ads_amount = 0.0
+	reviving = null
+	rotation.y = cmd.yaw
+	var wish := Vector3(cmd.move.x, 0.0, -cmd.move.y)
+	if wish.length_squared() > 1.0:
+		wish = wish.normalized()
+	wish = Basis(Vector3.UP, cmd.yaw) * wish
+	is_sprinting = not downed_now and cmd.is_held(InputCommand.Flag.SPRINT) and cmd.move.y >= Tuning.SPRINT_MIN_FORWARD
+	var speed := SWIM_SPRINT if is_sprinting else SWIM_SPEED
+	if downed_now:
+		speed *= 0.4
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z).move_toward(wish * speed, SWIM_ACCEL * dt)
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+	velocity.y = clampf((Waves.SEA_Y - SWIM_FEET - global_position.y) * 3.0, -4.0, 2.0)
+	if not downed_now and cmd.move.y > 0.5 and _try_ladder():
+		return
+	move_and_slide()
+	_keep_personal_space()
+
+
+## Out of the vehicle by the nearest free door (`forced`: water, death, a respawn — out wherever possible).
+func leave_vehicle(forced := false) -> bool:
+	if vehicle == null:
+		return false
+	var v := vehicle
+	var spot := Vector3.INF
+	for p: Vector3 in v.exit_points(vehicle_seat):
+		if _space_free(p):
+			spot = p
+			break
+	if spot == Vector3.INF:
+		if not forced:
+			return false                   # boxed in: stay inside
+		spot = v.forced_exit(vehicle_seat)
+	v.occupants[vehicle_seat] = null
+	vehicle = null
+	vehicle_seat = -1
+	collision_layer = _foot_layers.x
+	collision_mask = _foot_layers.y
+	global_position = spot
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	return true
+
+
+## True when a standing body fits at `feet` (no walls, no other people).
+func _space_free(feet: Vector3) -> bool:
+	if not is_inside_tree():
+		return true
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.7
+	q.shape = cap
+	q.transform = Transform3D(Basis.IDENTITY, feet + Vector3(0, 0.95, 0))
+	q.collision_mask = 1 | (1 << (PLAYER_LAYER - 1))
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## Online, for people drawn from snapshots (puppets): just who sits where, no physics changes (SYS-W12 part 2).
+func net_seat(v: Vehicle, seat: int) -> void:
+	if vehicle == v and vehicle_seat == seat:
+		return
+	if vehicle and vehicle_seat >= 0 and vehicle.occupants[vehicle_seat] == self:
+		vehicle.occupants[vehicle_seat] = null
+	vehicle = v
+	vehicle_seat = seat
+	if v:
+		v.occupants[seat] = self
+	# Inside, nothing bumps into me (the driver's phone moves the vehicle ahead of my drawn position).
+	collision_layer = 0 if v else (1 << (PLAYER_LAYER - 1) if vitals.life != Vitals.Life.DEAD else 0)
+
+
+func _vehicle_tick(cmd: InputCommand, dt: float, downed_now: bool) -> void:
+	if (cmd.action == InputCommand.Action.VEHICLE or downed_now) and leave_vehicle(downed_now):
+		return
+	if vehicle_seat == 0:
+		vehicle.drive(cmd, dt)
+	global_position = vehicle.seat_transform(vehicle_seat).origin
+	velocity = Vector3.ZERO
+	# Passengers can shoot within their arc (SYS-W12 part 3): they turn to aim; out of the arc, weapon down.
+	var weapon := current_weapon()
+	var can_aim := weapon != null and not downed_now and not surrendered and vehicle.can_shoot_from(vehicle_seat, cmd.yaw)
+	rotation.y = cmd.yaw if can_aim else vehicle.global_rotation.y
+	is_ads = can_aim and cmd.is_held(InputCommand.Flag.ADS) and not weapon.is_reloading()
+	sync_hitboxes()
+	if can_aim and not replaying:
+		_weapon_tick(cmd, cmd.buttons & ~_prev_buttons_before, dt)
 
 
 const SEAT_GROUP := "seat"

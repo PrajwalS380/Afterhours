@@ -45,4 +45,13 @@ Photo reveals and moderation rejections (counts only).
 Video (PHN-006).
 
 ## Status
-🟡 Partly built — Built: reveal screen. Missing: photo storage and moderation (owner decision, may cost).
+🟡 Built switched off (D-1198) — waiting for the owner's yes; the screenshot block is not yet tried on a phone.
+
+## Gap plan (2026-12-11, D-1173)
+**Ready, off.** Upload, moderation queue and auto-delete built against a storage slot. Recommended slot: Cloudflare R2 free tier (₹0). Owner creates the bucket. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built (2026-12-11, L-160, D-1198), switched off:** `server/src/photos.ts` (status, upload, delete, view at Level 3,
+moderator list/decide), "Your photo" and the photo viewer from Reveal at Level 3, and a "Photos" tab in moderator tools.
+Photos are kept in the game server's own database, so no new storage account is needed (₹0). The viewer blocks
+screenshots with Android's FLAG_SECURE through Godot's own Android bridge (`game/ui/kit/secure_screen.gd`, no plugin
+needed) and checks it worked; if it didn't, the photo is not shown. Turn on with `AH_PHOTOS=on` once the owner says yes.

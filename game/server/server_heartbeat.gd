@@ -15,6 +15,7 @@ var url := ""
 var http_key := ""
 var server_id := ""
 var public_host := ""
+var region := ""                         ## MM-006: where this server runs (GAME_REGION; empty = the allocator's default)
 var port := 7777
 var token := ""
 var _timer := 0.0
@@ -29,6 +30,7 @@ static func from_environment(match_host: ServerMatch, game_port: int) -> ServerH
 	hb.http_key = OS.get_environment("NAKAMA_HTTP_KEY")
 	hb.server_id = OS.get_environment("SERVER_ID")
 	hb.public_host = OS.get_environment("GAME_SERVER_PUBLIC_HOST")
+	hb.region = OS.get_environment("GAME_REGION")
 	hb.port = game_port
 	return hb
 
@@ -65,7 +67,7 @@ func _beat() -> void:
 	if host_match.hub:
 		players = host_match.hub.people.size()
 	var payload := JSON.stringify({"id": server_id, "host": public_host, "port": port, "state": state(), "players": players,
-		"cert": NetService.server_cert_pem})
+		"cert": NetService.server_cert_pem, "region": region})
 	var http := HTTPRequest.new()
 	http.timeout = 5.0
 	add_child(http)
@@ -85,6 +87,7 @@ func _beat() -> void:
 		host_match.bot_skill = clean_bot_skill(reply.bot_skill)   # LC-012: changes as players join the lobby
 	if typeof(reply) == TYPE_DICTIONARY:
 		host_match.team_chat = reply.get("team_chat") == true   # PHN-003: the owner's switch, read every beat
+		host_match.squad_voice = reply.get("squad_voice") == true   # FUT-009: the owner's switch for squad voice
 	if typeof(reply) == TYPE_DICTIONARY and reply.has("token") and str(reply.token) != token:
 		token = str(reply.token)
 		NetService.set_match_token(token)
@@ -92,8 +95,9 @@ func _beat() -> void:
 			host_match.match_seed = int(reply.get("seed", host_match.match_seed))
 			host_match.humans_expected = int(reply.get("humans", host_match.humans_expected))
 			var m := str(reply.get("mode", ""))
-			host_match.mode = m if m in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run", "heist", "police", "siege", "fight_club"] else "last_call"
+			host_match.mode = m if m in ["clue_hunt", "job", "hub", "night_shift", "contract", "last_run", "heist", "police", "siege", "fight_club", "territory", "last_train"] else "last_call"
 			host_match.case_id = str(reply.get("case_id", ""))
+			host_match.weather = str(reply.get("weather", ""))   # SYS-C4: the region's weather now, when the allocator knows it
 			host_match.fill_bots = reply.get("bots", true) != false   # MM-007: a room can switch bot teams off
 			host_match.clue_drops = []
 			if host_match.mode == "clue_hunt" and host_match.case_id != "":
