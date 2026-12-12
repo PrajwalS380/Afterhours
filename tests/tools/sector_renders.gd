@@ -115,16 +115,18 @@ func _ready() -> void:
 		print("saved ", only)
 		get_tree().quit()
 		return
-	if only == "cargo":   # D-1234: three loaded pallets side by side, close up
+	if only == "cargo":   # D-1234 / D-1241: one of each model with this prefix, close up
 		var picked := {}
 		for m: Dictionary in map.models:
-			if str(m.id).begins_with("cargo") and not picked.has(m.id) and m.sector == str(args.get("sector", "warehouses")):
+			if str(m.id).begins_with(str(args.get("prefix", "cargo"))) and not picked.has(m.id) and m.sector == str(args.get("sector", "warehouses")):
 				picked[m.id] = m
 		var n := 0
 		for id: String in picked:
 			var m: Dictionary = picked[id]
-			cam.global_position = (m.xf as Transform3D).origin + Vector3(2.6, 1.7, 3.2)
-			cam.look_at((m.xf as Transform3D).origin + Vector3(0, 0.6, 0))
+			var xf: Transform3D = m.xf
+			var off := xf.basis.orthonormalized() * Vector3(float(args.get("dx", 2.6)), 0, float(args.get("dz", 3.2)))
+			cam.global_position = xf.origin + off + Vector3(0, float(args.get("dy", 1.7)), 0)
+			cam.look_at(xf.origin + Vector3(0, 0.6 if str(args.get("prefix", "cargo")) == "cargo" else 0.0, 0))
 			for f in 30:
 				await get_tree().process_frame
 			get_viewport().get_texture().get_image().save_png(out.path_join("%s_%s.png" % [tier, id]))

@@ -245,3 +245,10 @@ func test_the_trawler_fits_its_berth_and_rides_the_swell() -> void:
 	t._process(1.3)
 	assert_true(absf(t.position.y - y0) > 0.001, "it bobs")
 	t.queue_free()
+
+
+func test_containers_get_frames_and_doors() -> void:
+	for c in ["red", "blue", "green"]:
+		var box := BuildingParts.unit_mesh("container_frame_" + c).get_aabb()
+		assert_true(box.size.x > 6.0 and box.size.x < 6.25, "%s frame wraps the 6 m box (%.2f)" % [c, box.size.x])
+		assert_true(box.size.z > 2.4 and box.size.z < 2.5 and absf(box.size.y - 2.6) < 0.02, "%s: 2.4 wide, 2.6 tall" % c)

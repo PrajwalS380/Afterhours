@@ -157,3 +157,69 @@ static func _tarp(k: PartKit) -> void:
 		var dir := Vector3(cos(ang), 0, sin(ang))
 		var p := dir / maxf(absf(dir.x), absf(dir.z)) * 0.5 * 1.04 + Vector3(0, PALLET_H, 0)
 		k.torus("metal", Color(0.5, 0.48, 0.42), p, dir, 0.012, 0.003, 8, 4)
+
+
+# ------------------------------------------------------------------------------------------------ shipping containers
+
+## The steel frame and doors laid over a 6.0 × 2.6 × 2.4 m container box (D-1241). Unit frame: the box's centre,
+## x along its length, doors at +x. Ids "container_frame_red" / "_blue" / "_green" (the frame is painted to match).
+const CONTAINER := Vector3(6.0, 2.6, 2.4)
+const CONTAINER_PAINT := {"red": Color(0.15, 0.06, 0.025), "blue": Color(0.02, 0.04, 0.09), "green": Color(0.025, 0.11, 0.1)}
+
+
+static func is_container(id: String) -> bool:
+	return id.begins_with("container_frame_")
+
+
+static func container_frame(k: PartKit, id: String) -> void:
+	var paint: Color = (CONTAINER_PAINT.get(id.trim_prefix("container_frame_"), Color(0.2, 0.2, 0.2)) as Color).lerp(Color(0.06, 0.06, 0.055), 0.4)
+	var h := CONTAINER * 0.5
+	var o := 0.012                                         # how far the frame stands proud of the box faces
+	var post := paint.darkened(0.15)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box("paint_matte", post, Vector3(sx * (h.x - 0.07 + o), 0, sz * (h.z - 0.07 + o)), Vector3(0.14, CONTAINER.y - 0.24, 0.14))
+			for sy: float in [-1.0, 1.0]:                  # corner castings with their oval holes
+				var cc := Vector3(sx * (h.x - 0.08 + o), sy * (h.y - 0.06), sz * (h.z - 0.08 + o))
+				k.box("metal_dark", paint.darkened(0.3), cc, Vector3(0.18, 0.12, 0.16))
+				k.box("metal_dark", Color(0.01, 0.01, 0.01), cc + Vector3(sx * 0.091, 0, 0), Vector3(0.002, 0.05, 0.08))
+				k.box("metal_dark", Color(0.01, 0.01, 0.01), cc + Vector3(0, 0, sz * 0.081), Vector3(0.08, 0.05, 0.002))
+				k.box("metal_dark", Color(0.01, 0.01, 0.01), cc + Vector3(0, sy * 0.061, 0), Vector3(0.1, 0.002, 0.06))
+	for sz: float in [-1.0, 1.0]:                          # side rails, top and bottom
+		for sy: float in [-1.0, 1.0]:
+			k.box("paint_matte", paint, Vector3(0, sy * (h.y - 0.08), sz * (h.z + o * 0.5)), Vector3(CONTAINER.x - 0.36, 0.16, 0.03))
+		for px: float in [-0.9, 0.9]:                      # forklift pockets
+			k.box("metal_dark", Color(0.01, 0.01, 0.01), Vector3(px, -h.y + 0.1, sz * (h.z + o)), Vector3(0.36, 0.11, 0.004))
+		# Markings on the side: a code in blocks top right, a smaller line under it.
+		var code_x := h.x - 1.6
+		for i in 11:
+			var w := 0.07 if i != 4 else 0.0
+			if w > 0.0:
+				k.box("paint_matte", Color(0.8, 0.8, 0.78), Vector3(code_x + i * 0.1, h.y - 0.4, sz * (h.z + o + 0.003)), Vector3(w, 0.1, 0.002))
+		for i in 6:
+			k.box("paint_matte", Color(0.8, 0.8, 0.78), Vector3(code_x + 0.4 + i * 0.07, h.y - 0.56, sz * (h.z + o + 0.003)), Vector3(0.05, 0.05, 0.002))
+		# Rust run down from the top casting.
+		k.box("paint_matte", Color(0.12, 0.04, 0.015), Vector3(-h.x + 0.35, h.y - 0.6, sz * (h.z + o + 0.002)), Vector3(0.05, 0.9, 0.002))
+		k.box("paint_matte", Color(0.12, 0.04, 0.015), Vector3(h.x - 0.4, h.y - 0.45, sz * (h.z + o + 0.002)), Vector3(0.03, 0.6, 0.002))
+	for sx: float in [-1.0, 1.0]:                          # end rails
+		for sy: float in [-1.0, 1.0]:
+			k.box("paint_matte", paint, Vector3(sx * (h.x + o * 0.5), sy * (h.y - 0.09), 0), Vector3(0.03, 0.18, CONTAINER.z - 0.32))
+	# The door end (+x): two leaves with a seam, hinges, two locking bars a leaf with guides, cam keepers and handles.
+	var dx := h.x + o
+	k.box("rubber", Color(0.01, 0.01, 0.01), Vector3(dx + 0.002, 0, 0), Vector3(0.004, CONTAINER.y - 0.36, 0.02))
+	for leaf: float in [-1.0, 1.0]:
+		for hy: float in [-0.85, -0.3, 0.3, 0.85]:          # hinges at the outer edge
+			k.box("metal_dark", paint.darkened(0.3), Vector3(dx + 0.02, hy, leaf * (h.z - 0.2)), Vector3(0.04, 0.12, 0.08))
+		for bar: float in [0.28, 0.72]:
+			var z := leaf * (h.z - 0.14) * bar
+			var bx := dx + 0.045
+			k.cyl("metal", Color(0.3, 0.3, 0.29), Vector3(bx, -h.y + 0.2, z), Vector3(bx, h.y - 0.2, z), 0.017, -1.0, 8)
+			for gy: float in [-0.9, 0.0, 0.9]:              # guides
+				k.box("metal_dark", paint.darkened(0.2), Vector3(bx - 0.015, gy, z), Vector3(0.04, 0.05, 0.06))
+			for cy: float in [-1.0, 1.0]:                   # cams and keepers
+				k.box("metal_dark", Color(0.08, 0.08, 0.08), Vector3(bx, cy * (h.y - 0.18), z + 0.03), Vector3(0.05, 0.06, 0.1))
+			var handle := Vector3(bx + 0.03, -0.35, z)       # handle folded down beside the bar, its retainer
+			k.box("metal", Color(0.3, 0.3, 0.29), handle + Vector3(0, -0.2, -leaf * 0.06), Vector3(0.025, 0.45, 0.03))
+			k.box("metal_dark", Color(0.08, 0.08, 0.08), handle + Vector3(-0.01, -0.45, -leaf * 0.06), Vector3(0.03, 0.06, 0.08))
+		k.box("paint_matte", Color(0.75, 0.75, 0.72), Vector3(dx + 0.003, 0.55, leaf * 0.55), Vector3(0.002, 0.14, 0.3))   # plates
+	k.box("metal", Color(0.55, 0.52, 0.4), Vector3(dx + 0.003, 0.2, -0.55), Vector3(0.002, 0.1, 0.16))                        # CSC plate
