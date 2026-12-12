@@ -215,7 +215,7 @@ static func face_material() -> Material:
 const PEOPLE := """
 shader_type spatial;
 // People (SYS-W15, D-1192). The vertex colour is the colour (sRGB); its alpha says what the surface is:
-// 0.8 skin, 0.6 top, 0.4 bottom, 0.2 shoe, 0.0 hair, 1.0 plain. UV is in metres on the body (round, along).
+// 0.8 skin, 0.6 top, 0.4 bottom, 0.2 shoe, 0.0 hair, 1.0 plain, 0.95 eyes. UV is in metres on the body (round, along).
 varying float kind;
 void vertex() {
 	kind = COLOR.a;
@@ -242,7 +242,13 @@ void fragment() {
 	ROUGHNESS = 0.65;
 	SPECULAR = 0.4;
 	if (kind > 0.9) {
-		// plain parts (gun, masks, headwear): as before
+		// plain parts (gun, masks, headwear): as before. Eyes (0.95, D-1258): wet, so they catch a sharp highlight.
+		if (kind < 0.975) {
+			ROUGHNESS = 0.08;
+			SPECULAR = 0.5;
+			CLEARCOAT = 0.6;
+			CLEARCOAT_ROUGHNESS = 0.03;
+		}
 	} else if (kind > 0.7) {
 		// Skin: soft, a little sheen at grazing angles, warm light bleeding through the edges (a cheap stand-in for
 		// subsurface scattering, which phones can't afford).

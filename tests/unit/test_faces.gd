@@ -91,3 +91,26 @@ func test_faces_have_a_nose_and_ears() -> void:
 	assert_true(nose, "a nose in front of the face")
 	assert_true(ears > 10, "ears at the sides")
 	h.queue_free()
+
+
+func test_eyes_close_along_their_own_curve() -> void:
+	# Eyes part by part (D-1258): the opening is ~9 mm tall at the middle and its outer corner a little higher than the
+	# inner; a blink brings the upper lid's edge right down onto the lower lid; the lids stay in front of the ball.
+	var gap := StandInFace.eye_upper(0.0) - StandInFace.eye_lower(0.0)
+	assert_true(gap > 0.008 and gap < 0.011, "the opening's height (%.4f)" % gap)
+	assert_true(StandInFace.eye_upper(1.0) > StandInFace.eye_upper(-1.0) - 0.0001, "the outer corner tilts up")
+	assert_true(StandInFace.eye_upper(-1.0) == StandInFace.eye_lower(-1.0), "the lids meet at the corners")
+	var ex := StandInFace.EYE_X
+	var ball := StandInFace._eye_front(ex, ex, StandInFace.EYE_Y)
+	assert_true(ball < StandInFace.on_head(ex, StandInFace.EYE_Y, 0.0).z, "the ball stands in front of the socket's skin")
+	var f := StandInFace._Face.new()
+	f.lids(ex, 1.0, Color(0.5, 0.35, 0.25, 0.8), Color(0.05, 0.04, 0.03, 0.0))
+	var biggest := 0.0
+	var blink: Array = f.moves["blink"]
+	for i in f.verts.size():
+		if i < f.verts.size() - 16 * 3:   # the lids (the 16 lashes, added last, also swing down)
+			biggest = maxf(biggest, -(blink[i] as Vector3).y)
+		assert_true((f.moves["wink"][i] as Vector3) == Vector3.ZERO, "only the left eye winks")
+	assert_true(absf(biggest - (gap - 0.0003)) < 0.0012, "a blink closes the eye (%.4f)" % biggest)
+	var whole := StandInFace.build(Vector3(0, 1.65, 0), 0, Color(0.5, 0.35, 0.25), Color(0.1, 0.08, 0.06))
+	assert_true(whole.surface_get_array_len(0) > 4000, "lids, lashes, iris and brow hairs (%d)" % whole.surface_get_array_len(0))

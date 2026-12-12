@@ -22,6 +22,15 @@ const HEAD_R := Vector3(0.0924, 0.1134, 0.105)
 const MOUTH_W := 0.024
 const MOUTH_Y := 0.041               ## ~1.5 cm under the nose (BodyLoft.nose), the lips' meeting line
 const SEG := 10
+## The eyes (D-1258): centre of each eye's opening at (±EYE_X, EYE_Y) on the head; the ball is an ellipsoid of EYE_R
+## centred EYE_IN behind the skin there. The colour alpha KIND_EYE shades it wet (PEOPLE shader).
+const EYE_X := 0.032
+const EYE_Y := 0.117
+const EYE_R := Vector3(0.0145, 0.0085, 0.008)
+const EYE_IN := 0.004
+const EYE_HALF := 0.0145             ## half the opening's width
+const KIND_EYE := 0.95
+const EYE_SHAPES := {"": 0.0, "blink": 1.0, "smile": 0.15, "laugh": 0.35, "sad": 0.2, "surprise": -0.35}
 
 
 ## A point on the front of the head at (x, y), pushed `out` metres off the skin. The skin carries the face's relief
@@ -63,6 +72,33 @@ static func relief(x: float, y: float) -> float:
 	return h
 
 
+## The eye opening's upper and lower edges at u (−1 inner corner … 1 outer), as heights from EYE_Y: the upper lid
+## peaks a little toward the nose, the outer corner sits a little higher than the inner (D-1258).
+static func eye_upper(u: float) -> float:
+	var w := maxf(0.0, 1.0 - u * u)
+	return 0.0052 * pow(w, 0.7) - 0.0006 * u * w + _tilt(u)
+
+
+static func eye_lower(u: float) -> float:
+	return -0.004 * pow(maxf(0.0, 1.0 - u * u), 0.8) + _tilt(u)
+
+
+static func _tilt(u: float) -> float:
+	return 0.0005 * u + 0.0002
+
+
+## The z (front is −z) of whichever is further out at head-local (x, y): the eyeball of the eye at ex, or the skin.
+static func _eye_front(ex: float, x: float, y: float) -> float:
+	var c := on_head(ex, EYE_Y, -EYE_IN)
+	var dx := (x - ex) / EYE_R.x
+	var dy := (y - EYE_Y) / EYE_R.y
+	var q := 1.0 - dx * dx - dy * dy
+	var skin := on_head(x, y, 0.0).z
+	if q <= 0.0:
+		return skin
+	return minf(c.z - EYE_R.z * sqrt(q), skin)
+
+
 ## Which expression to show for an emote on this tier.
 static func expression_for(emote: String, low_tier := false) -> String:
 	var e := str(EMOTE_FACE.get(emote, ""))
@@ -76,23 +112,28 @@ static func build(head_pos: Vector3, head_bone: int, skin: Color, hair: Color) -
 	var f := _Face.new()
 	f.at = head_pos
 	f.bone = head_bone
-	var white := Color(0.92, 0.9, 0.86)
-	var iris := Color(0.16, 0.1, 0.06)
+	var iris: Color
 	# Lips: the skin a shade darker and redder (relative to the skin, so they read on every skin tone).
 	# The colour's alpha says how the PEOPLE shader shades it (BodyLoft.KIND): lids, lips and nostrils as skin, brows
 	# as hair, the eyes plain.
 	var lip := Color(skin.r * 0.86 + 0.03, skin.g * 0.66, skin.b * 0.68, BodyLoft.KIND.skin)
 	var lid := Color(skin.darkened(0.03), BodyLoft.KIND.skin)
 	hair = Color(hair, BodyLoft.KIND.hair)
+	# Eyes part by part (D-1258): a wet eyeball shaded darker under the lid and pink toward its corners, a ringed iris
+	# round the pupil, upper and lower lids with a lash line and lashes that close along the eye's own curve, the
+	# pink inner corner, and brows of single hairs over a faint shadow.
+	var iris_h := fposmod(skin.r * 37.0 + hair.g * 11.0, 1.0)
+	iris = Color(0.3, 0.18, 0.085).lerp(Color(0.42, 0.27, 0.12), iris_h)   # brown, a little different per person
+	var eye_white := Color(0.74, 0.7, 0.64)
 	for side in [-1.0, 1.0]:
-		var ex: float = side * 0.032
-		var ey := 0.117
-		# Real proportions: the eye opening ~29 mm wide, the iris ~12 mm across with a ~4 mm pupil.
-		f.ellipsoid(on_head(ex, ey, -0.004), Vector3(0.0145, 0.0085, 0.008), white, "eye")
-		f.ellipsoid(on_head(ex, ey, 0.0032), Vector3(0.0061, 0.0063, 0.0025), iris, "iris")
-		f.ellipsoid(on_head(ex, ey, 0.0046), Vector3(0.0022, 0.0022, 0.0012), Color(0.02, 0.015, 0.012), "iris")   # pupil
-		f.lid(on_head(ex, ey + 0.0098, 0.0012), side, lid)
-		f.brow(Vector3(ex, 0.14, 0), side, hair)
+		var ex: float = side * EYE_X
+		f.eyeball(ex, side, eye_white)
+		f.iris_disc(ex, side, iris)
+		f.lids(ex, side, lid, Color(hair.darkened(0.3), BodyLoft.KIND.hair))
+		f.ellipsoid(Vector3(ex - side * 0.0127, EYE_Y + 0.0004, _eye_front(ex, ex - side * 0.0127, EYE_Y) + 0.0005),
+			Vector3(0.0019, 0.0016, 0.0011), Color(skin.r * 0.95 + 0.1, skin.g * 0.62 + 0.02, skin.b * 0.62 + 0.02, KIND_EYE), "caruncle")
+		f.brow(Vector3(ex, 0.14, 0), side, Color(skin.lerp(hair, 0.35), BodyLoft.KIND.skin))
+		f.brow_hairs(Vector3(ex, 0.14, 0), side, hair)
 	for side in [-1.0, 1.0]:   # the nostrils, under the nose's tip (BodyLoft.nose)
 		f.ellipsoid(Vector3(side * 0.0058, 0.0625, -0.1075 - relief(0.0, 0.0625)), Vector3(0.0032, 0.0012, 0.0045), Color(skin.darkened(0.6), BodyLoft.KIND.skin), "nostril")
 	f.mouth(lip, skin)
@@ -137,26 +178,190 @@ class _Face:
 				offs["surprise"] = Vector3(0, 0.0012, 0)
 			_add(center + vs[i] * r, (ns[i] / r).normalized(), c, offs)
 
-	## The upper eyelid: a skin-coloured cap resting above the eye; blink (and wink on the left eye) lowers it
-	## over the eye; surprise lifts it; laugh and smile lower it a little (smiling eyes).
-	func lid(center: Vector3, side: float, c: Color) -> void:
+	## Adds the triangles of a sheet given as rows of points per expression (`grids[shape]`, "" = at rest); each
+	## vertex moves to its own point in each shape. `cols` is a colour per row. Normals face the front (−z).
+	func sheet(grids: Dictionary, cols: Array) -> void:
+		var base: Array = grids[""]
+		for r in base.size() - 1:
+			for i in (base[r] as Array).size() - 1:
+				var quad := []
+				for rc in [[r, i], [r, i + 1], [r + 1, i], [r + 1, i + 1]]:
+					quad.append(_vert(grids, rc[0], rc[1], cols[rc[0]]))
+				_tri(quad[0], quad[2], quad[1])
+				_tri(quad[1], quad[2], quad[3])
+
+	func _vert(grids: Dictionary, r: int, i: int, c: Color) -> Array:
+		var base: Array = grids[""]
+		var p: Vector3 = base[r][i]
+		var row: Array = base[r]
+		var nb_r: Array = base[mini(r + 1, base.size() - 1)] if r + 1 < base.size() else base[r - 1]
+		var along: Vector3 = (row[mini(i + 1, row.size() - 1)] as Vector3) - (row[maxi(i - 1, 0)] as Vector3)
+		var across: Vector3 = (nb_r[i] as Vector3) - p
+		var n := along.cross(across).normalized()
+		if n.z > 0.0:
+			n = -n
+		if n == Vector3.ZERO:
+			n = Vector3(0, 0, -1)
+		var offs := {}
+		for shape: String in grids:
+			if shape != "":
+				offs[shape] = (grids[shape][r][i] as Vector3) - p
+		return [p, n, c, offs]
+
+	## The eyeball: off-white, darker under the upper lid's shadow and pinker toward the corners; shaded wet.
+	func eyeball(ex: float, side: float, white: Color) -> void:
 		var m := SphereMesh.new()
 		m.radius = 1.0
 		m.height = 2.0
-		m.radial_segments = 10
-		m.rings = 6
+		m.radial_segments = 18
+		m.rings = 10
 		var arr := m.get_mesh_arrays()
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-		var r := Vector3(0.0155, 0.0045, 0.0075)
+		var r := StandInFace.EYE_R
+		var centre := StandInFace.on_head(ex, StandInFace.EYE_Y, -StandInFace.EYE_IN)
 		for i in idx:
-			var p: Vector3 = vs[i]
-			var down := Vector3(0, -0.0135, 0)
-			var offs := {"blink": down, "smile": down * 0.25, "laugh": down * 0.5, "surprise": Vector3(0, 0.003, 0), "sad": down * 0.2}
-			if side < 0.0:
-				offs["wink"] = down
-			_add(center + p * r, (ns[i] / r).normalized(), c, offs)
+			var v: Vector3 = vs[i]
+			var shade := 1.0 - 0.5 * smoothstep(-0.1, 0.7, v.y) - 0.2 * smoothstep(0.4, 1.0, absf(v.x))
+			var veins := smoothstep(0.55, 1.0, absf(v.x))
+			var c := Color(white.r * shade, white.g * shade, white.b * shade).lerp(Color(0.62, 0.36, 0.34), veins * 0.45)
+			_add(centre + v * r, (ns[i] / r).normalized(), Color(c, StandInFace.KIND_EYE), {})
+
+	## The iris on the front of the ball: pupil, a lighter ring round it, fibres, and a dark ring at its rim.
+	func iris_disc(ex: float, side: float, c: Color) -> void:
+		var radii := [0.0, 0.0019, 0.0026, 0.0042, 0.0055, 0.0061]
+		var segs := 24
+		var grids := {"": [], "surprise": []}
+		var cols := []
+		for ri in radii.size():
+			var row := []
+			var row_s := []
+			for k in segs + 1:
+				var a := TAU * k / segs
+				var x: float = ex + cos(a) * float(radii[ri])
+				var y: float = StandInFace.EYE_Y + sin(a) * float(radii[ri])
+				var p := Vector3(x, y, StandInFace._eye_front(ex, x, y) - 0.00025)
+				row.append(p)
+				row_s.append(p + Vector3(0, 0.0012, 0))   # the eyes look up a touch when surprised
+			grids[""].append(row)
+			grids["surprise"].append(row_s)
+		var pupil := Color(0.015, 0.012, 0.01, StandInFace.KIND_EYE)
+		cols = [pupil, pupil, Color(c.lightened(0.25), StandInFace.KIND_EYE), Color(c, StandInFace.KIND_EYE),
+			Color(c.darkened(0.15), StandInFace.KIND_EYE), Color(c.darkened(0.7), StandInFace.KIND_EYE)]
+		sheet(grids, cols)
+		# Fibres: thin darker spokes laid just over the iris.
+		for k in 12:
+			var a := TAU * (k + 0.5) / 12.0 + side * 0.3
+			var d := Vector2(cos(a), sin(a))
+			var t := Vector2(-d.y, d.x) * 0.00022
+			var g := {"": [], "surprise": []}
+			for rr: float in [0.0027, 0.0053]:
+				var row := []
+				for w: float in [-1.0, 1.0]:
+					var q := d * rr + t * w
+					var x := ex + q.x
+					var y := StandInFace.EYE_Y + q.y
+					row.append(Vector3(x, y, StandInFace._eye_front(ex, x, y) - 0.00035))
+				g[""].append(row)
+				var lifted := []
+				for p: Vector3 in row:
+					lifted.append(p + Vector3(0, 0.0012, 0))
+				g["surprise"].append(lifted)
+			sheet(g, [Color(c.darkened(0.45), StandInFace.KIND_EYE), Color(c.darkened(0.3), StandInFace.KIND_EYE)])
+
+	## Both lids, the lash line and the lashes, as sheets that close along the eye's own curve: blink (and wink on the
+	## left eye) brings the upper lid down onto the lower, smiling and laughing lower it a little and push the lower lid
+	## up, surprise lifts it.
+	func lids(ex: float, side: float, c: Color, lash: Color) -> void:
+		var shapes: Dictionary = StandInFace.EYE_SHAPES.duplicate()
+		if side < 0.0:
+			shapes["wink"] = 1.0
+		var n := 16
+		var up_g := {}
+		var line_g := {}
+		var low_g := {}
+		var wet_g := {}
+		var tips := {}
+		for shape: String in shapes:
+			var close: float = shapes[shape]
+			var lift := 0.0                                 # the lower lid rising with the cheek
+			if shape == "smile":
+				lift = 0.0012
+			elif shape == "laugh":
+				lift = 0.0022
+			elif shape == "wink":
+				lift = 0.0015
+			var up_rows := []
+			var line_rows := [[], []]
+			var low_rows := []
+			var wet_rows := [[], []]
+			var tip_row := []
+			for r in 5:
+				up_rows.append([])
+			for r in 4:
+				low_rows.append([])
+			for i in n + 1:
+				var u := float(i) / n * 2.0 - 1.0
+				var w := 1.0 - u * u
+				var x := ex + side * u * StandInFace.EYE_HALF
+				var lo := StandInFace.eye_lower(u) + lift * w
+				var top := StandInFace.eye_upper(u)
+				var margin := lerpf(top, lo + 0.0003, close)
+				var crease := top + 0.0055 * sqrt(w) + 0.0012 + (0.0015 * w if close < 0.0 else 0.0)
+				for r in 5:
+					var t := r / 4.0
+					var y := StandInFace.EYE_Y + lerpf(margin, crease, t)
+					var z := StandInFace._eye_front(ex, x, y) - 0.0007 - 0.0009 * sin(t * PI) * w
+					if r == 4:
+						z = StandInFace.on_head(x, y, 0.0003).z
+					up_rows[r].append(Vector3(x, y, z))
+				var m: Vector3 = up_rows[0][i]
+				line_rows[0].append(m)
+				line_rows[1].append(Vector3(x, m.y - 0.0003, StandInFace._eye_front(ex, x, m.y - 0.0003) - 0.0001))
+				# A lash from every other margin point: up and out, longer in the middle; down once the lid closes.
+				var length := (0.7 + 0.45 * w) * (1.0 if i % 2 == 0 else 0.8)
+				tip_row.append(m + Vector3(side * u * 0.0012, 0.0019 * (1.0 - 2.2 * maxf(close, 0.0)), -0.0045) * length)
+				for r in 4:
+					var t := r / 3.0
+					var y := StandInFace.EYE_Y + lerpf(lo, lo - 0.0026 * sqrt(w) - 0.0006, t)
+					var z := StandInFace._eye_front(ex, x, y) - 0.0006 - 0.0005 * sin(t * PI) * w
+					if r == 3:
+						z = StandInFace.on_head(x, y, 0.0003).z
+					low_rows[r].append(Vector3(x, y, z))
+				var lm: Vector3 = low_rows[0][i]
+				wet_rows[0].append(lm)
+				wet_rows[1].append(Vector3(x, lm.y + 0.0003, StandInFace._eye_front(ex, x, lm.y + 0.0003) - 0.0001))
+			up_g[shape] = up_rows
+			line_g[shape] = line_rows
+			low_g[shape] = low_rows
+			wet_g[shape] = wet_rows
+			tips[shape] = tip_row
+		var fold := Color(c.darkened(0.12), c.a)
+		sheet(up_g, [Color(c.darkened(0.08), c.a), c, Color(c.lightened(0.03), c.a), fold, c])
+		sheet(line_g, [Color(c.darkened(0.55), c.a), Color(0.35, 0.12, 0.1, StandInFace.KIND_EYE)])
+		var rim := Color(c.r * 0.92, c.g * 0.8, c.b * 0.8, c.a)        # the lid's edge a little redder than the skin
+		sheet(low_g, [rim, Color(c.darkened(0.04), c.a), Color(c.darkened(0.08), c.a), c])
+		sheet(wet_g, [Color(c.r * 0.85 + 0.06, c.g * 0.6, c.b * 0.6, StandInFace.KIND_EYE), Color(c.r * 0.6, c.g * 0.35, c.b * 0.35, StandInFace.KIND_EYE)])
+		# The lashes: one thin triangle per margin point, its root a short span of the margin.
+		for i in n:
+			var tri := []
+			for which in 3:
+				var offs := {}
+				var base: Vector3
+				var pick := func(shape: String) -> Vector3:
+					var row: Array = up_g[shape][0]
+					if which == 0:
+						return row[i]
+					if which == 1:
+						return (row[i] as Vector3).lerp(row[i + 1], 0.35)
+					return tips[shape][i]
+				base = pick.call("")
+				for shape: String in shapes:
+					if shape != "":
+						offs[shape] = (pick.call(shape) as Vector3) - base
+				tri.append([base, Vector3(0, 0.5, -1).normalized(), lash, offs])
+			_tri(tri[0], tri[1], tri[2])
 
 	## An eyebrow: a thin bar that lifts (surprise), tilts up at the inner end (sad) or lowers a little (laugh).
 	func brow(base: Vector3, side: float, c: Color) -> void:
@@ -176,6 +381,29 @@ class _Face:
 						"laugh": Vector3(0, -0.0015, 0), "wink": Vector3(0, -0.002, 0) if side < 0.0 else Vector3.ZERO}])
 			_tri(quad[0], quad[2], quad[1])
 			_tri(quad[1], quad[2], quad[3])
+
+	## Brow hairs (D-1258): single tapered hairs over the faint brow shadow, thick and upright at the inner end, lying
+	## outward along the arch toward the tail. They move with the brow.
+	func brow_hairs(base: Vector3, side: float, c: Color) -> void:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 4242 + int(side)
+		for k in 46:
+			var t := rng.randf()
+			var x: float = base.x + side * lerpf(-0.014, 0.016, t)
+			var thick := lerpf(0.005, 0.0022, t)
+			var y: float = base.y + sin(t * PI) * 0.003 - 0.002 * t + rng.randf() * thick
+			var ang := lerpf(1.25, 0.12, smoothstep(0.0, 0.45, t)) - 0.25 * smoothstep(0.7, 1.0, t) + rng.randf_range(-0.15, 0.15)
+			var d := Vector2(side * cos(ang), sin(ang))
+			var length := lerpf(0.0045, 0.006, rng.randf())
+			var root := StandInFace.on_head(x, y, 0.0024)
+			var tip := StandInFace.on_head(x + d.x * length, y + d.y * length, 0.003)
+			var wv := Vector2(-d.y, d.x) * 0.00045
+			var root2 := StandInFace.on_head(x + wv.x, y + wv.y, 0.0024)
+			var inner: float = 1.0 - t
+			var offs := {"surprise": Vector3(0, 0.007, 0), "sad": Vector3(0, 0.006 * inner, 0), "laugh": Vector3(0, -0.0015, 0),
+				"wink": Vector3(0, -0.002, 0) if side < 0.0 else Vector3.ZERO}
+			var n := Vector3(0, 0.2, -1).normalized()
+			_tri([root, n, c, offs], [root2, n, c, offs], [tip, n, c, offs])
 
 	## The mouth: an opening whose top and bottom edges move — corners up (smile), open (laugh), round O (surprise),
 	## corners down (sad) — between two lips. Closed, the opening is a thin dark line; the lips have volume (fuller in
