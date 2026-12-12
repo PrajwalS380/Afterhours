@@ -35,6 +35,11 @@ buzzes at most once a minute.
    - **Secrets** → New repository secret `AH_FCM_SERVICE_ACCOUNT`; the value is the whole text of the `.json` file
      (copy it from a text editor app).
    - **Variables** → New repository variable `AH_FCM_PROJECT` = the Project ID.
+   - **If Firebase says "Key creation is not allowed on this service account"**: the Google Cloud organisation blocks
+     keys by default. Give yourself **Organization Policy Administrator** on the organisation (IAM), then in
+     **Organization policies** for the project set **both** `iam.disableServiceAccountKeyCreation` and
+     `iam.managed.disableServiceAccountKeyCreation` to *Override → Enforcement off*, make the key, and set both back
+     to **Inherit parent's policy**. The key keeps working; new keys stay blocked.
 4. Nothing else to do: the **Deploy dev server** workflow hands both to the server through SSH stdin, `infra/setup.sh`
    saves them in the server's `.env` (never printed), and Nakama gets them as runtime variables (D-1278). To change
    the key, replace the secret and run the deploy again.
@@ -65,3 +70,10 @@ A Godot Android plugin (v2, AAR) named **`AfterhoursPush`**, using Firebase Clou
 - `getToken()` → signal `token_ready(token: String, error: String)`.
 It needs `google-services.json` from the owner's free Firebase project (as a CI secret, never in git) and the gradle
 (release) build (D-1178). The same plugin can later show the date check-in reminder while the app is closed (D-1175).
+
+## Our Firebase project (set up by the owner, 2026-12-12)
+- Project ID `afterhours-517513` (same Google Cloud project as Google sign-in). Android app `afterhours-dev`,
+  package `com.afterhoursgame.app.dev`, debug-key SHA-1 added.
+- GitHub: secrets `AH_FCM_SERVICE_ACCOUNT` and `AH_GOOGLE_SERVICES_JSON`, variable `AH_FCM_PROJECT`. Key creation
+  blocked again afterwards.
+- Left: the dev server (Oracle), the `push` flag, and the `AfterhoursPush` app plugin (Lead).

@@ -985,3 +985,4 @@ Status key:
 - 2026-12-12 — Owner made the Google Cloud project, consent screen and OAuth clients (Web + Android, debug key) and set `AH_GOOGLE_WEB_CLIENT_ID` in GitHub (ACC-002). Left: the Android sign-in plugin (Lead) and the dev server (OPS-006).
 - 2026-12-12 — D-1277 recommended (Lead acting on the owner's request: Google sign-in plugin, dev APK becomes a gradle build).
 - 2026-12-12 — D-1278 recommended (Lead acting: Firebase key and Google client IDs go from GitHub to the dev server through the deploy).
+- 2026-12-12 — Owner set up Firebase (project `afterhours-517513`, Android app with debug SHA-1) and saved `AH_FCM_SERVICE_ACCOUNT`, `AH_GOOGLE_SERVICES_JSON` and `AH_FCM_PROJECT` in GitHub; the organisation's key-creation block was lifted for the key and restored (item 10 done).
