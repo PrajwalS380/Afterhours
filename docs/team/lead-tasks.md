@@ -226,6 +226,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-235 | Rooftop hoardings: lamp-lit printed face, braced truss, flood lamps, walkway (D-1272) | SYS-W4 | **done** (branch `core/realism-hoardings`): `HarbourDetail._hoarding`, `_lit_face`. |
 | L-236 | Roof water tanks and window AC units as part models, instanced (D-1273) | SYS-W4 | **done** (branch `core/realism-roof-tanks`): `FixtureParts._water_tank`, `HarbourDetail.add` via `BuildingParts.Batch`. |
 | L-237 | Beach bonfire part by part: stones, ash, glowing char, split-log teepee, shader flames and smoke, driftwood seats (D-1274) | DATE-006 | **done** (branch `core/realism-bonfire`): `CampfireParts`, `campfire_flame/ember/smoke.gdshader`, `DateSpots._bonfire`. |
+| L-238 | Night-market date stalls from the part-built market stall models, instanced (D-1275) | DATE-006 | **done** (branch `core/realism-date-market`): `DateSpots._market` via `BuildingParts.Batch`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

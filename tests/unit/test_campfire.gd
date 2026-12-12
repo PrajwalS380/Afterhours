@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## D-1274: the beach bonfire part by part — stones, ash, glowing char, a teepee of split logs, flames that face you,
+## D-1274 / D-1275: the beach bonfire part by part — stones, ash, glowing char, a teepee of split logs, flames that face you,
 ## faint smoke, driftwood seats — and still looks only: the fire's footprint and the seats are unchanged.
 
 
@@ -46,4 +46,21 @@ func test_bonfire_spot_uses_the_parts_and_keeps_its_seats() -> void:
 		assert_eq(n.find_children("*", "CollisionObject3D", true, false).size(), 0, "%s is looks only" % nm)
 	var drift := (root.find_child("Driftwood", true, false) as MeshInstance3D).mesh.get_aabb()
 	assert_true(drift.end.y < 0.5 and drift.size.x > 3.0, "two seat logs either side, at sitting height")
+	root.queue_free()
+
+
+func test_night_market_stalls_are_part_models_outside_the_lane() -> void:
+	# D-1275: the date lane's stalls are the market's part-built stalls, drawn as instances, behind the lane wall.
+	var root := Node3D.new()
+	add_child(root)
+	DateSpots.build(root, "night_market")
+	var count := 0
+	for n in root.find_children("BuildingParts_date_*", "MultiMeshInstance3D", true, false):
+		count += (n as MultiMeshInstance3D).multimesh.instance_count
+	assert_eq(count, 12, "six stalls each side, fruit and veg")
+	var h := DateSpots.half("night_market")
+	for b in root.find_children("*", "StaticBody3D", true, false):
+		var p := (b as Node3D).position
+		if p.y > 0.3 and p.y < 0.7 and absf(p.x) > h.x + 0.5 and absf(p.x) < h.x + 1.5:
+			assert_true(absf(p.x) >= h.x + 0.9, "stall counters stand outside the lane")
 	root.queue_free()

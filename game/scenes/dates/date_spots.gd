@@ -175,6 +175,18 @@ static func _seat(root: Node3D, name: String, pos: Vector3, yaw: float) -> void:
 	seat.rotation.y = yaw          # a seated person faces the seat's −Z
 
 
+## A collision box with nothing drawn (the stall model stands over it).
+static func _counter_body(root: Node3D, pos: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	cs.shape = box
+	body.add_child(cs)
+	root.add_child(body)
+
+
 static func _walls(root: Node3D, h: Vector2, height: float, mat: Material) -> void:
 	for side in [-1.0, 1.0]:
 		RooftopDate._solid(root, Vector3(0, height * 0.5, side * (h.y + 0.15)), Vector3(h.x * 2 + 0.6, height, 0.3), mat)
@@ -228,25 +240,19 @@ static func _market(root: Node3D) -> void:
 	_invisible_walls(root, h)
 	var wood := _photo("weathered_planks", 0.7, {"wetness": 0.45, "porosity": 0.6, "tint": Color(0.55, 0.38, 0.24), "tint_amount": 0.35},
 		NightKit.paint(Color(0.33, 0.21, 0.12), 0.75))
-	var steel := NightKit.paint(Color(0.32, 0.33, 0.34), 0.45, 0.6)
-	var tarps := [Color(0.55, 0.12, 0.1), Color(0.1, 0.3, 0.45), Color(0.6, 0.45, 0.08), Color(0.15, 0.38, 0.2)]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6006
+	var stalls := BuildingParts.Batch.new()
 	for side in [-1.0, 1.0]:
 		for i in 6:
 			var z := -12.0 + i * 4.6
-			var x: float = side * (h.x + 1.6)
-			RooftopDate._solid(root, Vector3(x, 0.5, z), Vector3(2.4, 1.0, 3.4), wood)                       # counter
-			for px in [-1.0, 1.0]:
-				for pz in [-1.0, 1.0]:
-					RooftopDate._solid(root, Vector3(x + px * 1.15, 1.2, z + pz * 1.6), Vector3(0.08, 2.4, 0.08), steel)
-			var tarp := BoxMesh.new()
-			tarp.size = Vector3(3.0, 0.04, 3.8)
-			NightKit.mesh(root, tarp, NightKit.paint(tarps[(i + int(side > 0)) % tarps.size()], 0.9), Vector3(x - side * 0.25, 2.45, z),
-				Vector3(0, 0, side * 0.14))
-			for c in rng.randi_range(1, 3):                                                                    # crates
-				RooftopDate._solid(root, Vector3(x + rng.randf_range(-0.6, 0.6), 1.15, z + rng.randf_range(-1.2, 1.2)),
-					Vector3(0.5, 0.3, 0.4), NightKit.paint(Color(0.45, 0.33, 0.18), 0.85))
+			# The stall part by part (MarketParts, D-1275): plank counter, bamboo frame lashed with rope, a sagging
+			# tarp, baskets of produce, a pan balance, a price slate and a bare bulb. Customers' side to the lane.
+			var face: float = side * (h.x + 0.4)                 # the counter's front, where the old counter's was
+			var cx: float = face + side * MarketParts.HALF.z
+			_counter_body(root, Vector3(cx, MarketParts.HALF.y * 0.5, z), Vector3(MarketParts.HALF.z * 2.0, MarketParts.HALF.y, MarketParts.HALF.x * 2.0))
+			stalls.put("date", "stall_fruit" if (i + int(side > 0)) % 2 == 0 else "stall_veg",
+				Transform3D(Basis(Vector3.UP, -side * PI / 2.0), Vector3(cx, 0, z)))
 			if i % 2 == 0:   # stock behind the counter, on the vendor's side (outside the lane)
 				_prop(root, "plastic_crate_01", Vector3(side * (h.x + 3.3), 0, z - 0.8), rng.randf_range(-0.4, 0.4))
 				_prop(root, "trashbag" if i % 4 == 0 else "wooden_crate_02", Vector3(side * (h.x + 3.3), 0, z + 0.9), rng.randf_range(-0.5, 0.5))
@@ -255,6 +261,7 @@ static func _market(root: Node3D) -> void:
 			house.size = Vector3(7.0, 12.0, 4.5)
 			var mat: Material = NightKit.brick(Color("5a3328") if i % 2 == 0 else Color("4a4f5a"), 0.4) if _real() else StandardMaterial3D.new()
 			NightKit.mesh(root, house, mat, back)
+	stalls.finish(root)
 	# Both ends of the lane close on shop houses across it (no black void behind you): brick, a shuttered shop front
 	# with its tube light still on, one lit window upstairs.
 	for end in [-1.0, 1.0]:
