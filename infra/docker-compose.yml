@@ -118,7 +118,7 @@ services:
       - caddy_config:/config
     ports:
       - "80:80"
-      - "443:443"
+      - "${AH_HTTPS_PORT:-443}:443"   # CI's stack test moves it (only port 80 is used there)
     mem_limit: 256m
 
 volumes:

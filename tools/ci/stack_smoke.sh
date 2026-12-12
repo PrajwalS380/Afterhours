@@ -23,7 +23,15 @@ GAME_SERVER_TOKEN=$(rnd)
 AH_ALLOW_DEVICE_AUTH=true
 MATCH_SECONDS=45
 MM_SOLO_WAIT_S=3
+AH_HTTPS_PORT=8443
 EOF
+# The test only talks over port 80. HTTPS goes to 8443 here, because a CI machine once already had port 443 in use
+# (2026-12-12, run 49003556890). If a port is taken anyway, say by what.
+for port in 80 8443; do
+  if ss -ltn "sport = :$port" 2>/dev/null | grep -q LISTEN; then
+    echo "::warning::port $port is already in use on this machine:"; (sudo ss -ltnp "sport = :$port" 2>/dev/null || ss -ltn "sport = :$port") || true
+  fi
+done
 COMPOSE=(docker compose -f infra/docker-compose.yml --env-file "$ENV_FILE" -p afterhours-ci)
 
 cleanup() {
