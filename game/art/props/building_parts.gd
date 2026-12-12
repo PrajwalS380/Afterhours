@@ -239,6 +239,17 @@ class Batch:
 
 ## The whole map. `openings`: {sector, pos, yaw, door, style} from HarbourMap._facade; `ramps`: {sector, pos, side};
 ## `buildings`: {sector, c, w, d, height, roof_access}. Returns the nodes added.
+## Which extra a window gets (D-1252): "win_ac" for about three in ten, "win_grille" for about three in ten blind
+## windows (`real` = a window you can see through: never a grille), else "". Fixed by where the window is.
+static func window_extra(pos: Vector3, real: bool) -> String:
+	var h := absi(int(round(pos.x * 7.0)) * 31 + int(round(pos.z * 7.0)) * 17 + int(round(pos.y)) * 5) % 10
+	if h < 3:
+		return "win_ac"
+	if h < 6 and not real:
+		return "win_grille"
+	return ""
+
+
 static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, blinds: Array = [], models: Array = []) -> Array:
 	var b := Batch.new()
 	for o: Dictionary in models:
@@ -248,6 +259,14 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 		b.put(o.sector, window_style(o) if not o.door else door_style(o), xf)
 	for o: Dictionary in blinds:
 		b.put(o.sector, "win_blind", Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
+	# Outdoor AC units under some windows, grilles over some blind ones (D-1252). Never a grille over a window you
+	# can see or shoot through: it would look solid and stop nothing.
+	for o: Dictionary in openings + blinds:
+		if o.get("door", false):
+			continue
+		var pick := window_extra(o.pos, o.has("door"))
+		if pick != "":
+			b.put(o.sector, pick, Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
 	for r: Dictionary in ramps:
 		b.put(r.sector, "stair_l" if r.side > 0.0 else "stair_r", Transform3D(Basis(), r.pos))
 	var doors := {}

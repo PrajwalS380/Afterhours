@@ -11,7 +11,7 @@ extends RefCounted
 ##   • metro_kiosk (4 × 2 × 1.2 m, the metro hall; front −z): two ticket machines (lit screens, card readers, ticket
 ##     slots) and a drinks machine (lit front with rows of cans), on one plinth.
 
-const IDS := ["fountain", "bar_counter", "metro_kiosk", "quay_wall", "quay_wall_ring", "pier_rail", "pier_rail_pile", "perimeter_wall", "perimeter_wall_b"]
+const IDS := ["fountain", "bar_counter", "metro_kiosk", "quay_wall", "quay_wall_ring", "pier_rail", "pier_rail_pile", "perimeter_wall", "perimeter_wall_b", "win_ac", "win_grille"]
 const STONE := Color(0.17, 0.155, 0.13)
 const DARK := Color(0.02, 0.02, 0.022)
 const BRASS := Color(0.55, 0.38, 0.12)
@@ -49,6 +49,10 @@ static func build(k: PartKit, id: String) -> void:
 			_pier_rail(k, id == "pier_rail_pile")
 		"perimeter_wall", "perimeter_wall_b":
 			_perimeter(k, id == "perimeter_wall_b")
+		"win_ac":
+			_win_ac(k)
+		"win_grille":
+			_win_grille(k)
 
 
 static func _glow(key: String, c: Color, e: float) -> StandardMaterial3D:
@@ -340,3 +344,52 @@ static func _perimeter(k: PartKit, b: bool) -> void:
 		for y: float in [1.2, 3.0, 4.8]:
 			k.box("metal_dark", dark, Vector3(-1.5, y, f + 0.05), Vector3(0.14, 0.04, 0.1))
 		k.box("paint_matte", Color(0.13, 0.125, 0.115), Vector3(1.0, 1.6, f + 0.005), Vector3(1.1, 0.8, 0.008))  # rendered patch
+
+
+static func _win_ac(k: PartKit) -> void:
+	var f := BuildingParts.FACE
+	var case_c := Color(0.32, 0.32, 0.3)
+	var c := Vector3(0.38, -0.5, f + 0.17)                  # under the sill, a little to one side
+	k.box("paint", case_c, c, Vector3(0.8, 0.55, 0.28))
+	k.box("paint", case_c.darkened(0.15), c + Vector3(0, 0.285, 0), Vector3(0.82, 0.02, 0.3))      # lid
+	var fan := c + Vector3(-0.1, 0, 0.142)
+	k.annulus("metal_dark", Color(0.05, 0.05, 0.05), fan, Vector3.BACK, 0.2, 0.22, 0.006, 24)      # the fan's guard
+	for r: float in [0.06, 0.11, 0.16]:
+		k.torus("metal_dark", Color(0.05, 0.05, 0.05), fan, Vector3.BACK, r, 0.0025, 20, 3)
+	for i in 4:
+		var a := TAU * i / 4.0 + 0.4
+		k.box("metal_dark", Color(0.05, 0.05, 0.05), fan + Vector3(cos(a), sin(a), 0) * 0.1, Vector3(0.2, 0.006, 0.004), Basis(Vector3.BACK, a))
+	k.cyl("metal_dark", Color(0.02, 0.02, 0.02), fan - Vector3(0, 0, 0.06), fan - Vector3(0, 0, 0.01), 0.19, -1.0, 20)  # dark inside
+	for i in 9:                                                                                          # fins at the side
+		k.box("metal", Color(0.3, 0.3, 0.3), c + Vector3(0.2 + i * 0.022, 0, 0.142), Vector3(0.006, 0.45, 0.004))
+	for x: float in [-0.3, 0.3]:                                                                       # brackets into the wall
+		k.box("metal_dark", Color(0.08, 0.08, 0.08), c + Vector3(x, -0.29, -0.02), Vector3(0.04, 0.03, 0.34))
+		k.box("metal_dark", Color(0.08, 0.08, 0.08), Vector3(c.x + x, c.y - 0.15, f + 0.02), Vector3(0.04, 0.3, 0.03))
+		k.cyl("metal_dark", Color(0.08, 0.08, 0.08), Vector3(c.x + x, c.y - 0.28, f + 0.3), Vector3(c.x + x, c.y - 0.05, f + 0.02), 0.01, -1.0, 6)
+	for i in 2:                                                                                        # copper pipes up into the wall
+		var px := c.x + 0.42 + i * 0.03
+		k.tube("metal", Color(0.3, 0.14, 0.06), PackedVector3Array([Vector3(px - 0.04, c.y + 0.1, c.z), Vector3(px, c.y + 0.1, c.z),
+			Vector3(px, c.y + 0.1, f + 0.03), Vector3(px, c.y + 0.4, f + 0.03), Vector3(px, c.y + 0.42, f - 0.02)]), 0.009, 6, true)
+	k.box("paint_matte", Color(0.03, 0.03, 0.03), Vector3(c.x - 0.3, c.y - 0.9, f + 0.004), Vector3(0.12, 1.0, 0.004))  # drip stain
+
+
+static func _win_grille(k: PartKit) -> void:
+	var f := BuildingParts.FACE
+	var w := BuildingParts.WIN_W + 0.12
+	var h := BuildingParts.WIN_H + 0.12
+	var d := 0.14
+	var steel := Color(0.04, 0.045, 0.045)
+	var y0 := -0.06
+	for x: float in [-w * 0.5, w * 0.5]:                                                                  # the frame's sides
+		k.box("metal_dark", steel, Vector3(x, y0 + h * 0.5, f + d), Vector3(0.03, h, 0.03))
+		k.box("metal_dark", steel, Vector3(x, y0 + 0.015, f + d * 0.5), Vector3(0.03, 0.03, d))
+		k.box("metal_dark", steel, Vector3(x, y0 + h - 0.015, f + d * 0.5), Vector3(0.03, 0.03, d))
+	for y: float in [y0, y0 + h * 0.5, y0 + h]:                                                         # rails
+		k.box("metal_dark", steel, Vector3(0, y, f + d), Vector3(w, 0.03, 0.03))
+	k.box("metal_dark", steel, Vector3(0, y0 + h + 0.01, f + d * 0.5), Vector3(w, 0.02, d))          # top, against the rain
+	var n := 12
+	for i in n - 1:                                                                                     # bars
+		var x := -w * 0.5 + w * (i + 1) / n
+		k.cyl("metal_dark", steel, Vector3(x, y0, f + d), Vector3(x, y0 + h, f + d), 0.008, -1.0, 6)
+	for i in 3:
+		k.box("paint_matte", Color(0.14, 0.06, 0.02), Vector3(-w * 0.5 + 0.2 + i * 0.6, y0 + 0.02, f + d + 0.016), Vector3(0.1, 0.012, 0.004))  # rust

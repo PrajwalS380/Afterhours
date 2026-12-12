@@ -368,3 +368,18 @@ func test_the_boundary_wall_is_built_in_bays_facing_the_map() -> void:
 		var face: Vector3 = (m.xf as Transform3D) * Vector3(0, 0, 0.5)
 		assert_true(absf(face.x) <= 300.01 and face.z >= -300.01, "the face is on the map's edge (%s)" % face)
 	map.queue_free()
+
+
+func test_windows_get_ac_units_and_grilles_but_never_a_grille_you_can_see_through() -> void:
+	# Outdoor AC units under some windows and steel grilles over some blind ones (D-1252).
+	var counts := {"win_ac": 0, "win_grille": 0, "": 0}
+	for i in 200:
+		var p := Vector3(i * 3.7, 1.0 + (i % 4) * 3.0, -i * 2.3)
+		counts[BuildingParts.window_extra(p, false)] += 1
+		assert_true(BuildingParts.window_extra(p, true) != "win_grille", "no grille over a real window")
+	assert_true(counts.win_ac > 30 and counts.win_ac < 90, "about three in ten get an AC (%d)" % counts.win_ac)
+	assert_true(counts.win_grille > 30 and counts.win_grille < 90, "about three in ten blind ones a grille (%d)" % counts.win_grille)
+	var ac := BuildingParts.unit_mesh("win_ac").get_aabb()
+	assert_true(ac.end.y < 0.0 and ac.end.z > BuildingParts.FACE + 0.2, "the AC hangs under the sill, off the wall (%s)" % ac)
+	var grille := BuildingParts.unit_mesh("win_grille").get_aabb()
+	assert_true(grille.size.x > BuildingParts.WIN_W and grille.size.y > BuildingParts.WIN_H, "the grille covers the window")
