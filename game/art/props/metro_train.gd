@@ -12,6 +12,7 @@ extends RefCounted
 ##   • underneath: two bogies a car (frames, wheels, axle boxes, springs), equipment boxes and a skirt.
 ## Built once along +x, centred, rails at y = 0. Looks only: no collision (the station's walls and platform play).
 
+const IDS := ["platform_edge"]   ## station parts stamped by BuildingParts (D-1239)
 const CAR_L := 18.4
 const GAP := 0.7
 const HALF_W := 1.45
@@ -25,6 +26,22 @@ const BAND := Color(0.01, 0.03, 0.14)
 const STRIPE := Color(0.75, 0.5, 0.02)
 const DARK := Color(0.03, 0.03, 0.035)
 const SEAT := Color(0.02, 0.07, 0.3)
+
+
+static func build_part(k: PartKit, id: String) -> void:
+	if id == "platform_edge":
+		_platform_edge(k)
+
+
+## 4 m of platform edge (unit frame: +z toward the track, the floor at y = 0): a pale concrete coping, a yellow tactile
+## strip with three grooves, a white safety line behind it, and a dark gap over the track.
+static func _platform_edge(k: PartKit) -> void:
+	k.box("paint_matte", Color(0.4, 0.39, 0.36), Vector3(0, 0.006, 0.25), Vector3(4.0, 0.012, 0.3))           # coping
+	k.box("paint_matte", Color(0.05, 0.05, 0.05), Vector3(0, 0.003, 0.43), Vector3(4.0, 0.006, 0.06))          # worn nosing
+	k.box("plastic_gloss", Color(0.7, 0.48, 0.02), Vector3(0, 0.008, -0.2), Vector3(4.0, 0.016, 0.6))          # tactile strip
+	for g in 3:
+		k.box("paint_matte", Color(0.3, 0.2, 0.01), Vector3(0, 0.0165, -0.38 + g * 0.18), Vector3(4.0, 0.002, 0.03))
+	k.box("paint_matte", Color(0.75, 0.75, 0.72), Vector3(0, 0.005, -0.65), Vector3(4.0, 0.01, 0.1))            # safety line
 
 
 ## The track under the train, `length` m along x: two rails set into the station's concrete floor (their heads just

@@ -211,3 +211,23 @@ func test_the_metro_train_is_built_part_by_part() -> void:
 	var track := MetroTrain.track(60.0)
 	assert_true(track.get_child_count() >= 1, "the track builds")
 	track.free()
+
+
+func test_the_metro_hall_has_a_void_over_the_tracks() -> void:
+	var map := HarbourMap.new()
+	add_child(map)
+	map.build(2026)
+	await get_tree().physics_frame
+	var hall := HarbourMap.sector_center("metro") + Vector3(0, 0, -45)
+	var space := map.get_world_3d().direct_space_state
+	var over_track := PhysicsRayQueryParameters3D.create(hall + Vector3(5, 5.5, -13), hall + Vector3(5, 0.5, -13))
+	var hit := space.intersect_ray(over_track)
+	assert_true(hit.is_empty() or (hit.position as Vector3).y < 2.0, "nothing at first-floor level over the track")
+	var mezzanine := PhysicsRayQueryParameters3D.create(hall + Vector3(5, 5.5, -2), hall + Vector3(5, 0.5, -2))
+	hit = space.intersect_ray(mezzanine)
+	assert_true(not hit.is_empty() and absf((hit.position as Vector3).y - 3.0) < 0.1, "the first floor is still there")
+	for p: Dictionary in map.loot_points:
+		var q: Vector3 = p.pos
+		if absf(q.y - 3.0) < 0.1 and absf(q.x - hall.x) < 32.0 and q.z < hall.z - 17.0 + 7.6:
+			assert_true(false, "no first-floor loot over the void (%s)" % q)
+	map.queue_free()

@@ -44,7 +44,7 @@ const WOOD := Color(0.36, 0.2, 0.1)
 const PVC := Color(0.34, 0.35, 0.36)
 
 ## Small parts merged into one mesh per sector; the rest are drawn instanced (one copy in memory per unit).
-const MERGED := ["pipe_seg", "pipe_top", "pipe_shoe", "band"]
+const MERGED := ["pipe_seg", "pipe_top", "pipe_shoe", "band", "platform_edge"]
 
 static var _units := {}
 static var _meshes := {}
@@ -86,6 +86,8 @@ static func unit_mesh(id: String) -> ArrayMesh:
 				MarketParts.build(k, id)                      # market stalls (D-1233)
 			elif id in CargoParts.IDS:
 				CargoParts.build(k, id)                       # loaded pallets (D-1234)
+			elif id in MetroTrain.IDS:
+				MetroTrain.build_part(k, id)                  # the station's platform (D-1239)
 			else:
 				RoomParts.build(k, id)                        # fans, tubes and wall parts inside the rooms (D-1219)
 	var tmp := Node3D.new()

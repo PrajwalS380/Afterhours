@@ -386,6 +386,8 @@ func _building(sector: String, c: Vector3, w: float, d: float, floors: int, door
 	for level in levels:
 		for i in 2:
 			var p := c + Vector3(_rng.randf_range(-w * 0.3, w * 0.15), level * FLOOR_H, _rng.randf_range(-d * 0.35, d * 0.05))
+			if level == 1 and _void_north > 0.0:   # not over the void
+				p.z = maxf(p.z, c.z - d * 0.5 + _void_north + 1.0)
 			loot_points.append({"pos": p, "tier": tier, "kind": "floor"})
 	if safe:
 		var top := (floors - 1) * FLOOR_H
@@ -437,6 +439,11 @@ func _facade(sector: String, c: Vector3, w: float, d: float, floors: int, side: 
 
 
 ## Floor slab at height y. hole_side ±1 = leave a ramp hole near the +Z wall on that x side; 0 = solid.
+## Metres along a building's north side left open in its first-floor slab (the metro hall's void over the tracks,
+## D-1239); 0 for every other building.
+var _void_north := 0.0
+
+
 func _slab(sector: String, c: Vector3, w: float, d: float, y: float, hole_side: float) -> void:
 	var t := 0.25
 	if hole_side == 0.0:
@@ -444,8 +451,12 @@ func _slab(sector: String, c: Vector3, w: float, d: float, y: float, hole_side: 
 		return
 	var hole_d := RAMP_RUN + 0.6
 	var hole_w := RAMP_W + 0.6
-	var main_d := d - hole_d - WALL
-	_batch.box(sector, c + Vector3(0, y - t * 0.5, -d * 0.5 + main_d * 0.5), Vector3(w, t, main_d), "floor")
+	var main_d := d - hole_d - WALL - _void_north
+	_batch.box(sector, c + Vector3(0, y - t * 0.5, -d * 0.5 + _void_north + main_d * 0.5), Vector3(w, t, main_d), "floor")
+	if _void_north > 0.0:   # the mezzanine's edge over the void: a glass balustrade on a steel kerb (D-1239)
+		var edge := c + Vector3(0, y, -d * 0.5 + _void_north + 0.1)
+		_batch.box(sector, edge + Vector3(0, 0.08, 0), Vector3(w - WALL * 2.0, 0.16, 0.2), "rail")
+		_batch.box(sector, edge + Vector3(0, 0.6, 0), Vector3(w - WALL * 2.0, 0.9, 0.04), "glass")
 	var strip_w := w - hole_w - WALL
 	var strip_x := -hole_side * (w * 0.5 - strip_w * 0.5)
 	_batch.box(sector, c + Vector3(strip_x, y - t * 0.5, d * 0.5 - (hole_d + WALL) * 0.5), Vector3(strip_w, t, hole_d + WALL), "floor")
@@ -491,7 +502,9 @@ func _warehouses(c: Vector3) -> void:
 func _metro(c: Vector3) -> void:
 	# Station hall (open to the south) with the platform and tracks along its north side.
 	var hall := c + Vector3(0, 0, -45)
+	_void_north = 7.6   # the first floor stops short of the tracks: a mezzanine over the train (D-1239)
 	_building("metro", hall, 64, 34, 2, ["s", "e", "w"], false, false, "station")
+	_void_north = 0.0
 	_batch.box("metro", hall + Vector3(0, -0.4, -13), Vector3(60, 0.2, 4), "rail", Vector3.ZERO, false)
 	extraction_points["metro"] = hall + Vector3(0, 0, -8)
 	metro_train = Node3D.new()
@@ -500,8 +513,25 @@ func _metro(c: Vector3) -> void:
 		cars.position = hall + Vector3(0, 0.04, -13.0)      # on the rail heads
 		metro_train.add_child(cars)
 		var track := MetroTrain.track(60.0)
-		track.position = hall + Vector3(0, -0.14, -13.0)    # ballast laid on the track bed
+		track.position = hall + Vector3(0, -0.14, -13.0)    # rails set into the floor
 		add_child(track)
+		# The platform (D-1239): its edge along the track, tube lights along the back wall on both levels, and two
+		# lamps over the platform so the waiting train and the edge can be seen.
+		var x := -28.0
+		while x <= 28.0:
+			models.append({"sector": "metro", "id": "platform_edge", "xf": Transform3D(Basis(Vector3.UP, PI), hall + Vector3(x, 0, -11.15))})
+			x += 4.0
+		for tx: float in [-24.0, -12.0, 0.0, 12.0, 24.0]:
+			for y0: float in [0.0, FLOOR_H]:
+				models.append({"sector": "metro", "id": "tube_on", "xf": Transform3D(Basis(), hall + Vector3(tx, y0, -16.85))})
+		for lx: float in [-14.0, 14.0]:
+			var lamp := OmniLight3D.new()
+			lamp.light_color = Color(0.9, 0.95, 1.0)
+			lamp.light_energy = 1.6
+			lamp.omni_range = 16.0
+			lamp.shadow_enabled = false
+			lamp.position = hall + Vector3(lx, 2.6, -10.5)
+			add_child(lamp)
 	else:
 		var train := MeshInstance3D.new()
 		var tm := BoxMesh.new()

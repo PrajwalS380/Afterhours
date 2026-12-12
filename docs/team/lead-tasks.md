@@ -190,6 +190,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-199 | Fish counters part by part | GFX-002, GFX-007 | **done** (branch `core/realism-fish-counters`): `MarketParts._fish_counter`. |
 | L-200 | No rain under roofs, dry floors indoors | GFX-002 | **done** (branch `core/realism-rain-cover`): `game/fx/rain_cover.gd`, `game/art/shaders/rain_cover.gdshaderinc`. |
 | L-201 | Metro train part by part | GFX-002, GFX-007 | **done** (branch `core/realism-metro-train`): `game/art/props/metro_train.gd`. |
+| L-202 | Metro station void and platform | GFX-002, LC-001 | **done** (branch `core/realism-metro-station`): `HarbourMap._void_north`, `MetroTrain._platform_edge`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
