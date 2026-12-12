@@ -214,6 +214,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-223 | Hair on the scalp: real hairline, thickness per style, strands | SYS-W15 | **done** (branch `core/realism-hair`): `HairCards.scalp`, PEOPLE shader. |
 | L-224 | Box grilles with plants or washing over upstairs blind windows | SYS-W15 | **done** (branch `core/realism-box-grilles`): `FixtureParts._win_box`. |
 | L-225 | Weathered walls: repeat broken, damp, streaks, patches, cracks | GFX-002 | **done** (branch `core/realism-wall-weathering`): `kalapur_surface.gdshader`. |
+| L-226 | Idle life: breathing, weight shifts, uneven arms, own timing | SYS-W15 | **done** (branch `core/realism-idle-life`): `StandInHuman._idle_life`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

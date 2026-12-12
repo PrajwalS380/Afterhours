@@ -62,6 +62,7 @@ var animate := true                       ## false = frozen (far away, not worth
 
 var _phase := 0.0
 var _idle := 0.0
+var _life := 0.0                          ## this person's own timing for breathing and shifting weight (D-1263)
 var _speed := 0.0
 var _last_pos := Vector3.INF
 var _skel: Skeleton3D
@@ -86,6 +87,7 @@ var _flinch_side := 1.0
 ## Builds the whole person as ONE skinned mesh on a small skeleton: 2 draw calls (body + glowing strap)
 ## instead of one per body part — matters on phones when several people are close.
 func _ready() -> void:
+	_life = float(get_instance_id() % 997) * 0.0137
 	_skel = Skeleton3D.new()
 	add_child(_skel)
 	var global_rest := {}
@@ -563,6 +565,30 @@ func _process(delta: float) -> void:
 	_face_tick(delta)
 
 
+## Standing still, a person is never frozen (D-1263): they breathe (the chest rises and the shoulders with it, about
+## every 4 s), shift their weight from one leg to the other every so often (the free knee bends, the hip drops on
+## that side and the shoulders tilt back against it), and their arms hang a little apart and unevenly. Each person
+## on their own timing, so a crowd never moves in step. Looks only: the body's position and hitboxes don't move.
+func _idle_life(t: Dictionary, arm_aim: bool) -> void:
+	var breath := sin((_idle + _life * 10.0) * TAU / 4.2)
+	var w := smoothstep(-0.45, 0.45, sin((_idle + _life * 37.0) * 0.5))   # 0: on the right leg … 1: on the left
+	t.knee_r = -0.17 * w
+	t.knee_l = -0.17 * (1.0 - w)
+	t.hip_r = 0.06 * w
+	t.hip_l = 0.06 * (1.0 - w)
+	t.hips_y -= 0.006
+	if not arm_aim:   # holding a gun, the upper body stays steady (the aim and the first-person view don't drift)
+		t.torso_x += 0.014 * breath
+		t.hips_roll = 0.05 * (w - 0.5)
+		t.torso_roll = -0.035 * (w - 0.5)
+		t.shoulder_l += 0.02 * breath + 0.02
+		t.shoulder_r += 0.02 * breath - 0.01
+		t.elbow_l += 0.08
+		t.elbow_r += 0.03
+		t.arm_out_l -= 0.06
+		t.arm_out_r += 0.05
+
+
 ## Moves every joint towards the pose for this moment (smoothly, so stance changes blend).
 func _pose(delta: float) -> void:
 	var t := {}   # target values
@@ -578,6 +604,7 @@ func _pose(delta: float) -> void:
 	t.arm_yaw_r = 0.0
 	t.gun_y = 0.0                              # the gun turned back against a bladed torso
 	t.torso_roll = 0.0
+	t.hips_roll = 0.0
 	t.hips_yaw = s * 0.08 * move
 	t.torso_x = -0.08 * move
 	t.torso_yaw = -s * 0.12 * move
@@ -650,6 +677,8 @@ func _pose(delta: float) -> void:
 			t.shoulder_r = 0.35
 			t.elbow_l = 0.9
 			t.elbow_r = 0.9
+	if pose == Pose.STAND and _speed < 0.25 and emote == "" and fight == "" and restraint == "":
+		_idle_life(t, arm_aim)
 	match emote:
 		"wave":
 			t.shoulder_r = 2.7
@@ -794,7 +823,7 @@ func _pose(delta: float) -> void:
 	for key in t:
 		_cur[key] = lerpf(_cur.get(key, t[key]), t[key], k)
 	_skel.set_bone_pose_position(_bone.hips, Vector3(0, _cur.hips_y, 0))
-	_skel.set_bone_pose_rotation(_bone.hips, Quaternion.from_euler(Vector3(_cur.hips_x, _cur.hips_yaw, 0)))
+	_skel.set_bone_pose_rotation(_bone.hips, Quaternion.from_euler(Vector3(_cur.hips_x, _cur.hips_yaw, _cur.get("hips_roll", 0.0))))
 	_skel.set_bone_pose_rotation(_bone.torso, Quaternion.from_euler(Vector3(_cur.torso_x, _cur.torso_yaw, _cur.torso_roll)))
 	_skel.set_bone_pose_rotation(_bone.head, Quaternion.from_euler(Vector3(_cur.head_x, _cur.head_yaw, 0)))
 	for j in LIMB_JOINTS:
