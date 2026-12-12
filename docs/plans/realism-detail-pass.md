@@ -35,7 +35,7 @@ player sees, in the order we rebuild them, and what "done" means for each.
 | 13 | People: shoes, then clothes (collars, plackets, buttons, pockets, cuffs, hems, belts, zips, seams) | shoes built (D-1223); clothes built (D-1224: zips, collars, plackets, buttons, pockets, yokes, hems, drawstrings) and the body's inside-out winding fixed; fingers, palm-in hands and sleeve cuffs (D-1225); jaw, chin, standing collars and sloped normals (D-1226); the face part by part (D-1227); round shoulders, long hair's fall (D-1228); cross-body sling (D-1229); ears, hair styles and skin detail next (belts skipped: every top is worn untucked and covers them) | In progress |
 | 14 | Weather: rain streaks, splashes, drips | soft streaks (D-1230); splashes on the road (D-1231); drips from roofs next | In progress |
 | 15 | Buildings: windows on blank walls, curtains, lit rooms, then balconies, grilles, AC units, signs | blind windows with curtained lit/dark panes (D-1232); the rest next | In progress |
-| 16 | Market and loose props: stalls, fish counters, crates and pallets, the bar counter | stalls built (D-1233); loaded pallets for the loose boxes (D-1234); fish counters, metro kiosks and the bar next | In progress |
+| 16 | Market and loose props: stalls, fish counters, crates and pallets, the bar counter | stalls built (D-1233); loaded pallets for the loose boxes (D-1234); parked cars are the real cars (D-1235); fish counters, metro kiosks and the bar next | In progress |
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.

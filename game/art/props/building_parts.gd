@@ -54,6 +54,9 @@ static var _meshes := {}
 static func unit_mesh(id: String) -> ArrayMesh:
 	if _meshes.has(id):
 		return _meshes[id]
+	if ParkedCars.is_car(id):
+		_meshes[id] = ParkedCars.mesh(id)                    # parked cars (D-1235)
+		return _meshes[id]
 	var k := PartKit.new(false)
 	match id:
 		"win_case":

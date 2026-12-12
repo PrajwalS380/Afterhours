@@ -462,8 +462,16 @@ func _props(sector: String, c: Vector3, count: int, area: float, material := "cr
 
 
 func _car(sector: String, p: Vector3, rot := 0.0) -> void:
-	_batch.box(sector, p + Vector3(0, 0.6, 0), Vector3(1.9, 1.2, 4.4), "car", Vector3(0, rot, 0))
-	_batch.box(sector, p + Vector3(0, 1.45, 0), Vector3(1.7, 0.6, 2.4), "car", Vector3(0, rot, 0))
+	# Realism pass: a parked part-built car over the two boxes, which are then collision only (D-1235).
+	var mat := GreyboxBatch.INVISIBLE if palette.realistic else "car"
+	_batch.box(sector, p + Vector3(0, 0.6, 0), Vector3(1.9, 1.2, 4.4), mat, Vector3(0, rot, 0))
+	_batch.box(sector, p + Vector3(0, 1.45, 0), Vector3(1.7, 0.6, 2.4), mat, Vector3(0, rot, 0))
+	if palette.realistic:
+		var n := 0
+		for m: Dictionary in models:
+			n += int(m.sector == sector and ParkedCars.is_car(m.id))
+		models.append({"sector": sector, "id": ParkedCars.pick(sector, n),
+			"xf": Transform3D(Basis(Vector3.UP, deg_to_rad(rot)), p)})
 
 
 # ---------------------------------------------------------------- sectors

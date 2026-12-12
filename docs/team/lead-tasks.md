@@ -186,6 +186,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-195 | Windows on blank walls | GFX-002, GFX-007 | **done** (branch `core/realism-windows`): `game/art/shaders/window_pane.gdshader`, `BuildingParts._win_blind`, `HarbourMap.blinds`. |
 | L-196 | Market stalls part by part | GFX-002, GFX-007 | **done** (branch `core/realism-stalls`): `game/art/props/market_parts.gd`, `HarbourMap.stalls`, `GreyboxBatch.INVISIBLE`. |
 | L-197 | Loaded pallets for the loose prop boxes | GFX-002, GFX-007 | **done** (branch `core/realism-cargo`): `game/art/props/cargo_parts.gd`, `HarbourMap.models`. |
+| L-198 | Parked cars built from the drivable cars | GFX-002, GFX-007 | **done** (branch `core/realism-parked-cars`): `game/art/props/parked_cars.gd`, `HarbourMap._car`. |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -83,12 +83,13 @@ func _ready() -> void:
 		print("saved shots")
 		get_tree().quit()
 		return
-	if only in ["street", "building", "stall"]:   # D-1220 / D-1218 / D-1233: a junction; a building; a market stall
+	if only in ["street", "building", "stall", "parking"]:   # D-1220 / D-1218 / D-1233 / D-1235
 		var mc := HarbourMap.sector_center("market")
+		var nc := HarbourMap.sector_center("nightclub")
 		var at := {"street": Vector3(92.0, 1.7, 118.0), "building": Vector3(-60.0, 1.7, -75.0),
-			"stall": mc + Vector3(30.4, 1.55, 3.6)}[only] as Vector3
+			"stall": mc + Vector3(30.4, 1.55, 3.6), "parking": nc + Vector3(-45.5, 1.6, 39.0)}[only] as Vector3
 		var look := {"street": Vector3(100.0, 0.0, 100.0), "building": Vector3(-60.0, 3.0, -62.0),
-			"stall": mc + Vector3(32.0, 1.2, 0.0)}[only] as Vector3
+			"stall": mc + Vector3(32.0, 1.2, 0.0), "parking": nc + Vector3(-36.0, 0.7, 46.0)}[only] as Vector3
 		if args.has("at"):
 			var v := str(args.at).split_floats(",")
 			at = Vector3(v[0], v[1], v[2])

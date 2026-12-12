@@ -172,3 +172,15 @@ func test_cargo_fills_the_box_it_stands_in_for() -> void:
 			assert_true(v < -0.48 and v > -0.56, "%s fills the box's footprint (%.3f)" % [id, v])
 		for v in [box.end.x, box.end.z]:
 			assert_true(v > 0.48 and v < 0.56, "%s stays inside the box (%.3f)" % [id, v])
+
+
+func test_parked_cars_are_the_real_cars_baked_into_one_mesh() -> void:
+	for id in ["car_pikoo_red", "car_dabba_cream"]:
+		var m := BuildingParts.unit_mesh(id)
+		assert_true(m != null and m.get_surface_count() == 2, "%s: one solid surface and the glass" % id)
+		var box := m.get_aabb()
+		assert_true(box.size.z > 3.4 and box.size.z < 4.6, "%s is car length along z (%.2f)" % [id, box.size.z])
+		assert_true(absf(box.position.y) < 0.06, "%s stands on its wheels (%.3f)" % [id, box.position.y])
+		assert_true(box.size.x < 2.1, "%s fits the 1.9 m box it stands in (%.2f)" % [id, box.size.x])
+	assert_true(ParkedCars.pick("fish_market", 0).begins_with("car_dabba"), "delivery vans at the fish market")
+	assert_true(BuildingParts.unit_mesh("car_pikoo_red") != BuildingParts.unit_mesh("car_pikoo_white"), "each paint its own mesh")
