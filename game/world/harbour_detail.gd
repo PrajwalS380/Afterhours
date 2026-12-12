@@ -112,37 +112,63 @@ static func _hoarding(root: Node3D, st: SurfaceTool, glow: SurfaceTool, top: Vec
 	return [label]
 
 
-## Overhead wires between neighbouring lamp poles: three lines, sagging, 6.4–7 m up. One mesh of lines.
+## Overhead wires between neighbouring lamp poles: three power lines 6.4–7 m up and, under them, a slacker bundle of
+## cable-TV and internet lines with a spare coil hung at one pole (D-1257). One mesh of lines. They swing a little in
+## the wind in their shader (UV.x = how free the point is: 0 at a pole, 1 mid-span), more in the rain.
 static func _wires(lamps: Array[Vector3]) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_LINES)
-	var pairs: Array = []
-	for i in lamps.size():
-		for j in range(i + 1, lamps.size()):
-			if lamps[i].distance_to(lamps[j]) < 40.0:   # neighbours along a road (they zig-zag across it)
-				pairs.append([lamps[i], lamps[j]])
-	for pair in pairs:
+	for pair in wire_spans(lamps):
 		var a: Vector3 = pair[0]
 		var b: Vector3 = pair[1]
+		var cables: Array = []   # [height, sag, sideways offset]
 		for k in 3:
-			var off := Vector3(0, 6.4 + k * 0.28, 0)
-			var sag := 0.9 + k * 0.15
+			cables.append([6.4 + k * 0.28, 0.9 + k * 0.15, 0.0])
+		for k in 4:
+			cables.append([6.25 - k * 0.04, 0.9 + k * 0.06, (k - 1.5) * 0.04])   # lowest point stays over 5 m
+		var side := (b - a).cross(Vector3.UP).normalized()
+		var phase := fposmod(a.x * 0.37 + b.z * 0.61, TAU)   # each span swings on its own
+		for c: Array in cables:
+			var off := Vector3(0, c[0], 0) + side * float(c[2])
 			var prev := a + off
 			for s in range(1, 13):
 				var t := s / 12.0
-				var p := a.lerp(b, t) + off - Vector3(0, sin(t * PI) * sag, 0)
-				st.add_vertex(prev)
-				st.add_vertex(p)
+				var p := a.lerp(b, t) + off - Vector3(0, sin(t * PI) * float(c[1]), 0)
+				_wire_seg(st, prev, p, sin((s - 1) / 12.0 * PI), sin(t * PI), phase)
 				prev = p
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.03, 0.03, 0.035)
+		# A spare coil of cable hung on the pole under the bundle.
+		var coil := a + Vector3(0, 5.5, 0) + side * 0.12
+		var last := coil + Vector3(0.18, 0, 0)
+		for s in range(1, 17):
+			var ang := s / 16.0 * TAU
+			var p := coil + Vector3(cos(ang) * 0.18, -0.16 - sin(ang) * 0.16, 0).rotated(Vector3.UP, atan2(side.x, side.z))
+			_wire_seg(st, last, p, 0.0, 0.0, 0.0)
+			last = p
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://game/art/shaders/wire_sway.gdshader")
 	var mi := MeshInstance3D.new()
 	mi.name = "Wires"
 	mi.mesh = st.commit()
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+
+## The pole pairs that wires run between: neighbours along a road (they zig-zag across it), under 40 m apart.
+static func wire_spans(lamps: Array[Vector3]) -> Array:
+	var pairs: Array = []
+	for i in lamps.size():
+		for j in range(i + 1, lamps.size()):
+			if lamps[i].distance_to(lamps[j]) < 40.0:
+				pairs.append([lamps[i], lamps[j]])
+	return pairs
+
+
+static func _wire_seg(st: SurfaceTool, a: Vector3, b: Vector3, free_a: float, free_b: float, phase: float) -> void:
+	st.set_uv(Vector2(free_a, phase))
+	st.add_vertex(a)
+	st.set_uv(Vector2(free_b, phase))
+	st.add_vertex(b)
 
 
 static func _finish(st: SurfaceTool, mat: Material, name: String) -> MeshInstance3D:

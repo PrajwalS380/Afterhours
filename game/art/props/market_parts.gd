@@ -148,8 +148,21 @@ static func _lash(k: PartKit, c: Vector3, along: Vector3) -> void:
 		k.torus("fabric", ROPE, c + along * (i - 1) * 0.014, along, 0.033, 0.006, 10, 4)
 
 
+static var _cloth_mat: ShaderMaterial
+
+
+## The roof cloth's material: the shared finish shader with the wind on (D-1257), tied at the poles.
+static func cloth_material() -> ShaderMaterial:
+	if _cloth_mat == null:
+		_cloth_mat = (PartKit.shared("solid") as ShaderMaterial).duplicate()
+		_cloth_mat.set_shader_parameter("sway", 0.035)
+		_cloth_mat.set_shader_parameter("sway_box", Vector4(POST.x + 0.12, POST.y + 0.14, POST.y + 0.14, ROOF_FRONT + 0.05))
+	return _cloth_mat
+
+
 ## The sagging roof sheet (top and underside), its valance along the front, and corner ties.
 static func _roof(k: PartKit, fruit: bool) -> void:
+	k.custom_mats["cloth"] = cloth_material()
 	var col := Color(0.72, 0.2, 0.025) if fruit else Color(0.015, 0.075, 0.32)
 	var under := col.darkened(0.35)
 	var nx := 12
@@ -172,8 +185,8 @@ static func _roof(k: PartKit, fruit: bool) -> void:
 			low.append(Vector3(x, y - 0.004, z))
 		top_rows.append(row)
 		low_rows.append(low)
-	k.grid("fabric", col, top_rows, false, false, func(_p: Vector3) -> Vector3: return Vector3.UP)
-	k.grid("fabric", under, low_rows, false, false, func(_p: Vector3) -> Vector3: return Vector3.DOWN)
+	k.grid("cloth", col, top_rows, false, false, func(_p: Vector3) -> Vector3: return Vector3.UP)
+	k.grid("cloth", under, low_rows, false, false, func(_p: Vector3) -> Vector3: return Vector3.DOWN)
 	if fruit:   # stripes on the canvas: lighter bands laid just over the top face
 		for i in 5:
 			var x0 := -POST.x - 0.12 + (POST.x * 2.0 + 0.24) * (i * 2 + 1) / 11.0
@@ -185,7 +198,7 @@ static func _roof(k: PartKit, fruit: bool) -> void:
 					var x := lerpf(x0, x1, tx / 2.0)
 					r.append(_on_sheet(row, x) + Vector3(0, 0.003, 0))
 				band.append(r)
-			k.grid("fabric", Color(0.8, 0.7, 0.48), band, false, false, func(_p: Vector3) -> Vector3: return Vector3.UP)
+			k.grid("cloth", Color(0.8, 0.7, 0.48), band, false, false, func(_p: Vector3) -> Vector3: return Vector3.UP)
 	# The valance: a strip hanging from the front edge with a scalloped hem, both faces.
 	var front: Array = top_rows[nz]
 	var hem := 0.2
@@ -208,12 +221,12 @@ static func _roof(k: PartKit, fruit: bool) -> void:
 		q0.append(p[0])
 		q1.append(p[1])
 	var vcol := Color(0.8, 0.7, 0.48) if fruit else Color(0.5, 0.03, 0.02)
-	k.grid("fabric", vcol, [r0, r1], false, false, func(_p: Vector3) -> Vector3: return Vector3.BACK)
-	k.grid("fabric", vcol.darkened(0.3), [q0, q1], false, false, func(_p: Vector3) -> Vector3: return Vector3.FORWARD)
+	k.grid("cloth", vcol, [r0, r1], false, false, func(_p: Vector3) -> Vector3: return Vector3.BACK)
+	k.grid("cloth", vcol.darkened(0.3), [q0, q1], false, false, func(_p: Vector3) -> Vector3: return Vector3.FORWARD)
 	# Eyelets on the valance and rope ties from each roof corner down to its pole.
 	for i in 7:
 		var x := lerpf(-POST.x, POST.x, i / 6.0)
-		k.torus("metal", Color(0.7, 0.68, 0.6), _on_sheet(front, x) + Vector3(0, -0.03, 0.014), Vector3.BACK, 0.009, 0.0025, 8, 4)
+		k.torus("cloth", Color(0.7, 0.68, 0.6), _on_sheet(front, x) + Vector3(0, -0.03, 0.014), Vector3.BACK, 0.009, 0.0025, 8, 4)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			var corner := Vector3(sx * (POST.x + 0.1), (ROOF_FRONT if sz > 0.0 else ROOF_BACK) + 0.04, sz * (POST.y + 0.12))

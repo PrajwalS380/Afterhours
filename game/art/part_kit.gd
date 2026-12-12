@@ -39,6 +39,7 @@ const FINISHES := {
 	"rubber": [0.0, 0.88, 0.0, 0.35],
 	"leather": [0.0, 0.5, 0.0, 0.5],
 	"fabric": [0.0, 0.95, 0.0, 0.7],
+	"cloth": [0.0, 0.95, 0.0, 0.7],         # fabric that moves in the wind (its own surface, D-1257)
 	"wood": [0.0, 0.55, 0.3, 0.3],
 }
 

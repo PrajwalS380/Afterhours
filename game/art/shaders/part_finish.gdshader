@@ -13,6 +13,12 @@ instance uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);   // weapon skins: recolo
 // Ceiling fans (D-1222): turn the whole mesh about its own vertical axis at `spin` rad/s. Each copy gets its own
 // speed and phase from where it stands, and about one in four is switched off. 0 = still (everything else).
 uniform float spin = 0.0;
+// Cloth in the wind (D-1257): `sway` metres of billow at the middle of a sheet tied at its corners, the sheet spanning
+// ±sway_box.x by ±sway_box.y in the object's frame; anything hanging below its front edge (z ≥ sway_box.z, under
+// y = sway_box.w) flaps out and back. Each copy has its own phase; stronger in the rain. 0 = still.
+uniform float sway = 0.0;
+uniform vec4 sway_box = vec4(1.0, 1.0, 1.0, 0.0);
+global uniform float rain_amount;
 
 varying vec3 obj_pos;
 varying vec3 obj_n;
@@ -28,6 +34,19 @@ void vertex() {
 		mat2 r = mat2(vec2(c, s), vec2(-s, c));
 		VERTEX.xz = r * VERTEX.xz;
 		NORMAL.xz = r * NORMAL.xz;
+	}
+	if (sway > 0.0) {
+		vec3 at = MODEL_MATRIX[3].xyz;
+		float h = fract(sin(dot(at.xz, vec2(39.346, 11.135))) * 43758.5453) * 6.2832;
+		float gust = 0.6 + 0.8 * rain_amount;
+		float wind = sin(TIME * 1.6 + h + VERTEX.x * 1.4) * 0.65 + sin(TIME * 2.7 + h * 1.7 + VERTEX.z * 2.3) * 0.35;
+		vec2 q = clamp(abs(VERTEX.xz) / sway_box.xy, 0.0, 1.0);
+		float w = (1.0 - q.x * q.x) * (1.0 - q.y * q.y);
+		VERTEX.y += wind * sway * gust * w;
+		float hang = clamp((sway_box.w - VERTEX.y) / 0.22, 0.0, 1.0) * step(sway_box.z - 0.06, VERTEX.z);
+		float flap = sin(TIME * 3.1 + h + VERTEX.x * 2.0) * 0.7 + sin(TIME * 5.3 + h * 2.3) * 0.3;
+		VERTEX.z += hang * flap * sway * 1.6 * gust;
+		VERTEX.y += hang * hang * abs(flap) * sway * 0.4 * gust;
 	}
 	obj_pos = VERTEX;
 	obj_n = NORMAL;
