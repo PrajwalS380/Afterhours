@@ -14,8 +14,13 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("crew_progress_get", rpcCrewProgressGet);   // CRW-004 (D-1184)
   initializer.registerRpc("coin_packs_get", rpcCoinPacksGet);   // ECO-003 (D-1186): off until coin_packs is set
   initializer.registerRpc("coin_pack_verify", rpcCoinPackVerify);
-  if (typeof (initializer as any).registerPurchaseNotificationGoogle === "function") {
-    initializer.registerPurchaseNotificationGoogle(billingOnGoogleNotice);   // ECO-004 refunds (Google RTDN)
+  // ECO-004 refunds (Google RTDN). Nakama finds the function name by reading InitModule's top-level
+  // statements and try blocks only (an if-block hides it and start-up fails), so this sits in a try.
+  // Only the unit-test fakes, which lack the method, throw a TypeError here; anything else re-throws.
+  try {
+    initializer.registerPurchaseNotificationGoogle(billingOnGoogleNotice);
+  } catch (e) {
+    if (!(e instanceof TypeError)) { throw e; }
   }
   initializer.registerRpc("server_drain", rpcServerDrain);   // OPS-007 AC3: deploys wait for matches to end
   initializer.registerRpc("team_chat_check", rpcTeamChatCheck);   // PHN-003: the game server checks free team chat
@@ -72,11 +77,15 @@ function InitModule(ctx: nkruntime.Context, logger: nkruntime.Logger, nk: nkrunt
   initializer.registerRpc("voice_current", rpcVoiceCurrent);
   initializer.registerRpc("voice_join", rpcVoiceJoin);
   initializer.registerRpc("voice_join_date", rpcVoiceJoinDate);
-  if (initializer.registerMatch) {   // always there in Nakama; most unit-test fakes leave it out
+  // Inside a try, not an if: Nakama reads InitModule's top-level statements and try blocks to find the
+  // handler names (an if-block hides them and start-up fails). Unit-test fakes without registerMatch throw a TypeError.
+  try {
     initializer.registerMatch("voice", {
       matchInit: voiceMatchInit, matchJoinAttempt: voiceMatchJoinAttempt, matchJoin: voiceMatchJoin, matchLeave: voiceMatchLeave,
       matchLoop: voiceMatchLoop, matchTerminate: voiceMatchTerminate, matchSignal: voiceMatchSignal,
     });
+  } catch (e) {
+    if (!(e instanceof TypeError)) { throw e; }
   }
   // ---- AGENT B BLOCK (begin): social RPCs and hooks (server/src/social/). Agent B owns the lines between
   // these markers. Nakama finds functions only when they are registered directly inside InitModule —
