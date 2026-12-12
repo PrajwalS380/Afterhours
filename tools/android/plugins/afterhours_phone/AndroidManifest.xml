@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- AfterhoursPhone (DATE-012, D-1208): local reminders. AfterhoursFace (PHN-005, D-1209): head tracking in the
-     avatar call, numbers only. No internet, no location, no contacts. -->
+     avatar call, numbers only. No location, no contacts. AfterhoursGoogleSignIn: Google sign-in (ACC-002). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.afterhours.phone">
     <uses-sdk android:minSdkVersion="24" />
     <!-- Android 13+ asks the player before any notification is shown. -->
@@ -15,6 +15,11 @@
         <meta-data
             android:name="org.godotengine.plugin.v2.AfterhoursFace"
             android:value="com.afterhours.phone.AfterhoursFace" />
+        <!-- AfterhoursGoogleSignIn (ACC-002, D-1277): Credential Manager "Sign in with Google". No permissions;
+             the libraries it needs come from export_plugin.gd as gradle dependencies. -->
+        <meta-data
+            android:name="org.godotengine.plugin.v2.AfterhoursGoogleSignIn"
+            android:value="com.afterhours.phone.AfterhoursGoogleSignIn" />
         <receiver android:name="com.afterhours.phone.ReminderReceiver" android:exported="false" />
     </application>
 </manifest>

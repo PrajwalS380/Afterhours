@@ -15,7 +15,7 @@ an OAuth client is free. Don't turn on billing; it isn't needed.
 again. The server refuses to start with the switch on but no client ID, because otherwise it would accept Google
 sign-ins made for other apps.
 
-**What still needs the Lead:** the Android Google sign-in plugin in the app. Do steps 1–4 below first; then tell the Lead the **Web client ID** from step 3.
+**What still needs doing:** the dev server (Oracle). The app side is built (D-1277).
 
 ## 1. Make a Google Cloud project
 1. Open <https://console.cloud.google.com/> and sign in with the Google account that will own AFTERHOURS.
@@ -71,14 +71,23 @@ To switch Google sign-in off again, set the variable to `false` or remove it.
   Trust & account **only** when both the client ID and the Android plugin are in the build. Until then nothing
   changes for players.
 
-## Android plugin (Lead, still to build)
-The game calls a Godot Android plugin (v2, AAR) named **`AfterhoursGoogleSignIn`** with one method and one signal:
-- `signIn(webClientId: String)` — starts Android **Credential Manager** with "Sign in with Google"
-  (`GetSignInWithGoogleOption` with the Web client ID); no extra permissions.
-- signal `sign_in_done(idToken: String, error: String)` — exactly once: the ID token on success, or an empty token and
-  a short message (empty message = the player cancelled).
-Android plugins need the gradle build, so the plugin ships in the **release** build (D-1178) first; the dev APK keeps
-device sign-in.
+## Android plugin (built, D-1277)
+The class **`AfterhoursGoogleSignIn`** sits in the AfterhoursPhone AAR (`tools/android/plugins/afterhours_phone`,
+built by `tools/android/build_plugin.sh`):
+- `signIn(webClientId: String)` opens Android **Credential Manager** with "Sign in with Google"
+  (`GetSignInWithGoogleOption` with the Web client ID). It needs no extra permissions.
+- signal `sign_in_done(idToken: String, errorCode: String)` fires exactly once. Success gives the ID token. Cancelled
+  gives two empty strings. A failure gives an empty token and `unavailable`, `busy`, `no_account` or `failed`; the
+  game turns those into translated text (`GoogleSignIn.error_text`).
+- Gradle adds `androidx.credentials:credentials:1.3.0`, `credentials-play-services-auth:1.3.0` and
+  `googleid:1.1.1` (`addons/afterhours_phone/export_plugin.gd`).
+- The **dev APK is a gradle build** now (D-1277), so the plugin ships in both the dev APK and the release AAB.
+  CI's `verify_apk.sh` fails if the plugin or the Google library is missing.
+
+**When it works end to end:** the buttons show as soon as the dev APK has the client ID and the plugin, but signing
+in only succeeds once the dev server is running with `GOOGLE_CLIENT_IDS` and `AH_ALLOW_GOOGLE_AUTH=true` (Oracle
+setup). Until then, tapping the button gives Google's account sheet and then "Google sign-in isn't switched on yet."
+from our server, or a network error.
 
 ## Our client IDs (set up by the owner, 2026-12-12)
 Not secret (they ship in the app). Project: `afterhours`, consent screen in **Testing**.

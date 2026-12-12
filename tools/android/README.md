@@ -16,6 +16,9 @@ date check-in reminder that shows while the app is closed, DATE-012).
 - Build it: `tools/android/build_plugin.sh` → `addons/afterhours_phone/bin/afterhours-phone.aar` (not committed).
   It needs a JDK and an `android.jar` (CI: `$ANDROID_HOME`; elsewhere `ANDROID_JAR=...`, e.g. Robolectric's
   `android-all` jar from Maven Central). No Android Studio.
-- `addons/afterhours_phone` adds the AAR to **gradle** exports only (the release AAB). The debug APK has no plugin.
+- `addons/afterhours_phone` adds the AAR to **gradle** exports: the release AAB and, since D-1277, the dev APK.
+- The AAR also holds **AfterhoursFace** (avatar video, PHN-005) and **AfterhoursGoogleSignIn** (ACC-002, D-1277).
+  The script downloads the sign-in libraries from Google's Maven to compile against. Where that host is blocked,
+  set `PLUGIN_LIBS=/path/stubs.jar` (compile-only stand-ins); the AAR never contains those libraries.
 - The game talks to it through `game/social/phone_reminders.gd` (singleton `AfterhoursPhone`); without it the game
   just keeps the in-app card.
