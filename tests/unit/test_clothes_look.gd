@@ -91,3 +91,22 @@ func test_body_skin_faces_outwards() -> void:
 	assert_true(checked > 50, "found the top's triangles")
 	assert_eq(inward, 0, "no top triangle is wound inside out")
 	h.free()
+
+
+func test_hands_have_fingers_and_sleeves_have_cuffs() -> void:
+	var lofts: Array = BodyLoft.all(1.0, "jacket")
+	var right_skin := lofts.filter(func(l: Array) -> bool:
+		var r0: Array = l[0][0]
+		return r0[3] == "skin" and (r0[0] as Vector3).x > 0.1 and (r0[0] as Vector3).y < 0.9)
+	assert_eq(right_skin.size(), 5, "a thumb and four fingers on the right hand")
+	var arm: Array = BodyLoft.arm(1.0, 1.0)
+	var trim := arm.filter(func(r: Array) -> bool: return r[3] == "trim")
+	assert_true(trim.size() >= 2, "a long sleeve ends in a cuff band")
+	var cuff_top: Array = trim[0]
+	var sleeve := arm.filter(func(r: Array) -> bool: return r[3] == "top" and is_equal_approx((r[0] as Vector3).y, (cuff_top[0] as Vector3).y))
+	assert_true(float(cuff_top[1]) > float(sleeve[0][1]), "the cuff stands a little proud of the sleeve")
+	var tee: Array = BodyLoft.bare_below(arm, 1.30, 0.9)
+	assert_false(tee.any(func(r: Array) -> bool: return r[3] == "trim"), "a tee has no cuff")
+	# The hand hangs palm in: deeper front to back than it is wide.
+	var palm: Array = arm.filter(func(r: Array) -> bool: return is_equal_approx((r[0] as Vector3).y, 0.86))[0]
+	assert_true(float(palm[2]) > float(palm[1]) * 2.0, "the palm faces the thigh")

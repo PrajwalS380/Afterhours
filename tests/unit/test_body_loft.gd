@@ -10,14 +10,14 @@ func test_rings_are_real_measurements_and_weights_add_up() -> void:
 		lofts.append_array(BodyLoft.all(1.0, cut))
 	for loft in lofts:
 		for r: Array in loft[0]:
-			assert_between(float(r[1]), 0.005, 0.2, "half-width in metres")
-			assert_between(float(r[2]), 0.005, 0.2, "half-depth in metres")
+			assert_between(float(r[1]), 0.002, 0.2, "half-width in metres (a fingertip's is ~2.5 mm)")
+			assert_between(float(r[2]), 0.002, 0.2, "half-depth in metres")
 			var total := 0.0
 			for b in (r[4] as Dictionary):
 				assert_true(StandInHuman.BONES.any(func(x: Array) -> bool: return x[0] == b), "%s is a bone" % b)
 				total += float(r[4][b])
 			assert_near(total, 1.0, 0.001, "weights add up to 1")
-			assert_true(r[3] in ["skin", "top", "bottom", "shoe", "sole"], "colour key")
+			assert_true(r[3] in BodyLoft.KIND.keys() and r[3] != "plain" and r[3] != "hair", "colour key")
 
 
 func test_knees_and_elbows_blend_two_bones() -> void:

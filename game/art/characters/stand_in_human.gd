@@ -121,7 +121,7 @@ func _ready() -> void:
 	_add_mask(parts)
 	_add_headwear(parts)
 	_add_wearables(parts, global_rest)
-	var colors := {"skin": skin, "top": jacket, "bottom": trousers, "shoe": shoe, "sole": sole_c}
+	var colors := {"skin": skin, "top": jacket, "trim": jacket.darkened(0.12), "bottom": trousers, "shoe": shoe, "sole": sole_c}
 
 	var mesh := ArrayMesh.new()
 	for surface in 2:

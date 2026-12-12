@@ -12,14 +12,14 @@ const SIDES := 14                ## points around each ring
 ## What each surface is, carried in the vertex colour's alpha so skin, cloth, shoes and hair shade differently in
 ## ONE draw call (PEOPLE shader in StandInHuman): 1.0 plain part (gun, mask…), 0.8 skin, 0.6 top, 0.4 bottom,
 ## 0.2 shoe, 0.0 hair.
-const KIND := {"plain": 1.0, "skin": 0.8, "top": 0.6, "bottom": 0.4, "shoe": 0.2, "sole": 0.2, "hair": 0.0}
+const KIND := {"plain": 1.0, "skin": 0.8, "top": 0.6, "trim": 0.6, "bottom": 0.4, "shoe": 0.2, "sole": 0.2, "hair": 0.0}
 ## Garment cuts for the top (AVA-007, D-1194): a jacket (long sleeves, hem at the waist), a tee (short sleeves, bare
 ## forearms), a hoodie (long sleeves, the hood bunched behind the neck), a kurta (long sleeves, down to the knees,
 ## open at the sides so the legs move freely). Looks only: hitboxes never change.
 const CUTS := ["jacket", "tee", "hoodie", "kurta"]
 
 ## A ring: [centre at rest, half-width (X), half-depth (Z), colour key, {bone: weight}].
-## Colour keys: "skin", "top" (jacket), "bottom" (trousers), "shoe".
+## Colour keys: "skin", "top" (jacket), "trim" (its cuffs, a shade darker), "bottom" (trousers), "shoe".
 
 
 static func torso(w: float) -> Array:
@@ -115,24 +115,53 @@ static func arm(s: float, w: float) -> Array:
 		[Vector3(x, 1.18, 0.0), 0.042 * w, 0.044 * w, "top", {sh: 0.5, el: 0.5}],          # elbow
 		[Vector3(x, 1.11, -0.004), 0.044 * w, 0.044 * w, "top", {sh: 0.15, el: 0.85}],     # forearm
 		[Vector3(x, 1.01, -0.004), 0.038 * w, 0.036 * w, "top", {el: 1.0}],
-		[Vector3(x, 0.94, -0.004), 0.036 * w, 0.034 * w, "top", {el: 1.0}],                # cuff
-		[Vector3(x, 0.94, -0.004), 0.025, 0.021, "skin", {el: 1.0}],                       # wrist
-		[Vector3(x, 0.91, -0.006), 0.026, 0.018, "skin", {el: 1.0}],
-		[Vector3(x, 0.86, -0.008), 0.040, 0.017, "skin", {el: 1.0}],                       # palm, flat
-		[Vector3(x, 0.81, -0.010), 0.038, 0.015, "skin", {el: 1.0}],                       # knuckles
-		[Vector3(x, 0.77, -0.008), 0.032, 0.012, "skin", {el: 1.0}],                       # fingers, curled a little
-		[Vector3(x, 0.745, -0.002), 0.022, 0.009, "skin", {el: 1.0}],
+		[Vector3(x, 0.985, -0.004), 0.037 * w, 0.035 * w, "top", {el: 1.0}],
+		# the cuff: a band in the trim colour, a little proud of the sleeve, gathered at the wrist
+		[Vector3(x, 0.985, -0.004), 0.0392 * w, 0.0372 * w, "trim", {el: 1.0}],
+		[Vector3(x, 0.95, -0.004), 0.0378 * w, 0.0358 * w, "trim", {el: 1.0}],
+		[Vector3(x, 0.94, -0.004), 0.036 * w, 0.034 * w, "trim", {el: 1.0}],
+		# The hand hangs palm in, towards the thigh (and so grips a raised gun the right way): wide front to back.
+		[Vector3(x, 0.94, -0.004), 0.021, 0.025, "skin", {el: 1.0}],                       # wrist
+		[Vector3(x, 0.91, -0.006), 0.018, 0.027, "skin", {el: 1.0}],
+		[Vector3(x, 0.86, -0.008), 0.0165, 0.040, "skin", {el: 1.0}],                      # palm, flat
+		[Vector3(x, 0.815, -0.010), 0.0155, 0.039, "skin", {el: 1.0}],                     # knuckles
+		[Vector3(x, 0.803, -0.010), 0.012, 0.034, "skin", {el: 1.0}],                      # closed under the fingers
 	]
 
 
-## A thumb: a short loft from the palm, angled forward and in.
+## The four fingers of one hand: [rings] each, from the knuckle to the tip, curling towards the palm. Index at the front.
+static func fingers(s: float) -> Array:
+	var x := 0.2 * s
+	var el := "elbow_" + ("l" if s < 0 else "r")
+	var out := []
+	# [offset front to back (index at the front, by the thumb), tip height, width, curl towards the palm]
+	for f: Array in [[-0.026, 0.740, 0.0090, 0.010], [-0.009, 0.730, 0.0094, 0.012], [0.008, 0.736, 0.0090, 0.013],
+			[0.024, 0.753, 0.0078, 0.011]]:
+		var fz := -0.010 + float(f[0])
+		var tip := float(f[1])
+		var r := float(f[2])
+		var curl := float(f[3]) * -s          # the palm faces the body's middle
+		var top := 0.812
+		var span := top - tip
+		out.append([
+			[Vector3(x, top, fz), r * 0.88, r, "skin", {el: 1.0}],                                   # knuckle
+			[Vector3(x + curl * 0.15, top - span * 0.4, fz), r * 0.8, r * 0.9, "skin", {el: 1.0}],     # middle joint
+			[Vector3(x + curl * 0.5, top - span * 0.75, fz), r * 0.72, r * 0.8, "skin", {el: 1.0}],
+			[Vector3(x + curl * 0.85, tip + 0.004, fz), r * 0.56, r * 0.62, "skin", {el: 1.0}],         # fingertip
+			[Vector3(x + curl, tip, fz), r * 0.28, r * 0.3, "skin", {el: 1.0}],
+		])
+	return out
+
+
+## A thumb: from the front edge of the palm, angled forward and in, towards the palm.
 static func thumb(s: float) -> Array:
 	var x := 0.2 * s
 	var el := "elbow_" + ("l" if s < 0 else "r")
 	return [
-		[Vector3(x - 0.018 * s, 0.885, -0.018), 0.012, 0.012, "skin", {el: 1.0}],
-		[Vector3(x - 0.026 * s, 0.85, -0.030), 0.010, 0.010, "skin", {el: 1.0}],
-		[Vector3(x - 0.028 * s, 0.82, -0.034), 0.007, 0.007, "skin", {el: 1.0}],
+		[Vector3(x - 0.004 * s, 0.892, -0.028), 0.012, 0.013, "skin", {el: 1.0}],           # the ball of the thumb
+		[Vector3(x - 0.009 * s, 0.858, -0.042), 0.0095, 0.010, "skin", {el: 1.0}],
+		[Vector3(x - 0.013 * s, 0.830, -0.047), 0.0078, 0.0082, "skin", {el: 1.0}],
+		[Vector3(x - 0.015 * s, 0.814, -0.047), 0.0045, 0.0048, "skin", {el: 1.0}],
 	]
 
 
@@ -148,6 +177,8 @@ static func all(w: float, cut := "jacket", shoe_style := "trainer") -> Array:
 			a = bare_below(a, 1.30, 0.9)
 		out.append([a, Vector3.DOWN])
 		out.append([thumb(s), Vector3.DOWN])
+		for f: Array in fingers(s):
+			out.append([f, Vector3.DOWN])
 	match cut:
 		"hoodie":
 			out.append([hood(w), Vector3.UP])
@@ -163,7 +194,7 @@ static func bare_below(rings: Array, y: float, thin: float) -> Array:
 	var hemmed := false
 	for r: Array in rings:
 		var c: Vector3 = r[0]
-		if r[3] == "top" and c.y < y:
+		if (r[3] == "top" or r[3] == "trim") and c.y < y:
 			if not hemmed:
 				hemmed = true
 				var last: Array = out[-1]
