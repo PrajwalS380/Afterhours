@@ -174,6 +174,7 @@ func _ready() -> void:
 		_hair.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_hair.extra_cull_margin = 1.0
 		_hair.visibility_range_end = HairCards.NEAR_M
+	_mount_shoes(global_rest)
 	_mount_gear()
 
 
@@ -432,6 +433,8 @@ func _style_gun() -> void:
 		roots.append(_gun)
 	for mount in _gear_mounts:
 		roots.append(mount)
+	for mount in _shoe_mounts:
+		roots.append(mount)
 	var meshes := []
 	for r in roots:
 		meshes.append_array(r.find_children("*", "MeshInstance3D", true, false))
@@ -441,6 +444,9 @@ func _style_gun() -> void:
 		if _gun_far > 0.0 and (mi.visibility_range_end == 0.0 or mi.visibility_range_end > _gun_far):
 			mi.visibility_range_end = _gun_far
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _gun_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for mount in _shoe_mounts:                     # shoe detail is too small to be worth a shadow
+		for m in mount.find_children("*", "MeshInstance3D", true, false):
+			(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func mesh_instance() -> MeshInstance3D:
@@ -961,6 +967,7 @@ func _mount_gun() -> void:
 var gear_vest := 0                        ## worn armour levels (D-1216): 0 = none
 var gear_helmet := 0
 var _gear_mounts: Array[BoneAttachment3D] = []
+var _shoe_mounts: Array[BoneAttachment3D] = []
 
 
 ## Worn vest and helmet (looks only; protection is the inventory's). Rebuilt only when a level changes.
@@ -971,6 +978,29 @@ func set_gear(vest_level: int, helmet_level: int) -> void:
 	gear_helmet = helmet_level
 	if _skel:
 		_mount_gear()
+
+
+## Part-built shoes over the lofted ones (D-1223), one on each shin bone, on screens with the realistic look only.
+## One mesh per style and colours, shared by both feet and everyone wearing the same.
+func _mount_shoes(global_rest: Dictionary) -> void:
+	if not Greybox.use_realism():
+		return
+	var style := shoes if shoes in BodyLoft.SHOE_STYLES else "trainer"
+	var upper: Color = {"boot": Color("3b2718"), "loafer": Color("4a2716")}.get(style, Color("0d0d0f"))
+	var key := "shoe:%s:%s:%s" % [style, upper.to_html(false), sole.to_html(false)]
+	for side in ["l", "r"]:
+		var mount := BoneAttachment3D.new()
+		mount.name = "Shoe_" + side
+		mount.bone_name = "knee_" + side
+		_skel.add_child(mount)
+		_shoe_mounts.append(mount)
+		var k := PartKit.new(false)
+		if not PartKit.cached(key):
+			ShoeLook.build(k, style, upper, sole)
+		var knee: Vector3 = global_rest["knee_" + side]
+		for mi in k.commit(mount, "Body", ShoeLook.NEAR_M, key):
+			if mi:
+				(mi as MeshInstance3D).position = Vector3(0, -knee.y, 0)
 
 
 ## The vest on the torso bone and the helmet on the head bone, each a part-built mesh shared by everyone wearing it.

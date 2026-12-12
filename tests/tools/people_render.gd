@@ -107,7 +107,8 @@ func _ready() -> void:
 	var shots := {"front": [Vector3(0, 1.05, 6.4), Vector3(-4, 0, 0)], "three_quarter": [Vector3(3.6, 1.4, 4.4), Vector3(-9, 38, 0)],
 		"close": [Vector3(-1.3, 1.35, 2.2), Vector3(-6, 0, 0)], "hair": [Vector3(0, 1.62, -37.6), Vector3(-2, 0, 0)],
 		"wardrobe": [Vector3(0, 1.0, -74.8), Vector3(-4, 0, 0)], "wardrobe_close": [Vector3(-0.85, 1.5, -78.3), Vector3(-4, 0, 0)],
-		"wardrobe_feet": [Vector3(0.4, 0.35, -78.0), Vector3(-12, 0, 0)]}
+		"wardrobe_feet": [Vector3(0.4, 0.35, -78.0), Vector3(-12, 0, 0)], "shoes": [Vector3(-0.4, 0.42, -79.0), Vector3(-28, 0, 0)],
+		"shoes_side": [Vector3(0.95, 0.28, -79.35), Vector3(-14, 55, 0)]}
 	for name in shots:
 		cam.position = shots[name][0]
 		cam.rotation_degrees = shots[name][1]
