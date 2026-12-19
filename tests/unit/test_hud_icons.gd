@@ -116,3 +116,21 @@ func test_results_headline_follows_how_the_night_ended() -> void:
 	assert_eq(ResultsScreen.headline("Extracted (Pier 4)", 3), "YOU GOT OUT")
 	assert_eq(ResultsScreen.headline("Eliminated", 5), "ELIMINATED")
 	assert_eq(ResultsScreen.headline("Lost at 4:00 AM", 6), "LOST AT 4:00 AM")
+
+
+func test_your_own_kills_raise_a_banner_and_count() -> void:
+	var hud := CombatHud.new()
+	add_child(hud)
+	var me: PlayerBody = load("res://game/actors/player.tscn").instantiate()
+	add_child(me)
+	hud.body = me
+	hud.kill(null, "Raven", "Mika", false)
+	assert_true(hud._banner.is_empty(), "someone else's kill: no banner")
+	hud.kill(me, "You", "Dusk", true)
+	assert_eq(hud._banner[1], "YOU KNOCKED DUSK")
+	assert_eq(hud._my_kills, 0, "a knock is not an elimination")
+	hud.kill(me, "You", "Dusk", false)
+	assert_eq(hud._banner[1], "YOU ELIMINATED DUSK")
+	assert_eq(hud._my_kills, 1)
+	me.queue_free()
+	hud.queue_free()

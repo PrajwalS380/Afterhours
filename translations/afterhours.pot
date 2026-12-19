@@ -8239,8 +8239,16 @@ msgstr ""
 msgid "XP today: %d of %d"
 msgstr ""
 
+#: game/ui/combat_hud.gd
+msgid "YOU ELIMINATED %s"
+msgstr ""
+
 #: game/ui/results_screen.gd
 msgid "YOU GOT OUT"
+msgstr ""
+
+#: game/ui/combat_hud.gd
+msgid "YOU KNOCKED %s"
 msgstr ""
 
 #: game/onboarding/enter_night.gd

@@ -6182,7 +6182,13 @@ msgstr ""
 msgid "XP today: %d of %d"
 msgstr ""
 
+msgid "YOU ELIMINATED %s"
+msgstr ""
+
 msgid "YOU GOT OUT"
+msgstr ""
+
+msgid "YOU KNOCKED %s"
 msgstr ""
 
 msgid "YYYY-MM-DD"

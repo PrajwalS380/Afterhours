@@ -29,6 +29,9 @@ var _recap_label: Label             ## CBT-015 death recap
 var _recap_until := 0.0
 ## D-1316: places to mark on the compass, each [world position, colour] (a mode fills this: partner, pings).
 var compass_marks: Array = []
+var _banner: Array = []            ## D-1323: [time, text, knocked] for your latest knock or elimination
+var _my_kills := 0
+const BANNER_TIME := 2.4
 var _trail := 1.0                  ## D-1314: the pale strip behind the health bar
 const RECAP_TIME := 8.0
 ## D-1314: weapon slots and health bar at the bottom centre, like big shooters: where the row is centred
@@ -108,6 +111,10 @@ func kill(by: Node, by_name: String, victim_name: String, knocked: bool) -> void
 		gun = (by as PlayerBody).current_weapon().data
 	var text := "%s ▸ %s%s" % [by_name, victim_name, "  (knocked)" if knocked else ("  (%s)" % gun.display_name if gun else "")]
 	feed(text)
+	if by == body and body != null:   # D-1323: your own knock or elimination gets a banner
+		if not knocked:
+			_my_kills += 1
+		_banner = [_now(), (UiKit.t("YOU KNOCKED %s") if knocked else UiKit.t("YOU ELIMINATED %s")) % victim_name.to_upper(), knocked]
 	_feed[-1][2] = {"by": by_name, "victim": victim_name, "knocked": knocked, "gun": gun,
 		"mine": by == body, "me_hit": by != body and (victim_name == "You" or (body != null and victim_name == body.display_name))}
 
@@ -201,6 +208,7 @@ func _draw() -> void:
 	_draw_health(screen)
 	_draw_feed(screen)
 	_draw_compass(screen)
+	_draw_banner(screen)
 
 	# Damage-direction arcs around the crosshair, pointing at whoever hit us.
 	if camera_rig:
@@ -472,3 +480,33 @@ func _draw_low_health(screen: Vector2) -> void:
 			[r.position, Vector2(0, screen.y), Vector2(t, screen.y - t), Vector2(t, t)],
 			[Vector2(screen.x, 0), screen, Vector2(screen.x - t, screen.y - t), Vector2(screen.x - t, t)]]:
 		draw_polygon(PackedVector2Array(side), PackedColorArray([red, red, none, none]))
+
+
+## D-1323: your knock or elimination, under the crosshair for a moment: a dark strip with an amber (eliminated) or
+## orange (knocked) edge, the name, and your eliminations so far in a badge. It slides in and fades out.
+func _draw_banner(screen: Vector2) -> void:
+	if _banner.is_empty():
+		return
+	var age := _now() - float(_banner[0])
+	if age > BANNER_TIME:
+		_banner = []
+		return
+	var a := clampf(age / 0.12, 0.0, 1.0) * clampf((BANNER_TIME - age) / 0.5, 0.0, 1.0)
+	var slide := (1.0 - clampf(age / 0.18, 0.0, 1.0)) * 30.0
+	var font := ThemeDB.fallback_font
+	var fs := maxi(14, int(screen.y * 0.034))
+	var text: String = _banner[1]
+	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var badge := fs * 2.4
+	var w := tw + badge + 44.0
+	var h := fs * 1.9
+	var r := Rect2(screen.x * 0.5 - w * 0.5 + slide, screen.y * 0.7, w, h)
+	var edge := Color(1, 0.55, 0.3) if _banner[2] else Color(1, 0.78, 0.35)
+	draw_rect(r, Color(0.02, 0.03, 0.05, 0.62 * a))
+	draw_rect(Rect2(r.position, Vector2(4, h)), Color(edge, a))
+	draw_rect(Rect2(r.end - Vector2(4, h), Vector2(4, h)), Color(edge, a))
+	draw_string(font, Vector2(r.position.x + 18, r.position.y + h * 0.5 + fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, a))
+	var b := Rect2(r.end.x - badge - 10, r.position.y + h * 0.18, badge, h * 0.64)
+	draw_rect(b, Color(edge, 0.85 * a))
+	draw_string(font, Vector2(b.position.x, b.position.y + b.size.y * 0.5 + fs * 0.3), "×%d" % _my_kills, HORIZONTAL_ALIGNMENT_CENTER, b.size.x,
+		int(fs * 0.85), Color(0.05, 0.05, 0.08, a))
