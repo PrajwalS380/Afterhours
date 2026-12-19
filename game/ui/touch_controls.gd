@@ -16,6 +16,11 @@ signal button_pressed(id: String)
 
 const JOYSTICK_ZONE := 0.42          ## left part of the screen that starts the joystick
 const JOYSTICK_RADIUS := 0.11        ## × screen height
+
+
+## D-1325: where the faint resting joystick sits (the stick still starts wherever the thumb lands on the left).
+static func joystick_rest(screen: Vector2) -> Vector2:
+	return Vector2(screen.x * 0.14, screen.y * 0.72)
 const SPRINT_LOCK_PULL := 1.35       ## pull past this × radius, mostly forward, to lock sprint
 const BUTTON_RADIUS := 0.075         ## × screen height
 
@@ -254,6 +259,17 @@ func _draw() -> void:
 		for i in lines.size():
 			draw_string(font, centre + Vector2(-r, top + i * size * 1.1 + size * 0.35), lines[i],
 				HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, size, Color(1, 1, 1, 0.85 * a))
+	if _joy_finger == -1 and enabled:   # D-1325: a faint resting stick shows where the thumb goes
+		var rest := joystick_rest(_screen())
+		var rr := _screen().y * JOYSTICK_RADIUS
+		draw_circle(rest, rr, Color(0, 0, 0, 0.12))
+		draw_arc(rest, rr, 0, TAU, 48, Color(1, 1, 1, 0.16), 1.5, true)
+		draw_circle(rest, rr * 0.4, Color(1, 1, 1, 0.12))
+		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:   # four little direction marks
+			var tip := rest + d * rr * 0.82
+			var sd := Vector2(-d.y, d.x)
+			draw_colored_polygon(PackedVector2Array([tip, tip - d * rr * 0.1 + sd * rr * 0.07, tip - d * rr * 0.1 - sd * rr * 0.07]),
+				Color(1, 1, 1, 0.22))
 	if _joy_finger != -1:
 		var radius := _screen().y * JOYSTICK_RADIUS
 		draw_circle(_joy_origin, radius, Color(1, 1, 1, 0.10))

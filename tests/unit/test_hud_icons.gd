@@ -148,3 +148,14 @@ func test_minimap_picture_shows_roads_buildings_and_water() -> void:
 	var b: Dictionary = m.buildings[0]
 	assert_true((at.call(b.c.x, b.c.z) as Color).v > 0.18, "a building's roof shows")
 	m.queue_free()
+
+
+func test_resting_joystick_sits_in_the_joystick_zone_clear_of_buttons() -> void:
+	var screen := Vector2(1280, 720)
+	var rest := TouchControls.joystick_rest(screen)
+	var r := screen.y * TouchControls.JOYSTICK_RADIUS
+	assert_true(rest.x + r < screen.x * TouchControls.JOYSTICK_ZONE, "inside the left zone")
+	for id in TouchControls.DEFAULT_LAYOUT:
+		var spec: Array = TouchControls.DEFAULT_LAYOUT[id]
+		var c: Vector2 = spec[0] * screen
+		assert_true(c.distance_to(rest) > r, "clear of " + str(id))
