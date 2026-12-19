@@ -84,3 +84,21 @@ func test_a_relaxed_hand_curls_and_has_nails() -> void:
 func test_skin_has_pores_and_blotches() -> void:
 	# Skin isn't one flat colour (D-1254): the people shader carries pores and tone variation.
 	assert_true(StandInHuman.PEOPLE.contains("pore_fade") and StandInHuman.PEOPLE.contains("blot"), "skin detail in the shader")
+
+
+
+func test_ears_open_to_the_front_with_the_rim_at_the_back() -> void:
+	# D-1297: the rolled rim runs from above the hole, over the top and down the back into the lobe; below the hole,
+	# toward the cheek (−z is the face's front), is the open notch, so nothing there stands far off the head.
+	for side: float in [-1.0, 1.0]:
+		var v := StandInFace.ear(side).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		var front_low := 0
+		var back_low := 0
+		for p in v:
+			if p.y > -0.024 and p.y < -0.016 and absf(p.x) > 0.008:
+				if p.z < -0.005:
+					front_low += 1
+				elif p.z > 0.005:
+					back_low += 1
+		assert_eq(front_low, 0, "side %d: no rim in front below the hole" % side)
+		assert_true(back_low > 20, "side %d: the rim comes down the back (%d points)" % [side, back_low])

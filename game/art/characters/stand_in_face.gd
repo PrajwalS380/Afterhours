@@ -628,8 +628,11 @@ static func ear(side: float) -> ArrayMesh:
 	var k := PartKit.new(false)
 	var c := Color.WHITE
 	var ry := 0.031
-	var outline := func(t: float) -> Vector3:   # t: 0 = front-bottom, round the top and back to the lobe
-		var a := lerpf(-PI * 0.62, PI * 1.25, t)
+	# t: 0 = front, at the ear hole's height; up the front, over the top, down the back, under the lobe and up to
+	# the front again below the hole. The open notch left at the front (t 1 → 0) is where the hole and tragus are
+	# (D-1297: the gap used to be at the back, which turned the ear back to front).
+	var outline := func(t: float) -> Vector3:
+		var a := lerpf(0.0, PI * 1.85, t)
 		var rz := 0.0165 + 0.004 * maxf(0.0, sin(a))
 		return Vector3(0, ry * sin(a) + 0.002, -rz * cos(a) + 0.003)
 	var lift := func(p: Vector3, s: float) -> Vector3:   # how far out from the head: more at the back and top
@@ -650,18 +653,20 @@ static func ear(side: float) -> ArrayMesh:
 		k.grid("paint_matte", c, rows, false, false, func(_m: Vector3) -> Vector3: return Vector3(side * face, 0, 0))
 	var rim := PackedVector3Array()
 	for i in 17:
-		var t := 0.12 + 0.86 * i / 16.0
+		var t := 0.03 + 0.74 * i / 16.0      # from the root just above the hole, round the top and back, into the lobe
 		var o: Vector3 = outline.call(t)
 		rim.append((lift.call(o, 1.0) as Vector3) + Vector3(side * 0.0006, 0, 0))
+	rim.insert(0, (lift.call(Vector3(0, 0.003, -0.004), 0.45) as Vector3) + Vector3(side * 0.0012, 0, 0))   # crus, in the bowl
 	k.tube("paint_matte", c, rim, 0.0032, 8, true)                                                         # helix
 	var fold := PackedVector3Array()
 	for i in 9:
-		var t := 0.35 + 0.5 * i / 8.0
+		var t := 0.2 + 0.55 * i / 8.0
 		var o: Vector3 = outline.call(t)
 		fold.append((lift.call(Vector3(0, o.y * 0.58, 0.003 + (o.z - 0.003) * 0.58), 0.58) as Vector3) + Vector3(side * 0.0028, 0, 0))
 	k.tube("paint_matte", c, fold, PackedFloat32Array([0.0012, 0.002, 0.0024, 0.0024, 0.0024, 0.0022, 0.002, 0.0016, 0.0012]), 6, true)  # antihelix
-	k.blob("paint_matte", c, Vector3(side * 0.006, -0.027, 0.006), Vector3(0.0042, 0.0085, 0.0075), Basis.IDENTITY, 1.0, 10, 6)   # lobe
-	k.blob("paint_matte", c, Vector3(side * 0.0055, -0.004, -0.011), Vector3(0.003, 0.0048, 0.0032), Basis.IDENTITY, 1.0, 8, 5)   # tragus
+	k.blob("paint_matte", c, Vector3(side * 0.0045, -0.025, 0.0), Vector3(0.0028, 0.0095, 0.0105), Basis(Vector3.RIGHT, 0.25), 0.85, 12, 6)   # lobe: a soft flat flap
+	k.blob("paint_matte", c, Vector3(side * 0.0068, -0.0055, -0.0135), Vector3(0.0028, 0.0055, 0.0035), Basis.IDENTITY, 0.9, 8, 5)   # tragus, at the front edge
+	k.blob("paint_matte", c, Vector3(side * 0.0078, -0.0175, 0.0035), Vector3(0.0026, 0.0038, 0.005), Basis.IDENTITY, 0.9, 8, 5)    # antitragus, behind the notch above the lobe
 	var tmp := Node3D.new()
 	var mesh := (k.commit(tmp, "Ear", 30.0)[0] as MeshInstance3D).mesh as ArrayMesh
 	tmp.free()

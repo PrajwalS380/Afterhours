@@ -30,8 +30,10 @@ func _ready() -> void:
 	add_child(key)
 	var looks := [["a8785a", "16110e", "short"], ["6b4630", "0d0a08", "curly"], ["c99a78", "3a2a1e", "long"],
 		["8a5a40", "120d0a", "buzz"], ["b07f60", "2a1d14", "bun"], ["5e3d2a", "0a0806", "short"]]
+	var people := []
 	for i in FACES.size():
 		var h := StandInHuman.new()
+		people.append(h)
 		h.skin = Color(looks[i][0])
 		h.hair = Color(looks[i][1])
 		h.hair_style = looks[i][2]
@@ -64,4 +66,17 @@ func _ready() -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out.path_join("portrait_%s.png" % tier))
+	# The ear in profile (the buzz cut, so no hair covers it), everyone else hidden.
+	for n: Node in get_children():
+		if n is Label3D or (n is StandInHuman and n != people[3]):
+			(n as Node3D).visible = false
+	var ear_at := (people[3] as Node3D).position + Vector3(0.075, 1.745, 0.0)
+	key.rotation_degrees = Vector3(-25, 120, 0)
+	cam.fov = 22.0
+	cam.position = ear_at + Vector3(0.32, 0.02, -0.08)
+	cam.look_at(ear_at)
+	for i in 10:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out.path_join("ear_%s.png" % tier))
 	get_tree().quit()

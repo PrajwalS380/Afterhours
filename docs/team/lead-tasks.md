@@ -249,6 +249,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-258 | Cars: rear plate visible on the boot lid; rear screen band and heater lines (D-1294). | D-1294 | **done** |
 | L-259 | Cars: dials, warning lamps, radio knobs, gear lever and handbrake (D-1295). | D-1295 | **done** |
 | L-260 | Cars: headlamp reflectors and high beams, recessed grille, fog bezels, bonnet shut lines (D-1296). | D-1296 | **done** |
+| L-261 | People: ear rim at the back, notch to the front, lobe/tragus/antitragus; ear close-up render (D-1297). | D-1297 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
