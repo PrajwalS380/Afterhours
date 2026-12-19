@@ -515,6 +515,20 @@ func _breaker(k: PartKit) -> void:
 	_pin(k, 0.03, -0.01, 0.0225)
 	_pin(k, 0.1, -0.01, 0.0225)
 	_sling(k, P(-0.25, -0.09))
+	# D-1309: the two action bars from the pump back into the receiver along the tube; the barrel's collar where
+	# it meets the receiver; the tang safety on top at the back; the action release behind the trigger guard;
+	# a sling swivel on the magazine cap.
+	k.fine = true
+	for side: float in [-1.0, 1.0]:
+		k.box("metal", STEEL.lightened(0.12), P(0.19, by - 0.031, side * 0.0118), Vector3(0.0014, 0.0035, 0.16))
+	k.fine = false
+	k.cyl("metal_dark", STEEL.darkened(0.15), P(0.155, by), P(0.175, by), 0.0145, 0.0135, 16)
+	k.blob("polymer", BLACK, P(-0.004, 0.039), Vector3(0.006, 0.003, 0.009), Basis(), 0.5)
+	k.fine = true
+	k.box("polymer", Color(0.6, 0.1, 0.08), P(0.003, 0.0405), Vector3(0.0035, 0.0006, 0.003))     # red fire mark
+	k.box("metal_dark", BLACK, P(0.002, -0.03, -0.0105), Vector3(0.002, 0.004, 0.014))            # action release
+	k.fine = false
+	_sling(k, P(0.57, by - 0.04), Vector3.RIGHT)
 
 
 # ===================================================================================================== Longshot
