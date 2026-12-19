@@ -345,6 +345,27 @@ func _build_view_outside(win_c: Vector3) -> void:
 		b.material_override = NightKit.brick(Color(0.3, 0.24, 0.2), 0.45)
 		b.position = Vector3(-6.0 + k * 5.2, -3.2 + h / 2.0, out.z - 11.0 - float(k % 2) * 4.0)
 		_world.add_child(b)
+	# D-1357: the buildings across the way get their windows (some lit warm, a few lit by a TV's cool light, most
+	# dark), sills, and a water tank on each roof, so the view reads as a street of homes, not brick blocks.
+	var wk := PartKit.new()
+	wk.custom_mats = {"lit": NightKit.glow_mat(Color(1.0, 0.72, 0.42), 1.1), "tv": NightKit.glow_mat(Color(0.6, 0.78, 1.0), 0.8)}
+	if not PartKit.cached("hideout_view"):
+		for b in 4:
+			var h := 7.0 + float(b % 3) * 3.0
+			var c := Vector3(-6.0 + b * 5.2, -3.2, out.z - 11.0 - float(b % 2) * 4.0 + 2.0)   # front face, at the foot
+			for fl in int((h - 1.0) / 3.0):
+				for col in 3:
+					var at := c + Vector3(-1.6 + col * 1.6, 1.6 + fl * 3.0, 0.0)
+					var roll := (b * 7 + fl * 5 + col * 3) % 10
+					var pane := "lit" if roll < 3 else ("tv" if roll == 3 else "paint")
+					wk.box("paint_matte", Color(0.12, 0.11, 0.1), at + Vector3(0, 0, 0.01), Vector3(1.1, 1.3, 0.02))   # frame
+					wk.box(pane, Color(0.03, 0.035, 0.04), at + Vector3(0, 0, 0.025), Vector3(0.95, 1.15, 0.01))
+					wk.box("paint_matte", Color(0.45, 0.43, 0.4), at + Vector3(0, -0.68, 0.06), Vector3(1.25, 0.07, 0.14))   # sill
+					if pane == "lit" and (b + fl) % 2 == 0:   # a curtain half across a lit window
+						wk.box("fabric", Color(0.55, 0.2, 0.15), at + Vector3(0.24, 0, 0.032), Vector3(0.45, 1.1, 0.005))
+			var top := c + Vector3(1.2, h, -2.0)
+			wk.cyl("plastic_gloss", Color(0.12, 0.12, 0.12), top, top + Vector3(0, 1.0, 0), 0.55, -1.0, 12)   # water tank
+	wk.commit(_world, "ViewWindows", 60.0, "hideout_view")
 	var sign := Label3D.new()
 	sign.text = "CHAI"
 	sign.font_size = 96
