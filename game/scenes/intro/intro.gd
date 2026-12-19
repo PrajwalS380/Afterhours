@@ -735,12 +735,8 @@ func _build_city() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = IntroSeed.seed_number(seed_hex)
 	var tones := [Color(0.40, 0.18, 0.12), Color(0.46, 0.42, 0.36), Color(0.30, 0.33, 0.35), Color(0.52, 0.40, 0.28)]
-	var tank := CylinderMesh.new()
-	tank.top_radius = 0.8
-	tank.bottom_radius = 0.85
-	tank.height = 1.4
-	var tank_m := NightKit.paint(Color("141516"), 0.35)
 	var galleries: Array[Transform3D] = []
+	var roofs: Array = []
 	for i in IntroSeed.BLOCKS:
 		var m := NightKit.brick(tones[rng.randi() % tones.size()], rng.randf_range(0.3, 0.5))
 		m.set_shader_parameter("lit_color", Color("ffb35c").lerp(Color("cfe6ff"), rng.randf() * 0.5))
@@ -750,7 +746,7 @@ func _build_city() -> void:
 		var z := rng.randf_range(-45.0, -36.0)
 		m.set_shader_parameter("top", h - 1.0)
 		_box(Vector3(x, h / 2.0, z), Vector3(9.0, h, 8.0), m, false)
-		NightKit.mesh(self, tank, tank_m, Vector3(x + rng.randf_range(-2.5, 2.5), h + 0.7, z + 1.0))
+		roofs.append([x, h, z, rng.randf_range(-2.5, 2.5), rng.randi()])
 		_box(Vector3(x - 2.0, h + 1.3, z - 1.5), Vector3(3.0, 2.6, 3.0), m, false)     # stair room on the roof
 		for f in range(1, int(h / 3.0)):                                                # chawl galleries, floor by floor
 			galleries.append(Transform3D(Basis(), Vector3(x, f * 3.0 - 0.1, z + 4.45)))
@@ -771,6 +767,8 @@ func _build_city() -> void:
 			_neon_light.omni_range = 10.0
 			_neon_light.position = _neon.position + Vector3(0, 0, 1.2)
 			add_child(_neon_light)
+	# D-1372: roof clutter and gallery railings, one cached mesh for this player's seeded skyline.
+	_kit("intro_city_" + seed_hex, Vector3.ZERO, 0.0, func(k: PartKit) -> void: city_dressing(k, roofs, galleries), 400.0)
 	var slab := BoxMesh.new()                                    # one draw call for every gallery slab and railing
 	slab.size = Vector3(9.2, 0.18, 0.9)
 	var mm := MultiMesh.new()
@@ -797,6 +795,55 @@ func _build_city() -> void:
 	board.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	board.position = Vector3(18, 4, -22)
 	add_child(board)
+
+
+## D-1372: the skyline's roofs and galleries. Each roof ([x, height, z, tank offset, seed]; the block is 9 x 8 m) gets
+## a parapet with a coping, a ribbed black plastic water tank on a steel stand, and by its seed a dish antenna or a
+## clothes line with washing. Each gallery slab gets an iron railing (top and mid rails, bars every 0.46 m).
+static func city_dressing(k: PartKit, roofs: Array, galleries: Array) -> void:
+	var parapet := Color(0.3, 0.29, 0.27)
+	var tank := Color(0.03, 0.03, 0.035)
+	var steel := Color(0.12, 0.12, 0.12)
+	for r: Array in roofs:
+		var c := Vector3(r[0], r[1], r[2])
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(r[4])
+		for side: Vector4 in [Vector4(0, 4.0, 9.0, 0.2), Vector4(0, -4.0, 9.0, 0.2), Vector4(4.5, 0, 0.2, 8.0), Vector4(-4.5, 0, 0.2, 8.0)]:
+			var at := c + Vector3(side.x - signf(side.x) * 0.1, 0.45, side.y - signf(side.y) * 0.1)
+			k.box("paint_matte", parapet, at, Vector3(side.z, 0.9, side.w))
+			k.box("paint_matte", parapet.lightened(0.15), at + Vector3(0, 0.47, 0), Vector3(side.z + 0.06, 0.05, side.w + 0.06))
+		var t := c + Vector3(float(r[3]), 0.0, 1.0)
+		for sx: float in [-0.55, 0.55]:   # the stand
+			for sz: float in [-0.55, 0.55]:
+				k.box("metal_dark", steel, t + Vector3(sx, 0.3, sz), Vector3(0.06, 0.6, 0.06))
+		k.box("metal_dark", steel, t + Vector3(0, 0.62, 0), Vector3(1.3, 0.05, 1.3))
+		k.lathe("polymer", tank, t + Vector3(0, 0.65, 0), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.72, 0.0),
+			Vector2(0.76, 0.1), Vector2(0.74, 0.3), Vector2(0.78, 0.36), Vector2(0.74, 0.42), Vector2(0.75, 0.68),
+			Vector2(0.79, 0.74), Vector2(0.75, 0.8), Vector2(0.75, 1.05), Vector2(0.79, 1.11), Vector2(0.74, 1.17),
+			Vector2(0.66, 1.3), Vector2(0.32, 1.38), Vector2(0.3, 1.44), Vector2(0.0, 1.45)]), 18)
+		k.tube("polymer", Color(0.35, 0.35, 0.33), PackedVector3Array([t + Vector3(0.7, 0.75, 0), t + Vector3(0.9, 0.7, 0),
+			t + Vector3(0.9, 0.0, 0)]), 0.025, 6, false)   # the outlet pipe down to the roof
+		if rng.randf() < 0.5:   # a dish antenna on the parapet
+			var d := c + Vector3(rng.randf_range(-3.5, 3.5), 0.95, 3.85)
+			k.cyl("metal_dark", steel, d, d + Vector3(0, 0.5, 0), 0.025, -1.0, 6)
+			k.blob("paint", Color(0.75, 0.75, 0.72), d + Vector3(0, 0.75, 0.05), Vector3(0.32, 0.32, 0.05),
+				Basis(Vector3.RIGHT, -0.5), 0.8, 12, 4)
+		else:   # a clothes line across the roof with washing
+			var a := c + Vector3(-3.6, 0.0, -2.8)
+			var b := c + Vector3(1.2, 0.0, -2.8)
+			for p: Vector3 in [a, b]:
+				k.cyl("metal_dark", steel, p, p + Vector3(0, 1.8, 0), 0.025, -1.0, 6)
+			k.cyl("rubber", Color(0.2, 0.2, 0.2), a + Vector3(0, 1.75, 0), b + Vector3(0, 1.75, 0), 0.006, -1.0, 4, false)
+			for j in 6:
+				var cloth := Color.from_hsv(rng.randf(), rng.randf_range(0.3, 0.7), rng.randf_range(0.35, 0.7))
+				var w := rng.randf_range(0.35, 0.8)
+				k.box("cloth", cloth, a.lerp(b, (j + 0.5) / 6.0) + Vector3(0, 1.75 - 0.35, 0), Vector3(w, 0.7, 0.02))
+	for g: Transform3D in galleries:
+		var e := g.origin + Vector3(0, 0.09, 0.42)
+		k.box("metal_dark", steel, e + Vector3(0, 0.95, 0), Vector3(9.2, 0.05, 0.05))
+		k.box("metal_dark", steel, e + Vector3(0, 0.5, 0), Vector3(9.2, 0.03, 0.03))
+		for j in 21:
+			k.box("metal_dark", steel, e + Vector3(-4.6 + j * 0.46, 0.475, 0), Vector3(0.025, 0.95, 0.025))
 
 
 ## The clock tower, the one thing that stays lit. Its hands are stuck at 3:17.
