@@ -264,6 +264,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-273 | People: cheek weld when aiming — gun raised to the cheek, neck leans in, head tilts to the stock (D-1310). | D-1310 | **done** |
 | L-274 | Map: upstairs windows on the outer ends of shop-house rows (D-1311). | D-1311 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-276 | HUD: drawn pictogram icons on touch buttons (D-1313). | D-1313 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

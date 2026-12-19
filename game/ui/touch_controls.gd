@@ -240,6 +240,15 @@ func _draw() -> void:
 		if edit_mode and id == highlight:
 			draw_arc(centre, r + 4.0, 0, TAU, 48, Color(1.0, 0.24, 0.5, 0.95), 4.0)
 		var lines: PackedStringArray = str(layout[id][2]).split("\n")
+		# D-1313: a pictogram while the button does its usual job, with its name small underneath (and a med
+		# count after it); a button relabelled for something else (HANDBRAKE, PICK UP, a fight move) shows the words.
+		var usual := str(DEFAULT_LAYOUT[id][2]).split("\n")[0] if DEFAULT_LAYOUT.has(id) else ""
+		if HudIcons.has(id) and lines[0] == usual:
+			HudIcons.draw(self, id, centre + Vector2(0, -r * 0.13), r * 0.4, Color(1, 1, 1, 0.92 * a), maxf(1.5, r * 0.075))
+			var cs := maxi(8, int(r * 0.21))
+			draw_string(font, centre + Vector2(-r, r * 0.6), " ".join(lines), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, cs,
+				Color(1, 1, 1, 0.72 * a))
+			continue
 		var size := int(r * (0.42 if lines.size() == 1 else 0.3))
 		var top := -0.5 * (lines.size() - 1) * size * 1.1
 		for i in lines.size():
