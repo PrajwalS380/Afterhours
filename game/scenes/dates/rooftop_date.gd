@@ -776,10 +776,20 @@ static func build_world(root: Node3D) -> void:
 		bush.height = 0.7
 		NightKit.mesh(root, bush, leaf, Vector3(x, 0.78, -HALF.y + 0.45))
 	# The bench for two, facing the city over the front parapet (−Z).
-	_solid(root, Vector3(0, 0.42, -3.85), Vector3(2.2, 0.08, 0.5), wood)
-	_solid(root, Vector3(0, 0.75, -3.6), Vector3(2.2, 0.5, 0.06), wood)
+	# D-1340: on screens a real park bench (teak slats on cast-iron frames); the same boxes stay for collision.
+	_solid(root, Vector3(0, 0.42, -3.85), Vector3(2.2, 0.08, 0.5), wood, not real)
+	_solid(root, Vector3(0, 0.75, -3.6), Vector3(2.2, 0.5, 0.06), wood, not real)
 	for x in [-1.0, 1.0]:
-		_solid(root, Vector3(x, 0.19, -3.85), Vector3(0.08, 0.38, 0.46), metal)
+		_solid(root, Vector3(x, 0.19, -3.85), Vector3(0.08, 0.38, 0.46), metal, not real)
+	if real:
+		var bench := Node3D.new()
+		bench.name = "Bench"
+		bench.position = Vector3(0, 0, -3.85)
+		root.add_child(bench)
+		var k := PartKit.new()
+		if not PartKit.cached("park_bench"):
+			park_bench(k)
+		k.commit(bench, "BenchLook", 120.0, "park_bench")
 	for x in [-0.55, 0.55]:
 		var seat := Node3D.new()
 		seat.name = "Seat%d" % (0 if x < 0 else 1)
@@ -808,7 +818,40 @@ static func build_world(root: Node3D) -> void:
 		_city(root)
 
 
-static func _solid(root: Node3D, pos: Vector3, size: Vector3, mat: Material) -> void:
+## D-1340: a park bench for two, built part by part: five teak seat slats and three back slats, weathered and each a
+## slightly different shade, screwed to three cast-iron frames (front leg, curved rear leg running up into the back,
+## seat rail, armrests at the ends), with coach bolts and rubber feet. Local frame: seat centre at the origin's
+## x/z, the sitter facing −Z, the back toward +Z.
+static func park_bench(k: PartKit) -> void:
+	var iron := Color(0.07, 0.075, 0.08)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2207
+	for i in 5:   # seat slats, top at 0.46
+		var z := -0.2 + i * 0.096
+		var col := Color(0.4, 0.25, 0.14).darkened(rng.randf_range(0.0, 0.25))
+		k.box("wood", col, Vector3(0, 0.447, z), Vector3(2.12, 0.026, 0.082))
+	for i in 3:   # back slats, leaning back
+		var h := 0.6 + i * 0.12
+		var z := 0.24 + (h - 0.6) * 0.22
+		var col := Color(0.4, 0.25, 0.14).darkened(rng.randf_range(0.0, 0.25))
+		k.box("wood", col, Vector3(0, h, z), Vector3(2.12, 0.085, 0.024), Basis(Vector3.RIGHT, -0.22))
+	for x: float in [-0.98, 0.0, 0.98]:
+		var end := absf(x) > 0.5
+		k.tube("metal_dark", iron, PackedVector3Array([Vector3(x, 0.0, -0.19), Vector3(x, 0.2, -0.2), Vector3(x, 0.43, -0.21)]), 0.022, 8)    # front leg
+		k.tube("metal_dark", iron, PackedVector3Array([Vector3(x, 0.0, 0.26), Vector3(x, 0.25, 0.22), Vector3(x, 0.43, 0.2),
+			Vector3(x, 0.62, 0.25), Vector3(x, 0.86, 0.3)]), 0.022, 8)                                                                    # rear leg into the back
+		k.box("metal_dark", iron, Vector3(x, 0.423, 0.0), Vector3(0.035, 0.028, 0.46))                                                   # seat rail
+		for f: float in [-0.19, 0.26]:
+			k.cyl("rubber", Color(0.04, 0.04, 0.04), Vector3(x, 0.0, f), Vector3(x, 0.012, f), 0.03, -1.0, 8)                           # foot
+		for i in 5:
+			k.bolt(Vector3(x, 0.461, -0.2 + i * 0.096), Vector3.UP, 0.007)
+		if end:   # armrest: a post up from the seat rail, the rest running back to the frame
+			k.tube("metal_dark", iron, PackedVector3Array([Vector3(x, 0.43, -0.17), Vector3(x, 0.6, -0.19), Vector3(x, 0.66, -0.12),
+				Vector3(x, 0.66, 0.12), Vector3(x, 0.66, 0.24)]), 0.018, 8)
+			k.box("wood", Color(0.36, 0.22, 0.12), Vector3(x, 0.685, 0.03), Vector3(0.06, 0.022, 0.36))                               # wooden arm pad
+
+
+static func _solid(root: Node3D, pos: Vector3, size: Vector3, mat: Material, show := true) -> void:
 	var body := StaticBody3D.new()
 	body.position = pos
 	var cs := CollisionShape3D.new()
@@ -816,9 +859,10 @@ static func _solid(root: Node3D, pos: Vector3, size: Vector3, mat: Material) -> 
 	shape.size = size
 	cs.shape = shape
 	body.add_child(cs)
-	var box := BoxMesh.new()
-	box.size = size
-	NightKit.mesh(body, box, mat, Vector3.ZERO)
+	if show:
+		var box := BoxMesh.new()
+		box.size = size
+		NightKit.mesh(body, box, mat, Vector3.ZERO)
 	root.add_child(body)
 
 

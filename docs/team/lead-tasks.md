@@ -314,8 +314,10 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-299 | Hub festoon bulbs 6 cm, glow 2 (D-1337). | D-1337 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-300 | Hub plaza in granite setts with a kerb ring (D-1338). | D-1338 | **done** |
 | L-301 | Hub arch neon letters sized to the board (D-1339). | D-1339 | **done** |
+| L-302 | Rooftop date park bench built part by part (D-1340). | D-1340 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
