@@ -188,8 +188,11 @@ static func thumb(s: float) -> Array:
 	var x := 0.2 * s
 	var el := "elbow_" + ("l" if s < 0 else "r")
 	return [
-		[Vector3(x - 0.004 * s, 0.892, -0.028), 0.012, 0.013, "skin", {el: 1.0}],           # the ball of the thumb
-		[Vector3(x - 0.009 * s, 0.858, -0.042), 0.0095, 0.010, "skin", {el: 1.0}],
+		# D-1301: the ball of the thumb is a real muscle pad on the palm side, starting inside the palm near the wrist
+		[Vector3(x - 0.001 * s, 0.912, -0.016), 0.010, 0.011, "skin", {el: 1.0}],
+		[Vector3(x - 0.004 * s, 0.892, -0.027), 0.0145, 0.0158, "skin", {el: 1.0}],         # the ball of the thumb
+		[Vector3(x - 0.007 * s, 0.872, -0.037), 0.0118, 0.0124, "skin", {el: 1.0}],
+		[Vector3(x - 0.009 * s, 0.858, -0.042), 0.0098, 0.0104, "skin", {el: 1.0}],         # thumb knuckle
 		[Vector3(x - 0.013 * s, 0.830, -0.047), 0.0078, 0.0082, "skin", {el: 1.0}],
 		[Vector3(x - 0.015 * s, 0.814, -0.047), 0.0045, 0.0048, "skin", {el: 1.0}],
 	]

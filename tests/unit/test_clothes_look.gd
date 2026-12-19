@@ -99,7 +99,7 @@ func test_hands_have_fingers_and_sleeves_have_cuffs() -> void:
 	var lofts: Array = BodyLoft.all(1.0, "jacket")
 	var right_skin := lofts.filter(func(l: Array) -> bool:
 		var r0: Array = l[0][0]
-		return r0[3] == "skin" and (r0[0] as Vector3).x > 0.1 and (r0[0] as Vector3).y < 0.9)
+		return r0[3] == "skin" and (r0[0] as Vector3).x > 0.1 and (r0[0] as Vector3).y < 0.92)   # the thumb starts at the wrist (D-1301)
 	assert_eq(right_skin.size(), 5, "a thumb and four fingers on the right hand")
 	var arm: Array = BodyLoft.arm(1.0, 1.0)
 	var trim := arm.filter(func(r: Array) -> bool: return r[3] == "trim")

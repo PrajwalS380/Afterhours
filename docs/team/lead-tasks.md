@@ -253,6 +253,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-262 | Auto: visor, badge, panel trim, both mirrors, rolled curtains, dash, fare meter, pull-start, grab rail, mud flaps (D-1298). | D-1298 | **done** |
 | L-263 | Fish Market: hanging tube-light battens over each counter (D-1299). | D-1299 | **done** |
 | L-264 | People: thighs blend into the hips; crotch tucked under (D-1300). | D-1300 | **done** |
+| L-265 | People: fuller ball of the thumb (D-1301). | D-1301 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
