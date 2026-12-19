@@ -94,6 +94,33 @@ static func vest(k: PartKit, level: int, w: float) -> void:
 		k.cyl("polymer", DARK, Vector3(-0.1 * w, 1.41 - TORSO_Y, rz), Vector3(-0.11 * w, 1.58 - TORSO_Y, rz + 0.02), 0.004, 0.002, 6)
 
 
+## D-1343: what makes the level-1 shell a dock worker's safety hard hat rather than a plain dome: a peak at the front
+## (−Z), a raised ridge over the crown from front to back and a lower one each side, following the shell's own
+## `profile` (radius, height), all in the shell's glossy plastic. Called inside the shell's transform.
+static func hard_hat(k: PartKit, profile: PackedVector2Array, col: Color) -> void:
+	for spec: Array in [[0.0, 0.0065], [0.32, 0.0045], [-0.32, 0.0045]]:
+		var side: float = spec[0]
+		var path := PackedVector3Array()
+		for i in range(1, profile.size()):   # front edge up over the crown ...
+			var q := profile[i]
+			path.append(Vector3(sin(side) * q.x, q.y + 0.003, -cos(side) * q.x))
+		for i in range(profile.size() - 2, 0, -1):   # ... and down the back
+			var q := profile[i]
+			path.append(Vector3(sin(side) * q.x, q.y + 0.003, cos(side) * q.x))
+		k.tube("plastic_gloss", col.darkened(0.04), path, spec[1], 6)
+	var e := profile[0]
+	var peak := PackedVector2Array()
+	for i in 9:   # the peak: a curved shelf round the front third of the rim, sloping down a little
+		var a := lerpf(-0.75, 0.75, i / 8.0)
+		peak.append(Vector2(a, e.x))
+	for i in 8:
+		var a0 := peak[i].x
+		var a1 := peak[i + 1].x
+		var ex := 0.045 * cos(a0 * 1.9)
+		k.box("plastic_gloss", col, Vector3(sin(a0) * (e.x + ex * 0.5), e.y - 0.004 - ex * 0.15, -cos(a0) * (e.x + ex * 0.5)),
+			Vector3(2.0 * e.x * sin((a1 - a0) * 0.5) + 0.004, 0.005, ex + 0.004), Basis(Vector3.UP, -a0) * Basis(Vector3.RIGHT, 0.15))
+
+
 ## The helmet in the head bone's frame (the head's centre is 10 cm above the bone).
 static func helmet(k: PartKit, level: int) -> void:
 	var col: Color = ARMOR.get(level, ARMOR[1]) if level > 1 else Color(0.74, 0.74, 0.7)
@@ -103,6 +130,9 @@ static func helmet(k: PartKit, level: int) -> void:
 		Vector2(0.124, 0.0), Vector2(0.126, 0.018), Vector2(0.12, 0.052), Vector2(0.103, 0.086), Vector2(0.074, 0.11),
 		Vector2(0.038, 0.123), Vector2(0.0, 0.127)]), 28, 0.0, false)
 	k.torus("rubber", DARK, Vector3(0, 0.001, 0), Vector3.UP, 0.124, 0.005, 36, 6)                 # edge trim
+	if level <= 1:
+		hard_hat(k, PackedVector2Array([Vector2(0.124, 0.0), Vector2(0.126, 0.018), Vector2(0.12, 0.052), Vector2(0.103, 0.086),
+			Vector2(0.074, 0.11), Vector2(0.038, 0.123), Vector2(0.0, 0.127)]), col)
 	k.pop()
 	# chin strap from both sides under the chin
 	var strap := PackedVector3Array([Vector3(-0.1, 0.13, 0.01), Vector3(-0.088, 0.06, -0.02), Vector3(-0.05, 0.01, -0.06),

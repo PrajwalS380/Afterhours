@@ -370,6 +370,11 @@ static func _helmet(k: PartKit, level: int) -> void:
 		Vector2(0.128, 0.0), Vector2(0.13, 0.01), Vector2(0.127, 0.035), Vector2(0.118, 0.07), Vector2(0.1, 0.105),
 		Vector2(0.07, 0.132), Vector2(0.035, 0.147), Vector2(0.0, 0.151)]), 28, 0.0, false)
 	k.torus("rubber", DARK, Vector3(0, 0.006, 0), Vector3.UP, 0.129, 0.0055, 36, 6)                  # edge trim
+	if level <= 1:   # D-1343: the dock worker's hard hat: peak and ridges
+		k.push(Transform3D(Basis.IDENTITY, Vector3(0, 0.005, 0)))
+		GearLook.hard_hat(k, PackedVector2Array([Vector2(0.128, 0.0), Vector2(0.13, 0.01), Vector2(0.127, 0.035), Vector2(0.118, 0.07),
+			Vector2(0.1, 0.105), Vector2(0.07, 0.132), Vector2(0.035, 0.147), Vector2(0.0, 0.151)]), col)
+		k.pop()
 	k.pop()
 	# chin straps: from each side down to the ground and a buckle
 	for s: float in [-1.0, 1.0]:
