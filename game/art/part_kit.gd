@@ -332,9 +332,22 @@ static func _sp(x: float, p: float) -> float:
 
 
 ## A sharp box.
+## Bevelled edges (D-1283): when `chamfer` > 0, box() cuts every edge at 45° by that much (at most a quarter of the
+## box's smallest side), and paints the bevels `edge_wear` of the way toward bare metal — the finish worn through on
+## edges the way hands and holsters wear a gun. 0 = sharp boxes (everything that doesn't ask).
+var chamfer := 0.0
+var edge_wear := 0.0
+const WORN := Color(0.4, 0.4, 0.42)
+
+
 func box(bucket: String, col: Color, c: Vector3, size: Vector3, basis := Basis.IDENTITY) -> void:
 	if _skip():
 		return
+	if chamfer > 0.0:
+		var r := minf(chamfer, minf(size.x, minf(size.y, size.z)) * 0.25)
+		if r > 0.0003:
+			_cbox(bucket, col, c, size, basis, r)
+			return
 	var h := size * 0.5
 	var faces := [
 		[Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)], [Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)],
@@ -351,6 +364,39 @@ func box(bucket: String, col: Color, c: Vector3, size: Vector3, basis := Basis.I
 		for k in pts.size():
 			pts[k] = c + basis * pts[k]
 		fan(bucket, col, pts, c)
+
+
+func _cbox(bucket: String, col: Color, c: Vector3, size: Vector3, basis: Basis, r: float) -> void:
+	var e := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
+	var h := [size.x * 0.5, size.y * 0.5, size.z * 0.5]
+	var worn := col.lerp(WORN, edge_wear)
+	var at := func(v: Vector3) -> Vector3: return c + basis * v
+	for i in 3:                                   # the six faces, inset by the bevel
+		var j := (i + 1) % 3
+		var k := (i + 2) % 3
+		for si: float in [-1.0, 1.0]:
+			var o: Vector3 = e[i] * si * h[i]
+			var a: Vector3 = e[j] * (h[j] - r)
+			var b: Vector3 = e[k] * (h[k] - r)
+			fan(bucket, col, PackedVector3Array([at.call(o - a - b), at.call(o + a - b), at.call(o + a + b), at.call(o - a + b)]), c)
+	for pair in [[0, 1], [0, 2], [1, 2]]:         # the twelve edge bevels
+		var i: int = pair[0]
+		var j: int = pair[1]
+		var k: int = 3 - i - j
+		for si: float in [-1.0, 1.0]:
+			for sj: float in [-1.0, 1.0]:
+				var p1: Vector3 = e[i] * si * h[i] + e[j] * sj * (h[j] - r)
+				var p2: Vector3 = e[i] * si * (h[i] - r) + e[j] * sj * h[j]
+				var t: Vector3 = e[k] * (h[k] - r)
+				fan(bucket, worn, PackedVector3Array([at.call(p1 - t), at.call(p1 + t), at.call(p2 + t), at.call(p2 - t)]), c)
+	for si: float in [-1.0, 1.0]:                 # the eight corner facets
+		for sj: float in [-1.0, 1.0]:
+			for sk: float in [-1.0, 1.0]:
+				var s := Vector3(si, sj, sk)
+				fan(bucket, worn, PackedVector3Array([
+					at.call(Vector3(s.x * h[0], s.y * (h[1] - r), s.z * (h[2] - r))),
+					at.call(Vector3(s.x * (h[0] - r), s.y * h[1], s.z * (h[2] - r))),
+					at.call(Vector3(s.x * (h[0] - r), s.y * (h[1] - r), s.z * h[2]))]), c)
 
 
 ## A flat part cut from a plate: `outline` (2D, in the plane of u, v) pushed `thick` along u × v, centred.

@@ -19,6 +19,8 @@ extends Node3D
 
 var weapon_id := ""
 
+const EDGE_CHAMFER := 0.0016            ## metres bevelled off every block's edges (D-1283)
+const EDGE_WEAR := 0.32                 ## how worn the finish is on those edges
 const BLACK := Color(0.045, 0.045, 0.05)
 const ANOD := Color(0.06, 0.06, 0.068)      ## anodised aluminium
 const STEEL := Color(0.16, 0.16, 0.17)      ## blued/parkerised steel
@@ -57,6 +59,8 @@ static func build(id: String) -> GunLook:
 	g.name = "Gun"
 	g.weapon_id = id
 	var k := PartKit.new(Greybox.use_realism() or OS.get_name() != "Android")
+	k.chamfer = EDGE_CHAMFER      # machined edges that catch the light, the finish worn through on them (D-1283)
+	k.edge_wear = EDGE_WEAR
 	var key := "gun:" + id
 	if not PartKit.cached(key):
 		match id:
@@ -75,6 +79,8 @@ static func build(id: String) -> GunLook:
 	var made := k.commit(g, "Body", 80.0, key)
 	if id == "kestrel_ar":
 		var ki := PartKit.new(true)
+		ki.chamfer = EDGE_CHAMFER
+		ki.edge_wear = EDGE_WEAR
 		if not PartKit.cached(key + ":irons"):
 			g._kestrel_irons(ki)
 		var irons := Node3D.new()
