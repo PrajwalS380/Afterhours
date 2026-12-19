@@ -9,6 +9,9 @@ var gunshot: AudioStreamWAV
 var gunshot_far: AudioStreamWAV
 var footstep_hard: AudioStreamWAV
 var footstep_metal: AudioStreamWAV
+## Footsteps by surface (D-1290): "hard" (concrete), "metal" (container roofs), "wet" (concrete in the rain), four
+## takes each so no two steps in a row sound the same: the heel strikes, then the toe, the sole scuffs.
+var footsteps := {}
 var thunder: AudioStreamWAV
 var rain_loop: AudioStreamWAV
 var hit_tick: AudioStreamWAV
@@ -28,10 +31,13 @@ func _ready() -> void:
 		return rng.randf_range(-1, 1) * exp(-t * 26.0) * 0.9 + sin(TAU * 55.0 * t) * exp(-t * 14.0) * 0.8)
 	gunshot_far = _make(0.9, func(t: float) -> float:
 		return rng.randf_range(-1, 1) * exp(-t * 7.0) * 0.35 + sin(TAU * 40.0 * t) * exp(-t * 6.0) * 0.4, true)
-	footstep_hard = _make(0.09, func(t: float) -> float:
-		return rng.randf_range(-1, 1) * exp(-t * 70.0) * 0.6, true)
-	footstep_metal = _make(0.16, func(t: float) -> float:
-		return (rng.randf_range(-1, 1) * 0.4 + sin(TAU * 820.0 * t) * 0.5) * exp(-t * 35.0))
+	for kind: String in ["hard", "metal", "wet"]:
+		var takes: Array[AudioStreamWAV] = []
+		for i in 4:
+			takes.append(_step(rng, kind))
+		footsteps[kind] = takes
+	footstep_hard = footsteps.hard[0]
+	footstep_metal = footsteps.metal[0]
 	hit_tick = _make(0.05, func(t: float) -> float:
 		return sin(TAU * 1500.0 * t) * exp(-t * 90.0) * 0.5)
 	clock_bell = _make(3.2, func(t: float) -> float:
@@ -136,6 +142,53 @@ func _loop(seconds: float, fn: Callable, smooth := false) -> AudioStreamWAV:
 	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	s.loop_end = int(seconds * RATE)
 	return s
+
+
+## One take of a footstep on `kind` (D-1290). A heel strike (a dull thud and the click of the sole), the toe a few
+## hundredths of a second later, a short scuff; a steel roof rings in a few modes and rattles; in the rain each strike
+## also splashes, with a few droplets after.
+func _step(rng: RandomNumberGenerator, kind: String) -> AudioStreamWAV:
+	var gap := rng.randf_range(0.055, 0.085)          # heel to toe
+	var thud_f := rng.randf_range(85.0, 120.0)
+	var heel := rng.randf_range(0.75, 1.0)
+	var toe := rng.randf_range(0.35, 0.55)
+	var scuff := rng.randf_range(0.1, 0.25)
+	var modes := [310.0, 720.0, 1180.0, 1730.0]
+	for i in modes.size():
+		modes[i] = float(modes[i]) * rng.randf_range(0.95, 1.05)
+	var drops: Array = []
+	for i in rng.randi_range(2, 4):
+		drops.append([rng.randf_range(0.05, 0.2), rng.randf_range(900.0, 1800.0)])
+	var lp := [0.0, 0.0]                               # low-passed noise (a rubber sole is dull), the splash's last sample
+	var seconds := 0.32 if kind == "metal" else (0.28 if kind == "wet" else 0.18)
+	return _make(seconds, func(t: float) -> float:
+		var n := rng.randf_range(-1.0, 1.0)
+		lp[0] = lp[0] * 0.55 + n * 0.45
+		var v := 0.0
+		for hit: Array in [[0.0, heel], [gap, toe]]:
+			var dt: float = t - float(hit[0])
+			if dt < 0.0:
+				continue
+			var amp: float = hit[1]
+			v += sin(TAU * thud_f * dt) * exp(-dt * 45.0) * 0.55 * amp     # the thud through the body
+			v += lp[0] * exp(-dt * 160.0) * 0.6 * amp                       # the sole's click
+			if kind == "metal":
+				for m in modes.size():
+					v += sin(TAU * float(modes[m]) * dt) * exp(-dt * (9.0 + m * 6.0)) * 0.22 * amp / (1.0 + m * 0.5)
+				v += n * exp(-dt * 40.0) * 0.12 * amp * (0.5 + 0.5 * sin(TAU * 37.0 * dt))   # the sheet rattles
+			if kind == "wet":
+				var hp: float = n - float(lp[1])                                       # bright, hissy water
+				v += hp * exp(-dt * 28.0) * 0.32 * amp
+		lp[1] = n
+		var ds := t - gap * 0.5
+		if ds > 0.0:
+			v += lp[0] * exp(-ds * 30.0) * scuff * minf(ds * 200.0, 1.0)    # the scuff as the foot rolls
+		if kind == "wet":
+			for d: Array in drops:
+				var dd: float = t - float(d[0])
+				if dd > 0.0 and dd < 0.03:
+					v += sin(TAU * (float(d[1]) + 9000.0 * dd) * dd) * exp(-dd * 120.0) * 0.18
+		return v * 0.8)
 
 
 ## Builds a mono 16-bit sound from a function of time. `smooth` = simple low-pass (duller sound).

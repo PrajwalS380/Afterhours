@@ -48,6 +48,7 @@ const BLEND_MS := 30000.0          ## a change takes 30 s
 
 ## The last weather_now reply: {type, changes_at (server ms), next_type}. Empty = none yet.
 static var shared := {}
+static var rain_now := 0.0   ## the rain on screen now, 0–1 (footsteps splash in it, D-1290)
 
 
 ## A weather_now reply arrived (the night clock card asks with each poll).
@@ -176,6 +177,7 @@ func show_look(look: Dictionary) -> void:
 	var wind := float(look.wind)
 	_rain.amount_ratio = clampf(float(look.rain), 0.0, 1.0)
 	RenderingServer.global_shader_parameter_set("rain_amount", clampf(float(look.rain), 0.0, 1.0))   # roof drips (D-1253)
+	rain_now = clampf(float(look.rain), 0.0, 1.0)
 	_rain.emitting = look.rain > 0.01
 	_rain_pm.direction = Vector3(0.08 + wind * 0.03, -1, 0.04 + wind * 0.01).normalized()
 	if look.snow > 0.01 and _snow == null:

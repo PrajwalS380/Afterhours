@@ -66,6 +66,29 @@ func test_sounds_are_generated() -> void:
 	assert_eq(SoundBank.rain_loop.loop_mode, AudioStreamWAV.LOOP_FORWARD, "rain loops")
 
 
+func test_footsteps_have_takes_per_surface() -> void:
+	# D-1290: four different takes for concrete, steel and wet concrete; none clips; steel rings on longer.
+	var tail := func(w: AudioStreamWAV) -> float:   # loudness of the last third (how long it rings)
+		var n := w.data.size() / 2
+		var sum := 0.0
+		for i in range(n * 2 / 3, n):
+			sum += absf(float(w.data.decode_s16(i * 2)))
+		return sum / maxf(n / 3.0, 1.0)
+	for kind: String in ["hard", "metal", "wet"]:
+		var takes: Array = SoundBank.footsteps[kind]
+		assert_eq(takes.size(), 4, "%s: four takes" % kind)
+		var seen := {}
+		for w: AudioStreamWAV in takes:
+			var peak := 0
+			for i in w.data.size() / 2:
+				peak = maxi(peak, absi(w.data.decode_s16(i * 2)))
+			assert_true(peak > 4000 and peak < 32000, "%s: heard and not clipped (peak %d)" % [kind, peak])
+			seen[w.data.slice(2000, 2400).hex_encode()] = true
+		assert_eq(seen.size(), 4, "%s: no two takes alike" % kind)
+	assert_true(float(tail.call(SoundBank.footsteps.metal[0])) > float(tail.call(SoundBank.footsteps.hard[0])),
+		"a steel roof rings on after concrete has gone quiet")
+
+
 func test_footsteps_follow_the_stride() -> void:
 	var world := Node3D.new()
 	add_child(world)

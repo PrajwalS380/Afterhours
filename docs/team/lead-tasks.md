@@ -242,6 +242,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-251 | Guns: ejection-port insides and grip finger swells (D-1287). | D-1287 | **done** |
 | L-252 | People: shoulder line, neck and hips (D-1288). | D-1288 | **done** |
 | L-253 | Faces: right eyebrow lit pale grey (wrong winding) fixed (D-1289). | D-1289 | **done** |
+| L-254 | Footsteps: four takes per surface, steel rings, wet streets splash (D-1290). | D-1290 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
