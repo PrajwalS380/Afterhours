@@ -730,16 +730,110 @@ func _build_searchlight() -> void:
 
 
 func _build_cart() -> void:
-	var wood := NightKit.paint(Color(0.32, 0.22, 0.14), 0.8)
-	_solid("cart", CART + Vector3(0, 0.65, 0), Vector3(1.0, 1.3, 2.0), wood)
-	var tarp := NightKit.paint(Color(0.12, 0.25, 0.38), 0.35)
-	_deco(_box_mesh(Vector3(1.1, 0.06, 2.1)), tarp, CART + Vector3(0, 1.33, 0), Vector3(0, 0, -4))
-	var wheel := CylinderMesh.new()
-	wheel.top_radius = 0.35
-	wheel.bottom_radius = 0.35
-	wheel.height = 0.08
-	for s in [-1.0, 1.0]:
-		_deco(wheel, NightKit.paint(Color(0.15, 0.12, 0.1), 0.7), CART + Vector3(-0.55, 0.35, s * 0.6), Vector3(0, 0, 90))
+	# The cover the lesson teaches: a 1.0 x 1.3 x 2.0 m box to collide with, drawn as a loaded thela (D-1366).
+	var body := _solid("cart", CART + Vector3(0, 0.65, 0), Vector3(1.0, 1.3, 2.0), NightKit.paint(Color(0.3, 0.2, 0.12), 0.8))
+	for c in body.get_children():
+		if c is MeshInstance3D:
+			c.visible = false
+	var n := Node3D.new()
+	n.name = "CartLook"
+	n.position = CART
+	add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached("lane_covered_cart"):
+		covered_cart(k)
+	k.commit(n, "Look", 40.0, "lane_covered_cart")
+
+
+## A vendor's handcart parked for the night (D-1366): plank bed on steel rails, two spoked cycle wheels, front legs
+## and handles, loaded with crates and sacks under a blue tarpaulin tied down with yellow nylon rope. Long along z,
+## 1.3 m to the top of the load (crouch cover).
+static func covered_cart(k: PartKit) -> void:
+	var bed := 0.78
+	var hx := 0.45
+	var hl := 0.85
+	var steel := Color(0.12, 0.13, 0.12)
+	var timber := Color(0.2, 0.11, 0.05)
+	var old := Color(0.13, 0.085, 0.05)
+	for i in 4:   # planks along z with gaps
+		var x := -hx + 0.07 + i * (2.0 * hx - 0.14) / 3.0
+		k.box("wood", timber.lerp(old, 0.5 * float(i % 2)), Vector3(x, bed, 0), Vector3(0.2, 0.035, 2.0 * hl))
+	for sx: float in [-1.0, 1.0]:
+		k.box("wood", old, Vector3(sx * (hx + 0.01), bed + 0.05, 0), Vector3(0.025, 0.07, 2.0 * hl + 0.04))
+		k.box("metal_dark", steel, Vector3(sx * (hx - 0.04), bed - 0.04, 0), Vector3(0.04, 0.04, 2.0 * hl + 0.1))
+	for z: float in [-0.6, 0.0, 0.6]:
+		k.box("metal_dark", steel, Vector3(0, bed - 0.04, z), Vector3(2.0 * hx - 0.04, 0.035, 0.035))
+	# axle and wheels outside the bed
+	var wz := 0.1
+	var wr := 0.33
+	k.cyl("metal_dark", steel, Vector3(-hx - 0.08, wr, wz), Vector3(hx + 0.08, wr, wz), 0.015, -1.0, 8)
+	for sx: float in [-1.0, 1.0]:
+		var c := Vector3(sx * (hx + 0.06), wr, wz)
+		k.cyl("metal_dark", steel, c + Vector3(-sx * 0.06, 0, 0), Vector3(sx * (hx - 0.04), bed - 0.06, wz), 0.014, -1.0, 6)
+		k.torus("rubber", Color(0.03, 0.03, 0.03), c, Vector3(1, 0, 0), wr - 0.02, 0.022, 28, 8)
+		k.torus("metal", Color(0.45, 0.46, 0.47), c, Vector3(1, 0, 0), wr - 0.05, 0.01, 28, 5)
+		k.cyl("metal", Color(0.4, 0.4, 0.42), c + Vector3(-0.03, 0, 0), c + Vector3(0.03, 0, 0), 0.03, -1.0, 10)
+		k.fine = true
+		for j in 18:
+			var a := TAU * j / 18.0
+			var rim := c + Vector3((0.012 if j % 2 == 0 else -0.012), sin(a) * (wr - 0.055), cos(a) * (wr - 0.055))
+			k.cyl("metal", Color(0.55, 0.55, 0.56), c + Vector3((0.025 if j % 2 == 0 else -0.025), 0, 0), rim, 0.0018, -1.0, 3, false)
+		k.fine = false
+	for sx: float in [-1.0, 1.0]:   # legs at the front (-z), handles out at the back (+z)
+		k.cyl("metal_dark", steel, Vector3(sx * (hx - 0.06), bed - 0.05, -hl + 0.08), Vector3(sx * (hx - 0.02), 0.0, -hl + 0.04), 0.016, -1.0, 6)
+		k.box("rubber", Color(0.04, 0.04, 0.04), Vector3(sx * (hx - 0.02), 0.01, -hl + 0.04), Vector3(0.05, 0.02, 0.05))
+		k.cyl("metal_dark", steel, Vector3(sx * (hx - 0.04), bed - 0.04, hl - 0.1), Vector3(sx * (hx - 0.04), bed + 0.04, hl + 0.35), 0.016, -1.0, 6)
+		k.cyl("rubber", Color(0.05, 0.05, 0.05), Vector3(sx * (hx - 0.04), bed + 0.03, hl + 0.22), Vector3(sx * (hx - 0.04), bed + 0.04, hl + 0.36), 0.02, -1.0, 8)
+	# what shows under the tarp's hem: crate slats and a sack's corner
+	for z: float in [-0.62, 0.05, 0.6]:
+		for sx: float in [-1.0, 1.0]:
+			for j in 3:
+				k.box("wood", Color(0.3, 0.22, 0.12).darkened(0.1 * j), Vector3(sx * (hx - 0.05), bed + 0.07 + j * 0.045, z), Vector3(0.012, 0.03, 0.4))
+	k.blob("fabric", Color(0.32, 0.25, 0.13), Vector3(0.2, bed + 0.1, 0.83), Vector3(0.18, 0.08, 0.06), Basis.IDENTITY, 0.7, 10, 6)
+	# the tarp: an open hood over the load, lumpy where the goods are, pinched in under each rope, hem below the rim
+	var tarp := Color(0.05, 0.14, 0.3)   # sun-faded tarpaulin blue
+	var ropes := [-0.55, 0.0, 0.55]
+	var rows: Array = []
+	var nz := 18
+	var nu := 14
+	for j in nz + 1:
+		var z := -hl - 0.02 + (2.0 * hl + 0.04) * j / nz
+		var pinch := 0.0
+		for r: float in ropes:
+			pinch = maxf(pinch, exp(-pow((z - r) / 0.06, 2.0)))
+		var row := PackedVector3Array()
+		for i in nu + 1:
+			var u := float(i) / nu
+			var th := PI * (1.0 - u)
+			var cs := cos(th)
+			var sn := sin(th)
+			var x := (hx + 0.03) * signf(cs) * pow(absf(cs), 0.45)
+			var lump := 0.025 * sin(z * 8.0 + u * 5.0) * sn + 0.015 * sin(z * 19.0 - u * 11.0) * sn \
+				+ 0.008 * sin(u * 37.0 + z * 4.0) * (1.0 - pinch)   # creases running down from the top
+			var y := bed + 0.06 + (0.44 + lump) * pow(sn, 0.35)
+			y -= (1.0 - pow(sn, 0.2)) * (0.05 + 0.05 * sin(z * 6.3 + u * 2.0))   # the hem hangs unevenly
+			var sq := 1.0 - 0.03 * pinch
+			row.append(Vector3(x * sq, bed + 0.06 + (y - bed - 0.06) * (1.0 - 0.025 * pinch), z))
+		rows.append(row)
+	k.grid("fabric", tarp, rows, false, false)
+	k.grid("fabric", tarp.darkened(0.3), rows, false, true)   # its inside, seen under the hem
+	for e: int in [0, nz]:   # the ends folded down over the load
+		var ring := PackedVector3Array(rows[e])
+		var mid := Vector3(0, bed + 0.3, (rows[e][0] as Vector3).z * 0.97)
+		k.fan("fabric", tarp.darkened(0.08), ring, mid)
+	# yellow nylon rope over the top at each pinch, down to the rails
+	for r: float in ropes:
+		var path := PackedVector3Array()
+		for i in 15:
+			var u := float(i) / 14.0
+			var th := PI * (1.0 - u)
+			var cs := cos(th)
+			var sn := sin(th)
+			var x := (hx + 0.045) * signf(cs) * pow(absf(cs), 0.45) * 0.97
+			path.append(Vector3(x, bed + 0.06 + 0.435 * pow(sn, 0.35) * 0.975 + 0.01, r))
+		path.insert(0, Vector3(-hx + 0.0, bed - 0.03, r))
+		path.append(Vector3(hx, bed - 0.03, r))
+		k.tube("fabric", Color(0.62, 0.48, 0.05), path, 0.007, 6)
 
 
 func _build_wall_and_shutter() -> void:
@@ -768,13 +862,50 @@ func _raise_shutter() -> void:
 func _build_dog() -> void:
 	# A stray. Not a target: no collision, no hitbox; it runs off when you come close.
 	_dog = Node3D.new()
+	_dog.name = "Dog"
 	_dog.position = Vector3(-1.6, 0, -4.5)
 	add_child(_dog)
-	var fur := NightKit.paint(Color(0.42, 0.31, 0.2), 0.9)
-	NightKit.mesh(_dog, _box_mesh(Vector3(0.28, 0.26, 0.72)), fur, Vector3(0, 0.5, 0))
-	NightKit.mesh(_dog, _box_mesh(Vector3(0.2, 0.2, 0.26)), fur, Vector3(0, 0.68, -0.44))
-	for p in [Vector3(-0.1, 0.19, -0.28), Vector3(0.1, 0.19, -0.28), Vector3(-0.1, 0.19, 0.28), Vector3(0.1, 0.19, 0.28)]:
-		NightKit.mesh(_dog, _box_mesh(Vector3(0.07, 0.38, 0.07)), fur, p)
+	var k := PartKit.new()
+	if not PartKit.cached("lane_stray_dog"):
+		stray_dog(k)
+	k.commit(_dog, "Look", 40.0, "lane_stray_dog")
+
+
+## An Indian street dog standing, head to -z (D-1366): lean tan body with a deep chest and a tucked waist, legs with
+## real joints (elbow, wrist; stifle, hock), a wedge head with a darker muzzle, upright ears and the tail curled up
+## over the back. About 0.5 m at the shoulder.
+static func stray_dog(k: PartKit) -> void:
+	var fur := Color(0.36, 0.24, 0.13)
+	var pale := Color(0.5, 0.4, 0.27)
+	var dark := Color(0.12, 0.08, 0.05)
+	# the body, rump (+z) to chest (-z): hw, hh, squareness, lift
+	var path := PackedVector3Array([Vector3(0, 0.45, 0.3), Vector3(0, 0.45, 0.2), Vector3(0, 0.44, 0.05),
+		Vector3(0, 0.44, -0.1), Vector3(0, 0.43, -0.22), Vector3(0, 0.45, -0.29)])
+	k.loft("fabric", fur, path, [Vector4(0.05, 0.05, 0.9, 0.0), Vector4(0.09, 0.1, 0.8, 0.0), Vector4(0.075, 0.075, 0.8, 0.03),
+		Vector4(0.09, 0.12, 0.8, -0.01), Vector4(0.095, 0.13, 0.8, -0.02), Vector4(0.06, 0.08, 0.9, 0.0)], Vector3.RIGHT, 18)
+	k.blob("fabric", pale, Vector3(0, 0.36, -0.2), Vector3(0.07, 0.05, 0.08), Basis.IDENTITY, 0.8, 10, 6)   # paler chest
+	# neck and head
+	k.tube("fabric", fur, PackedVector3Array([Vector3(0, 0.47, -0.24), Vector3(0, 0.56, -0.32), Vector3(0, 0.63, -0.37)]),
+		[0.065, 0.055, 0.045], 10)
+	k.blob("fabric", fur, Vector3(0, 0.66, -0.42), Vector3(0.06, 0.056, 0.07), Basis.IDENTITY, 0.75, 12, 8)
+	var snout := Basis(Vector3.RIGHT, deg_to_rad(12.0))
+	k.blob("fabric", fur.darkened(0.25), Vector3(0, 0.635, -0.5), Vector3(0.028, 0.027, 0.055), snout, 0.75, 10, 6)
+	k.blob("fabric", dark, Vector3(0, 0.625, -0.52), Vector3(0.024, 0.016, 0.04), snout, 0.8, 8, 6)   # lower jaw, darker
+	k.blob("plastic_gloss", Color(0.02, 0.02, 0.02), Vector3(0, 0.646, -0.553), Vector3(0.014, 0.011, 0.01), Basis.IDENTITY, 0.8, 8, 6)
+	for sx: float in [-1.0, 1.0]:
+		k.blob("plastic_gloss", Color(0.03, 0.02, 0.01), Vector3(sx * 0.03, 0.676, -0.468), Vector3(0.008, 0.007, 0.006), Basis.IDENTITY, 0.9, 6, 4)
+		k.cyl("fabric", fur.darkened(0.15), Vector3(sx * 0.032, 0.695, -0.41), Vector3(sx * 0.045, 0.765, -0.395), 0.022, 0.003, 6)
+	# legs: front (shoulder, elbow, wrist, paw) and hind (hip, stifle, hock, paw)
+	for sx: float in [-1.0, 1.0]:
+		k.tube("fabric", fur, PackedVector3Array([Vector3(sx * 0.06, 0.42, -0.2), Vector3(sx * 0.06, 0.27, -0.215),
+			Vector3(sx * 0.055, 0.08, -0.2), Vector3(sx * 0.055, 0.03, -0.215)]), [0.042, 0.028, 0.019, 0.02], 10)
+		k.blob("fabric", pale, Vector3(sx * 0.055, 0.016, -0.228), Vector3(0.022, 0.016, 0.03), Basis.IDENTITY, 0.7, 8, 5)
+		k.tube("fabric", fur, PackedVector3Array([Vector3(sx * 0.065, 0.43, 0.2), Vector3(sx * 0.07, 0.28, 0.15),
+			Vector3(sx * 0.065, 0.13, 0.25), Vector3(sx * 0.062, 0.03, 0.235)]), [0.056, 0.034, 0.02, 0.02], 10)
+		k.blob("fabric", pale, Vector3(sx * 0.062, 0.016, 0.22), Vector3(0.022, 0.016, 0.03), Basis.IDENTITY, 0.7, 8, 5)
+	# the tail, curled up over the rump
+	k.tube("fabric", fur, PackedVector3Array([Vector3(0, 0.47, 0.3), Vector3(0, 0.56, 0.36), Vector3(0.01, 0.64, 0.34),
+		Vector3(0.02, 0.65, 0.27), Vector3(0.025, 0.6, 0.24)]), [0.024, 0.022, 0.019, 0.015, 0.008], 8)
 
 
 func _tick_dog(dt: float) -> void:
