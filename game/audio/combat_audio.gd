@@ -56,7 +56,8 @@ func _on_shot(body: PlayerBody, r: Dictionary) -> void:
 	_announce(body, "gunshot", GUNSHOT_RANGE)
 	var pitch: float = WEAPON_PITCH.get(r.weapon, 1.0)
 	var far := listener_body != null and listener_body.global_position.distance_to(body.global_position) > 60.0
-	_play(SoundBank.gunshot_far if far else SoundBank.gunshot, body.global_position + Vector3(0, 1.4, 0),
+	var takes: Array = SoundBank.gunshots_far if far else SoundBank.gunshots
+	_play(takes[randi() % takes.size()] if not takes.is_empty() else SoundBank.gunshot, body.global_position + Vector3(0, 1.4, 0),
 		pitch * randf_range(0.96, 1.04), 6.0, GUNSHOT_RANGE)
 
 

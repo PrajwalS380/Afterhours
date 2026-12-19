@@ -7,6 +7,11 @@ const RATE := 22050
 
 var gunshot: AudioStreamWAV
 var gunshot_far: AudioStreamWAV
+## Gunshots (D-1293): three takes near and far, so a burst never repeats one sample. Near: the supersonic crack, the
+## muzzle's boom, the action's clack, then the street answering (slapback echoes off the buildings and a long low
+## tail). Far: the crack arrives first and thin, the boom rolls in after it, the echoes smear into thunder.
+var gunshots: Array[AudioStreamWAV] = []
+var gunshots_far: Array[AudioStreamWAV] = []
 var footstep_hard: AudioStreamWAV
 var footstep_metal: AudioStreamWAV
 ## Footsteps by surface (D-1290): "hard" (concrete), "metal" (container roofs), "wet" (concrete in the rain), four
@@ -27,10 +32,15 @@ var hum_loop: AudioStreamWAV         ## UX-002: neon sign hum (50 Hz mains and i
 func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
+	# Quick placeholders now; the real takes are built on a worker thread (about 0.4 s of work on a PC, more on a
+	# phone) and swapped in when ready, so start-up is not slower (D-1293).
 	gunshot = _make(0.45, func(t: float) -> float:
 		return rng.randf_range(-1, 1) * exp(-t * 26.0) * 0.9 + sin(TAU * 55.0 * t) * exp(-t * 14.0) * 0.8)
 	gunshot_far = _make(0.9, func(t: float) -> float:
 		return rng.randf_range(-1, 1) * exp(-t * 7.0) * 0.35 + sin(TAU * 40.0 * t) * exp(-t * 6.0) * 0.4, true)
+	gunshots = [gunshot]
+	gunshots_far = [gunshot_far]
+	_shots_task = WorkerThreadPool.add_task(_build_shots)
 	for kind: String in ["hard", "metal", "wet"]:
 		var takes: Array[AudioStreamWAV] = []
 		for i in 4:
@@ -142,6 +152,76 @@ func _loop(seconds: float, fn: Callable, smooth := false) -> AudioStreamWAV:
 	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	s.loop_end = int(seconds * RATE)
 	return s
+
+
+var _shots_task := -1
+
+
+## The worker's job: three takes near and far, handed back to the main thread.
+func _build_shots() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1193
+	var near: Array[AudioStreamWAV] = []
+	var far: Array[AudioStreamWAV] = []
+	for i in 3:
+		near.append(_shot(rng, false))
+		far.append(_shot(rng, true))
+	_set_shots.call_deferred(near, far)
+
+
+func _set_shots(near: Array[AudioStreamWAV], far: Array[AudioStreamWAV]) -> void:
+	gunshots = near
+	gunshots_far = far
+	gunshot = near[0]
+	gunshot_far = far[0]
+
+
+## Waits for the gunshot takes (tests and tools): true once they are in.
+func shots_ready() -> bool:
+	if _shots_task >= 0 and WorkerThreadPool.is_task_completed(_shots_task):
+		WorkerThreadPool.wait_for_task_completion(_shots_task)
+		_shots_task = -1
+	return _shots_task < 0 and gunshots.size() == 3
+
+
+func _exit_tree() -> void:
+	if _shots_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_shots_task)
+
+
+## One take of a gunshot (D-1293), `far` as heard from over 60 m away.
+func _shot(rng: RandomNumberGenerator, far: bool) -> AudioStreamWAV:
+	var boom_f := rng.randf_range(48.0, 62.0)
+	var echoes: Array = []                              # [delay s, strength]: walls across the street, then further
+	for i in 4:
+		echoes.append([rng.randf_range(0.07, 0.11) + i * rng.randf_range(0.07, 0.13), rng.randf_range(0.25, 0.4) / (1.0 + i * 0.6)])
+	var lp := [0.0, 0.0]                               # a low-passed noise (the boom's body), a slower one (the tail)
+	var gap := rng.randf_range(0.12, 0.2) if far else 0.0   # far away, the boom lags the crack
+	var seconds := 1.6 if far else 1.1
+	return _make(seconds, func(t: float) -> float:
+		var n := rng.randf_range(-1.0, 1.0)
+		lp[0] = float(lp[0]) * 0.7 + n * 0.3
+		lp[1] = float(lp[1]) * 0.97 + n * 0.03
+		var v := 0.0
+		# The crack: a very short, bright N-wave (near) or a thin tick (far).
+		if t < 0.004:
+			v += (1.0 - t / 0.002) * (0.35 if far else 1.0)
+		v += n * exp(-t * (220.0 if not far else 400.0)) * (0.7 if not far else 0.2)
+		# The boom: a thump of low tone and dull noise.
+		var tb := t - gap
+		if tb > 0.0:
+			var body := sin(TAU * boom_f * tb) * exp(-tb * (16.0 if not far else 6.0)) + float(lp[0]) * exp(-tb * (30.0 if not far else 9.0)) * 1.4
+			v += body * (0.8 if not far else 0.55) * minf(tb * (2000.0 if not far else 200.0), 1.0)
+		if not far and t > 0.03 and t < 0.06:
+			v += sin(TAU * 2400.0 * t) * exp(-(t - 0.03) * 220.0) * 0.18     # the action's clack
+		# The street answering: slapback echoes (a dulled copy of the boom) and a long low tail.
+		for e: Array in echoes:
+			var te: float = t - gap - float(e[0])
+			if te > 0.0:
+				v += float(lp[0]) * exp(-te * 22.0) * float(e[1]) * (1.4 if far else 1.0)
+		if t > gap:
+			v += float(lp[1]) * 6.0 * exp(-(t - gap) * (3.5 if not far else 2.2)) * (0.35 if not far else 0.5)
+		return v * 0.62)
 
 
 ## One take of a footstep on `kind` (D-1290). A heel strike (a dull thud and the click of the sole), the toe a few
