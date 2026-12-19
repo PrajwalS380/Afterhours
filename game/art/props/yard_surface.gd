@@ -13,12 +13,13 @@ extends RefCounted
 
 const FAR_M := 95.0
 const SLAB := 6.0                     ## the slab grid
+const GRID := {"market": 3.0}         ## the square is paved in smaller flags
 const EDGE := 86.0                    ## open ground runs this far from the sector's centre (shop rows and pavement beyond)
 const Y_JOINT := 0.006
 const Y_PATCH := 0.004
 const Y_STAIN := 0.007
 const Y_WEED := 0.008
-const JOINT := Color(0.018, 0.018, 0.019)
+const JOINT := Color(0.008, 0.008, 0.009)     ## wet joints: dark breaks across the reflections
 const DUST := Color(0.075, 0.071, 0.065)      ## damp: these parts are not lit by the wet-ground shader
 const REPOUR := Color(0.048, 0.048, 0.047)
 const OIL := Color(0.02, 0.02, 0.024)
@@ -27,7 +28,7 @@ const MOSS := Color(0.07, 0.09, 0.035)
 const GRASS := Color(0.12, 0.17, 0.05)
 const DRY_GRASS := Color(0.2, 0.18, 0.09)
 ## [metallic, roughness] per kind: the high ground drains (less shine), oil and tracks shine, the joints are dull.
-const FINISH := {"joint": Vector2(0.0, 0.95), "dust": Vector2(0.0, 0.7), "repour": Vector2(0.0, 0.45),
+const FINISH := {"joint": Vector2(0.0, 0.35), "dust": Vector2(0.0, 0.7), "repour": Vector2(0.0, 0.45),
 	"oil": Vector2(0.0, 0.12), "track": Vector2(0.0, 0.3), "weed": Vector2(0.0, 0.85)}
 const SKIP := ["docks"]               ## the Docks' quay has its own ground (DocksDressing)
 const TRUCK_YARDS := ["warehouses", "containers"]
@@ -58,7 +59,7 @@ static func add(root: Node3D, sectors: Dictionary, blocked: Array, walls: Array)
 				s.begin(Mesh.PRIMITIVE_TRIANGLES)
 				quarters[key] = s
 			return quarters[key]
-		_joints(put, area, near, rng)
+		_joints(put, area, near, rng, float(GRID.get(id, SLAB)))
 		_patches(put, area, near, rng, id in TRUCK_YARDS)
 		if id in TRUCK_YARDS:
 			_tracks(put, area, near, rng)
@@ -86,24 +87,24 @@ static func add(root: Node3D, sectors: Dictionary, blocked: Array, walls: Array)
 
 
 ## The slab joints: lines every SLAB metres both ways, cut around everything blocked; a few re-poured slabs.
-static func _joints(put: Callable, area: Rect2, near: Array, rng: RandomNumberGenerator) -> void:
+static func _joints(put: Callable, area: Rect2, near: Array, rng: RandomNumberGenerator, slab: float) -> void:
 	var hw := 0.022
-	var first_x := ceilf(area.position.x / SLAB) * SLAB
-	var first_z := ceilf(area.position.y / SLAB) * SLAB
+	var first_x := ceilf(area.position.x / slab) * slab
+	var first_z := ceilf(area.position.y / slab) * slab
 	var x := first_x
 	while x < area.end.x:
 		for run: Vector2 in _free_runs(area.position.y, area.end.y, x, hw, near, false):
 			_strip(put, Vector3(x, Y_JOINT, run.x), Vector3(x, Y_JOINT, run.y), hw, JOINT, "joint")
-		x += SLAB
+		x += slab
 	var z := first_z
 	while z < area.end.y:
 		for run: Vector2 in _free_runs(area.position.x, area.end.x, z, hw, near, true):
 			_strip(put, Vector3(run.x, Y_JOINT, z), Vector3(run.y, Y_JOINT, z), hw, JOINT, "joint")
-		z += SLAB
+		z += slab
 	for i in 26:   # re-poured slabs: one whole slab a shade darker and smoother than its neighbours
-		var sx := first_x + SLAB * rng.randi_range(0, int(area.size.x / SLAB) - 2)
-		var sz := first_z + SLAB * rng.randi_range(0, int(area.size.y / SLAB) - 2)
-		var r := Rect2(sx + hw, sz + hw, SLAB - hw * 2.0, SLAB - hw * 2.0)
+		var sx := first_x + slab * rng.randi_range(0, int(area.size.x / slab) - 2)
+		var sz := first_z + slab * rng.randi_range(0, int(area.size.y / slab) - 2)
+		var r := Rect2(sx + hw, sz + hw, slab - hw * 2.0, slab - hw * 2.0)
 		if _hits(r, near):
 			continue
 		var col := REPOUR.lerp(DUST, rng.randf_range(0.0, 0.35))
