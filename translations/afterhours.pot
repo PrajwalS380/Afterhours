@@ -4619,8 +4619,16 @@ msgstr ""
 msgid "OCT"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "OFFLINE"
+msgstr ""
+
 #: game/ui/radio_briefing.gd
 msgid "ON AIR · %s · Night radio"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "ONLINE"
 msgstr ""
 
 #: game/modes/last_run/last_run_match.gd

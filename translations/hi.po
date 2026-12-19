@@ -3467,7 +3467,13 @@ msgstr ""
 msgid "OCT"
 msgstr ""
 
+msgid "OFFLINE"
+msgstr ""
+
 msgid "ON AIR · %s · Night radio"
+msgstr ""
+
+msgid "ONLINE"
 msgstr ""
 
 msgid "OPENED"

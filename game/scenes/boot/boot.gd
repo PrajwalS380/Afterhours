@@ -1025,22 +1025,71 @@ func open_mode_select() -> Control:
 		var l := UiKit.label(note, 18, UiKit.WARN)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		(p.body as VBoxContainer).add_child(l)
+	var grid := GridContainer.new()   # D-1321: two columns of mode tiles
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	(p.body as VBoxContainer).add_child(grid)
 	for m in _modes():
 		var card := UiKit.button("%s\n%s" % [m[1], m[2]], 20)
-		card.custom_minimum_size = Vector2(0, 96)
+		_style_mode_card(card, str(m[0]))
 		card.toggle_mode = true
 		card.button_pressed = m[0] == _mode
 		var id: String = m[0]
 		card.pressed.connect(func() -> void:
 			set_mode(id)
 			_close_page())
-		(p.body as VBoxContainer).add_child(card)
+		grid.add_child(card)
 		mode_cards[id] = card
 	(p.back as Button).pressed.connect(_close_page)
 	_show_page(p.root)
 	if api.has_method("mm_stats") and api.signed_in():
 		load_mode_stats()   # not awaited: the page opens at once, the numbers follow
 	return p.root
+
+
+## D-1321: a mode tile: text on the left, a stripe in the mode's colour (online pink, against bots cyan, solo
+## amber), a small ONLINE / OFFLINE tag, and the chosen one outlined.
+func _style_mode_card(card: Button, id: String) -> void:
+	var online := id in ["online", "ranked", "night_shift", "clue_hunt", "job"]
+	var solo := id in ["training", "contracts", "case_files"]
+	var col := UiKit.NEON if online else (UiKit.WARN if solo else UiKit.CYAN)
+	card.custom_minimum_size = Vector2(0, 118)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var box := StyleBoxFlat.new()
+		var on := st in ["pressed", "hover_pressed"]
+		box.bg_color = Color(col, 0.16) if on else (Color(0.11, 0.13, 0.19, 0.95) if st == "hover" else Color(0.07, 0.085, 0.13, 0.9))
+		if st == "disabled":
+			box.bg_color = Color(0.05, 0.06, 0.09, 0.6)
+		box.border_width_left = 6
+		box.border_color = Color(col, 0.35 if st == "disabled" else 1.0)
+		if on:
+			box.set_border_width_all(2)
+			box.border_width_left = 6
+		box.set_corner_radius_all(4)
+		box.content_margin_left = 22
+		box.content_margin_right = 96
+		box.content_margin_top = 12
+		box.content_margin_bottom = 12
+		card.add_theme_stylebox_override(st, box)
+	card.add_theme_color_override("font_pressed_color", Color.WHITE)
+	card.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
+	var tag := Label.new()
+	tag.text = UiKit.t("ONLINE") if online else UiKit.t("OFFLINE")
+	tag.add_theme_font_size_override("font_size", 13)
+	tag.add_theme_color_override("font_color", col)
+	tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	tag.offset_left = -90
+	tag.offset_right = -12
+	tag.offset_top = 10
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(tag)
 
 
 ## HUB-002 AC2: player counts and typical wait on the online modes. No server → greyed with the reason.

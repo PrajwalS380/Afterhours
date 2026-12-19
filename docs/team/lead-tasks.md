@@ -278,6 +278,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-281 | Menus: app theme, night-city page backdrop, welcome logo screen (D-1318); loading screen (D-1319). `tests/tools/scene_render.tscn` renders any screen. | D-1318 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-282 | Results: placement, headline, stat tiles, standings strips (D-1320). | D-1320 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-283 | Mode select: two-column tiles with colour stripe and ONLINE/OFFLINE tag (D-1321). | D-1321 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
