@@ -162,8 +162,23 @@ static func clean_name(raw: Variant) -> String:
 	return out if out != "" else "Player"
 
 
+## ENet drops a peer's unreliable packets (our snapshots and inputs) when its round trip jumps, and by default
+## climbs back by 2/32 every 5 s: one stall on a busy machine or a phone could starve a player of snapshots for a
+## minute while reliable events still arrived (L-243). We already cope with lost snapshots ourselves, so: still back
+## off a little when the round trip grows, but recover fully on the next good acknowledgement.
+const THROTTLE_INTERVAL_MS := 1000
+const THROTTLE_DECELERATION := 2
+
+
+static func steady_throttle(packet_peer: ENetPacketPeer) -> void:
+	if packet_peer:
+		packet_peer.throttle_configure(THROTTLE_INTERVAL_MS, ENetPacketPeer.PACKET_THROTTLE_SCALE, THROTTLE_DECELERATION)
+
+
 func _on_server_peer_connected(peer_id: int) -> void:
 	print("NET peer joined id=%d" % peer_id)
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		steady_throttle((multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer_id))
 	_s_welcome.rpc_id(peer_id, match_id, BuildInfo.VERSION)
 	peer_joined.emit(peer_id)
 
@@ -256,6 +271,8 @@ func _client_auth(_peer_id: int, _data: PackedByteArray) -> void:
 func _on_peer_authenticating(peer_id: int) -> void:
 	if is_server:
 		return  # Server waits for the client's hello in _server_auth.
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:   # our inputs to the server: same as its snapshots (L-243)
+		steady_throttle((multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(peer_id))
 	var hello := {"proto": PROTOCOL_VERSION, "token": _token, "version": BuildInfo.VERSION, "name": player_name,
 		"ticket": match_ticket, "duo": match_duo, "group": match_group_id, "approach": match_approach, "avatar": str(Settings.get_value("profile", "avatar"))}
 	_scene_multiplayer().send_auth(peer_id, JSON.stringify(hello).to_utf8_buffer())
