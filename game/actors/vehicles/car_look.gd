@@ -347,14 +347,24 @@ func _glasshouse(k: PartKit) -> void:
 	if style.get("antenna", false):
 		var p := _gp(_roof0 + 0.12, PI * 0.5, 0.004)
 		k.blob("polymer", BLACK, p + Vector3(0, 0.025, 0), Vector3(0.025, 0.03, 0.07), Basis(), 0.6)    # shark fin
-	# wipers on the screen's foot
+	# wipers parked along the screen's foot (D-1308): a pivot cap, the arm out across the glass with its spring bump,
+	# and the blade lying on the glass beside it (rubber edge, metal spine). The blade used to stand out square to
+	# the arm, which on the van's upright screen put it in the air in front of the glass.
 	var ws := _cab1 - 0.08
 	for s: float in [-0.45, 0.15]:
-		var root := _gp(ws, PI * 0.5 + s * 0.4, 0.01)
-		var tip := _gp(ws - 0.15, PI * 0.5 + s * 0.4 - 0.7, 0.012)
-		k.tube("metal_dark", BLACK, PackedVector3Array([root, root.lerp(tip, 0.5) + Vector3(0, 0.012, 0), tip]), 0.006, 6)
-		k.tube("rubber", BLACK, PackedVector3Array([tip + (tip - root).cross(Vector3.UP).normalized() * 0.22,
-			tip - (tip - root).cross(Vector3.UP).normalized() * 0.22]), 0.007, 6)
+		var a0 := PI * 0.5 + s * 0.4
+		var root := _gp(ws, a0, 0.01)
+		var tip := _gp(ws - 0.05, a0 - 0.85, 0.016)
+		k.blob("polymer", BLACK, root, Vector3(0.018, 0.012, 0.018), Basis(), 0.5)
+		k.tube("metal_dark", BLACK, PackedVector3Array([root, root.lerp(tip, 0.35) + Vector3(0, 0.01, 0), tip]), 0.005, 6)
+		var blade := PackedVector3Array()
+		var spine := PackedVector3Array()
+		for j in 7:
+			var a := lerpf(a0 + 0.08, a0 - 0.95, j / 6.0)
+			blade.append(_gp(ws - 0.07, a, 0.006))
+			spine.append(_gp(ws - 0.07, a, 0.012))
+		k.tube("rubber", BLACK, blade, 0.0045, 5)
+		k.tube("metal_dark", BLACK, spine, 0.004, 5)
 	# cowl grille below the screen
 	k.box("polymer", BLACK, V(_cab1 - 0.02, _edges(data.body_profile, _cab1).y + 0.01), Vector3(data.width * 0.8, 0.02, 0.08))
 
@@ -525,12 +535,43 @@ func _sides(k: PartKit) -> void:
 	k.fine = false
 	for s: float in [-1.0, 1.0]:
 		# handles on each door, a little below the belt
-		for x: float in ([_door_b - 0.14, _door_r + 0.12] if not style.get("sliding", false) else [_door_b - 0.14, _door_b - 0.32]):
+		# (D-1308: the front door's handle was on the rear door's front edge, so the front door had none.)
+		var first := true
+		for x: float in ([_door_b + 0.12, _door_r + 0.12] if not style.get("sliding", false) else [_door_b + 0.12, _door_b - 0.14]):
 			var p := _bp(x, _belt_a(x) - 0.5, 0.004)
 			p.x = s * absf(p.x)
 			k.box("rubber", BLACK, p + Vector3(-s * 0.002, 0, 0), Vector3(0.006, 0.035, 0.15))
 			k.blob("chrome" if style.get("chrome", false) else "paint", CHROME if style.get("chrome", false) else paint,
 				p + Vector3(s * 0.008, 0, 0), Vector3(0.012, 0.016, 0.07), Basis(), 0.35)
+			if first:                     # the key lock just behind the front door's handle
+				k.fine = true
+				var lk := p + Vector3(-s * 0.002, 0, 0.1)
+				k.cyl("chrome", CHROME, lk, lk + Vector3(s * 0.007, 0, 0), 0.009, 0.008, 12)
+				k.cyl("metal_dark", BLACK, lk + Vector3(s * 0.007, 0, 0), lk + Vector3(s * 0.0078, 0, 0), 0.0045, -1.0, 8)
+				k.fine = false
+			first = false
+		# rubbing strip along the doors (D-1308): a black rubber band, a chrome inlay on chrome models; broken at
+		# each shut line so the doors still open as separate panels.
+		var spans := [[_door_r + 0.015, _door_b - 0.015], [_door_b + 0.015, _door_f - 0.015]]
+		for sp: Array in spans:
+			var strip := PackedVector3Array()
+			var inlay := PackedVector3Array()
+			for x in _stations(sp[0], sp[1], 0.08):
+				var a := 0.0                      # half way up the body side
+				var p := _bp(x, a, 0.006)
+				strip.append(Vector3(s * absf(p.x), p.y, p.z))
+				var q := _bp(x, a, 0.0125)
+				inlay.append(Vector3(s * absf(q.x), q.y, q.z))
+			k.tube("rubber", BLACK, strip, 0.0085, 6)
+			if style.get("chrome", false):
+				k.tube("chrome", CHROME, inlay, 0.0022, 4)
+		# side indicator repeater on the front wing, behind the wheel arch
+		var rx: float = _wx[0] - _arch_r * 0.55
+		var rp := _bp(rx, 0.02, 0.003)
+		rp.x = s * absf(rp.x)
+		k.blob("chrome" if style.get("chrome", false) else "polymer", CHROME if style.get("chrome", false) else BLACK,
+			rp, Vector3(0.005, 0.017, 0.036), Basis(), 0.45)
+		k.blob("amber", Color(1, 0.6, 0.1), rp + Vector3(s * 0.003, 0, 0), Vector3(0.004, 0.012, 0.029), Basis(), 0.45)
 		# door mirror: arm, housing, glass, an indicator repeater
 		var m := _bp(_door_f - 0.1, _belt_a(0.0) - 0.1, 0.0)
 		m.x = s * absf(m.x)
@@ -551,6 +592,9 @@ func _sides(k: PartKit) -> void:
 	fp.x = -absf(fp.x)
 	k.fine = true
 	k.torus("rubber", BLACK, fp, Vector3.LEFT, 0.06, 0.002, 20, 3)
+	# the flap itself, a hair proud of the panel, with a finger notch at its back edge (D-1308)
+	k.blob("paint", paint, fp + Vector3(-0.0015, 0, 0), Vector3(0.0025, 0.057, 0.057), Basis(), 0.9)
+	k.blob("polymer", BLACK, fp + Vector3(-0.002, 0, 0.05), Vector3(0.002, 0.014, 0.006), Basis(), 0.5)
 	k.fine = false
 	if style.get("sliding", false):
 		for s: float in [-1.0, 1.0]:
