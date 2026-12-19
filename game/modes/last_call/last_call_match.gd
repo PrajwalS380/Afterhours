@@ -176,6 +176,9 @@ func _weighted(table: Dictionary) -> String:
 	return table.keys()[0]
 
 
+const CARRIER_WAIT_M := 18.0   ## how far from a closed exit a bot carrying clues waits for it to open (L-247)
+
+
 ## Where the match wants a bot to go: an open extraction it can still reach, or out of the dark.
 func bot_objective(b: PlayerBody) -> Dictionary:
 	if rules == null:
@@ -214,6 +217,23 @@ func bot_objective(b: PlayerBody) -> Dictionary:
 				nearest = d
 				safest = centre
 		return {"pos": safest}
+	if not b.carried_clues.is_empty():
+		# Clue Hunt / Case Files (L-247): evidence is only safe once out. With no exit usable yet, a carrier waits
+		# near the one that opens soonest instead of joining a vault raid with the clues on it.
+		var soonest := {}
+		var wait := INF
+		for e in rules.extraction_status():
+			if e.seats <= 0:
+				continue
+			var t: float = (0.0 if e.open else float(e.opens_in)) + b.global_position.distance_to(e.pos) / 5.0
+			if t < wait:
+				wait = t
+				soonest = e
+		if not soonest.is_empty():
+			var to_me: Vector3 = b.global_position - soonest.pos
+			to_me.y = 0.0
+			var hold_at: Vector3 = soonest.pos + (to_me.normalized() * CARRIER_WAIT_M if to_me.length() > CARRIER_WAIT_M else to_me)
+			return {"pos": hold_at}
 	return vault_objective(b)
 
 
