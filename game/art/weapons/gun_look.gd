@@ -442,7 +442,7 @@ func _vesper(k: PartKit) -> void:
 	for i in 3:
 		k.box("polymer", Color(0.015, 0.015, 0.017), P(0.13 + i * 0.012, -0.009), Vector3(0.026, 0.004, 0.004))
 	k.fine = false
-	_grip(k, P(0.03, -0.005), 0.11, 18.0, 0.0145, 0.028, POLY)
+	_grip(k, P(0.034, -0.005), 0.11, 18.0, 0.0145, 0.0245, POLY)   # D-1336: slimmer, closer to the guard
 	k.blob("polymer", POLY.lightened(0.04), P(0.005, -0.06) + Vector3(0, 0, 0.0), Vector3(0.012, 0.045, 0.008),
 		Basis(Vector3.RIGHT, -deg_to_rad(18.0)), 0.3)
 	k.blob("polymer", POLY.lightened(0.05), P(0.0, -0.112), Vector3(0.015, 0.006, 0.032), Basis(), 0.3)
@@ -626,7 +626,7 @@ func _volt(k: PartKit) -> void:
 		k.box("polymer", BLACK, P(0.008, 0.0485, x), Vector3(0.003, 0.004, 0.006))
 	k.box("polymer", BLACK, P(0.14, 0.0485), Vector3(0.003, 0.004, 0.005))
 	k.fine = false
-	_grip(k, P(0.03, -0.004), 0.1, 18.0, 0.015, 0.027, POLY)
+	_grip(k, P(0.034, -0.004), 0.1, 18.0, 0.015, 0.0245, POLY)   # D-1336
 	_trigger(k, 0.07, -0.006, 0.03, 0.05)
 	k.blob("polymer", BLACK, P(0.03, 0.048), Vector3(0.008, 0.004, 0.014), Basis(), 0.3)   # arc switch
 	# battery pack: the grip's base, a grey block with a latch at its front

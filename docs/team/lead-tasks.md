@@ -308,6 +308,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-296 | YardSurface: joints, patches, oil, tracks and weeds inside the sectors (D-1334). | D-1334 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-297 | Windscreen frit, window surrounds, wider A pillars on the cars (D-1335). | D-1335 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-298 | Slimmer pistol grips on the Vesper 9 and Volt T2 (D-1336). | D-1336 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
