@@ -3671,6 +3671,10 @@ msgstr ""
 msgid "Leave whenever you feel uncomfortable. You don't owe anyone an explanation."
 msgstr ""
 
+#: game/ui/touch_controls.gd
+msgid "Leave?"
+msgstr ""
+
 #: game/crew/crew_bank_screen.gd
 msgid "Ledger"
 msgstr ""
@@ -6403,6 +6407,10 @@ msgstr ""
 msgid "Stash box"
 msgstr ""
 
+#: game/ui/touch_controls.gd
+msgid "Stay"
+msgstr ""
+
 #: game/ui/tutorial_guide.gd
 msgid "Stay here"
 msgstr ""
@@ -8517,6 +8525,10 @@ msgstr ""
 
 #: game/modes/siege/siege_scene.gd
 msgid "You won: %s."
+msgstr ""
+
+#: game/ui/touch_controls.gd
+msgid "You'll go back to the menu."
 msgstr ""
 
 #: game/modes/territory/territory_scene.gd

@@ -2756,6 +2756,9 @@ msgstr ""
 msgid "Leave whenever you feel uncomfortable. You don't owe anyone an explanation."
 msgstr ""
 
+msgid "Leave?"
+msgstr ""
+
 msgid "Ledger"
 msgstr ""
 
@@ -4805,6 +4808,9 @@ msgstr ""
 msgid "Stash box"
 msgstr ""
 
+msgid "Stay"
+msgstr ""
+
 msgid "Stay here"
 msgstr "यहीं रहें"
 
@@ -6390,6 +6396,9 @@ msgid "You were thrown out."
 msgstr ""
 
 msgid "You won: %s."
+msgstr ""
+
+msgid "You'll go back to the menu."
 msgstr ""
 
 msgid "You're down. A teammate can pick you up."

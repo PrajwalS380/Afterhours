@@ -57,6 +57,9 @@ var opacity := {}             ## button id → 0.15..1 (CBT-010); missing = 1
 var edit_mode := false        ## layout editor open: draw every button, contextual ones dimmed
 var highlight := ""           ## layout editor: the selected button gets a coloured ring
 var enabled := true           ## false while a menu/panel is open
+## D-1331: MENU first asks "Leave?" (one stray tap used to end the match). Scenes with their own flow turn it off.
+var confirm_menu := true
+var leave_confirm: Control
 var hidden_buttons := {"interact": true, "bandage": true, "medkit": true, "adrenaline": true, "frag": true, "smoke": true, "flash": true, "ping": true, "chat": true, "bag": true}   ## contextual buttons only appear when usable
 var move := Vector2.ZERO      ## x right, y forward, length ≤ 1
 var sprint_locked := false
@@ -133,7 +136,10 @@ func _on_touch(finger: int, pos: Vector2, pressed: bool) -> void:
 			if button == "view":
 				view_pressed.emit()
 			elif button == "menu":
-				menu_pressed.emit()
+				if confirm_menu:
+					open_leave_confirm()
+				else:
+					menu_pressed.emit()
 		elif pos.x < _screen().x * JOYSTICK_ZONE and _joy_finger == -1:
 			_joy_finger = finger
 			_joy_origin = pos
@@ -276,3 +282,52 @@ func _draw() -> void:
 		draw_arc(_joy_origin, radius, 0, TAU, 48, Color(1, 1, 1, 0.4), 2.0)
 		var knob := _joy_origin + Vector2(move.x, -move.y) * radius
 		draw_circle(knob, radius * 0.4, Color(1.0, 0.24, 0.5, 0.75) if sprint_locked else Color(1, 1, 1, 0.5))
+
+
+## D-1331: the "Leave?" card over the match. Stay closes it; Leave sends `menu_pressed` as the button used to.
+## The controls ignore touches while it is open.
+func open_leave_confirm() -> void:
+	if leave_confirm and is_instance_valid(leave_confirm):
+		return
+	var was := enabled
+	enabled = false
+	release_all()
+	var root := Control.new()
+	root.name = "LeaveConfirm"
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(root)
+	leave_confirm = root
+	var dim := ColorRect.new()
+	dim.color = Color(0.01, 0.012, 0.02, 0.6)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+	var card := UiKit.card()
+	card.custom_minimum_size = Vector2(520, 0)
+	center.add_child(card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	card.add_child(col)
+	col.add_child(UiKit.label("Leave?", 30, Color.WHITE))
+	col.add_child(UiKit.label("You'll go back to the menu.", 19, UiKit.MUTED))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	col.add_child(row)
+	var close := func() -> void:
+		root.queue_free()
+		leave_confirm = null
+		enabled = was
+	var stay := UiKit.button("Stay", 22, close)
+	stay.name = "Stay"
+	stay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(stay)
+	var leave := UiKit.primary_button("Leave", 22, func() -> void:
+		close.call()
+		menu_pressed.emit())
+	leave.name = "Leave"
+	leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	leave.custom_minimum_size = Vector2(0, 64)
+	row.add_child(leave)

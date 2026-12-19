@@ -177,3 +177,24 @@ func test_team_rows_draw_for_a_partner() -> void:
 	me.queue_free()
 	mate.queue_free()
 	hud.queue_free()
+
+
+func test_menu_asks_before_leaving() -> void:
+	var touch: TouchControls = load("res://game/ui/touch_controls.gd").new()
+	add_child(touch)
+	await get_tree().process_frame
+	var left := [0]
+	touch.menu_pressed.connect(func() -> void: left[0] += 1)
+	touch.open_leave_confirm()
+	var card := touch.get_node_or_null("LeaveConfirm")
+	assert_true(card != null, "confirm card shown")
+	assert_false(touch.enabled, "controls paused under the card")
+	(card.find_child("Stay", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_eq(left[0], 0, "Stay does not leave")
+	assert_true(touch.enabled, "controls back after Stay")
+	touch.open_leave_confirm()
+	card = touch.get_node_or_null("LeaveConfirm")
+	(card.find_child("Leave", true, false) as Button).pressed.emit()
+	assert_eq(left[0], 1, "Leave leaves")
+	touch.queue_free()

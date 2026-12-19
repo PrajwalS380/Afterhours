@@ -347,6 +347,7 @@ func _build_ui() -> void:
 	for id in HIDE_BUTTONS:
 		touch.set_button_visible(id, false)
 	touch.view_pressed.connect(func() -> void: rig.toggle_view())
+	touch.confirm_menu = false   # the date has its own End date bar (D-1331)
 	touch.menu_pressed.connect(func() -> void: _confirm_leave())
 	# End date, always on screen (AC3): top centre, above everything else.
 	_end_bar = HBoxContainer.new()
