@@ -234,6 +234,7 @@ func _show_arc(points: PackedVector3Array) -> void:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.albedo_color = Color("ffb35c")
 		mat.no_depth_test = true   # visible through the wall it will bounce off
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED   # the ribbon and ring show from above and below
 		_arc.material_override = mat
 		_arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		body.get_parent().add_child(_arc)
@@ -242,16 +243,39 @@ func _show_arc(points: PackedVector3Array) -> void:
 	_arc.visible = points.size() >= 2
 	if points.size() < 2:
 		return
-	m.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
-	for p in points:
-		m.surface_add_vertex(p)
-	m.surface_end()
-	# A small cross where it ends up.
-	var end := points[points.size() - 1]
-	m.surface_begin(Mesh.PRIMITIVE_LINES)
-	for d in [Vector3(0.5, 0, 0), Vector3(0, 0, 0.5)]:
-		m.surface_add_vertex(end - d)
-		m.surface_add_vertex(end + d)
+	# D-1330: a dashed ribbon (a 1-pixel line is lost on a phone) in the grenade's colour, and a ring on the ground
+	# as wide as what it does there (the frag's blast, the smoke cloud, the flash's reach).
+	var col: Color = {"frag": Color("ffb35c"), "smoke": Color("dfe6ee"), "flash": Color("fff3a0")}.get(aiming_throw, Color("ffb35c"))
+	(_arc.material_override as StandardMaterial3D).albedo_color = col
+	m.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in points.size() - 1:
+		if i % 3 == 2:   # every third piece left out: dashes
+			continue
+		var a := points[i]
+		var b := points[i + 1]
+		var seg := b - a
+		if seg.length() < 0.001:
+			continue
+		var side := seg.cross(Vector3.UP).normalized() * 0.045
+		if side.length() < 0.001:
+			side = Vector3(0.045, 0, 0)
+		for v: Vector3 in [a - side, a + side, b + side, a - side, b + side, b - side]:
+			m.surface_add_vertex(v)
+	var end := points[points.size() - 1] + Vector3(0, 0.04, 0)
+	var radius := float(ItemTable.THROWABLES.get(aiming_throw, {}).get("radius", 1.0))
+	var n := 40
+	for i in n:   # the ring: a thin band
+		var t0 := TAU * i / n
+		var t1 := TAU * (i + 1) / n
+		var o0 := Vector3(cos(t0), 0, sin(t0))
+		var o1 := Vector3(cos(t1), 0, sin(t1))
+		for v: Vector3 in [end + o0 * radius, end + o1 * radius, end + o1 * (radius - 0.12),
+				end + o0 * radius, end + o1 * (radius - 0.12), end + o0 * (radius - 0.12)]:
+			m.surface_add_vertex(v)
+	for d: Vector3 in [Vector3(0.35, 0, 0), Vector3(0, 0, 0.35)]:   # and a cross at the exact spot
+		var w := Vector3(-d.z, 0, d.x) * 0.15
+		for v: Vector3 in [end - d - w, end - d + w, end + d + w, end - d - w, end + d + w, end + d - w]:
+			m.surface_add_vertex(v)
 	m.surface_end()
 
 
