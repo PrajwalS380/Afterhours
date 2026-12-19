@@ -71,3 +71,12 @@ func test_kill_feed_keeps_the_gun_and_the_text_form() -> void:
 	assert_eq(HudIcons.gun_kind(hud._feed[0][2].gun), "rifle")
 	shooter.queue_free()
 	hud.queue_free()
+
+
+func test_compass_bearings_run_clockwise_from_north() -> void:
+	assert_near(CombatHud.bearing_of_yaw(0.0), 0.0, 0.01, "facing −Z is north")
+	assert_near(CombatHud.bearing_of_yaw(-PI * 0.5), 90.0, 0.01, "turning right faces east")
+	assert_near(CombatHud.bearing_of_yaw(PI * 0.5), 270.0, 0.01)
+	assert_near(CombatHud.bearing_to(Vector3.ZERO, Vector3(10, 0, 0)), 90.0, 0.01, "+X is east")
+	assert_near(CombatHud.bearing_to(Vector3.ZERO, Vector3(0, 0, 10)), 180.0, 0.01, "+Z is south")
+	assert_near(CombatHud.bearing_to(Vector3.ZERO, Vector3(-10, 0, -10)), 315.0, 0.01)

@@ -322,6 +322,10 @@ func _process(delta: float) -> void:
 		(pg.node as Node).queue_free()
 	_pings = _pings.filter(func(p: Dictionary) -> bool: return p.until > now)
 	minimap.pings = _pings
+	var marks: Array = _pings.map(func(p: Dictionary) -> Array: return [p.pos, Color(1, 0.78, 0.35)])
+	if partner and is_instance_valid(partner):
+		marks.append([partner.global_position, Color("3de0ff")])
+	hud.compass_marks = marks   # D-1316
 
 
 func _spectating_text() -> String:

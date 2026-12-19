@@ -270,6 +270,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-277 | HUD: weapon slot tiles with gun silhouettes, centred health bar, armour icons (D-1314). | D-1314 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-278 | HUD: kill feed rows with gun silhouettes, knock and bleed-out marks (D-1315). | D-1315 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-279 | HUD: compass strip with heading and partner/ping marks (D-1316). | D-1316 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

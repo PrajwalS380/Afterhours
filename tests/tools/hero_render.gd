@@ -83,6 +83,7 @@ func _match_shot(scene: Node3D, cam: Camera3D, out: String) -> void:
 	hud.kill(player, "You", "Dusk", false)
 	hud.kill(null, "Bleed-out", "Mika", false)
 	hud.feed("Raven pinged a spot")
+	hud.compass_marks = [[player.global_position + Vector3(30, 0, -40), Color(1, 0.78, 0.35)], [Vector3(-200, 0, 0), Color("3de0ff")]]
 	for i in 3:   # feed lines fade in over 0.15 s and out after 6 s: add them just before the shot
 		await get_tree().process_frame
 	var img := get_viewport().get_texture().get_image()

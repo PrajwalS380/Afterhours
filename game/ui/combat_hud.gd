@@ -27,6 +27,8 @@ var _recent_damage: Array = []   ## [time, damage] for DPS
 var _whiteout: ColorRect            ## flashbang (CBT-009)
 var _recap_label: Label             ## CBT-015 death recap
 var _recap_until := 0.0
+## D-1316: places to mark on the compass, each [world position, colour] (a mode fills this: partner, pings).
+var compass_marks: Array = []
 var _trail := 1.0                  ## D-1314: the pale strip behind the health bar
 const RECAP_TIME := 8.0
 ## D-1314: weapon slots and health bar at the bottom centre, like big shooters: where the row is centred
@@ -196,6 +198,7 @@ func _draw() -> void:
 	_draw_slots(screen)
 	_draw_health(screen)
 	_draw_feed(screen)
+	_draw_compass(screen)
 
 	# Damage-direction arcs around the crosshair, pointing at whoever hit us.
 	if camera_rig:
@@ -364,3 +367,75 @@ func _draw_feed(screen: Vector2) -> void:
 							c + Vector2(r * 0.86, r * 0.0)]), Color(0.85, 0.2, 0.25, a))
 			x += float(p[2]) + 8.0
 		y += row
+
+
+## Which way the camera looks, in degrees clockwise from north (−Z), 0…360.
+static func bearing_of_yaw(yaw: float) -> float:
+	return fposmod(-rad_to_deg(yaw), 360.0)
+
+
+## Where a point lies from `from`, in degrees clockwise from north.
+static func bearing_to(from: Vector3, to: Vector3) -> float:
+	return fposmod(rad_to_deg(atan2(to.x - from.x, -(to.z - from.z))), 360.0)
+
+
+const COMPASS_SPAN := 150.0   ## degrees shown across the strip
+
+
+## The compass strip along the top centre (D-1316): a tick every 5°, numbers every 15°, letters for the eight
+## winds (N in amber), the heading in a box at the centre, and marks for `compass_marks` (pinned to the edge when
+## they are behind you).
+func _draw_compass(screen: Vector2) -> void:
+	if camera_rig == null:
+		return
+	var font := ThemeDB.fallback_font
+	var w := screen.x * 0.34
+	var h := maxf(22.0, screen.y * 0.042)
+	var strip := Rect2(screen.x * 0.5 - w * 0.5, screen.y * 0.008, w, h)
+	var head := bearing_of_yaw(camera_rig.yaw)
+	var px := w / COMPASS_SPAN
+	var fs := maxi(9, int(h * 0.36))
+	var centre := strip.position.x + w * 0.5
+	var box_w := fs * 2.8
+	# A dark backing that fades out at both ends, so the strip reads against fog and sky.
+	var dark := Color(0.02, 0.03, 0.05, 0.42)
+	var clear := Color(dark, 0.0)
+	var q := w * 0.2
+	draw_polygon(PackedVector2Array([strip.position, strip.position + Vector2(q, 0), strip.position + Vector2(q, h), strip.position + Vector2(0, h)]),
+		PackedColorArray([clear, dark, dark, clear]))
+	draw_rect(Rect2(strip.position + Vector2(q, 0), Vector2(w - q * 2.0, h)), dark)
+	draw_polygon(PackedVector2Array([strip.position + Vector2(w - q, 0), strip.position + Vector2(w, 0), strip.end, strip.position + Vector2(w - q, h)]),
+		PackedColorArray([dark, clear, clear, dark]))
+	var start := int(floor((head - COMPASS_SPAN * 0.5) / 5.0)) * 5
+	var d := start
+	while d <= head + COMPASS_SPAN * 0.5:
+		var x := centre + (d - head) * px
+		var edge := clampf(1.0 - absf(x - centre) / (w * 0.5), 0.0, 1.0)
+		var a := smoothstep(0.0, 0.25, edge)
+		var deg := posmod(d, 360)
+		if x > strip.position.x and x < strip.end.x and absf(x - centre) > box_w * 0.5 + 2.0:
+			var major := deg % 15 == 0
+			var tick_h := h * (0.3 if major else 0.16)
+			draw_line(Vector2(x, strip.end.y - tick_h), Vector2(x, strip.end.y), Color(1, 1, 1, 0.75 * a), 1.0 if not major else 1.5)
+			var clear_of_box := absf(x - centre) > box_w * 0.5 + fs * 1.3
+			if deg % 45 == 0 and clear_of_box:
+				var wind: String = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][deg / 45]
+				var wc := Color(1, 0.78, 0.35, a) if deg == 0 else Color(1, 1, 1, 0.95 * a)
+				draw_string(font, Vector2(x - fs * 2.0, strip.position.y + fs + 1), wind, HORIZONTAL_ALIGNMENT_CENTER, fs * 4.0, fs + 2, wc)
+			elif major and deg % 45 != 0 and clear_of_box:
+				draw_string(font, Vector2(x - fs * 2.0, strip.position.y + fs), str(deg), HORIZONTAL_ALIGNMENT_CENTER, fs * 4.0, fs - 1, Color(1, 1, 1, 0.7 * a))
+		d += 5
+	var box := Rect2(centre - box_w * 0.5, strip.position.y, box_w, h * 0.62)
+	draw_rect(box, Color(0.02, 0.03, 0.05, 0.6))
+	draw_rect(box, Color(1, 1, 1, 0.7), false, 1.0)
+	draw_string(font, Vector2(box.position.x, box.position.y + fs + 1), "%03d" % (roundi(head) % 360), HORIZONTAL_ALIGNMENT_CENTER, box_w, fs + 1, Color.WHITE)
+	draw_colored_polygon(PackedVector2Array([Vector2(centre - 4, strip.end.y + 6), Vector2(centre + 4, strip.end.y + 6), Vector2(centre, strip.end.y + 1)]), Color(1, 1, 1, 0.9))
+	if body == null:
+		return
+	for m: Array in compass_marks:
+		var rel := wrapf(bearing_to(body.global_position, m[0]) - head, -180.0, 180.0)
+		var x := centre + clampf(rel, -COMPASS_SPAN * 0.5, COMPASS_SPAN * 0.5) * px
+		var c: Color = m[1]
+		var y := strip.end.y + 14.0   # under the strip and its centre notch, pointing up at the bearing
+		draw_colored_polygon(PackedVector2Array([Vector2(x, y - 6), Vector2(x + 5, y), Vector2(x, y + 6), Vector2(x - 5, y)]), c)
+		draw_polyline(PackedVector2Array([Vector2(x, y - 6), Vector2(x + 5, y), Vector2(x, y + 6), Vector2(x - 5, y), Vector2(x, y - 6)]), Color(0, 0, 0, 0.6), 1.0)
