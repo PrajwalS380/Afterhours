@@ -909,6 +909,81 @@ static func shutter_guides(k: PartKit) -> void:
 			k.bolt(Vector3(x - sx * 0.02, y, 0.064), Vector3(0, 0, 1), 0.009, Color(0.3, 0.28, 0.25))
 
 
+## Hides a collision box's own mesh: a modelled look stands in its place.
+func _hide_look(body: Node) -> void:
+	for c in body.get_children():
+		if c is MeshInstance3D:
+			c.visible = false
+
+
+## A PartKit look at `at`, turned `yaw` radians, built once per key.
+func _prop(key: String, at: Vector3, yaw: float, build: Callable) -> void:
+	var n := Node3D.new()
+	n.name = key.to_pascal_case()
+	n.position = at
+	n.rotation.y = yaw
+	add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached("lane_" + key):
+		build.call(k)
+	k.commit(n, "Look", 40.0, "lane_" + key)
+
+
+## A 200-litre steel drum (D-1368): 0.58 m across, 0.88 m tall, two rolling hoops, rolled chime rims, a recessed
+## lid with two bungs; faded paint, scuffed bare at the rims, a little rust at the foot.
+static func oil_drum(k: PartKit, paint: Color, seed_i: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 700 + seed_i
+	var col := paint.lerp(Color(0.3, 0.3, 0.3), rng.randf_range(0.1, 0.3))
+	var prof := PackedVector2Array([Vector2(0.27, 0.0), Vector2(0.288, 0.006), Vector2(0.29, 0.03), Vector2(0.287, 0.04),
+		Vector2(0.287, 0.285), Vector2(0.297, 0.295), Vector2(0.297, 0.305), Vector2(0.287, 0.315), Vector2(0.287, 0.565),
+		Vector2(0.297, 0.575), Vector2(0.297, 0.585), Vector2(0.287, 0.595), Vector2(0.287, 0.85), Vector2(0.29, 0.862),
+		Vector2(0.288, 0.88), Vector2(0.275, 0.882), Vector2(0.272, 0.868)])
+	k.lathe("paint_matte", col, Vector3.ZERO, Vector3.UP, prof, 24, 0.0, false)
+	k.cyl("paint_matte", Color(0.02, 0.02, 0.02), Vector3(0, 0.0005, 0), Vector3(0, 0.001, 0), 0.32, -1.0, 24)   # contact shade
+	k.cyl("paint_matte", col.darkened(0.1), Vector3(0, 0.866, 0), Vector3(0, 0.868, 0), 0.272, -1.0, 24)   # the lid
+	for r in [Vector2(0.0, 0.884), Vector2(0.0, 0.035)]:   # bare steel where rims get knocked
+		k.torus("metal", Color(0.36, 0.35, 0.33), Vector3(0, r.y, 0), Vector3.UP, 0.287, 0.004, 24, 4)
+	k.cyl("metal", Color(0.4, 0.4, 0.4), Vector3(0.17, 0.866, 0.05), Vector3(0.17, 0.874, 0.05), 0.03, -1.0, 10)
+	k.cyl("metal", Color(0.4, 0.4, 0.4), Vector3(-0.19, 0.866, -0.04), Vector3(-0.19, 0.872, -0.04), 0.019, -1.0, 8)
+	for i in 5:   # rust weeping down in thin streaks from under each hoop
+		var a := rng.randf() * TAU
+		var y: float = [0.27, 0.55, 0.83][i % 3] - rng.randf_range(0.03, 0.06)
+		k.blob("paint_matte", col.lerp(Color(0.14, 0.06, 0.025), 0.75), Vector3(cos(a) * 0.288, y, sin(a) * 0.288),
+			Vector3(0.008 + rng.randf() * 0.006, 0.05 + rng.randf() * 0.04, 0.002), Basis(Vector3.UP, -a + PI * 0.5), 0.7, 6, 4)
+
+
+## A garage workbench, 3 m along z (D-1368): a thick scarred plank top on angle-iron legs, a lower shelf with a
+## toolbox, a bench vice at the near end, a hammer and spanners left out, a tin of grease.
+static func workbench(k: PartKit) -> void:
+	var steel := Color(0.14, 0.15, 0.15)
+	var top := 0.9
+	k.box("wood", Color(0.24, 0.15, 0.08), Vector3(0, top - 0.03, 0), Vector3(0.9, 0.06, 2.96))
+	for i in 3:   # board joints across the top
+		k.box("wood", Color(0.1, 0.06, 0.03), Vector3(-0.45 + 0.3 * (i + 1) - 0.002, top + 0.0005, 0), Vector3(0.004, 0.001, 2.96))
+	k.blob("paint_matte", Color(0.05, 0.04, 0.03), Vector3(0.1, top + 0.001, 0.4), Vector3(0.2, 0.001, 0.16), Basis.IDENTITY, 0.8, 10, 3)   # oil stain
+	for x: float in [-0.42, 0.42]:
+		for z: float in [-1.42, 0.0, 1.42]:
+			k.box("metal_dark", steel, Vector3(x, (top - 0.06) * 0.5, z), Vector3(0.04, top - 0.06, 0.04))
+		k.box("metal_dark", steel, Vector3(x, top - 0.08, 0), Vector3(0.04, 0.04, 2.9))
+		k.box("metal_dark", steel, Vector3(x, 0.2, 0), Vector3(0.04, 0.04, 2.9))
+	k.box("wood", Color(0.2, 0.13, 0.07), Vector3(0, 0.23, 0), Vector3(0.84, 0.02, 2.84))
+	k.box("paint", Color(0.5, 0.08, 0.06), Vector3(0.05, 0.33, -0.6), Vector3(0.36, 0.18, 0.5))   # toolbox
+	k.box("metal", Color(0.4, 0.4, 0.4), Vector3(0.05, 0.43, -0.6), Vector3(0.04, 0.02, 0.24))
+	# the vice at the +z end
+	var v := Vector3(0.3, top, 1.25)
+	k.box("cast", Color(0.15, 0.25, 0.4), v + Vector3(0, 0.05, 0), Vector3(0.14, 0.1, 0.18))
+	k.box("cast", Color(0.15, 0.25, 0.4), v + Vector3(0.11, 0.08, 0), Vector3(0.08, 0.1, 0.16))
+	k.cyl("metal", Color(0.55, 0.55, 0.55), v + Vector3(0.15, 0.08, 0), v + Vector3(0.32, 0.08, 0), 0.01, -1.0, 8)
+	k.cyl("metal", Color(0.55, 0.55, 0.55), v + Vector3(0.3, 0.08, -0.1), v + Vector3(0.3, 0.08, 0.1), 0.006, -1.0, 6)
+	# tools left out
+	k.cyl("wood", Color(0.45, 0.3, 0.15), Vector3(-0.1, top + 0.015, -0.2), Vector3(-0.1, top + 0.015, 0.1), 0.014, -1.0, 8)
+	k.box("metal_dark", Color(0.2, 0.2, 0.2), Vector3(-0.1, top + 0.02, -0.23), Vector3(0.1, 0.03, 0.03))
+	for i in 3:
+		k.box("metal", Color(0.6, 0.6, 0.6), Vector3(0.15 + i * 0.06, top + 0.004, -0.9 + i * 0.03), Vector3(0.022, 0.006, 0.18 + i * 0.03))
+	k.cyl("paint", Color(0.7, 0.55, 0.1), Vector3(-0.25, top, 0.8), Vector3(-0.25, top + 0.08, 0.8), 0.06, -1.0, 14)
+
+
 func _raise_shutter() -> void:
 	var tw := create_tween()
 	tw.tween_property(_shutter, "position:y", 1.2, 0.6)
@@ -1056,15 +1131,15 @@ func _build_garage() -> void:
 		NightKit.paint(Color(0.2, 0.32, 0.3), 0.5, 0.5))
 	# The car: low cover to crouch behind (AC5).
 	var car_col := NightKit.paint(Color(0.55, 0.08, 0.07), 0.25, 0.7)
-	_solid("car_cover", CAR_COVER + Vector3(0, 0.62, 0), Vector3(4.3, 1.24, 1.8), car_col)
-	_deco(_box_mesh(Vector3(2.2, 0.5, 1.6)), NightKit.paint(Color(0.04, 0.05, 0.06), 0.08, 0.3), CAR_COVER + Vector3(0.2, 1.48, 0))
-	var wheel := CylinderMesh.new()
-	wheel.top_radius = 0.33
-	wheel.bottom_radius = 0.33
-	wheel.height = 0.22
-	for wx in [-1.4, 1.4]:
-		for wz in [-0.85, 0.85]:
-			_deco(wheel, NightKit.paint(Color(0.05, 0.05, 0.05), 0.8), CAR_COVER + Vector3(wx, 0.33, wz), Vector3(90, 0, 0))
+	var car_box := _solid("car_cover", CAR_COVER + Vector3(0, 0.62, 0), Vector3(4.3, 1.24, 1.8), car_col)
+	_hide_look(car_box)
+	# D-1368: the real parked sedan (the drivable car's parts, baked), lengthwise along the cover box.
+	var car := MeshInstance3D.new()
+	car.name = "CarLook"
+	car.mesh = ParkedCars.mesh("car_saranga_red")
+	car.position = CAR_COVER
+	car.rotation.y = PI * 0.5
+	add_child(car)
 	_cover_glow = _deco(_box_mesh(Vector3(4.5, 0.04, 2.0)), NightKit.glow_mat(Color(0.24, 0.84, 1.0), 1.5),
 		CAR_COVER + Vector3(0, 0.02, 0))
 	_cover_glow.visible = false
@@ -1073,9 +1148,14 @@ func _build_garage() -> void:
 	drum.top_radius = 0.3
 	drum.bottom_radius = 0.3
 	drum.height = 0.9
-	for p in [Vector3(-5.3, 0.45, -60.0), Vector3(-4.6, 0.45, -60.4), Vector3(5.2, 0.45, -63.0)]:
-		_solid("drum", p, Vector3(0.6, 0.9, 0.6), NightKit.paint(Color(0.15, 0.3, 0.45), 0.5, 0.4))
-	_solid("bench", Vector3(-5.4, 0.45, -71.0), Vector3(1.0, 0.9, 3.0), NightKit.paint(Color(0.3, 0.24, 0.18), 0.8))
+	var drum_paint := [Color(0.08, 0.2, 0.34), Color(0.42, 0.1, 0.06), Color(0.08, 0.2, 0.34)]
+	var drums := [Vector3(-5.3, 0.45, -60.0), Vector3(-4.6, 0.45, -60.4), Vector3(5.2, 0.45, -63.0)]
+	for i in drums.size():
+		var p: Vector3 = drums[i]
+		_hide_look(_solid("drum", p, Vector3(0.6, 0.9, 0.6), NightKit.paint(Color(0.15, 0.3, 0.45), 0.5, 0.4)))
+		_prop("garage_drum_%d" % i, Vector3(p.x, 0, p.z), i * 1.3, oil_drum.bind(drum_paint[i], i))
+	_hide_look(_solid("bench", Vector3(-5.4, 0.45, -71.0), Vector3(1.0, 0.9, 3.0), NightKit.paint(Color(0.3, 0.24, 0.18), 0.8)))
+	_prop("garage_bench", Vector3(-5.4, 0, -71.0), 0.0, workbench)
 	# The stash: a loose panel in the back-right corner.
 	_stash_panel = _deco(_box_mesh(Vector3(1.0, 1.2, 0.05)), NightKit.paint(Color(0.38, 0.38, 0.35), 0.6, 0.3),
 		STASH + Vector3(0.0, 0.8, -2.0 + 0.95), Vector3(0, 0, 6))
