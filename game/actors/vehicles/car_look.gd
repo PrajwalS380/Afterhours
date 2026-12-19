@@ -656,8 +656,22 @@ func _inside(k: PartKit) -> void:
 	k.blob("polymer", INTERIOR, V(dx, belt - 0.03, 0.0), Vector3(w - 0.2, 0.075, 0.18), Basis(), 0.25)
 	k.blob("polymer", BLACK, V(dx - 0.06, belt + 0.05, 0.36), Vector3(0.16, 0.035, 0.07), Basis(), 0.3)
 	k.blob("plastic_gloss", Color(0.02, 0.03, 0.05), V(dx - 0.12, belt + 0.06, 0.0), Vector3(0.1, 0.06, 0.004), Basis(), 0.2)
+	# air vents (D-1312): a bezel round each, the dark duct behind, three angled slats and the thumb wheel
 	for s: float in [-0.55, -0.15, 0.15, 0.55]:
-		k.box("polymer", Color(0.03, 0.03, 0.03), V(dx - 0.2, belt - 0.0, s * (w - 0.15)), Vector3(0.1, 0.035, 0.004))
+		var vx := s * (w - 0.15)
+		k.box("polymer", Color(0.09, 0.09, 0.095), V(dx - 0.199, belt, vx), Vector3(0.116, 0.05, 0.004))
+		k.box("polymer", Color(0.01, 0.01, 0.01), V(dx - 0.2015, belt, vx), Vector3(0.1, 0.035, 0.004))
+		k.fine = true
+		for j in 3:
+			k.box("polymer", Color(0.12, 0.12, 0.125), V(dx - 0.205, belt - 0.011 + j * 0.011, vx), Vector3(0.098, 0.003, 0.009),
+				Basis(Vector3.RIGHT, -0.35))
+		k.cyl("polymer", Color(0.16, 0.16, 0.17), V(dx - 0.207, belt - 0.017, vx + 0.035), V(dx - 0.207, belt - 0.023, vx + 0.035), 0.006, -1.0, 10)
+		k.fine = false
+	# hazard switch in the middle, a red triangle on black; the glovebox's shut line and its handle (left side)
+	k.box("plastic_gloss", BLACK, V(dx - 0.2015, belt - 0.035, 0.0), Vector3(0.024, 0.018, 0.006))
+	k.box("plastic_gloss", Color(0.7, 0.08, 0.06), V(dx - 0.205, belt - 0.035, 0.0), Vector3(0.012, 0.009, 0.002))
+	k.box("polymer", Color(0.02, 0.02, 0.02), V(dx - 0.185, belt - 0.07, -(w - 0.45)), Vector3(0.34, 0.003, 0.004))
+	k.box("polymer", Color(0.12, 0.12, 0.13), V(dx - 0.19, belt - 0.08, -(w - 0.45)), Vector3(0.06, 0.012, 0.008))
 	_instruments(k, dx, belt)
 	# steering wheel on its column (right-hand drive, in front of seat 0)
 	var seat0: Vector3 = data.seats[0] if data.seats.size() > 0 else Vector3(0.36, 0.55, -0.05)
