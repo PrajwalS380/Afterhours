@@ -213,13 +213,7 @@ func _build_room() -> void:
 	var top_h := ROOM.y - (win_c.y + win.y / 2.0)
 	_add(_box(Vector3(win.x, top_h, 0.05)), wall, Vector3(win_c.x, ROOM.y - top_h / 2.0, -hz))
 	# Window: green-painted wooden frame, iron grille, rain on the glass.
-	var frame := NightKit.paint(Color(0.16, 0.32, 0.24), 0.6)
-	for s in [-1.0, 1.0]:
-		_add(_box(Vector3(0.06, win.y, 0.1)), frame, win_c + Vector3(s * win.x / 2.0, 0, 0))
-		_add(_box(Vector3(win.x, 0.06, 0.1)), frame, win_c + Vector3(0, s * win.y / 2.0, 0))
-	var iron := NightKit.paint(Color(0.1, 0.1, 0.1), 0.5, 0.6)
-	for k in 5:
-		_add(_cyl(0.008, win.y), iron, win_c + Vector3(-0.48 + k * 0.24, 0, 0.03))
+	_part("hideout_window", win_c + Vector3(0, 0, 0.025), func(k: PartKit) -> void: window_frame(k, win))   # D-1351
 	var glass := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = win
@@ -294,6 +288,7 @@ func _build_room() -> void:
 	if not PartKit.cached("hideout_fan"):
 		ceiling_fan(fk)
 	fk.commit(_fan, "FanLook", 40.0, "hideout_fan")
+	_part("hideout_fan_rod", Vector3(0, ROOM.y - 0.025, 0), func(k: PartKit) -> void: fan_rod(k))   # D-1351
 	_part("hideout_tube", Vector3(0.6, ROOM.y - 0.025, -hz + 0.025), func(k: PartKit) -> void: tube_batten(k))   # D-1350
 	_add(_box(Vector3(1.12, 0.026, 0.026)), NightKit.glow_mat(Color(0.85, 0.95, 0.92), 3.0), Vector3(0.6, ROOM.y - 0.205, -hz + 0.105))
 	var tube := OmniLight3D.new()
@@ -313,9 +308,8 @@ func _build_room() -> void:
 		NightKit.mesh(piv, _box(Vector3(0.003, float(h[0]), float(h[2]))), hand, Vector3(0, float(h[0]) / 2.0 - 0.015, 0))
 	_add(_box(Vector3(0.012, 0.012, ROOM.z)), NightKit.paint(Color(0.9, 0.9, 0.88), 0.6), Vector3(hx - 0.02, 2.45, 0))
 	# Clothes on a hook, slippers by the door: small things that make it lived-in.
-	_add(_box(Vector3(0.05, 0.7, 0.4)), NightKit.paint(Color(0.3, 0.33, 0.2), 0.9), Vector3(-hx + 0.05, 1.45, 1.45))
-	for s in [-0.07, 0.07]:
-		_add(_box(Vector3(0.1, 0.02, 0.26)), NightKit.paint(Color(0.12, 0.2, 0.45), 0.8), Vector3(-hx + 0.4 + s, 0.01, 1.35))
+	_part("hideout_clothes", Vector3(-hx + 0.025, 0.0, 1.45), func(k: PartKit) -> void: clothes_hook(k))   # D-1351
+	_part("hideout_chappals", Vector3(-hx + 0.4, 0.0, 1.35), func(k: PartKit) -> void: chappals(k))   # D-1351
 
 	# You, standing between the bed and the table.
 	_pivot = Node3D.new()
@@ -657,3 +651,79 @@ static func wall_clock(k: PartKit) -> void:
 			Basis(Vector3.RIGHT, -a))
 	k.cyl("metal_dark", Color(0.1, 0.1, 0.1), Vector3(-0.023, 0, 0), Vector3(-0.04, 0, 0), 0.007, -1.0, 8)
 	k.box("paint_matte", Color(0.75, 0.1, 0.08), Vector3(-0.039, -0.06, 0), Vector3(0.001, 0.13, 0.0025))   # second hand
+
+
+## D-1351: the fan's downrod (origin on the ceiling): a cup-shaped canopy over the hook, a painted rod down to the
+## motor (which hangs 0.35 m below the ceiling) and the shackle pin through the top.
+static func fan_rod(k: PartKit) -> void:
+	var cream := Color(0.66, 0.62, 0.54)
+	k.lathe("paint", cream, Vector3.ZERO, Vector3.DOWN, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.065, 0.0),
+		Vector2(0.06, 0.03), Vector2(0.03, 0.07), Vector2(0.0, 0.07)]), 18)
+	k.cyl("paint", cream, Vector3(0, -0.06, 0), Vector3(0, -0.27, 0), 0.0125, -1.0, 10)
+	k.cyl("metal_dark", Color(0.25, 0.25, 0.25), Vector3(-0.02, -0.09, 0), Vector3(0.02, -0.09, 0), 0.003, -1.0, 5)
+	k.lathe("paint", cream.darkened(0.1), Vector3(0, -0.24, 0), Vector3.DOWN, PackedVector2Array([Vector2(0.015, 0.0), Vector2(0.03, 0.04),
+		Vector2(0.03, 0.045), Vector2(0.0, 0.045)]), 14)   # collar onto the motor
+
+
+## D-1351: the window (origin at its centre on the wall surface, room toward +Z, opening `win`): a green-painted
+## wooden frame with a rebate and a centre mullion, a concrete sill inside with a chipped edge, an iron grille of
+## round bars through two flat rails (paint flaking to rust at the joints).
+static func window_frame(k: PartKit, win: Vector2) -> void:
+	var green := Color(0.16, 0.32, 0.24)
+	var w := win.x / 2.0
+	var h := win.y / 2.0
+	for sx: float in [-1.0, 1.0]:
+		k.box("paint", green, Vector3(sx * (w - 0.03), 0, -0.02), Vector3(0.07, win.y, 0.1))         # jambs
+		k.box("paint", green.lightened(0.05), Vector3(sx * (w - 0.005), 0, 0.035), Vector3(0.03, win.y + 0.06, 0.012))   # architrave
+		k.box("paint", green, Vector3(0, sx * (h - 0.03), -0.02), Vector3(win.x, 0.07, 0.1))        # head/sill frame
+	k.box("paint", green.lightened(0.05), Vector3(0, h - 0.005, 0.035), Vector3(win.x + 0.06, 0.03, 0.012))
+	k.box("paint", green, Vector3(0, 0, -0.035), Vector3(0.05, win.y - 0.1, 0.06))                    # mullion
+	k.box("paint", green.darkened(0.2), Vector3(0, 0.1, -0.06), Vector3(win.x - 0.1, 0.035, 0.03))      # glazing bar
+	k.box("raw", Color(0.5, 0.5, 0.47), Vector3(0, -h - 0.02, 0.04), Vector3(win.x + 0.14, 0.04, 0.12))   # sill
+	k.box("raw", Color(0.4, 0.4, 0.38), Vector3(0.3, -h - 0.035, 0.098), Vector3(0.08, 0.012, 0.008))    # chipped edge
+	var iron := Color(0.1, 0.1, 0.1)
+	var rust := Color(0.32, 0.16, 0.08)
+	for y: float in [-h * 0.55, h * 0.55]:
+		k.box("metal_dark", iron, Vector3(0, y, 0.03), Vector3(win.x - 0.06, 0.03, 0.008))         # flat rails
+	for i in 5:
+		var x := -0.48 + i * 0.24
+		k.cyl("metal_dark", iron, Vector3(x, -h + 0.03, 0.03), Vector3(x, h - 0.03, 0.03), 0.008, -1.0, 8)
+		for y: float in [-h * 0.55, h * 0.55]:
+			k.blob("cast", rust, Vector3(x, y, 0.035), Vector3(0.009, 0.011, 0.003), Basis(), 0.5)
+
+
+## D-1351: a peg on the wall at x = 0 (room toward +X) with a shirt on a hanger and a towel thrown over it.
+static func clothes_hook(k: PartKit) -> void:
+	k.cyl("wood", Color(0.3, 0.2, 0.13), Vector3(0.0, 1.85, 0), Vector3(0.07, 1.87, 0), 0.012, -1.0, 8)   # peg
+	k.tube("chrome", Color(0.7, 0.7, 0.72), PackedVector3Array([Vector3(0.06, 1.86, 0), Vector3(0.05, 1.89, 0),
+		Vector3(0.05, 1.82, 0.0)]), 0.002, 5, false)
+	k.tube("plastic_gloss", Color(0.6, 0.5, 0.35), PackedVector3Array([Vector3(0.05, 1.79, -0.2), Vector3(0.05, 1.82, 0.0),
+		Vector3(0.05, 1.79, 0.2)]), 0.006, 6)   # hanger
+	var shirt := Color(0.32, 0.36, 0.24)
+	k.blob("cloth", shirt, Vector3(0.055, 1.5, 0.0), Vector3(0.03, 0.3, 0.2), Basis(), 0.25)            # body
+	k.blob("cloth", shirt.darkened(0.08), Vector3(0.06, 1.74, 0.0), Vector3(0.028, 0.05, 0.07), Basis(), 0.4)   # collar
+	for sz: float in [-1.0, 1.0]:
+		k.blob("cloth", shirt.darkened(0.05), Vector3(0.06, 1.55, sz * 0.21), Vector3(0.025, 0.2, 0.045), Basis(Vector3.RIGHT, sz * 0.12), 0.3)   # sleeves
+	for i in 5:
+		k.lathe("plastic_gloss", Color(0.85, 0.82, 0.75), Vector3(0.087, 1.66 - i * 0.08, 0.0), Vector3.RIGHT, PackedVector2Array([Vector2(0, 0), Vector2(0.005, 0), Vector2(0.005, 0.002), Vector2(0, 0.002)]), 8)   # buttons
+	k.box("cloth", shirt.darkened(0.15), Vector3(0.085, 1.5, 0.0), Vector3(0.002, 0.56, 0.008))   # placket
+	var towel := Color(0.75, 0.35, 0.28)
+	k.blob("cloth", towel, Vector3(0.09, 1.55, 0.08), Vector3(0.018, 0.28, 0.1), Basis(Vector3.RIGHT, 0.06), 0.2)
+	for i in 3:
+		k.box("cloth", Color(0.9, 0.85, 0.75), Vector3(0.108, 1.38 + i * 0.03, 0.08), Vector3(0.002, 0.01, 0.19))   # woven stripes
+
+
+## D-1351: a pair of blue rubber chappals by the door (origin between them on the floor): thick soles worn down at
+## the heel, a lighter footbed, and V straps.
+static func chappals(k: PartKit) -> void:
+	for i in 2:
+		var off := Vector3(-0.07 + i * 0.14, 0, 0.02 * i)
+		var yaw := Basis(Vector3.UP, -0.1 + i * 0.25)
+		k.push(Transform3D(yaw, off))
+		k.blob("rubber", Color(0.12, 0.2, 0.45), Vector3(0, 0.008, 0), Vector3(0.048, 0.008, 0.13), Basis(), 0.25)   # sole
+		k.blob("rubber", Color(0.85, 0.85, 0.82), Vector3(0, 0.0165, 0), Vector3(0.044, 0.0015, 0.125), Basis(), 0.25)   # footbed
+		k.tube("rubber", Color(0.12, 0.2, 0.45), PackedVector3Array([Vector3(-0.042, 0.017, 0.02), Vector3(-0.03, 0.045, -0.03),
+			Vector3(0.0, 0.03, -0.075)]), 0.006, 6)
+		k.tube("rubber", Color(0.12, 0.2, 0.45), PackedVector3Array([Vector3(0.042, 0.017, 0.02), Vector3(0.03, 0.045, -0.03),
+			Vector3(0.0, 0.03, -0.075)]), 0.006, 6)
+		k.pop()
