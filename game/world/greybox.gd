@@ -190,8 +190,10 @@ func _real_material(kind: String) -> Material:
 		"warehouse": return NightKit.brick(Color("6b3324"), 0.12)
 		"club": return NightKit.brick(Color("3a2638"), 0.25)
 		"market_hall": return NightKit.plaster(Color("7d6f55"), 0.0, 0.45)
-		"shop_a": return NightKit.plaster(Color("6e9089"), 0.0, 0.16)   # shop-house rows (D-1280): teal distemper, peeling
-		"shop_b": return NightKit.plaster(Color("a08a5c"), 0.0, 0.2)  # and ochre lime wash gone patchy
+		"shop_a", "shop_b":   # shop-house rows (D-1280): teal distemper or ochre lime wash, a little peeled
+			var paint := NightKit.plaster(Color("6e9089") if kind == "shop_a" else Color("a08a5c"), 0.0, 0.25)
+			paint.set_shader_parameter("room_h", 99.0)   # outside: no ceiling stain band on the upper floors
+			return paint
 		"container_red": return _metal(Color("8c3b2e"), 0.55)
 		"container_blue": return _metal(Color("27384f"), 0.4)
 		"container_green": return _metal(Color("2f5f5c"), 0.45)

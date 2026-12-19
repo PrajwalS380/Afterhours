@@ -984,7 +984,9 @@ func drop_item(item_id: String) -> int:
 		return n
 	var l := LootItem.spawn(get_parent(), item_id, hit.position, n)
 	l.no_pickup_by = self
-	l.no_pickup_until_ms = Time.get_ticks_msec() + DROP_NO_PICKUP_MS
+	# Counted in physics ticks, not the wall clock: the same on every machine and in sims that run faster than
+	# real time (L-242).
+	l.no_pickup_until_tick = Engine.get_physics_frames() + int(ceil(DROP_NO_PICKUP_MS / 1000.0 * Engine.physics_ticks_per_second))
 	return n
 
 

@@ -152,9 +152,9 @@ class Batch:
 	var _inst := {}                    ## sector → unit id → Array[Transform3D]
 
 	func put(sector: String, id: String, xf: Transform3D) -> void:
-		# Shop signs merge too (D-1280): eight designs in every 100 m group of the shop rows were eight draws each.
+		# (Shop signs stay instanced: their lit letters have their own materials, lost when merged.)
 		var shop_merge := sector.begins_with("shops_") and id in BuildingParts.SHOP_MERGED
-		if not (shop_merge or id in BuildingParts.MERGED or id in RoomParts.MERGED or id.begins_with("shop_sign_")):
+		if not (shop_merge or id in BuildingParts.MERGED or id in RoomParts.MERGED):
 			if not _inst.has(sector):
 				_inst[sector] = {}
 			if not _inst[sector].has(id):

@@ -20,7 +20,7 @@ var clue_id := ""                 ## clues (SYS-M3): the case's clue id, e.g. "c
 var clue_kind := ""               ## clues: document / phone / key / footage / witness
 
 var no_pickup_by: Node             ## CBT-014: whoever just dropped it…
-var no_pickup_until_ms := 0         ## …can't pick it straight back up until then
+var no_pickup_until_tick := 0       ## …can't pick it straight back up until this physics tick (L-242)
 
 ## Online sync: the server tells phones when items disappear (taken) and come back (respawned).
 signal taken_away
@@ -39,7 +39,7 @@ static func spawn(parent: Node, id: String, pos: Vector3, count := -1, respawn :
 
 
 func blocked_for(body: Node) -> bool:
-	return body == no_pickup_by and Time.get_ticks_msec() < no_pickup_until_ms
+	return body == no_pickup_by and Engine.get_physics_frames() < no_pickup_until_tick
 
 
 func info() -> Dictionary:
