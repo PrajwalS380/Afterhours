@@ -1,7 +1,8 @@
 class_name GunLook
 extends Node3D
 ## A gun built part by part (realism pass, D-1210), one per weapon id, all fictional designs:
-##   kestrel_ar  — a gas-operated carbine: flat-top upper with ejection port, dust cover, brass deflector and
+##   kestrel_ar  — a gas-operated carbine: flat-top upper with ejection port (the bolt carrier, bolt head and
+##                 extractor seen through it, D-1287), dust cover on its hinge rod, forward assist, brass deflector and
 ##                 charging handle; lower with magwell, pins, selector, bolt catch; slotted free-float handguard;
 ##                 top rail with its slots; folding sights; muzzle brake with ports; buffer tube and adjustable stock
 ##                 with buttpad; curved ribbed magazine; textured grip; trigger, guard, sling points.
@@ -160,6 +161,10 @@ func _grip(k: PartKit, top: Vector3, length: float, rake_deg: float, half_w: flo
 		secs.append(Vector4(half_w * swell, half_len * (1.0 + 0.08 * t), 0.4, 0.0))
 	k.loft("polymer", col, path, secs, Vector3.RIGHT, 14)
 	k.fine = true
+	for i in 3:                          # finger swells down the front strap
+		var t := 0.3 + i * 0.22
+		k.blob("polymer", col, top + dir * length * t + Vector3(0, -sin(r), -cos(r)) * half_len * 1.06,
+			Vector3(half_w * 0.85, 0.006, 0.0045), Basis(Vector3.RIGHT, -r), 0.5, 10, 6)
 	for side: float in [-1.0, 1.0]:      # stipple panels
 		k.blob("rubber", col.darkened(0.25), top + dir * length * 0.55 + Vector3(side * half_w * 1.02, 0, 0),
 			Vector3(0.002, length * 0.3, half_len * 0.65), Basis(Vector3.RIGHT, -r), 0.3, 10, 6)
@@ -236,6 +241,7 @@ func _kestrel(k: PartKit) -> void:
 	k.box("metal_dark", Color(0.015, 0.015, 0.017), P(0.08, 0.03, 0.0215), Vector3(0.002, 0.018, 0.065))
 	k.box("metal_dark", ANOD.lightened(0.04), P(0.085, 0.017, 0.0228), Vector3(0.0016, 0.014, 0.07))
 	k.blob("metal_dark", ANOD, P(0.03, 0.04, 0.02), Vector3(0.008, 0.01, 0.012), Basis(), 0.4)
+	_kestrel_port(k)
 	# charging handle at the rear top
 	k.plate("metal_dark", ANOD, P(-0.025, 0.051), Vector3.RIGHT, FWD(), PackedVector2Array([Vector2(-0.022, -0.008),
 		Vector2(0.022, -0.008), Vector2(0.022, 0.002), Vector2(0.006, 0.006), Vector2(0.006, 0.03), Vector2(-0.006, 0.03),
@@ -292,6 +298,37 @@ func _kestrel(k: PartKit) -> void:
 	_pin(k, 0.1, -0.02, 0.0235, 0.002)
 	_pin(k, 0.12, -0.02, 0.0235, 0.002)
 	_sling(k, P(0.51, by - 0.03))
+
+
+## What you see through the Kestrel's open ejection port and around it: the phosphate bolt carrier with its bright
+## machined cut, the bolt head and its extractor at the front of the port, the dust cover's hinge rod and stiffening
+## ribs, and the forward-assist plunger with its grooved cap behind the port.
+func _kestrel_port(k: PartKit) -> void:
+	var phos := Color(0.2, 0.2, 0.19)
+	k.fine = true
+	k.box("metal", phos, P(0.075, 0.031, 0.0227), Vector3(0.0004, 0.012, 0.048))                # carrier side
+	k.box("metal_bright", Color(0.62, 0.61, 0.58), P(0.07, 0.034, 0.023), Vector3(0.0003, 0.003, 0.03))   # machined cut
+	k.cyl("metal", phos.lightened(0.15), P(0.1, 0.03, 0.0165), P(0.111, 0.03, 0.0165), 0.0062, -1.0, 12)   # bolt head
+	for i in 3:                                                                                    # its locking lugs
+		var a := -0.6 + i * 0.6
+		k.box("metal", phos.lightened(0.2), P(0.1115, 0.03 + sin(a) * 0.0055, 0.0165 + cos(a) * 0.0055),
+			Vector3(0.002, 0.0022, 0.003), Basis(Vector3.FORWARD, a))
+	k.box("metal_bright", Color(0.5, 0.5, 0.48), P(0.106, 0.0365, 0.0229), Vector3(0.0006, 0.0025, 0.009))   # extractor
+	k.cyl("metal", STEEL, P(0.045, 0.0232, 0.0234), P(0.122, 0.0232, 0.0234), 0.0011, -1.0, 6)       # hinge rod
+	for f: float in [0.068, 0.1]:                                                                  # cover ribs
+		k.box("metal_dark", ANOD.lightened(0.06), P(f, 0.017, 0.0238), Vector3(0.0008, 0.012, 0.0025))
+	k.box("metal_dark", ANOD.lightened(0.08), P(0.116, 0.017, 0.0238), Vector3(0.0012, 0.004, 0.004))      # latch tab
+	# forward assist: a boss on the receiver, the plunger leaning back, its grooved cap
+	var fa := P(0.018, 0.032, 0.021)
+	var out := Vector3(0.75, 0.0, 0.66).normalized()       # out to the right and back
+	k.cyl("metal_dark", ANOD, fa, fa + out * 0.012, 0.0065, -1.0, 14)
+	k.cyl("metal_dark", STEEL.darkened(0.2), fa + out * 0.012, fa + out * 0.018, 0.0058, -1.0, 14)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var side := out.cross(Vector3.UP).normalized()
+		k.box("metal_dark", Color(0.03, 0.03, 0.03), fa + out * 0.0185 + (Vector3.UP * sin(a) + side * cos(a)) * 0.003,
+			Vector3(0.0008, 0.0008, 0.0008))
+	k.fine = false
 
 
 ## The Kestrel's rear peep: its own small part, folded flat when an optic is fitted (as on a real flip-up sight).
@@ -356,6 +393,11 @@ func _vesper(k: PartKit) -> void:
 	k.blob("metal_dark", STEEL, P(0.09, 0.022), Vector3(0.0135, 0.016, 0.095), Basis(), 0.14)
 	k.box("metal_dark", Color(0.015, 0.015, 0.017), P(0.1, 0.03, 0.0135), Vector3(0.002, 0.012, 0.03))
 	k.fine = true
+	# through the port: the barrel's hood, bright where the slide rubs it, the chamber's mouth at its back edge
+	k.box("metal", Color(0.45, 0.44, 0.42), P(0.102, 0.0315, 0.0147), Vector3(0.0004, 0.008, 0.024))
+	k.box("metal_bright", Color(0.66, 0.65, 0.62), P(0.102, 0.0345, 0.015), Vector3(0.0003, 0.0018, 0.02))
+	k.box("metal_bright", Color(0.62, 0.5, 0.3), P(0.0885, 0.031, 0.015), Vector3(0.0003, 0.006, 0.0025))   # cartridge rim
+	k.box("metal_dark", Color(0.05, 0.05, 0.05), P(0.0875, 0.036, 0.0151), Vector3(0.0004, 0.0025, 0.004))   # extractor
 	for side: float in [-1.0, 1.0]:
 		for i in 7:
 			k.box("metal_dark", Color(0.02, 0.02, 0.022), P(0.01 + i * 0.006, 0.024, side * 0.0136), Vector3(0.002, 0.022, 0.0022))
@@ -396,6 +438,14 @@ func _breaker(k: PartKit) -> void:
 	k.blob("metal_dark", STEEL, P(0.06, 0.008), Vector3(0.022, 0.032, 0.1), Basis(), 0.16)
 	k.box("metal_dark", Color(0.015, 0.015, 0.017), P(0.08, -0.024), Vector3(0.022, 0.002, 0.07))
 	k.box("metal_dark", Color(0.015, 0.015, 0.017), P(0.07, 0.016, 0.0222), Vector3(0.002, 0.02, 0.06))
+	k.fine = true
+	# through the port: the bolt's side with its bright rails, and the red shell rim waiting on the carrier
+	k.box("metal", Color(0.3, 0.3, 0.29), P(0.065, 0.017, 0.0234), Vector3(0.0004, 0.012, 0.05))
+	for y: float in [0.011, 0.023]:
+		k.box("metal_bright", Color(0.66, 0.65, 0.62), P(0.065, y, 0.0237), Vector3(0.0003, 0.0015, 0.05))
+	k.box("plastic_gloss", Color(0.6, 0.1, 0.08), P(0.094, 0.012, 0.0236), Vector3(0.0003, 0.009, 0.012))   # shell
+	k.box("metal_bright", Color(0.72, 0.6, 0.35), P(0.0995, 0.012, 0.0238), Vector3(0.0003, 0.01, 0.002))   # its brass head
+	k.fine = false
 	# barrel over the tube magazine, a band between them, a bead sight on a vent rib
 	k.cyl("metal_dark", STEEL, P(0.16, by), P(0.66, by), 0.012, -1.0, 16)
 	k.cyl("metal_dark", STEEL, P(0.16, by - 0.026), P(0.56, by - 0.026), 0.011, -1.0, 14)
