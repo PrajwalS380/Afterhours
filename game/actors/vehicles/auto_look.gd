@@ -8,7 +8,10 @@ extends VehicleLook
 ##   • the driver's seat up front and a handlebar with grips, levers, a meter and a mirror;
 ##   • a three-seat passenger bench (cushion, backrest), the rear body over the engine with louvres, a spare wheel
 ##     on the back, tail lamps, a rear plate, an exhaust;
-##   • a front wheel on a single-sided fork with its mudguard (it steers), two rear wheels in their fenders.
+##   • a front wheel on a single-sided fork with its mudguard (it steers), two rear wheels in their fenders;
+##   • (D-1298) a visor over the headlamp and a fictional badge, mirrors both sides, side curtains rolled up under the
+##     hood's edge and strapped, a dash shelf with key and switches, a fare meter on its stalk with a flag, the
+##     pull-start lever by the driver's seat, a grab rail behind the driver, mud flaps with reflectors.
 
 const SEAT_COL := Color(0.08, 0.075, 0.07)
 const CANVAS := Color(0.05, 0.05, 0.045)
@@ -42,6 +45,7 @@ func _build() -> void:
 		_hood(k)
 		_inside(k)
 		_rear(k)
+		_details(k)
 	k.commit(self, "Body", 140.0, key)
 	_wheels_auto(with_fine)
 	if Greybox.use_realism():
@@ -80,6 +84,16 @@ func _face(k: PartKit) -> void:
 			ri.append(p + Vector3(0, 0, 0.012))
 		inner.append(ri)
 	k.grid("paint_matte", Color(0.1, 0.1, 0.1), inner, false, false, func(p: Vector3) -> Vector3: return Vector3(0, 0, 1))
+	# a rubber edge trim along both sides and the top, so the panel's edge reads as a rolled lip, not a raw sheet
+	for col: int in [0, 12]:
+		var edge := PackedVector3Array()
+		for r: Array in rows:
+			edge.append((r[col] as Vector3) + Vector3(0, 0, 0.006))
+		k.tube("rubber", BLACK, edge, 0.011, 6)
+	var lip := PackedVector3Array()
+	for p: Vector3 in rows[rows.size() - 1]:
+		lip.append(p + Vector3(0, 0, 0.006))
+	k.tube("rubber", BLACK, lip, 0.011, 6)
 	# headlamp: chrome ring, reflector, lamp, lens
 	var hl := V(1.37, 0.78)
 	k.torus("chrome", CHROME, hl, Vector3.FORWARD, 0.085, 0.012, 24, 8)
@@ -241,6 +255,59 @@ func _rear(k: PartKit) -> void:
 	k.cyl("metal_dark", BLACK, V(-1.33, 0.92), V(-1.37, 0.92), 0.02, -1.0, 8)
 	k.lathe("heat", Color(0.35, 0.3, 0.26), V(-1.2, 0.3, 0.42), Vector3.BACK, PackedVector2Array([Vector2(0.035, 0.0),
 		Vector2(0.035, 0.18), Vector2(0.025, 0.22), Vector2(0.02, 0.22)]), 12, 0.0, false)
+
+
+## The small things that make it read as a working city auto (D-1298).
+func _details(k: PartKit) -> void:
+	var hl := V(1.37, 0.78)
+	# a visor over the headlamp: a painted strip round its upper half, standing out past the ring
+	var arc := PackedVector3Array()
+	for i in 9:
+		var a := lerpf(0.12 * PI, 0.88 * PI, i / 8.0)
+		arc.append(hl + Vector3(cos(a) * 0.1, sin(a) * 0.1, -0.035))
+	k.loft("paint", paint, arc, _same(9, Vector4(0.05, 0.004, 0.3, 0)), Vector3.BACK, 8)
+	# a fictional badge on the face, above the lamp
+	for s: float in [-1.0, 1.0]:                     # a chevron, its arms meeting at the bottom
+		k.box("chrome", CHROME, V(1.19, 0.99, s * 0.03), Vector3(0.07, 0.014, 0.006), Basis(Vector3.RIGHT, -0.55) * Basis(Vector3.BACK, s * 0.5))
+	# mirrors both sides, with glass facing the driver
+	k.tube("metal_dark", BLACK, PackedVector3Array([V(1.05, 1.1, -0.55), V(1.08, 1.22, -0.68)]), 0.008, 6)
+	k.blob("polymer", BLACK, V(1.08, 1.27, -0.71), Vector3(0.06, 0.04, 0.02), Basis(), 0.5)
+	for s: float in [-1.0, 1.0]:
+		k.blob("metal_bright", Color(0.7, 0.75, 0.8), V(1.058, 1.27, s * 0.71), Vector3(0.052, 0.033, 0.003), Basis(), 0.5)
+	# side curtains rolled up under the hood's edge, tied with three straps a side
+	for s: float in [-1.0, 1.0]:
+		k.cyl("fabric", CANVAS.lightened(0.06), V(-1.22, 1.255, s * 0.63), V(0.92, 1.255, s * 0.63), 0.032, -1.0, 10)
+		k.fine = true
+		for f: float in [-0.95, -0.15, 0.65]:
+			k.torus("fabric", Color(0.12, 0.1, 0.08), V(f, 1.255, s * 0.63), Vector3.FORWARD, 0.034, 0.004, 14, 4)
+			k.box("metal_bright", Color(0.6, 0.6, 0.6), V(f, 1.222, s * 0.655), Vector3(0.012, 0.016, 0.022))     # buckle
+		k.fine = false
+	# dash shelf inside the face: ignition key, switches, the horn button
+	k.box("paint_matte", Color(0.08, 0.08, 0.08), V(1.08, 1.02), Vector3(0.7, 0.018, 0.12))
+	k.fine = true
+	k.cyl("metal_bright", CHROME, V(1.06, 1.03, 0.22), V(1.06, 1.05, 0.22), 0.012, -1.0, 10)                    # key barrel
+	k.box("metal_bright", CHROME, V(1.06, 1.065, 0.22), Vector3(0.004, 0.03, 0.018))                             # key
+	for i in 3:
+		k.box("polymer", BLACK, V(1.06, 1.035, -0.12 - i * 0.05), Vector3(0.016, 0.014, 0.02))                  # switches
+	k.cyl("polymer", Color(0.6, 0.08, 0.06), V(1.06, 1.03, -0.28), V(1.06, 1.04, -0.28), 0.012, -1.0, 10)       # horn button
+	k.fine = false
+	# the fare meter on a stalk left of the handlebar, with its flag and a lit readout facing back
+	k.tube("metal_dark", BLACK, PackedVector3Array([V(0.92, 0.98, -0.42), V(0.95, 1.12, -0.45)]), 0.01, 6)
+	k.blob("paint_matte", Color(0.12, 0.12, 0.12), V(0.95, 1.18, -0.45), Vector3(0.06, 0.06, 0.045), Basis(), 0.25)
+	k.box("paint", Color(0.75, 0.08, 0.05), V(0.95, 1.27, -0.45), Vector3(0.006, 0.03, 0.08))                   # the flag
+	k.blob("amber", Color(1, 0.6, 0.1), V(0.903, 1.19, -0.45), Vector3(0.035, 0.014, 0.003), Basis(), 0.3)
+	# pull-start lever beside the driver's seat, a grab rail behind it for the passengers
+	k.tube("metal_dark", BLACK, PackedVector3Array([V(0.5, 0.48, 0.3), V(0.47, 0.62, 0.32), V(0.44, 0.74, 0.32)]), 0.011, 6)
+	k.cyl("rubber", BLACK, V(0.44, 0.73, 0.32), V(0.43, 0.8, 0.32), 0.016, -1.0, 8)
+	k.tube("metal_bright", CHROME, PackedVector3Array([V(0.34, 0.86, -0.24), V(0.31, 0.96, -0.22), V(0.31, 0.96, 0.22),
+		V(0.34, 0.86, 0.24)]), 0.011, 8)
+	# mud flaps behind the rear wheels, with red reflectors
+	var r := data.wheel_radius
+	var back := -data.wheelbase * 0.5 - r - 0.05
+	var t3 := maxf(data.track * 0.5, data.width * 0.5 - 0.06)
+	for s: float in [-1.0, 1.0]:
+		k.box("rubber", Color(0.05, 0.05, 0.05), V(back, 0.2, s * t3), Vector3(0.15, 0.22, 0.006))
+		k.box("tail", Color(1, 0.1, 0.05), V(back - 0.005, 0.14, s * t3), Vector3(0.06, 0.03, 0.004))
 
 
 func _wheels_auto(with_fine: bool) -> void:
