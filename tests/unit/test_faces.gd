@@ -132,3 +132,26 @@ func test_the_nose_grows_out_of_the_face() -> void:
 	var mesh := StandInFace.nose_mesh(Color(0.5, 0.35, 0.25))
 	assert_true(mesh.has_meta("own_colors"), "its own colours: the nostrils dark")
 	assert_true(mesh == StandInFace.nose_mesh(Color(0.5, 0.35, 0.25)), "one mesh per skin colour")
+
+
+func test_teeth_show_only_when_the_mouth_opens() -> void:
+	# D-1307: ivory teeth in the mouth, flat (no height) when closed, a real band when laughing.
+	var f := StandInFace._Face.new()
+	f.mouth(Color(0.55, 0.3, 0.25, 0.8), Color(0.6, 0.42, 0.32, 0.8))
+	var vs := f.verts
+	var cs := f.colors
+	var laugh := PackedVector3Array()
+	for i in vs.size():
+		laugh.append(vs[i] + (f.moves["laugh"][i] as Vector3))
+	var rest_h := [INF, -INF]
+	var open_h := [INF, -INF]
+	var teeth := 0
+	for i in vs.size():
+		var c := cs[i]
+		if c.r > 0.55 and c.g > 0.5 and c.b > 0.45 and absf(vs[i].x) < 0.01 and vs[i].y < 0.06:
+			teeth += 1
+			rest_h = [minf(rest_h[0], vs[i].y), maxf(rest_h[1], vs[i].y)]
+			open_h = [minf(open_h[0], laugh[i].y), maxf(open_h[1], laugh[i].y)]
+	assert_true(teeth > 20, "teeth in the mouth (%d)" % teeth)
+	assert_true(rest_h[1] - rest_h[0] < 0.0025, "closed: the teeth hide in the thin line (%.4f)" % (rest_h[1] - rest_h[0]))
+	assert_true(open_h[1] - open_h[0] > 0.008, "laughing: teeth show (%.4f)" % (open_h[1] - open_h[0]))

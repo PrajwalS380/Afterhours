@@ -438,6 +438,7 @@ class _Face:
 		for i in StandInFace.SEG:
 			_tri(rows[i][0], rows[i + 1][0], rows[i][1])
 			_tri(rows[i + 1][0], rows[i + 1][1], rows[i][1])
+		inside(rows)
 		# The lips: from the opening, out over a rounded middle, back down to the skin, each row moving with the edge.
 		var edge_c := Color(c.lerp(skin, 0.55), c.a)
 		for edge in [0, 1]:
@@ -464,6 +465,44 @@ class _Face:
 				for j in 2:
 					_tri(bands[i][j], bands[i + 1][j], bands[i][j + 1])
 					_tri(bands[i + 1][j], bands[i + 1][j + 1], bands[i][j + 1])
+
+	## Inside the mouth (D-1307): the upper front teeth hang from the top edge, the lower ones stand on the bottom
+	## edge, and the tongue lies behind them low in the mouth. Each is a band whose far side is a fraction of the way
+	## across the opening, so closed it has no height at all and only shows as the mouth opens (laugh, surprise, talk).
+	## The teeth are ivory, greyer toward the corners where the cheeks shade them, with a faint line at each tooth.
+	func inside(rows: Array) -> void:
+		var tooth := Color(0.8, 0.76, 0.68)
+		var shade := Color(0.32, 0.26, 0.22)
+		var tongue := Color(0.5, 0.2, 0.2)
+		# [from edge, fraction across, depth forward, width (|u| where it fades out), colour]
+		for band in [[1, 0.42, 0.00012, 0.62, tongue], [0, 0.24, 0.00024, 0.78, tooth], [1, 0.13, 0.00024, 0.7, tooth]]:
+			var from: int = band[0]
+			var frac: float = band[1]
+			var fwd := Vector3(0, 0, -float(band[2]))
+			var pairs := []
+			for i in StandInFace.SEG * 2 + 1:
+				var t := float(i) / (StandInFace.SEG * 2)
+				var k := mini(int(t * StandInFace.SEG), StandInFace.SEG - 1)
+				var f := t * StandInFace.SEG - k
+				var near := _mix(rows[k][from], rows[k + 1][from], f)
+				var far := _mix(_mix(rows[k][from], rows[k][1 - from], frac), _mix(rows[k + 1][from], rows[k + 1][1 - from], frac), f)
+				var u := t * 2.0 - 1.0
+				var fade := 1.0 - smoothstep(float(band[3]) * 0.55, float(band[3]), absf(u))
+				var col: Color = (band[4] as Color).lerp(shade, 1.0 - fade)
+				if band[4] == tooth and i % 2 == 1 and absf(u) < 0.5:
+					col = col.darkened(0.12)      # the gap between two teeth
+				pairs.append([[near[0] + fwd, Vector3(0, 0, -1), Color(col, StandInFace.KIND_EYE), near[3]],
+					[far[0] + fwd, Vector3(0, 0, -1), Color(col.darkened(0.25 if band[4] == tooth else 0.1), StandInFace.KIND_EYE), far[3]]])
+			for i in pairs.size() - 1:
+				_tri(pairs[i][0], pairs[i + 1][0], pairs[i][1])
+				_tri(pairs[i + 1][0], pairs[i + 1][1], pairs[i][1])
+
+	## A point `f` of the way from vertex `a` to vertex `b` ([pos, normal, colour, offsets]), offsets blended too.
+	static func _mix(a: Array, b: Array, f: float) -> Array:
+		var offs := {}
+		for s: String in a[3]:
+			offs[s] = (a[3][s] as Vector3).lerp(b[3].get(s, Vector3.ZERO), f)
+		return [(a[0] as Vector3).lerp(b[0], f), a[1], a[2], offs]
 
 	func commit() -> ArrayMesh:
 		var arrays := []
