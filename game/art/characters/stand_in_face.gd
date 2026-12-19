@@ -377,8 +377,14 @@ class _Face:
 					quad.append([p, Vector3(0, 0.2, -1).normalized(), c, {
 						"surprise": Vector3(0, 0.007, 0), "sad": Vector3(0, 0.006 * inner, 0),
 						"laugh": Vector3(0, -0.0015, 0), "wink": Vector3(0, -0.002, 0) if side < 0.0 else Vector3.ZERO}])
-			_tri(quad[0], quad[2], quad[1])
-			_tri(quad[1], quad[2], quad[3])
+			# Mirrored, the right brow's triangles wind the other way: faces are drawn from both sides, and its back
+			# face got the flipped normal and lit pale grey. Wind both brows the same way (D-1289).
+			if side > 0.0:
+				_tri(quad[0], quad[1], quad[2])
+				_tri(quad[1], quad[3], quad[2])
+			else:
+				_tri(quad[0], quad[2], quad[1])
+				_tri(quad[1], quad[2], quad[3])
 
 	## Brow hairs (D-1258): single tapered hairs over the faint brow shadow, thick and upright at the inner end, lying
 	## outward along the arch toward the tail. They move with the brow.
@@ -401,7 +407,10 @@ class _Face:
 			var offs := {"surprise": Vector3(0, 0.007, 0), "sad": Vector3(0, 0.006 * inner, 0), "laugh": Vector3(0, -0.0015, 0),
 				"wink": Vector3(0, -0.002, 0) if side < 0.0 else Vector3.ZERO}
 			var n := Vector3(0, 0.2, -1).normalized()
-			_tri([root, n, c, offs], [root2, n, c, offs], [tip, n, c, offs])
+			if side > 0.0:   # same winding on both brows (D-1289)
+				_tri([root, n, c, offs], [tip, n, c, offs], [root2, n, c, offs])
+			else:
+				_tri([root, n, c, offs], [root2, n, c, offs], [tip, n, c, offs])
 
 	## The mouth: an opening whose top and bottom edges move — corners up (smile), open (laugh), round O (surprise),
 	## corners down (sad) — between two lips. Closed, the opening is a thin dark line; the lips have volume (fuller in
