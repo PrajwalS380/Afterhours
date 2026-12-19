@@ -267,7 +267,7 @@ static func window_extra(pos: Vector3, real: bool) -> String:
 static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, blinds: Array = [], models: Array = []) -> Array:
 	var b := Batch.new()
 	for o: Dictionary in models:
-		b.put(o.sector, o.id, o.xf)
+		b.put(o.get("group", o.sector), o.id, o.xf)
 	for o: Dictionary in openings:
 		var xf := Transform3D(Basis(Vector3.UP, o.yaw), o.pos)
 		b.put(o.get("group", o.sector), window_style(o) if not o.door else door_style(o), xf)

@@ -25,6 +25,13 @@ var map: HarbourMap
 var batch: GreyboxBatch
 var rng: RandomNumberGenerator
 var _blocked: Array[Rect2] = []
+var _bike_rng := RandomNumberGenerator.new()   ## its own seed: the rows come out the same with or without bikes
+var _lamps: Array[Vector3] = []
+var bikes := 0
+var bike_spots: Array = []                     ## {pos, along: unit vector along the road} for tests
+## Parked motorbikes: one paint per 100 m group (each paint is its own instanced draw), on the side stand.
+const BIKE_PAINTS := ["car_tez_red", "car_tez_blue", "car_tez_grey", "car_tez_white"]
+const BIKE_LEAN := 0.12                        ## radians onto the side stand (to the bike's left)
 var rows: Array = []           ## {run, side, a0, a1, units} for tests and tools
 var units := 0
 var open_units := 0
@@ -36,6 +43,9 @@ static func add(m: HarbourMap, b: GreyboxBatch, r: RandomNumberGenerator, avoid_
 	s.map = m
 	s.batch = b
 	s.rng = r
+	s._bike_rng.seed = 4242
+	for spot: Array in HarbourMap.street_lamp_spots():
+		s._lamps.append(spot[0])
 	for f: Dictionary in b.footprints:
 		if f.chunk != "ground":
 			s._blocked.append(f.rect)
@@ -167,6 +177,7 @@ func _house(run: Array, side: float, a0: float, u: float, index: int, mat: Strin
 	var size := _size(run, u, height, DEPTH)
 	map.buildings.append({"sector": sector, "c": centre, "w": size.x, "d": size.z, "height": height,
 		"roof_access": false, "rooms": 1 if open else 0, "shop": true, "group": group})
+	_bikes(run, side, sector, group, a0, u)
 	# A little loot in some of the open shops; the till in some of those.
 	if open and rng.randf() < LOOT_SHARE:
 		var spot := _at(run, side, ac + rng.randf_range(-u * 0.2, u * 0.2), FRONT + DEPTH * 0.62, 0.0)
@@ -199,6 +210,32 @@ func _open_house(run: Array, side: float, sector: String, a0: float, u: float, i
 	else:
 		var y0 := fh - 0.25
 		batch.box(sector, _at(run, side, ac, mid_e, (y0 + height) * 0.5), _size(run, u, height - y0, DEPTH + wall), mat)
+
+
+## Motorbikes parked nose to the road at the house's right-hand end, clear of its door (D-1282): a thin box each so
+## nobody walks through them (on the server too), and the Tez look on screens.
+func _bikes(run: Array, side: float, sector: String, group: String, a0: float, u: float) -> void:
+	var roll := _bike_rng.randf()
+	var n := 0 if roll < 0.62 else (1 if roll < 0.9 or u < 7.0 else 2)
+	var paint: String = BIKE_PAINTS[absi(hash(group)) % BIKE_PAINTS.size()]
+	var e := FRONT - HarbourMap.WALL * 0.5 - 0.35 - 0.99          # its back wheel a little off the wall
+	var nose := _yaw(run, side, true) + PI                         # the bike's front (−z) toward the road
+	for k in n:
+		var along := a0 + u - 0.9 - k * 1.0 + _bike_rng.randf_range(-0.1, 0.1)
+		var at := _at(run, side, along, e, 0.0)
+		var near_lamp := false
+		for lamp in _lamps:
+			if Vector2(lamp.x - at.x, lamp.z - at.z).length() < 1.6:
+				near_lamp = true
+		if near_lamp:
+			continue
+		bikes += 1
+		bike_spots.append({"pos": at, "along": Vector3(0, 0, 1) if run[0] == "ns" else Vector3(1, 0, 0)})
+		var turn := nose + _bike_rng.randf_range(-0.12, 0.12)
+		batch.box(sector, at + Vector3(0, 0.55, 0), Vector3(0.8, 1.1, 2.0), GreyboxBatch.INVISIBLE, Vector3(0, rad_to_deg(turn), 0))
+		if map.palette.realistic:
+			var basis := Basis(Vector3.UP, turn) * Basis(Vector3.BACK, BIKE_LEAN)
+			map.models.append({"sector": sector, "group": group, "id": paint, "xf": Transform3D(basis, at)})
 
 
 ## One wall along the row at distance `e`, with openings. Records the openings for BuildingParts.

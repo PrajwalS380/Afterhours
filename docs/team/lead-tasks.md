@@ -234,6 +234,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-243 | Police net smoke (`tools/ci/police_net_smoke.sh`) flaked once in CI (2026-12-12, run 48994368149): phone Bravo got 108 snapshots and 39 corrections while Alpha got 1632. Find why one client starves on a busy runner. | DR-058 | **watching** — 2026-12-12: Bravo still got every reliable event (205) but few unreliable snapshots, which fits ENet throttling a peer after a round-trip spike and recovering slowly. D-1281 makes it recover at once. Not reproduced locally (8 busy CPU loops, old and new code); reopen if it fails again. |
 | L-244 | Push notifications plugin `AfterhoursPush` (Firebase Cloud Messaging), CI writes Firebase values from the secret, APK check includes it. | D-1279 | **done** |
 | L-245 | Harbour shop-house rows along the roads (D-1196 → D-1280): open and shuttered shops, closed upper floors, alleys; bots search bigger paths; sims, bot run, map check, draw calls re-checked. | D-1280 | **done** |
+| L-246 | Parked motorbikes along the shop rows (D-1282). | D-1282 | **done** |
+| L-247 | Case Files CI check is fragile: bots only secure clues when a carrier happens to extract late in the match, so seed 11 secured 0 before the shop rows and both seeds secured 0 in one run with the rows (2026-12-12, run 50466487521) but 1 and 2 after the bikes. Make bot carriers head for extraction once they hold clues, then the check can stand on its own. | SYS-M7 | **open** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

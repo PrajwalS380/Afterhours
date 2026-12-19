@@ -77,6 +77,29 @@ func test_loot_only_in_open_shops_and_not_much() -> void:
 	assert_true(in_rows < 90, "a little loot, not a flood (got %d)" % in_rows)
 
 
+func test_bikes_park_clear_of_doors_and_lamps() -> void:
+	# D-1282: motorbikes on the pavement, nose to the road; never across a shop door or against a lamp post.
+	var m := _built()
+	assert_true(m.shop_rows.bikes >= 60, "plenty of parked bikes (got %d)" % m.shop_rows.bikes)
+	var lamps: Array = HarbourMap.street_lamp_spots()
+	for b: Dictionary in m.shop_rows.bike_spots:
+		var p: Vector3 = b.pos
+		var along: Vector3 = b.along
+		var across := Vector3(along.z, 0, along.x)
+		for l: Array in lamps:
+			var f: Vector3 = l[0]
+			assert_true(Vector2(f.x - p.x, f.z - p.z).length() >= 1.6, "clear of the lamp at %s" % f)
+		for o: Dictionary in m.openings:
+			if not o.door or not str(o.get("style", "")).begins_with("shop"):
+				continue
+			var d: Vector3 = o.pos - p
+			d.y = 0.0
+			if absf(d.dot(across)) < 2.5:
+				assert_true(absf(d.dot(along)) >= 1.4 or o.style == "shop_shut", "not across the open door at %s" % o.pos)
+		var c := p.dot(across)   # the bike's coordinate across its road
+		assert_true(minf(absf(c - 100.0), absf(c + 100.0)) > 8.0, "on the pavement, not the road (%s)" % p)
+
+
 func test_same_seed_same_rows() -> void:
 	var a := _built()
 	var b := HarbourMap.new()

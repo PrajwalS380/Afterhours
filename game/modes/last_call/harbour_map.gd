@@ -291,14 +291,23 @@ var street_lamps: Array = []                 ## NightKit lamp dictionaries, with
 
 
 func _street_lamps() -> void:
+	for spot: Array in street_lamp_spots():
+		_street_lamp(spot[0], spot[1])
+
+
+## Where the street lamps stand, [foot, yaw] in the order placed. The same on servers (which draw no lamps) so things
+## on the pavement can keep clear of the poles (D-1282).
+static func street_lamp_spots() -> Array:
+	var out := []
 	for road in [-100.0, 100.0]:
 		for i in 20:
 			var along := -285.0 + i * 30.0
 			var side := 1.0 if i % 2 == 0 else -1.0
 			if absf(absf(along) - 100.0) < 14.0 or along > WATER_Z - 6.0:
 				continue                         # leave the crossings to their big lamps; none in the sea
-			_street_lamp(Vector3(road + side * 8.2, 0, along), PI * 0.5 * -side)        # along a north–south road
-			_street_lamp(Vector3(along, 0, road + side * 8.2), PI * 0.5 + PI * 0.5 * side)   # along an east–west road
+			out.append([Vector3(road + side * 8.2, 0, along), PI * 0.5 * -side])        # along a north–south road
+			out.append([Vector3(along, 0, road + side * 8.2), PI * 0.5 + PI * 0.5 * side])   # along an east–west road
+	return out
 
 
 ## The rest of Kalapur behind the fences (screens only, no collision): towers and old blocks with lit windows on
