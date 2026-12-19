@@ -28,7 +28,7 @@ const CARD := Color(0.62, 0.5, 0.33)          ## cardboard
 const OLIVE := Color(0.22, 0.25, 0.15)
 const NOTE := Color(0.58, 0.66, 0.55)         ## banknote green-grey
 const FABRIC := Color(0.92, 0.91, 0.88)
-const ARMOR := {1: Color(0.5, 0.46, 0.36), 2: Color(0.2, 0.23, 0.15), 3: Color(0.07, 0.07, 0.075)}
+const ARMOR := GearLook.ARMOR   ## the same colours as worn (D-1373)
 
 
 ## A Node3D named "Mesh" whose origin sits on the ground.
@@ -363,7 +363,7 @@ static func _vest(k: PartKit, level: int) -> void:
 
 
 static func _helmet(k: PartKit, level: int) -> void:
-	var col: Color = ARMOR.get(level, ARMOR[1]) if level > 1 else Color(0.78, 0.78, 0.74)
+	var col: Color = ARMOR.get(level, ARMOR[1]) if level > 1 else Color(0.46, 0.45, 0.4)   # matches GearLook (D-1373)
 	k.push(Transform3D(Basis.from_scale(Vector3(0.88, 1.0, 1.0)), Vector3.ZERO))
 	var cut := 0.03 if level >= 3 else 0.0      # the high-cut shell sits higher over the ears
 	k.lathe("paint_matte" if level > 1 else "plastic_gloss", col, Vector3(0, 0.005, 0), Vector3.UP, PackedVector2Array([

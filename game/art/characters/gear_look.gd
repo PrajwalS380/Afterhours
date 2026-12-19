@@ -9,7 +9,9 @@ extends RefCounted
 ##     shell with rails, shroud and a counterweight pouch; all with edge trim and a chin strap.
 ## Fictional, no brand marks. Looks only: protection comes from the inventory levels (damage_rules.gd).
 
-const ARMOR := {1: Color(0.5, 0.46, 0.36), 2: Color(0.2, 0.23, 0.15), 3: Color(0.07, 0.07, 0.075)}
+## Coyote, ranger green and black (D-1373). PartKit reads vertex colours as linear, so these are linear values: the
+## old ones (0.5 khaki, 0.07 "black") showed as near-white and mid grey on screen.
+const ARMOR := {1: Color(0.15, 0.115, 0.065), 2: Color(0.06, 0.075, 0.04), 3: Color(0.014, 0.014, 0.016)}
 const DARK := Color(0.04, 0.04, 0.045)
 ## The torso's rings (BodyLoft.torso): height, half width, half depth, centre z.
 const RINGS := [[1.08, 0.150, 0.104, 0.0], [1.17, 0.152, 0.106, -0.004], [1.28, 0.166, 0.116, -0.010],
@@ -25,6 +27,35 @@ static func _ring_at(y: float) -> Array:
 			var t := clampf((y - float(a[0])) / (float(b[0]) - float(a[0])), 0.0, 1.0)
 			return [lerpf(a[1], b[1], t), lerpf(a[2], b[2], t), lerpf(a[3], b[3], t)]
 	return [0.16, 0.11, 0.0]
+
+
+## D-1373: the vest seen from behind (the TPP view): a bound hem, a drag handle between the shoulder straps, and on
+## the soft vest a velcro ID panel with stitched edges; on a plate carrier, webbing rows across the back plate and a
+## flat admin pouch with a zip.
+static func _vest_back(k: PartKit, col: Color, web: Color, w: float, thick: float, soft: bool, back: Callable) -> void:
+	var r0 := _ring_at(1.1)
+	k.loft("fabric", web.darkened(0.15), PackedVector3Array([Vector3(0, 1.095 - TORSO_Y, 0), Vector3(0, 1.118 - TORSO_Y, 0)]),
+		[Vector4(float(r0[0]) * w + 0.016, float(r0[1]) * w + thick + 0.004, 0.62, float(r0[2])),
+		Vector4(float(r0[0]) * w + 0.016, float(r0[1]) * w + thick + 0.004, 0.62, float(r0[2]))], Vector3.RIGHT, 24, false)
+	var bz: float = back.call(1.425)
+	k.tube("fabric", web.darkened(0.1), PackedVector3Array([Vector3(-0.035, 1.41 - TORSO_Y, bz - 0.004),
+		Vector3(-0.03, 1.445 - TORSO_Y, bz + 0.016), Vector3(0.03, 1.445 - TORSO_Y, bz + 0.016),
+		Vector3(0.035, 1.41 - TORSO_Y, bz - 0.004)]), 0.008, 6, false)   # drag handle
+	if soft:
+		var pz: float = back.call(1.34)
+		k.box("fabric", web.darkened(0.2), Vector3(0, 1.34 - TORSO_Y, pz + 0.002), Vector3(0.2 * w, 0.07, 0.004))
+		k.box("fabric", web.lightened(0.05), Vector3(0, 1.34 - TORSO_Y, pz + 0.0045), Vector3(0.19 * w, 0.06, 0.001))
+		return
+	for row in 4:
+		var y := 1.2 + row * 0.04
+		var bzz: float = back.call(y) + 0.018
+		k.box("fabric", web, Vector3(0, y - TORSO_Y, bzz), Vector3(0.24 * w, 0.012, 0.004))
+		for c in 6:
+			k.box("fabric", web.darkened(0.2), Vector3((-0.1 + c * 0.04) * w, y - TORSO_Y, bzz + 0.001), Vector3(0.003, 0.012, 0.004))
+	var az: float = back.call(1.24) + 0.032
+	k.blob("fabric", col.darkened(0.06), Vector3(0, 1.24 - TORSO_Y, az), Vector3(0.09 * w, 0.065, 0.016), Basis(), 0.25)
+	k.box("polymer", DARK, Vector3(0, 1.29 - TORSO_Y, az + 0.012), Vector3(0.15 * w, 0.004, 0.004))   # zip
+	k.box("polymer", DARK, Vector3(0.07 * w, 1.285 - TORSO_Y, az + 0.016), Vector3(0.008, 0.016, 0.003))   # zip pull
 
 
 ## The vest in the torso bone's frame. w: the body's width factor (slim / regular / broad).
@@ -54,6 +85,7 @@ static func vest(k: PartKit, level: int, w: float) -> void:
 		for i in sp.size():
 			ss.append(Vector4(0.032 if soft else 0.038, 0.007 if soft else 0.011, 0.5, 0.0))
 		k.loft("fabric", col.darkened(0.04), sp, ss, Vector3.RIGHT, 8)
+	_vest_back(k, col, web, w, thick, soft, back)
 	if soft:
 		k.box("fabric", web, Vector3(0, 1.36 - TORSO_Y, front.call(1.36) - 0.002), Vector3(0.12, 0.05, 0.004))   # velcro panel
 		for s: float in [-1.0, 1.0]:      # side straps
@@ -123,7 +155,7 @@ static func hard_hat(k: PartKit, profile: PackedVector2Array, col: Color) -> voi
 
 ## The helmet in the head bone's frame (the head's centre is 10 cm above the bone).
 static func helmet(k: PartKit, level: int) -> void:
-	var col: Color = ARMOR.get(level, ARMOR[1]) if level > 1 else Color(0.74, 0.74, 0.7)
+	var col: Color = ARMOR.get(level, ARMOR[1]) if level > 1 else Color(0.46, 0.45, 0.4)   # a used off-white hard hat (D-1373)
 	var tilt := Basis(Vector3.RIGHT, 0.12)         # brim higher at the front, lower at the nape
 	k.push(Transform3D(tilt.scaled(Vector3(0.9, 1.0, 1.0)), Vector3(0, 0.122, 0.004)))
 	k.lathe("paint_matte" if level > 1 else "plastic_gloss", col, Vector3.ZERO, Vector3.UP, PackedVector2Array([
