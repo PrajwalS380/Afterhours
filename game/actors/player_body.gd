@@ -800,9 +800,8 @@ func _weapon_tick(cmd: InputCommand, pressed: int, dt: float) -> void:
 	var exclude: Array[RID] = [get_rid()]
 	for hb in _hitboxes:
 		exclude.append(hb.get_rid())
-	var moving := horizontal_speed() > 0.5
 	for i in shots:
-		var spread := lerpf(w.data.hip_spread_deg + (w.data.move_spread_deg if moving else 0.0), w.data.ads_spread_deg, ads_amount) * stance_spread()
+		var spread := current_spread_deg()
 		var seed := ShotResolver.shot_seed(shooter_id, _tick, w.shots_fired)
 		var aim := ShotResolver.spread_direction(aim_direction(), spread, seed)
 		for pellet in w.data.pellets:   # shotguns fire several pellets per shot
@@ -1440,6 +1439,15 @@ func _start_slide() -> void:
 	_slide_left = Tuning.SLIDE_TIME
 	_slide_dir = Vector3(velocity.x, 0.0, velocity.z).normalized()
 	is_sprinting = false
+
+
+## The random cone a shot leaves in right now, in degrees: hip or aimed, moving, stance (the crosshair shows it).
+func current_spread_deg() -> float:
+	var w := current_weapon()
+	if w == null:
+		return 0.0
+	var moving := horizontal_speed() > 0.5
+	return lerpf(w.data.hip_spread_deg + (w.data.move_spread_deg if moving else 0.0), w.data.ads_spread_deg, ads_amount) * stance_spread()
 
 
 ## Bullet spread multiplier for the current stance (prone and crouched aim is steadier).

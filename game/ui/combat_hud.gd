@@ -162,6 +162,7 @@ func _process(_delta: float) -> void:
 	_recent_damage = _recent_damage.filter(func(e: Array) -> bool: return now - e[0] < 3.0)
 
 	var w := body.current_weapon()
+	_update_crosshair(w)
 	var status := ""
 	if w:
 		status = UiKit.t("RELOADING") if w.is_reloading() else (UiKit.t("NO AMMO — tap RELOAD") if w.ammo == 0 else "")
@@ -195,6 +196,7 @@ func _draw() -> void:
 	if body == null:
 		return
 	var screen := size
+	_draw_low_health(screen)
 	_draw_slots(screen)
 	_draw_health(screen)
 	_draw_feed(screen)
@@ -439,3 +441,34 @@ func _draw_compass(screen: Vector2) -> void:
 		var y := strip.end.y + 14.0   # under the strip and its centre notch, pointing up at the bearing
 		draw_colored_polygon(PackedVector2Array([Vector2(x, y - 6), Vector2(x + 5, y), Vector2(x, y + 6), Vector2(x - 5, y)]), c)
 		draw_polyline(PackedVector2Array([Vector2(x, y - 6), Vector2(x + 5, y), Vector2(x, y + 6), Vector2(x - 5, y), Vector2(x, y - 6)]), Color(0, 0, 0, 0.6), 1.0)
+
+
+## D-1317: turns the weapon's current spread cone into the crosshair gap in pixels for this camera.
+func _update_crosshair(w: WeaponState) -> void:
+	if w == null or camera_rig == null or camera_rig.camera == null:
+		hit_marker.lines_alpha = 0.0
+		return
+	var fov := deg_to_rad(camera_rig.camera.fov)
+	hit_marker.spread_px = tan(deg_to_rad(body.current_spread_deg() + (w.data.pellet_spread_deg if w.data.pellets > 1 else 0.0))) / tan(fov * 0.5) * size.y * 0.5
+	hit_marker.ring = w.data.pellets > 1
+	hit_marker.lines_alpha = clampf(1.0 - body.ads_amount * 2.0, 0.0, 1.0)
+
+
+## D-1317: below a third of health the screen edges glow red and beat slowly; every hit also flashes them briefly.
+func _draw_low_health(screen: Vector2) -> void:
+	var low := clampf((0.34 - body.vitals.health / Vitals.MAX_HEALTH) / 0.34, 0.0, 1.0)
+	var flash := 0.0
+	if not _arcs.is_empty():
+		flash = clampf(1.0 - (_now() - float(_arcs[-1][0])) / 0.5, 0.0, 1.0) * 0.6
+	var a := maxf(low * (0.55 + 0.25 * sin(_now() * 5.0)), flash)
+	if a <= 0.01 or body.is_downed():
+		return
+	var red := Color(0.55, 0.0, 0.02, 0.6 * a)
+	var none := Color(red, 0.0)
+	var t := screen.y * 0.16
+	var r := Rect2(Vector2.ZERO, screen)
+	for side in [[r.position, Vector2(screen.x, 0), Vector2(screen.x - t, t), Vector2(t, t)],
+			[Vector2(0, screen.y), screen, Vector2(screen.x - t, screen.y - t), Vector2(t, screen.y - t)],
+			[r.position, Vector2(0, screen.y), Vector2(t, screen.y - t), Vector2(t, t)],
+			[Vector2(screen.x, 0), screen, Vector2(screen.x - t, screen.y - t), Vector2(screen.x - t, t)]]:
+		draw_polygon(PackedVector2Array(side), PackedColorArray([red, red, none, none]))

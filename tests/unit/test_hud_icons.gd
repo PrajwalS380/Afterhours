@@ -80,3 +80,14 @@ func test_compass_bearings_run_clockwise_from_north() -> void:
 	assert_near(CombatHud.bearing_to(Vector3.ZERO, Vector3(10, 0, 0)), 90.0, 0.01, "+X is east")
 	assert_near(CombatHud.bearing_to(Vector3.ZERO, Vector3(0, 0, 10)), 180.0, 0.01, "+Z is south")
 	assert_near(CombatHud.bearing_to(Vector3.ZERO, Vector3(-10, 0, -10)), 315.0, 0.01)
+
+
+func test_crosshair_follows_the_shot_spread() -> void:
+	var p: PlayerBody = load("res://game/actors/player.tscn").instantiate()
+	add_child(p)
+	p.give_weapon(load("res://game/data/weapons/kestrel_ar.tres"))
+	var w := p.current_weapon()
+	assert_near(p.current_spread_deg(), w.data.hip_spread_deg * p.stance_spread(), 0.001, "hip, standing still")
+	p.ads_amount = 1.0
+	assert_near(p.current_spread_deg(), w.data.ads_spread_deg * p.stance_spread(), 0.001, "aimed")
+	p.queue_free()
