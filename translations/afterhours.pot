@@ -2355,6 +2355,10 @@ msgstr ""
 msgid "Dusk"
 msgstr ""
 
+#: game/ui/results_screen.gd
+msgid "ELIMINATED"
+msgstr ""
+
 #: game/scenes/practice/bot_practice.gd
 msgid "ELIMINATED — back in %d"
 msgstr ""
@@ -2517,6 +2521,10 @@ msgstr ""
 
 #: game/onboarding/enter_night.gd
 msgid "FEB"
+msgstr ""
+
+#: game/ui/results_screen.gd
+msgid "FIRST OUT. BEST NIGHT IN THE CITY."
 msgstr ""
 
 #: game/business/business_loop.gd
@@ -3575,6 +3583,10 @@ msgstr ""
 msgid "LOOK TEST · done"
 msgstr ""
 
+#: game/ui/results_screen.gd
+msgid "LOST AT 4:00 AM"
+msgstr ""
+
 #: game/ui/settings_panel.gd
 msgid "Large"
 msgstr ""
@@ -4165,6 +4177,10 @@ msgstr ""
 
 #: game/ui/social/profile_screen.gd
 msgid "My vibe (up to 3)"
+msgstr ""
+
+#: game/ui/results_screen.gd
+msgid "NIGHT OVER"
 msgstr ""
 
 #: game/ui/combat_hud.gd
@@ -5777,6 +5793,10 @@ msgstr ""
 
 #: game/business/raid_match.gd
 msgid "SLIP OUT"
+msgstr ""
+
+#: game/ui/results_screen.gd
+msgid "STANDINGS"
 msgstr ""
 
 #: game/modes/job/job_scene.gd
@@ -8197,6 +8217,10 @@ msgstr ""
 
 #: game/ui/social/challenges_screen.gd
 msgid "XP today: %d of %d"
+msgstr ""
+
+#: game/ui/results_screen.gd
+msgid "YOU GOT OUT"
 msgstr ""
 
 #: game/onboarding/enter_night.gd

@@ -276,6 +276,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-280 | HUD: spread crosshair, red edge glow at low health (D-1317). | D-1317 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-281 | Menus: app theme, night-city page backdrop, welcome logo screen (D-1318); loading screen (D-1319). `tests/tools/scene_render.tscn` renders any screen. | D-1318 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-282 | Results: placement, headline, stat tiles, standings strips (D-1320). | D-1320 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

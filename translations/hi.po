@@ -1769,6 +1769,9 @@ msgstr ""
 msgid "Dusk"
 msgstr ""
 
+msgid "ELIMINATED"
+msgstr ""
+
 msgid "ELIMINATED — back in %d"
 msgstr "बाहर — %d में वापस"
 
@@ -1890,6 +1893,9 @@ msgid "Extra large"
 msgstr ""
 
 msgid "FEB"
+msgstr ""
+
+msgid "FIRST OUT. BEST NIGHT IN THE CITY."
 msgstr ""
 
 msgid "FIX"
@@ -2684,6 +2690,9 @@ msgstr ""
 msgid "LOOK TEST · done"
 msgstr ""
 
+msgid "LOST AT 4:00 AM"
+msgstr ""
+
 msgid "Large"
 msgstr ""
 
@@ -3127,6 +3136,9 @@ msgstr "मेरी रिपोर्ट और शिकायतें"
 
 msgid "My vibe (up to 3)"
 msgstr "मेरा वाइब (3 तक)"
+
+msgid "NIGHT OVER"
+msgstr ""
 
 msgid "NO AMMO — tap RELOAD"
 msgstr ""
@@ -4335,6 +4347,9 @@ msgid "SIGNAL"
 msgstr ""
 
 msgid "SLIP OUT"
+msgstr ""
+
+msgid "STANDINGS"
 msgstr ""
 
 msgid "STOPPED"
@@ -6150,6 +6165,9 @@ msgid "Wrong tries: %d"
 msgstr ""
 
 msgid "XP today: %d of %d"
+msgstr ""
+
+msgid "YOU GOT OUT"
 msgstr ""
 
 msgid "YYYY-MM-DD"

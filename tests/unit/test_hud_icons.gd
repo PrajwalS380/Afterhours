@@ -109,3 +109,10 @@ func test_loading_screen_switches_to_the_scene() -> void:
 	assert_true(ResourceLoader.has_cached("res://tests/tools/scene_render.tscn") or l._progress >= 0.0)
 	l._switched = true   # don't really leave the test scene
 	l.queue_free()
+
+
+func test_results_headline_follows_how_the_night_ended() -> void:
+	assert_eq(ResultsScreen.headline("Extracted (Pier 4)", 1), "FIRST OUT. BEST NIGHT IN THE CITY.")
+	assert_eq(ResultsScreen.headline("Extracted (Pier 4)", 3), "YOU GOT OUT")
+	assert_eq(ResultsScreen.headline("Eliminated", 5), "ELIMINATED")
+	assert_eq(ResultsScreen.headline("Lost at 4:00 AM", 6), "LOST AT 4:00 AM")
