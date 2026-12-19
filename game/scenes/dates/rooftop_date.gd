@@ -758,12 +758,15 @@ static func build_world(root: Node3D) -> void:
 	_light(root, Vector3(5.6, 2.35, 3.6), Color(1.0, 0.72, 0.45), 1.6, 5.0)
 	# Water tank on legs and two AC units: the shapes every Indian rooftop has.
 	for leg in [Vector3(-0.8, 0, -0.8), Vector3(0.8, 0, -0.8), Vector3(-0.8, 0, 0.8), Vector3(0.8, 0, 0.8)]:
-		_solid(root, Vector3(-6.8, 0.6, 4.8) + leg, Vector3(0.12, 1.2, 0.12), metal)
-	var tank := CylinderMesh.new()
-	tank.top_radius = 1.05
-	tank.bottom_radius = 1.05
-	tank.height = 1.5
-	NightKit.mesh(root, tank, NightKit.paint(Color(0.12, 0.13, 0.14), 0.5), Vector3(-6.8, 1.95, 4.8))
+		_solid(root, Vector3(-6.8, 0.6, 4.8) + leg, Vector3(0.12, 1.2, 0.12), metal, not real)
+	if real:   # D-1342: the black ribbed plastic tank on its angle-iron stand
+		_look(root, "water_tank", Vector3(-6.8, 0.0, 4.8), 0.4, func(k: PartKit) -> void: water_tank(k))
+	else:
+		var tank := CylinderMesh.new()
+		tank.top_radius = 1.05
+		tank.bottom_radius = 1.05
+		tank.height = 1.5
+		NightKit.mesh(root, tank, NightKit.paint(Color(0.12, 0.13, 0.14), 0.5), Vector3(-6.8, 1.95, 4.8))
 	for z in [-1.0, 0.4]:   # D-1341: on screens, real outdoor AC units (grille toward the roof); boxes for collision
 		_solid(root, Vector3(-7.6, 0.45, z), Vector3(0.9, 0.9, 0.7), NightKit.paint(Color(0.75, 0.75, 0.72), 0.4), not real)
 		if real:
@@ -835,6 +838,43 @@ static func _look(root: Node3D, key: String, at: Vector3, yaw: float, build: Cal
 	if not PartKit.cached(key):
 		build.call(k)
 	k.commit(n, "Look", 120.0, key)
+
+
+## D-1342: a rooftop water tank as every Indian roof has one: black rotomoulded plastic with horizontal ribs, a domed
+## top with a screw lid, an inlet pipe and an overflow, a dusty sheen, on a welded angle-iron stand (four legs, a
+## frame and cross braces) with a plywood deck.
+static func water_tank(k: PartKit) -> void:
+	var steel := Color(0.2, 0.19, 0.18)
+	var black := Color(0.06, 0.065, 0.07)
+	for sx: float in [-0.8, 0.8]:
+		for sz: float in [-0.8, 0.8]:
+			k.box("metal_dark", steel, Vector3(sx, 0.6, sz), Vector3(0.06, 1.2, 0.06))
+			k.box("metal_dark", steel.darkened(0.2), Vector3(sx, 0.005, sz), Vector3(0.14, 0.01, 0.14))   # foot plate
+	for y: float in [0.35, 1.17]:
+		for s: float in [-0.8, 0.8]:
+			k.box("metal_dark", steel, Vector3(s, y, 0), Vector3(0.05, 0.05, 1.66))
+			k.box("metal_dark", steel, Vector3(0, y, s), Vector3(1.66, 0.05, 0.05))
+	for s: float in [-0.8, 0.8]:   # cross braces on two sides
+		k.box("metal_dark", steel, Vector3(s, 0.76, 0), Vector3(0.03, 0.03, 1.9), Basis(Vector3.RIGHT, 0.45))
+		k.box("metal_dark", steel, Vector3(0, 0.76, s), Vector3(1.9, 0.03, 0.03), Basis(Vector3.FORWARD, 0.45))
+	k.box("raw", Color(0.3, 0.25, 0.18), Vector3(0, 1.21, 0), Vector3(1.7, 0.03, 1.7))   # deck
+	var prof := PackedVector2Array([Vector2(0.0, 1.22), Vector2(0.98, 1.22)])
+	for i in 6:   # ribbed wall
+		var y0 := 1.24 + i * 0.22
+		prof.append(Vector2(1.0, y0))
+		prof.append(Vector2(1.04, y0 + 0.04))
+		prof.append(Vector2(1.04, y0 + 0.16))
+		prof.append(Vector2(1.0, y0 + 0.2))
+	prof.append_array(PackedVector2Array([Vector2(0.98, 2.58), Vector2(0.8, 2.7), Vector2(0.45, 2.77), Vector2(0.28, 2.79), Vector2(0.0, 2.79)]))
+	k.lathe("polymer", black, Vector3.ZERO, Vector3.UP, prof, 28)
+	k.lathe("polymer", black.lightened(0.05), Vector3(0, 2.79, 0), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.07), Vector2(0.24, 0.07),
+		Vector2(0.27, 0.05), Vector2(0.27, 0.0)]), 20)   # screw lid
+	for i in 12:   # the lid's grip ribs
+		var a := TAU * i / 12.0
+		k.box("polymer", black, Vector3(cos(a) * 0.272, 2.82, sin(a) * 0.272), Vector3(0.012, 0.05, 0.03), Basis(Vector3.UP, -a))
+	k.tube("polymer", Color(0.85, 0.85, 0.82), PackedVector3Array([Vector3(0.55, 2.74, 0.0), Vector3(0.65, 2.95, 0.0),
+		Vector3(1.3, 2.95, 0.0), Vector3(1.3, 0.0, 0.0)]), 0.025, 8)   # PVC inlet down to the roof
+	k.tube("polymer", Color(0.85, 0.85, 0.82), PackedVector3Array([Vector3(0, 2.4, -1.03), Vector3(0, 2.4, -1.2), Vector3(0, 2.25, -1.25)]), 0.02, 8)   # overflow
 
 
 ## D-1341: an outdoor AC unit standing on two rubber blocks: an off-white steel case, the fan behind a round grille
