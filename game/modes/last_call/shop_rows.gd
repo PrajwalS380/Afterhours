@@ -130,17 +130,40 @@ static func _yaw(run: Array, side: float, toward_road: bool) -> float:
 func _row(run: Array, side: float, a0: float, widths: Array[float]) -> void:
 	var a := a0
 	var mat: String = MATS[rng.randi_range(0, MATS.size() - 1)]
+	var end_floors: Array[int] = []
 	for i in widths.size():
 		var w: float = widths[i]
 		if i > 0 and rng.randf() < 0.45:   # neighbours repaint: not every house in a row shares a colour
 			mat = MATS[rng.randi_range(0, MATS.size() - 1)]
-		_house(run, side, a, w, i, mat, i == 0)
+		var floors := _house(run, side, a, w, i, mat, i == 0)
+		if i == 0:
+			end_floors.append(floors)
+		if i == widths.size() - 1:
+			end_floors.append(floors)
 		a += w
+	_end_windows(run, side, a0, -1.0, end_floors[0], a0 + widths[0] * 0.5)
+	_end_windows(run, side, a, 1.0, end_floors[end_floors.size() - 1], a - widths[widths.size() - 1] * 0.5)
 	_blocked.append(_rect(run, side, a0, a, FRONT, FRONT + DEPTH))
 	rows.append({"run": run[0] + str(int(run[1])), "side": side, "a0": a0, "a1": a, "units": widths.size()})
 
 
-func _house(run: Array, side: float, a0: float, u: float, index: int, mat: String, first: bool) -> void:
+## The two outer side walls of a row (D-1311): upstairs, two windows across the depth on each floor, so the end of a
+## row facing an alley or a crossing isn't a blank slab (the windows bring their AC units and grilles with them).
+## `out` is −1 at the row's start and +1 at its end. Looks only; draws no rng, so the rows are unchanged.
+func _end_windows(run: Array, side: float, edge: float, out: float, floors: int, house_mid: float) -> void:
+	var fh := HarbourMap.FLOOR_H
+	var n := Vector3(0, 0, out) if run[0] == "ns" else Vector3(out, 0, 0)
+	var yaw := atan2(n.x, n.z)
+	var along := edge - out * HarbourMap.WALL * 0.5
+	var centre := _at(run, side, house_mid, FRONT + DEPTH * 0.5, 0.0)   # the house's own sector and draw group
+	var sector := HarbourMap.sector_at(centre)
+	var group := "shops_%s_%d_%d" % [sector, floori(centre.x / 100.0), floori(centre.z / 100.0)]
+	for f in range(1, floors):
+		for e: float in [FRONT + DEPTH * 0.28, FRONT + DEPTH * 0.72]:
+			map.blinds.append({"sector": sector, "group": group, "floor": f, "yaw": yaw, "pos": _at(run, side, along, e, f * fh + 1.0)})
+
+
+func _house(run: Array, side: float, a0: float, u: float, index: int, mat: String, first: bool) -> int:
 	var wall := HarbourMap.WALL
 	var fh := HarbourMap.FLOOR_H
 	var ac := a0 + u * 0.5
@@ -184,6 +207,7 @@ func _house(run: Array, side: float, a0: float, u: float, index: int, mat: Strin
 	if open and rng.randf() < LOOT_SHARE:
 		var spot := _at(run, side, ac + rng.randf_range(-u * 0.2, u * 0.2), FRONT + DEPTH * 0.62, 0.0)
 		map.loot_points.append({"pos": spot, "tier": HarbourMap.RISK[sector], "kind": "register" if index % 2 == 0 else "floor"})
+	return floors
 
 
 ## A shop you can walk into: walls with a shutter door (and a window on wider houses), the closed floors above.
