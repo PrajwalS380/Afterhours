@@ -309,8 +309,8 @@ func _glasshouse(k: PartKit) -> void:
 	# roof, A pillars, B pillars (black), the rear quarter / C pillars
 	_shell(k, "paint", paint, _roof0 - 0.06, _roof1 + 0.04, pillar, PI - pillar)
 	for s: float in [0.0, 1.0]:
-		var a0 := pillar - 0.16 if s == 0.0 else PI - pillar
-		var a1 := pillar if s == 0.0 else PI - pillar + 0.16
+		var a0 := pillar - 0.22 if s == 0.0 else PI - pillar   # D-1335: a little wider (it read as a thin rod)
+		var a1 := pillar if s == 0.0 else PI - pillar + 0.22
 		_shell(k, "paint", paint, _roof1 - 0.02, _cab1 - 0.03, a0, a1)               # A pillar
 		var b0 := 0.0 if s == 0.0 else PI - pillar
 		var b1 := pillar if s == 0.0 else PI
@@ -320,6 +320,17 @@ func _glasshouse(k: PartKit) -> void:
 	# The rear screen (D-1294): a black ceramic band round its foot and the heater's fine lines across it, which is
 	# how you see that it is glass at all.
 	_shell(k, "plastic_gloss", BLACK, _cab0 + 0.01, _cab0 + 0.06, pillar, PI - pillar, false)
+	# D-1335: the windscreen's black ceramic frit along its top, both A pillars and its foot, and a thin black
+	# surround above each side window. It ties the glass to the body: without it the A pillar read as a loose stick
+	# beside glass you could hardly see.
+	_shell(k, "plastic_gloss", BLACK, _roof1 - 0.01, _roof1 + 0.05, pillar, PI - pillar, false)              # top
+	_shell(k, "plastic_gloss", BLACK, _cab1 - 0.075, _cab1 - 0.02, pillar, PI - pillar, false)               # foot
+	_shell(k, "plastic_gloss", BLACK, _roof1 + 0.02, _cab1 - 0.03, pillar, pillar + 0.07, false)            # A pillar edges
+	_shell(k, "plastic_gloss", BLACK, _roof1 + 0.02, _cab1 - 0.03, PI - pillar - 0.07, PI - pillar, false)
+	for s: float in [0.0, 1.0]:
+		var w0 := pillar - 0.05 if s == 0.0 else PI - pillar
+		var w1 := pillar if s == 0.0 else PI - pillar + 0.05
+		_shell(k, "plastic_gloss", BLACK, _roof0 + 0.02, _roof1 + 0.02, w0, w1, false)
 	k.fine = true
 	for i in 7:
 		var x := lerpf(_cab0 + 0.09, _roof0 - 0.1, i / 6.0)
