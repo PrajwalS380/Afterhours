@@ -112,6 +112,7 @@ func build(seed_value: int) -> void:
 		BuildingParts.add(self, openings, ramps, buildings, blinds, models)
 		RoofDrips.build(self, buildings)   # water dripping off the roof edges in the rain (D-1253)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
 		StreetSurface.add(self, WATER_Z)   # kerbs, road markings, patches, manholes, drain grates (D-1220)
+		_yards()   # slab joints, dry patches, oil, tyre tracks and weeds inside the sectors (D-1334)
 		ParkingPaint.add(self, parking_cars, PI * 0.5, parking_lane, parking_entrance)   # bays, stains, arrows, sign (D-1291)
 		MarketLights.add(self, market_top, market_strings)   # bulbs and bunting over the square (D-1292)
 		streamer = _stream_props()
@@ -122,6 +123,21 @@ func build(seed_value: int) -> void:
 	_park_vehicles()
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--map-timing"):
 		print("MAP timing: merge %d ms, bake %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
+
+
+## D-1334: the open ground inside the sectors (YardSurface), kept off every building and shop row.
+func _yards() -> void:
+	var walls := []
+	for bd: Dictionary in buildings:
+		walls.append(Rect2(bd.c.x - bd.w * 0.5, bd.c.z - bd.d * 0.5, bd.w, bd.d))
+	var blocked := walls.duplicate()
+	if shop_rows:
+		blocked.append_array(shop_rows.footprints())
+	var centres := {}
+	for row: Array in SECTOR_IDS:
+		for id: String in row:
+			centres[id] = sector_center(id)
+	YardSurface.add(self, centres, blocked, walls)
 
 
 ## Shop-house rows along the roads (D-1196, D-1280), last so nothing above changes; clear of what is built.

@@ -304,6 +304,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-294 | Range readouts off the compass; plates and boards instead of floating text; near-only loot names (D-1332). | D-1332 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-295 | Sling strap matte webbing with a faint team-colour lift (D-1333). | D-1333 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-296 | YardSurface: joints, patches, oil, tracks and weeds inside the sectors (D-1334). | D-1334 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
