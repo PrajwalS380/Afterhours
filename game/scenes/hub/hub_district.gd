@@ -52,7 +52,10 @@ static func build(root: Node3D) -> void:
 	for i in 4:
 		var z0 := -HALF.y - 4.0 + i * (HALF.y * 2.0 + 8.0) / 4.0
 		b.box(road, Vector3(0, -0.2, z0 + (HALF.y * 2.0 + 8.0) / 8.0), Vector3(HALF.x * 2.0 + 16.0, 0.4, (HALF.y * 2.0 + 8.0) / 4.0))
-	_ring(root, 6.5, 0.02, stone)
+	if real:   # D-1338: laid granite setts in rings round the fountain, not a flat grey disc
+		_setts(root, 6.5)
+	else:
+		_ring(root, 6.5, 0.02, stone)
 	# Edges: invisible walls keep people in the lane (the stalls and arches make it look closed).
 	_walls(root)
 	var rng := RandomNumberGenerator.new()
@@ -298,6 +301,67 @@ static func _walls(root: Node3D) -> void:
 		cs.shape = box
 		body.add_child(cs)
 		root.add_child(body)
+
+
+## D-1338: the plaza round the fountain in granite setts: rings of ~30 cm blocks, each a slightly different shade and
+## a hair lower at its edges, dark wet joints between, and a kerb ring of long dark stones round the outside. One
+## merged mesh (one draw call); looks only, the ground's collision is unchanged.
+static func _setts(root: Node3D, r: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var joint := 0.012
+	var y := 0.02
+	var add := func(pts: Array, col: Color, rough: float, h: float) -> void:
+		for i in [0, 2, 1, 0, 3, 2]:
+			var q: Vector3 = pts[i]
+			st.set_color(col)
+			st.set_uv(Vector2(0.0, 0.4))
+			st.set_uv2(Vector2(0.0, rough))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(q.x, h, q.z))
+	# the joints: one dark disc under the blocks
+	var under := PackedVector3Array()
+	for i in 48:
+		var a := TAU * i / 48.0
+		under.append(Vector3(cos(a), 0, sin(a)) * (r - 0.3))
+	for i in 48:
+		add.call([Vector3.ZERO, under[i], under[(i + 1) % 48], Vector3.ZERO], Color(0.03, 0.03, 0.032), 0.15, y - 0.006)
+	var r0 := FOUNTAIN_R + 0.05
+	while r0 < r - 0.32:
+		var r1 := minf(r0 + 0.3, r - 0.3)
+		var n := maxi(8, int(TAU * (r0 + r1) * 0.5 / 0.3))
+		var off := rng.randf()
+		for i in n:
+			var a0 := TAU * (i + off) / n
+			var a1 := TAU * (i + 1 + off) / n
+			var g0 := joint / maxf(r0, 0.5) * 0.5
+			var pts := [Vector3(cos(a0 + g0), 0, sin(a0 + g0)) * (r0 + joint * 0.5),
+				Vector3(cos(a1 - g0), 0, sin(a1 - g0)) * (r0 + joint * 0.5),
+				Vector3(cos(a1 - g0), 0, sin(a1 - g0)) * (r1 - joint * 0.5),
+				Vector3(cos(a0 + g0), 0, sin(a0 + g0)) * (r1 - joint * 0.5)]
+			var shade := rng.randf_range(0.8, 1.15)
+			var col := Color(0.17, 0.165, 0.16) * shade
+			if rng.randf() < 0.08:
+				col = Color(0.22, 0.2, 0.175) * shade   # now and then a warmer stone from another quarry
+			col.a = 1.0
+			add.call(pts, col, rng.randf_range(0.2, 0.4), y + rng.randf_range(-0.002, 0.002))   # damp: some sheen
+		r0 = r1
+	# the kerb ring: long dark stones, a little proud
+	var kn := 28
+	for i in kn:
+		var a0 := TAU * i / kn + 0.004
+		var a1 := TAU * (i + 1) / kn - 0.004
+		var pts := [Vector3(cos(a0), 0, sin(a0)) * (r - 0.3), Vector3(cos(a1), 0, sin(a1)) * (r - 0.3),
+			Vector3(cos(a1), 0, sin(a1)) * r, Vector3(cos(a0), 0, sin(a0)) * r]
+		add.call(pts, Color(0.12, 0.12, 0.125) * rng.randf_range(0.85, 1.1), 0.4, y + 0.015)
+	var mi := MeshInstance3D.new()
+	mi.name = "PlazaSetts"
+	mi.mesh = st.commit()
+	mi.material_override = PartKit.shared("solid")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
 
 
 static func _ring(root: Node3D, r: float, h: float, mat: Material) -> void:
