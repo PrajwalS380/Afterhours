@@ -240,12 +240,9 @@ func _build_room() -> void:
 		almirah(ak)
 	ak.commit(alm, "AlmirahLook", 40.0, "hideout_almirah")
 	hotspots["wardrobe"] = Vector3(-hx + 0.4, 1.3, -1.05)
-	var cal := _add(_box(Vector3(0.01, 0.5, 0.36)), NightKit.paint(Color(0.92, 0.88, 0.8), 0.8), Vector3(-hx + 0.03, 1.75, -0.2))
-	_add(_box(Vector3(0.012, 0.2, 0.3)), NightKit.paint(Color(0.75, 0.2, 0.15), 0.7), Vector3(-hx + 0.035, 1.88, -0.2))
-	hotspots["calendar"] = cal.position
-	var door_mat := NightKit.paint(Color(0.28, 0.2, 0.32), 0.55)
-	_add(_box(Vector3(0.06, 2.05, 0.9)), door_mat, Vector3(-hx + 0.02, 1.025, 0.75))
-	_add(_box(Vector3(0.04, 0.04, 0.12)), NightKit.paint(Color(0.7, 0.65, 0.45), 0.3, 0.9), Vector3(-hx + 0.07, 1.0, 0.4))
+	_part("hideout_calendar", Vector3(-hx + 0.025, 0.0, -0.2), func(k: PartKit) -> void: calendar(k))   # D-1349
+	hotspots["calendar"] = Vector3(-hx + 0.03, 1.75, -0.2)
+	_part("hideout_door", Vector3(-hx + 0.025, 0.0, 0.75), func(k: PartKit) -> void: door(k))   # D-1349
 	var gap := OmniLight3D.new()            # light from the stairwell under the door
 	gap.light_color = NightKit.SODIUM
 	gap.light_energy = 0.4
@@ -518,3 +515,69 @@ static func trunk(k: PartKit) -> void:
 	for i in 9:   # chips where the paint has come off the edges
 		var x := rng.randf_range(-0.38, 0.38)
 		k.box("metal", Color(0.4, 0.4, 0.42), Vector3(x, 0.43, 0.2351 * (1.0 if i % 2 == 0 else -1.0)), Vector3(rng.randf_range(0.01, 0.03), 0.004, 0.002))
+
+
+## D-1349: the room door on the wall at x = 0, front toward +X, 0.9 m wide (z ±0.45): a painted wooden frame, a leaf
+## with four raised panels, three hinges on the far side, a brass latch handle and a tower bolt, a bit of paint worn
+## round the handle, a sticker on the top panel, and the stairwell light leaking along the bottom.
+static func door(k: PartKit) -> void:
+	var paint := Color(0.17, 0.11, 0.19)
+	var frame := Color(0.2, 0.14, 0.11)
+	var brass := Color(0.72, 0.6, 0.32)
+	for z: float in [-0.5, 0.5]:   # frame jambs
+		k.box("paint", frame, Vector3(0.03, 1.06, z), Vector3(0.05, 2.12, 0.08))
+	k.box("paint", frame, Vector3(0.03, 2.1, 0), Vector3(0.05, 0.08, 1.08))   # head
+	k.box("paint", paint, Vector3(0.025, 1.025, 0), Vector3(0.04, 2.03, 0.9))   # leaf
+	# raised panels: two tall at the bottom, two short at the top
+	for row: Array in [[0.55, 0.78], [1.55, 0.62]]:
+		for z: float in [-0.2, 0.2]:
+			k.blob("paint", paint.lightened(0.05), Vector3(0.047, float(row[0]), z), Vector3(0.006, float(row[1]) * 0.5, 0.15), Basis(), 0.15)
+			k.box("paint", paint.darkened(0.25), Vector3(0.046, float(row[0]), z), Vector3(0.004, float(row[1]) + 0.03, 0.33))   # shadow line
+	k.box("paint", paint, Vector3(0.048, 1.06, 0), Vector3(0.006, 0.12, 0.82))   # lock rail
+	for y: float in [0.25, 1.05, 1.8]:   # hinges on the +z side
+		k.box("metal_dark", Color(0.25, 0.25, 0.26), Vector3(0.05, y, 0.44), Vector3(0.006, 0.1, 0.05))
+		k.cyl("metal_dark", Color(0.25, 0.25, 0.26), Vector3(0.055, y - 0.05, 0.455), Vector3(0.055, y + 0.05, 0.455), 0.008, -1.0, 6)
+	# latch handle on the -z side, paint worn round it
+	k.box("paint", paint.lightened(0.18), Vector3(0.0465, 1.0, -0.35), Vector3(0.002, 0.2, 0.1))
+	k.box("metal_bright", brass, Vector3(0.052, 1.0, -0.35), Vector3(0.006, 0.16, 0.035))
+	k.tube("metal_bright", brass, PackedVector3Array([Vector3(0.055, 1.03, -0.35), Vector3(0.09, 1.03, -0.35), Vector3(0.09, 1.03, -0.27)]), 0.008, 6)
+	k.blob("metal_dark", Color(0.08, 0.08, 0.08), Vector3(0.055, 0.96, -0.35), Vector3(0.002, 0.011, 0.005), Basis(), 0.5)   # keyhole
+	# tower bolt near the top
+	k.box("metal_bright", Color(0.75, 0.75, 0.76), Vector3(0.05, 1.92, -0.32), Vector3(0.006, 0.03, 0.16))
+	k.cyl("chrome", Color(0.8, 0.8, 0.82), Vector3(0.058, 1.92, -0.4), Vector3(0.058, 1.92, -0.25), 0.007, -1.0, 6)
+	k.cyl("chrome", Color(0.8, 0.8, 0.82), Vector3(0.058, 1.92, -0.3), Vector3(0.075, 1.92, -0.3), 0.004, -1.0, 5)
+	k.box("metal_bright", Color(0.75, 0.75, 0.76), Vector3(0.05, 1.92, -0.47), Vector3(0.01, 0.03, 0.03))   # keeper on the frame
+	# a faded round sticker on the top panel
+	k.lathe("paint_matte", Color(0.82, 0.62, 0.2), Vector3(0.0515, 1.62, 0.2), Vector3.RIGHT, PackedVector2Array([Vector2(0, 0), Vector2(0.045, 0), Vector2(0.045, 0.001), Vector2(0, 0.001)]), 14)
+	k.lathe("paint_matte", Color(0.7, 0.18, 0.12), Vector3(0.0525, 1.62, 0.2), Vector3.RIGHT, PackedVector2Array([Vector2(0, 0), Vector2(0.025, 0), Vector2(0.025, 0.001), Vector2(0, 0.001)]), 12)
+	k.box("metal", Color(0.08, 0.07, 0.07), Vector3(0.0, 0.004, 0), Vector3(0.05, 0.008, 0.9))   # threshold
+
+
+## D-1349: a hanging wall calendar on the wall at x = 0, front toward +X: a nail and string, a wire spiral along
+## the top, a picture page (hills, a lake and a sky), and the month page with a red header, seven columns of
+## dates with Sundays in red and a few dates ringed in pen. Lower corner curls off the wall.
+static func calendar(k: PartKit) -> void:
+	var paper := Color(0.92, 0.89, 0.82)
+	k.cyl("metal", Color(0.35, 0.35, 0.36), Vector3(0.0, 2.1, 0), Vector3(0.025, 2.1, 0), 0.003, -1.0, 5)   # nail
+	k.tube("fabric", Color(0.75, 0.7, 0.6), PackedVector3Array([Vector3(0.02, 2.09, 0), Vector3(0.015, 2.02, -0.1)]), 0.0015, 4, false)
+	k.tube("fabric", Color(0.75, 0.7, 0.6), PackedVector3Array([Vector3(0.02, 2.09, 0), Vector3(0.015, 2.02, 0.1)]), 0.0015, 4, false)
+	k.box("paint_matte", paper, Vector3(0.012, 1.75, 0), Vector3(0.004, 0.54, 0.36))   # backing sheet
+	for i in 14:   # spiral binding
+		k.torus("chrome", Color(0.7, 0.7, 0.72), Vector3(0.016, 2.015, -0.15 + i * 0.023), Vector3(0, 0, 1), 0.008, 0.0012, 8, 4)
+	# picture: sky, far hills, near hills, a lake
+	k.box("paint_matte", Color(0.55, 0.68, 0.82), Vector3(0.0145, 1.94, 0), Vector3(0.001, 0.11, 0.33))
+	k.box("paint_matte", Color(0.35, 0.45, 0.5), Vector3(0.015, 1.9, -0.06), Vector3(0.001, 0.05, 0.2), Basis(Vector3.RIGHT, 0.25))
+	k.box("paint_matte", Color(0.25, 0.4, 0.22), Vector3(0.0155, 1.88, 0.07), Vector3(0.001, 0.05, 0.22), Basis(Vector3.RIGHT, -0.2))
+	k.box("paint_matte", Color(0.3, 0.5, 0.62), Vector3(0.0158, 1.86, 0), Vector3(0.001, 0.02, 0.33))
+	# month page
+	k.box("paint_matte", Color(0.72, 0.16, 0.12), Vector3(0.0145, 1.81, 0), Vector3(0.001, 0.04, 0.33))   # header
+	for i in 5:
+		k.box("paint_matte", Color(0.95, 0.92, 0.85), Vector3(0.0155, 1.81, -0.06 + i * 0.03), Vector3(0.001, 0.012, 0.02))   # month name
+	for r in 5:
+		for c in 7:
+			var col := Color(0.7, 0.15, 0.12) if c == 0 else Color(0.15, 0.15, 0.16)
+			k.box("paint_matte", col, Vector3(0.0145, 1.76 - r * 0.05, -0.135 + c * 0.045), Vector3(0.001, 0.016, 0.018))
+	for d: Vector2i in [Vector2i(1, 3), Vector2i(3, 5), Vector2i(4, 2)]:   # dates ringed in blue pen
+		k.torus("paint_matte", Color(0.1, 0.2, 0.6), Vector3(0.0155, 1.76 - d.x * 0.05, -0.135 + d.y * 0.045), Vector3.RIGHT, 0.017, 0.0012, 12, 3)
+	# the lower corner curls away from the wall
+	k.box("paint_matte", paper.darkened(0.08), Vector3(0.03, 1.5, 0.15), Vector3(0.003, 0.05, 0.06), Basis(Vector3.UP, 0.5) * Basis(Vector3.FORWARD, 0.2))
