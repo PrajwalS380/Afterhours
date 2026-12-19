@@ -1587,7 +1587,7 @@ msgstr ""
 msgid "Case Files and evidence boards"
 msgstr ""
 
-#: game/ui/inventory_panel.gd
+#: game/ui/combat_hud.gd game/ui/inventory_panel.gd
 msgid "Cash %d"
 msgstr ""
 
@@ -4143,6 +4143,10 @@ msgstr ""
 msgid "My vibe (up to 3)"
 msgstr ""
 
+#: game/ui/combat_hud.gd
+msgid "NO AMMO — tap RELOAD"
+msgstr ""
+
 #: game/modes/last_call/last_call.gd
 msgid "NO POWER — get out of this sector"
 msgstr ""
@@ -5429,6 +5433,10 @@ msgstr ""
 
 #: game/modes/prison/prison_scene.gd
 msgid "READ"
+msgstr ""
+
+#: game/ui/combat_hud.gd
+msgid "RELOADING"
 msgstr ""
 
 #: game/business/raid_scene.gd
@@ -7757,10 +7765,6 @@ msgstr ""
 
 #: game/ui/social/discovery_screen.gd game/ui/social/verify_screen.gd
 msgid "Verify to use Dates"
-msgstr ""
-
-#: game/ui/combat_hud.gd
-msgid "Vest %s · Helmet %s · Cash %d"
 msgstr ""
 
 #: game/ui/inventory_panel.gd

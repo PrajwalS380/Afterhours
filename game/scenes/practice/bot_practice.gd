@@ -194,11 +194,11 @@ func _spawn_point(team: int) -> Vector3:
 
 
 func _on_downed(victim: PlayerBody, by: Node) -> void:
-	hud.feed("%s ▸ %s  (knocked)" % [_name(by), _name(victim)])
+	hud.kill(by, _name(by), _name(victim), true)
 
 
 func _on_died(victim: PlayerBody, by: Node) -> void:
-	hud.feed("%s ▸ %s%s" % [_name(by) if by else "Bleed-out", _name(victim), _weapon_suffix(by)])
+	hud.kill(by, _name(by) if by else "Bleed-out", _name(victim), false)
 	if by == player and victim.team != player.team:
 		kills += 1
 	if victim == player:
@@ -218,12 +218,6 @@ func _name(n: Node) -> String:
 	if n == player:
 		return "You"
 	return (n as PlayerBody).display_name if n is PlayerBody else "?"
-
-
-func _weapon_suffix(by: Node) -> String:
-	if by is PlayerBody and (by as PlayerBody).current_weapon():
-		return "  (%s)" % (by as PlayerBody).current_weapon().data.display_name
-	return ""
 
 
 # ---------------------------------------------------------------- UI

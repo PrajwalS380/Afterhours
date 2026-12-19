@@ -27,7 +27,14 @@ var _recent_damage: Array = []   ## [time, damage] for DPS
 var _whiteout: ColorRect            ## flashbang (CBT-009)
 var _recap_label: Label             ## CBT-015 death recap
 var _recap_until := 0.0
+var _trail := 1.0                  ## D-1314: the pale strip behind the health bar
 const RECAP_TIME := 8.0
+## D-1314: weapon slots and health bar at the bottom centre, like big shooters: where the row is centred
+## (fraction of the screen width), each tile's size, and how far up the tiles sit.
+const SLOTS_X := 0.42
+const SLOT_W := 0.092
+const SLOT_H := 0.075
+const SLOTS_Y := 0.865
 
 
 func _ready() -> void:
@@ -36,14 +43,14 @@ func _ready() -> void:
 	hit_marker = HitMarker.new()
 	add_child(hit_marker)
 	add_child(PerfOverlay.new())
-	_weapon_label = _text(Vector2(0.17, 0.86), 26)
+	_weapon_label = _text(Vector2(SLOTS_X, 0.83), 18)
 	# Vertical lanes (top → centre): clock 0.06 · events 0.17 · hit info 0.23 · banner 0.29 · status 0.36 · message 0.42
 	_hit_label = _text(Vector2(0.5, 0.23), 24)
 	_status_label = _text(Vector2(0.5, 0.36), 30)
 	_center_label = _text(Vector2(0.5, 0.42), 44)
 	_feed_label = _text(Vector2(0.80, 0.20), 20)
 	_feed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_gear_label = _text(Vector2(0.17, 0.80), 20)
+	_gear_label = _text(Vector2(0.11, 0.955), 16)
 	_toast_label = _text(Vector2(0.5, 0.62), 22)
 	_recap_label = _text(Vector2(0.5, 0.52), 28)
 	_recap_label.add_theme_color_override("font_color", Color(1, 0.55, 0.6, 0.95))
@@ -84,11 +91,28 @@ func toast(text: String, seconds := 2.0) -> void:
 	_toasts.append([_now(), text, seconds])
 
 
-## Adds a line to the kill feed, e.g. "Raven ▸ You (Kestrel AR)".
+## Adds a line to the kill feed (chat, pings, notes).
 func feed(text: String) -> void:
-	_feed.append([_now(), text])
+	_feed.append([_now(), text, {}])
 	while _feed.size() > FEED_LINES:
 		_feed.pop_front()
+
+
+## D-1315: a knock or an elimination for the kill feed, drawn as "killer [gun] victim". `by` may be null (bled out).
+## The gun is whatever `by` holds now; the text form ("Raven ▸ You  (Kestrel AR)") is kept for the tests and logs.
+func kill(by: Node, by_name: String, victim_name: String, knocked: bool) -> void:
+	var gun: WeaponData = null
+	if by is PlayerBody and (by as PlayerBody).current_weapon():
+		gun = (by as PlayerBody).current_weapon().data
+	var text := "%s ▸ %s%s" % [by_name, victim_name, "  (knocked)" if knocked else ("  (%s)" % gun.display_name if gun else "")]
+	feed(text)
+	_feed[-1][2] = {"by": by_name, "victim": victim_name, "knocked": knocked, "gun": gun,
+		"mine": by == body, "me_hit": by != body and (victim_name == "You" or (body != null and victim_name == body.display_name))}
+
+
+## The kill feed as plain text, newest last.
+func feed_text() -> String:
+	return "\n".join(_feed.map(func(e: Array) -> String: return e[1]))
 
 
 ## CBT-015 AC3: who, weapon, distance, for a few seconds after you're out.
@@ -131,27 +155,21 @@ func _process(_delta: float) -> void:
 	_whiteout.color.a = clampf(body.blind_left / 1.2, 0.0, 0.97)
 	var now := _now()
 	_feed = _feed.filter(func(e: Array) -> bool: return now - e[0] < FEED_TIME)
-	_feed_label.text = "\n".join(_feed.map(func(e: Array) -> String: return e[1]))
+	_feed_label.text = ""   # drawn in _draw_feed (D-1315)
 	_arcs = _arcs.filter(func(e: Array) -> bool: return now - e[0] < DAMAGE_ARC_TIME)
 	_recent_damage = _recent_damage.filter(func(e: Array) -> bool: return now - e[0] < 3.0)
 
 	var w := body.current_weapon()
+	var status := ""
 	if w:
-		var status := "  RELOADING" if w.is_reloading() else ("  — tap RELOAD" if w.ammo == 0 else "")
-		var dps := ""
+		status = UiKit.t("RELOADING") if w.is_reloading() else (UiKit.t("NO AMMO — tap RELOAD") if w.ammo == 0 else "")
 		if show_dps:
 			var total := 0.0
 			for e in _recent_damage:
 				total += e[1]
-			dps = "   ·   DPS %d" % roundi(total / 3.0)
-		var reserve := "∞" if body.inventory.infinite_ammo else str(body.inventory.ammo_count(w.data.ammo_type))
-		var extras := w.attachments.values().map(func(a: String) -> String: return str(ItemTable.item(a).get("name", a)))
-		var name := w.data.display_name + (" [%s]" % ", ".join(extras) if not extras.is_empty() else "")
-		_weapon_label.text = "%s   %d / %d  ·  %s%s%s" % [name, w.ammo, w.data.mag_size, reserve, status, dps]
-	var inv := body.inventory
-	_gear_label.text = UiKit.t("Vest %s · Helmet %s · Cash %d") % [
-		("L%d" % inv.vest_level) if inv.vest_level > 0 else "—", ("L%d" % inv.helmet_level) if inv.helmet_level > 0 else "—", inv.cash]
-
+			status += ("   ·   " if status != "" else "") + "DPS %d" % roundi(total / 3.0)
+	_weapon_label.text = status
+	_gear_label.text = UiKit.t("Cash %d") % body.inventory.cash
 	if body.is_downed():
 		_status_label.text = UiKit.t("DOWNED — bleeding out in %d s%s") % [ceili(body.vitals.bleed_left),
 			"\nReviving… %d%%" % roundi(100.0 * body.vitals.revive_progress / Vitals.REVIVE_TIME) if body.vitals.revive_progress > 0.0 else "\nCrawl to your partner"]
@@ -175,17 +193,9 @@ func _draw() -> void:
 	if body == null:
 		return
 	var screen := size
-	# Health bar, bottom-left above the joystick area.
-	var bar := Rect2(screen.x * 0.03, screen.y * 0.93, screen.x * 0.22, 14)
-	draw_rect(bar, Color(0, 0, 0, 0.5))
-	var frac := clampf(body.vitals.health / Vitals.MAX_HEALTH, 0.0, 1.0)
-	var col := Color("e8eef7") if frac > 0.35 else ColourMode.get_color("danger")
-	if body.is_downed():
-		frac = clampf(body.vitals.down_health / Vitals.DOWN_HEALTH, 0.0, 1.0)
-		col = ColourMode.get_color("danger")
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), col)
-	draw_string(ThemeDB.fallback_font, bar.position + Vector2(0, -6), "%d" % ceili(body.vitals.health),
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.8))
+	_draw_slots(screen)
+	_draw_health(screen)
+	_draw_feed(screen)
 
 	# Damage-direction arcs around the crosshair, pointing at whoever hit us.
 	if camera_rig:
@@ -224,3 +234,133 @@ func _text(anchor: Vector2, font_size: int) -> Label:
 
 static func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
+
+
+## Where slot `i` of `n` sits (D-1314).
+static func slot_rect(screen: Vector2, i: int, n: int) -> Rect2:
+	var w := screen.x * SLOT_W
+	var gap := screen.x * 0.006
+	var left := screen.x * SLOTS_X - (w * n + gap * (n - 1)) * 0.5
+	return Rect2(left + i * (w + gap), screen.y * SLOTS_Y, w, screen.y * SLOT_H)
+
+
+## One tile per carried gun: its silhouette, name, rounds in the mag (big) and in the bag (small). The gun in hand
+## is lit and outlined; the others are dimmed. A bar along the bottom fills while reloading.
+func _draw_slots(screen: Vector2) -> void:
+	var n := mini(body.weapons.size(), 3)
+	var font := ThemeDB.fallback_font
+	for i in n:
+		var ws: WeaponState = body.weapons[i]
+		var r := slot_rect(screen, i, n)
+		var on := i == body.current_slot
+		var a := 1.0 if on else 0.5
+		draw_rect(r, Color(0.02, 0.03, 0.05, 0.55 if on else 0.32))
+		draw_rect(r, Color(1, 1, 1, 0.85 if on else 0.22), false, 2.0 if on else 1.0)
+		if on:   # a bright tab along the top edge, as on a selected card
+			draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), Color(1, 0.78, 0.35, 0.95))
+		var fs := maxi(9, int(r.size.y * 0.2))
+		draw_string(font, r.position + Vector2(5, fs + 3), ws.data.display_name, HORIZONTAL_ALIGNMENT_LEFT,
+			r.size.x * 0.66, fs, Color(1, 1, 1, 0.8 * a))
+		var art := Rect2(r.position + Vector2(5, fs + 6), Vector2(r.size.x * 0.6, r.size.y - fs - 10))
+		HudIcons.draw_gun(self, HudIcons.gun_kind(ws.data), art, Color(0.93, 0.95, 1.0, 0.92 * a))
+		var big := maxi(12, int(r.size.y * 0.36))
+		var mag_col := ColourMode.get_color("danger") if ws.ammo == 0 else Color(1, 1, 1, a)
+		var right := r.position.x + r.size.x - 6
+		draw_string(font, Vector2(right - r.size.x * 0.4, r.position.y + r.size.y * 0.58), str(ws.ammo),
+			HORIZONTAL_ALIGNMENT_RIGHT, r.size.x * 0.4, big, mag_col)
+		var reserve := "∞" if body.inventory.infinite_ammo else str(body.inventory.ammo_count(ws.data.ammo_type))
+		draw_string(font, Vector2(right - r.size.x * 0.4, r.position.y + r.size.y - 6), reserve,
+			HORIZONTAL_ALIGNMENT_RIGHT, r.size.x * 0.4, fs, Color(0.75, 0.8, 0.88, 0.85 * a))
+		if on and ws.is_reloading():
+			var f := 1.0 - clampf(ws.reload_left / maxf(ws.data.reload_time, 0.01), 0.0, 1.0)
+			draw_rect(Rect2(r.position + Vector2(0, r.size.y - 3), Vector2(r.size.x * f, 3)), Color(1, 0.78, 0.35, 0.95))
+
+
+## The health bar under the slots, with the armour worn to its left and the number to its right. Health lost
+## recently shows as a pale strip that drains after the hit, so you can read how big the hit was.
+func _draw_health(screen: Vector2) -> void:
+	var n := maxi(1, mini(body.weapons.size(), 3))
+	var first := slot_rect(screen, 0, maxi(n, 2))
+	var last := slot_rect(screen, maxi(n, 2) - 1, maxi(n, 2))
+	var bar := Rect2(first.position.x, screen.y * 0.952, last.end.x - first.position.x, maxf(6.0, screen.y * 0.011))
+	var frac := clampf(body.vitals.health / Vitals.MAX_HEALTH, 0.0, 1.0)
+	var col := Color("e8eef7") if frac > 0.35 else ColourMode.get_color("danger")
+	if body.is_downed():
+		frac = clampf(body.vitals.down_health / Vitals.DOWN_HEALTH, 0.0, 1.0)
+		col = ColourMode.get_color("danger")
+	_trail = frac if _trail < frac else move_toward(_trail, frac, get_process_delta_time() * 0.35)
+	draw_rect(bar.grow(1.5), Color(0, 0, 0, 0.55))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * _trail, bar.size.y)), Color(1, 0.55, 0.5, 0.55))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), col)
+	for q in [0.25, 0.5, 0.75]:   # quarter ticks
+		draw_line(bar.position + Vector2(bar.size.x * q, 0), bar.position + Vector2(bar.size.x * q, bar.size.y), Color(0, 0, 0, 0.35), 1.0)
+	var font := ThemeDB.fallback_font
+	draw_string(font, Vector2(bar.end.x + 6, bar.end.y + 1), "%d" % ceili(body.vitals.health), HORIZONTAL_ALIGNMENT_LEFT, -1,
+		maxi(10, int(screen.y * 0.022)), Color(1, 1, 1, 0.85))
+	var s := screen.y * 0.014
+	var x := bar.position.x - s * 1.6
+	for spec: Array in [["vest", body.inventory.vest_level], ["helmet", body.inventory.helmet_level]]:
+		var lvl: int = spec[1]
+		var c := Vector2(x, bar.position.y + bar.size.y * 0.5)
+		HudIcons.draw_armour(self, spec[0], c, s, Color(1, 1, 1, 0.9) if lvl > 0 else Color(1, 1, 1, 0.22))
+		if lvl > 0:
+			draw_string(font, c + Vector2(-s * 0.45, s * 0.55), str(lvl), HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, int(s * 1.0)), Color(0, 0, 0, 0.9))
+		x -= s * 2.4
+
+
+## The kill feed, top right: one dark strip per line, fading out at the end. Kills read "killer [gun] victim" with
+## the gun's silhouette (a broken-cross mark for a knock, a drop for a bleed-out); yours are amber, your own fall red.
+func _draw_feed(screen: Vector2) -> void:
+	var font := ThemeDB.fallback_font
+	var fs := maxi(11, int(screen.y * 0.024))
+	var row := fs * 1.75
+	var right := screen.x * 0.86
+	var y := screen.y * 0.17
+	var now := _now()
+	for e: Array in _feed:
+		var age := now - float(e[0])
+		var a := clampf((FEED_TIME - age) / 0.6, 0.0, 1.0) * clampf(age / 0.15, 0.0, 1.0)
+		var info: Dictionary = e[2] if e.size() > 2 else {}
+		var parts: Array = []   # [kind, value, width]
+		if info.is_empty():
+			parts.append(["text", str(e[1]), font.get_string_size(str(e[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x])
+		else:
+			parts.append(["by", info.by, font.get_string_size(info.by, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x])
+			parts.append(["icon", "", fs * 2.6])
+			parts.append(["victim", info.victim, font.get_string_size(info.victim, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x])
+		var width := 16.0 + (parts.size() - 1) * 8.0
+		for p: Array in parts:
+			width += float(p[2])
+		var strip := Rect2(right - width, y, width, row - 3)
+		draw_rect(strip, Color(0.02, 0.03, 0.05, 0.5 * a))
+		var tint := Color(1, 0.78, 0.35) if info.get("mine", false) else (Color(1, 0.35, 0.35) if info.get("me_hit", false) else Color(1, 1, 1))
+		draw_rect(Rect2(strip.end.x - 3, strip.position.y, 3, strip.size.y), Color(tint, 0.9 * a))
+		var x := strip.position.x + 8.0
+		var base := y + row * 0.5 + fs * 0.35
+		for p: Array in parts:
+			match p[0]:
+				"text":
+					draw_string(font, Vector2(x, base), p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.85, 0.9, 1.0, a))
+				"by":
+					draw_string(font, Vector2(x, base), p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(tint if info.mine else Color.WHITE, a))
+				"victim":
+					var vc := Color(1, 0.35, 0.35) if info.me_hit else Color(0.82, 0.84, 0.88)
+					draw_string(font, Vector2(x, base), p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(vc, a))
+				"icon":
+					var box := Rect2(x, y + row * 0.12, p[2], row * 0.62)
+					if info.knocked:   # a cross broken at the centre: down, not out
+						var c := box.get_center()
+						var h := box.size.y * 0.42
+						for d: Vector2 in [Vector2(1, 1), Vector2(1, -1)]:
+							draw_line(c - d * h, c - d * h * 0.3, Color(1, 0.6, 0.4, a), 2.0, true)
+							draw_line(c + d * h * 0.3, c + d * h, Color(1, 0.6, 0.4, a), 2.0, true)
+					elif info.gun:
+						HudIcons.draw_gun(self, HudIcons.gun_kind(info.gun), box, Color(0.93, 0.95, 1.0, 0.95 * a))
+					else:   # bled out: a drop
+						var c := box.get_center()
+						var r := box.size.y * 0.3
+						draw_circle(c + Vector2(0, r * 0.4), r, Color(0.85, 0.2, 0.25, a))
+						draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.86, r * 0.0), c + Vector2(0, -r * 1.5),
+							c + Vector2(r * 0.86, r * 0.0)]), Color(0.85, 0.2, 0.25, a))
+			x += float(p[2]) + 8.0
+		y += row

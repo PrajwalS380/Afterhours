@@ -28,3 +28,46 @@ func test_every_icon_draws_without_error() -> void:
 	await get_tree().process_frame
 	assert_eq(drawn[0], HudIcons.IDS.size())
 	c.queue_free()
+
+
+func test_gun_kinds_follow_the_weapon_data() -> void:
+	var d := WeaponData.new()
+	d.slot = "sidearm"
+	assert_eq(HudIcons.gun_kind(d), "pistol")
+	d.slot = "primary"
+	d.pellets = 8
+	assert_eq(HudIcons.gun_kind(d), "shotgun")
+	d.pellets = 1
+	d.ammo_type = "marksman"
+	assert_eq(HudIcons.gun_kind(d), "marksman")
+	d.ammo_type = "rifle"
+	assert_eq(HudIcons.gun_kind(d), "rifle")
+	for k in HudIcons.GUN_PARTS.keys():
+		assert_true(HudIcons.GUN_SCALE.has(k), "scale for " + str(k))
+
+
+func test_weapon_slots_sit_clear_of_the_swap_button() -> void:
+	var screen := Vector2(1280, 720)
+	var last := CombatHud.slot_rect(screen, 2, 3)
+	var swap: Array = TouchControls.DEFAULT_LAYOUT["swap"]
+	assert_true(last.end.x < swap[0].x * screen.x - 30.0, "three slots end before the swap button")
+	assert_true(CombatHud.slot_rect(screen, 0, 3).position.x > screen.x * 0.2, "and start right of the joystick")
+
+
+func test_kill_feed_keeps_the_gun_and_the_text_form() -> void:
+	var hud := CombatHud.new()
+	add_child(hud)
+	var shooter: PlayerBody = load("res://game/actors/player.tscn").instantiate()
+	add_child(shooter)
+	shooter.give_weapon(load("res://game/data/weapons/kestrel_ar.tres"))
+	hud.kill(shooter, "Raven", "You", false)
+	hud.kill(shooter, "Raven", "Mika", true)
+	hud.kill(null, "Bleed-out", "Dusk", false)
+	var lines := hud.feed_text().split("\n")
+	assert_eq(lines[0], "Raven ▸ You  (Kestrel AR)")
+	assert_eq(lines[1], "Raven ▸ Mika  (knocked)")
+	assert_eq(lines[2], "Bleed-out ▸ Dusk")
+	assert_true(hud._feed[0][2].me_hit, "your own fall is marked")
+	assert_eq(HudIcons.gun_kind(hud._feed[0][2].gun), "rifle")
+	shooter.queue_free()
+	hud.queue_free()

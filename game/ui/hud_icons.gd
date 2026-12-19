@@ -130,3 +130,107 @@ static func draw(ci: CanvasItem, id: String, c: Vector2, s: float, col: Color, w
 			ci.draw_arc(P.call(0, -0.5), 0.25 * s, PI, TAU, 12, col, w, true)
 			ci.draw_rect(Rect2(P.call(-0.4, 0.2), Vector2(0.8, 0.5) * s), col, false, w * 0.8)
 			ci.draw_line(P.call(-0.4, 0.35), P.call(0.4, 0.35), col, w * 0.6, true)
+
+
+## What kind of gun `data` is, for its slot silhouette: pistol, smg, shotgun, marksman, rifle or taser.
+static func gun_kind(data: WeaponData) -> String:
+	if data == null:
+		return "rifle"
+	if data.stun_s > 0.0:
+		return "taser"
+	if data.pellets > 1:
+		return "shotgun"
+	if data.slot == "sidearm":
+		return "pistol"
+	if data.ammo_type == "marksman":
+		return "marksman"
+	if data.ammo_type == "9mm":
+		return "smg"
+	return "rifle"
+
+
+## Side-on silhouettes in a 1 × 0.4 box (x along the gun, muzzle right; y down). Each part is a filled polygon.
+const GUN_PARTS := {
+	"rifle": [
+		[[0.0, 0.13], [0.2, 0.11], [0.2, 0.24], [0.03, 0.31], [0.0, 0.31]],           # stock
+		[[0.2, 0.08], [0.6, 0.08], [0.6, 0.22], [0.2, 0.22]],                         # receiver
+		[[0.6, 0.1], [0.84, 0.1], [0.84, 0.19], [0.6, 0.19]],                        # handguard
+		[[0.84, 0.13], [0.98, 0.13], [0.98, 0.16], [0.84, 0.16]],                    # barrel
+		[[0.98, 0.115], [1.0, 0.115], [1.0, 0.175], [0.98, 0.175]],                  # muzzle device
+		[[0.45, 0.22], [0.54, 0.22], [0.58, 0.38], [0.5, 0.4]],                      # curved magazine
+		[[0.28, 0.22], [0.35, 0.22], [0.33, 0.36], [0.26, 0.35]],                    # grip
+		[[0.28, 0.045], [0.5, 0.045], [0.5, 0.08], [0.28, 0.08]],                    # rail sight
+	],
+	"smg": [
+		[[0.02, 0.12], [0.26, 0.12], [0.26, 0.15], [0.05, 0.15], [0.05, 0.27], [0.02, 0.27]],   # wire stock
+		[[0.02, 0.24], [0.26, 0.2], [0.26, 0.23], [0.02, 0.27]],
+		[[0.26, 0.08], [0.72, 0.08], [0.72, 0.21], [0.26, 0.21]],
+		[[0.72, 0.12], [0.86, 0.12], [0.86, 0.16], [0.72, 0.16]],
+		[[0.5, 0.21], [0.57, 0.21], [0.57, 0.4], [0.5, 0.4]],                         # straight magazine
+		[[0.33, 0.21], [0.4, 0.21], [0.38, 0.35], [0.31, 0.34]],
+		[[0.34, 0.05], [0.4, 0.05], [0.4, 0.08], [0.34, 0.08]],
+	],
+	"shotgun": [
+		[[0.0, 0.12], [0.24, 0.12], [0.24, 0.22], [0.04, 0.3], [0.0, 0.3]],
+		[[0.24, 0.1], [0.46, 0.1], [0.46, 0.22], [0.24, 0.22]],
+		[[0.46, 0.11], [1.0, 0.11], [1.0, 0.15], [0.46, 0.15]],                      # barrel
+		[[0.46, 0.165], [0.9, 0.165], [0.9, 0.19], [0.46, 0.19]],                    # magazine tube
+		[[0.56, 0.155], [0.74, 0.155], [0.74, 0.23], [0.56, 0.23]],                  # pump
+		[[0.3, 0.22], [0.37, 0.22], [0.33, 0.33], [0.27, 0.31]],
+	],
+	"marksman": [
+		[[0.0, 0.14], [0.22, 0.13], [0.22, 0.24], [0.06, 0.24], [0.04, 0.31], [0.0, 0.31]],
+		[[0.22, 0.12], [0.56, 0.12], [0.56, 0.23], [0.22, 0.23]],
+		[[0.56, 0.14], [0.78, 0.14], [0.78, 0.21], [0.56, 0.21]],
+		[[0.78, 0.16], [1.0, 0.16], [1.0, 0.185], [0.78, 0.185]],                    # long barrel
+		[[0.24, 0.02], [0.56, 0.02], [0.56, 0.08], [0.24, 0.08]],                    # scope tube
+		[[0.2, 0.0], [0.27, 0.0], [0.27, 0.1], [0.2, 0.1]],                          # eyepiece
+		[[0.53, -0.01], [0.6, -0.01], [0.6, 0.11], [0.53, 0.11]],                     # objective bell
+		[[0.33, 0.08], [0.36, 0.08], [0.36, 0.12], [0.33, 0.12]],                    # rings
+		[[0.46, 0.08], [0.49, 0.08], [0.49, 0.12], [0.46, 0.12]],
+		[[0.43, 0.23], [0.5, 0.23], [0.5, 0.33], [0.43, 0.33]],                       # box magazine
+		[[0.27, 0.23], [0.34, 0.23], [0.31, 0.36], [0.24, 0.35]],
+	],
+	"pistol": [
+		[[0.18, 0.06], [0.86, 0.06], [0.86, 0.17], [0.18, 0.17]],                    # slide
+		[[0.2, 0.17], [0.8, 0.17], [0.8, 0.21], [0.2, 0.21]],                        # frame
+		[[0.2, 0.17], [0.38, 0.17], [0.3, 0.42], [0.12, 0.4]],                       # grip
+		[[0.82, 0.04], [0.85, 0.04], [0.85, 0.06], [0.82, 0.06]],                    # front sight
+	],
+	"taser": [
+		[[0.18, 0.06], [0.78, 0.06], [0.82, 0.2], [0.18, 0.2]],
+		[[0.78, 0.04], [0.92, 0.04], [0.92, 0.22], [0.78, 0.22]],                    # cartridge
+		[[0.2, 0.2], [0.38, 0.2], [0.3, 0.42], [0.12, 0.4]],
+	],
+}
+
+
+const GUN_SCALE := {"pistol": 0.6, "taser": 0.6, "smg": 0.82, "shotgun": 1.0, "marksman": 1.0, "rifle": 1.0}
+
+
+## Draws a side-on silhouette of gun `kind` filling `rect` (keeps its shape, centred).
+static func draw_gun(ci: CanvasItem, kind: String, rect: Rect2, col: Color) -> void:
+	var parts: Array = GUN_PARTS.get(kind, GUN_PARTS.rifle)
+	var k := minf(rect.size.x, rect.size.y / 0.42) * float(GUN_SCALE.get(kind, 1.0))   # a pistol looks small next to a rifle
+	var o := rect.position + (rect.size - Vector2(k, k * 0.42)) * 0.5 + Vector2(0, k * 0.01)
+	for part: Array in parts:
+		var pts := PackedVector2Array()
+		for p: Array in part:
+			pts.append(o + Vector2(p[0], p[1]) * k)
+		ci.draw_colored_polygon(pts, col)
+
+
+## A helmet (dome with a brim) or a vest (plate carrier with shoulder straps), for the armour readout.
+static func draw_armour(ci: CanvasItem, what: String, c: Vector2, s: float, col: Color) -> void:
+	if what == "helmet":
+		var pts := PackedVector2Array()
+		for i in 17:
+			var a := PI + PI * i / 16.0
+			pts.append(c + Vector2(cos(a) * 0.8, sin(a) * 0.75 + 0.25) * s)
+		ci.draw_colored_polygon(pts, col)
+		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.95, 0.25) * s, c + Vector2(0.95, 0.25) * s,
+			c + Vector2(0.9, 0.45) * s, c + Vector2(-0.9, 0.45) * s]), col)
+	else:
+		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-0.75, -0.55) * s, c + Vector2(-0.4, -0.8) * s,
+			c + Vector2(-0.25, -0.45) * s, c + Vector2(0.25, -0.45) * s, c + Vector2(0.4, -0.8) * s, c + Vector2(0.75, -0.55) * s,
+			c + Vector2(0.7, 0.8) * s, c + Vector2(-0.7, 0.8) * s]), col)

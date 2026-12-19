@@ -3110,6 +3110,9 @@ msgstr "मेरी रिपोर्ट और शिकायतें"
 msgid "My vibe (up to 3)"
 msgstr "मेरा वाइब (3 तक)"
 
+msgid "NO AMMO — tap RELOAD"
+msgstr ""
+
 msgid "NO POWER — get out of this sector"
 msgstr "बिजली नहीं — इस इलाके से निकलो"
 
@@ -4074,6 +4077,9 @@ msgid "Quit"
 msgstr ""
 
 msgid "READ"
+msgstr ""
+
+msgid "RELOADING"
 msgstr ""
 
 msgid "RIVAL ATTACK"
@@ -5821,9 +5827,6 @@ msgstr ""
 
 msgid "Verify to use Dates"
 msgstr ""
-
-msgid "Vest %s · Helmet %s · Cash %d"
-msgstr "जैकेट %s · हेलमेट %s · कैश %d"
 
 msgid "Vest level %d"
 msgstr ""

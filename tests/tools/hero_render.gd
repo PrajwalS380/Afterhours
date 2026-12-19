@@ -56,6 +56,16 @@ func _match_shot(scene: Node3D, cam: Camera3D, out: String) -> void:
 	hud.attach(player, rig)
 	var touch := TouchControls.new()
 	layer.add_child(touch)
+	# A mid-match look (D-1314/1315): two guns, armour, a hit taken, a few feed lines.
+	player.give_weapon(load("res://game/data/weapons/vesper9.tres"))
+	player.inventory.vest_level = 2
+	player.inventory.helmet_level = 1
+	player.vitals.health = 64.0
+	var rival: PlayerBody = load("res://game/actors/player.tscn").instantiate()
+	rival.display_name = "Raven"
+	scene.add_child(rival)
+	rival.position = Vector3(40, 0, 40)
+	rival.give_weapon(load("res://game/data/weapons/longshot.tres"))
 	var yaw := deg_to_rad(-38.0)
 	for i in 40:
 		await get_tree().physics_frame
@@ -67,7 +77,13 @@ func _match_shot(scene: Node3D, cam: Camera3D, out: String) -> void:
 			rig.yaw = yaw
 		if "pitch" in rig:
 			rig.pitch = -0.05
-	for i in 40:
+	for i in 37:
+		await get_tree().process_frame
+	hud.kill(rival, "Raven", "Mika", true)
+	hud.kill(player, "You", "Dusk", false)
+	hud.kill(null, "Bleed-out", "Mika", false)
+	hud.feed("Raven pinged a spot")
+	for i in 3:   # feed lines fade in over 0.15 s and out after 6 s: add them just before the shot
 		await get_tree().process_frame
 	var img := get_viewport().get_texture().get_image()
 	var path := out.path_join("docks_match.png")

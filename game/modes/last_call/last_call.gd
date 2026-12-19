@@ -255,8 +255,8 @@ func _build_ui() -> void:
 	_clue_label = _top_label(0.22, 20)
 	_clue_label.add_theme_color_override("font_color", Color("fff1c9"))
 	for b in bodies:
-		b.downed.connect(func(by: Node) -> void: hud.feed("%s ▸ %s  (knocked)" % [_name(by), _name(b)]))
-		b.died.connect(func(by: Node) -> void: hud.feed("%s ▸ %s" % [_name(by) if by else "Bleed-out", _name(b)]))
+		b.downed.connect(func(by: Node) -> void: hud.kill(by, _name(by), _name(b), true))
+		b.died.connect(func(by: Node) -> void: hud.kill(by, _name(by) if by else "Bleed-out", _name(b), false))
 
 
 func _top_label(y: float, font_size: int) -> Label:
