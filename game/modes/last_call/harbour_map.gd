@@ -47,6 +47,11 @@ var streamer: CellLoader              ## streams the realistic props around the 
 var buildings: Array = []             ## {sector, c, w, d, height, roof_access}: for the look-only detail pass (D-1196)
 var openings: Array = []             ## {sector, pos, yaw, door, floor, style}: doors and windows for BuildingParts (D-1218)
 var ramps: Array = []                ## {sector, pos, side}: the foot of every ramp, for the stairs laid over it (D-1218)
+var market_strings: Array = []       ## festoon strings from the fountain to each stall's roof (MarketLights, D-1292)
+var market_top := Vector3.ZERO
+var parking_cars: Array = []         ## the nightclub's car park: its cars' feet (ParkingPaint, D-1291)
+var parking_lane := Vector3.ZERO
+var parking_entrance := Vector3.ZERO
 var models: Array = []               ## {sector, id, xf}: detailed models over collision-only boxes (stalls D-1233, cargo D-1234)
 var blinds: Array = []               ## {sector, pos, yaw, floor}: windows on solid stretches of wall, looks only (D-1232)
 var lamp_feet: Array[Vector3] = []    ## street lamp poles in the order placed (overhead wires, D-1196)
@@ -107,6 +112,8 @@ func build(seed_value: int) -> void:
 		BuildingParts.add(self, openings, ramps, buildings, blinds, models)
 		RoofDrips.build(self, buildings)   # water dripping off the roof edges in the rain (D-1253)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
 		StreetSurface.add(self, WATER_Z)   # kerbs, road markings, patches, manholes, drain grates (D-1220)
+		ParkingPaint.add(self, parking_cars, PI * 0.5, parking_lane, parking_entrance)   # bays, stains, arrows, sign (D-1291)
+		MarketLights.add(self, market_top, market_strings)   # bulbs and bunting over the square (D-1292)
 		streamer = _stream_props()
 	var t0 := Time.get_ticks_msec()
 	_batch.finish()
@@ -640,9 +647,12 @@ func _market(c: Vector3) -> void:
 	else:
 		_batch.box("market", c + Vector3(0, 0.6, 0), Vector3(8, 1.2, 8), "wall")   # fountain block in the square
 		_neon_strip("market", c + Vector3(0, 1.25, 0), Vector3(8.2, 0.06, 8.2))
+	market_strings.clear()
+	market_top = c + Vector3(0, 3.1, 0)
 	for i in 12:   # stalls in a ring: counter + roof
 		var a := i * TAU / 12.0
 		var p := c + Vector3(cos(a) * 32, 0, sin(a) * 32)
+		market_strings.append(p + Vector3(0, 2.65, 0))
 		# Realism pass: a detailed stall stands over the same counter (D-1233); the box is then collision only.
 		var detailed := palette.realistic
 		_batch.box("market", p + Vector3(0, 0.55, 0), Vector3(3, 1.1, 1.2), GreyboxBatch.INVISIBLE if detailed else "stall",
@@ -669,8 +679,13 @@ func _nightclub(c: Vector3) -> void:
 	if palette.realistic:   # panels, taps, bottles and stools (D-1244); customers on the dance-floor side
 		models.append({"sector": "nightclub", "id": "bar_counter", "xf": Transform3D(Basis(Vector3.UP, PI), c + Vector3(10, 0, -24))})
 	loot_points.append({"pos": c + Vector3(10, 0, -22.5), "tier": "high", "kind": "register"})
+	parking_cars.clear()
 	for i in 8:   # parking lot
-		_car("nightclub", c + Vector3(-40 + (i % 4) * 7, 0, 45 + int(i / 4) * 10), 90.0)
+		var at := c + Vector3(-40 + (i % 4) * 7, 0, 45 + int(i / 4) * 10)
+		_car("nightclub", at, 90.0)
+		parking_cars.append(at)
+	parking_lane = c + Vector3(-29.5, 0, 50)
+	parking_entrance = c + Vector3(-46.5, 0, 50 + 4.2)
 	_props("nightclub", c + Vector3(50, 0, 40), 6, 30)
 	_lamp(c + Vector3(-30, 0, 10), Color("ff3d7f"), "nightclub")
 	_lamp(c + Vector3(30, 0, 30), Color("3de0ff"), "nightclub")

@@ -243,6 +243,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-252 | People: shoulder line, neck and hips (D-1288). | D-1288 | **done** |
 | L-253 | Faces: right eyebrow lit pale grey (wrong winding) fixed (D-1289). | D-1289 | **done** |
 | L-254 | Footsteps: four takes per surface, steel rings, wet streets splash (D-1290). | D-1290 | **done** |
+| L-255 | Car park: bays, oil stains, lane arrows and a P sign (D-1291). | D-1291 | **done** |
+| L-256 | Market: festoon bulbs and bunting over the square (D-1292). | D-1292 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
