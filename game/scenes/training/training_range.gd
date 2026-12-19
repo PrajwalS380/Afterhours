@@ -342,7 +342,7 @@ func _spawn_rack() -> void:
 	var gear := ["vest_1", "vest_2", "vest_3", "helmet_1", "helmet_2", "helmet_3", "bandage", "medkit", "adrenaline"]
 	for i in gear.size():
 		LootItem.spawn(self, gear[i], SPAWN + Vector3(-7 + (i % 3) * 1.4, 0.0, -1 + int(i / 3) * 1.4), -1, 3.0)
-	_board_sign(UiKit.t("WEAPON RACK — stand close and tap PICK UP"), SPAWN + Vector3(6.75, 1.55, 2), SPAWN)
+	_board_sign(UiKit.t("WEAPON RACK — stand close and tap PICK UP"), SPAWN + Vector3(7.4, 1.3, 2), SPAWN)
 
 
 ## Vehicle lot beside the spawn (SYS-W12): one of each model, nose out; walk up and tap DRIVE.
