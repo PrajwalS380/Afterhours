@@ -340,6 +340,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-300 | Hub plaza in granite setts with a kerb ring (D-1338). | D-1338 | **done** |
 | L-301 | Hub arch neon letters sized to the board (D-1339). | D-1339 | **done** |
 | L-302 | Rooftop date park bench built part by part (D-1340). | D-1340 | **done** |
@@ -369,6 +370,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-326 | Brick-wall windows: grille, curtain and room light in the shader (D-1364). | D-1364 | **done** |
 | L-327 | Plaster shader: storey seepage bands, paint-matched under-coat (no red specks) (D-1365). | D-1365 | **done** |
 | L-328 | Lane garage: covered thela (cover box unchanged) and street dog models (D-1366). | D-1366 | **done** |
+| L-329 | Lane garage: ribbed rolling shutter with bottom bar, padlock and guide channels (D-1367). | D-1367 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

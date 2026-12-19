@@ -848,10 +848,65 @@ func _build_wall_and_shutter() -> void:
 	var metal := NightKit.paint(Color(0.35, 0.37, 0.36), 0.35, 0.8)
 	var top := _solid("shutter", Vector3(0, SHUTTER_GAP + 1.6, SHUTTER_Z), Vector3(5.6, 3.2, 0.12), metal)
 	top.reparent(_shutter)
-	var rust := NightKit.paint(Color(0.45, 0.22, 0.1), 0.9)
-	for i in 8:
-		_deco(_box_mesh(Vector3(5.58, 0.03, 0.14)), rust, Vector3(0, SHUTTER_GAP + 0.15 + i * 0.4, SHUTTER_Z)).reparent(_shutter)
+	for c in top.get_children():
+		if c is MeshInstance3D:
+			c.visible = false   # the box only collides; the look is the slatted shutter below (D-1367)
+	var look := Node3D.new()
+	look.name = "ShutterLook"
+	look.position = Vector3(0, SHUTTER_GAP, SHUTTER_Z)
+	_shutter.add_child(look)
+	var k := PartKit.new()
+	if not PartKit.cached("lane_rolling_shutter"):
+		rolling_shutter(k)
+	k.commit(look, "Look", 60.0, "lane_rolling_shutter")
 	_solid("shutter_frame_top", Vector3(0, 5.0, SHUTTER_Z), Vector3(6.4, 0.6, 0.6), NightKit.concrete(Color(0.3, 0.3, 0.29)))
+	var frame := Node3D.new()
+	frame.name = "ShutterGuides"
+	frame.position = Vector3(0, 0, SHUTTER_Z)
+	add_child(frame)
+	var g := PartKit.new()
+	if not PartKit.cached("lane_shutter_guides"):
+		shutter_guides(g)
+	g.commit(frame, "Look", 60.0, "lane_shutter_guides")
+
+
+## A shop's rolling shutter, 5.6 m wide and 3.2 m of it showing, its bottom edge at the origin (D-1367): curved
+## galvanised slats locked into each other (each a flat face and a rounded rib), paint and rust differing slat by
+## slat and creeping up from the bottom, a steel bottom bar with two pull handles and a padlocked hasp in the middle.
+static func rolling_shutter(k: PartKit) -> void:
+	var w := 5.56
+	var pitch := 0.08
+	var n := 40
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 36
+	for i in n:
+		var y := 0.07 + i * pitch
+		var rust := clampf(1.0 - y / 1.4, 0.0, 1.0) * rng.randf_range(0.3, 0.9)
+		var col := Color(0.33, 0.35, 0.35).darkened(rng.randf_range(0.0, 0.15)).lerp(Color(0.32, 0.17, 0.08), rust)
+		k.box("paint_matte", col, Vector3(0, y + pitch * 0.5, 0), Vector3(w, pitch - 0.024, 0.012))
+		k.cyl("paint_matte", col.darkened(0.12), Vector3(-w * 0.5, y + pitch - 0.006, 0.006), Vector3(w * 0.5, y + pitch - 0.006, 0.006), 0.012, -1.0, 8)
+	# the bottom bar: an angle iron, two pull handles, a hasp and padlock
+	var bar := Color(0.16, 0.16, 0.16)
+	k.box("metal_dark", bar, Vector3(0, 0.035, 0.0), Vector3(w + 0.02, 0.07, 0.03))
+	k.box("metal_dark", bar, Vector3(0, 0.008, 0.03), Vector3(w + 0.02, 0.016, 0.06))
+	for x: float in [-1.6, 1.6]:
+		k.tube("metal", Color(0.4, 0.4, 0.4), PackedVector3Array([Vector3(x - 0.09, 0.05, 0.02), Vector3(x - 0.08, 0.05, 0.07),
+			Vector3(x + 0.08, 0.05, 0.07), Vector3(x + 0.09, 0.05, 0.02)]), 0.009, 6)
+	k.box("metal_dark", bar, Vector3(0, 0.07, 0.03), Vector3(0.05, 0.12, 0.012))
+	k.box("cast", Color(0.42, 0.36, 0.2), Vector3(0, -0.04, 0.05), Vector3(0.06, 0.055, 0.025))   # brass padlock body
+	k.torus("metal", Color(0.5, 0.5, 0.5), Vector3(0, 0.0, 0.05), Vector3(0, 0, 1), 0.02, 0.005, 12, 5)
+
+
+## The two steel guide channels the shutter runs in, ground to the box at the top.
+static func shutter_guides(k: PartKit) -> void:
+	var col := Color(0.2, 0.21, 0.21)
+	for sx: float in [-1.0, 1.0]:
+		var x := sx * 2.83
+		k.box("metal_dark", col, Vector3(x, 2.35, -0.05), Vector3(0.08, 4.7, 0.025))
+		k.box("metal_dark", col, Vector3(x, 2.35, 0.05), Vector3(0.08, 4.7, 0.025))
+		k.box("metal_dark", col.darkened(0.2), Vector3(x + sx * 0.035, 2.35, 0), Vector3(0.012, 4.7, 0.12))
+		for y: float in [0.6, 2.0, 3.4]:
+			k.bolt(Vector3(x - sx * 0.02, y, 0.064), Vector3(0, 0, 1), 0.009, Color(0.3, 0.28, 0.25))
 
 
 func _raise_shutter() -> void:
