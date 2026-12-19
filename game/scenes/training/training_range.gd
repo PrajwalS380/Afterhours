@@ -32,6 +32,7 @@ func _ready() -> void:
 	_build_world()
 	_spawn_targets()
 	_spawn_rack()
+	_spawn_vehicles()
 	_spawn_player()
 	_build_ui()
 	SceneFx.install(self, rig, player, [player], "range")
@@ -97,6 +98,13 @@ func _process(_delta: float) -> void:
 	if tutorial_partner and tutorial_partner.is_downed():
 		tutorial_partner.vitals.bleed_left = Vitals.BLEED_OUT_TIME
 	if _hud_label:
+		# D-1332: a dev readout; it shows with SET → "Show performance", under the perf line.
+		_hud_label.visible = bool(Settings.get_value("graphics", "show_performance"))
+	if _hud_label and player.vehicle:
+		var v := player.vehicle
+		_hud_label.text = UiKit.t("%d FPS · %s · %d km/h · %d%%") % [Engine.get_frames_per_second(),
+				v.data.display_name, v.kmh(), roundi(100.0 * v.health / v.data.health)]
+	elif _hud_label:
 		_hud_label.text = UiKit.t("%d FPS · %.1f m/s · %s%s · %s") % [
 			Engine.get_frames_per_second(), player.horizontal_speed(),
 			PlayerBody.Stance.keys()[player.stance], " · SPRINT" if player.is_sprinting else "",
@@ -105,18 +113,100 @@ func _process(_delta: float) -> void:
 
 # ---------------------------------------------------------------- world
 
+## D-1332: a painted range board on two legs, turned to face `toward`, instead of text floating in the air.
+func _board_sign(text: String, at: Vector3, toward: Vector3) -> void:
+	var holder := Node3D.new()
+	holder.name = "BoardSign"
+	add_child(holder)
+	holder.position = at
+	var flat := Vector3(toward.x, at.y, toward.z)
+	if flat.distance_to(at) > 0.1:
+		holder.look_at(at + (at - flat), Vector3.UP)
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = 40
+	label.pixel_size = 0.0035
+	label.outline_size = 0
+	label.modulate = Color("e8ecef")
+	label.position = Vector3(0, 0, 0.03)
+	holder.add_child(label)
+	var width := label.get_aabb().size.x + 0.4
+	var board := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(width, 0.36, 0.04)
+	board.mesh = bm
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color("1f3a4a")
+	paint.roughness = 0.7
+	board.material_override = paint
+	holder.add_child(board)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color("6d7176")
+	steel.metallic = 0.6
+	steel.roughness = 0.45
+	for side in [-1.0, 1.0]:
+		var leg := MeshInstance3D.new()
+		var lm := BoxMesh.new()
+		lm.size = Vector3(0.05, at.y + 0.18, 0.05)
+		leg.mesh = lm
+		leg.material_override = steel
+		leg.position = Vector3(side * (width * 0.5 - 0.12), -lm.size.y * 0.5 + 0.18, -0.05)
+		holder.add_child(leg)
+
+
+## D-1332: a weathered white sign plate with a dark rim, bolted to the marker post.
+func _distance_plate(at: Vector3) -> void:
+	var rim := MeshInstance3D.new()
+	var rim_box := BoxMesh.new()
+	rim_box.size = Vector3(0.84, 0.46, 0.03)
+	rim.mesh = rim_box
+	var rim_mat := StandardMaterial3D.new()
+	rim_mat.albedo_color = Color("2a2d33")
+	rim_mat.roughness = 0.6
+	rim_mat.metallic = 0.4
+	rim.material_override = rim_mat
+	rim.position = at
+	add_child(rim)
+	var stem := MeshInstance3D.new()   # a galvanised upright from the post cap up behind the plate
+	var stem_mesh := CylinderMesh.new()
+	stem_mesh.top_radius = 0.018
+	stem_mesh.bottom_radius = 0.018
+	stem_mesh.height = at.y - 0.98 + 0.2
+	stem_mesh.radial_segments = 8
+	stem.mesh = stem_mesh
+	stem.material_override = rim_mat
+	stem.position = Vector3(at.x, 0.98 + stem_mesh.height * 0.5, at.z - 0.03)
+	add_child(stem)
+	var face := MeshInstance3D.new()
+	var face_box := BoxMesh.new()
+	face_box.size = Vector3(0.78, 0.4, 0.012)
+	face.mesh = face_box
+	var face_mat := StandardMaterial3D.new()
+	face_mat.albedo_color = Color("d9d6cc")
+	face_mat.roughness = 0.75
+	face.material_override = face_mat
+	face.position = at + Vector3(0, 0, 0.018)
+	add_child(face)
+
+
 func _build_world() -> void:
 	var g := _greybox
 	g.box("floor", Vector3(0, -0.5, 0), Vector3(100, 1, 100), "floor")
 	for i in 4:   # perimeter walls
 		var side := Vector3.FORWARD.rotated(Vector3.UP, i * PI * 0.5)
 		var size := Vector3(100, 4, 1) if absf(side.z) > 0.5 else Vector3(1, 4, 100)
-		g.box("wall", side * 50.0 + Vector3(0, 2, 0), size, "wall")
+		var wall := g.box("wall", side * 50.0 + Vector3(0, 2, 0), size, "wall")
+		if g.realistic:   # precast bays with wire on top, facing in (D-1255; the Harbour's boundary wall, D-1247)
+			_hide_box(wall)
+	if g.realistic:
+		_perimeter_bays()
 
 	# Distance lane: markers every 10 m from the spawn point.
 	for k in range(1, 9):
 		var z := SPAWN.z - 10.0 * k
-		g.box("post", Vector3(-6, 0.5, z), Vector3(0.2, 1, 0.2), "neon_cyan")
+		var post := g.box("post", Vector3(-6, 0.5, z), Vector3(0.2, 1, 0.2), "neon_cyan")
+		if g.realistic:   # a galvanised marker post (D-1268)
+			_fitting(post, "range_post", func(k: PartKit) -> void: RangeFittings.post(k))
 		var label := Label3D.new()
 		label.text = "%d m" % (10 * k)
 		label.font_size = 96
@@ -124,6 +214,13 @@ func _build_world() -> void:
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.position = Vector3(-6, 1.6, z)
 		label.modulate = Color("bfe9ff")
+		if g.realistic:   # D-1332: a painted plate on the post, facing the firing line, not floating text
+			_distance_plate(Vector3(-6, 1.25, z))
+			label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+			label.font_size = 64
+			label.outline_size = 0
+			label.modulate = Color("1b1d22")
+			label.position = Vector3(-6, 1.25, z + 0.035)
 		add_child(label)
 	g.box("lane_line", Vector3(-5.2, 0.01, SPAWN.z - 40.0), Vector3(0.08, 0.02, 80), "neon_cyan")
 
@@ -134,41 +231,145 @@ func _build_world() -> void:
 		[Vector3(4, 1.0, 15), Vector3(1.2, 2, 1.2)], [Vector3(-4, 1.0, 5), Vector3(1.2, 2, 1.2)],
 		[Vector3(3, 0.6, -5), Vector3(2.4, 1.2, 1.2)],
 	]
-	for c in crates:
-		g.box("crate", c[0], c[1], "crate")
+	for i in crates.size():
+		var c: Array = crates[i]
+		var body := g.box("crate", c[0], c[1], "crate")
+		if not g.realistic:
+			continue
+		# On screens, part by part over the same box (D-1255): the thin ones are low concrete walls, the rest are
+		# loaded pallets like the Harbour's.
+		var size: Vector3 = c[1]
+		var base: Vector3 = c[0] - Vector3(0, size.y * 0.5, 0)
+		_hide_box(body)
+		if size.z < 0.5:
+			_look(body, "quay_wall", Transform3D(Basis().scaled(Vector3(size.x / 5.0, size.y / 1.2, size.z / 0.6)), base))
+		else:
+			_look(body, CargoParts.IDS[i % CargoParts.IDS.size()], Transform3D(Basis(Vector3.UP, PI * (i % 2)).scaled(size), base))
 
 	# Ramp (about 20°) up to a 2 m platform.
-	g.box("ramp", Vector3(15, 1.0, 16.5), Vector3(4, 0.3, 5.8), "wall", Vector3(20, 0, 0))
-	g.box("platform", Vector3(15, 1.0, 9), Vector3(6, 2, 10), "crate")
+	var ramp := g.box("ramp", Vector3(15, 1.0, 16.5), Vector3(4, 0.3, 5.8), "wall", Vector3(20, 0, 0))
+	if g.realistic:   # a steel ramp (D-1268)
+		_fitting(ramp, "range_ramp", func(k: PartKit) -> void: RangeFittings.ramp(k, Vector3(4, 0.3, 5.8)))
+	var platform := g.box("platform", Vector3(15, 1.0, 9), Vector3(6, 2, 10), "pier" if g.realistic else "crate")
+	if g.realistic:   # a cast concrete block: wall bays round its sides under a concrete top (D-1255)
+		for side in 4:
+			var yaw := side * PI * 0.5
+			var along_x := side % 2 == 0
+			var length := 6.0 if along_x else 10.0
+			var half_other := 5.0 if along_x else 3.0
+			var bays := 1 if along_x else 2
+			for k in bays:
+				var t := -length * 0.5 + length / bays * (k + 0.5)
+				var basis := Basis(Vector3.UP, yaw)
+				var at := Vector3(15, 0, 9) + basis * Vector3(t, 0, half_other - 0.31)
+				_look(platform, "quay_wall", Transform3D(basis.scaled(Vector3(length / bays / 5.0, 2.0 / 1.2, 1.0)), at))
 	g.box("neon_edge", Vector3(15, 2.02, 4.1), Vector3(6, 0.04, 0.08), "neon_pink")
 
 	# Low tunnel: 1.4 m roof — you must crouch to get through.
-	g.box("tunnel_l", Vector3(-21, 0.7, 10), Vector3(0.4, 1.4, 6), "wall")
-	g.box("tunnel_r", Vector3(-19, 0.7, 10), Vector3(0.4, 1.4, 6), "wall")
-	g.box("tunnel_roof", Vector3(-20, 1.6, 10), Vector3(2.4, 0.4, 6), "crate")
+	for x: float in [-21.0, -19.0]:
+		var side_wall := g.box("tunnel_l" if x < -20.0 else "tunnel_r", Vector3(x, 0.7, 10), Vector3(0.4, 1.4, 6), "wall")
+		if g.realistic:   # concrete walls under the roof (D-1255), their good face outward
+			_hide_box(side_wall)
+			var yaw := -PI * 0.5 if x < -20.0 else PI * 0.5
+			_look(side_wall, "quay_wall", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(6.0 / 5.0, 1.4 / 1.2, 0.4 / 0.6)), Vector3(x, 0, 10)))
+	var roof := g.box("tunnel_roof", Vector3(-20, 1.6, 10), Vector3(2.4, 0.4, 6), "crate")
+	if g.realistic:   # a precast slab with hazard stripes on its low ends (D-1268)
+		_fitting(roof, "range_slab", func(k: PartKit) -> void: RangeFittings.slab(k, Vector3(2.4, 0.4, 6)))
 	g.box("tunnel_sign", Vector3(-20, 1.82, 13.05), Vector3(2.0, 0.06, 0.06), "neon_pink")
 
 	g.light(Vector3(-13, 3, 28), Color("ff3d7f"))
 	g.light(Vector3(15, 4, 6), Color("3de0ff"))
 
 
+## The box's own mesh hides; a detailed model stands in for it (D-1255). Collision is unchanged.
+func _hide_box(body: StaticBody3D) -> void:
+	for ch in body.get_children():
+		if ch is MeshInstance3D:
+			(ch as MeshInstance3D).visible = false
+
+
+## A detailed model (BuildingParts.unit_mesh) at a world transform, under the box it dresses.
+func _look(body: StaticBody3D, id: String, xf: Transform3D) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Look%d" % body.get_child_count()
+	mi.mesh = BuildingParts.unit_mesh(id)
+	body.add_child(mi)
+	mi.global_transform = xf
+
+
+## A fitting built part by part in the box's own space (RangeFittings, D-1268), the box's plain mesh hidden; the
+## same fitting built once and shared by every box that uses `key`.
+func _fitting(body: StaticBody3D, key: String, build: Callable) -> void:
+	_hide_box(body)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	var made := k.commit(body, "Look%d" % body.get_child_count(), 160.0, key)
+	if made[1]:
+		(made[1] as Node).name = "LookFine%d" % body.get_child_count()
+
+
+## The range's 4 m wall in 5 m precast bays, scaled to its height, all facing in: one MultiMesh.
+func _perimeter_bays() -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = BuildingParts.unit_mesh("perimeter_wall")
+	var xfs: Array[Transform3D] = []
+	for side in 4:
+		var yaw := side * PI * 0.5
+		var basis := Basis(Vector3.UP, yaw)
+		for i in 20:
+			var along := -47.5 + i * 5.0
+			xfs.append(Transform3D(basis.scaled(Vector3(1, 4.0 / 6.0, 1)), basis * Vector3(along, 0, -50.0)))
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "PerimeterBays"
+	mi.multimesh = mm
+	add_child(mi)
+
+
 ## Weapon rack + armor + meds next to the spawn: walk over to try everything (items reappear).
 func _spawn_rack() -> void:
 	var g := _greybox
-	g.box("rack_table", SPAWN + Vector3(6, 0.4, 2), Vector3(1.2, 0.8, 9), "crate")
+	var table := g.box("rack_table", SPAWN + Vector3(6, 0.4, 2), Vector3(1.2, 0.8, 9), "crate")
+	if g.realistic:   # steel trestle tables with plywood tops (D-1268)
+		_fitting(table, "range_table", func(k: PartKit) -> void: RangeFittings.table(k, Vector3(1.2, 0.8, 9)))
 	var items := ["vesper9", "mamba", "kestrel_ar", "longshot", "breaker"]
 	for i in items.size():
 		LootItem.spawn(self, items[i], SPAWN + Vector3(6, 0.82, -1.5 + i * 1.6), -1, 2.0)
 	var gear := ["vest_1", "vest_2", "vest_3", "helmet_1", "helmet_2", "helmet_3", "bandage", "medkit", "adrenaline"]
 	for i in gear.size():
 		LootItem.spawn(self, gear[i], SPAWN + Vector3(-7 + (i % 3) * 1.4, 0.0, -1 + int(i / 3) * 1.4), -1, 3.0)
-	var sign := Label3D.new()
-	sign.text = UiKit.t("WEAPON RACK — stand close and tap PICK UP")
-	sign.font_size = 40
-	sign.pixel_size = 0.004
-	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sign.position = SPAWN + Vector3(6, 1.8, 2)
-	add_child(sign)
+	_board_sign(UiKit.t("WEAPON RACK — stand close and tap PICK UP"), SPAWN + Vector3(6.75, 1.55, 2), SPAWN)
+
+
+## Vehicle lot beside the spawn (SYS-W12): one of each model, nose out; walk up and tap DRIVE.
+const VEHICLES := ["pikoo", "saranga", "dabba", "tez", "tuk"]
+var vehicles: Array[Vehicle] = []
+
+
+func _spawn_vehicles() -> void:
+	var g := _greybox
+	for i in VEHICLES.size():
+		var v := Vehicle.create(load("res://game/data/vehicles/%s.tres" % VEHICLES[i]))
+		v.position = Vector3(26.0 + i * 3.6, 0.05, 36.0)
+		add_child(v)
+		vehicles.append(v)
+		var line := MeshInstance3D.new()          # painted bay lines, not neon
+		var lm := BoxMesh.new()
+		lm.size = Vector3(0.1, 0.01, 5.0)
+		line.mesh = lm
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = Color(0.75, 0.74, 0.68)
+		paint.roughness = 0.6
+		line.material_override = paint
+		line.position = Vector3(24.2 + i * 3.6, 0.005, 36.0)
+		add_child(line)
+	for x in [29.0, 40.0]:                        # sodium lamps over the lot
+		g.light(Vector3(x, 5.5, 37.5), Color(1.0, 0.72, 0.42), 4.0, 14.0)
+	_board_sign(UiKit.t("VEHICLES — walk up and tap DRIVE · jump = handbrake"), Vector3(33, 2.4, 39.5), Vector3(33, 1.6, 30))
 
 
 func _spawn_targets() -> void:
@@ -225,8 +426,10 @@ func _build_ui() -> void:
 			_open_settings())
 
 	_hud_label = Label.new()
-	_hud_label.position = Vector2(210, 16)
-	_hud_label.add_theme_font_size_override("font_size", 20)
+	_hud_label.position = Vector2(24, 108)
+	_hud_label.add_theme_font_size_override("font_size", 16)
+	_hud_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_hud_label.add_theme_constant_override("outline_size", 5)
 	_hud_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
 	_layer.add_child(_hud_label)
 

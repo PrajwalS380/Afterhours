@@ -43,3 +43,6 @@ Cross-region play rules.
 
 ## Status
 ⬜ Not started — One server region until Stage 4.
+
+## Gap plan (2026-12-11, D-1173)
+**Build now.** Region list from the server, ping each region, show the ping, pick the best, fall back when a region has nobody. One region today. Whole list: `docs/plans/2026-12-gap-plan.md`.

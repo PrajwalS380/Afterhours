@@ -20,12 +20,16 @@ var target: PlayerBody:
 	set(value):
 		target = value
 		if is_node_ready() and target:
+			_ensure_view_model()
 			_arm.clear_excluded_objects()
 			_arm.add_excluded_object(target.get_rid())
 			_eye = target.eye_height()
 
+var shake := 0.0                 ## 0…1, the ground shaking (the Drift, SYS-C1); DriftLook keeps it 0 with reduced motion
+var _shake_t := 0.0
 var _eye := 1.62
 var _effective_view: View = View.TPP
+var view_model: ViewModel                ## first-person gun and hands (D-1212)
 const BASE_FOV := 70.0
 
 @onready var _pivot: Node3D = $Pivot
@@ -57,10 +61,12 @@ func _apply_view(shown: View) -> void:
 		_arm.spring_length = TPP_DISTANCE
 		_arm.position = TPP_SHOULDER
 		camera.cull_mask = 0xFFFFF
+		camera.near = 0.05
 	else:
 		_arm.spring_length = 0.0
 		_arm.position = Vector3(0.0, 0.0, -0.08)
 		camera.cull_mask = 0xFFFFF & ~(1 << (OWN_BODY_RENDER_LAYER - 1))
+		camera.near = 0.02                   # the hands' gun sits close to the eye
 
 
 func toggle_view() -> void:
@@ -85,3 +91,46 @@ func _process(delta: float) -> void:
 	var shown := View.FPP if (view == View.FPP or ads > 0.5) else View.TPP
 	if shown != _effective_view:
 		_apply_view(shown)
+	_drive_view(delta)
+	_shake_view(delta)
+	if view_model:
+		view_model.update(_effective_view == View.FPP, delta)
+
+
+func _ensure_view_model() -> void:
+	if view_model == null:
+		view_model = ViewModel.new()
+		view_model.name = "ViewModel"
+		camera.add_child(view_model)
+	view_model.attach(target, camera)
+
+
+## A slow, rolling sway (a few centimetres), not a jitter: two low frequencies on each axis.
+func _shake_view(delta: float) -> void:
+	if shake <= 0.0 and camera.h_offset == 0.0 and camera.v_offset == 0.0:
+		return
+	_shake_t += delta
+	var t := _shake_t
+	var a := 0.07 * shake
+	camera.h_offset = a * (sin(t * 7.3) * 0.6 + sin(t * 12.1 + 1.3) * 0.4)
+	camera.v_offset = a * (sin(t * 8.7 + 0.5) * 0.6 + sin(t * 14.3 + 2.1) * 0.4)
+
+
+## SYS-W12: driving pulls the camera back and centres it behind the vehicle (the vehicle never blocks it).
+var _riding: Vehicle
+
+
+func _drive_view(delta: float) -> void:
+	var v: Vehicle = target.vehicle
+	if v != _riding:
+		if _riding and is_instance_valid(_riding):
+			_arm.remove_excluded_object(_riding.get_rid())
+		_riding = v
+		if v:
+			_arm.add_excluded_object(v.get_rid())
+		else:
+			_apply_view(_effective_view)
+	if v == null or _effective_view != View.TPP:
+		return
+	_arm.spring_length = lerpf(_arm.spring_length, v.data.length * 0.9 + 2.6, clampf(delta * 3.0, 0.0, 1.0))
+	_arm.position = _arm.position.lerp(Vector3(0, 0.75, 0), clampf(delta * 4.0, 0.0, 1.0))

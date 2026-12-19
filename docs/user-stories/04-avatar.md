@@ -8,7 +8,7 @@ Each story is a full file in [core/](core/) (same template as the Drift stories:
 | [AVA-002](core/AVA-002-quick-avatar.md) | Quick avatar | P0 | 2 | ✅ |
 | [AVA-003](core/AVA-003-face-customization.md) | Face customization | P1 | 4 | ➡️ |
 | [AVA-004](core/AVA-004-skin.md) | Skin | P1 | 4 | 🟡 |
-| [AVA-005](core/AVA-005-hair-facial-hair.md) | Hair & facial hair | P0 | 2 | 🟡 |
+| [AVA-005](core/AVA-005-hair-facial-hair.md) | Hair & facial hair | P0 | 2 | ✅ |
 | [AVA-006](core/AVA-006-body-proportions.md) | Body proportions | P1 | 4 | ➡️ |
 | [AVA-007](core/AVA-007-outfits-slots.md) | Outfits & slots | P0 | 2 | 🟡 |
 | [AVA-008](core/AVA-008-outfit-loadouts.md) | Outfit loadouts | P2 | 4 | ⬜ |

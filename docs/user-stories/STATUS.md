@@ -13,7 +13,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 |---|---|---|---|---|---|
 | OPS-001 | Godot project skeleton | P0 | 0 | ✅ | #1 |
 | OPS-002 | CI: Android debug build | P0 | 0 | ✅ | #1 |
-| OPS-003 | CI: release AAB with signing | P1 | 2 | ⬜ | release signing waits for Play Console (Stage 2 end, owner approval) |
+| OPS-003 | CI: release AAB with signing | P1 | 2 | 🟡 | Built, switched off: release preset (AAB, arm64), hand-run/tag workflow, signature check that refuses the debug key (D-1178). Missing: the owner's upload key and the first real run (Play Console near Stage 2). |
 | OPS-004 | Dedicated server build | P0 | 0 | ✅ | #2 |
 | OPS-005 | Nakama + Postgres stack | P0 | 0 | ✅ | #3 |
 | OPS-006 | Oracle free VM provisioning | P0 | 0 | 🟡 | Built: setup script + phone guide (#4). Missing: the live VM, which waits for playtests (D-31). |
@@ -25,7 +25,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | OPS-012 | Content packs on R2 | P1 | 4 | 🟡 | Built: content packs with manifest, checksums, resumable downloads, Wi-Fi-only for big packs (#268). Missing: AC5 hosting cost approval by the owner (D-02). |
 | OPS-013 | Backups | P0 | 2 | ✅ | #91 |
 | OPS-014 | Monitoring & alerts | P1 | 2 | ✅ | #99 |
-| OPS-015 | Environment separation | P1 | 4 | ⬜ | Stage 4 |
+| OPS-015 | Environment separation | P1 | 4 | 🟡 | Built: prod build channel with its own URL and key (refused if they are dev's), prod builds can't be pointed elsewhere, separate hand-run prod deploy workflow with PROD_* secrets (D-1177). Missing: AC4 the production server's cost (OPS-016, owner). |
 | OPS-016 | Paid Mumbai VPS migration | P0 | 4 | ⬜ | Stage 4, needs owner approval (cost) |
 
 ## ACC
@@ -33,7 +33,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | ACC-001 | Cinematic intro | P1 | 2 | ➡️ | DR-001 … DR-003 (intro "3:17") |
-| ACC-002 | Sign in with Google | P0 | 2 | 🟡 | Built: server Google auth + linking (#111). Missing: app sign-in button, which needs the owner's Google client IDs (#122). |
+| ACC-002 | Sign in with Google | P0 | 2 | 🟡 | Built: server Google auth + linking (#111); app side (sign in, link, buttons hidden until switched on, D-1179). Missing: the Android sign-in plugin and the owner's Google client IDs (#122). |
 | ACC-003 | Guest play for training | P2 | 4 | ✅ | Without an account (or network) only Training, Bot Practice, LAST CALL vs bots and the first night work; every social call is refused on the phone without a session; no personal data is collected (guest intro data deleted after 30 days, D-156). At sign-in the first night played as a guest moves to the account (furthest step sent when the server is behind; one-time rewards once per account and device, D-1129); settings stay on the phone and the language goes to the server; tested (`test_guest_progress.gd`). |
 | ACC-004 | 18+ gate | P0 | 2 | ✅ | #46 |
 | ACC-005 | Consent & terms | P0 | 2 | ✅ | #46 |
@@ -55,7 +55,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | SAF-005 | Contact-detail shield | P0 | 3 | ✅ | #29 |
 | SAF-006 | Scam warning | P0 | 3 | ✅ | #29, #49 |
 | SAF-007 | Rate limits | P0 | 2 | ✅ | Request caps (trust-scaled), chat per-minute/day caps, a cap on new conversations nobody answered (20/day at Level 1) and call caps (20/hour at Level 1), all scaled by Trust Level (D-121, D-1132); broadcast detection flags for review (B-38); tested (`social_chat`, `social_spam`). |
-| SAF-008 | Selfie liveness & age estimation | P0 | 3 | ⬜ | Waiting for the owner's choice of provider (may cost money). |
+| SAF-008 | Selfie liveness & age estimation | P0 | 3 | 🟡 | Built switched off (D-1197): "Verify to use Dates" screen, manual review with a random gesture (selfie deleted within 24 h), moderator Selfies tab, provider slot. Waiting for the owner: yes to manual review, or a provider (cost). |
 | SAF-009 | Admin & moderation console | P0 | 3 | ✅ | #63, #89, #121 |
 | SAF-010 | Feature bans | P1 | 3 | ✅ | #63 |
 | SAF-011 | Appeals | P1 | 4 | ✅ | #63, #75 |
@@ -72,15 +72,15 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | AVA-001 | Base body pipeline | P0 | 2 | ➡️ | SYS-W15 realistic avatar v1 |
 | AVA-002 | Quick avatar | P0 | 2 | ✅ | #47 |
 | AVA-003 | Face customization | P1 | 4 | ➡️ | SYS-W15 |
-| AVA-004 | Skin | P1 | 4 | 🟡 | Built: skin tones in the quick avatar (#47). Missing: realistic skin and detail toggles (SYS-W15). |
-| AVA-005 | Hair & facial hair | P0 | 2 | 🟡 | Built: 6 simple hair styles, 8 colours and facial hair on the stand-in (#47). Missing: 10+ real hair-card styles (SYS-W15). |
+| AVA-004 | Skin | P1 | 4 | 🟡 | Built: skin tones (#47); a shaped body and a skin material per tier (D-1191, D-1192). Missing: the owner's look on a phone (SYS-W15 AC1). |
+| AVA-005 | Hair & facial hair | P0 | 2 | ✅ | Built: 11 hair styles as cards over the cap (D-1193), 8 colours and facial hair. |
 | AVA-006 | Body proportions | P1 | 4 | ➡️ | SYS-W15 |
-| AVA-007 | Outfits & slots | P0 | 2 | 🟡 | Built: cosmetic outfits in the store (#74). Missing: real modular clothes on the shared skeleton (SYS-W15). |
-| AVA-008 | Outfit loadouts | P2 | 4 | ⬜ | Stage 4 |
+| AVA-007 | Outfits & slots | P0 | 2 | 🟡 | Built: cosmetic outfits in the store (#74); tops with a real cut on the shared body (jacket, tee, hoodie, kurta) and shoe soles (D-1194). Shoes, headwear, eyewear and accessory slots built (D-1200). Missing: the server check of owned items (B-46, B-50). |
+| AVA-008 | Outfit loadouts | P2 | 4 | ✅ | Three free slots (Combat, Date, Crew), one-tap Wear, kept on the account (D-1181). Data export entry: B-40. |
 | AVA-009 | Emotes & animations | P1 | 2 | ✅ | Wave, toast, high five, laugh, salute, sit (Emotes); toast and high five are paired and need the other person to accept; laugh never near a downed player; in the lobby (solo ones) and the Afterparty (#93, #268). Realistic animations come with SYS-W15 (realism, later). |
 | AVA-010 | Avatar recipe sync | P0 | 2 | ✅ | #47 (looks in matches) |
-| AVA-011 | Avatar performance budget | P0 | 2 | 🟡 | Built: stand-in people at 2 draw calls (#28). Missing: the same budget for realistic avatars (SYS-W15). |
-| AVA-012 | Facial expressions | P1 | 3 | 🟡 | Built: smile, laugh, surprise, sad and wink on the stand-in face, triggered by emotes; Low tier keeps smile and laugh (`test_faces.gd`). Missing: AC4 a screenshot review at full strength (realism, later). |
+| AVA-011 | Avatar performance budget | P0 | 2 | 🟡 | Built: people at 2 draw calls beyond 18 m, +face and hair cards up close (D-1191–D-1193); draw-call check passes. Missing: the 12-people frame time on the owner's phone (Device check). |
+| AVA-012 | Facial expressions | P1 | 3 | ✅ | Built: smile, laugh, surprise, sad and wink on the stand-in face, triggered by emotes; Low tier keeps smile and laugh (`test_faces.gd`); AC4 review done, nose and ears added (D-1195). |
 | AVA-013 | Masked look | P1 | 3 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 
 ## PRO
@@ -90,7 +90,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | PRO-001 | Player profile | P0 | 2 | ✅ | #44, #57 |
 | PRO-002 | Bio & vibe tags | P1 | 3 | ✅ | 150-character filtered bio (contacts refused), vibe tags, shown on profile and Discover, edits rate-limited (#94, #268). |
 | PRO-003 | Discovery mode | P0 | 2 | ✅ | #94 |
-| PRO-004 | Dating preferences | P0 | 3 | 🟡 | Built: server preferences and two-way match (#94). Missing: dating gate, which needs SAF-008. |
+| PRO-004 | Dating preferences | P0 | 3 | 🟡 | Built: server preferences and two-way match (#94). Dating gate built switched off (SAF-008, D-1197): Discovery shows "Verify to use Dates". Opens when the owner switches the check on. |
 | PRO-005 | Privacy controls | P0 | 2 | ✅ | #44 |
 | PRO-006 | Shared mission history | P1 | 3 | ✅ | Shared matches for a connected pair, private to the two, each with a highlight, gone when the connection is removed (#95, #268). |
 | PRO-007 | Online status | P1 | 2 | ✅ | #33, #44 |
@@ -104,7 +104,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | HUB-002 | Mode select | P0 | 2 | ✅ | All modes, counts and typical waits (mm_stats), last choice remembered, modes shown/hidden/ordered by remote config (`mode_<id>` flags, `mode_order` value; LAST CALL vs bots always stays). |
 | HUB-003 | Social hub district | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | HUB-004 | Personal space | P0 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
-| HUB-005 | Notifications center | P1 | 2 | 🟡 | Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Missing: push notifications (needs B-37). |
+| HUB-005 | Notifications center | P1 | 2 | 🟡 | Built: notifications center with grouping, unread counts and tap-to-open (#54, #60). Push: server sender built (B-37) and app opt-in switch built, hidden until switched on (D-1180). Missing: the Android push plugin and the owner's Firebase project. |
 | HUB-006 | News & events board | P2 | 4 | ✅ | News posts, events and season from remote config (no app update), lobby banner, translated (app words + owner-written versions per language, D-1130), Hide on each card (kept on the phone); tested (`test_news_board.gd`, `social_events.test.js`). |
 | HUB-007 | Settings | P0 | 1 | ✅ | settings panel, #27 |
 
@@ -112,12 +112,12 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| MM-001 | Solo queue with stranger pairing | P0 | 2 | 🟡 | Built: soft pairing by MMR, level, language, discovery mode and newcomer; blocked never paired; widening bands; pairs seated together. Missing: ping as a factor (one server region until Stage 4). |
+| MM-001 | Solo queue with stranger pairing | P0 | 2 | 🟡 | Built: soft pairing by MMR, level, language, discovery mode and newcomer; blocked never paired; widening bands; pairs seated together. Ping as a factor: pairs form inside the closest region first (D-1176). Acceptance check pending: a second region exists only from Stage 4. |
 | MM-002 | Fair matches | P0 | 2 | ✅ | Widening bands, newcomer pool (<10 matches), party MMR weighted to the stronger player, bots fill within ~40 s (#56, #73, #268). |
 | MM-003 | Bot backfill | P0 | 1 | ✅ | #12, #73 |
 | MM-004 | Party up | P0 | 2 | ✅ | Invites from connections, recent teammates, Afterparty and crew; ready check; leader queues; blocked can't be invited (#59, #77, #268). |
 | MM-005 | Play again | P0 | 2 | ✅ | #59, #77 |
-| MM-006 | Ping-based region | P1 | 4 | ⬜ | One server region until Stage 4. |
+| MM-006 | Ping-based region | P1 | 4 | 🟡 | Built: region list, ping per region shown in the lobby, best region with a server, fallback (D-1176). Missing: a second real region (OPS-016, cost). |
 | MM-007 | Private rooms | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | MM-008 | Social duo suggestions | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | MM-009 | Queue dodging & AFK penalties | P1 | 4 | ✅ | #83, #87, #92 |
@@ -151,7 +151,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | LC-001 | Harbour District greybox | P0 | 1 | ✅ | #12 |
-| LC-002 | Harbour District art pass | P0 | 2 | 🟡 | Built: Docks hero block (#193, R3). Missing: the other Harbour sectors (SYS-W4). · New code merged 2026-12-08 (#268); acceptance check pending |
+| LC-002 | Harbour District art pass | P0 | 2 | 🟡 | Built: Docks hero block (#193, R3); all nine sectors dressed (#268); lived-in detail: roof tanks, AC units, hoardings, wires (D-1196). Missing: owner's yes on a denser layout (changes cover); acceptance look on a phone. |
 | LC-003 | Match setup | P0 | 1 | ✅ | #12 |
 | LC-004 | Loot & Cash spawns | P0 | 1 | ✅ | #12 |
 | LC-005 | Two-Key Vaults | P0 | 1 | ✅ | Vaults, alarm, config rewards, and bots that hold terminals with their partner (#13, #268). |
@@ -200,22 +200,22 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | TRU-004 | Chemistry milestones | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
 | TRU-005 | Reveal levels engine | P0 | 3 | ✅ | #65, #79 |
 | TRU-006 | First name reveal | P0 | 3 | ✅ | #65 |
-| TRU-007 | Photo reveal | P1 | 3 | 🟡 | Built: reveal screen. Missing: photo storage and moderation (owner decision, may cost). |
+| TRU-007 | Photo reveal | P1 | 3 | 🟡 | Built switched off (D-1198): photo upload, moderator approval, viewer at Level 3, stored in the game server's own database (₹0). Screenshot block built, not yet tried on a phone (photos stay hidden if it fails). Missing: the owner's yes. |
 | TRU-008 | Hide again | P0 | 3 | ✅ | #65 |
 
 ## PHN
 
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
-| PHN-001 | Phone shell | P0 | 3 | 🟡 | Built: phone with Chats, Calls, Dates, Memories, Contacts, Evidence board, Settings; read-only in combat; translated (#268). Missing: AC3 the realistic phone look (realism, later). |
+| PHN-001 | Phone shell | P0 | 3 | 🟡 | Built: phone with Chats, Calls, Dates, Memories, Contacts, Evidence board, Settings; read-only in combat; translated (#268). AC3 realistic phone look built (D-1139: handset frame, night-skyline wallpaper, glass glare). Left: the owner's look on a phone. |
 | PHN-002 | Text chat | P0 | 2 | ✅ | #48, #49 |
 | PHN-003 | Team & match chat | P1 | 2 | ✅ | Preset phrases + pings (#26); free team chat to your partner when the owner switches on remote config `team_chat` (off by default), checked by the D-111 rule on Nakama before sending, 120 chars, partner mute (SAF-002) hides it. |
-| PHN-004 | Voice calls | P0 | 3 | ⬜ | Stage 3 |
-| PHN-005 | Avatar video call | P1 | 5 | ⬜ | Stage 5 |
+| PHN-004 | Voice calls | P0 | 3 | 🟡 | Built switched off (D-1199): audio relayed by our own server (₹0), call screen with Mute, Speaker, Hang up, Report, Block, calls from Reveal Level 2, ringing anywhere in the app, declined during matches. Missing: a try on two real phones and the owner's yes. |
+| PHN-005 | Avatar video call | P1 | 5 | 🟡 | Built switched off (D-1202): at Level 4 both switch on Avatar video; only 11-byte face frames travel; mouth follows voice, tap Smile/Laugh/Surprise. On-phone head tracking built (D-1209): the front camera turns the head, numbers only, asked for only when Avatar video is on. Left: full expression tracking (ML Kit, later in CI), a phone check (AC4). |
 | PHN-006 | Real video call | P1 | 6 | ⬜ | Stage 6 |
 | PHN-007 | Share numbers | P0 | 3 | ✅ | #65, #79 |
 | PHN-008 | Call controls & DND | P0 | 3 | ✅ | Calls off for everyone (do-not-disturb), per contact ("Calls off" on each connection) and quiet hours on the phone's own clock, crossing midnight; saved on the server; `socCallAllowed` checked before every call invite (`test_dnd.gd`, `test_people_screens.gd`). |
-| PHN-009 | Push notifications for messages | P1 | 3 | ⬜ | The push sender (B-37) is not built yet; it needs Firebase setup by the owner once built. |
+| PHN-009 | Push notifications for messages | P1 | 3 | 🟡 | Built: server sender (B-37, no message text) and the app's opt-in switch (D-1180). Missing: the Android push plugin and the owner's Firebase project. |
 | PHN-010 | Phone app name | P2 | 3 | ⬜ | Stage 3 |
 
 ## DATE
@@ -223,7 +223,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | ID | Title | P | Stage | Status | Evidence / where it went |
 |---|---|---|---|---|---|
 | DATE-001 | Date invite | P0 | 3 | ✅ | #66, #86 |
-| DATE-002 | Rooftop date spot | P0 | 3 | 🟡 | Built: private rooftop for the two invited people, sit/walk/emotes/text chat, End date always on screen (#268). Missing: voice (PHN-004, owner cost question) and AC4 the realism bar (realism, later). |
+| DATE-002 | Rooftop date spot | P0 | 3 | 🟡 | Built: private rooftop for the two invited people, sit/walk/emotes/text chat, End date always on screen (#268). Voice built switched off (D-1199, "Voice: on/off", Level 2, both choose it). Missing: the owner's yes for voice, and AC4 the realism bar (renders improved, D-1190; owner G1 review). |
 | DATE-003 | End date instantly | P0 | 3 | ✅ | #66, #86 |
 | DATE-004 | Conversation games | P0 | 3 | ✅ | #66 |
 | DATE-005 | Duo date challenges | P1 | 4 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
@@ -233,7 +233,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | DATE-009 | Memory Book | P1 | 4 | ✅ | #95 |
 | DATE-010 | Relationship status | P2 | 5 | ➡️ | DR-077 partner status |
 | DATE-011 | Meet-in-real-life checklist | P1 | 5 | ✅ | Acceptance criteria checked against merged code 2026-12-08 (#268 and earlier). |
-| DATE-012 | Date check-in | P2 | 6 | ⬜ | Stage 6 |
+| DATE-012 | Date check-in | P2 | 6 | ✅ | Built: "Check on me" in Dates, the "Are you okay?" card with a second prompt, offline help with 112 first and a trusted contact kept on the phone (D-1175); with the app closed the same question arrives as a phone notification through our AfterhoursPhone plugin (D-1208, release builds). |
 | DATE-013 | Our Place | P2 | 6 | ➡️ | DR-076 shared safehouse |
 
 ## PRG
@@ -255,15 +255,15 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 |---|---|---|---|---|---|
 | ECO-001 | Wallet & ledger | P0 | 4 | ✅ | #67 |
 | ECO-002 | Earn free coins | P0 | 4 | ✅ | Match coins (amounts and the daily cap in remote config, D-124/D-127/D-1131), daily claim, challenges, events; bot/offline modes have their own caps (SP-005); the Challenges page shows coins left today from matches and the bot caps; no coins from social actions. |
-| ECO-003 | Buy coins | P0 | 5 | ⬜ | Stage 5, store goes live with owner approval (G4) |
-| ECO-004 | Refunds & chargebacks | P0 | 5 | ⬜ | Stage 5 |
+| ECO-003 | Buy coins | P0 | 5 | 🟡 | Built switched off (D-1186): needs Play Console, the billing plugin and G4 prices |
+| ECO-004 | Refunds & chargebacks | P0 | 5 | 🟡 | Refunds reverse coins, debt paid from next pack (D-1186); spending block is B-45 |
 | ECO-005 | Cosmetic store | P0 | 4 | ✅ | Coin prices, no random items, featured items from remote config, preview on my own avatar before buying (#67, #74, #268). |
 | ECO-006 | No pay-to-win guard | P0 | 4 | ✅ | Server test fails on any stat field; written review checklist docs/ops/store-item-review.md; cosmetics only (#67, #268). |
 | ECO-007 | No gifting or trading at launch | P0 | 4 | ✅ | no gifting/trading exists |
-| ECO-008 | Date spot & couple cosmetics | P2 | 5 | ⬜ | Stage 5 |
-| ECO-009 | Regional pricing | P2 | 6 | ⬜ | Stage 6 |
-| ECO-010 | AFTERHOURS+ membership (evaluation) | P2 | 5 | ⬜ | Stage 5 evaluation |
-| ECO-011 | Purchase history | P1 | 5 | ⬜ | Stage 5 |
+| ECO-008 | Date spot & couple cosmetics | P2 | 5 | 🟡 | Theme looks and picker built (D-1187); store items and couple outfits are B-43 |
+| ECO-009 | Regional pricing | P2 | 6 | 🟡 | Server keeps coin amounts only; prices from Play templates (D-1186), owner sets them |
+| ECO-010 | AFTERHOURS+ membership (evaluation) | P2 | 5 | 🟡 | Evaluation written (`docs/plans/membership-evaluation.md`, D-1201). Left: the owner's decision at G4. |
+| ECO-011 | Purchase history | P1 | 5 | ✅ | Account → Your purchases from the coin ledger; refunds marked; in the data export (D-1183) |
 
 ## CRW
 
@@ -272,7 +272,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | CRW-001 | Create & join crews | P1 | 4 | ✅ | 30 members, open/request/invite-only, filtered names and emblems, join refused if anyone blocked anyone (#68, #78, #268). |
 | CRW-002 | Crew roles | P1 | 4 | ✅ | #68, #78 |
 | CRW-003 | Crew chat | P1 | 4 | ✅ | #68, #78 |
-| CRW-004 | Crew challenges & XP | P2 | 5 | ⬜ | Stage 5 |
+| CRW-004 | Crew challenges & XP | P2 | 5 | ✅ | Crew XP from members' matches, levels, 3 weekly crew challenges with banner rewards (D-1184) |
 | CRW-005 | Crew Hideout | P2 | 6 | ➡️ | DR-013 crew HQ |
 | CRW-006 | City Takeover | P2 | 7 | ➡️ | SYS-W7 turf + DR-029 |
 
@@ -284,7 +284,7 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | GFX-002 | Rain-night lighting | P0 | 1 | ✅ | #14, improved by #193 |
 | GFX-003 | Frame budgets | P0 | 1 | 🟡 | Built: performance overlay (#14) and sim timing in CI. Missing: checks on real mid-range phones (D-20). |
 | GFX-004 | Battery & heat | P1 | 2 | ✅ | Frame cap, slower menus, battery saver, Android thermal status → one quality step down with a one-time note (#101, #268). |
-| GFX-005 | LOD & culling | P0 | 1 | 🟡 | Built: fade distances, batching, occluders, LOD import check, per-tier draw-call budgets checked in CI (#14, #268). Missing: AC4 loading big maps in parts (SYS-W3, Stage B). |
+| GFX-005 | LOD & culling | P0 | 1 | 🟡 | Built: fade distances, batching, occluders, LOD import check, per-tier draw-call budgets checked in CI (#14, #268). AC4 built: big maps load in 100 m cells (`CellLoader`/`CellGrid`). Left: AC1/AC2 numbers on the owner's phone (Device check screen). |
 | GFX-006 | Texture compression & size | P1 | 2 | ✅ | VRAM compression + mipmaps, per-tier texture detail, CI import-settings check, APK size check (#193, #268). |
 | GFX-007 | Realism review (gate G1) | P0 | 1 | 🟡 | Built: look test and art corner (#21, #22). Missing: the owner's G1 decision (D-43). |
 | GFX-008 | Weather system | P2 | 4 | ➡️ | SYS-C4 weather engine |
@@ -323,10 +323,10 @@ source of truth for status**; the older *(Step x: done)* notes inside the epic f
 | FUT-003 | The Insider | P2 | 5 | ➡️ | DR-064 … DR-066 Insider |
 | FUT-004 | Two Keys (co-op) | P2 | 5 | ➡️ | DR-076/077 duo missions, two-key vault |
 | FUT-005 | Vehicles | P1 | 6 | ➡️ | SYS-W12 vehicles |
-| FUT-006 | Last Train | P2 | 6 | ⬜ | Stage 6 |
-| FUT-007 | Territory Zero (6v6) | P2 | 6 | ⬜ | Stage 6 |
+| FUT-006 | Last Train | P2 | 6 | 🟡 | Built vs bots (D-1204) and online in private rooms (D-1207): three duos on a 4-coach train, the world moves past it on a timetable (phones share the server clock); strongbox, stations, bridges, tunnels, falls, payphone rescues; CI smoke over real UDP. Left: B-54 (results), AC4 frame check on a phone, a public queue later. |
+| FUT-007 | Territory Zero (6v6) | P2 | 6 | 🟡 | Built vs bots (D-1205) and online in private rooms (D-1206): Pier Zero container yard, 3 points, capture/contest, score over time, waves every 10 s, protected spawns, bots fill seats; room owner picks the mode; CI smoke over real UDP. Left: B-53 (results), a public queue when there are players. |
 | FUT-008 | Blackout (32 → 60 → 100 players) | P1 | 6+ | ➡️ | DR-069 Blackout |
-| FUT-009 | Squad voice chat | P1 | 6 | ⬜ | Stage 6 |
+| FUT-009 | Squad voice chat | P1 | 6 | 🟡 | Built switched off (D-1203): voice through our own game server, push-to-talk, team only, strangers off by default, mute drops voice, reports mark voice; in LAST CALL, Clue Hunt, Jobs, Heist and Siege. Left: a try on two phones. |
 | FUT-010 | iOS release | P1 | 6 | ⬜ | Stage 6 |
 | FUT-011 | Creator Mode | P2 | 8 | ➡️ | SYS-D8 creator tools |
 | FUT-012 | Partner venues | P2 | 7+ | ⬜ | Stage 7+ |

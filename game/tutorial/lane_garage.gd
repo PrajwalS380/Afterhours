@@ -560,6 +560,7 @@ func _build_ui() -> void:
 	touch = TouchControls.new()
 	_layer.add_child(touch)
 	controller.connect_touch(touch)
+	touch.confirm_menu = false   # MENU does nothing on the first night (D-1331)
 	touch.menu_pressed.connect(func() -> void: pass)    # no quitting the first night from the HUD menu
 	touch.view_pressed.connect(func() -> void: rig.toggle_view())
 

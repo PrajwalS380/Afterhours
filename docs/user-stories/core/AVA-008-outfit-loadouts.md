@@ -44,3 +44,6 @@ Store pricing.
 
 ## Status
 ⬜ Not started — Stage 4
+
+## Gap plan (2026-12-11, D-1173)
+**Build now.** 3 free outfit slots (combat, date, crew), one tap to wear, kept on the account. Lead: wardrobe tabs and quick switch. Agent B: storage with the avatar recipe (B-40). No paid slots for now. Whole list: `docs/plans/2026-12-gap-plan.md`.

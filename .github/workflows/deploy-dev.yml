@@ -102,6 +102,9 @@ jobs:
         if: steps.cfg.outputs.ready == 'true'
         env:
           DUCKDNS_TOKEN: ${{ secrets.DUCKDNS_TOKEN }}
+          AH_FCM_PROJECT: ${{ vars.AH_FCM_PROJECT }}                  # push notifications (docs/ops/push.md)
+          AH_FCM_SERVICE_ACCOUNT: ${{ secrets.AH_FCM_SERVICE_ACCOUNT }}
+          GOOGLE_CLIENT_IDS: ${{ vars.AH_GOOGLE_WEB_CLIENT_ID }}      # Google sign-in (docs/ops/google-signin.md)
         run: tools/deploy/remote.sh setup
 
       - name: Deploy release

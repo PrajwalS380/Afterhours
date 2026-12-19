@@ -30,39 +30,103 @@ func show_progress(text: String) -> void:
 		_progress.text = text
 
 
+## D-1320: a full-screen result like a broadcast: the night city dimmed on the left, a huge placement (#2 / 8), a
+## headline for how your night ended, five stat tiles, the standings with your duo lit, and the actions bottom right.
 func show_results(results: Dictionary, you: String) -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	custom_minimum_size = Vector2(980, 0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.03, 0.04, 0.08, 0.95)
-	style.set_corner_radius_all(18)
-	style.set_content_margin_all(26)
-	add_theme_stylebox_override("panel", style)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var clear := StyleBoxEmpty.new()
+	add_theme_stylebox_override("panel", clear)
+	var bg := ColorRect.new()
+	bg.color = Color(0.01, 0.012, 0.02, 0.55)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(bg)
+	var city := PageBackdrop.new()
+	city.shade_left = 1.0
+	city.dim = 0.25
+	city.modulate.a = 0.92
+	bg.add_child(city)
+	var outer := MarginContainer.new()
+	add_child(outer)
+	UiKit.apply_page_margins(outer)
+	var frame := VBoxContainer.new()   # the scrolling result above, the actions pinned below
+	frame.add_theme_constant_override("separation", 10)
+	outer.add_child(frame)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_child(scroll)
 	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 8)
-	add_child(box)
+	scroll.add_child(box)
 	var clue_hunt: bool = str(results.get("mode", "")) in ["clue_hunt", "case_file"]
 	var title := {"clue_hunt": "CLUE HUNT — 4:00 AM", "case_file": "CASE FILE — case closed for tonight"}
-	box.add_child(_label(str(title.get(str(results.get("mode", "")), "LAST CALL — 4:00 AM")), 36, Color("ff3d7f")))
+	box.add_child(_label(str(title.get(str(results.get("mode", "")), "LAST CALL — 4:00 AM")), 20, Color("ff3d7f")))
+
+	var mine := {}
+	var my_row := {}
+	var my_clues := 0
+	var teams: Array = results.get("teams", [])
+	for row in teams:
+		for m in row.members:
+			if m.name == you:
+				mine = m
+				my_row = row
+				my_clues = int(row.get("clues", 0))
+
+	# The headline: placement and how the night ended.
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 24)
+	box.add_child(head)
+	if not my_row.is_empty():
+		var place := HBoxContainer.new()
+		place.add_theme_constant_override("separation", 2)
+		place.alignment = BoxContainer.ALIGNMENT_END
+		var big := UiKit.glow_label("#%d" % int(my_row.place), 96, UiKit.NEON if int(my_row.place) == 1 else UiKit.CYAN)
+		place.add_child(big)
+		var of := _label("/ %d" % teams.size(), 30, UiKit.MUTED)
+		of.autowrap_mode = TextServer.AUTOWRAP_OFF
+		of.size_flags_vertical = Control.SIZE_SHRINK_END
+		place.add_child(of)
+		head.add_child(place)
+	var verdict := VBoxContainer.new()
+	verdict.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	verdict.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	verdict.add_theme_constant_override("separation", 0)
+	head.add_child(verdict)
+	var status := str(mine.get("status", ""))
+	var line_text := headline(status, int(my_row.get("place", 0)))
+	verdict.add_child(_label(line_text, 40, Color.WHITE))
+	if status != "":
+		verdict.add_child(_label(status, 20, Color("7dff9a") if status.begins_with("Extracted") else UiKit.MUTED))
 	if results.has("case_file_found"):
 		box.add_child(_label(UiKit.t("You got out with %d clue(s). Open Case Files → Evidence board to work out who did it.")
 			% int(results.case_file_found), 20, Color("fff1c9")))
 
-	var mine := {}
-	var my_clues := 0
-	for row in results.teams:
+	if not mine.is_empty():   # five tiles: the numbers that matter, big
+		var tiles := HBoxContainer.new()
+		tiles.add_theme_constant_override("separation", 10)
+		box.add_child(tiles)
+		for t: Array in [["ELIMINATIONS", str(mine.kills)], ["KNOCKS", str(mine.downs)], ["REVIVES", str(mine.revives)],
+				["DAMAGE", str(mine.damage)], ["CASH OUT", "$%d" % int(mine.cash)]]:
+			tiles.add_child(_tile(t[0], t[1]))
+		var xp: Dictionary = mine.xp
+		var xp_head := (UiKit.t("Practice score") if practice else "XP") + "  %d" % int(xp.total)
+		box.add_child(_label(xp_head + "   (extraction %d · Cash %d · eliminations %d · revives %d · damage %d)" % [
+			xp.extracted, xp.cash, xp.eliminations, xp.revives, xp.damage], 20, UiKit.MUTED if practice else Color("7dff9a")))
+	if practice:
+		box.add_child(_label(UiKit.t("Practice match: no XP, coins or rank are given, and nothing is saved."), 18, Color("fff1c9")))
+
+	# Standings: one strip per duo, yours lit with a neon edge.
+	box.add_child(_label(UiKit.t("STANDINGS"), 16, UiKit.MUTED))
+	for row in teams:
 		var names := ", ".join(row.members.map(func(m: Dictionary) -> String: return m.name))
 		var outcome := ", ".join(row.members.map(func(m: Dictionary) -> String: return m.status))
 		var is_you: bool = row.members.any(func(m: Dictionary) -> bool: return m.name == you)
 		var line := "#%d   %s   —   $%d   ·   %s" % [row.place, names, row.cash, outcome]
 		if clue_hunt:
 			line += UiKit.t("   ·   %d clue(s) secured") % int(row.get("clues", 0))
-		box.add_child(_label(line, 19, Color("3de0ff") if is_you else Color(1, 1, 1, 0.85)))
-		if is_you:
-			my_clues = int(row.get("clues", 0))
-		for m in row.members:
-			if m.name == you:
-				mine = m
+		box.add_child(_strip(line, is_you))
 
 	if clue_hunt:   # SYS-M4 step 7: extra rows for clues secured and clues stolen
 		box.add_child(_label(UiKit.t("Clues secured this match: %d of 5 · taken from rivals: %d") % [int(results.get("clues_secured", 0)),
@@ -70,16 +134,6 @@ func show_results(results: Dictionary, you: String) -> void:
 		var life := HideoutLife.life()
 		if life != "":   # DR-010 AC6: what your life made of the clues you got out
 			box.add_child(_label(life_line(life, my_clues), 20, Color("fff1c9")))
-	if not mine.is_empty():
-		box.add_child(_label(" ", 8, Color.WHITE))
-		box.add_child(_label("You: %d eliminations · %d knocks · %d revives · %d damage · $%d carried out" % [
-			mine.kills, mine.downs, mine.revives, mine.damage, mine.cash], 22, Color.WHITE))
-		var xp: Dictionary = mine.xp
-		var head := (UiKit.t("Practice score") if practice else "XP") + "  %d" % int(xp.total)
-		box.add_child(_label(head + "   (extraction %d · Cash %d · eliminations %d · revives %d · damage %d)" % [
-			xp.extracted, xp.cash, xp.eliminations, xp.revives, xp.damage], 20, UiKit.MUTED if practice else Color("7dff9a")))
-	if practice:
-		box.add_child(_label(UiKit.t("Practice match: no XP, coins or rank are given, and nothing is saved."), 20, Color("fff1c9")))
 
 	if DataMeter.in_match:   # UX-008 AC3: mobile data this online match used
 		var used := DataMeter.end_match()
@@ -87,24 +141,67 @@ func show_results(results: Dictionary, you: String) -> void:
 		LiveOps.track("match_data", {"mb": int(used / 1048576), "low_data": DataMeter.low_data()})
 
 	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 16)
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	var choices := [["Play again", play_again], ["Menu", back_to_menu]]
+	buttons.add_theme_constant_override("separation", 12)
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	var choices := [["Menu", back_to_menu], ["Play again", play_again]]
 	if show_people:
 		choices.push_front(["Afterparty", afterparty_requested])   # B-19: a short room for the real players
 		choices.push_front(["People from this match", people_requested])
 	for b in choices:
-		var btn := Button.new()
-		btn.text = b[0]
-		btn.custom_minimum_size = Vector2(300 if b[0].length() > 12 else 240, 76)
-		btn.add_theme_font_size_override("font_size", 26)
+		var btn: Button = UiKit.primary_button(b[0], 24) if b[0] == "Play again" else UiKit.button(b[0], 22)
+		btn.custom_minimum_size = Vector2(300 if b[0].length() > 12 else 220, 72)
 		var sig: Signal = b[1]
 		btn.pressed.connect(func() -> void: sig.emit())
 		buttons.add_child(btn)
-	box.add_child(buttons)
 	_progress = _label("", 24, Color("7dff9a"))
 	box.add_child(_progress)
-	box.move_child(_progress, box.get_child_count() - 2)   # just above the buttons
+	frame.add_child(buttons)
+
+
+## The big line at the top: how your night ended.
+static func headline(status: String, place: int) -> String:
+	if status.begins_with("Extracted"):
+		return UiKit.t("FIRST OUT. BEST NIGHT IN THE CITY.") if place == 1 else UiKit.t("YOU GOT OUT")
+	if status == "Eliminated":
+		return UiKit.t("ELIMINATED")
+	if status != "":
+		return UiKit.t("LOST AT 4:00 AM")
+	return UiKit.t("NIGHT OVER")
+
+
+func _tile(head: String, value: String) -> PanelContainer:
+	var p := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.06, 0.07, 0.11, 0.85)
+	st.border_color = Color(1, 1, 1, 0.08)
+	st.set_border_width_all(1)
+	st.border_width_top = 2
+	st.border_color = Color(UiKit.CYAN, 0.5)
+	st.set_corner_radius_all(4)
+	st.set_content_margin_all(12)
+	p.add_theme_stylebox_override("panel", st)
+	p.custom_minimum_size = Vector2(150, 0)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	p.add_child(v)
+	v.add_child(_label(value, 34, Color.WHITE))
+	v.add_child(_label(UiKit.t(head), 14, UiKit.MUTED))
+	return p
+
+
+func _strip(text: String, mine_row: bool) -> PanelContainer:
+	var p := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(UiKit.CYAN, 0.12) if mine_row else Color(0.05, 0.06, 0.09, 0.7)
+	st.border_width_left = 4
+	st.border_color = UiKit.CYAN if mine_row else Color(1, 1, 1, 0.08)
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 6
+	st.content_margin_bottom = 6
+	p.add_theme_stylebox_override("panel", st)
+	p.add_child(_label(text, 18, Color.WHITE if mine_row else Color(1, 1, 1, 0.82)))
+	return p
 
 
 ## "Police · 2 clues · Logged as evidence", or the life's objective if none got out.

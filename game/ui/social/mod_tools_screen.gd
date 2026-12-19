@@ -7,8 +7,14 @@ extends Control
 
 signal closed
 
-enum Tab { REPORTS, APPEALS, GRIEVANCES, TRUST, DELETION }
-const TAB_IDS := ["reports", "appeals", "grievances", "trust", "deletion"]
+enum Tab { REPORTS, APPEALS, GRIEVANCES, TRUST, DELETION, SELFIES, PHOTOS }
+const TAB_IDS := ["reports", "appeals", "grievances", "trust", "deletion", "selfies", "photos"]
+## TRU-007 (D-1198): why a reveal photo was rejected.
+const PHOTO_FAILS := [["not_you", "Not them"], ["face_not_clear", "Face not clear"], ["nudity_or_sexual", "Nudity / sexual"],
+	["other_people", "Other people"], ["text_or_contact_details", "Text / contacts"]]
+## SAF-008 (D-1197): why a selfie check failed (the player sees a plain sentence for each).
+const SELFIE_FAILS := [["face_not_clear", "Face not clear"], ["gesture_missing", "No gesture"], ["looks_under_18", "Looks under 18"],
+	["not_a_live_photo", "Not a live photo"], ["someone_else", "Someone else"]]
 
 const BANS := [["chat", 7, "Chat 7 days"], ["connections", 30, "Connections 30 days"], ["dating", 30, "Dating 30 days"],
 	["all", 0, "Whole account (permanent)"]]
@@ -26,6 +32,8 @@ var reports: Array = []
 var appeals: Array = []
 var grievances: Array = []           ## B-23: complaints, overdue first
 var flags: Array = []                ## B-29: suspicious vouches
+var selfies: Array = []              ## SAF-008: selfies waiting for a check (deleted within 24 h)
+var photos: Array = []               ## TRU-007: reveal photos waiting for a check
 var _body: VBoxContainer
 var _message: Label
 var _status: Label
@@ -38,7 +46,7 @@ func _ready() -> void:
 	(p.back as Button).pressed.connect(func() -> void: closed.emit())
 	_status = UiKit.label("", 18, UiKit.CYAN)
 	p.body.add_child(_status)
-	p.body.add_child(UiKit.choice(TAB_IDS, ["Reports", "Appeals", "Grievances", "Trust flags", "Deletion"], "reports", func(v: String) -> void:
+	p.body.add_child(UiKit.choice(TAB_IDS, ["Reports", "Appeals", "Grievances", "Trust flags", "Deletion", "Selfies", "Photos"], "reports", func(v: String) -> void:
 		tab = TAB_IDS.find(v) as Tab
 		await reload()))
 	_message = UiKit.label("Loading…", 19, UiKit.MUTED)
@@ -63,6 +71,8 @@ func reload() -> void:
 		Tab.APPEALS: r = await api.mod_appeals_list()
 		Tab.GRIEVANCES: r = await api.mod_grievances_list()
 		Tab.TRUST: r = await api.mod_trust_flags()
+		Tab.SELFIES: r = await api.verify_review_list()
+		Tab.PHOTOS: r = await api.photo_review_list()
 	if not r.ok:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		return
@@ -71,6 +81,8 @@ func reload() -> void:
 		Tab.APPEALS: appeals = r.data.get("appeals", [])
 		Tab.GRIEVANCES: grievances = r.data.get("grievances", [])
 		Tab.TRUST: flags = r.data.get("flags", [])
+		Tab.SELFIES: selfies = r.data.get("items", [])
+		Tab.PHOTOS: photos = r.data.get("items", [])
 	UiKit.set_message(_message, "")
 	_render()
 
@@ -81,7 +93,7 @@ func _render() -> void:
 	if tab == Tab.DELETION:
 		_body.add_child(_deletion_form())
 		return
-	var rows: Array = [reports, appeals, grievances, flags][tab]
+	var rows: Array = [reports, appeals, grievances, flags, [], selfies, photos][tab]
 	if rows.is_empty():
 		_body.add_child(UiKit.label("Nothing waiting.", 19, UiKit.OK))
 	for row in rows:
@@ -90,6 +102,8 @@ func _render() -> void:
 			Tab.APPEALS: _body.add_child(_appeal_card(row))
 			Tab.GRIEVANCES: _body.add_child(_grievance_card(row))
 			Tab.TRUST: _body.add_child(_flag_card(row))
+			Tab.SELFIES: _body.add_child(_selfie_card(row))
+			Tab.PHOTOS: _body.add_child(_photo_card(row))
 
 
 ## "Servers: 2 up · 1 in a match · 4 players · 0 waiting"
@@ -289,6 +303,74 @@ func _flag_card(f: Dictionary) -> Control:
 	var receiver := str(f.get("receiver", ""))
 	col.add_child(UiKit.button("Looks fine — clear it", 17, func() -> void: await clear_flag(giver, receiver)))
 	return card
+
+
+## SAF-008: one waiting selfie. Pass only when the face, the asked gesture and an adult are all clearly there.
+func _selfie_card(v: Dictionary) -> Control:
+	var card := UiKit.card()
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	card.add_child(col)
+	var uid := str(v.get("user_id", ""))
+	col.add_child(UiKit.label(UiKit.t("%s · asked: %s") % [str(v.get("username", uid.left(8))), str(v.get("gesture", ""))], 19, UiKit.TEXT))
+	col.add_child(UiKit.label(UiKit.t("Deleted automatically in %d h") % int(v.get("keep_hours_left", 0)), 16, UiKit.MUTED))
+	var tex := selfie_texture(str(v.get("image", "")))
+	if tex != null:
+		var pic := TextureRect.new()
+		pic.texture = tex
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.custom_minimum_size = Vector2(0, 360)
+		col.add_child(pic)
+	col.add_child(UiKit.button("Pass: a real adult doing the gesture", 18, func() -> void: await decide_selfie(uid, true, "")))
+	var fails := HFlowContainer.new()
+	for f in SELFIE_FAILS:
+		var code := str(f[0])
+		fails.add_child(UiKit.button(str(f[1]), 16, func() -> void: await decide_selfie(uid, false, code)))
+	col.add_child(fails)
+	return card
+
+
+## TRU-007: a photo for Reveal Level 3. Approve only: just them, face visible, fully dressed, no text or contacts.
+func _photo_card(v: Dictionary) -> Control:
+	var card := UiKit.card()
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	card.add_child(col)
+	var uid := str(v.get("user_id", ""))
+	col.add_child(UiKit.label(str(v.get("username", uid.left(8))), 19, UiKit.TEXT))
+	var tex := selfie_texture(str(v.get("image", "")))
+	if tex != null:
+		var pic := TextureRect.new()
+		pic.texture = tex
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.custom_minimum_size = Vector2(0, 360)
+		col.add_child(pic)
+	col.add_child(UiKit.button("Approve", 18, func() -> void: await decide_photo(uid, true, "")))
+	var fails := HFlowContainer.new()
+	for f in PHOTO_FAILS:
+		var code := str(f[0])
+		fails.add_child(UiKit.button(str(f[1]), 16, func() -> void: await decide_photo(uid, false, code)))
+	col.add_child(fails)
+	return card
+
+
+func decide_photo(user_id: String, approve: bool, reason: String) -> void:
+	if await _done(await api.photo_review_decide(user_id, approve, reason), "Done."):
+		await reload()
+
+
+static func selfie_texture(b64: String) -> Texture2D:
+	var img := Image.new()
+	if b64 == "" or img.load_jpg_from_buffer(Marshalls.base64_to_raw(b64)) != OK:
+		return null
+	return ImageTexture.create_from_image(img)
+
+
+func decide_selfie(user_id: String, passed: bool, reason: String) -> void:
+	if await _done(await api.verify_review_decide(user_id, passed, reason), "Done. The photo is deleted."):
+		await reload()
 
 
 func update_grievance(ref: String, status: String, reply: String) -> void:

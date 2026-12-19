@@ -3,7 +3,8 @@ extends Node
 ## checked visually without a phone. Not part of the game build (tests/ is excluded from export).
 ## Usage (needs a display; in CI/containers use xvfb-run + Mesa's software Vulkan):
 ##   godot --path . --resolution 1280x720 res://tests/tools/screenshot.tscn -- --out /tmp/shots --view tpp
-## Saves <out>/<view>_start.png and <view>_walked.png.
+##   … -- --scene docks | harbour --out /tmp/shots   (realism spots: the Docks; the Containers yard and Fish Market)
+## Saves <out>/<view>_start.png and <view>_walked.png. `--weather snow` draws a server weather type (SYS-C4).
 
 const Cmdline := preload("res://game/core/cmdline.gd")
 
@@ -14,12 +15,16 @@ func _ready() -> void:
 	var view := str(args.get("view", "tpp"))
 	DirAccess.make_dir_recursive_absolute(out)
 	Settings.set_value("controls", "camera_view", view)
+	if args.has("weather"):               # SYS-C4: draw a server weather type (snow, fog, sandstorm, …)
+		Weather.apply_shared({"type": str(args.weather)})
 	if str(args.get("scene", "")) == "lastcall":
 		await _last_call(out, view)
 		get_tree().quit()
 		return
 	if str(args.get("scene", "")) == "docks":
 		await _docks(out)
+	if str(args.get("scene", "")) == "harbour":
+		await _harbour(out)
 		get_tree().quit()
 		return
 	if str(args.get("scene", "")) == "social":
@@ -79,6 +84,9 @@ func _hud_editor(range_scene: Node, out: String) -> void:
 ## Shoots the 25 m dummy: once from the hip (TPP/FPP), once aiming down sights mid-burst.
 func _shoot(range_scene: Node, out: String, view: String) -> void:
 	var body: PlayerBody = range_scene.player
+	var extra := str(Cmdline.current().get("attach", ""))     # --attach optic_4x,muzzle_comp: fit these first
+	for a in extra.split(",", false):
+		body.current_weapon().attach(a, true)
 	body.global_position = range_scene.SPAWN
 	body.reset_physics_interpolation()
 	var target: Vector3 = range_scene.SPAWN + Vector3(2.0, 1.25, -25.0)
@@ -178,6 +186,37 @@ func _docks(out: String) -> void:
 			["docks_yard", c + Vector3(-20, 1.7, 52), c + Vector3(0, 0.8, 28)],
 			["docks_pier", pier + Vector3(0, 1.7, -22), pier + Vector3(0, 1.0, 20)],
 			["docks_warehouse", c + Vector3(-33, 1.7, -14), c + Vector3(-47, 2.0, -31)]]:
+		cam.global_position = shot[1]
+		cam.look_at(shot[2])
+		await _frames(8)
+		_save(out.path_join(str(shot[0]) + ".png"))
+
+
+## The Containers yard and the Fish Market from fixed spots (realism pass beside the Docks, D-1136).
+func _harbour(out: String) -> void:
+	var lc: Node = load("res://game/modes/last_call/last_call.tscn").instantiate()
+	lc.match_seed = 11
+	add_child(lc)
+	await _frames(10)
+	lc._layer.visible = false
+	var yard := HarbourMap.sector_center("containers")
+	var fish := HarbourMap.sector_center("fish_market")
+	var cam := Camera3D.new()
+	cam.far = 600.0
+	cam.fov = 70.0
+	lc.add_child(cam)
+	cam.current = true
+	for shot in [["yard_crane", yard + Vector3(30, 1.7, -60), yard + Vector3(40, 3.0, -80)],
+			["yard_quay", yard + Vector3(0, 1.7, 55), yard + Vector3(30, 0.8, 68)],
+			["fish_south", fish + Vector3(-12, 1.7, 14), fish + Vector3(-24, 1.0, 3.6)],
+			["fish_inside", fish + Vector3(-30, 1.7, -4), fish + Vector3(10, 1.0, -12)],
+			["warehouses", HarbourMap.sector_center("warehouses") + Vector3(-30, 1.7, -14), HarbourMap.sector_center("warehouses") + Vector3(-45, 2.0, -31)],
+			["apartments", HarbourMap.sector_center("apartments") + Vector3(8, 1.7, -24), HarbourMap.sector_center("apartments") + Vector3(0, 3.0, -45)],
+			["metro", HarbourMap.sector_center("metro") + Vector3(18, 1.7, -14), HarbourMap.sector_center("metro") + Vector3(0, 3.0, -45)],
+			["market", HarbourMap.sector_center("market") + Vector3(-12, 1.7, 44), HarbourMap.sector_center("market") + Vector3(14, 1.0, 26)],
+			["nightclub", HarbourMap.sector_center("nightclub") + Vector3(32, 1.7, -46), HarbourMap.sector_center("nightclub") + Vector3(0, 2.0, -31)],
+			["rooftops", HarbourMap.sector_center("rooftops") + Vector3(24, 1.7, -36), HarbourMap.sector_center("rooftops") + Vector3(0, 4.0, -10)],
+			["boats", Vector3(219.5, 0.4, 290.5), Vector3(224.5, -1.2, 284.0)], ["boats_east", Vector3(241.0, 0.6, 292.0), Vector3(235.8, -1.0, 285.5)]]:   # SYS-D3: the boats at the pier
 		cam.global_position = shot[1]
 		cam.look_at(shot[2])
 		await _frames(8)

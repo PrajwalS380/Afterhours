@@ -1,0 +1,90 @@
+class_name RangeFittings
+extends RefCounted
+## The Training Range's fittings, part by part (realism pass, D-1268). Each one is built in the local space of the
+## box it dresses (centred on the box, the box's size), so the collision never changes.
+##   table(k, size)  — the weapon rack: steel trestle tables end to end, plywood tops, rubber cleaning mats
+##   ramp(k, size)   — a steel ramp: chequer plate with welded anti-slip bars, yellow side channels, bolts
+##   slab(k, size)   — the tunnel's roof: a precast slab with lifting loops and hazard stripes on its low edges
+##   post(k)         — a distance marker: a galvanised post in a base plate, a yellow/black band, reflector tape
+
+const PLY := Color(0.6, 0.47, 0.3)
+const STEEL := Color(0.24, 0.25, 0.26)
+const GALV := Color(0.62, 0.64, 0.64)
+const YELLOW := Color(0.86, 0.66, 0.08)
+const BLACK := Color(0.07, 0.07, 0.07)
+const CONCRETE := Color(0.52, 0.51, 0.48)
+
+
+static func table(k: PartKit, size: Vector3) -> void:
+	var n := maxi(1, int(round(size.z / 3.0)))
+	var len := size.z / n
+	var top := size.y * 0.5
+	for i in n:
+		var zc := -size.z * 0.5 + len * (i + 0.5)
+		var tl := len - 0.04
+		k.box("wood", PLY, Vector3(0, top - 0.0125, zc), Vector3(size.x, 0.025, tl))
+		k.box("wood", PLY.darkened(0.3), Vector3(0, top - 0.0125, zc + tl * 0.5 - 0.001), Vector3(size.x, 0.025, 0.003))   # end grain
+		k.box("rubber", Color(0.08, 0.09, 0.1), Vector3(-size.x * 0.12, top + 0.002, zc), Vector3(size.x * 0.5, 0.004, tl * 0.82))
+		for sx: float in [-1.0, 1.0]:   # angle-iron apron along each side
+			k.box("metal_dark", STEEL, Vector3(sx * (size.x * 0.5 - 0.03), top - 0.06, zc), Vector3(0.04, 0.07, tl - 0.04))
+		for sz: float in [-1.0, 1.0]:
+			var z := zc + sz * (tl * 0.5 - 0.12)
+			k.box("metal_dark", STEEL, Vector3(0, top - 0.06, z), Vector3(size.x - 0.06, 0.05, 0.04))
+			for sx: float in [-1.0, 1.0]:
+				var x := sx * (size.x * 0.5 - 0.1)
+				k.box("metal_dark", STEEL, Vector3(x, -0.03, z), Vector3(0.04, size.y - 0.1, 0.04))
+				k.cyl("rubber", BLACK, Vector3(x, -top, z), Vector3(x, -top + 0.02, z), 0.026, -1.0, 8)   # foot
+			k.box("metal_dark", STEEL, Vector3(0, -top + 0.16, z), Vector3(size.x - 0.2, 0.03, 0.03))     # stretcher
+		for sx: float in [-1.0, 1.0]:   # long stretcher between the legs
+			k.box("metal_dark", STEEL, Vector3(sx * (size.x * 0.5 - 0.1), -top + 0.16, zc), Vector3(0.03, 0.03, tl - 0.24))
+
+
+static func ramp(k: PartKit, size: Vector3) -> void:
+	var h := size.y * 0.5
+	k.box("metal", STEEL.lightened(0.1), Vector3(0, h - 0.004, 0), Vector3(size.x - 0.04, 0.008, size.z))   # deck plate
+	k.box("metal_dark", STEEL, Vector3(0, -0.01, 0), Vector3(size.x - 0.2, size.y - 0.03, size.z - 0.04))      # under-frame
+	var bars := int(size.z / 0.3)
+	for i in bars:   # welded anti-slip bars across the deck, worn bright in the middle where boots land
+		var z := -size.z * 0.5 + 0.15 + i * (size.z - 0.3) / maxf(bars - 1, 1)
+		k.box("metal", STEEL.lightened(0.18), Vector3(0, h + 0.006, z), Vector3(size.x - 0.3, 0.012, 0.025))
+		k.box("metal_bright", GALV, Vector3(0, h + 0.0125, z), Vector3(size.x * 0.4, 0.002, 0.018))
+	for sx: float in [-1.0, 1.0]:   # yellow C-channel sides with bolts
+		var x := sx * (size.x * 0.5 + 0.02)
+		k.box("paint", YELLOW, Vector3(x, 0.02, 0), Vector3(0.06, size.y + 0.08, size.z))
+		k.box("paint", YELLOW.darkened(0.2), Vector3(x + sx * 0.03, h + 0.055, 0), Vector3(0.012, 0.03, size.z))   # lip
+		for i in 8:
+			var z := -size.z * 0.5 + 0.35 + i * (size.z - 0.7) / 7.0
+			k.bolt(Vector3(x + sx * 0.031, 0.0, z), Vector3(sx, 0, 0), 0.008)
+
+
+static func slab(k: PartKit, size: Vector3) -> void:
+	var h := size.y * 0.5
+	k.box("paint_matte", CONCRETE, Vector3.ZERO, size - Vector3(0.04, 0.0, 0.04))
+	k.box("paint_matte", CONCRETE.darkened(0.08), Vector3(0, 0, 0), Vector3(size.x, size.y - 0.04, size.z))   # chamfer
+	k.box("paint_matte", CONCRETE.darkened(0.25), Vector3(0, -h + 0.002, 0), Vector3(size.x - 0.1, 0.004, size.z - 0.1))   # damp underside
+	for sx: float in [-1.0, 1.0]:   # cast-in lifting loops
+		for sz: float in [-1.0, 1.0]:
+			var p := Vector3(sx * (size.x * 0.5 - 0.3), h, sz * (size.z * 0.5 - 0.6))
+			k.torus("metal", Color(0.35, 0.27, 0.2), p + Vector3(0, 0.02, 0), Vector3.RIGHT, 0.045, 0.009, 14, 6)
+	# Hazard stripes along both low ends: you must crouch.
+	for sz: float in [-1.0, 1.0]:
+		var z := sz * (size.z * 0.5 + 0.001)
+		var stripes := int(size.x / 0.2)
+		for i in stripes:
+			var x := -size.x * 0.5 + 0.1 + i * 0.2
+			k.box("paint_matte", YELLOW if i % 2 == 0 else BLACK, Vector3(x, -h + 0.09, z), Vector3(0.2, 0.18, 0.004),
+				Basis(Vector3.BACK, 0.0))
+
+
+static func post(k: PartKit) -> void:
+	# Local box 0.2 × 1 × 0.2, centred: the ground at y = -0.5.
+	k.box("metal", GALV.darkened(0.1), Vector3(0, -0.495, 0), Vector3(0.18, 0.01, 0.18))   # base plate
+	for i in 4:
+		var a := TAU * (i + 0.5) / 4.0
+		k.bolt(Vector3(cos(a) * 0.065, -0.49, sin(a) * 0.065), Vector3.UP, 0.007)
+	k.cyl("metal", GALV, Vector3(0, -0.49, 0), Vector3(0, 0.46, 0), 0.038, -1.0, 14)
+	for i in 4:   # yellow and black bands near the top
+		k.cyl("paint", YELLOW if i % 2 == 0 else BLACK, Vector3(0, 0.12 + i * 0.07, 0), Vector3(0, 0.19 + i * 0.07, 0), 0.0395, -1.0, 14, false)
+	k.cyl("plastic_gloss", Color(0.25, 0.85, 1.0), Vector3(0, 0.0, 0), Vector3(0, 0.07, 0), 0.0398, -1.0, 14, false)   # reflector tape
+	k.lathe("polymer", BLACK, Vector3(0, 0.46, 0), Vector3.UP, PackedVector2Array([Vector2(0.044, 0.0),
+		Vector2(0.044, 0.02), Vector2(0.03, 0.035), Vector2(0.0, 0.04)]), 14)   # cap

@@ -45,3 +45,8 @@ Regional prices (ECO-009); membership (ECO-010).
 
 ## Status
 ⬜ Not started — Stage 5, store goes live with owner approval (G4)
+
+## Gap plan (2026-12-11, D-1173)
+**Ready, off / Owner (cost).** Play Billing wrapper and server receipt check built switched off. Needs Play Console (one-time cost) and the owner's G4 approval. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built switched off (D-1186, L-148):** Store → Get coins, server receipt check, one credit per receipt, pending purchases, all switched off. Owner steps in `docs/ops/billing.md`.

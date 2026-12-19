@@ -104,3 +104,37 @@ declare namespace nkruntime {
     linkGoogle(userId: string, token: string): void;
   }
 }
+
+// Lead (ECO-003/004, D-1186): Google Play receipt checks and refund notifications.
+declare namespace nkruntime {
+  interface ValidatedPurchase { userId?: string; productId?: string; transactionId?: string; store?: number;
+    purchaseTime?: number; createTime?: number; updateTime?: number; refundTime?: number; providerResponse?: string;
+    environment?: number; seenBefore?: boolean; }
+  interface ValidatePurchaseResponse { validatedPurchases: ValidatedPurchase[]; }
+  interface Nakama {
+    purchaseValidateGoogle(userId: string, receipt: string, persist?: boolean): ValidatePurchaseResponse;
+  }
+  type PurchaseNotificationGoogleFunction = (ctx: Context, logger: Logger, nk: Nakama, purchase: ValidatedPurchase, providerPayload: string) => void;
+  interface Initializer {
+    registerPurchaseNotificationGoogle(fn: PurchaseNotificationGoogleFunction): void;
+  }
+}
+
+// ---- Added by the Lead for voice calls (PHN-004, server/src/voice.ts): authoritative matches.
+declare namespace nkruntime {
+  interface Presence { userId: string; sessionId: string; username: string; node: string; }
+  interface MatchMessage { sender: Presence; opCode: number; data: any; reliable: boolean; receiveTimeMs: number; }
+  interface MatchDispatcher {
+    broadcastMessage(opCode: number, data: any, presences?: Presence[] | null, sender?: Presence | null, reliable?: boolean): void;
+    matchKick(presences: Presence[]): void;
+  }
+  interface Nakama {
+    matchCreate(module: string, params?: { [key: string]: any }): string;
+  }
+  interface MatchHandler {
+    matchInit: any; matchJoinAttempt: any; matchJoin: any; matchLeave: any; matchLoop: any; matchTerminate: any; matchSignal: any;
+  }
+  interface Initializer {
+    registerMatch(name: string, handler: MatchHandler): void;
+  }
+}

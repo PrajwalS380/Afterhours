@@ -18,6 +18,7 @@ var balance := 0
 var confirming := ""                 ## item id waiting for the second tap
 var previewing := ""                 ## item id shown on my avatar (ECO-005 AC1)
 var preview: AvatarPreview
+var coin_packs: Array = []           ## ECO-003 (D-1186): [] while buying coins is switched off
 var _body: VBoxContainer
 var _message: Label
 var _balance_label: Label
@@ -54,6 +55,16 @@ func reload() -> void:
 	owned = r.data.get("owned", [])
 	_set_balance(int(r.data.get("balance", 0)))
 	UiKit.set_message(_message, "")
+	coin_packs = await PlayBilling.packs(api)
+	if not coin_packs.is_empty():
+		var restored := await PlayBilling.restore(api)
+		if restored > 0:
+			UiKit.set_message(_message, UiKit.t("%d coins from an earlier purchase were added.") % restored, UiKit.OK)
+			var w: Dictionary = await api.store_list()
+			if w.ok:
+				_set_balance(int(w.data.get("balance", balance)))
+	if not is_inside_tree():
+		return
 	_render()
 
 
@@ -75,6 +86,11 @@ func _render() -> void:
 	var shown := items.filter(func(x: Dictionary) -> bool: return str(x.get("id")) == previewing)
 	if not shown.is_empty():
 		_body.add_child(_preview_card(shown[0]))
+	if not coin_packs.is_empty():
+		_body.add_child(UiKit.section("Get coins"))
+		_body.add_child(UiKit.label("A fixed number of coins for a fixed price from Google Play. Nothing is random, coins never turn back into money, and they only buy looks.", 16, UiKit.MUTED))
+		for pk in coin_packs:
+			_body.add_child(_pack_row(pk))
 	if not featured.is_empty():
 		_body.add_child(UiKit.section("Featured today"))
 		for it in items.filter(func(x: Dictionary) -> bool: return featured.has(x.get("id"))):
@@ -86,6 +102,42 @@ func _render() -> void:
 		_body.add_child(UiKit.section(TYPE_NAMES[t]))
 		for it in group:
 			_body.add_child(_row(it))
+
+
+func _pack_row(pk: Dictionary) -> Control:
+	var card := UiKit.card()
+	card.name = "Pack_" + str(pk.get("product_id", ""))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	card.add_child(row)
+	var name := UiKit.label(coin_text(int(pk.get("coins", 0))), 21, UiKit.WARN)
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name)
+	var b := UiKit.button(str(pk.get("price_text", "")), 19, func() -> void: await buy_coins(pk))
+	b.custom_minimum_size = Vector2(150, 52)
+	row.add_child(b)
+	return card
+
+
+## ECO-003: buys a coin pack through Google Play; the server adds the coins after checking the receipt.
+func buy_coins(pk: Dictionary) -> void:
+	UiKit.set_message(_message, "Opening Google Play…", UiKit.MUTED)
+	var r: Dictionary = await PlayBilling.buy(api, pk)
+	if not is_inside_tree():
+		return
+	if r.get("cancelled", false):
+		UiKit.set_message(_message, "")
+	elif not r.ok:
+		UiKit.set_message(_message, str(r.error), UiKit.BAD)
+	elif r.get("pending", false):
+		UiKit.set_message(_message, "Payment pending. We'll add the coins when Google Play confirms it.", UiKit.WARN)
+	else:
+		_set_balance(int(r.get("balance", balance)))
+		var text := UiKit.t("%d coins added.") % int(r.get("added", 0))
+		if int(r.get("repaid", 0)) > 0:
+			text = UiKit.t("%d coins added (%d went to coins owed from a refund).") % [int(r.get("added", 0)), int(r.repaid)]
+		UiKit.set_message(_message, text, UiKit.OK)
+		_render()
 
 
 func _row(it: Dictionary) -> Control:

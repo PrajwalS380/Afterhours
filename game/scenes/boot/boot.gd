@@ -73,6 +73,8 @@ const MODES := [
 	["clue_hunt_bots", "Clue Hunt · vs bots", "Race bot duos for the case's 5 clues and get out with them"],
 	["job", "The Glass Towers Job · Online", "Your party is the crew (up to 4) · crew bots fill empty seats"],
 	["job_bots", "The Glass Towers Job · vs bots", "Your crew of four: approach, breach, hold the vault, escape"],
+	["last_train_bots", "LAST TRAIN · vs bots", "Three duos on a moving train · get off at a station with the strongbox"],   # FUT-006
+	["territory_bots", "TERRITORY ZERO · vs bots", "6v6 capture-and-hold in a container yard · respawn in waves"],   # FUT-007
 	["practice", "Bot Practice", "Short fights against bots to warm up"],
 	["training", "Training Range", "Try weapons, movement and controls"],
 	["contracts", "Solo Contracts", "This week's three challenges · offline, for stars only"],
@@ -107,7 +109,7 @@ func _build_ui() -> void:
 	var brand := VBoxContainer.new()
 	brand.position = Vector2(32, 20)
 	add_child(brand)
-	var logo := _make_label("AFTERHOURS", 54, COLOR_NEON)
+	var logo := UiKit.glow_label("AFTERHOURS", 54)   # D-1318: white letters with a neon glow
 	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	logo.autowrap_mode = TextServer.AUTOWRAP_OFF
 	brand.add_child(logo)
@@ -226,7 +228,7 @@ func _build_ui() -> void:
 	top.add_child(_party_button)
 	top.add_child(_people_button)
 	_phone_button = Button.new()   # PHN-001: the in-game phone
-	_phone_button.text = UiKit.t("Phone")
+	_phone_button.text = PhoneKit.app_name()
 	_phone_button.custom_minimum_size = Vector2(130, 60)
 	_phone_button.add_theme_font_size_override("font_size", 20)
 	_phone_button.add_theme_color_override("font_color", UiKit.CYAN)
@@ -336,6 +338,7 @@ func _sign_in_and_load() -> void:
 	TutorialProgress.sync_to_account(api)   # ACC-003: a first night played as a guest moves to the account
 	LiveOps.track("app_open")
 	LiveOps.fetch_config()
+	_measure_ping()
 	var r: Dictionary = await api.profile_get()
 	if not r.ok:
 		_set_me("Offline")
@@ -740,6 +743,7 @@ func open_phone_shell() -> PhoneShell:
 	phone.api = api
 	_show_page(phone)
 	phone.closed.connect(_close_page)
+	phone.case_play_requested.connect(_play_case)
 	return phone
 ## AVA-009: a row of solo emotes above the Play button; tap one to play it, tap Emote again to hide the row.
 var emote_bar: HBoxContainer
@@ -868,16 +872,18 @@ func play() -> void:
 		"clue_hunt": _on_online_pressed(false, "clue_hunt")
 		"ranked": _on_online_pressed(false, "ranked")
 		"night_shift": open_night_shift()
-		"practice": get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn")
-		"training": get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
+		"practice": LoadingScreen.go(get_tree(), "res://game/scenes/practice/bot_practice.tscn", UiKit.t("BOT PRACTICE"), UiKit.t("Docks yard"))
+		"training": LoadingScreen.go(get_tree(), "res://game/scenes/training/training_range.tscn", UiKit.t("TRAINING RANGE"), UiKit.t("Docks yard"))
 		"case_files": open_case_files()
 		"job_bots": open_job_approach()
 		"job": open_job_approach(true)
 		"contracts": open_contracts()
+		"territory_bots": LoadingScreen.go(get_tree(), "res://game/modes/territory/territory.tscn", UiKit.t("TERRITORY"), UiKit.t("Against bots"))
+		"last_train_bots": LoadingScreen.go(get_tree(), "res://game/modes/last_train/last_train.tscn", UiKit.t("LAST TRAIN"), UiKit.t("Against bots"))
 		"clue_hunt_bots":
 			load("res://game/modes/last_call/last_call.gd").mode_next = "clue_hunt"
-			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
-		_: get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
+			LoadingScreen.go(get_tree(), "res://game/modes/last_call/last_call.tscn", UiKit.t("CLUE HUNT"), UiKit.t("Harbour · against bots"))
+		_: LoadingScreen.go(get_tree(), "res://game/modes/last_call/last_call.tscn", UiKit.t("LAST CALL"), UiKit.t("Harbour · 1:00–4:00 AM"))
 
 
 ## Case Files (SYS-M7): pick or continue a case, then play it against bots.
@@ -885,12 +891,16 @@ func open_case_files() -> CaseFilesScreen:
 	var cf := CaseFilesScreen.new()
 	add_child(cf)
 	cf.closed.connect(cf.queue_free)
-	cf.play_requested.connect(func(c: Dictionary) -> void:
-		var LastCallScene := load("res://game/modes/last_call/last_call.gd")
-		LastCallScene.mode_next = "case_file"
-		LastCallScene.case_next = c
-		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
+	cf.play_requested.connect(_play_case)
 	return cf
+
+
+## Starts a Case Files match (from the Case Files screen or the phone's Evidence app).
+func _play_case(c: Dictionary) -> void:
+	var LastCallScene := load("res://game/modes/last_call/last_call.gd")
+	LastCallScene.mode_next = "case_file"
+	LastCallScene.case_next = c
+	get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
 
 
 ## The heist (DR-016): pick the approach, then go (AC2). Quiet: fewer guards, the alarm is the threat. Loud: charges,
@@ -1015,22 +1025,71 @@ func open_mode_select() -> Control:
 		var l := UiKit.label(note, 18, UiKit.WARN)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		(p.body as VBoxContainer).add_child(l)
+	var grid := GridContainer.new()   # D-1321: two columns of mode tiles
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	(p.body as VBoxContainer).add_child(grid)
 	for m in _modes():
 		var card := UiKit.button("%s\n%s" % [m[1], m[2]], 20)
-		card.custom_minimum_size = Vector2(0, 96)
+		_style_mode_card(card, str(m[0]))
 		card.toggle_mode = true
 		card.button_pressed = m[0] == _mode
 		var id: String = m[0]
 		card.pressed.connect(func() -> void:
 			set_mode(id)
 			_close_page())
-		(p.body as VBoxContainer).add_child(card)
+		grid.add_child(card)
 		mode_cards[id] = card
 	(p.back as Button).pressed.connect(_close_page)
 	_show_page(p.root)
 	if api.has_method("mm_stats") and api.signed_in():
 		load_mode_stats()   # not awaited: the page opens at once, the numbers follow
 	return p.root
+
+
+## D-1321: a mode tile: text on the left, a stripe in the mode's colour (online pink, against bots cyan, solo
+## amber), a small ONLINE / OFFLINE tag, and the chosen one outlined.
+func _style_mode_card(card: Button, id: String) -> void:
+	var online := id in ["online", "ranked", "night_shift", "clue_hunt", "job"]
+	var solo := id in ["training", "contracts", "case_files"]
+	var col := UiKit.NEON if online else (UiKit.WARN if solo else UiKit.CYAN)
+	card.custom_minimum_size = Vector2(0, 118)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var box := StyleBoxFlat.new()
+		var on := st in ["pressed", "hover_pressed"]
+		box.bg_color = Color(col, 0.16) if on else (Color(0.11, 0.13, 0.19, 0.95) if st == "hover" else Color(0.07, 0.085, 0.13, 0.9))
+		if st == "disabled":
+			box.bg_color = Color(0.05, 0.06, 0.09, 0.6)
+		box.border_width_left = 6
+		box.border_color = Color(col, 0.35 if st == "disabled" else 1.0)
+		if on:
+			box.set_border_width_all(2)
+			box.border_width_left = 6
+		box.set_corner_radius_all(4)
+		box.content_margin_left = 22
+		box.content_margin_right = 96
+		box.content_margin_top = 12
+		box.content_margin_bottom = 12
+		card.add_theme_stylebox_override(st, box)
+	card.add_theme_color_override("font_pressed_color", Color.WHITE)
+	card.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
+	var tag := Label.new()
+	tag.text = UiKit.t("ONLINE") if online else UiKit.t("OFFLINE")
+	tag.add_theme_font_size_override("font_size", 13)
+	tag.add_theme_color_override("font_color", col)
+	tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	tag.offset_left = -90
+	tag.offset_right = -12
+	tag.offset_top = 10
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(tag)
 
 
 ## HUB-002 AC2: player counts and typical wait on the online modes. No server → greyed with the reason.
@@ -1150,6 +1209,14 @@ func open_private_room() -> PrivateRoomScreen:
 		if not problem.is_empty():
 			_error_label.text = problem
 			return
+		if str(info.get("mode", "")) == "territory":   # FUT-007 (D-1206): a TERRITORY ZERO room
+			load("res://game/modes/territory/territory_scene.gd").online_next = true
+			get_tree().change_scene_to_file.call_deferred("res://game/modes/territory/territory.tscn")
+			return
+		if str(info.get("mode", "")) == "last_train":   # FUT-006 (D-1207): a LAST TRAIN room
+			load("res://game/modes/last_train/last_train_scene.gd").online_next = true
+			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_train/last_train.tscn")
+			return
 		var LastCallScene := load("res://game/modes/last_call/last_call.gd")
 		LastCallScene.online_next = true
 		get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn"))
@@ -1182,6 +1249,13 @@ func _on_status_changed(_status: int, _message: String) -> void:
 	_refresh_status()
 
 
+## MM-006 AC4: measure the ping to each region in the background and show it.
+func _measure_ping() -> void:
+	await RegionPing.refresh()
+	if is_inside_tree():
+		_refresh_status()
+
+
 func _refresh_status() -> void:
 	_status_label.text = UiKit.t("Backend: %s — %s\nGame server: %s — %s") % [
 		BackendService.status_name(), BackendService.status_message,
@@ -1189,6 +1263,8 @@ func _refresh_status() -> void:
 	]
 	if NetService.latency_ms >= 0:
 		_status_label.text += " · ping %d ms" % NetService.latency_ms
+	elif RegionPing.label() != "":
+		_status_label.text += " · " + RegionPing.label()   # MM-006 AC4: the ping before a match
 
 
 # ---------------------------------------------------------------- the hideout (DR-010): the room is the menu
@@ -1210,7 +1286,7 @@ func _on_hideout_object(id: String) -> void:
 
 ## The phone on the bed: messages, people, crew, the Memory Book, the evidence board, settings.
 func open_phone() -> Control:
-	var p := UiKit.page("Phone")
+	var p := PhoneKit.frame(PhoneKit.app_name())   # the realistic handset (PHN-001 AC3, D-1139)
 	var body: VBoxContainer = p.body
 	var online := _username != ""
 	_add_role_call(body, online)
@@ -1245,15 +1321,13 @@ func open_phone() -> Control:
 		["More", open_more, false],
 	]
 	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
+	grid.columns = 8
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 12)
 	body.add_child(grid)
 	for r in rows:
-		var b := UiKit.button(r[0], 22)
+		var b := PhoneKit.icon_for(r[0])
 		b.name = "Phone_" + str(r[0]).replace(" ", "")
-		b.custom_minimum_size = Vector2(300, 84)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = bool(r[2]) and not online
 		var call_it: Callable = r[1]
 		b.pressed.connect(func() -> void: call_it.call())

@@ -49,3 +49,8 @@ map_check + bot sim + hero renders per district in CI (renders as artifacts).
 
 ## Out of scope
 Other islands (SYS-C7, SYS-C9).
+
+## Gap plan (2026-12-11, D-1173)
+**Realism.** Harbour sectors after the Docks, one by one: Old Port, Fish Market, Container Yard, Cliffs (covers LC-002). Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built, part (2026-12-11, D-1196):** a review of all nine Harbour sectors; lived-in detail added (roof water tanks, AC units, lit hoardings with fictional brands, overhead wires), looks only. The sectors still read empty because of the layout; a denser ring of shop-house fronts along the roads is recommended and waits for the owner (it changes cover and sightlines).

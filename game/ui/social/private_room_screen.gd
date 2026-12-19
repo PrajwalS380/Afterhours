@@ -1,6 +1,7 @@
 class_name PrivateRoomScreen
 extends Control
-## Private rooms with a code (MM-007, D-1068). Make a room and share its 6-letter code, or join a friend's with
+## Private rooms with a code (MM-007, D-1068). The owner picks the mode: LAST CALL (six teams of two) or TERRITORY
+## ZERO (FUT-007, D-1206: two teams of six; bots always fill empty seats). Make a room and share its 6-letter code, or join a friend's with
 ## theirs. Six team cards (two seats each, in the team colours); tap a free seat to move. The owner switches bot
 ## teams on or off, can remove someone and change a leaked code, and starts the match: everyone in the room goes
 ## to the same match. Room matches don't change your rank and give less XP. Polls every POLL_S while open.
@@ -67,6 +68,18 @@ func _apply(data: Dictionary) -> void:
 		start.emit(m)
 
 
+func territory() -> bool:
+	return str(room.get("mode", "last_call")) == "territory"
+
+
+func teams() -> int:
+	return clampi(int(room.get("teams", TEAMS)), 1, TEAMS)
+
+
+func team_size() -> int:
+	return clampi(int(room.get("team_size", 2)), 1, 6)
+
+
 func am_owner() -> bool:
 	return bool(room.get("mine", false))
 
@@ -91,7 +104,7 @@ func _render() -> void:
 
 
 func _render_lobby() -> void:
-	_body.add_child(UiKit.label("Play LAST CALL with your own group. Room matches don't change your rank and give less XP.", 19, UiKit.MUTED))
+	_body.add_child(UiKit.label("Play LAST CALL or TERRITORY ZERO with your own group. Room matches don't change your rank and give less XP.", 19, UiKit.MUTED))
 	_body.add_child(UiKit.section("Join a friend's room"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -170,10 +183,25 @@ func _render_room() -> void:
 		if not by_team.has(t):
 			by_team[t] = []
 		by_team[t].append(m)
-	for t in TEAMS:
+	grid.columns = 2 if territory() else 3
+	for t in teams():
 		grid.add_child(_team_card(t, by_team.get(t, [])))
 	# Rules.
 	_body.add_child(UiKit.section("Rules"))
+	if am_owner():
+		var mode := UiKit.choice(["last_call", "territory", "last_train"], ["LAST CALL · duos", "TERRITORY ZERO · 6v6", "LAST TRAIN · 3 duos"],
+			str(room.get("mode", "last_call")), func(v: String) -> void: await set_mode(v))
+		mode.name = "Mode"
+		_body.add_child(mode)
+	else:
+		_body.add_child(UiKit.label({"territory": "Mode: TERRITORY ZERO · 6v6", "last_train": "Mode: LAST TRAIN · 3 duos"}.get(
+			str(room.get("mode", "")), "Mode: LAST CALL · duos"), 19, UiKit.TEXT))
+	if territory():
+		_body.add_child(UiKit.label("Capture and hold three points. Empty seats are played by bots. No rank change; half XP (up to 600 a day).", 17, UiKit.MUTED))
+		return
+	if str(room.get("mode", "")) == "last_train":
+		_body.add_child(UiKit.label("Three duos on a moving train: get off at a station with the strongbox. Empty seats are played by bots. No rank change; half XP (up to 600 a day).", 17, UiKit.MUTED))
+		return
 	var bots_on := bool(room.get("bots", true))
 	if am_owner():
 		var bots := UiKit.choice(["on", "off"], ["Bot teams on", "Bot teams off"], "on" if bots_on else "off",
@@ -200,7 +228,7 @@ func _team_card(team: int, members: Array) -> PanelContainer:
 	var title := UiKit.label(UiKit.t("Team %d") % (team + 1), 18, tint)
 	col.add_child(title)
 	var offered := false
-	for i in 2:
+	for i in team_size():
 		if i < members.size():
 			col.add_child(_seat(members[i]))
 		elif my_team() != team and not offered:
@@ -210,6 +238,9 @@ func _team_card(team: int, members: Array) -> PanelContainer:
 			b.custom_minimum_size.y = 48
 			col.add_child(b)
 		else:
+			if territory():   # six seats: one line for the rest
+				col.add_child(UiKit.label(UiKit.t("%d more seats: bots") % (team_size() - i), 17, UiKit.MUTED))
+				break
 			col.add_child(UiKit.label("Partner bot" if members.size() > 0 else "Bot team" if bool(room.get("bots", true)) else "Empty", 17, UiKit.MUTED))
 	return card
 
@@ -271,6 +302,10 @@ func join(code: String) -> void:
 
 func set_team(team: int) -> void:
 	_act(await api.room_set({"team": team}))
+
+
+func set_mode(mode: String) -> void:
+	_act(await api.room_set({"mode": mode}))
 
 
 func set_bots(on: bool) -> void:

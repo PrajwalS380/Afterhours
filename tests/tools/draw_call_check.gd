@@ -8,6 +8,13 @@ extends Node
 
 const Cmdline := preload("res://game/core/cmdline.gd")
 const SectorRenders := preload("res://tests/tools/sector_renders.gd")
+## Views down the roads between the shop-house rows (D-1280): [eye, look at].
+const ROAD_VIEWS := {
+	"road_ns_east": [Vector3(96, 1.7, 112), Vector3(104, 3, 200)],
+	"road_ns_west": [Vector3(-96, 1.7, -60), Vector3(-104, 3, -200)],
+	"road_ew_north": [Vector3(-130, 1.7, -96), Vector3(-260, 3, -104)],
+	"road_crossing": [Vector3(92, 1.7, -92), Vector3(40, 4, -40)],
+}
 
 
 func _ready() -> void:
@@ -36,6 +43,17 @@ func _ready() -> void:
 			var c := HarbourMap.sector_center(id)
 			cam.global_position = c + SectorRenders.VIEWS[id][0]
 			cam.look_at(c + SectorRenders.VIEWS[id][1])
+			for i in 6:
+				await get_tree().process_frame
+			var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+			worst = maxi(worst, calls)
+			print("DRAW CALLS %s %s %d" % [tier, id, calls])
+			if calls > budget:
+				printerr("over budget: %s %s %d > %d" % [tier, id, calls, budget])
+				failed += 1
+		for id in ROAD_VIEWS:
+			cam.global_position = ROAD_VIEWS[id][0]
+			cam.look_at(ROAD_VIEWS[id][1])
 			for i in 6:
 				await get_tree().process_frame
 			var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
@@ -85,6 +103,15 @@ func _ready() -> void:
 			hub.add_child(b)
 			b.global_position = HubDistrict.clamp_walkable(Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-20, 20)))
 			b.emote = HubProtocol.EMOTES[1 + i % (HubProtocol.EMOTES.size() - 1)]
+		HubDistrict.add_crowd(hub, func() -> Array: return [])   # the ambient shoppers and the street too (SYS-W11)
+		var street := HubDistrict.add_street(hub)
+		for i in 300:
+			street.step(1.0 / 30.0)        # traffic on the road
+		var train := Train.new()             # the train mid-pass in front of the arch (its worst case)
+		train.time_source = func() -> float: return Train.PERIOD * 2.0 + 150.0 / Train.SPEED
+		hub.remove_child(HubDistrict.add_train(hub))
+		train.tracks = {1: Vector3(0, HubDistrict.RAIL_TOP, HubDistrict.RAIL_Z - 1.5), -1: Vector3(0, HubDistrict.RAIL_TOP, HubDistrict.RAIL_Z + 1.5)}
+		hub.add_child(train)
 		var view := Camera3D.new()
 		view.fov = 70.0
 		view.far = 900.0

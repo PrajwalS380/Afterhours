@@ -2,7 +2,7 @@
 
 | Epic | Owner | Stage | Priority | Status | Depends on | Decisions |
 |---|---|---|---|---|---|---|
-| 17 Crews | Lead (app) + Agent B (server) | 5 | P2 | ⬜ Not started | — | — |
+| 17 Crews | Lead (app) + Agent B (server) | 5 | P2 | ✅ Done | — | D-1184 |
 
 ## Story
 As **a crew**, we want **shared weekly challenges**, so that **we play together**.
@@ -43,4 +43,9 @@ Crew challenge completion; members contributing per challenge.
 Crew bank and money (DR-018).
 
 ## Status
-⬜ Not started — Stage 5
+✅ Done (2026-12-11, D-1184, L-146).
+
+## Gap plan (2026-12-11, D-1173)
+**Build now.** Crew XP from members' match results, crew levels, weekly challenges with cosmetic rewards only, none asking for social actions. Agent B: server (B-42). Lead: crew screen. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built (D-1184):** the Lead wrote it in a Lead-owned file (`server/src/crew_progress.ts`) using Agent B's crews and match history, plus the crew LEVEL tab. B-42 is closed.

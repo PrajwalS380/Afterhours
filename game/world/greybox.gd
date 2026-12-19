@@ -11,6 +11,7 @@ const WALL_CONCRETE := preload("res://game/art/shaders/wall_concrete.gdshader")
 
 var root: Node3D
 var realistic := false                ## procedural materials + night sky (see above)
+var sea_dir := Vector2.ZERO           ## where the sea is (x, z): less city glow in the sky that way (D-1271)
 var _materials := {}
 
 
@@ -20,7 +21,12 @@ func _init(parent: Node3D) -> void:
 
 
 ## Medium/High tier on a real screen. Servers, tests and Low phones get the plain look.
+static var force_realism := false   ## the impostor bake tool builds the realistic map without a screen
+
+
 static func use_realism() -> bool:
+	if force_realism:
+		return true
 	if DisplayServer.get_name() == "headless":
 		return false
 	var g: Node = Engine.get_main_loop().root.get_node_or_null("/root/Graphics") if Engine.get_main_loop() else null
@@ -38,6 +44,7 @@ func box(node_name: String, pos: Vector3, size: Vector3, material: String, rot_d
 	var b := BoxShape3D.new()
 	b.size = size
 	shape.shape = b
+	shape.set_meta("mat", material)   # what a bullet strikes here (D-1270)
 	body.add_child(shape)
 	var mesh := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -90,6 +97,8 @@ func _real_night() -> void:
 	var env := NightKit.environment("steady rain", g.call("profile") if g else {})
 	env.ambient_light_energy = 2.8          # gameplay: people must read against walls in every sector (GFX-002)
 	env.tonemap_exposure = 1.7
+	if env.sky and env.sky.sky_material is ShaderMaterial:
+		(env.sky.sky_material as ShaderMaterial).set_shader_parameter("sea_dir", sea_dir)
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	root.add_child(world_env)
@@ -130,6 +139,8 @@ func material_for(kind: String) -> Material:
 		"station": m.albedo_color = Color("6a6f7a")
 		"tower": m.albedo_color = Color("545b6b")
 		"club": m.albedo_color = Color("2a2236")
+		"shop_a": m.albedo_color = Color("5f7a74")   # shop-house rows: faded teal paint (D-1280)
+		"shop_b": m.albedo_color = Color("8a7650")   # and old ochre
 		"market_hall": m.albedo_color = Color("6b6457")
 		"road": m.albedo_color = Color("26292f"); m.roughness = 0.12; m.metallic = 0.25
 		"water": m.albedo_color = Color("0a1424"); m.roughness = 0.05; m.metallic = 0.3
@@ -179,6 +190,10 @@ func _real_material(kind: String) -> Material:
 		"warehouse": return NightKit.brick(Color("6b3324"), 0.12)
 		"club": return NightKit.brick(Color("3a2638"), 0.25)
 		"market_hall": return NightKit.plaster(Color("7d6f55"), 0.0, 0.45)
+		"shop_a", "shop_b":   # shop-house rows (D-1280): teal distemper or ochre lime wash, a little peeled
+			var paint := NightKit.plaster(Color("6e9089") if kind == "shop_a" else Color("a08a5c"), 0.0, 0.25)
+			paint.set_shader_parameter("room_h", 99.0)   # outside: no ceiling stain band on the upper floors
+			return paint
 		"container_red": return _metal(Color("8c3b2e"), 0.55)
 		"container_blue": return _metal(Color("27384f"), 0.4)
 		"container_green": return _metal(Color("2f5f5c"), 0.45)

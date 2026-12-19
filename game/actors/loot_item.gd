@@ -20,12 +20,11 @@ var clue_id := ""                 ## clues (SYS-M3): the case's clue id, e.g. "c
 var clue_kind := ""               ## clues: document / phone / key / footage / witness
 
 var no_pickup_by: Node             ## CBT-014: whoever just dropped it…
-var no_pickup_until_ms := 0         ## …can't pick it straight back up until then
+var no_pickup_until_tick := 0       ## …can't pick it straight back up until this physics tick (L-242)
 
 ## Online sync: the server tells phones when items disappear (taken) and come back (respawned).
 signal taken_away
 signal came_back
-var _spin := 0.0
 
 
 ## Places a new item on the ground under `parent`.
@@ -40,7 +39,7 @@ static func spawn(parent: Node, id: String, pos: Vector3, count := -1, respawn :
 
 
 func blocked_for(body: Node) -> bool:
-	return body == no_pickup_by and Time.get_ticks_msec() < no_pickup_until_ms
+	return body == no_pickup_by and Engine.get_physics_frames() < no_pickup_until_tick
 
 
 func info() -> Dictionary:
@@ -51,38 +50,32 @@ func count() -> int:
 	return amount if amount >= 0 else int(info().get("amount", 1))
 
 
+const NAME_RANGE := 6.0
+const NAME_RANGE_CLUE := 12.0
+
+
 func _ready() -> void:
 	add_to_group("loot")
 	var kind := str(info().get("kind", ""))
-	var mesh := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.7, 0.12, 0.22) if kind == "weapon" else (Vector3(0.22, 0.04, 0.3) if kind == "clue" else Vector3(0.3, 0.2, 0.3))
-	mesh.mesh = bm
-	var m := StandardMaterial3D.new()
-	m.albedo_color = COLORS.get(kind, Color.WHITE)
-	m.emission_enabled = true
-	m.emission = m.albedo_color
-	m.emission_energy_multiplier = 0.6
-	mesh.material_override = m
-	mesh.position.y = 0.25
+	# the real object resting on the ground (D-1215); a dedicated server has no screen, so it keeps an empty node
+	var mesh: Node3D = LootLook.build(item_id, kind, clue_kind) if DisplayServer.get_name() != "headless" else Node3D.new()
 	mesh.name = "Mesh"
+	mesh.rotation.y = float(get_instance_id() % 628) / 100.0     # dropped at any angle
 	add_child(mesh)
 	var label := Label3D.new()
 	label.text = UiKit.t(str(CLUE_NAMES.get(clue_kind, "Clue"))) if kind == "clue" else str(info().get("name", item_id))
-	label.position.y = 0.7
+	label.name = "Name"
+	label.position.y = 0.36
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.font_size = 40
-	label.pixel_size = 0.005
-	label.modulate = Color(1, 1, 1, 0.85)
+	label.font_size = 32
+	label.pixel_size = 0.004
+	label.outline_size = 8
+	label.modulate = Color(1, 1, 1, 0.9)
+	# D-1332: the name shows only when you're close and fades out, so a room of loot isn't a cloud of text.
+	label.visibility_range_end = NAME_RANGE_CLUE if kind == "clue" else NAME_RANGE
+	label.visibility_range_end_margin = 2.0
+	label.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	add_child(label)
-
-
-func _process(delta: float) -> void:
-	_spin += delta
-	var mesh := get_node_or_null("Mesh") as Node3D
-	if mesh:
-		mesh.rotation.y = _spin
-		mesh.position.y = 0.25 + sin(_spin * 2.0) * 0.04
 
 
 ## Removes the item (or hides it until it respawns). Safe to call twice in one tick.

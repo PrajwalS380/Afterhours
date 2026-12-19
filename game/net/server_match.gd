@@ -23,6 +23,9 @@ var lobby_wait := 20.0
 var match_seed := 0
 var mode := "last_call"              ## "clue_hunt" from the allocator (L-2) or --mode (tests)
 var case_id := ""                    ## Clue Hunt: the case (from the allocator)
+var weather := ""                    ## SYS-C4: this match's weather (allocator or --weather); "" = the default
+var drive_boat := false              ## tests only (--drive-boat): the first two players start on the pier by the speedboat
+var drive_test := false              ## tests only (net_drive_smoke.sh): park the sedan beside seat 0 at the start
 var fill_bots := true                ## false: a private room with bots off (MM-007, from the allocator)
 var hub: HubServer                   ## mode "hub" (HUB-003): the Night Market hub runs here instead of a match
 ## Set by server_main when the allocator is used: Nakama's hub_blocks and hub_report for the hub.
@@ -80,6 +83,15 @@ const REPORT_KEEP := 5                ## lines my partner sent me that go with a
 var _chat_heard := {}                ## seat → last REPORT_KEEP free-text lines its partner sent it
 var _reported := {}                  ## seat → true once it reported its partner this match
 const TEAM_TEXT_MAX := 120
+## FUT-009 squad voice (D-1203): teammates talk through this server. Off unless the owner switches it on (remote config
+## `squad_voice`, sent with every heartbeat). Each phone says whether its voice is on and whether it talks with
+## strangers (off by default, AC3); partners from the same party (same duo key) count as friends. Nothing is recorded.
+var squad_voice := false
+const VOICE_PER_SECOND := 30          ## a phone sends 25 packets a second while someone speaks
+var _voice_prefs := {}               ## seat → {on, strangers}
+var _voice_count := {}               ## seat → [window start ms, packets]
+var _voice_heard := {}               ## seat → {speaker seat: true}, for reports
+var voice_out: Callable              ## (peer, bytes) → tests; unset = NetService.send_packet
 var match_seconds := 0.0             ## > 0: end matches early (CI only, env MATCH_SECONDS)
 var report := MatchReport.new()      ## end-of-match report for Nakama (T-35)
 var cheats := CheatWatch.new()       ## SAF-016 flags for moderators (L-8); never an automatic ban
@@ -168,8 +180,15 @@ func _broadcast_lobby() -> void:
 
 
 func _start() -> void:
+	WeatherRules.apply(weather)   # before the map and bots exist: grip and bot sight follow it (SYS-C4)
 	if mode == "police":
 		_start_police()
+		return
+	if mode == "territory":
+		_start_territory()
+		return
+	if mode == "last_train":
+		_start_last_train()
 		return
 	if mode == "heist":
 		_start_heist()
@@ -215,6 +234,18 @@ func _start() -> void:
 	add_child(game)
 	game.setup(match_seed)
 	_rewind_bullets()
+	if drive_test and game.map and game.map.vehicles.size() > 2 and not game.bodies.is_empty():
+		var car: Vehicle = game.map.vehicles[2]
+		var at: Vector3 = (game.bodies[0] as PlayerBody).global_position
+		car.global_position = Vector3(at.x + 3.5, 0.05, at.z - 1.0)
+		car.rotation.y = 0.0
+	if drive_boat and game.map:
+		for v: Vehicle in game.map.vehicles:
+			if v.data.id == "bijli":
+				v.global_position = Vector3(224.2, Waves.SEA_Y - v.data.draft, 293.0)
+				v.rotation.y = PI
+		for i in mini(2, game.bodies.size()):
+			(game.bodies[i] as PlayerBody).global_position = Vector3(226.6, 0.05, 292.0 + i * 2.5)
 	for i in humans:
 		_attach(_lobby[i], i)
 		var look := str(NetService.peer_hello.get(_lobby[i], {}).get("avatar", ""))
@@ -271,6 +302,12 @@ func _send_join(peer: int) -> void:
 	if mode == "police":
 		_send_police_join(peer)
 		return
+	if mode == "territory":
+		_send_territory_join(peer)
+		return
+	if mode == "last_train":
+		_send_last_train_join(peer)
+		return
 	if mode == "heist":
 		_send_heist_join(peer)
 		return
@@ -301,7 +338,8 @@ func _send_join(peer: int) -> void:
 			loot.append([id, l.item_id, l.global_position, l.count()] + _clue_info(l))
 	var ev := {"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"cut_order": game.rules.cut_order, "loot": loot, "tick": tick, "time": game.rules.time,
-		"vaults_open": game.rules.vault_open.keys(), "mode": mode, "tuning": LastCallTuning.current, "team_chat": team_chat}
+		"vaults_open": game.rules.vault_open.keys(), "mode": mode, "tuning": LastCallTuning.current, "team_chat": team_chat,
+		"weather": WeatherRules.current, "squad_voice": squad_voice}
 	if game.rules is ClueHuntRules:
 		# Phones get the rough circles only, never the exact spots (SYS-M4 step 2). Clue items themselves are
 		# synced as loot (they have to be seen to be picked up), with their kind for the label.
@@ -375,7 +413,7 @@ func _physics_process(dt: float) -> void:
 		var seat: int = _seat_of[peer]
 		var relevant := SiegeMatch.relevance(game.bodies, seat, tick) if mode == "siege" else PackedByteArray()
 		NetService.send_packet(peer, NetProtocol.encode_snapshot(tick, _acks[seat], game.bodies, seat, _shots,
-			game.rules if game.rules is LastCallRules else null, relevant, pre))
+			game.rules if game.rules is LastCallRules else null, relevant, pre, _vehicles()))
 	_shots.clear()
 	_state_timer -= dt
 	if mode == "siege":
@@ -398,6 +436,16 @@ func _physics_process(dt: float) -> void:
 		if _state_timer <= 0.0:
 			_state_timer = JOB_STATE_EVERY
 			NetService.send_event(0, police_state(game))
+		return
+	if mode == "territory":
+		if _state_timer <= 0.0:
+			_state_timer = JOB_STATE_EVERY
+			NetService.send_event(0, TerritoryMatch.state_event(game.rules))
+		return
+	if mode == "last_train":
+		if _state_timer <= 0.0:
+			_state_timer = JOB_STATE_EVERY
+			NetService.send_event(0, LastTrainMatch.state_event(game.rules))
 		return
 	if mode == "heist":
 		if _state_timer <= 0.0:
@@ -481,6 +529,9 @@ func _on_packet(peer: int, data: PackedByteArray) -> void:
 		if hub:
 			hub.on_packet(peer, data)
 		return
+	if started and _seat_of.has(peer) and not data.is_empty() and data[0] == NetProtocol.VOICE:
+		relay_voice(_seat_of[peer], data, Time.get_ticks_msec())
+		return
 	if not started or not _seat_of.has(peer) or data.is_empty() or data[0] != NetProtocol.CMDS:
 		return
 	var seat: int = _seat_of[peer]
@@ -511,6 +562,10 @@ func _on_event(peer: int, raw: Dictionary) -> void:
 	if mode == "heist" and str(raw.get("type", "")) == "hack":
 		_heist_hack(peer, seat, raw, Time.get_ticks_msec())
 		return
+	if str(raw.get("type", "")) == "voice_prefs":   # FUT-009: my voice on/off and strangers on/off
+		if allow_event(seat, Time.get_ticks_msec()):
+			_voice_prefs[seat] = {"on": raw.get("on") == true, "strangers": raw.get("strangers") == true}
+		return
 	if str(raw.get("type", "")) == "report_chat":   # D-111: report my partner's chat, with what they sent me
 		_report_chat(peer, seat, str(raw.get("category", "")))
 		return
@@ -525,7 +580,7 @@ func _on_event(peer: int, raw: Dictionary) -> void:
 	if mode == "job" or mode == "heist":
 		_job_team_event(seat, ev)
 		return
-	if mode == "siege":
+	if mode == "siege" or mode == "territory" or mode == "last_train":
 		var me: PlayerBody = game.bodies[seat]
 		if ev.type == "ping":
 			report.on_ping(me, ev.pos)
@@ -619,14 +674,61 @@ func _report_chat(peer: int, seat: int, category: String) -> void:
 		return   # a bot partner, or no tickets (offline tests): nobody to report
 	_reported[seat] = true
 	if team_chat_report.is_valid():
-		team_chat_report.call(report_chat_payload(NetService.match_token(), me_ticket, mate_ticket, category,
-			_chat_heard.get(seat, [])))
+		var payload := report_chat_payload(NetService.match_token(), me_ticket, mate_ticket, category, _chat_heard.get(seat, []))
+		if (_voice_heard.get(seat, {}) as Dictionary).has(mate_seat):
+			payload["voice"] = true   # FUT-009 AC4: they spoke to me by voice this match (nothing recorded)
+		team_chat_report.call(payload)
 	NetService.send_event(peer, {"type": "chat_reported"})
 
 
 static func report_chat_payload(token: String, reporter: String, target: String, category: String, heard: Array) -> Dictionary:
 	return {"token": token, "reporter": reporter, "target": target, "category": category,
 		"texts": heard.slice(-REPORT_KEEP).map(func(t) -> String: return str(t).left(TEAM_TEXT_MAX))}
+
+
+## FUT-009: may voice go from seat a to seat b? Same team, both have voice on, and either the same party (duo key)
+## or both chose to talk with strangers. A block between them is handled by the phones' mute lists (SAF-002).
+func voice_allowed(a: int, b: int) -> bool:
+	if a == b or a >= game.bodies.size() or b >= game.bodies.size():
+		return false
+	if (game.bodies[a] as PlayerBody).team != (game.bodies[b] as PlayerBody).team:
+		return false
+	var pa: Dictionary = _voice_prefs.get(a, {})
+	var pb: Dictionary = _voice_prefs.get(b, {})
+	if pa.get("on") != true or pb.get("on") != true:
+		return false
+	var ka := str(NetService.peer_hello.get(_peer_of.get(a, -1), {}).get("duo", ""))
+	var kb := str(NetService.peer_hello.get(_peer_of.get(b, -1), {}).get("duo", ""))
+	if ka != "" and ka == kb:
+		return true
+	return pa.get("strangers") == true and pb.get("strangers") == true
+
+
+## FUT-009: passes one voice packet to the speaker's teammates who may hear it. Too big or too many → dropped.
+## Returns how many phones it went to.
+func relay_voice(seat: int, data: PackedByteArray, now_ms: int) -> int:
+	if not squad_voice or data.size() < 2 or data.size() > NetProtocol.VOICE_MAX + 1:
+		return 0
+	var c: Array = _voice_count.get(seat, [now_ms, 0])
+	if now_ms - int(c[0]) >= 1000:
+		c = [now_ms, 0]
+	c[1] = int(c[1]) + 1
+	_voice_count[seat] = c
+	if int(c[1]) > VOICE_PER_SECOND:
+		return 0
+	var out := NetProtocol.voice_from(seat, data)
+	var sent := 0
+	for other in _peer_of:
+		if voice_allowed(seat, other):
+			if voice_out.is_valid():
+				voice_out.call(_peer_of[other], out)
+			else:
+				NetService.send_packet(_peer_of[other], out)
+			var heard: Dictionary = _voice_heard.get(other, {})
+			heard[seat] = true
+			_voice_heard[other] = heard
+			sent += 1
+	return sent
 
 
 ## Spam limit: at most EVENT_BURST team events per EVENT_WINDOW_MS for each player.
@@ -656,6 +758,8 @@ func _on_peer_left(peer: int) -> void:
 	_seat_of.erase(peer)
 	_peer_of.erase(seat)
 	_orphaned[seat] = 0.0
+	if seat < game.bodies.size() and (game.bodies[seat] as PlayerBody).vehicle:
+		(game.bodies[seat] as PlayerBody).leave_vehicle(true)   # SYS-W12: a dropped driver's vehicle brakes to a stop
 	var body: PlayerBody = game.bodies[seat]
 	if body.is_alive() and body.stance == PlayerBody.Stance.STAND:
 		body._toggle_crouch()   # stay in the world, crouched, while the player reconnects
@@ -677,6 +781,16 @@ func _hand_to_bot(seat: int) -> void:
 		return
 	if mode == "contract":
 		(game.rules as ContractRules).abandon()   # a bot never finishes (and gets paid for) your contract
+		return
+	if mode == "last_train":
+		report.on_left(body)
+		(game as LastTrainMatch).add_brain(body)   # a bot carries on in the seat
+		print("SERVER last_train seat %d handed to a bot" % seat)
+		return
+	if mode == "territory":
+		report.on_left(body)
+		(game as TerritoryMatch).add_brain(body)   # a bot carries on in the seat
+		print("SERVER territory seat %d handed to a bot" % seat)
 		return
 	if mode == "police":
 		(game as PoliceCallMatch).hand_to_bot(body)
@@ -707,7 +821,7 @@ func _setup_report(humans: Dictionary) -> void:
 	if mode == "contract" or mode == "last_run" or mode == "police" or mode == "fight_club":
 		report.setup(game.bodies, ticket_of)
 		return
-	if mode == "siege":
+	if mode == "siege" or mode == "territory" or mode == "last_train":
 		report.setup(game.bodies, ticket_of)
 		for seat in humans:
 			var body: PlayerBody = game.bodies[seat]
@@ -796,6 +910,29 @@ func _on_match_ended(results: Dictionary) -> void:
 				report_sink.call(lr_payload)
 		print("SERVER last_run ended (%s, caches %d, courier %s)" % [results.get("reason", ""), int(results.get("caches", 0)),
 			results.get("courier_stopped", false)])
+		get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))
+		return
+	if mode == "last_train":
+		# Room XP only, like TERRITORY ZERO (B-54): the city reads this signed report.
+		var lt_payload := report.build({}, "lt-%d-%s" % [match_seed, token.substr(0, 8)], token, {}, {})
+		if not lt_payload.is_empty():
+			lt_payload["last_train"] = {"winner_team": int(results.get("winner_team", -1)), "reason": str(results.get("reason", "")),
+				"falls": int(results.get("falls", 0)), "seconds": int(results.get("time", 0))}
+			if report_sink.is_valid():
+				report_sink.call(lt_payload)
+		print("SERVER last_train %d ended (%s, winner %d, falls %d)" % [match_seed, results.get("reason", ""),
+			int(results.get("winner_team", -1)), int(results.get("falls", 0))])
+		get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))
+		return
+	if mode == "territory":
+		# Room XP only (rooms never change rank, D-1068): the city reads this signed report like a job's.
+		var tz_payload := report.build({}, "tz-%d-%s" % [match_seed, token.substr(0, 8)], token, {}, {})
+		if not tz_payload.is_empty():
+			tz_payload["territory"] = {"winner_team": int(results.get("winner_team", -1)), "score": results.get("score", [0, 0]),
+				"captures": results.get("captures", [0, 0]), "seconds": int(results.get("time", 0))}
+			if report_sink.is_valid():
+				report_sink.call(tz_payload)
+		print("SERVER territory %d ended (%s, %s)" % [match_seed, results.get("reason", ""), results.get("score", [])])
 		get_tree().create_timer(END_LINGER).timeout.connect(func() -> void: get_tree().quit(0))
 		return
 	if mode == "siege":
@@ -907,7 +1044,7 @@ func _send_job_join(peer: int) -> void:
 	var ev := job_state(game)
 	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"teams": game.teams(), "kinds": game.bodies.map(func(b: PlayerBody) -> String: return str(b.get_meta("job_kind", "crew"))),
-		"tick": tick, "mode": "job", "approach": game.approach}, true)
+		"tick": tick, "mode": "job", "approach": game.approach, "squad_voice": squad_voice}, true)
 	NetService.send_event(peer, ev)
 
 
@@ -1299,7 +1436,7 @@ func _send_siege_join(peer: int) -> void:
 	var ev := SiegeMatch.state_event(r)
 	ev.merge({"type": "join", "mode": "siege", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"teams": game.teams(), "crew_names": r.crew_names.duplicate(), "props": props, "tick": tick,
-		"stages": r.stages.map(func(st: Dictionary) -> Array: return [str(st.id), float(st.max_s)])}, true)
+		"stages": r.stages.map(func(st: Dictionary) -> Array: return [str(st.id), float(st.max_s)]), "squad_voice": squad_voice}, true)
 	NetService.send_event(peer, ev)
 
 
@@ -1497,7 +1634,7 @@ func _send_heist_join(peer: int) -> void:
 	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
 		"teams": game.teams(), "kinds": game.kinds(), "tick": tick, "mode": "heist", "layout": game.layout.public_dict(),
 		"entry": game.building.getaway_entry, "police_after": game.rules.police_after, "intel": _heist_intel,
-		"smart_ok": game.rules.smart_ok}, true)
+		"smart_ok": game.rules.smart_ok, "squad_voice": squad_voice}, true)
 	NetService.send_event(peer, ev)
 
 
@@ -1661,7 +1798,7 @@ func _send_police_join(peer: int) -> void:
 	var g: PoliceCallMatch = game
 	var ev := police_state(g)
 	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
-		"teams": g.teams(), "kinds": g.kinds(), "tick": tick, "mode": "police"}, true)
+		"teams": g.teams(), "kinds": g.kinds(), "tick": tick, "mode": "police", "squad_voice": squad_voice}, true)
 	NetService.send_event(peer, ev)
 
 
@@ -1672,3 +1809,190 @@ static func police_state(g: PoliceCallMatch) -> Dictionary:
 		prog[g.bodies.find(o)] = float(g.rules.progress[o].s)
 	return {"type": "police", "time": g.time, "stage": g.stage, "call": str(g.call.get("text", "")),
 		"call_at": float(g.call.get("at", -1.0)), "progress": prog, "violations": g.rules.violations.size()}
+
+
+## The map's vehicles (SYS-W12 part 2): only the Harbour has them so far.
+func _vehicles() -> Array:
+	var m = game.get("map") if game else null
+	return (m as HarbourMap).vehicles if m is HarbourMap else []
+
+
+# ---------------------------------------------------------------- TERRITORY ZERO (FUT-007 part 2, D-1206)
+
+## Which seat each lobby player takes (−1 = no room). Players with the same key (a private room's team) sit on the
+## same team; everyone else goes to the team with fewer people. Team 0 is seats 0–5, team 1 seats 6–11.
+static func territory_seats(keys: Array) -> Array:
+	var size := TerritoryConfig.TEAM_SIZE
+	var used := [0, 0]
+	var team_of_key := {}
+	var out := []
+	for k in keys:
+		var key := str(k)
+		var team := -1
+		if key != "" and team_of_key.has(key):
+			team = team_of_key[key]
+		else:
+			team = 0 if used[0] <= used[1] else 1
+			if key != "":
+				team_of_key[key] = team
+		if used[team] >= size:
+			team = 1 - team
+		if used[team] >= size:
+			out.append(-1)
+			continue
+		out.append(team * size + used[team])
+		used[team] += 1
+	return out
+
+
+## A room's players in their teams; bots fill every other seat (FUT-007: uneven teams are filled with bots).
+func _start_territory() -> void:
+	started = true
+	var keys := _lobby.map(func(p: int) -> String: return str(NetService.peer_hello.get(p, {}).get("duo", "")))
+	var seats := territory_seats(keys)
+	var humans := {}
+	for i in _lobby.size():
+		if int(seats[i]) < 0:
+			NetService.send_event(_lobby[i], {"type": "full", "text": "Both teams are full."})
+			continue
+		var player_name := str(NetService.peer_hello.get(_lobby[i], {}).get("name", "Player %d" % (i + 1)))
+		humans[int(seats[i])] = player_name
+		_names[int(seats[i])] = player_name
+	game = TerritoryMatch.new()
+	game.with_environment = false
+	game.people.assign(humans.keys())
+	game.names = humans
+	add_child(game)
+	game.setup(match_seed)
+	_rewind_bullets()
+	if match_seconds > 0.0:
+		(game.rules as TerritoryRules).duration = match_seconds
+	for i in _lobby.size():
+		if int(seats[i]) < 0:
+			continue
+		_attach(_lobby[i], int(seats[i]))
+		var look := str(NetService.peer_hello.get(_lobby[i], {}).get("avatar", ""))
+		game.bodies[int(seats[i])].avatar_code = AvatarRecipe.from_code(look).to_code() if look != "" else ""
+	for seat in game.bodies.size():
+		var b: PlayerBody = game.bodies[seat]
+		b.shot_fired.connect(func(r: Dictionary) -> void:
+			_shots.append({"seat": seat, "pos": r.position, "zone": r.zone, "damage": r.damage, "killed": r.killed}))
+		b.threw.connect(func(kind: String, pos: Vector3, vel: Vector3) -> void:
+			NetService.send_event(0, {"type": "throw", "kind": kind, "pos": pos, "vel": vel}))
+	game.rules.announced.connect(func(text: String, kind: String) -> void:
+		NetService.send_event(0, {"type": "announce", "text": text, "kind": kind}))
+	game.rules.match_ended.connect(_on_match_ended)
+	_setup_report(humans)
+	for peer in _seat_of:
+		_send_join(peer)
+	_lobby.clear()
+	print("SERVER territory %d started: %d people, %d bots" % [match_seed, humans.size(), game.bodies.size() - humans.size()])
+
+
+func _send_territory_join(peer: int) -> void:
+	var names := []
+	var avatars := []
+	for b in game.bodies:
+		names.append(b.display_name)
+		avatars.append((b as PlayerBody).avatar_code)
+	var ev := TerritoryMatch.state_event(game.rules)
+	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
+		"teams": game.teams(), "tick": tick, "mode": "territory", "squad_voice": squad_voice}, true)
+	NetService.send_event(peer, ev)
+
+
+# ---------------------------------------------------------------- LAST TRAIN (FUT-006 part 2, D-1207)
+
+## Which seat each lobby player takes (−1 = no room): a key (a room's duo) gets its own duo; players without a key
+## fill the free seats, first beside nobody else's key. Duo t is seats 2t and 2t+1.
+static func train_seats(keys: Array) -> Array:
+	var teams := LastTrainConfig.TEAMS
+	var used := []
+	var keyed := []
+	for t in teams:
+		used.append(0)
+		keyed.append(false)
+	var team_of_key := {}
+	var out := []
+	for k in keys:
+		var key := str(k)
+		var team := -1
+		if key != "" and team_of_key.has(key) and used[team_of_key[key]] < 2:
+			team = team_of_key[key]
+		elif key != "" and not team_of_key.has(key):
+			for t in teams:
+				if used[t] == 0 and not keyed[t]:
+					team = t
+					break
+			if team >= 0:
+				team_of_key[key] = team
+				keyed[team] = true
+		if team < 0:
+			for t in teams:   # no key, or its duo is full: an unkeyed duo first, then any free seat
+				if used[t] < 2 and not keyed[t]:
+					team = t
+					break
+		if team < 0:
+			for t in teams:
+				if used[t] < 2:
+					team = t
+					break
+		if team < 0:
+			out.append(-1)
+			continue
+		out.append(team * 2 + used[team])
+		used[team] += 1
+	return out
+
+
+func _start_last_train() -> void:
+	started = true
+	var keys := _lobby.map(func(p: int) -> String: return str(NetService.peer_hello.get(p, {}).get("duo", "")))
+	var seats := train_seats(keys)
+	var humans := {}
+	for i in _lobby.size():
+		if int(seats[i]) < 0:
+			NetService.send_event(_lobby[i], {"type": "full", "text": "The train is full."})
+			continue
+		var player_name := str(NetService.peer_hello.get(_lobby[i], {}).get("name", "Player %d" % (i + 1)))
+		humans[int(seats[i])] = player_name
+		_names[int(seats[i])] = player_name
+	game = LastTrainMatch.new()
+	game.with_environment = false
+	game.people.assign(humans.keys())
+	game.names = humans
+	add_child(game)
+	game.setup(match_seed)
+	_rewind_bullets()
+	if match_seconds > 0.0:
+		(game.rules as LastTrainRules).duration = match_seconds
+	for i in _lobby.size():
+		if int(seats[i]) < 0:
+			continue
+		_attach(_lobby[i], int(seats[i]))
+		var look := str(NetService.peer_hello.get(_lobby[i], {}).get("avatar", ""))
+		game.bodies[int(seats[i])].avatar_code = AvatarRecipe.from_code(look).to_code() if look != "" else ""
+	for seat in game.bodies.size():
+		var b: PlayerBody = game.bodies[seat]
+		b.shot_fired.connect(func(r: Dictionary) -> void:
+			_shots.append({"seat": seat, "pos": r.position, "zone": r.zone, "damage": r.damage, "killed": r.killed}))
+	game.rules.announced.connect(func(text: String, kind: String) -> void:
+		NetService.send_event(0, {"type": "announce", "text": text, "kind": kind}))
+	game.rules.match_ended.connect(_on_match_ended)
+	_setup_report(humans)
+	for peer in _seat_of:
+		_send_join(peer)
+	_lobby.clear()
+	print("SERVER last_train %d started: %d people, %d bots" % [match_seed, humans.size(), game.bodies.size() - humans.size()])
+
+
+func _send_last_train_join(peer: int) -> void:
+	var names := []
+	var avatars := []
+	for b in game.bodies:
+		names.append(b.display_name)
+		avatars.append((b as PlayerBody).avatar_code)
+	var ev := LastTrainMatch.state_event(game.rules)
+	ev.merge({"type": "join", "seed": match_seed, "seat": _seat_of[peer], "names": names, "avatars": avatars,
+		"teams": game.teams(), "tick": tick, "mode": "last_train", "squad_voice": squad_voice}, true)
+	NetService.send_event(peer, ev)

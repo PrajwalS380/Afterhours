@@ -8,6 +8,7 @@ var turn_speed := 0.6
 var dancing := false                 ## emote previews: a little bounce
 var _t := 0.0
 var _viewport: SubViewport
+var _cam: Camera3D
 var _pivot: Node3D
 
 
@@ -39,6 +40,7 @@ func _init(size_px := Vector2i(380, 560)) -> void:
 	rim.omni_range = 4.0
 	_viewport.add_child(rim)
 	var cam := Camera3D.new()
+	_cam = cam
 	cam.fov = 34.0
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	var eye := Vector3(0, 1.0, 3.9)

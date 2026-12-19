@@ -1,0 +1,88 @@
+extends "res://tests/test_case.gd"
+## First-person gun and hands (D-1212).
+
+
+func _rig_with_body(weapon: String) -> Array:
+	var body: PlayerBody = preload("res://game/actors/player.tscn").instantiate()
+	add_child(body)
+	body.give_weapon(load("res://game/data/weapons/%s.tres" % weapon))
+	var rig: CameraRig = preload("res://game/camera/camera_rig.tscn").instantiate()
+	add_child(rig)
+	rig.target = body
+	return [body, rig]
+
+
+func _free(a: Array) -> void:
+	for n: Node in a:
+		n.queue_free()
+
+
+func test_first_person_shows_the_gun_and_hands() -> void:
+	var a := _rig_with_body("kestrel_ar")
+	var rig: CameraRig = a[1]
+	rig.set_view(CameraRig.View.FPP)
+	rig._process(1.0 / 30.0)
+	var vm := rig.view_model
+	assert_true(vm != null and vm.shown, "a gun out in first person shows the view model")
+	assert_true(vm.find_children("Hands", "", true, false).size() == 1, "with hands on it")
+	assert_true(vm.find_children("*", "MeshInstance3D", true, false).size() >= 3, "gun + hands are real meshes")
+	rig.set_view(CameraRig.View.TPP)
+	rig._process(1.0 / 30.0)
+	assert_false(vm.visible, "third person hides it (the body holds the gun there)")
+	_free(a)
+
+
+func test_aiming_puts_the_sight_on_the_eye_line() -> void:
+	var a := _rig_with_body("kestrel_ar")
+	var body: PlayerBody = a[0]
+	var rig: CameraRig = a[1]
+	rig.set_view(CameraRig.View.FPP)
+	body.ads_amount = 1.0
+	for i in 40:
+		rig._process(1.0 / 30.0)
+	var vm := rig.view_model
+	var eye := (vm._gun.transform * vm._sight) * ViewModel.SCALE
+	assert_true(absf(eye.x) < 0.004 and absf(eye.y) < 0.004, "the sight is centred on screen (%s)" % eye)
+	assert_true(eye.z < -camera_near(rig), "and in front of the near plane")
+	body.ads_amount = 0.0
+	for i in 40:
+		rig._process(1.0 / 30.0)
+	var hip := (vm._gun.transform * vm._sight) * ViewModel.SCALE
+	assert_true(hip.x > 0.02 and hip.y < -0.02, "at the hip it sits low and right")
+	_free(a)
+
+
+func camera_near(rig: CameraRig) -> float:
+	return rig.camera.near
+
+
+func test_attachments_and_optics_follow_the_weapon() -> void:
+	var a := _rig_with_body("kestrel_ar")
+	var body: PlayerBody = a[0]
+	var rig: CameraRig = a[1]
+	rig.set_view(CameraRig.View.FPP)
+	body.current_weapon().attach("optic_4x")
+	rig._process(1.0 / 30.0)
+	var vm := rig.view_model
+	assert_true(vm._gun.attachments_shown().has("optic"), "the scope is on the first-person gun")
+	assert_true(vm._scope, "aiming looks through the scope")
+	body.ads_amount = 1.0
+	for i in 40:
+		rig._process(1.0 / 30.0)
+	assert_true(vm._reticle.visible, "with its reticle and the dark ring")
+	_free(a)
+
+
+func test_a_shot_kicks_the_gun_back() -> void:
+	var a := _rig_with_body("kestrel_ar")
+	var body: PlayerBody = a[0]
+	var rig: CameraRig = a[1]
+	rig.set_view(CameraRig.View.FPP)
+	for i in 30:
+		rig._process(1.0 / 30.0)
+	var rest := rig.view_model._gun.position
+	body.fired.emit(Vector3.ZERO, Vector3.FORWARD, "kestrel_ar")
+	for i in 3:
+		rig._process(1.0 / 30.0)
+	assert_true(rig.view_model._gun.position.z > rest.z + 0.005, "recoil pushes it back toward the eye")
+	_free(a)

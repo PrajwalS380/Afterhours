@@ -77,6 +77,9 @@ func _ready() -> void:
 			["front", Vector3(0.7, 1.55, 0.6), Vector3(-10, -9, -30)]]
 		var ride := world.get_node("Outside")
 		ride.set("clock", func() -> float: return 140.0)      # well up the wheel
+		if args.has("wheel"):   # D-1276: the whole wheel from the fair, our cabin at the bottom
+			views = [["wheel", Vector3(30.0, 5.0, -38.0), Vector3(0.0, 17.0, 6.0)], ["hub", Vector3(9.0, 22.0, -8.0), Vector3(0.0, 27.4, 6.0)]]
+			ride.set("clock", func() -> float: return 0.0)
 	for view in views:
 		cam.global_position = view[1]
 		cam.look_at(view[2])

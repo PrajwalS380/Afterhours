@@ -13,6 +13,8 @@ var user_id := ""
 var match_id := ""                   ## when opened after a match (connect/report carry it)
 var profile := {}
 var date_spot := "rooftop"             ## where a date invite goes (DATE-006)
+var date_theme := ""                   ## ECO-008 (D-1187): a theme I own for the date, "" = none
+var my_themes: Array = []              ## the date-spot themes I own
 var _body: VBoxContainer
 var _message: Label
 var _dialog: ReportDialog
@@ -37,6 +39,9 @@ func reload() -> void:
 	profile = r.data
 	if api.has_method("list_mutes"):
 		await MuteList.refresh(api)   # SAF-002: show Mute or Unmute correctly
+	if profile.get("connected", false) and api.has_method("store_list"):
+		var st: Dictionary = await api.store_list()
+		my_themes = DateThemes.owned(st.data.get("owned", [])) if st.ok and typeof(st.data) == TYPE_DICTIONARY else []
 	_build()
 
 
@@ -113,6 +118,16 @@ func _build() -> void:
 			where.set_item_metadata(where.item_count - 1, id)
 		where.item_selected.connect(func(i: int) -> void: date_spot = str(where.get_item_metadata(i)))
 		actions.add_child(where)
+		if not my_themes.is_empty():   # ECO-008: only themes I own; the date works the same without one
+			var th := OptionButton.new()
+			th.name = "DateTheme"
+			th.add_item(UiKit.t("No theme"))
+			th.set_item_metadata(0, "")
+			for tid in my_themes:
+				th.add_item(UiKit.t(DateThemes.label(tid)))
+				th.set_item_metadata(th.item_count - 1, tid)
+			th.item_selected.connect(func(i: int) -> void: date_theme = str(th.get_item_metadata(i)))
+			actions.add_child(th)
 		actions.add_child(UiKit.button("Date: now", 20, func() -> void: await invite_date(0)))
 		actions.add_child(UiKit.button("Date: 9 PM", 20, func() -> void:
 			await invite_date(DatesScreen.next_evening_ms(int(Time.get_unix_time_from_system() * 1000), DatesScreen._bias()))))
@@ -149,7 +164,7 @@ static func vouch_lines(v: Dictionary) -> Array:
 ## Date invite (B-14) to the chosen spot (DATE-006). Needs both at Trust Level 2 and some chemistry; the server
 ## explains if not.
 func invite_date(at_ms: int) -> void:
-	var r: Dictionary = await api.date_invite(user_id, date_spot, at_ms)
+	var r: Dictionary = await api.date_invite(user_id, date_spot, at_ms, date_theme)
 	UiKit.set_message(_message, "Date invite sent. It lasts 24 hours." if r.ok else r.error, UiKit.OK if r.ok else UiKit.BAD)
 
 

@@ -56,14 +56,19 @@ func _on_shot(body: PlayerBody, r: Dictionary) -> void:
 	_announce(body, "gunshot", GUNSHOT_RANGE)
 	var pitch: float = WEAPON_PITCH.get(r.weapon, 1.0)
 	var far := listener_body != null and listener_body.global_position.distance_to(body.global_position) > 60.0
-	_play(SoundBank.gunshot_far if far else SoundBank.gunshot, body.global_position + Vector3(0, 1.4, 0),
+	var takes: Array = SoundBank.gunshots_far if far else SoundBank.gunshots
+	_play(takes[randi() % takes.size()] if not takes.is_empty() else SoundBank.gunshot, body.global_position + Vector3(0, 1.4, 0),
 		pitch * randf_range(0.96, 1.04), 6.0, GUNSHOT_RANGE)
 
 
 func _on_step(body: PlayerBody, surface: String, loud: float) -> void:
 	_announce(body, "step", FOOTSTEP_RANGE * loud)
-	var stream := SoundBank.footstep_metal if surface == "metal" else SoundBank.footstep_hard
-	_play(stream, body.global_position, randf_range(0.9, 1.1), linear_to_db(loud) - 4.0, FOOTSTEP_RANGE * loud)
+	var kind := surface
+	if kind == "hard" and Weather.rain_now > 0.3:
+		kind = "wet"                    # the street is wet: every step splashes (D-1290)
+	var takes: Array = SoundBank.footsteps.get(kind, SoundBank.footsteps.get("hard", [SoundBank.footstep_hard]))
+	var stream: AudioStream = takes[randi() % takes.size()]
+	_play(stream, body.global_position, randf_range(0.93, 1.07), linear_to_db(loud) - 4.0, FOOTSTEP_RANGE * loud)
 
 
 ## Tells the HUD about a sound someone else made within hearing range (visual sound indicators, UX-003).

@@ -44,3 +44,8 @@ Date spots themselves (DATE-002, DATE-006).
 
 ## Status
 ⬜ Not started — Stage 5
+
+## Gap plan (2026-12-11, D-1173)
+**Build now.** Cosmetic-only date-spot themes and couple outfits; every spot works fully without them; both partners see them; no 'your partner should buy' prompts. Agent B: the store items (B-43). Lead: the looks. Whole list: `docs/plans/2026-12-gap-plan.md`.
+
+**Built, app side (D-1187, L-149):** three themes (paper lanterns, marigold and diyas, neon rain), the inviter's picker with only owned themes, and the theme shown to both people in the date. Agent B: the store items and keeping the theme on the date (B-43).

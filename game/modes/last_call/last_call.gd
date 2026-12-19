@@ -28,6 +28,7 @@ var _mute_button: Button
 var _report_button: Button
 var _report_row: HBoxContainer         ## D-111: the report reasons, shown instead of the chat row
 var chat_reported := false             ## I reported my partner this match (once per match)
+var squad_voice: SquadVoice            ## FUT-009: in-match voice with my partner (when the server has it switched on)
 const REPORT_REASONS := [["harassment", "Harassment"], ["sexual_content", "Sexual messages"], ["hate", "Hate"],
 	["scam", "Scam or money"], ["underage", "May be under 18"], ["other", "Something else"]]
 var _waiting: Label
@@ -170,6 +171,8 @@ func _on_online_joined(waiting_layer: CanvasLayer) -> void:
 	add_child(controller)
 	client.input_source = controller.build_command
 	_build_ui()
+	if client.squad_voice:
+		start_squad_voice()
 	client.hit_confirmed.connect(func(shot: Dictionary) -> void: hud._on_shot(shot))
 	SceneFx.install(self, rig, player, bodies)
 
@@ -243,6 +246,7 @@ func _build_ui() -> void:
 	minimap = Minimap.new()
 	minimap.rules = rules
 	minimap.player = player
+	minimap.map = map   # D-1324: the picture of the streets
 	minimap.partner = partner
 	minimap.position = Vector2(20, 112)
 	_layer.add_child(minimap)
@@ -252,8 +256,8 @@ func _build_ui() -> void:
 	_clue_label = _top_label(0.22, 20)
 	_clue_label.add_theme_color_override("font_color", Color("fff1c9"))
 	for b in bodies:
-		b.downed.connect(func(by: Node) -> void: hud.feed("%s ▸ %s  (knocked)" % [_name(by), _name(b)]))
-		b.died.connect(func(by: Node) -> void: hud.feed("%s ▸ %s" % [_name(by) if by else "Bleed-out", _name(b)]))
+		b.downed.connect(func(by: Node) -> void: hud.kill(by, _name(by), _name(b), true))
+		b.died.connect(func(by: Node) -> void: hud.kill(by, _name(by) if by else "Bleed-out", _name(b), false))
 
 
 func _top_label(y: float, font_size: int) -> Label:
@@ -319,6 +323,11 @@ func _process(delta: float) -> void:
 		(pg.node as Node).queue_free()
 	_pings = _pings.filter(func(p: Dictionary) -> bool: return p.until > now)
 	minimap.pings = _pings
+	var marks: Array = _pings.map(func(p: Dictionary) -> Array: return [p.pos, Color(1, 0.78, 0.35)])
+	if partner and is_instance_valid(partner):
+		marks.append([partner.global_position, Color("3de0ff")])
+	hud.compass_marks = marks   # D-1316
+	hud.team = [partner] if partner and is_instance_valid(partner) else []   # D-1329
 
 
 func _spectating_text() -> String:
@@ -570,7 +579,7 @@ func _build_chat_row() -> void:
 		_mute_button.pressed.connect(func() -> void: await toggle_partner_mute())
 		_chat_row.add_child(_mute_button)
 		_update_mute_button()
-	if online and client and client.team_chat:   # D-111: free chat comes with a report button
+	if online and client and (client.team_chat or client.squad_voice):   # D-111 / FUT-009 AC4: chat or voice → a report button
 		_report_button = Button.new()
 		_report_button.name = "ReportChat"
 		_report_button.custom_minimum_size = Vector2(170, 64)
@@ -636,6 +645,12 @@ func send_chat_report(category: String) -> void:
 	_report_row.visible = false
 	NetService.send_event_to_server({"type": "report_chat", "category": category})
 	_update_mute_button()
+
+
+## FUT-009: squad voice — the mic button (hold to talk, or open mic in Settings) and who is speaking.
+func start_squad_voice(test_mode := false) -> void:
+	if squad_voice == null:
+		squad_voice = SquadVoice.attach(self, _layer, client, func() -> Array: return bodies, test_mode)
 
 
 func _partner_name() -> String:

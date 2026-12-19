@@ -66,6 +66,58 @@ func test_sounds_are_generated() -> void:
 	assert_eq(SoundBank.rain_loop.loop_mode, AudioStreamWAV.LOOP_FORWARD, "rain loops")
 
 
+func test_footsteps_have_takes_per_surface() -> void:
+	# D-1290: four different takes for concrete, steel and wet concrete; none clips; steel rings on longer.
+	var tail := func(w: AudioStreamWAV) -> float:   # loudness of the last third (how long it rings)
+		var n := w.data.size() / 2
+		var sum := 0.0
+		for i in range(n * 2 / 3, n):
+			sum += absf(float(w.data.decode_s16(i * 2)))
+		return sum / maxf(n / 3.0, 1.0)
+	for kind: String in ["hard", "metal", "wet"]:
+		var takes: Array = SoundBank.footsteps[kind]
+		assert_eq(takes.size(), 4, "%s: four takes" % kind)
+		var seen := {}
+		for w: AudioStreamWAV in takes:
+			var peak := 0
+			for i in w.data.size() / 2:
+				peak = maxi(peak, absi(w.data.decode_s16(i * 2)))
+			assert_true(peak > 4000 and peak < 32000, "%s: heard and not clipped (peak %d)" % [kind, peak])
+			seen[w.data.slice(2000, 2400).hex_encode()] = true
+		assert_eq(seen.size(), 4, "%s: no two takes alike" % kind)
+	assert_true(float(tail.call(SoundBank.footsteps.metal[0])) > float(tail.call(SoundBank.footsteps.hard[0])),
+		"a steel roof rings on after concrete has gone quiet")
+
+
+func test_gunshots_have_takes_built_off_the_main_thread() -> void:
+	# D-1293: three takes near and far, made on a worker thread; far ones start softer (the crack is thin from afar)
+	# and ring on longer (the street's echoes); hardly anything clips.
+	for i in 600:
+		if SoundBank.shots_ready():
+			break
+		await get_tree().process_frame
+	assert_true(SoundBank.shots_ready(), "the takes arrive")
+	assert_eq(SoundBank.gunshots.size(), 3, "three near takes")
+	assert_eq(SoundBank.gunshots_far.size(), 3, "three far takes")
+	var stats := func(w: AudioStreamWAV) -> Array:   # [onset peak in the first 5 ms, clipped samples, length]
+		var onset := 0
+		var clipped := 0
+		var n := w.data.size() / 2
+		for j in n:
+			var v := absi(w.data.decode_s16(j * 2))
+			if j < 110:
+				onset = maxi(onset, v)
+			clipped += int(v >= 32000)
+		return [onset, clipped, n]
+	var near: Array = stats.call(SoundBank.gunshots[0])
+	var far: Array = stats.call(SoundBank.gunshots_far[0])
+	assert_true(int(far[0]) < int(near[0]), "far shots start softer")
+	assert_true(int(far[2]) > int(near[2]), "far shots ring on longer")
+	for w: AudioStreamWAV in SoundBank.gunshots + SoundBank.gunshots_far:
+		assert_true(int(stats.call(w)[1]) < 5, "hardly any clipping")
+	assert_true(SoundBank.gunshots[0].data.slice(4000, 4400) != SoundBank.gunshots[1].data.slice(4000, 4400), "takes differ")
+
+
 func test_footsteps_follow_the_stride() -> void:
 	var world := Node3D.new()
 	add_child(world)

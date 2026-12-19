@@ -28,6 +28,7 @@ var detail: Label
 var banner: Label
 var _banner_t := 0.0
 var _layer: CanvasLayer
+var squad_voice: SquadVoice             ## FUT-009
 var _end_panel: Control
 var _weather: Weather
 
@@ -110,6 +111,8 @@ func _on_online_joined(waiting_layer: CanvasLayer) -> void:
 	client.input_source = controller.build_command
 	_build_ui()
 	client.hit_confirmed.connect(func(shot: Dictionary) -> void: hud._on_shot(shot))
+	if client.squad_voice:   # FUT-009: squad voice with my crew (when switched on)
+		squad_voice = SquadVoice.attach(self, _layer, client, func() -> Array: return client.bodies)
 	_weather = SceneFx.install(self, rig, player, client.bodies).weather
 
 

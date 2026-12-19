@@ -45,3 +45,6 @@ Booking or payments at venues.
 
 ## Status
 ⬜ Not started — Stage 7+
+
+## Gap plan (2026-12-11, D-1173)
+**Later stage (7+).** No work now. Whole list: `docs/plans/2026-12-gap-plan.md`.

@@ -7,15 +7,20 @@ extends Control
 ## DR-014 (D-1049): without a crew, offers from crews that played with you (or that you opened yourself up to) show
 ## here with "Try a job with them" / "No thanks", plus who may send offers. A trial member sees the crew with a
 ## banner and decides after the trial job; officers decide on the Members tab. Declining leaves no record.
+## CRW-004 (D-1184): a LEVEL tab — crew level and XP from members' matches, this week's 3 crew challenges (match stats
+## only) with how many of you helped, and the crew banner colours won (looks only).
 ## Emits `closed`.
 
 signal closed
 
-enum Tab { MEMBERS, CHAT, REQUESTS, RECRUIT }
+enum Tab { MEMBERS, CHAT, REQUESTS, RECRUIT, LEVEL }
 
 const JOIN_MODES := [["request", "Ask to join"], ["open", "Anyone can join"], ["invite", "Invite only"]]
 const ROLE_NAMES := {"leader": "Leader", "officer": "Officer", "member": "Member"}
 const CHAT_REFRESH_S := 5.0
+const BANNERS := {"banner_ember": ["Ember", Color("ff6a3d")], "banner_tide": ["Tide", Color("2bb3c0")],
+	"banner_jade": ["Jade", Color("3fbf7f")], "banner_violet": ["Violet", Color("9b6bff")],
+	"banner_gold": ["Gold", Color("e8b931")], "banner_frost": ["Frost", Color("bfe3ff")]}
 const OFFER_PREFS := [["played_with", "Crews I played with"], ["open", "Any crew"], ["off", "No offers"]]
 
 var api = SocialApi.new()
@@ -28,6 +33,7 @@ var join_mode := "request"
 var offers: Array = []               ## DR-014: [{offer_id, crew: {name, size}, pitch}]
 var offers_pref := "played_with"
 var recruits: Array = []             ## [{user_id, username, level, why}]
+var progress := {}                   ## CRW-004: crew_progress_get ({} until loaded)
 var _pitch_input: LineEdit
 var chat_refresh_s := CHAT_REFRESH_S ## tests set 0
 var _body: VBoxContainer
@@ -78,7 +84,17 @@ func reload() -> void:
 		requests = q.data.get("requests", []) if q.ok else []
 	if tab == Tab.CHAT and not crew.is_empty():
 		await load_chat()
+	if not crew.is_empty():
+		await load_progress()
 	_render()
+
+
+## CRW-004: crew XP, level and this week's crew challenges (counted when a member opens the crew).
+func load_progress() -> void:
+	if not api.has_method("crew_progress_get"):
+		return
+	var r: Dictionary = await api.crew_progress_get()
+	progress = r.data if r.ok and typeof(r.data) == TYPE_DICTIONARY and str(r.data.get("crew_id", "")) != "" else {}
 
 
 func is_trial() -> bool:
@@ -163,6 +179,8 @@ func _render() -> void:
 	if is_officer():
 		names[Tab.REQUESTS] = "Requests (%d)" % requests.size() if not requests.is_empty() else "Requests"
 		names[Tab.RECRUIT] = "Recruit"
+	if not progress.is_empty():
+		names[Tab.LEVEL] = UiKit.t("Level %d") % int(progress.get("level", 1))
 	for t in names:
 		var b := UiKit.button(names[t], 19, func() -> void: await open_tab(t))
 		b.toggle_mode = true
@@ -174,6 +192,7 @@ func _render() -> void:
 		Tab.CHAT: _render_chat()
 		Tab.REQUESTS: _render_requests()
 		Tab.RECRUIT: _render_recruit()
+		Tab.LEVEL: _render_level()
 
 
 func open_tab(t: Tab) -> void:
@@ -273,6 +292,68 @@ func _render_members() -> void:
 	var leave := UiKit.button("End the trial" if is_trial() else "Leave crew", 19, func() -> void: await leave_crew())
 	leave.add_theme_color_override("font_color", UiKit.BAD)
 	_body.add_child(leave)
+
+
+func _render_level() -> void:
+	var lvl := int(progress.get("level", 1))
+	var xp := int(progress.get("xp", 0))
+	var lo := int(progress.get("level_xp", 0))
+	var hi := int(progress.get("next_level_xp", 1000))
+	_body.add_child(UiKit.label(UiKit.t("Crew level %d") % lvl, 30, UiKit.NEON))
+	var bar := ProgressBar.new()
+	bar.name = "LevelBar"
+	bar.custom_minimum_size = Vector2(0, 18)
+	bar.show_percentage = false
+	bar.min_value = 0
+	bar.max_value = maxi(1, hi - lo)
+	bar.value = clampi(xp - lo, 0, maxi(1, hi - lo))
+	_body.add_child(bar)
+	_body.add_child(UiKit.label(level_text(progress), 18, UiKit.MUTED))
+	_body.add_child(UiKit.label("Crew XP comes from every member's matches. Each of you adds up to 600 a day.", 17, UiKit.MUTED))
+	_body.add_child(UiKit.section("This week's crew challenges"))
+	for c in progress.get("challenges", []):
+		var card := UiKit.card()
+		card.name = "Challenge_" + str(c.get("id", ""))
+		var col := VBoxContainer.new()
+		card.add_child(col)
+		col.add_child(UiKit.label(challenge_text(c), 19, UiKit.OK if c.get("done", false) else UiKit.TEXT))
+		var cb := ProgressBar.new()
+		cb.custom_minimum_size = Vector2(0, 12)
+		cb.show_percentage = false
+		cb.max_value = maxi(1, int(c.get("target", 1)))
+		cb.value = int(c.get("progress", 0))
+		col.add_child(cb)
+		var reward: Array = BANNERS.get(str(c.get("reward", "")), ["", UiKit.MUTED])
+		col.add_child(UiKit.label(UiKit.t("Reward: %s crew banner · %d of you helped") % [UiKit.t(reward[0]), int(c.get("contributors", 0))], 16, reward[1]))
+		_body.add_child(card)
+	var won: Array = progress.get("unlocked", [])
+	_body.add_child(UiKit.section("Crew banners won"))
+	if won.is_empty():
+		_body.add_child(UiKit.label("None yet. Finish a crew challenge to win one.", 17, UiKit.MUTED))
+	else:
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", 8)
+		for b in won:
+			var info: Array = BANNERS.get(str(b), [str(b), UiKit.TEXT])
+			var chip := UiKit.label("■ " + UiKit.t(info[0]), 18, info[1])
+			chip.name = "Banner_" + str(b)
+			row.add_child(chip)
+		_body.add_child(row)
+
+
+## "1,150 crew XP · 1,850 to level 3" (or "Top level").
+static func level_text(p: Dictionary) -> String:
+	var xp := int(p.get("xp", 0))
+	if int(p.get("level", 1)) >= int(p.get("max_level", 30)):
+		return UiKit.t("%d crew XP · top level") % xp
+	return UiKit.t("%d crew XP · %d to level %d") % [xp, maxi(0, int(p.get("next_level_xp", 0)) - xp), int(p.get("level", 1)) + 1]
+
+
+## "Play 10 matches between you · 4 / 10" (✓ when done).
+static func challenge_text(c: Dictionary) -> String:
+	var target := int(c.get("target", 1))
+	var title := UiKit.t(str(c.get("title", ""))) % target if str(c.get("title", "")).contains("%d") else str(c.get("title", ""))
+	return "%s%s · %d / %d" % ["✓ " if c.get("done", false) else "", title, mini(int(c.get("progress", 0)), target), target]
 
 
 func _render_requests() -> void:
