@@ -11,7 +11,9 @@ extends VehicleLook
 ##   • a front wheel on a single-sided fork with its mudguard (it steers), two rear wheels in their fenders;
 ##   • (D-1298) a visor over the headlamp and a fictional badge, mirrors both sides, side curtains rolled up under the
 ##     hood's edge and strapped, a dash shelf with key and switches, a fare meter on its stalk with a flag, the
-##     pull-start lever by the driver's seat, a grab rail behind the driver, mud flaps with reflectors.
+##     pull-start lever by the driver's seat, a grab rail behind the driver, mud flaps with reflectors;
+##   • (D-1353) the face wraps back along both sides to the driver's doorway as cheek panels, trimmed at the edge;
+##     split-rim wheels with a rolled flange, rim bolts, a domed hub cap, a moulded tyre ring and a valve.
 
 const SEAT_COL := Color(0.08, 0.075, 0.07)
 const CANVAS := Color(0.05, 0.05, 0.045)
@@ -84,12 +86,38 @@ func _face(k: PartKit) -> void:
 			ri.append(p + Vector3(0, 0, 0.012))
 		inner.append(ri)
 	k.grid("paint_matte", Color(0.1, 0.1, 0.1), inner, false, false, func(p: Vector3) -> Vector3: return Vector3(0, 0, 1))
-	# a rubber edge trim along both sides and the top, so the panel's edge reads as a rolled lip, not a raw sheet
+	# D-1353: the face wraps back along both sides to the driver's doorway (a real auto's cowl is one pressed shell,
+	# not a flat shield): cheek panels from the face's edge back to a sloping door edge, with a rubber trim on it.
 	for col: int in [0, 12]:
-		var edge := PackedVector3Array()
-		for r: Array in rows:
-			edge.append((r[col] as Vector3) + Vector3(0, 0, 0.006))
-		k.tube("rubber", BLACK, edge, 0.011, 6)
+		var side := 1.0 if col == 12 else -1.0
+		var cheek := []
+		var door := PackedVector3Array()
+		for j in rows.size():
+			var t := j / 10.0
+			var e: Vector3 = rows[j][col]
+			var back_f := lerpf(0.82, 0.98, t)
+			var back_hw := lerpf(0.5, 0.6, t)
+			var r := []
+			for i in 5:
+				var a := i / 4.0
+				var f := lerpf(-e.z, back_f, a)
+				var hw := lerpf(absf(e.x), back_hw, a) + 0.025 * sin(a * PI)
+				r.append(V(f, e.y, side * hw))
+			cheek.append(r)
+			door.append(V(back_f, e.y, side * (back_hw + 0.004)))
+		k.grid("paint", paint, cheek, false, false, func(p: Vector3) -> Vector3: return Vector3(signf(p.x), 0.0, 0.0))
+		var cheek_in := []
+		for r: Array in cheek:
+			var ri := []
+			for p: Vector3 in r:
+				ri.append(p - Vector3(side * 0.012, 0, 0))
+			cheek_in.append(ri)
+		k.grid("paint_matte", Color(0.1, 0.1, 0.1), cheek_in, false, false, func(p: Vector3) -> Vector3: return Vector3(-signf(p.x), 0.0, 0.0))
+		k.tube("rubber", BLACK, door, 0.011, 6)                                   # trim along the door edge
+		var top := PackedVector3Array()
+		for p: Vector3 in cheek[cheek.size() - 1]:
+			top.append(p + Vector3(0, 0.004, 0))
+		k.tube("rubber", BLACK, top, 0.011, 6)                                    # and over the top of the cheek
 	var lip := PackedVector3Array()
 	for p: Vector3 in rows[rows.size() - 1]:
 		lip.append(p + Vector3(0, 0, 0.006))
@@ -129,9 +157,9 @@ func _tub(k: PartKit) -> void:
 	var secs := []
 	for i in 9:
 		var t := i / 8.0
-		var f := lerpf(-1.28, 1.22, t)
+		var f := lerpf(-1.28, 1.14, t)
 		path.append(V(f, 0.38))
-		var hw := 0.62 if f < 0.3 else lerpf(0.62, 0.3, smoothstep(0.3, 1.22, f))
+		var hw := 0.62 if f < 0.3 else lerpf(0.62, 0.2, smoothstep(0.3, 1.14, f))   # D-1353: nose tucked inside the face
 		secs.append(Vector4(hw, 0.09, 0.2, 0.0))
 	k.loft("paint", paint, path, secs, Vector3.RIGHT, 20)
 	k.box("rubber", Color(0.06, 0.06, 0.06), V(-0.1, 0.475), Vector3(1.1, 0.008, 1.9))          # floor mat
@@ -385,3 +413,16 @@ func _wheel(k: PartKit) -> void:
 		k.cyl("metal_bright", Color(0.7, 0.7, 0.72), Vector3(tw * 0.3 + 0.02, sin(a) * 0.035, cos(a) * 0.035), Vector3(tw * 0.3 + 0.032, sin(a) * 0.035, cos(a) * 0.035), 0.007, -1.0, 6)
 		k.blob("paint", Color(0.2, 0.2, 0.2), Vector3(tw * 0.3 + 0.012, sin(a + 0.8) * rim_r * 0.62, cos(a + 0.8) * rim_r * 0.62), Vector3(0.003, 0.015, 0.015), Basis(), 1.0, 8, 4)
 	k.fine = false
+	# D-1353: the rim's rolled flange on both sides, the split-rim bolts, a domed hub cap, a moulded ring on the
+	# tyre wall and a valve stem, so the wheel reads as a steel split rim, not a flat grey disc.
+	for s: float in [-1.0, 1.0]:
+		k.torus("paint", Color(0.7, 0.7, 0.68), Vector3(s * tw * 0.32, 0, 0), Vector3.RIGHT, rim_r, 0.008, 28, 6)
+		k.torus("rubber", Color(0.07, 0.07, 0.075), Vector3(s * tw * 0.47, 0, 0), Vector3.RIGHT, lerpf(rim_r, r, 0.55), 0.004, 28, 4)
+	k.fine = true
+	for i in 8:
+		var a := TAU * i / 8.0 + 0.2
+		k.bolt(Vector3(tw * 0.3 + 0.012, sin(a) * rim_r * 0.8, cos(a) * rim_r * 0.8), Vector3.RIGHT, 0.006, Color(0.5, 0.5, 0.5))
+	k.cyl("metal_dark", Color(0.15, 0.15, 0.15), Vector3(tw * 0.3, rim_r * 0.82, 0.03), Vector3(tw * 0.3 + 0.03, rim_r * 0.84, 0.035), 0.0045, -1.0, 6)   # valve
+	k.fine = false
+	k.lathe("metal_bright", CHROME, Vector3(tw * 0.3 + 0.025, 0, 0), Vector3.RIGHT, PackedVector2Array([Vector2(0.028, 0.0),
+		Vector2(0.026, 0.012), Vector2(0.016, 0.022), Vector2(0.0, 0.025)]), 16)   # hub cap
