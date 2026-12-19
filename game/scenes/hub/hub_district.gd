@@ -113,7 +113,7 @@ static func build(root: Node3D) -> void:
 		neon.name = "Arch%d" % int(end)
 		neon.text = "AFTERHOURS · NIGHT MARKET"
 		neon.font_size = 160
-		neon.pixel_size = 0.012
+		neon.pixel_size = 0.0055   # D-1339: ~0.6 m capitals that fit the 1.1 m board (1.9 m letters spilled past it)
 		neon.modulate = Color(1.0, 0.24, 0.5) * 1.6
 		neon.outline_modulate = Color(1.0, 0.24, 0.5, 0.35)
 		neon.outline_size = 18
