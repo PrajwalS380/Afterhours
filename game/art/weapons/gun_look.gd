@@ -384,6 +384,30 @@ func _mamba(k: PartKit) -> void:
 	_pin(k, 0.0, 0.0, 0.0225)
 	_pin(k, 0.2, 0.0, 0.0225)
 	_sling(k, P(0.2, -0.02))
+	# D-1309: the details of a stamped SMG — an ejection port on the right with the bolt's face, extractor and the
+	# case deflector behind it; pressed stiffening ribs down both sides; a fire selector over the grip with its
+	# marks; the magazine release behind the magwell and the magwell's flared mouth; the receiver's end cap with
+	# its latch and a rear sling loop.
+	k.box("metal_dark", Color(0.01, 0.01, 0.012), P(0.115, 0.024, 0.0222), Vector3(0.0016, 0.015, 0.045))
+	k.fine = true
+	k.box("metal", STEEL.lightened(0.15), P(0.104, 0.024, 0.0217), Vector3(0.0006, 0.011, 0.018))   # bolt face
+	k.box("metal_dark", BLACK, P(0.112, 0.029, 0.0224), Vector3(0.0008, 0.003, 0.006))              # extractor
+	k.box("metal_dark", BLACK, P(0.088, 0.024, 0.0234), Vector3(0.0028, 0.018, 0.004))             # case deflector
+	for side: float in [-1.0, 1.0]:
+		k.box("metal_dark", Color(0.07, 0.07, 0.075), P(0.05, 0.004, side * 0.0226), Vector3(0.0012, 0.0028, 0.1))   # pressed rib
+		k.box("metal_dark", Color(0.07, 0.07, 0.075), P(0.21, 0.004, side * 0.0226), Vector3(0.0012, 0.0028, 0.04))
+		k.blob("polymer", Color(0.1, 0.1, 0.105), P(0.105, -0.028, side * 0.0205), Vector3(0.002, 0.0045, 0.0045), Basis(), 0.5, 8, 6)   # mag release
+	k.box("metal_dark", BLACK, P(0.03, 0.006, -0.0232), Vector3(0.0018, 0.004, 0.018))             # selector lever
+	k.cyl("metal_dark", STEEL, P(0.022, 0.006, -0.0225), P(0.022, 0.006, -0.0245), 0.004, -1.0, 10)   # its spindle
+	for m: Array in [[0.044, Color(0.85, 0.85, 0.82)], [0.04, Color(0.8, 0.15, 0.1)]]:
+		k.blob("plastic_gloss", m[1], P(m[0], 0.016 if m[0] > 0.042 else 0.0, -0.0225), Vector3(0.0006, 0.0014, 0.0014), Basis(), 1.0, 6, 4)
+	k.fine = false
+	k.blob("metal_dark", BLACK, P(0.13, -0.049), Vector3(0.0235, 0.004, 0.031), Basis(), 0.3)       # magwell mouth
+	k.cyl("metal_dark", STEEL.darkened(0.2), P(-0.03, 0.012), P(-0.034, 0.012), 0.02, 0.019, 14)   # end cap
+	k.fine = true
+	k.box("metal", STEEL, P(-0.0345, 0.03), Vector3(0.012, 0.004, 0.003))                         # end cap latch
+	k.fine = false
+	_sling(k, P(-0.036, -0.012), Vector3.FORWARD)
 
 
 # ======================================================================================================= Vesper
