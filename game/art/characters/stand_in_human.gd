@@ -323,9 +323,16 @@ void fragment() {
 			float ds = vnoise(vec2((UV.x + e) * sf, UV.y * 30.0)) - s;
 			NORMAL_MAP = normalize(vec3(-ds * 0.9 * fade, 0.0, 1.0)) * 0.5 + 0.5;
 			NORMAL_MAP_DEPTH = 0.6;
+			// The sheen band (D-1363): hair reads by a soft highlight stretched across the strands (the tangent runs
+			// round the head, the strands down it). Without it short dark hair was a flat dome. Broken up by the
+			// clumps so it is not a painted stripe.
+			ANISOTROPY = 0.85;
+			ROUGHNESS = mix(0.58, 0.8, clump);
+			SPECULAR = 0.3 * mix(1.0, mix(0.45, 1.25, s), fade) * mix(1.25, 0.7, clump);
+		} else {
+			ROUGHNESS = 0.78;
+			SPECULAR = 0.2;
 		}
-		ROUGHNESS = 0.78;
-		SPECULAR = 0.2;
 		RIM = 0.05;
 		RIM_TINT = 0.2;
 	}

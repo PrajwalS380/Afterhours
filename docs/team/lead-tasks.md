@@ -336,6 +336,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-300 | Hub plaza in granite setts with a kerb ring (D-1338). | D-1338 | **done** |
 | L-301 | Hub arch neon letters sized to the board (D-1339). | D-1339 | **done** |
 | L-302 | Rooftop date park bench built part by part (D-1340). | D-1340 | **done** |
@@ -361,6 +362,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-322 | Night Market hub: ambient 2.8, exposure 1.5 so people read (D-1360). | D-1360 | **done** |
 | L-323 | Lane garage tutorial: raise the night light to the shared match level so the first scene is readable on a phone (D-1361). | D-1361 | **done** |
 | L-324 | Hair from behind: hanging cards clear of the fall, matched shade, back-of-head render shots (D-1362). | D-1362 | **done** |
+| L-325 | Scalp hair strand sheen; Graphics brightness hook no longer errors when a scene is freed straight away (D-1363). | D-1363 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

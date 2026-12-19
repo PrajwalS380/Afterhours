@@ -83,7 +83,13 @@ func set_brightness(v: int) -> void:
 
 func _on_node_added(n: Node) -> void:
 	if n is WorldEnvironment:
-		_brighten.call_deferred(n)   # after the scene has given it its environment
+		_brighten_later.call_deferred(weakref(n))   # after the scene has given it its environment; it may be gone by then
+
+
+func _brighten_later(ref: WeakRef) -> void:
+	var we := ref.get_ref() as WorldEnvironment
+	if we:
+		_brighten(we)
 
 
 ## Scales `we`'s exposure from the value its scene authored (kept in meta "exp_base"; set once).
