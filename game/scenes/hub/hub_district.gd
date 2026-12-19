@@ -389,11 +389,11 @@ static func _light(root: Node3D, pos: Vector3, color: Color, energy: float, reac
 
 static func _bulbs(root: Node3D, strands: Array, per: int, sag: float, color: Color) -> void:
 	var bulb := SphereMesh.new()
-	bulb.radius = 0.05
-	bulb.height = 0.1
+	bulb.radius = 0.032   # D-1337: a 6 cm festoon bulb (10 cm read as a lamp globe up close)
+	bulb.height = 0.07
 	bulb.radial_segments = 8
 	bulb.rings = 4
-	bulb.material = NightKit.glow_mat(color, 5.0)
+	bulb.material = NightKit.glow_mat(color, 2.0)   # D-1337: at 5 the near bulbs bloomed into white discs
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = bulb
