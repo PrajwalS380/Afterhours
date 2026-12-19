@@ -5131,6 +5131,10 @@ msgstr ""
 msgid "Pin the plan"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Ping %d ms"
+msgstr ""
+
 #: game/net/region_ping.gd
 msgid "Ping %d ms · %s"
 msgstr ""

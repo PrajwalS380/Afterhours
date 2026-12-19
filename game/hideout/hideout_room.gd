@@ -251,10 +251,14 @@ func _build_room() -> void:
 	hotspots["door"] = Vector3(-hx + 0.05, 1.1, 0.75)
 
 	# The bed (a cot with a printed sheet), the phone on it with its charger, a pillow.
-	var cot := NightKit.paint(Color(0.32, 0.22, 0.14), 0.8)
-	_add(_box(Vector3(0.95, 0.35, 1.95)), cot, Vector3(hx - 0.55, 0.175, -0.3))
-	_add(_box(Vector3(0.93, 0.1, 1.9)), NightKit.paint(Color(0.55, 0.15, 0.2), 0.95), Vector3(hx - 0.55, 0.4, -0.3))
-	_add(_box(Vector3(0.6, 0.1, 0.35)), NightKit.paint(Color(0.85, 0.82, 0.75), 0.95), Vector3(hx - 0.55, 0.49, -1.05))
+	var bed := Node3D.new()   # D-1345: a cot built part by part (it was three boxes)
+	bed.name = "Bed"
+	bed.position = Vector3(hx - 0.55, 0.0, -0.3)
+	_world.add_child(bed)
+	var bk := PartKit.new()
+	if not PartKit.cached("hideout_cot"):
+		cot(bk)
+	bk.commit(bed, "BedLook", 40.0, "hideout_cot")
 	_phone_glow = NightKit.glow_mat(Color(0.55, 0.85, 1.0), 1.8)
 	_add(_box(Vector3(0.075, 0.012, 0.155)), NightKit.paint(Color(0.05, 0.05, 0.06), 0.2, 0.3), Vector3(hx - 0.7, 0.456, 0.0))
 	_add(_box(Vector3(0.068, 0.002, 0.145)), _phone_glow, Vector3(hx - 0.7, 0.463, 0.0))
@@ -404,3 +408,32 @@ func _build_lane() -> void:
 	lane_fill.position = LANE + Vector3(0.0, 2.2, 1.2)
 	_world.add_child(lane_fill)
 	_lane_eye = eye(LANE + Vector3(0.2, 1.45, 2.5), LANE + Vector3(0.1, 1.45, -1.4))
+
+
+## D-1345: the cot: four turned wooden legs and side rails, a thin cotton mattress (top at 0.45 m) under a printed
+## red sheet that drapes over the edges, a folded check blanket at the foot and a soft pillow at the head (−Z).
+static func cot(k: PartKit) -> void:
+	var teak := Color(0.3, 0.19, 0.11)
+	for sx: float in [-0.43, 0.43]:
+		for sz: float in [-0.92, 0.92]:
+			k.lathe("wood", teak, Vector3(sx, 0.0, sz), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.026, 0.0),
+				Vector2(0.03, 0.04), Vector2(0.022, 0.09), Vector2(0.034, 0.14), Vector2(0.024, 0.19), Vector2(0.03, 0.26),
+				Vector2(0.034, 0.33), Vector2(0.0, 0.34)]), 12)
+	for sx: float in [-0.43, 0.43]:
+		k.box("wood", teak.lightened(0.05), Vector3(sx, 0.3, 0), Vector3(0.055, 0.07, 1.86))
+	for sz: float in [-0.92, 0.92]:
+		k.box("wood", teak.lightened(0.05), Vector3(0, 0.3, sz), Vector3(0.82, 0.07, 0.055))
+	var sheet := Color(0.55, 0.15, 0.2)
+	k.blob("fabric", sheet.darkened(0.12), Vector3(0, 0.355, 0), Vector3(0.475, 0.03, 0.965), Basis(), 0.18)   # the sheet's drape
+	k.blob("fabric", sheet, Vector3(0, 0.395, 0), Vector3(0.455, 0.055, 0.945), Basis(), 0.22)                 # mattress under it
+	for i in 12:   # the print: pale bands with a darker line, across the sheet
+		var z := -0.82 + i * 0.15
+		k.box("fabric", Color(0.78, 0.55, 0.42), Vector3(0, 0.4505, z), Vector3(0.84, 0.002, 0.035))
+		k.box("fabric", sheet.darkened(0.35), Vector3(0, 0.4505, z + 0.05), Vector3(0.84, 0.002, 0.01))
+	var check := Color(0.32, 0.27, 0.2)
+	k.blob("fabric", check, Vector3(0.0, 0.47, 0.72), Vector3(0.44, 0.032, 0.17), Basis(), 0.3)                # folded blanket
+	for i in 5:
+		k.box("fabric", check.darkened(0.35), Vector3(-0.36 + i * 0.18, 0.5, 0.72), Vector3(0.02, 0.003, 0.32))
+	k.box("fabric", check.darkened(0.35), Vector3(0, 0.5, 0.72), Vector3(0.86, 0.003, 0.02))
+	k.blob("fabric", Color(0.85, 0.82, 0.75), Vector3(0, 0.49, -0.75), Vector3(0.3, 0.055, 0.17), Basis(Vector3.UP, 0.06), 0.5)   # pillow
+	k.box("fabric", Color(0.75, 0.72, 0.65), Vector3(0, 0.49, -0.75), Vector3(0.62, 0.012, 0.004), Basis(Vector3.UP, 0.06))       # its seam

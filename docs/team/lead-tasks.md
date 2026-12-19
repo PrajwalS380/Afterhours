@@ -319,6 +319,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-300 | Hub plaza in granite setts with a kerb ring (D-1338). | D-1338 | **done** |
 | L-301 | Hub arch neon letters sized to the board (D-1339). | D-1339 | **done** |
 | L-302 | Rooftop date park bench built part by part (D-1340). | D-1340 | **done** |
@@ -326,6 +327,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-304 | Rooftop water tank and stand built part by part (D-1342). | D-1342 | **done** |
 | L-305 | Level-1 helmet gets a hard hat's peak and ridges (D-1343). | D-1343 | **done** |
 | L-306 | Whole-body forward lean when running (D-1344). | D-1344 | **done** |
+| L-307 | Home room cot built part by part (D-1345). | D-1345 | **done** |
+| L-308 | Home screen shows players only the ping; dev lines with Show performance (D-1346). | D-1346 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -1257,6 +1257,14 @@ func _measure_ping() -> void:
 
 
 func _refresh_status() -> void:
+	# D-1346: players see only the ping (MM-006 AC4); the backend / game-server lines are for testing and show with
+	# SET → "Show performance".
+	if not bool(Settings.get_value("graphics", "show_performance")):
+		if NetService.latency_ms >= 0:
+			_status_label.text = UiKit.t("Ping %d ms") % NetService.latency_ms
+		else:
+			_status_label.text = RegionPing.label()
+		return
 	_status_label.text = UiKit.t("Backend: %s — %s\nGame server: %s — %s") % [
 		BackendService.status_name(), BackendService.status_message,
 		NetService.status_name(), NetService.status_message,
