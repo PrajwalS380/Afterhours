@@ -86,8 +86,9 @@ func _drive_command() -> InputCommand:
 	var me := _client.me
 	_ticks += 1
 	_press_cd -= 1
-	if me.vehicle != null and me.vehicle_seat != _last_seat and _last_seat >= 0:
-		# Moved to another seat by the server: its snap can land a few snapshots later on a slow network.
+	if me.vehicle != null and me.vehicle_seat != _last_seat:
+		# Put in a seat (getting in, or moved to another seat by the server): the body snaps onto it, and on a slow
+		# network that snap can land a few snapshots later (CI run 50482526708: a 1.11 m snap on getting in).
 		_swap_window = 15
 	if _swap_window > 0:
 		_swap_window -= 1
