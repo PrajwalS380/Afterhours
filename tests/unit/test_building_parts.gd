@@ -190,7 +190,7 @@ func test_fish_counters_fill_their_box() -> void:
 	var box := BuildingParts.unit_mesh("fish_counter").get_aabb()
 	assert_true(box.position.x < -2.95 and box.end.x > 2.95 and box.position.z < -0.95 and box.end.z > 0.95,
 		"the counter covers the 6 x 2 m box the map collides with")
-	assert_true(box.position.y > -0.05 and box.end.y < 2.3, "on the ground; the scale arm under 2.3 m")
+	assert_true(box.position.y > -0.05 and box.end.y < 2.975, "on the ground; the tube lights' chains stop at the hall roof (D-1299)")
 	assert_true(box.end.z < 1.2 and box.position.x > -3.2 and box.end.x < 3.3, "nothing sticks into the aisle")
 
 

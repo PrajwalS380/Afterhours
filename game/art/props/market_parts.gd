@@ -15,7 +15,8 @@ extends RefCounted
 ## fish_counter (the fish market's six 6 × 2 × 1 m counters): a tiled masonry base with a steel kick plate, a sloped
 ## steel top with a raised lip and a drain channel, a bed of crushed ice with rows of fish (lofted bodies, dark backs,
 ## fins and tails, an eye), heaps of prawns, a wooden chopping block with a cleaver, blue tubs, a hanging pan scale
-## and a hose coiled on a hook.
+## and a hose coiled on a hook; over it (D-1299) two tube-light battens on chains from the hall's roof, glowing cool
+## white (no dynamic light: the hall's ground pieces are already at the phone's 8-lamp limit).
 
 const IDS := ["stall_veg", "stall_fruit", "fish_counter"]
 const HALF := Vector3(1.5, 1.1, 0.6)          ## the counter the map collides with (half x, full height, half z)
@@ -33,6 +34,7 @@ const WICKER := Color(0.36, 0.22, 0.08)
 const NAIL := Color(0.25, 0.24, 0.22)
 
 static var _bulb_mat: StandardMaterial3D
+static var _tube_mat: StandardMaterial3D
 
 
 static func build(k: PartKit, id: String) -> void:
@@ -477,9 +479,36 @@ static func _fish_counter(k: PartKit) -> void:
 		k.cyl("metal_dark", STEEL, hook + Vector3(0, -0.28, 0), hook + Vector3(cos(ang) * 0.13, -0.52, sin(ang) * 0.13), 0.0015, -1.0, 4, false)
 	k.lathe("metal", STEEL.lightened(0.1), hook + Vector3(0, -0.56, 0), Vector3.UP, PackedVector2Array([
 		Vector2(0.0, 0.0), Vector2(0.1, 0.005), Vector2(0.15, 0.04), Vector2(0.152, 0.045)]), 16)
+	_tube_lights(k, hx)
 	var hose := Vector3(hx + 0.012, 0.55, -0.6)
 	for turn in 3:
 		k.torus("rubber", Color(0.12, 0.3, 0.1), hose + Vector3(0.025 * turn, -0.01 * turn, 0), Vector3.RIGHT, 0.16 - 0.01 * turn, 0.011, 16, 5)
+
+
+## Two tube-light battens hung on chains from the roof (its underside at 2.97 m) over the counter: a white steel
+## reflector, the glowing tube under it, end caps, and the flex running up one chain.
+static func _tube_lights(k: PartKit, hx: float) -> void:
+	if _tube_mat == null:
+		_tube_mat = StandardMaterial3D.new()
+		_tube_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_tube_mat.albedo_color = Color(0.85, 0.95, 1.0)
+		_tube_mat.emission_enabled = true
+		_tube_mat.emission = Color(0.8, 0.92, 1.0)
+		_tube_mat.emission_energy_multiplier = 4.0
+	k.custom_mats["tube"] = _tube_mat
+	var roof := 2.97
+	var y := 2.3
+	for sx: float in [-1.0, 1.0]:
+		var c := Vector3(sx * hx * 0.5, y, 0.05)
+		k.box("paint", Color(0.7, 0.7, 0.68), c + Vector3(0, 0.03, 0), Vector3(1.26, 0.035, 0.11))                 # reflector
+		for e: float in [-1.0, 1.0]:
+			k.box("paint", Color(0.6, 0.6, 0.58), c + Vector3(e * 0.62, 0.0, 0), Vector3(0.03, 0.06, 0.09))       # end caps
+		k.cyl("tube", Color.WHITE, c + Vector3(-0.6, -0.012, 0), c + Vector3(0.6, -0.012, 0), 0.0135, -1.0, 8, true)
+		for e: float in [-1.0, 1.0]:                                                                              # chains
+			var top := c + Vector3(e * 0.5, roof - y, 0)
+			var bot := c + Vector3(e * 0.5, 0.05, 0)
+			k.cyl("metal_dark", Color(0.25, 0.25, 0.26), top, bot, 0.004, -1.0, 4, false)
+		k.cyl("rubber", Color(0.9, 0.9, 0.88), c + Vector3(0.47, roof - y, 0.012), c + Vector3(0.47, 0.05, 0.012), 0.003, -1.0, 4, false)
 
 
 ## One fish lying on its side: a lofted body (dark back, pale belly as two lofts), a tail and dorsal fin, an eye.
