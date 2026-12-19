@@ -70,11 +70,39 @@ void fragment() {
 		if (in_glass) {
 			float h = hash(vec2(col_id, level) + floor(world_pos.x * 0.1) * 7.0);
 			bool lit = h < lit_chance;
-			float blind = step(0.75, fract(h * 13.0)) * smoothstep(window_size.y * 0.55, window_size.y * 0.6, local_y);
-			albedo = lit ? lit_color * 0.2 : vec3(0.015, 0.02, 0.03);
+			float gx = p.x - (col_id + 0.5) * window_spacing;            // signed, across the pane
+			vec2 uv = vec2(gx / window_size.x + 0.5, local_y / window_size.y);   // 0..1 on the glass
+			vec2 paa = fwidth(uv) * 1.5 + 0.0005;
+			// D-1364: what a lit window in a lane shows. The light: warm bulb, cool tube light or a TV's blue
+			// flicker; brightest near the ceiling, falling off to the sill and the sides of the room.
+			float kind = fract(h * 29.0);
+			vec3 light = kind < 0.55 ? lit_color : (kind < 0.88 ? vec3(0.78, 0.92, 1.0) : vec3(0.35, 0.5, 1.0));
+			float room = mix(0.45, 1.0, smoothstep(0.0, 0.9, uv.y)) * (1.0 - 0.35 * pow(abs(uv.x - 0.5) * 2.0, 2.0));
+			// A curtain drawn from one side, part of the way, its folds lit through from behind.
+			float side = step(0.5, fract(h * 17.0));
+			float cx = side > 0.5 ? uv.x : 1.0 - uv.x;
+			float reach = mix(0.15, 0.7, fract(h * 5.0));
+			float curtain = 1.0 - smoothstep(reach - paa.x * 2.0, reach + paa.x * 2.0, cx);
+			float folds = 0.6 + 0.4 * sin(cx * 38.0 + fract(h * 3.0) * 6.0);
+			vec3 cloth = mix(vec3(0.9, 0.35, 0.25), vec3(0.95, 0.8, 0.45), fract(h * 41.0));
+			float blind = step(0.75, fract(h * 13.0)) * smoothstep(0.55, 0.6, uv.y);
+			// Iron grille bars (every window in the lane has one) and the centre bar: dark against the light.
+			// Thin vertical rods 11 cm apart (1.6 cm thick) with one cross rail, as lane window grilles are.
+			float rod_d = abs(fract(gx / 0.11) - 0.5) * 0.11;            // metres from the nearest rod's centre
+			float rod = 1.0 - smoothstep(0.009, 0.009 + fwidth(gx) * 1.2, rod_d);
+			float rail = 1.0 - smoothstep(0.012, 0.012 + fwidth(local_y) * 1.2, abs(uv.y - 0.5) * window_size.y);
+			float bar_mid = 1.0 - smoothstep(0.02, 0.02 + fwidth(gx) * 1.2, abs(gx));
+			float iron = max(max(rod, rail), bar_mid) * (1.0 - clamp(length(fwidth(p)) * 6.0, 0.0, 1.0));   // fades far off
+			iron = max(iron, 1.0 - smoothstep(0.0, 0.03 + paa.x, min(uv.x, 1.0 - uv.x)));   // frame inside the frame
+			vec3 glow = light * room * (1.0 - curtain) + cloth * light * folds * room * 0.42 * curtain;
+			albedo = lit ? light * 0.2 : vec3(0.015, 0.02, 0.03);
 			rough = 0.04;
 			metal = 0.3;
-			emit = lit ? lit_color * lit_energy * (0.7 + 0.6 * fract(h * 7.0)) * (1.0 - blind * 0.7) : vec3(0.0);
+			emit = lit ? glow * lit_energy * (0.55 + 0.45 * fract(h * 7.0)) * (1.0 - blind * 0.7) : vec3(0.0);
+			albedo = mix(albedo, vec3(0.03, 0.028, 0.026), iron);
+			rough = mix(rough, 0.55, iron);
+			metal = mix(metal, 0.0, iron);
+			emit *= 1.0 - iron;
 		}
 	}
 	ALBEDO = albedo;
