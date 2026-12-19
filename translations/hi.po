@@ -830,6 +830,9 @@ msgstr ""
 msgid "Attacking crews"
 msgstr ""
 
+msgid "BACKPACK"
+msgstr ""
+
 msgid "BAG"
 msgstr ""
 
@@ -1782,6 +1785,9 @@ msgid "ENEMY"
 msgstr ""
 
 msgid "ENTER THE NIGHT"
+msgstr ""
+
+msgid "EQUIPPED"
 msgstr ""
 
 msgid "EXIT OPEN"
@@ -3235,6 +3241,9 @@ msgstr ""
 
 msgid "No"
 msgstr "नहीं"
+
+msgid "No %s"
+msgstr ""
 
 msgid "No Clue Hunts for you yet tonight."
 msgstr ""

@@ -1103,6 +1103,10 @@ msgstr ""
 msgid "Attacking crews"
 msgstr ""
 
+#: game/ui/inventory_panel.gd
+msgid "BACKPACK"
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "BAG"
 msgstr ""
@@ -2373,6 +2377,10 @@ msgstr ""
 
 #: game/scenes/intro/intro.gd
 msgid "ENTER THE NIGHT"
+msgstr ""
+
+#: game/ui/inventory_panel.gd
+msgid "EQUIPPED"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -4309,6 +4317,10 @@ msgstr ""
 
 #: game/ui/social/reveal_screen.gd
 msgid "No"
+msgstr ""
+
+#: game/ui/inventory_panel.gd
+msgid "No %s"
 msgstr ""
 
 #: game/scenes/boot/boot.gd
