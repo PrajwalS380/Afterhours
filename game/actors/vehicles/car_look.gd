@@ -317,6 +317,17 @@ func _glasshouse(k: PartKit) -> void:
 		_shell(k, "plastic_gloss", BLACK, _door_b - 0.05, _door_b + 0.05, b0, b1)       # B pillar
 		var c_len := 0.32 if style.rear == "hatch" else (0.2 if style.rear == "boot" else 0.1)
 		_shell(k, "paint", paint, _cab0 + 0.03, _roof0 + c_len, b0, b1)                # C pillar / rear quarter
+	# The rear screen (D-1294): a black ceramic band round its foot and the heater's fine lines across it, which is
+	# how you see that it is glass at all.
+	_shell(k, "plastic_gloss", BLACK, _cab0 + 0.01, _cab0 + 0.06, pillar, PI - pillar, false)
+	k.fine = true
+	for i in 7:
+		var x := lerpf(_cab0 + 0.09, _roof0 - 0.1, i / 6.0)
+		var heater := PackedVector3Array()
+		for j in 9:
+			heater.append(_gp(x, lerpf(pillar + 0.12, PI - pillar - 0.12, j / 8.0), 0.002))
+		k.tube("metal_dark", Color(0.1, 0.07, 0.05), heater, 0.0011, 4, false)
+	k.fine = false
 	# seals round the glass edges along the roof
 	for a: float in [pillar, PI - pillar]:
 		var seal := PackedVector3Array()
@@ -414,8 +425,12 @@ func _back(k: PartKit) -> void:
 	# rear bumper, plate recess, exhaust tip
 	k.blob("paint", paint, V(tail + 0.03, e.x + 0.1, 0.0), Vector3(_sec(tail + 0.06).z - 0.01, 0.1, 0.07), Basis(), 0.22)
 	k.blob("polymer", BLACK, V(tail - 0.03, e.x + 0.04, 0.0), Vector3(w * 0.8, 0.035, 0.02), Basis(), 0.3)
-	k.box("paint", paint.darkened(0.15), V(tail - 0.005, ty - 0.12, 0.0), Vector3(0.34, 0.12, 0.02))
-	_plate(k, V(tail - 0.018, ty - 0.12, 0.0), false)
+	# The plate on the boot lid between the tail lamps, in its recess with a lamp over it (D-1294: it sat inside the
+	# bumper, hidden).
+	k.box("paint", paint.darkened(0.15), V(tail - 0.005, ty + 0.035, 0.0), Vector3(0.36, 0.11, 0.02))
+	_plate(k, V(tail - 0.018, ty + 0.035, 0.0), false)
+	k.box("chrome", CHROME, V(tail - 0.02, ty + 0.095, 0.0), Vector3(0.12, 0.012, 0.02))                   # plate lamp
+	k.box("plastic_gloss", Color(0.95, 0.95, 0.9), V(tail - 0.02, ty + 0.089, 0.0), Vector3(0.09, 0.002, 0.014))
 	k.lathe("metal_bright", Color(0.7, 0.7, 0.72), V(tail + 0.08, 0.25, 0.32), Vector3(0, 0, 1), PackedVector2Array([
 		Vector2(0.022, 0.0), Vector2(0.025, 0.05), Vector2(0.025, 0.1), Vector2(0.019, 0.1)]), 14, 0.0, false)
 	# hatch / boot shut lines, a spoiler and rear wiper on a hatch, badge
@@ -428,7 +443,7 @@ func _back(k: PartKit) -> void:
 			line.append(V(tail + 0.02, y, s * (w - 0.08)))
 		k.tube("rubber", BLACK, line, 0.0025, 4)
 	k.fine = false
-	k.box("chrome", CHROME, V(tail - 0.01, ty + 0.02, 0.0), Vector3(0.14, 0.016, 0.006))                   # name strip
+	k.box("chrome", CHROME, V(tail - 0.01, ty + 0.035, 0.36), Vector3(0.14, 0.016, 0.006))                  # name strip, right of the plate
 	if style.get("spoiler", false):
 		var sx := _roof0 - 0.03
 		var top := _gp(sx, PI * 0.5).y

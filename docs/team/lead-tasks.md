@@ -246,6 +246,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-255 | Car park: bays, oil stains, lane arrows and a P sign (D-1291). | D-1291 | **done** |
 | L-256 | Market: festoon bulbs and bunting over the square (D-1292). | D-1292 | **done** |
 | L-257 | Gunshots: three takes near and far, with echoes, built off the main thread (D-1293). | D-1293 | **done** |
+| L-258 | Cars: rear plate visible on the boot lid; rear screen band and heater lines (D-1294). | D-1294 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
