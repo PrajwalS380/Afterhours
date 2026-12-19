@@ -13,7 +13,8 @@ extends VehicleLook
 ##     hood's edge and strapped, a dash shelf with key and switches, a fare meter on its stalk with a flag, the
 ##     pull-start lever by the driver's seat, a grab rail behind the driver, mud flaps with reflectors;
 ##   • (D-1353) the face wraps back along both sides to the driver's doorway as cheek panels, trimmed at the edge;
-##     split-rim wheels with a rolled flange, rim bolts, a domed hub cap, a moulded tyre ring and a valve.
+##     split-rim wheels with a rolled flange, rim bolts, a domed hub cap, a moulded tyre ring and a valve;
+##   • (D-1354) the spare wheel gets tread blocks, a rim flange, nuts, a wing nut and its bracket.
 
 const SEAT_COL := Color(0.08, 0.075, 0.07)
 const CANVAS := Color(0.05, 0.05, 0.045)
@@ -281,6 +282,21 @@ func _rear(k: PartKit) -> void:
 	k.lathe("paint", Color(0.7, 0.7, 0.7), c, Vector3.BACK, PackedVector2Array([Vector2(0.125, -0.03), Vector2(0.125, 0.03),
 		Vector2(0.05, 0.035), Vector2(0.0, 0.035)]), 20)
 	k.cyl("metal_dark", BLACK, V(-1.33, 0.92), V(-1.37, 0.92), 0.02, -1.0, 8)
+	# D-1354: the spare's tread blocks, rim flange and nuts, a wing nut holding it on, and the bracket to the body
+	k.torus("paint", Color(0.66, 0.66, 0.64), c + Vector3(0, 0, 0.03), Vector3.BACK, 0.125, 0.007, 24, 6)
+	k.fine = true
+	for i in 26:
+		var a := TAU * i / 26.0
+		k.box("rubber", Color(0.04, 0.04, 0.042), c + Vector3(cos(a), sin(a), 0) * 0.218, Vector3(0.005, 0.016, 0.06),
+			Basis(Vector3.BACK, a))
+	for i in 4:
+		var a := TAU * i / 4.0 + 0.4
+		k.bolt(c + Vector3(cos(a) * 0.045, sin(a) * 0.045, 0.036), Vector3.BACK, 0.006, Color(0.5, 0.5, 0.5))
+	k.fine = false
+	k.cyl("metal_dark", STEEL, c + Vector3(0, 0, 0.035), c + Vector3(0, 0, 0.07), 0.008, -1.0, 6)
+	k.box("metal_dark", STEEL, c + Vector3(0, 0, 0.07), Vector3(0.09, 0.016, 0.01))   # wing nut
+	for sx: float in [-1.0, 1.0]:
+		k.box("metal_dark", STEEL, V(-1.36, 0.82, sx * 0.08), Vector3(0.02, 0.2, 0.03))   # bracket legs to the body
 	k.lathe("heat", Color(0.35, 0.3, 0.26), V(-1.2, 0.3, 0.42), Vector3.BACK, PackedVector2Array([Vector2(0.035, 0.0),
 		Vector2(0.035, 0.18), Vector2(0.025, 0.22), Vector2(0.02, 0.22)]), 12, 0.0, false)
 
