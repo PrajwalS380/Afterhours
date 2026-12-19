@@ -52,6 +52,11 @@ LIBS=(
   "https://maven.google.com/androidx/credentials/credentials/1.3.0/credentials-1.3.0.aar"
   "https://maven.google.com/com/google/android/libraries/identity/googleid/googleid/1.1.1/googleid-1.1.1.aar"
   "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/1.9.24/kotlin-stdlib-1.9.24.jar"
+  # AfterhoursPush (D-1279): Firebase Messaging and the classes its API uses.
+  "https://maven.google.com/com/google/firebase/firebase-messaging/24.1.0/firebase-messaging-24.1.0.aar"
+  "https://maven.google.com/com/google/firebase/firebase-common/21.0.0/firebase-common-21.0.0.aar"
+  "https://maven.google.com/com/google/android/gms/play-services-tasks/18.2.0/play-services-tasks-18.2.0.aar"
+  "https://maven.google.com/com/google/android/gms/play-services-basement/18.4.0/play-services-basement-18.4.0.aar"
 )
 if [ -z "${PLUGIN_LIBS:-}" ]; then
   PLUGIN_LIBS=""
@@ -83,7 +88,7 @@ if ! javac -nowarn -Xlint:-options --release 11 -d "$WORK/classes" \
   echo "The Android plugin did not compile." >&2
   exit 1
 fi
-for c in AfterhoursPhone AfterhoursFace AfterhoursGoogleSignIn ReminderReceiver; do
+for c in AfterhoursPhone AfterhoursFace AfterhoursGoogleSignIn AfterhoursPush ReminderReceiver; do
   test -s "$WORK/classes/com/afterhours/phone/$c.class"
 done
 (cd "$WORK/classes" && jar cf "$WORK/aar/classes.jar" .)

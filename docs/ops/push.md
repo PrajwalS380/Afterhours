@@ -19,7 +19,7 @@ buzzes at most once a minute.
    Google Analytics: **off** (we don't need it).
 3. In the project: **Build → Cloud Messaging** is on by default. Nothing to pay.
 
-## 2. Add the Android app (for the app's push plugin, later)
+## 2. Add the Android app (for the app's push plugin)
 1. Project overview → **Add app → Android**.
 2. Package name: `com.afterhoursgame.app.dev` (the dev APK). Nickname `afterhours-dev`. SHA-1 (debug key):
    `16:ED:8A:F6:48:BF:C5:45:06:27:48:37:17:FD:2D:07:56:3B:56:0A`.
@@ -64,12 +64,18 @@ To switch pushes off at once for everyone, set `kill: true` on that flag. Nothin
 - Turning it on asks Android for permission (Android 13+), gets the phone's push token, registers it
   (`push_register`) and opts in (`push_settings`). Turning it off removes the token from the server.
 
-## Android plugin (Lead, still to build)
-A Godot Android plugin (v2, AAR) named **`AfterhoursPush`**, using Firebase Cloud Messaging:
-- `requestPermission()` → signal `permission_result(granted: bool)` (POST_NOTIFICATIONS on Android 13+).
-- `getToken()` → signal `token_ready(token: String, error: String)`.
-It needs `google-services.json` from the owner's free Firebase project (as a CI secret, never in git) and the gradle
-(release) build (D-1178). The same plugin can later show the date check-in reminder while the app is closed (D-1175).
+## Android plugin (D-1279, built)
+`AfterhoursPush` lives in the same AAR as the other phone features (`tools/android/plugins/afterhours_phone`).
+- `setup(appId, apiKey, projectId, senderId)` starts Firebase from values in code, so no `google-services.json` file
+  and no Google gradle plugin are needed. CI writes those four values into `game/core/firebase_config.gd` at build time
+  (`tools/ci/firebase_config.py`, from the `AH_GOOGLE_SERVICES_JSON` secret). In git they stay empty, so a build
+  without the secret simply hides the notifications switch.
+- `requestPermission()` → signal `permission_result(granted)` (POST_NOTIFICATIONS on Android 13+).
+- `getToken()` → signal `token_ready(token, error)`.
+- These Firebase values are not secret (they ship inside every app that uses Firebase); the server key
+  (`AH_FCM_SERVICE_ACCOUNT`) is, and it never goes into the app.
+- Not yet: showing a notice while the app is closed for the date check-in reminder (D-1175) — FCM shows server
+  "notification" messages by itself when the app is in the background, which covers invites and match-ready.
 
 ## Our Firebase project (set up by the owner, 2026-12-12)
 - Project ID `afterhours-517513` (same Google Cloud project as Google sign-in). Android app `afterhours-dev`,

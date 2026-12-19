@@ -232,6 +232,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-241 | Firebase key and Google client IDs from GitHub to the server (D-1278) | ACC-002, push | **done** (branch `core/server-fcm-google-keys`): `infra/setup.sh` 4b, `remote.sh setup` stdin, `deploy-dev.yml`, compose and `start.sh` runtime variables, CI setup check, `docs/ops/push.md`. |
 | L-242 | Heist sim seed 11 is not the same on every machine: it wiped at 91 s in one CI run (2026-12-12, run 48990770526) but succeeds locally and on re-run; 1 failure in the last 40 runs. Find what depends on machine speed (bots, physics, shots in flight) and make it deterministic. | DR-016 | **open** |
 | L-243 | Police net smoke (`tools/ci/police_net_smoke.sh`) flaked once in CI (2026-12-12, run 48994368149): phone Bravo got 108 snapshots and 39 corrections while Alpha got 1632. Find why one client starves on a busy runner. | DR-058 | **open** |
+| L-244 | Push notifications plugin `AfterhoursPush` (Firebase Cloud Messaging), CI writes Firebase values from the secret, APK check includes it. | D-1279 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

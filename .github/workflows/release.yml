@@ -89,6 +89,7 @@ jobs:
           AH_PROD_SERVER_KEY: ${{ secrets.AH_PROD_SERVER_KEY }}
           SENTRY_DSN: ${{ vars.SENTRY_DSN }}
           AH_GOOGLE_WEB_CLIENT_ID: ${{ vars.AH_GOOGLE_WEB_CLIENT_ID }}
+          AH_GOOGLE_SERVICES_JSON: ${{ secrets.AH_GOOGLE_SERVICES_JSON }}   # push notifications (D-1279)
         run: tools/ci/write_build_info.sh "${{ github.run_number }}" "${{ github.sha }}" "${{ vars.AH_PROD_DOMAIN }}" prod
 
       - name: Fetch the realism assets the phone build ships

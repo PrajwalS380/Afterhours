@@ -28,7 +28,8 @@ echo "Signer SHA-256: $ACTUAL"
 if [[ "${EXPECT_PLUGIN:-1}" == "1" ]]; then
   DEX="$(unzip -p "$APK" 'classes*.dex' | strings -n 8)"
   for c in com/afterhours/phone/AfterhoursGoogleSignIn com/afterhours/phone/AfterhoursPhone \
-           com/google/android/libraries/identity/googleid/GetSignInWithGoogleOption; do
+           com/google/android/libraries/identity/googleid/GetSignInWithGoogleOption \
+           com/afterhours/phone/AfterhoursPush com/google/firebase/messaging/FirebaseMessaging; do
     grep -q "$c" <<< "$DEX" || { echo "::error::APK is missing $c (plugin or gradle dependency not packed)"; exit 1; }
   done
   echo "Android plugin: present (reminders, avatar video, Google sign-in)"

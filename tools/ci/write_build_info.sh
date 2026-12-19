@@ -52,6 +52,10 @@ if [[ -n "${AH_GOOGLE_WEB_CLIENT_ID:-}" ]]; then   # ACC-002 (D-1179): public, n
   echo "Google sign-in client: set"
 fi
 
+# HUB-005 (D-1279): Firebase app values for push notifications, from the owner's google-services.json (secret).
+if [[ "$CHANNEL" == "prod" ]]; then FB_PACKAGE="com.afterhoursgame.app"; else FB_PACKAGE="com.afterhoursgame.app.dev"; fi
+python3 "$(dirname "$0")/firebase_config.py" "$FB_PACKAGE"
+
 if [[ -n "${SENTRY_DSN:-}" ]]; then
   [[ "$SENTRY_DSN" =~ ^https://[0-9a-f]+@[A-Za-z0-9.-]+/[0-9]+$ ]] || { echo "::error::SENTRY_DSN does not look like a Sentry DSN"; exit 1; }
   sed -i -E "s#^const SENTRY_DSN := .*#const SENTRY_DSN := \"${SENTRY_DSN}\"#" game/core/error_config.gd

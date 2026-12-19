@@ -20,6 +20,10 @@
         <meta-data
             android:name="org.godotengine.plugin.v2.AfterhoursGoogleSignIn"
             android:value="com.afterhours.phone.AfterhoursGoogleSignIn" />
+        <!-- AfterhoursPush (HUB-005, D-1279): Firebase Cloud Messaging; the library brings its own receiver service. -->
+        <meta-data
+            android:name="org.godotengine.plugin.v2.AfterhoursPush"
+            android:value="com.afterhours.phone.AfterhoursPush" />
         <receiver android:name="com.afterhours.phone.ReminderReceiver" android:exported="false" />
     </application>
 </manifest>
