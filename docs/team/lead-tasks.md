@@ -248,6 +248,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-257 | Gunshots: three takes near and far, with echoes, built off the main thread (D-1293). | D-1293 | **done** |
 | L-258 | Cars: rear plate visible on the boot lid; rear screen band and heater lines (D-1294). | D-1294 | **done** |
 | L-259 | Cars: dials, warning lamps, radio knobs, gear lever and handbrake (D-1295). | D-1295 | **done** |
+| L-260 | Cars: headlamp reflectors and high beams, recessed grille, fog bezels, bonnet shut lines (D-1296). | D-1296 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

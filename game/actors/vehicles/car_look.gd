@@ -376,23 +376,35 @@ func _front(k: PartKit) -> void:
 		k.blob("head", Color.WHITE, c + V(0.045, -0.04, s * 0.04), Vector3(0.09, 0.006, 0.006), Basis(), 0.5)
 		k.blob("amber", Color(1, 0.6, 0.1), c + V(0.04, 0.0, s * 0.13), Vector3(0.02, 0.025, 0.02), Basis(), 0.5)
 		k.blob("glass", Color(0.85, 0.9, 0.95, 0.18), c + V(0.06, 0.0, 0.0), Vector3(0.185, 0.07, 0.03), Basis(), 0.3)
+		# stepped reflector rings round the dipped bulb, a chrome bezel, a small high-beam bulb in the inner bowl
+		k.fine = true
+		for r: float in [0.04, 0.047]:
+			k.torus("metal_bright", Color(0.8, 0.81, 0.83), c + V(0.03 - (r - 0.04), 0.0, -s * 0.05), FWD3(), r, 0.0035, 20, 5)
+		k.torus("chrome", CHROME, c + V(0.047, 0.0, -s * 0.05), FWD3(), 0.032, 0.003, 18, 5)
+		k.blob("head", Color.WHITE, c + V(0.03, 0.0, s * 0.07), Vector3(0.012, 0.018, 0.012), Basis(), 0.8, 10, 6)
+		k.torus("metal_bright", Color(0.8, 0.81, 0.83), c + V(0.028, 0.0, s * 0.07), FWD3(), 0.03, 0.003, 16, 5)
+		k.fine = false
 	# grille between the lamps, with a fictional badge
 	var g := V(nose - 0.02, _head_y - 0.03, 0.0)
 	var gw := w - 0.45
-	k.blob("plastic_gloss", BLACK, g, Vector3(gw, 0.055, 0.03), Basis(), 0.25)
+	# a recessed dark opening in a surround, so the bars stand proud of the dark behind them
+	k.box("polymer", Color(0.015, 0.015, 0.017), g + V(-0.01, 0, 0), Vector3(gw * 1.95, 0.1, 0.03))
+	for t: float in [-1.0, 1.0]:
+		k.blob("plastic_gloss", BLACK, g + V(0.012, t * 0.054, 0.0), Vector3(gw, 0.01, 0.022), Basis(), 0.3)          # top and foot of the surround
+		k.blob("plastic_gloss", BLACK, g + V(0.012, 0.0, t * gw), Vector3(0.022, 0.058, 0.014), Basis(), 0.3)          # ends
 	k.fine = true
 	match str(style.grille):
 		"mesh":
 			for i in 13:
 				for j in 3:
-					k.blob("polymer", Color(0.1, 0.1, 0.1), g + V(0.022, -0.03 + j * 0.03, -gw * 0.9 + i * gw * 1.8 / 12.0 + (0.01 if j % 2 == 1 else 0.0)),
+					k.blob("polymer", Color(0.1, 0.1, 0.1), g + V(0.015, -0.03 + j * 0.03, -gw * 0.9 + i * gw * 1.8 / 12.0 + (0.01 if j % 2 == 1 else 0.0)),
 						Vector3(0.006, 0.01, 0.012), Basis(), 0.5, 6, 4)
 		"bars":
 			for j in 3:
-				k.box("chrome", CHROME, g + V(0.025, -0.03 + j * 0.03), Vector3(gw * 1.9, 0.008, 0.006))
+				k.box("chrome", CHROME, g + V(0.02, -0.03 + j * 0.03), Vector3(gw * 1.9, 0.008, 0.012))
 		_:
 			for j in 4:
-				k.box("polymer", Color(0.14, 0.14, 0.15), g + V(0.025, -0.035 + j * 0.023), Vector3(gw * 1.9, 0.006, 0.01))
+				k.box("polymer", Color(0.14, 0.14, 0.15), g + V(0.02, -0.035 + j * 0.023), Vector3(gw * 1.9, 0.006, 0.014))
 	k.fine = false
 	k.torus("chrome", CHROME, g + V(0.035, 0.0), FWD3(), 0.028, 0.005, 20, 6)                 # badge ring
 	k.blob("chrome", CHROME, g + V(0.036, 0.0), Vector3(0.006, 0.02, 0.012), Basis(), 0.4)     # badge mark
@@ -408,7 +420,21 @@ func _front(k: PartKit) -> void:
 		var f := V(nose + 0.02, by - 0.02, s * (_sec(nose - 0.05).z - 0.14))
 		k.blob("polymer", BLACK, f, Vector3(0.07, 0.04, 0.03), Basis(), 0.35)
 		k.blob("head", Color.WHITE, f + V(0.025, 0, 0), Vector3(0.025, 0.025, 0.01), Basis(), 1.0, 12, 6)
+		k.torus("chrome", CHROME, f + V(0.03, 0, 0), FWD3(), 0.027, 0.003, 16, 5)           # fog lamp bezel
 	_plate(k, V(nose + 0.07, by + 0.04, 0.0), true)
+	# bonnet shut lines: across the nose above the lamps, and down both shoulders to the screen
+	k.fine = true
+	var bx := _x1 - 0.1
+	var across := PackedVector3Array()
+	for i in 11:
+		across.append(_bp(bx, PI * 0.5 + (i - 5) * 0.17, 0.002))
+	k.tube("rubber", BLACK, across, 0.0022, 4)
+	for s: float in [-1.0, 1.0]:
+		var line := PackedVector3Array()
+		for x: float in _stations(_cab1 + 0.03, bx, 0.1):
+			line.append(_bp(x, PI * 0.5 - s * 0.85, 0.002))
+		k.tube("rubber", BLACK, line, 0.0022, 4)
+	k.fine = false
 
 
 func _back(k: PartKit) -> void:
