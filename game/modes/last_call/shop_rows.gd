@@ -102,6 +102,16 @@ func _free(run: Array, side: float, a0: float, a1: float) -> bool:
 
 
 ## World rectangle (x, z) for along [a0, a1] and distance from the road [e0, e1] on `side`.
+## D-1324: every row's ground footprint (x, z) for the minimap.
+func footprints() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for r: Dictionary in rows:
+		for run: Array in RUNS:
+			if str(run[0]) + str(int(run[1])) == str(r.run):
+				out.append(_rect(run, float(r.side), float(r.a0), float(r.a1), FRONT, FRONT + DEPTH))
+	return out
+
+
 func _rect(run: Array, side: float, a0: float, a1: float, e0: float, e1: float) -> Rect2:
 	var p := _at(run, side, a0, e0, 0.0)
 	var q := _at(run, side, a1, e1, 0.0)

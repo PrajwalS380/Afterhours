@@ -246,6 +246,7 @@ func _build_ui() -> void:
 	minimap = Minimap.new()
 	minimap.rules = rules
 	minimap.player = player
+	minimap.map = map   # D-1324: the picture of the streets
 	minimap.partner = partner
 	minimap.position = Vector2(20, 112)
 	_layer.add_child(minimap)

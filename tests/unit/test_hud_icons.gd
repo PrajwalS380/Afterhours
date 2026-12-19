@@ -134,3 +134,17 @@ func test_your_own_kills_raise_a_banner_and_count() -> void:
 	assert_eq(hud._my_kills, 1)
 	me.queue_free()
 	hud.queue_free()
+
+
+func test_minimap_picture_shows_roads_buildings_and_water() -> void:
+	var m := HarbourMap.new()
+	add_child(m)
+	m.build(11)
+	var img := Minimap.paint(m)
+	var k := Minimap.PICTURE_PX / (HarbourMap.HALF * 2.0)
+	var at := func(x: float, z: float) -> Color: return img.get_pixel(int((x + HarbourMap.HALF) * k), int((z + HarbourMap.HALF) * k))
+	assert_true((at.call(100.0 + 3.0, 0.0) as Color).v > 0.22, "a road is lighter than the ground")
+	assert_true((at.call(0.0, 290.0) as Color).b > (at.call(0.0, 290.0) as Color).r, "the sea is blue")
+	var b: Dictionary = m.buildings[0]
+	assert_true((at.call(b.c.x, b.c.z) as Color).v > 0.18, "a building's roof shows")
+	m.queue_free()
