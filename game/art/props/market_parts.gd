@@ -15,10 +15,13 @@ extends RefCounted
 ## fish_counter (the fish market's six 6 × 2 × 1 m counters): a tiled masonry base with a steel kick plate, a sloped
 ## steel top with a raised lip and a drain channel, a bed of crushed ice with rows of fish (lofted bodies, dark backs,
 ## fins and tails, an eye), heaps of prawns, a wooden chopping block with a cleaver, blue tubs, a hanging pan scale
-## and a hose coiled on a hook; over it (D-1299) two tube-light battens on chains from the hall's roof, glowing cool
+## and a hose coiled on a hook;
+## handcart (D-1304, the inner ring of Market Square; 1.9 × 0.95 m, origin at its ground centre, long along x, the
+## handles at +x): a plank bed with a rim on steel rails, two spoked cycle wheels on an axle, front legs, handles
+## with grips, mounds of produce, and a bare bulb on a pole that glows at night; over it (D-1299) two tube-light battens on chains from the hall's roof, glowing cool
 ## white (no dynamic light: the hall's ground pieces are already at the phone's 8-lamp limit).
 
-const IDS := ["stall_veg", "stall_fruit", "fish_counter"]
+const IDS := ["stall_veg", "stall_fruit", "fish_counter", "handcart"]
 const HALF := Vector3(1.5, 1.1, 0.6)          ## the counter the map collides with (half x, full height, half z)
 const POST := Vector2(1.72, 1.22)              ## pole positions (x, z)
 const ROOF_BACK := 2.78
@@ -40,6 +43,9 @@ static var _tube_mat: StandardMaterial3D
 static func build(k: PartKit, id: String) -> void:
 	if id == "fish_counter":
 		_fish_counter(k)
+		return
+	if id == "handcart":
+		_handcart(k)
 		return
 	var fruit := id == "stall_fruit"
 	_counter(k)
@@ -369,19 +375,10 @@ static func _chilli_string(k: PartKit, hook: Vector3, rng: RandomNumberGenerator
 
 ## A bare bulb on its flex from the middle rafter, over the vendor's side.
 static func _bulb(k: PartKit) -> void:
-	if _bulb_mat == null:
-		_bulb_mat = StandardMaterial3D.new()
-		_bulb_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_bulb_mat.albedo_color = Color(1.0, 0.86, 0.6)
-		_bulb_mat.emission_enabled = true
-		_bulb_mat.emission = Color(1.0, 0.78, 0.45)
-		_bulb_mat.emission_energy_multiplier = 3.0
-	k.custom_mats["bulb"] = _bulb_mat
 	var hook := Vector3(0.0, lerpf(ROOF_BACK, ROOF_FRONT, 0.38) + 0.02, -0.25)
 	var hold := hook + Vector3(0, -0.42, 0)
 	k.cyl("rubber", Color(0.08, 0.08, 0.08), hook, hold, 0.0035, -1.0, 5, false)
-	k.cyl("polymer", Color(0.1, 0.1, 0.1), hold, hold + Vector3(0, -0.04, 0), 0.016, 0.014, 8)
-	k.blob("bulb", Color.WHITE, hold + Vector3(0, -0.08, 0), Vector3(0.03, 0.04, 0.03), Basis.IDENTITY, 0.9, 10, 8)
+	_bulb_at(k, hold)
 
 
 const TILE := Color(0.42, 0.45, 0.44)
@@ -509,6 +506,87 @@ static func _tube_lights(k: PartKit, hx: float) -> void:
 			var bot := c + Vector3(e * 0.5, 0.05, 0)
 			k.cyl("metal_dark", Color(0.25, 0.25, 0.26), top, bot, 0.004, -1.0, 4, false)
 		k.cyl("rubber", Color(0.9, 0.9, 0.88), c + Vector3(0.47, roof - y, 0.012), c + Vector3(0.47, 0.05, 0.012), 0.003, -1.0, 4, false)
+
+
+## A street vendor's handcart (thela).
+static func _handcart(k: PartKit) -> void:
+	var bed := 0.78
+	var hx := 0.85
+	var hz := 0.42
+	var steel := Color(0.12, 0.13, 0.12)
+	# the bed: planks along x with gaps, a rim round it, steel rails and cross members under it
+	for i in 6:
+		var z := -hz + 0.07 + i * (2.0 * hz - 0.14) / 5.0
+		k.box("wood", TIMBER.lerp(TIMBER_OLD, 0.5 * float(i % 3 == 1)), Vector3(0, bed, z), Vector3(2.0 * hx, 0.035, 0.13))
+	for sz: float in [-1.0, 1.0]:
+		k.box("wood", TIMBER_OLD, Vector3(0, bed + 0.05, sz * (hz + 0.01)), Vector3(2.0 * hx + 0.04, 0.07, 0.025))
+		k.box("metal_dark", steel, Vector3(0, bed - 0.04, sz * (hz - 0.04)), Vector3(2.0 * hx + 0.1, 0.04, 0.04))
+	for sx: float in [-1.0, 1.0]:
+		k.box("wood", TIMBER_OLD, Vector3(sx * (hx + 0.01), bed + 0.05, 0), Vector3(0.025, 0.07, 2.0 * hz + 0.04))
+	for x: float in [-0.6, 0.0, 0.55]:
+		k.box("metal_dark", steel, Vector3(x, bed - 0.04, 0), Vector3(0.035, 0.035, 2.0 * hz - 0.04))
+	# axle and two spoked wheels outside the bed (cycle wheels: tyre, rim, hub, spokes)
+	var wx := 0.12
+	var wr := 0.33
+	k.cyl("metal_dark", steel, Vector3(wx, wr, -hz - 0.08), Vector3(wx, wr, hz + 0.08), 0.015, -1.0, 8)
+	for sz: float in [-1.0, 1.0]:
+		var c := Vector3(wx, wr, sz * (hz + 0.06))
+		k.cyl("metal_dark", steel, c + Vector3(0, 0, -sz * 0.06), Vector3(wx, bed - 0.06, sz * (hz - 0.04)), 0.014, -1.0, 6)   # strut
+		k.torus("rubber", Color(0.03, 0.03, 0.03), c, Vector3(0, 0, 1), wr - 0.02, 0.022, 28, 8)
+		k.torus("metal", Color(0.45, 0.46, 0.47), c, Vector3(0, 0, 1), wr - 0.05, 0.01, 28, 5)
+		k.cyl("metal", Color(0.4, 0.4, 0.42), c + Vector3(0, 0, -0.03), c + Vector3(0, 0, 0.03), 0.03, -1.0, 10)
+		k.fine = true
+		for j in 18:
+			var a := TAU * j / 18.0
+			var rim := c + Vector3(cos(a) * (wr - 0.055), sin(a) * (wr - 0.055), (0.012 if j % 2 == 0 else -0.012))
+			k.cyl("metal", Color(0.55, 0.55, 0.56), c + Vector3(0, 0, (0.025 if j % 2 == 0 else -0.025)), rim, 0.0018, -1.0, 3, false)
+		k.fine = false
+	# front legs to the ground, handles out at the back with rubber grips
+	for sz: float in [-1.0, 1.0]:
+		k.cyl("metal_dark", steel, Vector3(-hx + 0.08, bed - 0.05, sz * (hz - 0.06)), Vector3(-hx + 0.04, 0.0, sz * (hz - 0.02)), 0.016, -1.0, 6)
+		k.box("rubber", Color(0.04, 0.04, 0.04), Vector3(-hx + 0.04, 0.01, sz * (hz - 0.02)), Vector3(0.05, 0.02, 0.05))
+		k.cyl("metal_dark", steel, Vector3(hx - 0.1, bed - 0.04, sz * (hz - 0.04)), Vector3(hx + 0.35, bed + 0.04, sz * (hz - 0.04)), 0.016, -1.0, 6)
+		k.cyl("rubber", Color(0.05, 0.05, 0.05), Vector3(hx + 0.22, bed + 0.03, sz * (hz - 0.04)), Vector3(hx + 0.36, bed + 0.04, sz * (hz - 0.04)), 0.02, -1.0, 8)
+	# the goods: two mounds of oranges and one of onions, on old sacking
+	k.box("fabric", JUTE, Vector3(0, bed + 0.02, 0), Vector3(2.0 * hx - 0.1, 0.006, 2.0 * hz - 0.08))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 919
+	var mounds := [[Vector3(-0.45, bed + 0.025, 0.0), Color(0.85, 0.5, 0.08), 0.04],
+		[Vector3(0.1, bed + 0.025, 0.0), Color(0.82, 0.46, 0.07), 0.04], [Vector3(0.6, bed + 0.025, 0.0), Color(0.5, 0.22, 0.25), 0.035]]
+	for m: Array in mounds:
+		var c: Vector3 = m[0]
+		var col: Color = m[1]
+		var r: float = m[2]
+		k.blob("polymer", col.darkened(0.5), c + Vector3(0, 0.04, 0), Vector3(0.16, 0.06, 0.2), Basis.IDENTITY, 0.8, 12, 6)
+		for ring in 4:                                  # the heap is all fruit: four rings and a crown
+			var rad := [0.19, 0.14, 0.075, 0.0][ring] as float
+			var count := [15, 11, 6, 1][ring] as int
+			for j in count:
+				var ang := TAU * j / count + ring * 0.5 + rng.randf() * 0.3
+				var p := c + Vector3(cos(ang) * rad * 0.8, [0.035, 0.075, 0.11, 0.14][ring] as float, sin(ang) * rad)
+				k.blob("plastic_gloss", col.lightened(rng.randf_range(-0.08, 0.12)), p, Vector3(r, r * 0.92, r), Basis(Vector3.UP, rng.randf() * TAU), 0.9, 8, 6)
+	# a bulb on a bamboo pole at the front corner, its flex down the pole
+	var pole := Vector3(-hx + 0.05, bed, -hz + 0.05)
+	k.cyl("wood", BAMBOO, pole, pole + Vector3(0, 0.95, 0), 0.018, 0.015, 8)
+	k.cyl("wood", BAMBOO, pole + Vector3(0, 0.95, 0), pole + Vector3(0.3, 0.98, 0.15), 0.013, -1.0, 6)
+	var hold := pole + Vector3(0.3, 0.9, 0.15)
+	k.cyl("rubber", Color(0.08, 0.08, 0.08), pole + Vector3(0.3, 0.98, 0.15), hold, 0.0035, -1.0, 5, false)
+	k.cyl("rubber", Color(0.08, 0.08, 0.08), pole + Vector3(0.022, 0.0, 0), pole + Vector3(0.022, 0.95, 0), 0.0035, -1.0, 5, false)
+	_bulb_at(k, hold)
+
+
+## A bare bulb hanging under `hold` (its holder, then the glowing glass).
+static func _bulb_at(k: PartKit, hold: Vector3) -> void:
+	if _bulb_mat == null:
+		_bulb_mat = StandardMaterial3D.new()
+		_bulb_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_bulb_mat.albedo_color = Color(1.0, 0.86, 0.6)
+		_bulb_mat.emission_enabled = true
+		_bulb_mat.emission = Color(1.0, 0.78, 0.45)
+		_bulb_mat.emission_energy_multiplier = 3.0
+	k.custom_mats["bulb"] = _bulb_mat
+	k.cyl("polymer", Color(0.1, 0.1, 0.1), hold, hold + Vector3(0, -0.04, 0), 0.016, 0.014, 8)
+	k.blob("bulb", Color.WHITE, hold + Vector3(0, -0.08, 0), Vector3(0.03, 0.04, 0.03), Basis.IDENTITY, 0.9, 10, 8)
 
 
 ## One fish lying on its side: a lofted body (dark back, pale belly as two lofts), a tail and dorsal fin, an eye.

@@ -664,6 +664,16 @@ func _market(c: Vector3) -> void:
 			_batch.box("market", p + Vector3(0, 2.6, 0), Vector3(3.6, 0.15, 2.6), "awning", Vector3(0, -rad_to_deg(a), 0), false)
 		if i % 2 == 0:
 			loot_points.append({"pos": p + Vector3(cos(a) * -1.6, 0, sin(a) * -1.6), "tier": "high", "kind": "register"})
+	# An inner ring of vendors' handcarts between the stalls and the fountain (D-1304): real cover, long side along
+	# the ring so the paths in from the stalls stay open (14 m between carts).
+	for i in 8:
+		var a := (i + 0.5) * TAU / 8.0
+		var p := c + Vector3(cos(a) * 18.0, 0, sin(a) * 18.0)
+		var yaw := -a - PI * 0.5
+		_batch.box("market", p + Vector3(0, 0.5, 0), Vector3(1.9, 1.0, 0.95), GreyboxBatch.INVISIBLE if palette.realistic else "stall",
+			Vector3(0, rad_to_deg(yaw), 0))
+		if palette.realistic:
+			models.append({"sector": "market", "id": "handcart", "xf": Transform3D(Basis(Vector3.UP, yaw), p)})
 	_building("market", c + Vector3(-60, 0, -60), 24, 18, 3, ["s", "e"], true, true)
 	_building("market", c + Vector3(62, 0, 58), 22, 18, 2, ["n", "w"])
 	_props("market", c + Vector3(0, 0, 60), 6, 40)
