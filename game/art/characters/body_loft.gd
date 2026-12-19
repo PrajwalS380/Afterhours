@@ -203,8 +203,8 @@ static func all(w: float, cut := "jacket", shoe_style := "trainer") -> Array:
 	var out := [[torso(w), Vector3.UP]]
 	for s in [-1.0, 1.0]:
 		out.append([leg(s, w), Vector3.DOWN])
-		out.append([shoe(s, shoe_style), Vector3.FORWARD])
-		out.append([sole(s, shoe_style), Vector3.FORWARD])
+		out.append([toe(shoe(s, shoe_style)), Vector3.FORWARD])
+		out.append([toe(sole(s, shoe_style)), Vector3.FORWARD])
 		var a := arm(s, w)
 		if cut == "tee":
 			a = bare_below(a, 1.30, 0.9)
@@ -309,6 +309,17 @@ static func kurta(w: float) -> Array:
 
 
 ## A thin, slightly wider sole under each shoe (lighter than the upper, like a trainer's).
+## A rounded toe (D-1305): the last ring used to be capped flat, so every shoe and sole ended in a blunt, squared-off
+## face. A smaller ring 1.2 cm further on, a little lower, closes it the way a toe box curves down to the sole.
+static func toe(rings: Array) -> Array:
+	var out := rings.duplicate()
+	var last: Array = out[out.size() - 1]
+	var c: Vector3 = last[0]
+	var down := 0.004 if last[3] != "sole" else 0.0
+	out.append([c + Vector3(0, -down, -0.012), float(last[1]) * 0.5, float(last[2]) * 0.55, last[3], last[4]])
+	return out
+
+
 static func sole(s: float, style := "trainer") -> Array:
 	var x := 0.095 * s
 	var ankle := "ankle_" + ("l" if s < 0 else "r")   # the foot rolls on the ankle (D-1264)
