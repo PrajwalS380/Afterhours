@@ -329,6 +329,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-300 | Hub plaza in granite setts with a kerb ring (D-1338). | D-1338 | **done** |
 | L-301 | Hub arch neon letters sized to the board (D-1339). | D-1339 | **done** |
 | L-302 | Rooftop date park bench built part by part (D-1340). | D-1340 | **done** |
@@ -347,6 +348,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-315 | Auto-rickshaw: cowl cheek panels, tucked tub nose, detailed split-rim wheels (D-1353). | D-1353 | **done** |
 | L-316 | Auto-rickshaw spare wheel: tread, flange, nuts, wing nut, bracket (D-1354). | D-1354 | **done** |
 | L-317 | Brightness slider in Graphics settings, scaling every scene's exposure (D-1355). | D-1355 | **done** |
+| L-318 | Tutorial docks: match-level night ambient and exposure so people read (D-1356). | D-1356 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -88,6 +88,7 @@ var _caption_left := 0.0
 var _status: Label
 var _fade: ColorRect
 var _env: Environment
+const AMBIENT := 2.8                  ## D-1356: the same night ambient as the LAST CALL map (GFX-002)
 var _road_mat: ShaderMaterial
 var _sector_lights := {}                        ## sector → [Light3D / Dictionary lamp]
 var _sector_mats := {}                          ## sector → [StandardMaterial3D glow]
@@ -668,7 +669,7 @@ func _tick_dawn(dt: float) -> void:
 	NightKit.set_sky(_env, lerpf(0.2, 0.0, k), 0.0, k)
 	if _env:
 		_env.fog_light_color = Color(0.07, 0.065, 0.07).lerp(Color(0.2, 0.25, 0.34), k)
-		_env.ambient_light_energy = lerpf(1.4, 2.2, k)
+		_env.ambient_light_energy = lerpf(AMBIENT, AMBIENT * 1.3, k)
 	# Kalapur's lights go out one by one; the Fort clock stays lit at 3:17.
 	var out := int(k * float(_city_lights.size() + _skyline.size()))
 	for i in _city_lights.size():
@@ -1027,6 +1028,10 @@ func _mast(pos: Vector3, sector: String) -> void:
 
 func _build_environment() -> void:
 	_env = NightKit.environment("steady rain", Graphics.profile())
+	# D-1356: a fight scene reads like the LAST CALL map (GFX-002): people must stand out against walls. The plain
+	# night left the tutorial at a median of 3/255 in renders, Meera and the player only silhouettes.
+	_env.ambient_light_energy = AMBIENT
+	_env.tonemap_exposure = 1.7
 	NightKit.set_sky(_env, 1.0, 0.0)
 	var we := WorldEnvironment.new()
 	we.environment = _env
