@@ -88,7 +88,7 @@ var _caption_left := 0.0
 var _status: Label
 var _fade: ColorRect
 var _env: Environment
-const AMBIENT := 2.8                  ## D-1356: the same night ambient as the LAST CALL map (GFX-002)
+const AMBIENT := Greybox.NIGHT_AMBIENT   ## D-1356: the same night ambient as the LAST CALL map (GFX-002)
 var _road_mat: ShaderMaterial
 var _sector_lights := {}                        ## sector → [Light3D / Dictionary lamp]
 var _sector_mats := {}                          ## sector → [StandardMaterial3D glow]

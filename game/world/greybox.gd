@@ -90,12 +90,17 @@ func night_environment() -> void:
 	root.add_child(moon)
 
 
+## D-1359: the night's ambient floor in every realistic match map (it was 2.8; open yards away from lamps measured a
+## median of 5/255 on screen). Raised so shadows hold detail; exposure is unchanged, so lamp pools keep their contrast.
+const NIGHT_AMBIENT := 3.6
+
+
 ## The intro's rainy night (NightKit): cloud sky lit orange by the city, AgX tone mapping, glow on neon and lamps,
 ## humid fog (volumetric on High), screen-space reflections on wet ground where the tier allows.
 func _real_night() -> void:
 	var g: Node = root.get_node_or_null("/root/Graphics") if root.is_inside_tree() else null
 	var env := NightKit.environment("steady rain", g.call("profile") if g else {})
-	env.ambient_light_energy = 2.8          # gameplay: people must read against walls in every sector (GFX-002)
+	env.ambient_light_energy = NIGHT_AMBIENT   # gameplay: people must read against walls in every sector (GFX-002)
 	env.tonemap_exposure = 1.7
 	if env.sky and env.sky.sky_material is ShaderMaterial:
 		(env.sky.sky_material as ShaderMaterial).set_shader_parameter("sea_dir", sea_dir)
