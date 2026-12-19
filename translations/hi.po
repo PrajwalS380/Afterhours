@@ -1568,6 +1568,9 @@ msgstr ""
 msgid "DRIVE"
 msgstr ""
 
+msgid "DRIVER"
+msgstr ""
+
 msgid "Daily coins"
 msgstr "रोज़ के कॉइन"
 
@@ -4349,6 +4352,9 @@ msgstr ""
 msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
 msgstr ""
 
+msgid "SEAT %d"
+msgstr ""
+
 msgid "SEEN"
 msgstr ""
 
@@ -5833,6 +5839,9 @@ msgstr ""
 
 msgid "Using %s… %.1f s"
 msgstr "%s इस्तेमाल हो रहा है… %.1f s"
+
+msgid "VEHICLE"
+msgstr ""
 
 msgid "VEHICLES — walk up and tap DRIVE · jump = handbrake"
 msgstr ""

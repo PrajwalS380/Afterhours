@@ -288,6 +288,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-286 | Minimap: painted street picture, 240 m view around you, edge-pinned exits (D-1324). | D-1324 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-287 | Touch: faint resting joystick hint (D-1325). | D-1325 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-288 | HUD: speed dial, seat and vehicle damage while in a vehicle (D-1326). | D-1326 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

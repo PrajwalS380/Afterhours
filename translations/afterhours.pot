@@ -2087,6 +2087,10 @@ msgstr ""
 msgid "DRIVE"
 msgstr ""
 
+#: game/ui/combat_hud.gd
+msgid "DRIVER"
+msgstr ""
+
 #: game/ui/social/store_screen.gd
 msgid "Daily coins"
 msgstr ""
@@ -5795,6 +5799,10 @@ msgstr ""
 msgid "SAGAR TRANSPORT  ·  सागर ट्रांसपोर्ट"
 msgstr ""
 
+#: game/ui/combat_hud.gd
+msgid "SEAT %d"
+msgstr ""
+
 #: game/modes/prison/escape_scene.gd
 msgid "SEEN"
 msgstr ""
@@ -7773,6 +7781,10 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "Using %s… %.1f s"
+msgstr ""
+
+#: game/ui/combat_hud.gd
+msgid "VEHICLE"
 msgstr ""
 
 #: game/scenes/training/training_range.gd

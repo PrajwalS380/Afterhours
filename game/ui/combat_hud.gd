@@ -204,7 +204,10 @@ func _draw() -> void:
 		return
 	var screen := size
 	_draw_low_health(screen)
-	_draw_slots(screen)
+	if body.vehicle != null and is_instance_valid(body.vehicle):
+		_draw_vehicle(screen, body.vehicle)
+	else:
+		_draw_slots(screen)
 	_draw_health(screen)
 	_draw_feed(screen)
 	_draw_compass(screen)
@@ -510,3 +513,46 @@ func _draw_banner(screen: Vector2) -> void:
 	draw_rect(b, Color(edge, 0.85 * a))
 	draw_string(font, Vector2(b.position.x, b.position.y + b.size.y * 0.5 + fs * 0.3), "×%d" % _my_kills, HORIZONTAL_ALIGNMENT_CENTER, b.size.x,
 		int(fs * 0.85), Color(0.05, 0.05, 0.08, a))
+
+
+## D-1326: in a vehicle the gun tiles give way to a driving panel: a 240° speed dial (needle and a neon arc up to
+## the speed, ticks every 20 km/h, the number big in the middle), the vehicle's name and seat, and its damage bar
+## (white, amber below half, red below a fifth). Passengers see the same dial.
+func _draw_vehicle(screen: Vector2, v: Vehicle) -> void:
+	var font := ThemeDB.fallback_font
+	var r := screen.y * 0.085
+	var c := Vector2(screen.x * SLOTS_X - r * 1.6, screen.y * 0.835)
+	var top_kmh := maxf(40.0, ceilf(v.data.max_speed * 3.6 / 20.0) * 20.0)
+	var a0 := deg_to_rad(150.0)
+	var span := deg_to_rad(240.0)
+	var f := clampf(float(v.kmh()) / top_kmh, 0.0, 1.0)
+	draw_circle(c, r * 1.08, Color(0.02, 0.03, 0.05, 0.55))
+	draw_arc(c, r, a0, a0 + span, 48, Color(1, 1, 1, 0.16), 4.0, true)
+	if f > 0.0:
+		draw_arc(c, r, a0, a0 + span * f, 48, UiKit.NEON, 4.0, true)
+	var step := 20.0
+	var k := 0.0
+	while k <= top_kmh + 0.1:
+		var ang := a0 + span * (k / top_kmh)
+		var dir := Vector2(cos(ang), sin(ang))
+		draw_line(c + dir * r * 0.78, c + dir * r * 0.92, Color(1, 1, 1, 0.6), 1.5)
+		k += step
+	var na := a0 + span * f
+	draw_line(c, c + Vector2(cos(na), sin(na)) * r * 0.86, Color(1, 0.85, 0.6), 2.5, true)
+	draw_circle(c, r * 0.08, Color(1, 0.85, 0.6))
+	var big := maxi(14, int(r * 0.46))
+	draw_string(font, c + Vector2(-r, r * 0.42), str(v.kmh()), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, big, Color.WHITE)
+	draw_string(font, c + Vector2(-r, r * 0.72), "km/h", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, maxi(9, int(r * 0.17)), UiKit.MUTED)
+	# Name, seat and damage to the right of the dial.
+	var x := c.x + r * 1.35
+	var fs := maxi(11, int(screen.y * 0.024))
+	var seat := v.occupants.find(body)
+	var role := UiKit.t("DRIVER") if seat == 0 else UiKit.t("SEAT %d") % (seat + 1)
+	draw_string(font, Vector2(x, c.y - r * 0.35), v.data.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs + 4, Color.WHITE)
+	draw_string(font, Vector2(x, c.y - r * 0.35 + fs * 1.3), role, HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 2, UiKit.CYAN)
+	var hp := clampf(v.health / maxf(v.data.health, 1.0), 0.0, 1.0)
+	var bar := Rect2(x, c.y + r * 0.45, screen.x * 0.13, maxf(6.0, screen.y * 0.011))
+	draw_rect(bar.grow(1.5), Color(0, 0, 0, 0.55))
+	var hc := Color("e8eef7") if hp > 0.5 else (Color(1, 0.69, 0.24) if hp > 0.2 else ColourMode.get_color("danger"))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * hp, bar.size.y)), hc)
+	draw_string(font, Vector2(bar.position.x, bar.position.y - 4), UiKit.t("VEHICLE"), HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 4, UiKit.MUTED)
