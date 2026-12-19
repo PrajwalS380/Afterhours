@@ -465,7 +465,7 @@ func _draw_compass(screen: Vector2) -> void:
 
 ## D-1317: turns the weapon's current spread cone into the crosshair gap in pixels for this camera.
 func _update_crosshair(w: WeaponState) -> void:
-	if w == null or camera_rig == null or camera_rig.camera == null:
+	if w == null or camera_rig == null or camera_rig.camera == null or body.is_downed():
 		hit_marker.lines_alpha = 0.0
 		return
 	var fov := deg_to_rad(camera_rig.camera.fov)
@@ -481,7 +481,10 @@ func _draw_low_health(screen: Vector2) -> void:
 	if not _arcs.is_empty():
 		flash = clampf(1.0 - (_now() - float(_arcs[-1][0])) / 0.5, 0.0, 1.0) * 0.6
 	var a := maxf(low * (0.55 + 0.25 * sin(_now() * 5.0)), flash)
-	if a <= 0.01 or body.is_downed():
+	if body.is_downed():
+		_draw_downed(screen)
+		return
+	if a <= 0.01:
 		return
 	var red := Color(0.55, 0.0, 0.02, 0.6 * a)
 	var none := Color(red, 0.0)
@@ -565,3 +568,25 @@ func _draw_vehicle(screen: Vector2, v: Vehicle) -> void:
 	var hc := Color("e8eef7") if hp > 0.5 else (Color(1, 0.69, 0.24) if hp > 0.2 else ColourMode.get_color("danger"))
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * hp, bar.size.y)), hc)
 	draw_string(font, Vector2(bar.position.x, bar.position.y - 4), UiKit.t("VEHICLE"), HORIZONTAL_ALIGNMENT_LEFT, -1, fs - 4, UiKit.MUTED)
+
+
+## D-1328: knocked down: the whole screen goes a dim grey-red with heavy dark edges, and under the DOWNED message a
+## bar drains with the bleed-out time (a cyan one fills over it while someone revives you).
+func _draw_downed(screen: Vector2) -> void:
+	draw_rect(Rect2(Vector2.ZERO, screen), Color(0.22, 0.02, 0.04, 0.28))
+	var t := screen.y * 0.22
+	var dark := Color(0.05, 0.0, 0.01, 0.75)
+	var none := Color(dark, 0.0)
+	for side in [[Vector2.ZERO, Vector2(screen.x, 0), Vector2(screen.x - t, t), Vector2(t, t)],
+			[Vector2(0, screen.y), screen, Vector2(screen.x - t, screen.y - t), Vector2(t, screen.y - t)],
+			[Vector2.ZERO, Vector2(0, screen.y), Vector2(t, screen.y - t), Vector2(t, t)],
+			[Vector2(screen.x, 0), screen, Vector2(screen.x - t, screen.y - t), Vector2(screen.x - t, t)]]:
+		draw_polygon(PackedVector2Array(side), PackedColorArray([dark, dark, none, none]))
+	var w := screen.x * 0.26
+	var bar := Rect2(screen.x * 0.5 - w * 0.5, screen.y * 0.48, w, maxf(6.0, screen.y * 0.012))
+	var left := clampf(body.vitals.bleed_left / Vitals.BLEED_OUT_TIME, 0.0, 1.0)
+	draw_rect(bar.grow(2.0), Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * left, bar.size.y)), ColourMode.get_color("danger"))
+	if body.vitals.revive_progress > 0.0:
+		var rv := clampf(body.vitals.revive_progress / Vitals.REVIVE_TIME, 0.0, 1.0)
+		draw_rect(Rect2(bar.position + Vector2(0, bar.size.y + 5), Vector2(bar.size.x * rv, bar.size.y * 0.7)), Color("3de0ff"))
