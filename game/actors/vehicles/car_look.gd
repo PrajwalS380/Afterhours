@@ -537,6 +537,44 @@ func _sides(k: PartKit) -> void:
 
 # ------------------------------------------------------------------------------------------------ inside
 
+## Under the instrument hood, facing the driver (D-1295): a speedometer and a rev counter, each a black face with a
+## chrome bezel, white ticks round three quarters of it, a red needle at rest; a row of warning lamps between; two
+## radio knobs under the centre screen; a gear lever in its boot with a round knob, and the handbrake beside it.
+func _instruments(k: PartKit, dx: float, belt: float) -> void:
+	var face_f := dx - 0.128                       # the hood's rear face, toward the driver
+	var back := Vector3(0, 0, 1)                   # out of the dials, toward the driver
+	k.fine = true
+	for i in 2:
+		var c := V(face_f, belt + 0.05, 0.36 + (i * 2 - 1) * 0.07)
+		k.cyl("plastic_gloss", Color(0.015, 0.015, 0.02), c - back * 0.004, c, 0.035, -1.0, 20)
+		k.torus("chrome", CHROME, c + back * 0.001, back, 0.037, 0.0035, 20, 6)
+		for t in 13:                               # 225° of ticks, from bottom left round to bottom right
+			var a := deg_to_rad(-135.0 + t * 22.5)
+			var d := Vector3(sin(a), cos(a), 0.0)
+			var long := 0.009 if t % 2 == 0 else 0.005
+			k.box("paint_matte", Color(0.9, 0.9, 0.88), c + d * (0.029 - long * 0.5) + back * 0.0008,
+				Vector3(0.002, long, 0.001), Basis(Vector3.BACK, -a))
+		var rest := deg_to_rad(-135.0)
+		k.box("paint", Color(0.9, 0.2, 0.08), c + Vector3(sin(rest), cos(rest), 0) * 0.012 + back * 0.0016,
+			Vector3(0.002, 0.026, 0.001), Basis(Vector3.BACK, -rest))
+		k.cyl("polymer", Color(0.1, 0.1, 0.1), c + back * 0.001, c + back * 0.004, 0.006, -1.0, 10)   # needle hub
+	for j in 4:                                    # warning lamps between the dials, unlit
+		var col: Color = [Color(0.5, 0.1, 0.05), Color(0.45, 0.35, 0.05), Color(0.1, 0.35, 0.12), Color(0.1, 0.2, 0.45)][j]
+		k.box("plastic_gloss", col, V(face_f, belt + 0.02, 0.36 - 0.03 + j * 0.02) + back * 0.001, Vector3(0.012, 0.007, 0.001))
+	for sx: float in [-0.06, 0.06]:                # radio knobs under the centre screen
+		var kc := V(dx - 0.125, belt - 0.015, sx)
+		k.cyl("polymer", Color(0.06, 0.06, 0.06), kc, kc + back * 0.014, 0.011, 0.01, 12)
+	k.fine = false
+	# the gear lever in its leather boot on the tunnel, a round knob; the handbrake lever beside it
+	var g := V((_cab0 + _cab1) * 0.5 + 0.38, 0.47, 0.0)
+	k.blob("leather", Color(0.05, 0.05, 0.05), g, Vector3(0.05, 0.03, 0.05), Basis(), 0.5)
+	k.cyl("metal", CHROME, g, g + Vector3(0, 0.2, 0.03), 0.007, -1.0, 8)
+	k.lathe("polymer", Color(0.05, 0.05, 0.05), g + Vector3(0, 0.2, 0.03), Vector3.UP,
+		PackedVector2Array([Vector2(0.008, 0.0), Vector2(0.022, 0.012), Vector2(0.024, 0.03), Vector2(0.012, 0.045), Vector2(0.0, 0.048)]), 12)
+	var hb := V((_cab0 + _cab1) * 0.5 + 0.12, 0.47, 0.0)
+	k.box("polymer", Color(0.06, 0.06, 0.06), hb + Vector3(0, 0.04, 0.06), Vector3(0.035, 0.03, 0.22), Basis(Vector3.RIGHT, 0.25))
+	k.cyl("polymer", Color(0.12, 0.12, 0.12), hb + Vector3(0, 0.07, -0.04), hb + Vector3(0, 0.075, -0.05), 0.008, -1.0, 8)   # release button
+
 func _inside(k: PartKit) -> void:
 	var belt := _edges(data.body_profile, (_cab0 + _cab1) * 0.5).y
 	var w := data.width * 0.5
@@ -550,6 +588,7 @@ func _inside(k: PartKit) -> void:
 	k.blob("plastic_gloss", Color(0.02, 0.03, 0.05), V(dx - 0.12, belt + 0.06, 0.0), Vector3(0.1, 0.06, 0.004), Basis(), 0.2)
 	for s: float in [-0.55, -0.15, 0.15, 0.55]:
 		k.box("polymer", Color(0.03, 0.03, 0.03), V(dx - 0.2, belt - 0.0, s * (w - 0.15)), Vector3(0.1, 0.035, 0.004))
+	_instruments(k, dx, belt)
 	# steering wheel on its column (right-hand drive, in front of seat 0)
 	var seat0: Vector3 = data.seats[0] if data.seats.size() > 0 else Vector3(0.36, 0.55, -0.05)
 	var hub := Vector3(seat0.x, belt + 0.02, -minf(-seat0.z + 0.5, dx - 0.18 - 0.1))   # in front of the seat, clear of the dash
