@@ -3,7 +3,7 @@
 shader_type spatial;
 
 uniform vec3 paint : source_color = vec3(0.33, 0.50, 0.49);
-uniform vec3 under : source_color = vec3(0.55, 0.53, 0.48);
+uniform vec3 under : source_color = vec3(0.5, 0.51, 0.5);   // cement grey (warm grey read pink at night, D-1365)
 uniform float floor_y = 0.0;         // world height of this room's floor
 uniform float room_h = 3.0;
 uniform float peel : hint_range(0.0, 1.0) = 0.35;
@@ -25,9 +25,17 @@ void fragment() {
 	float peeled = smoothstep(0.78 - peel * 0.25, 0.8 - peel * 0.25, big * 0.75 + g * 0.25);
 	float h = world_pos.y - floor_y;
 	float damp = smoothstep(0.7, 0.0, h) * (0.6 + 0.4 * texture(grain_noise, vec2(p.x * 0.8, h * 0.3)).r);
-	float top = smoothstep(room_h - 0.5, room_h, h) * smoothstep(0.45, 0.7, big);
-	vec3 col = mix(paint * (0.88 + 0.24 * g), under * (0.8 + 0.3 * g), peeled);
-	col *= mix(1.0, 0.62, clamp(damp + top, 0.0, 1.0));
+	// Seepage under each storey's slab (D-1365): a band under the ceiling line, storey by storey on a tall outside
+	// wall. It used to cover everything above room_h, so an 8 m lane wall was blotched all over.
+	float hs = mod(max(h, 0.0), room_h);
+	float top = smoothstep(room_h - 0.5, room_h - 0.02, hs) * smoothstep(0.45, 0.7, big);
+	// Under the top coat: old whitewash and cement, a lighter, washed-out version of the paint. A fixed grey read
+	// pink-red against a green paint at night, like spatter (D-1365).
+	float lum = dot(paint, vec3(0.3, 0.59, 0.11));
+	vec3 old_coat = mix(under, mix(vec3(lum), paint, 0.4) * 1.12, 0.7);
+	vec3 col = mix(paint * (0.88 + 0.24 * g), old_coat * (0.8 + 0.3 * g), peeled);
+	float stain = clamp(damp + top, 0.0, 1.0);
+	col = mix(col, col * vec3(0.6, 0.62, 0.52), stain);   // damp leaves a dull green-brown, not just a shadow
 	ALBEDO = col;
 	ROUGHNESS = mix(0.82, 0.6, damp);
 	SPECULAR = 0.35;
