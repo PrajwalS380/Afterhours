@@ -764,17 +764,23 @@ static func build_world(root: Node3D) -> void:
 	tank.bottom_radius = 1.05
 	tank.height = 1.5
 	NightKit.mesh(root, tank, NightKit.paint(Color(0.12, 0.13, 0.14), 0.5), Vector3(-6.8, 1.95, 4.8))
-	_solid(root, Vector3(-7.6, 0.45, -1.0), Vector3(0.9, 0.9, 0.7), NightKit.paint(Color(0.75, 0.75, 0.72), 0.4))
-	_solid(root, Vector3(-7.6, 0.45, 0.4), Vector3(0.9, 0.9, 0.7), NightKit.paint(Color(0.75, 0.75, 0.72), 0.4))
+	for z in [-1.0, 0.4]:   # D-1341: on screens, real outdoor AC units (grille toward the roof); boxes for collision
+		_solid(root, Vector3(-7.6, 0.45, z), Vector3(0.9, 0.9, 0.7), NightKit.paint(Color(0.75, 0.75, 0.72), 0.4), not real)
+		if real:
+			_look(root, "ac_unit", Vector3(-7.6, 0.0, z), PI * 0.5, func(k: PartKit) -> void: ac_unit(k))
 	# Plants in pots along the front parapet.
 	var leaf := NightKit.paint(Color(0.1, 0.22, 0.09), 0.8)
 	var pot := NightKit.paint(Color(0.45, 0.22, 0.14), 0.8)
-	for x in [-5.0, -3.2, 3.2, 5.0]:
-		_solid(root, Vector3(x, 0.25, -HALF.y + 0.45), Vector3(0.5, 0.5, 0.5), pot)
-		var bush := SphereMesh.new()
-		bush.radius = 0.42
-		bush.height = 0.7
-		NightKit.mesh(root, bush, leaf, Vector3(x, 0.78, -HALF.y + 0.45))
+	for i in 4:
+		var x: float = [-5.0, -3.2, 3.2, 5.0][i]
+		_solid(root, Vector3(x, 0.25, -HALF.y + 0.45), Vector3(0.5, 0.5, 0.5), pot, not real)
+		if real:   # D-1341: a terracotta pot with a leafy plant in it
+			_look(root, "potted_plant_%d" % (i % 2), Vector3(x, 0.0, -HALF.y + 0.45), i * 1.3, func(k: PartKit) -> void: potted_plant(k, i % 2))
+		else:
+			var bush := SphereMesh.new()
+			bush.radius = 0.42
+			bush.height = 0.7
+			NightKit.mesh(root, bush, leaf, Vector3(x, 0.78, -HALF.y + 0.45))
 	# The bench for two, facing the city over the front parapet (−Z).
 	# D-1340: on screens a real park bench (teak slats on cast-iron frames); the same boxes stay for collision.
 	_solid(root, Vector3(0, 0.42, -3.85), Vector3(2.2, 0.08, 0.5), wood, not real)
@@ -798,9 +804,9 @@ static func build_world(root: Node3D) -> void:
 		seat.position = Vector3(x, 0.0, -4.05)   # feet here, hips over the bench; facing −Z (the city)
 	# String lights: two sagging strands of warm bulbs over the bench; three real lights carry the glow.
 	var bulb := SphereMesh.new()
-	bulb.radius = 0.05
-	bulb.height = 0.1
-	var bulb_mat := NightKit.glow_mat(Color(1.0, 0.78, 0.45), 5.0)
+	bulb.radius = 0.032   # D-1341: 6 cm festoon bulbs at a warm 2 (as in the hub, D-1337): at 10 cm and 5 they bloomed into globes
+	bulb.height = 0.07
+	var bulb_mat := NightKit.glow_mat(Color(1.0, 0.78, 0.45), 2.0)
 	for strand in [[Vector3(-HALF.x, 2.6, -HALF.y + 0.2), Vector3(HALF.x - 1, 2.4, -1.0)],
 			[Vector3(-HALF.x, 2.5, -1.0), Vector3(4.6, 2.6, 3.8)]]:
 		var a: Vector3 = strand[0]
@@ -816,6 +822,88 @@ static func build_world(root: Node3D) -> void:
 	_light(root, Vector3(0.0, 1.3, -HALF.y + 0.4), Color(1.0, 0.68, 0.38), 1.6, 5.0)
 	if real:
 		_city(root)
+
+
+## D-1341: a PartKit look placed at `at`, turned by `yaw`, built once per `key`.
+static func _look(root: Node3D, key: String, at: Vector3, yaw: float, build: Callable) -> void:
+	var n := Node3D.new()
+	n.name = key.to_pascal_case()
+	n.position = at
+	n.rotation.y = yaw
+	root.add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Look", 120.0, key)
+
+
+## D-1341: an outdoor AC unit standing on two rubber blocks: an off-white steel case, the fan behind a round grille
+## of rings and spokes on the front (+Z), louvred fins down one side, the refrigerant pipes in foam lagging out of
+## the other side with a service-valve cover, a maker's badge, screws.
+static func ac_unit(k: PartKit) -> void:
+	var case := Color(0.78, 0.78, 0.74)
+	var dark := Color(0.05, 0.05, 0.055)
+	k.box("rubber", Color(0.06, 0.06, 0.06), Vector3(-0.3, 0.03, 0.0), Vector3(0.12, 0.06, 0.6))
+	k.box("rubber", Color(0.06, 0.06, 0.06), Vector3(0.3, 0.03, 0.0), Vector3(0.12, 0.06, 0.6))
+	k.box("paint", case, Vector3(0, 0.47, 0), Vector3(0.88, 0.82, 0.62))
+	k.box("paint", case.darkened(0.08), Vector3(0, 0.885, 0), Vector3(0.9, 0.02, 0.64))   # lid lip
+	var c := Vector3(-0.08, 0.47, 0.312)
+	k.cyl("polymer", dark, c - Vector3(0, 0, 0.004), c, 0.27, -1.0, 28)                    # the dark fan hole
+	k.cyl("polymer", Color(0.2, 0.2, 0.21), c - Vector3(0, 0, 0.06), c - Vector3(0, 0, 0.05), 0.06, -1.0, 12)   # hub
+	for i in 3:   # fan blades behind the grille
+		var a := TAU * i / 3.0 + 0.3
+		k.box("polymer", Color(0.16, 0.16, 0.17), c - Vector3(0, 0, 0.055) + Vector3(cos(a), sin(a), 0) * 0.15,
+			Vector3(0.2, 0.09, 0.01), Basis(Vector3.FORWARD, a) * Basis(Vector3.RIGHT, 0.4))
+	for r: float in [0.07, 0.13, 0.19, 0.25]:   # grille rings
+		var ring := PackedVector3Array()
+		for j in 25:
+			var a := TAU * j / 24.0
+			ring.append(c + Vector3(cos(a) * r, sin(a) * r, 0.01))
+		k.tube("metal_dark", Color(0.12, 0.12, 0.12), ring, 0.0035, 5, false)
+	for j in 4:   # grille spokes
+		var a := TAU * j / 4.0 + PI * 0.25
+		k.tube("metal_dark", Color(0.12, 0.12, 0.12), PackedVector3Array([c + Vector3(0, 0, 0.012), c + Vector3(cos(a), sin(a), 0) * 0.27 + Vector3(0, 0, 0.012)]), 0.004, 5)
+	for j in 12:   # louvres down the right of the front
+		k.box("paint", case.darkened(0.25), Vector3(0.33, 0.18 + j * 0.052, 0.312), Vector3(0.14, 0.012, 0.012), Basis(Vector3.RIGHT, 0.5))
+	k.box("metal_bright", Color(0.7, 0.7, 0.72), Vector3(-0.32, 0.8, 0.312), Vector3(0.1, 0.025, 0.004))   # badge
+	for p: Vector3 in [Vector3(-0.42, 0.85, 0.31), Vector3(0.42, 0.85, 0.31), Vector3(-0.42, 0.1, 0.31), Vector3(0.42, 0.1, 0.31)]:
+		k.bolt(p, Vector3.BACK, 0.006)
+	# the pipes out of the right side: copper in black foam, under a valve cover, bending down and away
+	k.box("paint", case.darkened(0.1), Vector3(0.45, 0.3, -0.12), Vector3(0.03, 0.2, 0.22))
+	for d: float in [-0.05, 0.05]:
+		k.tube("rubber", Color(0.04, 0.04, 0.04), PackedVector3Array([Vector3(0.46, 0.3 + d, -0.12), Vector3(0.6, 0.3 + d, -0.12),
+			Vector3(0.66, 0.2 + d, -0.16), Vector3(0.68, 0.04, -0.25)]), 0.022, 8)
+
+
+## D-1341: a terracotta pot (rim, a darker band of damp at the foot, dark soil) with a leafy plant: arching
+## lance-shaped leaves round a few stems. `kind` 0 is a broad-leaf plant, 1 a spiky one.
+static func potted_plant(k: PartKit, kind: int) -> void:
+	var clay := Color(0.5, 0.25, 0.15)
+	k.lathe("raw", clay, Vector3.ZERO, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.17, 0.0),
+		Vector2(0.22, 0.38), Vector2(0.25, 0.39), Vector2(0.255, 0.45), Vector2(0.225, 0.455), Vector2(0.21, 0.43)]), 20)
+	k.lathe("raw", clay.darkened(0.35), Vector3(0, 0.002, 0), Vector3.UP, PackedVector2Array([Vector2(0.172, 0.0), Vector2(0.185, 0.06)]), 20, 0.0, false)
+	k.cyl("raw", Color(0.07, 0.05, 0.035), Vector3(0, 0.40, 0), Vector3(0, 0.415, 0), 0.212, -1.0, 20)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77 + kind
+	var leaves := 16 if kind == 0 else 24
+	for i in leaves:
+		var a := TAU * i / leaves + rng.randf_range(-0.2, 0.2)
+		var out := Vector3(cos(a), 0, sin(a))
+		var base := Vector3(0, 0.41, 0) + out * rng.randf_range(0.0, 0.06)
+		var rise := rng.randf_range(0.25, 0.6) if kind == 0 else rng.randf_range(0.45, 0.85)
+		var reach := rng.randf_range(0.2, 0.38) if kind == 0 else rng.randf_range(0.1, 0.22)
+		var tip := base + out * reach + Vector3(0, rise, 0)
+		var mid := base.lerp(tip, 0.5) + Vector3(0, rise * 0.25, 0) - out * 0.03
+		var col := Color(0.12, 0.26, 0.09).lerp(Color(0.2, 0.32, 0.1), rng.randf()).darkened(rng.randf_range(0.0, 0.3))
+		k.tube("polymer", col.darkened(0.3), PackedVector3Array([base, mid]), 0.005, 4, false)   # stem
+		var w := (rng.randf_range(0.045, 0.07) if kind == 0 else 0.018)
+		var dir := (tip - mid).normalized()
+		var side := dir.cross(Vector3.UP).normalized()
+		if side.length() < 0.5:
+			side = Vector3.RIGHT
+		var length := mid.distance_to(tip) + (0.1 if kind == 0 else 0.0)
+		var basis := Basis(side, dir, side.cross(dir).normalized())
+		k.blob("plastic_gloss", col, mid.lerp(tip, 0.45), Vector3(w, length * 0.55, 0.006), basis, 0.6)   # the leaf
 
 
 ## D-1340: a park bench for two, built part by part: five teak seat slats and three back slats, weathered and each a
