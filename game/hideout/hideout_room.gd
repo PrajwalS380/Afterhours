@@ -274,14 +274,8 @@ func _build_room() -> void:
 
 	# Under the window: a small table with a steel tiffin, a glass and a table lamp; the blue tin trunk (stash).
 	_part("hideout_table", Vector3(0.75, 0.0, -hz + 0.3), func(k: PartKit) -> void: table(k))   # D-1348
-	var ss := NightKit.paint(Color(0.78, 0.8, 0.82), 0.18, 1.0)
-	for k in 3:
-		_add(_cyl(0.075, 0.08), ss, Vector3(1.0, 0.78 + k * 0.085, -hz + 0.3))
-	_add(_box(Vector3(0.012, 0.06, 0.1)), ss, Vector3(1.0, 1.04, -hz + 0.3))
-	_add(_cyl(0.035, 0.1, 0.03), ss, Vector3(0.82, 0.79, -hz + 0.4))
-	_add(_cyl(0.06, 0.02), NightKit.paint(Color(0.15, 0.15, 0.15), 0.4, 0.5), Vector3(0.5, 0.75, -hz + 0.3))
-	_add(_cyl(0.008, 0.32), NightKit.paint(Color(0.15, 0.15, 0.15), 0.4, 0.5), Vector3(0.5, 0.9, -hz + 0.3))
-	_add(_cyl(0.06, 0.12, 0.11), NightKit.glow_mat(Color(1.0, 0.75, 0.45), 1.2), Vector3(0.5, 1.1, -hz + 0.3))
+	_part("hideout_table_things", Vector3(0.75, 0.74, -hz + 0.3), func(k: PartKit) -> void: table_things(k))   # D-1350
+	_add(_cyl(0.05, 0.124, 0.082), NightKit.glow_mat(Color(1.0, 0.8, 0.55), 1.1), Vector3(0.5, 1.092, -hz + 0.3))   # the lit cloth shade
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.72, 0.42)
 	lamp.light_energy = 1.6
@@ -296,27 +290,27 @@ func _build_room() -> void:
 	_fan = Node3D.new()
 	_fan.position = Vector3(0, ROOM.y - 0.35, 0)
 	_world.add_child(_fan)
-	var fan_mat := NightKit.paint(Color(0.62, 0.58, 0.5), 0.5, 0.4)
-	NightKit.mesh(_fan, _cyl(0.09, 0.12), fan_mat, Vector3.ZERO)
-	for k in 3:
-		NightKit.mesh(_fan, _box(Vector3(0.6, 0.012, 0.11)), fan_mat, Vector3(0.38, -0.03, 0).rotated(Vector3.UP, k * TAU / 3.0),
-			Vector3(0, rad_to_deg(k * TAU / 3.0), 0))
-	_add(_cyl(0.012, 0.3), fan_mat, Vector3(0, ROOM.y - 0.15, 0))
-	_add(_box(Vector3(1.0, 0.035, 0.035)), NightKit.glow_mat(Color(0.85, 0.95, 0.92), 3.0), Vector3(0.6, ROOM.y - 0.3, -hz + 0.05))
+	var fk := PartKit.new()   # D-1350: a real ceiling fan (motor, canopy, downrod, blade irons, pitched blades)
+	if not PartKit.cached("hideout_fan"):
+		ceiling_fan(fk)
+	fk.commit(_fan, "FanLook", 40.0, "hideout_fan")
+	_part("hideout_tube", Vector3(0.6, ROOM.y - 0.025, -hz + 0.025), func(k: PartKit) -> void: tube_batten(k))   # D-1350
+	_add(_box(Vector3(1.12, 0.026, 0.026)), NightKit.glow_mat(Color(0.85, 0.95, 0.92), 3.0), Vector3(0.6, ROOM.y - 0.205, -hz + 0.105))
 	var tube := OmniLight3D.new()
 	tube.light_color = Color(0.85, 0.95, 0.92)
 	tube.light_energy = 0.55
 	tube.omni_range = 5.0
 	tube.position = Vector3(0.6, ROOM.y - 0.4, -hz + 0.3)
 	_world.add_child(tube)
-	var clock := _add(_cyl(0.16, 0.03), NightKit.paint(Color(0.92, 0.9, 0.85), 0.7), Vector3(hx - 0.03, 2.05, -0.9), Vector3(0, 0, 90))
+	var clock_at := Vector3(hx - 0.025, 2.05, -0.9)
+	_part("hideout_clock", clock_at, func(k: PartKit) -> void: wall_clock(k))   # D-1350
 	var hand := NightKit.paint(Color(0.05, 0.05, 0.05), 0.5)
-	for h in [[0.09, 98.5], [0.13, 102.0]]:
+	for h in [[0.075, 98.5, 0.008], [0.11, 102.0, 0.005]]:
 		var piv := Node3D.new()
-		piv.position = clock.position + Vector3(-0.02, 0, 0)
+		piv.position = clock_at + Vector3(-0.035, 0, 0)
 		piv.rotation_degrees = Vector3(float(h[1]), 0, 0)
 		_world.add_child(piv)
-		NightKit.mesh(piv, _box(Vector3(0.005, float(h[0]), 0.012)), hand, Vector3(0, float(h[0]) / 2.0, 0))
+		NightKit.mesh(piv, _box(Vector3(0.003, float(h[0]), float(h[2]))), hand, Vector3(0, float(h[0]) / 2.0 - 0.015, 0))
 	_add(_box(Vector3(0.012, 0.012, ROOM.z)), NightKit.paint(Color(0.9, 0.9, 0.88), 0.6), Vector3(hx - 0.02, 2.45, 0))
 	# Clothes on a hook, slippers by the door: small things that make it lived-in.
 	_add(_box(Vector3(0.05, 0.7, 0.4)), NightKit.paint(Color(0.3, 0.33, 0.2), 0.9), Vector3(-hx + 0.05, 1.45, 1.45))
@@ -581,3 +575,85 @@ static func calendar(k: PartKit) -> void:
 		k.torus("paint_matte", Color(0.1, 0.2, 0.6), Vector3(0.0155, 1.76 - d.x * 0.05, -0.135 + d.y * 0.045), Vector3.RIGHT, 0.017, 0.0012, 12, 3)
 	# the lower corner curls away from the wall
 	k.box("paint_matte", paper.darkened(0.08), Vector3(0.03, 1.5, 0.15), Vector3(0.003, 0.05, 0.06), Basis(Vector3.UP, 0.5) * Basis(Vector3.FORWARD, 0.2))
+
+
+## D-1350: what stands on the table (origin on the table top, centre of it): a three-tier steel tiffin carrier with its
+## side clamp and handle, a steel tumbler, and a table lamp (weighted base, switch, stem, bulb holder and the shade's wire rim;
+## the lit cloth shade itself is added by the room).
+static func table_things(k: PartKit) -> void:
+	var steel := Color(0.78, 0.8, 0.82)
+	for i in 3:   # tiffin tiers, each with a rolled rim
+		var y0 := i * 0.085
+		k.lathe("cast", steel, Vector3(0.25, y0, 0), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.068, 0.0),
+			Vector2(0.075, 0.01), Vector2(0.075, 0.07), Vector2(0.079, 0.078), Vector2(0.074, 0.082), Vector2(0.0, 0.082)]), 18)
+	k.lathe("cast", steel, Vector3(0.25, 0.255, 0), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.077, 0.0),
+		Vector2(0.06, 0.02), Vector2(0.0, 0.025)]), 18)   # domed lid
+	for sz: float in [-1.0, 1.0]:   # the carrier's side bars and clamp
+		k.box("cast", steel.darkened(0.1), Vector3(0.25, 0.15, sz * 0.082), Vector3(0.016, 0.3, 0.004))
+	k.tube("cast", steel.darkened(0.1), PackedVector3Array([Vector3(0.25, 0.3, -0.082), Vector3(0.25, 0.34, -0.05),
+		Vector3(0.25, 0.345, 0.0), Vector3(0.25, 0.34, 0.05), Vector3(0.25, 0.3, 0.082)]), 0.004, 6)
+	k.cyl("polymer", Color(0.1, 0.1, 0.1), Vector3(0.25, 0.343, -0.03), Vector3(0.25, 0.343, 0.03), 0.009, -1.0, 8)   # handle grip
+	k.lathe("cast", steel, Vector3(0.07, 0.0, 0.1), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.03, 0.0),
+		Vector2(0.036, 0.1), Vector2(0.034, 0.1), Vector2(0.028, 0.004), Vector2(0.0, 0.004)]), 16, 0.0, false)   # tumbler
+	# lamp, centred 0.25 m left of the table centre
+	var black := Color(0.08, 0.08, 0.08)
+	k.lathe("paint", black, Vector3(-0.25, 0.0, 0), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.065, 0.0),
+		Vector2(0.065, 0.012), Vector2(0.045, 0.028), Vector2(0.012, 0.032), Vector2(0.0, 0.032)]), 18)
+	k.box("polymer", Color(0.6, 0.58, 0.5), Vector3(-0.25, 0.022, 0.045), Vector3(0.018, 0.008, 0.012))   # switch
+	k.cyl("metal_bright", Color(0.72, 0.6, 0.32), Vector3(-0.25, 0.03, 0), Vector3(-0.25, 0.3, 0), 0.007, -1.0, 8)
+	k.cyl("metal_dark", Color(0.2, 0.2, 0.2), Vector3(-0.25, 0.28, 0), Vector3(-0.25, 0.33, 0), 0.016, -1.0, 10)   # bulb holder
+	k.torus("metal_dark", Color(0.3, 0.25, 0.2), Vector3(-0.25, 0.29, 0), Vector3.UP, 0.082, 0.002, 24, 4)
+	k.tube("rubber", black, PackedVector3Array([Vector3(-0.25, 0.01, -0.06), Vector3(-0.27, 0.0, -0.15), Vector3(-0.35, 0.0, -0.2),
+		Vector3(-0.42, -0.02, -0.25)]), 0.003, 5, false)   # flex over the back edge
+
+
+## D-1350: the ceiling fan, built round the spinning node (motor at the origin): a cream motor housing with a trim
+## band, three blade irons and long pitched blades with rounded tips, plus a cap under the motor.
+static func ceiling_fan(k: PartKit) -> void:
+	var cream := Color(0.66, 0.62, 0.54)
+	k.lathe("paint", cream, Vector3(0, -0.07, 0), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.05, 0.0),
+		Vector2(0.1, 0.03), Vector2(0.11, 0.06), Vector2(0.1, 0.1), Vector2(0.06, 0.13), Vector2(0.025, 0.14), Vector2(0.0, 0.14)]), 20)
+	k.torus("metal_bright", Color(0.7, 0.6, 0.38), Vector3(0, -0.01, 0), Vector3.UP, 0.111, 0.005, 24, 5)   # trim band
+	k.lathe("paint", cream.darkened(0.1), Vector3(0, -0.1, 0), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.03, 0.005),
+		Vector2(0.04, 0.03), Vector2(0.0, 0.03)]), 14)   # bottom cap
+	for i in 3:
+		var a := i * TAU / 3.0
+		var dir := Vector3(cos(a), 0, -sin(a))
+		k.push(Transform3D(Basis(dir, Vector3.UP, dir.cross(Vector3.UP)).orthonormalized(), Vector3.ZERO))
+		k.box("metal", Color(0.5, 0.48, 0.45), Vector3(0.15, -0.03, 0), Vector3(0.12, 0.008, 0.03))   # blade iron
+		k.bolt(Vector3(0.2, -0.025, 0.008), Vector3.UP, 0.004)
+		k.bolt(Vector3(0.2, -0.025, -0.008), Vector3.UP, 0.004)
+		k.push(Transform3D(Basis(Vector3.RIGHT, 0.14), Vector3(0.0, -0.036, 0)))   # blade pitch
+		k.box("paint", cream, Vector3(0.48, 0.0, 0), Vector3(0.56, 0.006, 0.11))
+		k.blob("paint", cream, Vector3(0.76, 0.0, 0), Vector3(0.025, 0.003, 0.055), Basis(), 0.5)   # rounded tip
+		k.pop()
+		k.pop()
+
+
+## D-1350: the tube light on the back wall above the window (origin on the wall surface at the ceiling): a steel
+## batten with end caps and a starter, a brown wire running up to the ceiling. The glowing tube is added by the room.
+static func tube_batten(k: PartKit) -> void:
+	var white := Color(0.85, 0.85, 0.82)
+	k.box("paint", white, Vector3(0, -0.18, 0.04), Vector3(1.2, 0.05, 0.045))
+	for sx: float in [-0.585, 0.585]:
+		k.box("polymer", white.darkened(0.15), Vector3(sx, -0.18, 0.08), Vector3(0.03, 0.06, 0.05))   # lamp holders
+	k.cyl("polymer", Color(0.75, 0.75, 0.7), Vector3(0.45, -0.155, 0.04), Vector3(0.45, -0.155, 0.075), 0.012, -1.0, 8)   # starter
+	k.tube("rubber", Color(0.3, 0.2, 0.15), PackedVector3Array([Vector3(-0.6, -0.16, 0.02), Vector3(-0.66, -0.12, 0.012),
+		Vector3(-0.66, 0.0, 0.012)]), 0.003, 5, false)
+
+
+## D-1350: the wall clock on the right wall (origin on the wall surface, face toward -X): a dark plastic rim, a cream
+## face with hour marks (the 12/3/6/9 marks heavier), a centre boss and a red second hand stopped at the 6.
+static func wall_clock(k: PartKit) -> void:
+	k.lathe("plastic_gloss", Color(0.15, 0.13, 0.12), Vector3.ZERO, Vector3.LEFT, PackedVector2Array([Vector2(0.0, 0.0),
+		Vector2(0.165, 0.0), Vector2(0.17, 0.02), Vector2(0.165, 0.035), Vector2(0.15, 0.035), Vector2(0.148, 0.022), Vector2(0.0, 0.022)]), 32)
+	k.lathe("paint_matte", Color(0.92, 0.9, 0.84), Vector3(-0.023, 0, 0), Vector3.LEFT, PackedVector2Array([Vector2(0.0, 0.0),
+		Vector2(0.148, 0.0)]), 32)
+	for i in 12:
+		var a := i * TAU / 12.0
+		var heavy := i % 3 == 0
+		var p := Vector3(-0.0235, cos(a) * 0.125, sin(a) * 0.125)
+		k.box("paint_matte", Color(0.08, 0.08, 0.08), p, Vector3(0.001, 0.024 if heavy else 0.014, 0.007 if heavy else 0.004),
+			Basis(Vector3.RIGHT, -a))
+	k.cyl("metal_dark", Color(0.1, 0.1, 0.1), Vector3(-0.023, 0, 0), Vector3(-0.04, 0, 0), 0.007, -1.0, 8)
+	k.box("paint_matte", Color(0.75, 0.1, 0.08), Vector3(-0.039, -0.06, 0), Vector3(0.001, 0.13, 0.0025))   # second hand
