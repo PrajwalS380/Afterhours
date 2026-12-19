@@ -123,7 +123,10 @@ func _drive_command() -> InputCommand:
 	_drive_ticks += 1 if _client.latest_tick > 0 else 0
 	_drive_far = maxf(_drive_far, me.vehicle.global_position.distance_to(_drive_start))
 	cmd.yaw = me.vehicle.global_rotation.y
-	cmd.move = Vector2(sin(_drive_ticks / 45.0) * 0.7, 1.0 if _drive_ticks % 300 < 250 else -1.0)
+	# Follow the nearest road with gentle S-bends: the roads are lined with shops now (D-1280), so weaving blind ran
+	# the car into a shop front and it stayed there.
+	var weave := sin(_drive_ticks / 45.0) * 0.3
+	cmd.move = Vector2(clampf(_road_steer(me.vehicle) + weave, -1.0, 1.0), 1.0 if _drive_ticks % 300 < 250 else -1.0)
 	if me.vehicle.is_boat():                   # a boat: wide circles in the harbour, away from the pier (SYS-D3)
 		cmd.move = Vector2(0.45, 1.0)
 		cmd.quantize()
@@ -133,6 +136,26 @@ func _drive_command() -> InputCommand:
 		cmd.move.x = 1.0
 	cmd.quantize()
 	return cmd
+
+
+## Steering (−1 left … 1 right) that keeps a car on the nearest road's centre line, heading whichever way along it
+## the car already faces.
+func _road_steer(v: Vehicle) -> float:
+	var p := v.global_position
+	var fwd := -v.global_transform.basis.z
+	var rx := -100.0 if absf(p.x + 100.0) < absf(p.x - 100.0) else 100.0
+	var rz := -100.0 if absf(p.z + 100.0) < absf(p.z - 100.0) else 100.0
+	var target: Vector3
+	if absf(p.x - rx) < absf(p.z - rz):        # on a north–south road
+		var dir := 1.0 if fwd.z >= 0.0 else -1.0
+		target = Vector3(rx, 0, p.z + dir * 25.0)
+	else:                                       # on an east–west road
+		var dir := 1.0 if fwd.x >= 0.0 else -1.0
+		target = Vector3(p.x + dir * 25.0, 0, rz)
+	var to := target - p
+	var want := atan2(-to.x, -to.z)
+	var diff := wrapf(want - v.global_rotation.y, -PI, PI)
+	return clampf(-diff * 2.0, -1.0, 1.0)      # left of us (diff > 0) → steer left (negative)
 
 
 func _finish() -> void:
