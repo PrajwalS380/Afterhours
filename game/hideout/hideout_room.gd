@@ -360,11 +360,32 @@ func _build_lane() -> void:
 	var plaster := NightKit.plaster(Color(0.5, 0.56, 0.52), 0.0, 0.6)
 	NightKit.mesh(_world, _box(Vector3(0.3, 7, 14)), plaster, LANE + Vector3(-4.0, 3.5, 0))
 	NightKit.mesh(_world, _box(Vector3(0.3, 7, 14)), NightKit.brick(Color(0.36, 0.22, 0.16), 0.4), LANE + Vector3(4.0, 3.5, 0))
-	# The tea stall: a lit counter, kettles, the hissing stove's glow.
-	var counter := NightKit.paint(Color(0.45, 0.32, 0.2), 0.7)
-	NightKit.mesh(_world, _box(Vector3(2.2, 1.0, 0.7)), counter, LANE + Vector3(-2.6, 0.5, -2.5))
-	NightKit.mesh(_world, _box(Vector3(2.4, 0.06, 1.2)), NightKit.paint(Color(0.15, 0.35, 0.5), 0.5), LANE + Vector3(-2.6, 2.3, -2.4))
-	NightKit.mesh(_world, _cyl(0.12, 0.2), NightKit.paint(Color(0.75, 0.75, 0.75), 0.2, 1.0), LANE + Vector3(-2.2, 1.1, -2.5))
+	# The tea stall: a lit counter, kettles, the hissing stove's glow (D-1352: built part by part), and the lane's
+	# own dressing: drains, wires, a shuttered shop, a meter box, a painted shop board and a gas cylinder.
+	_part("lane_chai", LANE + Vector3(-2.6, 0.0, -2.5), func(k: PartKit) -> void: chai_stall(k))
+	_add(_cyl(0.03, 0.06, 0.03), NightKit.glow_mat(Color(1.0, 0.8, 0.5), 4.0), LANE + Vector3(-2.6, 2.02, -2.3))   # bare bulb
+	_part("lane_dressing", LANE, func(k: PartKit) -> void: lane_dressing(k))
+	NightKit.mesh(_world, _box(Vector3(8.0, 7.0, 0.3)), NightKit.plaster(Color(0.62, 0.55, 0.45), 0.0, 0.6), LANE + Vector3(0, 3.5, -7.15))
+	for w: Array in [[Vector3(-1.4, 1.2, -7.15), true], [Vector3(1.6, 1.2, -7.15), false], [Vector3(-1.4, 4.2, -7.15), false],
+			[Vector3(1.6, 4.2, -7.15), true]]:   # the building closing the lane: two lit windows, two dark
+		var wm := MeshInstance3D.new()
+		wm.mesh = BuildingParts.unit_mesh("win_case")
+		wm.position = LANE + (w[0] as Vector3)
+		_world.add_child(wm)
+		var pane := _add(_box(Vector3(1.46, 1.06, 0.01)), NightKit.glow_mat(Color(1.0, 0.72, 0.42), 0.9) if bool(w[1])
+			else NightKit.paint(Color(0.03, 0.035, 0.04), 0.2, 0.3), LANE + (w[0] as Vector3) + Vector3(0, 0.6, 0.155))
+		pane.name = "LaneWindow"
+	var shutter := MeshInstance3D.new()
+	shutter.mesh = BuildingParts.unit_mesh("door_shutter_down")
+	shutter.position = LANE + Vector3(-4.0, 0.0, 2.6)
+	shutter.rotation.y = PI * 0.5
+	_world.add_child(shutter)
+	for prop: Array in [["meter_box", Vector3(-3.85 + 0.6, 0.0, 0.6), PI * 0.5], ["shop_sign_b", Vector3(3.85 - 0.6, 0.0, -3.4), -PI * 0.5],
+			["lpg_cylinder", Vector3(-1.3, 0.0, -2.7), 0.4]]:
+		var n := StreetProps.build(str(prop[0]))
+		n.position = LANE + (prop[1] as Vector3)
+		n.rotation.y = float(prop[2])
+		_world.add_child(n)
 	var stove := OmniLight3D.new()
 	stove.light_color = Color(1.0, 0.55, 0.25)
 	stove.light_energy = 1.8
@@ -727,3 +748,99 @@ static func chappals(k: PartKit) -> void:
 		k.tube("rubber", Color(0.12, 0.2, 0.45), PackedVector3Array([Vector3(0.042, 0.017, 0.02), Vector3(0.03, 0.045, -0.03),
 			Vector3(0.0, 0.03, -0.075)]), 0.006, 6)
 		k.pop()
+
+
+## D-1352: the lane's tea stall (origin on the ground at the counter's centre, customers on +Z): a plank counter
+## with a steel top, a kerosene stove with a dented aluminium kettle and a milk pan, glass jars of rusk, a stack of
+## small tea glasses on a tray, a blue tarp awning sagging between bamboo poles, the bulb's flex and holder, and a
+## plank bench on bricks in front.
+static func chai_stall(k: PartKit) -> void:
+	var wood := Color(0.4, 0.27, 0.16)
+	var steel := Color(0.7, 0.71, 0.72)
+	var alu := Color(0.68, 0.68, 0.66)
+	for i in 6:   # front planks, each a slightly different shade
+		k.box("wood", wood.darkened(0.05 * (i % 3)), Vector3(-0.92 + i * 0.368, 0.47, 0.34), Vector3(0.36, 0.94, 0.025))
+	k.box("wood", wood.darkened(0.2), Vector3(0, 0.47, 0), Vector3(2.2, 0.94, 0.66))       # carcass
+	k.box("cast", steel, Vector3(0, 0.955, 0.0), Vector3(2.24, 0.03, 0.74))                  # steel top
+	k.box("wood", wood.darkened(0.3), Vector3(0, 0.05, 0.33), Vector3(2.2, 0.1, 0.03))       # kick board
+	# stove and kettle
+	k.cyl("metal_dark", Color(0.15, 0.15, 0.15), Vector3(0.4, 0.97, 0), Vector3(0.4, 1.06, 0), 0.11, -1.0, 14)
+	k.torus("metal_dark", Color(0.2, 0.2, 0.2), Vector3(0.4, 1.07, 0), Vector3.UP, 0.09, 0.008, 16, 5)   # pan support
+	k.lathe("cast", alu, Vector3(0.4, 1.075, 0), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.1, 0.0),
+		Vector2(0.125, 0.06), Vector2(0.12, 0.16), Vector2(0.07, 0.22), Vector2(0.03, 0.235), Vector2(0.0, 0.24)]), 18)
+	k.tube("cast", alu, PackedVector3Array([Vector3(0.5, 1.13, 0.05), Vector3(0.56, 1.2, 0.08), Vector3(0.6, 1.26, 0.1)]),
+		[0.022, 0.014, 0.008], 8)   # spout
+	k.tube("cast", alu.darkened(0.2), PackedVector3Array([Vector3(0.3, 1.27, 0), Vector3(0.4, 1.36, 0), Vector3(0.5, 1.27, 0)]), 0.006, 6)
+	k.blob("cast", alu.darkened(0.1), Vector3(0.33, 1.16, 0.11), Vector3(0.02, 0.03, 0.01), Basis(), 0.5)   # dent
+	k.lathe("cast", alu, Vector3(0.75, 0.97, -0.05), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.09, 0.0),
+		Vector2(0.1, 0.09), Vector2(0.095, 0.09), Vector2(0.085, 0.004), Vector2(0.0, 0.004)]), 16, 0.0, false)   # milk pan
+	k.cyl("wood", wood.darkened(0.3), Vector3(0.84, 1.03, -0.05), Vector3(1.0, 1.05, -0.05), 0.01, -1.0, 6)
+	# rusk jars with lids
+	for i in 3:
+		var x := -0.85 + i * 0.2
+		k.lathe("plastic_gloss", Color(0.78, 0.82, 0.8), Vector3(x, 0.97, -0.15), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0),
+			Vector2(0.075, 0.0), Vector2(0.08, 0.18), Vector2(0.05, 0.21), Vector2(0.0, 0.21)]), 14)
+		k.box("raw", Color(0.75, 0.55, 0.3), Vector3(x, 1.05, -0.15), Vector3(0.1, 0.12, 0.1))   # rusk inside
+		k.lathe("plastic_gloss", [Color(0.8, 0.2, 0.15), Color(0.2, 0.5, 0.25), Color(0.9, 0.7, 0.2)][i], Vector3(x, 1.18, -0.15),
+			Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.055, 0.0), Vector2(0.055, 0.03), Vector2(0.0, 0.03)]), 12)
+	# tray of small glasses
+	k.box("cast", steel, Vector3(-0.15, 0.975, 0.18), Vector3(0.36, 0.012, 0.24))
+	for i in 8:
+		var gx := -0.28 + (i % 4) * 0.085
+		var gz := 0.13 + (i / 4) * 0.09
+		k.lathe("plastic_gloss", Color(0.82, 0.85, 0.82), Vector3(gx, 0.98, gz), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0),
+			Vector2(0.022, 0.0), Vector2(0.028, 0.085), Vector2(0.026, 0.085), Vector2(0.02, 0.004), Vector2(0.0, 0.004)]), 10, 0.0, false)
+	# bamboo poles and a sagging tarp
+	var bamboo := Color(0.55, 0.45, 0.28)
+	for sx: float in [-1.15, 1.15]:
+		for sz: float in [-0.4, 0.75]:
+			k.cyl("wood", bamboo, Vector3(sx, 0.0, sz), Vector3(sx, 2.3 if sz < 0.0 else 2.15, sz), 0.03, -1.0, 8)
+			for y: float in [0.6, 1.3, 1.9]:
+				k.torus("wood", bamboo.darkened(0.2), Vector3(sx, y, sz), Vector3.UP, 0.031, 0.006, 8, 4)   # knots
+	var rows := []
+	for zi in 5:
+		var z := -0.5 + zi * 0.33
+		var row := []
+		for xi in 9:
+			var x := -1.25 + xi * 0.3125
+			var sag := 0.09 * sin(PI * xi / 8.0) * sin(PI * zi / 4.0)
+			row.append(Vector3(x, 2.32 - (z + 0.5) * 0.12 - sag, z))
+		rows.append(row)
+	_sheet(k, "cloth", Color(0.12, 0.3, 0.55), rows)
+	k.tube("rubber", Color(0.1, 0.1, 0.1), PackedVector3Array([Vector3(0.0, 2.22, 0.2), Vector3(0.0, 2.12, 0.2)]), 0.004, 5, false)
+	k.cyl("polymer", Color(0.15, 0.15, 0.15), Vector3(0.0, 2.08, 0.2), Vector3(0.0, 2.12, 0.2), 0.016, -1.0, 8)
+	# bench on bricks in front
+	for sx: float in [-0.7, 0.3]:
+		for j in 2:
+			k.box("raw", Color(0.5, 0.25, 0.18), Vector3(sx, 0.04 + j * 0.08, 1.0), Vector3(0.22, 0.075, 0.11))
+	k.box("wood", wood.lightened(0.05), Vector3(-0.2, 0.2, 1.0), Vector3(1.4, 0.04, 0.24))
+
+
+## A double-sided sheet through rows of points (rows × columns), for cloth like the stall's tarp (D-1352).
+static func _sheet(k: PartKit, bucket: String, col: Color, rows: Array) -> void:
+	k.grid(bucket, col, rows, false, false, func(_m: Vector3) -> Vector3: return Vector3.UP)
+	k.grid(bucket, col.darkened(0.25), rows, false, false, func(_m: Vector3) -> Vector3: return Vector3.DOWN)
+
+
+## D-1352: the lane's dressing (origin at the lane's centre): open drains along both walls with stone edges and
+## slabs across them, overhead cables sagging from wall to wall with a junction box, and a few bricks and a crate.
+static func lane_dressing(k: PartKit) -> void:
+	var stone := Color(0.42, 0.41, 0.38)
+	for sx: float in [-1.0, 1.0]:
+		var x := sx * 3.6
+		k.box("raw", stone, Vector3(x - sx * 0.2, 0.04, 0), Vector3(0.1, 0.1, 14.0))             # kerb stone
+		k.box("raw", Color(0.06, 0.07, 0.06), Vector3(x, -0.02, 0), Vector3(0.3, 0.02, 14.0))      # dark water in the drain
+		for z: float in [-5.5, -1.0, 3.5]:
+			k.box("raw", stone.darkened(0.1), Vector3(x, 0.02, z), Vector3(0.5, 0.05, 0.6))          # slab over it
+	var cable := Color(0.05, 0.05, 0.05)
+	for i in 4:
+		var z := -6.0 + i * 3.2
+		var pts := PackedVector3Array()
+		for j in 9:
+			var t := j / 8.0
+			pts.append(Vector3(lerpf(-3.85, 3.85, t), 5.2 - 0.12 * i - 0.5 * sin(PI * t), z + 0.4 * t))
+		k.tube("rubber", cable, pts, 0.008, 5, false)
+	k.box("polymer", Color(0.4, 0.4, 0.38), Vector3(-3.78, 4.6, -2.6), Vector3(0.12, 0.3, 0.22))   # junction box
+	for j in 5:
+		k.box("raw", Color(0.5, 0.25, 0.18), Vector3(3.2 + (j % 2) * 0.05, 0.04 + j * 0.075, 1.8), Vector3(0.22, 0.07, 0.11), Basis(Vector3.UP, j * 0.3))
+	k.box("wood", Color(0.5, 0.4, 0.25), Vector3(3.1, 0.2, 2.6), Vector3(0.5, 0.4, 0.4), Basis(Vector3.UP, 0.3))   # crate

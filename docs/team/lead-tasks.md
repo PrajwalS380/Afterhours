@@ -325,6 +325,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-300 | Hub plaza in granite setts with a kerb ring (D-1338). | D-1338 | **done** |
 | L-301 | Hub arch neon letters sized to the board (D-1339). | D-1339 | **done** |
 | L-302 | Rooftop date park bench built part by part (D-1340). | D-1340 | **done** |
@@ -339,6 +340,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-311 | Home room door and wall calendar rebuilt with PartKit (D-1349). | D-1349 | **done** |
 | L-312 | Home room fan, tube light, wall clock, table lamp and tiffin rebuilt with PartKit (D-1350). | D-1350 | **done** |
 | L-313 | Home room window, fan downrod, clothes and chappals rebuilt with PartKit (D-1351). | D-1351 | **done** |
+| L-314 | Lane outside the room: chai stall, drains, cables, reused city props and a closing building (D-1352). | D-1352 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
