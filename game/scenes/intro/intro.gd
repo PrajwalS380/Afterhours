@@ -625,7 +625,7 @@ func _build_room() -> void:
 
 
 ## A PartKit look at `at`, turned `yaw` about Y, built once per key (D-1370).
-func _kit(key: String, at: Vector3, yaw: float, build: Callable) -> void:
+func _kit(key: String, at: Vector3, yaw: float, build: Callable, far := 30.0) -> void:
 	var n := Node3D.new()
 	n.name = key.to_pascal_case()
 	n.position = at
@@ -634,7 +634,7 @@ func _kit(key: String, at: Vector3, yaw: float, build: Callable) -> void:
 	var k := PartKit.new()
 	if not PartKit.cached(key):
 		build.call(k)
-	k.commit(n, "Look", 30.0, key)
+	k.commit(n, "Look", far, key)
 
 
 ## A steel tumbler on the sill (origin under it): rolled rim, a bead near the foot, brushed steel.
@@ -805,12 +805,7 @@ func _build_tower() -> void:
 	stone.set_shader_parameter("brick_size", Vector2(0.6, 0.3))
 	_box(Vector3(TOWER_TOP.x, 20.0, TOWER_TOP.z), Vector3(7.0, 40.0, 7.0), stone, false)
 	_box(Vector3(TOWER_TOP.x, 46.0, TOWER_TOP.z), Vector3(7.6, 0.6, 7.6), stone, false)
-	var spire := CylinderMesh.new()
-	spire.top_radius = 0.0
-	spire.bottom_radius = 4.0
-	spire.height = 9.0
-	spire.radial_segments = 4
-	NightKit.mesh(self, spire, NightKit.paint(Color("2b2622"), 0.6, 0.2), Vector3(TOWER_TOP.x, 50.8, TOWER_TOP.z), Vector3(0, PI / 4.0, 0))
+	_kit("intro_tower", Vector3(TOWER_TOP.x, 0, TOWER_TOP.z), 0.0, tower_details, 400.0)   # D-1371
 	var face := CylinderMesh.new()
 	face.top_radius = 3.0
 	face.bottom_radius = 3.0
@@ -834,6 +829,61 @@ func _build_tower() -> void:
 	var h2 := NightKit.halo(Color("fff1c8"), 6.0, 0.25)
 	h2.position = TOWER_TOP + Vector3(0, 0, 4.0)
 	add_child(h2)
+
+
+## D-1371: what makes the shaft a city clock tower (origin at its foot, shaft 7 m square to 40 m, clock face on
+## +z at 42 m): corner buttresses, string courses at each stage, pairs of pointed lancet windows on every face, a
+## stone ring round the clock, a balustraded gallery at 46 m, an eight-sided open belfry, an eight-sided spire with
+## a pinnacle at each corner and an iron finial. Buff sandstone, darker in the recesses.
+static func tower_details(k: PartKit) -> void:
+	var sand := Color(0.5, 0.42, 0.31)
+	var light := Color(0.58, 0.5, 0.38)
+	var recess := Color(0.04, 0.035, 0.03)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box("paint_matte", sand, Vector3(sx * 3.45, 20.0, sz * 3.45), Vector3(0.9, 40.0, 0.9))
+			k.box("paint_matte", light, Vector3(sx * 3.45, 40.4, sz * 3.45), Vector3(1.1, 0.8, 1.1))
+	k.box("paint_matte", sand.darkened(0.1), Vector3(0, 0.6, 0), Vector3(8.4, 1.2, 8.4))   # plinth
+	for y: float in [8.0, 16.0, 24.0, 32.0]:
+		k.box("paint_matte", light, Vector3(0, y, 0), Vector3(7.5, 0.35, 7.5))
+	for f in 4:   # each face: lancet windows at three stages, and the clock's stone ring on the front
+		k.push(Transform3D(Basis(Vector3.UP, f * PI * 0.5), Vector3.ZERO))
+		for y: float in [10.5, 18.5, 26.5]:
+			for x: float in [-1.0, 1.0]:
+				var c := Vector3(x, y, 3.52)
+				k.box("paint_matte", recess, c, Vector3(0.75, 3.0, 0.04))
+				k.push(Transform3D(Basis(Vector3.BACK, PI * 0.25), c + Vector3(0, 1.5, 0)))
+				k.box("paint_matte", recess, Vector3.ZERO, Vector3(0.53, 0.53, 0.04))
+				k.pop()
+				k.box("paint_matte", light, c + Vector3(0, -1.6, 0.06), Vector3(1.0, 0.18, 0.18))   # sill
+				for sx: float in [-1.0, 1.0]:
+					k.box("paint_matte", light, c + Vector3(sx * 0.45, 0, 0.05), Vector3(0.14, 3.0, 0.12))
+		if f != 0:
+			k.cyl("paint_matte", recess, Vector3(0, 42.0, 3.5), Vector3(0, 42.0, 3.56), 2.9, -1.0, 32)   # blind dials
+		k.torus("paint_matte", light, Vector3(0, 42.0, 3.62), Vector3(0, 0, 1), 3.15, 0.22, 40, 6)
+		k.box("paint_matte", light, Vector3(0, 45.4, 3.6), Vector3(7.0, 0.4, 0.3))   # a hood over the dial
+		k.pop()
+	# the gallery: posts and a rail round the 7.6 m ledge
+	for f in 4:
+		k.push(Transform3D(Basis(Vector3.UP, f * PI * 0.5), Vector3.ZERO))
+		for i in 15:
+			k.box("paint_matte", light, Vector3(-3.5 + i * 0.5, 46.75, 3.65), Vector3(0.12, 0.9, 0.12))
+		k.box("paint_matte", light, Vector3(0, 47.25, 3.65), Vector3(7.5, 0.14, 0.22))
+		k.pop()
+	# the belfry: eight piers round an open lantern, a cornice, the spire with corner pinnacles, the finial
+	for i in 8:
+		var a := i * TAU / 8.0 + TAU / 16.0
+		k.box("paint_matte", sand, Vector3(cos(a) * 2.4, 48.3, sin(a) * 2.4), Vector3(0.55, 3.4, 0.55))
+	k.cyl("paint_matte", recess, Vector3(0, 46.6, 0), Vector3(0, 50.0, 0), 2.1, -1.0, 8)
+	k.cyl("paint_matte", light, Vector3(0, 50.0, 0), Vector3(0, 50.5, 0), 2.85, 2.85, 8)
+	k.cyl("paint_matte", sand.darkened(0.15), Vector3(0, 50.5, 0), Vector3(0, 60.0, 0), 2.6, 0.05, 8)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var c := Vector3(sx * 3.45, 46.3, sz * 3.45)
+			k.box("paint_matte", light, c + Vector3(0, 0.6, 0), Vector3(0.7, 1.2, 0.7))
+			k.cyl("paint_matte", sand.darkened(0.15), c + Vector3(0, 1.2, 0), c + Vector3(0, 4.0, 0), 0.38, 0.02, 8)
+	k.cyl("metal_dark", Color(0.12, 0.12, 0.12), Vector3(0, 59.8, 0), Vector3(0, 62.0, 0), 0.06, -1.0, 6)
+	k.blob("metal_dark", Color(0.12, 0.12, 0.12), Vector3(0, 61.0, 0), Vector3(0.22, 0.22, 0.22), Basis.IDENTITY, 1.0, 8, 6)
 
 
 func _hand(at: Vector3, angle: float, length: float, width: float, m: Material) -> void:
