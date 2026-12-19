@@ -426,7 +426,7 @@ func _build_ui() -> void:
 			_open_settings())
 
 	_hud_label = Label.new()
-	_hud_label.position = Vector2(24, 132)
+	_hud_label.position = Vector2(24, 108)
 	_hud_label.add_theme_font_size_override("font_size", 16)
 	_hud_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_hud_label.add_theme_constant_override("outline_size", 5)
