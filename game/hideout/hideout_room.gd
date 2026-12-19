@@ -276,10 +276,7 @@ func _build_room() -> void:
 	hotspots["phone"] = Vector3(hx - 0.7, 0.47, 0.0)
 
 	# Under the window: a small table with a steel tiffin, a glass and a table lamp; the blue tin trunk (stash).
-	var wood := NightKit.paint(Color(0.38, 0.27, 0.18), 0.75)
-	_add(_box(Vector3(0.9, 0.04, 0.5)), wood, Vector3(0.75, 0.72, -hz + 0.3))
-	for p in [Vector3(0.35, 0.35, -hz + 0.1), Vector3(1.15, 0.35, -hz + 0.1), Vector3(0.35, 0.35, -hz + 0.5), Vector3(1.15, 0.35, -hz + 0.5)]:
-		_add(_box(Vector3(0.04, 0.7, 0.04)), wood, p)
+	_part("hideout_table", Vector3(0.75, 0.0, -hz + 0.3), func(k: PartKit) -> void: table(k))   # D-1348
 	var ss := NightKit.paint(Color(0.78, 0.8, 0.82), 0.18, 1.0)
 	for k in 3:
 		_add(_cyl(0.075, 0.08), ss, Vector3(1.0, 0.78 + k * 0.085, -hz + 0.3))
@@ -295,10 +292,7 @@ func _build_room() -> void:
 	lamp.shadow_enabled = bool(prof.get("shadows", false))
 	lamp.position = Vector3(0.5, 1.05, -hz + 0.36)
 	_world.add_child(lamp)
-	var trunk := NightKit.paint(Color(0.12, 0.3, 0.55), 0.4, 0.55)
-	_add(_box(Vector3(0.8, 0.42, 0.45)), trunk, Vector3(-0.75, 0.21, -hz + 0.3))
-	_add(_box(Vector3(0.82, 0.03, 0.47)), NightKit.paint(Color(0.6, 0.55, 0.4), 0.3, 0.9), Vector3(-0.75, 0.42, -hz + 0.3))
-	_add(_box(Vector3(0.06, 0.08, 0.02)), NightKit.paint(Color(0.75, 0.68, 0.4), 0.3, 0.9), Vector3(-0.75, 0.34, -hz + 0.535))
+	_part("hideout_trunk", Vector3(-0.75, 0.0, -hz + 0.3), func(k: PartKit) -> void: trunk(k))   # D-1348
 	hotspots["stash"] = Vector3(-0.75, 0.45, -hz + 0.3)
 
 	# Ceiling fan, a tube light over the window, a stopped wall clock (3:17) and a cable along the wall.
@@ -469,3 +463,58 @@ static func almirah(k: PartKit) -> void:
 	k.cyl("chrome", chrome, Vector3(0.287, 1.2, 0.035), Vector3(0.296, 1.2, 0.035), 0.014, -1.0, 12)   # lock
 	k.box("metal_dark", dark, Vector3(0.2965, 1.2, 0.035), Vector3(0.002, 0.012, 0.003))
 	k.box("metal_bright", Color(0.75, 0.68, 0.45), Vector3(0.288, 1.78, 0.0), Vector3(0.004, 0.025, 0.09))   # badge
+
+
+## D-1348: a PartKit look at `at` in the room, built once per `key`.
+func _part(key: String, at: Vector3, build: Callable) -> void:
+	var n := Node3D.new()
+	n.name = key.to_pascal_case()
+	n.position = at
+	_world.add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Look", 40.0, key)
+
+
+## D-1348: the small table under the window: a sheesham top with a rounded edge (0.9 × 0.5, top at 0.74), an apron,
+## four tapered legs, a lower shelf with a folded newspaper on it.
+static func table(k: PartKit) -> void:
+	var wood := Color(0.36, 0.24, 0.15)
+	k.blob("wood", wood, Vector3(0, 0.72, 0), Vector3(0.45, 0.02, 0.25), Basis(), 0.12)            # top
+	k.box("wood", wood.darkened(0.15), Vector3(0, 0.675, 0), Vector3(0.82, 0.07, 0.42))            # apron
+	for sx: float in [-0.4, 0.4]:
+		for sz: float in [-0.2, 0.2]:
+			k.lathe("wood", wood.darkened(0.1), Vector3(sx, 0.0, sz), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0),
+				Vector2(0.016, 0.0), Vector2(0.019, 0.35), Vector2(0.023, 0.64), Vector2(0.0, 0.7)]), 8)
+	k.box("wood", wood.darkened(0.05), Vector3(0, 0.18, 0), Vector3(0.8, 0.018, 0.38))              # shelf
+	k.box("fabric", Color(0.8, 0.78, 0.72), Vector3(0.12, 0.196, 0.02), Vector3(0.3, 0.014, 0.22), Basis(Vector3.UP, 0.2))   # newspaper
+	for i in 6:
+		k.box("fabric", Color(0.35, 0.35, 0.35), Vector3(0.05 + i * 0.025, 0.2035, 0.0), Vector3(0.012, 0.001, 0.15), Basis(Vector3.UP, 0.2))
+
+
+## D-1348: the blue tin trunk (the stash box): painted steel (0.8 × 0.45, lid top at 0.43) with pressed ribs round it,
+## a lid with a lip, brass corner caps, a hasp with a padlock at the front (+Z), side handles, paint chipped at the
+## edges.
+static func trunk(k: PartKit) -> void:
+	var blue := Color(0.12, 0.3, 0.55)
+	var brass := Color(0.72, 0.6, 0.32)
+	k.box("paint", blue, Vector3(0, 0.19, 0), Vector3(0.8, 0.36, 0.45))                            # box
+	k.box("paint", blue.darkened(0.08), Vector3(0, 0.405, 0), Vector3(0.82, 0.05, 0.47))           # lid
+	for y: float in [0.08, 0.3]:   # pressed ribs
+		k.box("paint", blue.lightened(0.08), Vector3(0, y, 0), Vector3(0.805, 0.02, 0.455))
+	for sx: float in [-0.405, 0.405]:
+		for sz: float in [-0.23, 0.23]:
+			for y: float in [0.02, 0.405]:
+				k.box("metal_bright", brass, Vector3(sx, y, sz), Vector3(0.025, 0.05, 0.025))   # corner caps
+		k.tube("metal", Color(0.3, 0.3, 0.32), PackedVector3Array([Vector3(sx * 1.03, 0.26, -0.07), Vector3(sx * 1.07, 0.24, -0.06),
+			Vector3(sx * 1.07, 0.24, 0.06), Vector3(sx * 1.03, 0.26, 0.07)]), 0.006, 6)     # side handle
+	k.box("metal_bright", brass, Vector3(0, 0.36, 0.232), Vector3(0.05, 0.09, 0.006))               # hasp
+	k.blob("metal", Color(0.35, 0.35, 0.37), Vector3(0, 0.27, 0.245), Vector3(0.022, 0.026, 0.01), Basis(), 0.4)   # padlock body
+	k.tube("chrome", Color(0.8, 0.8, 0.82), PackedVector3Array([Vector3(-0.012, 0.29, 0.245), Vector3(-0.012, 0.32, 0.245),
+		Vector3(0.012, 0.32, 0.245), Vector3(0.012, 0.29, 0.245)]), 0.003, 5)                   # shackle
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 51
+	for i in 9:   # chips where the paint has come off the edges
+		var x := rng.randf_range(-0.38, 0.38)
+		k.box("metal", Color(0.4, 0.4, 0.42), Vector3(x, 0.43, 0.2351 * (1.0 if i % 2 == 0 else -1.0)), Vector3(rng.randf_range(0.01, 0.03), 0.004, 0.002))
