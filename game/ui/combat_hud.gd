@@ -179,7 +179,7 @@ func _process(_delta: float) -> void:
 				total += e[1]
 			status += ("   ·   " if status != "" else "") + "DPS %d" % roundi(total / 3.0)
 	_weapon_label.text = status
-	_gear_label.text = UiKit.t("Cash %d") % body.inventory.cash
+	_gear_label.text = ""   # cash is drawn next to the armour (D-1327)
 	if body.is_downed():
 		_status_label.text = UiKit.t("DOWNED — bleeding out in %d s%s") % [ceili(body.vitals.bleed_left),
 			"\nReviving… %d%%" % roundi(100.0 * body.vitals.revive_progress / Vitals.REVIVE_TIME) if body.vitals.revive_progress > 0.0 else "\nCrawl to your partner"]
@@ -322,6 +322,15 @@ func _draw_health(screen: Vector2) -> void:
 		if lvl > 0:
 			draw_string(font, c + Vector2(-s * 0.45, s * 0.55), str(lvl), HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(8, int(s * 1.0)), Color(0, 0, 0, 0.9))
 		x -= s * 2.4
+	# D-1327: Cash carried, as a small green pill left of the armour.
+	var cfs := maxi(10, int(screen.y * 0.022))
+	var cash := "$%d" % body.inventory.cash
+	var cw := font.get_string_size(cash, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs).x + 12.0
+	var pill := Rect2(x - cw + s * 0.6, bar.position.y + bar.size.y * 0.5 - cfs * 0.75, cw, cfs * 1.5)
+	draw_rect(pill, Color(0.02, 0.03, 0.05, 0.55))
+	draw_rect(Rect2(pill.position, Vector2(2, pill.size.y)), Color("7dff9a"))
+	draw_string(font, Vector2(pill.position.x + 6, pill.position.y + pill.size.y * 0.5 + cfs * 0.35), cash, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs,
+		Color("7dff9a") if body.inventory.cash > 0 else Color(1, 1, 1, 0.5))
 
 
 ## The kill feed, top right: one dark strip per line, fading out at the end. Kills read "killer [gun] victim" with

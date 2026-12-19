@@ -1603,7 +1603,7 @@ msgstr ""
 msgid "Case Files and evidence boards"
 msgstr ""
 
-#: game/ui/combat_hud.gd game/ui/inventory_panel.gd
+#: game/ui/inventory_panel.gd
 msgid "Cash %d"
 msgstr ""
 

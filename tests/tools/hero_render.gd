@@ -60,6 +60,7 @@ func _match_shot(scene: Node3D, cam: Camera3D, out: String) -> void:
 	player.give_weapon(load("res://game/data/weapons/vesper9.tres"))
 	player.inventory.vest_level = 2
 	player.inventory.helmet_level = 1
+	player.inventory.cash = 740
 	player.vitals.health = 64.0
 	var rival: PlayerBody = load("res://game/actors/player.tscn").instantiate()
 	rival.display_name = "Raven"
