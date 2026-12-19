@@ -174,7 +174,7 @@ static func texture() -> ImageTexture:
 	var ends: Array[float] = []
 	for x in w:
 		strand.append(1.0 if rng.randf() < 0.62 else 0.0)
-		shade.append(rng.randf_range(0.6, 0.85))   # a little darker than the cap: strands are in each other's shade
+		shade.append(rng.randf_range(0.72, 0.95))   # a touch darker than the cap: strands shade each other
 		ends.append(rng.randf_range(0.6, 1.0))         # where this strand stops
 	for y in h:
 		var v := float(y) / (h - 1)
@@ -281,7 +281,10 @@ static func _card(st: SurfaceTool, c: Vector3, card: Dictionary, color: Color, b
 		else:
 			var hang := along - on_head
 			var e := c + to * HEAD_R * (1.02 + lift)
-			p = e + Vector3.DOWN * hang + end_out * (0.015 * hang / maxf(drop, 0.0001))
+			# Clear of the hair mass underneath (the long fall in StandInHuman), bulging over it the way a fall
+			# of hair does: lying on it, the cards z-fought it and showed as a dark smear (D-1362).
+			var f := clampf(hang / maxf(drop, 0.0001), 0.0, 1.0)
+			p = e + Vector3.DOWN * hang + end_out * (0.012 + 0.014 * sin(PI * minf(f * 1.25, 1.0)) + 0.012 * f)
 			n = end_out
 		pts.append(p)
 		nrm.append(n)
