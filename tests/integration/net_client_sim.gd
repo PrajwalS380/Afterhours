@@ -26,6 +26,7 @@ var _last_seat := -1
 ## That snap is a seat change, not a prediction error, so corrections in the few ticks after it are left out of the
 ## walking average (CI run 49001179641: one 1.11 m seat-swap snap failed an otherwise clean phone).
 var _swap_window := 0
+var _recent_corr: Array = []        ## [corrections, metres] of the last ticks outside a seat-change window
 var _prev_corr := 0
 var _prev_corr_total := 0.0
 var _swap_corr := 0
@@ -86,16 +87,28 @@ func _drive_command() -> InputCommand:
 	var me := _client.me
 	_ticks += 1
 	_press_cd -= 1
-	if me.vehicle != null and me.vehicle_seat != _last_seat:
-		# Put in a seat (getting in, or moved to another seat by the server): the body snaps onto it, and on a slow
-		# network that snap can land a few snapshots later (CI run 50482526708: a 1.11 m snap on getting in).
-		_swap_window = 15
-	if _swap_window > 0:
-		_swap_window -= 1
-		_swap_corr += _client.corrections - _prev_corr
-		_swap_corr_total += _client.correction_total - _prev_corr_total
+	var d_n := _client.corrections - _prev_corr
+	var d_total := _client.correction_total - _prev_corr_total
 	_prev_corr = _client.corrections
 	_prev_corr_total = _client.correction_total
+	if me.vehicle != null and me.vehicle_seat != _last_seat:
+		# Put in a seat (getting in, or moved to another seat by the server): the body snaps onto it, and on a slow
+		# network that snap can land a few snapshots later (CI run 50482526708: a 1.11 m snap on getting in) — or a
+		# tick or two before the seat itself shows here (CI run 50492451730: 1.11 m on a move from seat 0 to 1), so
+		# the last few ticks before the change count as the snap too.
+		_swap_window = 15
+		for h: Array in _recent_corr:
+			_swap_corr += int(h[0])
+			_swap_corr_total += float(h[1])
+		_recent_corr.clear()
+	if _swap_window > 0:
+		_swap_window -= 1
+		_swap_corr += d_n
+		_swap_corr_total += d_total
+	else:
+		_recent_corr.append([d_n, d_total])
+		if _recent_corr.size() > 10:
+			_recent_corr.pop_front()
 	if me.vehicle == null:
 		var best: Vehicle = null
 		for v in _client.map.vehicles:
