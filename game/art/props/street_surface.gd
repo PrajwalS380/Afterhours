@@ -5,7 +5,11 @@ extends RefCounted
 ##   • road markings: solid white edge lines, a broken centre line, zebra crossings and stop lines at every junction;
 ##   • asphalt repair patches, darker and slightly raised;
 ##   • manhole covers (cast-iron ring, cross ribs, a pattern of studs, two lift holes) in the lanes;
-##   • storm-drain grates (frame and bars) at the kerb.
+##   • storm-drain grates (frame and bars) at the kerb;
+##   • the pavement (D-1286): a covered drain along the kerb (concrete slabs with gaps, lift holes, now and then one
+##     missing over the dark channel), then grey concrete pavers in basket weave (drawn by part_finish: joints, worn
+##     bevels, odd shades, missing blocks, water in the joints when it rains) with red borders and a red band every
+##     5 m, up to the shop fronts. At the crossings the east–west pavements take the corners.
 ## Looks only: nothing collides and nothing is taller than the kerb (12 cm), so people, cars and bots are unaffected.
 ## Kerbs, lines and patches are merged per 100 m of road (one draw call each, drawn within FAR_M); manholes and
 ## grates are two instanced meshes for the whole map. Medium/High only.
@@ -23,6 +27,14 @@ const YELLOW := Color(0.85, 0.66, 0.12)
 const KERB_DARK := Color(0.08, 0.08, 0.08)
 const PATCH := Color(0.07, 0.07, 0.075)
 const MATTE := Vector4(0.0, 0.55, 0.0, 0.25)      ## metallic, roughness, clear coat, grain (PartKit finish)
+const DRAIN_IN := 7.3                   ## the drain's slabs from the kerb's back …
+const PAVE_IN := 7.8                    ## … to the pavers (on the 20 cm block grid: the roads are at ±100)
+const PAVE_OUT := 11.0                  ## the shop fronts' line
+const PAVER_Y := 0.014
+const SLAB_Y := 0.03
+const PAVER := Color(0.3, 0.295, 0.285)
+const PAVER_RED := Color(0.33, 0.16, 0.125)
+const SLAB := Color(0.34, 0.335, 0.32)
 
 
 ## `end_z` is where the north–south roads stop (the shoreline). Returns the nodes added.
@@ -48,6 +60,7 @@ static func add(root: Node3D, end_z: float) -> Array:
 				var st: SurfaceTool = chunks[key]
 				var seg_end := minf(a + CHUNK, START + length)
 				_segment(st, to_world, a, seg_end, rng)
+				_pavement(st, to_world, a, seg_end, rng, ns)
 				for along in range(int(a) + 20, int(seg_end), 60):
 					if not _near_junction(along, 9.0):
 						manholes.append(Transform3D(Basis(Vector3.UP, yaw), to_world.call(float(along), 2.6 * (1.0 if along % 120 == 20 else -1.0), 0.02)))
@@ -146,6 +159,54 @@ static func _segment(st: SurfaceTool, w: Callable, a: float, b: float, rng: Rand
 	_litter(st, w, a, b, rng)
 
 
+## The pavement on both sides of one stretch (D-1286): drain slabs, then pavers to the shop line.
+static func _pavement(st: SurfaceTool, w: Callable, a: float, b: float, rng: RandomNumberGenerator, ns: bool) -> void:
+	var runs := _open_runs(a, b, (PAVE_OUT - HALF_W) if ns else (DRAIN_IN - HALF_W))
+	for r: Vector2 in runs:
+		for side: float in [-1.0, 1.0]:
+			# Drain covers: 90 cm slabs, a finger's gap between (the dark channel under them shows through), two lift
+			# holes on some; one in fifty is missing.
+			_flat(st, w, r.x, r.y, side * DRAIN_IN, side * PAVE_IN, Color(0.04, 0.04, 0.045), 0.004)
+			var s0 := r.x
+			while s0 < r.y - 0.2:
+				var s1 := minf(s0 + 0.9, r.y)
+				var c0 := side * DRAIN_IN
+				var c1 := side * PAVE_IN
+				if rng.randf() >= 0.02:
+					var col := SLAB * rng.randf_range(0.82, 1.06)
+					var y := SLAB_Y + rng.randf_range(-0.006, 0.004)
+					var g0 := s0 + 0.012
+					var g1 := s1 - 0.012
+					_flat(st, w, g0, g1, c0, c1 - side * 0.01, col, y)
+					if rng.randf() < 0.2:
+						var mid := (c0 + c1) * 0.5
+						for k: float in [0.25, 0.65]:
+							var hs := g0 + (g1 - g0) * k
+							_flat(st, w, hs - 0.02, hs + 0.02, mid - 0.025, mid + 0.025, Color(0.03, 0.03, 0.03), y + 0.0008)
+				s0 = s1
+			# Pavers: a red border two blocks wide on both edges, a red band across every 5 m.
+			_uv = Vector2(-1.0, 0.2)
+			var inner := side * PAVE_IN
+			var outer := side * PAVE_OUT
+			var lo := minf(inner, outer)
+			var hi := maxf(inner, outer)
+			_flat(st, w, r.x, r.y, lo, lo + 0.4, PAVER_RED, PAVER_Y)
+			_flat(st, w, r.x, r.y, hi - 0.4, hi, PAVER_RED, PAVER_Y)
+			var cut := r.x
+			var band := ceilf(r.x / 5.0) * 5.0
+			while cut < r.y:
+				var stop := minf(band, r.y)
+				if stop - cut > 0.01:
+					_flat(st, w, cut, stop, lo + 0.4, hi - 0.4, PAVER, PAVER_Y)
+				if band + 0.4 <= r.y:
+					_flat(st, w, band, band + 0.4, lo + 0.4, hi - 0.4, PAVER_RED, PAVER_Y)
+				elif band < r.y:
+					_flat(st, w, band, r.y, lo + 0.4, hi - 0.4, PAVER, PAVER_Y)
+				cut = band + 0.4
+				band += 5.0
+			_uv = Vector2(MATTE.z, MATTE.w)
+
+
 ## Litter in the gutters and on the pavement (D-1221): leaves in drifts, paper scraps and crumpled balls, plastic
 ## wrappers, cigarette ends, bottle caps. Flat (or a few cm), merged into the stretch's mesh: no extra draw calls.
 static func _litter(st: SurfaceTool, w: Callable, a: float, b: float, rng: RandomNumberGenerator) -> void:
@@ -156,8 +217,8 @@ static func _litter(st: SurfaceTool, w: Callable, a: float, b: float, rng: Rando
 			if _near_junction(s, 1.0):
 				continue
 			var gutter := rng.randf() < 0.6
-			var across := side * (rng.randf_range(6.62, 6.95) if gutter else rng.randf_range(7.4, 9.5))
-			var y := (0.0215 if gutter else 0.002) + rng.randf_range(0.0, 0.0015)
+			var across := side * (rng.randf_range(6.62, 6.95) if gutter else rng.randf_range(7.95, 9.5))
+			var y := (0.0215 if gutter else PAVER_Y + 0.0015) + rng.randf_range(0.0, 0.0015)
 			var p: Vector3 = w.call(s, across, y)
 			var yaw := rng.randf_range(0.0, TAU)
 			var roll := rng.randf()
@@ -251,9 +312,12 @@ static func _open_runs(a: float, b: float, margin: float) -> Array:
 	return runs
 
 
+static var _uv := Vector2(MATTE.z, MATTE.w)   ## (−1, grain) while laying pavers (part_finish draws the blocks)
+
+
 static func _vert(st: SurfaceTool, p: Vector3, n: Vector3, col: Color) -> void:
 	st.set_color(col)
-	st.set_uv(Vector2(MATTE.z, MATTE.w))
+	st.set_uv(_uv)
 	st.set_uv2(Vector2(MATTE.x, MATTE.y))
 	st.set_normal(n)
 	st.add_vertex(p)

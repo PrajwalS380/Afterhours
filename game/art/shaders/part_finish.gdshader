@@ -3,7 +3,7 @@ shader_type spatial;
 // with dozens of finishes (clear-coated paint, chrome, cast aluminium, rubber, leather, polymer) is one draw call.
 //   COLOR.rgb = colour
 //   UV2       = (metallic, roughness)
-//   UV        = (clear coat amount, grain strength)
+//   UV        = (clear coat amount, grain strength); a clear coat of −1 marks concrete pavers (D-1286)
 // Grain: a fine bump (sand-cast metal, stippled polymer, leather) from a small noise map, projected along the
 // surface's main axis in the object's own metres, so it needs no UVs and stays the same size on every object.
 
@@ -62,6 +62,46 @@ void fragment() {
 	ROUGHNESS = UV2.y;
 	CLEARCOAT = UV.x;
 	CLEARCOAT_ROUGHNESS = 0.07;
+	if (UV.x < -0.5) {
+		// Pavement pavers (D-1286): 20 × 10 cm concrete blocks laid basket-weave in world metres. Sand-filled joints,
+		// bevelled edges, each block a slightly different shade and tilt, now and then a cracked or missing one; in
+		// the rain the blocks darken and the joints hold water.
+		CLEARCOAT = 0.0;
+		vec2 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xz;
+		vec2 cell = floor(wp / 0.2);
+		vec2 f = fract(wp / 0.2);
+		bool split_y = mod(cell.x + cell.y, 2.0) < 0.5;
+		float half_id = split_y ? step(0.5, f.y) : step(0.5, f.x);
+		float d = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+		d = min(d, abs((split_y ? f.y : f.x) - 0.5));
+		d *= 0.2;
+		vec2 id = cell * 2.0 + vec2(half_id, half_id * 3.0);
+		float h = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453);
+		float h2 = fract(sin(dot(id, vec2(39.346, 11.135))) * 43758.5453);
+		float grime = texture(grain_tex, wp * 0.07).x * 0.6 + texture(grain_tex, wp * 0.23 + 0.5).y * 0.4;
+		vec3 col = ALBEDO * (0.84 + 0.26 * h) * mix(0.6, 1.05, grime);   // years of feet, oil and dust
+		float rough = 0.82 + 0.1 * h2;
+		if (h < 0.012) {
+			col = vec3(0.13, 0.1, 0.075);   // a missing block: packed earth
+			rough = 0.95;
+		} else if (h < 0.05) {
+			col *= 0.8;                      // a cracked, stained one
+		}
+		float bevel = smoothstep(0.004, 0.012, d);
+		col *= mix(0.7, 1.0, bevel);
+		float wet = clamp(rain_amount, 0.0, 1.0);
+		if (d < 0.004) {
+			col = mix(vec3(0.16, 0.14, 0.11), vec3(0.05, 0.05, 0.05), wet);   // sand in the joint, water when wet
+			rough = mix(0.95, 0.05, wet);
+		} else {
+			col *= 1.0 - 0.35 * wet;
+			rough = mix(rough, 0.3, wet);
+			vec2 tilt = (vec2(h, h2) - 0.5) * 0.12;
+			NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * vec3(tilt.x, 0.0, tilt.y));
+		}
+		ALBEDO = col;
+		ROUGHNESS = rough;
+	}
 	if (UV.y > 0.001) {
 		vec3 an = abs(obj_n);
 		vec2 p;
