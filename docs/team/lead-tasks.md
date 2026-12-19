@@ -302,6 +302,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-293 | MENU shows a Leave? card before quitting a match (D-1331). | D-1331 | **done** |
 | L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
 | L-294 | Range readouts off the compass; plates and boards instead of floating text; near-only loot names (D-1332). | D-1332 | **done** |
+| L-275 | Cars: vents with slats, hazard switch, glovebox line (D-1312). | D-1312 | **done** |
+| L-295 | Sling strap matte webbing with a faint team-colour lift (D-1333). | D-1333 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -76,6 +76,7 @@ var gun_id := "": set = set_gun_id          ## which gun the hands hold (WeaponD
 var _gun_mount: BoneAttachment3D
 var _gun: GunLook
 var _accent_mat: StandardMaterial3D
+const STRAP_GLOW := 0.07
 var _face: MeshInstance3D                 ## AVA-012: eyes, lids, brows and mouth with blend shapes
 var _face_w := {}                         ## blend shape → current weight
 var _hair: MeshInstance3D                 ## SYS-W15: hair cards over the cap, up close only (HairCards)
@@ -145,10 +146,12 @@ func _ready() -> void:
 	_accent_mat = StandardMaterial3D.new()
 	_accent_mat.albedo_color = accent
 	_accent_mat.vertex_color_use_as_albedo = true   # the sling's buckles and flap are shades of the team colour
-	_accent_mat.roughness = 0.5
+	# D-1333: nylon webbing, not a light: matte, with only a faint lift so the team colour still reads at night.
+	# (A strong glow drew the strap, buckles and bag as one flat pink shape.)
+	_accent_mat.roughness = 0.82
 	_accent_mat.emission_enabled = true
 	_accent_mat.emission = accent
-	_accent_mat.emission_energy_multiplier = 0.35
+	_accent_mat.emission_energy_multiplier = STRAP_GLOW
 	mesh.surface_set_material(1, _accent_mat)
 	_mesh = MeshInstance3D.new()
 	_mesh.mesh = mesh
