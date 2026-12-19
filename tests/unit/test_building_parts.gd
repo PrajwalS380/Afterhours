@@ -42,7 +42,9 @@ func test_one_mesh_per_sector_in_the_right_place() -> void:
 	var merged := root.get_node("BuildingParts_market") as MeshInstance3D
 	var box := merged.mesh.get_aabb()
 	assert_true(box.position.y > -0.3 and box.end.y < 6.5, "pipes and bands stay on the building")
-	assert_true(merged.mesh.get_surface_count() <= 2, "one draw call for them (two with the shelf and clock glass)")
+	# Pipes, bands and (D-1280) the shop's name board are merged: one draw per surface kind, not per part.
+	assert_true(merged.mesh.get_surface_count() <= 5, "a few draws for them all (got %d)" % merged.mesh.get_surface_count())
+	assert_true(root.find_child("BuildingParts_market_shop_sign_*", false, false) == null, "signs are merged, not instanced")
 	assert_eq(BuildingParts.door_style(openings[2]), "door_shutter", "shops and stations get rolling shutters")
 	assert_eq(BuildingParts.door_style({"sector": "apartments", "style": "wall"}), "door_wood", "homes get wooden doors")
 	root.queue_free()

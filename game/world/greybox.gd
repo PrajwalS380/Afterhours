@@ -139,6 +139,8 @@ func material_for(kind: String) -> Material:
 		"station": m.albedo_color = Color("6a6f7a")
 		"tower": m.albedo_color = Color("545b6b")
 		"club": m.albedo_color = Color("2a2236")
+		"shop_a": m.albedo_color = Color("5f7a74")   # shop-house rows: faded teal paint (D-1280)
+		"shop_b": m.albedo_color = Color("8a7650")   # and old ochre
 		"market_hall": m.albedo_color = Color("6b6457")
 		"road": m.albedo_color = Color("26292f"); m.roughness = 0.12; m.metallic = 0.25
 		"water": m.albedo_color = Color("0a1424"); m.roughness = 0.05; m.metallic = 0.3
@@ -188,6 +190,8 @@ func _real_material(kind: String) -> Material:
 		"warehouse": return NightKit.brick(Color("6b3324"), 0.12)
 		"club": return NightKit.brick(Color("3a2638"), 0.25)
 		"market_hall": return NightKit.plaster(Color("7d6f55"), 0.0, 0.45)
+		"shop_a": return NightKit.plaster(Color("6e9089"), 0.0, 0.16)   # shop-house rows (D-1280): teal distemper, peeling
+		"shop_b": return NightKit.plaster(Color("a08a5c"), 0.0, 0.2)  # and ochre lime wash gone patchy
 		"container_red": return _metal(Color("8c3b2e"), 0.55)
 		"container_blue": return _metal(Color("27384f"), 0.4)
 		"container_green": return _metal(Color("2f5f5c"), 0.45)

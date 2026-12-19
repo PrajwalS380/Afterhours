@@ -1,0 +1,89 @@
+extends "res://tests/test_case.gd"
+## D-1196 / D-1280: shop-house rows along the Harbour's roads. They are real (solid on the server too), so they must
+## stay off the roads and out of everything already built, leave alleys into the sectors, come out the same for a
+## seed, and add only a little loot.
+
+var _map: HarbourMap
+
+
+func _built() -> HarbourMap:
+	if _map == null:
+		_map = HarbourMap.new()
+		add_child(_map)
+		_map.build(2026)
+	return _map
+
+
+func _footprint(b: Dictionary) -> Rect2:
+	var c: Vector3 = b.c
+	return Rect2(c.x - b.w * 0.5, c.z - b.d * 0.5, b.w, b.d)
+
+
+func test_rows_line_the_roads() -> void:
+	var m := _built()
+	assert_true(m.shop_rows.rows.size() >= 60, "rows along every road (got %d)" % m.shop_rows.rows.size())
+	assert_true(m.shop_rows.units >= 250, "a few hundred houses (got %d)" % m.shop_rows.units)
+	var share := float(m.shop_rows.open_units) / m.shop_rows.units
+	assert_true(share > 0.2 and share < 0.5, "about a third of the shops are open (got %.2f)" % share)
+
+
+func test_rows_stay_off_roads_and_out_of_other_buildings() -> void:
+	var m := _built()
+	var shops := m.buildings.filter(func(b: Dictionary) -> bool: return b.get("shop", false))
+	var others := m.buildings.filter(func(b: Dictionary) -> bool: return not b.get("shop", false))
+	assert_eq(shops.size(), m.shop_rows.units)
+	for s: Dictionary in shops:
+		var r := _footprint(s).grow(-0.05)
+		for road: float in [-100.0, 100.0]:
+			assert_false(r.intersects(Rect2(road - 9.0, -300, 18.0, 600)), "off the north–south road and its pavement")
+			assert_false(r.intersects(Rect2(-300, road - 9.0, 600, 18.0)), "off the east–west road and its pavement")
+		for o: Dictionary in others:
+			assert_false(r.intersects(_footprint(o)), "clear of the %s building at %s" % [o.sector, o.c])
+		assert_true(absf(s.c.x) < 300.0 and s.c.z < HarbourMap.WATER_Z - 10.0, "inside the map, off the quay")
+
+
+func test_rows_leave_alleys() -> void:
+	var m := _built()
+	var by_run := {}
+	for r: Dictionary in m.shop_rows.rows:
+		var key := "%s/%d" % [r.run, int(r.side)]
+		if not by_run.has(key):
+			by_run[key] = []
+		by_run[key].append(r)
+	for key in by_run:
+		var rows: Array = by_run[key]
+		for i in range(1, rows.size()):
+			var gap: float = rows[i].a0 - rows[i - 1].a1
+			assert_true(gap >= 6.0, "an alley at least 6 m wide between rows (%s: %.1f m)" % [key, gap])
+		for r: Dictionary in rows:
+			assert_true(r.units >= 2 and r.units <= 5, "2–5 houses a row")
+
+
+func test_loot_only_in_open_shops_and_not_much() -> void:
+	var m := _built()
+	var shut: Array[Rect2] = []
+	for s: Dictionary in m.buildings:
+		if s.get("shop", false) and int(s.rooms) == 0:
+			shut.append(_footprint(s))
+	var in_rows := 0
+	for lp: Dictionary in m.loot_points:
+		var p: Vector3 = lp.pos
+		for r in shut:
+			assert_false(r.grow(-0.2).has_point(Vector2(p.x, p.z)), "no loot inside a shuttered house")
+		for s: Dictionary in m.buildings:
+			if s.get("shop", false) and _footprint(s).has_point(Vector2(p.x, p.z)):
+				in_rows += 1
+	assert_true(in_rows <= m.shop_rows.open_units, "at most one thing per open shop")
+	assert_true(in_rows < 90, "a little loot, not a flood (got %d)" % in_rows)
+
+
+func test_same_seed_same_rows() -> void:
+	var a := _built()
+	var b := HarbourMap.new()
+	add_child(b)
+	b.build(2026)
+	assert_eq(b.shop_rows.units, a.shop_rows.units)
+	assert_eq(str(b.shop_rows.rows[7]), str(a.shop_rows.rows[7]))
+	b.free()
+	_map.free()
+	_map = null

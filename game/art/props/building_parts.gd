@@ -11,6 +11,8 @@ extends RefCounted
 ##     marble threshold, a wall lamp and a doorbell beside it;
 ##   • door_shutter: a shop's rolling steel shutter, rolled up into its housing over the door, its last slats and
 ##     bottom bar with handles and a lock hasp showing, guide channels down both sides;
+##   • door_shutter_down: the same shutter pulled down for the night over a closed shop (D-1280): corrugated slats
+##     to the ground, a bottom bar with a padlock through the hasp, a strip of rust along the foot;
 ##   • stair_l / stair_r: concrete steps with dark nosings laid over a ramp, a steel handrail on posts on the open
 ##     side (l = rail on −x);
 ##   • pipe_seg / pipe_top / pipe_shoe: a rainwater pipe, one floor long with a clamp, its roof outlet and the
@@ -30,7 +32,7 @@ const DOOR_H := 2.4
 const RISE := 3.0 / 17.0
 const RUN := 4.8 / 17.0
 const STAIR_W := 2.4
-const UNITS := ["win_case", "win_slide", "win_blind", "door_wood", "door_shutter", "stair_l", "stair_r", "pipe_seg", "pipe_top",
+const UNITS := ["win_case", "win_slide", "win_blind", "door_wood", "door_shutter", "door_shutter_down", "stair_l", "stair_r", "pipe_seg", "pipe_top",
 	"pipe_shoe", "band"]
 const SHUTTER_SECTORS := ["market", "fish_market", "docks", "warehouses", "metro"]
 const SIGN_SECTORS := ["market", "fish_market", "docks"]
@@ -45,6 +47,8 @@ const WOOD := Color(0.36, 0.2, 0.1)
 const PVC := Color(0.34, 0.35, 0.36)
 
 ## Small parts merged into one mesh per sector; the rest are drawn instanced (one copy in memory per unit).
+## Light parts merged into each shop-row group's mesh instead of instanced (D-1280): a few draws saved per group.
+const SHOP_MERGED := ["win_blind", "win_grille", "win_ac", "door_shutter", "door_wood"]
 const MERGED := ["pipe_seg", "pipe_top", "pipe_shoe", "band", "platform_edge"]
 
 static var _units := {}
@@ -70,6 +74,8 @@ static func unit_mesh(id: String) -> ArrayMesh:
 			_door_wood(k)
 		"door_shutter":
 			_door_shutter(k)
+		"door_shutter_down":
+			_door_shutter_down(k)
 		"stair_l":
 			_stair(k, -1.0)
 		"stair_r":
@@ -146,7 +152,9 @@ class Batch:
 	var _inst := {}                    ## sector → unit id → Array[Transform3D]
 
 	func put(sector: String, id: String, xf: Transform3D) -> void:
-		if not (id in BuildingParts.MERGED or id in RoomParts.MERGED):
+		# Shop signs merge too (D-1280): eight designs in every 100 m group of the shop rows were eight draws each.
+		var shop_merge := sector.begins_with("shops_") and id in BuildingParts.SHOP_MERGED
+		if not (shop_merge or id in BuildingParts.MERGED or id in RoomParts.MERGED or id.begins_with("shop_sign_")):
 			if not _inst.has(sector):
 				_inst[sector] = {}
 			if not _inst[sector].has(id):
@@ -262,15 +270,17 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 		b.put(o.sector, o.id, o.xf)
 	for o: Dictionary in openings:
 		var xf := Transform3D(Basis(Vector3.UP, o.yaw), o.pos)
-		b.put(o.sector, window_style(o) if not o.door else door_style(o), xf)
+		b.put(o.get("group", o.sector), window_style(o) if not o.door else door_style(o), xf)
 	# A backlit name board over most shop shutters in the Market, Fish Market and Docks (D-1256).
 	for o: Dictionary in openings:
-		if o.door and door_style(o) == "door_shutter" and o.sector in SIGN_SECTORS and o.get("style", "") not in ["warehouse", "station"]:
-			var n := FixtureParts.sign_for(o.pos, o.sector)
+		var style: String = o.get("style", "")
+		var shop_row := style == "shop" or style == "shop_shut"   # the shop-house rows always have boards (D-1280)
+		if o.door and (shop_row or door_style(o) == "door_shutter" and o.sector in SIGN_SECTORS and style not in ["warehouse", "station"]):
+			var n := FixtureParts.sign_for(o.pos, o.sector if not o.get("style", "").begins_with("shop") else "")
 			if n >= 0:
-				b.put(o.sector, "shop_sign_%d" % n, Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
+				b.put(o.get("group", o.sector), "shop_sign_%d" % n, Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
 	for o: Dictionary in blinds:
-		b.put(o.sector, "win_blind", Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
+		b.put(o.get("group", o.sector), "win_blind", Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
 	# Outdoor AC units under some windows, grilles over some blind ones (D-1252). Never a grille over a window you
 	# can see or shoot through: it would look solid and stop nothing.
 	for o: Dictionary in openings + blinds:
@@ -278,7 +288,7 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 			continue
 		var pick := window_extra(o.pos, o.has("door"))
 		if pick != "":
-			b.put(o.sector, pick, Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
+			b.put(o.get("group", o.sector), pick, Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
 	for r: Dictionary in ramps:
 		b.put(r.sector, "stair_l" if r.side > 0.0 else "stair_r", Transform3D(Basis(), r.pos))
 	var doors := {}
@@ -301,7 +311,12 @@ static func window_style(o: Dictionary) -> String:
 
 
 static func door_style(o: Dictionary) -> String:
-	return "door_shutter" if o.sector in SHUTTER_SECTORS or o.get("style", "") in ["warehouse", "station"] else "door_wood"
+	var style: String = o.get("style", "")
+	if style == "shop_back":   # the shop-house's back door is the family's (D-1280)
+		return "door_wood"
+	if style == "shop_shut":   # a shop closed for the night (D-1280)
+		return "door_shutter_down"
+	return "door_shutter" if o.sector in SHUTTER_SECTORS or style in ["warehouse", "station", "shop"] else "door_wood"
 
 
 ## String courses at each floor line and the roof edge, and two rainwater pipes at opposite corners.
@@ -323,18 +338,18 @@ static func _walls(b: Batch, bd: Dictionary) -> void:
 			var yaw: float = [0.0, PI, PI * 0.5, -PI * 0.5][s]
 			var off: Vector3 = [Vector3(0, 0, d * 0.5), Vector3(0, 0, -d * 0.5), Vector3(w * 0.5, 0, 0), Vector3(-w * 0.5, 0, 0)][s]
 			var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(span, 1.0 if y != top + 0.06 else 0.7, 1.0))
-			b.put(bd.sector, "band", Transform3D(basis, c + off + Vector3(0, y, 0)))
+			b.put(bd.get("group", bd.sector), "band", Transform3D(basis, c + off + Vector3(0, y, 0)))
 	# Pipes: on the south face near the east corner and the north face near the west corner.
 	for p in [[Vector3(w * 0.5 - 0.45, 0, d * 0.5), 0.0], [Vector3(-w * 0.5 + 0.45, 0, -d * 0.5), PI]]:
 		var base: Vector3 = c + (p[0] as Vector3)
 		var rot := Basis(Vector3.UP, p[1])
-		b.put(bd.sector, "pipe_shoe", Transform3D(rot, base))
+		b.put(bd.get("group", bd.sector), "pipe_shoe", Transform3D(rot, base))
 		for f in range(0, int(ceil(top / 3.0))):
 			if f * 3.0 + 0.3 < top - 0.4:
 				var seg_h := minf(3.0, top - 0.4 - (f * 3.0 + 0.3))
-				b.put(bd.sector, "pipe_seg", Transform3D(rot * Basis.from_scale(Vector3(1, seg_h / 3.0, 1)),
+				b.put(bd.get("group", bd.sector), "pipe_seg", Transform3D(rot * Basis.from_scale(Vector3(1, seg_h / 3.0, 1)),
 					base + Vector3(0, f * 3.0 + 0.3, 0)))
-		b.put(bd.sector, "pipe_top", Transform3D(rot, base + Vector3(0, top - 0.4, 0)))
+		b.put(bd.get("group", bd.sector), "pipe_top", Transform3D(rot, base + Vector3(0, top - 0.4, 0)))
 
 
 # ---------------------------------------------------------------- windows
@@ -502,6 +517,46 @@ static func _door_shutter(k: PartKit) -> void:
 		k.tube("metal", STEEL, PackedVector3Array([Vector3(sx - 0.06, bottom + 0.03, z + 0.015), Vector3(sx - 0.06, bottom - 0.02, z + 0.05),
 			Vector3(sx + 0.06, bottom - 0.02, z + 0.05), Vector3(sx + 0.06, bottom + 0.03, z + 0.015)]), 0.008, 6)
 	k.box("metal", STEEL, Vector3(0, bottom + 0.0, z + 0.02), Vector3(0.05, 0.08, 0.01))     # lock hasp
+	k.box("paint_matte", Color(0.4, 0.4, 0.38), Vector3(0, 0.012, 0.05), Vector3(w + 0.2, 0.024, 0.5))
+
+
+## A rolling shutter pulled down and locked (D-1280): the housing and guides as above, the curtain of corrugated
+## slats down to the ground (alternate slats a shade apart so the ribs catch the light), a heavier bottom bar, a
+## padlock through the hasp at the foot, and rust creeping up the lowest slats.
+static func _door_shutter_down(k: PartKit) -> void:
+	var w := DOOR_W
+	var h := DOOR_H
+	var z := FACE + 0.05
+	for sx: float in [-1.0, 1.0]:                               # guide channels
+		var x := sx * (w * 0.5 + 0.03)
+		k.box("metal_dark", STEEL, Vector3(x, h * 0.5, z - 0.02), Vector3(0.07, h, 0.01))
+		k.box("metal_dark", STEEL, Vector3(x - sx * 0.03, h * 0.5, z + 0.01), Vector3(0.01, h, 0.06))
+		k.box("metal_dark", STEEL, Vector3(x + sx * 0.03, h * 0.5, z + 0.01), Vector3(0.01, h, 0.06))
+	var hy := h + 0.27
+	k.loft("metal_dark", Color(0.36, 0.37, 0.36), PackedVector3Array([Vector3(-w * 0.5 - 0.1, hy, FACE + 0.17),
+		Vector3(w * 0.5 + 0.1, hy, FACE + 0.17)]), [Vector4(0.2, 0.17, 3.0, 0.0), Vector4(0.2, 0.17, 3.0, 0.0)], Vector3.UP, 16)
+	for sx: float in [-1.0, 1.0]:
+		k.box("metal_dark", STEEL, Vector3(sx * (w * 0.5 + 0.1), hy, FACE + 0.17), Vector3(0.012, 0.36, 0.36))
+	# The curtain: 0.08 m slats, each a flat face and a rib, from the bar up into the housing.
+	var slat := 0.08
+	var n := int(ceil((h + 0.1 - 0.08) / slat))
+	for i in n:
+		var y := 0.08 + i * slat + slat * 0.5
+		var rust := i < 3
+		var col := Color(0.47, 0.49, 0.47) if i % 2 == 0 else Color(0.43, 0.45, 0.43)
+		if rust:
+			col = col.lerp(Color(0.38, 0.22, 0.12), 0.55 - i * 0.15)
+		k.box("metal", col, Vector3(0, y, z), Vector3(w, slat - 0.012, 0.012))
+		k.box("metal_dark", col.darkened(0.25), Vector3(0, y + slat * 0.5 - 0.006, z + 0.008), Vector3(w, 0.012, 0.012))
+	k.box("metal_dark", STEEL, Vector3(0, 0.05, z + 0.01), Vector3(w, 0.1, 0.035))   # bottom bar on the ground
+	for sx: float in [-0.6, 0.6]:                                                         # lifting handles
+		k.tube("metal", STEEL, PackedVector3Array([Vector3(sx - 0.06, 0.12, z + 0.02), Vector3(sx - 0.06, 0.15, z + 0.06),
+			Vector3(sx + 0.06, 0.15, z + 0.06), Vector3(sx + 0.06, 0.12, z + 0.02)]), 0.008, 6)
+	# Padlock through the hasp at the middle of the foot.
+	k.box("metal", STEEL, Vector3(0, 0.16, z + 0.03), Vector3(0.05, 0.1, 0.012))
+	k.box("metal", Color(0.62, 0.52, 0.26), Vector3(0, 0.1, z + 0.06), Vector3(0.07, 0.08, 0.03))       # brass body
+	k.tube("metal", ALU, PackedVector3Array([Vector3(-0.02, 0.14, z + 0.06), Vector3(-0.02, 0.18, z + 0.06),
+		Vector3(0.02, 0.18, z + 0.06), Vector3(0.02, 0.14, z + 0.06)]), 0.006, 6)                          # shackle
 	k.box("paint_matte", Color(0.4, 0.4, 0.38), Vector3(0, 0.012, 0.05), Vector3(w + 0.2, 0.024, 0.5))
 
 

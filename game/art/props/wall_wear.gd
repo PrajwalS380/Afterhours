@@ -27,7 +27,7 @@ static func add(b: BuildingParts.Batch, bd: Dictionary, doors: Dictionary, rng: 
 		var length: float = f[3]
 		var door := doors.has(Vector3i(mid.round()))
 		var face := mid + n * (BuildingParts.FACE + 0.004)
-		var sector: String = bd.sector
+		var sector: String = bd.get("group", bd.sector)   # shop rows draw in 100 m groups (D-1280)
 		# Plinth band, broken at the door.
 		var spans := [Vector2(-length * 0.5 - 0.15, length * 0.5 + 0.15)]
 		if door:

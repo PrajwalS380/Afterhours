@@ -54,12 +54,12 @@ static func place(put: Callable, bd: Dictionary) -> void:
 	var c: Vector3 = bd.c
 	var w: float = bd.w
 	var d: float = bd.d
-	var floors := int(round(float(bd.height) / 3.0))
+	var floors := int(bd.get("rooms", int(round(float(bd.height) / 3.0))))   # shop-houses: only the shop (D-1280)
 	var inner := 0.15                                         # half the wall
 	for f in floors:
 		var y0 := f * 3.0
 		var h := absi(int(floor(c.x * 0.31)) * 11 + int(floor(c.z * 0.23)) * 17 + f * 7)
-		var sector: String = bd.sector
+		var sector: String = bd.get("group", bd.sector)   # shop rows draw in 100 m groups (D-1280)
 		put.call(sector, "fan", Transform3D(Basis(), c + Vector3(0, y0 + 2.75, -d * 0.15)))
 		if w > 20.0:                                          # big halls get a second fan
 			put.call(sector, "fan", Transform3D(Basis(), c + Vector3(-w * 0.25, y0 + 2.75, -d * 0.15)))

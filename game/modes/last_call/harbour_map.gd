@@ -94,6 +94,7 @@ func build(seed_value: int) -> void:
 	for p in [Vector3(-92, 0, -160), Vector3(108, 0, -40), Vector3(-160, 0, 108), Vector3(40, 0, -92),
 			Vector3(92, 0, 160), Vector3(-108, 0, 40)]:
 		_payphone(p)
+	_shop_rows()
 	if palette.realistic:   # realism pass beside the Docks (D-1136): photoscanned materials and props, screens only
 		HarbourDressing.materials(_batch)
 		HarbourDressing.dress(self, WATER_Z)
@@ -114,6 +115,26 @@ func build(seed_value: int) -> void:
 	_park_vehicles()
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--map-timing"):
 		print("MAP timing: merge %d ms, bake %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
+
+
+## Shop-house rows along the roads (D-1196, D-1280), last so nothing above changes; clear of what is built.
+var shop_rows: ShopRows
+
+
+func _shop_rows() -> void:
+	var avoid: Array = []
+	for lp: Dictionary in loot_points:
+		avoid.append(lp.pos)
+	avoid.append_array(payphones)
+	for l in ladders:
+		avoid.append(l.position)
+	avoid.append_array(extraction_points.values())
+	for v: Dictionary in vaults:
+		avoid.append(v.front)
+		avoid.append((v.door as Node3D).position)
+	for spot: Array in VEHICLE_SPOTS:
+		avoid.append(spot[1])
+	shop_rows = ShopRows.add(self, _batch, _rng, avoid)
 
 
 ## Vehicles (SYS-W12 part 2, D-1161): one of each model parked at a road edge a short run from an insertion point,

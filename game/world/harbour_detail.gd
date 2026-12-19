@@ -24,7 +24,11 @@ static func add(root: Node3D, buildings: Array, lamps: Array[Vector3]) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7770
 	var by_sector := {}
+	var shops: Array = []
 	for b: Dictionary in buildings:
+		if b.get("shop", false):
+			shops.append(b)
+			continue
 		if not by_sector.has(b.sector):
 			by_sector[b.sector] = []
 		by_sector[b.sector].append(b)
@@ -81,6 +85,16 @@ static func add(root: Node3D, buildings: Array, lamps: Array[Vector3]) -> Array:
 			if gm:
 				root.add_child(gm)
 				added.append(gm)
+	# The shop-house rows (D-1280): tanks on their roofs only (their windows get AC units from BuildingParts, and
+	# their side walls are shared), in the rows' own 100 m groups, from their own seed so nothing above changes.
+	var srng := RandomNumberGenerator.new()
+	srng.seed = 7771
+	for b: Dictionary in shops:
+		var c: Vector3 = b.c
+		for k in srng.randi_range(0, 2):
+			var p := c + Vector3(srng.randf_range(-b.w * 0.3, b.w * 0.3), b.height, srng.randf_range(-b.d * 0.3, b.d * 0.3))
+			var blue := srng.randf() < 0.25
+			batch.put(b.get("group", b.sector), "roof_tank_b" if blue else "roof_tank", Transform3D(Basis(Vector3.UP, srng.randf() * TAU), p))
 	added.append_array(batch.finish(root))
 	if lamps.size() > 1:
 		var wires := _wires(lamps)

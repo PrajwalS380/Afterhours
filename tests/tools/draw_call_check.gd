@@ -8,6 +8,13 @@ extends Node
 
 const Cmdline := preload("res://game/core/cmdline.gd")
 const SectorRenders := preload("res://tests/tools/sector_renders.gd")
+## Views down the roads between the shop-house rows (D-1280): [eye, look at].
+const ROAD_VIEWS := {
+	"road_ns_east": [Vector3(96, 1.7, 112), Vector3(104, 3, 200)],
+	"road_ns_west": [Vector3(-96, 1.7, -60), Vector3(-104, 3, -200)],
+	"road_ew_north": [Vector3(-130, 1.7, -96), Vector3(-260, 3, -104)],
+	"road_crossing": [Vector3(92, 1.7, -92), Vector3(40, 4, -40)],
+}
 
 
 func _ready() -> void:
@@ -36,6 +43,17 @@ func _ready() -> void:
 			var c := HarbourMap.sector_center(id)
 			cam.global_position = c + SectorRenders.VIEWS[id][0]
 			cam.look_at(c + SectorRenders.VIEWS[id][1])
+			for i in 6:
+				await get_tree().process_frame
+			var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+			worst = maxi(worst, calls)
+			print("DRAW CALLS %s %s %d" % [tier, id, calls])
+			if calls > budget:
+				printerr("over budget: %s %s %d > %d" % [tier, id, calls, budget])
+				failed += 1
+		for id in ROAD_VIEWS:
+			cam.global_position = ROAD_VIEWS[id][0]
+			cam.look_at(ROAD_VIEWS[id][1])
 			for i in 6:
 				await get_tree().process_frame
 			var calls := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
