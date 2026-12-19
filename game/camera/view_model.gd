@@ -13,7 +13,7 @@ extends Node3D
 ## capsule and doesn't poke through walls. Looks only: aim, spread and recoil rules don't read it (T-19).
 
 const SCALE := 0.35
-const LAYER := 11                    ## render layer of the first-person gun (only its own fill light reaches it)
+const LAYER := 11                    ## render layer of the first-person gun (its own fill light reaches only this layer)
 ## Where the sight point sits at the hip (camera space, metres at full scale), and how the gun is angled.
 const HIP := Vector3(0.12, -0.115, -0.44)
 const HIP_ROT := Vector3(0.02, 0.015, -0.06)
@@ -125,6 +125,9 @@ func _build(id: String) -> void:
 		l.light_cull_mask = 1 << (LAYER - 1)
 		l.omni_range = 1.2
 		l.light_energy = 0.28
+		# flat over its range (D-1302): the view model is built at 0.35 scale, so its hands sit ~10 cm from this light,
+		# and the usual 1/distance fall-off made it ~10x too bright there: dark gloves and sleeves came out pale grey
+		l.omni_attenuation = 0.0
 		l.light_color = Color(0.85, 0.88, 1.0)
 		l.shadow_enabled = false
 		l.position = Vector3(-0.08, 0.12, 0.05)
