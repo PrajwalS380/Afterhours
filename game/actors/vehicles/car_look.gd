@@ -1,7 +1,7 @@
 class_name CarLook
 extends VehicleLook
 ## A car built part by part (realism pass, D-1213), from its VehicleData side profiles plus a per-model style.
-## Three fictional Indian-street cars: the Pikoo hatch, the Saranga sedan and the Dabba van. Everything code-made
+## Fictional Indian-street cars: the Pikoo hatch, the Saranga sedan, the Dabba van and the Garuda SUV (D-1369). Everything code-made
 ## with PartKit:
 ##   • body: cross-sections along the length that follow the side profile, rounded in plan at both ends, with a
 ##     shoulder crease, a little tumblehome, and real wheel-arch openings (the body lifts over each wheel), black
@@ -24,6 +24,8 @@ const STYLE := {
 	"pikoo": {"rear": "hatch", "grille": "mesh", "rim": "five", "cladding": true, "spoiler": true, "antenna": true},
 	"saranga": {"rear": "boot", "grille": "bars", "rim": "multi", "chrome": true, "antenna": true},
 	"dabba": {"rear": "van", "grille": "slats", "rim": "steel", "rails": true, "sliding": true},
+	"garuda": {"rear": "hatch", "grille": "bars", "rim": "five", "cladding": true, "rails": true, "chrome": true,
+		"spoiler": true},   # the intro's black SUV (D-1369)
 }
 const P_BODY := 0.22                 ## squareness of the body sections (lower = boxier)
 const SIDES := 32                    ## points round a body section

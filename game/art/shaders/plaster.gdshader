@@ -22,7 +22,9 @@ void fragment() {
 	vec2 p = n.y > 0.5 ? world_pos.xz : (n.x > 0.5 ? world_pos.zy : world_pos.xy);
 	float g = texture(grain_noise, p * 2.3).r;
 	float big = texture(grain_noise, p * 0.17).r;
-	float peeled = smoothstep(0.78 - peel * 0.25, 0.8 - peel * 0.25, big * 0.75 + g * 0.25);
+	// Paint comes off in flakes gathered in a few areas, not an even speckle (small washed-out spots on a strong
+	// colour read as its opposite: pink on teal, like spatter) (D-1369).
+	float peeled = smoothstep(0.72 - peel * 0.22, 0.745 - peel * 0.22, big * 0.9 + g * 0.1);
 	float h = world_pos.y - floor_y;
 	float damp = smoothstep(0.7, 0.0, h) * (0.6 + 0.4 * texture(grain_noise, vec2(p.x * 0.8, h * 0.3)).r);
 	// Seepage under each storey's slab (D-1365): a band under the ceiling line, storey by storey on a tall outside
@@ -32,7 +34,7 @@ void fragment() {
 	// Under the top coat: old whitewash and cement, a lighter, washed-out version of the paint. A fixed grey read
 	// pink-red against a green paint at night, like spatter (D-1365).
 	float lum = dot(paint, vec3(0.3, 0.59, 0.11));
-	vec3 old_coat = mix(under, mix(vec3(lum), paint, 0.4) * 1.12, 0.7);
+	vec3 old_coat = mix(under, mix(vec3(lum), paint, 0.6) * 1.1, 0.75);
 	vec3 col = mix(paint * (0.88 + 0.24 * g), old_coat * (0.8 + 0.3 * g), peeled);
 	float stain = clamp(damp + top, 0.0, 1.0);
 	col = mix(col, col * vec3(0.6, 0.62, 0.52), stain);   // damp leaves a dull green-brown, not just a shadow

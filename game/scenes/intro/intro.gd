@@ -528,6 +528,10 @@ func _build_world() -> void:
 	var prof: Dictionary = Graphics.profile()
 	var we := WorldEnvironment.new()
 	_env = NightKit.environment("heavy rain", prof)
+	# A readable night on a phone (D-1369), a step under the match maps (Greybox.NIGHT_AMBIENT) so the blackout
+	# beat still has somewhere darker to go when the city's lights die.
+	_env.ambient_light_energy = Greybox.NIGHT_AMBIENT * 0.8
+	_env.tonemap_exposure = 1.55
 	we.environment = _env
 	add_child(we)
 	_flash = DirectionalLight3D.new()                       # lightning
@@ -815,35 +819,16 @@ func _build_suv() -> void:
 	_suv = Node3D.new()
 	_suv.position = Vector3(3, 0, -30)
 	add_child(_suv)
-	var body_paint: Color = info.suv
-	var paint := NightKit.paint(body_paint, 0.22, 0.55)
-	paint.clearcoat_enabled = true
-	paint.clearcoat = 1.0
-	paint.clearcoat_roughness = 0.08
-	var body := BoxMesh.new()
-	body.size = Vector3(1.95, 0.85, 4.7)
-	NightKit.mesh(_suv, body, paint, Vector3(0, 0.85, 0))
-	var cabin := BoxMesh.new()
-	cabin.size = Vector3(1.8, 0.7, 2.9)
-	NightKit.mesh(_suv, cabin, paint, Vector3(0, 1.62, 0.25))
-	var tint := NightKit.paint(Color("05070a"), 0.04, 0.2)
-	var glass := BoxMesh.new()
-	glass.size = Vector3(1.82, 0.5, 2.6)
-	NightKit.mesh(_suv, glass, tint, Vector3(0, 1.66, 0.25))
-	var wheel := CylinderMesh.new()
-	wheel.top_radius = 0.38
-	wheel.bottom_radius = 0.38
-	wheel.height = 0.28
-	var rubber := NightKit.paint(Color("0b0b0b"), 0.85)
-	for c in [Vector2(-0.95, -1.5), Vector2(0.95, -1.5), Vector2(-0.95, 1.5), Vector2(0.95, 1.5)]:
-		NightKit.mesh(_suv, wheel, rubber, Vector3(c.x, 0.38, c.y), Vector3(0, 0, PI / 2.0))
-	var head := NightKit.glow_mat(Color("f4f8ff"), 8.0)
-	var tail := NightKit.glow_mat(Color("ff1a14"), 4.0)
-	var lamp := BoxMesh.new()
-	lamp.size = Vector3(0.36, 0.12, 0.06)
-	for side in [-0.7, 0.7]:
-		NightKit.mesh(_suv, lamp, head, Vector3(side, 0.95, 2.36))
-		NightKit.mesh(_suv, lamp, tail, Vector3(side, 0.95, -2.36))
+	# D-1369: the Garuda SUV, built part by part like the drivable cars, in this player's seeded colour, lamps lit.
+	# Its own head-lamp spots stay off: the intro's one animated beam below does the lighting.
+	var d := (load("res://game/data/vehicles/garuda.tres") as VehicleData).duplicate() as VehicleData
+	d.paint = info.suv
+	var look := VehicleLook.build(d)
+	look.rotation.y = PI   # the car models face -z; this one drives towards +z
+	_suv.add_child(look)
+	look.set_engine(true)
+	for beam_light in look._beams:
+		beam_light.visible = false
 	_suv_light = SpotLight3D.new()
 	_suv_light.position = Vector3(0, 0.95, 2.4)
 	_suv_light.light_energy = 6.0
