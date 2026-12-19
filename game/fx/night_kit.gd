@@ -172,6 +172,13 @@ static func brick(color: Color, lit_chance := 0.35, windows := true) -> ShaderMa
 	return m
 
 
+## An indoor polished floor (red oxide, IPS): seamless and glossy, worn lighter where people walk (D-1370).
+static func polished_floor(color: Color) -> ShaderMaterial:
+	var m := concrete(color)
+	m.set_shader_parameter("polished", true)
+	return m
+
+
 static func concrete(color: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = CONCRETE

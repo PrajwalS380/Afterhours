@@ -564,7 +564,7 @@ func _build_world() -> void:
 func _build_room() -> void:
 	var wall := NightKit.plaster(Color(0.33, 0.50, 0.49), ROOM_Y)
 	var ceiling := NightKit.plaster(Color(0.78, 0.77, 0.72), ROOM_Y, 0.15)
-	var floor_m := NightKit.concrete(Color(0.32, 0.12, 0.09))          # red-oxide floor
+	var floor_m := NightKit.polished_floor(Color(0.22, 0.095, 0.07))    # red-oxide floor (D-1370)
 	_box(Vector3(0, ROOM_Y - 0.1, 0), Vector3(4.4, 0.2, 4.4), floor_m)
 	_box(Vector3(0, ROOM_Y + 3.1, 0), Vector3(4.4, 0.2, 4.4), ceiling)
 	_box(Vector3(-2.1, ROOM_Y + 1.5, 0), Vector3(0.2, 3.0, 4.4), wall)
@@ -578,14 +578,8 @@ func _build_room() -> void:
 	var pane := QuadMesh.new()
 	pane.size = Vector2(1.56, 1.3)
 	NightKit.mesh(self, pane, _glass, Vector3(0, ROOM_Y + 1.55, -2.04))
-	var frame := NightKit.paint(Color("5a3c24"), 0.7)
-	_box(Vector3(-0.78, ROOM_Y + 1.55, -2.0), Vector3(0.06, 1.3, 0.08), frame, false)
-	_box(Vector3(0.78, ROOM_Y + 1.55, -2.0), Vector3(0.06, 1.3, 0.08), frame, false)
-	_box(Vector3(0, ROOM_Y + 1.55, -2.0), Vector3(0.04, 1.3, 0.06), frame, false)
-	_box(Vector3(0, ROOM_Y + 0.92, -2.0), Vector3(1.6, 0.06, 0.12), frame, false)
-	var iron := NightKit.paint(Color("23272b"), 0.5, 0.7)
-	for i in 5:                                                                  # window grill outside the glass
-		_box(Vector3(-0.6 + i * 0.3, ROOM_Y + 1.55, -2.22), Vector3(0.02, 1.3, 0.02), iron, false)
+	# D-1370: the same room as the hideout (it is the player's), so the same window: frame, mullion, sill, grille.
+	_kit("intro_window", Vector3(0, ROOM_Y + 1.55, -2.0), 0.0, func(k: PartKit) -> void: HideoutRoom.window_frame(k, Vector2(1.6, 1.3)))
 	_frame_label = Label3D.new()                                                 # the scratched number (AC8)
 	_frame_label.text = str(info.window)
 	_frame_label.font_size = 48
@@ -594,21 +588,20 @@ func _build_room() -> void:
 	_frame_label.position = Vector3(-0.5, ROOM_Y + 0.955, -1.93)
 	_frame_label.rotation.x = -PI / 2.0 + 0.25
 	add_child(_frame_label)
-	_box(Vector3(0.45, ROOM_Y + 1.0, -1.95), Vector3(0.07, 0.12, 0.07), NightKit.paint(Color("c4c8cc"), 0.18, 1.0), false)   # steel tumbler
+	_kit("intro_tumbler", Vector3(0.45, ROOM_Y + 0.9, -1.93), 0.0, steel_tumbler)
 	_box(Vector3(-1.45, ROOM_Y + 1.5, 2.1), Vector3(1.3, 3.0, 0.2), wall)       # door wall, left
 	_box(Vector3(1.45, ROOM_Y + 1.5, 2.1), Vector3(1.3, 3.0, 0.2), wall)        # right
 	_box(Vector3(0, ROOM_Y + 2.6, 2.1), Vector3(1.6, 0.8, 0.2), wall)
-	# Furniture: a charpai (rope cot), a steel almirah, a bucket.
-	var wood := NightKit.paint(Color("4a3020"), 0.8)
-	_box(Vector3(-1.35, ROOM_Y + 0.4, 0.3), Vector3(0.9, 0.08, 1.9), wood, false)
-	_box(Vector3(-1.35, ROOM_Y + 0.47, 0.3), Vector3(0.8, 0.06, 1.8), NightKit.paint(Color("6e5b45"), 0.95), false)
-	for c in [Vector2(-1.75, -0.6), Vector2(-0.95, -0.6), Vector2(-1.75, 1.2), Vector2(-0.95, 1.2)]:
-		_box(Vector3(c.x, ROOM_Y + 0.2, c.y), Vector3(0.07, 0.4, 0.07), wood, false)
-	_box(Vector3(1.6, ROOM_Y + 0.9, 1.3), Vector3(0.8, 1.8, 0.5), NightKit.paint(Color("6f767c"), 0.35, 0.85), false)
-	_box(Vector3(1.4, ROOM_Y + 0.17, -1.5), Vector3(0.32, 0.34, 0.32), NightKit.paint(Color("2f5f8c"), 0.4), false)
+	# Furniture (D-1370): the hideout's cot, almirah, chappals and clothes peg, and a bucket with a mug.
+	_kit("intro_cot", Vector3(-1.5, ROOM_Y, 0.3), 0.0, HideoutRoom.cot)
+	_kit("intro_almirah", Vector3(1.72, ROOM_Y, 1.3), PI, HideoutRoom.almirah)
+	_kit("intro_bucket", Vector3(1.4, ROOM_Y, -1.5), 0.4, bucket)
+	_kit("intro_chappals", Vector3(0.45, ROOM_Y, 1.55), 2.6, HideoutRoom.chappals)
+	_kit("intro_clothes", Vector3(-2.0, ROOM_Y, 1.55), 0.0, HideoutRoom.clothes_hook)
 	# A tube light on the back wall that flickers, and a slow ceiling fan.
 	_tube_mat = NightKit.glow_mat(Color("e8f4ff"), 4.0)
-	_box(Vector3(0, ROOM_Y + 2.55, 1.96), Vector3(1.2, 0.04, 0.04), _tube_mat, false)
+	_kit("intro_tube", Vector3(0, ROOM_Y + 3.0, 2.0), PI, HideoutRoom.tube_batten)
+	_box(Vector3(0, ROOM_Y + 2.795, 1.925), Vector3(1.12, 0.026, 0.026), _tube_mat, false)
 	_tube = OmniLight3D.new()
 	_tube.position = Vector3(0, ROOM_Y + 2.45, 1.7)
 	_tube.light_color = Color("e8f4ff")
@@ -616,19 +609,58 @@ func _build_room() -> void:
 	_tube.shadow_enabled = bool(Graphics.profile().get("shadows", false))
 	add_child(_tube)
 	_fan = Node3D.new()
-	_fan.position = Vector3(0, ROOM_Y + 2.85, 0)
+	_fan.position = Vector3(0, ROOM_Y + 2.65, 0)
 	add_child(_fan)
-	var fan_m := NightKit.paint(Color("3a3a36"), 0.5, 0.4)
-	for k in 3:
-		var blade := NightKit.mesh(_fan, BoxMesh.new(), fan_m, Vector3.ZERO, Vector3(0, k * TAU / 3.0, 0))
-		(blade.mesh as BoxMesh).size = Vector3(0.12, 0.015, 1.3)
-		blade.position = Basis(Vector3.UP, k * TAU / 3.0) * Vector3(0, 0, 0.65)
+	var fk := PartKit.new()
+	if not PartKit.cached("intro_fan"):
+		HideoutRoom.ceiling_fan(fk)
+	fk.commit(_fan, "Look", 30.0, "intro_fan")
+	_kit("intro_fan_rod", Vector3(0, ROOM_Y + 3.0, 0), 0.0, HideoutRoom.fan_rod)
 	for i in 6:                                                                  # wet footprints (idle help)
 		var z := -0.2 + i * 1.0 if i < 3 else 4.0 + (i - 3) * 4.0
 		var y := ROOM_Y + 0.02 if i < 3 else ROOM_Y + (z - 2.5) / 8.0 * (ROOF_Y - ROOM_Y) + 0.05
 		var fp := _box(Vector3(0.15 if i % 2 else -0.15, y, z), Vector3(0.12, 0.01, 0.26), NightKit.glow_mat(Color("3dd6ff"), 2.0), false)
 		fp.visible = false
 		_footprints.append(fp)
+
+
+## A PartKit look at `at`, turned `yaw` about Y, built once per key (D-1370).
+func _kit(key: String, at: Vector3, yaw: float, build: Callable) -> void:
+	var n := Node3D.new()
+	n.name = key.to_pascal_case()
+	n.position = at
+	n.rotation.y = yaw
+	add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Look", 30.0, key)
+
+
+## A steel tumbler on the sill (origin under it): rolled rim, a bead near the foot, brushed steel.
+static func steel_tumbler(k: PartKit) -> void:
+	k.lathe("cast", Color(0.62, 0.63, 0.64), Vector3.ZERO, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0),
+		Vector2(0.026, 0.0), Vector2(0.028, 0.006), Vector2(0.027, 0.012), Vector2(0.034, 0.11), Vector2(0.036, 0.114),
+		Vector2(0.033, 0.112), Vector2(0.026, 0.008), Vector2(0.0, 0.008)]), 20)
+
+
+## A plastic bucket with a steel handle and a mug hooked on the rim (origin under the bucket).
+static func bucket(k: PartKit) -> void:
+	var blue := Color(0.1, 0.25, 0.45)
+	k.lathe("polymer", blue, Vector3.ZERO, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.01), Vector2(0.115, 0.0),
+		Vector2(0.125, 0.01), Vector2(0.16, 0.3), Vector2(0.172, 0.305), Vector2(0.17, 0.318), Vector2(0.155, 0.31),
+		Vector2(0.118, 0.025), Vector2(0.0, 0.03)]), 24)
+	k.torus("polymer", blue.darkened(0.15), Vector3(0, 0.25, 0), Vector3.UP, 0.153, 0.004, 24, 4)   # moulded ring
+	var h := PackedVector3Array()
+	for i in 13:
+		var a := PI * i / 12.0
+		h.append(Vector3(cos(a) * 0.168, 0.29 + sin(a) * 0.13, 0.0))
+	k.tube("metal", Color(0.55, 0.55, 0.55), h, 0.003, 5, false)
+	var m := Vector3(0.0, 0.2, 0.17)   # the mug hanging on the rim
+	k.lathe("polymer", Color(0.75, 0.2, 0.15), m, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.045, 0.0),
+		Vector2(0.05, 0.1), Vector2(0.046, 0.1), Vector2(0.041, 0.006), Vector2(0.0, 0.006)]), 16)
+	k.tube("polymer", Color(0.75, 0.2, 0.15), PackedVector3Array([m + Vector3(0, 0.09, -0.04), m + Vector3(0, 0.13, -0.06),
+		m + Vector3(0, 0.12, -0.02)]), 0.009, 6, false)
 
 
 ## The rest of the chawl: the floors below, the stairs up and the roof with its parapet.
