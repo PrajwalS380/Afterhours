@@ -7,7 +7,8 @@ var _timer := 0.0
 
 
 func _ready() -> void:
-	position = Vector2(210, 44)
+	# D-1332: under the MENU / SET buttons, clear of the compass strip.
+	position = Vector2(24, 108)
 	add_theme_font_size_override("font_size", 17)
 	add_theme_color_override("font_color", Color("7dff9a"))
 	add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))

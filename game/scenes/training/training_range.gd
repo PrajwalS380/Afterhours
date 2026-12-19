@@ -97,6 +97,9 @@ func _process(_delta: float) -> void:
 	# The tutorial partner waits for you: no bleeding out while you learn to revive.
 	if tutorial_partner and tutorial_partner.is_downed():
 		tutorial_partner.vitals.bleed_left = Vitals.BLEED_OUT_TIME
+	if _hud_label:
+		# D-1332: a dev readout; it shows with SET → "Show performance", under the perf line.
+		_hud_label.visible = bool(Settings.get_value("graphics", "show_performance"))
 	if _hud_label and player.vehicle:
 		var v := player.vehicle
 		_hud_label.text = UiKit.t("%d FPS · %s · %d km/h · %d%%") % [Engine.get_frames_per_second(),
@@ -109,6 +112,82 @@ func _process(_delta: float) -> void:
 
 
 # ---------------------------------------------------------------- world
+
+## D-1332: a painted range board on two legs, turned to face `toward`, instead of text floating in the air.
+func _board_sign(text: String, at: Vector3, toward: Vector3) -> void:
+	var holder := Node3D.new()
+	holder.name = "BoardSign"
+	add_child(holder)
+	holder.position = at
+	var flat := Vector3(toward.x, at.y, toward.z)
+	if flat.distance_to(at) > 0.1:
+		holder.look_at(at + (at - flat), Vector3.UP)
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = 40
+	label.pixel_size = 0.0035
+	label.outline_size = 0
+	label.modulate = Color("e8ecef")
+	label.position = Vector3(0, 0, 0.03)
+	holder.add_child(label)
+	var width := label.get_aabb().size.x + 0.4
+	var board := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(width, 0.36, 0.04)
+	board.mesh = bm
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color("1f3a4a")
+	paint.roughness = 0.7
+	board.material_override = paint
+	holder.add_child(board)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color("6d7176")
+	steel.metallic = 0.6
+	steel.roughness = 0.45
+	for side in [-1.0, 1.0]:
+		var leg := MeshInstance3D.new()
+		var lm := BoxMesh.new()
+		lm.size = Vector3(0.05, at.y + 0.18, 0.05)
+		leg.mesh = lm
+		leg.material_override = steel
+		leg.position = Vector3(side * (width * 0.5 - 0.12), -lm.size.y * 0.5 + 0.18, -0.05)
+		holder.add_child(leg)
+
+
+## D-1332: a weathered white sign plate with a dark rim, bolted to the marker post.
+func _distance_plate(at: Vector3) -> void:
+	var rim := MeshInstance3D.new()
+	var rim_box := BoxMesh.new()
+	rim_box.size = Vector3(0.84, 0.46, 0.03)
+	rim.mesh = rim_box
+	var rim_mat := StandardMaterial3D.new()
+	rim_mat.albedo_color = Color("2a2d33")
+	rim_mat.roughness = 0.6
+	rim_mat.metallic = 0.4
+	rim.material_override = rim_mat
+	rim.position = at
+	add_child(rim)
+	var stem := MeshInstance3D.new()   # a galvanised upright from the post cap up behind the plate
+	var stem_mesh := CylinderMesh.new()
+	stem_mesh.top_radius = 0.018
+	stem_mesh.bottom_radius = 0.018
+	stem_mesh.height = at.y - 0.98 + 0.2
+	stem_mesh.radial_segments = 8
+	stem.mesh = stem_mesh
+	stem.material_override = rim_mat
+	stem.position = Vector3(at.x, 0.98 + stem_mesh.height * 0.5, at.z - 0.03)
+	add_child(stem)
+	var face := MeshInstance3D.new()
+	var face_box := BoxMesh.new()
+	face_box.size = Vector3(0.78, 0.4, 0.012)
+	face.mesh = face_box
+	var face_mat := StandardMaterial3D.new()
+	face_mat.albedo_color = Color("d9d6cc")
+	face_mat.roughness = 0.75
+	face.material_override = face_mat
+	face.position = at + Vector3(0, 0, 0.018)
+	add_child(face)
+
 
 func _build_world() -> void:
 	var g := _greybox
@@ -135,6 +214,13 @@ func _build_world() -> void:
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.position = Vector3(-6, 1.6, z)
 		label.modulate = Color("bfe9ff")
+		if g.realistic:   # D-1332: a painted plate on the post, facing the firing line, not floating text
+			_distance_plate(Vector3(-6, 1.25, z))
+			label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+			label.font_size = 64
+			label.outline_size = 0
+			label.modulate = Color("1b1d22")
+			label.position = Vector3(-6, 1.25, z + 0.035)
 		add_child(label)
 	g.box("lane_line", Vector3(-5.2, 0.01, SPAWN.z - 40.0), Vector3(0.08, 0.02, 80), "neon_cyan")
 
@@ -256,13 +342,7 @@ func _spawn_rack() -> void:
 	var gear := ["vest_1", "vest_2", "vest_3", "helmet_1", "helmet_2", "helmet_3", "bandage", "medkit", "adrenaline"]
 	for i in gear.size():
 		LootItem.spawn(self, gear[i], SPAWN + Vector3(-7 + (i % 3) * 1.4, 0.0, -1 + int(i / 3) * 1.4), -1, 3.0)
-	var sign := Label3D.new()
-	sign.text = UiKit.t("WEAPON RACK — stand close and tap PICK UP")
-	sign.font_size = 40
-	sign.pixel_size = 0.004
-	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sign.position = SPAWN + Vector3(6, 1.8, 2)
-	add_child(sign)
+	_board_sign(UiKit.t("WEAPON RACK — stand close and tap PICK UP"), SPAWN + Vector3(6.75, 1.55, 2), SPAWN)
 
 
 ## Vehicle lot beside the spawn (SYS-W12): one of each model, nose out; walk up and tap DRIVE.
@@ -289,13 +369,7 @@ func _spawn_vehicles() -> void:
 		add_child(line)
 	for x in [29.0, 40.0]:                        # sodium lamps over the lot
 		g.light(Vector3(x, 5.5, 37.5), Color(1.0, 0.72, 0.42), 4.0, 14.0)
-	var sign := Label3D.new()
-	sign.text = UiKit.t("VEHICLES — walk up and tap DRIVE · jump = handbrake")
-	sign.font_size = 40
-	sign.pixel_size = 0.004
-	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sign.position = Vector3(33, 2.6, 39.5)
-	add_child(sign)
+	_board_sign(UiKit.t("VEHICLES — walk up and tap DRIVE · jump = handbrake"), Vector3(33, 2.4, 39.5), Vector3(33, 1.6, 30))
 
 
 func _spawn_targets() -> void:
@@ -352,8 +426,10 @@ func _build_ui() -> void:
 			_open_settings())
 
 	_hud_label = Label.new()
-	_hud_label.position = Vector2(210, 16)
-	_hud_label.add_theme_font_size_override("font_size", 20)
+	_hud_label.position = Vector2(24, 132)
+	_hud_label.add_theme_font_size_override("font_size", 16)
+	_hud_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_hud_label.add_theme_constant_override("outline_size", 5)
 	_hud_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
 	_layer.add_child(_hud_label)
 

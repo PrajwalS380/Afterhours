@@ -50,6 +50,10 @@ func count() -> int:
 	return amount if amount >= 0 else int(info().get("amount", 1))
 
 
+const NAME_RANGE := 6.0
+const NAME_RANGE_CLUE := 12.0
+
+
 func _ready() -> void:
 	add_to_group("loot")
 	var kind := str(info().get("kind", ""))
@@ -60,11 +64,17 @@ func _ready() -> void:
 	add_child(mesh)
 	var label := Label3D.new()
 	label.text = UiKit.t(str(CLUE_NAMES.get(clue_kind, "Clue"))) if kind == "clue" else str(info().get("name", item_id))
-	label.position.y = 0.45
+	label.name = "Name"
+	label.position.y = 0.36
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.font_size = 40
-	label.pixel_size = 0.005
-	label.modulate = Color(1, 1, 1, 0.85)
+	label.font_size = 32
+	label.pixel_size = 0.004
+	label.outline_size = 8
+	label.modulate = Color(1, 1, 1, 0.9)
+	# D-1332: the name shows only when you're close and fades out, so a room of loot isn't a cloud of text.
+	label.visibility_range_end = NAME_RANGE_CLUE if kind == "clue" else NAME_RANGE
+	label.visibility_range_end_margin = 2.0
+	label.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	add_child(label)
 
 
