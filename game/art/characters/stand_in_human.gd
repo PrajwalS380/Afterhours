@@ -727,6 +727,7 @@ func _pose(delta: float) -> void:
 	t.hip_l = s * swing + run * 0.3 * maxf(0.0, s)    # running, the knee drives up in front more than the leg
 	t.hip_r = -s * swing + run * 0.3 * maxf(0.0, -s)  # reaches back
 	t.torso_x -= 0.1 * run                             # and the body leans into it
+	t.hips_x -= 0.09 * run                             # D-1344: from the hips down too: a runner leans as a whole
 	t.knee_l = knee_bend(_phase, true, move) if _speed > 0.25 else 0.0
 	t.knee_r = knee_bend(_phase, false, move) if _speed > 0.25 else 0.0
 	t.shoulder_l = -s * swing * 0.7
