@@ -2,13 +2,16 @@ class_name ViewHands
 extends Node3D
 ## First-person hands for a gun (D-1212): gloved hands wrapped round the grip and the handguard (or both on a
 ## pistol's grip), knuckles, finger joints, an index finger along the frame above the trigger, a thumb over the
-## top, cuffs and sleeves running back out of view. Built part by part (PartKit) once per gun, in the gun's own
+## top, cuffs and sleeves running back out of view. Two-tone (D-1374): tan leather on the fingers' first segments and
+## tips and a velcro wrist strap, a hard knuckle guard, so each finger reads apart at phone size. Built part by part (PartKit) once per gun, in the gun's own
 ## frame, so they move with it.
 
 const GLOVE := Color(0.075, 0.072, 0.068)
 const GLOVE_PAD := Color(0.13, 0.12, 0.11)
 const SLEEVE := Color(0.11, 0.12, 0.1)
 const CUFF := Color(0.05, 0.05, 0.05)
+const TAN := Color(0.2, 0.15, 0.09)       ## synthetic leather reinforcements and the wrist strap (D-1374)
+const GUARD := Color(0.03, 0.03, 0.032)   ## the moulded knuckle guard
 const PISTOLS := {"vesper9": true, "volt_t2": true}
 
 
@@ -36,6 +39,14 @@ static func build(gun_id: String) -> ViewHands:
 func _finger(k: PartKit, pts: PackedVector3Array, r: float) -> void:
 	k.tube("fabric", GLOVE, pts, r, 8, true)
 	k.blob("fabric", GLOVE, pts[pts.size() - 1], Vector3(r, r, r), Basis(), 0.6, 8, 6)        # rounded tip
+	# D-1374: a tan leather reinforcement over the first segment and the fingertip, so each finger reads apart
+	var a := pts[0].lerp(pts[1], 0.25)
+	var b := pts[0].lerp(pts[1], 0.85)
+	k.cyl("leather", TAN, a, b, r * 1.07, r * 1.06, 8)
+	var tip := pts[pts.size() - 1]
+	var into := (pts[pts.size() - 2] - tip).normalized()
+	k.cyl("leather", TAN, tip + into * r * 0.2, tip + into * r * 1.6, r * 1.05, r * 1.06, 8)
+	k.blob("leather", TAN, tip, Vector3(r * 1.05, r * 1.05, r * 1.05), Basis(), 0.6, 8, 6)
 	k.fine = true
 	for i in range(1, pts.size() - 1):
 		k.torus("fabric", GLOVE.darkened(0.3), pts[i], (pts[i + 1] - pts[i - 1]).normalized(), r * 1.02, r * 0.12, 10, 3)
@@ -58,6 +69,8 @@ func _right_hand(k: PartKit, grip: Vector3) -> void:
 		Basis(Vector3.RIGHT, -0.3), 0.35)
 	k.blob("leather", GLOVE_PAD, grip + GunLook.P(-0.01, 0.0, 0.034), Vector3(0.006, 0.03, 0.022),
 		Basis(Vector3.RIGHT, -0.3), 0.3)                                                         # knuckle pad
+	k.blob("plastic_gloss", GUARD, grip + GunLook.P(-0.006, -0.002, 0.04), Vector3(0.005, 0.032, 0.012),
+		Basis(Vector3.RIGHT, -0.3), 0.25)                                                        # knuckle guard
 	# middle, ring and little fingers wrap the front of the grip to the left side
 	for i in 3:
 		var y := -0.012 - i * 0.019
@@ -110,6 +123,9 @@ func _sleeve(k: PartKit, wrist: Vector3, elbow: Vector3) -> void:
 	var d := (elbow - wrist).normalized()
 	k.cyl("fabric", GLOVE, wrist, wrist + d * 0.035, 0.024, 0.026, 12)
 	k.cyl("rubber", CUFF, wrist + d * 0.03, wrist + d * 0.05, 0.028, 0.029, 12)
+	k.cyl("leather", TAN, wrist + d * 0.008, wrist + d * 0.026, 0.0265, 0.0275, 12)            # velcro wrist strap
+	var side := Vector3.UP.cross(d).normalized() if absf(d.y) < 0.95 else Vector3.RIGHT
+	k.box("leather", TAN.darkened(0.2), wrist + d * 0.017 + side * 0.027, Vector3(0.012, 0.016, 0.02))   # its tab
 	var path := PackedVector3Array()
 	var secs := []
 	for i in 7:
