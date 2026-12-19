@@ -57,6 +57,43 @@ func _ready() -> void:
 	EventBus.sound_heard.connect(func(_p: Vector3, kind: String, _l: float) -> void:
 		if kind == "gunshot":
 			ladder.note_combat(_now()))
+	if not NetService.is_server_mode():
+		get_tree().node_added.connect(_on_node_added)   # D-1355: brightness on every scene's light
+
+
+## D-1355: the player's Brightness (Settings → Graphics, 0–100, 50 = the scene as authored) as a multiplier on each
+## scene's exposure: 0 → ×0.57, 100 → ×1.74 (±0.8 stops), so a dark night stays readable on a dim phone screen in
+## daylight, or darker for a dark room. Every scene keeps its own authored exposure; this only scales it.
+static func brightness_factor(v: int) -> float:
+	return pow(2.0, float(clampi(v, 0, 100) - 50) / 50.0 * 0.8)
+
+
+func exposure_scale() -> float:
+	return brightness_factor(int(Settings.get_value("graphics", "brightness")))
+
+
+## Saves the player's brightness and puts it on every scene light now (night-clock scenes pick it up on their next
+## step: PhaseLook multiplies by exposure_scale() too).
+func set_brightness(v: int) -> void:
+	Settings.set_value("graphics", "brightness", clampi(v, 0, 100))
+	if is_inside_tree():
+		for n in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+			_brighten(n as WorldEnvironment)
+
+
+func _on_node_added(n: Node) -> void:
+	if n is WorldEnvironment:
+		_brighten.call_deferred(n)   # after the scene has given it its environment
+
+
+## Scales `we`'s exposure from the value its scene authored (kept in meta "exp_base"; set once).
+func _brighten(we: WorldEnvironment) -> void:
+	if not is_instance_valid(we) or we.environment == null:
+		return
+	var env := we.environment
+	if not env.has_meta("exp_base"):
+		env.set_meta("exp_base", env.tonemap_exposure)
+	env.tonemap_exposure = float(env.get_meta("exp_base")) * exposure_scale()
 
 
 ## Notices scene changes (lobby ↔ match) so menus can run cooler. A pointer compare per frame: free.

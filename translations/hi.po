@@ -1040,6 +1040,9 @@ msgstr ""
 msgid "Bridge! Duck on the roof."
 msgstr ""
 
+msgid "Brightness (50 = as designed; raise it if night scenes look too dark on your screen)"
+msgstr ""
+
 msgid "Bring cuffed suspects to the van to book them."
 msgstr ""
 

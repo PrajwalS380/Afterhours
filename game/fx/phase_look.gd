@@ -59,7 +59,7 @@ func _ready() -> void:
 	if clock == null:
 		clock = NightClock.current
 	if environment:
-		_base = {"ambient": environment.ambient_light_energy, "exposure": environment.tonemap_exposure,
+		_base = {"ambient": environment.ambient_light_energy, "exposure": float(environment.get_meta("exp_base", environment.tonemap_exposure)),
 			"fog": environment.fog_light_color}
 	# D-65 fallback: weaker phones update the light less often (it still changes smoothly, just in bigger steps).
 	_every = 2.0 if Graphics.tier == Graphics.Tier.LOW else 0.5
@@ -82,7 +82,7 @@ func set_drift(l: Dictionary) -> void:
 		apply(clock.city_minutes(Time.get_ticks_msec()))
 	elif environment:
 		if _base.is_empty():
-			_base = {"ambient": environment.ambient_light_energy, "exposure": environment.tonemap_exposure,
+			_base = {"ambient": environment.ambient_light_energy, "exposure": float(environment.get_meta("exp_base", environment.tonemap_exposure)),
 				"fog": environment.fog_light_color}
 		environment.ambient_light_energy = float(_base.ambient) * float(drift.get("ambient", 1.0))
 		if weather:
@@ -121,13 +121,13 @@ func apply(m: float) -> void:
 	var l := look(m)
 	if environment:
 		if _base.is_empty():
-			_base = {"ambient": environment.ambient_light_energy, "exposure": environment.tonemap_exposure,
+			_base = {"ambient": environment.ambient_light_energy, "exposure": float(environment.get_meta("exp_base", environment.tonemap_exposure)),
 				"fog": environment.fog_light_color}
 		var amb: float = float(_base.ambient) * float(l.ambient) * float(drift.get("ambient", 1.0))
 		environment.ambient_light_energy = amb
 		if weather:
 			weather.set_base_ambient(amb)
-		environment.tonemap_exposure = float(_base.exposure) * float(l.exposure)
+		environment.tonemap_exposure = float(_base.exposure) * float(l.exposure) * Graphics.exposure_scale()   # D-1355
 		environment.fog_light_color = (_base.fog as Color).lerp(l.tint, float(l.tint_amount))
 		if not drift.is_empty():
 			environment.fog_light_color = environment.fog_light_color.lerp(drift.tint, float(drift.tint_amount))

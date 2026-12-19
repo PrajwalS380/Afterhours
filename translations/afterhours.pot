@@ -1383,6 +1383,10 @@ msgstr ""
 msgid "Bridge! Duck on the roof."
 msgstr ""
 
+#: game/ui/settings_panel.gd
+msgid "Brightness (50 = as designed; raise it if night scenes look too dark on your screen)"
+msgstr ""
+
 #: game/ui/social/police_screen.gd
 msgid "Bring cuffed suspects to the van to book them."
 msgstr ""

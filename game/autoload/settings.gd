@@ -8,7 +8,7 @@ const UI_SCALE_LABELS := ["Normal", "Large", "Extra large"]
 
 ## Every setting must have a default here, so a missing or broken file never crashes the game.
 const DEFAULTS := {
-	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false},
+	"graphics": {"quality_tier": "auto", "fps_cap": 0, "show_performance": false, "battery_saver": false, "brightness": 50},
 	"ui": {"scale": 1.0},   ## UX-005: 1.0 / 1.15 / 1.3 (never smaller, so touch targets stay ≥ 48 dp)
 	"audio": {"master_volume": 1.0, "ambience_volume": 1.0, "sound_indicators": false,
 		"squad_voice": true, "voice_strangers": false, "voice_ptt": true},   ## FUT-009: strangers off by default (AC3)   ## UX-002 AC3: ambience has its own volume
