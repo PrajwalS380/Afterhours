@@ -386,7 +386,7 @@ func _add_headwear(parts: Array) -> void:
 			parts.append(["head", _sphere(0.117), Vector3(0, 0.175, 0.02), knit, Vector3(0.95, 0.78, 1.0), 0])
 			parts.append(["head", _torus(0.088, 0.112), Vector3(0, 0.15, 0.012), knit.darkened(0.12), Vector3(0.98, 1.6, 1.08), 0])
 		"headband":
-			parts.append(["head", _torus(0.093, 0.104), Vector3(0, 0.165, 0.012), Color(accent, BodyLoft.KIND.top), Vector3(0.97, 1.4, 1.1), 0])
+			parts.append(["head", _headband(), Vector3.ZERO, Color(accent, BodyLoft.KIND.top), Vector3.ONE, 0])
 	var eyes := eyewear if eyewear != "" else ("glasses" if headwear == "glasses" else "")
 	if eyes == "":
 		return
@@ -427,6 +427,50 @@ static func _cylinder(r: float, h: float) -> CylinderMesh:
 	c.radial_segments = 16
 	c.rings = 1
 	return c
+
+
+## A headband that hugs the head (D-1306): a flat strip 3 cm wide following the skull's own cross-section at each
+## angle (StandInFace.HEAD_C / HEAD_R, head bone frame), 7 mm out for the hair, a little higher at the brow than at
+## the back, with rounded edges. (A torus is round, the skull isn't: it floated ~2 cm off the head like a halo.)
+static var _band_mesh: ArrayMesh
+
+
+static func _headband() -> ArrayMesh:
+	if _band_mesh != null:
+		return _band_mesh
+	var c := StandInFace.HEAD_C
+	var r := StandInFace.HEAD_R
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n_a := 40
+	var prof := [[-0.015, 0.0045], [-0.012, 0.0075], [0.0, 0.009], [0.012, 0.0075], [0.015, 0.0045]]   # [height, out]
+	var rows := []
+	for i in n_a + 1:
+		var a := TAU * i / n_a
+		var front := 0.5 + 0.5 * -cos(a)                      # 1 at the brow (−z), 0 at the back
+		var mid := lerpf(0.152, 0.172, front)
+		var row := []
+		for q: Array in prof:
+			var y: float = mid + float(q[0])
+			var v := (y - c.y) / r.y
+			var f := sqrt(maxf(0.0, 1.0 - v * v))
+			var dir := Vector3(sin(a) * r.x * f, 0, -cos(a) * r.z * f)
+			var n := Vector3(sin(a) / (r.x * f), 0, -cos(a) / (r.z * f)).normalized()
+			row.append([Vector3(dir.x, y, dir.z + c.z) + n * float(q[1]), (n + Vector3(0, float(q[0]) * 40.0, 0)).normalized()])
+		rows.append(row)
+	for i in n_a:
+		for j in prof.size() - 1:
+			var a0: Array = rows[i][j]
+			var a1: Array = rows[i][j + 1]
+			var b0: Array = rows[i + 1][j]
+			var b1: Array = rows[i + 1][j + 1]
+			for t: Array in [[a0, b0, b1], [a0, b1, a1]]:
+				for vtx: Array in t:
+					st.set_normal(vtx[1])
+					st.add_vertex(vtx[0])
+	st.index()
+	_band_mesh = st.commit()
+	return _band_mesh
 
 
 static func _torus(inner: float, outer: float) -> TorusMesh:

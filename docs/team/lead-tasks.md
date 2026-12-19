@@ -257,6 +257,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-266 | First person: flat fill light so gloves/sleeves read dark (D-1302). | D-1302 | **done** |
 | L-267 | Market Square: eight handcarts in an inner ring, with collision (D-1304). | D-1304 | **done** |
 | L-268 | People: rounded toes on shoes and soles (D-1305). | D-1305 | **done** |
+| L-269 | People: headband follows the skull instead of a floating ring (D-1306). | D-1306 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
