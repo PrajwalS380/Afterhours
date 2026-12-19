@@ -3491,6 +3491,9 @@ msgstr ""
 msgid "OPENED"
 msgstr ""
 
+msgid "OUT"
+msgstr ""
+
 msgid "Off duty."
 msgstr ""
 

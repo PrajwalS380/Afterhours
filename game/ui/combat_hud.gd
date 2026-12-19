@@ -29,6 +29,8 @@ var _recap_label: Label             ## CBT-015 death recap
 var _recap_until := 0.0
 ## D-1316: places to mark on the compass, each [world position, colour] (a mode fills this: partner, pings).
 var compass_marks: Array = []
+var team: Array = []               ## D-1329: your teammates (PlayerBody), shown under the minimap
+var team_at := Vector2(20, 290)    ## where their rows start (pixels)
 var _banner: Array = []            ## D-1323: [time, text, knocked] for your latest knock or elimination
 var _my_kills := 0
 const BANNER_TIME := 2.4
@@ -212,6 +214,7 @@ func _draw() -> void:
 	_draw_feed(screen)
 	_draw_compass(screen)
 	_draw_banner(screen)
+	_draw_team()
 
 	# Damage-direction arcs around the crosshair, pointing at whoever hit us.
 	if camera_rig:
@@ -590,3 +593,41 @@ func _draw_downed(screen: Vector2) -> void:
 	if body.vitals.revive_progress > 0.0:
 		var rv := clampf(body.vitals.revive_progress / Vitals.REVIVE_TIME, 0.0, 1.0)
 		draw_rect(Rect2(bar.position + Vector2(0, bar.size.y + 5), Vector2(bar.size.x * rv, bar.size.y * 0.7)), Color("3de0ff"))
+
+
+## D-1329: one row per teammate: a number badge, the name, a health bar (red while down, with the bleed-out
+## seconds), OUT once eliminated, and a small car mark while they ride something.
+func _draw_team() -> void:
+	var font := ThemeDB.fallback_font
+	var y := team_at.y
+	var i := 2
+	for m in team:
+		if not (m is PlayerBody) or not is_instance_valid(m):
+			continue
+		var mate: PlayerBody = m
+		var row := Rect2(team_at.x, y, 170, 26)
+		draw_rect(row, Color(0.02, 0.03, 0.05, 0.5))
+		var badge := Rect2(row.position, Vector2(22, row.size.y))
+		draw_rect(badge, Color("3de0ff") if not mate.is_out() else Color(1, 1, 1, 0.2))
+		draw_string(font, badge.position + Vector2(0, 18), str(i), HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 14, Color(0.03, 0.04, 0.06))
+		var name := mate.display_name.get_slice(" ", 0)
+		draw_string(font, row.position + Vector2(28, 13), name, HORIZONTAL_ALIGNMENT_LEFT, 110, 13, Color(1, 1, 1, 0.9 if not mate.is_out() else 0.4))
+		var bar := Rect2(row.position + Vector2(28, 17), Vector2(row.size.x - 34, 5))
+		draw_rect(bar, Color(1, 1, 1, 0.12))
+		if mate.is_out():
+			draw_string(font, row.position + Vector2(row.size.x - 36, 13), UiKit.t("OUT"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.45))
+		elif mate.is_downed():
+			var f := clampf(mate.vitals.bleed_left / Vitals.BLEED_OUT_TIME, 0.0, 1.0)
+			draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), ColourMode.get_color("danger"))
+			draw_string(font, row.position + Vector2(row.size.x - 40, 13), "%d s" % ceili(mate.vitals.bleed_left), HORIZONTAL_ALIGNMENT_LEFT, -1, 12,
+				ColourMode.get_color("danger"))
+		else:
+			var hp := clampf(mate.vitals.health / Vitals.MAX_HEALTH, 0.0, 1.0)
+			draw_rect(Rect2(bar.position, Vector2(bar.size.x * hp, bar.size.y)), Color("e8eef7") if hp > 0.35 else ColourMode.get_color("danger"))
+			if mate.vehicle != null:   # a little car: body and two wheels
+				var c := row.position + Vector2(row.size.x - 18, 8)
+				draw_rect(Rect2(c + Vector2(-8, -3), Vector2(16, 5)), Color(1, 1, 1, 0.8))
+				draw_circle(c + Vector2(-5, 3), 2.0, Color(1, 1, 1, 0.8))
+				draw_circle(c + Vector2(5, 3), 2.0, Color(1, 1, 1, 0.8))
+		y += row.size.y + 4
+		i += 1

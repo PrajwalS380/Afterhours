@@ -327,6 +327,7 @@ func _process(delta: float) -> void:
 	if partner and is_instance_valid(partner):
 		marks.append([partner.global_position, Color("3de0ff")])
 	hud.compass_marks = marks   # D-1316
+	hud.team = [partner] if partner and is_instance_valid(partner) else []   # D-1329
 
 
 func _spectating_text() -> String:

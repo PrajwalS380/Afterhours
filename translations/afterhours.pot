@@ -4651,6 +4651,10 @@ msgstr ""
 msgid "OPENED"
 msgstr ""
 
+#: game/ui/combat_hud.gd
+msgid "OUT"
+msgstr ""
+
 #: game/ui/social/police_screen.gd
 msgid "Off duty."
 msgstr ""

@@ -82,14 +82,19 @@ func _draw() -> void:
 	# Extractions.
 	var font := ThemeDB.fallback_font
 	var drawn := {}
+	var pinned: Array[Vector2] = []
 	for e in rules.extraction_status():
 		if drawn.has(e.at) and not e.open:
 			continue
 		drawn[e.at] = true
 		var p := _to_map(e.pos)
 		var inside := Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)).grow(-8.0)
-		if not inside.has_point(p):   # out of view: pinned to the edge, toward it
+		if not inside.has_point(p):   # out of view: pinned to the edge, toward it (stacked, never on top of another)
 			p = p.clamp(inside.position, inside.end)
+			for q: Vector2 in pinned:
+				if q.distance_to(p) < 15.0:
+					p.y += 15.0 if p.y < SIZE * 0.5 else -15.0
+			pinned.append(p)
 		var c := ColourMode.get_color("safe") if e.open else Color(1, 1, 1, 0.75 if e.opens_in < 90.0 else 0.35)
 		if e.open:
 			draw_circle(p, 6.0, c)          # open: filled dot

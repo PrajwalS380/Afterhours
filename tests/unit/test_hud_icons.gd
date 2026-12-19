@@ -159,3 +159,21 @@ func test_resting_joystick_sits_in_the_joystick_zone_clear_of_buttons() -> void:
 		var spec: Array = TouchControls.DEFAULT_LAYOUT[id]
 		var c: Vector2 = spec[0] * screen
 		assert_true(c.distance_to(rest) > r, "clear of " + str(id))
+
+
+func test_team_rows_draw_for_a_partner() -> void:
+	var hud := CombatHud.new()
+	add_child(hud)
+	var me: PlayerBody = load("res://game/actors/player.tscn").instantiate()
+	var mate: PlayerBody = load("res://game/actors/player.tscn").instantiate()
+	add_child(me)
+	add_child(mate)
+	mate.display_name = "Meera"
+	hud.body = me
+	hud.team = [mate]
+	hud.queue_redraw()
+	await get_tree().process_frame
+	assert_eq(hud.team.size(), 1)
+	me.queue_free()
+	mate.queue_free()
+	hud.queue_free()
