@@ -231,10 +231,14 @@ func _build_room() -> void:
 	_build_view_outside(win_c)
 
 	# Steel almirah (the wardrobe), a wall calendar and the door on the left wall.
-	var steel := NightKit.paint(Color(0.42, 0.5, 0.46), 0.35, 0.65)
-	_add(_box(Vector3(0.55, 1.85, 0.9)), steel, Vector3(-hx + 0.3, 0.925, -1.05))
-	_add(_box(Vector3(0.01, 1.7, 0.01)), NightKit.paint(Color(0.2, 0.22, 0.2), 0.4, 0.7), Vector3(-hx + 0.58, 0.95, -1.05))
-	_add(_box(Vector3(0.03, 0.12, 0.03)), NightKit.paint(Color(0.75, 0.7, 0.5), 0.3, 0.9), Vector3(-hx + 0.59, 1.0, -0.98))
+	var alm := Node3D.new()   # D-1347: the almirah built part by part (it was a box with a line and a handle)
+	alm.name = "Almirah"
+	alm.position = Vector3(-hx + 0.3, 0.0, -1.05)
+	_world.add_child(alm)
+	var ak := PartKit.new()
+	if not PartKit.cached("hideout_almirah"):
+		almirah(ak)
+	ak.commit(alm, "AlmirahLook", 40.0, "hideout_almirah")
 	hotspots["wardrobe"] = Vector3(-hx + 0.4, 1.3, -1.05)
 	var cal := _add(_box(Vector3(0.01, 0.5, 0.36)), NightKit.paint(Color(0.92, 0.88, 0.8), 0.8), Vector3(-hx + 0.03, 1.75, -0.2))
 	_add(_box(Vector3(0.012, 0.2, 0.3)), NightKit.paint(Color(0.75, 0.2, 0.15), 0.7), Vector3(-hx + 0.035, 1.88, -0.2))
@@ -437,3 +441,31 @@ static func cot(k: PartKit) -> void:
 	k.box("fabric", check.darkened(0.35), Vector3(0, 0.5, 0.72), Vector3(0.86, 0.003, 0.02))
 	k.blob("fabric", Color(0.85, 0.82, 0.75), Vector3(0, 0.49, -0.75), Vector3(0.3, 0.055, 0.17), Basis(Vector3.UP, 0.06), 0.5)   # pillow
 	k.box("fabric", Color(0.75, 0.72, 0.65), Vector3(0, 0.49, -0.75), Vector3(0.62, 0.012, 0.004), Basis(Vector3.UP, 0.06))       # its seam
+
+
+## D-1347: a steel almirah, front toward +X: a pressed-steel body on a plinth under a cornice, two doors with a gap
+## between, pressed panels and louvres up top, piano-style hinges on the outer edges, a chrome bar handle and a lock
+## on the right door, a little worn bright at the handle, and a maker's badge.
+static func almirah(k: PartKit) -> void:
+	var body := Color(0.42, 0.5, 0.46)
+	var dark := Color(0.12, 0.13, 0.13)
+	var chrome := Color(0.8, 0.8, 0.82)
+	k.box("metal_dark", dark, Vector3(0, 0.035, 0), Vector3(0.5, 0.07, 0.84))                    # plinth
+	k.box("paint", body, Vector3(0, 0.96, 0), Vector3(0.55, 1.78, 0.9))                          # body
+	k.box("paint", body.darkened(0.12), Vector3(0.01, 1.865, 0), Vector3(0.58, 0.035, 0.93))     # cornice
+	for s: float in [-1.0, 1.0]:
+		var z := s * 0.224
+		k.box("paint", body.lightened(0.04), Vector3(0.281, 0.95, z), Vector3(0.012, 1.66, 0.44))  # door
+		for y: float in [0.5, 1.2]:   # pressed panels
+			k.box("paint", body.lightened(0.07), Vector3(0.289, y, z), Vector3(0.006, 0.6, 0.34))
+		for i in 6:   # louvres in the top of each door
+			k.box("paint", body.darkened(0.3), Vector3(0.29, 1.58 + i * 0.03, z), Vector3(0.006, 0.008, 0.26))
+		for y: float in [0.3, 0.95, 1.6]:   # hinges on the outer edges
+			k.cyl("metal", chrome.darkened(0.3), Vector3(0.288, y - 0.05, s * 0.448), Vector3(0.288, y + 0.05, s * 0.448), 0.008, -1.0, 8)
+	k.box("metal_dark", dark, Vector3(0.288, 0.95, 0.0), Vector3(0.004, 1.66, 0.006))             # the gap between the doors
+	k.tube("chrome", chrome, PackedVector3Array([Vector3(0.288, 0.88, 0.03), Vector3(0.315, 0.9, 0.03), Vector3(0.315, 1.1, 0.03),
+		Vector3(0.288, 1.12, 0.03)]), 0.008, 8)                                                     # bar handle
+	k.box("paint", body.lightened(0.18), Vector3(0.2885, 1.0, 0.05), Vector3(0.004, 0.3, 0.06))   # rubbed bright by hands
+	k.cyl("chrome", chrome, Vector3(0.287, 1.2, 0.035), Vector3(0.296, 1.2, 0.035), 0.014, -1.0, 12)   # lock
+	k.box("metal_dark", dark, Vector3(0.2965, 1.2, 0.035), Vector3(0.002, 0.012, 0.003))
+	k.box("metal_bright", Color(0.75, 0.68, 0.45), Vector3(0.288, 1.78, 0.0), Vector3(0.004, 0.025, 0.09))   # badge
