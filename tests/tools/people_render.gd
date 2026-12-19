@@ -122,6 +122,7 @@ func _ready() -> void:
 	cam.fov = 40.0
 	add_child(cam)
 	cam.current = true
+	var only := str(args.get("shots", ""))
 	var shots := {"front": [Vector3(0, 1.05, 6.4), Vector3(-4, 0, 0)], "three_quarter": [Vector3(3.6, 1.4, 4.4), Vector3(-9, 38, 0)],
 		"close": [Vector3(-1.3, 1.35, 2.2), Vector3(-6, 0, 0)], "hair": [Vector3(0, 1.62, -37.6), Vector3(-2, 0, 0)],
 		"wardrobe": [Vector3(0, 1.0, -74.8), Vector3(-4, 0, 0)], "wardrobe_close": [Vector3(-0.85, 1.5, -78.3), Vector3(-4, 0, 0)],
@@ -129,8 +130,11 @@ func _ready() -> void:
 		"shoes_side": [Vector3(0.95, 0.28, -79.35), Vector3(-14, 55, 0)],
 		"hands": [Vector3(-0.9, 0.93, -79.45), Vector3(-8, 17, 0)],
 		"face": [Vector3(0.12, 1.74, -79.62), Vector3(-2, 16, 0)],
+		"armed_side": [Vector3(1.55, 1.45, 1.25), Vector3(-6, 45, 0)], "armed_back": [Vector3(0.9, 1.75, -2.4), Vector3(-12, 168, 0)],
 		"walk_strip": [Vector3(0, 0.95, -112.0), Vector3(-2, 0, 0)], "run_strip": [Vector3(0, 0.95, -122.0), Vector3(-2, 0, 0)]}
 	for name in shots:
+		if only != "" and not (name in only.split(",")):
+			continue
 		cam.position = shots[name][0]
 		cam.rotation_degrees = shots[name][1]
 		for f in 30:

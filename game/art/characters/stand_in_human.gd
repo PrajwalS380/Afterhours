@@ -23,7 +23,7 @@ const BONES := [
 	["hip_l", "hips", Vector3(-0.095, -0.05, 0)], ["knee_l", "hip_l", Vector3(0, -0.43, 0)],
 	["hip_r", "hips", Vector3(0.095, -0.05, 0)], ["knee_r", "hip_r", Vector3(0, -0.43, 0)],
 	["ankle_l", "knee_l", Vector3(0, -0.39, 0)], ["ankle_r", "knee_r", Vector3(0, -0.39, 0)],   # the feet roll (D-1264)
-	["gun", "torso", Vector3(0.15, 0.49, -0.06)],    # the right shoulder pocket, where a stock sits (D-1210)
+	["gun", "torso", Vector3(0.15, 0.65, -0.06)],    # the right shoulder pocket, where a stock sits (D-1210); high enough for the cheek to reach the stock (D-1310)
 ]
 const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r", "ankle_l", "ankle_r"]
 
@@ -926,6 +926,14 @@ func _pose(delta: float) -> void:
 	# Head keeps looking forward (and follows the aim a little) whatever the body is doing.
 	var aim_look := clampf(aim_pitch, -0.8, 0.8) * 0.5 if arm_aim else 0.0
 	t.head_x = clampf(aim_look - (t.hips_x + t.torso_x), -0.7, 1.4)
+	# Cheek on the stock (D-1310): aiming, the head leans over toward the gun and dips to bring the eye down to the
+	# sights, the way a shooter's cheek rests on the stock.
+	# The neck leans forward along the aim and the head comes back up so the eyes stay level, over the sights.
+	t["head_roll"] = 0.24 if arm_aim else 0.0
+	t["neck_x"] = -0.45 if arm_aim else 0.0
+	t["neck_yaw"] = t.head_yaw if arm_aim else 0.0
+	if arm_aim:
+		t.head_x += 0.2
 	if _flinch > 0.0:                          # the head snaps back and the torso twists away from the blow
 		t.head_x -= 0.55 * _flinch
 		t.torso_x -= 0.25 * _flinch
@@ -944,7 +952,9 @@ func _pose(delta: float) -> void:
 	_skel.set_bone_pose_position(_bone.hips, Vector3(0, _cur.hips_y, 0))
 	_skel.set_bone_pose_rotation(_bone.hips, Quaternion.from_euler(Vector3(_cur.hips_x, _cur.hips_yaw, _cur.get("hips_roll", 0.0))))
 	_skel.set_bone_pose_rotation(_bone.torso, Quaternion.from_euler(Vector3(_cur.torso_x, _cur.torso_yaw, _cur.torso_roll)))
-	_skel.set_bone_pose_rotation(_bone.head, Quaternion.from_euler(Vector3(_cur.head_x, _cur.head_yaw, 0)))
+	var ny: float = _cur.get("neck_yaw", 0.0)
+	_skel.set_bone_pose_rotation(_bone.neck, Quaternion(Vector3.UP, ny) * Quaternion(Vector3.RIGHT, _cur.get("neck_x", 0.0)) * Quaternion(Vector3.UP, -ny))
+	_skel.set_bone_pose_rotation(_bone.head, Quaternion.from_euler(Vector3(_cur.head_x, _cur.head_yaw, _cur.get("head_roll", 0.0))))
 	for j in LIMB_JOINTS:
 		var out: float = _cur.arm_out_l if j == "shoulder_l" else _cur.arm_out_r if j == "shoulder_r" else 0.0
 		var yaw: float = _cur.arm_yaw_l if j == "shoulder_l" else _cur.arm_yaw_r if j == "shoulder_r" else 0.0
