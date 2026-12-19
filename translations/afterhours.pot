@@ -595,6 +595,10 @@ msgstr ""
 msgid "16 fighters"
 msgstr ""
 
+#: game/ui/social/intro_screen.gd
+msgid "18+   ·   A NIGHT CITY FOR ADULTS"
+msgstr ""
+
 #: game/ui/social/retention_screen.gd
 msgid "30 days"
 msgstr ""
@@ -717,10 +721,6 @@ msgstr ""
 
 #: game/ui/social/verify_screen.gd
 msgid "A moderator looks at it, usually within a day. You'll get a notice."
-msgstr ""
-
-#: game/ui/social/intro_screen.gd
-msgid "A night city for adults (18+)."
 msgstr ""
 
 #: game/ui/night_report_card.gd
@@ -931,6 +931,10 @@ msgstr ""
 msgid "Afterparty"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Against bots"
+msgstr ""
+
 #: game/ui/social/evidence_board_screen.gd
 msgid "Agree"
 msgstr ""
@@ -1101,6 +1105,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "BAG"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "BOT PRACTICE"
 msgstr ""
 
 #: game/ui/settings_panel.gd
@@ -1453,6 +1461,10 @@ msgstr ""
 
 #: game/modes/fight_club/fight_club_scene.gd game/modes/prison/prison_scene.gd
 msgid "CLINCH"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "CLUE HUNT"
 msgstr ""
 
 #: game/crew/planning_table.gd
@@ -2229,6 +2241,10 @@ msgstr ""
 
 #: game/ui/social/police_screen.gd
 msgid "Docks"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Docks yard"
 msgstr ""
 
 #: game/modes/intro/intro_seed.gd
@@ -3015,6 +3031,14 @@ msgstr ""
 msgid "Harbour Road. This station opens with the free-roam city; nobody gets on or off here yet."
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Harbour · 1:00–4:00 AM"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Harbour · against bots"
+msgstr ""
+
 #: game/tutorial/lane_garage.gd
 msgid "Headlights outside. They run."
 msgstr ""
@@ -3511,11 +3535,15 @@ msgstr ""
 msgid "Knockouts, never injuries: nobody dies in a fight club."
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "LAST CALL"
+msgstr ""
+
 #: game/modes/last_run/last_run_rules.gd
 msgid "LAST CALL. The siren is going."
 msgstr ""
 
-#: game/modes/last_train/last_train_scene.gd
+#: game/modes/last_train/last_train_scene.gd game/scenes/boot/boot.gd
 msgid "LAST TRAIN"
 msgstr ""
 
@@ -3945,10 +3973,6 @@ msgstr ""
 
 #: game/ui/social/safety_center.gd
 msgid "Meet in a busy public place, in the daytime if you can."
-msgstr ""
-
-#: game/ui/social/intro_screen.gd
-msgid "Meet people you actually played with. You choose who can find you, and you can block or report anyone."
 msgstr ""
 
 #: game/ui/social/safety_center.gd
@@ -4549,10 +4573,6 @@ msgstr ""
 
 #: game/ui/social/notifications_screen.gd
 msgid "Nothing new."
-msgstr ""
-
-#: game/ui/social/intro_screen.gd
-msgid "Nothing that gives an advantage is ever sold."
 msgstr ""
 
 #: game/ui/social/mod_tools_screen.gd
@@ -6463,6 +6483,10 @@ msgstr ""
 msgid "TALK"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "TERRITORY"
+msgstr ""
+
 #: game/modes/territory/territory_scene.gd
 msgid "TERRITORY ZERO"
 msgstr ""
@@ -6523,8 +6547,16 @@ msgstr ""
 msgid "TILT"
 msgstr ""
 
+#: game/ui/loading_screen.gd
+msgid "TIP"
+msgstr ""
+
 #: game/modes/prison/prison_scene.gd
 msgid "TRADE"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "TRAINING RANGE"
 msgstr ""
 
 #: game/hacking/hack_screen.gd
@@ -6649,10 +6681,6 @@ msgstr ""
 
 #: game/ui/social/private_room_screen.gd
 msgid "Team %d"
-msgstr ""
-
-#: game/ui/social/intro_screen.gd
-msgid "Team up in LAST CALL: grab Cash, survive the blackouts and get out before 4:00 AM."
 msgstr ""
 
 #: game/ui/social/after_match_screen.gd
@@ -6829,6 +6857,10 @@ msgstr ""
 
 #: game/hideout/hideout_life.gd
 msgid "The city sleeps · wakes at 8:00 PM, in %dh %02dm"
+msgstr ""
+
+#: game/ui/social/intro_screen.gd
+msgid "The city wakes up at night."
 msgstr ""
 
 #: game/world/play_today.gd
@@ -8021,10 +8053,6 @@ msgstr ""
 
 #: game/ui/social/phone_shell.gd
 msgid "Weather"
-msgstr ""
-
-#: game/ui/social/intro_screen.gd
-msgid "Welcome to AFTERHOURS"
 msgstr ""
 
 #: game/modes/siege/siege_scene.gd

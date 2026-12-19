@@ -449,6 +449,9 @@ msgstr ""
 msgid "16 fighters"
 msgstr ""
 
+msgid "18+   ·   A NIGHT CITY FOR ADULTS"
+msgstr ""
+
 msgid "30 days"
 msgstr ""
 
@@ -540,9 +543,6 @@ msgid "A member's suggestion"
 msgstr ""
 
 msgid "A moderator looks at it, usually within a day. You'll get a notice."
-msgstr ""
-
-msgid "A night city for adults (18+)."
 msgstr ""
 
 msgid "A night in the city · afterhours"
@@ -701,6 +701,9 @@ msgstr "जब आप दोनों हाँ कह दें, तब आप 
 msgid "Afterparty"
 msgstr "आफ़्टरपार्टी"
 
+msgid "Against bots"
+msgstr ""
+
 msgid "Agree"
 msgstr ""
 
@@ -828,6 +831,9 @@ msgid "Attacking crews"
 msgstr ""
 
 msgid "BAG"
+msgstr ""
+
+msgid "BOT PRACTICE"
 msgstr ""
 
 msgid "BOUNTY"
@@ -1092,6 +1098,9 @@ msgid "CHECK"
 msgstr ""
 
 msgid "CLINCH"
+msgstr ""
+
+msgid "CLUE HUNT"
 msgstr ""
 
 msgid "COPY (hold)"
@@ -1674,6 +1683,9 @@ msgid "Do not disturb"
 msgstr "परेशान न करें"
 
 msgid "Docks"
+msgstr ""
+
+msgid "Docks yard"
 msgstr ""
 
 msgid "Docks · Last train"
@@ -2264,6 +2276,12 @@ msgstr ""
 msgid "Harbour Road. This station opens with the free-roam city; nobody gets on or off here yet."
 msgstr ""
 
+msgid "Harbour · 1:00–4:00 AM"
+msgstr ""
+
+msgid "Harbour · against bots"
+msgstr ""
+
 msgid "Headlights outside. They run."
 msgstr ""
 
@@ -2636,6 +2654,9 @@ msgstr ""
 msgid "Knockouts, never injuries: nobody dies in a fight club."
 msgstr ""
 
+msgid "LAST CALL"
+msgstr ""
+
 msgid "LAST CALL. The siren is going."
 msgstr ""
 
@@ -2961,9 +2982,6 @@ msgid "Meet at %s, %d min before the start."
 msgstr ""
 
 msgid "Meet in a busy public place, in the daytime if you can."
-msgstr ""
-
-msgid "Meet people you actually played with. You choose who can find you, and you can block or report anyone."
 msgstr ""
 
 msgid "Meeting someone in real life"
@@ -3415,9 +3433,6 @@ msgstr ""
 
 msgid "Nothing new."
 msgstr "कुछ नया नहीं।"
-
-msgid "Nothing that gives an advantage is ever sold."
-msgstr ""
 
 msgid "Nothing waiting."
 msgstr "कुछ बाकी नहीं।"
@@ -4850,6 +4865,9 @@ msgstr ""
 msgid "TALK"
 msgstr ""
 
+msgid "TERRITORY"
+msgstr ""
+
 msgid "TERRITORY ZERO"
 msgstr ""
 
@@ -4895,7 +4913,13 @@ msgstr ""
 msgid "TILT"
 msgstr ""
 
+msgid "TIP"
+msgstr ""
+
 msgid "TRADE"
+msgstr ""
+
+msgid "TRAINING RANGE"
 msgstr ""
 
 msgid "TRIES"
@@ -4989,9 +5013,6 @@ msgid "Tattoos and piercings are off unless you add them."
 msgstr ""
 
 msgid "Team %d"
-msgstr ""
-
-msgid "Team up in LAST CALL: grab Cash, survive the blackouts and get out before 4:00 AM."
 msgstr ""
 
 msgid "Teammate"
@@ -5124,6 +5145,9 @@ msgid "The city pays your share and records your XP and Heat. Fewer real fighter
 msgstr ""
 
 msgid "The city sleeps · wakes at 8:00 PM, in %dh %02dm"
+msgstr ""
+
+msgid "The city wakes up at night."
 msgstr ""
 
 msgid "The city will still be here tomorrow."
@@ -6018,9 +6042,6 @@ msgid "Wear"
 msgstr ""
 
 msgid "Weather"
-msgstr ""
-
-msgid "Welcome to AFTERHOURS"
 msgstr ""
 
 msgid "West wall"

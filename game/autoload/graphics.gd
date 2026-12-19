@@ -48,6 +48,8 @@ var thermal: ThermalWatch          ## GFX-004: phone heat → one step down (And
 
 
 func _ready() -> void:
+	if not NetService.is_server_mode():
+		AppTheme.install()   # D-1318: one look for every control
 	detected = detect()
 	refresh()
 	thermal = ThermalWatch.new()

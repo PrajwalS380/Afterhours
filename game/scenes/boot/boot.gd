@@ -109,7 +109,7 @@ func _build_ui() -> void:
 	var brand := VBoxContainer.new()
 	brand.position = Vector2(32, 20)
 	add_child(brand)
-	var logo := _make_label("AFTERHOURS", 54, COLOR_NEON)
+	var logo := UiKit.glow_label("AFTERHOURS", 54)   # D-1318: white letters with a neon glow
 	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	logo.autowrap_mode = TextServer.AUTOWRAP_OFF
 	brand.add_child(logo)
@@ -872,18 +872,18 @@ func play() -> void:
 		"clue_hunt": _on_online_pressed(false, "clue_hunt")
 		"ranked": _on_online_pressed(false, "ranked")
 		"night_shift": open_night_shift()
-		"practice": get_tree().change_scene_to_file.call_deferred("res://game/scenes/practice/bot_practice.tscn")
-		"training": get_tree().change_scene_to_file.call_deferred("res://game/scenes/training/training_range.tscn")
+		"practice": LoadingScreen.go(get_tree(), "res://game/scenes/practice/bot_practice.tscn", UiKit.t("BOT PRACTICE"), UiKit.t("Docks yard"))
+		"training": LoadingScreen.go(get_tree(), "res://game/scenes/training/training_range.tscn", UiKit.t("TRAINING RANGE"), UiKit.t("Docks yard"))
 		"case_files": open_case_files()
 		"job_bots": open_job_approach()
 		"job": open_job_approach(true)
 		"contracts": open_contracts()
-		"territory_bots": get_tree().change_scene_to_file.call_deferred("res://game/modes/territory/territory.tscn")
-		"last_train_bots": get_tree().change_scene_to_file.call_deferred("res://game/modes/last_train/last_train.tscn")
+		"territory_bots": LoadingScreen.go(get_tree(), "res://game/modes/territory/territory.tscn", UiKit.t("TERRITORY"), UiKit.t("Against bots"))
+		"last_train_bots": LoadingScreen.go(get_tree(), "res://game/modes/last_train/last_train.tscn", UiKit.t("LAST TRAIN"), UiKit.t("Against bots"))
 		"clue_hunt_bots":
 			load("res://game/modes/last_call/last_call.gd").mode_next = "clue_hunt"
-			get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
-		_: get_tree().change_scene_to_file.call_deferred("res://game/modes/last_call/last_call.tscn")
+			LoadingScreen.go(get_tree(), "res://game/modes/last_call/last_call.tscn", UiKit.t("CLUE HUNT"), UiKit.t("Harbour · against bots"))
+		_: LoadingScreen.go(get_tree(), "res://game/modes/last_call/last_call.tscn", UiKit.t("LAST CALL"), UiKit.t("Harbour · 1:00–4:00 AM"))
 
 
 ## Case Files (SYS-M7): pick or continue a case, then play it against bots.

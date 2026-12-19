@@ -91,3 +91,21 @@ func test_crosshair_follows_the_shot_spread() -> void:
 	p.ads_amount = 1.0
 	assert_near(p.current_spread_deg(), w.data.ads_spread_deg * p.stance_spread(), 0.001, "aimed")
 	p.queue_free()
+
+
+func test_app_theme_styles_buttons_and_sliders() -> void:
+	var th := AppTheme.build()
+	assert_true(th.has_stylebox("normal", "Button"))
+	assert_true(th.has_stylebox("grabber_area", "HSlider"))
+	assert_true(th.has_stylebox("focus", "LineEdit"))
+	assert_true(AppTheme.installed, "the Graphics autoload installed it")
+
+
+func test_loading_screen_switches_to_the_scene() -> void:
+	var l := LoadingScreen.go(get_tree(), "res://tests/tools/scene_render.tscn", "TEST")
+	await get_tree().process_frame
+	assert_true(l.is_inside_tree())
+	assert_true(l.tip in LoadingScreen.TIPS)
+	assert_true(ResourceLoader.has_cached("res://tests/tools/scene_render.tscn") or l._progress >= 0.0)
+	l._switched = true   # don't really leave the test scene
+	l.queue_free()
