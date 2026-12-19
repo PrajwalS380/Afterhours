@@ -237,6 +237,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-246 | Parked motorbikes along the shop rows (D-1282). | D-1282 | **done** |
 | L-247 | Case Files CI check is fragile: bots only secure clues when a carrier happens to extract late in the match, so seed 11 secured 0 before the shop rows and both seeds secured 0 in one run with the rows (2026-12-12, run 50466487521) but 1 and 2 after the bikes. Make bot carriers head for extraction once they hold clues, then the check can stand on its own. | SYS-M7 | **done** — D-1284: carriers wait by the soonest exit; six seeds now secure 2–3 clues each. |
 | L-248 | Guns: bevelled, worn edges on every block (D-1283). | D-1283 | **done** |
+| L-249 | Open shops stocked with racks and a counter (D-1285); online drive test leaves the seat-change snap out over half a second. | D-1285 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

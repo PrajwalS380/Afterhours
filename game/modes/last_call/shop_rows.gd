@@ -176,7 +176,9 @@ func _house(run: Array, side: float, a0: float, u: float, index: int, mat: Strin
 				"pos": _at(run, side, along, FRONT + DEPTH, f * fh + 1.0)})
 	var size := _size(run, u, height, DEPTH)
 	map.buildings.append({"sector": sector, "c": centre, "w": size.x, "d": size.z, "height": height,
-		"roof_access": false, "rooms": 1 if open else 0, "shop": true, "group": group})
+		"roof_access": false, "rooms": 1 if open else 0, "shop": true, "group": group,
+		"along": Vector3(0, 0, 1) if run[0] == "ns" else Vector3(1, 0, 0),
+		"front": Vector3(-side, 0, 0) if run[0] == "ns" else Vector3(0, 0, -side)})
 	_bikes(run, side, sector, group, a0, u)
 	# A little loot in some of the open shops; the till in some of those.
 	if open and rng.randf() < LOOT_SHARE:
@@ -205,11 +207,27 @@ func _open_house(run: Array, side: float, sector: String, a0: float, u: float, i
 	# Back: a plain door out to the alley behind on about one open shop in two.
 	var back := [] if index % 2 == 1 else [[ac, 2.2, 0.0, 2.4, true]]
 	_wall_with_gaps(run, side, sector, a0, u, FRONT + DEPTH, back, mat, _yaw(run, side, false), "shop_back", group)
+	_fittings(run, side, sector, a0, u, mid_e)
 	if floors == 1:
 		batch.box(sector, _at(run, side, ac, mid_e, fh - 0.125), _size(run, u, 0.25, DEPTH + wall), mat)
 	else:
 		var y0 := fh - 0.25
 		batch.box(sector, _at(run, side, ac, mid_e, (y0 + height) * 0.5), _size(run, u, height - y0, DEPTH + wall), mat)
+
+
+## The shop's racks down both side walls and its counter by the door (D-1285): invisible boxes here (on the server
+## too) so nobody walks through them; RoomParts draws them at the same places.
+func _fittings(run: Array, side: float, sector: String, a0: float, u: float, mid_e: float) -> void:
+	var in_wall := HarbourMap.WALL * 0.5
+	var bays: Array = RoomParts.RACK_BAYS
+	var rack_mid := (float(bays[0]) + float(bays[-1])) * 0.5          # toward the road from the room's middle
+	var rack_long := absf(float(bays[0]) - float(bays[-1])) + RoomParts.RACK_BAY
+	for along: float in [a0 + in_wall + RoomParts.RACK_DEEP * 0.5, a0 + u - in_wall - RoomParts.RACK_DEEP * 0.5]:
+		batch.box(sector, _at(run, side, along, mid_e - rack_mid, RoomParts.RACK_H * 0.5),
+			_size(run, RoomParts.RACK_DEEP, RoomParts.RACK_H, rack_long), GreyboxBatch.INVISIBLE)
+	batch.box(sector, _at(run, side, a0 + u - in_wall - RoomParts.COUNTER_DEEP * 0.5, mid_e - RoomParts.COUNTER_AT,
+		RoomParts.COUNTER_H * 0.5), _size(run, RoomParts.COUNTER_DEEP, RoomParts.COUNTER_H, RoomParts.COUNTER_LONG),
+		GreyboxBatch.INVISIBLE)
 
 
 ## Motorbikes parked nose to the road at the house's right-hand end, clear of its door (D-1282): a thin box each so

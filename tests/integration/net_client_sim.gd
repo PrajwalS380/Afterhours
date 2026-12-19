@@ -87,7 +87,8 @@ func _drive_command() -> InputCommand:
 	_ticks += 1
 	_press_cd -= 1
 	if me.vehicle != null and me.vehicle_seat != _last_seat and _last_seat >= 0:
-		_swap_window = 3                       # moved to another seat by the server
+		# Moved to another seat by the server: its snap can land a few snapshots later on a slow network.
+		_swap_window = 15
 	if _swap_window > 0:
 		_swap_window -= 1
 		_swap_corr += _client.corrections - _prev_corr

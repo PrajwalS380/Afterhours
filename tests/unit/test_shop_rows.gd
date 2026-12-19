@@ -100,6 +100,48 @@ func test_bikes_park_clear_of_doors_and_lamps() -> void:
 		assert_true(minf(absf(c - 100.0), absf(c + 100.0)) > 8.0, "on the pavement, not the road (%s)" % p)
 
 
+func test_open_shops_have_racks_and_a_counter_clear_of_door_and_loot() -> void:
+	var m := _built()
+	var placed: Array = []
+	var put := func(_sector: String, id: String, xf: Transform3D) -> void: placed.append([id, xf])
+	var opens := 0
+	for b: Dictionary in m.buildings:
+		if not b.get("shop", false):
+			continue
+		placed.clear()
+		RoomParts.place(put, b)
+		if int(b.rooms) == 0:
+			assert_eq(placed.size(), 0, "a shut shop has nothing drawn inside")
+			continue
+		opens += 1
+		var racks := placed.filter(func(p: Array) -> bool: return (p[0] as String).begins_with("rack_"))
+		var counters := placed.filter(func(p: Array) -> bool: return p[0] == "counter")
+		assert_eq(racks.size(), 4, "two bays down each side wall")
+		assert_eq(counters.size(), 1, "one counter")
+		var r := _footprint(b).grow(0.01)
+		for p: Array in racks + counters:
+			var at: Vector3 = (p[1] as Transform3D).origin
+			assert_true(r.has_point(Vector2(at.x, at.z)), "fittings stand inside the shop")
+		# The counter is clear of the shop's front door and the loot in the shop.
+		var c: Vector3 = (counters[0][1] as Transform3D).origin
+		var c_mid := c + (counters[0][1] as Transform3D).basis.z * RoomParts.COUNTER_DEEP * 0.5
+		for o: Dictionary in m.openings:
+			if o.get("style", "") == "shop" and o.door and (o.pos as Vector3).distance_to(c) < 6.0:
+				var d := Vector2(o.pos.x - c_mid.x, o.pos.z - c_mid.z).length()
+				assert_true(d > 1.6, "the counter leaves the door clear (%.2f m)" % d)
+		for l: Dictionary in m.loot_points:
+			if r.has_point(Vector2(l.pos.x, l.pos.z)):
+				for p: Array in racks + counters:
+					var xf: Transform3D = p[1]
+					var deep := RoomParts.COUNTER_DEEP if p[0] == "counter" else RoomParts.RACK_DEEP
+					var mid := xf.origin + xf.basis.z * deep * 0.5
+					var half_long := (RoomParts.COUNTER_LONG if p[0] == "counter" else RoomParts.RACK_BAY) * 0.5
+					var rel: Vector3 = xf.basis.inverse() * (l.pos - mid)
+					assert_false(absf(rel.x) < half_long + 0.3 and absf(rel.z) < deep * 0.5 + 0.3,
+						"loot is not inside a rack or the counter")
+	assert_eq(opens, m.shop_rows.open_units)
+
+
 func test_same_seed_same_rows() -> void:
 	var a := _built()
 	var b := HarbourMap.new()
