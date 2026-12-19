@@ -428,6 +428,15 @@ func _vesper(k: PartKit) -> void:
 	k.fine = false
 	_pin(k, 0.1, -0.004, 0.0127, 0.002)
 	_pin(k, 0.06, -0.004, 0.0127, 0.002)
+	# D-1309: the bore in the muzzle, the slide stop and takedown lever on the frame, the magazine release
+	k.cyl("metal_dark", Color(0.005, 0.005, 0.006), P(0.1881, 0.026), P(0.1884, 0.026), 0.0046, -1.0, 12)
+	k.fine = true
+	k.box("metal_dark", BLACK, P(0.088, 0.006, -0.0131), Vector3(0.0016, 0.0035, 0.024))           # slide stop
+	k.blob("metal_dark", BLACK, P(0.078, 0.0085, -0.0138), Vector3(0.0016, 0.003, 0.006), Basis(), 0.5, 8, 6)   # its thumb pad
+	for side: float in [-1.0, 1.0]:
+		k.box("metal_dark", BLACK, P(0.122, 0.005, side * 0.0131), Vector3(0.0014, 0.0028, 0.009))     # takedown
+	k.blob("polymer", Color(0.08, 0.08, 0.085), P(0.048, -0.013, -0.0142), Vector3(0.0018, 0.005, 0.005), Basis(), 0.5, 8, 6)   # mag release
+	k.fine = false
 
 
 # ====================================================================================================== Breaker
@@ -546,17 +555,47 @@ func _longshot(k: PartKit) -> void:
 # ========================================================================================================= Volt
 
 func _volt(k: PartKit) -> void:
+	# D-1309: part by part — a yellow upper housing on a black lower frame with the seam between them; a cartridge
+	# with gripping ridges, a dark face plate round its two probe doors and a release button each side; an
+	# ambidextrous safety at the back, the arc switch on top, low sights; an LED and a laser in the frame's nose;
+	# a small display on the back face; and the battery pack forming the grip's base, with its latch.
 	var yel := Color(0.85, 0.7, 0.05)
-	k.blob("plastic_gloss", yel, P(0.08, 0.02), Vector3(0.017, 0.026, 0.08), Basis(), 0.25)
+	k.blob("plastic_gloss", yel, P(0.078, 0.027), Vector3(0.017, 0.0195, 0.078), Basis(), 0.25)
+	k.blob("polymer", POLY, P(0.082, 0.001), Vector3(0.0163, 0.0125, 0.075), Basis(), 0.25)
 	k.blob("polymer", BLACK, P(0.17, 0.018), Vector3(0.019, 0.03, 0.025), Basis(), 0.2)   # cartridge
+	k.box("plastic_gloss", Color(0.02, 0.02, 0.022), P(0.1945, 0.018), Vector3(0.03, 0.046, 0.002))   # face plate
 	k.fine = true
+	for side: float in [-1.0, 1.0]:
+		k.box("polymer", Color(0.015, 0.015, 0.016), P(0.079, 0.0105, side * 0.0166), Vector3(0.0008, 0.0012, 0.148))   # seam
+		for i in 4:                                    # cartridge ridges
+			k.box("polymer", Color(0.08, 0.08, 0.085), P(0.156 + i * 0.008, 0.018, side * 0.0192), Vector3(0.0012, 0.04, 0.0022))
+		k.blob("polymer", Color(0.1, 0.1, 0.105), P(0.139, 0.032, side * 0.0172), Vector3(0.0016, 0.0045, 0.0045), Basis(), 0.6, 8, 6)  # release
+		k.box("polymer", BLACK, P(0.012, 0.034, side * 0.0175), Vector3(0.002, 0.005, 0.014))     # safety lever
+		k.box("polymer", Color(0.12, 0.12, 0.125), P(0.006, 0.0365, side * 0.0187), Vector3(0.0008, 0.0035, 0.004))   # its thumb pad
+	k.box("polymer", Color(0.45, 0.45, 0.47), P(0.17, 0.0485), Vector3(0.022, 0.0006, 0.03))       # cartridge label
 	for y: float in [0.03, 0.006]:
-		k.cyl("metal_bright", BRIGHT, P(0.193, y), P(0.196, y), 0.004, -1.0, 8)
-	k.blob("glass", Color(0.6, 0.1, 0.1, 0.7), P(0.13, -0.006), Vector3(0.006, 0.004, 0.001), Basis(), 1.0)   # laser
+		k.box("polymer", Color(0.005, 0.005, 0.006), P(0.1955, y), Vector3(0.016, 0.009, 0.0015))   # probe door
+		k.cyl("metal_bright", BRIGHT, P(0.193, y), P(0.1962, y), 0.0035, -1.0, 8)
+	# nose of the frame: an LED behind clear glass and the laser's red window
+	k.blob("glass", Color(0.92, 0.94, 1.0, 0.8), P(0.157, 0.001, 0.0065), Vector3(0.004, 0.004, 0.0012), Basis(), 1.0)
+	k.blob("glass", Color(0.7, 0.08, 0.08, 0.8), P(0.157, 0.001, -0.0065), Vector3(0.0028, 0.0028, 0.0012), Basis(), 1.0)
+	# the display on the back face: dark glass, a few green segments
+	k.box("plastic_gloss", Color(0.01, 0.015, 0.012), P(-0.0005, 0.03), Vector3(0.02, 0.011, 0.0015))
+	for i in 3:
+		k.box("plastic_gloss", Color(0.2, 0.85, 0.35), P(-0.0014, 0.03, -0.005 + i * 0.005), Vector3(0.0028, 0.005, 0.0004))
+	# sights: a notch at the back, a post at the front
+	for x: float in [-0.004, 0.004]:
+		k.box("polymer", BLACK, P(0.008, 0.0485, x), Vector3(0.003, 0.004, 0.006))
+	k.box("polymer", BLACK, P(0.14, 0.0485), Vector3(0.003, 0.004, 0.005))
 	k.fine = false
 	_grip(k, P(0.03, -0.004), 0.1, 18.0, 0.015, 0.027, POLY)
 	_trigger(k, 0.07, -0.006, 0.03, 0.05)
 	k.blob("polymer", BLACK, P(0.03, 0.048), Vector3(0.008, 0.004, 0.014), Basis(), 0.3)   # arc switch
+	# battery pack: the grip's base, a grey block with a latch at its front
+	k.blob("polymer", Color(0.16, 0.16, 0.17), P(-0.002, -0.104), Vector3(0.0165, 0.009, 0.033), Basis(), 0.3)
+	k.fine = true
+	k.box("polymer", Color(0.06, 0.06, 0.065), P(0.03, -0.1), Vector3(0.012, 0.005, 0.003))
+	k.fine = false
 
 
 # ================================================================================================== Attachments

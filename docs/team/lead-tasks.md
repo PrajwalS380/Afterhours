@@ -260,6 +260,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-269 | People: headband follows the skull instead of a floating ring (D-1306). | D-1306 | **done** |
 | L-270 | People: teeth and tongue show when the mouth opens (D-1307). | D-1307 | **done** |
 | L-271 | Cars: front-door handle fix, rub strip, repeaters, fuel flap lid, wipers parked on the glass (D-1308). | D-1308 | **done** |
+| L-272 | Guns: stun gun rebuilt part by part, pistol levers and bore, gun render tool (D-1309). | D-1309 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
