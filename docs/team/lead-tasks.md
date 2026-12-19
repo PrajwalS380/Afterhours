@@ -235,7 +235,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-244 | Push notifications plugin `AfterhoursPush` (Firebase Cloud Messaging), CI writes Firebase values from the secret, APK check includes it. | D-1279 | **done** |
 | L-245 | Harbour shop-house rows along the roads (D-1196 → D-1280): open and shuttered shops, closed upper floors, alleys; bots search bigger paths; sims, bot run, map check, draw calls re-checked. | D-1280 | **done** |
 | L-246 | Parked motorbikes along the shop rows (D-1282). | D-1282 | **done** |
-| L-247 | Case Files CI check is fragile: bots only secure clues when a carrier happens to extract late in the match, so seed 11 secured 0 before the shop rows and both seeds secured 0 in one run with the rows (2026-12-12, run 50466487521) but 1 and 2 after the bikes. Make bot carriers head for extraction once they hold clues, then the check can stand on its own. | SYS-M7 | **open** |
+| L-247 | Case Files CI check is fragile: bots only secure clues when a carrier happens to extract late in the match, so seed 11 secured 0 before the shop rows and both seeds secured 0 in one run with the rows (2026-12-12, run 50466487521) but 1 and 2 after the bikes. Make bot carriers head for extraction once they hold clues, then the check can stand on its own. | SYS-M7 | **done** — D-1284: carriers wait by the soonest exit; six seeds now secure 2–3 clues each. |
 | L-248 | Guns: bevelled, worn edges on every block (D-1283). | D-1283 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
