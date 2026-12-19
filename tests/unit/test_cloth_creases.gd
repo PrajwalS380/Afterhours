@@ -17,7 +17,7 @@ func test_creases_follow_the_bend() -> void:
 	assert_true(BodyLoft.crease(_ring(leg, 0.72), Vector3.BACK) == 0.0, "the middle of the thigh stays smooth")
 	var hem := _ring(leg, 0.10)
 	assert_true(BodyLoft.crease(hem, Vector3.FORWARD) > 0.3, "the hem stacks on the shoe")
-	var top := _ring(leg, 0.94)
+	var top := _ring(leg, 0.96)
 	assert_true(BodyLoft.crease(top, Vector3.FORWARD) > BodyLoft.crease(top, Vector3.BACK), "across the lap, not the seat")
 	var arm := BodyLoft.arm(1.0, 1.0)
 	var elbow := _ring(arm, 1.18)

@@ -28,10 +28,12 @@ static func torso(w: float) -> Array:
 	return [
 		# The hips carry their depth at the back (the seat), so the front stays behind the thighs: centred, it bulged
 		# forward between the legs like a pouch (D-1288).
-		[Vector3(0, 0.80, 0.012), 0.060 * w, 0.042 * w, "bottom", {"hips": 1.0}],     # the crotch, tucked between the thighs
-		[Vector3(0, 0.84, 0.016), 0.120 * w, 0.082 * w, "bottom", {"hips": 1.0}],
-		[Vector3(0, 0.90, 0.013), 0.160 * w, 0.106 * w, "bottom", {"hips": 1.0}],
-		[Vector3(0, 0.97, 0.006), 0.162 * w, 0.106 * w, "bottom", {"hips": 1.0}],
+		# D-1300: the crotch sits higher and further back, so its front curves under between the thighs instead of
+		# hanging in front of them; the hips are widest at the hip joint (0.9 m), wide enough to cover the thighs' tops.
+		[Vector3(0, 0.815, 0.024), 0.045 * w, 0.030 * w, "bottom", {"hips": 1.0}],    # the crotch, tucked between the thighs
+		[Vector3(0, 0.845, 0.022), 0.110 * w, 0.070 * w, "bottom", {"hips": 1.0}],
+		[Vector3(0, 0.90, 0.013), 0.172 * w, 0.106 * w, "bottom", {"hips": 1.0}],
+		[Vector3(0, 0.97, 0.006), 0.166 * w, 0.106 * w, "bottom", {"hips": 1.0}],
 		[Vector3(0, 1.02, 0.0), 0.150 * w, 0.100 * w, "bottom", {"hips": 0.6, "torso": 0.4}],
 		# the jacket's hem: a step out over the trousers
 		[Vector3(0, 1.00, 0.0), 0.158 * w, 0.108 * w, "top", {"hips": 0.6, "torso": 0.4}],
@@ -57,7 +59,9 @@ static func leg(s: float, w: float) -> Array:
 	var knee := "knee_" + ("l" if s < 0 else "r")
 	var ankle := "ankle_" + ("l" if s < 0 else "r")
 	return [
-		[Vector3(x * 0.9, 0.94, 0.0), 0.088 * w, 0.094 * w, "bottom", {"hips": 0.5, hip: 0.5}],
+		# the thigh starts inside the hips (its top used to stand out past them as a ledge, D-1300)
+		[Vector3(x * 0.8, 0.96, 0.0), 0.072 * w, 0.08 * w, "bottom", {"hips": 0.5, hip: 0.5}],
+		[Vector3(x * 0.92, 0.90, 0.0), 0.084 * w, 0.092 * w, "bottom", {"hips": 0.3, hip: 0.7}],
 		[Vector3(x, 0.84, 0.0), 0.084 * w, 0.090 * w, "bottom", {hip: 1.0}],
 		[Vector3(x, 0.72, -0.004), 0.072 * w, 0.078 * w, "bottom", {hip: 1.0}],
 		[Vector3(x, 0.58, -0.004), 0.060 * w, 0.064 * w, "bottom", {hip: 0.85, knee: 0.15}],
