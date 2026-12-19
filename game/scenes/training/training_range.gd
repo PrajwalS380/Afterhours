@@ -33,6 +33,7 @@ func _ready() -> void:
 	_spawn_targets()
 	_spawn_rack()
 	_spawn_vehicles()
+	_flood_masts()
 	_spawn_player()
 	_build_ui()
 	SceneFx.install(self, rig, player, [player], "range")
@@ -299,6 +300,64 @@ func _look(body: StaticBody3D, id: String, xf: Transform3D) -> void:
 
 ## A fitting built part by part in the box's own space (RangeFittings, D-1268), the box's plain mesh hidden; the
 ## same fitting built once and shared by every box that uses `key`.
+## D-1358: LED flood masts along the firing lane, as on any range used at night: a galvanised pole on a concrete
+## footing, a cross-arm with two lit panels angled down-range, a junction box and its conduit. One spotlight each
+## (spots count apart from the 8 point lights a phone gives each mesh), no shadows: people and targets read, the
+## range still looks like night.
+const MASTS := [Vector3(-11.0, 0.0, 44.0), Vector3(11.0, 0.0, 44.0), Vector3(-11.0, 0.0, 6.0)]
+const LED := Color(0.86, 0.92, 1.0)
+
+
+func _flood_masts() -> void:
+	var glow := NightKit.glow_mat(LED, 6.0)
+	for i in MASTS.size():
+		var at: Vector3 = MASTS[i]
+		var aim := Vector3(0.0, 0.0, at.z - 26.0)
+		var mast := Node3D.new()
+		mast.name = "FloodMast%d" % i
+		mast.position = at
+		add_child(mast)
+		mast.look_at(Vector3(aim.x, at.y, aim.z), Vector3.UP)   # the cross-arm faces down-range
+		var k := PartKit.new()
+		k.custom_mats = {"led": glow}
+		if not PartKit.cached("range_mast"):
+			flood_mast(k)
+		k.commit(mast, "Look", 160.0, "range_mast")
+		var spot := SpotLight3D.new()
+		spot.light_color = LED
+		spot.light_energy = 5.0
+		spot.spot_range = 48.0
+		spot.spot_angle = 48.0
+		spot.spot_attenuation = 0.6
+		spot.shadow_enabled = false
+		add_child(spot)
+		spot.global_position = at + Vector3(0, 9.6, 0)
+		spot.look_at(aim, Vector3.UP)
+
+
+## One flood mast, built facing −Z (its lamps aim that way): 10 m galvanised pole, footing, cross-arm, two LED
+## panels tilted 35° down, a junction box at shoulder height with conduit up the pole.
+static func flood_mast(k: PartKit) -> void:
+	var galv := Color(0.55, 0.57, 0.58)
+	k.box("raw", Color(0.5, 0.49, 0.46), Vector3(0, 0.15, 0), Vector3(0.7, 0.3, 0.7))                 # footing
+	k.box("metal", galv, Vector3(0, 0.31, 0), Vector3(0.4, 0.02, 0.4))                                  # base plate
+	for sx: float in [-0.15, 0.15]:
+		for sz: float in [-0.15, 0.15]:
+			k.bolt(Vector3(sx, 0.32, sz), Vector3.UP, 0.012, galv.darkened(0.2))
+	k.cyl("metal", galv, Vector3(0, 0.32, 0), Vector3(0, 9.9, 0), 0.11, 0.07, 12)                      # tapered pole
+	k.box("metal", galv, Vector3(0, 9.75, -0.1), Vector3(1.8, 0.08, 0.08))                              # cross-arm
+	for sx: float in [-0.6, 0.6]:
+		k.push(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-35.0)), Vector3(sx, 9.55, -0.3)))
+		k.box("metal_dark", Color(0.15, 0.15, 0.16), Vector3.ZERO, Vector3(0.6, 0.08, 0.45))               # panel housing
+		for i in 6:   # cooling fins on the back
+			k.box("metal_dark", Color(0.2, 0.2, 0.21), Vector3(-0.25 + i * 0.1, 0.06, 0), Vector3(0.012, 0.05, 0.4))
+		k.box("led", LED, Vector3(0, -0.045, 0), Vector3(0.54, 0.01, 0.39))                                # lit face
+		k.pop()
+		k.box("metal", galv, Vector3(sx, 9.66, -0.15), Vector3(0.04, 0.16, 0.04))                          # bracket
+	k.box("paint", Color(0.6, 0.62, 0.6), Vector3(0, 1.5, 0.14), Vector3(0.3, 0.4, 0.14))                # junction box
+	k.cyl("polymer", Color(0.3, 0.3, 0.3), Vector3(0.06, 1.7, 0.1), Vector3(0.06, 9.6, 0.09), 0.015, -1.0, 6)   # conduit
+
+
 func _fitting(body: StaticBody3D, key: String, build: Callable) -> void:
 	_hide_box(body)
 	var k := PartKit.new()
