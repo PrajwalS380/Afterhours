@@ -25,7 +25,7 @@ func test_creases_follow_the_bend() -> void:
 	for r: Array in arm:
 		if r[3] == "skin":
 			assert_true(BodyLoft.crease(r, Vector3.FORWARD) == 0.0, "skin never creases")
-	assert_true(BodyLoft.crease(_ring(arm, 1.488), Vector3.UP) == 0.0, "the shoulders' slope stays smooth")
+	assert_true(BodyLoft.crease(_ring(arm, 1.46), Vector3.UP) == 0.0, "the shoulders' slope stays smooth")
 
 
 func test_the_body_mesh_carries_its_creases() -> void:

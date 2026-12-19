@@ -37,11 +37,16 @@ func test_shoulders_slope_into_the_neck() -> void:
 			if absf((r[0] as Vector3).y - y) < 0.0005 and r[3] == "top":
 				return float(r[1])
 		return -1.0
-	assert_true(at.call(1.49) > 0.0 and at.call(1.515) > 0.0, "rings for the slope of the shoulders")
-	assert_true(at.call(1.45) > at.call(1.49) and at.call(1.49) > at.call(1.515), "narrowing to the neck")
+	assert_true(at.call(1.475) > 0.0 and at.call(1.505) > 0.0, "rings for the slope of the shoulders")
+	assert_true(at.call(1.44) > at.call(1.475) and at.call(1.475) > at.call(1.505), "narrowing to the neck")
 	var arm: Array = BodyLoft.arm(1.0, 1.0)
-	var deltoid: Array = arm.filter(func(r: Array) -> bool: return is_equal_approx((r[0] as Vector3).y, 1.44))[0]
+	var deltoid: Array = arm.filter(func(r: Array) -> bool: return is_equal_approx((r[0] as Vector3).y, 1.42))[0]
 	assert_true((deltoid[0] as Vector3).x + float(deltoid[1]) < 0.25, "shoulders not wider than real ones")
+	# The arm's cap starts at the shoulder point, under the trapezius: no padded shoulders (D-1288).
+	var cap_top := 0.0
+	for r: Array in arm:
+		cap_top = maxf(cap_top, (r[0] as Vector3).y)
+	assert_true(cap_top < 1.49, "the sleeve's cap tops out at the shoulder point (%.3f m)" % cap_top)
 
 
 func test_beards_grow_over_the_jaw_and_leave_the_lips_clear() -> void:

@@ -26,10 +26,12 @@ const CUTS := ["jacket", "tee", "hoodie", "kurta"]
 static func torso(w: float) -> Array:
 	# Bottom of the hips up to the shoulders, then the neck. Depth is front-to-back.
 	return [
-		[Vector3(0, 0.80, 0.004), 0.060 * w, 0.050 * w, "bottom", {"hips": 1.0}],     # the crotch, tucked between the thighs
-		[Vector3(0, 0.84, 0.0), 0.120 * w, 0.090 * w, "bottom", {"hips": 1.0}],
-		[Vector3(0, 0.90, 0.0), 0.160 * w, 0.110 * w, "bottom", {"hips": 1.0}],
-		[Vector3(0, 0.97, 0.0), 0.162 * w, 0.108 * w, "bottom", {"hips": 1.0}],
+		# The hips carry their depth at the back (the seat), so the front stays behind the thighs: centred, it bulged
+		# forward between the legs like a pouch (D-1288).
+		[Vector3(0, 0.80, 0.012), 0.060 * w, 0.042 * w, "bottom", {"hips": 1.0}],     # the crotch, tucked between the thighs
+		[Vector3(0, 0.84, 0.016), 0.120 * w, 0.082 * w, "bottom", {"hips": 1.0}],
+		[Vector3(0, 0.90, 0.013), 0.160 * w, 0.106 * w, "bottom", {"hips": 1.0}],
+		[Vector3(0, 0.97, 0.006), 0.162 * w, 0.106 * w, "bottom", {"hips": 1.0}],
 		[Vector3(0, 1.02, 0.0), 0.150 * w, 0.100 * w, "bottom", {"hips": 0.6, "torso": 0.4}],
 		# the jacket's hem: a step out over the trousers
 		[Vector3(0, 1.00, 0.0), 0.158 * w, 0.108 * w, "top", {"hips": 0.6, "torso": 0.4}],
@@ -37,14 +39,14 @@ static func torso(w: float) -> Array:
 		[Vector3(0, 1.17, -0.004), 0.152 * w, 0.106 * w, "top", {"torso": 1.0}],
 		[Vector3(0, 1.28, -0.010), 0.166 * w, 0.116 * w, "top", {"torso": 1.0}],
 		[Vector3(0, 1.38, -0.008), 0.178 * w, 0.118 * w, "top", {"torso": 1.0}],
-		[Vector3(0, 1.45, 0.000), 0.182 * w, 0.104 * w, "top", {"torso": 1.0}],
-		[Vector3(0, 1.49, 0.004), 0.165 * w, 0.094 * w, "top", {"torso": 1.0}],     # the trapezius slopes from the
-		[Vector3(0, 1.515, 0.006), 0.125 * w, 0.082 * w, "top", {"torso": 1.0}],    # shoulders up to the neck
+		[Vector3(0, 1.44, 0.000), 0.182 * w, 0.104 * w, "top", {"torso": 1.0}],
+		[Vector3(0, 1.475, 0.004), 0.160 * w, 0.094 * w, "top", {"torso": 1.0}],    # the trapezius slopes from the
+		[Vector3(0, 1.505, 0.006), 0.118 * w, 0.082 * w, "top", {"torso": 1.0}],    # shoulders up to the neck
 		# the collar, then the neck
 		[Vector3(0, 1.54, 0.008), 0.072, 0.070, "top", {"torso": 0.7, "neck": 0.3}],
-		[Vector3(0, 1.54, 0.008), 0.058, 0.060, "skin", {"torso": 0.6, "neck": 0.4}],
-		[Vector3(0, 1.60, 0.006), 0.054, 0.057, "skin", {"neck": 1.0}],
-		[Vector3(0, 1.66, 0.000), 0.055, 0.058, "skin", {"neck": 0.4, "head": 0.6}],
+		[Vector3(0, 1.54, 0.008), 0.062, 0.062, "skin", {"torso": 0.6, "neck": 0.4}],
+		[Vector3(0, 1.60, 0.006), 0.058, 0.059, "skin", {"neck": 1.0}],                # a neck as thick as a real
+		[Vector3(0, 1.66, 0.000), 0.057, 0.059, "skin", {"neck": 0.4, "head": 0.6}],   # one (38 cm round)
 	]
 
 
@@ -112,10 +114,12 @@ static func arm(s: float, w: float) -> Array:
 	var el := "elbow_" + ("l" if s < 0 else "r")
 	return [
 		# the top of the shoulder, domed into the torso (the sleeve began with a flat lid, which read as boxy)
-		[Vector3(x * 0.80, 1.513, 0.0), 0.030 * w, 0.036 * w, "top", {"torso": 0.6, sh: 0.4}],
-		[Vector3(x * 0.85, 1.503, 0.0), 0.046 * w, 0.054 * w, "top", {"torso": 0.55, sh: 0.45}],
-		[Vector3(x * 0.9, 1.488, 0.0), 0.052 * w, 0.06 * w, "top", {"torso": 0.5, sh: 0.5}],
-		[Vector3(x * 0.975, 1.44, 0.0), 0.051 * w, 0.058 * w, "top", {"torso": 0.15, sh: 0.85}],    # deltoid
+		# The cap sits on the shoulder point (about 1.46 m on a 1.78 m person) and starts inside the torso, so the
+		# trapezius slopes down over it; it used to start 5 cm higher and read as padded shoulders (D-1288).
+		[Vector3(x * 0.78, 1.482, 0.0), 0.030 * w, 0.036 * w, "top", {"torso": 0.7, sh: 0.3}],
+		[Vector3(x * 0.84, 1.474, 0.0), 0.044 * w, 0.052 * w, "top", {"torso": 0.6, sh: 0.4}],
+		[Vector3(x * 0.9, 1.46, 0.0), 0.05 * w, 0.058 * w, "top", {"torso": 0.5, sh: 0.5}],
+		[Vector3(x * 0.965, 1.42, 0.0), 0.05 * w, 0.056 * w, "top", {"torso": 0.15, sh: 0.85}],    # deltoid
 		[Vector3(x, 1.36, 0.0), 0.046 * w, 0.05 * w, "top", {sh: 1.0}],
 		[Vector3(x, 1.25, 0.0), 0.045 * w, 0.048 * w, "top", {sh: 0.8, el: 0.2}],
 		[Vector3(x, 1.18, 0.0), 0.042 * w, 0.044 * w, "top", {sh: 0.5, el: 0.5}],          # elbow
