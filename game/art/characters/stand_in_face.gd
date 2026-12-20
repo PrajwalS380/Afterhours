@@ -626,14 +626,19 @@ static func nose_mesh(skin: Color) -> ArrayMesh:
 			var a: Vector3 = grid[j][mini(i + 1, cols)] - grid[j][maxi(i - 1, 0)]
 			var b: Vector3 = grid[mini(j + 1, rows)][i] - grid[maxi(j - 1, 0)][i]
 			var n := a.cross(b).normalized()
-			if n.dot(out) < 0.0:
+			# D-1496: outward from the head's upright axis, not one fixed forward vector: on the nose's sides the
+			# normal faces sideways, the test against "forward" was a coin toss and flipped some inward (lit white).
+			var away := Vector3(p.x, 0.0, p.z - HEAD_C.z) + out * 0.02
+			if n.dot(away) < 0.0:
 				n = -n
 			verts.append(p)
 			normals.append(n)
 			var dark := nostril(p.x, p.y) * smoothstep(0.066, 0.063, p.y)
 			var tip := exp(-pow(p.x / 0.009, 2.0) - pow((p.y - 0.07) / 0.007, 2.0))   # the tip a touch redder
-			var c := skin.lerp(Color(skin.r * 1.02, skin.g * 0.9, skin.b * 0.88), tip * 0.5)
-			colors.append(c.lerp(Color(skin.r * 0.25, skin.g * 0.15, skin.b * 0.14), dark))
+			# D-1496: every colour keeps the skin's alpha (the PEOPLE shader's material kind); the dark nostrils were
+			# alpha 1, so the blend toward them passed through 0.95, the wet-eye kind, and lit a glossy white ring.
+			var c := skin.lerp(Color(skin.r * 1.02, skin.g * 0.9, skin.b * 0.88, skin.a), tip * 0.5)
+			colors.append(c.lerp(Color(skin.r * 0.25, skin.g * 0.15, skin.b * 0.14, skin.a), dark))
 	var idx := PackedInt32Array()
 	for j in rows:
 		for i in cols:

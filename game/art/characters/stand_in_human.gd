@@ -115,7 +115,7 @@ func _ready() -> void:
 		["head", StandInFace.ear(-1.0), Vector3(-0.086, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3.ONE, 0, Basis(Vector3.RIGHT, -0.22)],
 		["head", StandInFace.ear(1.0), Vector3(0.086, 0.105, 0.005), Color(skin.darkened(0.06), BodyLoft.KIND.skin), Vector3.ONE, 0, Basis(Vector3.RIGHT, -0.22)],
 		# The nose grows out of the face's skin: bridge, rounded tip, nostril wings and nostrils (D-1259).
-		["head", StandInFace.nose_mesh(skin), Vector3.ZERO, Color(skin, BodyLoft.KIND.skin), Vector3.ONE, 0],
+		["head", StandInFace.nose_mesh(Color(skin, BodyLoft.KIND.skin)), Vector3.ZERO, Color(skin, BodyLoft.KIND.skin), Vector3.ONE, 0],
 	]
 	for side in [-1.0, 1.0]:   # fingernails, a little paler than the skin (D-1251)
 		var el := "elbow_l" if side < 0.0 else "elbow_r"
@@ -272,6 +272,10 @@ void fragment() {
 		ALBEDO = base * mix(vec3(1.03, 0.985, 0.975), vec3(0.97, 1.01, 1.015), blot);
 		float pf = 1400.0;
 		float pore_fade = 1.0 - smoothstep(0.5, 1.4, fwidth(UV.x * pf) + fwidth(UV.y * pf));
+		// D-1496: parts with no UVs (the nose, the ears) have no tangents to bend a normal map along: the pores bent
+		// their normals at random and the rim lit the nose's sides white.
+		float has_uv = step(1e-6, abs(UV.x) + abs(UV.y));
+		pore_fade *= has_uv;
 		float e = 0.0004;
 		float h = vnoise(UV * pf);
 		vec2 slope = vec2(vnoise((UV + vec2(e, 0.0)) * pf) - h, vnoise((UV + vec2(0.0, e)) * pf) - h) * 0.35 * pore_fade;
@@ -279,8 +283,8 @@ void fragment() {
 		NORMAL_MAP_DEPTH = 0.5;
 		// D-1440: skin is matte (about 0.6), a little oilier down the nose; it read as plastic at 0.46.
 		ROUGHNESS = 0.56 + 0.12 * blot + 0.06 * h * pore_fade;
-		SPECULAR = 0.3;
-		RIM = 0.15;
+		SPECULAR = mix(0.12, 0.3, has_uv);
+		RIM = 0.15 * has_uv;   // the nose's sides face away head-on: a rim there lit a white ring (D-1496)
 		RIM_TINT = 0.6;
 		BACKLIGHT = base * vec3(0.25, 0.08, 0.05);
 	} else if (kind > 0.1) {

@@ -505,6 +505,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-454 | Wet roads and yards mirror distant lit windows (D-1493). | D-1493 | **done** |
 | L-455 | Fuller, closer fingers with round tips and a free-standing thumb (D-1494). | D-1494 | **done** |
 | L-456 | Headband sits on the forehead above the brows (D-1495). | D-1495 | **done** |
+| L-457 | Nose and ears shade as matte skin without white rims (D-1496). | D-1496 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
