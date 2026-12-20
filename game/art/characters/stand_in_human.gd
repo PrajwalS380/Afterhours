@@ -17,7 +17,7 @@ const STRIDE := 1.5            ## m per full walk cycle (two steps)
 ## Skeleton: [bone, parent, position relative to the parent at rest]. Feet at the origin.
 const BONES := [
 	["hips", "", Vector3(0, 0.95, 0)], ["torso", "hips", Vector3.ZERO], ["neck", "torso", Vector3(0, 0.6, 0)],
-	["head", "neck", Vector3(0, 0.1, 0)],
+	["head", "neck", Vector3(0, 0.1 - BodyLoft.HEAD_DROP, 0)],   # D-1461: 3.5 cm lower, a real neck length
 	["shoulder_l", "torso", Vector3(-0.2, 0.52, 0)], ["elbow_l", "shoulder_l", Vector3(0, -0.29, 0)],
 	["shoulder_r", "torso", Vector3(0.2, 0.52, 0)], ["elbow_r", "shoulder_r", Vector3(0, -0.29, 0)],
 	["hip_l", "hips", Vector3(-0.095, -0.05, 0)], ["knee_l", "hip_l", Vector3(0, -0.43, 0)],

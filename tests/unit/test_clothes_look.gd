@@ -126,7 +126,7 @@ func test_collars_stand_and_every_head_has_a_jaw() -> void:
 		var jaws := lofts.filter(func(l: Array) -> bool: return (l[0][0] as Array)[4].has("head") and (l[0][0][0] as Vector3).y < 1.66)
 		assert_eq(jaws.size(), 1, "%s: a jaw under the head" % cut)
 		# The chin sits a little behind the lips (StandInFace's mouth, on the head's ellipsoid).
-		var chin: Array = jaws[0][0].filter(func(r: Array) -> bool: return is_equal_approx((r[0] as Vector3).y, 1.668))[0]
+		var chin: Array = jaws[0][0].filter(func(r: Array) -> bool: return is_equal_approx((r[0] as Vector3).y, 1.668 - BodyLoft.HEAD_DROP))[0]
 		var chin_front := (chin[0] as Vector3).z - float(chin[2])
 		var lips := StandInFace.on_head(0.0, StandInFace.MOUTH_Y).z
 		assert_between(chin_front, lips, lips + 0.02, "%s: chin just behind the lips" % cut)

@@ -9,6 +9,8 @@ extends RefCounted
 ## go into the body surface the old parts used).
 
 const SIDES := 14                ## points around each ring
+const HEAD_DROP := 0.035         ## D-1461: the head sits 3.5 cm lower than it did (the crown was at 1.86 m on a 1.78 m body)
+const HEAD_Y := 1.65 - HEAD_DROP ## the head bone's rest height (hips 0.95 + neck 0.6 + head 0.065)
 const HEAD_SIDES := 64           ## the head's rings: seen up close, and carrying the face's relief (D-1248)
 ## What each surface is, carried in the vertex colour's alpha so skin, cloth, shoes and hair shade differently in
 ## ONE draw call (PEOPLE shader in StandInHuman): 1.0 plain part (gun, mask…), 0.8 skin, 0.6 top, 0.4 bottom,
@@ -47,8 +49,8 @@ static func torso(w: float) -> Array:
 		# the collar, then the neck
 		[Vector3(0, 1.54, 0.008), 0.072, 0.070, "top", {"torso": 0.7, "neck": 0.3}],
 		[Vector3(0, 1.54, 0.008), 0.062, 0.062, "skin", {"torso": 0.6, "neck": 0.4}],
-		[Vector3(0, 1.60, 0.006), 0.058, 0.059, "skin", {"neck": 1.0}],                # a neck as thick as a real
-		[Vector3(0, 1.66, 0.000), 0.057, 0.059, "skin", {"neck": 0.4, "head": 0.6}],   # one (38 cm round)
+		[Vector3(0, 1.60 - HEAD_DROP * 0.7, 0.006), 0.058, 0.059, "skin", {"neck": 1.0}],                # a neck as thick as a real
+		[Vector3(0, 1.66 - HEAD_DROP, 0.000), 0.057, 0.059, "skin", {"neck": 0.4, "head": 0.6}],   # one (38 cm round)
 	]
 
 
@@ -254,15 +256,16 @@ static func stand_collar(rings: Array, h: float) -> Array:
 ## below, a jaw line about as wide as the cheeks and a chin just behind the lips (an ellipsoid alone narrowed to a
 ## point there, which made every neck look long). Finer rings than the body: it is seen close up.
 static func head() -> Array:
-	var c := Vector3(0, 1.65, 0) + StandInFace.HEAD_C
+	var c := Vector3(0, HEAD_Y, 0) + StandInFace.HEAD_C
 	var r := StandInFace.HEAD_R
 	var out := [
-		[Vector3(0, 1.632, -0.030), 0.030, 0.038, "skin", {"head": 1.0}],    # under the chin, closed inside the neck
-		[Vector3(0, 1.640, -0.0125), 0.05, 0.0675, "skin", {"head": 1.0}],  # under the jaw
-		[Vector3(0, 1.652, -0.014), 0.058, 0.074, "skin", {"head": 1.0}],    # the jaw line
-		[Vector3(0, 1.668, -0.011), 0.066, 0.079, "skin", {"head": 1.0}],    # chin
+		[Vector3(0, 1.632 - HEAD_DROP, -0.030), 0.030, 0.038, "skin", {"head": 1.0}],    # under the chin, closed inside the neck
+		[Vector3(0, 1.640 - HEAD_DROP, -0.0125), 0.05, 0.0675, "skin", {"head": 1.0}],  # under the jaw
+		[Vector3(0, 1.652 - HEAD_DROP, -0.014), 0.058, 0.074, "skin", {"head": 1.0}],    # the jaw line
+		[Vector3(0, 1.668 - HEAD_DROP, -0.011), 0.066, 0.079, "skin", {"head": 1.0}],    # chin
 	]
 	for y: float in [1.68, 1.69, 1.7, 1.71, 1.72, 1.73, 1.74, 1.75, 1.76, 1.77, 1.78, 1.79, 1.8, 1.81, 1.82, 1.84, 1.855, 1.8625]:
+		y -= HEAD_DROP
 		var v := (y - c.y) / r.y
 		var f := sqrt(maxf(0.0, 1.0 - v * v))
 		out.append([Vector3(0, y, c.z), r.x * f, r.z * f, "skin", {"head": 1.0}])
@@ -437,7 +440,7 @@ static func _relief(pts: Array, sides: int) -> void:
 			var p: Vector3 = ring[0][k]
 			var n: Vector3 = ring[1][k]
 			var front := clampf(-n.z * 1.6, 0.0, 1.0)
-			ring[0][k] = p + Vector3(0, 0, -StandInFace.relief(p.x, p.y - 1.65) * front)
+			ring[0][k] = p + Vector3(0, 0, -StandInFace.relief(p.x, p.y - HEAD_Y) * front)
 	for i in pts.size():
 		var lo := maxi(i - 1, 0)
 		var hi := mini(i + 1, pts.size() - 1)

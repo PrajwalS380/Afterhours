@@ -724,14 +724,14 @@ static func skin_at(a: float, y: float) -> Vector3:
 	var lo: Array = rings[0]
 	var hi: Array = rings[rings.size() - 1]
 	for i in rings.size() - 1:
-		if (rings[i + 1][0] as Vector3).y - 1.65 >= y:
+		if (rings[i + 1][0] as Vector3).y - BodyLoft.HEAD_Y >= y:
 			lo = rings[i]
 			hi = rings[i + 1]
 			break
-	var y0 := (lo[0] as Vector3).y - 1.65
-	var y1 := (hi[0] as Vector3).y - 1.65
+	var y0 := (lo[0] as Vector3).y - BodyLoft.HEAD_Y
+	var y1 := (hi[0] as Vector3).y - BodyLoft.HEAD_Y
 	var t := clampf((y - y0) / maxf(y1 - y0, 0.0001), 0.0, 1.0)
-	var c := ((lo[0] as Vector3).lerp(hi[0], t)) - Vector3(0, 1.65, 0)
+	var c := ((lo[0] as Vector3).lerp(hi[0], t)) - Vector3(0, BodyLoft.HEAD_Y, 0)
 	var rx := lerpf(float(lo[1]), float(hi[1]), t)
 	var rz := lerpf(float(lo[2]), float(hi[2]), t)
 	var p := Vector3(c.x + cos(a) * rx, y, c.z - sin(a) * rz)
