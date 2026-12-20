@@ -131,63 +131,27 @@ func _board_sign(text: String, at: Vector3, toward: Vector3) -> void:
 	label.modulate = Color("e8ecef")
 	label.position = Vector3(0, 0, 0.03)
 	holder.add_child(label)
-	var width := label.get_aabb().size.x + 0.4
-	var board := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(width, 0.36, 0.04)
-	board.mesh = bm
-	var paint := StandardMaterial3D.new()
-	paint.albedo_color = Color("1f3a4a")
-	paint.roughness = 0.7
-	board.material_override = paint
-	holder.add_child(board)
-	var steel := StandardMaterial3D.new()
-	steel.albedo_color = Color("6d7176")
-	steel.metallic = 0.6
-	steel.roughness = 0.45
-	for side in [-1.0, 1.0]:
-		var leg := MeshInstance3D.new()
-		var lm := BoxMesh.new()
-		lm.size = Vector3(0.05, at.y + 0.18, 0.05)
-		leg.mesh = lm
-		leg.material_override = steel
-		leg.position = Vector3(side * (width * 0.5 - 0.12), -lm.size.y * 0.5 + 0.18, -0.05)
-		holder.add_child(leg)
+	# Measured from the font: a fresh Label3D's AABB is still empty here, which made every board 0.4 m wide (D-1459).
+	var font: Font = label.font if label.font else ThemeDB.fallback_font
+	var width := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x * label.pixel_size + 0.4
+	# D-1459: a pressed-steel sign on two galvanised posts.
+	var k := PartKit.new()
+	var key := "range_sign_%d_%d" % [roundi(width * 100.0), roundi(at.y * 100.0)]
+	if not PartKit.cached(key):
+		RangeFittings.sign_board(k, width, at.y)
+	k.commit(holder, "Look", 60.0, key)
 
 
 ## D-1332: a weathered white sign plate with a dark rim, bolted to the marker post.
 func _distance_plate(at: Vector3) -> void:
-	var rim := MeshInstance3D.new()
-	var rim_box := BoxMesh.new()
-	rim_box.size = Vector3(0.84, 0.46, 0.03)
-	rim.mesh = rim_box
-	var rim_mat := StandardMaterial3D.new()
-	rim_mat.albedo_color = Color("2a2d33")
-	rim_mat.roughness = 0.6
-	rim_mat.metallic = 0.4
-	rim.material_override = rim_mat
-	rim.position = at
-	add_child(rim)
-	var stem := MeshInstance3D.new()   # a galvanised upright from the post cap up behind the plate
-	var stem_mesh := CylinderMesh.new()
-	stem_mesh.top_radius = 0.018
-	stem_mesh.bottom_radius = 0.018
-	stem_mesh.height = at.y - 0.98 + 0.2
-	stem_mesh.radial_segments = 8
-	stem.mesh = stem_mesh
-	stem.material_override = rim_mat
-	stem.position = Vector3(at.x, 0.98 + stem_mesh.height * 0.5, at.z - 0.03)
-	add_child(stem)
-	var face := MeshInstance3D.new()
-	var face_box := BoxMesh.new()
-	face_box.size = Vector3(0.78, 0.4, 0.012)
-	face.mesh = face_box
-	var face_mat := StandardMaterial3D.new()
-	face_mat.albedo_color = Color("d9d6cc")
-	face_mat.roughness = 0.75
-	face.material_override = face_mat
-	face.position = at + Vector3(0, 0, 0.018)
-	add_child(face)
+	var n := Node3D.new()
+	n.name = "DistancePlate"
+	n.position = at
+	add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached("range_distance_plate"):
+		RangeFittings.distance_plate(k, at.y - 0.98)
+	k.commit(n, "Look", 60.0, "range_distance_plate")
 
 
 func _build_world() -> void:

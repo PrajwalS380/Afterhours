@@ -130,3 +130,63 @@ static func clearance_plate(k: PartKit, w: float) -> void:
 			k.box("paint", Color(0.02, 0.02, 0.02), Vector3(x + 0.04 * s, 0.2, 0.007), Vector3(0.05, 0.16, 0.002), Basis(Vector3.BACK, s * 0.7))
 	k.box("paint", Color(0.8, 0.8, 0.78), Vector3(0, 0.36, 0.007), Vector3(w, 0.025, 0.002))
 	k.box("paint", Color(0.8, 0.8, 0.78), Vector3(0, 0.04, 0.007), Vector3(w, 0.025, 0.002))
+
+
+## A painted range sign (D-1459; origin at the board's middle, `w` wide, facing +z, the ground `up` below): a
+## pressed-steel tray with a folded rim and a blue face, rivets, two galvanised round posts on base plates with caps
+## and U-bolt clamps, and rain streaks down the face.
+static func sign_board(k: PartKit, w: float, up: float) -> void:
+	var blue := Color("1f3a4a")
+	k.box("metal", STEEL, Vector3(0, 0, -0.012), Vector3(w + 0.02, 0.38, 0.02))
+	k.box("paint", blue, Vector3(0, 0, 0.0), Vector3(w, 0.36, 0.006))
+	for s: float in [-1.0, 1.0]:
+		k.box("paint", blue.lightened(0.15), Vector3(0, s * 0.185, 0.0), Vector3(w + 0.02, 0.012, 0.016))
+		k.box("paint", blue.lightened(0.1), Vector3(s * (w * 0.5 + 0.005), 0, 0.0), Vector3(0.012, 0.38, 0.016))
+		for sy: float in [-1.0, 1.0]:
+			k.bolt(Vector3(s * (w * 0.5 - 0.03), sy * 0.15, 0.003), Vector3.BACK, 0.005, Color(0.7, 0.72, 0.72))
+	for s: float in [-1.0, 1.0]:
+		var x := s * (w * 0.5 - 0.12)
+		k.cyl("metal", GALV, Vector3(x, -up, -0.05), Vector3(x, 0.24, -0.05), 0.024, -1.0, 10)
+		k.lathe("polymer", BLACK, Vector3(x, 0.24, -0.05), Vector3.UP, PackedVector2Array([Vector2(0.028, 0.0),
+			Vector2(0.028, 0.015), Vector2(0.0, 0.025)]), 10)
+		k.box("metal", GALV.darkened(0.15), Vector3(x, -up + 0.005, -0.05), Vector3(0.14, 0.01, 0.14))
+		for i in 4:
+			var a := TAU * (i + 0.5) / 4.0
+			k.bolt(Vector3(x + cos(a) * 0.05, -up + 0.01, -0.05 + sin(a) * 0.05), Vector3.UP, 0.006)
+		for y: float in [-0.12, 0.12]:
+			k.box("metal", GALV.darkened(0.1), Vector3(x, y, -0.025), Vector3(0.07, 0.03, 0.008))
+			k.torus("metal", GALV.darkened(0.1), Vector3(x, y, -0.05), Vector3.UP, 0.03, 0.004, 10)
+	k.fine = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(w * 100.0)
+	for i in 8:
+		k.box("paint_matte", blue.darkened(0.35), Vector3(rng.randf_range(-w * 0.45, w * 0.45), -0.08, 0.0035),
+			Vector3(0.01, rng.randf_range(0.06, 0.18), 0.001))
+	k.fine = false
+
+
+## A distance plate on a marker post (D-1459; origin at the plate's middle, facing +z, the post cap `drop` below):
+## a white enamel plate in a dark rolled rim, four bolts, a galvanised stem from the post cap clamped behind it, chips
+## and a rust run under the lower bolts.
+static func distance_plate(k: PartKit, drop: float) -> void:
+	var rim := Color("2a2d33")
+	k.box("metal", rim, Vector3(0, 0, 0), Vector3(0.84, 0.46, 0.02))
+	for s: float in [-1.0, 1.0]:
+		k.cyl("metal", rim, Vector3(-0.42, s * 0.23, 0.0), Vector3(0.42, s * 0.23, 0.0), 0.012, -1.0, 8)
+		k.cyl("metal", rim, Vector3(s * 0.42, -0.23, 0.0), Vector3(s * 0.42, 0.23, 0.0), 0.012, -1.0, 8)
+	k.box("paint", Color("d9d6cc"), Vector3(0, 0, 0.012), Vector3(0.78, 0.4, 0.006))
+	for s: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			k.bolt(Vector3(s * 0.36, sy * 0.17, 0.015), Vector3.BACK, 0.007, Color(0.55, 0.56, 0.57))
+	k.cyl("metal", GALV, Vector3(0, -drop, -0.03), Vector3(0, 0.2, -0.03), 0.018, -1.0, 8)
+	for y: float in [-0.12, 0.12]:
+		k.box("metal", GALV.darkened(0.15), Vector3(0, y, -0.018), Vector3(0.08, 0.03, 0.01))
+	k.fine = true
+	k.box("paint_matte", Color(0.4, 0.22, 0.1), Vector3(-0.36, -0.22, 0.0155), Vector3(0.008, 0.08, 0.001))
+	k.box("paint_matte", Color(0.4, 0.22, 0.1), Vector3(0.36, -0.21, 0.0155), Vector3(0.006, 0.05, 0.001))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in 7:
+		k.box("metal_dark", Color(0.18, 0.18, 0.2), Vector3(rng.randf_range(-0.37, 0.37), rng.randf_range(-0.19, 0.19), 0.0155),
+			Vector3(rng.randf_range(0.005, 0.02), rng.randf_range(0.004, 0.012), 0.001))
+	k.fine = false
