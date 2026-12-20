@@ -157,6 +157,9 @@ func _distance_plate(at: Vector3) -> void:
 func _build_world() -> void:
 	var g := _greybox
 	g.box("floor", Vector3(0, -0.5, 0), Vector3(100, 1, 100), "floor")
+	var floor_mat := g.material_for("floor")
+	if floor_mat is ShaderMaterial:   # no lit blocks round the range to mirror (D-1493)
+		(floor_mat as ShaderMaterial).set_shader_parameter("refl_windows", 0.0)
 	for i in 4:   # perimeter walls
 		var side := Vector3.FORWARD.rotated(Vector3.UP, i * PI * 0.5)
 		var size := Vector3(100, 4, 1) if absf(side.z) > 0.5 else Vector3(1, 4, 100)

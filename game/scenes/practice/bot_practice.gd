@@ -66,6 +66,9 @@ func _physics_process(delta: float) -> void:
 
 func _build_yard(g: Greybox) -> void:
 	g.box("floor", Vector3(0, -0.5, 0), Vector3(HALF * 2 + 2, 1, HALF * 2 + 2), "floor")
+	var floor_mat := g.material_for("floor")
+	if floor_mat is ShaderMaterial:   # an open yard with no lit blocks round it to mirror (D-1493)
+		(floor_mat as ShaderMaterial).set_shader_parameter("refl_windows", 0.0)
 	for i in 4:
 		var side := Vector3.FORWARD.rotated(Vector3.UP, i * PI * 0.5)
 		var size := Vector3(HALF * 2 + 2, 5, 1) if absf(side.z) > 0.5 else Vector3(1, 5, HALF * 2 + 2)
