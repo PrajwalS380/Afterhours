@@ -485,6 +485,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-434 | Clothing details no longer render paler than the cloth (sRGB to linear), ochre denim thread (D-1473). | D-1473 | **done** |
 | L-435 | Lobby rooftop washing: T-shirt, towel and pyjamas on the line (D-1474). | D-1474 | **done** |
 | L-436 | Harbour sector ground waste by sector, merged into the yard meshes (D-1475). | D-1475 | **done** |
+| L-437 | Harbour pallet stacks built from real-sized pallets (D-1476). | D-1476 | **done** |
+| L-438 | Far-window cards so distant buildings keep their windows (D-1477). | D-1477 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

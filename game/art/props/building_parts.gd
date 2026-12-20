@@ -301,7 +301,71 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 		_walls(b, bd)
 		RoomParts.place(b.put, bd)
 		WallWear.add(b, bd, doors, rng)
-	return b.finish(root)
+	var added := b.finish(root)
+	var far := far_windows(openings, blinds)
+	if far:
+		root.add_child(far)
+		added.append(far)
+	return added
+
+
+static var _far_mat: ShaderMaterial
+
+
+## Window cards for the far view (D-1477): for every window on a solid wall a frame, a sill and a pane (dark glass,
+## or a lit room: warm bulb, cool tube, a television's blue), for every real opening only its frame (nobody standing
+## in an open window is ever hidden behind a card). One mesh for the map, drawn by far_windows.gdshader, which shows
+## each pixel only past ~60 m. 7 cm proud of the wall: in front of the detailed frames, which it replaces out there.
+static func far_windows(openings: Array, blinds: Array) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count := 0
+	var frame := Color(0.05, 0.05, 0.048)
+	var quad := func(xf: Transform3D, x0: float, y0: float, x1: float, y1: float, z: float, col: Color) -> void:
+		var n := xf.basis * Vector3.BACK
+		var p := [xf * Vector3(x0, y0, z), xf * Vector3(x1, y0, z), xf * Vector3(x1, y1, z), xf * Vector3(x0, y1, z)]
+		for i: int in [0, 2, 1, 0, 3, 2]:
+			st.set_color(col)
+			st.set_normal(n)
+			st.add_vertex(p[i])
+	var z := FACE + 0.07
+	var w := WIN_W * 0.5
+	var h := WIN_H
+	for o: Dictionary in blinds + openings:
+		if o.get("door", false):
+			continue
+		var xf := Transform3D(Basis(Vector3.UP, o.yaw), o.pos)
+		var bar := 0.08
+		quad.call(xf, -w, 0.0, w, bar, z, frame)                  # the frame's four sides
+		quad.call(xf, -w, h - bar, w, h, z, frame)
+		quad.call(xf, -w, bar, -w + bar, h - bar, z, frame)
+		quad.call(xf, w - bar, bar, w, h - bar, z, frame)
+		quad.call(xf, -w - 0.06, -0.06, w + 0.06, 0.0, z + 0.01, Color(0.11, 0.11, 0.1))   # sill
+		if not o.has("door"):                                    # a window on a solid wall: its pane too
+			var hsh := absi(int(round((o.pos as Vector3).x * 7.0)) * 73 + int(round((o.pos as Vector3).z * 7.0)) * 151 +
+				int(round((o.pos as Vector3).y)) * 17) % 100
+			var pane := Color(0.012, 0.014, 0.018)
+			if hsh < 26:
+				pane = Color(0.62, 0.36, 0.13) * (0.75 + 0.01 * (hsh % 25))       # a warm bulb
+			elif hsh < 34:
+				pane = Color(0.45, 0.52, 0.55)                                    # a tube light
+			elif hsh < 38:
+				pane = Color(0.06, 0.1, 0.22)                                     # a television
+			quad.call(xf, -w + bar, bar, w - bar, h - bar, z - 0.005, pane)
+			quad.call(xf, -0.02, bar, 0.02, h - bar, z, frame)                     # the mullion
+		count += 1
+	if count == 0:
+		return null
+	if _far_mat == null:
+		_far_mat = ShaderMaterial.new()
+		_far_mat.shader = preload("res://game/art/shaders/far_windows.gdshader")
+	var mi := MeshInstance3D.new()
+	mi.name = "FarWindows"
+	mi.mesh = st.commit()
+	mi.material_override = _far_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("count", count)
+	return mi
 
 
 ## A shop house's lane front (D-1386), from the Harbour's parts: the shop's rolling shutter pulled down for the night

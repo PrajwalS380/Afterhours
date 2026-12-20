@@ -548,9 +548,19 @@ func _props(sector: String, c: Vector3, count: int, area: float, material := "cr
 		var detailed := palette.realistic and material == "crate"
 		_batch.box(sector, p + Vector3(0, s.y * 0.5, 0), s, GreyboxBatch.INVISIBLE if detailed else material)
 		if detailed:
-			var turn := 0.0 if i % 2 == 0 else PI
-			models.append({"sector": sector, "id": CargoParts.IDS[(i + sector.length()) % CargoParts.IDS.size()],
-				"xf": Transform3D(Basis(Vector3.UP, turn).scaled(s), p)})
+			# D-1476: real-sized pallets (about 1.2 x 1.1 m) side by side over the box, a little apart and each a
+			# slightly different height, instead of one pallet stretched to 2.5 m. Varied by index, not by _rng, so
+			# the rest of the map is laid out exactly as before.
+			var nx := maxi(1, roundi(s.x / 1.2))
+			var nz := maxi(1, roundi(s.z / 1.1))
+			for ix in nx:
+				for iz in nz:
+					var j := i * 7 + ix * 3 + iz
+					var cell := Vector3(s.x / nx * 0.96, s.y * (1.0 - 0.12 * float((j * 5) % 3) / 2.0), s.z / nz * 0.96)
+					var off := Vector3(-s.x * 0.5 + (ix + 0.5) * s.x / nx, 0.0, -s.z * 0.5 + (iz + 0.5) * s.z / nz)
+					var turn := 0.0 if j % 2 == 0 else PI
+					models.append({"sector": sector, "id": CargoParts.IDS[(j + sector.length()) % CargoParts.IDS.size()],
+						"xf": Transform3D(Basis(Vector3.UP, turn).scaled(cell), p + off)})
 		if i % 3 == 0:
 			loot_points.append({"pos": p + Vector3(s.x * 0.5 + 0.8, 0, 0), "tier": RISK[sector], "kind": "floor"})
 
