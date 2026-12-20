@@ -406,6 +406,37 @@ static func boat_apron(k: PartKit, w: float, d: float) -> void:
 ## underneath, a painted steel deck with its ribs, I-beams across the short span every 7 m on a spine beam, and
 ## cable trays; on top, a ribbed sheet roof with a ridge cap, gutters, a low upstand, roof-light strips and turbine
 ## vents. Collision stays on the plain slab.
+## D-1512: soft pools of lamp light on a hall floor `w` × `d` under the twin-tube battens of hall_roof (the same bay
+## and row layout), as one mesh with an additive material: the phone has no light slots left there, so the floor
+## under the lit tubes was pitch black. Origin on the ground at the hall centre, like hall_roof.
+static func hall_light_pools(w: float, d: float, lift := 0.03) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bays := int(round(w / 7.0))
+	for sz: float in [-1.0, 1.0]:
+		var z := sz * d * 0.22
+		for i in bays:
+			var x := -w * 0.5 + (i + 0.5) * w / float(bays)
+			var hx := 6.0
+			var hz := 5.5
+			var c := [Vector3(x - hx, lift, z - hz), Vector3(x + hx, lift, z - hz), Vector3(x + hx, lift, z + hz), Vector3(x - hx, lift, z + hz)]
+			var uv := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+			for t: int in [0, 1, 2, 0, 2, 3]:
+				st.set_normal(Vector3.UP)
+				st.set_uv(uv[t])
+				st.add_vertex(c[t])
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://game/art/shaders/light_pool.gdshader")
+	m.set_shader_parameter("grain", NightKit.noise(0.08, 128))
+	var mi := MeshInstance3D.new()
+	mi.name = "LightPools"
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 90.0
+	return mi
+
+
 static func hall_roof(k: PartKit, w: float, d: float, y: float) -> void:
 	var steel := Color(0.30, 0.32, 0.33)
 	var deck := Color(0.52, 0.53, 0.51)

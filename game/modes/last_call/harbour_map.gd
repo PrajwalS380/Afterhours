@@ -866,6 +866,7 @@ func _fish_market(c: Vector3) -> void:
 		roof.position = c + Vector3(0, 0, -10)
 		add_child(roof)
 		k.commit(roof, "fish_hall_roof", 260.0)
+		roof.add_child(AlleyParts.hall_light_pools(70.0, 26.0))   # the battens' light on the floor (D-1512)
 		# D-1491: small wet tiles over the hall's floor (looks only, 1 cm up) and drains along the counters.
 		_batch.box("fish_market", c + Vector3(0, 0.006, -10), Vector3(69.4, 0.012, 25.4), "wet_tile", Vector3.ZERO, false)
 		var dk := PartKit.new()
