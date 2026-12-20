@@ -223,7 +223,9 @@ func _build_world() -> void:
 			label.modulate = Color("1b1d22")
 			label.position = Vector3(-6, 1.25, z + 0.035)
 		add_child(label)
-	g.box("lane_line", Vector3(-5.2, 0.01, SPAWN.z - 40.0), Vector3(0.08, 0.02, 80), "neon_cyan")
+	var lane := g.box("lane_line", Vector3(-5.2, 0.01, SPAWN.z - 40.0), Vector3(0.08, 0.02, 80), "neon_cyan")
+	if g.realistic:   # a painted range line, not neon (D-1427)
+		_fitting(lane, "range_lane_line", func(k: PartKit) -> void: RangeFittings.lane_line(k, 80.0))
 
 	# Cover: crates of different heights and low walls (vaulting comes later).
 	var crates := [
@@ -264,7 +266,9 @@ func _build_world() -> void:
 				var basis := Basis(Vector3.UP, yaw)
 				var at := Vector3(15, 0, 9) + basis * Vector3(t, 0, half_other - 0.31)
 				_look(platform, "quay_wall", Transform3D(basis.scaled(Vector3(length / bays / 5.0, 2.0 / 1.2, 1.0)), at))
-	g.box("neon_edge", Vector3(15, 2.02, 4.1), Vector3(6, 0.04, 0.08), "neon_pink")
+	var edge := g.box("neon_edge", Vector3(15, 2.02, 4.1), Vector3(6, 0.04, 0.08), "neon_pink")
+	if g.realistic:   # hazard paint on the drop, not neon (D-1428)
+		_fitting(edge, "range_hazard_edge", func(k: PartKit) -> void: RangeFittings.hazard_edge(k, 6.0))
 
 	# Low tunnel: 1.4 m roof — you must crouch to get through.
 	for x: float in [-21.0, -19.0]:
@@ -276,7 +280,9 @@ func _build_world() -> void:
 	var roof := g.box("tunnel_roof", Vector3(-20, 1.6, 10), Vector3(2.4, 0.4, 6), "crate")
 	if g.realistic:   # a precast slab with hazard stripes on its low ends (D-1268)
 		_fitting(roof, "range_slab", func(k: PartKit) -> void: RangeFittings.slab(k, Vector3(2.4, 0.4, 6)))
-	g.box("tunnel_sign", Vector3(-20, 1.82, 13.05), Vector3(2.0, 0.06, 0.06), "neon_pink")
+	var sign := g.box("tunnel_sign", Vector3(-20, 1.82, 13.05), Vector3(2.0, 0.06, 0.06), "neon_pink")
+	if g.realistic:   # a low-clearance chevron plate (D-1428)
+		_fitting(sign, "range_clearance", func(k: PartKit) -> void: RangeFittings.clearance_plate(k, 2.0))
 
 	g.light(Vector3(-13, 3, 28), Color("ff3d7f"))
 	g.light(Vector3(15, 4, 6), Color("3de0ff"))

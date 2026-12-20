@@ -88,3 +88,45 @@ static func post(k: PartKit) -> void:
 	k.cyl("plastic_gloss", Color(0.25, 0.85, 1.0), Vector3(0, 0.0, 0), Vector3(0, 0.07, 0), 0.0398, -1.0, 14, false)   # reflector tape
 	k.lathe("polymer", BLACK, Vector3(0, 0.46, 0), Vector3.UP, PackedVector2Array([Vector2(0.044, 0.0),
 		Vector2(0.044, 0.02), Vector2(0.03, 0.035), Vector2(0.0, 0.04)]), 14)   # cap
+
+
+## The firing lane's painted line (D-1427; in the box's space, `l` long along z, centred, the ground at y −0.01): white
+## thermoplastic in dashes worn thin where boots cross it, glass beads glinting, a tyre smear.
+static func lane_line(k: PartKit, l: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var z := -l * 0.5
+	while z < l * 0.5:
+		var seg := minf(rng.randf_range(1.6, 3.0), l * 0.5 - z)
+		var tone := Color(0.6, 0.6, 0.56).darkened(rng.randf_range(0.0, 0.25))
+		k.box("paint", tone, Vector3(rng.randf_range(-0.004, 0.004), -0.007, z + seg * 0.5), Vector3(0.1, 0.004, seg - 0.03))
+		z += seg
+	for i in 10:
+		k.box("paint_matte", Color(0.08, 0.08, 0.08), Vector3(0, -0.0045, rng.randf_range(-l * 0.45, l * 0.45)), Vector3(0.11, 0.001, rng.randf_range(0.1, 0.4)))
+
+
+## A hazard-painted platform edge (D-1428; in the box's space, `w` wide along x, the top at y −0.02, the face at
+## z −0.1): yellow and black diagonal bands over the edge and 15 cm down the face, chipped at the corner.
+static func hazard_edge(k: PartKit, w: float) -> void:
+	var n := int(w / 0.2)
+	for i in n:
+		var col := Color(0.55, 0.4, 0.0) if i % 2 == 0 else Color(0.02, 0.02, 0.02)
+		var x := -w * 0.5 + (i + 0.5) * w / n
+		k.box("paint", col, Vector3(x, -0.018, 0.0), Vector3(w / n, 0.004, 0.2), Basis(Vector3.UP, 0.0))
+		k.box("paint", col, Vector3(x, -0.095, -0.102), Vector3(w / n, 0.15, 0.004))
+	k.box("paint_matte", Color(0.3, 0.3, 0.28), Vector3(w * 0.5 - 0.1, -0.016, -0.05), Vector3(0.12, 0.002, 0.07))
+
+
+## A low-clearance plate on the tunnel roof (D-1428; in the box's space, `w` wide, the roof top at y −0.02, facing
+## +z): a steel plate of yellow and black chevrons on two angle legs, white reflective bars along top and bottom.
+static func clearance_plate(k: PartKit, w: float) -> void:
+	var steel := Color(0.2, 0.2, 0.2)
+	for s: float in [-1.0, 1.0]:
+		k.box("metal", steel, Vector3(s * (w * 0.5 - 0.15), 0.1, -0.03), Vector3(0.04, 0.24, 0.04))
+	k.box("paint", Color(0.55, 0.4, 0.0), Vector3(0, 0.2, 0.0), Vector3(w, 0.3, 0.012))
+	for i in 7:
+		var x := -w * 0.5 + 0.18 + i * (w - 0.36) / 6.0
+		for s: float in [-1.0, 1.0]:
+			k.box("paint", Color(0.02, 0.02, 0.02), Vector3(x + 0.04 * s, 0.2, 0.007), Vector3(0.05, 0.16, 0.002), Basis(Vector3.BACK, s * 0.7))
+	k.box("paint", Color(0.8, 0.8, 0.78), Vector3(0, 0.36, 0.007), Vector3(w, 0.025, 0.002))
+	k.box("paint", Color(0.8, 0.8, 0.78), Vector3(0, 0.04, 0.007), Vector3(w, 0.025, 0.002))
