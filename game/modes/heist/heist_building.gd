@@ -39,6 +39,9 @@ func place(h: HeistLayout) -> bool:
 	return true
 
 
+var _frame_xfs: Array[Transform3D] = []
+
+
 func build(h: HeistLayout, with_nav := true, lights := true) -> bool:
 	with_lights = lights
 	if not place(h):
@@ -50,6 +53,7 @@ func build(h: HeistLayout, with_nav := true, lights := true) -> bool:
 	for r in cells:
 		_room(r)
 	_batch.finish()
+	_frames()
 	if with_nav:
 		_bake()          # before the locked doors: the map knows every doorway, the steel doors only block bodies
 	_lock_doors()
@@ -432,6 +436,25 @@ func _wall(cell: Vector2i, d: Vector2i, gap: bool, mat: String) -> void:
 		_batch.box("walls", mid + along * s * (DOOR_W * 0.5 + piece * 0.5) + Vector3(0, WALL_H * 0.5, 0),
 			along * piece + thick + Vector3(0, WALL_H, 0), mat)
 	_batch.box("walls", mid + Vector3(0, DOOR_H + (WALL_H - DOOR_H) * 0.5, 0), along * DOOR_W + thick + Vector3(0, WALL_H - DOOR_H, 0), mat)
+	_frame_xfs.append(Transform3D(Basis(Vector3.UP, 0.0 if along.x > 0.5 else PI * 0.5), mid))
+
+
+## Pressed-steel frames in every doorway, one MultiMesh (D-1431).
+func _frames() -> void:
+	if _frame_xfs.is_empty():
+		return
+	var k := PartKit.new(false)
+	PrisonParts.door_frame(k, DOOR_W, DOOR_H, WALL_T)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = k.mesh()
+	mm.instance_count = _frame_xfs.size()
+	for i in _frame_xfs.size():
+		mm.set_instance_transform(i, _frame_xfs[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "DoorFrames"
+	mi.multimesh = mm
+	add_child(mi)
 
 
 func _door_block(node_name: String, at: Vector3, d: Vector2i) -> StaticBody3D:
