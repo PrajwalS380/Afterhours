@@ -284,7 +284,7 @@ void fragment() {
 		RIM_TINT = 0.6;
 		BACKLIGHT = base * vec3(0.25, 0.08, 0.05);
 	} else if (kind > 0.1) {
-		// Cloth: a fine weave in the normal and soft fuzz at the edges; trousers a coarser twill; shoes smooth leather.
+		// Cloth: a fine weave in the normal and soft fuzz at the edges; trousers a coarser twill; shoes a faint grain.
 		bool shoe = kind < 0.3;
 		bool bottom = kind > 0.3 && kind < 0.5;
 		float f = bottom ? 700.0 : 1000.0;
@@ -292,7 +292,7 @@ void fragment() {
 		float h = weave(UV, f);
 		// The weave fades out once it is smaller than a pixel (no shimmering dots at a distance).
 		float fade = 1.0 - smoothstep(0.6, 1.6, fwidth(UV.x * f) + fwidth(UV.y * f));
-		vec2 slope = vec2(weave(UV + vec2(e, 0.0), f) - h, weave(UV + vec2(0.0, e), f) - h) * (shoe ? 0.0 : 0.5 * fade);
+		vec2 slope = vec2(weave(UV + vec2(e, 0.0), f) - h, weave(UV + vec2(0.0, e), f) - h) * (shoe ? 0.18 * fade : 0.5 * fade);
 		// Creases where the cloth bends (D-1266): UV2.x says how much (joints, the hem, the lap, the waist); two sets
 		// of soft wavy ridges a few centimetres apart, slanting across the limb, darker in their valleys.
 		float fold = UV2.x;
@@ -305,8 +305,8 @@ void fragment() {
 		}
 		NORMAL_MAP = normalize(vec3(-slope, 1.0)) * 0.5 + 0.5;
 		NORMAL_MAP_DEPTH = 0.6;
-		ROUGHNESS = shoe ? 0.38 : (bottom ? 0.78 : 0.86);
-		SPECULAR = shoe ? 0.5 : 0.3;
+		ROUGHNESS = shoe ? 0.55 : (bottom ? 0.78 : 0.86);   // D-1465: shoes satin, not patent leather
+		SPECULAR = shoe ? 0.4 : 0.3;
 		RIM = shoe ? 0.0 : 0.35;
 		RIM_TINT = 0.9;
 	} else {

@@ -474,6 +474,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-423 | Heist vault: shelves of gold bars and cash bricks instead of glowing slabs (D-1462). | D-1462 | **done** |
 | L-424 | Prison yard: floodlight fittings on galvanised poles (D-1463). | D-1463 | **done** |
 | L-425 | Characters: the sling bag is a soft padded pouch with a flap, zip and tabs (D-1464). | D-1464 | **done** |
+| L-426 | Characters: shoes satin with a faint grain instead of patent gloss (D-1465). | D-1465 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
