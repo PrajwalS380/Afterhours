@@ -120,3 +120,184 @@ static func garage_bench(k: PartKit) -> void:
 	k.box("cast", Color(0.15, 0.25, 0.4), v + Vector3(0, 0.1, 0.14), Vector3(0.16, 0.1, 0.08))
 	k.cyl("metal", Color(0.55, 0.55, 0.55), v + Vector3(0, 0.08, 0.18), v + Vector3(0, 0.08, 0.38), 0.01, -1.0, 8)
 	k.cyl("metal", Color(0.55, 0.55, 0.55), v + Vector3(-0.1, 0.08, 0.36), v + Vector3(0.1, 0.08, 0.36), 0.006, -1.0, 6)
+
+
+## The food kitchen line along the back wall (origin on the floor at its centre, wall toward −z; 6 × 0.9 × 0.8):
+## steel cabinet doors and a worn steel top, four ring burners with a kettle, a dented aluminium pot, a tea pan and a
+## pressure cooker on them, two tall steel urns with brass taps at the right end, a rack of glasses and a gas pipe.
+static func kitchen_line(k: PartKit) -> void:
+	var steel := Color(0.4, 0.41, 0.42)
+	k.box("paint", steel.darkened(0.2), Vector3(0, 0.44, 0), Vector3(6.0, 0.88, 0.78))
+	for i in 8:   # cabinet doors with a recessed pull
+		var x := -2.62 + i * 0.75
+		k.box("paint", steel.darkened(0.1), Vector3(x, 0.45, 0.392), Vector3(0.71, 0.74, 0.008))
+		k.box("paint_matte", Color(0.05, 0.05, 0.05), Vector3(x + 0.28, 0.7, 0.397), Vector3(0.03, 0.12, 0.004))
+	k.box("paint", steel, Vector3(0, 0.895, 0), Vector3(6.04, 0.03, 0.82))
+	k.box("paint", steel, Vector3(0, 0.95, -0.4), Vector3(6.04, 0.1, 0.02))   # up-stand at the wall
+	var on := [Vector3(-2.4, 0, 0), Vector3(-1.4, 0, 0), Vector3(-0.4, 0, 0), Vector3(0.6, 0, 0)]
+	for i in 4:   # ring burners: a cast trivet and the brass ring
+		var c: Vector3 = on[i] + Vector3(0, 0.91, 0.05)
+		k.torus("cast", Color(0.12, 0.12, 0.12), c + Vector3(0, 0.03, 0), Vector3.UP, 0.13, 0.012, 20, 6)
+		for j in 4:
+			var a := TAU * j / 4.0 + 0.4
+			k.box("cast", Color(0.1, 0.1, 0.1), c + Vector3(cos(a) * 0.11, 0.04, sin(a) * 0.11), Vector3(0.1, 0.02, 0.02), Basis(Vector3.UP, -a))
+		k.torus("metal", Color(0.5, 0.38, 0.15), c + Vector3(0, 0.01, 0), Vector3.UP, 0.06, 0.012, 16, 6)
+		k.box("paint_matte", Color(0.06, 0.06, 0.06), c + Vector3(0, 0.0, 0.32), Vector3(0.05, 0.05, 0.03))   # knob
+	var pot := Color(0.55, 0.55, 0.56)
+	# a kettle (burner 1), a big pot (2), a tea pan with a long handle (3), a pressure cooker (4)
+	var b: Vector3 = on[0] + Vector3(0, 0.96, 0.05)
+	k.lathe("paint", pot, b, Vector3.UP, PackedVector2Array([Vector2(0.1, 0), Vector2(0.12, 0.05), Vector2(0.11, 0.15),
+		Vector2(0.06, 0.2), Vector2(0.03, 0.21)]), 18, 0.0, true)
+	k.tube("paint", pot, PackedVector3Array([b + Vector3(0.08, 0.06, 0), b + Vector3(0.16, 0.12, 0), b + Vector3(0.19, 0.17, 0)]), 0.012, 6)
+	k.tube("paint_matte", Color(0.05, 0.05, 0.05), PackedVector3Array([b + Vector3(-0.07, 0.19, 0), b + Vector3(-0.04, 0.27, 0),
+		b + Vector3(0.04, 0.27, 0), b + Vector3(0.07, 0.19, 0)]), 0.009, 6, false)
+	b = on[1] + Vector3(0, 0.96, 0.05)
+	k.lathe("paint", pot.darkened(0.1), b, Vector3.UP, PackedVector2Array([Vector2(0.15, 0), Vector2(0.16, 0.02),
+		Vector2(0.16, 0.22), Vector2(0.165, 0.23), Vector2(0.155, 0.23)]), 22, 0.0, true)
+	k.blob("paint", pot, b + Vector3(0.12, 0.13, 0.08), Vector3(0.03, 0.04, 0.008), Basis(Vector3.UP, 0.6), 0.6, 6, 4)   # a dent
+	b = on[2] + Vector3(0, 0.96, 0.05)
+	k.lathe("paint", Color(0.3, 0.2, 0.12), b, Vector3.UP, PackedVector2Array([Vector2(0.11, 0), Vector2(0.13, 0.08),
+		Vector2(0.125, 0.08), Vector2(0.105, 0.005)]), 18, 0.0, true)
+	k.cyl("paint", Color(0.55, 0.32, 0.12), b + Vector3(0, 0.06, 0), b + Vector3(0, 0.062, 0), 0.12, -1.0, 18)   # tea in it
+	k.cyl("wood", Color(0.2, 0.12, 0.06), b + Vector3(0.12, 0.07, 0.04), b + Vector3(0.32, 0.09, 0.12), 0.012, -1.0, 6)
+	b = on[3] + Vector3(0, 0.96, 0.05)
+	k.lathe("paint", pot.lightened(0.1), b, Vector3.UP, PackedVector2Array([Vector2(0.12, 0), Vector2(0.13, 0.02),
+		Vector2(0.13, 0.2), Vector2(0.115, 0.21)]), 20, 0.0, true)
+	k.blob("plastic_gloss", Color(0.05, 0.05, 0.05), b + Vector3(0.0, 0.225, 0), Vector3(0.12, 0.02, 0.12), Basis(), 0.5, 14, 4)
+	k.cyl("plastic_gloss", Color(0.05, 0.05, 0.05), b + Vector3(0.12, 0.2, 0), b + Vector3(0.3, 0.2, 0), 0.016, -1.0, 6)
+	k.cyl("paint", Color(0.3, 0.3, 0.3), b + Vector3(0, 0.24, 0), b + Vector3(0, 0.29, 0), 0.012, 0.006, 8)   # whistle
+	# the urns at the right end (stand on the counter where the old box was, x 0.8 … 2.0)
+	for i in 2:
+		var u := Vector3(1.05 + i * 0.5, 0.91, -0.05)
+		k.lathe("paint", Color(0.6, 0.61, 0.62), u, Vector3.UP, PackedVector2Array([Vector2(0.13, 0), Vector2(0.17, 0.04),
+			Vector2(0.18, 0.55), Vector2(0.15, 0.6), Vector2(0.06, 0.62), Vector2(0.04, 0.68), Vector2(0.0, 0.69)]), 22, 0.0, true)
+		k.torus("paint", Color(0.5, 0.5, 0.51), u + Vector3(0, 0.3, 0), Vector3.UP, 0.18, 0.006, 22, 4)
+		k.cyl("metal", Color(0.6, 0.45, 0.15), u + Vector3(0, 0.1, 0.17), u + Vector3(0, 0.1, 0.27), 0.012, -1.0, 8)   # brass tap
+		k.cyl("metal", Color(0.6, 0.45, 0.15), u + Vector3(0, 0.13, 0.25), u + Vector3(0, 0.07, 0.25), 0.008, -1.0, 6)
+	# glasses upside down on a rack, and the gas pipe along the wall
+	for i in 8:
+		var g := Vector3(-2.7 + i * 0.07, 0.91, -0.28)
+		k.lathe("plastic_gloss", Color(0.55, 0.6, 0.6), g, Vector3.UP, PackedVector2Array([Vector2(0.03, 0), Vector2(0.026, 0.09),
+			Vector2(0.022, 0.09)]), 10, 0.0, false)
+	k.cyl("paint", Color(0.6, 0.5, 0.1), Vector3(-3.0, 1.05, -0.38), Vector3(0.9, 1.05, -0.38), 0.012, -1.0, 8)
+
+
+## A café table (origin on the floor at its centre; 1 m square, 0.77 high): a laminate top with an aluminium edge,
+## a cast pedestal with four feet, a sugar pot and a napkin holder on top.
+static func cafe_table(k: PartKit) -> void:
+	k.box("wood", Color(0.35, 0.22, 0.12), Vector3(0, 0.75, 0), Vector3(0.98, 0.03, 0.98))
+	k.box("metal", Color(0.45, 0.45, 0.46), Vector3(0, 0.75, 0), Vector3(1.0, 0.025, 1.0))
+	k.cyl("metal_dark", Color(0.08, 0.08, 0.085), Vector3(0, 0.03, 0), Vector3(0, 0.735, 0), 0.035, -1.0, 12)
+	for i in 4:
+		var a := TAU * i / 4.0 + PI * 0.25
+		k.box("metal_dark", Color(0.08, 0.08, 0.085), Vector3(cos(a) * 0.2, 0.02, sin(a) * 0.2), Vector3(0.42, 0.04, 0.06), Basis(Vector3.UP, -a))
+	k.lathe("plastic_gloss", Color(0.85, 0.84, 0.8), Vector3(0.15, 0.765, -0.1), Vector3.UP, PackedVector2Array([Vector2(0.03, 0),
+		Vector2(0.04, 0.05), Vector2(0.03, 0.08), Vector2(0.01, 0.09)]), 12, 0.0, true)
+	k.box("metal", Color(0.5, 0.5, 0.52), Vector3(-0.1, 0.81, 0.05), Vector3(0.1, 0.09, 0.05))
+	k.box("fabric", Color(0.9, 0.9, 0.88), Vector3(-0.1, 0.82, 0.05), Vector3(0.09, 0.1, 0.03))
+
+
+## A long tea-stall table (origin on the floor at its centre; 1.6 × 0.6, 0.77 high): a scrubbed plank top on steel
+## legs with a stretcher, two small steel glasses and a saucer of biscuits on it.
+static func stall_table(k: PartKit) -> void:
+	k.box("wood", Color(0.34, 0.24, 0.14), Vector3(0, 0.75, 0), Vector3(1.6, 0.04, 0.6))
+	for x: float in [-0.72, 0.72]:
+		for z: float in [-0.24, 0.24]:
+			k.box("paint", Color(0.2, 0.25, 0.22), Vector3(x, 0.365, z), Vector3(0.035, 0.73, 0.035))
+		k.box("paint", Color(0.2, 0.25, 0.22), Vector3(x, 0.15, 0), Vector3(0.03, 0.03, 0.5))
+	k.box("paint", Color(0.2, 0.25, 0.22), Vector3(0, 0.15, 0), Vector3(1.44, 0.03, 0.03))
+	for x: float in [-0.4, 0.25]:
+		k.lathe("paint", Color(0.55, 0.56, 0.57), Vector3(x, 0.77, 0.05), Vector3.UP, PackedVector2Array([Vector2(0.025, 0),
+			Vector2(0.033, 0.09), Vector2(0.03, 0.09), Vector2(0.022, 0.004)]), 12, 0.0, true)
+		k.cyl("paint", Color(0.5, 0.3, 0.12), Vector3(x, 0.84, 0.05), Vector3(x, 0.842, 0.05), 0.029, -1.0, 12)   # chai
+	k.cyl("plastic_gloss", Color(0.85, 0.84, 0.8), Vector3(0.0, 0.77, -0.12), Vector3(0.0, 0.78, -0.12), 0.07, -1.0, 16)
+	for i in 4:
+		k.cyl("wood", Color(0.6, 0.42, 0.18), Vector3(-0.03 + (i % 2) * 0.05, 0.782 + i * 0.006, -0.13 + (i / 2) * 0.03),
+			Vector3(-0.03 + (i % 2) * 0.05, 0.788 + i * 0.006, -0.13 + (i / 2) * 0.03), 0.025, -1.0, 12)
+
+
+## A moulded plastic chair (origin on the floor, seat 0.45 high, front toward +z), the kind every tea stall stacks:
+## a dished seat, a slatted back, four flared legs.
+static func plastic_chair(k: PartKit, col: Color) -> void:
+	k.blob("plastic_gloss", col, Vector3(0, 0.44, 0.02), Vector3(0.22, 0.025, 0.21), Basis(), 0.35, 14, 4)
+	for x: float in [-0.19, 0.19]:
+		for z: float in [-0.17, 0.19]:
+			k.cyl("plastic_gloss", col, Vector3(x * 1.12, 0, z * 1.15), Vector3(x, 0.43, z), 0.02, 0.03, 8)
+	var back := Basis(Vector3.RIGHT, -0.18)
+	for i in 4:   # slats with gaps
+		k.box("plastic_gloss", col, Vector3(0, 0.6 + i * 0.09, -0.2 - i * 0.017), Vector3(0.4, 0.06, 0.02), back)
+	for x: float in [-0.21, 0.21]:
+		k.cyl("plastic_gloss", col, Vector3(x, 0.44, -0.18), Vector3(x, 0.88, -0.26), 0.018, -1.0, 8)
+
+
+## A bentwood café chair (origin on the floor, seat 0.46 high, front toward +z).
+static func cafe_chair(k: PartKit) -> void:
+	var wood := Color(0.22, 0.12, 0.06)
+	k.cyl("wood", wood, Vector3(0, 0.44, 0.02), Vector3(0, 0.47, 0.02), 0.2, -1.0, 18)
+	for x: float in [-0.15, 0.15]:
+		for z: float in [-0.12, 0.16]:
+			k.cyl("wood", wood, Vector3(x * 1.15, 0, z * 1.15), Vector3(x, 0.44, z), 0.016, -1.0, 8)
+	k.torus("wood", wood, Vector3(0, 0.2, 0.02), Vector3.UP, 0.15, 0.01, 18, 6)
+	k.tube("wood", wood, PackedVector3Array([Vector3(-0.16, 0.46, -0.12), Vector3(-0.17, 0.75, -0.18), Vector3(-0.1, 0.9, -0.2),
+		Vector3(0.1, 0.9, -0.2), Vector3(0.17, 0.75, -0.18), Vector3(0.16, 0.46, -0.12)]), 0.016, 8)
+	k.tube("wood", wood, PackedVector3Array([Vector3(-0.15, 0.62, -0.16), Vector3(0, 0.6, -0.19), Vector3(0.15, 0.62, -0.16)]), 0.012, 6)
+
+
+## The café's pastry case (origin on the floor at its centre, customers' side +z; 1.6 × 1.15): a panelled base,
+## a lit glass case with a curved front, two shelves of pastries and cakes on plates.
+static func pastry_case(k: PartKit) -> void:
+	k.box("wood", Color(0.2, 0.12, 0.06), Vector3(0, 0.33, 0), Vector3(1.6, 0.66, 0.8))
+	k.box("wood", Color(0.14, 0.08, 0.04), Vector3(0, 0.05, 0.38), Vector3(1.6, 0.1, 0.06))
+	k.box("metal", Color(0.5, 0.5, 0.52), Vector3(0, 0.67, 0), Vector3(1.62, 0.02, 0.82))
+	k.box("plastic_gloss", Color(0.85, 0.84, 0.8), Vector3(0, 0.69, -0.02), Vector3(1.54, 0.02, 0.74))   # white base tray
+	k.box("plastic_gloss", Color(0.85, 0.84, 0.8), Vector3(0, 0.92, -0.12), Vector3(1.54, 0.015, 0.45))  # upper shelf
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	for shelf: Vector2 in [Vector2(0.7, 0.15), Vector2(0.93, -0.12)]:
+		for i in 6:
+			var p := Vector3(-0.62 + i * 0.25, shelf.x, shelf.y)
+			k.cyl("plastic_gloss", Color(0.92, 0.92, 0.9), p, p + Vector3(0, 0.008, 0), 0.09, -1.0, 14)
+			var kind := rng.randi() % 3
+			if kind == 0:   # a cake slice
+				k.box("cloth", Color(0.45, 0.25, 0.12), p + Vector3(0, 0.05, 0), Vector3(0.1, 0.08, 0.08), Basis(Vector3.UP, rng.randf()))
+				k.box("cloth", Color(0.9, 0.85, 0.75), p + Vector3(0, 0.095, 0), Vector3(0.1, 0.012, 0.08), Basis(Vector3.UP, rng.randf()))
+			elif kind == 1:   # puffs
+				for j in 3:
+					k.blob("cloth", Color(0.75, 0.5, 0.2), p + Vector3(-0.04 + j * 0.04, 0.03, 0.01 * j), Vector3(0.035, 0.022, 0.03), Basis(), 0.6, 8, 5)
+			else:   # a round cake
+				k.cyl("cloth", Color(0.35, 0.18, 0.1), p + Vector3(0, 0.008, 0), p + Vector3(0, 0.07, 0), 0.075, -1.0, 16)
+				k.cyl("cloth", Color(0.95, 0.9, 0.85), p + Vector3(0, 0.07, 0), p + Vector3(0, 0.08, 0), 0.075, -1.0, 16)
+	# the glass itself is left clear (PartKit has no glass): only its curved frame, end ribs and top edge show
+	for x: float in [-0.8, 0.8]:
+		var path := PackedVector3Array()
+		for j in 7:
+			var a := PI * 0.5 * j / 6.0
+			path.append(Vector3(x, 0.68 + sin(a) * 0.45, 0.4 - (1.0 - cos(a)) * 0.45))
+		path.append(Vector3(x, 1.13, -0.4))
+		k.tube("metal", Color(0.5, 0.5, 0.52), path, 0.01, 6, false)
+	k.cyl("metal", Color(0.5, 0.5, 0.52), Vector3(-0.8, 1.13, -0.05), Vector3(0.8, 1.13, -0.05), 0.01, -1.0, 6)
+	k.cyl("metal", Color(0.5, 0.5, 0.52), Vector3(-0.8, 0.68, 0.4), Vector3(0.8, 0.68, 0.4), 0.01, -1.0, 6)
+	k.box("metal", Color(0.5, 0.5, 0.52), Vector3(0, 1.13, -0.22), Vector3(1.6, 0.01, 0.35))   # the top
+	k.box("plastic_gloss", Color(0.95, 0.92, 0.8), Vector3(0, 1.12, -0.2), Vector3(1.4, 0.015, 0.04))   # strip light
+
+
+## A chalk menu board (origin at its centre, facing +z; 2.4 × 1.0): a dark board in a wooden frame with lines of
+## chalk "writing" and prices, a chalk cup drawn in the corner.
+static func menu_board(k: PartKit) -> void:
+	k.box("paint_matte", Color(0.035, 0.04, 0.038), Vector3.ZERO, Vector3(2.3, 0.92, 0.02))
+	for e in [Vector3(0, 0.48, 0), Vector3(0, -0.48, 0)]:
+		k.box("wood", Color(0.3, 0.18, 0.08), e, Vector3(2.4, 0.06, 0.04))
+	for e in [Vector3(1.18, 0, 0), Vector3(-1.18, 0, 0)]:
+		k.box("wood", Color(0.3, 0.18, 0.08), e, Vector3(0.06, 1.0, 0.04))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 404
+	k.box("paint_matte", Color(0.75, 0.74, 0.68), Vector3(-0.2, 0.33, 0.012), Vector3(0.9, 0.06, 0.002))   # the heading
+	for r in 6:
+		var y := 0.16 - r * 0.1
+		var x := -1.0
+		while x < 0.4:   # words: short chalk dashes
+			var w := rng.randf_range(0.06, 0.2)
+			k.box("paint_matte", Color(0.65, 0.64, 0.6), Vector3(x + w * 0.5, y, 0.012), Vector3(w, 0.03, 0.002))
+			x += w + 0.04
+		k.box("paint_matte", Color(0.85, 0.75, 0.4), Vector3(0.85, y, 0.012), Vector3(0.14, 0.03, 0.002))   # price
+	k.torus("paint_matte", Color(0.65, 0.64, 0.6), Vector3(0.75, 0.28, 0.012), Vector3(0, 0, 1), 0.08, 0.006, 16, 4)

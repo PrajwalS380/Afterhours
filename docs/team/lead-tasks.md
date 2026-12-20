@@ -391,6 +391,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-340 | Detail the train ride's poles, fans, benches, window bars and rails (D-1378). | D-1378 | **done** |
 | L-341 | Model the prison cells and the escape vehicles; hidden boxes keep their hit material (D-1379). | D-1379 | **done** |
 | L-342 | Model the business counter, the garage's car, bench, tyres and drums, and the courier's bikes (D-1380). | D-1380 | **done** |
+| L-343 | Model the café and tea stall: kitchen line, urns, tables, chairs, pastry case, menu board (D-1381). | D-1381 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

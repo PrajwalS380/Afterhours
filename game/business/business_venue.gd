@@ -187,22 +187,31 @@ func _garage() -> void:
 
 func _food(cafe: bool) -> void:
 	# The kitchen line along the back: burners, kettles, a steel splashback.
-	_batch.box("kitchen", Vector3(-2.0, 0.45, -4.4), Vector3(6.0, 0.9, 0.8), "iron")
+	# D-1380: modelled kitchen line, tables and chairs; the boxes only collide now.
+	_batch.box("kitchen", Vector3(-2.0, 0.45, -4.4), Vector3(6.0, 0.9, 0.8), GreyboxBatch.HIDDEN + "iron")
 	_batch.box("kitchen", Vector3(-2.0, 1.6, -4.82), Vector3(6.0, 1.4, 0.04), "tile", Vector3.ZERO, false)
-	for x in [-4.4, -3.4, -2.4, -1.4]:
-		_batch.box("kitchen", Vector3(x, 0.98, -4.35), Vector3(0.36, 0.16, 0.36), "safe", Vector3.ZERO, false)   # a pot / kettle
-	_batch.box("kitchen", Vector3(1.4, 1.25, -4.4), Vector3(1.2, 0.7, 0.6), "boat")   # the fridge top / urn
+	_batch.box("kitchen", Vector3(1.4, 1.25, -4.4), Vector3(1.2, 0.7, 0.6), GreyboxBatch.HIDDEN + "iron")   # the urns
+	_look("biz_kitchen", Vector3(-2.0, 0, -4.4), 0.0, BusinessParts.kitchen_line)
 	var tables := [Vector3(-4.5, 0, 1.6), Vector3(-4.5, 0, -1.4), Vector3(-1.6, 0, 3.2), Vector3(0.2, 0, -1.6)] if cafe \
 		else [Vector3(-4.5, 0, 1.6), Vector3(-1.6, 0, 3.2)]
+	var n := 0
 	for p in tables:
-		_batch.box("tables", p + Vector3(0, 0.74, 0), Vector3(1.0 if cafe else 1.6, 0.06, 1.0 if cafe else 0.6), "timber")
-		_batch.box("tables", p + Vector3(0, 0.37, 0), Vector3(0.1, 0.74, 0.1), "iron")
+		_batch.box("tables", p + Vector3(0, 0.74, 0), Vector3(1.0 if cafe else 1.6, 0.06, 1.0 if cafe else 0.6), GreyboxBatch.HIDDEN + "timber")
+		_batch.box("tables", p + Vector3(0, 0.37, 0), Vector3(0.1, 0.74, 0.1), GreyboxBatch.HIDDEN + "iron")
+		_look("biz_cafe_table" if cafe else "biz_stall_table", p, 0.0, BusinessParts.cafe_table if cafe else BusinessParts.stall_table)
 		for d in [Vector3(-0.8, 0, 0), Vector3(0.8, 0, 0)]:
-			_batch.box("chairs", p + d + Vector3(0, 0.45, 0), Vector3(0.42, 0.06, 0.42), "timber", Vector3.ZERO, false)
-			_batch.box("chairs", p + d + Vector3(0, 0.22, 0), Vector3(0.36, 0.44, 0.36), "iron")
+			_batch.box("chairs", p + d + Vector3(0, 0.22, 0), Vector3(0.36, 0.44, 0.36), GreyboxBatch.HIDDEN + "timber")
+			var yaw := (PI * 0.5 if d.x < 0.0 else -PI * 0.5) + (n % 3 - 1) * 0.15   # facing the table, not quite square
+			if cafe:
+				_look("biz_cafe_chair", p + d, yaw, BusinessParts.cafe_chair)
+			else:
+				var red := n % 2 == 0
+				_look("biz_chair_red" if red else "biz_chair_white", p + d, yaw,
+					func(k: PartKit) -> void: BusinessParts.plastic_chair(k, Color(0.55, 0.06, 0.05) if red else Color(0.8, 0.8, 0.76)))
+			n += 1
 	if cafe:
-		_batch.box("case", Vector3(5.5, 0.9, 0.1), Vector3(1.6, 0.5, 0.8), "boat", Vector3.ZERO, false)   # pastry case
-		_batch.box("menu", Vector3(3.5, 2.5, -4.82), Vector3(2.4, 1.0, 0.05), "club", Vector3.ZERO, false)
+		_look("biz_pastry_case", Vector3(5.5, 0, 0.1), 0.0, BusinessParts.pastry_case)   # D-1380
+		_look("biz_menu", Vector3(3.5, 2.5, -4.8), 0.0, BusinessParts.menu_board)
 	else:
 		_batch.box("awning", Vector3(0, C.CEIL - 0.5, C.D * 0.5 + 0.8), Vector3(5.0, 0.08, 1.4), "awning", Vector3(-12, 0, 0), false)
 
