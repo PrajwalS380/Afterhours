@@ -26,6 +26,10 @@ const HEADWEAR := ["", "cap", "beanie", "headband"]
 const EYEWEAR := ["", "glasses", "shades"]
 const SHOES := ["trainer", "boot", "loafer"]
 const ACCESSORIES := ["", "watch", "chain", "earrings"]
+## The cross-body bag's strap outside matches (D-1486; in a match it carries the team colour): everyday strap
+## colours, picked from the rest of the look so a crowd isn't all one neon pink.
+const STRAPS := [Color("15151a"), Color("3b3a24"), Color("6b4a2b"), Color("3d2618"), Color("1c2638"), Color("2e2f33"),
+	Color("4a1c22"), Color("6b6146")]
 
 var skin := 3
 var hair_style := 0
@@ -143,8 +147,13 @@ static func presets() -> Array[AvatarRecipe]:
 	return out
 
 
+func strap_color() -> Color:
+	return STRAPS[(top * 3 + bottom * 5 + skin * 7 + hair_style) % STRAPS.size()]
+
+
 ## Applies this look to a stand-in person before it is built (StandInHuman reads these in _ready).
 func apply_to(h: StandInHuman) -> void:
+	h.accent = strap_color()
 	h.skin = SKIN[skin]
 	h.hair = HAIR_COLORS[hair_color]
 	h.jacket = TOP_COLORS[top]

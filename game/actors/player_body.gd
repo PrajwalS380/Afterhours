@@ -175,11 +175,11 @@ func set_avatar(code: String, face := false) -> void:
 	shows_face = face
 	if human == null:
 		return   # servers / headless: no visuals
-	var accent := human.accent
 	human.queue_free()
 	human = null
 	_build_human()
-	human.set_accent(accent)
+	if _team_accent.a > 0.0:   # a team colour outlives the new look; otherwise the look's own strap (D-1486)
+		human.set_accent(_team_accent)
 
 
 func _build_human() -> void:
@@ -663,8 +663,12 @@ func set_net_state(net_stance: int, life: int, now_extracted: bool, apply_stance
 		_set_stance_forced(net_stance as Stance)
 
 
+var _team_accent := Color(0, 0, 0, 0)   ## the team colour once set (the strap carries it through a change of look)
+
+
 ## Team colour on the visor so friends and enemies are easy to tell apart.
 func set_visor_color(c: Color) -> void:
+	_team_accent = c
 	var visor := get_node_or_null("Visual/Squash/Visor") as MeshInstance3D
 	if visor == null:
 		return
