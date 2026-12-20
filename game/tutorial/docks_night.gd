@@ -1310,14 +1310,14 @@ func _build_city() -> void:
 	face.position = clock
 	face.rotation_degrees = Vector3(90, 0, 0)
 	add_child(face)
-	var hand := NightKit.paint(Color(0.05, 0.05, 0.05), 0.5)
-	for h in [[2.2, 3.0 * 30.0 + 17.0 * 0.5], [3.3, 17.0 * 6.0]]:   # hour hand 98.5°, minute hand 102°
-		var piv := Node3D.new()
-		piv.position = clock + Vector3(0, 0, -0.09)
-		piv.rotation_degrees = Vector3(0, 180, -float(h[1]))
-		add_child(piv)
-		var mi := MeshInstance3D.new()
-		mi.mesh = _box(Vector3(0.24, float(h[0]), 0.05))
-		mi.material_override = hand
-		mi.position = Vector3(0, float(h[0]) / 2.0, 0)
-		piv.add_child(mi)
+	# D-1455: the intro's iron dial (3:17, as in the intro), scaled up with the tower and facing the yard (−z).
+	var dial := Node3D.new()
+	dial.name = "ClockDial"
+	dial.position = clock + Vector3(0, 0, -0.06)
+	dial.rotation.y = PI
+	dial.scale = Vector3.ONE * TOWER_SCALE
+	add_child(dial)
+	var dk := PartKit.new()
+	if not PartKit.cached("intro_clock"):
+		ClockDial.build(dk, 3.0 + 17.0 / 60.0, 17.0)
+	dk.commit(dial, "Look", 600.0, "intro_clock")
