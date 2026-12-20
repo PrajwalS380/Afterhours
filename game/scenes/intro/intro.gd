@@ -637,6 +637,62 @@ func _kit(key: String, at: Vector3, yaw: float, build: Callable, far := 30.0) ->
 	k.commit(n, "Look", far, key)
 
 
+## The wires strung across the street (D-1469), in world space: three runs from the building to poles down the
+## road, each a loose bundle of three to five cables (power, cable TV, phone) that sag by different amounts, with
+## a spare coil hanging off one, a junction box on another, and tie wraps where the bundle is bound.
+static func street_cables(k: PartKit, room_y: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2207
+	for w in 3:
+		var a := Vector3(-14.0 + w * 9.0, room_y - 1.0 + w * 0.6, -2.4)
+		var b := Vector3(-10.0 + w * 11.0, 11.0 + w, -31.0)
+		var side := (b - a).cross(Vector3.UP).normalized()
+		var n := 3 + w
+		for c in n:
+			var off := side * (c - n * 0.5) * 0.04 + Vector3(0, rng.randf_range(-0.03, 0.03), 0)
+			var sag := 2.2 + rng.randf_range(-0.15, 0.35)
+			var path := PackedVector3Array()
+			for i in 25:
+				var t := i / 24.0
+				path.append(a.lerp(b, t) + off * (0.4 + sin(t * PI) * 1.6) - Vector3(0, sin(t * PI) * sag, 0))
+			var r := 0.011 if c == 0 else rng.randf_range(0.005, 0.008)
+			k.tube("rubber", Color(0.04, 0.04, 0.045) if c % 3 != 2 else Color(0.09, 0.09, 0.1), path, r, 5, false)
+		for t: float in [0.2, 0.5, 0.8]:                                  # tie wraps round the bundle
+			var p := a.lerp(b, t) - Vector3(0, sin(t * PI) * 2.25, 0)
+			k.torus("rubber", Color(0.06, 0.06, 0.06), p, (b - a).normalized(), 0.045, 0.006, 8)
+		if w == 1:                                                         # a spare coil hanging off the bundle
+			var p := a.lerp(b, 0.62) - Vector3(0, sin(0.62 * PI) * 2.25 + 0.35, 0)
+			for j in 3:
+				k.torus("rubber", Color(0.05, 0.05, 0.05), p + Vector3(0, j * 0.02, 0), side, 0.28 + j * 0.02, 0.007, 14)
+			k.cyl("rubber", Color(0.05, 0.05, 0.05), p + Vector3(0, 0.3, 0), p + Vector3(0, 0.38, 0), 0.007, -1.0, 4)
+		if w == 2:                                                         # a junction box on the bundle
+			var p := a.lerp(b, 0.3) - Vector3(0, sin(0.3 * PI) * 2.25 + 0.05, 0)
+			k.box("polymer", Color(0.42, 0.42, 0.4), p, Vector3(0.16, 0.22, 0.09), Basis(Vector3.UP, atan2(side.x, side.z)))
+
+
+## The board a neon sign's tubes are fixed to (D-1469; origin at the letters' middle, +z out): a black-painted
+## aluminium sheet with a folded edge, held 0.15 m off the wall on four steel stand-offs, the transformer box under
+## one end with its cable into the wall, and the tube clips as small studs along the board.
+static func neon_board(k: PartKit, w: float, h: float) -> void:
+	var black := Color(0.04, 0.04, 0.045)
+	k.box("paint", black, Vector3(0, 0, -0.06), Vector3(w, h, 0.02))
+	for s: float in [-1.0, 1.0]:
+		k.box("paint", black, Vector3(0, s * h * 0.5, -0.04), Vector3(w, 0.02, 0.06))
+		k.box("paint", black, Vector3(s * w * 0.5, 0, -0.04), Vector3(0.02, h, 0.06))
+		for sy: float in [-1.0, 1.0]:
+			k.cyl("metal", Color(0.4, 0.4, 0.4), Vector3(s * (w * 0.5 - 0.3), sy * (h * 0.5 - 0.2), -0.07),
+				Vector3(s * (w * 0.5 - 0.3), sy * (h * 0.5 - 0.2), -0.22), 0.025, -1.0, 6)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 24
+	for i in 28:
+		k.box("polymer", Color(0.6, 0.6, 0.58), Vector3(rng.randf_range(-w * 0.45, w * 0.45), rng.randf_range(-h * 0.35, h * 0.35), -0.045),
+			Vector3(0.03, 0.03, 0.03))
+	var tx := Vector3(w * 0.5 - 0.5, -h * 0.5 - 0.25, -0.12)
+	k.box("paint", Color(0.3, 0.3, 0.3), tx, Vector3(0.4, 0.22, 0.16))
+	k.cyl("rubber", black, tx + Vector3(0.0, 0.11, 0.0), Vector3(tx.x, -h * 0.5 + 0.05, -0.12), 0.012, -1.0, 5)
+	k.tube("rubber", black, PackedVector3Array([tx + Vector3(0.2, 0, 0), tx + Vector3(0.35, -0.1, 0), tx + Vector3(0.4, -0.15, -0.1)]), 0.012, 5, false)
+
+
 ## A steel tumbler on the sill (origin under it): rolled rim, a bead near the foot, brushed steel.
 static func steel_tumbler(k: PartKit) -> void:
 	k.lathe("cast", Color(0.62, 0.63, 0.64), Vector3.ZERO, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0),
@@ -800,20 +856,8 @@ func _build_street() -> void:
 		var lamp := NightKit.street_lamp(self, Vector3(x, 0.16, -26.6), NightKit.SODIUM, 7.0, 1.0, 0.7)
 		lamp["block"] = _nearest_block(x)
 		_lamps.append(lamp)
-	var cable := NightKit.paint(Color("0c0c0d"), 0.6)
-	for w in 3:                                                                  # cables that sag across the street
-		var a := Vector3(-14.0 + w * 9.0, ROOM_Y - 1.0 + w * 0.6, -2.4)
-		var b := Vector3(-10.0 + w * 11.0, 11.0 + w, -31.0)
-		var segs := 10
-		for k in segs:
-			var t0 := float(k) / segs
-			var t1 := float(k + 1) / segs
-			var p0 := a.lerp(b, t0) - Vector3(0, sin(t0 * PI) * 2.2, 0)
-			var p1 := a.lerp(b, t1) - Vector3(0, sin(t1 * PI) * 2.2, 0)
-			var seg := BoxMesh.new()
-			seg.size = Vector3(0.025, 0.025, p0.distance_to(p1))
-			var mi := NightKit.mesh(self, seg, cable, (p0 + p1) / 2.0)
-			mi.look_at_from_position(mi.position, p1, Vector3.UP)
+	# Cables that sag across the street (D-1469): round wires in loose bundles, one mesh for all of them.
+	_kit("intro_street_cables", Vector3.ZERO, 0.0, func(k: PartKit) -> void: street_cables(k, ROOM_Y), 90.0)
 
 
 static func _nearest_block(x: float) -> int:
@@ -847,10 +891,15 @@ func _build_city() -> void:
 			_neon.font_size = 96
 			_neon.pixel_size = 0.02
 			_neon.shaded = false
-			_neon.modulate = Color(4.0, 0.9, 2.0)
+			_neon.modulate = Color(2.6, 0.45, 1.25)   # hot pink, not blown out to white
 			_neon.outline_size = 0
 			_neon.position = Vector3(x, 6.0, z + 4.05)
 			add_child(_neon)
+			# The tubes are bent onto a black board held off the wall on brackets, with its transformer (D-1469).
+			var font: Font = _neon.font if _neon.font else ThemeDB.fallback_font
+			var tw := font.get_string_size(_neon.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _neon.font_size).x * _neon.pixel_size
+			var th := float(_neon.font_size) * _neon.pixel_size * 0.75
+			_kit("intro_neon_board", _neon.position, 0.0, func(k: PartKit) -> void: neon_board(k, tw + 0.6, th + 0.4), 90.0)
 			_neon_light = OmniLight3D.new()
 			_neon_light.light_color = Color(1.0, 0.3, 0.6)
 			_neon_light.light_energy = 1.5
