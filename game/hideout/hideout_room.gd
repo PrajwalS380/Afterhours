@@ -255,9 +255,8 @@ func _build_room() -> void:
 		cot(bk)
 	bk.commit(bed, "BedLook", 40.0, "hideout_cot")
 	_phone_glow = NightKit.glow_mat(Color(0.55, 0.85, 1.0), 1.8)
-	_add(_box(Vector3(0.075, 0.012, 0.155)), NightKit.paint(Color(0.05, 0.05, 0.06), 0.2, 0.3), Vector3(hx - 0.7, 0.456, 0.0))
-	_add(_box(Vector3(0.068, 0.002, 0.145)), _phone_glow, Vector3(hx - 0.7, 0.463, 0.0))
-	_add(_cyl(0.004, 0.45), NightKit.paint(Color(0.9, 0.9, 0.9), 0.5), Vector3(hx - 0.45, 0.455, 0.05), Vector3(0, 20, 90))
+	_part("hideout_phone", Vector3(hx - 0.7, 0.45, 0.0), func(k: PartKit) -> void: phone(k))   # D-1452
+	_add(_box(Vector3(0.066, 0.002, 0.143)), _phone_glow, Vector3(hx - 0.7, 0.4625, 0.0))
 	var screen_light := OmniLight3D.new()
 	screen_light.light_color = Color(0.55, 0.85, 1.0)
 	screen_light.light_energy = 0.35
@@ -865,3 +864,19 @@ static func lane_dressing(k: PartKit) -> void:
 	for j in 5:
 		k.box("raw", Color(0.5, 0.25, 0.18), Vector3(3.2 + (j % 2) * 0.05, 0.04 + j * 0.075, 1.8), Vector3(0.22, 0.07, 0.11), Basis(Vector3.UP, j * 0.3))
 	k.box("wood", Color(0.5, 0.4, 0.25), Vector3(3.1, 0.2, 2.6), Vector3(0.5, 0.4, 0.4), Basis(Vector3.UP, 0.3))   # crate
+
+
+## The phone on the bed with its charger (D-1452; origin on the mattress under the phone, the phone's long side
+## along z): a rounded black slab with a thin bezel lip, a camera bump showing at the edge, side buttons and the USB
+## socket, and the cable running out of it across the sheet, over the bed's edge and down towards the wall socket.
+static func phone(k: PartKit) -> void:
+	k.blob("plastic_gloss", Color(0.05, 0.05, 0.06), Vector3(0, 0.006, 0), Vector3(0.0375, 0.006, 0.0775), Basis.IDENTITY, 0.18)
+	k.box("metal", Color(0.2, 0.2, 0.22), Vector3(0, 0.0115, 0), Vector3(0.07, 0.001, 0.148))   # bezel lip
+	k.box("metal", Color(0.25, 0.25, 0.27), Vector3(0.0378, 0.007, -0.03), Vector3(0.002, 0.003, 0.03))   # volume
+	k.box("metal", Color(0.25, 0.25, 0.27), Vector3(0.0378, 0.007, 0.01), Vector3(0.002, 0.003, 0.015))   # power
+	k.box("plastic_gloss", Color(0.02, 0.02, 0.02), Vector3(0, 0.006, 0.0778), Vector3(0.01, 0.003, 0.002))   # socket
+	var white := Color(0.88, 0.88, 0.86)
+	k.box("plastic_gloss", white, Vector3(0, 0.006, 0.086), Vector3(0.011, 0.006, 0.016))   # the plug
+	k.tube("rubber", white, PackedVector3Array([Vector3(0, 0.005, 0.094), Vector3(0.01, 0.004, 0.16), Vector3(0.14, 0.004, 0.2),
+		Vector3(0.36, 0.004, 0.14), Vector3(0.52, 0.004, 0.1), Vector3(0.6, -0.005, 0.09), Vector3(0.635, -0.06, 0.09),
+		Vector3(0.645, -0.25, 0.1), Vector3(0.66, -0.445, 0.14)]), 0.0022, 6)
