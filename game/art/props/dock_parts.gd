@@ -17,7 +17,7 @@ const RUST := Color(0.16, 0.06, 0.02)
 
 
 ## A container long along x, its doors at +x, its floor on the origin. `col` is its paint, `seed` varies the rust.
-static func container(k: PartKit, length: float, col: Color, seed := 0) -> void:
+static func container(k: PartKit, length: float, col: Color, seed := 0, open := false) -> void:
 	var hx := length * 0.5
 	var hz := W * 0.5
 	var frame := col.darkened(0.18)
@@ -64,8 +64,12 @@ static func container(k: PartKit, length: float, col: Color, seed := 0) -> void:
 	for sx: float in [-1.0, 1.0]:
 		k.box("paint_matte", frame, Vector3(sx * (hx - 0.02), H - 0.1, 0), Vector3(0.05, 0.2, W - 0.36))
 		k.box("paint_matte", frame, Vector3(sx * (hx - 0.02), 0.12, 0), Vector3(0.05, 0.24, W - 0.36))
-	_doors(k, hx, col)
-	_markings(k, hx, hz)
+	_doors(k, hx, col, open)
+	if open:   # seen inside: a plywood floor on its cross members, the wall's back paint
+		k.box("wood", Color(0.2, 0.12, 0.06), Vector3(0, 0.13, 0), Vector3(length - 0.4, 0.03, W - 0.2))
+		for i in int(length / 1.2):
+			k.box("wood", Color(0.14, 0.08, 0.04), Vector3(-hx + 0.5 + i * 1.2, 0.146, 0), Vector3(0.01, 0.002, W - 0.2))
+	_markings(k, hx, hz, open)
 	# Rust: runs from the top rail and the castings, scabs low on the walls.
 	for i in int(length * 1.2):
 		var sz := -1.0 if rng.randf() < 0.5 else 1.0
@@ -81,12 +85,16 @@ static func container(k: PartKit, length: float, col: Color, seed := 0) -> void:
 
 ## The door end at +x: two leaves, each with two locking bars (keepers top and bottom, a cam handle at chest height),
 ## four hinges on the outer edge, the gasket line down the middle.
-static func _doors(k: PartKit, hx: float, col: Color) -> void:
+static func _doors(k: PartKit, hx: float, col: Color, open := false) -> void:
 	var leaf := col.darkened(0.04)
 	var bar := Color(0.12, 0.12, 0.12)
 	var x := hx + 0.005
 	for sz: float in [-1.0, 1.0]:
 		var cz := sz * 0.59
+		if open:   # swung right round on its hinges, 100° out, standing off the side wall
+			var hinge := Vector3(x, 0, sz * 1.17)
+			var b := atan2(-sz * cos(deg_to_rad(10.0)), -sin(deg_to_rad(10.0)))
+			k.push(Transform3D(Basis(), hinge) * Transform3D(Basis(Vector3.UP, b), Vector3.ZERO) * Transform3D(Basis(), -hinge))
 		k.box("paint_matte", leaf, Vector3(x, H * 0.5, cz), Vector3(0.02, H - 0.36, 1.12))
 		for j in 4:   # the door's own shallow corrugation
 			k.box("paint_matte", leaf.darkened(0.12), Vector3(x + 0.012, 0.6 + j * 0.45, cz), Vector3(0.008, 0.2, 1.0))
@@ -99,12 +107,16 @@ static func _doors(k: PartKit, hx: float, col: Color) -> void:
 			k.box("metal_dark", bar, Vector3(x + 0.05, 1.2, bz + sz * 0.02), Vector3(0.04, 0.09, 0.06))    # cam
 		for y: float in [0.35, 0.95, 1.6, 2.2]:
 			k.box("metal_dark", bar, Vector3(x + 0.03, y, sz * 1.13), Vector3(0.05, 0.12, 0.06))         # hinges
+		if open:
+			k.pop()
+	if open:
+		return
 	k.box("rubber", Color(0.02, 0.02, 0.02), Vector3(x + 0.012, H * 0.5, 0), Vector3(0.01, H - 0.36, 0.02))   # gasket
 	k.box("metal_bright", Color(0.6, 0.6, 0.58), Vector3(x + 0.013, 1.65, -0.45), Vector3(0.004, 0.14, 0.22))  # data plate
 
 
 ## Owner code in blocks top right of each side and the doors, a smaller line of size/type code under it.
-static func _markings(k: PartKit, hx: float, hz: float) -> void:
+static func _markings(k: PartKit, hx: float, hz: float, open := false) -> void:
 	var white := Color(0.75, 0.75, 0.72)
 	for sz: float in [-1.0, 1.0]:
 		var x0 := hx - 1.7 if sz > 0.0 else -hx + 0.6
@@ -113,7 +125,7 @@ static func _markings(k: PartKit, hx: float, hz: float) -> void:
 				k.box("paint_matte", white, Vector3(x0 + i * 0.1, H - 0.45, sz * (hz + 0.007)), Vector3(0.07, 0.11, 0.002))
 		for i in 4:
 			k.box("paint_matte", white, Vector3(x0 + 0.5 + i * 0.08, H - 0.62, sz * (hz + 0.007)), Vector3(0.055, 0.06, 0.002))
-	for i in 7:   # the same code across the doors
+	for i in (0 if open else 7):   # the same code across the doors
 		k.box("paint_matte", white, Vector3(hx + 0.017, H - 0.5, 0.15 + i * 0.09), Vector3(0.002, 0.09, 0.06))
 
 
@@ -236,3 +248,70 @@ static func girder(k: PartKit) -> void:
 	k.cyl("paint", Color(0.6, 0.5, 0.05), Vector3(-1.2, 1.3, -0.43), Vector3(1.2, 1.3, -0.43), 0.022, -1.0, 6)
 	k.cyl("paint", Color(0.6, 0.5, 0.05), Vector3(-1.2, 0.85, -0.43), Vector3(1.2, 0.85, -0.43), 0.016, -1.0, 6)
 	k.box("metal_dark", Color(0.1, 0.1, 0.1), Vector3(0, -0.4, 0), Vector3(2.4, 0.12, 0.08))   # trolley rail
+
+
+## A godown's long side wall, origin on its face at the ground, +z out, running along +x for `length` m and `h` tall:
+## trapezoid-corrugated steel sheets in courses with lapped joints, a base kerb, an eaves gutter with downpipes, a
+## steel rolling door at each of `doors` (x along the wall) with its housing and guide channels, a sodium wall-pack
+## lamp body over each (the glowing lens is the scene's), the painted godown number in big blocks.
+static func godown_wall(k: PartKit, length: float, h: float, doors: Array) -> void:
+	var sheet := Color(0.07, 0.085, 0.08)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var n := int(length / 0.25)
+	for i in n:
+		var x := i * 0.25
+		var c := sheet.darkened(rng.randf_range(0.0, 0.25)) if i % 4 != 0 else sheet.lerp(RUST, 0.2)
+		k.box("paint_matte", c, Vector3(x + 0.06, h * 0.5, 0.036), Vector3(0.09, h, 0.01))
+		k.box("paint_matte", c.darkened(0.2), Vector3(x + 0.185, h * 0.5, 0.014), Vector3(0.09, h, 0.01))
+		for e: float in [0.12, 0.25]:
+			k.box("paint_matte", c.darkened(0.35), Vector3(x + e, h * 0.5, 0.025), Vector3(0.04, h, 0.006), Basis(Vector3.UP, 0.55 if e < 0.2 else -0.55))
+	for y: float in [3.4, 6.8]:   # lapped joints between the courses of sheets
+		k.box("paint_matte", sheet.darkened(0.4), Vector3(length * 0.5, y, 0.04), Vector3(length, 0.03, 0.01))
+	k.box("paint_matte", Color(0.22, 0.22, 0.21), Vector3(length * 0.5, 0.2, 0.08), Vector3(length, 0.4, 0.16))   # base kerb
+	k.box("paint_matte", sheet.darkened(0.2), Vector3(length * 0.5, h + 0.05, 0.12), Vector3(length, 0.12, 0.24))  # gutter
+	for px: float in [1.0, length * 0.5, length - 1.0]:
+		k.cyl("polymer", Color(0.15, 0.16, 0.15), Vector3(px, h, 0.15), Vector3(px, 0.45, 0.15), 0.06, -1.0, 8, false)
+		k.tube("polymer", Color(0.15, 0.16, 0.15), PackedVector3Array([Vector3(px, 0.5, 0.15), Vector3(px, 0.2, 0.3)]), 0.06, 8)
+	for d: float in doors:
+		var w := 4.0
+		var dh := 3.6
+		for i in int(dh / 0.08):   # the shutter, pulled down
+			var y := 0.4 + i * 0.08
+			var col := Color(0.12, 0.13, 0.13).darkened(rng.randf_range(0.0, 0.2)).lerp(RUST, clampf(1.0 - (y - 0.4) / 1.2, 0.0, 1.0) * 0.4)
+			k.box("paint_matte", col, Vector3(d, y + 0.04, 0.07), Vector3(w, 0.056, 0.01))
+			k.cyl("paint_matte", col.darkened(0.15), Vector3(d - w * 0.5, y + 0.074, 0.074), Vector3(d + w * 0.5, y + 0.074, 0.074), 0.01, -1.0, 6)
+		k.box("metal_dark", Color(0.05, 0.05, 0.05), Vector3(d, 0.43, 0.09), Vector3(w + 0.02, 0.06, 0.04))   # bottom bar
+		k.box("paint", Color(0.1, 0.11, 0.11), Vector3(d, dh + 0.65, 0.22), Vector3(w + 0.4, 0.5, 0.42))     # roll housing
+		for sx: float in [-1.0, 1.0]:
+			k.box("metal_dark", Color(0.08, 0.08, 0.08), Vector3(d + sx * (w * 0.5 + 0.06), dh * 0.5 + 0.4, 0.08), Vector3(0.1, dh, 0.1))
+		k.box("paint", Color(0.5, 0.3, 0.02), Vector3(d, 1.1, 0.075), Vector3(0.3, 0.3, 0.004))              # warning plate
+		k.box("metal_dark", Color(0.06, 0.06, 0.06), Vector3(d, 4.4, 0.1), Vector3(0.3, 0.25, 0.2))           # wall-pack body
+		k.box("metal_dark", Color(0.06, 0.06, 0.06), Vector3(d, 4.5, 0.22), Vector3(0.32, 0.05, 0.42))        # its hood
+	# The godown's number, big painted blocks high on the wall: "7".
+	var white := Color(0.6, 0.6, 0.56)
+	var gx := length * 0.5 + 3.0
+	k.box("paint_matte", white, Vector3(gx, 8.6, 0.04), Vector3(1.4, 0.3, 0.004))
+	k.box("paint_matte", white, Vector3(gx + 0.35, 7.6, 0.04), Vector3(0.3, 2.0, 0.004), Basis(Vector3.BACK, -0.3))
+
+
+## A yard's boundary wall, origin at one end at the ground on the wall's centre line, running along +x for `length`
+## m, 4 m tall and 1 m thick (the collision box): pilasters every 3 m on both faces, a weathered coping, rust stains
+## from the fixings, angle brackets along the top carrying a coil of razor wire.
+static func yard_wall(k: PartKit, length: float, t := 1.0) -> void:
+	var conc := Color(0.2, 0.2, 0.19)
+	var n := int(length / 3.0)
+	for i in n + 1:
+		var x := minf(i * 3.0, length - 0.2)
+		for sz: float in [-1.0, 1.0]:
+			k.box("paint_matte", conc.darkened(0.08), Vector3(x, 1.95, sz * (t * 0.5 + 0.05)), Vector3(0.4, 3.9, 0.1))
+			k.box("paint_matte", conc.darkened(0.35), Vector3(x + 0.3, 3.3, sz * (t * 0.5 + 0.002)), Vector3(0.05, 0.9, 0.004))   # stain
+		k.box("metal_dark", Color(0.1, 0.09, 0.08), Vector3(x, 4.25, t * 0.35), Vector3(0.05, 0.5, 0.05), Basis(Vector3.RIGHT, 0.5))
+	k.box("paint_matte", conc.lightened(0.05), Vector3(length * 0.5, 4.04, 0), Vector3(length, 0.08, t + 0.16))
+	k.box("paint_matte", conc.darkened(0.3), Vector3(length * 0.5, 3.99, 0), Vector3(length, 0.02, t + 0.18))
+	var coil := PackedVector3Array()
+	var turns := int(length / 0.35)
+	for j in turns * 8 + 1:
+		var a := j * TAU / 8.0
+		coil.append(Vector3(j * length / (turns * 8.0), 4.5 + sin(a) * 0.25, t * 0.5 + cos(a) * 0.25))
+	k.tube("metal", Color(0.35, 0.35, 0.34), coil, 0.005, 3, false)

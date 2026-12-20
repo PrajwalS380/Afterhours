@@ -409,6 +409,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-358 | Intro chawl stair steps, handrail, roof coping, drains, dish and real water tanks (D-1396). | D-1396 | **done** |
 | L-359 | Tutorial lane chawl-back wall: windows, grilles, ACs, pipes, door, meter board, tube batten, sagging cables (D-1397). | D-1397 | **done** |
 | L-360 | Docks tutorial: DockParts containers, pallets, bollards, jetty, crane, trawler boat (D-1398). | D-1398 | **done** |
+| L-361 | Docks tutorial godown wall, yard walls with razor wire, open Container 3-17 (D-1399). | D-1399 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

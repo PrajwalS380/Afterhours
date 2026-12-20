@@ -1079,9 +1079,9 @@ func _build_road() -> void:
 	var conc := NightKit.concrete(Color(0.36, 0.35, 0.33))
 	# Warehouse on the left (corrugated steel), sea wall and water on the right.
 	_solid("warehouse", Vector3(-8.0, 5.0, -18.0), Vector3(3.0, 10.0, 44.0), steel)
-	for i in 22:
-		NightKit.mesh(self, _box(Vector3(0.05, 9.6, 0.08)), NightKit.paint(Color(0.24, 0.27, 0.26), 0.5, 0.6),
-			Vector3(-6.47, 4.9, 3.0 - i * 2.0))
+	# Its lane-side face (D-1399): corrugated sheets, rolling doors under the wall packs, gutter and downpipes.
+	_look("dock_godown", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-6.5, 0, 4.0)), func(k: PartKit) -> void:
+		DockParts.godown_wall(k, 44.0, 10.0, [10.0, 28.0, 42.0]), 120.0)
 	_solid("seawall", Vector3(7.0, 0.5, -18.0), Vector3(1.0, 1.0, 44.0), conc)
 	_solid("back_gate", Vector3(0, 2.0, 4.5), Vector3(14, 4, 0.4), steel)
 	# Cover on the road: crates, a pallet stack, bollards.
@@ -1141,6 +1141,13 @@ func _build_yard() -> void:
 	_solid("yard_wall_r", Vector3(24.0, 2.0, -73.0), Vector3(1.0, 4.0, 54.0), conc)
 	_solid("yard_front_l", Vector3(-15.0, 2.0, -46.0), Vector3(17.0, 4.0, 0.6), conc)
 	_solid("yard_front_r", Vector3(15.0, 2.0, -46.0), Vector3(17.0, 4.0, 0.6), conc)
+	# Pilasters, coping and razor wire on the yard walls (D-1399).
+	for x: float in [-24.0, 24.0]:
+		_look("dock_yard_wall_side", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(x, 0, -46.0)), func(k: PartKit) -> void:
+			DockParts.yard_wall(k, 54.0), 120.0)
+	for x: float in [-23.5, 6.5]:
+		_look("dock_yard_wall_front", Transform3D(Basis(), Vector3(x, 0, -46.0)), func(k: PartKit) -> void:
+			DockParts.yard_wall(k, 17.0, 0.6), 120.0)
 	var i := 0
 	for row in [[-50.0, [-15.3, 0.0, 15.3]], [-54.0, [-7.65, 7.65]], [-74.0, [-15.3, 0.0]], [-79.0, [-7.65, 7.65]]]:
 		for x in row[1]:
@@ -1159,13 +1166,13 @@ func _build_c317() -> void:
 	var mat := NightKit.paint(Color(0.12, 0.3, 0.42), 0.6, 0.35)
 	var c := C317
 	var half := 12.19 / 2.0
-	_solid("c317_floor", c + Vector3(0, 0.05, 0), Vector3(2.44, 0.1, 12.19), mat)
-	_solid("c317_roof", c + Vector3(0, 2.54, 0), Vector3(2.44, 0.1, 12.19), mat)
-	_solid("c317_l", c + Vector3(-1.17, 1.3, 0), Vector3(0.1, 2.59, 12.19), mat)
-	_solid("c317_r", c + Vector3(1.17, 1.3, 0), Vector3(0.1, 2.59, 12.19), mat)
-	_solid("c317_back", c + Vector3(0, 1.3, -half), Vector3(2.44, 2.59, 0.1), mat)
-	for s in [-1.0, 1.0]:   # doors swung open
-		NightKit.mesh(self, _box(Vector3(0.06, 2.5, 1.2)), mat, c + Vector3(s * 1.8, 1.3, half + 0.55), Vector3(0, s * 10.0, 0))
+	for part in [["c317_floor", Vector3(0, 0.05, 0), Vector3(2.44, 0.1, 12.19)], ["c317_roof", Vector3(0, 2.54, 0), Vector3(2.44, 0.1, 12.19)],
+			["c317_l", Vector3(-1.17, 1.3, 0), Vector3(0.1, 2.59, 12.19)], ["c317_r", Vector3(1.17, 1.3, 0), Vector3(0.1, 2.59, 12.19)],
+			["c317_back", Vector3(0, 1.3, -half), Vector3(2.44, 2.59, 0.1)]]:
+		_hide_mesh(_solid(part[0], c + (part[1] as Vector3), part[2], mat))
+	# The container itself, doors swung right open (D-1399).
+	_look("dock_c317", Transform3D(Basis(Vector3.UP, -PI * 0.5), c), func(k: PartKit) -> void:
+		DockParts.container(k, 12.19, Color(0.12, 0.3, 0.42).srgb_to_linear(), 1, true), 120.0)
 	var bulb := OmniLight3D.new()
 	bulb.light_color = Color(1.0, 0.78, 0.5)
 	bulb.light_energy = 0.8
