@@ -357,3 +357,101 @@ static func sheet_gate(k: PartKit, w: float, h: float) -> void:
 	for i in int(w / 0.5):   # kerb stripe
 		k.box("paint_matte", Color(0.45, 0.32, 0.02) if i % 2 == 0 else Color(0.02, 0.02, 0.02), Vector3(-w * 0.5 + 0.25 + i * 0.5, 0.06, 0.4),
 			Vector3(0.5, 0.12, 0.2))
+
+
+## A concrete quay face (origin on its top edge at the start, the water to +x, running along −z for `length` m, the
+## face going down past the water at `water_y`): cast panels with joints, a green-black weed band and barnacles
+## where the tide washes it, rust runs under old fittings, tyre fenders on chains, mooring rings, and a steel ladder
+## in a recess every 15 m.
+static func quay_face(k: PartKit, length: float, water_y: float) -> void:
+	var conc := Color(0.1, 0.1, 0.095)
+	var bottom := water_y - 0.8
+	k.box("raw", conc, Vector3(0.05, (bottom) * 0.5, -length * 0.5), Vector3(0.1, -bottom, length))
+	var j := 0.0
+	while j <= length:
+		k.box("raw", conc.darkened(0.45), Vector3(0.101, bottom * 0.5, -j), Vector3(0.004, -bottom, 0.02))
+		j += 3.0
+	k.box("raw", Color(0.04, 0.06, 0.04), Vector3(0.102, water_y + 0.3, -length * 0.5), Vector3(0.004, 0.65, length))
+	k.box("raw", Color(0.12, 0.13, 0.1), Vector3(0.103, water_y + 0.7, -length * 0.5), Vector3(0.002, 0.2, length))
+	var z := -3.0
+	var i := 0
+	while z > -length + 1.0:
+		var t := Vector3(0.28, -0.75, z)
+		k.cyl("metal_dark", Color(0.12, 0.08, 0.06), Vector3(0.1, -0.12, z), Vector3(0.16, -0.12, z), 0.03, -1.0, 8)
+		k.tube("metal_dark", Color(0.13, 0.1, 0.08), PackedVector3Array([Vector3(0.16, -0.12, z), Vector3(0.24, -0.4, z)]), 0.012, 4, false)
+		k.torus("rubber", Color(0.025, 0.025, 0.025), t, Vector3(1, 0, 0), 0.32, 0.1, 16, 8)
+		k.box("raw", Color(0.2, 0.1, 0.05), Vector3(0.102, -0.5, z), Vector3(0.002, 0.6, 0.06))
+		if i % 3 == 1:   # a mooring ring
+			k.torus("metal_dark", Color(0.1, 0.08, 0.06), Vector3(0.16, -0.3, z - 1.5), Vector3(0, 0, 1), 0.1, 0.016, 12)
+			k.cyl("metal_dark", Color(0.1, 0.08, 0.06), Vector3(0.1, -0.2, z - 1.5), Vector3(0.16, -0.2, z - 1.5), 0.02, -1.0, 6)
+		z -= 6.0
+		i += 1
+	z = -7.5
+	while z > -length + 1.0:   # ladders: two stringers bent over the top, rungs down to below the water
+		for s: float in [-0.22, 0.22]:
+			k.tube("metal_dark", Color(0.14, 0.12, 0.1), PackedVector3Array([Vector3(-0.25, 0.0, z + s), Vector3(-0.25, 0.35, z + s),
+				Vector3(0.12, 0.35, z + s), Vector3(0.16, 0.0, z + s), Vector3(0.16, water_y - 0.5, z + s)]), 0.022, 6, false)
+		var y := -0.2
+		while y > water_y - 0.4:
+			k.cyl("metal_dark", Color(0.16, 0.13, 0.1), Vector3(0.16, y, z - 0.22), Vector3(0.16, y, z + 0.22), 0.016, -1.0, 6)
+			y -= 0.3
+		z -= 15.0
+	k.fine = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(length * 10.0)
+	for b in 50:   # barnacles in the tide band
+		var c := Vector3(0.104, water_y + rng.randf_range(0.0, 0.6), -rng.randf_range(0.2, length - 0.2))
+		k.blob("cast", Color(0.45, 0.43, 0.38), c, Vector3(0.006, 0.02, 0.02), Basis.IDENTITY, 1.0, 6, 4)
+	k.fine = false
+
+
+## The sea wall along the dock road (origin on the ground at the wall's middle at its start, 1 m thick and 1 m high,
+## running along −z for `length` m, the bay to +x): a cast wall in 4 m bays with chamfered joints, a capping beam
+## with a worn yellow edge line, scuppers at the foot, and the quay face (see quay_face) down to the water.
+static func sea_wall(k: PartKit, length: float, water_y: float) -> void:
+	var conc := Color(0.12, 0.12, 0.11)
+	k.box("raw", conc, Vector3(0, 0.44, -length * 0.5), Vector3(1.0, 0.88, length))
+	k.box("raw", conc.lightened(0.06), Vector3(0.05, 0.94, -length * 0.5), Vector3(1.2, 0.12, length))
+	k.box("raw", conc.darkened(0.3), Vector3(-0.555, 0.875, -length * 0.5), Vector3(0.01, 0.01, length))
+	var z := 0.0
+	while z <= length:
+		for s: float in [-1.0, 1.0]:
+			k.box("raw", conc.darkened(0.5), Vector3(s * 0.502, 0.44, -z), Vector3(0.004, 0.88, 0.025))
+		if z + 2.0 < length:   # a scupper through the wall in each bay
+			k.box("raw", Color(0.02, 0.02, 0.02), Vector3(-0.501, 0.07, -z - 2.0), Vector3(0.004, 0.1, 0.3))
+			k.box("raw", Color(0.08, 0.1, 0.07), Vector3(0.502, -0.05, -z - 2.0), Vector3(0.004, 0.18, 0.25))
+		z += 4.0
+	z = 0.3
+	while z < length - 0.3:   # the yellow line, worn through in places
+		var d := minf(2.2, length - 0.3 - z)
+		k.box("paint_matte", Color(0.75, 0.6, 0.12), Vector3(-0.42, 1.0015, -z - d * 0.5), Vector3(0.12, 0.002, d))
+		z += 2.6
+	k.push(Transform3D(Basis(), Vector3(0.5, 0.88, 0)))
+	quay_face(k, length, water_y - 0.88)
+	k.pop()
+	k.fine = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 17
+	for i in 40:
+		var c := Vector3(-0.503, rng.randf_range(0.1, 0.8), -rng.randf_range(0.2, length - 0.2))
+		k.box("raw", conc.darkened(rng.randf_range(0.2, 0.45)), c, Vector3(0.002, rng.randf_range(0.05, 0.3), rng.randf_range(0.04, 0.4)))
+	k.fine = false
+
+
+## A sodium wall pack (origin on the wall's face at its middle, +x out from the wall): a die-cast housing with fins on
+## top and a hinged front frame round the lens, a gasket, two screws, and a conduit running up the wall. The lens
+## itself is the caller's glowing box (0.05 × 0.14 × 0.32 at x 0.245, y −0.02), which the blackout dims.
+static func wall_pack(k: PartKit) -> void:
+	var cast := Color(0.13, 0.13, 0.12)
+	k.box("cast", cast, Vector3(0.012, 0, 0), Vector3(0.024, 0.3, 0.44))
+	k.blob("cast", cast, Vector3(0.13, 0.01, 0), Vector3(0.11, 0.12, 0.2), Basis.IDENTITY, 0.35, 12, 8)
+	for i in 6:
+		k.box("cast", cast.darkened(0.2), Vector3(0.12, 0.13, -0.15 + i * 0.06), Vector3(0.16, 0.03, 0.012))
+	for s: float in [-1.0, 1.0]:
+		k.box("cast", cast.lightened(0.05), Vector3(0.235, -0.02, s * 0.175), Vector3(0.03, 0.18, 0.025))
+		k.box("cast", cast.lightened(0.05), Vector3(0.235, -0.02 + s * 0.08, 0), Vector3(0.03, 0.025, 0.37))
+		k.bolt(Vector3(0.25, -0.02 + s * 0.08, s * 0.15), Vector3.RIGHT, 0.006)
+	k.box("rubber", Color(0.03, 0.03, 0.03), Vector3(0.225, -0.02, 0), Vector3(0.008, 0.16, 0.34))
+	k.tube("metal", Color(0.35, 0.35, 0.34), PackedVector3Array([Vector3(0.03, 0.12, 0.1), Vector3(0.03, 1.4, 0.1)]), 0.012, 6)
+	for y: float in [0.5, 1.0]:
+		k.box("metal", Color(0.4, 0.4, 0.4), Vector3(0.03, y, 0.1), Vector3(0.03, 0.03, 0.04))

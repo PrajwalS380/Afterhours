@@ -1075,7 +1075,9 @@ func _build_environment() -> void:
 
 func _build_road() -> void:
 	_road_mat = NightKit.wet_road(0.65)
-	_solid("ground", Vector3(0, -0.5, -48.0), Vector3(50, 1, 104), _road_mat)
+	# D-1458: the road stops at the sea wall, so the bay comes right up to it; the yard keeps its full width.
+	_solid("ground", Vector3(-8.75, -0.5, -18.0), Vector3(32.5, 1, 44), _road_mat)
+	_solid("ground_yard", Vector3(0, -0.5, -70.0), Vector3(50, 1, 60), _road_mat)
 	var steel := NightKit.paint(Color(0.3, 0.33, 0.32), 0.55, 0.6)
 	var conc := NightKit.concrete(Color(0.36, 0.35, 0.33))
 	# Warehouse on the left (corrugated steel), sea wall and water on the right.
@@ -1083,7 +1085,11 @@ func _build_road() -> void:
 	# Its lane-side face (D-1399): corrugated sheets, rolling doors under the wall packs, gutter and downpipes.
 	_look("dock_godown", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-6.5, 0, 4.0)), func(k: PartKit) -> void:
 		DockParts.godown_wall(k, 44.0, 10.0, [10.0, 28.0, 42.0]), 120.0)
-	_solid("seawall", Vector3(7.0, 0.5, -18.0), Vector3(1.0, 1.0, 44.0), conc)
+	_hide_mesh(_solid("seawall", Vector3(7.0, 0.5, -18.0), Vector3(1.0, 1.0, 44.0), conc))
+	_look("dock_sea_wall", Transform3D(Basis(), Vector3(7.0, 0, 4.0)), func(k: PartKit) -> void:
+		DockParts.sea_wall(k, 44.0, WATER_Y), 140.0)
+	_look("dock_quay_end", Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(7.5, 0, -40.0)), func(k: PartKit) -> void:
+		DockParts.quay_face(k, 17.5, WATER_Y), 140.0)
 	_hide_mesh(_solid("back_gate", Vector3(0, 2.0, 4.5), Vector3(14, 4, 0.4), steel))
 	_look("dock_back_gate", Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 4.5)), func(k: PartKit) -> void:
 		DockParts.sheet_gate(k, 13.4, 4.0), 90.0)   # D-1400
@@ -1111,7 +1117,8 @@ func _build_road() -> void:
 		pack.position = Vector3(-6.0, 4.2, z)
 		add_child(pack)
 		var head := NightKit.glow_mat(NightKit.SODIUM, 5.0)
-		NightKit.mesh(self, _box(Vector3(0.25, 0.18, 0.4)), head, Vector3(-6.35, 4.4, z))
+		NightKit.mesh(self, _box(Vector3(0.05, 0.14, 0.32)), head, Vector3(-6.255, 4.38, z))   # the lens (D-1458)
+		_look("dock_wall_pack", Transform3D(Basis(), Vector3(-6.5, 4.4, z)), DockParts.wall_pack)
 		_sector("dock", pack, head)
 	for z in [-2.0, -20.0, -38.0]:
 		var lamp := NightKit.street_lamp(self, Vector3(6.0, 0, z), NightKit.SODIUM, 7.0, -1.0, 0.7)
