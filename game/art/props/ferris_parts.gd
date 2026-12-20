@@ -174,3 +174,105 @@ static func gondola(k: PartKit) -> void:
 	k.blob("lamp", Color(1, 1, 1), Vector3(0, y0 + 1.85, 0), Vector3.ONE * 0.08, Basis.IDENTITY, 1.0, 8, 5)
 	for z in [-0.55, 0.55]:
 		k.box("wood", Color(0.12, 0.07, 0.035), Vector3(0, y0 + 0.75, z), Vector3(1.5, 0.5, 0.08))
+
+
+## The cabin you ride in, from the inside (D-1387): `hx`/`hz` = half the floor. Low enamel walls panelled and riveted
+## with a kick plate at the foot and a rounded cream cap rail along the top; window posts and a centre mullion each
+## side with a rubber gasket round the glass; a chromed safety bar across every window; a ribbed cream ceiling with a
+## caged lamp; two upholstered benches (maroon vinyl seat and back cushions, piping, a steel frame) facing each
+## other; the door on +x with its hinges, a latch handle and a lock; a capacity plate; the hanger post and arm over
+## the roof. Origin on the floor at the middle. The collision boxes and the glass stay the map's.
+static func cabin_inside(k: PartKit, hx: float, hz: float) -> void:
+	var green := Color(0.035, 0.13, 0.13)
+	var cream := Color(0.6, 0.53, 0.38)
+	var bright := Color(0.72, 0.72, 0.7)       # chrome as light "paint": bare metal reads black at night
+	var wall_h := 0.9
+	# walls: inner skin panels with rivets, a kick plate, the cap rail
+	for s in [-1.0, 1.0]:
+		for along_x in [true, false]:
+			var half := hx if along_x else hz
+			var inner: float = (hz if along_x else hx) * s
+			var n := Vector3(0, 0, -s) if along_x else Vector3(-s, 0, 0)
+			var u := Vector3.RIGHT if along_x else Vector3.BACK
+			var face := (Vector3(0, 0, inner) if along_x else Vector3(inner, 0, 0)) + n * 0.004
+			var panels := 2 if along_x else 1
+			for p in panels:
+				var pw := (half * 2.0 - 0.08) / panels
+				var pc := face + u * (-half + 0.04 + pw * (p + 0.5))
+				k.box("paint", green.lightened(0.04), pc + Vector3(0, 0.5, 0), Vector3(pw - 0.06, 0.62, 0.008), _rb(n))
+				for r in 6:
+					for rr in [0.2, 0.8]:
+						var t := float(r) / 5.0
+						k.box("paint", green.darkened(0.25), pc + u * ((t - 0.5) * (pw - 0.14)) + Vector3(0, rr * 0.62 + 0.19, 0) + n * 0.006,
+							Vector3(0.012, 0.012, 0.006), _rb(n))
+			k.box("paint", bright.darkened(0.3), face + Vector3(0, 0.08, 0) + n * 0.004, Vector3(half * 2.0, 0.14, 0.006), _rb(n))   # kick plate
+			k.tube("paint", cream, PackedVector3Array([face - u * half + Vector3(0, wall_h + 0.02, 0) + n * 0.02,
+				face + u * half + Vector3(0, wall_h + 0.02, 0) + n * 0.02]), 0.035, 10)
+			# window: gasket round the opening, a safety bar on two stand-offs
+			var gy := wall_h + 0.06
+			var gt := 2.12
+			for y in [gy, gt]:
+				k.box("rubber", Color(0.03, 0.03, 0.03), face + Vector3(0, y, 0) - n * 0.24, Vector3(half * 2.0, 0.03, 0.03), _rb(n))
+			var bar_y := 1.22
+			k.tube("paint", bright, PackedVector3Array([face - u * (half - 0.12) + Vector3(0, bar_y, 0) + n * 0.05,
+				face + u * (half - 0.12) + Vector3(0, bar_y, 0) + n * 0.05]), 0.016, 8)
+			for e in [-1.0, 1.0]:
+				k.cyl("paint", bright, face + u * e * (half - 0.16) + Vector3(0, bar_y, 0) - n * 0.24, face + u * e * (half - 0.16) + Vector3(0, bar_y, 0) + n * 0.05, 0.012, -1.0, 6)
+			if along_x:   # centre mullion
+				k.box("paint", green, face + Vector3(0, (gy + gt) * 0.5, 0) - n * 0.22, Vector3(0.05, gt - gy, 0.05), _rb(n))
+	# corner posts: rounded cream-capped tubes in the glass corners
+	for cx in [-1.0, 1.0]:
+		for cz in [-1.0, 1.0]:
+			var c := Vector3(cx * (hx + 0.25), 0, cz * (hz + 0.25))
+			k.cyl("paint", green, c + Vector3(0, 0.9, 0), c + Vector3(0, 2.15, 0), 0.04, -1.0, 10)
+	# ceiling: ribs and the caged lamp (the glow ball and light are the map's)
+	k.box("paint", cream.darkened(0.1), Vector3(0, 2.135, 0), Vector3(hx * 2 + 0.5, 0.01, hz * 2 + 0.5))
+	for i in 5:
+		var x := lerpf(-hx, hx, i / 4.0)
+		k.box("paint", cream.darkened(0.25), Vector3(x, 2.11, 0), Vector3(0.04, 0.04, hz * 2 + 0.5))
+	k.cyl("paint", bright.darkened(0.2), Vector3(0, 2.13, 0), Vector3(0, 2.16, 0), 0.08, -1.0, 12)
+	for i in 6:
+		var a := TAU * i / 6.0
+		var p := PackedVector3Array()
+		for j in 6:
+			var t := float(j) / 5.0
+			var r := sin(t * PI) * 0.1 + 0.02
+			p.append(Vector3(cos(a) * r, 2.13 - t * 0.12, sin(a) * r))
+		k.tube("paint", Color(0.15, 0.15, 0.15), p, 0.003, 4, false)
+	# benches: steel frame, maroon vinyl cushions with piping, a back cushion against the wall
+	var vinyl := Color(0.24, 0.04, 0.04)
+	for s in [-1.0, 1.0]:
+		var zc: float = s * 0.62
+		for x in [-0.7, 0.7]:
+			k.box("paint", Color(0.16, 0.16, 0.16), Vector3(x, 0.19, zc), Vector3(0.04, 0.38, 0.36))
+		k.box("paint", Color(0.16, 0.16, 0.16), Vector3(0, 0.36, zc), Vector3(1.6, 0.03, 0.38))
+		k.blob("leather", vinyl, Vector3(0, 0.43, zc), Vector3(0.79, 0.055, 0.2), Basis.IDENTITY, 0.25, 14, 6)
+		k.tube("leather", vinyl.darkened(0.4), PackedVector3Array([Vector3(-0.78, 0.43, zc - s * 0.19), Vector3(0.78, 0.43, zc - s * 0.19)]), 0.008, 5)
+		for i in 2:
+			k.blob("leather", vinyl.lightened(0.04 * i), Vector3(-0.39 + i * 0.78, 0.68, s * (hz - 0.06)), Vector3(0.37, 0.19, 0.05),
+				Basis(Vector3.RIGHT, s * 0.08), 0.25, 12, 6)
+	# the door on +x: hinge knuckles, a latch handle, a keyed lock, its seam
+	var dx := hx - 0.006
+	for z in [-0.42, 0.42]:
+		k.box("paint", green.darkened(0.4), Vector3(dx, 0.48, z), Vector3(0.004, 0.86, 0.01))
+	for y in [0.2, 0.75]:
+		k.cyl("paint", bright.darkened(0.2), Vector3(dx - 0.01, y - 0.05, -0.42), Vector3(dx - 0.01, y + 0.05, -0.42), 0.012, -1.0, 8)
+	k.box("paint", bright, Vector3(dx - 0.03, 0.72, 0.32), Vector3(0.02, 0.025, 0.14))
+	k.cyl("paint", bright, Vector3(dx - 0.002, 0.72, 0.39), Vector3(dx - 0.03, 0.72, 0.39), 0.012, -1.0, 8)
+	k.cyl("paint", Color(0.6, 0.48, 0.2), Vector3(dx, 0.62, 0.36), Vector3(dx - 0.012, 0.62, 0.36), 0.015, -1.0, 10)
+	# capacity plate on the −x wall
+	k.box("paint", cream, Vector3(-hx + 0.008, 0.78, 0), Vector3(0.004, 0.08, 0.2))
+	k.box("paint", Color(0.1, 0.1, 0.1), Vector3(-hx + 0.011, 0.78, 0), Vector3(0.002, 0.03, 0.14))
+	# hanger post and the arm out to the rim, a bolted bracket where they meet
+	k.cyl("paint", STEEL, Vector3(0, 2.2, 0), Vector3(0, 3.42, 0), 0.07, -1.0, 10)
+	k.box("paint", STEEL.darkened(0.2), Vector3(0, 2.28, 0), Vector3(0.3, 0.04, 0.3))
+	for bx in [-0.11, 0.11]:
+		for bz in [-0.11, 0.11]:
+			k.cyl("paint", STEEL_DARK, Vector3(bx, 2.3, bz), Vector3(bx, 2.33, bz), 0.015, -1.0, 6)
+	k.tube("paint", STEEL, PackedVector3Array([Vector3(0, 3.4, -0.05), Vector3(0, 3.4, 6.0)]), 0.09, 10)
+	k.box("paint", STEEL.darkened(0.2), Vector3(0, 3.4, 0), Vector3(0.26, 0.26, 0.26))
+
+
+## A right-handed box basis whose z runs along `n` (x then lies along the wall).
+static func _rb(n: Vector3) -> Basis:
+	return Basis(Vector3.UP.cross(n), Vector3.UP, n)

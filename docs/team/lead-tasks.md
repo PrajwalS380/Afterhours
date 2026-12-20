@@ -397,6 +397,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-346 | Model the safehouse racks, cots and vault door and every fortify upgrade (D-1384). | D-1384 | **done** |
 | L-347 | Model the beach date's coconut palms (D-1385). | D-1385 | **done** |
 | L-348 | Dress the night-market shop houses and model the chai cart and bench (D-1386). | D-1386 | **done** |
+| L-349 | Model the ferris cabin's interior (D-1387). | D-1387 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

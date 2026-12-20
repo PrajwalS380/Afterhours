@@ -544,11 +544,11 @@ static func _ferris(root: Node3D) -> void:
 		NightKit.mesh(root, pane2, glass, Vector3(side * (h.x + 0.25), 1.52, 0))
 	for cx in [-1.0, 1.0]:          # corner posts and roof
 		for cz in [-1.0, 1.0]:
-			RooftopDate._solid(root, Vector3(cx * (h.x + 0.25), 1.5, cz * (h.y + 0.25)), Vector3(0.06, 1.3, 0.06), steel)
+			RooftopDate._solid(root, Vector3(cx * (h.x + 0.25), 1.5, cz * (h.y + 0.25)), Vector3(0.06, 1.3, 0.06), steel, false)
 	RooftopDate._solid(root, Vector3(0, 2.2, 0), Vector3(h.x * 2 + 0.8, 0.12, h.y * 2 + 0.8), cabin_paint)
 	# Two benches facing each other along X; you look out sideways over the sea and the city.
 	for side in [-1.0, 1.0]:
-		RooftopDate._solid(root, Vector3(0.0, 0.42, side * 0.62), Vector3(1.6, 0.08, 0.4), NightKit.paint(Color(0.3, 0.2, 0.12), 0.7))
+		RooftopDate._solid(root, Vector3(0.0, 0.42, side * 0.62), Vector3(1.6, 0.08, 0.4), steel, false)
 	_seat(root, "Seat0", Vector3(0.36, 0, -0.42), PI)      # on the −Z bench facing +Z, and across from it…
 	_seat(root, "Seat1", Vector3(-0.36, 0, 0.42), 0.0)     # …the +Z bench facing −Z (1.1 m apart: personal space)
 	var lamp := OmniLight3D.new()                          # a small warm lamp in the roof
@@ -560,10 +560,10 @@ static func _ferris(root: Node3D) -> void:
 	NightKit.mesh(root, _ball(0.08), NightKit.glow_mat(Color(1.0, 0.8, 0.55), 4.0), Vector3(0, 2.1, 0))
 	# The cabin's hanger: a post up from the roof and the arm out to the wheel's rim behind you (they never move:
 	# the world outside does).
-	RooftopDate._solid(root, Vector3(0, 2.8, 0), Vector3(0.14, 1.2, 0.14), steel)
-	var arm := BoxMesh.new()
-	arm.size = Vector3(0.18, 0.18, 6.0)
-	NightKit.mesh(root, arm, steel, Vector3(0, 3.4, 3.0))
+	RooftopDate._solid(root, Vector3(0, 2.8, 0), Vector3(0.14, 1.2, 0.14), steel, false)
+	# The cabin's inside part by part (FerrisParts.cabin_inside, D-1387): panelled walls, cap rail, window gaskets and
+	# safety bars, upholstered benches, a caged lamp, the door's hinges and latch, the hanger post and arm.
+	_kit_look(root, "ferris_cabin", Vector3.ZERO, 0.0, func(k: PartKit) -> void: FerrisParts.cabin_inside(k, h.x, h.y))
 	# Everything outside lives under one node that the ride moves.
 	var outside := Node3D.new()
 	outside.name = "Outside"
