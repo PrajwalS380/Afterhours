@@ -161,6 +161,7 @@ func material_for(kind: String) -> Material:
 		"safe": m.albedo_color = Color("2b2f36"); m.metallic = 0.6
 		"tile": m.albedo_color = Color("8c8a84"); m.roughness = 0.3            # indoor floors: polished, dry (DR-055)
 		"wet_tile": m.albedo_color = Color("5f6461"); m.roughness = 0.2
+		"pavement": m.albedo_color = Color("5c5b57"); m.roughness = 0.3        # footway slabs round buildings (D-1508)
 		"plaster": m.albedo_color = Color("8f8a80")                            # indoor painted walls
 		"fort_stone": m.albedo_color = Color("8a7f6c"); m.roughness = 0.9       # the old Fort (DR-021)
 		"timber": m.albedo_color = Color("4a3526"); m.roughness = 0.8
@@ -216,6 +217,10 @@ func _real_material(kind: String) -> Material:
 			wt.set_shader_parameter("puddle_rough", 0.22)   # under a roof: no sky to mirror (it showed as red specks)
 			wt.set_shader_parameter("puddle_metal", 0.0)
 			return wt
+		"pavement":   # D-1508: the footway round a building, 60 cm concrete slabs, wet, a little lighter than the tarmac
+			var pv := _concrete(Color("44433f"), 0.6)
+			pv.set_shader_parameter("panel", Vector2(0.6, 0.6))
+			return pv
 		"tile":   # indoor floors (heist interiors, DR-055): big polished tiles, dry, a little grime in the joints
 			var tile := _concrete(Color("8b8880"), 0.12)
 			tile.set_shader_parameter("panel", Vector2(1.2, 1.2))

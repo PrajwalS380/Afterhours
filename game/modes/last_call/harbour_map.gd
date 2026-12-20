@@ -436,6 +436,16 @@ func sector_glow(sector: String, color: Color, energy: float) -> StandardMateria
 	return m
 
 
+## D-1508: a 2 m footway of concrete slabs round a building at street level, so the buildings stand on pavements and
+## not straight out of one endless sheet of wet tarmac. Looks only and flush with the ground (top 13 mm, under a
+## road's 20 mm), so nobody trips on it and a road crossing it stays on top. One material in the building's sector
+## (one draw call per sector; a separate kerb material, or the ground's cells, broke the medium draw-call budget).
+const FOOTWAY := 2.0
+
+func _footway(sector: String, c: Vector3, w: float, d: float) -> void:
+	_batch.box(sector, Vector3(c.x, 0.0065, c.z), Vector3(w + FOOTWAY * 2.0, 0.013, d + FOOTWAY * 2.0), "pavement", Vector3.ZERO, false)
+
+
 func _neon_strip(sector: String, pos: Vector3, size: Vector3) -> void:
 	_batch.box(sector, pos, size, "neon_pink", Vector3.ZERO, false)
 
@@ -449,6 +459,8 @@ func _building(sector: String, c: Vector3, w: float, d: float, floors: int, door
 	var height := floors * FLOOR_H
 	var tier: String = RISK[sector]
 	buildings.append({"sector": sector, "c": c, "w": w, "d": d, "height": height, "roof_access": roof_access})
+	if palette.realistic and absf(c.y) < 0.5:
+		_footway(sector, c, w, d)
 	for side in ["n", "s", "e", "w"]:
 		_facade(sector, c, w, d, floors, side, doors.has(side), material)
 	# Floors: slab at each level, with a hole where the ramp from below arrives.

@@ -517,6 +517,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-466 | Auto hood band straight, not wavy (D-1505). | D-1505 | **done** |
 | L-467 | Rifle ammo can with worn bevels, gasket and stencil lettering (D-1506). | D-1506 | **done** |
 | L-468 | Sea wall bollards and yellow edge line (D-1507). | D-1507 | **done** |
+| L-469 | Footways round Harbour buildings within the draw-call budget (D-1508). | D-1508 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
