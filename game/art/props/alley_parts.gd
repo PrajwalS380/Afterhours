@@ -59,7 +59,7 @@ static func dumpster(k: PartKit, seed: int) -> void:
 		var c := Vector3(rng.randf_range(0.25, 1.15), top - 0.1 + rng.randf_range(0.0, 0.2), rng.randf_range(-0.45, 0.45))
 		var bag := Color(0.02, 0.02, 0.022) if i % 3 != 0 else Color(0.14, 0.14, 0.13)
 		k.blob("plastic_gloss", bag, c, Vector3(0.28, 0.24, 0.26) * rng.randf_range(0.85, 1.15),
-			Basis(Vector3.UP, rng.randf() * TAU), 2.3, 10, 7)
+			Basis(Vector3.UP, rng.randf() * TAU), 0.75, 10, 7)
 		k.cyl("plastic_gloss", bag, c + Vector3(0, 0.2, 0), c + Vector3(0.02, 0.32, 0.01), 0.04, 0.012, 6)
 	# Front: a number band and a drain plug; rust where the paint has chipped.
 	k.push(Transform3D(Basis(Vector3.RIGHT, tilt), Vector3(0, 0.12 + h * 0.5, (hz_bot + hz_top) * 0.5 + 0.017)))

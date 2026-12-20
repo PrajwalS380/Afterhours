@@ -415,6 +415,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-364 | Pier Zero: DockParts containers, pallets, bollards, crane legs (D-1402). | D-1402 | **done** |
 | L-365 | Detail the Glass Towers bank interior: floor, wall lining, ceiling, counters, pillars, deposit boxes, cash cart, front and vault doors (D-1403). | D-1403 | **done** |
 | L-366 | Detail the Glass Towers alley and street: dumpsters, cargo, boat on keel blocks, parked cars (D-1404). | D-1404 | **done** |
+| L-367 | Detail the prison library, infirmary, laundry and solitary (D-1405). | D-1405 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

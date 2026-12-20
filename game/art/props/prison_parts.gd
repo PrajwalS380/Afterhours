@@ -360,3 +360,169 @@ static func watchtower(k: PartKit) -> void:
 	k.cyl("paint", Color(0.25, 0.25, 0.24), sl + Vector3(0, 0.05, -0.15), sl + Vector3(0, 0.05, 0.2), 0.14, 0.16, 16)
 	k.cyl("glass", Color(0.95, 0.95, 0.85, 0.8), sl + Vector3(0, 0.05, 0.2), sl + Vector3(0, 0.05, 0.205), 0.15, -1.0, 16)
 	k.tube("rubber", Color(0.05, 0.05, 0.05), PackedVector3Array([sl + Vector3(0, -0.2, 0), Vector3(d, top + 0.3, d), Vector3(d + 0.09, 0.5, d)]), 0.012, 5)
+
+
+# ---------------------------------------------------------------- library, infirmary, laundry, solitary (D-1405)
+
+## A library bookcase 1.6 × 2.0 × 0.34 (origin at its foot centre, the open front +z): plywood carcass with a kick
+## plinth and a top cornice, five shelves sagging a touch, and real books on four of them, each its own height,
+## thickness and cloth colour, some leaning, a few lying flat in piles, a gap here and there, catalogue labels
+## on the spines.
+static func bookcase(k: PartKit, seed: int) -> void:
+	var wood := Color(0.3, 0.19, 0.1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	k.box("wood", wood.darkened(0.2), Vector3(0, 1.0, -0.15), Vector3(1.6, 2.0, 0.02))
+	for sx: float in [-1.0, 1.0]:
+		k.box("wood", wood, Vector3(sx * 0.785, 1.0, 0), Vector3(0.03, 2.0, 0.32))
+	k.box("wood", wood.darkened(0.1), Vector3(0, 0.05, 0.13), Vector3(1.54, 0.1, 0.02))   # kick plinth
+	k.box("wood", wood.lightened(0.05), Vector3(0, 2.02, 0.01), Vector3(1.66, 0.04, 0.36))   # cornice
+	var spines := [Color(0.35, 0.06, 0.05), Color(0.06, 0.14, 0.3), Color(0.08, 0.22, 0.1), Color(0.45, 0.35, 0.12),
+		Color(0.55, 0.52, 0.45), Color(0.12, 0.1, 0.09), Color(0.3, 0.16, 0.25), Color(0.6, 0.3, 0.08)]
+	for s in 5:
+		var y := 0.1 + s * 0.46
+		k.box("wood", wood.lightened(0.04), Vector3(0, y, 0), Vector3(1.54, 0.025, 0.3))
+		k.box("wood", wood.darkened(0.05), Vector3(0, y - 0.025, 0.145), Vector3(1.54, 0.03, 0.02))   # lipping
+		if s == 4:
+			continue
+		var x := -0.75
+		while x < 0.72:
+			var roll := rng.randf()
+			if roll < 0.06:   # a gap
+				x += rng.randf_range(0.06, 0.15)
+				continue
+			if roll < 0.12 and x < 0.45:   # a flat pile
+				var px := x + 0.14
+				var py := y + 0.0125
+				for b in rng.randi_range(2, 4):
+					var bt := rng.randf_range(0.025, 0.045)
+					k.box("cloth", spines[rng.randi() % spines.size()], Vector3(px, py + bt * 0.5, 0.0),
+						Vector3(rng.randf_range(0.2, 0.26), bt, rng.randf_range(0.16, 0.22)), Basis(Vector3.UP, rng.randf_range(-0.1, 0.1)))
+					py += bt
+				x += 0.3
+				continue
+			var t := rng.randf_range(0.022, 0.055)
+			var h := rng.randf_range(0.2, 0.32)
+			var d := rng.randf_range(0.15, 0.22)
+			var lean := 0.0 if rng.randf() < 0.85 else rng.randf_range(0.15, 0.3)
+			var col: Color = spines[rng.randi() % spines.size()]
+			col = col.lightened(rng.randf_range(0.0, 0.12)).darkened(rng.randf_range(0.0, 0.15))
+			var c := Vector3(x + t * 0.5 + lean * h * 0.5, y + 0.0125 + h * 0.5 * cos(lean), 0.1 - d * 0.5)
+			k.box("cloth", col, c, Vector3(t, h, d), Basis(Vector3.BACK, -lean))
+			k.box("paint", Color(0.82, 0.8, 0.72), c + Vector3(0, h * 0.5 - 0.04, d * 0.5 + 0.001), Vector3(t * 0.8, 0.012, 0.002), Basis(Vector3.BACK, -lean))   # page edges show as a pale top band
+			if rng.randf() < 0.3:   # a catalogue sticker
+				k.box("paint", Color(0.85, 0.83, 0.75), c + Vector3(0, -h * 0.3, d * 0.5 + 0.002), Vector3(t * 0.7, 0.03, 0.002), Basis(Vector3.BACK, -lean))
+			x += t + 0.002 + (sin(lean) * h if lean > 0.0 else 0.0)
+
+
+## A hospital bed 1.9 × 0.85 (origin at its foot centre, long along x, the side you get in +z): a tubular steel
+## frame on castors, head and foot boards of bent tube with infill panels, a crank handle at the foot, a thin
+## mattress in green plastic, a sheet folded down, a pillow and a grey blanket, a chart clipboard on the foot rail.
+static func hospital_bed(k: PartKit) -> void:
+	var tube := Color(0.62, 0.64, 0.66)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var p := Vector3(sx * 0.9, 0, sz * 0.38)
+			k.cyl("paint", tube, p + Vector3(0, 0.12, 0), p + Vector3(0, 0.5, 0), 0.016, -1.0, 8)
+			k.box("rubber", Color(0.03, 0.03, 0.03), p + Vector3(0, 0.05, 0), Vector3(0.03, 0.1, 0.1))   # castor
+			k.cyl("metal_dark", Color(0.1, 0.1, 0.1), p + Vector3(0, 0.1, 0), p + Vector3(0, 0.13, 0), 0.025, -1.0, 8)
+		var end := Vector3(sx * 0.92, 0, 0)
+		var top := 0.95 if sx < 0.0 else 0.75
+		k.tube("paint", tube, PackedVector3Array([end + Vector3(0, 0.12, -0.38), end + Vector3(0, top, -0.38), end + Vector3(0, top + 0.03, -0.3),
+			end + Vector3(0, top + 0.03, 0.3), end + Vector3(0, top, 0.38), end + Vector3(0, 0.12, 0.38)]), 0.016, 8, false)
+		k.box("paint", Color(0.55, 0.6, 0.62), end + Vector3(0, (top + 0.45) * 0.5, 0), Vector3(0.015, top - 0.5, 0.7))
+	for sz: float in [-1.0, 1.0]:   # side rails of the spring frame
+		k.cyl("paint", tube, Vector3(-0.92, 0.45, sz * 0.38), Vector3(0.92, 0.45, sz * 0.38), 0.018, -1.0, 8)
+	for i in 8:
+		k.box("metal", tube.darkened(0.3), Vector3(-0.8 + i * 0.23, 0.45, 0), Vector3(0.02, 0.01, 0.74))
+	k.cyl("metal", tube, Vector3(0.95, 0.3, 0.1), Vector3(1.05, 0.3, 0.1), 0.01, -1.0, 6)   # crank
+	k.cyl("polymer", Color(0.05, 0.05, 0.05), Vector3(1.05, 0.3, 0.1), Vector3(1.05, 0.22, 0.1), 0.014, -1.0, 6)
+	k.blob("plastic_gloss", Color(0.12, 0.25, 0.2), Vector3(0, 0.52, 0), Vector3(0.9, 0.06, 0.38), Basis(), 0.25, 12, 6)
+	k.blob("fabric", Color(0.78, 0.78, 0.74), Vector3(0.15, 0.575, 0), Vector3(0.72, 0.025, 0.4), Basis(), 0.25, 12, 6)   # sheet
+	k.blob("fabric", Color(0.28, 0.29, 0.3), Vector3(0.35, 0.6, 0.02), Vector3(0.5, 0.035, 0.41), Basis(), 0.3, 12, 6)   # blanket
+	k.blob("fabric", Color(0.85, 0.84, 0.8), Vector3(0.08, 0.64, 0.02), Vector3(0.05, 0.04, 0.42), Basis(), 0.35, 6, 6)   # fold
+	k.blob("fabric", Color(0.86, 0.86, 0.83), Vector3(-0.72, 0.62, 0), Vector3(0.16, 0.06, 0.3), Basis(Vector3.UP, 0.05), 0.5, 10, 6)
+	k.box("polymer", Color(0.35, 0.25, 0.12), Vector3(0.94, 0.62, 0.15), Vector3(0.01, 0.3, 0.22))   # chart board
+	k.box("paint", Color(0.88, 0.88, 0.85), Vector3(0.946, 0.61, 0.15), Vector3(0.002, 0.26, 0.2))
+	k.box("metal_bright", Color(0.6, 0.6, 0.6), Vector3(0.948, 0.75, 0.15), Vector3(0.006, 0.03, 0.08))
+
+
+## A medicine cabinet 0.6 × 1.8 × 0.5 (foot centre, doors +z): white enamelled steel, a glazed top half with shelves
+## of bottles, boxes and a kidney dish, two solid doors below, a red cross, a padlock hasp.
+static func med_cabinet(k: PartKit) -> void:
+	var enamel := Color(0.72, 0.73, 0.71)
+	k.box("paint", enamel, Vector3(0, 0.92, -0.02), Vector3(0.6, 1.76, 0.46))
+	for sx: float in [-1.0, 1.0]:
+		k.box("metal_dark", Color(0.1, 0.1, 0.1), Vector3(sx * 0.27, 0.02, 0.17), Vector3(0.04, 0.04, 0.04))   # feet
+	k.box("paint", enamel.darkened(0.08), Vector3(0, 1.26, 0.212), Vector3(0.56, 0.86, 0.01))
+	k.box("glass", Color(0.4, 0.45, 0.45, 0.3), Vector3(0, 1.26, 0.22), Vector3(0.48, 0.78, 0.006))
+	for s in 3:
+		var y := 0.92 + s * 0.25
+		k.box("glass", Color(0.5, 0.55, 0.55), Vector3(0, y, 0.0), Vector3(0.5, 0.01, 0.36))
+		for b in 5:
+			var bc: Color = [Color(0.4, 0.2, 0.05), Color(0.85, 0.85, 0.82), Color(0.1, 0.25, 0.4), Color(0.6, 0.15, 0.1)][(s + b) % 4]
+			if (s + b) % 3 == 0:
+				k.box("paint", bc, Vector3(-0.19 + b * 0.095, y + 0.06, 0.02), Vector3(0.07, 0.11, 0.05))
+			else:
+				k.cyl("plastic_gloss", bc, Vector3(-0.19 + b * 0.095, y + 0.005, 0.03), Vector3(-0.19 + b * 0.095, y + 0.13, 0.03), 0.025, -1.0, 8)
+				k.cyl("plastic_gloss", Color(0.9, 0.9, 0.88), Vector3(-0.19 + b * 0.095, y + 0.13, 0.03), Vector3(-0.19 + b * 0.095, y + 0.15, 0.03), 0.015, -1.0, 8)
+	for sx: float in [-1.0, 1.0]:
+		k.box("paint", enamel.darkened(0.04), Vector3(sx * 0.142, 0.43, 0.212), Vector3(0.27, 0.74, 0.012))
+		k.box("metal_bright", Color(0.6, 0.6, 0.6), Vector3(sx * 0.03, 0.6, 0.225), Vector3(0.012, 0.1, 0.012))
+	k.box("paint_matte", Color(0.55, 0.04, 0.03), Vector3(0, 1.62, 0.224), Vector3(0.12, 0.035, 0.002))
+	k.box("paint_matte", Color(0.55, 0.04, 0.03), Vector3(0, 1.62, 0.224), Vector3(0.035, 0.12, 0.002))
+	k.box("metal", Color(0.25, 0.22, 0.12), Vector3(0, 0.82, 0.23), Vector3(0.04, 0.05, 0.02))   # hasp and lock
+
+
+## A coin-free industrial washer 0.9 × 1.0 × 1.2 (foot centre, the door +z): a grey cabinet on a plinth, a round
+## porthole door with a chrome ring and a dark glass bowl, a control strip with dials and a lamp, a detergent
+## drawer, hoses behind, a heap of grey prison sheets on top.
+static func washer(k: PartKit, seed: int) -> void:
+	var body := Color(0.38, 0.4, 0.42)
+	k.box("paint", body, Vector3(0, 0.53, -0.02), Vector3(0.9, 0.94, 1.12))
+	k.box("metal_dark", Color(0.06, 0.06, 0.06), Vector3(0, 0.03, 0), Vector3(0.86, 0.06, 1.1))
+	k.box("paint", body.darkened(0.15), Vector3(0, 0.92, 0.545), Vector3(0.9, 0.14, 0.03))   # control strip
+	for i in 3:
+		k.cyl("polymer", Color(0.05, 0.05, 0.05), Vector3(-0.25 + i * 0.16, 0.92, 0.56), Vector3(-0.25 + i * 0.16, 0.92, 0.585), 0.03, -1.0, 12)
+	k.box("paint", Color(0.85, 0.5, 0.05) if seed % 2 == 0 else Color(0.1, 0.5, 0.1), Vector3(0.3, 0.92, 0.562), Vector3(0.025, 0.025, 0.01))
+	k.box("paint", body.lightened(0.1), Vector3(0.32, 0.8, 0.54), Vector3(0.18, 0.06, 0.02))   # drawer
+	k.torus("chrome", Color(0.7, 0.7, 0.7), Vector3(0, 0.46, 0.56), Vector3.BACK, 0.24, 0.035, 24, 8)
+	k.cyl("glass", Color(0.05, 0.06, 0.07), Vector3(0, 0.46, 0.53), Vector3(0, 0.46, 0.58), 0.21, -1.0, 24)
+	k.blob("fabric", Color(0.4, 0.41, 0.4), Vector3(0, 0.4, 0.45), Vector3(0.18, 0.1, 0.05), Basis(), 0.6, 10, 6)   # wash in the drum
+	k.box("metal_bright", Color(0.6, 0.6, 0.6), Vector3(0.27, 0.46, 0.57), Vector3(0.04, 0.12, 0.03))   # latch
+	k.tube("rubber", Color(0.04, 0.04, 0.04), PackedVector3Array([Vector3(0.25, 0.8, -0.58), Vector3(0.25, 0.9, -0.66), Vector3(0.3, 1.4, -0.66)]), 0.02, 8, false)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	for i in 3:
+		k.blob("fabric", Color(0.3, 0.31, 0.3).darkened(rng.randf() * 0.15), Vector3(rng.randf_range(-0.2, 0.2), 1.04 + i * 0.05,
+			rng.randf_range(-0.3, 0.3)), Vector3(0.32, 0.04, 0.4), Basis(Vector3.UP, rng.randf() * PI), 0.35, 10, 6)
+
+
+## Solitary's fittings (origin at the cell's floor centre, the cell 3 × 3 m, the door wall +z): a poured concrete
+## sleeping plinth with a thin mattress against the back wall, a stainless toilet in a corner, a steel door with a
+## food hatch on the inside of the front wall, a caged bulb on the ceiling, scratched tally marks on the wall.
+static func solitary(k: PartKit) -> void:
+	var conc := Color(0.2, 0.195, 0.18)
+	k.box("paint_matte", conc, Vector3(0, 0.15, -1.0), Vector3(1.9, 0.3, 0.7))
+	k.blob("plastic_gloss", Color(0.1, 0.14, 0.18), Vector3(0, 0.33, -1.0), Vector3(0.9, 0.035, 0.33), Basis(), 0.25, 12, 6)
+	k.blob("fabric", Color(0.25, 0.24, 0.22), Vector3(0.4, 0.38, -0.98), Vector3(0.3, 0.04, 0.3), Basis(Vector3.UP, 0.2), 0.5, 10, 6)
+	var t := Vector3(1.0, 0, 0.9)   # toilet
+	k.lathe("paint", STEEL.lightened(0.2), t, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.14, 0.0), Vector2(0.12, 0.25), Vector2(0.2, 0.4),
+		Vector2(0.18, 0.42), Vector2(0.0, 0.35)]), 16, 0.0, false)
+	k.box("paint", STEEL.lightened(0.1), t + Vector3(0.18, 0.55, 0), Vector3(0.12, 0.3, 0.4))
+	var door := Vector3(0, 0, 1.29)
+	k.box("paint", Color(0.18, 0.2, 0.2), door + Vector3(0, 1.0, 0), Vector3(0.9, 2.0, 0.02))
+	k.box("paint", Color(0.14, 0.15, 0.15), door + Vector3(0, 1.0, 0.0), Vector3(1.0, 2.1, 0.012))
+	k.box("metal_dark", Color(0.06, 0.06, 0.06), door + Vector3(0, 1.05, -0.012), Vector3(0.36, 0.16, 0.01))   # hatch
+	k.box("glass", Color(0.08, 0.1, 0.1), door + Vector3(0, 1.6, -0.012), Vector3(0.1, 0.22, 0.008))   # spy slot
+	for y: float in [0.3, 1.7]:
+		k.cyl("metal", IRON, door + Vector3(-0.47, y - 0.1, -0.01), door + Vector3(-0.47, y + 0.1, -0.01), 0.02, -1.0, 8)
+	k.box("metal", IRON, Vector3(0, 2.62, 0), Vector3(0.26, 0.05, 0.26))
+	for i in 4:
+		var a := i * PI * 0.5
+		k.box("metal", IRON, Vector3(cos(a) * 0.1, 2.55, sin(a) * 0.1), Vector3(0.01, 0.12, 0.01))
+	for g in 3:   # tally marks: groups of four and a cross stroke
+		var base := Vector3(-1.29, 1.3, -0.6 + g * 0.18)
+		for m in 4:
+			k.box("paint_matte", conc.lightened(0.35), base + Vector3(0, 0, m * 0.03), Vector3(0.002, 0.12, 0.006))
+		k.box("paint_matte", conc.lightened(0.35), base + Vector3(0, 0, 0.045), Vector3(0.002, 0.006, 0.14), Basis(Vector3.RIGHT, 0.7))

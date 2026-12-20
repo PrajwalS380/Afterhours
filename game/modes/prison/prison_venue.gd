@@ -10,6 +10,7 @@ extends Node3D
 const C := preload("res://game/modes/prison/prison_config.gd")
 const E := preload("res://game/modes/prison/escape_config.gd")
 const SOLITARY := Vector3(0, 0.05, -11.0)
+var _shelf_n := 0
 
 var palette: Greybox
 var _batch: GreyboxBatch
@@ -268,20 +269,15 @@ func _look(key: String, at: Vector3, yaw: float, build: Callable) -> void:
 
 
 func _shelf(p: Vector3, yaw: float) -> void:
+	# The case's back and ends stay as invisible collision; the bookcase is drawn part by part (D-1405).
 	var r := Vector3(0, yaw, 0)
 	var along := Vector3(1, 0, 0).rotated(Vector3.UP, deg_to_rad(yaw))
 	var out := Vector3(0, 0, -1).rotated(Vector3.UP, deg_to_rad(yaw))   # towards the room
-	_batch.box("library", p + Vector3(0, 1.0, 0) - out * 0.14, Vector3(1.6, 2.0, 0.06), "timber", r)   # the back
+	_batch.box("library", p + Vector3(0, 1.0, 0) - out * 0.14, Vector3(1.6, 2.0, 0.06), GreyboxBatch.HIDDEN + "timber", r)   # the back
 	for sx in [-1, 1]:
-		_batch.box("library", p + Vector3(0, 1.0, 0) + along * sx * 0.78, Vector3(0.05, 2.0, 0.34), "timber", r)
-	for k in 5:
-		_batch.box("library", p + Vector3(0, 0.05 + k * 0.48, 0), Vector3(1.56, 0.04, 0.32), "timber", r, false)
-	for k in 4:   # rows of book spines, a little uneven, in three colours
-		for j in 6:
-			var mat: String = ["container_red", "container_blue", "container_green", "crate"][(k * 3 + j) % 4]
-			var h := 0.3 + 0.06 * float((k + j * 7) % 3)
-			_batch.box("books", p + Vector3(0, 0.08 + k * 0.48 + h * 0.5, 0) + along * (-0.62 + j * 0.25) + out * 0.02,
-				Vector3(0.2, h, 0.24), mat, r, false)
+		_batch.box("library", p + Vector3(0, 1.0, 0) + along * sx * 0.78, Vector3(0.05, 2.0, 0.34), GreyboxBatch.HIDDEN + "timber", r)
+	_shelf_n += 1
+	_look("prison_bookcase_%d" % (_shelf_n % 3), p, deg_to_rad(yaw) + PI, func(k: PartKit) -> void: PrisonParts.bookcase(k, _shelf_n % 3))
 
 
 func _yard() -> void:
@@ -350,7 +346,8 @@ func _solitary() -> void:
 	for s in [-1, 1]:
 		_batch.box("solitary", c + Vector3(s * 1.4, 1.3, 0), Vector3(0.2, 2.8, 3.0), "wall")
 		_batch.box("solitary", c + Vector3(0, 1.3, s * 1.4), Vector3(3.0, 2.8, 0.2), "wall")
-	_batch.box("solitary", c + Vector3(0, 0.35, -1.0), Vector3(1.9, 0.1, 0.7), "iron")
+	_batch.box("solitary", c + Vector3(0, 0.35, -1.0), Vector3(1.9, 0.1, 0.7), GreyboxBatch.HIDDEN + "iron")
+	_look("prison_solitary", c, 0.0, PrisonParts.solitary)   # D-1405
 
 
 func _solid(pos: Vector3, size: Vector3, node_name := "Fence") -> StaticBody3D:
@@ -569,16 +566,18 @@ func _infirmary() -> void:
 		_batch.box("bars_window", Vector3(x1 - 0.05, 1.55, 5.1 + k * 0.2), Vector3(0.04, 1.1, 0.04), "iron", Vector3.ZERO, false)
 	infirmary_door = _solid(Vector3(C.BLOCK_X, 1.3, 5.4), Vector3(0.2, 2.6, 1.6), "InfirmaryDoor")
 	_batch.box("infirmary_door", Vector3(C.BLOCK_X, 1.3, 5.4), Vector3(0.12, 2.6, 1.55), "iron", Vector3.ZERO, false)
-	for z in [4.0, 7.0]:   # beds
-		_batch.box("infirmary", Vector3(14.0, 0.45, z), Vector3(1.9, 0.08, 0.85), "iron")
-		_batch.box("infirmary", Vector3(14.0, 0.53, z), Vector3(1.8, 0.08, 0.8), "plaster", Vector3.ZERO, false)
-	_batch.box("infirmary", Vector3(15.5, 0.9, 3.4), Vector3(0.6, 1.8, 0.5), "plaster")   # the cabinet
+	for z in [4.0, 7.0]:   # beds, drawn part by part over their collision (D-1405)
+		_batch.box("infirmary", Vector3(14.0, 0.45, z), Vector3(1.9, 0.08, 0.85), GreyboxBatch.HIDDEN + "iron")
+		_look("prison_bed", Vector3(14.0, 0, z), 0.0 if z < 5.0 else PI, PrisonParts.hospital_bed)
+	_batch.box("infirmary", Vector3(15.5, 0.9, 3.4), Vector3(0.6, 1.8, 0.5), GreyboxBatch.HIDDEN + "plaster")   # the cabinet
+	_look("prison_med_cabinet", Vector3(15.5, 0, 3.4), 0.0, PrisonParts.med_cabinet)
 
 
 func _laundry() -> void:
 	for z in [-1.0, -2.4]:
-		_batch.box("laundry", Vector3(11.0, 0.5, z), Vector3(0.9, 1.0, 1.2), "container_blue")
-		_batch.box("laundry", Vector3(11.0, 1.02, z), Vector3(0.85, 0.08, 1.15), "plaster", Vector3.ZERO, false)   # sheets
+		_batch.box("laundry", Vector3(11.0, 0.5, z), Vector3(0.9, 1.0, 1.2), GreyboxBatch.HIDDEN + "container_blue")
+		var n := 0 if z > -2.0 else 1
+		_look("prison_washer_%d" % n, Vector3(11.0, 0, z), -PI * 0.5, func(k: PartKit) -> void: PrisonParts.washer(k, n))   # D-1405
 
 
 func _roof_hatch() -> void:
