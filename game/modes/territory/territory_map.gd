@@ -12,6 +12,7 @@ const CONT_KINDS := ["container_red", "container_blue", "container_green"]
 
 var palette: Greybox
 var _batch: GreyboxBatch
+static var _meshes := {}                 ## PartKit models drawn as MultiMeshes, built once per key
 var rings := {}                          ## point id → {ring: MeshInstance3D, beacon: MeshInstance3D, light: OmniLight3D}
 
 
@@ -73,10 +74,15 @@ func _dry_dock() -> void:
 		_batch.box("a", a + Vector3(-4.5, 0.55, side * 7.5), Vector3(5.0, 1.1, 0.5), "wall")
 		_batch.box("a", a + Vector3(4.5, 0.55, side * 7.5), Vector3(5.0, 1.1, 0.5), "wall")
 	# The dock's bollards and a pump hut.
+	var bollards := []
 	for k in 4:
-		_batch.box("a", a + Vector3(-12.0, 0.4, -6.0 + k * 4.0), Vector3(0.6, 0.8, 0.6), "iron")
+		_batch.box("a", a + Vector3(-12.0, 0.4, -6.0 + k * 4.0), Vector3(0.6, 0.8, 0.6), GreyboxBatch.HIDDEN + "iron")
+		bollards.append(Transform3D(Basis(Vector3.UP, PI).scaled(Vector3(1.1, 1.15, 1.1)), a + Vector3(-12.0, 0, -6.0 + k * 4.0)))
+	_instances("Bollards", "pz_bollard", bollards, DockParts.bollard)   # D-1402
 	_batch.box("a", a + Vector3(2.0, 1.4, -1.5), Vector3(3.0, 2.8, 2.6), "warehouse")
-	_batch.box("a", a + Vector3(-2.5, 0.6, 2.5), Vector3(2.4, 1.2, 1.2), "crate")
+	_batch.box("a", a + Vector3(-2.5, 0.6, 2.5), Vector3(2.4, 1.2, 1.2), GreyboxBatch.HIDDEN + "crate")
+	_instances("DockLoad", "pz_cargo_tarp", [Transform3D(Basis.from_scale(Vector3(2.4, 1.2, 1.2)), a + Vector3(-2.5, 0, 2.5))],
+		func(k: PartKit) -> void: CargoParts.build(k, "cargo_tarp"))
 
 
 func _crane_shed() -> void:
@@ -87,18 +93,25 @@ func _crane_shed() -> void:
 			_batch.box("b", b + Vector3(x, 3.0, z), Vector3(0.4, 6.0, 0.4), "iron")
 	# Crates and pallets inside: cover at different heights.
 	var crates := [[-5.5, -3.0, 1.2], [4.0, 3.5, 1.2], [-1.0, 4.5, 2.0], [1.5, -4.0, 2.0], [6.5, -2.0, 1.0], [-6.5, 3.0, 1.0]]
-	for c in crates:
-		_batch.box("b", b + Vector3(c[0], c[2] * 0.5, c[1]), Vector3(1.8, c[2], 1.8), "crate")
+	var loads := {"cargo_cartons": [], "cargo_sacks": [], "cargo_tarp": []}
+	for i in crates.size():
+		var c: Array = crates[i]
+		_batch.box("b", b + Vector3(c[0], c[2] * 0.5, c[1]), Vector3(1.8, c[2], 1.8), GreyboxBatch.HIDDEN + "crate")
+		loads[CargoParts.IDS[i % 3]].append(Transform3D(Basis.from_scale(Vector3(1.8, c[2], 1.8)), b + Vector3(c[0], 0, c[1])))
+	for id: String in loads:   # loaded pallets (D-1402)
+		_instances("Shed_" + id, "pz_" + id, loads[id], func(k: PartKit) -> void: CargoParts.build(k, id))
 	# The gantry crane over the shed: legs outside, beam across (only the legs are solid at head height).
+	var legs := []
 	for x in [-13.0, 13.0]:
 		for z in [-9.5, 9.5]:
-			_batch.box("crane", b + Vector3(x, 7.0, z), Vector3(0.8, 14.0, 0.8), "crane")
+			_batch.box("crane", b + Vector3(x, 7.0, z), Vector3(0.8, 14.0, 0.8), GreyboxBatch.HIDDEN + "crane")
+			legs.append(Transform3D(Basis(Vector3.UP, 0.0 if z < 0.0 else PI).scaled(Vector3(1.34, 1.0, 1.34)), b + Vector3(x, 0, z)))
+	_instances("CraneLegs", "pz_crane_leg", legs, func(k: PartKit) -> void: DockParts.crane_leg(k, 14.0))   # D-1402
 	_batch.box("crane", b + Vector3(0, 14.2, -9.5), Vector3(27.0, 1.0, 1.0), "crane")
 	_batch.box("crane", b + Vector3(0, 14.2, 9.5), Vector3(27.0, 1.0, 1.0), "crane")
 	_batch.box("crane", b + Vector3(2.0, 13.0, 0), Vector3(3.0, 1.6, 20.0), "crane")
-	var hook := BoxMesh.new()
-	hook.size = Vector3(6.1, 2.6, 2.44)
-	NightKit.mesh(self, hook, palette.material_for("container_green"), b + Vector3(2.0, 10.0, 0), Vector3(0, 0.4, 0))
+	_instances("HookedContainer", "pz_container_green_hook", [Transform3D(Basis(Vector3.UP, 0.4), b + Vector3(2.0, 10.0 - CONT.y * 0.5, 0))],
+		func(k: PartKit) -> void: DockParts.container(k, CONT.x, CargoParts.CONTAINER_PAINT.green, 2))
 
 
 func _cold_store() -> void:
@@ -136,13 +149,45 @@ const STACKS := [
 
 
 func _containers() -> void:
+	var looks := {}
 	for i in STACKS.size():
 		var s: Array = STACKS[i]
 		var size := Vector3(CONT.z, CONT.y, CONT.x) if s[3] else CONT
 		for lv in int(s[2]):
 			var kind: String = CONT_KINDS[(i + lv) % CONT_KINDS.size()]
-			_batch.box("containers", Vector3(float(s[0]), CONT.y * (lv + 0.5), float(s[1])), size, kind,
-				Vector3(0, (i % 3 - 1) * 2.0 * lv, 0))
+			var twist := (i % 3 - 1) * 2.0 * lv
+			_batch.box("containers", Vector3(float(s[0]), CONT.y * (lv + 0.5), float(s[1])), size, GreyboxBatch.HIDDEN + kind,
+				Vector3(0, twist, 0))
+			# The container itself, part by part (D-1402); half of them doors the other way.
+			var yaw := deg_to_rad(twist) + (PI * 0.5 if s[3] else 0.0) + (PI if (i + lv) % 2 == 0 else 0.0)
+			if not looks.has(kind):
+				looks[kind] = []
+			looks[kind].append(Transform3D(Basis(Vector3.UP, yaw), Vector3(float(s[0]), CONT.y * lv, float(s[1]))))
+	for kind: String in looks:
+		var col: Color = CargoParts.CONTAINER_PAINT[kind.trim_prefix("container_")]
+		_instances("Containers_" + kind, "pz_" + kind, looks[kind], func(k: PartKit) -> void:
+			DockParts.container(k, CONT.x, col, CONT_KINDS.find(kind)))
+
+
+## One PartKit model drawn at every transform in `xfs` with a single MultiMesh (D-1402).
+func _instances(node_name: String, key: String, xfs: Array, build: Callable) -> void:
+	if xfs.is_empty():
+		return
+	if not _meshes.has(key):
+		var k := PartKit.new(false)
+		build.call(k)
+		_meshes[key] = k.mesh()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _meshes[key]
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.visibility_range_end = 160.0
+	add_child(mmi)
 
 
 # ---------------------------------------------------------------- markers and lamps

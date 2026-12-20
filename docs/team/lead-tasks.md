@@ -412,6 +412,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-361 | Docks tutorial godown wall, yard walls with razor wire, open Container 3-17 (D-1399). | D-1399 | **done** |
 | L-362 | Docks tutorial: Fort clock tower from the intro tower, sheet-steel back gate (D-1400). | D-1400 | **done** |
 | L-363 | Fight club basement: cage, warm-up ring, crates, ice boxes, bench, cart, columns, pipes, tray, lamps (D-1401). | D-1401 | **done** |
+| L-364 | Pier Zero: DockParts containers, pallets, bollards, crane legs (D-1402). | D-1402 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
