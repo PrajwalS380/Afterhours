@@ -285,6 +285,11 @@ static func _station(root: Node3D, b: _Batch, concrete: Material, steel: Materia
 		b.box(tin, Vector3(STATION_X, plat_y + 3.5, z + side * 0.2), Vector3(PLATFORM_LEN, 0.08, 4.4), false, Vector3(side * 6.0, 0, 0))
 		for bx in [-24.0, 0.0, 24.0]:                                   # station boards, both ways along the platform
 			b.box(NightKit.paint(Color(0.92, 0.86, 0.2), 0.6), Vector3(STATION_X + bx, plat_y + 2.6, z + side * 0.9), Vector3(4.2, 0.8, 0.08), false)
+			# D-1487: a dark steel frame round the board and two hanger rods up to the canopy (it hung on nothing).
+			b.box(steel, Vector3(STATION_X + bx, plat_y + 2.6, z + side * 0.9 + side * 0.02), Vector3(4.32, 0.92, 0.06), false)
+			for hx: float in [-1.5, 1.5]:
+				b.box(steel, Vector3(STATION_X + bx + hx, plat_y + 3.2, z + side * 0.9), Vector3(0.035, 0.42, 0.035), false)
+				b.box(steel, Vector3(STATION_X + bx + hx, plat_y + 3.01, z + side * 0.9), Vector3(0.1, 0.03, 0.1), false)
 			var board := Label3D.new()
 			board.name = "Board_%d_%d" % [int(side), int(bx)]
 			board.text = STATION_NAME
@@ -303,15 +308,11 @@ static func _station(root: Node3D, b: _Batch, concrete: Material, steel: Materia
 	var platform_edge := RAIL_Z + 4.6 + 1.5
 	HubDistrict._look(root, "hub_station_stair", Transform3D(Basis(), foot),
 		func(k: PartKit) -> void: HubParts.station_stair(k, plat_y, foot.z - platform_edge - 0.8))
-	var entry := Label3D.new()
-	entry.name = "StationEntrance"
-	entry.text = STATION_NAME + "  ·  LINE 1"
-	entry.font_size = 96
-	entry.pixel_size = 0.009
-	entry.modulate = Color(1.0, 0.85, 0.35) * 1.6
-	entry.outline_size = 0
-	entry.position = Vector3(STATION_X, plat_y + 4.3, RAIL_Z + 6.3)   # above the canopy, clear of the arch
-	root.add_child(entry)
+	# D-1487: a backlit name box on legs over the canopy's street edge, with the line's badge (it was glowing text
+	# floating in the air).
+	var sign_glow := NightKit.glow_mat(Color(0.96, 0.97, 1.0), 1.1)
+	HubDistrict._look(root, "hub_station_sign", Transform3D(Basis(), Vector3(STATION_X, plat_y + 3.38 + StationSign.LEG + StationSign.H * 0.5, RAIL_Z + 6.3)),
+		func(k: PartKit) -> void: StationSign.build(k, sign_glow))
 
 
 static func _walls(root: Node3D) -> void:
