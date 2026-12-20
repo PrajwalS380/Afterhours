@@ -5,6 +5,16 @@ uniform vec3 base_color : source_color = vec3(0.26, 0.26, 0.27);
 uniform float slab = 1.2;
 uniform bool polished = false;     // an indoor red-oxide / IPS floor (D-1370): seamless, glossy, worn duller and lighter
 uniform sampler2D grain_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
+// D-1492: what a puddle mirrors, faked (the phone renderer has no screen-space reflections): the sky's glow by
+// Fresnel, and the lit windows of the blocks all round as soft warm and white dots low in the reflection, wobbling
+// with the rain's ripples.
+uniform vec3 refl_horizon : source_color = vec3(0.11, 0.08, 0.11);
+uniform vec3 refl_zenith : source_color = vec3(0.006, 0.008, 0.016);
+uniform float refl_windows = 1.0;
+
+float h21(vec2 q) {
+	return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453);
+}
 
 varying vec3 world_pos;
 
@@ -31,11 +41,30 @@ void fragment() {
 		// low frequency); it darkens the concrete and is nearly a mirror, with a damp darker ring round it, and the
 		// joints hold water too. Grain and old stains still mark the dry slab.
 		float hollow = texture(grain_noise, p * 0.045 + 0.37).r;
-		float puddle = smoothstep(0.66, 0.71, hollow);
+		float puddle = smoothstep(0.665, 0.675, hollow);   // a sharp waterline (a soft one lit up as a bright rim, D-1492)
 		float damp = smoothstep(0.55, 0.66, hollow);
 		vec3 dry = base_color * (0.8 + 0.4 * grain) * mix(1.0, 0.82, stain) * mix(1.0, 0.5, joint);
 		ALBEDO = dry * mix(1.0, 0.8, damp) * mix(1.0, 0.75, puddle);
-		ROUGHNESS = mix(mix(0.62, 0.38, damp) - 0.12 * joint, 0.03, puddle);
+		ROUGHNESS = mix(mix(0.62, 0.5, damp) - 0.12 * joint, 0.03, puddle);
 		SPECULAR = mix(0.5, 0.6, puddle);
+		if (puddle > 0.0) {
+			vec2 rip = (vec2(texture(grain_noise, p * 1.7 + vec2(TIME * 0.31, 0.0)).r,
+				texture(grain_noise, p * 1.7 + vec2(0.0, TIME * 0.27) + 5.3).r) - 0.5) * 0.022;
+			vec3 n = normalize(vec3(rip.x, 1.0, rip.y));
+			vec3 to_eye = normalize(CAMERA_POSITION_WORLD - world_pos);
+			vec3 r = reflect(-to_eye, n);
+			float up = clamp(r.y, 0.0, 1.0);
+			float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(n, to_eye), 0.0, 1.0), 5.0);
+			vec3 refl = mix(refl_horizon, refl_zenith, pow(up, 0.4));
+			// windows: a grid over the reflected direction (round the horizon × up the facades), one in six lit
+			vec2 cell = vec2(atan(r.z, r.x) * 20.0, up * 34.0);
+			vec2 id = floor(cell);
+			vec2 f = fract(cell);
+			float pane = smoothstep(0.15, 0.3, f.x) * smoothstep(0.85, 0.7, f.x) * smoothstep(0.2, 0.35, f.y) * smoothstep(0.8, 0.65, f.y);
+			float lit = step(0.83, h21(id)) * smoothstep(0.75, 0.3, up) * smoothstep(0.0, 0.03, up);
+			vec3 warm = mix(vec3(1.0, 0.62, 0.3), vec3(0.75, 0.8, 0.9), step(0.5, h21(id + 7.0)));
+			refl += warm * pane * lit * 0.7 * refl_windows;
+			EMISSION = refl * (0.3 + 0.7 * fres) * puddle;   // a puddle is a dark mirror even looking down into it
+		}
 	}
 }
