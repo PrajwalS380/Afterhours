@@ -7,7 +7,7 @@ extends RefCounted
 ##   slab(k, size)   — the tunnel's roof: a precast slab with lifting loops and hazard stripes on its low edges
 ##   post(k)         — a distance marker: a galvanised post in a base plate, a yellow/black band, reflector tape
 
-const PLY := Color(0.6, 0.47, 0.3)
+const PLY := Color(0.45, 0.36, 0.24)          ## outdoor plywood, weathered (D-1472: was near-white under the floods)
 const STEEL := Color(0.24, 0.25, 0.26)
 const GALV := Color(0.62, 0.64, 0.64)
 const YELLOW := Color(0.86, 0.66, 0.08)
@@ -22,9 +22,32 @@ static func table(k: PartKit, size: Vector3) -> void:
 	for i in n:
 		var zc := -size.z * 0.5 + len * (i + 0.5)
 		var tl := len - 0.04
-		k.box("wood", PLY, Vector3(0, top - 0.0125, zc), Vector3(size.x, 0.025, tl))
+		k.box("raw", PLY.darkened(0.15), Vector3(0, top - 0.0125, zc), Vector3(size.x, 0.025, tl))   # no clear coat: outdoor ply
 		k.box("wood", PLY.darkened(0.3), Vector3(0, top - 0.0125, zc + tl * 0.5 - 0.001), Vector3(size.x, 0.025, 0.003))   # end grain
-		k.box("rubber", Color(0.08, 0.09, 0.1), Vector3(-size.x * 0.12, top + 0.002, zc), Vector3(size.x * 0.5, 0.004, tl * 0.82))
+		var mat_c := Vector3(-size.x * 0.12, top + 0.002, zc)
+		var mat_s := Vector3(size.x * 0.5, 0.004, tl * 0.82)
+		k.box("rubber", Color(0.08, 0.09, 0.1), mat_c, mat_s)
+		# D-1472: the top as outdoor plywood that has been rained on: its ply layers along the edges, countersunk
+		# screws into the frame, dark oil rings and scuffs; the mat with a raised lip round it.
+		k.fine = true
+		for sx: float in [-1.0, 1.0]:
+			for j in 3:
+				k.box("wood", PLY.darkened(0.35), Vector3(sx * (size.x * 0.5 + 0.0005), top - 0.005 - j * 0.0065, zc),
+					Vector3(0.001, 0.0015, tl))
+			for j in int(tl / 0.5):
+				k.bolt(Vector3(sx * (size.x * 0.5 - 0.03), top + 0.0005, zc - tl * 0.5 + 0.25 + j * 0.5), Vector3.UP, 0.005,
+					STEEL.lightened(0.2))
+		for sx: float in [-1.0, 1.0]:
+			k.box("rubber", Color(0.1, 0.11, 0.12), mat_c + Vector3(sx * mat_s.x * 0.5, 0.002, 0), Vector3(0.012, 0.004, mat_s.z))
+		for sz: float in [-1.0, 1.0]:
+			k.box("rubber", Color(0.1, 0.11, 0.12), mat_c + Vector3(0, 0.002, sz * mat_s.z * 0.5), Vector3(mat_s.x, 0.004, 0.012))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = i * 31 + int(size.z * 10.0)
+		for j in 5:
+			var r := rng.randf_range(0.04, 0.09)
+			var c := Vector3(size.x * 0.3 + rng.randf_range(-0.08, 0.08), top + 0.0002, zc + rng.randf_range(-tl * 0.4, tl * 0.4))
+			k.cyl("wood", PLY.darkened(rng.randf_range(0.25, 0.45)), c, c + Vector3(0, 0.0004, 0), r, -1.0, 12)   # oil ring
+		k.fine = false
 		for sx: float in [-1.0, 1.0]:   # angle-iron apron along each side
 			k.box("metal_dark", STEEL, Vector3(sx * (size.x * 0.5 - 0.03), top - 0.06, zc), Vector3(0.04, 0.07, tl - 0.04))
 		for sz: float in [-1.0, 1.0]:
