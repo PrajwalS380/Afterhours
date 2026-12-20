@@ -384,8 +384,28 @@ func _ground() -> void:
 	var size := Vector3(b.size.x * CELL + 60.0, 1.0, b.size.y * CELL + 60.0)
 	_batch.box("ground", c + Vector3(0, -0.5, 0), size, "road")
 	for side in [-1, 1]:   # a low fence around the lot keeps everyone on the map
-		_batch.box("ground", c + Vector3(side * (size.x * 0.5 + 0.5), 2, 0), Vector3(1, 4, size.z), "wall")
-		_batch.box("ground", c + Vector3(0, 2, side * (size.z * 0.5 + 0.5)), Vector3(size.x, 4, 1), "wall")
+		_batch.box("ground", c + Vector3(side * (size.x * 0.5 + 0.5), 2, 0), Vector3(1, 4, size.z), GreyboxBatch.HIDDEN + "wall")
+		_batch.box("ground", c + Vector3(0, 2, side * (size.z * 0.5 + 0.5)), Vector3(size.x, 4, 1), GreyboxBatch.HIDDEN + "wall")
+	# D-1432: drawn as precast bays with wire on top, facing in, in one MultiMesh.
+	var xfs: Array[Transform3D] = []
+	for side in 4:
+		var basis := Basis(Vector3.UP, side * PI * 0.5)
+		var l := size.x if side % 2 == 0 else size.z
+		var half_other := size.z * 0.5 if side % 2 == 0 else size.x * 0.5
+		var n := ceili(l / 5.0)
+		var bay := l / n
+		for i in n:
+			xfs.append(Transform3D(basis.scaled(Vector3(bay / 5.0, 4.0 / 6.0, 1)), c + basis * Vector3(-l * 0.5 + (i + 0.5) * bay, 0, -half_other - 0.5)))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = BuildingParts.unit_mesh("perimeter_wall")
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "LotWall"
+	mi.multimesh = mm
+	add_child(mi)
 
 
 func _room_material(r: int) -> String:
