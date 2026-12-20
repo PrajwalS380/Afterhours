@@ -424,8 +424,9 @@ class _Face:
 			var x := u * StandInFace.MOUTH_W
 			var curve := u * u
 			var open := 1.0 - curve
-			var top := StandInFace.on_head(x, StandInFace.MOUTH_Y + 0.0006, 0.0028 * open + 0.0012)
-			var bot := StandInFace.on_head(x, StandInFace.MOUTH_Y - 0.0006, 0.0028 * open + 0.0012)
+			# D-1497: at rest the lips meet (a 1.2 mm gap showed the teeth as a white line through a closed mouth).
+			var top := StandInFace.on_head(x, StandInFace.MOUTH_Y + 0.00004, 0.0028 * open + 0.0012)
+			var bot := StandInFace.on_head(x, StandInFace.MOUTH_Y - 0.00004, 0.0028 * open + 0.0012)
 			var widen := Vector3(x * 0.12, 0, 0)
 			var narrow := Vector3(-x * 0.45, 0, 0)
 			rows.append([
@@ -441,7 +442,7 @@ class _Face:
 			_tri(rows[i + 1][0], rows[i + 1][1], rows[i][1])
 		inside(rows)
 		# The lips: from the opening, out over a rounded middle, back down to the skin, each row moving with the edge.
-		var edge_c := Color(c.lerp(skin, 0.55), c.a)
+		var edge_c := Color(c.lerp(skin, 0.8), c.a)        # D-1497: the lip line fades into the skin, no hard rim
 		for edge in [0, 1]:
 			var up := 1.0 if edge == 0 else -1.0
 			var bands := []
@@ -464,8 +465,14 @@ class _Face:
 				])
 			for i in StandInFace.SEG:
 				for j in 2:
-					_tri(bands[i][j], bands[i + 1][j], bands[i][j + 1])
-					_tri(bands[i + 1][j], bands[i + 1][j + 1], bands[i][j + 1])
+					# D-1497: the lower lip runs downward, so its triangles turn the other way; wound like the upper
+					# lip they faced into the head, and the double-sided material lit them from behind (black).
+					if edge == 0:
+						_tri(bands[i][j], bands[i + 1][j], bands[i][j + 1])
+						_tri(bands[i + 1][j], bands[i + 1][j + 1], bands[i][j + 1])
+					else:
+						_tri(bands[i][j], bands[i][j + 1], bands[i + 1][j])
+						_tri(bands[i + 1][j], bands[i][j + 1], bands[i + 1][j + 1])
 
 	## Inside the mouth (D-1307): the upper front teeth hang from the top edge, the lower ones stand on the bottom
 	## edge, and the tongue lies behind them low in the mouth. Each is a band whose far side is a fraction of the way
@@ -473,7 +480,7 @@ class _Face:
 	## The teeth are ivory, greyer toward the corners where the cheeks shade them, with a faint line at each tooth.
 	func inside(rows: Array) -> void:
 		var tooth := Color(0.8, 0.76, 0.68)
-		var shade := Color(0.32, 0.26, 0.22)
+		var shade := Color(0.1, 0.05, 0.045)     # D-1497: corners fade to the dark of the mouth (a grey glint showed at a closed corner)
 		var tongue := Color(0.5, 0.2, 0.2)
 		# [from edge, fraction across, depth forward, width (|u| where it fades out), colour]
 		for band in [[1, 0.42, 0.00012, 0.62, tongue], [0, 0.24, 0.00024, 0.78, tooth], [1, 0.13, 0.00024, 0.7, tooth]]:
