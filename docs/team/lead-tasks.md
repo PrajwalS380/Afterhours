@@ -439,6 +439,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-388 | Bike top boxes, safety mats, city map, houseboat rails, mooring posts and hull band (D-1426). | D-1426 | **done** |
 | L-389 | Training range: painted lane line, hazard edge, clearance chevron plate instead of neon (D-1427, D-1428). | D-1428 | **done** |
 | L-390 | Police van: Dabba van scaled to the box, fictional livery, roof bars, push bar, rear step (D-1429). | D-1429 | **done** |
+| L-391 | Bot practice: container frames, quay-wall blocks, precast perimeter bays (D-1430). | D-1430 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
