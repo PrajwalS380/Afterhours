@@ -394,6 +394,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-343 | Model the café and tea stall: kitchen line, urns, tables, chairs, pastry case, menu board (D-1381). | D-1381 | **done** |
 | L-344 | Model the shop's rails, dress forms and cutting table and the warehouse racking and pallet truck (D-1382). | D-1382 | **done** |
 | L-345 | Model the workshop's press, lathe, saw and drill; benches use the modelled workbench (D-1383). | D-1383 | **done** |
+| L-346 | Model the safehouse racks, cots and vault door and every fortify upgrade (D-1384). | D-1384 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -289,20 +289,28 @@ func _warehouse() -> void:
 func _safehouse() -> void:
 	for side in [-1.0, 1.0]:   # armoury racks on the side walls, one each
 		var x: float = 6.55 * side
-		_batch.box("armoury", Vector3(x, 1.3, 2.4), Vector3(0.3, 1.8, 2.0), "timber")
-		for k in 4:
-			_batch.box("guns", Vector3(x - 0.18 * side, 1.25, 1.7 + k * 0.45), Vector3(0.06, 1.1, 0.12), "iron", Vector3(0, 0, 8.0 * side), false)
+		_batch.box("armoury", Vector3(x, 1.3, 2.4), Vector3(0.3, 1.8, 2.0), GreyboxBatch.HIDDEN + "timber")
+		# D-1384: a plank rack with four of the game's own guns standing in it, muzzles up
+		_look("biz_gun_rack", Vector3(x, 0, 2.4), 0.0 if side < 0.0 else PI, BusinessParts.gun_rack)
+		if DisplayServer.get_name() != "headless":
+			var ids := ["kestrel_ar", "breaker", "longshot", "mamba"]
+			for k in 4:
+				var gun := GunLook.build(ids[k])
+				gun.basis = Basis(Vector3.BACK, -0.08 * side) * Basis(Vector3.RIGHT, PI * 0.5)   # muzzle up, leaning to the wall
+				gun.position = Vector3(x - 0.06 * side, 0.86, 1.72 + k * 0.45)
+				add_child(gun)
 	for k in 5:   # the stash: crates and duffels at the back
 		_batch.box("stash", Vector3(-5.6 + (k % 3) * 1.05, 0.4 + (k / 3) * 0.8, -4.3), Vector3(0.95, 0.75, 0.8), "crate", Vector3.ZERO, k < 3)
 	# The two-key vault door in the back wall: steel, two key slots that glow.
-	_batch.box("vault", Vector3(C.RAID_EVIDENCE.x, 1.1, -4.8), Vector3(1.6, 2.2, 0.2), "safe")
+	_batch.box("vault", Vector3(C.RAID_EVIDENCE.x, 1.1, -4.8), Vector3(1.6, 2.2, 0.2), GreyboxBatch.HIDDEN + "safe")
+	_look("biz_vault_door", Vector3(C.RAID_EVIDENCE.x, 0, -4.86), 0.0, BusinessParts.vault_door)
 	for dx in [-0.35, 0.35]:
 		var slot := BoxMesh.new()
 		slot.size = Vector3(0.12, 0.2, 0.04)
 		NightKit.mesh(self, slot, NightKit.glow_mat(Color(1.0, 0.7, 0.3), 2.0), Vector3(C.RAID_EVIDENCE.x + dx, 1.2, -4.68))
 	for z in [-1.6, -0.4]:   # two cots
-		_batch.box("cots", Vector3(-5.6, 0.35, z), Vector3(1.9, 0.12, 0.8), "container_green")
-		_batch.box("cots", Vector3(-5.6, 0.18, z), Vector3(1.8, 0.3, 0.7), "iron", Vector3.ZERO, false)
+		_batch.box("cots", Vector3(-5.6, 0.35, z), Vector3(1.9, 0.12, 0.8), GreyboxBatch.HIDDEN + "awning")
+		_look("biz_cot", Vector3(-5.6, 0, z), 0.0, BusinessParts.army_cot)
 	_batch.box("map", C.COUNTER + Vector3(0, 1.08, -0.9), Vector3(1.6, 0.02, 0.6), "market_hall", Vector3.ZERO, false)   # a city map on the table
 	if kind == "boat":   # portholes along the hull
 		for x in [-4.0, 0.0]:
@@ -315,15 +323,20 @@ func _safehouse() -> void:
 
 ## A cached PartKit look at `at`, turned `yaw` (D-1380).
 func _look(key: String, at: Vector3, yaw: float, build: Callable) -> void:
+	_look_in(self, key, at, yaw, build)
+
+
+func _look_in(parent: Node3D, key: String, at: Vector3, yaw: float, build: Callable) -> Node3D:
 	var n := Node3D.new()
 	n.name = key.to_pascal_case()
 	n.position = at
 	n.rotation.y = yaw
-	add_child(n)
+	parent.add_child(n)
 	var k := PartKit.new()
 	if not PartKit.cached(key):
 		build.call(k)
 	k.commit(n, "Look", 40.0, key)
+	return n
 
 
 ## The counter (or desk) where the day's work is picked: the player stands at COUNTER, facing the back.
@@ -348,51 +361,33 @@ func _prop(id: String) -> Node3D:
 func _fortify() -> void:
 	var hz := C.D * 0.5
 	var g := _door_gap()
+	# D-1384: every fortification is a modelled thing now (same places, same reads).
 	if fortify.get("shutters", false):
 		var n := _prop("shutters")
 		var w: float = g[1] - g[0]
-		var steel := NightKit.paint(Color(0.34, 0.36, 0.38), 0.5, 0.7)
-		var housing := BoxMesh.new()
-		housing.size = Vector3(w + 0.3, 0.45, 0.45)
-		NightKit.mesh(n, housing, steel, Vector3((g[0] + g[1]) * 0.5, C.CEIL - 0.85, hz + 0.35))
-		for x in [g[0], g[1]]:
-			var rail := BoxMesh.new()
-			rail.size = Vector3(0.08, C.CEIL - 1.0, 0.12)
-			NightKit.mesh(n, rail, steel, Vector3(x, (C.CEIL - 1.0) * 0.5, hz + 0.2))
-		var slats := BoxMesh.new()   # a hand's width of shutter showing under the housing
-		slats.size = Vector3(w, 0.25, 0.04)
-		NightKit.mesh(n, slats, steel, Vector3((g[0] + g[1]) * 0.5, C.CEIL - 1.2, hz + 0.2))
+		_look_in(n, "biz_shutter_%d" % roundi(w * 10.0), Vector3((g[0] + g[1]) * 0.5, 0, hz), 0.0,
+			func(k: PartKit) -> void: BusinessParts.shutter(k, w, C.CEIL - 0.85))
 	if fortify.get("cameras", false):
 		var n := _prop("cameras")
 		for p in [Vector3(-6.6, C.CEIL - 0.3, -4.6), Vector3(6.6, C.CEIL - 0.3, 4.6), Vector3(1.8, C.CEIL + 0.1, hz + 0.45)]:
-			var body := BoxMesh.new()
-			body.size = Vector3(0.16, 0.14, 0.3)
-			var cam := NightKit.mesh(n, body, NightKit.paint(Color(0.85, 0.86, 0.88), 0.4), p)
+			var cam := Node3D.new()
+			n.add_child(cam)
 			cam.look_at_from_position(p, Vector3(0, 0.8, 0) if p.z < 4.9 else Vector3(0, 0.5, 10.0))
+			var body := _look_in(cam, "heist_cctv", Vector3.ZERO, PI, HeistModeParts.cctv)   # its lens is +z
+			body.scale = Vector3.ONE * 0.8
 			var led := SphereMesh.new()
-			led.radius = 0.025
-			led.height = 0.05
-			NightKit.mesh(n, led, NightKit.glow_mat(Color(1.0, 0.1, 0.1), 4.0), p + Vector3(0, 0.09, 0))
+			led.radius = 0.012
+			led.height = 0.024
+			NightKit.mesh(cam, led, NightKit.glow_mat(Color(1.0, 0.1, 0.1), 4.0), Vector3(0.05, 0.05, -0.12))
 	if fortify.get("hidden_room", false):
 		var n := _prop("hidden_room")
-		var shelf := BoxMesh.new()   # a full shelf unit on the east wall that is really a door (slightly proud, a gap of light)
-		shelf.size = Vector3(0.4, 2.3, 1.6)
-		NightKit.mesh(n, shelf, NightKit.paint(Color(0.29, 0.21, 0.15), 0.8), Vector3(6.6, 1.15, -3.6))
-		for y in [0.5, 1.1, 1.7]:
-			var row := BoxMesh.new()
-			row.size = Vector3(0.3, 0.3, 1.4)
-			NightKit.mesh(n, row, NightKit.paint(Color(0.55, 0.45, 0.32), 0.9), Vector3(6.45, y + 0.2, -3.6))
+		_look_in(n, "biz_false_shelf", Vector3(6.6, 0, -3.6), 0.0, BusinessParts.false_shelf)
 		var slit := BoxMesh.new()
 		slit.size = Vector3(0.02, 2.2, 0.02)
 		NightKit.mesh(n, slit, NightKit.glow_mat(Color(1.0, 0.8, 0.5), 1.2), Vector3(6.78, 1.15, -2.79))
 	if fortify.get("escape_exit", false):
 		var n := _prop("escape_exit")
-		var door := BoxMesh.new()
-		door.size = Vector3(0.08, 2.2, 1.1)
-		NightKit.mesh(n, door, NightKit.paint(Color(0.24, 0.27, 0.3), 0.5, 0.6), C.BACK_DOOR + Vector3(-0.05, 1.1, 0))
-		var bar := BoxMesh.new()
-		bar.size = Vector3(0.08, 0.06, 0.9)
-		NightKit.mesh(n, bar, NightKit.paint(Color(0.8, 0.8, 0.82), 0.3, 0.8), C.BACK_DOOR + Vector3(0.05, 1.0, 0))
+		_look_in(n, "biz_exit_door", C.BACK_DOOR + Vector3(-0.05, 0, 0), 0.0, BusinessParts.exit_door)
 		var sign := BoxMesh.new()
 		sign.size = Vector3(0.06, 0.22, 0.5)
 		NightKit.mesh(n, sign, NightKit.glow_mat(Color(0.1, 1.0, 0.4), 3.0), C.BACK_DOOR + Vector3(0.2, 2.45, 0))
@@ -406,15 +401,7 @@ func _fortify() -> void:
 		NightKit.mesh(n, sign, NightKit.glow_mat(Color(1.0, 0.8, 0.1), 1.2), Vector3(g[1] + 0.5, 1.6, hz + 0.2))
 	if fortify.get("safe", false):
 		var n := _prop("safe")
-		var at := C.COUNTER + Vector3(2.4, 0, -1.6)
-		var box := BoxMesh.new()
-		box.size = Vector3(0.8, 1.0, 0.7)
-		NightKit.mesh(n, box, NightKit.paint(Color(0.17, 0.18, 0.2), 0.35, 0.7), at + Vector3(0, 0.5, 0))
-		var dial := CylinderMesh.new()
-		dial.top_radius = 0.08
-		dial.bottom_radius = 0.08
-		dial.height = 0.04
-		NightKit.mesh(n, dial, NightKit.paint(Color(0.75, 0.72, 0.6), 0.3, 0.9), at + Vector3(0, 0.6, 0.37), Vector3(90, 0, 0))
+		_look_in(n, "biz_safe", C.COUNTER + Vector3(2.4, 0, -1.6), 0.0, BusinessParts.floor_safe)
 
 
 # ---------------------------------------------------------------- sign and light

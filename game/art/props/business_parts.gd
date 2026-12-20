@@ -467,3 +467,166 @@ static func machine(k: PartKit, id: String) -> void:
 				var tip := hub + Vector3(0.12, sin(a) * 0.2, cos(a) * 0.2)
 				k.cyl("metal", steel, hub, tip, 0.008, -1.0, 6)
 				k.blob("polymer", Color(0.05, 0.05, 0.05), tip, Vector3(0.022, 0.022, 0.022), Basis(), 0.8, 8, 6)
+
+
+## The security shutter (origin on the floor at the doorway's centre on the wall face, street toward +z; `w` wide,
+## `top` = the housing's centre height): a rounded steel drum housing with end caps and bolts, two channel guide
+## rails, and a hand's width of ribbed curtain showing under the housing with its bottom bar and lock lugs.
+static func shutter(k: PartKit, w: float, top: float) -> void:
+	var steel := Color(0.3, 0.32, 0.34)
+	k.blob("paint", steel, Vector3(0, top, 0.35), Vector3(w * 0.5 + 0.15, 0.22, 0.22), Basis(), 0.25, 24, 8)
+	for sx: float in [-1.0, 1.0]:
+		k.box("paint", steel.darkened(0.15), Vector3(sx * (w * 0.5 + 0.13), top, 0.35), Vector3(0.04, 0.46, 0.46))
+		for b in 4:
+			var a := TAU * b / 4.0 + 0.4
+			k.bolt(Vector3(sx * (w * 0.5 + 0.155), top + sin(a) * 0.15, 0.35 + cos(a) * 0.15), Vector3(sx, 0, 0), 0.01, Color(0.5, 0.5, 0.52))
+		var x := sx * (w * 0.5)   # channel rails: back, two flanges
+		k.box("paint", steel, Vector3(x, (top - 0.2) * 0.5, 0.2), Vector3(0.09, top - 0.2, 0.02))
+		for f: float in [0.15, 0.25]:
+			k.box("paint", steel, Vector3(x, (top - 0.2) * 0.5, f), Vector3(0.09, top - 0.2, 0.012), Basis(Vector3.UP, 0.0))
+	for i in 6:   # the curtain's ribs
+		k.box("paint", steel.lightened(0.08 * (i % 2)), Vector3(0, top - 0.25 - i * 0.04, 0.2), Vector3(w, 0.035, 0.025))
+	k.box("paint", steel.darkened(0.25), Vector3(0, top - 0.5, 0.2), Vector3(w, 0.05, 0.05))
+	for sx: float in [-0.3, 0.3]:
+		k.box("metal", Color(0.5, 0.5, 0.5), Vector3(sx * w, top - 0.55, 0.22), Vector3(0.06, 0.06, 0.04))
+
+
+## A hidden-room bookcase door (origin on the floor at its centre, room side toward −x; 1.6 wide, 2.3 high): a
+## framed shelf unit of box files, ledgers and paint tins, standing a finger proud of the wall.
+static func false_shelf(k: PartKit) -> void:
+	var wood := Color(0.24, 0.16, 0.1)
+	k.box("wood", wood.darkened(0.2), Vector3(0.15, 1.15, 0), Vector3(0.06, 2.3, 1.6))
+	for sz: float in [-0.78, 0.78]:
+		k.box("wood", wood, Vector3(0, 1.15, sz), Vector3(0.4, 2.3, 0.04))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 66
+	for s in 5:
+		var y := 0.05 + s * 0.52
+		k.box("wood", wood, Vector3(0, y, 0), Vector3(0.4, 0.04, 1.56))
+		if s == 4:
+			continue
+		var z := -0.72
+		while z < 0.7:
+			var kind := rng.randi() % 3
+			if kind < 2:   # box files and ledgers standing up
+				var t := rng.randf_range(0.05, 0.09)
+				var h := rng.randf_range(0.28, 0.36)
+				var col: Color = [Color(0.1, 0.2, 0.4), Color(0.45, 0.08, 0.06), Color(0.15, 0.15, 0.14), Color(0.55, 0.45, 0.2)][rng.randi() % 4]
+				k.box("fabric", col, Vector3(-0.02, y + 0.02 + h * 0.5, z + t * 0.5), Vector3(0.3, h, t - 0.006),
+					Basis(Vector3.RIGHT, rng.randf_range(-0.03, 0.03)))
+				k.box("paint_matte", Color(0.85, 0.82, 0.75), Vector3(-0.172, y + 0.02 + h * 0.6, z + t * 0.5), Vector3(0.002, 0.06, t * 0.6))
+				z += t
+			else:   # a paint tin
+				k.cyl("paint", Color(0.5, 0.5, 0.52), Vector3(-0.02, y + 0.02, z + 0.1), Vector3(-0.02, y + 0.2, z + 0.1), 0.09, -1.0, 14)
+				z += 0.22
+
+
+## The escape exit (origin on the floor at the door's centre, room side toward +x; 1.1 wide, 2.2 high): a steel
+## fire door in a pressed frame with a push bar, closer arm and hinges.
+static func exit_door(k: PartKit) -> void:
+	var grey := Color(0.2, 0.23, 0.26)
+	k.box("paint", grey, Vector3(0, 1.1, 0), Vector3(0.05, 2.2, 1.06))
+	for sz: float in [-0.58, 0.58]:
+		k.box("paint", grey.darkened(0.3), Vector3(0.02, 1.12, sz), Vector3(0.1, 2.24, 0.06))
+	k.box("paint", grey.darkened(0.3), Vector3(0.02, 2.24, 0), Vector3(0.1, 0.06, 1.22))
+	for y: float in [0.3, 1.1, 1.9]:
+		k.cyl("metal", Color(0.4, 0.4, 0.42), Vector3(0.04, y - 0.07, -0.53), Vector3(0.04, y + 0.07, -0.53), 0.015, -1.0, 8)
+	k.box("paint", Color(0.7, 0.7, 0.72), Vector3(0.1, 1.0, 0.0), Vector3(0.05, 0.06, 0.86))   # push bar
+	for sz: float in [-0.4, 0.4]:
+		k.box("paint", Color(0.3, 0.3, 0.32), Vector3(0.06, 1.0, sz), Vector3(0.07, 0.12, 0.08))
+	k.box("paint", Color(0.3, 0.3, 0.32), Vector3(0.06, 2.12, -0.3), Vector3(0.08, 0.08, 0.35))   # closer
+	k.cyl("paint", Color(0.3, 0.3, 0.32), Vector3(0.08, 2.12, -0.15), Vector3(0.12, 2.18, 0.1), 0.012, -1.0, 6)
+
+
+## The business safe (origin on the floor at its centre, door toward +z; 0.8 × 1.0 × 0.7): a heavy body with
+## rounded edges on a plinth, an inset door with hinges, a brass plate, a dial and a three-spoke handle.
+static func floor_safe(k: PartKit) -> void:
+	var body := Color(0.08, 0.1, 0.09)
+	k.chamfer = 0.02
+	k.box("paint", body, Vector3(0, 0.53, 0), Vector3(0.8, 0.94, 0.7))
+	k.chamfer = 0.0
+	k.box("paint", Color(0.05, 0.05, 0.05), Vector3(0, 0.03, 0), Vector3(0.74, 0.06, 0.64))
+	k.box("paint", body.lightened(0.04), Vector3(0, 0.53, 0.352), Vector3(0.66, 0.8, 0.012))
+	for y: float in [0.3, 0.76]:
+		k.cyl("paint", Color(0.05, 0.05, 0.05), Vector3(0.36, y - 0.06, 0.36), Vector3(0.36, y + 0.06, 0.36), 0.02, -1.0, 8)
+	k.box("paint", Color(0.7, 0.55, 0.2), Vector3(0, 0.85, 0.36), Vector3(0.22, 0.06, 0.004))
+	k.cyl("paint", Color(0.7, 0.68, 0.6), Vector3(-0.08, 0.6, 0.358), Vector3(-0.08, 0.6, 0.39), 0.07, 0.065, 20)
+	k.cyl("paint", Color(0.15, 0.15, 0.15), Vector3(-0.08, 0.6, 0.39), Vector3(-0.08, 0.6, 0.41), 0.025, -1.0, 10)
+	for i in 12:
+		var a := TAU * i / 12.0
+		k.box("paint_matte", Color(0.1, 0.1, 0.1), Vector3(-0.08 + cos(a) * 0.058, 0.6 + sin(a) * 0.058, 0.391), Vector3(0.004, 0.012, 0.002))
+	var hc := Vector3(0.15, 0.45, 0.36)
+	k.cyl("paint", Color(0.6, 0.6, 0.62), hc, hc + Vector3(0, 0, 0.05), 0.025, -1.0, 10)
+	for i in 3:
+		var a := TAU * i / 3.0 + 0.5
+		k.cyl("paint", Color(0.6, 0.6, 0.62), hc + Vector3(0, 0, 0.05), hc + Vector3(cos(a) * 0.1, sin(a) * 0.1, 0.05), 0.008, -1.0, 6)
+		k.blob("paint", Color(0.1, 0.1, 0.1), hc + Vector3(cos(a) * 0.11, sin(a) * 0.11, 0.05), Vector3(0.016, 0.016, 0.016), Basis(), 0.8, 8, 6)
+
+
+## A wall gun rack (origin at the rack's centre on the floor line against the wall, room side toward +x; 2.0 m along
+## z): a dark plank backboard, a felt-lined butt tray below and a notched holding bar above, a padlocked chain.
+static func gun_rack(k: PartKit) -> void:
+	var wood := Color(0.16, 0.1, 0.06)
+	k.box("wood", wood, Vector3(-0.12, 1.3, 0), Vector3(0.04, 1.8, 2.0))
+	for sz: float in [-1.0, 1.0]:
+		k.box("wood", wood.darkened(0.2), Vector3(0, 1.3, sz * 0.98), Vector3(0.28, 1.8, 0.04))
+	k.box("wood", wood, Vector3(0.02, 0.5, 0), Vector3(0.24, 0.06, 1.96))
+	k.box("fabric", Color(0.08, 0.18, 0.1), Vector3(0.02, 0.535, 0), Vector3(0.22, 0.01, 1.94))   # green felt
+	k.box("wood", wood, Vector3(0.02, 1.75, 0), Vector3(0.22, 0.05, 1.96))
+	for i in 4:   # notches in the holding bar
+		k.box("paint_matte", Color(0.03, 0.02, 0.01), Vector3(0.1, 1.776, -0.68 + i * 0.45), Vector3(0.08, 0.004, 0.06))
+	var chain := PackedVector3Array()
+	for i in 11:
+		var t := i / 10.0
+		chain.append(Vector3(0.14, 1.35 - sin(PI * t) * 0.12, -0.95 + 1.9 * t))
+	k.tube("metal", Color(0.4, 0.4, 0.42), chain, 0.008, 6, false)
+	k.box("paint", Color(0.6, 0.45, 0.15), Vector3(0.15, 1.2, 0.0), Vector3(0.03, 0.08, 0.06))
+
+
+## A folding army cot (origin on the floor at its centre, 1.9 along x): steel X legs, side rails, a sagging olive
+## canvas bed, a rolled grey blanket and a pillow.
+static func army_cot(k: PartKit) -> void:
+	var steel := Color(0.12, 0.14, 0.1)
+	var canvas := Color(0.18, 0.2, 0.12)
+	for sz: float in [-0.36, 0.36]:
+		k.cyl("paint", steel, Vector3(-0.95, 0.4, sz), Vector3(0.95, 0.4, sz), 0.016, -1.0, 8)
+	for x: float in [-0.8, 0.0, 0.8]:   # X legs
+		k.cyl("paint", steel, Vector3(x - 0.12, 0.02, -0.36), Vector3(x + 0.12, 0.4, 0.36), 0.012, -1.0, 6)
+		k.cyl("paint", steel, Vector3(x - 0.12, 0.02, 0.36), Vector3(x + 0.12, 0.4, -0.36), 0.012, -1.0, 6)
+	var rows := []
+	for j in 7:
+		var z := lerpf(-0.36, 0.36, j / 6.0)
+		var row := []
+		for i in 9:
+			var x := lerpf(-0.92, 0.92, i / 8.0)
+			var sag := 0.06 * sin(PI * j / 6.0) * sin(PI * i / 8.0)
+			row.append(Vector3(x, 0.41 - sag, z))
+		rows.append(row)
+	k.grid("fabric", canvas, rows, false, false, func(_p: Vector3) -> Vector3: return Vector3.UP)
+	k.cyl("fabric", Color(0.3, 0.3, 0.3), Vector3(0.65, 0.43, -0.3), Vector3(0.65, 0.43, 0.3), 0.09, -1.0, 14)   # rolled blanket
+	k.blob("fabric", Color(0.55, 0.53, 0.48), Vector3(-0.72, 0.43, 0), Vector3(0.16, 0.05, 0.25), Basis(), 0.45, 12, 6)
+
+
+## The two-key vault door (origin on the floor at its centre on the wall face, room side +z; 1.6 × 2.2): a thick
+## stepped frame, a heavy door with a handwheel, two key cylinders (their glow is the room's), riveted plates and
+## the locking bolts showing at the edge.
+static func vault_door(k: PartKit) -> void:
+	var steel := Color(0.16, 0.17, 0.18)
+	k.box("paint", steel.darkened(0.3), Vector3(0, 1.1, 0.0), Vector3(1.7, 2.24, 0.2))
+	for e in [[Vector3(0, 2.15, 0.11), Vector3(1.7, 0.12, 0.04)], [Vector3(0, 0.05, 0.11), Vector3(1.7, 0.1, 0.04)],
+			[Vector3(-0.79, 1.1, 0.11), Vector3(0.12, 2.2, 0.04)], [Vector3(0.79, 1.1, 0.11), Vector3(0.12, 2.2, 0.04)]]:
+		k.box("paint", steel.lightened(0.05), e[0], e[1])
+	k.box("paint", steel, Vector3(0, 1.1, 0.12), Vector3(1.42, 1.98, 0.04))
+	for r in 3:
+		for c in 2:
+			k.box("paint", steel.lightened(0.03), Vector3(-0.35 + c * 0.7, 0.45 + r * 0.65, 0.145), Vector3(0.62, 0.58, 0.01))
+	for y: float in [0.4, 1.1, 1.8]:   # the locking bolts showing at the right edge
+		k.cyl("metal", Color(0.5, 0.5, 0.52), Vector3(0.68, y, 0.13), Vector3(0.79, y, 0.13), 0.035, -1.0, 12)
+	var wc := Vector3(0, 1.45, 0.16)
+	k.torus("paint", Color(0.5, 0.5, 0.52), wc + Vector3(0, 0, 0.08), Vector3(0, 0, 1), 0.22, 0.018, 24, 8)
+	k.cyl("paint", Color(0.5, 0.5, 0.52), wc, wc + Vector3(0, 0, 0.09), 0.05, -1.0, 12)
+	for i in 5:
+		var a := TAU * i / 5.0
+		k.cyl("paint", Color(0.5, 0.5, 0.52), wc + Vector3(0, 0, 0.08), wc + Vector3(cos(a) * 0.22, sin(a) * 0.22, 0.08), 0.01, -1.0, 6)
+	for dx: float in [-0.35, 0.35]:   # the key cylinders round each glowing slot
+		k.torus("metal", Color(0.6, 0.5, 0.25), Vector3(dx, 1.2, 0.145), Vector3(0, 0, 1), 0.1, 0.015, 18, 6)
