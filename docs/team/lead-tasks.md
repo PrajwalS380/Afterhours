@@ -385,6 +385,10 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-334 | Intro skyline: parapets, tanks on stands, dishes, washing lines, gallery railings (D-1372). | D-1372 | **done** |
 | L-335 | Armour: linear coyote/green/black, off-white hard hat, loot matches; vest backs detailed (D-1373). | D-1373 | **done** |
 | L-336 | FPP gloves: tan finger reinforcements and tips, knuckle guard, velcro wrist straps (D-1374). | D-1374 | **done** |
+| L-337 | Model the heist's safe, desk, locker, cameras and getaway car (D-1375). | D-1375 | **done** |
+| L-338 | Model the Fort's gates, sandbags, tent, searchlights, torches, columns and fountain (D-1376). | D-1376 | **done** |
+| L-339 | Detail LAST TRAIN's wheels, bogies, poles, handle loops, fans, roof vents and strongbox (D-1377). | D-1377 | **done** |
+| L-340 | Detail the train ride's poles, fans, benches, window bars and rails (D-1378). | D-1378 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -308,8 +308,6 @@ func _build_coach() -> void:
 		var cx: float = (seg[0] + seg[1]) * 0.5
 		Train._box(paint, Vector3(cx, 0.475, -1.5), Vector3(len, 0.95, 0.1), green)
 		Train._box(paint, Vector3(cx, (1.85 + 2.1) * 0.5, -1.5), Vector3(len, 0.25, 0.1), green)
-		for by in [1.25, 1.55]:
-			Train._box(paint, Vector3(cx, by, -1.47), Vector3(len, 0.025, 0.025), steel)
 	Train._box(paint, Vector3(0, (2.1 + H) * 0.5, -1.5), Vector3(L, H - 2.1, 0.1), green)
 	# The coach ends: a wall with the gangway door to the next coach (its window lit by that coach).
 	for ex in [-1.0, 1.0]:
@@ -326,7 +324,6 @@ func _build_coach() -> void:
 		x += 1.35
 	Train._box(paint, Vector3(door_x - 0.8, 1.05, -1.5), Vector3(0.12, 2.1, 0.14), dark)            # door frame
 	Train._box(paint, Vector3(door_x + 0.8, 1.05, -1.5), Vector3(0.12, 2.1, 0.14), dark)
-	Train._box(paint, Vector3(door_x, 1.1, -1.42), Vector3(0.05, 2.2, 0.05), steel)                 # grab pole
 	# Benches along both walls (steel slats), poles, the overhead rails.
 	for side in [-1.0, 1.0]:
 		var z: float = side * 1.12
@@ -335,12 +332,6 @@ func _build_coach() -> void:
 			var cx: float = (seg[0] + seg[1]) * 0.5
 			Train._box(paint, Vector3(cx, 0.46, z), Vector3(len, 0.06, 0.5), steel)
 			Train._box(paint, Vector3(cx, 0.23, z + side * 0.2), Vector3(len, 0.46, 0.06), dark)
-		Train._box(paint, Vector3(0, 1.95, side * 0.55), Vector3(L, 0.035, 0.035), steel)    # overhead rail
-	for px in [-6.0, -2.0, 6.0]:
-		Train._box(paint, Vector3(px, H * 0.5, 0), Vector3(0.045, H, 0.045), steel)
-	for fx in [-6.0, 0.0, 6.0]:                                                                 # ceiling fans
-		Train._box(paint, Vector3(fx, H - 0.1, 0), Vector3(0.9, 0.04, 0.12), dark)
-		Train._box(paint, Vector3(fx, H - 0.1, 0), Vector3(0.12, 0.04, 0.9), dark)
 	for lx in [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]:                                              # tube lights
 		Train._box(glow, Vector3(lx, H - 0.04, -0.9), Vector3(1.2, 0.04, 0.06), Color(1.1, 1.18, 1.12))
 		Train._box(glow, Vector3(lx, H - 0.04, 0.9), Vector3(1.2, 0.04, 0.06), Color(1.1, 1.18, 1.12))
@@ -366,6 +357,13 @@ func _build_coach() -> void:
 		o.light_energy = 1.1
 		o.omni_range = 7.0
 		_world.add_child(o)
+	var k := PartKit.new()   # D-1378: round poles and bars, caged fans, slatted benches, rail hangers
+	if not PartKit.cached("ride_coach"):
+		TrainParts.ride_coach(k, L, H, door_x)
+	var parts := Node3D.new()
+	parts.name = "CoachParts"
+	_world.add_child(parts)
+	k.commit(parts, "Look", 40.0, "ride_coach")
 	# Grab handles hanging from the rails: they swing with the train.
 	var hm := BoxMesh.new()
 	hm.size = Vector3(0.025, 0.26, 0.012)

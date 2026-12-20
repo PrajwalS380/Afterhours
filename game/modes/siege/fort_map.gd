@@ -132,11 +132,13 @@ func _courtyard() -> void:
 	for i in 8:   # a dry fountain: a ring of low stone
 		var a := TAU * i / 8.0
 		_batch.box("ruins", c + Vector3(cos(a) * 2.6, 0.4, sin(a) * 2.6), Vector3(2.1, 0.8, 0.5), "fort_stone", Vector3(0, -rad_to_deg(a) + 90, 0))
-	_batch.box("ruins", c + Vector3(0, 0.9, 0), Vector3(0.7, 1.8, 0.7), "fort_stone")
+	_batch.box("ruins", c + Vector3(0, 0.9, 0), Vector3(0.7, 1.8, 0.7), GreyboxBatch.INVISIBLE)
+	_look(self, "fort_fountain", FortParts.fountain, c)
 	var cols := [Vector3(-9, 0, -12), Vector3(9, 0, -12), Vector3(-11, 0, 2), Vector3(11, 0, 2), Vector3(-6, 0, 6), Vector3(6, 0, 6)]
-	for i in cols.size():   # broken columns of different heights
+	for i in cols.size():   # broken columns of different heights (D-1376: fluted shafts; the box only collides)
 		var h := [3.2, 1.6, 2.4, 0.9, 2.8, 1.3][i] as float
-		_batch.box("ruins", cols[i] + Vector3(0, h * 0.5, 0), Vector3(1.0, h, 1.0), "fort_stone")
+		_batch.box("ruins", cols[i] + Vector3(0, h * 0.5, 0), Vector3(1.0, h, 1.0), GreyboxBatch.INVISIBLE)
+		_look(self, "fort_column_%d" % i, func(k: PartKit) -> void: FortParts.broken_column(k, h, 31 + i * 7), cols[i], i * 0.7)
 	var low := [[Vector3(-14, 0, -6), Vector3(5, 0.9, 0.6), 0.0], [Vector3(14, 0, -10), Vector3(4, 1.1, 0.6), 20.0],
 		[Vector3(-3, 0, -20), Vector3(3.5, 1.0, 0.6), -10.0], [Vector3(5, 0, -2), Vector3(3, 0.8, 0.6), 75.0],
 		[Vector3(-18, 0, 12), Vector3(4, 1.2, 0.6), 90.0], [Vector3(18, 0, 14), Vector3(3, 1.0, 0.6), 0.0]]
@@ -243,10 +245,16 @@ func _torches() -> void:
 	var spots := [Vector3(-8, WY + 1.4, -H + 0.6), Vector3(8, WY + 1.4, -H + 0.6), Vector3(H - 0.6, WY + 1.4, -8),
 		Vector3(H - 0.6, WY + 1.4, 8), Vector3(-H + 0.6, WY + 1.4, 6), Vector3(-6.5, 2.6, 14.6), Vector3(6.5, 2.6, 14.6),
 		Vector3(-4, 2.4, -H + T + 0.2), Vector3(4, 2.4, -H + T + 0.2)]
-	for p in spots:
+	var faces := [Vector3.FORWARD, Vector3.FORWARD, Vector3.RIGHT, Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.BACK,
+		Vector3.FORWARD, Vector3.FORWARD]   # which way the wall each torch hangs on lies
+	for i in spots.size():
+		var p: Vector3 = spots[i]
+		var gap := _wall_gap(p, faces[i])
+		var yaw := atan2(-(faces[i] as Vector3).x, -(faces[i] as Vector3).z)
+		_look(self, "fort_torch_%d" % roundi(gap * 100.0), func(k: PartKit) -> void: FortParts.wall_torch(k, gap), p, yaw)
 		var flame := SphereMesh.new()
-		flame.radius = 0.12
-		flame.height = 0.3
+		flame.radius = 0.06   # D-1376: a tongue of flame over the torch head, not a ball
+		flame.height = 0.26
 		NightKit.mesh(self, flame, NightKit.glow_mat(Color("ff9a3d"), 3.0), p)
 		var l := OmniLight3D.new()
 		l.light_color = Color("ff9a4d")
@@ -280,14 +288,10 @@ func _make_prop(id: String, p: Dictionary) -> void:
 				else Vector3(at.x - T * 0.5 if at.x > 0 else at.x + T * 0.5, GATE_H * 0.5, at.z)
 			var size := Vector3(FortLayout.GATE_W, GATE_H, 0.5) if along_x else Vector3(0.5, GATE_H, FortLayout.GATE_W)
 			node = palette.box(id, c, size, "timber")
-			for k in 3:   # iron bands across the planks
-				var band := BoxMesh.new()
-				band.size = Vector3(size.x + 0.02, 0.15, size.z + 0.04)
-				NightKit.mesh(node, band, palette.material_for("iron"), Vector3(0, -1.4 + k * 1.4, 0))
-			if p.get("plated", false):
-				var plate := BoxMesh.new()
-				plate.size = size * Vector3(0.9 if along_x else 1.2, 0.8, 1.2 if along_x else 0.9)
-				NightKit.mesh(node, plate, palette.material_for("iron"), Vector3.ZERO)
+			var plated: bool = p.get("plated", false)
+			_hide_box(node)   # D-1376: planks, straps, hinges and (bought) iron plates
+			_look(node, "fort_gate_plated" if plated else "fort_gate",
+				func(k: PartKit) -> void: FortParts.gate(k, plated), Vector3.ZERO, 0.0 if along_x else PI / 2)
 		"wall":
 			var along_x := _side_of(at) in ["north", "south"]
 			var c := Vector3(at.x, GATE_H * 0.5, at.z + (T * 0.5 if at.z < 0 else -T * 0.5)) if along_x \
@@ -295,6 +299,8 @@ func _make_prop(id: String, p: Dictionary) -> void:
 			node = palette.box(id, c, Vector3(6.0, GATE_H, T) if along_x else Vector3(T, GATE_H, 6.0), "fort_stone")
 		"barricade":
 			node = palette.box(id, at + Vector3(0, 0.6, 0), Vector3(3.0, 1.2, 0.8), "sandbag")
+			_hide_box(node)
+			_look(node, "fort_sandbags", FortParts.sandbags)
 		"ladder":
 			node = Node3D.new()
 			node.name = id
@@ -309,6 +315,8 @@ func _make_prop(id: String, p: Dictionary) -> void:
 			l.rotation.y = {"north": PI, "south": 0.0, "east": PI / 2, "west": -PI / 2}[side]
 		"field_post":
 			node = palette.box(id, at + Vector3(0, 1.1, 0), Vector3(3.0, 2.2, 2.4), "awning")
+			_hide_box(node)
+			_look(node, "fort_tent", FortParts.field_tent)
 			var plus := BoxMesh.new()
 			plus.size = Vector3(0.9, 0.25, 0.05)
 			NightKit.mesh(node, plus, NightKit.glow_mat(Color("3dff8a"), 1.5), Vector3(0, 0.6, -1.23))
@@ -318,9 +326,9 @@ func _make_prop(id: String, p: Dictionary) -> void:
 			node.name = id
 			add_child(node)
 			node.global_position = at + Vector3(0, 1.2, 0)
-			var lamp := BoxMesh.new()
-			lamp.size = Vector3(0.5, 0.4, 0.6)
-			NightKit.mesh(node, lamp, palette.material_for("iron"), Vector3.ZERO)
+			_look(node, "fort_flood_tripod", FortParts.flood_tripod)   # D-1376: a tripod searchlight
+			var head := _look(node, "fort_flood_head", FortParts.flood_head)
+			head.look_at(Vector3(0, 0, -H - 25) if at.z < 0 else Vector3(H + 25, 0, at.z))
 			if _with_lights:
 				var sl := SpotLight3D.new()
 				sl.light_color = Color("e8f0ff")
@@ -331,6 +339,60 @@ func _make_prop(id: String, p: Dictionary) -> void:
 				sl.look_at_from_position(node.global_position, Vector3(0, 0, -H - 25) if at.z < 0 else Vector3(H + 25, 0, at.z))
 	if node:
 		prop_nodes[id] = node
+
+
+## How far the wall behind a torch is (a ray from the flame along `dir`; 0.3 m when nothing is near).
+func _wall_gap(p: Vector3, dir: Vector3) -> float:
+	var hit := -1.0
+	for c in get_children():
+		if c is StaticBody3D:
+			for s in c.get_children():
+				if s is CollisionShape3D and (s as CollisionShape3D).shape is BoxShape3D:
+					var cs := s as CollisionShape3D
+					var xf := (c as StaticBody3D).transform * cs.transform
+					var half := ((cs.shape as BoxShape3D).size) * 0.5
+					var lp := xf.affine_inverse() * p
+					var ld := xf.basis.inverse() * dir
+					var t := _slab(lp, ld, half)
+					if t >= 0.0 and t < 1.0 and (hit < 0.0 or t < hit):
+						hit = t
+	return hit if hit > 0.0 else 0.3
+
+
+## Distance along `d` from `o` into an axis-aligned box of half size `h` (−1 when it misses).
+static func _slab(o: Vector3, d: Vector3, h: Vector3) -> float:
+	var t0 := -INF
+	var t1 := INF
+	for a in 3:
+		if absf(d[a]) < 1e-6:
+			if absf(o[a]) > h[a]:
+				return -1.0
+			continue
+		var ta := (-h[a] - o[a]) / d[a]
+		var tb := (h[a] - o[a]) / d[a]
+		t0 = maxf(t0, minf(ta, tb))
+		t1 = minf(t1, maxf(ta, tb))
+	return t0 if t0 <= t1 and t1 >= 0.0 else -1.0
+
+
+func _hide_box(body: Node) -> void:
+	for c in body.get_children():
+		if c is MeshInstance3D:
+			c.visible = false
+
+
+## A PartKit look under `parent` at `at`, turned `yaw`, built once per key (D-1376).
+func _look(parent: Node3D, key: String, build: Callable, at := Vector3.ZERO, yaw := 0.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = key.to_pascal_case()
+	n.position = at
+	n.rotation.y = yaw
+	parent.add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Look", 90.0, key)
+	return n
 
 
 ## The nearest point on the outer wall (for which face a ladder leans on).

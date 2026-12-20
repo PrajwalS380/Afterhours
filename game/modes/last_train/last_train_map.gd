@@ -53,6 +53,15 @@ func build() -> void:
 		_coach(i, paint, glow)
 	_gaps(paint)
 	_cage(paint, glow)
+	for i in C.COACHES:   # D-1377: wheels, bogies, round poles, handle loops, caged fans, roof vents
+		var d := Node3D.new()
+		d.name = "CoachParts%d" % i
+		d.position = Vector3(C.coach_x(i), 0, 0)
+		add_child(d)
+		var k := PartKit.new()
+		if not PartKit.cached("train_coach"):
+			TrainParts.coach(k, C.FLOOR_Y, C.FLOOR_Y + C.INSIDE_H, C.WIDTH * 0.5, C.COACH_L, C.DOORS_X, C.DOOR_W, C.DOOR_H)
+		k.commit(d, "Look", 120.0, "train_coach")
 	var body := MeshInstance3D.new()
 	body.name = "Coaches"
 	body.mesh = paint.commit(false)
@@ -181,12 +190,9 @@ func _coach(i: int, m: _Mesh, glow: _Mesh) -> void:
 	# Floor and underframe.
 	_solid(Vector3(cx, f - 0.1, 0), Vector3(C.COACH_L, 0.2, C.WIDTH))
 	m.box(Vector3(cx, f - 0.1, 0), Vector3(C.COACH_L, 0.2, C.WIDTH), FLOOR)
-	m.box(Vector3(cx, f - 0.75, 0), Vector3(C.COACH_L - 1.0, 0.9, C.WIDTH - 0.5), Color(0.08, 0.08, 0.09))
-	for bx in [x0 + 3.0, x1 - 3.0]:   # bogies with wheels
-		m.box(Vector3(bx, f - 1.0, 0), Vector3(2.6, 0.5, C.WIDTH - 0.3), Color(0.12, 0.12, 0.13))
-		for wx in [-0.8, 0.8]:
-			for wz in [-1.0, 1.0]:
-				m.box(Vector3(bx + wx, f - 1.15, wz * 0.75), Vector3(0.9, 0.9, 0.12), Color(0.2, 0.2, 0.21))
+	# the solebar and the underframe between the bogies (D-1377: bogies, wheels and gear are TrainParts.coach)
+	m.box(Vector3(cx, f - 0.3, 0), Vector3(C.COACH_L - 0.4, 0.2, C.WIDTH - 0.2), Color(0.08, 0.08, 0.09))
+	m.box(Vector3(cx, f - 0.55, 0), Vector3(C.COACH_L - 9.6, 0.3, C.WIDTH - 1.4), Color(0.07, 0.07, 0.08))
 	# Roof (walkable) with the hatch over the ladder.
 	var hz0 := C.ladder_pos(i).z - C.HATCH * 0.5
 	var hz1 := C.ladder_pos(i).z + C.HATCH * 0.5
@@ -215,8 +221,6 @@ func _coach(i: int, m: _Mesh, glow: _Mesh) -> void:
 			_solid(Vector3(cx + dx, f + C.DOOR_H + h * 0.5, z), Vector3(C.DOOR_W, h, 0.08))
 			m.box(Vector3(cx + dx, f + C.DOOR_H + h * 0.5, z + side * 0.05), Vector3(C.DOOR_W, h, 0.02), CREAM)
 			m.box(Vector3(cx + dx, f + C.DOOR_H + h * 0.5, z - side * 0.05), Vector3(C.DOOR_W, h, 0.02), INSIDE)
-			for px in [-0.5, 0.5]:   # the grab poles either side of the doorway
-				m.box(Vector3(cx + dx + px * C.DOOR_W, f + C.DOOR_H * 0.5, z - side * 0.12), Vector3(0.04, C.DOOR_H, 0.04), STEEL)
 	# End walls with the gangway opening.
 	for e in [-1.0, 1.0]:
 		var ex: float = cx + e * (C.COACH_L * 0.5 - 0.04)
@@ -250,7 +254,6 @@ func _coach(i: int, m: _Mesh, glow: _Mesh) -> void:
 	while lx < x1 - 1.0:
 		for lz in [-0.62, 0.62]:
 			glow.box(Vector3(lx, top - 0.04, lz), Vector3(1.2, 0.04, 0.07), Color(0.95, 0.98, 1.0))
-		m.box(Vector3(lx + 1.25, top - 0.12, 0), Vector3(0.5, 0.06, 0.5), Color(0.3, 0.3, 0.32))   # a ceiling fan
 		lx += 2.5
 	m.box(Vector3(cx, top - 0.02, 0), Vector3(C.COACH_L, 0.02, C.WIDTH - 0.2), Color(0.74, 0.76, 0.74))   # ceiling
 	# The front and back of the train: a driving cab face with headlamps.
@@ -327,31 +330,10 @@ func _cage(m: _Mesh, glow: _Mesh) -> void:
 	case_node = Node3D.new()
 	case_node.name = "Strongbox"
 	add_child(case_node)
-	var box := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.62, 0.36, 0.42)
-	box.mesh = bm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.2, 0.22, 0.24)
-	mat.metallic = 0.8
-	mat.roughness = 0.35
-	box.material_override = mat
-	box.position = Vector3(0, 0.18, 0)
-	case_node.add_child(box)
-	var band := MeshInstance3D.new()
-	var band_mesh := BoxMesh.new()
-	band_mesh.size = Vector3(0.64, 0.06, 0.44)
-	band.mesh = band_mesh
-	var gold := StandardMaterial3D.new()
-	gold.albedo_color = Color(0.85, 0.62, 0.2)
-	gold.metallic = 1.0
-	gold.roughness = 0.3
-	gold.emission_enabled = true
-	gold.emission = Color(0.6, 0.4, 0.1)
-	gold.emission_energy_multiplier = 0.6
-	band.material_override = gold
-	band.position = Vector3(0, 0.2, 0)
-	case_node.add_child(band)
+	var sk := PartKit.new()   # D-1377: a riveted steel trunk with a brass band and a padlock
+	if not PartKit.cached("train_strongbox"):
+		TrainParts.strongbox(sk)
+	sk.commit(case_node, "Look", 60.0, "train_strongbox")
 	case_node.position = p
 
 
