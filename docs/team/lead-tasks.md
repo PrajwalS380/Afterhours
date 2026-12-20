@@ -515,6 +515,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-464 | Hub fountain water, water bell and basin lamps (D-1503). | D-1503 | **done** |
 | L-465 | Shop signs clear of first-floor AC units (D-1504). | D-1504 | **done** |
 | L-466 | Auto hood band straight, not wavy (D-1505). | D-1505 | **done** |
+| L-467 | Rifle ammo can with worn bevels, gasket and stencil lettering (D-1506). | D-1506 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

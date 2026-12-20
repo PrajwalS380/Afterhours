@@ -149,10 +149,27 @@ static func _ammo(k: PartKit, id: String) -> void:
 				_shell(k, Vector3(0.1 + (i % 2) * 0.035, 0.0105, -0.04 + i * 0.026), Vector3(cos(ang), 0, sin(ang)))
 		_:          # rifle: an olive steel can
 			var c := Vector3(0, 0, 0)
+			# D-1506: pressed steel with rounded-off edges, the paint worn to bare metal along them (was sharp boxes)
+			k.chamfer = 0.004
+			k.edge_wear = 0.35
 			k.box("paint_matte", OLIVE, c + Vector3(0, 0.08, 0), Vector3(0.28, 0.16, 0.1))
 			k.box("paint_matte", OLIVE.darkened(0.08), c + Vector3(0, 0.168, 0), Vector3(0.288, 0.02, 0.106))     # lid
 			k.box("paint_matte", OLIVE.darkened(0.1), c + Vector3(0, 0.005, 0), Vector3(0.284, 0.01, 0.104))       # base rim
-			k.box("paint_matte", Color(0.78, 0.66, 0.2), c + Vector3(0, 0.09, 0.0505), Vector3(0.16, 0.012, 0.002)) # stencil band
+			k.chamfer = 0.0
+			k.edge_wear = 0.0
+			k.box("rubber", Color(0.06, 0.06, 0.06), c + Vector3(0, 0.1575, 0), Vector3(0.282, 0.003, 0.102))     # lid gasket
+			# Stencilled lettering in two lines, AMMO over BALL, in the signs' block letters (was one solid bar).
+			k.fine = true
+			var ink := Color(0.78, 0.66, 0.2)
+			var px := 0.0036
+			for line: Array in [["AMMO", 0.128], ["BALL", 0.092]]:
+				var text: String = line[0]
+				var x0 := -text.length() * 6 * px * 0.5
+				for run: Array in FixtureParts.letter_runs(text):
+					var x := x0 + (float(run[0]) + float(run[2]) * 0.5) * px
+					var y := float(line[1]) - (float(run[1]) + 0.5) * px
+					k.box("paint_matte", ink, c + Vector3(x, y, 0.0505), Vector3(float(run[2]) * px * 0.96, px * 0.86, 0.0015))
+			k.fine = false
 			k.cyl("metal_dark", OLIVE.darkened(0.2), c + Vector3(-0.14, 0.168, -0.055), c + Vector3(0.14, 0.168, -0.055), 0.006, -1.0, 8)   # hinge
 			k.box("metal_dark", OLIVE.darkened(0.15), c + Vector3(0.148, 0.135, 0), Vector3(0.012, 0.07, 0.05))   # latch lever
 			var handle := PackedVector3Array()
