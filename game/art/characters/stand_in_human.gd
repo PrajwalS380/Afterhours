@@ -277,8 +277,9 @@ void fragment() {
 		vec2 slope = vec2(vnoise((UV + vec2(e, 0.0)) * pf) - h, vnoise((UV + vec2(0.0, e)) * pf) - h) * 0.35 * pore_fade;
 		NORMAL_MAP = normalize(vec3(-slope, 1.0)) * 0.5 + 0.5;
 		NORMAL_MAP_DEPTH = 0.5;
-		ROUGHNESS = 0.46 + 0.14 * blot + 0.08 * h * pore_fade;
-		SPECULAR = 0.35;
+		// D-1440: skin is matte (about 0.6), a little oilier down the nose; it read as plastic at 0.46.
+		ROUGHNESS = 0.56 + 0.12 * blot + 0.06 * h * pore_fade;
+		SPECULAR = 0.3;
 		RIM = 0.15;
 		RIM_TINT = 0.6;
 		BACKLIGHT = base * vec3(0.25, 0.08, 0.05);

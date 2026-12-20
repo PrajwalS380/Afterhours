@@ -55,8 +55,9 @@ const RELIEF := [
 	[0.052, 0.093, 0.017, 0.011, 0.0042, true],     # cheekbones
 	[0.054, 0.062, 0.016, 0.014, -0.003, true],    # hollows under the cheekbones
 	[0.0, 0.04, 0.03, 0.017, 0.0055, false],        # the curve of the teeth (the muzzle)
-	[0.0, 0.0475, 0.013, 0.0038, 0.0018, false],    # upper lip
-	[0.0, 0.0335, 0.012, 0.0042, 0.0024, false],    # lower lip
+	[0.0, 0.0475, 0.013, 0.0042, 0.0026, false],    # upper lip (D-1440: fuller; they read as a line)
+	[0.0, 0.0335, 0.0125, 0.0048, 0.0034, false],   # lower lip
+	[0.027, 0.056, 0.0045, 0.013, -0.0011, true],   # the folds from the nose's wings to the mouth's corners (D-1440)
 	[0.0, 0.0245, 0.014, 0.0035, -0.0018, false],   # the dip above the chin
 	[0.0, 0.012, 0.016, 0.009, 0.0035, false],      # chin
 ]
