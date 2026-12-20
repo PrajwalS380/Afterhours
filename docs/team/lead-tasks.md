@@ -522,6 +522,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-471 | Rounded FPP glove palms with heel pads, back-of-hand pad and segmented knuckle guards (D-1510). | D-1510 | **done** |
 | L-472 | Street wires along each side of the road with occasional crossings, near-black silhouettes (D-1511). | D-1511 | **done** |
 | L-473 | Additive light pools under the fish hall battens so the floor reads as lit (D-1512). | D-1512 | **done** |
+| L-474 | Loot vest panel and flaps cut to shape with binding tape and webbing (D-1513). | D-1513 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

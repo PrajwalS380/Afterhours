@@ -350,12 +350,30 @@ static func _cash(k: PartKit, id: String) -> void:
 static func _vest(k: PartKit, level: int) -> void:
 	var col: Color = ARMOR.get(level, ARMOR[1])
 	var web := col.darkened(0.25)
-	k.blob("fabric", col, Vector3(0, 0.03, 0), Vector3(0.17, 0.03, 0.21), Basis(), 0.22)          # front panel
+	# D-1513: the carrier cut as a real one is, not a cushion: a flat panel with chamfered corners and a scoop for the
+	# neck, its edges rolled in binding tape; the cummerbund flaps cut the same way, thinner.
+	var panel := PackedVector2Array([Vector2(-0.16, 0.19), Vector2(-0.145, 0.205), Vector2(0.145, 0.205), Vector2(0.16, 0.19),
+		Vector2(0.16, -0.13), Vector2(0.125, -0.2), Vector2(0.075, -0.205), Vector2(0.05, -0.175), Vector2(0.0, -0.162),
+		Vector2(-0.05, -0.175), Vector2(-0.075, -0.205), Vector2(-0.125, -0.2), Vector2(-0.16, -0.13)])
+	_bound_panel(k, col, col.darkened(0.12), Vector3(0, 0.03, 0), panel, 0.036, Basis())
+	k.blob("fabric", col.lightened(0.02), Vector3(0, 0.046, 0.01), Vector3(0.14, 0.005, 0.17), Basis(), 0.6)   # padding under the face
 	for s: float in [-1.0, 1.0]:
 		# shoulder straps, padded, running off the top edge
 		k.blob("fabric", col, Vector3(s * 0.1, 0.022, -0.27), Vector3(0.04, 0.016, 0.09), Basis(Vector3.UP, s * 0.08), 0.3)
 		# cummerbund flaps spread to the sides
-		k.blob("fabric", col.darkened(0.05), Vector3(s * 0.25, 0.012, 0.08), Vector3(0.1, 0.011, 0.08), Basis(Vector3.UP, s * 0.25), 0.25)
+		var flap := PackedVector2Array([Vector2(-0.095, -0.065), Vector2(0.085, -0.075), Vector2(0.1, -0.06), Vector2(0.1, 0.06),
+			Vector2(0.085, 0.075), Vector2(-0.095, 0.065)])
+		if s < 0.0:
+			for i in flap.size():
+				flap[i].x = -flap[i].x
+		_bound_panel(k, col.darkened(0.05), col.darkened(0.16), Vector3(s * 0.25, 0.01, 0.08), flap, 0.012,
+			Basis(Vector3.UP, s * 0.25))
+		k.fine = true
+		for r in 3:   # webbing across each flap
+			var fz := -0.04 + r * 0.035
+			k.box("fabric", web, Vector3(s * 0.25, 0.0175, 0.08) + Basis(Vector3.UP, s * 0.25) * Vector3(0, 0, fz),
+				Vector3(0.17, 0.003, 0.012), Basis(Vector3.UP, s * 0.25))
+		k.fine = false
 		k.box("polymer", DARK, Vector3(s * 0.165, 0.035, 0.12), Vector3(0.02, 0.012, 0.035))          # side buckle
 	# three mag pouches with flaps along the bottom
 	for i in 3:
@@ -377,6 +395,19 @@ static func _vest(k: PartKit, level: int) -> void:
 		k.cyl("polymer", DARK, Vector3(0.12, 0.1, -0.1), Vector3(0.12, 0.14, -0.1), 0.003, -1.0, 6)    # antenna stub
 		var h := PackedVector3Array([Vector3(-0.04, 0.05, -0.2), Vector3(-0.03, 0.075, -0.215), Vector3(0.03, 0.075, -0.215), Vector3(0.04, 0.05, -0.2)])
 		k.tube("fabric", web, h, 0.008, 6)
+
+
+## A flat fabric panel cut to `outline` (x, z), `thick` high, centred at `c` and turned by `turn`, with a rolled
+## binding tape round its edge (D-1513).
+static func _bound_panel(k: PartKit, col: Color, tape: Color, c: Vector3, outline: PackedVector2Array, thick: float,
+		turn: Basis) -> void:
+	k.plate("fabric", col, c, turn * Vector3.RIGHT, turn * Vector3.BACK, outline, thick)
+	var edge := PackedVector3Array()
+	for p in outline:
+		edge.append(c + turn * Vector3(p.x, 0.0, p.y))
+	edge.append(edge[0])
+	edge.append(edge[1])
+	k.tube("fabric", tape, edge, thick * 0.55, 6, false)
 
 
 static func _helmet(k: PartKit, level: int) -> void:
