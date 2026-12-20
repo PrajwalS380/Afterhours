@@ -157,13 +157,13 @@ static func block_wall(k: PartKit, l: float, h: float, t: float, seed_i: int) ->
 ## A steel canopy (origin at the floor centre, `w` on x, `d` on z, the roof underside at `h`): square hollow posts on
 ## base plates at the corners and the middle of the long sides, I-section beams, purlins, a corrugated roof with a
 ## slight fall, a gutter and downpipe, a caged lamp under each bay.
-static func canopy(k: PartKit, w: float, d: float, h: float) -> void:
+static func canopy(k: PartKit, w: float, d: float, h: float, post_xs := []) -> void:
 	var steel := Color(0.16, 0.17, 0.18)
 	k.custom_mats["lamp"] = StandardMaterial3D.new()
 	(k.custom_mats["lamp"] as StandardMaterial3D).emission_enabled = true
 	(k.custom_mats["lamp"] as StandardMaterial3D).emission = Color(1.0, 0.85, 0.6)
 	(k.custom_mats["lamp"] as StandardMaterial3D).emission_energy_multiplier = 3.0
-	var xs := [-w * 0.5 + 0.5, 0.0, w * 0.5 - 0.5]
+	var xs: Array = post_xs if not post_xs.is_empty() else [-w * 0.5 + 0.5, 0.0, w * 0.5 - 0.5]
 	for x: float in xs:
 		for sz: float in [-1.0, 1.0]:
 			var p := Vector3(x, 0, sz * (d * 0.5 - 0.4))
@@ -208,3 +208,57 @@ static func pump_hut(k: PartKit) -> void:
 	k.cyl("metal", Color(0.2, 0.2, 0.2), Vector3(1.95, 0.5, 0.3), Vector3(1.95, 0.85, 0.3), 0.03, -1.0, 8)
 	k.torus("paint", Color(0.55, 0.05, 0.03), Vector3(1.95, 0.88, 0.3), Vector3.UP, 0.14, 0.015, 16, 6)
 	k.box("paint", Color(0.1, 0.1, 0.1), Vector3(0.4, 2.45, 1.4), Vector3(0.2, 0.1, 0.15))
+
+
+## A cold-store rack 3.0 × 2.0 × 0.8 (D-1417; origin at the foot centre, the open front +z): galvanised uprights and
+## wire-mesh decks on four levels, loaded with fish crates in three colours, some with ice heaped in them, drips of
+## melt on the floor.
+static func cold_rack(k: PartKit, seed_i: int) -> void:
+	var galv := Color(0.42, 0.43, 0.43)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box("metal", galv, Vector3(sx * 1.47, 1.0, sz * 0.37), Vector3(0.05, 2.0, 0.05))
+	var cols := [Color(0.05, 0.15, 0.45), Color(0.5, 0.05, 0.03), Color(0.6, 0.45, 0.02)]
+	for lv in 4:
+		var y := 0.1 + lv * 0.6
+		for sz: float in [-1.0, 1.0]:
+			k.box("metal", galv, Vector3(0, y, sz * 0.37), Vector3(2.94, 0.04, 0.03))
+		for i in 12:
+			k.box("metal", galv.darkened(0.2), Vector3(-1.4 + i * 0.255, y + 0.02, 0), Vector3(0.008, 0.008, 0.74))
+		if lv == 3:
+			continue
+		for c in 3:
+			var col: Color = cols[(c + lv + seed_i) % 3]
+			k.push(Transform3D(Basis(Vector3.UP, 0.04 * float(c - 1)), Vector3(-0.95 + c * 0.95, y + 0.025, 0)))
+			FightParts.fish_crate(k, col)
+			if (c + lv) % 2 == 0:
+				k.blob("glass", Color(0.75, 0.82, 0.85), Vector3(0, 0.36, 0), Vector3(0.4, 0.06, 0.26), Basis(), 0.6, 10, 5)
+			k.pop()
+	for i in 5:
+		k.box("plastic_gloss", Color(0.02, 0.025, 0.03), Vector3(-1.2 + i * 0.6, 0.002, 0.3), Vector3(0.3, 0.002, 0.2))
+
+
+## A gutting table 3.0 × 1.1 × 1.4 (D-1417; origin at the foot centre): a stainless top with a raised lip and a drain
+## hole, splayed legs on adjustable feet, a lower shelf with a fish crate and a hose, a cutting board, a knife and
+## a heap of ice in a tray.
+static func gutting_table(k: PartKit) -> void:
+	var steel := Color(0.5, 0.52, 0.53)
+	k.box("paint", steel, Vector3(0, 0.88, 0), Vector3(3.0, 0.04, 1.4))
+	for sx: float in [-1.0, 1.0]:
+		k.box("paint", steel, Vector3(sx * 1.49, 0.94, 0), Vector3(0.02, 0.08, 1.4))
+	for sz: float in [-1.0, 1.0]:
+		k.box("paint", steel, Vector3(0, 0.94, sz * 0.69), Vector3(3.0, 0.08, 0.02))
+		for sx: float in [-1.0, 1.0]:
+			k.cyl("paint", steel, Vector3(sx * 1.35, 0.86, sz * 0.6), Vector3(sx * 1.4, 0.04, sz * 0.62), 0.025, -1.0, 8)
+			k.cyl("rubber", Color(0.05, 0.05, 0.05), Vector3(sx * 1.4, 0.04, sz * 0.62), Vector3(sx * 1.4, 0.0, sz * 0.62), 0.035, -1.0, 8)
+	k.box("paint", steel.darkened(0.1), Vector3(0, 0.25, 0), Vector3(2.8, 0.03, 1.2))
+	k.cyl("paint_matte", Color(0.02, 0.02, 0.02), Vector3(1.2, 0.9, 0.5), Vector3(1.2, 0.901, 0.5), 0.05, -1.0, 10)
+	k.box("plastic_gloss", Color(0.85, 0.85, 0.82), Vector3(-0.6, 0.915, 0.1), Vector3(0.7, 0.03, 0.45))   # board
+	k.box("metal_bright", Color(0.7, 0.7, 0.7), Vector3(-0.55, 0.935, 0.12), Vector3(0.22, 0.004, 0.035), Basis(Vector3.UP, 0.4))
+	k.box("wood", Color(0.12, 0.07, 0.04), Vector3(-0.42, 0.94, 0.17), Vector3(0.1, 0.02, 0.025), Basis(Vector3.UP, 0.4))
+	k.box("paint", steel, Vector3(0.6, 0.94, -0.2), Vector3(0.8, 0.08, 0.6))   # ice tray
+	k.blob("glass", Color(0.75, 0.82, 0.85), Vector3(0.6, 0.99, -0.2), Vector3(0.36, 0.06, 0.26), Basis(), 0.6, 10, 5)
+	k.push(Transform3D(Basis(), Vector3(-0.7, 0.265, 0)))
+	FightParts.fish_crate(k, Color(0.05, 0.15, 0.45))
+	k.pop()
+	k.torus("rubber", Color(0.05, 0.2, 0.05), Vector3(0.7, 0.3, 0.1), Vector3.UP, 0.22, 0.02, 16, 6)

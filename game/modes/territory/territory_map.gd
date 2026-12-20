@@ -100,10 +100,12 @@ func _dry_dock() -> void:
 
 func _crane_shed() -> void:
 	var b: Vector3 = C.POINTS.B
-	_batch.box("b", b + Vector3(0, 6.2, 0), Vector3(20, 0.35, 15), "warehouse")   # roof
+	_batch.box("b", b + Vector3(0, 6.2, 0), Vector3(20, 0.35, 15), GreyboxBatch.HIDDEN + "warehouse")   # roof
 	for x in [-9.6, -3.2, 3.2, 9.6]:
 		for z in [-7.2, 7.2]:
-			_batch.box("b", b + Vector3(x, 3.0, z), Vector3(0.4, 6.0, 0.4), "iron")
+			_batch.box("b", b + Vector3(x, 3.0, z), Vector3(0.4, 6.0, 0.4), GreyboxBatch.HIDDEN + "iron")
+	_instances("ShedRoof", "pz_shed_roof", [Transform3D(Basis(), b)], func(k: PartKit) -> void:
+		AlleyParts.canopy(k, 20.0, 15.2, 6.0, [-9.6, -3.2, 3.2, 9.6]))   # D-1417
 	# Crates and pallets inside: cover at different heights.
 	var crates := [[-5.5, -3.0, 1.2], [4.0, 3.5, 1.2], [-1.0, 4.5, 2.0], [1.5, -4.0, 2.0], [6.5, -2.0, 1.0], [-6.5, 3.0, 1.0]]
 	var loads := {"cargo_cartons": [], "cargo_sacks": [], "cargo_tarp": []}
@@ -120,9 +122,16 @@ func _crane_shed() -> void:
 			_batch.box("crane", b + Vector3(x, 7.0, z), Vector3(0.8, 14.0, 0.8), GreyboxBatch.HIDDEN + "crane")
 			legs.append(Transform3D(Basis(Vector3.UP, 0.0 if z < 0.0 else PI).scaled(Vector3(1.34, 1.0, 1.34)), b + Vector3(x, 0, z)))
 	_instances("CraneLegs", "pz_crane_leg", legs, func(k: PartKit) -> void: DockParts.crane_leg(k, 14.0))   # D-1402
-	_batch.box("crane", b + Vector3(0, 14.2, -9.5), Vector3(27.0, 1.0, 1.0), "crane")
-	_batch.box("crane", b + Vector3(0, 14.2, 9.5), Vector3(27.0, 1.0, 1.0), "crane")
-	_batch.box("crane", b + Vector3(2.0, 13.0, 0), Vector3(3.0, 1.6, 20.0), "crane")
+	_batch.box("crane", b + Vector3(0, 14.2, -9.5), Vector3(27.0, 1.0, 1.0), GreyboxBatch.HIDDEN + "crane")
+	_batch.box("crane", b + Vector3(0, 14.2, 9.5), Vector3(27.0, 1.0, 1.0), GreyboxBatch.HIDDEN + "crane")
+	_batch.box("crane", b + Vector3(2.0, 13.0, 0), Vector3(3.0, 1.6, 20.0), GreyboxBatch.HIDDEN + "crane")
+	var girders := []   # D-1417: the beams as box-girder sections, the trolley beam turned across them
+	for z in [-9.5, 9.5]:
+		for i in 11:
+			girders.append(Transform3D(Basis.from_scale(Vector3(27.0 / 26.4, 1.0 / 0.7, 1.0 / 0.9)), b + Vector3(-13.5 + 27.0 / 22.0 + i * 27.0 / 11.0, 14.2, z)))
+	for i in 8:
+		girders.append(Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis.from_scale(Vector3(20.0 / 19.2, 1.6 / 0.7, 3.0 / 0.9)), b + Vector3(2.0, 13.0, -10.0 + 1.25 + i * 2.5)))
+	_instances("CraneGirders", "pz_girder", girders, DockParts.girder)
 	_instances("HookedContainer", "pz_container_green_hook", [Transform3D(Basis(Vector3.UP, 0.4), b + Vector3(2.0, 10.0 - CONT.y * 0.5, 0))],
 		func(k: PartKit) -> void: DockParts.container(k, CONT.x, CargoParts.CONTAINER_PAINT.green, 2))
 
@@ -142,10 +151,15 @@ func _cold_store() -> void:
 	_batch.box("c", c + Vector3(0, h + 0.15, 0), Vector3(2 * hx + 0.4, 0.3, 2 * hz + 0.4), "warehouse")   # roof
 	_batch.box("c", c + Vector3(0, 0.02, 0), Vector3(2 * hx - 0.4, 0.04, 2 * hz - 0.4), "tile", Vector3.ZERO, false)
 	# Cold-room shelving and an island counter.
+	var racks := []
 	for x in [-5.0, 5.0]:
-		_batch.box("c", c + Vector3(x, 1.0, -4.5), Vector3(3.0, 2.0, 0.8), "iron")
-		_batch.box("c", c + Vector3(x, 1.0, 4.5), Vector3(3.0, 2.0, 0.8), "iron")
-	_batch.box("c", c + Vector3(0, 0.55, 0), Vector3(3.0, 1.1, 1.4), "iron")
+		_batch.box("c", c + Vector3(x, 1.0, -4.5), Vector3(3.0, 2.0, 0.8), GreyboxBatch.HIDDEN + "iron")
+		_batch.box("c", c + Vector3(x, 1.0, 4.5), Vector3(3.0, 2.0, 0.8), GreyboxBatch.HIDDEN + "iron")
+		racks.append(Transform3D(Basis(), c + Vector3(x, 0, -4.5)))
+		racks.append(Transform3D(Basis(Vector3.UP, PI), c + Vector3(x, 0, 4.5)))
+	_instances("ColdRacks", "pz_cold_rack", racks, func(k: PartKit) -> void: AlleyParts.cold_rack(k, 1))   # D-1417
+	_batch.box("c", c + Vector3(0, 0.55, 0), Vector3(3.0, 1.1, 1.4), GreyboxBatch.HIDDEN + "iron")
+	_instances("GuttingTable", "pz_gutting_table", [Transform3D(Basis(), c)], AlleyParts.gutting_table)
 
 
 # ---------------------------------------------------------------- the lanes
