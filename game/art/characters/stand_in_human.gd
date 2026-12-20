@@ -457,8 +457,8 @@ static func _headband() -> ArrayMesh:
 	var rows := []
 	for i in n_a + 1:
 		var a := TAU * i / n_a
-		var front := 0.5 + 0.5 * -cos(a)                      # 1 at the brow (−z), 0 at the back
-		var mid := lerpf(0.152, 0.172, front)
+		var front := 0.5 + 0.5 * cos(a)                       # 1 at the brow (−z, a = 0), 0 at the back (D-1495: was flipped)
+		var mid := lerpf(0.152, 0.185, front)                  # D-1495: high on the forehead, clear of the brows
 		var row := []
 		for q: Array in prof:
 			var y: float = mid + float(q[0])
