@@ -511,6 +511,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-460 | Sling strap arcs over the shoulder, no tent or kinks (D-1499). | D-1499 | **done** |
 | L-461 | Cap peak stitching as thread dashes, underside not black (D-1500). | D-1500 | **done** |
 | L-462 | Face parts lit from the front: lids, brows; brows of single hairs (D-1501). | D-1501 | **done** |
+| L-463 | Headband clear of the hair; nose edge shades like the head (D-1502). | D-1502 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

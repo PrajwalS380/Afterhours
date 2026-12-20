@@ -620,7 +620,7 @@ static func head_uv(x: float, y: float) -> Vector2:
 ## The head loft's normal near head-frame (x, y): the face (ellipsoid + relief) sampled as coarsely as the loft's
 ## rings and sides, so a patch's edge shades exactly like the skin beside it (D-1498).
 static func head_normal(x: float, y: float) -> Vector3:
-	var d := 0.0045
+	var d := 0.009   # the loft takes its normals across two rings (1 cm apart) and two sides (~9 mm apart)
 	var a := on_head(x + d, y, 0.0) - on_head(x - d, y, 0.0)
 	var b := on_head(x, y + d, 0.0) - on_head(x, y - d, 0.0)
 	var n := a.cross(b).normalized()

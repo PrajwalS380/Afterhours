@@ -463,6 +463,9 @@ static func _headband() -> ArrayMesh:
 		var a := TAU * i / n_a
 		var front := 0.5 + 0.5 * cos(a)                       # 1 at the brow (−z, a = 0), 0 at the back (D-1495: was flipped)
 		var mid := lerpf(0.152, 0.185, front)                  # D-1495: high on the forehead, clear of the brows
+		# D-1502: off the forehead it sits on hair, not skin: further out there (1.45× at the sides and back), so the hair's
+		# cards and shell no longer poke through it in dark streaks above the ears.
+		var lift := lerpf(1.45, 1.0, smoothstep(0.6, 0.95, front))
 		var row := []
 		for q: Array in prof:
 			var y: float = mid + float(q[0])
@@ -470,7 +473,7 @@ static func _headband() -> ArrayMesh:
 			var f := sqrt(maxf(0.0, 1.0 - v * v))
 			var dir := Vector3(sin(a) * r.x * f, 0, -cos(a) * r.z * f)
 			var n := Vector3(sin(a) / (r.x * f), 0, -cos(a) / (r.z * f)).normalized()
-			row.append([Vector3(dir.x, y, dir.z + c.z) + n * float(q[1]), (n + Vector3(0, float(q[0]) * 40.0, 0)).normalized()])
+			row.append([Vector3(dir.x, y, dir.z + c.z) + n * float(q[1]) * lift, (n + Vector3(0, float(q[0]) * 40.0, 0)).normalized()])
 		rows.append(row)
 	for i in n_a:
 		for j in prof.size() - 1:
