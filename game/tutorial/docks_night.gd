@@ -27,8 +27,9 @@ const LEDGER_AT := Vector3(17.2, 0.0, -86.0)
 const JETTY_Z := -100.0
 const JETTY_END := -128.0
 const CRANE_Z := -106.0
-const BOAT_SIZE := Vector3(6.0, 0.3, 9.0)
-const BOAT_START := Vector3(0.0, 0.0, JETTY_END - 1.0 - 4.5)   ## 1 m of water between the jetty and the deck
+const BOAT_SIZE := Vector3(4.2, 0.3, 9.0)      ## the trawler's deck (D-1398)
+const BOAT_SCALE := 1.35
+const BOAT_START := Vector3(0.0, -0.85, JETTY_END - 1.0 - 4.5)   ## 1 m of water between the jetty and the deck, 0.7 m down
 const BOAT_PULL_AWAY := 0.4                    ## m/s once you're near the end: a jump, not a step
 const BOAT_GO_AT := JETTY_END + 10.0           ## z where the boat starts to pull away
 const WATER_Y := -1.6
@@ -988,6 +989,26 @@ func _bake_navigation() -> void:
 	_nav.bake_navigation_mesh(false)
 
 
+## Hides a collision box's own mesh: a modelled look stands in its place.
+func _hide_mesh(body: Node) -> void:
+	for c in body.get_children():
+		if c is MeshInstance3D:
+			c.visible = false
+
+
+## A PartKit look placed at `xf`, built once per key.
+func _look(key: String, xf: Transform3D, build: Callable, far := 90.0) -> Node3D:
+	var n := Node3D.new()
+	n.name = key.to_pascal_case()
+	n.transform = xf
+	add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Look", far, key)
+	return n
+
+
 func _box(size: Vector3) -> BoxMesh:
 	var bm := BoxMesh.new()
 	bm.size = size
@@ -1065,15 +1086,19 @@ func _build_road() -> void:
 	_solid("back_gate", Vector3(0, 2.0, 4.5), Vector3(14, 4, 0.4), steel)
 	# Cover on the road: crates, a pallet stack, bollards.
 	var wood := NightKit.paint(Color(0.38, 0.27, 0.16), 0.85)
-	for c in [[Vector3(-2.5, 0.6, -15), Vector3(1.2, 1.2, 1.2)], [Vector3(3.0, 0.5, -19), Vector3(2.0, 1.0, 1.2)],
-			[Vector3(-3.4, 0.45, -25), Vector3(1.6, 0.9, 1.4)], [Vector3(1.0, 0.6, -29), Vector3(1.2, 1.2, 1.2)]]:
-		_solid("crate", c[0], c[1], wood)
-	var bollard := CylinderMesh.new()
-	bollard.top_radius = 0.22
-	bollard.bottom_radius = 0.28
-	bollard.height = 0.7
+	var crates := [[Vector3(-2.5, 0.6, -15), Vector3(1.2, 1.2, 1.2)], [Vector3(3.0, 0.5, -19), Vector3(2.0, 1.0, 1.2)],
+			[Vector3(-3.4, 0.45, -25), Vector3(1.6, 0.9, 1.4)], [Vector3(1.0, 0.6, -29), Vector3(1.2, 1.2, 1.2)]]
+	for c in crates:
+		_hide_mesh(_solid("crate", c[0], c[1], wood))
+	var loads := ["cargo_cartons", "cargo_tarp", "cargo_sacks", "cargo_cartons"]
+	for i in crates.size():   # loaded pallets in the crates' places (D-1398), stretched to each box
+		var c: Array = crates[i]
+		var sz: Vector3 = c[1]
+		var foot: Vector3 = (c[0] as Vector3) - Vector3(0, sz.y * 0.5, 0)
+		_look("dock_" + loads[i], Transform3D(Basis.from_scale(sz), foot), func(k: PartKit) -> void: CargoParts.build(k, loads[i]))
 	for z in [-4.0, -12.0, -22.0, -32.0]:
-		_solid("bollard", Vector3(6.2, 0.35, z), Vector3(0.5, 0.7, 0.5), NightKit.paint(Color(0.12, 0.12, 0.13), 0.5, 0.7))
+		_hide_mesh(_solid("bollard", Vector3(6.2, 0.35, z), Vector3(0.5, 0.7, 0.5), NightKit.paint(Color(0.12, 0.12, 0.13), 0.5, 0.7)))
+		_look("dock_bollard", Transform3D(Basis(Vector3.UP, PI), Vector3(6.2, 0, z)), DockParts.bollard)
 	_sector("dock", null)
 	for z in [-6.0, -24.0, -40.0]:          # sodium wall-packs over the warehouse doors
 		var pack := OmniLight3D.new()
@@ -1098,16 +1123,14 @@ func _container(pos: Vector3, long_x: bool, color: Color, forty := true, high :=
 	var length := 12.19 if forty else 6.06
 	var size := Vector3(length, 2.59, 2.44) if long_x else Vector3(2.44, 2.59, length)
 	var mat := NightKit.paint(color, 0.6, 0.35)
+	var lin := color.srgb_to_linear()
 	for h in high:
-		_solid("container", pos + Vector3(0, 1.295 + h * 2.59, 0), size, mat)
-		# Corrugation ribs: the thing that makes a box read as a container.
-		var ribs := int(length / 0.6)
-		var rib_mat := NightKit.paint(color.darkened(0.25), 0.7, 0.3)
-		for r in ribs:
-			var off := -length / 2.0 + 0.3 + r * 0.6
-			var rp := Vector3(off, 1.295 + h * 2.59, 0) if long_x else Vector3(0, 1.295 + h * 2.59, off)
-			var rs := Vector3(0.08, 2.4, size.z + 0.04) if long_x else Vector3(size.x + 0.04, 2.4, 0.08)
-			NightKit.mesh(self, _box(rs), rib_mat, pos + rp)
+		_hide_mesh(_solid("container", pos + Vector3(0, 1.295 + h * 2.59, 0), size, mat))
+		# The container itself, part by part (D-1398): corrugation, frame, doors, markings, rust.
+		var seed := int(absf(pos.x) * 3.0 + absf(pos.z) * 7.0) + h
+		var yaw := (PI if seed % 2 == 0 else 0.0) + (0.0 if long_x else PI * 0.5)
+		_look("dock_container_%d_%s_%d" % [int(length), color.to_html(false), seed % 3], Transform3D(Basis(Vector3.UP, yaw),
+			pos + Vector3(0, h * 2.59, 0)), func(k: PartKit) -> void: DockParts.container(k, length, lin, seed % 3))
 
 
 func _build_yard() -> void:
@@ -1171,20 +1194,15 @@ func _paint_container_number() -> void:
 func _build_jetty() -> void:
 	var wood := NightKit.paint(Color(0.3, 0.22, 0.15), 0.85)
 	var deck_len := JETTY_Z - JETTY_END
-	_solid("jetty", Vector3(0, -0.15, (JETTY_Z + JETTY_END) / 2.0), Vector3(5.0, 0.3, deck_len), wood)
-	var pile := CylinderMesh.new()
-	pile.top_radius = 0.18
-	pile.bottom_radius = 0.18
-	pile.height = 3.0
-	for k in 8:
-		for s in [-2.4, 2.4]:
-			NightKit.mesh(self, pile, NightKit.paint(Color(0.15, 0.12, 0.1), 0.9), Vector3(s, -1.4, JETTY_Z - 1.5 - k * 3.7))
+	_hide_mesh(_solid("jetty", Vector3(0, -0.15, (JETTY_Z + JETTY_END) / 2.0), Vector3(5.0, 0.3, deck_len), wood))
+	_look("dock_jetty", Transform3D(Basis(), Vector3(0, 0, JETTY_Z)), func(k: PartKit) -> void: DockParts.jetty(k, deck_len, WATER_Y), 140.0)
 	var jl := NightKit.street_lamp(self, Vector3(-2.3, 0, JETTY_END + 2.0), NightKit.SODIUM, 5.0, 1.0, 0.8)
 	_sector("jetty", jl, jl.head)
 	# The gantry crane over the jetty: its boom comes down behind you during the run (physics debris).
 	var steel := NightKit.paint(Color(0.75, 0.55, 0.12), 0.5, 0.6)
 	for s in [-4.0, 4.0]:
-		_solid("crane_leg", Vector3(s, 6.0, CRANE_Z), Vector3(0.6, 12.0, 0.6), steel)
+		_hide_mesh(_solid("crane_leg", Vector3(s, 6.0, CRANE_Z), Vector3(0.6, 12.0, 0.6), steel))
+		_look("dock_crane_leg", Transform3D(Basis(), Vector3(s, 0, CRANE_Z)), func(k: PartKit) -> void: DockParts.crane_leg(k, 12.0), 140.0)
 	for k in 5:
 		var part := RigidBody3D.new()
 		part.mass = 400.0
@@ -1197,11 +1215,11 @@ func _build_jetty() -> void:
 		bs.size = Vector3(2.4, 0.7, 0.9)
 		cs.shape = bs
 		part.add_child(cs)
-		var mi := MeshInstance3D.new()
-		mi.mesh = _box(bs.size)
-		mi.material_override = steel
-		part.add_child(mi)
 		add_child(part)
+		var g := PartKit.new()
+		if not PartKit.cached("dock_girder"):
+			DockParts.girder(g)
+		g.commit(part, "Look", 140.0, "dock_girder")
 		_crane_parts.append(part)
 	# The last boat.
 	_boat = AnimatableBody3D.new()
@@ -1212,21 +1230,18 @@ func _build_jetty() -> void:
 	bbs.size = BOAT_SIZE
 	bcs.shape = bbs
 	_boat.add_child(bcs)
-	var hull := MeshInstance3D.new()
-	hull.mesh = _box(Vector3(BOAT_SIZE.x, 1.4, BOAT_SIZE.z))
-	hull.position = Vector3(0, -0.55, 0)
-	hull.material_override = NightKit.paint(Color(0.12, 0.2, 0.28), 0.45, 0.3)
-	_boat.add_child(hull)
-	var cabin := MeshInstance3D.new()
-	cabin.mesh = _box(Vector3(3.0, 2.0, 3.0))
-	cabin.position = Vector3(0, 1.15, -2.4)
-	cabin.material_override = NightKit.paint(Color(0.85, 0.85, 0.8), 0.6)
-	_boat.add_child(cabin)
+	# The last boat is the Harbour's wooden trawler (D-1398), a size up, its stern to the jetty; the collision box
+	# is its deck, 0.7 m below the jetty: a jump down onto it.
+	var trawler := Trawler.build()
+	trawler.scale = Vector3.ONE * BOAT_SCALE
+	trawler.rotation.y = PI
+	trawler.position = Vector3(0, BOAT_SIZE.y * 0.5 - Trawler.DECK * BOAT_SCALE, 0)
+	_boat.add_child(trawler)
 	var lantern := OmniLight3D.new()
 	lantern.light_color = Color(1.0, 0.75, 0.45)
 	lantern.light_energy = 1.4
 	lantern.omni_range = 7.0
-	lantern.position = Vector3(0, 2.4, -0.6)
+	lantern.position = Vector3(0, 2.6, 0.6)
 	_boat.add_child(lantern)
 	add_child(_boat)
 

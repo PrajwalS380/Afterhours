@@ -408,6 +408,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-357 | Model the Fort's kangura merlons, plinth, string course and spouts (D-1395). | D-1395 | **done** |
 | L-358 | Intro chawl stair steps, handrail, roof coping, drains, dish and real water tanks (D-1396). | D-1396 | **done** |
 | L-359 | Tutorial lane chawl-back wall: windows, grilles, ACs, pipes, door, meter board, tube batten, sagging cables (D-1397). | D-1397 | **done** |
+| L-360 | Docks tutorial: DockParts containers, pallets, bollards, jetty, crane, trawler boat (D-1398). | D-1398 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

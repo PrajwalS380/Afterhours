@@ -1,0 +1,238 @@
+class_name DockParts
+extends RefCounted
+## The docks tutorial's yard and road, part by part (realism pass, D-1398). Looks only; the boxes the scene already
+## collides with stay as they are, hidden, so the lessons, bots and the sim are unchanged.
+##   • container(): an ISO box of any length on the ground: trapezoid-corrugated side walls, a corrugated front end, a
+##     roof with its dents, the steel frame (corner posts, castings with their holes, top and bottom rails, forklift
+##     pockets on a 20 ft box), the door end with two leaves, four locking bars with cams, keepers and handles, the
+##     owner code and small print, the door's data plate, rust running from the top rail and the corners;
+##   • bollard(): a cast-iron mooring bollard bolted to the quay.
+## Colours are linear (part_finish reads vertex colours as linear).
+
+const H := 2.59
+const W := 2.44
+const PITCH := 0.28            ## one corrugation: outer flat, web, inner flat, web
+const DEPTH := 0.036           ## how deep the corrugation is
+const RUST := Color(0.16, 0.06, 0.02)
+
+
+## A container long along x, its doors at +x, its floor on the origin. `col` is its paint, `seed` varies the rust.
+static func container(k: PartKit, length: float, col: Color, seed := 0) -> void:
+	var hx := length * 0.5
+	var hz := W * 0.5
+	var frame := col.darkened(0.18)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed * 7919 + int(length * 10.0)
+	# Side walls: outer flats proud, inner flats recessed, the webs between them angled.
+	var n := int((length - 0.3) / PITCH)
+	var x0 := -hx + 0.15 + (length - 0.3 - n * PITCH) * 0.5
+	for sz: float in [-1.0, 1.0]:
+		for i in n:
+			var x := x0 + i * PITCH
+			var shade := col.darkened(rng.randf_range(0.0, 0.07))
+			k.box("paint_matte", shade, Vector3(x + PITCH * 0.25, H * 0.5, sz * hz), Vector3(PITCH * 0.36, H - 0.32, 0.01))
+			k.box("paint_matte", shade.darkened(0.12), Vector3(x + PITCH * 0.75, H * 0.5, sz * (hz - DEPTH)),
+				Vector3(PITCH * 0.36, H - 0.32, 0.01))
+			var a := atan2(DEPTH * sz, PITCH * 0.14)
+			for e: float in [0.5, 1.0]:   # the angled webs joining outer and inner flats
+				k.box("paint_matte", shade.darkened(0.25), Vector3(x + PITCH * e, H * 0.5, sz * (hz - DEPTH * 0.5)),
+					Vector3(Vector2(PITCH * 0.14, DEPTH).length() + 0.006, H - 0.32, 0.008), Basis(Vector3.UP, a if e < 1.0 else -a))
+	# Front end (−x): vertical corrugation the other way.
+	for i in 8:
+		var z := -hz + 0.2 + i * 0.29
+		k.box("paint_matte", col.darkened(0.05), Vector3(-hx, H * 0.5, z), Vector3(0.01, H - 0.32, 0.12))
+		k.box("paint_matte", col.darkened(0.17), Vector3(-hx + DEPTH, H * 0.5, z + 0.145), Vector3(0.01, H - 0.32, 0.12))
+	# Roof: a sheet with shallow dents across it.
+	k.box("paint_matte", col.darkened(0.08), Vector3(0, H - 0.04, 0), Vector3(length - 0.3, 0.02, W - 0.12))
+	for i in int(length / 1.1):
+		k.box("paint_matte", col.darkened(0.15), Vector3(-hx + 0.6 + i * 1.1, H - 0.028, 0), Vector3(0.5, 0.01, W - 0.2))
+	# Frame: corner posts and castings (oval holes), top and bottom side rails, end rails.
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box("paint_matte", frame, Vector3(sx * (hx - 0.08), H * 0.5, sz * (hz - 0.08)), Vector3(0.16, H - 0.24, 0.16))
+			for top: bool in [false, true]:
+				var cc := Vector3(sx * (hx - 0.09), H - 0.06 if top else 0.06, sz * (hz - 0.09))
+				k.box("metal_dark", frame.darkened(0.3), cc, Vector3(0.18, 0.12, 0.18))
+				k.box("metal_dark", Color(0.01, 0.01, 0.01), cc + Vector3(sx * 0.091, 0, 0), Vector3(0.002, 0.05, 0.08))
+				k.box("metal_dark", Color(0.01, 0.01, 0.01), cc + Vector3(0, 0, sz * 0.091), Vector3(0.08, 0.05, 0.002))
+	for sz: float in [-1.0, 1.0]:
+		k.box("paint_matte", frame, Vector3(0, H - 0.08, sz * (hz - 0.01)), Vector3(length - 0.36, 0.16, 0.05))
+		k.box("paint_matte", frame, Vector3(0, 0.12, sz * (hz - 0.01)), Vector3(length - 0.36, 0.24, 0.05))
+		if length < 7.0:   # a 20 ft box has forklift pockets
+			for px: float in [-1.0, 1.0]:
+				k.box("metal_dark", Color(0.01, 0.01, 0.01), Vector3(px * 1.0, 0.11, sz * hz + sz * 0.016), Vector3(0.36, 0.11, 0.004))
+	for sx: float in [-1.0, 1.0]:
+		k.box("paint_matte", frame, Vector3(sx * (hx - 0.02), H - 0.1, 0), Vector3(0.05, 0.2, W - 0.36))
+		k.box("paint_matte", frame, Vector3(sx * (hx - 0.02), 0.12, 0), Vector3(0.05, 0.24, W - 0.36))
+	_doors(k, hx, col)
+	_markings(k, hx, hz)
+	# Rust: runs from the top rail and the castings, scabs low on the walls.
+	for i in int(length * 1.2):
+		var sz := -1.0 if rng.randf() < 0.5 else 1.0
+		var x := rng.randf_range(-hx + 0.3, hx - 0.3)
+		var l := rng.randf_range(0.15, 0.9)
+		k.box("paint_matte", col.lerp(RUST, rng.randf_range(0.4, 0.8)), Vector3(x, H - 0.17 - l * 0.5, sz * (hz + 0.006)),
+			Vector3(rng.randf_range(0.02, 0.06), l, 0.003))
+	for i in int(length * 0.6):
+		var sz := -1.0 if i % 2 == 0 else 1.0
+		k.box("paint_matte", col.lerp(RUST, 0.7), Vector3(rng.randf_range(-hx + 0.3, hx - 0.3), rng.randf_range(0.3, 0.9),
+			sz * (hz + 0.006)), Vector3(rng.randf_range(0.06, 0.2), rng.randf_range(0.04, 0.12), 0.003))
+
+
+## The door end at +x: two leaves, each with two locking bars (keepers top and bottom, a cam handle at chest height),
+## four hinges on the outer edge, the gasket line down the middle.
+static func _doors(k: PartKit, hx: float, col: Color) -> void:
+	var leaf := col.darkened(0.04)
+	var bar := Color(0.12, 0.12, 0.12)
+	var x := hx + 0.005
+	for sz: float in [-1.0, 1.0]:
+		var cz := sz * 0.59
+		k.box("paint_matte", leaf, Vector3(x, H * 0.5, cz), Vector3(0.02, H - 0.36, 1.12))
+		for j in 4:   # the door's own shallow corrugation
+			k.box("paint_matte", leaf.darkened(0.12), Vector3(x + 0.012, 0.6 + j * 0.45, cz), Vector3(0.008, 0.2, 1.0))
+		for zb: float in [0.32, 0.6]:
+			var bz := sz * zb
+			k.cyl("metal", bar, Vector3(x + 0.045, 0.18, bz), Vector3(x + 0.045, H - 0.18, bz), 0.016, -1.0, 8)
+			for y: float in [0.2, H - 0.2]:
+				k.box("metal_dark", bar, Vector3(x + 0.04, y, bz), Vector3(0.07, 0.08, 0.08))      # keeper
+			k.box("metal_dark", bar, Vector3(x + 0.07, 1.2, bz + sz * 0.13), Vector3(0.025, 0.04, 0.28))   # handle
+			k.box("metal_dark", bar, Vector3(x + 0.05, 1.2, bz + sz * 0.02), Vector3(0.04, 0.09, 0.06))    # cam
+		for y: float in [0.35, 0.95, 1.6, 2.2]:
+			k.box("metal_dark", bar, Vector3(x + 0.03, y, sz * 1.13), Vector3(0.05, 0.12, 0.06))         # hinges
+	k.box("rubber", Color(0.02, 0.02, 0.02), Vector3(x + 0.012, H * 0.5, 0), Vector3(0.01, H - 0.36, 0.02))   # gasket
+	k.box("metal_bright", Color(0.6, 0.6, 0.58), Vector3(x + 0.013, 1.65, -0.45), Vector3(0.004, 0.14, 0.22))  # data plate
+
+
+## Owner code in blocks top right of each side and the doors, a smaller line of size/type code under it.
+static func _markings(k: PartKit, hx: float, hz: float) -> void:
+	var white := Color(0.75, 0.75, 0.72)
+	for sz: float in [-1.0, 1.0]:
+		var x0 := hx - 1.7 if sz > 0.0 else -hx + 0.6
+		for i in 11:
+			if i != 4:
+				k.box("paint_matte", white, Vector3(x0 + i * 0.1, H - 0.45, sz * (hz + 0.007)), Vector3(0.07, 0.11, 0.002))
+		for i in 4:
+			k.box("paint_matte", white, Vector3(x0 + 0.5 + i * 0.08, H - 0.62, sz * (hz + 0.007)), Vector3(0.055, 0.06, 0.002))
+	for i in 7:   # the same code across the doors
+		k.box("paint_matte", white, Vector3(hx + 0.017, H - 0.5, 0.15 + i * 0.09), Vector3(0.002, 0.09, 0.06))
+
+
+## A cast-iron mooring bollard, origin on the quay: a base flange with four bolts, a waisted post leaning back from
+## the water, a domed cap with a lip that stops the rope riding off; paint worn off where the ropes run.
+static func bollard(k: PartKit) -> void:
+	var iron := Color(0.05, 0.05, 0.05)
+	k.lathe("cast", iron, Vector3.ZERO, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.3, 0.0), Vector2(0.3, 0.05),
+		Vector2(0.22, 0.08), Vector2(0.2, 0.12)]), 18)
+	for i in 4:
+		var a := TAU * (i + 0.5) / 4.0
+		k.bolt(Vector3(cos(a) * 0.25, 0.05, sin(a) * 0.25), Vector3.UP, 0.025, Color(0.1, 0.09, 0.08))
+	k.lathe("cast", iron, Vector3(0, 0.1, 0), Vector3(0.12, 1.0, 0).normalized(), PackedVector2Array([Vector2(0.2, 0.0),
+		Vector2(0.17, 0.2), Vector2(0.16, 0.38), Vector2(0.19, 0.5), Vector2(0.26, 0.53), Vector2(0.25, 0.58),
+		Vector2(0.15, 0.62), Vector2(0.0, 0.64)]), 18)
+	k.lathe("metal", Color(0.3, 0.29, 0.27), Vector3(0.035, 0.38, 0), Vector3(0.12, 1.0, 0).normalized(), PackedVector2Array([
+		Vector2(0.168, 0.0), Vector2(0.163, 0.1), Vector2(0.168, 0.2)]), 18, 0.0, false)   # rope-polished band
+
+
+## The timber jetty, origin at its land end on the deck's top, running out along −z for `length` m, 5 m wide: deck
+## planks across it with gaps, four stringers, pile caps over pairs of round timber piles (a green-black weed line
+## and barnacles where the tide washes them), X bracing between the piles, kerb timbers along both edges with cleats,
+## old tyres hung over the side as fenders and a steel ladder down to the water at the far end. `water_y` = sea level.
+static func jetty(k: PartKit, length: float, water_y: float) -> void:
+	var plank := Color(0.12, 0.075, 0.04)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 128
+	var n := int(length / 0.22)
+	for i in n:
+		var z := -0.11 - i * 0.22
+		k.box("wood", plank.darkened(rng.randf_range(0.0, 0.3)).lerp(Color(0.1, 0.1, 0.09), rng.randf_range(0.0, 0.3)),
+			Vector3(rng.randf_range(-0.02, 0.02), -0.03, z), Vector3(5.0, 0.06, 0.2))
+	for x: float in [-2.35, -0.8, 0.8, 2.35]:
+		k.box("wood", plank.darkened(0.35), Vector3(x, -0.21, -length * 0.5), Vector3(0.15, 0.3, length))
+	var piles := int(length / 3.7) + 1
+	for i in piles:
+		var z := -1.5 - i * 3.7
+		if z < -length + 0.2:
+			z = -length + 0.3
+		k.box("wood", plank.darkened(0.45), Vector3(0, -0.48, z), Vector3(5.3, 0.25, 0.3))
+		for sx: float in [-1.0, 1.0]:
+			var x := sx * 2.4
+			k.cyl("wood", Color(0.09, 0.07, 0.05), Vector3(x, -0.4, z), Vector3(x, water_y - 2.4, z), 0.18, -1.0, 12, false)
+			k.cyl("wood", Color(0.03, 0.05, 0.03), Vector3(x, water_y + 0.45, z), Vector3(x, water_y - 0.3, z), 0.187, -1.0, 12, false)
+			for b in 6:   # barnacles just above the weed
+				var a := b * 1.1 + i
+				k.box("paint_matte", Color(0.45, 0.44, 0.4), Vector3(x + cos(a) * 0.19, water_y + 0.5 + 0.04 * float(b % 3), z + sin(a) * 0.19),
+					Vector3(0.03, 0.02, 0.03))
+		k.tube("wood", Color(0.08, 0.06, 0.045), PackedVector3Array([Vector3(-2.4, -0.65, z), Vector3(2.4, water_y + 0.2, z)]), 0.06, 6)
+		k.tube("wood", Color(0.08, 0.06, 0.045), PackedVector3Array([Vector3(2.4, -0.65, z), Vector3(-2.4, water_y + 0.2, z)]), 0.06, 6)
+	for sx: float in [-1.0, 1.0]:
+		k.box("wood", plank.darkened(0.2), Vector3(sx * 2.42, 0.075, -length * 0.5), Vector3(0.16, 0.15, length))
+		var c := 0
+		var z := -3.5
+		while z > -length + 1.0:   # cleats on the kerb, a tyre fender hung under every other one
+			var p := Vector3(sx * 2.42, 0.15, z)
+			k.box("cast", Color(0.06, 0.06, 0.06), p + Vector3(0, 0.02, 0), Vector3(0.1, 0.04, 0.1))
+			k.box("cast", Color(0.06, 0.06, 0.06), p + Vector3(0, 0.07, 0), Vector3(0.07, 0.05, 0.38))
+			if c % 2 == 0:
+				var t := Vector3(sx * 2.62, -0.75, z)
+				k.torus("rubber", Color(0.025, 0.025, 0.025), t, Vector3(1, 0, 0), 0.3, 0.1, 16, 8)
+				k.tube("cloth", Color(0.35, 0.3, 0.17), PackedVector3Array([p + Vector3(0, 0.07, 0), Vector3(sx * 2.55, 0.0, z),
+					t + Vector3(0, 0.38, 0)]), 0.012, 5, false)
+			c += 1
+			z -= 7.0
+	# Ladder down to the water at the far end, on the left.
+	var lz := -length + 1.2
+	for dz: float in [-0.22, 0.22]:
+		k.tube("metal_dark", Color(0.12, 0.12, 0.11), PackedVector3Array([Vector3(-2.5, 0.9, lz + dz), Vector3(-2.55, 0.0, lz + dz),
+			Vector3(-2.6, water_y - 0.8, lz + dz)]), 0.022, 8)
+	for r in 7:
+		var y := -0.3 - r * 0.3
+		k.cyl("metal_dark", Color(0.18, 0.13, 0.08), Vector3(-2.57, y, lz - 0.22), Vector3(-2.57, y, lz + 0.22), 0.016, -1.0, 6)
+
+
+## A crane leg (0.6 m square, `h` tall, origin at its foot): a welded box section with stiffener plates and a seam,
+## yellow and black hazard bands at the foot, a base plate with anchor bolts and a caged ladder up one face.
+static func crane_leg(k: PartKit, h: float) -> void:
+	var yellow := Color(0.5, 0.28, 0.02)
+	k.box("paint", yellow, Vector3(0, h * 0.5, 0), Vector3(0.6, h, 0.6))
+	k.box("metal_dark", Color(0.08, 0.08, 0.08), Vector3(0, 0.03, 0), Vector3(1.0, 0.06, 1.0))
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.bolt(Vector3(sx * 0.4, 0.06, sz * 0.4), Vector3.UP, 0.03, Color(0.2, 0.2, 0.18))
+	for i in 6:   # hazard bands
+		k.box("paint", Color(0.02, 0.02, 0.02) if i % 2 == 0 else yellow.lightened(0.1), Vector3(0, 0.25 + i * 0.25, 0),
+			Vector3(0.61, 0.25, 0.61), Basis(Vector3.UP, 0.0))
+	var y := 2.5
+	while y < h - 0.5:
+		for sx: float in [-1.0, 1.0]:
+			k.box("paint", yellow.darkened(0.15), Vector3(sx * 0.31, y, 0), Vector3(0.02, 0.08, 0.6))
+			k.box("paint", yellow.darkened(0.15), Vector3(0, y, sx * 0.31), Vector3(0.6, 0.08, 0.02))
+		y += 2.0
+	for sx: float in [-1.0, 1.0]:   # ladder on the +z face
+		k.box("metal", Color(0.3, 0.3, 0.28), Vector3(sx * 0.2, h * 0.5 + 0.5, 0.42), Vector3(0.04, h - 1.0, 0.04))
+	var r := 1.2
+	while r < h - 0.2:
+		k.cyl("metal", Color(0.3, 0.3, 0.28), Vector3(-0.2, r, 0.42), Vector3(0.2, r, 0.42), 0.012, -1.0, 6)
+		r += 0.3
+	var c := 3.0
+	while c < h - 0.2:   # cage hoops
+		k.torus("metal", Color(0.4, 0.3, 0.05), Vector3(0, c, 0.65), Vector3.UP, 0.33, 0.012, 14, 4)
+		c += 1.2
+
+
+## One section of the crane's girder (2.4 × 0.7 × 0.9 m, origin at its centre): a box girder with flanges, web
+## stiffeners, a walkway grating along the top with a handrail on one side, a hoist trolley rail under it.
+static func girder(k: PartKit) -> void:
+	var yellow := Color(0.5, 0.28, 0.02)
+	k.box("paint", yellow, Vector3.ZERO, Vector3(2.4, 0.6, 0.7))
+	for sy: float in [-1.0, 1.0]:
+		k.box("paint", yellow.darkened(0.1), Vector3(0, sy * 0.32, 0), Vector3(2.4, 0.04, 0.9))
+	for i in 5:
+		for sz: float in [-1.0, 1.0]:
+			k.box("paint", yellow.darkened(0.2), Vector3(-1.0 + i * 0.5, 0, sz * 0.36), Vector3(0.02, 0.56, 0.03))
+	for i in 12:
+		k.box("metal_dark", Color(0.12, 0.12, 0.12), Vector3(-1.1 + i * 0.2, 0.345, 0), Vector3(0.03, 0.01, 0.86))
+	for x: float in [-1.15, 0.0]:
+		k.cyl("paint", Color(0.6, 0.5, 0.05), Vector3(x + 0.6, 0.34, -0.43), Vector3(x + 0.6, 1.3, -0.43), 0.02, -1.0, 6)
+	k.cyl("paint", Color(0.6, 0.5, 0.05), Vector3(-1.2, 1.3, -0.43), Vector3(1.2, 1.3, -0.43), 0.022, -1.0, 6)
+	k.cyl("paint", Color(0.6, 0.5, 0.05), Vector3(-1.2, 0.85, -0.43), Vector3(1.2, 0.85, -0.43), 0.016, -1.0, 6)
+	k.box("metal_dark", Color(0.1, 0.1, 0.1), Vector3(0, -0.4, 0), Vector3(2.4, 0.12, 0.08))   # trolley rail
