@@ -427,19 +427,21 @@ static func _bonfire(root: Node3D) -> void:
 	seats.commit(root, "Driftwood", 60.0)
 	_seat(root, "Seat0", Vector3(-0.9, 0, 0.05), 0.0)       # facing −Z: the fire, then the sea
 	_seat(root, "Seat1", Vector3(0.9, 0, 0.05), 0.0)
-	# Palms.
-	var trunk := _photo("bark_brown_02", 1.0, {"wetness": 0.05, "porosity": 0.9}, NightKit.paint(Color(0.3, 0.24, 0.17), 0.9))
-	var frond := NightKit.paint(Color(0.08, 0.16, 0.07), 0.8)
+	# Palms (D-1385): ringed curving trunks and feathered fronds; two variants for the four trees.
+	var i_palm := 0
 	for p in [Vector3(-8, 0, 5), Vector3(7.5, 0, 6.5), Vector3(-12, 0, -4), Vector3(13, 0, 1)]:
-		var t := CylinderMesh.new()
-		t.top_radius = 0.12
-		t.bottom_radius = 0.2
-		t.height = 6.5
-		NightKit.mesh(root, t, trunk, p + Vector3(0, 3.25, 0), Vector3(0, 0, 0.12))
-		for k in 7:
-			var leaf := BoxMesh.new()
-			leaf.size = Vector3(2.6, 0.04, 0.5)
-			NightKit.mesh(root, leaf, frond, p + Vector3(0.4, 6.4, 0), Vector3(0, TAU * k / 7.0, -0.35))
+		var tree := Node3D.new()
+		tree.name = "Palm%d" % i_palm
+		tree.position = p
+		tree.rotation.y = i_palm * 1.7
+		root.add_child(tree)
+		var key := "date_palm_%d" % (i_palm % 2)
+		var seed_i := 300 + (i_palm % 2) * 17
+		var k := PartKit.new()
+		if not PartKit.cached(key):
+			NatureParts.coconut_palm(k, 6.6 - (i_palm % 2) * 0.8, seed_i)
+		k.commit(tree, "Look", 200.0, key)
+		i_palm += 1
 	# The bay: a line of city lights far across the water, and a lighthouse blinking at the point.
 	if _real():
 		var rng := RandomNumberGenerator.new()
