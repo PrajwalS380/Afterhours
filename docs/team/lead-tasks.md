@@ -507,6 +507,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-456 | Headband sits on the forehead above the brows (D-1495). | D-1495 | **done** |
 | L-457 | Nose and ears shade as matte skin without white rims (D-1496). | D-1496 | **done** |
 | L-458 | Closed mouth shows lit lips, no black lower lip or glint (D-1497). | D-1497 | **done** |
+| L-459 | Nose blends into the face: no rectangle, no hard line under it (D-1498). | D-1498 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

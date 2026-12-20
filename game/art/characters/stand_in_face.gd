@@ -605,6 +605,30 @@ static func _nose_row(v: float) -> Array:
 ## The nose (D-1259), in the head bone's frame: a patch of skin over the face that rises out of it — so it blends in
 ## with no edge — into the bridge, the rounded tip and the nostril wings, and turns under the tip to the nostrils and
 ## the upper lip. Its own colours (the skin; the nostrils dark), cached per skin colour.
+## The head loft's skin UV (BodyLoft.add) at head-frame point (x, y) on the face: u is the distance round the ring
+## from the head's right side (angle / TAU × the ring's length round), v the height in the body. A patch laid on the
+## face with these UVs (the nose) shows the same pores and blotches as the skin under it, so its edge disappears.
+## D-1498: without UVs the nose shaded as plain skin and showed as a lighter rectangle from the brow to the lip.
+static func head_uv(x: float, y: float) -> Vector2:
+	var v := clampf((y - HEAD_C.y) / HEAD_R.y, -0.999, 0.999)
+	var k := sqrt(1.0 - v * v)
+	var ra := HEAD_R.x * k
+	var rb := HEAD_R.z * k
+	var round_len := PI * (3.0 * (ra + rb) - sqrt((3.0 * ra + rb) * (ra + 3.0 * rb)))
+	var a := acos(clampf(x / ra, -1.0, 1.0))      # the face is the front half: 0 at the right side, PI/2 ahead
+	return Vector2(a / TAU * round_len, BodyLoft.HEAD_Y + y)
+
+
+## The head loft's normal near head-frame (x, y): the face (ellipsoid + relief) sampled as coarsely as the loft's
+## rings and sides, so a patch's edge shades exactly like the skin beside it (D-1498).
+static func head_normal(x: float, y: float) -> Vector3:
+	var d := 0.0045
+	var a := on_head(x + d, y, 0.0) - on_head(x - d, y, 0.0)
+	var b := on_head(x, y + d, 0.0) - on_head(x, y - d, 0.0)
+	var n := a.cross(b).normalized()
+	return n if n.z < 0.0 else -n
+
+
 static func nose_mesh(skin: Color) -> ArrayMesh:
 	var key := skin.to_html()
 	if _noses.has(key):
@@ -626,6 +650,7 @@ static func nose_mesh(skin: Color) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
 	var out := Vector3(0, -0.35, -1).normalized()
 	for j in rows + 1:
 		for i in cols + 1:
@@ -638,8 +663,17 @@ static func nose_mesh(skin: Color) -> ArrayMesh:
 			var away := Vector3(p.x, 0.0, p.z - HEAD_C.z) + out * 0.02
 			if n.dot(away) < 0.0:
 				n = -n
+			# D-1498: toward its edges the patch takes the head's own normal (the loft samples the face ~9 mm apart,
+			# so its shading is softer than this fine grid's): the shade then runs on across the edge with no step.
+			var xf := absf(lerpf(-1.0, 1.0, float(i) / cols))
+			var vf := float(j) / rows
+			# Under the tip the nose turns down into the lip: the turn is eased over its last third (a fully
+			# downward face ended in a hard, dark horizontal line across the wings).
+			var inner := smoothstep(1.0, 0.55, xf) * smoothstep(0.0, 0.25, vf) * lerpf(0.0, 1.0, smoothstep(1.0, 0.7, vf))
+			n = head_normal(p.x, p.y).lerp(n, inner).normalized()
 			verts.append(p)
 			normals.append(n)
+			uvs.append(head_uv(p.x, p.y))
 			var dark := nostril(p.x, p.y) * smoothstep(0.066, 0.063, p.y)
 			var tip := exp(-pow(p.x / 0.009, 2.0) - pow((p.y - 0.07) / 0.007, 2.0))   # the tip a touch redder
 			# D-1496: every colour keeps the skin's alpha (the PEOPLE shader's material kind); the dark nostrils were
@@ -662,10 +696,12 @@ static func nose_mesh(skin: Color) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.set_meta("own_colors", true)
+	mesh.set_meta("own_uv", true)   # D-1498: the head's own skin UVs, so the pores and blotches run on across the nose
 	_noses[key] = mesh
 	return mesh
 
