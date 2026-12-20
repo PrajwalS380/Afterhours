@@ -364,25 +364,37 @@ func _build_coach() -> void:
 	parts.name = "CoachParts"
 	_world.add_child(parts)
 	k.commit(parts, "Look", 40.0, "ride_coach")
-	# Grab handles hanging from the rails: they swing with the train.
-	var hm := BoxMesh.new()
-	hm.size = Vector3(0.025, 0.26, 0.012)
-	var loop_m := TorusMesh.new()
-	loop_m.inner_radius = 0.052
-	loop_m.outer_radius = 0.068
-	loop_m.rings = 12
-	loop_m.ring_segments = 6
-	var yellow := NightKit.paint(Color(0.95, 0.75, 0.1), 0.5)
+	# Grab handles hanging from the rails: they swing with the train. D-1454: one mesh each (clamp, strap, buckle,
+	# ring and grip sleeve, all one finish), so a handle is a single draw call.
+	var hk := PartKit.new(false)
+	grab_handle(hk)
+	var hm := hk.mesh()
 	var hx := -8.0
 	while hx <= 8.0:
 		for side in [-1.0, 1.0]:
 			var h := Node3D.new()
 			h.position = Vector3(hx, 1.95, side * 0.55)
-			NightKit.mesh(h, hm, yellow, Vector3(0, -0.16, 0))
-			NightKit.mesh(h, loop_m, yellow, Vector3(0, -0.33, 0), Vector3(PI * 0.5, 0, 0))
+			var mi := MeshInstance3D.new()
+			mi.mesh = hm
+			h.add_child(mi)
 			_world.add_child(h)
 			_handles.append(h)
 		hx += 1.0
+
+
+## A hanging grab handle (D-1454; origin on the rail): a grey clamp round the rail with its screw, a yellow webbing
+## strap stitched back on itself, a buckle, a moulded yellow ring and a black grip sleeve along its bottom.
+static func grab_handle(k: PartKit) -> void:
+	var yellow := Color(0.95, 0.75, 0.1)
+	k.box("plastic_gloss", Color(0.55, 0.56, 0.56), Vector3(0, 0.0, 0), Vector3(0.04, 0.05, 0.045))
+	k.cyl("plastic_gloss", Color(0.7, 0.7, 0.7), Vector3(0, 0.0, 0.023), Vector3(0, 0.0, 0.03), 0.006, -1.0, 6)
+	k.box("plastic_gloss", yellow.darkened(0.15), Vector3(0, -0.15, 0), Vector3(0.026, 0.22, 0.006))
+	k.box("plastic_gloss", yellow.darkened(0.25), Vector3(0, -0.1, 0.004), Vector3(0.026, 0.08, 0.003))   # folded back
+	for y: float in [-0.065, -0.135]:
+		k.box("plastic_gloss", yellow.darkened(0.4), Vector3(0, y, 0.0058), Vector3(0.02, 0.002, 0.001))   # stitching
+	k.box("plastic_gloss", Color(0.2, 0.2, 0.2), Vector3(0, -0.265, 0), Vector3(0.032, 0.02, 0.012))   # buckle
+	k.torus("plastic_gloss", yellow, Vector3(0, -0.335, 0), Vector3.BACK, 0.06, 0.009, 18, 6)
+	k.cyl("plastic_gloss", Color(0.06, 0.06, 0.06), Vector3(-0.035, -0.389, 0), Vector3(0.035, -0.389, 0), 0.012, -1.0, 8)
 
 
 ## The city: dark blocks with lit windows, overhead wire masts close by, sodium lamps below, two platforms.
