@@ -553,9 +553,9 @@ static var _noses := {}
 ## The nose's profile down its middle (D-1259): [head-local y, height off the face, lateral half-width]. From the
 ## root between the eyes, down the bridge to the rounded tip, then under it to where it meets the upper lip.
 const NOSE_PROFILE := [
-	[0.128, 0.0, 0.006], [0.118, 0.0035, 0.0058], [0.105, 0.0075, 0.0062], [0.092, 0.0108, 0.007],
-	[0.081, 0.0142, 0.0085], [0.074, 0.0172, 0.0098], [0.069, 0.018, 0.0105], [0.0655, 0.0162, 0.011],
-	[0.063, 0.0118, 0.0118], [0.0612, 0.0062, 0.0122], [0.0598, 0.0022, 0.0124], [0.0588, 0.0, 0.0125],
+	[0.128, 0.0, 0.0068], [0.118, 0.0035, 0.0064], [0.105, 0.0075, 0.0068], [0.092, 0.0108, 0.0078],
+	[0.081, 0.0142, 0.0096], [0.074, 0.0172, 0.0114], [0.069, 0.018, 0.0124], [0.0655, 0.0162, 0.013],
+	[0.063, 0.0118, 0.0136], [0.0612, 0.0062, 0.014], [0.0598, 0.0022, 0.0142], [0.0588, 0.0, 0.0143],
 ]
 const NOSE_HALF := 0.027             ## half the width of the patch that carries it (it fades to nothing there)
 
@@ -566,17 +566,20 @@ const NOSE_HALF := 0.027             ## half the width of the patch that carries
 static func nose_height(x: float, v: float) -> float:
 	var p := _nose_row(v)
 	var ax := absf(x)
-	var h := float(p[1]) * exp(-pow(ax / float(p[2]), 2.6))
+	var h := float(p[1]) * exp(-pow(ax / float(p[2]), 2.2))   # D-1520: rounder sides (2.6 made a hard ridge that caught a white streak)
 	var y := float(p[0])
-	var wing := 0.0085 * smoothstep(0.082, 0.068, y) * smoothstep(0.0586, 0.062, y)
-	h += wing * exp(-pow((ax - 0.0128) / 0.0047, 2.0))
-	h -= 0.0009 * exp(-pow((ax - 0.0192) / 0.0021, 2.0)) * smoothstep(0.082, 0.07, y) * smoothstep(0.0575, 0.0615, y)
+	# D-1520: a real nose is about 3.5 cm across its wings and 2.5 cm across the tip; it was a thin ridge with two dots
+	var wing := 0.0098 * smoothstep(0.083, 0.068, y) * smoothstep(0.0586, 0.062, y)
+	h += wing * exp(-pow((ax - 0.0136) / 0.0054, 2.0))
+	h -= 0.0011 * exp(-pow((ax - 0.0205) / 0.0022, 2.0)) * smoothstep(0.083, 0.07, y) * smoothstep(0.0575, 0.0615, y)
 	return h
 
 
 ## The point where the nostrils sit (dark, pressed in): 0 … 1 at head-local (x, y) on the nose's underside.
 static func nostril(x: float, y: float) -> float:
-	var d := pow((absf(x) - 0.0062) / 0.0033, 2.0) + pow((y - 0.0618) / 0.0019, 2.0)
+	# D-1520: teardrop-wide ovals, angled in toward the tip (round black dots read as a cartoon's)
+	var dx := absf(x) - 0.0068 - (y - 0.0618) * 0.6
+	var d := pow(dx / 0.0042, 2.0) + pow((y - 0.0618) / 0.0021, 2.0)
 	return 1.0 - smoothstep(0.55, 1.0, d)
 
 
@@ -677,7 +680,7 @@ static func nose_mesh(skin: Color) -> ArrayMesh:
 			# D-1496: every colour keeps the skin's alpha (the PEOPLE shader's material kind); the dark nostrils were
 			# alpha 1, so the blend toward them passed through 0.95, the wet-eye kind, and lit a glossy white ring.
 			var c := skin.lerp(Color(skin.r * 1.02, skin.g * 0.9, skin.b * 0.88, skin.a), tip * 0.5)
-			colors.append(c.lerp(Color(skin.r * 0.25, skin.g * 0.15, skin.b * 0.14, skin.a), dark))
+			colors.append(c.lerp(Color(skin.r * 0.3, skin.g * 0.19, skin.b * 0.17, skin.a), dark * 0.92))
 	var idx := PackedInt32Array()
 	for j in rows:
 		for i in cols:
