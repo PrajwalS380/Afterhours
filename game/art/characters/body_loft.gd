@@ -158,8 +158,10 @@ static func fingers(s: float) -> Array:
 	# A relaxed hand (D-1251): the fingers curl in toward the palm, the little finger most, and are a touch slimmer so
 	# they read as four (at 9 mm they overlapped and looked fused). Each has its knuckle and middle joint a little
 	# fuller than the bone between.
-	for f: Array in [[-0.0255, 0.741, 0.0084, 0.017], [-0.0085, 0.731, 0.0087, 0.021], [0.0083, 0.737, 0.0084, 0.024],
-			[0.0242, 0.754, 0.0073, 0.025]]:
+	# D-1494: a touch fuller and closer, so a relaxed hand's fingers lie against each other instead of reading as
+	# separate prongs, and the tips round off instead of tapering to points.
+	for f: Array in [[-0.0242, 0.741, 0.0091, 0.017], [-0.0080, 0.731, 0.0094, 0.021], [0.0080, 0.737, 0.0091, 0.024],
+			[0.0232, 0.754, 0.0080, 0.025]]:
 		var fz := -0.010 + float(f[0])
 		var tip := float(f[1])
 		var r := float(f[2])
@@ -172,8 +174,9 @@ static func fingers(s: float) -> Array:
 			[Vector3(x + curl * 0.2, top - span * 0.42, fz), r * 0.84, r * 0.92, "skin", {el: 1.0}],         # middle joint
 			[Vector3(x + curl * 0.42, top - span * 0.62, fz), r * 0.72, r * 0.8, "skin", {el: 1.0}],
 			[Vector3(x + curl * 0.62, top - span * 0.78, fz), r * 0.7, r * 0.78, "skin", {el: 1.0}],         # end joint
-			[Vector3(x + curl * 0.85, tip + 0.004, fz), r * 0.58, r * 0.64, "skin", {el: 1.0}],              # fingertip
-			[Vector3(x + curl, tip, fz), r * 0.28, r * 0.3, "skin", {el: 1.0}],
+			[Vector3(x + curl * 0.85, tip + 0.005, fz), r * 0.66, r * 0.72, "skin", {el: 1.0}],              # fingertip
+			[Vector3(x + curl * 0.95, tip + 0.0015, fz), r * 0.5, r * 0.55, "skin", {el: 1.0}],
+			[Vector3(x + curl, tip, fz), r * 0.27, r * 0.29, "skin", {el: 1.0}],
 		])
 	return out
 
@@ -183,7 +186,7 @@ static func fingers(s: float) -> Array:
 static func nails(s: float) -> Array:
 	var out := []
 	for f: Array in fingers(s):
-		var tip: Array = f[f.size() - 2]
+		var tip: Array = f[f.size() - 3]   # the fingertip ring (D-1494 added one before the point)
 		var c: Vector3 = tip[0]
 		out.append([c + Vector3(s * float(tip[1]) * 0.78, 0.0035, 0), Vector3(0.0016, 0.0062, float(tip[2]) * 0.78)])
 	return out
@@ -197,10 +200,14 @@ static func thumb(s: float) -> Array:
 		# D-1301: the ball of the thumb is a real muscle pad on the palm side, starting inside the palm near the wrist
 		[Vector3(x - 0.001 * s, 0.912, -0.016), 0.010, 0.011, "skin", {el: 1.0}],
 		[Vector3(x - 0.004 * s, 0.892, -0.027), 0.0145, 0.0158, "skin", {el: 1.0}],         # the ball of the thumb
-		[Vector3(x - 0.007 * s, 0.872, -0.037), 0.0118, 0.0124, "skin", {el: 1.0}],
-		[Vector3(x - 0.009 * s, 0.858, -0.042), 0.0098, 0.0104, "skin", {el: 1.0}],         # thumb knuckle
-		[Vector3(x - 0.013 * s, 0.830, -0.047), 0.0078, 0.0082, "skin", {el: 1.0}],
-		[Vector3(x - 0.015 * s, 0.814, -0.047), 0.0045, 0.0048, "skin", {el: 1.0}],
+		# D-1494: the rest of the thumb stands clear in front of the index finger, as a relaxed thumb does (lying
+		# along the palm's edge it read as a ridge down the hand), and ends in a rounded tip.
+		[Vector3(x - 0.008 * s, 0.872, -0.040), 0.0118, 0.0124, "skin", {el: 1.0}],
+		[Vector3(x - 0.011 * s, 0.856, -0.049), 0.0098, 0.0104, "skin", {el: 1.0}],         # thumb knuckle
+		[Vector3(x - 0.016 * s, 0.832, -0.057), 0.0088, 0.0092, "skin", {el: 1.0}],
+		[Vector3(x - 0.019 * s, 0.814, -0.059), 0.0074, 0.0078, "skin", {el: 1.0}],
+		[Vector3(x - 0.020 * s, 0.807, -0.059), 0.0048, 0.005, "skin", {el: 1.0}],
+		[Vector3(x - 0.020 * s, 0.804, -0.059), 0.002, 0.0021, "skin", {el: 1.0}],
 	]
 
 
