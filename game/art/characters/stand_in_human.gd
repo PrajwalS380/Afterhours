@@ -389,13 +389,12 @@ func _add_mask(parts: Array) -> void:
 ## Headwear and eyewear on the head bone (AVA-007 slots, D-1200; ECO-005 store previews). Looks only.
 func _add_headwear(parts: Array) -> void:
 	match headwear:
-		"cap":
-			parts.append(["head", _sphere(0.115), Vector3(0, 0.17, 0.015), accent.darkened(0.3), Vector3(0.95, 0.6, 1.0), 0])
-			parts.append(["head", _box(Vector3(0.17, 0.015, 0.1)), Vector3(0, 0.15, -0.12), accent.darkened(0.45), Vector3.ONE, 0])
-		"beanie":   # knitted: a snug dome and a folded cuff above the brows
+		"cap":   # six panels, a button, the strap at the back, a curved peak (HeadwearLook, D-1483)
+			var cloth := Color(accent.darkened(0.3), BodyLoft.KIND.top)
+			parts.append(["head", HeadwearLook.cap(accent.darkened(0.3), hair_style), Vector3.ZERO, cloth, Vector3.ONE, 0])
+		"beanie":   # knitted, pulled down over the ears with a ribbed cuff (HeadwearLook, D-1483)
 			var knit := Color(accent.darkened(0.35), BodyLoft.KIND.top)   # shaded like cloth, with the weave
-			parts.append(["head", _sphere(0.117), Vector3(0, 0.175, 0.02), knit, Vector3(0.95, 0.78, 1.0), 0])
-			parts.append(["head", _torus(0.088, 0.112), Vector3(0, 0.15, 0.012), knit.darkened(0.12), Vector3(0.98, 1.6, 1.08), 0])
+			parts.append(["head", HeadwearLook.beanie(accent.darkened(0.35), hair_style), Vector3.ZERO, knit, Vector3.ONE, 0])
 		"headband":
 			parts.append(["head", _headband(), Vector3.ZERO, Color(accent, BodyLoft.KIND.top), Vector3.ONE, 0])
 	var eyes := eyewear if eyewear != "" else ("glasses" if headwear == "glasses" else "")
