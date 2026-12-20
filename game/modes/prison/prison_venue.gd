@@ -23,6 +23,7 @@ var infirmary_door: StaticBody3D
 var window_bars: StaticBody3D
 var breach_body: StaticBody3D            ## the west yard fence section a breach tears out
 var breach_mesh: MeshInstance3D
+var breach_look: Node3D                  ## the barbed wire over the breach section (D-1394)
 var truck: Node3D                        ## the laundry truck by the gate (outside)
 var ambulance: Node3D
 var _lights_all: Array[Light3D] = []     ## everything a blackout turns off
@@ -223,6 +224,36 @@ func _library() -> void:
 	_look("prison_library_desk", Vector3(6.0, 0, 5.2), 0.0, func(k: PartKit) -> void: PrisonParts.desk(k, 2.0, 0.9, true))   # D-1393
 
 
+## The fence top along a run (D-1394): `at` the run's start, `yaw` turns local +x along it (outside +z).
+func _fence_top(at: Vector3, yaw: float, l: float, h: float) -> Node3D:
+	var node := Node3D.new()
+	node.name = "FenceTop"
+	node.position = at
+	node.rotation.y = yaw
+	add_child(node)
+	var k := PartKit.new()
+	PrisonParts.fence_top(k, h, l)
+	k.commit(node, "Look", 60.0)
+	return node
+
+
+## One PartKit mesh drawn at every transform (one draw call), no shadows (D-1394).
+func _instances(node_name: String, xfs: Array, build: Callable) -> void:
+	var k := PartKit.new(false)
+	build.call(k)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = k.mesh()
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+
+
 ## A cached PartKit look at `at` turned `yaw` (D-1393).
 func _look(key: String, at: Vector3, yaw: float, build: Callable) -> void:
 	var node := Node3D.new()
@@ -266,41 +297,48 @@ func _yard() -> void:
 	breach_body = _solid(Vector3(-hx, high * 0.5, (E.BREACH_Z.x + E.BREACH_Z.y) * 0.5), Vector3(0.1, high, E.BREACH_Z.y - E.BREACH_Z.x))
 	_solid(Vector3(-hx, high * 0.5, (E.BREACH_Z.y + z1) * 0.5), Vector3(0.1, high, z1 - E.BREACH_Z.y))
 	_solid(Vector3(0, high * 0.5, z1), Vector3(hx * 2, high, 0.1))
+	# Posts, barbed arms, razor-wire coil, the gate, the booth, the kit and the watchtower part by part (PrisonParts,
+	# D-1394); the boxes stay for collision only.
+	var posts := []
 	var z := z0 + 0.5
 	while z <= z1:
 		for sx in [-1, 1]:
-			_batch.box("fence", Vector3(sx * hx, high * 0.5, z), Vector3(0.1, high, 0.1), "iron")
+			_batch.box("fence", Vector3(sx * hx, high * 0.5, z), Vector3(0.1, high, 0.1), GreyboxBatch.HIDDEN + "iron")
+			posts.append(Transform3D(Basis(Vector3.UP, sx * PI * 0.5), Vector3(sx * hx, 0, z)))
 		z += 3.0
 	var x := -hx
 	while x <= hx:
-		_batch.box("fence", Vector3(x, high * 0.5, z1), Vector3(0.1, high, 0.1), "iron")
+		_batch.box("fence", Vector3(x, high * 0.5, z1), Vector3(0.1, high, 0.1), GreyboxBatch.HIDDEN + "iron")
+		posts.append(Transform3D(Basis(), Vector3(x, 0, z1)))
 		x += 3.0
-	for sx in [-1, 1]:   # the top rail with the wire coil (outward lean)
-		_batch.box("fence", Vector3(sx * hx, high + 0.1, (z0 + z1) * 0.5), Vector3(0.08, 0.08, z1 - z0), "iron", Vector3.ZERO, false)
-	_batch.box("fence", Vector3(0, high + 0.1, z1), Vector3(hx * 2, 0.08, 0.08), "iron", Vector3.ZERO, false)
+	_instances("FencePosts", posts, func(k: PartKit) -> void: PrisonParts.fence_post(k, high))
+	_fence_top(Vector3(hx, 0, z1), PI * 0.5, z1 - z0, high)
+	_fence_top(Vector3(-hx, 0, z0), -PI * 0.5, E.BREACH_Z.x - z0, high)
+	breach_look = _fence_top(Vector3(-hx, 0, E.BREACH_Z.x), -PI * 0.5, E.BREACH_Z.y - E.BREACH_Z.x, high)
+	_fence_top(Vector3(-hx, 0, E.BREACH_Z.y), -PI * 0.5, z1 - E.BREACH_Z.y, high)
+	_fence_top(Vector3(-hx, 0, z1), 0.0, hx * 2.0, high)
 	# The gate: a heavy frame in the fence by the guard booth.
-	_batch.box("gate", Vector3(7.4, 2.4, z1), Vector3(0.25, 4.8, 0.25), "iron")
-	_batch.box("gate", Vector3(10.6, 2.4, z1), Vector3(0.25, 4.8, 0.25), "iron")
-	_batch.box("gate", Vector3(9.0, 4.7, z1), Vector3(3.4, 0.25, 0.25), "iron", Vector3.ZERO, false)
-	_batch.box("gate", Vector3(9.0, 1.2, z1 + 0.05), Vector3(3.0, 0.08, 0.08), "iron", Vector3.ZERO, false)
-	_batch.box("gate", Vector3(11.0, 1.25, 23.8), Vector3(1.6, 2.5, 2.2), "station")       # the booth
-	_batch.box("gate", Vector3(10.17, 1.6, 23.8), Vector3(0.05, 0.9, 1.4), "iron", Vector3.ZERO, false)   # its window frame
+	_batch.box("gate", Vector3(7.4, 2.4, z1), Vector3(0.25, 4.8, 0.25), GreyboxBatch.HIDDEN + "iron")
+	_batch.box("gate", Vector3(10.6, 2.4, z1), Vector3(0.25, 4.8, 0.25), GreyboxBatch.HIDDEN + "iron")
+	_look("prison_yard_gate", Vector3(9.0, 0, z1), 0.0, func(k: PartKit) -> void: PrisonParts.yard_gate(k, 3.2, 4.8))
+	_batch.box("gate", Vector3(11.0, 1.25, 23.8), Vector3(1.6, 2.5, 2.2), GreyboxBatch.HIDDEN + "station")       # the booth
+	_look("prison_booth", Vector3(11.0, 0, 23.8), 0.0, PrisonParts.guard_booth)
 	# The ring painted on the tarmac (16 dashes), pull-up bars, a hoop on a pole, and the watchtower.
 	for k in 16:
 		var a := k * TAU / 16.0
 		_batch.box("yard_paint", C.STATIONS.yard + Vector3(sin(a), 0.004, cos(a)) * C.YARD_RING_R, Vector3(0.9, 0.008, 0.1),
 			"plaster", Vector3(0, rad_to_deg(a), 0), false)
 	for px in [-9.0, -7.4]:
-		_batch.box("yard_kit", Vector3(px, 1.15, 12.0), Vector3(0.08, 2.3, 0.08), "iron")
-	_batch.box("yard_kit", Vector3(-8.2, 2.25, 12.0), Vector3(1.6, 0.05, 0.05), "iron", Vector3.ZERO, false)
-	_batch.box("yard_kit", Vector3(8.0, 1.6, 12.0), Vector3(0.14, 3.2, 0.14), "iron")
-	_batch.box("yard_kit", Vector3(8.0, 3.2, 12.35), Vector3(1.2, 0.8, 0.05), "plaster", Vector3.ZERO, false)
+		_batch.box("yard_kit", Vector3(px, 1.15, 12.0), Vector3(0.08, 2.3, 0.08), GreyboxBatch.HIDDEN + "iron")
+	_look("prison_pullups", Vector3(-8.2, 0, 12.0), 0.0, func(k: PartKit) -> void: PrisonParts.pullup_bars(k, 1.6))
+	_batch.box("yard_kit", Vector3(8.0, 1.6, 12.0), Vector3(0.14, 3.2, 0.14), GreyboxBatch.HIDDEN + "iron")
+	_look("prison_hoop", Vector3(8.0, 0, 12.0), 0.0, PrisonParts.hoop)
 	for p in [Vector3(-12.0, 0, 25.0)]:
 		for sx in [-1, 1]:
 			for sz in [-1, 1]:
-				_batch.box("tower", p + Vector3(sx * 0.9, 2.5, sz * 0.9), Vector3(0.15, 5.0, 0.15), "iron")
-		_batch.box("tower", p + Vector3(0, 5.1, 0), Vector3(2.4, 0.2, 2.4), "station")
-		_batch.box("tower", p + Vector3(0, 6.4, 0), Vector3(2.6, 0.15, 2.6), "iron", Vector3.ZERO, false)
+				_batch.box("tower", p + Vector3(sx * 0.9, 2.5, sz * 0.9), Vector3(0.15, 5.0, 0.15), GreyboxBatch.HIDDEN + "iron")
+		_batch.box("tower", p + Vector3(0, 5.1, 0), Vector3(2.4, 0.2, 2.4), GreyboxBatch.HIDDEN + "station")
+		_look("prison_tower", p, 0.0, PrisonParts.watchtower)
 	# The wall of the block seen from the yard is the front wall; a drain and puddle by the door.
 	_batch.box("ground", Vector3(0, 0.005, 9.0), Vector3(0.5, 0.01, 0.5), "iron", Vector3.ZERO, false)
 
@@ -606,6 +644,8 @@ func open_part(id: String) -> void:
 		body.get_parent().remove_child(body)
 	if id == "breach" and breach_mesh:
 		breach_mesh.visible = false
+	if id == "breach" and breach_look:
+		breach_look.visible = false
 
 
 ## Blackout (DR-063): every light in the prison goes out; the night is lit only by the city's glow.

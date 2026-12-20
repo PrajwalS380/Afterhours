@@ -404,6 +404,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-353 | Model the hub viaduct's piers, wire masts and platform posts (D-1391). | D-1391 | **done** |
 | L-354 | Replace the station's block stair with a steel stair and foot-over-bridge (D-1392). | D-1392 | **done** |
 | L-355 | Model the prison's mess, workshop and library furniture (D-1393). | D-1393 | **done** |
+| L-356 | Model the prison yard's fence, gate, booth, kit and watchtower (D-1394). | D-1394 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

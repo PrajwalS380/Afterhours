@@ -192,3 +192,171 @@ static func desk(k: PartKit, w: float, d: float, books := false) -> void:
 			k.box("paint", c, Vector3(w * 0.25, 0.79 + i * 0.035, -0.1), Vector3(0.2, 0.032, 0.28), Basis(Vector3.UP, 0.15 * (i - 1)))
 		k.cyl("polymer", Color(0.1, 0.1, 0.1), Vector3(w * 0.38, 0.77, 0.15), Vector3(w * 0.38, 0.83, 0.15), 0.03, 0.02, 10)
 		k.cyl("polymer", Color(0.4, 0.15, 0.1), Vector3(w * 0.38, 0.83, 0.15), Vector3(w * 0.38, 0.9, 0.15), 0.012, 0.018, 8)
+
+
+# ---------------------------------------------------------------- the yard (D-1394)
+
+const GALV := Color(0.5, 0.52, 0.53)          ## galvanised steel as light paint
+
+
+## A yard fence post `h` m tall (origin at its foot, the outside +z): a round galvanised post in a concrete collar,
+## a domed cap, the outward-leaning arm that carries the barbed strands, a tension band for the chain-link.
+static func fence_post(k: PartKit, h: float) -> void:
+	k.cyl("paint_matte", Color(0.34, 0.33, 0.31), Vector3(0, 0, 0), Vector3(0, 0.08, 0), 0.14, 0.12, 12)
+	k.cyl("paint", GALV, Vector3(0, 0.08, 0), Vector3(0, h, 0), 0.045, -1.0, 10)
+	k.lathe("paint", GALV.lightened(0.1), Vector3(0, h, 0), Vector3.UP, PackedVector2Array([Vector2(0.052, 0), Vector2(0.05, 0.03), Vector2(0.0, 0.05)]), 10)
+	var a := Vector3(0, h - 0.35, 0.04)
+	var b := Vector3(0, h + 0.35, 0.5)
+	k.box("paint", GALV, (a + b) * 0.5, Vector3(0.04, (b - a).length(), 0.012), Basis(Vector3.RIGHT, atan2(b.z - a.z, b.y - a.y)))
+	for t in [0.0, 0.5, 1.0]:
+		k.box("paint", GALV.darkened(0.2), a.lerp(b, t) + Vector3(0, 0.01, 0), Vector3(0.05, 0.02, 0.02))
+	for y in [0.4, h * 0.5, h - 0.3]:
+		k.torus("paint", GALV.darkened(0.1), Vector3(0, y, 0), Vector3.UP, 0.052, 0.008, 10, 4)
+
+
+## A run of the fence top, `l` m along +x (origin at the first post's foot, the outside +z): the top rail, three
+## barbed strands along the leaning arms with their barbs, and a concertina coil of razor wire lying in the crook.
+static func fence_top(k: PartKit, h: float, l: float) -> void:
+	k.tube("paint", GALV, PackedVector3Array([Vector3(0, h - 0.1, 0), Vector3(l, h - 0.1, 0)]), 0.02, 6, false)
+	var a := Vector3(0, h - 0.35, 0.04)
+	var b := Vector3(0, h + 0.35, 0.5)
+	for t in [0.33, 0.66, 1.0]:
+		var p := a.lerp(b, t)
+		k.tube("paint", GALV.darkened(0.15), PackedVector3Array([p, p + Vector3(l, 0, 0)]), 0.003, 3, false)
+		var x := 0.1
+		while x < l:
+			k.box("paint", GALV.darkened(0.15), p + Vector3(x, 0, 0), Vector3(0.006, 0.03, 0.03), Basis(Vector3.RIGHT, 0.8))
+			x += 0.15
+	k.spring("paint", GALV.lightened(0.1), Vector3(0, h + 0.12, 0.28), Vector3(l, h + 0.12, 0.28), 0.24, 0.004, l / 0.22, 4)
+
+
+## The yard gate (origin on the ground at the middle of its opening, `w` m wide, the outside +z): two heavy box
+## posts in collars, a cross beam with a warning plate and a lamp, a sliding gate of a framed chain-link panel with
+## diagonal braces and its bottom roller on a track, a lock box with a hasp.
+static func yard_gate(k: PartKit, w: float, h: float) -> void:
+	var iron := IRON.lightened(0.2)
+	for s in [-1.0, 1.0]:
+		k.box("paint", iron, Vector3(s * w * 0.5, h * 0.5, 0), Vector3(0.25, h, 0.25))
+		k.box("paint_matte", Color(0.34, 0.33, 0.31), Vector3(s * w * 0.5, 0.06, 0), Vector3(0.5, 0.12, 0.5))
+		k.box("paint", iron.lightened(0.1), Vector3(s * w * 0.5, h + 0.02, 0), Vector3(0.3, 0.04, 0.3))
+	k.box("paint", iron, Vector3(0, h - 0.1, 0), Vector3(w + 0.25, 0.25, 0.25))
+	k.box("paint", Color(0.85, 0.7, 0.05), Vector3(0, h - 0.1, 0.13), Vector3(1.2, 0.2, 0.01))
+	k.box("paint", Color(0.85, 0.15, 0.1), Vector3(0, h - 0.1, 0.136), Vector3(1.0, 0.06, 0.004))
+	k.box("paint", Color(0.2, 0.2, 0.2), Vector3(0.9, h + 0.1, 0.1), Vector3(0.22, 0.14, 0.2))
+	k.box("glass", Color(0.9, 0.9, 0.8, 0.6), Vector3(0.9, h + 0.06, 0.2), Vector3(0.18, 0.08, 0.01))
+	# the gate leaf (closed), a little inside the posts
+	var gz := -0.18
+	var gw := w - 0.3
+	var gh := h - 0.5
+	for y in [0.12, gh * 0.5, gh]:
+		k.box("paint", iron, Vector3(0, y, gz), Vector3(gw, 0.06, 0.06))
+	for x in [-gw * 0.5, 0.0, gw * 0.5]:
+		k.box("paint", iron, Vector3(x, gh * 0.5 + 0.06, gz), Vector3(0.06, gh - 0.06, 0.06))
+	for s in [-1.0, 1.0]:
+		var ang := atan2(gh * 0.5 - 0.12, gw * 0.5)
+		k.box("paint", iron, Vector3(s * gw * 0.25, gh * 0.25 + 0.09, gz), Vector3(sqrt(pow(gw * 0.5, 2) + pow(gh * 0.5 - 0.12, 2)), 0.04, 0.03), Basis(Vector3.BACK, s * ang))
+	k.box("paint", Color(0.3, 0.3, 0.3), Vector3(0, 0.01, gz), Vector3(w + 2.0, 0.02, 0.1))                  # track
+	for x in [-gw * 0.35, gw * 0.35]:
+		k.cyl("paint", Color(0.2, 0.2, 0.2), Vector3(x, 0.06, gz - 0.05), Vector3(x, 0.06, gz + 0.05), 0.05, -1.0, 10)
+	k.box("paint", Color(0.18, 0.2, 0.18), Vector3(gw * 0.5 - 0.15, 1.1, gz + 0.06), Vector3(0.2, 0.25, 0.08))   # lock box
+	k.torus("paint", Color(0.6, 0.55, 0.3), Vector3(gw * 0.5 - 0.15, 0.95, gz + 0.11), Vector3.BACK, 0.03, 0.007, 10, 4)
+
+
+## The guard booth (origin on the ground at its middle, 1.6 × 2.2 m, window side −x): rendered block walls with a
+## plinth, a big sliding window with a steel frame and a counter, a flat roof slab overhanging with a drip edge, a
+## door on +z with a number, a tube light under the overhang, an AC box, a cable to the roof.
+static func guard_booth(k: PartKit) -> void:
+	var wall := Color(0.55, 0.52, 0.45)
+	var hx := 0.8
+	var hz := 1.1
+	var h := 2.5
+	k.box("paint_matte", wall.darkened(0.35), Vector3(0, 0.15, 0), Vector3(hx * 2 + 0.06, 0.3, hz * 2 + 0.06))
+	# walls with the window hole on −x (frame pieces)
+	k.box("paint_matte", wall, Vector3(0, h * 0.5, 0), Vector3(hx * 2 - 0.02, h, hz * 2 - 0.02))
+	k.box("glass", Color(0.12, 0.16, 0.18, 0.7), Vector3(-hx - 0.003, 1.6, 0), Vector3(0.01, 0.9, 1.4))
+	for y in [1.15, 2.05]:
+		k.box("paint", IRON.lightened(0.15), Vector3(-hx - 0.02, y, 0), Vector3(0.05, 0.05, 1.5))
+	for z in [-0.72, 0.0, 0.72]:
+		k.box("paint", IRON.lightened(0.15), Vector3(-hx - 0.02, 1.6, z), Vector3(0.05, 0.9, 0.04))
+	k.box("paint", Color(0.4, 0.4, 0.4), Vector3(-hx - 0.12, 1.12, 0), Vector3(0.24, 0.04, 1.4))              # counter
+	k.box("paint_matte", wall.lightened(0.15), Vector3(0, h + 0.08, 0), Vector3(hx * 2 + 0.6, 0.16, hz * 2 + 0.6))   # roof
+	k.box("paint_matte", wall.darkened(0.25), Vector3(0, h + 0.0, 0), Vector3(hx * 2 + 0.62, 0.02, hz * 2 + 0.62))
+	k.box("paint", Color(0.2, 0.3, 0.42), Vector3(0.2, 1.0, hz + 0.005), Vector3(0.8, 2.0, 0.02))             # door
+	k.box("paint", Color(0.6, 0.55, 0.3), Vector3(-0.12, 1.0, hz + 0.025), Vector3(0.04, 0.12, 0.02))
+	k.box("paint", Color(0.9, 0.9, 0.85), Vector3(0.2, 1.75, hz + 0.02), Vector3(0.2, 0.12, 0.005))
+	k.box("glass", Color(0.9, 0.95, 1.0, 0.9), Vector3(-hx - 0.2, h - 0.04, 0), Vector3(0.05, 0.03, 0.9))     # tube
+	k.box("paint", Color(0.75, 0.75, 0.72), Vector3(0.0, 2.0, -hz - 0.15), Vector3(0.7, 0.45, 0.28))         # AC box
+	k.cyl("paint", Color(0.15, 0.15, 0.15), Vector3(0.0, 2.0, -hz - 0.3), Vector3(0.0, 2.0, -hz - 0.31), 0.17, -1.0, 16)
+
+
+## Pull-up bars (origin on the ground between the posts, `w` m apart): two posts set in concrete, a knurled bar,
+## a lower bar for dips; and the basketball hoop on its own pole (`hoop`): a cranked pole, a backboard with its
+## painted square, the ring and a torn chain net.
+static func pullup_bars(k: PartKit, w: float) -> void:
+	for s in [-1.0, 1.0]:
+		k.cyl("paint_matte", Color(0.34, 0.33, 0.31), Vector3(s * w * 0.5, 0, 0), Vector3(s * w * 0.5, 0.06, 0), 0.15, 0.13, 12)
+		k.cyl("paint", Color(0.15, 0.3, 0.2), Vector3(s * w * 0.5, 0.06, 0), Vector3(s * w * 0.5, 2.3, 0), 0.04, -1.0, 10)
+		k.lathe("paint", Color(0.15, 0.3, 0.2), Vector3(s * w * 0.5, 2.3, 0), Vector3.UP, PackedVector2Array([Vector2(0.045, 0), Vector2(0.0, 0.03)]), 10)
+	k.cyl("paint", GALV.lightened(0.1), Vector3(-w * 0.5, 2.25, 0), Vector3(w * 0.5, 2.25, 0), 0.016, -1.0, 8)
+	k.cyl("paint", GALV, Vector3(-w * 0.5, 1.2, 0), Vector3(w * 0.5, 1.2, 0), 0.02, -1.0, 8)
+
+
+static func hoop(k: PartKit) -> void:
+	var pole := Color(0.2, 0.22, 0.4)
+	k.cyl("paint_matte", Color(0.34, 0.33, 0.31), Vector3(0, 0, 0), Vector3(0, 0.08, 0), 0.2, 0.18, 12)
+	k.tube("paint", pole, PackedVector3Array([Vector3(0, 0.08, 0), Vector3(0, 2.6, 0), Vector3(0, 2.9, 0.25), Vector3(0, 3.0, 0.3)]), 0.07, 10)
+	var bb := Vector3(0, 3.2, 0.35)
+	k.box("paint", Color(0.85, 0.85, 0.82), bb, Vector3(1.2, 0.8, 0.03))
+	k.box("paint", Color(0.7, 0.15, 0.1), bb + Vector3(0, -0.12, 0.017), Vector3(0.45, 0.32, 0.003))
+	k.box("paint", Color(0.85, 0.85, 0.82), bb + Vector3(0, -0.12, 0.019), Vector3(0.39, 0.26, 0.003))
+	var ring := bb + Vector3(0, -0.3, 0.27)
+	k.torus("paint", Color(0.85, 0.35, 0.08), ring, Vector3.UP, 0.23, 0.01, 20, 5)
+	k.box("paint", Color(0.85, 0.35, 0.08), bb + Vector3(0, -0.3, 0.05), Vector3(0.12, 0.02, 0.06))
+	for i in 10:
+		var a := TAU * i / 10.0
+		var top := ring + Vector3(cos(a), 0, sin(a)) * 0.22
+		var bot := ring + Vector3(cos(a + 0.3), -0.38 - 0.06 * float(i % 3), sin(a + 0.3)) * Vector3(0.14, 1, 0.14) + Vector3(0, -0.0, 0)
+		k.cyl("paint", Color(0.55, 0.55, 0.52), top, Vector3(bot.x, ring.y - 0.38 - 0.05 * float(i % 3), bot.z), 0.003, -1.0, 3, false)
+
+
+## The watchtower (origin on the ground at its middle): four steel legs on footings with cross-bracing, a ladder up
+## the inside, a checker-plate platform at 5 m with a railing and kick plates, corner posts carrying a pitched tin
+## roof, a searchlight on a yoke at the front corner (+x, +z) and a cable down a leg.
+static func watchtower(k: PartKit) -> void:
+	var s := IRON.lightened(0.18)
+	var d := 0.9
+	var top := 5.0
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			k.box("paint_matte", Color(0.34, 0.33, 0.31), Vector3(sx * d, 0.1, sz * d), Vector3(0.45, 0.2, 0.45))
+			k.box("paint", s, Vector3(sx * d, top * 0.5, sz * d), Vector3(0.15, top, 0.15))
+	for y0 in [0.4, 1.9, 3.4]:   # cross bracing in two bays per face
+		for f in 4:
+			var b := Basis(Vector3.UP, f * PI * 0.5)
+			for sgn in [-1.0, 1.0]:
+				var a := b * Vector3(-d, y0 + (0.0 if sgn > 0 else 1.4), d)
+				var c := b * Vector3(d, y0 + (1.4 if sgn > 0 else 0.0), d)
+				k.tube("paint", s.lightened(0.05), PackedVector3Array([a, c]), 0.025, 5, false)
+			k.box("paint", s, b * Vector3(0, y0, d), Vector3(d * 2.0, 0.06, 0.06), b)
+	for sx in [-0.22, 0.22]:   # ladder
+		k.box("paint", GALV, Vector3(sx, top * 0.5, -d + 0.25), Vector3(0.04, top, 0.04))
+	for i in 16:
+		k.cyl("paint", GALV, Vector3(-0.22, 0.3 + i * 0.3, -d + 0.25), Vector3(0.22, 0.3 + i * 0.3, -d + 0.25), 0.014, -1.0, 6)
+	k.box("paint", s, Vector3(0, top + 0.1, 0), Vector3(2.4, 0.2, 2.4))
+	k.box("paint", GALV.darkened(0.2), Vector3(0, top + 0.205, 0), Vector3(2.36, 0.01, 2.36))
+	for f in 4:
+		var b := Basis(Vector3.UP, f * PI * 0.5)
+		k.box("paint", s, b * Vector3(0, top + 0.3, 1.18), Vector3(2.4, 0.2, 0.02), b)                         # kick plate
+		k.tube("paint", GALV, PackedVector3Array([b * Vector3(-1.18, top + 1.1, 1.18), b * Vector3(1.18, top + 1.1, 1.18)]), 0.025, 6)
+		k.tube("paint", GALV, PackedVector3Array([b * Vector3(-1.18, top + 0.65, 1.18), b * Vector3(1.18, top + 0.65, 1.18)]), 0.018, 6)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			k.cyl("paint", s, Vector3(sx * 1.15, top + 0.2, sz * 1.15), Vector3(sx * 1.15, top + 1.35, sz * 1.15), 0.04, -1.0, 8)
+	for side in [-1.0, 1.0]:   # pitched roof
+		k.box("paint", Color(0.3, 0.32, 0.3), Vector3(0, top + 1.55, side * 0.68), Vector3(2.7, 0.03, 1.45), Basis(Vector3.RIGHT, side * 0.28))
+	k.box("paint", Color(0.25, 0.27, 0.25), Vector3(0, top + 1.75, 0), Vector3(2.75, 0.06, 0.08))
+	var sl := Vector3(0.9, top + 1.25, 0.9)
+	k.box("paint", Color(0.2, 0.2, 0.2), sl + Vector3(0, -0.1, 0), Vector3(0.06, 0.2, 0.3))
+	k.cyl("paint", Color(0.25, 0.25, 0.24), sl + Vector3(0, 0.05, -0.15), sl + Vector3(0, 0.05, 0.2), 0.14, 0.16, 16)
+	k.cyl("glass", Color(0.95, 0.95, 0.85, 0.8), sl + Vector3(0, 0.05, 0.2), sl + Vector3(0, 0.05, 0.205), 0.15, -1.0, 16)
+	k.tube("rubber", Color(0.05, 0.05, 0.05), PackedVector3Array([sl + Vector3(0, -0.2, 0), Vector3(d, top + 0.3, d), Vector3(d + 0.09, 0.5, d)]), 0.012, 5)
