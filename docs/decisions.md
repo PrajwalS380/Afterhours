@@ -660,6 +660,7 @@ Status key:
 | D-1521 | Characters: shoulders without a lid | **Recommended** | The top of each sleeve started 7 mm above the torso, so a flat, lighter oval sat on each shoulder like a pauldron. The sleeve now starts 2 cm inside the torso and its first rings keep stepping down, so the shoulder rounds straight into the arm. Same mesh. |
 | D-1522 | Faces: lips at real height | **Recommended** | The lips were 4–5 mm tall and read as one flat bar. The upper lip is now about 7.5 mm at the middle with a clearer bow, the lower about 8 mm and fuller, both thinning toward the corners. Expressions and teeth unchanged; same mesh. |
 | D-1523 | Saloon cars: a quarter glass behind the rear door | **Recommended** | The Saranga C pillar was one solid wedge of paint from the rear door to the rear screen. It now has a small quarter glass with a black division bar and seal, a painted band along the roof above it, and the pillar proper only at the back. Hatchbacks and the van keep their broad pillars, as real ones have. Existing paint and black trim surfaces, so no new draw calls. |
+| D-1524 | Cars: road-tyre tread | **Recommended** | Every car wore two rows of big square tread blocks with wide gaps, which read as off-road tyres. The tread is now four ribs split by three straight grooves round the tyre, with thin cuts across and the inner ribs offset half a block, like a city tyre. Same rubber surface, no new draw calls. |
 | D-1312 | Cars: dashboard vents, hazard switch, glovebox | **Recommended** | The dashboard's four air vents were flat black slots. Each now has a bezel, the dark duct behind, three angled slats and a thumb wheel; a hazard switch (red triangle on black) sits in the middle and the glovebox shows its shut line and handle. Seen from the driver's seat. Looks only; same draw calls. |
 | D-1346 | Players see only the ping on the home screen | **Recommended** | The home screen printed 'Backend: NOT_CONFIGURED — Dev server not set up yet (OPS-006)' and the game-server state to every player. Now players see just the ping (MM-006 AC4); the backend and game-server lines show with SET → Show performance, for testing. |
 | D-1345 | The home room's bed is a real cot | **Recommended** | The bed in the home room was three boxes. It is now a cot built part by part: turned teak legs and side rails, a cotton mattress under a printed red sheet that drapes over the edges, a folded check blanket at the foot and a soft pillow with a seam. The phone and its hotspot stay where they were. |
@@ -1524,6 +1525,7 @@ Status key:
 - 2026-12-20 — D-1521 recommended (Lead acting: realism pass on characters).
 - 2026-12-20 — D-1522 recommended (Lead acting: realism pass on faces).
 - 2026-12-20 — D-1523 recommended (Lead acting: realism pass on vehicles).
+- 2026-12-20 — D-1524 recommended (Lead acting: realism pass on vehicles).
 - 2026-12-19 — D-1312 recommended (Lead acting: realism pass, car interior).
 - 2026-12-19 — D-1346 recommended (Lead acting: dev status lines only with Show performance).
 - 2026-12-19 — D-1345 recommended (Lead acting: a real cot in the home room).

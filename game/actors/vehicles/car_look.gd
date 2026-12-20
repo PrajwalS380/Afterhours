@@ -802,11 +802,16 @@ func _wheel(k: PartKit, side: float) -> void:
 		prof.append(Vector2(lerpf(rim_r + 0.01, r, pow(bulge, 0.25)), y))
 	k.lathe("rubber", BLACK, Vector3.ZERO, Vector3.RIGHT, prof, 36, 0.0, false)
 	k.fine = true
+	# D-1524: a road tyre's tread: four ribs split by three straight grooves round the tyre, with thin cuts across
+	# (the inner ribs offset half a block). Two rows of big square blocks with wide gaps read as off-road knobblies.
+	var pitch := TAU * r / 40.0
 	for i in 40:                                 # tread blocks
-		var a := TAU * i / 40.0
-		for j: float in [-1.0, 1.0]:
-			var c := Vector3(j * tw * 0.22, sin(a) * (r + 0.002), cos(a) * (r + 0.002))
-			k.box("rubber", Color(0.04, 0.04, 0.042), c, Vector3(tw * 0.34, 0.006, 0.028), Basis(Vector3.RIGHT, PI * 0.5 - a))
+		for j: float in [-0.34, -0.115, 0.115, 0.34]:
+			var shoulder := absf(j) > 0.2
+			var a := TAU * (i + (0.0 if shoulder else 0.5)) / 40.0
+			var c := Vector3(j * tw, sin(a) * (r + 0.0015), cos(a) * (r + 0.0015))
+			k.box("rubber", Color(0.04, 0.04, 0.042), c, Vector3(tw * (0.2 if shoulder else 0.19), 0.004,
+				pitch - (0.009 if shoulder else 0.004)), Basis(Vector3.RIGHT, PI * 0.5 - a))
 	for i in 24:                                 # sidewall lettering ridges
 		var a := TAU * i / 24.0
 		var c := out * (tw * 0.5 + 0.002) + Vector3(0, sin(a), cos(a)) * (r * 0.86)
