@@ -231,10 +231,15 @@ static func sling(w: float) -> Array:
 	var side := up.cross(hn).normalized()
 	var body := Color(0.62, 0.62, 0.62)
 	var c := hip + hn * 0.032 + Vector3(0, -0.01, 0)
-	_block(tris, c, up, hn, Vector2(0.15, 0.10), 0.056, body, side)                          # the bag
-	_block(tris, c + up * 0.032 + hn * 0.029, up, hn, Vector2(0.152, 0.042), 0.004, Color(0.5, 0.5, 0.5), side)   # flap
-	_block(tris, c - up * 0.02 + hn * 0.0285, up, hn, Vector2(0.11, 0.004), 0.002, Color(0.15, 0.15, 0.15), side)  # zip
-	_block(tris, c - up * 0.02 + hn * 0.03 + side * 0.05, up, hn, Vector2(0.008, 0.016), 0.004, Color(0.25, 0.25, 0.26), side)  # pull
+	# D-1464: a soft padded pouch, not a block: rounded body, a flap that rolls over its top edge, the zip and its
+	# pull, and webbing tabs where the strap's ends are sewn on.
+	var o := (hn - up * hn.dot(up)).normalized()
+	_pouch(tris, c, side, up, o, Vector3(0.076, 0.05, 0.028), body, 0.35)
+	_pouch(tris, c + up * 0.03 + o * 0.006, side, up, o, Vector3(0.078, 0.026, 0.027), Color(0.5, 0.5, 0.5), 0.3)   # flap
+	_block(tris, c - up * 0.018 + o * 0.0275, up, hn, Vector2(0.11, 0.004), 0.002, Color(0.15, 0.15, 0.15), side)  # zip
+	_block(tris, c - up * 0.018 + o * 0.03 + side * 0.05, up, hn, Vector2(0.008, 0.018), 0.004, Color(0.25, 0.25, 0.26), side)  # pull
+	for sd: float in [-1.0, 1.0]:   # webbing tabs at the bag's top corners
+		_block(tris, c + up * 0.045 + side * sd * 0.07, up, hn, Vector2(0.03, 0.03), 0.004, Color(0.85, 0.85, 0.85), side)
 	_sling_cache[w] = tris
 	return tris
 
@@ -284,6 +289,55 @@ static func _block(tris: Array, c: Vector3, along: Vector3, out: Vector3, size: 
 		var dist := absf(fn.dot(hx)) + absf(fn.dot(hy)) + absf(fn.dot(hz))
 		var fc := c + fn * dist
 		_quad(tris, fc - e1 - e2, fc + e1 - e2, fc + e1 + e2, fc - e1 + e2, fn, col)
+
+
+## A rounded box (superellipsoid; `power` 1 = an egg, ~0.3 = a soft cushion) centred on `c`, with half sizes along
+## `sx`, `uy`, `oz`, smooth-shaded, for padded bags and the like (D-1464).
+static func _pouch(tris: Array, c: Vector3, sx: Vector3, uy: Vector3, oz: Vector3, half: Vector3, col: Color, power: float) -> void:
+	var lat := 8
+	var lon := 16
+	var grid := []
+	for i in lat + 1:
+		var t := -PI * 0.5 + PI * float(i) / lat
+		var row := []
+		for j in lon + 1:
+			var f := -PI + TAU * float(j) / lon
+			var ct := cos(t)
+			var st := sin(t)
+			var cf := cos(f)
+			var sf := sin(f)
+			var lx := _sp(ct, power) * _sp(cf, power)
+			var ly := _sp(st, power)
+			var lz := _sp(ct, power) * _sp(sf, power)
+			var nx := _sp(ct, 2.0 - power) * _sp(cf, 2.0 - power) / half.x
+			var ny := _sp(st, 2.0 - power) / half.y
+			var nz := _sp(ct, 2.0 - power) * _sp(sf, 2.0 - power) / half.z
+			var pos := c + sx * lx * half.x + uy * ly * half.y + oz * lz * half.z
+			var nrm := (sx * nx + uy * ny + oz * nz).normalized()
+			if nrm == Vector3.ZERO:
+				nrm = uy * signf(st)
+			row.append([pos, nrm])
+		grid.append(row)
+	for i in lat:
+		for j in lon:
+			var q := [grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]]
+			for tri: Array in [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]:
+				var a: Array = tri[0]
+				var b: Array = tri[1]
+				var d: Array = tri[2]
+				var avg := ((a[1] as Vector3) + (b[1] as Vector3) + (d[1] as Vector3))
+				if ((b[0] as Vector3) - (a[0] as Vector3)).cross((d[0] as Vector3) - (a[0] as Vector3)).length_squared() < 1e-14:
+					continue
+				if ((b[0] as Vector3) - (a[0] as Vector3)).cross((d[0] as Vector3) - (a[0] as Vector3)).dot(avg) > 0.0:
+					var tmp := b
+					b = d
+					d = tmp
+				for v: Array in [a, b, d]:
+					tris.append([v[0], v[1], col])
+
+
+static func _sp(x: float, p: float) -> float:
+	return signf(x) * pow(absf(x), p)
 
 
 ## Two triangles, wound so they face `n` (Godot: clockwise from the front).
