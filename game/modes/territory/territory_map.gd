@@ -39,11 +39,51 @@ func build(with_nav := true, with_environment := true) -> void:
 func _ground() -> void:
 	_batch.box("ground", Vector3(0, -0.5, 0), Vector3(2 * C.HALF_X + 20, 1, 2 * C.HALF_Z + 20), "road")
 	for side in [-1, 1]:   # the yard's edges: stacked containers and the harbour fence
-		_batch.box("edge", Vector3(side * (C.HALF_X + 0.5), 3, 0), Vector3(1, 6, 2 * C.HALF_Z + 2), "container_blue")
-		_batch.box("edge", Vector3(0, 3, side * (C.HALF_Z + 0.5)), Vector3(2 * C.HALF_X + 2, 6, 1), "container_red")
+		_batch.box("edge", Vector3(side * (C.HALF_X + 0.5), 3, 0), Vector3(1, 6, 2 * C.HALF_Z + 2), GreyboxBatch.HIDDEN + "container_blue")
+		_batch.box("edge", Vector3(0, 3, side * (C.HALF_Z + 0.5)), Vector3(2 * C.HALF_X + 2, 6, 1), GreyboxBatch.HIDDEN + "container_red")
+	_edge_stacks()
 	# Painted lane lines on the tarmac.
 	for x in [-20.0, 20.0]:
 		_batch.box("ground", Vector3(x, 0.005, 0), Vector3(0.18, 0.01, 2 * C.HALF_Z - 20), "rope", Vector3.ZERO, false)
+
+
+## The yard's edges as real container stacks (D-1434): one box per container in its paint, two high with every third
+## stack three high, each with the frame, castings and doors over it (three MultiMeshes, one per colour). The long
+## collision boxes stay; the stacks stand just outside them.
+func _edge_stacks() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 404
+	var frames := {"red": [], "blue": [], "green": []}
+	var cols := ["red", "blue", "green"]
+	for side in 4:
+		var along_x := side % 2 == 0
+		var sgn := -1.0 if side < 2 else 1.0
+		var l := 2.0 * (C.HALF_X if along_x else C.HALF_Z) + 2.0
+		var n := int(l / CONT.x)
+		for i in n:
+			var t := -l * 0.5 + (i + 0.5) * l / n
+			var out := (C.HALF_Z if along_x else C.HALF_X) + CONT.z * 0.5 + rng.randf_range(0.0, 0.3)
+			var tiers := 3 if i % 3 == 1 else 2
+			for tier in tiers:
+				var col: String = cols[rng.randi() % 3]
+				var nudge := rng.randf_range(-0.12, 0.12)
+				var p := Vector3(t + nudge, CONT.y * (tier + 0.5), sgn * out) if along_x else Vector3(sgn * out, CONT.y * (tier + 0.5), t + nudge)
+				var size := Vector3(CONT.x - 0.05, CONT.y, CONT.z) if along_x else Vector3(CONT.z, CONT.y, CONT.x - 0.05)
+				_batch.box("edge", p, size, "container_" + col, Vector3.ZERO, false)
+				var yaw := (0.0 if along_x else PI * 0.5) + (PI if rng.randf() < 0.5 else 0.0)
+				(frames[col] as Array).append(Transform3D(Basis(Vector3.UP, yaw), p))
+	for col: String in frames:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = BuildingParts.unit_mesh("container_frame_" + col)
+		var xfs: Array = frames[col]
+		mm.instance_count = xfs.size()
+		for i in xfs.size():
+			mm.set_instance_transform(i, xfs[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "EdgeFrames_" + col
+		mi.multimesh = mm
+		add_child(mi)
 
 
 func _spawns() -> void:
