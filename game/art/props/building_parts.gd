@@ -304,6 +304,48 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 	return b.finish(root)
 
 
+## A shop house's lane front (D-1386), from the Harbour's parts: the shop's rolling shutter pulled down for the night
+## with its name board over it, concrete bands at the floor lines and roof, an AC box under some upstairs windows (on
+## the brick shader's window grid), a rainwater pipe at one corner and a water tank on some roofs (no roof parts when
+## `roof_h` is 0). `at` = the wall's outer face at ground level, `basis` turns +z out of the wall; `w` = its width.
+static func shop_front(b: Batch, sector: String, at: Vector3, basis: Basis, w: float, n: int, roof_h := 12.0) -> void:
+	var out := basis * Vector3.BACK
+	var along := basis * Vector3.RIGHT
+	var centre := at - out * FACE           # units sit on the wall's centre line
+	var off := (0.4 if n % 2 == 0 else -0.4) if w < 5.0 else 0.0
+	var door := Transform3D(basis, centre + along * off)
+	b.put(sector, "door_shutter_down", door)
+	var sign_n := (n * 7 + int(n / 3.0) + 3) % FixtureParts.SIGNS.size()
+	if sign_n == 0:
+		sign_n = 4                                        # no fish shop in a fruit lane: the tea shop
+	b.put(sector, "shop_sign_%d" % sign_n, door)
+	for y in [2.95, 5.95, 8.95, 11.95]:
+		if roof_h > 0.0 and y > roof_h - 0.5:
+			break
+		b.put(sector, "band", Transform3D(basis * Basis.from_scale(Vector3(w, 1, 1)), centre + Vector3(0, y, 0)))
+	if roof_h > 0.0:
+		b.put(sector, "band", Transform3D(basis * Basis.from_scale(Vector3(w, 0.7, 1)), centre + Vector3(0, roof_h + 0.06, 0)))
+		if n % 3 == 0:
+			b.put(sector, "roof_tank" if n % 2 == 0 else "roof_tank_b", Transform3D(basis, centre - out * 2.2 + along * 0.8 + Vector3(0, roof_h, 0)))
+		var pipe := centre + along * (w * 0.5 - 0.3) * (1.0 if n % 2 == 0 else -1.0)
+		b.put(sector, "pipe_shoe", Transform3D(basis, pipe))
+		var f := 0
+		while f * 3.0 + 0.3 < roof_h - 0.4:
+			var seg_h := minf(3.0, roof_h - 0.4 - (f * 3.0 + 0.3))
+			b.put(sector, "pipe_seg", Transform3D(basis * Basis.from_scale(Vector3(1, seg_h / 3.0, 1)), pipe + Vector3(0, f * 3.0 + 0.3, 0)))
+			f += 1
+		b.put(sector, "pipe_top", Transform3D(basis, pipe + Vector3(0, roof_h - 0.4, 0)))
+	# The brick shader draws windows every 2.6 m along the face (world z or x), sills 0.9 m over each floor line.
+	var axis_pos := at.z if absf(out.x) > 0.5 else at.x
+	for level in [1, 2, 3]:
+		for col in range(int(floor((axis_pos - w * 0.5) / 2.6)), int(ceil((axis_pos + w * 0.5) / 2.6)) + 1):
+			var wc := (col + 0.5) * 2.6
+			if absf(wc - axis_pos) > w * 0.5 - 0.9 or (col * 5 + level * 3 + n) % 4 != 0:
+				continue
+			var p := centre + along * (wc - axis_pos) * signf(along.z if absf(out.x) > 0.5 else along.x) + Vector3(0, level * 3.0 + 0.9, 0)
+			b.put(sector, "win_ac", Transform3D(basis, p))
+
+
 static func window_style(o: Dictionary) -> String:
 	var p: Vector3 = o.pos
 	var h := absi(int(floor(p.x * 0.37)) * 7 + int(floor(p.z * 0.29)) * 13 + int(o.get("floor", 0)) * 5)

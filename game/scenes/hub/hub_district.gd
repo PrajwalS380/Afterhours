@@ -48,9 +48,6 @@ static func build(root: Node3D) -> void:
 	var stone := NightKit.paint(Color(0.3, 0.29, 0.28), 0.8)
 	var wood := NightKit.paint(Color(0.33, 0.21, 0.12), 0.75)
 	var steel := NightKit.paint(Color(0.3, 0.31, 0.33), 0.45, 0.6)
-	var crate := NightKit.paint(Color(0.45, 0.33, 0.18), 0.85)
-	var tarps := [NightKit.paint(Color(0.55, 0.12, 0.1), 0.9), NightKit.paint(Color(0.1, 0.3, 0.45), 0.9),
-		NightKit.paint(Color(0.6, 0.45, 0.08), 0.9), NightKit.paint(Color(0.15, 0.38, 0.2), 0.9)]
 	# Ground: the lane (in 4 pieces so each is lit by the lamps near it) and a stone plaza ring.
 	for i in 4:
 		var z0 := -HALF.y - 4.0 + i * (HALF.y * 2.0 + 8.0) / 4.0
@@ -61,26 +58,29 @@ static func build(root: Node3D) -> void:
 		_ring(root, 6.5, 0.02, stone)
 	# Edges: invisible walls keep people in the lane (the stalls and arches make it look closed).
 	_walls(root)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 6031
+	# Stalls part by part (MarketParts, D-1388): plank counter, bamboo frame lashed with rope, a sagging tarp, baskets
+	# of produce, a pan balance, a price slate, a bare bulb; customers' side to the lane. Behind them the shop houses'
+	# fronts: shutters pulled down under lit name boards, floor bands, AC boxes, pipes, roof tanks.
+	var parts := BuildingParts.Batch.new()
 	for side in [-1.0, 1.0]:
 		for i in STALLS:
 			var z := slot_z(i)
 			var x: float = side * STALL_X
-			b.box(wood, Vector3(x, 0.5, z), Vector3(2.4, 1.0, 3.4))                                    # counter
-			for px in [-1.0, 1.0]:
-				for pz in [-1.0, 1.0]:
-					b.box(steel, Vector3(x + px * 1.15, 1.2, z + pz * 1.6), Vector3(0.08, 2.4, 0.08), false)
-			b.box(tarps[(i + int(side > 0)) % tarps.size()], Vector3(x - side * 0.25, 2.45, z), Vector3(3.0, 0.04, 3.8),
-				false, Vector3(0, 0, side * 0.14))
-			for c in rng.randi_range(1, 3):
-				b.box(crate, Vector3(x + rng.randf_range(-0.6, 0.6), 1.15, z + rng.randf_range(-1.2, 1.2)), Vector3(0.5, 0.3, 0.4), false)
-		# Shop houses behind the stalls: three long blocks per side with lit windows (one brick material each).
+			b.box(wood, Vector3(x, 0.5, z), Vector3(2.4, 1.0, 3.4), true, Vector3.ZERO, false)       # counter (collides)
+			var face: float = side * (HALF.x + 0.4)
+			parts.put("hub", "stall_fruit" if (i + int(side > 0)) % 2 == 0 else "stall_veg",
+				Transform3D(Basis(Vector3.UP, -side * PI / 2.0), Vector3(face + side * MarketParts.HALF.z, 0, z)))
+		# Shop houses behind the stalls: long blocks per side with lit windows (one brick material each).
 		var brick_a: Material = NightKit.brick(Color("5a3328"), 0.45) if real else StandardMaterial3D.new()
 		var brick_b: Material = NightKit.brick(Color("4a4f5a"), 0.35) if real else StandardMaterial3D.new()
 		for k in 4:
 			var bz := -HALF.y + 6.0 + k * 12.0
-			b.box(brick_a if k % 2 == 0 else brick_b, Vector3(side * (STALL_X + 5.5), 6.5, bz), Vector3(7.0, 13.0 + (k % 3) * 2.0, 11.6), false)
+			var bh := 13.0 + (k % 3) * 2.0
+			b.box(brick_a if k % 2 == 0 else brick_b, Vector3(side * (STALL_X + 5.5), bh * 0.5, bz), Vector3(7.0, bh, 11.6), false)
+			for f in 3:
+				BuildingParts.shop_front(parts, "hub", Vector3(side * (STALL_X + 2.0), 0, bz + (f - 1) * 3.86),
+					Basis(Vector3.UP, -side * PI / 2.0), 3.8, k * 6 + f * 2 + int(side > 0), bh)
+	parts.finish(root)
 	# The open stalls: a warm glow, a sign, and a bench for two in front.
 	for id in OPEN:
 		var side: float = OPEN[id][0]
@@ -109,9 +109,10 @@ static func build(root: Node3D) -> void:
 	# Arches at both ends with the neon name.
 	for end in [-1.0, 1.0]:
 		var z: float = end * (HALF.y + 1.2)
-		b.box(steel, Vector3(-HALF.x - 0.4, 3.0, z), Vector3(0.5, 6.0, 0.5))
-		b.box(steel, Vector3(HALF.x + 0.4, 3.0, z), Vector3(0.5, 6.0, 0.5))
-		b.box(NightKit.paint(Color(0.08, 0.08, 0.1), 0.6), Vector3(0, 6.1, z), Vector3(HALF.x * 2.0 + 1.4, 1.1, 0.35), false)
+		b.box(steel, Vector3(-HALF.x - 0.4, 3.0, z), Vector3(0.5, 6.0, 0.5), true, Vector3.ZERO, false)
+		b.box(steel, Vector3(HALF.x + 0.4, 3.0, z), Vector3(0.5, 6.0, 0.5), true, Vector3.ZERO, false)
+		# The gateway part by part (HubParts.gateway, D-1388): round columns on bolted plates, a box-truss sign frame.
+		_look(root, "hub_gateway", Transform3D(Basis(), Vector3(0, 0, z)), func(k: PartKit) -> void: HubParts.gateway(k, HALF.x * 2.0 + 0.8, 6.1))
 		var neon := Label3D.new()
 		neon.name = "Arch%d" % int(end)
 		neon.text = "AFTERHOURS · NIGHT MARKET"
@@ -377,12 +378,9 @@ static func _ring(root: Node3D, r: float, h: float, mat: Material) -> void:
 
 
 static func _fountain(root: Node3D, b: _Batch, stone: Material) -> void:
-	var basin := CylinderMesh.new()
-	basin.top_radius = FOUNTAIN_R - 0.2
-	basin.bottom_radius = FOUNTAIN_R
-	basin.height = 0.55
-	basin.radial_segments = 32
-	NightKit.mesh(root, basin, stone, Vector3(0, 0.27, 0))
+	# Basin, coping, tiered bowls, spouts and coins part by part (HubParts.fountain, D-1388); the lit water surface
+	# and the globe stay their own glowing meshes.
+	_look(root, "hub_fountain", Transform3D(), func(k: PartKit) -> void: HubParts.fountain(k, FOUNTAIN_R))
 	var water := CylinderMesh.new()
 	water.top_radius = FOUNTAIN_R - 0.35
 	water.bottom_radius = FOUNTAIN_R - 0.35
@@ -396,11 +394,6 @@ static func _fountain(root: Node3D, b: _Batch, stone: Material) -> void:
 	wm.roughness = 0.05
 	wm.metallic = 0.3
 	NightKit.mesh(root, water, wm, Vector3(0, 0.5, 0))
-	var pillar := CylinderMesh.new()
-	pillar.top_radius = 0.22
-	pillar.bottom_radius = 0.35
-	pillar.height = 2.2
-	NightKit.mesh(root, pillar, stone, Vector3(0, 1.1, 0))
 	var top := SphereMesh.new()
 	top.radius = 0.32
 	top.height = 0.5
@@ -418,8 +411,9 @@ static func _fountain(root: Node3D, b: _Batch, stone: Material) -> void:
 
 ## A bench for two facing across the lane, with two seats.
 static func _bench(root: Node3D, b: _Batch, wood: Material, at: Vector3, side: float) -> void:
-	b.box(wood, at + Vector3(0, 0.42, 0), Vector3(0.5, 0.08, 2.0))
-	b.box(wood, at + Vector3(side * 0.25, 0.75, 0), Vector3(0.06, 0.5, 2.0))
+	b.box(wood, at + Vector3(0, 0.42, 0), Vector3(0.5, 0.08, 2.0), true, Vector3.ZERO, false)
+	b.box(wood, at + Vector3(side * 0.25, 0.75, 0), Vector3(0.06, 0.5, 2.0), true, Vector3.ZERO, false)
+	_look(root, "hub_bench", Transform3D(Basis(Vector3.UP, -side * PI / 2.0), at), ChaiParts.bench)   # D-1388
 	for k in [-0.6, 0.6]:
 		_seat(root, at + Vector3(-side * 0.2, 0, k), -side * PI / 2)
 
@@ -429,8 +423,9 @@ static func _bench_round(root: Node3D, b: _Batch, wood: Material, at: Vector3, a
 	var rot := Vector3(0, rad_to_deg(angle), 0)
 	var out := Vector3(sin(angle), 0, cos(angle))
 	var along := Vector3(cos(angle), 0, -sin(angle))
-	b.box(wood, at + Vector3(0, 0.42, 0), Vector3(2.0, 0.08, 0.5), true, rot)
-	b.box(wood, at + out * 0.25 + Vector3(0, 0.75, 0), Vector3(2.0, 0.5, 0.06), true, rot)
+	b.box(wood, at + Vector3(0, 0.42, 0), Vector3(2.0, 0.08, 0.5), true, rot, false)
+	b.box(wood, at + out * 0.25 + Vector3(0, 0.75, 0), Vector3(2.0, 0.5, 0.06), true, rot, false)
+	_look(root, "hub_bench", Transform3D(Basis(Vector3.UP, angle + PI), at), ChaiParts.bench)
 	for k in [-0.6, 0.6]:
 		_seat(root, at - out * 0.2 + along * k, angle)
 
@@ -478,6 +473,18 @@ static func _bulbs(root: Node3D, strands: Array, per: int, sag: float, color: Co
 	root.add_child(mmi)
 
 
+## A cached PartKit look at `xf` (D-1388).
+static func _look(root: Node3D, key: String, xf: Transform3D, build: Callable) -> void:
+	var node := Node3D.new()
+	node.name = key.to_pascal_case()
+	node.transform = xf
+	root.add_child(node)
+	var k := PartKit.new(DisplayServer.get_name() != "headless")
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(node, "Look", 120.0, key)
+
+
 ## Boxes merged into one mesh per material, plus collision for the solid ones.
 class _Batch:
 	var root: Node3D
@@ -490,15 +497,16 @@ class _Batch:
 		body.name = "DistrictCollision"
 		root.add_child(body)
 
-	func box(mat: Material, pos: Vector3, size: Vector3, solid := true, rot_deg := Vector3.ZERO) -> void:
+	func box(mat: Material, pos: Vector3, size: Vector3, solid := true, rot_deg := Vector3.ZERO, draw := true) -> void:
 		var xform := Transform3D(Basis.from_euler(rot_deg * (PI / 180.0)), pos)
-		var mesh := BoxMesh.new()
-		mesh.size = size
-		if not tools.has(mat):
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			tools[mat] = st
-		(tools[mat] as SurfaceTool).append_from(mesh, 0, xform)
+		if draw:
+			var mesh := BoxMesh.new()
+			mesh.size = size
+			if not tools.has(mat):
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				tools[mat] = st
+			(tools[mat] as SurfaceTool).append_from(mesh, 0, xform)
 		if solid:
 			var cs := CollisionShape3D.new()
 			var shape := BoxShape3D.new()

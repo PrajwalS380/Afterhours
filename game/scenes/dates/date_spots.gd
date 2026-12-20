@@ -261,7 +261,7 @@ static func _market(root: Node3D) -> void:
 			house.size = Vector3(7.0, 12.0, 4.5)
 			var mat: Material = NightKit.brick(Color("5a3328") if i % 2 == 0 else Color("4a4f5a"), 0.4) if _real() else StandardMaterial3D.new()
 			NightKit.mesh(root, house, mat, back)
-			_shop_front(stalls, Vector3(side * (h.x + 3.0), 0, z), Basis(Vector3.UP, -side * PI / 2.0), 4.5, i * 2 + int(side > 0))
+			BuildingParts.shop_front(stalls, "date", Vector3(side * (h.x + 3.0), 0, z), Basis(Vector3.UP, -side * PI / 2.0), 4.5, i * 2 + int(side > 0))
 	stalls.finish(root)
 	# Both ends of the lane close on shop houses across it (no black void behind you): brick, a shuttered shop front
 	# with its tube light still on, one lit window upstairs.
@@ -272,7 +272,7 @@ static func _market(root: Node3D) -> void:
 		var fm: Material = NightKit.brick(Color("4f3a33") if end > 0 else Color("4a4f5a"), 0.35) if _real() else StandardMaterial3D.new()
 		NightKit.mesh(root, front, fm, Vector3(0, 6.0, z_end))
 		var ends := BuildingParts.Batch.new()
-		_shop_front(ends, Vector3(-1.2 * end, 0, z_end - end * 1.5), Basis(Vector3.UP, 0.0 if end < 0 else PI), 6.0, 20 + int(end > 0), false)
+		BuildingParts.shop_front(ends, "date", Vector3(-1.2 * end, 0, z_end - end * 1.5), Basis(Vector3.UP, 0.0 if end < 0 else PI), 6.0, 20 + int(end > 0), 0.0)
 		ends.finish(root)
 		var tube := BoxMesh.new()
 		tube.size = Vector3(1.2, 0.05, 0.05)
@@ -337,43 +337,6 @@ static func _market(root: Node3D) -> void:
 		steam.mesh = puff
 		steam.position = chai + Vector3(-0.85, ChaiParts.TOP + 0.33, -0.2)   # off the spout
 		root.add_child(steam)
-
-
-## A shop house's lane front (D-1386), from the Harbour's parts: the shop's rolling shutter pulled down for the night
-## with its name board over it, concrete bands at the floor lines and roof, an AC box under some upstairs windows (on
-## the brick shader's window grid), a rainwater pipe at one corner and a water tank on some roofs. `at` = the wall's
-## outer face at ground level, `basis` turns +z out of the wall; `w` = the face's width.
-static func _shop_front(b: BuildingParts.Batch, at: Vector3, basis: Basis, w: float, n: int, roof := true) -> void:
-	var out := basis * Vector3.BACK
-	var along := basis * Vector3.RIGHT
-	var centre := at - out * BuildingParts.FACE           # units sit on the wall's centre line
-	var off := (0.4 if n % 2 == 0 else -0.4) if w < 5.0 else 0.0
-	var door := Transform3D(basis, centre + along * off)
-	b.put("date", "door_shutter_down", door)
-	var sign_n := (n * 7 + 3) % FixtureParts.SIGNS.size()
-	if sign_n == 0:
-		sign_n = 4                                        # no fish shop in a fruit lane: the tea shop
-	b.put("date", "shop_sign_%d" % sign_n, door)
-	for y in [2.95, 5.95, 8.95]:
-		b.put("date", "band", Transform3D(basis * Basis.from_scale(Vector3(w, 1, 1)), centre + Vector3(0, y, 0)))
-	if roof:
-		b.put("date", "band", Transform3D(basis * Basis.from_scale(Vector3(w, 0.7, 1)), centre + Vector3(0, 12.06, 0)))
-		if n % 3 == 0:
-			b.put("date", "roof_tank" if n % 2 == 0 else "roof_tank_b", Transform3D(basis, centre - out * 2.2 + along * 0.8 + Vector3(0, 12.0, 0)))
-		var pipe := centre + along * (w * 0.5 - 0.3) * (1.0 if n % 2 == 0 else -1.0)
-		b.put("date", "pipe_shoe", Transform3D(basis, pipe))
-		for f in 4:
-			b.put("date", "pipe_seg", Transform3D(basis * Basis.from_scale(Vector3(1, (3.0 if f < 3 else 2.3) / 3.0, 1)), pipe + Vector3(0, f * 3.0 + 0.3, 0)))
-		b.put("date", "pipe_top", Transform3D(basis, pipe + Vector3(0, 11.6, 0)))
-	# The brick shader draws windows every 2.6 m along the face (world z or x), sills 0.9 m over each floor line.
-	var axis_pos := at.z if absf(out.x) > 0.5 else at.x
-	for level in [1, 2, 3]:
-		for col in range(int(floor((axis_pos - w * 0.5) / 2.6)), int(ceil((axis_pos + w * 0.5) / 2.6)) + 1):
-			var wc := (col + 0.5) * 2.6
-			if absf(wc - axis_pos) > w * 0.5 - 0.9 or (col * 5 + level * 3 + n) % 4 != 0:
-				continue
-			var p := centre + along * (wc - axis_pos) * signf(along.z if absf(out.x) > 0.5 else along.x) + Vector3(0, level * 3.0 + 0.9, 0)
-			b.put("date", "win_ac", Transform3D(basis, p))
 
 
 static func _kit_look(root: Node3D, key: String, at: Vector3, yaw: float, build: Callable) -> void:
