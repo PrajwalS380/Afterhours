@@ -759,7 +759,15 @@ func _container_frame(p: Vector3, turned: bool, material: String, k: int) -> voi
 
 func _fish_market(c: Vector3) -> void:
 	_building("fish_market", c + Vector3(0, 0, -10), 70, 26, 1, ["n", "s", "e", "w"], false, false, "market_hall")
-	_batch.box("fish_market", c + Vector3(0, 3.1, -10), Vector3(70, 0.25, 26), "floor")   # hall roof
+	_batch.box("fish_market", c + Vector3(0, 3.1, -10), Vector3(70, 0.25, 26), GreyboxBatch.HIDDEN + "floor" if palette.realistic else "floor")   # hall roof
+	if palette.realistic:   # a steel deck on I-beams under it, ribbed sheets and roof lights on top (D-1441)
+		var k := PartKit.new()
+		AlleyParts.hall_roof(k, 70.0, 26.0, 2.975)
+		var roof := Node3D.new()
+		roof.name = "FishHallRoof"
+		roof.position = c + Vector3(0, 0, -10)
+		add_child(roof)
+		k.commit(roof, "fish_hall_roof", 260.0)
 	for i in 6:   # fish counters
 		var p := c + Vector3(-28 + i * 11, 0, -10)
 		_batch.box("fish_market", p + Vector3(0, 0.5, 0), Vector3(6, 1.0, 2), GreyboxBatch.INVISIBLE if palette.realistic else "stall")

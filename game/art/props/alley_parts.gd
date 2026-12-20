@@ -400,3 +400,77 @@ static func boat_apron(k: PartKit, w: float, d: float) -> void:
 		var a := i * 0.7
 		k.torus("metal", Color(0.16, 0.1, 0.06), Vector3(-w * 0.5 + 1.2 + 0.25 * cos(a), 0.22 + i * 0.01, d * 0.5 - 1.2 + 0.25 * sin(a)),
 			Vector3(cos(a + 1.5), 0.3, sin(a + 1.5)).normalized(), 0.06, 0.012, 8, 4)
+
+
+## A market hall's roof `w` × `d` (D-1441; origin on the ground at the hall centre, the slab from `y` to `y` + 0.25):
+## underneath, a painted steel deck with its ribs, I-beams across the short span every 7 m on a spine beam, and
+## cable trays; on top, a ribbed sheet roof with a ridge cap, gutters, a low upstand, roof-light strips and turbine
+## vents. Collision stays on the plain slab.
+static func hall_roof(k: PartKit, w: float, d: float, y: float) -> void:
+	var steel := Color(0.30, 0.32, 0.33)
+	var deck := Color(0.52, 0.53, 0.51)
+	var sheet := Color(0.36, 0.38, 0.37)
+	k.custom_mats["lamp"] = NightKit.glow_mat(Color(0.86, 0.93, 1.0), 1.6)
+	# underside: the deck and its trapezoid ribs running across the short span
+	k.box("paint_matte", deck, Vector3(0, y + 0.01, 0), Vector3(w, 0.02, d))
+	var ribs := int(w / 0.6)
+	for i in ribs:
+		k.box("paint_matte", deck.darkened(0.12), Vector3(-w * 0.5 + (i + 0.5) * w / float(ribs), y - 0.03, 0), Vector3(0.12, 0.06, d))
+	# I-beams across (web + two flanges), the spine along the middle, and plates where they meet the walls
+	var bays := int(round(w / 7.0))
+	for i in range(1, bays):
+		var x := -w * 0.5 + i * w / float(bays)
+		k.box("paint", steel, Vector3(x, y - 0.17, 0), Vector3(0.02, 0.26, d - 0.1))
+		k.box("paint", steel, Vector3(x, y - 0.065, 0), Vector3(0.16, 0.018, d - 0.1))
+		k.box("paint", steel, Vector3(x, y - 0.295, 0), Vector3(0.16, 0.018, d - 0.1))
+		for sz: float in [-1.0, 1.0]:
+			k.box("metal_dark", steel.darkened(0.3), Vector3(x, y - 0.17, sz * (d * 0.5 - 0.04)), Vector3(0.3, 0.4, 0.02))
+			for b: float in [-0.1, 0.1]:
+				k.cyl("metal_bright", Color(0.6, 0.6, 0.58), Vector3(x + b, y - 0.06, sz * (d * 0.5 - 0.06)),
+					Vector3(x + b, y - 0.06, sz * (d * 0.5 - 0.03)), 0.012, -1.0, 6)
+	k.box("paint", steel, Vector3(0, y - 0.13, 0), Vector3(w - 0.1, 0.18, 0.12))
+	# cable trays down the hall, either side of the spine, on hanger rods
+	for sz: float in [-1.0, 1.0]:
+		var z := sz * d * 0.22
+		k.box("metal", Color(0.55, 0.56, 0.55), Vector3(0, y - 0.42, z), Vector3(w - 2.0, 0.015, 0.3))
+		for e: float in [-0.15, 0.15]:
+			k.box("metal", Color(0.55, 0.56, 0.55), Vector3(0, y - 0.39, z + e), Vector3(w - 2.0, 0.06, 0.012))
+		k.cyl("rubber", Color(0.08, 0.08, 0.08), Vector3(-w * 0.5 + 1.0, y - 0.38, z + 0.05), Vector3(w * 0.5 - 1.0, y - 0.38, z + 0.05), 0.02, -1.0, 6)
+		for i in range(1, bays):
+			var x := -w * 0.5 + i * w / float(bays) + 0.3
+			k.cyl("metal_bright", Color(0.6, 0.6, 0.58), Vector3(x, y - 0.43, z), Vector3(x, y - 0.3, z), 0.006, -1.0, 4)
+		for i in bays:   # a twin-tube batten under the tray in every bay
+			var x := -w * 0.5 + (i + 0.5) * w / float(bays)
+			k.box("paint", Color(0.82, 0.82, 0.8), Vector3(x, y - 0.47, z), Vector3(1.5, 0.05, 0.14))
+			k.box("lamp", Color.WHITE, Vector3(x, y - 0.5, z), Vector3(1.4, 0.02, 0.1))
+	# top: ribbed sheets, ridge cap along the middle, an upstand round the edge and gutters on the long sides
+	var top := y + 0.25
+	k.box("metal", sheet, Vector3(0, top + 0.005, 0), Vector3(w, 0.01, d))
+	var seams := int(w / 1.0)
+	for i in seams + 1:
+		k.box("metal", sheet.lightened(0.06), Vector3(-w * 0.5 + i * w / float(seams), top + 0.03, 0), Vector3(0.05, 0.05, d))
+	k.box("metal", sheet.darkened(0.1), Vector3(0, top + 0.07, 0), Vector3(w, 0.06, 0.5))
+	for sz: float in [-1.0, 1.0]:
+		k.box("paint_matte", Color(0.5, 0.48, 0.44), Vector3(0, top + 0.15, sz * (d * 0.5 - 0.1)), Vector3(w, 0.3, 0.2))
+		k.box("metal_dark", Color(0.18, 0.18, 0.17), Vector3(0, top - 0.1, sz * (d * 0.5 + 0.12)), Vector3(w, 0.14, 0.18))
+		for x: float in [-w * 0.5 + 0.4, w * 0.5 - 0.4]:   # downpipes at the corners
+			k.cyl("paint", Color(0.2, 0.21, 0.2), Vector3(x, top - 0.12, sz * (d * 0.5 + 0.12)), Vector3(x, 0.2, sz * (d * 0.5 + 0.12)), 0.05, -1.0, 8)
+			k.box("paint", Color(0.2, 0.21, 0.2), Vector3(x, 0.12, sz * (d * 0.5 + 0.2)), Vector3(0.1, 0.1, 0.24))
+	for sx: float in [-1.0, 1.0]:
+		k.box("paint_matte", Color(0.5, 0.48, 0.44), Vector3(sx * (w * 0.5 - 0.1), top + 0.15, 0), Vector3(0.2, 0.3, d - 0.4))
+	# roof-light strips between the beams, milky panels in an aluminium frame
+	for i in bays:
+		var x := -w * 0.5 + (i + 0.5) * w / float(bays)
+		for sz: float in [-1.0, 1.0]:
+			var z := sz * d * 0.25
+			k.box("plastic_gloss", Color(0.72, 0.74, 0.7), Vector3(x, top + 0.07, z), Vector3(2.4, 0.04, 1.2))
+			k.box("metal_bright", Color(0.65, 0.66, 0.64), Vector3(x, top + 0.06, z), Vector3(2.6, 0.03, 1.4))
+	# turbine vents on short stacks along the ridge
+	for i in 4:
+		var p := Vector3(-w * 0.375 + i * w * 0.25, top, 0.9)
+		k.cyl("metal", sheet.lightened(0.1), p, p + Vector3(0, 0.35, 0), 0.16, -1.0, 12)
+		k.blob("metal_bright", Color(0.62, 0.63, 0.6), p + Vector3(0, 0.52, 0), Vector3(0.28, 0.2, 0.28), Basis.IDENTITY, 1.0)
+		for j in 8:
+			var a := TAU * j / 8.0
+			k.box("metal_bright", Color(0.55, 0.56, 0.53), p + Vector3(cos(a) * 0.25, 0.48, sin(a) * 0.25), Vector3(0.02, 0.24, 0.12),
+				Basis(Vector3.UP, -a))
