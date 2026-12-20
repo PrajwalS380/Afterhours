@@ -206,13 +206,51 @@ static func rooftop(k: PartKit) -> void:
 		var f := float(i) / 12.0
 		line.append(Vector3(lerpf(-3.0, 2.7, f), 1.9 - 0.16 * sin(PI * f), -2.5))
 	k.tube("polymer", Color(0.5, 0.48, 0.4), line, 0.004, 4)
-	for c: Array in [[-1.9, Color(0.45, 0.16, 0.14), 0.32], [0.4, Color(0.18, 0.25, 0.4), 0.45], [1.5, Color(0.55, 0.52, 0.42), 0.3]]:
-		var x: float = c[0]
-		var top := 1.9 - 0.16 * sin(PI * (x + 3.0) / 5.7)
-		var h: float = c[2]
-		k.blob("cloth", c[1], Vector3(x, top - h * 0.5, -2.5), Vector3(0.22, h * 0.5, 0.012), Basis(Vector3.UP, 0.1), 0.4, 10, 8)
-		for px: float in [-0.15, 0.15]:
-			k.box("plastic_gloss", Color(0.7, 0.3, 0.6), Vector3(x + px, top + 0.01, -2.5), Vector3(0.012, 0.06, 0.02))
+	# D-1474: real washing on the line, not three cloth tiles: a T-shirt pegged at the shoulders, a towel folded over
+	# the line with its fringe, pyjama trousers pegged at the waist; each hangs a little turned, creased, its pegs on.
+	var line_y := func(x: float) -> float: return 1.9 - 0.16 * sin(PI * (x + 3.0) / 5.7)
+	var peg := func(at: Vector3) -> void:
+		k.box("plastic_gloss", Color(0.7, 0.3, 0.6), at + Vector3(0, -0.01, 0.008), Vector3(0.012, 0.07, 0.01))
+		k.box("plastic_gloss", Color(0.7, 0.3, 0.6), at + Vector3(0, -0.01, -0.008), Vector3(0.012, 0.07, 0.01))
+		k.box("metal", Color(0.5, 0.5, 0.5), at + Vector3(0, -0.005, 0), Vector3(0.014, 0.012, 0.024))
+	var tee := Color(0.45, 0.16, 0.14)
+	var tx := -1.9
+	var ty: float = line_y.call(tx)
+	k.plate("cloth", tee, Vector3(tx, ty, -2.5), Vector3(cos(0.12), 0, sin(0.12)), Vector3.UP, PackedVector2Array([
+		Vector2(-0.07, 0.0), Vector2(-0.2, -0.01), Vector2(-0.31, -0.1), Vector2(-0.26, -0.19), Vector2(-0.19, -0.14),
+		Vector2(-0.2, -0.62), Vector2(0.2, -0.62), Vector2(0.19, -0.14), Vector2(0.26, -0.19), Vector2(0.31, -0.1),
+		Vector2(0.2, -0.01), Vector2(0.07, 0.0), Vector2(0.0, -0.05)]), 0.006)
+	k.tube("cloth", tee.darkened(0.15), PackedVector3Array([Vector3(tx - 0.07, ty, -2.497), Vector3(tx, ty - 0.05, -2.497),
+		Vector3(tx + 0.07, ty, -2.497)]), 0.006, 5, false)                                     # neck rib
+	for cx: float in [-0.08, 0.05, 0.12]:                                                       # damp creases
+		k.box("cloth", tee.darkened(0.25), Vector3(tx + cx, ty - 0.38, -2.493), Vector3(0.006, 0.4, 0.002), Basis(Vector3.BACK, cx * 0.6))
+	for px: float in [-0.17, 0.17]:
+		peg.call(Vector3(tx + px, line_y.call(tx + px) + 0.01, -2.5))
+	var towel := Color(0.18, 0.25, 0.4)
+	var wx := 0.4
+	var wy: float = line_y.call(wx)
+	for side: float in [-1.0, 1.0]:                                                             # both halves over the line
+		var hang := 0.42 if side > 0.0 else 0.36
+		k.box("cloth", towel.darkened(0.05 if side > 0.0 else 0.15), Vector3(wx, wy - hang * 0.5, -2.5 + side * 0.012),
+			Vector3(0.46, hang, 0.008), Basis(Vector3.RIGHT, side * 0.05))
+		k.box("cloth", towel.lightened(0.25), Vector3(wx, wy - hang + 0.05, -2.5 + side * 0.018), Vector3(0.46, 0.025, 0.004))   # woven band
+		for i in 14:                                                                             # fringe
+			var fx := wx - 0.22 + i * 0.034
+			k.box("cloth", towel.lightened(0.1), Vector3(fx, wy - hang - 0.02, -2.5 + side * 0.014), Vector3(0.006, 0.04, 0.003))
+	k.cyl("cloth", towel, Vector3(wx - 0.23, wy + 0.004, -2.5), Vector3(wx + 0.23, wy + 0.004, -2.5), 0.014, -1.0, 8)       # the fold
+	var pj := Color(0.55, 0.52, 0.42)
+	var jx := 1.5
+	var jy: float = line_y.call(jx)
+	k.plate("cloth", pj, Vector3(jx, jy, -2.5), Vector3(cos(-0.08), 0, sin(-0.08)), Vector3.UP, PackedVector2Array([
+		Vector2(-0.2, 0.0), Vector2(0.2, 0.0), Vector2(0.22, -0.82), Vector2(0.05, -0.82), Vector2(0.0, -0.28),
+		Vector2(-0.05, -0.82), Vector2(-0.22, -0.82)]), 0.006)
+	k.box("cloth", pj.darkened(0.12), Vector3(jx, jy - 0.03, -2.496), Vector3(0.4, 0.05, 0.004))                       # waistband
+	for i in 6:                                                                                    # its stripes
+		k.box("cloth", Color(0.3, 0.33, 0.42), Vector3(jx - 0.18 + i * 0.072, jy - 0.45, -2.4955), Vector3(0.008, 0.8, 0.002))
+	k.tube("cloth", Color(0.85, 0.85, 0.8), PackedVector3Array([Vector3(jx - 0.02, jy - 0.04, -2.493), Vector3(jx - 0.03, jy - 0.16, -2.493),
+		Vector3(jx - 0.01, jy - 0.22, -2.493)]), 0.003, 4, false)                                    # drawstring
+	for px: float in [-0.16, 0.16]:
+		peg.call(Vector3(jx + px, line_y.call(jx + px) + 0.01, -2.5))
 	# the hut: slab overhang, door, frame
 	k.box("raw", Color(0.36, 0.35, 0.33), Vector3(5.6, 2.84, -1.4), Vector3(2.8, 0.1, 0.7))
 	k.box("raw", Color(0.2, 0.2, 0.2), Vector3(5.6, 2.785, -1.06), Vector3(2.8, 0.012, 0.012))

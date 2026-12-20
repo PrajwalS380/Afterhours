@@ -483,6 +483,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-432 | First-person sleeves (round, folds, hem, seam) and the Kestrel's moulded stock (D-1471). | D-1471 | **done** |
 | L-433 | Training range tables: weathered matte plywood, ply edges, screws, oil rings, mat lips (D-1472). | D-1472 | **done** |
 | L-434 | Clothing details no longer render paler than the cloth (sRGB to linear), ochre denim thread (D-1473). | D-1473 | **done** |
+| L-435 | Lobby rooftop washing: T-shirt, towel and pyjamas on the line (D-1474). | D-1474 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
