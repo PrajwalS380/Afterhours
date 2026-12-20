@@ -500,6 +500,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-449 | Outdoor plaster: rain streaks under ledges and a street soot band (D-1488). | D-1488 | **done** |
 | L-450 | Corrugated gable roofs, gutters, downpipes and roof ventilators on the warehouses (D-1489). | D-1489 | **done** |
 | L-451 | Rippled harbour water with Fresnel sky glow and lamp glints (D-1490). | D-1490 | **done** |
+| L-452 | Wet tile floor, drain channels and gullies in the fish hall (D-1491). | D-1491 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

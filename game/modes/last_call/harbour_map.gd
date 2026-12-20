@@ -854,6 +854,20 @@ func _fish_market(c: Vector3) -> void:
 		roof.position = c + Vector3(0, 0, -10)
 		add_child(roof)
 		k.commit(roof, "fish_hall_roof", 260.0)
+		# D-1491: small wet tiles over the hall's floor (looks only, 1 cm up) and drains along the counters.
+		_batch.box("fish_market", c + Vector3(0, 0.006, -10), Vector3(69.4, 0.012, 25.4), "wet_tile", Vector3.ZERO, false)
+		var dk := PartKit.new()
+		var xs := []
+		for i in 6:
+			xs.append(-28.0 + i * 11.0)
+		AlleyParts.fish_drains(dk, 66.0, 1.9, xs)
+		var drains := Node3D.new()
+		drains.name = "FishHallDrains"
+		drains.position = c + Vector3(0, 0.012, -10)
+		add_child(drains)
+		for mi: MeshInstance3D in dk.commit(drains, "fish_hall_drains", 120.0):
+			if mi:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in 6:   # fish counters
 		var p := c + Vector3(-28 + i * 11, 0, -10)
 		_batch.box("fish_market", p + Vector3(0, 0.5, 0), Vector3(6, 1.0, 2), GreyboxBatch.INVISIBLE if palette.realistic else "stall")

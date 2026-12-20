@@ -474,3 +474,30 @@ static func hall_roof(k: PartKit, w: float, d: float, y: float) -> void:
 			var a := TAU * j / 8.0
 			k.box("metal_bright", Color(0.55, 0.56, 0.53), p + Vector3(cos(a) * 0.25, 0.48, sin(a) * 0.25), Vector3(0.02, 0.24, 0.12),
 				Basis(Vector3.UP, -a))
+
+
+## The fish hall's floor drains (D-1491): a channel along each side of the counter row, recessed into the tiles,
+## with a steel frame on both lips and a grate of cross bars; a round gully grate in front of every counter where the
+## counters are hosed down. Frame: the hall's floor centre; channels along x at z = ±`off`, `len` long.
+static func fish_drains(k: PartKit, len: float, off: float, counters: Array) -> void:
+	var steel := Color(0.16, 0.165, 0.17)
+	var black := Color(0.008, 0.008, 0.009)
+	for sz: float in [-1.0, 1.0]:
+		var z := sz * off
+		k.box("raw", black, Vector3(0, 0.004, z), Vector3(len, 0.008, 0.22))                 # the dark slot
+		for e: float in [-1.0, 1.0]:
+			k.box("metal", steel, Vector3(0, 0.011, z + e * 0.12), Vector3(len, 0.006, 0.025))   # angle lips
+		k.fine = true
+		var n := int(len / 0.12)
+		for i in n:
+			var x := -len * 0.5 + (i + 0.5) * len / n
+			k.box("metal", steel.darkened(0.15), Vector3(x, 0.011, z), Vector3(0.018, 0.006, 0.22))
+		k.fine = false
+	for x: float in counters:
+		var g := Vector3(x, 0.0, off + 0.9)
+		k.cyl("metal", steel, g, g + Vector3(0, 0.012, 0), 0.16, -1.0, 20)
+		k.cyl("raw", black, g + Vector3(0, 0.012, 0), g + Vector3(0, 0.0125, 0), 0.13, -1.0, 20)
+		k.fine = true
+		for j in 7:
+			k.box("metal", steel, g + Vector3(-0.09 + j * 0.03, 0.0135, 0), Vector3(0.012, 0.003, 0.24 - absf(j - 3) * 0.03))
+		k.fine = false
