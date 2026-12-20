@@ -531,6 +531,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-480 | Trouser back: yoke, rise seam, pointed topstitched pockets; seat blended into the thighs (D-1519). | D-1519 | **done** |
 | L-481 | Widen the nose and make the nostrils ovals (D-1520). | D-1520 | **done** |
 | L-482 | Hide the flat lid on top of each sleeve (D-1521). | D-1521 | **done** |
+| L-483 | Give the lips real height and fullness (D-1522). | D-1522 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

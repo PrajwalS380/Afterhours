@@ -453,12 +453,14 @@ class _Face:
 			for i in StandInFace.SEG + 1:
 				var u := float(i) / StandInFace.SEG * 2.0 - 1.0
 				var curve := u * u
-				var h := (0.0042 if edge == 0 else 0.0052) * (1.0 - 0.45 * curve)
+				# D-1522: real lips are about 7 mm (upper) and 9 mm (lower) tall in the middle, thinning to the corners;
+				# at 4–5 mm they read as one flat bar
+				var h := (0.0064 if edge == 0 else 0.0082) * (1.0 - 0.6 * curve)
 				if edge == 0:
-					h += 0.0008 * (1.0 - absf(sin(u * PI * 1.5)))   # the bow of the upper lip
+					h += 0.0011 * (1.0 - absf(sin(u * PI * 1.5))) * (1.0 - curve)   # the bow of the upper lip
 				var x := u * StandInFace.MOUTH_W * (1.0 + 0.04 * (1.0 - curve))
 				var rim: Array = rows[i][edge]
-				var full := 0.0022 * (1.0 - curve) + 0.0006
+				var full := (0.0026 if edge == 0 else 0.0032) * (1.0 - curve) + 0.0006   # D-1522: the lower lip fuller
 				var mid := StandInFace.on_head(x, StandInFace.MOUTH_Y + up * (0.0006 + h * 0.45), 0.0012 + full)
 				var out := StandInFace.on_head(x, StandInFace.MOUTH_Y + up * (0.0006 + h), 0.0008)
 				# Each lip rolls in to the opening (facing it) and out to the skin (facing away from it).
