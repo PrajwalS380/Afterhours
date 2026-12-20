@@ -124,13 +124,33 @@ func _sleeve(k: PartKit, wrist: Vector3, elbow: Vector3) -> void:
 	k.cyl("fabric", GLOVE, wrist, wrist + d * 0.035, 0.024, 0.026, 12)
 	k.cyl("rubber", CUFF, wrist + d * 0.03, wrist + d * 0.05, 0.028, 0.029, 12)
 	k.cyl("leather", TAN, wrist + d * 0.008, wrist + d * 0.026, 0.0265, 0.0275, 12)            # velcro wrist strap
+	var tab_side := Vector3.UP.cross(d).normalized() if absf(d.y) < 0.95 else Vector3.RIGHT
+	k.box("leather", TAN.darkened(0.2), wrist + d * 0.017 + tab_side * 0.027, Vector3(0.012, 0.016, 0.02))   # its tab
+	# D-1471: the jacket sleeve. Round in section (a rounded box read as a plank at the screen's edge), bunched
+	# into a few deep folds behind the cuff where the arm bends the cloth, then smooth waves that shift round the
+	# arm; a turned-back hem with a tab and snap; a stitched seam along the underside.
 	var side := Vector3.UP.cross(d).normalized() if absf(d.y) < 0.95 else Vector3.RIGHT
-	k.box("leather", TAN.darkened(0.2), wrist + d * 0.017 + side * 0.027, Vector3(0.012, 0.016, 0.02))   # its tab
+	var down := (Vector3.DOWN - d * d.dot(Vector3.DOWN)).normalized()
+	var start := wrist + d * 0.05
 	var path := PackedVector3Array()
 	var secs := []
-	for i in 7:
-		var t := i / 6.0
-		path.append((wrist + d * 0.05).lerp(elbow, t))
-		var fold := 1.0 + 0.06 * sin(t * 19.0)
-		secs.append(Vector4(0.031 * (1.0 + 0.35 * t) * fold, 0.034 * (1.0 + 0.35 * t) * fold, 0.45, 0.0))
-	k.loft("fabric", SLEEVE, path, secs, Vector3.UP.cross(d).normalized() if absf(d.y) < 0.95 else Vector3.RIGHT, 14)
+	var radii := PackedFloat32Array()
+	for i in 15:
+		var t := i / 14.0
+		path.append(start.lerp(elbow, t))
+		var bunch := 0.07 * maxf(0.0, sin(t * 26.0)) * clampf(1.0 - t * 2.6, 0.0, 1.0)
+		var wave_w := 0.035 * sin(t * 13.0 + 0.6) * clampf(t * 3.0, 0.0, 1.0)
+		var wave_h := 0.035 * sin(t * 11.0 + 2.1) * clampf(t * 3.0, 0.0, 1.0)
+		var r := 0.032 * (1.0 + 0.4 * t)
+		secs.append(Vector4(r * (1.0 + bunch + wave_w), r * 1.06 * (1.0 + bunch + wave_h), 0.9, 0.0))
+		radii.append(r * (1.0 + bunch))
+	k.loft("fabric", SLEEVE, path, secs, side, 16)
+	k.cyl("fabric", SLEEVE.darkened(0.15), start - d * 0.004, start + d * 0.014, 0.0345, 0.035, 16)   # hem
+	k.box("fabric", SLEEVE.darkened(0.1), start + d * 0.012 + side * 0.033, Vector3(0.006, 0.014, 0.03))
+	k.cyl("metal_dark", Color(0.16, 0.16, 0.15), start + d * 0.006 + side * 0.035, start + d * 0.006 + side * 0.038, 0.004, -1.0, 8)   # snap
+	k.fine = true
+	var seam := PackedVector3Array()
+	for i in radii.size():
+		seam.append(path[i] + down * radii[i] * 1.02)
+	k.tube("fabric", SLEEVE.darkened(0.3), seam, 0.0011, 4, false)
+	k.fine = false

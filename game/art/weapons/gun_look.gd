@@ -223,9 +223,34 @@ func _kestrel(k: PartKit) -> void:
 	var by := 0.022                                            # bore line height
 	# buffer tube and the adjustable stock around it
 	k.cyl("metal_dark", ANOD, P(-0.27, by), P(-0.02, by), 0.016, -1.0, 16)
-	var st := PackedVector3Array([P(-0.31, by - 0.012), P(-0.26, by - 0.01), P(-0.19, by - 0.004), P(-0.13, by)])
-	k.loft("polymer", TAN, st, [Vector4(0.02, 0.045, 0.3, -0.012), Vector4(0.021, 0.044, 0.3, -0.012),
-		Vector4(0.02, 0.032, 0.32, -0.004), Vector4(0.018, 0.022, 0.35, 0.0)], Vector3.RIGHT, 16)
+	# D-1471: a moulded collapsible stock, rounder in section, its cheek rest sloping up to the rear; storage tubes
+	# down both sides with rubber end caps, a QD sling cup, the lock-lever housing underneath, grip ribs on the cheek
+	# rest, and the castle nut where the tube meets the receiver.
+	var st := PackedVector3Array()
+	var secs := []
+	for f: float in [-0.312, -0.3, -0.27, -0.24, -0.21, -0.18, -0.155, -0.13]:
+		var t := (f + 0.312) / 0.182                            # 0 at the butt, 1 at the front
+		st.append(P(f, by))
+		var hh := lerpf(0.046, 0.022, pow(t, 0.8))
+		secs.append(Vector4(lerpf(0.0215, 0.018, t * t), hh, lerpf(0.42, 0.55, t), lerpf(-0.012, 0.0, t)))
+	k.loft("polymer", TAN, st, secs, Vector3.RIGHT, 18)
+	for sx: float in [-1.0, 1.0]:
+		k.cyl("polymer", TAN.darkened(0.06), P(-0.296, by - 0.026, sx * 0.019), P(-0.2, by - 0.019, sx * 0.019), 0.009, 0.008, 12)
+		k.cyl("rubber", RUBBER, P(-0.306, by - 0.0265, sx * 0.019), P(-0.296, by - 0.026, sx * 0.019), 0.0095, -1.0, 12)
+	k.cyl("metal", STEEL, P(-0.25, by - 0.004, -0.021), P(-0.25, by - 0.004, -0.026), 0.007, -1.0, 12)   # QD cup
+	k.torus("metal", STEEL.darkened(0.3), P(-0.25, by - 0.004, -0.026), Vector3.RIGHT, 0.0045, 0.0012, 10, 4)
+	k.blob("polymer", TAN.darkened(0.04), P(-0.175, by - 0.026), Vector3(0.012, 0.01, 0.03), Basis(), 0.4)
+	k.cyl("metal_dark", ANOD.lightened(0.03), P(-0.03, by), P(-0.018, by), 0.02, -1.0, 16)               # castle nut
+	k.fine = true
+	for i in 6:
+		var f := -0.29 + i * 0.016
+		var t := (f + 0.312) / 0.182
+		var top := by + lerpf(-0.012, 0.0, t) + lerpf(0.046, 0.022, pow(t, 0.8)) + 0.0005
+		k.box("polymer", TAN.darkened(0.15), P(f, top), Vector3(0.026, 0.0012, 0.003))
+	for i in 4:
+		var a := TAU * i / 4.0
+		k.box("metal_dark", Color(0.01, 0.01, 0.012), P(-0.024, by + sin(a) * 0.02, cos(a) * 0.02), Vector3(0.004, 0.004, 0.008))
+	k.fine = false
 	k.blob("rubber", RUBBER, P(-0.316, by - 0.024), Vector3(0.021, 0.048, 0.006), Basis(), 0.25)   # buttpad
 	k.fine = true
 	for i in 5:
