@@ -280,12 +280,17 @@ static func _waste(put: Callable, id: String, c: Vector3, near: Array, rng: Rand
 						Vector2(-w, h * 0.95)]), Color(0.22, 0.15, 0.08), "dust")
 					_shape(put, p + Vector3(0, 0.0005, 0), yaw, PackedVector2Array([Vector2(-w, -0.01), Vector2(w, -0.01),
 						Vector2(w, 0.01), Vector2(-w, 0.01)]), Color(0.15, 0.1, 0.05), "dust")   # the fold
-				elif roll < 0.78:
+				elif roll < 0.78:   # slats off a broken crate: lying apart, roughly the same way, a nail at each end
+					var side := Vector3(-sin(yaw), 0.0, cos(yaw))
 					for k in 2:
-						var l := rng.randf_range(0.2, 0.45)
-						_shape(put, p + Vector3(0, 0.003 * k, 0), yaw + k * rng.randf_range(0.3, 1.2), PackedVector2Array([
-							Vector2(-l, -0.03), Vector2(l, -0.03), Vector2(l * 0.92, 0.03), Vector2(-l, 0.03)]),
-							Color(0.25, 0.17, 0.09).darkened(rng.randf_range(0.0, 0.25)), "dust")
+						var l := rng.randf_range(0.12, 0.26)
+						var q := p + side * (k * rng.randf_range(0.12, 0.3)) + Vector3(0, 0.0004 * k, 0)
+						var turn := yaw + rng.randf_range(-0.25, 0.25)
+						_shape(put, q, turn, PackedVector2Array([Vector2(-l, -0.028), Vector2(l, -0.028), Vector2(l * 0.94, 0.028),
+							Vector2(-l, 0.028)]), Color(0.25, 0.17, 0.09).darkened(rng.randf_range(0.0, 0.25)), "dust")
+						for e: float in [-1.0, 1.0]:
+							var nail := q + Basis(Vector3.UP, turn) * Vector3(e * (l - 0.03), 0.0003, 0.0)
+							_shape(put, nail, 0.0, _round(0.005, 1.0, rng), Color(0.1, 0.09, 0.08), "track")
 				else:
 					_litter_bit(put, p, yaw, roll, rng)
 			"nightclub":

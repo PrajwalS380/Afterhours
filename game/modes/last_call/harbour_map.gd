@@ -729,6 +729,17 @@ func _market(c: Vector3) -> void:
 		if detailed:
 			models.append({"sector": "market", "id": "stall_fruit" if i % 2 == 0 else "stall_veg",
 				"xf": Transform3D(Basis(Vector3.UP, -a), p)})
+			# The bulb lights the produce and the ground in front (D-1482): a small spot, no shadow (the square's
+			# ground pieces are full of omni lights; spots have their own slots), dark in a power cut.
+			var bulb := SpotLight3D.new()
+			bulb.light_color = Color(1.0, 0.72, 0.4)
+			bulb.light_energy = 2.2
+			bulb.spot_range = 4.5
+			bulb.spot_angle = 70.0
+			bulb.spot_attenuation = 1.4
+			bulb.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), p + Basis(Vector3.UP, -a) * (MarketParts.bulb_point() + Vector3(0, -0.08, 0)))
+			add_child(bulb)
+			sector_lights["market"].append(bulb)
 		else:
 			_batch.box("market", p + Vector3(0, 2.6, 0), Vector3(3.6, 0.15, 2.6), "awning", Vector3(0, -rad_to_deg(a), 0), false)
 		if i % 2 == 0:

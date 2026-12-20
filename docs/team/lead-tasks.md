@@ -491,6 +491,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-440 | Vault hood with LED strips and wash light, terminal light pipes, lit booth headers (D-1479). | D-1479 | **done** |
 | L-441 | Helipad on the Rooftops tower in place of the glowing square (D-1480). | D-1480 | **done** |
 | L-442 | Metro station entrance canopy and name box; sector_glow materials switched off by power cuts (D-1481). | D-1481 | **done** |
+| L-443 | Market stall bulb spotlights; crate-slat litter fixed (D-1482). | D-1482 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

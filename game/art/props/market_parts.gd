@@ -373,10 +373,15 @@ static func _chilli_string(k: PartKit, hook: Vector3, rng: RandomNumberGenerator
 		Basis.IDENTITY, 0.85, 8, 6)
 
 
+## Where a stall's bulb hangs, in the stall's frame (the map lights it there, D-1482).
+static func bulb_point() -> Vector3:
+	return Vector3(0.0, lerpf(ROOF_BACK, ROOF_FRONT, 0.38) + 0.02 - 0.42, -0.25)
+
+
 ## A bare bulb on its flex from the middle rafter, over the vendor's side.
 static func _bulb(k: PartKit) -> void:
-	var hook := Vector3(0.0, lerpf(ROOF_BACK, ROOF_FRONT, 0.38) + 0.02, -0.25)
-	var hold := hook + Vector3(0, -0.42, 0)
+	var hold := bulb_point()
+	var hook := hold + Vector3(0, 0.42, 0)
 	k.cyl("rubber", Color(0.08, 0.08, 0.08), hook, hold, 0.0035, -1.0, 5, false)
 	_bulb_at(k, hold)
 
