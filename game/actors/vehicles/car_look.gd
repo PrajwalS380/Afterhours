@@ -339,7 +339,21 @@ func _glasshouse(k: PartKit) -> void:
 		var b1 := pillar if s == 0.0 else PI
 		_shell(k, "plastic_gloss", BLACK, _door_b - 0.05, _door_b + 0.05, b0, b1)       # B pillar
 		var c_len := 0.32 if style.rear == "hatch" else (0.2 if style.rear == "boot" else 0.1)
-		_shell(k, "paint", paint, _cab0 + 0.03, _roof0 + c_len, b0, b1)                # C pillar / rear quarter
+		if style.rear != "boot":
+			_shell(k, "paint", paint, _cab0 + 0.03, _roof0 + c_len, b0, b1)            # C pillar (a hatch's is broad)
+		else:
+			# D-1523: a saloon's small quarter glass behind the rear door, framed in black: the C pillar was one solid
+			# wedge of paint from the door to the rear screen, far bulkier than a real saloon's.
+			var q0 := lerpf(_cab0, _roof0, 0.78)
+			var q1 := _roof0 + c_len
+			var band0 := b0 if s == 0.0 else PI - pillar
+			var band1 := pillar if s == 0.0 else PI - pillar + 0.16
+			if s == 0.0:
+				band0 = pillar - 0.16
+			_shell(k, "paint", paint, _cab0 + 0.03, q0, b0, b1)                        # the C pillar's foot
+			_shell(k, "paint", paint, q0 - 0.01, q1, band0, band1)                      # its band along the roof
+			_shell(k, "plastic_gloss", BLACK, q0 - 0.012, q0 + 0.022, b0, b1, false)   # the glass's rear seal
+			_shell(k, "plastic_gloss", BLACK, q1 - 0.04, q1, b0, b1)                    # the division bar
 	# The rear screen (D-1294): a black ceramic band round its foot and the heater's fine lines across it, which is
 	# how you see that it is glass at all.
 	_shell(k, "plastic_gloss", BLACK, _cab0 + 0.01, _cab0 + 0.06, pillar, PI - pillar, false)
