@@ -19,6 +19,8 @@ var _batch: GreyboxBatch
 var _with_lights := true
 var prop_nodes := {}                     ## prop id → Node3D (gates, wall sections and bought items)
 var _rubble := {}                        ## prop id → true once its rubble is down
+var _merlons := []                       ## where each battlement merlon stands (D-1395)
+var _spouts := []                        ## the walls' drain spouts (D-1395)
 
 
 func build(props: Dictionary, with_nav := true, lights := true) -> void:
@@ -31,6 +33,7 @@ func build(props: Dictionary, with_nav := true, lights := true) -> void:
 	_courtyard()
 	_tower()
 	_batch.finish()
+	_draw_battlements()
 	if with_nav:
 		_bake()
 	for id in props:
@@ -96,18 +99,68 @@ func _walls() -> void:
 			var pos := Vector3(mid, y0 + hgt * 0.5, c) if along_x else Vector3(c, y0 + hgt * 0.5, mid)
 			var size := Vector3(len, hgt, T) if along_x else Vector3(T, hgt, len)
 			_batch.box("walls_" + side, pos, size, "fort_stone")
-		# the parapet on the outer edge: merlons 1.2 m with 0.8 m gaps (cover for defenders)
+		# the parapet on the outer edge: merlons 1.2 m with 0.8 m gaps (cover for defenders). Each is a kangura drawn
+		# instanced (FortParts.merlon, D-1395); its box collides unseen.
 		var outer := sign * (H - 0.25)
 		var x := -H
 		while x < H - 0.1:
 			var w := minf(1.2, H - x)
 			var pp := Vector3(x + w * 0.5, WY + 0.6, outer) if along_x else Vector3(outer, WY + 0.6, x + w * 0.5)
 			var ps := Vector3(w, 1.2, 0.5) if along_x else Vector3(0.5, 1.2, w)
-			_batch.box("walls_" + side, pp, ps, "fort_stone")
+			_batch.box("walls_" + side, pp, ps, GreyboxBatch.HIDDEN + "fort_stone")
+			_merlons.append(Transform3D(Basis(Vector3.UP, 0.0 if along_x else PI * 0.5) * Basis.from_scale(Vector3(w / 1.2, 1, 1)),
+				pp - Vector3(0, 0.6, 0)))
 			x += 2.0
+		# A battered plinth along the foot of the outer face, a string course under the walkway, drain spouts.
+		var face := sign * H
+		for p in pieces:
+			if p.size() > 2:
+				continue
+			var a2: float = p[0]
+			var b2: float = p[1]
+			var plinth := Vector3((a2 + b2) * 0.5, 0.42, face + sign * 0.12) if along_x else Vector3(face + sign * 0.12, 0.42, (a2 + b2) * 0.5)
+			var tilt := Vector3(-sign * 14.0, 0, 0) if along_x else Vector3(0, 0, sign * 14.0)
+			_batch.box("walls_" + side, plinth, Vector3(b2 - a2, 0.9, 0.36) if along_x else Vector3(0.36, 0.9, b2 - a2), "fort_stone", tilt, false)
+			var sx := a2 + 3.5
+			while sx < b2 - 1.0:
+				var at := Vector3(sx, WY - 0.45, face) if along_x else Vector3(face, WY - 0.45, sx)
+				var yaw := (0.0 if sign > 0 else PI) if along_x else (PI * 0.5 if sign > 0 else -PI * 0.5)
+				_spouts.append(Transform3D(Basis(Vector3.UP, yaw), at))
+				sx += 7.5
+		var course := Vector3(0, WY - 0.12, face + sign * 0.08) if along_x else Vector3(face + sign * 0.08, WY - 0.12, 0)
+		_batch.box("walls_" + side, course, Vector3(2 * H + 0.2, 0.2, 0.18) if along_x else Vector3(0.18, 0.2, 2 * H + 0.2), "fort_stone", Vector3.ZERO, false)
 	for cx in [-1, 1]:   # corner towers, a little taller
 		for cz in [-1, 1]:
 			_batch.box("walls_corner", Vector3(cx * (H - 1.5), (WY + 2.0) * 0.5, cz * (H - 1.5)), Vector3(3.4, WY + 2.0, 3.4), "fort_stone")
+
+
+## The merlons (stone in the walls' own block material, slits in their dark) and spouts, each one instanced draw.
+func _draw_battlements() -> void:
+	var stone := PartKit.new(false)
+	FortParts.merlon(stone, false)
+	var mm := _multi("Merlons", stone.mesh(), _merlons)
+	mm.material_override = palette.material_for("fort_stone")
+	var slits := PartKit.new(false)
+	FortParts.merlon(slits, true)
+	_multi("MerlonSlits", slits.mesh(), _merlons)
+	var sp := PartKit.new(false)
+	FortParts.spout(sp)
+	_multi("Spouts", sp.mesh(), _spouts)
+
+
+func _multi(node_name: String, mesh: Mesh, xfs: Array) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.visibility_range_end = 160.0
+	add_child(mmi)
+	return mmi
 
 
 ## Ramps from the courtyard up to the walkway (defenders' way up; 5 m over 10 m).
@@ -206,7 +259,9 @@ func _tower() -> void:
 			var p := Vector3(t.x + u, top + 0.7, n + 0.25) if side == 0 else (Vector3(t.x + u, top + 0.7, s - 0.25) if side == 1
 				else (Vector3(t.x - half + 0.25, top + 0.7, t.z + u) if side == 2 else Vector3(t.x + half - 0.25, top + 0.7, t.z + u)))
 			var sz := Vector3(1.2, 1.4, 0.5) if side < 2 else Vector3(0.5, 1.4, 1.2)
-			_batch.box("tower_top", p, sz, "fort_stone")
+			_batch.box("tower_top", p, sz, GreyboxBatch.HIDDEN + "fort_stone")
+			_merlons.append(Transform3D(Basis(Vector3.UP, 0.0 if side < 2 else PI * 0.5) * Basis.from_scale(Vector3(1, 1.4 / 1.2, 1)),
+				p - Vector3(0, 0.7, 0)))
 	_batch.box("tower_top", Vector3(t.x, top + 3.2, t.z + 1.5), Vector3(0.4, 4.0, 0.4), "iron")   # the bell frame
 	_batch.box("tower_top", Vector3(t.x, top + 5.1, t.z + 1.5), Vector3(2.6, 0.3, 0.4), "iron")
 	_clock(Vector3(t.x, 13.5, n - 0.06))

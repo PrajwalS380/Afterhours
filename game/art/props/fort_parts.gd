@@ -285,3 +285,35 @@ static func fountain(k: PartKit) -> void:
 	k.blob("raw", STONE.darkened(0.05), Vector3(0, 1.2, -0.44), Vector3(0.14, 0.16, 0.1), Basis(), 0.5, 10, 6)          # lion head
 	k.cyl("metal", Color(0.2, 0.25, 0.18), Vector3(0, 1.17, -0.5), Vector3(0, 1.15, -0.6), 0.025, -1.0, 8)
 	k.box("raw", Color(0.14, 0.18, 0.11), Vector3(0, 0.9, -0.41), Vector3(0.12, 0.5, 0.01))   # old green streak
+
+## A battlement merlon in the old Indian manner (D-1395), a kangura: origin at its foot on the parapet's centre line,
+## 1.2 m along x and 0.5 m thick: a squared base rising into a rounded bud with a point, a moulded band at the
+## spring of the bud, and a loophole slit through the middle (its dark throat drawn on both faces). The stone
+## (`slits` false) is drawn with the wall's own block material so its courses line up with the wall's; the slits
+## (`slits` true) are a second mesh in their own dark.
+static func merlon(k: PartKit, slits: bool) -> void:
+	if slits:
+		for s in [-1.0, 1.0]:
+			k.box("paint_matte", Color(0.02, 0.018, 0.015), Vector3(0, 0.42, s * 0.252), Vector3(0.08, 0.42, 0.006))
+			k.box("paint_matte", Color(0.02, 0.018, 0.015), Vector3(0, 0.25, s * 0.252), Vector3(0.18, 0.06, 0.006))
+		return
+	var outline := PackedVector2Array([Vector2(-0.6, 0.0), Vector2(0.6, 0.0), Vector2(0.6, 0.72)])
+	for i in range(1, 12):
+		var t := float(i) / 12.0
+		var a := t * PI
+		var r := 0.6 - 0.04 * sin(a)
+		var y := 0.72 + 0.4 * pow(sin(a), 0.85) + 0.12 * pow(sin(a), 6.0)
+		outline.append(Vector2(cos(a) * r, y))
+	outline.append(Vector2(-0.6, 0.72))
+	k.plate("paint_matte", STONE, Vector3.ZERO, Vector3.RIGHT, Vector3.UP, outline, 0.5)
+	k.box("paint_matte", STONE, Vector3(0, 0.72, 0), Vector3(1.26, 0.07, 0.56))                              # band
+
+
+## A stone drain spout (D-1395) jutting from a wall face below the walkway, origin on the face, out along +z: a
+## corbel block, a channelled spout with a lip, a dark stain running down the wall under it.
+static func spout(k: PartKit) -> void:
+	k.box("paint_matte", STONE, Vector3(0, -0.12, 0.12), Vector3(0.36, 0.24, 0.24))
+	k.box("paint_matte", STONE, Vector3(0, 0.02, 0.3), Vector3(0.24, 0.16, 0.6))
+	k.box("paint_matte", Color(0.03, 0.025, 0.02), Vector3(0, 0.1, 0.3), Vector3(0.12, 0.004, 0.58))
+	k.box("paint_matte", STONE, Vector3(0, -0.04, 0.6), Vector3(0.26, 0.06, 0.06))
+	k.box("paint_matte", STONE.darkened(0.3), Vector3(0, -1.1, 0.003), Vector3(0.26, 2.0, 0.004))
