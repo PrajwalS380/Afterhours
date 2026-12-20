@@ -7,7 +7,7 @@ shader_type spatial;
 render_mode cull_back;
 
 uniform vec3 deep : source_color = vec3(0.006, 0.014, 0.02);
-uniform vec3 horizon : source_color = vec3(0.24, 0.13, 0.065);   // the city glow low in the sky
+uniform vec3 horizon : source_color = vec3(0.2, 0.125, 0.075);   // the city glow low in the sky (D-1516: less orange)
 uniform vec3 zenith : source_color = vec3(0.012, 0.013, 0.022);
 uniform float wave_strength = 0.22;
 uniform float glow = 1.0;               // 0 = blackout (power cut)
@@ -40,8 +40,16 @@ void fragment() {
 	vec3 r = reflect(-to_eye, n);
 	float up = clamp(r.y, 0.0, 1.0);
 	vec3 sky = mix(horizon, zenith, pow(up, 0.38)) * glow;
+	// D-1516: the wave field is finer than a pixel far out, so a crest's reflection is an average over many facets:
+	// fade the Fresnel peak with distance and let the far water take the mean sky instead of hard orange flecks
+	// (it read as lava).
+	float dist = length(CAMERA_POSITION_WORLD - world_pos);
+	float far = smoothstep(15.0, 90.0, dist);
+	vec3 mean_sky = mix(horizon, zenith, 0.55) * glow;
+	sky = mix(sky, mean_sky, far * 0.6);
+	fres = mix(fres, min(fres, 0.35), far);
 	ALBEDO = deep;
-	EMISSION = sky * fres * 0.7;
+	EMISSION = sky * fres * 0.55;
 	ROUGHNESS = 0.07;
 	SPECULAR = 0.5;
 	METALLIC = 0.0;
