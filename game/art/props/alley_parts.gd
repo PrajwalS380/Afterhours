@@ -262,3 +262,31 @@ static func gutting_table(k: PartKit) -> void:
 	FightParts.fish_crate(k, Color(0.05, 0.15, 0.45))
 	k.pop()
 	k.torus("rubber", Color(0.05, 0.2, 0.05), Vector3(0.7, 0.3, 0.1), Vector3.UP, 0.22, 0.02, 16, 6)
+
+
+## A cold store's wall section (D-1435; origin at its foot centre, `l` along x, `h` high, `t` thick, both faces
+## dressed): white insulated sandwich panels a metre wide with their seams and a fine rib, a galvanised kick rail
+## and base flashing, a top flashing, the ends returned, grime splashed up from the yard on the outside face.
+static func cold_wall(k: PartKit, l: float, h: float, t: float, base := true) -> void:
+	var white := Color(0.62, 0.64, 0.62)
+	var galv := Color(0.42, 0.44, 0.45)
+	k.box("paint", white, Vector3(0, h * 0.5, 0), Vector3(l, h, t - 0.02))
+	var n := maxi(1, int(round(l)))
+	for f: float in [-1.0, 1.0]:
+		var z := f * (t * 0.5 - 0.005)
+		for i in n + 1:
+			k.box("paint", white.darkened(0.25), Vector3(-l * 0.5 + i * l / n, h * 0.5, z), Vector3(0.012, h, 0.012))
+		for i in n:
+			var x := -l * 0.5 + (i + 0.5) * l / n
+			for r in 3:
+				k.box("paint", white.lightened(0.03), Vector3(x - 0.3 + r * 0.3, h * 0.5, z + f * 0.004), Vector3(0.02, h - 0.2, 0.004))
+		if not base:   # a lintel: a flashing along its underside instead
+			k.box("metal", galv, Vector3(0, 0.02, z), Vector3(l, 0.04, 0.03))
+			continue
+		k.box("metal", galv, Vector3(0, 0.3, z + f * 0.02), Vector3(l, 0.12, 0.04))   # kick rail
+		k.box("metal", galv, Vector3(0, 0.06, z + f * 0.008), Vector3(l, 0.12, 0.016))   # base flashing
+		if f > 0.0:
+			k.box("paint_matte", Color(0.25, 0.24, 0.2), Vector3(0, 0.25, z + 0.006), Vector3(l, 0.3, 0.003))   # yard grime
+	k.box("metal", galv, Vector3(0, h - 0.04, 0), Vector3(l + 0.02, 0.08, t + 0.04))   # top flashing
+	for s: float in [-1.0, 1.0]:
+		k.box("metal", galv, Vector3(s * (l * 0.5 - 0.01), h * 0.5, 0), Vector3(0.02, h, t + 0.01))   # returned ends

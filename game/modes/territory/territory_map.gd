@@ -182,12 +182,25 @@ func _cold_store() -> void:
 	var hz := 7.0
 	var h := 4.2
 	# Walls with a doorway in the middle of each side.
+	var walls_x := []
+	var walls_z := []
+	var lintels := []
 	for side in [-1, 1]:
 		for half in [-1, 1]:
-			_batch.box("c", c + Vector3(half * (hx + 1.0) * 0.5 + half * 0.5, h * 0.5, side * hz), Vector3(hx - 1.0, h, 0.4), "plaster")
-			_batch.box("c", c + Vector3(side * hx, h * 0.5, half * (hz + 1.0) * 0.5 + half * 0.5), Vector3(0.4, h, hz - 1.0), "plaster")
-		_batch.box("c", c + Vector3(0, h - 0.5, side * hz), Vector3(2.0, 1.0, 0.4), "plaster")   # door lintels
-		_batch.box("c", c + Vector3(side * hx, h - 0.5, 0), Vector3(0.4, 1.0, 2.0), "plaster")
+			var px := c + Vector3(half * (hx + 1.0) * 0.5 + half * 0.5, 0, side * hz)
+			var pz := c + Vector3(side * hx, 0, half * (hz + 1.0) * 0.5 + half * 0.5)
+			_batch.box("c", px + Vector3(0, h * 0.5, 0), Vector3(hx - 1.0, h, 0.4), GreyboxBatch.HIDDEN + "plaster")
+			_batch.box("c", pz + Vector3(0, h * 0.5, 0), Vector3(0.4, h, hz - 1.0), GreyboxBatch.HIDDEN + "plaster")
+			walls_x.append(Transform3D(Basis(Vector3.UP, 0.0 if side > 0 else PI), px))   # the grimy face outward
+			walls_z.append(Transform3D(Basis(Vector3.UP, PI * 0.5 if side > 0 else -PI * 0.5), pz))
+		_batch.box("c", c + Vector3(0, h - 0.5, side * hz), Vector3(2.0, 1.0, 0.4), GreyboxBatch.HIDDEN + "plaster")   # door lintels
+		_batch.box("c", c + Vector3(side * hx, h - 0.5, 0), Vector3(0.4, 1.0, 2.0), GreyboxBatch.HIDDEN + "plaster")
+		lintels.append(Transform3D(Basis(Vector3.UP, 0.0 if side > 0 else PI), c + Vector3(0, h - 1.0, side * hz)))
+		lintels.append(Transform3D(Basis(Vector3.UP, PI * 0.5 if side > 0 else -PI * 0.5), c + Vector3(side * hx, h - 1.0, 0)))
+	# D-1435: insulated panel walls, both faces dressed.
+	_instances("ColdWallsX", "pz_cold_wall_x", walls_x, func(k: PartKit) -> void: AlleyParts.cold_wall(k, hx - 1.0, h, 0.4))
+	_instances("ColdWallsZ", "pz_cold_wall_z", walls_z, func(k: PartKit) -> void: AlleyParts.cold_wall(k, hz - 1.0, h, 0.4))
+	_instances("ColdLintels", "pz_cold_lintel", lintels, func(k: PartKit) -> void: AlleyParts.cold_wall(k, 2.0, 1.0, 0.4, false))
 	_batch.box("c", c + Vector3(0, h + 0.15, 0), Vector3(2 * hx + 0.4, 0.3, 2 * hz + 0.4), "warehouse")   # roof
 	_batch.box("c", c + Vector3(0, 0.02, 0), Vector3(2 * hx - 0.4, 0.04, 2 * hz - 0.4), "tile", Vector3.ZERO, false)
 	# Cold-room shelving and an island counter.
