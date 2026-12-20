@@ -436,6 +436,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-385 | Brick bulkheads at the drain ends, a grille at the river end, a cast floor grate (D-1423). | D-1423 | **done** |
 | L-386 | Hatch, infirmary door and window bars: detailed looks that leave with their bodies when opened (D-1424). | D-1424 | **done** |
 | L-387 | Business fittings: car ramp, splashback, awning, shop mirror, cold-room door (D-1425). | D-1425 | **done** |
+| L-388 | Bike top boxes, safety mats, city map, houseboat rails, mooring posts and hull band (D-1426). | D-1426 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

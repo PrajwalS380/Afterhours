@@ -859,3 +859,112 @@ static func cold_door(k: PartKit) -> void:
 	k.box("plastic_gloss", Color(0.02, 0.02, 0.02), Vector3(-0.12, 2.6, 0.081), Vector3(0.18, 0.07, 0.002))
 	k.custom_mats["readout"] = NightKit.glow_mat(Color(0.2, 1.0, 0.4), 2.0)
 	k.box("readout", Color.WHITE, Vector3(-0.12, 2.6, 0.083), Vector3(0.14, 0.04, 0.001))
+
+
+## A delivery bike's top box (D-1426; origin at its base centre, 0.45 × 0.4 × 0.42): a moulded insulated box with a
+## hinged lid and lip, a strap buckle, a red brand panel with a white stripe, a reflective band, scuffed corners.
+static func bike_box(k: PartKit) -> void:
+	var shell := Color(0.1, 0.1, 0.1)
+	k.blob("plastic_gloss", shell, Vector3(0, 0.17, 0), Vector3(0.225, 0.17, 0.21), Basis(), 0.18, 10, 6)
+	k.blob("plastic_gloss", shell.lightened(0.04), Vector3(0, 0.36, 0), Vector3(0.232, 0.05, 0.218), Basis(), 0.2, 10, 4)   # lid
+	k.box("plastic_gloss", Color(0.02, 0.02, 0.02), Vector3(0, 0.31, 0), Vector3(0.46, 0.008, 0.43))   # the lid line
+	for s: float in [-1.0, 1.0]:
+		k.box("paint", Color(0.55, 0.06, 0.04), Vector3(s * 0.227, 0.17, 0), Vector3(0.004, 0.2, 0.3))
+		k.box("paint", Color(0.8, 0.8, 0.76), Vector3(s * 0.229, 0.17, 0), Vector3(0.002, 0.03, 0.3))
+		k.box("paint", Color(0.7, 0.68, 0.5), Vector3(0, 0.05, s * 0.212), Vector3(0.4, 0.02, 0.003))   # reflective band
+	k.box("plastic_gloss", Color(0.2, 0.2, 0.2), Vector3(0, 0.29, 0.215), Vector3(0.08, 0.05, 0.02))   # buckle
+	k.box("rubber", Color(0.03, 0.03, 0.03), Vector3(0, 0.005, 0), Vector3(0.3, 0.01, 0.3))   # rack pad
+
+
+## An anti-fatigue mat by a machine (D-1426; origin at its middle, `w` × `d`): ribbed black rubber with a yellow
+## bevelled border, worn grey where the operator stands, swarf and a spanner on it.
+static func safety_mat(k: PartKit, w: float, d: float) -> void:
+	k.box("rubber", Color(0.025, 0.025, 0.025), Vector3(0, 0.008, 0), Vector3(w - 0.12, 0.016, d - 0.12))
+	for i in int((w - 0.16) / 0.05):
+		k.box("rubber", Color(0.035, 0.035, 0.035), Vector3(-w * 0.5 + 0.1 + i * 0.05, 0.018, 0), Vector3(0.018, 0.006, d - 0.16))
+	for s: float in [-1.0, 1.0]:
+		k.box("rubber", Color(0.5, 0.36, 0.0), Vector3(0, 0.006, s * (d * 0.5 - 0.03)), Vector3(w, 0.012, 0.06), Basis(Vector3.RIGHT, s * -0.2))
+		k.box("rubber", Color(0.5, 0.36, 0.0), Vector3(s * (w * 0.5 - 0.03), 0.006, 0), Vector3(0.06, 0.012, d - 0.12), Basis(Vector3.BACK, s * 0.2))
+	k.blob("rubber", Color(0.08, 0.08, 0.075), Vector3(0, 0.0205, 0.05), Vector3(0.35, 0.001, 0.22), Basis(), 0.9, 10, 3)   # the wear
+	for i in 6:
+		k.box("metal", Color(0.4, 0.4, 0.38), Vector3(-0.4 + i * 0.13, 0.024, -0.15 + 0.07 * sin(i * 2.0)), Vector3(0.03, 0.003, 0.006), Basis(Vector3.UP, i * 1.1))
+	k.box("metal", Color(0.3, 0.3, 0.3), Vector3(0.5, 0.025, 0.2), Vector3(0.2, 0.008, 0.025), Basis(Vector3.UP, 0.7))   # spanner
+
+
+## A city map on the table (D-1426; origin at its middle on the tabletop, 1.6 × 0.6): a creased paper sheet with a
+## river, districts in muted fills, the main roads, red marker rings, pushpins, a coffee ring and two weights.
+static func city_map(k: PartKit) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	k.box("paint_matte", Color(0.62, 0.6, 0.52), Vector3(0, 0.002, 0), Vector3(1.6, 0.002, 0.6))
+	for i in 18:
+		var c := Vector3(rng.randf_range(-0.7, 0.7), 0.0034, rng.randf_range(-0.24, 0.24))
+		k.box("paint_matte", [Color(0.5, 0.52, 0.42), Color(0.56, 0.5, 0.44), Color(0.45, 0.47, 0.48)][i % 3], c,
+			Vector3(rng.randf_range(0.1, 0.25), 0.001, rng.randf_range(0.06, 0.16)), Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)))
+	var river := PackedVector3Array()
+	for i in 12:
+		river.append(Vector3(-0.8 + i * 0.145, 0.004, 0.1 * sin(i * 0.8) + 0.05))
+	k.tube("paint_matte", Color(0.25, 0.35, 0.45), river, 0.018, 4, false)
+	for i in 7:   # main roads
+		k.box("paint_matte", Color(0.75, 0.72, 0.6), Vector3(-0.7 + i * 0.23, 0.0045, 0), Vector3(0.008, 0.001, 0.58), Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)))
+	for i in 3:
+		k.box("paint_matte", Color(0.75, 0.72, 0.6), Vector3(0, 0.0045, -0.2 + i * 0.2), Vector3(1.58, 0.001, 0.008))
+	for i in 3:   # marker rings and pins
+		var c := Vector3(-0.5 + i * 0.45, 0.005, rng.randf_range(-0.15, 0.15))
+		k.torus("paint_matte", Color(0.6, 0.04, 0.03), c, Vector3.UP, 0.05, 0.004, 16, 3)
+		k.cyl("plastic_gloss", Color(0.7, 0.05, 0.04), c + Vector3(0.02, 0, 0), c + Vector3(0.02, 0.025, 0), 0.008, -1.0, 6)
+	for x: float in [-0.4, 0.4]:
+		k.box("paint_matte", Color(0.5, 0.48, 0.4), Vector3(x, 0.003, 0), Vector3(0.006, 0.0005, 0.6))   # creases
+	k.torus("paint_matte", Color(0.3, 0.2, 0.1), Vector3(0.6, 0.0048, -0.18), Vector3.UP, 0.04, 0.003, 16, 3)   # coffee ring
+	for c: Vector3 in [Vector3(-0.76, 0, -0.26), Vector3(0.76, 0, 0.26)]:
+		k.cyl("metal", Color(0.2, 0.2, 0.2), c, c + Vector3(0, 0.04, 0), 0.03, -1.0, 10)   # weights
+
+
+## A houseboat's side rail with a canvas screen (D-1426; origin at its foot centre, `l` along x, 2 m high): a 1 m
+## guard rail with stanchions carried on up to a top wire, weathered canvas panels laced between them above it.
+static func boat_rail(k: PartKit, l: float) -> void:
+	FortParts.rail_run(k, l)
+	var n := maxi(1, int(round(l / 1.5)))
+	for i in n + 1:
+		var x := -l * 0.5 + i * l / float(n)
+		k.cyl("metal", Color(0.3, 0.3, 0.3), Vector3(x, 1.0, 0), Vector3(x, 2.0, 0), 0.016, -1.0, 6)
+	k.cyl("metal", Color(0.3, 0.3, 0.3), Vector3(-l * 0.5, 1.98, 0), Vector3(l * 0.5, 1.98, 0), 0.006, -1.0, 4)
+	for i in n:
+		var x := -l * 0.5 + (i + 0.5) * l / float(n)
+		var c := Color(0.3, 0.33, 0.3).darkened(0.1 * float(i % 2))
+		k.box("cloth", c, Vector3(x, 1.5, 0.02), Vector3(l / float(n) - 0.12, 0.9 - 0.04 * float(i % 3), 0.006))
+		k.box("cloth", c.darkened(0.3), Vector3(x, 1.05, 0.022), Vector3(l / float(n) - 0.12, 0.03, 0.006))   # the hem
+
+
+## A timber mooring post (D-1426; origin at its foot, 0.3 square, 1 m): a weathered post with a chamfered top, an
+## iron cap band, a mooring line wrapped in figure-eights and trailing off, green slime at the foot.
+static func mooring_post(k: PartKit) -> void:
+	var wood := Color(0.2, 0.14, 0.09)
+	k.box("wood", wood, Vector3(0, 0.48, 0), Vector3(0.28, 0.96, 0.28))
+	k.box("wood", wood.lightened(0.05), Vector3(0, 0.98, 0), Vector3(0.22, 0.05, 0.22))
+	k.box("metal", Color(0.1, 0.08, 0.06), Vector3(0, 0.88, 0), Vector3(0.3, 0.06, 0.3))
+	for i in 4:
+		k.torus("cloth", Color(0.5, 0.45, 0.32), Vector3(0, 0.6 + i * 0.045, 0), Vector3.UP, 0.165, 0.016, 12, 5)
+	k.tube("cloth", Color(0.5, 0.45, 0.32), PackedVector3Array([Vector3(0.16, 0.6, 0), Vector3(0.3, 0.3, -0.1),
+		Vector3(0.4, 0.02, -0.3), Vector3(0.7, 0.02, -0.5)]), 0.016, 5, false)
+	k.box("paint_matte", Color(0.04, 0.07, 0.03), Vector3(0, 0.08, 0), Vector3(0.29, 0.16, 0.29))
+
+
+## A houseboat's hull band (D-1426; origin at its foot centre, `l` along x, 0.8 high, facing +z): white-painted
+## planks with shadow gaps, a black rubbing strake along the top, rust weeping from the fixings, a name board, and
+## old tyres hung as fenders on rope.
+static func hull_band(k: PartKit, l: float) -> void:
+	var white := Color(0.6, 0.6, 0.57)
+	for i in 4:
+		k.box("paint", white.darkened(0.04 * float(i % 2)), Vector3(0, 0.1 + i * 0.2, 0.0), Vector3(l, 0.19, 0.1))
+	k.box("rubber", Color(0.03, 0.03, 0.03), Vector3(0, 0.8, 0.02), Vector3(l + 0.04, 0.08, 0.12))
+	var x := -l * 0.5 + 0.4
+	while x < l * 0.5:
+		k.box("paint_matte", Color(0.25, 0.1, 0.04), Vector3(x, 0.62, 0.052), Vector3(0.025, 0.25, 0.002))
+		x += 1.1
+	k.box("wood", Color(0.12, 0.08, 0.04), Vector3(-l * 0.25, 0.45, 0.06), Vector3(1.2, 0.22, 0.02))   # name board
+	for i in 8:
+		k.box("paint", Color(0.7, 0.6, 0.3), Vector3(-l * 0.25 - 0.42 + i * 0.12, 0.45, 0.071), Vector3(0.07, 0.1, 0.002))
+	for fx: float in [l * 0.1, l * 0.35]:
+		k.torus("rubber", Color(0.02, 0.02, 0.02), Vector3(fx, 0.35, 0.17), Vector3.BACK, 0.2, 0.07, 16, 8)
+		k.cyl("cloth", Color(0.5, 0.45, 0.32), Vector3(fx, 0.55, 0.15), Vector3(fx, 0.84, 0.04), 0.01, -1.0, 4)

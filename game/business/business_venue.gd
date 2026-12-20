@@ -159,14 +159,16 @@ func _street() -> void:
 		_batch.box("street", Vector3(C.W * 0.5 + 6.0, 4.0, 0), Vector3(12, 8, C.D + 0.6), "warehouse")
 	else:
 		for x in [-C.W * 0.5 - 0.4, C.W * 0.5 + 0.4]:
-			_batch.box("street", Vector3(x, 1.0, 0), Vector3(0.1, 2.0, C.D + 0.6), "iron")
+			_batch.box("street", Vector3(x, 1.0, 0), Vector3(0.1, 2.0, C.D + 0.6), GreyboxBatch.HIDDEN + "iron")
+			_look("biz_boat_rail", Vector3(x, 0, 0), PI * 0.5 * signf(x), func(k: PartKit) -> void: BusinessParts.boat_rail(k, C.D + 0.6))   # D-1426
 	if kind != "boat":
 		_batch.box("shell", Vector3(0, C.CEIL + 2.2, hz - 0.2), Vector3(C.W + 0.6, 3.6, 0.4), "warehouse")   # the floor above
 	else:   # a houseboat: a low cabin roof with a rail, a white hull band, mooring posts on the jetty
 		_batch.box("shell", Vector3(0, C.CEIL + 0.55, 0), Vector3(C.W + 1.0, 0.3, C.D + 1.0), "timber", Vector3.ZERO, false)
-		_batch.box("shell", Vector3(0, 0.4, hz + 0.2), Vector3(C.W + 0.6, 0.8, 0.1), "boat", Vector3.ZERO, false)
+		_look("biz_hull_band", Vector3(0, 0, hz + 0.2), 0.0, func(k: PartKit) -> void: BusinessParts.hull_band(k, C.W + 0.6))   # D-1426
 		for x in [-5.0, 5.0]:
-			_batch.box("street", Vector3(x, 0.5, 7.0), Vector3(0.3, 1.0, 0.3), "timber")
+			_batch.box("street", Vector3(x, 0.5, 7.0), Vector3(0.3, 1.0, 0.3), GreyboxBatch.HIDDEN + "timber")
+			_look("biz_mooring_post", Vector3(x, 0, 7.0), x * 0.2, BusinessParts.mooring_post)
 	if fortify.get("escape_exit", false):   # the alley behind the exit
 		_batch.box("street", Vector3(-C.W * 0.5 - 1.2, -0.5, C.BACK_DOOR.z), Vector3(2.4, 1, 3.0), "floor")
 
@@ -263,7 +265,7 @@ func _courier() -> void:
 	_look("biz_sorting_table", Vector3(-1.5, 0, 0.2), 0.0, BusinessParts.sorting_table)
 	for z in [-1.5, 0.0, 1.5]:   # delivery bikes parked along the east wall (D-1380: real Tez bikes with a parcel box)
 		_batch.box("bikes", Vector3(6.2, 0.55, z), Vector3(0.25, 0.7, 1.6), GreyboxBatch.HIDDEN + "iron")
-		_batch.box("bikes", Vector3(6.2, 1.0, z + 0.55), Vector3(0.45, 0.4, 0.42), "crate", Vector3.ZERO, false)
+		_look("biz_bike_box", Vector3(6.2, 0.8, z + 0.55), 0.0, BusinessParts.bike_box)   # D-1426
 		if DisplayServer.get_name() != "headless":
 			var d := (load("res://game/data/vehicles/tez.tres") as VehicleData).duplicate() as VehicleData
 			d.paint = Color(0.5, 0.08, 0.05)
@@ -281,7 +283,7 @@ func _workshop() -> void:
 		var sz: Vector3 = names[id]
 		_batch.box("machines", Vector3(at.x, sz.y * 0.5, -4.35), sz, GreyboxBatch.HIDDEN + "iron")
 		_look("biz_machine_" + id, Vector3(at.x, 0, -4.35), 0.0, func(k: PartKit) -> void: BusinessParts.machine(k, id))   # D-1383
-		_batch.box("machines", Vector3(at.x, 0.03, -3.6), Vector3(1.6, 0.02, 0.8), "awning", Vector3.ZERO, false)   # the yellow-ish safety mat
+		_look("biz_safety_mat", Vector3(at.x, 0.0, -3.6), 0.0, func(k: PartKit) -> void: BusinessParts.safety_mat(k, 1.6, 0.8))   # D-1426
 	for z in [0.4, 2.4]:
 		_batch.box("benches", Vector3(-3.0, 0.85, z), Vector3(3.0, 0.08, 1.0), GreyboxBatch.HIDDEN + "timber")
 		_batch.box("benches", Vector3(-3.0, 0.42, z), Vector3(2.9, 0.84, 0.9), GreyboxBatch.HIDDEN + "iron")
@@ -344,7 +346,7 @@ func _safehouse() -> void:
 	for z in [-1.6, -0.4]:   # two cots
 		_batch.box("cots", Vector3(-5.6, 0.35, z), Vector3(1.9, 0.12, 0.8), GreyboxBatch.HIDDEN + "awning")
 		_look("biz_cot", Vector3(-5.6, 0, z), 0.0, BusinessParts.army_cot)
-	_batch.box("map", C.COUNTER + Vector3(0, 1.08, -0.9), Vector3(1.6, 0.02, 0.6), "market_hall", Vector3.ZERO, false)   # a city map on the table
+	_look("biz_city_map", C.COUNTER + Vector3(0, 1.07, -0.9), 0.0, BusinessParts.city_map)   # a city map on the table (D-1426)
 	if kind == "boat":   # portholes along the hull
 		for x in [-4.0, 0.0]:
 			var port := CylinderMesh.new()
