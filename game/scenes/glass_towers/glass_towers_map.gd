@@ -272,7 +272,8 @@ func _back_alley() -> void:
 		_batch.box("alley", p, Vector3(3.0, 1.6, 1.6), GreyboxBatch.HIDDEN + "container_green")
 		_instances("Dumpster%d" % i, "gt_dumpster_%d" % (i % 2), [Transform3D(Basis(Vector3.UP, PI if p.z < -42.0 else 0.0),
 			Vector3(p.x, 0, p.z))], func(k: PartKit) -> void: AlleyParts.dumpster(k, i % 2))
-	_batch.box("alley", Vector3(42, 0.1, -86), Vector3(12, 0.2, 14), "pier")
+	_batch.box("alley", Vector3(42, 0.1, -86), Vector3(12, 0.2, 14), GreyboxBatch.HIDDEN + "pier")
+	_instances("BoatApron", "gt_boat_apron", [Transform3D(Basis(Vector3.UP, PI), Vector3(42, 0, -86))], func(k: PartKit) -> void: AlleyParts.boat_apron(k, 12.0, 14.0))   # D-1437
 	_batch.box("alley", Vector3(42, 0.6, -92), Vector3(3.0, 1.2, 6.0), GreyboxBatch.HIDDEN + "boat")
 	_boat_ashore(Vector3(42, 0.2, -92))
 	_batch.box("alley", Vector3(-40, 6.0, -80), Vector3(4.0, 12.0, 4.0), GreyboxBatch.HIDDEN + "tower")      # the roof line's building

@@ -365,3 +365,38 @@ static func landing_mark(k: PartKit, w: float, d: float) -> void:
 		var lx := (hi - lo) * sqrt(2.0)
 		k.box("paint", yel.darkened(0.1), Vector3(mid, 0.0045, (mid - t)), Vector3(lx, 0.005, 0.1), Basis(Vector3.UP, -PI * 0.25))
 	k.blob("paint_matte", Color(0.12, 0.12, 0.11), Vector3(0, 0.006, 0), Vector3(0.8, 0.001, 0.5), Basis(), 0.9, 10, 3)
+
+
+## A concrete boat apron (D-1437; origin at its middle on the ground, `w` along x by `d` along z, 0.2 thick):
+## panels cast in bays with sealant joints, grooved for grip, a raised kerb with a steel nosing, rust runs where
+## cradles stood, an oil stain, a winch on a post at the head with its cable, a coil of chain, a puddle.
+static func boat_apron(k: PartKit, w: float, d: float) -> void:
+	var conc := Color(0.2, 0.2, 0.19)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 87
+	var bays := int(d / 3.5)
+	for b in bays:
+		var z := -d * 0.5 + (b + 0.5) * d / bays
+		k.box("paint_matte", conc.lightened(rng.randf_range(-0.03, 0.04)), Vector3(0, 0.1, z), Vector3(w - 0.3, 0.2, d / bays - 0.02))
+		for g in int(w / 0.25):
+			k.box("paint_matte", conc.darkened(0.25), Vector3(-w * 0.5 + 0.3 + g * 0.25, 0.2005, z), Vector3(0.015, 0.001, d / bays - 0.3))
+	for s: float in [-1.0, 1.0]:
+		k.box("paint_matte", conc.darkened(0.1), Vector3(s * (w * 0.5 - 0.15), 0.15, 0), Vector3(0.3, 0.3, d))
+		k.box("metal", Color(0.14, 0.13, 0.12), Vector3(s * (w * 0.5 - 0.02), 0.28, 0), Vector3(0.04, 0.04, d))
+	for i in 3:
+		k.blob("paint_matte", Color(0.2, 0.08, 0.03), Vector3(rng.randf_range(-2.0, 2.0), 0.2012, rng.randf_range(-4.0, 2.0)), Vector3(0.3, 0.001, 0.8), Basis(), 0.9, 10, 3)
+	k.blob("paint_matte", Color(0.03, 0.03, 0.03), Vector3(2.4, 0.2014, 3.0), Vector3(0.9, 0.001, 0.6), Basis(), 0.9, 12, 3)   # oil
+	k.blob("glass", Color(0.06, 0.07, 0.08), Vector3(-3.0, 0.2016, 1.5), Vector3(1.1, 0.001, 0.7), Basis(), 0.9, 12, 3)   # puddle
+	# The winch at the head (+z end).
+	var wz := d * 0.5 - 0.8
+	k.box("paint", Color(0.35, 0.25, 0.02), Vector3(0, 0.2 + 0.5, wz), Vector3(0.25, 1.0, 0.25))
+	k.box("paint", Color(0.35, 0.25, 0.02), Vector3(0, 0.22, wz), Vector3(0.6, 0.04, 0.6))
+	k.cyl("metal", Color(0.12, 0.12, 0.12), Vector3(-0.3, 1.0, wz), Vector3(0.3, 1.0, wz), 0.14, -1.0, 14)   # drum
+	k.cyl("metal", Color(0.2, 0.2, 0.2), Vector3(0.32, 1.0, wz), Vector3(0.6, 1.0, wz), 0.02, -1.0, 6)   # handle
+	k.cyl("metal", Color(0.2, 0.2, 0.2), Vector3(0.6, 1.0, wz), Vector3(0.6, 0.8, wz), 0.02, -1.0, 6)
+	k.tube("metal", Color(0.15, 0.15, 0.15), PackedVector3Array([Vector3(0, 0.9, wz - 0.1), Vector3(0, 0.6, wz - 1.5),
+		Vector3(0.05, 0.6, wz - 4.0)]), 0.008, 4, false)   # the cable out to the boat
+	for i in 10:   # a coil of chain
+		var a := i * 0.7
+		k.torus("metal", Color(0.16, 0.1, 0.06), Vector3(-w * 0.5 + 1.2 + 0.25 * cos(a), 0.22 + i * 0.01, d * 0.5 - 1.2 + 0.25 * sin(a)),
+			Vector3(cos(a + 1.5), 0.3, sin(a + 1.5)).normalized(), 0.06, 0.012, 8, 4)
