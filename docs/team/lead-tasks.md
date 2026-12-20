@@ -445,6 +445,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-394 | Fort tower flights: dressed stone steps over the slabs (D-1433). | D-1433 | **done** |
 | L-395 | Pier Zero edges: stacked containers with frames instead of painted walls (D-1434). | D-1434 | **done** |
 | L-396 | Pier Zero cold store: insulated panel walls and lintels (D-1435). | D-1435 | **done** |
+| L-397 | Glass Towers: precast boundary bays, roof-line service tower, painted landing box (D-1436). | D-1436 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -290,3 +290,78 @@ static func cold_wall(k: PartKit, l: float, h: float, t: float, base := true) ->
 	k.box("metal", galv, Vector3(0, h - 0.04, 0), Vector3(l + 0.02, 0.08, t + 0.04))   # top flashing
 	for s: float in [-1.0, 1.0]:
 		k.box("metal", galv, Vector3(s * (l * 0.5 - 0.01), h * 0.5, 0), Vector3(0.02, h, t + 0.01))   # returned ends
+
+
+## A narrow service tower (D-1436; origin at its foot centre, `w` square, `h` high): rendered blockwork with a slab
+## band every 3 m, small barred windows (a few lit), louvred vents, a cast-iron downpipe with its hopper and shoe, a
+## steel door with a canopy at the foot, a parapet with coping, and on the roof a water tank on a steel stand and the
+## anchor post the roof line runs from.
+static func service_tower(k: PartKit, w: float, h: float) -> void:
+	var render := Color(0.24, 0.23, 0.21)
+	var hw := w * 0.5
+	k.box("paint_matte", render, Vector3(0, h * 0.5, 0), Vector3(w, h, w))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	k.custom_mats["lit"] = NightKit.glow_mat(Color(1.0, 0.8, 0.5), 1.4)
+	for f in 4:   # the four faces
+		var b := Basis(Vector3.UP, f * PI * 0.5)
+		for y in range(3, int(h), 3):
+			k.box("paint_matte", render.darkened(0.2), b * Vector3(0, y, hw + 0.01), Vector3(w + 0.02, 0.2, 0.02), b)   # slab band
+		for fl in 4:
+			var wy := 1.6 + fl * 3.0
+			if fl == 0 and f == 0:
+				continue   # the door's face
+			var lit := rng.randf() < 0.3
+			k.box("lit" if lit else "paint_matte", Color.WHITE if lit else Color(0.03, 0.035, 0.04), b * Vector3(0.6, wy, hw + 0.012), Vector3(0.7, 0.9, 0.01), b)
+			for i in 4:
+				k.box("metal", Color(0.08, 0.08, 0.08), b * Vector3(0.38 + i * 0.15, wy, hw + 0.03), Vector3(0.025, 0.9, 0.025), b)
+			k.box("paint_matte", render.lightened(0.08), b * Vector3(0.6, wy - 0.5, hw + 0.04), Vector3(0.85, 0.06, 0.08), b)   # sill
+			if (fl + f) % 2 == 0:
+				var v := b * Vector3(-0.9, wy + 0.3, hw + 0.015)
+				k.box("metal", Color(0.3, 0.3, 0.29), v, Vector3(0.5, 0.4, 0.02), b)
+				for j in 5:
+					k.box("metal", Color(0.18, 0.18, 0.18), v + b * Vector3(0, -0.16 + j * 0.08, 0.012), Vector3(0.46, 0.02, 0.01), b)
+		k.box("paint_matte", Color(0.08, 0.075, 0.06), b * Vector3(0, 0.3, hw + 0.012), Vector3(w + 0.02, 0.6, 0.01), b)   # splash grime
+	# Downpipe on the east face.
+	k.cyl("metal", Color(0.1, 0.1, 0.1), Vector3(hw + 0.1, 0.15, -1.4), Vector3(hw + 0.1, h - 0.3, -1.4), 0.05, -1.0, 8)
+	k.box("metal", Color(0.1, 0.1, 0.1), Vector3(hw + 0.12, h - 0.2, -1.4), Vector3(0.2, 0.25, 0.25))
+	for y in range(2, int(h), 2):
+		k.box("metal", Color(0.1, 0.1, 0.1), Vector3(hw + 0.05, y, -1.4), Vector3(0.1, 0.04, 0.14))
+	# The door and its canopy on the +z face.
+	k.box("paint", Color(0.12, 0.14, 0.16), Vector3(0, 1.05, hw + 0.02), Vector3(1.0, 2.1, 0.04))
+	k.box("paint", Color(0.5, 0.5, 0.48), Vector3(0.38, 1.05, hw + 0.05), Vector3(0.12, 0.03, 0.03))
+	k.box("metal", Color(0.15, 0.15, 0.15), Vector3(0, 2.4, hw + 0.4), Vector3(1.4, 0.06, 0.8))
+	for s: float in [-1.0, 1.0]:
+		k.cyl("metal", Color(0.15, 0.15, 0.15), Vector3(s * 0.65, 2.4, hw + 0.75), Vector3(s * 0.65, 2.9, hw + 0.02), 0.015, -1.0, 6)
+	# Parapet and roof kit.
+	for f in 4:
+		var b := Basis(Vector3.UP, f * PI * 0.5)
+		k.box("paint_matte", render, b * Vector3(0, h + 0.45, hw - 0.1), Vector3(w, 0.9, 0.2), b)
+		k.box("paint_matte", render.lightened(0.1), b * Vector3(0, h + 0.93, hw - 0.1), Vector3(w + 0.06, 0.06, 0.3), b)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box("metal", Color(0.12, 0.12, 0.12), Vector3(sx * 0.6 - 0.4, h + 0.6, sz * 0.6), Vector3(0.06, 1.2, 0.06))
+	k.cyl("plastic_gloss", Color(0.05, 0.05, 0.05), Vector3(-0.4, h + 1.2, 0), Vector3(-0.4, h + 2.3, 0), 0.75, -1.0, 16)   # water tank
+	k.cyl("plastic_gloss", Color(0.07, 0.07, 0.07), Vector3(-0.4, h + 2.3, 0), Vector3(-0.4, h + 2.4, 0), 0.25, -1.0, 12)
+	k.box("metal", Color(0.3, 0.3, 0.3), Vector3(1.1, h + 1.2, 1.1), Vector3(0.2, 2.4, 0.2))   # the line's anchor post
+	k.cyl("metal", Color(0.3, 0.3, 0.3), Vector3(1.1, h + 2.2, 1.1), Vector3(1.1, h + 2.2, 1.6), 0.03, -1.0, 6)
+
+
+## A painted landing box (D-1436; origin at its middle on the ground, `w` × `d`): a yellow border with black
+## hatching inside, worn through where feet land, two fixing studs.
+static func landing_mark(k: PartKit, w: float, d: float) -> void:
+	var yel := Color(0.55, 0.4, 0.0)
+	for s: float in [-1.0, 1.0]:
+		k.box("paint", yel, Vector3(0, 0.004, s * (d * 0.5 - 0.06)), Vector3(w, 0.006, 0.12))
+		k.box("paint", yel, Vector3(s * (w * 0.5 - 0.06), 0.004, 0), Vector3(0.12, 0.006, d))
+	var n := int((w + d) / 0.5)
+	for i in n:
+		var t := -w * 0.5 - d * 0.5 + (i + 0.5) * 0.5
+		var lo := maxf(-w * 0.5 + 0.15, t - d * 0.5 + 0.15)
+		var hi := minf(w * 0.5 - 0.15, t + d * 0.5 - 0.15)
+		if hi - lo < 0.1:
+			continue
+		var mid := (lo + hi) * 0.5
+		var lx := (hi - lo) * sqrt(2.0)
+		k.box("paint", yel.darkened(0.1), Vector3(mid, 0.0045, (mid - t)), Vector3(lx, 0.005, 0.1), Basis(Vector3.UP, -PI * 0.25))
+	k.blob("paint_matte", Color(0.12, 0.12, 0.11), Vector3(0, 0.006, 0), Vector3(0.8, 0.001, 0.5), Basis(), 0.9, 10, 3)

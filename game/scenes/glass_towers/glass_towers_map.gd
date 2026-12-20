@@ -155,9 +155,28 @@ func _light(pos: Vector3, color: Color, energy: float, rng: float) -> void:
 func _ground() -> void:
 	_batch.box("ground", Vector3(0, -0.5, 0), Vector3(HALF_X * 2, 1, HALF_Z * 2), "road")
 	for side in [-1, 1]:
-		_batch.box("ground", Vector3(side * (HALF_X + 0.5), 4, 0), Vector3(1, 8, HALF_Z * 2), "wall")
-	_batch.box("ground", Vector3(0, 4, -HALF_Z - 0.5), Vector3(HALF_X * 2, 8, 1), "wall")
-	_batch.box("ground", Vector3(0, 4, HALF_Z + 0.5), Vector3(HALF_X * 2, 8, 1), "wall")
+		_batch.box("ground", Vector3(side * (HALF_X + 0.5), 4, 0), Vector3(1, 8, HALF_Z * 2), GreyboxBatch.HIDDEN + "wall")
+	_batch.box("ground", Vector3(0, 4, -HALF_Z - 0.5), Vector3(HALF_X * 2, 8, 1), GreyboxBatch.HIDDEN + "wall")
+	_batch.box("ground", Vector3(0, 4, HALF_Z + 0.5), Vector3(HALF_X * 2, 8, 1), GreyboxBatch.HIDDEN + "wall")
+	# D-1436: the boundary drawn as precast bays with wire on top, 8 m high, facing in, in one MultiMesh.
+	var xfs: Array[Transform3D] = []
+	for side in 4:
+		var basis := Basis(Vector3.UP, side * PI * 0.5)
+		var l := HALF_X * 2.0 if side % 2 == 0 else HALF_Z * 2.0
+		var other := HALF_Z if side % 2 == 0 else HALF_X
+		var n := ceili(l / 5.0)
+		for i in n:
+			xfs.append(Transform3D(basis.scaled(Vector3(l / n / 5.0, 8.0 / 6.0, 1)), basis * Vector3(-l * 0.5 + (i + 0.5) * l / n, 0, -other - 0.5)))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = BuildingParts.unit_mesh("perimeter_wall")
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "BoundaryBays"
+	mi.multimesh = mm
+	add_child(mi)
 
 
 func _bank() -> void:
@@ -256,8 +275,10 @@ func _back_alley() -> void:
 	_batch.box("alley", Vector3(42, 0.1, -86), Vector3(12, 0.2, 14), "pier")
 	_batch.box("alley", Vector3(42, 0.6, -92), Vector3(3.0, 1.2, 6.0), GreyboxBatch.HIDDEN + "boat")
 	_boat_ashore(Vector3(42, 0.2, -92))
-	_batch.box("alley", Vector3(-40, 6.0, -80), Vector3(4.0, 12.0, 4.0), "tower")      # the roof line's building
-	_batch.box("alley", Vector3(-40, 0.05, -74), Vector3(5.0, 0.1, 3.0), "rail")       # the line's landing mark
+	_batch.box("alley", Vector3(-40, 6.0, -80), Vector3(4.0, 12.0, 4.0), GreyboxBatch.HIDDEN + "tower")      # the roof line's building
+	_instances("RoofLineTower", "gt_service_tower", [Transform3D(Basis(), Vector3(-40, 0, -80))], func(k: PartKit) -> void: AlleyParts.service_tower(k, 4.0, 12.0))   # D-1436
+	_batch.box("alley", Vector3(-40, 0.05, -74), Vector3(5.0, 0.1, 3.0), GreyboxBatch.HIDDEN + "rail")       # the line's landing mark
+	_instances("LandingMark", "gt_landing_mark", [Transform3D(Basis(), Vector3(-40, 0.0, -74))], func(k: PartKit) -> void: AlleyParts.landing_mark(k, 5.0, 3.0))
 	var loads := ["cargo_cartons", "cargo_sacks", "cargo_tarp", "cargo_cartons"]
 	var crates := [Vector3(-12, 0.6, -64), Vector3(16, 0.6, -60), Vector3(-30, 0.6, -52), Vector3(34, 0.6, -64)]
 	for i in crates.size():
