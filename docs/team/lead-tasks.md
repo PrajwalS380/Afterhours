@@ -520,6 +520,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-469 | Footways round Harbour buildings within the draw-call budget (D-1508). | D-1508 | **done** |
 | L-470 | No floating repair patches on the wet road (D-1509). | D-1509 | **done** |
 | L-471 | Rounded FPP glove palms with heel pads, back-of-hand pad and segmented knuckle guards (D-1510). | D-1510 | **done** |
+| L-472 | Street wires along each side of the road with occasional crossings, near-black silhouettes (D-1511). | D-1511 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled;
+render_mode unshaded, cull_disabled, fog_disabled;
 // Overhead wires (D-1257): dark lines that swing gently in the wind. UV.x = how free the point is (0 at a pole, 1
 // mid-span), UV.y = the span's phase. They swing further when it rains.
 global uniform float rain_amount;
@@ -14,5 +14,5 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = vec3(0.03, 0.03, 0.035);
+	ALBEDO = vec3(0.004, 0.004, 0.005);   // darker than the night sky: a silhouette (D-1511)
 }

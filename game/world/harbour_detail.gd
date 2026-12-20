@@ -212,15 +212,16 @@ static func _wires(lamps: Array[Vector3]) -> MeshInstance3D:
 		for k in 3:
 			cables.append([6.4 + k * 0.28, 0.9 + k * 0.15, 0.0])
 		for k in 4:
-			cables.append([6.25 - k * 0.04, 0.9 + k * 0.06, (k - 1.5) * 0.04])   # lowest point stays over 5 m
+			cables.append([6.25 - k * 0.04, 0.9 + k * 0.06, (k - 1.5) * 0.04])   # lowest point stays over 4.5 m
 		var side := (b - a).cross(Vector3.UP).normalized()
 		var phase := fposmod(a.x * 0.37 + b.z * 0.61, TAU)   # each span swings on its own
+		var slack := clampf(a.distance_to(b) / 34.0, 0.8, 1.5)   # longer spans hang lower
 		for c: Array in cables:
 			var off := Vector3(0, c[0], 0) + side * float(c[2])
 			var prev := a + off
 			for s in range(1, 13):
 				var t := s / 12.0
-				var p := a.lerp(b, t) + off - Vector3(0, sin(t * PI) * float(c[1]), 0)
+				var p := a.lerp(b, t) + off - Vector3(0, sin(t * PI) * float(c[1]) * slack, 0)
 				_wire_seg(st, prev, p, sin((s - 1) / 12.0 * PI), sin(t * PI), phase)
 				prev = p
 		# A spare coil of cable hung on the pole under the bundle.
@@ -241,13 +242,23 @@ static func _wires(lamps: Array[Vector3]) -> MeshInstance3D:
 	return mi
 
 
-## The pole pairs that wires run between: neighbours along a road (they zig-zag across it), under 40 m apart.
+## The pole pairs that wires run between (D-1511): poles on the same side of a road (in line, under 65 m apart),
+## as the lines run along an Indian street, and a service drop across the road at every third diagonal neighbour
+## (under 40 m). Wiring every zig-zag pair stacked a band of cables across the road at each span.
 static func wire_spans(lamps: Array[Vector3]) -> Array:
 	var pairs: Array = []
+	var cross := 0
 	for i in lamps.size():
 		for j in range(i + 1, lamps.size()):
-			if lamps[i].distance_to(lamps[j]) < 40.0:
+			var d := lamps[j] - lamps[i]
+			var dist := d.length()
+			var in_line := absf(d.x) < 1.0 or absf(d.z) < 1.0
+			if in_line and dist < 65.0:
 				pairs.append([lamps[i], lamps[j]])
+			elif not in_line and dist < 40.0:
+				if cross % 3 == 0:
+					pairs.append([lamps[i], lamps[j]])
+				cross += 1
 	return pairs
 
 
