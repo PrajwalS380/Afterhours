@@ -44,6 +44,7 @@ func setup(cache_list: Array, have_key: bool, seconds: float, seed_value: int) -
 		(brain_of[cop] as BotBrain).waypoints.assign([LastRunConfig.POLICE_POSTS[i], LastRunConfig.POLICE_POSTS[(i + 1) % LastRunConfig.POLICE_POSTS.size()]])
 	van = CourierVan.new()
 	van.with_lights = with_environment
+	van.realistic = map.palette.realistic
 	van.route = LastRunConfig.VAN_LOOP
 	add_child(van)
 	van.global_position = LastRunConfig.VAN_LOOP[0]

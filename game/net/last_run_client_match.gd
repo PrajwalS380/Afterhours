@@ -63,6 +63,7 @@ func _on_join(ev: Dictionary) -> void:
 	me.give_weapon(load("res://game/data/weapons/kestrel_ar.tres"))
 	van = CourierVan.new()
 	van.with_lights = with_environment
+	van.realistic = glass.palette.realistic
 	add_child(van)
 	van.set_physics_process(false)   # drawn where the server says (after add_child: ready would switch it back on)
 	run = LastRunRules.new()
