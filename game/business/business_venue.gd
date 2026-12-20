@@ -175,7 +175,8 @@ func _street() -> void:
 
 func _garage() -> void:
 	var c := C.CAR
-	_batch.box("ramp", Vector3(c.x, 0.08, c.z), Vector3(2.6, 0.16, 5.0), "iron")
+	_batch.box("ramp", Vector3(c.x, 0.08, c.z), Vector3(2.6, 0.16, 5.0), GreyboxBatch.HIDDEN + "iron")
+	_look("biz_car_ramp", Vector3(c.x, 0, c.z), 0.0, BusinessParts.car_ramp)   # D-1425
 	# D-1380: the real Pikoo on the ramp, nose to the back wall (the boxes only collide).
 	_batch.box("car", Vector3(c.x, 0.75, c.z), Vector3(1.8, 0.9, 3.8), GreyboxBatch.HIDDEN + "car")
 	_batch.box("car", Vector3(c.x, 1.45, c.z + 0.3), Vector3(1.6, 0.55, 2.0), GreyboxBatch.HIDDEN + "car")
@@ -204,7 +205,7 @@ func _food(cafe: bool) -> void:
 	# The kitchen line along the back: burners, kettles, a steel splashback.
 	# D-1380: modelled kitchen line, tables and chairs; the boxes only collide now.
 	_batch.box("kitchen", Vector3(-2.0, 0.45, -4.4), Vector3(6.0, 0.9, 0.8), GreyboxBatch.HIDDEN + "iron")
-	_batch.box("kitchen", Vector3(-2.0, 1.6, -4.82), Vector3(6.0, 1.4, 0.04), "tile", Vector3.ZERO, false)
+	_look("biz_splashback", Vector3(-2.0, 1.6, -4.84), 0.0, func(k: PartKit) -> void: BusinessParts.splashback(k, 6.0, 1.4))   # D-1425
 	_batch.box("kitchen", Vector3(1.4, 1.25, -4.4), Vector3(1.2, 0.7, 0.6), GreyboxBatch.HIDDEN + "iron")   # the urns
 	_look("biz_kitchen", Vector3(-2.0, 0, -4.4), 0.0, BusinessParts.kitchen_line)
 	var tables := [Vector3(-4.5, 0, 1.6), Vector3(-4.5, 0, -1.4), Vector3(-1.6, 0, 3.2), Vector3(0.2, 0, -1.6)] if cafe \
@@ -228,7 +229,10 @@ func _food(cafe: bool) -> void:
 		_look("biz_pastry_case", Vector3(5.5, 0, 0.1), 0.0, BusinessParts.pastry_case)   # D-1380
 		_look("biz_menu", Vector3(3.5, 2.5, -4.8), 0.0, BusinessParts.menu_board)
 	else:
-		_batch.box("awning", Vector3(0, C.CEIL - 0.5, C.D * 0.5 + 0.8), Vector3(5.0, 0.08, 1.4), "awning", Vector3(-12, 0, 0), false)
+		_look("biz_awning", Vector3(0, C.CEIL - 0.5, C.D * 0.5 + 0.8), 0.0, func(k: PartKit) -> void:   # D-1425
+			k.push(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-12.0)), Vector3.ZERO))
+			BusinessParts.awning(k, 5.0, 1.4)
+			k.pop())
 
 
 func _shop() -> void:
@@ -242,7 +246,7 @@ func _shop() -> void:
 		_batch.box("mannequins", p + Vector3(0, 1.2, 0), Vector3(0.44, 0.8, 0.26), GreyboxBatch.HIDDEN + "awning")
 		var col := Color(0.06, 0.12, 0.3) if p.x < 0 else Color(0.5, 0.08, 0.05)
 		_look("biz_mannequin_l" if p.x < 0 else "biz_mannequin_r", p, 0.0, func(k: PartKit) -> void: BusinessParts.mannequin(k, col))
-	_batch.box("mirror", Vector3(6.82, 1.3, -2.5), Vector3(0.04, 2.0, 1.0), "boat", Vector3.ZERO, false)
+	_look("biz_mirror", Vector3(6.84, 0, -2.5), -PI * 0.5, BusinessParts.shop_mirror)   # D-1425
 	_batch.box("cutting", Vector3(2.4, 0.42, -3.6), Vector3(1.9, 0.84, 0.9), GreyboxBatch.HIDDEN + "timber")
 	_look("biz_cutting", Vector3(2.4, 0, -3.6), 0.0, BusinessParts.cutting_table)
 
@@ -306,8 +310,7 @@ func _warehouse() -> void:
 					BusinessParts.parcel(kk, Vector3(-0.22, 0, 0), Vector3(0.5, 0.45, 0.6), 0.05, 3)
 					BusinessParts.parcel(kk, Vector3(0.27, 0, 0.05), Vector3(0.42, 0.6, 0.5), -0.08, 4)
 					BusinessParts.parcel(kk, Vector3(-0.2, 0.45, 0), Vector3(0.4, 0.22, 0.45), 0.2, 5))
-	_batch.box("cold", Vector3(6.85, 1.2, -1.2), Vector3(0.1, 2.4, 1.8), "boat", Vector3.ZERO, false)   # the cold-room door
-	_batch.box("cold", Vector3(6.8, 2.6, -1.2), Vector3(0.1, 0.2, 0.6), "container_green", Vector3.ZERO, false)
+	_look("biz_cold_door", Vector3(6.9, 0, -1.2), -PI * 0.5, BusinessParts.cold_door)   # the cold-room door (D-1425)
 	_batch.box("pallet", Vector3(4.5, 0.15, 3.6), Vector3(1.2, 0.3, 1.0), GreyboxBatch.HIDDEN + "timber")
 	_look("biz_pallet", Vector3(4.5, 0, 3.6), 0.0, BusinessParts.pallet_truck)
 

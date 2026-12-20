@@ -751,3 +751,111 @@ static func window_frame(k: PartKit) -> void:
 	k.box("paint", Color(0.1, 0.25, 0.55), Vector3(1.55, 0.2, 0.03), Vector3(0.14, 0.1, 0.002))
 	for sx: float in [-1.0, 1.0]:
 		k.box("paint_matte", Color(0.08, 0.07, 0.06), Vector3(sx * 1.6, 0.1, 0.03), Vector3(0.25, 0.1, 0.002))
+
+
+## A drive-on car ramp, lowered (D-1425; origin at its foot centre, 2.6 × 5.0 along z, 0.16 high, the car's tail at
+## +z): two chequer-plate runways with turned-up lips, cross beams between them, hinged approach plates at the tail,
+## wheel stops at the nose, yellow-and-black edges, a hydraulic pump unit on its hose, oil drips under.
+static func car_ramp(k: PartKit) -> void:
+	var steel := Color(0.16, 0.16, 0.155)
+	var yel := Color(0.55, 0.38, 0.0)
+	for s: float in [-1.0, 1.0]:
+		var x := s * 0.72
+		k.box("metal", steel, Vector3(x, 0.08, 0), Vector3(0.62, 0.16, 5.0))
+		for i in 22:
+			for j in 3:
+				k.box("metal", steel.lightened(0.06), Vector3(x - 0.2 + j * 0.2, 0.162, -2.4 + i * 0.228), Vector3(0.06, 0.006, 0.016),
+					Basis(Vector3.UP, PI * 0.25 * (1.0 if (i + j) % 2 == 0 else -1.0)))
+		for e: float in [-1.0, 1.0]:
+			k.box("metal", steel.darkened(0.2), Vector3(x + e * 0.32, 0.12, 0), Vector3(0.03, 0.24, 5.0))   # the lips
+			for t in 20:
+				k.box("paint", yel if t % 2 == 0 else Color(0.02, 0.02, 0.02), Vector3(x + e * 0.336, 0.12, -2.375 + t * 0.25), Vector3(0.004, 0.2, 0.25))
+		k.box("metal", steel.darkened(0.1), Vector3(x, 0.08, 2.8), Vector3(0.6, 0.02, 0.62), Basis(Vector3.RIGHT, 0.26))   # approach plate
+		k.cyl("metal", steel.darkened(0.3), Vector3(x - 0.3, 0.155, 2.5), Vector3(x + 0.3, 0.155, 2.5), 0.02, -1.0, 6)   # its hinge
+		k.box("paint", yel, Vector3(x, 0.24, -2.42), Vector3(0.56, 0.16, 0.12))   # wheel stop
+	for z: float in [-2.0, -0.6, 0.8, 2.2]:
+		k.box("metal", steel.darkened(0.25), Vector3(0, 0.06, z), Vector3(0.84, 0.1, 0.14))
+	# The pump unit by the tail, its hose snaking in.
+	k.box("paint", Color(0.08, 0.2, 0.45), Vector3(1.45, 0.25, 2.2), Vector3(0.3, 0.5, 0.35))
+	k.box("metal", Color(0.3, 0.3, 0.3), Vector3(1.45, 0.52, 2.2), Vector3(0.2, 0.04, 0.25))
+	k.cyl("metal", Color(0.3, 0.3, 0.3), Vector3(1.45, 0.4, 2.02), Vector3(1.45, 0.4, 1.97), 0.03, -1.0, 8)   # gauge
+	k.tube("rubber", Color(0.02, 0.02, 0.02), PackedVector3Array([Vector3(1.3, 0.05, 2.2), Vector3(1.15, 0.03, 1.8),
+		Vector3(1.1, 0.03, 1.2), Vector3(1.02, 0.05, 0.6)]), 0.015, 6, false)
+	for i in 4:
+		k.blob("paint_matte", Color(0.015, 0.015, 0.012), Vector3(-0.2 + i * 0.15, 0.003, -1.0 + i * 0.4), Vector3(0.1 + i * 0.02, 0.002, 0.08), Basis(), 0.9, 8, 3)
+
+
+## A tiled splashback (D-1425; origin at its middle on the wall, `w` × `h`, facing +z): white glazed tiles with grout
+## lines, a row of blue border tiles, grease darkening near the burners, a steel trim along the top.
+static func splashback(k: PartKit, w: float, h: float) -> void:
+	k.box("plastic_gloss", Color(0.62, 0.63, 0.6), Vector3(0, 0, 0.004), Vector3(w, h, 0.008))
+	var grout := Color(0.3, 0.3, 0.28)
+	var t := 0.15
+	for i in int(h / t):
+		k.box("paint_matte", grout, Vector3(0, -h * 0.5 + (i + 1) * t, 0.009), Vector3(w, 0.006, 0.002))
+	for i in int(w / t):
+		k.box("paint_matte", grout, Vector3(-w * 0.5 + (i + 1) * t, 0, 0.009), Vector3(0.006, h, 0.002))
+	k.box("plastic_gloss", Color(0.08, 0.2, 0.4), Vector3(0, h * 0.5 - 0.375, 0.01), Vector3(w, 0.14, 0.003))
+	for x: float in [-1.8, -0.6]:
+		k.blob("paint_matte", Color(0.2, 0.15, 0.08), Vector3(x, -h * 0.25, 0.0105), Vector3(0.5, 0.35, 0.001), Basis(), 0.9, 10, 3)
+	k.box("metal", Color(0.4, 0.4, 0.4), Vector3(0, h * 0.5 + 0.01, 0.01), Vector3(w + 0.02, 0.02, 0.02))
+
+
+## A street awning (D-1425; origin at its middle, `w` along x by `d` deep along z, tilt applied by the caller):
+## striped canvas on a tube frame with folding arms back to the wall, a scalloped valance with a hem, sag between
+## the arms, a tear patched with tape.
+static func awning(k: PartKit, w: float, d: float) -> void:
+	var a := Color(0.5, 0.06, 0.04)
+	var b := Color(0.6, 0.58, 0.5)
+	var n := int(w / 0.5)
+	for i in n:
+		var x := -w * 0.5 + (i + 0.5) * w / n
+		k.box("cloth", a if i % 2 == 0 else b, Vector3(x, -0.02 * sin(PI * (i + 0.5) / n), 0), Vector3(w / n, 0.01, d))
+		k.box("cloth", a if i % 2 == 0 else b, Vector3(x, -0.12, d * 0.5 + 0.005), Vector3(w / n, 0.2, 0.01))
+		k.blob("cloth", a if i % 2 == 0 else b, Vector3(x, -0.22, d * 0.5 + 0.005), Vector3(w / n * 0.5, 0.06, 0.005), Basis(), 0.9, 8, 3)
+	var frame := Color(0.18, 0.18, 0.18)
+	k.cyl("metal", frame, Vector3(-w * 0.5, -0.02, d * 0.5), Vector3(w * 0.5, -0.02, d * 0.5), 0.02, -1.0, 8)
+	k.cyl("metal", frame, Vector3(-w * 0.5, 0.0, -d * 0.5), Vector3(w * 0.5, 0.0, -d * 0.5), 0.025, -1.0, 8)
+	for x: float in [-w * 0.45, 0.0, w * 0.45]:
+		k.cyl("metal", frame, Vector3(x, -0.03, -d * 0.5), Vector3(x, -0.03, d * 0.5), 0.012, -1.0, 6)
+		k.cyl("metal", frame, Vector3(x, -0.7, -d * 0.5), Vector3(x, -0.04, d * 0.35), 0.014, -1.0, 6)   # folding arm
+		k.box("metal", frame, Vector3(x, -0.7, -d * 0.5 + 0.02), Vector3(0.08, 0.12, 0.04))
+	k.box("cloth", Color(0.55, 0.5, 0.35), Vector3(w * 0.2, 0.008, 0.1), Vector3(0.22, 0.002, 0.06), Basis(Vector3.UP, 0.4))   # taped patch
+
+
+## A full-length shop mirror (D-1425; origin at its foot centre on the wall, facing +z): a mirror sheet in a dark
+## timber frame with mitred corners, clips, a size chart sticker and a scuffed foot rail.
+static func shop_mirror(k: PartKit) -> void:
+	var wood := Color(0.12, 0.07, 0.035)
+	k.box("plastic_gloss", Color(0.36, 0.4, 0.42), Vector3(0, 1.3, 0.02), Vector3(0.9, 1.9, 0.006))
+	k.box("plastic_gloss", Color(0.5, 0.54, 0.56), Vector3(-0.15, 1.6, 0.024), Vector3(0.08, 1.0, 0.001), Basis(Vector3.BACK, 0.5))   # a sheen streak
+	for s: float in [-1.0, 1.0]:
+		k.box("wood", wood, Vector3(s * 0.47, 1.3, 0.025), Vector3(0.06, 2.0, 0.04))
+		k.box("wood", wood, Vector3(0, 1.3 + s * 0.97, 0.025), Vector3(1.0, 0.06, 0.04))
+		for e: float in [-1.0, 1.0]:
+			k.box("metal", Color(0.4, 0.4, 0.38), Vector3(s * 0.43, 1.3 + e * 0.92, 0.026), Vector3(0.03, 0.03, 0.006))
+	k.box("paint", Color(0.7, 0.7, 0.66), Vector3(0.3, 1.9, 0.024), Vector3(0.12, 0.16, 0.002))   # size chart
+	k.box("wood", wood.darkened(0.2), Vector3(0, 0.2, 0.04), Vector3(1.0, 0.08, 0.06))
+
+
+## A cold-room door (D-1425; origin at its foot centre on the wall, facing +z): a white insulated leaf in an
+## aluminium frame, heavy chrome hinges, a lever latch with a safety release, a steel kick plate, a strip curtain
+## glimpsed at the edge, and the temperature controller above with its green readout.
+static func cold_door(k: PartKit) -> void:
+	var white := Color(0.66, 0.68, 0.66)
+	var alu := Color(0.42, 0.43, 0.44)
+	k.box("paint", white, Vector3(0, 1.2, 0.05), Vector3(1.7, 2.35, 0.1))
+	for s: float in [-1.0, 1.0]:
+		k.box("paint", alu, Vector3(s * 0.88, 1.22, 0.03), Vector3(0.06, 2.44, 0.06))
+	k.box("paint", alu, Vector3(0, 2.42, 0.03), Vector3(1.82, 0.06, 0.06))
+	k.box("paint", white.darkened(0.08), Vector3(0, 1.2, 0.101), Vector3(1.5, 2.1, 0.002))   # panel seam
+	for y: float in [0.45, 1.95]:
+		k.box("paint", Color(0.55, 0.55, 0.55), Vector3(-0.8, y, 0.11), Vector3(0.12, 0.22, 0.04))
+	k.box("paint", Color(0.55, 0.55, 0.55), Vector3(0.7, 1.1, 0.11), Vector3(0.1, 0.32, 0.04))
+	k.box("paint", Color(0.55, 0.55, 0.55), Vector3(0.62, 1.2, 0.15), Vector3(0.22, 0.04, 0.04))   # lever
+	k.box("paint", Color(0.42, 0.42, 0.4), Vector3(0, 0.15, 0.102), Vector3(1.6, 0.28, 0.004))
+	k.box("plastic_gloss", Color(0.08, 0.1, 0.12), Vector3(0, 1.3, -0.02), Vector3(1.6, 2.2, 0.01))   # the strip curtain behind
+	k.box("plastic_gloss", Color(0.75, 0.75, 0.72), Vector3(0, 2.6, 0.04), Vector3(0.6, 0.2, 0.08))   # controller
+	k.box("plastic_gloss", Color(0.02, 0.02, 0.02), Vector3(-0.12, 2.6, 0.081), Vector3(0.18, 0.07, 0.002))
+	k.custom_mats["readout"] = NightKit.glow_mat(Color(0.2, 1.0, 0.4), 2.0)
+	k.box("readout", Color.WHITE, Vector3(-0.12, 2.6, 0.083), Vector3(0.14, 0.04, 0.001))
