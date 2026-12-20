@@ -465,6 +465,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-414 | Crew HQ: planning table, evidence board, lockers, workbench, trophy shelf, roller shutter and lights modelled (D-1453). | D-1453 | **done** |
 | L-415 | Train ride grab handles: clamp, stitched strap, buckle, ring and grip, one draw call each (D-1454). | D-1454 | **done** |
 | L-416 | Docks dawn clock: shared iron tower dial at 3:17 (D-1455). | D-1455 | **done** |
+| L-417 | Enter the Night rooms part by part, and the mirror character faces the camera (D-1456). | D-1456 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
