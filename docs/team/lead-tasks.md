@@ -528,6 +528,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-477 | Harbour water: distance-averaged sky reflection, softer orange glow (D-1516). | D-1516 | **done** |
 | L-478 | Docks yard: container bay grid, walkway and truck lane paint (D-1517). | D-1517 | **done** |
 | L-479 | Metro concourse: ceiling LED panels and floor light pools that go dark in its power cut (D-1518). | D-1518 | **done** |
+| L-480 | Trouser back: yoke, rise seam, pointed topstitched pockets; seat blended into the thighs (D-1519). | D-1519 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

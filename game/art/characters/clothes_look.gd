@@ -200,7 +200,21 @@ static func trousers(k: PartKit, w: float, col: Color) -> void:
 		var rv := at(rs, sx * 0.148, 0.906, 0.003)          # a copper rivet at the pocket's corner
 		var rn := normal_at(rs, sx * 0.148, 0.906)
 		k.cyl("metal_bright", Color(0.62, 0.38, 0.2), rv - rn * 0.002, rv + rn * 0.0015, 0.0035, -1.0, 8)
-		_patch(k, rs, minf(sx * 0.03, sx * 0.12), maxf(sx * 0.03, sx * 0.12), 0.86, 0.95, 0.002, col.darkened(0.02), true)
+		# D-1519: the back pockets as jeans have them, square at the top and pointed at the bottom, topstitched in
+		# the thread colour; the seat split by the yoke and the rise seam (it read as one rounded block).
+		var p0 := minf(sx * 0.03, sx * 0.12)
+		var p1 := maxf(sx * 0.03, sx * 0.12)
+		_patch(k, rs, p0, p1, 0.842, 0.905, 0.002, col.darkened(0.02), true, thread)
+		var mid := (p0 + p1) * 0.5
+		for edge: float in [p0, p1]:
+			_line(k, rs, edge, 0.842, mid, 0.826, 0.0016, dark, "fabric", 0.003, true, 4)
+			_line(k, rs, lerpf(edge, mid, 0.08), 0.846, mid, 0.832, 0.0009, thread, "fabric", 0.0032, true, 4)
+		_line(k, rs, p0 + 0.006, 0.899, p1 - 0.006, 0.899, 0.0009, thread, "fabric", 0.0032, true, 8)   # hem stitch
+		_line(k, rs, sx * 0.17, 0.942, 0.0, 0.918, 0.0019, dark, "fabric", 0.0018, true, 10)                # yoke
+		_line(k, rs, sx * 0.17, 0.936, 0.0, 0.912, 0.0009, thread, "fabric", 0.0022, true, 10)
+	_line(k, rs, 0.0, 0.972, 0.0, 0.826, 0.0021, dark, "fabric", 0.0018, true, 14)                          # rise seam
+	_line(k, rs, 0.006, 0.968, 0.005, 0.83, 0.0009, thread, "fabric", 0.0022, true, 14)
+	for sx: float in [-1.0, 1.0]:
 		for bx: float in [0.07, 0.15]:                       # belt loops
 			_line(k, rs, sx * bx, 0.945, sx * bx, 0.975, 0.0028, col.darkened(0.1), "fabric", 0.0015, false, 2)
 
