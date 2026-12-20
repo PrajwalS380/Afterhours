@@ -17,6 +17,7 @@ uniform vec4 light_pos[MAX_LIGHTS];   // xyz = world position, w = strength
 uniform vec4 light_col[MAX_LIGHTS];
 uniform float streak = 1.0;           // 0..1, the quality tier can lower it
 uniform vec3 sky_glow : source_color = vec3(0.30, 0.15, 0.07);
+uniform float refl_windows = 1.0;     // D-1492: lit windows of the blocks round about, mirrored in the puddles
 
 varying vec3 world_pos;
 
@@ -112,9 +113,17 @@ void fragment() {
 		acc += light_col[i].rgb * light_pos[i].w * s / (1.0 + dist * 0.06);
 	}
 	float sky_face = puddle * fres;
+	// D-1492: the lit windows all round, low in the reflection, smeared into short columns by the water
+	vec2 wcell = vec2((az_r + wobble) * 46.0, el_r * 12.0);
+	vec2 wid = floor(wcell);
+	vec2 wf = fract(wcell);
+	float wpane = smoothstep(0.25, 0.45, wf.x) * smoothstep(0.75, 0.55, wf.x) * smoothstep(0.0, 0.4, wf.y) * smoothstep(1.0, 0.55, wf.y);
+	float wlit = step(0.74, h21(wid)) * smoothstep(0.32, 0.12, el_r) * smoothstep(0.0, 0.03, el_r);
+	vec3 wcol = mix(vec3(1.0, 0.62, 0.3), vec3(0.75, 0.8, 0.9), step(0.5, h21(wid + 7.0)));
+	vec3 windows = wcol * wpane * wlit * puddle * (0.3 + 0.7 * fres) * 0.28 * refl_windows;
 	float near = 1.0 - smoothstep(8.0, 14.0, length(CAMERA_POSITION_WORLD - world_pos));   // sub-pixel further out
 	float splash = near > 0.0 ? splashes(p, TIME) * rain_here * wet_here * near : 0.0;
 	ALBEDO = mix(ALBEDO, vec3(0.5, 0.52, 0.55), clamp(splash, 0.0, 1.0) * 0.5);
 	EMISSION = (acc * mix(0.35, 1.0, puddle) * film * (0.35 + 0.65 * fres) * streak + sky_glow * sky_face * 0.35)
-			+ (sky_glow + vec3(0.06)) * splash * 0.6;
+			+ (sky_glow + vec3(0.06)) * splash * 0.6 + windows;
 }

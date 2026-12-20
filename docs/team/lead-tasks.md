@@ -502,6 +502,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-451 | Rippled harbour water with Fresnel sky glow and lamp glints (D-1490). | D-1490 | **done** |
 | L-452 | Wet tile floor, drain channels and gullies in the fish hall (D-1491). | D-1491 | **done** |
 | L-453 | Puddles reflect the sky glow and lit windows; no bright rim (D-1492). | D-1492 | **done** |
+| L-454 | Wet roads and yards mirror distant lit windows (D-1493). | D-1493 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
