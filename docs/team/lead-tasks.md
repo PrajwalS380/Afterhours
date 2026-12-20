@@ -487,6 +487,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-436 | Harbour sector ground waste by sector, merged into the yard meshes (D-1475). | D-1475 | **done** |
 | L-437 | Harbour pallet stacks built from real-sized pallets (D-1476). | D-1476 | **done** |
 | L-438 | Far-window cards so distant buildings keep their windows (D-1477). | D-1477 | **done** |
+| L-439 | Nightclub frontage: neon name sign, entrance canopy, outline tubes (D-1478). | D-1478 | **done** |
+| L-440 | Vault hood with LED strips and wash light, terminal light pipes, lit booth headers (D-1479). | D-1479 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

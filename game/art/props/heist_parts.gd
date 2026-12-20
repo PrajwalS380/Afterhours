@@ -8,7 +8,7 @@ extends RefCounted
 ##     and a coiled cord, a sticker or two;
 ##   • vault_door: the Two-Key Vault: a steel frame with rivets, a round door with twelve locking bolts round its
 ##     rim, a five-spoke wheel on a hub, two hinge housings, a time-lock panel and a lit keypad, hazard stripes on the
-##     floor in front;
+##     floor in front, and a steel hood over it with cyan LED strips under its lips (D-1479);
 ##   • vault_terminal: a terminal kiosk: plinth, a rounded body, a tilted lit screen, a keypad, a card slot with its
 ##     light, a palm pad.
 
@@ -26,6 +26,7 @@ static func build(k: PartKit, id: String) -> void:
 	k.custom_mats["screen"] = _glow("screen", Color(0.2, 0.85, 1.0), 1.6)
 	k.custom_mats["led"] = _glow("led", Color(0.2, 1.0, 0.3), 3.0)
 	k.custom_mats["warn"] = _glow("warn", Color(1.0, 0.25, 0.05), 2.5)
+	k.custom_mats["cue"] = _glow("cue", Color(0.24, 0.88, 1.0), 3.0)   # the cyan you look for across the map
 	match id:
 		"payphone":
 			_payphone(k)
@@ -59,7 +60,10 @@ static func _payphone(k: PartKit) -> void:
 		k.box("paint", BOOTH, Vector3(sx * 0.38, 1.45, 0.0), Vector3(0.04, 1.1, 0.6))
 	k.box("paint", BOOTH.darkened(0.2), Vector3(0, 1.45, 0.28), Vector3(0.76, 1.1, 0.04))
 	k.blob("paint", BOOTH, Vector3(0, 2.0, 0.0), Vector3(0.42, 0.12, 0.33), Basis.IDENTITY, 0.35, 16, 8)
-	k.box("paint", Color(0.8, 0.78, 0.72), Vector3(0, 1.98, -0.3), Vector3(0.6, 0.1, 0.01))             # sign strip
+	k.box("cue", Color.WHITE, Vector3(0, 1.97, -0.352), Vector3(0.6, 0.08, 0.008))                         # lit sign strip
+	k.box("metal_dark", STEEL, Vector3(0, 1.97, -0.344), Vector3(0.64, 0.11, 0.012))
+	for sx: float in [-1.0, 1.0]:
+		k.box("cue", Color.WHITE, Vector3(sx * 0.425, 1.96, 0.0), Vector3(0.01, 0.025, 0.5))           # light lines on the hood's sides
 	# The phone unit on the back panel.
 	var u := Vector3(0, 1.45, 0.2)
 	k.box("metal", Color(0.55, 0.56, 0.58), u, Vector3(0.28, 0.5, 0.12))
@@ -125,6 +129,22 @@ static func _vault_door(k: PartKit) -> void:
 	k.box("metal_dark", Color(0.1, 0.1, 0.11), Vector3(-1.65, 2.3, -0.48), Vector3(0.34, 0.3, 0.06))      # time lock
 	for i in 3:
 		k.cyl("metal_bright", Color(0.7, 0.7, 0.68), Vector3(-1.75 + i * 0.1, 2.3, -0.51), Vector3(-1.75 + i * 0.1, 2.3, -0.52), 0.035, -1.0, 12)
+	# The hood over the frame (D-1479): a steel plate falling to the back, a fascia with a cyan LED strip under its lip
+	# front and back (what you look for across the map), angle brackets with bolts, a drip edge, a cable into the frame.
+	k.box("metal_dark", STEEL, Vector3(0, 3.13, -0.1), Vector3(4.5, 0.05, 1.5), Basis(Vector3.RIGHT, -0.04))
+	for sz: float in [-1.0, 1.0]:
+		var fz := -0.1 + sz * 0.76
+		k.box("metal_dark", STEEL.darkened(0.2), Vector3(0, 3.06, fz), Vector3(4.5, 0.2, 0.04))
+		k.box("metal_dark", DARK, Vector3(0, 2.98, fz - sz * 0.05), Vector3(4.3, 0.04, 0.06))          # LED channel
+		k.box("cue", Color.WHITE, Vector3(0, 2.955, fz - sz * 0.05), Vector3(4.24, 0.012, 0.036))
+		k.box("cue", Color.WHITE, Vector3(0, 3.0, fz - sz * 0.022), Vector3(4.24, 0.05, 0.006))          # its lit face
+		k.box("metal", STEEL.lightened(0.1), Vector3(0, 3.165, fz), Vector3(4.52, 0.012, 0.05))       # drip edge
+	for sx: float in [-1.0, 1.0]:
+		var bx := sx * 2.05
+		k.box("metal_dark", STEEL, Vector3(bx, 3.04, -0.1), Vector3(0.05, 0.12, 1.4))
+		for bz: float in [-0.5, 0.3]:
+			k.cyl("metal", Color(0.4, 0.4, 0.42), Vector3(bx + sx * 0.026, 3.02, bz), Vector3(bx + sx * 0.04, 3.02, bz), 0.012, -1.0, 6)
+	k.tube("rubber", DARK, PackedVector3Array([Vector3(1.9, 2.96, 0.55), Vector3(1.95, 2.9, 0.58), Vector3(1.97, 2.6, 0.52)]), 0.008, 6)
 	# Hazard stripes on the floor in front of the door.
 	for i in 10:
 		k.box("paint_matte", Color(0.6, 0.45, 0.01) if i % 2 == 0 else DARK, Vector3(-1.8 + i * 0.4, 0.004, -1.0),
@@ -146,3 +166,8 @@ static func _terminal(k: PartKit) -> void:
 	k.box("led", Color.WHITE, Vector3(0.18, 0.65, -0.207), Vector3(0.02, 0.008, 0.004))
 	k.box("screen", Color.WHITE, Vector3(-0.15, 0.6, -0.207), Vector3(0.12, 0.14, 0.004))                  # palm pad
 	k.box("rubber", DARK, Vector3(-0.15, 0.6, -0.204), Vector3(0.14, 0.16, 0.004))
+	# A light pipe round the body's shoulder and a beacon cap on top: the cyan you look for (D-1479).
+	k.torus("cue", Color.WHITE, Vector3(0, 1.2, 0.02), Vector3.UP, 0.22, 0.012, 24, 6)
+	k.cyl("metal_dark", DARK, Vector3(0, 1.17, 0.06), Vector3(0, 1.25, 0.06), 0.06, 0.055, 14)
+	k.cyl("cue", Color.WHITE, Vector3(0, 1.25, 0.06), Vector3(0, 1.31, 0.06), 0.045, 0.04, 14)
+	k.cyl("metal_dark", DARK, Vector3(0, 1.31, 0.06), Vector3(0, 1.325, 0.06), 0.05, -1.0, 14)

@@ -709,8 +709,19 @@ func _market(c: Vector3) -> void:
 
 func _nightclub(c: Vector3) -> void:
 	_building("nightclub", c + Vector3(0, 0, -15), 40, 30, 2, ["w", "s"], true, true, "club")
-	_neon_strip("nightclub", c + Vector3(-20.2, 4.0, -15), Vector3(0.1, 0.4, 26))
-	_neon_strip("nightclub", c + Vector3(0, 6.2, 0.2), Vector3(36, 0.3, 0.1))
+	if palette.realistic:   # a rooftop neon name sign, an entrance canopy and thin outline tubes (D-1478)
+		var front := Node3D.new()
+		front.name = "ClubFront"
+		front.position = c
+		add_child(front)
+		var k := PartKit.new()
+		ClubFront.build(k, sector_neon["nightclub"])
+		for mi: MeshInstance3D in k.commit(front, "ClubFront", 220.0):
+			if mi:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		_neon_strip("nightclub", c + Vector3(-20.2, 4.0, -15), Vector3(0.1, 0.4, 26))
+		_neon_strip("nightclub", c + Vector3(0, 6.2, 0.2), Vector3(36, 0.3, 0.1))
 	_batch.box("nightclub", c + Vector3(10, 0.6, -24), Vector3(12, 1.2, 1.5), GreyboxBatch.INVISIBLE if palette.realistic else "stall")   # bar counter
 	if palette.realistic:   # panels, taps, bottles and stools (D-1244); customers on the dance-floor side
 		models.append({"sector": "nightclub", "id": "bar_counter", "xf": Transform3D(Basis(Vector3.UP, PI), c + Vector3(10, 0, -24))})
@@ -848,16 +859,27 @@ func _vault(sector: String, door_pos: Vector3, title: String) -> void:
 		look.position = Vector3(0, -1.5, 0)
 		look.visibility_range_end = BuildingParts.FAR_M
 		door.add_child(look)
+		var wash := SpotLight3D.new()   # the hood's LEDs light the door below them (D-1479); off in a power cut
+		wash.light_color = Color(0.55, 0.9, 1.0)
+		wash.light_energy = 4.0
+		wash.spot_range = 5.0
+		wash.spot_angle = 55.0
+		wash.position = door_pos + Vector3(0, 3.0, -0.9)
+		wash.rotation = Vector3(deg_to_rad(-70.0), PI, 0)
+		add_child(wash)
+		sector_lights[sector].append(wash)
 	door.position = door_pos + Vector3(0, 1.5, 0)
 	add_child(door)
-	_batch.box(sector, door_pos + Vector3(0, 3.2, 0), Vector3(4.4, 0.2, 1.2), "neon_cyan", Vector3.ZERO, false)
+	if not palette.realistic:   # the hood and its LED strips are part of the door when realistic (D-1479)
+		_batch.box(sector, door_pos + Vector3(0, 3.2, 0), Vector3(4.4, 0.2, 1.2), "neon_cyan", Vector3.ZERO, false)
 	var t1 := door_pos + Vector3(-7.5, 0, -6)
 	var t2 := door_pos + Vector3(7.5, 0, -6)
 	for t in [t1, t2]:
 		_batch.box(sector, t + Vector3(0, 0.6, 0), Vector3(0.6, 1.2, 0.4), GreyboxBatch.INVISIBLE if palette.realistic else "safe")
 		if palette.realistic:
 			models.append({"sector": sector, "id": "vault_terminal", "xf": Transform3D(Basis(), t)})
-		_batch.box(sector, t + Vector3(0, 1.25, 0), Vector3(0.6, 0.1, 0.4), "neon_cyan", Vector3.ZERO, false)
+		if not palette.realistic:
+			_batch.box(sector, t + Vector3(0, 1.25, 0), Vector3(0.6, 0.1, 0.4), "neon_cyan", Vector3.ZERO, false)
 	vaults.append({"id": sector, "sector": sector, "name": title, "door": door,
 		"front": door_pos + Vector3(0, 0, -2.0), "terminals": [t1, t2]})
 
@@ -867,5 +889,6 @@ func _payphone(pos: Vector3) -> void:
 	_batch.box(sector, pos + Vector3(0, 1.0, 0), Vector3(0.8, 2.0, 0.6), GreyboxBatch.INVISIBLE if palette.realistic else "station")
 	if palette.realistic:   # a street phone booth part by part (D-1243)
 		models.append({"sector": sector, "id": "payphone", "xf": Transform3D(Basis(), pos)})
-	_batch.box(sector, pos + Vector3(0, 2.05, 0), Vector3(0.9, 0.1, 0.7), "neon_cyan", Vector3.ZERO, false)
+	if not palette.realistic:   # the booth's lit sign strip does this when realistic (D-1479)
+		_batch.box(sector, pos + Vector3(0, 2.05, 0), Vector3(0.9, 0.1, 0.7), "neon_cyan", Vector3.ZERO, false)
 	payphones.append(pos + Vector3(0, 0, -1.0))
