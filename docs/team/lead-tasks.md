@@ -416,6 +416,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-365 | Detail the Glass Towers bank interior: floor, wall lining, ceiling, counters, pillars, deposit boxes, cash cart, front and vault doors (D-1403). | D-1403 | **done** |
 | L-366 | Detail the Glass Towers alley and street: dumpsters, cargo, boat on keel blocks, parked cars (D-1404). | D-1404 | **done** |
 | L-367 | Detail the prison library, infirmary, laundry and solitary (D-1405). | D-1405 | **done** |
+| L-368 | Detail the prison storm drain (D-1406). | D-1406 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

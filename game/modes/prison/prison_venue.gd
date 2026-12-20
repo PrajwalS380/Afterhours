@@ -513,18 +513,15 @@ func _tunnel() -> void:
 	var z1 := 32.0
 	var mid := (z0 + z1) * 0.5
 	var w := 2.6
-	_batch.box("tunnel", Vector3(0, y - 0.5, mid), Vector3(w + 0.4, 1.0, z1 - z0), "wall")
-	_batch.box("tunnel", Vector3(0, y + 2.35, mid), Vector3(w + 0.4, 0.3, z1 - z0), "wall")
+	# The shell stays as collision; the brickwork, walkways, water and pipes are drawn by PrisonParts.drain (D-1406).
+	_batch.box("tunnel", Vector3(0, y - 0.5, mid), Vector3(w + 0.4, 1.0, z1 - z0), GreyboxBatch.HIDDEN + "wall")
+	_batch.box("tunnel", Vector3(0, y + 2.35, mid), Vector3(w + 0.4, 0.3, z1 - z0), GreyboxBatch.HIDDEN + "wall")
 	for sx in [-1, 1]:
-		_batch.box("tunnel", Vector3(sx * (w * 0.5 + 0.1), y + 1.1, mid), Vector3(0.2, 2.2, z1 - z0), "wall")
-		_batch.box("tunnel_pipe", Vector3(sx * (w * 0.5 - 0.12), y + 1.85, mid), Vector3(0.14, 0.14, z1 - z0), "iron", Vector3.ZERO, false)
+		_batch.box("tunnel", Vector3(sx * (w * 0.5 + 0.1), y + 1.1, mid), Vector3(0.2, 2.2, z1 - z0), GreyboxBatch.HIDDEN + "wall")
 	_batch.box("tunnel", Vector3(0, y + 1.1, z0 - 0.1), Vector3(w, 2.2, 0.2), "wall")
 	_batch.box("tunnel", Vector3(0, y + 1.1, z1 + 0.1), Vector3(w, 2.2, 0.2), "wall")
-	_batch.box("tunnel", Vector3(0, y + 0.01, mid), Vector3(0.8, 0.02, z1 - z0), "water", Vector3.ZERO, false)
-	for z in range(int(z0) + 3, int(z1), 6):   # brick ribs every few metres
-		_batch.box("tunnel_rib", Vector3(0, y + 2.15, z), Vector3(w, 0.12, 0.25), "plaster", Vector3.ZERO, false)
+	_look("prison_drain", Vector3(0, y, z0), 0.0, func(k: PartKit) -> void: PrisonParts.drain(k, w, z1 - z0))
 	_batch.box("props", Vector3(0, 0.012, -6.6), Vector3(0.9, 0.02, 0.6), "iron", Vector3.ZERO, false)   # the grate above
-	_batch.box("tunnel", Vector3(0, y + 1.1, -6.6), Vector3(0.7, 2.2, 0.1), "iron", Vector3.ZERO, false)  # the rungs down
 
 
 ## Caged work lamps down the drain, dim and yellow; the far end glows with street light.

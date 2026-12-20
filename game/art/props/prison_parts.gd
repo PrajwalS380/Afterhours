@@ -526,3 +526,69 @@ static func solitary(k: PartKit) -> void:
 		for m in 4:
 			k.box("paint_matte", conc.lightened(0.35), base + Vector3(0, 0, m * 0.03), Vector3(0.002, 0.12, 0.006))
 		k.box("paint_matte", conc.lightened(0.35), base + Vector3(0, 0, 0.045), Vector3(0.002, 0.006, 0.14), Basis(Vector3.RIGHT, 0.7))
+
+
+## The old storm drain under the block (D-1406; origin at the floor centre of the near end, running `l` m along
+## +z, `w` wide inside, 2.2 m to the soffit): brick walls laid in courses with recessed mortar and patches of
+## newer brick, a green slime line and white lime bloom near the floor, concrete walkways with a worn kerb
+## either side of a channel of black water with floating scum, a rusty main and a cable conduit on brackets,
+## brick arch ribs, iron rungs up the shaft at the near end, rubbish washed against the kerb.
+static func drain(k: PartKit, w: float, l: float) -> void:
+	var brick := Color(0.2, 0.08, 0.05)
+	var mortar := Color(0.12, 0.11, 0.1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 911
+	var hw := w * 0.5
+	var mid := l * 0.5
+	for s: float in [-1.0, 1.0]:
+		var x := s * hw
+		k.box("paint_matte", mortar, Vector3(x - s * 0.005, 1.1, mid), Vector3(0.01, 2.2, l))
+		var rows := 28
+		for r in rows:
+			var y := 0.04 + r * 0.077
+			var c := brick.lerp(Color(0.16, 0.1, 0.07), rng.randf() * 0.5).darkened(rng.randf() * 0.2)
+			k.box("raw", c, Vector3(x - s * 0.012, y + 0.035, mid), Vector3(0.012, 0.065, l))
+		for p in 6:   # newer brick patches and a blocked-off pipe mouth
+			var pz := rng.randf_range(2.0, l - 2.0)
+			var py := rng.randf_range(0.6, 1.8)
+			k.box("raw", Color(0.3, 0.12, 0.06), Vector3(x - s * 0.02, py, pz), Vector3(0.01, rng.randf_range(0.3, 0.6), rng.randf_range(0.4, 1.2)))
+		k.box("paint_matte", Color(0.03, 0.06, 0.03), Vector3(x - s * 0.022, 0.3, mid), Vector3(0.004, 0.25, l))   # slime line
+		for b in 10:
+			k.box("paint_matte", Color(0.5, 0.5, 0.46), Vector3(x - s * 0.024, rng.randf_range(0.5, 1.6), rng.randf_range(1.0, l - 1.0)),
+				Vector3(0.003, rng.randf_range(0.2, 0.7), rng.randf_range(0.05, 0.3)))   # lime bloom
+		# Walkway with kerb, the channel side chipped.
+		var wx := s * (hw - 0.45)
+		k.box("paint_matte", Color(0.16, 0.155, 0.145), Vector3(wx, 0.05, mid), Vector3(0.9, 0.1, l))
+		k.box("paint_matte", Color(0.22, 0.21, 0.2), Vector3(s * 0.43, 0.06, mid), Vector3(0.06, 0.12, l))
+		# Pipes on brackets.
+		var px := s * (hw - 0.14)
+		k.cyl("metal", Color(0.14, 0.06, 0.03) if s < 0.0 else Color(0.08, 0.08, 0.08), Vector3(px, 1.85, 0.1), Vector3(px, 1.85, l - 0.1),
+			0.07 if s < 0.0 else 0.035, -1.0, 10, false)
+		for i in int(l / 2.5):
+			var bz := 1.0 + i * 2.5
+			k.box("metal_dark", Color(0.1, 0.05, 0.03), Vector3(s * (hw - 0.07), 1.85 - 0.08, bz), Vector3(0.14, 0.02, 0.05))
+	# The channel: black water, scum, rubbish against the kerb.
+	k.box("paint_matte", Color(0.05, 0.05, 0.045), Vector3(0, -0.06, mid), Vector3(0.8, 0.02, l))
+	k.box("glass", Color(0.01, 0.012, 0.012), Vector3(0, 0.01, mid), Vector3(0.8, 0.005, l))
+	for i in 14:
+		var c := Vector3(rng.randf_range(-0.3, 0.3), 0.016, rng.randf_range(0.5, l - 0.5))
+		k.box("paint_matte", Color(0.12, 0.12, 0.09), c, Vector3(rng.randf_range(0.05, 0.25), 0.003, rng.randf_range(0.1, 0.5)), Basis(Vector3.UP, rng.randf() * PI))
+	for i in 6:
+		var c := Vector3(rng.randf_range(-0.38, 0.38), 0.03, rng.randf_range(1.0, l - 1.0))
+		if i % 2 == 0:
+			k.cyl("plastic_gloss", Color(0.2, 0.3, 0.35), c, c + Vector3(0.18, 0, 0.05), 0.035, -1.0, 8)   # a bottle
+		else:
+			k.blob("plastic_gloss", Color(0.05, 0.05, 0.05), c, Vector3(0.12, 0.04, 0.1), Basis(Vector3.UP, rng.randf() * PI), 0.6, 8, 5)
+	# Soffit and arch ribs.
+	k.box("raw", brick.darkened(0.3), Vector3(0, 2.195, mid), Vector3(w, 0.01, l))
+	var z := 3.0
+	while z < l - 1.0:
+		for s: float in [-1.0, 1.0]:
+			k.box("raw", brick.darkened(0.1), Vector3(s * (hw - 0.06), 1.1, z), Vector3(0.12, 2.2, 0.25))
+		k.box("raw", brick.darkened(0.1), Vector3(0, 2.13, z), Vector3(w, 0.14, 0.25))
+		z += 6.0
+	# Rungs up the shaft at the near end.
+	for i in 7:
+		var y := 0.35 + i * 0.3
+		k.tube("metal", Color(0.12, 0.07, 0.04), PackedVector3Array([Vector3(-0.2, y, 0.4), Vector3(-0.2, y, 0.52), Vector3(0.2, y, 0.52),
+			Vector3(0.2, y, 0.4)]), 0.014, 6, false)
