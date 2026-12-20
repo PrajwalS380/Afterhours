@@ -271,12 +271,11 @@ static func _market(root: Node3D) -> void:
 		var fm: Material = NightKit.brick(Color("4f3a33") if end > 0 else Color("4a4f5a"), 0.35) if _real() else StandardMaterial3D.new()
 		NightKit.mesh(root, front, fm, Vector3(0, 6.0, z_end))
 		BuildingParts.shop_front(stalls, "date", Vector3(-1.2 * end, 0, z_end - end * 1.5), Basis(Vector3.UP, 0.0 if end < 0 else PI), 6.0, 20 + int(end > 0), 0.0)
-		var tube := BoxMesh.new()
-		tube.size = Vector3(1.2, 0.05, 0.05)
-		NightKit.mesh(root, tube, NightKit.glow_mat(Color(0.75, 0.9, 1.0), 3.0), Vector3(-1.2 * end + 2.0, 2.85, z_end - end * 1.6))
-		var win := BoxMesh.new()
-		win.size = Vector3(1.3, 1.5, 0.04)
-		NightKit.mesh(root, win, NightKit.glow_mat(Color(1.0, 0.78, 0.5), 1.4), Vector3(2.4 * end, 6.8, z_end - end * 1.53))
+		# Its tube light still on, in a batten on the wall (D-1467); the windows upstairs are the brick's own.
+		_kit_look(root, "date_tube_batten", Vector3(-1.2 * end + 2.0, 2.88, z_end - end * 1.5), 0.0 if end < 0 else PI,
+			func(k: PartKit) -> void: ChaiParts.tube_batten(k, 1.2))
+		if end < 0.0:   # the end you face from the start: its tube lights the shutter (lights: 7 of the 8 allowed)
+			RooftopDate._light(root, Vector3(-1.2 * end + 2.0, 2.7, z_end - end * 1.9), Color(0.75, 0.9, 1.0), 0.9, 4.5)
 	# The chai stall (east side, near the start) is the one still open: warm light, a kettle glow, a bench for two.
 	var chai := Vector3(h.x + 1.6, 0, 8.8)
 	stalls.finish(root)
@@ -291,12 +290,16 @@ static func _market(root: Node3D) -> void:
 	NightKit.mesh(root, ring, NightKit.glow_mat(Color(0.35, 0.55, 1.0), 2.0), cart_at + Vector3(0.05, ChaiParts.TOP + 0.1, -0.2))
 	_prop(root, "propane_tank", chai + Vector3(0.0, 0, -0.6), 0.4)        # the chai stall's gas cylinder, behind the counter
 	_prop(root, "plastic_monobloc_chair_01", chai + Vector3(1.3, 0, 1.0), 2.6)
+	# The name hand-painted on a tin board on two bamboo poles (D-1467), not letters floating in the air.
+	_kit_look(root, "chai_sign_board", chai + Vector3(-1.25, 2.45, 0), -PI / 2, func(k: PartKit) -> void: ChaiParts.sign_board(k, 1.5, 2.45))
 	var sign := Label3D.new()
 	sign.text = "CHAI"
-	sign.font_size = 96
-	sign.pixel_size = 0.01
-	sign.modulate = Color(1.0, 0.85, 0.4)
-	sign.position = chai + Vector3(-1.3, 2.7, 0)
+	sign.font_size = 64
+	sign.outline_size = 0
+	sign.pixel_size = 0.0055
+	sign.modulate = Color(1.0, 0.86, 0.45)
+	sign.shaded = true
+	sign.position = chai + Vector3(-1.25 - 0.002, 2.45, 0)
 	sign.rotation.y = -PI / 2
 	root.add_child(sign)
 	RooftopDate._solid(root, Vector3(h.x - 0.35, 0.42, 6.0), Vector3(0.5, 0.08, 2.0), wood, false)            # bench

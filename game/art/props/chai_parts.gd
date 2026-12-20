@@ -124,3 +124,59 @@ static func top_items(k: PartKit, top: float) -> void:
 	k.cyl("paint_matte", Color(0.3, 0.29, 0.27), st, st + Vector3(0, 0.003, 0), 0.04, -1.0, 12)
 	k.box("polymer", Color(0.1, 0.1, 0.1), st + Vector3(-0.1, 0, 0), Vector3(0.12, 0.01, 0.014))
 	k.cyl("paint_matte", Color(0.9, 0.88, 0.8), Vector3(-0.42, top, 0.16), Vector3(-0.42, top + 0.16, 0.16), 0.032, 0.036, 10)
+
+
+## The stall's name board (D-1467): a hand-painted tin sheet, `w` wide and 0.55 tall, folded back at its edges,
+## nailed to a timber batten frame, on two bamboo poles down to the ground (`up` = the board's middle over the
+## ground). Rust creeps from the nail holes; the paint is chipped along the bottom. Origin at the board's middle,
+## facing +z; the letters are drawn in front of it by the caller.
+static func sign_board(k: PartKit, w: float, up: float) -> void:
+	var h := 0.55
+	var yellow := Color(0.78, 0.6, 0.16)
+	var red := Color(0.5, 0.1, 0.07)
+	var rust := Color(0.32, 0.15, 0.07)
+	for y: float in [-h * 0.5 + 0.06, h * 0.5 - 0.06]:                # battens behind
+		k.box("wood", TIMBER.darkened(0.1), Vector3(0, y, -0.03), Vector3(w + 0.1, 0.05, 0.03))
+	k.box("paint", yellow, Vector3(0, 0, -0.008), Vector3(w, h, 0.004))
+	k.box("paint", red, Vector3(0, 0, -0.0055), Vector3(w - 0.06, h - 0.06, 0.001))   # painted panel inside a border
+	for s: float in [-1.0, 1.0]:                                        # the sheet's folded edges
+		k.box("paint", yellow.darkened(0.15), Vector3(0, s * (h * 0.5), -0.015), Vector3(w, 0.006, 0.018))
+		k.box("paint", yellow.darkened(0.15), Vector3(s * (w * 0.5), 0, -0.015), Vector3(0.006, h, 0.018))
+	k.fine = true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(w * 1000.0)
+	for i in 6:                                                         # nails, each with a rust run below it
+		var x := (float(i % 3) - 1.0) * (w * 0.5 - 0.05)
+		var y := (h * 0.5 - 0.06) * (1.0 if i < 3 else -1.0)
+		k.bolt(Vector3(x, y, -0.004), Vector3.BACK, 0.006, Color(0.3, 0.28, 0.26))
+		k.box("paint_matte", rust, Vector3(x, y - 0.035, -0.0048), Vector3(0.008, rng.randf_range(0.04, 0.09), 0.001))
+	for i in 9:                                                         # chips along the bottom, bare tin showing
+		var cw := rng.randf_range(0.02, 0.07)
+		k.box("metal", Color(0.42, 0.42, 0.4), Vector3(rng.randf_range(-w * 0.47, w * 0.47), -h * 0.5 + rng.randf_range(0.01, 0.05), -0.0049),
+			Vector3(cw, cw * rng.randf_range(0.3, 0.7), 0.001))
+	k.fine = false
+	for s: float in [-1.0, 1.0]:                                        # bamboo poles, lashed to the battens
+		var x := s * (w * 0.5 + 0.02)
+		var bamboo := Color(0.55, 0.42, 0.2)
+		k.cyl("wood", bamboo, Vector3(x, -up, -0.06), Vector3(x, h * 0.5 + 0.12, -0.06), 0.028, 0.024, 8)
+		for ny: float in [-0.6, -1.3, -1.9]:                            # nodes
+			if ny > -up + 0.1:
+				k.torus("wood", bamboo.darkened(0.2), Vector3(x, ny, -0.06), Vector3.UP, 0.029, 0.005, 8)
+		for y: float in [-h * 0.5 + 0.06, h * 0.5 - 0.06]:
+			for j in 3:
+				k.torus("fabric", Color(0.5, 0.44, 0.32), Vector3(x, y - 0.015 + j * 0.015, -0.06), Vector3.UP, 0.034, 0.005, 8)
+
+
+## A tube-light batten on a wall (D-1467): a white steel channel with end caps, the glowing tube clipped under it,
+## a cable running up out of one end. Origin at the channel's back middle, against the wall (+z out), `l` long.
+static func tube_batten(k: PartKit, l: float) -> void:
+	k.custom_mats["glow"] = NightKit.glow_mat(Color(0.75, 0.9, 1.0), 3.0)
+	var white := Color(0.62, 0.62, 0.6)
+	k.box("paint", white, Vector3(0, 0, 0.02), Vector3(l, 0.045, 0.04))
+	for s: float in [-1.0, 1.0]:
+		k.box("plastic_gloss", white.lightened(0.15), Vector3(s * (l * 0.5 - 0.02), -0.03, 0.035), Vector3(0.035, 0.03, 0.03))
+		k.box("plastic_gloss", white.lightened(0.15), Vector3(s * (l * 0.5 - 0.15), -0.028, 0.035), Vector3(0.02, 0.025, 0.028))
+	k.cyl("glow", Color.WHITE, Vector3(-l * 0.5 + 0.035, -0.035, 0.035), Vector3(l * 0.5 - 0.035, -0.035, 0.035), 0.013, -1.0, 8)
+	k.cyl("rubber", Color(0.08, 0.08, 0.08), Vector3(-l * 0.5 + 0.01, 0.0, 0.01), Vector3(-l * 0.5 + 0.01, 0.6, 0.01), 0.004, -1.0, 4)
+	for y: float in [0.2, 0.45]:
+		k.box("plastic_gloss", white, Vector3(-l * 0.5 + 0.01, y, 0.008), Vector3(0.02, 0.012, 0.012))
