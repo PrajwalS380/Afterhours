@@ -301,3 +301,109 @@ static func menu_board(k: PartKit) -> void:
 			x += w + 0.04
 		k.box("paint_matte", Color(0.85, 0.75, 0.4), Vector3(0.85, y, 0.012), Vector3(0.14, 0.03, 0.002))   # price
 	k.torus("paint_matte", Color(0.65, 0.64, 0.6), Vector3(0.75, 0.28, 0.012), Vector3(0, 0, 1), 0.08, 0.006, 16, 4)
+
+
+## A clothes rail (origin on the floor at its centre, rail along z, 1.8 m): two chrome uprights on H feet with
+## castors, the rail, and seven garments on wire hangers (kurtas and shirts, each a soft hanging panel with sleeves).
+static func clothes_rack(k: PartKit, seed_i: int) -> void:
+	var chrome := Color(0.55, 0.56, 0.58)
+	for z: float in [-0.85, 0.85]:
+		k.cyl("paint", chrome, Vector3(0, 0.06, z), Vector3(0, 1.58, z), 0.016, -1.0, 8)
+		k.cyl("paint", chrome, Vector3(-0.28, 0.06, z), Vector3(0.28, 0.06, z), 0.014, -1.0, 8)
+		for x: float in [-0.26, 0.26]:
+			k.cyl("rubber", Color(0.04, 0.04, 0.04), Vector3(x, 0.03, z - 0.02), Vector3(x, 0.03, z + 0.02), 0.03, -1.0, 10)
+	k.cyl("paint", chrome, Vector3(0, 1.58, -0.88), Vector3(0, 1.58, 0.88), 0.014, -1.0, 8)
+	var cols := [Color(0.08, 0.12, 0.3), Color(0.45, 0.06, 0.05), Color(0.35, 0.3, 0.12), Color(0.06, 0.22, 0.12),
+		Color(0.55, 0.5, 0.42), Color(0.25, 0.08, 0.2), Color(0.1, 0.1, 0.1)]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 900 + seed_i
+	for i in 7:
+		var z := -0.75 + i * 0.25
+		var col: Color = cols[(i + seed_i) % cols.size()]
+		var long := rng.randf() < 0.5   # a kurta to the knee or a shirt
+		var h := 1.0 if long else 0.7
+		var tilt := Basis(Vector3.UP, rng.randf_range(-0.12, 0.12))
+		k.tube("metal", chrome, PackedVector3Array([Vector3(0, 1.58, z), Vector3(0, 1.52, z)]), 0.003, 4, false)   # hook
+		k.tube("metal", chrome, PackedVector3Array([Vector3(-0.21, 1.44, z), Vector3(0, 1.52, z), Vector3(0.21, 1.44, z)]), 0.004, 4, false)
+		k.blob("fabric", col, Vector3(0, 1.44 - h * 0.5, z), Vector3(0.22, h * 0.5, 0.03), tilt, 0.25, 12, 8)
+		for sx: float in [-1.0, 1.0]:   # sleeves hanging at the sides
+			k.blob("fabric", col.darkened(0.08), Vector3(sx * 0.23, 1.2, z), Vector3(0.05, 0.24, 0.025), tilt * Basis(Vector3.BACK, sx * 0.12), 0.4, 8, 6)
+		k.box("fabric", col.lightened(0.15), Vector3(0, 1.4, z + 0.03), Vector3(0.012, 0.25, 0.004), tilt)   # placket
+
+
+## A dress form (origin on the floor): a tripod base, a turned stand, and a female torso form wearing a kurta in
+## `col` with a dupatta over one shoulder.
+static func mannequin(k: PartKit, col: Color) -> void:
+	var dark := Color(0.08, 0.06, 0.05)
+	for i in 3:
+		var a := TAU * i / 3.0
+		k.cyl("wood", dark, Vector3(0, 0.08, 0), Vector3(cos(a) * 0.28, 0.02, sin(a) * 0.28), 0.015, -1.0, 6)
+	k.cyl("wood", dark, Vector3(0, 0.08, 0), Vector3(0, 0.82, 0), 0.015, -1.0, 8)
+	k.lathe("fabric", col, Vector3(0, 0.8, 0), Vector3.UP, PackedVector2Array([Vector2(0.2, 0), Vector2(0.19, 0.12),
+		Vector2(0.15, 0.32), Vector2(0.14, 0.4), Vector2(0.16, 0.5), Vector2(0.17, 0.6), Vector2(0.15, 0.7), Vector2(0.09, 0.76),
+		Vector2(0.05, 0.78)]), 20, 0.0, true)
+	k.cyl("wood", dark, Vector3(0, 1.58, 0), Vector3(0, 1.66, 0), 0.04, 0.03, 10)   # neck cap
+	k.tube("fabric", col.lightened(0.25), PackedVector3Array([Vector3(-0.12, 1.5, 0.12), Vector3(0.02, 1.58, 0.06),
+		Vector3(0.12, 1.55, -0.06), Vector3(0.17, 1.3, -0.1), Vector3(0.2, 1.0, -0.08)]), [0.02, 0.025, 0.03, 0.035, 0.04], 8)
+	k.box("fabric", Color(0.8, 0.65, 0.2), Vector3(0, 1.45, 0.155), Vector3(0.08, 0.14, 0.004))   # neck embroidery
+
+
+## The tailor's cutting table (origin on the floor at its centre, 2.0 × 1.0): a heavy top with a measuring rule
+## along the edge, a bolt of indigo cloth half unrolled, big shears, chalk and a pin cushion.
+static func cutting_table(k: PartKit) -> void:
+	k.box("wood", Color(0.3, 0.2, 0.11), Vector3(0, 0.42, 0), Vector3(1.9, 0.84, 0.9))
+	k.box("wood", Color(0.38, 0.26, 0.14), Vector3(0, 0.865, 0), Vector3(2.0, 0.05, 1.0))
+	k.box("paint", Color(0.8, 0.7, 0.3), Vector3(0, 0.891, 0.47), Vector3(1.9, 0.002, 0.04))   # brass rule
+	for i in 19:
+		k.box("paint_matte", Color(0.1, 0.08, 0.04), Vector3(-0.9 + i * 0.1, 0.893, 0.475), Vector3(0.004, 0.001, 0.025))
+	k.cyl("fabric", Color(0.06, 0.08, 0.2), Vector3(-0.7, 0.96, -0.2), Vector3(-0.7, 0.96, 0.25), 0.07, -1.0, 16)
+	k.box("fabric", Color(0.07, 0.09, 0.22), Vector3(0.0, 0.893, 0.0), Vector3(1.3, 0.004, 0.7))
+	k.tube("metal_dark", Color(0.08, 0.08, 0.08), PackedVector3Array([Vector3(0.35, 0.9, 0.2), Vector3(0.55, 0.9, 0.1)]), 0.008, 6)
+	k.tube("metal_dark", Color(0.08, 0.08, 0.08), PackedVector3Array([Vector3(0.35, 0.9, 0.2), Vector3(0.55, 0.9, 0.28)]), 0.008, 6)
+	k.box("metal", Color(0.6, 0.6, 0.62), Vector3(0.25, 0.9, 0.2), Vector3(0.18, 0.006, 0.03), Basis(Vector3.UP, 0.3))
+	k.box("paint_matte", Color(0.85, 0.85, 0.82), Vector3(0.6, 0.9, -0.3), Vector3(0.05, 0.01, 0.03))   # tailor's chalk
+	k.blob("fabric", Color(0.6, 0.1, 0.1), Vector3(-0.3, 0.92, 0.35), Vector3(0.05, 0.03, 0.05), Basis(), 0.6, 10, 6)
+
+
+## Pallet racking for the warehouse (origin on the floor at the run's centre, along x; 7.6 long, 0.9 deep):
+## punched blue uprights with braced frames and base plates, orange box beams at 1.6 and 2.9 m with safety pins, a
+## mesh deck on each level, and a yellow end guard.
+static func pallet_racking(k: PartKit) -> void:
+	var blue := Color(0.04, 0.12, 0.32)
+	var orange := Color(0.55, 0.2, 0.03)
+	for x: float in [-3.7, 0.0, 3.7]:
+		for z: float in [-0.42, 0.42]:
+			k.box("paint", blue, Vector3(x, 1.7, z), Vector3(0.08, 3.4, 0.06))
+			for h in 32:   # the punched holes down the front face
+				k.box("paint_matte", Color(0.01, 0.01, 0.02), Vector3(x, 0.15 + h * 0.1, z + signf(z) * 0.031), Vector3(0.02, 0.04, 0.002))
+			k.box("metal_dark", Color(0.2, 0.2, 0.2), Vector3(x, 0.005, z), Vector3(0.14, 0.01, 0.12))
+		for b in 7:   # the frame's zig-zag bracing
+			var y0 := 0.2 + b * 0.45
+			k.cyl("paint", blue, Vector3(x, y0, -0.39), Vector3(x, y0 + 0.45, 0.39), 0.012, -1.0, 6)
+	for y: float in [1.6, 2.9]:
+		for z: float in [-0.45, 0.45]:
+			k.box("paint", orange, Vector3(0, y - 0.05, z), Vector3(7.4, 0.11, 0.05))
+		k.box("metal", Color(0.3, 0.3, 0.32), Vector3(0, y + 0.015, 0), Vector3(7.4, 0.01, 0.86))   # deck
+	k.box("paint", Color(0.8, 0.6, 0.05), Vector3(-3.95, 0.2, 0), Vector3(0.1, 0.4, 0.95))   # end guard
+	for i in 8:
+		k.box("paint_matte", Color(0.05, 0.05, 0.05), Vector3(-3.999, 0.06 + i * 0.05, 0), Vector3(0.002, 0.02, 0.95), Basis(Vector3.RIGHT, 0.6))
+
+
+## A loaded pallet with a hand pallet truck under it (origin on the floor at the pallet's centre; 1.2 × 1.0).
+static func pallet_truck(k: PartKit) -> void:
+	var wood := Color(0.42, 0.32, 0.18)
+	for z: float in [-0.45, 0.0, 0.45]:
+		k.box("raw", wood.darkened(0.1), Vector3(0, 0.05, z), Vector3(1.2, 0.1, 0.1))
+	for i in 7:
+		k.box("raw", wood, Vector3(-0.55 + i * 0.183, 0.12, 0), Vector3(0.12, 0.03, 1.0))
+	for i in 6:   # sacks stacked on it
+		k.blob("cloth", Color(0.55, 0.5, 0.38), Vector3(-0.3 + (i % 2) * 0.6, 0.22 + (i / 2) * 0.17, -0.1 + ((i / 2) % 2) * 0.2),
+			Vector3(0.28, 0.08, 0.4), Basis(Vector3.UP, (i % 3) * 0.05), 0.4, 12, 6)
+	# the truck: forks under the pallet, a red body and a long handle
+	var red := Color(0.5, 0.05, 0.03)
+	for z: float in [-0.28, 0.28]:
+		k.box("paint", red, Vector3(-0.1, 0.05, z), Vector3(1.15, 0.06, 0.16))
+	k.box("paint", red, Vector3(0.6, 0.2, 0), Vector3(0.2, 0.3, 0.6))
+	k.cyl("paint", red, Vector3(0.65, 0.35, 0), Vector3(1.05, 1.1, 0), 0.02, -1.0, 8)
+	k.torus("rubber", Color(0.04, 0.04, 0.04), Vector3(1.07, 1.16, 0), Vector3(1, 0, 0), 0.08, 0.018, 14, 6)
+	k.cyl("rubber", Color(0.05, 0.05, 0.05), Vector3(0.65, 0.08, -0.08), Vector3(0.65, 0.08, 0.08), 0.08, -1.0, 14)

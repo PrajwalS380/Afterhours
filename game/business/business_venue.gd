@@ -217,22 +217,19 @@ func _food(cafe: bool) -> void:
 
 
 func _shop() -> void:
-	for i in 3:   # three racks: cuts, colours, trims (the match game's pieces)
+	for i in 3:   # three racks: cuts, colours, trims (the match game's pieces) — D-1381: real rails of clothes
 		var z := -3.6 + i * 2.2
-		_batch.box("racks", Vector3(-5.0, 1.55, z), Vector3(0.05, 0.05, 1.8), "iron", Vector3.ZERO, false)
 		for e in [-0.85, 0.85]:
-			_batch.box("racks", Vector3(-5.0, 0.78, z + e), Vector3(0.06, 1.56, 0.06), "iron")
-		for k in 7:
-			var col: String = ["container_blue", "awning", "car", "crate", "container_green"][(k + i) % 5]
-			_batch.box("clothes", Vector3(-5.0, 1.05, z - 0.75 + k * 0.25), Vector3(0.5, 0.9, 0.04), col, Vector3.ZERO, false)
+			_batch.box("racks", Vector3(-5.0, 0.78, z + e), Vector3(0.06, 1.56, 0.06), GreyboxBatch.HIDDEN + "iron")
+		_look("biz_rack_%d" % i, Vector3(-5.0, 0, z), 0.0, func(k: PartKit) -> void: BusinessParts.clothes_rack(k, i * 3))
 	for p in [Vector3(-1.0, 0, -3.5), Vector3(1.0, 0, -3.5)]:   # mannequins
-		_batch.box("mannequins", p + Vector3(0, 0.05, 0), Vector3(0.5, 0.1, 0.5), "iron")
-		_batch.box("mannequins", p + Vector3(0, 1.2, 0), Vector3(0.44, 0.8, 0.26), "container_blue" if p.x < 0 else "awning")
-		_batch.box("mannequins", p + Vector3(0, 0.6, 0), Vector3(0.06, 1.1, 0.06), "iron", Vector3.ZERO, false)
+		_batch.box("mannequins", p + Vector3(0, 0.05, 0), Vector3(0.5, 0.1, 0.5), GreyboxBatch.HIDDEN + "iron")
+		_batch.box("mannequins", p + Vector3(0, 1.2, 0), Vector3(0.44, 0.8, 0.26), GreyboxBatch.HIDDEN + "awning")
+		var col := Color(0.06, 0.12, 0.3) if p.x < 0 else Color(0.5, 0.08, 0.05)
+		_look("biz_mannequin_l" if p.x < 0 else "biz_mannequin_r", p, 0.0, func(k: PartKit) -> void: BusinessParts.mannequin(k, col))
 	_batch.box("mirror", Vector3(6.82, 1.3, -2.5), Vector3(0.04, 2.0, 1.0), "boat", Vector3.ZERO, false)
-	_batch.box("cutting", Vector3(2.4, 0.85, -3.6), Vector3(2.0, 0.08, 1.0), "timber")
-	_batch.box("cutting", Vector3(2.4, 0.42, -3.6), Vector3(1.9, 0.84, 0.9), "timber")
-	_batch.box("cutting", Vector3(2.4, 0.92, -3.6), Vector3(1.4, 0.04, 0.7), "container_blue", Vector3.ZERO, false)   # a bolt of indigo cloth
+	_batch.box("cutting", Vector3(2.4, 0.42, -3.6), Vector3(1.9, 0.84, 0.9), GreyboxBatch.HIDDEN + "timber")
+	_look("biz_cutting", Vector3(2.4, 0, -3.6), 0.0, BusinessParts.cutting_table)
 
 
 func _courier() -> void:
@@ -273,16 +270,16 @@ func _workshop() -> void:
 
 func _warehouse() -> void:
 	for z in [-2.0, 0.6]:   # two tall racks, aisles between (the guard round goes around them)
-		_batch.box("racks", Vector3(-1.8, 1.6, z), Vector3(7.6, 0.06, 0.9), "iron", Vector3.ZERO, false)
-		_batch.box("racks", Vector3(-1.8, 2.9, z), Vector3(7.6, 0.06, 0.9), "iron", Vector3.ZERO, false)
 		for x in [-5.5, -1.8, 1.9]:
-			_batch.box("racks", Vector3(x, 1.7, z), Vector3(0.1, 3.4, 0.9), "iron")
+			_batch.box("racks", Vector3(x, 1.7, z), Vector3(0.1, 3.4, 0.9), GreyboxBatch.HIDDEN + "iron")
+		_look("biz_racking", Vector3(-1.8, 0, z), 0.0, BusinessParts.pallet_racking)   # D-1381
 		for k in 6:
 			_batch.box("crates", Vector3(-5.0 + k * 1.3, 0.5, z), Vector3(1.0, 1.0, 0.8), "crate")
 			_batch.box("crates", Vector3(-5.0 + k * 1.3, 2.0, z), Vector3(1.0, 0.7, 0.8), "container_blue" if k % 2 == 0 else "crate", Vector3.ZERO, false)
 	_batch.box("cold", Vector3(6.85, 1.2, -1.2), Vector3(0.1, 2.4, 1.8), "boat", Vector3.ZERO, false)   # the cold-room door
 	_batch.box("cold", Vector3(6.8, 2.6, -1.2), Vector3(0.1, 0.2, 0.6), "container_green", Vector3.ZERO, false)
-	_batch.box("pallet", Vector3(4.5, 0.15, 3.6), Vector3(1.2, 0.3, 1.0), "timber")
+	_batch.box("pallet", Vector3(4.5, 0.15, 3.6), Vector3(1.2, 0.3, 1.0), GreyboxBatch.HIDDEN + "timber")
+	_look("biz_pallet", Vector3(4.5, 0, 3.6), 0.0, BusinessParts.pallet_truck)
 
 
 ## The partners' safehouse (DR-076): two armoury racks (each partner's own), the shared stash, the two-key vault
