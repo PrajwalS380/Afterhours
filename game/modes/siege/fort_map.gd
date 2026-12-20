@@ -170,12 +170,20 @@ func _ramps() -> void:
 	var len := sqrt(run * run + WY * WY)
 	# along the inside of the north wall, rising westward to the walkway at x = −20
 	var nz := -H + T + 1.1
-	_batch.box("ramps", Vector3(-15, WY * 0.5 - 0.15, nz), Vector3(len, 0.3, 2.0), "fort_stone", Vector3(0, 0, ang))
-	_batch.box("ramps", Vector3(-15, WY * 0.25, nz + 1.1), Vector3(run, WY * 0.5, 0.25), "fort_stone")
+	_batch.box("ramps", Vector3(-15, WY * 0.5 - 0.15, nz), Vector3(len, 0.3, 2.0), GreyboxBatch.HIDDEN + "fort_stone", Vector3(0, 0, ang))
+	_batch.box("ramps", Vector3(-15, WY * 0.25, nz + 1.1), Vector3(run, WY * 0.5, 0.25), GreyboxBatch.HIDDEN + "fort_stone")
 	# along the inside of the east wall, rising southward to the walkway at z = 20
 	var ex := H - T - 1.1
-	_batch.box("ramps", Vector3(ex, WY * 0.5 - 0.15, 15), Vector3(2.0, 0.3, len), "fort_stone", Vector3(ang, 0, 0))
-	_batch.box("ramps", Vector3(ex - 1.1, WY * 0.25, 15), Vector3(0.25, WY * 0.5, run), "fort_stone")
+	_batch.box("ramps", Vector3(ex, WY * 0.5 - 0.15, 15), Vector3(2.0, 0.3, len), GreyboxBatch.HIDDEN + "fort_stone", Vector3(ang, 0, 0))
+	_batch.box("ramps", Vector3(ex - 1.1, WY * 0.25, 15), Vector3(0.25, WY * 0.5, run), GreyboxBatch.HIDDEN + "fort_stone")
+	# D-1420: dressed stone ramps on piers; the piers collide too.
+	# (the slabs tilt so the north one climbs eastward and the east one northward)
+	_look(self, "fort_ramp_n", func(k: PartKit) -> void: FortParts.ramp(k, run, WY, 2.0, 1.0), Vector3(-20, 0, nz))
+	_look(self, "fort_ramp_e", func(k: PartKit) -> void: FortParts.ramp(k, run, WY, 2.0, -1.0), Vector3(ex, 0, 20), PI / 2)
+	for f: float in [0.6, 0.86]:
+		var ph := run * f * WY / run - 0.3
+		_batch.box("ramps", Vector3(-20 + run * f, ph * 0.5, nz - 0.55), Vector3(0.6, ph, 0.6), GreyboxBatch.HIDDEN + "fort_stone")
+		_batch.box("ramps", Vector3(ex + 0.55, ph * 0.5, 20 - run * f), Vector3(0.6, ph, 0.6), GreyboxBatch.HIDDEN + "fort_stone")
 
 
 # ---------------------------------------------------------------- the courtyard of ruins

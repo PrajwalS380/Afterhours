@@ -433,3 +433,79 @@ static func bell_frame(k: PartKit) -> void:
 	k.tube("cloth", Color(0.32, 0.25, 0.12), rope, 0.012, 5, false)
 	for i in 3:   # the coil on the floor
 		k.torus("cloth", Color(0.3, 0.23, 0.11), Vector3(-0.2, 0.02 + i * 0.022, 0.15), Vector3.UP, 0.12 - i * 0.015, 0.012, 14, 4)
+
+
+## A stone ramp up to the wall walk (D-1420; origin at the low end of its centre line, rising along +X by `rise`
+## over `run`, `w` wide; `side` = +1 puts its half-height side wall at +Z, −1 at −Z): dressed flags laid in two
+## staggered rows with dark joints, raised grip ribs across every half metre, a kerb on the open edge, the side
+## wall coursed in blocks under a coping, two stone piers carrying the high half, and an iron rail where the
+## ramp climbs above the wall.
+static func ramp(k: PartKit, run: float, rise: float, w: float, side: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var ang := atan(rise / run)
+	var len := sqrt(run * run + rise * rise)
+	var tilt := Basis(Vector3.BACK, ang)
+	var along := Vector3(cos(ang), sin(ang), 0)
+	var nrm := Vector3(-sin(ang), cos(ang), 0)
+	var on := func(s: float, z: float, up: float) -> Vector3: return along * s + nrm * up + Vector3(0, 0, z)
+	k.box("raw", Color(0.06, 0.05, 0.035), on.call(len * 0.5, 0, -0.16), Vector3(len, 0.28, w - 0.02), tilt)   # bed and joints
+	for row in 2:
+		var z := (row - 0.5) * w * 0.5
+		var s := 0.0 if row == 0 else -0.3
+		while s < len:
+			var fl := rng.randf_range(0.5, 0.8)
+			var s0 := maxf(s, 0.0)
+			var s1 := minf(s + fl, len)
+			s += fl
+			if s1 - s0 < 0.08:
+				continue
+			var tone := STONE.lightened(rng.randf_range(0.0, 0.14)).darkened(rng.randf_range(0.0, 0.12))
+			k.box("raw", tone, on.call((s0 + s1) * 0.5, z, -0.02 + rng.randf_range(-0.006, 0.006)),
+				Vector3(s1 - s0 - 0.025, 0.06, w * 0.5 - 0.025), tilt * Basis(Vector3.UP, rng.randf_range(-0.01, 0.01)))
+	var ribs := int(len / 0.5)
+	for i in ribs:
+		k.box("raw", STONE.lightened(0.08), on.call((i + 0.5) * len / ribs, 0, 0.02), Vector3(0.06, 0.04, w - 0.2), tilt)
+	k.box("raw", STONE.darkened(0.1), on.call(len * 0.5, -side * (w * 0.5 - 0.06), 0.06), Vector3(len, 0.12, 0.12), tilt)   # kerb
+	k.box("raw", STONE.darkened(0.25), on.call(len * 0.5, 0, -0.3), Vector3(len, 0.04, w), tilt)   # soffit
+	# The side wall: coursed blocks up to half the rise, capped.
+	var wz := side * 1.1
+	var wh := rise * 0.5
+	var course := 0.3
+	for r in int(ceil(wh / course)):
+		var y := r * course
+		var ch := minf(course, wh - y)
+		var x := 0.0 if r % 2 == 0 else -0.35
+		while x < run:
+			var bl := rng.randf_range(0.55, 0.9)
+			var x0 := maxf(x, 0.0)
+			var x1 := minf(x + bl, run)
+			x += bl
+			if x1 - x0 < 0.08:
+				continue
+			k.box("raw", STONE.lightened(rng.randf_range(-0.04, 0.1)).darkened(rng.randf_range(0.0, 0.14)),
+				Vector3((x0 + x1) * 0.5, y + ch * 0.5, wz + rng.randf_range(-0.01, 0.01)), Vector3(x1 - x0 - 0.02, ch - 0.02, 0.25))
+	k.box("raw", Color(0.06, 0.05, 0.035), Vector3(run * 0.5, wh * 0.5, wz), Vector3(run - 0.02, wh - 0.02, 0.22))
+	k.box("raw", STONE.lightened(0.1), Vector3(run * 0.5, wh + 0.04, wz), Vector3(run + 0.04, 0.08, 0.34))   # coping
+	# Piers under the high half, against the fort wall.
+	for f: float in [0.6, 0.86]:
+		var x := run * f
+		var top := x * rise / run - 0.3
+		for r in int(ceil(top / 0.4)):
+			var y := r * 0.4
+			var ch := minf(0.4, top - y)
+			k.box("raw", STONE.lightened(rng.randf_range(-0.03, 0.08)), Vector3(x, y + ch * 0.5, -side * 0.55),
+				Vector3(0.62 if r % 2 == 0 else 0.58, ch - 0.02, 0.62 if r % 2 == 1 else 0.58))
+		k.box("raw", STONE.lightened(0.06), Vector3(x, top - 0.06, -side * 0.55), Vector3(0.75, 0.12, 0.75))   # cap
+	# The iron rail where the ramp climbs above the wall.
+	var p0 := run * 0.5 + 0.3
+	var posts := 5
+	for i in posts + 1:
+		var x := p0 + (run - 0.2 - p0) * i / float(posts)
+		var y := x * rise / run
+		k.box("metal", IRON, Vector3(x, y + 0.48, wz - side * 0.05), Vector3(0.05, 0.96, 0.05))
+		k.box("raw", Color(0.12, 0.12, 0.12), Vector3(x, y + 0.01, wz - side * 0.05), Vector3(0.1, 0.03, 0.1))   # lead
+	var a := Vector3(p0, p0 * rise / run + 0.95, wz - side * 0.05)
+	var b := Vector3(run - 0.2, (run - 0.2) * rise / run + 0.95, wz - side * 0.05)
+	k.cyl("metal", IRON, a, b, 0.022, -1.0, 6)
+	k.cyl("metal", IRON, a - Vector3(0, 0.45, 0), b - Vector3(0, 0.45, 0), 0.014, -1.0, 6)

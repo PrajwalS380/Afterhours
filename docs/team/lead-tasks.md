@@ -430,6 +430,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-379 | Detail Pier Zero's crane shed roof, crane girders, cold racks and gutting table (D-1417). | D-1417 | **done** |
 | L-380 | Dress the Glass Towers warehouses' street faces (D-1418). | D-1418 | **done** |
 | L-381 | Detail the fight club's stair to the market (D-1419). | D-1419 | **done** |
+| L-382 | Dress the Fort ramps: flags, grip ribs, kerb, coursed side wall, piers, iron rail (D-1420). | D-1420 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
