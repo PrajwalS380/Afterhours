@@ -159,24 +159,22 @@ func _cells() -> void:
 		if i > 0:
 			_wall(Vector3(x0, C.CEIL * 0.5, C.BLOCK_Z0 + C.CELL_D * 0.5), Vector3(0.2, C.CEIL, C.CELL_D))
 		var mid := x0 + C.CELL_W * 0.5
-		# Bars across the front, the door standing open in the day (0.9 m gap at the corridor end of each cell).
+		# Bars across the front (they collide), the open door, a bunk, a toilet-sink and a shelf: drawn by
+		# PrisonParts.cell (D-1379); the boxes stay for collision only.
 		var bar_x := x0 + 0.12
 		while bar_x < x0 + C.CELL_W - 1.0:
-			_batch.box("bars", Vector3(bar_x, C.CEIL * 0.5, z_front), Vector3(0.05, C.CEIL, 0.05), "iron")
+			_batch.box("bars", Vector3(bar_x, C.CEIL * 0.5, z_front), Vector3(0.05, C.CEIL, 0.05), GreyboxBatch.HIDDEN + "iron")
 			bar_x += 0.16
-		_batch.box("bars", Vector3(mid, 2.25, z_front), Vector3(C.CELL_W, 0.08, 0.08), "iron", Vector3.ZERO, false)
-		# The open door: a barred frame swung out into the corridor.
-		var hinge := Vector3(x0 + C.CELL_W - 0.1, 0, z_front)
-		var swing := Vector3(-0.34, 0, 0.94)
-		for k in 6:
-			_batch.box("bars", hinge + swing * (0.08 + k * 0.16) + Vector3(0, 1.1, 0), Vector3(0.04, 2.2, 0.04), "iron", Vector3.ZERO, false)
-		for y in [0.1, 1.1, 2.18]:
-			_batch.box("bars", hinge + swing * 0.45 + Vector3(0, y, 0), Vector3(0.9, 0.05, 0.05), "iron", Vector3(0, -70, 0), false)
-		# A steel bunk with a thin mattress, a steel sink-toilet unit, a shelf.
-		_batch.box("cell_props", Vector3(mid, 0.45, C.BLOCK_Z0 + 0.55), Vector3(C.CELL_W - 0.35, 0.08, 0.8), "iron")
-		_batch.box("cell_props", Vector3(mid, 0.53, C.BLOCK_Z0 + 0.55), Vector3(C.CELL_W - 0.45, 0.08, 0.72), "plaster", Vector3.ZERO, false)
-		_batch.box("cell_props", Vector3(x0 + 0.35, 0.4, z_front - 0.7), Vector3(0.45, 0.8, 0.45), "iron")
-		_batch.box("cell_props", Vector3(mid, 1.6, C.BLOCK_Z0 + 0.12), Vector3(0.8, 0.04, 0.22), "iron", Vector3.ZERO, false)
+		_batch.box("cell_props", Vector3(mid, 0.45, C.BLOCK_Z0 + 0.55), Vector3(C.CELL_W - 0.35, 0.08, 0.8), GreyboxBatch.HIDDEN + "iron")
+		_batch.box("cell_props", Vector3(x0 + 0.35, 0.4, z_front - 0.7), Vector3(0.45, 0.8, 0.45), GreyboxBatch.HIDDEN + "iron")
+		var look := Node3D.new()
+		look.name = "Cell%d" % i
+		look.position = Vector3(x0, 0, C.BLOCK_Z0)
+		add_child(look)
+		var k := PartKit.new()
+		if not PartKit.cached("prison_cell"):
+			PrisonParts.cell(k, C.CELL_W, C.CELL_D, C.CEIL)
+		k.commit(look, "Look", 40.0, "prison_cell")
 
 
 func _mess() -> void:
@@ -551,22 +549,34 @@ func _vehicle(node_name: String, at: Vector3, body_c: Color, stripe_c: Color) ->
 	add_child(v)
 	if DisplayServer.get_name() == "headless":
 		return v
-	var box := BoxMesh.new()
-	box.size = Vector3(4.6, 2.2, 2.1)
-	NightKit.mesh(v, box, NightKit.paint(body_c, 0.1, 0.5), Vector3(0, 1.4, 0))
-	var cab := BoxMesh.new()
-	cab.size = Vector3(1.4, 1.5, 2.0)
-	NightKit.mesh(v, cab, NightKit.paint(body_c.darkened(0.1), 0.2, 0.4), Vector3(-2.9, 1.05, 0))
-	var stripe := BoxMesh.new()
-	stripe.size = Vector3(4.62, 0.25, 2.12)
-	NightKit.mesh(v, stripe, NightKit.paint(stripe_c, 0.1, 0.5), Vector3(0, 1.3, 0))
-	for x in [-2.6, 1.4]:
-		for z in [-1.0, 1.0]:
-			var w := CylinderMesh.new()
-			w.top_radius = 0.42
-			w.bottom_radius = 0.42
-			w.height = 0.3
-			NightKit.mesh(v, w, NightKit.paint(Color("141414"), 0.0, 0.9), Vector3(x, 0.42, z), Vector3(PI * 0.5, 0, 0))
+	# D-1379: the real Dabba van (nose toward −x, as the old box's cab was), engine idling, its lamps lit.
+	var d := (load("res://game/data/vehicles/dabba.tres") as VehicleData).duplicate() as VehicleData
+	d.paint = body_c
+	var look := VehicleLook.build(d)
+	look.rotation.y = PI / 2
+	v.add_child(look)
+	look.set_engine(true)
+	for b in look._beams:
+		b.visible = false
+	if node_name == "Ambulance":   # a light bar on the roof and a stripe and cross down each side
+		var red := NightKit.glow_mat(Color(1.0, 0.12, 0.1), 2.0)
+		var blue := NightKit.glow_mat(stripe_c, 2.0)
+		var bar := BoxMesh.new()
+		bar.size = Vector3(0.22, 0.1, 0.5)
+		NightKit.mesh(v, bar, red, Vector3(-1.0, 2.0, -0.3))
+		NightKit.mesh(v, bar, blue, Vector3(-1.0, 2.0, 0.3))
+		var stripe := BoxMesh.new()
+		stripe.size = Vector3(3.2, 0.14, 0.01)
+		var paint := NightKit.paint(stripe_c, 0.1, 0.5)
+		var cross := BoxMesh.new()
+		cross.size = Vector3(0.36, 0.1, 0.01)
+		var cross_v := BoxMesh.new()
+		cross_v.size = Vector3(0.1, 0.36, 0.01)
+		var rc := NightKit.paint(Color(0.8, 0.08, 0.06), 0.1, 0.5)
+		for sz in [-1.0, 1.0]:
+			NightKit.mesh(v, stripe, paint, Vector3(0.3, 1.0, sz * 0.875))
+			NightKit.mesh(v, cross, rc, Vector3(0.9, 1.45, sz * 0.875))
+			NightKit.mesh(v, cross_v, rc, Vector3(0.9, 1.45, sz * 0.875))
 	return v
 
 

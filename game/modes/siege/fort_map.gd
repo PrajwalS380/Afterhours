@@ -132,12 +132,12 @@ func _courtyard() -> void:
 	for i in 8:   # a dry fountain: a ring of low stone
 		var a := TAU * i / 8.0
 		_batch.box("ruins", c + Vector3(cos(a) * 2.6, 0.4, sin(a) * 2.6), Vector3(2.1, 0.8, 0.5), "fort_stone", Vector3(0, -rad_to_deg(a) + 90, 0))
-	_batch.box("ruins", c + Vector3(0, 0.9, 0), Vector3(0.7, 1.8, 0.7), GreyboxBatch.INVISIBLE)
+	_batch.box("ruins", c + Vector3(0, 0.9, 0), Vector3(0.7, 1.8, 0.7), GreyboxBatch.HIDDEN + "fort_stone")
 	_look(self, "fort_fountain", FortParts.fountain, c)
 	var cols := [Vector3(-9, 0, -12), Vector3(9, 0, -12), Vector3(-11, 0, 2), Vector3(11, 0, 2), Vector3(-6, 0, 6), Vector3(6, 0, 6)]
 	for i in cols.size():   # broken columns of different heights (D-1376: fluted shafts; the box only collides)
 		var h := [3.2, 1.6, 2.4, 0.9, 2.8, 1.3][i] as float
-		_batch.box("ruins", cols[i] + Vector3(0, h * 0.5, 0), Vector3(1.0, h, 1.0), GreyboxBatch.INVISIBLE)
+		_batch.box("ruins", cols[i] + Vector3(0, h * 0.5, 0), Vector3(1.0, h, 1.0), GreyboxBatch.HIDDEN + "fort_stone")
 		_look(self, "fort_column_%d" % i, func(k: PartKit) -> void: FortParts.broken_column(k, h, 31 + i * 7), cols[i], i * 0.7)
 	var low := [[Vector3(-14, 0, -6), Vector3(5, 0.9, 0.6), 0.0], [Vector3(14, 0, -10), Vector3(4, 1.1, 0.6), 20.0],
 		[Vector3(-3, 0, -20), Vector3(3.5, 1.0, 0.6), -10.0], [Vector3(5, 0, -2), Vector3(3, 0.8, 0.6), 75.0],

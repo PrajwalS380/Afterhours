@@ -25,6 +25,9 @@ const OCCLUDER_MIN := Vector2(3.0, 2.0)          ## largest and second-largest s
 const SEE_THROUGH := ["glass", "water", "awning", "rail", INVISIBLE]
 ## Collision only: nothing drawn (a detailed model stands in its place, e.g. market stalls, D-1233).
 const INVISIBLE := "invisible"
+## "hidden:<material>": collides and sounds like <material> when shot, but is not drawn (a modelled look stands in
+## its place, D-1379).
+const HIDDEN := "hidden:"
 var _occ := {}                    ## draw chunk → [PackedVector3Array, PackedInt32Array]
 
 
@@ -41,6 +44,10 @@ func box(chunk: String, pos: Vector3, size: Vector3, material: String, rot_deg :
 	var draw_chunk := chunk
 	if cell_size > 0.0 and (not no_fade_chunks.has(chunk) or split_chunks.has(chunk)):
 		draw_chunk = "%s@%d,%d" % [chunk, floori(pos.x / cell_size), floori(pos.z / cell_size)]
+	var hit_mat := material
+	if material.begins_with(HIDDEN):
+		hit_mat = material.substr(HIDDEN.length())
+		material = INVISIBLE
 	if material != INVISIBLE:
 		if not _chunks.has(draw_chunk):
 			_chunks[draw_chunk] = {}
@@ -60,7 +67,7 @@ func box(chunk: String, pos: Vector3, size: Vector3, material: String, rot_deg :
 		shape.size = size
 		cs.shape = shape
 		cs.transform = xform
-		cs.set_meta("mat", material)   # what a bullet strikes here (dust, chips or sparks, D-1270)
+		cs.set_meta("mat", hit_mat)   # what a bullet strikes here (dust, chips or sparks, D-1270)
 		_body(chunk).add_child(cs)
 
 
