@@ -135,6 +135,12 @@ static func make_cache_node(parent: Node, c: Dictionary, with_environment: bool)
 	crate.material_override = mat
 	crate.position.y = 0.4
 	n.add_child(crate)
+	if Greybox.use_realism():   # D-1445: a steel site box over the plain crate
+		crate.visible = false
+		var k := PartKit.new()
+		if not PartKit.cached("lr_cache_box"):
+			cache_box(k)
+		k.commit(n, "Box", 120.0, "lr_cache_box")
 	var strip := MeshInstance3D.new()
 	var sm := BoxMesh.new()
 	sm.size = Vector3(1.22, 0.06, 0.82)
@@ -143,6 +149,9 @@ static func make_cache_node(parent: Node, c: Dictionary, with_environment: bool)
 	strip.material_override = NightKit.glow_mat(Color(0.3, 1.0, 0.8), 3.0)
 	strip.position.y = 0.62
 	n.add_child(strip)
+	if Greybox.use_realism():   # a thin light band round the box's foot, clear of the hasp (D-1445)
+		sm.size = Vector3(1.21, 0.025, 0.81)
+		strip.position.y = 0.17
 	if with_environment:
 		var l := OmniLight3D.new()
 		l.name = "Glow"
@@ -161,6 +170,45 @@ static func make_cache_node(parent: Node, c: Dictionary, with_environment: bool)
 	tag.modulate = Color(0.3, 1.0, 0.8)
 	n.add_child(tag)
 	return n
+
+
+## The cache as a steel job-site box 1.2 × 0.8 × 0.8 (D-1445; origin on the ground): a body with pressed ribs on
+## every side and a drip rail, a crowned lid with a folded lip and a piano hinge, a hasp and a closed padlock on the
+## front, a lifting handle at each end, skids underneath, a stencilled panel and scuffs and rust on the edges.
+static func cache_box(k: PartKit) -> void:
+	var paint := Color(0.2, 0.26, 0.18)
+	k.box("paint", paint, Vector3(0, 0.36, 0), Vector3(1.16, 0.62, 0.76))                              # body
+	for i in 7:   # ribs on the long faces
+		var x := -0.48 + i * 0.16
+		for sz: float in [-1.0, 1.0]:
+			k.box("paint", paint.lightened(0.05), Vector3(x, 0.35, sz * 0.385), Vector3(0.05, 0.5, 0.012))
+	for i in 3:   # and on the ends
+		var z := -0.22 + i * 0.22
+		for sx: float in [-1.0, 1.0]:
+			k.box("paint", paint.lightened(0.05), Vector3(sx * 0.585, 0.35, z), Vector3(0.012, 0.5, 0.05))
+	k.box("paint", paint.darkened(0.1), Vector3(0, 0.665, 0), Vector3(1.19, 0.02, 0.79))                # drip rail
+	k.blob("paint", paint, Vector3(0, 0.72, 0), Vector3(0.6, 0.05, 0.4), Basis.IDENTITY, 0.18)       # crowned lid
+	k.box("paint", paint.darkened(0.05), Vector3(0, 0.69, 0), Vector3(1.22, 0.04, 0.82))               # its folded lip
+	k.cyl("metal", Color(0.3, 0.3, 0.28), Vector3(-0.56, 0.69, -0.41), Vector3(0.56, 0.69, -0.41), 0.012, -1.0, 8)   # hinge
+	for sx: float in [-1.0, 1.0]:   # end handles
+		k.box("metal_dark", Color(0.12, 0.12, 0.12), Vector3(sx * 0.6, 0.55, -0.1), Vector3(0.03, 0.04, 0.03))
+		k.box("metal_dark", Color(0.12, 0.12, 0.12), Vector3(sx * 0.6, 0.55, 0.1), Vector3(0.03, 0.04, 0.03))
+		k.cyl("metal_dark", Color(0.12, 0.12, 0.12), Vector3(sx * 0.625, 0.55, -0.1), Vector3(sx * 0.625, 0.55, 0.1), 0.012, -1.0, 8)
+	for sz: float in [-0.28, 0.28]:   # skids
+		k.box("metal_dark", Color(0.1, 0.1, 0.1), Vector3(0, 0.025, sz), Vector3(1.18, 0.05, 0.08))
+	var front := 0.41
+	k.box("metal", Color(0.35, 0.35, 0.33), Vector3(0, 0.62, front), Vector3(0.08, 0.14, 0.012))      # hasp
+	k.box("metal", Color(0.35, 0.35, 0.33), Vector3(0, 0.55, front + 0.01), Vector3(0.05, 0.04, 0.02))   # staple
+	k.box("metal_bright", Color(0.7, 0.58, 0.3), Vector3(0, 0.46, front + 0.025), Vector3(0.06, 0.07, 0.025))   # padlock
+	k.torus("metal_bright", Color(0.75, 0.75, 0.73), Vector3(0, 0.51, front + 0.025), Vector3.FORWARD, 0.022, 0.005, 12, 6)
+	k.box("paint_matte", Color(0.78, 0.74, 0.6), Vector3(-0.34, 0.42, front - 0.012), Vector3(0.3, 0.12, 0.004))   # stencil panel
+	k.fine = true
+	for i in 4:   # stencil bars and scuffs
+		k.box("paint_matte", paint.darkened(0.4), Vector3(-0.44 + i * 0.065, 0.42, front - 0.009), Vector3(0.04, 0.06, 0.002))
+	for c: Vector3 in [Vector3(-0.58, 0.36, 0.38), Vector3(0.58, 0.36, 0.38), Vector3(-0.58, 0.36, -0.38), Vector3(0.58, 0.36, -0.38)]:
+		k.box("metal_dark", Color(0.3, 0.2, 0.12), c, Vector3(0.025, 0.6, 0.025))
+	k.box("metal_dark", Color(0.32, 0.22, 0.13), Vector3(0.25, 0.08, front - 0.008), Vector3(0.5, 0.06, 0.004))
+	k.fine = false
 
 
 func _on_cache_changed(id: String) -> void:
