@@ -124,8 +124,10 @@ static func arm(s: float, w: float) -> Array:
 		# the top of the shoulder, domed into the torso (the sleeve began with a flat lid, which read as boxy)
 		# The cap sits on the shoulder point (about 1.46 m on a 1.78 m person) and starts inside the torso, so the
 		# trapezius slopes down over it; it used to start 5 cm higher and read as padded shoulders (D-1288).
-		[Vector3(x * 0.78, 1.482, 0.0), 0.030 * w, 0.036 * w, "top", {"torso": 0.7, sh: 0.3}],
-		[Vector3(x * 0.84, 1.474, 0.0), 0.044 * w, 0.052 * w, "top", {"torso": 0.6, sh: 0.4}],
+		# D-1521: the cap starts inside the torso, below its top, so its lid is hidden (it stood 7 mm proud and showed
+		# as a lighter flat oval on each shoulder, like a pauldron)
+		[Vector3(x * 0.7, 1.47, 0.0), 0.026 * w, 0.032 * w, "top", {"torso": 0.75, sh: 0.25}],
+		[Vector3(x * 0.82, 1.466, 0.0), 0.042 * w, 0.050 * w, "top", {"torso": 0.65, sh: 0.35}],
 		[Vector3(x * 0.9, 1.46, 0.0), 0.05 * w, 0.058 * w, "top", {"torso": 0.5, sh: 0.5}],
 		# D-1439: the arm to real girths (upper arm in a sleeve ~11 cm across, forearm ~9 cm, the biceps a little
 		# fuller in front, the forearm's muscle belly just below the elbow); they read as sticks before.
