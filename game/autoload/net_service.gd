@@ -168,11 +168,17 @@ static func clean_name(raw: Variant) -> String:
 ## off a little when the round trip grows, but recover fully on the next good acknowledgement.
 const THROTTLE_INTERVAL_MS := 1000
 const THROTTLE_DECELERATION := 2
+const PEER_TIMEOUT_LIMIT := 32          ## ENet's default retry limit
+const PEER_TIMEOUT_MIN_MS := 15000      ## D-1460: survive a long freeze while a map builds (ENet default 5000)
+const PEER_TIMEOUT_MAX_MS := 40000      ## (ENet default 30000)
 
 
 static func steady_throttle(packet_peer: ENetPacketPeer) -> void:
 	if packet_peer:
 		packet_peer.throttle_configure(THROTTLE_INTERVAL_MS, ENetPacketPeer.PACKET_THROTTLE_SCALE, THROTTLE_DECELERATION)
+		# D-1460: a phone building the map on join (or the server setting up a match) can freeze for several
+		# seconds; ENet's default 5 s minimum then drops a link that is fine. Seats are held for 90 s anyway.
+		packet_peer.set_timeout(PEER_TIMEOUT_LIMIT, PEER_TIMEOUT_MIN_MS, PEER_TIMEOUT_MAX_MS)
 
 
 func _on_server_peer_connected(peer_id: int) -> void:

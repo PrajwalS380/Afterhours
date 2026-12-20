@@ -469,6 +469,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-418 | Classic lobby rooftop: tank, coping, AC unit, dish, clothesline, hut door (D-1457). | D-1457 | **done** |
 | L-419 | Docks: bay up to the sea wall, quay face, wall-pack housings (D-1458). | D-1458 | **done** |
 | L-420 | Training range: steel sign boards sized to their text, enamel distance plates (D-1459). | D-1459 | **done** |
+| L-421 | Online smokes: ENet peer timeout 15–40 s so map-build freezes don't drop phones (D-1460). | D-1460 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
