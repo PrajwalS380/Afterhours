@@ -114,3 +114,77 @@ static func cctv(k: PartKit) -> void:
 	k.cyl("plastic_gloss", white, Vector3(0, 0.38, -0.08), Vector3(0, 0.4, -0.08), 0.07, -1.0, 16)   # ceiling plate
 	k.tube("rubber", Color(0.03, 0.03, 0.03), PackedVector3Array([Vector3(0, -0.02, -0.2), Vector3(0, -0.08, -0.26),
 		Vector3(0.03, 0.1, -0.12), Vector3(0.02, 0.38, -0.1)]), 0.005, 5, false)
+
+
+## Steel staff-only double doors (D-1412; origin at the opening's middle on the floor, `w` × `h`, along x, both
+## faces dressed): painted steel leaves in a pressed frame with a narrow wired-glass vision panel, push bars on
+## one face and pull handles on the other, kick plates, a closer arm on top, a keypad and a STAFF ONLY plate.
+static func security_doors(k: PartKit, w: float, h: float) -> void:
+	var paint := Color(0.16, 0.18, 0.2)
+	var frame := Color(0.1, 0.1, 0.11)
+	k.box("paint", frame, Vector3(0, h - 0.04, 0), Vector3(w, 0.08, 0.2))
+	for sx: float in [-1.0, 1.0]:
+		k.box("paint", frame, Vector3(sx * (w * 0.5 - 0.04), h * 0.5, 0), Vector3(0.08, h, 0.2))
+		var lc := Vector3(sx * w * 0.25, (h - 0.08) * 0.5, 0)
+		var lw := w * 0.5 - 0.1
+		k.box("paint", paint, lc, Vector3(lw, h - 0.1, 0.05))
+		for sz: float in [-1.0, 1.0]:
+			var f := sz * 0.027
+			k.box("glass", Color(0.12, 0.14, 0.15), lc + Vector3(sx * 0.12 * -1.0, 0.45, f), Vector3(0.14, 0.7, 0.004))   # vision panel
+			k.box("metal_bright", Color(0.55, 0.56, 0.56), lc + Vector3(0, -(h - 0.1) * 0.5 + 0.15, f), Vector3(lw - 0.04, 0.28, 0.003))   # kick plate
+			if sz > 0.0:   # push bar
+				k.cyl("metal_bright", Color(0.6, 0.6, 0.6), lc + Vector3(-lw * 0.42, -0.15, 0.07), lc + Vector3(lw * 0.42, -0.15, 0.07), 0.018, -1.0, 8)
+				for e: float in [-0.42, 0.42]:
+					k.box("metal", Color(0.3, 0.3, 0.3), lc + Vector3(e * lw, -0.15, 0.045), Vector3(0.05, 0.06, 0.05))
+			else:   # pull handle
+				k.cyl("metal_bright", Color(0.6, 0.6, 0.6), lc + Vector3(-sx * (lw * 0.5 - 0.08), -0.35, -0.07), lc + Vector3(-sx * (lw * 0.5 - 0.08), 0.15, -0.07), 0.014, -1.0, 8)
+		k.box("metal_dark", Color(0.08, 0.08, 0.08), Vector3(sx * w * 0.3, h - 0.18, 0.05), Vector3(0.3, 0.05, 0.04))   # closer
+	k.box("polymer", Color(0.06, 0.06, 0.06), Vector3(w * 0.5 + 0.15, 1.3, 0.11), Vector3(0.09, 0.14, 0.02))   # keypad
+	k.box("paint", Color(0.8, 0.1, 0.06), Vector3(w * 0.5 + 0.15, 1.28, 0.122), Vector3(0.01, 0.01, 0.002))
+	k.box("paint", Color(0.78, 0.76, 0.7), Vector3(-w * 0.25, 1.75, 0.032), Vector3(0.3, 0.08, 0.002))   # STAFF ONLY plate
+	k.box("paint_matte", Color(0.05, 0.05, 0.05), Vector3(-w * 0.25, 1.75, 0.034), Vector3(0.22, 0.02, 0.001))
+
+
+## A roller shutter pulled down and locked (D-1412; origin at the opening's middle on the floor, `w` × `h`, along x):
+## ribbed galvanised slats with a darker bottom bar and padlocked lugs, guide channels, the drum housing above.
+static func closed_shutter(k: PartKit, w: float, h: float) -> void:
+	var galv := Color(0.33, 0.34, 0.34)
+	var slats := int(h / 0.08)
+	for i in slats:
+		var y := 0.12 + i * (h - 0.12) / float(slats)
+		var c := galv.darkened(0.06 * float(i % 3 == 0)).lerp(Color(0.2, 0.12, 0.06), 0.15 * float(i < 4))
+		k.box("metal", c, Vector3(0, y + 0.03, 0), Vector3(w - 0.12, 0.068, 0.03))
+		k.box("metal", c.darkened(0.3), Vector3(0, y, 0), Vector3(w - 0.12, 0.012, 0.035))
+	k.box("metal", Color(0.12, 0.12, 0.12), Vector3(0, 0.06, 0), Vector3(w - 0.1, 0.12, 0.06))
+	for sx: float in [-1.0, 1.0]:
+		k.box("metal", galv.darkened(0.2), Vector3(sx * (w * 0.5 - 0.04), h * 0.5, 0), Vector3(0.08, h, 0.12))
+		var lug := Vector3(sx * (w * 0.5 - 0.2), 0.1, 0.07)
+		k.box("metal", Color(0.15, 0.15, 0.15), lug, Vector3(0.06, 0.08, 0.04))
+		k.box("metal_bright", Color(0.5, 0.4, 0.15), lug + Vector3(0, -0.06, 0.02), Vector3(0.05, 0.06, 0.02))
+		k.torus("metal_bright", Color(0.55, 0.55, 0.55), lug + Vector3(0, -0.01, 0.02), Vector3.BACK, 0.02, 0.005, 10, 4)
+	k.box("metal", galv.darkened(0.1), Vector3(0, h - 0.1, 0), Vector3(w, 0.22, 0.2))
+
+
+## The vault door's inside face (D-1412; same origin as BankParts.vault_door, facing −z): the brushed back plate,
+## the boltwork (a gear wheel driving four bars out to the bolts), the time-lock box with its three clock dials.
+static func vault_back(k: PartKit, w: float, h: float) -> void:
+	var steel := Color(0.34, 0.35, 0.36)
+	k.push(Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
+	k.box("metal", steel.darkened(0.2), Vector3(0, h * 0.5, 0.26), Vector3(w + 0.2, h + 0.1, 0.02))
+	var c := Vector3(0, h * 0.5, 0.27)
+	k.cyl("metal_bright", steel, c, c + Vector3(0, 0, 0.05), 0.22, -1.0, 24)
+	for i in 12:
+		var a := TAU * i / 12.0
+		k.box("metal_bright", steel.lightened(0.1), c + Vector3(cos(a) * 0.23, sin(a) * 0.23, 0.025), Vector3(0.05, 0.05, 0.04), Basis(Vector3.BACK, a))
+	for i in 4:
+		var a := PI * 0.25 + i * PI * 0.5
+		var d := Vector3(cos(a), sin(a), 0)
+		k.box("metal_bright", steel.lightened(0.05), c + d * (0.24 + w * 0.18) + Vector3(0, 0, 0.03), Vector3(w * 0.36, 0.06, 0.03), Basis(Vector3.BACK, a))
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			k.cyl("metal_bright", steel.lightened(0.15), c + Vector3(sx * w * 0.38, sy * h * 0.36, 0.0), c + Vector3(sx * w * 0.38, sy * h * 0.36, 0.06), 0.05, -1.0, 12)
+	var tl := Vector3(0, h * 0.82, 0.29)
+	k.box("paint", Color(0.12, 0.12, 0.12), tl, Vector3(0.6, 0.22, 0.08))
+	for i in 3:
+		k.cyl("glass", Color(0.8, 0.8, 0.75), tl + Vector3(-0.18 + i * 0.18, 0, 0.04), tl + Vector3(-0.18 + i * 0.18, 0, 0.045), 0.06, -1.0, 16)
+	k.pop()

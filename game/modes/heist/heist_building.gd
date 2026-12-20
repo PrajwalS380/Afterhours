@@ -437,7 +437,35 @@ func _wall(cell: Vector2i, d: Vector2i, gap: bool, mat: String) -> void:
 func _door_block(node_name: String, at: Vector3, d: Vector2i) -> StaticBody3D:
 	var along := Vector3(absf(d.y), 0, absf(d.x))
 	var thick := Vector3(absf(d.x), 0, absf(d.y)) * 0.5
-	return palette.box(node_name, at + Vector3(0, DOOR_H * 0.5, 0), along * DOOR_W + thick + Vector3(0, DOOR_H, 0), "safe")
+	var body := palette.box(node_name, at + Vector3(0, DOOR_H * 0.5, 0), along * DOOR_W + thick + Vector3(0, DOOR_H, 0), "safe")
+	_door_look(body, node_name, 0.0 if d.x == 0 else PI * 0.5)
+	return body
+
+
+## The door's look rides on its block, so it goes when the block is removed (D-1412): the round vault door, steel
+## staff doors, or a locked roller shutter over a sealed exit.
+func _door_look(body: StaticBody3D, node_name: String, yaw: float) -> void:
+	for c in body.get_children():
+		if c is MeshInstance3D:
+			c.visible = false
+	var n := Node3D.new()
+	n.name = "Look"
+	n.position = Vector3(0, -DOOR_H * 0.5, 0)
+	n.rotation.y = yaw
+	body.add_child(n)
+	var key := "heist_door_vault" if node_name == "VaultDoor" else ("heist_door_staff" if node_name == "StaffDoor" else "heist_door_shutter")
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		if key == "heist_door_vault":
+			k.push(Transform3D(Basis.from_scale(Vector3(0.82, 0.82, 0.55)), Vector3.ZERO))   # the bank's door, sized to this opening
+			BankParts.vault_door(k, DOOR_W / 0.82, DOOR_H / 0.82)
+			k.pop()
+			HeistModeParts.vault_back(k, DOOR_W, DOOR_H)
+		elif key == "heist_door_staff":
+			HeistModeParts.security_doors(k, DOOR_W, DOOR_H)
+		else:
+			HeistModeParts.closed_shutter(k, DOOR_W, DOOR_H)
+	k.commit(n, "Look", 60.0, key)
 
 
 func _lock_doors() -> void:
