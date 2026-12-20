@@ -1034,6 +1034,42 @@ func _prop(key: String, at: Vector3, yaw: float, build: Callable) -> void:
 	k.commit(n, "Look", 40.0, "lane_" + key)
 
 
+## The stash's loose panel (D-1451; origin at its middle, 1.0 × 1.2, against the wall at −z): a ribbed galvanised
+## sheet hanging askew off its last screw, the other screw holes empty and rust-ringed, a dark gap behind its lower
+## edge, and finger smudges where it has been lifted.
+static func stash_panel(k: PartKit) -> void:
+	var galv := Color(0.4, 0.41, 0.39)
+	k.push(Transform3D(Basis(Vector3.BACK, deg_to_rad(6.0)), Vector3.ZERO))
+	k.box("metal", galv, Vector3(0, 0, 0), Vector3(1.0, 1.2, 0.006))
+	for i in 7:
+		k.box("metal", galv.lightened(0.05), Vector3(-0.45 + i * 0.15, 0, 0.012), Vector3(0.04, 1.2, 0.018))
+	k.cyl("metal_bright", Color(0.65, 0.65, 0.62), Vector3(-0.44, 0.54, 0.02), Vector3(-0.44, 0.54, 0.035), 0.009, -1.0, 6)   # the screw
+	k.fine = true
+	for p: Vector2 in [Vector2(0.44, 0.54), Vector2(-0.44, -0.54), Vector2(0.44, -0.54)]:
+		k.cyl("metal_dark", Color(0.3, 0.18, 0.1), Vector3(p.x, p.y, 0.02), Vector3(p.x, p.y, 0.022), 0.012, -1.0, 8)
+		k.cyl("metal_dark", Color(0.02, 0.02, 0.02), Vector3(p.x, p.y, 0.021), Vector3(p.x, p.y, 0.023), 0.004, -1.0, 6)
+	for i in 3:
+		k.box("paint_matte", galv.darkened(0.3), Vector3(0.38 - i * 0.04, -0.2 + i * 0.03, 0.022), Vector3(0.02, 0.05, 0.001))
+	k.fine = false
+	k.pop()
+	k.box("metal_dark", Color(0.02, 0.02, 0.02), Vector3(0.35, -0.48, -0.02), Vector3(0.3, 0.18, 0.002))   # the gap behind
+
+
+## The flickering tube's fitting over the car (D-1451; origin at the tube): a steel batten on two chains from the
+## slab, the bare tube between its end caps, and the flex looping off to the wall.
+static func tube_fitting(k: PartKit) -> void:
+	k.custom_mats["tube"] = NightKit.glow_mat(Color(0.82, 0.95, 0.9), 5.0)
+	k.box("paint", Color(0.85, 0.85, 0.82), Vector3(0, 0.05, 0), Vector3(1.26, 0.05, 0.1))
+	k.cyl("tube", Color.WHITE, Vector3(-0.58, 0.0, 0), Vector3(0.58, 0.0, 0), 0.014, -1.0, 10)
+	for sx: float in [-1.0, 1.0]:
+		k.box("plastic_gloss", Color(0.9, 0.9, 0.88), Vector3(sx * 0.6, 0.01, 0), Vector3(0.04, 0.05, 0.05))
+		for i in 6:   # the chain's links
+			var y := 0.1 + i * 0.05
+			k.torus("metal", Color(0.4, 0.4, 0.38), Vector3(sx * 0.5, y, 0), Vector3.RIGHT if i % 2 == 0 else Vector3.BACK, 0.014, 0.003, 8, 4)
+	k.tube("rubber", Color(0.08, 0.08, 0.08), PackedVector3Array([Vector3(0.62, 0.05, 0), Vector3(0.8, -0.1, 0.1), Vector3(1.2, 0.0, 0.2),
+		Vector3(1.8, 0.4, 0.2)]), 0.006, 6)
+
+
 ## A 200-litre steel drum (D-1368): 0.58 m across, 0.88 m tall, two rolling hoops, rolled chime rims, a recessed
 ## lid with two bungs; faded paint, scuffed bare at the rims, a little rust at the foot.
 static func oil_drum(k: PartKit, paint: Color, seed_i: int) -> void:
@@ -1264,6 +1300,8 @@ func _build_garage() -> void:
 	# The stash: a loose panel in the back-right corner.
 	_stash_panel = _deco(_box_mesh(Vector3(1.0, 1.2, 0.05)), NightKit.paint(Color(0.38, 0.38, 0.35), 0.6, 0.3),
 		STASH + Vector3(0.0, 0.8, -2.0 + 0.95), Vector3(0, 0, 6))
+	_stash_panel.visible = false   # D-1451: drawn as a ribbed sheet hanging off one screw
+	_prop("garage_stash_panel", STASH + Vector3(0.0, 0.8, -2.0 + 0.95), 0.0, stash_panel)
 	LootItem.spawn(self, "vesper9", STASH + Vector3(-0.4, 0.0, 0.0))
 	LootItem.spawn(self, "ammo_9mm", STASH + Vector3(0.3, 0.0, 0.0), 30)
 	LootItem.spawn(self, "vest_1", STASH + Vector3(0.0, 0.0, 0.8))
@@ -1275,7 +1313,7 @@ func _build_garage() -> void:
 	_tube.position = CAR_COVER + Vector3(0, 4.4, 0)
 	_tube.shadow_enabled = bool(Graphics.profile().get("shadows", false))
 	add_child(_tube)
-	_deco(_box_mesh(Vector3(1.2, 0.05, 0.08)), NightKit.glow_mat(Color(0.82, 0.95, 0.9), 5.0), CAR_COVER + Vector3(0, 4.95, 0))
+	_prop("garage_tube", CAR_COVER + Vector3(0, 4.95, 0), 0.0, tube_fitting)   # D-1451
 	var spill := OmniLight3D.new()           # street light spilling in through the open front
 	spill.light_color = NightKit.SODIUM
 	spill.light_energy = 1.4
