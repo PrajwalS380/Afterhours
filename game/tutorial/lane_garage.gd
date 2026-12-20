@@ -658,20 +658,8 @@ func _build_lane() -> void:
 	_solid("gutter_l", Vector3(-2.75, 0.06, -19.5), Vector3(0.5, 0.12, 43.0), kerb)
 	_solid("gutter_r", Vector3(2.75, 0.06, -19.5), Vector3(0.5, 0.12, 43.0), kerb)
 	# Pipes and cables: the clutter that makes a Kalapur lane read as real.
-	var pipe_mat := NightKit.paint(Color(0.22, 0.24, 0.23), 0.4, 0.5)
-	for i in 6:
-		var pipe := CylinderMesh.new()
-		pipe.top_radius = 0.05
-		pipe.bottom_radius = 0.05
-		pipe.height = 7.6
-		_deco(pipe, pipe_mat, Vector3(-2.93, 3.8, -2.0 - i * 6.5))
-	for i in 5:
-		var cable := CylinderMesh.new()
-		cable.top_radius = 0.015
-		cable.bottom_radius = 0.015
-		cable.height = 6.4
-		_deco(cable, NightKit.paint(Color(0.05, 0.05, 0.05), 0.6), Vector3(0, 5.6 + 0.2 * (i % 2), -4.0 - i * 7.0),
-			Vector3(0, 0, 90 + (i % 3) * 2))
+	_build_chawl_backs()
+	_prop("cables", Vector3.ZERO, 0.0, lane_cables)
 	# Two sodium lamps and a tube light over a doorway.
 	_lamps.append(NightKit.street_lamp(self, Vector3(2.9, 0, -6.0), NightKit.SODIUM, 5.5, -1.0, 0.7))
 	_lamps.append(NightKit.street_lamp(self, Vector3(-2.9, 0, -32.0), NightKit.SODIUM, 5.5, 1.0, 0.7))
@@ -681,7 +669,10 @@ func _build_lane() -> void:
 	tube.omni_range = 6.0
 	tube.position = Vector3(-2.6, 2.6, -11.0)
 	add_child(tube)
-	_deco(_box_mesh(Vector3(0.06, 0.05, 1.0)), NightKit.glow_mat(Color(0.75, 0.95, 0.85), 4.0), Vector3(-2.95, 2.7, -11.0))
+	_deco(_box_mesh(Vector3(0.034, 0.034, 1.12)), NightKit.glow_mat(Color(0.75, 0.95, 0.85), 4.0), Vector3(-2.94, 2.725, -11.0))
+	_prop("tube_batten", Vector3(-3.0, 2.88, -11.0), PI * 0.5, HideoutRoom.tube_batten)
+	_prop("chawl_door", Vector3(-3.0, 0.12, -11.0), PI * 0.5, chawl_door)
+	_prop("meter_board", Vector3(-3.0, 1.55, -12.3), PI * 0.5, meter_board)
 	NightKit.set_road_lights(_road_mat, _lamps)
 
 	_build_footprints()
@@ -689,6 +680,120 @@ func _build_lane() -> void:
 	_build_cart()
 	_build_wall_and_shutter()
 	_build_dog()
+
+
+## The chawl backs along the left of the lane (D-1397): a two-storey plaster face with concrete floor bands, blind
+## windows with sills and sunshades (a flat grille over the ground-floor ones people walk past, an AC box under
+## some upstairs), a door under the tube light, and rainwater pipes from the roof to the gutter. All from the city's
+## building parts, merged into one mesh per surface.
+func _build_chawl_backs() -> void:
+	var b := BuildingParts.Batch.new()
+	var basis := Basis(Vector3.UP, PI * 0.5)                       # +z out of the wall = +x into the lane
+	var line := -3.0 - BuildingParts.FACE                           # the units' wall centre line
+	var keep_clear := [WALL_Z, SHUTTER_Z, -32.0, -11.0]
+	for y: float in [3.4, 7.94]:
+		b.put("lane", "band", Transform3D(basis * Basis.from_scale(Vector3(43.0, 0.7 if y > 7.0 else 1.0, 1.0)), Vector3(line, y, -19.5)))
+	var i := 0
+	var z := -0.6
+	while z > -40.5:
+		var clear := true
+		for c: float in keep_clear:
+			if absf(z - c) < 1.4:
+				clear = false
+		if clear:
+			for lv in 2:
+				var at := Transform3D(basis, Vector3(line, 1.0 + lv * 3.6, z))
+				b.put("lane", "win_blind", at)
+				if lv == 0:
+					b.put("lane", "win_grille", at)
+				elif (i * 5 + 3) % 3 == 0:
+					b.put("lane", "win_ac", at)
+		i += 1
+		z -= 3.3
+	for pz: float in [-2.2, -15.4, -25.4, -40.0]:
+		var base := Vector3(line, 0.12, pz)
+		b.put("lane", "pipe_shoe", Transform3D(basis, base))
+		var f := 0
+		while f * 3.0 + 0.3 < 7.6:
+			var seg_h := minf(3.0, 7.6 - (f * 3.0 + 0.3))
+			b.put("lane", "pipe_seg", Transform3D(basis * Basis.from_scale(Vector3(1, seg_h / 3.0, 1)), base + Vector3(0, f * 3.0 + 0.3, 0)))
+			f += 1
+		b.put("lane", "pipe_top", Transform3D(basis, base + Vector3(0, 7.6, 0)))
+	b.finish(self)
+
+
+## Service cables strung across the lane between the two walls (D-1397): each sags between a porcelain insulator on
+## an L-bracket at either end, some doubled, one with a drip loop down to a building's entry.
+static func lane_cables(k: PartKit) -> void:
+	var black := Color(0.04, 0.04, 0.04)
+	for i in 6:
+		var z := -4.0 - i * 6.6
+		var a := Vector3(-3.0, 5.8 + 0.25 * float(i % 2), z)
+		var b := Vector3(3.0, 5.4 + 0.2 * float(i % 3), z - 0.4 - 0.3 * float(i % 2))
+		for strand in (2 if i % 3 == 0 else 1):
+			var off := Vector3(0, -0.07 * strand, 0.05 * strand)
+			var pts := PackedVector3Array()
+			var sag := 0.35 + 0.1 * float(i % 3)
+			for s in 9:
+				var t := s / 8.0
+				pts.append(a.lerp(b, t) + off + Vector3(0, -sag * 4.0 * t * (1.0 - t), 0))
+			k.tube("rubber", black, pts, 0.008, 5, false)
+		for e in [[a, 1.0], [b, -1.0]]:
+			var p: Vector3 = e[0]
+			var sx: float = e[1]
+			k.box("metal_dark", Color(0.15, 0.14, 0.13), p + Vector3(sx * 0.06, 0.0, 0), Vector3(0.12, 0.025, 0.03))
+			k.lathe("plastic_gloss", Color(0.75, 0.72, 0.65), p + Vector3(sx * 0.11, 0.012, 0), Vector3.UP, PackedVector2Array([
+				Vector2(0.018, 0.0), Vector2(0.025, 0.02), Vector2(0.016, 0.035), Vector2(0.022, 0.05), Vector2(0.0, 0.06)]), 8)
+	# The drip loop: one line drops down the left wall to the meter board.
+	k.tube("rubber", black, PackedVector3Array([Vector3(-2.89, 5.8, -10.6), Vector3(-2.93, 4.4, -11.4), Vector3(-2.96, 3.2, -12.2),
+		Vector3(-2.96, 2.15, -12.3)]), 0.009, 5, false)
+
+
+## The chawl's back door under the tube light (D-1397), shut for the night, origin on the wall face at the gutter top,
+## +z out: a teak frame proud of the plaster, two panelled leaves meeting at a beaded astragal, a steel hasp with a
+## padlock, a doorbell, a worn stone step and a pair of chappals left out on it.
+static func chawl_door(k: PartKit) -> void:
+	var w := 1.5
+	var h := 2.25
+	var teak := Color(0.26, 0.13, 0.06)
+	var leaf := Color(0.2, 0.32, 0.3)                  # the leaves painted green over the teak, chipped
+	for sx: float in [-1.0, 1.0]:
+		k.box("wood", teak, Vector3(sx * (w * 0.5 + 0.05), h * 0.5 + 0.08, 0.03), Vector3(0.1, h + 0.16, 0.08))
+	k.box("wood", teak, Vector3(0, h + 0.13, 0.03), Vector3(w + 0.2, 0.1, 0.08))
+	k.box("paint_matte", Color(0.4, 0.39, 0.36), Vector3(0, 0.04, 0.17), Vector3(w + 0.3, 0.08, 0.34))      # stone step
+	k.box("paint_matte", Color(0.47, 0.46, 0.43), Vector3(0, 0.081, 0.2), Vector3(0.7, 0.004, 0.2))         # worn hollow
+	for sx: float in [-1.0, 1.0]:
+		var cx := sx * w * 0.25
+		k.box("paint", leaf, Vector3(cx, h * 0.5 + 0.08, 0.015), Vector3(w * 0.5 - 0.01, h, 0.04))
+		for py: float in [0.3, 0.72]:
+			k.box("paint", leaf.darkened(0.25), Vector3(cx, 0.08 + h * py, 0.036), Vector3(w * 0.5 - 0.22, h * 0.34, 0.004))
+			k.box("paint", leaf.lightened(0.08), Vector3(cx, 0.08 + h * py, 0.039), Vector3(w * 0.5 - 0.3, h * 0.28, 0.006))
+		k.box("wood", teak, Vector3(cx + sx * 0.12, 0.5, 0.037), Vector3(0.14, 0.09, 0.004))    # paint chipped to the wood
+	k.box("paint", leaf.darkened(0.15), Vector3(0, h * 0.5 + 0.08, 0.04), Vector3(0.04, h, 0.012))   # astragal
+	var hasp := Vector3(0, 1.05, 0.05)
+	k.box("metal_dark", Color(0.2, 0.2, 0.2), hasp + Vector3(-0.08, 0, 0), Vector3(0.16, 0.04, 0.008))
+	k.torus("metal", Color(0.45, 0.45, 0.45), hasp + Vector3(0.03, 0, 0.012), Vector3(1, 0, 0), 0.018, 0.004, 10, 4)
+	k.box("cast", Color(0.42, 0.36, 0.2), hasp + Vector3(0.03, -0.05, 0.02), Vector3(0.05, 0.05, 0.022))   # brass padlock
+	for sx: float in [-1.0, 1.0]:   # chappals left on the step
+		k.box("rubber", Color(0.12, 0.2, 0.45) if sx < 0 else Color(0.13, 0.21, 0.44), Vector3(0.35 + sx * 0.06, 0.09, 0.22 + sx * 0.02),
+			Vector3(0.09, 0.012, 0.25), Basis(Vector3.UP, 0.25 + sx * 0.1))
+
+
+## An electricity meter board on the chawl wall (D-1397), origin on the wall face, +z out: a varnished plank with four
+## meters in grey boxes with dials, a row of black fuse carriers, the service cables looping in from above.
+static func meter_board(k: PartKit) -> void:
+	k.box("wood", Color(0.22, 0.12, 0.06), Vector3(0, 0, 0.012), Vector3(1.0, 0.75, 0.025))
+	for i in 4:
+		var x := -0.36 + i * 0.24
+		k.box("plastic_gloss", Color(0.62, 0.62, 0.6), Vector3(x, 0.12, 0.07), Vector3(0.17, 0.26, 0.09))
+		k.box("glass", Color(0.1, 0.12, 0.12, 0.5), Vector3(x, 0.16, 0.116), Vector3(0.12, 0.1, 0.004))
+		k.box("paint_matte", Color(0.85, 0.85, 0.8), Vector3(x, 0.16, 0.113), Vector3(0.11, 0.09, 0.002))
+		k.box("paint_matte", Color(0.06, 0.06, 0.06), Vector3(x, 0.15, 0.1145), Vector3(0.07, 0.018, 0.001))   # counter digits
+		k.box("paint", Color(0.7, 0.1, 0.08), Vector3(x + 0.05, 0.06, 0.116), Vector3(0.012, 0.012, 0.004))   # pulse LED
+		k.box("polymer", Color(0.08, 0.08, 0.08), Vector3(x, -0.2, 0.05), Vector3(0.09, 0.12, 0.055))           # fuse carrier
+		k.box("polymer", Color(0.85, 0.2, 0.1), Vector3(x, -0.18, 0.08), Vector3(0.035, 0.02, 0.008))
+		k.tube("rubber", Color(0.04, 0.04, 0.04), PackedVector3Array([Vector3(x, 0.25, 0.07), Vector3(x, 0.42, 0.06),
+			Vector3(-0.05, 0.6, 0.04)]), 0.007, 5, false)
 
 
 ## Glowing wet footprints lead the way and fade once the player moves well.
