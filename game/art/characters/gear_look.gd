@@ -83,7 +83,7 @@ static func vest(k: PartKit, level: int, w: float) -> void:
 			Vector3(x * 1.08, 1.535 - TORSO_Y, 0.0), Vector3(x * 1.05, 1.5 - TORSO_Y, 0.07), Vector3(x, 1.43 - TORSO_Y, back.call(1.43) - 0.012)])
 		var ss := []
 		for i in sp.size():
-			ss.append(Vector4(0.032 if soft else 0.038, 0.007 if soft else 0.011, 0.5, 0.0))
+			ss.append(Vector4(0.032 if soft else 0.036, 0.007 if soft else 0.008, 0.6, 0.0))
 		k.loft("fabric", col.darkened(0.04), sp, ss, Vector3.RIGHT, 8)
 	_vest_back(k, col, web, w, thick, soft, back)
 	if soft:
@@ -94,8 +94,16 @@ static func vest(k: PartKit, level: int, w: float) -> void:
 				k.box("fabric", DARK, Vector3(s * (float(r[0]) * w + 0.014), y - TORSO_Y, float(r[2])), Vector3(0.006, 0.03, 0.08))
 		return
 	# plates front and back
-	k.blob("fabric", col, Vector3(0, 1.31 - TORSO_Y, front.call(1.31) + 0.002), Vector3(0.13 * w, 0.14, 0.018), Basis(), 0.22)
-	k.blob("fabric", col, Vector3(0, 1.31 - TORSO_Y, back.call(1.31) - 0.002), Vector3(0.13 * w, 0.14, 0.018), Basis(), 0.22)
+	# D-1514: plate bags with softer, rolled edges and binding tape round each outline (they read as boxes)
+	for side: float in [-1.0, 1.0]:
+		var pz: float = (front.call(1.31) + 0.004) if side < 0.0 else (back.call(1.31) - 0.004)
+		k.blob("fabric", col, Vector3(0, 1.31 - TORSO_Y, pz), Vector3(0.13 * w, 0.14, 0.014), Basis(), 0.4)
+		var face := pz + side * 0.0
+		var hw := 0.122 * w
+		var edge := PackedVector3Array([Vector3(-hw, 1.18 - TORSO_Y, face), Vector3(hw, 1.18 - TORSO_Y, face),
+			Vector3(hw, 1.40 - TORSO_Y, face), Vector3(hw - 0.035, 1.44 - TORSO_Y, face), Vector3(-hw + 0.035, 1.44 - TORSO_Y, face),
+			Vector3(-hw, 1.40 - TORSO_Y, face), Vector3(-hw, 1.18 - TORSO_Y, face), Vector3(hw, 1.18 - TORSO_Y, face)])
+		k.tube("fabric", col.darkened(0.14), edge, 0.0105, 6, false)
 	k.box("fabric", web.darkened(0.1), Vector3(0, 1.41 - TORSO_Y, front.call(1.41) - 0.014), Vector3(0.09, 0.04, 0.004))   # ID patch
 	# three magazine pouches with flaps and snaps on the lower front
 	for i in 3:
