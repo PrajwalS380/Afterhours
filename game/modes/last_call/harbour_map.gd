@@ -643,7 +643,25 @@ func _metro(c: Vector3) -> void:
 func _rooftops(c: Vector3) -> void:
 	var roof := _building("rooftops", c + Vector3(0, 0, -10), 22, 22, 4, ["s", "w"], true, true, "tower")
 	extraction_points["heli"] = c + Vector3(-3, roof, -14)
-	_batch.box("rooftops", c + Vector3(-3, roof + 0.03, -14), Vector3(10, 0.06, 10), "neon_cyan", Vector3.ZERO, false)
+	if palette.realistic:   # a real helipad: deck, markings, perimeter lights, floodlights, windsock (D-1480)
+		var pad := Node3D.new()
+		pad.name = "HeliPad"
+		pad.position = c + Vector3(-3, roof, -14)
+		add_child(pad)
+		var k := PartKit.new()
+		HeliPad.build(k)
+		k.commit(pad, "HeliPad", 260.0)
+		for corner: Vector3 in [Vector3(-4.7, 0.5, 4.7), Vector3(4.7, 0.5, -4.7)]:   # the floodlights' light
+			var flood := SpotLight3D.new()
+			flood.light_color = Color(1.0, 0.95, 0.85)
+			flood.light_energy = 3.0
+			flood.spot_range = 13.0
+			flood.spot_angle = 42.0
+			flood.transform = Transform3D(Basis.looking_at((Vector3(0, -1.5, 0) - corner).normalized(), Vector3.UP), corner)
+			pad.add_child(flood)
+			sector_lights["rooftops"].append(flood)
+	else:
+		_batch.box("rooftops", c + Vector3(-3, roof + 0.03, -14), Vector3(10, 0.06, 10), "neon_cyan", Vector3.ZERO, false)
 	_building("rooftops", c + Vector3(-55, 0, 40), 18, 20, 3, ["e", "s"], true)
 	_building("rooftops", c + Vector3(55, 0, 45), 20, 16, 2, ["w", "n"], true)
 	_building("rooftops", c + Vector3(50, 0, -55), 16, 16, 3, ["s"], false, true)
