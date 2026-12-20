@@ -304,6 +304,29 @@ func _shell(k: PartKit, finish: String, col: Color, x0: float, x1: float, a0: fl
 			func(p: Vector3) -> Vector3: return Vector3(-p.x, 0.6 - p.y, 0.0))
 
 
+## D-1515: the A pillar, as wide as D-1335 made it at the roof but narrowing to the cowl: a constant angle round
+## the glasshouse fanned out into a broad wedge at its foot, where the section is widest.
+func _a_pillar(k: PartKit, s: float, pillar: float) -> void:
+	for layer in 2:
+		var out := 0.006 if layer == 0 else -0.012
+		var rows := []
+		var xs := _stations(_roof1 - 0.02, _cab1 - 0.03, STEP)
+		for xi in xs.size():
+			var t := float(xi) / maxf(1.0, xs.size() - 1)     # 0 at the roof, 1 at the cowl
+			var wide := lerpf(0.22, 0.09, smoothstep(0.0, 1.0, t))
+			var a0 := pillar - wide if s == 0.0 else PI - pillar
+			var a1 := pillar if s == 0.0 else PI - pillar + wide
+			var r := []
+			for i in 8:
+				r.append(_gp(xs[xi], lerpf(a0, a1, float(i) / 7.0), out))
+			rows.append(r)
+		if layer == 0:
+			k.grid("paint", paint, rows, false, false, func(p: Vector3) -> Vector3: return Vector3(p.x, p.y - 0.6, 0.0))
+		else:
+			k.grid("fabric", Color(0.16, 0.15, 0.14), rows, false, false,
+				func(p: Vector3) -> Vector3: return Vector3(-p.x, 0.6 - p.y, 0.0))
+
+
 func _glasshouse(k: PartKit) -> void:
 	k.grid("carglass", GLASS, _glass_rows(_cab0 + 0.01, _cab1 - 0.01, 0.0, PI, 0.0, 24), false, false,
 		func(p: Vector3) -> Vector3: return Vector3(p.x, p.y - 0.6, 0.0))
@@ -311,9 +334,7 @@ func _glasshouse(k: PartKit) -> void:
 	# roof, A pillars, B pillars (black), the rear quarter / C pillars
 	_shell(k, "paint", paint, _roof0 - 0.06, _roof1 + 0.04, pillar, PI - pillar)
 	for s: float in [0.0, 1.0]:
-		var a0 := pillar - 0.22 if s == 0.0 else PI - pillar   # D-1335: a little wider (it read as a thin rod)
-		var a1 := pillar if s == 0.0 else PI - pillar + 0.22
-		_shell(k, "paint", paint, _roof1 - 0.02, _cab1 - 0.03, a0, a1)               # A pillar
+		_a_pillar(k, s, pillar)                                                       # A pillar (D-1515)
 		var b0 := 0.0 if s == 0.0 else PI - pillar
 		var b1 := pillar if s == 0.0 else PI
 		_shell(k, "plastic_gloss", BLACK, _door_b - 0.05, _door_b + 0.05, b0, b1)       # B pillar
