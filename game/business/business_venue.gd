@@ -134,10 +134,24 @@ func _street() -> void:
 		_batch.box("across", Vector3(x, 1.4, 16.15), Vector3(3.2, 2.8, 0.12), "iron", Vector3.ZERO, false)
 	_batch.box("across", Vector3(C.DROP.x, 1.3, 16.15), Vector3(2.0, 2.6, 0.12), "timber", Vector3.ZERO, false)   # the customer's door
 	# The supplier's handcart and sacks (collect spot on the far side), and the business's van.
-	_batch.box("street", Vector3(-4.0, 0.55, 14.6), Vector3(1.6, 0.7, 1.0), "stall")
-	_batch.box("street", Vector3(-4.0, 1.05, 14.6), Vector3(1.2, 0.3, 0.7), "crate")
-	_batch.box("street", Vector3(5.0, 1.0, 11.6), Vector3(2.0, 1.9, 3.6), "boat")          # a white van, back doors toward the shop
-	_batch.box("street", Vector3(5.0, 0.35, 11.6), Vector3(2.1, 0.5, 3.7), "car", Vector3.ZERO, false)
+	_batch.box("street", Vector3(-4.0, 0.55, 14.6), Vector3(1.6, 0.7, 1.0), GreyboxBatch.HIDDEN + "stall")
+	_batch.box("street", Vector3(-4.0, 1.05, 14.6), Vector3(1.2, 0.3, 0.7), GreyboxBatch.HIDDEN + "crate")
+	_look("biz_handcart", Vector3(-4.0, 0.09, 14.6), 0.0, func(k: PartKit) -> void:   # D-1411: the supplier's cart and crate
+		FightParts.hand_cart(k)
+		k.push(Transform3D(Basis(Vector3.UP, 0.04), Vector3(0, 0.24, 0)))
+		PrisonParts.crate(k, Vector3(1.2, 0.55, 0.7))
+		k.pop()
+		k.push(Transform3D(Basis(Vector3.UP, -0.2), Vector3(0.15, 0.81, 0)))
+		PrisonParts.crate(k, Vector3(0.6, 0.3, 0.5))
+		k.pop())
+	_batch.box("street", Vector3(5.0, 1.0, 11.6), Vector3(2.0, 1.9, 3.6), GreyboxBatch.HIDDEN + "boat")          # a white van, back doors toward the shop
+	if DisplayServer.get_name() != "headless":   # D-1411: the parked Dabba van over its box
+		var van := MeshInstance3D.new()
+		van.name = "VanLook"
+		van.mesh = ParkedCars.mesh("car_dabba_white")
+		van.position = Vector3(5.0, 0.09, 11.6)
+		van.rotation.y = PI
+		add_child(van)
 	# Neighbours' walls either side of the shop (a boat has the canal there instead, and a rail).
 	if kind != "boat":
 		_batch.box("street", Vector3(-C.W * 0.5 - 6.0, 4.0, 0), Vector3(12, 8, C.D + 0.6), "warehouse")
@@ -233,14 +247,15 @@ func _shop() -> void:
 
 
 func _courier() -> void:
-	for x in [-5.5, -3.3, -1.1]:   # parcel shelves along the back
-		_batch.box("shelves", Vector3(x, 1.2, -4.5), Vector3(1.8, 2.4, 0.5), "iron")
-		for y in [0.4, 1.1, 1.8]:
-			_batch.box("parcels", Vector3(x, y + 0.2, -4.18), Vector3(1.5, 0.36, 0.12), "crate", Vector3.ZERO, false)
-	_batch.box("sorting", Vector3(-1.5, 0.85, 0.2), Vector3(3.0, 0.08, 1.2), "timber")
-	_batch.box("sorting", Vector3(-1.5, 0.42, 0.2), Vector3(2.9, 0.84, 1.1), "iron")
-	for i in 5:
-		_batch.box("parcels", Vector3(-2.6 + i * 0.55, 1.05, 0.2), Vector3(0.4, 0.3, 0.35), "crate", Vector3.ZERO, false)
+	var shelf_i := 0
+	for x in [-5.5, -3.3, -1.1]:   # parcel shelves along the back, drawn part by part (D-1411)
+		_batch.box("shelves", Vector3(x, 1.2, -4.5), Vector3(1.8, 2.4, 0.5), GreyboxBatch.HIDDEN + "iron")
+		var si := shelf_i
+		_look("biz_parcel_shelf_%d" % si, Vector3(x, 0, -4.5), 0.0, func(k: PartKit) -> void: BusinessParts.parcel_shelf(k, 11 + si * 5))
+		shelf_i += 1
+	_batch.box("sorting", Vector3(-1.5, 0.85, 0.2), Vector3(3.0, 0.08, 1.2), GreyboxBatch.HIDDEN + "timber")
+	_batch.box("sorting", Vector3(-1.5, 0.42, 0.2), Vector3(2.9, 0.84, 1.1), GreyboxBatch.HIDDEN + "iron")
+	_look("biz_sorting_table", Vector3(-1.5, 0, 0.2), 0.0, BusinessParts.sorting_table)
 	for z in [-1.5, 0.0, 1.5]:   # delivery bikes parked along the east wall (D-1380: real Tez bikes with a parcel box)
 		_batch.box("bikes", Vector3(6.2, 0.55, z), Vector3(0.25, 0.7, 1.6), GreyboxBatch.HIDDEN + "iron")
 		_batch.box("bikes", Vector3(6.2, 1.0, z + 0.55), Vector3(0.45, 0.4, 0.42), "crate", Vector3.ZERO, false)
@@ -267,7 +282,8 @@ func _workshop() -> void:
 		_batch.box("benches", Vector3(-3.0, 0.42, z), Vector3(2.9, 0.84, 0.9), GreyboxBatch.HIDDEN + "iron")
 		_look("biz_workbench", Vector3(-3.0, 0, z), PI * 0.5, LaneGarage.workbench)
 	for i in 4:
-		_batch.box("stock", Vector3(-6.2, 0.3 + i * 0.6, -1.2), Vector3(0.9, 0.55, 1.2), "crate", Vector3.ZERO, i == 0)
+		_batch.box("stock", Vector3(-6.2, 0.3 + i * 0.6, -1.2), Vector3(0.9, 0.55, 1.2), GreyboxBatch.HIDDEN + "crate", Vector3.ZERO, i == 0)
+		_look("biz_stock_crate", Vector3(-6.2, 0.025 + i * 0.6, -1.2), 0.0, func(k: PartKit) -> void: PrisonParts.crate(k, Vector3(0.9, 0.55, 1.2)))
 
 
 func _warehouse() -> void:
@@ -275,9 +291,20 @@ func _warehouse() -> void:
 		for x in [-5.5, -1.8, 1.9]:
 			_batch.box("racks", Vector3(x, 1.7, z), Vector3(0.1, 3.4, 0.9), GreyboxBatch.HIDDEN + "iron")
 		_look("biz_racking", Vector3(-1.8, 0, z), 0.0, BusinessParts.pallet_racking)   # D-1381
-		for k in 6:
-			_batch.box("crates", Vector3(-5.0 + k * 1.3, 0.5, z), Vector3(1.0, 1.0, 0.8), "crate")
-			_batch.box("crates", Vector3(-5.0 + k * 1.3, 2.0, z), Vector3(1.0, 0.7, 0.8), "container_blue" if k % 2 == 0 else "crate", Vector3.ZERO, false)
+		for k in 6:   # cartons on pallets below, totes or cartons above (D-1411)
+			var cx := -5.0 + k * 1.3
+			_batch.box("crates", Vector3(cx, 0.5, z), Vector3(1.0, 1.0, 0.8), GreyboxBatch.HIDDEN + "crate")
+			_look("biz_cartons", Vector3(cx, 0, z), PI * float(k % 2), func(kk: PartKit) -> void:
+				kk.push(Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.8)), Vector3.ZERO))
+				CargoParts.build(kk, "cargo_cartons")
+				kk.pop())
+			if k % 2 == 0:
+				_look("biz_totes", Vector3(cx, 1.65, z), 0.0, func(kk: PartKit) -> void: BusinessParts.tote_stack(kk, Vector3(1.0, 0.7, 0.8)))
+			else:
+				_look("biz_top_parcels", Vector3(cx, 1.65, z), 0.0, func(kk: PartKit) -> void:
+					BusinessParts.parcel(kk, Vector3(-0.22, 0, 0), Vector3(0.5, 0.45, 0.6), 0.05, 3)
+					BusinessParts.parcel(kk, Vector3(0.27, 0, 0.05), Vector3(0.42, 0.6, 0.5), -0.08, 4)
+					BusinessParts.parcel(kk, Vector3(-0.2, 0.45, 0), Vector3(0.4, 0.22, 0.45), 0.2, 5))
 	_batch.box("cold", Vector3(6.85, 1.2, -1.2), Vector3(0.1, 2.4, 1.8), "boat", Vector3.ZERO, false)   # the cold-room door
 	_batch.box("cold", Vector3(6.8, 2.6, -1.2), Vector3(0.1, 0.2, 0.6), "container_green", Vector3.ZERO, false)
 	_batch.box("pallet", Vector3(4.5, 0.15, 3.6), Vector3(1.2, 0.3, 1.0), GreyboxBatch.HIDDEN + "timber")
@@ -300,7 +327,9 @@ func _safehouse() -> void:
 				gun.position = Vector3(x - 0.06 * side, 0.86, 1.72 + k * 0.45)
 				add_child(gun)
 	for k in 5:   # the stash: crates and duffels at the back
-		_batch.box("stash", Vector3(-5.6 + (k % 3) * 1.05, 0.4 + (k / 3) * 0.8, -4.3), Vector3(0.95, 0.75, 0.8), "crate", Vector3.ZERO, k < 3)
+		_batch.box("stash", Vector3(-5.6 + (k % 3) * 1.05, 0.4 + (k / 3) * 0.8, -4.3), Vector3(0.95, 0.75, 0.8), GreyboxBatch.HIDDEN + "crate", Vector3.ZERO, k < 3)
+		_look("biz_stash_crate", Vector3(-5.6 + (k % 3) * 1.05, 0.025 + (k / 3) * 0.8, -4.3), PI * float(k % 2), func(kk: PartKit) -> void:
+			PrisonParts.crate(kk, Vector3(0.95, 0.75, 0.8)))   # D-1411
 	# The two-key vault door in the back wall: steel, two key slots that glow.
 	_batch.box("vault", Vector3(C.RAID_EVIDENCE.x, 1.1, -4.8), Vector3(1.6, 2.2, 0.2), GreyboxBatch.HIDDEN + "safe")
 	_look("biz_vault_door", Vector3(C.RAID_EVIDENCE.x, 0, -4.86), 0.0, BusinessParts.vault_door)

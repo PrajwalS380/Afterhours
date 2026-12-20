@@ -421,6 +421,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-370 | Detail the fair below the Ferris wheel: stalls and carousel (D-1408). | D-1408 | **done** |
 | L-371 | Detail the Fort courtyard's tumbled walls and rubble heaps (D-1409). | D-1409 | **done** |
 | L-372 | Detail the Fort tower-top railings and bell (D-1410). | D-1410 | **done** |
+| L-373 | Detail business stock (courier, warehouse, workshop, stash) and the street van and hand cart (D-1411). | D-1411 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

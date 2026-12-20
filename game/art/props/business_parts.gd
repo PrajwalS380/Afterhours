@@ -630,3 +630,105 @@ static func vault_door(k: PartKit) -> void:
 		k.cyl("paint", Color(0.5, 0.5, 0.52), wc + Vector3(0, 0, 0.08), wc + Vector3(cos(a) * 0.22, sin(a) * 0.22, 0.08), 0.01, -1.0, 6)
 	for dx: float in [-0.35, 0.35]:   # the key cylinders round each glowing slot
 		k.torus("metal", Color(0.6, 0.5, 0.25), Vector3(dx, 1.2, 0.145), Vector3(0, 0, 1), 0.1, 0.015, 18, 6)
+
+
+# ---------------------------------------------------------------- courier and warehouse stock (D-1411)
+
+const CARD := Color(0.36, 0.22, 0.1)
+
+
+## One cardboard parcel (centre of its base at `at`, `s` its size): a box with taped seams, a white shipping label
+## with a barcode block, a printed handling mark on some.
+static func parcel(k: PartKit, at: Vector3, s: Vector3, yaw: float, seed_i: int) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	var tone := CARD.lightened(0.08 * float(seed_i % 3)).darkened(0.06 * float(seed_i % 2))
+	k.box("cloth", tone, at + Vector3(0, s.y * 0.5, 0), s, b)
+	k.box("plastic_gloss", Color(0.42, 0.3, 0.15), at + Vector3(0, s.y + 0.001, 0), Vector3(0.05, 0.002, s.z + 0.004), b)   # tape
+	k.box("plastic_gloss", Color(0.42, 0.3, 0.15), at + b * Vector3(0, s.y - 0.04, s.z * 0.5 + 0.001), Vector3(0.05, 0.08, 0.002), b)
+	if seed_i % 3 != 2:
+		var lab := at + b * Vector3(s.x * 0.15, s.y * 0.5, s.z * 0.5 + 0.002)
+		k.box("paint", Color(0.85, 0.85, 0.82), lab, Vector3(minf(0.12, s.x * 0.5), minf(0.08, s.y * 0.5), 0.002), b)
+		k.box("paint_matte", Color(0.03, 0.03, 0.03), lab + b * Vector3(0, -0.015, 0.001), Vector3(minf(0.08, s.x * 0.35), 0.015, 0.001), b)
+	if seed_i % 4 == 1:
+		k.box("paint_matte", Color(0.06, 0.06, 0.06), at + b * Vector3(-s.x * 0.25, s.y * 0.6, s.z * 0.5 + 0.002), Vector3(0.05, 0.05, 0.001), b)
+
+
+## A steel boltless shelving bay 1.8 × 2.4 × 0.5 (foot centre, the open front +z): slotted angle uprights with feet,
+## four particle-board shelves on beams, loaded with parcels of all sizes, a few grey poly mailers, a bay tag.
+static func parcel_shelf(k: PartKit, seed_i: int) -> void:
+	var steel := Color(0.12, 0.13, 0.14)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box("paint", steel, Vector3(sx * 0.88, 1.2, sz * 0.23), Vector3(0.04, 2.4, 0.04))
+			for h in 24:
+				k.box("paint_matte", Color(0.02, 0.02, 0.02), Vector3(sx * 0.88, 0.1 + h * 0.095, sz * 0.23 + sz * 0.0205), Vector3(0.012, 0.03, 0.001))
+			k.box("rubber", Color(0.03, 0.03, 0.03), Vector3(sx * 0.88, 0.005, sz * 0.23), Vector3(0.06, 0.01, 0.06))
+	for s in 4:
+		var y := 0.12 + s * 0.68
+		for sz: float in [-1.0, 1.0]:
+			k.box("paint", steel, Vector3(0, y - 0.03, sz * 0.23), Vector3(1.72, 0.05, 0.02))
+		k.box("wood", Color(0.4, 0.33, 0.24), Vector3(0, y, 0), Vector3(1.72, 0.018, 0.46))
+		if s == 3:
+			continue
+		var x := -0.82
+		var i := 0
+		while x < 0.78:
+			var w := rng.randf_range(0.22, 0.48)
+			if x + w > 0.84:
+				break
+			var h := rng.randf_range(0.15, 0.45)
+			if rng.randf() < 0.18:   # a poly mailer lying flat
+				k.blob("plastic_gloss", Color(0.28, 0.29, 0.3), Vector3(x + w * 0.5, y + 0.03, 0.02), Vector3(w * 0.5, 0.02, 0.17), Basis(), 0.35, 8, 4)
+			else:
+				parcel(k, Vector3(x + w * 0.5, y + 0.009, 0.0), Vector3(w - 0.02, h, rng.randf_range(0.25, 0.42)), rng.randf_range(-0.06, 0.06), seed_i + i)
+				if h < 0.25 and rng.randf() < 0.5:
+					parcel(k, Vector3(x + w * 0.5, y + 0.009 + h, 0.0), Vector3(w * 0.7, rng.randf_range(0.1, 0.2), 0.25), rng.randf_range(-0.2, 0.2), seed_i + i + 7)
+			x += w + 0.02
+			i += 1
+	k.box("paint", Color(0.85, 0.7, 0.05), Vector3(-0.6, 2.2, 0.25), Vector3(0.15, 0.08, 0.004))   # bay tag
+
+
+## The sorting table 3.0 × 1.2 (foot centre, the packer's side +z): a steel frame with a lower shelf, a thick ply
+## top worn pale in the middle, parcels waiting, a handheld scanner in its cradle, a label printer, a tape gun and
+## a roll of bubble wrap.
+static func sorting_table(k: PartKit) -> void:
+	var steel := Color(0.25, 0.27, 0.28)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box("paint", steel, Vector3(sx * 1.42, 0.43, sz * 0.54), Vector3(0.05, 0.86, 0.05))
+		k.box("paint", steel, Vector3(sx * 1.42, 0.2, 0), Vector3(0.04, 0.04, 1.08))
+	k.box("paint", steel, Vector3(0, 0.82, 0.54), Vector3(2.84, 0.06, 0.04))
+	k.box("paint", steel, Vector3(0, 0.82, -0.54), Vector3(2.84, 0.06, 0.04))
+	k.box("wood", Color(0.38, 0.28, 0.16), Vector3(0, 0.87, 0), Vector3(3.0, 0.04, 1.2))
+	k.box("wood", Color(0.45, 0.35, 0.22), Vector3(0.2, 0.8905, 0.1), Vector3(1.4, 0.001, 0.6))   # worn patch
+	k.box("wood", Color(0.3, 0.22, 0.12), Vector3(0, 0.22, 0), Vector3(2.84, 0.025, 1.04))   # lower shelf
+	for i in 5:
+		parcel(k, Vector3(-1.1 + i * 0.55, 0.89, -0.05 + 0.08 * float(i % 2)), Vector3(0.4, 0.3 - 0.04 * float(i % 3), 0.35), 0.1 * (i - 2), 40 + i)
+	for i in 3:
+		parcel(k, Vector3(-0.9 + i * 0.7, 0.2325, 0.0), Vector3(0.55, 0.35, 0.5), 0.05 * i, 60 + i)
+	k.box("polymer", Color(0.08, 0.08, 0.09), Vector3(1.2, 0.94, 0.4), Vector3(0.22, 0.1, 0.25))   # label printer
+	k.box("paint", Color(0.85, 0.85, 0.82), Vector3(1.2, 0.97, 0.53), Vector3(0.1, 0.002, 0.06))
+	k.box("polymer", Color(0.85, 0.6, 0.05), Vector3(0.7, 0.9, 0.42), Vector3(0.08, 0.04, 0.16))   # scanner cradle
+	k.box("polymer", Color(0.1, 0.1, 0.1), Vector3(0.7, 0.95, 0.42), Vector3(0.06, 0.08, 0.14), Basis(Vector3.RIGHT, 0.4))
+	k.cyl("polymer", Color(0.6, 0.1, 0.05), Vector3(-0.4, 0.89, 0.45), Vector3(-0.4, 0.98, 0.45), 0.05, -1.0, 10)   # tape gun roll
+	k.box("polymer", Color(0.6, 0.1, 0.05), Vector3(-0.4, 0.93, 0.36), Vector3(0.04, 0.03, 0.18))
+	k.cyl("plastic_gloss", Color(0.6, 0.62, 0.62), Vector3(-1.4, 0.95, -0.2), Vector3(-1.4, 0.95, 0.3), 0.06, -1.0, 12)   # bubble wrap
+
+
+## A stack of blue plastic totes (foot centre, `s` the stack's size): ribbed walls, hand holes in the ends, lids
+## nested, a stock card on the front one.
+static func tote_stack(k: PartKit, s: Vector3) -> void:
+	var blue := Color(0.03, 0.1, 0.3)
+	var n := maxi(1, int(round(s.y / 0.32)))
+	var h := s.y / float(n)
+	for i in n:
+		var y := i * h
+		k.box("plastic_gloss", blue, Vector3(0, y + h * 0.5, 0), Vector3(s.x - 0.02 * float(i % 2 == 0), h - 0.01, s.z))
+		for r in 5:
+			k.box("plastic_gloss", blue.darkened(0.15), Vector3(-s.x * 0.4 + r * s.x * 0.2, y + h * 0.5, s.z * 0.5 + 0.005), Vector3(0.02, h - 0.05, 0.01))
+		k.box("plastic_gloss", blue.lightened(0.05), Vector3(0, y + h - 0.012, 0), Vector3(s.x + 0.02, 0.024, s.z + 0.02))   # rim
+		for sx: float in [-1.0, 1.0]:
+			k.box("paint_matte", Color(0.01, 0.01, 0.02), Vector3(sx * (s.x * 0.5 + 0.001), y + h * 0.7, 0), Vector3(0.002, 0.05, 0.14))
+	k.box("paint", Color(0.85, 0.84, 0.8), Vector3(-s.x * 0.25, h * 0.6, s.z * 0.5 + 0.012), Vector3(0.12, 0.08, 0.002))
