@@ -672,8 +672,9 @@ func _build_house() -> void:
 	_box(Vector3(0, (ROOF_Y - 0.2) / 2.0, 16.1), Vector3(12.0, ROOF_Y - 0.2, 10.2), outside, false)
 	_box(Vector3(-4.1, ROOM_Y + 1.8, 4.3), Vector3(3.8, 4.0, 13.2), outside, false)
 	_box(Vector3(4.1, ROOM_Y + 1.8, 4.3), Vector3(3.8, 4.0, 13.2), outside, false)
-	var ramp := _box(Vector3(0, (ROOM_Y + ROOF_Y) / 2.0 - 0.1, 6.5), Vector3(1.6, 0.2, 9.0), concrete)
-	ramp.rotation.x = -atan2(ROOF_Y - ROOM_Y, 8.0)
+	var ramp := _box(Vector3(0, (ROOM_Y + ROOF_Y) / 2.0 - 0.1, 6.5), Vector3(1.6, 0.2, 9.0), concrete, true, false)
+	ramp.rotation.x = -atan2(ROOF_Y - ROOM_Y, 8.0)   # walked on as a ramp, drawn as real steps (D-1396)
+	_kit("intro_stair", Vector3.ZERO, 0.0, stair_details, 40.0)
 	_box(Vector3(-1.0, ROOF_Y - 1.0, 6.5), Vector3(0.2, 8.0, 9.0), stair_wall)
 	_box(Vector3(1.0, ROOF_Y - 1.0, 6.5), Vector3(0.2, 8.0, 9.0), stair_wall)
 	var roof := NightKit.wet_road(0.42)                                           # the roof is soaked too
@@ -684,12 +685,101 @@ func _build_house() -> void:
 	_box(Vector3(-6.1, ROOF_Y + 0.55, 16.0), Vector3(0.2, 1.1, 10.0), concrete)
 	_box(Vector3(6.1, ROOF_Y + 0.55, 16.0), Vector3(0.2, 1.1, 10.0), concrete)
 	_box(Vector3(0, ROOF_Y + 1.5, 21.3), Vector3(12.0, 3.0, 0.2), null, true, false)
-	var tank := CylinderMesh.new()                                               # black water tanks on the roof
-	tank.top_radius = 0.7
-	tank.bottom_radius = 0.75
-	tank.height = 1.3
-	NightKit.mesh(self, tank, NightKit.paint(Color("141516"), 0.35), Vector3(-4.2, ROOF_Y + 0.65, 13.0))
-	NightKit.mesh(self, tank, NightKit.paint(Color("141516"), 0.35), Vector3(-4.2, ROOF_Y + 0.65, 14.8))
+	_kit("intro_roof", Vector3.ZERO, 0.0, roof_details, 60.0)                  # coping, drains, stains (D-1396)
+	for z in [13.0, 14.8]:                                                       # moulded water tanks on the roof
+		_kit("intro_roof_tank", Vector3(-4.2, ROOF_Y, z), 0.3 * z, func(k: PartKit) -> void: FixtureParts.build(k, "roof_tank"), 60.0)
+
+
+const STAIR_Z0 := 2.47                    ## where the flight to the roof starts (foot of the ramp)
+const STAIR_RUN := 8.06
+const STAIR_N := 22
+
+
+## The flight up to the roof, drawn over the walking ramp (D-1396): cast concrete steps with chipped nosings worn pale
+## in the middle, a skirting of grime along both walls, a steel pipe handrail on wall brackets and a bare bulb on its
+## batten at the top landing.
+static func stair_details(k: PartKit) -> void:
+	var rise := (ROOF_Y - ROOM_Y) / STAIR_N
+	var tread := STAIR_RUN / STAIR_N
+	var conc := Color(0.15, 0.146, 0.14)
+	for i in STAIR_N:
+		var z0 := STAIR_Z0 + i * tread
+		var top := ROOM_Y + (i + 1) * rise
+		var c := conc.darkened(0.06 * float(i % 3))
+		k.box("paint_matte", c, Vector3(0, top - (rise + 0.3) / 2.0, z0 + tread / 2.0), Vector3(1.8, rise + 0.3, tread))
+		k.box("paint_matte", c.lightened(0.08), Vector3(0, top + 0.003, z0 + 0.06), Vector3(0.7, 0.006, 0.12))     # worn path
+		k.box("paint_matte", c.darkened(0.25), Vector3(0, top - 0.012, z0 - 0.004), Vector3(1.8, 0.022, 0.012))    # nosing edge
+		if i % 5 == 2:   # a chip out of the nosing
+			k.box("paint_matte", c.darkened(0.45), Vector3(0.35 - 0.3 * float(i % 2), top - 0.03, z0 + 0.002),
+				Vector3(0.09, 0.05, 0.012))
+		for sx in [-1.0, 1.0]:   # grime along the walls
+			k.box("paint_matte", Color(0.12, 0.11, 0.1), Vector3(sx * 0.895, top + 0.03, z0 + tread / 2.0), Vector3(0.006, 0.06, tread))
+	# The landing at the head of the flight, out to the roof slab.
+	k.box("paint_matte", conc, Vector3(0, ROOF_Y - 0.2, (STAIR_Z0 + STAIR_RUN + 11.05) / 2.0), Vector3(1.8, 0.4, 11.05 - STAIR_Z0 - STAIR_RUN))
+	# Handrail on the left wall: steel pipe, painted, on brackets every ~2 m, bent level at both ends.
+	var rail := Color(0.32, 0.36, 0.3)
+	var h := 0.88
+	var path := PackedVector3Array([Vector3(-0.78, ROOM_Y + h, STAIR_Z0 - 0.3), Vector3(-0.78, ROOM_Y + h, STAIR_Z0),
+		Vector3(-0.78, ROOF_Y + h, STAIR_Z0 + STAIR_RUN), Vector3(-0.78, ROOF_Y + h, STAIR_Z0 + STAIR_RUN + 0.3)])
+	k.tube("paint", rail, path, 0.022, 10, true)
+	for j in 5:
+		var t := (j + 0.5) / 5.0
+		var p := Vector3(-0.78, ROOM_Y + h + t * (ROOF_Y - ROOM_Y), STAIR_Z0 + t * STAIR_RUN)
+		k.cyl("paint", rail.darkened(0.2), p + Vector3(0, -0.05, 0), Vector3(-0.9, p.y - 0.05, p.z), 0.008, -1.0, 6)
+		k.cyl("paint", rail.darkened(0.2), Vector3(-0.895, p.y - 0.05, p.z), Vector3(-0.9, p.y - 0.05, p.z), 0.035, -1.0, 10)
+		k.box("paint", rail.darkened(0.2), p + Vector3(0, -0.035, 0), Vector3(0.05, 0.02, 0.05))
+	# Bare bulb on a batten over the top landing.
+	var top_z := STAIR_Z0 + STAIR_RUN - 0.4
+	k.box("paint_matte", Color(0.5, 0.47, 0.4), Vector3(0.88, ROOF_Y + 2.1, top_z), Vector3(0.04, 0.1, 0.22))
+	k.cyl("plastic_gloss", Color(0.85, 0.82, 0.75), Vector3(0.86, ROOF_Y + 2.1, top_z), Vector3(0.7, ROOF_Y + 2.1, top_z), 0.025, -1.0, 10)
+	k.lathe("glass", Color(1.0, 0.85, 0.55), Vector3(0.68, ROOF_Y + 2.1, top_z), Vector3.UP, PackedVector2Array([Vector2(0.0, -0.1),
+		Vector2(0.03, -0.09), Vector2(0.032, -0.06), Vector2(0.015, -0.03), Vector2(0.014, 0.0)]), 12)
+	# The electric line to it, clipped up the wall.
+	k.tube("plastic_gloss", Color(0.85, 0.85, 0.82), PackedVector3Array([Vector3(0.895, ROOF_Y + 2.1, top_z - 0.11),
+		Vector3(0.895, ROOF_Y + 2.1, top_z - 1.5), Vector3(0.895, ROOF_Y + 2.6, top_z - 1.7)]), 0.006, 5, false)
+
+
+## The roof: a cast coping along the parapets (with a drip under its lip), soot streaks run down from it, drain
+## spouts through the far parapet with their stains, a TV dish and a coil of hose by the tanks (D-1396).
+static func roof_details(k: PartKit) -> void:
+	var cope := Color(0.36, 0.35, 0.33)
+	var walls := [[Vector3(0, ROOF_Y + 1.1, 21.1), Vector3(12.4, 0.07, 0.34)],
+		[Vector3(-6.1, ROOF_Y + 1.1, 16.0), Vector3(0.34, 0.07, 10.0)], [Vector3(6.1, ROOF_Y + 1.1, 16.0), Vector3(0.34, 0.07, 10.0)]]
+	for w in walls:
+		k.box("paint_matte", cope, w[0] + Vector3(0, 0.035, 0), w[1])
+		var sz: Vector3 = w[1]
+		k.box("paint_matte", cope.darkened(0.35), w[0] + Vector3(0, -0.006, 0), Vector3(sz.x - 0.02, 0.012, sz.z - 0.02))   # drip shadow
+	# Streaks of soot down the inside faces under the coping, and a damp band along the foot.
+	for i in 14:
+		var x := -5.6 + i * 0.83 + 0.2 * sin(i * 2.3)
+		var l := 0.3 + 0.25 * absf(sin(i * 1.7))
+		k.box("paint_matte", Color(0.1, 0.1, 0.1), Vector3(x, ROOF_Y + 1.1 - l / 2.0, 20.997), Vector3(0.05 + 0.03 * (i % 2), l, 0.004))
+	for sx in [-1.0, 1.0]:
+		for i in 9:
+			var z := 11.6 + i * 1.08 + 0.15 * sin(i * 1.3 + sx)
+			var l := 0.25 + 0.3 * absf(sin(i * 2.1 + sx))
+			k.box("paint_matte", Color(0.1, 0.1, 0.1), Vector3(sx * 5.997, ROOF_Y + 1.1 - l / 2.0, z), Vector3(0.004, l, 0.06))
+		k.box("paint_matte", Color(0.08, 0.085, 0.08), Vector3(sx * 5.995, ROOF_Y + 0.08, 16.0), Vector3(0.006, 0.16, 10.0))
+	k.box("paint_matte", Color(0.08, 0.085, 0.08), Vector3(0, ROOF_Y + 0.08, 20.995), Vector3(11.8, 0.16, 0.006))
+	# Drain spouts through the far parapet: a dark slot inside, a PVC pipe stub outside with a green-black stain below.
+	for x in [-3.5, 3.5]:
+		k.box("paint_matte", Color(0.03, 0.03, 0.03), Vector3(x, ROOF_Y + 0.07, 20.995), Vector3(0.22, 0.12, 0.01))
+		k.cyl("plastic_gloss", Color(0.5, 0.5, 0.48), Vector3(x, ROOF_Y + 0.07, 21.2), Vector3(x, ROOF_Y + 0.04, 21.5), 0.05, -1.0, 10)
+		k.box("paint_matte", Color(0.08, 0.1, 0.08), Vector3(x, ROOF_Y - 0.9, 21.203), Vector3(0.2, 1.8, 0.004))
+	# A TV dish on a bracket on the right parapet, its cable down to the stair head.
+	var d := Vector3(5.8, ROOF_Y + 1.55, 13.0)
+	k.box("metal", Color(0.6, 0.6, 0.58), Vector3(5.96, ROOF_Y + 0.9, 13.0), Vector3(0.03, 0.5, 0.06))
+	k.cyl("paint", Color(0.7, 0.7, 0.68), Vector3(5.96, ROOF_Y + 1.1, 13.0), d, 0.02, -1.0, 8)
+	k.lathe("paint", Color(0.82, 0.82, 0.8), d, Vector3(-0.6, 0.35, 0.3).normalized(), PackedVector2Array([Vector2(0.0, 0.0),
+		Vector2(0.15, 0.015), Vector2(0.28, 0.06), Vector2(0.3, 0.075)]), 20)
+	var lnb := d + Vector3(-0.6, 0.35, 0.3).normalized() * 0.4
+	k.cyl("paint", Color(0.7, 0.7, 0.68), d + Vector3(-0.6, 0.35, 0.3).normalized() * 0.05 + Vector3(0, -0.25, 0), lnb, 0.008, -1.0, 6)
+	k.cyl("polymer", Color(0.15, 0.15, 0.15), lnb, lnb + Vector3(0.06, -0.03, -0.03), 0.025, -1.0, 8)
+	k.tube("polymer", Color(0.06, 0.06, 0.06), PackedVector3Array([d, Vector3(5.98, ROOF_Y + 1.1, 12.6),
+		Vector3(5.98, ROOF_Y + 0.05, 12.0), Vector3(1.2, ROOF_Y + 0.02, 11.4)]), 0.004, 4, false)
+	# A coil of green garden hose by the tanks.
+	for r in [0.26, 0.23, 0.2]:
+		k.torus("polymer", Color(0.12, 0.3, 0.14), Vector3(-2.9, ROOF_Y + 0.02 + (0.26 - r) * 0.2, 15.9), Vector3.UP, r, 0.016, 18, 6)
 
 
 ## The street: wet road with puddles, pavement, sodium lamps, sagging cables.
