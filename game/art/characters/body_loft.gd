@@ -123,17 +123,21 @@ static func arm(s: float, w: float) -> Array:
 		[Vector3(x * 0.78, 1.482, 0.0), 0.030 * w, 0.036 * w, "top", {"torso": 0.7, sh: 0.3}],
 		[Vector3(x * 0.84, 1.474, 0.0), 0.044 * w, 0.052 * w, "top", {"torso": 0.6, sh: 0.4}],
 		[Vector3(x * 0.9, 1.46, 0.0), 0.05 * w, 0.058 * w, "top", {"torso": 0.5, sh: 0.5}],
-		[Vector3(x * 0.965, 1.42, 0.0), 0.05 * w, 0.056 * w, "top", {"torso": 0.15, sh: 0.85}],    # deltoid
-		[Vector3(x, 1.36, 0.0), 0.046 * w, 0.05 * w, "top", {sh: 1.0}],
-		[Vector3(x, 1.25, 0.0), 0.045 * w, 0.048 * w, "top", {sh: 0.8, el: 0.2}],
-		[Vector3(x, 1.18, 0.0), 0.042 * w, 0.044 * w, "top", {sh: 0.5, el: 0.5}],          # elbow
-		[Vector3(x, 1.11, -0.004), 0.044 * w, 0.044 * w, "top", {sh: 0.15, el: 0.85}],     # forearm
-		[Vector3(x, 1.01, -0.004), 0.038 * w, 0.036 * w, "top", {el: 1.0}],
-		[Vector3(x, 0.985, -0.004), 0.037 * w, 0.035 * w, "top", {el: 1.0}],
+		# D-1439: the arm to real girths (upper arm in a sleeve ~11 cm across, forearm ~9 cm, the biceps a little
+		# fuller in front, the forearm's muscle belly just below the elbow); they read as sticks before.
+		[Vector3(x * 0.965, 1.42, 0.0), 0.056 * w, 0.060 * w, "top", {"torso": 0.15, sh: 0.85}],    # deltoid
+		[Vector3(x, 1.36, -0.002), 0.054 * w, 0.058 * w, "top", {sh: 1.0}],
+		[Vector3(x, 1.29, -0.004), 0.052 * w, 0.056 * w, "top", {sh: 0.95, el: 0.05}],       # biceps
+		[Vector3(x, 1.235, -0.002), 0.049 * w, 0.051 * w, "top", {sh: 0.8, el: 0.2}],
+		[Vector3(x, 1.18, 0.0), 0.046 * w, 0.048 * w, "top", {sh: 0.5, el: 0.5}],          # elbow
+		[Vector3(x, 1.12, -0.004), 0.049 * w, 0.048 * w, "top", {sh: 0.15, el: 0.85}],     # forearm's belly
+		[Vector3(x, 1.06, -0.004), 0.045 * w, 0.043 * w, "top", {el: 1.0}],
+		[Vector3(x, 1.01, -0.004), 0.041 * w, 0.039 * w, "top", {el: 1.0}],
+		[Vector3(x, 0.985, -0.004), 0.040 * w, 0.038 * w, "top", {el: 1.0}],
 		# the cuff: a band in the trim colour, a little proud of the sleeve, gathered at the wrist
-		[Vector3(x, 0.985, -0.004), 0.0392 * w, 0.0372 * w, "trim", {el: 1.0}],
-		[Vector3(x, 0.95, -0.004), 0.0378 * w, 0.0358 * w, "trim", {el: 1.0}],
-		[Vector3(x, 0.94, -0.004), 0.036 * w, 0.034 * w, "trim", {el: 1.0}],
+		[Vector3(x, 0.985, -0.004), 0.0422 * w, 0.0402 * w, "trim", {el: 1.0}],
+		[Vector3(x, 0.95, -0.004), 0.0405 * w, 0.0385 * w, "trim", {el: 1.0}],
+		[Vector3(x, 0.94, -0.004), 0.038 * w, 0.036 * w, "trim", {el: 1.0}],
 		# The hand hangs palm in, towards the thigh (and so grips a raised gun the right way): wide front to back.
 		[Vector3(x, 0.94, -0.004), 0.021, 0.025, "skin", {el: 1.0}],                       # wrist
 		[Vector3(x, 0.91, -0.006), 0.018, 0.027, "skin", {el: 1.0}],

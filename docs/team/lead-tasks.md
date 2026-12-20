@@ -448,6 +448,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-397 | Glass Towers: precast boundary bays, roof-line service tower, painted landing box (D-1436). | D-1436 | **done** |
 | L-398 | Glass Towers: concrete boat apron with winch and chain (D-1437). | D-1437 | **done** |
 | L-399 | Prison yard: cast gully grate (D-1438). | D-1438 | **done** |
+| L-400 | People: arms reshaped to real girths with biceps and forearm belly (D-1439). | D-1439 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
