@@ -276,3 +276,89 @@ static func cabin_inside(k: PartKit, hx: float, hz: float) -> void:
 ## A right-handed box basis whose z runs along `n` (x then lies along the wall).
 static func _rb(n: Vector3) -> Basis:
 	return Basis(Vector3.UP.cross(n), Vector3.UP, n)
+
+
+# ---------------------------------------------------------------- the fair below (D-1408)
+
+## A fair stall 3 × 2.5 m (origin at its foot centre, the counter +z): a timber booth on a low deck, corner posts,
+## a plywood back, a counter with a lit edge, a striped canvas awning sloping out over the front with a scalloped
+## valance, a bulb string along it, stock on the shelves (jars, soft toys, balloons), a hand-painted header board in
+## the stall colour, a gas cylinder and crates behind.
+static func fair_stall(k: PartKit, col: Color, seed: int) -> void:
+	k.custom_mats["bulb"] = _glow(Color(1.0, 0.82, 0.5), 6.0)
+	k.custom_mats["edge"] = _glow(col, 2.2)
+	var wood := Color(0.16, 0.1, 0.05)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	k.box("wood", wood.darkened(0.3), Vector3(0, 0.06, 0), Vector3(3.0, 0.12, 2.5))
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box("wood", wood, Vector3(sx * 1.45, 1.2, sz * 1.2), Vector3(0.08, 2.4, 0.08))
+		k.box("wood", wood.lightened(0.05), Vector3(sx * 1.47, 1.2, 0), Vector3(0.02, 2.2, 2.4))   # side boards
+	k.box("wood", wood.lightened(0.08), Vector3(0, 1.25, -1.22), Vector3(2.9, 2.3, 0.03))   # back
+	k.box("wood", col.darkened(0.5), Vector3(0, 0.5, 1.15), Vector3(2.9, 0.9, 0.05))   # counter front, painted
+	k.box("wood", wood.lightened(0.15), Vector3(0, 0.97, 1.05), Vector3(3.0, 0.05, 0.45))   # counter top
+	k.box("edge", col, Vector3(0, 0.94, 1.28), Vector3(2.9, 0.03, 0.01))
+	for s in 2:   # shelves of stock
+		var y := 1.3 + s * 0.45
+		k.box("wood", wood.lightened(0.1), Vector3(0, y, -1.0), Vector3(2.8, 0.03, 0.36))
+		var x := -1.3
+		while x < 1.3:
+			var c := Color.from_hsv(rng.randf(), 0.7, 0.6)
+			if (seed + s) % 2 == 0:
+				k.cyl("glass", c, Vector3(x, y + 0.015, -1.0), Vector3(x, y + 0.2, -1.0), 0.06, -1.0, 8)
+				k.cyl("paint", Color(0.5, 0.4, 0.1), Vector3(x, y + 0.2, -1.0), Vector3(x, y + 0.23, -1.0), 0.062, -1.0, 8)
+				x += 0.16
+			else:
+				k.blob("cloth", c, Vector3(x + 0.1, y + 0.14, -1.0), Vector3(0.1, 0.13, 0.08), Basis(Vector3.UP, rng.randf() - 0.5), 0.8, 8, 6)
+				x += 0.24
+	# The awning: alternating stripes, sloping out and down over the counter, a scalloped valance.
+	var slope := Basis(Vector3.RIGHT, 0.32)
+	var stripes := 10
+	for i in stripes:
+		var sc := col if i % 2 == 0 else Color(0.75, 0.74, 0.7)
+		var x := -1.5 + (i + 0.5) * 3.0 / float(stripes)
+		k.box("fabric", sc, Vector3(x, 2.55, 0.2), Vector3(3.0 / float(stripes), 0.02, 2.9), slope)
+		for v in 2:   # valance scallops
+			k.blob("fabric", sc, Vector3(x - 0.075 + v * 0.15, 2.04, 1.62), Vector3(0.075, 0.09, 0.01), Basis(), 0.9, 8, 4)
+	for i in 9:
+		k.box("bulb", Color.WHITE, Vector3(-1.4 + i * 0.35, 2.0, 1.6), Vector3(0.05, 0.06, 0.05))
+	k.box("paint", col.darkened(0.2), Vector3(0, 2.4, -1.25), Vector3(2.4, 0.5, 0.04))   # header board
+	k.box("paint", Color(0.85, 0.8, 0.6), Vector3(0, 2.4, -1.22), Vector3(1.8, 0.08, 0.01))
+	k.cyl("paint", Color(0.5, 0.08, 0.05), Vector3(1.75, 0, -0.9), Vector3(1.75, 0.6, -0.9), 0.15, -1.0, 12)   # gas cylinder
+	k.box("wood", wood.darkened(0.1), Vector3(-1.8, 0.2, -0.8), Vector3(0.5, 0.4, 0.4))
+
+
+## The carousel (origin at its foot centre): a round deck on a stepped plinth, a fluted central column, a conical
+## canopy in coloured panels with a mirrored rounding board ringed with bulbs, brass poles with horses (painted
+## bodies, heads, saddles) rising and falling, a lit crown on top.
+static func carousel(k: PartKit) -> void:
+	k.custom_mats["bulb"] = _glow(Color(1.0, 0.8, 0.45), 6.0)
+	k.custom_mats["board"] = _glow(Color(1.0, 0.55, 0.3), 1.6)
+	k.cyl("paint", Color(0.2, 0.06, 0.05), Vector3(0, 0, 0), Vector3(0, 0.3, 0), 5.2, -1.0, 32)
+	k.cyl("wood", Color(0.25, 0.15, 0.06), Vector3(0, 0.3, 0), Vector3(0, 0.38, 0), 5.0, -1.0, 32)
+	k.cyl("paint", Color(0.55, 0.45, 0.25), Vector3(0, 0.38, 0), Vector3(0, 3.6, 0), 0.6, 0.5, 16)
+	var panels := 16
+	for i in panels:
+		var a := TAU * (i + 0.5) / panels
+		var c := Color(0.6, 0.08, 0.06) if i % 2 == 0 else Color(0.75, 0.72, 0.6)
+		var mid := Vector3(sin(a) * 2.6, 4.25, cos(a) * 2.6)
+		k.box("paint", c, mid, Vector3(2.0 * PI * 5.2 / panels, 0.03, 5.4), Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 0.42))
+	k.cyl("board", Color.WHITE, Vector3(0, 3.35, 0), Vector3(0, 3.85, 0), 5.25, -1.0, 32, false)   # rounding board
+	for i in 40:
+		var a := TAU * i / 40.0
+		k.box("bulb", Color.WHITE, Vector3(sin(a) * 5.3, 3.3, cos(a) * 5.3), Vector3(0.07, 0.07, 0.07))
+	k.cyl("bulb", Color.WHITE, Vector3(0, 5.3, 0), Vector3(0, 5.8, 0), 0.25, 0.05, 10)
+	for i in 12:
+		var a := TAU * i / 12.0
+		var r := 4.0 if i % 2 == 0 else 3.0
+		var p := Vector3(sin(a) * r, 0, cos(a) * r)
+		k.cyl("metal_bright", Color(0.75, 0.55, 0.2), p + Vector3(0, 0.38, 0), p + Vector3(0, 3.35, 0), 0.025, -1.0, 6)
+		var hy := 1.3 + 0.3 * sin(i * 1.7)
+		var b := Basis(Vector3.UP, a + PI * 0.5)
+		var hc: Color = [Color(0.75, 0.74, 0.7), Color(0.1, 0.08, 0.06), Color(0.45, 0.25, 0.1)][i % 3]
+		k.blob("paint", hc, p + Vector3(0, hy, 0), Vector3(0.6, 0.22, 0.17), b, 0.7, 10, 6)   # body
+		k.blob("paint", hc, p + Vector3(0, hy + 0.35, 0) + b * Vector3(0.55, 0, 0), Vector3(0.12, 0.28, 0.1), b * Basis(Vector3.BACK, -0.5), 0.7, 8, 6)   # neck and head
+		k.box("paint", Color(0.5, 0.06, 0.05), p + Vector3(0, hy + 0.22, 0), Vector3(0.3, 0.05, 0.36), b)   # saddle
+		for lx: float in [-0.4, 0.4]:
+			k.box("paint", hc, p + Vector3(0, hy - 0.35, 0) + b * Vector3(lx, 0, 0), Vector3(0.06, 0.4, 0.06), b * Basis(Vector3.BACK, lx * 0.8))

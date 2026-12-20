@@ -577,18 +577,34 @@ static func _ferris(root: Node3D) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 7117
 		var stall_cols := [Color(1.0, 0.35, 0.3), Color(0.3, 0.8, 1.0), Color(1.0, 0.85, 0.3), Color(0.5, 1.0, 0.5)]
+		# Real stalls (D-1408): timber booths with striped awnings, bulbs and stock; one MultiMesh per colour.
+		var stalls := [[], [], [], []]
 		for i in 40:
-			var p := Vector3(rng.randf_range(-60, 60), -2.4, rng.randf_range(-70, 40))
+			var p := Vector3(rng.randf_range(-60, 60), -2.9, rng.randf_range(-70, 40))
 			if absf(p.x) < 9 and absf(p.z) < 9:
 				continue
-			# A dark stall with only its awning edge and counter lit, not a glowing block.
-			NightKit.mesh(outside, _box(Vector3(3, 1.2, 2.5)), NightKit.paint(Color(0.1, 0.09, 0.08), 0.8), p)
-			NightKit.mesh(outside, _box(Vector3(3.2, 0.12, 2.7)), NightKit.glow_mat(stall_cols[i % 4], 1.4), p + Vector3(0, 0.66, 0))
-		var carousel := CylinderMesh.new()
-		carousel.top_radius = 5.0
-		carousel.bottom_radius = 5.0
-		carousel.height = 3.0
-		NightKit.mesh(outside, carousel, NightKit.glow_mat(Color(1.0, 0.7, 0.35), 2.2), Vector3(-25, -1.5, -30))
+			stalls[i % 4].append(Transform3D(Basis(Vector3.UP, atan2(-p.x, -p.z) + rng.randf_range(-0.4, 0.4)), p))
+		for c in 4:
+			var stk := PartKit.new(false)
+			FerrisParts.fair_stall(stk, stall_cols[c] * 0.6, c)
+			var smm := MultiMesh.new()
+			smm.transform_format = MultiMesh.TRANSFORM_3D
+			smm.mesh = stk.mesh()
+			smm.instance_count = stalls[c].size()
+			for j in stalls[c].size():
+				smm.set_instance_transform(j, stalls[c][j])
+			var smi := MultiMeshInstance3D.new()
+			smi.name = "Stalls%d" % c
+			smi.multimesh = smm
+			smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			outside.add_child(smi)
+		_kit_look(outside, "fair_carousel", Vector3(-25, -2.9, -30), 0.0, FerrisParts.carousel)
+		var cl := OmniLight3D.new()
+		cl.light_color = Color(1.0, 0.7, 0.4)
+		cl.light_energy = 1.5
+		cl.omni_range = 10.0
+		cl.position = Vector3(-25, 0.5, -30)
+		outside.add_child(cl)
 		var towers := [NightKit.brick(Color("4a4f5a"), 0.45), NightKit.brick(Color("5a3328"), 0.35), NightKit.brick(Color("3f4652"), 0.55)]
 		for i in 30:
 			var a := lerpf(-PI * 0.95, -PI * 0.05, i / 29.0) + rng.randf_range(-0.03, 0.03)
