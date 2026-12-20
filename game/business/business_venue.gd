@@ -161,21 +161,27 @@ func _street() -> void:
 func _garage() -> void:
 	var c := C.CAR
 	_batch.box("ramp", Vector3(c.x, 0.08, c.z), Vector3(2.6, 0.16, 5.0), "iron")
-	_batch.box("car", Vector3(c.x, 0.75, c.z), Vector3(1.8, 0.9, 3.8), "car")                       # body
-	_batch.box("car", Vector3(c.x, 1.45, c.z + 0.3), Vector3(1.6, 0.55, 2.0), "car")                # cabin
-	_batch.box("car", Vector3(c.x, 1.45, c.z + 0.3), Vector3(1.62, 0.4, 1.9), "boat", Vector3.ZERO, false)   # glass band
-	for dx in [-0.92, 0.92]:
-		for dz in [-1.2, 1.3]:
-			_batch.box("car", Vector3(c.x + dx, 0.36, c.z + dz), Vector3(0.24, 0.62, 0.62), "iron", Vector3.ZERO, false)
-	_batch.box("car", Vector3(c.x, 1.25, c.z - 1.75), Vector3(1.7, 0.06, 0.9), "car", Vector3(-35, 0, 0), false)   # the bonnet up
+	# D-1380: the real Pikoo on the ramp, nose to the back wall (the boxes only collide).
+	_batch.box("car", Vector3(c.x, 0.75, c.z), Vector3(1.8, 0.9, 3.8), GreyboxBatch.HIDDEN + "car")
+	_batch.box("car", Vector3(c.x, 1.45, c.z + 0.3), Vector3(1.6, 0.55, 2.0), GreyboxBatch.HIDDEN + "car")
+	if DisplayServer.get_name() != "headless":
+		var d := (load("res://game/data/vehicles/pikoo.tres") as VehicleData).duplicate() as VehicleData
+		d.paint = Color(0.3, 0.32, 0.36)
+		var car := VehicleLook.build(d)
+		car.position = Vector3(c.x, 0.16, c.z)
+		add_child(car)
+		for b in car._beams:
+			b.visible = false
 	# Tool wall, bench, tyres, oil drums.
-	_batch.box("bench", Vector3(3.8, 0.85, -4.45), Vector3(5.0, 0.1, 0.8), "timber")
-	_batch.box("bench", Vector3(3.8, 0.42, -4.45), Vector3(4.9, 0.84, 0.7), "iron")
-	_batch.box("bench", Vector3(3.8, 2.0, -4.8), Vector3(5.0, 1.4, 0.06), "timber", Vector3.ZERO, false)   # pegboard
-	for i in 6:
-		_batch.box("tyres", Vector3(6.3, 0.15 + i * 0.25, 4.0), Vector3(0.65, 0.22, 0.65), "iron", Vector3.ZERO, i == 0)
-	for x in [5.4, 6.2]:
-		_batch.box("drums", Vector3(x, 0.45, -2.6), Vector3(0.6, 0.9, 0.6), "container_red")
+	_batch.box("bench", Vector3(3.8, 0.85, -4.45), Vector3(5.0, 0.1, 0.8), GreyboxBatch.HIDDEN + "timber")
+	_batch.box("bench", Vector3(3.8, 0.42, -4.45), Vector3(4.9, 0.84, 0.7), GreyboxBatch.HIDDEN + "iron")
+	_look("biz_garage_bench", Vector3(3.8, 0, -4.45), 0.0, BusinessParts.garage_bench)   # D-1380
+	_batch.box("tyres", Vector3(6.3, 0.15, 4.0), Vector3(0.65, 0.22, 0.65), GreyboxBatch.HIDDEN + "rope")   # soft when shot
+	_look("biz_tyres", Vector3(6.3, 0, 4.0), 0.0, func(k: PartKit) -> void: BusinessParts.tyre_stack(k, 6))
+	for i in 2:
+		var x: float = [5.4, 6.2][i]
+		_batch.box("drums", Vector3(x, 0.45, -2.6), Vector3(0.6, 0.9, 0.6), GreyboxBatch.HIDDEN + "iron")
+		_look("biz_drum_%d" % i, Vector3(x, 0, -2.6), i * 1.3, func(k: PartKit) -> void: LaneGarage.oil_drum(k, Color(0.4, 0.07, 0.05), i))
 	_batch.box("floor_oil", Vector3(c.x + 0.3, 0.005, c.z - 0.5), Vector3(1.4, 0.01, 1.1), "road", Vector3.ZERO, false)
 
 
@@ -229,9 +235,17 @@ func _courier() -> void:
 	_batch.box("sorting", Vector3(-1.5, 0.42, 0.2), Vector3(2.9, 0.84, 1.1), "iron")
 	for i in 5:
 		_batch.box("parcels", Vector3(-2.6 + i * 0.55, 1.05, 0.2), Vector3(0.4, 0.3, 0.35), "crate", Vector3.ZERO, false)
-	for z in [-1.5, 0.0, 1.5]:   # delivery bikes parked along the east wall
-		_batch.box("bikes", Vector3(6.2, 0.55, z), Vector3(0.25, 0.7, 1.6), "awning")
-		_batch.box("bikes", Vector3(6.2, 0.9, z + 0.3), Vector3(0.5, 0.35, 0.5), "crate", Vector3.ZERO, false)
+	for z in [-1.5, 0.0, 1.5]:   # delivery bikes parked along the east wall (D-1380: real Tez bikes with a parcel box)
+		_batch.box("bikes", Vector3(6.2, 0.55, z), Vector3(0.25, 0.7, 1.6), GreyboxBatch.HIDDEN + "iron")
+		_batch.box("bikes", Vector3(6.2, 1.0, z + 0.55), Vector3(0.45, 0.4, 0.42), "crate", Vector3.ZERO, false)
+		if DisplayServer.get_name() != "headless":
+			var d := (load("res://game/data/vehicles/tez.tres") as VehicleData).duplicate() as VehicleData
+			d.paint = Color(0.5, 0.08, 0.05)
+			var bike := VehicleLook.build(d)
+			bike.position = Vector3(6.2, 0, z)
+			add_child(bike)
+			for b in bike._beams:
+				b.visible = false
 
 
 func _workshop() -> void:
@@ -291,13 +305,26 @@ func _safehouse() -> void:
 			NightKit.mesh(self, port, NightKit.glow_mat(Color(0.3, 0.45, 0.7), 0.6), Vector3(x, 2.0, -4.83), Vector3(90, 0, 0))
 
 
+## A cached PartKit look at `at`, turned `yaw` (D-1380).
+func _look(key: String, at: Vector3, yaw: float, build: Callable) -> void:
+	var n := Node3D.new()
+	n.name = key.to_pascal_case()
+	n.position = at
+	n.rotation.y = yaw
+	add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Look", 40.0, key)
+
+
 ## The counter (or desk) where the day's work is picked: the player stands at COUNTER, facing the back.
 func _counter() -> void:
 	var at := C.COUNTER + Vector3(0, 0, -0.9)
 	var top := "timber" if kind in ["cafe", "shop", "tea_stall", "loft", "boat", "basement"] else "iron"
-	_batch.box("counter", at + Vector3(0, 0.5, 0), Vector3(2.6, 1.0, 0.7), "stall" if top == "timber" else "iron")
-	_batch.box("counter", at + Vector3(0, 1.03, 0), Vector3(2.8, 0.06, 0.8), top, Vector3.ZERO, false)
-	_batch.box("counter", at + Vector3(0.7, 1.2, 0), Vector3(0.4, 0.28, 0.3), "safe", Vector3.ZERO, false)   # the till
+	_batch.box("counter", at + Vector3(0, 0.5, 0), Vector3(2.6, 1.0, 0.7), GreyboxBatch.HIDDEN + ("stall" if top == "timber" else "iron"))
+	var wood := top == "timber"   # D-1380: framed panels, a till, a ledger and a phone
+	_look("biz_counter_wood" if wood else "biz_counter_steel", at, 0.0, func(k: PartKit) -> void: BusinessParts.counter(k, wood))
 
 
 # ---------------------------------------------------------------- fortifications (visible, AC4)
