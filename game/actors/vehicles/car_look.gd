@@ -304,7 +304,7 @@ func _shell(k: PartKit, finish: String, col: Color, x0: float, x1: float, a0: fl
 			func(p: Vector3) -> Vector3: return Vector3(-p.x, 0.6 - p.y, 0.0))
 
 
-## D-1515: the A pillar, as wide as D-1335 made it at the roof but narrowing to the cowl: a constant angle round
+## D-1515: the A pillar, a little slimmer than D-1335 made it at the roof and narrowing to the cowl: a constant angle round
 ## the glasshouse fanned out into a broad wedge at its foot, where the section is widest.
 func _a_pillar(k: PartKit, s: float, pillar: float) -> void:
 	for layer in 2:
@@ -313,7 +313,7 @@ func _a_pillar(k: PartKit, s: float, pillar: float) -> void:
 		var xs := _stations(_roof1 - 0.02, _cab1 - 0.03, STEP)
 		for xi in xs.size():
 			var t := float(xi) / maxf(1.0, xs.size() - 1)     # 0 at the roof, 1 at the cowl
-			var wide := lerpf(0.22, 0.09, smoothstep(0.0, 1.0, t))
+			var wide := lerpf(0.17, 0.085, smoothstep(0.0, 1.0, t))
 			var a0 := pillar - wide if s == 0.0 else PI - pillar
 			var a1 := pillar if s == 0.0 else PI - pillar + wide
 			var r := []
