@@ -69,8 +69,14 @@ static func cart(k: PartKit) -> void:
 	k.box("paint", STEEL.darkened(0.3), Vector3(0, TOP - 0.03, d * 0.5 + 0.022), Vector3(w + 0.03, 0.06, 0.004))
 	# a cloth hanging over the front edge
 	k.box("cloth", Color(0.45, 0.12, 0.1), Vector3(0.32, TOP - 0.12, d * 0.5 + 0.028), Vector3(0.22, 0.26, 0.008), Basis(Vector3.FORWARD, 0.05))
+	top_items(k, TOP)
+
+
+## What stands on the chai counter at height `top`: the stove and its hose, the kettle, the glasses carrier, the
+## sugar tin, the strainer, the paper cups (D-1389: also on the hub's chai cart).
+static func top_items(k: PartKit, top: float) -> void:
 	# stove: a single-burner steel body on rubber feet, a knob, the burner cap, three pan supports
-	var sc := Vector3(-0.2, TOP, -0.05)
+	var sc := Vector3(-0.2, top, -0.05)
 	k.box("paint", Color(0.2, 0.2, 0.2), sc + Vector3(0, 0.04, 0), Vector3(0.3, 0.07, 0.3))
 	k.box("paint", STEEL, sc + Vector3(0, 0.077, 0), Vector3(0.3, 0.005, 0.3))
 	k.cyl("polymer", Color(0.08, 0.08, 0.08), sc + Vector3(0, 0.04, 0.15), sc + Vector3(0, 0.04, 0.175), 0.02, -1.0, 10)
@@ -81,7 +87,7 @@ static func cart(k: PartKit) -> void:
 		k.box("cast", Color(0.12, 0.11, 0.1), sc + dir * 0.1 + Vector3(0, 0.1, 0), Vector3(0.1, 0.025, 0.015), Basis(Vector3.UP, -a))
 	# the gas hose: from the stove's back, over the edge, down behind the cart
 	k.tube("rubber", Color(0.12, 0.25, 0.6), PackedVector3Array([sc + Vector3(-0.15, 0.04, -0.1), sc + Vector3(-0.25, 0.03, -0.2),
-		Vector3(-0.48, TOP - 0.05, -0.32), Vector3(-0.52, 0.5, -0.36), Vector3(-0.55, 0.1, -0.45)]), 0.008, 6)
+		Vector3(-0.48, top - 0.05, -0.32), Vector3(-0.52, 0.5, -0.36), Vector3(-0.55, 0.1, -0.45)]), 0.008, 6)
 	# the kettle: a fat aluminium body darkened by the flame at the bottom, a lid with a knob, a spout, a bail handle
 	var kb := sc + Vector3(0, 0.11, 0)
 	k.lathe("paint", STEEL, kb, Vector3.UP, PackedVector2Array([Vector2(0.0, 0), Vector2(0.12, 0), Vector2(0.15, 0.06),
@@ -98,7 +104,7 @@ static func cart(k: PartKit) -> void:
 		bail.append(kb + Vector3(cos(a) * 0.13, 0.2 + sin(a) * 0.13, 0))
 	k.tube("paint", Color(0.2, 0.19, 0.18), bail, 0.006, 6)
 	# a wire carrier of six small glasses (some with the last of the chai)
-	var gc := Vector3(0.18, TOP, 0.12)
+	var gc := Vector3(0.18, top, 0.12)
 	k.box("paint", STEEL.darkened(0.2), gc + Vector3(0, 0.005, 0), Vector3(0.2, 0.01, 0.14))
 	k.tube("paint", STEEL.darkened(0.2), PackedVector3Array([gc + Vector3(0, 0.0, 0), gc + Vector3(0, 0.18, 0)]), 0.005, 6)
 	k.torus("paint", STEEL.darkened(0.2), gc + Vector3(0, 0.19, 0), Vector3.FORWARD, 0.025, 0.004, 10, 5)
@@ -109,12 +115,12 @@ static func cart(k: PartKit) -> void:
 		if i % 2 == 0:
 			k.cyl("plastic_gloss", Color(0.45, 0.24, 0.1), p + Vector3(0, 0.001, 0), p + Vector3(0, 0.03, 0), 0.0235, 0.025, 8)
 	# sugar tin with a spoon, a strainer, paper cups
-	var tin := Vector3(0.38, TOP, -0.12)
+	var tin := Vector3(0.38, top, -0.12)
 	k.cyl("paint", STEEL, tin, tin + Vector3(0, 0.12, 0), 0.06, -1.0, 12)
 	k.cyl("paint", Color(0.92, 0.9, 0.85), tin + Vector3(0, 0.11, 0), tin + Vector3(0, 0.115, 0), 0.056, -1.0, 12)
 	k.box("paint", STEEL.lightened(0.1), tin + Vector3(0.02, 0.15, 0), Vector3(0.012, 0.1, 0.006), Basis(Vector3.FORWARD, -0.4))
-	var st := Vector3(-0.02, TOP + 0.01, 0.18)
+	var st := Vector3(-0.02, top + 0.01, 0.18)
 	k.torus("paint", STEEL, st, Vector3.UP, 0.04, 0.004, 12, 5)
 	k.cyl("paint_matte", Color(0.3, 0.29, 0.27), st, st + Vector3(0, 0.003, 0), 0.04, -1.0, 12)
 	k.box("polymer", Color(0.1, 0.1, 0.1), st + Vector3(-0.1, 0, 0), Vector3(0.12, 0.01, 0.014))
-	k.cyl("paint_matte", Color(0.9, 0.88, 0.8), Vector3(-0.42, TOP, 0.16), Vector3(-0.42, TOP + 0.16, 0.16), 0.032, 0.036, 10)
+	k.cyl("paint_matte", Color(0.9, 0.88, 0.8), Vector3(-0.42, top, 0.16), Vector3(-0.42, top + 0.16, 0.16), 0.032, 0.036, 10)

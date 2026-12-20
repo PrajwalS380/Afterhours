@@ -399,6 +399,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-348 | Dress the night-market shop houses and model the chai cart and bench (D-1386). | D-1386 | **done** |
 | L-349 | Model the ferris cabin's interior (D-1387). | D-1387 | **done** |
 | L-350 | Model the hub district's fountain, gateways, benches, stalls and shop fronts (D-1388). | D-1388 | **done** |
+| L-351 | Turn the hub's open stalls into modelled food carts (D-1389). | D-1389 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -67,6 +67,8 @@ static func build(root: Node3D) -> void:
 			var z := slot_z(i)
 			var x: float = side * STALL_X
 			b.box(wood, Vector3(x, 0.5, z), Vector3(2.4, 1.0, 3.4), true, Vector3.ZERO, false)       # counter (collides)
+			if _open_at(side, i) != "":
+				continue                                    # an open stall is a food cart (below)
 			var face: float = side * (HALF.x + 0.4)
 			parts.put("hub", "stall_fruit" if (i + int(side > 0)) % 2 == 0 else "stall_veg",
 				Transform3D(Basis(Vector3.UP, -side * PI / 2.0), Vector3(face + side * MarketParts.HALF.z, 0, z)))
@@ -81,21 +83,24 @@ static func build(root: Node3D) -> void:
 				BuildingParts.shop_front(parts, "hub", Vector3(side * (STALL_X + 2.0), 0, bz + (f - 1) * 3.86),
 					Basis(Vector3.UP, -side * PI / 2.0), 3.8, k * 6 + f * 2 + int(side > 0), bh)
 	parts.finish(root)
-	# The open stalls: a warm glow, a sign, and a bench for two in front.
+	# The open stalls are street-food carts part by part (HubParts.food_cart, D-1389): wheels, a canopy, the name
+	# board the sign sits on, and what they sell. A bulb under the canopy, a bench for two in front.
 	for id in OPEN:
 		var side: float = OPEN[id][0]
 		var z := slot_z(int(OPEN[id][1]))
 		var x := side * STALL_X
 		var warm := Color(1.0, 0.55, 0.22) if id != "kulfi" else Color(0.6, 0.85, 1.0)
-		b.box(NightKit.glow_mat(warm, 2.4), Vector3(x - side * 0.6, 1.2, z), Vector3(0.3, 0.3, 0.3), false)
+		_look(root, "hub_cart_" + id, Transform3D(Basis(Vector3.UP, -side * PI / 2.0), Vector3(side * (HALF.x + 0.95), 0, z)),
+			func(k: PartKit) -> void: HubParts.food_cart(k, id))
+		b.box(NightKit.glow_mat(warm, 2.4), Vector3(side * (HALF.x + 1.15), HubParts.CART_TOP - 0.55, z + 0.4), Vector3(0.07, 0.1, 0.07), false)
 		var sign := Label3D.new()
 		sign.name = "Sign_" + id
 		sign.text = SIGNS[id]
 		sign.font_size = 96
-		sign.pixel_size = 0.009
+		sign.pixel_size = 0.0026
 		sign.modulate = warm.lightened(0.35)
 		sign.outline_size = 0
-		sign.position = Vector3(x - side * 1.45, 2.75, z)
+		sign.position = Vector3(side * (HALF.x + 0.49), HubParts.CART_TOP - 0.15, z)   # on the cart's name board
 		sign.rotation.y = -side * PI / 2
 		root.add_child(sign)
 		_bench(root, b, wood, Vector3(x - side * 2.6, 0, z), side)
@@ -471,6 +476,14 @@ static func _bulbs(root: Node3D, strands: Array, per: int, sag: float, color: Co
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mmi)
+
+
+## The open stall's id at slot `i` on `side`, or "".
+static func _open_at(side: float, i: int) -> String:
+	for id in OPEN:
+		if float(OPEN[id][0]) == side and int(OPEN[id][1]) == i:
+			return id
+	return ""
 
 
 ## A cached PartKit look at `xf` (D-1388).
