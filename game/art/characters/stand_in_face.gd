@@ -157,7 +157,17 @@ class _Face:
 				moves[s] = []
 			moves[s].append(offs.get(s, Vector3.ZERO))
 
-	func _tri(a: Array, b: Array, c: Array) -> void:   # each: [pos, normal, color, offsets]
+	## One triangle, each vertex [pos, normal, color, offsets]. D-1501: wound so its front face looks out along the
+	## vertices' normals (Godot's front faces are clockwise), whatever order it was given in. The face material is
+	## drawn from both sides and lights a back face with its normal flipped, so a mirrored part (the right brow, an
+	## upper lid, the lower lip) that came out wound the wrong way lit from behind and rendered almost black.
+	func _tri(a: Array, b: Array, c: Array) -> void:
+		var pa: Vector3 = a[0]
+		var face := ((b[0] as Vector3) - pa).cross((c[0] as Vector3) - pa)
+		if face.dot((a[1] as Vector3) + (b[1] as Vector3) + (c[1] as Vector3)) > 0.0:
+			var t := b
+			b = c
+			c = t
 		for v in [a, b, c]:
 			_add(v[0], v[1], v[2], v[3])
 
@@ -378,24 +388,21 @@ class _Face:
 					quad.append([p, Vector3(0, 0.2, -1).normalized(), c, {
 						"surprise": Vector3(0, 0.007, 0), "sad": Vector3(0, 0.006 * inner, 0),
 						"laugh": Vector3(0, -0.0015, 0), "wink": Vector3(0, -0.002, 0) if side < 0.0 else Vector3.ZERO}])
-			# Mirrored, the right brow's triangles wind the other way: faces are drawn from both sides, and its back
-			# face got the flipped normal and lit pale grey. Wind both brows the same way (D-1289).
-			if side > 0.0:
-				_tri(quad[0], quad[1], quad[2])
-				_tri(quad[1], quad[3], quad[2])
-			else:
-				_tri(quad[0], quad[2], quad[1])
-				_tri(quad[1], quad[2], quad[3])
+			_tri(quad[0], quad[1], quad[2])   # _tri faces both brows outward (D-1289, D-1501)
+			_tri(quad[1], quad[3], quad[2])
 
 	## Brow hairs (D-1258): single tapered hairs over the faint brow shadow, thick and upright at the inner end, lying
 	## outward along the arch toward the tail. They move with the brow.
 	func brow_hairs(base: Vector3, side: float, c: Color) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 4242 + int(side)
-		for k in 46:
-			var t := rng.randf()
+		# D-1501: more hairs over a taller band (8 → 3 mm head to tail, was 5 → 2.2), each a little off the hair
+		# colour toward the skin, so the brow reads as hair over skin and not a solid black stroke.
+		for k in 96:
+			var t := pow(rng.randf(), 1.15)
 			var x: float = base.x + side * lerpf(-0.014, 0.016, t)
-			var thick := lerpf(0.005, 0.0022, t)
+			var thick := lerpf(0.0078, 0.003, t)
+			var hc := Color(c.lerp(Color(0.42, 0.3, 0.22), rng.randf_range(0.1, 0.35)), c.a)
 			var y: float = base.y + sin(t * PI) * 0.003 - 0.002 * t + rng.randf() * thick
 			var ang := lerpf(1.25, 0.12, smoothstep(0.0, 0.45, t)) - 0.25 * smoothstep(0.7, 1.0, t) + rng.randf_range(-0.15, 0.15)
 			var d := Vector2(side * cos(ang), sin(ang))
@@ -408,10 +415,7 @@ class _Face:
 			var offs := {"surprise": Vector3(0, 0.007, 0), "sad": Vector3(0, 0.006 * inner, 0), "laugh": Vector3(0, -0.0015, 0),
 				"wink": Vector3(0, -0.002, 0) if side < 0.0 else Vector3.ZERO}
 			var n := Vector3(0, 0.2, -1).normalized()
-			if side > 0.0:   # same winding on both brows (D-1289)
-				_tri([root, n, c, offs], [tip, n, c, offs], [root2, n, c, offs])
-			else:
-				_tri([root, n, c, offs], [root2, n, c, offs], [tip, n, c, offs])
+			_tri([root, n, hc, offs], [tip, n, hc, offs], [root2, n, hc, offs])
 
 	## The mouth: an opening whose top and bottom edges move — corners up (smile), open (laugh), round O (surprise),
 	## corners down (sad) — between two lips. Closed, the opening is a thin dark line; the lips have volume (fuller in
@@ -464,15 +468,9 @@ class _Face:
 					[out, Vector3(0, up * 0.5, -1).normalized(), edge_c, rim[3]],
 				])
 			for i in StandInFace.SEG:
-				for j in 2:
-					# D-1497: the lower lip runs downward, so its triangles turn the other way; wound like the upper
-					# lip they faced into the head, and the double-sided material lit them from behind (black).
-					if edge == 0:
-						_tri(bands[i][j], bands[i + 1][j], bands[i][j + 1])
-						_tri(bands[i + 1][j], bands[i + 1][j + 1], bands[i][j + 1])
-					else:
-						_tri(bands[i][j], bands[i][j + 1], bands[i + 1][j])
-						_tri(bands[i + 1][j], bands[i][j + 1], bands[i + 1][j + 1])
+				for j in 2:   # _tri winds them out along their normals (the lower lip had faced in, D-1497/D-1501)
+					_tri(bands[i][j], bands[i + 1][j], bands[i][j + 1])
+					_tri(bands[i + 1][j], bands[i + 1][j + 1], bands[i][j + 1])
 
 	## Inside the mouth (D-1307): the upper front teeth hang from the top edge, the lower ones stand on the bottom
 	## edge, and the tongue lies behind them low in the mouth. Each is a band whose far side is a fraction of the way
@@ -483,7 +481,7 @@ class _Face:
 		var shade := Color(0.1, 0.05, 0.045)     # D-1497: corners fade to the dark of the mouth (a grey glint showed at a closed corner)
 		var tongue := Color(0.5, 0.2, 0.2)
 		# [from edge, fraction across, depth forward, width (|u| where it fades out), colour]
-		for band in [[1, 0.42, 0.00012, 0.62, tongue], [0, 0.24, 0.00024, 0.78, tooth], [1, 0.13, 0.00024, 0.7, tooth]]:
+		for band in [[1, 0.42, 0.00004, 0.62, tongue], [0, 0.24, 0.00008, 0.78, tooth], [1, 0.13, 0.00008, 0.7, tooth]]:   # D-1501: just in front of the mouth's back (0.24 mm poked a white fleck out of a closed corner)
 			var from: int = band[0]
 			var frac: float = band[1]
 			var fwd := Vector3(0, 0, -float(band[2]))
