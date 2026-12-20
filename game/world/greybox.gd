@@ -8,6 +8,7 @@ extends RefCounted
 
 const CORRUGATED := preload("res://game/art/shaders/corrugated.gdshader")
 const WALL_CONCRETE := preload("res://game/art/shaders/wall_concrete.gdshader")
+const WATER := preload("res://game/art/shaders/harbour_water.gdshader")
 
 var root: Node3D
 var realistic := false                ## procedural materials + night sky (see above)
@@ -186,6 +187,11 @@ func _real_material(kind: String) -> Material:
 			var yard := NightKit.wet_road(0.58)
 			yard.set_shader_parameter("base_color", Color(0.12, 0.118, 0.115))
 			return yard
+		"water":   # wind waves, Fresnel sky glow and lamp glints (D-1490)
+			var sea := ShaderMaterial.new()
+			sea.shader = WATER
+			sea.set_shader_parameter("wave_noise", NightKit.noise(0.02, 256))
+			return sea
 		"wall": return _concrete(Color("6d6e6c"), 0.7)
 		"station": return _concrete(Color("7a7b7d"), 0.5)
 		"tower":
