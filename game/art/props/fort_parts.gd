@@ -317,3 +317,66 @@ static func spout(k: PartKit) -> void:
 	k.box("paint_matte", Color(0.03, 0.025, 0.02), Vector3(0, 0.1, 0.3), Vector3(0.12, 0.004, 0.58))
 	k.box("paint_matte", STONE, Vector3(0, -0.04, 0.6), Vector3(0.26, 0.06, 0.06))
 	k.box("paint_matte", STONE.darkened(0.3), Vector3(0, -1.1, 0.003), Vector3(0.26, 2.0, 0.004))
+
+
+## A tumbled courtyard wall (D-1409; origin at its foot centre, `l` long on x, `h` the tallest it stands, `t`
+## thick): dressed sandstone blocks laid in courses with dark mortar between, each column of courses broken off at
+## its own height so the top steps and slopes, a few blocks fallen at its foot, moss in the joints near the ground.
+static func tumbled_wall(k: PartKit, l: float, h: float, t: float, seed_i: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	var course := 0.26
+	var rows := int(ceil(h / course))
+	k.box("raw", Color(0.07, 0.06, 0.045), Vector3(0, h * 0.25, 0), Vector3(l - 0.1, h * 0.5, t - 0.06))   # mortar core
+	for r in rows:
+		var y := r * course
+		var x := -l * 0.5 + (0.0 if r % 2 == 0 else -0.3)
+		while x < l * 0.5:
+			var bl := rng.randf_range(0.45, 0.75)
+			var x0 := maxf(x, -l * 0.5)
+			var x1 := minf(x + bl, l * 0.5)
+			x += bl
+			if x1 - x0 < 0.1:
+				continue
+			var cx := (x0 + x1) * 0.5
+			# The wall's broken top: lower towards one end and ragged.
+			var top_here := h * (0.5 + 0.5 * absf(sin(cx * 0.9 + seed_i))) - rng.randf_range(0.0, 0.4)
+			if y + course > top_here + course * 0.5:
+				continue
+			var tone := STONE.lightened(rng.randf_range(-0.05, 0.12)).darkened(rng.randf_range(0.0, 0.15))
+			var sz := Vector3(x1 - x0 - 0.02, course - 0.02, t + rng.randf_range(-0.03, 0.02))
+			k.blob("raw", tone, Vector3(cx, y + course * 0.5, rng.randf_range(-0.015, 0.015)), sz * 0.5,
+				Basis(Vector3.UP, rng.randf_range(-0.02, 0.02)), 0.12, 6, 4)
+			if r == 0 and rng.randf() < 0.5:
+				k.box("cloth", Color(0.05, 0.09, 0.03), Vector3(cx + sz.x * 0.5, 0.05, t * 0.5 + 0.005), Vector3(0.05, 0.1, 0.01))
+	for i in rng.randi_range(2, 4):   # fallen blocks
+		var s := 1.0 if i % 2 == 0 else -1.0
+		var p := Vector3(rng.randf_range(-l * 0.45, l * 0.45), 0.12, s * (t * 0.5 + rng.randf_range(0.25, 0.7)))
+		k.blob("raw", STONE.lightened(rng.randf_range(-0.04, 0.08)), p, Vector3(0.3, 0.12, 0.16),
+			Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2)), 0.12, 6, 4)
+
+
+## A rubble heap (D-1409; origin at its foot centre, `s` its scale, about 2.2 s × 0.6 s × 1.6 s): broken dressed
+## blocks and loose rubble mounded together, dust and grit round the edge, a dry weed or two.
+static func rubble(k: PartKit, s: float, seed_i: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	k.blob("raw", STONE.darkened(0.35), Vector3(0, 0.05 * s, 0), Vector3(0.95, 0.24, 0.7) * s, Basis(), 0.8, 12, 6)   # the core
+	for i in 34:
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf())
+		var p := Vector3(cos(a) * r * 1.0 * s, 0.0, sin(a) * r * 0.75 * s)
+		p.y = (0.36 - 0.3 * r) * s + rng.randf_range(-0.04, 0.06)
+		var big := i < 12
+		var half := (Vector3(0.3, 0.13, 0.17) if big else Vector3(0.1, 0.06, 0.08)) * rng.randf_range(0.7, 1.3) * s
+		k.blob("raw", STONE.lightened(rng.randf_range(-0.06, 0.1)), p, half,
+			Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.FORWARD, rng.randf_range(-0.5, 0.5)), 0.15 if big else 0.4, 6, 4)
+	for i in 10:   # grit at the edge
+		var a := rng.randf() * TAU
+		var p := Vector3(cos(a) * 1.15 * s, 0.01, sin(a) * 0.85 * s) * rng.randf_range(0.95, 1.2)
+		k.blob("raw", Color(0.14, 0.11, 0.075), p, Vector3(0.12, 0.015, 0.09) * s, Basis(Vector3.UP, a), 0.6, 6, 3)
+	for i in 2:
+		var p := Vector3(rng.randf_range(-0.8, 0.8) * s, 0.0, rng.randf_range(-0.6, 0.6) * s)
+		for b in 5:
+			var d := Vector3(cos(b * 1.3), 0, sin(b * 1.3)) * 0.12
+			k.cyl("cloth", Color(0.2, 0.16, 0.07), p + Vector3(0, 0.25 * s, 0), p + Vector3(0, 0.25 * s, 0) + d + Vector3(0, 0.3, 0), 0.008, 0.002, 4)

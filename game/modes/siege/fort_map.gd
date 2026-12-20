@@ -195,13 +195,18 @@ func _courtyard() -> void:
 	var low := [[Vector3(-14, 0, -6), Vector3(5, 0.9, 0.6), 0.0], [Vector3(14, 0, -10), Vector3(4, 1.1, 0.6), 20.0],
 		[Vector3(-3, 0, -20), Vector3(3.5, 1.0, 0.6), -10.0], [Vector3(5, 0, -2), Vector3(3, 0.8, 0.6), 75.0],
 		[Vector3(-18, 0, 12), Vector3(4, 1.2, 0.6), 90.0], [Vector3(18, 0, 14), Vector3(3, 1.0, 0.6), 0.0]]
-	for w in low:   # tumbled walls: waist-high cover
-		_batch.box("ruins", (w[0] as Vector3) + Vector3(0, (w[1] as Vector3).y * 0.5, 0), w[1], "fort_stone", Vector3(0, w[2], 0))
-	for r in [[Vector3(-7, 0, -4), 1.4], [Vector3(8, 0, -16), 1.0], [Vector3(-12, 0, 9), 1.2]]:   # rubble heaps
-		var at: Vector3 = r[0]
-		var s: float = r[1]
-		_batch.box("ruins", at + Vector3(0, s * 0.3, 0), Vector3(2.2 * s, 0.6 * s, 1.6 * s), "fort_stone", Vector3(0, 25, 8))
-		_batch.box("ruins", at + Vector3(0.6, s * 0.2, 0.7), Vector3(1.0 * s, 0.4 * s, 1.1 * s), "fort_stone", Vector3(10, -30, 0))
+	for i in low.size():   # tumbled walls: waist-high cover, coursed stone over invisible boxes (D-1409)
+		var w: Array = low[i]
+		var sz: Vector3 = w[1]
+		_batch.box("ruins", (w[0] as Vector3) + Vector3(0, sz.y * 0.5, 0), sz, GreyboxBatch.HIDDEN + "fort_stone", Vector3(0, w[2], 0))
+		_look(self, "fort_tumbled_%d" % i, func(k: PartKit) -> void: FortParts.tumbled_wall(k, sz.x, sz.y, sz.z, 50 + i), w[0], deg_to_rad(w[2]))
+	var heaps := [[Vector3(-7, 0, -4), 1.4], [Vector3(8, 0, -16), 1.0], [Vector3(-12, 0, 9), 1.2]]
+	for i in heaps.size():   # rubble heaps
+		var at: Vector3 = heaps[i][0]
+		var s: float = heaps[i][1]
+		_batch.box("ruins", at + Vector3(0, s * 0.3, 0), Vector3(2.2 * s, 0.6 * s, 1.6 * s), GreyboxBatch.HIDDEN + "fort_stone", Vector3(0, 25, 8))
+		_batch.box("ruins", at + Vector3(0.6, s * 0.2, 0.7), Vector3(1.0 * s, 0.4 * s, 1.1 * s), GreyboxBatch.HIDDEN + "fort_stone", Vector3(10, -30, 0))
+		_look(self, "fort_rubble_%d" % i, func(k: PartKit) -> void: FortParts.rubble(k, s, 70 + i), at, deg_to_rad(25.0))
 
 
 # ---------------------------------------------------------------- the clock tower
