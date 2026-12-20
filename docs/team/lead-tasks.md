@@ -425,6 +425,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-374 | Detail the heist vault door, staff doors and sealed shutters (D-1412). | D-1412 | **done** |
 | L-375 | Detail the train ride's overhead-wire masts and station platforms (D-1413). | D-1413 | **done** |
 | L-376 | Detail LAST TRAIN's sleepers and overhead-line masts (D-1414). | D-1414 | **done** |
+| L-377 | Detail the business street fronts: shutters, customer door, shop window frame (D-1415). | D-1415 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -732,3 +732,22 @@ static func tote_stack(k: PartKit, s: Vector3) -> void:
 		for sx: float in [-1.0, 1.0]:
 			k.box("paint_matte", Color(0.01, 0.01, 0.02), Vector3(sx * (s.x * 0.5 + 0.001), y + h * 0.7, 0), Vector3(0.002, 0.05, 0.14))
 	k.box("paint", Color(0.85, 0.84, 0.8), Vector3(-s.x * 0.25, h * 0.6, s.z * 0.5 + 0.012), Vector3(0.12, 0.08, 0.002))
+
+
+## The shop window's frame (D-1415; origin at the sill's middle, the 3.6 × 2.0 glass above it, the street +z): an
+## aluminium frame with a centre mullion and a transom, a sloped sill with a drip, a strip of vinyl lettering and
+## the corner sticker of a card-payment sign, grime in the bottom corners.
+static func window_frame(k: PartKit) -> void:
+	var alu := Color(0.36, 0.37, 0.38)
+	for sx: float in [-1.0, 1.0]:
+		k.box("metal", alu, Vector3(sx * 1.78, 1.0, 0), Vector3(0.06, 2.0, 0.1))
+	k.box("metal", alu, Vector3(0, 1.98, 0), Vector3(3.62, 0.06, 0.1))
+	k.box("metal", alu, Vector3(0, 0.03, 0), Vector3(3.62, 0.06, 0.1))
+	k.box("metal", alu, Vector3(0, 1.0, 0), Vector3(0.05, 1.94, 0.09))
+	k.box("metal", alu, Vector3(0, 1.6, 0), Vector3(3.5, 0.04, 0.08))
+	k.box("paint_matte", Color(0.22, 0.21, 0.2), Vector3(0, -0.03, 0.12), Vector3(3.8, 0.05, 0.22), Basis(Vector3.RIGHT, 0.12))   # sill
+	k.box("paint", Color(0.82, 0.8, 0.72), Vector3(-0.9, 1.3, 0.03), Vector3(1.3, 0.05, 0.002))   # vinyl lettering
+	k.box("paint", Color(0.82, 0.8, 0.72), Vector3(-0.9, 1.22, 0.03), Vector3(0.9, 0.03, 0.002))
+	k.box("paint", Color(0.1, 0.25, 0.55), Vector3(1.55, 0.2, 0.03), Vector3(0.14, 0.1, 0.002))
+	for sx: float in [-1.0, 1.0]:
+		k.box("paint_matte", Color(0.08, 0.07, 0.06), Vector3(sx * 1.6, 0.1, 0.03), Vector3(0.25, 0.1, 0.002))

@@ -110,6 +110,7 @@ func _shell() -> void:
 		var glass := BoxMesh.new()
 		glass.size = Vector3(3.6, 2.0, 0.04)
 		NightKit.mesh(self, glass, NightKit.rain_glass() if DisplayServer.get_name() != "headless" else NightKit.paint(Color(0.5, 0.6, 0.7, 0.3)), Vector3(4.2, 1.9, hz + 0.05))
+		_look("biz_shop_window", Vector3(4.2, 0.9, hz + 0.05), 0.0, BusinessParts.window_frame)   # D-1415
 	var inner := "timber" if kind == "boat" else ("wall" if kind == "basement" else "plaster")
 	_wall_z(-hx, -hz, hz, [[C.BACK_DOOR.z - 0.6, C.BACK_DOOR.z + 0.6]] if fortify.get("escape_exit", false) else [], inner)
 	_wall_z(hx, -hz, hz, [], inner)
@@ -130,9 +131,9 @@ func _street() -> void:
 	_batch.box("street", Vector3(0, 0.0, 14.75), Vector3(40, 0.18, 2.5), "station")        # far pavement
 	# Across the street: a row of shuttered fronts (brick above), the delivery corner lit.
 	_batch.box("across", Vector3(0, 4.5, 16.5), Vector3(40, 9, 0.6), "warehouse")
-	for x in [-14.0, -9.5, 1.5, 6.0, 10.5]:
-		_batch.box("across", Vector3(x, 1.4, 16.15), Vector3(3.2, 2.8, 0.12), "iron", Vector3.ZERO, false)
-	_batch.box("across", Vector3(C.DROP.x, 1.3, 16.15), Vector3(2.0, 2.6, 0.12), "timber", Vector3.ZERO, false)   # the customer's door
+	for x in [-14.0, -9.5, 1.5, 6.0, 10.5]:   # D-1415: padlocked roller shutters over the shop fronts
+		_look("biz_across_shutter", Vector3(x, 0.09, 16.2), PI, func(k: PartKit) -> void: HeistModeParts.closed_shutter(k, 3.2, 2.7))
+	_look("biz_customer_door", Vector3(C.DROP.x, 0.09, 16.2), PI, LaneGarage.chawl_door)   # the customer's door (D-1415)
 	# The supplier's handcart and sacks (collect spot on the far side), and the business's van.
 	_batch.box("street", Vector3(-4.0, 0.55, 14.6), Vector3(1.6, 0.7, 1.0), GreyboxBatch.HIDDEN + "stall")
 	_batch.box("street", Vector3(-4.0, 1.05, 14.6), Vector3(1.2, 0.3, 0.7), GreyboxBatch.HIDDEN + "crate")
