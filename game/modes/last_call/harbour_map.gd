@@ -34,6 +34,7 @@ var loot_points: Array = []          ## {pos: Vector3, tier: String, kind: "floo
 var extraction_points := {}          ## "boat" | "heli" | "metro" → Vector3
 var sector_lights := {}              ## sector id → Array[Light3D]
 var sector_neon := {}                ## sector id → StandardMaterial3D (switched off by power cuts)
+var sector_glows := {}               ## sector id → Array[StandardMaterial3D]: other lit signs a power cut switches off
 var metro_train: Node3D              ## shown when a metro window is open
 var vaults: Array = []               ## {id, sector, name, door: StaticBody3D, front: Vector3, terminals: [Vector3, Vector3]}
 var payphones: Array[Vector3] = []
@@ -81,6 +82,7 @@ func build(seed_value: int) -> void:
 	_batch.cell_size = 100.0   # draw in 100 m pieces so far pieces can be skipped/faded (GFX-005)
 	for id in RISK:
 		sector_neon[id] = _batch.chunk_material(id, "neon_pink")
+		sector_glows[id] = []
 		sector_lights[id] = []
 	_ground_and_bounds()
 	_roads()
@@ -422,6 +424,18 @@ func _lamp(pos: Vector3, color: Color, sector: String) -> void:
 	sector_lights[sector].append(l)
 
 
+## A lit-sign material for `sector` that a power cut switches off (D-1481).
+func sector_glow(sector: String, color: Color, energy: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = color
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = energy
+	sector_glows[sector].append(m)
+	return m
+
+
 func _neon_strip(sector: String, pos: Vector3, size: Vector3) -> void:
 	_batch.box(sector, pos, size, "neon_pink", Vector3.ZERO, false)
 
@@ -630,7 +644,18 @@ func _metro(c: Vector3) -> void:
 		metro_train.add_child(train)
 	metro_train.visible = false
 	add_child(metro_train)
-	_neon_strip("metro", hall + Vector3(0, 5.6, 17.2), Vector3(30, 0.3, 0.1))
+	if palette.realistic:   # a backlit station-name box and a glass canopy over the door (D-1481)
+		var front := Node3D.new()
+		front.name = "MetroFront"
+		front.position = hall + Vector3(0, 0, 17)
+		add_child(front)
+		var k := PartKit.new()
+		MetroFront.build(k, sector_glow("metro", Color(0.92, 0.96, 1.0), 1.6))
+		for mi: MeshInstance3D in k.commit(front, "MetroFront", 220.0):
+			if mi:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		_neon_strip("metro", hall + Vector3(0, 5.6, 17.2), Vector3(30, 0.3, 0.1))
 	for x in [-20.0, 0.0, 20.0]:
 		_batch.box("metro", hall + Vector3(x, 1.0, 4), Vector3(4, 2, 1.2), GreyboxBatch.INVISIBLE if palette.realistic else "crate")   # kiosks
 		if palette.realistic:   # ticket and drinks machines over the box (D-1244)

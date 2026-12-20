@@ -216,3 +216,24 @@ func test_courier_walks_and_drops_cash() -> void:
 	assert_eq(dropped.size(), 1, "drops its Cash")
 	for n in get_tree().get_nodes_in_group("loot"):
 		n.free()
+
+
+func test_power_cut_switches_off_lit_signs() -> void:
+	await _setup()
+	var glow := _map.sector_glow("metro", Color.WHITE, 1.5)
+	assert_true(glow.emission_enabled)
+	_rules.apply_cut("metro")
+	assert_false(glow.emission_enabled, "a lit sign goes dark with its sector (D-1481)")
+	assert_false((_map.sector_neon["metro"] as StandardMaterial3D).emission_enabled, "and so does the neon")
+	_map.sector_glows["metro"].erase(glow)
+	var neon := _map.sector_neon["metro"] as StandardMaterial3D   # the map is shared by the other tests: light it again
+	neon.emission_enabled = true
+	neon.albedo_color = _map.palette.material_for("neon_pink").albedo_color
+	for g: StandardMaterial3D in _map.sector_glows["metro"]:
+		g.emission_enabled = true
+		g.albedo_color = g.emission
+	for l in _map.sector_lights["metro"]:
+		l.visible = true
+	for lamp in _map.street_lamps:
+		if lamp.sector == "metro":
+			NightKit.lamp_on(lamp, true)

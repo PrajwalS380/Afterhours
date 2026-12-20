@@ -137,6 +137,9 @@ func apply_cut(sector: String) -> void:
 		if neon:
 			neon.emission_enabled = false
 			neon.albedo_color = Color("222222")
+		for glow: StandardMaterial3D in map.sector_glows.get(sector, []):
+			glow.emission_enabled = false
+			glow.albedo_color = Color("2a2a2a")
 
 
 ## The next power cut: {sector, seconds} or {} if none left.
