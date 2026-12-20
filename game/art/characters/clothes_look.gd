@@ -126,6 +126,9 @@ static func _patch(k: PartKit, rs: Array, x0: float, x1: float, y0: float, y1: f
 
 
 static func top(k: PartKit, cut: String, w: float, col: Color) -> void:
+	# D-1473: the body shades its colours as sRGB, PartKit as linear: convert, or every pocket and seam on this
+	# cloth comes out far paler than the cloth itself (the back pockets read as white patches).
+	col = col.srgb_to_linear()
 	var rs := rings(w, "top")
 	var dark := col.darkened(0.3)
 	match cut:
@@ -166,6 +169,9 @@ static func top(k: PartKit, cut: String, w: float, col: Color) -> void:
 
 
 static func trousers(k: PartKit, w: float, col: Color) -> void:
+	# D-1473: the body shades its colours as sRGB, PartKit as linear: convert, or every pocket and seam on this
+	# cloth comes out far paler than the cloth itself (the back pockets read as white patches).
+	col = col.srgb_to_linear()
 	var rs := rings(w, "bottom")
 	var dark := col.darkened(0.3)
 	_line(k, rs, 0.0, 0.85, 0.0, 0.975, 0.0018, dark, "fabric", 0.0015)                                  # fly seam
@@ -173,7 +179,7 @@ static func trousers(k: PartKit, w: float, col: Color) -> void:
 	_line(k, rs, 0.02, 0.86, 0.025, 0.975, 0.0018, dark, "fabric", 0.0015)
 	# D-1466: denim details. Tan topstitching beside every seam, curved pocket mouths, copper rivets at their
 	# corners, a J-stitched fly, a waistband with belt loops.
-	var thread := col.lerp(Color(0.72, 0.56, 0.3), 0.6)
+	var thread := col.lerp(Color(0.55, 0.3, 0.06), 0.7)   # ochre topstitch (linear)
 	_line(k, rs, 0.028, 0.865, 0.03, 0.968, 0.0009, thread, "fabric", 0.0022)                            # fly topstitch
 	_line(k, rs, 0.006, 0.852, 0.028, 0.865, 0.0009, thread, "fabric", 0.0022, false, 4)
 	for sx: float in [-1.0, 1.0]:

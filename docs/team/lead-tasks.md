@@ -482,6 +482,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-431 | Fort: first-aid lightbox on the field tent, crate red cross replaced, breach rubble and gate splinters (D-1470). | D-1470 | **done** |
 | L-432 | First-person sleeves (round, folds, hem, seam) and the Kestrel's moulded stock (D-1471). | D-1471 | **done** |
 | L-433 | Training range tables: weathered matte plywood, ply edges, screws, oil rings, mat lips (D-1472). | D-1472 | **done** |
+| L-434 | Clothing details no longer render paler than the cloth (sRGB to linear), ochre denim thread (D-1473). | D-1473 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
