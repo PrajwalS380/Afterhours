@@ -315,3 +315,45 @@ static func yard_wall(k: PartKit, length: float, t := 1.0) -> void:
 		var a := j * TAU / 8.0
 		coil.append(Vector3(j * length / (turns * 8.0), 4.5 + sin(a) * 0.25, t * 0.5 + cos(a) * 0.25))
 	k.tube("metal", Color(0.35, 0.35, 0.34), coil, 0.005, 3, false)
+
+
+## The dock's back gate (origin on the ground at the middle of the opening, `w` m wide, `h` tall, the road side +z):
+## two leaves of corrugated sheet in welded box frames with diagonal braces, chained and padlocked where they meet,
+## a wicket door in the left leaf, heavy posts in concrete collars, a yellow and black kerb stripe along the foot.
+static func sheet_gate(k: PartKit, w: float, h: float) -> void:
+	var frame := Color(0.06, 0.07, 0.07)
+	var sheet := Color(0.1, 0.13, 0.12)
+	for s: float in [-1.0, 1.0]:
+		k.box("paint", frame, Vector3(s * (w * 0.5 + 0.15), h * 0.55, 0), Vector3(0.3, h * 1.1, 0.3))
+		k.box("paint_matte", Color(0.25, 0.25, 0.24), Vector3(s * (w * 0.5 + 0.15), 0.1, 0), Vector3(0.6, 0.2, 0.6))
+		var cx := s * w * 0.25
+		var lw := w * 0.5 - 0.04
+		for i in int(lw / 0.2):   # corrugated sheet, vertical
+			var x := cx - lw * 0.5 + 0.1 + i * 0.2
+			k.box("paint_matte", sheet.darkened(0.15 * float(i % 2)), Vector3(x, h * 0.5, 0.2 - 0.03 * float(i % 2)), Vector3(0.12, h - 0.2, 0.01))
+		k.box("paint_matte", sheet.darkened(0.4), Vector3(cx, h * 0.5, 0.16), Vector3(lw, h - 0.2, 0.01))   # the sheet's back
+		for y: float in [0.08, h * 0.5, h - 0.08]:
+			k.box("paint", frame, Vector3(cx, y, 0.23), Vector3(lw, 0.08, 0.06))
+		for e: float in [-1.0, 1.0]:
+			k.box("paint", frame, Vector3(cx + e * (lw * 0.5 - 0.04), h * 0.5, 0.23), Vector3(0.08, h, 0.06))
+		for half: float in [0.25, 0.75]:   # diagonal braces in each half
+			var a := Vector3(cx - lw * 0.5 + 0.08, h * (half - 0.25) + 0.08, 0.235)
+			var b := Vector3(cx + lw * 0.5 - 0.08, h * (half + 0.25) - 0.08, 0.235)
+			if s > 0.0:
+				a.x = cx + lw * 0.5 - 0.08
+				b.x = cx - lw * 0.5 + 0.08
+			k.box("paint", frame, (a + b) * 0.5, Vector3(0.06, (b - a).length(), 0.05), Basis(Vector3.BACK, atan2(-(b - a).x, (b - a).y)))
+	# The wicket door in the left leaf: its frame, hinges and handle.
+	var wx := -w * 0.25
+	for e: float in [-0.45, 0.45]:
+		k.box("paint", frame.lightened(0.05), Vector3(wx + e, 1.0, 0.26), Vector3(0.05, 2.0, 0.03))
+	k.box("paint", frame.lightened(0.05), Vector3(wx, 2.0, 0.26), Vector3(0.95, 0.05, 0.03))
+	k.box("metal", Color(0.4, 0.4, 0.38), Vector3(wx + 0.35, 1.0, 0.29), Vector3(0.03, 0.15, 0.03))
+	# Chain and padlock where the leaves meet.
+	for i in 8:
+		var y := 1.0 + i * 0.05
+		k.torus("metal", Color(0.4, 0.4, 0.38), Vector3(0, y, 0.3), Vector3(1, 0, 0) if i % 2 == 0 else Vector3(0, 0, 1), 0.03, 0.006, 8, 4)
+	k.box("cast", Color(0.42, 0.36, 0.2), Vector3(0, 0.93, 0.31), Vector3(0.07, 0.07, 0.03))
+	for i in int(w / 0.5):   # kerb stripe
+		k.box("paint_matte", Color(0.45, 0.32, 0.02) if i % 2 == 0 else Color(0.02, 0.02, 0.02), Vector3(-w * 0.5 + 0.25 + i * 0.5, 0.06, 0.4),
+			Vector3(0.5, 0.12, 0.2))

@@ -33,6 +33,7 @@ const BOAT_START := Vector3(0.0, -0.85, JETTY_END - 1.0 - 4.5)   ## 1 m of water
 const BOAT_PULL_AWAY := 0.4                    ## m/s once you're near the end: a jump, not a step
 const BOAT_GO_AT := JETTY_END + 10.0           ## z where the boat starts to pull away
 const WATER_Y := -1.6
+const TOWER_SCALE := 1.3                       ## the Fort clock tower: the intro's tower, a size up
 const MEERA_DOWN_AFTER := 14.0                 ## s into the road fight, or the first enemy down
 const MEERA_SELF_UP := 30.0                    ## nobody revives her: she gets up herself
 const ROAD_FIGHT_MAX := 50.0                   ## sirens scatter the road men if the fight drags
@@ -1083,7 +1084,9 @@ func _build_road() -> void:
 	_look("dock_godown", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-6.5, 0, 4.0)), func(k: PartKit) -> void:
 		DockParts.godown_wall(k, 44.0, 10.0, [10.0, 28.0, 42.0]), 120.0)
 	_solid("seawall", Vector3(7.0, 0.5, -18.0), Vector3(1.0, 1.0, 44.0), conc)
-	_solid("back_gate", Vector3(0, 2.0, 4.5), Vector3(14, 4, 0.4), steel)
+	_hide_mesh(_solid("back_gate", Vector3(0, 2.0, 4.5), Vector3(14, 4, 0.4), steel))
+	_look("dock_back_gate", Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 4.5)), func(k: PartKit) -> void:
+		DockParts.sheet_gate(k, 13.4, 4.0), 90.0)   # D-1400
 	# Cover on the road: crates, a pallet stack, bollards.
 	var wood := NightKit.paint(Color(0.38, 0.27, 0.16), 0.85)
 	var crates := [[Vector3(-2.5, 0.6, -15), Vector3(1.2, 1.2, 1.2)], [Vector3(3.0, 0.5, -19), Vector3(2.0, 1.0, 1.2)],
@@ -1275,31 +1278,46 @@ func _build_city() -> void:
 		g.position = Vector3(-50.0 + k * 11.0, 4.0 + (k % 4) * 3.0, 30.0)
 		add_child(g)
 		_city_lights.append(g)
-	# The Fort clock: still at 3:17.
-	var stone := NightKit.concrete(Color(0.5, 0.47, 0.42))
-	var tower := MeshInstance3D.new()
-	tower.mesh = _box(Vector3(6.0, 62.0, 6.0))       # taller than the blocks in front: the clock is the skyline's mark
-	tower.material_override = stone
-	tower.position = Vector3(-12.0, 31.0, 70.0)
+	# The Fort clock: still at 3:17. The same sandstone tower as the intro's (D-1400), a size up, its clock towards
+	# the docks: buttresses, string courses, lancet windows, the gallery, the belfry and the spire.
+	var stone := NightKit.brick(Color(0.55, 0.47, 0.36), 0.0, false)
+	stone.set_shader_parameter("brick_size", Vector2(0.6, 0.3))
+	var tower := Node3D.new()
+	tower.name = "FortTower"
+	tower.position = Vector3(-12.0, 0, 70.0)
+	tower.rotation.y = PI
+	tower.scale = Vector3.ONE * TOWER_SCALE
 	add_child(tower)
+	for b in [[Vector3(0, 20.0, 0), Vector3(7.0, 40.0, 7.0)], [Vector3(0, 46.0, 0), Vector3(7.6, 0.6, 7.6)]]:
+		var shaft := MeshInstance3D.new()
+		shaft.mesh = _box(b[1])
+		shaft.material_override = stone
+		shaft.position = b[0]
+		tower.add_child(shaft)
+	var tk := PartKit.new()
+	if not PartKit.cached("intro_tower"):
+		IntroScene.tower_details(tk)
+	tk.commit(tower, "Look", 600.0, "intro_tower")
+	var clock := Vector3(-12.0, 42.0 * TOWER_SCALE, 70.0 - 3.4 * TOWER_SCALE)
 	var face := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
-	disc.top_radius = 2.2
-	disc.bottom_radius = 2.2
+	disc.top_radius = 3.0 * TOWER_SCALE
+	disc.bottom_radius = 3.0 * TOWER_SCALE
 	disc.height = 0.1
+	disc.radial_segments = 40
 	face.mesh = disc
 	face.material_override = NightKit.glow_mat(Color(1.0, 0.92, 0.75), 3.0)
-	face.position = Vector3(-12.0, 54.0, 66.94)
+	face.position = clock
 	face.rotation_degrees = Vector3(90, 0, 0)
 	add_child(face)
 	var hand := NightKit.paint(Color(0.05, 0.05, 0.05), 0.5)
-	for h in [[1.2, 3.0 * 30.0 + 17.0 * 0.5], [1.9, 17.0 * 6.0]]:   # hour hand 98.5°, minute hand 102°
+	for h in [[2.2, 3.0 * 30.0 + 17.0 * 0.5], [3.3, 17.0 * 6.0]]:   # hour hand 98.5°, minute hand 102°
 		var piv := Node3D.new()
-		piv.position = Vector3(-12.0, 54.0, 66.85)
+		piv.position = clock + Vector3(0, 0, -0.09)
 		piv.rotation_degrees = Vector3(0, 180, -float(h[1]))
 		add_child(piv)
 		var mi := MeshInstance3D.new()
-		mi.mesh = _box(Vector3(0.16, float(h[0]), 0.05))
+		mi.mesh = _box(Vector3(0.24, float(h[0]), 0.05))
 		mi.material_override = hand
 		mi.position = Vector3(0, float(h[0]) / 2.0, 0)
 		piv.add_child(mi)
