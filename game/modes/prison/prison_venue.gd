@@ -256,7 +256,7 @@ func _instances(node_name: String, xfs: Array, build: Callable) -> void:
 
 
 ## A cached PartKit look at `at` turned `yaw` (D-1393).
-func _look(key: String, at: Vector3, yaw: float, build: Callable) -> void:
+func _look(key: String, at: Vector3, yaw: float, build: Callable, far := 40.0) -> void:
 	var node := Node3D.new()
 	node.name = key.to_pascal_case()
 	node.position = at
@@ -265,7 +265,7 @@ func _look(key: String, at: Vector3, yaw: float, build: Callable) -> void:
 	var k := PartKit.new()
 	if not PartKit.cached(key):
 		build.call(k)
-	k.commit(node, "Look", 40.0, key)
+	k.commit(node, "Look", far, key)
 
 
 func _shelf(p: Vector3, yaw: float) -> void:
@@ -497,12 +497,16 @@ func _outside() -> void:
 	_batch.box("street", Vector3(0, -0.5, 30.25), Vector3(25.0, 1, 7.5), "road")
 	_batch.box("street", Vector3(0, -0.5, -11.25), Vector3(25.0, 1, 5.5), "floor")
 	# The outer wall of the compound beyond the street (keeps the night city at a distance).
-	for p in [[Vector3(-22.25, 2.0, 10.0), Vector3(0.5, 4.0, 48.0)], [Vector3(22.25, 2.0, 10.0), Vector3(0.5, 4.0, 48.0)],
-			[Vector3(0, 2.0, 34.25), Vector3(45.0, 4.0, 0.5)], [Vector3(0, 2.0, -14.25), Vector3(45.0, 4.0, 0.5)]]:
-		_batch.box("street", p[0], p[1], "tower")
-	# The river outflow where the drain comes out, and street lamps posts.
-	_batch.box("street", Vector3(0, 0.02, 31.8), Vector3(2.0, 0.04, 1.4), "water", Vector3.ZERO, false)
-	_batch.box("street", Vector3(0, 0.6, 32.6), Vector3(2.4, 1.2, 0.3), "wall")
+	# Drawn as the perimeter wall over invisible blocks (D-1407): [centre, size, yaw of the inner face].
+	for p in [[Vector3(-22.25, 2.0, 10.0), Vector3(0.5, 4.0, 48.0), PI * 0.5], [Vector3(22.25, 2.0, 10.0), Vector3(0.5, 4.0, 48.0), -PI * 0.5],
+			[Vector3(0, 2.0, 34.25), Vector3(45.0, 4.0, 0.5), PI], [Vector3(0, 2.0, -14.25), Vector3(45.0, 4.0, 0.5), 0.0]]:
+		_batch.box("street", p[0], p[1], GreyboxBatch.HIDDEN + "tower")
+		var size: Vector3 = p[1]
+		var l := maxf(size.x, size.z)
+		_look("prison_perimeter_%d" % int(l), Vector3(p[0].x, 0, p[0].z), p[2], func(k: PartKit) -> void: PrisonParts.perimeter_wall(k, l, 4.0), 90.0)
+	# The river outflow where the drain comes out.
+	_batch.box("street", Vector3(0, 0.6, 32.6), Vector3(2.4, 1.2, 0.3), GreyboxBatch.HIDDEN + "wall")
+	_look("prison_outflow", Vector3(0, 0, 32.6), PI, PrisonParts.outflow)
 
 
 ## The old storm drain: a low concrete pipe under the block and the yard, out to the river (crouch to get through).

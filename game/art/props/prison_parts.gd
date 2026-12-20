@@ -592,3 +592,70 @@ static func drain(k: PartKit, w: float, l: float) -> void:
 		var y := 0.35 + i * 0.3
 		k.tube("metal", Color(0.12, 0.07, 0.04), PackedVector3Array([Vector3(-0.2, y, 0.4), Vector3(-0.2, y, 0.52), Vector3(0.2, y, 0.52),
 			Vector3(0.2, y, 0.4)]), 0.014, 6, false)
+
+
+## The compound's perimeter wall (D-1407; origin at its foot centre, `l` m along x, `h` high, 0.5 thick, both faces
+## dressed): cast concrete panels between pilasters every 3 m with recessed joints, a plinth, a sloped coping, rain
+## stains running down from the top and green damp rising from the foot, Y-posts on top carrying coiled razor
+## wire, a floodlight on every fourth pilaster.
+static func perimeter_wall(k: PartKit, l: float, h: float) -> void:
+	var conc := Color(0.17, 0.168, 0.158)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(l * 10.0)
+	k.box("paint_matte", conc, Vector3(0, h * 0.5, 0), Vector3(l, h, 0.46))
+	for s: float in [-1.0, 1.0]:
+		var z := s * 0.23
+		k.box("paint_matte", conc.darkened(0.12), Vector3(0, 0.15, z + s * 0.02), Vector3(l, 0.3, 0.04))   # plinth
+		k.box("paint_matte", Color(0.09, 0.12, 0.07), Vector3(0, 0.45, z + s * 0.003), Vector3(l, 0.5, 0.004))   # rising damp
+		var n := int(l / 3.0)
+		for i in n + 1:
+			var x := -l * 0.5 + i * l / float(n)
+			k.box("paint_matte", conc.lightened(0.05), Vector3(x, h * 0.5, z + s * 0.04), Vector3(0.35, h, 0.08))
+			if i < n:
+				for j in 2:   # horizontal panel joints
+					k.box("paint_matte", conc.darkened(0.35), Vector3(x + l / float(n) * 0.5, h * (0.33 + j * 0.33), z + s * 0.002), Vector3(l / float(n) - 0.35, 0.02, 0.004))
+				for t in 3:   # rain stains
+					var sx := x + rng.randf_range(0.3, l / float(n) - 0.3)
+					var sl := rng.randf_range(0.6, h * 0.7)
+					k.box("paint_matte", conc.darkened(rng.randf_range(0.25, 0.45)), Vector3(sx, h - sl * 0.5 - 0.15, z + s * 0.003),
+						Vector3(rng.randf_range(0.05, 0.25), sl, 0.004))
+	k.box("paint_matte", conc.lightened(0.08), Vector3(0, h + 0.06, 0), Vector3(l, 0.12, 0.6))   # coping
+	# Y-posts with razor wire coiled between.
+	var posts := int(l / 3.0)
+	for i in posts + 1:
+		var x := -l * 0.5 + i * l / float(posts)
+		k.box("metal", Color(0.2, 0.2, 0.2), Vector3(x, h + 0.35, 0), Vector3(0.05, 0.5, 0.05))
+		for s: float in [-1.0, 1.0]:
+			k.box("metal", Color(0.2, 0.2, 0.2), Vector3(x, h + 0.68, s * 0.14), Vector3(0.04, 0.4, 0.04), Basis(Vector3.RIGHT, -s * 0.6))
+		if i % 4 == 2:   # a floodlight
+			k.box("metal_dark", Color(0.05, 0.05, 0.05), Vector3(x, h + 0.75, 0.15), Vector3(0.3, 0.2, 0.15))
+			k.box("glass", Color(0.9, 0.9, 0.8), Vector3(x, h + 0.75, 0.23), Vector3(0.26, 0.16, 0.01))
+	var pts := PackedVector3Array()
+	var steps := int(l / 0.05)
+	for i in steps + 1:
+		var x := -l * 0.5 + i * 0.05
+		var a := i * 0.05 / 0.4 * TAU
+		pts.append(Vector3(x + sin(a) * 0.04, h + 0.55 + cos(a) * 0.25, sin(a) * 0.25))
+	k.tube("metal_bright", Color(0.55, 0.56, 0.57), pts, 0.006, 3, false)
+
+
+## The drain's outflow headwall at the river (D-1407; origin at its foot centre, the mouth facing +z): a concrete
+## headwall with wing walls, the round pipe mouth with a hinged grille hanging open, green weed and a tide line,
+## a trickle of black water out over a stained apron.
+static func outflow(k: PartKit) -> void:
+	var conc := Color(0.2, 0.2, 0.19)
+	k.box("paint_matte", conc, Vector3(0, 0.6, 0), Vector3(2.4, 1.2, 0.3))
+	k.box("paint_matte", conc.lightened(0.06), Vector3(0, 1.24, 0), Vector3(2.5, 0.08, 0.36))
+	for s: float in [-1.0, 1.0]:
+		k.box("paint_matte", conc.darkened(0.05), Vector3(s * 1.3, 0.45, 0.35), Vector3(0.2, 0.9, 0.8), Basis(Vector3.UP, s * 0.3))
+	k.cyl("paint_matte", Color(0.01, 0.01, 0.01), Vector3(0, 0.55, 0.0), Vector3(0, 0.55, 0.152), 0.42, -1.0, 20)
+	k.torus("paint_matte", conc.lightened(0.04), Vector3(0, 0.55, 0.16), Vector3.BACK, 0.45, 0.05, 24, 6)
+	k.box("paint_matte", Color(0.04, 0.08, 0.03), Vector3(0, 0.18, 0.152), Vector3(2.4, 0.3, 0.004))
+	k.push(Transform3D(Basis(Vector3.UP, -1.1), Vector3(-0.45, 0.55, 0.2)))   # grille, hinged on the left, swung open
+	for i in 7:
+		k.box("metal", Color(0.14, 0.06, 0.03), Vector3(0.1 + i * 0.12, 0, 0), Vector3(0.025, 0.8, 0.025))
+	for y: float in [-0.3, 0.0, 0.3]:
+		k.box("metal", Color(0.14, 0.06, 0.03), Vector3(0.46, y, 0), Vector3(0.84, 0.03, 0.02))
+	k.pop()
+	k.box("paint_matte", conc.darkened(0.3), Vector3(0, 0.01, 0.9), Vector3(2.2, 0.02, 1.5))
+	k.box("glass", Color(0.01, 0.012, 0.012), Vector3(0, 0.025, 0.9), Vector3(0.6, 0.01, 1.5))
