@@ -294,6 +294,33 @@ func _street() -> void:
 		car.rotation.y = PI * 0.5 + (PI if i % 2 == 1 else 0.0)
 		car.visibility_range_end = 140.0
 		add_child(car)
+	var parts := BuildingParts.Batch.new()   # D-1418: loading shutters, bands and pipes on the warehouses' street faces
 	for side in [-1, 1]:
 		_batch.box("street", Vector3(side * 48, 6.0, 40), Vector3(26, 12, 40), "warehouse")
 		_batch.box("street", Vector3(side * 50, 5.0, -40), Vector3(24, 10, 30), "warehouse")
+		_warehouse_face(parts, Vector3(side * 35.0, 0, 40.0), side, 40.0, 12.0)
+		_warehouse_face(parts, Vector3(side * 38.0, 0, -40.0), side, 30.0, 10.0)
+	parts.finish(self)
+
+
+## Dresses a warehouse's street face (D-1418): the wall face at `at` (ground, middle), facing −`side` on x, `l` long,
+## `h` tall: rolling shutters pulled down every 8 m, concrete bands at the floor line and the parapet, rainwater pipes.
+func _warehouse_face(parts: BuildingParts.Batch, at: Vector3, side: int, l: float, h: float) -> void:
+	var basis := Basis(Vector3.UP, -PI * 0.5 * side)
+	var out := basis * Vector3.BACK
+	var centre := at - out * BuildingParts.FACE
+	var bays := int(l / 8.0)
+	for i in bays:
+		var z := -l * 0.5 + (i + 0.5) * l / float(bays)
+		parts.put("street", "door_shutter_down", Transform3D(basis, centre + Vector3(0, 0, z)))
+	for y in [5.95, h + 0.06]:
+		parts.put("street", "band", Transform3D(basis * Basis.from_scale(Vector3(l, 1, 1)), centre + Vector3(0, y, 0)))
+	for z in [-l * 0.5 + 0.4, l * 0.5 - 0.4]:
+		var pipe := centre + Vector3(0, 0, z)
+		parts.put("street", "pipe_shoe", Transform3D(basis, pipe))
+		var f := 0
+		while f * 3.0 + 0.3 < h - 0.4:
+			var seg_h := minf(3.0, h - 0.4 - (f * 3.0 + 0.3))
+			parts.put("street", "pipe_seg", Transform3D(basis * Basis.from_scale(Vector3(1, seg_h / 3.0, 1)), pipe + Vector3(0, f * 3.0 + 0.3, 0)))
+			f += 1
+		parts.put("street", "pipe_top", Transform3D(basis, pipe + Vector3(0, h - 0.4, 0)))
