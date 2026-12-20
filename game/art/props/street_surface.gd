@@ -3,7 +3,6 @@ extends RefCounted
 ## The Harbour's road surface, part by part (realism pass, D-1220): what you see at your feet on an Indian street.
 ##   • kerbs along both road edges, in 1 m stones painted black and yellow, with gaps at the crossings;
 ##   • road markings: solid white edge lines, a broken centre line, zebra crossings and stop lines at every junction;
-##   • asphalt repair patches, darker and slightly raised;
 ##   • manhole covers (cast-iron ring, cross ribs, a pattern of studs, two lift holes) in the lanes;
 ##   • storm-drain grates (frame and bars) at the kerb;
 ##   • the pavement (D-1286): a covered drain along the kerb (concrete slabs with gaps, lift holes, now and then one
@@ -25,7 +24,6 @@ const KERB_W := 0.3
 const WHITE := Color(0.86, 0.86, 0.82)
 const YELLOW := Color(0.85, 0.66, 0.12)
 const KERB_DARK := Color(0.08, 0.08, 0.08)
-const PATCH := Color(0.07, 0.07, 0.075)
 const MATTE := Vector4(0.0, 0.55, 0.0, 0.25)      ## metallic, roughness, clear coat, grain (PartKit finish)
 const DRAIN_IN := 7.3                   ## the drain's slabs from the kerb's back …
 const PAVE_IN := 7.8                    ## … to the pavers (on the 20 cm block grid: the roads are at ±100)
@@ -147,15 +145,14 @@ static func _segment(st: SurfaceTool, w: Callable, a: float, b: float, rng: Rand
 				x += 1.0
 			var stop := j + dir * (HALF_W + 5.4)
 			_flat(st, w, stop - 0.15, stop + 0.15, 0.0 if dir > 0 else -6.4, 6.4 if dir > 0 else 0.0, WHITE)
-	# Repair patches: two or three per stretch, darker asphalt, roughly cut.
+	# Repair patches are gone (D-1509): as matte pieces on top of the wet road they cut dark, dry-looking holes in the
+	# reflections and read as slabs floating over the street. Their random draws stay, so the litter lands as before.
 	for k in rng.randi_range(2, 3):
-		var at := rng.randf_range(a + 3.0, b - 3.0)
-		if _near_junction(at, 5.0):
+		if _near_junction(rng.randf_range(a + 3.0, b - 3.0), 5.0):
 			continue
-		var across := rng.randf_range(-5.0, 5.0)
-		var lw := rng.randf_range(0.8, 2.2)
-		var ll := rng.randf_range(1.0, 3.5)
-		_flat(st, w, at, at + ll, across, across + lw, PATCH, Y - 0.003)
+		rng.randf_range(-5.0, 5.0)
+		rng.randf_range(0.8, 2.2)
+		rng.randf_range(1.0, 3.5)
 	_litter(st, w, a, b, rng)
 
 
