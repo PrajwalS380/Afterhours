@@ -160,16 +160,37 @@ static func _add_peak(st: SurfaceTool, col: Color, base: float) -> void:
 		bot.append(brow)
 	for iu in nu:
 		for iv in nv:
-			var stitch := iv == nv - 2 or iv == nv - 4
-			var tc := col.darkened(0.25) if stitch and iu % 2 == 0 else col
-			_quad(st, top[iu][iv], top[iu + 1][iv], top[iu + 1][iv + 1], top[iu][iv + 1], tc, Vector3.UP)
-			_quad(st, bot[iu][iv], bot[iu + 1][iv], bot[iu + 1][iv + 1], bot[iu][iv + 1], col.darkened(0.55), Vector3.DOWN)
+			_quad(st, top[iu][iv], top[iu + 1][iv], top[iu + 1][iv + 1], top[iu][iv + 1], col, Vector3.UP)
+			_quad(st, bot[iu][iv], bot[iu + 1][iv], bot[iu + 1][iv + 1], bot[iu][iv + 1], col.darkened(0.35), Vector3.DOWN)
 		# the rim at the tip
 		var a: Vector3 = top[iu][nv]
 		var b2: Vector3 = top[iu + 1][nv]
 		var out_n := ((a + b2) * 0.5 - StandInFace.HEAD_C)
 		out_n.y = 0.0
 		_quad(st, a, b2, bot[iu + 1][nv], bot[iu][nv], col.darkened(0.2), out_n.normalized())
+	# D-1500: the stitching is rows of short thread dashes following the brim's curve (whole darkened quads, 3 × 9 mm,
+	# read as holes punched in it): four rows, two dashes per segment, each 0.9 mm wide and just proud of the top.
+	var thread := col.darkened(0.3)
+	for vf: float in [0.3, 0.52, 0.72, 0.9]:
+		for iu in nu:
+			for dash: Array in [[0.08, 0.44], [0.56, 0.92]]:
+				var a0 := _peak_at(top, nv, iu + float(dash[0]), vf, 0.00045)
+				var a1 := _peak_at(top, nv, iu + float(dash[1]), vf, 0.00045)
+				var a0b := _peak_at(top, nv, iu + float(dash[0]), vf + 0.012, 0.00045)
+				var a1b := _peak_at(top, nv, iu + float(dash[1]), vf + 0.012, 0.00045)
+				_quad(st, a0, a1, a1b, a0b, thread, Vector3.UP)
+
+
+## A point on the peak's top grid at fractional column `u` (0 … nu) and fraction `v` out from the edge, lifted `lift`.
+static func _peak_at(top: Array, nv: int, u: float, v: float, lift: float) -> Vector3:
+	var iu := mini(int(u), top.size() - 2)
+	var fu := u - iu
+	var fv := clampf(v, 0.0, 1.0) * nv
+	var iv := mini(int(fv), nv - 1)
+	fv -= iv
+	var a: Vector3 = (top[iu][iv] as Vector3).lerp(top[iu][iv + 1], fv)
+	var b: Vector3 = (top[iu + 1][iv] as Vector3).lerp(top[iu + 1][iv + 1], fv)
+	return a.lerp(b, fu) + Vector3(0, lift, 0)
 
 
 ## The strap across the back opening, with its buckle.
