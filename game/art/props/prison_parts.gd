@@ -840,3 +840,27 @@ static func ambulance_livery(k: PartKit, stripe: Color) -> void:
 		k.torus("paint", Color(0.92, 0.92, 0.9), c + Vector3(0, -0.04, sz * 0.004), Vector3.BACK, 0.03, 0.006, 10, 4)
 	for sz: float in [-1.0, 1.0]:
 		k.box("paint", Color(0.75, 0.05, 0.04), Vector3(2.175, 0.55, sz * 0.6), Vector3(0.006, 0.4, 0.12))
+
+
+## A yard floodlight (D-1463; origin at the lamp's middle, the beam along −z, the wall roughly behind it, +z): a
+## die-cast housing with cooling fins on its back, a toughened glass front in a bezel that glows white, a U yoke on
+## pivot bolts and a square arm back to the wall plate, with its cable in a loop.
+static func floodlight(k: PartKit) -> void:
+	k.custom_mats["lens"] = NightKit.glow_mat(Color("ffffff"), 4.0)
+	var cast := Color(0.16, 0.17, 0.18)
+	k.box("cast", cast, Vector3(0, 0, 0.02), Vector3(0.44, 0.32, 0.1))
+	k.box("cast", cast.lightened(0.05), Vector3(0, 0, -0.04), Vector3(0.46, 0.34, 0.03))
+	k.box("lens", Color.WHITE, Vector3(0, 0, -0.056), Vector3(0.38, 0.26, 0.004))
+	for i in 9:
+		k.box("cast", cast.darkened(0.2), Vector3(-0.18 + i * 0.045, 0, 0.1), Vector3(0.012, 0.28, 0.07))
+	for s: float in [-1.0, 1.0]:
+		k.box("metal_dark", cast.darkened(0.3), Vector3(s * 0.25, 0, 0.0), Vector3(0.02, 0.06, 0.24))
+		k.cyl("metal", Color(0.5, 0.5, 0.5), Vector3(s * 0.23, 0, 0.0), Vector3(s * 0.265, 0, 0.0), 0.02, -1.0, 10)
+	k.box("metal_dark", cast.darkened(0.3), Vector3(0, 0, 0.12), Vector3(0.52, 0.06, 0.02))
+	k.box("metal_dark", cast.darkened(0.3), Vector3(0, 0, 0.21), Vector3(0.06, 0.06, 0.18))
+	k.box("metal_dark", cast.darkened(0.3), Vector3(0, 0, 0.3), Vector3(0.2, 0.26, 0.02))
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			k.bolt(Vector3(sx * 0.07, sy * 0.1, 0.29), Vector3.FORWARD, 0.008)
+	k.tube("rubber", Color(0.04, 0.04, 0.04), PackedVector3Array([Vector3(0.05, -0.1, 0.07), Vector3(0.1, -0.22, 0.15),
+		Vector3(0.06, -0.15, 0.25), Vector3(0.05, -0.05, 0.29)]), 0.01, 6)

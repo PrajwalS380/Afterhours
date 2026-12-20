@@ -479,6 +479,7 @@ func _lighting() -> void:
 		tube.size = Vector3(1.2, 0.05, 0.1)
 		NightKit.mesh(self, tube, NightKit.glow_mat(Color("eef6ff"), 3.0), p + Vector3(0, C.CEIL - 0.08, 0))
 	# Floodlights on the yard: hard white cones through the rain.
+	var poles := PartKit.new()        # D-1463: each fitting on a galvanised pole by the fence
 	for p in [Vector3(-C.YARD_X + 0.3, 6.0, 10.0), Vector3(C.YARD_X - 0.3, 6.0, 10.0), Vector3(C.YARD_X - 0.3, 6.0, 22.0)]:
 		var s := SpotLight3D.new()
 		s.light_color = Color("f2f6ff")
@@ -490,9 +491,21 @@ func _lighting() -> void:
 		add_child(s)
 		_lights_all.append(s)
 		s.look_at(C.STATIONS.yard + Vector3(-p.x * 0.2, 0, 0))
-		var head := BoxMesh.new()
-		head.size = Vector3(0.5, 0.3, 0.3)
-		NightKit.mesh(self, head, NightKit.glow_mat(Color("ffffff"), 4.0), p)
+		var lamp := Node3D.new()      # D-1463: the fitting itself, turned with its beam
+		lamp.name = "Floodlight"
+		lamp.transform = s.transform
+		add_child(lamp)
+		var fk := PartKit.new()
+		if not PartKit.cached("prison_floodlight"):
+			PrisonParts.floodlight(fk)
+		fk.commit(lamp, "Look", 60.0, "prison_floodlight")
+		var foot: Vector3 = lamp.transform * Vector3(0, 0, 0.31)
+		poles.cyl("metal", Color(0.55, 0.57, 0.57), Vector3(foot.x, 0, foot.z), foot + Vector3(0, 0.25, 0), 0.07, 0.055, 12)
+		poles.lathe("polymer", Color(0.1, 0.1, 0.1), foot + Vector3(0, 0.25, 0), Vector3.UP, PackedVector2Array([Vector2(0.06, 0.0),
+			Vector2(0.06, 0.02), Vector2(0.0, 0.04)]), 12)
+		poles.box("metal", Color(0.5, 0.52, 0.52), Vector3(foot.x, 0.01, foot.z), Vector3(0.3, 0.02, 0.3))
+		poles.box("metal", Color(0.45, 0.47, 0.47), foot + Vector3(0, -0.1, 0), Vector3(0.16, 0.3, 0.16))
+	poles.commit(self, "FloodPoles", 80.0)
 	# The watchtower's searchlight sweeps the yard.
 	_tower_lamp = SpotLight3D.new()
 	_tower_lamp.light_color = Color("fff4dc")
