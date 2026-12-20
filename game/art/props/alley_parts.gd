@@ -410,30 +410,35 @@ static func boat_apron(k: PartKit, w: float, d: float) -> void:
 ## and row layout), as one mesh with an additive material: the phone has no light slots left there, so the floor
 ## under the lit tubes was pitch black. Origin on the ground at the hall centre, like hall_roof.
 static func hall_light_pools(w: float, d: float, lift := 0.03) -> MeshInstance3D:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var spots: Array[Vector3] = []
 	var bays := int(round(w / 7.0))
 	for sz: float in [-1.0, 1.0]:
-		var z := sz * d * 0.22
 		for i in bays:
-			var x := -w * 0.5 + (i + 0.5) * w / float(bays)
-			var hx := 6.0
-			var hz := 5.5
-			var c := [Vector3(x - hx, lift, z - hz), Vector3(x + hx, lift, z - hz), Vector3(x + hx, lift, z + hz), Vector3(x - hx, lift, z + hz)]
-			var uv := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
-			for t: int in [0, 1, 2, 0, 2, 3]:
-				st.set_normal(Vector3.UP)
-				st.set_uv(uv[t])
-				st.add_vertex(c[t])
+			spots.append(Vector3(-w * 0.5 + (i + 0.5) * w / float(bays), lift, sz * d * 0.22))
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://game/art/shaders/light_pool.gdshader")
 	m.set_shader_parameter("grain", NightKit.noise(0.08, 128))
+	var mi := light_pools(spots, 6.0, 5.5, m)
+	mi.visibility_range_end = 90.0
+	return mi
+
+
+## One quad per spot (`hx` × `hz` half sizes, UV 0..1 across it), facing up, with `mat` (an additive pool of light).
+static func light_pools(spots: Array[Vector3], hx: float, hz: float, mat: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in spots:
+		var c := [p + Vector3(-hx, 0, -hz), p + Vector3(hx, 0, -hz), p + Vector3(hx, 0, hz), p + Vector3(-hx, 0, hz)]
+		var uv := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+		for t: int in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(uv[t])
+			st.add_vertex(c[t])
 	var mi := MeshInstance3D.new()
 	mi.name = "LightPools"
 	mi.mesh = st.commit()
-	mi.material_override = m
+	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = 90.0
 	return mi
 
 

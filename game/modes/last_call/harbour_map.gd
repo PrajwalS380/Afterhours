@@ -667,6 +667,8 @@ func _metro(c: Vector3) -> void:
 		metro_train.add_child(train)
 	metro_train.visible = false
 	add_child(metro_train)
+	if palette.realistic:   # D-1518: the concourse under the mezzanine lit by recessed panels, their light on the floor
+		_metro_concourse_lights(hall)
 	if palette.realistic:   # a backlit station-name box and a glass canopy over the door (D-1481)
 		var front := Node3D.new()
 		front.name = "MetroFront"
@@ -686,6 +688,50 @@ func _metro(c: Vector3) -> void:
 		loot_points.append({"pos": hall + Vector3(x + 3, 0, 4), "tier": "high", "kind": "register"})
 	_props("metro", c + Vector3(0, 0, 45), 8, 60)
 	_lamp(hall + Vector3(0, 0, 25), Color("3de0ff"), "metro")
+
+
+## D-1518: recessed LED panels in the mezzanine's underside over the concourse (the ground floor south of the
+## void) and a soft pool of their light on the floor under each, since the phone has no light slots left there and
+## the concourse was pitch black. Both go dark in the Metro's power cut (sector_glows).
+func _metro_concourse_lights(hall: Vector3) -> void:
+	var k := PartKit.new()
+	k.custom_mats["lamp"] = sector_glow("metro", Color(0.9, 0.95, 1.0), 1.5)
+	var spots: Array[Vector3] = []
+	for px: float in [-25.0, -15.0, -5.0, 5.0, 15.0, 25.0]:
+		for pz: float in [-4.5, 2.0, 8.5]:   # clear of the ramp's hole by the south wall
+			var p := Vector3(px, FLOOR_H - 0.25 - 0.012, pz)   # under the slab (0.25 thick)
+			k.box("paint_matte", Color(0.7, 0.7, 0.68), p + Vector3(0, 0.005, 0), Vector3(1.3, 0.02, 0.7))   # the trim
+			k.box("lamp", Color.WHITE, p - Vector3(0, 0.008, 0), Vector3(1.2, 0.01, 0.6))
+			spots.append(Vector3(px, 0.03, pz))
+	var node := Node3D.new()
+	node.name = "MetroConcourseLights"
+	node.position = hall
+	add_child(node)
+	for mi: MeshInstance3D in k.commit(node, "panels", 120.0):
+		if mi:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pool := StandardMaterial3D.new()
+	pool.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pool.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	pool.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	pool.disable_fog = true
+	pool.albedo_color = Color(0.3, 0.32, 0.34)
+	var g := GradientTexture2D.new()
+	g.fill = GradientTexture2D.FILL_RADIAL
+	g.fill_from = Vector2(0.5, 0.5)
+	g.fill_to = Vector2(1.0, 0.5)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1))
+	grad.set_color(1, Color(0, 0, 0))
+	grad.add_point(0.5, Color(0.3, 0.3, 0.3))   # a broad, soft spill that overlaps its neighbours
+	g.gradient = grad
+	g.width = 128
+	g.height = 128
+	pool.albedo_texture = g
+	sector_glows["metro"].append(pool)     # a power cut turns it to a faint grey: as good as dark
+	var pools := AlleyParts.light_pools(spots, 7.0, 5.5, pool)
+	pools.visibility_range_end = 90.0
+	node.add_child(pools)
 
 
 func _rooftops(c: Vector3) -> void:
