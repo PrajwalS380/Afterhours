@@ -286,7 +286,24 @@ static func _quay(k: PartKit, ring: bool) -> void:
 		var x := -1.875 + i * 1.25
 		k.box("paint_matte", Color(0.11, 0.105, 0.1) if i % 2 else Color(0.1, 0.097, 0.092), Vector3(x, 1.12, 0), Vector3(1.235, 0.16, 0.7))
 	k.box("rubber", Color(0.01, 0.01, 0.01), Vector3(2.49, 0.52, 0), Vector3(0.02, 1.04, 0.57))                    # expansion joint
+	# D-1507: a yellow safety line painted along the coping's sea edge, worn through in patches.
+	for i in 6:
+		if i == 2 or i == 5:
+			continue
+		var x := -2.08 + i * 0.83
+		k.box("paint_matte", Color(0.48, 0.38, 0.06), Vector3(x, 1.2025, 0.27), Vector3(0.8, 0.005, 0.1))
 	if ring:
+		# A cast-iron mooring bollard on the coping: a bolted base plate, a waisted post with a flared cap that
+		# keeps a rope from riding off, painted black and worn to rust on the cap's rim where the ropes rub.
+		var b := Vector3(-1.0, 1.2, 0.0)
+		k.box("metal_dark", Color(0.05, 0.05, 0.05), b + Vector3(0, 0.02, 0), Vector3(0.46, 0.04, 0.46))
+		for bx: float in [-0.18, 0.18]:
+			for bz: float in [-0.18, 0.18]:
+				k.cyl("metal", Color(0.12, 0.08, 0.05), b + Vector3(bx, 0.04, bz), b + Vector3(bx, 0.07, bz), 0.022, -1.0, 6)
+		k.lathe("metal_dark", Color(0.055, 0.055, 0.055), b + Vector3(0, 0.04, 0), Vector3.UP, PackedVector2Array([
+			Vector2(0.17, 0.0), Vector2(0.15, 0.06), Vector2(0.12, 0.2), Vector2(0.115, 0.32), Vector2(0.13, 0.4),
+			Vector2(0.19, 0.44), Vector2(0.19, 0.47), Vector2(0.14, 0.5), Vector2(0.0, 0.51)]), 16)
+		k.torus("metal", Color(0.16, 0.08, 0.035), b + Vector3(0, 0.495, 0), Vector3.UP, 0.18, 0.012, 16, 4)   # rust on the rim
 		var p := Vector3(0, -0.4, 0.33)
 		k.box("metal", Color(0.12, 0.06, 0.03), p + Vector3(0, 0.12, 0), Vector3(0.14, 0.14, 0.04))
 		k.torus("metal", Color(0.14, 0.07, 0.03), p + Vector3(0, -0.02, 0.04), Vector3.FORWARD, 0.12, 0.016, 16, 6)
