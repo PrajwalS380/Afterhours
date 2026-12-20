@@ -462,6 +462,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-411 | Prison infirmary cabinet and door: green first-aid signs instead of red crosses (D-1450). | D-1450 | **done** |
 | L-412 | Tutorial garage: ribbed stash panel on its last screw, chained tube fitting (D-1451). | D-1451 | **done** |
 | L-413 | Hideout phone body and the charger cable over the bed edge (D-1452). | D-1452 | **done** |
+| L-414 | Crew HQ: planning table, evidence board, lockers, workbench, trophy shelf, roller shutter and lights modelled (D-1453). | D-1453 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
