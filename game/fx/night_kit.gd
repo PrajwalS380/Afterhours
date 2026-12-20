@@ -151,9 +151,10 @@ static func set_road_lights(m: ShaderMaterial, lights: Array) -> void:
 	m.set_shader_parameter("light_count", n)
 
 
-static func plaster(paint: Color, floor_y: float, peel := 0.35) -> ShaderMaterial:
+static func plaster(paint: Color, floor_y: float, peel := 0.35, outdoor := 0.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = PLASTER
+	m.set_shader_parameter("outdoor", outdoor)
 	m.set_shader_parameter("paint", paint)
 	m.set_shader_parameter("floor_y", floor_y)
 	m.set_shader_parameter("peel", peel)

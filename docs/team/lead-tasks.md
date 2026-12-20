@@ -497,6 +497,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-446 | Concrete puddles and the lobby's city night sky (D-1485). | D-1485 | **done** |
 | L-447 | Strap colour from the look outside matches; team colour kept in matches (D-1486). | D-1486 | **done** |
 | L-448 | Backlit station name box with line badge; framed, hung platform boards (D-1487). | D-1487 | **done** |
+| L-449 | Outdoor plaster: rain streaks under ledges and a street soot band (D-1488). | D-1488 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -7,6 +7,10 @@ uniform vec3 under : source_color = vec3(0.5, 0.51, 0.5);   // cement grey (warm
 uniform float floor_y = 0.0;         // world height of this room's floor
 uniform float room_h = 3.0;
 uniform float peel : hint_range(0.0, 1.0) = 0.35;
+// Outside walls (D-1488): rain runs off each storey's ledge and sills and leaves grey-brown streaks down the paint,
+// strongest just under the ledge; 0 for rooms.
+uniform float outdoor : hint_range(0.0, 1.0) = 0.0;
+uniform float storey = 3.0;          // m between ledges on an outside wall
 uniform sampler2D grain_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
 
 varying vec3 world_pos;
@@ -38,6 +42,15 @@ void fragment() {
 	vec3 col = mix(paint * (0.88 + 0.24 * g), old_coat * (0.8 + 0.3 * g), peeled);
 	float stain = clamp(damp + top, 0.0, 1.0);
 	col = mix(col, col * vec3(0.6, 0.62, 0.52), stain);   // damp leaves a dull green-brown, not just a shadow
+	if (outdoor > 0.0 && n.y < 0.5) {
+		float below = storey - mod(max(h, 0.0), storey);   // metres under the next ledge
+		float run = texture(grain_noise, vec2(p.x * 0.55, h * 0.03)).r;
+		float fine_run = texture(grain_noise, vec2(p.x * 3.0 + 0.3, h * 0.06)).r;
+		float streak = smoothstep(0.4, 0.68, run * 0.7 + fine_run * 0.3) * smoothstep(2.9, 0.1, below);
+		col = mix(col, col * vec3(0.5, 0.48, 0.45), streak * outdoor * 0.85);
+		// a soot line along the street: exhaust and dust in the first metre and a half
+		col *= mix(1.0, 0.78, smoothstep(1.6, 0.2, h) * outdoor);
+	}
 	ALBEDO = col;
 	ROUGHNESS = mix(0.82, 0.6, damp);
 	SPECULAR = 0.35;
