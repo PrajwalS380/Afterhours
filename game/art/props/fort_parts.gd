@@ -137,7 +137,18 @@ static func field_tent(k: PartKit) -> void:
 				Vector2(0.45, 0), Vector2(hw, 0), Vector2(hw, eave - y0), Vector2(0, ridge - y0), Vector2(-hw, eave - y0)])
 		k.plate("cloth", canvas.lightened(0.03), Vector3(0, y0, sz * hd), Vector3.RIGHT, Vector3.UP, outline, 0.02)
 	k.box("cloth", Color(0.02, 0.02, 0.018), Vector3(0, y0 + 0.8, -hd + 0.3), Vector3(0.88, 1.58, 0.02))   # dark inside
-	k.box("cloth", Color(0.62, 0.6, 0.55), Vector3(0, 0.6, -hd - 0.025), Vector3(1.1, 0.42, 0.012))        # cross panel
+	# D-1470: the first-aid sign (white cross on green, never a red cross: D-1450) as a lightbox over the door, on a
+	# bracket from the front pole, its cable down the pole.
+	var green := Color(0.02, 0.36, 0.16)
+	var lb := Vector3(0, 0.62, -hd - 0.1)
+	k.custom_mats["glow_g"] = NightKit.glow_mat(green.lightened(0.15), 1.6)
+	k.custom_mats["glow_w"] = NightKit.glow_mat(Color(0.95, 1.0, 0.95), 2.0)
+	k.box("paint", Color(0.1, 0.1, 0.1), lb, Vector3(0.5, 0.5, 0.08))
+	k.box("glow_g", Color.WHITE, lb + Vector3(0, 0, -0.041), Vector3(0.44, 0.44, 0.002))
+	k.box("glow_w", Color.WHITE, lb + Vector3(0, 0, -0.043), Vector3(0.3, 0.1, 0.002))
+	k.box("glow_w", Color.WHITE, lb + Vector3(0, 0, -0.043), Vector3(0.1, 0.3, 0.002))
+	k.box("metal_dark", IRON, lb + Vector3(0, 0.25, 0.08), Vector3(0.04, 0.03, 0.2))
+	k.cyl("rubber", Color(0.05, 0.05, 0.05), lb + Vector3(0.05, 0.25, 0.08), Vector3(0.05, y0 + 0.4, -hd - 0.01), 0.006, -1.0, 4)
 	k.tube("cloth", canvas.darkened(0.1), PackedVector3Array([Vector3(-0.5, y0 + 1.62, -hd - 0.06), Vector3(0.5, y0 + 1.62, -hd - 0.06)]), 0.07, 10)   # rolled flap
 	for sx: float in [-0.35, 0.35]:
 		k.torus("cloth", Color(0.55, 0.5, 0.38), Vector3(sx, y0 + 1.62, -hd - 0.06), Vector3(1, 0, 0), 0.075, 0.008, 12, 4)
@@ -155,9 +166,9 @@ static func field_tent(k: PartKit) -> void:
 			k.cyl("metal_dark", IRON, p2, p2 + Vector3(0, 0.12, 0), 0.012, -1.0, 6)
 	k.box("wood", Color(0.36, 0.28, 0.18), Vector3(0.85, y0 + 0.22, -hd - 0.45), Vector3(0.6, 0.44, 0.4))   # supply crate
 	k.box("wood", Color(0.25, 0.19, 0.12), Vector3(0.85, y0 + 0.445, -hd - 0.45), Vector3(0.62, 0.02, 0.42))
-	k.box("cloth", Color(0.62, 0.6, 0.55), Vector3(0.85, y0 + 0.22, -hd - 0.656), Vector3(0.2, 0.2, 0.01))
-	k.box("cloth", Color(0.55, 0.1, 0.08), Vector3(0.85, y0 + 0.22, -hd - 0.662), Vector3(0.14, 0.04, 0.004))
-	k.box("cloth", Color(0.55, 0.1, 0.08), Vector3(0.85, y0 + 0.22, -hd - 0.662), Vector3(0.04, 0.14, 0.004))
+	k.box("paint", green, Vector3(0.85, y0 + 0.22, -hd - 0.656), Vector3(0.2, 0.2, 0.01))                # stencilled
+	k.box("paint", Color(0.85, 0.86, 0.82), Vector3(0.85, y0 + 0.22, -hd - 0.662), Vector3(0.14, 0.04, 0.004))   # first-aid
+	k.box("paint", Color(0.85, 0.86, 0.82), Vector3(0.85, y0 + 0.22, -hd - 0.662), Vector3(0.04, 0.14, 0.004))   # sign
 
 
 ## The mounted searchlight's tripod (origin at the lamp's pivot, 1.2 m up): three splayed steel legs with rubber
@@ -380,6 +391,24 @@ static func rubble(k: PartKit, s: float, seed_i: int) -> void:
 		for b in 5:
 			var d := Vector3(cos(b * 1.3), 0, sin(b * 1.3)) * 0.12
 			k.cyl("cloth", Color(0.2, 0.16, 0.07), p + Vector3(0, 0.25 * s, 0), p + Vector3(0, 0.25 * s, 0) + d + Vector3(0, 0.3, 0), 0.008, 0.002, 4)
+
+
+## A broken gate's planks on the ground (D-1470; origin on the ground): split boards lying across each other, torn
+## ends of pale fresh wood, a bent iron strap with its nails.
+static func splinters(k: PartKit) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 919
+	var timber := Color(0.3, 0.2, 0.12)
+	for i in 7:
+		var l := rng.randf_range(0.7, 1.6)
+		var a := rng.randf() * PI
+		var c := Vector3(rng.randf_range(-0.8, 0.8), 0.04 + i * 0.035, rng.randf_range(-0.5, 0.5))
+		var b := Basis(Vector3.UP, a) * Basis(Vector3.FORWARD, rng.randf_range(-0.12, 0.12))
+		k.box("wood", timber.lightened(rng.randf_range(-0.05, 0.08)), c, Vector3(l, 0.05, 0.2), b)
+		k.box("wood", Color(0.62, 0.48, 0.3), c + b * Vector3(l * 0.5, 0, 0), Vector3(0.06, 0.045, 0.17), b * Basis(Vector3.UP, 0.4))   # torn end
+	k.tube("metal_dark", IRON, PackedVector3Array([Vector3(-0.6, 0.05, 0.3), Vector3(-0.1, 0.12, 0.35), Vector3(0.3, 0.05, 0.2)]), 0.012, 4, false)
+	for i in 3:
+		k.cyl("metal_dark", IRON, Vector3(-0.4 + i * 0.3, 0.08, 0.32), Vector3(-0.4 + i * 0.3, 0.15, 0.33), 0.004, -1.0, 4)
 
 
 ## An iron railing `l` m long on x (D-1410; origin at its foot centre, 1 m tall): square posts every metre leaded

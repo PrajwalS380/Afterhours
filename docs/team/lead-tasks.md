@@ -479,6 +479,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-428 | Night market date: chai tin sign board, tube-light battens, lit far shutter, floating window slab removed (D-1467). | D-1467 | **done** |
 | L-429 | Business ceiling lights: enamel pendants and tube battens, one mesh, no shadow (D-1468). | D-1468 | **done** |
 | L-430 | Intro street: bundled sagging cables as one mesh, neon sign board and colour (D-1469). | D-1469 | **done** |
+| L-431 | Fort: first-aid lightbox on the field tent, crate red cross replaced, breach rubble and gate splinters (D-1470). | D-1470 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -396,10 +396,7 @@ func _make_prop(id: String, p: Dictionary) -> void:
 			node = palette.box(id, at + Vector3(0, 1.1, 0), Vector3(3.0, 2.2, 2.4), "awning")
 			_hide_box(node)
 			_look(node, "fort_tent", FortParts.field_tent)
-			var plus := BoxMesh.new()
-			plus.size = Vector3(0.9, 0.25, 0.05)
-			NightKit.mesh(node, plus, NightKit.glow_mat(Color("3dff8a"), 1.5), Vector3(0, 0.6, -1.23))
-			NightKit.mesh(node, plus, NightKit.glow_mat(Color("3dff8a"), 1.5), Vector3(0, 0.6, -1.23), Vector3(0, 0, PI / 2))
+			# (its lit first-aid sign is part of the tent's look, D-1470)
 		"mounted_light":
 			node = Node3D.new()
 			node.name = id
@@ -495,15 +492,10 @@ func show_prop(id: String, p: Dictionary) -> void:
 	if str(p.kind) in ["gate", "wall"] and not _rubble.has(id):
 		_rubble[id] = true
 		var at: Vector3 = p.pos
-		for k in 5:   # a spill of stone and splinters, low enough to climb over
-			var r := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(0.6 + 0.2 * k, 0.3 + 0.08 * k, 0.5 + 0.15 * k)
-			r.mesh = bm
-			r.material_override = palette.material_for("timber" if str(p.kind) == "gate" and k % 2 == 0 else "fort_stone")
-			add_child(r)
-			r.position = at + Vector3((k - 2) * 0.9, 0.15, (k % 3 - 1) * 0.7)
-			r.rotation_degrees = Vector3(k * 11, k * 37, k * 7)
+		# A spill of stone (and the gate's splintered planks), low enough to climb over (D-1470: the Fort's own rubble).
+		_look(self, "fort_breach_rubble", func(k: PartKit) -> void: FortParts.rubble(k, 1.3, 404), at, float(id.hash() % 628) / 100.0)
+		if str(p.kind) == "gate":
+			_look(self, "fort_gate_splinters", FortParts.splinters, at + Vector3(0, 0, 0.4), float(id.hash() % 314) / 100.0)
 	node.queue_free()
 
 
