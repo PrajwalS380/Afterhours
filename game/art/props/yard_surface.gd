@@ -29,7 +29,11 @@ const GRASS := Color(0.12, 0.17, 0.05)
 const DRY_GRASS := Color(0.2, 0.18, 0.09)
 ## [metallic, roughness] per kind: the high ground drains (less shine), oil and tracks shine, the joints are dull.
 const FINISH := {"joint": Vector2(0.0, 0.35), "dust": Vector2(0.0, 0.7), "repour": Vector2(0.0, 0.45),
-	"oil": Vector2(0.0, 0.12), "track": Vector2(0.0, 0.3), "weed": Vector2(0.0, 0.85)}
+	"oil": Vector2(0.0, 0.12), "track": Vector2(0.0, 0.3), "weed": Vector2(0.0, 0.85), "glass": Vector2(0.0, 0.05)}
+const Y_WASTE := 0.009
+## D-1475: how much is dropped on each sector's open ground, and how far out from its centre.
+const WASTE := {"market": [380, 40.0], "nightclub": [240, 45.0], "fish_market": [220, 60.0], "warehouses": [160, 70.0],
+	"containers": [160, 70.0], "apartments": [150, 60.0], "metro": [150, 60.0], "rooftops": [120, 60.0]}
 const SKIP := ["docks"]               ## the Docks' quay has its own ground (DocksDressing)
 const TRUCK_YARDS := ["warehouses", "containers"]
 
@@ -66,6 +70,7 @@ static func add(root: Node3D, sectors: Dictionary, blocked: Array, walls: Array)
 		for r: Rect2 in walls:
 			if area.has_point(r.get_center()):
 				_weeds(put, r, near, rng)
+		_waste(put, id, c, near, rng)
 		var keys := quarters.keys()
 		keys.sort()
 		for key: Vector2i in keys:
@@ -229,6 +234,202 @@ static func _blob(put: Callable, p: Vector3, r: float, squash: float, rng: Rando
 		var tri := [p, b, a] if (b - p).cross(a - p).y > 0.0 else [p, a, b]
 		for q: Vector3 in tri:
 			_vert(st, q, Vector3.UP, mid_col if q == p else col, kind)
+
+
+## What people leave on the ground (D-1475), by sector, flat on the slabs (no draw calls of its own: it goes into the
+## quarter meshes): everywhere paper scraps and crumpled balls, plastic wrappers, bottle caps, cigarette ends, dead
+## leaves; the Market Square's ring of stalls drops banana leaves, cabbage leaves, onion skins, marigold petals,
+## flattened cardboard and broken crate slats; the Nightclub's car park plastic cups, flyers and broken glass; the
+## Fish Market blue net scraps, polystyrene crumbs and rubber bands; the truck yards cut packing straps, splinters
+## and rope ends.
+static func _waste(put: Callable, id: String, c: Vector3, near: Array, rng: RandomNumberGenerator) -> void:
+	var spec: Array = WASTE.get(id, [100, 60.0])
+	var n: int = spec[0]
+	var reach: float = spec[1]
+	for i in n:
+		var p := Vector3.ZERO
+		if id == "market" and i % 3 != 0:      # thick round the stalls (a ring 32 m out)
+			var a := rng.randf_range(0.0, TAU)
+			var r := 32.0 + rng.randf_range(-4.0, 5.0)
+			p = c + Vector3(cos(a) * r, 0.0, sin(a) * r)
+		else:
+			p = c + Vector3(rng.randf_range(-reach, reach), 0.0, rng.randf_range(-reach, reach))
+		if _hits(Rect2(p.x - 0.4, p.z - 0.4, 0.8, 0.8), near):
+			continue
+		p.y = Y_WASTE + rng.randf_range(0.0, 0.002)
+		var yaw := rng.randf_range(0.0, TAU)
+		var roll := rng.randf()
+		match id:
+			"market":
+				if roll < 0.2:
+					_banana_leaf(put, p, yaw, rng)
+				elif roll < 0.35:
+					_shape(put, p, yaw, _round(0.07, 0.9, rng), Color(0.13, 0.22, 0.06).darkened(rng.randf_range(0.0, 0.3)), "weed")
+				elif roll < 0.47:
+					for k in 3:
+						_shape(put, p + Vector3(rng.randf_range(-0.08, 0.08), 0.0002 * k, rng.randf_range(-0.08, 0.08)),
+							rng.randf_range(0.0, TAU), _round(0.02, 0.5, rng), Color(0.38, 0.22, 0.1), "dust")
+				elif roll < 0.58:
+					for k in 6:
+						_shape(put, p + Vector3(rng.randf_range(-0.12, 0.12), 0.0002 * k, rng.randf_range(-0.12, 0.12)),
+							rng.randf_range(0.0, TAU), _round(0.012, 0.7, rng), Color(0.75, 0.32, 0.02), "weed")
+				elif roll < 0.68:
+					var w := rng.randf_range(0.25, 0.5)
+					var h := rng.randf_range(0.2, 0.4)
+					_shape(put, p, yaw, PackedVector2Array([Vector2(-w, -h), Vector2(w, -h * 0.9), Vector2(w * 0.95, h),
+						Vector2(-w, h * 0.95)]), Color(0.22, 0.15, 0.08), "dust")
+					_shape(put, p + Vector3(0, 0.0005, 0), yaw, PackedVector2Array([Vector2(-w, -0.01), Vector2(w, -0.01),
+						Vector2(w, 0.01), Vector2(-w, 0.01)]), Color(0.15, 0.1, 0.05), "dust")   # the fold
+				elif roll < 0.78:
+					for k in 2:
+						var l := rng.randf_range(0.2, 0.45)
+						_shape(put, p + Vector3(0, 0.003 * k, 0), yaw + k * rng.randf_range(0.3, 1.2), PackedVector2Array([
+							Vector2(-l, -0.03), Vector2(l, -0.03), Vector2(l * 0.92, 0.03), Vector2(-l, 0.03)]),
+							Color(0.25, 0.17, 0.09).darkened(rng.randf_range(0.0, 0.25)), "dust")
+				else:
+					_litter_bit(put, p, yaw, roll, rng)
+			"nightclub":
+				if roll < 0.2:
+					_shape(put, p, yaw, _round(0.04, 1.0, rng), Color(0.6, 0.6, 0.62), "dust")          # a crushed cup
+					_shape(put, p + Vector3(0, 0.0005, 0), yaw, _round(0.028, 1.0, rng), Color(0.42, 0.42, 0.44), "dust")
+				elif roll < 0.35:
+					var fc: Color = [Color(0.6, 0.05, 0.3), Color(0.05, 0.3, 0.55), Color(0.65, 0.5, 0.05)][rng.randi() % 3]
+					_shape(put, p, yaw, PackedVector2Array([Vector2(-0.07, -0.1), Vector2(0.07, -0.1), Vector2(0.07, 0.1),
+						Vector2(-0.07, 0.1)]), fc, "dust")
+				elif roll < 0.5:
+					for k in rng.randi_range(4, 8):
+						var q := p + Vector3(rng.randf_range(-0.15, 0.15), 0.0, rng.randf_range(-0.15, 0.15))
+						var g := rng.randf_range(0.008, 0.02)
+						_shape(put, q, rng.randf_range(0.0, TAU), PackedVector2Array([Vector2(0, g), Vector2(g * 0.8, -g * 0.6),
+							Vector2(-g * 0.7, -g * 0.4)]), Color(0.3, 0.42, 0.32), "glass")
+				elif roll < 0.75:
+					for k in rng.randi_range(2, 5):                                                     # cigarette ends
+						var q := p + Vector3(rng.randf_range(-0.2, 0.2), 0.0, rng.randf_range(-0.2, 0.2))
+						_litter_bit(put, q, rng.randf_range(0.0, TAU), 0.85, rng)
+				else:
+					_litter_bit(put, p, yaw, roll, rng)
+			"fish_market":
+				if roll < 0.25:
+					for k in 4:
+						var q := p + Vector3(rng.randf_range(-0.12, 0.12), 0.0003 * k, rng.randf_range(-0.12, 0.12))
+						_strip_at(put, q, rng.randf_range(0.0, TAU), rng.randf_range(0.08, 0.2), 0.004, Color(0.05, 0.18, 0.4))
+				elif roll < 0.45:
+					for k in rng.randi_range(3, 7):
+						var q := p + Vector3(rng.randf_range(-0.1, 0.1), 0.0, rng.randf_range(-0.1, 0.1))
+						_shape(put, q, rng.randf_range(0.0, TAU), _round(0.012, 0.8, rng), Color(0.55, 0.56, 0.55), "dust")
+				elif roll < 0.6:
+					_shape(put, p, yaw, _ring(0.025, 0.003), Color(0.45, 0.12, 0.1), "dust")
+				else:
+					_litter_bit(put, p, yaw, roll, rng)
+			"warehouses", "containers":
+				if roll < 0.3:
+					var sc: Color = [Color(0.05, 0.12, 0.35), Color(0.5, 0.38, 0.02), Color(0.06, 0.06, 0.06)][rng.randi() % 3]
+					var l := rng.randf_range(0.4, 1.1)
+					var bend := rng.randf_range(-0.4, 0.4)
+					var a := p
+					for k in 4:                                                                       # a cut strap, curling
+						var b := a + Vector3(cos(yaw + bend * k), 0.0, sin(yaw + bend * k)) * l * 0.25
+						_strip(put, a, b, 0.008, sc, "dust")
+						a = b
+				elif roll < 0.5:
+					for k in rng.randi_range(2, 4):
+						var q := p + Vector3(rng.randf_range(-0.2, 0.2), 0.0, rng.randf_range(-0.2, 0.2))
+						_strip_at(put, q, rng.randf_range(0.0, TAU), rng.randf_range(0.05, 0.18), 0.008, Color(0.28, 0.2, 0.11))
+				elif roll < 0.6:
+					_strip_at(put, p, yaw, rng.randf_range(0.15, 0.35), 0.006, Color(0.34, 0.3, 0.2))     # rope end
+				else:
+					_litter_bit(put, p, yaw, roll, rng)
+			_:
+				_litter_bit(put, p, yaw, roll, rng)
+
+
+## One piece of everyday litter, picked by `roll`.
+static func _litter_bit(put: Callable, p: Vector3, yaw: float, roll: float, rng: RandomNumberGenerator) -> void:
+	var r := fmod(roll * 7.31, 1.0)
+	if r < 0.3:
+		var paper: Color = [Color(0.45, 0.44, 0.42), Color(0.38, 0.35, 0.28), Color(0.3, 0.3, 0.29)][rng.randi() % 3]
+		var pw := rng.randf_range(0.05, 0.14)
+		var ph := rng.randf_range(0.04, 0.1)
+		_shape(put, p, yaw, PackedVector2Array([Vector2(-pw, -ph), Vector2(pw, -ph * 0.8), Vector2(pw * 0.9, ph),
+			Vector2(-pw * 0.7, ph * 0.9)]), paper, "dust")
+	elif r < 0.5:
+		var wrap: Color = [Color(0.06, 0.16, 0.45), Color(0.5, 0.1, 0.25), Color(0.45, 0.45, 0.45), Color(0.5, 0.38, 0.05)][rng.randi() % 4]
+		_shape(put, p, yaw, _round(rng.randf_range(0.05, 0.12), 0.6, rng), wrap, "oil")
+	elif r < 0.65:
+		_shape(put, p, 0.0, _round(0.013, 1.0, rng), [Color(0.45, 0.06, 0.05), Color(0.4, 0.4, 0.42)][rng.randi() % 2], "track")
+	elif r < 0.85:
+		_shape(put, p, yaw, PackedVector2Array([Vector2(-0.016, -0.004), Vector2(0.0, -0.004), Vector2(0.0, 0.004),
+			Vector2(-0.016, 0.004)]), Color(0.5, 0.28, 0.1), "dust")
+		_shape(put, p, yaw, PackedVector2Array([Vector2(0.0, -0.004), Vector2(0.02, -0.004), Vector2(0.02, 0.004),
+			Vector2(0.0, 0.004)]), Color(0.55, 0.55, 0.53), "dust")
+	else:
+		for k in rng.randi_range(2, 4):
+			var leaf := Color(0.2, 0.13, 0.05).lerp(Color(0.14, 0.17, 0.05), rng.randf())
+			var l := rng.randf_range(0.04, 0.08)
+			_shape(put, p + Vector3(rng.randf_range(-0.1, 0.1), 0.0003 * k, rng.randf_range(-0.1, 0.1)), rng.randf_range(0.0, TAU),
+				PackedVector2Array([Vector2(-l, 0), Vector2(0, l * 0.35), Vector2(l, 0), Vector2(0, -l * 0.35)]), leaf, "weed")
+
+
+## A banana leaf thrown down at a stall: a long blade torn into strips along its ribs, the midrib paler.
+static func _banana_leaf(put: Callable, p: Vector3, yaw: float, rng: RandomNumberGenerator) -> void:
+	var l := rng.randf_range(0.45, 0.8)
+	var w := l * 0.22
+	var green := Color(0.1, 0.2, 0.05).darkened(rng.randf_range(0.0, 0.35))
+	var tears := rng.randi_range(2, 4)
+	for t in tears:                                    # the blade, torn across into separate strips
+		var x0 := -l * 0.5 + l * t / tears + 0.01
+		var x1 := -l * 0.5 + l * (t + 1) / tears - 0.01
+		for side: float in [-1.0, 1.0]:
+			var taper0 := 1.0 - pow(absf(x0 / (l * 0.5)), 3.0)
+			var taper1 := 1.0 - pow(absf(x1 / (l * 0.5)), 3.0)
+			_shape(put, p, yaw, PackedVector2Array([Vector2(x0, 0.006 * side), Vector2(x1, 0.006 * side),
+				Vector2(x1, w * taper1 * side), Vector2(x0, w * taper0 * side)]), green.lightened(0.04 * t), "weed")
+	_shape(put, p + Vector3(0, 0.0006, 0), yaw, PackedVector2Array([Vector2(-l * 0.5, -0.008), Vector2(l * 0.5, -0.004),
+		Vector2(l * 0.5, 0.004), Vector2(-l * 0.5, 0.008)]), Color(0.28, 0.3, 0.12), "weed")
+
+
+## A flat polygon on the ground at `p`, turned by `yaw`.
+static func _shape(put: Callable, p: Vector3, yaw: float, outline: PackedVector2Array, col: Color, kind: String) -> void:
+	var tris := Geometry2D.triangulate_polygon(outline)
+	if tris.is_empty():
+		return
+	var st: SurfaceTool = put.call(p)
+	var bs := Basis(Vector3.UP, yaw)
+	for i in range(0, tris.size(), 3):
+		var q := []
+		for j in 3:
+			var v: Vector2 = outline[tris[i + j]]
+			q.append(p + bs * Vector3(v.x, 0.0, v.y))
+		var tri := [q[0], q[2], q[1]] if ((q[1] as Vector3) - (q[0] as Vector3)).cross((q[2] as Vector3) - (q[0] as Vector3)).y > 0.0 else q
+		for v: Vector3 in tri:
+			_vert(st, v, Vector3.UP, col, kind)
+
+
+## A ragged round outline `r` across, squashed to `squash` one way.
+static func _round(r: float, squash: float, rng: RandomNumberGenerator) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in 8:
+		var ang := TAU * i / 8.0
+		out.append(Vector2(cos(ang), sin(ang) * squash) * r * rng.randf_range(0.7, 1.0))
+	return out
+
+
+## A thin flat ring (a rubber band), outer radius `r`, band `t` wide, as one closed outline with a slit.
+static func _ring(r: float, t: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in 11:
+		var ang := 0.1 + (TAU - 0.2) * i / 10.0
+		out.append(Vector2(cos(ang), sin(ang)) * r)
+	for i in 11:
+		var ang := TAU - 0.1 - (TAU - 0.2) * i / 10.0
+		out.append(Vector2(cos(ang), sin(ang)) * (r - t))
+	return out
+
+
+## A short flat strip centred at `p`, `l` long and `hw` half wide, turned by `yaw`.
+static func _strip_at(put: Callable, p: Vector3, yaw: float, l: float, hw: float, col: Color) -> void:
+	var d := Vector3(cos(yaw), 0.0, sin(yaw)) * l * 0.5
+	_strip(put, p - d, p + d, hw, col, "dust")
 
 
 ## A flat band from a to b, `hw` half wide, lying on the ground.
