@@ -380,3 +380,56 @@ static func rubble(k: PartKit, s: float, seed_i: int) -> void:
 		for b in 5:
 			var d := Vector3(cos(b * 1.3), 0, sin(b * 1.3)) * 0.12
 			k.cyl("cloth", Color(0.2, 0.16, 0.07), p + Vector3(0, 0.25 * s, 0), p + Vector3(0, 0.25 * s, 0) + d + Vector3(0, 0.3, 0), 0.008, 0.002, 4)
+
+
+## An iron railing `l` m long on x (D-1410; origin at its foot centre, 1 m tall): square posts every metre leaded
+## into the stone, a flat top rail with a rounded cap, a mid rail, thin balusters between, old black paint with rust.
+static func rail_run(k: PartKit, l: float) -> void:
+	var n := maxi(1, int(round(l)))
+	for i in n + 1:
+		var x := -l * 0.5 + i * l / float(n)
+		k.box("metal", IRON, Vector3(x, 0.5, 0), Vector3(0.04, 1.0, 0.04))
+		k.box("raw", Color(0.12, 0.12, 0.12), Vector3(x, 0.01, 0), Vector3(0.09, 0.02, 0.09))   # lead
+	k.box("metal", IRON, Vector3(0, 0.99, 0), Vector3(l + 0.04, 0.025, 0.05))
+	k.cyl("metal", IRON, Vector3(-l * 0.5 - 0.02, 1.01, 0), Vector3(l * 0.5 + 0.02, 1.01, 0), 0.018, -1.0, 6)
+	k.box("metal", IRON, Vector3(0, 0.15, 0), Vector3(l, 0.02, 0.03))
+	k.box("metal", IRON, Vector3(0, 0.55, 0), Vector3(l, 0.02, 0.03))
+	var b := int(l / 0.13)
+	for i in b:
+		var x := -l * 0.5 + (i + 0.5) * l / float(b)
+		k.box("metal", IRON.lerp(Color(0.18, 0.07, 0.02), 0.3 * float(i % 4 == 0)), Vector3(x, 0.57, 0), Vector3(0.014, 0.84, 0.014))
+
+
+## The bell on the tower top (D-1410; origin at the post's foot): a riveted iron post on a base plate with scroll
+## brackets, a crossbar with a yoke, a bronze bell (turned profile, a lip, a band of lettering ridges, green
+## patina) hanging under it with its clapper, the pull rope dropping in a loose coil.
+static func bell_frame(k: PartKit) -> void:
+	var bronze := Color(0.3, 0.2, 0.08)
+	k.box("metal", IRON, Vector3(0, 0.02, 0), Vector3(0.6, 0.04, 0.6))
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.cyl("metal_dark", IRON, Vector3(sx * 0.24, 0.04, sz * 0.24), Vector3(sx * 0.24, 0.07, sz * 0.24), 0.025, -1.0, 6)
+	k.box("metal", IRON, Vector3(0, 2.1, 0), Vector3(0.22, 4.1, 0.22))
+	for y in 8:
+		k.cyl("metal_dark", IRON, Vector3(0.11, 0.4 + y * 0.5, 0), Vector3(0.125, 0.4 + y * 0.5, 0), 0.02, -1.0, 6)
+	k.box("metal", IRON, Vector3(0, 4.05, 0), Vector3(2.6, 0.2, 0.22))   # crossbar
+	for sx: float in [-1.0, 1.0]:   # scroll brackets under the bar
+		var pts := PackedVector3Array()
+		for i in 12:
+			var a := i / 11.0 * PI * 1.3
+			pts.append(Vector3(sx * (0.12 + 0.55 * (1.0 - cos(a * 0.6))), 3.95 - 0.6 * sin(a * 0.6) + 0.1 * sin(a * 2.0), 0))
+		k.tube("metal", IRON, pts, 0.025, 6, false)
+	var at := Vector3(0.75, 3.95, 0)
+	k.box("wood", Color(0.2, 0.12, 0.06), at + Vector3(0, -0.06, 0), Vector3(0.45, 0.12, 0.2))   # yoke
+	k.lathe("metal_bright", bronze, at + Vector3(0, -0.12, 0), Vector3.DOWN, PackedVector2Array([Vector2(0.0, 0.0),
+		Vector2(0.14, 0.0), Vector2(0.18, 0.05), Vector2(0.2, 0.2), Vector2(0.24, 0.38), Vector2(0.32, 0.5),
+		Vector2(0.36, 0.55), Vector2(0.35, 0.58), Vector2(0.3, 0.56)]), 24, 0.0, false)
+	k.torus("metal_bright", bronze.lightened(0.1), at + Vector3(0, -0.36, 0), Vector3.UP, 0.225, 0.01, 24, 5)   # lettering band
+	k.box("paint_matte", Color(0.1, 0.25, 0.18), at + Vector3(0.12, -0.3, 0.17), Vector3(0.08, 0.2, 0.01), Basis(Vector3.UP, -0.6))   # patina streak
+	k.cyl("metal", IRON, at + Vector3(0, -0.15, 0), at + Vector3(0.02, -0.55, 0), 0.015, -1.0, 6)   # clapper
+	k.blob("metal", IRON, at + Vector3(0.02, -0.58, 0), Vector3(0.05, 0.06, 0.05), Basis(), 0.8, 8, 6)
+	var rope := PackedVector3Array([at + Vector3(0.02, -0.6, 0), at + Vector3(0.05, -1.5, 0.03), at + Vector3(0.0, -2.6, 0.02),
+		at + Vector3(-0.05, -3.4, 0.0), at + Vector3(-0.15, -3.85, 0.1)])
+	k.tube("cloth", Color(0.32, 0.25, 0.12), rope, 0.012, 5, false)
+	for i in 3:   # the coil on the floor
+		k.torus("cloth", Color(0.3, 0.23, 0.11), Vector3(-0.2, 0.02 + i * 0.022, 0.15), Vector3.UP, 0.12 - i * 0.015, 0.012, 14, 4)

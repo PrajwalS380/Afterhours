@@ -255,8 +255,11 @@ func _tower() -> void:
 	_batch.box("tower_top", Vector3(east, top - 0.15, (n + zn) * 0.5), Vector3(half_in - 0.6, 0.3, zn - n), "fort_stone")
 	_batch.box("tower_top", Vector3(east, top - 0.15, (zs + s) * 0.5), Vector3(half_in - 0.6, 0.3, s - zs), "fort_stone")
 	_batch.box("tower_top", Vector3(t.x + half - wt * 0.5, top - 0.15, t.z), Vector3(wt, 0.3, FortLayout.TOWER_SIZE), "fort_stone")
-	_batch.box("tower_top", Vector3(t.x + 0.7, top + 0.5, (zn + zs) * 0.5 + 0.4), Vector3(0.12, 1.0, run - 0.8), "iron")
-	_batch.box("tower_top", Vector3(east, top + 0.5, zs), Vector3(half_in - 0.6, 1.0, 0.12), "iron")
+	_batch.box("tower_top", Vector3(t.x + 0.7, top + 0.5, (zn + zs) * 0.5 + 0.4), Vector3(0.12, 1.0, run - 0.8), GreyboxBatch.HIDDEN + "iron")
+	_batch.box("tower_top", Vector3(east, top + 0.5, zs), Vector3(half_in - 0.6, 1.0, 0.12), GreyboxBatch.HIDDEN + "iron")
+	_look(self, "fort_rail_a", func(k: PartKit) -> void: FortParts.rail_run(k, run - 0.8),
+		Vector3(t.x + 0.7, top, (zn + zs) * 0.5 + 0.4), PI * 0.5)   # D-1410
+	_look(self, "fort_rail_b", func(k: PartKit) -> void: FortParts.rail_run(k, half_in - 0.6), Vector3(east, top, zs))
 	# crenellations round the top
 	for side in 4:
 		for i in 5:
@@ -267,8 +270,14 @@ func _tower() -> void:
 			_batch.box("tower_top", p, sz, GreyboxBatch.HIDDEN + "fort_stone")
 			_merlons.append(Transform3D(Basis(Vector3.UP, 0.0 if side < 2 else PI * 0.5) * Basis.from_scale(Vector3(1, 1.4 / 1.2, 1)),
 				p - Vector3(0, 0.7, 0)))
-	_batch.box("tower_top", Vector3(t.x, top + 3.2, t.z + 1.5), Vector3(0.4, 4.0, 0.4), "iron")   # the bell frame
-	_batch.box("tower_top", Vector3(t.x, top + 5.1, t.z + 1.5), Vector3(2.6, 0.3, 0.4), "iron")
+	_batch.box("tower_top", Vector3(t.x, top + 3.2, t.z + 1.5), Vector3(0.4, 4.0, 0.4), GreyboxBatch.HIDDEN + "iron")   # the bell frame
+	_batch.box("tower_top", Vector3(t.x, top + 5.1, t.z + 1.5), Vector3(2.6, 0.3, 0.4), GreyboxBatch.HIDDEN + "iron")
+	_look(self, "fort_bell", func(k: PartKit) -> void:   # D-1410: the bell on a stone pedestal
+		k.box("raw", FortParts.STONE, Vector3(0, 0.55, 0), Vector3(0.7, 1.1, 0.7))
+		k.box("raw", FortParts.STONE.lightened(0.06), Vector3(0, 1.08, 0), Vector3(0.8, 0.06, 0.8))
+		k.push(Transform3D(Basis(), Vector3(0, 1.1, 0)))
+		FortParts.bell_frame(k)
+		k.pop(), Vector3(t.x, top, t.z + 1.5))
 	_clock(Vector3(t.x, 13.5, n - 0.06))
 
 
