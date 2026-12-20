@@ -702,3 +702,48 @@ static func door_sign(k: PartKit, w: float) -> void:
 	for s: float in [-1.0, 1.0]:
 		k.blob("paint", Color(0.5, 0.5, 0.48), Vector3(s * (w * 0.5 - 0.035), 0, 0.016), Vector3(0.008, 0.008, 0.005), Basis(), 0.9, 6, 4)
 	k.box("paint", Color(0.2, 0.09, 0.03), Vector3(w * 0.5 - 0.1, -0.1, 0.016), Vector3(0.05, 0.03, 0.002))
+
+
+## A drain's end bulkhead (D-1423; origin at its foot centre, `w` wide, 2.2 high, facing +z): courses of brick with
+## a silt line, a lime bloom and, at the river end, a rusted bar grille over a dark culvert mouth.
+static func drain_end(k: PartKit, w: float, grille: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 913 if grille else 912
+	k.box("paint_matte", Color(0.12, 0.11, 0.1), Vector3(0, 1.1, -0.005), Vector3(w, 2.2, 0.01))
+	for r in 28:
+		var y := 0.04 + r * 0.077
+		var x := -w * 0.5 + (0.0 if r % 2 == 0 else -0.11)
+		while x < w * 0.5:
+			var x0 := maxf(x, -w * 0.5)
+			var x1 := minf(x + 0.22, w * 0.5)
+			x += 0.23
+			if x1 - x0 < 0.04:
+				continue
+			if grille and absf((x0 + x1) * 0.5) < 0.55 and y > 0.2 and y < 1.5:
+				continue
+			k.box("raw", Color(0.2, 0.08, 0.05).lerp(Color(0.16, 0.1, 0.07), rng.randf() * 0.5).darkened(rng.randf() * 0.2),
+				Vector3((x0 + x1) * 0.5, y + 0.035, 0.006), Vector3(x1 - x0 - 0.01, 0.065, 0.012))
+	k.box("paint_matte", Color(0.03, 0.06, 0.03), Vector3(0, 0.3, 0.014), Vector3(w, 0.25, 0.004))   # silt line
+	k.box("paint_matte", Color(0.5, 0.5, 0.46), Vector3(rng.randf_range(-0.8, 0.8), 1.7, 0.015), Vector3(0.3, 0.4, 0.003))   # lime bloom
+	if grille:
+		k.box("paint_matte", Color(0.005, 0.006, 0.006), Vector3(0, 0.85, -0.2), Vector3(1.1, 1.3, 0.02))   # the dark beyond
+		var rust := Color(0.16, 0.07, 0.03)
+		for y: float in [0.22, 0.85, 1.48]:
+			k.box("metal", rust, Vector3(0, y, 0.03), Vector3(1.12, 0.05, 0.02))
+		for i in 9:
+			k.cyl("metal", rust.lerp(Color(0.1, 0.1, 0.1), float(i % 3 == 0) * 0.5), Vector3(-0.52 + i * 0.13, 0.2, 0.04), Vector3(-0.52 + i * 0.13, 1.5, 0.04), 0.014, -1.0, 6)
+
+
+## A surface drain grate (D-1423; origin at its middle, 0.9 × 0.6, set in the floor): a cast frame, cross bars with
+## a raised grid on them, a lifting slot, grime in the joints.
+static func surface_grate(k: PartKit) -> void:
+	var cast := Color(0.07, 0.07, 0.068)
+	k.box("paint_matte", Color(0.01, 0.01, 0.01), Vector3(0, -0.006, 0), Vector3(0.84, 0.004, 0.54))   # the dark below
+	for s: float in [-1.0, 1.0]:
+		k.box("metal", cast, Vector3(s * 0.43, 0.006, 0), Vector3(0.04, 0.02, 0.6))
+		k.box("metal", cast, Vector3(0, 0.006, s * 0.28), Vector3(0.9, 0.02, 0.04))
+	for i in 11:
+		k.box("metal", cast.lightened(0.04), Vector3(-0.375 + i * 0.075, 0.004, 0), Vector3(0.028, 0.025, 0.52))
+	for j in 3:
+		k.box("metal", cast, Vector3(0, 0.003, -0.15 + j * 0.15), Vector3(0.82, 0.022, 0.02))
+	k.box("paint_matte", Color(0.0, 0.0, 0.0), Vector3(0.33, 0.012, 0.22), Vector3(0.08, 0.003, 0.02))   # lifting slot

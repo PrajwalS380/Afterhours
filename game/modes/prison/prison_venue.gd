@@ -534,10 +534,12 @@ func _tunnel() -> void:
 	_batch.box("tunnel", Vector3(0, y + 2.35, mid), Vector3(w + 0.4, 0.3, z1 - z0), GreyboxBatch.HIDDEN + "wall")
 	for sx in [-1, 1]:
 		_batch.box("tunnel", Vector3(sx * (w * 0.5 + 0.1), y + 1.1, mid), Vector3(0.2, 2.2, z1 - z0), GreyboxBatch.HIDDEN + "wall")
-	_batch.box("tunnel", Vector3(0, y + 1.1, z0 - 0.1), Vector3(w, 2.2, 0.2), "wall")
-	_batch.box("tunnel", Vector3(0, y + 1.1, z1 + 0.1), Vector3(w, 2.2, 0.2), "wall")
+	_batch.box("tunnel", Vector3(0, y + 1.1, z0 - 0.1), Vector3(w, 2.2, 0.2), GreyboxBatch.HIDDEN + "wall")
+	_batch.box("tunnel", Vector3(0, y + 1.1, z1 + 0.1), Vector3(w, 2.2, 0.2), GreyboxBatch.HIDDEN + "wall")
+	_look("prison_drain_end_a", Vector3(0, y, z0), 0.0, func(k: PartKit) -> void: PrisonParts.drain_end(k, w, false))   # D-1423
+	_look("prison_drain_end_b", Vector3(0, y, z1), PI, func(k: PartKit) -> void: PrisonParts.drain_end(k, w, true))
 	_look("prison_drain", Vector3(0, y, z0), 0.0, func(k: PartKit) -> void: PrisonParts.drain(k, w, z1 - z0))
-	_batch.box("props", Vector3(0, 0.012, -6.6), Vector3(0.9, 0.02, 0.6), "iron", Vector3.ZERO, false)   # the grate above
+	_look("prison_grate", Vector3(0, 0.012, -6.6), 0.0, PrisonParts.surface_grate)   # the grate above (D-1423)
 
 
 ## Caged work lamps down the drain, dim and yellow; the far end glows with street light.
