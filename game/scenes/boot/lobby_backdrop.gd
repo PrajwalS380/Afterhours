@@ -35,8 +35,22 @@ func _ready() -> void:
 
 func _build() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("05070e")
+	# D-1485: a city night sky, not black: deep navy overhead and the city's sodium-and-neon glow low down. The wet
+	# roof's puddles reflect it (they mirrored black before and read as stains).
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("04060e")
+	sky_mat.sky_horizon_color = Color("2a1d2a")
+	sky_mat.sky_curve = 0.09
+	sky_mat.ground_bottom_color = Color("05060a")
+	sky_mat.ground_horizon_color = Color("2a1d2a")
+	sky_mat.sun_angle_max = 0.0
+	sky_mat.sun_curve = 0.0
+	sky_mat.energy_multiplier = 1.0
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("39456a")
 	env.ambient_light_energy = 0.7
