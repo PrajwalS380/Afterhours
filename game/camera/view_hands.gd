@@ -53,6 +53,19 @@ func _finger(k: PartKit, pts: PackedVector3Array, r: float) -> void:
 	k.fine = false
 
 
+## The moulded back of a tactical glove on a hand whose back faces `side` (+1 right, -1 left) of `c`: a soft pad
+## over the metacarpals with a seam round it, and four separate knuckle pads in a row along the top edge.
+func _back_of_hand(k: PartKit, c: Vector3, tilt: Basis, side: float) -> void:
+	var out := Vector3(side, 0.0, 0.0)
+	k.blob("leather", GLOVE_PAD, c + tilt * Vector3(0.0, -0.008, 0.0), Vector3(0.006, 0.024, 0.017), tilt, 0.6, 12, 8)
+	for i in 4:
+		var kc := c + tilt * GunLook.P(0.006, 0.024 - i * 0.0175) + out * 0.0035
+		k.blob("plastic_gloss", GUARD, kc, Vector3(0.0045, 0.0072, 0.0085), tilt, 0.55, 10, 6)
+	k.fine = true
+	k.blob("fabric", GLOVE.darkened(0.35), c + tilt * Vector3(0.0, -0.008, 0.0) - out * 0.0012, Vector3(0.0058, 0.0255, 0.0182), tilt, 0.6, 12, 8)
+	k.fine = false
+
+
 ## Points round a vertical grip of half width `hw` / half depth `hd` at height `y`, from the right side across the
 ## front to the left: an arc in the f/x plane (gun frame).
 static func _wrap(c: Vector3, hw: float, hd: float, a0: float, a1: float, n: int) -> PackedVector3Array:
@@ -65,12 +78,13 @@ static func _wrap(c: Vector3, hw: float, hd: float, a0: float, a1: float, n: int
 
 func _right_hand(k: PartKit, grip: Vector3) -> void:
 	# palm and back of the hand on the right side and back of the grip, the heel low
-	k.blob("fabric", GLOVE, grip + GunLook.P(-0.018, -0.005, 0.02), Vector3(0.016, 0.042, 0.03),
-		Basis(Vector3.RIGHT, -0.3), 0.35)
-	k.blob("leather", GLOVE_PAD, grip + GunLook.P(-0.01, 0.0, 0.034), Vector3(0.006, 0.03, 0.022),
-		Basis(Vector3.RIGHT, -0.3), 0.3)                                                         # knuckle pad
-	k.blob("plastic_gloss", GUARD, grip + GunLook.P(-0.006, -0.002, 0.04), Vector3(0.005, 0.032, 0.012),
-		Basis(Vector3.RIGHT, -0.3), 0.25)                                                        # knuckle guard
+	# D-1510: a hand, not a slab: the back of the hand a soft ellipsoid, a heel pad bulging at the wrist, a raised
+	# knuckle ridge where the fingers meet it, and a segmented moulded guard (one pad per knuckle and a plate over
+	# the back) instead of one flat glossy plate.
+	var tilt := Basis(Vector3.RIGHT, -0.3)
+	k.blob("fabric", GLOVE, grip + GunLook.P(-0.016, -0.006, 0.019), Vector3(0.017, 0.041, 0.028), tilt, 0.72, 16, 10)
+	k.blob("fabric", GLOVE, grip + GunLook.P(-0.03, -0.036, 0.008), Vector3(0.018, 0.018, 0.022), tilt, 0.85, 12, 8)
+	_back_of_hand(k, grip + GunLook.P(-0.009, -0.004, 0.032), tilt, 1.0)
 	# middle, ring and little fingers wrap the front of the grip to the left side
 	for i in 3:
 		var y := -0.012 - i * 0.019
@@ -89,7 +103,8 @@ func _right_hand(k: PartKit, grip: Vector3) -> void:
 ## left top.
 func _support_under(k: PartKit, fore: Vector3, r: float) -> void:
 	var c := fore + GunLook.P(0.0, 0.03)          # handguard centre (the fore point is under it)
-	k.blob("fabric", GLOVE, c + GunLook.P(0.0, -r - 0.012, -0.004), Vector3(0.026, 0.014, 0.038), Basis(), 0.35)
+	k.blob("fabric", GLOVE, c + GunLook.P(0.0, -r - 0.012, -0.004), Vector3(0.027, 0.014, 0.037), Basis(), 0.72, 16, 10)
+	k.blob("fabric", GLOVE, c + GunLook.P(-0.03, -r - 0.012, -0.016), Vector3(0.02, 0.016, 0.02), Basis(), 0.85, 12, 8)
 	for i in 4:
 		var fc := c + GunLook.P(0.03 - i * 0.019, 0.0)
 		var pts := PackedVector3Array()
@@ -104,8 +119,10 @@ func _support_under(k: PartKit, fore: Vector3, r: float) -> void:
 
 ## A pistol's support hand: the palm on the grip's left side, the fingers wrapped over the firing hand's.
 func _support_on_grip(k: PartKit, grip: Vector3) -> void:
-	k.blob("fabric", GLOVE, grip + GunLook.P(-0.006, -0.018, -0.028), Vector3(0.016, 0.04, 0.026),
-		Basis(Vector3.RIGHT, -0.3), 0.35)
+	var tilt := Basis(Vector3.RIGHT, -0.3)
+	k.blob("fabric", GLOVE, grip + GunLook.P(-0.006, -0.018, -0.027), Vector3(0.017, 0.039, 0.025), tilt, 0.72, 16, 10)
+	k.blob("fabric", GLOVE, grip + GunLook.P(-0.022, -0.046, -0.018), Vector3(0.017, 0.017, 0.02), tilt, 0.85, 12, 8)
+	_back_of_hand(k, grip + GunLook.P(0.0, -0.018, -0.039), tilt, -1.0)
 	for i in 4:
 		var c := grip + GunLook.P(0.012, -0.01 - i * 0.017)
 		var pts := PackedVector3Array()
