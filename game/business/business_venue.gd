@@ -259,11 +259,13 @@ func _workshop() -> void:
 	for id in names:
 		var at: Vector3 = C.FIX_SPOTS[id]
 		var sz: Vector3 = names[id]
-		_batch.box("machines", Vector3(at.x, sz.y * 0.5, -4.35), sz, "container_green" if id in ["press", "saw"] else "iron")
+		_batch.box("machines", Vector3(at.x, sz.y * 0.5, -4.35), sz, GreyboxBatch.HIDDEN + "iron")
+		_look("biz_machine_" + id, Vector3(at.x, 0, -4.35), 0.0, func(k: PartKit) -> void: BusinessParts.machine(k, id))   # D-1383
 		_batch.box("machines", Vector3(at.x, 0.03, -3.6), Vector3(1.6, 0.02, 0.8), "awning", Vector3.ZERO, false)   # the yellow-ish safety mat
 	for z in [0.4, 2.4]:
-		_batch.box("benches", Vector3(-3.0, 0.85, z), Vector3(3.0, 0.08, 1.0), "timber")
-		_batch.box("benches", Vector3(-3.0, 0.42, z), Vector3(2.9, 0.84, 0.9), "iron")
+		_batch.box("benches", Vector3(-3.0, 0.85, z), Vector3(3.0, 0.08, 1.0), GreyboxBatch.HIDDEN + "timber")
+		_batch.box("benches", Vector3(-3.0, 0.42, z), Vector3(2.9, 0.84, 0.9), GreyboxBatch.HIDDEN + "iron")
+		_look("biz_workbench", Vector3(-3.0, 0, z), PI * 0.5, LaneGarage.workbench)
 	for i in 4:
 		_batch.box("stock", Vector3(-6.2, 0.3 + i * 0.6, -1.2), Vector3(0.9, 0.55, 1.2), "crate", Vector3.ZERO, i == 0)
 

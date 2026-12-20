@@ -407,3 +407,63 @@ static func pallet_truck(k: PartKit) -> void:
 	k.cyl("paint", red, Vector3(0.65, 0.35, 0), Vector3(1.05, 1.1, 0), 0.02, -1.0, 8)
 	k.torus("rubber", Color(0.04, 0.04, 0.04), Vector3(1.07, 1.16, 0), Vector3(1, 0, 0), 0.08, 0.018, 14, 6)
 	k.cyl("rubber", Color(0.05, 0.05, 0.05), Vector3(0.65, 0.08, -0.08), Vector3(0.65, 0.08, 0.08), 0.08, -1.0, 14)
+
+
+## One of the workshop's machines (origin on the floor at its centre, operator side +z), filling the box the fix
+## spot uses: "press" a C-frame power press with flywheel and guard, "lathe" a bed lathe with headstock, chuck,
+## carriage and tailstock on a cabinet stand, "saw" a table saw with fence and blade guard, "drill" a pillar drill
+## with its feed handles and belt cover. Machine green with yellow-black safety edges.
+static func machine(k: PartKit, id: String) -> void:
+	var green := Color(0.1, 0.2, 0.14)
+	var grey := Color(0.25, 0.26, 0.27)
+	var steel := Color(0.55, 0.56, 0.58)
+	match id:
+		"press":
+			k.box("paint", green, Vector3(0, 0.35, 0), Vector3(1.0, 0.7, 0.9))
+			k.box("paint", green, Vector3(0, 1.15, -0.3), Vector3(0.7, 1.3, 0.3))       # the C frame's back
+			k.box("paint", green, Vector3(0, 1.62, 0.0), Vector3(0.7, 0.35, 0.8))        # its head
+			k.box("metal", steel, Vector3(0, 0.74, 0.1), Vector3(0.6, 0.08, 0.5))        # bolster
+			k.box("metal", steel, Vector3(0, 1.32, 0.1), Vector3(0.3, 0.25, 0.3))         # ram
+			k.cyl("paint", grey, Vector3(0.42, 1.55, -0.1), Vector3(0.52, 1.55, -0.1), 0.38, -1.0, 24)   # flywheel
+			k.cyl("metal", steel, Vector3(0.4, 1.55, -0.1), Vector3(0.56, 1.55, -0.1), 0.06, -1.0, 12)
+			k.box("paint", Color(0.7, 0.55, 0.05), Vector3(0, 1.05, 0.42), Vector3(0.7, 0.5, 0.02))   # guard
+			k.box("paint", Color(0.5, 0.06, 0.04), Vector3(0.38, 1.0, 0.43), Vector3(0.08, 0.08, 0.04))   # stop button
+		"lathe":
+			k.box("paint", green, Vector3(0, 0.4, 0), Vector3(1.7, 0.8, 0.6))
+			k.box("paint", grey, Vector3(0, 0.84, 0), Vector3(1.75, 0.08, 0.32))                 # the bed
+			k.box("paint", green, Vector3(-0.65, 0.98, 0), Vector3(0.4, 0.3, 0.45))            # headstock
+			k.cyl("metal", steel, Vector3(-0.45, 1.0, 0), Vector3(-0.35, 1.0, 0), 0.11, -1.0, 16)   # chuck
+			for i in 3:
+				var a := TAU * i / 3.0
+				k.box("metal_dark", Color(0.2, 0.2, 0.2), Vector3(-0.33, 1.0 + sin(a) * 0.07, cos(a) * 0.07), Vector3(0.03, 0.03, 0.03))
+			k.cyl("metal_bright", steel, Vector3(-0.33, 1.0, 0), Vector3(0.2, 1.0, 0), 0.025, -1.0, 10)   # a bar in work
+			k.box("paint", grey, Vector3(0.05, 0.95, 0.05), Vector3(0.25, 0.12, 0.4))          # carriage
+			k.box("metal_dark", Color(0.12, 0.12, 0.12), Vector3(0.05, 1.03, 0.0), Vector3(0.08, 0.06, 0.12))
+			k.cyl("metal", steel, Vector3(0.05, 0.92, 0.26), Vector3(0.05, 0.92, 0.32), 0.05, -1.0, 12)  # handwheel
+			k.box("paint", green, Vector3(0.7, 0.98, 0), Vector3(0.22, 0.22, 0.25))            # tailstock
+			k.cyl("metal", steel, Vector3(0.59, 1.0, 0), Vector3(0.5, 1.0, 0), 0.025, 0.005, 10)
+			k.box("paint", Color(0.7, 0.55, 0.05), Vector3(-0.65, 1.14, 0), Vector3(0.38, 0.02, 0.4))
+		"saw":
+			k.box("paint", green, Vector3(0, 0.42, 0), Vector3(0.9, 0.84, 0.8))
+			k.box("metal", steel, Vector3(0, 0.87, 0), Vector3(1.2, 0.05, 1.0))                 # cast table
+			k.box("paint_matte", Color(0.03, 0.03, 0.03), Vector3(0, 0.896, 0), Vector3(0.02, 0.002, 0.4))   # blade slot
+			k.cyl("metal_bright", steel.lightened(0.1), Vector3(-0.005, 0.85, 0.0), Vector3(0.005, 0.85, 0.0), 0.15, -1.0, 28)
+			k.box("plastic_gloss", Color(0.6, 0.55, 0.1), Vector3(0, 1.05, 0), Vector3(0.12, 0.08, 0.38))   # blade guard
+			k.cyl("metal", steel, Vector3(0, 1.09, -0.2), Vector3(0, 1.5, -0.45), 0.02, -1.0, 8)
+			k.box("metal", grey, Vector3(0.35, 0.93, 0), Vector3(0.05, 0.07, 0.95))              # rip fence
+			k.box("paint", Color(0.5, 0.06, 0.04), Vector3(-0.3, 0.7, 0.41), Vector3(0.1, 0.06, 0.03))
+		"drill":
+			k.box("paint", green, Vector3(0, 0.04, 0), Vector3(0.6, 0.08, 0.6))                  # base
+			k.cyl("metal_bright", steel, Vector3(0, 0.08, -0.15), Vector3(0, 1.6, -0.15), 0.045, -1.0, 12)   # pillar
+			k.box("metal", grey, Vector3(0, 0.75, 0.05), Vector3(0.35, 0.04, 0.35))              # table
+			k.box("paint", green, Vector3(0, 1.55, 0.0), Vector3(0.32, 0.35, 0.5))              # head
+			k.box("paint", green, Vector3(0, 1.8, -0.05), Vector3(0.36, 0.18, 0.6))              # belt cover
+			k.cyl("paint", grey, Vector3(0, 1.62, -0.34), Vector3(0, 1.88, -0.34), 0.1, -1.0, 14)   # motor
+			k.cyl("metal_bright", steel, Vector3(0, 1.37, 0.08), Vector3(0, 1.12, 0.08), 0.02, -1.0, 8)   # quill
+			k.cyl("metal_dark", Color(0.15, 0.15, 0.15), Vector3(0, 1.12, 0.08), Vector3(0, 1.03, 0.08), 0.025, 0.01, 8)   # chuck
+			for i in 3:   # the feed handles
+				var a := TAU * i / 3.0 + 0.3
+				var hub := Vector3(0.17, 1.5, 0.05)
+				var tip := hub + Vector3(0.12, sin(a) * 0.2, cos(a) * 0.2)
+				k.cyl("metal", steel, hub, tip, 0.008, -1.0, 6)
+				k.blob("polymer", Color(0.05, 0.05, 0.05), tip, Vector3(0.022, 0.022, 0.022), Basis(), 0.8, 8, 6)
