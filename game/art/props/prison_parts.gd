@@ -659,3 +659,46 @@ static func outflow(k: PartKit) -> void:
 	k.pop()
 	k.box("paint_matte", conc.darkened(0.3), Vector3(0, 0.01, 0.9), Vector3(2.2, 0.02, 1.5))
 	k.box("glass", Color(0.01, 0.012, 0.012), Vector3(0, 0.025, 0.9), Vector3(0.6, 0.01, 1.5))
+
+
+## A steel door frame wrapping a wall opening (D-1422; origin at the opening's foot centre, opening `w` wide along x
+## and `h` high in a wall `t` thick along z): pressed-steel jambs and head with face flanges both sides, a stop
+## strip, three hinge knuckles, a strike plate, a steel threshold, the paint chipped bright at knee height.
+static func door_frame(k: PartKit, w: float, h: float, t: float) -> void:
+	var paint := Color(0.16, 0.2, 0.24)
+	var fl := 0.06
+	for s: float in [-1.0, 1.0]:
+		var x := s * (w * 0.5 - 0.02)
+		k.box("paint", paint, Vector3(x, h * 0.5, 0), Vector3(0.04, h, t + 0.02))   # the jamb in the reveal
+		for f: float in [-1.0, 1.0]:
+			k.box("paint", paint, Vector3(s * (w * 0.5 + fl * 0.5 - 0.02), h * 0.5, f * (t * 0.5 + 0.006)), Vector3(fl, h, 0.012))
+		k.box("paint", paint.lightened(0.05), Vector3(s * (w * 0.5 - 0.05), h * 0.5, -0.02), Vector3(0.025, h, 0.05))   # stop
+		k.box("paint", Color(0.35, 0.35, 0.34), Vector3(s * (w * 0.5 - 0.045), 0.5, t * 0.5 + 0.013), Vector3(0.012, 0.18, 0.003))   # chip
+	k.box("paint", paint, Vector3(0, h - 0.02, 0), Vector3(w, 0.04, t + 0.02))
+	for f: float in [-1.0, 1.0]:
+		k.box("paint", paint, Vector3(0, h + fl * 0.5 - 0.02, f * (t * 0.5 + 0.006)), Vector3(w + fl * 2.0, fl, 0.012))
+	for y: float in [0.25, h * 0.5, h - 0.3]:
+		k.cyl("paint", paint.darkened(0.3), Vector3(-w * 0.5 + 0.03, y - 0.06, -0.05), Vector3(-w * 0.5 + 0.03, y + 0.06, -0.05), 0.012, -1.0, 6)
+	k.box("paint", Color(0.5, 0.5, 0.48), Vector3(w * 0.5 - 0.042, 1.05, -0.02), Vector3(0.006, 0.16, 0.03))   # strike
+	k.box("paint", Color(0.24, 0.24, 0.23), Vector3(0, 0.006, 0), Vector3(w - 0.04, 0.012, t + 0.06))   # threshold
+	for i in 6:
+		k.box("paint", Color(0.18, 0.18, 0.17), Vector3(-w * 0.5 + 0.1 + i * (w - 0.2) / 5.0, 0.013, 0), Vector3(0.008, 0.002, t))
+
+
+## An enamelled door sign (D-1422; origin at its back centre on the wall, facing +z): a blue plate with a white
+## rim, a block number and a word line in white, two dome screws, a rust bloom where the enamel chipped.
+static func door_sign(k: PartKit, w: float) -> void:
+	var blue := Color(0.03, 0.08, 0.2)
+	var white := Color(0.75, 0.76, 0.74)
+	k.box("paint", white, Vector3(0, 0, 0.006), Vector3(w, 0.28, 0.012))
+	k.box("paint", blue, Vector3(0, 0, 0.013), Vector3(w - 0.03, 0.25, 0.004))
+	k.box("paint", white, Vector3(-w * 0.5 + 0.13, 0, 0.016), Vector3(0.14, 0.16, 0.003))   # the number tile
+	k.box("paint", blue, Vector3(-w * 0.5 + 0.13, 0, 0.0175), Vector3(0.03, 0.11, 0.002))
+	var x := -w * 0.5 + 0.26
+	for i in 7:   # the word, as letter blocks
+		var lw := 0.05 + 0.02 * float(i % 3 == 1)
+		k.box("paint", white, Vector3(x + lw * 0.5, 0, 0.016), Vector3(lw, 0.09, 0.002))
+		x += lw + 0.025
+	for s: float in [-1.0, 1.0]:
+		k.blob("paint", Color(0.5, 0.5, 0.48), Vector3(s * (w * 0.5 - 0.035), 0, 0.016), Vector3(0.008, 0.008, 0.005), Basis(), 0.9, 6, 4)
+	k.box("paint", Color(0.2, 0.09, 0.03), Vector3(w * 0.5 - 0.1, -0.1, 0.016), Vector3(0.05, 0.03, 0.002))

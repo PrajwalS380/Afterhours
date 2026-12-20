@@ -101,6 +101,7 @@ func _wall_x(z: float, x0: float, x1: float, gaps: Array) -> void:
 			_wall(Vector3((x + g[0]) * 0.5, C.CEIL * 0.5, z), Vector3(g[0] - x, C.CEIL, 0.3))
 			_paint(Vector3((x + g[0]) * 0.5, 0.6, z), Vector3(g[0] - x, 1.2, 0.34))
 		_wall(Vector3((g[0] + g[1]) * 0.5, C.CEIL - 0.4, z), Vector3(g[1] - g[0], 0.8, 0.3))   # the lintel
+		_frame(Vector3((g[0] + g[1]) * 0.5, 0, z), 0.0, g[1] - g[0])
 		x = g[1]
 	if x1 > x:
 		_wall(Vector3((x + x1) * 0.5, C.CEIL * 0.5, z), Vector3(x1 - x, C.CEIL, 0.3))
@@ -114,15 +115,25 @@ func _wall_z(x: float, z0: float, z1: float, gaps: Array) -> void:
 			_wall(Vector3(x, C.CEIL * 0.5, (z + g[0]) * 0.5), Vector3(0.3, C.CEIL, g[0] - z))
 			_paint(Vector3(x, 0.6, (z + g[0]) * 0.5), Vector3(0.34, 1.2, g[0] - z))
 		_wall(Vector3(x, C.CEIL - 0.4, (g[0] + g[1]) * 0.5), Vector3(0.3, 0.8, g[1] - g[0]))
+		_frame(Vector3(x, 0, (g[0] + g[1]) * 0.5), PI * 0.5, g[1] - g[0])
 		z = g[1]
 	if z1 > z:
 		_wall(Vector3(x, C.CEIL * 0.5, (z + z1) * 0.5), Vector3(0.3, C.CEIL, z1 - z))
 		_paint(Vector3(x, 0.6, (z + z1) * 0.5), Vector3(0.34, 1.2, z1 - z))
 
 
-## Institutional green to shoulder height (a skin over the concrete, not solid).
+## Institutional green to shoulder height (a skin over the concrete, not solid), with a dark line along its top
+## and a scuffed dark skirting (D-1422).
 func _paint(pos: Vector3, size: Vector3) -> void:
 	_batch.box("paint", pos, size, "prison_paint", Vector3.ZERO, false)
+	var thin := Vector3(size.x + 0.02 if size.x > 0.4 else 0.36, 0.04, size.z + 0.02 if size.z > 0.4 else 0.36)
+	_batch.box("paint", Vector3(pos.x, 1.2, pos.z), thin, "iron", Vector3.ZERO, false)
+	_batch.box("paint", Vector3(pos.x, 0.06, pos.z), Vector3(thin.x, 0.12, thin.z), "iron", Vector3.ZERO, false)
+
+
+## A steel frame in a door gap (D-1422), its opening `w` wide; `yaw` 0 for a wall along x.
+func _frame(at: Vector3, yaw: float, w: float) -> void:
+	_look("prison_frame_%d" % roundi(w * 100.0), at, yaw, func(k: PartKit) -> void: PrisonParts.door_frame(k, w, C.CEIL - 0.8, 0.3))
 
 
 func _shell() -> void:
@@ -148,10 +159,11 @@ func _shell() -> void:
 	# A painted line down the corridor (walk on the right) and a sign over each door.
 	_batch.box("paint", Vector3(0, 0.003, 0), Vector3(0.08, 0.006, z1 - z0), "rope", Vector3.ZERO, false)
 	for p in [Vector3(-1.5, 2.55, -3.4), Vector3(-1.5, 2.55, 3.4), Vector3(1.5, 2.55, -3.4), Vector3(1.5, 2.55, 3.4)]:
-		_batch.box("signs", p + Vector3(signf(p.x) * -0.18, 0, 0), Vector3(0.04, 0.3, 1.2), "plaster", Vector3.ZERO, false)
-	# Pipes and cable trays along the ceiling.
+		_look("prison_sign", p + Vector3(signf(p.x) * -0.15, 0.32, 0), -signf(p.x) * PI * 0.5, func(k: PartKit) -> void: PrisonParts.door_sign(k, 1.1))
+	# Pipes along the ceiling on drop-rod hangers (D-1422).
 	for x in [-0.9, 0.9]:
-		_batch.box("pipes", Vector3(x, C.CEIL - 0.2, 0), Vector3(0.12, 0.12, z1 - z0), "iron", Vector3.ZERO, false)
+		_look("prison_pipe", Vector3(x, C.CEIL, z0), -PI * 0.5, func(k: PartKit) -> void:
+			FightParts.pipe_run(k, z1 - z0, 0.06, 0.2, Color(0.14, 0.15, 0.14)))
 
 
 func _cells() -> void:

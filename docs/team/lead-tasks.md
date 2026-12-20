@@ -432,6 +432,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-381 | Detail the fight club's stair to the market (D-1419). | D-1419 | **done** |
 | L-382 | Dress the Fort ramps: flags, grip ribs, kerb, coursed side wall, piers, iron rail (D-1420). | D-1420 | **done** |
 | L-383 | Dress the fight club walls (blockwork, dado, damp, conduits) and add slab beams (D-1421). | D-1421 | **done** |
+| L-384 | Prison corridor: steel door frames, enamel signs, hung pipes, dado line and skirting (D-1422). | D-1422 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
