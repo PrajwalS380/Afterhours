@@ -810,3 +810,31 @@ static func roof_hatch(k: PartKit, s: float) -> void:
 	k.box("metal", steel.darkened(0.3), Vector3(0, -0.01, s * 0.42), Vector3(0.06, 0.012, 0.12))   # hasp
 	k.torus("paint", Color(0.5, 0.48, 0.4), Vector3(0, -0.04, s * 0.46), Vector3.RIGHT, 0.022, 0.005, 10, 4)
 	k.box("paint", Color(0.5, 0.42, 0.15), Vector3(0, -0.09, s * 0.46), Vector3(0.05, 0.05, 0.02))   # padlock
+
+
+## The ambulance's livery over the Dabba van (D-1449; van space with the nose to −x, sides at z ±0.86, roof 1.9):
+## a roof light bar (base, red and blue lens domes, a siren speaker between), a band in `stripe` along each side with a
+## red pinstripe, a blue Star of Life with its white staff on each side (not a red cross: that emblem is protected),
+## and red reflective strips on the back.
+static func ambulance_livery(k: PartKit, stripe: Color) -> void:
+	k.custom_mats["red"] = NightKit.glow_mat(Color(1.0, 0.12, 0.1), 2.0)
+	k.custom_mats["blue"] = NightKit.glow_mat(stripe, 2.0)
+	var roof := 1.9
+	k.box("metal", Color(0.08, 0.08, 0.08), Vector3(-1.0, roof + 0.03, 0), Vector3(0.28, 0.06, 1.3))
+	for sz: float in [-1.0, 1.0]:
+		k.blob("red" if sz < 0 else "blue", Color.WHITE, Vector3(-1.0, roof + 0.1, sz * 0.36), Vector3(0.11, 0.07, 0.24), Basis.IDENTITY, 0.4)
+		k.box("metal", Color(0.08, 0.08, 0.08), Vector3(-1.0, roof + 0.03, sz * 0.55), Vector3(0.05, 0.08, 0.05))   # feet
+	k.box("plastic_gloss", Color(0.85, 0.85, 0.85), Vector3(-1.0, roof + 0.1, 0), Vector3(0.16, 0.1, 0.18))
+	var blue := Color(0.04, 0.18, 0.6)
+	for sz: float in [-1.0, 1.0]:
+		var z := sz * 0.866
+		k.box("paint", stripe, Vector3(0.1, 0.92, z), Vector3(3.9, 0.14, 0.006))
+		k.box("paint", Color(0.7, 0.06, 0.05), Vector3(0.1, 1.02, z), Vector3(3.9, 0.025, 0.006))
+		var c := Vector3(1.0, 0.62, sz * 0.869)
+		for i in 3:   # the six arms: three bars through the middle
+			k.box("paint", blue, c, Vector3(0.1, 0.36, 0.004), Basis(Vector3.BACK, i * PI / 3.0))
+		k.box("paint", Color(0.92, 0.92, 0.9), c + Vector3(0, 0, sz * 0.003), Vector3(0.022, 0.26, 0.003))   # the staff
+		k.torus("paint", Color(0.92, 0.92, 0.9), c + Vector3(0, 0.04, sz * 0.004), Vector3.BACK, 0.03, 0.006, 10, 4)
+		k.torus("paint", Color(0.92, 0.92, 0.9), c + Vector3(0, -0.04, sz * 0.004), Vector3.BACK, 0.03, 0.006, 10, 4)
+	for sz: float in [-1.0, 1.0]:
+		k.box("paint", Color(0.75, 0.05, 0.04), Vector3(2.175, 0.55, sz * 0.6), Vector3(0.006, 0.4, 0.12))

@@ -292,7 +292,7 @@ func _tower() -> void:
 	_clock(Vector3(t.x, 13.5, n - 0.06))
 
 
-## The clock face: a lit disc with hour marks and two hands (it reads 11:52: almost midnight).
+## The clock face: a lit disc under an iron dial (it reads 11:52: almost midnight).
 func _clock(at: Vector3) -> void:
 	if not _with_lights:
 		return
@@ -301,18 +301,17 @@ func _clock(at: Vector3) -> void:
 	face.bottom_radius = 1.6
 	face.height = 0.1
 	NightKit.mesh(self, face, NightKit.glow_mat(Color("f2e2b0"), 0.9), at, Vector3(PI / 2, 0, 0))
-	var dark := NightKit.paint(Color("1b1a18"), 0.6, 0.4)
-	for i in 12:
-		var a := TAU * i / 12.0
-		var mark := BoxMesh.new()
-		mark.size = Vector3(0.08, 0.3 if i % 3 == 0 else 0.18, 0.05)
-		NightKit.mesh(self, mark, dark, at + Vector3(-sin(a) * 1.35, cos(a) * 1.35, -0.07), Vector3(0, 0, a))
-	for hand in [[1.05, 52.0 / 60.0, 0.09], [0.75, 11.87 / 12.0, 0.12]]:   # 11:52: the minute and the hour hand
-		var m := BoxMesh.new()
-		m.size = Vector3(hand[2], hand[0], 0.04)
-		var a := TAU * float(hand[1])
-		# seen from the north (−z) the clock's right is −x, so the hands turn the other way in world x
-		NightKit.mesh(self, m, dark, at + Vector3(-sin(a) * hand[0] * 0.5, cos(a) * hand[0] * 0.5, -0.1), Vector3(0, 0, a))
+	# D-1449: the same iron tower dial as the intro's, scaled to this 1.6 m face and turned to the north.
+	var dial := Node3D.new()
+	dial.name = "ClockDial"
+	dial.position = at + Vector3(0, 0, -0.05)
+	dial.rotation.y = PI
+	dial.scale = Vector3.ONE * (1.6 / 3.0)
+	add_child(dial)
+	var k := PartKit.new()
+	if not PartKit.cached("fort_clock"):
+		ClockDial.build(k, 11.0 + 52.0 / 60.0, 52.0)
+	k.commit(dial, "Look", 300.0, "fort_clock")
 	var l := OmniLight3D.new()
 	l.light_color = Color("ffd99a")
 	l.light_energy = 0.8

@@ -644,25 +644,12 @@ func _vehicle(node_name: String, at: Vector3, body_c: Color, stripe_c: Color) ->
 	look.set_engine(true)
 	for b in look._beams:
 		b.visible = false
-	if node_name == "Ambulance":   # a light bar on the roof and a stripe and cross down each side
-		var red := NightKit.glow_mat(Color(1.0, 0.12, 0.1), 2.0)
-		var blue := NightKit.glow_mat(stripe_c, 2.0)
-		var bar := BoxMesh.new()
-		bar.size = Vector3(0.22, 0.1, 0.5)
-		NightKit.mesh(v, bar, red, Vector3(-1.0, 2.0, -0.3))
-		NightKit.mesh(v, bar, blue, Vector3(-1.0, 2.0, 0.3))
-		var stripe := BoxMesh.new()
-		stripe.size = Vector3(3.2, 0.14, 0.01)
-		var paint := NightKit.paint(stripe_c, 0.1, 0.5)
-		var cross := BoxMesh.new()
-		cross.size = Vector3(0.36, 0.1, 0.01)
-		var cross_v := BoxMesh.new()
-		cross_v.size = Vector3(0.1, 0.36, 0.01)
-		var rc := NightKit.paint(Color(0.8, 0.08, 0.06), 0.1, 0.5)
-		for sz in [-1.0, 1.0]:
-			NightKit.mesh(v, stripe, paint, Vector3(0.3, 1.0, sz * 0.875))
-			NightKit.mesh(v, cross, rc, Vector3(0.9, 1.45, sz * 0.875))
-			NightKit.mesh(v, cross_v, rc, Vector3(0.9, 1.45, sz * 0.875))
+	if node_name == "Ambulance":   # light bar, side band, Star of Life (D-1449)
+		var k := PartKit.new()
+		var key := "amb_livery_" + stripe_c.to_html()
+		if not PartKit.cached(key):
+			PrisonParts.ambulance_livery(k, stripe_c)
+		k.commit(v, "Livery", 80.0, key)
 	return v
 
 
