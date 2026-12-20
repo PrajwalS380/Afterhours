@@ -22,6 +22,7 @@ const BANK_BACK := -30.0              ## z of the back wall
 const VAULT_WALL := -12.0             ## z of the wall between lobby and vault
 const WALL_H := 7.0
 const DOOR_W := 5.0
+const CEILING_Y := 6.4                ## the hall's suspended ceiling, under the roof slab (D-1403)
 
 var zones := {
 	"start": Vector3(0, 0, 80),
@@ -41,6 +42,7 @@ var police_spawns: Array[Vector3] = [Vector3(-30, 0, 100), Vector3(30, 0, 100), 
 var doors := {}                       ## "front" | "vault" → StaticBody3D (null once open)
 var palette: Greybox
 var _batch: GreyboxBatch
+static var _meshes := {}              ## PartKit models drawn as MultiMeshes, built once per key
 
 
 func build(with_nav := true, with_lights := true) -> void:
@@ -56,8 +58,25 @@ func build(with_nav := true, with_lights := true) -> void:
 		_lights()
 	doors["front"] = palette.box("FrontDoor", Vector3(0, 1.6, BANK_FRONT), Vector3(DOOR_W, 3.2, 0.5), "safe")
 	doors["vault"] = palette.box("VaultDoor", Vector3(0, 1.6, VAULT_WALL), Vector3(DOOR_W, 3.2, 0.9), "safe")
+	# The doors' looks ride on their blocks, so they go when the rules open them (D-1403).
+	_door_look(doors["front"], "gt_front_doors", func(k: PartKit) -> void: BankParts.front_doors(k, DOOR_W, 3.2))
+	_door_look(doors["vault"], "gt_vault_door", func(k: PartKit) -> void: BankParts.vault_door(k, DOOR_W, 3.2))
 	if with_nav:
 		_bake()
+
+
+func _door_look(body: Node3D, key: String, build: Callable) -> void:
+	for c in body.get_children():
+		if c is MeshInstance3D:
+			c.visible = false
+	var n := Node3D.new()
+	n.name = "Look"
+	n.position = Vector3(0, -1.6, 0)
+	body.add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Look", 80.0, key)
 
 
 ## Opens a door: the block is removed and the navigation is rebaked so bots walk through.
@@ -158,32 +177,123 @@ func _bank() -> void:
 	# Vault wall with the vault door gap.
 	for side in [-1, 1]:
 		_batch.box("bank", Vector3(side * (DOOR_W * 0.5 + seg * 0.5), WALL_H * 0.5, VAULT_WALL), Vector3(seg, WALL_H, 0.9), "safe")
-	# Lobby: teller counters and pillars (cover for the vault fight).
+	# Lobby: teller counters and pillars (cover for the vault fight), drawn part by part (D-1403).
+	var counters := []
 	for x in [-14.0, -5.0, 5.0, 14.0]:
-		_batch.box("bank", Vector3(x, 0.55, 6.0), Vector3(6.0, 1.1, 1.0), "stall")
+		_batch.box("bank", Vector3(x, 0.55, 6.0), Vector3(6.0, 1.1, 1.0), GreyboxBatch.HIDDEN + "stall")
+		counters.append(Transform3D(Basis(), Vector3(x, 0, 6.0)))
+	_instances("TellerCounters", "gt_counter", counters, BankParts.teller_counter)
+	var pillars := []
 	for x in [-18.0, -9.0, 9.0, 18.0]:
-		_batch.box("bank", Vector3(x, WALL_H * 0.5, -3.0), Vector3(1.2, WALL_H, 1.2), "wall")
+		_batch.box("bank", Vector3(x, WALL_H * 0.5, -3.0), Vector3(1.2, WALL_H, 1.2), GreyboxBatch.HIDDEN + "wall")
+		pillars.append(Transform3D(Basis(), Vector3(x, 0.1, -3.0)))
+	_instances("Pillars", "gt_pillar", pillars, func(k: PartKit) -> void: BankParts.pillar(k, CEILING_Y - 0.1))
 	# Vault: deposit boxes along the walls, the cash cage in the middle.
+	var boxes := []
 	for side in [-1, 1]:
-		_batch.box("bank", Vector3(side * (BANK_X - 1.0), 1.5, -21.0), Vector3(1.4, 3.0, 14.0), "safe")
-	_batch.box("bank", Vector3(0, 0.5, -25.0), Vector3(5.0, 1.0, 2.0), "crate")
+		_batch.box("bank", Vector3(side * (BANK_X - 1.0), 1.5, -21.0), Vector3(1.4, 3.0, 14.0), GreyboxBatch.HIDDEN + "safe")
+		boxes.append(Transform3D(Basis(Vector3.UP, 0.0 if side < 0 else PI), Vector3(side * (BANK_X - 1.0), 0.1, -21.0)))
+	_instances("DepositBoxes", "gt_deposit_wall", boxes, func(k: PartKit) -> void: BankParts.deposit_wall(k, 14.0))
+	_batch.box("bank", Vector3(0, 0.5, -25.0), Vector3(5.0, 1.0, 2.0), GreyboxBatch.HIDDEN + "crate")
+	_instances("CashCart", "gt_cash_cart", [Transform3D(Basis(), Vector3(0, 0.1, -25.0))], BankParts.cash_cart)
+	_hall_finish(mid_z, depth)
+
+
+## The banking hall's finishes (D-1403): marble floor, lined walls (marble wainscot, plaster, pilasters, cornice) on
+## the inside faces, a suspended ceiling with light panels under the roof.
+func _hall_finish(mid_z: float, depth: float) -> void:
+	var inner := BANK_X - 0.3
+	_instances("HallFloor", "gt_floor", [Transform3D(Basis(), Vector3(0, 0.1, mid_z))], func(k: PartKit) -> void:
+		BankParts.hall_floor(k, inner * 2.0, depth - 0.6))
+	_instances("HallCeiling", "gt_ceiling", [Transform3D(Basis(), Vector3(0, CEILING_Y, mid_z))], func(k: PartKit) -> void:
+		BankParts.ceiling(k, inner * 2.0, depth - 0.6))
+	var h := CEILING_Y - 0.1
+	var seg := inner - DOOR_W * 0.5
+	var walls := [   # [origin, yaw, length]: each run of wall face inside, +z of the run into the room
+		[Vector3(inner, 0.1, BANK_FRONT - 0.3), PI, seg], [Vector3(-DOOR_W * 0.5, 0.1, BANK_FRONT - 0.3), PI, seg],
+		[Vector3(-inner, 0.1, BANK_FRONT - 0.3), PI * 0.5, depth - 0.6], [Vector3(inner, 0.1, BANK_BACK + 0.3), -PI * 0.5, depth - 0.6],
+		[Vector3(-inner, 0.1, BANK_BACK + 0.3), 0.0, 14.0 + inner], [Vector3(17.0, 0.1, BANK_BACK + 0.3), 0.0, inner - 17.0],
+		[Vector3(-inner, 0.1, VAULT_WALL + 0.45), 0.0, seg], [Vector3(DOOR_W * 0.5, 0.1, VAULT_WALL + 0.45), 0.0, seg],
+		[Vector3(inner, 0.1, VAULT_WALL - 0.45), PI, seg], [Vector3(-DOOR_W * 0.5, 0.1, VAULT_WALL - 0.45), PI, seg],
+	]
+	for i in walls.size():
+		var w: Array = walls[i]
+		var l: float = w[2]
+		_instances("Lining%d" % i, "gt_lining_%d" % int(l * 10.0), [Transform3D(Basis(Vector3.UP, w[1]), w[0])], func(k: PartKit) -> void:
+			BankParts.lining(k, l, h))
+
+
+## One PartKit model drawn at every transform in `xfs` with a single MultiMesh (D-1403).
+func _instances(node_name: String, key: String, xfs: Array, build: Callable) -> void:
+	if xfs.is_empty():
+		return
+	if not _meshes.has(key):
+		var k := PartKit.new(false)
+		build.call(k)
+		_meshes[key] = k.mesh()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _meshes[key]
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.visibility_range_end = 120.0
+	add_child(mmi)
 
 
 func _back_alley() -> void:
-	# Dumpsters and crates in the alley; the jetty to the boat (east) and the roof line anchor (west).
-	for p in [Vector3(-20, 0.8, -40), Vector3(4, 0.8, -44), Vector3(28, 0.8, -40)]:
-		_batch.box("alley", p, Vector3(3.0, 1.6, 1.6), "container_green")
+	# Dumpsters and crates in the alley; the jetty to the boat (east) and the roof line anchor (west). Drawn part by
+	# part over invisible blocks (D-1404).
+	var bins := [Vector3(-20, 0.8, -40), Vector3(4, 0.8, -44), Vector3(28, 0.8, -40)]
+	for i in bins.size():
+		var p: Vector3 = bins[i]
+		_batch.box("alley", p, Vector3(3.0, 1.6, 1.6), GreyboxBatch.HIDDEN + "container_green")
+		_instances("Dumpster%d" % i, "gt_dumpster_%d" % (i % 2), [Transform3D(Basis(Vector3.UP, PI if p.z < -42.0 else 0.0),
+			Vector3(p.x, 0, p.z))], func(k: PartKit) -> void: AlleyParts.dumpster(k, i % 2))
 	_batch.box("alley", Vector3(42, 0.1, -86), Vector3(12, 0.2, 14), "pier")
-	_batch.box("alley", Vector3(42, 0.6, -92), Vector3(3.0, 1.2, 6.0), "boat")
+	_batch.box("alley", Vector3(42, 0.6, -92), Vector3(3.0, 1.2, 6.0), GreyboxBatch.HIDDEN + "boat")
+	_boat_ashore(Vector3(42, 0.2, -92))
 	_batch.box("alley", Vector3(-40, 6.0, -80), Vector3(4.0, 12.0, 4.0), "tower")      # the roof line's building
 	_batch.box("alley", Vector3(-40, 0.05, -74), Vector3(5.0, 0.1, 3.0), "rail")       # the line's landing mark
-	for p in [Vector3(-12, 0.6, -64), Vector3(16, 0.6, -60), Vector3(-30, 0.6, -52), Vector3(34, 0.6, -64)]:
-		_batch.box("alley", p, Vector3(2.0, 1.2, 2.0), "crate")
+	var loads := ["cargo_cartons", "cargo_sacks", "cargo_tarp", "cargo_cartons"]
+	var crates := [Vector3(-12, 0.6, -64), Vector3(16, 0.6, -60), Vector3(-30, 0.6, -52), Vector3(34, 0.6, -64)]
+	for i in crates.size():
+		var p: Vector3 = crates[i]
+		_batch.box("alley", p, Vector3(2.0, 1.2, 2.0), GreyboxBatch.HIDDEN + "crate")
+		var id: String = loads[i]
+		_instances("Cargo%d" % i, "gt_" + id, [Transform3D(Basis(Vector3.UP, i * 0.7).scaled(Vector3(2.0, 1.2, 2.0)),
+			Vector3(p.x, 0, p.z))], func(k: PartKit) -> void: CargoParts.build(k, id))
+
+
+## The escape boat: a small trawler hauled out on keel blocks at the end of the slip (looks only; the old block is
+## the deck you stand on).
+func _boat_ashore(foot: Vector3) -> void:
+	var sc := 0.67
+	_instances("BoatCradle", "gt_boat_cradle", [Transform3D(Basis(), foot)], func(k: PartKit) -> void:
+		AlleyParts.boat_cradle(k, Trawler.LENGTH * sc, Trawler.BEAM * sc))
+	var boat := Trawler.build()
+	boat.name = "BoatLook"
+	boat.scale = Vector3.ONE * sc
+	boat.position = foot + Vector3(0, 0.16 + Trawler.DRAFT * sc, 0)
+	add_child(boat)
+	boat.set_process(false)   # on the blocks it doesn't ride a swell
 
 
 func _street() -> void:
-	for p in [Vector3(-18, 0.75, 44), Vector3(14, 0.75, 52), Vector3(-6, 0.75, 64), Vector3(24, 0.75, 34), Vector3(-28, 0.75, 30)]:
-		_batch.box("street", p, Vector3(4.2, 1.5, 1.9), "car")
+	var cars := [Vector3(-18, 0.75, 44), Vector3(14, 0.75, 52), Vector3(-6, 0.75, 64), Vector3(24, 0.75, 34), Vector3(-28, 0.75, 30)]
+	for i in cars.size():
+		var p: Vector3 = cars[i]
+		_batch.box("street", p, Vector3(4.2, 1.5, 1.9), GreyboxBatch.HIDDEN + "car")
+		var car := MeshInstance3D.new()   # the drivable cars' parts, baked (D-1404)
+		car.name = "ParkedCar%d" % i
+		car.mesh = ParkedCars.mesh(ParkedCars.pick("glass_towers", i))
+		car.position = Vector3(p.x, 0, p.z)
+		car.rotation.y = PI * 0.5 + (PI if i % 2 == 1 else 0.0)
+		car.visibility_range_end = 140.0
+		add_child(car)
 	for side in [-1, 1]:
 		_batch.box("street", Vector3(side * 48, 6.0, 40), Vector3(26, 12, 40), "warehouse")
 		_batch.box("street", Vector3(side * 50, 5.0, -40), Vector3(24, 10, 30), "warehouse")

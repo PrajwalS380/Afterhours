@@ -413,6 +413,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-362 | Docks tutorial: Fort clock tower from the intro tower, sheet-steel back gate (D-1400). | D-1400 | **done** |
 | L-363 | Fight club basement: cage, warm-up ring, crates, ice boxes, bench, cart, columns, pipes, tray, lamps (D-1401). | D-1401 | **done** |
 | L-364 | Pier Zero: DockParts containers, pallets, bollards, crane legs (D-1402). | D-1402 | **done** |
+| L-365 | Detail the Glass Towers bank interior: floor, wall lining, ceiling, counters, pillars, deposit boxes, cash cart, front and vault doors (D-1403). | D-1403 | **done** |
+| L-366 | Detail the Glass Towers alley and street: dumpsters, cargo, boat on keel blocks, parked cars (D-1404). | D-1404 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
