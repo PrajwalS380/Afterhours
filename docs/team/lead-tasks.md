@@ -434,6 +434,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-383 | Dress the fight club walls (blockwork, dado, damp, conduits) and add slab beams (D-1421). | D-1421 | **done** |
 | L-384 | Prison corridor: steel door frames, enamel signs, hung pipes, dado line and skirting (D-1422). | D-1422 | **done** |
 | L-385 | Brick bulkheads at the drain ends, a grille at the river end, a cast floor grate (D-1423). | D-1423 | **done** |
+| L-386 | Hatch, infirmary door and window bars: detailed looks that leave with their bodies when opened (D-1424). | D-1424 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

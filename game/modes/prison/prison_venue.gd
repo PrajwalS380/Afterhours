@@ -362,6 +362,19 @@ func _solitary() -> void:
 	_look("prison_solitary", c, 0.0, PrisonParts.solitary)   # D-1405
 
 
+## A look riding on a removable body (D-1424): turned so its x runs along the wall's z, at `offset` (world axes).
+func _body_look(body: StaticBody3D, key: String, offset: Vector3, build: Callable) -> void:
+	var n := Node3D.new()
+	n.name = "Look"
+	n.position = offset
+	n.rotation.y = PI * 0.5 if key != "prison_roof_hatch" else 0.0
+	body.add_child(n)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(n, "Mesh", 40.0, key)
+
+
 func _solid(pos: Vector3, size: Vector3, node_name := "Fence") -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = node_name
@@ -577,10 +590,10 @@ func _infirmary() -> void:
 	_wall(Vector3(x1, 0.5, 5.6), Vector3(0.3, 1.0, 1.2))
 	_wall(Vector3(x1, 2.75, 5.6), Vector3(0.3, 1.3, 1.2))
 	window_bars = _solid(Vector3(x1, 1.55, 5.6), Vector3(0.3, 1.1, 1.2), "WindowBars")
-	for k in 6:
-		_batch.box("bars_window", Vector3(x1 - 0.05, 1.55, 5.1 + k * 0.2), Vector3(0.04, 1.1, 0.04), "iron", Vector3.ZERO, false)
+	# D-1424: the looks ride on their bodies, so they go when the part is opened.
+	_body_look(window_bars, "prison_window_bars", Vector3(-0.05, 0, 0), func(k: PartKit) -> void: PrisonParts.window_bars(k, 1.2, 1.1, 6))
 	infirmary_door = _solid(Vector3(C.BLOCK_X, 1.3, 5.4), Vector3(0.2, 2.6, 1.6), "InfirmaryDoor")
-	_batch.box("infirmary_door", Vector3(C.BLOCK_X, 1.3, 5.4), Vector3(0.12, 2.6, 1.55), "iron", Vector3.ZERO, false)
+	_body_look(infirmary_door, "prison_infirmary_door", Vector3.ZERO, func(k: PartKit) -> void: PrisonParts.steel_door(k, 1.55, 2.6))
 	for z in [4.0, 7.0]:   # beds, drawn part by part over their collision (D-1405)
 		_batch.box("infirmary", Vector3(14.0, 0.45, z), Vector3(1.9, 0.08, 0.85), GreyboxBatch.HIDDEN + "iron")
 		_look("prison_bed", Vector3(14.0, 0, z), 0.0 if z < 5.0 else PI, PrisonParts.hospital_bed)
@@ -597,7 +610,7 @@ func _laundry() -> void:
 
 func _roof_hatch() -> void:
 	hatch = _solid(Vector3(-11.35, C.CEIL + 0.25, 7.1), Vector3(1.0, 0.5, 1.0), "Hatch")
-	_batch.box("hatch", Vector3(-11.35, C.CEIL - 0.02, 7.1), Vector3(0.98, 0.04, 0.98), "iron", Vector3.ZERO, false)
+	_body_look(hatch, "prison_roof_hatch", Vector3(0, -0.27, 0), func(k: PartKit) -> void: PrisonParts.roof_hatch(k, 0.98))
 	var l := Ladder.new()
 	l.height = C.CEIL + 0.5
 	l.position = Vector3(-11.85, 0, 7.1)

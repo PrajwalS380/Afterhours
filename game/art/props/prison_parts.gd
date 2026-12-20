@@ -747,3 +747,66 @@ static func surface_grate(k: PartKit) -> void:
 	for j in 3:
 		k.box("metal", cast, Vector3(0, 0.003, -0.15 + j * 0.15), Vector3(0.82, 0.022, 0.02))
 	k.box("paint_matte", Color(0.0, 0.0, 0.0), Vector3(0.33, 0.012, 0.22), Vector3(0.08, 0.003, 0.02))   # lifting slot
+
+
+## The infirmary's steel door (D-1424; origin at the leaf's middle, `w` wide along x, `h` high, facing ±z): a
+## pressed leaf with a raised panel, a wired-glass vision slot, a kick plate, a lever handle and a deadlock both
+## sides, three butt hinges, a red cross stencil.
+static func steel_door(k: PartKit, w: float, h: float) -> void:
+	var paint := Color(0.17, 0.2, 0.22)
+	k.box("paint", paint, Vector3.ZERO, Vector3(w, h, 0.06))
+	for s: float in [-1.0, 1.0]:
+		var f := s * 0.03
+		k.box("paint", paint.lightened(0.04), Vector3(0, -0.25, f + s * 0.004), Vector3(w - 0.3, h * 0.45, 0.008))   # raised panel
+		k.box("paint_matte", Color(0.02, 0.025, 0.03), Vector3(0, h * 0.25, f + s * 0.002), Vector3(0.24, 0.5, 0.006))   # vision slot
+		k.box("glass", Color(0.2, 0.24, 0.25), Vector3(0, h * 0.25, f + s * 0.006), Vector3(0.22, 0.48, 0.003))
+		for i in 6:
+			k.box("paint", Color(0.35, 0.35, 0.33), Vector3(0, h * 0.25 - 0.22 + i * 0.088, f + s * 0.008), Vector3(0.22, 0.003, 0.002))
+		k.box("paint", Color(0.42, 0.42, 0.4), Vector3(0, -h * 0.5 + 0.15, f + s * 0.004), Vector3(w - 0.06, 0.25, 0.004))   # kick plate
+		var hx := w * 0.5 - 0.1
+		k.box("paint", Color(0.45, 0.45, 0.43), Vector3(hx, -0.2, f + s * 0.006), Vector3(0.05, 0.22, 0.008))
+		k.cyl("paint", Color(0.45, 0.45, 0.43), Vector3(hx, -0.15, f + s * 0.01), Vector3(hx, -0.15, f + s * 0.05), 0.012, -1.0, 6)
+		k.cyl("paint", Color(0.45, 0.45, 0.43), Vector3(hx, -0.15, f + s * 0.05), Vector3(hx - 0.13, -0.15, f + s * 0.05), 0.011, -1.0, 6)
+		k.cyl("paint", Color(0.5, 0.48, 0.4), Vector3(hx, -0.3, f + s * 0.008), Vector3(hx, -0.3, f + s * 0.014), 0.02, -1.0, 10)   # deadlock
+		k.box("paint", Color(0.6, 0.05, 0.04), Vector3(-0.45, h * 0.25, f + s * 0.004), Vector3(0.06, 0.2, 0.002))
+		k.box("paint", Color(0.6, 0.05, 0.04), Vector3(-0.45, h * 0.25, f + s * 0.004), Vector3(0.2, 0.06, 0.002))
+	for y: float in [-h * 0.4, 0.0, h * 0.4]:
+		k.cyl("paint", paint.darkened(0.3), Vector3(-w * 0.5 - 0.005, y - 0.07, 0), Vector3(-w * 0.5 - 0.005, y + 0.07, 0), 0.014, -1.0, 6)
+
+
+## Window bars set in a reveal (D-1424; origin at the bars' middle, `w` wide along x, `h` high, bars at z 0): a
+## flat-iron frame let into the wall, round bars through two pierced flats, rust weeping from each joint.
+static func window_bars(k: PartKit, w: float, h: float, n: int) -> void:
+	var iron := Color(0.1, 0.1, 0.1)
+	var rust := Color(0.2, 0.08, 0.03)
+	for s: float in [-1.0, 1.0]:
+		k.box("metal", iron, Vector3(s * (w * 0.5 - 0.02), 0, 0), Vector3(0.04, h, 0.05))
+		k.box("metal", iron, Vector3(0, s * (h * 0.5 - 0.02), 0), Vector3(w, 0.04, 0.05))
+	for y: float in [-h * 0.18, h * 0.18]:
+		k.box("metal", iron, Vector3(0, y, 0), Vector3(w - 0.04, 0.04, 0.012))
+	for i in n:
+		var x := -w * 0.5 + (i + 0.5) * w / float(n)
+		k.cyl("metal", iron.lerp(rust, 0.3 * float(i % 2)), Vector3(x, -h * 0.5, 0), Vector3(x, h * 0.5, 0), 0.016, -1.0, 8)
+		k.box("paint_matte", rust, Vector3(x + 0.01, -h * 0.18 - 0.06, 0.008), Vector3(0.012, 0.1, 0.002))
+
+
+## The roof hatch from below (D-1424; origin at its underside middle, `s` square): a chequer-plate lid in an angle
+## frame, two strap hinges, a hasp with a padlock hanging, a warning stripe round the frame.
+static func roof_hatch(k: PartKit, s: float) -> void:
+	var steel := Color(0.2, 0.2, 0.19)
+	k.box("metal", steel, Vector3(0, 0.02, 0), Vector3(s - 0.04, 0.02, s - 0.04))
+	for i in 7:
+		for j in 7:
+			k.box("metal", steel.lightened(0.05), Vector3(-s * 0.4 + i * s * 0.133, 0.008, -s * 0.4 + j * s * 0.133), Vector3(0.05, 0.004, 0.015),
+				Basis(Vector3.UP, PI * 0.25 * (1.0 if (i + j) % 2 == 0 else -1.0)))
+	for a in 4:
+		var b := Basis(Vector3.UP, a * PI * 0.5)
+		k.box("metal", steel.darkened(0.2), b * Vector3(0, 0.0, s * 0.5 - 0.02), Vector3(s, 0.04, 0.04), b)
+		for t in 6:
+			k.box("paint", Color(0.55, 0.42, 0.0) if t % 2 == 0 else Color(0.02, 0.02, 0.02), b * Vector3(-s * 0.5 + (t + 0.5) * s / 6.0, -0.022, s * 0.5 - 0.02),
+				Vector3(s / 6.0, 0.004, 0.04), b)
+	for x: float in [-s * 0.3, s * 0.3]:
+		k.box("metal", steel.darkened(0.3), Vector3(x, -0.004, -s * 0.25), Vector3(0.05, 0.006, s * 0.5))
+	k.box("metal", steel.darkened(0.3), Vector3(0, -0.01, s * 0.42), Vector3(0.06, 0.012, 0.12))   # hasp
+	k.torus("paint", Color(0.5, 0.48, 0.4), Vector3(0, -0.04, s * 0.46), Vector3.RIGHT, 0.022, 0.005, 10, 4)
+	k.box("paint", Color(0.5, 0.42, 0.15), Vector3(0, -0.09, s * 0.46), Vector3(0.05, 0.05, 0.02))   # padlock
