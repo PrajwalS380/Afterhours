@@ -217,7 +217,11 @@ func _hood(k: PartKit) -> void:
 	for s: float in [-1.0, 1.0]:
 		var band := PackedVector3Array()
 		for j in n_f:
-			band.append((rows[j][0 if s > 0 else 14] as Vector3) + Vector3(s * 0.004, 0.03, 0))
+			# D-1505: the band is stitched to the hood's stiff edge rail, so it runs straight: it took the canvas's
+			# sag between the hoops and wobbled along the side like a noodle.
+			var f := lerpf(-1.3, 1.04, j / float(n_f - 1))
+			var sag := 0.012 * absf(sin((f - 1.0) / 0.75 * PI))
+			band.append((rows[j][0 if s > 0 else 14] as Vector3) + Vector3(s * 0.004, 0.03 + sag, 0))
 		k.tube("fabric", BAND, band, 0.03, 6)
 	# rear wall with a small window
 	# its outline follows the hood's arch so no square corner sticks out past the canvas
