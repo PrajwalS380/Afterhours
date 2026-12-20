@@ -408,6 +408,10 @@ static func shop_front(b: Batch, sector: String, at: Vector3, basis: Basis, w: f
 			if absf(wc - axis_pos) > w * 0.5 - 0.9 or (col * 5 + level * 3 + n) % 4 != 0:
 				continue
 			var p := centre + along * (wc - axis_pos) * signf(along.z if absf(out.x) > 0.5 else along.x) + Vector3(0, level * 3.0 + 0.9, 0)
+			# D-1504: a first-floor unit hangs 3.1–3.7 m up, the shop sign's height (2.9–3.6 m): none in front of it
+			# (one was drawn through the middle of the board).
+			if level == 1 and absf((p - centre).dot(along) + 0.38 - off) < (DOOR_W + 0.9) * 0.5 + 0.42:
+				continue
 			b.put(sector, "win_ac", Transform3D(basis, p))
 
 

@@ -513,6 +513,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-462 | Face parts lit from the front: lids, brows; brows of single hairs (D-1501). | D-1501 | **done** |
 | L-463 | Headband clear of the hair; nose edge shades like the head (D-1502). | D-1502 | **done** |
 | L-464 | Hub fountain water, water bell and basin lamps (D-1503). | D-1503 | **done** |
+| L-465 | Shop signs clear of first-floor AC units (D-1504). | D-1504 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
