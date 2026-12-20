@@ -44,6 +44,7 @@ static func dress(map: Node3D, c: Vector3, pier: Vector3, water_z: float) -> Nod
 	map.add_child(root)
 	d._props(root, c, pier, water_z)
 	d._lights(root, c, pier)
+	root.add_child(DockMarkings.build(c))   # bay grid, walkway and truck lane paint (D-1517)
 	return root
 
 
