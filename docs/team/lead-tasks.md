@@ -471,6 +471,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-420 | Training range: steel sign boards sized to their text, enamel distance plates (D-1459). | D-1459 | **done** |
 | L-421 | Online smokes: ENet peer timeout 15–40 s so map-build freezes don't drop phones (D-1460). | D-1460 | **done** |
 | L-422 | Characters: head 3.5 cm lower so necks read a real length (D-1461). | D-1461 | **done** |
+| L-423 | Heist vault: shelves of gold bars and cash bricks instead of glowing slabs (D-1462). | D-1462 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

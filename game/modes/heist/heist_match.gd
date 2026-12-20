@@ -308,17 +308,16 @@ func _spread(b: PlayerBody) -> Vector3:
 ## The props the rules talk about, built from the layout (the phone's mirror builds the same ones).
 static func make_props(parent: Node3D, bld: HeistBuilding, lay: HeistLayout) -> Dictionary:
 	var out := {}
-	var gold := NightKit.glow_mat(HeistConfig.LOOT_GLOW, 1.6)
 	# The safe: a steel cabinet with glowing loot shelves.
 	var safe := Node3D.new()
 	safe.name = "Safe"
 	parent.add_child(safe)
 	safe.position = bld.safe_pos()
 	_look(safe, "heist_safe", HeistModeParts.vault_safe)   # D-1375
-	var shelf := BoxMesh.new()
-	shelf.size = Vector3(2.0, 0.12, 0.5)
-	for y in [0.6, 1.2]:
-		NightKit.mesh(safe, shelf, gold, Vector3(0, y, -0.2))
+	var loot := Node3D.new()      # D-1462: shelves of gold bars and cash bricks, not two glowing slabs
+	loot.name = "Loot"
+	safe.add_child(loot)
+	_look(loot, "heist_vault_loot", func(k: PartKit) -> void: HeistModeParts.vault_loot(k, HeistConfig.LOOT_GLOW))
 	out["safe"] = safe
 	for id in ["staff", "vault"]:
 		var r := lay.keycard_staff if id == "staff" else lay.keycard_vault

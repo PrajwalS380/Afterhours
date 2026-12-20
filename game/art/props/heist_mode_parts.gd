@@ -188,3 +188,50 @@ static func vault_back(k: PartKit, w: float, h: float) -> void:
 	for i in 3:
 		k.cyl("glass", Color(0.8, 0.8, 0.75), tl + Vector3(-0.18 + i * 0.18, 0, 0.04), tl + Vector3(-0.18 + i * 0.18, 0, 0.045), 0.06, -1.0, 16)
 	k.pop()
+
+
+## The vault's loot (D-1462; in the safe's space: the inside runs z −1.0 to −0.2, 2.1 wide): two steel shelves on
+## angle brackets, stacked gold bars (trapezoid ingots with a stamped top) and banded cash bricks, a few loose ones,
+## and a cash bag slumped on the floor. The gold keeps a soft glow so the loot still reads from the door.
+static func vault_loot(k: PartKit, glow: Color) -> void:
+	k.custom_mats["gold"] = NightKit.glow_mat(glow, 0.55)
+	var steel := Color(0.22, 0.23, 0.25)
+	for y: float in [0.6, 1.2]:
+		k.box("metal", steel, Vector3(0, y, -0.6), Vector3(2.06, 0.03, 0.78))
+		k.box("metal", steel.lightened(0.1), Vector3(0, y - 0.025, -0.215), Vector3(2.06, 0.05, 0.015))
+		for sx: float in [-1.0, 1.0]:
+			k.box("metal_dark", steel.darkened(0.3), Vector3(sx * 1.02, y - 0.04, -0.6), Vector3(0.03, 0.05, 0.76))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	for y: float in [0.615, 1.215]:
+		# gold: rows of ingots, the next layer turned across
+		var gx := -0.85 if y < 1.0 else 0.15
+		for layer in 3:
+			var across := layer % 2 == 1
+			for i in 4:
+				for j in 4:
+					var c := Vector3(gx + i * 0.16, y + layer * 0.044, -0.88 + j * 0.09)
+					if across:   # the layer above lies across: 0.15 m bars side by side along x
+						c = Vector3(gx - 0.04 + j * 0.16, y + layer * 0.044, -0.84 + i * 0.09)
+					k.push(Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.5)), c))
+					k.lathe("gold", Color.WHITE, Vector3.ZERO, Vector3.UP, PackedVector2Array([Vector2(0.106, 0.0),
+						Vector2(0.106, 0.002), Vector2(0.085, 0.044), Vector2(0.0, 0.044)]), 4, PI * 0.25)
+					k.pop()
+		# cash: banded bricks of notes, stacked in fives
+		var cx := 0.2 if y < 1.0 else -0.85
+		for i in 3:
+			for j in 2:
+				for h in 5 - (i + j) % 3:
+					var c := Vector3(cx + i * 0.22, y + 0.02 + h * 0.04, -0.78 + j * 0.24)
+					var yaw := rng.randf_range(-0.06, 0.06)
+					k.box("paint_matte", Color(0.55, 0.62, 0.48), c, Vector3(0.17, 0.038, 0.08), Basis(Vector3.UP, yaw))
+					k.box("paint_matte", Color(0.85, 0.8, 0.6), c, Vector3(0.03, 0.0385, 0.0805), Basis(Vector3.UP, yaw))
+	# a few loose bricks at the front edge, and a cash bag slumped on the floor
+	for i in 3:
+		var c := Vector3(-0.3 + i * 0.25, 0.635, -0.3)
+		k.box("paint_matte", Color(0.55, 0.62, 0.48), c, Vector3(0.17, 0.038, 0.08), Basis(Vector3.UP, rng.randf_range(-0.6, 0.6)))
+	k.blob("cloth", Color(0.18, 0.2, 0.15), Vector3(0.55, 0.3, -0.55), Vector3(0.22, 0.2, 0.18), Basis(Vector3.UP, 0.4), 0.6, 12, 8)
+	k.tube("cloth", Color(0.12, 0.13, 0.1), PackedVector3Array([Vector3(0.45, 0.48, -0.5), Vector3(0.55, 0.56, -0.52),
+		Vector3(0.66, 0.47, -0.58)]), 0.012, 6)
+	k.lathe("gold", Color.WHITE, Vector3(0.38, 0.12, -0.4), Vector3.UP, PackedVector2Array([Vector2(0.075, 0.0),
+		Vector2(0.06, 0.044), Vector2(0.0, 0.044)]), 4, PI * 0.25)
