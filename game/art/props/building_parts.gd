@@ -307,14 +307,15 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 ## A shop house's lane front (D-1386), from the Harbour's parts: the shop's rolling shutter pulled down for the night
 ## with its name board over it, concrete bands at the floor lines and roof, an AC box under some upstairs windows (on
 ## the brick shader's window grid), a rainwater pipe at one corner and a water tank on some roofs (no roof parts when
-## `roof_h` is 0). `at` = the wall's outer face at ground level, `basis` turns +z out of the wall; `w` = its width.
-static func shop_front(b: Batch, sector: String, at: Vector3, basis: Basis, w: float, n: int, roof_h := 12.0) -> void:
+## `roof_h` is 0). `at` = the wall's outer face at ground level, `basis` turns +z out of the wall; `w` = its width;
+## `open`: the shutter rolled up into its housing (a shop still trading).
+static func shop_front(b: Batch, sector: String, at: Vector3, basis: Basis, w: float, n: int, roof_h := 12.0, open := false) -> void:
 	var out := basis * Vector3.BACK
 	var along := basis * Vector3.RIGHT
 	var centre := at - out * FACE           # units sit on the wall's centre line
 	var off := (0.4 if n % 2 == 0 else -0.4) if w < 5.0 else 0.0
 	var door := Transform3D(basis, centre + along * off)
-	b.put(sector, "door_shutter_down", door)
+	b.put(sector, "door_shutter" if open else "door_shutter_down", door)
 	var sign_n := (n * 7 + int(n / 3.0) + 3) % FixtureParts.SIGNS.size()
 	if sign_n == 0:
 		sign_n = 4                                        # no fish shop in a fruit lane: the tea shop

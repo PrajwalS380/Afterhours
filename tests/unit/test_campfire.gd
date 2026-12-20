@@ -55,9 +55,20 @@ func test_night_market_stalls_are_part_models_outside_the_lane() -> void:
 	add_child(root)
 	DateSpots.build(root, "night_market")
 	var count := 0
-	for n in root.find_children("BuildingParts_date_*", "MultiMeshInstance3D", true, false):
+	for n in root.find_children("BuildingParts_date_stall_*", "MultiMeshInstance3D", true, false):
 		count += (n as MultiMeshInstance3D).multimesh.instance_count
 	assert_eq(count, 12, "six stalls each side, fruit and veg")
+	# D-1386: the shop houses behind them (and both lane ends) have shutters pulled down under name boards.
+	var shut := 0
+	var boards := 0
+	for n in root.find_children("BuildingParts_date_*", "MultiMeshInstance3D", true, false):
+		var c := (n as MultiMeshInstance3D).multimesh.instance_count
+		if n.name.ends_with("door_shutter_down"):
+			shut += c
+		elif n.name.contains("shop_sign_"):
+			boards += c
+	assert_eq(shut, 14, "a shutter on each of the twelve shop houses and the two lane ends")
+	assert_eq(boards, 14, "each with its name board")
 	var h := DateSpots.half("night_market")
 	for b in root.find_children("*", "StaticBody3D", true, false):
 		var p := (b as Node3D).position

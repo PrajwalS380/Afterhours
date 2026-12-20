@@ -262,7 +262,6 @@ static func _market(root: Node3D) -> void:
 			var mat: Material = NightKit.brick(Color("5a3328") if i % 2 == 0 else Color("4a4f5a"), 0.4) if _real() else StandardMaterial3D.new()
 			NightKit.mesh(root, house, mat, back)
 			BuildingParts.shop_front(stalls, "date", Vector3(side * (h.x + 3.0), 0, z), Basis(Vector3.UP, -side * PI / 2.0), 4.5, i * 2 + int(side > 0))
-	stalls.finish(root)
 	# Both ends of the lane close on shop houses across it (no black void behind you): brick, a shuttered shop front
 	# with its tube light still on, one lit window upstairs.
 	for end in [-1.0, 1.0]:
@@ -271,9 +270,7 @@ static func _market(root: Node3D) -> void:
 		front.size = Vector3(h.x * 2 + 20.0, 12.0, 3.0)
 		var fm: Material = NightKit.brick(Color("4f3a33") if end > 0 else Color("4a4f5a"), 0.35) if _real() else StandardMaterial3D.new()
 		NightKit.mesh(root, front, fm, Vector3(0, 6.0, z_end))
-		var ends := BuildingParts.Batch.new()
-		BuildingParts.shop_front(ends, "date", Vector3(-1.2 * end, 0, z_end - end * 1.5), Basis(Vector3.UP, 0.0 if end < 0 else PI), 6.0, 20 + int(end > 0), 0.0)
-		ends.finish(root)
+		BuildingParts.shop_front(stalls, "date", Vector3(-1.2 * end, 0, z_end - end * 1.5), Basis(Vector3.UP, 0.0 if end < 0 else PI), 6.0, 20 + int(end > 0), 0.0)
 		var tube := BoxMesh.new()
 		tube.size = Vector3(1.2, 0.05, 0.05)
 		NightKit.mesh(root, tube, NightKit.glow_mat(Color(0.75, 0.9, 1.0), 3.0), Vector3(-1.2 * end + 2.0, 2.85, z_end - end * 1.6))
@@ -282,6 +279,7 @@ static func _market(root: Node3D) -> void:
 		NightKit.mesh(root, win, NightKit.glow_mat(Color(1.0, 0.78, 0.5), 1.4), Vector3(2.4 * end, 6.8, z_end - end * 1.53))
 	# The chai stall (east side, near the start) is the one still open: warm light, a kettle glow, a bench for two.
 	var chai := Vector3(h.x + 1.6, 0, 8.8)
+	stalls.finish(root)
 	# The chai cart part by part (ChaiParts, D-1386): plank counter, stove and hose, the kettle on the ring, a carrier
 	# of glasses, sugar tin, strainer. The ring's blue-orange flame is the only glow.
 	var cart_at := chai + Vector3(-0.6, 0, 0)

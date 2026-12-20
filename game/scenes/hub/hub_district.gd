@@ -186,19 +186,24 @@ static func add_street(root: Node3D) -> Traffic:
 			NightKit.brick(Color("6a5a44"), 0.5)]                 # shared: one draw call per material, not per house
 	var warm := NightKit.glow_mat(Color(1.0, 0.68, 0.38), 0.45)
 	var cool := NightKit.glow_mat(Color(0.55, 0.8, 1.0), 0.45)
+	var parts := BuildingParts.Batch.new()
+	var i := 0
 	var x := -70.0
 	while x < 70.0:                                 # the far side: shop houses of different widths and heights
 		var w := rng.randf_range(7.0, 12.0)
 		var h := rng.randf_range(10.0, 18.0)
 		b.box(bricks[rng.randi() % bricks.size()],
 				Vector3(x + w * 0.5, h * 0.5, STREET_Z - 13.5), Vector3(w - 0.3, h, 8.0), false)
-		if rng.randf() < 0.55:                      # some shops still open: a shutter left half-up, a dim glow inside
-			var sw := w * rng.randf_range(0.3, 0.5)
-			var sh := rng.randf_range(0.9, 1.6)
-			b.box(warm if rng.randf() < 0.7 else cool,
-					Vector3(x + w * rng.randf_range(0.3, 0.7), sh * 0.5 + 0.1, STREET_Z - 9.45), Vector3(sw, sh, 0.05), false)
+		var open := rng.randf() < 0.55
+		if open:                                    # some shops still open: the shutter rolled up, a glow inside
+			b.box(warm if rng.randf() < 0.7 else cool, Vector3(x + w * 0.5, 1.25, STREET_Z - 9.47),
+					Vector3(BuildingParts.DOOR_W - 0.1, 2.3, 0.04), false)
+		# The front part by part (D-1390): shutter and name board, floor bands, AC boxes, a pipe, a roof tank.
+		BuildingParts.shop_front(parts, "street", Vector3(x + w * 0.5, 0, STREET_Z - 9.5), Basis(), w - 0.3, i, h, open)
 		x += w
+		i += 1
 	b.finish()
+	parts.finish(root)
 	NightKit.street_lamp(root, Vector3(4.0, 0, STREET_Z - 7.4), NightKit.SODIUM, 7.0, 1.0)
 	var t := Traffic.new()
 	t.name = "Traffic"
@@ -263,7 +268,10 @@ static func _station(root: Node3D, b: _Batch, concrete: Material, steel: Materia
 	for side in [-1.0, 1.0]:
 		var z: float = RAIL_Z + side * 4.6
 		b.box(concrete, Vector3(STATION_X, (deck_top + plat_y) * 0.5 - 0.2, z), Vector3(PLATFORM_LEN, plat_y - deck_top + 0.4, 3.0), false)
-		b.box(concrete, Vector3(STATION_X, plat_y * 0.5, z + side * 1.2), Vector3(PLATFORM_LEN, plat_y, 0.6), false)   # its wall
+		# D-1390: the platform's outer edge is a fascia beam and a parapet, not a wall down to the ground (the near
+		# one stood in the middle of the street and hid it from the whole lane).
+		b.box(concrete, Vector3(STATION_X, (deck_top - 0.7 + plat_y) * 0.5, z + side * 1.4), Vector3(PLATFORM_LEN, plat_y - deck_top + 0.7, 0.25), false)
+		b.box(concrete, Vector3(STATION_X, plat_y + 0.5, z + side * 1.42), Vector3(PLATFORM_LEN, 1.0, 0.2), false)
 		b.box(yellow, Vector3(STATION_X, plat_y + 0.01, z - side * 1.35), Vector3(PLATFORM_LEN, 0.02, 0.18), false)
 		var x := STATION_X - PLATFORM_LEN * 0.5 + 4.0
 		while x <= STATION_X + PLATFORM_LEN * 0.5 - 4.0:
