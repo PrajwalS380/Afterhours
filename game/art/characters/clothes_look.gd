@@ -220,7 +220,7 @@ static func sling(w: float) -> Array:
 	var lift := 0.010                                 # clear of zips and pockets
 	var front := PackedVector3Array()
 	var front_n := PackedVector3Array()
-	var n := 14
+	var n := 24                                       # D-1499: was 14, the strap kinked where the chest curves
 	for i in n + 1:
 		var t := float(i) / n
 		var x := lerpf(-0.105, 0.125, t)
@@ -242,8 +242,17 @@ static func sling(w: float) -> Array:
 	for i in range(back.size() - 1, -1, -1):
 		path.append(back[i])
 		nrm.append(back_n[i])
-	path.append(top)
-	nrm.append(Vector3.UP)
+	# D-1499: the strap rolls over the shoulder in a smooth arc (one peak point made a sharp tent), its normal
+	# turning from the back's, through straight up, to the chest's.
+	var b0 := back[0]
+	var f0 := front[0]
+	var ctrl := top * 2.0 - (b0 + f0) * 0.5   # so the arc passes through the shoulder's top at its middle
+	for k in range(1, 8):
+		var t := float(k) / 8.0
+		var q := (b0.lerp(ctrl, t)).lerp(ctrl.lerp(f0, t), t)   # quadratic Bézier over the shoulder
+		path.append(q)
+		var qn := back_n[0].slerp(Vector3.UP, minf(t * 2.0, 1.0)) if t < 0.5 else Vector3.UP.slerp(front_n[0], (t - 0.5) * 2.0)
+		nrm.append(qn.normalized())
 	path.append_array(front)
 	nrm.append_array(front_n)
 	_ribbon(tris, path, nrm, hw, 0.0025, web, edge)
