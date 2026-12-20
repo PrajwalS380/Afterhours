@@ -447,6 +447,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-396 | Pier Zero cold store: insulated panel walls and lintels (D-1435). | D-1435 | **done** |
 | L-397 | Glass Towers: precast boundary bays, roof-line service tower, painted landing box (D-1436). | D-1436 | **done** |
 | L-398 | Glass Towers: concrete boat apron with winch and chain (D-1437). | D-1437 | **done** |
+| L-399 | Prison yard: cast gully grate (D-1438). | D-1438 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

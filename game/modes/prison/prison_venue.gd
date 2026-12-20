@@ -348,7 +348,10 @@ func _yard() -> void:
 		_batch.box("tower", p + Vector3(0, 5.1, 0), Vector3(2.4, 0.2, 2.4), GreyboxBatch.HIDDEN + "station")
 		_look("prison_tower", p, 0.0, PrisonParts.watchtower)
 	# The wall of the block seen from the yard is the front wall; a drain and puddle by the door.
-	_batch.box("ground", Vector3(0, 0.005, 9.0), Vector3(0.5, 0.01, 0.5), "iron", Vector3.ZERO, false)
+	_look("prison_gully", Vector3(0, 0.012, 9.0), 0.0, func(k: PartKit) -> void:   # a cast gully grate (D-1438)
+		k.push(Transform3D(Basis.from_scale(Vector3(0.5 / 0.9, 1.0, 0.5 / 0.6)), Vector3.ZERO))
+		PrisonParts.surface_grate(k)
+		k.pop())
 
 
 func _solitary() -> void:
