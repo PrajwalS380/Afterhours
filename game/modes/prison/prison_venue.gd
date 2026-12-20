@@ -178,33 +178,39 @@ func _cells() -> void:
 
 
 func _mess() -> void:
-	# The serving counter along the back wall with the hatch to the kitchen, and the long steel tables.
-	_batch.box("mess", Vector3(6.5, 0.5, -7.0), Vector3(7.0, 1.0, 0.7), "iron")
-	_batch.box("mess", Vector3(6.5, 1.02, -7.0), Vector3(7.0, 0.04, 0.8), "plaster", Vector3.ZERO, false)
-	_batch.box("mess", Vector3(6.5, 1.9, -7.95), Vector3(3.0, 1.0, 0.06), "iron", Vector3.ZERO, false)   # the hatch shutter
+	# The serving counter along the back wall with the hatch to the kitchen, and the long steel tables. Drawn part by
+	# part (PrisonParts.serving_counter / mess_table, D-1393); the boxes stay for collision only.
+	_batch.box("mess", Vector3(6.5, 0.5, -7.0), Vector3(7.0, 1.0, 0.7), GreyboxBatch.HIDDEN + "iron")
+	_look("prison_counter", Vector3(6.5, 0, -7.0), 0.0, PrisonParts.serving_counter)
+	var n := 0
 	for z in [-4.2, -1.6]:
 		for x in [4.0, 9.0]:
-			_batch.box("mess", Vector3(x, 0.75, z), Vector3(3.2, 0.06, 0.9), "iron")
-			_batch.box("mess", Vector3(x, 0.38, z), Vector3(0.2, 0.75, 0.6), "iron")
+			_batch.box("mess", Vector3(x, 0.75, z), Vector3(3.2, 0.06, 0.9), GreyboxBatch.HIDDEN + "iron")
+			_batch.box("mess", Vector3(x, 0.38, z), Vector3(0.2, 0.75, 0.6), GreyboxBatch.HIDDEN + "iron")
 			for s in [-1, 1]:   # benches bolted to the table
-				_batch.box("mess", Vector3(x, 0.45, z + s * 0.75), Vector3(3.0, 0.05, 0.3), "iron")
-	for i in 6:   # trays stacked on the counter
-		_batch.box("mess_props", Vector3(3.6 + i * 0.08, 1.06 + i * 0.02, -7.0), Vector3(0.45, 0.02, 0.35), "plaster", Vector3.ZERO, false)
+				_batch.box("mess", Vector3(x, 0.45, z + s * 0.75), Vector3(3.0, 0.05, 0.3), GreyboxBatch.HIDDEN + "iron")
+			var left := n % 3 == 0
+			_look("prison_mess_table_" + ("b" if left else "a"), Vector3(x, 0, z), PI if n % 2 else 0.0,
+				func(k: PartKit) -> void: PrisonParts.mess_table(k, left))
+			n += 1
 
 
 func _workshop() -> void:
+	# Benches, the press, parts crates and the foreman's desk part by part (D-1393); the boxes collide, unseen.
 	for x in [-9.5, -6.0]:
 		for z in [3.0, 6.0]:
-			_batch.box("workshop", Vector3(x, 0.9, z), Vector3(2.6, 0.08, 1.0), "timber")
+			_batch.box("workshop", Vector3(x, 0.9, z), Vector3(2.6, 0.08, 1.0), GreyboxBatch.HIDDEN + "timber")
 			for sx in [-1, 1]:
-				_batch.box("workshop", Vector3(x + sx * 1.15, 0.45, z), Vector3(0.08, 0.9, 0.9), "iron")
-			_batch.box("workshop_props", Vector3(x - 0.6, 0.98, z - 0.1), Vector3(0.3, 0.08, 0.2), "container_green", Vector3.ZERO, false)
-			_batch.box("workshop_props", Vector3(x + 0.5, 0.99, z + 0.15), Vector3(0.4, 0.1, 0.28), "iron", Vector3(0, 12, 0), false)
-	# The press, parts crates and the foreman's desk by the door.
-	_batch.box("workshop", Vector3(-8.0, 0.9, 7.4), Vector3(1.0, 1.8, 0.9), "container_blue")
+				_batch.box("workshop", Vector3(x + sx * 1.15, 0.45, z), Vector3(0.08, 0.9, 0.9), GreyboxBatch.HIDDEN + "iron")
+			_look("prison_workbench", Vector3(x, 0, z), PI * 0.5, LaneGarage.workbench)
+	_batch.box("workshop", Vector3(-8.0, 0.9, 7.4), Vector3(1.0, 1.8, 0.9), GreyboxBatch.HIDDEN + "container_blue")
+	_look("biz_machine_press", Vector3(-8.0, 0, 7.4), PI, func(k: PartKit) -> void: BusinessParts.machine(k, "press"))
 	for i in 4:
-		_batch.box("workshop", Vector3(-11.4, 0.2 + (i % 2) * 0.4, 1.0 + (i / 2) * 0.7), Vector3(0.8, 0.38, 0.6), "crate")
-	_batch.box("workshop", Vector3(-3.0, 0.4, 7.2), Vector3(1.4, 0.8, 0.7), "timber")
+		var c := Vector3(-11.4, 0.2 + (i % 2) * 0.4, 1.0 + (i / 2) * 0.7)
+		_batch.box("workshop", c, Vector3(0.8, 0.38, 0.6), GreyboxBatch.HIDDEN + "crate")
+		_look("prison_crate", c - Vector3(0, 0.19, 0), 0.0 if i % 3 else PI, func(k: PartKit) -> void: PrisonParts.crate(k, Vector3(0.8, 0.38, 0.6)))
+	_batch.box("workshop", Vector3(-3.0, 0.4, 7.2), Vector3(1.4, 0.8, 0.7), GreyboxBatch.HIDDEN + "timber")
+	_look("prison_desk", Vector3(-3.0, 0, 7.2), PI, func(k: PartKit) -> void: PrisonParts.desk(k, 1.4, 0.7))
 
 
 func _library() -> void:
@@ -212,10 +218,22 @@ func _library() -> void:
 		_shelf(Vector3(11.55, 0, z), 90.0)
 	for x in [3.5, 8.5]:
 		_shelf(Vector3(x, 0, 7.6), 0.0)
-	_batch.box("library", Vector3(6.0, 0.75, 5.2), Vector3(2.0, 0.06, 0.9), "timber")
-	_batch.box("library", Vector3(6.0, 0.37, 5.2), Vector3(1.8, 0.74, 0.1), "timber")
-	_batch.box("library_props", Vector3(5.6, 0.8, 5.1), Vector3(0.3, 0.04, 0.22), "plaster", Vector3(0, -8, 0), false)   # an open book
-	_batch.box("library_props", Vector3(6.6, 0.8, 5.3), Vector3(0.2, 0.08, 0.28), "container_red", Vector3(0, 20, 0), false)
+	_batch.box("library", Vector3(6.0, 0.75, 5.2), Vector3(2.0, 0.06, 0.9), GreyboxBatch.HIDDEN + "timber")
+	_batch.box("library", Vector3(6.0, 0.37, 5.2), Vector3(1.8, 0.74, 0.1), GreyboxBatch.HIDDEN + "timber")
+	_look("prison_library_desk", Vector3(6.0, 0, 5.2), 0.0, func(k: PartKit) -> void: PrisonParts.desk(k, 2.0, 0.9, true))   # D-1393
+
+
+## A cached PartKit look at `at` turned `yaw` (D-1393).
+func _look(key: String, at: Vector3, yaw: float, build: Callable) -> void:
+	var node := Node3D.new()
+	node.name = key.to_pascal_case()
+	node.position = at
+	node.rotation.y = yaw
+	add_child(node)
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(node, "Look", 40.0, key)
 
 
 func _shelf(p: Vector3, yaw: float) -> void:
