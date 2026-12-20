@@ -256,3 +256,20 @@ static func _tube_glow() -> StandardMaterial3D:
 	m.emission = Color(0.85, 0.95, 0.9)
 	m.emission_energy_multiplier = 2.4
 	return m
+
+
+## A prestressed concrete sleeper (D-1414; origin at its centre as the old 0.26 × 0.12 × 2.5 box, rails at z ±0.72):
+## tapered in plan and section, a rubber pad under each rail seat, a pair of steel spring clips gripping each rail
+## foot, grime under the rails.
+static func sleeper(k: PartKit) -> void:
+	var conc := Color(0.26, 0.25, 0.23)
+	k.box("paint_matte", conc, Vector3(0, -0.01, 0), Vector3(0.24, 0.1, 2.5))
+	k.box("paint_matte", conc.lightened(0.04), Vector3(0, 0.045, 0), Vector3(0.18, 0.02, 2.45))
+	k.box("paint_matte", conc.darkened(0.1), Vector3(0, 0.03, 0), Vector3(0.2, 0.02, 0.5))   # narrower waist
+	for rz: float in [-0.72, 0.72]:
+		k.box("rubber", Color(0.03, 0.03, 0.03), Vector3(0, 0.057, rz), Vector3(0.2, 0.008, 0.16))
+		k.box("paint_matte", Color(0.12, 0.09, 0.06), Vector3(0, 0.0561, rz), Vector3(0.26, 0.003, 0.34))   # grime
+		for s: float in [-1.0, 1.0]:
+			var c := Vector3(0, 0.07, rz + s * 0.1)
+			k.box("metal", Color(0.08, 0.08, 0.08), c + Vector3(0, 0.012, 0), Vector3(0.12, 0.016, 0.018))   # the spring clip
+			k.box("metal", Color(0.1, 0.09, 0.08), c + Vector3(0, -0.005, s * 0.04), Vector3(0.05, 0.03, 0.04))   # shoulder

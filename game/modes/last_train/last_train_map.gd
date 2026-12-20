@@ -11,6 +11,7 @@ extends Node3D
 const C := preload("res://game/modes/last_train/last_train_config.gd")
 const LOOP := 640.0                   ## m of city before it repeats
 const SLEEPER := 0.75
+const NEAR_SLEEPERS := 45.0            ## sleepers drawn with their clips this far each way (D-1414)
 const MAST_EVERY := 45.0
 const VIEW := 260.0                   ## how far along the line the scenery reaches each way
 
@@ -28,6 +29,7 @@ var cage: Node3D
 var env: Environment
 var _static: StaticBody3D
 var _sleepers: MultiMeshInstance3D
+var _sleepers_far: MultiMeshInstance3D   ## plain blocks beyond NEAR_SLEEPERS m (D-1414)
 var _masts: MultiMeshInstance3D
 var _blocks: MultiMeshInstance3D
 var _windows: MultiMeshInstance3D
@@ -108,6 +110,7 @@ func update(t: float) -> void:
 	var st := line.state_at(t)
 	var d: float = st.dist
 	_scroll(_sleepers, fposmod(d, SLEEPER), SLEEPER)
+	_scroll(_sleepers_far, fposmod(d, SLEEPER), SLEEPER)
 	_scroll(_masts, fposmod(d, MAST_EVERY), MAST_EVERY)
 	_scroll_loop(_blocks, _block_x, d)
 	_scroll_loop(_windows, _window_x, d)
@@ -386,14 +389,24 @@ func _track() -> void:
 	mi.mesh = m.commit(false)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	# D-1414: concrete sleepers with clips and real overhead-line masts (the rail-side one turned to face its track).
+	var sk := PartKit.new(false)
+	TrainParts.sleeper(sk)
+	var near := int(NEAR_SLEEPERS * 2.0 / SLEEPER)
+	_sleepers = _multi(sk.mesh(), Color.WHITE, false, near, func(k: int) -> Transform3D:
+		return Transform3D(Basis(), Vector3(-NEAR_SLEEPERS + k * SLEEPER, 0.02, 0)))
+	_sleepers.material_override = null
 	var sleeper := BoxMesh.new()
 	sleeper.size = Vector3(0.26, 0.12, 2.5)
-	_sleepers = _multi(sleeper, Color(0.25, 0.22, 0.2), false, int(VIEW * 2.0 / SLEEPER), func(k: int) -> Transform3D:
-		return Transform3D(Basis(), Vector3(-VIEW + k * SLEEPER, 0.02, 0)))
-	var mast := BoxMesh.new()
-	mast.size = Vector3(0.25, 6.6, 0.25)
-	_masts = _multi(mast, Color(0.35, 0.36, 0.38), false, int(VIEW * 2.0 / MAST_EVERY) * 2, func(k: int) -> Transform3D:
-		return Transform3D(Basis(), Vector3(-VIEW + int(k / 2.0) * MAST_EVERY, 3.0, -3.0 if k % 2 == 0 else 9.6)))
+	var far_each := int((VIEW - NEAR_SLEEPERS) / SLEEPER)
+	_sleepers_far = _multi(sleeper, Color(0.25, 0.22, 0.2), false, far_each * 2, func(k: int) -> Transform3D:
+		var x := -VIEW + k * SLEEPER if k < far_each else NEAR_SLEEPERS + (k - far_each) * SLEEPER
+		return Transform3D(Basis(), Vector3(x, 0.02, 0)))
+	var mk := PartKit.new(false)
+	TrainParts.ohle_mast(mk)
+	_masts = _multi(mk.mesh(), Color.WHITE, false, int(VIEW * 2.0 / MAST_EVERY) * 2, func(k: int) -> Transform3D:
+		return Transform3D(Basis(Vector3.UP, 0.0 if k % 2 == 0 else PI), Vector3(-VIEW + int(k / 2.0) * MAST_EVERY, 3.0, -3.0 if k % 2 == 0 else 9.6)))
+	_masts.material_override = null
 	var lamp := SphereMesh.new()
 	lamp.radius = 0.25
 	lamp.height = 0.5
