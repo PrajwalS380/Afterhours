@@ -500,10 +500,25 @@ func _breaker(k: PartKit) -> void:
 	pump.append(Vector2(0.012, 0.16))
 	k.lathe("polymer", OLIVE, P(0.26, by - 0.02), FWD(), pump, 16)
 	# stock with a pistol grip and recoil pad
-	var st := PackedVector3Array([P(0.0, -0.01), P(-0.08, -0.03), P(-0.2, -0.04), P(-0.33, -0.045)])
-	k.loft("polymer", OLIVE, st, [Vector4(0.018, 0.024, 0.35, 0), Vector4(0.019, 0.03, 0.35, 0),
-		Vector4(0.02, 0.04, 0.33, -0.005), Vector4(0.021, 0.05, 0.3, -0.008)], Vector3.RIGHT, 16)
-	k.blob("rubber", RUBBER, P(-0.338, -0.053), Vector3(0.022, 0.054, 0.01), Basis(), 0.25)
+	# D-1442: a real stock's shape: thin at the wrist behind the receiver, a comb line that drops a little to the
+	# heel, the toe falling away below and the sides swelling towards the butt; then a spacer, a ribbed recoil pad,
+	# the moulding seam, stippled wrist panels and a sling stud.
+	var st := PackedVector3Array([P(0.0, -0.008), P(-0.05, -0.016), P(-0.11, -0.027), P(-0.19, -0.036), P(-0.27, -0.043),
+		P(-0.322, -0.047)])
+	k.loft("polymer", OLIVE, st, [Vector4(0.0185, 0.024, 0.32, 0), Vector4(0.0155, 0.021, 0.4, -0.002),
+		Vector4(0.0175, 0.028, 0.36, -0.004), Vector4(0.0198, 0.037, 0.32, -0.007), Vector4(0.0212, 0.046, 0.28, -0.01),
+		Vector4(0.0218, 0.051, 0.26, -0.011)], Vector3.RIGHT, 18)
+	k.box("polymer", BLACK, P(-0.3255, -0.058), Vector3(0.043, 0.104, 0.007))                     # spacer plate
+	k.blob("rubber", RUBBER, P(-0.338, -0.058), Vector3(0.022, 0.054, 0.01), Basis(), 0.22)
+	k.fine = true
+	for i in 5:                                                                                   # the pad's ribs
+		k.box("rubber", RUBBER.lightened(0.04), P(-0.3385, -0.098 + i * 0.02, 0.0), Vector3(0.046, 0.003, 0.016))
+	k.box("polymer", OLIVE.darkened(0.3), P(-0.16, -0.001), Vector3(0.0012, 0.0012, 0.32))     # top seam
+	for side: float in [-1.0, 1.0]:
+		k.blob("rubber", OLIVE.darkened(0.25), P(-0.055, -0.016, side * 0.0158), Vector3(0.0015, 0.013, 0.03), Basis(), 0.35, 10, 6)
+		k.box("polymer", OLIVE.darkened(0.18), P(-0.31, -0.047, side * 0.0222), Vector3(0.0008, 0.07, 0.0012))   # mould line by the pad
+	k.fine = false
+	k.cyl("metal_dark", STEEL, P(-0.25, -0.074), P(-0.25, -0.086), 0.0045, -1.0, 8)                # sling stud
 	_grip(k, P(-0.005, -0.03), 0.09, 25.0, 0.014, 0.022, OLIVE)
 	_trigger(k, 0.03, -0.025)
 	# side saddle with four shells on the left
@@ -514,7 +529,7 @@ func _breaker(k: PartKit) -> void:
 		k.cyl("metal_bright", Color(0.75, 0.6, 0.3), P(f, -0.014, -0.036), P(f, -0.01, -0.036), 0.01, -1.0, 12)
 	_pin(k, 0.03, -0.01, 0.0225)
 	_pin(k, 0.1, -0.01, 0.0225)
-	_sling(k, P(-0.25, -0.09))
+	_sling(k, P(-0.25, -0.088))
 	# D-1309: the two action bars from the pump back into the receiver along the tube; the barrel's collar where
 	# it meets the receiver; the tang safety on top at the back; the action release behind the trigger guard;
 	# a sling swivel on the magazine cap.
@@ -577,8 +592,28 @@ func _longshot(k: PartKit) -> void:
 	k.loft("polymer", OLIVE, st, [Vector4(0.02, 0.016, 0.4, 0), Vector4(0.023, 0.024, 0.35, -0.004),
 		Vector4(0.024, 0.03, 0.35, -0.01), Vector4(0.02, 0.028, 0.35, -0.02), Vector4(0.022, 0.042, 0.3, -0.015),
 		Vector4(0.023, 0.05, 0.3, -0.01)], Vector3.RIGHT, 16)
-	k.blob("polymer", OLIVE.darkened(0.1), P(-0.3, by - 0.012), Vector3(0.019, 0.014, 0.08), Basis(), 0.3)   # cheek riser
-	k.blob("rubber", RUBBER, P(-0.428, by - 0.05), Vector3(0.024, 0.054, 0.01), Basis(), 0.25)
+	# D-1442: the cheek riser is its own piece on two posts with locking knobs; length-of-pull spacers and the
+	# buttpad; flush-cup sling sockets; stippling on the grip-side fore-end; a dark bedding line round the action;
+	# a black fore-end tip and a short rail underneath for the bipod; a rear monopod knob under the toe.
+	k.blob("polymer", OLIVE.darkened(0.1), P(-0.3, by - 0.004), Vector3(0.019, 0.012, 0.08), Basis(), 0.3)   # cheek riser
+	for f: float in [-0.26, -0.34]:
+		k.cyl("metal_dark", STEEL, P(f, by - 0.016), P(f, by - 0.03), 0.004, -1.0, 8)
+		k.cyl("polymer", BLACK, P(f, by - 0.024, -0.022), P(f, by - 0.024, -0.03), 0.006, -1.0, 12)
+	k.box("polymer", BLACK, P(-0.418, by - 0.05), Vector3(0.046, 0.1, 0.006))
+	k.box("polymer", OLIVE.darkened(0.2), P(-0.4225, by - 0.05), Vector3(0.046, 0.1, 0.003))
+	k.box("polymer", BLACK, P(-0.4265, by - 0.05), Vector3(0.046, 0.1, 0.005))
+	k.blob("rubber", RUBBER, P(-0.438, by - 0.05), Vector3(0.024, 0.054, 0.01), Basis(), 0.25)
+	k.cyl("polymer", OLIVE, P(-0.4, by - 0.075), P(-0.4, by - 0.1), 0.006, 0.005, 10)             # monopod knob
+	k.cyl("rubber", RUBBER, P(-0.4, by - 0.1), P(-0.4, by - 0.107), 0.008, -1.0, 12)
+	k.box("polymer", BLACK, P(0.405, by - 0.025), Vector3(0.041, 0.033, 0.03))                     # fore-end tip
+	_rail(k, 0.27, 0.37, by - 0.057, ANOD, 0.016)
+	k.fine = true
+	for side: float in [-1.0, 1.0]:
+		k.blob("rubber", OLIVE.darkened(0.25), P(0.25, by - 0.03, side * 0.0232), Vector3(0.0015, 0.012, 0.06), Basis(), 0.35, 10, 6)
+		k.box("polymer", Color(0.03, 0.03, 0.03), P(0.07, by - 0.012, side * 0.0236), Vector3(0.0008, 0.002, 0.2))   # bedding line
+		k.cyl("metal_dark", BLACK, P(-0.36, by - 0.04, side * 0.0228), P(-0.36, by - 0.04, side * 0.0236), 0.007, -1.0, 12)   # QD cup
+		k.cyl("metal_dark", BLACK, P(0.33, by - 0.035, side * 0.0236), P(0.33, by - 0.035, side * 0.0244), 0.007, -1.0, 12)
+	k.fine = false
 	_grip(k, P(-0.05, -0.04), 0.09, 22.0, 0.015, 0.022, OLIVE)
 	_trigger(k, -0.0, -0.035)
 	_mag(k, P(0.07, -0.04), P(0.075, -0.1), 0.0, 0.016, 0.03, POLY)
