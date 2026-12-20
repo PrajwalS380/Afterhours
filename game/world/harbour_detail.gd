@@ -51,7 +51,9 @@ static func add(root: Node3D, buildings: Array, lamps: Array[Vector3]) -> Array:
 				for k in rng.randi_range(1, 3):
 					var p := c + Vector3(rng.randf_range(-w * 0.35, w * 0.35), h, rng.randf_range(-d * 0.35, d * 0.35))
 					var col := TANK if rng.randf() < 0.75 else TANK_BLUE
-					batch.put(sector, "roof_tank" if col == TANK else "roof_tank_b", Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p))
+					var turn := rng.randf() * TAU
+					if sector != "warehouses":   # a godown has a pitched sheet roof (WarehouseRoof, D-1489), not tanks
+						batch.put(sector, "roof_tank" if col == TANK else "roof_tank_b", Transform3D(Basis(Vector3.UP, turn), p))
 				if not hoarding_done:
 					hoarding_done = true
 					var brand: Array = BRANDS[brand_i % BRANDS.size()]

@@ -596,7 +596,18 @@ func _car(sector: String, p: Vector3, rot := 0.0) -> void:
 
 func _warehouses(c: Vector3) -> void:
 	for p in [Vector3(-45, 0, -40), Vector3(40, 0, -45), Vector3(-40, 0, 45), Vector3(45, 0, 40)]:
-		_building("warehouses", c + p, 34, 18, 2, ["s", "n", "e"], false, p.x > 0 and p.z > 0, "warehouse")
+		var h := _building("warehouses", c + p, 34, 18, 2, ["s", "n", "e"], false, p.x > 0 and p.z > 0, "warehouse")
+		if palette.realistic:   # a corrugated gable roof with ventilators, gutters and downpipes (D-1489)
+			var roof := Node3D.new()
+			roof.name = "WarehouseRoof"
+			roof.position = c + p + Vector3(0, h, 0)
+			add_child(roof)
+			var k := PartKit.new()
+			if not PartKit.cached("warehouse_roof"):
+				WarehouseRoof.build(k, 34.0, 18.0, h)
+			for mi: MeshInstance3D in k.commit(roof, "Look", 240.0, "warehouse_roof"):
+				if mi:
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_props("warehouses", c, 14, 80)
 	_lamp(c + Vector3(0, 0, 0), Color("9fb4ff"), "warehouses")
 
