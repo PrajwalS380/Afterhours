@@ -68,19 +68,13 @@ func _build() -> void:
 	brick.set_shader_parameter("windows", false)
 	_box(Vector3(0, 0.5, -3.2), Vector3(16, 1.0, 0.3), brick)
 	_box(Vector3(5.6, 1.4, -2.6), Vector3(2.4, 2.8, 2.4), brick)
-	var metal := StandardMaterial3D.new()
-	metal.albedo_color = Color("2b2e34")
-	metal.metallic = 0.7
-	metal.roughness = 0.35
-	var tank := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.9
-	cyl.bottom_radius = 0.9
-	cyl.height = 1.8
-	tank.mesh = cyl
-	tank.material_override = metal
-	tank.position = Vector3(-4.2, 0.9, -1.8)
-	_viewport.add_child(tank)
+	var roof := Node3D.new()          # D-1457: the tank, coping, AC unit, dish, clothesline and hut part by part
+	roof.name = "Rooftop"
+	_viewport.add_child(roof)
+	var k := PartKit.new(false)
+	if not PartKit.cached("lobby_rooftop"):
+		rooftop(k)
+	k.commit(roof, "Look", 80.0, "lobby_rooftop")
 
 	# The city across the street: tall blocks with lit windows (the brick shader draws them), far away.
 	var city := ShaderMaterial.new()
@@ -134,6 +128,103 @@ func _build() -> void:
 	weather.camera = cam
 	weather.environment = env
 	_viewport.add_child(weather)
+
+
+## The rooftop's things (D-1457; the parapet's face at z −3.05, its top at 1.0; the hut's face at z −1.4 from x 4.4
+## to 6.8): a ribbed black water tank on an angle-steel stand with its lid, outlet and overflow, grey pipes run along
+## the parapet, a concrete coping with a drip, an AC unit on its feet with a fan grille and lagged pipes, a dish on
+## a bracket, a clothesline with three wet cloths, and the hut's slab overhang, door and frame.
+static func rooftop(k: PartKit) -> void:
+	# water tank on its stand
+	var t := Vector3(-4.2, 0, -1.8)
+	for c: Vector2 in [Vector2(-0.7, -0.7), Vector2(0.7, -0.7), Vector2(-0.7, 0.7), Vector2(0.7, 0.7)]:
+		k.box("metal_dark", Color(0.12, 0.12, 0.12), t + Vector3(c.x, 0.25, c.y), Vector3(0.06, 0.5, 0.06))
+	for s: float in [-0.7, 0.7]:
+		k.box("metal_dark", Color(0.12, 0.12, 0.12), t + Vector3(0, 0.5, s), Vector3(1.46, 0.05, 0.05))
+		k.box("metal_dark", Color(0.12, 0.12, 0.12), t + Vector3(s, 0.5, 0), Vector3(0.05, 0.05, 1.46))
+		k.box("metal_dark", Color(0.12, 0.12, 0.12), t + Vector3(0, 0.52, s * 0.45), Vector3(1.46, 0.03, 0.05))
+	var prof := PackedVector2Array([Vector2(0.0, 0.53), Vector2(0.78, 0.53), Vector2(0.82, 0.56)])
+	for i in 7:
+		var y := 0.6 + i * 0.2
+		prof.append(Vector2(0.84, y))
+		prof.append(Vector2(0.87, y + 0.05))
+		prof.append(Vector2(0.87, y + 0.12))
+		prof.append(Vector2(0.84, y + 0.17))
+	prof.append(Vector2(0.84, 2.0))
+	prof.append(Vector2(0.7, 2.14))
+	prof.append(Vector2(0.3, 2.22))
+	prof.append(Vector2(0.0, 2.24))
+	k.lathe("polymer", Color(0.05, 0.05, 0.055), t, Vector3.UP, prof, 28)
+	k.lathe("polymer", Color(0.07, 0.07, 0.075), t + Vector3(0, 2.2, 0), Vector3.UP, PackedVector2Array([Vector2(0.27, 0.0),
+		Vector2(0.27, 0.06), Vector2(0.24, 0.09), Vector2(0.0, 0.1)]), 20)
+	var pvc := Color(0.62, 0.62, 0.6)
+	k.tube("polymer", pvc, PackedVector3Array([t + Vector3(0.6, 0.7, 0.55), t + Vector3(0.95, 0.7, 0.9), t + Vector3(0.95, 0.06, 0.9),
+		t + Vector3(0.95, 0.06, -1.05), Vector3(4.2, 0.06, -2.85)]), 0.03, 8)
+	k.tube("polymer", pvc, PackedVector3Array([t + Vector3(-0.8, 2.0, 0.0), t + Vector3(-1.0, 2.0, 0.0), t + Vector3(-1.0, 0.1, 0.0)]), 0.022, 8)
+	k.cyl("metal_bright", Color(0.6, 0.5, 0.25), t + Vector3(0.95, 0.4, 0.9), t + Vector3(0.95, 0.46, 0.9), 0.045, -1.0, 10)
+	k.box("paint", Color(0.6, 0.12, 0.1), t + Vector3(1.03, 0.43, 0.9), Vector3(0.1, 0.02, 0.025))
+	# parapet coping with a drip, pipe clips, a spout
+	k.box("raw", Color(0.36, 0.35, 0.33), Vector3(0, 1.04, -3.2), Vector3(16.1, 0.08, 0.44))
+	k.box("raw", Color(0.2, 0.2, 0.2), Vector3(0, 0.995, -2.99), Vector3(16.1, 0.012, 0.012))
+	for i in 15:
+		k.box("raw", Color(0.25, 0.25, 0.24), Vector3(-7.5 + i * 1.07, 1.081, -3.2), Vector3(0.008, 0.002, 0.44))
+	for x: float in [-2.0, 0.0, 2.0, 3.6]:
+		k.box("metal", Color(0.4, 0.4, 0.4), Vector3(x, 0.06, -2.97), Vector3(0.03, 0.09, 0.06))
+	k.box("raw", Color(0.3, 0.3, 0.29), Vector3(-1.2, 0.08, -2.95), Vector3(0.25, 0.12, 0.2))
+	# AC outdoor unit against the parapet
+	var ac := Vector3(1.8, 0.12, -2.8)
+	for sx: float in [-0.3, 0.3]:
+		k.box("metal_dark", Color(0.15, 0.15, 0.15), Vector3(ac.x + sx, 0.06, ac.z), Vector3(0.06, 0.12, 0.34))
+	k.box("plastic_gloss", Color(0.78, 0.78, 0.75), ac + Vector3(0, 0.28, 0), Vector3(0.82, 0.56, 0.3))
+	k.cyl("metal_dark", Color(0.06, 0.06, 0.06), ac + Vector3(-0.12, 0.28, 0.15), ac + Vector3(-0.12, 0.28, 0.152), 0.21, -1.0, 24)
+	for r: float in [0.07, 0.12, 0.17, 0.21]:
+		k.torus("metal", Color(0.3, 0.3, 0.3), ac + Vector3(-0.12, 0.28, 0.158), Vector3.BACK, r, 0.004, 24)
+	k.box("metal", Color(0.3, 0.3, 0.3), ac + Vector3(-0.12, 0.28, 0.158), Vector3(0.42, 0.008, 0.006))
+	k.box("metal", Color(0.3, 0.3, 0.3), ac + Vector3(-0.12, 0.28, 0.158), Vector3(0.008, 0.42, 0.006))
+	for i in 8:
+		k.box("metal_dark", Color(0.3, 0.3, 0.3), ac + Vector3(0.28, 0.08 + i * 0.05, 0.151), Vector3(0.18, 0.012, 0.003))
+	k.tube("polymer", Color(0.85, 0.85, 0.82), PackedVector3Array([ac + Vector3(0.38, 0.3, -0.05), ac + Vector3(0.48, 0.3, -0.1),
+		ac + Vector3(0.48, 0.9, -0.38), Vector3(2.28, 1.15, -3.2), Vector3(2.28, 1.15, -3.6)]), 0.03, 8)
+	k.tube("polymer", Color(0.2, 0.2, 0.2), PackedVector3Array([ac + Vector3(-0.38, 0.02, 0.05), ac + Vector3(-0.5, -0.1, 0.12),
+		ac + Vector3(-0.9, -0.11, 0.3)]), 0.008, 6)
+	# a dish on a bracket at the parapet
+	var d := Vector3(3.4, 1.08, -3.2)
+	k.box("metal", Color(0.5, 0.5, 0.5), d + Vector3(0, 0.02, 0), Vector3(0.12, 0.04, 0.2))
+	k.cyl("metal", Color(0.5, 0.5, 0.5), d, d + Vector3(0, 0.45, 0), 0.02, -1.0, 8)
+	var dish_axis := Vector3(0.3, 0.45, 1.0).normalized()
+	k.lathe("paint", Color(0.7, 0.7, 0.68), d + Vector3(0, 0.55, 0.04), dish_axis, PackedVector2Array([Vector2(0.0, 0.0),
+		Vector2(0.15, 0.015), Vector2(0.3, 0.06), Vector2(0.3, 0.07), Vector2(0.15, 0.025), Vector2(0.0, 0.01)]), 20)
+	var lnb := d + Vector3(0, 0.55, 0.04) + dish_axis * 0.38
+	k.tube("metal", Color(0.4, 0.4, 0.4), PackedVector3Array([d + Vector3(0, 0.33, 0.06), lnb - dish_axis * 0.03]), 0.008, 6)
+	k.cyl("polymer", Color(0.15, 0.15, 0.15), lnb - dish_axis * 0.05, lnb + dish_axis * 0.04, 0.025, 0.02, 10)
+	# clothesline with three wet cloths
+	for x: float in [-3.0, 2.7]:
+		k.cyl("metal", Color(0.35, 0.36, 0.37), Vector3(x, 0, -2.5), Vector3(x, 1.95, -2.5), 0.022, -1.0, 8)
+		k.cyl("metal", Color(0.35, 0.36, 0.37), Vector3(x - 0.2, 1.9, -2.5), Vector3(x + 0.2, 1.9, -2.5), 0.015, -1.0, 6)
+	var line := PackedVector3Array()
+	for i in 13:
+		var f := float(i) / 12.0
+		line.append(Vector3(lerpf(-3.0, 2.7, f), 1.9 - 0.16 * sin(PI * f), -2.5))
+	k.tube("polymer", Color(0.5, 0.48, 0.4), line, 0.004, 4)
+	for c: Array in [[-1.9, Color(0.45, 0.16, 0.14), 0.32], [0.4, Color(0.18, 0.25, 0.4), 0.45], [1.5, Color(0.55, 0.52, 0.42), 0.3]]:
+		var x: float = c[0]
+		var top := 1.9 - 0.16 * sin(PI * (x + 3.0) / 5.7)
+		var h: float = c[2]
+		k.blob("cloth", c[1], Vector3(x, top - h * 0.5, -2.5), Vector3(0.22, h * 0.5, 0.012), Basis(Vector3.UP, 0.1), 0.4, 10, 8)
+		for px: float in [-0.15, 0.15]:
+			k.box("plastic_gloss", Color(0.7, 0.3, 0.6), Vector3(x + px, top + 0.01, -2.5), Vector3(0.012, 0.06, 0.02))
+	# the hut: slab overhang, door, frame
+	k.box("raw", Color(0.36, 0.35, 0.33), Vector3(5.6, 2.84, -1.4), Vector3(2.8, 0.1, 0.7))
+	k.box("raw", Color(0.2, 0.2, 0.2), Vector3(5.6, 2.785, -1.06), Vector3(2.8, 0.012, 0.012))
+	k.box("paint", Color(0.16, 0.26, 0.22), Vector3(4.95, 1.0, -1.385), Vector3(0.88, 2.0, 0.04))
+	for p: float in [0.55, 1.45]:
+		k.box("paint", Color(0.13, 0.22, 0.18), Vector3(4.95, p, -1.36), Vector3(0.7, 0.7, 0.01))
+	for sx: float in [-1.0, 1.0]:
+		k.box("paint", Color(0.1, 0.1, 0.1), Vector3(4.95 + sx * 0.475, 1.02, -1.37), Vector3(0.07, 2.08, 0.06))
+	k.box("paint", Color(0.1, 0.1, 0.1), Vector3(4.95, 2.07, -1.37), Vector3(1.02, 0.07, 0.06))
+	k.cyl("metal_bright", Color(0.62, 0.52, 0.28), Vector3(5.3, 1.0, -1.365), Vector3(5.3, 1.0, -1.32), 0.012, -1.0, 8)
+	k.box("metal_bright", Color(0.62, 0.52, 0.28), Vector3(5.24, 1.0, -1.315), Vector3(0.13, 0.018, 0.018))
+	k.box("metal", Color(0.4, 0.4, 0.4), Vector3(5.3, 1.25, -1.36), Vector3(0.12, 0.05, 0.02))
 
 
 ## Shows (or changes) the avatar standing on the roof (AvatarRecipe code; "" = default look).
