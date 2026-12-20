@@ -453,6 +453,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-402 | Fish Market hall roof: steel deck, I-beams, cable trays and light battens underneath; ribbed sheets, gutters, roof lights and vents on top (D-1441). | D-1441 | **done** |
 | L-403 | Breaker and Longshot stocks: real stock shape, pads, spacers, cheek riser posts, stippling, sling studs (D-1442). | D-1442 | **done** |
 | L-404 | LAST RUN courier van as an armoured cash van on the Dabba van (D-1443). | D-1443 | **done** |
+| L-405 | Ladders as fixed steel wall ladders: stringers, round rungs, brackets, goosenecks, bolts and welds (D-1444). | D-1444 | **done** |
+| L-406 | LAST RUN cache as a steel job-site box with a hasp, padlock and handles (D-1445). | D-1445 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
