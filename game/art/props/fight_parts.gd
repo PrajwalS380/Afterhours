@@ -304,3 +304,64 @@ static func stair(k: PartKit, n: int, rise: float, run: float, w: float) -> void
 			var p := a.lerp(b, (t + 0.5) / 3.0)
 			k.box("metal", Color(0.12, 0.12, 0.12), p + Vector3(sx * 0.05, -0.04, 0), Vector3(0.1, 0.02, 0.02))
 	k.cyl("polymer", Color(0.04, 0.04, 0.04), Vector3(-w * 0.5 + 0.03, 0.2, 0), Vector3(-w * 0.5 + 0.03, rise * n + 0.2, run * n), 0.01, -1.0, 5)
+
+
+## A basement wall's dressing (D-1421; origin at the wall's inner face, floor level, running along +x for `l` m and
+## facing +z): blockwork joints above a painted dado with a dark line along its top, the paint scuffed and flaking
+## in patches, a damp tide mark along the foot, a skirting of grime, and a grey conduit at 2.6 m with junction boxes
+## and drops to switch boxes.
+static func basement_wall(k: PartKit, l: float, h: float, seed_i: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	var conc := Color(0.13, 0.13, 0.125)
+	var dado := 1.15
+	k.box("paint_matte", Color(0.07, 0.11, 0.1), Vector3(l * 0.5, dado * 0.5, 0.004), Vector3(l, dado, 0.008))
+	k.box("paint_matte", Color(0.02, 0.025, 0.025), Vector3(l * 0.5, dado + 0.03, 0.006), Vector3(l, 0.06, 0.012))
+	for i in int(l / 2.2):   # scuffs and flaking paint showing the block under
+		var x := rng.randf_range(0.3, l - 0.3)
+		var y := rng.randf_range(0.3, dado - 0.2)
+		k.box("paint_matte", conc.lightened(rng.randf_range(0.0, 0.08)), Vector3(x, y, 0.009),
+			Vector3(rng.randf_range(0.08, 0.3), rng.randf_range(0.05, 0.18), 0.004), Basis(Vector3.BACK, rng.randf_range(-0.3, 0.3)))
+	var x := 0.0
+	while x < l:   # the damp tide mark, ragged
+		var seg := rng.randf_range(0.4, 1.0)
+		var th := rng.randf_range(0.18, 0.38)
+		k.box("paint_matte", Color(0.035, 0.05, 0.045), Vector3(minf(x + seg * 0.5, l - seg * 0.5), th * 0.5, 0.011), Vector3(seg, th, 0.004))
+		x += seg
+	k.box("paint_matte", Color(0.015, 0.015, 0.014), Vector3(l * 0.5, 0.05, 0.014), Vector3(l, 0.1, 0.006))   # grime skirting
+	# Blockwork joints above the dado (400 × 200 mm blocks, half-bond).
+	var joint := conc.darkened(0.35)
+	var rows := int((h - dado - 0.06) / 0.2)
+	for r in rows:
+		var y := dado + 0.06 + (r + 1) * 0.2
+		k.box("paint_matte", joint, Vector3(l * 0.5, y, 0.003), Vector3(l, 0.012, 0.006))
+		var jx := 0.2 if r % 2 == 0 else 0.4
+		while jx < l:
+			k.box("paint_matte", joint, Vector3(jx, y - 0.1, 0.003), Vector3(0.012, 0.2, 0.006))
+			jx += 0.4
+	# The conduit with junction boxes and drops.
+	var cy := 2.6
+	var grey := Color(0.32, 0.32, 0.3)
+	k.cyl("plastic_gloss", grey, Vector3(0, cy, 0.03), Vector3(l, cy, 0.03), 0.012, -1.0, 6, false)
+	var bx := rng.randf_range(1.0, 2.5)
+	while bx < l - 0.5:
+		k.box("plastic_gloss", grey, Vector3(bx, cy, 0.04), Vector3(0.1, 0.1, 0.05))
+		for s: float in [-1.0, 1.0]:
+			k.box("metal", STEEL, Vector3(bx + s * 0.2, cy, 0.035), Vector3(0.03, 0.035, 0.012))   # saddle clips
+		if rng.randf() < 0.4:
+			k.cyl("plastic_gloss", grey, Vector3(bx, cy - 0.05, 0.03), Vector3(bx, 1.45, 0.03), 0.012, -1.0, 6, false)
+			k.box("plastic_gloss", Color(0.6, 0.58, 0.52), Vector3(bx, 1.38, 0.025), Vector3(0.09, 0.14, 0.04))
+			k.box("plastic_gloss", Color(0.08, 0.08, 0.08), Vector3(bx, 1.4, 0.047), Vector3(0.02, 0.035, 0.008))
+		bx += rng.randf_range(3.0, 5.0)
+
+
+## A downstand beam under the slab (D-1421; origin at its middle on the slab's underside, spanning ±x by `l`):
+## board-marked concrete with chamfered edges and a rust stain where a fixing bleeds.
+static func slab_beam(k: PartKit, l: float) -> void:
+	var conc := Color(0.11, 0.11, 0.105)
+	k.box("paint_matte", conc, Vector3(0, -0.2, 0), Vector3(l, 0.4, 0.34))
+	for s: float in [-1.0, 1.0]:
+		k.box("paint_matte", conc.lightened(0.05), Vector3(0, -0.4, s * 0.17), Vector3(l, 0.035, 0.035), Basis(Vector3.RIGHT, PI * 0.25))
+		k.box("paint_matte", conc.darkened(0.15), Vector3(0, -0.2, s * 0.171), Vector3(l, 0.008, 0.004))   # board line
+	for x: float in [-l * 0.3, l * 0.15, l * 0.4]:
+		k.box("paint_matte", Color(0.12, 0.05, 0.02), Vector3(x, -0.25, 0.172), Vector3(0.04, 0.3, 0.003))

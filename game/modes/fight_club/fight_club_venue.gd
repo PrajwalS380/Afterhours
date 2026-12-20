@@ -74,6 +74,15 @@ func _room() -> void:
 	_batch.box("room", Vector3(-1.75, CEIL * 0.5, ROOM_Z1 + 0.25), Vector3(14.5, CEIL, 0.5), "wall")
 	_batch.box("room", Vector3(8.75, CEIL * 0.5, ROOM_Z1 + 0.25), Vector3(0.5, CEIL, 0.5), "wall")
 	_batch.box("room", Vector3(7.0, CEIL - 0.4, ROOM_Z1 + 0.25), Vector3(3.0, 0.8, 0.5), "wall")
+	# D-1421: painted blockwork, a damp line and conduits on the walls; downstand beams on the column lines.
+	var walls := [[Vector3(-ROOM_X, 0, ROOM_Z1), PI * 0.5, l], [Vector3(ROOM_X, 0, ROOM_Z0), -PI * 0.5, l],
+		[Vector3(-ROOM_X, 0, ROOM_Z0), 0.0, w], [Vector3(5.5, 0, ROOM_Z1), PI, 14.5]]
+	for i in walls.size():
+		var wl: Array = walls[i]
+		_look("fc_wall_%d" % i, Transform3D(Basis(Vector3.UP, wl[1]), wl[0]), func(k: PartKit) -> void:
+			FightParts.basement_wall(k, wl[2], CEIL, 90 + i))
+	for z: float in [-3.0, 4.0, 10.5]:
+		_look("fc_beam", Transform3D(Basis(), Vector3(0, CEIL, z)), func(k: PartKit) -> void: FightParts.slab_beam(k, w))
 	for i in 5:   # the stairs up, beyond the opening
 		_batch.box("stairs", Vector3(7.0, 0.18 + i * 0.36, ROOM_Z1 + 0.8 + i * 0.32), Vector3(3.0, 0.36 + i * 0.72, 0.32), GreyboxBatch.HIDDEN + "wall")
 	_look("fc_stair", Transform3D(Basis(), Vector3(7.0, -0.36, ROOM_Z1 + 0.64)), func(k: PartKit) -> void: FightParts.stair(k, 5, 0.72, 0.32, 3.0))   # D-1419
