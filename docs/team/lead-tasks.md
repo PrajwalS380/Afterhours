@@ -442,6 +442,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-391 | Bot practice: container frames, quay-wall blocks, precast perimeter bays (D-1430). | D-1430 | **done** |
 | L-392 | Heist doorways: pressed-steel frames in one MultiMesh (D-1431). | D-1431 | **done** |
 | L-393 | Heist lot wall drawn as precast bays (D-1432). | D-1432 | **done** |
+| L-394 | Fort tower flights: dressed stone steps over the slabs (D-1433). | D-1433 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

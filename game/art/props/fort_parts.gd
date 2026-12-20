@@ -509,3 +509,26 @@ static func ramp(k: PartKit, run: float, rise: float, w: float, side: float) -> 
 	var b := Vector3(run - 0.2, (run - 0.2) * rise / run + 0.95, wz - side * 0.05)
 	k.cyl("metal", IRON, a, b, 0.022, -1.0, 6)
 	k.cyl("metal", IRON, a - Vector3(0, 0.45, 0), b - Vector3(0, 0.45, 0), 0.014, -1.0, 6)
+
+
+## A flight of stone steps laid over a sloped slab (D-1433; origin at the foot of the flight on the slab's top line,
+## rising `rise` over `run` along +z, `w` wide): dressed treads with a rounded, worn nosing, risers set back, the
+## middle of each tread hollowed paler by feet, mortar joints between the blocks of each tread.
+static func stone_flight(k: PartKit, run: float, rise: float, w: float, n: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 61
+	var g := run / n
+	var r := rise / n
+	for i in n:
+		var z0 := i * g
+		var top := (i + 1) * r
+		var bottom := z0 * rise / run - 0.02   # tuck under the slab line
+		var tone := STONE.lightened(rng.randf_range(0.0, 0.1)).darkened(rng.randf_range(0.0, 0.1))
+		var blocks := 3
+		for b in blocks:
+			var bw := w / blocks
+			var x := -w * 0.5 + (b + 0.5) * bw
+			k.box("raw", tone.lightened(rng.randf_range(-0.03, 0.03)), Vector3(x, (top + bottom) * 0.5, z0 + g * 0.5),
+				Vector3(bw - 0.015, top - bottom, g - 0.01))
+		k.cyl("raw", tone.lightened(0.05), Vector3(-w * 0.5, top - 0.03, z0 + 0.03), Vector3(w * 0.5, top - 0.03, z0 + 0.03), 0.03, -1.0, 6)   # nosing
+		k.box("raw", tone.lightened(0.12), Vector3(0, top + 0.001, z0 + g * 0.5), Vector3(w * 0.4, 0.002, g * 0.6))   # foot wear

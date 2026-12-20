@@ -254,6 +254,9 @@ func _tower() -> void:
 		var x := west if west_lane else east
 		var rot := Vector3(-ang if west_lane else ang, 0, 0)
 		_batch.box("tower_stairs", Vector3(x, y0 + 1.5 - 0.15, (zn + zs) * 0.5), Vector3(lane_w, 0.3, len), "fort_stone", rot)
+		# D-1433: stone steps over the slab, rising the slab's way.
+		_look(self, "fort_flight", func(k: PartKit) -> void: FortParts.stone_flight(k, run, 3.0, lane_w, 15),
+			Vector3(x, y0, zn if west_lane else zs), 0.0 if west_lane else PI)
 		var land_y := y0 + 3.0
 		if land_y < top - 0.1:
 			var lz := (s - wt) - landing * 0.5 if west_lane else (n + wt) + landing * 0.5

@@ -569,6 +569,7 @@ Status key:
 | D-1430 | Bot practice yard dressed like the Harbour | **Recommended** | On realistic screens the practice yard reuses the Harbour's shared parts: every container gets its corner posts, rails, castings and doors, the low blocks become cast quay-wall sections, and the yard wall becomes precast bays with wire on top in one MultiMesh, as round the training range. Collision is unchanged; low graphics keep the boxes. |
 | D-1431 | Heist doorways framed | **Recommended** | Every doorway the heist building generates (room to room and the exits) gets a pressed-steel frame (the prison's door frame sized to the 2.4 × 2.5 m opening in the 0.3 m wall), all drawn as one MultiMesh so the draw cost stays one call. |
 | D-1432 | Heist lot wall in precast bays | **Recommended** | The plain 4 m fence boxes round the heist lot only collide now; the wall is drawn as the Harbour's precast bays with wire on top, scaled to 4 m and fitted to each side's length, facing in, in one MultiMesh. |
+| D-1433 | Fort tower stairs in stone steps | **Recommended** | Each of the clock tower's six sloped flights gets 15 dressed stone steps laid over it (three blocks per tread with joints, a rounded worn nosing, a paler foot-worn hollow), rising the slab's way. The sloped slabs stay as the structure and the collision, so movement is unchanged. |
 | D-1312 | Cars: dashboard vents, hazard switch, glovebox | **Recommended** | The dashboard's four air vents were flat black slots. Each now has a bezel, the dark duct behind, three angled slats and a thumb wheel; a hazard switch (red triangle on black) sits in the middle and the glovebox shows its shut line and handle. Seen from the driver's seat. Looks only; same draw calls. |
 | D-1346 | Players see only the ping on the home screen | **Recommended** | The home screen printed 'Backend: NOT_CONFIGURED — Dev server not set up yet (OPS-006)' and the game-server state to every player. Now players see just the ping (MM-006 AC4); the backend and game-server lines show with SET → Show performance, for testing. |
 | D-1345 | The home room's bed is a real cot | **Recommended** | The bed in the home room was three boxes. It is now a cot built part by part: turned teak legs and side rails, a cotton mattress under a printed red sheet that drapes over the edges, a folded check blanket at the foot and a soft pillow with a seam. The phone and its hotspot stay where they were. |
@@ -1342,6 +1343,7 @@ Status key:
 - 2026-12-20 — D-1430 recommended (Lead acting: bot practice yard dressed with Harbour parts).
 - 2026-12-20 — D-1431 recommended (Lead acting: steel frames in every heist doorway).
 - 2026-12-20 — D-1432 recommended (Lead acting: heist lot wall in precast bays).
+- 2026-12-20 — D-1433 recommended (Lead acting: stone steps on the Fort tower flights).
 - 2026-12-19 — D-1312 recommended (Lead acting: realism pass, car interior).
 - 2026-12-19 — D-1346 recommended (Lead acting: dev status lines only with Show performance).
 - 2026-12-19 — D-1345 recommended (Lead acting: a real cot in the home room).
