@@ -451,11 +451,11 @@ func _build_city() -> void:
 	sky.size = Vector2(600, 120)
 	NightKit.mesh(_world, sky, sky_m, Vector3(0, 20, -120))
 	# Wire masts just outside the window, every 18 m: they flick past and sell the speed.
-	var mm := BoxMesh.new()
-	mm.size = Vector3(0.22, 7.0, 0.22)
+	var mast_kit := PartKit.new(false)   # D-1413: a real overhead-line mast, not a post
+	TrainParts.ohle_mast(mast_kit)
 	var mmm := MultiMesh.new()
 	mmm.transform_format = MultiMesh.TRANSFORM_3D
-	mmm.mesh = mm
+	mmm.mesh = mast_kit.mesh()
 	var masts := int(SPAN / 18.0)
 	mmm.instance_count = masts
 	_m_pos = PackedFloat32Array()
@@ -463,7 +463,6 @@ func _build_city() -> void:
 		_m_pos.append(i * 18.0)
 	_masts = MultiMeshInstance3D.new()
 	_masts.multimesh = mmm
-	_masts.material_override = NightKit.paint(Color(0.12, 0.12, 0.13), 0.5, 0.6)
 	_outside.add_child(_masts)
 	# Sodium street lamps on the road below.
 	var lm := SphereMesh.new()
@@ -493,26 +492,11 @@ func _build_city() -> void:
 func _platform(station: String) -> Node3D:
 	var p := Node3D.new()
 	p.name = "Platform_" + station.replace(" ", "")
-	var concrete := NightKit.paint(Color(0.42, 0.41, 0.39), 0.85)
-	var deck := BoxMesh.new()
-	deck.size = Vector3(90, 1.2, 4.0)
-	NightKit.mesh(p, deck, concrete, Vector3(0, -0.6, -3.7))
-	var edge := BoxMesh.new()
-	edge.size = Vector3(90, 0.02, 0.2)
-	NightKit.mesh(p, edge, NightKit.glow_mat(Color(1.0, 0.82, 0.1), 0.4), Vector3(0, 0.01, -1.85))
-	var roof := BoxMesh.new()
-	roof.size = Vector3(90, 0.08, 4.6)
-	NightKit.mesh(p, roof, NightKit.paint(Color(0.3, 0.33, 0.32), 0.45, 0.6), Vector3(0, 3.5, -3.7))
-	var tube := BoxMesh.new()
-	tube.size = Vector3(1.6, 0.06, 0.1)
-	var tm := NightKit.glow_mat(Color(0.85, 0.95, 0.9), 2.4)
-	var post := BoxMesh.new()
-	post.size = Vector3(0.18, 3.5, 0.18)
-	var pm := NightKit.paint(Color(0.18, 0.19, 0.2), 0.4, 0.7)
-	for k in 11:
-		var x := -40.0 + k * 8.0
-		NightKit.mesh(p, tube, tm, Vector3(x, 3.4, -3.4))
-		NightKit.mesh(p, post, pm, Vector3(x + 4.0, 1.75, -5.2))
+	# D-1413: the deck, coping, tactile strip, canopy, lights, benches and bins as real parts.
+	var k := PartKit.new()
+	if not PartKit.cached("ride_platform"):
+		TrainParts.platform(k)
+	k.commit(p, "Look", 120.0, "ride_platform")
 	var board_m := BoxMesh.new()
 	board_m.size = Vector3(4.2, 0.8, 0.06)
 	for bx in [-20.0, 4.0, 26.0]:
