@@ -448,7 +448,7 @@ static func hospital_bed(k: PartKit) -> void:
 
 
 ## A medicine cabinet 0.6 × 1.8 × 0.5 (foot centre, doors +z): white enamelled steel, a glazed top half with shelves
-## of bottles, boxes and a kidney dish, two solid doors below, a red cross, a padlock hasp.
+## of bottles, boxes and a kidney dish, two solid doors below, a first-aid sign (white cross on green), a padlock hasp.
 static func med_cabinet(k: PartKit) -> void:
 	var enamel := Color(0.72, 0.73, 0.71)
 	k.box("paint", enamel, Vector3(0, 0.92, -0.02), Vector3(0.6, 1.76, 0.46))
@@ -469,8 +469,9 @@ static func med_cabinet(k: PartKit) -> void:
 	for sx: float in [-1.0, 1.0]:
 		k.box("paint", enamel.darkened(0.04), Vector3(sx * 0.142, 0.43, 0.212), Vector3(0.27, 0.74, 0.012))
 		k.box("metal_bright", Color(0.6, 0.6, 0.6), Vector3(sx * 0.03, 0.6, 0.225), Vector3(0.012, 0.1, 0.012))
-	k.box("paint_matte", Color(0.55, 0.04, 0.03), Vector3(0, 1.62, 0.224), Vector3(0.12, 0.035, 0.002))
-	k.box("paint_matte", Color(0.55, 0.04, 0.03), Vector3(0, 1.62, 0.224), Vector3(0.035, 0.12, 0.002))
+	k.box("paint_matte", Color(0.0, 0.45, 0.22), Vector3(0, 1.62, 0.223), Vector3(0.16, 0.16, 0.002))   # first-aid sign (D-1450)
+	k.box("paint_matte", Color(0.95, 0.95, 0.93), Vector3(0, 1.62, 0.2245), Vector3(0.11, 0.035, 0.002))
+	k.box("paint_matte", Color(0.95, 0.95, 0.93), Vector3(0, 1.62, 0.2245), Vector3(0.035, 0.11, 0.002))
 	k.box("metal", Color(0.25, 0.22, 0.12), Vector3(0, 0.82, 0.23), Vector3(0.04, 0.05, 0.02))   # hasp and lock
 
 
@@ -751,7 +752,7 @@ static func surface_grate(k: PartKit) -> void:
 
 ## The infirmary's steel door (D-1424; origin at the leaf's middle, `w` wide along x, `h` high, facing ±z): a
 ## pressed leaf with a raised panel, a wired-glass vision slot, a kick plate, a lever handle and a deadlock both
-## sides, three butt hinges, a red cross stencil.
+## sides, three butt hinges, a first-aid sign (white cross on green).
 static func steel_door(k: PartKit, w: float, h: float) -> void:
 	var paint := Color(0.17, 0.2, 0.22)
 	k.box("paint", paint, Vector3.ZERO, Vector3(w, h, 0.06))
@@ -768,8 +769,9 @@ static func steel_door(k: PartKit, w: float, h: float) -> void:
 		k.cyl("paint", Color(0.45, 0.45, 0.43), Vector3(hx, -0.15, f + s * 0.01), Vector3(hx, -0.15, f + s * 0.05), 0.012, -1.0, 6)
 		k.cyl("paint", Color(0.45, 0.45, 0.43), Vector3(hx, -0.15, f + s * 0.05), Vector3(hx - 0.13, -0.15, f + s * 0.05), 0.011, -1.0, 6)
 		k.cyl("paint", Color(0.5, 0.48, 0.4), Vector3(hx, -0.3, f + s * 0.008), Vector3(hx, -0.3, f + s * 0.014), 0.02, -1.0, 10)   # deadlock
-		k.box("paint", Color(0.6, 0.05, 0.04), Vector3(-0.45, h * 0.25, f + s * 0.004), Vector3(0.06, 0.2, 0.002))
-		k.box("paint", Color(0.6, 0.05, 0.04), Vector3(-0.45, h * 0.25, f + s * 0.004), Vector3(0.2, 0.06, 0.002))
+		k.box("paint", Color(0.0, 0.45, 0.22), Vector3(-0.45, h * 0.25, f + s * 0.003), Vector3(0.26, 0.26, 0.002))   # first-aid sign (D-1450)
+		k.box("paint", Color(0.95, 0.95, 0.93), Vector3(-0.45, h * 0.25, f + s * 0.0045), Vector3(0.06, 0.18, 0.002))
+		k.box("paint", Color(0.95, 0.95, 0.93), Vector3(-0.45, h * 0.25, f + s * 0.0045), Vector3(0.18, 0.06, 0.002))
 	for y: float in [-h * 0.4, 0.0, h * 0.4]:
 		k.cyl("paint", paint.darkened(0.3), Vector3(-w * 0.5 - 0.005, y - 0.07, 0), Vector3(-w * 0.5 - 0.005, y + 0.07, 0), 0.014, -1.0, 6)
 

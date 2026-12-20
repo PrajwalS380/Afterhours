@@ -459,6 +459,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-408 | Intro clock dial: bezel, chapter rings, minute ticks, Roman numerals, spade hands (D-1447). | D-1447 | **done** |
 | L-409 | Business name board, brass portholes, exit sign and tripwire warning plate (D-1448). | D-1448 | **done** |
 | L-410 | Shared tower clock dial on the Fort; ambulance light bar, band and Star of Life (D-1449). | D-1449 | **done** |
+| L-411 | Prison infirmary cabinet and door: green first-aid signs instead of red crosses (D-1450). | D-1450 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
