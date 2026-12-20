@@ -84,7 +84,37 @@ static func practice_items(seed_value: int) -> Array:
 	return place(list, seed_value)
 
 
+func _real() -> bool:
+	return map != null and map.palette.realistic and DisplayServer.get_name() != "headless"
+
+
+## A part-built look on its own node, cached by `key` (D-1446).
+func _look(key: String, build: Callable, at: Vector3, yaw := 0.0) -> Node3D:
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = at
+	root.rotation.y = yaw
+	var k := PartKit.new()
+	if not PartKit.cached(key):
+		build.call(k)
+	k.commit(root, key, 80.0, key)
+	return root
+
+
 func _item_mesh(it: Dictionary) -> Node3D:
+	if _real():
+		var yaw := deg_to_rad(rng_angle(it.id))
+		match str(it.type):
+			"casing":
+				var c := _look("cs_casing", CrimeSceneParts.casing, it.pos, yaw)
+				c.scale = Vector3.ONE * 1.5   # big enough to spot in the rain beside its tent
+				return c
+			"print":
+				return _look("cs_print", CrimeSceneParts.print_panel, it.pos, yaw)
+			"camera":
+				return _look("cs_doorbell", CrimeSceneParts.doorbell, it.pos, yaw)
+			_:
+				return _look("cs_dropped", CrimeSceneParts.dropped, it.pos, yaw)
 	var m := MeshInstance3D.new()
 	var mat := StandardMaterial3D.new()
 	match str(it.type):
@@ -126,6 +156,22 @@ func _marker(at: Vector3, n: int) -> Node3D:
 	var root := Node3D.new()
 	add_child(root)
 	root.global_position = at
+	if _real():   # D-1446: a folded tent with the number in yellow on a black band, on both faces
+		var k := PartKit.new()
+		if not PartKit.cached("cs_tent"):
+			CrimeSceneParts.tent(k)
+		k.commit(root, "cs_tent", 80.0, "cs_tent")
+		for side: float in [-1.0, 1.0]:
+			var l := Label3D.new()
+			l.text = str(n)
+			l.font_size = 40
+			l.pixel_size = 0.0018
+			l.modulate = Color("ffcc1a")
+			l.double_sided = false
+			l.rotation = Vector3(-side * 0.42, 0.0 if side > 0 else PI, 0)
+			l.position = Vector3(0, 0.17, side * 0.034)
+			root.add_child(l)
+		return root
 	var tent := MeshInstance3D.new()
 	var p := PrismMesh.new()
 	p.size = Vector3(0.22, 0.2, 0.16)
@@ -158,8 +204,12 @@ func _tape(palette: Greybox) -> void:
 	mat.emission_enabled = true
 	mat.emission = Color("ffcc1a")
 	mat.emission_energy_multiplier = 0.15
-	for corner in [Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x0, 0, z1), Vector3(x1, 0, z1)]:
-		_strip(corner + Vector3(0, 0.55, 0), Vector3(0.08, 1.1, 0.08), mat)
+	for corner in [Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x0, 0, z1), Vector3(x1, 0, z1),
+			Vector3(x1, 0, START.z - 1.2), Vector3(x1, 0, START.z + 1.2)]:
+		if _real():   # barricade posts at the corners and either side of the gap (D-1446)
+			_look("cs_post", CrimeSceneParts.post, corner)
+		elif corner.z != START.z - 1.2 and corner.z != START.z + 1.2:
+			_strip(corner + Vector3(0, 0.55, 0), Vector3(0.08, 1.1, 0.08), mat)
 	_strip(Vector3((x0 + x1) * 0.5, 0.95, z0), Vector3(x1 - x0, 0.06, 0.02), mat)
 	_strip(Vector3((x0 + x1) * 0.5, 0.95, z1), Vector3(x1 - x0, 0.06, 0.02), mat)
 	_strip(Vector3(x0, 0.95, (z0 + z1) * 0.5), Vector3(0.02, 0.06, z1 - z0), mat)
