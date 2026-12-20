@@ -171,9 +171,32 @@ static func trousers(k: PartKit, w: float, col: Color) -> void:
 	_line(k, rs, 0.0, 0.85, 0.0, 0.975, 0.0018, dark, "fabric", 0.0015)                                  # fly seam
 	_line(k, rs, 0.0, 0.85, 0.02, 0.86, 0.0018, dark, "fabric", 0.0015, false, 4)
 	_line(k, rs, 0.02, 0.86, 0.025, 0.975, 0.0018, dark, "fabric", 0.0015)
+	# D-1466: denim details. Tan topstitching beside every seam, curved pocket mouths, copper rivets at their
+	# corners, a J-stitched fly, a waistband with belt loops.
+	var thread := col.lerp(Color(0.72, 0.56, 0.3), 0.6)
+	_line(k, rs, 0.028, 0.865, 0.03, 0.968, 0.0009, thread, "fabric", 0.0022)                            # fly topstitch
+	_line(k, rs, 0.006, 0.852, 0.028, 0.865, 0.0009, thread, "fabric", 0.0022, false, 4)
 	for sx: float in [-1.0, 1.0]:
-		_line(k, rs, sx * 0.09, 0.975, sx * 0.145, 0.9, 0.0028, dark, "fabric", 0.0025)               # pocket mouth
-		_patch(k, rs, minf(sx * 0.03, sx * 0.12), maxf(sx * 0.03, sx * 0.12), 0.86, 0.95, 0.003, col.darkened(0.04), true)
+		var mouth := PackedVector2Array()
+		var stitch := PackedVector2Array()
+		for i in 9:   # a J curve from the waistband down to the side seam
+			var t := float(i) / 8.0
+			var x := lerpf(0.085, 0.15, t * t)
+			var y := lerpf(0.972, 0.902, sqrt(t))
+			mouth.append(Vector2(sx * x, y))
+			stitch.append(Vector2(sx * (x - 0.008 * (1.0 - t)), y - 0.007 * t))
+		for curve: Array in [[mouth, 0.0026, dark, 0.0025], [stitch, 0.0009, thread, 0.0028]]:
+			var pts: PackedVector2Array = curve[0]
+			var path := PackedVector3Array()
+			for q in pts:
+				path.append(at(rs, q.x, q.y, float(curve[3])))
+			k.tube("fabric", curve[2], path, float(curve[1]), 4, false)
+		var rv := at(rs, sx * 0.148, 0.906, 0.003)          # a copper rivet at the pocket's corner
+		var rn := normal_at(rs, sx * 0.148, 0.906)
+		k.cyl("metal_bright", Color(0.62, 0.38, 0.2), rv - rn * 0.002, rv + rn * 0.0015, 0.0035, -1.0, 8)
+		_patch(k, rs, minf(sx * 0.03, sx * 0.12), maxf(sx * 0.03, sx * 0.12), 0.86, 0.95, 0.002, col.darkened(0.02), true)
+		for bx: float in [0.07, 0.15]:                       # belt loops
+			_line(k, rs, sx * bx, 0.945, sx * bx, 0.975, 0.0028, col.darkened(0.1), "fabric", 0.0015, false, 2)
 
 
 ## A cross-body sling in the team colour (D-1229): a webbing strap from the left shoulder across the chest to a
