@@ -349,11 +349,7 @@ func _safehouse() -> void:
 	_look("biz_city_map", C.COUNTER + Vector3(0, 1.07, -0.9), 0.0, BusinessParts.city_map)   # a city map on the table (D-1426)
 	if kind == "boat":   # portholes along the hull
 		for x in [-4.0, 0.0]:
-			var port := CylinderMesh.new()
-			port.top_radius = 0.25
-			port.bottom_radius = 0.25
-			port.height = 0.05
-			NightKit.mesh(self, port, NightKit.glow_mat(Color(0.3, 0.45, 0.7), 0.6), Vector3(x, 2.0, -4.83), Vector3(90, 0, 0))
+			_look("biz_porthole", Vector3(x, 2.0, -4.85), 0.0, BusinessParts.porthole)   # D-1448
 
 
 ## A cached PartKit look at `at`, turned `yaw` (D-1380).
@@ -423,17 +419,13 @@ func _fortify() -> void:
 	if fortify.get("escape_exit", false):
 		var n := _prop("escape_exit")
 		_look_in(n, "biz_exit_door", C.BACK_DOOR + Vector3(-0.05, 0, 0), 0.0, BusinessParts.exit_door)
-		var sign := BoxMesh.new()
-		sign.size = Vector3(0.06, 0.22, 0.5)
-		NightKit.mesh(n, sign, NightKit.glow_mat(Color(0.1, 1.0, 0.4), 3.0), C.BACK_DOOR + Vector3(0.2, 2.45, 0))
+		_look_in(n, "biz_exit_sign", C.BACK_DOOR + Vector3(0.2, 2.45, 0), 0.0, BusinessParts.exit_sign)   # D-1448
 	if fortify.get("trap", false):   # a tripwire inside the door, with a warning sign (never a hidden harm)
 		var n := _prop("trap")
 		var wire := BoxMesh.new()
 		wire.size = Vector3((g[1] - g[0]) + 0.4, 0.015, 0.015)
 		NightKit.mesh(n, wire, NightKit.glow_mat(Color(1.0, 0.85, 0.2), 1.5), Vector3((g[0] + g[1]) * 0.5, 0.25, hz - 1.0))
-		var sign := BoxMesh.new()
-		sign.size = Vector3(0.5, 0.35, 0.03)
-		NightKit.mesh(n, sign, NightKit.glow_mat(Color(1.0, 0.8, 0.1), 1.2), Vector3(g[1] + 0.5, 1.6, hz + 0.2))
+		_look_in(n, "biz_warning", Vector3(g[1] + 0.5, 1.6, hz + 0.2), 0.0, BusinessParts.warning_plate)   # D-1448
 	if fortify.get("safe", false):
 		var n := _prop("safe")
 		_look_in(n, "biz_safe", C.COUNTER + Vector3(2.4, 0, -1.6), 0.0, BusinessParts.floor_safe)
@@ -452,9 +444,7 @@ func _ceiling() -> void:
 func _sign() -> void:
 	var hz := C.D * 0.5
 	var g := _door_gap()
-	var board := BoxMesh.new()
-	board.size = Vector3(5.2, 0.7, 0.12)
-	NightKit.mesh(self, board, NightKit.paint(Color(0.08, 0.08, 0.1), 0.6), Vector3((g[0] + g[1]) * 0.5, C.CEIL + 0.5, hz + 0.25))
+	_look("biz_signboard", Vector3((g[0] + g[1]) * 0.5, C.CEIL + 0.5, hz + 0.15), 0.0, func(k: PartKit) -> void: BusinessParts.signboard(k, 5.2))   # D-1448
 	var l := Label3D.new()
 	l.name = "Sign"
 	l.text = title.replace(" (practice)", "").to_upper()

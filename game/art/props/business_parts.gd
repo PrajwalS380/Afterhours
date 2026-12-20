@@ -968,3 +968,90 @@ static func hull_band(k: PartKit, l: float) -> void:
 	for fx: float in [l * 0.1, l * 0.35]:
 		k.torus("rubber", Color(0.02, 0.02, 0.02), Vector3(fx, 0.35, 0.17), Vector3.BACK, 0.2, 0.07, 16, 8)
 		k.cyl("cloth", Color(0.5, 0.45, 0.32), Vector3(fx, 0.55, 0.15), Vector3(fx, 0.84, 0.04), 0.01, -1.0, 4)
+
+
+## The shop's name board over the door, `w` wide (D-1448; origin at the board's centre on the wall face, +z out):
+## a painted sheet-metal fascia in an aluminium frame with corner caps, two angle brackets into the wall, a row of
+## gooseneck lamps along the top shining down on it, the cable conduit between them, and rust streaks under the bolts.
+static func signboard(k: PartKit, w: float) -> void:
+	k.custom_mats["lamp"] = NightKit.glow_mat(Color(1.0, 0.86, 0.62), 2.0)
+	var h := 0.7
+	k.box("paint", Color(0.08, 0.08, 0.1), Vector3(0, 0, 0.08), Vector3(w - 0.08, h - 0.08, 0.04))
+	var frame := Color(0.55, 0.56, 0.55)
+	for sy: float in [-1.0, 1.0]:
+		k.box("metal", frame, Vector3(0, sy * (h * 0.5 - 0.02), 0.09), Vector3(w, 0.04, 0.06))
+	for sx: float in [-1.0, 1.0]:
+		k.box("metal", frame, Vector3(sx * (w * 0.5 - 0.02), 0, 0.09), Vector3(0.04, h, 0.06))
+		for sy: float in [-1.0, 1.0]:
+			k.box("metal", frame.lightened(0.1), Vector3(sx * (w * 0.5 - 0.02), sy * (h * 0.5 - 0.02), 0.1), Vector3(0.06, 0.06, 0.07))
+	for sx: float in [-0.3, 0.3]:   # angle brackets
+		k.box("metal_dark", Color(0.1, 0.1, 0.1), Vector3(sx * w, -h * 0.5 - 0.03, 0.04), Vector3(0.04, 0.02, 0.1))
+		k.box("metal_dark", Color(0.1, 0.1, 0.1), Vector3(sx * w, -h * 0.5 + 0.04, 0.005), Vector3(0.04, 0.14, 0.01))
+	var lamps := 3
+	k.cyl("metal_dark", Color(0.15, 0.15, 0.15), Vector3(-w * 0.4, h * 0.5 + 0.08, 0.01), Vector3(w * 0.4, h * 0.5 + 0.08, 0.01), 0.012, -1.0, 6)
+	for i in lamps:
+		var x := -w * 0.33 + i * w * 0.33
+		k.tube("metal_dark", Color(0.12, 0.12, 0.12), PackedVector3Array([Vector3(x, h * 0.5 + 0.08, 0.01), Vector3(x, h * 0.5 + 0.22, 0.08),
+			Vector3(x, h * 0.5 + 0.2, 0.26)]), 0.012, 6)
+		k.cyl("metal_dark", Color(0.12, 0.12, 0.12), Vector3(x, h * 0.5 + 0.2, 0.26), Vector3(x, h * 0.5 + 0.1, 0.3), 0.03, 0.07, 12)
+		k.cyl("lamp", Color.WHITE, Vector3(x, h * 0.5 + 0.1, 0.3), Vector3(x, h * 0.5 + 0.095, 0.3), 0.065, -1.0, 12)
+	k.fine = true
+	for sx: float in [-0.3, 0.3]:
+		k.box("paint_matte", Color(0.3, 0.17, 0.08), Vector3(sx * w + 0.03, -h * 0.5 - 0.15, 0.002), Vector3(0.025, 0.2, 0.002))
+	k.fine = false
+
+
+## A brass porthole on the hull (D-1448; origin at its centre on the hull face, +z out): a cast ring with eight
+## bolts, a hinged glass frame with two wing-nut dogs, and the lit cabin glass behind.
+static func porthole(k: PartKit) -> void:
+	k.custom_mats["cabin"] = NightKit.glow_mat(Color(0.3, 0.45, 0.7), 0.6)
+	var brass := Color(0.6, 0.45, 0.2)
+	k.cyl("cabin", Color.WHITE, Vector3(0, 0, 0.0), Vector3(0, 0, 0.01), 0.22, -1.0, 24)
+	k.torus("metal", brass, Vector3(0, 0, 0.03), Vector3.BACK, 0.27, 0.04, 28, 8)
+	k.torus("metal", brass.lightened(0.1), Vector3(0, 0, 0.06), Vector3.BACK, 0.22, 0.02, 28, 6)
+	for i in 8:
+		var a := TAU * i / 8.0
+		k.cyl("metal", brass.darkened(0.2), Vector3(cos(a) * 0.31, sin(a) * 0.31, 0.03), Vector3(cos(a) * 0.31, sin(a) * 0.31, 0.06), 0.012, -1.0, 6)
+	k.box("metal", brass, Vector3(0.0, 0.25, 0.06), Vector3(0.1, 0.03, 0.03))   # hinge
+	for sx: float in [-1.0, 1.0]:   # dogs
+		k.box("metal", brass, Vector3(sx * 0.27, -0.12, 0.07), Vector3(0.03, 0.08, 0.03))
+		k.box("metal", brass.lightened(0.15), Vector3(sx * 0.27, -0.17, 0.08), Vector3(0.08, 0.02, 0.015))
+
+
+## The emergency exit sign over the back door (D-1448; origin at its centre, +z out): a green lit box with a white
+## running figure and an arrow, a white frame and a hanging bracket.
+static func exit_sign(k: PartKit) -> void:
+	k.custom_mats["green"] = NightKit.glow_mat(Color(0.1, 1.0, 0.4), 3.0)
+	k.custom_mats["white"] = NightKit.glow_mat(Color(0.95, 1.0, 0.95), 2.0)
+	k.box("plastic_gloss", Color(0.85, 0.86, 0.84), Vector3(0, 0, -0.01), Vector3(0.06, 0.24, 0.52))
+	for sd: float in [-1.0, 1.0]:
+		k.box("green", Color.WHITE, Vector3(sd * 0.032, 0, 0), Vector3(0.004, 0.2, 0.48))
+		var x := sd * 0.035
+		# the running figure: head, body, arms and legs in strokes
+		k.blob("white", Color.WHITE, Vector3(x, 0.06, -0.12), Vector3(0.002, 0.018, 0.018), Basis.IDENTITY, 1.0)
+		k.box("white", Color.WHITE, Vector3(x, 0.005, -0.11), Vector3(0.002, 0.07, 0.02), Basis(Vector3.RIGHT, 0.3))
+		k.box("white", Color.WHITE, Vector3(x, -0.05, -0.135), Vector3(0.002, 0.06, 0.015), Basis(Vector3.RIGHT, -0.6))
+		k.box("white", Color.WHITE, Vector3(x, -0.05, -0.085), Vector3(0.002, 0.06, 0.015), Basis(Vector3.RIGHT, 0.7))
+		k.box("white", Color.WHITE, Vector3(x, 0.02, -0.1), Vector3(0.002, 0.012, 0.07), Basis(Vector3.RIGHT, 0.4))
+		k.box("white", Color.WHITE, Vector3(x, 0.0, 0.03), Vector3(0.002, 0.05, 0.05))   # the door
+		k.box("white", Color.WHITE, Vector3(x, 0.0, 0.14), Vector3(0.002, 0.02, 0.1))     # arrow shaft
+		k.box("white", Color.WHITE, Vector3(x, 0.02, 0.18), Vector3(0.002, 0.016, 0.05), Basis(Vector3.RIGHT, -0.7))
+		k.box("white", Color.WHITE, Vector3(x, -0.02, 0.18), Vector3(0.002, 0.016, 0.05), Basis(Vector3.RIGHT, 0.7))
+	k.box("metal", Color(0.6, 0.6, 0.6), Vector3(0, 0.16, 0), Vector3(0.02, 0.08, 0.02))
+
+
+## The tripwire's warning plate (D-1448; origin at its centre, +z out): a yellow enamel plate with a black border
+## and a black triangle with an exclamation mark, on two screws.
+static func warning_plate(k: PartKit) -> void:
+	k.custom_mats["glow"] = NightKit.glow_mat(Color(1.0, 0.8, 0.1), 0.8)
+	k.box("glow", Color.WHITE, Vector3(0, 0, 0), Vector3(0.5, 0.35, 0.02))
+	var black := Color(0.03, 0.03, 0.03)
+	for sy: float in [-1.0, 1.0]:
+		k.box("paint", black, Vector3(0, sy * 0.155, 0.011), Vector3(0.46, 0.012, 0.002))
+	for sx: float in [-1.0, 1.0]:
+		k.box("paint", black, Vector3(sx * 0.23, 0, 0.011), Vector3(0.012, 0.32, 0.002))
+		k.box("paint", black, Vector3(sx * 0.055, 0.0, 0.012), Vector3(0.018, 0.2, 0.002), Basis(Vector3.BACK, sx * 0.52))
+		k.cyl("metal_bright", Color(0.7, 0.7, 0.7), Vector3(sx * 0.21, 0.13, 0.011), Vector3(sx * 0.21, 0.13, 0.016), 0.008, -1.0, 8)
+	k.box("paint", black, Vector3(0, -0.09, 0.012), Vector3(0.2, 0.018, 0.002))
+	k.box("paint", black, Vector3(0, 0.0, 0.013), Vector3(0.022, 0.08, 0.002))
+	k.box("paint", black, Vector3(0, -0.06, 0.013), Vector3(0.022, 0.02, 0.002))

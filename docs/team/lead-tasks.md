@@ -457,6 +457,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-406 | LAST RUN cache as a steel job-site box with a hasp, padlock and handles (D-1445). | D-1445 | **done** |
 | L-407 | Crime scene: casings, dusted panel, doorbell camera, phone and glove, evidence tents, barricade posts (D-1446). | D-1446 | **done** |
 | L-408 | Intro clock dial: bezel, chapter rings, minute ticks, Roman numerals, spade hands (D-1447). | D-1447 | **done** |
+| L-409 | Business name board, brass portholes, exit sign and tripwire warning plate (D-1448). | D-1448 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
