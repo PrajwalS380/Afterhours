@@ -401,6 +401,8 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-350 | Model the hub district's fountain, gateways, benches, stalls and shop fronts (D-1388). | D-1388 | **done** |
 | L-351 | Turn the hub's open stalls into modelled food carts (D-1389). | D-1389 | **done** |
 | L-352 | Dress the hub street's shop fronts and remove the platform wall that hid the street (D-1390). | D-1390 | **done** |
+| L-353 | Model the hub viaduct's piers, wire masts and platform posts (D-1391). | D-1391 | **done** |
+| L-354 | Replace the station's block stair with a steel stair and foot-over-bridge (D-1392). | D-1392 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

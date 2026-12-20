@@ -229,16 +229,19 @@ static func add_train(root: Node3D) -> Train:
 		b.box(concrete, Vector3(0, 8.85, RAIL_Z + side * 3.05), Vector3(320, 0.9, 0.3), false) # parapets
 		for rz in [-0.75, 0.75]:                                                               # two rails per track
 			b.box(steel, Vector3(0, 8.47, RAIL_Z + side * 1.5 + rz), Vector3(320, 0.14, 0.08), false)
+	# Piers and wire masts part by part (HubParts.pier / mast, D-1391), each one mesh drawn instanced.
+	var piers := []
 	var x := -153.0
 	while x <= 153.0:
-		b.box(concrete, Vector3(x, 3.8, RAIL_Z), Vector3(1.1, 7.6, 1.3), false)               # pier
-		b.box(concrete, Vector3(x, 7.35, RAIL_Z), Vector3(1.4, 0.5, 5.6), false)              # its crosshead
+		piers.append(Transform3D(Basis(), Vector3(x, 0, RAIL_Z)))
 		x += 18.0
+	_instances(root, "Piers", "hub_pier", piers, func(k: PartKit) -> void: HubParts.pier(k))
+	var masts := []
 	x = -144.0
-	while x <= 144.0:                                                                          # overhead wire masts
-		b.box(steel, Vector3(x, 11.4, RAIL_Z - 3.0), Vector3(0.22, 6.0, 0.22), false)
-		b.box(steel, Vector3(x, 14.2, RAIL_Z - 1.3), Vector3(0.12, 0.12, 3.6), false)
+	while x <= 144.0:
+		masts.append(Transform3D(Basis(), Vector3(x, 8.4, RAIL_Z - 3.0)))
 		x += 36.0
+	_instances(root, "Masts", "hub_mast", masts, func(k: PartKit) -> void: HubParts.mast(k, 6.0, 4.8))
 	for side in [-1.0, 1.0]:                                                                   # contact wires
 		b.box(steel, Vector3(0, 13.6, RAIL_Z + side * 1.5), Vector3(320, 0.03, 0.03), false)
 	_station(root, b, concrete, steel)
@@ -264,6 +267,7 @@ static func _station(root: Node3D, b: _Batch, concrete: Material, steel: Materia
 	var plat_y := RAIL_TOP + 1.05                                  # the coach floor, so people step straight in
 	var tin := NightKit.paint(Color(0.3, 0.33, 0.32), 0.45, 0.6)
 	var yellow := NightKit.glow_mat(Color(1.0, 0.82, 0.1), 0.35)
+	var posts := []
 	var tube := NightKit.glow_mat(Color(0.85, 0.95, 0.9), 2.2)
 	for side in [-1.0, 1.0]:
 		var z: float = RAIL_Z + side * 4.6
@@ -275,7 +279,7 @@ static func _station(root: Node3D, b: _Batch, concrete: Material, steel: Materia
 		b.box(yellow, Vector3(STATION_X, plat_y + 0.01, z - side * 1.35), Vector3(PLATFORM_LEN, 0.02, 0.18), false)
 		var x := STATION_X - PLATFORM_LEN * 0.5 + 4.0
 		while x <= STATION_X + PLATFORM_LEN * 0.5 - 4.0:
-			b.box(steel, Vector3(x, plat_y + 1.7, z + side * 0.9), Vector3(0.18, 3.4, 0.18), false)              # canopy post
+			posts.append(Transform3D(Basis(Vector3.UP, 0.0 if side > 0 else PI), Vector3(x, plat_y, z + side * 0.9)))
 			b.box(tube, Vector3(x + 4.0, plat_y + 3.2, z), Vector3(1.6, 0.06, 0.1), false)                      # tube light
 			x += 8.0
 		b.box(tin, Vector3(STATION_X, plat_y + 3.5, z + side * 0.2), Vector3(PLATFORM_LEN, 0.08, 4.4), false, Vector3(side * 6.0, 0, 0))
@@ -291,11 +295,14 @@ static func _station(root: Node3D, b: _Batch, concrete: Material, steel: Materia
 			board.position = Vector3(STATION_X + bx, plat_y + 2.6, z + side * 0.9 - side * 0.06)
 			board.rotation.y = 0.0 if side < 0 else PI
 			root.add_child(board)
+	_instances(root, "CanopyPosts", "hub_canopy_post", posts, func(k: PartKit) -> void: HubParts.canopy_post(k, 3.4, -0.7))   # D-1391
 	# The stair down to the street on the near side, and the entrance sign over it.
-	var near_z := RAIL_Z + 4.6 + 1.6
-	for k in 12:
-		var y := plat_y - (k + 0.5) * plat_y / 12.0
-		b.box(concrete, Vector3(STATION_X + 14.0 + k * 0.32, y * 0.5, near_z + 0.9 + k * 0.45), Vector3(3.0, y, 0.5), false)
+	# D-1392: a steel stair up the pavement and a covered foot-over-bridge across the street to the platform (it was a
+	# stack of 0.8 m concrete blocks).
+	var foot := Vector3(STATION_X + 14.0, 0, STREET_Z + 6.2)
+	var platform_edge := RAIL_Z + 4.6 + 1.5
+	HubDistrict._look(root, "hub_station_stair", Transform3D(Basis(), foot),
+		func(k: PartKit) -> void: HubParts.station_stair(k, plat_y, foot.z - platform_edge - 0.8))
 	var entry := Label3D.new()
 	entry.name = "StationEntrance"
 	entry.text = STATION_NAME + "  ·  LINE 1"
@@ -481,6 +488,23 @@ static func _bulbs(root: Node3D, strands: Array, per: int, sag: float, color: Co
 			n += 1
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Bulbs"
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mmi)
+
+
+## One cached PartKit mesh drawn at every transform in `xfs` (one draw call), no shadows.
+static func _instances(root: Node3D, name: String, _key: String, xfs: Array, build: Callable) -> void:
+	var k := PartKit.new(false)
+	build.call(k)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = k.mesh()
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = name
 	mmi.multimesh = mm
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mmi)
