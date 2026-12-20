@@ -477,6 +477,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-426 | Characters: shoes satin with a faint grain instead of patent gloss (D-1465). | D-1465 | **done** |
 | L-427 | Denim topstitching, pocket mouths, copper rivets and belt loops on trousers (D-1466). | D-1466 | **done** |
 | L-428 | Night market date: chai tin sign board, tube-light battens, lit far shutter, floating window slab removed (D-1467). | D-1467 | **done** |
+| L-429 | Business ceiling lights: enamel pendants and tube battens, one mesh, no shadow (D-1468). | D-1468 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

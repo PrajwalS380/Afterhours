@@ -1055,3 +1055,37 @@ static func warning_plate(k: PartKit) -> void:
 	k.box("paint", black, Vector3(0, -0.09, 0.012), Vector3(0.2, 0.018, 0.002))
 	k.box("paint", black, Vector3(0, 0.0, 0.013), Vector3(0.022, 0.08, 0.002))
 	k.box("paint", black, Vector3(0, -0.06, 0.013), Vector3(0.022, 0.02, 0.002))
+
+
+## The room's ceiling lights (D-1468), all six in one mesh, hung from a ceiling at height `ceil` (origin on the floor).
+## Warm rooms: enamel pendant shades on cloth cords from a ceiling rose, the white inside of each shade lit by its
+## bulb. Others: bare tube battens screwed to the slab, a white steel channel with end caps and the glowing tube.
+static func ceiling_lights(k: PartKit, spots: Array, ceil: float, warm: bool) -> void:
+	k.custom_mats["glow"] = NightKit.glow_mat(Color("ffd9a0") if warm else Color("eef6ff"), 2.2 if warm else 3.0)
+	var enamel := Color(0.12, 0.2, 0.17)
+	var white := Color(0.66, 0.66, 0.63)
+	for p: Vector3 in spots:
+		var top := p + Vector3(0, ceil, 0)
+		if warm:
+			k.lathe("plastic_gloss", white, top, Vector3.DOWN, PackedVector2Array([Vector2(0.05, 0.0), Vector2(0.05, 0.015),
+				Vector2(0.035, 0.03), Vector2(0.008, 0.035)]), 12)                                    # ceiling rose
+			k.cyl("fabric", Color(0.1, 0.09, 0.08), top - Vector3(0, 0.03, 0), top - Vector3(0, 0.3, 0), 0.004, -1.0, 5)
+			var s := top - Vector3(0, 0.3, 0)
+			k.lathe("metal_dark", Color(0.2, 0.2, 0.19), s, Vector3.DOWN, PackedVector2Array([Vector2(0.014, 0.0),
+				Vector2(0.018, 0.04)]), 10)                                                                 # lamp holder
+			k.lathe("paint", enamel, s, Vector3.DOWN, PackedVector2Array([Vector2(0.03, 0.03), Vector2(0.045, 0.045),
+				Vector2(0.12, 0.1), Vector2(0.2, 0.17), Vector2(0.23, 0.2)]), 20, 0.0, false)              # the shade
+			k.torus("paint", enamel.darkened(0.1), s - Vector3(0, 0.2, 0), Vector3.UP, 0.23, 0.006, 20)  # rolled rim
+			k.lathe("glow", Color.WHITE, s - Vector3(0, 0.035, 0), Vector3.DOWN, PackedVector2Array([Vector2(0.0, 0.0),
+				Vector2(0.03, 0.01), Vector2(0.21, 0.15), Vector2(0.0, 0.15)]), 20, 0.0, false)            # lit inside
+			k.lathe("glow", Color.WHITE, s - Vector3(0, 0.05, 0), Vector3.DOWN, PackedVector2Array([Vector2(0.0, 0.0),
+				Vector2(0.028, 0.02), Vector2(0.03, 0.045), Vector2(0.018, 0.07), Vector2(0.0, 0.075)]), 12)   # bulb
+		else:
+			var l := 1.25
+			k.box("paint", white, top - Vector3(0, 0.022, 0), Vector3(l, 0.044, 0.09))
+			for sx: float in [-1.0, 1.0]:
+				k.box("plastic_gloss", white.lightened(0.15), top + Vector3(sx * (l * 0.5 - 0.02), -0.055, 0), Vector3(0.035, 0.025, 0.05))
+				k.box("plastic_gloss", white.lightened(0.15), top + Vector3(sx * (l * 0.5 - 0.16), -0.052, 0), Vector3(0.02, 0.02, 0.04))
+				k.bolt(top + Vector3(sx * 0.3, -0.045, 0), Vector3.DOWN, 0.005, Color(0.5, 0.5, 0.5))
+			k.cyl("glow", Color.WHITE, top + Vector3(-l * 0.5 + 0.04, -0.06, 0), top + Vector3(l * 0.5 - 0.04, -0.06, 0), 0.013, -1.0, 8)
+			k.cyl("rubber", Color(0.08, 0.08, 0.08), top + Vector3(-l * 0.5 - 0.01, -0.01, 0), top + Vector3(-l * 0.5 - 0.5, -0.01, 0), 0.004, -1.0, 4)

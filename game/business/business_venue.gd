@@ -483,16 +483,12 @@ func _lighting() -> void:
 		l.shadow_enabled = i < 2
 		l.position = p + Vector3(0, C.CEIL - 0.5, 0)
 		add_child(l)
-		if warm:
-			var shade := CylinderMesh.new()
-			shade.top_radius = 0.08
-			shade.bottom_radius = 0.24
-			shade.height = 0.22
-			NightKit.mesh(self, shade, NightKit.glow_mat(Color("ffd9a0"), 2.2), p + Vector3(0, C.CEIL - 0.4, 0))
-		else:
-			var tube := BoxMesh.new()
-			tube.size = Vector3(1.2, 0.05, 0.1)
-			NightKit.mesh(self, tube, NightKit.glow_mat(Color("eef6ff"), 3.0), p + Vector3(0, C.CEIL - 0.08, 0))
+	# The fittings themselves, all six as one mesh (D-1468): enamel pendants or tube battens.
+	# They cast no shadow: each light sits just under its own shade, which would black out the ceiling in a hard square.
+	var fit := _look_in(self, "biz_ceiling_lights_warm" if warm else "biz_ceiling_lights_cool", Vector3.ZERO, 0.0,
+		func(k: PartKit) -> void: BusinessParts.ceiling_lights(k, spots, C.CEIL, warm))
+	for g: GeometryInstance3D in fit.find_children("*", "GeometryInstance3D", true, false):
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The street: sodium lamps on the far pavement, the delivery corner's porch light, the sign's glow.
 	for x in [-10.0, 8.0]:
 		NightKit.street_lamp(self, Vector3(x, 0, 15.4), NightKit.SODIUM, 6.5, -1.0)
