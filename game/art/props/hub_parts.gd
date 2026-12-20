@@ -11,7 +11,7 @@ const STEEL := Color(0.34, 0.35, 0.36)            ## "paint": bare metal reads b
 ## that overhangs both faces and a darker inner lip; inside, the basin floor with coins on it; a pedestal and a
 ## turned shaft carrying a wide lower bowl and a small upper bowl, each with a rolled lip, water spilling over both
 ## in a thin sheet, four spouts from the lower bowl arcing into the basin, splash rings where they land, a finial
-## under the lit globe (the globe and the water surface are the hub's own).
+## under a bell of water, lamps in the basin wall (the water surface is the hub's own).
 static func fountain(k: PartKit, r: float) -> void:
 	var stone := STONE
 	k.lathe("paint_matte", stone.darkened(0.12), Vector3.ZERO, Vector3.UP, PackedVector2Array([
@@ -47,7 +47,22 @@ static func fountain(k: PartKit, r: float) -> void:
 		Vector2(0.16, 0.0), Vector2(0.12, 0.1), Vector2(0.11, 0.45), Vector2(0.15, 0.5)]), 16)
 	bowl.call(1.85, 0.55)
 	k.lathe("paint_matte", stone.lightened(0.06), Vector3(0, 1.85, 0), Vector3.UP, PackedVector2Array([
-		Vector2(0.1, 0.0), Vector2(0.06, 0.12), Vector2(0.09, 0.2), Vector2(0.06, 0.28), Vector2(0.0, 0.3)]), 12)
+		Vector2(0.1, 0.0), Vector2(0.06, 0.12), Vector2(0.09, 0.2), Vector2(0.06, 0.28), Vector2(0.03, 0.3)]), 12)
+	# D-1503: on top, a bell of water instead of a glowing globe: a brass nozzle, a thin jet rising from it and a
+	# smooth sheet curving over and down into the upper bowl.
+	k.cyl("paint", Color(0.5, 0.42, 0.22), Vector3(0, 2.14, 0), Vector3(0, 2.22, 0), 0.03, 0.022, 10)
+	k.lathe("glass", Color(0.7, 0.88, 0.97, 0.28), Vector3(0, 2.22, 0), Vector3.UP, PackedVector2Array([
+		Vector2(0.012, 0.0), Vector2(0.02, 0.1), Vector2(0.06, 0.17), Vector2(0.15, 0.185), Vector2(0.26, 0.15),
+		Vector2(0.36, 0.06), Vector2(0.44, -0.08), Vector2(0.5, -0.26)]), 24, 0.0, false)
+	# Lamps set round the inside of the basin wall just under the water, lighting it from below (the plaza's
+	# fountain light is theirs): a ring, a lens.
+	k.custom_mats["lamp"] = NightKit.glow_mat(Color(0.55, 0.9, 1.0), 1.6)
+	for i in 8:
+		var a := TAU * (i + 0.5) / 8.0
+		var dir := Vector3(cos(a), 0, sin(a))
+		var at := dir * (r - 0.335) + Vector3(0, 0.4, 0)
+		k.cyl("paint", Color(0.4, 0.4, 0.4), at, at - dir * 0.02, 0.085, -1.0, 12)
+		k.cyl("lamp", Color.WHITE, at - dir * 0.02, at - dir * 0.026, 0.065, -1.0, 12)
 	for i in 4:
 		var a := TAU * i / 4.0 + PI * 0.25
 		var dir := Vector3(cos(a), 0, sin(a))

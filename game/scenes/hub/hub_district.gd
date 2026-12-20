@@ -9,6 +9,7 @@ extends RefCounted
 
 const HALF := Vector2(11.0, 24.0)        ## walkable lane: x ±11, z ±24
 const FOUNTAIN_R := 2.6                  ## nobody stands in the fountain (the server checks this too)
+const FOUNTAIN_WATER := preload("res://game/art/shaders/fountain_water.gdshader")
 const STALL_X := 12.6
 const STALLS := 9                        ## per side
 const OPEN := {"chai": [1.0, 3], "momos": [-1.0, 1], "kulfi": [1.0, 6], "sugarcane": [-1.0, 7]}   ## side, slot
@@ -400,25 +401,19 @@ static func _ring(root: Node3D, r: float, h: float, mat: Material) -> void:
 
 static func _fountain(root: Node3D, b: _Batch, stone: Material) -> void:
 	# Basin, coping, tiered bowls, spouts and coins part by part (HubParts.fountain, D-1388); the lit water surface
-	# and the globe stay their own glowing meshes.
+	# stays its own mesh (D-1503: its own water shader; the glowing globe on top became a bell of water).
 	_look(root, "hub_fountain", Transform3D(), func(k: PartKit) -> void: HubParts.fountain(k, FOUNTAIN_R))
 	var water := CylinderMesh.new()
 	water.top_radius = FOUNTAIN_R - 0.35
 	water.bottom_radius = FOUNTAIN_R - 0.35
 	water.height = 0.04
 	water.radial_segments = 32
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.05, 0.25, 0.35)
-	wm.emission_enabled = true
-	wm.emission = Color(0.15, 0.6, 0.85)
-	wm.emission_energy_multiplier = 0.8
-	wm.roughness = 0.05
-	wm.metallic = 0.3
+	# D-1503: real water (ripples, splash rings, the sky by Fresnel, lamps in the basin wall), not a glowing cyan lid.
+	var wm := ShaderMaterial.new()
+	wm.shader = FOUNTAIN_WATER
+	wm.set_shader_parameter("ripple_noise", NightKit.noise(0.04, 256))
+	wm.set_shader_parameter("radius", FOUNTAIN_R - 0.35)
 	NightKit.mesh(root, water, wm, Vector3(0, 0.5, 0))
-	var top := SphereMesh.new()
-	top.radius = 0.32
-	top.height = 0.5
-	NightKit.mesh(root, top, NightKit.glow_mat(Color(0.4, 0.85, 1.0), 2.0), Vector3(0, 2.35, 0))
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
