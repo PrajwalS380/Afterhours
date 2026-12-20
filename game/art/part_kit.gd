@@ -599,12 +599,9 @@ static func shared(bucket: String) -> Material:
 	if _mats.has(bucket):
 		return _mats[bucket]
 	var m: Material
-	if bucket == "glass":
-		var g := StandardMaterial3D.new()
-		g.vertex_color_use_as_albedo = true
-		g.metallic = 0.3
-		g.roughness = 0.02
-		g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if bucket == "glass":   # tint and see-through face-on, a mirror toward grazing angles (D-1484)
+		var g := ShaderMaterial.new()
+		g.shader = preload("res://game/art/shaders/part_glass.gdshader")
 		m = g
 	else:
 		var sm := ShaderMaterial.new()
