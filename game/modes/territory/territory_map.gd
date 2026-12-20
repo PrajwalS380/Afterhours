@@ -51,16 +51,24 @@ func _spawns() -> void:
 		var c := C.spawn_center(team)
 		var s := 1.0 if team == 0 else -1.0
 		# A canopy on posts over the spawn.
-		_batch.box("spawn", c + Vector3(0, 4.2, 0), Vector3(20, 0.3, 8), "iron")
+		_batch.box("spawn", c + Vector3(0, 4.2, 0), Vector3(20, 0.3, 8), GreyboxBatch.HIDDEN + "iron")
 		for x in [-9.5, 9.5]:
 			for z in [-3.6, 3.6]:
-				_batch.box("spawn", c + Vector3(x, 2.05, z), Vector3(0.3, 4.1, 0.3), "iron")
+				_batch.box("spawn", c + Vector3(x, 2.05, z), Vector3(0.3, 4.1, 0.3), GreyboxBatch.HIDDEN + "iron")
+		_instances("SpawnCanopy%d" % team, "pz_spawn_canopy", [Transform3D(Basis(), Vector3(c.x, 0, c.z))], func(k: PartKit) -> void:
+			AlleyParts.canopy(k, 20.0, 8.0, 4.05))   # D-1416
 		# The barrier wall in front, with a gap in the middle and at both ends.
+		var walls := []
 		for x in [-9.0, 9.0]:
-			_batch.box("spawn", Vector3(x, 1.5, c.z - s * 7.0), Vector3(8.0, 3.0, 0.4), "wall")
+			_batch.box("spawn", Vector3(x, 1.5, c.z - s * 7.0), Vector3(8.0, 3.0, 0.4), GreyboxBatch.HIDDEN + "wall")
+			walls.append(Transform3D(Basis(), Vector3(x, 0, c.z - s * 7.0)))
+		_instances("SpawnWalls%d" % team, "pz_spawn_wall", walls, func(k: PartKit) -> void: AlleyParts.block_wall(k, 8.0, 3.0, 0.4, 5))
 		# Jersey barriers either side so the spawn can't be shot into from the flanks.
+		var jerseys := []
 		for x in [-16.0, 16.0]:
-			_batch.box("spawn", Vector3(x, 0.55, c.z - s * 2.0), Vector3(0.6, 1.1, 8.0), "wall")
+			_batch.box("spawn", Vector3(x, 0.55, c.z - s * 2.0), Vector3(0.6, 1.1, 8.0), GreyboxBatch.HIDDEN + "wall")
+			jerseys.append(Transform3D(Basis(), Vector3(x, 0, c.z - s * 2.0)))
+		_instances("Jerseys%d" % team, "pz_jersey_8", jerseys, func(k: PartKit) -> void: AlleyParts.jersey_row(k, 8.0, 3))
 
 
 # ---------------------------------------------------------------- the three points
@@ -68,18 +76,23 @@ func _spawns() -> void:
 func _dry_dock() -> void:
 	var a: Vector3 = C.POINTS.A
 	# Low walls in a broken square: cover to crouch behind, openings on every side.
+	var low := []
 	for side in [-1, 1]:
-		_batch.box("a", a + Vector3(side * 7.5, 0.55, -4.5), Vector3(0.5, 1.1, 5.0), "wall")
-		_batch.box("a", a + Vector3(side * 7.5, 0.55, 4.5), Vector3(0.5, 1.1, 5.0), "wall")
-		_batch.box("a", a + Vector3(-4.5, 0.55, side * 7.5), Vector3(5.0, 1.1, 0.5), "wall")
-		_batch.box("a", a + Vector3(4.5, 0.55, side * 7.5), Vector3(5.0, 1.1, 0.5), "wall")
+		for z in [-4.5, 4.5]:
+			_batch.box("a", a + Vector3(side * 7.5, 0.55, z), Vector3(0.5, 1.1, 5.0), GreyboxBatch.HIDDEN + "wall")
+			low.append(Transform3D(Basis(Vector3.UP, PI * 0.5), a + Vector3(side * 7.5, 0, z)))
+		for x in [-4.5, 4.5]:
+			_batch.box("a", a + Vector3(x, 0.55, side * 7.5), Vector3(5.0, 1.1, 0.5), GreyboxBatch.HIDDEN + "wall")
+			low.append(Transform3D(Basis(), a + Vector3(x, 0, side * 7.5)))
+	_instances("DockWalls", "pz_low_wall", low, func(k: PartKit) -> void: AlleyParts.block_wall(k, 5.0, 1.1, 0.5, 9))   # D-1416
 	# The dock's bollards and a pump hut.
 	var bollards := []
 	for k in 4:
 		_batch.box("a", a + Vector3(-12.0, 0.4, -6.0 + k * 4.0), Vector3(0.6, 0.8, 0.6), GreyboxBatch.HIDDEN + "iron")
 		bollards.append(Transform3D(Basis(Vector3.UP, PI).scaled(Vector3(1.1, 1.15, 1.1)), a + Vector3(-12.0, 0, -6.0 + k * 4.0)))
 	_instances("Bollards", "pz_bollard", bollards, DockParts.bollard)   # D-1402
-	_batch.box("a", a + Vector3(2.0, 1.4, -1.5), Vector3(3.0, 2.8, 2.6), "warehouse")
+	_batch.box("a", a + Vector3(2.0, 1.4, -1.5), Vector3(3.0, 2.8, 2.6), GreyboxBatch.HIDDEN + "warehouse")
+	_instances("PumpHut", "pz_pump_hut", [Transform3D(Basis(), a + Vector3(2.0, 0, -1.5))], AlleyParts.pump_hut)   # D-1416
 	_batch.box("a", a + Vector3(-2.5, 0.6, 2.5), Vector3(2.4, 1.2, 1.2), GreyboxBatch.HIDDEN + "crate")
 	_instances("DockLoad", "pz_cargo_tarp", [Transform3D(Basis.from_scale(Vector3(2.4, 1.2, 1.2)), a + Vector3(-2.5, 0, 2.5))],
 		func(k: PartKit) -> void: CargoParts.build(k, "cargo_tarp"))

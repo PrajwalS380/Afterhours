@@ -88,3 +88,123 @@ static func boat_cradle(k: PartKit, length: float, beam: float) -> void:
 			var b := Vector3(s * beam * 0.36, 0.62, z)
 			k.cyl("wood", wood.darkened(0.2), a, b, 0.05, -1.0, 6)
 			k.box("wood", wood, a + Vector3(0, 0.03, 0), Vector3(0.3, 0.06, 0.3))   # pad
+
+
+# ---------------------------------------------------------------- barriers and canopies (D-1416)
+
+## A row of concrete jersey barriers `l` m long on z (origin at the foot centre, 0.6 wide, 1.1 tall): 2 m sections
+## with the sloped safety profile, a dark joint and steel pin between each, lifting slots at the foot, faded
+## red-and-white bands, chips and tyre scuffs.
+static func jersey_row(k: PartKit, l: float, seed_i: int) -> void:
+	var conc := Color(0.27, 0.265, 0.25)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	var n := maxi(1, int(round(l / 2.0)))
+	var sl := l / float(n)
+	var prof := PackedVector2Array([Vector2(0.3, 0.0), Vector2(0.3, 0.08), Vector2(0.2, 0.33), Vector2(0.09, 1.05), Vector2(0.075, 1.1)])
+	for i in n:
+		var z := -l * 0.5 + (i + 0.5) * sl
+		var len_i := sl - 0.03
+		for s: float in [-1.0, 1.0]:
+			for p in prof.size() - 1:
+				var a := prof[p]
+				var b := prof[p + 1]
+				var mid := Vector3(s * (a.x + b.x) * 0.5, (a.y + b.y) * 0.5, z)
+				var seg := Vector2(b.x - a.x, b.y - a.y)
+				var ang := atan2(seg.x, seg.y)
+				k.box("paint_matte", conc.darkened(rng.randf() * 0.08), mid, Vector3(0.03, seg.length() + 0.005, len_i), Basis(Vector3.BACK, s * ang))
+		k.box("paint_matte", conc, Vector3(0, 0.55, z), Vector3(0.36, 1.05, len_i - 0.02))   # core
+		k.box("paint_matte", conc.lightened(0.05), Vector3(0, 1.1, z), Vector3(0.15, 0.01, len_i))
+		for s: float in [-1.0, 1.0]:
+			k.box("paint_matte", Color(0.03, 0.03, 0.03), Vector3(s * 0.301, 0.05, z), Vector3(0.004, 0.08, 0.3))   # lifting slot
+			if i % 2 == 0:   # faded band
+				k.box("paint_matte", Color(0.4, 0.06, 0.04), Vector3(s * 0.165, 0.75, z), Vector3(0.004, 0.5, len_i * 0.5), Basis(Vector3.BACK, s * 0.17))
+			for c in 3:   # chips and scuffs
+				k.box("paint_matte", conc.darkened(0.3), Vector3(s * 0.26, rng.randf_range(0.1, 0.3), z + rng.randf_range(-0.8, 0.8)),
+					Vector3(0.004, rng.randf_range(0.03, 0.1), rng.randf_range(0.1, 0.4)), Basis(Vector3.BACK, s * 0.38))
+		if i > 0:
+			k.cyl("metal", Color(0.12, 0.08, 0.05), Vector3(0, 1.0, z - sl * 0.5), Vector3(0, 1.15, z - sl * 0.5), 0.02, -1.0, 6)
+
+
+## A concrete-block wall `l` m long on x (origin at the foot centre, `h` tall, `t` thick): hollow blocks laid half-
+## bond with recessed mortar, a cast coping, rust streaks from old fixings, a damp foot and a stencilled marking.
+static func block_wall(k: PartKit, l: float, h: float, t: float, seed_i: int) -> void:
+	var block := Color(0.22, 0.215, 0.2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	k.box("paint_matte", Color(0.1, 0.1, 0.095), Vector3(0, (h - 0.06) * 0.5, 0), Vector3(l, h - 0.06, t - 0.02))
+	var rows := int((h - 0.06) / 0.2)
+	var bh := (h - 0.06) / float(rows)
+	for r in rows:
+		var x := -l * 0.5 - (0.2 if r % 2 == 1 else 0.0)
+		while x < l * 0.5:
+			var x0 := maxf(x, -l * 0.5)
+			var x1 := minf(x + 0.4, l * 0.5)
+			if x1 - x0 > 0.05:
+				var tone := block.lightened(rng.randf_range(-0.04, 0.06))
+				k.box("paint_matte", tone, Vector3((x0 + x1) * 0.5, r * bh + bh * 0.5, 0), Vector3(x1 - x0 - 0.012, bh - 0.012, t))
+			x += 0.4
+	k.box("paint_matte", block.lightened(0.1), Vector3(0, h - 0.03, 0), Vector3(l + 0.04, 0.06, t + 0.06))   # coping
+	for s: float in [-1.0, 1.0]:
+		k.box("paint_matte", Color(0.07, 0.08, 0.05), Vector3(0, 0.12, s * (t * 0.5 + 0.002)), Vector3(l, 0.24, 0.003))   # damp
+		for i in int(l / 2.0):
+			var x := rng.randf_range(-l * 0.45, l * 0.45)
+			var y := rng.randf_range(h * 0.4, h * 0.9)
+			k.box("metal_dark", Color(0.06, 0.05, 0.04), Vector3(x, y, s * (t * 0.5 + 0.006)), Vector3(0.03, 0.03, 0.012))
+			k.box("paint_matte", Color(0.22, 0.09, 0.03), Vector3(x, y - 0.2, s * (t * 0.5 + 0.003)), Vector3(0.03, 0.4, 0.002))
+
+
+## A steel canopy (origin at the floor centre, `w` on x, `d` on z, the roof underside at `h`): square hollow posts on
+## base plates at the corners and the middle of the long sides, I-section beams, purlins, a corrugated roof with a
+## slight fall, a gutter and downpipe, a caged lamp under each bay.
+static func canopy(k: PartKit, w: float, d: float, h: float) -> void:
+	var steel := Color(0.16, 0.17, 0.18)
+	k.custom_mats["lamp"] = StandardMaterial3D.new()
+	(k.custom_mats["lamp"] as StandardMaterial3D).emission_enabled = true
+	(k.custom_mats["lamp"] as StandardMaterial3D).emission = Color(1.0, 0.85, 0.6)
+	(k.custom_mats["lamp"] as StandardMaterial3D).emission_energy_multiplier = 3.0
+	var xs := [-w * 0.5 + 0.5, 0.0, w * 0.5 - 0.5]
+	for x: float in xs:
+		for sz: float in [-1.0, 1.0]:
+			var p := Vector3(x, 0, sz * (d * 0.5 - 0.4))
+			k.box("paint", steel, p + Vector3(0, (h - 0.2) * 0.5, 0), Vector3(0.2, h - 0.2, 0.2))
+			k.box("paint", steel, p + Vector3(0, 0.01, 0), Vector3(0.4, 0.02, 0.4))
+		k.box("paint", steel, Vector3(x, h - 0.15, 0), Vector3(0.14, 0.3, d))   # cross beam
+	for sz: float in [-1.0, 1.0]:
+		k.box("paint", steel, Vector3(0, h - 0.15, sz * (d * 0.5 - 0.4)), Vector3(w, 0.3, 0.14))
+	var purlins := int(d / 1.2)
+	for i in purlins + 1:
+		k.box("paint", steel.lightened(0.05), Vector3(0, h + 0.05, -d * 0.5 + i * d / float(purlins)), Vector3(w, 0.1, 0.06))
+	var sheets := int(w / 0.5)
+	for i in sheets:
+		k.box("metal", Color(0.24, 0.26, 0.26).darkened(0.08 * float(i % 2)), Vector3(-w * 0.5 + (i + 0.5) * w / float(sheets), h + 0.12, 0),
+			Vector3(w / float(sheets) - 0.01, 0.03, d + 0.3), Basis(Vector3.RIGHT, 0.03 * float(i % 2 * 2 - 1) * 0.0 + 0.03))
+	k.box("metal", Color(0.2, 0.2, 0.2), Vector3(0, h + 0.05, d * 0.5 + 0.2), Vector3(w, 0.12, 0.14))   # gutter
+	k.cyl("paint", Color(0.2, 0.2, 0.2), Vector3(w * 0.5 - 0.3, h, d * 0.5 + 0.2), Vector3(w * 0.5 - 0.3, 0.1, d * 0.5 + 0.2), 0.05, -1.0, 8)
+	for x: float in [-w * 0.25, w * 0.25]:
+		k.box("paint", Color(0.1, 0.1, 0.1), Vector3(x, h - 0.38, 0), Vector3(0.3, 0.12, 0.2))
+		k.box("lamp", Color.WHITE, Vector3(x, h - 0.46, 0), Vector3(0.26, 0.03, 0.16))
+
+
+## A dockside pump hut 3.0 × 2.8 × 2.6 (D-1416; origin at the foot centre, the door +z): block walls, a flat roof
+## slab with an overhang and drip, a steel door with a hasp, a louvred vent, a pipe out of the side to a valve with
+## a red handwheel, a warning plate and a lamp over the door.
+static func pump_hut(k: PartKit) -> void:
+	for s: float in [-1.0, 1.0]:
+		k.push(Transform3D(Basis(), Vector3(0, 0, s * 1.15)))
+		block_wall(k, 3.0, 2.7, 0.3, 21 + int(s))
+		k.pop()
+		k.push(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(s * 1.35, 0, 0)))
+		block_wall(k, 2.0, 2.7, 0.3, 23 + int(s))
+		k.pop()
+	k.box("paint_matte", Color(0.2, 0.2, 0.19), Vector3(0, 2.76, 0), Vector3(3.3, 0.12, 2.9))
+	k.box("paint", Color(0.12, 0.22, 0.2), Vector3(0.4, 1.0, 1.32), Vector3(0.9, 2.0, 0.04))   # door
+	k.box("metal", Color(0.1, 0.1, 0.1), Vector3(0.8, 1.05, 1.35), Vector3(0.1, 0.05, 0.03))
+	for i in 6:
+		k.box("metal", Color(0.2, 0.21, 0.21), Vector3(-0.8, 1.7 + i * 0.07, 1.33), Vector3(0.5, 0.02, 0.04), Basis(Vector3.RIGHT, 0.5))
+	k.box("paint", Color(0.85, 0.7, 0.05), Vector3(0.4, 2.2, 1.33), Vector3(0.3, 0.2, 0.004))
+	k.cyl("metal", Color(0.2, 0.08, 0.03), Vector3(1.5, 0.5, 0.3), Vector3(2.4, 0.5, 0.3), 0.09, -1.0, 12)
+	k.cyl("metal", Color(0.2, 0.08, 0.03), Vector3(2.4, 0.5, 0.3), Vector3(2.4, 0.05, 0.3), 0.09, -1.0, 12)
+	k.cyl("metal", Color(0.2, 0.2, 0.2), Vector3(1.95, 0.5, 0.3), Vector3(1.95, 0.85, 0.3), 0.03, -1.0, 8)
+	k.torus("paint", Color(0.55, 0.05, 0.03), Vector3(1.95, 0.88, 0.3), Vector3.UP, 0.14, 0.015, 16, 6)
+	k.box("paint", Color(0.1, 0.1, 0.1), Vector3(0.4, 2.45, 1.4), Vector3(0.2, 0.1, 0.15))
