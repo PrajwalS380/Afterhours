@@ -487,10 +487,25 @@ func _frame(k: PartKit) -> void:
 
 func _engine(k: PartKit) -> void:
 	var case_c := V(0.02, 0.37)
-	# crankcase halves, with the parting line between them
-	k.blob("cast", Color(0.2, 0.2, 0.21), case_c, Vector3(0.135, 0.14, 0.23), Basis(), 0.32)
+	# D-1525: the crankcase in its real parts: a round drum round the crank under the cylinder, the lower, longer
+	# gearbox behind it and a shallow sump; split left and right down the middle, so the parting line is a thin lip
+	# round its edge (front, top and underneath), not a stripe along its side. It was one rounded box.
+	var cast := Color(0.2, 0.2, 0.21)
+	k.blob("cast", cast, V(0.07, 0.37), Vector3(0.13, 0.13, 0.135), Basis(), 0.62)        # round the crank
+	k.blob("cast", cast, V(-0.1, 0.355), Vector3(0.125, 0.105, 0.135), Basis(), 0.4)       # the gearbox
+	k.blob("cast", cast, V(0.03, 0.27), Vector3(0.105, 0.05, 0.13), Basis(), 0.5)          # the sump
 	k.fine = true
-	k.box("cast", Color(0.1, 0.1, 0.11), case_c + Vector3(0, 0.02, 0), Vector3(0.274, 0.004, 0.36))
+	var lip := PackedVector2Array()
+	for i in 15:   # round the crank drum's front, from the cylinder's foot down to the sump
+		var a := lerpf(1.25, -1.45, i / 14.0)
+		lip.append(Vector2(0.07 + cos(a) * 0.137, 0.37 + sin(a) * 0.137))
+	for q: Vector2 in [Vector2(0.06, 0.218), Vector2(-0.07, 0.218), Vector2(-0.2, 0.26), Vector2(-0.232, 0.33),
+			Vector2(-0.225, 0.42), Vector2(-0.16, 0.463), Vector2(-0.02, 0.475)]:
+		lip.append(q)   # under the sump, round the gearbox's back and over its top
+	var c0 := Vector2(-0.03, 0.36)
+	for i in lip.size():
+		lip[i] = lip[i] - c0   # a few mm proud of the castings' edges, as a lip
+	k.plate("cast", Color(0.14, 0.14, 0.15), V(c0.x, c0.y), Vector3(0, 0, -1), Vector3.UP, lip, 0.006)
 	k.fine = false
 	# clutch cover (right) and stator cover (left): domed, polished edges, ringed with bolts
 	var cc := V(0.06, 0.36, 0.13)

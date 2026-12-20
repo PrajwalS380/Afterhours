@@ -534,6 +534,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-483 | Give the lips real height and fullness (D-1522). | D-1522 | **done** |
 | L-484 | Give the Saranga a quarter glass in its C pillar (D-1523). | D-1523 | **done** |
 | L-485 | Give car tyres a road tread (D-1524). | D-1524 | **done** |
+| L-486 | Shape the motorbike crankcase (D-1525). | D-1525 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
