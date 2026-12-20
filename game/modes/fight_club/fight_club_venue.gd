@@ -75,7 +75,8 @@ func _room() -> void:
 	_batch.box("room", Vector3(8.75, CEIL * 0.5, ROOM_Z1 + 0.25), Vector3(0.5, CEIL, 0.5), "wall")
 	_batch.box("room", Vector3(7.0, CEIL - 0.4, ROOM_Z1 + 0.25), Vector3(3.0, 0.8, 0.5), "wall")
 	for i in 5:   # the stairs up, beyond the opening
-		_batch.box("stairs", Vector3(7.0, 0.18 + i * 0.36, ROOM_Z1 + 0.8 + i * 0.32), Vector3(3.0, 0.36 + i * 0.72, 0.32), "wall")
+		_batch.box("stairs", Vector3(7.0, 0.18 + i * 0.36, ROOM_Z1 + 0.8 + i * 0.32), Vector3(3.0, 0.36 + i * 0.72, 0.32), GreyboxBatch.HIDDEN + "wall")
+	_look("fc_stair", Transform3D(Basis(), Vector3(7.0, -0.36, ROOM_Z1 + 0.64)), func(k: PartKit) -> void: FightParts.stair(k, 5, 0.72, 0.32, 3.0))   # D-1419
 	# Columns holding up the market above (D-1401: board-marked concrete, hazard tape, a conduit).
 	var cols := []
 	for p in [Vector3(-5.5, 0, -3), Vector3(5.5, 0, -3), Vector3(-7.5, 0, 4.0), Vector3(7.5, 0, 4.0)]:

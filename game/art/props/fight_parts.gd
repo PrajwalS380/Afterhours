@@ -275,3 +275,32 @@ static func pendant(k: PartKit, drop: float) -> void:
 	k.cyl("rubber", Color(0.04, 0.035, 0.03), Vector3(0, -0.03, 0), Vector3(0, -drop + 0.08, 0), 0.005, -1.0, 4, false)
 	k.lathe("metal", Color(0.45, 0.33, 0.12), Vector3(0, -drop + 0.08, 0), Vector3.DOWN, PackedVector2Array([Vector2(0.0, 0.0),
 		Vector2(0.018, 0.0), Vector2(0.02, 0.06), Vector2(0.016, 0.065)]), 10, 0.0, false)
+
+
+## The stair up to the market (D-1419; origin at the foot of the first riser, middle of its width `w`, climbing +z):
+## `n` concrete steps (`rise` × `run`) with steel nosings painted with worn hazard stripes, grimy risers, a chipped
+## edge or two, a pipe handrail on brackets along both walls, a cable clipped up the side.
+static func stair(k: PartKit, n: int, rise: float, run: float, w: float) -> void:
+	var conc := Color(0.14, 0.135, 0.125)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in n:
+		var top := rise * (i + 1)
+		var z := run * (i + 0.5)
+		k.box("paint_matte", conc.lightened(rng.randf() * 0.05), Vector3(0, top * 0.5, z), Vector3(w, top, run))
+		k.box("paint_matte", Color(0.08, 0.075, 0.07), Vector3(0, top - rise * 0.5, z - run * 0.5 - 0.002), Vector3(w - 0.02, rise - 0.04, 0.004))   # riser grime
+		k.box("metal", Color(0.15, 0.15, 0.15), Vector3(0, top - 0.015, z - run * 0.5 + 0.03), Vector3(w, 0.03, 0.06))   # nosing
+		for s in 6:
+			k.box("paint_matte", Color(0.55, 0.42, 0.02) if s % 2 == 0 else Color(0.04, 0.04, 0.04), Vector3(-w * 0.5 + (s + 0.5) * w / 6.0, top + 0.001, z - run * 0.5 + 0.03),
+				Vector3(w / 6.0 - 0.01, 0.002, 0.05))
+		if rng.randf() < 0.4:
+			k.box("paint_matte", conc.lightened(0.15), Vector3(rng.randf_range(-w * 0.4, w * 0.4), top - 0.04, z - run * 0.5 + 0.005), Vector3(0.08, 0.05, 0.01))
+	for sx: float in [-1.0, 1.0]:
+		var x := sx * (w * 0.5 - 0.08)
+		var a := Vector3(x, 0.9, -0.2)
+		var b := Vector3(x, rise * n + 0.9, run * n)
+		k.cyl("paint", Color(0.3, 0.06, 0.04), a, b, 0.022, -1.0, 8)
+		for t in 3:
+			var p := a.lerp(b, (t + 0.5) / 3.0)
+			k.box("metal", Color(0.12, 0.12, 0.12), p + Vector3(sx * 0.05, -0.04, 0), Vector3(0.1, 0.02, 0.02))
+	k.cyl("polymer", Color(0.04, 0.04, 0.04), Vector3(-w * 0.5 + 0.03, 0.2, 0), Vector3(-w * 0.5 + 0.03, rise * n + 0.2, run * n), 0.01, -1.0, 5)
