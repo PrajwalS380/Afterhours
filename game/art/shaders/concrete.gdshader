@@ -34,18 +34,20 @@ void fragment() {
 		// Two sizes of chip: each cell of a fine grid holds one chip at a random spot, a random shade from near
 		// white through greys to near black (most mid grey), on the grey cement between them.
 		vec3 col = base_color * (0.92 + 0.12 * grain);
-		for (int o = 0; o < 2; o++) {
-			float sc = o == 0 ? 46.0 : 95.0;
+		// D-1538: three sizes packed close (chips cover most of a real terrazzo floor), the white ones softer: sparse
+		// bright chips on dark cement read as snow or spilt sugar
+		for (int o = 0; o < 3; o++) {
+			float sc = o == 0 ? 40.0 : (o == 1 ? 78.0 : 150.0);
 			vec2 q = p * sc + float(o) * 17.3;
 			vec2 cell = floor(q);
 			float r = h21(cell);
 			vec2 at = vec2(h21(cell + 7.1), h21(cell + 3.3)) - 0.5;
 			float d = length(fract(q) - 0.5 - at * 0.35);
-			float chip = 1.0 - smoothstep(0.24, 0.3, d);
+			float chip = 1.0 - smoothstep(0.33, 0.39, d);
 			chip *= 1.0 - smoothstep(0.6, 1.2, fwidth(q.x) * 1.5);   // fade out once smaller than a pixel
-			vec3 stone = r < 0.12 ? vec3(0.74, 0.72, 0.68) : (r < 0.24 ? vec3(0.08, 0.08, 0.085) :
+			vec3 stone = r < 0.12 ? vec3(0.56, 0.54, 0.5) : (r < 0.24 ? vec3(0.08, 0.08, 0.085) :
 				(r < 0.36 ? vec3(0.5, 0.42, 0.36) : base_color * (0.65 + 0.7 * h21(cell + 9.9))));
-			col = mix(col, stone, chip * (o == 0 ? 1.0 : 0.8));
+			col = mix(col, stone, chip * (o == 0 ? 0.95 : (o == 1 ? 0.8 : 0.6)));
 		}
 		float wear = smoothstep(0.45, 0.85, texture(grain_noise, p * 0.11 + 3.7).r);
 		ALBEDO = col * mix(1.0, 0.45, joint) * mix(1.0, 1.08, wear) * mix(1.0, 0.86, stain * 0.6);
