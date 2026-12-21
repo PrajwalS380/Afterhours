@@ -315,7 +315,7 @@ static func _attachment(k: PartKit, id: String) -> void:
 
 
 ## D-1540: an extended magazine on its own, lying on its side: a long curved polymer body (40 rounds), stiffening
-## ribs down its side, feed lips with the top round showing at one end, a wider base pad at the other and the yellow
+## ribs down its side, feed lips at one end, a wider base pad at the other and the yellow
 ## hi-cap band. On the ground it used to be the gun's add-on sleeve alone, a flat box.
 static func _ext_mag(k: PartKit) -> void:
 	var poly: Color = GunLook.POLY
@@ -337,12 +337,10 @@ static func _ext_mag(k: PartKit) -> void:
 	# base pad, a little proud all round
 	k.blob("polymer", poly.lightened(0.04), foot + tf * 0.006, Vector3(0.036, 0.0145, 0.008),
 		Basis.looking_at(tf, Vector3.UP), 0.25)
-	# feed lips and the top round in them (brass, its tip pointing forward)
-	k.blob("metal_dark", Color(0.16, 0.16, 0.17), head + th * 0.006, Vector3(0.026, 0.0105, 0.006),
+	# the feed lips (in the body's own polymer: a steel or brass part would add a draw to every magazine on the ground)
+	k.blob("polymer", poly.darkened(0.3), head + th * 0.006, Vector3(0.026, 0.0105, 0.006),
 		Basis.looking_at(th, Vector3.UP), 0.3)
-	var fwd := th.cross(Vector3.UP).normalized()
 	k.fine = true
-	k.cyl("metal", Color(0.62, 0.5, 0.26), head + th * 0.013 - fwd * 0.012, head + th * 0.013 + fwd * 0.02, 0.0048, -1.0, 10)
 	for i in range(1, n - 2):   # two stiffening ribs running down the side that faces up
 		var tn := (path[i + 1] - path[i]).normalized()
 		var across := tn.cross(Vector3.UP).normalized()
