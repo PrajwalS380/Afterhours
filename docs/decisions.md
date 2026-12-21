@@ -676,6 +676,7 @@ Status key:
 | D-1538 | Denser terrazzo | **Recommended** | The mosaic floor packs three sizes of chip (40, 78, 150 per metre) covering most of the cement, with softer white chips; sparse bright chips on dark cement read as snow. |
 | D-1539 | Check blanket | **Recommended** | The folded blanket on the room cot gets a fine two-colour check (9 lines by 4) kept on its flat top, and a rolled fold edge. Five lines and one crossbar sank into its curve and left one big dark cross. |
 | D-1540 | Extended magazine pickup | **Recommended** | On the ground the extended magazine is a whole 40-round rifle magazine lying on its side (curved polymer body, two ribs down its side, feed lips with the top round, a base pad, the yellow hi-cap band), not the gun's add-on sleeve alone, which read as a flat box. Same buckets, no extra draws. |
+| D-1541 | Knocked-down pose | **Recommended** | A downed person kneels with the shins flat behind, leans forward on the left hand and holds the right arm in against the side, shuffling on the knees when moving (no injury shown). The old pose pitched the hips forward and bent them by about as much, so both thighs pointed straight down from a 0.2 m hip height and the legs vanished into the ground. Looks only; hitboxes unchanged. |
 | D-1312 | Cars: dashboard vents, hazard switch, glovebox | **Recommended** | The dashboard's four air vents were flat black slots. Each now has a bezel, the dark duct behind, three angled slats and a thumb wheel; a hazard switch (red triangle on black) sits in the middle and the glovebox shows its shut line and handle. Seen from the driver's seat. Looks only; same draw calls. |
 | D-1346 | Players see only the ping on the home screen | **Recommended** | The home screen printed 'Backend: NOT_CONFIGURED — Dev server not set up yet (OPS-006)' and the game-server state to every player. Now players see just the ping (MM-006 AC4); the backend and game-server lines show with SET → Show performance, for testing. |
 | D-1345 | The home room's bed is a real cot | **Recommended** | The bed in the home room was three boxes. It is now a cot built part by part: turned teak legs and side rails, a cotton mattress under a printed red sheet that drapes over the edges, a folded check blanket at the foot and a soft pillow with a seam. The phone and its hotspot stay where they were. |
@@ -1556,6 +1557,7 @@ Status key:
 - 2026-12-21 — D-1538 recommended (Lead acting: the room floor looked snowed on).
 - 2026-12-21 — D-1539 recommended (Lead acting: the blanket read as a cross symbol).
 - 2026-12-21 — D-1540 recommended (Lead acting: the pickup did not read as a magazine).
+- 2026-12-21 — D-1541 recommended (Lead acting: knocked players showed only a torso above the ground).
 - 2026-12-19 — D-1312 recommended (Lead acting: realism pass, car interior).
 - 2026-12-19 — D-1346 recommended (Lead acting: dev status lines only with Show performance).
 - 2026-12-19 — D-1345 recommended (Lead acting: a real cot in the home room).

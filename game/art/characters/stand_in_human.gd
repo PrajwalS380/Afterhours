@@ -679,11 +679,11 @@ func _feet(t: Dictionary) -> void:
 		var leg: float = float(t.get("hips_x", 0.0)) + float(t["hip_" + side]) + float(t["knee_" + side])
 		var pitch := 0.0
 		match pose:
-			Pose.PRONE:
-				pitch = leg - 0.6        # toes pointing back
+			Pose.PRONE, Pose.DOWNED:
+				pitch = leg - 0.6        # toes pointing back (kneeling, the tops of the feet on the ground)
 			Pose.SWIM:
 				pitch = leg - 0.5
-			Pose.DOWNED, Pose.SIT:
+			Pose.SIT:
 				pitch = leg * 0.3
 			_:
 				if _speed > 0.25:
@@ -775,17 +775,24 @@ func _pose(delta: float) -> void:
 			t.knee_r = -0.25 - maxf(0.0, -s) * 0.6 * clampf(_speed, 0.0, 1.0)
 			t.head_yaw = 0.0
 		Pose.DOWNED:
-			t.hips_y = 0.2
-			t.hips_x = -1.1                    # half lying, propped up
-			t.torso_x = 0.5
-			t.hip_l = 1.2 + s * 0.2
-			t.hip_r = 1.0 - s * 0.2
-			t.knee_l = -0.6
-			t.knee_r = -0.9
-			t.shoulder_l = 0.7
-			t.shoulder_r = 0.4 + s * 0.3
-			t.elbow_l = 1.2
-			t.elbow_r = 0.6
+			# D-1541: knocked down: on the knees with the shins flat on the ground behind, leaning forward on the left
+			# hand, the right arm held in against the side; shuffling forward on the knees when moving. (The old pose
+			# pitched the hips forward and bent the hips by about as much, so both thighs pointed straight down from a
+			# 0.2 m hip height and the legs vanished into the ground.)
+			var mv := clampf(_speed, 0.0, 1.0)
+			t.hips_y = 0.5
+			t.hips_x = -0.45
+			t.torso_x = -0.62
+			t.hip_l = 0.75 + s * 0.18 * mv          # thighs 0.3 / 0.1 rad forward of straight down
+			t.hip_r = 0.55 - s * 0.18 * mv
+			t.knee_l = -PI * 0.5 - 0.3 - s * 0.18 * mv   # so the shins lie back along the ground
+			t.knee_r = -PI * 0.5 - 0.1 + s * 0.18 * mv
+			t.shoulder_l = 1.12 + s * 0.3 * mv       # straight down to the ground under the shoulder
+			t.elbow_l = 0.05
+			t.arm_out_l = -0.08
+			t.shoulder_r = 0.12
+			t.elbow_r = 1.65                         # the forearm across the ribs
+			t.arm_out_r = -0.12
 		Pose.SWIM:                             # breaststroke when moving, treading water when still (SYS-D3)
 			var k := sin(_idle * (5.0 if move > 0.1 else 2.6))
 			var kc := cos(_idle * (5.0 if move > 0.1 else 2.6))

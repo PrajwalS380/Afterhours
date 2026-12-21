@@ -549,6 +549,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-498 | Denser, softer terrazzo chips on the mosaic floors (D-1538). | D-1538 | **done** |
 | L-499 | A real check on the cot blanket, with a fold edge (D-1539). | D-1539 | **done** |
 | L-500 | A whole curved extended magazine as the ground pickup (D-1540). | D-1540 | **done** |
+| L-501 | Rebuild the knocked-down pose: kneeling, leaning on one hand (D-1541). | D-1541 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
