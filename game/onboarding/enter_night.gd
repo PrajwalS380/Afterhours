@@ -902,7 +902,9 @@ func _build_table(at: Vector3) -> void:
 	var room := Node3D.new()
 	room.position = at
 	add_child(room)
-	_box(room, Vector3(0, -0.1, 0), Vector3(5, 0.2, 5), NightKit.concrete(Color(0.3, 0.13, 0.1)))
+	var oxide := NightKit.concrete(Color(0.3, 0.13, 0.1))
+	oxide.set_shader_parameter("polished", true)   # D-1533: a red-oxide room floor (as pavement, dark puddles on red read as blood)
+	_box(room, Vector3(0, -0.1, 0), Vector3(5, 0.2, 5), oxide)
 	var wall := NightKit.plaster(Color(0.28, 0.3, 0.33), 0.0, 0.4)
 	_box(room, Vector3(0, 1.5, -2.0), Vector3(5, 3, 0.2), wall)
 	_box(room, Vector3(-2.4, 1.5, 0), Vector3(0.2, 3, 5), wall)
@@ -933,7 +935,10 @@ func _build_mirror(at: Vector3) -> void:
 	room.position = at
 	add_child(room)
 	var tiles := NightKit.plaster(Color(0.62, 0.68, 0.66), 0.0, 0.25)
-	_box(room, Vector3(0, -0.1, 0), Vector3(4, 0.2, 5), NightKit.concrete(Color(0.36, 0.36, 0.38)))
+	var mosaic := NightKit.concrete(Color(0.36, 0.36, 0.38))
+	mosaic.set_shader_parameter("mosaic", true)   # D-1533: mosaic tiles indoors, no rain puddles
+	mosaic.set_shader_parameter("slab", 0.45)
+	_box(room, Vector3(0, -0.1, 0), Vector3(4, 0.2, 5), mosaic)
 	_box(room, Vector3(0, 1.5, -1.2), Vector3(4, 3, 0.2), tiles)
 	_box(room, Vector3(-1.9, 1.5, 0.5), Vector3(0.2, 3, 4), tiles)
 	_box(room, Vector3(1.9, 1.5, 0.5), Vector3(0.2, 3, 4), tiles)
@@ -986,7 +991,9 @@ func _build_jacket(at: Vector3) -> void:
 	var room := Node3D.new()
 	room.position = at
 	add_child(room)
-	_box(room, Vector3(0, -0.1, 0), Vector3(5, 0.2, 5), NightKit.concrete(Color(0.3, 0.13, 0.1)))
+	var oxide := NightKit.concrete(Color(0.3, 0.13, 0.1))
+	oxide.set_shader_parameter("polished", true)   # D-1533: a red-oxide room floor (as pavement, dark puddles on red read as blood)
+	_box(room, Vector3(0, -0.1, 0), Vector3(5, 0.2, 5), oxide)
 	var wall := NightKit.plaster(Color(0.33, 0.5, 0.49), 0.0, 0.4)
 	_box(room, Vector3(-1.15, 1.5, -0.6), Vector3(2.5, 3, 0.2), wall)
 	_box(room, Vector3(1.9, 1.5, -0.6), Vector3(1.4, 3, 0.2), wall)
