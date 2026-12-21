@@ -193,13 +193,13 @@ func _build_cases() -> void:
 	for kind in 2:
 		var k := PartKit.new(false)
 		if kind == 0:   # 45 mm rifle case along +Y: rim, extractor groove, tapered body, shoulder, neck; the primer
-			k.lathe("metal_bright", Color(0.78, 0.6, 0.3), Vector3.ZERO, Vector3.UP, PackedVector2Array([
+			k.lathe("metal", Color(0.78, 0.6, 0.3), Vector3.ZERO, Vector3.UP, PackedVector2Array([
 				Vector2(0.0, 0.0), Vector2(0.0048, 0.0), Vector2(0.0048, 0.0012), Vector2(0.004, 0.0014),
 				Vector2(0.004, 0.0024), Vector2(0.0048, 0.0028), Vector2(0.0045, 0.036), Vector2(0.0031, 0.0395),
 				Vector2(0.0029, 0.045), Vector2(0.0025, 0.045)]), 10, 0.0, false)
-			k.annulus("metal_bright", Color(0.72, 0.45, 0.3), Vector3(0, -0.0002, 0), Vector3.UP, 0.0, 0.0019, 0.0004, 10)
+			k.annulus("metal", Color(0.72, 0.45, 0.3), Vector3(0, -0.0002, 0), Vector3.UP, 0.0, 0.0019, 0.0004, 10)
 		else:            # 70 mm shotgun hull: a brass head, a ribbed red plastic tube opened at the crimp
-			k.lathe("metal_bright", Color(0.75, 0.58, 0.32), Vector3.ZERO, Vector3.UP, PackedVector2Array([
+			k.lathe("metal", Color(0.75, 0.58, 0.32), Vector3.ZERO, Vector3.UP, PackedVector2Array([
 				Vector2(0.0, 0.0), Vector2(0.0112, 0.0), Vector2(0.0112, 0.0015), Vector2(0.0104, 0.002),
 				Vector2(0.0104, 0.013), Vector2(0.0102, 0.013)]), 14, 0.0, false)
 			k.lathe("polymer", Color(0.62, 0.08, 0.07), Vector3(0, 0.013, 0), Vector3.UP, PackedVector2Array([

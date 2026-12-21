@@ -15,7 +15,7 @@ static func casing(k: PartKit) -> void:
 		var prof := PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.0095, 0.0), Vector2(0.0095, 0.003), Vector2(0.0075, 0.004),
 			Vector2(0.0075, 0.007), Vector2(0.0092, 0.008), Vector2(0.0088, 0.044), Vector2(0.006, 0.05), Vector2(0.0052, 0.051),
 			Vector2(0.0052, 0.06), Vector2(0.0045, 0.06)])
-		k.lathe("metal_bright", BRASS, o - dir * 0.03, dir, prof, 14, 0.0, false)
+		k.lathe("metal", BRASS, o - dir * 0.03, dir, prof, 14, 0.0, false)
 		k.cyl("metal", Color(0.62, 0.5, 0.3), o - dir * 0.0302, o - dir * 0.0298, 0.0035, -1.0, 10)   # primer
 		k.fine = true
 		k.blob("metal", BRASS.darkened(0.5), o - dir * 0.0305, Vector3(0.0012, 0.0012, 0.0012), Basis.IDENTITY, 1.0, 6, 4)   # firing-pin dent

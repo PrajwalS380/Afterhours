@@ -92,12 +92,13 @@ static func _round(k: PartKit, base: Vector3, axis: Vector3, r: float, case_len:
 			Vector2(r * 0.6, case_len)]))
 	else:
 		prof.append_array(PackedVector2Array([Vector2(r * 0.97, case_len)]))
-	k.lathe("metal_bright", BRASS, base, a, prof, 12, 0.0, false)
+	# D-1527: drawn brass is satin, not a mirror: as polished metal it showed the dark night round it and read black
+	k.lathe("metal", BRASS, base, a, prof, 12, 0.0, false)
 	var br: float = prof[prof.size() - 1].x * 0.96
 	k.lathe("metal", COPPER, base + a * case_len, a, PackedVector2Array([Vector2(br, 0.0), Vector2(br, bullet_len * 0.35),
 		Vector2(br * 0.7, bullet_len * 0.75), Vector2(br * 0.25, bullet_len * 0.97), Vector2(0.0, bullet_len)]), 12)
 	k.fine = true
-	k.annulus("metal_bright", BRASS.darkened(0.1), base - a * 0.0003, a, 0.0, r * 0.95, 0.0006, 12)
+	k.annulus("metal", BRASS.darkened(0.1), base - a * 0.0003, a, 0.0, r * 0.95, 0.0006, 12)
 	k.cyl("metal", Color(0.7, 0.62, 0.45), base - a * 0.0006, base - a * 0.0003, r * 0.35, -1.0, 10)   # primer
 	k.fine = false
 
@@ -106,7 +107,7 @@ static func _round(k: PartKit, base: Vector3, axis: Vector3, r: float, case_len:
 static func _shell(k: PartKit, base: Vector3, axis: Vector3) -> void:
 	var a := axis.normalized()
 	var r := 0.0105
-	k.lathe("metal_bright", BRASS, base, a, PackedVector2Array([Vector2(r * 1.08, 0.0), Vector2(r * 1.08, 0.0015),
+	k.lathe("metal", BRASS, base, a, PackedVector2Array([Vector2(r * 1.08, 0.0), Vector2(r * 1.08, 0.0015),
 		Vector2(r, 0.002), Vector2(r, 0.014)]), 14, 0.0, true)
 	k.lathe("plastic_gloss", Color(0.62, 0.08, 0.06), base + a * 0.014, a, PackedVector2Array([Vector2(r * 0.99, 0.0),
 		Vector2(r * 0.99, 0.05), Vector2(r * 0.8, 0.054), Vector2(0.0, 0.0545)]), 14)
