@@ -733,6 +733,10 @@ func _build_house() -> void:
 	_kit("intro_stair", Vector3.ZERO, 0.0, stair_details, 40.0)
 	_box(Vector3(-1.0, ROOF_Y - 1.0, 6.5), Vector3(0.2, 8.0, 9.0), stair_wall)
 	_box(Vector3(1.0, ROOF_Y - 1.0, 6.5), Vector3(0.2, 8.0, 9.0), stair_wall)
+	# D-1534: the stair head on the roof is a little room: a cast slab over its walls, a drip edge proud of them, and
+	# a lintel over the doorway out to the roof (the two walls stood open to the sky, pale fins in the title shot).
+	_box(Vector3(0, ROOF_Y + 3.08, 6.5), Vector3(2.5, 0.16, 9.3), concrete, false)
+	_box(Vector3(0, ROOF_Y + 2.55, 10.92), Vector3(2.2, 0.9, 0.16), stair_wall, false)
 	var roof := NightKit.wet_road(0.42)                                           # the roof is soaked too
 	roof.set_shader_parameter("base_color", Color(0.09, 0.09, 0.095))
 	_roof = roof
