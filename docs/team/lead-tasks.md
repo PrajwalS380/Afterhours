@@ -551,6 +551,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-500 | A whole curved extended magazine as the ground pickup (D-1540). | D-1540 | **done** |
 | L-501 | Rebuild the knocked-down pose: kneeling, leaning on one hand (D-1541). | D-1541 | **done** |
 | L-502 | Rose-mauve lips relative to the skin (D-1542). | D-1542 | **done** |
+| L-503 | Headband's upper half clear of the hair (D-1543). | D-1543 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

@@ -457,7 +457,7 @@ static func _headband() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n_a := 40
-	var prof := [[-0.015, 0.0045], [-0.012, 0.0075], [0.0, 0.009], [0.012, 0.0075], [0.015, 0.0045]]   # [height, out]
+	var prof := [[-0.015, 0.0055], [-0.012, 0.0078], [0.0, 0.009], [0.012, 0.0078], [0.015, 0.0055]]   # [height, out]
 	var rows := []
 	for i in n_a + 1:
 		var a := TAU * i / n_a
@@ -473,7 +473,11 @@ static func _headband() -> ArrayMesh:
 			var f := sqrt(maxf(0.0, 1.0 - v * v))
 			var dir := Vector3(sin(a) * r.x * f, 0, -cos(a) * r.z * f)
 			var n := Vector3(sin(a) / (r.x * f), 0, -cos(a) / (r.z * f)).normalized()
-			row.append([Vector3(dir.x, y, dir.z + c.z) + n * float(q[1]) * lift, (n + Vector3(0, float(q[0]) * 40.0, 0)).normalized()])
+			# D-1543: the upper half rests on hair all round (the scalp's shell is up to 8 mm thick), so it stands
+			# further out than the lower edge on the forehead's skin; level with it, the hair broke through the top
+			# edge in a black wave
+			var row_lift := lift if float(q[0]) <= 0.0 else maxf(lift, 1.25 + float(q[0]) * 30.0)
+			row.append([Vector3(dir.x, y, dir.z + c.z) + n * float(q[1]) * row_lift, (n + Vector3(0, float(q[0]) * 40.0, 0)).normalized()])
 		rows.append(row)
 	for i in n_a:
 		for j in prof.size() - 1:
