@@ -18,7 +18,11 @@ var yaw := 0.0
 var pitch := 0.0
 var target: PlayerBody:
 	set(value):
+		if is_instance_valid(target) and target != value:
+			target.set_own_view(false)
 		target = value
+		if target:
+			target.set_own_view(true)
 		if is_node_ready() and target:
 			_ensure_view_model()
 			_arm.clear_excluded_objects()
@@ -30,6 +34,7 @@ var _shake_t := 0.0
 var _eye := 1.62
 var _effective_view: View = View.TPP
 var view_model: ViewModel                ## first-person gun and hands (D-1212)
+var _hero_fill: OmniLight3D              ## D-1537: a soft light from the camera on the player's own body (TPP)
 const BASE_FOV := 70.0
 
 @onready var _pivot: Node3D = $Pivot
@@ -41,6 +46,20 @@ func _ready() -> void:
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_arm.collision_mask = 1   # world only; players never push the camera
+	# D-1537: a soft fill from over the camera that reaches only the player's own body (its own render layer), so the
+	# player reads against a dark street at night as in any third-person shooter, not as a black cut-out. No shadow,
+	# no extra draw; it is off in first person, where the body is hidden.
+	_hero_fill = OmniLight3D.new()
+	_hero_fill.name = "HeroFill"
+	_hero_fill.light_cull_mask = 1 << (OWN_BODY_RENDER_LAYER - 1)
+	_hero_fill.omni_range = 6.0
+	_hero_fill.omni_attenuation = 0.0     # flat: the same at 1 m (pulled in by a wall) as at 3 m
+	_hero_fill.light_energy = 0.32
+	_hero_fill.light_color = Color(0.82, 0.86, 1.0)
+	_hero_fill.light_specular = 0.2
+	_hero_fill.shadow_enabled = false
+	_hero_fill.position = Vector3(-0.5, 0.7, 0.2)
+	camera.add_child(_hero_fill)
 	if target:
 		target = target   # run the setter now that children exist
 	set_view(view)
@@ -62,11 +81,15 @@ func _apply_view(shown: View) -> void:
 		_arm.position = TPP_SHOULDER
 		camera.cull_mask = 0xFFFFF
 		camera.near = 0.05
+		if _hero_fill:
+			_hero_fill.visible = true
 	else:
 		_arm.spring_length = 0.0
 		_arm.position = Vector3(0.0, 0.0, -0.08)
 		camera.cull_mask = 0xFFFFF & ~(1 << (OWN_BODY_RENDER_LAYER - 1))
 		camera.near = 0.02                   # the hands' gun sits close to the eye
+		if _hero_fill:
+			_hero_fill.visible = false
 
 
 func toggle_view() -> void:

@@ -118,6 +118,7 @@ var _hitboxes: Array[Hitbox] = []
 @onready var _visual: Node3D = $Visual
 var _squash: Node3D                  ## the capsule look (squashed for crouch/downed); far-away stand-in
 var human: StandInHuman              ## animated stand-in person (not on servers / headless runs)
+var _own_view := false                ## the camera follows this body (set_own_view)
 var avatar_code := ""                ## AvatarRecipe code (AVA-010); "" = default look
 var shows_face := false              ## AVA-013: false = others see my chosen mask (strangers, Reveal Level 0)
 
@@ -164,6 +165,7 @@ func _setup_visuals() -> void:
 	for part in _visual.get_children():
 		if part != _squash and part is MeshInstance3D:
 			part.reparent(_squash, false)
+	set_own_view(_own_view)
 	if DisplayServer.get_name() == "headless":
 		return
 	_build_human()
@@ -182,6 +184,27 @@ func set_avatar(code: String, face := false) -> void:
 		human.set_accent(_team_accent)
 
 
+## D-1537: only the body the camera follows goes on its own render layer (hidden from the first-person camera, and
+## the only one the camera's fill light reaches). Every body used to go there, so in first person other players up
+## close were hidden too.
+func set_own_view(on: bool) -> void:
+	_own_view = on
+	if human:
+		human.set_layers(_view_layers())
+	if _squash:
+		for part in _squash.get_children():
+			if part is MeshInstance3D:
+				(part as MeshInstance3D).layers = _view_layers()
+
+
+func is_own_view() -> bool:
+	return _own_view
+
+
+func _view_layers() -> int:
+	return 1 << (OWN_BODY_RENDER_LAYER - 1) if _own_view else 1
+
+
 func _build_human() -> void:
 	human = StandInHuman.new()
 	human.driven = true
@@ -197,7 +220,7 @@ func _build_human() -> void:
 		else:
 			r.apply_masked(human)     # AVA-013: in a match everyone else is a stranger (D-1025)
 	_visual.add_child(human)
-	human.set_layers(1 << (OWN_BODY_RENDER_LAYER - 1))
+	human.set_layers(_view_layers())
 	human.set_far_range(HUMAN_RANGE)
 	for part in _squash.get_children():
 		(part as MeshInstance3D).visibility_range_begin = HUMAN_RANGE
