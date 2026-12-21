@@ -458,9 +458,17 @@ static func cot(k: PartKit) -> void:
 		k.box("fabric", sheet.darkened(0.35), Vector3(0, 0.4505, z + 0.05), Vector3(0.84, 0.002, 0.01))
 	var check := Color(0.32, 0.27, 0.2)
 	k.blob("fabric", check, Vector3(0.0, 0.47, 0.72), Vector3(0.44, 0.032, 0.17), Basis(), 0.3)                # folded blanket
-	for i in 5:
-		k.box("fabric", check.darkened(0.35), Vector3(-0.36 + i * 0.18, 0.5, 0.72), Vector3(0.02, 0.003, 0.32))
-	k.box("fabric", check.darkened(0.35), Vector3(0, 0.5, 0.72), Vector3(0.86, 0.003, 0.02))
+	# D-1539: a fine check, thin lines both ways in two muted colours, kept on the blanket's flat top (five lines and
+	# one crossbar sank into its curve at the edges and left one big dark cross in the middle)
+	for i in 9:
+		var x := -0.32 + i * 0.08
+		k.box("fabric", check.darkened(0.22) if i % 2 == 0 else Color(0.38, 0.2, 0.15), Vector3(x, 0.5015, 0.72),
+			Vector3(0.007 if i % 2 == 0 else 0.004, 0.002, 0.24))
+	for i in 4:
+		var z := 0.63 + i * 0.06
+		k.box("fabric", check.darkened(0.22) if i % 2 == 0 else Color(0.38, 0.2, 0.15), Vector3(0, 0.5015, z),
+			Vector3(0.7, 0.002, 0.007 if i % 2 == 0 else 0.004))
+	k.blob("fabric", check.darkened(0.06), Vector3(0.0, 0.468, 0.882), Vector3(0.43, 0.026, 0.02), Basis(), 0.6)   # the fold
 	k.blob("fabric", Color(0.85, 0.82, 0.75), Vector3(0, 0.49, -0.75), Vector3(0.3, 0.055, 0.17), Basis(Vector3.UP, 0.06), 0.5)   # pillow
 	k.box("fabric", Color(0.75, 0.72, 0.65), Vector3(0, 0.49, -0.75), Vector3(0.62, 0.012, 0.004), Basis(Vector3.UP, 0.06))       # its seam
 
