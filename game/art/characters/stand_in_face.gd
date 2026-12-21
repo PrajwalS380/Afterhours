@@ -117,7 +117,12 @@ static func build(head_pos: Vector3, head_bone: int, skin: Color, hair: Color) -
 	# Lips: the skin a shade darker and redder (relative to the skin, so they read on every skin tone).
 	# The colour's alpha says how the PEOPLE shader shades it (BodyLoft.KIND): lids, lips and nostrils as skin, brows
 	# as hair, the eyes plain.
-	var lip := Color(skin.r * 0.86 + 0.03, skin.g * 0.66, skin.b * 0.68, BodyLoft.KIND.skin)
+	# D-1542: toward rose-mauve, not orange (blue kept up, red down) and a little less saturated, so dark skin gets
+	# deep brown-mauve lips and light skin rose ones; the old mix gave every deep skin tone bright orange lips.
+	var lip_c := Color(skin.r * 0.82 + 0.02, skin.g * 0.62, skin.b * 0.8 + 0.015)
+	var lip_grey := (lip_c.r + lip_c.g + lip_c.b) / 3.0
+	lip_c = lip_c.lerp(Color(lip_grey, lip_grey, lip_grey), 0.12)
+	var lip := Color(lip_c, BodyLoft.KIND.skin)
 	var lid := Color(skin.darkened(0.03), BodyLoft.KIND.skin)
 	hair = Color(hair, BodyLoft.KIND.hair)
 	# Eyes part by part (D-1258): a wet eyeball shaded darker under the lid and pink toward its corners, a ringed iris
