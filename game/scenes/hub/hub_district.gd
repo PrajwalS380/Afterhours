@@ -137,6 +137,8 @@ static func build(root: Node3D) -> void:
 		var z0 := -HALF.y + 1.0 + i * 4.0
 		strands.append([Vector3(-HALF.x - 1.0, 3.1, z0), Vector3(HALF.x + 1.0, 3.1, z0 + 2.0)])
 	_bulbs(root, strands, 13, 0.4, Color(1.0, 0.8, 0.5))
+	if real:
+		_pools(root)
 	# 7 real lights: 4 along the lane, the fountain, two open stalls (the other stalls glow only).
 	for z in [-17.0, -6.0, 6.0, 17.0]:       # ±6 also light the plaza
 		_light(root, Vector3(0, 2.9, z), Color(1.0, 0.74, 0.45), 3.2, 12.0)
@@ -144,6 +146,28 @@ static func build(root: Node3D) -> void:
 	for id in ["chai", "kulfi"]:
 		var side: float = OPEN[id][0]
 		_light(root, Vector3(side * (STALL_X - 1.6), 2.1, slot_z(int(OPEN[id][1]))), Color(1.0, 0.62, 0.3) if id == "chai" else Color(0.6, 0.85, 1.0), 2.2, 6.5)
+
+
+## D-1526: warm light on the ground under the bulb strands and in front of every stall (the lane read pitch black
+## between the few real lights). Additive pools in one mesh, no light slots used.
+static func _pools(root: Node3D) -> void:
+	var spots: Array[Vector3] = []
+	for i in 12:
+		var z := -HALF.y + 2.0 + i * 4.0
+		for x: float in [-6.0, 0.0, 6.0]:
+			spots.append(Vector3(x, 0.02, z))
+	for side: float in [-1.0, 1.0]:
+		for i in STALLS:
+			spots.append(Vector3(side * (STALL_X - 2.2), 0.025, slot_z(i)))
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://game/art/shaders/light_pool.gdshader")
+	m.set_shader_parameter("grain", NightKit.noise(0.08, 128))
+	m.set_shader_parameter("tint", Color(1.0, 0.72, 0.42))
+	m.set_shader_parameter("strength", 0.042)
+	var mi := AlleyParts.light_pools(spots, 4.2, 3.2, m)
+	mi.name = "GroundGlow"
+	mi.visibility_range_end = 70.0
+	root.add_child(mi)
 
 
 ## Ambient shoppers in the lane (SYS-W11, D-1164): browsing the open stalls, never in the fountain, leaving and

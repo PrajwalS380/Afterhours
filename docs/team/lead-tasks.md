@@ -535,6 +535,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-484 | Give the Saranga a quarter glass in its C pillar (D-1523). | D-1523 | **done** |
 | L-485 | Give car tyres a road tread (D-1524). | D-1524 | **done** |
 | L-486 | Shape the motorbike crankcase (D-1525). | D-1525 | **done** |
+| L-487 | Warm light pools on the Night Market floor (D-1526). | D-1526 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
