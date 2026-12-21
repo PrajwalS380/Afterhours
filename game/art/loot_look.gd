@@ -304,9 +304,7 @@ static func _attachment(k: PartKit, id: String) -> void:
 			g._build_attachment(k, id, "", [0.0, 0.0])
 			k.pop()
 		"mag_ext":
-			k.push(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0, 0.017, 0)))
-			g._build_attachment(k, id, "", [0.0, 0.0, 0.012, 0.03])
-			k.pop()
+			_ext_mag(k)
 		"muzzle_comp":
 			k.push(Transform3D(Basis(), Vector3(0, 0.016, 0)))
 			g._build_attachment(k, id, "", [0.0, 0.0, 0.0125])
@@ -314,6 +312,46 @@ static func _attachment(k: PartKit, id: String) -> void:
 		_:
 			g._build_attachment(k, id, "", [0.0, 0.0])
 	g.free()
+
+
+## D-1540: an extended magazine on its own, lying on its side: a long curved polymer body (40 rounds), stiffening
+## ribs down its side, feed lips with the top round showing at one end, a wider base pad at the other and the yellow
+## hi-cap band. On the ground it used to be the gun's add-on sleeve alone, a flat box.
+static func _ext_mag(k: PartKit) -> void:
+	var poly: Color = GunLook.POLY
+	var path := PackedVector3Array()
+	var secs := []
+	var n := 9
+	var rad := 0.34        # the curve of a rifle magazine
+	var length := 0.24
+	for i in n:
+		var t := float(i) / (n - 1)
+		var a := (t - 0.5) * length / rad
+		path.append(Vector3(sin(a) * rad, 0.0125, rad - cos(a) * rad - 0.01))
+		secs.append(Vector4(0.0125, 0.031 - 0.002 * t, 0.3, 0.0))
+	k.loft("polymer", poly, path, secs, Vector3.UP, 16)
+	var foot := path[n - 1]
+	var head := path[0]
+	var tf := (path[n - 1] - path[n - 2]).normalized()
+	var th := (path[0] - path[1]).normalized()
+	# base pad, a little proud all round
+	k.blob("polymer", poly.lightened(0.04), foot + tf * 0.006, Vector3(0.036, 0.0145, 0.008),
+		Basis.looking_at(tf, Vector3.UP), 0.25)
+	# feed lips and the top round in them (brass, its tip pointing forward)
+	k.blob("metal_dark", Color(0.16, 0.16, 0.17), head + th * 0.006, Vector3(0.026, 0.0105, 0.006),
+		Basis.looking_at(th, Vector3.UP), 0.3)
+	var fwd := th.cross(Vector3.UP).normalized()
+	k.fine = true
+	k.cyl("metal", Color(0.62, 0.5, 0.26), head + th * 0.013 - fwd * 0.012, head + th * 0.013 + fwd * 0.02, 0.0048, -1.0, 10)
+	for i in range(1, n - 2):   # two stiffening ribs running down the side that faces up
+		var tn := (path[i + 1] - path[i]).normalized()
+		var across := tn.cross(Vector3.UP).normalized()
+		for o: float in [-0.013, 0.011]:
+			k.box("polymer", poly.lightened(0.03), (path[i] + path[i + 1]) * 0.5 + across * o + Vector3(0, 0.0125, 0),
+				Vector3(0.0035, 0.0016, path[i].distance_to(path[i + 1]) + 0.001), Basis.looking_at(tn, Vector3.UP))
+	k.box("plastic_gloss", Color(0.85, 0.8, 0.2), path[n - 2] + Vector3(0, 0.0127, 0), Vector3(0.012, 0.0012, 0.05),
+		Basis.looking_at((path[n - 1] - path[n - 3]).normalized().cross(Vector3.UP), Vector3.UP))
+	k.fine = false
 
 
 # ------------------------------------------------------------------------------------------------ cash

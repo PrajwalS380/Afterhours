@@ -548,6 +548,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-497 | Own-view layer only on the followed body (fixes other players hidden in FPP); TPP fill light on the player (D-1537). | D-1537 | **done** |
 | L-498 | Denser, softer terrazzo chips on the mosaic floors (D-1538). | D-1538 | **done** |
 | L-499 | A real check on the cot blanket, with a fold edge (D-1539). | D-1539 | **done** |
+| L-500 | A whole curved extended magazine as the ground pickup (D-1540). | D-1540 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
