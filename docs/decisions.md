@@ -679,6 +679,7 @@ Status key:
 | D-1541 | Knocked-down pose | **Recommended** | A downed person kneels with the shins flat behind, leans forward on the left hand and holds the right arm in against the side, shuffling on the knees when moving (no injury shown). The old pose pitched the hips forward and bent them by about as much, so both thighs pointed straight down from a 0.2 m hip height and the legs vanished into the ground. Looks only; hitboxes unchanged. |
 | D-1542 | Lip colour | **Recommended** | Lips are the skin shifted toward rose-mauve (red down, blue kept up) and 12% less saturated: deep brown-mauve on dark skin, rose on light skin. The old mix gave every deep skin tone bright orange lips. |
 | D-1543 | Headband over hair | **Recommended** | The headband's upper half stands out further (it rests on hair all round; the scalp shell is up to 8 mm thick) and its edges are a little fuller, so the hair no longer breaks through its top edge in a black wave. |
+| D-1544 | Clinker laps closed | **Recommended** | On the dinghy each plank's lower edge laps 7 mm proud over the top of the plank below (which runs on 2 cm under it), with a short edge face in shadow. The old laps ran the other way and stopped dead at the seam, so from above every seam was an open crack and the light inside showed as broken bright dashes. Same mesh and buckets. |
 | D-1312 | Cars: dashboard vents, hazard switch, glovebox | **Recommended** | The dashboard's four air vents were flat black slots. Each now has a bezel, the dark duct behind, three angled slats and a thumb wheel; a hazard switch (red triangle on black) sits in the middle and the glovebox shows its shut line and handle. Seen from the driver's seat. Looks only; same draw calls. |
 | D-1346 | Players see only the ping on the home screen | **Recommended** | The home screen printed 'Backend: NOT_CONFIGURED — Dev server not set up yet (OPS-006)' and the game-server state to every player. Now players see just the ping (MM-006 AC4); the backend and game-server lines show with SET → Show performance, for testing. |
 | D-1345 | The home room's bed is a real cot | **Recommended** | The bed in the home room was three boxes. It is now a cot built part by part: turned teak legs and side rails, a cotton mattress under a printed red sheet that drapes over the edges, a folded check blanket at the foot and a soft pillow with a seam. The phone and its hotspot stay where they were. |
@@ -1562,6 +1563,7 @@ Status key:
 - 2026-12-21 — D-1541 recommended (Lead acting: knocked players showed only a torso above the ground).
 - 2026-12-21 — D-1542 recommended (Lead acting: orange lips on darker skin).
 - 2026-12-21 — D-1543 recommended (Lead acting: hair poked through the headband).
+- 2026-12-21 — D-1544 recommended (Lead acting: bright dashed cracks along the dinghy hull).
 - 2026-12-19 — D-1312 recommended (Lead acting: realism pass, car interior).
 - 2026-12-19 — D-1346 recommended (Lead acting: dev status lines only with Show performance).
 - 2026-12-19 — D-1345 recommended (Lead acting: a real cot in the home room).

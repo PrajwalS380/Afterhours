@@ -211,6 +211,23 @@ static func _offset(p: PackedVector2Array, d0: float, d1: float) -> PackedVector
 	return out
 
 
+## A clinker plank's section: its first point on the plank below (the lap's edge face, in shadow), the next standing
+## `lip` proud, then easing back to the hull at its top, where the plank above laps over it (D-1544).
+static func _lap(p: PackedVector2Array, lip: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in p.size():
+		var a := p[maxi(i - 1, 0)]
+		var b := p[mini(i + 1, p.size() - 1)]
+		var t := (b - a)
+		if t.length_squared() < 1e-10:
+			t = Vector2(0, 1)
+		t = t.normalized()
+		var n := Vector2(t.y, -t.x)
+		var d := 0.0 if i == 0 else lip * (1.0 - float(i - 1) / maxf(p.size() - 2, 1))
+		out.append(p[i] + n * d)
+	return out
+
+
 ## The hull's x at height y, station f.
 func _x_at(f: float, y: float) -> float:
 	var c := _curve(f)
@@ -261,7 +278,9 @@ func _hull(k: PartKit) -> void:
 					hi = maxf(hi, lo)
 					return _band(c, cum, _s_at_y(c, cum, lo), _s_at_y(c, cum, hi), 10), side)
 		else:
-			# overlapping planks: each one's top edge stands a little proud of the next one up
+			# overlapping planks (clinker): each plank's lower edge laps 7 mm proud over the top of the one below, which
+			# runs on 2 cm under it. D-1544: the old laps ran the other way and stopped dead at the seam, so from above
+			# you looked into an open crack along every seam and the light inside showed as broken bright dashes.
 			var cuts := [0.0, 0.22, 0.42, 0.62, 0.82, 1.0]
 			var cols := [ANTIFOUL, ANTIFOUL.darkened(0.2), paint, paint, CREAM]
 			for b in 5:
@@ -269,7 +288,12 @@ func _hull(k: PartKit) -> void:
 				var a1: float = cuts[b + 1]
 				_skin(k, "paint", cols[b], fs, func(_f: float, c: PackedVector2Array, cum: PackedFloat32Array) -> PackedVector2Array:
 					var L := cum[cum.size() - 1]
-					return _offset(_band(c, cum, L * a0, L * a1, 5), 0.0, 0.007), side)
+					var top := minf(L * a1 + (0.02 if a1 < 1.0 else 0.0), L)
+					if a0 <= 0.0:
+						return _offset(_band(c, cum, 0.0, top, 5), 0.0, 0.0)
+					var pts := PackedVector2Array([_band(c, cum, L * a0 - 0.004, L * a0, 2)[0]])
+					pts.append_array(_band(c, cum, L * a0, top, 5))
+					return _lap(pts, 0.007), side)
 			# the inside, painted
 			_skin(k, "paint_matte", INSIDE, fs, func(_f: float, c: PackedVector2Array, cum: PackedFloat32Array) -> PackedVector2Array:
 				return _offset(_band(c, cum, 0.0, cum[cum.size() - 1], 12), -0.014, -0.014), side, true)

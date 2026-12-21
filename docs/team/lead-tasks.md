@@ -552,6 +552,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-501 | Rebuild the knocked-down pose: kneeling, leaning on one hand (D-1541). | D-1541 | **done** |
 | L-502 | Rose-mauve lips relative to the skin (D-1542). | D-1542 | **done** |
 | L-503 | Headband's upper half clear of the hair (D-1543). | D-1543 | **done** |
+| L-504 | Close the dinghy's clinker laps (D-1544). | D-1544 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
