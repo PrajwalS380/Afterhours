@@ -48,8 +48,10 @@ static func torso(w: float) -> Array:
 		[Vector3(0, 1.28, -0.010), 0.166 * w, 0.116 * w, "top", {"torso": 1.0}],
 		[Vector3(0, 1.38, -0.008), 0.178 * w, 0.118 * w, "top", {"torso": 1.0}],
 		[Vector3(0, 1.44, 0.000), 0.182 * w, 0.104 * w, "top", {"torso": 1.0}],
-		[Vector3(0, 1.475, 0.004), 0.160 * w, 0.094 * w, "top", {"torso": 1.0}],    # the trapezius slopes from the
-		[Vector3(0, 1.505, 0.006), 0.118 * w, 0.082 * w, "top", {"torso": 1.0}],    # shoulders up to the neck
+		# D-1535: the trapezius slopes about 20 degrees from the neck to the shoulder point (it ran nearly level, so the
+		# shoulders looked square, like a coat on a hanger)
+		[Vector3(0, 1.466, 0.004), 0.154 * w, 0.094 * w, "top", {"torso": 1.0}],    # the trapezius slopes from the
+		[Vector3(0, 1.494, 0.006), 0.110 * w, 0.082 * w, "top", {"torso": 1.0}],    # shoulders up to the neck
 		# the collar, then the neck
 		[Vector3(0, 1.54, 0.008), 0.072, 0.070, "top", {"torso": 0.7, "neck": 0.3}],
 		[Vector3(0, 1.54, 0.008), 0.062, 0.062, "skin", {"torso": 0.6, "neck": 0.4}],
@@ -128,12 +130,15 @@ static func arm(s: float, w: float) -> Array:
 		# trapezius slopes down over it; it used to start 5 cm higher and read as padded shoulders (D-1288).
 		# D-1521: the cap starts inside the torso, below its top, so its lid is hidden (it stood 7 mm proud and showed
 		# as a lighter flat oval on each shoulder, like a pauldron)
-		[Vector3(x * 0.7, 1.47, 0.0), 0.026 * w, 0.032 * w, "top", {"torso": 0.75, sh: 0.25}],
-		[Vector3(x * 0.82, 1.466, 0.0), 0.042 * w, 0.050 * w, "top", {"torso": 0.65, sh: 0.35}],
-		[Vector3(x * 0.9, 1.46, 0.0), 0.05 * w, 0.058 * w, "top", {"torso": 0.5, sh: 0.5}],
+		# D-1535: the cap's outline rounds over like a quarter circle from the trapezius to the deltoid (it ran flat
+		# out to the shoulder's edge and dropped straight down, a right-angled corner like a coat hanger)
+		[Vector3(x * 0.75, 1.458, 0.0), 0.022 * w, 0.030 * w, "top", {"torso": 0.75, sh: 0.25}],
+		[Vector3(x * 0.825, 1.451, 0.0), 0.036 * w, 0.044 * w, "top", {"torso": 0.65, sh: 0.35}],
+		[Vector3(x * 0.89, 1.44, 0.0), 0.048 * w, 0.055 * w, "top", {"torso": 0.5, sh: 0.5}],
+		[Vector3(x * 0.94, 1.425, 0.0), 0.054 * w, 0.059 * w, "top", {"torso": 0.3, sh: 0.7}],
 		# D-1439: the arm to real girths (upper arm in a sleeve ~11 cm across, forearm ~9 cm, the biceps a little
 		# fuller in front, the forearm's muscle belly just below the elbow); they read as sticks before.
-		[Vector3(x * 0.965, 1.42, 0.0), 0.056 * w, 0.060 * w, "top", {"torso": 0.15, sh: 0.85}],    # deltoid
+		[Vector3(x * 0.965, 1.405, 0.0), 0.056 * w, 0.060 * w, "top", {"torso": 0.15, sh: 0.85}],    # deltoid
 		[Vector3(x, 1.36, -0.002), 0.054 * w, 0.058 * w, "top", {sh: 1.0}],
 		[Vector3(x, 1.29, -0.004), 0.052 * w, 0.056 * w, "top", {sh: 0.95, el: 0.05}],       # biceps
 		[Vector3(x, 1.235, -0.002), 0.049 * w, 0.051 * w, "top", {sh: 0.8, el: 0.2}],

@@ -76,11 +76,11 @@ static func vest(k: PartKit, level: int, w: float) -> void:
 	k.loft("fabric", col, path, secs, Vector3.RIGHT, 24)
 	var front := func(y: float) -> float: return float(_ring_at(y)[2]) - float(_ring_at(y)[1]) * w - thick
 	var back := func(y: float) -> float: return float(_ring_at(y)[2]) + float(_ring_at(y)[1]) * w + thick
-	# padded shoulder straps over to the back
+	# padded shoulder straps over to the back (D-1535: down 1 cm with the sloped trapezius)
 	for s: float in [-1.0, 1.0]:
 		var x := s * 0.1 * w
-		var sp := PackedVector3Array([Vector3(x, 1.43 - TORSO_Y, front.call(1.43) + 0.012), Vector3(x * 1.05, 1.5 - TORSO_Y, -0.07),
-			Vector3(x * 1.08, 1.535 - TORSO_Y, 0.0), Vector3(x * 1.05, 1.5 - TORSO_Y, 0.07), Vector3(x, 1.43 - TORSO_Y, back.call(1.43) - 0.012)])
+		var sp := PackedVector3Array([Vector3(x, 1.43 - TORSO_Y, front.call(1.43) + 0.012), Vector3(x * 1.05, 1.49 - TORSO_Y, -0.07),
+			Vector3(x * 1.08, 1.524 - TORSO_Y, 0.0), Vector3(x * 1.05, 1.49 - TORSO_Y, 0.07), Vector3(x, 1.43 - TORSO_Y, back.call(1.43) - 0.012)])
 		var ss := []
 		for i in sp.size():
 			ss.append(Vector4(0.032 if soft else 0.036, 0.007 if soft else 0.008, 0.6, 0.0))
