@@ -41,22 +41,30 @@ static func top(rs: Array, x: float, z: float, lift := 0.002) -> Vector3:
 	return Vector3(x, r.y + r.w * sqrt(1.0 - u * u) + lift, z)
 
 
-## The footprint's outline (top view, as (x, −z)), grown by `grow`.
+## The footprint's outline (top view, as (x, −z)), grown by `grow`. D-1529: the toe and heel are rounded off in arcs
+## and the sides sampled finely (13 straight cuts with a square toe read as a faceted tray under the shoe).
 static func outline(rs: Array, grow: float) -> PackedVector2Array:
-	var right := PackedVector2Array()
 	var heel: Vector4 = rs[0]
 	var toe: Vector4 = rs[rs.size() - 1]
-	var n := 12
+	var heel_r := 0.014          # the heel and toe arcs' depth along the foot
+	var toe_r := 0.024
+	var z0 := heel.x - heel_r    # the straight sides run between these
+	var z1 := toe.x + toe_r
+	var right := PackedVector2Array()
+	var n := 20
 	for i in n + 1:
-		var z := lerpf(heel.x + 0.008, toe.x - 0.006, float(i) / n)
-		var r := ring_at(rs, z)
-		var hw := r.z * (0.92 if i == n else 1.0) + grow
-		right.append(Vector2(hw, -z))
-	var out := PackedVector2Array()
-	for i in range(right.size() - 1, -1, -1):
+		var z := lerpf(z0, z1, float(i) / n)
+		right.append(Vector2(ring_at(rs, z).z + grow, -z))
+	var out := PackedVector2Array(right)
+	var arc := 8
+	for j in range(1, arc):      # round the toe, right to left
+		var a := PI * float(j) / arc
+		out.append(Vector2(right[n].x * cos(a), -z1 + (toe_r + grow) * sin(a)))
+	for i in range(n, -1, -1):
 		out.append(Vector2(-right[i].x, right[i].y))
-	for i in right.size():
-		out.append(right[i])
+	for j in range(1, arc):      # round the heel, left to right
+		var a := PI * float(j) / arc
+		out.append(Vector2(-right[0].x * cos(a), -z0 - (heel_r + grow) * sin(a)))
 	return out
 
 
@@ -120,8 +128,9 @@ static func _trainer(k: PartKit, rs: Array, upper: Color, sole: Color) -> void:
 			k.box("rubber", Color(0.05, 0.05, 0.05), Vector3(sx * (r.z + 0.0062), 0.002, z), Vector3(0.002, 0.004, 0.006))
 	_ring_line(k, rs, 0.027, 0.0045, 0.0018, sole.darkened(0.25))
 	var toe: Vector4 = rs[rs.size() - 1]
-	k.blob("rubber", sole.darkened(0.05), Vector3(0, 0.022, toe.x + 0.004), Vector3(0.028, 0.014, 0.012))   # toe bumper
+	k.blob("rubber", sole.darkened(0.05), Vector3(0, 0.02, toe.x - 0.001), Vector3(0.026, 0.008, 0.007), Basis(), 0.6)   # toe bumper, low and flat (D-1529)
 	_laces(k, rs, -0.115, -0.02, 5, 0.019, LACE, 0.0016)
+	_trainer_panels(k, rs, upper)
 	var heel: Vector4 = rs[0]
 	k.box("leather", upper.darkened(0.25), Vector3(0, heel.y + 0.012, heel.x + 0.003), Vector3(0.026, 0.05, 0.006))   # heel tab
 	k.torus("fabric", Color(0.15, 0.15, 0.16), Vector3(0, heel.y + heel.w + 0.004, heel.x + 0.002), Vector3.RIGHT, 0.008, 0.0018, 10, 4)
@@ -171,3 +180,38 @@ static func _loafer(k: PartKit, rs: Array, upper: Color) -> void:
 		row.append(top(rs, x, z0, 0.002))
 	k.tube("leather", upper.darkened(0.12), row, 0.005, 6, false)
 	k.box("leather", Color(0.03, 0.02, 0.01), top(rs, 0.0, z0, 0.006), Vector3(0.016, 0.002, 0.005))
+
+
+## D-1529: the seams a trainer's upper is sewn from, so it stops reading as one smooth moulded shell: the toe cap's
+## seam across the front, and on each side the overlay that sweeps from the heel up to the lacing, each a raised edge
+## with a stitch line beside it.
+static func _trainer_panels(k: PartKit, rs: Array, upper: Color) -> void:
+	var edge := upper.lightened(0.09)
+	var thread := upper.lightened(0.2)
+	var cap := PackedVector3Array()
+	var cap_st := PackedVector3Array()
+	for i in 11:
+		var u := lerpf(-1.0, 1.0, i / 10.0)
+		var z := -0.142 - 0.016 * (1.0 - u * u)          # curving forward at the middle
+		var r := ring_at(rs, z)
+		cap.append(top(rs, u * r.z * 0.93, z, 0.0012))
+		cap_st.append(top(rs, u * r.z * 0.9, z + 0.006, 0.0009))
+	k.tube("leather", edge, cap, 0.0014, 4, false)
+	k.fine = true
+	k.tube("fabric", thread, cap_st, 0.0006, 3, false)
+	k.fine = false
+	for sx: float in [-1.0, 1.0]:
+		var sweep := PackedVector3Array()
+		var stitch := PackedVector3Array()
+		for i in 12:
+			var t := i / 11.0
+			var z := lerpf(0.035, -0.118, t)
+			var r := ring_at(rs, z)
+			var w := lerpf(0.94, 0.0, smoothstep(0.0, 1.0, t)) * r.z + lerpf(0.0, 0.026, smoothstep(0.2, 1.0, t))
+			var p := top(rs, sx * minf(w, r.z * 0.94), z, 0.0012)
+			sweep.append(p)
+			stitch.append(top(rs, sx * minf(w + 0.005, r.z * 0.96), z + 0.004, 0.0009))
+		k.tube("leather", edge, sweep, 0.0014, 4, false)
+		k.fine = true
+		k.tube("fabric", thread, stitch, 0.0006, 3, false)
+		k.fine = false

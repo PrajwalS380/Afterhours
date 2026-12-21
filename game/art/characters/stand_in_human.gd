@@ -309,7 +309,7 @@ void fragment() {
 		}
 		NORMAL_MAP = normalize(vec3(-slope, 1.0)) * 0.5 + 0.5;
 		NORMAL_MAP_DEPTH = 0.6;
-		ROUGHNESS = shoe ? 0.55 : (bottom ? 0.78 : 0.86);   // D-1465: shoes satin, not patent leather
+		ROUGHNESS = shoe ? 0.68 : (bottom ? 0.78 : 0.86);   // D-1465/D-1529: shoes satin leather and mesh, not patent
 		SPECULAR = shoe ? 0.4 : 0.3;
 		RIM = shoe ? 0.0 : 0.35;
 		RIM_TINT = 0.9;
