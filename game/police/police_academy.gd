@@ -91,8 +91,8 @@ func _next() -> void:
 	lesson = LESSONS[mini(LESSONS.find(lesson) + 1, LESSONS.size() - 1)]
 	if lesson == "rules":
 		second = _body("Practice suspect", PoliceCallMatch.SUSPECT_TEAM, SECOND_AT, "suspect")
+		second.set_surrender(true)        # hands up as they come into view (no grace for that, D-1545)
 		rules.add_suspect(second)
-		second.set_surrender(true)
 	lesson_changed.emit(lesson)
 	if lesson == "done":
 		passed.emit()
