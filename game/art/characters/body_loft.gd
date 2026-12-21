@@ -150,8 +150,8 @@ static func arm(s: float, w: float) -> Array:
 		[Vector3(x, 0.94, -0.004), 0.021, 0.025, "skin", {el: 1.0}],                       # wrist
 		[Vector3(x, 0.91, -0.006), 0.018, 0.027, "skin", {el: 1.0}],
 		[Vector3(x, 0.86, -0.008), 0.0165, 0.040, "skin", {el: 1.0}],                      # palm, flat
-		[Vector3(x, 0.815, -0.010), 0.0155, 0.039, "skin", {el: 1.0}],                     # knuckles
-		[Vector3(x, 0.803, -0.010), 0.012, 0.034, "skin", {el: 1.0}],                      # closed under the fingers
+		[Vector3(x, 0.822, -0.010), 0.0122, 0.037, "skin", {el: 1.0}],                     # knuckles
+		[Vector3(x, 0.808, -0.010), 0.009, 0.028, "skin", {el: 1.0}],                      # closed under the fingers
 	]
 
 
@@ -172,10 +172,14 @@ static func fingers(s: float) -> Array:
 		var tip := float(f[1])
 		var r := float(f[2])
 		var curl := float(f[3]) * -s          # the palm faces the body's middle
-		var top := 0.812
+		# D-1530: the knuckles lie on an arc (the middle finger's lowest) and stand out on the back of the hand, and
+		# each finger starts inside the palm: they began level with its closed end, which drew a straight cut across
+		# the hand where the fingers came out.
+		var top := 0.812 + absf(float(f[0]) + 0.004) * 0.14
 		var span := top - tip
 		out.append([
-			[Vector3(x, top, fz), r * 0.92, r * 1.02, "skin", {el: 1.0}],                                    # knuckle
+			[Vector3(x - s * 0.002, top + 0.016, fz), r * 0.8, r * 0.9, "skin", {el: 1.0}],                   # inside the palm
+			[Vector3(x + s * 0.0035, top, fz), r * 1.02, r * 1.04, "skin", {el: 1.0}],                       # knuckle
 			[Vector3(x + curl * 0.06, top - span * 0.2, fz), r * 0.8, r * 0.88, "skin", {el: 1.0}],
 			[Vector3(x + curl * 0.2, top - span * 0.42, fz), r * 0.84, r * 0.92, "skin", {el: 1.0}],         # middle joint
 			[Vector3(x + curl * 0.42, top - span * 0.62, fz), r * 0.72, r * 0.8, "skin", {el: 1.0}],

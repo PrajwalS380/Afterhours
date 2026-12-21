@@ -539,6 +539,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-488 | Satin brass for every cartridge case (D-1527). | D-1527 | **done** |
 | L-489 | Deepen the hips so the thigh tops stop showing (D-1528). | D-1528 | **done** |
 | L-490 | Round the soles and sew the trainer uppers (D-1529). | D-1529 | **done** |
+| L-491 | Raise the knuckles on the back of the hand (D-1530). | D-1530 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
