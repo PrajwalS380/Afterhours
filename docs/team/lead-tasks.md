@@ -544,6 +544,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-493 | Mosaic tile floor in the hideout room (D-1533). | D-1533 | **done** |
 | L-494 | Roof the intro stair head (D-1534). | D-1534 | **done** |
 | L-495 | Slope the shoulders and round the sleeve cap; lower the vest straps to match (D-1535). | D-1535 | **done** |
+| L-496 | Fix the hair cards' winding so they light from outside; fuller long hair with an under-layer (D-1536). | D-1536 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

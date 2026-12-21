@@ -156,6 +156,9 @@ static func material() -> StandardMaterial3D:
 	m.alpha_scissor_threshold = 0.45
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 0.7
+	# D-1536: a little light through the strands from behind, as real hair lets through
+	m.backlight_enabled = true
+	m.backlight = Color(0.3, 0.3, 0.3)
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED   # a highlight on cards seen edge-on flared white (D-1248)
 	return m
 
@@ -173,8 +176,8 @@ static func texture() -> ImageTexture:
 	var shade: Array[float] = []
 	var ends: Array[float] = []
 	for x in w:
-		strand.append(1.0 if rng.randf() < 0.62 else 0.0)
-		shade.append(rng.randf_range(0.72, 0.95))   # a touch darker than the cap: strands shade each other
+		strand.append(1.0 if rng.randf() < 0.74 else 0.0)   # D-1536: fuller (0.62 read as thin wires)
+		shade.append(rng.randf_range(0.8, 1.0))   # a touch darker than the cap: strands shade each other
 		ends.append(rng.randf_range(0.6, 1.0))         # where this strand stops
 	for y in h:
 		var v := float(y) / (h - 1)
@@ -217,9 +220,16 @@ static func cards_for(style: String) -> Array:
 				out.append({"from": dir(18, th), "to": dir(hairline(th - 28.0) * 0.97, th - 28.0), "lift": 0.04, "width": 0.05})
 		"long":
 			_cover(out, 22, 0.04, 0.05, 0.0)
-			for i in 13:   # back and sides only: nothing hangs across the face
-				var th := -108.0 + i * 18.0
-				out.append({"from": dir(12, th), "to": dir(hairline(th), th), "lift": 0.05, "drop": 0.27, "width": 0.065})
+			# D-1536: back and sides only (nothing hangs across the face), overlapping, over a darker under-layer that
+			# fills the gaps: 13 cards 18 degrees apart read as a fringe of wires over a smooth helmet
+			for i in 10:   # the under-layer, close over the fall of hair
+				var th := -99.0 + i * 22.0
+				out.append({"from": dir(20, th), "to": dir(hairline(th), th), "lift": 0.035, "drop": 0.24, "width": 0.08,
+					"bulge": 0.45, "shade": 0.8})
+			for i in 19:
+				var th := -108.0 + i * 12.0
+				out.append({"from": dir(12, th), "to": dir(hairline(th), th), "lift": 0.05, "drop": 0.27 - 0.03 * absf(th) / 108.0,
+					"width": 0.07, "wobble": 0.002})
 		"wavy":
 			_cover(out, 22, 0.05, 0.05, 0.004)
 			for i in 13:
@@ -262,6 +272,8 @@ static func _card(st: SurfaceTool, c: Vector3, card: Dictionary, color: Color, b
 	var drop := float(card.get("drop", 0.0))
 	var width := float(card.get("width", 0.045))
 	var wobble := float(card.get("wobble", 0.0))
+	var bulge := float(card.get("bulge", 1.0))
+	var tint := color.darkened(1.0 - float(card.get("shade", 1.0)))
 	# Points along the card: over the head surface first, then hanging straight down for `drop` metres.
 	var on_head := (from.angle_to(to)) * HEAD_R.y
 	var total := on_head + drop
@@ -284,7 +296,7 @@ static func _card(st: SurfaceTool, c: Vector3, card: Dictionary, color: Color, b
 			# Clear of the hair mass underneath (the long fall in StandInHuman), bulging over it the way a fall
 			# of hair does: lying on it, the cards z-fought it and showed as a dark smear (D-1362).
 			var f := clampf(hang / maxf(drop, 0.0001), 0.0, 1.0)
-			p = e + Vector3.DOWN * hang + end_out * (0.012 + 0.014 * sin(PI * minf(f * 1.25, 1.0)) + 0.012 * f)
+			p = e + Vector3.DOWN * hang + end_out * (0.012 + 0.014 * sin(PI * minf(f * 1.25, 1.0)) + 0.012 * f) * bulge
 			n = end_out
 		pts.append(p)
 		nrm.append(n)
@@ -302,8 +314,10 @@ static func _card(st: SurfaceTool, c: Vector3, card: Dictionary, color: Color, b
 		var vb := float(s + 1) / SEG
 		var quad := [[a + oa - side_a * wa * 0.5, Vector2(0, va), nrm[s]], [a + oa + side_a * wa * 0.5, Vector2(1, va), nrm[s]],
 			[b + ob - side_b * wb * 0.5, Vector2(0, vb), nrm[s + 1]], [b + ob + side_b * wb * 0.5, Vector2(1, vb), nrm[s + 1]]]
-		for idx in [0, 1, 2, 1, 3, 2]:
-			st.set_color(color)
+		# D-1536: clockwise seen from outside (Godot's front face), so the outside is lit with the normal as given; wound
+		# the other way, every card's outside drew as a back face, its normal flipped into the head, and went dark
+		for idx in [0, 2, 1, 1, 2, 3]:
+			st.set_color(tint)
 			st.set_uv(quad[idx][1])
 			st.set_normal(quad[idx][2])
 			st.set_bones(bones)
