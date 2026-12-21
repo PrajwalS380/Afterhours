@@ -200,6 +200,8 @@ func _build_room() -> void:
 	# Shell: limewashed walls with damp patches, a grey mosaic floor, a cracked ceiling.
 	var wall := NightKit.plaster(Color(0.55, 0.66, 0.62), 0.0, 0.28)
 	var floor_mat := NightKit.concrete(Color(0.36, 0.35, 0.34))
+	floor_mat.set_shader_parameter("mosaic", true)   # D-1533: mosaic tiles, not wet pavement (its puddles read as ink on a room floor)
+	floor_mat.set_shader_parameter("slab", 0.45)
 	_add(_box(Vector3(ROOM.x, 0.05, ROOM.z)), floor_mat, Vector3(0, -0.025, 0))
 	_add(_box(Vector3(ROOM.x, 0.05, ROOM.z)), NightKit.plaster(Color(0.7, 0.7, 0.66), 2.5, 0.2), Vector3(0, ROOM.y, 0))
 	_add(_box(Vector3(0.05, ROOM.y, ROOM.z)), wall, Vector3(-hx, ROOM.y / 2.0, 0))

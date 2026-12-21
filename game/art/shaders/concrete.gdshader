@@ -4,6 +4,7 @@ shader_type spatial;
 uniform vec3 base_color : source_color = vec3(0.26, 0.26, 0.27);
 uniform float slab = 1.2;
 uniform bool polished = false;     // an indoor red-oxide / IPS floor (D-1370): seamless, glossy, worn duller and lighter
+uniform bool mosaic = false;       // D-1533: an old flat's mosaic (terrazzo) tiles: marble chips set in grey cement, polished, no puddles
 uniform sampler2D grain_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
 // D-1492: what a puddle mirrors, faked (the phone renderer has no screen-space reflections): the sky's glow by
 // Fresnel, and the lit windows of the blocks all round as soft warm and white dots low in the reflection, wobbling
@@ -29,7 +30,28 @@ void fragment() {
 	float joint = 1.0 - smoothstep(0.004, 0.004 + aa.x, g.x) * smoothstep(0.004, 0.004 + aa.y, g.y);
 	float grain = texture(grain_noise, p * 0.7).r;
 	float stain = smoothstep(0.55, 0.8, texture(grain_noise, p * 0.08).r);
-	if (polished) {
+	if (mosaic) {
+		// Two sizes of chip: each cell of a fine grid holds one chip at a random spot, a random shade from near
+		// white through greys to near black (most mid grey), on the grey cement between them.
+		vec3 col = base_color * (0.92 + 0.12 * grain);
+		for (int o = 0; o < 2; o++) {
+			float sc = o == 0 ? 46.0 : 95.0;
+			vec2 q = p * sc + float(o) * 17.3;
+			vec2 cell = floor(q);
+			float r = h21(cell);
+			vec2 at = vec2(h21(cell + 7.1), h21(cell + 3.3)) - 0.5;
+			float d = length(fract(q) - 0.5 - at * 0.35);
+			float chip = 1.0 - smoothstep(0.24, 0.3, d);
+			chip *= 1.0 - smoothstep(0.6, 1.2, fwidth(q.x) * 1.5);   // fade out once smaller than a pixel
+			vec3 stone = r < 0.12 ? vec3(0.74, 0.72, 0.68) : (r < 0.24 ? vec3(0.08, 0.08, 0.085) :
+				(r < 0.36 ? vec3(0.5, 0.42, 0.36) : base_color * (0.65 + 0.7 * h21(cell + 9.9))));
+			col = mix(col, stone, chip * (o == 0 ? 1.0 : 0.8));
+		}
+		float wear = smoothstep(0.45, 0.85, texture(grain_noise, p * 0.11 + 3.7).r);
+		ALBEDO = col * mix(1.0, 0.45, joint) * mix(1.0, 1.08, wear) * mix(1.0, 0.86, stain * 0.6);
+		ROUGHNESS = mix(0.28, 0.5, wear) + 0.2 * joint;
+		SPECULAR = 0.5;
+	} else if (polished) {
 		// Feet wear the polish off in soft paths: lighter and duller there, never dark pools (dark wet patches on a
 		// red floor read as blood). Fine hairline cracks instead of slab joints.
 		float wear = smoothstep(0.45, 0.85, texture(grain_noise, p * 0.11 + 3.7).r);

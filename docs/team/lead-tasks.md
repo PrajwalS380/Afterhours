@@ -541,6 +541,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-490 | Round the soles and sew the trainer uppers (D-1529). | D-1529 | **done** |
 | L-491 | Raise the knuckles on the back of the hand (D-1530). | D-1530 | **done** |
 | L-492 | Give the thumb a joint and a pad (D-1531). | D-1531 | **done** |
+| L-493 | Mosaic tile floor in the hideout room (D-1533). | D-1533 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
