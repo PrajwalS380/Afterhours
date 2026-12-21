@@ -34,10 +34,12 @@ static func torso(w: float) -> Array:
 		# hanging in front of them; the hips are widest at the hip joint (0.9 m), wide enough to cover the thighs' tops.
 		# D-1519: the seat's underside slopes down into the thighs at the back (it ended in a sharp rounded edge
 		# that read, from behind, as a separate block)
-		[Vector3(0, 0.815, 0.032), 0.05 * w, 0.042 * w, "bottom", {"hips": 1.0}],    # the crotch, tucked between the thighs
-		[Vector3(0, 0.845, 0.028), 0.110 * w, 0.080 * w, "bottom", {"hips": 1.0}],
-		[Vector3(0, 0.90, 0.013), 0.172 * w, 0.106 * w, "bottom", {"hips": 1.0}],
-		[Vector3(0, 0.97, 0.006), 0.166 * w, 0.106 * w, "bottom", {"hips": 1.0}],
+		[Vector3(0, 0.815, 0.026), 0.05 * w, 0.046 * w, "bottom", {"hips": 1.0}],    # the crotch, tucked between the thighs
+		[Vector3(0, 0.845, 0.018), 0.112 * w, 0.088 * w, "bottom", {"hips": 1.0}],
+		# D-1528: deeper in front (the seat stays put), so the thighs' tops no longer stand out past the hips at the front
+		# and draw a briefs-like V of ridges from the waist down to the crotch
+		[Vector3(0, 0.90, 0.001), 0.172 * w, 0.118 * w, "bottom", {"hips": 1.0}],
+		[Vector3(0, 0.97, -0.002), 0.166 * w, 0.114 * w, "bottom", {"hips": 1.0}],
 		[Vector3(0, 1.02, 0.0), 0.150 * w, 0.100 * w, "bottom", {"hips": 0.6, "torso": 0.4}],
 		# the jacket's hem: a step out over the trousers
 		[Vector3(0, 1.00, 0.0), 0.158 * w, 0.108 * w, "top", {"hips": 0.6, "torso": 0.4}],
