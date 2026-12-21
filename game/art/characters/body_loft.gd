@@ -213,11 +213,14 @@ static func thumb(s: float) -> Array:
 		# D-1494: the rest of the thumb stands clear in front of the index finger, as a relaxed thumb does (lying
 		# along the palm's edge it read as a ridge down the hand), and ends in a rounded tip.
 		[Vector3(x - 0.008 * s, 0.872, -0.040), 0.0118, 0.0124, "skin", {el: 1.0}],
-		[Vector3(x - 0.011 * s, 0.856, -0.049), 0.0098, 0.0104, "skin", {el: 1.0}],         # thumb knuckle
-		[Vector3(x - 0.016 * s, 0.832, -0.057), 0.0088, 0.0092, "skin", {el: 1.0}],
-		[Vector3(x - 0.019 * s, 0.814, -0.059), 0.0074, 0.0078, "skin", {el: 1.0}],
-		[Vector3(x - 0.020 * s, 0.807, -0.059), 0.0048, 0.005, "skin", {el: 1.0}],
-		[Vector3(x - 0.020 * s, 0.804, -0.059), 0.002, 0.0021, "skin", {el: 1.0}],
+		# D-1531: a knuckle, a slimmer joint, then the broad, flattened pad of the last segment bending in toward the
+		# palm (it was one even taper, a sausage)
+		[Vector3(x - 0.011 * s, 0.856, -0.049), 0.0104, 0.0108, "skin", {el: 1.0}],         # thumb knuckle
+		[Vector3(x - 0.015 * s, 0.84, -0.055), 0.0084, 0.0088, "skin", {el: 1.0}],
+		[Vector3(x - 0.018 * s, 0.83, -0.058), 0.0082, 0.0086, "skin", {el: 1.0}],          # the last joint
+		[Vector3(x - 0.022 * s, 0.817, -0.06), 0.0078, 0.0092, "skin", {el: 1.0}],          # the pad, broad and flat
+		[Vector3(x - 0.024 * s, 0.808, -0.06), 0.0058, 0.0068, "skin", {el: 1.0}],
+		[Vector3(x - 0.025 * s, 0.804, -0.06), 0.0026, 0.003, "skin", {el: 1.0}],
 	]
 
 
