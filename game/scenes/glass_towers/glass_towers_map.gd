@@ -49,10 +49,13 @@ func build(with_nav := true, with_lights := true) -> void:
 	palette = Greybox.new(self)
 	_batch = GreyboxBatch.new(self, palette)
 	_batch.cell_size = 60.0
+	_batch.no_fade_chunks = ["ground", "skyline"]
 	_ground()
 	_bank()
 	_back_alley()
 	_street()
+	_forecourt()
+	_skyline()
 	_batch.finish()
 	if with_lights:
 		_lights()
@@ -118,6 +121,20 @@ func _bake() -> void:
 func _lights() -> void:
 	for x in [-30.0, -10.0, 10.0, 30.0]:
 		NightKit.street_lamp(self, Vector3(x, 0, 34), NightKit.SODIUM, 7.0, -1.0)
+	var pools: Array[Vector3] = []
+	for x in [-30.0, -10.0, 10.0, 30.0]:
+		pools.append(Vector3(x, 0.045, 32.5))
+	for p in [Vector3(-12.2, 0, 56), Vector3(11, 0, 56), Vector3(-23.5, 0, 74), Vector3(20.5, 0, 74), Vector3(-12.2, 0, 92), Vector3(11, 0, 92)]:
+		NightKit.street_lamp(self, p, NightKit.SODIUM, 7.0, -1.0)   # D-1579: the car park was unlit
+		pools.append(p + Vector3(0, 0.045, -1.5))
+	var pool_mat := ShaderMaterial.new()
+	pool_mat.shader = preload("res://game/art/shaders/light_pool.gdshader")
+	pool_mat.set_shader_parameter("grain", NightKit.noise(0.08, 128))
+	pool_mat.set_shader_parameter("tint", Color(1.0, 0.66, 0.34))
+	pool_mat.set_shader_parameter("strength", 0.11)
+	var pool := AlleyParts.light_pools(pools, 11.0, 10.0, pool_mat)
+	pool.name = "LampPools"
+	add_child(pool)
 	for p in [Vector3(-24, 0, -48), Vector3(14, 0, -50), Vector3(42, 0, -70), Vector3(-36, 0, -66)]:
 		NightKit.street_lamp(self, p, NightKit.SODIUM, 6.0, 1.0)
 	var sign := Label3D.new()
@@ -128,15 +145,18 @@ func _lights() -> void:
 	sign.outline_size = 0
 	sign.position = Vector3(0, WALL_H - 1.2, BANK_FRONT + 0.35)
 	add_child(sign)
-	var glow := NightKit.glow_mat(Color(0.35, 0.75, 1.0), 2.5)
+	var glow := NightKit.glow_mat(Color(0.35, 0.75, 1.0), 1.1)
 	var band := BoxMesh.new()
 	band.size = Vector3(BANK_X * 2.0 - 1.0, 0.25, 0.1)
 	NightKit.mesh(self, band, glow, Vector3(0, WALL_H - 0.3, BANK_FRONT + 0.36))
-	var windows := NightKit.glow_mat(Color(0.55, 0.75, 0.95), 0.9)
-	for row in 7:
-		var w := BoxMesh.new()
-		w.size = Vector3(15.0, 0.9, 0.1)
-		NightKit.mesh(self, w, windows, Vector3(0, 10.0 + row * 3.2, (BANK_FRONT + BANK_BACK) * 0.5 + 3.05))
+	# D-1579: a slim line of light round the tower's crown (it was seven glowing bars across the front).
+	var tower_z := (BANK_FRONT + BANK_BACK) * 0.5 - 4.0
+	for side in 4:
+		var line := BoxMesh.new()
+		line.size = Vector3(16.3 if side % 2 == 0 else 14.3, 0.16, 0.1)
+		var out := Basis(Vector3.UP, side * PI * 0.5) * Vector3.BACK
+		var crown := NightKit.mesh(self, line, glow, Vector3(0, 32.7, tower_z) + out * (7.08 if side % 2 == 0 else 8.08))
+		crown.rotation.y = side * PI * 0.5
 	for p in [Vector3(-12, 5.5, 8), Vector3(12, 5.5, 8), Vector3(0, 5.5, -2)]:
 		_light(p, NightKit.LED, 1.6, 16.0)
 	_light(Vector3(0, 4.5, -20), Color(1.0, 0.25, 0.2), 2.0, 14.0)      # the vault's red work light
@@ -186,13 +206,14 @@ func _bank() -> void:
 	# Front wall with the door gap; the glass towers rise above the banking hall.
 	var seg := BANK_X - DOOR_W * 0.5
 	for side in [-1, 1]:
-		_batch.box("bank", Vector3(side * (DOOR_W * 0.5 + seg * 0.5), WALL_H * 0.5, BANK_FRONT), Vector3(seg, WALL_H, 0.6), "tower")
-		_batch.box("bank", Vector3(side * BANK_X, WALL_H * 0.5, mid_z), Vector3(0.6, WALL_H, depth), "tower")
-	_batch.box("bank", Vector3(0, WALL_H + 0.3, mid_z), Vector3(BANK_X * 2, 0.6, depth), "tower")   # roof
-	_batch.box("bank", Vector3(0, 20, mid_z - 4), Vector3(16, 26, 14), "tower")                     # tower block above
+		_batch.box("bank", Vector3(side * (DOOR_W * 0.5 + seg * 0.5), WALL_H * 0.5, BANK_FRONT), Vector3(seg, WALL_H, 0.6), "curtain_glass")
+		_batch.box("bank", Vector3(side * BANK_X, WALL_H * 0.5, mid_z), Vector3(0.6, WALL_H, depth), "curtain_glass")
+	_batch.box("bank", Vector3(0, 3.2 + (WALL_H - 3.2) * 0.5, BANK_FRONT), Vector3(DOOR_W, WALL_H - 3.2, 0.6), "curtain_glass")   # over the doors
+	_batch.box("bank", Vector3(0, WALL_H + 0.3, mid_z), Vector3(BANK_X * 2, 0.6, depth), "wall")   # roof
+	_batch.box("bank", Vector3(0, 20, mid_z - 4), Vector3(16, 26, 14), "curtain_glass")                     # tower block above
 	# Back wall with the fire exit gap at x = 14.
-	_batch.box("bank", Vector3(-5, WALL_H * 0.5, BANK_BACK), Vector3(38, WALL_H, 0.6), "tower")
-	_batch.box("bank", Vector3(20.5, WALL_H * 0.5, BANK_BACK), Vector3(7, WALL_H, 0.6), "tower")
+	_batch.box("bank", Vector3(-5, WALL_H * 0.5, BANK_BACK), Vector3(38, WALL_H, 0.6), "curtain_glass")
+	_batch.box("bank", Vector3(20.5, WALL_H * 0.5, BANK_BACK), Vector3(7, WALL_H, 0.6), "curtain_glass")
 	# Vault wall with the vault door gap.
 	for side in [-1, 1]:
 		_batch.box("bank", Vector3(side * (DOOR_W * 0.5 + seg * 0.5), WALL_H * 0.5, VAULT_WALL), Vector3(seg, WALL_H, 0.9), "safe")
@@ -323,6 +344,62 @@ func _street() -> void:
 		_warehouse_face(parts, Vector3(side * 35.0, 0, 40.0), side, 40.0, 12.0)
 		_warehouse_face(parts, Vector3(side * 38.0, 0, -40.0), side, 30.0, 10.0)
 	parts.finish(self)
+
+
+const PLAZA_FRONT := 37.0             ## z where the bank's paved plaza meets the car park
+const TREES: Array[Vector3] = [Vector3(-8.5, 0, 27), Vector3(8.5, 0, 27), Vector3(-16.5, 0, 24), Vector3(16.5, 0, 24)]
+
+
+## D-1579: the bank's forecourt. A stone plaza with trees in planters up to the doors, a paved car park with painted
+## bays round every parked car, and the drive in the middle left as tarmac. The paving is looks only.
+func _forecourt() -> void:
+	_batch.box("ground", Vector3(0, 0.005, (BANK_FRONT + PLAZA_FRONT) * 0.5), Vector3(46, 0.03, PLAZA_FRONT - BANK_FRONT), "plaza", Vector3.ZERO, false)
+	for side in [-1.0, 1.0]:
+		for z in [52.5, 83.5]:   # in pieces, so the lamps near each one light it
+			_batch.box("ground", Vector3(side * 19.0, 0.003, z), Vector3(31, 0.026, 31), "pavement", Vector3.ZERO, false)
+	var planters := []
+	for at in TREES:
+		planters.append(Transform3D(Basis(Vector3.UP, at.x), at))
+		for body: Array in YardParts.BODIES["planter_tree"]:
+			_batch.box("street", at + (body[0] as Vector3), body[1], GreyboxBatch.HIDDEN + "wall")
+	_instances("PlazaTrees", "gt_tree", planters, func(k: PartKit) -> void: YardParts.build(k, "planter_tree"))
+	var white := Color(0.78, 0.77, 0.72)
+	var paint := SurfaceTool.new()
+	paint.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for col: Array in [[-6.4, 44.0, 9], [-18.0, 44.0, 9], [-29.0, 44.0, 9], [6.4, 44.0, 9], [15.0, 44.0, 9], [26.0, 44.0, 9]]:
+		for i in int(col[2]) + 1:       # bays 2.9 m wide, cars side on to the drive
+			_stripe(paint, Vector2(col[0], float(col[1]) - 1.45 + i * 2.9), Vector2(5.0, 0.1), white)
+	for i in 12:                        # the drive's centre line
+		_stripe(paint, Vector2(0, 42.0 + i * 5.0), Vector2(0.12, 2.4), white)
+	for i in 9:                         # zebra from the car park to the plaza
+		_stripe(paint, Vector2(-3.2 + i * 0.8, 38.7), Vector2(0.42, 2.6), white)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://game/art/shaders/ground_paint.gdshader")
+	var mi := MeshInstance3D.new()
+	mi.name = "ForecourtPaint"
+	mi.mesh = paint.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+func _stripe(st: SurfaceTool, at: Vector2, size: Vector2, color: Color) -> void:
+	var h := size * 0.5
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		st.set_color(color)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(Vector3(at.x + c.x * h.x, 0.024, at.y + c.y * h.y))
+
+
+## D-1579: the business district the place is named after: glass towers beyond the boundary wall on every side.
+func _skyline() -> void:
+	for t: Array in [[-62, -150, 26, 74, 24], [-22, -165, 22, 96, 22], [24, -148, 30, 62, 20], [66, -160, 24, 84, 26],
+			[-112, -70, 24, 66, 30], [-120, 10, 28, 88, 24], [-108, 82, 22, 54, 26], [112, -58, 26, 78, 24],
+			[118, 22, 22, 60, 30], [110, 92, 26, 92, 24], [-40, 152, 28, 58, 22], [34, 158, 24, 80, 24]]:
+		var at := Vector3(t[0], 0, t[1])
+		var h := float(t[3])
+		_batch.box("skyline", at + Vector3(0, h * 0.5, 0), Vector3(t[2], h, t[4]), "curtain_far", Vector3.ZERO, false)
+		_batch.box("skyline", at + Vector3(0, h + 5.0, 0), Vector3(float(t[2]) * 0.6, 10.0, float(t[4]) * 0.6), "curtain_far", Vector3.ZERO, false)
 
 
 ## Dresses a warehouse's street face (D-1418): the wall face at `at` (ground, middle), facing −`side` on x, `l` long,

@@ -147,6 +147,7 @@ func material_for(kind: String) -> Material:
 		"warehouse": m.albedo_color = Color("5a5248")
 		"station": m.albedo_color = Color("6a6f7a")
 		"tower": m.albedo_color = Color("545b6b")
+		"curtain_glass", "curtain_far": m.albedo_color = Color("22303a"); m.roughness = 0.1
 		"club": m.albedo_color = Color("2a2236")
 		"shop_a": m.albedo_color = Color("5f7a74")   # shop-house rows: faded teal paint (D-1280)
 		"shop_b": m.albedo_color = Color("8a7650")   # and old ochre
@@ -203,6 +204,12 @@ func _real_material(kind: String) -> Material:
 			var t := NightKit.brick(Color("4a4f5a"), 0.38)
 			t.set_shader_parameter("brick_size", Vector2(0.6, 0.3))   # grey block, not red brick
 			return t
+		"curtain_glass", "curtain_far":   # D-1579: office towers (the far ones have more lights on)
+			var cg := ShaderMaterial.new()
+			cg.shader = preload("res://game/art/shaders/curtain_glass.gdshader")
+			cg.set_shader_parameter("cloud_noise", NightKit.noise(0.02, 256))
+			cg.set_shader_parameter("lit_share", 0.34 if kind == "curtain_glass" else 0.42)
+			return cg
 		"warehouse": return NightKit.brick(Color("6b3324"), 0.12)
 		"club": return NightKit.brick(Color("3a2638"), 0.25)
 		"market_hall": return NightKit.plaster(Color("7d6f55"), 0.0, 0.45, 1.0)
