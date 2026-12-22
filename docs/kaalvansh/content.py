@@ -80,7 +80,7 @@ The painter of endings|His portraits show people as they will die.
 The flooded library|The books are dry.
 The duel at the mirror|One of the duellists has no reflection.
 The violin that remembers|It plays the last thing it heard.
-The bishop's gardener|He plants keys, and they grow.
+The mayor's gardener|He plants keys, and they grow.
 The house with one wall|Families live on both sides and have never met.
 The perfumer's alibi|The scent proves that he was there an hour before himself.
 The silent bell tower|It fell silent the night you were born.
@@ -121,7 +121,7 @@ The copied street|Two streets, the same in every detail but one.
 The polite stranger|He asks permission before every terrible thing.
 The archive of dreams|Someone has checked yours out.
 The bullet train heist|Four hundred kilometres an hour, one carriage, no doors.
-The robot that prays|Nobody taught it to.
+The robot that hums|Nobody taught it to.
 The rooftop garden|Flowers here spell messages when seen from one window.
 The last payphone|It rings for whoever is lying.
 The hacker who hacked himself|He wants you to find out why.
