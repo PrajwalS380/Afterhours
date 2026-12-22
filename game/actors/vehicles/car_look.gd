@@ -502,9 +502,13 @@ func _back(k: PartKit) -> void:
 	var ty := lerpf(e.x, e.y, 0.7)
 	for s: float in [-1.0, 1.0]:
 		var c := V(tail + 0.06, ty, s * (_sec(tail + 0.08).z - 0.1))
-		k.blob("tail", Color(1, 0.1, 0.05), c, Vector3(0.1, 0.075, 0.05), Basis(), 0.3)            # lamp
-		k.blob("glass", Color(0.6, 0.02, 0.02, 0.5), c + V(-0.02, 0, 0), Vector3(0.11, 0.085, 0.04), Basis(), 0.3)
-		k.blob("plastic_gloss", Color(0.85, 0.85, 0.85), c + V(-0.045, -0.03, -s * 0.03), Vector3(0.03, 0.014, 0.006), Basis(), 0.4)   # reverse lamp
+		# D-1546: the lamp in sections, standing a little proud of a black bezel: the red tail and brake lamp on the outer
+		# two thirds, and on the inner third the amber indicator over the white reverse lamp (one red block under red
+		# glass read as a single orange slab, the reverse lamp buried inside it); all above the bumper's top
+		k.blob("polymer", BLACK, c + V(0.012, 0, 0), Vector3(0.104, 0.08, 0.05), Basis(), 0.3)    # bezel
+		k.blob("tail", Color(1, 0.1, 0.05), c + V(0.0, 0.02, s * 0.03), Vector3(0.068, 0.055, 0.05), Basis(), 0.3)
+		k.blob("amber", Color(1, 0.6, 0.1), c + V(0.002, 0.045, -s * 0.07), Vector3(0.029, 0.026, 0.049), Basis(), 0.3)
+		k.blob("plastic_gloss", Color(0.86, 0.86, 0.84), c + V(0.002, 0.002, -s * 0.07), Vector3(0.029, 0.015, 0.049), Basis(), 0.3)   # reverse lamp
 		k.blob("plastic_gloss", Color(0.5, 0.03, 0.02), V(tail - 0.02, e.x + 0.12, s * (_sec(tail + 0.05).z - 0.14)), Vector3(0.05, 0.015, 0.01), Basis(), 0.4)   # reflector
 	# rear bumper, plate recess, exhaust tip
 	k.blob("paint", paint, V(tail + 0.03, e.x + 0.1, 0.0), Vector3(_sec(tail + 0.06).z - 0.01, 0.1, 0.07), Basis(), 0.22)

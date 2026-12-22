@@ -554,6 +554,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-503 | Headband's upper half clear of the hair (D-1543). | D-1543 | **done** |
 | L-504 | Close the dinghy's clinker laps (D-1544). | D-1544 | **done** |
 | L-505 | 0.5 s grace before a hit on a surrendered or cuffed suspect counts as a violation (D-1545). | D-1545 | **done** |
+| L-506 | Tail lamps in red, amber and white sections (D-1546). | D-1546 | **done** |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
