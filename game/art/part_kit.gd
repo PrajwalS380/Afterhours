@@ -44,6 +44,11 @@ const FINISHES := {
 	"wood": [0.0, 0.55, 0.3, 0.3],
 	"plaster": [0.0, 0.85, -0.25, 0.3],      # painted lime plaster and cast mouldings (L-518)
 	"raw": [0.0, 0.92, 0.0, 1.0],          # bare stone, weathered wood, ash: dull, no coat (D-1274)
+	# Shop shutters only (shutter.gdshader): the grain says which part it is (D-3010).
+	"shutter_curtain": [0.35, 0.5, 0.0, 10.0],
+	"shutter_bar": [0.7, 0.45, 0.0, 20.0],
+	"shutter_gap": [0.0, 1.0, 0.0, 30.0],
+	"shutter_step": [0.0, 0.7, 0.0, 40.0],
 	# Guns only (gun_finish.gdshader): grain above 1 marks a cut pattern, a coat of -0.75 oiled walnut (D-3005).
 	"walnut": [0.0, 0.42, -0.75, 0.12],
 	"checkered_wood": [0.0, 0.6, -0.75, 1.8],  # diamonds cut into a wooden grip

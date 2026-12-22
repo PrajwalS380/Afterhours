@@ -41,6 +41,28 @@ static func balcony_y(f: int) -> float:
 	return f * 3.0 - 0.02 if f > 1 else 3.74
 
 
+## The side walls that show (C-07): WallWear.edge_key of every shop-house side wall that no other house stands against.
+static func row_ends(buildings: Array) -> Dictionary:
+	var count := {}
+	for bd: Dictionary in buildings:
+		if bd.get("shop", false) and bd.has("front"):
+			for e: Vector3 in _sides(bd):
+				var key := WallWear.edge_key(e)
+				count[key] = int(count.get(key, 0)) + 1
+	var out := {}
+	for key: Vector2i in count:
+		if count[key] == 1:
+			out[key] = true
+	return out
+
+
+## The middles of a house's two side walls at the ground.
+static func _sides(bd: Dictionary) -> Array[Vector3]:
+	var ns := absf((bd.front as Vector3).x) > 0.5
+	var half := (Vector3(0, 0, bd.d) if ns else Vector3(bd.w, 0, 0)) * 0.5
+	return [(bd.c as Vector3) - half, (bd.c as Vector3) + half]
+
+
 ## Every shop-house in `buildings`. `wash_mat` (sector) → the material its tubes use. Returns the nodes added.
 ## A house's parts are built once per design (width class, storeys, paint and one of VARIANTS) and stamped along the
 ## street: building all ~200 houses part by part took seconds of loading. Railings, washing, plants and other small
@@ -51,6 +73,7 @@ static func add(root: Node3D, buildings: Array, openings: Array, wash_mat: Calla
 	var glow := {}
 	var sector_of := {}
 	var doors := {}
+	var ends := row_ends(buildings)
 	for o: Dictionary in openings:
 		if o.door and str(o.get("style", "")) in ["shop", "shop_shut"]:
 			if not doors.has(o.group):
@@ -65,7 +88,7 @@ static func add(root: Node3D, buildings: Array, openings: Array, wash_mat: Calla
 			fine[g] = _empty()
 			glow[g] = _empty()
 			sector_of[g] = bd.sector
-		_place(solid[g], fine[g], glow[g], bd, doors.get(g, []))
+		_place(solid[g], fine[g], glow[g], bd, doors.get(g, []), ends)
 	var names := solid.keys()
 	names.sort()
 	var added := []
@@ -148,7 +171,7 @@ static func _frame_of(bd: Dictionary) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, atan2(front.x, front.z)), (bd.c as Vector3) + front * (deep * 0.5 + HarbourMap.WALL * 0.5))
 
 
-static func _place(solid: Array, fine: Array, glow: Array, bd: Dictionary, group_doors: Array) -> void:
+static func _place(solid: Array, fine: Array, glow: Array, bd: Dictionary, group_doors: Array, ends := {}) -> void:
 	var c: Vector3 = bd.c
 	var ns := absf((bd.front as Vector3).x) > 0.5
 	var u: float = bd.d if ns else bd.w
@@ -165,7 +188,16 @@ static func _place(solid: Array, fine: Array, glow: Array, bd: Dictionary, group
 	var fit := xf * Transform3D(Basis.from_scale(Vector3(u / std, 1, 1)), Vector3.ZERO)
 	_stamp(solid, part[0], fit)
 	_stamp(fine, part[1], fit)
+	for e in _sides(bd):                                                 # an open side wall (C-07)
+		if ends.has(WallWear.edge_key(e)):
+			var out := (e - c).normalized()
+			var side := Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), e + out * (HarbourMap.WALL * 0.5))
+			var kind := int(pick(e, 21) * END_KINDS)
+			var end := _design("end|%d|%d|%d" % [kind, floors, v], func(k: PartKit) -> void: _end_wall(k, kind, floors * 3.0, full, TRIMS[v % TRIMS.size()]))
+			_stamp(solid, end[0], side)
+			_stamp(fine, end[1], side)
 	var inv := xf.affine_inverse()
+	_clutter_by(fine, bd, xf, u, group_doors)
 	for door: Array in group_doors:
 		var d: Vector3 = door[0]
 		var p := inv * d
@@ -214,6 +246,7 @@ static func _house(k: PartKit, v: int, u: float, h: float, full: float, floors: 
 		_balcony(k, c, u, balcony_y(bf), bf, trim)
 	k.fine = true
 	_meter_box(k, -half + 0.52, h)
+	_cables(k, u, v, h)
 	k.fine = false
 	_roof(k, c, u, h, full, trim, paint)
 
@@ -452,6 +485,222 @@ static func _meter_box(k: PartKit, x: float, h: float) -> void:
 	k.box("metal", Color(0.3, 0.33, 0.33).darkened(0.3), Vector3(x + 0.12, 1.79, 0.08), Vector3(0.4, 0.03, 0.2))
 	k.tube("polymer", Color(0.12, 0.12, 0.13), PackedVector3Array([Vector3(x + 0.05, 1.78, 0.03), Vector3(x + 0.05, 2.6, 0.03), Vector3(x + 0.0, h - 0.4, 0.03)]), 0.013, 4, false)
 	k.tube("polymer", Color(0.12, 0.12, 0.13), PackedVector3Array([Vector3(x + 0.16, 1.78, 0.03), Vector3(x + 0.18, 2.5, 0.05), Vector3(x + 0.07, 3.2, 0.03), Vector3(x + 0.03, h - 0.5, 0.05)]), 0.01, 4, false)
+
+
+## The bundle of cables every old front carries (C-07): five or six sagging from clip to clip under the first string
+## course, a junction box, a coil of spare hung on a nail, and one that drops to the meter.
+static func _cables(k: PartKit, u: float, v: int, h: float) -> void:
+	var y := minf(h - 0.35, 3.72)
+	var clips := 4
+	for c in 5:
+		var pts := PackedVector3Array()
+		for i in clips * 4 + 1:
+			var t := i / float(clips * 4)
+			var sag := absf(sin(t * PI * clips)) * (0.05 + 0.025 * ((c * 7 + v) % 4))
+			pts.append(Vector3((t - 0.5) * u, y - c * 0.018 - sag, 0.085 + 0.012 * (c % 3)))
+		k.tube("polymer", [Color(0.03, 0.03, 0.035), Color(0.1, 0.1, 0.11), Color(0.03, 0.03, 0.035), Color(0.24, 0.22, 0.19), Color(0.04, 0.05, 0.09)][c], pts, 0.007 + 0.002 * (c % 2), 4, false)
+	for i in clips + 1:
+		k.box("metal", IRON.lightened(0.15), Vector3((i / float(clips) - 0.5) * (u - 0.1), y - 0.035, 0.09), Vector3(0.025, 0.13, 0.05))
+	var x := u * (0.18 if v % 2 == 0 else -0.12)
+	k.box("polymer", Color(0.42, 0.42, 0.39), Vector3(x, y - 0.2, 0.05), Vector3(0.2, 0.16, 0.09))
+	k.tube("polymer", Color(0.04, 0.04, 0.045), PackedVector3Array([Vector3(x - 0.05, y - 0.05, 0.09), Vector3(x - 0.05, y - 0.14, 0.07)]), 0.008, 4, false)
+	for r in 3:
+		k.torus("polymer", Color(0.05, 0.05, 0.055), Vector3(x + 0.42, y - 0.26 - r * 0.01, 0.085 + r * 0.014), Vector3.BACK, 0.12 + r * 0.008, 0.007, 18, 4)
+
+
+# ---------------------------------------------------------------- a row's open end wall (C-07)
+
+const END_KINDS := 3
+
+
+## Origin on the ground at the middle of the wall, +z out of it, `full` metres wide: plinth, corner pilasters and string
+## courses carried round from the front, soil and rain pipes with their bends, a meter board with its cables, a window
+## that was walled up, an exhaust fan with its greasy streak. Nothing reaches more than 0.3 m out. The middle 4.4 m
+## between 0.5 and 2.8 m stay clear: that is where the painted advert or the posters go.
+static func _end_wall(k: PartKit, kind: int, h: float, full: float, trim: Color) -> void:
+	var half := full * 0.5
+	k.box("plaster", trim.darkened(0.4), Vector3(0, 0.17, 0.035), Vector3(full, 0.34, 0.07))
+	k.box("plaster", trim.darkened(0.2), Vector3(0, 0.36, 0.045), Vector3(full, 0.05, 0.09))
+	for s: float in [-1.0, 1.0]:
+		k.box("plaster", trim, Vector3(s * (half - 0.14), h * 0.5, 0.03), Vector3(0.26, h, 0.06))
+	var f := 1
+	while f * 3.0 < h - 0.5:
+		k.box("plaster", trim, Vector3(0, f * 3.0 - 0.06, 0.05), Vector3(full, 0.1, 0.1))
+		k.box("plaster", trim.lightened(0.06), Vector3(0, f * 3.0 + 0.01, 0.07), Vector3(full, 0.05, 0.14))
+		f += 1
+	var px := (half - 0.62) * (1.0 if kind != 1 else -1.0)
+	for p: Array in [[0.0, 0.055, Color(0.3, 0.29, 0.27)], [0.2, 0.038, Color(0.16, 0.2, 0.2)]]:
+		var x: float = px - signf(px) * float(p[0])
+		var r: float = p[1]
+		k.tube("polymer", p[2], PackedVector3Array([Vector3(x, h - 0.2, 0.09), Vector3(x, 0.5, 0.09), Vector3(x, 0.3, 0.12), Vector3(x, 0.16, 0.2)]), r, 8)
+		k.fine = true
+		var y := 0.7
+		while y < h - 0.4:                                               # sockets and holderbats
+			k.cyl("polymer", (p[2] as Color).darkened(0.15), Vector3(x, y, 0.09), Vector3(x, y + 0.1, 0.09), r * 1.22, -1.0, 8)
+			k.box("metal", IRON.lightened(0.1), Vector3(x, y + 0.05, 0.03), Vector3(r * 2.6, 0.03, 0.06))
+			y += 1.35
+		k.fine = false
+	if h > 4.0:                                                          # a branch from the upstairs bathroom
+		k.tube("polymer", Color(0.3, 0.29, 0.27), PackedVector3Array([Vector3(px, 3.15, 0.09), Vector3(px - signf(px) * 0.5, 3.4, 0.09), Vector3(px - signf(px) * 0.52, 3.4, 0.0)]), 0.045, 7)
+	var mx := -signf(px) * (half - 0.8)
+	k.box("wood", Color(0.2, 0.14, 0.09), Vector3(mx, 1.75, 0.02), Vector3(0.8, 0.75, 0.04))                     # the building's meter board
+	k.fine = true
+	for i in 4:
+		var c := Vector3(mx - 0.19 + 0.38 * (i % 2), 1.92 - 0.36 * int(i / 2.0), 0.09)
+		k.box("metal", [Color(0.32, 0.35, 0.34), Color(0.25, 0.27, 0.3)][i % 2], c, Vector3(0.24, 0.26, 0.11))
+		k.box("plastic_gloss", Color(0.04, 0.05, 0.05), c + Vector3(0, 0.04, 0.057), Vector3(0.15, 0.08, 0.004))
+		k.box("plastic_gloss", Color(0.7, 0.68, 0.6), c + Vector3(0, -0.07, 0.057), Vector3(0.1, 0.05, 0.004))
+		var top := PackedVector3Array([c + Vector3(0.06, 0.12, 0.0), c + Vector3(0.07, 0.24, -0.02), Vector3(mx + 0.03 * i, 2.35, 0.05), Vector3(mx + 0.02 * i, 2.85, 0.05)])
+		k.tube("polymer", Color(0.03, 0.03, 0.035), PartKit.smooth(top, 3), 0.008, 4, false)
+	k.fine = false
+	k.box("metal", Color(0.24, 0.26, 0.26), Vector3(mx, 2.24, 0.11), Vector3(1.0, 0.03, 0.24))                       # its little roof
+	if kind == 2 and h > 4.0:                                                 # a window walled up long ago, lintel and sill left
+		k.box("plaster", trim.darkened(0.3), Vector3(0.2, 3.62, 0.012), Vector3(1.0, 0.72, 0.024))
+		k.box("plaster", trim, Vector3(0.2, 4.03, 0.05), Vector3(1.24, 0.09, 0.1))
+		k.box("plaster", trim, Vector3(0.2, 3.22, 0.05), Vector3(1.2, 0.07, 0.1))
+	elif kind == 0:                                                           # a kitchen's exhaust fan
+		var at := Vector3(-px * 0.28, 2.62 if h < 4.0 else 3.42, 0.0)
+		k.box("metal", Color(0.2, 0.21, 0.21), at + Vector3(0, 0, 0.04), Vector3(0.46, 0.46, 0.08))
+		k.fine = true
+		for i in 6:
+			k.box("metal", Color(0.4, 0.41, 0.4), at + Vector3(0, -0.19 + i * 0.075, 0.1), Vector3(0.42, 0.012, 0.05), Basis(Vector3.RIGHT, 0.6))
+		k.fine = false
+		k.box("plaster", Color(0.05, 0.045, 0.04), at + Vector3(0.02, -0.48, 0.004), Vector3(0.3, 0.5, 0.006))
+
+
+# ---------------------------------------------------------------- what stands by the shop doors (C-07)
+
+const CLUTTERS := 6
+
+
+## Puts one thing in the widest free stretch of the front between the doors, away from the end where motorbikes park.
+static func _clutter_by(fine: Array, bd: Dictionary, xf: Transform3D, u: float, group_doors: Array) -> void:
+	var c: Vector3 = bd.c
+	if pick(c, 60) > 0.8:
+		return
+	var along: Vector3 = bd.get("along", xf.basis.x)
+	var way := signf(xf.basis.x.dot(along))                              # ShopRows._bikes parks them at the far end along this
+	var lo := -u * 0.5 + (0.3 if way > 0.0 else 1.6)
+	var hi := u * 0.5 - (1.6 if way > 0.0 else 0.3)
+	var cuts: Array[Vector2] = []
+	var inv := xf.affine_inverse()
+	for door: Array in group_doors:
+		var p: Vector3 = inv * (door[0] as Vector3)
+		if absf(p.x) < u * 0.5 and absf(p.z) < 0.6:
+			cuts.append(Vector2(p.x - 1.25, p.x + 1.25))
+	cuts.sort()
+	var best := Vector2.ZERO
+	var from := lo
+	for q in cuts + [Vector2(hi, INF)]:
+		if minf(q.x, hi) - from > best.y - best.x:
+			best = Vector2(from, minf(q.x, hi))
+		from = maxf(from, q.y)
+	var room := best.y - best.x
+	if room < 0.62:
+		return
+	var kind := int(pick(c, 61) * CLUTTERS)
+	if kind == 0 and room < 1.85:
+		kind = 1 + int(pick(c, 62) * (CLUTTERS - 1))
+	var part := _design("clutter|%d" % kind, func(k: PartKit) -> void: _clutter(k, kind))
+	var at := xf * Transform3D(Basis.from_scale(Vector3(-1.0 if pick(c, 63) < 0.5 and kind != 0 else 1.0, 1, 1)), Vector3((best.x + best.y) * 0.5, 0.013, 0.0))
+	_stamp_turned(fine, part[1], at)
+
+
+## As _stamp, for a mirrored copy: its triangles are turned round so they still face outwards.
+static func _stamp_turned(acc: Array, part: Array, xf: Transform3D) -> void:
+	if xf.basis.determinant() > 0.0 or part.is_empty():
+		_stamp(acc, part, xf)
+		return
+	var turned := []
+	for a in part:
+		var b = a.duplicate()
+		for i in range(0, b.size(), 3):
+			b[i + 1] = a[i + 2]
+			b[i + 2] = a[i + 1]
+		turned.append(b)
+	var n := acc[1].size() as int
+	_stamp(acc, turned, xf)
+	var normals: PackedVector3Array = acc[1]
+	for i in range(n, normals.size()):                                   # _stamp's orthonormalized basis keeps the mirror
+		normals[i] = (xf.basis * (turned[1][i - n] as Vector3)).normalized()
+	acc[1] = normals
+
+
+## Small things against the wall, never more than 0.3 m out from it and all close-up detail.
+static func _clutter(k: PartKit, kind: int) -> void:
+	k.fine = true
+	match kind:
+		0:                                                                # a black roadster, leaned in flat
+			k.push(Transform3D(Basis.from_scale(Vector3(1, 1, 0.55)), Vector3(0, 0, 0.03)))
+			GarageParts.bicycle(k)
+			k.pop()
+		1:                                                                # a stone step, two cutting glasses of chai, slippers left beside it
+			k.blob("raw", Color(0.3, 0.29, 0.27), Vector3(0, 0.085, 0.14), Vector3(0.3, 0.085, 0.13), Basis.IDENTITY, 0.14, 14, 6)
+			for x: float in [-0.13, 0.02]:
+				_glass(k, Vector3(x, 0.17, 0.15), x < 0.0)
+			_slippers(k, Vector3(0.44, 0.0, 0.15), Color(0.1, 0.2, 0.42), 0.15)
+		2:                                                                # a galvanised bucket with a rag over it, a mop beside
+			_bucket(k, Vector3(-0.12, 0, 0.155))
+			k.cyl("wood", Color(0.45, 0.33, 0.2), Vector3(0.24, 0.06, 0.22), Vector3(0.3, 1.32, 0.03), 0.012, -1.0, 6)
+			for i in 14:
+				var a := i * 2.4
+				var r := 0.03 + 0.045 * fposmod(i * 0.618, 1.0)
+				k.tube("fabric", Color(0.42, 0.4, 0.35).darkened(0.05 * (i % 4)), PackedVector3Array([Vector3(0.24, 0.15, 0.21), Vector3(0.24 + cos(a) * r, 0.08, 0.2 + sin(a) * r * 0.8), Vector3(0.24 + cos(a) * r * 1.5, 0.008, 0.2 + sin(a) * r)]), 0.008, 4, false)
+		3:                                                                # sacks, the top one folded over
+			for i in 3:
+				var at: Vector3 = [Vector3(-0.2, 0.21, 0.15), Vector3(0.22, 0.2, 0.15), Vector3(0.0, 0.5, 0.14)][i]
+				var lie := i == 2
+				k.blob("fabric", Color(0.42, 0.33, 0.2).darkened(0.08 * i), at, Vector3(0.26, 0.11, 0.13) if lie else Vector3(0.19, 0.22, 0.13), Basis(Vector3.BACK, 0.06 * (i - 1)), 0.55, 14, 9)
+				k.box("fabric", Color(0.55, 0.52, 0.42), at + Vector3(0, 0.0, 0.127), Vector3(0.17, 0.1, 0.008))
+				if not lie:
+					k.blob("fabric", Color(0.4, 0.31, 0.19), at + Vector3(0, 0.23, 0), Vector3(0.12, 0.035, 0.06), Basis.IDENTITY, 0.7, 10, 5)
+		4:                                                                # empty bottle crates and a broom
+			for i in 3:
+				var c := Color(0.42, 0.1, 0.06) if i != 1 else Color(0.08, 0.2, 0.36)
+				var y := 0.14 + i * 0.27
+				for z: float in [0.03, 0.275]:
+					for s in 3:
+						k.box("plastic_gloss", c, Vector3(-0.05, y - 0.1 + s * 0.095, z), Vector3(0.42, 0.055, 0.012))
+				for x: float in [-0.26, 0.16]:
+					k.box("plastic_gloss", c.darkened(0.1), Vector3(x, y, 0.152), Vector3(0.014, 0.25, 0.25))
+				k.box("plastic_gloss", c.darkened(0.3), Vector3(-0.05, y - 0.12, 0.152), Vector3(0.41, 0.012, 0.24))
+			for i in 16:
+				var a := (i / 15.0 - 0.5) * 0.34
+				k.cyl("wood", Color(0.5, 0.4, 0.2).darkened(0.03 * (i % 5)), Vector3(0.32 + a, 0.0, 0.17 + 0.02 * (i % 3)), Vector3(0.33 + a * 0.12, 0.62, 0.05), 0.0035, -1.0, 3, false)
+			k.cyl("fabric", Color(0.5, 0.12, 0.08), Vector3(0.33, 0.55, 0.062), Vector3(0.335, 0.66, 0.045), 0.024, 0.02, 7)
+		_:                                                                # a stool with a kettle and glasses, slippers under it
+			k.lathe("plastic_gloss", Color(0.1, 0.24, 0.34), Vector3(-0.1, 0.42, 0.155), Vector3.UP, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.13, 0.0), Vector2(0.14, 0.012), Vector2(0.135, 0.025), Vector2(0.0, 0.02)]), 14)
+			for i in 4:
+				var a := PI * 0.25 + i * PI * 0.5
+				k.cyl("plastic_gloss", Color(0.1, 0.24, 0.34).darkened(0.1), Vector3(-0.1 + cos(a) * 0.105, 0.42, 0.155 + sin(a) * 0.09), Vector3(-0.1 + cos(a) * 0.145, 0.0, 0.155 + sin(a) * 0.125), 0.014, 0.017, 6)
+			k.lathe("metal_bright", Color(0.62, 0.62, 0.6), Vector3(-0.13, 0.445, 0.15), Vector3.UP, PackedVector2Array([Vector2(0.06, 0.0), Vector2(0.075, 0.03), Vector2(0.07, 0.08), Vector2(0.035, 0.115), Vector2(0.03, 0.125), Vector2(0.0, 0.135)]), 14)
+			k.tube("metal_bright", Color(0.62, 0.62, 0.6), PackedVector3Array([Vector3(-0.19, 0.48, 0.15), Vector3(-0.23, 0.53, 0.15), Vector3(-0.245, 0.565, 0.15)]), 0.011, 6)
+			k.tube("polymer", IRON, PartKit.smooth(PackedVector3Array([Vector3(-0.195, 0.53, 0.15), Vector3(-0.17, 0.62, 0.15), Vector3(-0.09, 0.62, 0.15), Vector3(-0.065, 0.53, 0.15)]), 4), 0.006, 5)
+			_glass(k, Vector3(-0.01, 0.445, 0.17), true)
+			_slippers(k, Vector3(0.26, 0.0, 0.15), Color(0.32, 0.14, 0.06), -0.2)
+	k.fine = false
+
+
+## A cutting-chai glass, ribbed, half full or nearly empty.
+static func _glass(k: PartKit, at: Vector3, full: bool) -> void:
+	var tea := Color(0.34, 0.16, 0.05)
+	k.lathe("plastic_gloss", tea if full else Color(0.3, 0.32, 0.31), at, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.004), Vector2(0.021, 0.004), Vector2(0.026, 0.05)]), 9, 0.0, false)
+	k.lathe("plastic_gloss", Color(0.48, 0.5, 0.48), at, Vector3.UP, PackedVector2Array([Vector2(0.026, 0.05), Vector2(0.03, 0.078), Vector2(0.027, 0.078), Vector2(0.024, 0.052)]), 9, 0.0, false)
+
+
+static func _slippers(k: PartKit, at: Vector3, col: Color, turn: float) -> void:
+	for s: float in [-1.0, 1.0]:
+		var b := Basis(Vector3.UP, turn + s * 0.12)
+		var c := at + b * Vector3(s * 0.058, 0.011, 0)
+		k.blob("rubber", Color(0.2, 0.18, 0.15), c, Vector3(0.042, 0.011, 0.125), b, 0.6, 12, 5)
+		for e: float in [-1.0, 1.0]:
+			k.tube("rubber", col, PartKit.smooth(PackedVector3Array([c + b * Vector3(0, 0.01, 0.075), c + b * Vector3(e * 0.022, 0.04, 0.035), c + b * Vector3(e * 0.038, 0.012, -0.015)]), 3), 0.006, 5)
+
+
+static func _bucket(k: PartKit, at: Vector3) -> void:
+	k.lathe("metal", Color(0.46, 0.48, 0.48), at, Vector3.UP, PackedVector2Array([Vector2(0.0, 0.006), Vector2(0.092, 0.006), Vector2(0.095, 0.0), Vector2(0.1, 0.02), Vector2(0.132, 0.27), Vector2(0.138, 0.275), Vector2(0.132, 0.282), Vector2(0.126, 0.27), Vector2(0.112, 0.15), Vector2(0.0, 0.15)]), 18, 0.0, false)
+	k.lathe("plastic_gloss", Color(0.1, 0.1, 0.09), at + Vector3(0, 0.2, 0), Vector3.UP, PackedVector2Array([Vector2(0.118, 0.0), Vector2(0.0, 0.0)]), 18, 0.0, false)
+	k.tube("metal", IRON.lightened(0.2), PartKit.smooth(PackedVector3Array([at + Vector3(-0.134, 0.26, 0), at + Vector3(-0.1, 0.2, 0.11), at + Vector3(0.0, 0.175, 0.138), at + Vector3(0.1, 0.2, 0.11), at + Vector3(0.134, 0.26, 0)]), 4), 0.004, 5)
 
 
 static func _roof(k: PartKit, c: Vector3, u: float, h: float, full: float, trim: Color, paint: Color) -> void:
