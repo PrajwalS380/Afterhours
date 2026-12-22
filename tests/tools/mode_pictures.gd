@@ -2,7 +2,7 @@ extends Node3D
 ## Takes the picture on each "what to play" card (UX-009, D-1614) inside the game's own places, with the game's own people.
 ## They also stand behind the loading bar. Nothing from anywhere else. One picture a run (each place is big):
 ##   VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path . --resolution 1280x720 \
-##     res://tests/tools/mode_pictures.tscn -- --out game/art/modes --only last_call
+##     res://tests/tools/mode_pictures.tscn -- --out game/ui/pictures --only last_call
 
 const Cmdline := preload("res://game/core/cmdline.gd")
 const TEAL := Color("1d5b57")

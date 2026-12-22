@@ -42,7 +42,7 @@ static func name_of(id: String) -> String:
 
 
 static func picture(card_id: String) -> Texture2D:
-	var path := "res://game/art/modes/%s.webp" % card_id
+	var path := "res://game/ui/pictures/%s.webp" % card_id
 	return load(path) if ResourceLoader.exists(path) else null
 
 
