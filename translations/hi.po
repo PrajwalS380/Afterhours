@@ -110,6 +110,9 @@ msgstr ""
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
 
+msgid "%d eliminations in one go"
+msgstr ""
+
 msgid "%d h ago"
 msgstr ""
 
@@ -3557,6 +3560,9 @@ msgstr ""
 msgid "One bounty is open across the city."
 msgstr ""
 
+msgid "One clean elimination"
+msgstr ""
+
 msgid "One crew holds the old Fort; up to 10 crews attack it through the outer walls, the courtyard and the clock tower. Attacking crews fight each other too: the crew holding the tower at the end wins."
 msgstr ""
 
@@ -6237,6 +6243,9 @@ msgid "YOU GOT OUT"
 msgstr ""
 
 msgid "YOU KNOCKED %s"
+msgstr ""
+
+msgid "YOUR BEST MOMENT"
 msgstr ""
 
 msgid "YYYY-MM-DD"

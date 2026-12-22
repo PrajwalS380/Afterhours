@@ -7,11 +7,14 @@ signal play_again
 signal back_to_menu
 signal people_requested
 signal afterparty_requested
+signal moment_requested
 
 ## Online matches: show "People from this match" (connect, vouch, report — Step 2.7).
 var show_people := false
 ## SP-006: a match played on the phone (vs bots, offline): the XP below is only a score; nothing is given or saved.
 var practice := false
+## L-522: there is a best moment to watch.
+var show_moment := false
 var _progress: Label
 
 
@@ -149,6 +152,8 @@ func show_results(results: Dictionary, you: String) -> void:
 	if show_people:
 		choices.push_front(["Afterparty", afterparty_requested])   # B-19: a short room for the real players
 		choices.push_front(["People from this match", people_requested])
+	if show_moment:
+		choices.push_front(["Watch your best moment", moment_requested])
 	for b in choices:
 		var btn: Button = UiKit.primary_button(b[0], 24) if b[0] == "Play again" else UiKit.button(b[0], 22)
 		btn.custom_minimum_size = Vector2(300 if b[0].length() > 12 else 220, 72)

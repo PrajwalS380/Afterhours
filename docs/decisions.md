@@ -680,6 +680,7 @@ Status key:
 | D-1568 | LAST CALL's walls in our own paint | **Recommended** | Apartments old cream, Market ochre, Rooftops faded blue, Docks office green-grey: our distemper shader instead of downloaded concrete photos. The crane, fish hall and pier use our own steel, plaster and boards (L-520). |
 | D-1569 | Plan: bigger than BGMI | **Recommended** | `docs/plans/bigger-than-bgmi.md`: where we are behind, where we can be far ahead, what brings players back, the order of work and the lines we do not cross (no paid chance, no guilt, no lost streaks). Judged by real BGMI players, not by us. |
 | D-1570 | Rivals | **Recommended** | In matches against bots, whoever takes you out is remembered on this phone; the next match says they are back and where they beat you; taking them out settles it. Bots only, never a real person. No reward and no change in difficulty (`Rivals`). |
+| D-1571 | Your best moment, played back | **Recommended** | After a match against bots, the results screen offers "Watch your best moment": the last seconds before your best elimination acted out again in the same streets, in widescreen, with three camera shots and slow motion on the hit (`BestMoment`, L-522). Close is always there. Nothing is saved or sent, and it changes nothing in the match. Left for later: online matches (the phone is not told who took whom out), moments in vehicles, saving or sharing a clip. |
 | D-1346 | Players see only the ping on the home screen | **Recommended** | The home screen printed 'Backend: NOT_CONFIGURED — Dev server not set up yet (OPS-006)' and the game-server state to every player. Now players see just the ping (MM-006 AC4); the backend and game-server lines show with SET → Show performance, for testing. |
 | D-1345 | The home room's bed is a real cot | **Recommended** | The bed in the home room was three boxes. It is now a cot built part by part: turned teak legs and side rails, a cotton mattress under a printed red sheet that drapes over the edges, a folded check blanket at the foot and a soft pillow with a seam. The phone and its hotspot stay where they were. |
 | D-1344 | Runners lean forward as a whole | **Recommended** | Running, only the chest tipped forward (about 10 degrees), so people ran bolt upright. The hips now tip forward too (0.09 rad at a full run), so the whole body leans into the stride like a real runner. Walking unchanged; looks only (movement is PlayerBody's). |
@@ -1530,6 +1531,7 @@ Status key:
 - 2026-12-22 — D-1568 recommended (Lead acting: our own wall paint in LAST CALL).
 - 2026-12-22 — D-1569 recommended (Lead acting: the plan to beat BGMI).
 - 2026-12-22 — D-1570 recommended (Lead acting: rivals).
+- 2026-12-22 — D-1571 recommended (Lead acting: best-moment replay).
 - 2026-12-19 — D-1346 recommended (Lead acting: dev status lines only with Show performance).
 - 2026-12-19 — D-1345 recommended (Lead acting: a real cot in the home room).
 - 2026-12-19 — D-1344 recommended (Lead acting: whole-body run lean).

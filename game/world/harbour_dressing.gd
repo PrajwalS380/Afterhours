@@ -19,22 +19,18 @@ static func materials(batch: GreyboxBatch) -> void:
 	var put := func(chunk: String, kind: String, m: Material) -> void:
 		if m:
 			batch.set_chunk_material(chunk, kind, m)
-	# The yard: every box is a shipping container in our own pressed steel (corrugated.gdshader, D-1566); the crane is old rusty
-	# green steel; the ground pieces between stacks stay the procedural wet road (it mirrors the lamps).
-	put.call("containers", "crane", h._d.surface("green_metal_rust", 0.25, {"wetness": 0.6, "metal": 0.7,
-		"tint": Color("b8862b"), "tint_amount": 0.55}))
-	# The Fish Market hall: stained concrete walls under its cold lamp. (Its roof is a "floor" box, so the floor
-	# material stays plain: a cracked floor texture read as a cracked ceiling, checked in shots 2026-12-10.)
-	put.call("fish_market", "market_hall", h._d.surface("dirty_concrete", 0.3, {"wetness": 0.6, "porosity": 0.7,
-		"tint": Color("8a7a5c"), "tint_amount": 0.45, "brightness": 0.9, "weathering": 0.8}))
-	# The apartment blocks: weathered concrete. (The warehouses keep their procedural brick with lit windows, like the
-	# Docks' warehouse; the metro keeps its tiled station.)
-	put.call("apartments", "wall", h._d.surface("concrete_wall_008", 0.3, {"wetness": 0.6, "porosity": 0.7,
-		"tint": Color("8f8a80"), "tint_amount": 0.3, "weathering": 1.0}))
-	# Market Square's shops and the fountain block: old painted plaster gone grey.
-	put.call("market", "wall", h._d.surface("dirty_concrete", 0.3, {"wetness": 0.65, "porosity": 0.6,
-		"tint": Color("9a8b70"), "tint_amount": 0.35, "weathering": 1.0}))
-	put.call("rooftops", "wall", h._d.surface("concrete_wall_008", 0.3, {"wetness": 0.6, "porosity": 0.7, "weathering": 1.0}))
+	# D-1568: our own materials. The yard's containers and crane (pressed steel, rust) and the Fish Market's plaster are
+	# Greybox's; the neighbourhoods get distemper in their own colours, stained by the monsoon.
+	put.call("apartments", "wall", _distemper(Color("a39a80"), 0.3))     # old cream
+	put.call("market", "wall", _distemper(Color("9c8158"), 0.35))        # ochre
+	put.call("rooftops", "wall", _distemper(Color("71858c"), 0.3))       # faded blue
+
+
+## Old outdoor wall paint: `peel` = how much has come away.
+static func _distemper(paint: Color, peel: float) -> ShaderMaterial:
+	var m := NightKit.plaster(paint, 0.0, peel, 1.0)
+	m.set_shader_parameter("room_h", 99.0)   # outside: no ceiling stain band on the upper floors
+	return m
 
 
 ## Props for both sectors. `water_z` is the shoreline.

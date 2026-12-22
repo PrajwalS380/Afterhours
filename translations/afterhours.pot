@@ -143,6 +143,10 @@ msgstr ""
 msgid "%d dmg · %s · %.0f m%s"
 msgstr ""
 
+#: game/modes/last_call/best_moment.gd
+msgid "%d eliminations in one go"
+msgstr ""
+
 #: game/crew/counter_intel.gd
 msgid "%d h ago"
 msgstr ""
@@ -1767,7 +1771,7 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
-#: game/business/business_scene.gd game/modes/prison/prison_scene.gd game/scenes/dates/photo_view.gd
+#: game/business/business_scene.gd game/modes/last_call/best_moment.gd game/modes/prison/prison_scene.gd
 msgid "Close"
 msgstr ""
 
@@ -4737,6 +4741,10 @@ msgstr ""
 
 #: game/ui/radio_briefing.gd
 msgid "One bounty is open across the city."
+msgstr ""
+
+#: game/modes/last_call/best_moment.gd
+msgid "One clean elimination"
 msgstr ""
 
 #: game/ui/social/siege_planning_screen.gd
@@ -8313,6 +8321,10 @@ msgstr ""
 
 #: game/ui/combat_hud.gd
 msgid "YOU KNOCKED %s"
+msgstr ""
+
+#: game/modes/last_call/best_moment.gd
+msgid "YOUR BEST MOMENT"
 msgstr ""
 
 #: game/onboarding/enter_night.gd

@@ -259,6 +259,7 @@ func _build_ui() -> void:
 		b.downed.connect(func(by: Node) -> void: hud.kill(by, _name(by), _name(b), true))
 		b.died.connect(func(by: Node) -> void: hud.kill(by, _name(by) if by else "Bleed-out", _name(b), false))
 	_start_rivals()
+	_start_moments()
 
 
 func _top_label(y: float, font_size: int) -> Label:
@@ -383,6 +384,10 @@ func _on_match_ended(results: Dictionary) -> void:
 		_save_case_clues(results)
 	if rivals:
 		results["rival_line"] = rivals.result_line(_rival_lost, _rivals_settled)
+	if moment:
+		moment.close()
+		_results.show_moment = moment.has_clip()
+		_results.moment_requested.connect(_watch_moment)
 	_results.show_results(results, "You")
 	if online:
 		_show_match_progress()
@@ -421,6 +426,23 @@ func _save_case_clues(results: Dictionary) -> void:
 	store.add_secured(str(case_file.case_id), mine)
 	if BackendService.status == BackendService.Status.CONNECTED:
 		store.sync(str(case_file.case_id), SocialApi.new())
+
+
+var moment: BestMoment = null         ## L-522: only in matches against bots on this phone
+
+
+func _start_moments() -> void:
+	if online:
+		return
+	moment = BestMoment.new()
+	add_child(moment)
+	moment.watch(player, bodies)
+	moment.finished.connect(func() -> void: _layer.visible = true)
+
+
+func _watch_moment() -> void:
+	_layer.visible = false
+	moment.play()
 
 
 var rivals: Rivals = null            ## D-1570: only in matches against bots on this phone
