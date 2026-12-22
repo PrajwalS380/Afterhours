@@ -1,0 +1,215 @@
+@House maker|Buildings made the way real ones are.
+Frame that carries its load|Any plan stands by the civil rules, or is refused with a reason|1|L
+Walls, floors, roofs in layers|A broken corner shows brick, plaster and paint|1|M
+Services|Every lamp has a wire to a meter, every tap a pipe to a tank|1|M
+Life by person|Two homes with the same plan look like different people live there|2|M
+Ageing by rain and touch|Dirt lies where rain and hands would put it|2|M
+No two outlines alike|A machine finds no pair in a street of 40|2|S
+Weaker versions|Three versions made by itself, no jump seen at walking speed|2|M
+@Ground, water, weather|A world that behaves.
+Rain on real surfaces|14 surfaces differ in picture and sound|1|M
+Water finds the drain|After 10 minutes of rain, puddles are where the street is low|1|M
+Tide|Same tide for everyone, tables in the game are right|4|M
+Snow that remembers|Tracks stay 20 minutes, load builds, slides are fair|5|L
+Sand that moves|A door is buried by hand-width in one night|5|M
+Fog with rules|Sight distance is the same on all phones|2|S
+Ice and sound|Cracks grow with loudness for all alike|5|M
+@People who look alive|Faces, bodies, cloth.
+Skin and eyes|Close face by a lamp wins 6 of 10 against BGMI|1|L
+Hands|Can hold a cup, key, rope and gun without gaps|1|M
+Cloth with folds|Folds belong to the pose, wet cloth hangs|1|L
+Fifty different people|No twins in a crowd of 50|2|M
+Bodies of every kind|Wheelchair, limb, age, size all play fully|4|L
+Breath and small movements|Nobody is ever frozen, except the Stopped|1|S
+@Movement|Weight in every step.
+Feet on the ground|No sliding over 2 cm at walking, on stairs and slopes|1|M
+Turn, stop, start|No snap. Body leans first|1|M
+Hands on doors and ledges|Contact within 3 cm|1|M
+Climb by real holds|If there's no hold, there's no climb|4|L
+Two-person actions|Search, help, carry with no gaps in 6 body sizes|3|L
+Ropes for ten|A fall is shared, a lost player holds|5|L
+@Residents and city|Everyone has a life.
+Timetable for 1,500|Any resident can be found where they should be|3|L
+Memory of deeds|I'm greeted by what I did 10 nights ago|2|M
+Moods of districts|After three robberies shutters are half down|4|M
+Rumours|A true thing I did comes back to me changed|4|M
+Newspaper|Next day's page has my night, without my name unless allowed|2|M
+Gangs that decide|A gang expands, splits or rests by its own reasons|4|L
+Night Police procedure|Ask, look, chase, arrest scene of under 2 min|3|M
+@Clothes, food, body|Decisions, not chores.
+Five numbers per garment|Changing coats changes the night|1|S
+Look over function|Bought look shows, found coat warms|2|S
+Cooking for four|A meal is a scene of 40 s|2|M
+Care by another person|Twice as fast, both get calm|2|S
+Thirst only in dry lands|Never shown elsewhere|5|S
+@Home building|A house that stands.
+Snap by structure|A beam without post can't be placed|2|L
+Bad building shows signs|Two nights from sign to loss|4|M
+Break-in with trace|Every thief leaves one true clue|4|M
+Hidden room|Can be found by measuring inside and out|4|S
+Homes that travel|Houseboat arrives with everything|5|L
+Whole street moves|Nobody loses a thing in a collision|5|M
+@Dogs and others|Company that isn't sold.
+The dog chooses|After three kind nights, never bought|2|M
+Fears and warnings|It avoids one street and one liar|2|S
+Animals notice first|Crows leave before the storm|1|S
+Never hurt|No player can hurt an animal|1|S
+@Vehicles|Weight, wheels, water.
+Tuk-Lite|Feels right on wet tram rails to a real driver|3|L
+Motorbikes|Lean, slide, passenger who reacts|4|M
+Boats|Waves, rope, landing|4|M
+Tram and train on time|I can plan a robbery with the timetable|4|L
+Damage by part|A broken lamp makes me hard to see, for good and bad|4|M
+Owner looks for it|A stolen car is a story|4|S
+@Great jobs|Plans that go wrong nicely.
+Six layers|Each job has rumour to way out|4|L
+Three doors|One without a shot|4|M
+Rival groups|Two groups can meet and choose|4|M
+Night seed|Guards and rooms differ each night|4|M
+Fake and marked money|One in five, can be found out|3|S
+@Frights|Fear with respect.
+Sixty small frights|None repeats in 30 nights|2|M
+3:17 silence|All sound stops for a minute on all phones together|1|M
+Calm nights|Full story without frights|2|S
+Fight by ear|Can be won with eyes closed|4|M
+Mirror hall|Wrong reflection is always fair|5|L
+@Levels|Frames written by hand.
+Levels 1–5|15 test cases each, solve rate 60–85%|1|L
+Levels 6–25|Same, plus set pieces|4|XL
+Levels 26–43|Survival and trust|5|XL
+Ten question families|Never two alike in a row|2|M
+Family truth|Five versions, 30 hints each, no contradiction|4|L
+Watch powers|24, none helps to shoot|2|M
+After 720|Endless cases never run dry|6|M
+@Case factory|Always a fresh one.
+Counter and mix|No repeat in the full test|1|M
+Epochs|New pieces never bring old cases|2|M
+Solver and attack|One answer, any clue may be lost|1|L
+Ready shelf|200 per open level, alarm at 50|3|S
+Story words in four languages|Reads like a person wrote it|2|L
+Clue on others|Moves within 60 s, never to blocked people|3|M
+@Partner and betrayal|Trust that can break.
+Shared case|Each sees other clues|4|M
+Eight companions|Each disagrees with me at least once a night|2|L
+Secret orders|Both get one, refusing costs nothing|5|M
+Forgive|Rare thing for both|5|S
+Part ways|One tap, no public word|4|S
+@Crews|Small families.
+Make, join, leave|Three taps|4|M
+Law from sentences|Breaking it shows in the story|4|S
+House and ledger|Everyone can read who took what|4|M
+Leader gone|Keeper leads after 21 days|4|S
+@Gestures and phrases|Speaking without typing.
+Forty gestures|Readable at 25 m|2|M
+Two hundred phrases|Right in every launch language|3|M
+Flowers instead of voice|Oranthe can be played in silence|6|M
+@Photo and film|Remember the night.
+Camera with film|What I photograph is what was there|4|M
+Night film|20 s in under 20 s of waiting|4|L
+Album|Five city photos each month|4|S
+Hide faces|Others only with their yes|4|S
+@Suits|Six at launch.
+Suit builder's check|60 movements, all bodies, no holes|2|M
+Stages by deeds|Counter is right after phone change|2|M
+Six launch suits|Each wins 7 of 10 against a BGMI suit picture|4|XL
+Weather states|Rain changes Monsoon Queen within 5 s|4|M
+Outline and glow limit|Machine refuses unfair ones|2|S
+Lend for a night|Comes back by itself|4|S
+Memory lining|My five nights, right names, allowed only|4|M
+@Other looks|Forty families of finishes and more.
+Finish as data|One family fits a new gun in a day|2|M
+Watch cases|Opening sound and light differ|2|S
+Masks and sketches|Newspaper can't show what a mask hid|4|S
+Entrances|Under 5 s, nobody can be hurt|4|M
+Everyday clothes that mix|600 pieces, no holes|5|XL
+@Shop|Calm and clear.
+Street of shops|No window opens by itself|4|M
+On me first|Try everything, turn, in rain and light|4|M
+Ordered vault|Shows all ten, gives the next|4|M
+Chance vault, off|Same show, chances checked by 10 million test turns|4|M
+Return within 48 h|Coins back at once|4|S
+Limits|Lower now, raise tomorrow|4|S
+@Payment plugs|Any company.
+Fake company|14 failures, all end right|2|M
+Google Play|Test buyers paid once, refunded once|4|L
+Razorpay on the web|Same|4|M
+Apple|Same|6|M
+Rule lock|A forbidden choice can't be saved|4|S
+Hourly repair|No order older than 3 h in doubt|4|M
+@Night Pass and Plus|Without fear of missing out.
+Pass that can be finished later|Old passes stay open|4|M
+Plus|Cancel in two taps, keep everything claimed|4|M
+@Episodes|The world changes.
+Planner|Warns under three ready|3|M
+Acts and lasting change|Old and new players see the right city|3|L
+Memory version|Playable later without the vote|4|M
+First three episodes|Each tested by 30 people|4|XL
+Votes|One per person who played|4|S
+@The collision|The great moment.
+Shake, sea, shore, impact|10 min, playable, never unfair|5|XL
+Two world stages side by side|Friends can cross to the earlier one|5|L
+Map tears|Paper tears on my own map|5|M
+@Screens|Room as menu.
+The room|Eleven things, all understood by 8 of 10 without words|1|L
+590 states|Each has a drawing and a test|4|XL
+Newspaper reader|Readable on 4.7 inch|2|S
+Loading as part of the world|No bar, a tram ride|2|M
+@Buttons|All yours.
+Place, size, shape, way|64 actions, 12 slots|2|L
+Share by code|Works across screen shapes|4|S
+Range inside editor|Test within 2 s|2|M
+Gyro for each scope|Three ways|2|S
+@For everyone|Nobody stands outside.
+Picture of sound|Direction, kind, strength|2|M
+Three colour palettes|All clues readable|2|S
+Screen reader for menus|Whole room by voice|4|M
+One hand|A full night|4|M
+@Languages|Written, not translated.
+Four launch languages|Native reader says yes|4|L
+Clues of language|Own version for each|4|M
+Read aloud|All texts|4|S
+@Sound|Half the game.
+Sound through doors|I can tell which door is open|1|L
+City layers|Know the district with closed eyes, 8 of 10|2|L
+Melody with a wrong note|Appears in each land|4|M
+Voices of main people|After the owner's yes|4|L
+Headphone night|Full level on black screen|5|M
+@Island server|Fifty people.
+Load test with 50 and 120|95% under 28 ms on one core|3|L
+Join fault under load|No player ever gets an empty world. Known today, cause unknown|3|M
+Only what can be seen|Test client sees nothing behind walls|3|L
+Hand over from bot|Nobody notices in a video test|3|M
+Snapshot and events|Crash test loses under 60 s, no money|3|L
+Warm islands|Walking within 15 s|3|M
+@Brain|One truth.
+New data tables|Move from old ones and back tested|3|L
+99 calls|Each tested with a stranger's account|3|XL
+Own request numbers|Repeats are harmless|3|M
+Export and delete|Under 7 days, proven empty|4|M
+@Free now, paid later|Four profiles.
+dev-free on 2 cores|Whole stack and one island on 2 cores, 12 GB|3|M
+Switch profile|From one host to another in under 2 h, back in 10 min|3|M
+Cost alarm|At 50, 80 and 100%|3|S
+Plug tests nightly|All kinds|2|M
+Shadow mode|Differences listed|4|M
+@Makers' desk|Things without code.
+Item form|A new watch case live in 30 min of work|2|M
+Two people for live|Nobody can do it alone|4|S
+Report queue|Next case, clear proof, due time|3|M
+Settings with 1% first|Undo in 60 s|3|M
+@Watching and tests|Know before players do.
+Walk every road|No 60 m without a decision|2|M
+Blind picture kit|Clips cut and mixed by itself|1|S
+Phone lab|12 real phones each release|4|M
+Picture compare|Nightly, differences shown|2|M
+Ten times load|Before launch|4|M
+@Law and care|Before money.
+Complaints officer page|Name, address, time limits|4|S
+Age signs|Two or more, no photo kept|4|M
+Consent one by one|Works fully when refused|4|S
+Decision by the authority|Asked and answered|4|M
+Help for a hard moment|Kind words, local numbers|3|S
+@iPhone|Same game.
+First night on iPhone|Same picture within one tier|6|L
+Play together|Android and iPhone on one island|6|M
+Store rules|Approved at first or second try|6|M

@@ -1,21 +1,23 @@
 # KAALVANSH master plan
 
-The owner approved all of this on 2026-12-22 (D-1621 to D-1627). The goal is in `docs/goal.md`.
+The owner approved all of this on 2026-12-22 (D-1621 to D-1627; details decided by the Lead in D-1628 to D-1635). The goal is in `docs/goal.md`.
 
 | File | What it is |
 |---|---|
-| `page.src.html` | The plan itself: story, map, money, architecture (HLD), detailed design (LLD), tests, order of work, open decisions |
-| `content.py` | All lists: 150 mysteries, 110 ideas, 76 stories (KV-101…), hard cases, 12 episodes, case pieces. **Edit here.** |
-| `machine.js` | The demo that gives every player a different case. All 108,000,000 cases were run: no repeats. The game must use a secret seed on the server |
-| `build.py` | Makes `page.html`, `stories.md` and `mysteries.md`. Run it after every edit and commit the results |
+| `bible/NN-*.md` | **The full plan, 40 chapters. Edit here.** Start with 01, 37 (order of work), 38 (backlog), 39 (decisions and open questions) |
+| `bible/levels_*.txt`, `detail43.txt`, `guns.csv` | The 720 levels, levels 1–43 in full, the 56 guns |
+| `bible/checks_*.py` | Scripts that prove the numbers: guns, vault, economy, cases, capacity |
+| `content.py` | Kalapur's levels, 110 ideas, first 76 stories and hard cases, case pieces |
+| `page.src.html`, `machine.js` | The illustrated part and the case demo |
+| `build.py` | Makes `page.html` (everything in one page, with search) and `levels.md`. Run it after every edit and commit the results |
 | `art/`, `img/` | Our own painter (`node render.js <scene> 1600 900 3`) and its pictures. They set the mood, they are not game screenshots |
 
 ## Order of work
-1. **First night**: one lane, rain, shelter, hold-up, 49 bots, level 1 in three versions. In parallel, the engine look-off (open).
+1. **First night**: one lane, rain, shelter, hold-up, 49 bots, level 1 in three versions. Then the engine look-off, before step 2.
 2. **Content shelf and the Clockmaker suit**, first plugs.
 3. **Fifty real people online**, voice, homes that follow you.
-4. **All of Kalapur** (levels 1–25), payments, three finished episodes, launch.
+4. **All of Kalapur** (levels 1–43), payments, three finished episodes, launch.
 5. **Collision, migration, Al Sahra, monthly episodes.**
 6. **iPhone and the other islands.**
 
-Today's graphics are to be **replaced, not polished**. Each story's "Today" column says what already exists underneath.
+Today's graphics are to be **replaced, not polished**. The backlog's "Today" column says what already exists underneath.

@@ -1,0 +1,228 @@
+@Shinrai|464|XI|Rain alleys, bullet trains and a city that never blinks.
+*Shinrai
+The capsule hotel|Capsule 317 is occupied and empty at once.
+The lost property robot|It returned something you have not lost yet.
+The karaoke confession|One room records every song. One song is a murder.
+The convenience store at 3|It has sold the same sandwich to the same man each night. He is not hungry.
+The origami trail|One paper crane at every crime, each folded a little better.
+The elevator girl's bow|She bows to someone standing behind you.
+The rented family|You hire a father for a day, and he knows too much.
+The silent carriage|Nobody may speak, and somebody is asking for help.
+The bathhouse tattoo|A map is divided between five strangers' backs.
+The claw machine|One prize looks at you.
+The vertical graveyard|One light is on for a person who is still alive.
+The masked idol|Four singers, five voices, and the fifth has a grudge.
+The knife maker's test|One blade has been used, and it is the clean one.
+The robot dog's loyalty|It waits every night at a door that was bricked up.
+The seventh floor garden|A tree has grown through six floors of tenants, and they all lied about it.
+The rain that skips one street|It has been dry there for years.
+The emergency exit|A thousand people use it daily. It leads somewhere only at 3:17.
+The ghost follower|An account posts your photo before you take it.
+The arcade thief|He never plays. He listens to the machines.
+The lantern festival error|Each lantern carries a name. One name is not dead.
+@The White Nothing|509|the crossing to XII|Fog with no ground and no sky. You walk by sound.
+The first step|There is a floor only where you believe the voice.
+The rope that goes on|You follow it for an hour, and it is tied to you.
+The other party|They are lost too, and they have your names.
+The white door|It stands alone, and there is a queue.
+The colour that came back|Something red, far away. It is moving.
+The counting game|Every ten steps someone counts. Someone counts wrong on purpose.
+The warm fog|It is breath.
+The silent bell buoy|It moves as if it were ringing.
+The memory toll|Pay with a small one. They do not say which are small.
+The figure who waits|He keeps the same distance, whatever you do.
+The upside-down footprints|Someone is walking beneath you, foot to foot.
+The dropped coin|You hear it land a minute later.
+The voice of home|It calls you for dinner. Do not answer twice.
+The edge|Someone built a chair here, to watch nothing.
+The last sound|After it there is none, and the island begins.
+@The Twelfth Hour|524|XII|No night, no day, no shadow. The hour the Hourless built for themselves.
+*12:0-15
+The hotel of perfect days|Every guest is living their best day again. One of them wants to stop.
+The tailor of faces|He is out of yours, and offers a similar one.
+The museum of small lies|Every lie you have told in the game is under glass.
+The child who draws doors|They open.
+The dinner without hunger|A hundred courses, and nobody remembers taste.
+The photographer of nothing|Her pictures are blank until you leave.
+The orchestra of clocks|One ticks. The rest are ashamed.
+The swimming pool of light|Nobody comes out wet, and somebody has not come out.
+The shop of last words|You may buy one, and must return another.
+The garden of glass hours|Pick one, and somebody somewhere sits down and does not get up.
+The gentleman's agreement|It has been binding for 288 years, and it has a spelling mistake.
+The room of all your rooms|Each home you have built is here, with the wrong person in it.
+The servant's bell|It is connected to Kalapur.
+The honest mirror|It shows what you did to get here.
+The queue for morning|People have paid to be first. There is no morning.
+The librarian of unlived lives|Yours is overdue.
+The elevator to the sun|It has one button, and it is broken from being pressed.
+The woman who bought a century|She is bored, and she wants to sell.
+The thief who returned|Your brother's hiding place, and his third knock.
+The Hourless trial|They put time itself on trial. You are its lawyer.
+The poison of enough|One of them has asked for no more, and the others are afraid of it.
+The clockwork servants|They were people, for a while.
+The unlocked cage|Nobody has tried the door.
+The account closes|One page of the ledger is torn out. It is about the first theft.
+The bridge of refusals|Everyone who ever said no to the Hourless is remembered here, on one short wall.
+The tea with the founder|One hour, no lies on either side, and you may ask three things.
+The theft of a smile|A guest cannot smile any more. It is being worn by somebody else.
+The sealed wing|Here they keep the ones who changed their minds.
+The party's last guest|Everybody leaves at the same second, except you.
+The door marked I|Every way back is closed, and the only way home is forward.
+@The Root Bridge|569|the crossing to I|A bridge grown by a forest that is moving toward you.
+The bridge that hurries|It is growing faster behind you than ahead.
+The bark with writing|It is a diary, and the tree wrote it.
+The firefly signal|Someone has taught them an alphabet.
+The sleeping giant root|Do not step on the scar.
+The seed carrier|She carries one seed, and three groups want her stopped.
+The hollow drum|Who beats it brings the forest closer.
+The mushroom ring|Everything inside it is one hour older.
+The monkey thieves|They steal only what is stolen.
+The rain inside|It rains in one tree only.
+The guide who is lost|He admits it, and that is why you should follow him.
+The amber room|A moment is kept inside, and it is about to be continued.
+The falling bridge|Everyone must stand where the bridge wants them.
+The feather trail|All from the same bird, and none of them has fallen.
+The rope maker's daughter|She ties a knot that only one family knows. It is yours.
+The forest's edge|The trees stop. They are waiting for you to choose.
+@Vanagiri|584|I|A forest that moves at night. Villages move with it.
+The village that walked|You slept in the north and woke in the west.
+The tiger who is a rumour|Everybody has seen it. Nobody has seen the same one.
+The drum that must not stop|Someone has beaten it for eleven years. Their hands are changing.
+The honey tree quarrel|Two villages own one tree, and it has moved again.
+The mask in the river|It looks up at whoever drinks.
+The healer's empty shelf|One jar is missing, and one patient is better.
+The path that forgets|It has no memory of you coming back.
+The bamboo telephone|It carries voices from the village that vanished.
+The stone that sweats|It knows when rain comes, and when a liar does.
+The hunter's apprentice|She tracks people by what they are afraid of.
+The feast of masks|Everyone is wearing an animal. One animal is wearing a person.
+The hidden tea garden|It is tended nightly by someone who is not alive or dead.
+The twin waterfalls|One flows up.
+The ranger's notebook|He counted the trees. The number went down by one, politely.
+The fire that was not hot|A village burned, and nothing in it is black.
+The elephants' road|They walk round one empty place, always.
+The leaf letters|Children read them. Adults pretend they can't.
+The lost survey team|Their camp is perfect, and their instruments all point at you.
+The weaver bird's thief|A nest is made of gold thread from your grandfather's coat.
+The river stone court|Each villager drops a stone. One stone was dropped twice.
+The night orchid|It blooms where somebody was forgiven.
+The deaf forest|No sound in one clearing, not even your heart.
+The log driver's song|Sing it wrong and the river closes.
+The charcoal portrait|It is drawn new every night on the same rock.
+The two-tailed kite|It is signalling to someone above the trees.
+The old woman's cat|She has had the same cat for ninety years, and it is a different cat.
+The boundary stones|Somebody moves them one hand closer each night.
+The swallowed halls of nobody|Empty stone rooms, built for no one, swept every night.
+The poison dart maker|His darts put people to sleep, and one person is not waking.
+The leech doctor|He knows whose blood it is.
+The moonless hunt|You are the deer. Those are the rules, and you agreed to them.
+The tree house bank|It lends time in leaves.
+The hornbill's call|It repeats your name the way your father said it.
+The snare for a giant|Something large was here, and left politely.
+The forest's debt|It gave shade for eleven years, and it is asking.
+The lantern beetle|One light in a million is mechanical.
+The burnt map|The unburnt part shows where the burnt part is.
+The bridge of names|Each plank is a person. One plank is blank.
+The sleeping village's dream|You walk in it, and somebody recognises you.
+The cave of hands|Hundreds of handprints, and one is still wet.
+The rootless man|He has no hour, no home and no shadow, and he is happy.
+The gift that must be refused|Everyone who took it is here.
+The Hourless lodge|They hunt people who do not know they are being hunted.
+The night the forest stops|It has arrived. Look what it was walking toward.
+The keeper of Vanagiri|The forest is the keeper, and it asks its question with every leaf.
+@The Storm Wall|629|the crossing to II|A hurricane that has not moved for eleven years. You go through it.
+The still edge|A line on the water, with calm on one side and roaring on the other.
+The eye watchers|They live in the calm, and they never look up.
+The ship in the wall|It sails round and round, and waves.
+The lightning's favourite|It strikes the same man each night, and he is fine.
+The rope across the eye|Someone crossed before you, from the inside.
+The barometer's lie|It says fair weather. It has never been wrong.
+The flying roof|Someone is asleep on it.
+The storm's voice|Slow it down, and it is a person speaking.
+The drowned radio|It gives the names of ships that will sink.
+The cargo of umbrellas|Forty crates, and one is full of rain.
+The mast test|One must climb, and everyone voted for somebody else.
+The green flash|For one second everybody saw their own death. One person smiled.
+The empty lifeboat|Full of things nobody would leave behind.
+The second eye|There should be only one.
+The way through|The storm opens for the person who stops fighting it.
+@The Tin Coast|644|II|A shipbreaking beach where giants come to die.
+The ship that would not break|Every tool that touches it breaks instead.
+The cutter's count|Forty went into the hull, and forty-one came out.
+The captain's cabin|It is locked, and the captain is outside, asking to be let in.
+The market of ships' things|A compass that points to the person who sold it.
+The rivet boy|He is fifty now. He knows which rivet not to touch.
+The oil portrait|A slick on the water keeps making one face.
+The siren at low tide|It calls a shift that ended eleven years ago.
+The bell from the ghost ship|The ship with no crew was broken here. The bell is not for sale.
+The two hulls|Two ships with one name, and one crew.
+The welder's eyes|He sees only what is made of iron, and he can see you.
+The union of the Stopped|They stand in the surf, and the bosses count them as staff.
+The propeller|It turned last night, on dry land.
+The nurse with no hospital|She treats wounds before the accidents.
+The chain of hands|Everyone carries plates up the beach. One pair of hands is missing between two people.
+The insurance man|Every ship he insured sank. He is honest, and terrified.
+The painted ship|A new name over an old one, over an older one. The first is yours.
+The rat catcher's flute|The rats left. Then something else did.
+The night launch|A ship goes back to sea without anyone deciding to.
+The toll of the cutters|Each keeps one bolt for every friend. One man has too many.
+The lighthouse of scrap|It is built from drowned lights.
+The dismantled dream|A passenger liner's ballroom, and the band is rehearsing.
+The bribe|It was refused. Then why is everyone spending it?
+The tattooed manifest|The cargo list is written on nine sailors.
+The iron tide|Magnets under the sand move everything a metre east each night.
+The welder's daughter|She found a letter inside a sealed pipe, dated tomorrow.
+The empty tanker|It echoes with a conversation between your parents.
+The strike|No one will work on the red ship. No one will say why.
+The diver's lamp|It is burning at the bottom of a dry hull.
+The flag with thirteen hours|It flies from a ship no country owns.
+The sinking house|It was made from ship doors, and all of them open to the sea.
+The broken figurehead|She has turned her face to the wall.
+The weigher of souls|The scale is wrong by one person.
+The mutiny vote|Everybody voted no. It happened.
+The tar footprints|They walk up the side of a ship.
+The last voyage log|The final entry is a drawing of you, as a child.
+The cook's knife|It has cut only bread, and it is evidence.
+The anchor thief|Forty tonnes gone in one night, quietly.
+The porthole|Look through it and the beach is full of living ships.
+The gas cutter's flame|It burns blue, except near a lie.
+The dry storm|Everything shakes, and there is no wind.
+The orphan ship|It came by itself to be broken, and it is afraid.
+The auction of the sea|Somebody is selling it, by the hour.
+The Hourless fleet|They are leaving, all of them, and they have left someone behind.
+The tow home|One ship still floats. Someone must stay to cut it loose.
+The keeper of the Tin Coast|He breaks his own clock every night, and every night it mends.
+@The Long Way Home|689|the crossing to III|The sea between the last hour and the first. You have been here before.
+The familiar rain|You can smell Kalapur before you see it.
+The crew of everyone|All your old partners have a cabin. One has not opened the door.
+The debt collector|Every favour you owe is on board.
+The map completes|One white space is left, and it is where you started.
+The stowaway from level 1|The voice from the first call, in person.
+The storm of memories|Each wave is a night you played.
+The traitor's cup|You know who. They know that you know.
+The night of eleven clocks|All of them tick in the hold, and they disagree by one minute.
+The letter you wrote|You find it, dated next week, and it is time to write it.
+The last campfire|One true story, one false, and this time yours decides something.
+The harbour lights|There is one lamp too many. Gopi has been waiting to tell you.
+The city that waited|They look older. You do not. Check your shadow.
+The Hourless blockade|They are not hiding any more.
+The empty seat|Someone gives up their place in the boat.
+The shore of level 1|Same lane. Same rain. The phone is ringing.
+@Kalapur, again|704|III|Home, at three o'clock. Seventeen minutes are left.
+The room locked from inside, again|You are the tenant. The tea is hot.
+The man with your face, again|He opens the door, and he is glad to see you.
+The postman's last envelope|The frozen postman's last envelope. You may open it now.
+The seventh chair|Somebody finally sits in it.
+The keeper of the great clock|Your grandfather turns round.
+The one who loved you|They tell you why, and you may be angry.
+The last vault of clocks|Mr Oberoy has one request, and it is reasonable.
+The judgement of fifty|Everyone on this island has one vote and one minute.
+The first theft|You are asked to do it once, to understand it.
+The rain that stopped|For the first time in eleven years, Kalapur is quiet.
+The last lamp|Gopi asks you to light it.
+The names of the Stopped|They are read aloud, all of them, by everyone, and it takes a night.
+The unsolved case|One question here has never been answered by anyone. All the players' hidden pieces fit together.
+*12:16-17
+The hand on the clock|It is your own.
+The choice|Start time, keep the night, or break the clock.
+The morning after|What you chose is waiting outside your door.
