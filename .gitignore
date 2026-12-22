@@ -1,6 +1,8 @@
 # Godot
 .godot/
 *.import
+# …except the heroes: how they import (no simplified copies, phone texture compression) is part of the art (D-1556)
+!game/art/characters/heroes/*.import
 export_credentials.cfg
 # Build output
 build/
@@ -30,3 +32,6 @@ addons/afterhours_phone/bin/
 
 # Android build template (installed by CI: godot --install-android-build-template)
 /android/
+
+# Python
+__pycache__/

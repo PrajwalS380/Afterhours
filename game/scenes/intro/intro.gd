@@ -51,10 +51,14 @@ var caption := ""
 var _ui: CanvasLayer
 var _call: Control
 var _call_bg: ColorRect
+var _caller: CallerRing
 var _slider: HSlider
 var _caption_label: Label
 var _skip: Button
 var _title: Control
+var _title_col: VBoxContainer
+var _royal: RoyalBackdrop
+var _theme: AudioStreamPlayer
 var _cam: Camera3D
 var _flash: DirectionalLight3D
 var _blocks: Array[ShaderMaterial] = []
@@ -161,6 +165,7 @@ func goto(b: Beat) -> void:
 		Beat.TITLE:
 			_say("")
 			_place_title_camera()
+			_show_royal()
 			if touch:
 				touch.visible = false
 				touch.enabled = false
@@ -203,7 +208,8 @@ func _tick_call(delta: float) -> void:
 		Haptics.buzz(500 if loud else 350, 0.8 if loud else 0.5)
 	# The screen pulses with the ring; with Haptics off this is the visual stand-in for the vibration (AC10).
 	var pulse := (sin(beat_t * TAU / RING_EVERY_S) * 0.5 + 0.5) * (0.22 if loud else 0.1)
-	_call_bg.color = Color(0.03, 0.04, 0.07).lerp(Color("3dd6ff"), pulse)
+	(_call_bg.material as ShaderMaterial).set_shader_parameter("pulse", pulse * 4.0)
+	_caller.beat = fmod(beat_t, RING_EVERY_S) / RING_EVERY_S
 
 
 func answer() -> void:
@@ -435,31 +441,66 @@ func _build_ui() -> void:
 	_call = Control.new()
 	_call.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ui.add_child(_call)
-	_call_bg = ColorRect.new()
+	_call_bg = ColorRect.new()                     # D-1556: the wet window over the city, lit by each ring
 	_call_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_call_bg.color = Color(0.03, 0.04, 0.07)
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://game/art/shaders/wet_window.gdshader")
+	_call_bg.material = glass
+	_call_bg.resized.connect(func() -> void: glass.set_shader_parameter("aspect", _call_bg.size.x / maxf(_call_bg.size.y, 1.0)))
 	_call.add_child(_call_bg)
+	_caller = CallerRing.new()
+	_caller.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_call.add_child(_caller)
 	var col := VBoxContainer.new()
 	col.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	col.custom_minimum_size = Vector2(560, 0)
-	col.position = Vector2(-280, -220)
-	col.add_theme_constant_override("separation", 18)
+	col.position = Vector2(-280, -28)
+	col.add_theme_constant_override("separation", 8)
 	_call.add_child(col)
-	col.add_child(UiKit.label("Unknown number — Kalapur", 34, UiKit.TEXT))
-	col.add_child(UiKit.label("Incoming call…", 22, UiKit.MUTED))
-	col.add_child(UiKit.label("Swipe to answer  →", 22, UiKit.OK))
+	for l: Array in [["Unknown number — Kalapur", 38, UiKit.TEXT], ["Incoming call…", 21, Color(0.86, 0.88, 0.95, 0.75)]]:
+		var tl := UiKit.label(l[0], l[1], l[2])
+		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(tl)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 26)
+	col.add_child(gap)
 	_slider = HSlider.new()
-	_slider.custom_minimum_size = Vector2(560, 90)
+	_slider.custom_minimum_size = Vector2(560, 88)
 	_slider.max_value = 100.0
+	var pill := StyleBoxFlat.new()
+	pill.bg_color = Color(1, 1, 1, 0.10)
+	pill.border_color = Color(1, 1, 1, 0.16)
+	pill.set_border_width_all(1)
+	pill.set_corner_radius_all(44)
+	pill.content_margin_top = 44
+	pill.content_margin_bottom = 44
+	_slider.add_theme_stylebox_override("slider", pill)
+	for st: String in ["grabber_area", "grabber_area_highlight"]:
+		_slider.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	var knob := CallerRing.knob()
+	for ic: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		_slider.add_theme_icon_override(ic, knob)
 	_slider.value_changed.connect(func(v: float) -> void:
 		if v >= 90.0:
 			answer())
 	_slider.drag_ended.connect(func(_changed: bool) -> void:
 		if beat == Beat.CALL:
 			_slider.value = 0.0)
+	var hint := UiKit.label("Swipe to answer  →", 22, Color(0.92, 1.0, 0.94, 0.85))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slider.add_child(hint)
 	col.add_child(_slider)
-	var dec := UiKit.button("Decline", 22, decline)
-	dec.custom_minimum_size = Vector2(0, 72)
+	var dec := UiKit.button("Decline", 20, decline)
+	var red := StyleBoxFlat.new()
+	red.bg_color = Color(0.72, 0.1, 0.12, 0.9)
+	red.set_corner_radius_all(32)
+	for st: String in ["normal", "hover", "pressed"]:
+		dec.add_theme_stylebox_override(st, red)
+	dec.custom_minimum_size = Vector2(200, 64)
+	dec.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(dec)
 	_caption_label = UiKit.label("", 26, UiKit.TEXT)
 	_caption_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -476,21 +517,67 @@ func _build_ui() -> void:
 	_title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_title)
-	var tcol := VBoxContainer.new()
-	tcol.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	tcol.custom_minimum_size = Vector2(760, 0)
-	tcol.position = Vector2(-380, -120)
-	tcol.add_theme_constant_override("separation", 20)
+	var tcol := VBoxContainer.new()                            # D-1556: the crest and name on the left, the hero on the right
+	tcol.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	tcol.offset_left = 64
+	tcol.grow_vertical = Control.GROW_DIRECTION_BOTH
+	tcol.add_theme_constant_override("separation", 22)
 	_title.add_child(tcol)
-	var name_label := UiKit.label("AFTERHOURS", 72, UiKit.NEON)
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tcol.add_child(name_label)
-	var line := UiKit.label("The city only lives at night. Tonight, it's looking for you.", 24, UiKit.TEXT)
+	_title_col = tcol
+	var mark := RoyalWordmark.new()
+	mark.letter_h = 78.0
+	mark.crest = true
+	tcol.add_child(mark)
+	var line := UiKit.label("The city only lives at night. Tonight, it's looking for you.", 23, Color("fbeccb"))
+	line.autowrap_mode = TextServer.AUTOWRAP_OFF
 	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line.add_theme_color_override("font_outline_color", Color(0.08, 0.02, 0.04, 0.8))
+	line.add_theme_constant_override("outline_size", 6)
 	tcol.add_child(line)
 	var enter := UiKit.button("ENTER THE NIGHT", 30, enter_night)
-	enter.custom_minimum_size = Vector2(0, 88)                 # ≥ 56 dp, one thumb (DR-003 AC6)
+	RoyalUi.dress_gold(enter, 32)
+	enter.custom_minimum_size = Vector2(440, 92)               # ≥ 56 dp, one thumb (DR-003 AC6)
+	enter.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	tcol.add_child(enter)
+
+
+## D-1556: the title opens on the Royal Terrace; the street scene behind it stops drawing.
+func _show_royal() -> void:
+	if _royal:
+		return
+	_royal = RoyalBackdrop.new()
+	_royal.entry = true
+	_title.add_child(_royal)
+	_title.move_child(_royal, 0)
+	var shade := TextureRect.new()                             # a soft dark side for the letters
+	var g := Gradient.new()
+	g.set_color(0, Color(0.05, 0.01, 0.05, 0.72))
+	g.set_color(1, Color(0.05, 0.01, 0.05, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_to = Vector2(0.62, 0.0)
+	shade.texture = gt
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.add_child(shade)
+	_title.move_child(shade, 1)
+	get_viewport().disable_3d = true
+	_rain.stop()
+	_theme = AudioStreamPlayer.new()
+	_theme.stream = preload("res://game/audio/royal_theme.ogg")
+	_theme.volume_db = -4.0
+	add_child(_theme)
+	_theme.play()
+	if not reduced:
+		for i in _title_col.get_child_count():                 # the name comes in as the camera settles; the button is live at once
+			var c := _title_col.get_child(i) as Control
+			c.modulate.a = 0.0
+			create_tween().tween_property(c, "modulate:a", 1.0, 0.9).set_delay(1.4 + i * 0.55)
+
+
+func _exit_tree() -> void:
+	if _royal:
+		get_viewport().disable_3d = false
 
 
 func _mat(c: Color, glow := 0.0) -> StandardMaterial3D:

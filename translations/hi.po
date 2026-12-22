@@ -2148,7 +2148,7 @@ msgid "Go on duty"
 msgstr ""
 
 msgid "Go out"
-msgstr ""
+msgstr "बाहर चलें"
 
 msgid "Go through the safety checklist first."
 msgstr "पहले सेफ़्टी चेकलिस्ट पूरी करें।"
@@ -2324,6 +2324,9 @@ msgstr ""
 msgid "Help, any time"
 msgstr ""
 
+msgid "Hero"
+msgstr "हीरो"
+
 msgid "Hidden from approaches"
 msgstr ""
 
@@ -2451,9 +2454,6 @@ msgid "In a tunnel"
 msgstr ""
 
 msgid "In your selfie:"
-msgstr ""
-
-msgid "Incoming call…"
 msgstr ""
 
 msgid "Inside"
@@ -3148,6 +3148,9 @@ msgstr "मेरी प्रोफ़ाइल"
 
 msgid "My reports and grievances"
 msgstr "मेरी रिपोर्ट और शिकायतें"
+
+msgid "My room"
+msgstr "मेरा कमरा"
 
 msgid "My vibe (up to 3)"
 msgstr "मेरा वाइब (3 तक)"
@@ -4385,6 +4388,9 @@ msgstr ""
 msgid "STANDINGS"
 msgstr ""
 
+msgid "START"
+msgstr "शुरू करें"
+
 msgid "STOPPED"
 msgstr ""
 
@@ -5083,6 +5089,9 @@ msgstr ""
 
 msgid "Terms"
 msgstr ""
+
+msgid "Terrace"
+msgstr "टैरेस"
 
 msgid "Test the alarm (risky: police come sooner on the job)"
 msgstr ""
@@ -5814,9 +5823,6 @@ msgid "Uniform on"
 msgstr ""
 
 msgid "Unit %d of %d · mistakes %d of %d · %d s"
-msgstr ""
-
-msgid "Unknown number — Kalapur"
 msgstr ""
 
 msgid "Unlocked"

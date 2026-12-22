@@ -83,8 +83,12 @@ const MODES := [
 var _mode := "bots"
 var _play_button: Button
 var _mode_label: Label
-var backdrop                         ## HideoutRoom (DR-010) or, with the classic menu on, LobbyBackdrop
-var hideout: HideoutRoom             ## null with the classic menu
+var backdrop                         ## RoyalBackdrop (D-1556), HideoutRoom (DR-010, My room) or, with the classic menu on, LobbyBackdrop
+var hideout: HideoutRoom             ## null outside My room
+var royal: RoyalBackdrop             ## D-1556: the Royal Terrace, the lobby unless the classic menu or My room is on
+static var in_room := false          ## My room is open (the hideout, DR-010)
+var _brand: Control
+var _info: Control
 var _play_box: Control
 var _top: Control
 
@@ -99,6 +103,9 @@ func _build_ui() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if classic_menu():
 		backdrop = LobbyBackdrop.new()
+	elif not in_room:
+		royal = RoyalBackdrop.new()
+		backdrop = royal
 	else:
 		hideout = HideoutRoom.new()
 		hideout.object_tapped.connect(_on_hideout_object)
@@ -109,6 +116,7 @@ func _build_ui() -> void:
 	var brand := VBoxContainer.new()
 	brand.position = Vector2(32, 20)
 	add_child(brand)
+	_brand = brand
 	var logo := UiKit.glow_label("AFTERHOURS", 54)   # D-1318: white letters with a neon glow
 	logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	logo.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -164,6 +172,7 @@ func _build_ui() -> void:
 	info.offset_bottom = -28
 	info.alignment = BoxContainer.ALIGNMENT_END
 	add_child(info)
+	_info = info
 	_error_label = _make_label("", 17, COLOR_NEON)
 	_error_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	info.add_child(_error_label)
@@ -264,7 +273,114 @@ func _build_ui() -> void:
 		play_box.visible = false
 		top.visible = false
 		more.visible = false
+		var out := UiKit.button("Terrace", 20, leave_room)      # back to the royal lobby
+		out.name = "Terrace"
+		RoyalUi.dress(out, 20)
+		out.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		out.offset_left = -190
+		out.offset_right = -24
+		out.offset_top = 20
+		out.offset_bottom = 78
+		add_child(out)
 		_show_tip.call_deferred()
+	if royal:
+		_dress_royal(more, change, look_button, emote_button)
+
+
+## D-1556: the royal lobby. Who I am top left, the name top right, one gold START, everything else in the bar below.
+func _dress_royal(more: Button, change: Button, look_button: Button, emote_button: Button) -> void:
+	for c in _brand.get_children():
+		c.visible = false
+	var fade := TextureRect.new()                  # the bar sits on a soft dark edge
+	var g := Gradient.new()
+	g.set_color(0, Color(0.04, 0.01, 0.04, 0.0))
+	g.set_color(1, Color(0.04, 0.01, 0.04, 0.82))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2.ZERO
+	gt.fill_to = Vector2(0, 1)
+	fade.texture = gt
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	fade.offset_top = -210
+	add_child(fade)
+	move_child(fade, royal.get_index() + 1)
+	var over := fade.duplicate() as TextureRect    # and the name on another at the top
+	over.flip_v = true
+	over.modulate.a = 0.75
+	over.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	over.offset_bottom = 130
+	add_child(over)
+	move_child(over, royal.get_index() + 1)
+	var mark := RoyalWordmark.new()
+	mark.letter_h = 34.0
+	mark.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	mark.offset_right = -28
+	mark.offset_left = -28 - mark.width()
+	mark.offset_top = 24
+	add_child(mark)
+	_top.remove_child(_me_button)
+	add_child(_me_button)
+	RoyalUi.dress(_me_button, 20)
+	_me_button.position = Vector2(28, 20)
+	_me_button.custom_minimum_size = Vector2(250, 62)
+	for st: String in ["normal", "hover", "pressed", "disabled"]:
+		(_me_button.get_theme_stylebox(st) as StyleBoxFlat).content_margin_left = 58
+	var crown := RoyalUi.Icon.new()
+	crown.id = "hero"
+	crown.position = Vector2(14, 14)
+	crown.size = Vector2(32, 32)
+	_me_button.add_child(crown)
+	_side.position = Vector2(28, 98)
+	_side.custom_minimum_size.x = 340
+	var bar := HBoxContainer.new()
+	bar.name = "Bar"
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	bar.offset_left = 28
+	bar.offset_top = -108
+	bar.offset_bottom = -24
+	bar.add_theme_constant_override("separation", 6)
+	add_child(bar)
+	_top.visible = false
+	var hero := UiKit.button("Hero", 15, func() -> void: royal.switch_hero())
+	hero.name = "Hero"
+	var room := UiKit.button("My room", 15, enter_room)
+	room.name = "MyRoom"
+	var go := UiKit.button("Go out", 15, func() -> void: open_door())
+	go.name = "GoOut"
+	for it: Array in [[_store_button, "store"], [look_button, "look"], [hero, "hero"], [emote_button, "emote"], [_party_button, "party"],
+			[_people_button, "people"], [_alerts_button, "alerts"], [_phone_button, "phone"], [room, "room"], [go, "go"], [more, "more"]]:
+		var b: Button = it[0]
+		if b.get_parent():
+			b.get_parent().remove_child(b)
+		b.size_flags_horizontal = Control.SIZE_FILL
+		bar.add_child(b)
+		RoyalUi.nav_item(b, it[1])
+		b.custom_minimum_size.x = 74
+	_play_button.text = UiKit.t("START")
+	_play_button.custom_minimum_size.y = 96
+	RoyalUi.dress_gold(_play_button, 46)
+	_play_box.offset_left = -372
+	_play_box.offset_top = -196
+	_play_box.offset_bottom = -24
+	_play_box.move_child(_play_button, 1)          # the mode sits above the button
+	RoyalUi.dress(change, 18)
+	_mode_label.add_theme_color_override("font_color", Color("fbeccb"))
+	_mode_label.add_theme_color_override("font_outline_color", Color(0.05, 0.01, 0.04, 0.8))
+	_mode_label.add_theme_constant_override("outline_size", 5)
+	_info.offset_left = 28
+	_info.offset_top = -200
+	_info.offset_bottom = -114
+
+
+func enter_room() -> void:
+	in_room = true
+	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")
+
+
+func leave_room() -> void:
+	in_room = false
+	get_tree().change_scene_to_file.call_deferred("res://game/scenes/boot/boot.tscn")
 
 
 ## Android back on the start menu: a second press within 2 s closes the app (no accidental exits).
@@ -407,7 +523,7 @@ func _load_coins() -> void:
 
 func _show_coins(coins: int) -> void:
 	if is_instance_valid(_store_button):
-		_store_button.text = UiKit.t("Store · %d") % coins
+		_store_button.text = (UiKit.t("Store") + "\n%d" % coins) if royal else UiKit.t("Store · %d") % coins
 
 
 func open_store() -> StoreScreen:
@@ -757,8 +873,8 @@ func toggle_emotes() -> HBoxContainer:
 	emote_bar = HBoxContainer.new()
 	emote_bar.add_theme_constant_override("separation", 8)
 	emote_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	emote_bar.offset_top = -230
-	emote_bar.offset_bottom = -170
+	emote_bar.offset_top = -230 if not royal else -250
+	emote_bar.offset_bottom = -170 if not royal else -190
 	emote_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	for e in Emotes.solo():
 		var id: String = e

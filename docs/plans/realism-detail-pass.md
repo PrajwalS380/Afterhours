@@ -68,3 +68,21 @@ player sees, in the order we rebuild them, and what "done" means for each.
 
 Phone budget per object (Medium tier): ≤ ~35k triangles beyond 14 m, ≤ ~8 draw calls; the first build of a model is
 done during the map's loading screen.
+
+## Round 3 — the whole game to the level of the royal entry (D-1558)
+
+**A. People move like people (L-517).** Movement speed, hitboxes and netcode stay as they are (T-19: only
+`PlayerBody.apply_command()` moves a body); this is what the body *looks* like while it moves.
+1. The realistic body in matches: a lighter version for phones, wearing the player's own look.
+2. Turning: head and eyes first, then chest, then hips, then feet stepping round; full 360° with no sliding.
+3. Starting, stopping and changing direction: lean into it, plant a foot, shift weight.
+4. Walk, run, sprint, strafe and backpedal in every direction, feet locked to the ground, slopes and stairs.
+5. Crouch, prone and crawl; sit on chairs, ledges and the floor; lie down on the back or side to sleep; getting up from each.
+6. Jump, land, vault, climb, enter and leave vehicles, carry; breathing and tiredness after a sprint.
+7. A free-look camera round your own character, and a movement check scene that measures foot sliding and joint limits.
+
+**B. Every place (L-518)**, in the order a player meets them: LAST CALL streets, Harbour docks, Chawl Lanes and hideout,
+Night Market, Glass Towers, train, prison, fight club, businesses, crew HQ, tutorial docks. For each: sky and light
+first, then ground, buildings, windows, vehicles, props, people, weather; one picture before and one after.
+
+**C. Everything held or driven:** weapons, bikes, cars, autos, part by part to the same close-up standard.

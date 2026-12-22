@@ -504,6 +504,9 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-513 | Smooth sign lettering; no AC units over shop boards (D-1553). | D-1553 | **done** |
 | L-514 | Rooms and curtains behind shop-street windows; paan stains replaced by moss (D-1554). | D-1554 | **done** |
 | L-515 | Online Last Run test no longer decided by far-off patrols; rare streaming-check texture error noted (D-1555). | D-1555 | **done** (texture error open) |
+| L-516 | Royal entry: terrace, heroes, wordmark, theme, icons, first-call screen (D-1556, D-1557). | D-1556 | **done** |
+| L-517 | Human movement round: turns, starts and stops, crouch, sit, lie down, get up, on the realistic body (D-1558). | D-1558 | next |
+| L-518 | Every place to the royal entry's level, one at a time (D-1558). | D-1558 | after L-517 |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

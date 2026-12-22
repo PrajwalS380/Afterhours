@@ -7,6 +7,7 @@ const TEST_PATH := "user://test_hideout_settings.cfg"
 func _lobby(classic := false) -> Control:
 	Settings.load_from_disk(TEST_PATH)
 	Settings.set_value("accessibility", "classic_menu", classic)
+	load("res://game/scenes/boot/boot.gd").in_room = not classic   # D-1556: the room is one tap from the royal lobby
 	var lobby: Control = load("res://game/scenes/boot/boot.tscn").instantiate()
 	add_child(lobby)
 	await get_tree().process_frame
@@ -14,6 +15,7 @@ func _lobby(classic := false) -> Control:
 
 
 func _done(lobby: Control = null) -> void:
+	load("res://game/scenes/boot/boot.gd").in_room = false
 	if lobby:
 		lobby.free()
 	Settings.load_from_disk()
@@ -22,7 +24,7 @@ func _done(lobby: Control = null) -> void:
 
 func test_every_object_opens_its_screen_in_one_tap() -> void:
 	var lobby := await _lobby()
-	assert_true(lobby.hideout != null, "the hideout is the default menu")
+	assert_true(lobby.hideout != null, "My room is the hideout")
 	assert_false(lobby._play_box.visible, "no flat buttons over the room (AC2)")
 	HideoutLife.set_life("police")
 	for id in ["phone", "wardrobe", "window", "stash", "calendar", "door"]:

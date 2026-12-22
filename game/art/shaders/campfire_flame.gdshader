@@ -6,6 +6,7 @@ render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_nev
 
 instance uniform float seed = 0.0;
 uniform float speed = 1.0;
+uniform float gain = 1.0;                 // dimmer where the scene's exposure is high (D-1556)
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -62,5 +63,5 @@ void fragment() {
 	float heat = clamp(a * (1.1 - y) + core * 0.9, 0.0, 1.0);
 	vec3 col = mix(red, orange, smoothstep(0.05, 0.45, heat));
 	col = mix(col, pale, smoothstep(0.5, 0.95, heat));
-	ALBEDO = col * a * (1.3 + core * 2.2);
+	ALBEDO = col * a * (1.3 + core * 2.2) * gain;
 }

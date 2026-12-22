@@ -1,0 +1,3 @@
+The people in this folder are mixed by tools/assets/hero_build.py from MakeHuman's core assets, released under
+CC0 1.0 Universal (public domain) in September 2020 by Data Collection AB, Joel Palmius and Jonas Hauquier.
+Read from the npm package ara3d-data 1.4.0 (SHA-256 in the script). The clothes' colours and patterns are our own.

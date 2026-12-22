@@ -807,7 +807,7 @@ msgstr ""
 msgid "ACCESS GRANTED"
 msgstr ""
 
-#: game/scenes/boot/lobby_backdrop.gd game/scenes/intro/intro.gd game/ui/night_report_card.gd
+#: game/scenes/boot/lobby_backdrop.gd game/ui/night_report_card.gd
 msgid "AFTERHOURS"
 msgstr ""
 
@@ -3095,6 +3095,10 @@ msgstr ""
 msgid "Help, any time"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "Hero"
+msgstr ""
+
 #: game/scenes/hub/hub.gd
 msgid "Hidden from approaches"
 msgstr ""
@@ -3265,10 +3269,6 @@ msgstr ""
 
 #: game/ui/social/verify_screen.gd
 msgid "In your selfie:"
-msgstr ""
-
-#: game/scenes/intro/intro.gd
-msgid "Incoming call…"
 msgstr ""
 
 #: game/ui/social/prison_screen.gd
@@ -4193,6 +4193,10 @@ msgstr ""
 
 #: game/ui/social/account_screen.gd
 msgid "My reports and grievances"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "My room"
 msgstr ""
 
 #: game/ui/social/profile_screen.gd
@@ -5843,6 +5847,10 @@ msgstr ""
 msgid "STANDINGS"
 msgstr ""
 
+#: game/scenes/boot/boot.gd
+msgid "START"
+msgstr ""
+
 #: game/modes/job/job_scene.gd
 msgid "STOPPED"
 msgstr ""
@@ -6773,6 +6781,10 @@ msgstr ""
 
 #: game/data/legal_texts.gd
 msgid "Terms"
+msgstr ""
+
+#: game/scenes/boot/boot.gd
+msgid "Terrace"
 msgstr ""
 
 #: game/modes/heist/heist_scout_scene.gd
@@ -7749,10 +7761,6 @@ msgstr ""
 
 #: game/modes/prison/prison_scene.gd
 msgid "Unit %d of %d · mistakes %d of %d · %d s"
-msgstr ""
-
-#: game/scenes/intro/intro.gd
-msgid "Unknown number — Kalapur"
 msgstr ""
 
 #: game/ui/social/achievements_screen.gd

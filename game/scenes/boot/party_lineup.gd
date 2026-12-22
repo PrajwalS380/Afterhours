@@ -9,6 +9,7 @@ const SPOTS := [Vector3(0.95, 0.0, -0.35), Vector3(-0.95, 0.0, -0.35), Vector3(1
 var spots: Array = SPOTS     ## where members stand, in the avatar pivot's space (each backdrop can set its own)
 const MAX_SHOWN := 3
 
+var heroes := false             ## the Royal Terrace: realistic heroes instead of the light match figures (D-1556)
 var shown: Array = []          ## [{user_id, username, ready}] in spot order
 
 
@@ -32,11 +33,17 @@ func show_members(members: Array, me: String) -> void:
 		spot.position = spots[i]
 		spot.rotation.y = -0.25 if spots[i].x > 0 else 0.25   # turned a little towards you
 		add_child(spot)
-		var p := StandInHuman.new()
 		var code := str(m.get("avatar_id", ""))
-		if code.begins_with("v"):
-			AvatarRecipe.from_code(code).apply_to(p)
-		spot.add_child(p)
+		if heroes:
+			var h := HeroFigure.new()
+			h.who = "female" if i % 2 == 0 else "male"   # the server doesn't store which hero they picked yet
+			h.wear(code)
+			spot.add_child(h)
+		else:
+			var p := StandInHuman.new()
+			if code.begins_with("v"):
+				AvatarRecipe.from_code(code).apply_to(p)
+			spot.add_child(p)
 		var tag := Label3D.new()
 		tag.name = "Tag"
 		var is_ready: bool = m.get("ready", false) == true

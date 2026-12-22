@@ -261,7 +261,7 @@ func apply(root: Node) -> void:
 	for n in root.find_children("*", "WorldEnvironment", true, false):
 		var env: Environment = (n as WorldEnvironment).environment
 		if env:
-			env.fog_enabled = p.fog
+			env.fog_enabled = p.fog and not env.has_meta("no_fog")   # the lobby terrace is a view, not a match (D-1556)
 			if not env.has_meta("vol_orig"):
 				env.set_meta("vol_orig", env.volumetric_fog_enabled)
 				env.set_meta("ssr_orig", env.ssr_enabled)
