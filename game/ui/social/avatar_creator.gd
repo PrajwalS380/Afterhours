@@ -52,6 +52,7 @@ func _ready() -> void:
 		presets.add_child(b)
 	right.add_child(presets)
 	right.add_child(UiKit.button("Randomize", 20, randomize_look))
+	_row(right, "Body", "body", [], ["Auto", "Male", "Female"])                           # AvatarRecipe.BODIES order (L-517)
 	_row(right, "Skin tone", "skin", AvatarRecipe.SKIN, [])
 	_row(right, "Hair", "hair_style", [], AvatarRecipe.HAIR_STYLES)
 	_row(right, "Hair colour", "hair_color", AvatarRecipe.HAIR_COLORS, [])

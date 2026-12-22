@@ -44,28 +44,32 @@ var headwear := 0     ## HEADWEAR index (any slot set → the compact "v2" code)
 var eyewear := 0      ## EYEWEAR index
 var shoes := 0        ## SHOES index
 var accessory := 0    ## ACCESSORIES index
+var body := 0                        ## BODIES index
 
 
 ## The compact form (D-1200): "v2-" and one base-36 character per field, in FIELDS order (16 characters). Used
 ## when a look has wardrobe slots, which would push the "v1" form past the profile's 32 characters.
+## Which body (L-517): "auto" = nobody has chosen yet (every look saved before the choice existed); see body_name().
+const BODIES := ["auto", "male", "female"]
+
 const VERSION2 := "v2"
 const FIELDS := ["skin", "hair_style", "hair_color", "facial", "top", "bottom", "build", "mask", "cut", "headwear", "eyewear",
-	"shoes", "accessory"]
+	"shoes", "accessory", "body"]
 const DIGITS := "0123456789abcdefghijklmnopqrstuvwxyz"
 
 
 static func _sizes() -> Array:
 	return [SKIN.size(), HAIR_STYLES.size(), HAIR_COLORS.size(), FACIAL.size(), TOP_COLORS.size(), BOTTOM_COLORS.size(),
-		BUILDS.size(), MASKS.size(), BodyLoft.CUTS.size(), HEADWEAR.size(), EYEWEAR.size(), SHOES.size(), ACCESSORIES.size()]
+		BUILDS.size(), MASKS.size(), BodyLoft.CUTS.size(), HEADWEAR.size(), EYEWEAR.size(), SHOES.size(), ACCESSORIES.size(), BODIES.size()]
 
 
 static func from_code(code: String) -> AvatarRecipe:
 	var r := AvatarRecipe.new()
 	if code.begins_with(VERSION2 + "-"):
-		var body := code.substr(3)
+		var digits := code.substr(3)
 		var sizes := _sizes()
-		for i in mini(body.length(), FIELDS.size()):
-			r.set(FIELDS[i], _pick(DIGITS.find(body[i]), sizes[i], int(r.get(FIELDS[i]))))
+		for i in mini(digits.length(), FIELDS.size()):
+			r.set(FIELDS[i], _pick(DIGITS.find(digits[i]), sizes[i], int(r.get(FIELDS[i]))))
 		return r
 	var parts := code.split("-")
 	if parts.is_empty() or parts[0] != VERSION:
@@ -92,7 +96,7 @@ static func _pick(n: int, size: int, fallback: int) -> int:
 
 
 func to_code() -> String:
-	if headwear != 0 or eyewear != 0 or shoes != 0 or accessory != 0:
+	if headwear != 0 or eyewear != 0 or shoes != 0 or accessory != 0 or body != 0:
 		var out := VERSION2 + "-"
 		for f in FIELDS:
 			out += DIGITS[clampi(int(get(f)), 0, 35)]
@@ -132,7 +136,16 @@ static func random(rng: RandomNumberGenerator) -> AvatarRecipe:
 	r.eyewear = 0 if rng.randf() < 0.75 else rng.randi() % EYEWEAR.size()
 	r.shoes = rng.randi() % SHOES.size()
 	r.accessory = 0 if rng.randf() < 0.6 else rng.randi() % ACCESSORIES.size()
+	r.body = 1 + rng.randi() % 2
 	return r
+
+
+## The chosen body, or for looks saved before there was a choice a starting guess from the hair (one tap in Look
+## changes it).
+func body_name() -> String:
+	if body != 0:
+		return BODIES[body]
+	return "female" if HAIR_STYLES[hair_style] in ["long", "bun", "ponytail", "braid"] else "male"
 
 
 ## 12 ready-made looks (AVA-002): different skin tones, hair and builds.
@@ -154,6 +167,7 @@ func strap_color() -> Color:
 ## Applies this look to a stand-in person before it is built (StandInHuman reads these in _ready).
 func apply_to(h: StandInHuman) -> void:
 	h.accent = strap_color()
+	h.body = body_name()
 	h.skin = SKIN[skin]
 	h.hair = HAIR_COLORS[hair_color]
 	h.jacket = TOP_COLORS[top]

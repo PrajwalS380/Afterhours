@@ -36,6 +36,7 @@ const LIMB_JOINTS := ["hip_l", "hip_r", "knee_l", "knee_r", "shoulder_l", "shoul
 @export var accent := Color("ff3d7f")    ## scarf/strap colour (team colour in matches)
 @export var hair_style := "short"        ## AvatarRecipe.HAIR_STYLES
 @export var facial_hair := "none"        ## AvatarRecipe.FACIAL
+@export var body := "male"               ## AvatarRecipe.BODIES: whose realistic body stands here up close (MatchPerson)
 @export var build := "regular"           ## slim | regular | broad (looks only: hitboxes never change)
 @export var top_cut := "jacket"          ## BodyLoft.CUTS: jacket | tee | hoodie | kurta (AVA-007; looks only)
 @export var sole := Color("d8d6d0")       ## trainer soles
@@ -163,6 +164,13 @@ func _ready() -> void:
 	_mount_gun()
 	_show_gun(false)
 	_low_tier = Graphics.tier == Graphics.Tier.LOW
+	for sname in StandInFace.SHAPES:
+		_face_w[sname] = 0.0
+	if MatchPerson.usable():   # L-517: up close, the realistic person; the light shape above only from MatchPerson.NEAR_M on
+		_mesh.visibility_range_begin = MatchPerson.NEAR_M
+		_person = MatchPerson.mount(self, _skel, _worn(global_rest, w))
+		_mount_gear()
+		return
 	_face = MeshInstance3D.new()
 	_face.name = "Face"
 	_face.mesh = StandInFace.build(global_rest.head, _bone.head, skin, hair)
@@ -174,8 +182,6 @@ func _ready() -> void:
 	_face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_face.extra_cull_margin = 1.0
 	_face.visibility_range_end = FACE_RANGE_M
-	for sname in StandInFace.SHAPES:
-		_face_w[sname] = 0.0
 	if HairCards.has_cards(hair_style):
 		_hair = MeshInstance3D.new()
 		_hair.name = "HairCards"
@@ -189,6 +195,51 @@ func _ready() -> void:
 	_mount_shoes(global_rest)
 	_mount_clothes(global_rest)
 	_mount_gear()
+
+
+var _person: Array[MeshInstance3D] = []    ## the realistic person's meshes (MatchPerson), empty where the light shape is used
+
+
+## What the realistic person wears over its own clothes: mask, hat, glasses, accessory, hood and the sling.
+func _worn(global_rest: Dictionary, w: float) -> ArrayMesh:
+	var parts := []
+	_add_mask(parts)
+	for p: Array in parts:
+		p[2] = (p[2] as Vector3) + MatchPerson.MASK_SHIFT
+	var masked := parts.size()
+	var hat := headwear
+	headwear = ""                       # glasses and masks first: they sit on this face's own eyes and nose
+	_add_headwear(parts)
+	for p: Array in parts.slice(masked):
+		p[2] = (p[2] as Vector3) + MatchPerson.FACE_SHIFT
+	headwear = hat
+	var eyes := eyewear
+	eyewear = ""
+	if hat != "glasses":
+		_add_headwear(parts)
+	eyewear = eyes
+	_add_wearables(parts, global_rest)
+	var mesh := ArrayMesh.new()
+	for surface in 2:
+		var st := SurfaceTool.new()
+		st.set_skin_weight_count(SurfaceTool.SKIN_4_WEIGHTS)
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var any := surface == 1
+		for part in parts:
+			if part[5] == surface:
+				_add_part(st, part, global_rest[part[0]])
+				any = true
+		if surface == 1:
+			_add_sling(st, w, MatchPerson.sling(self, w))
+		elif top_cut == "hoodie":
+			BodyLoft.add(st, BodyLoft.hood(w), Vector3.UP, _bone, {"skin": skin, "top": jacket, "trim": jacket, "bottom": trousers, "shoe": jacket, "sole": jacket})
+			any = true
+		if any:
+			if surface == 0:
+				st.generate_tangents()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
+			mesh.surface_set_material(mesh.get_surface_count() - 1, _accent_mat if surface == 1 else body_material(false))
+	return mesh
 
 
 ## The body's one material. Medium/High: the PEOPLE shader (skin, cloth, shoes and hair each shade their own way);
@@ -529,10 +580,10 @@ func _add_part(st: SurfaceTool, part: Array, bone_pos: Vector3) -> void:
 
 
 ## The cross-body sling (ClothesLook.sling) on the torso bone, in the accent surface.
-func _add_sling(st: SurfaceTool, w: float) -> void:
+func _add_sling(st: SurfaceTool, w: float, tris := []) -> void:
 	var bones := PackedInt32Array([_bone.torso, 0, 0, 0])
 	var weights := PackedFloat32Array([1.0, 0.0, 0.0, 0.0])
-	for v: Array in ClothesLook.sling(w):
+	for v: Array in (ClothesLook.sling(w) if tris.is_empty() else tris):
 		st.set_color(v[2])
 		st.set_uv(Vector2.ZERO)
 		st.set_uv2(Vector2.ZERO)
@@ -557,6 +608,8 @@ func set_layers(mask: int) -> void:
 		_face.layers = mask
 	if _hair:
 		_hair.layers = mask
+	for m in _person:
+		m.layers = mask
 	_gun_layers = mask
 	_style_gun()
 
@@ -569,12 +622,17 @@ func set_far_range(d: float) -> void:
 		_face.visibility_range_end = minf(d, FACE_RANGE_M)
 	if _hair:
 		_hair.visibility_range_end = minf(d, HairCards.NEAR_M)
+	for m in _person:
+		m.visibility_range_end = minf(d, m.visibility_range_end)
 	_gun_far = d
 	_style_gun()
 
 
 func set_shadows(on: bool) -> void:
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m in _person:
+		if m.has_meta("casts"):
+			m.cast_shadow = _mesh.cast_shadow
 	_gun_shadows = on
 	_style_gun()
 
@@ -1176,7 +1234,7 @@ func face_weight(shape: String) -> float:
 
 
 func _face_tick(delta: float) -> void:
-	if _face == null:
+	if _face == null and _person.is_empty():
 		return
 	var want := face_expression()
 	var k := 1.0 - exp(-10.0 * delta)
@@ -1195,7 +1253,11 @@ func _face_tick(delta: float) -> void:
 			target = maxf(blink, target) if want != "wink" or live else 0.0
 		var w: float = lerpf(float(_face_w[sname]), target, 1.0 if sname == "blink" else (1.0 - exp(-18.0 * delta) if live else k))
 		_face_w[sname] = w
-		_face.set_blend_shape_value(StandInFace.SHAPES.find(sname), w)
+		if _face:
+			_face.set_blend_shape_value(StandInFace.SHAPES.find(sname), w)
+		for m in _person:
+			if m.has_meta("face"):
+				m.set_blend_shape_value(StandInFace.SHAPES.find(sname), w)
 ## AVA-009: starts an emote (unknown ones are ignored). Returns true if it started.
 func play_emote(id: String, downed_player_near := false) -> bool:
 	if not Emotes.allowed(id, downed_player_near) or pose != Pose.STAND:
