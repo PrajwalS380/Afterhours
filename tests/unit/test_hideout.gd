@@ -159,3 +159,19 @@ func test_offline_partner_bot_is_meera() -> void:
 		"offline, the partner you met on the first night")
 	assert_true(m.bodies[2].display_name.ends_with("(bot)"), "other bots keep their names")
 	m.free()
+
+
+## D-1604: everyone here faces you (people face −Z, the camera stands on the +Z side), and the three are three people.
+func test_people_face_the_camera() -> void:
+	var r := HideoutRoom.new()
+	add_child(r)
+	var looks := {}
+	for p: Node3D in [r.person] + r._givers:
+		var eye: Vector3 = r._home_eye.origin if p == r.person else r._lane_eye.origin
+		var to_eye := eye - p.global_position
+		to_eye.y = 0.0
+		assert_true((-p.global_transform.basis.z).dot(to_eye.normalized()) > 0.8, "%s looks at you" % p.name)
+	for p in r._givers:
+		looks["%s %s %s" % [p.body, p.top_cut, p.skin]] = true
+	assert_eq(looks.size(), 3, "three different people")
+	r.queue_free()

@@ -14,6 +14,14 @@ signal lane_closed
 
 const OBJECTS := ["phone", "wardrobe", "window", "stash", "door", "calendar"]
 const LANE := Vector3(40.0, 0.0, 0.0)           ## the lane set sits away from the room in the same little world
+const GIVER_LOOKS := {
+	"crew_shooter": {"build": "broad", "top_cut": "hoodie", "jacket": Color("4a3327"), "trousers": Color("23252b"), "skin": Color("7a4f36"),
+		"facial_hair": "beard", "hair_style": "short", "shoes": "boot", "accessory": "chain"},
+	"police": {"top_cut": "jacket", "jacket": Color("6b5a3a"), "trousers": Color("5f5034"), "skin": Color("9a6a48"),
+		"facial_hair": "moustache", "hair_style": "short", "shoes": "boot", "accessory": "watch"},
+	"reporter": {"body": "female", "build": "slim", "top_cut": "kurta", "jacket": Color("1f5a58"), "trousers": Color("d8cdb8"), "skin": Color("b07f5c"),
+		"hair_style": "long", "eyewear": "glasses", "shoes": "loafer"},
+}
 const ROOM := Vector3(4.2, 2.9, 3.6)
 
 var person: StandInHuman
@@ -73,6 +81,8 @@ func show_avatar(code: String) -> void:
 	person = StandInHuman.new()
 	if code != "":
 		AvatarRecipe.from_code(code).apply_to(person)
+	else:
+		person.accent = AvatarRecipe.STRAPS[2]
 	_pivot.add_child(person)
 
 
@@ -199,7 +209,8 @@ func _build_room() -> void:
 	var hz := ROOM.z / 2.0
 	# Shell: limewashed walls with damp patches, a grey mosaic floor, a cracked ceiling.
 	var wall := NightKit.plaster(Color(0.55, 0.66, 0.62), 0.0, 0.28)
-	var floor_mat := NightKit.concrete(Color(0.36, 0.35, 0.34))
+	wall.set_shader_parameter("under", Color(0.34, 0.45, 0.41))   # old green under the green: grey read as reddish stains by lamp light (D-1604)
+	var floor_mat := NightKit.concrete(Color(0.40, 0.39, 0.37))
 	floor_mat.set_shader_parameter("mosaic", true)   # D-1533: mosaic tiles, not wet pavement (its puddles read as ink on a room floor)
 	floor_mat.set_shader_parameter("slab", 0.45)
 	_add(_box(Vector3(ROOM.x, 0.05, ROOM.z)), floor_mat, Vector3(0, -0.025, 0))
@@ -315,7 +326,7 @@ func _build_room() -> void:
 	# You, standing between the bed and the table.
 	_pivot = Node3D.new()
 	_pivot.position = Vector3(-0.15, 0.0, -0.1)
-	_pivot.rotation.y = 0.45
+	_pivot.rotation.y = PI + 0.75           # facing the camera (D-1604: people face −Z, so everyone here showed their back)
 	_world.add_child(_pivot)
 	_cam = Camera3D.new()
 	_cam.fov = 70.0
@@ -323,7 +334,7 @@ func _build_room() -> void:
 	_home_eye = eye(Vector3(1.25, 1.6, 1.62), Vector3(-0.4, 0.7, -0.9))
 	var fill := OmniLight3D.new()           # soft light from the doorway side so you aren't a silhouette
 	fill.light_color = Color(1.0, 0.8, 0.6)
-	fill.light_energy = 0.5
+	fill.light_energy = 1.1
 	fill.omni_range = 3.5
 	fill.position = Vector3(0.6, 1.7, 1.0)
 	_world.add_child(fill)
@@ -391,12 +402,15 @@ func _build_lane() -> void:
 	for w: Array in [[Vector3(-1.4, 1.2, -7.15), true], [Vector3(1.6, 1.2, -7.15), false], [Vector3(-1.4, 4.2, -7.15), false],
 			[Vector3(1.6, 4.2, -7.15), true]]:   # the building closing the lane: two lit windows, two dark
 		var wm := MeshInstance3D.new()
-		wm.mesh = BuildingParts.unit_mesh("win_case")
+		wm.mesh = BuildingParts.unit_mesh("win_blind")
 		wm.position = LANE + (w[0] as Vector3)
 		_world.add_child(wm)
-		var pane := _add(_box(Vector3(1.46, 1.06, 0.01)), NightKit.glow_mat(Color(1.0, 0.72, 0.42), 0.9) if bool(w[1])
-			else NightKit.paint(Color(0.03, 0.035, 0.04), 0.2, 0.3), LANE + (w[0] as Vector3) + Vector3(0, 0.6, 0.155))
-		pane.name = "LaneWindow"
+		for si in wm.mesh.get_surface_count():   # D-1604: a real room behind the glass (they were blank cream cards)
+			var glass := wm.mesh.surface_get_material(si) as ShaderMaterial
+			if glass and glass.get_shader_parameter("room_depth") != null:
+				var own := glass.duplicate() as ShaderMaterial
+				own.set_shader_parameter("lit_share", 1.0 if bool(w[1]) else 0.0)
+				wm.set_surface_override_material(si, own)
 	var shutter := MeshInstance3D.new()
 	shutter.mesh = BuildingParts.unit_mesh("door_shutter_down")
 	shutter.position = LANE + Vector3(-4.0, 0.0, 2.6)
@@ -417,23 +431,53 @@ func _build_lane() -> void:
 	var sl := NightKit.street_lamp(_world, LANE + Vector3(3.6, 0, -1.0), NightKit.SODIUM, 5.5, -1.0, 0.7)
 	NightKit.set_road_lights(road, [sl, {"pos": stove.position, "color": stove.light_color, "energy": 0.8}])
 	# The three job-givers (stand-in people; accent colour hints the life).
-	var accents := {"crew_shooter": Color(0.85, 0.25, 0.2), "police": Color(0.25, 0.4, 0.85), "reporter": Color(0.95, 0.75, 0.3)}
+	var accents := {"crew_shooter": Color(0.5, 0.15, 0.12), "police": Color(0.12, 0.2, 0.42), "reporter": Color(0.55, 0.4, 0.14)}
 	var spots := [Vector3(-1.6, 0, -1.2), Vector3(0.1, 0, -1.8), Vector3(1.8, 0, -1.1)]
 	for i in HideoutLife.ORDER.size():
 		var id: String = HideoutLife.ORDER[i]
 		var p := StandInHuman.new()
 		p.position = LANE + spots[i]
-		p.rotation.y = PI * (0.0 + 0.08 * (i - 1))
+		for k: String in GIVER_LOOKS[id]:   # three different people (D-1604: one man stood here three times, Zoya too)
+			p.set(k, GIVER_LOOKS[id][k])
+		p.rotation.y = PI * (1.0 - 0.1 * (i - 1))     # each turned to you
 		_world.add_child(p)
 		p.set_accent(accents[id])
 		_givers.append(p)
+		if id == "reporter":
+			var ck := PartKit.new()
+			press_camera(ck)
+			ck.commit(p, "PressCamera", 30.0)
 	var lane_fill := OmniLight3D.new()      # the stall's glow on their faces
-	lane_fill.light_color = Color(1.0, 0.7, 0.45)
-	lane_fill.light_energy = 1.4
+	lane_fill.light_color = Color(1.0, 0.86, 0.7)
+	lane_fill.light_energy = 2.2
 	lane_fill.omni_range = 6.0
 	lane_fill.position = LANE + Vector3(0.0, 2.2, 1.2)
 	_world.add_child(lane_fill)
+	var night := OmniLight3D.new()          # D-1604: the sky's cool light down the lane, or everything is one orange
+	night.light_color = Color(0.5, 0.64, 1.0)
+	night.light_energy = 1.6
+	night.omni_range = 13.0
+	night.omni_attenuation = 0.7
+	night.light_specular = 0.2
+	night.position = LANE + Vector3(-0.5, 7.5, 1.0)
+	_world.add_child(night)
 	_lane_eye = eye(LANE + Vector3(0.2, 1.45, 2.5), LANE + Vector3(0.1, 1.45, -1.4))
+
+
+## Zoya's camera hanging at her chest from a neck strap (origin at her feet, she faces −Z): body with a leatherette
+## band, prism hump, lens barrel with rings and glass, shutter button, strap (D-1604).
+static func press_camera(k: PartKit) -> void:
+	var c := Vector3(0.0, 1.13, -0.185)
+	var black := Color(0.035, 0.035, 0.04)
+	k.box("plastic_gloss", black, c, Vector3(0.135, 0.075, 0.05))
+	k.box("rubber", black.lightened(0.05), c + Vector3(0, -0.006, -0.001), Vector3(0.137, 0.045, 0.052))
+	k.box("plastic_gloss", black, c + Vector3(0, 0.046, 0), Vector3(0.05, 0.026, 0.045))
+	k.box("plastic_gloss", black, c + Vector3(-0.055, -0.004, -0.028), Vector3(0.026, 0.068, 0.02))   # grip
+	k.cyl("metal", Color(0.5, 0.5, 0.52), c + Vector3(-0.05, 0.038, -0.01), c + Vector3(-0.05, 0.045, -0.01), 0.008, -1.0, 10)
+	k.lathe("plastic_gloss", black, c + Vector3(0.008, -0.002, -0.025), Vector3(0, 0, -1), PackedVector2Array([Vector2(0.036, 0.0), Vector2(0.036, 0.025), Vector2(0.033, 0.027), Vector2(0.035, 0.032), Vector2(0.035, 0.058), Vector2(0.03, 0.06), Vector2(0.027, 0.054)]), 20)
+	k.cyl("glass", Color(0.06, 0.05, 0.1), c + Vector3(0.008, -0.002, -0.076), c + Vector3(0.008, -0.002, -0.08), 0.027, -1.0, 18)
+	for s: float in [-1.0, 1.0]:
+		k.tube("rubber", Color(0.05, 0.05, 0.05), PackedVector3Array([c + Vector3(s * 0.066, 0.03, 0.0), Vector3(s * 0.085, 1.27, -0.15), Vector3(s * 0.09, 1.4, -0.09), Vector3(s * 0.075, 1.49, -0.01)]), 0.005, 5)
 
 
 ## D-1345: the cot: four turned wooden legs and side rails, a thin cotton mattress (top at 0.45 m) under a printed

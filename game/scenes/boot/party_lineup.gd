@@ -31,7 +31,7 @@ func show_members(members: Array, me: String) -> void:
 		var spot := Node3D.new()
 		spot.name = "Member%d" % i
 		spot.position = spots[i]
-		spot.rotation.y = -0.25 if spots[i].x > 0 else 0.25   # turned a little towards you
+		spot.rotation.y = (-0.25 if spots[i].x > 0 else 0.25) * (1.0 if heroes else -1.0)   # turned a little towards you (heroes face +Z, match figures −Z)
 		add_child(spot)
 		var code := str(m.get("avatar_id", ""))
 		if heroes:

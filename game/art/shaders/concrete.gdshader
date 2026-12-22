@@ -51,8 +51,8 @@ void fragment() {
 			float d = length(fract(q) - 0.5 - at * 0.35);
 			float chip = 1.0 - smoothstep(0.33, 0.39, d);
 			chip *= 1.0 - smoothstep(0.6, 1.2, fwidth(q.x) * 1.5);   // fade out once smaller than a pixel
-			vec3 stone = r < 0.12 ? vec3(0.56, 0.54, 0.5) : (r < 0.24 ? vec3(0.08, 0.08, 0.085) :
-				(r < 0.36 ? vec3(0.5, 0.42, 0.36) : base_color * (0.65 + 0.7 * h21(cell + 9.9))));
+			vec3 stone = r < 0.1 ? vec3(0.47, 0.455, 0.425) : (r < 0.22 ? vec3(0.15, 0.15, 0.15) :
+				(r < 0.34 ? vec3(0.43, 0.38, 0.33) : base_color * (0.65 + 0.7 * h21(cell + 9.9))));
 			col = mix(col, stone, chip * (o == 0 ? 0.95 : (o == 1 ? 0.8 : 0.6)));
 		}
 		float wear = smoothstep(0.45, 0.85, texture(grain_noise, p * 0.11 + 3.7).r);
