@@ -2,7 +2,7 @@
 
 Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](agent-c-tasks.md).
 
-**Now:** C-01 to C-05 in review, C-06 in progress.
+**Now:** C-01 to C-06 in review, C-07 in progress.
 
 | Ticket | Status | PR | Draw calls before → after (Medium, worst view) | Notes |
 |---|---|---|---|---|
@@ -11,6 +11,7 @@ Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](
 | C-03 | in review | #298, on top of #297 | rider's view 23 → 24, looking down 25 → 26, from outside 25 → 26 | Tez only (see Asks). `renders/C-03.webp` (left before, right after; the outside picture on the right has the bar turned) |
 | C-04 | in review | #299, on top of #298 | same number of surfaces per gun as before (1 to 4) | All six guns, one commit each. `renders/C-04.webp`: before and after from the side, then before and after when aiming (Longshot: at the hip) |
 | C-05 | in review | on top of #299 | nothing in the game changed | 22 more places in the draw check, all inside their limits (table below); the texture error found and fixed |
+| C-06 | in review | on top of C-05 | Low 148 → 148, see the PR for Medium and High | `renders/C-06.webp`: left before, right after; bottom row: close looks at the new market |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
@@ -93,6 +94,7 @@ Pictures: V = `C-01-vehicles.webp`, G = `C-01-guns.webp`, P = `C-01-places.webp`
 | D-3005 | **Guns have their own surface** (`gun_finish.gdshader`): edges worn to bare metal, fine scratches, checkering, wood grain, and drops in the rain. Shapes are cut blocks with real windows (`PartKit.slab`), so you see the bolt and the round in the port. Largest gun: 25,000 triangles up close, 13,000 beyond 14 m. | A gun fills a third of the screen for the whole match | Recommended |
 | D-3006 | **The Breaker is walnut and steel** instead of green plastic, and the guns carry a made-up maker, "SAGARKOT ARMS CO., KALAPUR", with a calibre and serial number. The Volt has a warning label. | Real guns are marked; each gun should be told apart at a glance | Recommended |
 | D-3007 | **Without a screen, map props load one at a time on one thread.** The rare `Parameter "t" is null` (texture_2d_initialize) is a Godot bug: its stand-in renderer for headless runs gives out texture numbers without a lock, and `CellLoader` loaded models on several threads. Loading our 16 models that way over and over gave that exact line and a crash within 25 s; one at a time, 270 rounds gave none. Phones have a real renderer and still load on several threads. | The streaming check failed about once in 60 runs | Recommended |
+| D-3008 | **The Night Market lights itself** (`market_glow.gd`). Bulbs inside each stall light its goods and canopy; every other shop is open and shows a room behind its door, stocked by what its sign says; the wet stone carries pools of light and mirror images of lamps, signs and lanterns; steam over hot food (Medium and High). All in shaders. The 7 real lights stay 7 but stand in a zigzag where people walk instead of in a line down the middle, and a weak warm light stands for the street's own glow. | The goods, the ground and faces were nearly black a few metres from a lamp | Recommended |
 
 ## Draw calls of every place (C-05, highest view)
 | Place | Low (150) | Medium (350) | High (450) |
