@@ -2,13 +2,14 @@
 
 Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](agent-c-tasks.md).
 
-**Now:** C-01 to C-03 in review, C-04 in progress.
+**Now:** C-01 to C-04 in review, C-05 in progress.
 
 | Ticket | Status | PR | Draw calls before → after (Medium, worst view) | Notes |
 |---|---|---|---|---|
 | C-01 | in review | #296 | no change (docs and pictures only) | baseline below; pictures `renders/C-01-vehicles.webp`, `C-01-guns.webp`, `C-01-places.webp` |
-| C-02 | in review | on top of #296 | driver's view 22 → 23, looking down 19 → 20, from outside 28 → 29 | `renders/C-02.webp` (left before, right after) |
-| C-03 | in review | on top of C-02 | rider's view 23 → 24, looking down 25 → 26, from outside 25 → 26 | Tez only (see Asks). `renders/C-03.webp` (left before, right after; the outside picture on the right has the bar turned) |
+| C-02 | in review | #297, on top of #296 | driver's view 22 → 23, looking down 19 → 20, from outside 28 → 29 | `renders/C-02.webp` (left before, right after) |
+| C-03 | in review | #298, on top of #297 | rider's view 23 → 24, looking down 25 → 26, from outside 25 → 26 | Tez only (see Asks). `renders/C-03.webp` (left before, right after; the outside picture on the right has the bar turned) |
+| C-04 | in review | on top of #298 | same number of surfaces per gun as before (1 to 4) | All six guns, one commit each. `renders/C-04.webp`: before and after from the side, then before and after when aiming (Longshot: at the hip) |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
@@ -88,8 +89,12 @@ Pictures: V = `C-01-vehicles.webp`, G = `C-01-guns.webp`, P = `C-01-places.webp`
 | D-3002 | **One small roof lamp in an auto that a person drives** (range 1.5 m, no shadow, Medium and High only, never in passing traffic) | The footwell was black at night | Recommended |
 | D-3003 | **The Tez has a real handlebar** (`bike_dash_look.gd`): a live phone-sized meter (speed, gear, revs, fuel, odometer, arrows) angled at the rider, switch pods with small symbols, blade levers with pivots, a brake reservoir, key, curved cables and round-backed mirrors. The meter is about a third bigger than a real one so its figures can be read on a phone. | Looking ahead you saw no bike at all, and the old meter was a thin blue strip | Recommended |
 | D-3004 | **The Tez rider sits up** instead of leaning far forward, as on a commuter bike. Only the pose changed (`seating()` in `bike_look.gd`), not the camera, the speed or the hit shapes. | From the old pose the eyes were past the handlebar, so no camera angle could show it | Recommended |
+| D-3005 | **Guns have their own surface** (`gun_finish.gdshader`): edges worn to bare metal, fine scratches, checkering, wood grain, and drops in the rain. Shapes are cut blocks with real windows (`PartKit.slab`), so you see the bolt and the round in the port. Largest gun: 25,000 triangles up close, 13,000 beyond 14 m. | A gun fills a third of the screen for the whole match | Recommended |
+| D-3006 | **The Breaker is walnut and steel** instead of green plastic, and the guns carry a made-up maker, "SAGARKOT ARMS CO., KALAPUR", with a calibre and serial number. The Volt has a warning label. | Real guns are marked; each gun should be told apart at a glance | Recommended |
 
 ## Asks for the Lead
+- **Drops on guns indoors:** guns show rain drops whenever it rains. To dry them under a roof, set the instance shader parameter `wet` to 0 on the gun's meshes (as `tint` is set for skins) where `weather.indoors` is known.
+- **Scope crosshair:** in the 1280 × 720 pictures only the lower post of the crosshair is visible; the two thin lines (0.12 mm in `view_model.gd`, `_make_reticle()`) are thinner than a pixel. About 0.3 mm would show.
 - **The brief calls the Garuda a motorbike; in the game it is an SUV** (`garuda.tres`, `car_look.gd`, D-1369). So C-03 will do the Tez only, and its two-round-dial idea is left out unless you want a second bike.
 - **A test that depends on its neighbours:** `test_weather_rules.gd :: test_a_car_stops_sooner_on_a_dry_road` failed once ("dry road 1 ticks < snow 1 ticks") when it ran straight after `test_weapons.gd` instead of in the normal order. Alone and in the normal order it passes. My guess, not proven: something left at the map's origin by the test before stops the car at once. Not caused by any change here.
 - **Low tier, driving:** the driver's hands stay open and hover over the grips (seen in the auto); on Medium they close.

@@ -571,7 +571,7 @@ func _vesper(k: PartKit) -> void:
 	k.cyl("plastic_gloss", Color(0.8, 0.95, 0.75), P(0.1648, 0.0456), P(0.1636, 0.0456), 0.0012, -1.0, 12)
 	k.fine = false
 	# --- frame: dust cover with rail grooves, a beavertail over the hand
-	k.slab("polymer", POLY, Vector3.ZERO, FWD(), Vector3.UP, [Vector3(-0.013, 0.0045, 0.0018), Vector3(-0.008, 0.0082, 0.001), Vector3(0.182, 0.0082, 0.001), Vector3(0.183, -0.0068, 0.0012), Vector3(0.108, -0.0085, 0.0012), Vector3(0.1, -0.0105, 0.0012),
+	k.slab("polymer", POLY, Vector3.ZERO, FWD(), Vector3.UP, [Vector3(-0.0095, 0.0005, 0.0018), Vector3(-0.0115, 0.0055, 0.0018), Vector3(-0.0085, 0.0082, 0.001), Vector3(0.182, 0.0082, 0.001), Vector3(0.183, -0.0068, 0.0012), Vector3(0.108, -0.0085, 0.0012), Vector3(0.1, -0.0105, 0.0012),
 		Vector3(0.036, -0.0115, 0.0015), Vector3(0.004, -0.008, 0.0018)], 0.0122)
 	k.fine = true
 	for i in 3:
@@ -783,7 +783,7 @@ func _longshot(k: PartKit) -> void:
 	# --- action: flat-sided, the ejection port open on the right with the bright bolt in it
 	k.slab("metal_dark", STEEL, Vector3.ZERO, FWD(), Vector3.UP, [Vector3(-0.058, 0.0, 0.001), Vector3(-0.058, 0.0375, 0.011), Vector3(0.165, 0.0375, 0.011), Vector3(0.165, 0.0, 0.001)], 0.0178,
 		[{"pts": PartKit.window(0.03, 0.112, 0.0135, 0.0325, 0.004), "side": 1, "depth": 0.022, "floor": Color(0.01, 0.01, 0.011)}], Vector2(0.15, 1.0))
-	k.cyl("metal_bright", Color(0.62, 0.62, 0.63), P(0.03, by + 0.002, 0.004), P(0.1, by + 0.002, 0.004), 0.0092, -1.0, 20)
+	k.cyl("metal", Color(0.55, 0.55, 0.56), P(0.03, by + 0.002, 0.004), P(0.1, by + 0.002, 0.004), 0.0092, -1.0, 20)
 	k.fine = true
 	for i in 4:                                                    # spiral grooves on the bolt
 		k.torus("metal_dark", Color(0.12, 0.12, 0.12), P(0.042 + i * 0.013, by + 0.002, 0.004), Basis(Vector3.UP, 0.35) * FWD(), 0.0092, 0.0005, 20, 4)
@@ -870,7 +870,7 @@ func _longshot_scope(k: PartKit, sy: float) -> void:
 		k.fine = false
 	k.lathe("serrated", ANOD.lightened(0.02), P(0.074, sy) + Vector3.LEFT * 0.0165, Vector3.LEFT, PackedVector2Array([Vector2(0.0125, 0.0), Vector2(0.0125, 0.009), Vector2(0.011, 0.0105), Vector2(0.0, 0.0105)]), 26)   # focus drum
 	k.fine = true
-	k.words("polymer", Color(0.75, 0.75, 0.72), "SK 6-24", P(0.137, sy, 0.01515), FWD(), Vector3.UP, 0.0042)
+	k.words("polymer", Color(0.75, 0.75, 0.72), "SK 6-24", P(0.1065, sy, 0.01525), FWD(), Vector3.UP, 0.0042)
 	k.fine = false
 	k.blob("glass", Color(0.2, 0.32, 0.5, 0.22), P(0.288, sy), Vector3(0.0232, 0.0232, 0.0022), Basis(), 1.0, 24, 8)
 	k.blob("glass", Color(0.25, 0.4, 0.45, 0.2), P(-0.046, sy), Vector3(0.0184, 0.0184, 0.0014), Basis(), 1.0, 20, 6)
@@ -891,34 +891,50 @@ func _volt(k: PartKit) -> void:
 	# with gripping ridges, a dark face plate round its two probe doors and a release button each side; an
 	# ambidextrous safety at the back, the arc switch on top, low sights; an LED and a laser in the frame's nose;
 	# a small display on the back face; and the battery pack forming the grip's base, with its latch.
-	var yel := Color(0.85, 0.7, 0.05)
-	k.blob("plastic_gloss", yel, P(0.078, 0.027), Vector3(0.017, 0.0195, 0.078), Basis(), 0.25)
-	k.blob("polymer", POLY, P(0.082, 0.001), Vector3(0.0163, 0.0125, 0.075), Basis(), 0.25)
-	k.blob("polymer", BLACK, P(0.17, 0.018), Vector3(0.019, 0.03, 0.025), Basis(), 0.2)   # cartridge
-	k.box("plastic_gloss", Color(0.02, 0.02, 0.022), P(0.1945, 0.018), Vector3(0.03, 0.046, 0.002))   # face plate
+	# C-04: the housing is one moulded shell with soft edges, vents and a warning label; screws hold its halves together.
+	var yel := Color(0.72, 0.52, 0.03)
+	k.slab("polymer", yel, Vector3.ZERO, FWD(), Vector3.UP, [Vector3(0.0, 0.0105, 0.002), Vector3(-0.001, 0.039, 0.004), Vector3(0.006, 0.0462, 0.0055), Vector3(0.12, 0.0468, 0.0055), Vector3(0.146, 0.0455, 0.005), Vector3(0.1465, 0.0105, 0.002)], 0.0166,
+		[{"pts": PartKit.window(0.112, 0.116, 0.02, 0.038, 0.0018), "side": 0}, {"pts": PartKit.window(0.12, 0.124, 0.02, 0.038, 0.0018), "side": 0}, {"pts": PartKit.window(0.128, 0.132, 0.02, 0.038, 0.0018), "side": 0}], Vector2(0.5, 1.0))
+	k.box("polymer", Color(0.01, 0.01, 0.011), P(0.122, 0.029), Vector3(0.026, 0.024, 0.03))                    # what the vents show
+	k.slab("polymer", POLY, Vector3.ZERO, FWD(), Vector3.UP, [Vector3(-0.0045, 0.0015, 0.002), Vector3(-0.0045, 0.0112, 0.0014), Vector3(0.156, 0.0112, 0.0012), Vector3(0.157, -0.0095, 0.002), Vector3(0.108, -0.0112, 0.002), Vector3(0.03, -0.0105, 0.002), Vector3(0.004, -0.006, 0.002)], 0.0158)
+	k.slab("polymer", BLACK, Vector3.ZERO, FWD(), Vector3.UP, [Vector3(0.147, -0.0085, 0.0015), Vector3(0.147, 0.0455, 0.003), Vector3(0.189, 0.0455, 0.003), Vector3(0.1935, 0.0415, 0.002), Vector3(0.1935, -0.0045, 0.002), Vector3(0.189, -0.0085, 0.0015)], 0.0186)   # cartridge
+	k.slab("plastic_gloss", Color(0.02, 0.02, 0.022), P(0.1945, 0), Vector3.RIGHT, Vector3.UP, [Vector3(-0.0148, -0.0045, 0.0003), Vector3(0.0148, -0.0045, 0.0003), Vector3(0.0148, 0.0408, 0.0003), Vector3(-0.0148, 0.0408, 0.0003)], 0.0011)   # face plate
 	k.fine = true
 	for side: float in [-1.0, 1.0]:
-		k.box("polymer", Color(0.015, 0.015, 0.016), P(0.079, 0.0105, side * 0.0166), Vector3(0.0008, 0.0012, 0.148))   # seam
-		for i in 4:                                    # cartridge ridges
-			k.box("polymer", Color(0.08, 0.08, 0.085), P(0.156 + i * 0.008, 0.018, side * 0.0192), Vector3(0.0012, 0.04, 0.0022))
-		k.blob("polymer", Color(0.1, 0.1, 0.105), P(0.139, 0.032, side * 0.0172), Vector3(0.0016, 0.0045, 0.0045), Basis(), 0.6, 8, 6)  # release
-		k.box("polymer", BLACK, P(0.012, 0.034, side * 0.0175), Vector3(0.002, 0.005, 0.014))     # safety lever
-		k.box("polymer", Color(0.12, 0.12, 0.125), P(0.006, 0.0365, side * 0.0187), Vector3(0.0008, 0.0035, 0.004))   # its thumb pad
-	k.box("polymer", Color(0.45, 0.45, 0.47), P(0.17, 0.0485), Vector3(0.022, 0.0006, 0.03))       # cartridge label
+		k.box("polymer", Color(0.008, 0.008, 0.009), P(0.073, 0.0109, side * 0.0162), Vector3(0.0008, 0.0009, 0.146))   # seam
+		for i in 5:                                    # cartridge ridges
+			k.box("polymer", Color(0.075, 0.075, 0.08), P(0.1545 + i * 0.0075, 0.0185, side * 0.0187), Vector3(0.0018, 0.042, 0.0026))
+		k.cyl("checkered", Color(0.09, 0.09, 0.095), P(0.1385, 0.0145, side * 0.0158), P(0.1385, 0.0145, side * 0.0184), 0.0042, -1.0, 14)  # release
+		k.box("polymer", BLACK, P(0.0135, 0.034, side * 0.0172), Vector3(0.0024, 0.0052, 0.0165), Basis(Vector3.RIGHT, 0.25))     # safety lever
+		k.cyl("polymer", BLACK, P(0.02, 0.0325, side * 0.0166), P(0.02, 0.0325, side * 0.0188), 0.0042, -1.0, 14)
+		for q: Array in [[0.006, 0.017], [0.103, 0.041], [0.103, 0.0155]]:
+			_screw(k, P(q[0], q[1], side * 0.0165), Vector3(side, 0, 0), 0.0022, q[0] * 30.0)
+		# warning label with hazard stripes, raised frame round it
+		k.slab("polymer", Color(0.025, 0.025, 0.027), P(0, 0, side * 0.0166), FWD(), Vector3.UP, [Vector3(0.0295, 0.0165, 0.0003), Vector3(0.0295, 0.0375, 0.0003), Vector3(0.0945, 0.0375, 0.0003), Vector3(0.0945, 0.0165, 0.0003)], 0.0005)
+		for i in 9:
+			k.plate("polymer", yel.lightened(0.1), P(0.0325 + i * 0.0072, 0.0185, side * 0.0172), FWD(), Vector3.UP, PackedVector2Array([Vector2(-0.0012, 0.0), Vector2(0.0016, 0.0), Vector2(0.0036, 0.0032), Vector2(0.0008, 0.0032)]), 0.0003)
+		_mark(k, "VOLT T2", 0.062, 0.0312, 0.01735, side, 0.0056, Color(0.85, 0.66, 0.08))
+		_mark(k, "50 000 V   VT 0719", 0.062, 0.0245, 0.01735, side, 0.0023, Color(0.75, 0.75, 0.72))
+	k.box("polymer", Color(0.45, 0.45, 0.47), P(0.169, 0.0458), Vector3(0.022, 0.0006, 0.03))       # cartridge label
+	k.words("polymer", Color(0.02, 0.02, 0.02), "7.6 m", P(0.169, 0.04625), Vector3.RIGHT, FWD(), 0.0052)
 	for y: float in [0.03, 0.006]:
 		k.box("polymer", Color(0.005, 0.005, 0.006), P(0.1955, y), Vector3(0.016, 0.009, 0.0015))   # probe door
 		k.cyl("metal_bright", BRIGHT, P(0.193, y), P(0.1962, y), 0.0035, -1.0, 8)
 	# nose of the frame: an LED behind clear glass and the laser's red window
-	k.blob("glass", Color(0.92, 0.94, 1.0, 0.8), P(0.157, 0.001, 0.0065), Vector3(0.004, 0.004, 0.0012), Basis(), 1.0)
-	k.blob("glass", Color(0.7, 0.08, 0.08, 0.8), P(0.157, 0.001, -0.0065), Vector3(0.0028, 0.0028, 0.0012), Basis(), 1.0)
-	# the display on the back face: dark glass, a few green segments
-	k.box("plastic_gloss", Color(0.01, 0.015, 0.012), P(-0.0005, 0.03), Vector3(0.02, 0.011, 0.0015))
-	for i in 3:
-		k.box("plastic_gloss", Color(0.2, 0.85, 0.35), P(-0.0014, 0.03, -0.005 + i * 0.005), Vector3(0.0028, 0.005, 0.0004))
+	k.blob("glass", Color(0.92, 0.94, 1.0, 0.8), P(0.1575, 0.001, 0.0065), Vector3(0.004, 0.004, 0.0012), Basis(), 1.0)
+	k.blob("glass", Color(0.7, 0.08, 0.08, 0.8), P(0.1575, 0.001, -0.0065), Vector3(0.0028, 0.0028, 0.0012), Basis(), 1.0)
+	# the display on the back face: dark glass in a rubber frame, green segments
+	k.box("rubber", BLACK, P(-0.001, 0.029), Vector3(0.0235, 0.0165, 0.0016))
+	k.box("plastic_gloss", Color(0.01, 0.015, 0.012), P(-0.0018, 0.029), Vector3(0.02, 0.013, 0.0008))
+	for i in 4:
+		k.box("plastic_gloss", Color(0.2, 0.85, 0.35), P(-0.0024, 0.0265, -0.006 + i * 0.004), Vector3(0.0028, 0.0044, 0.0004))
+	k.words("plastic_gloss", Color(0.2, 0.85, 0.35), "T2", P(-0.0025, 0.0325), Vector3.RIGHT, Vector3.UP, 0.0034)
 	# sights: a notch at the back, a post at the front
-	for x: float in [-0.004, 0.004]:
-		k.box("polymer", BLACK, P(0.008, 0.0485, x), Vector3(0.003, 0.004, 0.006))
-	k.box("polymer", BLACK, P(0.14, 0.0485), Vector3(0.003, 0.004, 0.005))
+	for x: float in [-0.0052, 0.0052]:
+		k.box("polymer", BLACK, P(0.012, 0.048, x), Vector3(0.0058, 0.0056, 0.007))
+		k.cyl("plastic_gloss", Color(0.8, 0.95, 0.75), P(0.0084, 0.0488, x), P(0.008, 0.0488, x), 0.0009, -1.0, 10)
+	k.box("polymer", BLACK, P(0.14, 0.048), Vector3(0.0028, 0.0058, 0.006))
+	k.cyl("plastic_gloss", Color(0.8, 0.95, 0.75), P(0.1368, 0.0492), P(0.1364, 0.0492), 0.0009, -1.0, 10)
 	k.fine = false
 	_grip(k, P(0.034, -0.004), 0.1, 18.0, 0.015, 0.0245, POLY)   # D-1336
 	_trigger(k, 0.07, -0.006, 0.03, 0.05)
@@ -1053,7 +1069,7 @@ func _red_dot(k: PartKit) -> void:
 		hood.append(P(0.012, 0.022 + sin(a) * 0.02, cos(a) * 0.017))
 	k.tube("metal_dark", ANOD, hood, 0.0028, 6, true)                                               # hood
 	k.box("metal_dark", ANOD, P(0.012, 0.022), Vector3(0.037, 0.004, 0.008))
-	k.blob("glass", Color(0.45, 0.65, 0.6, 0.22), P(0.012, 0.031), Vector3(0.015, 0.016, 0.0012),
+	k.blob("glass", Color(0.6, 0.78, 0.74, 0.05), P(0.012, 0.031), Vector3(0.015, 0.016, 0.0012),
 		Basis(Vector3.RIGHT, -0.12), 0.5)                                                           # window
 	k.blob("metal_dark", BLACK, P(-0.02, 0.027), Vector3(0.004, 0.004, 0.003), Basis(), 0.4)          # emitter
 	k.cyl("metal_dark", ANOD, P(-0.01, 0.019, 0.016), P(-0.01, 0.019, 0.022), 0.006, -1.0, 12)        # knob
@@ -1066,14 +1082,19 @@ func _red_dot(k: PartKit) -> void:
 	k.fine = false
 
 
-## A pistol slide dot: a low wedge with a window, screwed to the slide.
+## A pistol slide dot: a low body screwed to the slide and a thin upright frame you look through. The window's middle is
+## on `optic_eye()`, where the eye goes.
 func _mini_dot(k: PartKit) -> void:
-	k.blob("metal_dark", ANOD, P(0.0, 0.004), Vector3(0.0125, 0.005, 0.021), Basis(), 0.2)
-	k.blob("metal_dark", ANOD, P(0.012, 0.016), Vector3(0.0125, 0.013, 0.004), Basis(Vector3.RIGHT, -0.25), 0.25)
-	k.blob("glass", Color(0.45, 0.65, 0.6, 0.4), P(0.012, 0.017), Vector3(0.009, 0.009, 0.0012), Basis(Vector3.RIGHT, -0.25), 0.5)
+	k.slab("metal_dark", ANOD, Vector3.ZERO, FWD(), Vector3.UP, [Vector3(-0.022, -0.001, 0.0008), Vector3(-0.022, 0.0065, 0.0015), Vector3(-0.012, 0.0105, 0.0015), Vector3(0.006, 0.0115, 0.0015), Vector3(0.018, 0.0155, 0.001), Vector3(0.021, 0.0155, 0.001), Vector3(0.022, -0.001, 0.0008)], 0.0128)
+	k.slab("metal_dark", ANOD, P(0.0155, 0.0), Vector3.RIGHT, Vector3.UP, [Vector3(-0.0132, 0.01, 0.0004), Vector3(0.0132, 0.01, 0.0004), Vector3(0.0145, 0.04, 0.0004), Vector3(0.0125, 0.045, 0.0004), Vector3(0.0085, 0.0468, 0.0004), Vector3(-0.0085, 0.0468, 0.0004),
+		Vector3(-0.0125, 0.045, 0.0004), Vector3(-0.0145, 0.04, 0.0004)], 0.0035, [{"pts": PartKit.window(-0.0118, 0.0118, 0.0172, 0.0445, 0.004, 5)}])
+	k.box("glass", Color(0.6, 0.78, 0.74, 0.05), P(0.0155, 0.031), Vector3(0.0234, 0.027, 0.001), Basis(Vector3.RIGHT, -0.06))
 	k.fine = true
-	for f: float in [-0.012, 0.004]:
-		k.bolt(P(f, 0.009), Vector3.UP, 0.0022, STEEL)
+	k.blob("glass", Color(0.5, 0.08, 0.06, 0.8), P(-0.004, 0.0112), Vector3(0.0022, 0.0011, 0.0022), Basis(), 0.8, 10, 6)       # emitter
+	for sx: float in [-1.0, 1.0]:
+		k.cyl("checkered", BLACK, P(-0.002, 0.005, sx * 0.0126), P(-0.002, 0.005, sx * 0.0142), 0.0034, -1.0, 14)                # brighter, dimmer
+	for x: float in [-0.007, 0.007]:
+		k.bolt(P(-0.016, 0.0082, x), Vector3(0, 1, 0.35), 0.0016, STEEL)
 	k.fine = false
 
 
