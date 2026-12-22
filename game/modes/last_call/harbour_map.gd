@@ -103,6 +103,7 @@ func build(seed_value: int) -> void:
 		_payphone(p)
 	_shop_rows()
 	_bazaar()
+	_yard_fill()
 	_port()
 	if palette.realistic:   # realism pass beside the Docks (D-1136): photoscanned materials and props, screens only
 		HarbourDressing.materials(_batch)
@@ -265,6 +266,66 @@ func _bazaar_put(id: String, at: Vector3, yaw: float, points: Array, solid: Arra
 	bazaar.append({"id": id, "pos": at, "yaw": yaw})
 	if palette.realistic:
 		models.append({"sector": "market", "id": id, "xf": Transform3D(basis, at)})
+
+
+## The other four yards (D-1573): buses and shelters outside the Metro, a queue and food vans at the Nightclub, crates,
+## tubs and nets at the Fish Market, trees and scooters round the Rooftops. [sector, id, place, turn in degrees]
+const YARDS := [
+	["metro", "city_bus", Vector3(-20, 0, -4), 90.0], ["metro", "city_bus", Vector3(-6, 0, -4), 90.0], ["metro", "city_bus", Vector3(22, 0, 14), 90.0],
+	["metro", "bus_shelter", Vector3(-20, 0, 1.5), 0.0], ["metro", "bus_shelter", Vector3(-6, 0, 1.5), 0.0], ["metro", "bus_shelter", Vector3(22, 0, 19.5), 0.0],
+	["metro", "planter_tree", Vector3(-26, 0, -20), 0.0], ["metro", "planter_tree", Vector3(-14, 0, -20), 0.0], ["metro", "planter_tree", Vector3(14, 0, -20), 0.0], ["metro", "planter_tree", Vector3(26, 0, -20), 0.0],
+	["metro", "scooter_row", Vector3(18, 0, -12), 0.0], ["metro", "scooter_row", Vector3(24, 0, -12), 0.0], ["metro", "scooter_row", Vector3(-30, 0, 14), 90.0],
+	["metro", "food_van", Vector3(8, 0, 4), 78.0], ["metro", "food_van", Vector3(-16, 0, 20), 265.0], ["metro", "planter_tree", Vector3(4, 0, 22), 0.0], ["metro", "planter_tree", Vector3(-4, 0, 22), 0.0],
+	["nightclub", "queue_line", Vector3(-5.5, 0, 4.2), 0.0], ["nightclub", "queue_line", Vector3(-5.5, 0, 6.6), 0.0], ["nightclub", "queue_line", Vector3(-12, 0, 4.2), 0.0], ["nightclub", "queue_line", Vector3(-12, 0, 6.6), 0.0],
+	["nightclub", "planter_tree", Vector3(-17, 0, 4), 0.0], ["nightclub", "planter_tree", Vector3(15, 0, 4), 0.0], ["nightclub", "planter_tree", Vector3(-24, 0, 24), 0.0], ["nightclub", "planter_tree", Vector3(-8, 0, 24), 0.0], ["nightclub", "planter_tree", Vector3(8, 0, 24), 0.0], ["nightclub", "planter_tree", Vector3(24, 0, 24), 0.0],
+	["nightclub", "food_van", Vector3(-26, 0, 12), 100.0], ["nightclub", "food_van", Vector3(24, 0, 14), 70.0], ["nightclub", "food_van", Vector3(4, 0, 31), 262.0],
+	["nightclub", "scooter_row", Vector3(14, 0, 12), 0.0], ["nightclub", "scooter_row", Vector3(20, 0, 34), 0.0], ["nightclub", "scooter_row", Vector3(-14, 0, 32), 0.0], ["nightclub", "scooter_row", Vector3(-27, 0, -14), 90.0],
+	["fish_market", "fish_crates", Vector3(-26, 0, 9), 0.0], ["fish_market", "fish_crates", Vector3(-16, 0, 10), 8.0], ["fish_market", "fish_crates", Vector3(12, 0, 9), -6.0], ["fish_market", "fish_crates", Vector3(27, 0, 10), 4.0], ["fish_market", "fish_crates", Vector3(-8, 0, 20), 90.0], ["fish_market", "fish_crates", Vector3(18, 0, 22), 84.0], ["fish_market", "fish_crates", Vector3(-20, 0, 26), 0.0],
+	["fish_market", "fish_tubs", Vector3(-21, 0, 13), 0.0], ["fish_market", "fish_tubs", Vector3(-12, 0, 14), 90.0], ["fish_market", "fish_tubs", Vector3(8, 0, 14), 0.0], ["fish_market", "fish_tubs", Vector3(21, 0, 15), 12.0], ["fish_market", "fish_tubs", Vector3(-26, 0, 20), 90.0], ["fish_market", "fish_tubs", Vector3(10, 0, 26), 0.0],
+	["fish_market", "net_rack", Vector3(-15, 0, 20), 0.0], ["fish_market", "net_rack", Vector3(14, 0, 18), 20.0], ["fish_market", "net_rack", Vector3(26, 0, 25), 90.0], ["fish_market", "net_rack", Vector3(-4, 0, 28), -12.0], ["fish_market", "net_rack", Vector3(-31, 0, 28), 90.0],
+	["rooftops", "planter_tree", Vector3(-8, 0, 8), 0.0], ["rooftops", "planter_tree", Vector3(8, 0, 8), 0.0], ["rooftops", "planter_tree", Vector3(-20, 0, 12), 0.0], ["rooftops", "planter_tree", Vector3(20, 0, 12), 0.0], ["rooftops", "planter_tree", Vector3(-8, 0, 28), 0.0], ["rooftops", "planter_tree", Vector3(10, 0, 28), 0.0], ["rooftops", "planter_tree", Vector3(-26, 0, -8), 0.0], ["rooftops", "planter_tree", Vector3(26, 0, -8), 0.0],
+	["rooftops", "scooter_row", Vector3(0, 0, 7), 0.0], ["rooftops", "scooter_row", Vector3(-18, 0, -16), 90.0], ["rooftops", "scooter_row", Vector3(17, 0, -4), 90.0], ["rooftops", "scooter_row", Vector3(26, 0, 24), 0.0],
+	["rooftops", "food_van", Vector3(16, 0, 20), 60.0], ["rooftops", "food_van", Vector3(-26, 0, 22), 115.0], ["rooftops", "bus_shelter", Vector3(0, 0, 33), 0.0], ["rooftops", "city_bus", Vector3(0, 0, 27), 90.0]]
+## Warm pools over them: [sector, place, height, energy].
+const YARD_POOLS := [["metro", Vector3(-13, 0, -10), 9.0, 38.0], ["metro", Vector3(15, 0, -12), 9.0, 38.0], ["metro", Vector3(-10, 0, 14), 9.0, 34.0], ["metro", Vector3(16, 0, 10), 9.0, 34.0],
+	["nightclub", Vector3(-10, 0, 7), 8.0, 32.0], ["nightclub", Vector3(12, 0, 9), 8.0, 32.0], ["nightclub", Vector3(-18, 0, 22), 9.0, 34.0], ["nightclub", Vector3(12, 0, 27), 9.0, 34.0],
+	["fish_market", Vector3(-20, 0, 14), 8.0, 32.0], ["fish_market", Vector3(12, 0, 15), 8.0, 32.0], ["fish_market", Vector3(-10, 0, 27), 9.0, 30.0], ["fish_market", Vector3(24, 0, 24), 9.0, 30.0],
+	["rooftops", Vector3(-13, 0, 12), 9.0, 34.0], ["rooftops", Vector3(13, 0, 14), 9.0, 34.0], ["rooftops", Vector3(0, 0, 27), 9.0, 34.0], ["rooftops", Vector3(-22, 0, -8), 8.0, 28.0]]
+## Paved forecourts, flush with the ground: [sector, middle, size, material].
+const YARD_PAVING := [["metro", Vector3(0, 0, -15), Vector2(66, 25), "pavement"], ["nightclub", Vector3(0, 0, 13.5), Vector2(50, 26), "plaza"],
+	["rooftops", Vector3(0, 0, 14), Vector2(50, 25), "pavement"]]
+var yard_props: Array = []           ## what was placed: {sector, id, pos, yaw}
+
+
+func _yard_fill() -> void:
+	var points := _keep_clear()
+	for spot: Array in YARDS:
+		var basis := Basis(Vector3.UP, deg_to_rad(spot[3]))
+		for step: Vector2 in [Vector2.ZERO, Vector2(2.5, 0), Vector2(-2.5, 0), Vector2(0, 2.5), Vector2(0, -2.5), Vector2(5, 0), Vector2(-5, 0), Vector2(0, 5), Vector2(0, -5)]:
+			var at := sector_center(spot[0]) + (spot[2] as Vector3) + Vector3(step.x, 0, step.y)
+			if not _room_for(YardParts.BODIES[spot[1]], at, basis, points, _batch.footprints):
+				continue
+			for b: Array in YardParts.BODIES[spot[1]]:
+				_batch.box(spot[0], at + basis * (b[0] as Vector3), b[1], GreyboxBatch.INVISIBLE if palette.realistic else "stall", Vector3(0, spot[3], 0))
+			yard_props.append({"sector": spot[0], "id": spot[1], "pos": at, "yaw": deg_to_rad(spot[3])})
+			if palette.realistic:
+				models.append({"sector": spot[0], "id": spot[1], "xf": Transform3D(basis, at)})
+			break
+	if not palette.realistic:
+		return
+	for p: Array in YARD_PAVING:
+		_batch.box(p[0], sector_center(p[0]) + (p[1] as Vector3) + Vector3(0, 0.008, 0), Vector3(p[2].x, 0.016, p[2].y), p[3], Vector3.ZERO, false)
+	for pool: Array in YARD_POOLS:
+		var l := SpotLight3D.new()
+		l.position = sector_center(pool[0]) + (pool[1] as Vector3) + Vector3(0, pool[2], 0)
+		l.rotation_degrees.x = -90.0
+		l.light_color = Color(1.0, 0.8, 0.54)
+		l.light_energy = pool[3]
+		l.set_meta("shine", 1.2)
+		l.spot_range = 16.0
+		l.spot_angle = 62.0
+		add_child(l)
+		sector_lights[pool[0]].append(l)
 
 
 ## Where nothing solid may be put: landing and extraction points, phones, loot, ladders, vaults.
