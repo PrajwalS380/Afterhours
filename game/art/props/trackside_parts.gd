@@ -20,11 +20,11 @@ static func material() -> ShaderMaterial:
 
 
 ## Section `index`, centred on x = 0 (−20 … 20); the ground outside the embankment is y −2.
-static func section(index: int) -> ArrayMesh:
+static func section(index: int, sides: Array = [-1.0, 1.0]) -> ArrayMesh:
 	var m := _City.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1185 + index * 31
-	for side: float in [-1.0, 1.0]:
+	for side: float in sides:
 		var near := 11.0 if side > 0.0 else 8.0        # the second track lies on the +z side
 		m.box(Vector3(0, -2.05, side * 60.0), Vector3(L, 0.1, 104.0), Color(0.05, 0.05, 0.052))
 		m.box(Vector3(0, -1.99, side * (near + 11.5)), Vector3(L, 0.04, 5.0), Color(0.075, 0.075, 0.08))      # the lane

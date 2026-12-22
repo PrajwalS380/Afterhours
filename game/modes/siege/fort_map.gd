@@ -32,8 +32,13 @@ func build(props: Dictionary, with_nav := true, lights := true) -> void:
 	_ramps()
 	_courtyard()
 	_tower()
+	for g: Vector3 in FortLayout.GATES.values():   # worn stone tracks up the hill to the gates (D-1588)
+		var out := g.normalized()
+		_batch.box("ground", out * 65.0 + Vector3(0, 0.012, 0), Vector3(5.0, 0.03, 70.0) if out.x == 0.0 else Vector3(70.0, 0.03, 5.0), "flagstone", Vector3.ZERO, false)
 	_batch.finish()
 	_draw_battlements()
+	if lights:
+		FortDressing.dress(self)
 	if with_nav:
 		_bake()
 	for id in props:
@@ -138,14 +143,26 @@ func _walls() -> void:
 func _draw_battlements() -> void:
 	var stone := PartKit.new(false)
 	FortParts.merlon(stone, false)
-	var mm := _multi("Merlons", stone.mesh(), _merlons)
-	mm.material_override = palette.material_for("fort_stone")
 	var slits := PartKit.new(false)
 	FortParts.merlon(slits, true)
+	var by_side := {}                         # each wall's merlons are one draw, lit by that wall's own lamps (D-1588)
+	for xf: Transform3D in _merlons:
+		var side := "tower" if xf.origin.y > WY + 3.0 else _side_near(xf.origin)
+		if not by_side.has(side):
+			by_side[side] = []
+		by_side[side].append(xf)
+	for side: String in by_side:
+		_multi("Merlons_" + side, stone.mesh(), by_side[side]).material_override = palette.material_for("fort_stone")
 	_multi("MerlonSlits", slits.mesh(), _merlons)
 	var sp := PartKit.new(false)
 	FortParts.spout(sp)
 	_multi("Spouts", sp.mesh(), _spouts)
+
+
+static func _side_near(p: Vector3) -> String:
+	if absf(p.x) > absf(p.z):
+		return "east" if p.x > 0 else "west"
+	return "south" if p.z > 0 else "north"
 
 
 func _multi(node_name: String, mesh: Mesh, xfs: Array) -> MultiMeshInstance3D:

@@ -13,6 +13,7 @@ const SHAFT := preload("res://game/art/shaders/light_shaft.gdshader")
 const PLASTER := preload("res://game/art/shaders/plaster.gdshader")
 const BRICK := preload("res://game/art/shaders/brick.gdshader")
 const CONCRETE := preload("res://game/art/shaders/concrete.gdshader")
+const OLD_GROUND := preload("res://game/art/shaders/old_ground.gdshader")
 const GLASS := preload("res://game/art/shaders/rain_glass.gdshader")
 
 const SODIUM := Color(1.0, 0.56, 0.24)
@@ -184,6 +185,16 @@ static func concrete(color: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = CONCRETE
 	m.set_shader_parameter("base_color", color)
+	m.set_shader_parameter("grain_noise", noise(0.1, 256))
+	return m
+
+
+## Old earth or worn flagstones (the Fort, D-1588).
+static func old_ground(color: Color, flags: bool) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = OLD_GROUND
+	m.set_shader_parameter("base_color", color)
+	m.set_shader_parameter("flags", flags)
 	m.set_shader_parameter("grain_noise", noise(0.1, 256))
 	return m
 

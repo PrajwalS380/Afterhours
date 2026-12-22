@@ -76,3 +76,29 @@ func test_bots_can_walk_from_outside_to_the_tower_top() -> void:
 	assert_near(wall[wall.size() - 1].y, FortLayout.WALK_Y, 0.6, "up the ramps to the walkway")
 	m.queue_free()
 	(rm[0] as Node).free()
+
+
+## D-1588: the Fort's finery is looks only (no collision), leaves gates and weak walls open, and each flood lights
+## only its own wall, so no wall goes over the phone's 8 lamps a mesh.
+func test_the_royal_dressing_is_looks_only() -> void:
+	for side in 4:
+		for i in 9:
+			var x := -24.0 + i * 6.0
+			var at := Basis(Vector3.UP, side * PI * 0.5) * Vector3(x, 0, FortLayout.HALF)
+			var near := 99.0
+			for p: Vector3 in FortLayout.GATES.values() + FortLayout.BREACHES.values():
+				near = minf(near, at.distance_to(p))
+			if near < 4.8:   # half an opening (3 m) and half an arch (1.8 m)
+				assert_true(FortDressing._open_at(side, x, 4.6), "no arch across an opening (side %d, %.0f)" % [side, x])
+	for build: Callable in [FortDressing.arch, FortDressing.chhatri, FortDressing.gate_front, FortDressing.tuft, FortDressing.bush, FortDressing.flood]:
+		var k := PartKit.new(false)
+		build.call(k)
+		assert_true(k.mesh().get_surface_count() in [1, 2, 3, 4], "few draw calls each")
+	var k2 := PartKit.new(false)
+	FortDressing.gate_front(k2)
+	var used := 0
+	for s in k2.mesh().get_surface_count():
+		for v: Vector3 in k2.mesh().surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+			if absf(v.x) < 2.9 and v.y < 3.9:
+				used += 1
+	assert_eq(used, 0, "nothing drawn across the gateway")

@@ -23,6 +23,7 @@ const PLACES := [
 	["last_train", "res://game/modes/last_train/last_train_map.gd", [[Vector3(-30, 2.8, 0), Vector3(30, 2.6, 0)], [Vector3(-30, 5.6, 0), Vector3(30, 5, 0)]]],
 	["prison", "res://game/modes/prison/prison_venue.gd", [[Vector3(0, 1.7, 25), Vector3(0, 3, 0)], [Vector3(-11, 1.7, -0.8), Vector3(11, 1.5, -3)]]],
 	["fight_club", "res://game/modes/fight_club/fight_club_venue.gd", [[Vector3(5, 1.8, 13.5), Vector3(-3, 1.2, -9)]]],
+	["fort", "res://game/modes/siege/fort_map.gd", [[Vector3(9, 1.7, -48), Vector3(1, 4.5, -20)], [Vector3(24, 6.8, -29), Vector3(-10, 2, 14)]]],
 ]
 
 
@@ -149,6 +150,12 @@ func _ready() -> void:
 			if v is GlassTowersMap:
 				v.call("build", false, true)
 				(v as GlassTowersMap).palette.night_environment()
+			elif v is FortMap:
+				var gates := {}
+				for id: String in FortLayout.GATES:
+					gates[id] = {"kind": "gate", "side": "defend", "team": 0, "pos": FortLayout.GATES[id], "hp": 1.0, "max_hp": 1.0}
+				(v as FortMap).build(gates, false, true)
+				(v as FortMap).palette.night_environment()
 			else:
 				v.call("build")
 			var look := Camera3D.new()

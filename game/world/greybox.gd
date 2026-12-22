@@ -246,14 +246,10 @@ func _real_material(kind: String) -> Material:
 			var st := NightKit.brick(Color("75695a"), 0.0, false)
 			st.set_shader_parameter("brick_size", Vector2(0.9, 0.45))
 			return st
-		"earth":   # the Fort's hill: packed mud with a few puddles, not a lake
-			var mud := NightKit.wet_road(0.22)
-			mud.set_shader_parameter("base_color", Color(0.085, 0.07, 0.055))
-			return mud
+		"earth":   # the Fort's hill: packed earth, thin grass, pebbles (D-1588; it was wet road, and looked like a lake)
+			return NightKit.old_ground(Color(0.4, 0.35, 0.28), false)
 		"flagstone":   # worn courtyard flags
-			var fl := _concrete(Color("3b362f"), 0.3)
-			fl.set_shader_parameter("panel", Vector2(0.9, 0.6))
-			return fl
+			return NightKit.old_ground(Color(0.53, 0.45, 0.35), true)
 		"fight_mat":   # navy canvas over boards (DR-019): big seams, scuffs where feet go (never red: no gore)
 			var fm := _concrete(Color("1f2a38"), 0.25)
 			fm.set_shader_parameter("panel", Vector2(1.8, 1.8))
