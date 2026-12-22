@@ -708,6 +708,7 @@ Status key:
 | D-1596 | **A game server that ends its match no longer reports false errors.** Our error reporter was called after it had been freed while the server closed (build 400 failed on this); it now stops listening first. Under it, Godot 4.5.1 prints three harmless lock messages whenever an encrypted server closes; the log check lists that exact message as known, and still fails on every other error. | Lead | Done |
 | D-1597 | **The draw-call check measures the full tier.** The game's own step-down for slow phones was running during the check, and on the slow software renderer it dropped part of "Medium" to Low, so some Medium numbers were too good. The check now switches it off. | Lead | Done |
 | D-1598 | **Better than last time (L-526).** The results screen shows under each number what it was last time, or "Best yet", and one gold line for what went better. It compares you only with yourself, says nothing after a worse match, keeps bot and online matches apart, stays on this phone and gives no reward. | Lead | Done |
+| D-1599 | **The siege load test times every tick itself.** Godot's own number is the worst step of the last second repeated for each tick in it, so one slow moment failed the test by luck. Timed properly, 60 fighters take 16–19 ms typically and 25–28 ms for the slowest 5% of ticks, inside the 33 ms target. The CI limit goes down from 45 to 36 ms. 100 fighters would not fit (59 ms); we offer 60. | Lead | Done |
 | D-1346 | Players see only the ping on the home screen | **Recommended** | The home screen printed 'Backend: NOT_CONFIGURED — Dev server not set up yet (OPS-006)' and the game-server state to every player. Now players see just the ping (MM-006 AC4); the backend and game-server lines show with SET → Show performance, for testing. |
 | D-1345 | The home room's bed is a real cot | **Recommended** | The bed in the home room was three boxes. It is now a cot built part by part: turned teak legs and side rails, a cotton mattress under a printed red sheet that drapes over the edges, a folded check blanket at the foot and a soft pillow with a seam. The phone and its hotspot stay where they were. |
 | D-1344 | Runners lean forward as a whole | **Recommended** | Running, only the chest tipped forward (about 10 degrees), so people ran bolt upright. The hips now tip forward too (0.09 rad at a full run), so the whole body leans into the stride like a real runner. Walking unchanged; looks only (movement is PlayerBody's). |
@@ -1583,6 +1584,7 @@ Status key:
 - 2026-12-22 — D-1593, D-1594 recommended (Lead acting: heist targets inside and out).
 - 2026-12-22 — D-1595, D-1596: the first-night garage fitted out; clean shutdown of game servers.
 - 2026-12-22 — D-1597, D-1598: the draw-call check measures full tiers; results compare you with your last match.
+- 2026-12-22 — D-1599: honest timing in the siege load test.
 - 2026-12-19 — D-1346 recommended (Lead acting: dev status lines only with Show performance).
 - 2026-12-19 — D-1345 recommended (Lead acting: a real cot in the home room).
 - 2026-12-19 — D-1344 recommended (Lead acting: whole-body run lean).

@@ -88,7 +88,7 @@ func _ready() -> void:
 	var limit := int((lc.rules.duration + 10.0) * 30.0)
 	for i in limit:
 		await get_tree().physics_frame
-		_physics_ms_total += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		_physics_ms_total += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0   # the worst step of the last second, so this average is on the high side (D-1599)
 		_physics_samples += 1
 		_watch_cheats()
 		if _ended:

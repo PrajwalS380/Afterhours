@@ -74,10 +74,17 @@ func _load(seconds: float, budget_ms: float, every: int) -> void:
 	var culled := 0
 	var sent := 0
 	var tick := 0
+	# D-1599: each tick is timed here, from the end of one tick's snapshots to the start of the next one's (bots, rules,
+	# physics and the engine's own work). Godot's TIME_PHYSICS_PROCESS is the worst step of the last second repeated
+	# for every tick in it: one slow moment looked like thirty slow ticks.
+	Engine.max_fps = 0
+	await get_tree().physics_frame
+	var done := Time.get_ticks_usec()
 	for i in int(seconds * 30.0):
 		await get_tree().physics_frame
 		if _ended:
 			break
+		var step_ms := (Time.get_ticks_usec() - done) / 1000.0
 		tick += 1
 		var t0 := Time.get_ticks_usec()
 		var pre := NetProtocol.body_bytes(_m.bodies)
@@ -89,12 +96,12 @@ func _load(seconds: float, budget_ms: float, every: int) -> void:
 				culled += 1 - x
 				sent += x
 		var encode_ms := (Time.get_ticks_usec() - t0) / 1000.0
-		var step_ms := Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 		step_total += step_ms
 		enc_total += encode_ms
 		ticks.append(step_ms + encode_ms)
 		if i % every == every - 1:
 			_progress()
+		done = Time.get_ticks_usec()
 	var sorted := ticks.duplicate()
 	sorted.sort()
 	var n := sorted.size()
