@@ -685,6 +685,7 @@ Status key:
 | D-1547 | Van rear glass and shut lines | **Recommended** | The van had a slab of roof paint over its rear window, because the rear screen parts were placed for a sloping screen and the van's is upright. They now go by height up the screen, so it has clear glass, heater lines, a black foot band and a wiper. Every car's hatch or boot shut line is one U that follows the rear face; its sides used to stand in the air outside the shoulders. |
 | D-1548 | Rear glass seal | **Recommended** | The rear glass sits in a black rubber that runs down to the body. There was an open slit under it, seen best on the SUV and the van. The van's screen edge is one clean skin and its roof seals stop at the screen. |
 | D-1549 | Headlamps set into the wing | **Recommended** | Car headlamps lie on the nose at its own slope, half as deep, inside its corner, with a dark tapering lamp part and amber repeater carried round onto the wing. They used to be square boxes standing 7 cm off the nose and 5 cm past the wing. Bumper height goes by the body behind the rounded tip, front and rear, so the SUV's bumper no longer covers its grille. |
+| D-1550 | Car underside | **Recommended** | The floor pan, exhaust and tail pipe sit at each car's own foot; on the tall SUV they hung below it like a loose plank. Added what shows under the sills: a rear beam, front lower arms, an anti-roll bar and dampers, in an existing dark-metal bucket. |
 | D-1312 | Cars: dashboard vents, hazard switch, glovebox | **Recommended** | The dashboard's four air vents were flat black slots. Each now has a bezel, the dark duct behind, three angled slats and a thumb wheel; a hazard switch (red triangle on black) sits in the middle and the glovebox shows its shut line and handle. Seen from the driver's seat. Looks only; same draw calls. |
 | D-1346 | Players see only the ping on the home screen | **Recommended** | The home screen printed 'Backend: NOT_CONFIGURED — Dev server not set up yet (OPS-006)' and the game-server state to every player. Now players see just the ping (MM-006 AC4); the backend and game-server lines show with SET → Show performance, for testing. |
 | D-1345 | The home room's bed is a real cot | **Recommended** | The bed in the home room was three boxes. It is now a cot built part by part: turned teak legs and side rails, a cotton mattress under a printed red sheet that drapes over the edges, a folded check blanket at the foot and a soft pillow with a seam. The phone and its hotspot stay where they were. |
@@ -1574,6 +1575,7 @@ Status key:
 - 2026-12-22 — D-1547 recommended (Lead acting: the van's rear window was painted over).
 - 2026-12-22 — D-1548 recommended (Lead acting: a see-through slit under the rear glass).
 - 2026-12-22 — D-1549 recommended (Lead acting: headlamps looked bolted on).
+- 2026-12-22 — D-1550 recommended (Lead acting: the SUV's floor hung loose below it).
 - 2026-12-19 — D-1312 recommended (Lead acting: realism pass, car interior).
 - 2026-12-19 — D-1346 recommended (Lead acting: dev status lines only with Show performance).
 - 2026-12-19 — D-1345 recommended (Lead acting: a real cot in the home room).

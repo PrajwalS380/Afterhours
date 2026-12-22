@@ -254,9 +254,20 @@ func _body(k: PartKit) -> void:
 			sill.append(Vector3(s * sc.z * 0.97, sc.x + 0.03, -x))
 		k.tube("polymer", BLACK if style.get("cladding", false) else TRIM, sill, 0.028, 8)
 	# under: a dark floor pan, a muffler and its pipe
-	k.box("metal_dark", Color(0.05, 0.05, 0.05), V((_x0 + _x1) * 0.5, 0.29, 0.0), Vector3(data.width * 0.86, 0.02, (_x1 - _x0) * 0.8))
-	k.cyl("heat", Color(0.25, 0.22, 0.2), V(_x0 + 0.5, 0.25, 0.3), V(_x0 + 0.1, 0.25, 0.32), 0.06, -1.0, 14)
-	k.cyl("heat", Color(0.3, 0.26, 0.22), V(_x0 + 0.5, 0.26, 0.3), V(0.6, 0.27, 0.05), 0.025, -1.0, 8)
+	var u := _edges(data.body_profile, 0.0).x            # D-1550: from the body's own foot; a tall SUV's hung below it
+	k.box("metal_dark", Color(0.05, 0.05, 0.05), V((_x0 + _x1) * 0.5, u - 0.01, 0.0), Vector3(data.width * 0.72, 0.02, (_x1 - _x0) * 0.8))
+	k.cyl("heat", Color(0.25, 0.22, 0.2), V(_x0 + 0.5, u - 0.05, 0.3), V(_x0 + 0.1, u - 0.05, 0.32), 0.06, -1.0, 14)
+	k.cyl("heat", Color(0.3, 0.26, 0.22), V(_x0 + 0.5, u - 0.04, 0.3), V(0.6, u - 0.03, 0.05), 0.025, -1.0, 8)
+	# the running gear seen under the sills: a beam between the rear wheels, lower arms and an anti-roll bar in front,
+	# and a damper up from each into its arch
+	var hub_y: float = data.wheel_radius
+	var tr := data.track * 0.5 - 0.09
+	k.cyl("metal_dark", Color(0.07, 0.07, 0.075), V(_wx[1], hub_y, -tr), V(_wx[1], hub_y, tr), 0.035, -1.0, 10)
+	k.cyl("metal_dark", Color(0.07, 0.07, 0.075), V(_wx[0] - 0.12, hub_y - 0.03, -tr), V(_wx[0] - 0.12, hub_y - 0.03, tr), 0.011, -1.0, 8)
+	for s: float in [-1.0, 1.0]:
+		k.cyl("metal_dark", Color(0.09, 0.09, 0.095), V(_wx[0], hub_y - 0.05, s * tr), V(_wx[0] - 0.05, u + 0.02, s * tr * 0.45), 0.02, -1.0, 8)
+		for wx: float in _wx:
+			k.cyl("metal_dark", Color(0.12, 0.12, 0.125), V(wx - 0.02, hub_y - 0.02, s * (tr - 0.02)), V(wx - 0.04, hub_y + _arch_r - 0.04, s * (tr - 0.08)), 0.022, -1.0, 8)
 
 
 static func _centre_of(row: Array) -> Vector3:
@@ -604,7 +615,7 @@ func _back(k: PartKit) -> void:
 	_plate(k, V(tail - 0.018, ty + 0.035, 0.0), false)
 	k.box("chrome", CHROME, V(tail - 0.02, ty + 0.095, 0.0), Vector3(0.12, 0.012, 0.02))                   # plate lamp
 	k.box("plastic_gloss", Color(0.95, 0.95, 0.9), V(tail - 0.02, ty + 0.089, 0.0), Vector3(0.09, 0.002, 0.014))
-	k.lathe("metal_bright", Color(0.7, 0.7, 0.72), V(tail + 0.08, 0.25, 0.32), Vector3(0, 0, 1), PackedVector2Array([
+	k.lathe("metal_bright", Color(0.7, 0.7, 0.72), V(tail + 0.08, _edges(data.body_profile, 0.0).x - 0.05, 0.32), Vector3(0, 0, 1), PackedVector2Array([
 		Vector2(0.022, 0.0), Vector2(0.025, 0.05), Vector2(0.025, 0.1), Vector2(0.019, 0.1)]), 14, 0.0, false)
 	# hatch / boot shut lines, a spoiler and rear wiper on a hatch, badge
 	k.fine = true
