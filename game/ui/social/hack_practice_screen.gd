@@ -37,7 +37,7 @@ func _ready() -> void:
 func _render() -> void:
 	for c in _body.get_children():
 		c.queue_free()
-	_body.add_child(UiKit.label(UiKit.t("Beat cameras, alarms, keycards and vault timers with short puzzles. Taking a hit pauses your deck; going down loses the layer you were on."), 18, UiKit.MUTED))
+	_body.add_child(UiKit.label(UiKit.t("Short puzzles · a hit pauses your deck"), 18, UiKit.MUTED))
 	if not last_result.is_empty():
 		var card := UiKit.card()
 		var l := UiKit.label(_result_text(), 22, UiKit.OK if last_result.get("done", false) else UiKit.BAD)

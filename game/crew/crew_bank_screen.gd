@@ -127,10 +127,10 @@ func _render_closed() -> void:
 	card.name = "BankClosed"
 	var col := VBoxContainer.new()
 	card.add_child(col)
-	col.add_child(UiKit.label("The crew bank opens when your crew plays in a World.", 22, UiKit.WARN))
-	for line in ["Loot from jobs goes in, split by the rule your leader picks: equal, by rank, or by what each of you did.",
-			"Clean and dirty money are kept apart. Dirty money has to be laundered before it's spent.",
-			"Big withdrawals need a second officer. Every coin in or out is in the ledger, with who and when.",
+	col.add_child(UiKit.label("Opens when your crew joins a World", 22, UiKit.WARN))
+	for line in ["Loot in · split by your leader's rule",
+			"Dirty money must be laundered first",
+			"Big withdrawals: 2 officers · all logged",
 			"In-game money only. Nothing is bought or cashed out for real money, ever."]:
 		col.add_child(UiKit.label(line, 18, UiKit.TEXT))
 	_body.add_child(card)
@@ -235,7 +235,7 @@ func _render_rule(split: Dictionary) -> void:
 		rule, func(v: String) -> void: await set_rule(v, pct))
 	rules.name = "SplitRule"
 	_body.add_child(rules)
-	_body.add_child(UiKit.label("Share kept in the crew bank before the split", 17, UiKit.MUTED))
+	_body.add_child(UiKit.label("Crew bank's share", 17, UiKit.MUTED))
 	_body.add_child(UiKit.choice(BANK_PCTS.map(func(n: int) -> String: return str(n)), BANK_PCTS.map(func(n: int) -> String: return "%d%%" % n),
 		str(pct), func(v: String) -> void: await set_rule(rule, int(v))))
 

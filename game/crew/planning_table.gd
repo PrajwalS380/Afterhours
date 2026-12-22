@@ -178,7 +178,7 @@ func pin() -> void:
 		r = await api.crew_plan_pin(draft())
 	else:
 		r = await api.crew_plan_suggest(draft())
-	if _done(r, "Plan pinned. The crew will see it on their phones." if is_officer() else "Suggestion sent to the officers."):
+	if _done(r, "Plan pinned · crew told" if is_officer() else "Suggestion sent to the officers."):
 		await reload()
 
 
@@ -196,7 +196,7 @@ func answer(what: String, slot_id := "") -> void:
 
 
 func cancel() -> void:
-	if _done(await api.crew_plan_cancel(), "Plan called off. The crew has been told."):
+	if _done(await api.crew_plan_cancel(), "Plan off · crew told"):
 		await reload()
 
 
@@ -286,7 +286,7 @@ func _render() -> void:
 		_body.add_child(_named(UiKit.button(UiKit.t("Approve %s's plan") % str(sugg.get("by", {}).get("username", "")), 20,
 			func() -> void: await approve()), "ApproveSuggestion"))
 	if str(data.get("my_role", "")) == "trial":
-		_body.add_child(UiKit.label("You're on a trial: take a role for the job. Plans are made by members.", 18, UiKit.MUTED))
+		_body.add_child(UiKit.label("On trial · pick a role", 18, UiKit.MUTED))
 	elif not live or (is_officer() and not p.get("locked", false)):
 		_body.add_child(_editor(live))
 	var hist: Array = data.get("history", [])
@@ -316,7 +316,7 @@ func _editor(replacing: bool) -> Control:
 	var mins: Array = START_IN_MIN.map(func(m: int) -> String: return str(m))
 	col.add_child(UiKit.choice(mins, START_IN_MIN.map(func(m: int) -> String: return _span(m)), str(start_in),
 		func(v: String) -> void: start_in = int(v)))
-	col.add_child(UiKit.label("Roles (tap to add; tap a role in the list to remove it)", 18, UiKit.MUTED))
+	col.add_child(UiKit.label("Roles", 18, UiKit.MUTED))
 	var picks := HBoxContainer.new()
 	picks.add_theme_constant_override("separation", 8)
 	col.add_child(picks)

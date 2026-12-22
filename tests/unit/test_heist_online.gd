@@ -136,5 +136,5 @@ func test_practice_board_has_no_real_play() -> void:
 
 func test_online_result_says_the_city_pays() -> void:
 	var lines := HeistScene.result_lines({"reason": "escaped", "ok": true, "bags": 3, "bags_total": 4, "path": "quiet", "seconds": 400}, false)
-	assert_true(lines.has("The city pays your crew's take. Check your crew's bank."))
-	assert_false(lines.any(func(l: String) -> bool: return l.begins_with("Practice run")))
+	assert_true(lines.has("Paid to your crew's bank"))
+	assert_false(lines.any(func(l: String) -> bool: return l.begins_with("Practice")))

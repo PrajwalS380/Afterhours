@@ -271,7 +271,7 @@ func set_dnd(fields: Dictionary) -> void:
 	var r: Dictionary = await api.dnd_set(fields)
 	if r.ok:
 		dnd = r.data
-	UiKit.set_message(_message, ("Saved. Do not disturb is on right now." if r.data.get("active", false) else "Saved.") if r.ok else r.error,
+	UiKit.set_message(_message, ("Saved · do not disturb is on" if r.data.get("active", false) else "Saved.") if r.ok else r.error,
 		UiKit.OK if r.ok else UiKit.BAD)
 
 
@@ -318,7 +318,7 @@ func _build_badges() -> void:
 	picked_badges = (badges.get("shown", []) as Array).duplicate()
 	picked_frame = str(badges.get("frame", ""))
 	if earned.is_empty():
-		_body.add_child(UiKit.label("Earn badges by playing: season ranks, achievements and events. Nothing sells a badge.", 17, UiKit.MUTED))
+		_body.add_child(UiKit.label("Badges are earned, never sold", 17, UiKit.MUTED))
 	else:
 		_body.add_child(UiKit.label("Show up to 3:", 17, UiKit.MUTED))
 		var row := HFlowContainer.new()

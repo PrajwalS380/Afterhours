@@ -274,7 +274,7 @@ func test_scene_starts_with_the_objective_on_screen_and_results_read_well() -> v
 		"bags_hijacked": 1, "dirty_cash": 75000, "players": [{"name": "You", "role": "scout", "bags": 2, "revives": 1,
 		"puzzle_s": 14.0, "vault_defence": 2}]})
 	assert_eq(lines[0], "Clean getaway.")
-	assert_true(lines[2].contains("75000") and lines[2].contains("in-game money"))
+	assert_true(lines[2].contains("75000") and lines[2].contains("in-game"))
 
 
 func test_boot_offers_the_job_with_a_quiet_or_loud_approach() -> void:

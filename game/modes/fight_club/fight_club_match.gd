@@ -326,7 +326,7 @@ func _foul(att: PlayerBody) -> void:
 	record[id].fouls += 1
 	record[id].heat += C.HEAT_FOUL
 	counts.fouls += 1
-	announced.emit(UiKit.t("%s hit someone outside the ring and is thrown out") % att.display_name, "foul")
+	announced.emit(UiKit.t("%s thrown out") % att.display_name, "foul")
 	_remove(att, "foul")
 
 

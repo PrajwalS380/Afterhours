@@ -55,8 +55,8 @@ static func kind_title(kind: String) -> String:
 static func kind_goal(kind: String) -> String:
 	match kind:
 		"time_trial": return UiKit.t("Run through the %d checkpoints in order.") % CHECKPOINTS
-		"sharpshooter": return UiKit.t("Take down all %d targets before the time runs out.") % TARGETS
-		"stealth_vault": return UiKit.t("Reach the vault terminal and hold INTERACT. Stay out of the sentries' sight.")
+		"sharpshooter": return UiKit.t("%d targets · beat the clock") % TARGETS
+		"stealth_vault": return UiKit.t("Reach the vault unseen")
 	return ""
 
 

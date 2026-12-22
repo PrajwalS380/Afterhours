@@ -166,7 +166,7 @@ func test_a_real_shift_waits_for_the_city_then_pays_the_owner() -> void:
 	assert_eq(fake.calls.filter(func(c: String) -> bool: return c.begins_with("finish L1 true")).size(), 2, "tried again after \"Not finished yet.\"")
 	assert_eq(s.paid_total, 600)
 	assert_true(Scene.paid_line(600, false).contains("600"))
-	assert_true(Scene.paid_line(0, false).contains("isn't paid"))
+	assert_true(Scene.paid_line(0, false).contains("not paid"))
 	assert_true(Scene.loop_line({"id": "tune", "pay": 800, "left_today": 0}, false).contains("0 left"))
 	s.queue_free()
 	await get_tree().process_frame

@@ -115,7 +115,7 @@ func download(pack: Dictionary) -> String:
 func mount(pack: Dictionary) -> String:
 	if sha256_file(file_for(pack)) != str(pack.sha256):
 		DirAccess.remove_absolute(file_for(pack))
-		return "The pack was damaged and has been removed. Download it again."
+		return "Pack damaged · download again"
 	if not ProjectSettings.load_resource_pack(ProjectSettings.globalize_path(file_for(pack)), true):
 		return "The pack couldn't be opened."
 	return ""
@@ -180,7 +180,7 @@ func _fetch(pack: Dictionary, part: String, offset: int) -> String:
 			f.close()
 			http.close()
 			DataMeter.add(this_run + chunk.size())
-			return "The download stopped. It will continue from where it stopped."
+			return "Download paused · will continue"
 		f.store_buffer(chunk)
 		got += chunk.size()
 		this_run += chunk.size()
@@ -189,5 +189,5 @@ func _fetch(pack: Dictionary, part: String, offset: int) -> String:
 	http.close()
 	DataMeter.add(this_run)
 	if got < int(pack.size):
-		return "The download stopped. It will continue from where it stopped."
+		return "Download paused · will continue"
 	return ""

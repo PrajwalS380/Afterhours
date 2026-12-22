@@ -39,7 +39,7 @@ func _ready() -> void:
 	col.add_theme_constant_override("separation", 6)
 	card.add_child(col)
 	col.add_child(UiKit.label(UiKit.t("The basement under the fish market"), 22, UiKit.TEXT))
-	col.add_child(UiKit.label(UiKit.t("A cage under work lamps, warm-up ropes, wet concrete. Down the stairs behind the ice sellers."), 17, UiKit.MUTED))
+	col.add_child(UiKit.label(UiKit.t("Down the stairs behind the ice sellers"), 17, UiKit.MUTED))
 	_body.add_child(card)
 	_body.add_child(UiKit.section(UiKit.t("Bracket")))
 	var pick := UiKit.choice(["8", "16"], [UiKit.t("8 fighters"), UiKit.t("16 fighters")], str(bracket_size), func(v: String) -> void: bracket_size = int(v))
@@ -93,11 +93,11 @@ func _load_record() -> void:
 
 static func rules_lines() -> Array[String]:
 	return [
-		UiKit.t("Everyone in the venue is in the bracket, seeded by rating. There are no seats: between bouts you spar in the warm-up ropes."),
-		UiKit.t("A bout is up to 2 rounds of 60 seconds. A knockout ends it; otherwise the judges count clean hits and throws."),
-		UiKit.t("Only fights in the cage and with your sparring partner count. Hit anyone else and you're thrown out."),
+		UiKit.t("Everyone fights · seeded by rating"),
+		UiKit.t("2 rounds · 60 s · KO or judges"),
+		UiKit.t("Fight only in the cage"),
 		UiKit.t("No betting of any kind. The purse comes from the organiser."),
-		UiKit.t("Fight clubs are illegal: every bout raises your Heat."),
+		UiKit.t("Every bout raises your Heat"),
 		UiKit.t("Knockouts, never injuries: nobody dies in a fight club."),
 	]
 
@@ -138,4 +138,4 @@ func play_city() -> void:
 		UiKit.set_message(_message, (msg if msg != "" else UiKit.t("Finding the venue…")) + " " + UiKit.t("%d s") % int((Time.get_ticks_msec() - since) / 1000.0), UiKit.MUTED)
 		await get_tree().create_timer(POLL_S).timeout
 	if is_instance_valid(_message):
-		UiKit.set_message(_message, UiKit.t("Every venue is busy right now. Try again in a minute."), UiKit.WARN)
+		UiKit.set_message(_message, UiKit.t("Venues full · try again soon"), UiKit.WARN)

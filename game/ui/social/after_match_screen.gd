@@ -60,7 +60,7 @@ func _render() -> void:
 	for c in _list.get_children():
 		c.queue_free()
 	UiKit.set_message(_message, "Only real players are shown — bots aren't." if not players.is_empty()
-		else "No other real players in this match (everyone else was a bot).")
+		else "Only bots this time")
 	for p in players:
 		_list.add_child(_row(p))
 
@@ -120,7 +120,7 @@ func _small(text: String, action: Callable) -> Button:
 func play_again(user_id: String) -> void:
 	waiting_for = user_id
 	_render()
-	UiKit.set_message(_message, "If your partner taps Play again too, you'll be teamed up.", UiKit.MUTED)
+	UiKit.set_message(_message, "Waiting for your partner to tap too", UiKit.MUTED)
 	var started := Time.get_ticks_msec()
 	while is_inside_tree() and waiting_for == user_id:
 		var r: Dictionary = await api.play_again(user_id)
@@ -132,7 +132,7 @@ func play_again(user_id: String) -> void:
 		if r.data.get("ok", false):
 			waiting_for = ""
 			PartyScreen.open_on_menu = true
-			UiKit.set_message(_message, "You're teamed up! Head to the lobby for the ready check.", UiKit.OK)
+			UiKit.set_message(_message, "Teamed up! To the lobby", UiKit.OK)
 			party_formed.emit()
 			return
 		if play_again_poll <= 0.0 or Time.get_ticks_msec() - started > PLAY_AGAIN_MAX_S * 1000.0:

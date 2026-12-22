@@ -32,7 +32,7 @@ func test_switch_and_quiet_hours() -> void:
 	var api := FakeApi.new()
 	var s := _screen(api)
 	await s.set_dnd({"dnd": true, "until": 0})
-	assert_eq(s._message.text, "Saved. Do not disturb is on right now.")
+	assert_eq(s._message.text, "Saved · do not disturb is on")
 	await s.set_quiet("23:00-07:00")
 	var last: Dictionary = api.calls[api.calls.size() - 1]
 	assert_eq(last.quiet, {"start": "23:00", "end": "07:00"})

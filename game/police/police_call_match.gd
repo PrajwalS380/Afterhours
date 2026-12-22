@@ -136,7 +136,7 @@ func _physics_process(dt: float) -> void:
 				if _rob_s >= ROB_S:
 					stage = "flee"
 					suspect.carry_slow = LOOT_SLOW
-					call = {"pos": SHOP, "text": UiKit.t("Robbery at the terminal kiosk. Suspect on foot."), "at": time}
+					call = {"pos": SHOP, "text": UiKit.t("Robbery · suspect on foot"), "at": time}
 					call_out.emit(SHOP, str(call.text))
 		"flee":
 			if _flat(suspect.global_position, ESCAPE) <= 3.0 and not suspect.is_restrained():

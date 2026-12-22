@@ -86,7 +86,7 @@ func test_compass_and_result_cards() -> void:
 	assert_eq(bad[0], "The suspect got away.")
 	assert_eq(bad[2], "Violations on your record: 2")
 	assert_eq(S.academy_result_lines(0, 130.0)[2], "Clean: no mistakes.")
-	assert_true(S.academy_result_lines(2, 130.0)[2].begins_with("Mistakes: 2"))
+	assert_true(S.academy_result_lines(2, 130.0)[2].begins_with("Mistakes 2"))
 
 
 func test_call_hud_lines_follow_the_chase() -> void:
@@ -100,10 +100,10 @@ func test_call_hud_lines_follow_the_chase() -> void:
 	assert_eq(S.call_objective(g, me), "On patrol")
 	assert_true(S.call_detail(g, me).begins_with("Radio is quiet"))
 	g.call = {"pos": PoliceCallMatch.SHOP, "text": "x", "at": 1.0}
-	assert_eq(S.call_objective(g, me), "Stop the suspect: taser or make them give up")
+	assert_eq(S.call_objective(g, me), "Stop the suspect")
 	assert_true(S.call_detail(g, me).begins_with("Suspect: "))
 	g.suspect.set_surrender(true)
-	assert_eq(S.call_objective(g, me), "Cuff the suspect: hold USE next to them")
+	assert_eq(S.call_objective(g, me), "Hold USE · cuff")
 	assert_true(S.call_detail(g, me).contains("hands up"))
 	g.suspect.cuff(me)
 	assert_eq(S.call_objective(g, me), "Walk the suspect to the van")
@@ -219,7 +219,7 @@ func test_officer_lines() -> void:
 	var l := PoliceScreen.officer_lines({"rank": 2, "title": "Regular", "academy": true, "why": "life"})
 	assert_eq(l[0], "Rank 2: Regular")
 	assert_eq(l[1], "Academy: passed")
-	assert_eq(l[2], "Make police your active life to go on duty.")
+	assert_eq(l[2], "Switch to police to go on duty")
 	assert_eq(PoliceScreen.officer_lines({"on_duty": true, "academy": true})[2], "On duty: the radio is on.")
 
 
@@ -333,7 +333,7 @@ func test_police_state_round_trip_onto_the_phone() -> void:
 	g.setup(3)
 	assert_eq(g.brain_of.size(), 1, "two people: only the suspect is a bot")
 	assert_eq(g.kinds(), ["police", "police", "suspect"])
-	g.call = {"pos": PoliceCallMatch.SHOP, "text": "Robbery at the terminal kiosk. Suspect on foot.", "at": 6.0}
+	g.call = {"pos": PoliceCallMatch.SHOP, "text": "Robbery · suspect on foot", "at": 6.0}
 	g.stage = "flee"
 	g.rules.progress[g.officers[1]] = {"suspect": g.suspect, "s": 1.2}
 	var ev: Dictionary = preload("res://game/net/server_match.gd").police_state(g)
@@ -346,7 +346,7 @@ func test_police_state_round_trip_onto_the_phone() -> void:
 	assert_true(c.joined_ok)
 	assert_eq(c.suspect, c.bodies[2])
 	assert_eq(c.stage, "flee")
-	assert_eq(str(c.call.text), "Robbery at the terminal kiosk. Suspect on foot.")
+	assert_eq(str(c.call.text), "Robbery · suspect on foot")
 	assert_near(float(c.police.progress[c.me].s), 1.2, 0.001)
 	var S := preload("res://game/police/police_scene.gd")
 	assert_true(S.call_detail(c, c.me).contains("Cuffing 60%"), S.call_detail(c, c.me))

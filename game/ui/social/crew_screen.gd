@@ -114,7 +114,7 @@ func load_recruits() -> void:
 
 func respond_offer(offer_id: String, accept: bool) -> void:
 	if await _done(await api.crew_offer_respond(offer_id, accept),
-			"Trial started: play the crew's next job with them, then both sides decide." if accept else ""):
+			"Trial started · play one job together" if accept else ""):
 		offers = offers.filter(func(o: Dictionary) -> bool: return o.offer_id != offer_id)
 		if accept:
 			await reload()
@@ -141,7 +141,7 @@ func decide_trial(keep: bool, user := "") -> void:
 	var r: Dictionary = await api.crew_trial_decide(keep, user)
 	var res := str(r.data.get("result", "")) if r.ok else ""
 	var text: String = {"member": "Welcome to the crew!", "waiting": "Saved. Waiting for the other side.",
-		"parted": "The trial has ended. No hard feelings, and no record."}.get(res, "")
+		"parted": "Trial over. No hard feelings."}.get(res, "")
 	if await _done(r, text):
 		await reload()
 
@@ -232,7 +232,7 @@ func _render_no_crew() -> void:
 	prefs.name = "OfferPrefs"
 	_body.add_child(prefs)
 	_body.add_child(UiKit.section("Start a crew"))
-	_body.add_child(UiKit.label("Up to 30 players. Pick a name (3–20 letters or numbers) and how people join.", 18, UiKit.MUTED))
+	_body.add_child(UiKit.label("Name: 3–20 letters or numbers", 18, UiKit.MUTED))
 	_name_input = LineEdit.new()
 	_name_input.placeholder_text = UiKit.t("Crew name")
 	_name_input.max_length = 20
@@ -288,7 +288,7 @@ func _render_members() -> void:
 		if str(crew.my_role) == "leader" or role == "member":
 			row.add_child(UiKit.button("Remove", 16, func() -> void: await kick(uid)))
 	if is_officer():
-		_body.add_child(UiKit.label("Invite people from People → Connections: open their card and tap Invite to crew.", 17, UiKit.MUTED))
+		_body.add_child(UiKit.label("Invite from People → Connections", 17, UiKit.MUTED))
 	var leave := UiKit.button("End the trial" if is_trial() else "Leave crew", 19, func() -> void: await leave_crew())
 	leave.add_theme_color_override("font_color", UiKit.BAD)
 	_body.add_child(leave)
@@ -309,7 +309,7 @@ func _render_level() -> void:
 	bar.value = clampi(xp - lo, 0, maxi(1, hi - lo))
 	_body.add_child(bar)
 	_body.add_child(UiKit.label(level_text(progress), 18, UiKit.MUTED))
-	_body.add_child(UiKit.label("Crew XP comes from every member's matches. Each of you adds up to 600 a day.", 17, UiKit.MUTED))
+	_body.add_child(UiKit.label("Every match adds up · 600 a day each", 17, UiKit.MUTED))
 	_body.add_child(UiKit.section("This week's crew challenges"))
 	for c in progress.get("challenges", []):
 		var card := UiKit.card()
@@ -329,7 +329,7 @@ func _render_level() -> void:
 	var won: Array = progress.get("unlocked", [])
 	_body.add_child(UiKit.section("Crew banners won"))
 	if won.is_empty():
-		_body.add_child(UiKit.label("None yet. Finish a crew challenge to win one.", 17, UiKit.MUTED))
+		_body.add_child(UiKit.label("None yet · finish a crew challenge", 17, UiKit.MUTED))
 	else:
 		var row := HFlowContainer.new()
 		row.add_theme_constant_override("h_separation", 8)
@@ -377,7 +377,7 @@ func _render_recruit() -> void:
 	_pitch_input.custom_minimum_size = Vector2(0, 60)
 	_body.add_child(_pitch_input)
 	if recruits.is_empty():
-		_body.add_child(UiKit.label("Nobody to recruit right now. Play with more people!", 18, UiKit.MUTED))
+		_body.add_child(UiKit.label("Nobody to recruit right now", 18, UiKit.MUTED))
 	for p in recruits:
 		var uid := str(p.get("user_id", ""))
 		var why := UiKit.t("played with your crew") if str(p.get("why", "")) == "played_with" else UiKit.t("open to offers")
@@ -388,7 +388,7 @@ func _render_recruit() -> void:
 
 func _render_chat() -> void:
 	if messages.is_empty():
-		_body.add_child(UiKit.label("No messages yet. Say hi to your crew!", 18, UiKit.MUTED))
+		_body.add_child(UiKit.label("Say hi to your crew", 18, UiKit.MUTED))
 	for m in messages:
 		var mine: bool = m.get("from_me", false)
 		var who := "You" if mine else str((m.get("from", {}) as Dictionary).get("username", "?"))

@@ -103,6 +103,6 @@ func test_the_safehouse_raid_is_two_against_three_with_the_trap_and_the_way_out(
 	assert_true(m.escape())
 	assert_eq(m.results.result, "escaped")
 	assert_eq(m.results.damage, 0)
-	assert_true(Scene.summary_lines(m.results)[0].contains("burned"))
+	assert_true(Scene.summary_lines(m.results)[0].to_lower().contains("burned"))
 	m.queue_free()
 	await get_tree().process_frame

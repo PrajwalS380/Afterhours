@@ -126,7 +126,7 @@ func _render() -> void:
 	_body.add_child(UiKit.section("Moments"))
 	var entries: Array = book.get("entries", [])
 	if entries.is_empty():
-		_body.add_child(UiKit.label("Your story starts here. Play together to fill it.", 18, UiKit.MUTED))
+		_body.add_child(UiKit.label("Your story starts here", 18, UiKit.MUTED))
 	for e in entries:
 		var line := UiKit.label("%s  ·  %s" % [_day(int(e.get("at", 0))), entry_text(e)], 18, UiKit.TEXT)
 		if str(e.get("type", "")) != "photo" or not e.get("data") is Dictionary:

@@ -90,7 +90,7 @@ func test_menu_then_escape_room() -> void:
 	await d.challenges.act_quit()
 	await get_tree().process_frame
 	assert_eq(api.acts[-1], ["quit"])
-	assert_true(_labels(d.challenges).has("Challenge stopped. No problem — pick another any time."))
+	assert_true(_labels(d.challenges).has("Challenge stopped"))
 	d.free()
 
 

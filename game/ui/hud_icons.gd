@@ -9,7 +9,8 @@ extends RefCounted
 const IDS := ["fire", "fire_left", "ads", "jump", "crouch", "prone", "reload", "swap", "bandage", "medkit",
 	"adrenaline", "frag", "smoke", "flash", "view", "settings", "ping", "chat", "menu", "bag",
 	"phone", "shirt", "window", "box", "door", "calendar", "map", "search", "gun", "tools", "trophy",
-	"mask", "shield", "camera", "back", "go"]
+	"mask", "shield", "camera", "back", "go",
+	"run", "car", "eye", "hide", "boat", "paper", "help", "clock", "dark", "enemy", "ok"]
 
 
 static func has(id: String) -> bool:
@@ -20,6 +21,64 @@ static func has(id: String) -> bool:
 static func draw(ci: CanvasItem, id: String, c: Vector2, s: float, col: Color, w: float) -> void:
 	var P := func(x: float, y: float) -> Vector2: return c + Vector2(x, y) * s
 	match id:
+		# What to do now (UX-009, D-1615)
+		"run":
+			ci.draw_circle(P.call(0.26, -0.74), 0.17 * s, col)
+			ci.draw_polyline(PackedVector2Array([P.call(0.14, -0.48), P.call(-0.1, 0.12), P.call(0.3, 0.4), P.call(0.18, 0.88)]), col, w * 1.4, true)
+			ci.draw_polyline(PackedVector2Array([P.call(-0.1, 0.12), P.call(-0.3, 0.52), P.call(-0.74, 0.56)]), col, w * 1.4, true)
+			ci.draw_polyline(PackedVector2Array([P.call(-0.5, -0.02), P.call(-0.32, -0.38), P.call(0.1, -0.4), P.call(0.36, -0.08), P.call(0.68, -0.2)]), col, w * 1.2, true)
+		"car":
+			ci.draw_polyline(PackedVector2Array([P.call(-0.62, -0.08), P.call(-0.44, -0.52), P.call(0.44, -0.52), P.call(0.62, -0.08)]), col, w, true)
+			_frame(ci, P.call(0, 0.18), Vector2(0.78, 0.28) * s, 0.12 * s, col, w)
+			for x: float in [-0.5, 0.5]:
+				ci.draw_circle(P.call(x, 0.16), 0.12 * s, col)
+				ci.draw_line(P.call(x, 0.48), P.call(x, 0.68), col, w * 1.6, true)
+		"eye", "hide":
+			var lid := PackedVector2Array()
+			for i in 25:
+				var x := lerpf(-0.9, 0.9, i / 24.0)
+				lid.append(P.call(x, -0.5 * (1.0 - x * x / 0.81)))
+			for i in 25:
+				var x := lerpf(0.9, -0.9, i / 24.0)
+				lid.append(P.call(x, 0.5 * (1.0 - x * x / 0.81)))
+			ci.draw_polyline(lid, col, w, true)
+			ci.draw_circle(c, 0.24 * s, col)
+			if id == "hide":
+				ci.draw_line(P.call(-0.7, 0.72), P.call(0.7, -0.72), Color(0.04, 0.04, 0.06, col.a), w * 3.0, true)
+				ci.draw_line(P.call(-0.7, 0.72), P.call(0.7, -0.72), col, w * 1.3, true)
+		"boat":
+			ci.draw_polyline(PackedVector2Array([P.call(-0.86, 0.16), P.call(0.86, 0.16), P.call(0.52, 0.6), P.call(-0.52, 0.6), P.call(-0.86, 0.16)]), col, w, true)
+			ci.draw_polyline(PackedVector2Array([P.call(-0.4, 0.16), P.call(-0.4, -0.3), P.call(0.22, -0.3), P.call(0.36, 0.16)]), col, w, true)
+			ci.draw_line(P.call(-0.1, -0.3), P.call(-0.1, -0.76), col, w, true)
+			ci.draw_polyline(PackedVector2Array([P.call(-0.8, 0.84), P.call(-0.4, 0.74), P.call(0, 0.84), P.call(0.4, 0.74), P.call(0.8, 0.84)]), col, w, true)
+		"paper":
+			ci.draw_polyline(PackedVector2Array([P.call(-0.56, -0.8), P.call(0.24, -0.8), P.call(0.56, -0.46), P.call(0.56, 0.8), P.call(-0.56, 0.8), P.call(-0.56, -0.8)]), col, w, true)
+			for y: float in [-0.24, 0.1, 0.44]:
+				ci.draw_line(P.call(-0.3, y), P.call(0.3, y), col, w, true)
+		"help":                                  # a hand reaching down to one reaching up
+			ci.draw_circle(P.call(-0.42, 0.34), 0.17 * s, col)
+			ci.draw_polyline(PackedVector2Array([P.call(-0.86, 0.78), P.call(-0.3, 0.62), P.call(-0.02, 0.24), P.call(0.12, -0.02)]), col, w * 1.4, true)
+			ci.draw_circle(P.call(0.52, -0.72), 0.17 * s, col)
+			ci.draw_polyline(PackedVector2Array([P.call(0.12, -0.02), P.call(0.24, -0.4), P.call(0.54, -0.42), P.call(0.6, 0.2), P.call(0.46, 0.82)]), col, w * 1.4, true)
+			ci.draw_polyline(PackedVector2Array([P.call(0.6, 0.2), P.call(0.82, 0.48), P.call(0.8, 0.82)]), col, w * 1.4, true)
+		"clock":
+			ci.draw_arc(c, 0.8 * s, 0, TAU, 40, col, w, true)
+			ci.draw_polyline(PackedVector2Array([P.call(0, -0.5), c, P.call(0.34, 0.2)]), col, w, true)
+		"dark":                                  # a bulb that is out
+			ci.draw_arc(P.call(0, -0.22), 0.5 * s, PI * 0.72, PI * 2.28, 32, col, w, true)
+			ci.draw_line(P.call(-0.28, 0.2), P.call(-0.2, 0.46), col, w, true)
+			ci.draw_line(P.call(0.28, 0.2), P.call(0.2, 0.46), col, w, true)
+			for y: float in [0.5, 0.7]:
+				ci.draw_line(P.call(-0.2, y), P.call(0.2, y), col, w, true)
+			ci.draw_line(P.call(-0.74, 0.66), P.call(0.74, -0.82), col, w * 1.3, true)
+		"enemy":
+			ci.draw_circle(P.call(0, -0.24), 0.2 * s, col)
+			ci.draw_arc(P.call(0, 0.5), 0.42 * s, PI, TAU, 20, col, w * 1.3, true)
+			for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var k := q * 0.86
+				ci.draw_polyline(PackedVector2Array([P.call(k.x, k.y * 0.55), P.call(k.x, k.y), P.call(k.x * 0.55, k.y)]), col, w, true)
+		"ok":
+			ci.draw_polyline(PackedVector2Array([P.call(-0.64, 0.06), P.call(-0.2, 0.5), P.call(0.68, -0.46)]), col, w * 1.6, true)
 		# Things in rooms and people to follow (UX-009, D-1613)
 		"phone":
 			_frame(ci, c, Vector2(0.48, 0.88) * s, 0.16 * s, col, w)

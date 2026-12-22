@@ -196,7 +196,7 @@ func _yard(dt: float) -> void:
 			if _ko_t >= C.YARD_KO_RESET_S:
 				_end_bout()
 		elif not PrisonVenue.in_ring(player.global_position):
-			announced.emit(UiKit.t("You walk out of the ring. The fight's off."), "info")
+			announced.emit(UiKit.t("Fight's off"), "info")
 			_end_bout(true)
 		return
 	challenger.apply_command(_idle_cmd(challenger), dt)
@@ -204,7 +204,7 @@ func _yard(dt: float) -> void:
 		_challenger_rest -= dt
 		if _challenger_rest <= 0.0:
 			_new_challenger()
-			announced.emit(UiKit.t("%s steps into the ring and waits for someone.") % challenger.display_name, "info")
+			announced.emit(UiKit.t("%s wants a fight") % challenger.display_name, "info")
 		return
 	_face(challenger, player.global_position)
 	if PrisonVenue.in_ring(player.global_position) and not day.in_solitary() and not player.melee.is_ko():
@@ -214,7 +214,7 @@ func _yard(dt: float) -> void:
 		player.melee.reset()
 		challenger_brain.opponent = player
 		bout_started.emit(challenger)
-		announced.emit(UiKit.t("%s raises their fists. Fists only; it ends at a knockout.") % challenger.display_name, "bout")
+		announced.emit(UiKit.t("%s · fists only") % challenger.display_name, "bout")
 
 
 func _on_ko(victim: PlayerBody) -> void:
@@ -228,7 +228,7 @@ func _on_ko(victim: PlayerBody) -> void:
 	if _won:
 		announced.emit(UiKit.t("%s goes down. The yard saw that.") % challenger.display_name, "good")
 	else:
-		announced.emit(UiKit.t("You're on the tarmac. You'll get up in a moment."), "bad")
+		announced.emit(UiKit.t("Knocked down"), "bad")
 
 
 func _end_bout(walked := false) -> void:
@@ -309,6 +309,6 @@ func walk_out() -> bool:
 	if _out or not day.can_leave() or station() != "gate":
 		return false
 	_out = true
-	announced.emit(UiKit.t("The gate buzzes open. The street smells of rain."), "good")
+	announced.emit(UiKit.t("You're free"), "good")
 	walked_out.emit()
 	return true

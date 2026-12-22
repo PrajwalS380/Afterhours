@@ -299,7 +299,7 @@ func _on_server_disconnected() -> void:
 func _on_connect_timeout() -> void:
 	if status == Status.CONNECTING:
 		disconnect_from_server()
-		_set_status(Status.FAILED, "Game server did not answer (rejected or unreachable).")
+		_set_status(Status.FAILED, "Game server did not answer")
 
 
 @rpc("authority", "call_remote", "reliable")

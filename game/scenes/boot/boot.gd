@@ -63,21 +63,21 @@ static func build_summary() -> String:
 
 
 ## Modes for the Play button (HUB-002): id, name, details. Player counts and wait times come from the server later.
-const MODES := [
-	["online", "LAST CALL · Online", "Duos with real players · 12 players · extract before 4:00 AM"],
-	["ranked", "LAST CALL · Ranked", "Level 10+ · real players only, no bots · rank points · leaving costs more"],   # MM-011
-	["bots", "LAST CALL · vs bots", "The full match against bots — no server needed"],
-	["night_shift", "Night Shift · Online", "Short rounds, a new partner each round · privately pick who you'd play with again"],   # FUT-001
-	["clue_hunt", "Clue Hunt · Online", "Duos race for one case's 5 clues · get out with them to decode"],
-	["case_files", "Case Files", "Short cases against bots: find the clues, then work out who did it"],
-	["clue_hunt_bots", "Clue Hunt · vs bots", "Race bot duos for the case's 5 clues and get out with them"],
-	["job", "The Glass Towers Job · Online", "Your party is the crew (up to 4) · crew bots fill empty seats"],
-	["job_bots", "The Glass Towers Job · vs bots", "Your crew of four: approach, breach, hold the vault, escape"],
-	["last_train_bots", "LAST TRAIN · vs bots", "Three duos on a moving train · get off at a station with the strongbox"],   # FUT-006
-	["territory_bots", "TERRITORY ZERO · vs bots", "6v6 capture-and-hold in a container yard · respawn in waves"],   # FUT-007
-	["practice", "Bot Practice", "Short fights against bots to warm up"],
-	["training", "Training Range", "Try weapons, movement and controls"],
-	["contracts", "Solo Contracts", "This week's three challenges · offline, for stars only"],
+const MODES := [                      ## id, name, what the small "i" says (short: the card's picture does the talking)
+	["online", "LAST CALL · Online", "12 players · teams of 2 · out by 4 AM"],
+	["ranked", "LAST CALL · Ranked", "Level 10+ · no bots · rank points"],   # MM-011
+	["bots", "LAST CALL · vs bots", "12 players · teams of 2 · out by 4 AM"],
+	["night_shift", "Night Shift · Online", "Short rounds · new partner each time"],   # FUT-001
+	["clue_hunt", "Clue Hunt · Online", "Teams of 2 · find 5 clues · get out"],
+	["case_files", "Case Files", "Find clues · name who did it"],
+	["clue_hunt_bots", "Clue Hunt · vs bots", "Teams of 2 · find 5 clues · get out"],
+	["job", "The Glass Towers Job · Online", "Crew of 4 · open the vault · escape"],
+	["job_bots", "The Glass Towers Job · vs bots", "Crew of 4 · open the vault · escape"],
+	["last_train_bots", "LAST TRAIN · vs bots", "Teams of 2 · take the strongbox · jump off"],   # FUT-006
+	["territory_bots", "TERRITORY ZERO · vs bots", "6 v 6 · hold the yard"],   # FUT-007
+	["practice", "Bot Practice", "Short fights"],
+	["training", "Training Range", "Try every weapon"],
+	["contracts", "Solo Contracts", "3 challenges a week · stars"],
 ]
 
 var _mode := "bots"
@@ -919,7 +919,7 @@ func _build_tutorial_card() -> void:
 	tutorial_card.offset_bottom = 110
 	var col := VBoxContainer.new()
 	tutorial_card.add_child(col)
-	col.add_child(UiKit.label("New here? A 2-minute tutorial teaches moving, vaulting and shooting.", 19, UiKit.TEXT))
+	col.add_child(UiKit.label("New here? 2 minutes to learn", 19, UiKit.TEXT))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	col.add_child(row)
@@ -951,7 +951,7 @@ func _build_online_prompt() -> void:
 	online_prompt.offset_bottom = 110
 	var col := VBoxContainer.new()
 	online_prompt.add_child(col)
-	col.add_child(UiKit.label("Ready for real players? Your first online LAST CALL is one tap away.", 19, UiKit.TEXT))
+	col.add_child(UiKit.label("Ready for real players?", 19, UiKit.TEXT))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	col.add_child(row)
@@ -1026,9 +1026,9 @@ func _play_case(c: Dictionary) -> void:
 func open_job_approach(online := false, from_party := false) -> Control:
 	var p := UiKit.page("How do you go in?")
 	var body: VBoxContainer = p.body
-	body.add_child(UiKit.label("The Glass Towers bank vault. Four bags of cash, a drill, guards, and the police on their way.", 20, UiKit.TEXT))
-	for a in [["quiet", "Quiet night entry", "Fewer guards. Hack the door panel. The alarm is the threat."],
-			["loud", "Loud entry", "Blow the door with a charge. Faster, but the police come sooner."]]:
+	body.add_child(UiKit.label("4 bags · guards · police coming", 20, UiKit.TEXT))
+	for a in [["quiet", "Quiet night entry", "Fewer guards · hack the door"],
+			["loud", "Loud entry", "Faster · police come sooner"]]:
 		var id: String = a[0]
 		var b := UiKit.button("%s\n%s" % [UiKit.t(a[1]), UiKit.t(a[2])], 20, func() -> void:
 			_close_page()
@@ -1050,7 +1050,7 @@ func open_job_approach(online := false, from_party := false) -> Control:
 func open_contracts() -> Control:
 	var p := UiKit.page("Solo Contracts")
 	var week := SoloContracts.current_week()
-	p.body.add_child(UiKit.label("New contracts every Monday. Offline, just for stars: nothing is earned.", 18, UiKit.MUTED))
+	p.body.add_child(UiKit.label("New every Monday · stars only", 18, UiKit.MUTED))
 	for row in SoloContracts.menu(week):
 		p.body.add_child(UiKit.section(str(row.title)))
 		p.body.add_child(UiKit.label(str(row.goal), 18, UiKit.TEXT))
@@ -1105,26 +1105,19 @@ func _modes() -> Array:
 func _show_mode() -> void:
 	for m in _modes():
 		if m[0] == _mode:
-			_mode_label.text = m[1]
+			_mode_label.text = ModeStrip.name_of(m[0])
 			return
 	_mode = "bots"   # the remembered mode was switched off: fall back to the one that always stays
 	for m in MODES:
 		if m[0] == "bots":
-			_mode_label.text = m[1]
+			_mode_label.text = ModeStrip.name_of(m[0])
 
 
 ## Online modes → the server's queue name (HUB-002 stats).
 const QUEUE_OF := {"online": "last_call", "clue_hunt": "clue_hunt"}
 
 
-## "12 playing · 3 searching · usually about 20 s"
-static func stats_line(st: Dictionary) -> String:
-	var wait := int(st.get("wait_s", 0))
-	var wait_text := UiKit.t("usually under 10 s") if wait < 10 else (UiKit.t("usually about %d s") % (roundi(wait / 5.0) * 5) if wait < 90 \
-		else UiKit.t("usually about %d min") % roundi(wait / 60.0))
-	return UiKit.t("%d playing · %d searching") % [int(st.get("playing", 0)), int(st.get("searching", 0))] + " · " + wait_text
-
-
+var _strip: ModeStrip
 var mode_cards := {}                  ## mode id → its button on the open "Choose a mode" page
 
 
@@ -1132,7 +1125,7 @@ var mode_cards := {}                  ## mode id → its button on the open "Cho
 static func offline_note(status: int) -> String:
 	if status == BackendService.Status.CONNECTED:
 		return ""
-	return UiKit.t("You're offline. Training Range, Bot Practice and the vs-bots matches still work, but nothing offline earns XP, coins or achievements.")
+	return UiKit.t("Offline · no rewards")
 
 
 func open_mode_select() -> Control:
@@ -1143,71 +1136,31 @@ func open_mode_select() -> Control:
 		var l := UiKit.label(note, 18, UiKit.WARN)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		(p.body as VBoxContainer).add_child(l)
-	var grid := GridContainer.new()   # D-1321: two columns of mode tiles
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	(p.body as VBoxContainer).add_child(grid)
-	for m in _modes():
-		var card := UiKit.button("%s\n%s" % [m[1], m[2]], 20)
-		_style_mode_card(card, str(m[0]))
-		card.toggle_mode = true
-		card.button_pressed = m[0] == _mode
-		var id: String = m[0]
-		card.pressed.connect(func() -> void:
-			set_mode(id)
-			_close_page())
-		grid.add_child(card)
-		mode_cards[id] = card
+	var strip := _mode_strip(p, func(id: String) -> void:
+		set_mode(id)
+		_close_page())
 	(p.back as Button).pressed.connect(_close_page)
 	_show_page(p.root)
 	if api.has_method("mm_stats") and api.signed_in():
 		load_mode_stats()   # not awaited: the page opens at once, the numbers follow
+	strip.name = "ModeStrip"
 	return p.root
 
 
-## D-1321: a mode tile: text on the left, a stripe in the mode's colour (online pink, against bots cyan, solo
-## amber), a small ONLINE / OFFLINE tag, and the chosen one outlined.
-func _style_mode_card(card: Button, id: String) -> void:
-	var online := id in ["online", "ranked", "night_shift", "clue_hunt", "job"]
-	var solo := id in ["training", "contracts", "case_files"]
-	var col := UiKit.NEON if online else (UiKit.WARN if solo else UiKit.CYAN)
-	card.custom_minimum_size = Vector2(0, 118)
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	card.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	card.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
-	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var box := StyleBoxFlat.new()
-		var on := st in ["pressed", "hover_pressed"]
-		box.bg_color = Color(col, 0.16) if on else (Color(0.11, 0.13, 0.19, 0.95) if st == "hover" else Color(0.07, 0.085, 0.13, 0.9))
-		if st == "disabled":
-			box.bg_color = Color(0.05, 0.06, 0.09, 0.6)
-		box.border_width_left = 6
-		box.border_color = Color(col, 0.35 if st == "disabled" else 1.0)
-		if on:
-			box.set_border_width_all(2)
-			box.border_width_left = 6
-		box.set_corner_radius_all(4)
-		box.content_margin_left = 22
-		box.content_margin_right = 96
-		box.content_margin_top = 12
-		box.content_margin_bottom = 12
-		card.add_theme_stylebox_override(st, box)
-	card.add_theme_color_override("font_pressed_color", Color.WHITE)
-	card.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
-	var tag := Label.new()
-	tag.text = UiKit.t("ONLINE") if online else UiKit.t("OFFLINE")
-	tag.add_theme_font_size_override("font_size", 13)
-	tag.add_theme_color_override("font_color", col)
-	tag.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	tag.offset_left = -90
-	tag.offset_right = -12
-	tag.offset_top = 10
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(tag)
+## The picture cards (D-1614), on the "Play" page and at the door. Online modes need an account.
+func _mode_strip(p: Dictionary, on_pick: Callable) -> ModeStrip:
+	var strip := ModeStrip.new()
+	strip.setup(_modes(), _mode)
+	strip.chosen.connect(on_pick)
+	(p.scroll as ScrollContainer).vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	(p.body as VBoxContainer).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	(p.body as VBoxContainer).add_child(strip)
+	mode_cards = strip.modes
+	_strip = strip
+	if not api.signed_in():
+		for id: String in ["online", "ranked", "night_shift", "clue_hunt", "job"]:
+			strip.show_closed(id)
+	return strip
 
 
 ## HUB-002 AC2: player counts and typical wait on the online modes. No server → greyed with the reason.
@@ -1220,13 +1173,11 @@ func load_mode_stats() -> void:
 		var id: String = m[0]
 		if not QUEUE_OF.has(id) or not mode_cards.has(id) or not is_instance_valid(mode_cards[id]):
 			continue
-		var card: Button = mode_cards[id]
 		if not r.data.get("servers_up", true):
-			card.text = "%s\n%s" % [UiKit.t(m[1]), UiKit.t("No game server online right now — try a mode vs bots")]
-			card.disabled = true
+			_strip.show_closed(id)
+			_strip.show_closed("ranked")
 		elif modes.has(QUEUE_OF[id]):
-			card.text = "%s\n%s\n%s" % [UiKit.t(m[1]), UiKit.t(m[2]), stats_line(modes[QUEUE_OF[id]])]
-			card.custom_minimum_size.y = 120
+			_strip.show_live(id, int((modes[QUEUE_OF[id]] as Dictionary).get("playing", 0)))
 
 
 ## Developer and test tools, out of the way of players.
@@ -1459,7 +1410,7 @@ func open_phone() -> Control:
 		b.pressed.connect(func() -> void: call_it.call())
 		grid.add_child(b)
 	if not online:
-		body.add_child(UiKit.label("No signal: messages, people and crews need the server.", 18, UiKit.MUTED))
+		body.add_child(UiKit.label("No signal", 18, UiKit.MUTED))
 	body.add_child(UiKit.button("Ask Meera for a tip", 20, func() -> void:
 		_close_page()
 		_show_tip(true)))
@@ -1553,11 +1504,11 @@ func open_memory_book() -> Control:
 		var col := VBoxContainer.new()
 		card.add_child(col)
 		col.add_child(UiKit.label("The night it started", 24, UiKit.TEXT))
-		col.add_child(UiKit.label("3:17 AM. A ledger, a container, a boat at dawn. Meera was there.", 18, UiKit.MUTED))
+		col.add_child(UiKit.label("3:17 AM · a boat at dawn", 18, UiKit.MUTED))
 		body.add_child(card)
 	elif MemoryMoments.all().is_empty():
-		body.add_child(UiKit.label("Nothing yet. Nights you live through end up here.", 19, UiKit.MUTED))
-	body.add_child(UiKit.label("Memories with other people live on their cards in People.", 18, UiKit.MUTED))
+		body.add_child(UiKit.label("Nothing yet", 19, UiKit.MUTED))
+	body.add_child(UiKit.label("With others: see People", 18, UiKit.MUTED))
 	var people := UiKit.button("People", 20, func() -> void: _open_people())
 	people.disabled = _username == ""
 	body.add_child(people)
@@ -1583,7 +1534,7 @@ func open_window() -> Control:
 	(p.back as Button).pressed.connect(_close_page)
 	_show_page(p.root)
 	if _username == "":
-		list.add_child(UiKit.label("Out there tonight: sign in to see the city's results.", 18, UiKit.MUTED))
+		list.add_child(UiKit.label("Sign in to see tonight", 18, UiKit.MUTED))
 		return p.root
 	var r: Dictionary = await api.match_history()
 	if not is_instance_valid(list):
@@ -1606,42 +1557,38 @@ func open_door() -> Control:
 		hideout.show_lane()
 		return null
 	var p := UiKit.page("Go out")
-	var body: VBoxContainer = p.body
-	var life := HideoutLife.life()
-	if life != "":
-		body.add_child(UiKit.label(UiKit.t("Tonight's job (%s): %s") % [HideoutLife.info(life).name, HideoutLife.twist(life)], 20, UiKit.TEXT))
-	var hq := UiKit.button("Crew HQ · the garage in the Chawl Lanes", 21, func() -> void: await open_crew_hq())
-	hq.name = "Go_crew_hq"
-	hq.custom_minimum_size = Vector2(0, 80)
-	hq.disabled = _username == ""
-	body.add_child(hq)
-	var hub_b := UiKit.button("Night Market · walk around and meet people between matches", 21, func() -> void: await open_hub())
-	hub_b.name = "Go_hub"
-	hub_b.custom_minimum_size = Vector2(0, 80)
-	hub_b.disabled = _username == ""
-	body.add_child(hub_b)
-	var pr := UiKit.button("Private room · play with your group using a code", 21, func() -> void: open_private_room())
-	pr.name = "Go_private_room"
-	pr.custom_minimum_size = Vector2(0, 80)
-	pr.disabled = _username == ""
-	body.add_child(pr)
-	for m in MODES:
-		var id: String = m[0]
-		var b := UiKit.button("%s\n%s" % [m[1], m[2]], 20)
-		b.name = "Go_" + id
-		b.custom_minimum_size = Vector2(0, 92)
-		b.pressed.connect(func() -> void:
-			set_mode(id)
-			_close_page()
-			play())
-		body.add_child(b)
+	var signed := _username != ""
+	var strip := _mode_strip(p, func(id: String) -> void:
+		set_mode(id)
+		_close_page()
+		play())
+	strip.add_place("night_market", "NIGHT MARKET", signed).name = "Go_hub"
+	strip.add_place("crew_hq", "CREW", signed).name = "Go_crew_hq"
+	strip.add_place("private_room", "FRIENDS", signed).name = "Go_private_room"
+	strip.place_chosen.connect(_go_place)
 	if hideout:
-		body.add_child(UiKit.button("Change my life", 19, func() -> void:
+		var swap := Button.new()
+		swap.name = "ChangeLife"
+		swap.flat = true
+		swap.accessibility_name = UiKit.t("Change my life")
+		swap.add_child(TapBadge.make("mask", UiKit.t("Change my life")))
+		swap.custom_minimum_size = (swap.get_child(0) as Control).size
+		swap.pressed.connect(func() -> void:
 			_close_page()
-			hideout.show_lane()))
+			hideout.show_lane())
+		(p.back as Button).get_parent().add_child(swap)
 	(p.back as Button).pressed.connect(_close_page)
 	_show_page(p.root)
 	return p.root
+
+
+func _go_place(id: String) -> void:
+	if id == "night_market":
+		await open_hub()
+	elif id == "crew_hq":
+		await open_crew_hq()
+	else:
+		open_private_room()
 
 
 ## A life was picked in the lane: the first job is a Clue Hunt (online when signed in, else against bots).
@@ -1734,8 +1681,8 @@ func _on_hq_station(id: String) -> void:
 			return
 		"armoury": screen = CrewBankScreen.new()        # the lockers hold the crew bank (DR-018)
 		"trophies":
-			screen = _hq_info("Trophy shelf", [tr("Trophies are earned on jobs: solved cases, heists and wars. Nothing is bought."),
-				tr("Members choose which of their Memory Book highlights to show here.")])
+			screen = _hq_info("Trophy shelf", [tr("Earned on jobs, never bought"),
+				tr("Highlights your crew chose")])
 	if screen == null:
 		return
 	screen.set("api", api)

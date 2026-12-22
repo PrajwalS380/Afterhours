@@ -384,6 +384,6 @@ func test_a_real_breakout_is_planned_with_the_city_and_reported_back() -> void:
 		await get_tree().process_frame
 	assert_eq(fake.calls.back(), "finish e1 caught grabbed")
 	assert_eq((s.find_child("CityLine", true, false) as Label).text, "Your sentence is now 30 minutes.")
-	assert_true(EscapeScene.city_line({"result": "free", "stars": 4, "manhunt_s": 1800}).contains("30 minutes"))
+	assert_true(EscapeScene.city_line({"result": "free", "stars": 4, "manhunt_s": 1800}).contains("30 min"))
 	s.queue_free()
 	await get_tree().process_frame

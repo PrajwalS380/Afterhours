@@ -1276,10 +1276,10 @@ func _fight_pose(t: Dictionary) -> void:
 		t.hip_r = 0.18
 		t.knee_l = -0.5
 		t.knee_r = -0.42
-	t.shoulder_l = 1.25
-	t.shoulder_r = 1.05
+	t.shoulder_l = 0.95                        # fists by the jaw, not over the eyes (D-1614)
+	t.shoulder_r = 0.78
 	t.elbow_l = 2.05
-	t.elbow_r = 2.25
+	t.elbow_r = 2.3
 	t.arm_out_l = 0.3
 	t.arm_out_r = -0.32
 	match fight:

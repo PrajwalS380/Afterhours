@@ -29,7 +29,7 @@ func _ready() -> void:
 	var p := UiKit.page(UiKit.t("Safehouse"))
 	add_child(p.root)
 	(p.back as Button).pressed.connect(func() -> void: closed.emit())
-	p.body.add_child(_wrap(UiKit.label(UiKit.t("A hidden base you share with your partner: armoury, stash, the two-key vault and an escape route. Rivals can find it only by seeing you go in."), 17, UiKit.MUTED)))
+	p.body.add_child(_wrap(UiKit.label(UiKit.t("Armoury · stash · vault · escape route"), 17, UiKit.MUTED)))
 	_message = _wrap(UiKit.label("", 17, UiKit.MUTED))
 	_message.name = "Message"
 	p.body.add_child(_message)
@@ -73,7 +73,7 @@ func _wrap(l: Label) -> Label:
 static func watched_line(n: int) -> String:
 	if n <= 0:
 		return UiKit.t("Nobody seems to be watching.")
-	return UiKit.t("Someone has seen you go in. %d crew(s) may know where it is.") % n
+	return UiKit.t("Seen! %d crew(s) may know") % n
 
 
 ## One lead, without names (also used by tests).
@@ -87,7 +87,7 @@ func _render() -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	if world_id != "" and not partnered:
-		_list.add_child(_wrap(UiKit.label(UiKit.t("A safehouse is for partners. Asking someone to be your partner comes to the phone soon; until then the crew leads below still work."), 18, UiKit.TEXT)))
+		_list.add_child(_wrap(UiKit.label(UiKit.t("For partners"), 18, UiKit.TEXT)))
 	elif house is Dictionary and not moving:
 		_list.add_child(_house_card(house))
 	elif partnered:
@@ -106,7 +106,7 @@ func _render() -> void:
 			_list.add_child(back)
 	_list.add_child(UiKit.section(UiKit.t("Your crew's leads")))
 	if leads.is_empty():
-		_list.add_child(UiKit.label(UiKit.t("No leads. Sightings come from seeing people go into a place."), 16, UiKit.MUTED))
+		_list.add_child(UiKit.label(UiKit.t("No leads yet"), 16, UiKit.MUTED))
 	for l in leads:
 		var spot := str(l.get("spot", ""))
 		var row := VBoxContainer.new()
@@ -191,7 +191,7 @@ func call_raid(spot: String) -> void:
 		return
 	var text := str(r.get("error", ""))
 	if r.ok and r.data is Dictionary:
-		text = UiKit.t("Someone's home: the fight is on. Get there.") if r.data.get("fight", false) else UiKit.t("Nobody home. You tossed the place; they'll have to move.")
+		text = UiKit.t("Someone's home · fight!") if r.data.get("fight", false) else UiKit.t("Nobody home · they must move")
 	UiKit.set_message(_message, text, UiKit.OK if r.ok else UiKit.BAD)
 	if r.ok:
 		await reload()

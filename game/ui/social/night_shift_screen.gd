@@ -25,8 +25,8 @@ func _ready() -> void:
 	add_child(p.root)
 	(p.back as Button).pressed.connect(leave)
 	_body = p.body
-	_body.add_child(UiKit.label("Short rounds at the end of the night, with a new partner every round. After each round, "
-		+ "pick privately if you'd play with them again. Only mutual picks are ever shown.", 19, UiKit.MUTED))
+	_body.add_child(UiKit.label("Short rounds · new partner each time · "
+		+ "only mutual picks are shown", 19, UiKit.MUTED))
 	_status = UiKit.label("Looking for the night shift…", 24, UiKit.NEON)
 	_status.name = "Status"
 	_body.add_child(_status)
@@ -81,7 +81,7 @@ func _render() -> void:
 		"between":
 			_status.text = UiKit.t("Round %d of %d is about to start…") % [int(session.round), int(session.rounds)]
 		_:
-			_status.text = UiKit.t("That's the end of the shift. Thanks for playing!")
+			_status.text = UiKit.t("Shift over. Thanks for playing!")
 	var mutual: Array = session.get("mutual", [])
 	if not mutual.is_empty():
 		_list.add_child(UiKit.section("You both picked each other"))
@@ -90,7 +90,7 @@ func _render() -> void:
 	var picks: Array = session.get("picks", [])
 	if not picks.is_empty():
 		_list.add_child(UiKit.section("Play again with them?"))
-		_list.add_child(UiKit.label("Only you see this. They only find out if they pick you too.", 17, UiKit.MUTED))
+		_list.add_child(UiKit.label("Private · shown only if mutual", 17, UiKit.MUTED))
 	for p in picks:
 		_list.add_child(_pick_row(p))
 	if state == "done":

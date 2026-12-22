@@ -65,7 +65,7 @@ static func packs(api) -> Array:
 static func buy(api, pack: Dictionary) -> Dictionary:
 	var p := _plugin()
 	if p == null:
-		return {"ok": false, "error": UiKit.t("Buying coins isn't available in this version of the app.")}
+		return {"ok": false, "error": UiKit.t("Buying coins: not in this version")}
 	p.call("purchase", str(pack.get("product_id", "")))
 	var got = await Signal(p, "purchase_done")
 	var res = JSON.parse_string(str(got[0] if got is Array else got))

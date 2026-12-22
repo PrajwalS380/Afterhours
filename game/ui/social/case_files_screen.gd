@@ -22,7 +22,7 @@ func _ready() -> void:
 	var p := UiKit.page("Case Files")
 	add_child(p.root)
 	(p.back as Button).pressed.connect(func() -> void: closed.emit())
-	p.body.add_child(UiKit.label("Short cases against bots. Find the clues, get out with them, then work out who did it.", 18, UiKit.MUTED))
+	p.body.add_child(UiKit.label("Find clues · name who did it", 18, UiKit.MUTED))
 	_message = UiKit.label("Loading…", 18, UiKit.MUTED)
 	p.body.add_child(_message)
 	_list = VBoxContainer.new()
@@ -34,7 +34,7 @@ func _ready() -> void:
 func reload() -> void:
 	var r: Dictionary = await api.case_file_templates()
 	templates = r.data.get("templates", []) if r.ok and typeof(r.data) == TYPE_DICTIONARY else []
-	UiKit.set_message(_message, "" if r.ok else UiKit.t("Offline: you can play the cases already on this phone."),
+	UiKit.set_message(_message, "" if r.ok else UiKit.t("Offline · saved cases only"),
 		UiKit.MUTED if r.ok else UiKit.WARN)
 	_render()
 
@@ -93,7 +93,7 @@ func start(template_id: String) -> void:
 		UiKit.set_message(_message, r.error, UiKit.BAD)
 		return
 	if not store.save_case(r.data):
-		UiKit.set_message(_message, "The server sent a case this app can't read.", UiKit.BAD)
+		UiKit.set_message(_message, "This case needs an update", UiKit.BAD)
 		return
 	play_requested.emit(r.data)
 
@@ -101,7 +101,7 @@ func start(template_id: String) -> void:
 ## Sends clues found offline first, then opens the board (accusing needs the server: AC6).
 func open_board(case_id: String) -> EvidenceBoardScreen:
 	if not await store.sync(case_id, api):
-		UiKit.set_message(_message, "You're offline. Your clues will be sent when you're back online.", UiKit.WARN)
+		UiKit.set_message(_message, "Offline · clues sent later", UiKit.WARN)
 		return null
 	var eb := EvidenceBoardScreen.new()
 	eb.api = api

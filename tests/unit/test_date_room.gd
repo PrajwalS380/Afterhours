@@ -52,7 +52,7 @@ func test_waiting_then_live_with_hidden_answers() -> void:
 	api.room.present.them = true
 	await s.refresh_room()
 	await get_tree().process_frame
-	assert_true(_texts(s, "Label").has("Your turn: go to the next card, or skip this one."))
+	assert_true(_texts(s, "Label").has("Your turn · next card or skip"))
 	await s.answer(0)
 	await get_tree().process_frame
 	assert_true(_texts(s, "Label").has("You: Chai · nova: still choosing"), "theirs stays hidden until both answered")
@@ -83,5 +83,5 @@ func test_turns_pass_and_ended_room() -> void:
 
 
 func test_room_status_texts() -> void:
-	assert_eq(DatesScreen.room_status({"state": "ended", "ended_reason": "empty"}, "nova"), "Nobody was here for a while, so the date ended.")
+	assert_eq(DatesScreen.room_status({"state": "ended", "ended_reason": "empty"}, "nova"), "Date ended · nobody was here")
 	assert_eq(DatesScreen.room_status({"state": "waiting", "present": {"them": true}}, "nova"), "Reconnecting…")

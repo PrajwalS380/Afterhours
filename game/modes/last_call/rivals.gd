@@ -91,9 +91,9 @@ func briefing(n: String) -> String:
 		return ""
 	var r: Dictionary = list[n]
 	if _owed(n) > 1:
-		return UiKit.t("%s is here tonight. They are %d ahead of you.") % [n, _owed(n)]
+		return UiKit.t("%s is here tonight · %d ahead") % [n, _owed(n)]
 	if str(r.place) != "":
-		return UiKit.t("%s is here tonight. Last time: %s.") % [n, str(r.place)]
+		return UiKit.t("%s is here tonight · last: %s") % [n, str(r.place)]
 	return UiKit.t("%s is here tonight.") % n
 
 
@@ -101,7 +101,7 @@ func result_line(lost: String, settled: Array) -> String:
 	if not settled.is_empty():
 		return UiKit.t("Score settled with %s.") % ", ".join(settled)
 	if lost != "" and list.has(lost):
-		return UiKit.t("%s will remember this. You %d, them %d.") % [lost, int(list[lost].won), int(list[lost].lost)]
+		return UiKit.t("%s · you %d, them %d") % [lost, int(list[lost].won), int(list[lost].lost)]
 	return ""
 
 

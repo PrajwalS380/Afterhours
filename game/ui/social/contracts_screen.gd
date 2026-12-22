@@ -177,7 +177,7 @@ static func last_run_lines(lr: Dictionary) -> Array[String]:
 	else:
 		out.append(UiKit.t("Your crew: %d/%d taken") % [opened, most])
 	var key: Dictionary = lr.get("key", {}) if lr.get("key") is Dictionary else {}
-	out.append(UiKit.t("You have tonight's key") if key.get("have", false) == true else UiKit.t("No key yet: take the key contract below"))
+	out.append(UiKit.t("You have tonight's key") if key.get("have", false) == true else UiKit.t("No key · take the key contract"))
 	var left_s := maxi(0, int((float(lr.get("siren_at", 0)) - float(lr.get("now", 0))) / 1000.0))
 	out.append(UiKit.t("Siren in %d:%02d") % [left_s / 60, left_s % 60])
 	return out
@@ -245,5 +245,5 @@ func _book(ask: Callable) -> bool:
 		UiKit.set_message(_message, UiKit.t("Finding a free city server… %d s") % int((Time.get_ticks_msec() - since) / 1000.0), UiKit.MUTED)
 		await get_tree().create_timer(POLL_S).timeout
 	if is_instance_valid(_message):
-		UiKit.set_message(_message, UiKit.t("No city server is free right now: this one is a practice run (no pay)."), UiKit.WARN)
+		UiKit.set_message(_message, UiKit.t("Servers busy · practice, no pay"), UiKit.WARN)
 	return false

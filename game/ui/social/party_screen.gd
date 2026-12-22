@@ -93,12 +93,12 @@ func _render() -> void:
 		row.add_child(UiKit.button("Join", 18, func() -> void: await accept(id)))
 		row.add_child(UiKit.button("No thanks", 18, func() -> void: await decline(id)))
 	if party.is_empty():
-		var pr := UiKit.button("Bigger group? Make or join a private room with a code", 19, func() -> void: private_room.emit())
+		var pr := UiKit.button("Bigger group? Private room", 19, func() -> void: private_room.emit())
 		pr.name = "PrivateRoom"
 		_body.add_child(pr)
 		_body.add_child(UiKit.section("Invite someone"))
 		if people.is_empty():
-			_body.add_child(UiKit.label("You can invite your connections and recent teammates. Play a match online to meet people.", 18, UiKit.MUTED))
+			_body.add_child(UiKit.label("Invite connections and recent teammates", 18, UiKit.MUTED))
 		for person in people:
 			var uid := str(person.user_id)
 			var row := _row(str(person.username))

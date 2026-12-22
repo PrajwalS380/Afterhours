@@ -98,7 +98,7 @@ func _start_online() -> void:
 	layer.add_child(_waiting)
 	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
 	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
-		_waiting.text = UiKit.t("Waiting for your crew… %d of %d here (starts in %d s)") % [players, needed, int(starts_in)])
+		_waiting.text = UiKit.t("Crew %d / %d · %d s") % [players, needed, int(starts_in)])
 	client.joined.connect(_on_online_joined.bind(layer))
 	client.announced.connect(func(text: String, kind: String) -> void:
 		if hud:
@@ -151,6 +151,7 @@ func _build_ui() -> void:
 	hud = CombatHud.new()
 	_layer.add_child(hud)
 	hud.attach(player, rig)
+	hud.story("heist")
 	touch = TouchControls.new()
 	_layer.add_child(touch)
 	controller.connect_touch(touch)
@@ -364,8 +365,8 @@ static func objective_line(r: HeistRules, me: PlayerBody) -> String:
 		return UiKit.t("Back to the car: everyone out")
 	if not r.building.is_open("vault"):
 		if r.keys.vault:
-			return UiKit.t("Take the vault card to the vault door")
-		return UiKit.t("Find the vault keycard, hack its panel, or crack the vault door (loud)")
+			return UiKit.t("Card to the vault")
+		return UiKit.t("Card, hack or drill the vault")
 	return UiKit.t("Fill a bag at the safe")
 
 
@@ -455,7 +456,7 @@ static func result_lines(res: Dictionary, was_practice: bool) -> Array[String]:
 	elif ev > 0:
 		out.append(UiKit.t("Evidence left for the police: %d") % ev)
 	if was_practice:
-		out.append(UiKit.t("Practice run: nothing is paid. Real heists are played on the city server with your crew."))
+		out.append(UiKit.t("Practice · no rewards"))
 	elif res.get("ok", false):
-		out.append(UiKit.t("The city pays your crew's take. Check your crew's bank."))
+		out.append(UiKit.t("Paid to your crew's bank"))
 	return out

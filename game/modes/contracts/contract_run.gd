@@ -187,8 +187,8 @@ func progress_text() -> String:
 	var left := maxf(0.0, float(contract.limit_s) - elapsed)
 	match str(contract.kind):
 		"time_trial": return UiKit.t("Checkpoint %d of %d · %.1f s") % [mini(reached + 1, SoloContracts.CHECKPOINTS), SoloContracts.CHECKPOINTS, elapsed]
-		"sharpshooter": return UiKit.t("Targets %d of %d · %d s left") % [downed_targets, SoloContracts.TARGETS, ceili(left)]
-		"stealth_vault": return UiKit.t("Seen %d of %d · %d s left") % [seen, SoloContracts.SEEN_LIMIT, ceili(left)]
+		"sharpshooter": return UiKit.t("Targets %d / %d · %d s") % [downed_targets, SoloContracts.TARGETS, ceili(left)]
+		"stealth_vault": return UiKit.t("Seen %d / %d · %d s") % [seen, SoloContracts.SEEN_LIMIT, ceili(left)]
 	return ""
 
 
@@ -209,6 +209,7 @@ func _build_ui() -> void:
 	hud = CombatHud.new()
 	_layer.add_child(hud)
 	hud.attach(player, rig)
+	hud.story("contracts")
 	touch = TouchControls.new()
 	_layer.add_child(touch)
 	controller.connect_touch(touch)
@@ -232,7 +233,7 @@ func _show_end() -> void:
 	body.add_child(UiKit.label(end_text(result), 26, UiKit.NEON if result.done else UiKit.MUTED))
 	if result.get("new_best", false):
 		body.add_child(UiKit.label("New best on this phone!", 20, UiKit.OK))
-	body.add_child(UiKit.label("Solo Contracts are just for fun: nothing is earned offline.", 17, UiKit.MUTED))
+	body.add_child(UiKit.label("Offline · no rewards", 17, UiKit.MUTED))
 	body.add_child(UiKit.button("Try again", 22, func() -> void: get_tree().reload_current_scene.call_deferred()))
 	body.add_child(UiKit.button("Back to the lobby", 22, _leave))
 	(page.back as Button).pressed.connect(_leave)

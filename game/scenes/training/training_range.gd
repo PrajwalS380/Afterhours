@@ -45,6 +45,8 @@ func _ready() -> void:
 func start_tutorial() -> TutorialGuide:
 	var guide := TutorialGuide.new()
 	guide.player = player
+	guide.touch = touch
+	guide.vault_point = Vector3(-16, 0, 25)           # the low wall by the start
 	guide.step_started.connect(func(id: String) -> void: _tutorial_setup(guide, id))
 	_layer.add_child(guide)
 	guide.finished.connect(func(play_now: bool) -> void:
@@ -411,7 +413,7 @@ func _spawn_rack() -> void:
 	var gear := ["vest_1", "vest_2", "vest_3", "helmet_1", "helmet_2", "helmet_3", "bandage", "medkit", "adrenaline"]
 	for i in gear.size():
 		LootItem.spawn(self, gear[i], SPAWN + Vector3(-7 + (i % 3) * 1.4, 0.0, -1 + int(i / 3) * 1.4), -1, 3.0)
-	_board_sign(UiKit.t("WEAPON RACK — stand close and tap PICK UP"), SPAWN + Vector3(7.4, 1.3, 2), SPAWN)
+	_board_sign(UiKit.t("WEAPONS"), SPAWN + Vector3(7.4, 1.3, 2), SPAWN)
 
 
 ## Vehicle lot beside the spawn (SYS-W12): one of each model, nose out; walk up and tap DRIVE.
@@ -438,7 +440,7 @@ func _spawn_vehicles() -> void:
 		add_child(line)
 	for x in [29.0, 40.0]:                        # sodium lamps over the lot
 		g.light(Vector3(x, 5.5, 37.5), Color(1.0, 0.72, 0.42), 4.0, 14.0)
-	_board_sign(UiKit.t("VEHICLES — walk up and tap DRIVE · jump = handbrake"), Vector3(33, 2.4, 39.5), Vector3(33, 1.6, 30))
+	_board_sign(UiKit.t("VEHICLES"), Vector3(33, 2.4, 39.5), Vector3(33, 1.6, 30))
 
 
 func _spawn_targets() -> void:

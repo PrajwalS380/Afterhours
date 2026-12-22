@@ -153,7 +153,7 @@ func _reveals() -> void:
 		if not _reveal.has(team):
 			_reveal[team] = {"next": time + ClueHuntConfig.REVEAL_FIRST + ClueHuntConfig.REVEAL_EVERY}
 			show = ClueHuntConfig.REVEAL_FIRST
-			announced.emit("Someone is holding the evidence — they're on your map", "warning")
+			announced.emit("Evidence found · see map", "warning")
 		elif time >= float(_reveal[team].next):
 			_reveal[team].next = time + ClueHuntConfig.REVEAL_SHOW + ClueHuntConfig.REVEAL_EVERY
 			show = ClueHuntConfig.REVEAL_SHOW

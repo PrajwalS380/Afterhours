@@ -81,7 +81,7 @@ func _start_online() -> void:
 	layer.add_child(_waiting)
 	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
 	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
-		_waiting.text = UiKit.t("Waiting for players… %d of %d here (starts in %d s)") % [players, needed, int(starts_in)])
+		_waiting.text = UiKit.t("%d / %d · %d s") % [players, needed, int(starts_in)])
 	client.joined.connect(_on_online_joined.bind(layer))
 	client.announced.connect(func(text: String, kind: String) -> void:
 		if hud:
@@ -125,6 +125,7 @@ func _build_ui() -> void:
 	hud = CombatHud.new()
 	_layer.add_child(hud)
 	hud.attach(player, rig)
+	hud.story("last_train")
 	touch = TouchControls.new()
 	_layer.add_child(touch)
 	controller.connect_touch(touch)
@@ -186,29 +187,29 @@ func _place_strongbox() -> void:
 static func objective_line(r: LastTrainRules, me: PlayerBody) -> String:
 	var st := r.state()
 	if me.is_dead():
-		return UiKit.t("You're off the train. Your partner can call you back from a station payphone.")
+		return UiKit.t("Off the train · wait for your partner")
 	var nx: Dictionary = st.get("next", {})
 	if LastTrainRules.on_roof(me.global_position) and not nx.is_empty() and nx.kind in ["bridge", "tunnel"] and float(nx.in_s) < LastTrainConfig.WARN_S:
 		return UiKit.t("Bridge in %d s: crouch!") % ceili(float(nx.in_s)) if nx.kind == "bridge" else UiKit.t("Tunnel in %d s: lie flat!") % ceili(float(nx.in_s))
 	if int(st.index) == 0:
-		return UiKit.t("Get on the train before the doors close!")
+		return UiKit.t("Get on the train!")
 	if r.case_progress(me) > 0.0:
 		return UiKit.t("Opening the cage… %d%%") % int(100.0 * r.case_progress(me))
 	if r.case_carrier == me:
 		if st.kind == "station":
-			return UiKit.t("Step off onto the platform with the strongbox!")
-		return UiKit.t("You have the strongbox. Get off at the next station.")
+			return UiKit.t("Step off now!")
+		return UiKit.t("Get off at the next station")
 	if r.case_state == "carried" and r.case_carrier and r.case_carrier.team == me.team:
 		return UiKit.t("Cover your partner to the next station.")
 	if r.case_state == "carried":
 		return UiKit.t("Stop %s: they have the strongbox.") % r.case_carrier.display_name
 	if r.case_state == "cage" and r.time < LastTrainConfig.CAGE_OPENS_S:
-		return UiKit.t("The strongbox's cage opens in %d s. Front coach.") % ceili(LastTrainConfig.CAGE_OPENS_S - r.time)
+		return UiKit.t("Cage opens %d s · front coach") % ceili(LastTrainConfig.CAGE_OPENS_S - r.time)
 	if r.case_state == "lost":
-		return UiKit.t("The strongbox went off the train. It will be back in its cage soon.")
+		return UiKit.t("Strongbox lost · back soon")
 	if st.kind == "station" and r._fallen_mate(me) != null:
-		return UiKit.t("Call your partner back: hold use at the payphone on the platform.")
-	return UiKit.t("Take the strongbox: hold use at it for %d s.") % int(LastTrainConfig.CASE_HOLD_S)
+		return UiKit.t("Payphone · call your partner back")
+	return UiKit.t("Take the strongbox · %d s") % int(LastTrainConfig.CASE_HOLD_S)
 
 
 ## The second line: where the train is going and who has the strongbox (also used by tests).
@@ -216,7 +217,7 @@ static func status_line(r: LastTrainRules) -> String:
 	var st := r.state()
 	var parts: Array[String] = []
 	if st.kind == "station":
-		parts.append(UiKit.t("At %s · doors close in %d s") % [st.station, ceili(float(st.left))])
+		parts.append(UiKit.t("%s · doors %d s") % [st.station, ceili(float(st.left))])
 	else:
 		var nx: Dictionary = st.get("next", {})
 		var stop_in := 0.0
@@ -272,13 +273,13 @@ static func result_lines(res: Dictionary, my_team: int, online_result := false) 
 	var winner := int(res.get("winner_team", -1))
 	match str(res.get("reason", "")):
 		"strongbox":
-			out.append(UiKit.t("Your duo got off with the strongbox. You win!") if winner == my_team
+			out.append(UiKit.t("YOU WIN") if winner == my_team
 				else UiKit.t("%s got off with the strongbox.") % LastTrainConfig.TEAM_NAMES[winner])
-		"last_stop": out.append(UiKit.t("End of the line. Nobody got the strongbox off the train."))
+		"last_stop": out.append(UiKit.t("End of the line · nobody won"))
 		"nobody": out.append(UiKit.t("Nobody is left on the train."))
 		_: out.append(UiKit.t("You left LAST TRAIN."))
 	var survived: Dictionary = res.get("survived", {})
 	out.append(UiKit.t("Your duo: %d of 2 made it") % int(survived.get(my_team, 0)))
 	out.append(UiKit.t("Falls from the train: %d") % int(res.get("falls", 0)))
-	out.append(UiKit.t("Private room: no rank change, room XP only.") if online_result else UiKit.t("Practice: nothing is earned offline."))
+	out.append(UiKit.t("Private room · no rank") if online_result else UiKit.t("Practice: nothing is earned offline."))
 	return out

@@ -142,7 +142,7 @@ func _physics_process(dt: float) -> void:
 	if result == "" and is_free(player.global_position):
 		_free(route if not _breached or not _in_breach(player.global_position) else "breach")
 	if result == "" and t >= E.MATCH_S:
-		_caught(UiKit.t("The morning count finds your bunk empty. The search doesn't take long."), "morning")
+		_caught(UiKit.t("Morning count · caught"), "morning")
 
 
 func _cmd(b: PlayerBody) -> InputCommand:
@@ -239,8 +239,8 @@ func _alarm(by: PlayerBody) -> void:
 	_g[by].mode = "chase"
 	_g[by].last = player.global_position
 	_g[by].lost = 0.0
-	announced.emit(UiKit.t("\"Hey! Stop right there!\" The alarm bell starts."), "alarm")
-	_lockdown(UiKit.t("Lockdown: the doors seal and more guards come in."))
+	announced.emit(UiKit.t("Seen · alarm!"), "alarm")
+	_lockdown(UiKit.t("LOCKDOWN"))
 
 
 func _lockdown(text: String) -> void:
@@ -307,7 +307,7 @@ func _guard_think(g: PlayerBody, dt: float) -> void:
 			var target: Vector3 = s.last
 			_steer(g, cmd, target, dt, E.CHASE_SPEED, true)
 			if to.length() <= E.CATCH_R and not hidden and player.global_position.y > -1.0:
-				_caught(UiKit.t("A hand on your shoulder. \"Back to your cell.\""), "grabbed")
+				_caught(UiKit.t("Caught · back to your cell"), "grabbed")
 		"search":
 			s.lost += dt
 			_steer(g, cmd, s.last, dt, 0.6, false)
@@ -358,19 +358,19 @@ func _approach(_dt: float) -> void:
 			if on != blackout:
 				blackout = on
 				venue.set_blackout(on)
-				announced.emit(UiKit.t("The power dies. The whole district goes dark.") if on else UiKit.t("The lights come back on."), "info" if not on else "good")
+				announced.emit(UiKit.t("Power out") if on else UiKit.t("The lights come back on."), "info" if not on else "good")
 		"breach":
 			if not _breached and t >= E.BREACH_AT:
 				_breached = true
 				venue.open_part("breach")
-				announced.emit(UiKit.t("A truck smashes through the yard fence on the west side!"), "good")
-				_lockdown(UiKit.t("Lockdown: the doors seal and more guards come in."))
+				announced.emit(UiKit.t("West fence is open!"), "good")
+				_lockdown(UiKit.t("LOCKDOWN"))
 		"ambulance":
 			if venue.ambulance:
 				venue.ambulance.visible = t >= E.AMBULANCE_AT and t < E.AMBULANCE_AT + E.AMBULANCE_WAIT
 			if not _ambulance_said and t >= E.AMBULANCE_AT:
 				_ambulance_said = true
-				announced.emit(UiKit.t("An ambulance pulls up at the gate. It will wait two minutes."), "good")
+				announced.emit(UiKit.t("Ambulance at the gate · 2 min"), "good")
 
 
 func _twists(dt: float) -> void:
@@ -392,12 +392,12 @@ func _twists(dt: float) -> void:
 		if not lockdown:
 			drill_left = E.DRILL_S
 			_seal(true)
-			announced.emit(UiKit.t("Lockdown drill: the doors stay shut for a minute."), "info")
+			announced.emit(UiKit.t("Drill · doors shut 1 min"), "info")
 	if drill_left > 0.0:
 		drill_left -= dt
 		if drill_left <= 0.0 and not lockdown:
 			_seal(false)
-			announced.emit(UiKit.t("The drill is over; the doors open again."), "info")
+			announced.emit(UiKit.t("Doors open"), "info")
 
 
 # ---------------------------------------------------------------- the route
@@ -452,15 +452,15 @@ func _done(id: String) -> void:
 			items.append(id)
 			announced.emit(UiKit.t("Got it. Keep it out of sight."), "good")
 		"grate":
-			announced.emit(UiKit.t("The grate comes up. You drop into the dark and the smell."), "good")
+			announced.emit(UiKit.t("Down the drain"), "good")
 			_put(E.TUNNEL_IN)
 		"hide":
 			hidden = true
 			player.visible = false
-			announced.emit(UiKit.t("Under the sheets. Stay still until the truck leaves."), "good")
+			announced.emit(UiKit.t("Hidden · stay still"), "good")
 		"sick":
 			sick_t = 0.0
-			announced.emit(UiKit.t("You bang on the bars and groan. Someone is coming."), "info")
+			announced.emit(UiKit.t("A guard is coming"), "info")
 		"hatch":
 			venue.open_part("hatch")
 			announced.emit(UiKit.t("The hatch swings up. Climb."), "good")
@@ -468,7 +468,7 @@ func _done(id: String) -> void:
 			venue.open_part("bars")
 			_put(E.INFIRMARY_OUT)
 		"rope":
-			announced.emit(UiKit.t("Down the knotted sheet, hand over hand, into the street."), "good")
+			announced.emit(UiKit.t("Down the rope"), "good")
 			_put(E.ROOF_DOWN)
 
 
@@ -488,7 +488,7 @@ func _route_tick(dt: float) -> void:
 			if lockdown:
 				hidden = false
 				player.visible = true
-				_caught(UiKit.t("The guards tip out every laundry cart before the truck may go."), "searched")
+				_caught(UiKit.t("Carts searched"), "searched")
 			else:
 				hidden = false
 				player.visible = true
@@ -499,17 +499,17 @@ func _route_tick(dt: float) -> void:
 		sick_t += dt
 		if lockdown:
 			sick_t = -1.0
-			announced.emit(UiKit.t("In a lockdown nobody comes for a fever."), "bad")
+			announced.emit(UiKit.t("Not during lockdown"), "bad")
 		elif sick_t >= E.SICK_ESCORT_S:
 			sick_t = -1.0
 			in_infirmary_t = 0.0
-			announced.emit(UiKit.t("A guard walks you to the infirmary and locks the door."), "info")
+			announced.emit(UiKit.t("In the infirmary"), "info")
 			_put(E.INFIRMARY_IN)
 	if in_infirmary_t >= 0.0:
 		in_infirmary_t += dt
 		var amb_here := approach == "ambulance" and t >= E.AMBULANCE_AT and t < E.AMBULANCE_AT + E.AMBULANCE_WAIT
 		if amb_here and in_infirmary_t >= E.AMBULANCE_WHEEL_S and not lockdown:
-			announced.emit(UiKit.t("\"Medics.\" Two of your crew in white coats wheel you out to the ambulance."), "good")
+			announced.emit(UiKit.t("Your crew wheels you out"), "good")
 			in_infirmary_t = -1.0
 			_put(E.GATE_OUT)
 

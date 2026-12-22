@@ -94,8 +94,7 @@ func test_door_without_a_life_goes_to_the_lane() -> void:
 	assert_eq(HideoutLife.life(), "reporter")
 	assert_false(lobby.hideout.in_lane, "back in the room")
 	var page: Control = lobby.open_door()
-	var texts := page.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
-	assert_true(texts.has("Change my life"), "changeable at the hideout (AC4)")
+	assert_true(page.find_child("ChangeLife", true, false) is Button, "changeable at the hideout (AC4)")
 	_done(lobby)
 
 
@@ -116,7 +115,7 @@ func test_life_changes_wording_not_combat() -> void:
 		assert_eq(HideoutLife.life(), id)
 		assert_true(HideoutLife.twist(id) != "")
 		assert_true(ResultsScreen.life_line(id, 2).contains(HideoutLife.done_text(id)))
-		assert_true(ResultsScreen.life_line(id, 0).contains(HideoutLife.twist(id)))
+		assert_true(ResultsScreen.life_line(id, 0).contains(str(HideoutLife.info(id).name)), "says who you were")
 	var before := ClueHuntConfig.REVEAL_FIRST
 	assert_eq(ClueHuntConfig.REVEAL_FIRST, before, "the clue rules don't read the life")
 	_done()

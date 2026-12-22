@@ -149,7 +149,7 @@ func _render() -> void:
 	# Your purchases (ECO-011)
 	_body.add_child(UiKit.section("Your purchases"))
 	if purchases.is_empty():
-		_body.add_child(UiKit.label("No purchases yet. Coins you earn by playing aren't listed here.", 17, UiKit.MUTED))
+		_body.add_child(UiKit.label("No purchases yet", 17, UiKit.MUTED))
 	for pr in purchases:
 		var refunded: bool = pr.get("refunded", false) or str(pr.get("kind", "")) in ["refund", "reversal"]
 		var l := UiKit.label(purchase_text(pr), 18, UiKit.WARN if refunded else UiKit.TEXT)
@@ -219,7 +219,7 @@ static func purchase_text(p: Dictionary) -> String:
 func link_google() -> void:
 	var r: Dictionary = await GoogleSignIn.link()
 	if is_inside_tree():
-		UiKit.set_message(_message, UiKit.t("Google account linked. Sign in with it on any phone.") if r.ok else str(r.error),
+		UiKit.set_message(_message, UiKit.t("Google account linked") if r.ok else str(r.error),
 			UiKit.OK if r.ok else UiKit.BAD)
 
 

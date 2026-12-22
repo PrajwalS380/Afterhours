@@ -107,7 +107,7 @@ func _start_online() -> void:
 	layer.add_child(waiting)
 	client.rejected.connect(func(text: String) -> void: waiting.text = text)
 	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
-		waiting.text = UiKit.t("Fighters arriving: %d here, the bracket starts in %d s") % [players, int(starts_in)])
+		waiting.text = UiKit.t("%d fighters · %d s") % [players, int(starts_in)])
 	client.joined.connect(func() -> void:
 		layer.queue_free()
 		player = client.me
@@ -291,18 +291,18 @@ static func bout_line_for(v: Dictionary, names: Array) -> String:
 ## Where I am and what's next for me (also used by tests).
 static func where_line_for(v: Dictionary, me: int) -> String:
 	if str((v.get("out", {}) as Dictionary).get(me, "")) == "foul":
-		return UiKit.t("You were thrown out for fighting outside the ring.")
+		return UiKit.t("Thrown out")
 	if in_bout(v, me) and str(v.get("state", "")) != "result":
-		return UiKit.t("You're in the cage. Knock them out or win the judges' points.")
+		return UiKit.t("Knock them out")
 	if str(v.get("state", "")) == "done":
 		return ""
 	if (v.get("placing", {}) as Dictionary).has(me):
-		return UiKit.t("You're out of the bracket. Keep sparring in the ropes, or leave from the menu.")
-	return UiKit.t("Warm-up ropes: spar with your partner. Only fights in the ring count; hitting anyone else gets you thrown out.")
+		return UiKit.t("You're out")
+	return UiKit.t("Warm up · fight only in the ring")
 
 
 static func controls_line() -> String:
-	return UiKit.t("JAB: quick strike · HEAVY: slow, hard strike · hold BLOCK: guard · SLIP: step out · CLINCH: grab and throw. A jab beats a heavy's wind-up; a strike into a guard bounces off and leaves you open.")
+	return UiKit.t("JAB · HEAVY · BLOCK · SLIP · CLINCH")
 
 
 func _show_bracket() -> void:
@@ -391,18 +391,18 @@ static func result_lines(res: Dictionary, me: Dictionary, city := false) -> Arra
 		5: out.append(UiKit.t("You reached the quarter-finals."))
 		0: out.append(UiKit.t("You were thrown out."))
 		_: out.append(UiKit.t("You went out in the first round."))
-	out.append(UiKit.t("Your bouts: %d won of %d, %d by knockout.") % [int(me.get("won", 0)), int(me.get("fought", 0)), int(me.get("kos", 0))])
+	out.append(UiKit.t("Won %d / %d · KO %d") % [int(me.get("won", 0)), int(me.get("fought", 0)), int(me.get("kos", 0))])
 	var titles: Array = me.get("titles", [])
 	if not titles.is_empty():
 		out.append(UiKit.t("Titles: %s") % ", ".join(titles.map(func(t: String) -> String: return UiKit.t(t))))
-	out.append(UiKit.t("Purse share: %d (from the organiser's purse of %d)") % [int(me.get("purse", 0)), int(res.get("purse", 0))])
+	out.append(UiKit.t("Purse %d / %d") % [int(me.get("purse", 0)), int(res.get("purse", 0))])
 	out.append(UiKit.t("Fighter XP: %d · Heat: +%d") % [int(me.get("xp", 0)), int(me.get("heat", 0))])
 	out.append(UiKit.t("%d bouts: %d knockouts, %d on points.") % [int(res.get("bouts", 0)), int(res.get("kos", 0)), int(res.get("decisions", 0))])
-	out.append(UiKit.t("No betting: nobody wagers on a fight, and the purse comes from the organiser, never from players."))
+	out.append(UiKit.t("No betting here"))
 	if city:
-		out.append(UiKit.t("The city pays your share and records your XP and Heat. Fewer real fighters means a smaller purse."))
+		out.append(UiKit.t("Pay, XP and Heat: saved"))
 	else:
-		out.append(UiKit.t("Practice night: nothing is paid or saved. Fight nights on the city server pay out and raise your Heat."))
+		out.append(UiKit.t("Practice · no rewards"))
 	return out
 
 

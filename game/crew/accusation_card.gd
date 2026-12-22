@@ -9,7 +9,7 @@ extends RefCounted
 static func headline(a: Dictionary) -> String:
 	var who := str(a.get("accused", {}).get("username", "")) if a.get("accused") is Dictionary else ""
 	if bool(a.get("i_am_accused", false)):
-		return UiKit.t("Your crew is voting on whether you leaked.")
+		return UiKit.t("Your crew votes: did you leak?")
 	return UiKit.t("Accused of leaking: %s") % who
 
 

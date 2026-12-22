@@ -39,13 +39,13 @@ func test_graphics_has_the_watch_and_a_warning_steps_down() -> void:
 func test_hud_shows_the_lowered_note_for_a_few_seconds() -> void:
 	var hud := CombatHud.new()
 	add_child(hud)
-	Graphics.auto_lowered.emit("Lowered some effects to keep the game smooth")
+	Graphics.auto_lowered.emit("Effects lowered to stay smooth")
 	hud._process(0.0)
-	assert_true(hud._toast_label.text.contains("Lowered some effects"))
+	assert_true(hud._toast_label.text.contains("Effects lowered"))
 	hud._toasts[0][0] -= 3.0                       # 3 s later: still there (normal toasts last 2 s)
 	hud._process(0.0)
-	assert_true(hud._toast_label.text.contains("Lowered some effects"))
+	assert_true(hud._toast_label.text.contains("Effects lowered"))
 	hud._toasts[0][0] -= 3.0
 	hud._process(0.0)
-	assert_false(hud._toast_label.text.contains("Lowered some effects"), "gone after 5 s")
+	assert_false(hud._toast_label.text.contains("Effects lowered"), "gone after 5 s")
 	hud.queue_free()

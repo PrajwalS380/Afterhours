@@ -64,7 +64,7 @@ func _render() -> void:
 		return
 	_body.add_child(UiKit.section("People open to meet" if mode == "friends" else "People open to dating"))
 	if people.is_empty():
-		_body.add_child(UiKit.label("Nobody new to show right now. Check back later.", 18, UiKit.MUTED))
+		_body.add_child(UiKit.label("Nobody new right now", 18, UiKit.MUTED))
 	for p in people:
 		var uid := str(p.get("user_id", ""))
 		var card := UiKit.card()

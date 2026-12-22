@@ -52,7 +52,7 @@ func _render() -> void:
 	if typeof(me) == TYPE_DICTIONARY:
 		_body.add_child(UiKit.label("You: #%d · %s · %d RP" % [int(me.get("position", 0)), str(me.get("tier", "")), int(me.get("rp", 0))], 22, UiKit.NEON))
 	else:
-		_body.add_child(UiKit.label("You're not on the board yet (play a match, or check Privacy).", 18, UiKit.MUTED))
+		_body.add_child(UiKit.label("Not on the board yet · play", 18, UiKit.MUTED))
 	var top: Array = data.get("top", [])
 	if top.is_empty():
 		_body.add_child(UiKit.label("Nobody has played this season yet.", 18, UiKit.MUTED))

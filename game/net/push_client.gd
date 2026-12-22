@@ -38,7 +38,7 @@ static func has_plugin() -> bool:
 static func enable(api) -> Dictionary:
 	var p := _plugin()
 	if not has_plugin():
-		return {"ok": false, "error": UiKit.t("Notifications aren't available in this version of the app.")}
+		return {"ok": false, "error": UiKit.t("Notifications: not in this version")}
 	var c := config()
 	if p.has_method("setup") and not bool(p.call("setup", str(c.app_id), str(c.api_key), str(c.project_id), str(c.sender_id))):
 		return {"ok": false, "error": UiKit.t("Couldn't set up notifications. Try again.")}

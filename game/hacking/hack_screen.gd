@@ -431,7 +431,7 @@ func _circuit(p: Dictionary, area: Rect2, side: Rect2, draw: bool) -> void:
 	var lit := powered.has(int(p.get("target_row", 0)) * n + n - 1) and int(tiles[int(p.get("target_row", 0)) * n + n - 1]) & 2 != 0
 	draw_line(dst, dst + Vector2(28, 0), PHOS if lit else PHOS_DIM, 7)
 	_text("⚑", dst + Vector2(10, -12), 20, PHOS if lit else PHOS_DIM)
-	_side_title(side, UiKit.t("Tap a tile to turn it. Route power ⏻ to ⚑."), "%d / %d" % [powered.size(), n * n])
+	_side_title(side, UiKit.t("⏻ → ⚑"), "%d / %d" % [powered.size(), n * n])
 
 
 # --- code crack --------------------------------------------------------------------------------------------------

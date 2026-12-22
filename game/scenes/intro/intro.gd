@@ -140,10 +140,10 @@ func goto(b: Beat) -> void:
 				_voice.bus = VoiceLines.phone_bus()
 				_voice.play()
 			_say(UiKit.t("Suno… don't hang up. The clock stopped at 3:17. They're looking for you. Look outside.") if answered
-				else UiKit.t("(The phone stops ringing. Outside, the city is waiting.)"))
+				else "")
 		Beat.WINDOW:
 			_cam.current = true
-			_say(UiKit.t("Look outside. Tilt the phone or drag to look around."))
+			_say(UiKit.t("Look outside"))
 		Beat.BLACKOUT:
 			_say("")
 			strike()                                  # the storm takes the power

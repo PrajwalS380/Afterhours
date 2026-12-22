@@ -161,7 +161,7 @@ static func photo_target(g: HeistMatch, me: PlayerBody, aim: Vector3, f: Diction
 	if not f.alarm:
 		for e in g.layout.entries:
 			if _flat(at, g.building.entry_door(e)) <= 2.5:
-				return {"id": "alarm", "need": NEED.alarm, "text": UiKit.t("Test the alarm (risky: police come sooner on the job)")}
+				return {"id": "alarm", "need": NEED.alarm, "text": UiKit.t("Test the alarm (risky)")}
 	return {}
 
 
@@ -183,10 +183,10 @@ static func record(f: Dictionary, id: String) -> String:
 			return UiKit.t("Blueprints photographed.")
 		"locker":
 			f.disguise = true
-			return UiKit.t("Uniform locker found: the smart plan is open.")
+			return UiKit.t("Uniforms found · smart plan open")
 		"alarm":
 			f.alarm = true
-			return UiKit.t("Alarm tested. Get out before the police come.")
+			return UiKit.t("Alarm tested · get out")
 	return ""
 
 
@@ -225,6 +225,7 @@ func _build_ui() -> void:
 	hud = CombatHud.new()
 	_layer.add_child(hud)
 	hud.attach(player, rig)
+	hud.story("scout")
 	touch = TouchControls.new()
 	_layer.add_child(touch)
 	controller.connect_touch(touch)
@@ -341,9 +342,9 @@ func _finish(reason: String) -> void:
 static func result_lines(f: Dictionary, reason: String, was_practice: bool) -> Array[String]:
 	var out: Array[String] = []
 	match reason:
-		"caught": out.append(UiKit.t("You were seen. The target is on alert: police will come sooner on the job."))
-		"alarm": out.append(UiKit.t("Alarm tested. The target is on alert, but your crew knows how fast the police come."))
-		"time": out.append(UiKit.t("Dawn is coming. Scouting is over for tonight."))
+		"caught": out.append(UiKit.t("Seen · police will come sooner"))
+		"alarm": out.append(UiKit.t("Alarm tested · police time known"))
+		"time": out.append(UiKit.t("Dawn · scouting over"))
 		_: out.append(UiKit.t("You left the target."))
 	out.append(UiKit.t("Guard rounds logged: %d") % (f.guards as Array).size())
 	out.append(UiKit.t("Cameras logged: %d") % (f.cameras as Array).size())

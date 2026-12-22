@@ -243,7 +243,7 @@ func _physics_process(dt: float) -> void:
 	var at_goal := attackers.filter(func(a: PlayerBody) -> bool: return breached and _up(a) and BusinessLoop.near(a.global_position, goal_pos(), 1.8)).size()
 	goal_hold = goal_hold + dt if at_goal > 0 else maxf(0.0, goal_hold - dt)
 	if goal_hold >= C.RAID_SECURE_S:
-		announced.emit(UiKit.t("They've secured the back room.") if raid_kind == "police" else (UiKit.t("They're at the vault door. The place is burned.") if safehouse() else UiKit.t("They've cleaned out the till.")), "bad")
+		announced.emit(UiKit.t("They've secured the back room.") if raid_kind == "police" else (UiKit.t("They're at the vault!") if safehouse() else UiKit.t("They've cleaned out the till.")), "bad")
 		_end("lost")
 		return
 	if defenders.filter(func(d: PlayerBody) -> bool: return _up(d)).is_empty():
@@ -287,7 +287,7 @@ func _trap() -> void:
 		if _up(a) and BusinessVenue.indoors(a.global_position) and a.global_position.z > C.D * 0.5 - 1.6:
 			trap_sprung = true
 			a.stun(C.RAID_TRAP_STUN_S, self)
-			announced.emit(UiKit.t("The trap goes off: one of them is stunned."), "good")
+			announced.emit(UiKit.t("Trap! One stunned"), "good")
 			return
 
 

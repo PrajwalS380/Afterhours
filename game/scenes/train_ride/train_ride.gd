@@ -184,10 +184,10 @@ func _captions(a: Dictionary) -> void:
 			_caption.text = UiKit.t("Arriving at %s") % UiKit.t(next)
 		"dwell":
 			_board.text = UiKit.t("LINE 1 · %s") % UiKit.t(next).to_upper()
-			_caption.text = UiKit.t("Harbour Road. This station opens with the free-roam city; nobody gets on or off here yet.")
+			_caption.text = UiKit.t("Harbour Road · closed for now")
 		"open":
 			_board.text = UiKit.t("LINE 1 · %s") % UiKit.t(next).to_upper()
-			_caption.text = UiKit.t("Sodium Bay, for the Night Market. Doors open.")
+			_caption.text = UiKit.t("Sodium Bay · Night Market")
 
 
 ## Jumps to the arrival at Sodium Bay.

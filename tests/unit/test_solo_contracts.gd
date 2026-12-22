@@ -154,12 +154,12 @@ func test_end_screen_shows_stars_and_says_nothing_is_earned() -> void:
 	var run: Node = load("res://game/modes/contracts/contract_run.tscn").instantiate()
 	add_child(run)
 	await get_tree().physics_frame
-	assert_true(run.progress_text().begins_with("Targets 0 of 8"))
+	assert_true(run.progress_text().begins_with("Targets 0 / 8"))
 	run.elapsed = 20.0
 	run._finish(true)
 	var texts := run.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	assert_true(texts.has(ContractRun.end_text(run.result)), "stars shown")
-	assert_true(texts.any(func(t: String) -> bool: return t.contains("nothing is earned")), "no rewards")
+	assert_true(texts.any(func(t: String) -> bool: return t.contains("no rewards")), "no rewards")
 	assert_false(run.touch.enabled, "controls off behind the result")
 	run.queue_free()
 	DirAccess.remove_absolute(TEST_PATH)

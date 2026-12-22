@@ -128,7 +128,7 @@ func test_no_free_server_means_a_practice_run_and_says_so() -> void:
 	assert_eq(opened.size(), 1, "still playable")
 	var scene: GDScript = load("res://game/modes/contracts/contract_scene.gd")
 	assert_false(scene.get("online_next"))
-	assert_eq((s.find_child("Message", true, false) as Label).text, "No city server is free right now: this one is a practice run (no pay).")
+	assert_eq((s.find_child("Message", true, false) as Label).text, "Servers busy · practice, no pay")
 	scene.set("contract_next", {})
 	s.queue_free()
 
@@ -136,9 +136,9 @@ func test_no_free_server_means_a_practice_run_and_says_so() -> void:
 func test_result_card_says_where_the_pay_comes_from() -> void:
 	var scene: GDScript = load("res://game/modes/contracts/contract_scene.gd")
 	var c := {"pay": 400}
-	assert_eq(scene.result_lines({"ok": true, "seconds": 75}, c, true)[2], "Pay 400 goes to your account. The city server checks the run first.")
-	assert_eq(scene.result_lines({"ok": false, "seconds": 75}, c, true)[2], "No pay this time. You can start it again from the board.")
-	assert_eq(scene.result_lines({"ok": true, "seconds": 75}, c)[2], "Practice run: pay 400 is only added when contracts run online.")
+	assert_eq(scene.result_lines({"ok": true, "seconds": 75}, c, true)[2], "Pay 400 · being checked")
+	assert_eq(scene.result_lines({"ok": false, "seconds": 75}, c, true)[2], "No pay this time")
+	assert_eq(scene.result_lines({"ok": true, "seconds": 75}, c)[2], "Practice · 400 not paid")
 
 
 class FakeLastRunApi extends FakeApi:
@@ -160,7 +160,7 @@ func test_last_run_card_shows_caches_crew_limit_key_and_siren() -> void:
 	assert_true(card != null, "the Last Run card from 3:00")
 	var lines: Array = card.find_children("Line*", "Label", true, false).map(func(l: Label) -> String: return l.text)
 	assert_eq(lines, ["3 caches out, 1 still closed", "Your crew: 2/2 taken (no more tonight)",
-		"No key yet: take the key contract below", "Siren in 3:20"])
+		"No key · take the key contract", "Siren in 3:20"])
 	(card.find_child("GoLastRun", true, false) as Button).pressed.emit()
 	assert_eq(opened.size(), 1)
 	var scene: GDScript = load("res://game/modes/last_run/last_run_scene.gd")
@@ -210,5 +210,5 @@ func test_last_run_books_a_game_server() -> void:
 	scene.set("key_next", true)
 	var lines: Array[String] = scene.result_lines({"reason": "siren", "caches": 1, "paid": 1650, "courier_stopped": true}, false)
 	assert_eq(lines[3], "Caches paid: 1650")
-	assert_eq(lines[4], "The courier's 1200 is paid once the city server checks the run.")
+	assert_eq(lines[4], "1200 · being checked")
 	s.queue_free()

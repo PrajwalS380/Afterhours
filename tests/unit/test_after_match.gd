@@ -78,5 +78,5 @@ func test_results_button_only_online() -> void:
 		add_child(r)
 		r.show_results(results, "You")
 		var buttons := r.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
-		assert_eq(buttons.has("People from this match"), online)
+		assert_eq(buttons.has("People"), online)
 		r.free()

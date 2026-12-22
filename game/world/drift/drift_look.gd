@@ -111,11 +111,11 @@ static func look(kind: String, since: float, reduced_motion := false) -> Diction
 static func caption(kind: String) -> String:
 	match kind:
 		"warning":
-			return UiKit.t("THE DRIFT — get to high ground. The island is moving.")
+			return UiKit.t("THE DRIFT · high ground!")
 		"tremor":
-			return UiKit.t("THE DRIFT — tremors. Stay away from the waterfront.")
+			return UiKit.t("THE DRIFT · leave the waterfront")
 		"last_call":
-			return UiKit.t("THE DRIFT — the final LAST CALL is on in every district.")
+			return UiKit.t("THE DRIFT · final LAST CALL")
 		"quake":
 			return UiKit.t("THE DRIFT — the big quake. Hold on.")
 		"sea":
@@ -125,7 +125,7 @@ static func caption(kind: String) -> String:
 		"cliffs":
 			return UiKit.t("THE DRIFT — the cliffs have split.")
 		"range":
-			return UiKit.t("THE DRIFT — a new range rises from the sea.")
+			return UiKit.t("THE DRIFT · new land rises")
 		"dawn":
 			return UiKit.t("THE DRIFT — dawn over a changed island.")
 		"end":

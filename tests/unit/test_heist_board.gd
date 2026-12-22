@@ -61,10 +61,10 @@ func test_hud_lines_follow_the_job() -> void:
 	var crew: Array[PlayerBody] = [me]
 	var guards: Array[PlayerBody] = []
 	r.start(h, b, crew, guards)
-	assert_eq(HeistScene.objective_line(r, me), "Find the vault keycard, hack its panel, or crack the vault door (loud)")
+	assert_eq(HeistScene.objective_line(r, me), "Card, hack or drill the vault")
 	assert_true(HeistScene.status_line(r, me).begins_with("Quiet · Vault card: no · Cameras: live"))
 	r.keys.vault = true
-	assert_eq(HeistScene.objective_line(r, me), "Take the vault card to the vault door")
+	assert_eq(HeistScene.objective_line(r, me), "Card to the vault")
 	var lock := b.lock_pos("vault")
 	me.global_position = lock + (lock - b.room_center(h.vault_room)).normalized() + Vector3(0, 0.2, 0)
 	assert_eq(HeistScene.hint_line(r, me), "Hold USE: Swipe the vault card")

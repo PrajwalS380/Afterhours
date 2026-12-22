@@ -222,7 +222,7 @@ func test_scene_panels_work_the_places() -> void:
 	var part := s.find_child("Part_" + d.job_wants(), true, false) as Button
 	part.pressed.emit()
 	assert_eq(d.job.step, 1, "a part button puts the part in")
-	assert_true(SceneScript.live_line(d).begins_with("Unit 1 of 6"), SceneScript.live_line(d))
+	assert_true(SceneScript.live_line(d).begins_with("1 / 6"), SceneScript.live_line(d))
 	p.global_position = C.STATIONS.yard + Vector3(0, 0.05, 2.0)
 	await get_tree().physics_frame
 	await get_tree().process_frame
@@ -248,7 +248,7 @@ func test_phone_page_serves_the_city_sentence_or_pays_the_fine() -> void:
 	page.start_scene = func() -> void: opened.append([SceneScript.minutes_next, SceneScript.left_next])
 	add_child(page)
 	await get_tree().process_frame
-	assert_eq((page.find_child("Status", true, false) as Label).text, "20-minute sentence: 12:34 left. It counts down even while you're away.")
+	assert_eq((page.find_child("Status", true, false) as Label).text, "20 min · 12:34 left (runs offline too)")
 	(page.find_child("Serve", true, false) as Button).pressed.emit()
 	assert_eq(opened, [[20, 754.0]])
 	(page.find_child("Fine", true, false) as Button).pressed.emit()
@@ -329,7 +329,7 @@ func test_walking_out_offers_the_memory_book_moment() -> void:
 	d.setup(1, 20)
 	d.stats.wins = 2
 	d.contacts.append("tara")
-	assert_eq(SceneScript.moment_text(d), "20 minutes inside. Out through the gate into the rain. The yard remembers 2 wins. Tara Kale has work for you.")
+	assert_eq(SceneScript.moment_text(d), "20 minutes inside · The yard remembers 2 wins. · Tara Kale has work for you.")
 	MemoryMoments.add("prison", "Out of Kalapur Central", SceneScript.moment_text(d), 100)
 	assert_eq(MemoryMoments.all().size(), 1)
 	assert_eq(MemoryMoments.all()[0].title, "Out of Kalapur Central")

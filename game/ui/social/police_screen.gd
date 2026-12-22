@@ -53,7 +53,7 @@ func refresh() -> void:
 		return
 	if not r.ok or not r.data is Dictionary:
 		status = {}
-		_render(UiKit.t("The city can't be reached: academy and practice calls only."))
+		_render(UiKit.t("Offline · academy and practice only"))
 		return
 	status = r.data
 	if not status.get("academy", false) and Settings.get_value("profile", "police_academy") == true:
@@ -198,7 +198,7 @@ func _answer(id: String) -> void:
 		UiKit.set_message(_message, UiKit.t("Finding a free city server… %d s") % int((Time.get_ticks_msec() - since) / 1000.0), UiKit.MUTED)
 		await get_tree().create_timer(POLL_S).timeout
 	if is_instance_valid(_message):
-		UiKit.set_message(_message, UiKit.t("No city server is free right now. Try again in a minute."), UiKit.WARN)
+		UiKit.set_message(_message, UiKit.t("Servers busy · try again soon"), UiKit.WARN)
 
 
 func _toggle_duty() -> void:
@@ -215,7 +215,7 @@ func _toggle_duty() -> void:
 static func status_line(passed: bool) -> String:
 	if passed:
 		return UiKit.t("Academy: passed. Practice calls are open.")
-	return UiKit.t("Academy: not yet. Every officer passes it once before going on a call.")
+	return UiKit.t("Academy first")
 
 
 ## The officer's card from police_status (also used by tests).
@@ -228,9 +228,9 @@ static func officer_lines(s: Dictionary) -> Array[String]:
 	elif str(s.get("why", "")) == "badge":
 		out.append(UiKit.t("Your badge was taken after three violations."))
 	elif str(s.get("why", "")) == "life":
-		out.append(UiKit.t("Make police your active life to go on duty."))
+		out.append(UiKit.t("Switch to police to go on duty"))
 	elif str(s.get("why", "")) == "academy":
-		out.append(UiKit.t("Pass the academy night to go on duty."))
+		out.append(UiKit.t("Pass the academy first"))
 	else:
 		out.append(UiKit.t("Off duty."))
 	return out
@@ -271,7 +271,7 @@ static func district_name(id: String) -> String:
 
 
 static func rule_lines() -> Array[String]:
-	return [UiKit.t("Cuff only someone who is down, stunned or has their hands up."),
-		UiKit.t("Never fire at someone with their hands up or in cuffs: it is a violation."),
+	return [UiKit.t("Cuff: down, stunned or hands up"),
+		UiKit.t("Hands up or cuffed = never fire"),
 		UiKit.t("Three violations and your badge is taken."),
-		UiKit.t("Bring cuffed suspects to the van to book them.")]
+		UiKit.t("Cuffed? To the van")]

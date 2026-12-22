@@ -68,9 +68,9 @@ static func leak_line(l: Dictionary) -> String:
 	var name := str(src.get("username", "")) if src is Dictionary else ""
 	match str(l.get("how", "")):
 		"trace": line += " " + UiKit.t("A trace leads to %s.") % name
-		"marked_plan": line += " " + UiKit.t("That version of the plan was shown only to %s.") % name
+		"marked_plan": line += " " + UiKit.t("Only %s saw this plan") % name
 		"canary": line += " " + UiKit.t("The fake plan was shown only to %s.") % name
-		_: line += " " + UiKit.t("No trace. Compare meeting points with your crew.")
+		_: line += " " + UiKit.t("No trace · compare plans")
 	return line
 
 
@@ -98,8 +98,8 @@ func _render() -> void:
 	mark.name = "MarkPlan"
 	mark.disabled = int(board.get("marks_left_week", 0)) <= 0
 	_body.add_child(mark)
-	_body.add_child(UiKit.label(UiKit.t("Each member then sees a different meeting point. Nobody can tell."), 16, UiKit.MUTED))
-	_body.add_child(UiKit.label(UiKit.t("Show one suspect a fake plan (%d left this week):") % int(board.get("canaries_left_week", 0)), 17, UiKit.TEXT))
+	_body.add_child(UiKit.label(UiKit.t("Everyone sees a different meeting point"), 16, UiKit.MUTED))
+	_body.add_child(UiKit.label(UiKit.t("Fake plan for one suspect (%d left)") % int(board.get("canaries_left_week", 0)), 17, UiKit.TEXT))
 	var row := HFlowContainer.new()
 	for m in members:
 		var id := _person_id(m)

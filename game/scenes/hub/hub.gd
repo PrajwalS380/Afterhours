@@ -131,7 +131,7 @@ func rejoin() -> void:
 			_set_status(str(r.error))
 		await get_tree().create_timer(3.0 + attempt * 2.0).timeout
 	_rejoining = false
-	_set_status("Couldn't reach the Night Market. Try again in a moment.")
+	_set_status("Night Market: try again soon")
 
 
 func on_event(_peer: int, ev: Dictionary) -> void:
@@ -153,7 +153,7 @@ func on_event(_peer: int, ev: Dictionary) -> void:
 			toast(UiKit.t("Moving you to a fresh Night Market…"))
 			await rejoin()
 		"full":
-			toast(UiKit.t("This Night Market is full. Finding you another…"))
+			toast(UiKit.t("Full · finding another…"))
 			await get_tree().create_timer(2.0).timeout
 			await rejoin()
 
@@ -351,7 +351,7 @@ func update_station() -> void:
 	var now := float(station_clock.call()) if station_clock.is_valid() else Train.clock_now()
 	var p := Train.stopping(now, Vector2(-150.0, 150.0), HubDistrict.STATION_X)
 	if not p.is_empty() and p.get("doors_open", false):
-		_station_text.text = UiKit.t("Sodium Bay · Line 1 is at the platform. Doors close in %d s.") % ceili(float(p.leaves_in) - Train.DOOR_MARGIN)
+		_station_text.text = UiKit.t("Line 1 · doors %d s") % ceili(float(p.leaves_in) - Train.DOOR_MARGIN)
 		_station_btn.disabled = false
 	else:
 		var wait := Train.next_doors_in(now, Vector2(-150.0, 150.0), HubDistrict.STATION_X)
@@ -443,7 +443,7 @@ func sit_or_stand() -> void:
 ## Block / report: the ReportDialog (never told to them). After a block, the server hides you from each other.
 func open_safety(id: int, block_only: bool) -> ReportDialog:
 	if not roster.has(id) or str(roster[id].user_id) == "":
-		toast(UiKit.t("Can't do that for this person right now."))
+		toast(UiKit.t("Not possible right now"))
 		return null
 	close_sheet()
 	var d := ReportDialog.new()

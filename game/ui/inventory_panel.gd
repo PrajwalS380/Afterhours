@@ -39,7 +39,7 @@ func _ready() -> void:
 	cols.add_theme_constant_override("separation", 16)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.add_child(cols)
-	var left := _panel(UiKit.t("BACKPACK"), UiKit.t("Swipe an item sideways to drop it for a teammate."))
+	var left := _panel(UiKit.t("BACKPACK"), UiKit.t("Swipe sideways to drop"))
 	left.size_flags_stretch_ratio = 1.1
 	cols.add_child(left)
 	var scroll := ScrollContainer.new()

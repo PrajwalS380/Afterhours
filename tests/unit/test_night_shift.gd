@@ -36,7 +36,7 @@ func test_round_clock_starts_late_without_announcement_spam() -> void:
 	var due := LastCallConfig.POWER_CUT_TIMES.filter(func(t: float) -> bool: return t <= LastCallConfig.NIGHT_SHIFT_START).size()
 	assert_eq(rules.cut_sectors.size(), due, "earlier power cuts already happened")
 	rules._power_cuts()
-	assert_true(said.all(func(t: String) -> bool: return not t.contains("gone dark")), "no burst of old announcements")
+	assert_true(said.all(func(t: String) -> bool: return not t.ends_with("is dark")), "no burst of old announcements")
 	assert_near(LastCallConfig.NIGHT_SHIFT_END - LastCallConfig.NIGHT_SHIFT_START, 240.0, 0.1, "a 4-minute round")
 	rules.queue_free()
 

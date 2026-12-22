@@ -51,9 +51,9 @@ func test_lines() -> void:
 func test_match_coins_left_today() -> void:
 	var now := 1_000_000_000
 	assert_eq(ChallengesScreen.match_coin_line({"match_coins_day": {"used": 40, "cap": 150, "resets_at": now + 5 * 3600000}}, now),
-		"Coins from online matches today: 40 of 150 (110 left) · resets in 5 h")
+		"Coins today 40 / 150 (110 left) · resets 5 h")
 	assert_eq(ChallengesScreen.match_coin_line({"match_coins_day": {"used": 150, "cap": 100, "resets_at": now}}, now),
-		"Coins from online matches today: 150 of 100 (0 left) · resets in 0 h", "never a negative amount left")
+		"Coins today 150 / 100 (0 left) · resets 0 h", "never a negative amount left")
 	assert_eq(ChallengesScreen.match_coin_line({}, now), "", "older server: nothing shown")
 
 

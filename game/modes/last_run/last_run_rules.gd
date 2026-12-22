@@ -71,7 +71,7 @@ func _physics_process(delta: float) -> void:
 	time += delta
 	if van and van.state == "waiting" and time >= LastRunConfig.VAN_LEAVES_S:
 		van.depart()
-		announced.emit(UiKit.t("The courier van is moving. Stop it before it reaches the exit."), "stage")
+		announced.emit(UiKit.t("Stop the courier van"), "stage")
 	if player.is_out():
 		_end("down")
 		return
@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 	if not have_key:
 		if not _key_warned:
 			_key_warned = true
-			announced.emit(UiKit.t("You need tonight's cache key. Contracts give one."), "fail")
+			announced.emit(UiKit.t("Needs tonight's key (from contracts)"), "fail")
 		return
 	if holding_id != c.id:
 		holding_id = c.id
@@ -123,7 +123,7 @@ func claim_result(id: String, ok: bool, amount: int, text: String) -> void:
 
 func _on_van_stopped(at: Vector3) -> void:
 	courier_stopped = true
-	announced.emit(UiKit.t("The courier van is down! Watch for its escorts."), "stage")
+	announced.emit(UiKit.t("Van down · watch the escorts"), "stage")
 	if spawn_escorts.is_valid():
 		spawn_escorts.call(at)
 

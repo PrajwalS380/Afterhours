@@ -141,7 +141,7 @@ func _start_online() -> void:
 	_waiting.text = UiKit.t("Connecting to LAST CALL…")
 	layer.add_child(_waiting)
 	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
-		_waiting.text = UiKit.t("Waiting for players: %d / %d\nStarting in %d s (bots fill empty seats)") % [players, needed, ceili(starts_in)])
+		_waiting.text = UiKit.t("%d / %d\nStarting in %d s") % [players, needed, ceili(starts_in)])
 	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
 	client.joined.connect(_on_online_joined.bind(layer))
 	client.announced.connect(_on_announced)
@@ -179,10 +179,10 @@ func _on_online_joined(waiting_layer: CanvasLayer) -> void:
 
 func _on_team_message(from: String, text: String, kind: String, pos: Vector3) -> void:
 	if kind == "reported":   # D-111: only I see this
-		hud.feed(UiKit.t("Report sent. Thank you. Our team will look at it."))
+		hud.feed(UiKit.t("Report sent. Thank you."))
 		return
 	if kind == "refused":   # PHN-003: only I see this
-		hud.feed(UiKit.t("Not sent: keep it friendly, no contact details or money talk."))
+		hud.feed(UiKit.t("Not sent: rude, contact details or money"))
 		return
 	if MuteList.hides(from, kind):
 		return   # SAF-002: a muted player's chat is hidden; their pings still show (gameplay)
@@ -211,6 +211,7 @@ func _build_ui() -> void:
 	hud = CombatHud.new()
 	_layer.add_child(hud)
 	hud.attach(player, rig)
+	hud.story(str({"clue_hunt": "clue_hunt", "case_file": "case_files"}.get(mode, "last_call")))
 	touch = TouchControls.new()
 	_layer.add_child(touch)
 	controller.connect_touch(touch)
@@ -302,7 +303,7 @@ func _process(delta: float) -> void:
 	elif player.is_dead():
 		hud.center_message(UiKit.t("ELIMINATED%s") % _spectating_text())
 	elif dark and player.is_alive():
-		hud.center_message("NO POWER — get out of this sector")
+		hud.center_message("NO POWER · GET OUT")
 	elif rules.extract_progress.has(player):
 		hud.center_message(UiKit.t("Boarding… %.1f s") % (LastCallConfig.EXTRACT_HOLD - float(rules.extract_progress[player])))
 	elif not rules.terminal_at(player).is_empty() and player.interact_held:
@@ -360,8 +361,11 @@ func _mmss(seconds: float) -> String:
 	return "%d:%02d" % [s / 60, s % 60]
 
 
+const NEWS_ICONS := {"warning": "eye", "cut": "dark", "extract_open": "boat", "extract_close": "clock", "extracted": "boat"}
+
+
 func _on_announced(text: String, kind: String) -> void:
-	hud.feed(text)
+	hud.feed(text, NEWS_ICONS.get(kind, ""))
 	if kind in ["warning", "cut", "extract_open"]:
 		_banner.text = text
 		_banner.add_theme_color_override("font_color", Color("7dff9a") if kind == "extract_open" else Color("ffb03d"))

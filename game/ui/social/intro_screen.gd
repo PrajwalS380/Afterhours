@@ -35,7 +35,7 @@ func _ready() -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 8)
 	body.add_child(gap)
-	for row: Array in [["LAST CALL", "Team up, grab Cash, survive the blackouts and get out before 4:00 AM.", UiKit.NEON],
+	for row: Array in [["LAST CALL", "Grab cash · get out by 4 AM", UiKit.NEON],
 			["REAL PEOPLE", "Meet people you actually played with. You choose who can find you, and you can block or report anyone.", UiKit.CYAN],
 			["FAIR", "Nothing that gives an advantage is ever sold.", UiKit.OK]]:
 		body.add_child(_feature(row[0], row[1], row[2]))

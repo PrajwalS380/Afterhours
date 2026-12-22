@@ -28,7 +28,7 @@ func test_training_range_makes_no_backend_requests() -> void:
 func test_offline_note_says_nothing_is_earned() -> void:
 	var boot := load("res://game/scenes/boot/boot.gd")
 	var note: String = boot.offline_note(BackendService.Status.FAILED)
-	assert_true(note.contains("Training Range") and note.contains("nothing offline earns"), note)
+	assert_true(note.contains("no rewards"), note)
 	assert_eq(boot.offline_note(BackendService.Status.CONNECTED), "", "signed in: no note")
 
 
@@ -41,7 +41,7 @@ func test_mode_select_shows_the_note_offline() -> void:
 	BackendService.status = BackendService.Status.NOT_CONFIGURED
 	var page: Control = lobby.open_mode_select()
 	var labels := page.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-	assert_true(labels.any(func(t: String) -> bool: return t.begins_with("You're offline.")), str(labels))
+	assert_true(labels.any(func(t: String) -> bool: return t.begins_with("Offline")), str(labels))
 	BackendService.status = status_before
 	lobby.free()
 	Settings.load_from_disk()

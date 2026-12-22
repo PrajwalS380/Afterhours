@@ -53,7 +53,7 @@ func test_a_raid_plays_out_to_a_result() -> void:
 	assert_true(m.breached, "the bare door gave way %s" % str(m.results))
 	assert_true(m.results.result in ["held", "lost"], "result " + str(m.results))
 	assert_true(m.evidence_moved, "the staff bot hid the ledgers " + str(m.results))
-	assert_true(Scene.summary_lines(m.results)[1 if not m.results.escaped else 2].contains("hidden room"), str(Scene.summary_lines(m.results)))
+	assert_true(Scene.summary_lines(m.results)[1 if not m.results.escaped else 2].contains("Ledgers hidden"), str(Scene.summary_lines(m.results)))
 	assert_true(Scene.state_line(m) != "")
 	m.queue_free()
 	await get_tree().process_frame

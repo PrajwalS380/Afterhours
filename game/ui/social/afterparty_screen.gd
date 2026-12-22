@@ -94,10 +94,10 @@ func _render() -> void:
 	for c in _body.get_children():
 		c.queue_free()
 	if not room.get("open", false):
-		UiKit.set_message(_message, "This afterparty has ended. See you next match!", UiKit.MUTED)
+		UiKit.set_message(_message, "Afterparty over", UiKit.MUTED)
 		return
 	var left := maxi(0, int((int(room.get("closes_at", 0)) - int(Time.get_unix_time_from_system() * 1000.0)) / 1000))
-	UiKit.set_message(_message, UiKit.t("Open for %d:%02d more. Only real players who joined are here.") % [left / 60, left % 60], UiKit.MUTED)
+	UiKit.set_message(_message, UiKit.t("%d:%02d left · real players only") % [left / 60, left % 60], UiKit.MUTED)
 	_body.add_child(UiKit.section("React"))
 	var bar := HFlowContainer.new()
 	bar.add_theme_constant_override("h_separation", 8)
@@ -128,7 +128,7 @@ func _render() -> void:
 	_body.add_child(UiKit.section("Who's here"))
 	var members: Array = room.get("members", [])
 	if members.size() <= 1:
-		_body.add_child(UiKit.label("Just you so far. Others from the match can still join.", 18, UiKit.MUTED))
+		_body.add_child(UiKit.label("Just you so far", 18, UiKit.MUTED))
 	for m in members:
 		var uid := str(m.get("user_id", ""))
 		if uid == me:
@@ -173,7 +173,7 @@ func _render_rematch() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	if typeof(rm) != TYPE_DICTIONARY:
-		_body.add_child(UiKit.label("Play the same lobby again? It happens if more than half of you say yes.", 17, UiKit.MUTED))
+		_body.add_child(UiKit.label("Rematch? Needs more than half", 17, UiKit.MUTED))
 		row.add_child(_small("Vote rematch", func() -> void: await vote_rematch(true)))
 		_body.add_child(row)
 		return
@@ -181,12 +181,12 @@ func _render_rematch() -> void:
 	match str(r.get("result", "")):
 		"requeued":
 			if r.get("my_vote") == true:
-				_body.add_child(UiKit.label("Rematch on! Everyone who voted yes queues together.", 18, UiKit.OK))
+				_body.add_child(UiKit.label("Rematch on!", 18, UiKit.OK))
 				row.add_child(_small("Queue the rematch", queue_rematch))
 			else:
 				_body.add_child(UiKit.label("The others are playing a rematch.", 18, UiKit.MUTED))
 		"failed":
-			_body.add_child(UiKit.label("No rematch this time: not enough yes votes in time.", 18, UiKit.MUTED))
+			_body.add_child(UiKit.label("No rematch this time", 18, UiKit.MUTED))
 		_:
 			var left := maxi(0, int((int(r.get("ends_at", 0)) - int(Time.get_unix_time_from_system() * 1000.0)) / 1000))
 			_body.add_child(UiKit.label(UiKit.t("Rematch vote: %d of %d yes needed · %d s left") % [int(r.get("yes", 0)),

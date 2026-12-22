@@ -25,13 +25,13 @@ step, an icon beside it, the rest behind "i".
 |---|---|---|---|---|
 | 1 | My room | word labels on everything | a breathing icon on each thing | with D-1613 |
 | 2 | The lane, "who do you go with" | three paragraphs | a fixer with a bag of cash, an inspector in khaki by a flashing roadblock, a reporter with her camera; tap, one word, GO | with D-1613 |
-| 3 | Go out (choosing what to play) | 10+ buttons of two lines each | big picture cards with one name each | next |
-| 4 | First match and tutorial | sentences at the top of the screen | a glowing button, a ghost finger, a light on the way to go | next |
-| 5 | In a match | long messages | icon + number, a sound and a flash; one line at most | next |
-| 6 | Loading | tip sentences | a full picture of the place; one tip of six words at most | next |
-| 7 | Results | lines of explanation | big numbers, a medal, your best moment | after 5 |
-| 8 | Prison, heist, siege, fight club, last train, contracts | rules in paragraphs | three picture steps the first time, then symbols in the world | after 7 |
-| 9 | Crew, business, bank, store, police desk | descriptions under every button | tiles: picture, name, number; the rest behind "i" | after 8 |
+| 3 | Go out (choosing what to play) | 10+ buttons of two lines each | big picture cards with one name each | done (D-1614) |
+| 4 | First match and tutorial | sentences at the top of the screen | a glowing button, a ghost finger, a light on the way to go | done (D-1615) |
+| 5 | In a match | long messages | icon + number, a sound and a flash; one line at most | words and feed icons done (D-1616); sound and flash next |
+| 6 | Loading | tip sentences | a full picture of the place; one tip of six words at most | done (D-1616) |
+| 7 | Results | lines of explanation | big numbers, a medal, your best moment | score bar and short lines done (D-1616); medal next |
+| 8 | Prison, heist, siege, fight club, last train, contracts | rules in paragraphs | three picture steps the first time, then symbols in the world | done (D-1616, D-1617) |
+| 9 | Crew, business, bank, store, police desk | descriptions under every button | tiles: picture, name, number; the rest behind "i" | words cut (D-1616); tiles next |
 | 10 | People, dates, connections | guide texts | faces, icons, one line; safety words stay | after 9 |
 | 11 | Safety, privacy, account | long pages | short steps with icons, the exact words kept | last, checked against `docs/safety-and-compliance.md` |
 

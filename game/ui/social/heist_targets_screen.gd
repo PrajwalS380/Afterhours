@@ -84,10 +84,10 @@ func refresh() -> void:
 			return
 		if r.ok and r.data is Dictionary:
 			targets = r.data.get("targets", [])
-			note = UiKit.t("Your World's targets. A robbed target cools down for 3 days and gets tougher.")
+			note = UiKit.t("Robbed targets: 3 days, then tougher")
 		else:
 			targets = practice_targets()
-			note = UiKit.t("The city can't be reached: practice targets only.")
+			note = UiKit.t("Offline · practice only")
 	_render(note)
 
 
@@ -135,7 +135,7 @@ func _card(t: Dictionary) -> Control:
 	sc.name = "Practice_scout"
 	sc.custom_minimum_size = Vector2(0, 56)
 	col.add_child(sc)
-	col.add_child(UiKit.label(UiKit.t("Practice with bot crew mates: nothing is paid."), 15, UiKit.MUTED))
+	col.add_child(UiKit.label(UiKit.t("Practice · nothing paid"), 15, UiKit.MUTED))
 	return card
 
 

@@ -135,7 +135,7 @@ func _approach() -> void:
 		for g in _up(hostiles):
 			for b in _up(crew):
 				if _flat(g.global_position, b.global_position) < 14.0:
-					_trip("A guard spotted you. The alarm is going off.")
+					_trip("Spotted · alarm!")
 					return
 
 
@@ -180,7 +180,7 @@ func _vault(dt: float) -> void:
 	if drill.running and foe_near and not crew_near:
 		drill.running = false            # AC4: guards or police reach the drill
 		drill.jams += 1
-		announced.emit("The drill has stopped! Get back to it.", "alarm")
+		announced.emit("Drill stopped!", "alarm")
 	if not drill.running and _using(at):
 		drill.running = true
 		announced.emit("Drill running: hold the vault.", "info")
@@ -200,7 +200,7 @@ func _escape(_dt: float) -> void:
 		_escape_started_at = time
 		if rivals_queued > 0:
 			_rival_at = time + JobConfig.RIVAL_WARN_S
-			announced.emit("A rival crew is coming for your loot: 10 seconds.", "rivals")   # AC7
+			announced.emit("Rival crew in 10 s", "rivals")   # AC7
 	if time >= _rival_at:
 		_rival_at = INF
 		if _bags_on_map() + bags_in_vault > 0:        # edge case: nothing left to take → they don't come

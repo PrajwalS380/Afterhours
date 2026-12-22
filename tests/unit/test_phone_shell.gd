@@ -64,7 +64,7 @@ func test_apps_open_and_come_back_home() -> void:
 	assert_true(_texts(p, "Button").has("Memory Book · nova"))
 	await p.open_app("calls")
 	await get_tree().process_frame
-	assert_true(_texts(p, "Label").any(func(t: String) -> bool: return t.begins_with("Voice calls arrive")))
+	assert_true(_texts(p, "Label").any(func(t: String) -> bool: return t.begins_with("Calls come later")))
 	p.free()
 
 

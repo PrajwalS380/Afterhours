@@ -12,9 +12,9 @@ const CREW_SIZE := 4
 ## id, objective, max_s (the watchdog moves on after max_s + WATCHDOG_GRACE, logged).
 const STAGES := [
 	{"id": "approach", "objective": "reach", "zone": "entry", "max_s": 120.0, "title": "Approach: reach the Glass Towers bank"},
-	{"id": "breach", "objective": "breach", "max_s": 150.0, "title": "Breach: hack the door panel or blow the door"},
+	{"id": "breach", "objective": "breach", "max_s": 150.0, "title": "Hack or blow the door"},
 	{"id": "vault", "objective": "drill", "max_s": 300.0, "title": "Hold the vault: keep the drill running"},
-	{"id": "escape", "objective": "escape", "max_s": 240.0, "title": "Escape: get the bags to the boat or the roof line"},
+	{"id": "escape", "objective": "escape", "max_s": 240.0, "title": "Bags to boat or roof"},
 ]
 const WATCHDOG_GRACE := 60.0
 

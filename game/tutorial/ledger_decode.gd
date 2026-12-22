@@ -47,7 +47,7 @@ func _ready() -> void:
 	var pv := VBoxContainer.new()
 	page.add_child(pv)
 	var head := Label.new()
-	head.text = tr("Torn ledger page — the last line is in code")
+	head.text = tr("Last line: in code")
 	head.add_theme_color_override("font_color", Color(0.22, 0.16, 0.1))
 	head.add_theme_font_size_override("font_size", 20)
 	pv.add_child(head)
@@ -122,11 +122,11 @@ func tick(dt: float) -> void:
 	elapsed += dt
 	if not hinted and elapsed >= LedgerCipher.HINT_AT:
 		hinted = true
-		_note.text = tr("Match the first symbol on the page to the same symbol on the manifest.")
+		_note.text = tr("Match the symbols")
 	if elapsed >= LedgerCipher.MEERA_AT:
 		by_meera = true
 		cipher.solve_all()
-		_note.text = tr("Meera: \"Give it here. Took you long enough.\"")
+		_note.text = tr("Meera: \"Give it here.\"")
 		_refresh()
 		_finish()
 		return

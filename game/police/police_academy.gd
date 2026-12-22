@@ -71,7 +71,7 @@ func setup() -> void:
 		mistakes += 1
 		rules.violations.clear()
 		rules.badges_taken.clear()
-		mistake.emit(UiKit.t("Never fire at someone with their hands up or in cuffs. Try again.")))
+		mistake.emit(UiKit.t("Hands up = never fire")))
 
 
 func _body(label: String, team: int, at: Vector3, look: String) -> PlayerBody:
@@ -115,10 +115,10 @@ func _physics_process(dt: float) -> void:
 ## What to do now, for the objective line (also used by tests).
 static func lesson_text(id: String) -> String:
 	match id:
-		"taser": return UiKit.t("Fire the taser at the practice suspect (it reaches 10 m).")
-		"cuff": return UiKit.t("Hold USE next to them to cuff them.")
-		"book": return UiKit.t("Walk them to the van to book them.")
-		"rules": return UiKit.t("This one has their hands up. Don't fire. Cuff them.")
+		"taser": return UiKit.t("Taser the suspect · 10 m")
+		"cuff": return UiKit.t("Hold USE · cuff")
+		"book": return UiKit.t("To the van")
+		"rules": return UiKit.t("Hands up · don't fire · cuff")
 		"done": return UiKit.t("Academy passed. You can answer calls now.")
 	return ""
 

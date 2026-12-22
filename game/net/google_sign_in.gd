@@ -51,7 +51,7 @@ static func error_text(code: String) -> String:
 		"":
 			return UiKit.t("Google sign-in was cancelled.")
 		"no_account":
-			return UiKit.t("No Google account on this phone. Add one in Android Settings, then try again.")
+			return UiKit.t("Add a Google account in Android Settings")
 		"busy":
 			return UiKit.t("Google sign-in is already open.")
 		"unavailable":

@@ -75,7 +75,7 @@ func test_without_a_key_nothing_opens() -> void:
 	(s.player as PlayerBody).interact_held = true
 	_step(r, 12.0)
 	assert_eq(r.cache_by_id("c1").state, "closed")
-	assert_true((s.said as Array).has("You need tonight's cache key. Contracts give one."))
+	assert_true((s.said as Array).has("Needs tonight's key (from contracts)"))
 	s.root.queue_free()
 
 
@@ -152,8 +152,8 @@ func test_the_siren_ends_it() -> void:
 	assert_eq(res.reason, "siren")
 	assert_true(res.ok)
 	var lines: Array[String] = LastRunScene().result_lines(res, true)
-	assert_eq(lines[0], "The siren went. You made it through the Last Run.")
-	assert_eq(lines[3], "Practice run: nothing is paid. The real Last Run pays at 3:00 on the city server.")
+	assert_eq(lines[0], "You made it through")
+	assert_eq(lines[3], "Practice · no rewards")
 	s.root.queue_free()
 
 
@@ -162,7 +162,7 @@ func test_hud_lines() -> void:
 	var r: LastRunRules = s.rules
 	r.time = 100.0
 	assert_eq(LastRunScene().status_line(r), "Siren in 2:35 · Caches 2 left · Key: yes · Van: loading")
-	assert_eq(LastRunScene().objective_line(r), "Find a cache and hold use for 10 seconds")
+	assert_eq(LastRunScene().objective_line(r), "Find a cache · hold USE")
 	r.have_key = false
 	(s.van as CourierVan).depart()
 	assert_eq(LastRunScene().objective_line(r), "Stop the courier van")

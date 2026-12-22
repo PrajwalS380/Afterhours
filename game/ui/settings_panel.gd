@@ -310,7 +310,7 @@ func _ready() -> void:
 			Graphics.refresh())
 		fps_row.add_child(b)
 	box.add_child(fps_row)
-	box.add_child(_label(UiKit.t("Brightness (50 = as designed; raise it if night scenes look too dark on your screen)"), 20))
+	box.add_child(_label(UiKit.t("Brightness"), 20))
 	var bright := HSlider.new()   # D-1355
 	bright.name = "Brightness"
 	bright.min_value = 0
@@ -321,7 +321,7 @@ func _ready() -> void:
 	bright.value_changed.connect(func(v: float) -> void: Graphics.set_brightness(int(v)))
 	box.add_child(bright)
 	var saver := CheckButton.new()
-	saver.text = UiKit.t("Battery saver (30 FPS, simpler effects — cooler phone, longer battery)")
+	saver.text = UiKit.t("Battery saver (30 FPS)")
 	saver.add_theme_font_size_override("font_size", 22)
 	saver.button_pressed = bool(Settings.get_value("graphics", "battery_saver"))
 	saver.toggled.connect(func(on: bool) -> void:

@@ -1778,7 +1778,7 @@ func _start_police() -> void:
 	g.rules.arrested.connect(func(o: PlayerBody, _s: PlayerBody) -> void:
 		NetService.send_event(0, {"type": "announce", "text": "%s cuffed the suspect." % o.display_name, "kind": "good"}))
 	g.rules.violation.connect(func(o: PlayerBody, _s: PlayerBody, _k: String) -> void:
-		NetService.send_event(0, {"type": "announce", "text": "VIOLATION: %s fired at someone who had given up." % o.display_name, "kind": "fail"}))
+		NetService.send_event(0, {"type": "announce", "text": "VIOLATION · %s fired at a surrender" % o.display_name, "kind": "fail"}))
 	g.ended.connect(_on_match_ended)
 	_setup_report(humans)
 	for i in humans:

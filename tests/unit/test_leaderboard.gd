@@ -42,5 +42,5 @@ func test_hidden_me() -> void:
 	add_child(s)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_true(_labels(s).has("You're not on the board yet (play a match, or check Privacy)."))
+	assert_true(_labels(s).has("Not on the board yet · play"))
 	s.queue_free()

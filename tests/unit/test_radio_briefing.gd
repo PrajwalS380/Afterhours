@@ -7,9 +7,9 @@ func test_lines_from_tonights_data() -> void:
 		"bounty_on_you": false}
 	var ls := RadioBriefing.lines(b, "Cold store at 11:30")
 	assert_eq(ls.size(), 5)
-	assert_true(ls[0].begins_with("Evening. Meera here."))
-	assert_eq(ls[1], "Tonight: heavy rain, so the roads will be slick. And it's Prime Night, so the streets will be busy.")
-	assert_eq(ls[2], "Police have you at 2 stars. Keep your head down.")
+	assert_true(ls[0].begins_with("Meera here."))
+	assert_eq(ls[1], "Tonight: heavy rain, slick roads. Prime Night. Busy streets.")
+	assert_eq(ls[2], "2 stars on you. Lie low.")
 	assert_eq(ls[3], "3 bounties are open across the city.")
 	assert_eq(ls[4], "Your crew's plan: Cold store at 11:30.")
 
@@ -18,8 +18,8 @@ func test_quiet_night_and_kabir() -> void:
 	var ls := RadioBriefing.lines({"narrator": "kabir", "weather": "clear", "my_heat": 0, "bounties_open": 0})
 	assert_true(ls[0].begins_with("Kabir"))
 	assert_eq(ls[1], "Tonight: clear skies.")
-	assert_eq(ls[2], "Police aren't looking for you. Keep it that way.")
-	assert_eq(ls[3], "The midnight event gets announced at 11:58. Stay close to the radio.", "no plan: when the event is told")
+	assert_eq(ls[2], "Police aren't looking for you.")
+	assert_eq(ls[3], "Midnight event: listen at 11:58.", "no plan: when the event is told")
 	assert_eq(ls.size(), 4)
 	var mine := RadioBriefing.lines({"bounty_on_you": true, "my_heat": 4, "bounties_open": 1})
 	assert_eq(mine[2], "Careful: there's a price on your head tonight.")

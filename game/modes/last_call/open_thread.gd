@@ -14,15 +14,15 @@ static func pick(cases: Array, rivals: Rivals, mentioned: Array, record: Diction
 	for e: Dictionary in cases:
 		var clues := (e.get("synced", []) as Array).size() + (e.get("pending", []) as Array).size()
 		if str(e.get("status", "")) == "open" and clues > 0:
-			return UiKit.t("Still open: your case has %d clue(s), and nobody is named yet.") % clues
+			return UiKit.t("Open case · %d clue(s)") % clues
 	if rivals:
 		var names: Array = rivals.list.keys().filter(func(n: String) -> bool: return not n in mentioned)
 		var n := rivals.in_match(names.map(func(x: String) -> String: return x + " (bot)"))
 		if n != "":
-			return UiKit.t("Still open: %s is ahead of you, %d to %d.") % [n, int(rivals.list[n].lost), int(rivals.list[n].won)]
+			return UiKit.t("%s leads you %d–%d") % [n, int(rivals.list[n].lost), int(rivals.list[n].won)]
 	for number: String in WORTH:
 		var best := int((record.get("best", {}) as Dictionary).get(number, 0))
 		var now := int((record.get("last", {}) as Dictionary).get(number, 0))
 		if best >= int(WORTH[number]) and now < best and now >= int(ceil(best * CLOSE)):
-			return UiKit.t("So close: %s %d, your best is %d.") % [OwnRecord.what(number), now, best]
+			return UiKit.t("So close: %s %d / %d") % [OwnRecord.what(number), now, best]
 	return ""

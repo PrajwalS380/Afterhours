@@ -92,7 +92,7 @@ static func match_coin_line(c: Dictionary, now_ms: int) -> String:
 	var used := int(v.get("used", 0))
 	var cap := int(v.get("cap", 0))
 	var left_h := maxi(0, int(ceil((float(v.get("resets_at", 0)) - now_ms) / 3600000.0)))
-	return UiKit.t("Coins from online matches today: %d of %d (%d left) · resets in %d h") % [used, cap, maxi(0, cap - used), left_h]
+	return UiKit.t("Coins today %d / %d (%d left) · resets %d h") % [used, cap, maxi(0, cap - used), left_h]
 
 
 ## SP-005 AC4: "XP today: 120 of 600 · resets in 5 h" and the weekly coins, plus what happens at the cap.
@@ -107,7 +107,7 @@ static func cap_lines(c: Dictionary, now_ms: int) -> Array:
 		var what := UiKit.t("XP today: %d of %d") if key == "xp_day" else UiKit.t("Coins this week: %d of %d")
 		out.append("%s · %s" % [what % [int(v.get("used", 0)), int(v.get("cap", 0))], when])
 	if not out.is_empty():
-		out.append(UiKit.t("Bot matches and solo cases stop paying once a cap is reached. Online matches never count."))
+		out.append(UiKit.t("Bot games: capped · online: never"))
 	return out
 
 

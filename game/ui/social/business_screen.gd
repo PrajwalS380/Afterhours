@@ -33,7 +33,7 @@ func _ready() -> void:
 	add_child(p.root)
 	(p.back as Button).pressed.connect(func() -> void: closed.emit())
 	_body = p.body
-	_body.add_child(UiKit.label(UiKit.t("A business earns only when someone works it: repairs, deliveries, stock, customers. No work, no income."), 17, UiKit.MUTED))
+	_body.add_child(UiKit.label(UiKit.t("No work, no income"), 17, UiKit.MUTED))
 	_message = UiKit.label("", 17, UiKit.MUTED)
 	_message.name = "Message"
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -86,10 +86,10 @@ func _render() -> void:
 	for o in owned:
 		_list.add_child(_card(o))
 	if owned.is_empty() and world_id != "":
-		_list.add_child(UiKit.label(UiKit.t("You don't own a business in this World yet. Buy one on the Contracts page, or practise a shift below."), 17, UiKit.TEXT))
+		_list.add_child(UiKit.label(UiKit.t("None yet · buy in Contracts, or practise"), 17, UiKit.TEXT))
 	if not others.is_empty():
 		_list.add_child(UiKit.section(UiKit.t("Other businesses")))
-		_list.add_child(_wrap(UiKit.label(UiKit.t("Police can raid with a warrant; a rival crew can attack. Fights happen only in the owner's defence hours; outside them the police search with no fight."), 16, UiKit.MUTED)))
+		_list.add_child(_wrap(UiKit.label(UiKit.t("Fights only in the owner's defence hours"), 16, UiKit.MUTED)))
 		for p in others:
 			_list.add_child(_other_row(p))
 	_list.add_child(UiKit.section(UiKit.t("Practice shift")))
@@ -105,7 +105,7 @@ func _render() -> void:
 		b.custom_minimum_size = Vector2(200, 64)
 		row.add_child(b)
 	_list.add_child(UiKit.section(UiKit.t("Practice raid")))
-	_list.add_child(UiKit.label(UiKit.t("A fortified garage, every upgrade built. Hold for 2 minutes."), 16, UiKit.MUTED))
+	_list.add_child(UiKit.label(UiKit.t("Fortified garage · hold 2 min"), 16, UiKit.MUTED))
 	var raids := HFlowContainer.new()
 	raids.add_theme_constant_override("h_separation", 8)
 	_list.add_child(raids)
@@ -126,8 +126,8 @@ static func upgrade_line(u: Dictionary, built: bool) -> String:
 ## The defence hours in words (also used by tests).
 static func defence_line(d) -> String:
 	if not d is Dictionary:
-		return UiKit.t("No defence hours set: a raid is a search with no fight.")
-	return UiKit.t("Defence hours %02d:00 to %02d:00. Raids then can be fought.") % [int(d.from_h), int(d.to_h)]
+		return UiKit.t("No defence hours · searches only")
+	return UiKit.t("Defence %02d:00–%02d:00") % [int(d.from_h), int(d.to_h)]
 
 
 func _card(o: Dictionary) -> Control:
@@ -234,10 +234,10 @@ func _other_row(p: Dictionary) -> Control:
 ## What calling a raid did (also used by tests).
 static func call_line(d: Dictionary) -> String:
 	if d.get("fight", false):
-		return UiKit.t("It's their defence hours: the fight is on. Get there.")
+		return UiKit.t("The fight is on!")
 	var s: Dictionary = d.get("search", {}) if d.get("search") is Dictionary else {}
 	if s.get("evidence", false):
-		return UiKit.t("A search with no fight: evidence found, %d dirty money seized.") % int(s.get("seized", 0))
+		return UiKit.t("Searched · %d dirty money seized") % int(s.get("seized", 0))
 	return UiKit.t("A search with no fight: nothing found.")
 
 
@@ -282,7 +282,7 @@ func go_to_work(o: Dictionary) -> void:
 
 func fortify(id: String, upgrade: String) -> void:
 	var r: Dictionary = await api.business_fortify(world_id, id, upgrade)
-	await _result(r, UiKit.t("Built. You'll see it next time you're there."))
+	await _result(r, UiKit.t("Built"))
 
 
 func set_defence(id: String, from_h: int, to_h: int) -> void:

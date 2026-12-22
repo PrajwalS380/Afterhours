@@ -128,7 +128,7 @@ func call_rpc_ex(rpc_id: String, payload: Dictionary = {}) -> Dictionary:
 	var res := await _request(HTTPClient.METHOD_POST, "/v2/rpc/" + rpc_id.uri_encode(), "Bearer " + session_token, body)
 	if res.code == 200 and typeof(res.json) == TYPE_DICTIONARY:
 		return {"ok": true, "data": JSON.parse_string(str(res.json.get("payload", "null")))}
-	var message := "Couldn't reach the server. Check your internet and try again."
+	var message := "No connection · check internet"
 	if typeof(res.json) == TYPE_DICTIONARY and str(res.json.get("message", "")) != "":
 		message = str(res.json.message)
 	return {"ok": false, "error": message, "code": res.code}

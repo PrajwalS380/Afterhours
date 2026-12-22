@@ -19,7 +19,7 @@ func test_practice_match_says_nothing_is_given() -> void:
 	var texts := _texts(r)
 	assert_true(texts.any(func(t: String) -> bool: return t.begins_with("Practice score  520")), "a score, not XP")
 	assert_false(texts.any(func(t: String) -> bool: return t.begins_with("XP ")), "no XP line")
-	assert_true(texts.any(func(t: String) -> bool: return t.contains("no XP, coins or rank are given")), "the note")
+	assert_true(texts.any(func(t: String) -> bool: return t.contains("no rewards")), "the note")
 	r.free()
 
 
@@ -29,7 +29,7 @@ func test_online_match_keeps_its_xp_line() -> void:
 	r.show_results(RESULTS, "You")
 	var texts := _texts(r)
 	assert_true(texts.any(func(t: String) -> bool: return t.begins_with("XP  520")))
-	assert_false(texts.any(func(t: String) -> bool: return t.contains("no XP, coins or rank")))
+	assert_false(texts.any(func(t: String) -> bool: return t.contains("no rewards")))
 	r.free()
 
 

@@ -28,7 +28,7 @@ static func weather_phrase(w: String) -> String:
 		"clear": return UiKit.t("clear skies")
 		"humid haze": return UiKit.t("heavy, humid air")
 		"drizzle": return UiKit.t("a light drizzle")
-		"heavy rain": return UiKit.t("heavy rain, so the roads will be slick")
+		"heavy rain": return UiKit.t("heavy rain, slick roads")
 		"monsoon storm": return UiKit.t("a monsoon storm rolling in")
 	return UiKit.t("steady rain")
 
@@ -37,20 +37,20 @@ static func weather_phrase(w: String) -> String:
 static func lines(b: Dictionary, plan := "") -> Array[String]:
 	var out: Array[String] = []
 	if str(b.get("narrator", "meera")) == "kabir":
-		out.append(UiKit.t("Kabir on the late frequency. It's 8 PM and the lights are coming on."))
+		out.append(UiKit.t("Kabir here. 8 PM, lights coming on."))
 	else:
-		out.append(UiKit.t("Evening. Meera here. It's 8 PM and the city is waking up."))
+		out.append(UiKit.t("Meera here. 8 PM, the city's up."))
 	var weather := UiKit.t("Tonight: %s.") % weather_phrase(str(b.get("weather", "")))
 	if bool(b.get("prime", false)):
-		weather += " " + UiKit.t("And it's Prime Night, so the streets will be busy.")
+		weather += " " + UiKit.t("Prime Night. Busy streets.")
 	out.append(weather)
 	var heat := int(b.get("my_heat", 0))
 	if bool(b.get("bounty_on_you", false)):
 		out.append(UiKit.t("Careful: there's a price on your head tonight."))
 	elif heat > 0:
-		out.append(UiKit.t("Police have you at %d stars. Keep your head down.") % heat)
+		out.append(UiKit.t("%d stars on you. Lie low.") % heat)
 	else:
-		out.append(UiKit.t("Police aren't looking for you. Keep it that way."))
+		out.append(UiKit.t("Police aren't looking for you."))
 	var open := int(b.get("bounties_open", 0))
 	if open == 1:
 		out.append(UiKit.t("One bounty is open across the city."))
@@ -59,7 +59,7 @@ static func lines(b: Dictionary, plan := "") -> Array[String]:
 	if plan != "":
 		out.append(UiKit.t("Your crew's plan: %s.") % plan)
 	else:
-		out.append(UiKit.t("The midnight event gets announced at 11:58. Stay close to the radio."))
+		out.append(UiKit.t("Midnight event: listen at 11:58."))
 	if out.size() > MAX_LINES:
 		out.resize(MAX_LINES)
 	return out

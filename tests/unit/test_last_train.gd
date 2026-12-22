@@ -113,7 +113,7 @@ func test_the_cage_opens_late_and_takes_a_hold() -> void:
 	p.interact_held = true
 	_step(r, C.CAGE_OPENS_S - 1.0)
 	assert_eq(r.case_state, "cage", "the cage stays shut until the timer")
-	assert_true(LastTrainScene.objective_line(r, p).contains("cage opens in"))
+	assert_true(LastTrainScene.objective_line(r, p).contains("Cage opens"))
 	_step(r, 1.0 + C.CASE_HOLD_S * 0.5)
 	assert_true(r.case_progress(p) > 0.2)
 	assert_true(LastTrainScene.objective_line(r, p).begins_with("Opening the cage"))
@@ -146,7 +146,7 @@ func test_step_off_at_a_station_with_the_strongbox_to_win() -> void:
 	_step(r, r.line.start_of(harbour) + 2.0 - r.time)
 	var st := r.state()
 	assert_eq(st.station, "Harbour Road")
-	assert_true(LastTrainScene.objective_line(r, p).contains("platform"))
+	assert_true(LastTrainScene.objective_line(r, p).contains("Step off"))
 	p.global_position = Vector3(0.0, C.FLOOR_Y, -int(st.side) * (C.WIDTH * 0.5 + 2.0))
 	_step(r, 2.0)
 	assert_false(p.extracted, "the wrong side of the train isn't the platform")
@@ -155,7 +155,7 @@ func test_step_off_at_a_station_with_the_strongbox_to_win() -> void:
 	assert_true(p.extracted)
 	assert_eq(ended[0].get("reason"), "strongbox")
 	assert_eq(ended[0].get("winner_team"), 0)
-	assert_true(LastTrainScene.result_lines(ended[0], 0)[0].contains("You win"))
+	assert_true(LastTrainScene.result_lines(ended[0], 0)[0].contains("YOU WIN"))
 	assert_true(LastTrainScene.result_lines(ended[0], 1)[0].contains("got off with the strongbox"))
 	s.root.queue_free()
 
@@ -169,7 +169,7 @@ func test_a_payphone_calls_a_fallen_partner_back() -> void:
 	b.global_position.y = C.FELL_Y - 2.0
 	_step(r, DT)
 	assert_true(b.is_dead())
-	assert_true(LastTrainScene.objective_line(r, b).contains("payphone"))
+	assert_true(LastTrainScene.objective_line(r, b).contains("partner"))
 	var harbour := 0
 	for i in range(1, C.SCHEDULE.size()):
 		if C.SCHEDULE[i][0] == "station":

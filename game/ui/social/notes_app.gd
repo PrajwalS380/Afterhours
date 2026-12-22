@@ -128,10 +128,10 @@ func _render() -> void:
 	if HANDLER_LINES.has(handler):
 		_secret.add_child(_wrap(UiKit.label(UiKit.t(HANDLER_LINES[handler]), 17, UiKit.MUTED)))
 	if status == "double":
-		_secret.add_child(_wrap(UiKit.label(UiKit.t("Your crew knows. Anything you pass on, they chose."), 17, UiKit.OK)))
+		_secret.add_child(_wrap(UiKit.label(UiKit.t("Your crew knows"), 17, UiKit.OK)))
 	_secret.add_child(UiKit.label(UiKit.t("Leaks left this week: %d") % leaks_left, 17, UiKit.MUTED))
 	if tasks.is_empty():
-		_secret.add_child(_wrap(UiKit.label(UiKit.t("Nothing for now. Tasks come with your crew's plans, jobs and wars."), 17, UiKit.MUTED)))
+		_secret.add_child(_wrap(UiKit.label(UiKit.t("Nothing for now"), 17, UiKit.MUTED)))
 	for t in tasks:
 		var l := _wrap(UiKit.label("· " + UiKit.t(str(t.get("text", ""))), 18, UiKit.TEXT))
 		l.name = "Task_" + str(t.get("kind", ""))

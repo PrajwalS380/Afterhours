@@ -104,7 +104,7 @@ func _render() -> void:
 
 
 func _render_lobby() -> void:
-	_body.add_child(UiKit.label("Play LAST CALL or TERRITORY ZERO with your own group. Room matches don't change your rank and give less XP.", 19, UiKit.MUTED))
+	_body.add_child(UiKit.label("Your own group · no rank · less XP", 19, UiKit.MUTED))
 	_body.add_child(UiKit.section("Join a friend's room"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -197,10 +197,10 @@ func _render_room() -> void:
 		_body.add_child(UiKit.label({"territory": "Mode: TERRITORY ZERO · 6v6", "last_train": "Mode: LAST TRAIN · 3 duos"}.get(
 			str(room.get("mode", "")), "Mode: LAST CALL · duos"), 19, UiKit.TEXT))
 	if territory():
-		_body.add_child(UiKit.label("Capture and hold three points. Empty seats are played by bots. No rank change; half XP (up to 600 a day).", 17, UiKit.MUTED))
+		_body.add_child(UiKit.label("Hold 3 points · bots fill · half XP", 17, UiKit.MUTED))
 		return
 	if str(room.get("mode", "")) == "last_train":
-		_body.add_child(UiKit.label("Three duos on a moving train: get off at a station with the strongbox. Empty seats are played by bots. No rank change; half XP (up to 600 a day).", 17, UiKit.MUTED))
+		_body.add_child(UiKit.label("3 duos · strongbox · bots fill · half XP", 17, UiKit.MUTED))
 		return
 	var bots_on := bool(room.get("bots", true))
 	if am_owner():
@@ -210,7 +210,7 @@ func _render_room() -> void:
 		_body.add_child(bots)
 	else:
 		_body.add_child(UiKit.label("Bot teams: on" if bots_on else "Bot teams: off", 19, UiKit.TEXT))
-	_body.add_child(UiKit.label("A player without a partner always gets a partner bot. No rank change; half XP (up to 600 a day).", 17, UiKit.MUTED))
+	_body.add_child(UiKit.label("Bots fill · no rank · half XP", 17, UiKit.MUTED))
 
 
 func _team_card(team: int, members: Array) -> PanelContainer:
@@ -289,7 +289,7 @@ func _act(r: Dictionary, ok_text := "") -> void:
 
 
 func create() -> void:
-	_act(await api.room_create(true), "Room made. Share the code with your group.")
+	_act(await api.room_create(true), "Room made · share the code")
 
 
 func join(code: String) -> void:
@@ -313,11 +313,11 @@ func set_bots(on: bool) -> void:
 
 
 func kick(user_id: String) -> void:
-	_act(await api.room_kick(user_id), "Removed. They can't come back to this room.")
+	_act(await api.room_kick(user_id), "Removed for good")
 
 
 func new_code() -> void:
-	_act(await api.room_new_code(), "New code. The old one no longer works.")
+	_act(await api.room_new_code(), "New code · old one is dead")
 
 
 func start_match() -> void:

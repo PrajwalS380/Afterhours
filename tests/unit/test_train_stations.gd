@@ -72,7 +72,7 @@ func test_ride_scene_skips_and_lets_you_off() -> void:
 	r.skip()
 	await get_tree().process_frame
 	assert_true(r._get_off.visible)
-	assert_eq(r._caption.text, "Sodium Bay, for the Night Market. Doors open.")
+	assert_eq(r._caption.text, "Sodium Bay · Night Market")
 	var got := [false]
 	r.finished.connect(func() -> void: got[0] = true)
 	r.get_off()

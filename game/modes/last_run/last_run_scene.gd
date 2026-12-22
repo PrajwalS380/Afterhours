@@ -130,6 +130,7 @@ func _build_ui() -> void:
 	hud = CombatHud.new()
 	_layer.add_child(hud)
 	hud.attach(player, rig)
+	hud.story("last_run")
 	touch = TouchControls.new()
 	_layer.add_child(touch)
 	controller.connect_touch(touch)
@@ -176,7 +177,7 @@ static func objective_line(r: LastRunRules) -> String:
 	if r.hold > 0.0:
 		return UiKit.t("Opening the cache… %d%%") % int(100.0 * r.hold / LastRunConfig.HOLD_S)
 	if r.have_key and r.caches_left() > 0:
-		return UiKit.t("Find a cache and hold use for 10 seconds")
+		return UiKit.t("Find a cache · hold USE")
 	if r.van and r.van.state in ["waiting", "driving", "leaving"]:
 		return UiKit.t("Stop the courier van")
 	return UiKit.t("Survive until the siren")
@@ -228,16 +229,16 @@ func _leave() -> void:
 static func result_lines(res: Dictionary, was_practice: bool) -> Array[String]:
 	var out: Array[String] = []
 	match str(res.get("reason", "")):
-		"siren": out.append(UiKit.t("The siren went. You made it through the Last Run."))
+		"siren": out.append(UiKit.t("You made it through"))
 		"down": out.append(UiKit.t("You went down before the siren."))
 		_: out.append(UiKit.t("You left the Last Run."))
 	out.append(UiKit.t("Caches opened: %d") % int(res.get("caches", 0)))
 	out.append(UiKit.t("Courier van: stopped") if res.get("courier_stopped", false) else UiKit.t("Courier van: not stopped"))
 	if was_practice:
-		out.append(UiKit.t("Practice run: nothing is paid. The real Last Run pays at 3:00 on the city server."))
+		out.append(UiKit.t("Practice · no rewards"))
 	else:
 		if int(res.get("paid", 0)) > 0:
 			out.append(UiKit.t("Caches paid: %d") % int(res.paid))
 		if res.get("courier_stopped", false):
-			out.append(UiKit.t("The courier's %d is paid once the city server checks the run.") % LastRunConfig.VAN_CASH)
+			out.append(UiKit.t("%d · being checked") % LastRunConfig.VAN_CASH)
 	return out

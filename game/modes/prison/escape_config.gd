@@ -10,27 +10,27 @@ const MANHUNT_S := 1800                ## a successful one: 30 minutes of manhun
 const ROUTES := {
 	"tunnel": {"name": "The drain tunnel", "steps": [
 		{"id": "shim", "spot": "parts_crate", "hold": 3.0, "text": "Pocket a shim from the parts crate"},
-		{"id": "grate", "spot": "grate", "hold": 6.0, "text": "Pry up the drain grate in the corridor", "needs": "shim"},
-		{"id": "crawl", "spot": "tunnel_end", "hold": 0.0, "text": "Wade down the drain to the river outflow"}]},
+		{"id": "grate", "spot": "grate", "hold": 6.0, "text": "Pry up the drain", "needs": "shim"},
+		{"id": "crawl", "spot": "tunnel_end", "hold": 0.0, "text": "Down the drain, to the river"}]},
 	"laundry": {"name": "The laundry truck", "steps": [
-		{"id": "hide", "spot": "laundry", "hold": 2.0, "text": "Climb into a laundry cart before the truck leaves"},
-		{"id": "ride", "spot": "", "hold": 0.0, "text": "Stay hidden until the truck goes out of the gate"}]},
+		{"id": "hide", "spot": "laundry", "hold": 2.0, "text": "Hide in a laundry cart"},
+		{"id": "ride", "spot": "", "hold": 0.0, "text": "Stay hidden"}]},
 	"infirmary": {"name": "The infirmary", "steps": [
-		{"id": "sick", "spot": "bunk", "hold": 3.0, "text": "Fake a fever at your bunk and wait for the guard"},
+		{"id": "sick", "spot": "bunk", "hold": 3.0, "text": "Fake a fever"},
 		{"id": "shim", "spot": "infirmary_cabinet", "hold": 3.0, "text": "Take the bar cutter from the cabinet"},
 		{"id": "bars", "spot": "infirmary_window", "hold": 8.0, "text": "Cut the window bars and climb out", "needs": "shim"}]},
 	"roof": {"name": "The roof", "steps": [
-		{"id": "key", "spot": "desk", "hold": 3.0, "text": "Lift the hatch key from the foreman's desk"},
+		{"id": "key", "spot": "desk", "hold": 3.0, "text": "Take the hatch key"},
 		{"id": "sheet", "spot": "bunk", "hold": 4.0, "text": "Twist your bedsheet into a rope"},
 		{"id": "hatch", "spot": "hatch", "hold": 2.0, "text": "Unlock the roof hatch and climb", "needs": "key"},
-		{"id": "rope", "spot": "roof_edge", "hold": 5.0, "text": "Tie the rope at the roof edge and go down outside", "needs": "sheet"}]},
+		{"id": "rope", "spot": "roof_edge", "hold": 5.0, "text": "Tie the rope · climb down", "needs": "sheet"}]},
 }
 ## AC1: four ways the crew helps from outside (the crew are bots offline; part 3 puts real crew in the match).
 const APPROACHES := {
-	"ambulance": {"name": "A fake ambulance", "text": "At 5:00 an ambulance waits at the gate for 2 minutes. From the infirmary the 'medics' wheel you straight out."},
-	"blackout": {"name": "Cut the power", "text": "At 2:00 the district goes dark for 2 minutes: guards see half as far and the floodlights die."},
-	"breach": {"name": "Ram the yard fence", "text": "At 3:00 a truck tears a hole in the west fence of the yard. Loud: the prison locks down at once."},
-	"bribe": {"name": "Pay a guard", "text": "One guard looks the other way. Whether they report it depends on their type, shown before you pay."},
+	"ambulance": {"name": "A fake ambulance", "text": "5:00 · ambulance at the gate · 2 min"},
+	"blackout": {"name": "Cut the power", "text": "2:00 · lights out · 2 min"},
+	"breach": {"name": "Ram the yard fence", "text": "3:00 · truck breaks the west fence · loud"},
+	"bribe": {"name": "Pay a guard", "text": "One guard looks away"},
 }
 const AMBULANCE_AT := 300.0
 const AMBULANCE_WAIT := 120.0
@@ -43,8 +43,8 @@ const SICK_ESCORT_S := 10.0            ## after faking a fever, a guard takes yo
 const AMBULANCE_WHEEL_S := 15.0
 ## AC7: guard types for a bribe, shown before paying (never a random roll, D-93/D-200).
 const BRIBE_TYPES := {
-	"new_hire": {"name": "A new hire", "price": 2500, "rule": "Never reports. Doesn't help once the prison locks down."},
-	"old_hand": {"name": "An old hand", "price": 1500, "rule": "Looks away while the prison is calm; reports you the moment it locks down."},
+	"new_hire": {"name": "A new hire", "price": 2500, "rule": "Never reports · no help in lockdown"},
+	"old_hand": {"name": "An old hand", "price": 1500, "rule": "Looks away · reports you in lockdown"},
 }
 
 # ---------------------------------------------------------------- guards (P7: real sight, real timing)

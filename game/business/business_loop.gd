@@ -122,8 +122,8 @@ func task_line() -> String:
 		return UiKit.t("This one's lost.")
 	match game:
 		"fix": return UiKit.t("Fault %d of %d: %s. Pick the right tool there.") % [step + 1, items.size(), UiKit.t(str(items[step][1]))]
-		"collect": return UiKit.t("Collect: %d of %d. Hold USE at each marked spot.") % [got.size(), items.size()]
-		"deliver": return UiKit.t("Carry the order across the street to the corner.") if carrying else UiKit.t("Take the order from the counter.")
+		"collect": return UiKit.t("%d / %d · hold USE") % [got.size(), items.size()]
+		"deliver": return UiKit.t("Across the street, to the corner") if carrying else UiKit.t("Take the order from the counter.")
 		"match":
 			var w: Dictionary = items[step]
 			return UiKit.t("Customer %d of %d wants: %s, %s, %s.") % [step + 1, items.size(), UiKit.t(str(w.cut)), UiKit.t(str(w.colour)), UiKit.t(str(w.trim))]
@@ -161,7 +161,7 @@ func use(at: Vector3) -> String:
 		"deliver":
 			if not carrying and near(at, C.COUNTER):
 				carrying = true
-				said.emit(UiKit.t("Order in hand. The corner across the street, quick."), "info")
+				said.emit(UiKit.t("To the corner, quick"), "info")
 		"match":
 			return "rack" if near(at, C.COUNTER) else ""
 	return ""

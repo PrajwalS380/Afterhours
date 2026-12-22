@@ -65,8 +65,8 @@ func show_results(results: Dictionary, you: String) -> void:
 	box.add_theme_constant_override("separation", 8)
 	scroll.add_child(box)
 	var clue_hunt: bool = str(results.get("mode", "")) in ["clue_hunt", "case_file"]
-	var title := {"clue_hunt": "CLUE HUNT — 4:00 AM", "case_file": "CASE FILE — case closed for tonight"}
-	box.add_child(_label(str(title.get(str(results.get("mode", "")), "LAST CALL — 4:00 AM")), 20, Color("ff3d7f")))
+	var title := {"clue_hunt": "CLUE HUNT", "case_file": "CASE FILE"}
+	box.add_child(_label(str(title.get(str(results.get("mode", "")), "LAST CALL")), 20, Color("ff3d7f")))
 
 	var mine := {}
 	var my_row := {}
@@ -107,7 +107,7 @@ func show_results(results: Dictionary, you: String) -> void:
 	if str(results.get("rival_line", "")) != "":   # D-1570: whoever beat you, or the score you settled
 		box.add_child(_label(str(results.rival_line), 24, UiKit.CYAN))
 	if results.has("case_file_found"):
-		box.add_child(_label(UiKit.t("You got out with %d clue(s). Open Case Files → Evidence board to work out who did it.")
+		box.add_child(_label(UiKit.t("%d clue(s) → Evidence board")
 			% int(results.case_file_found), 20, Color("fff1c9")))
 
 	if not mine.is_empty():   # five tiles: the numbers that matter, big
@@ -121,10 +121,8 @@ func show_results(results: Dictionary, you: String) -> void:
 			box.add_child(_label(str(against_yourself.line), 24, Color("ffd36b")))
 		var xp: Dictionary = mine.xp
 		var xp_head := (UiKit.t("Practice score") if practice else "XP") + "  %d" % int(xp.total)
-		box.add_child(_label(xp_head + "   (extraction %d · Cash %d · eliminations %d · revives %d · damage %d)" % [
-			xp.extracted, xp.cash, xp.eliminations, xp.revives, xp.damage], 20, UiKit.MUTED if practice else Color("7dff9a")))
-	if practice:
-		box.add_child(_label(UiKit.t("Practice match: no XP, coins or rank are given."), 18, Color("fff1c9")))
+		box.add_child(_label(xp_head + ("   ·   " + UiKit.t("no rewards") if practice else ""), 26, UiKit.MUTED if practice else Color("7dff9a")))
+		box.add_child(_share_bar(xp))            # D-1616: where it came from, as a bar of coloured parts
 
 	if str(results.get("open_thread", "")) != "":   # L-523: one thing still open, nothing more
 		box.add_child(_label(str(results.open_thread), 20, Color(1, 1, 1, 0.9)))
@@ -141,7 +139,7 @@ func show_results(results: Dictionary, you: String) -> void:
 		box.add_child(_strip(line, is_you))
 
 	if clue_hunt:   # SYS-M4 step 7: extra rows for clues secured and clues stolen
-		box.add_child(_label(UiKit.t("Clues secured this match: %d of 5 · taken from rivals: %d") % [int(results.get("clues_secured", 0)),
+		box.add_child(_label(UiKit.t("Clues %d / 5 · stolen %d") % [int(results.get("clues_secured", 0)),
 			int(results.get("clue_steals", 0))], 20, Color("fff1c9")))
 		var life := HideoutLife.life()
 		if life != "":   # DR-010 AC6: what your life made of the clues you got out
@@ -158,9 +156,9 @@ func show_results(results: Dictionary, you: String) -> void:
 	var choices := [["Menu", back_to_menu], ["Play again", play_again]]
 	if show_people:
 		choices.push_front(["Afterparty", afterparty_requested])   # B-19: a short room for the real players
-		choices.push_front(["People from this match", people_requested])
+		choices.push_front(["People", people_requested])
 	if show_moment:
-		choices.push_front(["Watch your best moment", moment_requested])
+		choices.push_front(["▶ Best moment", moment_requested])
 	for b in choices:
 		var btn: Button = UiKit.primary_button(b[0], 24) if b[0] == "Play again" else UiKit.button(b[0], 22)
 		btn.custom_minimum_size = Vector2(300 if b[0].length() > 12 else 220, 72)
@@ -214,6 +212,36 @@ func _tile(head: String, value: String, small := "", best := false) -> PanelCont
 	return p
 
 
+const SHARES := [["extracted", "boat", Color("7dff9a")], ["cash", "bag", Color("ffd36b")], ["eliminations", "enemy", Color("ff7a5c")],
+	["revives", "help", Color("7cc4ff")], ["damage", "fire", Color("d9a5ff")]]
+
+
+## The score as one bar: each part as wide as its share, with its icon and number.
+func _share_bar(xp: Dictionary) -> Control:
+	var c := Control.new()
+	c.name = "ScoreBar"
+	c.custom_minimum_size = Vector2(0, 52)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.accessibility_name = ", ".join(SHARES.map(func(s: Array) -> String: return "%s %d" % [s[0], int(xp.get(s[0], 0))]))
+	c.draw.connect(func() -> void:
+		var total := 0.0
+		for s: Array in SHARES:
+			total += maxf(float(xp.get(s[0], 0)), 0.0)
+		var x := 0.0
+		c.draw_rect(Rect2(0, 0, c.size.x, 10), Color(1, 1, 1, 0.08))
+		for s: Array in SHARES:
+			var v := maxf(float(xp.get(s[0], 0)), 0.0)
+			if v <= 0.0:
+				continue
+			var w := c.size.x * v / total
+			c.draw_rect(Rect2(x, 0, maxf(w - 3.0, 2.0), 10), s[2])
+			if w > 64.0:
+				HudIcons.draw(c, s[1], Vector2(x + 12, 32), 11.0, s[2], 1.8)
+				c.draw_string(c.get_theme_default_font(), Vector2(x + 30, 38), str(int(v)), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 1, 1, 0.85))
+			x += w)
+	return c
+
+
 func _strip(text: String, mine_row: bool) -> PanelContainer:
 	var p := PanelContainer.new()
 	var st := StyleBoxFlat.new()
@@ -234,7 +262,7 @@ static func life_line(life: String, clues: int) -> String:
 	var i := HideoutLife.info(life)
 	if clues > 0:
 		return UiKit.t("%s · %d clue(s) · %s") % [i.name, clues, i.done]
-	return UiKit.t("%s · nothing got out tonight · %s") % [i.name, i.twist]
+	return UiKit.t("%s · nothing got out") % i.name
 
 
 func _label(text: String, font_size: int, color: Color) -> Label:

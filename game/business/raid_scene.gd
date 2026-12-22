@@ -116,7 +116,7 @@ static func state_line(m: RaidMatch) -> String:
 	else:
 		parts.append(UiKit.t("They're inside"))
 	if m.fortify.get("hidden_room", false) and m.raid_kind == "police":
-		parts.append(UiKit.t("ledgers hidden") if m.evidence_moved else UiKit.t("ledgers in the open: HIDE at the box"))
+		parts.append(UiKit.t("ledgers hidden") if m.evidence_moved else UiKit.t("HIDE the ledgers"))
 	if m.goal_hold > 0.0:
 		parts.append(UiKit.t("they're at the back room") if m.raid_kind == "police" else UiKit.t("they're at the till"))
 	return " · ".join(parts)
@@ -132,11 +132,11 @@ func say(text: String, kind := "info") -> void:
 static func summary_lines(r: Dictionary) -> Array[String]:
 	var out: Array[String] = [UiKit.t("You held the business.") if r.get("result") == "held" else UiKit.t("The raid went against you.")]
 	if r.get("safehouse", false):
-		out[0] = UiKit.t("You held the safehouse together.") if r.get("result") == "held" else UiKit.t("The safehouse is burned. Move it for free.")
+		out[0] = UiKit.t("You held the safehouse together.") if r.get("result") == "held" else UiKit.t("Burned · move for free")
 	if r.get("escaped", false):
 		out.append(UiKit.t("You slipped out the back."))
 	if r.get("kind") == "police" and not r.get("safehouse", false):
-		out.append(UiKit.t("The ledgers were in the hidden room: nothing found.") if r.get("evidence_moved", false)
+		out.append(UiKit.t("Ledgers hidden · nothing found") if r.get("evidence_moved", false)
 			else (UiKit.t("The police found the ledgers.") if r.get("result") == "lost" else UiKit.t("The police never reached the back.")))
 	if not r.get("safehouse", false):
 		out.append(UiKit.t("Damage to repair: %d%%") % int(r.get("damage", 0)))

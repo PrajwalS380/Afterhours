@@ -133,7 +133,7 @@ static func status_line(b: Dictionary) -> String:
 		else UiKit.t("%d clues") % (b.get("cards", []) as Array).size()]
 	parts.append(UiKit.t("%d attempts left") % int(b.get("attempts_left", 0)))
 	if b.get("wait_for_match", false):
-		parts.append(UiKit.t("next try after your next Clue Hunt match"))
+		parts.append(UiKit.t("next try: after a Clue Hunt"))
 	elif int(b.get("cooldown_until", 0)) > Time.get_unix_time_from_system() * 1000.0:
 		parts.append(UiKit.t("next try in a moment"))
 	return " · ".join(parts)
@@ -239,11 +239,11 @@ func _show_result(result: Dictionary) -> void:
 		"solved":
 			UiKit.set_message(_message, UiKit.t("Solved! You named all %d.") % of, UiKit.OK)
 		"closed":
-			UiKit.set_message(_message, "Out of tries. The answer is on the board now.", UiKit.WARN)
+			UiKit.set_message(_message, "Out of tries · answer shown", UiKit.WARN)
 		_:
 			var text := UiKit.t("%d of %d right. Not solved yet.") % [int(result.get("right", 0)), of]
 			if result.get("wait_for_match", false):
-				text += " " + UiKit.t("Play another Clue Hunt before the next try.")
+				text += " " + UiKit.t("Play a Clue Hunt first")
 			UiKit.set_message(_message, text, UiKit.WARN)
 
 
@@ -428,7 +428,7 @@ func _render_side() -> void:
 		_render_closed()
 		return
 	if (board.get("cards", []) as Array).is_empty():
-		_side.add_child(UiKit.label("No evidence yet. Get out of a Clue Hunt with clues and they appear here.", 16, UiKit.MUTED))
+		_side.add_child(UiKit.label("No evidence yet · play a Clue Hunt", 16, UiKit.MUTED))
 	var tools := HFlowContainer.new()
 	tools.add_theme_constant_override("h_separation", 6)
 	_side.add_child(tools)

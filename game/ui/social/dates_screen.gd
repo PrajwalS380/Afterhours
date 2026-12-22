@@ -209,12 +209,12 @@ func _apply_room(r: Dictionary) -> void:
 static func room_status(rm: Dictionary, who: String) -> String:
 	match str(rm.get("state", "")):
 		"ended":
-			return UiKit.t("Nobody was here for a while, so the date ended.") if str(rm.get("ended_reason", "")) == "empty" \
+			return UiKit.t("Date ended · nobody was here") if str(rm.get("ended_reason", "")) == "empty" \
 				else UiKit.t("This date has ended.")
 		"waiting":
 			return UiKit.t("Waiting for %s to join…") % who if not rm.get("present", {}).get("them", false) \
 				else UiKit.t("Reconnecting…")
-	return UiKit.t("Your turn: go to the next card, or skip this one.") if str(rm.get("turn", "")) == "me" \
+	return UiKit.t("Your turn · next card or skip") if str(rm.get("turn", "")) == "me" \
 		else UiKit.t("%s picks the next card.") % who
 
 

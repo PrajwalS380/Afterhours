@@ -73,7 +73,7 @@ func _ready() -> void:
 			_say(UiKit.t("Bagged and tagged.") if c >= 0.99 else UiKit.t("Bagged, but it lost %d%% of its value.") % int(round((1.0 - c) * 100.0)), UiKit.OK if c >= 0.99 else UiKit.WARN))
 		r.contaminated.connect(func(_id: String, why: String) -> void:
 			if why == "trampled":
-				_say(UiKit.t("You ran over evidence. Walk inside the tape."), UiKit.BAD))
+				_say(UiKit.t("Evidence! Walk inside the tape"), UiKit.BAD))
 		r.finished.connect(_finish_scene)
 	elif mode == "call":
 		game = PoliceCallMatch.new()
@@ -102,7 +102,7 @@ func _ready() -> void:
 	if rules:
 		rules.violation.connect(func(o: PlayerBody, _s: PlayerBody, _k: String) -> void:
 			if o == player and mode == "call":
-				_say(UiKit.t("VIOLATION: you fired at someone who had given up. It is on your record."), UiKit.BAD))
+				_say(UiKit.t("VIOLATION · they had given up"), UiKit.BAD))
 		rules.badge_removed.connect(func(o: PlayerBody) -> void:
 			if o == player:
 				_say(UiKit.t("Your badge has been taken."), UiKit.BAD))
@@ -188,6 +188,7 @@ func _build_ui() -> void:
 	hud = CombatHud.new()
 	_layer.add_child(hud)
 	hud.attach(player, rig)
+	hud.story("police")
 	touch = TouchControls.new()
 	_layer.add_child(touch)
 	controller.connect_touch(touch)
@@ -306,10 +307,10 @@ static func call_objective(g, me: PlayerBody) -> String:
 	if g.call.is_empty():
 		return UiKit.t("On patrol")
 	if g.suspect.cuffed:
-		return UiKit.t("Walk the suspect to the van") if g.suspect.escort == me else UiKit.t("Your partner is taking the suspect to the van")
+		return UiKit.t("Walk the suspect to the van") if g.suspect.escort == me else UiKit.t("Partner takes the suspect")
 	if g.suspect.can_be_cuffed():
-		return UiKit.t("Cuff the suspect: hold USE next to them")
-	return UiKit.t("Stop the suspect: taser or make them give up")
+		return UiKit.t("Hold USE · cuff")
+	return UiKit.t("Stop the suspect")
 
 
 ## The dispatch line: where the suspect is from you, or how far the van is, and the time (also used by tests).
@@ -438,7 +439,7 @@ func _show_results(title: String, lines: Array[String]) -> void:
 static func academy_result_lines(mistakes: int, seconds: float) -> Array[String]:
 	var out: Array[String] = [UiKit.t("Academy passed. You can answer calls now.")]
 	out.append(UiKit.t("Time: %d:%02d") % [int(seconds) / 60, int(seconds) % 60])
-	out.append(UiKit.t("Clean: no mistakes.") if mistakes == 0 else UiKit.t("Mistakes: %d. On duty, each one is a violation on your record.") % mistakes)
+	out.append(UiKit.t("Clean: no mistakes.") if mistakes == 0 else UiKit.t("Mistakes %d") % mistakes)
 	return out
 
 
@@ -454,9 +455,9 @@ static func call_result_lines(res: Dictionary, played_online := false) -> Array[
 	var v := int(res.get("violations", 0))
 	out.append(UiKit.t("By the book: no violations.") if v == 0 else UiKit.t("Violations on your record: %d") % v)
 	if played_online:
-		out.append(UiKit.t("The city counts your patrol once the server reports it. Violations go on your record."))
+		out.append(UiKit.t("Patrol · being checked"))
 	else:
-		out.append(UiKit.t("Practice call: answer calls from the dispatch radio to earn patrol XP."))
+		out.append(UiKit.t("Practice · no patrol XP"))
 	return out
 
 

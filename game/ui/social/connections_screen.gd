@@ -89,10 +89,10 @@ func show_tab(t: Tab) -> void:
 
 func _empty_text(t: Tab) -> String:
 	match t:
-		Tab.CONNECTIONS: return "No connections yet. Play LAST CALL, then connect with people you liked playing with."
+		Tab.CONNECTIONS: return "No connections yet · play online"
 		Tab.REQUESTS: return "No requests waiting."
-		Tab.CHATS: return "No chats yet. Message one of your connections."
-	return "Nobody yet — people you play with online show up here for 7 days."
+		Tab.CHATS: return "No chats yet"
+	return "Nobody yet · last 7 days"
 
 
 func _row(d: Dictionary) -> Control:

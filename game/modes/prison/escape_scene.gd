@@ -107,14 +107,14 @@ static func state_line(m: EscapeMatch) -> String:
 	if m.blackout:
 		parts.append(UiKit.t("blackout: guards see half as far"))
 	if m.hidden:
-		parts.append(UiKit.t("hidden in a cart · the truck leaves in %d s") % int(ceil(m.next_truck() - m.t)))
+		parts.append(UiKit.t("hidden · truck %d s") % int(ceil(m.next_truck() - m.t)))
 	elif m.route == "laundry" and m.step == 0:
 		parts.append(UiKit.t("next laundry truck in %d s") % int(ceil(m.next_truck() - m.t)))
 	if m.in_infirmary_t >= 0.0 and m.approach == "ambulance":
 		if m.t < E.AMBULANCE_AT:
 			parts.append(UiKit.t("the ambulance comes at %s") % PrisonDay.clock(E.MATCH_S - E.AMBULANCE_AT))
 		elif m.t < E.AMBULANCE_AT + E.AMBULANCE_WAIT:
-			parts.append(UiKit.t("the ambulance is here: wait for the medics"))
+			parts.append(UiKit.t("wait for the medics"))
 	return " · ".join(parts)
 
 
@@ -178,7 +178,7 @@ func _build_ui() -> void:
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_layer.add_child(banner)
-	hint = UiKit.label(UiKit.t("Stay out of the guards' sight. At each step's spot, press and hold USE. Your cell hides you."), 18, UiKit.TEXT)
+	hint = UiKit.label(UiKit.t("Stay unseen · hold USE"), 18, UiKit.TEXT)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -261,12 +261,12 @@ static func summary_lines(m: EscapeMatch, result: String, how: String, is_practi
 			"infirmary": UiKit.t("Out of the infirmary."), "roof": UiKit.t("Down off the roof."),
 			"breach": UiKit.t("Out through the smashed fence.")}
 		out.append(str(ways.get(how, UiKit.t("Out."))))
-		out.append(UiKit.t("Practice: nothing was sent. A real breakout starts a 30-minute manhunt.") if is_practice
-			else UiKit.t("The manhunt starts: 4 stars of Heat for 30 minutes and a bounty on you."))
+		out.append(UiKit.t("Practice · no manhunt") if is_practice
+			else UiKit.t("Manhunt · 4★ · 30 min · bounty"))
 	else:
 		out.append(UiKit.t("CAUGHT"))
 		out.append(UiKit.t("Practice: no time added.") if is_practice else UiKit.t("+%d minutes on your sentence.") % E.CAUGHT_MINUTES)
-	out.append(UiKit.t("Seen %d times · alarms %d · steps done %d of %d") % [int(m.stats.seen), int(m.stats.alarms), m.step, m.steps().size()])
+	out.append(UiKit.t("Seen %d · alarms %d · steps %d / %d") % [int(m.stats.seen), int(m.stats.alarms), m.step, m.steps().size()])
 	return out
 
 
@@ -312,7 +312,7 @@ static func city_line(c: Dictionary) -> String:
 	if c.has("error"):
 		return UiKit.t("The city didn't hear that: %s") % str(c.error)
 	if str(c.get("result", "")) == "free":
-		return UiKit.t("Manhunt: %d★ Heat for %d minutes, and the city put a bounty on you.") % [int(c.get("stars", 4)), int(c.get("manhunt_s", 1800)) / 60]
+		return UiKit.t("Manhunt · %d★ · %d min · bounty") % [int(c.get("stars", 4)), int(c.get("manhunt_s", 1800)) / 60]
 	return UiKit.t("Your sentence is now %d minutes.") % int(c.get("minutes", 0))
 
 

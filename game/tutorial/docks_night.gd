@@ -86,6 +86,8 @@ var flags := {}                                 ## Meera flags sent with checkpo
 
 var _layer: CanvasLayer
 var _caption: Label
+var cue: Cue
+var way: WayLight                      ## arrows of light on the ground towards where to go (D-1615)
 var _caption_left := 0.0
 var _status: Label
 var _fade: ColorRect
@@ -184,7 +186,7 @@ func _resume() -> void:
 	if stage != Beat.ROAD:
 		meera_brain.set_physics_process(stage != Beat.BOAT)
 	if stage == Beat.ROAD:
-		_say(tr("A woman by the bollard, hood up, a cut over one eyebrow."), 4.0)
+		_say(tr("Meet Meera"), 3.0, ["search", "chat"])
 		_mark("road")
 	elif stage == Beat.DECODE:
 		_open_decode()
@@ -212,6 +214,8 @@ func _physics_process(dt: float) -> void:
 	clock += dt
 	_watch_controls()
 	_tick_pings(dt)
+	if way:
+		way.goal = way_goal()
 	_guard_meera(dt)
 	_water_check()
 	match stage:
@@ -251,6 +255,23 @@ func _physics_process(dt: float) -> void:
 				_caption.text = ""
 
 
+## Where the light on the ground leads right now (INF: nowhere, you are busy).
+func way_goal() -> Vector3:
+	match stage:
+		Beat.ROAD:
+			return MEERA_AT + Vector3(-1.2, 0, 0)
+		Beat.MEERA_DOWN:
+			return meera.global_position
+		Beat.YARD:
+			return Vector3(0, 0, YARD_Z - 1.0)
+		Beat.FIND:                                  # to the doors first, then in to the ledger
+			var door := Vector3(LEDGER_AT.x, 0, C317_DOOR_Z + 1.2)
+			return LEDGER_AT if player.global_position.distance_to(door) < 2.2 or player.global_position.z < C317_DOOR_Z else door
+		Beat.RUN:
+			return Vector3(0, 0, JETTY_END + 0.6)
+	return Vector3.INF
+
+
 func _watch_controls() -> void:
 	if player.reviving != null:
 		hints.used("interact")
@@ -268,14 +289,14 @@ func _meet_meera() -> void:
 	meera_brain.set_physics_process(true)
 	_fight_t = 0.0
 	_mark("meera")
-	_say(tr("Meera: \"So you're the one they're scared of. Hm. Not impressed yet.\""), 4.5)
+	_say(tr("Meera: \"Hm. Not impressed yet.\""), 3.5)
 	_play_voice("tut_meera_hello")
 	get_tree().create_timer(4.0).timeout.connect(func() -> void:
 		if stage != Beat.ROAD_FIGHT:
 			return
 		_spawn_enemy(Vector3(-2.0, 0, -34.0), 1, "Pakya")
 		_spawn_enemy(Vector3(2.8, 0, -37.0), 1, "Ganpat")
-		_say(tr("Meera: \"Two on the road. I've marked them.\""), 3.0)
+		_say(tr("Two on the road"), 3.0, ["enemy", "enemy"], true)
 		for b in enemies:
 			_add_ping(b.global_position, true)
 		hints.need("ping"))
@@ -288,7 +309,7 @@ func _tick_road_fight(dt: float) -> void:
 		_down_meera()
 		return
 	if _fight_t > ROAD_FIGHT_MAX:
-		_scatter(tr("Sirens down the road. They scatter."))
+		_scatter(tr("They run"), ["ok"])
 
 
 ## Meera goes down at a fixed beat (AC2), so everyone learns the revive.
@@ -303,7 +324,7 @@ func _down_meera() -> void:
 		player.take_hit(player.vitals.health - 55.0, "arm", enemies[0] if not enemies.is_empty() else null)
 	for b in brains:
 		b.hold_fire_left = MEERA_SELF_UP       # they back off while you get her up
-	_say(tr("Meera's down. Hold REVIVE next to her."), 4.0)
+	_say(tr("Help Meera up"), 4.0, ["help"], true)
 	_mark("meera_down")
 	hints.need("interact")
 
@@ -315,7 +336,7 @@ func _tick_meera_down(dt: float) -> void:
 		revive_s = _down_t
 		if revive_s <= 10.0:
 			flags["quick_revive"] = true
-		_say(tr("Meera: \"Okay. Okay. You're not useless.\""), 3.0)
+		_say(tr("Meera: \"You're not useless.\""), 3.0)
 		_after_revive()
 	elif _down_t >= MEERA_SELF_UP:
 		meera_self_up = true
@@ -331,7 +352,7 @@ func _after_revive() -> void:
 	player.inventory.add_med("medkit", 1)
 	get_tree().create_timer(2.0).timeout.connect(func() -> void:
 		if stage == Beat.MEDKIT and not medkit_used:
-			_say(tr("Meera: \"You're bleeding. Medkit. Now.\""), 3.0)
+			_say(tr("Heal yourself"), 3.0, ["medkit"], true)
 			hints.need("medkit"))
 
 
@@ -339,11 +360,11 @@ func _meera_met() -> void:
 	stage = Beat.YARD
 	_mark("meera_met")
 	_checkpoint("meera_met", {"revive_s": snappedf(revive_s, 0.1), "self_up": meera_self_up})
-	_say(tr("Meera: \"Container %s. It's in the yard. Move.\"") % container_no, 4.0)
+	_say(tr("Container %s") % container_no, 4.0, ["search", "box"])
 
 
 ## The men run (sirens, or Meera's people). Clears the current fight without anyone dying.
-func _scatter(line: String) -> void:
+func _scatter(line: String, icons: Array = []) -> void:
 	for b in enemies:
 		if is_instance_valid(b):
 			b.queue_free()
@@ -353,7 +374,7 @@ func _scatter(line: String) -> void:
 	enemies.clear()
 	brains.clear()
 	if line != "":
-		_say(line, 3.0)
+		_say(line, 3.0, icons)
 
 
 # ---------------------------------------------------------------- 2. the yard: find, fight, hold, decode
@@ -365,15 +386,15 @@ func _enter_yard() -> void:
 	player.inventory.add_throwable("smoke", 1)
 	player.inventory.add_throwable("frag", 1)
 	if noticed:
-		_say(tr("Meera: \"%s. You saw it too, didn't you?\"") % container_no, 4.0)
+		_say(tr("Meera: \"%s. You noticed.\"") % container_no, 3.0)
 		flags["noticed_number"] = true
 	else:
-		_say(tr("Meera: \"%s. Somewhere in this maze.\"") % container_no, 4.0)
+		_say(tr("Container %s") % container_no, 3.0, ["search", "box"])
 	_spawn_enemy(Vector3(-5.0, 0, -76.5), 2, "Rocky")
 	_spawn_enemy(Vector3(6.0, 0, -77.0), 2, "Sultan")
 	get_tree().create_timer(3.0).timeout.connect(func() -> void:
 		if stage == Beat.YARD_FIGHT:
-			_say(tr("Meera: \"Open ground. Smoke it, then cross.\""), 3.5)
+			_say(tr("Smoke, then cross"), 3.5, ["smoke", "run"])
 			hints.need("smoke"))
 
 
@@ -386,10 +407,10 @@ func _tick_yard_fight(dt: float) -> void:
 	if _alive_enemies() == 0:
 		stage = Beat.FIND
 		_mark("yard_clear")
-		_say(tr("Meera: \"Clear. Find the container.\""), 3.0)
+		_say(tr("Find the container"), 3.0, ["ok", "box"])
 	elif _fight_t > YARD_FIGHT_MAX:
 		stage = Beat.FIND
-		_scatter(tr("Meera: \"They're falling back. Go, go!\""))
+		_scatter(tr("Find the container"), ["ok", "box"])
 
 
 ## Each throwable is given once, with one refill if it was wasted (AC5).
@@ -402,7 +423,7 @@ func _refill(dt: float) -> void:
 			_refill_wait[kind] = 0.0
 			refills[kind] += 1
 			player.inventory.add_throwable(kind, 1)
-			_say(tr("Meera: \"Here, another one. Make it count.\""), 2.5)
+			_say(tr("One more"), 2.0, [kind])
 
 
 ## A frag with no enemy inside its radius, or a smoke nowhere between you and them, was wasted.
@@ -455,7 +476,7 @@ func _start_hold() -> void:
 	hold_left = ClueHuntConfig.REVEAL_FIRST
 	_mark("clue_found")
 	_checkpoint("clue_found")
-	_say(tr("Meera: \"Got it? Hold on to it. Uploading. They can see you now.\""), 4.0)
+	_say(tr("They can see you"), 3.5, ["paper", "eye"], true)
 	_spawn_enemy(Vector3(-14.0, 0, -62.0), 2, "Chhotu")
 	_spawn_enemy(Vector3(-12.0, 0, -95.0), 2, "Bunty")
 
@@ -470,11 +491,11 @@ func _tick_hold(dt: float) -> void:
 				br.order_move(player.global_position, 3.0)
 	var up := clampi(roundi(100.0 * (1.0 - hold_left / ClueHuntConfig.REVEAL_FIRST)), 0, 100)
 	if _status:
-		_status.text = tr("On their map %d s · uploading %d%%") % [maxi(ceili(hold_left), 0), up]
+		_status.text = "%d s · %d%%" % [maxi(ceili(hold_left), 0), up]
 	if hold_left <= 0.0:
 		if _status:
 			_status.text = ""
-		_scatter(tr("Meera: \"Upload done. They've lost you.\""))
+		_scatter(tr("They lost you"), ["hide", "ok"])
 		_mark("clue_held")
 		_checkpoint("clue_held")
 		stage = Beat.DECODE
@@ -516,7 +537,7 @@ func _start_blackout() -> void:
 		return
 	stage = Beat.BLACKOUT
 	_mark("blackout")
-	_say(tr("3:50. The power dies, block by block."), 3.0)
+	_say(tr("Power cut"), 3.0, ["clock", "dark"], true)
 	Haptics.buzz(300, 0.6)
 	var order: Array[String] = ["dock", "yard"]
 	var t := 0.0
@@ -524,7 +545,7 @@ func _start_blackout() -> void:
 		get_tree().create_timer(0.6 + t).timeout.connect(func() -> void: cut(sector))
 		t += 1.6
 	get_tree().create_timer(t + 0.8).timeout.connect(func() -> void:
-		_say(tr("Meera: \"Extraction at the old jetty. Last boat. GO.\""), 4.0)
+		_say(tr("Last boat"), 4.0, ["run", "boat"], true)
 		_play_voice("tut_meera_last_boat")
 		stage = Beat.RUN
 		_mark("run"))
@@ -586,7 +607,7 @@ func _pull_aboard() -> void:
 	player.global_position = _boat.global_position + Vector3(0, 0.45, 2.5)
 	player.velocity = Vector3.ZERO
 	player.reset_physics_interpolation()
-	_say(tr("Meera grabs your jacket and hauls you over the rail."), 3.0)
+	_say(tr("Meera pulls you aboard"), 2.5, ["help", "boat"])
 	Haptics.buzz(120, 0.7)
 	_board()
 
@@ -600,7 +621,7 @@ func _water_check() -> void:
 		player.global_position = Vector3(0, 0.2, clampf(player.global_position.z, JETTY_END + 3.0, 0.0))
 		player.velocity = Vector3.ZERO
 		player.reset_physics_interpolation()
-		_say(tr("Meera: \"Careful. Water's full of worse things than me.\""), 2.5)
+		_say(tr("Meera: \"Careful.\""), 2.5)
 
 
 func _board() -> void:
@@ -656,9 +677,9 @@ func _start_dawn() -> void:
 	_dawn_cam.current = true
 	_mark("dawn_start")
 	var lines := [
-		[2.0, tr("The boat slides out. Behind you, Kalapur goes quiet.")],
-		[9.0, tr("Meera: \"You did okay. Tomorrow night they'll know your name.\"")],
-		[16.0, tr("Meera: \"And I still don't know who stopped that clock.\"")],
+		[2.0, ""],
+		[9.0, tr("Meera: \"You did okay.\"")],
+		[16.0, tr("Meera: \"Who stopped that clock?\"")],
 	]
 	for l in lines:
 		get_tree().create_timer(l[0]).timeout.connect(func() -> void: _say(l[1], 6.0))
@@ -900,6 +921,10 @@ func _build_ui() -> void:
 	hints.max_hints = 6
 	hints.reduced = reduced
 	_layer.add_child(hints)
+	cue = Cue.on(_layer)
+	way = WayLight.new()
+	way.walker = player
+	add_child(way)
 	_caption = _label(0.08, 26, Color(0.96, 0.93, 0.86))
 	_status = _label(0.16, 22, Color(1.0, 0.8, 0.5))
 	_fade = ColorRect.new()
@@ -935,11 +960,17 @@ func _mark(id: String) -> void:
 	beat.emit(id)
 
 
-func _say(text: String, seconds: float) -> void:
+## `icons`: shown big instead of the words (D-1615); the words stay for screen readers and "Words under icons".
+func _say(text: String, seconds: float, icons: Array = [], danger := false) -> void:
 	caption = text
 	_caption_left = seconds
+	if cue:
+		if icons.is_empty():
+			cue.clear()
+		else:
+			cue.show_icons(icons, seconds, text, danger)
 	if _caption:
-		_caption.text = text
+		_caption.text = text if icons.is_empty() else ""
 
 
 func _play_voice(id: String) -> void:

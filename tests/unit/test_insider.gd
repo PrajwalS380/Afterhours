@@ -167,8 +167,8 @@ func test_counter_intel_reads_leaks_sets_traps_and_accuses_with_evidence() -> vo
 	for i in 4:
 		await get_tree().process_frame
 	var l0 := (c.find_child("Leak_0", true, false) as Label).text
-	assert_true(l0.contains("old mill gate") and l0.contains("shown only to rook"), l0)
-	assert_true((c.find_child("Leak_1", true, false) as Label).text.contains("Compare meeting points"))
+	assert_true(l0.contains("old mill gate") and l0.contains("Only rook saw"), l0)
+	assert_true((c.find_child("Leak_1", true, false) as Label).text.contains("compare plans"))
 	(c.find_child("MarkPlan", true, false) as Button).pressed.emit()
 	await get_tree().process_frame
 	assert_true(fake.calls.has("mark"))

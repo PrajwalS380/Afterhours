@@ -64,6 +64,8 @@ var clock := 0.0
 
 var _layer: CanvasLayer
 var _caption: Label
+var cue: Cue
+var way: WayLight                      ## arrows of light on the ground towards where to go (D-1615)
 var _caption_left := 0.0
 var _fade: ColorRect
 var _env: Environment
@@ -117,7 +119,7 @@ func _ready() -> void:
 	if TutorialProgress.has("lane_done"):      # AC9: a crash resumes at the last checkpoint
 		_resume_at_garage()
 	else:
-		_say(tr("Docks. Before 4. Stay off the main road."), 5.0)
+		_say(tr("Docks by 4 AM"), 4.0, ["clock", "boat"])
 		Haptics.buzz(120, 0.5)
 		_mark("lane")
 
@@ -144,6 +146,8 @@ func _physics_process(dt: float) -> void:
 	_tick_dog(dt)
 	_tick_footprints()
 	_tick_stage(dt)
+	if way:
+		way.goal = way_goal()
 	if _weather and rig:
 		_weather.indoors = in_garage(rig.global_position)
 	if stage == Beat.FIGHT:
@@ -187,7 +191,7 @@ func _tick_stage(_dt: float) -> void:
 			if z < SHUTTER_Z - 0.8:
 				stage = Beat.ROAD
 				_mark("road")
-				_say(tr("Headlights. Run."), 2.5)
+				_say(tr("Run"), 2.5, ["car", "run"], true)
 				hints.need("sprint")
 		Beat.ROAD:
 			if z < GARAGE_Z:
@@ -200,6 +204,26 @@ func _tick_stage(_dt: float) -> void:
 		Beat.CLEAR:
 			if player.global_position.distance_to(EXIT) < 1.6:
 				finish()
+
+
+## Where the light on the ground leads right now (INF: nowhere, you are busy).
+func way_goal() -> Vector3:
+	match stage:
+		Beat.LANE, Beat.LIGHT:
+			if _follow_left > 0.0 and _hide_pending:
+				return CART + Vector3(0.75, 0, 0)       # behind the cart
+			return Vector3(0, 0, LIGHT_ZONE.y - 1.0)
+		Beat.VAULT:
+			return Vector3(0, 0, WALL_Z - 1.4)
+		Beat.SHUTTER:
+			return Vector3(0, 0, SHUTTER_Z - 1.6)
+		Beat.ROAD:
+			return Vector3(0, 0, GARAGE_Z - 1.0)
+		Beat.GARAGE:
+			return STASH
+		Beat.CLEAR:
+			return EXIT
+	return Vector3.INF
 
 
 func _watch_controls() -> void:
@@ -257,7 +281,7 @@ func _tick_search(dt: float) -> void:
 			_hide_pending = false
 		if _follow_left <= 0.0:
 			if _hide_pending:
-				_say(tr("Too close. Keep low."), 2.0)
+				_say(tr("Keep low"), 2.0, ["eye", "crouch"])
 			_hide_pending = false
 	else:
 		_grace_left -= dt
@@ -283,7 +307,7 @@ func _caught() -> void:
 	_grace_left = FOLLOW_S + CAUGHT_GRACE_S
 	if tutor.seen >= MAX_CATCHES:
 		_jeep_gone = true
-		_say(tr("The jeep pulls away. Go, now."), 3.0)
+		_say(tr("Go now"), 2.5, ["ok", "run"])
 		get_tree().create_timer(FOLLOW_S).timeout.connect(func() -> void:
 			if is_instance_valid(_search):
 				_search.visible = false
@@ -291,7 +315,7 @@ func _caught() -> void:
 		beat.emit("seen")
 		return
 	_hide_pending = true
-	_say(tr("A whistle. Hide behind the cart!"), FOLLOW_S)
+	_say(tr("Hide!"), FOLLOW_S, ["eye", "hide"], true)
 	Haptics.buzz(60, 0.4)
 	beat.emit("seen")
 
@@ -304,7 +328,7 @@ func _enter_garage() -> void:
 	_set_hint_cap()
 	_mark("garage")
 	TutorialProgress.report(api if with_backend else null, "lane_done", tutor.summary())
-	_say(tr("The loose panel. Behind the car."), 4.0)
+	_say(tr("Find the gun"), 3.5, ["search", "gun"])
 	hints.need("interact")
 
 
@@ -317,7 +341,7 @@ func _on_armed() -> void:
 	_forced_dry = true
 	player.inventory.vest_level = maxi(player.inventory.vest_level, int(params.vest))
 	_mark("armed")
-	_say(tr("Voices outside. \"Where's the one from the chawl?\""), 3.5)
+	_say(tr("They're here"), 2.5, ["enemy"], true)
 	get_tree().create_timer(2.5).timeout.connect(_start_fight)
 
 
@@ -412,7 +436,7 @@ func _tick_fight(dt: float) -> void:
 				brains[i].order_move(CAR_COVER + Vector3(-3.5 if i % 2 == 0 else 3.5, 0, -2.5), 15.0)
 	if _fight_t > tuning.meera_after_s:
 		meera_early = true                 # nobody stays stuck: Meera's people arrive and the men run
-		_say(tr("Headlights outside. They run."), 3.0)
+		_say(tr("They run"), 2.5, ["car", "ok"])
 		for b in enemies:
 			if is_instance_valid(b):
 				b.queue_free()
@@ -440,7 +464,7 @@ func _clear() -> void:
 	if _back_door:
 		var tw := create_tween()
 		tw.tween_property(_back_door, "position:y", 2.6, 0.8)
-	_say(tr("Out the back. The docks."), 4.0)
+	_say(tr("Out the back"), 3.0, ["door", "boat"])
 	Haptics.buzz(80, 0.4)
 
 
@@ -487,11 +511,17 @@ func _mark(id: String) -> void:
 	beat.emit(id)
 
 
-func _say(text: String, seconds: float) -> void:
+## `icons`: shown big instead of the words (D-1615); the words stay for screen readers and "Words under icons".
+func _say(text: String, seconds: float, icons: Array = [], danger := false) -> void:
 	caption = text
 	_caption_left = seconds
+	if cue:
+		if icons.is_empty():
+			cue.clear()
+		else:
+			cue.show_icons(icons, seconds, text, danger)
 	if _caption:
-		_caption.text = text
+		_caption.text = text if icons.is_empty() else ""
 
 
 func _play_voice(id: String) -> void:
@@ -570,6 +600,10 @@ func _build_ui() -> void:
 	hints.max_hints = int(params.hints)
 	hints.reduced = reduced
 	_layer.add_child(hints)
+	cue = Cue.on(_layer)
+	way = WayLight.new()
+	way.walker = player
+	add_child(way)
 
 	_caption = Label.new()
 	_caption.anchor_left = 0.0

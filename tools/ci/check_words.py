@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""UX-009 (D-1613): players look, they don't read. Counts the long sentences (8 words or more) in each part of the game and
+"""UX-009 (D-1613): players look, they don't read. Counts the long sentences (8 words or more, numbers not counted) in each part of the game and
 fails when a part has more than its limit. Limits only ever go down: after shortening a screen, lower its number here.
 
     python3 tools/ci/check_words.py          check
@@ -13,22 +13,16 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LONG = 8
 LIMITS = {
-    "autoload": 5,
-    "business": 20,
-    "core": 1,
-    "crew": 27,
+    "autoload": 1,
+    "crew": 2,
     "data": 4,
-    "hacking": 1,
-    "hideout": 12,
-    "modes": 201,
-    "net": 12,
-    "onboarding": 11,
-    "police": 17,
-    "scenes": 75,
+    "hideout": 1,
+    "modes": 4,
+    "net": 4,
+    "onboarding": 4,
+    "scenes": 15,
     "social": 2,
-    "tutorial": 18,
-    "ui": 312,
-    "world": 9,
+    "ui": 115,
 }
 
 
@@ -38,7 +32,7 @@ def long_strings(path):
         if code.lstrip().startswith("#") or re.search(r"\b(print|push_error|push_warning|printerr|assert)\(", code):
             continue
         for s in re.findall(r'"((?:[^"\\]|\\.)*)"', code):
-            if not s.startswith("res://") and len(s.replace("\\n", " ").split()) >= LONG:
+            if not s.startswith("res://") and sum(1 for w in s.replace("\\n", " ").split() if re.search(r"[^\W\d_]{2,}", re.sub(r"%[-+0-9.]*[a-z]", "", w))) >= LONG:
                 yield n, s
 
 

@@ -11,9 +11,9 @@ signal changed(room: Dictionary)          ## the server's room after any action 
 
 const KINDS := {"escape": "Escape room for two", "cans": "Tin cans", "lights": "Lights out together"}
 const ABOUT := {
-	"escape": "Three locks. You each see half the clues — talk it through.",
-	"cans": "Knock down cans for 30 seconds each. Your cans add up.",
-	"lights": "Turn all the lights off. You can only press your half.",
+	"escape": "3 locks · half the clues each",
+	"cans": "Knock down cans · 30 s each",
+	"lights": "Lights off · half each",
 }
 ## Answer pieces per escape stage (must match ESCAPE_SYMBOLS / ESCAPE_WIRES on the server).
 const PIECES := [
@@ -94,7 +94,7 @@ func _render_menu() -> void:
 		_box.add_child(UiKit.label(UiKit.t("%s: %d points together. It's in your Memory Book.") % [UiKit.t(KINDS.get(str(challenge.kind), "")),
 			int(challenge.get("score", 0))], 19, UiKit.OK))
 	elif st == "quit":
-		_box.add_child(UiKit.label("Challenge stopped. No problem — pick another any time.", 18, UiKit.MUTED))
+		_box.add_child(UiKit.label("Challenge stopped", 18, UiKit.MUTED))
 	_box.add_child(UiKit.label("Play something together", 20, UiKit.NEON))
 	for k in KINDS:
 		var kind: String = k
@@ -187,7 +187,7 @@ func play_cans() -> CansGame:
 
 func _render_lights() -> void:
 	var cols: Array = challenge.get("cols", [])
-	_box.add_child(UiKit.label(UiKit.t("Moves: %d · you press the bright columns, %s presses the others") % [int(challenge.get("moves", 0)), who], 16, UiKit.MUTED))
+	_box.add_child(UiKit.label(UiKit.t("Moves %d · bright = you, dark = %s") % [int(challenge.get("moves", 0)), who], 16, UiKit.MUTED))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 6)

@@ -87,7 +87,7 @@ func test_stations_open_their_screens_over_the_hq() -> void:
 		await get_tree().process_frame
 		var info: Node = lobby.get_child(lobby.get_child_count() - 1)
 		var texts := info.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-		assert_true(texts.any(func(t: String) -> bool: return t.contains("real money") or t.contains("Nothing is bought")),
+		assert_true(texts.any(func(t: String) -> bool: return t.contains("real money") or t.contains("never bought")),
 			"%s says nothing is sold for real money (AC4)" % id)
 		info.free()
 	lobby.free()

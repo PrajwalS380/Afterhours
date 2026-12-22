@@ -96,5 +96,5 @@ func test_ended_room() -> void:
 	var api := FakeApi.new()
 	api.open = false
 	var s := await _open(api)
-	assert_eq(s._message.text, "This afterparty has ended. See you next match!")
+	assert_eq(s._message.text, "Afterparty over")
 	s.queue_free()

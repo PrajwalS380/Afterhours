@@ -170,7 +170,7 @@ func _show_lock() -> void:
 # ---------------------------------------------------------------- DOOR: age (step 1, AC2)
 
 func _show_door() -> void:
-	_say(UiKit.t("Kalapur doesn't let kids in after dark. When were you born?"))
+	_say(UiKit.t("No kids after dark. Born when?"))
 	_peephole.visible = true
 	var box := _center_box(620, 70)
 	var row := HBoxContainer.new()
@@ -244,12 +244,12 @@ func pick_date(y: int, m: int, d: int) -> void:
 func confirm_age() -> void:
 	var dt := chosen_date()
 	if dt.is_empty():
-		UiKit.set_message(_message, "Turn all three wheels to your date of birth.", UiKit.WARN)
+		UiKit.set_message(_message, "Set your date of birth", UiKit.WARN)
 		return
 	var r: Dictionary = await api.age_confirm(OnboardingFlow.iso(dt[0], dt[1], dt[2]))
 	if not r.ok:
 		var offline := int(r.get("code", -1)) == 0
-		UiKit.set_message(_message, UiKit.t("You need the internet to check your age.") if offline else str(r.error), UiKit.BAD)
+		UiKit.set_message(_message, UiKit.t("Internet needed for the age check") if offline else str(r.error), UiKit.BAD)
 		return
 	if bool(r.data.get("adult", false)):
 		await _open_door(_door)
@@ -273,7 +273,7 @@ func _open_door(d: Node3D) -> void:
 # ---------------------------------------------------------------- TABLE: papers and signature (step 2, AC4–AC6)
 
 func _show_table() -> void:
-	_say(UiKit.t("Three papers and a pen. Read them, tick them, sign."))
+	_say(UiKit.t("Read, tick, sign."))
 	var box := _side_box(560)
 	for p: String in papers:
 		var card := UiKit.card()
@@ -430,7 +430,7 @@ func _editor_rows(tab: String) -> Control:
 			col.add_child(_slider("Density", "hair/density", 0.0, 1.0))
 			col.add_child(_choice("Facial hair", "hair/facial", CharacterRecord.FACIAL))
 		"body":
-			col.add_child(UiKit.label("Body shape changes only how you look; everyone has the same hitbox.", 15, UiKit.MUTED))
+			col.add_child(UiKit.label("Looks only · same hitbox for all", 15, UiKit.MUTED))
 			for b in ["height", "fat", "muscle", "shoulders"]:
 				col.add_child(_slider(b.capitalize(), "body/" + b, 0.0, 1.0))
 		"outfit":
@@ -640,9 +640,9 @@ func _show_name_state() -> void:
 		c.queue_free()
 	match name_state:
 		"available": _name_hint(UiKit.t("Free. Spray it."), UiKit.OK)
-		"warning": _name_hint(UiKit.t("This looks like a real full name. A street name keeps you private."), UiKit.WARN)
+		"warning": _name_hint(UiKit.t("Real name? A street name is safer."), UiKit.WARN)
 		"taken":
-			_name_hint(UiKit.t("Someone already has that name. Try one of these:"), UiKit.WARN)
+			_name_hint(UiKit.t("Taken. Try one of these:"), UiKit.WARN)
 			for s in suggestions.slice(0, 3):
 				_suggest_row.add_child(UiKit.button(str(s), 17, func() -> void:
 					_name_input.text = str(s)

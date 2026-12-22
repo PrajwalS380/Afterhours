@@ -51,10 +51,10 @@ func _render() -> void:
 	if typeof(season) == TYPE_DICTIONARY:
 		_body.add_child(UiKit.label(UiKit.t("%s · ends %s") % [str(season.get("name", "")), _date(int(season.get("end", 0)))], 22, UiKit.TEXT))
 	else:
-		_body.add_child(UiKit.label("The Night Pass opens with the next season. Here's everything on it:", 20, UiKit.MUTED))
+		_body.add_child(UiKit.label("Opens next season", 20, UiKit.MUTED))
 	var granted: Array = data.get("granted", [])
 	if not granted.is_empty():
-		_body.add_child(UiKit.label(UiKit.t("Last season's unclaimed rewards were added for you (%d).") % granted.size(), 19, UiKit.OK))
+		_body.add_child(UiKit.label(UiKit.t("Last season's rewards added (%d)") % granted.size(), 19, UiKit.OK))
 	# Progress: tier and XP to the next one.
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
@@ -83,7 +83,7 @@ func _render() -> void:
 	head.add_child(bar)
 	head.add_child(UiKit.label("Max tier" if tier >= tiers else UiKit.t("%d / %d XP") % [xp % tier_xp, tier_xp], 18, UiKit.MUTED))
 	_body.add_child(head)
-	_body.add_child(UiKit.label("Pass XP comes from online matches this season. Cosmetics and a few coins only: nothing changes how you play.", 17, UiKit.MUTED))
+	_body.add_child(UiKit.label("Online matches fill it · looks only", 17, UiKit.MUTED))
 
 	# The track: one column per tier, free on top, premium below.
 	var scroll := ScrollContainer.new()
@@ -101,7 +101,7 @@ func _render() -> void:
 		_track.add_child(_column(f, premium.get(int(f.tier), {}), int(f.tier) == tier))
 	if tier > 1:
 		scroll.set_deferred("scroll_horizontal", maxi(0, (tier - 2) * 160))
-	var note := "Premium track: shown in full, not on sale yet." if not data.get("premium_on_sale", false) else ""
+	var note := "Premium: not on sale yet" if not data.get("premium_on_sale", false) else ""
 	if note != "":
 		_body.add_child(UiKit.label(note, 17, UiKit.MUTED))
 

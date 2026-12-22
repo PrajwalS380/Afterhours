@@ -130,12 +130,12 @@ func buy_coins(pk: Dictionary) -> void:
 	elif not r.ok:
 		UiKit.set_message(_message, str(r.error), UiKit.BAD)
 	elif r.get("pending", false):
-		UiKit.set_message(_message, "Payment pending. We'll add the coins when Google Play confirms it.", UiKit.WARN)
+		UiKit.set_message(_message, "Payment pending · coins follow", UiKit.WARN)
 	else:
 		_set_balance(int(r.get("balance", balance)))
 		var text := UiKit.t("%d coins added.") % int(r.get("added", 0))
 		if int(r.get("repaid", 0)) > 0:
-			text = UiKit.t("%d coins added (%d went to coins owed from a refund).") % [int(r.get("added", 0)), int(r.repaid)]
+			text = UiKit.t("%d coins added (%d repaid)") % [int(r.get("added", 0)), int(r.repaid)]
 		UiKit.set_message(_message, text, UiKit.OK)
 		_render()
 

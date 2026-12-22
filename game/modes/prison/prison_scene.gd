@@ -98,17 +98,17 @@ static func use_label(station: String, in_bout: bool) -> String:
 ## The line under the clock: where I am and what I can do (also used by tests).
 static func place_line(station: String, day: PrisonDay, in_bout: bool) -> String:
 	if day.in_solitary():
-		return UiKit.t("Solitary: %d s until the guards take you back.") % int(ceil(day.solitary_left))
+		return UiKit.t("Solitary · %d s") % int(ceil(day.solitary_left))
 	if in_bout:
-		return UiKit.t("Yard fight: fists only. Knock them down to earn respect.")
+		return UiKit.t("Knock them down · earn respect")
 	match station:
-		"bunk": return UiKit.t("Your cell. USE: your sentence, your contacts, a safe cell.")
-		"workshop": return UiKit.t("The workshop. USE: take a job that cuts your time.")
-		"library": return UiKit.t("The library. USE: a short lesson that teaches a skill.")
-		"mess": return UiKit.t("The mess hall. USE: trade with Bhola in prison tokens.")
-		"yard": return UiKit.t("The yard ring. Step in and someone will fight you.")
-		"gate": return UiKit.t("The gate. USE: walk out when your time is served.") if day.can_leave() else UiKit.t("The gate. You'll walk out here when your time is served.")
-	return UiKit.t("Workshop and library at the front, cells and mess hall at the back, the yard outside.")
+		"bunk": return UiKit.t("Your cell · USE")
+		"workshop": return UiKit.t("Workshop · USE · less time")
+		"library": return UiKit.t("Library · USE · learn a skill")
+		"mess": return UiKit.t("Mess hall · USE · trade")
+		"yard": return UiKit.t("Yard ring · step in to fight")
+		"gate": return UiKit.t("Gate · USE · walk out") if day.can_leave() else UiKit.t("Gate · not yet")
+	return ""
 
 
 func _build_ui() -> void:
@@ -165,7 +165,7 @@ func _build_ui() -> void:
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_layer.add_child(banner)
-	hint = UiKit.label(UiKit.t("Walk to a place and press USE. JAB, HEAVY, BLOCK and SLIP are your fists: only the yard ring is for fighting."), 18, UiKit.TEXT)
+	hint = UiKit.label(UiKit.t("Fight only in the yard ring"), 18, UiKit.TEXT)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -248,7 +248,7 @@ static func live_line(d: PrisonDay) -> String:
 	if not d.job.is_empty():
 		if d.job.state == "inspect":
 			return UiKit.t("The foreman checks your units… %d s") % int(ceil(C.JOB_MIN_S - d.job.t))
-		return UiKit.t("Unit %d of %d · mistakes %d of %d · %d s") % [int(d.job.unit) + 1, int(d.job.units), int(d.job.mistakes), C.MISTAKE_LIMIT, int(d.job.t)]
+		return UiKit.t("%d / %d · mistakes %d / %d · %d s") % [int(d.job.unit) + 1, int(d.job.units), int(d.job.mistakes), C.MISTAKE_LIMIT, int(d.job.t)]
 	if not d.lesson.is_empty():
 		return UiKit.t("Reading for %d s") % int(d.lesson.t)
 	return ""
@@ -336,7 +336,7 @@ func _workshop_panel() -> void:
 	var d := game.day
 	_title(UiKit.t("The workshop"))
 	if d.job.is_empty():
-		_text(UiKit.t("Build what the blueprint shows, part by part. A finished job takes %d minutes off your time (work can cut at most 30 %% of a sentence) and pays %d tokens.") % [C.JOB_MINUTES_OFF, C.JOB_TOKENS])
+		_text(UiKit.t("Build the blueprint · −%d min · max 30 %% · +%d tokens") % [C.JOB_MINUTES_OFF, C.JOB_TOKENS])
 		for kind in C.JOBS:
 			var k: String = kind
 			var b := UiKit.button(UiKit.t(C.JOBS[k].name), 20, func() -> void:
@@ -375,7 +375,7 @@ func _library_panel() -> void:
 	var d := game.day
 	_title(UiKit.t("The library"))
 	if d.lesson.is_empty():
-		_text(UiKit.t("Short lessons from the volunteer teacher. Read, then answer two questions. A skill you learn here stays with your character."))
+		_text(UiKit.t("Read, answer 2, keep the skill"))
 		for id in C.LESSONS:
 			var l: String = id
 			var learned := d.skills.has(C.LESSONS[l].skill)
@@ -449,11 +449,11 @@ func _bunk_panel() -> void:
 	var d := game.day
 	_title(UiKit.t("Your cell"))
 	_text(UiKit.t("Sentence: %d minutes. Time left %s.") % [d.sentence_minutes, PrisonDay.clock(d.left_s)], UiKit.TEXT)
-	_text(UiKit.t("Work has cut %d minutes; it can cut %d more.") % [d.worked_off_min, d.work_off_left()])
+	_text(UiKit.t("−%d min · %d more possible") % [d.worked_off_min, d.work_off_left()])
 	_text(carrying_line(d))
 	_panel_box.add_child(UiKit.label(UiKit.t("Contacts"), 19, UiKit.TEXT))
 	if d.contacts.is_empty():
-		_text(UiKit.t("Nobody trusts you yet. Respect from the yard and the workshop opens doors."))
+		_text(UiKit.t("Earn respect to meet people"))
 	for id in d.contacts:
 		var c := PrisonDay.contact(id)
 		_text("%s, %s: %s" % [c.name, UiKit.t(c.role), UiKit.t(c.job)], UiKit.OK)
@@ -470,9 +470,9 @@ func _gate_panel() -> void:
 	var d := game.day
 	_title(UiKit.t("The gate"))
 	if not d.can_leave():
-		_text(UiKit.t("The guard checks the board: %s still to serve.") % PrisonDay.clock(d.left_s), UiKit.TEXT)
+		_text(UiKit.t("%s to go") % PrisonDay.clock(d.left_s), UiKit.TEXT)
 		return
-	_text(UiKit.t("Your time is served. Your things are in a paper bag at the window."), UiKit.TEXT)
+	_text(UiKit.t("Time served"), UiKit.TEXT)
 	var out := UiKit.button(UiKit.t("Walk out"), 24, func() -> void: game.walk_out())
 	out.name = "WalkOut"
 	out.custom_minimum_size = Vector2(0, 64)
@@ -486,7 +486,7 @@ static func summary_lines(d: PrisonDay, is_practice: bool) -> Array[String]:
 	var out: Array[String] = [UiKit.t("You walked out of Kalapur Central.")]
 	out.append(UiKit.t("Jobs done: %d (%d minutes off)") % [int(d.stats.jobs), int(d.stats.minutes_off)])
 	out.append(UiKit.t("Lessons learned: %d") % int(d.stats.lessons))
-	out.append(UiKit.t("Yard fights won: %d of %d · respect %d") % [int(d.stats.wins), int(d.stats.fights), d.respect])
+	out.append(UiKit.t("Fights %d / %d · respect %d") % [int(d.stats.wins), int(d.stats.fights), d.respect])
 	if not d.contacts.is_empty():
 		var names: Array[String] = []
 		for id in d.contacts:
@@ -534,11 +534,11 @@ func keep_moment() -> void:
 
 
 static func moment_text(d: PrisonDay) -> String:
-	var text := UiKit.t("%d minutes inside. Out through the gate into the rain.") % d.sentence_minutes
+	var text := UiKit.t("%d minutes inside") % d.sentence_minutes
 	if d.stats.wins > 0:
-		text += " " + UiKit.t("The yard remembers %d wins.") % int(d.stats.wins)
+		text += " · " + UiKit.t("The yard remembers %d wins.") % int(d.stats.wins)
 	if not d.contacts.is_empty():
-		text += " " + UiKit.t("%s has work for you.") % str(PrisonDay.contact(d.contacts[-1]).name)
+		text += " · " + UiKit.t("%s has work for you.") % str(PrisonDay.contact(d.contacts[-1]).name)
 	return text
 
 

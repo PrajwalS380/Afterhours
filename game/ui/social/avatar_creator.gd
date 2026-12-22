@@ -66,7 +66,7 @@ func _ready() -> void:
 	_row(right, "Accessory", "accessory", [], ["None", "Watch", "Chain", "Earrings"])
 	_row(right, "Build", "build", [], AvatarRecipe.BUILDS)
 	_row(right, "Mask (what people see until you connect)", "mask", [], AvatarRecipe.MASKS)   # AVA-013
-	_message = UiKit.label("Looks only — your hitbox and abilities are the same for everyone.", 17, UiKit.MUTED)
+	_message = UiKit.label("Looks only · same hitbox for all", 17, UiKit.MUTED)
 	right.add_child(_message)
 	right.add_child(UiKit.button("Save look", 24, save))
 	_refresh()

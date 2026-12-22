@@ -16,13 +16,6 @@ class FakeApi:
 			"last_call": {"playing": 12, "searching": 3, "wait_s": 21}, "clue_hunt": {"playing": 0, "searching": 1, "wait_s": 4}}}}
 
 
-func test_stats_line() -> void:
-	var boot = load("res://game/scenes/boot/boot.gd")
-	assert_eq(boot.stats_line({"playing": 12, "searching": 3, "wait_s": 21}), "12 playing · 3 searching · usually about 20 s")
-	assert_eq(boot.stats_line({"playing": 0, "searching": 0, "wait_s": 4}), "0 playing · 0 searching · usually under 10 s")
-	assert_eq(boot.stats_line({"playing": 1, "searching": 0, "wait_s": 150}), "1 playing · 0 searching · usually about 3 min")
-
-
 func _open(up: bool) -> Control:
 	if FileAccess.file_exists(TEST_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
@@ -49,9 +42,9 @@ func _done(lobby: Control) -> void:
 func test_online_modes_show_counts() -> void:
 	var lobby := await _open(true)
 	var online: Button = lobby.mode_cards["online"]
-	assert_true(online.text.ends_with("12 playing · 3 searching · usually about 20 s"), online.text)
-	assert_true((lobby.mode_cards["clue_hunt"] as Button).text.ends_with("0 playing · 1 searching · usually under 10 s"))
-	assert_false((lobby.mode_cards["bots"] as Button).text.contains("playing"), "offline modes have no counts")
+	assert_eq((online.get_node("Live") as Label).text, "● 12", "a green dot and how many")
+	assert_true(lobby.mode_cards["clue_hunt"].get_node_or_null("Live") == null, "nobody playing: nothing to say")
+	assert_true(lobby.mode_cards["bots"].get_node_or_null("Live") == null, "offline modes have no counts")
 	_done(lobby)
 
 
@@ -59,6 +52,6 @@ func test_no_server_greys_online_modes() -> void:
 	var lobby := await _open(false)
 	var online: Button = lobby.mode_cards["online"]
 	assert_true(online.disabled, "edge case: no server → offline modes only")
-	assert_true(online.text.contains("No game server online right now"))
+	assert_true((lobby.mode_cards["ranked"] as Button).disabled)
 	assert_false((lobby.mode_cards["bots"] as Button).disabled)
 	_done(lobby)

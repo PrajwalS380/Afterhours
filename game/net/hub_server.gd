@@ -58,7 +58,7 @@ var _blocks_pending := false
 
 func join(peer: int) -> void:
 	if closing or people.size() >= MAX_PEOPLE:
-		send_event.call(peer, {"type": "full", "text": "This Night Market is full. Finding you another…"})
+		send_event.call(peer, {"type": "full", "text": "Full · finding another…"})
 		return
 	var hello: Dictionary = NetService.peer_hello.get(peer, {})
 	var person := {

@@ -93,14 +93,24 @@ func _update_toasts() -> void:
 	_toast_label.text = "\n".join(_toasts.map(func(e: Array) -> String: return e[1]))
 
 
+## D-1617: the mode in three pictures as the match opens, the first few times you play it.
+func story(id: String) -> void:
+	if Cue.story_due(id):
+		var c := Cue.on(self)
+		c.top = 0.24
+		c.show_icons(Cue.STORIES[id], 6.0)
+		get_tree().create_timer(7.0).timeout.connect(c.queue_free)
+
+
 ## A short line under the crosshair for `seconds` (pickups, heals, notes).
 func toast(text: String, seconds := 2.0) -> void:
 	_toasts.append([_now(), text, seconds])
 
 
 ## Adds a line to the kill feed (chat, pings, notes).
-func feed(text: String) -> void:
-	_feed.append([_now(), text, {}])
+## `icon` (HudIcons): a small picture before the words (D-1616).
+func feed(text: String, icon := "") -> void:
+	_feed.append([_now(), text, {}, icon])
 	while _feed.size() > FEED_LINES:
 		_feed.pop_front()
 
@@ -229,9 +239,9 @@ func _draw() -> void:
 			draw_arc(centre, 90.0, screen_angle - 0.35, screen_angle + 0.35, 16, Color(ColourMode.get_color("danger"), 0.8 * alpha), 8.0)
 
 
-## CBT-014: "No room for Bandage · open the bag to drop something"
+## CBT-014: "Bag full: Bandage"
 static func full_text(item_id: String) -> String:
-	return UiKit.t("No room for %s · open the bag to drop something") % str(ItemTable.item(item_id).get("name", item_id))
+	return UiKit.t("Bag full: %s") % str(ItemTable.item(item_id).get("name", item_id))
 
 
 func _text(anchor: Vector2, font_size: int) -> Label:
@@ -351,6 +361,8 @@ func _draw_feed(screen: Vector2) -> void:
 		var info: Dictionary = e[2] if e.size() > 2 else {}
 		var parts: Array = []   # [kind, value, width]
 		if info.is_empty():
+			if e.size() > 3 and str(e[3]) != "":
+				parts.append(["pic", str(e[3]), fs * 1.2])
 			parts.append(["text", str(e[1]), font.get_string_size(str(e[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x])
 		else:
 			parts.append(["by", info.by, font.get_string_size(info.by, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x])
@@ -369,6 +381,8 @@ func _draw_feed(screen: Vector2) -> void:
 			match p[0]:
 				"text":
 					draw_string(font, Vector2(x, base), p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.85, 0.9, 1.0, a))
+				"pic":
+					HudIcons.draw(self, p[1], Vector2(x + fs * 0.6, y + row * 0.44), fs * 0.62, Color(1.0, 0.82, 0.45, a), 1.8)
 				"by":
 					draw_string(font, Vector2(x, base), p[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(tint if info.mine else Color.WHITE, a))
 				"victim":

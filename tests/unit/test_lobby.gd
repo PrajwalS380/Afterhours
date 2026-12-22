@@ -20,9 +20,9 @@ func _done(lobby: Control) -> void:
 
 func test_mode_is_remembered() -> void:
 	var lobby := await _lobby()
-	assert_eq(lobby._mode_label.text, "LAST CALL · vs bots", "default works without a server")
+	assert_eq(lobby._mode_label.text, "LAST CALL · BOTS", "default works without a server")
 	lobby.set_mode("training")
-	assert_eq(lobby._mode_label.text, "Training Range")
+	assert_eq(lobby._mode_label.text, "RANGE")
 	assert_eq(Settings.get_value("profile", "mode"), "training")
 	_done(lobby)
 
@@ -30,9 +30,13 @@ func test_mode_is_remembered() -> void:
 func test_mode_select_lists_every_mode() -> void:
 	var lobby := await _lobby()
 	var page: Control = lobby.open_mode_select()
-	var texts := page.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
 	for m in lobby.MODES:
-		assert_true(texts.any(func(t: String) -> bool: return t.begins_with(m[1])), m[1])
+		assert_true(lobby.mode_cards.has(m[0]), "%s has a card or a switch" % m[0])
+	for g: Array in ModeStrip.GROUPS:          # D-1614: a picture and one name, no paragraphs
+		assert_true(ModeStrip.picture(g[0]) != null, "%s has its own picture" % g[0])
+	for l: Label in page.find_children("*", "Label", true, false):
+		if l.is_visible_in_tree():
+			assert_true(l.text.split(" ", false).size() <= 4, "short enough to take in at a glance: " + l.text)
 	_done(lobby)
 
 

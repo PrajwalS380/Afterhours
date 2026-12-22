@@ -80,7 +80,7 @@ func _start_online() -> void:
 	layer.add_child(_waiting)
 	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
 	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
-		_waiting.text = UiKit.t("Waiting for players… %d of %d here (starts in %d s)") % [players, needed, int(starts_in)])
+		_waiting.text = UiKit.t("%d / %d · %d s") % [players, needed, int(starts_in)])
 	client.joined.connect(_on_online_joined.bind(layer))
 	client.announced.connect(func(text: String, kind: String) -> void:
 		if hud:
@@ -124,6 +124,7 @@ func _build_ui() -> void:
 	hud = CombatHud.new()
 	_layer.add_child(hud)
 	hud.attach(player, rig)
+	hud.story("territory")
 	touch = TouchControls.new()
 	_layer.add_child(touch)
 	controller.connect_touch(touch)
@@ -214,7 +215,7 @@ static func objective_line(r: TerritoryRules, me: PlayerBody) -> String:
 	if me.is_dead():
 		return UiKit.t("Back in the next wave: %d s") % ceili(r.wave_in() + (0.0 if float(r.out_for.get(me, 0.0)) + r.wave_in() >= C.MIN_OUT_S else C.WAVE_S))
 	if me.is_downed():
-		return UiKit.t("You're down. A teammate can pick you up.")
+		return UiKit.t("Down · wait for a teammate")
 	if me.shield_left > 0.0:
 		return UiKit.t("Spawn protection: %d s (firing ends it)") % ceili(me.shield_left)
 	if C.spawn_zone(1 - me.team).has_point(me.global_position):
@@ -232,7 +233,7 @@ static func objective_line(r: TerritoryRules, me: PlayerBody) -> String:
 		return UiKit.t("You hold every point. Defend them!")
 	if r.held_by(1 - me.team) > held:
 		return UiKit.t("They hold more points. Take one back!")
-	return UiKit.t("Take and hold the points: stand in the ring.")
+	return UiKit.t("Stand in the ring")
 
 
 func _on_announced(text: String, kind: String) -> void:
@@ -278,5 +279,5 @@ static func result_lines(res: Dictionary, my_team: int, kills: int, deaths: int,
 	out.append(UiKit.t("You: %d out, %d times out") % [kills, deaths])
 	if str(res.get("best", "")) != "":
 		out.append(UiKit.t("Most players out: %s (%d)") % [res.best, int(res.get("best_kills", 0))])
-	out.append(UiKit.t("Practice: nothing is earned offline.") if not online_result else UiKit.t("Private room: no rank change, room XP only."))
+	out.append(UiKit.t("Practice: nothing is earned offline.") if not online_result else UiKit.t("Private room · no rank"))
 	return out

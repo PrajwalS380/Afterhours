@@ -55,7 +55,7 @@ func _open() -> Array:
 func test_status_and_footer_text() -> void:
 	assert_eq(EvidenceBoardScreen.status_line({"cards": [1, 2], "of": 4, "attempts_left": 3}), "2 of 4 clues · 3 attempts left")
 	assert_eq(EvidenceBoardScreen.status_line({"cards": [], "of": 4, "attempts_left": 2, "wait_for_match": true}),
-		"0 of 4 clues · 2 attempts left · next try after your next Clue Hunt match")
+		"0 of 4 clues · 2 attempts left · next try: after a Clue Hunt")
 	assert_eq(EvidenceBoardScreen.status_line({"status": "solved"}), "Solved")
 	assert_eq(EvidenceBoardScreen.card_footer({"kind": "phone", "secured_by": {"username": "nova"}}), "Phone · secured by nova")
 	assert_eq(EvidenceBoardScreen.card_footer({"kind": "key", "secured_by": null}), "Key")
@@ -131,7 +131,7 @@ func test_solo_proposal_shows_the_accusation_result() -> void:
 	api.solo_result = {"status": "open", "right": 1, "of": 2, "wait_for_match": true}
 	await s.propose()
 	assert_true(s._message.text.contains("1 of 2 right"), "solo: the proposal was the accusation (L-5)")
-	assert_true(s._message.text.contains("another Clue Hunt"))
+	assert_true(s._message.text.contains("a Clue Hunt first"))
 	api.solo_result = {"status": "closed", "of": 2}
 	await s.propose()
 	assert_true(s._message.text.contains("Out of tries"))

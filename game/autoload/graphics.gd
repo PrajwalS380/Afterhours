@@ -145,7 +145,7 @@ func _on_ladder_changed() -> void:
 	var choice := str(Settings.get_value("graphics", "quality_tier"))
 	if not _told_lowered and choice in TIER_NAMES and tier < chosen:
 		_told_lowered = true
-		auto_lowered.emit(UiKit.t("Lowered some effects to keep the game smooth"))
+		auto_lowered.emit(UiKit.t("Effects lowered to stay smooth"))
 
 
 func _now() -> float:

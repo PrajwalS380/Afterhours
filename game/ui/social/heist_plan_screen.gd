@@ -138,7 +138,7 @@ static func findings_lines(b: Dictionary) -> Array[String]:
 		var s := int(f.get("police_s", 0))
 		out.append(UiKit.t("Alarm tested: police answer in %d:%02d") % [s / 60, s % 60])
 	if int(b.get("alert", 0)) > 0:
-		out.append(UiKit.t("The target is on alert: police will come sooner on the job."))
+		out.append(UiKit.t("On alert · police come sooner"))
 	return out
 
 
@@ -164,7 +164,7 @@ static func plan_line(id: String, st: Dictionary) -> String:
 static func bribe_text(cost: int, armed: bool) -> String:
 	if armed:
 		return UiKit.t("Tap again to pay %d money") % cost
-	return UiKit.t("Bribe a worker (%d money): a staff uniform is left for your crew") % cost
+	return UiKit.t("Bribe a worker (%d) · staff uniform") % cost
 
 
 func _pick(id: String) -> void:
@@ -188,7 +188,7 @@ func _bribe() -> void:
 	if not is_instance_valid(_body):
 		return
 	if r.ok and r.data is Dictionary:
-		_show(r.data, UiKit.t("A worker will leave a staff uniform for your crew."))
+		_show(r.data, UiKit.t("Staff uniform on its way"))
 		LiveOps.track("heist_bribe", {"target": target})
 	else:
 		_bribe_armed = false
@@ -239,4 +239,4 @@ func _play() -> void:
 		UiKit.set_message(_message, UiKit.t("Finding a free city server… %d s") % int((Time.get_ticks_msec() - since) / 1000.0), UiKit.MUTED)
 		await get_tree().create_timer(POLL_S).timeout
 	if is_instance_valid(_message):
-		UiKit.set_message(_message, UiKit.t("No city server is free right now. Try again in a minute."), UiKit.WARN)
+		UiKit.set_message(_message, UiKit.t("Servers busy · try again soon"), UiKit.WARN)

@@ -209,7 +209,7 @@ func test_scene_hud_and_results() -> void:
 	assert_eq(s.player.display_name, "You")
 	var names: Array = m.bodies.map(func(b: PlayerBody) -> String: return b.display_name)
 	assert_eq(SceneScript.bout_line_for(m.view(), names), "Warming up")
-	assert_true(SceneScript.where_line_for(m.view(), 0).begins_with("Warm-up ropes"))
+	assert_true(SceneScript.where_line_for(m.view(), 0).begins_with("Warm up"))
 	assert_true(SceneScript.opponent_of(m.view(), 0) >= 0, "a sparring partner")
 	assert_eq(SceneScript.bracket_lines(m.view(), names, 0).size(), 4, "four first-round bouts")
 	for i in 100:
@@ -225,7 +225,7 @@ func test_scene_hud_and_results() -> void:
 	assert_eq(lines[0], "Razor Lal won the bracket of 8.")
 	assert_eq(lines[1], "You reached the final.")
 	assert_true(lines.has("Titles: Quick Hands"))
-	assert_true(lines.has("Purse share: 500 (from the organiser's purse of 2000)"))
+	assert_true(lines.has("Purse 500 / 2000"))
 	s.free()
 
 

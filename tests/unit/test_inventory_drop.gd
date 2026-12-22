@@ -139,6 +139,5 @@ func test_no_room_is_said_once_per_item() -> void:
 	assert_eq(told, ["bandage"], "said once, not every frame")
 	assert_eq(me.inventory.med_count("bandage"), full, "nothing taken")
 	assert_eq(_loot().size(), 1, "it stays on the ground")
-	assert_true(CombatHud.full_text("bandage").begins_with("No room for "), CombatHud.full_text("bandage"))
-	assert_true(CombatHud.full_text("bandage").ends_with("open the bag to drop something"))
+	assert_true(CombatHud.full_text("bandage").begins_with("Bag full: "), CombatHud.full_text("bandage"))
 	_world.free()

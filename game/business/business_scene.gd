@@ -226,7 +226,7 @@ func _process(dt: float) -> void:
 	if task_label == null:
 		return
 	clock_label.text = clock_line()
-	task_label.text = loop.task_line() if loop else (UiKit.t("Go to the counter and press USE to pick today's work.") if not near_counter() else UiKit.t("USE: today's work"))
+	task_label.text = loop.task_line() if loop else (UiKit.t("Counter · USE") if not near_counter() else UiKit.t("USE: today's work"))
 	hold_bar.visible = loop != null and loop.hold > 0.0
 	if hold_bar.visible:
 		hold_bar.value = loop.hold / maxf(0.01, loop.hold_need())
@@ -344,8 +344,8 @@ static func loop_line(l: Dictionary, is_practice: bool) -> String:
 
 func _work_panel() -> void:
 	_open_panel(UiKit.t("Today's work"))
-	var hint := UiKit.label(UiKit.t("Each job pays the business when it's done. Each can be done 3 times a day.") if not practice
-		else UiKit.t("A practice shift: every job works, nothing is paid."), 17, UiKit.MUTED)
+	var hint := UiKit.label(UiKit.t("Each job: 3 times a day") if not practice
+		else UiKit.t("Practice · nothing paid"), 17, UiKit.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_box.add_child(hint)
 	for l in loops:
@@ -384,7 +384,7 @@ func start_loop(id: String) -> bool:
 
 func _tools_panel() -> void:
 	_open_panel(UiKit.t(str(loop.items[loop.step][1])))
-	_panel_box.add_child(UiKit.label(UiKit.t("Pick the tool for the job. The wrong one costs time."), 17, UiKit.MUTED))
+	_panel_box.add_child(UiKit.label(UiKit.t("Pick the right tool"), 17, UiKit.MUTED))
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 8)
 	row.add_theme_constant_override("v_separation", 8)
@@ -467,7 +467,7 @@ func settle() -> void:
 ## What the city paid, in words (also used by tests).
 static func paid_line(paid: int, to_owner: bool) -> String:
 	if paid <= 0:
-		return UiKit.t("Done, but it isn't paid: today's limit is reached or the business is closed.")
+		return UiKit.t("Done · not paid (limit or closed)")
 	return UiKit.t("%d paid to the owner.") % paid if to_owner else UiKit.t("%d paid into your business.") % paid
 
 

@@ -100,7 +100,7 @@ func test_shake_reaches_the_camera() -> void:
 func test_drift_memory_replays_offline() -> void:
 	assert_eq(DriftMemory.who_line({"i_was_there": true}), "You were there.")
 	assert_eq(DriftMemory.who_line({}), "The Drift, as Kalapur saw it.")
-	assert_eq(DriftMemory.who_line({"i_was_there": false, "steps": []}), "You missed it. This is how it went.")
+	assert_eq(DriftMemory.who_line({"i_was_there": false, "steps": []}), "You missed it")
 	var m: DriftMemory = preload("res://game/scenes/drift/drift_memory.tscn").instantiate()
 	m.api = Api.new()
 	m.world_id = "w1"

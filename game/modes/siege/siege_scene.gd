@@ -98,7 +98,7 @@ func _start_online() -> void:
 	layer.add_child(_waiting)
 	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
 	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
-		_waiting.text = UiKit.t("Waiting for the siege… %d of %d here (starts in %d s)") % [players, needed, int(starts_in)])
+		_waiting.text = UiKit.t("%d / %d · %d s") % [players, needed, int(starts_in)])
 	client.joined.connect(_on_online_joined.bind(layer))
 	client.announced.connect(func(text: String, kind: String) -> void:
 		if hud:
@@ -153,6 +153,7 @@ func _build_ui() -> void:
 	hud = CombatHud.new()
 	_layer.add_child(hud)
 	hud.attach(player, rig)
+	hud.story("siege")
 	touch = TouchControls.new()
 	_layer.add_child(touch)
 	controller.connect_touch(touch)
@@ -249,8 +250,8 @@ static func objective_line(r: SiegeRules, me: PlayerBody) -> String:
 	var defend := r.is_defender(me)
 	var what := ""
 	match str(s.id):
-		"walls": what = UiKit.t("Hold the walls: repair the gates, pull down ladders") if defend \
-			else UiKit.t("Blow a gate or a weak wall, or climb a ladder onto the walls")
+		"walls": what = UiKit.t("Hold the walls") if defend \
+			else UiKit.t("Break in: gate, wall or ladder")
 		"courtyard": what = UiKit.t("Hold the courtyard") if defend else UiKit.t("Take the courtyard: outnumber them there")
 		"tower": what = UiKit.t("Keep everyone off the tower's top") if defend else UiKit.t("Hold the clock tower's top")
 	return "%s · %s · %s" % [UiKit.t(str(s.get("title", ""))), clock, what]
@@ -303,7 +304,7 @@ static func hint_line(r: SiegeRules, me: PlayerBody) -> String:
 	if t.is_empty():
 		return ""
 	match str(t.kind):
-		"plant": return UiKit.t("Hold USE: plant a breach charge (%d left)") % int(r.charges_left.get(me.team, 0))
+		"plant": return UiKit.t("Hold USE · charge (%d left)") % int(r.charges_left.get(me.team, 0))
 		"repair": return UiKit.t("Hold USE: repair")
 		"rebuild": return UiKit.t("Hold USE: put it back up")
 		"pull": return UiKit.t("Hold USE: pull the ladder down")
@@ -394,6 +395,6 @@ static func result_lines(res: Dictionary, my_team: int, r: SiegeRules) -> Array[
 		out.append(UiKit.t("%s: %d points, %d kills") % [r.team_name(int(t)), int(sc[t]), int((res.get("kills", {}) as Dictionary).get(t, 0))])
 	var s := int(res.get("seconds", 0))
 	out.append(UiKit.t("Time: %d:%02d") % [s / 60, s % 60])
-	out.append(UiKit.t("Kills near a spawn and kills of bots score nothing."))
-	out.append(UiKit.t("Practice siege: nothing is paid and the Fort's owner doesn't change. The weekly siege is played on the city server."))
+	out.append(UiKit.t("Bots and spawn kills: 0"))
+	out.append(UiKit.t("Practice · no rewards"))
 	return out

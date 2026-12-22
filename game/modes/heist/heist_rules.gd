@@ -74,7 +74,7 @@ func start(h: HeistLayout, b: HeistBuilding, team: Array[PlayerBody], guard_bodi
 		m.damaged.connect(func(_a: float, _f: Node) -> void: _hack_hit(who, false))
 		m.downed.connect(func(_by: Node) -> void: _hack_hit(who, true))
 	running = true
-	announced.emit(UiKit.t("The job is on. Stay out of sight."), "stage")
+	announced.emit(UiKit.t("Stay out of sight"), "stage")
 
 
 ## The layout step guards and cameras are on now.
@@ -152,13 +152,13 @@ func _enter(b: PlayerBody, room: int) -> void:
 		if cam.room != room:
 			continue
 		if cam.always:
-			_discover("camera_upgrade", UiKit.t("This camera has its own battery. It never switches off."))
+			_discover("camera_upgrade", UiKit.t("This camera never sleeps"))
 		elif not layout.camera_on(c, step()):
-			_discover("power_flicker", UiKit.t("The power is flickering: cameras drop out for longer."))
+			_discover("power_flicker", UiKit.t("Flickering power · cameras drop out"))
 	if layout.twists.has("extra_patrol") and not guards.is_empty():
 		var g: PlayerBody = guards[guards.size() - 1]
 		if g.is_alive() and building.room_at(g.global_position) == room:
-			_discover("extra_patrol", UiKit.t("An extra guard tonight. Nobody saw that one in the plans."))
+			_discover("extra_patrol", UiKit.t("One extra guard tonight"))
 
 
 ## Twists fire from the layout's seeded list, but the crew only hears about one when they run into it (AC4).
@@ -234,7 +234,7 @@ func use_target(b: PlayerBody, room: int) -> Dictionary:
 		if building.doors[id] == null or _flat(at, building.lock_pos(id)) > HeistConfig.USE_RANGE:
 			continue
 		if id == "vault":
-			_discover("reinforced_vault", UiKit.t("A second lock on the vault door. It will take longer to crack."))
+			_discover("reinforced_vault", UiKit.t("Second lock on the vault"))
 			if keys.vault:
 				return {"id": id, "need": HeistConfig.SWIPE_S, "loud": false, "text": UiKit.t("Swipe the vault card")}
 			return {"id": id, "need": HeistConfig.crack_s(layout), "loud": true, "text": UiKit.t("Crack the vault door (loud)")}
@@ -244,7 +244,7 @@ func use_target(b: PlayerBody, room: int) -> Dictionary:
 			if keys.staff:
 				return {"id": id, "need": HeistConfig.SWIPE_S, "loud": false, "text": UiKit.t("Swipe the staff card")}
 			return {"id": id, "need": HeistConfig.BREACH_S, "loud": true, "text": UiKit.t("Force the staff door (loud)")}
-		_discover("sealed_exit", UiKit.t("This exit is sealed tonight. Find another way out."))
+		_discover("sealed_exit", UiKit.t("Exit sealed · find another"))
 		return {}
 	if room == layout.disguise and smart_ok and not disguised.has(b) and not alarm and _flat(at, building.locker_pos()) <= HeistConfig.USE_RANGE + 1.0:
 		return {"id": "locker", "need": HeistConfig.LOCKER_S, "loud": false, "text": UiKit.t("Put on a staff uniform")}
@@ -276,14 +276,14 @@ func _use(b: PlayerBody, room: int, dt: float) -> void:
 	match str(t.id):
 		"locker":
 			disguised[b] = true
-			announced.emit(UiKit.t("Staff uniform on. Guards and cameras ignore you outside restricted rooms."), "stage")
+			announced.emit(UiKit.t("Disguised · avoid restricted rooms"), "stage")
 		"bag":
 			bags_left -= 1
 			carrying[b] = true
 			b.carry_slow = HeistConfig.BAG_SLOW
 			if disguised.has(b) and not alarm:
 				disguise_used = true
-			announced.emit(UiKit.t("Bag filled. It's heavy: get it to the car."), "stage")
+			announced.emit(UiKit.t("Bag full · to the car"), "stage")
 		_:
 			_open(t.id)
 

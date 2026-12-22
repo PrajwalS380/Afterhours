@@ -16,7 +16,7 @@ static func apps() -> Array:
 		["dates", UiKit.t("Dates"), UiKit.t("Invites and your dates")], ["memories", UiKit.t("Memories"), UiKit.t("Memory Books with your connections")],
 		["contacts", UiKit.t("Contacts"), UiKit.t("Connections, requests, recently played")],
 		["evidence", UiKit.t("Evidence"), UiKit.t("Case Files and evidence boards")],
-		["weather", UiKit.t("Weather"), UiKit.t("Tonight and the next night, hour by hour")],
+		["weather", UiKit.t("Weather"), UiKit.t("Tonight, hour by hour")],
 		["drift", UiKit.t("Drift"), UiKit.t("Replay the night the island moved")],
 		["settings", UiKit.t("Settings"), UiKit.t("Profile and privacy")]]
 
@@ -110,7 +110,7 @@ func open_app(id: String) -> Control:
 		"calls":
 			for c in _body.get_children():
 				c.queue_free()
-			_body.add_child(UiKit.label("Voice calls arrive in a later update. For now, message your connections from Chats.", 19, UiKit.MUTED))
+			_body.add_child(UiKit.label("Calls come later · use Chats", 19, UiKit.MUTED))
 			_body.add_child(UiKit.button("‹ Phone", 20, _home))
 	return null
 
@@ -130,7 +130,7 @@ func _open(screen: Control) -> Control:
 func _read_only_chats() -> void:
 	for c in _body.get_children():
 		c.queue_free()
-	_body.add_child(UiKit.label("In a match the phone is read only. Reply after the match.", 18, UiKit.WARN))
+	_body.add_child(UiKit.label("Read only during a match", 18, UiKit.WARN))
 	var r: Dictionary = await api.chat_threads()
 	if not is_inside_tree():
 		return
@@ -165,7 +165,7 @@ func _memories() -> void:
 		return
 	var people: Array = r.data.get("connections", [])
 	if people.is_empty():
-		_body.add_child(UiKit.label("Memory Books start when you connect with someone.", 18, UiKit.MUTED))
+		_body.add_child(UiKit.label("Starts with your first connection", 18, UiKit.MUTED))
 	for p in people:
 		var uid := str(p.get("user_id", ""))
 		var name := str(p.get("username", "?"))

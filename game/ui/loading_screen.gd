@@ -5,22 +5,26 @@ extends CanvasLayer
 ## Before, the menu froze on its last frame for several seconds on a phone while the map loaded.
 ##   LoadingScreen.go(get_tree(), "res://game/modes/last_call/last_call.tscn", "LAST CALL", "Harbour · 1:00–4:00 AM")
 
+## [icons, a few words]: D-1616, seen in the second or two there is.
 const TIPS := [
-	"Crouch or lie down to tighten your spread: the crosshair shows it.",
-	"Rain hides footsteps. So do generators. Listen anyway.",
-	"Heal behind cover: a medkit takes a few seconds and you can't shoot.",
-	"Pings show on your partner's compass. Use them instead of shouting.",
-	"Extraction seats are limited. Get there before the power cuts close the road.",
-	"A knocked partner can crawl. Pull them behind a wall before you revive.",
-	"Swap to your sidearm when the mag runs dry: it's faster than reloading.",
-	"Cars are loud. Park a street away and walk in.",
-	"Doors you open stay open. That tells people where you went.",
+	[["crouch", "ads"], "Low = steady aim"],
+	[["shield", "medkit"], "Heal behind cover"],
+	[["ping", "chat"], "Ping your partner"],
+	[["clock", "boat"], "Few seats. Be early"],
+	[["shield", "help"], "Cover first, then revive"],
+	[["reload", "swap"], "Empty? Swap gun"],
+	[["car", "eye"], "Cars are loud"],
+	[["door", "eye"], "Open doors tell on you"],
 ]
+## Which of the game's own pictures (ModeStrip) stands behind the bar, by scene.
+const PICTURES := {"last_call.tscn": "last_call", "territory": "territory", "last_train": "last_train", "bot_practice": "practice",
+	"training_range": "training", "job": "job", "heist": "job", "case_file": "case_files", "contract": "contracts",
+	"night_shift": "night_shift", "clue_hunt": "clue_hunt", "hub": "night_market"}
 
 var path := ""
 var title := ""
 var subtitle := ""
-var tip := ""
+var tip: Array = []
 var _progress := 0.0
 var _shown := 0.0
 var _switched := false
@@ -40,6 +44,16 @@ static func go(tree: SceneTree, scene_path: String, mode_title := "", place := "
 	return l
 
 
+## The picture for a scene; the title decides when two modes share one scene (Clue Hunt runs on the LAST CALL map).
+static func picture_id(scene_path: String, mode_title := "") -> String:
+	if mode_title == UiKit.t("CLUE HUNT"):
+		return "clue_hunt"
+	for k: String in PICTURES:
+		if scene_path.get_file().contains(k) or scene_path.contains("/%s/" % k):
+			return PICTURES[k]
+	return ""
+
+
 func _ready() -> void:
 	layer = 120
 	_root = Control.new()
@@ -54,6 +68,30 @@ func _ready() -> void:
 	city.shade_left = 0.8
 	city.seed_value = hash(path) & 0xffff
 	bg.add_child(city)
+	var pic := ModeStrip.picture(picture_id(path, title))
+	if pic:
+		city.visible = false
+		var shot := TextureRect.new()
+		shot.name = "Picture"
+		shot.texture = pic
+		shot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		shot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		shot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg.add_child(shot)
+		if not Settings.reduced_motion():          # a slow push in, like a film's first shot
+			shot.resized.connect(func() -> void: shot.pivot_offset = shot.size * Vector2(0.5, 0.45))
+			shot.create_tween().tween_property(shot, "scale", Vector2(1.07, 1.07), 9.0)
+		var fade := TextureRect.new()
+		var g := GradientTexture2D.new()
+		g.gradient = Gradient.new()
+		g.gradient.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		g.gradient.colors = PackedColorArray([Color(0, 0, 0, 0.25), Color(0, 0, 0, 0.0), Color(0.02, 0.0, 0.03, 0.92)])
+		g.fill_to = Vector2(0, 1)
+		g.width = 4
+		fade.texture = g
+		fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg.add_child(fade)
 	var outer := MarginContainer.new()
 	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	UiKit.apply_page_margins(outer)
@@ -64,14 +102,34 @@ func _ready() -> void:
 	outer.add_child(col)
 	if subtitle != "":
 		col.add_child(UiKit.label(subtitle.to_upper(), 17, UiKit.NEON))
+	var story: Array = Cue.STORIES.get(picture_id(path, title), [])
+	if not story.is_empty():                       # what you'll do, in three pictures
+		var row := Control.new()
+		row.name = "Story"
+		row.custom_minimum_size = Vector2(0, 70)
+		row.draw.connect(func() -> void:
+			for i in story.size():
+				var c := Vector2(32 + i * 104, 34)
+				row.draw_circle(c, 31, Color(0.03, 0.03, 0.05, 0.7))
+				row.draw_arc(c, 31, 0, TAU, 48, Color(1.0, 0.82, 0.42), 2.5, true)
+				HudIcons.draw(row, story[i], c, 18.0, Color(1, 0.97, 0.9), 2.8)
+				if i > 0:
+					var m := c - Vector2(52, 0)
+					row.draw_polyline(PackedVector2Array([m + Vector2(-5, -8), m + Vector2(4, 0), m + Vector2(-5, 8)]), Color(1.0, 0.82, 0.42), 3.0, true))
+		col.add_child(row)
 	col.add_child(UiKit.glow_label(title if title != "" else "AFTERHOURS", 64))
 	var tip_row := HBoxContainer.new()
 	tip_row.add_theme_constant_override("separation", 10)
-	var tag := UiKit.label("TIP", 16, UiKit.CYAN)
-	tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	tag.autowrap_mode = TextServer.AUTOWRAP_OFF
-	tip_row.add_child(tag)
-	tip_row.add_child(UiKit.label(tip, 19, UiKit.TEXT))
+	if not tip.is_empty():
+		var pair := Control.new()
+		pair.custom_minimum_size = Vector2(108, 46)
+		pair.draw.connect(func() -> void:
+			for i in 2:
+				HudIcons.draw(pair, tip[0][i], Vector2(24 + i * 58, 23), 19.0, Color(1.0, 0.86, 0.55), 2.6))
+		tip_row.add_child(pair)
+		var words := UiKit.label(UiKit.t(tip[1]), 21, UiKit.TEXT)
+		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tip_row.add_child(words)
 	col.add_child(tip_row)
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 14)

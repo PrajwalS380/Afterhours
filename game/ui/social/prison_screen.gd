@@ -43,7 +43,7 @@ func _ready() -> void:
 	col.add_theme_constant_override("separation", 6)
 	card.add_child(col)
 	col.add_child(UiKit.label(UiKit.t("Kalapur Central"), 22, UiKit.TEXT))
-	col.add_child(UiKit.label(UiKit.t("Concrete, bars and buzzing tubes; a yard in the rain behind the wire. Short sentences, never a waiting room."), 17, UiKit.MUTED))
+	col.add_child(UiKit.label(UiKit.t("Short sentences, never a waiting room"), 17, UiKit.MUTED))
 	_body.add_child(card)
 	_body.add_child(UiKit.section(UiKit.t("Inside")))
 	for line in places_lines():
@@ -61,7 +61,7 @@ func _ready() -> void:
 	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_child(_message)
 	_body.add_child(UiKit.section(UiKit.t("Escape plan")))
-	_body.add_child(UiKit.label(UiKit.t("Lights out, 12 minutes to the morning count. Caught: +10 minutes. Free: a 30-minute manhunt."), 17, UiKit.MUTED))
+	_body.add_child(UiKit.label(UiKit.t("12 min · caught +10 · free = manhunt"), 17, UiKit.MUTED))
 	_plan_box = VBoxContainer.new()
 	_plan_box.name = "Plan"
 	_plan_box.add_theme_constant_override("separation", 6)
@@ -79,11 +79,11 @@ func _ready() -> void:
 
 static func places_lines() -> Array[String]:
 	return [
-		UiKit.t("The workshop: build radios, fans and padlocks. Each job cuts your time, up to 30 % of the sentence."),
-		UiKit.t("The library: short lessons that teach skills you keep."),
-		UiKit.t("The mess hall: Bhola trades in prison tokens. Contraband is searched for."),
-		UiKit.t("The yard: fists only, in the painted ring. Respect opens contacts with work for you outside."),
-		UiKit.t("Feeling targeted? Ask for a safe cell from your bunk."),
+		UiKit.t("Workshop · less time (up to 30 %)"),
+		UiKit.t("Library · skills you keep"),
+		UiKit.t("Mess hall · trade in tokens"),
+		UiKit.t("Yard · fists only · earn respect"),
+		UiKit.t("Feeling targeted? Ask for a safe cell"),
 	]
 
 
@@ -92,7 +92,7 @@ static func sentence_line(s: Dictionary) -> String:
 	if not s.get("in_jail", false):
 		return UiKit.t("No sentence. You're free.")
 	var left := int(s.get("remaining_s", 0))
-	return UiKit.t("%d-minute sentence: %d:%02d left. It counts down even while you're away.") % [int(s.get("minutes", 0)), left / 60, left % 60]
+	return UiKit.t("%d min · %d:%02d left (runs offline too)") % [int(s.get("minutes", 0)), left / 60, left % 60]
 
 
 func _load() -> void:
@@ -104,7 +104,7 @@ func _load() -> void:
 		_status.text = sentence_line(sentence)
 	else:
 		sentence = {}
-		_status.text = UiKit.t("The court can't be reached. You can still try a practice stay.")
+		_status.text = UiKit.t("Offline · practice stay only")
 	_show_actions()
 	if sentence.get("in_jail", false):
 		var e: Dictionary = await api.escape_plan(world_id)
@@ -151,7 +151,7 @@ func _show_plan() -> void:
 		_plan_box.add_child(b)
 	if not escape_info.is_empty():
 		var why := route_block(escape_info, str(plan.route))
-		var info := UiKit.label(why if why != "" else UiKit.t("Prison security: %d. A breakout seals the way you used.") % int(escape_info.get("security", 0)), 16, UiKit.BAD if why != "" else UiKit.MUTED)
+		var info := UiKit.label(why if why != "" else UiKit.t("Security %d") % int(escape_info.get("security", 0)), 16, UiKit.BAD if why != "" else UiKit.MUTED)
 		info.name = "RouteInfo"
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_plan_box.add_child(info)
@@ -191,14 +191,14 @@ static func bribe_line(kind: String) -> String:
 ## Why this route can't be used tonight ("" = it can), from the city's plan (also used by tests).
 static func route_block(info: Dictionary, route: String) -> String:
 	if int(info.get("cooldown_s", 0)) > 0:
-		return UiKit.t("The prison is on high alert after a breakout: %d min until anyone can try.") % int(ceil(int(info.cooldown_s) / 60.0))
+		return UiKit.t("High alert · %d min") % int(ceil(int(info.cooldown_s) / 60.0))
 	for r in info.get("routes", []):
 		if str(r.get("id", "")) != route:
 			continue
 		if not r.get("open", true):
 			return UiKit.t("This prison has no such way out.")
 		if int(r.get("sealed_s", 0)) > 0:
-			return UiKit.t("Sealed after the last breakout: %d h until it can be used again.") % int(ceil(int(r.sealed_s) / 3600.0))
+			return UiKit.t("Sealed · %d h") % int(ceil(int(r.sealed_s) / 3600.0))
 	return ""
 
 
@@ -208,7 +208,7 @@ func break_out() -> void:
 	if not is_instance_valid(_message):
 		return
 	if not r.ok or not r.data is Dictionary:
-		UiKit.set_message(_message, str(r.get("error", UiKit.t("The court can't be reached."))), UiKit.BAD)
+		UiKit.set_message(_message, str(r.get("error", UiKit.t("Offline · practice stay only"))), UiKit.BAD)
 		return
 	EscapeScene.route_next = str(plan.route)
 	EscapeScene.approach_next = str(plan.approach)
@@ -258,4 +258,4 @@ func pay_fine() -> void:
 		_status.text = sentence_line(sentence)
 		_show_actions()
 	else:
-		UiKit.set_message(_message, str(r.get("error", UiKit.t("The court can't be reached."))), UiKit.BAD)
+		UiKit.set_message(_message, str(r.get("error", UiKit.t("Offline · practice stay only"))), UiKit.BAD)

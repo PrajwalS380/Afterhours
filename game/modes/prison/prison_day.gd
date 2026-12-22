@@ -50,7 +50,7 @@ func tick(dt: float) -> void:
 	if not job.is_empty():
 		job.t += dt
 		if job.t > C.JOB_MAX_S:
-			said.emit(UiKit.t("The foreman takes the job back: too slow."), "bad")
+			said.emit(UiKit.t("Too slow"), "bad")
 			job = {}
 		elif job.state == "inspect" and job.t >= C.JOB_MIN_S:
 			_finish_job()
@@ -114,7 +114,7 @@ func pick(part: String) -> String:
 	if part != job.order[job.step]:
 		job.mistakes += 1
 		if job.mistakes > C.MISTAKE_LIMIT:
-			said.emit(UiKit.t("Too many mistakes. The foreman sends the job back."), "bad")
+			said.emit(UiKit.t("Too many mistakes"), "bad")
 			job = {}
 			return "sent_back"
 		job.step = 0
@@ -144,13 +144,13 @@ func _finish_job() -> void:
 	stats.jobs += 1
 	stats.minutes_off += off
 	if off > 0:
-		said.emit(UiKit.t("Job done: %d minutes off and %d tokens.") % [off, C.JOB_TOKENS], "good")
+		said.emit(UiKit.t("Done · −%d min · +%d tokens") % [off, C.JOB_TOKENS], "good")
 	else:
-		said.emit(UiKit.t("Job done: %d tokens. Work can't cut any more time.") % C.JOB_TOKENS, "good")
+		said.emit(UiKit.t("Done · +%d tokens") % C.JOB_TOKENS, "good")
 	job_done.emit(kind)
 	if kind == "lock" and rng.randf() < C.LOCK_SHIM_CHANCE:
 		carrying["shim"] = int(carrying.get("shim", 0)) + 1
-		said.emit(UiKit.t("A spare shim ends up in your sleeve. Guards search for these."), "info")
+		said.emit(UiKit.t("You hid a shim"), "info")
 
 
 # ---------------------------------------------------------------- the library
@@ -158,17 +158,17 @@ func _finish_job() -> void:
 static func lesson_pages(id: String) -> Array:
 	match id:
 		"lock_basics":
-			return [UiKit.t("A lock is only as good as its weakest part: cheap padlocks fail at the shackle, not the body."),
-				UiKit.t("Pins inside the cylinder must line up for the plug to turn. Worn locks have loose pins."),
-				UiKit.t("Good locks hide their screws and use hardened steel. Look before you choose a door.")]
+			return [UiKit.t("Cheap padlocks fail at the shackle."),
+				UiKit.t("Line up the pins, the plug turns."),
+				UiKit.t("Good locks hide their screws.")]
 		"law_basics":
-			return [UiKit.t("A warrant needs evidence in a case file. Without one, a search can be thrown out."),
-				UiKit.t("At trial the jury hears both sides. Being there for your trial keeps your bail safe."),
-				UiKit.t("You may appeal a guilty verdict once. New evidence is what wins an appeal.")]
+			return [UiKit.t("No evidence, no warrant."),
+				UiKit.t("Be at your trial. Keep your bail."),
+				UiKit.t("One appeal. New evidence wins it.")]
 		"first_aid":
-			return [UiKit.t("Someone knocked down: check they're breathing, then turn them on their side."),
-				UiKit.t("Press hard on a cut with clean cloth and keep pressing. Don't keep checking it."),
-				UiKit.t("Shaking and cold after a fight is shock: keep them warm and talk to them.")]
+			return [UiKit.t("Knocked down? Check breathing, then turn them sideways."),
+				UiKit.t("A cut? Clean cloth, press, don't peek."),
+				UiKit.t("Shaking and cold? Keep them warm.")]
 	return []
 
 
@@ -177,7 +177,7 @@ static func lesson_quiz(id: String) -> Array:
 	match id:
 		"lock_basics":
 			return [[UiKit.t("Where does a cheap padlock usually fail?"), [UiKit.t("The shackle"), UiKit.t("The key"), UiKit.t("The paint")], 0],
-				[UiKit.t("What must line up for the plug to turn?"), [UiKit.t("The screws"), UiKit.t("The pins"), UiKit.t("The hinges")], 1]]
+				[UiKit.t("What must line up?"), [UiKit.t("The screws"), UiKit.t("The pins"), UiKit.t("The hinges")], 1]]
 		"law_basics":
 			return [[UiKit.t("What does a warrant need?"), [UiKit.t("A rumour"), UiKit.t("A crowd"), UiKit.t("Evidence in a case file")], 2],
 				[UiKit.t("What wins an appeal?"), [UiKit.t("New evidence"), UiKit.t("Shouting"), UiKit.t("Paying the jury")], 0]]
@@ -224,7 +224,7 @@ func lesson_answer(choice: int) -> String:
 		lesson.q += 1
 		return "right"
 	if lesson.t < C.LESSON_MIN_S:
-		said.emit(UiKit.t("The librarian wants you to read it properly. Take your time."), "info")
+		said.emit(UiKit.t("Read it properly"), "info")
 		return "wait"
 	var skill: String = C.LESSONS[lesson.id].skill
 	skills.append(skill)
@@ -259,7 +259,7 @@ func has_contraband() -> bool:
 func search() -> Array:
 	stats.searches += 1
 	if not has_contraband() or rng.randf() >= C.SEARCH_FIND_CHANCE:
-		said.emit(UiKit.t("A guard pats you down and waves you on."), "info")
+		said.emit(UiKit.t("Searched · all clear"), "info")
 		return []
 	var found: Array = []
 	for k in carrying.keys():
@@ -268,14 +268,14 @@ func search() -> Array:
 			carrying.erase(k)
 	stats.found += 1
 	_solitary("contraband")
-	said.emit(UiKit.t("The guard finds it and takes it. Solitary, and %d minutes on your time.") % C.SOLITARY_MINUTES, "guard")
+	said.emit(UiKit.t("Found · solitary · +%d min") % C.SOLITARY_MINUTES, "guard")
 	return found
 
 
 ## Fighting outside the yard ring: the guards take you to solitary (contraband stays hidden).
 func punish_fight() -> void:
 	_solitary("fight")
-	said.emit(UiKit.t("Fighting outside the yard: the guards take you to solitary. %d minutes on your time.") % C.SOLITARY_MINUTES, "guard")
+	said.emit(UiKit.t("Fight only in the yard · +%d min") % C.SOLITARY_MINUTES, "guard")
 
 
 func _solitary(reason: String) -> void:
@@ -312,7 +312,7 @@ func _respect(change: int) -> void:
 	for c in C.CONTACTS:
 		if respect >= int(c.respect) and not contacts.has(str(c.id)):
 			contacts.append(str(c.id))
-			said.emit(UiKit.t("%s, %s, will talk to you now. There's work for you outside.") % [c.name, UiKit.t(c.role)], "good")
+			said.emit(UiKit.t("%s, %s, trusts you now") % [c.name, UiKit.t(c.role)], "good")
 
 
 static func contact(id: String) -> Dictionary:

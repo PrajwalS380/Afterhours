@@ -42,7 +42,7 @@ func start(list: Array[PlayerBody]) -> void:
 	for b in bodies:
 		b.died.connect(_on_died.bind(b))
 		b.shield_left = float(LastTrainConfig.SCHEDULE[0][1])   # nobody can be hurt while boarding
-	announced.emit(UiKit.t("LAST TRAIN. The strongbox rides in the front coach."), "stage")
+	announced.emit(UiKit.t("Strongbox: front coach"), "stage")
 
 
 ## The phone's mirror (online): the server's state event onto these fields. Never stepped on a phone; odd values are
@@ -141,8 +141,8 @@ func knock_off(b: PlayerBody, why: String) -> void:
 	b.velocity = Vector3.ZERO
 	b._die(null)
 	match why:
-		"bridge": announced.emit(UiKit.t("%s was knocked off the roof by a bridge.") % b.display_name, "fail")
-		"tunnel": announced.emit(UiKit.t("%s was knocked off the roof in the tunnel.") % b.display_name, "fail")
+		"bridge": announced.emit(UiKit.t("%s · hit a bridge") % b.display_name, "fail")
+		"tunnel": announced.emit(UiKit.t("%s · hit the tunnel") % b.display_name, "fail")
 		_: announced.emit(UiKit.t("%s fell from the train.") % b.display_name, "fail")
 
 
@@ -158,7 +158,7 @@ func _drop_case(at: Vector3, lost: bool) -> void:
 	if lost or not inside_train(at):
 		case_state = "lost"
 		_lost_t = 0.0
-		announced.emit(UiKit.t("The strongbox went off the train. It will be back in its cage soon."), "stage")
+		announced.emit(UiKit.t("Strongbox lost · back soon"), "stage")
 	else:
 		case_state = "dropped"
 		case_pos = Vector3(at.x, LastTrainConfig.FLOOR_Y if at.y < LastTrainConfig.ROOF_Y - 0.5 else LastTrainConfig.ROOF_Y, at.z)
@@ -255,7 +255,7 @@ func _station_tick(st: Dictionary, dt: float) -> void:
 				rescue_hold.erase(b)
 				fell.erase(down)
 				down.respawn(payphone_pos(int(st.side)) + Vector3(1.2, 0.1, 0))
-				announced.emit(UiKit.t("%s called %s back. Get on before the doors close!") % [b.display_name, down.display_name], "stage")
+				announced.emit(UiKit.t("%s called %s back") % [b.display_name, down.display_name], "stage")
 		else:
 			rescue_hold.erase(b)
 
@@ -275,7 +275,7 @@ func _get_off(b: PlayerBody, station: String) -> void:
 		case_carrier = null
 		winner_team = b.team
 		case_by_team = b.team
-		announced.emit(UiKit.t("%s got off at %s with the strongbox!") % [b.display_name, station], "stage")
+		announced.emit(UiKit.t("%s got off at %s · strongbox!") % [b.display_name, station], "stage")
 		case_changed.emit()
 	else:
 		announced.emit(UiKit.t("%s got off at %s.") % [b.display_name, station], "stage")
@@ -290,7 +290,7 @@ func _announce(st: Dictionary) -> void:
 		match str(st.kind):
 			"station":
 				if int(st.index) == 0:
-					announced.emit(UiKit.t("%s. Get on the train before the doors close!") % st.station, "stage")
+					announced.emit(UiKit.t("%s · get on!") % st.station, "stage")
 				else:
 					announced.emit(UiKit.t("%s. Doors open on the platform side.") % st.station, "stage")
 			"tunnel": announced.emit(UiKit.t("Tunnel! Lie flat on the roof."), "fail")

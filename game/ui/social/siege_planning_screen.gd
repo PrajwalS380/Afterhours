@@ -70,7 +70,7 @@ func refresh_week() -> void:
 		return
 	week = r.data if r.ok and r.data is Dictionary else {}
 	if week.is_empty():
-		_week_msg = UiKit.t("The city can't be reached: practice only.")
+		_week_msg = UiKit.t("Offline · practice only")
 	var my_side := str((week.get("my", {}) as Dictionary).get("side", ""))
 	if my_side != "":   # your crew is in this week's siege: plan its side, starting from what it already ordered
 		var saved: Dictionary = (week.my as Dictionary).get("order", {})
@@ -87,9 +87,9 @@ func _render() -> void:
 		_body.remove_child(c)   # out now, so the new rows keep their names
 		c.queue_free()
 	if war_id != "":
-		_body.add_child(UiKit.label(UiKit.t("A siege of the defending crew's HQ, played like the Fort: walls, courtyard, tower. Breaking in and taking the tower score war points; holding scores for the defenders."), 18, UiKit.MUTED))
+		_body.add_child(UiKit.label(UiKit.t("Walls · courtyard · tower"), 18, UiKit.MUTED))
 	else:
-		_body.add_child(UiKit.label(UiKit.t("One crew holds the old Fort; up to 10 crews attack it through the outer walls, the courtyard and the clock tower. Attacking crews fight each other too: the crew holding the tower at the end wins."), 18, UiKit.MUTED))
+		_body.add_child(UiKit.label(UiKit.t("One crew holds it · 10 attack"), 18, UiKit.MUTED))
 	if not week.is_empty() or _week_msg != "":
 		_body.add_child(_week_card())
 	_body.add_child(UiKit.section(UiKit.t("Practice siege")))
@@ -123,7 +123,7 @@ func _render() -> void:
 	_body.add_child(sum)
 	for prob in check.problems:
 		_body.add_child(UiKit.label(str(prob), 17, UiKit.BAD))
-	_body.add_child(UiKit.label(UiKit.t("Items have caps, so money alone can't win a siege. Kills near a spawn and kills of bots score nothing."), 16, UiKit.MUTED))
+	_body.add_child(UiKit.label(UiKit.t("Items are capped · bot kills: 0"), 16, UiKit.MUTED))
 	var start := UiKit.button(UiKit.t("Start practice siege"), 26, start_siege)
 	start.name = "Start"
 	start.disabled = not check.ok
@@ -178,7 +178,7 @@ func _week_card() -> PanelContainer:
 		hrow.add_child(flag)
 		hrow.add_child(UiKit.label((UiKit.t("Held by %s") if war_id == "" else UiKit.t("Defending their HQ: %s")) % str(holder.get("name", "")) + (UiKit.t(" (your crew)") if holder.get("mine", false) else ""), 19))
 	else:
-		hrow.add_child(UiKit.label(UiKit.t("Nobody holds the Fort yet: the defenders are bots."), 19))
+		hrow.add_child(UiKit.label(UiKit.t("Nobody holds the Fort yet"), 19))
 	col.add_child(hrow)
 	var st := UiKit.label(week_state_text(week, now_ms.call()), 18, UiKit.WARN)
 	st.name = "State"
@@ -251,7 +251,7 @@ func join_siege() -> void:
 			start_scene.call()
 			return
 		if not r.data.get("queued", false) or (Time.get_ticks_msec() - since) / 1000.0 >= play_wait_s:
-			_week_msg = UiKit.t("No city server is free right now. Try again in a minute.")
+			_week_msg = UiKit.t("Servers busy · try again soon")
 			break
 		_set_week_msg(UiKit.t("Finding the siege server… %d s") % int((Time.get_ticks_msec() - since) / 1000.0))
 		await get_tree().create_timer(POLL_S).timeout

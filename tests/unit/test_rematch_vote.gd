@@ -77,6 +77,6 @@ func test_failed_vote() -> void:
 	var api := Api.new()
 	api.rematch = {"yes": 1, "needed": 2, "ends_at": 0, "my_vote": true, "result": "failed"}
 	var s := await _open(api)
-	assert_true(_labels(s).has("No rematch this time: not enough yes votes in time."), "AC4 / tie")
+	assert_true(_labels(s).has("No rematch this time"), "AC4 / tie")
 	assert_false(_buttons(s).has("Queue the rematch"))
 	s.free()

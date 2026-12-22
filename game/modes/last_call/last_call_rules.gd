@@ -117,11 +117,11 @@ func _power_cuts() -> void:
 		var sector := cut_order[i]
 		if time >= at - LastCallConfig.POWER_CUT_WARNING and not _warned.has(i):
 			_warned[i] = true
-			announced.emit("Power cut in %s in %d s" % [HarbourMap.SECTOR_NAMES[sector], LastCallConfig.POWER_CUT_WARNING], "warning")
+			announced.emit("Power cut · %s · %d s" % [HarbourMap.SECTOR_NAMES[sector], LastCallConfig.POWER_CUT_WARNING], "warning")
 		if time >= at and not cut_sectors.has(sector):
 			apply_cut(sector)
 			sector_cut.emit(sector)
-			announced.emit("%s has gone dark" % HarbourMap.SECTOR_NAMES[sector], "cut")
+			announced.emit("%s is dark" % HarbourMap.SECTOR_NAMES[sector], "cut")
 
 
 ## Marks a sector dark and switches its lights and neon off (also used by phones mirroring the server).
@@ -171,9 +171,9 @@ func _extractions(dt: float) -> void:
 		if is_open != open_now[e.id]:
 			open_now[e.id] = is_open
 			if is_open:
-				announced.emit("%s extraction OPEN — %d seats" % [e.name, seats[e.id]], "extract_open")
+				announced.emit("%s · OPEN · %d seats" % [e.name, seats[e.id]], "extract_open")
 			else:
-				announced.emit("%s has left" % e.name, "extract_close")
+				announced.emit("%s · gone" % e.name, "extract_close")
 	if map and map.metro_train:
 		map.metro_train.visible = open_now["metro"] or open_now["last_call"]
 	for b in bodies:
@@ -191,7 +191,7 @@ func _extractions(dt: float) -> void:
 			extract_progress.erase(b)
 			b.extract()
 			player_extracted.emit(b, e.id)
-			announced.emit("%s extracted by %s (%d seats left)" % [b.display_name, e.name, seats[e.id]], "extracted")
+			announced.emit("%s got out · %s · %d left" % [b.display_name, e.name, seats[e.id]], "extracted")
 
 
 ## The open extraction whose zone contains `pos`, or {}.
@@ -246,7 +246,7 @@ func _vaults(dt: float) -> void:
 					i += 1
 			alerts.append({"pos": v.front, "until": time + LastCallConfig.VAULT_ALARM_TIME, "kind": "vault", "text": "VAULT"})
 			vault_opened.emit(v, team)
-			announced.emit("ALARM — the %s vault is open!" % v.name, "warning")
+			announced.emit("ALARM · %s vault open" % v.name, "warning")
 
 
 ## The team that has one standing member holding Interact at EACH terminal, or -1.
@@ -300,7 +300,7 @@ func _bounty() -> void:
 		if b.team == richest and not b.is_out():
 			names.append(b.display_name)
 			alerts.append({"pos": b.global_position, "until": time + LastCallConfig.BOUNTY_SHOW, "kind": "bounty", "text": "$"})
-	announced.emit("BOUNTY — %s carry $%d" % [" & ".join(names), most], "warning")
+	announced.emit("BOUNTY · %s · $%d" % [" & ".join(names), most], "warning")
 
 
 # ---------------------------------------------------------------- Payphone Rescue (LC-009)
@@ -335,7 +335,7 @@ func _payphones(dt: float) -> void:
 			payphone_used[b.team] = true
 			_bring_back(who, phone + Vector3(1.5, 0, 0))
 			rescued.emit(who, b)
-			announced.emit("PAYPHONE RESCUE — %s is back!" % who.display_name, "info")
+			announced.emit("%s is back!" % who.display_name, "info")
 
 
 func _payphone_near(pos: Vector3) -> Vector3:
@@ -374,9 +374,9 @@ func _couriers() -> void:
 	c.global_position = c.route[0]
 	c.dropped_cash.connect(func(at: Vector3) -> void:
 		LootItem.spawn(loot_parent, "cash_bundle", at, LastCallConfig.COURIER_CASH)
-		announced.emit("A cash courier is down — $%d on the road" % LastCallConfig.COURIER_CASH, "info"))
+		announced.emit("Courier down · $%d" % LastCallConfig.COURIER_CASH, "info"))
 	_couriers_sent += 1
-	announced.emit("A cash courier is on the move", "info")
+	announced.emit("Cash courier moving", "info")
 
 
 # ---------------------------------------------------------------- results (LC-010)

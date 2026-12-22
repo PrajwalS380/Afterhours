@@ -84,7 +84,7 @@ func _start_online() -> void:
 	_waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layer.add_child(_waiting)
 	client.lobby.connect(func(players: int, needed: int, starts_in: float) -> void:
-		_waiting.text = UiKit.t("Crew arriving: %d / %d\nStarting in %d s") % [players, needed, ceili(starts_in)])
+		_waiting.text = UiKit.t("Crew %d / %d\n%d s") % [players, needed, ceili(starts_in)])
 	client.rejected.connect(func(text: String) -> void: _waiting.text = text)
 	client.joined.connect(_on_online_joined.bind(layer))
 	client.announced.connect(func(text: String, kind: String) -> void:
@@ -122,6 +122,7 @@ func _build_ui() -> void:
 	hud = CombatHud.new()
 	_layer.add_child(hud)
 	hud.attach(player, rig)
+	hud.story("job")
 	touch = TouchControls.new()
 	_layer.add_child(touch)
 	controller.connect_touch(touch)
@@ -178,7 +179,7 @@ static func status_line(r: JobRules, me: PlayerBody) -> String:
 			parts.append(UiKit.t("Drill %d%% · %s") % [int(100.0 * r.drill.progress / JobConfig.DRILL_S),
 				UiKit.t("running") if r.drill.running else UiKit.t("STOPPED")])
 		"escape":
-			parts.append(UiKit.t("Bags: %d carried · %d secured · %d in the vault") % [int(r.carried.get(me, 0)), r.secured, r.bags_in_vault])
+			parts.append(UiKit.t("Bags %d · safe %d · left %d") % [int(r.carried.get(me, 0)), r.secured, r.bags_in_vault])
 	match r.alarm:
 		"silent": parts.append(UiKit.t("Alarm silent"))
 		_:
@@ -220,9 +221,9 @@ func _leave() -> void:
 static func result_lines(res: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	out.append(UiKit.t("Clean getaway.") if res.get("success", false) else UiKit.t("The job went wrong."))
-	out.append(UiKit.t("Bags secured: %d · taken by rivals: %d") % [int(res.get("bags_secured", 0)), int(res.get("bags_hijacked", 0))])
-	out.append(UiKit.t("Dirty cash for the crew: %d (in-game money; it needs laundering later)") % int(res.get("dirty_cash", 0)))
+	out.append(UiKit.t("Bags %d · lost %d") % [int(res.get("bags_secured", 0)), int(res.get("bags_hijacked", 0))])
+	out.append(UiKit.t("Dirty cash (in-game): %d") % int(res.get("dirty_cash", 0)))
 	for p in res.get("players", []):
-		out.append(UiKit.t("%s · %s · bags %d · revives %d · hack %d s · vault defence %d") % [str(p.name), str(p.role),
+		out.append(UiKit.t("%s · %s · bags %d, revives %d, hack %d s, defence %d") % [str(p.name), str(p.role),
 			int(p.bags), int(p.revives), int(p.puzzle_s), int(p.vault_defence)])
 	return out

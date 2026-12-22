@@ -206,7 +206,7 @@ func test_phone_opens_on_the_role_call() -> void:
 
 
 func test_alert_text_for_a_pinned_plan() -> void:
-	assert_true(NotificationsScreen.describe({"type": "crew_plan", "data": {"kind": "pinned"}}).contains("role call"))
+	assert_true(NotificationsScreen.describe({"type": "crew_plan", "data": {"kind": "pinned"}}).contains("role"))
 	assert_true(NotificationsScreen.describe({"type": "crew_plan", "data": {"kind": "cancelled"}}).contains("called off"))
 
 

@@ -36,7 +36,7 @@ static func run(on_status := Callable(), mode := "last_call") -> String:
 		var max_s := RANKED_MAX_S if mode == "ranked" else QUEUE_MAX_S
 		if not info.get("queued", false) or Time.get_ticks_msec() - started > max_s * 1000.0:
 			await BackendService.call_rpc_ex("mm_cancel")
-			return "No match found right now — try again in a moment."
+			return "No match · try again soon"
 		if on_status.is_valid():
 			on_status.call("%s %d s" % [str(info.get("message", "Finding players…")), int(info.get("waited_s", 0))])
 		await Engine.get_main_loop().create_timer(POLL_WAIT).timeout

@@ -61,9 +61,9 @@ static func describe(it: Dictionary) -> String:
 		"date_ended": return "Your date has ended"   # never who or why
 		"crew_invite": return "%s invited you to the crew %s" % [who, str(data.get("name", ""))]
 		"crew_plan": return "Your crew called off tonight's plan" if str(data.get("kind", "")) == "cancelled" \
-				else "Your crew pinned tonight's plan: open the phone to answer the role call"
-		"night_shift_mutual": return UiKit.t("You and %s both picked each other in Night Shift. Want to connect?") % who
-		"pass_settled": return UiKit.t("The season ended: your unclaimed Night Pass rewards were added (%d)") % int(data.get("rewards", 0))
+				else "Tonight's plan is pinned · take a role"
+		"night_shift_mutual": return UiKit.t("You and %s picked each other!") % who
+		"pass_settled": return UiKit.t("Season over · rewards added (%d)") % int(data.get("rewards", 0))
 	return "%s · %s" % [str(it.get("type", "")).replace("_", " ").capitalize(), who]
 
 

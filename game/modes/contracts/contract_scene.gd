@@ -118,6 +118,7 @@ func _build_ui() -> void:
 	hud = CombatHud.new()
 	_layer.add_child(hud)
 	hud.attach(player, rig)
+	hud.story("contracts")
 	touch = TouchControls.new()
 	_layer.add_child(touch)
 	controller.connect_touch(touch)
@@ -212,9 +213,9 @@ static func result_lines(res: Dictionary, c: Dictionary, played_online := false)
 	if c.has("pay"):
 		if played_online:
 			if res.get("ok", false):
-				out.append(UiKit.t("Pay %d goes to your account. The city server checks the run first.") % int(c.pay))
+				out.append(UiKit.t("Pay %d · being checked") % int(c.pay))
 			else:
-				out.append(UiKit.t("No pay this time. You can start it again from the board."))
+				out.append(UiKit.t("No pay this time"))
 		else:
-			out.append(UiKit.t("Practice run: pay %d is only added when contracts run online.") % int(c.pay))
+			out.append(UiKit.t("Practice · %d not paid") % int(c.pay))
 	return out

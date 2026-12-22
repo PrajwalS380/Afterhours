@@ -56,7 +56,7 @@ static func who_line(r: Dictionary) -> String:
 		return UiKit.t("You were there.")
 	if r.is_empty():
 		return UiKit.t("The Drift, as Kalapur saw it.")
-	return UiKit.t("You missed it. This is how it went.")
+	return UiKit.t("You missed it")
 
 
 func _process(delta: float) -> void:

@@ -13,15 +13,15 @@ static func info(id: String) -> Dictionary:
 		"crew_shooter":
 			return {"giver": tr_s("The crew fixer"),
 				"name": tr_s("Crew"),
-				"twist": tr_s("Get the clue out and sell it to the fixer."), "done": tr_s("Sold to the fixer")}
+				"twist": tr_s("Sell the clue"), "done": tr_s("Sold to the fixer")}
 		"police":
 			return {"giver": tr_s("Inspector Pawar"),
 				"name": tr_s("Police"),
-				"twist": tr_s("Get the clue out and log it as evidence."), "done": tr_s("Logged as evidence")}
+				"twist": tr_s("Log the clue"), "done": tr_s("Logged as evidence")}
 		"reporter":
 			return {"giver": tr_s("Zoya, with a camera"),
 				"name": tr_s("Reporter"),
-				"twist": tr_s("Get the clue out and photograph it for the paper."), "done": tr_s("Photographed for the front page")}
+				"twist": tr_s("Photograph the clue"), "done": tr_s("Photographed for the front page")}
 	return {}
 
 
@@ -34,13 +34,13 @@ const TIP_COUNT := 7
 
 static func tip_text(i: int) -> String:
 	match i:
-		0: return tr_s("Tap the door when you're ready. One job a night is enough to matter.")
-		1: return tr_s("Your phone has everyone you've met. Wave back, it's how crews start.")
-		2: return tr_s("Smoke before you cross open ground. Every time.")
-		3: return tr_s("The evidence board keeps your clues. Lines between cards are how cases get solved.")
-		4: return tr_s("Change your face at the wardrobe whenever you like. It's free.")
+		0: return tr_s("Door's open when you're ready.")
+		1: return tr_s("Wave back. Crews start like that.")
+		2: return tr_s("Open ground? Smoke first.")
+		3: return tr_s("Link the clues on your board.")
+		4: return tr_s("New look? Wardrobe's free.")
 		5: return tr_s("If someone makes the night worse, block them. You'll never be matched again.")
-		6: return tr_s("The window shows what happened out there tonight.")
+		6: return tr_s("Look out of the window.")
 	return ""
 const WEEK_S := 7 * 24 * 3600
 
