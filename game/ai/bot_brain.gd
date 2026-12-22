@@ -629,13 +629,21 @@ func _next_path_point(goal: Vector3) -> Vector3:
 
 ## One search a tick for all bots together (D-1574). A search takes 1–3 ms on the Harbour, so a few on the same tick
 ## were a hitch; the others keep walking their old path and search a tick or two later.
+## Nobody waits longer than SEARCH_WAIT ticks: bots that join a match last (a rival crew) also run last each tick, and
+## without that they never got a turn.
+const SEARCH_WAIT := 4
 static var _searched_tick := -1
+static var longest_wait := 0        ## for tests and the sims
+var _waited := 0
 
 
 func _my_turn_to_search() -> bool:
 	var tick := Engine.get_physics_frames()
-	if tick == _searched_tick:
+	if tick == _searched_tick and _waited < SEARCH_WAIT:
+		_waited += 1
+		longest_wait = maxi(longest_wait, _waited)
 		return false
+	_waited = 0
 	_searched_tick = tick
 	return true
 
