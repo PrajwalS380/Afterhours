@@ -6,6 +6,9 @@ Product owner: Prajwal (works from an Android phone via Claude Code; no PC assum
 the owner wants realism in the entire game finished first (docs/plans/realism-detail-pass.md, Round 3), then the rename
 everywhere. Don't start new things under the old name.
 
+## The goal (fixed, D-1620)
+More realistic and more cinematic than BGMI. Read `docs/goal.md`. The plan and the pace may change; the goal may not, unless the owner says so.
+
 ## Before doing anything
 1. Read `docs/decisions.md`. Only items marked **Confirmed** are fixed. Never present a recommendation or assumption as confirmed.
 2. Never silently make an important product or technical decision. Propose it, add it to `docs/decisions.md` as **Open** or **Recommended**, and ask.
