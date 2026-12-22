@@ -2,14 +2,15 @@
 
 Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](agent-c-tasks.md).
 
-**Now:** C-01 to C-04 in review, C-05 in progress.
+**Now:** C-01 to C-05 in review, C-06 in progress.
 
 | Ticket | Status | PR | Draw calls before → after (Medium, worst view) | Notes |
 |---|---|---|---|---|
 | C-01 | in review | #296 | no change (docs and pictures only) | baseline below; pictures `renders/C-01-vehicles.webp`, `C-01-guns.webp`, `C-01-places.webp` |
 | C-02 | in review | #297, on top of #296 | driver's view 22 → 23, looking down 19 → 20, from outside 28 → 29 | `renders/C-02.webp` (left before, right after) |
 | C-03 | in review | #298, on top of #297 | rider's view 23 → 24, looking down 25 → 26, from outside 25 → 26 | Tez only (see Asks). `renders/C-03.webp` (left before, right after; the outside picture on the right has the bar turned) |
-| C-04 | in review | on top of #298 | same number of surfaces per gun as before (1 to 4) | All six guns, one commit each. `renders/C-04.webp`: before and after from the side, then before and after when aiming (Longshot: at the hip) |
+| C-04 | in review | #299, on top of #298 | same number of surfaces per gun as before (1 to 4) | All six guns, one commit each. `renders/C-04.webp`: before and after from the side, then before and after when aiming (Longshot: at the hip) |
+| C-05 | in review | on top of #299 | nothing in the game changed | 22 more places in the draw check, all inside their limits (table below); the texture error found and fixed |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
@@ -91,8 +92,44 @@ Pictures: V = `C-01-vehicles.webp`, G = `C-01-guns.webp`, P = `C-01-places.webp`
 | D-3004 | **The Tez rider sits up** instead of leaning far forward, as on a commuter bike. Only the pose changed (`seating()` in `bike_look.gd`), not the camera, the speed or the hit shapes. | From the old pose the eyes were past the handlebar, so no camera angle could show it | Recommended |
 | D-3005 | **Guns have their own surface** (`gun_finish.gdshader`): edges worn to bare metal, fine scratches, checkering, wood grain, and drops in the rain. Shapes are cut blocks with real windows (`PartKit.slab`), so you see the bolt and the round in the port. Largest gun: 25,000 triangles up close, 13,000 beyond 14 m. | A gun fills a third of the screen for the whole match | Recommended |
 | D-3006 | **The Breaker is walnut and steel** instead of green plastic, and the guns carry a made-up maker, "SAGARKOT ARMS CO., KALAPUR", with a calibre and serial number. The Volt has a warning label. | Real guns are marked; each gun should be told apart at a glance | Recommended |
+| D-3007 | **Without a screen, map props load one at a time on one thread.** The rare `Parameter "t" is null` (texture_2d_initialize) is a Godot bug: its stand-in renderer for headless runs gives out texture numbers without a lock, and `CellLoader` loaded models on several threads. Loading our 16 models that way over and over gave that exact line and a crash within 25 s; one at a time, 270 rounds gave none. Phones have a real renderer and still load on several threads. | The streaming check failed about once in 60 runs | Recommended |
+
+## Draw calls of every place (C-05, highest view)
+| Place | Low (150) | Medium (350) | High (450) |
+|---|---|---|---|
+| hub | 148 | 339 | 406 |
+| fish_market | 47 | 296 | 348 |
+| docks | 52 | 281 | 312 |
+| nightclub | 62 | 262 | 286 |
+| road_ns_west | 45 | 238 | 240 |
+| range | 88 | 232 | 232 |
+| practice | 79 | 222 | 225 |
+| crime_scene | 84 | 216 | 216 |
+| glass_towers | 111 | 196 | 196 |
+| pier_zero | 103 | 186 | 186 |
+| road_crossing | 45 | 183 | 210 |
+| heist:9 | 70 | 182 | 182 |
+| tutorial_lane | 135 | 179 | 179 |
+| metro | 22 | 178 | 178 |
+| road_ew_north | 45 | 175 | 175 |
+| apartments | 14 | 165 | 165 |
+| road_ns_east | 31 | 163 | 163 |
+| date:bonfire | 118 | 162 | 162 |
+| rooftops | 19 | 159 | 166 |
+| heist:0 | 57 | 158 | 158 |
+| fort | 82 | 151 | 151 |
+| prison | 149 | 149 | 149 |
+| tutorial_docks | 109 | 147 | 147 |
+| drift | 96 | 142 | 142 |
+| heist:12 | 61 | 141 | 141 |
+| containers | 37 | 138 | 147 |
+
+The rest (Low/Medium/High): market 5/112/112 · warehouses 13/108/108 · date:rooftop 59/98/98 · business:warehouse 81/92/92 · business:cafe 70/84/84 · date:night_market 38/84/84 · business:garage 72/83/83 · business:courier 72/83/83 · fight_club 78/78/78 · business:workshop 67/78/78 · business:tea_stall 63/77/77 · business:shop 58/69/69 · crew_hq:4 69/69/69 · safehouse:boat 67/68/68 · safehouse:basement 67/68/68 · crew_hq:3 68/68/68 · safehouse:loft 66/67/67 · crew_hq:2 58/58/58 · hideout 40/50/50 · date:ferris_wheel 27/41/39 · last_train 32/39/39 · crew_hq:1 36/36/36 · train_ride 35/35/35.
+
+How it is counted now: all props of the map must be loaded, things behind walls get time to drop out, and the highest of four frames counts. Before, the same view gave 46 in one run and 16 in the next. **The full market is the tightest place: 148 of 150 on Low and 339 of 350 on Medium.** The prison has 1 to spare on Low.
 
 ## Asks for the Lead
+- **CI needs a small change before this reaches `main` (`ci.yml`, the draw-call step):** the check now measures 95 views instead of 45 and will not fit in its 900 seconds in one go. Please run it once per tier, for example `for t in low medium high; do timeout 900 xvfb-run -a godot --path . --resolution 320x180 res://tests/tools/draw_call_check.tscn -- --tier $t 2>&1 | tee drawcalls_$t.log; grep -q "DRAW CALL CHECK PASS" drawcalls_$t.log; done`. `--places` and `--no-places` halve a tier again. Here a whole tier takes 5 to 8 minutes, half a tier 1.5 to 5.
 - **Drops on guns indoors:** guns show rain drops whenever it rains. To dry them under a roof, set the instance shader parameter `wet` to 0 on the gun's meshes (as `tint` is set for skins) where `weather.indoors` is known.
 - **Scope crosshair:** in the 1280 × 720 pictures only the lower post of the crosshair is visible; the two thin lines (0.12 mm in `view_model.gd`, `_make_reticle()`) are thinner than a pixel. About 0.3 mm would show.
 - **The brief calls the Garuda a motorbike; in the game it is an SUV** (`garuda.tres`, `car_look.gd`, D-1369). So C-03 will do the Tez only, and its two-round-dial idea is left out unless you want a second bike.
@@ -105,3 +142,4 @@ Pictures: V = `C-01-vehicles.webp`, G = `C-01-guns.webp`, P = `C-01-places.webp`
 
 ## Proposed ticket
 - **C-18 · The Dabba van's driving position (S).** Worse than most tickets above: you can't see the wheel, the dials or your hands. Lower the dash or bring it forward for this model so all three are in view, as in the other cars. I will do it together with C-16 unless the Lead wants it earlier.
+- **C-19 · LAST CALL on the Low setting (L).** On Low the whole Harbour is still plain coloured boxes without surfaces (`Greybox.use_realism()` is off, decided in D-1055 when Low had no room). It draws only 62 of its 150 calls today, so there is room for real surfaces and the nearest details. This is what players with cheap phones see. Picture: `renders/C-05-low.webp`.
