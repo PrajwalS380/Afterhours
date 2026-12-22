@@ -102,6 +102,7 @@ func build(seed_value: int) -> void:
 			Vector3(92, 0, 160), Vector3(-108, 0, 40)]:
 		_payphone(p)
 	_shop_rows()
+	_bazaar()
 	_port()
 	if palette.realistic:   # realism pass beside the Docks (D-1136): photoscanned materials and props, screens only
 		HarbourDressing.materials(_batch)
@@ -204,7 +205,70 @@ var cargo: Array = []                ## the added containers: {sector, pos, turn
 var port: Array = []                 ## what was placed: {sector, id, pos, yaw}
 
 
-func _port() -> void:
+## Market Square's bazaar (D-1572): double rows of stalls round the square with ways through at the middle of every
+## side and at the corners, more between the carts and the old ring, and the banyan. Real cover, the same everywhere.
+var bazaar: Array = []               ## what was placed: {id, pos, yaw}
+const BANYAN := Vector3(-17.0, 0, -17.0)
+
+
+func _bazaar() -> void:
+	var c := sector_center("market")
+	var points := _keep_clear()
+	var before := _batch.footprints.duplicate()          # the rows' own spacing is fixed below
+	_bazaar_put("banyan", c + BANYAN, 0.0, points, before)
+	before = _batch.footprints.duplicate()
+	var n := 0
+	for side in 4:
+		var b := Basis(Vector3.UP, side * PI * 0.5)
+		for t: float in [-21.2, -16.8, -12.4, -8.0, 8.0, 12.4, 16.8, 21.2]:
+			for out: float in [0.0, 1.0]:                # back to back: one faces the square, one the street
+				n += 1
+				_bazaar_put(BazaarParts.STALLS[(n * 3 + side + n / 5) % 4], c + b * Vector3(t, 0, 33.6 + out * 2.3), side * PI * 0.5 + (0.0 if out > 0.0 else PI), points, before)
+		if palette.realistic:                            # one warm pool over each half row
+			for t: float in [-14.6, 14.6]:
+				var l := SpotLight3D.new()
+				l.position = c + b * Vector3(t, 6.5, 34.8)
+				l.rotation_degrees.x = -90.0
+				l.light_color = Color(1.0, 0.74, 0.42)
+				l.light_energy = 26.0
+				l.set_meta("shine", 2.0)
+				l.spot_range = 13.0
+				l.spot_angle = 62.0
+				add_child(l)
+				sector_lights["market"].append(l)
+	if palette.realistic:
+		for ix: float in [-1.0, 1.0]:                    # the square is paved, not tarmac: worn stone flags, flush
+			for iz: float in [-1.0, 1.0]:
+				_batch.box("market", c + Vector3(ix * 19.0, 0.008, iz * 19.0), Vector3(38, 0.016, 38), "plaza", Vector3.ZERO, false)
+		for spot: Array in [[BANYAN + Vector3(3.4, 5.2, 3.4), 24.0], [Vector3(11, 7.0, 11), 30.0], [Vector3(-11, 7.0, 13), 30.0], [Vector3(13, 7.0, -11), 30.0]]:
+			var l := SpotLight3D.new()                   # under the tree, and from the festoons over the middle
+			l.position = c + (spot[0] as Vector3)
+			l.rotation_degrees.x = -90.0
+			l.light_color = Color(1.0, 0.8, 0.52)
+			l.light_energy = spot[1]
+			l.set_meta("shine", 0.6)
+			l.spot_range = 14.0
+			l.spot_angle = 66.0
+			add_child(l)
+			sector_lights["market"].append(l)
+	for i in 12:                                         # an inner ring between the carts and the old stalls
+		var a := (i + 0.5) * TAU / 12.0
+		_bazaar_put(BazaarParts.STALLS[(i * 5 + 1) % 4], c + Vector3(cos(a) * 25.5, 0, sin(a) * 25.5), -a - PI * 0.5, points, before)
+
+
+func _bazaar_put(id: String, at: Vector3, yaw: float, points: Array, solid: Array) -> void:
+	var basis := Basis(Vector3.UP, yaw)
+	if not _room_for(BazaarParts.BODIES[id], at, basis, points, solid):
+		return
+	for b: Array in BazaarParts.BODIES[id]:
+		_batch.box("market", at + basis * (b[0] as Vector3), b[1], GreyboxBatch.INVISIBLE if palette.realistic else "stall", Vector3(0, rad_to_deg(yaw), 0))
+	bazaar.append({"id": id, "pos": at, "yaw": yaw})
+	if palette.realistic:
+		models.append({"sector": "market", "id": id, "xf": Transform3D(basis, at)})
+
+
+## Where nothing solid may be put: landing and extraction points, phones, loot, ladders, vaults.
+func _keep_clear() -> Array:
 	var points: Array = extraction_points.values() + payphones + INSERTIONS
 	for lp: Dictionary in loot_points:
 		points.append(lp.pos)
@@ -212,6 +276,11 @@ func _port() -> void:
 		points.append(l.position)
 	for v: Dictionary in vaults:
 		points.append(v.front)
+	return points
+
+
+func _port() -> void:
+	var points := _keep_clear()
 	_cargo(points)
 	for spot: Array in PORT:
 		var basis := Basis(Vector3.UP, deg_to_rad(spot[3]))
@@ -281,10 +350,14 @@ func _container(sector: String, at: Vector3, turned: bool, rng: RandomNumberGene
 
 ## Room for `id` at `at`: 1.2 m clear of every solid box, 1.6 m of loot, ladders and the like.
 func _port_room(id: String, at: Vector3, basis: Basis, points: Array) -> bool:
-	for b: Array in PortParts.BODIES[id]:
+	return _room_for(PortParts.BODIES[id], at, basis, points, _batch.footprints)
+
+
+func _room_for(parts: Array, at: Vector3, basis: Basis, points: Array, solid: Array) -> bool:
+	for b: Array in parts:
 		var ab := Transform3D(basis, at + basis * (b[0] as Vector3)) * AABB((b[1] as Vector3) * -0.5, b[1])
 		var r := Rect2(ab.position.x, ab.position.z, ab.size.x, ab.size.z)
-		for f: Dictionary in _batch.footprints:
+		for f: Dictionary in solid:
 			if f.chunk != "ground" and f.top > 0.2 and r.grow(1.2).intersects(f.rect):
 				return false
 		for p: Vector3 in points:

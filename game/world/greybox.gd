@@ -224,6 +224,10 @@ func _real_material(kind: String) -> Material:
 			var pv := _concrete(Color("605d55"), 0.5)
 			pv.set_shader_parameter("panel", Vector2(0.6, 0.6))
 			return pv
+		"plaza":   # D-1572: Market Square's worn basalt and sandstone flags, wet
+			var pz := _concrete(Color("7a7263"), 0.35)
+			pz.set_shader_parameter("panel", Vector2(1.1, 0.75))
+			return pz
 		"tile":   # indoor floors (heist interiors, DR-055): big polished tiles, dry, a little grime in the joints
 			var tile := _concrete(Color("8b8880"), 0.12)
 			tile.set_shader_parameter("panel", Vector2(1.2, 1.2))
