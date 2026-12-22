@@ -71,3 +71,33 @@ func test_the_palms_reach_what_they_hold() -> void:
 	h.free()
 	v.free()
 	look.free()
+
+
+func test_people_move_with_the_vehicle_and_get_up_again() -> void:      # D-1608
+	var look := _look("tez")
+	var v := Vehicle.create(look.data, false)
+	var h := StandInHuman.new()
+	add_child(h)
+	look.global_position = Vector3(5, 0, -40)
+	look.reset_physics_interpolation()
+	look.seat_person(h, 0, v)
+	assert_true(h.global_position.distance_to(look.global_position) < 1.0, "on the bike wherever it is")
+	assert_eq(h.pose, StandInHuman.Pose.SIT)
+	VehicleLook.unseat(h)
+	assert_true(h.seating.is_empty() and not h.top_level and h.position == Vector3.ZERO, "and back on their feet afterwards")
+	h.free()
+	v.free()
+	look.free()
+
+
+func test_city_drivers_are_shared_out() -> void:                          # D-1608
+	var t := Traffic.new()
+	add_child(t)
+	t.set_process(false)
+	t._hire(3)
+	assert_eq(t.drivers.size(), 3)
+	for d in t.drivers:
+		assert_false(d.visible, "drivers wait out of sight until they have a vehicle")
+	t._hire(2)
+	assert_eq(t.drivers.size(), 2, "starting again replaces them")
+	t.queue_free()

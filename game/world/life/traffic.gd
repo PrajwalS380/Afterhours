@@ -16,6 +16,8 @@ var max_cars := 4
 var _next_in: Array = []
 var _rng := RandomNumberGenerator.new()
 var _data := {}
+var drivers: Array[StandInHuman] = []   ## D-1608: the people at the wheel, made while the scene loads and used in turn
+var drive_everything := true            ## false on Low: only bikes and autos show their driver (cars have dark glass)
 
 
 func start(seed_value: int, cap := -1) -> void:
@@ -26,13 +28,40 @@ func start(seed_value: int, cap := -1) -> void:
 	max_cars = cap
 	if DisplayServer.get_name() != "headless":
 		VehicleLook.prewarm(MODELS)     # build each model's meshes now, while the scene loads, not mid-drive
+		drive_everything = cap > 1
+		_hire(cap)
 	_next_in.clear()
 	for l in lanes:
 		_next_in.append(_rng.randf_range(0.0, GAP_S.y))
 
 
+## People to drive: ordinary passers-by, each their own look, waiting out of sight between trips.
+func _hire(count: int) -> void:
+	for d in drivers:
+		d.queue_free()
+	drivers.clear()
+	for i in count:
+		var h := StandInHuman.new()
+		h.driven = true
+		AvatarRecipe.random(_rng).apply_to(h)
+		h.accent = h.jacket.darkened(0.3)
+		h.visible = false
+		h.animate = false
+		add_child(h)
+		drivers.append(h)
+
+
 func _process(delta: float) -> void:
 	step(delta)
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	for c: Dictionary in cars:
+		var h: StandInHuman = c.driver
+		if h == null:
+			continue
+		var v: Vehicle = c.vehicle
+		v.look.seat_person(h, 0, v)
+		c.settle = maxf(0.0, c.settle - delta)                       # long enough to take the pose, then only up close
+		h.animate = c.settle > 0.0 or (cam != null and cam.global_position.distance_to(h.global_position) < 30.0)
 
 
 func step(delta: float) -> void:
@@ -53,6 +82,8 @@ func step(delta: float) -> void:
 		v.braking = want < c.speed - 0.5
 		if c.t >= length:
 			cars.erase(c)
+			if c.driver:
+				(c.driver as StandInHuman).visible = false
 			v.queue_free()
 			continue
 		v.global_position = (lane.from as Vector3).lerp(lane.to, c.t / length)
@@ -80,6 +111,7 @@ func _spawn(i: int) -> void:
 	var d: VehicleData = _data[id]
 	var v := Vehicle.create(d, DisplayServer.get_name() != "headless")
 	v.ambient = true
+	v.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF     # moved every frame, not every tick: nothing to smooth
 	var lane: Dictionary = lanes[i]
 	var dir: Vector3 = ((lane.to as Vector3) - lane.from).normalized()
 	add_child(v)
@@ -89,4 +121,13 @@ func _spawn(i: int) -> void:
 	v.global_position = lane.from
 	v.rotation.y = atan2(-dir.x, -dir.z)
 	var cruise := minf(d.max_speed * 0.45, _rng.randf_range(7.0, 12.0))
-	cars.append({"vehicle": v, "lane": i, "t": 0.0, "speed": cruise, "cruise": cruise})
+	var who: StandInHuman = null
+	if v.look and (drive_everything or d.kind != "car"):
+		for h in drivers:
+			if not h.visible:
+				who = h
+				break
+	if who:
+		who.visible = true
+		v.look.seat_person(who, 0, v)
+	cars.append({"driver": who, "settle": 1.0, "vehicle": v, "lane": i, "t": 0.0, "speed": cruise, "cruise": cruise})

@@ -256,22 +256,11 @@ func _process(_delta: float) -> void:
 func _sit_in_vehicle() -> void:
 	if vehicle == null or vehicle.look == null or not is_instance_valid(vehicle):
 		if not human.seating.is_empty():
-			human.seating = {}
-			human.transform = Transform3D.IDENTITY
-			human.reset_physics_interpolation()
+			VehicleLook.unseat(human)
 		return
-	var seat_at: Dictionary = vehicle.look.seating(vehicle_seat, vehicle)
-	var feet: Vector3 = vehicle.data.seats[vehicle_seat] - Vector3(0, 0.5, 0)
-	var own := {"recline": seat_at.recline, "hips": (seat_at.hips as Vector3) - feet, "feet": [], "hands": [],
-		"bars": seat_at.bars, "grip": seat_at.grip, "look": clampf(vehicle.steer * 0.9, -0.5, 0.5) if vehicle_seat == 0 else 0.0}
-	for i in 2:
-		own.feet.append((seat_at.feet[i] as Vector3) - feet)
-		own.hands.append((seat_at.hands[i] as Vector3) - feet)
-	human.seating = own
-	var at := vehicle.look.get_global_transform_interpolated() * Transform3D(Basis(), feet)
+	vehicle.look.seat_person(human, vehicle_seat, vehicle)
 	if _leaning_out():
-		at.basis = Basis(Vector3.UP, rotation.y)
-	human.global_transform = at
+		human.global_basis = Basis(Vector3.UP, rotation.y)
 
 
 ## Just in front of the eyes of the seated body, wherever the vehicle leans or bounces (the first-person camera, D-1606);

@@ -383,6 +383,32 @@ func seating(seat: int, _v: Vehicle) -> Dictionary:
 	return _sit(s, 0.14, floor_height(), 0.42)
 
 
+## Puts `human` in `seat`, moving and leaning with the vehicle (players and the city's drivers).
+func seat_person(human: StandInHuman, seat: int, v: Vehicle) -> void:
+	var s := seating(seat, v)
+	var feet := data.seats[seat] - Vector3(0, 0.5, 0)      # where a seated person's body starts
+	var own := {"recline": s.recline, "hips": (s.hips as Vector3) - feet, "feet": [], "hands": [],
+		"bars": s.bars, "grip": s.grip, "look": clampf(v.steer * 0.9, -0.5, 0.5) if seat == 0 else 0.0}
+	for i in 2:
+		own.feet.append((s.feet[i] as Vector3) - feet)
+		own.hands.append((s.hands[i] as Vector3) - feet)
+	human.seating = own
+	human.pose = StandInHuman.Pose.SIT
+	# placed exactly on what is drawn this frame: a person smoothed on their own would shake against a fast vehicle
+	human.top_level = true
+	human.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	human.global_transform = get_global_transform_interpolated() * Transform3D(Basis(), feet)
+
+
+## Back on their own feet.
+static func unseat(human: StandInHuman) -> void:
+	human.seating = {}
+	human.top_level = false
+	human.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
+	human.transform = Transform3D.IDENTITY
+	human.reset_physics_interpolation()
+
+
 func floor_height() -> float:
 	return 0.375
 
