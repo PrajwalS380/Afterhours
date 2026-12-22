@@ -509,6 +509,13 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-518 | Every place to the royal entry's level, one at a time (D-1558). | D-1558 | after L-517 |
 | L-519 | Rename the game to KAALVANSH everywhere: name checks, logo, app name, texts, store text, docs (D-1560). | D-1560 | after L-518 |
 | L-520 | Replace the remaining Poly Haven surfaces and props with our own, place by place, never looking worse than what they replace (D-1565). | D-1565 | with L-518 |
+| L-521 | Measure 24-player LAST CALL (server tick, phone speed), then decide on bigger matches and map. | D-1569 | planned |
+| L-522 | Best-moment replay after a match, ready to share. | D-1569 | planned, next |
+| L-523 | Results screen shows one unfinished thread. | D-1569 | planned |
+| L-524 | One new thing in the city every week. | D-1569 | planned |
+| L-525 | App open to match in under 60 s; first fight within 90 s. | D-1569 | planned |
+| L-526 | After each match: what you did better than last time. | D-1569 | planned |
+| L-527 | Optional "enough for tonight" reminder. | D-1569 | planned |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |

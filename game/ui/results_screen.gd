@@ -99,6 +99,8 @@ func show_results(results: Dictionary, you: String) -> void:
 	verdict.add_child(_label(line_text, 40, Color.WHITE))
 	if status != "":
 		verdict.add_child(_label(status, 20, Color("7dff9a") if status.begins_with("Extracted") else UiKit.MUTED))
+	if str(results.get("rival_line", "")) != "":   # D-1570: whoever beat you, or the score you settled
+		box.add_child(_label(str(results.rival_line), 24, UiKit.CYAN))
 	if results.has("case_file_found"):
 		box.add_child(_label(UiKit.t("You got out with %d clue(s). Open Case Files → Evidence board to work out who did it.")
 			% int(results.case_file_found), 20, Color("fff1c9")))
@@ -115,7 +117,7 @@ func show_results(results: Dictionary, you: String) -> void:
 		box.add_child(_label(xp_head + "   (extraction %d · Cash %d · eliminations %d · revives %d · damage %d)" % [
 			xp.extracted, xp.cash, xp.eliminations, xp.revives, xp.damage], 20, UiKit.MUTED if practice else Color("7dff9a")))
 	if practice:
-		box.add_child(_label(UiKit.t("Practice match: no XP, coins or rank are given, and nothing is saved."), 18, Color("fff1c9")))
+		box.add_child(_label(UiKit.t("Practice match: no XP, coins or rank are given."), 18, Color("fff1c9")))
 
 	# Standings: one strip per duo, yours lit with a neon edge.
 	box.add_child(_label(UiKit.t("STANDINGS"), 16, UiKit.MUTED))

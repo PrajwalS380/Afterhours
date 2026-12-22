@@ -307,6 +307,18 @@ msgstr ""
 msgid "%s is contested: clear it!"
 msgstr ""
 
+#: game/modes/last_call/rivals.gd
+msgid "%s is here tonight."
+msgstr ""
+
+#: game/modes/last_call/rivals.gd
+msgid "%s is here tonight. Last time: %s."
+msgstr ""
+
+#: game/modes/last_call/rivals.gd
+msgid "%s is here tonight. They are %d ahead of you."
+msgstr ""
+
 #: game/modes/fight_club/fight_club_match.gd
 msgid "%s left the venue"
 msgstr ""
@@ -373,6 +385,10 @@ msgstr ""
 
 #: game/scenes/hub/hub.gd
 msgid "%s waved at you"
+msgstr ""
+
+#: game/modes/last_call/rivals.gd
+msgid "%s will remember this. You %d, them %d."
 msgstr ""
 
 #: game/modes/territory/territory_rules.gd
@@ -5300,7 +5316,7 @@ msgid "Practice defending it"
 msgstr ""
 
 #: game/ui/results_screen.gd
-msgid "Practice match: no XP, coins or rank are given, and nothing is saved."
+msgid "Practice match: no XP, coins or rank are given."
 msgstr ""
 
 #: game/ui/social/fight_club_screen.gd
@@ -5937,6 +5953,10 @@ msgstr ""
 
 #: game/ui/social/safety_center.gd
 msgid "Scams to watch for"
+msgstr ""
+
+#: game/modes/last_call/last_call.gd game/modes/last_call/rivals.gd
+msgid "Score settled with %s."
 msgstr ""
 
 #: game/ui/social/heist_targets_screen.gd

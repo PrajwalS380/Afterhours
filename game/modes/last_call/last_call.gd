@@ -258,6 +258,7 @@ func _build_ui() -> void:
 	for b in bodies:
 		b.downed.connect(func(by: Node) -> void: hud.kill(by, _name(by), _name(b), true))
 		b.died.connect(func(by: Node) -> void: hud.kill(by, _name(by) if by else "Bleed-out", _name(b), false))
+	_start_rivals()
 
 
 func _top_label(y: float, font_size: int) -> Label:
@@ -380,6 +381,8 @@ func _on_match_ended(results: Dictionary) -> void:
 	_layer.add_child(_results)
 	if mode == "case_file":
 		_save_case_clues(results)
+	if rivals:
+		results["rival_line"] = rivals.result_line(_rival_lost, _rivals_settled)
 	_results.show_results(results, "You")
 	if online:
 		_show_match_progress()
@@ -418,6 +421,37 @@ func _save_case_clues(results: Dictionary) -> void:
 	store.add_secured(str(case_file.case_id), mine)
 	if BackendService.status == BackendService.Status.CONNECTED:
 		store.sync(str(case_file.case_id), SocialApi.new())
+
+
+var rivals: Rivals = null            ## D-1570: only in matches against bots on this phone
+var _rival_lost := ""
+var _rivals_settled: Array = []
+
+
+## Bots who beat you are remembered; tonight's rival is announced as the match starts.
+func _start_rivals() -> void:
+	if online or DisplayServer.get_name() == "headless" and rivals == null:
+		return
+	if rivals == null:
+		rivals = Rivals.open()
+	rivals.start_match()
+	var here := rivals.in_match(bodies.map(func(b: PlayerBody) -> String: return b.display_name))
+	if here != "":
+		hud.feed(rivals.briefing(here))
+		hud.toast(rivals.briefing(here), 5.0)
+	player.died.connect(func(by: Node) -> void:
+		var recap := DeathRecap.of(player, by)
+		var place: String = HarbourMap.SECTOR_NAMES.get(HarbourMap.sector_at(player.global_position), "")
+		if rivals.lost_to(str(recap.killer), place, str(recap.weapon)):
+			_rival_lost = Rivals.bot_name(str(recap.killer)))
+	for b in bodies:
+		if b == player:
+			continue
+		b.died.connect(func(by: Node) -> void:
+			var from: Variant = b.last_hit.get("from")   # finished by you, or bled out after you knocked them down
+			if (by == player or (by == null and is_instance_valid(from) and from == player)) and rivals.beat(b.display_name):
+				_rivals_settled.append(Rivals.bot_name(b.display_name))
+				hud.toast(UiKit.t("Score settled with %s.") % Rivals.bot_name(b.display_name), 4.0))
 
 
 var _progress_before := {}

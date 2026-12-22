@@ -233,6 +233,15 @@ msgstr ""
 msgid "%s is contested: clear it!"
 msgstr ""
 
+msgid "%s is here tonight."
+msgstr ""
+
+msgid "%s is here tonight. Last time: %s."
+msgstr ""
+
+msgid "%s is here tonight. They are %d ahead of you."
+msgstr ""
+
 msgid "%s left the venue"
 msgstr ""
 
@@ -282,6 +291,9 @@ msgid "%s was knocked off the roof in the tunnel."
 msgstr ""
 
 msgid "%s waved at you"
+msgstr ""
+
+msgid "%s will remember this. You %d, them %d."
 msgstr ""
 
 msgid "%s win TERRITORY ZERO."
@@ -3977,7 +3989,7 @@ msgstr ""
 msgid "Practice defending it"
 msgstr ""
 
-msgid "Practice match: no XP, coins or rank are given, and nothing is saved."
+msgid "Practice match: no XP, coins or rank are given."
 msgstr ""
 
 msgid "Practice night (bots)"
@@ -4455,6 +4467,9 @@ msgid "Say it"
 msgstr ""
 
 msgid "Scams to watch for"
+msgstr ""
+
+msgid "Score settled with %s."
 msgstr ""
 
 msgid "Scout & plan with your crew"
