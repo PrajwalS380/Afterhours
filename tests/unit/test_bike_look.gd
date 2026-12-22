@@ -52,7 +52,7 @@ func test_steering_and_wheels_move() -> void:
 	v.steer = 0.3
 	b.animate(v, 0.1)
 	var steer: Node3D = b.find_child("Steer", true, false)
-	assert_true(absf(steer.rotation.y + 0.3) < 0.001, "the bars turn")
+	assert_true(absf(steer.rotation.y - 0.3) < 0.001, "the bars turn the way the bike goes (D-1606)")
 	var wheel: Node3D = (b.find_child("RearWheel", true, false) as Node3D).get_child(0)
 	assert_true(absf(wheel.rotation.x) > 0.1, "the wheels roll")
 	v.queue_free()

@@ -233,13 +233,11 @@ func _process(_delta: float) -> void:
 	human.emote = emote
 	if puppet:
 		swimming = in_water()                 # others drawn from snapshots: the pose follows where they are
-	# Behind a car's tinted glass you're hidden, unless you're turned to shoot out of the window; on a bike, seen.
-	human.visible = vehicle == null or vehicle.data.kind != "car" \
-		or absf(angle_difference(rotation.y, vehicle.global_rotation.y)) > 0.35
+	_sit_in_vehicle()
 	human.pose = StandInHuman.Pose.SWIM if swimming else StandInHuman.Pose.SIT if seated or vehicle else StandInHuman.Pose.DOWNED if vitals.life == Vitals.Life.DOWNED else (
 		StandInHuman.Pose.PRONE if stance == Stance.PRONE else (
 		StandInHuman.Pose.CROUCH if stance == Stance.CROUCH else StandInHuman.Pose.STAND))
-	human.armed = current_weapon() != null and using_med == ""
+	human.armed = current_weapon() != null and using_med == "" and (vehicle == null or _leaning_out())   # riding, the gun is slung (D-1606)
 	if current_weapon() and current_weapon().data and human.gun_id != current_weapon().data.id:
 		human.gun_id = current_weapon().data.id
 	if current_weapon() and human.gun_attachments != current_weapon().attachments:
@@ -251,6 +249,43 @@ func _process(_delta: float) -> void:
 	human.sprinting = is_sprinting
 	var cam := get_viewport().get_camera_3d()
 	human.animate = cam != null and cam.global_position.distance_to(global_position) < HUMAN_RANGE + 5.0
+
+
+## D-1606: people are seen in cars too (cars drove about empty), seated in the vehicle as it leans and bounces, holding
+## the wheel or the bars. Looks only: hitboxes and the seat's position don't change.
+func _sit_in_vehicle() -> void:
+	if vehicle == null or vehicle.look == null or not is_instance_valid(vehicle):
+		if not human.seating.is_empty():
+			human.seating = {}
+			human.transform = Transform3D.IDENTITY
+			human.reset_physics_interpolation()
+		return
+	var seat_at: Dictionary = vehicle.look.seating(vehicle_seat, vehicle)
+	var feet: Vector3 = vehicle.data.seats[vehicle_seat] - Vector3(0, 0.5, 0)
+	var own := {"recline": seat_at.recline, "hips": (seat_at.hips as Vector3) - feet, "feet": [], "hands": [],
+		"bars": seat_at.bars, "grip": seat_at.grip, "look": clampf(vehicle.steer * 0.9, -0.5, 0.5) if vehicle_seat == 0 else 0.0}
+	for i in 2:
+		own.feet.append((seat_at.feet[i] as Vector3) - feet)
+		own.hands.append((seat_at.hands[i] as Vector3) - feet)
+	human.seating = own
+	var at := vehicle.look.get_global_transform_interpolated() * Transform3D(Basis(), feet)
+	if _leaning_out():
+		at.basis = Basis(Vector3.UP, rotation.y)
+	human.global_transform = at
+
+
+## Just in front of the eyes of the seated body, wherever the vehicle leans or bounces (the first-person camera, D-1606);
+## Vector3.INF when not seated or turned to shoot (then the usual eye point, which shots are measured from, is right).
+func seated_eye() -> Vector3:
+	if human == null or human.seating.is_empty() or vehicle == null or _leaning_out():
+		return Vector3.INF
+	var tilt := Basis(Vector3.RIGHT, float(human.seating.recline))
+	return human.global_transform * ((human.seating.hips as Vector3) + tilt * Vector3(0, 0.62, 0) + Vector3(0, 0.13, -0.15))
+
+
+## Turned in the seat to shoot out of the window.
+func _leaning_out() -> bool:
+	return vehicle != null and absf(angle_difference(rotation.y, vehicle.global_rotation.y)) > 0.35
 
 
 # ---------------------------------------------------------------- the per-tick rule

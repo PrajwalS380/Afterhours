@@ -86,3 +86,52 @@ func test_a_shot_kicks_the_gun_back() -> void:
 		rig._process(1.0 / 30.0)
 	assert_true(rig.view_model._gun.position.z > rest.z + 0.005, "recoil pushes it back toward the eye")
 	_free(a)
+
+
+func test_the_hands_are_the_players_own() -> void:          # D-1607
+	MatchPerson.force = true
+	var who := StandInHuman.new()
+	var t0 := Time.get_ticks_msec()
+	RealHands.warm(who)
+	print("      hands cut in %d ms" % (Time.get_ticks_msec() - t0))
+	for gun: String in GunLook.HOLDS:
+		var h := RealHands.build(gun, who)
+		var skins := h.find_children("skin_*", "MeshInstance3D", true, false)
+		assert_true(skins.size() == 2, "%s: two bare hands" % gun)
+		assert_true(h.find_children("cloth_*", "MeshInstance3D", true, false).size() == 2, "%s: two sleeves" % gun)
+		var spec: Dictionary = GunLook.HOLDS[gun]
+		var grip := GunLook.P(spec.grip[0], spec.grip[1])
+		for m: MeshInstance3D in skins:
+			if not String(m.name).ends_with("r"):
+				continue
+			var near := 9.0
+			var tip := 0.0
+			for v in (m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				var p := m.transform * v
+				near = minf(near, p.distance_to(grip))
+				if absf(p.x) < 0.05:
+					tip = minf(tip, p.z - grip.z)
+			assert_true(near < 0.035, "%s: the hand is on the grip (%.3f)" % [gun, near])
+			if DisplayServer.get_name() == "headless":
+				continue                          # no renderer, no finger shapes
+			assert_true(tip < -0.06 and tip > -0.16, "%s: the first finger lies forward along the frame (%.3f)" % [gun, tip])
+		h.free()
+	who.free()
+	MatchPerson.force = false
+
+
+func test_hands_close_on_the_realistic_body() -> void:      # D-1606
+	MatchPerson.force = true
+	var h := StandInHuman.new()
+	add_child(h)
+	h.driven = true
+	h.fight = "guard"
+	for i in 30:
+		h._pose(0.1)
+	var closed := 0.0
+	for m in h._person:
+		if m.has_meta("hands"):
+			closed = m.get_blend_shape_value(m.get_meta("hands").x)
+	assert_true(closed > 0.8, "a fighter's hands are fists (%.2f)" % closed)
+	h.free()
+	MatchPerson.force = false

@@ -815,6 +815,26 @@ func _controls(k: PartKit) -> void:
 	k.blob("metal_dark", Color(0.06, 0.06, 0.065), V(-0.34, 0.22, -0.14), Vector3(0.03, 0.008, 0.02), Basis(), 0.3)
 
 
+## D-1606: the rider leans to the bars with both palms on the grips (which turn with the fork) and the feet on the
+## pegs; a pillion sits upright, hands on the thighs, feet on the rear pegs.
+func seating(seat: int, _v: Vehicle) -> Dictionary:
+	var s := data.seats[seat]
+	var hips := s + Vector3(0, 0.07, 0.0)
+	var out := {"hips": hips, "recline": -0.3 if seat == 0 else 0.0, "feet": [], "hands": [],
+		"grip": 1.0 if seat == 0 else 0.0, "bars": [Vector3(1, 0, -0.3), Vector3(-1, 0, -0.3)]}
+	var bar_c := _fork(0.86, 0.0) + Vector3(0, sin(deg_to_rad(RAKE_DEG)), -cos(deg_to_rad(RAKE_DEG))) * -0.045
+	var mount := _steer.get_parent() as Node3D
+	var turned := mount.transform * _steer.transform * mount.transform.affine_inverse()
+	for side: float in [-1.0, 1.0]:
+		if seat == 0:
+			out.hands.append(turned * (bar_c + Vector3(side * 0.3, -0.02 + 0.3 ** 2 * 0.25, 0.02 + 0.3 ** 2 * 0.6)))
+			out.feet.append(V(-0.17, 0.41, side * 0.21))
+		else:
+			out.hands.append(hips + Vector3(side * 0.16, 0.12, -0.28))
+			out.feet.append(V(-0.53, 0.57, side * 0.18))
+	return out
+
+
 ## Wheels roll, the steering head turns about the raked axis, the bike leans into turns.
 func animate(v: Vehicle, delta: float) -> void:
 	_show_damage(v)
@@ -827,7 +847,7 @@ func animate(v: Vehicle, delta: float) -> void:
 	if _engine_on:
 		_tail_mat.emission_energy_multiplier = 4.0 if v.braking else 1.4
 	_spin = fmod(_spin + v.speed / data.wheel_radius * delta, TAU)
-	_steer.rotation.y = -v.steer
+	_steer.rotation.y = v.steer              # D-1606: into the turn (it pointed the other way)
 	for c in _front_spin.get_children():
 		(c as Node3D).rotation.x = -_spin
 	for c in _rear_spin.get_children():

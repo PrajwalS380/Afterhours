@@ -771,6 +771,43 @@ func _cockpit() -> Dictionary:
 		"hub": Vector3(seat0.x, belt + 0.025, -minf(-seat0.z + 0.5, dx - 0.18 - 0.1))}   # in front of the seat, clear of the dash
 
 
+## D-1606: the driver's hands at ten to two… quarter to three on the rim, going round with it as far as arms do before
+## they shift their grip; feet by the pedals.
+func seating(seat: int, v: Vehicle) -> Dictionary:
+	# hips low enough for the crown to clear the lining: people slide down a little in a low car
+	var s: Vector3 = data.seats[seat]
+	s.y = minf(s.y, _roof_at(s.z + 0.15) - 0.05 - 0.05 - 0.865)
+	if seat != 0:
+		return _sit(s, 0.2, floor_height(), 0.5 if seat == 1 else 0.36)
+	if _seat_at.is_empty():
+		_prepare()                                # a second car of a model reuses the meshes without measuring the cabin
+		_seat_at = _cockpit()
+	var at := _seat_at
+	var out := _sit(s, 0.2, floor_height(), minf(0.6, at.dx - 0.04 + s.z))
+	var turn := Basis(Vector3.UP, clampf(v.steer * 5.0, -1.0, 1.0))
+	for i in 2:
+		var hand := -1.0 if i == 0 else 1.0
+		out.hands[i] = (at.hub as Vector3) + (at.tilt as Basis) * (turn * Vector3(hand * 0.183, 0.0, -0.02))
+		out.bars[i] = (at.tilt as Basis) * (turn * Vector3(-hand * 0.1, 0.0, -1.0)).normalized()     # thumbs up the rim
+	out.grip = 1.0
+	var wide := (at.hub as Vector3) + (at.tilt as Basis) * Vector3(0.183, 0, 0)
+	while out.recline > -0.2 and ((out.hips as Vector3) + Basis(Vector3.RIGHT, out.recline) * Vector3(0.2, 0.52, 0)).distance_to(wide) > 0.57:
+		out.recline -= 0.04                       # a wheel further off: the back comes forward to keep the elbows bent
+	return out
+
+
+## The roof's height above `z` (vehicle space, + = back).
+func _roof_at(z: float) -> float:
+	var p := data.cabin_profile
+	for i in p.size() - 1:
+		if -z <= p[i].x and -z >= p[i + 1].x:
+			return lerpf(p[i].y, p[i + 1].y, (p[i].x + z) / (p[i].x - p[i + 1].x))
+	return 9.0
+
+
+var _seat_at := {}
+
+
 ## The parts of the cockpit that move (D-1605): the steering wheel turns with the front wheels and the instruments show
 ## the speed and the revs. Only drawn from near.
 func _build_cockpit(with_fine: bool) -> void:

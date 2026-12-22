@@ -240,6 +240,16 @@ func _hood(k: PartKit) -> void:
 	k.fine = false
 
 
+## D-1606: the driver's hands on the bar's grips, feet on the deck behind the front panel.
+func seating(seat: int, _v: Vehicle) -> Dictionary:
+	var out := _sit(data.seats[seat], 0.05 if seat == 0 else 0.15, 0.47, 0.34)
+	if seat == 0:
+		out.hands = [V(0.94, 1.02, -0.36), V(0.94, 1.02, 0.36)]
+		out.bars = [Vector3(1, 0, -0.2), Vector3(-1, 0, -0.2)]
+		out.grip = 1.0
+	return out
+
+
 ## Driver's seat, handlebar, meter, mirror; the passenger bench.
 func _inside(k: PartKit) -> void:
 	k.blob("leather", SEAT_COL, V(0.55, 0.62), Vector3(0.2, 0.05, 0.16), Basis(), 0.35)

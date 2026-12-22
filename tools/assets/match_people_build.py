@@ -62,8 +62,10 @@ def between(a, b):
     return np.eye(3) if np.linalg.norm(ax) < 1e-6 else turn(ax, np.arccos(np.clip(a @ b, -1, 1)))
 
 
-def reposer(base, a, pos):
-    """MakeHuman's pose (decimetres, facing +z) → StandInHuman's rest (metres, facing -z): one matrix per MakeHuman bone."""
+def reposer(base, a, pos, grip=""):
+    """MakeHuman's pose (decimetres, facing +z) → StandInHuman's rest (metres, facing -z): one matrix per MakeHuman bone.
+    grip: "L" or "R" closes that hand round a bar (the grip_l / grip_r movements, D-1606);
+    "T": the right hand with its first finger straight along a gun's frame (trigger_r, D-1607)."""
     flip = np.diag([-0.1, 0.1, -0.1])
     J = {b["name"]: flip @ pos[base["joints"][b["head"]]].mean(0) for b in base["bones"]}
     parent = {b["name"]: b["parent"] for b in base["bones"]}
@@ -107,16 +109,27 @@ def reposer(base, a, pos):
         M["ankle" + q] = (F, place["ankle" + q] - F @ J["foot." + s])
     # fingers: relaxed, a little curled (they close round a grip and hang naturally at the side)
     curl = {}
+    point, grip = grip == "T", "R" if grip == "T" else grip
     for s in "LR":
         E, _ = M["elbow_l" if s == "L" else "elbow_r"]
         across = J["finger2-1." + s] - J["finger5-1." + s]
         for f in range(2, 6):
             R, at = np.eye(3), np.zeros(3)
-            for j, deg in ((1, 28 + 5 * (f - 2)), (2, 42), (3, 26)):
+            for j, deg in ((1, 6), (2, 16), (3, 10)) if point and s == "R" and f == 2 else (((1, 42 + 5 * (f - 2)), (2, 72), (3, 52)) if grip == s else ((1, 28 + 5 * (f - 2)), (2, 42), (3, 26))):
                 n = f"finger{f}-{j}.{s}"
                 along = J[f"finger{f}-2.{s}"] - J[f"finger{f}-1.{s}"]
                 ax = across - along * (across @ along) / (along @ along)
                 r = turn(R @ ax, np.radians(deg) * (-1 if s == "L" else 1))
+                p = R @ J[n] + at
+                R, at = r @ R, r @ at + p - r @ p
+                curl[n] = (R, at)
+        if grip == s:                    # the thumb folds down over the fingers from the other side
+            along = J["finger3-2." + s] - J["finger3-1." + s]
+            R, at = np.eye(3), np.zeros(3)
+            for j, deg in ((1, 4), (2, 22), (3, 38)):
+                n = f"finger1-{j}.{s}"
+                t = J["finger1-3." + s] - J["finger1-2." + s]
+                r = turn(np.cross(R @ t, along), np.radians(deg))
                 p = R @ J[n] + at
                 R, at = r @ R, r @ at + p - r @ p
                 curl[n] = (R, at)
@@ -274,7 +287,7 @@ def build(src, sex):
     g.j["skins"].append({"joints": list(range(len(NAMES))), "skeleton": 0, "inverseBindMatrices": g.acc(ibm.reshape(-1, 16), "MAT4")})
     g.j["scenes"][0]["nodes"].append(0)
 
-    def mesh(name, q, w, uv, tri, col=None, morph=None, n=None, two=False):
+    def mesh(name, q, w, uv, tri, col=None, morph=None, n=None, two=False, morph_n=None):
         """q, w, uv are per corner; n: normals per corner."""
         used, inv = np.unique(tri.reshape(-1), return_inverse=True)
         tri = inv.reshape(-1, 3)
@@ -291,7 +304,7 @@ def build(src, sex):
         g.j["materials"].append({"name": name, "doubleSided": two})
         me = {"name": name, "primitives": [pr]}
         if morph:
-            pr["targets"] = [{"POSITION": g.acc(d[used].astype(np.float32), "VEC3", True), "NORMAL": g.acc(np.zeros_like(q, np.float32), "VEC3")} for d in morph.values()]
+            pr["targets"] = [{"POSITION": g.acc(d[used].astype(np.float32), "VEC3", True), "NORMAL": g.acc((np.zeros_like(q) if morph_n is None else morph_n[k][used]).astype(np.float32), "VEC3")} for k, d in morph.items()]
             me["extras"] = {"targetNames": list(morph)}
         g.j["meshes"].append(me)
         g.j["nodes"].append({"name": name, "mesh": len(g.j["meshes"]) - 1, "skin": 0})
@@ -307,6 +320,12 @@ def build(src, sex):
     uv = a["uvs"].reshape(-1, 2)[ui]
     nrm = H.normals(q, vi[tri])[vi]
     morph = {s: (put(p, WM) - q) for s, p in shaped.items()}
+    fists, fists_n = {}, {}
+    for s, name in (("L", "grip_l"), ("R", "grip_r"), ("T", "trigger_r")):    # hands closing round a wheel, a handlebar, a gun
+        A2, B2 = reposer(base, a, pos, s)
+        q2 = np.einsum("vb,bij,vj->vi", WM, A2, pos, optimize=True) + WM @ B2
+        fists[name] = (q2 - q)[vi]
+        fists_n[name] = H.normals(q2, vi[tri])[vi] - nrm
     headish = W15[:, [NAMES.index("head"), NAMES.index("neck")]].sum(1) > .5
     is_head = headish[vi][tri].all(1)
     face_c = np.zeros((len(vi), 4))
@@ -344,7 +363,7 @@ def build(src, sex):
         if cut != "tee":
             under |= limb("shoulder_l", "shoulder_r")
         hid |= under
-        mesh("skin_" + cut, q[vi], W15[vi], uv, tri[~is_head & ~hid[vi[tri]].all(1)], np.tile([[0., 0, 0, 1]], (len(vi), 1)), None, nrm)
+        mesh("skin_" + cut, q[vi], W15[vi], uv, tri[~is_head & ~hid[vi[tri]].all(1)], np.tile([[0., 0, 0, 1]], (len(vi), 1)), fists, nrm, False, fists_n)
         isl = islands(v2[t2], len(p))[v2]
         kind = np.zeros(len(v2), int)
         for i in np.unique(isl):

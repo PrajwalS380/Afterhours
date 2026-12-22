@@ -57,6 +57,7 @@ var live_face := {}                      ## PHN-005: shape → weight from an av
 var expression := ""                      ## AVA-012: force a face ("smile", "laugh", "surprise", "sad", "wink"); "" = from the emote
 var reach_side := 1.0                     ## where my partner is for paired emotes (DATE-007): 1 = my right, −1 = left
 var sprinting := false
+var seating := {}                         ## in a vehicle (D-1606): hips, recline, feet and hands in this body's space; {} = not
 var restraint := ""                       ## DR-058: "hands_up", "cuffed", "stunned"; "" = free
 var fight := ""                           ## DR-019 fists: "guard", "jab", "jab_hit", "heavy_load", "heavy_hit", "grab", "block",
 										##   "dodge", "stagger", "down", "ko"; "" = not fighting
@@ -812,6 +813,17 @@ func _pose(delta: float) -> void:
 	t.arm_yaw_l = 0.0                          # arms swung in across the body (holding a gun's fore-end)
 	t.arm_yaw_r = 0.0
 	t.gun_y = 0.0                              # the gun turned back against a bladed torso
+	t["hips_z"] = 0.0                          # in a vehicle (D-1606): hips on the seat, knees apart, wrists turned to the bar
+	t["leg_yaw_l"] = 0.0
+	t["leg_yaw_r"] = 0.0
+	t["roll_l"] = 0.0
+	t["roll_r"] = 0.0
+	# How closed each hand is (D-1606): loose at the side, fists in a fight, round a wheel, a bar or a gun.
+	t["grip_l"] = 0.9 if fight != "" else 0.0
+	t["grip_r"] = t.grip_l
+	if arm_aim:
+		t["grip_r"] = 0.85                    # with the first finger along the frame (see _close_hands)
+		t["grip_l"] = 0.6                     # the fore-end is thicker than a grip
 	t.torso_roll = 0.0
 	t.hips_roll = 0.0
 	t.hips_yaw = s * 0.08 * move
@@ -1064,12 +1076,14 @@ func _pose(delta: float) -> void:
 		t["hip_" + side] += 0.32 * lift
 		t["knee_" + side] -= 0.62 * lift
 	_feet(t)
+	if pose == Pose.SIT and not seating.is_empty():
+		_sit_in(t, arm_aim)
 	var k := 1.0 - exp(-14.0 * delta)
 	if _cur.is_empty():
 		_cur = t.duplicate()
 	for key in t:
 		_cur[key] = lerpf(_cur.get(key, t[key]), t[key], k)
-	_skel.set_bone_pose_position(_bone.hips, Vector3(0, _cur.hips_y, 0))
+	_skel.set_bone_pose_position(_bone.hips, Vector3(0, _cur.hips_y, _cur.get("hips_z", 0.0)))
 	_skel.set_bone_pose_rotation(_bone.hips, Quaternion.from_euler(Vector3(_cur.hips_x, _cur.hips_yaw + _turn.hips, _cur.get("hips_roll", 0.0))))
 	# The chest turns back from the hips about the upright axis, whatever the hips' own tilt: all the way when aiming
 	# (the gun stays on the aim), a little less otherwise, and the head makes up the difference.
@@ -1082,8 +1096,12 @@ func _pose(delta: float) -> void:
 	_skel.set_bone_pose_rotation(_bone.head, Quaternion.from_euler(Vector3(_cur.head_x, _cur.head_yaw - (_turn.hips - chest), _cur.get("head_roll", 0.0))))
 	for j in LIMB_JOINTS:
 		var out: float = _cur.arm_out_l if j == "shoulder_l" else _cur.arm_out_r if j == "shoulder_r" else 0.0
-		var yaw: float = _cur.arm_yaw_l if j == "shoulder_l" else _cur.arm_yaw_r if j == "shoulder_r" else _turn.leg("l") if j == "hip_l" else _turn.leg("r") if j == "hip_r" else 0.0
-		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], yaw, out)))
+		var yaw: float = _cur.arm_yaw_l if j == "shoulder_l" else _cur.arm_yaw_r if j == "shoulder_r" else _turn.leg("l") + _cur.get("leg_yaw_l", 0.0) if j == "hip_l" else _turn.leg("r") + _cur.get("leg_yaw_r", 0.0) if j == "hip_r" else 0.0
+		var q := Quaternion.from_euler(Vector3(_cur[j], yaw, out))
+		if j.begins_with("elbow"):
+			q *= Quaternion(Vector3.UP, _cur["roll_l" if j == "elbow_l" else "roll_r"])   # the forearm turns about its own length
+		_skel.set_bone_pose_rotation(_bone[j], q)
+	_close_hands()
 	_skel.set_bone_pose_rotation(_bone.gun, Quaternion.from_euler(Vector3(_cur.gun_x, _cur.gun_y, 0)))
 
 
@@ -1106,6 +1124,75 @@ func _reach(t: Dictionary, side: String, target: Vector3) -> void:
 	t["elbow_" + side] = PI - beta
 	t["arm_yaw_" + side] = swing
 	t["arm_out_" + side] = 0.0
+
+
+const THIGH := 0.43
+const SHIN := 0.39
+
+## Two-bone reach for a leg: the ankle on `target` (hip space, hips level), the knee up and forward.
+func _step_to(t: Dictionary, side: String, target: Vector3) -> void:
+	var d3 := target - Vector3(0.095 if side == "r" else -0.095, -0.05, 0.0)
+	var d := clampf(d3.length(), 0.2, THIGH + SHIN - 0.004)
+	var phi := atan2(Vector2(d3.x, d3.z).length(), -d3.y)
+	var alpha := acos(clampf((THIGH * THIGH + d * d - SHIN * SHIN) / (2.0 * THIGH * d), -1.0, 1.0))
+	var beta := acos(clampf((THIGH * THIGH + SHIN * SHIN - d * d) / (2.0 * THIGH * SHIN), -1.0, 1.0))
+	t["hip_" + side] = phi + alpha
+	t["knee_" + side] = beta - PI
+	t["leg_yaw_" + side] = clampf(atan2(-d3.x, -d3.z), -0.6, 0.6)
+
+
+## Seated in a vehicle (D-1606): the hips on the seat, the back at the seat's angle, feet on the floor or pegs, hands on
+## the wheel, the bars or the thighs. Nothing here comes from walking: the seat may move at 100 km/h under a still body.
+func _sit_in(t: Dictionary, arm_aim: bool) -> void:
+	var hips: Vector3 = seating.hips
+	t.hips_y = hips.y
+	t["hips_z"] = hips.z
+	for key: String in ["hips_x", "hips_yaw", "hips_roll", "torso_roll"]:
+		t[key] = 0.0
+	for i in 2:
+		_step_to(t, "l" if i == 0 else "r", (seating.feet[i] as Vector3) - hips)
+	for side: String in ["l", "r"]:
+		t["ankle_" + side] = -(float(t["hip_" + side]) + float(t["knee_" + side]))      # soles level
+	if arm_aim:                                  # a passenger leaning out to shoot keeps the gun hold
+		return
+	t.torso_x = float(seating.recline)
+	t.torso_yaw = 0.0
+	t.head_x = -float(seating.recline) * 0.9
+	t.head_yaw = float(seating.get("look", 0.0))
+	var into := Basis(Vector3.RIGHT, float(seating.recline)).inverse()
+	for i in 2:
+		_hold(t, "l" if i == 0 else "r", into * ((seating.hands[i] as Vector3) - hips), into * (seating.bars[i] as Vector3), float(seating.grip))
+
+
+## Arm `side` takes hold of a bar (torso space): the middle of the closed fist on `at`, the thumb pointing along `bar`.
+## With grip 0 the palm rests there instead.
+func _hold(t: Dictionary, side: String, at: Vector3, bar: Vector3, grip: float) -> void:
+	var inside := Vector3(-0.039 if side == "r" else 0.039, 0.005, 0.0) * grip      # from the palm's middle to the fist's
+	var off := Vector3.ZERO
+	for i in 3:
+		_reach(t, side, at - off)
+		var fore := Basis.from_euler(Vector3(t["shoulder_" + side], t["arm_yaw_" + side], 0.0)) * Basis(Vector3.RIGHT, t["elbow_" + side])
+		var b := fore.inverse() * bar
+		t["roll_" + side] = clampf(atan2(-b.x, -b.z), -1.9, 1.9)
+		off = fore * (Basis(Vector3.UP, t["roll_" + side]) * inside)
+	t["grip_" + side] = grip
+
+
+var _hands := Vector2(-1.0, -1.0)            ## the last hand shapes shown (left, right)
+var _hands_gun := false
+
+## The realistic body's hands (their "grip_l" and "grip_r" shapes), only when they change.
+func _close_hands() -> void:
+	var now := Vector2(_cur.grip_l, _cur.grip_r)
+	if _person.is_empty() or (now.distance_to(_hands) < 0.01 and _hands_gun == _gun_shown):
+		return
+	_hands = now
+	_hands_gun = _gun_shown
+	for m in _person:
+		if m.has_meta("hands"):
+			m.set_blend_shape_value(m.get_meta("hands").x, now.x)
+			m.set_blend_shape_value(m.get_meta("hands").y, 0.0 if _gun_shown else now.y)
+			m.set_blend_shape_value(m.get_meta("hands").z, now.y if _gun_shown else 0.0)
 
 
 ## Where arm `side`'s palm is now (torso space), from its joint angles (tests).

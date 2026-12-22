@@ -473,6 +473,22 @@ func _cockpit(k: PartKit) -> void:
 		Vector2(0.035, 0.02), Vector2(0.02, 0.05), Vector2(0, 0.05)]), 12)
 
 
+## D-1606: at the helm, both hands on the wheel; in the small boat, the right hand on the tiller behind.
+func seating(seat: int, v: Vehicle) -> Dictionary:
+	var out := _sit(data.seats[seat], 0.05, _deck, 0.36)
+	if seat == 0 and _speed:
+		var wc := Vector3(0.52, _deck + 0.98, 0.25)
+		var ax := Vector3(0, 0.55, 1).normalized()
+		for i in 2:
+			out.hands[i] = wc + Basis(ax, clampf(v.steer * 2.0, -0.9, 0.9)) * Vector3(-0.17 if i == 0 else 0.17, 0.0, 0.0)
+			out.bars[i] = Basis(ax, clampf(v.steer * 2.0, -0.9, 0.9)) * Vector3(0, 0.88, -0.48)
+	elif seat == 0 and _motor:
+		out.hands[1] = _motor.transform * Vector3(0, 0.23, -0.6)
+		out.bars[1] = (_motor.transform.basis * Vector3(0, -0.1, -1)).normalized()
+	out.grip = 1.0 if seat == 0 else 0.0
+	return out
+
+
 ## Split consoles: rounded bodies, sloped dash, gauges, compass, wheel, throttle, wrap-round windscreens.
 func _consoles(k: PartKit) -> void:
 	var z0 := -0.05

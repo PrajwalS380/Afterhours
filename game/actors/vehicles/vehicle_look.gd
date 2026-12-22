@@ -375,6 +375,29 @@ static func _puff() -> Texture2D:
 	return t
 
 
+## Where someone in `seat` sits and holds on, in the look's own space (D-1606): `hips` (the hip joints' height above the
+## seat is in it), `recline` (rad, + leans back), `feet` and `hands` as [left, right] ankles and palms, `bars` the way
+## each thumb points along what it holds, `grip` 0 = resting, 1 = closed round it. `floor_y` is where the soles stand. Vehicles with a wheel or bars put the driver's hands on them (their own versions).
+func seating(seat: int, _v: Vehicle) -> Dictionary:
+	var s := data.seats[seat]
+	return _sit(s, 0.14, floor_height(), 0.42)
+
+
+func floor_height() -> float:
+	return 0.375
+
+
+## A passenger: feet flat `ahead` metres in front, hands resting on the thighs.
+func _sit(s: Vector3, recline: float, floor_y: float, ahead: float) -> Dictionary:
+	var hips := s + Vector3(0, 0.05, 0.04)
+	var out := {"hips": hips, "recline": recline, "feet": [], "hands": [], "grip": 0.0,
+		"bars": [Vector3(0.8, 0, -0.6), Vector3(-0.8, 0, -0.6)]}
+	for side: float in [-1.0, 1.0]:
+		out.feet.append(Vector3(s.x + side * 0.12, floor_y + 0.09, hips.z - ahead))
+		out.hands.append(hips + Vector3(side * 0.12, 0.12, -0.3))
+	return out
+
+
 ## Every frame: wheels roll with the speed and steer, brake lights flare, the body leans in turns.
 func animate(v: Vehicle, delta: float) -> void:
 	_show_damage(v)

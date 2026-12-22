@@ -2,8 +2,7 @@ class_name ViewModel
 extends Node3D
 ## First-person gun and hands (realism pass, D-1212). Shown on the local camera whenever the view is first person
 ## (FPP, or aiming down sights from TPP) and a gun is out. It is the same part-built gun the body holds
-## (GunLook, with its attachments), plus gloved hands wrapped round the grip and the handguard and sleeves running
-## out of view.
+## (GunLook, with its attachments), held in the player's own hands and sleeves (RealHands; gloves on Low).
 ##   hip  — the gun low and to the right, angled a little in;
 ##   ADS  — the gun's real sight line on the eye: the iron sights' post in the notch, the red dot's lit dot in its
 ##          window, a scope's reticle in its eyepiece (with the dark ring round it);
@@ -35,6 +34,7 @@ var _gun: GunLook
 var _gun_id := ""
 var _atts := {}
 var _hands: Node3D
+var _dressed: StandInHuman           ## whose skin and sleeves the hands wear (rebuilt when the look changes)
 var _dot: MeshInstance3D            ## the red dot's lit dot (unshaded, so it glows at night)
 var _reticle: Node3D                 ## a scope's crosshair and the dark ring round the eyepiece
 var _sight := Vector3.ZERO           ## the eye line point now in use (gun frame)
@@ -60,6 +60,8 @@ func attach(to_body: PlayerBody, cam: Camera3D) -> void:
 	camera = cam
 	if body and not body.fired.is_connected(_on_fired):
 		body.fired.connect(_on_fired)
+	if body and body.human and MatchPerson.usable():
+		RealHands.warm(body.human)
 
 
 func _on_fired(_o: Vector3, _d: Vector3, _id: String) -> void:
@@ -81,7 +83,7 @@ func update(first_person: bool, delta: float) -> void:
 		_raise = 0.0
 		return
 	var w := body.current_weapon()
-	if w.data.id != _gun_id:
+	if w.data.id != _gun_id or _dressed != body.human:
 		_build(w.data.id)
 		_raise = 0.0
 	if w.attachments != _atts:
@@ -94,13 +96,15 @@ func update(first_person: bool, delta: float) -> void:
 
 func _build(id: String) -> void:
 	_gun_id = id
+	_dressed = body.human
 	for c in get_children():
 		if c.name != "Fill":
 			c.queue_free()
 	_gun = GunLook.build(id)
 	add_child(_gun)
 	_gun.set_attachments(_atts)
-	_hands = ViewHands.build(id)
+	# the player's own hands and sleeves (D-1607); moulded gloves on the Low tier
+	_hands = RealHands.build(id, body.human) if MatchPerson.usable() and body.human else ViewHands.build(id)
 	_gun.add_child(_hands)
 	_dot = MeshInstance3D.new()
 	var dm := SphereMesh.new()

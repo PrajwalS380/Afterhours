@@ -69,6 +69,9 @@ static func mount(h: StandInHuman, skel: Skeleton3D, worn: ArrayMesh) -> Array[M
 			m.set_meta("casts", true)
 		if face:
 			m.set_meta("face", true)
+		if part.begins_with("skin_") and m.find_blend_shape_by_name("grip_l") >= 0:    # hands that close (D-1606)
+			m.set_meta("hands", Vector3i(m.find_blend_shape_by_name("grip_l"), m.find_blend_shape_by_name("grip_r"),
+				m.find_blend_shape_by_name("trigger_r")))
 		out.append(m)
 	add.call("face", skin, NEAR_M, true, true)
 	add.call("eyes", _plain("eyes", HEROES + "eyes.jpg", Color.WHITE, 0.08), EYES_M)
@@ -94,6 +97,32 @@ static func mount(h: StandInHuman, skel: Skeleton3D, worn: ArrayMesh) -> Array[M
 		m.lod_bias = 0.7
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if m.has_meta("casts") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return out
+
+
+## One body part's mesh, or null (the first-person arms are cut from these, D-1607).
+static func part(who: String, name: String) -> Mesh:
+	_load(who)
+	return _meshes[who].get(name)
+
+
+## Which skin binds are these bones.
+static func binds(who: String, bones: Array) -> PackedInt32Array:
+	_load(who)
+	var out := PackedInt32Array()
+	var skin: Skin = _skins[who]
+	for i in skin.get_bind_count():
+		if String(skin.get_bind_name(i)) in bones:
+			out.append(i)
+	return out
+
+
+## The skin or the clothes `h` wears ("skin_" or "cloth_").
+static func material(kind: String, h: StandInHuman) -> Material:
+	var who := h.body if h.body in ["male", "female"] else "male"
+	if kind == "skin_":
+		return _skin(who, h)
+	var cut := h.top_cut if h.top_cut in BodyLoft.CUTS else "jacket"
+	return _cloth(cut + ("_f" if cut == "tee" and who == "female" else ""), h.jacket, h.trousers)
 
 
 ## A player's skin tone as a tint over the photo skin.

@@ -86,7 +86,10 @@ func _apply_view(shown: View) -> void:
 	else:
 		_arm.spring_length = 0.0
 		_arm.position = Vector3(0.0, 0.0, -0.08)
-		camera.cull_mask = 0xFFFFF & ~(1 << (OWN_BODY_RENDER_LAYER - 1))
+		# D-1606: driving, you see your own arms on the wheel and your knees (the eyes are in front of the face, and a
+		# head has no inside); on foot the first-person gun and hands stand in for the body.
+		var seated := target != null and target.vehicle != null
+		camera.cull_mask = 0xFFFFF if seated else 0xFFFFF & ~(1 << (OWN_BODY_RENDER_LAYER - 1))
 		camera.near = 0.02                   # the hands' gun sits close to the eye
 		if _hero_fill:
 			_hero_fill.visible = false
@@ -106,6 +109,10 @@ func _process(delta: float) -> void:
 	_eye = lerpf(_eye, target.eye_height(), clampf(EYE_EASE * delta, 0.0, 1.0))
 	var feet := target.get_global_transform_interpolated().origin
 	global_position = feet + Vector3(0.0, _eye, 0.0)
+	if _effective_view == View.FPP and target.vehicle:
+		var eye := target.seated_eye()
+		if eye != Vector3.INF:
+			global_position = eye
 	rotation = Vector3(0.0, yaw, 0.0)
 	_pivot.rotation = Vector3(pitch, 0.0, 0.0)
 	var ads := target.ads_amount
@@ -151,8 +158,7 @@ func _drive_view(delta: float) -> void:
 		_riding = v
 		if v:
 			_arm.add_excluded_object(v.get_rid())
-		else:
-			_apply_view(_effective_view)
+		_apply_view(_effective_view)
 	if v == null or _effective_view != View.TPP:
 		return
 	_arm.spring_length = lerpf(_arm.spring_length, v.data.length * 0.9 + 2.6, clampf(delta * 3.0, 0.0, 1.0))
