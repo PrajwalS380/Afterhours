@@ -878,6 +878,8 @@ func toggle_emotes() -> HBoxContainer:
 	emote_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	for e in Emotes.solo():
 		var id: String = e
+		if royal and not HeroFigure.EMOTE_S.has(id):
+			continue                    # nobody lies down on the terrace
 		emote_bar.add_child(UiKit.button(Emotes.label(id), 20, func() -> void: backdrop.play_emote(id)))
 	add_child(emote_bar)
 	return emote_bar

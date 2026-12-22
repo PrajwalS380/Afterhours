@@ -63,7 +63,8 @@ static func mount(h: StandInHuman, skel: Skeleton3D, worn: ArrayMesh) -> Array[M
 		m.name = "Person_" + part
 		m.mesh = _meshes[who][part]
 		m.material_override = mat
-		m.visibility_range_end = far
+		if far < NEAR_M:
+			m.visibility_range_end = far               # small face parts; the whole person is switched by StandInHuman
 		if casts:
 			m.set_meta("casts", true)
 		if face:
@@ -84,7 +85,6 @@ static func mount(h: StandInHuman, skel: Skeleton3D, worn: ArrayMesh) -> Array[M
 	var extra := MeshInstance3D.new()
 	extra.name = "Person_worn"
 	extra.mesh = worn
-	extra.visibility_range_end = NEAR_M
 	out.append(extra)
 	for m in out:
 		skel.add_child(m)

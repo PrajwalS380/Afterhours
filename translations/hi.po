@@ -4655,6 +4655,9 @@ msgstr "छोड़ें"
 msgid "Skip the ride"
 msgstr ""
 
+msgid "Sleep"
+msgstr ""
+
 msgid "Slide until the peak locks, then hold."
 msgstr ""
 

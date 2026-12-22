@@ -13,7 +13,7 @@ const FLAG_SIT := 2
 const FLAG_SPRINT := 4
 
 ## Index 0 = none. Every emote has a StandInHuman pose and face (AVA-012).
-const EMOTES := ["", "wave", "laugh", "clap", "shrug", "peace", "fire", "salute", "toast", "thanks"]
+const EMOTES := ["", "wave", "laugh", "clap", "shrug", "peace", "fire", "salute", "toast", "thanks", "sit", "sleep"]
 ## Quick lines (index 0 = none). English here; each phone shows them in its own language (UX-007).
 const LINES := ["", "Hi!", "Hello there!", "Good game!", "Anyone up for a match?", "Want to duo?", "Nice look!",
 	"Thanks!", "Ha ha!", "See you later!", "Be right back", "Chai, anyone?"]

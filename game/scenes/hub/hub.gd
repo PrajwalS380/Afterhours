@@ -244,6 +244,7 @@ func _remove(id: int) -> void:
 func _process(dt: float) -> void:
 	if _left or player == null:
 		return
+	_end_held_emote()
 	for id in targets:
 		var t: Dictionary = targets[id]
 		var b: PlayerBody = others.get(id)
@@ -384,11 +385,22 @@ func _off_train() -> void:
 
 # ---------------------------------------------------------------- actions
 
+var _emote_at := Vector3.ZERO
+
+
+## Sitting and sleeping last until I walk off.
+func _end_held_emote() -> void:
+	if player.emote in HubServer.HELD and player.global_position.distance_to(_emote_at) > 0.25:
+		player.emote = ""
+
+
 func emote(id: String) -> void:
 	player.emote = id
-	get_tree().create_timer(HubServer.EMOTE_S).timeout.connect(func() -> void:
-		if is_instance_valid(player) and player.emote == id:
-			player.emote = "")
+	_emote_at = player.global_position
+	if not id in HubServer.HELD:
+		get_tree().create_timer(HubServer.EMOTE_S).timeout.connect(func() -> void:
+			if is_instance_valid(player) and player.emote == id:
+				player.emote = "")
 	send_event.call({"type": "hub_emote", "emote": id})
 	close_sheet()
 
@@ -650,7 +662,7 @@ func open_emotes() -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	col.add_child(grid)
 	var names := {"wave": "Wave", "laugh": "Laugh", "clap": "Clap", "shrug": "Shrug", "peace": "Peace", "fire": "Hype",
-		"salute": "Salute", "toast": "Cheers", "thanks": "Thanks"}
+		"salute": "Salute", "toast": "Cheers", "thanks": "Thanks", "sit": "Sit", "sleep": "Sleep"}
 	for e in HubProtocol.EMOTES:
 		if e == "":
 			continue

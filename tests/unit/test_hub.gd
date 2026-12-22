@@ -188,3 +188,17 @@ func test_scene_emotes_lines_and_hiding() -> void:
 	assert_true(bool(Settings.get_value("social", "hub_hidden")), "remembered")
 	s.set_hidden(false)
 	s.free()
+
+
+func test_sitting_and_sleeping_last_until_the_person_walks_off() -> void:
+	var h := _hub()
+	var a := _join(h, 1, "A")
+	h.on_event(1, {"type": "hub_emote", "emote": "sleep"})
+	for i in 300:
+		h.step(1.0 / 30.0)
+	assert_eq(HubProtocol.EMOTES[a.emote], "sleep", "still asleep after 10 s")
+	a.pos += Vector3(0.5, 0, 0)
+	h.step(1.0 / 30.0)
+	h.step(1.0 / 30.0)
+	assert_eq(a.emote, 0, "up and walking")
+	h.free()

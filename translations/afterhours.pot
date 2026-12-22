@@ -6203,6 +6203,10 @@ msgstr ""
 msgid "Skip the ride"
 msgstr ""
 
+#: game/art/characters/emotes.gd
+msgid "Sleep"
+msgstr ""
+
 #: game/hacking/hack_screen.gd
 msgid "Slide until the peak locks, then hold."
 msgstr ""

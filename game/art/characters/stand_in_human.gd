@@ -66,6 +66,7 @@ var _phase := 0.0
 var _idle := 0.0
 var _life := 0.0                          ## this person's own timing for breathing and shifting weight (D-1263)
 var _speed := 0.0
+var _moves := BodyMoves.new()             ## sitting, sleeping, going prone, jumping, landing, breathing (L-517)
 var _turn := BodyTurn.new()               ## feet, hips and chest following where the person looks and walks (L-517)
 var _last_pos := Vector3.INF
 var _skel: Skeleton3D
@@ -167,9 +168,9 @@ func _ready() -> void:
 	for sname in StandInFace.SHAPES:
 		_face_w[sname] = 0.0
 	if MatchPerson.usable():   # L-517: up close, the realistic person; the light shape above only from MatchPerson.NEAR_M on
-		_mesh.visibility_range_begin = MatchPerson.NEAR_M
 		_person = MatchPerson.mount(self, _skel, _worn(global_rest, w))
 		_mount_gear()
+		_switch_person()
 		return
 	_face = MeshInstance3D.new()
 	_face.name = "Face"
@@ -622,8 +623,6 @@ func set_far_range(d: float) -> void:
 		_face.visibility_range_end = minf(d, FACE_RANGE_M)
 	if _hair:
 		_hair.visibility_range_end = minf(d, HairCards.NEAR_M)
-	for m in _person:
-		m.visibility_range_end = minf(d, m.visibility_range_end)
 	_gun_far = d
 	_style_gun()
 
@@ -687,9 +686,25 @@ func current_speed() -> float:
 	return _speed
 
 
+## The realistic person or the light shape: the whole body changes over at once (visibility ranges measure every part
+## from its own middle, so at the edge you saw half a person). A little slack keeps it from flickering at the line.
+func _switch_person() -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var d := 0.0 if cam == null else cam.global_position.distance_to(global_position) * cam.fov / 70.0   # zoomed in counts as nearer
+	var near := d < MatchPerson.NEAR_M + (1.5 if not _mesh.visible else 0.0)
+	var gone := _gun_far > 0.0 and cam != null and cam.global_position.distance_to(global_position) > _gun_far
+	if _mesh.visible == near:
+		_mesh.visible = not near
+	for m in _person:
+		if m.visible != (near and not gone):
+			m.visible = near and not gone
+
+
 func _process(delta: float) -> void:
 	if delta <= 0.0:
 		return
+	if not _person.is_empty():
+		_switch_person()
 	var measured := speed
 	if walking:
 		position += -global_transform.basis.z * speed * delta
@@ -707,6 +722,7 @@ func _process(delta: float) -> void:
 	_turn.update(delta, global_rotation.y, _speed, upright)
 	_phase = fposmod(_phase + _turn.way * _speed * delta / (STRIDE * (1.25 if sprinting else 1.0)), 1.0)
 	_idle += delta
+	_moves.update(delta, _turn.velocity.y if driven else 0.0, pose, sprinting and _speed > 4.0, emote, _speed)
 	_pose(delta)
 	_face_tick(delta)
 
@@ -754,6 +770,7 @@ func _feet(t: Dictionary) -> void:
 			_:
 				if _speed > 0.25:
 					pitch = foot_pitch(_phase, side == "l") * clampf(_speed / 2.0, 0.4, 1.0)
+		pitch = lerpf(pitch, leg - 0.35, maxf(_moves.lying(), _moves.air * 0.8))   # off the ground the toes hang
 		t["ankle_" + side] = pitch - leg
 
 
@@ -762,7 +779,7 @@ func _feet(t: Dictionary) -> void:
 ## that side and the shoulders tilt back against it), and their arms hang a little apart and unevenly. Each person
 ## on their own timing, so a crowd never moves in step. Looks only: the body's position and hitboxes don't move.
 func _idle_life(t: Dictionary, arm_aim: bool) -> void:
-	var breath := sin((_idle + _life * 10.0) * TAU / 4.2)
+	var breath := sin((_moves.breath + _life * 3.0) * TAU) * (1.0 + 2.2 * _moves.tired)
 	var w := smoothstep(-0.45, 0.45, sin((_idle + _life * 37.0) * 0.5))   # 0: on the right leg … 1: on the left
 	t.knee_r = -0.17 * w
 	t.knee_l = -0.17 * (1.0 - w)
@@ -999,6 +1016,7 @@ func _pose(delta: float) -> void:
 			var e := Emotes.pose(emote, _emote_t)
 			for key in e:
 				t[key] = e[key]
+	_moves.apply(t, arm_aim)
 	if arm_aim:
 		# Hands on the gun (D-1210): the right palm on the grip, the left on the fore-end or pump, whatever the gun
 		# and the aim. Each arm is solved as shoulder (pitch + swing) and elbow; elbows hang down as people hold guns.
@@ -1025,6 +1043,9 @@ func _pose(delta: float) -> void:
 	t["neck_yaw"] = t.head_yaw if arm_aim else 0.0
 	if arm_aim:
 		t.head_x += 0.2
+	if _moves.lying() > 0.0:                   # the head rests on the ground
+		t.head_x = lerpf(t.head_x, 0.1, _moves.lying())
+		t.head_yaw = lerpf(t.head_yaw, 0.35, _moves.lying())
 	if _flinch > 0.0:                          # the head snaps back and the torso twists away from the blow
 		t.head_x -= 0.55 * _flinch
 		t.torso_x -= 0.25 * _flinch
@@ -1244,6 +1265,7 @@ func _face_tick(delta: float) -> void:
 		blink = 1.0
 		if _blink_in < -0.12:
 			_blink_in = 2.5 + fposmod(_idle * 7.31, 2.5)   # every 2.5–5 s, never in step with others
+	blink = maxf(blink, _moves.lying())           # asleep, the eyes stay shut
 	var live := not live_face.is_empty()
 	for sname in StandInFace.SHAPES:
 		var target := 1.0 if sname == want else 0.0

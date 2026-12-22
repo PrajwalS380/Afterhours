@@ -43,7 +43,7 @@ func test_the_body_stands_in_the_same_space_as_before() -> void:
 			if m.name == &"Person_face":
 				assert_near(box.end.y, 1.822, 0.02, "the head where hats, helmets and headshots expect it")
 				assert_true(box.get_center().z < 0.02, "facing forward")
-		assert_eq(h._mesh.visibility_range_begin, MatchPerson.NEAR_M, "the light shape takes over far away")
+		assert_true(h._person[0].visible and not h._mesh.visible, "never both bodies at once")
 		h.free()
 
 
@@ -62,7 +62,6 @@ func test_the_face_moves_and_layers_and_shadows_follow() -> void:
 	for m in h._person:
 		assert_eq(m.layers, 2, "hidden from my own first-person camera")
 		assert_eq(m.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-		assert_true(m.visibility_range_end <= 12.0)
 	h.free()
 
 
@@ -83,3 +82,19 @@ func test_the_sling_lies_on_the_clothes() -> void:
 	for i in fitted.size():
 		assert_true((fitted[i][0] as Vector3).distance_to(plain[i][0]) < 0.14, "moved a little, never torn off")
 	h.free()
+
+
+func test_far_away_the_whole_person_changes_to_the_light_shape_at_once() -> void:
+	var cam := Camera3D.new()
+	cam.fov = 70.0
+	add_child(cam)
+	cam.make_current()
+	var h := _person("v1-s3-h0-c0-f0-t0-p1-b1")
+	for step: Array in [[10.0, true], [30.0, false], [18.8, false], [17.0, true], [18.8, true], [40.0, false]]:
+		cam.global_position = Vector3(0, 0, step[0])
+		h._process(1.0 / 30.0)
+		assert_eq(h._mesh.visible, not step[1], "%s m" % step[0])
+		for m in h._person:
+			assert_eq(m.visible, step[1], "%s at %s m" % [m.name, step[0]])
+	h.free()
+	cam.free()

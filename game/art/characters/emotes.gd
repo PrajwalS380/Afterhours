@@ -4,11 +4,11 @@ extends RefCounted
 ## Toast and high five are PAIRED: they need the other person to accept (Afterparty, CON-002), so the lobby only
 ## offers the solo ones. Laughing is never allowed near a downed player (no mocking emotes, AVA-009 AC3).
 
-const ALL := ["wave", "toast", "high_five", "laugh", "salute", "sit"]
+const ALL := ["wave", "toast", "high_five", "laugh", "salute", "sit", "sleep"]
 const PAIRED := ["toast", "high_five"]
 const MOCKING := ["laugh"]
 ## Seconds each plays (0 = held until something else happens: sitting).
-const LENGTH := {"wave": 2.4, "toast": 2.0, "high_five": 1.6, "laugh": 2.2, "salute": 2.0, "sit": 0.0}
+const LENGTH := {"wave": 2.4, "toast": 2.0, "high_five": 1.6, "laugh": 2.2, "salute": 2.0, "sit": 0.0, "sleep": 0.0}
 
 
 static func solo() -> Array:
@@ -28,10 +28,12 @@ static func label(emote: String) -> String:
 		"laugh": return UiKit.t("Laugh")
 		"salute": return UiKit.t("Salute")
 		"sit": return UiKit.t("Sit")
+		"sleep": return UiKit.t("Sleep")
 	return emote
 
 
 ## Joint targets for an emote at `t` seconds in (only the joints it moves). StandInHuman blends them in.
+## Sitting and sleeping are whole movements, down and up again: BodyMoves.
 static func pose(emote: String, t: float) -> Dictionary:
 	match emote:
 		"wave":
@@ -46,7 +48,4 @@ static func pose(emote: String, t: float) -> Dictionary:
 				"shoulder_l": 0.25, "shoulder_r": 0.25, "elbow_l": 1.3, "elbow_r": 1.3}
 		"salute":
 			return {"shoulder_r": 1.55, "elbow_r": 2.35, "head_x": 0.0, "torso_x": 0.0}
-		"sit":
-			return {"hips_y": 0.5, "hip_l": 1.5, "hip_r": 1.5, "knee_l": -1.45, "knee_r": -1.45, "torso_x": 0.05,
-				"elbow_l": 0.5, "elbow_r": 0.5, "shoulder_l": 0.3, "shoulder_r": 0.3}
 	return {}
