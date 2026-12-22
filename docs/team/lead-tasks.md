@@ -503,6 +503,7 @@ The Lead's own build queue, newest round last. Agent B's queue is `agent-b-tasks
 | L-512 | Night sea in slate; limewashed hall ceilings (D-1552). | D-1552 | **done** |
 | L-513 | Smooth sign lettering; no AC units over shop boards (D-1553). | D-1553 | **done** |
 | L-514 | Rooms and curtains behind shop-street windows; paan stains replaced by moss (D-1554). | D-1554 | **done** |
+| L-515 | Online Last Run test no longer decided by far-off patrols; rare streaming-check texture error noted (D-1555). | D-1555 | **done** (texture error open) |
 
 ## Round C1 (2026-12-08) · core first (owner: core features before realism)
 | # | Task | Stories | Status |
