@@ -2,11 +2,12 @@
 
 Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](agent-c-tasks.md).
 
-**Now:** C-01 done, C-02 in progress.
+**Now:** C-01 and C-02 in review, C-03 in progress.
 
 | Ticket | Status | PR | Draw calls before → after (Medium, worst view) | Notes |
 |---|---|---|---|---|
-| C-01 | in review | see the PR list | no change (docs and pictures only) | baseline below; pictures `renders/C-01-vehicles.webp`, `C-01-guns.webp`, `C-01-places.webp` |
+| C-01 | in review | #296 | no change (docs and pictures only) | baseline below; pictures `renders/C-01-vehicles.webp`, `C-01-guns.webp`, `C-01-places.webp` |
+| C-02 | in review | on top of #296 | driver's view 22 → 23, looking down 19 → 20, from outside 28 → 29 | `renders/C-02.webp` (left before, right after) |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
@@ -82,6 +83,8 @@ Pictures: V = `C-01-vehicles.webp`, G = `C-01-guns.webp`, P = `C-01-places.webp`
 ## Decisions (D-3001 and up; the Lead copies them to `docs/decisions.md`)
 | ID | What | Why | Status |
 |---|---|---|---|
+| D-3001 | **The auto-rickshaw has a real cockpit** (`auto_dash_look.gd`). A padded dash with a meter pod: round speedometer, fuel gauge, odometer and four warning lamps, all live; a fare meter with its flag showing a fixed 28.50; switches, key with ring, choke; ribbed grips, levers and cables; a windscreen you can see, dusty outside the arc its wiper cleans; round-backed mirrors; a ribbed mat, brake pedal and tool box. A driver's own things: marigolds, a clip-on fan, a checked cloth, a drawn landscape card. | The auto is the vehicle of the city and its meter was a blank rectangle | Recommended |
+| D-3002 | **One small roof lamp in an auto that a person drives** (range 1.5 m, no shadow, Medium and High only, never in passing traffic) | The footwell was black at night | Recommended |
 
 ## Asks for the Lead
 - **The brief calls the Garuda a motorbike; in the game it is an SUV** (`garuda.tres`, `car_look.gd`, D-1369). So C-03 will do the Tez only, and its two-round-dial idea is left out unless you want a second bike.
