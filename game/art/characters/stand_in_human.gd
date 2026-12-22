@@ -57,6 +57,7 @@ var live_face := {}                      ## PHN-005: shape → weight from an av
 var expression := ""                      ## AVA-012: force a face ("smile", "laugh", "surprise", "sad", "wink"); "" = from the emote
 var reach_side := 1.0                     ## where my partner is for paired emotes (DATE-007): 1 = my right, −1 = left
 var sprinting := false
+var reload_u := 0.0                        ## how far through a reload (0 = not reloading, D-1609)
 var seating := {}                         ## in a vehicle (D-1606): hips, recline, feet and hands in this body's space; {} = not
 var restraint := ""                       ## DR-058: "hands_up", "cuffed", "stunned"; "" = free
 var fight := ""                           ## DR-019 fists: "guard", "jab", "jab_hit", "heavy_load", "heavy_hit", "grab", "block",
@@ -1029,6 +1030,7 @@ func _pose(delta: float) -> void:
 			for key in e:
 				t[key] = e[key]
 	_moves.apply(t, arm_aim)
+	var glance := 0.0
 	if arm_aim:
 		# Hands on the gun (D-1210): the right palm on the grip, the left on the fore-end or pump, whatever the gun
 		# and the aim. Each arm is solved as shoulder (pitch + swing) and elbow; elbows hang down as people hold guns.
@@ -1043,7 +1045,13 @@ func _pose(delta: float) -> void:
 		var rb := Basis.from_euler(Vector3(gx, blade, 0))
 		var rest: Vector3 = BONES[BONES.size() - 1][2]
 		_reach(t, "r", rest + rb * (hold.grip as Vector3))
-		_reach(t, "l", rest + rb * (hold.fore as Vector3))
+		var fore: Vector3 = hold.fore
+		if reload_u > 0.0:                      # D-1609: the left hand works the magazine, down to the belt and back
+			var step := ViewModel.reload_step(reload_u, gun_id == "breaker")
+			var m: Array = GunLook.MAG_AT.get(gun_id, [0.1, -0.12])
+			fore = fore.lerp((hold.at as Vector3) + GunLook.P(m[0], m[1]) + (step.off as Vector3), step.hand)
+			glance = 0.18 * float(step.hand)     # down at it
+		_reach(t, "l", rest + rb * fore)
 	# Head keeps looking forward (and follows the aim a little) whatever the body is doing.
 	var aim_look := clampf(aim_pitch, -0.8, 0.8) * 0.5 if arm_aim else 0.0
 	t.head_x = clampf(aim_look - (t.hips_x + t.torso_x), -0.7, 1.4)
@@ -1054,7 +1062,7 @@ func _pose(delta: float) -> void:
 	t["neck_x"] = -0.45 if arm_aim else 0.0
 	t["neck_yaw"] = t.head_yaw if arm_aim else 0.0
 	if arm_aim:
-		t.head_x += 0.2
+		t.head_x += 0.2 - glance
 	if _moves.lying() > 0.0:                   # the head rests on the ground
 		t.head_x = lerpf(t.head_x, 0.1, _moves.lying())
 		t.head_yaw = lerpf(t.head_yaw, 0.35, _moves.lying())

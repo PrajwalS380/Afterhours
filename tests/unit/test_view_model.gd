@@ -97,8 +97,9 @@ func test_the_hands_are_the_players_own() -> void:          # D-1607
 	for gun: String in GunLook.HOLDS:
 		var h := RealHands.build(gun, who)
 		var skins := h.find_children("skin_*", "MeshInstance3D", true, false)
-		assert_true(skins.size() == 2, "%s: two bare hands" % gun)
-		assert_true(h.find_children("cloth_*", "MeshInstance3D", true, false).size() == 2, "%s: two sleeves" % gun)
+		assert_false(h.loader.visible, "the magazine hand waits for a reload")
+		assert_true(skins.size() == 3, "%s: two bare hands, and the left one again round a magazine" % gun)
+		assert_true(h.find_children("cloth_*", "MeshInstance3D", true, false).size() == 3, "%s: with their sleeves" % gun)
 		var spec: Dictionary = GunLook.HOLDS[gun]
 		var grip := GunLook.P(spec.grip[0], spec.grip[1])
 		for m: MeshInstance3D in skins:
@@ -107,7 +108,7 @@ func test_the_hands_are_the_players_own() -> void:          # D-1607
 			var near := 9.0
 			var tip := 0.0
 			for v in (m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
-				var p := m.transform * v
+				var p := (m.get_parent() as Node3D).transform * (m.transform * v)
 				near = minf(near, p.distance_to(grip))
 				if absf(p.x) < 0.05:
 					tip = minf(tip, p.z - grip.z)
@@ -135,3 +136,44 @@ func test_hands_close_on_the_realistic_body() -> void:      # D-1606
 	assert_true(closed > 0.8, "a fighter's hands are fists (%.2f)" % closed)
 	h.free()
 	MatchPerson.force = false
+
+
+func test_a_reload_takes_the_magazine_out_and_puts_it_back() -> void:      # D-1609
+	for shells: bool in [false, true]:
+		for u: float in [0.0, 1.0]:
+			var end := ViewModel.reload_step(u, shells)
+			assert_true(end.hand == 0.0 and end.jolt == 0.0, "nothing moves before and after")
+	assert_eq(ViewModel.reload_step(0.0, false).off, Vector3.ZERO)
+	assert_true(ViewModel.reload_step(0.4, false).off.y < -0.3, "half way, the magazine is down out of sight")
+	assert_true(ViewModel.reload_step(0.72, false).off.length() < 0.001, "then it is home")
+	assert_true(ViewModel.reload_step(0.98, false).hand < 0.01, "and the hand is back on the fore-end")
+	var last := ViewModel.reload_step(0.01, false)
+	for i in range(2, 100):                                    # no jumps
+		var s := ViewModel.reload_step(i / 100.0, false)
+		assert_true((s.off as Vector3).distance_to(last.off) < 0.06 and absf(s.hand - last.hand) < 0.2, "smooth at %d%%" % i)
+		last = s
+
+
+func test_the_left_hand_reloads_in_third_person() -> void:      # D-1609
+	var h := StandInHuman.new()
+	add_child(h)
+	h.driven = true
+	h.armed = true
+	h.gun_id = "kestrel_ar"
+	for i in 40:
+		h._pose(0.1)
+	var on_gun := h.palm("l")
+	h.reload_u = 0.4
+	for i in 40:
+		h._pose(0.1)
+	assert_true(h.palm("l").y < on_gun.y - 0.15, "the hand goes down for a magazine (%.2f → %.2f)" % [on_gun.y, h.palm("l").y])
+	h.free()
+
+
+func test_only_the_first_person_gun_is_in_two_pieces() -> void:
+	for id: String in GunLook.HOLDS:
+		var g := GunLook.build(id)
+		var v := GunLook.build(id, true)
+		assert_true(g.mag == null and v.mag != null, id)
+		g.free()
+		v.free()

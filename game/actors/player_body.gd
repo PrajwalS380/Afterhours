@@ -242,6 +242,8 @@ func _process(_delta: float) -> void:
 		human.gun_id = current_weapon().data.id
 	if current_weapon() and human.gun_attachments != current_weapon().attachments:
 		human.set_gun_attachments(current_weapon().attachments)
+	var gun := current_weapon()
+	human.reload_u = clampf(1.0 - gun.reload_left / maxf(gun.data.reload_time, 0.01), 0.01, 0.99) if gun and gun.data and gun.is_reloading() else 0.0
 	human.set_gear(inventory.vest_level, inventory.helmet_level)
 	human.restraint = "cuffed" if cuffed else ("stunned" if stun_left > 0.0 else ("hands_up" if surrendered else ""))
 	human.aim_pitch = -0.7 if is_sprinting else pitch   # sprinting: gun held low

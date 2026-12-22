@@ -55,14 +55,26 @@ static func hold(id: String) -> Dictionary:
 	return {"at": at, "grip": at + P(g[0], g[1], g[2]), "fore": at + P(f[0], f[1], f[2]), "blade": h.blade}
 
 
-static func build(id: String) -> GunLook:
+## Where the hand takes the magazine (or the pistol's base, the taser's battery, the shotgun's loading port): [f, y] (D-1609).
+const MAG_AT := {"kestrel_ar": [0.185, -0.175], "mamba": [0.133, -0.155], "vesper9": [0.0, -0.105], "breaker": [0.085, -0.045],
+	"longshot": [0.073, -0.09], "volt_t2": [0.0, -0.1], "volt_taser": [0.0, -0.1]}
+
+var mag: Node3D                          ## the magazine as its own part (first person only: it comes out on a reload), or null
+var _mk: PartKit                         ## where the magazine's pieces go while it is built loose
+
+
+## `loose`: the magazine is a separate node, for the first-person gun. Everyone else's gun is one piece (fewer draws).
+static func build(id: String, loose := false) -> GunLook:
 	var g := GunLook.new()
 	g.name = "Gun"
 	g.weapon_id = id
 	var k := PartKit.new(Greybox.use_realism() or OS.get_name() != "Android")
 	k.chamfer = EDGE_CHAMFER      # machined edges that catch the light, the finish worn through on them (D-1283)
 	k.edge_wear = EDGE_WEAR
-	var key := "gun:" + id
+	var key := "gun:" + id + (":loose" if loose else "")
+	if loose:
+		g._mk = PartKit.new(true)
+		g._mk.chamfer = EDGE_CHAMFER
 	if not PartKit.cached(key):
 		match id:
 			"mamba":
@@ -78,6 +90,11 @@ static func build(id: String) -> GunLook:
 			_:
 				g._kestrel(k)
 	var made := k.commit(g, "Body", 80.0, key)
+	if loose:
+		g.mag = Node3D.new()
+		g.mag.name = "Magazine"
+		g.add_child(g.mag)
+		made.append_array(g._mk.commit(g.mag, "Body", 80.0, key + ":mag"))
 	if id == "kestrel_ar":
 		var ki := PartKit.new(true)
 		ki.chamfer = EDGE_CHAMFER
@@ -125,6 +142,10 @@ func _rail(k: PartKit, f0: float, f1: float, y: float, col := ANOD, w := 0.021) 
 
 ## A magazine: lofted along a path (straight or curved), ribbed sides, a base plate.
 func _mag(k: PartKit, top: Vector3, bottom: Vector3, bend: float, half_w: float, half_len: float, col: Color) -> void:
+	if _mk:
+		k = _mk
+		k.blob("metal_dark", Color(0.03, 0.03, 0.03), top + Vector3(0, 0.002, 0), Vector3(half_w * 0.8, 0.004, half_len * 0.9), Basis(), 0.3)
+		k.cyl("metal_bright", Color(0.72, 0.52, 0.22), top + Vector3(0, 0.005, half_len * 0.6), top + Vector3(0, 0.005, -half_len * 0.35), 0.0042, -1.0, 10)   # the top round
 	var path := PackedVector3Array()
 	var secs := []
 	for i in 9:
@@ -470,7 +491,9 @@ func _vesper(k: PartKit) -> void:
 	_grip(k, P(0.034, -0.005), 0.11, 18.0, 0.0145, 0.0245, POLY)   # D-1336: slimmer, closer to the guard
 	k.blob("polymer", POLY.lightened(0.04), P(0.005, -0.06) + Vector3(0, 0, 0.0), Vector3(0.012, 0.045, 0.008),
 		Basis(Vector3.RIGHT, -deg_to_rad(18.0)), 0.3)
-	k.blob("polymer", POLY.lightened(0.05), P(0.0, -0.112), Vector3(0.015, 0.006, 0.032), Basis(), 0.3)
+	if _mk:                              # the whole magazine, up inside the grip
+		_mag(k, P(0.026, -0.012), P(0.002, -0.106), 0.0, 0.0095, 0.019, POLY)
+	(_mk if _mk else k).blob("polymer", POLY.lightened(0.05), P(0.0, -0.112), Vector3(0.015, 0.006, 0.032), Basis(), 0.3)
 	_trigger(k, 0.07, -0.008, 0.03, 0.05)
 	k.fine = true
 	k.box("polymer", Color(0.1, 0.1, 0.1), P(0.072, -0.02), Vector3(0.002, 0.01, 0.002))   # trigger safety blade
@@ -492,6 +515,10 @@ func _vesper(k: PartKit) -> void:
 
 func _breaker(k: PartKit) -> void:
 	var by := 0.02
+	if _mk:                              # one shell, carried up to the loading port
+		_mk.cyl("plastic_gloss", Color(0.5, 0.05, 0.04), P(0.075, -0.034), P(0.118, -0.034), 0.0098, -1.0, 14)
+		_mk.cyl("metal_bright", Color(0.72, 0.52, 0.22), P(0.058, -0.034), P(0.075, -0.034), 0.0102, -1.0, 14)
+		_mk.cyl("metal_bright", Color(0.72, 0.52, 0.22), P(0.056, -0.034), P(0.058, -0.034), 0.0112, -1.0, 14)
 	# receiver with a loading port underneath and an ejection port on the right
 	k.blob("metal_dark", STEEL, P(0.06, 0.008), Vector3(0.022, 0.032, 0.1), Basis(), 0.16)
 	k.box("metal_dark", Color(0.015, 0.015, 0.017), P(0.08, -0.024), Vector3(0.022, 0.002, 0.07))
@@ -690,9 +717,11 @@ func _volt(k: PartKit) -> void:
 	_trigger(k, 0.07, -0.006, 0.03, 0.05)
 	k.blob("polymer", BLACK, P(0.03, 0.048), Vector3(0.008, 0.004, 0.014), Basis(), 0.3)   # arc switch
 	# battery pack: the grip's base, a grey block with a latch at its front
-	k.blob("polymer", Color(0.16, 0.16, 0.17), P(-0.002, -0.104), Vector3(0.0165, 0.009, 0.033), Basis(), 0.3)
+	if _mk:                              # the battery's stem, up inside the grip
+		_mk.box("polymer", Color(0.1, 0.1, 0.105), P(0.01, -0.06), Vector3(0.02, 0.085, 0.034), Basis(Vector3.RIGHT, -deg_to_rad(18.0)))
+	(_mk if _mk else k).blob("polymer", Color(0.16, 0.16, 0.17), P(-0.002, -0.104), Vector3(0.0165, 0.009, 0.033), Basis(), 0.3)
 	k.fine = true
-	k.box("polymer", Color(0.06, 0.06, 0.065), P(0.03, -0.1), Vector3(0.012, 0.005, 0.003))
+	(_mk if _mk else k).box("polymer", Color(0.06, 0.06, 0.065), P(0.03, -0.1), Vector3(0.012, 0.005, 0.003))
 	k.fine = false
 
 

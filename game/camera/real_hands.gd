@@ -10,11 +10,18 @@ extends Node3D
 const HOLD := {
 	"trigger": {"shape": "trigger_r", "grip": 0.85, "fingers": Vector3(0.03, -0.1, -1), "thumb": Vector3(0, 1, -0.2), "elbow": Vector3(0.2, -0.24, 0.42)},
 	"under": {"grip": 0.55, "fingers": Vector3(0.62, 0.6, -0.4), "thumb": Vector3(-0.1, 0.12, -1), "elbow": Vector3(-0.3, -0.34, 0.3)},
+	"mag": {"grip": 0.35, "fingers": Vector3(0.45, 0.2, -1), "thumb": Vector3(-0.15, 1, 0.1), "elbow": Vector3(-0.32, -0.36, 0.3)},
 	"wrap": {"grip": 0.1, "fingers": Vector3(0.3, -0.12, -1), "thumb": Vector3(0, 1, -0.25), "elbow": Vector3(-0.3, -0.26, 0.36)},
 }
+## The support hand's other hold: round a magazine while reloading (D-1609).
+const HOLD_MAG := "mag"
 const LOWER := {"breaker": 0.022}          ## guns whose fore-end hangs lower than its hold point
 const WRIST_Y := 0.965                    ## the wrist's height in the rest pose; the elbow is at 1.18
 const PALM := Vector3(0.039, -0.315, 0.0)  ## from the elbow to the middle of the closed fist (x toward the palm)
+
+var support: Node3D                       ## the left arm on the fore-end (or round the pistol's grip)
+var support_at := Vector3.ZERO
+var loader: Node3D                        ## the same arm holding a magazine; shown instead while it does
 
 static var _cut := {}
 
@@ -29,9 +36,12 @@ static func build(gun_id: String, person: StandInHuman) -> RealHands:
 	# the trigger hand: the grip's axis (leaning back at the bottom) runs up through the fist, the elbow low and right
 	h._arm(person, "r", "trigger", grip + GunLook.P(0.004, -0.002))
 	if ViewHands.PISTOLS.has(gun_id):
-		h._arm(person, "l", "wrap", grip + GunLook.P(0.016, -0.02, -0.006))
+		h.support = h._arm(person, "l", "wrap", grip + GunLook.P(0.016, -0.02, -0.006))
 	else:
-		h._arm(person, "l", "under", fore + GunLook.P(0.0, 0.024 - float(LOWER.get(gun_id, 0.0))))
+		h.support = h._arm(person, "l", "under", fore + GunLook.P(0.0, 0.024 - float(LOWER.get(gun_id, 0.0))))
+	h.support_at = h.support.position
+	h.loader = h._arm(person, "l", HOLD_MAG, Vector3.ZERO)
+	h.loader.visible = false
 	return h
 
 
@@ -45,8 +55,12 @@ static func warm(person: StandInHuman) -> void:
 
 
 ## One arm: the middle of the fist at `at`.
-func _arm(person: StandInHuman, side: String, how: String, at: Vector3) -> void:
+func _arm(person: StandInHuman, side: String, how: String, at: Vector3) -> Node3D:
 	var b := _forearm(how)
+	var arm := Node3D.new()
+	arm.name = "Arm_%s_%s" % [side, how]
+	arm.position = at
+	add_child(arm)
 	var who := person.body if person.body in ["male", "female"] else "male"
 	var top := person.top_cut if person.top_cut in BodyLoft.CUTS else "jacket"
 	var fist := _bent(Vector3(-PALM.x if side == "r" else PALM.x, PALM.y, 0.0), how)
@@ -58,8 +72,9 @@ func _arm(person: StandInHuman, side: String, how: String, at: Vector3) -> void:
 		m.name = "%s%s" % [part, side]
 		m.mesh = mesh
 		m.material_override = MatchPerson.material(part, person)
-		m.transform = Transform3D(b, at - b * fist)
-		add_child(m)
+		m.transform = Transform3D(b, -(b * fist))
+		arm.add_child(m)
+	return arm
 
 
 ## The hand's own frame in the gun's: at rest the fingers point down (−y) and the thumb side faces −z.
@@ -88,6 +103,8 @@ static func _wrist(how: String, y: float) -> Basis:
 
 static func _bent(p: Vector3, how: String) -> Vector3:
 	var wrist := Vector3(0, WRIST_Y - 1.18, 0)
+	if p.y > 0.0:                                # the upper arm drawn out, so its cut end never comes into view
+		p.y *= 2.2
 	return wrist + _wrist(how, p.y) * (p - wrist)
 
 

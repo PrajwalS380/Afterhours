@@ -100,7 +100,7 @@ func _build(id: String) -> void:
 	for c in get_children():
 		if c.name != "Fill":
 			c.queue_free()
-	_gun = GunLook.build(id)
+	_gun = GunLook.build(id, true)
 	add_child(_gun)
 	_gun.set_attachments(_atts)
 	# the player's own hands and sleeves (D-1607); moulded gloves on the Low tier
@@ -206,6 +206,48 @@ func _make_reticle() -> Node3D:
 	return n
 
 
+## D-1609: the reload, by how far through it is (0 … 1). The support hand leaves the fore-end, draws the magazine down out
+## of sight, brings a full one back and seats it with a knock; then the bolt goes home as the hand returns. A shotgun is
+## fed shell by shell. Returns {hand: 0 on the fore-end … 1 on the magazine, off: how far the magazine is from its well,
+## mag: is it to be seen, jolt: the gun knocked}.
+static func reload_step(u: float, shells: bool) -> Dictionary:
+	var away := Vector3(-0.1, -0.36, 0.1)
+	if u <= 0.0 or u >= 1.0:
+		return {"hand": 0.0, "off": Vector3.ZERO, "mag": not shells, "jolt": 0.0}
+	if shells:
+		var each := clampf((u - 0.06) / 0.8, 0.0, 0.999) * 4.0
+		var c := fmod(each, 1.0)
+		var near := smoothstep(0.1, 0.6, c) - smoothstep(0.82, 1.0, c) if u < 0.86 else 0.0
+		return {"hand": smoothstep(0.0, 0.08, u) - smoothstep(0.86, 0.95, u), "off": away * 0.6 * (1.0 - near), "mag": c > 0.05 and c < 0.78 and u < 0.86,
+			"jolt": _bump(c, 0.78, 0.1) * 0.5 * (1.0 if u < 0.86 else 0.0) + _bump(u, 0.96, 0.04)}
+	var out := smoothstep(0.17, 0.32, u) - smoothstep(0.46, 0.63, u) * 0.9 - smoothstep(0.65, 0.69, u) * 0.1
+	return {"hand": smoothstep(0.02, 0.13, u) - smoothstep(0.73, 0.86, u), "off": away * out, "mag": true,
+		"jolt": _bump(u, 0.18, 0.04) * 0.5 + _bump(u, 0.69, 0.05) + _bump(u, 0.9, 0.04) * 1.2}
+
+
+static func _bump(u: float, at: float, width: float) -> float:
+	return maxf(0.0, 1.0 - absf(u - at) / width)
+
+
+func _reload_step(w: WeaponState) -> Dictionary:
+	var u := 1.0 - w.reload_left / maxf(w.data.reload_time, 0.01) if w.is_reloading() else 0.0
+	var step := reload_step(u, _gun_id == "breaker")
+	if _gun.mag == null:
+		return step
+	_gun.mag.visible = step.mag
+	_gun.mag.position = step.off
+	var hands := _hands as RealHands
+	if hands:
+		var m: Array = GunLook.MAG_AT.get(_gun_id, [0.1, -0.12])
+		var at := hands.support_at.lerp(GunLook.P(m[0], m[1]) + (step.off as Vector3), step.hand)
+		var loading: bool = step.hand > 0.5
+		hands.support.visible = not loading
+		hands.loader.visible = loading
+		hands.support.position = at
+		hands.loader.position = at
+	return step
+
+
 func _animate(delta: float, w: WeaponState) -> void:
 	var ads := clampf(body.ads_amount, 0.0, 1.0)
 	var e := ads * ads * (3.0 - 2.0 * ads)           # eased
@@ -239,9 +281,12 @@ func _animate(delta: float, w: WeaponState) -> void:
 	p += Vector3(-_sway.x * 0.1, _sway.y * 0.1, 0.0) * lerpf(1.0, 0.3, e)
 	rot.x += _kick * lerpf(0.06, 0.025, e)
 	p.z += _kick * lerpf(0.035, 0.022, e)
-	# reload: down and rolled; sprint: down and turned in; drawing: up from below
-	rot += Vector3(-0.35, 0.15, 0.55) * _reload + Vector3(-0.45, 0.65, 0.25) * _sprint
-	p += Vector3(-0.02, -0.06, 0.04) * _reload + Vector3(-0.06, -0.08, 0.06) * _sprint
+	var step := _reload_step(w)
+	rot.x += float(step.jolt) * 0.09
+	p += Vector3(0, 0.012, 0.018) * float(step.jolt)
+	# reload: up and rolled so its magazine well faces you; sprint: down and turned in; drawing: up from below
+	rot += Vector3(0.22, 0.12, -0.42) * _reload + Vector3(-0.45, 0.65, 0.25) * _sprint
+	p += Vector3(-0.05, 0.02, -0.02) * _reload + Vector3(-0.06, -0.08, 0.06) * _sprint
 	p.y -= (1.0 - _raise) * (1.0 - _raise) * 0.25
 	var basis := Basis.from_euler(rot)
 	var origin := p - basis * _sight
