@@ -149,13 +149,12 @@ static func _piece(who: String, part: String, side: String, how: String) -> Arra
 			fist = i
 	var bv := PackedVector3Array()
 	var bn := PackedVector3Array()
+	if fist >= RenderingServer.mesh_get_blend_shape_count(src.get_rid()):
+		fist = -1                                  # without a renderer there are no shapes (asking is an error): an open hand
 	if fist >= 0:
 		var shapes: Array = (src as ArrayMesh).surface_get_blend_shape_arrays(0)
-		if fist < shapes.size():                   # without a renderer there are no shapes: an open hand
-			bv = shapes[fist][Mesh.ARRAY_VERTEX]
-			bn = shapes[fist][Mesh.ARRAY_NORMAL]
-		else:
-			fist = -1
+		bv = shapes[fist][Mesh.ARRAY_VERTEX]
+		bn = shapes[fist][Mesh.ARRAY_NORMAL]
 	var rel := (src as ArrayMesh).blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE
 	var o: Dictionary = HOLD[how]
 	var g: float = o.grip
