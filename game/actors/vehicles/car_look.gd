@@ -347,7 +347,9 @@ func _glasshouse(k: PartKit) -> void:
 			func(_p: Vector3) -> Vector3: return Vector3(0, 0, 1))
 	var pillar := 0.66                                   # where the side meets the roof / screens
 	# roof, A pillars, B pillars (black), the rear quarter / C pillars
-	_shell(k, "paint", paint, _screen(0.9) if up else _roof0 - 0.06, _roof1 + 0.04, pillar, PI - pillar)
+	if up:
+		_shell(k, "paint", paint, _screen(0.9), _roof0, pillar, PI - pillar, false)
+	_shell(k, "paint", paint, _roof0 if up else _roof0 - 0.06, _roof1 + 0.04, pillar, PI - pillar)
 	for s: float in [0.0, 1.0]:
 		_a_pillar(k, s, pillar)                                                       # A pillar (D-1515)
 		var b0 := 0.0 if s == 0.0 else PI - pillar
@@ -355,7 +357,9 @@ func _glasshouse(k: PartKit) -> void:
 		_shell(k, "plastic_gloss", BLACK, _door_b - 0.05, _door_b + 0.05, b0, b1)       # B pillar
 		var c_len := 0.32 if style.rear == "hatch" else (0.2 if style.rear == "boot" else 0.1)
 		if style.rear != "boot":
-			_shell(k, "paint", paint, _screen(0.0) if up else _cab0 + 0.03, _roof0 + c_len, b0, b1)            # C pillar (a hatch's is broad)
+			if up:
+				_shell(k, "paint", paint, _screen(0.0), _roof0, b0, b1, false)     # its edge round the screen: one skin
+			_shell(k, "paint", paint, _roof0 if up else _cab0 + 0.03, _roof0 + c_len, b0, b1)            # C pillar (a hatch's is broad)
 		else:
 			# D-1523: a saloon's small quarter glass behind the rear door, framed in black: the C pillar was one solid
 			# wedge of paint from the door to the rear screen, far bulkier than a real saloon's.
@@ -372,6 +376,15 @@ func _glasshouse(k: PartKit) -> void:
 	# The rear screen (D-1294): a black ceramic band round its foot and the heater's fine lines across it, which is
 	# how you see that it is glass at all.
 	_shell(k, "plastic_gloss", BLACK, _screen(0.0) if up else _cab0 + 0.01, _screen(0.1) if up else _cab0 + 0.06, pillar, PI - pillar, false)
+	# D-1548: the rubber the rear glass sits in, from its lowest edge down into the body: there was an open slit there.
+	var foot := _screen(0.0) if up else _cab0 + 0.01
+	var lip := []
+	var sunk := []
+	for i in 21:
+		var p := _gp(foot, PI * i / 20.0, 0.004)
+		lip.append(p)
+		sunk.append(Vector3(p.x, _bp(foot, _belt_a(foot)).y - 0.004, p.z + 0.004))
+	k.grid("rubber", BLACK, [sunk, lip], false, false, func(_p: Vector3) -> Vector3: return Vector3(0, 0, 1))
 	# D-1335: the windscreen's black ceramic frit along its top, both A pillars and its foot, and a thin black
 	# surround above each side window. It ties the glass to the body: without it the A pillar read as a loose stick
 	# beside glass you could hardly see.
@@ -394,7 +407,7 @@ func _glasshouse(k: PartKit) -> void:
 	# seals round the glass edges along the roof
 	for a: float in [pillar, PI - pillar]:
 		var seal := PackedVector3Array()
-		for x in _stations(_roof0 - 0.05, _roof1 + 0.03, 0.1):
+		for x in _stations(_roof0 if up else _roof0 - 0.05, _roof1 + 0.03, 0.1):
 			seal.append(_gp(x, a, 0.008))
 		k.tube("rubber", BLACK, seal, 0.006, 6)
 	if style.get("rails", false):
