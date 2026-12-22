@@ -272,6 +272,12 @@ static func _mirror(k: PartKit, s: float) -> void:
 	k.tube("chrome", CHROME, PartKit.smooth(PackedVector3Array([V(1.04, 1.06, s * 0.56), V(1.07, 1.14, s * 0.6), V(1.095, 1.22, s * 0.68), at + Vector3(0, -0.02, -0.018)]), 5), 0.006, 8)
 	k.lathe("rubber", DARK, V(1.04, 1.055, s * 0.56), V(0.2, 0.7, s * 0.3).normalized(), PackedVector2Array([Vector2(0.016, 0.0), Vector2(0.013, 0.015), Vector2(0.008, 0.035)]), 12)
 	k.push(Transform3D(Basis(Vector3.UP, -s * 0.28), at))
+	mirror_head(k)
+	k.pop()
+
+
+## A mirror's head at the origin, its glass toward +Z: domed shell, rubber rim, convex glass (the bike's too).
+static func mirror_head(k: PartKit) -> void:
 	k.blob("plastic_gloss", DARK, Vector3(0, 0, -0.012), Vector3(0.072, 0.05, 0.026), Basis(), 0.72, 24, 14)
 	var rim := PackedVector3Array()
 	for i in 29:
@@ -279,7 +285,6 @@ static func _mirror(k: PartKit, s: float) -> void:
 		rim.append(Vector3(PartKit._sp(cos(a), 0.72) * 0.067, PartKit._sp(sin(a), 0.72) * 0.0455, 0.012))
 	k.tube("rubber", DARK, rim, 0.0045, 6, false)
 	k.blob("plastic_gloss", Color(0.17, 0.22, 0.29), Vector3(0, 0, 0.008), Vector3(0.066, 0.045, 0.006), Basis(), 0.72, 24, 8)       # convex glass
-	k.pop()
 
 
 ## What a driver adds: marigolds across the top of the glass, a clip-on fan, a checked cloth, a picture card.

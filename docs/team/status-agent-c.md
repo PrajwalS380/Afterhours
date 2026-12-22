@@ -2,12 +2,13 @@
 
 Updated by Agent C in the same PR as each ticket. Tickets: [`agent-c-tasks.md`](agent-c-tasks.md).
 
-**Now:** C-01 and C-02 in review, C-03 in progress.
+**Now:** C-01 to C-03 in review, C-04 in progress.
 
 | Ticket | Status | PR | Draw calls before → after (Medium, worst view) | Notes |
 |---|---|---|---|---|
 | C-01 | in review | #296 | no change (docs and pictures only) | baseline below; pictures `renders/C-01-vehicles.webp`, `C-01-guns.webp`, `C-01-places.webp` |
 | C-02 | in review | on top of #296 | driver's view 22 → 23, looking down 19 → 20, from outside 28 → 29 | `renders/C-02.webp` (left before, right after) |
+| C-03 | in review | on top of C-02 | rider's view 23 → 24, looking down 25 → 26, from outside 25 → 26 | Tez only (see Asks). `renders/C-03.webp` (left before, right after; the outside picture on the right has the bar turned) |
 
 ## Baseline (C-01), on `core/menu-look` at 2326670, 2026-12-22
 | Check | Result |
@@ -85,6 +86,8 @@ Pictures: V = `C-01-vehicles.webp`, G = `C-01-guns.webp`, P = `C-01-places.webp`
 |---|---|---|---|
 | D-3001 | **The auto-rickshaw has a real cockpit** (`auto_dash_look.gd`). A padded dash with a meter pod: round speedometer, fuel gauge, odometer and four warning lamps, all live; a fare meter with its flag showing a fixed 28.50; switches, key with ring, choke; ribbed grips, levers and cables; a windscreen you can see, dusty outside the arc its wiper cleans; round-backed mirrors; a ribbed mat, brake pedal and tool box. A driver's own things: marigolds, a clip-on fan, a checked cloth, a drawn landscape card. | The auto is the vehicle of the city and its meter was a blank rectangle | Recommended |
 | D-3002 | **One small roof lamp in an auto that a person drives** (range 1.5 m, no shadow, Medium and High only, never in passing traffic) | The footwell was black at night | Recommended |
+| D-3003 | **The Tez has a real handlebar** (`bike_dash_look.gd`): a live phone-sized meter (speed, gear, revs, fuel, odometer, arrows) angled at the rider, switch pods with small symbols, blade levers with pivots, a brake reservoir, key, curved cables and round-backed mirrors. The meter is about a third bigger than a real one so its figures can be read on a phone. | Looking ahead you saw no bike at all, and the old meter was a thin blue strip | Recommended |
+| D-3004 | **The Tez rider sits up** instead of leaning far forward, as on a commuter bike. Only the pose changed (`seating()` in `bike_look.gd`), not the camera, the speed or the hit shapes. | From the old pose the eyes were past the handlebar, so no camera angle could show it | Recommended |
 
 ## Asks for the Lead
 - **The brief calls the Garuda a motorbike; in the game it is an SUV** (`garuda.tres`, `car_look.gd`, D-1369). So C-03 will do the Tez only, and its two-round-dial idea is left out unless you want a second bike.
