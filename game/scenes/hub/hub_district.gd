@@ -339,6 +339,7 @@ static func _station(root: Node3D, b: _Batch, concrete: Material, steel: Materia
 	var plat_y := RAIL_TOP + 1.05                                  # the coach floor, so people step straight in
 	var tin := NightKit.paint(Color(0.3, 0.33, 0.32), 0.45, 0.6)
 	var yellow := NightKit.glow_mat(Color(1.0, 0.82, 0.1), 0.35)
+	var plate := NightKit.paint(Color(0.92, 0.86, 0.2), 0.6)       # all six boards: one draw (it was one each)
 	var posts := []
 	var tube := NightKit.glow_mat(Color(0.85, 0.95, 0.9), 2.2)
 	for side in [-1.0, 1.0]:
@@ -356,7 +357,7 @@ static func _station(root: Node3D, b: _Batch, concrete: Material, steel: Materia
 			x += 8.0
 		b.box(tin, Vector3(STATION_X, plat_y + 3.5, z + side * 0.2), Vector3(PLATFORM_LEN, 0.08, 4.4), false, Vector3(side * 6.0, 0, 0))
 		for bx in [-24.0, 0.0, 24.0]:                                   # station boards, both ways along the platform
-			b.box(NightKit.paint(Color(0.92, 0.86, 0.2), 0.6), Vector3(STATION_X + bx, plat_y + 2.6, z + side * 0.9), Vector3(4.2, 0.8, 0.08), false)
+			b.box(plate, Vector3(STATION_X + bx, plat_y + 2.6, z + side * 0.9), Vector3(4.2, 0.8, 0.08), false)
 			# D-1487: a dark steel frame round the board and two hanger rods up to the canopy (it hung on nothing).
 			b.box(steel, Vector3(STATION_X + bx, plat_y + 2.6, z + side * 0.9 + side * 0.02), Vector3(4.32, 0.92, 0.06), false)
 			for hx: float in [-1.5, 1.5]:
