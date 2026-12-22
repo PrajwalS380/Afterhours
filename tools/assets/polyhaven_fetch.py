@@ -104,6 +104,8 @@ def main():
     grand = 0
     for kind in kinds:
         for item in manifest.get(kind, []):
+            if item.get("dev") and "--build" in sys.argv:
+                continue
             asset_id, res = item["id"], item.get("res", manifest["default_res"][kind])
             try:
                 n = fetch(kind, asset_id, res, force)
