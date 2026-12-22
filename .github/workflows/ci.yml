@@ -181,20 +181,22 @@ jobs:
           tools/ci/check_log.sh lastrun.log
           grep -q "LAST RUN SIM PASS" lastrun.log
 
-      - name: Job (heist) — three full all-bot match simulations (DR-016)
+      - name: Job (heist) — three full all-bot match simulations and the rival theft (DR-016)
         run: |
-          # Loud runs of seeds 11, 7 and 12: across them at least one success and at least one bag taken by the rival
-          # crew. Bot crews win about one in three (D-1577), so two runs failed on luck whenever bots changed.
+          # Loud runs of seeds 11, 7 and 12: at least one success across them. Bot crews win about one in three (D-1577).
+          # The rival crew's theft is its own run (D-1585): whole matches reach it only one time in six, so the moment is
+          # staged and the rivals must arrive, pick up both bags and carry them all the way home.
           for seed in 11 7 12; do
             godot --headless --fixed-fps 30 --path . res://tests/integration/job_sim.tscn -- --seed $seed --approach loud 2>&1 | tee jobsim-$seed.log
             tools/ci/check_log.sh jobsim-$seed.log
             grep -q "JOB SIM PASS" jobsim-$seed.log
           done
           wins=$(cat jobsim-11.log jobsim-7.log jobsim-12.log | grep -c "JOB SIM RESULT success=true" || true)
-          taken=$(cat jobsim-11.log jobsim-7.log jobsim-12.log | sed -n 's/.*rival_takes=\([0-9]*\).*/\1/p' | awk '{s+=$1} END {print s+0}')
-          echo "Successful jobs: $wins, bags taken by rivals: $taken"
+          echo "Successful jobs: $wins"
           if [ "$wins" -lt 1 ]; then echo "::error::no job succeeded in any match"; exit 1; fi
-          if [ "$taken" -lt 1 ]; then echo "::error::the rival crew never took a bag in any match"; exit 1; fi
+          godot --headless --fixed-fps 30 --path . res://tests/integration/job_sim.tscn -- --seed 11 --approach loud --rivals 2>&1 | tee jobsim-rivals.log
+          tools/ci/check_log.sh jobsim-rivals.log
+          grep -q "JOB SIM RIVALS PASS" jobsim-rivals.log
 
       - name: The heist — bot crews on generated targets, loud, quiet and smart (DR-055, D-1089)
         run: |

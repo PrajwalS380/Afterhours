@@ -163,6 +163,7 @@ func material_for(kind: String) -> Material:
 		"pier": m.albedo_color = Color("5e4a36")
 		"boat": m.albedo_color = Color("d8dde6")
 		"safe": m.albedo_color = Color("2b2f36"); m.metallic = 0.6
+		"shop_floor": m.albedo_color = Color("6d6e6e")
 		"tile": m.albedo_color = Color("8c8a84"); m.roughness = 0.3            # indoor floors: polished, dry (DR-055)
 		"wet_tile": m.albedo_color = Color("5f6461"); m.roughness = 0.2
 		"pavement": m.albedo_color = Color("5c5b57"); m.roughness = 0.3        # footway slabs round buildings (D-1508)
@@ -258,6 +259,10 @@ func _real_material(kind: String) -> Material:
 			fm.set_shader_parameter("panel", Vector2(1.8, 1.8))
 			fm.set_shader_parameter("puddles", 0.0)
 			return fm
+		"shop_floor":   # sealed concrete indoors (garage, workshop, warehouse, D-1584): worn, never wet
+			var sf := _concrete(Color("6d6e6e"), 0.35)
+			sf.set_shader_parameter("puddles", 0.0)
+			return sf
 		"prison_paint":   # gloss green paint to shoulder height, chipped, scuffed where shoulders lean (DR-061)
 			var pp := NightKit.plaster(Color("5d6d5c"), 0.0, 0.18)
 			return pp

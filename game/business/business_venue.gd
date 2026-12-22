@@ -49,6 +49,7 @@ func build(lights := true) -> void:
 		"warehouse": _warehouse()
 		"loft", "boat", "basement": _safehouse()
 	_counter()
+	BusinessDressing.dress(self, _batch)   # D-1584: the stock, tools and paperwork of the trade
 	_fortify()
 	_batch.finish()
 	_ceiling()
@@ -97,7 +98,7 @@ func _door_gap() -> Array:
 func _shell() -> void:
 	var hx := C.W * 0.5
 	var hz := C.D * 0.5
-	_batch.box("ground", Vector3(0, -0.5, 0), Vector3(C.W + 0.6, 1, C.D + 0.6), "tile" if kind != "garage" and kind != "warehouse" and kind != "workshop" else "station")
+	_batch.box("ground", Vector3(0, -0.5, 0), Vector3(C.W + 0.6, 1, C.D + 0.6), "tile" if kind != "garage" and kind != "warehouse" and kind != "workshop" else "shop_floor")
 	_batch.box("shell", Vector3(0, C.CEIL + 0.2, 0), Vector3(C.W + 0.6, 0.4, C.D + 0.6), "plaster" if kind in ["cafe", "tea_stall", "shop"] else "station")
 	_wall_x(-hz, -hx, hx, [], "timber" if kind == "boat" else ("wall" if kind == "basement" else "plaster"))
 	var g := _door_gap()
@@ -157,6 +158,10 @@ func _street() -> void:
 	if kind != "boat":
 		_batch.box("street", Vector3(-C.W * 0.5 - 6.0, 4.0, 0), Vector3(12, 8, C.D + 0.6), "warehouse")
 		_batch.box("street", Vector3(C.W * 0.5 + 6.0, 4.0, 0), Vector3(12, 8, C.D + 0.6), "warehouse")
+		for x in [-11.6, -8.6, 8.8, 11.9]:   # D-1584: the neighbours are shops too, shut for the night
+			_look("biz_across_shutter", Vector3(x, 0.0, hz + 0.32), 0.0, func(k: PartKit) -> void: HeistModeParts.closed_shutter(k, 3.2, 2.7))
+		for x in [-10.1, 10.35]:
+			_look("biz_next_door", Vector3(x, 0.0, hz + 0.32), 0.0, BusinessDressing.neighbour)
 	else:
 		for x in [-C.W * 0.5 - 0.4, C.W * 0.5 + 0.4]:
 			_batch.box("street", Vector3(x, 1.0, 0), Vector3(0.1, 2.0, C.D + 0.6), GreyboxBatch.HIDDEN + "iron")
@@ -322,15 +327,16 @@ func _warehouse() -> void:
 func _safehouse() -> void:
 	for side in [-1.0, 1.0]:   # armoury racks on the side walls, one each
 		var x: float = 6.55 * side
-		_batch.box("armoury", Vector3(x, 1.3, 2.4), Vector3(0.3, 1.8, 2.0), GreyboxBatch.HIDDEN + "timber")
+		var rz := 2.4 if side > 0.0 else 0.95   # D-1584: the west rack stood across the escape exit
+		_batch.box("armoury", Vector3(x, 1.3, rz), Vector3(0.3, 1.8, 2.0), GreyboxBatch.HIDDEN + "timber")
 		# D-1384: a plank rack with four of the game's own guns standing in it, muzzles up
-		_look("biz_gun_rack", Vector3(x, 0, 2.4), 0.0 if side < 0.0 else PI, BusinessParts.gun_rack)
+		_look("biz_gun_rack", Vector3(x, 0, rz), 0.0 if side < 0.0 else PI, BusinessParts.gun_rack)
 		if DisplayServer.get_name() != "headless":
 			var ids := ["kestrel_ar", "breaker", "longshot", "mamba"]
 			for k in 4:
 				var gun := GunLook.build(ids[k])
 				gun.basis = Basis(Vector3.BACK, -0.08 * side) * Basis(Vector3.RIGHT, PI * 0.5)   # muzzle up, leaning to the wall
-				gun.position = Vector3(x - 0.06 * side, 0.86, 1.72 + k * 0.45)
+				gun.position = Vector3(x - 0.06 * side, 0.86, rz - 0.68 + k * 0.45)
 				add_child(gun)
 	for k in 5:   # the stash: crates and duffels at the back
 		_batch.box("stash", Vector3(-5.6 + (k % 3) * 1.05, 0.4 + (k / 3) * 0.8, -4.3), Vector3(0.95, 0.75, 0.8), GreyboxBatch.HIDDEN + "crate", Vector3.ZERO, k < 3)
@@ -458,13 +464,13 @@ func _sign() -> void:
 
 func _lighting() -> void:
 	var env := NightKit.environment("heavy rain")
-	env.ambient_light_energy = 0.5
+	env.ambient_light_energy = 0.75
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color("8ea4c8")
-	moon.light_energy = 0.2
+	moon.light_energy = 0.45
 	moon.rotation_degrees = Vector3(-55, 25, 0)
 	add_child(moon)
 	weather = Weather.new()
@@ -477,8 +483,8 @@ func _lighting() -> void:
 	for i in spots.size():
 		var p: Vector3 = spots[i]
 		var l := OmniLight3D.new()
-		l.light_color = Color("ffcf94") if warm else Color("e2f0ff")
-		l.light_energy = 1.3 if warm else 1.1
+		l.light_color = Color("ffe2bd") if warm else Color("e2f0ff")
+		l.light_energy = 1.9 if warm else 1.9
 		l.omni_range = 6.0
 		l.shadow_enabled = i < 2
 		l.position = p + Vector3(0, C.CEIL - 0.5, 0)
@@ -490,8 +496,15 @@ func _lighting() -> void:
 	for g: GeometryInstance3D in fit.find_children("*", "GeometryInstance3D", true, false):
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The street: sodium lamps on the far pavement, the delivery corner's porch light, the sign's glow.
-	for x in [-10.0, 8.0]:
-		NightKit.street_lamp(self, Vector3(x, 0, 15.4), NightKit.SODIUM, 6.5, -1.0)
+	for x in [-11.0, -1.0, 9.0]:   # a warm white like the lamps in Harbour, so brick stays brick and not red
+		NightKit.street_lamp(self, Vector3(x, 0, 15.4), Color("ffc58a"), 9.0, -1.0)
+	for x in [-10.5, 10.5]:   # D-1584: a bulb over each neighbour's shutter
+		var bulb := OmniLight3D.new()
+		bulb.light_color = Color("ffcf94")
+		bulb.light_energy = 1.4
+		bulb.omni_range = 6.0
+		bulb.position = Vector3(x, 3.1, C.D * 0.5 + 1.2)
+		add_child(bulb)
 	var porch := OmniLight3D.new()
 	porch.light_color = Color("ffe0b0")
 	porch.light_energy = 1.6

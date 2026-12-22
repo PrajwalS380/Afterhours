@@ -209,20 +209,28 @@ func _police_objective(b: PlayerBody) -> Dictionary:
 	return {"pos": map.zones.entry}
 
 
+const RIVAL_CLOSE_M := 14.0
+
+
+## They come for the loot, not for a gunfight (D-1585): "push" keeps them moving toward the carrier, to a dropped bag
+## and home with it, while they shoot, instead of stopping in the open at first sight.
 func _rival_objective(b: PlayerBody) -> Dictionary:
 	if int(rules.carried.get(b, 0)) > 0:
-		return {"pos": map.zones.rivals}
+		return {"pos": map.zones.rivals, "push": true}
 	var best := {}
 	var best_d := INF
 	for d in rules.dropped:
 		var dd := _flat(d.pos, b.global_position)
 		if dd < best_d:
 			best_d = dd
-			best = {"pos": d.pos, "interact": true}
+			best = {"pos": d.pos, "interact": true, "push": true}
 	if not best.is_empty():
 		return best
 	var carrier := _carrier(crew)
-	return {"pos": carrier.global_position} if carrier else {"pos": map.zones.fire_exit}
+	if carrier == null:
+		return {"pos": map.zones.fire_exit}
+	# Close in on whoever carries the loot, then stand and fight near them.
+	return {"pos": carrier.global_position, "push": _flat(carrier.global_position, b.global_position) > RIVAL_CLOSE_M}
 
 
 func _carrier(list: Array[PlayerBody]) -> PlayerBody:

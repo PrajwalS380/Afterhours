@@ -11,16 +11,17 @@ extends Control
 
 signal finished
 
+const LT := preload("res://game/modes/last_train/last_train_config.gd")   ## the coach's sizes
 const ACC := 2.0                      ## m/s² pulling away and braking
 const TOP := 16.0                     ## m/s, the same as the train seen from the hub
 ## The ride, in order: [phase, seconds]. Speeds: close/dwell/open 0, accel/brake ramps, cruise TOP.
 const PLAN := [["close", 2.5], ["accel", 8.0], ["cruise", 9.0], ["brake", 8.0], ["dwell", 5.0],
 	["accel", 8.0], ["cruise", 9.0], ["brake", 8.0], ["open", 4.0]]
 const STOPS := ["Harbour Road", "Sodium Bay"]
-const SPAN := 160.0                   ## m of city kept around the train (it wraps)
+const SPAN := 320.0                   ## m of city kept around the train (it wraps)
 const CAM := Vector3(-3.2, 1.15, 0.95)
 const CAM_ROT := Vector3(-3.0, -38.0, 0.0)
-const WIN := 30                       ## lit windows per block
+const CITY_Y := -1.2                  ## the sections are drawn from the rail head; this coach's floor is y 0
 
 var reduced := false
 var time_scale := 1.0                 ## tests speed the ride up
@@ -33,10 +34,8 @@ var _world: Node3D
 var _outside: Node3D
 var _cam: Camera3D
 var _handles: Array[Node3D] = []
-var _buildings: MultiMeshInstance3D
-var _windows: MultiMeshInstance3D
+var _city: Array[MeshInstance3D] = []
 var _masts: MultiMeshInstance3D
-var _lamps: MultiMeshInstance3D
 var _platforms: Array[Node3D] = []
 var _board: Label
 var _caption: Label
@@ -46,10 +45,6 @@ var _run: AudioStreamPlayer
 var _fx: AudioStreamPlayer
 var _horned := false
 var _said := ""
-var _b_pos: PackedVector3Array
-var _w_pos: PackedVector3Array
-var _m_pos: PackedFloat32Array
-var _l_pos: PackedFloat32Array
 
 
 func _ready() -> void:
@@ -267,13 +262,14 @@ func _build_world() -> void:
 	var real := DisplayServer.get_name() != "headless"
 	var we := WorldEnvironment.new()
 	we.environment = NightKit.environment("humid haze", Graphics.profile()) if real else Environment.new()
+	we.environment.tonemap_exposure = 1.4 if real else 1.0
 	_world.add_child(we)
 	_cam = Camera3D.new()
 	_cam.fov = 70.0
 	_cam.position = CAM                          # sitting on the near bench, looking down the coach to the doorway
 	_cam.rotation_degrees = CAM_ROT
 	_cam.near = 0.05
-	_cam.far = 220.0
+	_cam.far = 320.0
 	_world.add_child(_cam)
 	_cam.current = true
 	_build_coach()
@@ -283,58 +279,45 @@ func _build_world() -> void:
 	_build_city()
 
 
-## The coach inside, heading +x, floor at y 0, the far wall (with windows and the open doorway) at z −1.45.
+## The coach inside, heading +x, floor at y 0: the same Line 1 coach as LAST TRAIN (D-1586, TrainParts.inside): a
+## painted shell with open window bays and doorways, then every fitting on it.
 func _build_coach() -> void:
 	var paint := SurfaceTool.new()
 	paint.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var glow := SurfaceTool.new()
 	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var green := Color(0.42, 0.55, 0.5)          # the painted inside, scuffed
-	var floor_c := Color(0.2, 0.2, 0.2)
-	var steel := Color(0.62, 0.64, 0.66)
-	var dark := Color(0.08, 0.08, 0.09)
-	var cream := Color(0.78, 0.74, 0.62)
-	var L := 19.4
-	var W := 2.9
-	var H := 2.55
-	Train._box(paint, Vector3(0, -0.05, 0), Vector3(L, 0.1, W), floor_c)
-	Train._box(paint, Vector3(0, H + 0.05, 0), Vector3(L, 0.1, W), cream)                       # ceiling
-	Train._box(paint, Vector3(0, H * 0.5, 1.5), Vector3(L, H, 0.1), green)                     # the wall behind you
-	# The far wall: solid below 0.95 m and above 1.85 m, open window bays (two bars each) between pillars, and
-	# one doorway left open the way local trains run.
-	var door_x := 2.6
-	for seg in [[-L * 0.5, door_x - 0.75], [door_x + 0.75, L * 0.5]]:
-		var len: float = seg[1] - seg[0]
-		var cx: float = (seg[0] + seg[1]) * 0.5
-		Train._box(paint, Vector3(cx, 0.475, -1.5), Vector3(len, 0.95, 0.1), green)
-		Train._box(paint, Vector3(cx, (1.85 + 2.1) * 0.5, -1.5), Vector3(len, 0.25, 0.1), green)
-	Train._box(paint, Vector3(0, (2.1 + H) * 0.5, -1.5), Vector3(L, H - 2.1, 0.1), green)
+	var green := Color(0.5, 0.58, 0.53)
+	var L := LT.COACH_L
+	var W := LT.WIDTH
+	var H := LT.INSIDE_H
+	Train._box(paint, Vector3(0, -0.05, 0), Vector3(L, 0.1, W), Color(0.2, 0.2, 0.2))
+	Train._box(paint, Vector3(0, H + 0.05, 0), Vector3(L, 0.1, W), Color(0.72, 0.72, 0.66))
+	var from := -L * 0.5
+	for d: float in LT.DOORS_X + [L * 0.5 + LT.DOOR_W * 0.5]:
+		var to := minf(d - LT.DOOR_W * 0.5, L * 0.5)
+		for side: float in [-1.0, 1.0]:
+			var z := side * (W * 0.5 - 0.05)
+			var mid := (from + to) * 0.5
+			Train._box(paint, Vector3(mid, 0.5, z), Vector3(to - from, 1.0, 0.1), green)
+			Train._box(paint, Vector3(mid, (1.7 + H) * 0.5, z), Vector3(to - from, H - 1.7, 0.1), green)
+			for e: float in [from + 0.08, to - 0.08]:
+				Train._box(paint, Vector3(e, 1.35, z), Vector3(0.16, 0.7, 0.1), green)
+			if d < L * 0.5:
+				Train._box(paint, Vector3(d, (LT.DOOR_H + H) * 0.5, z), Vector3(LT.DOOR_W, H - LT.DOOR_H, 0.1), green)
+		from = d + LT.DOOR_W * 0.5
 	# The coach ends: a wall with the gangway door to the next coach (its window lit by that coach).
-	for ex in [-1.0, 1.0]:
+	for ex: float in [-1.0, 1.0]:
 		var wx: float = ex * L * 0.5
-		Train._box(paint, Vector3(wx, H * 0.5, -0.95), Vector3(0.1, H, 1.0), green)
-		Train._box(paint, Vector3(wx, H * 0.5, 0.95), Vector3(0.1, H, 1.0), green)
-		Train._box(paint, Vector3(wx, 2.25, 0), Vector3(0.1, 0.6, 0.9), green)
-		Train._box(paint, Vector3(wx, 0.95, 0), Vector3(0.08, 1.9, 0.9), dark)                       # gangway door
+		for z: float in [-0.975, 0.975]:
+			Train._box(paint, Vector3(wx, H * 0.5, z), Vector3(0.1, H, 1.05), green)
+		Train._box(paint, Vector3(wx, 2.22, 0), Vector3(0.1, 0.56, 0.9), green)
+		Train._box(paint, Vector3(wx, 0.97, 0), Vector3(0.08, 1.94, 0.9), Color(0.16, 0.2, 0.19))
 		Train._box(glow, Vector3(wx - ex * 0.05, 1.45, 0), Vector3(0.02, 0.5, 0.5), Color(0.55, 0.62, 0.56))
-	var x := -L * 0.5
-	while x < L * 0.5:
-		if absf(x + 0.12 - door_x) > 0.9:
-			Train._box(paint, Vector3(x + 0.12, 1.4, -1.5), Vector3(0.24, 0.9, 0.1), green)          # pillar
-		x += 1.35
-	Train._box(paint, Vector3(door_x - 0.8, 1.05, -1.5), Vector3(0.12, 2.1, 0.14), dark)            # door frame
-	Train._box(paint, Vector3(door_x + 0.8, 1.05, -1.5), Vector3(0.12, 2.1, 0.14), dark)
-	# Benches along both walls (steel slats), poles, the overhead rails.
-	for side in [-1.0, 1.0]:
-		var z: float = side * 1.12
-		for seg in [[-L * 0.5 + 0.3, door_x - 1.0], [door_x + 1.0, L * 0.5 - 0.3]]:
-			var len: float = seg[1] - seg[0]
-			var cx: float = (seg[0] + seg[1]) * 0.5
-			Train._box(paint, Vector3(cx, 0.46, z), Vector3(len, 0.06, 0.5), steel)
-			Train._box(paint, Vector3(cx, 0.23, z + side * 0.2), Vector3(len, 0.46, 0.06), dark)
-	for lx in [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]:                                              # tube lights
-		Train._box(glow, Vector3(lx, H - 0.04, -0.9), Vector3(1.2, 0.04, 0.06), Color(1.1, 1.18, 1.12))
-		Train._box(glow, Vector3(lx, H - 0.04, 0.9), Vector3(1.2, 0.04, 0.06), Color(1.1, 1.18, 1.12))
+	var lx0 := -L * 0.5 + 1.5
+	while lx0 < L * 0.5 - 1.0:                                                                   # tubes, in the housings of TrainParts.inside
+		for z: float in [-0.62, 0.62]:
+			Train._box(glow, Vector3(lx0, H - 0.07, z), Vector3(1.2, 0.035, 0.05), Color(1.1, 1.18, 1.12))
+		lx0 += 2.5
 	var pm := StandardMaterial3D.new()
 	pm.vertex_color_use_as_albedo = true
 	pm.roughness = 0.55
@@ -350,19 +333,23 @@ func _build_coach() -> void:
 		mi.material_override = pair[1]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_world.add_child(mi)
-	for lx in [-4.5, 4.5]:                                                                       # the tube lights' light
+	for lx in [-4.9, 4.9]:                                                                       # the tube lights' light
 		var o := OmniLight3D.new()
 		o.position = Vector3(lx, H - 0.3, 0)
 		o.light_color = Color(0.85, 0.95, 0.9)
-		o.light_energy = 1.1
-		o.omni_range = 7.0
+		o.light_energy = 1.7
+		o.omni_range = 7.5
 		_world.add_child(o)
-	var k := PartKit.new()   # D-1378: round poles and bars, caged fans, slatted benches, rail hangers
-	if not PartKit.cached("ride_coach"):
-		TrainParts.ride_coach(k, L, H, door_x)
 	var parts := Node3D.new()
 	parts.name = "CoachParts"
 	_world.add_child(parts)
+	var inside := PartKit.new(false)
+	if not PartKit.cached("ride_inside"):
+		TrainParts.inside(inside, 0.0, H, W * 0.5, L, LT.DOORS_X, LT.DOOR_W, LT.DOOR_H)
+	inside.commit(parts, "Inside", 40.0, "ride_inside")
+	var k := PartKit.new()   # D-1378: caged fans, the overhead rails and their hangers
+	if not PartKit.cached("ride_coach"):
+		TrainParts.ride_coach(k, L, H)
 	k.commit(parts, "Look", 40.0, "ride_coach")
 	# Grab handles hanging from the rails: they swing with the train. D-1454: one mesh each (clamp, strap, buckle,
 	# ring and grip sleeve, all one finish), so a handle is a single draw call.
@@ -397,101 +384,32 @@ static func grab_handle(k: PartKit) -> void:
 	k.cyl("plastic_gloss", Color(0.06, 0.06, 0.06), Vector3(-0.035, -0.389, 0), Vector3(0.035, -0.389, 0), 0.012, -1.0, 8)
 
 
-## The city: dark blocks with lit windows, overhead wire masts close by, sodium lamps below, two platforms.
+## The city outside (D-1586): the same street-by-street sections LAST TRAIN runs through (TracksideParts), moved past
+## whole, with the overhead-line masts close to the glass.
 func _build_city() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2026
-	var n := 46
-	var bm := BoxMesh.new()
-	bm.size = Vector3.ONE
-	var bmm := MultiMesh.new()
-	bmm.transform_format = MultiMesh.TRANSFORM_3D
-	bmm.mesh = bm
-	bmm.instance_count = n
-	var wq := QuadMesh.new()
-	wq.size = Vector2(0.55, 0.75)
-	var wmm := MultiMesh.new()
-	wmm.transform_format = MultiMesh.TRANSFORM_3D
-	wmm.use_colors = true
-	wmm.mesh = wq
-	wmm.instance_count = n * WIN
-	_b_pos = PackedVector3Array()
-	_w_pos = PackedVector3Array()
-	for i in n:
-		var far := i % 2 == 1
-		var size := Vector3(rng.randf_range(6, 14), rng.randf_range(10, 28) if far else rng.randf_range(7, 16), rng.randf_range(6, 10))
-		var px := i * (SPAN / n) + rng.randf_range(-1.0, 1.0)
-		var pz := -(30.0 if far else 15.0) - size.z * 0.5
-		_b_pos.append(Vector3(px, size.y * 0.5 - (11.0 if far else 13.0), pz))
-		bmm.set_instance_transform(i, Transform3D(Basis.from_scale(size), Vector3.ZERO))
-		var cols := maxi(2, int(size.x / 1.6))
-		var rows := maxi(2, int(size.y / 2.8))
-		for w in WIN:
-			var cx := (w % cols) - (cols - 1) * 0.5
-			var ry := int(w / cols) % rows
-			_w_pos.append(Vector3(px + cx * 1.5, -(11.0 if far else 13.0) + 1.6 + ry * 2.8, pz + size.z * 0.5 + 0.05))
-			var warm := rng.randf() < 0.65
-			var c := Color(1.0, 0.68, 0.36) if warm else Color(0.66, 0.82, 1.0)
-			wmm.set_instance_color(i * WIN + w, c * rng.randf_range(0.9, 2.2) if rng.randf() < 0.55 else Color(0.04, 0.04, 0.05))
-	_buildings = MultiMeshInstance3D.new()
-	_buildings.multimesh = bmm
-	_buildings.material_override = NightKit.paint(Color(0.11, 0.1, 0.11), 0.8)
-	_buildings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_outside.add_child(_buildings)
-	var wm := StandardMaterial3D.new()
-	wm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	wm.vertex_color_use_as_albedo = true
-	_windows = MultiMeshInstance3D.new()
-	_windows.multimesh = wmm
-	_windows.material_override = wm
-	_windows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_outside.add_child(_windows)
-	# The city's glow on the low cloud: a far backdrop, orange at the horizon fading to deep blue.
-	var g := Gradient.new()
-	g.set_color(0, Color(0.75, 0.38, 0.16))
-	g.set_color(1, Color(0.02, 0.025, 0.05))
-	g.add_point(0.35, Color(0.18, 0.1, 0.12))
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill_from = Vector2(0.5, 1.0)
-	gt.fill_to = Vector2(0.5, 0.0)
-	var sky_m := StandardMaterial3D.new()
-	sky_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sky_m.albedo_texture = gt
-	sky_m.disable_fog = true
-	var sky := QuadMesh.new()
-	sky.size = Vector2(600, 120)
-	NightKit.mesh(_world, sky, sky_m, Vector3(0, 20, -120))
-	# Wire masts just outside the window, every 18 m: they flick past and sell the speed.
+	if DisplayServer.get_name() != "headless":
+		for i in int(SPAN / TracksideParts.L):
+			var mi := MeshInstance3D.new()
+			mi.name = "City%d" % i
+			mi.mesh = TracksideParts.section(i)
+			mi.material_override = TracksideParts.material()
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position.y = CITY_Y
+			_outside.add_child(mi)
+			_city.append(mi)
+		var bed := BoxMesh.new()                      # the ballast bed and the lineside path
+		bed.size = Vector3(SPAN, 0.1, 6.6)
+		NightKit.mesh(_world, bed, NightKit.paint(Color(0.12, 0.115, 0.11), 1.0), Vector3(0, CITY_Y - 0.1, -4.9))
+	# Wire masts just outside the window, every 20 m: they flick past and sell the speed.
 	var mast_kit := PartKit.new(false)   # D-1413: a real overhead-line mast, not a post
 	TrainParts.ohle_mast(mast_kit)
 	var mmm := MultiMesh.new()
 	mmm.transform_format = MultiMesh.TRANSFORM_3D
 	mmm.mesh = mast_kit.mesh()
-	var masts := int(SPAN / 18.0)
-	mmm.instance_count = masts
-	_m_pos = PackedFloat32Array()
-	for i in masts:
-		_m_pos.append(i * 18.0)
+	mmm.instance_count = int(SPAN / 20.0)
 	_masts = MultiMeshInstance3D.new()
 	_masts.multimesh = mmm
 	_outside.add_child(_masts)
-	# Sodium street lamps on the road below.
-	var lm := SphereMesh.new()
-	lm.radius = 0.35
-	lm.height = 0.7
-	var lmm := MultiMesh.new()
-	lmm.transform_format = MultiMesh.TRANSFORM_3D
-	lmm.mesh = lm
-	var lamps := int(SPAN / 14.0)
-	lmm.instance_count = lamps
-	_l_pos = PackedFloat32Array()
-	for i in lamps:
-		_l_pos.append(i * 14.0 + 5.0)
-	_lamps = MultiMeshInstance3D.new()
-	_lamps.multimesh = lmm
-	_lamps.material_override = NightKit.glow_mat(Color(1.0, 0.6, 0.2), 3.0)
-	_outside.add_child(_lamps)
 	# The two platforms, standing where the train stops.
 	var stops := stop_dists()
 	for i in STOPS.size():
@@ -526,23 +444,11 @@ func _platform(station: String) -> Node3D:
 
 ## Moves the city past the coach for the current distance.
 func _place_outside() -> void:
-	var b := _buildings.multimesh
-	var w := _windows.multimesh
-	for i in _b_pos.size():
-		var base := _b_pos[i]
-		var x := fposmod(base.x - dist * (0.55 if i % 2 == 1 else 1.0) + SPAN * 0.5, SPAN) - SPAN * 0.5   # far blocks drift slower
-		var tr := b.get_instance_transform(i)
-		tr.origin = Vector3(x, base.y, base.z)
-		b.set_instance_transform(i, tr)
-		for k in WIN:
-			var wp := _w_pos[i * WIN + k]
-			w.set_instance_transform(i * WIN + k, Transform3D(Basis(), Vector3(x + (wp.x - base.x), wp.y, wp.z)))
-	for i in _m_pos.size():
-		var x := fposmod(_m_pos[i] - dist + SPAN * 0.5, SPAN) - SPAN * 0.5
+	for i in _city.size():
+		_city[i].position.x = fposmod(i * TracksideParts.L - dist + SPAN * 0.5, SPAN) - SPAN * 0.5
+	for i in _masts.multimesh.instance_count:
+		var x := fposmod(i * 20.0 - dist + SPAN * 0.5, SPAN) - SPAN * 0.5
 		_masts.multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(x, 1.2, -2.6)))
-	for i in _l_pos.size():
-		var x := fposmod(_l_pos[i] - dist * 0.8 + SPAN * 0.5, SPAN) - SPAN * 0.5
-		_lamps.multimesh.set_instance_transform(i, Transform3D(Basis(), Vector3(x, -3.5, -9.0)))
 	for p in _platforms:
 		p.position.x = float(p.get_meta("at")) - dist
 		p.visible = absf(p.position.x) < 140.0

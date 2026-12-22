@@ -208,3 +208,46 @@ func test_the_business_page_lists_mine_fortifies_and_sets_hours() -> void:
 	Scene.fortify_next = {}
 	Scene.loops_next = []
 	b.queue_free()
+
+
+## D-1584: every trade's fittings stand clear of the work spots, the guard round and the doors, on the server too.
+func test_the_fittings_keep_the_floor_clear() -> void:
+	const C := preload("res://game/business/business_config.gd")
+	var spots: Array = [C.ENTRY, C.COUNTER, C.BACK_DOOR, C.RAID_EVIDENCE]
+	spots.append_array(C.COLLECT_SPOTS)
+	spots.append_array(C.ROUND)
+	spots.append_array(C.FIX_SPOTS.values())
+	for kind: String in BusinessDressing.FLOOR:
+		for f: Array in BusinessDressing.FLOOR[kind]:
+			var box := AABB(f[0] - f[1] * 0.5, f[1])
+			assert_true(absf(f[0].x) + f[1].x * 0.5 > 6.7 or f[0].z - f[1].z * 0.5 < -4.7, "%s: stands against a wall" % kind)
+			for s: Vector3 in spots:
+				var near := Vector2(maxf(maxf(box.position.x - s.x, s.x - box.end.x), 0.0), maxf(maxf(box.position.z - s.z, s.z - box.end.z), 0.0))
+				assert_true(near.length() > 0.3, "%s: %s leaves room at %s" % [kind, str(f[0]), str(s)])
+		var v := BusinessVenue.new()
+		v.kind = kind
+		add_child(v)
+		v.build(false)
+		var look := v.find_child("BizDress*", false, false)
+		assert_true(look != null and look.get_child_count() <= 4, "%s: one merged look" % kind)
+		v.free()
+
+
+## D-1584: nothing solid stands in a safehouse's escape exit (the west gun rack used to).
+func test_a_safehouse_exit_is_never_blocked() -> void:
+	const C := preload("res://game/business/business_config.gd")
+	for kind: String in BusinessVenue.SAFEHOUSES:
+		var v := BusinessVenue.new()
+		v.kind = kind
+		add_child(v)
+		v.build(false)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var q := PhysicsShapeQueryParameters3D.new()
+		var body := BoxShape3D.new()
+		body.size = Vector3(1.5, 1.5, 0.9)
+		q.shape = body
+		q.transform = Transform3D(Basis(), C.BACK_DOOR + Vector3(0.96, 1.0, 0))   # inside, where SLIP OUT is
+		var hits := v.get_world_3d().direct_space_state.intersect_shape(q, 4)
+		assert_eq(hits.size(), 0, "%s: the way out is clear %s" % [kind, str(hits)])
+		v.free()

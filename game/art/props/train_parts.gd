@@ -130,16 +130,11 @@ static func strongbox(k: PartKit) -> void:
 	k.box("paint", brass.darkened(0.1), Vector3(0, 0.19, 0.24), Vector3(0.06, 0.06, 0.025))
 	k.cyl("paint_matte", DARK, Vector3(0, 0.18, 0.253), Vector3(0, 0.18, 0.256), 0.006, -1.0, 8)   # keyhole
 
-## The ride scene's coach seen up close from the bench (D-1378; frame of TrainRide: x along the coach, floor y 0,
-## far wall at z −1.5, ceiling `h`, coach length `l`, the open doorway at `door_x`): round grab poles, ceiling fans
-## with guards, slatted bench tops with brackets, round window bars and the overhead rails on their hangers.
-static func ride_coach(k: PartKit, l: float, h: float, door_x: float) -> void:
+
+## The ride scene's overhead fittings (D-1378; frame of TrainRide: x along the coach, floor y 0, ceiling `h`, length
+## `l`): ceiling fans with guards and the rails the swinging handles hang from. The rest is `inside` (D-1586).
+static func ride_coach(k: PartKit, l: float, h: float) -> void:
 	var steel := Color(0.5, 0.52, 0.54)   # enamelled: bare metal mirrors the black night and reads as a hole
-	for px: float in [-6.0, -2.0, 6.0]:
-		k.cyl("paint", steel, Vector3(px, 0, 0), Vector3(px, h, 0), 0.022, -1.0, 10)
-		for y: float in [0.0, h]:   # floor and ceiling flanges
-			k.cyl("paint", steel, Vector3(px, y, 0), Vector3(px, y + (0.025 if y == 0.0 else -0.025), 0), 0.045, -1.0, 12)
-	k.cyl("paint", steel, Vector3(door_x, 0, -1.42), Vector3(door_x, 2.2, -1.42), 0.022, -1.0, 10)
 	for fx: float in [-6.0, 0.0, 6.0]:   # fans: down rod, motor, three blades, a round guard
 		var c := Vector3(fx, h - 0.16, 0)
 		k.cyl("metal", Color(0.24, 0.25, 0.26), Vector3(fx, h, 0), c + Vector3(0, 0.06, 0), 0.012, -1.0, 6)
@@ -155,27 +150,11 @@ static func ride_coach(k: PartKit, l: float, h: float, door_x: float) -> void:
 			var a := TAU * i / 10.0
 			k.cyl("metal", Color(0.2, 0.21, 0.22), c + Vector3(0, -0.05, 0), c + Vector3(cos(a) * 0.4, -0.05, sin(a) * 0.4), 0.005, -1.0, 4)
 	for side: float in [-1.0, 1.0]:
-		var z := side * 1.12
-		for seg in [[-l * 0.5 + 0.3, door_x - 1.0], [door_x + 1.0, l * 0.5 - 0.3]]:
-			var a: float = seg[0]
-			var b: float = seg[1]
-			for s in 5:   # five rounded slats across the seat, a hair proud of the old flat top
-				var sz := z - 0.2 + s * 0.1
-				k.blob("paint", steel.darkened(0.05 * (s % 2)), Vector3((a + b) * 0.5, 0.495, sz),
-					Vector3((b - a) * 0.5, 0.012, 0.042), Basis(), 0.18, 16, 4)
-			var bx := a + 0.4
-			while bx < b - 0.2:   # leg brackets
-				k.box("metal_dark", Color(0.08, 0.08, 0.09), Vector3(bx, 0.24, z - side * 0.1), Vector3(0.04, 0.46, 0.04))
-				bx += 1.6
 		k.cyl("paint", steel, Vector3(-l * 0.5 + 0.2, 1.95, side * 0.55), Vector3(l * 0.5 - 0.2, 1.95, side * 0.55), 0.02, -1.0, 8)
 		var hx := -l * 0.5 + 1.0
 		while hx < l * 0.5:
 			k.cyl("paint", steel, Vector3(hx, 1.95, side * 0.55), Vector3(hx, h, side * 0.55), 0.01, -1.0, 6)
 			hx += 2.4
-	# window bars: round, two per bay along the open windows
-	for seg in [[-l * 0.5, door_x - 0.75], [door_x + 0.75, l * 0.5]]:
-		for by: float in [1.25, 1.55]:
-			k.cyl("paint", steel, Vector3(seg[0], by, -1.46), Vector3(seg[1], by, -1.46), 0.014, -1.0, 8)
 
 
 # ---------------------------------------------------------------- the line outside (D-1413)
