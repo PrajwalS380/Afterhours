@@ -962,7 +962,13 @@ msgstr "खेलने से पहले"
 msgid "Before you turn on Open to dating, please read the rules again."
 msgstr ""
 
+msgid "Best yet"
+msgstr ""
+
 msgid "Best: %s"
+msgstr ""
+
+msgid "Better than last time: %s %d (last time %d)"
 msgstr ""
 
 msgid "Between rounds"
@@ -1263,6 +1269,9 @@ msgid "Case Files and evidence boards"
 msgstr ""
 
 msgid "Cash %d"
+msgstr ""
+
+msgid "Cash carried out"
 msgstr ""
 
 msgid "Cat"
@@ -2814,6 +2823,9 @@ msgid "Last Run. Caches are out."
 msgstr ""
 
 msgid "Last season's unclaimed rewards were added for you (%d)."
+msgstr ""
+
+msgid "Last time %d"
 msgstr ""
 
 msgid "Later"
@@ -4491,6 +4503,9 @@ msgid "Run through the %d checkpoints in order."
 msgstr ""
 
 msgid "SAFEHOUSE RAID"
+msgstr ""
+
+msgid "SAGAR MOTOR WORKS"
 msgstr ""
 
 msgid "SAGAR TEA"
@@ -6692,6 +6707,9 @@ msgstr ""
 msgid "Your badge was taken after three violations."
 msgstr ""
 
+msgid "Your best yet: %s %d (it was %d)"
+msgstr ""
+
 msgid "Your bouts: %d won of %d, %d by knockout."
 msgstr ""
 
@@ -6923,6 +6941,9 @@ msgstr ""
 msgid "contraband"
 msgstr ""
 
+msgid "damage"
+msgstr ""
+
 msgid "dropped gear"
 msgstr ""
 
@@ -6933,6 +6954,9 @@ msgid "e.g. night_owl"
 msgstr ""
 
 msgid "east"
+msgstr ""
+
+msgid "eliminations"
 msgstr ""
 
 msgid "evidence found"
@@ -6978,6 +7002,9 @@ msgid "it worked"
 msgstr ""
 
 msgid "just now"
+msgstr ""
+
+msgid "knocks"
 msgstr ""
 
 msgid "ledgers hidden"
@@ -7041,6 +7068,9 @@ msgid "resets in %d days"
 msgstr ""
 
 msgid "resets in %d h"
+msgstr ""
+
+msgid "revives"
 msgstr ""
 
 msgid "running"

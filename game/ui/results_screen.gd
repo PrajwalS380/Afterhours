@@ -15,6 +15,8 @@ var show_people := false
 var practice := false
 ## L-522: there is a best moment to watch.
 var show_moment := false
+## L-526: this match against your last one (OwnRecord.add); empty when there is nothing to compare with.
+var against_yourself := {}
 var _progress: Label
 
 
@@ -112,9 +114,11 @@ func show_results(results: Dictionary, you: String) -> void:
 		var tiles := HBoxContainer.new()
 		tiles.add_theme_constant_override("separation", 10)
 		box.add_child(tiles)
-		for t: Array in [["ELIMINATIONS", str(mine.kills)], ["KNOCKS", str(mine.downs)], ["REVIVES", str(mine.revives)],
-				["DAMAGE", str(mine.damage)], ["CASH OUT", "$%d" % int(mine.cash)]]:
-			tiles.add_child(_tile(t[0], t[1]))
+		for t: Array in [["ELIMINATIONS", str(mine.kills), "kills"], ["KNOCKS", str(mine.downs), "downs"], ["REVIVES", str(mine.revives), "revives"],
+				["DAMAGE", str(mine.damage), "damage"], ["CASH OUT", "$%d" % int(mine.cash), "cash"]]:
+			tiles.add_child(_tile(t[0], t[1], _small_print(t[2]), t[2] in against_yourself.get("best_yet", [])))
+		if str(against_yourself.get("line", "")) != "":
+			box.add_child(_label(str(against_yourself.line), 24, Color("ffd36b")))
 		var xp: Dictionary = mine.xp
 		var xp_head := (UiKit.t("Practice score") if practice else "XP") + "  %d" % int(xp.total)
 		box.add_child(_label(xp_head + "   (extraction %d · Cash %d · eliminations %d · revives %d · damage %d)" % [
@@ -176,14 +180,23 @@ static func headline(status: String, place: int) -> String:
 	return UiKit.t("NIGHT OVER")
 
 
-func _tile(head: String, value: String) -> PanelContainer:
+## Under a tile's number: "Best yet" or what it was last time.
+func _small_print(number: String) -> String:
+	if against_yourself.is_empty():
+		return ""
+	if number in against_yourself.best_yet:
+		return UiKit.t("Best yet")
+	return UiKit.t("Last time %d") % int(against_yourself.last[number])
+
+
+func _tile(head: String, value: String, small := "", best := false) -> PanelContainer:
 	var p := PanelContainer.new()
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.06, 0.07, 0.11, 0.85)
 	st.border_color = Color(1, 1, 1, 0.08)
 	st.set_border_width_all(1)
 	st.border_width_top = 2
-	st.border_color = Color(UiKit.CYAN, 0.5)
+	st.border_color = Color("ffd36b") if best else Color(UiKit.CYAN, 0.5)
 	st.set_corner_radius_all(4)
 	st.set_content_margin_all(12)
 	p.add_theme_stylebox_override("panel", st)
@@ -193,6 +206,8 @@ func _tile(head: String, value: String) -> PanelContainer:
 	p.add_child(v)
 	v.add_child(_label(value, 34, Color.WHITE))
 	v.add_child(_label(UiKit.t(head), 14, UiKit.MUTED))
+	if small != "":
+		v.add_child(_label(small, 14, Color("ffd36b") if best else Color(1, 1, 1, 0.55)))
 	return p
 
 

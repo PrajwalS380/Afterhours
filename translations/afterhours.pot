@@ -1279,8 +1279,16 @@ msgstr ""
 msgid "Before you turn on Open to dating, please read the rules again."
 msgstr ""
 
+#: game/ui/results_screen.gd
+msgid "Best yet"
+msgstr ""
+
 #: game/scenes/boot/boot.gd
 msgid "Best: %s"
+msgstr ""
+
+#: game/modes/last_call/own_record.gd
+msgid "Better than last time: %s %d (last time %d)"
 msgstr ""
 
 #: game/modes/fight_club/fight_club_scene.gd
@@ -1681,6 +1689,10 @@ msgstr ""
 
 #: game/ui/inventory_panel.gd
 msgid "Cash %d"
+msgstr ""
+
+#: game/modes/last_call/own_record.gd
+msgid "Cash carried out"
 msgstr ""
 
 #: game/art/characters/avatar_recipe.gd
@@ -3749,6 +3761,10 @@ msgstr ""
 
 #: game/ui/social/night_pass_screen.gd
 msgid "Last season's unclaimed rewards were added for you (%d)."
+msgstr ""
+
+#: game/ui/results_screen.gd
+msgid "Last time %d"
 msgstr ""
 
 #: game/scenes/boot/boot.gd game/ui/phone/weather_app.gd
@@ -5985,6 +6001,10 @@ msgstr ""
 
 #: game/business/raid_scene.gd
 msgid "SAFEHOUSE RAID"
+msgstr ""
+
+#: game/tutorial/lane_garage.gd
+msgid "SAGAR MOTOR WORKS"
 msgstr ""
 
 #: game/scenes/hero_docks/hero_docks.gd
@@ -8919,6 +8939,10 @@ msgstr ""
 msgid "Your badge was taken after three violations."
 msgstr ""
 
+#: game/modes/last_call/own_record.gd
+msgid "Your best yet: %s %d (it was %d)"
+msgstr ""
+
 #: game/modes/fight_club/fight_club_scene.gd
 msgid "Your bouts: %d won of %d, %d by knockout."
 msgstr ""
@@ -9227,6 +9251,10 @@ msgstr ""
 msgid "contraband"
 msgstr ""
 
+#: game/modes/last_call/own_record.gd
+msgid "damage"
+msgstr ""
+
 #: game/police/police_scene.gd
 msgid "dropped gear"
 msgstr ""
@@ -9241,6 +9269,10 @@ msgstr ""
 
 #: game/police/police_scene.gd
 msgid "east"
+msgstr ""
+
+#: game/modes/last_call/own_record.gd
+msgid "eliminations"
 msgstr ""
 
 #: game/ui/social/business_screen.gd
@@ -9301,6 +9333,10 @@ msgstr ""
 
 #: game/ui/social/police_screen.gd
 msgid "just now"
+msgstr ""
+
+#: game/modes/last_call/own_record.gd
+msgid "knocks"
 msgstr ""
 
 #: game/business/raid_scene.gd
@@ -9385,6 +9421,10 @@ msgstr ""
 
 #: game/ui/social/challenges_screen.gd
 msgid "resets in %d h"
+msgstr ""
+
+#: game/modes/last_call/own_record.gd
+msgid "revives"
 msgstr ""
 
 #: game/modes/job/job_scene.gd

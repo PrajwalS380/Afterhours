@@ -36,6 +36,10 @@ func _ready() -> void:
 	var args := Cmdline.current()
 	var own_tier: Variant = Settings.get_value("graphics", "quality_tier")   # put back at the end: settings are saved to disk
 	var tiers: Array = [str(args.tier)] if args.has("tier") else ["low", "medium", "high"]
+	# The automatic step-down for struggling phones must not run here (D-1597): the software renderer is slow, so halfway
+	# through "Medium" it switched to Low and the check then passed scenes it had not really measured.
+	Graphics.set_process(false)
+	Graphics.ladder.step = 0
 	get_viewport().use_occlusion_culling = not args.has("no-occlusion")
 	var failed := 0
 	for tier: String in tiers:

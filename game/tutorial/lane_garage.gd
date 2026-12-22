@@ -716,8 +716,9 @@ func _fill_garage() -> void:
 		if s != Vector3.ZERO:
 			var out := Basis(Vector3.UP, thing[2]) * Vector3(0, 0, 0.1 if thing[0] == "hoist" else s.z * 0.5)
 			_hide_look(_solid("garage_%s_box" % thing[0], thing[1] + out + Vector3(0, s.y * 0.5, 0), s, null, Vector3(0, rad_to_deg(thing[2]), 0)))
+	_fit_out()
 	# Walls painted blue to shoulder height with a cream line, as every workshop has, and steel beams under the slab.
-	var dado := NightKit.plaster(Color(0.13, 0.25, 0.3), 0.0, 0.16)
+	var dado := NightKit.plaster(Color(0.13, 0.25, 0.3), 0.0, -0.3)
 	var line := NightKit.paint(Color(0.6, 0.55, 0.42), 0.6)
 	var mid := (GARAGE_Z + GARAGE_BACK) / 2.0
 	var depth := GARAGE_Z - GARAGE_BACK - 0.4
@@ -731,6 +732,63 @@ func _fill_garage() -> void:
 		for y: float in [4.68, 4.96]:
 			_deco(_box_mesh(Vector3(12.0, 0.03, 0.2)), steel, Vector3(0, y, GARAGE_Z - 2.4 - i * 4.4))
 		_deco(_box_mesh(Vector3(12.0, 0.26, 0.02)), steel, Vector3(0, 4.82, GARAGE_Z - 2.4 - i * 4.4))
+
+
+## The rest of a working garage (D-1595): a car up on the lift, a tool chest, a compressor, tyres, the tin roof, floor
+## paint, two more lamps, the wall clutter, and the front on the road with its name board. Only the lift's posts, the
+## chest, the compressor and the tyre stack are solid, all of them against the walls.
+func _fit_out() -> void:
+	var lift := Vector3(4.55, 0, GARAGE_Z - 3.9)
+	for s: float in [-1.0, 1.0]:
+		_hide_look(_solid("lift_post", lift + Vector3(s * 1.3, 1.8, 0), Vector3(0.24, 3.6, 0.32), null))
+	for thing: Array in [["tool_chest", Vector3(-6.0, 0, -63.4), PI * 0.5, GarageParts.tool_chest, Vector3(0.9, 1.35, 0.5)],
+			["compressor", Vector3(-6.0, 0, -57.8), PI * 0.5, GarageParts.compressor, Vector3(1.3, 1.0, 0.55)],
+			["tyres", Vector3(5.5, 0, -71.6), 0.0, BusinessParts.tyre_stack.bind(5), Vector3(0.7, 1.05, 0.7)]]:
+		var s: Vector3 = thing[4]
+		_prop("garage_" + thing[0], thing[1], thing[2], thing[3])
+		var out := Basis(Vector3.UP, thing[2]) * Vector3(0, 0, 0.0 if thing[0] == "tyres" else s.z * 0.5)
+		_hide_look(_solid("garage_%s_box" % thing[0], thing[1] + out + Vector3(0, s.y * 0.5, 0), s, null, Vector3(0, rad_to_deg(thing[2]), 0)))
+	if DisplayServer.get_name() == "headless":
+		return
+	var mid := (GARAGE_Z + GARAGE_BACK) / 2.0
+	var depth := GARAGE_Z - GARAGE_BACK
+	_prop("garage_lift", lift, 0.0, GarageParts.car_lift)
+	var up := MeshInstance3D.new()
+	up.name = "CarOnLift"
+	up.mesh = ParkedCars.mesh("car_saranga_silver")
+	up.position = lift + Vector3(0, GarageParts.LIFT_H - 0.16, 0)
+	add_child(up)
+	_prop("garage_tin_roof", Vector3(0, 4.99, mid), 0.0, GarageParts.tin_roof.bind(12.0, depth))
+	_prop("garage_floor_lines", Vector3(0, 0.02, mid), 0.0, GarageParts.floor_lines.bind(12.0, depth))
+	_prop("garage_street_front", Vector3(0, 0, GARAGE_Z + 0.2), 0.0, GarageParts.front)
+	var board := Label3D.new()
+	board.name = "GarageName"
+	board.text = "SAGAR MOTOR WORKS"
+	board.font_size = 110
+	board.pixel_size = 0.0052
+	board.outline_size = 0
+	board.modulate = Color(0.95, 0.78, 0.36)
+	board.position = Vector3(0, 4.42, GARAGE_Z + 0.375)
+	add_child(board)
+	var put := [["clock", Vector3(-6.0, 0, -69.0), PI * 0.5], ["calendar", Vector3(-6.0, 0, -61.6), PI * 0.5], ["switch", Vector3(-6.0, 0, -59.2), PI * 0.5],
+		["calendar", Vector3(6.0, 0, -73.0), -PI * 0.5], ["shelf", Vector3(6.0, 0, -63.6), -PI * 0.5]]
+	for i in put.size():
+		_prop("garage_wall_%s_%d" % [put[i][0], i], put[i][1], put[i][2], func(k: PartKit) -> void: RoomParts.build(k, put[i][0]))
+	for at: Vector3 in [Vector3(-2.2, 4.5, GARAGE_Z - 5.0), Vector3(1.0, 4.5, GARAGE_BACK + 3.6)]:
+		_prop("garage_tube", at + Vector3(0, 0.3, 0), 0.0, tube_fitting)
+		var l := OmniLight3D.new()
+		l.light_color = Color(0.86, 0.95, 0.9)
+		l.light_energy = 1.7
+		l.omni_range = 8.5
+		l.position = at
+		add_child(l)
+	var sign := SpotLight3D.new()                                  # the swan-neck lamps, as one
+	sign.light_color = Color(1.0, 0.8, 0.52)
+	sign.light_energy = 5.0
+	sign.spot_range = 7.0
+	sign.spot_angle = 62.0
+	add_child(sign)
+	sign.look_at_from_position(Vector3(0, 5.3, GARAGE_Z + 1.9), Vector3(0, 3.0, GARAGE_Z), Vector3.UP)
 
 
 ## The chawl backs along the left of the lane (D-1397): a two-storey plaster face with concrete floor bands, blind
@@ -1311,8 +1369,9 @@ func _tick_cars(dt: float) -> void:
 # ---------------------------------------------------------------- world: the garage
 
 func _build_garage() -> void:
-	var wall := NightKit.plaster(Color(0.44, 0.43, 0.4), 0.0, 0.25)
-	var conc := NightKit.dry_concrete(Color(0.27, 0.27, 0.26))
+	var wall := NightKit.plaster(Color(0.44, 0.43, 0.4), 0.0, -0.3)   # sound paint; flakes all over read as spatter (D-1595)
+	wall.set_shader_parameter("room_h", 5.0)   # one damp line, up under the roof
+	var conc := NightKit.paint(Color(0.1, 0.1, 0.1), 0.9)
 	var depth := GARAGE_Z - GARAGE_BACK
 	var mid := (GARAGE_Z + GARAGE_BACK) / 2.0
 	_solid("garage_l", Vector3(-6.2, 2.5, mid), Vector3(0.4, 5.0, depth), wall)
@@ -1323,7 +1382,7 @@ func _build_garage() -> void:
 	_solid("garage_back_r", Vector3(1.0, 2.5, GARAGE_BACK), Vector3(10.4, 5.0, 0.4), wall)
 	_solid("garage_back_l", Vector3(-5.7, 2.5, GARAGE_BACK), Vector3(1.0, 5.0, 0.4), wall)
 	_solid("garage_roof", Vector3(0, 5.2, mid), Vector3(12.8, 0.4, depth + 0.4), conc)
-	_solid("garage_floor", Vector3(0, 0.01, mid), Vector3(12.0, 0.02, depth), NightKit.dry_concrete(Color(0.22, 0.22, 0.21)))
+	_solid("garage_floor", Vector3(0, 0.01, mid), Vector3(12.0, 0.02, depth), HeistRooms.indoor(4, Color("6e706b")))
 	# Back door (opens once the fight is over).
 	_back_door = _solid("back_door", Vector3(-4.0, 1.2, GARAGE_BACK), Vector3(2.0, 2.4, 0.3),
 		NightKit.paint(Color(0.2, 0.32, 0.3), 0.5, 0.5))
@@ -1373,13 +1432,13 @@ func _build_garage() -> void:
 	add_child(_tube)
 	_prop("garage_tube", CAR_COVER + Vector3(0, 4.95, 0), 0.0, tube_fitting)   # D-1451
 	var spill := OmniLight3D.new()           # street light spilling in through the open front
-	spill.light_color = NightKit.SODIUM
+	spill.light_color = Color(1.0, 0.84, 0.64)   # deep orange turned the floor red-brown (D-1595)
 	spill.light_energy = 1.4
 	spill.omni_range = 9.0
 	spill.position = Vector3(0, 3.0, GARAGE_Z - 1.5)
 	add_child(spill)
 	var work := OmniLight3D.new()
-	work.light_color = NightKit.SODIUM
+	work.light_color = Color(1.0, 0.84, 0.64)
 	work.light_energy = 1.2
 	work.omni_range = 5.0
 	work.position = STASH + Vector3(-0.5, 2.2, 0.5)

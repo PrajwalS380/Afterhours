@@ -196,5 +196,5 @@ func test_the_set_is_furnished_and_the_middle_is_clear() -> void:
 		var p: Vector3 = b.global_position
 		assert_true(absf(p.x) > (2.5 if p.z > -40.0 else 5.4) or p.z < -75.0, "%s stands against a wall (%s)" % [b.name, p])
 		assert_true(p.distance_to(sc.STASH) > 1.8 and p.distance_to(sc.EXIT) > 1.8, "%s leaves the stash and the way out clear" % b.name)
-	assert_eq(boxes, 5)
+	assert_eq(boxes, 8)   # D-1595: and the tool chest, the compressor and a tyre stack
 	sc.free()

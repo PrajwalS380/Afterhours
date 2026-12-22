@@ -384,6 +384,10 @@ func _on_match_ended(results: Dictionary) -> void:
 		_save_case_clues(results)
 	if rivals:
 		results["rival_line"] = rivals.result_line(_rival_lost, _rivals_settled)
+	for row: Dictionary in results.get("teams", []):   # L-526: this match against your last one
+		for m: Dictionary in row.members:
+			if m.name == "You":
+				_results.against_yourself = OwnRecord.open(own_record_path).add(OwnRecord.kind_of(mode, online), m)
 	if moment:
 		moment.close()
 		_results.show_moment = moment.has_clip()
@@ -446,6 +450,7 @@ func _watch_moment() -> void:
 
 
 var rivals: Rivals = null            ## D-1570: only in matches against bots on this phone
+var own_record_path := OwnRecord.PATH
 var _rival_lost := ""
 var _rivals_settled: Array = []
 
