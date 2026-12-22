@@ -287,6 +287,7 @@ static func _rb(n: Vector3) -> Basis:
 static func fair_stall(k: PartKit, col: Color, seed: int) -> void:
 	k.custom_mats["bulb"] = _glow(Color(1.0, 0.82, 0.5), 6.0)
 	k.custom_mats["edge"] = _glow(col, 2.2)
+	k.custom_mats["inside"] = _glow(Color(1.0, 0.66, 0.36), 0.42)   # the bulbs' light on the back wall and counter (D-1603)
 	var wood := Color(0.16, 0.1, 0.05)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -296,6 +297,8 @@ static func fair_stall(k: PartKit, col: Color, seed: int) -> void:
 			k.box("wood", wood, Vector3(sx * 1.45, 1.2, sz * 1.2), Vector3(0.08, 2.4, 0.08))
 		k.box("wood", wood.lightened(0.05), Vector3(sx * 1.47, 1.2, 0), Vector3(0.02, 2.2, 2.4))   # side boards
 	k.box("wood", wood.lightened(0.08), Vector3(0, 1.25, -1.22), Vector3(2.9, 2.3, 0.03))   # back
+	k.box("inside", Color.WHITE, Vector3(0, 1.35, -1.2), Vector3(2.8, 1.9, 0.02))
+	k.box("inside", Color.WHITE, Vector3(0, 0.999, 1.05), Vector3(2.9, 0.006, 0.4))
 	k.box("wood", col.darkened(0.5), Vector3(0, 0.5, 1.15), Vector3(2.9, 0.9, 0.05))   # counter front, painted
 	k.box("wood", wood.lightened(0.15), Vector3(0, 0.97, 1.05), Vector3(3.0, 0.05, 0.45))   # counter top
 	k.box("edge", col, Vector3(0, 0.94, 1.28), Vector3(2.9, 0.03, 0.01))
@@ -327,6 +330,65 @@ static func fair_stall(k: PartKit, col: Color, seed: int) -> void:
 	k.box("paint", Color(0.85, 0.8, 0.6), Vector3(0, 2.4, -1.22), Vector3(1.8, 0.08, 0.01))
 	k.cyl("paint", Color(0.5, 0.08, 0.05), Vector3(1.75, 0, -0.9), Vector3(1.75, 0.6, -0.9), 0.15, -1.0, 12)   # gas cylinder
 	k.box("wood", wood.darkened(0.1), Vector3(-1.8, 0.2, -0.8), Vector3(0.5, 0.4, 0.4))
+
+
+## A visitor seen from the wheel (feet at the origin, facing +Z): legs mid-step, shirt or kurta, arms, head and hair.
+## Only ever 15 m away or more.
+static func visitor(k: PartKit, look: int) -> void:
+	var top: Color = [Color(0.55, 0.5, 0.42), Color(0.12, 0.3, 0.42), Color(0.5, 0.3, 0.1), Color(0.4, 0.14, 0.34)][look]
+	var low: Color = [Color(0.08, 0.09, 0.14), Color(0.3, 0.27, 0.22), Color(0.1, 0.1, 0.11), Color(0.42, 0.36, 0.2)][look]
+	var skin := Color(0.36, 0.22, 0.14)
+	for s: float in [-1.0, 1.0]:
+		k.tube("fabric", low, PackedVector3Array([Vector3(s * 0.09, 0.05, s * 0.14), Vector3(s * 0.1, 0.45, s * 0.07), Vector3(s * 0.08, 0.88, 0)]), [0.055, 0.065, 0.085], 7)
+		k.box("fabric", low.darkened(0.5), Vector3(s * 0.09, 0.03, s * 0.14 + 0.05), Vector3(0.09, 0.06, 0.25))
+		k.tube("fabric", top, PackedVector3Array([Vector3(s * 0.19, 1.4, 0), Vector3(s * 0.25, 1.12, -s * 0.05), Vector3(s * 0.23, 0.88, -s * 0.12 + 0.05)]), [0.055, 0.045, 0.04], 6)
+		k.blob("fabric", skin, Vector3(s * 0.23, 0.83, -s * 0.12 + 0.06), Vector3(0.04, 0.06, 0.04), Basis(), 0.9, 6, 4)
+	k.lathe("fabric", top, Vector3(0, 0.78 if look % 2 == 0 else 0.6, 0), Vector3.UP, PackedVector2Array([Vector2(0.19, 0.0), Vector2(0.17, 0.22), Vector2(0.19, 0.5), Vector2(0.15, 0.66), Vector2(0.06, 0.72)] if look % 2 == 0
+		else [Vector2(0.23, 0.0), Vector2(0.17, 0.4), Vector2(0.19, 0.68), Vector2(0.15, 0.84), Vector2(0.06, 0.9)]), 10)
+	k.cyl("fabric", skin, Vector3(0, 1.45, 0), Vector3(0, 1.56, 0.01), 0.05, -1.0, 7)
+	k.blob("fabric", skin, Vector3(0, 1.64, 0.015), Vector3(0.085, 0.115, 0.095), Basis(), 0.95, 9, 7)
+	k.blob("fabric", Color(0.03, 0.025, 0.02), Vector3(0, 1.68, -0.015), Vector3(0.095, 0.1, 0.1) if look % 2 == 0 else Vector3(0.1, 0.13, 0.11), Basis(), 0.95, 9, 7)
+
+
+## A round-headed street tree seen from far (trunk foot at the origin): a forked trunk and clumps of leaves.
+static func far_tree(k: PartKit) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 91
+	k.tube("wood", Color(0.12, 0.09, 0.06), PackedVector3Array([Vector3.ZERO, Vector3(0.1, 1.6, 0), Vector3(0.0, 3.4, 0.1)]), [0.2, 0.15, 0.1], 7)
+	for i in 13:
+		var a := i * 2.4
+		var reach := sqrt(i / 13.0) * 2.0
+		var c := Color(0.05, 0.11, 0.04).lerp(Color(0.1, 0.16, 0.06), rng.randf())
+		k.blob("fabric", c, Vector3(cos(a) * reach, 4.6 - reach * 0.45 + rng.randf_range(-0.3, 0.3), sin(a) * reach), Vector3(1.05, 0.8, 1.05) * rng.randf_range(0.8, 1.15), Basis(Vector3.UP, a), 0.75, 8, 6)
+
+
+## Strings of bulbs over the two streets of stalls, on poles, and a lit gate where they start.
+static func light_strings(k: PartKit) -> void:
+	k.custom_mats["bulb"] = _glow(Color(1.0, 0.8, 0.5), 5.0)
+	k.custom_mats["gate"] = _glow(Color(1.0, 0.45, 0.62), 2.4)
+	var pole := Color(0.3, 0.3, 0.32)
+	var spans := []
+	for i in 7:
+		spans.append([Vector3(0.6, 4.6, -11.5 - i * 7.6), Vector3(7.4, 4.6, -11.5 - i * 7.6)])
+	for i in 5:
+		spans.append([Vector3(12.8 + i * 7.0, 4.6, -13.2), Vector3(12.8 + i * 7.0, 4.6, -6.8)])
+	for sp: Array in spans:
+		for e: Vector3 in sp:
+			k.cyl("metal", pole, Vector3(e.x, 0, e.z), e + Vector3(0, 0.1, 0), 0.05, 0.035, 8)
+		var pts := PackedVector3Array()
+		for q in 13:
+			var t := q / 12.0
+			pts.append((sp[0] as Vector3).lerp(sp[1], t) - Vector3(0, 0.55 * 4.0 * t * (1.0 - t), 0))
+			if q > 0 and q < 12:
+				k.box("bulb", Color.WHITE, pts[q] - Vector3(0, 0.08, 0), Vector3(0.09, 0.11, 0.09))
+		k.tube("metal", Color(0.03, 0.03, 0.03), pts, 0.01, 4, false)
+	for s: float in [-1.0, 1.0]:   # the gate
+		k.cyl("metal", pole, Vector3(4.0 + s * 3.2, 0, -8.6), Vector3(4.0 + s * 3.2, 5.0, -8.6), 0.12, -1.0, 10)
+	var arc := PackedVector3Array()
+	for q in 17:
+		var a := PI * q / 16.0
+		arc.append(Vector3(4.0 + cos(a) * 3.2, 5.0 + sin(a) * 1.4, -8.6))
+	k.tube("gate", Color.WHITE, arc, 0.07, 8)
 
 
 ## The carousel (origin at its foot centre): a round deck on a stepped plinth, a fluted central column, a conical

@@ -40,9 +40,14 @@ void fragment() {
 		ALBEDO = col * mix(1.0, 0.7, wet);
 		ROUGHNESS = mix(0.88, 0.4, wet);
 	} else {
-		float puddle = smoothstep(0.6, 0.78, blotch) * puddles * step(0.0, world_normal.y);   // never on a ceiling
-		ALBEDO = col * mix(0.8, 0.6, puddle);
-		ROUGHNESS = mix(0.5, puddle_rough, puddle);
+		// D-1603: a few broad puddles with a damp edge that breaks up on the grain (many half-metre ones read as the
+		// spots on a leopard). Never on a ceiling.
+		float hollow = texture(grain_noise, p * 0.014 + 0.21).r + (grain - 0.5) * 0.05;
+		float up_only = puddles * step(0.0, world_normal.y);
+		float puddle = smoothstep(0.62, 0.66, hollow) * up_only;
+		float damp = smoothstep(0.5, 0.63, hollow) * up_only;
+		ALBEDO = col * mix(0.86, 0.68, damp) * mix(1.0, 0.86, puddle);
+		ROUGHNESS = mix(mix(0.62, 0.42, damp), puddle_rough, puddle);
 		METALLIC = puddle * puddle_metal;
 	}
 }

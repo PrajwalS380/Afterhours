@@ -1048,7 +1048,7 @@ static func _city(root: Node3D) -> void:
 	for m: ShaderMaterial in mats:
 		m.set_shader_parameter("brick_size", Vector2(0.7, 0.35))
 		m.set_shader_parameter("lit_energy", 2.4)
-		m.set_shader_parameter("ground", -45.0)
+		m.set_shader_parameter("origin", Vector3(0, -45, 0))
 	var red := NightKit.glow_mat(Color(1.0, 0.1, 0.08), 8.0)
 	for i in 46:
 		var a := TAU * i / 46.0 + rng.randf_range(-0.05, 0.05)

@@ -485,7 +485,7 @@ static func _beach_things(root: Node3D) -> void:
 ## world outside moves, so walking and sitting work exactly as on the ground.
 static func _ferris(root: Node3D) -> void:
 	var h: Vector2 = INFO.ferris_wheel.half
-	_env(root, "clear")
+	var env := _env(root, "clear")
 	var moon := _moon(root, 0.25, false, Vector3(-24, 20, 0))
 	_sky(root, moon)
 	# A deep sea-green enamel cabin with cream trim: an old fairground wheel, not a toy-red box.
@@ -569,62 +569,149 @@ static func _ferris(root: Node3D) -> void:
 	gondolas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	outside.add_child(gondolas)
 	outside.set("gondolas", gondolas)
-	# The fair below and the seafront city: lit stalls, a carousel glow, towers with windows, the dark sea.
-	var ground := BoxMesh.new()
-	ground.size = Vector3(400, 0.2, 400)
-	NightKit.mesh(outside, ground, NightKit.paint(Color(0.12, 0.11, 0.1), 0.9), Vector3(0, -3.0, 0))
+	_fairground(root, outside, env)
+
+
+## The fair below, the city's streets past it and the sea behind (D-1603): everything rides on `outside`.
+static func _fairground(root: Node3D, outside: Node3D, env: Environment) -> void:
 	var sea := PlaneMesh.new()
-	sea.size = Vector2(900, 500)
-	var water := StandardMaterial3D.new()
-	water.albedo_color = Color(0.02, 0.04, 0.07)
-	water.roughness = 0.08
-	water.metallic = 0.3
-	NightKit.mesh(outside, sea, water, Vector3(0, -3.2, 450))
-	if _real():
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 7117
-		var stall_cols := [Color(1.0, 0.35, 0.3), Color(0.3, 0.8, 1.0), Color(1.0, 0.85, 0.3), Color(0.5, 1.0, 0.5)]
-		# Real stalls (D-1408): timber booths with striped awnings, bulbs and stock; one MultiMesh per colour.
-		var stalls := [[], [], [], []]
-		for i in 40:
-			var p := Vector3(rng.randf_range(-60, 60), -2.9, rng.randf_range(-70, 40))
-			if absf(p.x) < 9 and absf(p.z) < 9:
+	sea.size = Vector2(1600, 900)
+	if not _real():
+		var plain := BoxMesh.new()
+		plain.size = Vector3(400, 0.2, 400)
+		NightKit.mesh(outside, plain, NightKit.paint(Color(0.12, 0.11, 0.1), 0.9), Vector3(0, -3.0, 0))
+		return
+	outside.set("env", env)
+	env.fog_height_density = 0.012
+	var water := ShaderMaterial.new()
+	water.shader = preload("res://game/art/shaders/harbour_water.gdshader")
+	water.set_shader_parameter("wave_noise", NightKit.noise(0.03, 256))
+	water.set_shader_parameter("horizon", HORIZON)
+	NightKit.mesh(outside, sea, water, Vector3(0, -4.2, 62 + 450))
+	NightKit.mesh(outside, _box(Vector3(1600, 1.6, 1.2)), NightKit.concrete(Color(0.4, 0.39, 0.37)), Vector3(0, -3.3, 62))   # the sea wall
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7117
+	var cols := [Color(1.0, 0.35, 0.3), Color(0.3, 0.8, 1.0), Color(1.0, 0.85, 0.3), Color(0.5, 1.0, 0.5)]
+	# Two streets of stalls crossing under the wheel and a ring round the carousel, as fairs are laid out: people walk
+	# between facing rows (they stood scattered on a brown plain).
+	var spots: Array[Transform3D] = []
+	for side: float in [-1.0, 1.0]:
+		for i in 9:
+			var z := -14.0 - i * 5.2
+			spots.append(Transform3D(Basis(Vector3.UP, -side * PI / 2.0), Vector3(side * 5.6 + 4.0, -2.9, z)))
+		for i in 6:
+			spots.append(Transform3D(Basis(Vector3.UP, PI if side > 0.0 else 0.0), Vector3(15.0 + i * 5.2, -2.9, -10.0 + side * 5.2)))
+	for i in 8:
+		var a := TAU * i / 8.0 + 0.4
+		spots.append(Transform3D(Basis(Vector3.UP, -a - PI / 2.0), Vector3(-25 + cos(a) * 14.0, -2.9, -30 + sin(a) * 14.0)))
+	var stalls := [[], [], [], []]
+	var at := PackedVector4Array()
+	var lit := PackedVector4Array()
+	for i in spots.size():
+		stalls[i % 4].append(spots[i])
+		var front := spots[i].origin + spots[i].basis.z * 1.8
+		at.append(Vector4(front.x, front.z, 7.5, 2.4))
+		var c := Color(1.0, 0.76, 0.45).lerp(cols[i % 4], 0.25)
+		lit.append(Vector4(c.r, c.g, c.b, 1.0))
+	at.append_array([Vector4(-25, -30, 13.0, 3.4), Vector4(0, 6, 16.0, 1.6)])   # the carousel, the wheel's own foot
+	lit.append_array([Vector4(1.0, 0.66, 0.36, 1.0), Vector4(1.0, 0.62, 0.8, 1.0)])
+	while at.size() < 40:
+		at.append(Vector4(0, 0, 1, 0))
+		lit.append(Vector4.ZERO)
+	for c in 4:
+		var stk := PartKit.new(false)
+		FerrisParts.fair_stall(stk, cols[c] * 0.6, c)
+		_many(outside, "Stalls%d" % c, stk, stalls[c])
+	# Visitors, in small groups along the two streets and round the carousel: seen from above they are what makes it a fair.
+	var people := [[], [], [], []]
+	for i in 72:
+		var p := Vector3(4.0 + rng.randf_range(-2.6, 2.6), -2.9, rng.randf_range(-60.0, -8.0))
+		if i % 3 == 1:
+			p = Vector3(rng.randf_range(10.0, 44.0), -2.9, -10.0 + rng.randf_range(-2.4, 2.4))
+		elif i % 3 == 2:
+			var a := rng.randf() * TAU
+			p = Vector3(-25 + cos(a) * rng.randf_range(7.5, 11.5), -2.9, -30 + sin(a) * rng.randf_range(7.5, 11.5))
+		var turn := rng.randf() * TAU
+		people[i % 4].append(Transform3D(Basis(Vector3.UP, turn), p))
+		if i % 2 == 0:
+			people[(i + 1) % 4].append(Transform3D(Basis(Vector3.UP, turn + PI + 0.4), p + Vector3(sin(turn), 0, cos(turn)) * 0.8))
+	for c in 4:
+		var pk := PartKit.new(false)
+		FerrisParts.visitor(pk, c)
+		_many(outside, "Visitors%d" % c, pk, people[c])
+	# Trees round the edge of the ground and a small park beside the stalls.
+	var trees: Array[Transform3D] = []
+	for i in 46:
+		var a := TAU * i / 46.0
+		var out := rng.randf_range(47.0, 52.0)
+		var p := Vector3(FAIR_MID.x + cos(a) * out, -2.9, FAIR_MID.y + sin(a) * out)
+		if p.z > -4.0 or p.distance_to(Vector3(4, -2.9, -64)) < 9.0:
+			continue                                                       # keep the sea open, and the way out to town
+		trees.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.85, 1.35)), p))
+	for i in 16:
+		trees.append(Transform3D(Basis(Vector3.UP, i * 1.7), Vector3(18.0 + (i % 4) * 7.0 + rng.randf_range(-1.5, 1.5), -2.9, -27.0 - (i / 4) * 7.5)))   # the park beside the stalls
+	var tk := PartKit.new(false)
+	FerrisParts.far_tree(tk)
+	_many(outside, "Trees", tk, trees)
+	_kit_look(outside, "fair_carousel", Vector3(-25, -2.9, -30), 0.0, FerrisParts.carousel)
+	_kit_look(outside, "fair_strings", Vector3(0, -2.9, 0), 0.0, FerrisParts.light_strings)
+	var ground := PlaneMesh.new()
+	ground.size = Vector2(900, 460)
+	var gm := ShaderMaterial.new()
+	gm.shader = preload("res://game/art/shaders/streets_below.gdshader")
+	gm.set_shader_parameter("grain_noise", NightKit.noise(0.1, 256))
+	gm.set_shader_parameter("fair_r", 54.0)
+	gm.set_shader_parameter("fair_mid", FAIR_MID)
+	gm.set_shader_parameter("lamps", 0.4)
+	gm.set_shader_parameter("stall_count", at.size())
+	gm.set_shader_parameter("stall_at", at)
+	gm.set_shader_parameter("stall_col", lit)
+	NightKit.mesh(outside, ground, gm, Vector3(0, -2.9, 62 - 230))
+	var ride_mats: Array[ShaderMaterial] = [gm]
+	var towers := [NightKit.brick(Color("4a4f5a"), 0.45), NightKit.brick(Color("5a3328"), 0.35), NightKit.brick(Color("3f4652"), 0.55)]
+	for m: ShaderMaterial in towers:
+		m.set_shader_parameter("brick_size", Vector2(0.7, 0.35))
+		m.set_shader_parameter("lit_energy", 2.2)
+		ride_mats.append(m)
+	outside.set("world_mats", ride_mats)
+	# One building in every block of the street grid (streets_below.gdshader: roads every 38 m), low by the fair, tall behind.
+	var cube := _box(Vector3.ONE)
+	var blocks := [[], [], []]
+	var n := 0
+	for bx in range(-9, 9):
+		for bz in range(-7, 1):
+			var mid := Vector2(38.0 * (bx + 0.5), 38.0 * (bz + 0.5) - 11.0)
+			var away := mid.distance_to(FAIR_MID)
+			if away < 54.0 + 15.0 or mid.y > 24.0:
 				continue
-			stalls[i % 4].append(Transform3D(Basis(Vector3.UP, atan2(-p.x, -p.z) + rng.randf_range(-0.4, 0.4)), p))
-		for c in 4:
-			var stk := PartKit.new(false)
-			FerrisParts.fair_stall(stk, stall_cols[c] * 0.6, c)
-			var smm := MultiMesh.new()
-			smm.transform_format = MultiMesh.TRANSFORM_3D
-			smm.mesh = stk.mesh()
-			smm.instance_count = stalls[c].size()
-			for j in stalls[c].size():
-				smm.set_instance_transform(j, stalls[c][j])
-			var smi := MultiMeshInstance3D.new()
-			smi.name = "Stalls%d" % c
-			smi.multimesh = smm
-			smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			outside.add_child(smi)
-		_kit_look(outside, "fair_carousel", Vector3(-25, -2.9, -30), 0.0, FerrisParts.carousel)
-		var cl := OmniLight3D.new()
-		cl.light_color = Color(1.0, 0.7, 0.4)
-		cl.light_energy = 1.5
-		cl.omni_range = 10.0
-		cl.position = Vector3(-25, 0.5, -30)
-		outside.add_child(cl)
-		var towers := [NightKit.brick(Color("4a4f5a"), 0.45), NightKit.brick(Color("5a3328"), 0.35), NightKit.brick(Color("3f4652"), 0.55)]
-		for i in 30:
-			var a := lerpf(-PI * 0.95, -PI * 0.05, i / 29.0) + rng.randf_range(-0.03, 0.03)
-			var dist := rng.randf_range(110, 230)
-			var size := Vector3(rng.randf_range(16, 30), rng.randf_range(30, 90), rng.randf_range(14, 24))
-			var mi := NightKit.mesh(outside, _box(size), towers[i % 3], Vector3(cos(a) * dist, -3 + size.y * 0.5, sin(a) * dist), Vector3(0, a, 0))
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var fair := OmniLight3D.new()
-	fair.light_color = Color(1.0, 0.6, 0.85)
-	fair.light_energy = 2.0
-	fair.omni_range = 30.0
-	fair.position = Vector3(0, 1.0, -8.0)
-	outside.add_child(fair)
+			n += 1
+			var tall := rng.randf_range(10, 24) if away < 105.0 else (rng.randf_range(20, 74) if away < 230.0 else rng.randf_range(30, 60))
+			var size := Vector3(rng.randf_range(17, 24), tall, rng.randf_range(17, 24))
+			blocks[n % 3].append(Transform3D(Basis.from_scale(size), Vector3(mid.x, -2.9 + tall * 0.5, mid.y)))
+	for c in 3:
+		_many_of(outside, "Blocks%d" % c, cube, blocks[c]).material_override = towers[c]
+
+
+const FAIR_MID := Vector2(2, -26)
+
+
+static func _many(parent: Node3D, node_name: String, k: PartKit, spots: Array) -> void:
+	_many_of(parent, node_name, k.mesh(), spots)
+
+
+static func _many_of(parent: Node3D, node_name: String, mesh: Mesh, spots: Array) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = spots.size()
+	for j in spots.size():
+		mm.set_instance_transform(j, spots[j])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = node_name
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
 
 
 ## A white dot fading to clear at its edge: the texture for steam and smoke puffs.

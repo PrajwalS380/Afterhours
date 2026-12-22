@@ -16,7 +16,7 @@ uniform float sill = 0.9;                      // m above each floor
 uniform float lit_chance : hint_range(0.0, 1.0) = 0.3;
 uniform vec3 lit_color : source_color = vec3(1.0, 0.72, 0.42);
 uniform float lit_energy = 0.35;
-uniform float ground = 0.0;                      // world height of the street this wall stands on (D-1601: roofs look down)
+uniform vec3 origin = vec3(0.0);                // where this wall's street is: below a roof (D-1601), or moving past a ride (D-1603)
 uniform float top = 100.0;                     // no windows above this world height (parapet)
 
 varying vec3 world_pos;
@@ -27,7 +27,7 @@ float hash(vec2 v) {
 }
 
 void vertex() {
-	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - origin;
 	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
@@ -50,7 +50,7 @@ void fragment() {
 	vec3 albedo = mix(mortar_color, col, is_brick);
 	// Rain: wetter (darker, shinier) near the ground and in vertical streaks.
 	float streak = smoothstep(0.55, 0.9, texture(grain_noise, vec2(p.x * 0.6, p.y * 0.04)).r);
-	float wet = clamp(smoothstep(1.2, 0.0, world_pos.y - ground) + streak * 0.6, 0.0, 1.0);
+	float wet = clamp(smoothstep(1.2, 0.0, world_pos.y) + streak * 0.6, 0.0, 1.0);
 	albedo *= mix(1.0, 0.6, wet);
 	float rough = mix(mix(0.92, 0.8, is_brick), 0.35, wet);
 	vec3 emit = vec3(0.0);
@@ -63,8 +63,8 @@ void fragment() {
 		rough = mix(0.45, 0.95, smoothstep(0.35, 0.55, patchy));   // rain standing in the low spots
 	}
 	if (windows && !roof) {
-		float level = floor((world_pos.y - ground) / floor_height);
-		float local_y = world_pos.y - ground - level * floor_height - sill;
+		float level = floor((world_pos.y) / floor_height);
+		float local_y = world_pos.y - level * floor_height - sill;
 		float col_id = floor(p.x / window_spacing);
 		float local_x = abs(p.x - (col_id + 0.5) * window_spacing);
 		float border = 0.07;   // concrete frame around the glass
