@@ -263,12 +263,23 @@ func _sling(k: PartKit, p: Vector3, axis := Vector3.RIGHT) -> void:
 	k.fine = false
 
 
-## A red-dot style reflex sight on the rail (when an optic is fitted) — also used by the Mamba.
+## The Mamba's own low reflex sight: a thin window frame at the front of a flat body, so from behind you see the target
+## through the glass and not the back of a box (C-04). The eye line is 0.036 above the rail top.
 func _reflex(k: PartKit, f: float, y: float) -> void:
-	k.blob("metal_dark", ANOD, P(f, y + 0.012), Vector3(0.016, 0.012, 0.03), Basis(), 0.25)
-	k.blob("metal_dark", ANOD, P(f + 0.012, y + 0.036), Vector3(0.019, 0.02, 0.006), Basis(), 0.3)
-	k.blob("glass", Color(0.35, 0.6, 0.55, 0.45), P(f + 0.013, y + 0.036), Vector3(0.014, 0.015, 0.002), Basis(), 0.4)
-	k.bolt(P(f - 0.01, y + 0.02, 0.017), Vector3.RIGHT, 0.004, STEEL)
+	k.slab("metal_dark", ANOD, Vector3.ZERO, FWD(), Vector3.UP, [Vector3(f - 0.03, y + 0.001, 0.0008), Vector3(f - 0.03, y + 0.0095, 0.0018), Vector3(f - 0.024, y + 0.0125, 0.0018), Vector3(f + 0.006, y + 0.0135, 0.0018), Vector3(f + 0.012, y + 0.017, 0.001),
+		Vector3(f + 0.024, y + 0.017, 0.001), Vector3(f + 0.026, y + 0.001, 0.0008)], 0.0155)
+	k.slab("metal_dark", ANOD, P(f + 0.018, y), Vector3.RIGHT, Vector3.UP, [Vector3(-0.0178, 0.012, 0.0005), Vector3(0.0178, 0.012, 0.0005), Vector3(0.0186, 0.046, 0.0005), Vector3(0.0165, 0.0525, 0.0005), Vector3(0.012, 0.0552, 0.0005),
+		Vector3(-0.012, 0.0552, 0.0005), Vector3(-0.0165, 0.0525, 0.0005), Vector3(-0.0186, 0.046, 0.0005)], 0.0045, [{"pts": PartKit.window(-0.0158, 0.0158, 0.0195, 0.0525, 0.005, 5)}])
+	k.box("glass", Color(0.55, 0.72, 0.68, 0.1), P(f + 0.018, y + 0.036), Vector3(0.0312, 0.0325, 0.0012), Basis(Vector3.RIGHT, -0.06))
+	k.cyl("serrated", ANOD.lightened(0.04), P(f - 0.008, y + 0.007, 0.0155), P(f - 0.008, y + 0.007, 0.0205), 0.0056, -1.0, 18)     # brightness drum
+	k.cyl("metal_dark", ANOD.lightened(0.03), P(f - 0.008, y + 0.007, -0.0155), P(f - 0.008, y + 0.007, -0.0185), 0.0072, -1.0, 18)  # battery cap
+	k.fine = true
+	k.box("metal_dark", Color(0.006, 0.006, 0.007), P(f - 0.008, y + 0.007, -0.0186), Vector3(0.0006, 0.0014, 0.009))
+	k.blob("glass", Color(0.5, 0.08, 0.06, 0.8), P(f - 0.012, y + 0.0132), Vector3(0.0028, 0.0014, 0.0028), Basis(), 0.8, 10, 6)      # the emitter's lens
+	for df: float in [-0.022, 0.018]:
+		k.bolt(P(f + df, y + 0.0045, 0.0157), Vector3.RIGHT, 0.0021, STEEL)
+	_mark(k, "R3", f + 0.007, y + 0.0055, 0.0156, 1.0, 0.0034)
+	k.fine = false
 
 
 # ======================================================================================================= Kestrel
@@ -431,72 +442,87 @@ func _kestrel_irons(k: PartKit) -> void:
 
 # ========================================================================================================= Mamba
 
+## D-3005: a pressed-steel receiver, rounded along the top, with weld lines and a deep port; a barrel jacket of six drilled
+## faces with the barrel inside; the wire stock folded along the right.
 func _mamba(k: PartKit) -> void:
 	var by := 0.018
-	# boxy stamped receiver with a seam and rivets
-	k.blob("metal_dark", BLACK, P(0.1, 0.012), Vector3(0.022, 0.034, 0.13), Basis(), 0.14)
+	var hw := 0.0205
+	# --- receiver: port on the right with the bolt in it, the cocking slot cut into the left
+	k.slab("metal_dark", BLACK, Vector3.ZERO, FWD(), Vector3.UP, [Vector3(-0.03, -0.021, 0.0012), Vector3(-0.03, 0.022, 0.0016), Vector3(-0.03, 0.0465, 0.0115), Vector3(0.228, 0.0465, 0.0115), Vector3(0.232, 0.022, 0.0016), Vector3(0.232, -0.002, 0.0014),
+		Vector3(0.222, -0.0215, 0.0014)], hw, [{"pts": PartKit.window(0.072, 0.128, 0.0125, 0.0305, 0.003), "side": 1, "depth": 0.017, "floor": Color(0.008, 0.008, 0.009)},
+		{"pts": PartKit.window(0.13, 0.205, 0.0255, 0.0325, 0.0034), "side": -1, "depth": 0.011, "floor": Color(0.008, 0.008, 0.009)}], Vector2(0.2, 1.0))
+	k.cyl("metal", Color(0.3, 0.3, 0.3), P(0.072, 0.0215, 0.0085), P(0.112, 0.0215, 0.0085), 0.0098, -1.0, 18)
+	k.cyl("metal_dark", Color(0.78, 0.55, 0.22), P(0.113, 0.0205, 0.0085), P(0.128, 0.0205, 0.0085), 0.0049, -1.0, 12)
 	k.fine = true
-	k.box("metal_dark", Color(0.02, 0.02, 0.022), P(0.1, -0.006, 0.0222), Vector3(0.001, 0.002, 0.24))
+	k.box("metal_bright", Color(0.55, 0.55, 0.54), P(0.092, 0.0215, 0.0181), Vector3(0.0007, 0.0068, 0.034))
+	k.box("metal", STEEL.lightened(0.1), P(0.108, 0.0262, 0.0174), Vector3(0.0018, 0.0028, 0.013))
+	# the seam where the two pressings meet, its spot welds; long stiffening ribs with rounded ends
+	for sx: float in [-1.0, 1.0]:
+		k.box("metal_dark", BLACK.lightened(0.05), P(0.097, -0.0085, sx * (hw + 0.0002)), Vector3(0.0008, 0.0014, 0.25))
+		for i in 9:
+			k.cyl("metal_dark", BLACK.lightened(0.02), P(-0.018 + i * 0.029, -0.0145, sx * (hw - 0.0004)), P(-0.018 + i * 0.029, -0.0145, sx * (hw + 0.0004)), 0.0021, 0.0017, 10)
+		k.slab("metal_dark", BLACK.lightened(0.02), P(0, 0, sx * hw), FWD(), Vector3.UP, [Vector3(0.142, 0.0025, 0.0005), Vector3(0.142, 0.0095, 0.0005), Vector3(0.217, 0.0095, 0.0005), Vector3(0.22, 0.006, 0.0005), Vector3(0.217, 0.0025, 0.0005)], 0.0013)
+		k.slab("metal_dark", BLACK.lightened(0.02), P(0, 0, sx * hw), FWD(), Vector3.UP, [Vector3(-0.02, 0.0025, 0.0005), Vector3(-0.023, 0.006, 0.0005), Vector3(-0.02, 0.0095, 0.0005), Vector3(0.058, 0.0095, 0.0005), Vector3(0.058, 0.0025, 0.0005)], 0.0013)
+	k.slab("metal_dark", BLACK.lightened(0.03), P(0, 0, hw), FWD(), Vector3.UP, [Vector3(0.05, 0.0135, 0.0004), Vector3(0.05, 0.0325, 0.0004), Vector3(0.0665, 0.031, 0.0004), Vector3(0.0665, 0.0145, 0.0004)], 0.0032)      # brass deflector
+	_mark(k, "MAMBA", 0.178, 0.0195, hw + 0.0002, 1.0, 0.0056)
+	_mark(k, "CAL 9 mm", 0.178, 0.0128, hw + 0.0002, 1.0, 0.0029)
+	_mark(k, "SAGARKOT ARMS CO.  KALAPUR", 0.097, 0.0172, hw + 0.0002, -1.0, 0.0031)
+	_mark(k, "MB 30952", 0.097, 0.0122, hw + 0.0002, -1.0, 0.0029)
+	k.fine = false
+	# cocking handle
+	k.cyl("metal", STEEL, P(0.15, 0.029, -0.012), P(0.15, 0.029, -0.0285), 0.0032, -1.0, 12)
+	k.lathe("checkered", BLACK, P(0.15, 0.029, -0.0265), Vector3.LEFT, PackedVector2Array([Vector2(0.0042, 0.0), Vector2(0.0056, 0.001), Vector2(0.005, 0.009), Vector2(0.0058, 0.0145), Vector2(0.0045, 0.0165), Vector2(0.0, 0.0165)]), 16)
+	# --- barrel jacket: six drilled plates round the barrel
+	var rr := 0.0158
 	for i in 6:
-		for side: float in [-1.0, 1.0]:
-			k.lathe("metal", STEEL, P(-0.01 + i * 0.045, 0.034, side * 0.0222), Vector3(side, 0, 0),
-				PackedVector2Array([Vector2(0.0022, 0.0), Vector2(0.0, 0.0012)]), 8)
-	k.fine = false
-	# side charging handle in its slot (left)
-	k.box("metal_dark", Color(0.015, 0.015, 0.017), P(0.13, 0.03, -0.0222), Vector3(0.002, 0.006, 0.08))
-	k.cyl("metal_dark", STEEL, P(0.15, 0.03, -0.022), P(0.15, 0.03, -0.042), 0.005, 0.006, 10)
-	# vented barrel shroud and a short barrel/muzzle
-	k.cyl("metal_dark", BLACK, P(0.23, by), P(0.34, by), 0.017, -1.0, 16)
-	k.fine = true
-	for i in 5:
-		for a in 6:
-			var ang := TAU * a / 6.0
-			k.blob("metal_dark", Color(0.01, 0.01, 0.012), P(0.245 + i * 0.02, by + sin(ang) * 0.0172, cos(ang) * 0.0172),
-				Vector3(0.004, 0.004, 0.006), Basis(), 0.6, 8, 6)
-	k.fine = false
-	k.cyl("metal_dark", STEEL, P(0.34, by), P(0.37, by), 0.009, -1.0, 12)
+		var a := TAU * i / 6.0 + PI / 6.0
+		var out := Vector3(cos(a), sin(a), 0)
+		var holes := []
+		for h in 4:
+			holes.append({"pts": PartKit.window(0.2445 + h * 0.024, 0.2585 + h * 0.024, -0.0042, 0.0042, 0.0041, 4)})
+		k.slab("metal_dark", BLACK.lightened(0.01), P(0, by) + out * rr, FWD(), FWD().cross(out), [Vector3(0.23, -0.0094, 0.0003), Vector3(0.23, 0.0094, 0.0003), Vector3(0.342, 0.0094, 0.0003), Vector3(0.342, -0.0094, 0.0003)], 0.0009, holes)
+	for f: float in [0.231, 0.339]:
+		k.lathe("metal_dark", BLACK, P(f, by), FWD(), PackedVector2Array([Vector2(0.0165, 0.0), Vector2(0.0188, 0.0004), Vector2(0.0188, 0.0056), Vector2(0.0165, 0.006), Vector2(0.008, 0.006)]), 24, 0.0, false)
+	k.cyl("metal", STEEL, P(0.23, by), P(0.372, by), 0.0078, -1.0, 18)
 	_brake(k, 0.37, 0.4, by, 0.011)
-	# short rail with a low reflex sight
+	# --- rail and the open sight
 	_rail(k, 0.02, 0.2, 0.046, BLACK)
-	_reflex(k, 0.08, 0.056)
-	# straight magazine in a magwell ahead of the grip; grip and trigger
-	k.blob("metal_dark", BLACK, P(0.13, -0.03), Vector3(0.02, 0.02, 0.028), Basis(), 0.2)
+	_reflex(k, 0.075, 0.0565)
+	# --- magwell with a flared mouth, magazine, grip, trigger
+	k.slab("metal_dark", BLACK, Vector3.ZERO, FWD(), Vector3.UP, [Vector3(0.101, -0.018, 0.0012), Vector3(0.163, -0.018, 0.0012), Vector3(0.161, -0.045, 0.0012), Vector3(0.164, -0.0525, 0.001), Vector3(0.0985, -0.0525, 0.001), Vector3(0.1015, -0.045, 0.0012)], 0.0178)
+	k.fine = true
+	for sx: float in [-1.0, 1.0]:
+		for i in 3:
+			k.box("metal_dark", BLACK.lightened(0.04), P(0.117 + i * 0.0145, -0.034, sx * 0.0178), Vector3(0.0014, 0.018, 0.003))
+		k.cyl("checkered", BLACK.lightened(0.05), P(0.0945, -0.0265, sx * 0.0145), P(0.0945, -0.0265, sx * 0.0185), 0.0048, -1.0, 14)     # magazine release
+	k.fine = false
 	_mag(k, P(0.13, -0.045), P(0.135, -0.2), 0.0, 0.011, 0.022, POLY)
 	_grip(k, P(0.035, -0.02), 0.1, 16.0, 0.014, 0.021, POLY)
-	_trigger(k, 0.065, -0.022)
-	# folding wire stock: two rods and a butt plate, folded along the right side
-	for y: float in [0.025, -0.005]:
-		k.tube("metal_dark", BLACK, PackedVector3Array([P(-0.03, y, 0.02), P(-0.05, y, 0.03), P(-0.27, y, 0.03)]),
-			0.0045, 8)
-	k.blob("rubber", RUBBER, P(-0.28, 0.01, 0.03), Vector3(0.008, 0.035, 0.012), Basis(), 0.3)
-	k.cyl("metal", STEEL, P(-0.03, 0.04, 0.02), P(-0.03, -0.02, 0.02), 0.006, -1.0, 10)   # hinge
-	_pin(k, 0.0, 0.0, 0.0225)
-	_pin(k, 0.2, 0.0, 0.0225)
-	_sling(k, P(0.2, -0.02))
-	# D-1309: the details of a stamped SMG — an ejection port on the right with the bolt's face, extractor and the
-	# case deflector behind it; pressed stiffening ribs down both sides; a fire selector over the grip with its
-	# marks; the magazine release behind the magwell and the magwell's flared mouth; the receiver's end cap with
-	# its latch and a rear sling loop.
-	k.box("metal_dark", Color(0.01, 0.01, 0.012), P(0.115, 0.024, 0.0222), Vector3(0.0016, 0.015, 0.045))
+	_trigger(k, 0.065, -0.0215)
+	# --- selector with its marks over the grip
 	k.fine = true
-	k.box("metal", STEEL.lightened(0.15), P(0.104, 0.024, 0.0217), Vector3(0.0006, 0.011, 0.018))   # bolt face
-	k.box("metal_dark", BLACK, P(0.112, 0.029, 0.0224), Vector3(0.0008, 0.003, 0.006))              # extractor
-	k.box("metal_dark", BLACK, P(0.088, 0.024, 0.0234), Vector3(0.0028, 0.018, 0.004))             # case deflector
-	for side: float in [-1.0, 1.0]:
-		k.box("metal_dark", Color(0.07, 0.07, 0.075), P(0.05, 0.004, side * 0.0226), Vector3(0.0012, 0.0028, 0.1))   # pressed rib
-		k.box("metal_dark", Color(0.07, 0.07, 0.075), P(0.21, 0.004, side * 0.0226), Vector3(0.0012, 0.0028, 0.04))
-		k.blob("polymer", Color(0.1, 0.1, 0.105), P(0.105, -0.028, side * 0.0205), Vector3(0.002, 0.0045, 0.0045), Basis(), 0.5, 8, 6)   # mag release
-	k.box("metal_dark", BLACK, P(0.03, 0.006, -0.0232), Vector3(0.0018, 0.004, 0.018))             # selector lever
-	k.cyl("metal_dark", STEEL, P(0.022, 0.006, -0.0225), P(0.022, 0.006, -0.0245), 0.004, -1.0, 10)   # its spindle
-	for m: Array in [[0.044, Color(0.85, 0.85, 0.82)], [0.04, Color(0.8, 0.15, 0.1)]]:
-		k.blob("plastic_gloss", m[1], P(m[0], 0.016 if m[0] > 0.042 else 0.0, -0.0225), Vector3(0.0006, 0.0014, 0.0014), Basis(), 1.0, 6, 4)
+	k.cyl("metal", STEEL, P(0.022, -0.0015, -hw), P(0.022, -0.0015, -hw - 0.003), 0.0044, -1.0, 16)
+	k.slab("metal", STEEL, P(0, 0, -hw - 0.0032), FWD(), Vector3.UP, [Vector3(0.02, -0.0036, 0.0004), Vector3(0.02, 0.0006, 0.0004), Vector3(0.04, 0.002, 0.0004), Vector3(0.0425, -0.0005, 0.0004), Vector3(0.04, -0.0036, 0.0004)], 0.0012)
+	k.words("polymer", Color(0.8, 0.8, 0.77), "S", P(0.047, 0.0065, -hw - 0.0015), FWD() * -1.0, Vector3.UP, 0.003)
+	k.words("polymer", Color(0.75, 0.16, 0.12), "F", P(0.049, -0.0035, -hw - 0.0004), FWD() * -1.0, Vector3.UP, 0.003)
 	k.fine = false
-	k.blob("metal_dark", BLACK, P(0.13, -0.049), Vector3(0.0235, 0.004, 0.031), Basis(), 0.3)       # magwell mouth
-	k.cyl("metal_dark", STEEL.darkened(0.2), P(-0.03, 0.012), P(-0.034, 0.012), 0.02, 0.019, 14)   # end cap
+	# --- the back: a screwed end cap with grooves and a latch
+	k.lathe("serrated", STEEL.darkened(0.2), P(-0.03, 0.0125), Vector3.BACK, PackedVector2Array([Vector2(0.0188, 0.0), Vector2(0.0188, 0.006), Vector2(0.0165, 0.0085), Vector2(0.0085, 0.0085), Vector2(0.0078, 0.0068), Vector2(0.0, 0.0068)]), 26)
 	k.fine = true
-	k.box("metal", STEEL, P(-0.0345, 0.03), Vector3(0.012, 0.004, 0.003))                         # end cap latch
+	k.box("metal", STEEL, P(-0.0395, 0.0335), Vector3(0.011, 0.006, 0.004))
+	k.box("metal_dark", Color(0.01, 0.01, 0.01), P(-0.0372, 0.0125), Vector3(0.0125, 0.0022, 0.001))
 	k.fine = false
-	_sling(k, P(-0.036, -0.012), Vector3.FORWARD)
+	# --- folding wire stock on its hinge, butt plate turned forward
+	k.slab("metal_dark", STEEL, P(0, 0, hw + 0.0035), FWD(), Vector3.UP, [Vector3(-0.036, -0.014, 0.0006), Vector3(-0.036, 0.034, 0.0006), Vector3(-0.016, 0.034, 0.0006), Vector3(-0.012, 0.028, 0.0006), Vector3(-0.012, -0.009, 0.0006), Vector3(-0.016, -0.014, 0.0006)], 0.0024)
+	k.cyl("metal", STEEL, P(-0.0385, 0.037, hw + 0.004), P(-0.0385, -0.017, hw + 0.004), 0.0048, -1.0, 14)
+	for y: float in [0.026, -0.006]:
+		k.tube("metal_dark", BLACK.lightened(0.02), PartKit.smooth(PackedVector3Array([P(-0.0385, y, hw + 0.004), P(-0.05, y, hw + 0.0115), P(-0.07, y, hw + 0.0135), P(-0.27, y, hw + 0.0135)]), 4), 0.0042, 12)
+	k.slab("metal_dark", BLACK, P(0, 0, hw + 0.0135), FWD(), Vector3.UP, [Vector3(-0.268, 0.044, 0.0008), Vector3(-0.268, -0.026, 0.0008), Vector3(-0.275, -0.03, 0.0008), Vector3(-0.279, -0.03, 0.0008), Vector3(-0.279, 0.048, 0.0008), Vector3(-0.274, 0.048, 0.0008)], 0.011)
+	k.blob("rubber", RUBBER, P(-0.2825, 0.009, hw + 0.0135), Vector3(0.0118, 0.0405, 0.0055), Basis(), 0.26, 14, 10)
+	_pin(k, 0.0, -0.0015, hw, 0.0034)
+	_pin(k, 0.205, -0.0135, hw, 0.0034)
+	_sling(k, P(0.2, -0.0265))
+	_sling(k, P(-0.0445, -0.004), Vector3.FORWARD)
 
 
 # ======================================================================================================= Vesper
