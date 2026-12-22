@@ -49,6 +49,8 @@ const FINISHES := {
 	"shutter_bar": [0.7, 0.45, 0.0, 20.0],
 	"shutter_gap": [0.0, 1.0, 0.0, 30.0],
 	"shutter_step": [0.0, 0.7, 0.0, 40.0],
+	# Halls only (hall_part.gdshader): it shines by itself, and goes dark in a power cut (D-3012).
+	"lit": [0.0, 0.6, 0.0, 60.0],
 	# Guns only (gun_finish.gdshader): grain above 1 marks a cut pattern, a coat of -0.75 oiled walnut (D-3005).
 	"walnut": [0.0, 0.42, -0.75, 0.12],
 	"checkered_wood": [0.0, 0.6, -0.75, 1.8],  # diamonds cut into a wooden grip

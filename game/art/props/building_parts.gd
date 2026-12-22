@@ -23,6 +23,7 @@ extends RefCounted
 ## pipes and bands are merged into one mesh per sector. All drawn within FAR_M, no shadows.
 
 const FAR_M := 110.0
+const NOBODY_LIVES := ["metro", "nightclub", "warehouses", "docks", "fish_market"]
 const WALL_T := 0.3
 const FACE := WALL_T * 0.5             ## outer face of the wall in unit space
 const WIN_W := 1.6
@@ -350,6 +351,8 @@ static func add(root: Node3D, openings: Array, ramps: Array, buildings: Array, b
 		var pick := window_extra(o.pos, o.has("door"))
 		if pick == "win_ac" and _over_board(o.pos, boards):
 			continue
+		if pick.begins_with("win_box") and o.sector in NOBODY_LIVES:   # no washing on a station or a godown (C-08)
+			pick = "win_grille"
 		if pick != "":
 			b.put(o.get("group", o.sector), pick, Transform3D(Basis(Vector3.UP, o.yaw), o.pos))
 	for r: Dictionary in ramps:

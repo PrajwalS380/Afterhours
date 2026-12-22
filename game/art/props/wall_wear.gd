@@ -52,7 +52,8 @@ static func add(b: BuildingParts.Batch, bd: Dictionary, doors: Dictionary, rng: 
 			var room := length * 0.5 - 1.0 - 1.4
 			if room > 0.4 and (door or rng.randf() < 0.4):
 				var side := -1.0 if rng.randf() < 0.5 else 1.0
-				_cluster(b, PAPER, face, u, n, side * (1.75 + rng.randf_range(0.0, room - 0.35)), minf(room, 1.5), rng)
+				var t := HallFront.between(bd, length, side * (1.75 + rng.randf_range(0.0, room - 0.35)), minf(room, 1.5) * 0.5)
+				_cluster(b, PAPER, face, u, n, t, minf(room, 1.5), rng)
 		# Damp and moss from the ground up, beside the door and at the odd corner.
 		var stains := rng.randi_range(1, 3) if door else (1 if rng.randf() < 0.3 else 0)
 		for i in stains:
