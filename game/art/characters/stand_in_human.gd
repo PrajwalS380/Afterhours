@@ -65,6 +65,7 @@ var _phase := 0.0
 var _idle := 0.0
 var _life := 0.0                          ## this person's own timing for breathing and shifting weight (D-1263)
 var _speed := 0.0
+var _turn := BodyTurn.new()               ## feet, hips and chest following where the person looks and walks (L-517)
 var _last_pos := Vector3.INF
 var _skel: Skeleton3D
 var _mesh: MeshInstance3D
@@ -637,13 +638,16 @@ func _process(delta: float) -> void:
 	elif driven:
 		var p := global_position
 		measured = 0.0 if _last_pos == Vector3.INF else Vector2(p.x - _last_pos.x, p.z - _last_pos.z).length() / delta
+		_turn.velocity = Vector3.ZERO if _last_pos == Vector3.INF else (p - _last_pos) / delta
 		_last_pos = p
 	else:
 		measured = 0.0
 	_speed = lerpf(_speed, minf(measured, 9.0), 1.0 - exp(-10.0 * delta))
 	if not animate:
 		return
-	_phase = fposmod(_phase + _speed * delta / (STRIDE * (1.25 if sprinting else 1.0)), 1.0)
+	var upright := driven and pose in [Pose.STAND, Pose.CROUCH] and restraint != "stunned" and not fight in ["down", "ko"]
+	_turn.update(delta, global_rotation.y, _speed, upright)
+	_phase = fposmod(_phase + _turn.way * _speed * delta / (STRIDE * (1.25 if sprinting else 1.0)), 1.0)
 	_idle += delta
 	_pose(delta)
 	_face_tick(delta)
@@ -972,6 +976,14 @@ func _pose(delta: float) -> void:
 	_show_gun(arm_aim)
 	t.gun_x = clampf(aim_pitch, -1.2, 1.2) - t.hips_x - t.torso_x if arm_aim else 0.0
 
+	if pose == Pose.STAND and emote == "" and fight == "" and restraint == "":
+		t.torso_x += _turn.lean.y                  # leaning into a start, back against a stop, into a change of side
+		if not arm_aim:
+			t.torso_roll += _turn.lean.x
+	for side: String in ["l", "r"]:               # stepping round on the spot, the moving foot lifts clear
+		var lift := _turn.lift(side)
+		t["hip_" + side] += 0.32 * lift
+		t["knee_" + side] -= 0.62 * lift
 	_feet(t)
 	var k := 1.0 - exp(-14.0 * delta)
 	if _cur.is_empty():
@@ -979,14 +991,19 @@ func _pose(delta: float) -> void:
 	for key in t:
 		_cur[key] = lerpf(_cur.get(key, t[key]), t[key], k)
 	_skel.set_bone_pose_position(_bone.hips, Vector3(0, _cur.hips_y, 0))
-	_skel.set_bone_pose_rotation(_bone.hips, Quaternion.from_euler(Vector3(_cur.hips_x, _cur.hips_yaw, _cur.get("hips_roll", 0.0))))
-	_skel.set_bone_pose_rotation(_bone.torso, Quaternion.from_euler(Vector3(_cur.torso_x, _cur.torso_yaw, _cur.torso_roll)))
+	_skel.set_bone_pose_rotation(_bone.hips, Quaternion.from_euler(Vector3(_cur.hips_x, _cur.hips_yaw + _turn.hips, _cur.get("hips_roll", 0.0))))
+	# The chest turns back from the hips about the upright axis, whatever the hips' own tilt: all the way when aiming
+	# (the gun stays on the aim), a little less otherwise, and the head makes up the difference.
+	var chest := _turn.hips * (1.0 if arm_aim else 0.7)
+	var tilt := Quaternion.from_euler(Vector3(_cur.hips_x, 0.0, _cur.get("hips_roll", 0.0)))
+	_skel.set_bone_pose_rotation(_bone.torso, tilt.inverse() * Quaternion(Vector3.UP, -chest) * tilt
+		* Quaternion.from_euler(Vector3(_cur.torso_x, _cur.torso_yaw, _cur.torso_roll)))
 	var ny: float = _cur.get("neck_yaw", 0.0)
 	_skel.set_bone_pose_rotation(_bone.neck, Quaternion(Vector3.UP, ny) * Quaternion(Vector3.RIGHT, _cur.get("neck_x", 0.0)) * Quaternion(Vector3.UP, -ny))
-	_skel.set_bone_pose_rotation(_bone.head, Quaternion.from_euler(Vector3(_cur.head_x, _cur.head_yaw, _cur.get("head_roll", 0.0))))
+	_skel.set_bone_pose_rotation(_bone.head, Quaternion.from_euler(Vector3(_cur.head_x, _cur.head_yaw - (_turn.hips - chest), _cur.get("head_roll", 0.0))))
 	for j in LIMB_JOINTS:
 		var out: float = _cur.arm_out_l if j == "shoulder_l" else _cur.arm_out_r if j == "shoulder_r" else 0.0
-		var yaw: float = _cur.arm_yaw_l if j == "shoulder_l" else _cur.arm_yaw_r if j == "shoulder_r" else 0.0
+		var yaw: float = _cur.arm_yaw_l if j == "shoulder_l" else _cur.arm_yaw_r if j == "shoulder_r" else _turn.leg("l") if j == "hip_l" else _turn.leg("r") if j == "hip_r" else 0.0
 		_skel.set_bone_pose_rotation(_bone[j], Quaternion.from_euler(Vector3(_cur[j], yaw, out)))
 	_skel.set_bone_pose_rotation(_bone.gun, Quaternion.from_euler(Vector3(_cur.gun_x, _cur.gun_y, 0)))
 

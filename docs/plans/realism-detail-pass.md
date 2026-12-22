@@ -74,6 +74,7 @@ done during the map's loading screen.
 **A. People move like people (L-517).** Movement speed, hitboxes and netcode stay as they are (T-19: only
 `PlayerBody.apply_command()` moves a body); this is what the body *looks* like while it moves.
 1. The realistic body in matches: a lighter version for phones, wearing the player's own look.
+   **Next, before sitting and sleeping** (owner, 2026-12-22, saw the old body in the movement test and asked why).
 2. Turning: head and eyes first, then chest, then hips, then feet stepping round; full 360° with no sliding.
 3. Starting, stopping and changing direction: lean into it, plant a foot, shift weight.
 4. Walk, run, sprint, strafe and backpedal in every direction, feet locked to the ground, slopes and stairs.
