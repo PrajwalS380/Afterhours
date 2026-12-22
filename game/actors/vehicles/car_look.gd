@@ -327,12 +327,27 @@ func _a_pillar(k: PartKit, s: float, pillar: float) -> void:
 				func(p: Vector3) -> Vector3: return Vector3(-p.x, 0.6 - p.y, 0.0))
 
 
+## D-1547: a van's rear screen stands almost upright, its foot and head only a few centimetres apart in length. Parts
+## placed on it by length (made for a sloping screen) missed it or lay over it, so on these the place is a share of its rise.
+func _upright() -> bool:
+	return _roof0 - _cab0 < 0.15
+
+
+## Length at share t (0 foot, 1 roof) up the rear screen.
+func _screen(t: float) -> float:
+	return lerpf(_cab0 + 0.002, _roof0, t)
+
+
 func _glasshouse(k: PartKit) -> void:
-	k.grid("carglass", GLASS, _glass_rows(_cab0 + 0.01, _cab1 - 0.01, 0.0, PI, 0.0, 24), false, false,
+	var up := _upright()
+	k.grid("carglass", GLASS, _glass_rows(_screen(1.0) if up else _cab0 + 0.01, _cab1 - 0.01, 0.0, PI, 0.0, 24), false, false,
 		func(p: Vector3) -> Vector3: return Vector3(p.x, p.y - 0.6, 0.0))
+	if up:
+		k.grid("carglass", GLASS, _glass_rows(_screen(0.0), _screen(1.0), 0.0, PI, 0.0, 24, (_roof0 - _cab0) / 6.0), false, false,
+			func(_p: Vector3) -> Vector3: return Vector3(0, 0, 1))
 	var pillar := 0.66                                   # where the side meets the roof / screens
 	# roof, A pillars, B pillars (black), the rear quarter / C pillars
-	_shell(k, "paint", paint, _roof0 - 0.06, _roof1 + 0.04, pillar, PI - pillar)
+	_shell(k, "paint", paint, _screen(0.9) if up else _roof0 - 0.06, _roof1 + 0.04, pillar, PI - pillar)
 	for s: float in [0.0, 1.0]:
 		_a_pillar(k, s, pillar)                                                       # A pillar (D-1515)
 		var b0 := 0.0 if s == 0.0 else PI - pillar
@@ -340,7 +355,7 @@ func _glasshouse(k: PartKit) -> void:
 		_shell(k, "plastic_gloss", BLACK, _door_b - 0.05, _door_b + 0.05, b0, b1)       # B pillar
 		var c_len := 0.32 if style.rear == "hatch" else (0.2 if style.rear == "boot" else 0.1)
 		if style.rear != "boot":
-			_shell(k, "paint", paint, _cab0 + 0.03, _roof0 + c_len, b0, b1)            # C pillar (a hatch's is broad)
+			_shell(k, "paint", paint, _screen(0.0) if up else _cab0 + 0.03, _roof0 + c_len, b0, b1)            # C pillar (a hatch's is broad)
 		else:
 			# D-1523: a saloon's small quarter glass behind the rear door, framed in black: the C pillar was one solid
 			# wedge of paint from the door to the rear screen, far bulkier than a real saloon's.
@@ -356,7 +371,7 @@ func _glasshouse(k: PartKit) -> void:
 			_shell(k, "plastic_gloss", BLACK, q1 - 0.04, q1, b0, b1)                    # the division bar
 	# The rear screen (D-1294): a black ceramic band round its foot and the heater's fine lines across it, which is
 	# how you see that it is glass at all.
-	_shell(k, "plastic_gloss", BLACK, _cab0 + 0.01, _cab0 + 0.06, pillar, PI - pillar, false)
+	_shell(k, "plastic_gloss", BLACK, _screen(0.0) if up else _cab0 + 0.01, _screen(0.1) if up else _cab0 + 0.06, pillar, PI - pillar, false)
 	# D-1335: the windscreen's black ceramic frit along its top, both A pillars and its foot, and a thin black
 	# surround above each side window. It ties the glass to the body: without it the A pillar read as a loose stick
 	# beside glass you could hardly see.
@@ -370,7 +385,7 @@ func _glasshouse(k: PartKit) -> void:
 		_shell(k, "plastic_gloss", BLACK, _roof0 + 0.02, _roof1 + 0.02, w0, w1, false)
 	k.fine = true
 	for i in 7:
-		var x := lerpf(_cab0 + 0.09, _roof0 - 0.1, i / 6.0)
+		var x := _screen(lerpf(0.2, 0.8, i / 6.0)) if up else lerpf(_cab0 + 0.09, _roof0 - 0.1, i / 6.0)
 		var heater := PackedVector3Array()
 		for j in 9:
 			heater.append(_gp(x, lerpf(pillar + 0.12, PI - pillar - 0.12, j / 8.0), 0.002))
@@ -418,6 +433,18 @@ func _glasshouse(k: PartKit) -> void:
 
 
 # ------------------------------------------------------------------------------------------------ front and back
+## Where the rear face is (length) at height y, half a width of s across: the body rounds over toward its sides.
+func _rear_face(y: float, s: float) -> float:
+	var x := _x0 + 0.004
+	while x < _cab0:
+		var sc := _sec(x)
+		var cs := pow(clampf(s / (sc.z * 0.95), 0.0, 1.0), 1.0 / P_BODY)
+		var rise := pow(sqrt(1.0 - cs * cs), P_BODY) * (sc.y - sc.x) * 0.5
+		if absf(y - (sc.x + sc.y) * 0.5) <= rise:
+			return x
+		x += 0.004
+	return _cab0
+
 
 func _front(k: PartKit) -> void:
 	var e := _edges(data.body_profile, _x1 - 0.03)
@@ -524,12 +551,18 @@ func _back(k: PartKit) -> void:
 	# hatch / boot shut lines, a spoiler and rear wiper on a hatch, badge
 	k.fine = true
 	var hatch_lo := e.x + 0.22
-	for s: float in [-1.0, 1.0]:
-		var line := PackedVector3Array()
-		for i in 8:
-			var y := lerpf(hatch_lo, e.y, i / 7.0)
-			line.append(V(tail + 0.02, y, s * (w - 0.08)))
-		k.tube("rubber", BLACK, line, 0.0025, 4)
+	# D-1547: a U on the rear face itself: down inside each lamp and across above the bumper. The two sides were set at a
+	# fixed width outside the lamps, where the shoulders round in, so they stood in the air like thin rods.
+	var hw := _sec(_x0 + 0.03).z - 0.225
+	var top_y := _edges(data.body_profile, _cab0 + 0.01).y - 0.03
+	var shut := PackedVector3Array()
+	for i in 15:
+		var y := lerpf(top_y, hatch_lo, i / 14.0)
+		shut.append(V(_rear_face(y, hw) - 0.002, y, hw))
+	for i in range(14, -1, -1):
+		var y := lerpf(top_y, hatch_lo, i / 14.0)
+		shut.append(V(_rear_face(y, hw) - 0.002, y, -hw))
+	k.tube("rubber", BLACK, shut, 0.003, 4)
 	k.fine = false
 	k.box("chrome", CHROME, V(tail - 0.01, ty + 0.035, 0.36), Vector3(0.14, 0.016, 0.006))                  # name strip, right of the plate
 	if style.get("spoiler", false):
@@ -538,8 +571,8 @@ func _back(k: PartKit) -> void:
 		k.blob("paint", paint, V(sx - 0.03, top + 0.004, 0.0), Vector3(w - 0.22, 0.016, 0.085), Basis(Vector3.RIGHT, -0.12), 0.3)
 		k.blob("tail", Color(1, 0.1, 0.05), V(sx - 0.1, top - 0.004, 0.0), Vector3(0.12, 0.006, 0.008), Basis(), 0.5)   # 3rd brake lamp
 	if style.rear != "boot":
-		var r := _gp(_cab0 + 0.08, PI * 0.5, 0.01)
-		k.tube("metal_dark", BLACK, PackedVector3Array([r, r + Vector3(0.28, -0.12, 0.05)]), 0.006, 6)
+		var r := _gp(_screen(0.08) if _upright() else _cab0 + 0.08, PI * 0.5, 0.01)
+		k.tube("metal_dark", BLACK, PackedVector3Array([r, r + (Vector3(0.36, 0.05, 0.02) if _upright() else Vector3(0.28, -0.12, 0.05))]), 0.006, 6)
 	else:
 		# a boot lid: shut line across the deck, a small lip
 		k.fine = true
