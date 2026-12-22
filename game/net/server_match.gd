@@ -408,6 +408,9 @@ func _physics_process(dt: float) -> void:
 		if _orphaned[seat] > RECONNECT_WINDOW:
 			_orphaned.erase(seat)
 			_hand_to_bot(seat)
+	if drive_test:                           # tests only: this one checks driving, so bots can't knock the drivers out (D-1619)
+		for seat: int in _peer_of:
+			(game.bodies[seat] as PlayerBody).vitals.health = Vitals.MAX_HEALTH
 	var pre := NetProtocol.body_bytes(game.bodies) if not _seat_of.is_empty() else []
 	for peer in _seat_of:
 		var seat: int = _seat_of[peer]
