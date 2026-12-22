@@ -10,8 +10,10 @@ uniform float energy = 0.16;
 uniform float height = 6.0;          // the cone mesh's height; the light is at the top (+y)
 uniform float rain : hint_range(0.0, 1.0) = 1.0;
 global uniform float rain_amount;
+#include "res://game/art/shaders/rain_cover.gdshaderinc"
 
 varying vec3 lp;
+varying float open_sky;
 
 float h21(vec2 p) {
 	return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453);
@@ -33,6 +35,7 @@ float curtain(float turn, float y, float n, float len, float speed, float seed) 
 
 void vertex() {
 	lp = VERTEX;
+	open_sky = 1.0 - rain_covered(MODEL_MATRIX[3].xyz);              // a lamp or a marker under a roof has no rain in it (C-09)
 }
 
 void fragment() {
@@ -41,7 +44,7 @@ void fragment() {
 	float along = clamp(lp.y / height + 0.5, 0.0, 1.0);             // 1 at the lamp, 0 on the ground
 	float fall = mix(0.12, 1.0, along * along) * smoothstep(1.0, 0.92, along);
 	float near = smoothstep(1.5, 8.0, length(VERTEX));              // fade out when the camera is inside the cone
-	float wet = rain * smoothstep(0.02, 0.5, rain_amount);
+	float wet = rain * open_sky * smoothstep(0.02, 0.5, rain_amount);
 	// the angle round the cone, measured from the side nearest the viewer so its seam is never seen
 	vec3 to_eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	float turn = atan(lp.z, lp.x) - atan(to_eye.z, to_eye.x);

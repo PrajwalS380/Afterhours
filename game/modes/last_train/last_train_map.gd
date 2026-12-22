@@ -46,6 +46,7 @@ var _stops: Array = []                ## [dist of the stop, side, name] for each
 
 
 func build() -> void:
+	NightKit.roofs(self, [{"c": Vector3.ZERO, "w": C.train_half() * 2.0, "d": C.WIDTH, "top": C.ROOF_Y + 0.1}])
 	_static = StaticBody3D.new()
 	_static.name = "Train"
 	add_child(_static)
