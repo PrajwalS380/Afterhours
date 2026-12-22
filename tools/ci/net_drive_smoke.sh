@@ -8,7 +8,7 @@ set -euo pipefail
 SECONDS_TO_PLAY="${1:-40}"
 shift || true
 NET_ARGS=("$@")
-PORT=7792
+PORT="${PORT:-7792}"   # another port lets two copies run side by side
 export GAME_SERVER_TOKEN="ci-net-$RANDOM"
 SERVER_LOG="$(mktemp)"; A_LOG="$(mktemp)"; B_LOG="$(mktemp)"
 
