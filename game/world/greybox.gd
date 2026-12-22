@@ -189,7 +189,7 @@ func _real_material(kind: String) -> Material:
 			road.set_shader_parameter("base_color", Color(0.15, 0.15, 0.155))   # D-1551: worn city tarmac, darkened by the wet in its shader
 			return road
 		"floor":   # yards and plazas: older, lighter tarmac with more standing water than the roads
-			var yard := NightKit.wet_road(0.58)
+			var yard := NightKit.wet_road(0.61)   # L-518: fewer, larger-spaced puddles than the road
 			yard.set_shader_parameter("base_color", Color(0.18, 0.177, 0.172))
 			return yard
 		"water":   # wind waves, Fresnel sky glow and lamp glints (D-1490)
@@ -221,7 +221,7 @@ func _real_material(kind: String) -> Material:
 			wt.set_shader_parameter("puddle_metal", 0.0)
 			return wt
 		"pavement":   # D-1508: the footway round a building, 60 cm concrete slabs, wet, a little lighter than the tarmac
-			var pv := _concrete(Color("44433f"), 0.6)
+			var pv := _concrete(Color("605d55"), 0.5)
 			pv.set_shader_parameter("panel", Vector2(0.6, 0.6))
 			return pv
 		"tile":   # indoor floors (heist interiors, DR-055): big polished tiles, dry, a little grime in the joints

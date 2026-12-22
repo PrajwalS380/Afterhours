@@ -59,6 +59,26 @@ func test_rows_leave_alleys() -> void:
 			assert_true(r.units >= 2 and r.units <= 5, "2–5 houses a row")
 
 
+func test_lanes_fill_the_yards_and_leave_ways_through() -> void:
+	# L-518: every city sector has houses inside it, clear of the buildings' doors, never closing a sector off.
+	var m := _built()
+	var by_sector := {}
+	for r: Dictionary in m.shop_rows.rows:
+		if not r.lane:
+			continue
+		var c := (r.rect as Rect2).get_center()
+		var s := HarbourMap.sector_at(Vector3(c.x, 0, c.y))
+		by_sector[s] = int(by_sector.get(s, 0)) + int(r.units)
+		for b: Dictionary in m.buildings:
+			if not b.get("shop", false):
+				assert_false(r.rect.grow(2.9).intersects(_footprint(b)), "a way past the %s building" % b.sector)
+		for p: Vector3 in HarbourMap.INSERTIONS + m.extraction_points.values():
+			assert_false(r.rect.grow(3.0).has_point(Vector2(p.x, p.z)), "clear of where people land and leave")
+	for s in ["market", "nightclub", "rooftops", "apartments", "metro", "fish_market"]:
+		assert_true(int(by_sector.get(s, 0)) >= 8, "%s has %d houses inside" % [s, int(by_sector.get(s, 0))])
+	print("LANE HOUSES ", by_sector)
+
+
 func test_loot_only_in_open_shops_and_not_much() -> void:
 	var m := _built()
 	var shut: Array[Rect2] = []
@@ -97,7 +117,10 @@ func test_bikes_park_clear_of_doors_and_lamps() -> void:
 			if absf(d.dot(across)) < 2.5:
 				assert_true(absf(d.dot(along)) >= 1.4 or o.style == "shop_shut", "not across the open door at %s" % o.pos)
 		var c := p.dot(across)   # the bike's coordinate across its road
-		assert_true(minf(absf(c - 100.0), absf(c + 100.0)) > 8.0, "on the pavement, not the road (%s)" % p)
+		var lane := false
+		for run: Array in ShopRows.lane_runs():
+			lane = lane or absf(absf(c - float(run[1])) - 5.0) < 1.2
+		assert_true(lane or minf(absf(c - 100.0), absf(c + 100.0)) > 8.0, "on the pavement, not the road (%s)" % p)
 
 
 func test_open_shops_have_racks_and_a_counter_clear_of_door_and_loot() -> void:

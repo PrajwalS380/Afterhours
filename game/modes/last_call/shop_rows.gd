@@ -15,11 +15,29 @@ const CROSS_CLEAR := 24.0      ## no row this close (along the road) to a crossi
 const KEEP := 1.5              ## clearance from anything already built
 const OPEN_SHARE := 0.35      ## houses whose shop is open (you can walk in); the rest are shuttered for the night
 const LOOT_SHARE := 0.5       ## open shops with something worth taking
+const LANE_LOOT_SHARE := 0.12  ## in the lanes: the map holds about as much as before, it is just more city to search
 const MATS := ["shop_a", "shop_b", "wall", "shop_a", "shop_b"]   ## no new facade kinds: each is a draw (and shadow draws) per 100 m chunk
 
 ## The road runs: [orientation, road coordinate, along start, along end]. "ns" = road along z at x; "ew" along x at z.
 const RUNS := [["ns", -100.0, -297.0, 256.0], ["ns", 100.0, -297.0, 256.0],
 	["ew", -100.0, -297.0, 297.0], ["ew", 100.0, -297.0, 297.0]]
+
+## Lanes inside the sectors (L-518): the yards behind the road fronts were 150 m of open tarmac round one building.
+## [sector, orientation, offset of the lane from the sector's middle, along start, along end]. The market gets a
+## square closed in on four sides; the others get lanes between and behind their buildings. The Docks, Containers and
+## Warehouses stay open yards (cranes, stacks, trucks). Rows keep LANE_KEEP clear of whatever already stands there.
+const LANES := [
+	["market", "ns", -55.0, -74.0, 74.0], ["market", "ns", 55.0, -74.0, 74.0],
+	["market", "ew", -57.0, -40.0, 74.0], ["market", "ew", 57.0, -74.0, 40.0],
+	["nightclub", "ns", -48.0, -74.0, 36.0], ["nightclub", "ns", 48.0, -74.0, 74.0],
+	["nightclub", "ew", -57.0, -34.0, 34.0], ["nightclub", "ew", 52.0, -6.0, 34.0],
+	["rooftops", "ew", 32.0, -40.0, 40.0], ["rooftops", "ns", -44.0, -74.0, 20.0], ["rooftops", "ew", -50.0, -28.0, 36.0],
+	["apartments", "ew", -2.0, -74.0, 74.0],
+	["metro", "ew", 32.0, -74.0, 74.0], ["metro", "ns", -58.0, -74.0, 8.0], ["metro", "ns", 58.0, -74.0, 8.0],
+	["fish_market", "ew", 48.0, -74.0, 74.0], ["fish_market", "ew", -48.0, -74.0, 74.0]]
+const LANE_FRONT := 6.5        ## a lane's front walls from its middle: carts and bikes, room to fight, no traffic
+const LANE_PATH := 1.9         ## slabs round each row
+const LANE_KEEP := 4.0         ## clear of buildings and their doors
 
 var map: HarbourMap
 var batch: GreyboxBatch
@@ -54,7 +72,28 @@ static func add(m: HarbourMap, b: GreyboxBatch, r: RandomNumberGenerator, avoid_
 	for run: Array in RUNS:
 		for side: float in [-1.0, 1.0]:
 			s._run(run, side)
+	for p: Vector3 in HarbourMap.INSERTIONS:
+		s._blocked.append(Rect2(p.x - 6.0, p.z - 6.0, 12.0, 12.0))
+	for lane: Array in lane_runs():
+		for side: float in [-1.0, 1.0]:
+			s._run(lane, side)
 	return s
+
+
+## LANES as runs in world metres: [orientation, lane's middle, along start, along end, LANE_FRONT].
+static func lane_runs() -> Array:
+	var out := []
+	for l: Array in LANES:
+		var c := HarbourMap.sector_center(l[0])
+		var across: float = c.x if l[1] == "ns" else c.z
+		var along: float = c.z if l[1] == "ns" else c.x
+		out.append([l[1], across + float(l[2]), along + float(l[3]), along + float(l[4]), LANE_FRONT])
+	return out
+
+
+## The front wall's distance from the middle of the road (or lane).
+static func front_of(run: Array) -> float:
+	return float(run[4]) if run.size() > 4 else FRONT
 
 
 func _run(run: Array, side: float) -> void:
@@ -62,7 +101,8 @@ func _run(run: Array, side: float) -> void:
 	var end := float(run[3])
 	while a < end:
 		# Skip the crossings (roads at ±100 the other way).
-		var cross := _near_crossing(a, a + 0.01)
+		var lane := run.size() > 4
+		var cross := a - 1.0 if lane else _near_crossing(a, a + 0.01)
 		if cross > a:
 			a = cross
 			continue
@@ -75,7 +115,7 @@ func _run(run: Array, side: float) -> void:
 			var length := 0.0
 			for w in widths:
 				length += w
-			if a + length <= end and _near_crossing(a, a + length) <= a and _free(run, side, a, a + length):
+			if a + length <= end and (lane or _near_crossing(a, a + length) <= a) and _free(run, side, a, a + length):
 				_row(run, side, a, widths)
 				a += length + snappedf(rng.randf_range(6.0, 12.0), 0.5)   # an alley to the next row
 				placed = true
@@ -94,7 +134,9 @@ func _near_crossing(a0: float, a1: float) -> float:
 
 
 func _free(run: Array, side: float, a0: float, a1: float) -> bool:
-	var r := _rect(run, side, a0 - KEEP, a1 + KEEP, FRONT - 2.5, FRONT + DEPTH + KEEP)
+	var keep := LANE_KEEP if run.size() > 4 else KEEP
+	var front := front_of(run)
+	var r := _rect(run, side, a0 - keep, a1 + keep, front - 2.5, front + DEPTH + keep)
 	for b in _blocked:
 		if r.intersects(b):
 			return false
@@ -106,9 +148,7 @@ func _free(run: Array, side: float, a0: float, a1: float) -> bool:
 func footprints() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for r: Dictionary in rows:
-		for run: Array in RUNS:
-			if str(run[0]) + str(int(run[1])) == str(r.run):
-				out.append(_rect(run, float(r.side), float(r.a0), float(r.a1), FRONT, FRONT + DEPTH))
+		out.append(r.rect)
 	return out
 
 
@@ -153,8 +193,9 @@ func _row(run: Array, side: float, a0: float, widths: Array[float]) -> void:
 		a += w
 	_end_windows(run, side, a0, -1.0, end_floors[0], a0 + widths[0] * 0.5)
 	_end_windows(run, side, a, 1.0, end_floors[end_floors.size() - 1], a - widths[widths.size() - 1] * 0.5)
-	_blocked.append(_rect(run, side, a0, a, FRONT, FRONT + DEPTH))
-	rows.append({"run": run[0] + str(int(run[1])), "side": side, "a0": a0, "a1": a, "units": widths.size()})
+	var rect := _rect(run, side, a0, a, front_of(run), front_of(run) + DEPTH)
+	_blocked.append(rect)
+	rows.append({"run": run[0] + str(int(run[1])) + ("@%d" % int(run[2]) if run.size() > 4 else ""), "side": side, "a0": a0, "a1": a, "units": widths.size(), "rect": rect, "lane": run.size() > 4})
 
 
 ## The two outer side walls of a row (D-1311): upstairs, two windows across the depth on each floor, so the end of a
@@ -165,11 +206,11 @@ func _end_windows(run: Array, side: float, edge: float, out: float, floors: int,
 	var n := Vector3(0, 0, out) if run[0] == "ns" else Vector3(out, 0, 0)
 	var yaw := atan2(n.x, n.z)
 	var along := edge - out * HarbourMap.WALL * 0.5
-	var centre := _at(run, side, house_mid, FRONT + DEPTH * 0.5, 0.0)   # the house's own sector and draw group
+	var centre := _at(run, side, house_mid, front_of(run) + DEPTH * 0.5, 0.0)   # the house's own sector and draw group
 	var sector := HarbourMap.sector_at(centre)
 	var group := "shops_%s_%d_%d" % [sector, floori(centre.x / 100.0), floori(centre.z / 100.0)]
 	for f in range(1, floors):
-		for e: float in [FRONT + DEPTH * 0.28, FRONT + DEPTH * 0.72]:
+		for e: float in [front_of(run) + DEPTH * 0.28, front_of(run) + DEPTH * 0.72]:
 			map.blinds.append({"sector": sector, "group": group, "floor": f, "yaw": yaw, "pos": _at(run, side, along, e, f * fh + 1.0)})
 
 
@@ -177,7 +218,7 @@ func _house(run: Array, side: float, a0: float, u: float, index: int, mat: Strin
 	var wall := HarbourMap.WALL
 	var fh := HarbourMap.FLOOR_H
 	var ac := a0 + u * 0.5
-	var mid_e := FRONT + DEPTH * 0.5
+	var mid_e := front_of(run) + DEPTH * 0.5
 	var centre := _at(run, side, ac, mid_e, 0.0)
 	var sector := HarbourMap.sector_at(centre)
 	var floors := 2 if rng.randf() < 0.55 else 3
@@ -198,16 +239,16 @@ func _house(run: Array, side: float, a0: float, u: float, index: int, mat: Strin
 		batch.box(sector, _at(run, side, ac, mid_e, height * 0.5), _size(run, u, height, DEPTH + wall), mat)
 		var fronts: Array = [ac] if u < 7.5 else [ac - u * 0.2, ac + u * 0.24]
 		for along: float in fronts:
-			map.openings.append({"sector": sector, "pos": _at(run, side, along, FRONT, 0.0), "yaw": _yaw(run, side, true),
+			map.openings.append({"sector": sector, "pos": _at(run, side, along, front_of(run), 0.0), "yaw": _yaw(run, side, true),
 				"door": true, "floor": 0, "style": "shop_shut", "group": group})
 	# Windows drawn on the closed floors upstairs, front and back (looks only).
 	var balcony := ShopFace.balcony_floor(centre, floors)
 	for f in range(1, floors):
 		for along: float in spots:
 			map.blinds.append({"sector": sector, "group": group, "floor": f, "yaw": _yaw(run, side, true), "balcony": f == balcony,
-				"pos": _at(run, side, along, FRONT, f * fh + 1.0)})
+				"pos": _at(run, side, along, front_of(run), f * fh + 1.0)})
 			map.blinds.append({"sector": sector, "group": group, "floor": f, "yaw": _yaw(run, side, false),
-				"pos": _at(run, side, along, FRONT + DEPTH, f * fh + 1.0)})
+				"pos": _at(run, side, along, front_of(run) + DEPTH, f * fh + 1.0)})
 	var size := _size(run, u, height, DEPTH)
 	map.buildings.append({"sector": sector, "c": centre, "w": size.x, "d": size.z, "height": height,
 		"roof_access": false, "rooms": 1 if open else 0, "shop": true, "group": group, "mat": mat,
@@ -215,8 +256,8 @@ func _house(run: Array, side: float, a0: float, u: float, index: int, mat: Strin
 		"front": Vector3(-side, 0, 0) if run[0] == "ns" else Vector3(0, 0, -side)})
 	_bikes(run, side, sector, group, a0, u)
 	# A little loot in some of the open shops; the till in some of those.
-	if open and rng.randf() < LOOT_SHARE:
-		var spot := _at(run, side, ac + rng.randf_range(-u * 0.2, u * 0.2), FRONT + DEPTH * 0.62, 0.0)
+	if open and rng.randf() < (LANE_LOOT_SHARE if run.size() > 4 else LOOT_SHARE):
+		var spot := _at(run, side, ac + rng.randf_range(-u * 0.2, u * 0.2), front_of(run) + DEPTH * 0.62, 0.0)
 		map.loot_points.append({"pos": spot, "tier": HarbourMap.RISK[sector], "kind": "register" if index % 2 == 0 else "floor"})
 	return floors
 
@@ -227,7 +268,7 @@ func _open_house(run: Array, side: float, sector: String, a0: float, u: float, i
 	var wall := HarbourMap.WALL
 	var fh := HarbourMap.FLOOR_H
 	var ac := a0 + u * 0.5
-	var mid_e := FRONT + DEPTH * 0.5
+	var mid_e := front_of(run) + DEPTH * 0.5
 	var height := floors * fh
 	# Side walls, ground floor only (above it the block is solid). A neighbour that is shut is solid already, but
 	# the wall is kept so the rows look the same from inside either way.
@@ -238,10 +279,10 @@ func _open_house(run: Array, side: float, sector: String, a0: float, u: float, i
 		gaps = [[ac - u * 0.2, 2.2, 0.0, 2.4, true], [ac + u * 0.24, 1.6, 1.0, 2.2, false]]
 	else:
 		gaps = [[ac, 2.2, 0.0, 2.4, true]]
-	_wall_with_gaps(run, side, sector, a0, u, FRONT, gaps, mat, _yaw(run, side, true), "shop", group)
+	_wall_with_gaps(run, side, sector, a0, u, front_of(run), gaps, mat, _yaw(run, side, true), "shop", group)
 	# Back: a plain door out to the alley behind on about one open shop in two.
 	var back := [] if index % 2 == 1 else [[ac, 2.2, 0.0, 2.4, true]]
-	_wall_with_gaps(run, side, sector, a0, u, FRONT + DEPTH, back, mat, _yaw(run, side, false), "shop_back", group)
+	_wall_with_gaps(run, side, sector, a0, u, front_of(run) + DEPTH, back, mat, _yaw(run, side, false), "shop_back", group)
 	_fittings(run, side, sector, a0, u, mid_e)
 	if floors == 1:
 		batch.box(sector, _at(run, side, ac, mid_e, fh - 0.125), _size(run, u, 0.25, DEPTH + wall), mat)
@@ -271,7 +312,7 @@ func _bikes(run: Array, side: float, sector: String, group: String, a0: float, u
 	var roll := _bike_rng.randf()
 	var n := 0 if roll < 0.62 else (1 if roll < 0.9 or u < 7.0 else 2)
 	var paint: String = BIKE_PAINTS[absi(hash(group)) % BIKE_PAINTS.size()]
-	var e := FRONT - HarbourMap.WALL * 0.5 - 0.35 - 0.99          # its back wheel a little off the wall
+	var e := front_of(run) - HarbourMap.WALL * 0.5 - 0.35 - 0.99          # its back wheel a little off the wall
 	var nose := _yaw(run, side, true) + PI                         # the bike's front (−z) toward the road
 	for k in n:
 		var along := a0 + u - 0.9 - k * 1.0 + _bike_rng.randf_range(-0.1, 0.1)

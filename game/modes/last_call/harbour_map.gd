@@ -115,6 +115,7 @@ func build(seed_value: int) -> void:
 		ShopFace.add(self, buildings, openings, _tube_glow)   # cornices, parapets, balconies, awnings, tube lights, roofs (L-518)
 		RoofDrips.build(self, buildings)   # water dripping off the roof edges in the rain (D-1253)   # frames, doors, shutters, sunshades, stairs, pipes (D-1218)
 		StreetSurface.add(self, WATER_Z)   # kerbs, road markings, patches, manholes, drain grates (D-1220)
+		_lane_paths()
 		_yards()   # slab joints, dry patches, oil, tyre tracks and weeds inside the sectors (D-1334)
 		ParkingPaint.add(self, parking_cars, PI * 0.5, parking_lane, parking_entrance)   # bays, stains, arrows, sign (D-1291)
 		MarketLights.add(self, market_top, market_strings)   # bulbs and bunting over the square (D-1292)
@@ -126,6 +127,17 @@ func build(seed_value: int) -> void:
 	_park_vehicles()
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--map-timing"):
 		print("MAP timing: merge %d ms, bake %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
+
+
+## The footways in front of the lanes' houses (L-518): 2 m of slabs, flush, so nobody trips.
+func _lane_paths() -> void:
+	for r: Dictionary in shop_rows.rows:
+		if not r.lane:
+			continue
+		var rect: Rect2 = r.rect
+		var out := rect.grow(ShopRows.LANE_PATH)
+		var c := out.get_center()
+		_batch.box(sector_at(Vector3(c.x, 0, c.y)), Vector3(c.x, 0.0065, c.y), Vector3(out.size.x, 0.013, out.size.y), "pavement", Vector3.ZERO, false)
 
 
 ## D-1334: the open ground inside the sectors (YardSurface), kept off every building and shop row.
@@ -773,7 +785,7 @@ func _rooftops(c: Vector3) -> void:
 	_building("rooftops", c + Vector3(55, 0, 45), 20, 16, 2, ["w", "n"], true)
 	_building("rooftops", c + Vector3(50, 0, -55), 16, 16, 3, ["s"], false, true)
 	_props("rooftops", c, 8, 80)
-	_lamp(c + Vector3(-20, 0, 20), Color("ff3d7f"), "rooftops")
+	_lamp(c + Vector3(-20, 0, 20), Color("9a7bff"), "rooftops")
 
 
 func _apartments(c: Vector3) -> void:
@@ -839,7 +851,7 @@ func _market(c: Vector3) -> void:
 	_building("market", c + Vector3(-60, 0, -60), 24, 18, 3, ["s", "e"], true, true)
 	_building("market", c + Vector3(62, 0, 58), 22, 18, 2, ["n", "w"])
 	_props("market", c + Vector3(0, 0, 60), 6, 40)
-	_lamp(c + Vector3(20, 0, -20), Color("ff3d7f"), "market")
+	_lamp(c + Vector3(20, 0, -20), Color("9a7bff"), "market")
 	_lamp(c + Vector3(-20, 0, 20), Color("3de0ff"), "market")
 
 
@@ -870,7 +882,7 @@ func _nightclub(c: Vector3) -> void:
 	parking_lane = c + Vector3(-29.5, 0, 50)
 	parking_entrance = c + Vector3(-46.5, 0, 50 + 4.2)
 	_props("nightclub", c + Vector3(50, 0, 40), 6, 30)
-	_lamp(c + Vector3(-30, 0, 10), Color("ff3d7f"), "nightclub")
+	_lamp(c + Vector3(-30, 0, 10), Color("9a7bff"), "nightclub")
 	_lamp(c + Vector3(30, 0, 30), Color("3de0ff"), "nightclub")
 
 
