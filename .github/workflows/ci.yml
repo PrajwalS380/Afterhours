@@ -184,7 +184,7 @@ jobs:
       - name: Job (heist) — three full all-bot match simulations and the rival theft (DR-016)
         run: |
           # Loud runs of seeds 11, 7 and 12: at least one success across them. Bot crews win about one in three (D-1577).
-          # The rival crew's theft is its own run (D-1585): whole matches reach it only one time in six, so the moment is
+          # The rival crew's theft is its own run (D-1585): only 1 or 2 whole matches in 12 reach it, so the moment is
           # staged and the rivals must arrive, pick up both bags and carry them all the way home.
           for seed in 11 7 12; do
             godot --headless --fixed-fps 30 --path . res://tests/integration/job_sim.tscn -- --seed $seed --approach loud 2>&1 | tee jobsim-$seed.log

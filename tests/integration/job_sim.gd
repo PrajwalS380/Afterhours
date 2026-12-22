@@ -5,7 +5,7 @@ extends Node
 ## to an end without the watchdog. CI runs loud seeds and needs at least one success across them.
 ## --rivals (D-1585): the theft on its own. Two bags lie in the alley behind the bank with the crew far away; the
 ## rival crew must arrive by itself, walk to them, pick them up and carry both home. Whole matches only reach that
-## moment about one time in six, so it is staged here instead of waited for.
+## moment in 1 or 2 of 12, so it is staged here instead of waited for.
 
 const Cmdline := preload("res://game/core/cmdline.gd")
 
