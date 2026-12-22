@@ -536,6 +536,7 @@ static func _safehouse(k: PartKit) -> void:
 ## The front of a neighbouring shop above its shutters (D-1584): a blank painted name board, a cloth awning rolled
 ## half out, a bulb on a bent arm, an air conditioner on its bracket with a drip pipe, and wires along the wall.
 static func neighbour(k: PartKit) -> void:
+	k.custom_mats["glow"] = NightKit.glow_mat(Color(1.0, 0.8, 0.5), 3.0)
 	k.box("wood", WOOD.darkened(0.3), Vector3(0, 3.35, 0.05), Vector3(5.9, 0.75, 0.08))
 	k.box("paint", Color(0.09, 0.2, 0.28), Vector3(0, 3.35, 0.095), Vector3(5.76, 0.62, 0.012))
 	k.box("paint", Color(0.55, 0.42, 0.16), Vector3(0, 3.13, 0.103), Vector3(5.5, 0.025, 0.006))

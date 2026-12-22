@@ -63,7 +63,7 @@ func _build() -> void:
 	var prof: Dictionary = Graphics.profile()
 	var env := NightKit.environment("steady rain", prof)
 	env.fog_enabled = false
-	env.ambient_light_energy = 0.7
+	env.ambient_light_energy = 1.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_world.add_child(we)
@@ -72,7 +72,9 @@ func _build() -> void:
 	var hz := r.z / 2.0
 	var big := level >= 2
 	# Shell: oil-stained concrete floor, brick (or plastered block, bigger levels) walls, corrugated roof sheets.
-	_add(_box(Vector3(r.x, 0.1, r.z)), NightKit.dry_concrete(Color(0.3, 0.3, 0.3) if not big else Color(0.4, 0.4, 0.42)), Vector3(0, -0.05, 0))
+	var slab := NightKit.dry_concrete(Color(0.34, 0.33, 0.32) if not big else Color(0.42, 0.42, 0.43))
+	slab.set_shader_parameter("puddles", 0.0)   # D-1587: worn, never wet, under a roof
+	_add(_box(Vector3(r.x, 0.1, r.z)), slab, Vector3(0, -0.05, 0))
 	var wall: Material = NightKit.brick(Color(0.42, 0.24, 0.17), 0.0, false) if not big else NightKit.plaster(Color(0.62, 0.64, 0.6), 0.0, 0.15)
 	_add(_box(Vector3(r.x, r.y, 0.2)), wall, Vector3(0, r.y / 2.0, -hz))
 	_add(_box(Vector3(0.2, r.y, r.z)), wall, Vector3(-hx, r.y / 2.0, 0))
@@ -142,6 +144,13 @@ func _build() -> void:
 		tag.position = Vector3(0.1, 2.75 if not big else 3.4, -hz + 0.12)
 		_world.add_child(tag)
 
+	# What makes it theirs (D-1587): the sofa corner, rug, radio, helmets, banner, neon, bulbs and stock.
+	var tint := emblem_color(emblem)
+	_look("hq_den_%d_%d" % [level, posmod(emblem, 8)], Vector3.ZERO, func(k: PartKit) -> void: CrewDen.build(k, r, level, tint))
+	_omni(tint.lightened(0.3), 0.7, 2.6, Vector3(0.1, 2.45 if not big else 3.05, -hz + 0.6))   # the neon's glow on the wall
+	if level >= 2:
+		_rides(r)
+
 	# Lights: bare bulbs on wires at level 1, LED work lights from level 2.
 	var spots := [Vector3(-0.3, r.y - 0.6, 0.2), Vector3(-hx + 2.0, r.y - 0.7, -hz + 1.2)]
 	if big:
@@ -149,10 +158,10 @@ func _build() -> void:
 	for p in spots:
 		if big:
 			_look("hq_led", p, CrewParts.led_batten)   # D-1453
-			_bulbs.append(_omni(NightKit.LED, 1.4, r.x * 0.75, p - Vector3(0, 0.2, 0), bool(prof.get("shadows", false))))
+			_bulbs.append(_omni(Color(1.0, 0.95, 0.88), 2.4, r.x * 0.8, p - Vector3(0, 0.2, 0), bool(prof.get("shadows", false))))
 		else:
 			_look("hq_bulb", p, CrewParts.bare_bulb)   # D-1453
-			_bulbs.append(_omni(Color(1.0, 0.72, 0.4), 1.5, 5.5, p - Vector3(0, 0.1, 0), bool(prof.get("shadows", false))))
+			_bulbs.append(_omni(Color(1.0, 0.84, 0.64), 1.9, 6.0, p - Vector3(0, 0.1, 0), bool(prof.get("shadows", false))))
 
 	_cam = Camera3D.new()
 	_cam.fov = 72.0
@@ -163,6 +172,26 @@ func _build() -> void:
 	weather.environment = env
 	weather.indoors = true
 	_world.add_child(weather)
+
+
+## The crew's rides, parked inside: two bikes from the warehouse up, a car as well from the dock building (D-1587).
+func _rides(r: Vector3) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var parked := [["tez", Vector3(-r.x * 0.5 + 1.1, 0, r.z * 0.5 - 1.3), 2.0, emblem_color(emblem).darkened(0.35)],
+		["tez", Vector3(-r.x * 0.5 + 2.3, 0, r.z * 0.5 - 1.2), 2.1, Color(0.1, 0.1, 0.11)]]
+	if level >= 3:
+		parked = [["tez", Vector3(-r.x * 0.5 + 1.2, 0, r.z * 0.5 - 2.6), 1.9, emblem_color(emblem).darkened(0.35)],
+			["pikoo", Vector3(-r.x * 0.5 + 3.6, 0, r.z * 0.5 - 1.6), 1.75, Color(0.16, 0.19, 0.23)]]
+	for ride: Array in parked:
+		var d := (load("res://game/data/vehicles/%s.tres" % ride[0]) as VehicleData).duplicate() as VehicleData
+		d.paint = ride[3]
+		var look := VehicleLook.build(d)
+		look.position = ride[1]
+		look.rotation.y = ride[2]
+		_world.add_child(look)
+		for b in look._beams:
+			b.visible = false
 
 
 ## A cached part-built look at `at` in the room (D-1453).

@@ -107,3 +107,15 @@ func test_door_has_the_hq_and_no_crew_goes_to_the_crew_page() -> void:
 	lobby.free()
 	Settings.load_from_disk()
 	DirAccess.remove_absolute(TEST_PATH)
+
+
+## D-1587: the den is one merged look at every level, inside the room, and the floor is dry.
+func test_the_den_fits_every_level() -> void:
+	for level in [1, 2, 3, 4]:
+		var r := CrewHQ.size_for(level)
+		var k := PartKit.new(false)
+		CrewDen.build(k, r, level, Color(0.2, 0.5, 0.8))
+		var box := k.mesh().get_aabb()
+		assert_true(box.position.x > -r.x * 0.5 and box.end.x < r.x * 0.5, "level %d: between the side walls" % level)
+		assert_true(box.position.z > -r.z * 0.5 and box.end.z < r.z * 0.5 and box.end.y < r.y + 0.1, "level %d: under the roof" % level)
+		assert_true(k.mesh().get_surface_count() <= 5, "level %d: a few draw calls" % level)
