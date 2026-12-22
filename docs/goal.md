@@ -15,5 +15,4 @@ Only the owner can change it.
 **How we check it:** show BGMI players two short clips without names, ours and BGMI's, one thing at a time (rain, a person
 walking, a gun firing), and ask which looks more real. We never decide by ourselves that we have won.
 
-The owner's detailed ideas (islands, mysteries, 50 players, suits, crates, episodes, iPhone and more) are still being
-collected in chat and will be combined into one plan when the owner asks. They are not decided by this page.
+The owner's ideas are combined in one approved plan: `docs/kaalvansh/README.md`.
